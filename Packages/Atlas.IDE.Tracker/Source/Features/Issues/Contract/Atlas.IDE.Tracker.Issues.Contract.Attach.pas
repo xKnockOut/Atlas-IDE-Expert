@@ -1,14 +1,20 @@
-﻿/// <summary>Vertrag von „An Issue anhängen“ ohne VCL: Dateien, Bilder, Ordner des Laufs und Dialoge.</summary>
+﻿/// <summary>Vertrag von „An Issue anhängen“ ohne VCL: Dateien, Hochladen beim Tracker, Ordner des Laufs und
+/// Dialoge.</summary>
 /// <remarks>
-/// „An Issue anhängen“ (#1276) zwischen Steuerung und Dialog, ohne VCL: Dateien, Bildgröße, Ordner des Laufs und
-/// die Dialoge (in der IDE aus Atlas.IDE.Tracker.Issues.Hosting.AttachDialog, ohne Fenster still).</remarks>
+/// „An Issue anhängen“ (#1276) zwischen Steuerung und Dialog: Dateien, Ordner des Laufs und die Dialoge (in der IDE aus
+/// Atlas.IDE.Tracker.Issues.Hosting.AttachDialog, ohne Fenster still). IAtlasTrackerAttach setzen die Anbieter um:
+/// YouTrack lädt Dateien hoch und verweist im Kommentar auf sie; GitHub nimmt per Schnittstelle keine Dateien an, dort
+/// gehen Texte als Codeblock in einen Kommentar.</remarks>
 unit Atlas.IDE.Tracker.Issues.Contract.Attach;
 
 interface
 
 uses
   System.SysUtils,
+  Atlas.Plugin.CiBuild.Contract,
+  Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.AudienceChoice,
+  Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.IDE.Tracker.Issues.Contract.Visibility;
 
 type
@@ -52,15 +58,30 @@ type
 
   TAtlasAttachFiles = TArray<TAtlasAttachFile>;
 
-  TAtlasAttachImage = record
-  public const
-    cMinWidth = 320;
-    cMaxWidth = 7680;
-  public
-    /// <summary>Breite höchstens AMaxWidth (auf MinWidth..MaxWidth begrenzt), Seitenverhältnis bleibt. True, wenn
-    /// verkleinert werden muss.</summary>
-    class function ScaledSize(AWidth, AHeight, AMaxWidth: Integer; out ANewWidth, ANewHeight: Integer): Boolean;
-      static;
+  /// <summary>Kommentar zu den angehängten Dateien.</summary>
+  TAtlasAttachNote = record
+    /// <summary>Kennung des Issues.</summary>
+    Key: string;
+    /// <summary>Text (Markdown).</summary>
+    Markdown: string;
+    /// <summary>Wer ihn sieht (#2436); GitHub ohne Bedeutung.</summary>
+    Audience: TAtlasCommentAudience;
+  end;
+
+  /// <summary>Optionale Schnittstelle eines Tracker-Anbieters für „An Issue anhängen“ (#1276).</summary>
+  IAtlasTrackerAttach = interface
+    ['{8E3C1F52-4A7D-4B29-9C60-D51E7A2B3F94}']
+    /// <summary>Nimmt der Tracker Dateien per Schnittstelle an (YouTrack ja, GitHub nein)?</summary>
+    function CanUpload: Boolean;
+    /// <summary>Alle Dateien an AKey hängen; False mit AError.</summary>
+    function Upload(const ATarget: TAtlasTrackerTarget; const ASend: IAtlasCiPost; const AKey: string;
+      const AFiles: TAtlasAttachFiles; ATimeoutMs: Integer; out AError: TAtlasCiFetchError): Boolean;
+    /// <summary>Kommentar ANote schreiben.</summary>
+    function Comment(const ATarget: TAtlasTrackerTarget; const ASend: IAtlasCiPost; const ANote: TAtlasAttachNote;
+      ATimeoutMs: Integer): TAtlasTrackerWriteResult;
+    /// <summary>Kommentar aus AComment und den Dateien: mit CanUpload Verweise auf die Anhänge, sonst die Texte
+    /// selbst (Bilder fehlen darin).</summary>
+    function CommentText(const AComment: string; const AFiles: TAtlasAttachFiles): string;
   end;
 
   /// <summary>Ordner eines Laufs für die Dateien des Dialogs (Doppelklick öffnet sie).</summary>
@@ -289,35 +310,6 @@ begin
     begin
       Result[mIndex] := '-';
     end;
-  end;
-end;
-
-class function TAtlasAttachImage.ScaledSize(AWidth, AHeight, AMaxWidth: Integer; out ANewWidth,
-  ANewHeight: Integer): Boolean;
-var
-  mMax: Integer;
-begin
-  ANewWidth := AWidth;
-  ANewHeight := AHeight;
-  mMax := AMaxWidth;
-  if mMax < cMinWidth then
-  begin
-    mMax := cMinWidth;
-  end;
-  if mMax > cMaxWidth then
-  begin
-    mMax := cMaxWidth;
-  end;
-  Result := (AWidth > mMax) and (AHeight > 0);
-  if not Result then
-  begin
-    Exit;
-  end;
-  ANewWidth := mMax;
-  ANewHeight := Round(Int64(AHeight) * mMax / AWidth);
-  if ANewHeight < 1 then
-  begin
-    ANewHeight := 1;
   end;
 end;
 

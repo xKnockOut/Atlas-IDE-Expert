@@ -2,7 +2,7 @@
 /// <remarks>
 /// Hosted-Feature Mcp: MCP-Modus (--mcp, #48), Werkzeuge zum Debuggen in der laufenden IDE für KI-Assistenten
 /// (#1874): debug_start, debug_stop, set_breakpoint, remove_breakpoint, debug_continue, debug_step, debug_state und
-/// debug_evaluate. Argumente prüft Mcp.Internals.IdeDebug, den Austausch mit dem Plugin Mcp.Internals.Tools.Ide.
+/// debug_evaluate. Argumente prüft Mcp.Internals.IdeDebug, den Austausch mit dem Plugin Mcp.Internals.IdeConnection.
 /// debug_start mit "test" (#2895): Ohne "project" startet das Testprojekt unter dem Arbeitsordner, das die Fixture
 /// enthält, und der Test geht mit vollem Namen (Unit.Fixture.Methode) an --run. Ist das Projekt in keiner IDE
 /// offen, öffnet die IDE es nach mcp.openProjects (Mcp.Internals.Tools.Question.IdeOpenOf).</remarks>
@@ -22,6 +22,7 @@ uses
   System.SysUtils,
   System.JSON,
   Mcp.Contract.Errors,
+  Mcp.Internals.Arguments,
   Mcp.Internals.Server,
   Mcp.Internals.Paths,
   Mcp.Internals.IdeDebug,
@@ -30,7 +31,7 @@ uses
   Atlas.Common.Projects.Contract,
   Atlas.Text.Lines,
   Atlas.Text.PathKeys,
-  Mcp.Internals.Tools.Ide,
+  Mcp.Internals.IdeConnection,
   Mcp.Internals.Tools.Question,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Testing.TestProjects;
@@ -127,10 +128,11 @@ function DebugToolFor(const AContext: TMcpToolContext; const ATool, AProject: st
   const AArguments: TJSONObject): string;
 var
   mGuard: TMcpPathGuard;
+  mIde: TMcpIde;
 begin
   mGuard := AContext.Guard;
-  Result := TMcpIde.ForWorkspace(AContext.Adapters.Process, AContext.Workspace).DebugInIde(AContext.Root, ATool,
-    AProject, AArguments,
+  mIde := TMcpIde.ForWorkspace(AContext.Adapters.Process, AContext.Workspace).Debugging(AContext.DebugSession);
+  Result := mIde.DebugInIde(AContext.Root, ATool, AProject, AArguments,
     function(AFile: string): string
     begin
       Result := mGuard.Resolve(AFile);

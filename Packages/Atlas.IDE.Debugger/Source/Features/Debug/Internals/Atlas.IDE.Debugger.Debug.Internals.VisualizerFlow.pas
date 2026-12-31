@@ -2,8 +2,8 @@
 /// (#1967).</summary>
 /// <remarks>
 /// Welche Arten ein Ansichtsfenster haben, Optionen aus den Einstellungen, wann neu angemeldet wird, wann eine Art
-/// greift und welcher Text in der Liste der IDE steht. Atlas.IDE.Debugger.Debug.Hosting.Visualizers meldet bei der IDE
-/// an und wertet aus.</remarks>
+/// greift, welcher Text in der Liste der IDE und welcher im Atlas-Tooltip steht.
+/// Atlas.IDE.Debugger.Debug.Hosting.Visualizers meldet bei der IDE an und wertet aus.</remarks>
 unit Atlas.IDE.Debugger.Debug.Internals.VisualizerFlow;
 
 interface
@@ -35,6 +35,12 @@ type
       static;
     /// <summary>Text in der Liste der IDE: der eigene, sonst der der IDE ('' wäre ein leerer Wert).</summary>
     class function Shown(const AOwn, AEvalResult: string): string; static;
+    /// <summary>Text für den Atlas-Tooltip: Ersatztext der Art aus ATypeChain (Typ zuerst, dann Vorfahren), wenn sie in
+    /// AOptions gewählt ist; ohne Art für Objekte Klassenname und Name (#3110). Ohne Typ fragt ACalls das Objekt nach
+    /// ClassName. '' = den Text der IDE lassen.</summary>
+    class function HoverText(const AExpression: string; const ATypeChain: TArray<string>; const AEvalResult: string;
+      ACalls: Boolean; const AOptions: TAtlasVisualizerOptions; const AContext: TAtlasVisualizerContext): string;
+      static;
     /// <summary>Gehört AIndex zu ACount unterstützten Typen?</summary>
     class function ValidType(AIndex, ACount: Integer): Boolean; static;
   end;
@@ -44,7 +50,8 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.Debugger.Debug.Internals.Settings,
-  Atlas.IDE.Debugger.Debug.Internals.Visualizers;
+  Atlas.IDE.Debugger.Debug.Internals.Visualizers,
+  Atlas.IDE.Debugger.Debug.Internals.Visualizers.Format;
 
 { TAtlasVisualizerFlow }
 
@@ -89,6 +96,45 @@ begin
   begin
     Result := AEvalResult;
   end;
+end;
+
+class function TAtlasVisualizerFlow.HoverText(const AExpression: string; const ATypeChain: TArray<string>;
+  const AEvalResult: string; ACalls: Boolean; const AOptions: TAtlasVisualizerOptions;
+  const AContext: TAtlasVisualizerContext): string;
+var
+  mOptions: TAtlasVisualizerOptions;
+  mChain: TArray<string>;
+  mKind: TAtlasVisualizerKind;
+  mTypeName, mClassName: string;
+begin
+  Result := '';
+  mOptions := AOptions;
+  if ACalls then
+  begin
+    mOptions.Evaluation := TAtlasVisualizerEvaluation.Calls;
+  end;
+  mChain := ATypeChain;
+  // Typ unbekannt (Fenster „Auswerten“): mit erlaubten Aufrufen fragt Atlas das Objekt selbst (#3110).
+  if (Length(mChain) = 0) and ACalls and TAtlasVisualizerFormat.IsStructured(AEvalResult) and
+    AContext.Eval('(' + AExpression + ').ClassName', TAtlasVisualizerEvaluation.Calls, mClassName) then
+  begin
+    mChain := [TAtlasVisualizerFormat.Unquote(mClassName)];
+  end;
+  mTypeName := '';
+  if Length(mChain) > 0 then
+  begin
+    mTypeName := mChain[0];
+  end;
+  if (Length(mChain) > 0) and TAtlasVisualizers.KindOfChain(mChain, mKind) then
+  begin
+    if Wants(True, mKind, mOptions.Kinds) then
+    begin
+      Result := TAtlasVisualizers.Replacement(mKind, AExpression, mTypeName, AEvalResult, mOptions, AContext);
+    end;
+    Exit;
+  end;
+  // Objekt ohne Art: Klassenname und Name statt des ersten Felds (#3110).
+  Result := TAtlasVisualizers.ObjectSummary(AExpression, mTypeName, AEvalResult, mOptions, AContext);
 end;
 
 class function TAtlasVisualizerFlow.ValidType(AIndex, ACount: Integer): Boolean;

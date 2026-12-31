@@ -115,8 +115,8 @@ type
       const AState: TAtlasWorkState; ANowUtc: TDateTime; out AResult: TAtlasContinueIncoming): Boolean; overload;
       static;
     /// <summary>Wie oben; ohne verfolgten Branch vergleicht es gegen den Hauptbranch AProbe.MainBranch des
-    /// Projekts (#1286; zuerst origin/MainBranch, sonst MainBranch). MainBranch '' = kein Abschnitt wie
-    /// bisher.</summary>
+    /// Projekts (#1286; zuerst origin/MainBranch, sonst MainBranch). MainBranch '' = kein
+    /// Abschnitt.</summary>
     class function ProbeIncoming(const AVcs, AFetchVcs: IAtlasVersionControl; const AProbe: TAtlasContinueProbe;
       out AResult: TAtlasContinueIncoming): Boolean; overload; static;
   end;
@@ -166,6 +166,7 @@ type
 implementation
 
 uses
+  Atlas.IDE.Welcome.Page.Internals.WorkOrder,
   System.Math,
   System.Generics.Collections,
   System.JSON,

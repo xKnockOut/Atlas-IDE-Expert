@@ -1,9 +1,7 @@
 ﻿/// <summary>Einzelne Werte aus Antworten der YouTrack-API lesen, ohne Netz.</summary>
 /// <remarks>
 /// Einzelne Werte aus Antworten der YouTrack-API (#765) lesen, ohne Netz und
-/// daher testbar. Gemeinsam für den Anbieter (Providers.YouTrack), sein Board
-/// (YouTrackBoards), Adressen (YouTrackApi) und das Lesen der Antworten
-/// (YouTrackParse).</remarks>
+/// daher testbar. Gemeinsam für alle YouTrack-Units des Features.</remarks>
 unit Atlas.IDE.Tracker.Issues.Internals.YouTrackJson;
 
 interface
@@ -16,7 +14,8 @@ type
   public
     /// <summary>AText auf höchstens AMax Zeichen kürzen (eine Zeile).</summary>
     class function Shorten(const AText: string; AMax: Integer): string; static;
-    /// <summary>Name eines Werts: "name", sonst "presentation"; bei einer Liste die Namen mit ", ".</summary>
+    /// <summary>Name eines Werts: "name", sonst "presentation", "fullName" oder "login"; bei einer Liste die Namen
+    /// mit ", ".</summary>
     class function ValueText(AValue: TJSONValue): string; static;
     /// <summary>Anmeldename eines Benutzers ("login"); bei einer Liste die Namen mit ", ", '' ohne.</summary>
     class function LoginText(AValue: TJSONValue): string; static;
@@ -92,7 +91,8 @@ begin
   end;
 end;
 
-/// <summary>Name eines Werts: "name", sonst "presentation"; bei einer Liste die Namen mit ", ".</summary>
+/// <summary>Name eines Werts: "name", sonst "presentation", "fullName" oder "login"; bei einer Liste die Namen mit
+/// ", ".</summary>
 class function TAtlasYouTrackJson.ValueText(AValue: TJSONValue): string;
 begin
   Result := '';

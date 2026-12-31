@@ -5,7 +5,7 @@
 /// eine schmale Spalte (TAtlasIdeDebugStopColumn); läuft das Programm wieder,
 /// verschwindet sie.
 /// - Unter dem Mauszeiger zeigt die Spalte ▶, wenn die Zeile ausführbaren Code
-///   hat (TAtlasRunTo.CodeLine auf dem Text des Editors).
+///   hat (IAtlasRunToCode auf dem Text des Editors).
 /// - Klick: bis hier ausführen; Strg+Klick: dabei andere Haltepunkte
 ///   überspringen (TAtlasIdeRunTo.RunToLine). Rechtsklick merkt die Zeile für
 ///   die Befehle im Kontextmenü (TAtlasDebugHost.RememberGutterLine).
@@ -22,7 +22,8 @@ uses
   Vcl.Controls,
   Vcl.Graphics,
   Atlas.IDE.Debugger.Debug.Contract.RunTo,
-  Atlas.IDE.Debugger.Debug.Hosting.StopColumn;
+  Atlas.IDE.Debugger.Debug.Hosting.StopColumn,
+  Atlas.IDE.Debugger.Debug.Hosting.StopColumnModel;
 
 type
   TAtlasIdeRunToColumn = class(TAtlasIdeDebugStopColumn)
@@ -73,7 +74,6 @@ uses
   Vcl.Forms,
   Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.Debugger.Debug.Hosting.RunToColumnModel,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic,
   Atlas.IDE.Debugger.Debug.Hosting.SteppingTexts,
   Atlas.ToolsApi.Editor.Buffer,
@@ -113,7 +113,7 @@ var
 begin
   mView := TAtlasEditorBuffer.TopView;
   if (mView = nil) or (mView.Buffer = nil) or
-    not TAtlasRunToColumnFlow.ReadDue(TPathKeys.Same(FCodeFile, mView.Buffer.FileName),
+    not TAtlasDebugStopColumnFlow.ReadDue(TPathKeys.Same(FCodeFile, mView.Buffer.FileName),
       TThread.GetTickCount64, FCodeReadAt, cTextMs) then
   begin
     Exit;
@@ -136,7 +136,7 @@ end;
 
 procedure TAtlasIdeRunToColumn.PaintRow(ACanvas: TCanvas; const ARow: TAtlasDebugStopRow);
 begin
-  if TAtlasRunToColumnFlow.SameHover(FHovering, FHover, ARow) and IsCode(ARow.FileName, ARow.Line) then
+  if TAtlasDebugStopColumnFlow.SameHover(FHovering, FHover, ARow) and IsCode(ARow.FileName, ARow.Line) then
   begin
     PaintArrow(ACanvas, ARow.Rect, False);
   end;
@@ -151,7 +151,7 @@ begin
     Leave;
     Exit;
   end;
-  if TAtlasRunToColumnFlow.SameHover(FHovering, FHover, mRow) then
+  if TAtlasDebugStopColumnFlow.SameHover(FHovering, FHover, mRow) then
   begin
     Exit;
   end;
@@ -195,7 +195,7 @@ begin
   begin
     Leave;
   end
-  else if TAtlasRunToColumnFlow.TipDue(Tip.IsShown, TThread.GetTickCount64, FHoverSince, cHoverMs) then
+  else if TAtlasDebugStopColumnFlow.TipDue(Tip.IsShown, TThread.GetTickCount64, FHoverSince, cHoverMs) then
   begin
     TAtlasIdeStyle.Apply(Tip, FHoverScreen);
     Tip.ShowNote(TAtlasSteppingStrings.Text(TAtlasSteppingTextId.RunToTipTitle),

@@ -11,7 +11,8 @@ uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.AudienceChoice,
-  Atlas.IDE.Tracker.Issues.Contract.CommentAssist;
+  Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
+  Atlas.IDE.Tracker.Issues.Contract.Transitions;
 
 type
 {$SCOPEDENUMS ON}
@@ -162,13 +163,12 @@ type
     /// <summary>Kopie mit den Werten beim Beginnen.</summary>
     function WithStart(const AStartState: string; AAssignOnStart: Boolean;
       const AStartComment: string): TAtlasTrackerSyncOptions;
-    /// <summary>Kopie mit den Werten beim Beenden; AEndStates ist eine Liste mit Komma, Semikolon oder
-    /// Zeilenumbruch.</summary>
-    function WithEnd(const AEndStates, AEndComment: string): TAtlasTrackerSyncOptions;
-    /// <summary>Kopie mit Feldern und Zeit im Beenden-Dialog (#2123); AEndFields wie bei WithEnd.</summary>
-    function WithEndSteps(const AEndFields: string; AEndTime: Boolean): TAtlasTrackerSyncOptions;
-    /// <summary>Kopie mit den Prüfzuständen; AReviewStates wie bei WithEnd.</summary>
-    function WithReview(const AReviewStates: string): TAtlasTrackerSyncOptions;
+    /// <summary>Kopie mit den Werten beim Beenden; die Zielzustände in der Reihenfolge der Vorliebe.</summary>
+    function WithEnd(const AEndStates: TArray<string>; const AEndComment: string): TAtlasTrackerSyncOptions;
+    /// <summary>Kopie mit Feldern und Zeit im Beenden-Dialog (#2123).</summary>
+    function WithEndSteps(const AEndFields: TArray<string>; AEndTime: Boolean): TAtlasTrackerSyncOptions;
+    /// <summary>Kopie mit den Prüfzuständen.</summary>
+    function WithReview(const AReviewStates: TArray<string>): TAtlasTrackerSyncOptions;
     /// <summary>Kopie mit dem Ziel des Zustands bei GitHub (#2134): AStateTarget "label" = Label, sonst Projektfeld.
     /// </summary>
     function WithGitHub(const AStateTarget, AProject: string; AAddToProject: Boolean): TAtlasTrackerSyncOptions;
@@ -179,11 +179,6 @@ type
       APrDraft: Boolean): TAtlasTrackerSyncOptions;
     /// <summary>Beim Beginnen gibt es etwas zu schreiben.</summary>
     function HasStartWork: Boolean;
-    /// <summary>Liste aus Text (Komma, Semikolon oder Zeilenumbruch); leere und doppelte Einträge entfallen.
-    /// </summary>
-    class function ParseList(const AText: string): TArray<string>; static;
-    /// <summary>AItems als Text für ein Eingabefeld, mit Komma getrennt.</summary>
-    class function ListText(const AItems: TArray<string>): string; static;
     /// <summary>issues.github.stateTarget (#2134): alles außer "label" führt den Zustand im Projektfeld.</summary>
     class function StateInProject(const AStateTarget: string): Boolean; static;
   end;
@@ -645,24 +640,26 @@ begin
   Result.StartComment := AStartComment;
 end;
 
-function TAtlasTrackerSyncOptions.WithEnd(const AEndStates, AEndComment: string): TAtlasTrackerSyncOptions;
+function TAtlasTrackerSyncOptions.WithEnd(const AEndStates: TArray<string>;
+  const AEndComment: string): TAtlasTrackerSyncOptions;
 begin
   Result := Self;
-  Result.EndStates := ParseList(AEndStates);
+  Result.EndStates := AEndStates;
   Result.EndComment := AEndComment;
 end;
 
-function TAtlasTrackerSyncOptions.WithEndSteps(const AEndFields: string; AEndTime: Boolean): TAtlasTrackerSyncOptions;
+function TAtlasTrackerSyncOptions.WithEndSteps(const AEndFields: TArray<string>;
+  AEndTime: Boolean): TAtlasTrackerSyncOptions;
 begin
   Result := Self;
-  Result.EndFields := ParseList(AEndFields);
+  Result.EndFields := AEndFields;
   Result.EndTime := AEndTime;
 end;
 
-function TAtlasTrackerSyncOptions.WithReview(const AReviewStates: string): TAtlasTrackerSyncOptions;
+function TAtlasTrackerSyncOptions.WithReview(const AReviewStates: TArray<string>): TAtlasTrackerSyncOptions;
 begin
   Result := Self;
-  Result.ReviewStates := ParseList(AReviewStates);
+  Result.ReviewStates := AReviewStates;
 end;
 
 function TAtlasTrackerSyncOptions.WithGitHub(const AStateTarget, AProject: string;
@@ -726,41 +723,6 @@ begin
   Result.Pull := TAtlasEndPullOffer.None;
   Result.Rules := nil;
   Result.Locks := TAtlasTrackerWriteLocks.None;
-end;
-
-class function TAtlasTrackerSyncOptions.ParseList(const AText: string): TArray<string>;
-var
-  mText, mPart, mItem: string;
-  mFound: Boolean;
-begin
-  Result := nil;
-  // Zeilenumbrüche wie Kommas: erst das Paar, dann die einzelnen Zeichen.
-  mText := StringReplace(StringReplace(AText, ';', ',', [rfReplaceAll]), #13#10, ',', [rfReplaceAll]);
-  mText := StringReplace(StringReplace(mText, #13, ',', [rfReplaceAll]), #10, ',', [rfReplaceAll]);
-  for mPart in mText.Split([',']) do
-  begin
-    if Trim(mPart) = '' then
-    begin
-      Continue;
-    end;
-    mFound := False;
-    for mItem in Result do
-    begin
-      if SameText(mItem, Trim(mPart)) then
-      begin
-        mFound := True;
-      end;
-    end;
-    if not mFound then
-    begin
-      Result := Result + [Trim(mPart)];
-    end;
-  end;
-end;
-
-class function TAtlasTrackerSyncOptions.ListText(const AItems: TArray<string>): string;
-begin
-  Result := string.Join(', ', AItems);
 end;
 
 class function TAtlasTrackerSyncOptions.StateInProject(const AStateTarget: string): Boolean;

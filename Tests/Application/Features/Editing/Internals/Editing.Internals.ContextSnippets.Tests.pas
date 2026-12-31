@@ -49,7 +49,6 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.Parser,
   Editing.Internals.SlashCommands,
-  Editing.Contract,
   Editing.Internals.ClassMembers,
   Editing.Internals.ContextSnippets,
   Lsp.Adapters.Completion,
@@ -58,6 +57,7 @@ uses
   Atlas.Common.Completion.Contract,
   Atlas.Common.Completion.Request,
   Editing.Internals.Completion.ContextSnippets,
+  Editing.Internals.SlashContext,
   Atlas.Text.Snippets;
 
 const

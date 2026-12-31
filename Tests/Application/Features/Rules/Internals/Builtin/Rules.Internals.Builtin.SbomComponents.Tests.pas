@@ -168,6 +168,7 @@ begin
   Assert.AreEqual(1, Integer(Length(mFindings[0].Fixes)));
   Assert.AreEqual('In atlas.json ergänzen', mFindings[0].Fixes[0].Title);
   Assert.AreEqual('C:\P\atlas.json', mFindings[0].Fixes[0].FileName);
+  Assert.AreEqual(cSettings, mFindings[0].Fixes[0].FileBaseText);
   Assert.IsFalse(mFindings[0].Fixes[0].Safe, 'ergänzt eine Datei, die der Nutzer ausfüllt');
   mText := TTestEdits.Apply(cSettings, mFindings[0].Fixes[0].Edits);
   mEntries := TSbomSettings.From(SettingsOf(mText)).Components;

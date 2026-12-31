@@ -82,8 +82,8 @@ type
 
   /// <summary>Einträge des Ereignisprotokolls, höchstens Limit; ältere fallen heraus.</summary>
   IAtlasEventLog = interface
-    /// <summary>Lesezugriff für Items.</summary>
     ['{E25A9C47-81F3-4D0B-A6E9-3B7C2D58F104}']
+    /// <summary>Lesezugriff für Items.</summary>
     function GetItem(AIndex: Integer): TAtlasEventEntry;
     /// <summary>Hängt AEntry an; ist die Höchstzahl erreicht, fällt vorher ein Zehntel der ältesten Einträge
     /// weg.</summary>

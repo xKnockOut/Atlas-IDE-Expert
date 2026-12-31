@@ -265,7 +265,12 @@ begin
     end;
     Exit(TTextEdit.Create(TTextRange.Create(mStart, mEnd), ''));
   end;
-  // In [A, B]: das Komma davor mitnehmen (das zweite Vorkommen ist nie das erste Element).
+  if mAttribute[0] = AItem then
+  begin
+    // Vorn in [A, B]: bis zum nächsten Attribut, also mit dem Komma dahinter.
+    Exit(TTextEdit.Create(TTextRange.Create(AItem.StartPos, mAttribute[1].StartPos), ''));
+  end;
+  // Sonst das Komma davor mitnehmen.
   mIndex := 0;
   while mAttribute[mIndex] <> AItem do
   begin

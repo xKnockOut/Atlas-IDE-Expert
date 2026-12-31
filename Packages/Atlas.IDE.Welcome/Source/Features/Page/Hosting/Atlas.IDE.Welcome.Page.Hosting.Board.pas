@@ -28,8 +28,8 @@
 /// bekommt es zuerst, danach die Seite. Bild auf/ab und Pos1/Ende scrollen die
 /// Seite, solange kein Eingabefeld und keine Liste den Fokus hat; ein Klick auf
 /// freie Fläche gibt ihr den Fokus. Beim Ziehen eines Bereichs scrollt sie am
-/// oberen und unteren Rand von selbst. Die Schritte rechnet
-/// TAtlasWelcomeScroll.
+/// oberen und unteren Rand von selbst. Die Schritte rechnen
+/// die Regeln (IAtlasWelcomeScrollRules).
 /// Teile (#3096): Scroller (Board.Scroller), Menüs (Board.Menus), „Seite
 /// anpassen“ (Board.Arranger); den gemeinsamen Stand hält Board.Shared.</remarks>
 unit Atlas.IDE.Welcome.Page.Hosting.Board;

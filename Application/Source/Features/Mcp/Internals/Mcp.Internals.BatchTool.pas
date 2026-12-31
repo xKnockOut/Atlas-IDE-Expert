@@ -68,7 +68,7 @@ type
     class procedure Shorten(var AParts: TArray<TMcpBatchPart>; AMaxTotal: Integer); static;
     /// <summary>Meldet batch an AServer an; ALimits liefert Zeitlimit und Abbruch je Aufruf.</summary>
     class procedure Register(AServer: TMcpServer; const ALimits: TFunc<TMcpBatchLimits>); static;
-    /// <summary>Liefert die Grenzen je Lauf (Zahl der Aufrufe, Größe der Antwort).</summary>
+    /// <summary>Liefert die Grenzen je Lauf (Zeitlimit und Abbruch).</summary>
     property LimitsFor: TFunc<TMcpBatchLimits> read FLimitsFor write FLimitsFor;
   end;
 
@@ -80,7 +80,8 @@ uses
   System.Generics.Collections, // Inline TJSONArray.GetValue (H2443)
   Atlas.Common.Localization.Texts,
   Atlas.Text.Json,
-  Mcp.Contract.Errors;
+  Mcp.Contract.Errors,
+  Mcp.Internals.Arguments;
 
 {$SCOPEDENUMS ON}
 

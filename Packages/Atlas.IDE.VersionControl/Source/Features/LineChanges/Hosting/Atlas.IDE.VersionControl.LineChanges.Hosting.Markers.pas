@@ -526,7 +526,7 @@ var
   mGen: Integer;
   mActions: TAtlasLineActionList;
 begin
-  if InlineDiffWanted then
+  if TAtlasIdeLineChanges.InlineDiffWanted then
   begin
     FInline.Toggle(AChange);
     Exit;

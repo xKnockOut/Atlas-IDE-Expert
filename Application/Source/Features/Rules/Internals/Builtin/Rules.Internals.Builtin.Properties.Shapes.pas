@@ -63,7 +63,7 @@ uses
   System.SysUtils,
   System.StrUtils,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Pascal.DirectiveNames,
+  Atlas.Common.Pascal.Preprocessor,
   Atlas.Common.Pascal.TokenCursor;
 
 function IsWord(const AToken: TPascalToken; const AWord: string): Boolean;
@@ -307,20 +307,17 @@ end;
 function TypeHasInclude(const ATokens: TArray<TPascalToken>; const AType: TIndexSymbol): Boolean;
 var
   mIndex: Integer;
-  mName: string;
 begin
   // Ab der ersten Zeile des Typs (binäre Suche) statt über alle Tokens der Unit: je Klasse aufgerufen.
   mIndex := TokenFromPosition(ATokens, TTextPosition.Create(AType.Range.StartPos.Line, 0));
   while (mIndex >= 0) and (mIndex <= High(ATokens)) and
     (ATokens[mIndex].StartPos.Line <= AType.Range.EndPos.Line) do
   begin
-    if ATokens[mIndex].Kind = TPascalTokenKind.Directive then
+    // {$I+} und {$I-} schalten die E/A-Prüfung um und binden nichts ein.
+    if (ATokens[mIndex].Kind = TPascalTokenKind.Directive) and
+      TPascalPreprocessor.HasIncludes(ATokens[mIndex].Text) then
     begin
-      mName := TDirectiveNames.LeadingName(TDirectiveNames.Body(ATokens[mIndex].Text));
-      if SameText(mName, 'I') or SameText(mName, 'INCLUDE') then
-      begin
-        Exit(True);
-      end;
+      Exit(True);
     end;
     Inc(mIndex);
   end;

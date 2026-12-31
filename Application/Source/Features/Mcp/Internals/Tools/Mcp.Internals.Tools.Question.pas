@@ -2,7 +2,7 @@
 /// <remarks>
 /// Hosted-Feature Mcp: MCP-Modus (--mcp, #48), Rückfragen von KI-Assistenten an den Menschen in der laufenden IDE
 /// (ask_user, #2620). Argumente, Auftrag und Antworttexte regelt Mcp.Internals.IdeQuestions, den Austausch mit dem
-/// Plugin Mcp.Internals.Tools.Ide. Dazu die Rückfragen schreibender Werkzeuge (Stufe 2): zuerst über den Client
+/// Plugin Mcp.Internals.IdeConnection. Dazu die Rückfragen schreibender Werkzeuge (Stufe 2): zuerst über den Client
 /// (elicitation/create), sonst in der IDE, sonst ohne Rückfrage (mcp.confirm). Derselbe Weg fragt, ob
 /// debug_start und build_project ein Projekt öffnen dürfen, das in keiner IDE offen ist (mcp.openProjects, #2895).
 /// </remarks>
@@ -12,7 +12,7 @@ interface
 
 uses
   Mcp.Internals.Tools.Context,
-  Mcp.Internals.Tools.Ide;
+  Mcp.Internals.IdeConnection;
 
 /// <summary>Meldet ask_user an und gibt den schreibenden Werkzeugen den Weg für Rückfragen.</summary>
 procedure RegisterQuestionTools(const AContext: TMcpToolContext);

@@ -214,7 +214,7 @@ begin
   Assert.IsFalse(TAtlasDebuggerShellSettings.From(ASaved).DebugParallelStacks);
   Assert.IsFalse(TAtlasDebuggerShellSettings.From(ASaved).DebugCallStackWindow);
   Assert.IsFalse(TAtlasDebuggerSettings.From(ASaved).DebugCallStackWindowEvaluateParams);
-  Assert.IsFalse(TAtlasDebuggerShellSettings.From(ASaved).DebugThreadsInSource);
+  Assert.IsFalse(TAtlasDebuggerSettings.From(ASaved).DebugThreadsInSource);
   Assert.IsTrue(TAtlasDebuggerSettings.From(ASaved).DebugThreadFreeze);
   Assert.IsTrue(TAtlasDebuggerShellSettings.From(ASaved).DebugAsyncOrigin);
   Assert.AreEqual(7, TAtlasDebuggerSettings.From(ASaved).DebugAsyncOriginMaxPerSite);

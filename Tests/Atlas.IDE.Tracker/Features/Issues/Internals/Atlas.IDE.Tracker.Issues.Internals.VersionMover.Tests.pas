@@ -88,7 +88,7 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.Texts,
   Atlas.IDE.Tracker.Issues.Internals.VersionMover,
   Atlas.IDE.Tracker.Issues.TestSupport,
-  Atlas.IDE.Tracker.Issues.Contract.Versions;
+  Atlas.IDE.Tracker.Issues.Internals.VersionsAccess;
 
 const
   /// <summary>Befehl der Tests.</summary>

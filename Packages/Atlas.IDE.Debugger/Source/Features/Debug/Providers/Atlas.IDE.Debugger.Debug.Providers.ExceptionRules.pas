@@ -5,7 +5,6 @@ interface
 
 uses
   Atlas.IDE.Debugger.Debug.Contract.Exceptions,
-  System.JSON,
   Atlas.IDE.Debugger.Debug.Contract.CallStack;
 
 type
@@ -13,33 +12,19 @@ type
   TAtlasDebugExceptionRulesLogic = class(TInterfacedObject, IAtlasDebugExceptionRulesLogic)
   public
     /// <inheritdoc/>
+    function NewRuleBook(const AHost: IAtlasExceptionRuleHost): IAtlasExceptionRuleBook;
+    /// <inheritdoc/>
     function SuggestPattern(const AMessage: string): string;
     /// <inheritdoc/>
     function ValidPattern(const APattern: string; ARegex: Boolean; out AError: string): Boolean;
     /// <inheritdoc/>
     function MoveRule(var ARules: TAtlasExceptionRuleList; AIndex, ADelta: Integer): Boolean;
     /// <inheritdoc/>
-    function Combined(const APersonal, AProject: TAtlasExceptionRuleList): TAtlasExceptionRuleList;
-    /// <inheritdoc/>
-    function FirstMatch(const ARules: TAtlasExceptionRuleList; const AFacts: TAtlasExceptionFacts;
-      AKinds: TAtlasExceptionRuleKinds): Integer;
-    /// <inheritdoc/>
-    function Kinds(AMessages, APlaces: Boolean): TAtlasExceptionRuleKinds;
-    /// <inheritdoc/>
-    function NeedsAncestors(const ARules: TAtlasExceptionRuleList; const AClass: string;
-      AKinds: TAtlasExceptionRuleKinds): Boolean;
-    /// <inheritdoc/>
     function OwnRoutine(const AFrames: TAtlasDebugFrames): string;
     /// <inheritdoc/>
     function OwnUnit(const AFrames: TAtlasDebugFrames): string;
     /// <inheritdoc/>
     function SameRules(const ALeft, ARight: TAtlasExceptionRuleList): Boolean;
-    /// <inheritdoc/>
-    function WithProjectRules(const AText, ASkeleton: string; const ARules: TAtlasExceptionRuleList): string;
-    /// <inheritdoc/>
-    function ParseRules(AValue: TJSONValue): TAtlasExceptionRuleList;
-    /// <inheritdoc/>
-    function PutRule(var ARules: TAtlasExceptionRuleList; const ARule: TAtlasExceptionRule): Boolean;
     /// <inheritdoc/>
     function RuleHasMessage(const ARule: TAtlasExceptionRule): Boolean;
     /// <inheritdoc/>
@@ -64,17 +49,21 @@ type
     /// <inheritdoc/>
     function AddIgnoredLocation(var AList: TAtlasDebugIgnoreList; const AProject, AClass, AFileName: string;
       ALine: Integer): Boolean;
-    /// <inheritdoc/>
-    function RemoveMessageRules(var AList: TAtlasDebugIgnoreList; const AClass: string): Integer;
   end;
 
 implementation
 
 uses
+  Atlas.IDE.Debugger.Debug.Internals.ExceptionRuleBook,
   Atlas.IDE.Debugger.Debug.Internals.ExceptionRules,
   Atlas.IDE.Debugger.Debug.Internals.IgnoreList;
 
 { TAtlasDebugExceptionRulesLogic }
+
+function TAtlasDebugExceptionRulesLogic.NewRuleBook(const AHost: IAtlasExceptionRuleHost): IAtlasExceptionRuleBook;
+begin
+  Result := TAtlasExceptionRuleBook.Create(AHost);
+end;
 
 function TAtlasDebugExceptionRulesLogic.SuggestPattern(const AMessage: string): string;
 begin
@@ -92,29 +81,6 @@ begin
   Result := TAtlasExceptionRules.MoveRule(ARules, AIndex, ADelta);
 end;
 
-function TAtlasDebugExceptionRulesLogic.Combined(const APersonal,
-  AProject: TAtlasExceptionRuleList): TAtlasExceptionRuleList;
-begin
-  Result := TAtlasExceptionRules.Combined(APersonal, AProject);
-end;
-
-function TAtlasDebugExceptionRulesLogic.FirstMatch(const ARules: TAtlasExceptionRuleList;
-  const AFacts: TAtlasExceptionFacts; AKinds: TAtlasExceptionRuleKinds): Integer;
-begin
-  Result := TAtlasExceptionRules.FirstMatch(ARules, AFacts, AKinds);
-end;
-
-function TAtlasDebugExceptionRulesLogic.Kinds(AMessages, APlaces: Boolean): TAtlasExceptionRuleKinds;
-begin
-  Result := TAtlasExceptionRules.Kinds(AMessages, APlaces);
-end;
-
-function TAtlasDebugExceptionRulesLogic.NeedsAncestors(const ARules: TAtlasExceptionRuleList; const AClass: string;
-  AKinds: TAtlasExceptionRuleKinds): Boolean;
-begin
-  Result := TAtlasExceptionRules.NeedsAncestors(ARules, AClass, AKinds);
-end;
-
 function TAtlasDebugExceptionRulesLogic.OwnRoutine(const AFrames: TAtlasDebugFrames): string;
 begin
   Result := TAtlasExceptionRules.OwnRoutine(AFrames);
@@ -128,23 +94,6 @@ end;
 function TAtlasDebugExceptionRulesLogic.SameRules(const ALeft, ARight: TAtlasExceptionRuleList): Boolean;
 begin
   Result := TAtlasExceptionRules.SameRules(ALeft, ARight);
-end;
-
-function TAtlasDebugExceptionRulesLogic.WithProjectRules(const AText, ASkeleton: string;
-  const ARules: TAtlasExceptionRuleList): string;
-begin
-  Result := TAtlasExceptionRules.WithProjectRules(AText, ASkeleton, ARules);
-end;
-
-function TAtlasDebugExceptionRulesLogic.ParseRules(AValue: TJSONValue): TAtlasExceptionRuleList;
-begin
-  Result := TAtlasExceptionRules.Parse(AValue);
-end;
-
-function TAtlasDebugExceptionRulesLogic.PutRule(var ARules: TAtlasExceptionRuleList;
-  const ARule: TAtlasExceptionRule): Boolean;
-begin
-  Result := TAtlasExceptionRules.Put(ARules, ARule);
 end;
 
 function TAtlasDebugExceptionRulesLogic.RuleHasMessage(const ARule: TAtlasExceptionRule): Boolean;
@@ -207,12 +156,6 @@ function TAtlasDebugExceptionRulesLogic.AddIgnoredLocation(var AList: TAtlasDebu
   const AProject, AClass, AFileName: string; ALine: Integer): Boolean;
 begin
   Result := AList.AddLocation(AProject, AClass, AFileName, ALine);
-end;
-
-function TAtlasDebugExceptionRulesLogic.RemoveMessageRules(var AList: TAtlasDebugIgnoreList;
-  const AClass: string): Integer;
-begin
-  Result := AList.RemoveMessageRules(AClass);
 end;
 
 end.

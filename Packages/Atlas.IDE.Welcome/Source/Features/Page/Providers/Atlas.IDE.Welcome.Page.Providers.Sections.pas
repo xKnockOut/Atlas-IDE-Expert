@@ -3,9 +3,8 @@
 /// Bereiche der Atlas-Willkommensseite (#753), ohne VCL und Open Tools API.
 /// Jeder Bereich (Zustandskachel #754, Weiterarbeiten #755, Projekte #592 …)
 /// meldet sich mit Kennung, Titel, Reihenfolge, Vorgabespalte und der Abfrage
-/// seines Einstellungsschalters an. Die IDE-Schicht zeigt nur Bereiche, deren
-/// Schalter an ist; ein Bereich mit ausgeschaltetem Schalter wird nicht
-/// registriert. Ändert sich der Inhalt eines Bereichs oder die Auswahl,
+/// seines Einstellungsschalters an. Die Liste nimmt jeden Bereich an; Visible nennt nur
+/// die, deren Schalter an ist. Ändert sich der Inhalt eines Bereichs oder die Auswahl,
 /// benachrichtigt TAtlasWelcomeSectionList ihre Beobachter (aus jedem Thread; die
 /// Beobachter wechseln selbst in den Hauptthread).</remarks>
 unit Atlas.IDE.Welcome.Page.Providers.Sections;

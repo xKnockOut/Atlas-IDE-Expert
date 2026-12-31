@@ -6,7 +6,7 @@
 /// Jede Methode fängt die Ausnahmen der RTL (gesperrt, keine Rechte, kein
 /// Platz) und meldet sie als False, leeres Ergebnis bzw. nil. Ersetzt wird
 /// über TAtlasTextFile.Replace (erst daneben schreiben, dann in einem Schritt
-/// ersetzen). Erzeugt nur Atlas.IDE.Tracker.Shell.Composition (und die Tests).</remarks>
+/// ersetzen). Erzeugt nur Atlas.IDE.Tracker.Shell.Environment (und die Tests).</remarks>
 unit Atlas.IDE.Tracker.Issues.Providers.LocalFiles;
 
 interface

@@ -32,10 +32,8 @@ type
     /// <summary>AConfigName = Dateiname (atlas.json), AProjectName = Datei, neben der sie liegt, ATemplate =
     /// Name der Vorlage, AText = Inhalt.</summary>
     constructor CreateDialog(AOwner: TComponent; const AConfigName, AProjectName, ATemplate, AText: string);
-    /// <summary>Modal fragen; True nur nach „Anlegen“. APrepare (darf nil sein) kann das Fenster vorher dem
-    /// Thema der IDE anpassen.</summary>
-    class function Confirm(const AConfigName, AProjectName, ATemplate, AText: string;
-      const APrepare: TProc<TForm>): Boolean; static;
+    /// <summary>Modal fragen; True nur nach „Anlegen“.</summary>
+    class function Confirm(const AConfigName, AProjectName, ATemplate, AText: string): Boolean; static;
     /// <summary>Einleitung mit Ziel und Vorlage.</summary>
     property Intro: TLabel read FIntro;
     /// <summary>Inhalt der Datei, nur lesbar.</summary>
@@ -110,17 +108,12 @@ begin
   ClientHeight := mButtons.Top + mButtons.Height + ScaleValue(cGap);
 end;
 
-class function TAtlasSetupPreviewDialog.Confirm(const AConfigName, AProjectName, ATemplate, AText: string;
-  const APrepare: TProc<TForm>): Boolean;
+class function TAtlasSetupPreviewDialog.Confirm(const AConfigName, AProjectName, ATemplate, AText: string): Boolean;
 var
   mDialog: TAtlasSetupPreviewDialog;
 begin
   mDialog := TAtlasSetupPreviewDialog.CreateDialog(nil, AConfigName, AProjectName, ATemplate, AText);
   try
-    if Assigned(APrepare) then
-    begin
-      APrepare(mDialog);
-    end;
     Result := mDialog.ShowModal = mrOk;
   finally
     mDialog.Free;

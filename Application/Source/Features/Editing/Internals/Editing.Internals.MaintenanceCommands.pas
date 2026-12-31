@@ -22,7 +22,7 @@ interface
 
 uses
   Atlas.Common.Documents.Contract,
-  Editing.Contract;
+  Editing.Internals.SlashContext;
 
 /// <summary>Hinweis, wenn /cleanuses keinen Index hat.</summary>
 function CleanUsesNoIndexHint: string;
@@ -49,6 +49,7 @@ uses
   Atlas.Common.Pascal.UsesEdits,
   Atlas.Common.Pascal.UsesGroups,
   Atlas.Common.Semantics.UsesActions,
+  Editing.Contract,
   Editing.Internals.GitUser,
   Editing.Internals.ClassCommands,
   Editing.Internals.CommandSource,
@@ -334,19 +335,11 @@ begin
   begin
     mFolder := ExtractFileDir(TDocumentUris.ToPath(AContext.Uri));
   end;
-  Result := TGitUser.NameFor(mFolder, TGitUser.HomeFolder,
+  Result := TGitUser.NameOrLogin(mFolder,
     function(const AFileName: string; out AText: string): Boolean
     begin
       Result := mHost.ReadFile(AFileName, AText);
     end);
-  if Result = '' then
-  begin
-    Result := GetEnvironmentVariable('USERNAME');
-  end;
-  if Result = '' then
-  begin
-    Result := GetEnvironmentVariable('USER');
-  end;
 end;
 
 /// <summary>Zerlegt führende -oName und -cKat; AText ist der Rest. -o ohne Namen nimmt den Standardnamen,

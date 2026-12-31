@@ -21,7 +21,8 @@ uses
   System.Classes,
   Vcl.Controls,
   Vcl.Graphics,
-  Atlas.IDE.Debugger.Debug.Hosting.StopColumn;
+  Atlas.IDE.Debugger.Debug.Hosting.StopColumn,
+  Atlas.IDE.Debugger.Debug.Hosting.StopColumnModel;
 
 type
   TAtlasIdeNextStatementColumn = class(TAtlasIdeDebugStopColumn)

@@ -1,76 +1,23 @@
 ﻿/// <summary>Steuerung der Atlas-Willkommensseite: Willkommensseite der IDE, Fenster „Atlas-Start“, Layout und
 /// Bereiche.</summary>
 /// <remarks>
-/// Steuerung der Atlas-Willkommensseite (#753):
-/// - Zwei Orte, unabhängig abschaltbar (#761):
-///   - Willkommensseite der IDE (welcomePage.ideWelcomePage, Vorgabe an): Sync
-///     meldet je eingeschaltetem Bereich ein Plugin an (plus Kopf), im
-///     Atlas-Layout (welcomePage.layout = atlas) ein einziges Plugin „Atlas“ mit
-///     Kopf und allen Bereichen in zwei Spalten.
-///   - Andockbares Fenster „Atlas-Start“: öffnet über Ansicht › Atlas-Start,
-///     das Atlas-Menü, die Befehlspalette und den Desktop der IDE; mit
-///     welcomePage.openOnStart auch beim Start, mit
-///     welcomePage.openWhenNoProject (Vorgabe an), sobald das letzte Projekt
-///     geschlossen ist (nicht beim Beenden der IDE).
-///   welcomePage.enabled aus: keine Plugins, Fenster zu.
-/// - ApplyLayout sichert den Registry-Schlüssel WelcomePage der IDE nach
-///   %LOCALAPPDATA%\Atlas\welcomepage-layout-backup.json (nur, wenn noch keine
-///   Sicherung existiert), setzt „Atlas“ oben über alle Spalten, schiebt die
-///   übrigen Bereiche nach unten und setzt welcomePage.layout = atlas.
-///   ResetLayout schreibt die Sicherung exakt zurück und setzt layout = off.
-/// - Aufräumen (TAtlasWelcomeRetire), solange Atlas nicht auf der
-///   Willkommensseite der IDE stehen soll (beim Start und beim Abschalten):
-///   Gibt es die Sicherung, schreibt Atlas sie zurück und löscht sie; sonst
-///   nimmt es seine Kennungen aus dem Registry-Schlüssel WelcomePage der IDE.
-/// - Hält die IDE ihr Layout im Speicher und schreibt es beim Beenden zurück,
-///   wiederholt der nächste Start den gewünschten Stand (Marke …-pending:
-///   "atlas" oder der Schlüssel als JSON).
-/// - Kopf: Grußzeile nach Uhrzeit und Vorname des Windows-Kontos, Version,
-///   Kurzstatus aus Server und Index; nach jeder Änderung im Statusfeld neu
-///   bestimmt, gezeichnet aber nur, wenn sich daran etwas ändert (das Statusfeld
-///   ändert sich oft, der Kopf selten). Füllen der Köpfe und Name des Kontos:
-///   Atlas.IDE.Welcome.Shell.Headers.
-///   Rechts das Suchfeld (#760, welcomePage.search), angebunden an Search.
-/// - Karte „Neu in Atlas“ (#756, WhatsNew): nach einem Update oben in der
-///   ersten Spalte; Kontextmenü von Frame „Atlas“ und Kopf mit „Neuigkeiten
-///   dieser Version zeigen“ und „Alle Versionen“ (nicht bei
-///   welcomePage.whatsNew = off).
-/// - Bereich „Weiterarbeiten“ (#755, ContinueWork): Arbeitsstand je Projekt
-///   (Reiter, letzte Änderung), eingehende Commits und „Gemerkt“; schreibt
-///   beim Schließen und beim Beenden (Stop) und meldet sich selbst an.
-/// - Bereich „Projekte“ (#592, Projects): Zustand je zuletzt geöffnetem
-///   Projekt aus den Projekt-Zusammenfassungen; meldet sich selbst an.
-/// - Schnellaktionen (#764, QuickActions): Knopfleiste in „Projekte“ und
-///   „Weiterarbeiten“; die Quelle bekommen beide Bereiche für ihre Frames.
-/// - Bereich „Projektverlauf“ (#758, Trends): Linien je Reihe über die
-///   letzten Builds des in „Projekte“ gewählten Projekts; meldet sich selbst
-///   an.
-/// - „Meine Issues“, „Sprint“, „Versionen“ und „Testergebnisse“ (#765, #1277,
-///   #763) sind Kacheln des Moduls Tracker (Atlas.IDE.Base.Foundation.WelcomeTiles).
-/// - Bereich „Nicht gesichert“ (#762, Unsaved): nicht Committetes, nicht
-///   Gepushtes und Stashes je Projekt; meldet sich selbst an.
-/// - Zustandskachel „Atlas“ (#754, State): Server, Version, Index,
-///   Einrichtung und Diagnosemodus aus den Zeilen des Statusfelds (#591);
-///   meldet sich selbst an.
-/// - Karte „Atlas entdecken“ (#757, Discover): ein Tipp je Start aus tips.json
-///   nach der gemeinsamen Zählung (#600); meldet sich selbst an.
-/// - Bereich „Hilfe und Rückmeldung“ (#766, Help): Atlas-Doku, Tastenkürzel
-///   (#520) und „Problem melden …“ mit Diagnosepaket; meldet sich selbst an.
-/// - Bereich „&lt;Projekt&gt; für Atlas einrichten“ (#759, Setup): atlas.json,
-///   Baseline, Suchpfade und Defines je Projekt sowie „Neu mit Atlas“; meldet
-///   sich selbst an.
-/// - Seite anpassen (#767, Layouts): Bearbeitungsmodus, Anordnung, Breite,
-///   Spalten, mehrere Layouts und Ein-/Ausblenden über die Einstellungen der
-///   Bereiche; gilt im Atlas-Layout und im Fenster „Atlas-Start“ (dort mit
-///   gefalteten Spalten, wenn es schmal ist). Ohne Bereich „Atlas“ auf der
-///   Willkommensseite der IDE öffnet der Befehl „Atlas-Start“. Neue Bereiche
-///   meldet „Neu in Atlas“.
-/// Die Willkommensseite startet keinen Server und liest nur lokale Daten;
-/// einzige Ausnahme ist die Abfrage beim Build-Server (#763,
-/// welcomePage.tests.ci, Vorgabe aus).
-/// Die Quellen der Bereiche legt die Composition an (Sicht: Atlas.IDE.Welcome.Shell.Areas), das Layout der
-/// Willkommensseite der IDE Atlas.IDE.Welcome.Shell.IdeLayout, den Beobachter für
-/// welcomePage.openWhenNoProject Atlas.IDE.Welcome.Shell.ProjectWatch.</remarks>
+/// Steuerung der Atlas-Willkommensseite (#753) mit zwei Orten, unabhängig abschaltbar (#761); welcomePage.enabled aus:
+/// keine Plugins, Fenster zu.
+/// - Willkommensseite der IDE (welcomePage.ideWelcomePage, Vorgabe an): Sync meldet je eingeschaltetem Bereich ein
+///   Plugin an (plus Kopf), im Atlas-Layout (welcomePage.layout = atlas) ein einziges Plugin „Atlas“ mit Kopf und
+///   allen Bereichen. ApplyLayout und ResetLayout schalten es um.
+/// - Andockbares Fenster „Atlas-Start“: über Ansicht › Atlas-Start, das Atlas-Menü, die Befehlspalette und den Desktop
+///   der IDE; mit welcomePage.openOnStart auch beim Start, mit welcomePage.openWhenNoProject (Vorgabe an), sobald das
+///   letzte Projekt geschlossen ist (nicht beim Beenden der IDE).
+/// Änderungen an Bereichen, Statusfeld und Einstellungen sammelt die Steuerung und arbeitet sie in Flush einmal ab;
+/// der Kopf wird nur gezeichnet, wenn sich an ihm etwas ändert.
+/// Die Teile stehen je für sich: Quellen der Bereiche (Sicht Atlas.IDE.Welcome.Shell.Areas, angelegt von der
+/// Composition), Köpfe und Suchfeld (Atlas.IDE.Welcome.Shell.Headers), „Seite anpassen“
+/// (Atlas.IDE.Welcome.Shell.Layouts), Layout der IDE samt Sicherung und Aufräumen
+/// (Atlas.IDE.Welcome.Core.IdeLayout) und der Beobachter für welcomePage.openWhenNoProject
+/// (Atlas.IDE.Welcome.Shell.ProjectWatch).
+/// Die Willkommensseite startet keinen Server und liest nur lokale Daten; einzige Ausnahme ist die Abfrage beim
+/// Build-Server (#763, welcomePage.tests.ci, Vorgabe aus).</remarks>
 unit Atlas.IDE.Welcome.Shell.Commands;
 
 interface
@@ -87,11 +34,10 @@ uses
   Atlas.IDE.Welcome.Shell.Layouts,
   Atlas.IDE.Welcome.Shell.Areas,
   Atlas.IDE.Welcome.Shell.Headers,
-  Atlas.IDE.Welcome.Shell.IdeLayout,
+  Atlas.IDE.Welcome.Core.IdeLayout,
   Atlas.IDE.Welcome.Shell.ProjectWatch,
   Atlas.IDE.Welcome.Page.Contract,
-  Atlas.IDE.Welcome.Page.Contract.Sources,
-  Atlas.IDE.Welcome.Foundation.Registry;
+  Atlas.IDE.Welcome.Page.Contract.Sources;
 
 type
   /// <summary>Was die Composition der Seite mitgibt: Teile, die die Steuerung nur über ihre Verträge kennt.
@@ -99,8 +45,8 @@ type
   TAtlasIdeWelcomeParts = record
     /// <summary>Quellen der Bereiche; gehören der Composition und leben länger als die Seite.</summary>
     Areas: TAtlasIdeWelcomeAreas;
-    /// <summary>Zugriff auf die Registry für das Layout der Willkommensseite der IDE.</summary>
-    Registry: IAtlasRegistryAccess;
+    /// <summary>Umgebung für das Layout der Willkommensseite der IDE.</summary>
+    IdeLayout: TAtlasIdeLayoutHost;
     /// <summary>Quelle für „Seite anpassen“ zu den Layouts der Seite.</summary>
     Arrange: TFunc<TAtlasIdeWelcomeLayouts, IAtlasWelcomeArrangeSource>;
   end;
@@ -166,10 +112,10 @@ type
     /// <summary>Vor dem Abbau: Kacheln melden beim Freigeben Änderungen, die niemand mehr zeichnet.</summary>
     procedure BeginStop;
     /// <summary>AServerInfo: Phase und Version des Servers; AIndexing(Prozent): läuft die Indizierung;
-    /// AUnits: Units im Index (-1 unbekannt); AMessage: Zeile in die Meldungsansicht; AParts: Teile aus der
+    /// AUnits: Units im Index (-1 unbekannt); AParts: Teile aus der
     /// Composition.</summary>
     constructor Create(const AServerInfo: TFunc<TAtlasServerInfo>; const AIndexing: TAtlasIndexingFunc;
-      const AUnits: TFunc<Integer>; const AMessage: TProc<string>; const AParts: TAtlasIdeWelcomeParts);
+      const AUnits: TFunc<Integer>; const AParts: TAtlasIdeWelcomeParts);
     destructor Destroy; override;
     /// <summary>Einstellungen anwenden (beim Laden und nach jeder Änderung).</summary>
     procedure Sync;
@@ -412,14 +358,14 @@ end;
 { TAtlasIdeWelcome }
 
 constructor TAtlasIdeWelcome.Create(const AServerInfo: TFunc<TAtlasServerInfo>;
-  const AIndexing: TAtlasIndexingFunc; const AUnits: TFunc<Integer>; const AMessage: TProc<string>;
+  const AIndexing: TAtlasIndexingFunc; const AUnits: TFunc<Integer>;
   const AParts: TAtlasIdeWelcomeParts);
 begin
   inherited Create;
   Instance := Self;
   FAreas := AParts.Areas;
   CreateHeaders(StatusHooks(AServerInfo, AIndexing, AUnits));
-  FIdeLayout := TAtlasIdeWelcomeIdeLayout.Create(AParts.Registry, AMessage);
+  FIdeLayout := TAtlasIdeWelcomeIdeLayout.Create(AParts.IdeLayout);
   FLayouts := TAtlasIdeWelcomeLayouts.Create(
     procedure
     begin
@@ -456,7 +402,7 @@ begin
   // Früh anmelden: Die IDE speichert das Fenster im Desktop und legt es beim Laden selbst an (#879).
   TAtlasIdeWelcomeWindow.Prepare;
   FIdeLayout.CheckPending;
-  if not TAtlasIdeWelcomeIdeLayout.Wanted(Settings) then
+  if not TAtlasWelcomeSettings.IdePageWanted(Settings) then
   begin
     FIdeLayout.Retire;
   end;
@@ -718,7 +664,7 @@ begin
       mCurrent := Settings;
       FAreas.Refresh;
       mLaps[TWelcomeSyncStep.Areas] := ElapsedMs(mStart);
-      mIdePage := TAtlasIdeWelcomeIdeLayout.Wanted(mCurrent) and TAtlasIdeWelcomePage.Available;
+      mIdePage := TAtlasWelcomeSettings.IdePageWanted(mCurrent) and TAtlasIdeWelcomePage.Available;
       SyncPlugins(Self, WantedPlugins(mCurrent, mIdePage));
       mLaps[TWelcomeSyncStep.Plugins] := ElapsedMs(mStart);
       SyncWindow(Self, mCurrent);
@@ -775,7 +721,7 @@ begin
     procedure
     begin
       // Nur auf der Willkommensseite der IDE; ist sie für Atlas aus, gibt es dort nichts anzuordnen.
-      if not TAtlasIdeWelcomeIdeLayout.Wanted(Settings) or not FIdeLayout.Place(True) then
+      if not TAtlasWelcomeSettings.IdePageWanted(Settings) or not FIdeLayout.Place(True) then
       begin
         Exit;
       end;

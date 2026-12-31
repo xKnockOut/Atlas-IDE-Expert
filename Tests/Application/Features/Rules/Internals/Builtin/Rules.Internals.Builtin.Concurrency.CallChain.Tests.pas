@@ -38,6 +38,10 @@ type
     procedure AnonymousMethodsBreakTheChain;
     [Test]
     procedure PlainCallBesideAnonymousOneKeepsTheChain;
+    /// <summary>Der Handler ruft die Routine direkt nur in einem Task, über den Mittler aber im Hauptthread (#4587).
+    /// </summary>
+    [Test]
+    procedure SecondPathCountsAfterAnonymousCall;
     [Test]
     procedure RecursionAndCyclesEnd;
     [Test]
@@ -620,6 +624,17 @@ begin
   // Die Aufrufstelle der Kette ist die ohne anonyme Methode: die letzte Zeile des Handlers.
   Assert.IsTrue(mFound[0].Details.Contains(Format('%s:%d  TfrmExport.btnExportClick ruft TVorlagenLader.WarteAufDienst auf',
     [cFormFile, LastLineOf(mFormText, 'FLader.WarteAufDienst;')])), mFound[0].Details);
+end;
+
+procedure TBlockingCallChainTests.SecondPathCountsAfterAnonymousCall;
+var
+  mScenario: TChainScenario;
+begin
+  mScenario := SmallScenario([cMittlerFile, MittlerText, cFormFile, FormUnit('Lader, Mittler',
+    '    FLader: TVorlagenLader;'#10'    FMittler: TMittler;'#10, '', '  TTask.Run('#10'    procedure'#10 +
+    '    begin'#10'      FLader.WarteAufDienst;'#10'    end);'#10'  FMittler.Weiter;'#10)]);
+  Assert.AreEqual(Expect('Sleep(200)', 'TfrmExport.btnExportClick' + cArrow + 'TMittler.Weiter' + cArrow +
+    'TVorlagenLader.WarteAufDienst'), Messages(Run(mScenario, cLaderFile)));
 end;
 
 procedure TBlockingCallChainTests.RecursionAndCyclesEnd;

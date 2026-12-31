@@ -48,9 +48,7 @@ type
     FInstance: TAtlasIdeDebugParallelWatch;
   private
     FPanel: TAtlasIdeDebugDockPanel;
-    FStore: IAtlasExpressionHistory;
-    FLoaded: Boolean;
-    FWritable: Boolean;
+    FStore: IAtlasExpressionStore;
     FStep: TStep;
     FStacks: TAtlasDebugThreadStacks;
     FRows: TAtlasParallelRows;
@@ -67,8 +65,6 @@ type
     function Expressions: TArray<string>;
     /// <summary>Ersetzt die Ausdrücke des aktuellen Projekts durch AList und speichert.</summary>
     procedure SetExpressions(const AList: TArray<string>);
-    /// <summary>Speichert die Ablage.</summary>
-    procedure Save;
     /// <summary>Beginnt die Auswertung am aktuellen Halt neu; läuft das Programm, zeigt es den Hinweis.</summary>
     procedure Refresh;
     /// <summary>Liest die Stapel aller Threads.</summary>
@@ -124,7 +120,7 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.Evaluator,
-  Atlas.IDE.Debugger.Debug.Hosting.EvaluateStore,
+  Atlas.IDE.Debugger.Debug.Hosting.CurrentProject,
   Atlas.IDE.Debugger.Debug.Hosting.Settings,
   Atlas.IDE.Debugger.Debug.Hosting.Threads,
   Atlas.IDE.Debugger.Debug.Hosting.ThreadsInSource,
@@ -165,7 +161,7 @@ end;
 constructor TAtlasIdeDebugParallelWatch.Create;
 begin
   inherited Create;
-  FStore := TAtlasDebugDialogsSlot.Get.NewHistory(cLimit);
+  FStore := TAtlasDebugDialogsSlot.Get.NewStore(cFileName, cWhat, cLimit);
   FPanel := TAtlasIdeDebugDockPanel.Create('AtlasDebugParallelWatch', TAtlasDebugParallelWatchFrame,
     function: string
     begin
@@ -197,13 +193,9 @@ var
   mItems: TArray<string>;
   mIndex: Integer;
 begin
-  if not FLoaded then
-  begin
-    FLoaded := True;
-    FWritable := TAtlasIdeEvaluateStore.LoadFile(FStore, cFileName, cWhat);
-  end;
+  FStore.Load;
   // Gespeichert jüngster zuerst; angezeigt ältester links.
-  mItems := FStore.Items(TAtlasIdeEvaluateStore.CurrentProject);
+  mItems := FStore.Items(TAtlasIdeDebugCurrentProject.FileName);
   Result := nil;
   SetLength(Result, Length(mItems));
   for mIndex := 0 to High(mItems) do
@@ -213,25 +205,8 @@ begin
 end;
 
 procedure TAtlasIdeDebugParallelWatch.SetExpressions(const AList: TArray<string>);
-var
-  mProject, mExpression: string;
 begin
-  mProject := TAtlasIdeEvaluateStore.CurrentProject;
-  for mExpression in FStore.Items(mProject) do
-  begin
-    FStore.Remove(mProject, mExpression);
-  end;
-  // Ältester zuerst hinzufügen: Der jüngste steht danach vorn.
-  for mExpression in AList do
-  begin
-    FStore.Add(mProject, mExpression);
-  end;
-  Save;
-end;
-
-procedure TAtlasIdeDebugParallelWatch.Save;
-begin
-  TAtlasIdeEvaluateStore.SaveFile(FStore, cFileName, cWhat, FWritable);
+  FStore.Replace(TAtlasIdeDebugCurrentProject.FileName, AList);
 end;
 
 procedure TAtlasIdeDebugParallelWatch.SessionStopped;
@@ -482,8 +457,7 @@ begin
   begin
     Exit;
   end;
-  FStore.Remove(TAtlasIdeEvaluateStore.CurrentProject, mList[AIndex]);
-  Save;
+  FStore.Remove(TAtlasIdeDebugCurrentProject.FileName, mList[AIndex]);
   // Die übrigen Werte bleiben; eine laufende Auswertung beginnt neu.
   FTimer.Enabled := False;
   TAtlasDebugParallelWatchSlot.Get.DeleteColumn(FRows, AIndex);

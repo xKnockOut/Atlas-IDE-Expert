@@ -243,24 +243,15 @@ end;
 /// <summary>WorkspaceEdit mit den Änderungen AEdits an der Datei AUri.</summary>
 function WorkspaceEditJson(const AUri: string; const AEdits: TArray<TTextEdit>): TJSONObject;
 var
-  mEdit: TTextEdit;
-  mDocument, mTextDocument, mItem: TJSONObject;
-  mItems, mChanges: TJSONArray;
+  mDocument, mTextDocument: TJSONObject;
+  mChanges: TJSONArray;
 begin
-  mItems := TJSONArray.Create;
-  for mEdit in AEdits do
-  begin
-    mItem := TJSONObject.Create;
-    mItem.AddPair('range', TLspPositions.RangeToJson(mEdit.Range));
-    mItem.AddPair('newText', mEdit.NewText);
-    mItems.AddElement(mItem);
-  end;
   mTextDocument := TJSONObject.Create;
   mTextDocument.AddPair('uri', AUri);
   mTextDocument.AddPair('version', TJSONNull.Create);
   mDocument := TJSONObject.Create;
   mDocument.AddPair('textDocument', mTextDocument);
-  mDocument.AddPair('edits', mItems);
+  mDocument.AddPair('edits', TLspPositions.EditsToJson(AEdits));
   mChanges := TJSONArray.Create;
   mChanges.AddElement(mDocument);
   Result := TJSONObject.Create;

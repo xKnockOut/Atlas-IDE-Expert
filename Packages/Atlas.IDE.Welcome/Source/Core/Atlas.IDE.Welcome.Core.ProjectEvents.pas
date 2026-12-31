@@ -4,9 +4,9 @@
 /// meldet, wenn sich das Ziel der Karte ändern kann, also bei einem anderen
 /// aktiven Projekt (ofnActiveProjectChanged) und beim Öffnen oder Schließen
 /// eines Projekts bzw. einer Projektgruppe (dann ändert sich auch die Liste
-/// „Wieder öffnen“). Ersetzt das Vergleichen jede Sekunde: Es lief auch bei
+/// „Wieder öffnen“). Regelmäßig zu vergleichen, liefe auch bei
 /// geschlossener Willkommensseite und prüfte jedes Mal Dateien im Hauptthread
-/// (im Diagnose-Fenster die Willkommensseite alle 1 bis 2 s mit 20 bis 60 ms).
+/// (gemessen 20 bis 60 ms).
 /// Die IDE meldet beim Wechsel mehrere Ereignisse hintereinander (eine Gruppe
 /// schließt ihre Projekte einzeln, ofnActiveProjectChanged kommt vor dem
 /// Einlesen): OnChanged kommt einmal danach über die Nachrichtenschleife.

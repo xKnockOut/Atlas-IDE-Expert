@@ -80,7 +80,8 @@ implementation
 uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Preview,
-  Atlas.IDE.Tracker.Issues.Contract.Fields;
+  Atlas.IDE.Tracker.Issues.Contract.Fields,
+  Atlas.IDE.Tracker.Issues.Contract.Transitions;
 
 /// <summary>Issue AKey im Tracker der Tests.</summary>
 function Entry(const AKey: string): TAtlasIssueHistoryEntry;

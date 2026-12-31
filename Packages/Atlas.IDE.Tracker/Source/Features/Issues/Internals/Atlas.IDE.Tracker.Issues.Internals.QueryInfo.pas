@@ -1,8 +1,9 @@
 ﻿/// <summary>Zusatzangaben der Klappliste „Abfrage“: gespeicherte Suchen laden und Treffer zählen.</summary>
 /// <remarks>
-/// Läuft im Hintergrund, ohne IDE und Oberfläche (#2439, #2440). Zuerst die
-/// Suchen des Trackers, falls fällig, dann eine Zahl je Abfrage, die eigenen
-/// zuerst; -1 heißt unbekannt.
+/// TAtlasQueryInfoReader läuft im Hintergrund, TAtlasQueryCountClock (wann neu
+/// zu zählen ist) nur im Hauptthread; beide ohne IDE und Oberfläche (#2439,
+/// #2440). Der Reader lädt zuerst die Suchen des Trackers, falls fällig, dann
+/// eine Zahl je Abfrage, die eigenen zuerst; -1 heißt unbekannt.
 /// Grenzen: GitHub erlaubt dreißig Suchen je Minute. Davon nimmt das Zählen je
 /// Projekt höchstens acht und über alle Projekte cGitHubPerMinute. Ohne Anmeldung oder Netz hört es sofort auf, nach
 /// cMaxErrors anderen Fehlern ebenfalls; eine einzelne abgelehnte Abfrage

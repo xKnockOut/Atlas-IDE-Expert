@@ -34,7 +34,8 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
-  System.Math;
+  System.Math,
+  Atlas.Text.Wildcards;
 
 const
   cWildcard = '*';
@@ -42,7 +43,7 @@ const
 /// <summary>Passt APattern ab dem Anfang von ATail?</summary>
 function TailMatches(const APattern, ATail: string): Boolean;
 begin
-  if Pos('*', APattern) > 0 then
+  if Pos(cWildcard, APattern) > 0 then
   begin
     Exit(TAtlasRoutinePattern.Glob(APattern, ATail));
   end;
@@ -94,48 +95,9 @@ begin
 end;
 
 class function TAtlasRoutinePattern.Glob(const APattern, AText: string): Boolean;
-var
-  mPattern, mText: string;
-  mP, mT, mStar, mResume: Integer;
 begin
-  // AnsiLowerCase: auch Umlaute in Meldungen (#2549).
-  mPattern := AnsiLowerCase(APattern);
-  mText := AnsiLowerCase(AText);
-  mP := 1;
-  mT := 1;
-  // Letzter * im Muster und die Stelle im Text, ab der er gerade steht.
-  mStar := 0;
-  mResume := 0;
-  while mT <= Length(mText) do
-  begin
-    if (mP <= Length(mPattern)) and (mPattern[mP] = cWildcard) then
-    begin
-      mStar := mP;
-      mResume := mT;
-      Inc(mP);
-    end
-    else if (mP <= Length(mPattern)) and (mPattern[mP] = mText[mT]) then
-    begin
-      Inc(mP);
-      Inc(mT);
-    end
-    else if mStar = 0 then
-    begin
-      Exit(False);
-    end
-    else
-    begin
-      // Der * schluckt ein Zeichen mehr.
-      Inc(mResume);
-      mT := mResume;
-      mP := mStar + 1;
-    end;
-  end;
-  while (mP <= Length(mPattern)) and (mPattern[mP] = cWildcard) do
-  begin
-    Inc(mP);
-  end;
-  Result := mP > Length(mPattern);
+  // AnsiLowerCase: auch Umlaute in Meldungen (#2549); Match selbst schreibt nur ASCII klein.
+  Result := TTextWildcards.Match(AnsiLowerCase(APattern), AnsiLowerCase(AText), False);
 end;
 
 end.

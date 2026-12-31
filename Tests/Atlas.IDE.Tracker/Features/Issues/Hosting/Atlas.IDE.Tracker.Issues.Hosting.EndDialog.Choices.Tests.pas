@@ -98,14 +98,16 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Internals.EndSteps,
   Atlas.IDE.Tracker.Issues.Hosting.EndDialog.Choices,
-  Atlas.IDE.Tracker.Issues.TestSupport;
+  Atlas.IDE.Tracker.Issues.TestSupport,
+  Atlas.IDE.Tracker.Issues.Contract.Transitions,
+  Atlas.Text.Lists;
 
 /// <summary>Zielzustand mit den Zielen AEndStates.</summary>
 function StateOf(const AEndStates: string): TAtlasEndStateChoice;
 begin
   Result := Default(TAtlasEndStateChoice);
   Result.Options := TAtlasTrackerSyncOptions.Create(True, 'Status', '').WithStart('In Arbeit', False, '')
-    .WithEnd(AEndStates, '');
+    .WithEnd(TTextLists.Parse(AEndStates), '');
 end;
 
 /// <summary>Zielzustand mit den Zielen AEndStates unter der Zustandsmaschine der Tests.</summary>

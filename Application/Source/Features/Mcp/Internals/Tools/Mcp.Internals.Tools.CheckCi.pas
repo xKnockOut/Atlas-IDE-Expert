@@ -21,6 +21,7 @@ uses
   System.SysUtils,
   System.JSON,
   Mcp.Contract.Errors,
+  Mcp.Internals.Arguments,
   Mcp.Internals.Server,
   Mcp.Contract.CheckCi,
   Atlas.Common.Localization.Texts;

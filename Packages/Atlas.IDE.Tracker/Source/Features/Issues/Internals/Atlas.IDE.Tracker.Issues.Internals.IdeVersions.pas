@@ -1,8 +1,7 @@
 ﻿/// <summary>Versionen in der IDE: Quelle der Kachel „Versionen“ und des Abschnitts im Fenster „Atlas-Board“.</summary>
 /// <remarks>
 /// Eine Klasse, zwei Instanzen (Atlas.IDE.Tracker.Issues.Internals.IssuesTiles): Die Kachel zeigt den Tracker des
-/// Projekts aus
-/// „Meine Issues“, das Board den des aktiven Projekts der IDE. Den Unterschied macht nur der Haken Target.
+/// Projekts aus „Meine Issues“, das Board den des aktiven Projekts der IDE. Den Unterschied macht nur der Haken Target.
 /// - Stand und Abfrage liegen in Atlas.IDE.Tracker.Issues.Internals.VersionsQuery, geschrieben wird nur über
 ///   Atlas.IDE.Tracker.Issues.Internals.VersionRelease (mit Rückfrage).
 /// - Ein Auftrag hält Projekt, Stand und Version vom Klick fest: Ein Projektwechsel während des Dialogs ändert ihn
@@ -182,7 +181,9 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.VersionMover,
   Atlas.IDE.Tracker.Issues.Internals.VersionsLoad,
   Atlas.IDE.Tracker.Issues.Internals.VersionsPlan,
-  Atlas.IDE.Tracker.Issues.Internals.Views;
+  Atlas.IDE.Tracker.Issues.Internals.Views,
+  Atlas.IDE.Tracker.Issues.Internals.CiCancels,
+  Atlas.IDE.Tracker.Issues.Internals.VersionsAccess;
 
 type
 {$SCOPEDENUMS ON}

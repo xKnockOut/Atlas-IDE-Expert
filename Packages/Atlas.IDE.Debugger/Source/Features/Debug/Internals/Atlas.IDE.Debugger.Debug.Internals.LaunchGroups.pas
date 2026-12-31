@@ -29,18 +29,21 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.Launch;
 
 type
+  /// <summary>Startverbünde lesen, finden und ihre Wartebedingungen auswerten.</summary>
   TAtlasLaunchGroups = record
   public const
+    /// <summary>Schlüssel in der Projektdatei .atlas.</summary>
     cKey = 'launchGroups';
+    /// <summary>Wartezeit in Sekunden ohne Angabe.</summary>
     cDefaultTimeout = 30;
+    /// <summary>Längste Wartezeit in Sekunden.</summary>
     cMaxTimeout = 3600;
+    /// <summary>Höchste Portnummer.</summary>
     cMaxPort = 65535;
   public
     /// <summary>Verbünde aus dem Wert von "launchGroups" (JSON-Text); AProblems nennt übergangene Einträge
     /// (Pfad in der Datei, etwa "launchGroups[0].items[1].project").</summary>
     class function Parse(const AJson: string; out AProblems: TArray<string>): TAtlasLaunchGroupList; static;
-    /// <summary>JSON-Text für "launchGroups" (Vorgaben werden weggelassen).</summary>
-    class function ToJson(const AGroups: TAtlasLaunchGroupList): string; static;
     /// <summary>Index des Verbunds AName (ohne Groß-/Kleinschreibung) oder -1.</summary>
     class function IndexOf(const AGroups: TAtlasLaunchGroupList; const AName: string): Integer; static;
     /// <summary>Relativer Pfad, der nicht über den Ordner der Datei hinausführt?</summary>
@@ -48,17 +51,20 @@ type
     /// <summary>Wartebedingung von AItem nach AElapsedMs; APortOpen bzw. AWindowFound aus der Prüfung.</summary>
     class function Evaluate(const AItem: TAtlasLaunchItem; AElapsedMs: UInt64;
       APortOpen, AWindowFound: Boolean): TAtlasLaunchWaitState; static;
-    /// <summary>Name der Wartebedingung AKind in der Projektdatei.</summary>
-    class function WaitName(AKind: TAtlasLaunchWaitKind): string; static;
   end;
 
-  /// <summary>Texte der Leiste (von der UI-Schicht in der Sprache der IDE).</summary>
+  /// <summary>Lauf eines Startverbunds: Stand je Projekt, Warten, Halt nach einem Fehler.</summary>
   TAtlasLaunchRun = class(TInterfacedObject, IAtlasLaunchRun)
   private
+    /// <summary>Verbund des Laufs.</summary>
     FGroup: TAtlasLaunchGroup;
+    /// <summary>Stand je Projekt.</summary>
     FStates: TArray<TAtlasLaunchItemState>;
+    /// <summary>Index des aktuellen Projekts; -1 vor dem ersten.</summary>
     FCurrent: Integer;
+    /// <summary>Beginn der laufenden Phase (Starten bzw. Warten) in Millisekunden.</summary>
     FPhaseMs: UInt64;
+    /// <summary>Angehalten nach einem Fehler, bis der Anwender entscheidet.</summary>
     FHalted: Boolean;
   public
     /// <summary>Lauf für den Verbund AGroup; alle Projekte warten, noch keins läuft.</summary>
@@ -293,60 +299,6 @@ begin
   end;
 end;
 
-function ItemJson(const AItem: TAtlasLaunchItem): TJSONObject;
-begin
-  Result := TJSONObject.Create;
-  Result.AddPair('project', AItem.Project);
-  if AItem.Profile <> '' then
-  begin
-    Result.AddPair('profile', AItem.Profile);
-  end;
-  if not AItem.Debug then
-  begin
-    Result.AddPair('debug', TJSONBool.Create(False));
-  end;
-  if AItem.Wait <> TAtlasLaunchWaitKind.None then
-  begin
-    Result.AddPair('wait', cWaitNames[AItem.Wait]);
-  end;
-  if AItem.Value <> 0 then
-  begin
-    Result.AddPair('value', TJSONNumber.Create(AItem.Value));
-  end;
-  if AItem.TimeoutSeconds <> TAtlasLaunchGroups.cDefaultTimeout then
-  begin
-    Result.AddPair('timeout', TJSONNumber.Create(AItem.TimeoutSeconds));
-  end;
-end;
-
-class function TAtlasLaunchGroups.ToJson(const AGroups: TAtlasLaunchGroupList): string;
-var
-  mRoot: TJSONArray;
-  mGroup: TAtlasLaunchGroup;
-  mItem: TAtlasLaunchItem;
-  mObject: TJSONObject;
-  mItems: TJSONArray;
-begin
-  mRoot := TJSONArray.Create;
-  try
-    for mGroup in AGroups do
-    begin
-      mObject := TJSONObject.Create;
-      mRoot.AddElement(mObject);
-      mObject.AddPair('name', mGroup.Name);
-      mItems := TJSONArray.Create;
-      mObject.AddPair('items', mItems);
-      for mItem in mGroup.Items do
-      begin
-        mItems.AddElement(ItemJson(mItem));
-      end;
-    end;
-    Result := mRoot.ToJSON([]);
-  finally
-    mRoot.Free;
-  end;
-end;
-
 class function TAtlasLaunchGroups.Evaluate(const AItem: TAtlasLaunchItem; AElapsedMs: UInt64;
   APortOpen, AWindowFound: Boolean): TAtlasLaunchWaitState;
 var
@@ -372,11 +324,6 @@ begin
   begin
     Result := TAtlasLaunchWaitState.TimedOut;
   end;
-end;
-
-class function TAtlasLaunchGroups.WaitName(AKind: TAtlasLaunchWaitKind): string;
-begin
-  Result := cWaitNames[AKind];
 end;
 
 { TAtlasLaunchRun }

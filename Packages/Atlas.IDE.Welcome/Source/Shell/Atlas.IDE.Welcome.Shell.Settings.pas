@@ -11,6 +11,7 @@ unit Atlas.IDE.Welcome.Shell.Settings;
 interface
 
 uses
+  Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Settings.Exchange,
   Atlas.Plugin.Settings.ModuleSettings,
   Atlas.IDE.Welcome.Foundation.Settings;
@@ -22,6 +23,8 @@ type
     /// <summary>Hauptschalter der Willkommensseite (welcomePage.enabled); ihn lesen auch andere, deshalb steht er in
     /// TAtlasPluginSettings.</summary>
     class function PageEnabled: Boolean; static;
+    /// <summary>Sollen nach ASettings Atlas-Bereiche auf der Willkommensseite der IDE stehen?</summary>
+    class function IdePageWanted(const ASettings: TAtlasPluginSettings): Boolean; static;
     /// <summary>Zugang für Adapter: lesen, speichern.</summary>
     class function Access: TAtlasWelcomeSettingsAccess; static;
     /// <summary>Speichert AValue als Layout der Willkommensseite; False, wenn es schon gespeichert ist.</summary>
@@ -42,8 +45,7 @@ uses
   Atlas.IDE.Welcome.Page.Contract.PageRules,
   Atlas.IDE.Welcome.Page.Contract.Unsaved,
   Atlas.IDE.Welcome.Page.Contract.Work,
-  Atlas.IDE.Welcome.Shell.PageAccess,
-  Atlas.Plugin.Settings.Values;
+  Atlas.IDE.Welcome.Shell.PageAccess;
 
 const
   /// <summary>Werte von welcomePage.layout.</summary>
@@ -67,6 +69,11 @@ end;
 class function TAtlasWelcomeSettings.PageEnabled: Boolean;
 begin
   Result := TAtlasSettings.Current.WelcomePage;
+end;
+
+class function TAtlasWelcomeSettings.IdePageWanted(const ASettings: TAtlasPluginSettings): Boolean;
+begin
+  Result := ASettings.WelcomePage and From(ASettings).WelcomePageIdePage;
 end;
 
 class function TAtlasWelcomeSettings.Access: TAtlasWelcomeSettingsAccess;

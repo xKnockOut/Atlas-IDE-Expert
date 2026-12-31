@@ -8,9 +8,10 @@
 /// - Lokal: Abschnitt "tests" der Projekt-Zusammenfassung (#69, letzter
 ///   DUnitX-Lauf aus der IDE). Rot bei Fehlschlägen oder Fehlern, grün bei
 ///   bestandenen Tests, gelb, wenn nichts bestanden hat (alles übersprungen).
-/// - Server: Abschnitt "ci" (letzter Abruf, Atlas.IDE.Tracker.Issues.Contract.Ci). Er zählt
-///   nur, wenn er zum Job aus .atlas gehört (Server, Job, bei Multibranch der
-///   Branch); sonst gilt er als unbekannt. Rot bei fehlgeschlagenen Tests oder
+/// - Server: Abschnitt "ci" (letzter Abruf, TAtlasProjectCi aus
+///   Atlas.Plugin.Projects.Contract.Summary). Er zählt nur, wenn er zum Job
+///   aus .atlas gehört (Server, Job, bei Multibranch der Branch); sonst
+///   gilt er als unbekannt. Rot bei fehlgeschlagenen Tests oder
 ///   Ergebnis FAILURE, gelb bei UNSTABLE ohne Testfehler, ABORTED, NOT_BUILT,
 ///   grün bei SUCCESS.
 /// - Abgleich: „lokal grün, Server rot“ und umgekehrt, nur wenn beide bekannt.

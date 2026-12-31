@@ -116,7 +116,8 @@ uses
   Atlas.Plugin.Diagnostics.Shutdown,
   Atlas.IDE.Tracker.Issues.Internals.IssueContext,
   Atlas.IDE.Tracker.Issues.Internals.Settings,
-  Atlas.IDE.Tracker.Issues.Internals.Texts;
+  Atlas.IDE.Tracker.Issues.Internals.Texts,
+  Atlas.IDE.Tracker.Issues.Internals.CiCancels;
 
 function StaleText(const ADetails: TAtlasTrackerDetails; const AReason: string): string;
 var

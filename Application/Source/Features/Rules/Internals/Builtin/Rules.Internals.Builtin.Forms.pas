@@ -481,6 +481,8 @@ type
     FCalls: TArray<TCreateFormCall>;
     FLocal: TUnitIndex;
     FMainName: string;
+    /// <summary>Gelesener Text von ProjectMainSource, auf den sich die Korrektur bezieht.</summary>
+    FMainText: string;
     FReported: TArray<Integer>;
     function Token(APosition: Integer): TPascalToken;
     function IsSym(APosition: Integer; const ASymbol: string): Boolean;
@@ -633,6 +635,7 @@ begin
     mFixes := [TRuleFix.Create(cTexts[TFormsText.RemoveFromMain].Fmt([ACall.Statement, FMainName]),
       [TTextEdit.Create(ACall.Range, '')])];
     mFixes[0].FileName := FContext.ProjectMainSource;
+    mFixes[0].FileBaseText := FMainText;
   end;
   FReport.Add(TTextRange.Create(Token(APosition).StartPos, Token(APosition + 4).EndPos),
     cTexts[TFormsText.SecondInstance].Fmt([Token(APosition).Text, FMainName]),
@@ -729,7 +732,8 @@ begin
     FMainName := ExtractFileName(FContext.ProjectMainSource);
     if Assigned(FContext.ReadFile) and FContext.ReadFile(FContext.ProjectMainSource, mData) then
     begin
-      FCalls := CreateFormCalls(TFileEncoding.Decode(mData, mFormat_));
+      FMainText := TFileEncoding.Decode(mData, mFormat_);
+      FCalls := CreateFormCalls(FMainText);
     end;
   end;
   mCache := TRuleDerived.Open(FContext);

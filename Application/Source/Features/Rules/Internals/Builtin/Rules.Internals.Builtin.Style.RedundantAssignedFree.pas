@@ -193,6 +193,7 @@ var
   mTokens: TTokens;
   mIndex: Integer;
   mFound: TAssignedFree;
+  mFixes: TArray<TRuleFix>;
 begin
   if AContext.Tree = nil then
   begin
@@ -203,9 +204,15 @@ begin
   begin
     if mTokens[mIndex].IsKeyword('if') and AssignedFreeAt(mTokens, mIndex, mFound) then
     begin
+      // Die Korrektur ersetzt den ganzen Bereich: Kommentare und Direktiven darin gingen verloren.
+      mFixes := nil;
+      if not HasTokenOf(mTokens, mIndex, mFound.Last, [TPascalTokenKind.Comment, TPascalTokenKind.Directive]) then
+      begin
+        mFixes := [TRuleFix.Create(mFound.Title, [TTextEdit.Create(RangeOf(mTokens, mIndex, mFound.Last),
+          mFound.Fix)], True)];
+      end;
       AReport.Add(RangeOf(mTokens, mIndex, mFound.Last), cTexts[TStyleText.AssignedFree].Text,
-        TRuleConfidence.High, [TRuleFix.Create(mFound.Title, [TTextEdit.Create(RangeOf(mTokens, mIndex, mFound.Last),
-        mFound.Fix)], True)]);
+        TRuleConfidence.High, mFixes);
     end;
   end;
 end;

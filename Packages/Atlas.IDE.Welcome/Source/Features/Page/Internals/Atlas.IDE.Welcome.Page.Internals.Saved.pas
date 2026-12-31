@@ -46,7 +46,7 @@ type
     /// (Groß/klein egal); leeres Muster: alle.</summary>
     class function Filter(const AItems: TAtlasSavedItems; const APattern: string): TAtlasSavedItems; static;
     /// <summary>Zeile (0-basiert) der Deklaration von ATypeName.AMember in AText: Methodenkopf in der
-    /// Typdeklaration, sonst Implementierung, sonst die erste Zeile nach "ATypeName =" mit AMember als Wort;
+    /// Typdeklaration, sonst die erste Zeile nach "ATypeName =" mit AMember als Wort, sonst Implementierung;
     /// ohne Typ der erste Routinenkopf AMember. -1, wenn nichts passt.</summary>
     class function DeclarationLine(const AText, ATypeName, AMember: string): Integer; static;
     /// <summary>Projekte der Projektgruppe AGroupFile mit dem Inhalt AText (&lt;Projects Include="…"/&gt;),

@@ -76,7 +76,8 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.Files,
   Atlas.IDE.Tracker.Issues.Internals.IssueCache,
   Atlas.IDE.Tracker.Issues.Providers.LocalFiles,
-  Atlas.IDE.Tracker.Issues.Contract.Fields;
+  Atlas.IDE.Tracker.Issues.Contract.Fields,
+  Atlas.IDE.Tracker.Issues.Contract.Transitions;
 
 /// <summary>Tracker der Tests.</summary>
 function Target: TAtlasTrackerTarget;

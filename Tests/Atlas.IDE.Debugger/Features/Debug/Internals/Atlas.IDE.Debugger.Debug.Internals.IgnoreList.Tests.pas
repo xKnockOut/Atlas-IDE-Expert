@@ -66,7 +66,6 @@ begin
   Assert.AreEqual(2, Integer(Length(mList.Classes)));
   Assert.AreEqual('EConvertError', mList.Classes[1], 'getrimmt');
   Assert.IsTrue(mList.IgnoresClass('EABORT'));
-  Assert.IsTrue(mList.Ignores(cProject, 'EAbort', cKunde, 1));
   Assert.IsTrue(mList.RemoveClass('EAbort'));
   Assert.IsFalse(mList.RemoveClass('EAbort'));
   Assert.IsFalse(mList.IgnoresClass('EAbort'));
@@ -81,14 +80,11 @@ begin
   Assert.IsFalse(mList.AddLocation(cProject, 'econverterror', 'c:\projekte\KUNDE.pas', 42), 'gleicher Ort');
   Assert.IsFalse(mList.AddLocation(cProject, 'EConvertError', cKunde, 0), 'ohne Zeile kein Ort');
   Assert.IsFalse(mList.AddLocation(cProject, '', cKunde, 1));
-  Assert.IsTrue(mList.Ignores(cProject, 'EConvertError', cKunde, 42));
-  Assert.IsFalse(mList.Ignores(cProject, 'EConvertError', cKunde, 43), 'andere Zeile');
-  Assert.IsFalse(mList.Ignores('C:\Anderes.dproj', 'EConvertError', cKunde, 42), 'anderes Projekt');
-  Assert.IsFalse(mList.Ignores(cProject, 'EAbort', cKunde, 42), 'andere Klasse');
-  Assert.AreEqual(1, Integer(Length(mList.LocationsOf(cProject))));
-  Assert.AreEqual(0, Integer(Length(mList.LocationsOf('C:\Anderes.dproj'))));
-  Assert.IsTrue(mList.RemoveLocation(cProject, 'EConvertError', cKunde, 42));
-  Assert.IsFalse(mList.IgnoresLocation(cProject, 'EConvertError', cKunde, 42));
+  Assert.IsTrue(mList.IgnoresLocation(cProject, 'EConvertError', cKunde, 42));
+  Assert.IsFalse(mList.IgnoresLocation(cProject, 'EConvertError', cKunde, 43), 'andere Zeile');
+  Assert.IsFalse(mList.IgnoresLocation('C:\Anderes.dproj', 'EConvertError', cKunde, 42), 'anderes Projekt');
+  Assert.IsFalse(mList.IgnoresLocation(cProject, 'EAbort', cKunde, 42), 'andere Klasse');
+  Assert.AreEqual(1, Integer(Length(mList.Locations)));
 end;
 
 procedure TAtlasDebugIgnoreListTests.JsonRoundTrip;

@@ -103,6 +103,7 @@ type
 implementation
 
 uses
+  System.Classes,
   Atlas.Plugin.Diagnostics.MainThread,
   Vcl.Menus,
   Atlas.Plugin.Diagnostics.Guard,

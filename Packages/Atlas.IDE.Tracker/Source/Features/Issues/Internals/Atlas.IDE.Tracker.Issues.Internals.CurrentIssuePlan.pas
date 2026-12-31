@@ -1,7 +1,7 @@
 ﻿/// <summary>Aufbau und Ablage von atlas-current-issue.json ohne VCL und Open Tools API.</summary>
 /// <remarks>
-/// Aufbau und Ablage von atlas-current-issue.json (#2051) ohne VCL und Open
-/// Tools API; die IDE (Atlas.IDE.Tracker.Issues.Internals.IssuesStatus) ruft nur Sync.
+/// Ohne IDE prüfbar (#2051); die IDE (Atlas.IDE.Tracker.Issues.Internals.CurrentIssue) ruft nur GitDirOf, Build und
+/// Sync.
 /// - Build: aus dem aktiven Issue (Kennung, Titel, Branch, begonnen am), dem
 ///   Tracker und dem letzten Stand aus dem Zwischenspeicher der Issue-Vorschau.
 ///   Checkliste über TAtlasChecklist, die letzten Kommentare,

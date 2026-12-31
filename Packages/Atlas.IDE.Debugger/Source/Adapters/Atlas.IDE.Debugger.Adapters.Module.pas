@@ -39,7 +39,7 @@ type
     FActive: Boolean;
     FHooks: TAtlasDebugModuleHooks;
   public
-    /// <summary>Modul mit den Beiträgen AHooks der Composition; fehlende Hooks tragen nichts bei.</summary>
+    /// <summary>Modul mit den Beiträgen AHooks der Composition; alle Hooks müssen gesetzt sein.</summary>
     constructor Create(const AHooks: TAtlasDebugModuleHooks);
     /// <summary>Befehl unter der Sicherung des Debuggers (#493): eine Ausnahme schaltet nur die
     /// Debugger-Funktionen ab.</summary>
@@ -89,6 +89,7 @@ begin
       TAtlasGuard.Run(TAtlasFeature.Debugger, AProc);
     end;
 end;
+
 class function TAtlasDebugModule.Command(const AId: string; const ACaption: string; const ARun: TProc;
   const AVisible: TFunc<Boolean>): TAtlasModuleCommand;
 begin
@@ -98,6 +99,7 @@ begin
   Result.Run := Guarded(ARun);
   Result.Visible := AVisible;
 end;
+
 class function TAtlasDebugModule.CommandWithKey(const AId: string; const ACaption: string; const ARun: TProc;
   const AVisible: TFunc<Boolean>; const AKey: TFunc<Integer>): TAtlasModuleCommand;
 begin
@@ -119,42 +121,52 @@ begin
   Result := TAtlasModuleHost.Info(cModuleId, 'Debugger', TAtlasVersion.cVersion, HInstance,
     TAtlasSafeLevel.Safe, cSwitch);
 end;
+
 procedure TAtlasDebugModule.Start;
 begin
   FActive := True;
 end;
+
 procedure TAtlasDebugModule.Stop;
 begin
   FActive := False;
 end;
+
 function TAtlasDebugModule.IsActive: Boolean;
 begin
   Result := FActive;
 end;
+
 function TAtlasDebugModule.Commands: TArray<TAtlasModuleCommand>;
 begin
   Result := FHooks.Commands();
 end;
+
 function TAtlasDebugModule.MenuEntries: TArray<TAtlasMenuEntry>;
 begin
   Result := FHooks.MenuEntries();
 end;
+
 function TAtlasDebugModule.Keys: TArray<TAtlasModuleKey>;
 begin
   Result := FHooks.Keys();
 end;
+
 procedure TAtlasDebugModule.ApplySettings;
 begin
   FHooks.ApplySettings();
 end;
+
 procedure TAtlasDebugModule.ThemeChanged;
 begin
   FHooks.ThemeChanged();
 end;
+
 procedure TAtlasDebugModule.EditorViewActivated;
 begin
   FHooks.EditorViewActivated();
 end;
+
 function TAtlasDebugModule.HoverValue(const AExpression: string; const ATypeChain: TArray<string>;
   const AText: string): string;
 begin

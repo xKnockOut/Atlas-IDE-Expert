@@ -100,18 +100,16 @@ begin
     AValues.MaxLineLength);
 end;
 
-const
-  cStringLiteralMembers: array[0..2] of TConfigurationMember<TStringLiteralSettings> =
-    ((Key: 'style'; Read: ReadLiteralStyle),
-    (Key: 'lineBreak'; Read: ReadLiteralBreak), (Key: 'maxLineLength'; Read: ReadMaxLineLength));
-
 /// <summary>Leser des Abschnitts.</summary>
 procedure ReadStringLiteral(AReader: TConfigurationReader; ANode: TJsonNode; var ASettings: TServerSettings);
 var
   mValues: TStringLiteralSettings;
 begin
   mValues := TStringLiteralSection.From(ASettings);
-  TConfigurationPart<TStringLiteralSettings>.Read(AReader, ANode, cSection, [], [], cStringLiteralMembers, mValues);
+  TConfigurationPart<TStringLiteralSettings>.Read(AReader, ANode, cSection, [], [],
+    [TConfigurationMember<TStringLiteralSettings>.Create('style', ReadLiteralStyle),
+    TConfigurationMember<TStringLiteralSettings>.Create('lineBreak', ReadLiteralBreak),
+    TConfigurationMember<TStringLiteralSettings>.Create('maxLineLength', ReadMaxLineLength)], mValues);
   TStringLiteralSection.StoreIn(ASettings, mValues);
 end;
 

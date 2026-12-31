@@ -76,7 +76,8 @@ uses
   System.StrUtils,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.Tracker.Issues.Internals.Avatars;
+  Atlas.IDE.Tracker.Issues.Internals.Avatars,
+  Atlas.IDE.Tracker.Issues.Internals.CiCancels;
 
 /// <summary>ATargets, je Anbieter und Server nur der erste; mehrere Projekte eines Servers haben dasselbe Token.
 /// </summary>

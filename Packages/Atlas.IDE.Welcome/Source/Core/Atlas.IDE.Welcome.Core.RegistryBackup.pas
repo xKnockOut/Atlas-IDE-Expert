@@ -8,7 +8,7 @@
 /// (Atlas auf der Willkommensseite der IDE aus, #1114, #761) schreiben ihn exakt
 /// zurück (auch: Schlüssel fehlte vorher → wieder löschen), und die Marke für
 /// den gewünschten Stand nutzt dasselbe Format. Den Zugriff auf die Registry liefert die IDE-Schicht über
-/// IAtlasRegistryAccess; TAtlasMemoryRegistry dient Tests und Vergleichen.</remarks>
+/// IAtlasRegistryAccess.</remarks>
 unit Atlas.IDE.Welcome.Core.RegistryBackup;
 
 interface
@@ -64,21 +64,6 @@ type
     class procedure Replace(const AAccess: IAtlasRegistryAccess; const APath: string; AKey: TAtlasRegKey); static;
   end;
 
-  /// <summary>Registry im Arbeitsspeicher: Pfad → Schlüssel.</summary>
-  TAtlasMemoryRegistry = class(TInterfacedObject, IAtlasRegistryAccess)
-  private
-    FKeys: TDictionary<string, TAtlasRegNodes>;
-  public
-    /// <summary>Leere Registry im Speicher.</summary>
-    constructor Create;
-    destructor Destroy; override;
-    /// <summary>Kopie der Schlüssel unter APath (Groß/klein egal); nil, wenn es den Pfad nicht gibt.</summary>
-    function Read(const APath: string): TAtlasRegNodes;
-    /// <summary>Ersetzt die Schlüssel unter APath durch eine Kopie von ANodes; leeres ANodes entfernt den
-    /// Pfad.</summary>
-    procedure Replace(const APath: string; const ANodes: TAtlasRegNodes);
-  end;
-
   TAtlasWelcomeBackup = class
   public const
     cFileName = 'welcomepage-layout-backup.json';
@@ -100,18 +85,6 @@ implementation
 
 uses
   System.JSON;
-
-/// <summary>Eigene Kopie von ANodes; Records mit dynamischen Arrays teilen sonst ihre Arrays.</summary>
-function CopyNodes(const ANodes: TAtlasRegNodes): TAtlasRegNodes;
-var
-  mIndex: Integer;
-begin
-  Result := Copy(ANodes);
-  for mIndex := 0 to High(Result) do
-  begin
-    Result[mIndex].Values := Copy(Result[mIndex].Values);
-  end;
-end;
 
 /// <summary>AKey und seine Unterschlüssel an ANodes anhängen; APath ist der Pfad von AKey.</summary>
 procedure AddNodes(AKey: TAtlasRegKey; const APath: string; var ANodes: TAtlasRegNodes);
@@ -502,40 +475,6 @@ begin
     mNodes := AKey.Nodes;
   end;
   AAccess.Replace(APath, mNodes);
-end;
-
-{ TAtlasMemoryRegistry }
-
-constructor TAtlasMemoryRegistry.Create;
-begin
-  inherited Create;
-  FKeys := TDictionary<string, TAtlasRegNodes>.Create;
-end;
-
-destructor TAtlasMemoryRegistry.Destroy;
-begin
-  FKeys.Free;
-  inherited;
-end;
-
-function TAtlasMemoryRegistry.Read(const APath: string): TAtlasRegNodes;
-var
-  mNodes: TAtlasRegNodes;
-begin
-  Result := nil;
-  if FKeys.TryGetValue(LowerCase(APath), mNodes) then
-  begin
-    Result := CopyNodes(mNodes);
-  end;
-end;
-
-procedure TAtlasMemoryRegistry.Replace(const APath: string; const ANodes: TAtlasRegNodes);
-begin
-  FKeys.Remove(LowerCase(APath));
-  if Length(ANodes) > 0 then
-  begin
-    FKeys.Add(LowerCase(APath), CopyNodes(ANodes));
-  end;
 end;
 
 { TAtlasWelcomeBackup }

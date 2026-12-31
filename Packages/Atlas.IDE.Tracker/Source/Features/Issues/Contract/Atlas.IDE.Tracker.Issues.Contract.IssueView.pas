@@ -150,7 +150,7 @@ type
     function MarkedAnchor: TDateTime;
   end;
 
-  /// <summary>Wünsche des Frames an die IDE-Schicht; nil = nichts.</summary>
+  /// <summary>Wünsche des Frames an die Steuerung; nil = nichts.</summary>
   TAtlasIssueViewEvents = record
     Back: TProc;
     Forward: TProc;
@@ -172,7 +172,7 @@ type
     Fix: TProc<TAtlasIssueFix>;
     OpenLink: TProc<TAtlasTrackerLink>;
     OpenAttachment: TProc<TAtlasTrackerAttachment>;
-    /// <summary>Link aus Beschreibung oder Kommentar bzw. Titel; die IDE-Schicht prüft und öffnet.</summary>
+    /// <summary>Link aus Beschreibung oder Kommentar bzw. Titel; die Steuerung prüft und öffnet.</summary>
     OpenUrl: TProc<string>;
     /// <summary>Adressen der Bilder, die geladen werden sollen (nach ShowDetails).</summary>
     Images: TProc<TArray<string>>;
@@ -196,7 +196,7 @@ type
     /// <summary>Wunsch zu den Tests der Checkliste (#2644): verknüpfen, lösen, springen, ausführen, abhaken; nach
     /// dem Klick gemeldet.</summary>
     TaskTest: TProc<TAtlasChecklistTestRequest>;
-    /// <summary>„Unteraufgabe anlegen …“ bzw. „Verknüpfen …“ (#1279); Dialog und Senden in der IDE-Schicht.
+    /// <summary>„Unteraufgabe anlegen …“ bzw. „Verknüpfen …“ (#1279); Dialog und Senden in der Steuerung.
     /// </summary>
     CreateSubtask: TProc;
     AddLink: TProc;

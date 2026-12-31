@@ -1,10 +1,8 @@
-﻿/// <summary>Bausteine des Fensters „Atlas-Issue“, reine VCL: Bild, Felder als Abzeichen und Texte des
-/// Verknüpfungsbaums.</summary>
+﻿/// <summary>Bausteine des Fensters „Atlas-Issue“ (#1264), reine VCL: Ablagefläche, Karte, Bild, Abzeichen,
+/// Verknüpfungsbaum und Zeittexte.</summary>
 /// <remarks>
-/// Bausteine des Fensters „Atlas-Issue“ (#1264), reine VCL ohne Open Tools API:
-/// Bild in Fensterbreite (Klick vergrößert in einem eigenen Fenster), Felder
-/// als Abzeichen mit Tooltip, das der Stimmen anklickbar (#2457), und die
-/// Texte des Verknüpfungsbaums (#1279).</remarks>
+/// Ein Bild steht in Fensterbreite (Klick vergrößert in einem eigenen Fenster). Felder erscheinen als Abzeichen mit
+/// Tooltip, das der Stimmen ist anklickbar (#2457). Texte des Verknüpfungsbaums: #1279.</remarks>
 unit Atlas.IDE.Tracker.Issues.Hosting.IssueBoxes;
 
 interface

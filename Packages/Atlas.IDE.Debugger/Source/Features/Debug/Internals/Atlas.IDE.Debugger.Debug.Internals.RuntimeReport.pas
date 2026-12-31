@@ -20,14 +20,31 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.RuntimeReport;
 
 type
-  /// <summary>Leckgruppe bzw. Thread.</summary>
+  /// <summary>Anfragen, von denen nur die letzte eine Antwort bekommt.</summary>
+  IAtlasNewestRequest = interface
+    ['{4D540346-0AF3-4671-AC78-B839893C45C8}']
+    /// <summary>Nummer der letzten Anfrage; 0 ohne.</summary>
+    function Last: Integer;
+    /// <summary>Empfänger für die Antwort auf eine neue Anfrage: ruft ADone nur, solange danach keine weitere gestellt
+    /// ist. Nur im Hauptthread.</summary>
+    function Answer(const ADone: TProc<string>): TProc<string>;
+  end;
+
+  /// <summary>Zählt die Anfragen. Jeder Empfänger hält den Zähler, eine späte Antwort findet ihn deshalb auch nach
+  /// dem Ende der Logik noch vor.</summary>
+  TAtlasNewestRequest = class(TInterfacedObject, IAtlasNewestRequest)
+  private
+    /// <summary>Nummer der letzten Anfrage.</summary>
+    FLast: Integer;
+  public
+    /// <inheritdoc/>
+    function Last: Integer;
+    /// <inheritdoc/>
+    function Answer(const ADone: TProc<string>): TProc<string>;
+  end;
+
+  /// <summary>Argumente der Serverbefehle und Lesen der Antwort.</summary>
   TAtlasRuntimeReports = class
-  public const
-    cCommand = cAtlasRuntimeReportCommand;
-    cClearCommand = cAtlasRuntimeReportClearCommand;
-  private class var
-    /// <summary>Nummer der letzten Anfrage (NewestOnly).</summary>
-    FRequest: Integer;
   public
     /// <summary>[uri, {text}] für den Bericht AText zum Projekt AProject.</summary>
     class function ArgumentsJson(const AProject, AText: string): string; static;
@@ -35,9 +52,6 @@ type
     class function ClearArgumentsJson(const AProject: string): string; static;
     /// <summary>Antwort des Servers; False bei unlesbarer Antwort.</summary>
     class function FromJson(const AJson: string; out AReport: TAtlasRuntimeReport): Boolean; static;
-    /// <summary>Empfänger für die Antwort auf eine neue Anfrage: ruft ADone nur, solange danach keine weitere gestellt
-    /// ist. Nur im Hauptthread.</summary>
-    class function NewestOnly(const ADone: TProc<string>): TProc<string>; static;
   end;
 
 implementation
@@ -144,6 +158,31 @@ begin
   end;
 end;
 
+{ TAtlasNewestRequest }
+
+function TAtlasNewestRequest.Last: Integer;
+begin
+  Result := FLast;
+end;
+
+function TAtlasNewestRequest.Answer(const ADone: TProc<string>): TProc<string>;
+var
+  mSelf: IAtlasNewestRequest;
+  mRequest: Integer;
+begin
+  Inc(FLast);
+  mRequest := FLast;
+  mSelf := Self;
+  Result :=
+    procedure(AAnswer: string)
+    begin
+      if mRequest = mSelf.Last then
+      begin
+        ADone(AAnswer);
+      end;
+    end;
+end;
+
 { TAtlasRuntimeReports }
 
 class function TAtlasRuntimeReports.ArgumentsJson(const AProject, AText: string): string;
@@ -162,8 +201,6 @@ begin
     mArguments.Free;
   end;
 end;
-
-{ Argumente }
 
 class function TAtlasRuntimeReports.ClearArgumentsJson(const AProject: string): string;
 var
@@ -213,22 +250,6 @@ begin
   finally
     mRoot.Free;
   end;
-end;
-
-class function TAtlasRuntimeReports.NewestOnly(const ADone: TProc<string>): TProc<string>;
-var
-  mRequest: Integer;
-begin
-  Inc(FRequest);
-  mRequest := FRequest;
-  Result :=
-    procedure(AAnswer: string)
-    begin
-      if mRequest = FRequest then
-      begin
-        ADone(AAnswer);
-      end;
-    end;
 end;
 
 end.

@@ -5,7 +5,7 @@
 /// (#396), Dateien und Makros je Projekt sammeln, im Hintergrund Pfade
 /// auflösen, .dproj und Dateien lesen und prüfen (Atlas.Plugin.Projects.PathCheck).
 /// Dazu die Projekte einer Gruppe und das Lesen von Dateien, das beim Entladen
-/// abbricht. Abgeteilt aus Atlas.IDE.Welcome.Adapters.Setup (Atlas-Befunde).</remarks>
+/// abbricht.</remarks>
 unit Atlas.IDE.Welcome.Adapters.Setup.Internals.Paths;
 
 interface

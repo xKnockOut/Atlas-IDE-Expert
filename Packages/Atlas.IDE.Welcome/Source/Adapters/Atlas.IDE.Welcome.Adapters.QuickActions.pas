@@ -11,8 +11,8 @@
 ///   Release-Wächter (#533) gilt: sein Abbruch endet als „nicht gebaut“ mit
 ///   Grund. Das Ergebnis zeigt die Marke „Build 0/0/0“ des Bereichs (der
 ///   Build zählt als Build des Benutzers).
-/// - „Tests“: öffnet das Projekt, nimmt das Testprojekt (Kern:
-///   TestProjectFor; bei mehreren fragt die Leiste) bei Bedarf in die Gruppe
+/// - „Tests“: öffnet das Projekt, nimmt das Testprojekt
+///   (IAtlasQuickActionStepRules.TestProjectFor; bei mehreren fragt die Leiste) bei Bedarf in die Gruppe
 ///   auf und startet den Lauf über den Haken OnTests (#69, immer mit Build
 ///   vorab). Das Ergebnis kommt über TestsFinished (Composition, derselbe Weg
 ///   wie zur Karte Testergebnisse #763); endet der Lauf ohne Ergebnis, steht
@@ -1098,7 +1098,7 @@ begin
       begin
         Exit;
       end;
-      // Was gilt, entscheidet Core (AfterPull); hier nur die Texte.
+      // Was gilt, entscheidet TAtlasQuickActionState.AfterPull; hier nur die Texte.
       mState := State(mProject).AfterPull(mOutcome, mReason, mNote);
       TellPull(FMessage, mNote, mProject, mReason, mUpdate);
       FRuns.SetState(mProject, WithPullDetail(mState, mNote, FAccess.Parts));

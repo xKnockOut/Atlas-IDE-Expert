@@ -1,6 +1,7 @@
-﻿/// <summary>Lage der Feldleiste im Reiter „Details“: breit rechts neben dem Inhalt, schmal unter dem Kopf.</summary>
+﻿/// <summary>Lage der Feldleiste (#2434) im Reiter „Details“: breit rechts neben dem Inhalt, schmal unter dem
+/// Kopf.</summary>
 /// <remarks>
-/// Lage der Feldleiste (TAtlasIssueFieldsBar, #2434) im Reiter „Details“ des Fensters „Atlas-Issue“:
+/// Je nach Breite des Fensters „Atlas-Issue“:
 ///   ab 560 logischen Pixeln           darunter
 ///   +-----------------+--------+      +-----------------+
 ///   | Kopf            | Felder |      | Kopf            |

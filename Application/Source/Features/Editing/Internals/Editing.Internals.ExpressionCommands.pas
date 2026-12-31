@@ -17,7 +17,7 @@ unit Editing.Internals.ExpressionCommands;
 interface
 
 uses
-  Editing.Contract;
+  Editing.Internals.SlashContext;
 
 /// <summary>Trägt die Befehle über ARegister ein.</summary>
 procedure RegisterExpressionCommands(const ARegister: TSlashRegister);

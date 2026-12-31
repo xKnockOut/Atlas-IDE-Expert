@@ -21,7 +21,7 @@ unit Editing.Internals.ProjectCommands;
 interface
 
 uses
-  Editing.Contract;
+  Editing.Internals.SlashContext;
 
 /// <summary>Trägt /define, /define!, /searchpath, /config, /dfm, /unit, /open, /component und /test über ARegister
 /// ein.</summary>
@@ -41,6 +41,7 @@ uses
   Atlas.Common.Dfm.Contract,
   Atlas.Common.Dfm.Parser,
   Atlas.Common.Index.Contract,
+  Editing.Contract,
   Editing.Internals.UnitTemplates,
   Atlas.Common.Projects.ProjectFileEdits,
   Editing.Internals.TestUnits,

@@ -38,6 +38,9 @@ type
     procedure IncrementFixUsesInterlocked;
     [Test]
     procedure IncrementVariants;
+    /// <summary>#4588: X:=X+1 ohne Leerzeichen, mit Umbruch und mit der 1 vorn.</summary>
+    [Test]
+    procedure IncrementWithoutSpaces;
     [Test]
     procedure IncrementTasksAndAnonymousThreads;
     [Test]
@@ -463,6 +466,20 @@ begin
     '  TBasisThread = class(TThread)'#10'  end;'#10'implementation'#10'end.', 'C:\Basis\Basis.pas', nil));
   Assert.AreEqual(1, Integer(Length(TRuleAssert.IndexFindings(TThreadUnsafeIncrementRule.Create, mSource, mIndex, '',
     ''))));
+end;
+
+procedure TSharedStateRulesTests.IncrementWithoutSpaces;
+const
+  cBodies: array[0..4] of string = ('  GVerarbeitet:=GVerarbeitet+1;'#10, '  GVerarbeitet:=GVerarbeitet-1;'#10,
+    '  GVerarbeitet := GVerarbeitet +'#13#10'    1;'#10, '  GVerarbeitet:=1+GVerarbeitet;'#10,
+    '  GVerarbeitet := 1 + GVerarbeitet;'#10);
+var
+  mBody: string;
+begin
+  for mBody in cBodies do
+  begin
+    Assert.AreEqual(1, Integer(Length(IncrementFindings(mBody))), mBody);
+  end;
 end;
 
 procedure TSharedStateRulesTests.IncrementTasksAndAnonymousThreads;
