@@ -54,7 +54,7 @@ uses
   Atlas.IDE.VersionControl.ChangesCheck.Hosting.Flow,
   Atlas.IDE.VersionControl.ChangesCheck.Hosting.Notice,
   Atlas.IDE.VersionControl.Shell.FeatureServices,
-  Atlas.IDE.VersionControl.Shell.ServerAsk,
+  Atlas.IDE.VersionControl.Core.ServerAsk,
   Atlas.IDE.VersionControl.Shell.Settings;
 
 const

@@ -6,7 +6,7 @@
 /// nicht nötig. Will der Aufrufer nicht mehr, bricht {"run": Kennung, "cancel": true} den Auftrag ab. Geht das Modul,
 /// kommt keine Antwort mehr, und der Server gibt den Auftrag nach einiger Zeit selbst auf. Ohne Open Tools API; nur im
 /// Hauptthread.</remarks>
-unit Atlas.IDE.VersionControl.Shell.ServerJob;
+unit Atlas.IDE.VersionControl.Core.ServerJob;
 
 interface
 

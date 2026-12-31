@@ -43,7 +43,7 @@ uses
   Atlas.ToolsApi.Files.DiffViewer,
   Atlas.ToolsApi.Files.Service,
   Atlas.VersionControl.Repository.Contract,
-  Atlas.IDE.Base.Core.Host,
+  Atlas.IDE.VersionControl.Core.ServerAsk,
   Atlas.IDE.VersionControl.Shell.Ide,
   Atlas.IDE.VersionControl.Shell.Settings,
   Atlas.IDE.VersionControl.StructureView.Contract,
@@ -66,8 +66,7 @@ var
 /// <summary>Nebenläufig zu anderen Befehlen; startet den Server bei Bedarf.</summary>
 function RunCommand(const ACommand, AArgumentsJson: string; ATimeoutMs: Cardinal; const ADone: TProc<string>): Boolean;
 begin
-  Result := (TAtlasIdeHost.ActiveSession <> nil) and
-    TAtlasIdeHost.RunServerCommandAsync(GScope, TAtlasFeature.Files, ACommand, AArgumentsJson, ATimeoutMs, ADone);
+  Result := TAtlasVcsServerAsk.Run(GScope, TAtlasFeature.Files, ACommand, AArgumentsJson, ATimeoutMs, ADone);
 end;
 
 function LoadUnits(const AVersions: TAtlasStructureVersions; const ADone: TAtlasStructureUnitsDone): Boolean;

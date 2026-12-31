@@ -2,7 +2,7 @@
 /// <remarks>
 /// Branches für die Auswahllisten des Moduls (Formularvergleich #2583, Vergleichsbasis der Änderungsmarken #898): liest
 /// sie über IAtlasVcsService im Hintergrund (Git und SVN, IAtlasVcsHistory). Nur im Hauptthread aufrufen.</remarks>
-unit Atlas.IDE.VersionControl.Shell.Branches;
+unit Atlas.IDE.VersionControl.Core.Branches;
 
 interface
 
@@ -12,7 +12,7 @@ uses
 
 type
   /// <summary>Branches einer Arbeitskopie für Auswahllisten.</summary>
-  TAtlasVcsShellBranches = class
+  TAtlasVcsBranchNames = class
   public
     /// <summary>Liest die Branches zur Arbeitskopie um AFolder und gibt ihre Namen im Hauptthread an ADone (leer ohne
     /// Arbeitskopie oder bei einem Fehler); False, wenn der Lauf nicht startet.</summary>
@@ -46,9 +46,9 @@ begin
   end;
 end;
 
-{ TAtlasVcsShellBranches }
+{ TAtlasVcsBranchNames }
 
-class function TAtlasVcsShellBranches.Load(const AVcs: IAtlasVcsService; const AFolder: string;
+class function TAtlasVcsBranchNames.Load(const AVcs: IAtlasVcsService; const AFolder: string;
   const ADone: TProc<TArray<string>>): Boolean;
 var
   mDone: TProc<TArray<string>>;
