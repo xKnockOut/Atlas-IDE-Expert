@@ -14,7 +14,7 @@ interface
 uses
   System.SysUtils,
   DUnitX.TestFramework,
-  Atlas.IDE.Editor.MultiCursor.Internals.Session,
+  Atlas.IDE.Editor.MultiCursor.Contract,
   Atlas.Tests.EditSurfaceFake,
   Atlas.Plugin.Editor.Contract;
 
@@ -25,7 +25,7 @@ type
   private
     FFake: TAtlasEditSurfaceFake;
     FSurface: IAtlasEditSurface;
-    FSession: TAtlasMultiCursorSession;
+    FSession: IAtlasMultiCursorSession;
     FRefreshes: Integer;
     FFinishes: Integer;
     /// <summary>Drei Marken auf den x des Beispiels, je mit Markierung (Strg+D dreimal).</summary>
@@ -78,7 +78,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.Editor.MultiCursor.Contract;
+  Atlas.IDE.Editor.MultiCursor.Internals.Session;
 
 const
   cFile = 'C:\Projekt\Unit1.pas';
@@ -105,7 +105,7 @@ end;
 
 procedure TAtlasMultiCursorSessionTests.TearDown;
 begin
-  FreeAndNil(FSession);
+  FSession := nil;
   FFake := nil;
   FSurface := nil;
 end;
@@ -332,7 +332,8 @@ begin
   FSession.Finish;
   FSession.Finish;
   Assert.AreEqual(1, FFinishes);
-  Assert.AreEqual('', FSession.FileName);
+  Assert.IsNull(FSession.Surface, 'Puffer vergessen');
+  Assert.IsFalse(FSession.ShowsFile(cFile));
 end;
 
 procedure TAtlasMultiCursorSessionTests.ThrowingWriteEndsCarets;

@@ -1,10 +1,10 @@
-﻿/// <summary>„Fortlaufende Werte einfügen“ an allen Einfügemarken über eine Leiste über dem Editor.</summary>
+﻿/// <summary>„Fortlaufende Werte einfügen“ an allen Einfügemarken (#2559) über eine Leiste über dem Editor.</summary>
 /// <remarks>
-/// „Fortlaufende Werte einfügen“ an allen Einfügemarken (#2559): Die Taste keys.multiCursorSequence öffnet über dem
-/// Editor die Leiste (Atlas.IDE.Editor.MultiCursor.Hosting.SequenceBar). Startwert ist die Zahl, die an der ersten
-/// Marke markiert ist, sonst 0. Jede Änderung zeigt die Werte in der Leiste; Enter bzw. „Übernehmen“ fügt sie wie aus
-/// der Zwischenablage ein (je Marke ein Wert, ein Rückgängig-Schritt), Esc schließt ohne Änderung. Die Werte rechnen
-/// die Regeln des Features (IAtlasMultiCursorRules.Sequence). Nur im Hauptthread.</remarks>
+/// Die Taste keys.multiCursorSequence öffnet über dem Editor die Leiste
+/// (Atlas.IDE.Editor.MultiCursor.Hosting.SequenceBar). Startwert ist die Zahl, die an der ersten Marke markiert ist,
+/// sonst 0. Jede Änderung zeigt die Werte in der Leiste; Enter bzw. „Übernehmen“ fügt sie wie aus der Zwischenablage
+/// ein (je Marke ein Wert, ein Rückgängig-Schritt), Esc schließt ohne Änderung. Die Werte rechnen die Regeln des
+/// Features (IAtlasMultiCursorRules.Sequence). Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Editor.MultiCursor.Hosting.Sequence;
 
 interface
@@ -12,6 +12,7 @@ interface
 uses
   System.SysUtils,
   Vcl.Controls,
+  Atlas.Plugin.Editor.Contract,
   Atlas.IDE.Editor.MultiCursor.Contract,
   Atlas.IDE.Editor.MultiCursor.Hosting.SequenceBar,
   Atlas.ToolsApi.EditorBars.Host;
@@ -28,6 +29,8 @@ type
     FRules: IAtlasMultiCursorRules;
     FSession: IAtlasMultiCursorSession;
     FBusy: TFunc<Boolean>;
+    /// <summary>Puffer der aktiven Ansicht; nil ohne.</summary>
+    FActiveSurface: TFunc<IAtlasEditSurface>;
     FHost: TAtlasEditorBarHost;
     /// <summary>Die offene Leiste; nil, solange keine offen ist.</summary>
     FBar: TAtlasCaretSequenceBar;
@@ -47,9 +50,9 @@ type
     function Open: Boolean;
   public
     /// <summary>ARules rechnet die Werte, ASession fügt ein, ABusy: Vervollständigung offen oder Platzhalter-Modus
-    /// aktiv?</summary>
+    /// aktiv?, AActiveSurface: Puffer der aktiven Ansicht.</summary>
     constructor Create(const ARules: IAtlasMultiCursorRules; const ASession: IAtlasMultiCursorSession;
-      const ABusy: TFunc<Boolean>);
+      const ABusy: TFunc<Boolean>; const AActiveSurface: TFunc<IAtlasEditSurface>);
     destructor Destroy; override;
     /// <summary>Taste keys.multiCursorSequence: Leiste öffnen; False gibt die Taste an die IDE (abgeschaltet,
     /// gesperrt, kein Editor).</summary>
@@ -62,30 +65,23 @@ uses
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Settings.Values,
-  Atlas.Plugin.Editor.Contract,
   Atlas.Plugin.Editor.Settings,
-  Atlas.ToolsApi.Editor.Buffer,
-  Atlas.ToolsApi.Editor.Surfaces,
   Atlas.ToolsApi.Editor.Windows,
   Atlas.ToolsApi.Theme.Style,
   Atlas.ToolsApi.Windows.DockWindow,
   Atlas.IDE.Editor.MultiCursor.Hosting.Texts;
 
-/// <summary>Puffer der aktiven Ansicht; nil ohne.</summary>
-function ActiveSurface: IAtlasEditSurface;
-begin
-  Result := TAtlasIdeEditSurfaces.Wrap(TAtlasEditorBuffer.ActiveView);
-end;
-
 { TAtlasIdeCaretSequence }
 
 constructor TAtlasIdeCaretSequence.Create(const ARules: IAtlasMultiCursorRules;
-  const ASession: IAtlasMultiCursorSession; const ABusy: TFunc<Boolean>);
+  const ASession: IAtlasMultiCursorSession; const ABusy: TFunc<Boolean>;
+  const AActiveSurface: TFunc<IAtlasEditSurface>);
 begin
   inherited Create;
   FRules := ARules;
   FSession := ASession;
   FBusy := ABusy;
+  FActiveSurface := AActiveSurface;
   FHost := TAtlasEditorBarHost.Create(cHostName, TAtlasFeature.MultiCursor,
     function(AEditorParent: TWinControl): TControl
     begin
@@ -114,6 +110,7 @@ begin
   FSession := nil;
   FRules := nil;
   FBusy := nil;
+  FActiveSurface := nil;
   inherited Destroy;
 end;
 
@@ -168,8 +165,8 @@ begin
   AValues := nil;
   APasteText := '';
   mInput := Default(TAtlasCaretSequenceInput);
-  Result := (FBar <> nil) and FSession.Active and TryStrToInt64(Trim(FBar.StartText), mInput.Start) and
-    TryStrToInt64(Trim(FBar.StepText), mInput.Step);
+  Result := (FBar <> nil) and FSession.Active and
+    FRules.SequenceNumbers(FBar.StartText, FBar.StepText, mInput.Start, mInput.Step);
   if Result then
   begin
     mInput.Count := FSession.Count;
@@ -214,7 +211,7 @@ begin
     Changed;
     Exit;
   end;
-  mSurface := ActiveSurface;
+  mSurface := FActiveSurface();
   Close;
   if (mSurface <> nil) and FSession.Active then
   begin
@@ -256,7 +253,7 @@ begin
   begin
     Exit;
   end;
-  if not FSession.Selected(ActiveSurface, mText) or not FRules.SequenceStart(mText, mStart) then
+  if not FSession.Selected(FActiveSurface(), mText) or not FRules.SequenceStart(mText, mStart) then
   begin
     mStart := 0;
   end;

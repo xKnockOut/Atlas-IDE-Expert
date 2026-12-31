@@ -45,6 +45,7 @@ requires
 
 contains
   Atlas.IDE.Editor.Typing.Internals.BlockComment in 'Source\Features\Typing\Internals\Atlas.IDE.Editor.Typing.Internals.BlockComment.pas',
+  Atlas.IDE.Editor.MultiCursor.Internals.CaretRanges in 'Source\Features\MultiCursor\Internals\Atlas.IDE.Editor.MultiCursor.Internals.CaretRanges.pas',
   Atlas.IDE.Editor.MultiCursor.Internals.CaretSteps in 'Source\Features\MultiCursor\Internals\Atlas.IDE.Editor.MultiCursor.Internals.CaretSteps.pas',
   Atlas.IDE.Editor.Core.BlockFolds in 'Source\Core\Atlas.IDE.Editor.Core.BlockFolds.pas',
   Atlas.IDE.Editor.Typing.Internals.CommentContinuation in 'Source\Features\Typing\Internals\Atlas.IDE.Editor.Typing.Internals.CommentContinuation.pas',

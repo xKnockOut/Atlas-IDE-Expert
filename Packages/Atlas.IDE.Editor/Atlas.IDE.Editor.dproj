@@ -100,6 +100,7 @@
         <DCCReference Include="designide.dcp"/>
         <DCCReference Include="Atlas.IDE.Base.dcp"/>
         <DCCReference Include="Source\Features\Typing\Internals\Atlas.IDE.Editor.Typing.Internals.BlockComment.pas"/>
+        <DCCReference Include="Source\Features\MultiCursor\Internals\Atlas.IDE.Editor.MultiCursor.Internals.CaretRanges.pas"/>
         <DCCReference Include="Source\Features\MultiCursor\Internals\Atlas.IDE.Editor.MultiCursor.Internals.CaretSteps.pas"/>
         <DCCReference Include="Source\Core\Atlas.IDE.Editor.Core.BlockFolds.pas"/>
         <DCCReference Include="Source\Features\Typing\Internals\Atlas.IDE.Editor.Typing.Internals.CommentContinuation.pas"/>

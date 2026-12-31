@@ -644,8 +644,6 @@ begin
   Assert.AreEqual('c', mParts[3]);
   Assert.AreEqual('', mParts[4]);
   Assert.AreEqual(1, Integer(Length(TAtlasMultiCursor.Lines(''))));
-  Assert.AreEqual(#13#10, TAtlasMultiCursor.LineBreakOf('a'#10'b'#13#10));
-  Assert.AreEqual(#10, TAtlasMultiCursor.LineBreakOf('a'#10'b'));
   mParts := nil;
 end;
 

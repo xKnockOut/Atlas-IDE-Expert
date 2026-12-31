@@ -1,7 +1,7 @@
-﻿/// <summary>Fortlaufende Werte an allen Einfügemarken: ab einem Startwert mit Schritt, in wählbarem Format.</summary>
+﻿/// <summary>Fortlaufende Werte an allen Einfügemarken (#2559): ab einem Startwert mit Schritt, in wählbarem
+/// Format.</summary>
 /// <remarks>
-/// Fortlaufende Werte an allen Einfügemarken (#2559), ohne Open Tools API: ab einem Startwert mit Schritt, je Marke
-/// ein Wert in Textreihenfolge (auf Wunsch umgekehrt). Formate:
+/// Je Marke ein Wert in Textreihenfolge (auf Wunsch umgekehrt), ohne Open Tools API. Formate:
 /// - 0, 00, 000 …: dezimal, mit führenden Nullen auf so viele Stellen;
 /// - $0, $00 …: hexadezimal (nur Werte ab 0);
 /// - A bzw. a: Buchstaben, 0 = A, 25 = Z, 26 = AA (nur Werte ab 0);
@@ -24,6 +24,9 @@ type
       out ATexts: TArray<string>): Boolean; static;
     /// <summary>ATexts als Text zum Einfügen: je Marke eine Zeile.</summary>
     class function PasteText(const ATexts: TArray<string>): string; static;
+    /// <summary>Startwert und Schritt aus den Eingaben AStartText und AStepText (ganze Zahlen, auch $hex, Leerraum
+    /// außen egal); False, wenn eine ungültig ist.</summary>
+    class function Numbers(const AStartText, AStepText: string; out AStart, AStep: Int64): Boolean; static;
     /// <summary>Startwert aus dem markierten Text (ganze Zahl, auch $hex); bei mehreren Marken zählt die erste Zeile,
     /// also die Markierung der ersten Marke. False sonst.</summary>
     class function StartOf(const AText: string; out AStart: Int64): Boolean; static;
@@ -186,6 +189,12 @@ end;
 class function TAtlasCaretSequence.PasteText(const ATexts: TArray<string>): string;
 begin
   Result := string.Join(#13#10, ATexts);
+end;
+
+class function TAtlasCaretSequence.Numbers(const AStartText, AStepText: string; out AStart, AStep: Int64): Boolean;
+begin
+  AStep := 0;
+  Result := TryStrToInt64(Trim(AStartText), AStart) and TryStrToInt64(Trim(AStepText), AStep);
 end;
 
 class function TAtlasCaretSequence.StartOf(const AText: string; out AStart: Int64): Boolean;

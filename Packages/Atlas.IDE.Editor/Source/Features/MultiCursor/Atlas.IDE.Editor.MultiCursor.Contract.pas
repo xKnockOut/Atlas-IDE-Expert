@@ -1,11 +1,9 @@
-﻿/// <summary>Vertrag mehrerer Einfügemarken und des Umschließens der Markierung: Marken, Tasten, Rahmen und
-/// Sitzung.</summary>
+﻿/// <summary>Vertrag mehrerer Einfügemarken (#589) und des Umschließens der Markierung (#672): Marken, Tasten, Rahmen
+/// mit Alt+Ziehen (#2290), fortlaufende Werte (#2559) und Sitzung.</summary>
 /// <remarks>
-/// Vertrag mehrerer Einfügemarken (#589) und des Umschließens der Markierung (#672): Marken, Tasten, das Ergebnis des
-/// Umschließens und die Sitzung, wie sie der Editorteil (Atlas.IDE.Editor.MultiCursor.Hosting.Editor, .Hosting.Wrap)
-/// braucht, den Rahmen mit Alt+Ziehen (#2290) und fortlaufende Werte (#2559). Gerechnet wird in
-/// Atlas.IDE.Editor.MultiCursor.Internals.Carets, .Keys, .Wrap, .Box, .Sequence und .Session;
-/// Atlas.IDE.Editor.MultiCursor.Providers.Rules stellt das als IAtlasMultiCursorRules bereit.</remarks>
+/// Gerechnet wird in Atlas.IDE.Editor.MultiCursor.Internals.Carets, .Keys, .Wrap, .Box, .Sequence und .Session;
+/// Atlas.IDE.Editor.MultiCursor.Providers.Rules stellt das dem Editorteil (Hosting.Editor, Hosting.Wrap) als
+/// IAtlasMultiCursorRules bereit.</remarks>
 unit Atlas.IDE.Editor.MultiCursor.Contract;
 
 interface
@@ -83,6 +81,15 @@ type
     Selections: TArray<TLspRange>;
   end;
 
+  /// <summary>Markierung des Editors, die umschlossen werden soll (#672), in Zeilen und Anzeigespalten der IDE (ab
+  /// 1).</summary>
+  TAtlasWrapBlock = record
+    StartRow, StartColumn: Integer;
+    EndRow, EndColumn: Integer;
+    /// <summary>Spaltenblock: je Zeile nur der Ausschnitt zwischen den beiden Spalten.</summary>
+    Columns: Boolean;
+  end;
+
   /// <summary>Eingaben für fortlaufende Werte (#2559).</summary>
   TAtlasCaretSequenceInput = record
     /// <summary>Zahl der Marken.</summary>
@@ -104,8 +111,6 @@ type
     function Active: Boolean;
     /// <summary>Zahl der Marken samt Hauptmarke.</summary>
     function Count: Integer;
-    /// <summary>Datei der Marken; '' ohne.</summary>
-    function FileName: string;
     /// <summary>Stehen die Marken in der Datei AFileName?</summary>
     function ShowsFile(const AFileName: string): Boolean;
     /// <summary>Alle Marken und Schritte vergessen; meldet das Ende, wenn Zusatzmarken bestanden.</summary>
@@ -171,6 +176,10 @@ type
     function WrapChars(const AChars: string): string;
     /// <summary>Umschließt AChar nach AChars?</summary>
     function WrapAccepts(AChar: Char; const AChars: string): Boolean;
+    /// <summary>Bereiche der Markierung ABlock in ALines: einer, im Spaltenblock je Zeile einer (zu kurze Zeilen
+    /// fehlen).</summary>
+    function WrapRanges(const ALines: TArray<string>; const ABlock: TAtlasWrapBlock;
+      ATabWidth: Integer): TArray<TLspRange>;
     /// <summary>Umschließt die Bereiche ARanges mit AOpen; False, wenn das Zeichen normal getippt wird.</summary>
     function Wrap(const ALines: TArray<string>; const ARanges: TArray<TLspRange>; AOpen: Char; const AChars: string;
       out AResult: TAtlasWrapResult): Boolean;
@@ -184,6 +193,8 @@ type
     /// Textreihenfolge) und die Werte selbst für die Vorschau; False bei Überlauf oder unbekanntem Format.</summary>
     function Sequence(const AInput: TAtlasCaretSequenceInput; out AValues: TArray<string>;
       out APasteText: string): Boolean;
+    /// <summary>Startwert und Schritt aus den Eingabefeldern; False, wenn eines keine ganze Zahl ist.</summary>
+    function SequenceNumbers(const AStartText, AStepText: string; out AStart, AStep: Int64): Boolean;
     /// <summary>Startwert aus dem markierten Text der Hauptmarke; False, wenn er keine ganze Zahl ist.</summary>
     function SequenceStart(const ASelected: string; out AStart: Int64): Boolean;
   end;

@@ -1,26 +1,20 @@
-﻿/// <summary>Markierung beim Tippen eines öffnenden Zeichens umschließen statt überschreiben.</summary>
+﻿/// <summary>Markierung beim Tippen eines öffnenden Zeichens umschließen statt überschreiben (#672), ohne VCL und
+/// Open Tools API.</summary>
 /// <remarks>
-/// Markierung beim Tippen umschließen (#672), ohne VCL und Open Tools API.
-/// Tippt man bei markiertem Text ein öffnendes Zeichen, kommt die Markierung
-/// zwischen das Zeichenpaar, statt überschrieben zu werden:
-/// - ( → ( … ), [ → [ … ], ' → ' … ', { → { … }, &lt; → &lt; … &gt; (nur direkt hinter
-///   einem Typnamen, also bei Generics). Welche Zeichen umschließen, steht in
-///   den Einstellungen (editor.wrapSelection.chars); &lt; nur, wenn dort
-///   enthalten.
-/// - ': Hochkommas in der Markierung werden verdoppelt (It's → 'It''s');
-///   beginnt die Markierung in einem String oder reicht sie über mehrere
-///   Zeilen, wird nicht umschlossen.
-/// - {: Ganze Zeilen (Anfang im Einzug der ersten, Ende am Zeilenende bzw. am
-///   Anfang der nächsten Zeile) bekommen { und } auf eigenen Zeilen in der
-///   Einrückung der ersten Zeile. Enthält die Markierung schon }, nimmt Atlas
-///   (* … *); enthält sie beides oder beginnt sie mit $ (Direktive), wird
-///   nicht umschlossen.
-/// - Danach liegt die Markierung wieder auf dem ursprünglichen Text (ohne die
-///   neuen Zeichen), damit ein zweites Zeichen weiter umschließen kann.
-/// - Mehrere Bereiche (Spaltenblock, mehrere Einfügemarken #589): jeder wird
-///   einzeln umschlossen; ein Bereich ohne Markierung bekommt das Zeichen wie
-///   beim Tippen. Lässt sich ein markierter Bereich nicht umschließen,
-///   geschieht nichts (False), und das Zeichen wird normal getippt.
+/// Tippt man bei markiertem Text ein öffnendes Zeichen, kommt die Markierung zwischen das Zeichenpaar:
+/// - ( → ( … ), [ → [ … ], ' → ' … ', { → { … }, &lt; → &lt; … &gt; (nur direkt hinter einem Typnamen, also bei
+///   Generics). Welche Zeichen umschließen, steht in den Einstellungen (editor.wrapSelection.chars); &lt; nur, wenn
+///   dort enthalten.
+/// - ': Hochkommas in der Markierung werden verdoppelt (It's → 'It''s'); beginnt die Markierung in einem String oder
+///   reicht sie über mehrere Zeilen, wird nicht umschlossen.
+/// - {: Ganze Zeilen (Anfang im Einzug der ersten, Ende am Zeilenende bzw. am Anfang der nächsten Zeile) bekommen {
+///   und } auf eigenen Zeilen in der Einrückung der ersten Zeile. Enthält die Markierung schon }, nimmt Atlas
+///   (* … *); enthält sie beides oder beginnt sie mit $ (Direktive), wird nicht umschlossen.
+/// - Danach liegt die Markierung wieder auf dem ursprünglichen Text (ohne die neuen Zeichen), damit ein zweites
+///   Zeichen weiter umschließen kann.
+/// - Mehrere Bereiche (Spaltenblock, mehrere Einfügemarken #589): jeder wird einzeln umschlossen; ein Bereich ohne
+///   Markierung bekommt das Zeichen wie beim Tippen. Lässt sich ein markierter Bereich nicht umschließen, geschieht
+///   nichts (False), und das Zeichen wird normal getippt.
 /// Positionen: Zeile und Zeichen ab 0, UTF-16 wie im LSP; Enden ausschließlich.</remarks>
 unit Atlas.IDE.Editor.MultiCursor.Internals.Wrap;
 
@@ -34,8 +28,6 @@ uses
 type
   TAtlasWrapSelection = class
   public const
-    /// <summary>Vorgabe von editor.wrapSelection.chars.</summary>
-    cDefaultChars = '([{''';
     /// <summary>Alle Zeichen, die umschließen können.</summary>
     cAllChars = '([{''<';
   public
@@ -45,6 +37,10 @@ type
     class function Accepts(AChar: Char; const AChars: string): Boolean; static;
     /// <summary>Schließendes Zeichen zu AOpen; #0 ohne.</summary>
     class function CloserOf(AOpen: Char): Char; static;
+    /// <summary>Bereiche der Markierung ABlock in ALines: einer, im Spaltenblock je Zeile der Ausschnitt zwischen den
+    /// Spalten (zu kurze Zeilen bleiben, wie sie sind).</summary>
+    class function RangesOf(const ALines: TArray<string>; const ABlock: TAtlasWrapBlock;
+      ATabWidth: Integer): TArray<TLspRange>; static;
     /// <summary>Umschließt die Markierung ARange mit AOpen; False, wenn das Zeichen normal getippt wird.</summary>
     class function Wrap(const ALines: TArray<string>; const ARange: TLspRange; AOpen: Char; const AChars: string;
       out AResult: TAtlasWrapResult): Boolean; overload; static;
@@ -59,6 +55,7 @@ uses
   System.Math,
   Atlas.Text.Chars,
   Atlas.Plugin.Editor.CommentLexer,
+  Atlas.Plugin.Lsp.Session.Json,
   Atlas.Text.Lines;
 
 type
@@ -141,6 +138,13 @@ begin
     end;
   end;
   Result := TLspTextPosition.Create(mFirst, AOffset - AStarts[mFirst]);
+end;
+
+/// <summary>Stelle im Text zu Zeile ARow und Anzeigespalte AColumn der IDE (beide ab 1).</summary>
+function EditorPosition(const ALines: TArray<string>; ARow, AColumn, ATabWidth: Integer): TLspTextPosition;
+begin
+  Result := TLspTextPosition.Create(ARow - 1,
+    TLspSessionJson.ColumnToIndex(TTextLines.LineAt(ALines, ARow - 1), AColumn, ATabWidth));
 end;
 
 /// <summary>Beginnt APos in einem String (nach dem öffnenden Hochkomma)?</summary>
@@ -429,6 +433,33 @@ begin
 end;
 
 { TAtlasWrapSelection }
+
+class function TAtlasWrapSelection.RangesOf(const ALines: TArray<string>; const ABlock: TAtlasWrapBlock;
+  ATabWidth: Integer): TArray<TLspRange>;
+var
+  mRow, mFirstColumn, mLastColumn: Integer;
+  mStart, mStop: TLspTextPosition;
+begin
+  if not ABlock.Columns then
+  begin
+    mStart := EditorPosition(ALines, ABlock.StartRow, ABlock.StartColumn, ATabWidth);
+    mStop := EditorPosition(ALines, ABlock.EndRow, ABlock.EndColumn, ATabWidth);
+    Result := [TLspRange.Create(mStart.Line, mStart.Character, mStop.Line, mStop.Character)];
+    Exit;
+  end;
+  Result := nil;
+  mFirstColumn := Min(ABlock.StartColumn, ABlock.EndColumn);
+  mLastColumn := Max(ABlock.StartColumn, ABlock.EndColumn);
+  for mRow := ABlock.StartRow to ABlock.EndRow do
+  begin
+    mStart := EditorPosition(ALines, mRow, mFirstColumn, ATabWidth);
+    mStop := EditorPosition(ALines, mRow, mLastColumn, ATabWidth);
+    if mStart.Character < Length(TTextLines.LineAt(ALines, mRow - 1)) then
+    begin
+      Result := Result + [TLspRange.Create(mStart.Line, mStart.Character, mStop.Line, mStop.Character)];
+    end;
+  end;
+end;
 
 class function TAtlasWrapSelection.Normalize(const AChars: string): string;
 var

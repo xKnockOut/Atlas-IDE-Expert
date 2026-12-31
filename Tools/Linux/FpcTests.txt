@@ -2053,6 +2053,7 @@ Atlas.IDE.Editor.Typing.Internals.GhostKeys.Tests
 Atlas.Plugin.Editor.ExitPointAsk.Tests
 Atlas.Plugin.Editor.SourceFiles.Tests
 Atlas.IDE.Editor.Gutter.Hosting.Panel.Tests
+Atlas.IDE.Editor.MultiCursor.Internals.CaretRanges.Tests
 Atlas.IDE.Editor.MultiCursor.Internals.CaretSteps.Tests
 Atlas.ToolsApi.Editor.TabOrder.Tests
 Atlas.ToolsApi.Editor.CloseRules.Tests

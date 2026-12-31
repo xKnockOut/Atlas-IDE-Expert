@@ -31,15 +31,12 @@ type
     procedure OnlyTheLastStepsAreKept;
     [Test]
     procedure RecalledCaretsAreACopy;
-    [Test]
-    procedure RangesRoundTrip;
   end;
 
 implementation
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Lsp.TextChanges,
   Atlas.IDE.Editor.MultiCursor.Contract;
 
 function Carets(ALine, ACharacter: Integer): TAtlasCarets;
@@ -134,25 +131,6 @@ begin
   FSteps.Recall('ab', mAgain);
   FSteps.Recall('a', mAgain);
   Assert.AreEqual(1, mAgain[0].Character);
-end;
-
-procedure TAtlasCaretStepsTests.RangesRoundTrip;
-var
-  mCarets: TAtlasCarets;
-  mRanges: TArray<TLspRange>;
-begin
-  mCarets := nil;
-  SetLength(mCarets, 1);
-  // Markierung rückwärts: Anker hinter dem Cursor.
-  mCarets[0] := TAtlasCaret.Range(2, 8, 1, 4);
-  mRanges := TAtlasCaretRanges.RangesOf(mCarets);
-  Assert.AreEqual(1, mRanges[0].StartPos.Line);
-  Assert.AreEqual(4, mRanges[0].StartPos.Character);
-  Assert.AreEqual(2, mRanges[0].EndPos.Line);
-  Assert.AreEqual(8, mRanges[0].EndPos.Character);
-  mCarets := TAtlasCaretRanges.CaretsOf(mRanges);
-  Assert.AreEqual(2, mCarets[0].Line, 'Cursor am Ende');
-  Assert.AreEqual(8, mCarets[0].Character);
 end;
 
 initialization
