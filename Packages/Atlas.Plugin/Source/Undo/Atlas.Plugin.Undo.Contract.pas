@@ -121,6 +121,8 @@ type
     procedure Delete(AId: Integer);
     /// <summary>Alle gesicherten Sätze, älteste zuerst; unlesbare werden übergangen.</summary>
     function Load: TArray<TAtlasChangeSet>;
+    /// <summary>Höchste vergebene Kennung aller gesicherten Sätze, auch der unlesbaren; 0 ohne.</summary>
+    function HighestId: Integer;
     /// <summary>Alle gesicherten Sätze löschen.</summary>
     procedure Clear;
   end;

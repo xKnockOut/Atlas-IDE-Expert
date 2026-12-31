@@ -49,6 +49,10 @@ type
     procedure RedoFollowsUndoOrder;
     [Test]
     procedure PersistsWithSizeLimit;
+    /// <summary>Ein unlesbarer Satz stört das Laden nicht, und seine Kennung wird nicht neu vergeben (#4549).
+    /// </summary>
+    [Test]
+    procedure UnreadableSetKeepsItsId;
     [Test]
     procedure LogHasNoNamesOrSource;
     [Test]
@@ -724,6 +728,30 @@ begin
     Assert.AreEqual(0, Integer(Length(TDirectory.GetFiles(FFolder, 'set-*.json'))));
   finally
     mRestarted.Free;
+  end;
+end;
+
+procedure TAtlasUndoJournalTests.UnreadableSetKeepsItsId;
+var
+  mTarget: IAtlasUndoTarget;
+  mStore: IAtlasUndoStore;
+  mJournal: TAtlasUndoJournal;
+begin
+  mTarget := TMemoryTarget.Create;
+  mStore := TAtlasUndoFileStore.Create(FFolder, 1024 * 1024);
+  mJournal := TAtlasUndoJournal.Create(mTarget);
+  try
+    mJournal.Store := mStore;
+    Assert.AreEqual(1, mJournal.Add('Eins', [TAtlasFileChange.Created('A.pas', '', Content('a'))]));
+    // Kein gültiges UTF-8 und kein JSON; Delphi wirft beim Dekodieren, FPC ersetzt die Bytes. Die fremde Datei
+    // daneben trägt keine Kennung.
+    TFile.WriteAllBytes(TPath.Combine(FFolder, 'set-000007.json'), TBytes.Create($7B, $FF, $E4));
+    TFile.WriteAllBytes(TPath.Combine(FFolder, 'set-alt.json'), TBytes.Create($7B));
+    mJournal.Load;
+    Assert.AreEqual(1, Integer(Length(mJournal.Sets)));
+    Assert.AreEqual(8, mJournal.Add('Zwei', [TAtlasFileChange.Created('B.pas', '', Content('b'))]));
+  finally
+    mJournal.Free;
   end;
 end;
 

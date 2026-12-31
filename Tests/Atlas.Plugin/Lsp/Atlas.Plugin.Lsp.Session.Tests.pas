@@ -105,14 +105,26 @@ type
     procedure FromSourceAndIdleProgress;
   end;
 
+  /// <summary>Zugriff auf die abgeglichenen Dokumente aus mehreren Threads.</summary>
+  [TestFixture]
+  TLspSessionLockTests = class
+  public
+    /// <summary>OpenDocuments und Reopen warten, solange ein anderer Thread abgleicht (#4553).</summary>
+    [Test]
+    procedure OpenDocumentsAndReopenWaitForSync;
+  end;
+
 implementation
 
 uses
   System.Generics.Collections,
   System.SysUtils,
+  System.Classes,
   System.JSON,
+  System.SyncObjs,
   Atlas.Plugin.Projects.Contract,
   Atlas.Plugin.Lsp.Contract,
+  Atlas.Plugin.Lsp.Client,
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Lsp.Session.Json,
   Atlas.Tests.LspSessionFake;
@@ -776,9 +788,85 @@ begin
   Assert.IsFalse(SessionOf(FFake).IndexingOf('index', mPercent));
 end;
 
+{ TLspSessionLockTests }
+
+function OneDocument(const AFileName, AText: string): TArray<TLspOpenDocument>;
+begin
+  Result := nil;
+  SetLength(Result, 1);
+  Result[0].FileName := AFileName;
+  Result[0].Text := AText;
+end;
+
+procedure TLspSessionLockTests.OpenDocumentsAndReopenWaitForSync;
+const
+  cShortMs = 100;
+var
+  mClient: TLspClient;
+  mSession: TLspSession;
+  mDone: array[0..1] of TEvent;
+  mThreads: array[0..1] of TThread;
+  mFound: Integer;
+  mEarly: Boolean;
+  mIndex: Integer;
+begin
+  mFound := 0;
+  mEarly := False;
+  mClient := nil;
+  mSession := nil;
+  for mIndex := 0 to 1 do
+  begin
+    mDone[mIndex] := TEvent.Create(nil, True, False, '');
+    mThreads[mIndex] := nil;
+  end;
+  try
+    mClient := TLspClient.Create(
+      procedure(const ABytes: TBytes)
+      begin
+        // Hier hält Sync die Sperre der Dokumente: Beide Threads dürfen erst danach fertig werden.
+        mThreads[0].Start;
+        mThreads[1].Start;
+        mEarly := (mDone[0].WaitFor(cShortMs) = wrSignaled) or (mDone[1].WaitFor(cShortMs) = wrSignaled);
+      end);
+    mSession := TLspSession.Create(mClient);
+    mThreads[0] := TThread.CreateAnonymousThread(
+      procedure
+      begin
+        mFound := Length(mSession.OpenDocuments);
+        mDone[0].SetEvent;
+      end);
+    mThreads[1] := TThread.CreateAnonymousThread(
+      procedure
+      begin
+        mSession.Reopen(OneDocument('C:\P\A.pas', 'unit A;'));
+        mDone[1].SetEvent;
+      end);
+    for mIndex := 0 to 1 do
+    begin
+      mThreads[mIndex].FreeOnTerminate := False;
+    end;
+    mSession.Sync('C:\P\A.pas', 'unit A;');
+    for mIndex := 0 to 1 do
+    begin
+      mThreads[mIndex].WaitFor;
+    end;
+    Assert.IsFalse(mEarly, 'ohne Sperre gelesen');
+    Assert.AreEqual(1, mFound);
+  finally
+    for mIndex := 0 to 1 do
+    begin
+      mThreads[mIndex].Free;
+      mDone[mIndex].Free;
+    end;
+    mSession.Free;
+    mClient.Free;
+  end;
+end;
+
 initialization
   TDUnitX.RegisterTestFixture(TLspInitializeParamsTests);
   TDUnitX.RegisterTestFixture(TLspImpactResponseTests);
   TDUnitX.RegisterTestFixture(TLspSessionRequestTests);
+  TDUnitX.RegisterTestFixture(TLspSessionLockTests);
 
 end.

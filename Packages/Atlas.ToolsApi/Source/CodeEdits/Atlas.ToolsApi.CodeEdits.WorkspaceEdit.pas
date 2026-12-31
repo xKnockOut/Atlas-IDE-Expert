@@ -245,6 +245,7 @@ begin
   // Vorgabe-Kodierung aus atlas.json wie beim Server (#121); binäre Formulare brechen hier ab.
   mBefore := TAtlasTextFile.Load(AEntry.FileName, TAtlasEncodingDefault.CodePageFor(AEntry.FileName));
   AFile.Disk := AEntry.AppliedTo(mBefore);
+  TAtlasTextFile.RequireEncodable(AFile.Disk);
   AFile.Change := TAtlasFileChange.Modified(AEntry.FileName, mBefore, AFile.Disk);
 end;
 
