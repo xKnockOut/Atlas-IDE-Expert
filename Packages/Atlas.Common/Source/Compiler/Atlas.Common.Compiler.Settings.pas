@@ -119,11 +119,6 @@ begin
   end;
 end;
 
-const
-  cCompilerMembers: array[0..2] of TConfigurationMember<TCompilerSettings> =
-    ((Key: 'backend'; Read: ReadCompilerBackend),
-    (Key: 'ideCommand'; Read: IgnoreIdeCommand), (Key: 'trapCatalog'; Read: ReadTrapCatalog));
-
 /// <summary>Leser des Abschnitts.</summary>
 procedure ReadCompiler(AReader: TConfigurationReader; ANode: TJsonNode; var ASettings: TServerSettings);
 var
@@ -131,7 +126,10 @@ var
 begin
   mValues := TCompilerSettings.From(ASettings);
   TConfigurationPart<TCompilerSettings>.Read(AReader, ANode, cSection,
-    [TFlagOption.Create('onSave', mValues.OnSave)], [], cCompilerMembers, mValues);
+    [TFlagOption.Create('onSave', mValues.OnSave)], [],
+    [TConfigurationMember<TCompilerSettings>.Create('backend', ReadCompilerBackend),
+    TConfigurationMember<TCompilerSettings>.Create('ideCommand', IgnoreIdeCommand),
+    TConfigurationMember<TCompilerSettings>.Create('trapCatalog', ReadTrapCatalog)], mValues);
   mValues.StoreIn(ASettings);
 end;
 

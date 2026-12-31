@@ -109,7 +109,6 @@ begin
         on E: EArgumentException do
         begin
           Exception.RaiseOuterException(EJsonRpcError.Create(TJsonRpcErrorCode.cInvalidParams, E.Message));
-          Result := nil;
         end;
       end;
     end;

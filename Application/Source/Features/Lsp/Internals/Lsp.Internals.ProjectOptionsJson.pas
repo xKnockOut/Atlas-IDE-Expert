@@ -29,6 +29,7 @@ type
 implementation
 
 uses
+  System.Generics.Collections,
   System.SysUtils,
   Atlas.Common.Documents.Uris,
   Atlas.Common.JsonRpc.Contract,

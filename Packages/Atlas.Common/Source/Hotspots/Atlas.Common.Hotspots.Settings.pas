@@ -88,19 +88,13 @@ begin
     AValues.CouplingMinCommits);
 end;
 
-const
-  cCouplingMembers: array[0..0] of TConfigurationMember<THotspotSettings> = ((Key: 'minCommits'; Read: ReadMinCommits));
-
 /// <summary>Glied "coupling".</summary>
 procedure ReadCoupling(AReader: TConfigurationReader; AValue: TJsonNode; const AKey: string;
   var AValues: THotspotSettings);
 begin
-  TConfigurationPart<THotspotSettings>.Read(AReader, AValue, 'hotspots.coupling', [], [], cCouplingMembers, AValues);
+  TConfigurationPart<THotspotSettings>.Read(AReader, AValue, 'hotspots.coupling', [], [],
+    [TConfigurationMember<THotspotSettings>.Create('minCommits', ReadMinCommits)], AValues);
 end;
-
-const
-  cHotspotMembers: array[0..1] of TConfigurationMember<THotspotSettings> = ((Key: 'months'; Read: ReadMonths),
-    (Key: 'coupling'; Read: ReadCoupling));
 
 /// <summary>Leser des Abschnitts.</summary>
 procedure ReadHotspots(AReader: TConfigurationReader; ANode: TJsonNode; var ASettings: TServerSettings);
@@ -109,7 +103,9 @@ var
 begin
   mValues := THotspotSettings.From(ASettings);
   TConfigurationPart<THotspotSettings>.Read(AReader, ANode, cSection,
-    [TFlagOption.Create('enabled', mValues.Enabled)], [], cHotspotMembers, mValues);
+    [TFlagOption.Create('enabled', mValues.Enabled)], [],
+    [TConfigurationMember<THotspotSettings>.Create('months', ReadMonths),
+    TConfigurationMember<THotspotSettings>.Create('coupling', ReadCoupling)], mValues);
   mValues.StoreIn(ASettings);
 end;
 
