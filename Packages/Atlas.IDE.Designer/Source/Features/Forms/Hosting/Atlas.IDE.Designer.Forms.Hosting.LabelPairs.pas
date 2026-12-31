@@ -32,6 +32,7 @@ uses
   Atlas.IDE.Designer.Forms.Contract.NearAlign,
   Atlas.IDE.Designer.Forms.Hosting.Created,
   Atlas.IDE.Designer.Forms.Hosting.ExceptionFile,
+  Atlas.IDE.Designer.Forms.Hosting.LifeMark,
   Atlas.IDE.Designer.Forms.Hosting.Renames,
   Atlas.IDE.Designer.Forms.Hosting.Snapshot,
   Atlas.IDE.Designer.Forms.Hosting.Tool;
@@ -62,9 +63,9 @@ type
     end;
   public const
     cFileName = '.atlas-labelpairs.json';
-  private class var
-    FCurrent: TAtlasIdeLabelPairs;
   private
+    /// <summary>Endet mit dem Werkzeug; danach tut Eingereihtes nichts mehr.</summary>
+    FLife: IAtlasLifeMark;
     FSnapshot: TAtlasDesignerSnapshot;
     /// <summary>Von „Label erzeugen“ angelegte Labels für „Label rückgängig“.</summary>
     FCreated: TAtlasDesignerCreated;
@@ -121,8 +122,6 @@ uses
   ToolsAPI,
   Atlas.IDE.Designer.Forms.Contract,
   Atlas.IDE.Designer.Forms.Contract.LabelPairs,
-  Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.IDE.Designer.Forms.Hosting.Settings,
   Atlas.IDE.Designer.Forms.Hosting.Texts,
   Atlas.IDE.Designer.Forms.Hosting.Access,
@@ -304,6 +303,7 @@ end;
 constructor TAtlasIdeLabelPairs.Create(const AOnMessage: TProc<string>);
 begin
   inherited Create(AOnMessage);
+  FLife := TAtlasLifeMark.Create;
   FSnapshot := TAtlasDesignerSnapshot.Create(nil);
   FCreated := TAtlasDesignerCreated.Create(nil);
   FBounds := TDictionary<string, TRect>.Create;
@@ -311,14 +311,13 @@ begin
   FNotification.FOwner := Self;
   FNotificationRef := FNotification;
   RegisterDesignNotification(FNotificationRef);
-  FCurrent := Self;
 end;
 
 destructor TAtlasIdeLabelPairs.Destroy;
 begin
-  if FCurrent = Self then
+  if FLife <> nil then
   begin
-    FCurrent := nil;
+    FLife.Finish;
   end;
   if FNotification <> nil then
   begin
@@ -333,8 +332,6 @@ begin
 end;
 
 procedure TAtlasIdeLabelPairs.Changed;
-var
-  mOwner: TAtlasIdeLabelPairs;
 begin
   if not TAtlasDesignerSettings.Current.DesignerLabelPairs then
   begin
@@ -347,19 +344,11 @@ begin
   end;
   // Erst nach dem laufenden Ereignis: Dann stehen Lage und Größe fest.
   FQueued := True;
-  mOwner := Self;
-  TAtlasMainThread.ForceQueue(TAtlasFeature.DesignerBar,
+  TAtlasLifeMark.Later(FLife,
     procedure
     begin
-      if FCurrent = mOwner then
-      begin
-        mOwner.FQueued := False;
-        TAtlasGuard.Run(TAtlasFeature.DesignerBar,
-          procedure
-          begin
-            mOwner.Follow;
-          end);
-      end;
+      FQueued := False;
+      Follow;
     end);
 end;
 

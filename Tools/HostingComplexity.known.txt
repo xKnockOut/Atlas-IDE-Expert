@@ -65,7 +65,6 @@ Atlas.IDE.Designer.Forms.Hosting.Search TAtlasComponentSearchWindow.EditKey 13
 Atlas.IDE.Designer.Forms.Hosting.Search TAtlasComponentSearchWindow.MouseDown 11
 Atlas.IDE.Designer.Forms.Hosting.SelectionBar TAtlasIdeSelectionBar.Run 11
 Atlas.IDE.Designer.Forms.Hosting.TabOrder TAtlasIdeDesignerTabOrder.Update 12
-Atlas.IDE.Designer.Forms.Hosting.Usages TAtlasIdeDesignerUsages.Tick 11
 Atlas.IDE.Editor.Completion.Hosting.Details TDetailRender.Doc 11
 Atlas.IDE.Editor.Completion.Hosting.Editor TAtlasEditorCompletion.EditorModified 11
 Atlas.IDE.Editor.Completion.Hosting.EditorOpen TAtlasEditorCompletionOpen.Invoke 11

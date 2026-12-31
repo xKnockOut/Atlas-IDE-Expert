@@ -18,12 +18,17 @@ type
     procedure FinishTwiceIsAllowed;
     [Test]
     procedure QueuedWorkSeesTheEndOfItsOwner;
+    [Test]
+    procedure LaterRunsAfterTheCurrentEvent;
+    [Test]
+    procedure LaterSkipsFinishedMark;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  System.Classes,
   Atlas.IDE.Designer.Forms.Hosting.LifeMark;
 
 type
@@ -99,6 +104,42 @@ begin
     mOwner.Free;
   end;
   Assert.IsFalse(mWork(), 'Besitzer freigegeben');
+end;
+
+/// <summary>Reiht eine Arbeit unter AMark ein, die ACount^ erhöht (eigene Routine: kein gemeinsamer Rahmen).</summary>
+procedure CountLater(const AMark: IAtlasLifeMark; ACount: PInteger);
+begin
+  TAtlasLifeMark.Later(AMark,
+    procedure
+    begin
+      Inc(ACount^);
+    end);
+end;
+
+procedure TAtlasLifeMarkTests.LaterRunsAfterTheCurrentEvent;
+var
+  mLife: IAtlasLifeMark;
+  mCount: Integer;
+begin
+  mCount := 0;
+  mLife := TAtlasLifeMark.Create;
+  CountLater(mLife, @mCount);
+  Assert.AreEqual(0, mCount, 'nicht sofort');
+  CheckSynchronize;
+  Assert.AreEqual(1, mCount, 'danach einmal');
+end;
+
+procedure TAtlasLifeMarkTests.LaterSkipsFinishedMark;
+var
+  mLife: IAtlasLifeMark;
+  mCount: Integer;
+begin
+  mCount := 0;
+  mLife := TAtlasLifeMark.Create;
+  CountLater(mLife, @mCount);
+  mLife.Finish;
+  CheckSynchronize;
+  Assert.AreEqual(0, mCount);
 end;
 
 initialization

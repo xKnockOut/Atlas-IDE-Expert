@@ -33,11 +33,13 @@ uses
 
 type
   TAtlasIdeDesktopLayout = class
+  private
+    /// <summary>Der Takt (TRunner); läuft, solange es dieses Objekt gibt.</summary>
+    FRunner: TObject;
   public
     /// <summary>Takt starten; Meldungen (fehlendes Layout) gehen an AOnMessage.</summary>
-    class procedure Install(const AOnMessage: TProc<string>); static;
-    /// <summary>Gibt den Takt frei.</summary>
-    class procedure Uninstall; static;
+    constructor Create(const AOnMessage: TProc<string>);
+    destructor Destroy; override;
     /// <summary>Dialog „Desktop speichern“ der IDE öffnen.</summary>
     class procedure SaveCurrent; static;
     /// <summary>Ist designer.layout an?</summary>
@@ -122,9 +124,6 @@ type
     constructor Create(const AOnMessage: TProc<string>);
     destructor Destroy; override;
   end;
-
-var
-  GRunner: TRunner;
 
 /// <summary>Desktop-Auswahlfeld der Titelleiste; nil ohne (oder noch ohne Fenster).</summary>
 function DesktopCombo: TCustomComboBox;
@@ -456,17 +455,16 @@ end;
 
 { TAtlasIdeDesktopLayout }
 
-class procedure TAtlasIdeDesktopLayout.Install(const AOnMessage: TProc<string>);
+constructor TAtlasIdeDesktopLayout.Create(const AOnMessage: TProc<string>);
 begin
-  if GRunner = nil then
-  begin
-    GRunner := TRunner.Create(AOnMessage);
-  end;
+  inherited Create;
+  FRunner := TRunner.Create(AOnMessage);
 end;
 
-class procedure TAtlasIdeDesktopLayout.Uninstall;
+destructor TAtlasIdeDesktopLayout.Destroy;
 begin
-  FreeAndNil(GRunner);
+  FRunner.Free;
+  inherited Destroy;
 end;
 
 class procedure TAtlasIdeDesktopLayout.SaveCurrent;

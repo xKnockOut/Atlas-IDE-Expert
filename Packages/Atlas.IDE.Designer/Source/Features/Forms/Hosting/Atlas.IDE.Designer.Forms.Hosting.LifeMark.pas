@@ -7,6 +7,9 @@ unit Atlas.IDE.Designer.Forms.Hosting.LifeMark;
 
 interface
 
+uses
+  System.SysUtils;
+
 type
   /// <summary>Marke eines Objekts oder einer Frage; bis Finish gültig.</summary>
   IAtlasLifeMark = interface
@@ -25,9 +28,16 @@ type
     function Alive: Boolean;
     /// <inheritdoc/>
     procedure Finish;
+    /// <summary>AAction nach dem laufenden Ereignis im Hauptthread, abgesichert für die Designer-Leiste; nichts, wenn
+    /// AMark bis dahin beendet ist.</summary>
+    class procedure Later(const AMark: IAtlasLifeMark; const AAction: TProc); static;
   end;
 
 implementation
+
+uses
+  Atlas.Plugin.Diagnostics.Guard,
+  Atlas.Plugin.Diagnostics.MainThread;
 
 { TAtlasLifeMark }
 
@@ -39,6 +49,23 @@ end;
 procedure TAtlasLifeMark.Finish;
 begin
   FFinished := True;
+end;
+
+class procedure TAtlasLifeMark.Later(const AMark: IAtlasLifeMark; const AAction: TProc);
+var
+  mMark: IAtlasLifeMark;
+  mAction: TProc;
+begin
+  mMark := AMark;
+  mAction := AAction;
+  TAtlasMainThread.ForceQueue(TAtlasFeature.DesignerBar,
+    procedure
+    begin
+      if mMark.Alive then
+      begin
+        TAtlasGuard.Run(TAtlasFeature.DesignerBar, mAction);
+      end;
+    end);
 end;
 
 end.
