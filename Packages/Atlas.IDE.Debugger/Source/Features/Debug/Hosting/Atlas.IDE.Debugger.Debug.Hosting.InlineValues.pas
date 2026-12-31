@@ -524,7 +524,9 @@ begin
       end
       else
       begin
-        FValues.Put(AName, '', False);
+        // Der Text entscheidet, ob „kein Zugriff“ dasteht; wie bei verzögerter Antwort (DeferredDone).
+        FValues.Put(AName, Marked(AName, mValue.Text), False);
+        AChanged := True;
       end;
   else
     // Kein angehaltener Prozess mehr.
