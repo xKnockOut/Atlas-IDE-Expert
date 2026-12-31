@@ -27,6 +27,9 @@ type
     /// <summary>Beim Start an, jetzt aus: wieder einschalten.</summary>
     [Test]
     procedure FindsBreakpointsToReenable;
+    /// <summary>#4572: Nach dem Ende der Sitzung ausgeschaltet: bleibt aus.</summary>
+    [Test]
+    procedure ReenablesNothingAfterSession;
   end;
 
 implementation
@@ -144,8 +147,13 @@ var
   mKeys: TArray<string>;
 begin
   Assert.AreEqual('C:\A.PAS:12', TAtlasRestartBreakpoints.KeyOf('c:\a.pas', 12));
-  mKeys := TAtlasRestartBreakpoints.ToReenable(['A:1', 'B:2'], ['b:2', 'C:3']);
+  mKeys := TAtlasRestartBreakpoints.ToReenable(True, ['A:1', 'B:2'], ['b:2', 'C:3']);
   Assert.AreEqual('b:2', string.Join(',', mKeys));
+end;
+
+procedure TAtlasRestartTests.ReenablesNothingAfterSession;
+begin
+  Assert.AreEqual(0, Integer(Length(TAtlasRestartBreakpoints.ToReenable(False, ['A:1', 'B:2'], ['B:2']))));
 end;
 
 end.
