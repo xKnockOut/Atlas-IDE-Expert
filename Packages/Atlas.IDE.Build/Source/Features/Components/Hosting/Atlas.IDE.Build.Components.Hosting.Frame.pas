@@ -5,7 +5,7 @@
 /// Bibliotheken, Projektgruppe, Laufzeitdateien), der Detailbereich der gewählten Zeile, die Statuszeile und die
 /// Tastenzeile. Der Detailbereich gibt bei wenig Platz zuerst nach (nie unter 60, die Liste nie unter 100 logische
 /// Pixel); darunter scrollt sein Inhalt. Der Frame zeigt, was die IDE-Schicht mit SetData liefert; Filter und Suche
-/// wendet er selbst an (View). Die Befehle gehen als Ereignisse an die IDE-Schicht
+/// wendet er selbst an (Logic). Die Befehle gehen als Ereignisse an die IDE-Schicht
 /// (Atlas.IDE.Build.Components.Hosting.Service). Tasten in der Liste: Enter öffnet den Ordner, F2 ergänzt die Angaben,
 /// Strg+S speichert die Stückliste, Strg+E exportiert die gezeigten Zeilen als CSV (#3886), F5 aktualisiert. Strg+S
 /// und Strg+E stehen im Kontextmenü der Liste: Dessen Kürzel prüft die VCL vor denen des Fensters, sonst nähme die IDE
@@ -74,6 +74,7 @@ type
     FParts: TParts;
     FEvents: TEvents;
     FData: TData;
+    FLogic: IAtlasComponentsLogic;
     /// <summary>Hat die Liste ein Handle (bei Bedarf angelegt)?</summary>
     function ListReady: Boolean;
     /// <summary>Filter aus Herkunft, „nur fehlende Angaben“ und Suchtext.</summary>
@@ -109,6 +110,8 @@ type
     function ShownRows: TAtlasComponentRows;
     /// <summary>Hinweis hinter der Statuszeile, bis neue Daten oder ein anderer Zustand kommen.</summary>
     procedure ShowNotice(const AText: string);
+    /// <summary>Filter und Zähler der Liste; setzt der Dienst vor SetData, ohne bleibt die Liste leer.</summary>
+    property Logic: IAtlasComponentsLogic read FLogic write FLogic;
     /// <summary>Suchfeld der Filterzeile.</summary>
     property Search: TAtlasFilterBar read FParts.Search;
     /// <summary>Liste der Komponenten.</summary>
@@ -415,24 +418,24 @@ var
   mIndex: Integer;
   mRow: TAtlasComponentRow;
 begin
-  if (FData.State <> TAtlasComponentsState.Ready) or not ListReady then
+  if (FLogic = nil) or (FData.State <> TAtlasComponentsState.Ready) or not ListReady then
   begin
     Exit;
   end;
   BuildColumns(Self);
-  FData.Shown := TAtlasComponentsView.Shown(FData.Components.Rows, CurrentFilter);
+  FData.Shown := FLogic.Shown(FData.Components.Rows, CurrentFilter);
   FParts.List.Items.BeginUpdate;
   try
     FParts.List.Items.Clear;
     FParts.List.Groups.Clear;
     for mOrigin := Low(TAtlasComponentOrigin) to High(TAtlasComponentOrigin) do
     begin
-      if TAtlasComponentsView.CountIn(FData.Components.Rows, FData.Shown, mOrigin) > 0 then
+      if FLogic.CountIn(FData.Components.Rows, FData.Shown, mOrigin) > 0 then
       begin
         mGroup := FParts.List.Groups.Add;
         mGroup.GroupID := Ord(mOrigin);
         mGroup.Header := TAtlasComponentsFormat.GroupHeader(mOrigin,
-          TAtlasComponentsView.CountIn(FData.Components.Rows, FData.Shown, mOrigin));
+          FLogic.CountIn(FData.Components.Rows, FData.Shown, mOrigin));
       end;
     end;
     for mIndex in FData.Shown do
@@ -482,7 +485,7 @@ begin
   FParts.SaveItem.Enabled := FParts.Save.Enabled;
   FParts.ExportCsv.Enabled := mReady and (Length(FData.Shown) > 0);
   FParts.ExportItem.Enabled := FParts.ExportCsv.Enabled;
-  FParts.Complete.Enabled := mReady and mSelected and TAtlasComponentsView.CanComplete(mRow);
+  FParts.Complete.Enabled := mReady and mSelected and mRow.CanComplete;
   FParts.Refresh.Enabled := FData.State <> TAtlasComponentsState.Loading;
 end;
 

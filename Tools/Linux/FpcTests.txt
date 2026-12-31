@@ -2306,6 +2306,8 @@ Atlas.IDE.Build.VersionInfo.Providers.View.Tests
 Atlas.IDE.Build.VersionInfo.Internals.Keys.Tests
 Atlas.IDE.Build.ProjectChanges.Providers.View.Tests
 Atlas.IDE.Build.Components.Hosting.View.Tests
+Atlas.IDE.Build.Components.Providers.View.Tests
+Atlas.IDE.Build.Components.Providers.Files.Tests
 Atlas.IDE.Build.Components.Hosting.Format.Tests
 Atlas.IDE.Build.Components.Hosting.Csv.Tests
 Atlas.IDE.Build.ProjectChanges.Hosting.Texts.Tests

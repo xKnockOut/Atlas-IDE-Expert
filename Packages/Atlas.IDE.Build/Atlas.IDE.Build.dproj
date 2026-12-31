@@ -353,6 +353,8 @@
         <DCCReference Include="Source\Features\ProjectChanges\Providers\Atlas.IDE.Build.ProjectChanges.Providers.View.pas"/>
         <DCCReference Include="Source\Features\ProjectChanges\Atlas.IDE.Build.ProjectChanges.Contract.pas"/>
         <DCCReference Include="Source\Features\Components\Atlas.IDE.Build.Components.Contract.pas"/>
+        <DCCReference Include="Source\Features\Components\Providers\Atlas.IDE.Build.Components.Providers.View.pas"/>
+        <DCCReference Include="Source\Features\Components\Providers\Atlas.IDE.Build.Components.Providers.Files.pas"/>
         <DCCReference Include="Source\Features\Components\Hosting\Atlas.IDE.Build.Components.Hosting.View.pas"/>
         <DCCReference Include="Source\Features\Components\Hosting\Atlas.IDE.Build.Components.Hosting.Texts.pas"/>
         <DCCReference Include="Source\Features\Components\Hosting\Atlas.IDE.Build.Components.Hosting.Format.pas"/>

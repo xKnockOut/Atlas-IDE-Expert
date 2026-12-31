@@ -196,6 +196,8 @@ contains
   Atlas.IDE.Build.ProjectChanges.Hosting.Dialog in 'Source\Features\ProjectChanges\Hosting\Atlas.IDE.Build.ProjectChanges.Hosting.Dialog.pas',
   Atlas.IDE.Build.ProjectChanges.Hosting.Service in 'Source\Features\ProjectChanges\Hosting\Atlas.IDE.Build.ProjectChanges.Hosting.Service.pas',
   Atlas.IDE.Build.Components.Contract in 'Source\Features\Components\Atlas.IDE.Build.Components.Contract.pas',
+  Atlas.IDE.Build.Components.Providers.View in 'Source\Features\Components\Providers\Atlas.IDE.Build.Components.Providers.View.pas',
+  Atlas.IDE.Build.Components.Providers.Files in 'Source\Features\Components\Providers\Atlas.IDE.Build.Components.Providers.Files.pas',
   Atlas.IDE.Build.Components.Hosting.View in 'Source\Features\Components\Hosting\Atlas.IDE.Build.Components.Hosting.View.pas',
   Atlas.IDE.Build.Components.Hosting.Texts in 'Source\Features\Components\Hosting\Atlas.IDE.Build.Components.Hosting.Texts.pas',
   Atlas.IDE.Build.Components.Hosting.Format in 'Source\Features\Components\Hosting\Atlas.IDE.Build.Components.Hosting.Format.pas',

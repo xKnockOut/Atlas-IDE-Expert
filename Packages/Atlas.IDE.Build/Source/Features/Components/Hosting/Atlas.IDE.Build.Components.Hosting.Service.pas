@@ -11,13 +11,13 @@
 ///   Meldungsfenster.
 /// - „CSV exportieren …“ (Knopf, Kontextmenü, Strg+E; #3886) fragt nach der Datei (Vorschlag
 ///   „&lt;Projekt&gt;-komponenten.csv“ neben dem Projekt) und schreibt die gezeigten Zeilen in der Reihenfolge der
-///   Liste (Atlas.IDE.Build.Components. Hosting.Csv) mit dem Trenner aus build.componentsCsvSeparator bzw. dem
+///   Liste (Atlas.IDE.Build.Components.Hosting.Csv) mit dem Trenner aus build.componentsCsvSeparator bzw. dem
 ///   Listentrennzeichen des Systems. Die Statuszeile nennt danach Datei und Zeilenzahl; ein Schreibfehler steht dort
 ///   und im Meldungsfenster.
 /// - „Angaben ergänzen …“ zeigt den Dialog (Atlas.IDE.Build.Components.Hosting.Dialog); beim Speichern prüft der Server
 ///   die Lizenz und liefert den neuen Text der atlas.json (atlas.server.sbomDetails), die IDE-Schicht schreibt ihn
 ///   (Projekt oder globale Datei); danach liest das Fenster neu.
-/// - Dienste (Befehl im Hintergrund, Projekt, Einstellungsdatei, Lesen/Schreiben, Ordner öffnen, Meldungen) reicht die
+/// - Dienste (Antworten und Filter, Befehl im Hintergrund, Projekt, Dateien, Ordner öffnen, Meldungen) reicht die
 ///   Shell als TAtlasComponentsServices herein und nimmt sie beim Abmelden zurück (Regel 3).
 /// Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Build.Components.Hosting.Service;
@@ -177,6 +177,7 @@ end;
 
 procedure TComponentsState.Wire(AFrame: TAtlasComponentsFrame);
 begin
+  AFrame.Logic := FServices.Logic;
   AFrame.OnRefresh := RefreshClick;
   AFrame.OnSave := SaveClick;
   AFrame.OnComplete := CompleteClick;
@@ -239,7 +240,7 @@ begin
   end;
   mFrame.ShowState(TAtlasComponentsState.Loading, TAtlasComponentsStrings.Text(TAtlasComponentsTextId.Loading));
   mStarted := Assigned(FServices.Run) and FServices.Run(TAtlasComponentsView.cComponentsCommand,
-    TAtlasComponentsView.ComponentsArguments(mProject, FServices.Configuration(), FServices.Platform()),
+    FServices.Logic.ComponentsArguments(mProject, FServices.Configuration(), FServices.Platform()),
     cComponentsTimeoutMs,
     procedure(AAnswer: string)
     begin
@@ -261,13 +262,13 @@ begin
   begin
     Exit;
   end;
-  if TAtlasComponentsView.IsPending(AAnswer) then
+  if FServices.Logic.IsPending(AAnswer) then
   begin
     // Der Server ermittelt noch im Hintergrund: später nachfragen.
     mFrame.ShowState(TAtlasComponentsState.Loading, TAtlasComponentsStrings.Text(TAtlasComponentsTextId.Loading));
     FPoll.Enabled := True;
   end
-  else if TAtlasComponentsView.ParseSetText(AAnswer, mSet) then
+  else if FServices.Logic.ParseSetText(AAnswer, mSet) then
   begin
     mFrame.SetData(mSet);
   end
@@ -291,7 +292,7 @@ begin
   FSavePoll.Enabled := False;
   mProject := ProjectFile;
   mStarted := (mProject <> '') and Assigned(FServices.Run) and FServices.Run(TAtlasComponentsView.cSbomCommand,
-    TAtlasComponentsView.SbomArguments(mProject, FServices.Configuration(), FServices.Platform(),
+    FServices.Logic.SbomArguments(mProject, FServices.Configuration(), FServices.Platform(),
       FServices.Format()),
     cSbomTimeoutMs,
     procedure(AAnswer: string)
@@ -313,12 +314,12 @@ begin
   begin
     Exit;
   end;
-  if TAtlasComponentsView.IsPending(AAnswer) then
+  if FServices.Logic.IsPending(AAnswer) then
   begin
     // Der Server bildet die Stückliste noch im Hintergrund: später nachfragen.
     FSavePoll.Enabled := True;
   end
-  else if TAtlasComponentsView.ParseSbom(AAnswer, mFile, mCount) and (mFile <> '') then
+  else if FServices.Logic.ParseSbom(AAnswer, mFile, mCount) and (mFile <> '') then
   begin
     FServices.Message(TAtlasComponentsStrings.Fmt(TAtlasComponentsTextId.SbomWritten, [mFile, mCount]));
   end
@@ -359,7 +360,7 @@ var
   mFile: string;
 begin
   mFrame := TAtlasIdeComponentsWindow.ExistingFrame;
-  if (mFrame = nil) or not Assigned(FServices.WriteFile) then
+  if (mFrame = nil) or (FServices.Files = nil) then
   begin
     Exit;
   end;
@@ -381,7 +382,7 @@ begin
   begin
     mSetting := FServices.CsvSeparator();
   end;
-  if FServices.WriteFile(AFileName, TAtlasComponentsCsv.Bytes(TAtlasComponentsCsv.Text(ARows,
+  if FServices.Files.WriteFile(AFileName, TAtlasComponentsCsv.Bytes(TAtlasComponentsCsv.Text(ARows,
     TAtlasComponentsCsv.Separator(mSetting))), mError) then
   begin
     mNotice := TAtlasComponentsStrings.Fmt(TAtlasComponentsTextId.CsvWritten, [AFileName, Length(ARows)]);
@@ -427,7 +428,7 @@ var
   mRow: TAtlasComponentRow;
 begin
   mFrame := TAtlasIdeComponentsWindow.ExistingFrame;
-  if (mFrame <> nil) and mFrame.SelectedRow(mRow) and TAtlasComponentsView.CanComplete(mRow) then
+  if (mFrame <> nil) and mFrame.SelectedRow(mRow) and mRow.CanComplete then
   begin
     ShowDetailsDialog(mRow);
   end;
@@ -473,17 +474,17 @@ var
   mStarted: Boolean;
 begin
   mFile := '';
-  if Assigned(FServices.SettingsFile) then
+  if FServices.Files <> nil then
   begin
-    mFile := FServices.SettingsFile(ProjectFile, not ADetails.InProject);
+    mFile := FServices.Files.SettingsFile(ProjectFile, not ADetails.InProject);
   end;
-  if (mFile = '') or not Assigned(FServices.ReadText) then
+  if mFile = '' then
   begin
     ADone(Fail(TAtlasComponentsStrings.Text(TAtlasComponentsTextId.DialogNoFile)));
     Exit;
   end;
   mStarted := Assigned(FServices.Run) and FServices.Run(TAtlasComponentsView.cDetailsCommand,
-    TAtlasComponentsView.DetailsArguments(ADetails, FServices.ReadText(mFile)), cDetailsTimeoutMs,
+    FServices.Logic.DetailsArguments(ADetails, FServices.Files.ReadText(mFile)), cDetailsTimeoutMs,
     procedure(AAnswer: string)
     begin
       DetailsArrived(ADetails, AAnswer, ADone);
@@ -505,7 +506,7 @@ begin
   begin
     Exit;
   end;
-  if not TAtlasComponentsView.ParseDetails(AAnswer, mAnswer) then
+  if not FServices.Logic.ParseDetails(AAnswer, mAnswer) then
   begin
     ADone(Fail(TAtlasComponentsStrings.Text(TAtlasComponentsTextId.NoAnswer)));
     Exit;
@@ -515,8 +516,8 @@ begin
     ADone(TAtlasComponentsSaveOutcome.Failure(mAnswer.Field, mAnswer.Message, mAnswer.Suggestion));
     Exit;
   end;
-  mFile := FServices.SettingsFile(ProjectFile, not ADetails.InProject);
-  if not (Assigned(FServices.WriteText) and FServices.WriteText(mFile, mAnswer.Text)) then
+  mFile := FServices.Files.SettingsFile(ProjectFile, not ADetails.InProject);
+  if not FServices.Files.WriteText(mFile, mAnswer.Text) then
   begin
     ADone(Fail(TAtlasComponentsStrings.Fmt(TAtlasComponentsTextId.DialogWriteFailed, [mFile])));
     Exit;
