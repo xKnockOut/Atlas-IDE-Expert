@@ -1,15 +1,12 @@
-﻿/// <summary>Code-Vorlagen mit Atlas-Platzhaltern im Editor: Skripte für die Engine „atlas“ und mitgelieferte
-/// Vorlagen.</summary>
+﻿/// <summary>Code-Vorlagen mit Atlas-Platzhaltern im Editor: mitgelieferte Vorlagen und „Atlas-Vorlage einfügen
+/// …“.</summary>
 /// <remarks>
 /// Code-Vorlagen mit Atlas-Platzhaltern (#2656) im Editor:
-/// - TAtlasIdeTemplateScripts erfüllt IAtlasCodeTemplateScripts für die Engine „atlas“ von Base: Datum, begonnenes
-///   Issue (über die Shell aus dem Modul Tracker) und, wenn das Skript sie braucht, Ort der Schreibmarke, Präfixe der
-///   Namensregel und Benutzer vom Server (atlas.server.templateContext, kurze Wartezeit). Ohne Server oder Tracker
-///   bleiben diese Werte leer; die Vorlage bricht nicht ab. Unbekannte Ausdrücke landen im Protokoll.
 /// - Mitgelieferte Vorlagen (atodo, atest, afield): mit editor.templateScripts.builtins als XML in
 ///   %LOCALAPPDATA%\Atlas\codetemplates und über LoadTemplates geladen; aus nimmt sie wieder heraus
 ///   (RemoveTemplate). Kopien des Nutzers in seinem Vorlagenordner bleiben, wie sie sind.
 /// - „Atlas-Vorlage einfügen …“: Auswahl der geladenen Vorlagen mit Skript „atlas“, eingefügt über InsertCode.
+/// Die Skripte selbst wertet Atlas.IDE.Editor.Templates.Adapters.Scripts für die Engine „atlas“ von Base aus.
 /// Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Editor.Templates.Hosting.Scripts;
 
@@ -17,31 +14,15 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Lsp.Session,
-  Atlas.IDE.Base.Foundation.CodeTemplates,
   Atlas.IDE.Editor.Templates.Contract;
 
 type
-  TAtlasTemplateSessionFunc = reference to function: TLspSession;
-
-  TAtlasIdeTemplateScripts = class(TInterfacedObject, IAtlasCodeTemplateScripts)
-  private const
-    /// <summary>Die IDE wartet beim Einsetzen der Vorlage: nur kurz auf den Server.</summary>
-    cTimeoutMs = 3000;
+  /// <summary>Vorlagen der IDE mit Skript „atlas“.</summary>
+  TAtlasIdeTemplateScripts = class
   private class var
-    FInstance: IAtlasCodeTemplateScripts;
     FRules: IAtlasTemplateRules;
-    FSession: TAtlasTemplateSessionFunc;
-    FIssue: TAtlasTemplateIssueFunc;
     FMessage: TProc<string>;
   private
-    /// <summary>Werte für AScript: Platzhalter ACurrent, Datum, begonnenes Issue und, wenn nötig, die Antwort des
-    /// Servers.</summary>
-    class function Values(const AScript: string;
-      const ACurrent: TArray<TAtlasCodeTemplatePoint>): TAtlasTemplateValues; static;
-    /// <summary>Unit-Name und die Werte des Servers am Cursor der obersten Ansicht in AValues; ohne Server nur den
-    /// Namen.</summary>
-    class procedure AskServer(var AValues: TAtlasTemplateValues); static;
     /// <summary>Ordner der mitgelieferten Vorlagen in den lokalen Anwendungsdaten.</summary>
     class function BuiltinFolder: string; static;
     /// <summary>Mitgelieferte Vorlagen in ihren Ordner schreiben und bei der IDE laden.</summary>
@@ -49,17 +30,11 @@ type
     /// <summary>Aus dem Ordner geladene Vorlagen aus der IDE nehmen.</summary>
     class procedure RemoveBuiltins; static;
   public
-    /// <inheritdoc/>
-    function Run(const AScript: string; const ACurrent: TArray<TAtlasCodeTemplatePoint>):
-      TArray<TAtlasCodeTemplatePoint>;
-    /// <summary>Anmelden: ARules rechnet, ASession liefert die laufende Sitzung (nil ohne), AIssue das begonnene
-    /// Issue, AMessage schreibt eine Zeile in die Meldungsansicht. Legt die mitgelieferten Vorlagen an.</summary>
-    class procedure Install(const ARules: IAtlasTemplateRules; const ASession: TAtlasTemplateSessionFunc;
-      const AIssue: TAtlasTemplateIssueFunc; const AMessage: TProc<string>); static;
-    /// <summary>Abmelden; danach liefert Run nichts mehr.</summary>
+    /// <summary>Anmelden: ARules rechnet, AMessage schreibt eine Zeile in die Meldungsansicht. Legt die
+    /// mitgelieferten Vorlagen an.</summary>
+    class procedure Install(const ARules: IAtlasTemplateRules; const AMessage: TProc<string>); static;
+    /// <summary>Abmelden; danach tun die Befehle nichts mehr.</summary>
     class procedure Uninstall; static;
-    /// <summary>Anbieter für die Registry; nil, solange nicht angemeldet.</summary>
-    class function Instance: IAtlasCodeTemplateScripts; static;
     /// <summary>editor.templateScripts an?</summary>
     class function Enabled: Boolean; static;
     /// <summary>Mitgelieferte Vorlagen nach editor.templateScripts(.builtins) laden bzw. herausnehmen.</summary>
@@ -73,11 +48,8 @@ implementation
 uses
   System.Classes,
   System.IOUtils,
-  System.JSON,
-  System.Math,
   ToolsAPI,
   CodeTemplateAPI,
-  Atlas.Text.Lines,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Files.TextFile,
   Atlas.Plugin.Settings.Access,
@@ -113,127 +85,22 @@ end;
 
 { TAtlasIdeTemplateScripts }
 
-class procedure TAtlasIdeTemplateScripts.Install(const ARules: IAtlasTemplateRules;
-  const ASession: TAtlasTemplateSessionFunc; const AIssue: TAtlasTemplateIssueFunc; const AMessage: TProc<string>);
+class procedure TAtlasIdeTemplateScripts.Install(const ARules: IAtlasTemplateRules; const AMessage: TProc<string>);
 begin
   FRules := ARules;
-  FSession := ASession;
-  FIssue := AIssue;
   FMessage := AMessage;
-  FInstance := TAtlasIdeTemplateScripts.Create;
   ApplySettings;
 end;
 
 class procedure TAtlasIdeTemplateScripts.Uninstall;
 begin
-  FInstance := nil;
   FMessage := nil;
-  FIssue := nil;
-  FSession := nil;
   FRules := nil;
-end;
-
-class function TAtlasIdeTemplateScripts.Instance: IAtlasCodeTemplateScripts;
-begin
-  Result := FInstance;
 end;
 
 class function TAtlasIdeTemplateScripts.Enabled: Boolean;
 begin
   Result := TAtlasSettings.Current.TemplateScripts;
-end;
-
-class procedure TAtlasIdeTemplateScripts.AskServer(var AValues: TAtlasTemplateValues);
-var
-  mSession: TLspSession;
-  mView: IOTAEditView;
-  mFileName, mText, mCaretLine: string;
-  mLines: TArray<string>;
-  mCursor: TOTAEditPos;
-  mLine, mCharacter: Integer;
-  mAnswer: TJSONValue;
-begin
-  mView := TAtlasEditorBuffer.TopSourceView;
-  if mView = nil then
-  begin
-    Exit;
-  end;
-  mFileName := mView.Buffer.FileName;
-  AValues.UnitName := ChangeFileExt(ExtractFileName(mFileName), '');
-  mSession := nil;
-  if Assigned(FSession) then
-  begin
-    mSession := FSession();
-  end;
-  if mSession = nil then
-  begin
-    Exit;
-  end;
-  mText := TAtlasEditorBuffer.Text(mView.Buffer);
-  mLines := TTextLines.SplitLines(mText);
-  mCursor := mView.CursorPos;
-  mLine := mCursor.Line - 1;
-  mCaretLine := '';
-  if (mLine >= 0) and (mLine < Length(mLines)) then
-  begin
-    mCaretLine := mLines[mLine];
-  end;
-  mCharacter := Min(TLspSession.ColumnToIndex(mCaretLine, mCursor.Col, TAtlasEditorBuffer.TabWidth(mView.Buffer)),
-    Length(mCaretLine));
-  try
-    mSession.Sync(mFileName, mText);
-    mAnswer := mSession.RunCommand(cAtlasTemplateContextCommand,
-      FRules.Arguments(TLspSession.PathToUri(mFileName), mLine, mCharacter), cTimeoutMs);
-    try
-      FRules.ReadAnswer(mAnswer, AValues);
-    finally
-      mAnswer.Free;
-    end;
-  except
-    on E: ELspClientError do
-    begin
-      // Ohne Antwort bleiben Ort, Präfixe und Benutzer leer; die Vorlage läuft weiter.
-      TAtlasGuard.Log('atlas.server.templateContext: ' + TAtlasGuard.ErrorText(E));
-    end;
-  end;
-end;
-
-class function TAtlasIdeTemplateScripts.Values(const AScript: string;
-  const ACurrent: TArray<TAtlasCodeTemplatePoint>): TAtlasTemplateValues;
-var
-  mKey, mTitle: string;
-begin
-  Result := Default(TAtlasTemplateValues);
-  Result.Points := ACurrent;
-  Result.Date := FormatDateTime('yyyy"-"mm"-"dd', System.SysUtils.Date);
-  if Assigned(FIssue) and FIssue(mKey, mTitle) then
-  begin
-    Result.Issue := FRules.IssueKey(mKey);
-    Result.IssueTitle := mTitle;
-  end;
-  if FRules.NeedsServer(AScript) then
-  begin
-    AskServer(Result);
-  end;
-end;
-
-function TAtlasIdeTemplateScripts.Run(const AScript: string;
-  const ACurrent: TArray<TAtlasCodeTemplatePoint>): TArray<TAtlasCodeTemplatePoint>;
-var
-  mRun: TAtlasTemplateRun;
-  mUnknown: string;
-begin
-  Result := nil;
-  if (FRules = nil) or not Enabled then
-  begin
-    Exit;
-  end;
-  mRun := FRules.Run(AScript, Values(AScript, ACurrent));
-  for mUnknown in mRun.Unknown do
-  begin
-    TAtlasGuard.Log('Code-Vorlagen: unbekannter Ausdruck im Skript „atlas“: ' + TAtlasGuard.MessageText(mUnknown));
-  end;
-  Result := mRun.Points;
 end;
 
 class function TAtlasIdeTemplateScripts.BuiltinFolder: string;

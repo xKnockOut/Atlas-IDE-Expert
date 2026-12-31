@@ -1,9 +1,8 @@
-﻿/// <summary>Vervollständigung einer Editor-Sitzung: legt die Liste beim ersten Gebrauch an, für CodeInsight und
-/// Vorlagen.</summary>
+﻿/// <summary>Vervollständigung einer Editor-Sitzung: legt die Liste beim ersten Gebrauch an.</summary>
 /// <remarks>
 /// Vervollständigung einer Editor-Sitzung (#410) für die Editor-Features des Moduls: legt TAtlasEditorCompletion
-/// erst beim ersten Gebrauch an und stellt sie als Quelle des CodeInsight-Managers (IAtlasEditorCompletion) und zum
-/// Einsetzen von Vorlagen (IAtlasSnippetEditing) bereit. Die Komposition setzt Sitzung, Quellen und Aktionen ein;
+/// erst beim ersten Gebrauch an. Dem CodeInsight-Manager und dem Einsetzen von Vorlagen bietet sie
+/// Atlas.IDE.Editor.Completion.Adapters.Editor an. Die Komposition setzt Sitzung, Quellen und Aktionen ein;
 /// Release gibt die Liste frei, bevor die Sitzung endet. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Editor.Completion.Hosting.Feature;
 
@@ -14,8 +13,6 @@ uses
   ToolsAPI,
   Atlas.Plugin.Completion.Snippets,
   Atlas.Plugin.Lsp.Session,
-  Atlas.IDE.Base.Foundation.CodeInsight,
-  Atlas.IDE.Base.Foundation.Snippets,
   Atlas.IDE.Editor.Completion.Contract,
   Atlas.IDE.Editor.Completion.Hosting.EditorSnippets,
   Atlas.IDE.Editor.Completion.Hosting.Editor;
@@ -37,9 +34,8 @@ type
     Snippets: TAtlasCompletionSnippetLibrary;
   end;
 
-  /// <summary>Vervollständigung einer Editor-Sitzung für CodeInsight-Manager und Vorlagen.</summary>
-  TAtlasCompletionFeature = class(TInterfacedObject, IAtlasCompletionFeature, IAtlasEditorCompletion,
-    IAtlasSnippetEditing)
+  /// <summary>Vervollständigung einer Editor-Sitzung.</summary>
+  TAtlasCompletionFeature = class(TInterfacedObject, IAtlasCompletionFeature)
   private
     FParts: TAtlasCompletionFeatureParts;
     FOpenSignature: TProc;
@@ -53,23 +49,20 @@ type
     /// <summary>AOpenSignature öffnet nach dem Übernehmen mit Klammern den Parameter-Hint (#430).</summary>
     constructor Create(const AParts: TAtlasCompletionFeatureParts; const AOpenSignature: TProc);
     destructor Destroy; override;
-    { IAtlasCompletionFeature }
     /// <inheritdoc/>
     function Visible: Boolean;
     /// <inheritdoc/>
     procedure Shutdown;
     /// <inheritdoc/>
     procedure Release;
-    { IAtlasEditorCompletion }
     /// <inheritdoc/>
     function Open(AAutomatic: Boolean): Boolean;
     /// <inheritdoc/>
     function PlaceholdersActive: Boolean;
     /// <inheritdoc/>
     function GuardPending: Boolean;
-    { IAtlasSnippetEditing }
     /// <inheritdoc/>
-    procedure Insert(const AFileName: string; const ASnippet: TAtlasSnippet);
+    procedure InsertSnippet(const AFileName: string; const ASnippet: TAtlasSnippet);
     /// <inheritdoc/>
     procedure StartPlaceholders(const AFileName, ABefore: string; AOffset: Integer;
       const AExpansion: TAtlasSnippetExpansion);
@@ -171,7 +164,7 @@ begin
   Result := (Completion <> nil) and FCompletion.GuardPending(FParts.EditView());
 end;
 
-procedure TAtlasCompletionFeature.Insert(const AFileName: string; const ASnippet: TAtlasSnippet);
+procedure TAtlasCompletionFeature.InsertSnippet(const AFileName: string; const ASnippet: TAtlasSnippet);
 var
   mView: IOTAEditView;
 begin

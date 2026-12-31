@@ -30,7 +30,6 @@ uses
   System.SysUtils,
   Atlas.Plugin.Registration.Contract,
   Atlas.IDE.Editor.Completion.Contract,
-  Atlas.IDE.Editor.Completion.Hosting.Expression,
   Atlas.IDE.Editor.Completion.Composition.Parts,
   Atlas.IDE.Base.Foundation.CodeInsight,
   Atlas.IDE.Base.Foundation.Snippets,
@@ -91,13 +90,13 @@ var
   mExpression: IAtlasExpressionCompletion;
 begin
   mFeatures := TAtlasEditorFeatureSet.Create(AHooks, FeatureFactories(AHooks));
-  mExpression := TAtlasExpressionCompletion.Create(ExpressionProvider, TAtlasCompletionParts.ControllerFactory());
+  mExpression := TAtlasCompletionParts.ExpressionCompletion(ExpressionProvider);
   mCompletion := mFeatures.Completion;
   Result.Registrations := TArray<IAtlasRegistration>.Create(
-    AScope.Provide(IAtlasEditorCompletion, mCompletion as IAtlasEditorCompletion),
+    AScope.Provide(IAtlasEditorCompletion, TAtlasCompletionParts.EditorCompletion(mCompletion)),
     AScope.Provide(IAtlasEditorSignature,
       TAtlasSignatureSourceAdapter.Create(OpenSignatureOf(mFeatures)) as IAtlasEditorSignature),
-    AScope.Provide(IAtlasSnippetEditing, mCompletion as IAtlasSnippetEditing),
+    AScope.Provide(IAtlasSnippetEditing, TAtlasCompletionParts.SnippetEditing(mCompletion)),
     AScope.Provide(IAtlasCodeInsightSessionClient, SessionClientOf(mFeatures)),
     AScope.Provide(IAtlasExpressionCompletion, mExpression));
   Result.Release := ReleaseOf(mFeatures, mExpression);

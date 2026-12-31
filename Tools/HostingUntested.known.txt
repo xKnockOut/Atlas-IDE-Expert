@@ -330,7 +330,7 @@ Atlas.IDE.Editor.Completion.Hosting.EditorCommit
 Atlas.IDE.Editor.Completion.Hosting.EditorOpen
 Atlas.IDE.Editor.Completion.Hosting.EditorSnippets
 Atlas.IDE.Editor.Completion.Hosting.EditorState
-Atlas.IDE.Editor.Completion.Hosting.Expression
+Atlas.IDE.Editor.Completion.Hosting.ExpressionPopup
 Atlas.IDE.Editor.Completion.Hosting.Feature
 Atlas.IDE.Editor.Completion.Hosting.Placeholders
 Atlas.IDE.Editor.Completion.Hosting.Popup
@@ -390,6 +390,7 @@ Atlas.IDE.Editor.Signature.Hosting.ValueRow
 Atlas.IDE.Editor.Structure.Hosting.Pairs
 Atlas.IDE.Editor.Structure.Hosting.StickyPaint
 Atlas.IDE.Editor.Structure.Hosting.StickyScroll
+Atlas.IDE.Editor.Templates.Hosting.Place
 Atlas.IDE.Editor.Templates.Hosting.Scripts
 Atlas.IDE.Editor.Templates.Hosting.Texts
 Atlas.IDE.Editor.TestUnitLens.Hosting.Lens
