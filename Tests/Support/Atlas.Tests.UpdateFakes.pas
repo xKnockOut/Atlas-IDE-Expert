@@ -496,6 +496,10 @@ end;
 
 procedure TFakeFiles.WriteText(const AFileName, AText: string);
 begin
+  if FBroken.Contains(TPathKeys.KeyOf(AFileName)) then
+  begin
+    raise EInOutError.Create('nicht schreibbar: ' + AFileName);
+  end;
   FContent.AddOrSetValue(TPathKeys.KeyOf(AFileName), AText);
   FNames.AddOrSetValue(TPathKeys.KeyOf(AFileName), AFileName.Replace('/', '\'));
 end;

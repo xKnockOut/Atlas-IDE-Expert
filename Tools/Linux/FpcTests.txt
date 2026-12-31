@@ -1864,6 +1864,7 @@ Rules.Internals.Related.Tests
 Rules.Internals.Profiles.Tests
 Atlas.Common.Findings.Scopes.Tests
 Atlas.Common.Findings.SuppressionStats.Tests
+Atlas.Common.Findings.Suppressions.Tests
 Atlas.Common.Findings.Corpus.Tests
 Atlas.Common.Findings.CorpusGate.Tests
 Atlas.Common.Findings.CorpusRun.Tests

@@ -59,6 +59,10 @@ type
     procedure RefusesProgram;
     [Test]
     procedure ChecksUnitNames;
+    [Test]
+    procedure StateDirectivesMoveWithTheDeclaration;
+    [Test]
+    procedure ClosedStateIsNotRepeated;
   end;
 
 implementation
@@ -413,6 +417,29 @@ begin
   Assert.IsFalse(TUnitSplitWriter.IsUnitName(''));
   Assert.IsFalse(TUnitSplitWriter.IsUnitName('Atlas..Core'));
   Assert.IsFalse(TUnitSplitWriter.IsUnitName('Atlas.Core Hover'));
+end;
+
+procedure TUnitSplitWriterTests.StateDirectivesMoveWithTheDeclaration;
+var
+  mText, mGamma: string;
+begin
+  mText := StringReplace(TwoClasses, '  TGamma = class', '{$SCOPEDENUMS ON}' + cBreak + '  TGamma = class', []);
+  Assert.IsTrue(Split(mText, [PlanGroup('Probe', ['TAlpha']), PlanGroup('Probe.Gamma', ['TGamma'])]), FReason);
+  mGamma := TextOf('Probe.Gamma');
+  Assert.IsTrue(Pos('{$SCOPEDENUMS ON}', mGamma) > 0, mGamma);
+  Assert.IsTrue(Pos('{$SCOPEDENUMS ON}', mGamma) < Pos('TGamma = class', mGamma), mGamma);
+  Assert.IsTrue(Pos('{$SCOPEDENUMS ON}', TextOf('Probe')) > 0, 'Ausgangsunit behält sie');
+end;
+
+procedure TUnitSplitWriterTests.ClosedStateIsNotRepeated;
+var
+  mText: string;
+begin
+  mText := StringReplace(TwoClasses, '  /// <summary>Alpha.</summary>', '{$SCOPEDENUMS ON}' + cBreak +
+    '  /// <summary>Alpha.</summary>', []);
+  mText := StringReplace(mText, '  TGamma = class', '{$SCOPEDENUMS OFF}' + cBreak + '  TGamma = class', []);
+  Assert.IsTrue(Split(mText, [PlanGroup('Probe', ['TAlpha']), PlanGroup('Probe.Gamma', ['TGamma'])]), FReason);
+  Assert.AreEqual(0, Pos('{$SCOPEDENUMS', TextOf('Probe.Gamma')), TextOf('Probe.Gamma'));
 end;
 
 initialization

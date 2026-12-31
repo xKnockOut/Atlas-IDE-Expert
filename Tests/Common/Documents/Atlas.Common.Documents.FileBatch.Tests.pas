@@ -18,6 +18,8 @@ type
     /// <summary>Der Schreibfehler bleibt in der Meldung und (Delphi) als InnerException erhalten (#3919).</summary>
     [Test]
     procedure KeepsWriteErrorAsInner;
+    [Test]
+    procedure NamesFilesThatWereNotRestored;
   end;
 
 implementation
@@ -88,6 +90,32 @@ begin
       {$ENDIF}
     end;
   end;
+end;
+
+procedure TFileBatchTests.NamesFilesThatWereNotRestored;
+var
+  mMessage: string;
+begin
+  mMessage := '';
+  try
+    TFileBatch.WriteAll(TArray<string>.Create('A.pas', 'B.pas', 'C.pas'),
+      TArray<string>.Create('alt A', 'alt B', 'alt C'), TArray<string>.Create('neu A', 'neu B', 'neu C'),
+      procedure(const AFileName, AText: string)
+      begin
+        if (AFileName = 'C.pas') or (AText = 'alt A') then
+        begin
+          raise EInOutError.Create('gesperrt');
+        end;
+      end);
+  except
+    on E: EFileBatchWrite do
+    begin
+      mMessage := E.Message;
+    end;
+  end;
+  Assert.IsTrue(mMessage.Contains('A.pas'), mMessage);
+  Assert.IsFalse(mMessage.Contains('B.pas'), mMessage);
+  Assert.IsFalse(mMessage.Contains('alle Dateien'), mMessage);
 end;
 
 initialization

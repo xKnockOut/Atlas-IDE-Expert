@@ -48,6 +48,10 @@ type
     /// <summary>#145: Jede Option des Regelkatalogs prüft der Parser auf ihren Typ, und ihre Vorgabe besteht.</summary>
     [Test]
     procedure ChecksEveryCatalogOption;
+    [Test]
+    procedure MergesRulesByMeaningOfTheirIds;
+    [Test]
+    procedure RuleOptionsSurviveCommentsAndTrailingCommas;
   end;
 
   [TestFixture]
@@ -74,6 +78,8 @@ type
     procedure ReadsFixMinConfidence;
     [Test]
     procedure RuleOptionsById;
+    [Test]
+    procedure DefaultIsFullyInitialised;
   end;
 
 implementation
@@ -89,6 +95,7 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Configuration.Files,
   Atlas.Common.Configuration.Parser,
+  Atlas.Common.Configuration.RuleOptions,
   Atlas.Common.Configuration.TestSupport,
   Atlas.Common.DelphiVersions.BdsVersions,
   Atlas.Common.Severity.Contract;
@@ -605,6 +612,44 @@ begin
   Assert.Contains(TRuleSetting.OptionsOf(mSettings.Rules, 'METRIC-USES-COUNT'), '"max"');
   Assert.AreEqual('', TRuleSetting.OptionsOf(mSettings.Rules, 'todo-comment'));
   Assert.AreEqual('', TRuleSetting.OptionsOf(mSettings.Rules, 'unbekannt'));
+end;
+
+procedure TConfigurationParserTests.MergesRulesByMeaningOfTheirIds;
+begin
+  // Groß- und Kleinschreibung und frühere Kennungen meinen dieselbe Regel.
+  Assert.AreEqual('{"rules": {"with-statement": "off"}}', TConfigurationParser.MergeText(
+    '{"rules": {"With-Statement": "error"}}', '{"rules": {"with-statement": "off"}}'));
+  Assert.AreEqual('{"rules": {"field-not-freed": {"a": 1, "b": 2}}}', TConfigurationParser.MergeText(
+    '{"rules": {"owned-field-not-freed": {"a": 1}}}', '{"rules": {"field-not-freed": {"b": 2}}}'));
+  Assert.AreEqual('{"profiles": {"P": {"rules": {"with-statement": "off"}}}}', TConfigurationParser.MergeText(
+    '{"profiles": {"P": {"rules": {"With-Statement": "error"}}}}',
+    '{"profiles": {"P": {"rules": {"with-statement": "off"}}}}'));
+  // Andere Schlüssel unterscheiden die Schreibweise weiterhin.
+  Assert.AreEqual('{"A": 1, "a": 2}', TConfigurationParser.MergeText('{"A": 1}', '{"a": 2}'));
+end;
+
+procedure TConfigurationParserTests.RuleOptionsSurviveCommentsAndTrailingCommas;
+var
+  mSettings: TServerSettings;
+  mIssues: TArray<TConfigurationIssue>;
+begin
+  mSettings := Parse('{"rules": {"metric-routine-length": {"severity": "hint", // Grund'#10'"limit": 77,}}}', mIssues);
+  Assert.AreEqual(0, Integer(Length(mIssues)));
+  Assert.AreEqual(77,
+    TRuleOptions.Int(TRuleSetting.OptionsOf(mSettings.Rules, 'metric-routine-length'), 'limit', 5));
+end;
+
+procedure TServerSettingsTests.DefaultIsFullyInitialised;
+var
+  mSettings: TServerSettings;
+begin
+  // Das Ergebnis eines Records ist die Variable des Aufrufers: alte Werte dürfen nicht stehen bleiben.
+  mSettings := TServerSettings.Default;
+  mSettings.ServerStatusPort := 4711;
+  mSettings.DelphiVersionRange.StartPos.Line := 12;
+  mSettings := TServerSettings.Default;
+  Assert.AreEqual(0, mSettings.ServerStatusPort);
+  Assert.AreEqual(0, mSettings.DelphiVersionRange.StartPos.Line);
 end;
 
 initialization

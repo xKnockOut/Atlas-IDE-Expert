@@ -31,6 +31,8 @@ uses
   Atlas.Text.Lines,
   Atlas.Text.Chars,
   Atlas.Common.Localization.Texts,
+  Atlas.Common.Pascal.Contract,
+  Atlas.Common.Pascal.Lexer,
   Atlas.Common.Pascal.UsesEdits,
   Atlas.Common.Pascal.UsesClauses;
 
@@ -80,29 +82,71 @@ begin
   end;
 end;
 
-/// <summary>Endet die letzte nicht leere Zeile vor ALine so, dass dort eine neue Anweisung beginnen darf (";" oder
-/// begin)? Nach then, else oder do würde aus einer Anweisung zwei.</summary>
-function StatementMayStart(const ALines: TArray<string>; ALine: Integer): Boolean;
+/// <summary>Index des ersten Tokens der Zeile ALine; -1 ohne.</summary>
+function FirstTokenOf(const ATokens: TArray<TPascalToken>; ALine: Integer): Integer;
 var
   mIndex: Integer;
-  mText: string;
 begin
-  for mIndex := ALine - 1 downto 0 do
+  for mIndex := 0 to High(ATokens) do
   begin
-    mText := Trim(ALines[mIndex]);
-    if mText <> '' then
+    if ATokens[mIndex].StartPos.Line = ALine then
     begin
-      Exit(EndsStr(';', mText) or SameText(mText, 'begin') or EndsText(' begin', mText));
+      Exit(mIndex);
     end;
   end;
+  Result := -1;
+end;
+
+/// <summary>Endet vor dem Token AIndex eine Anweisung (";" oder begin), sodass dort eine neue beginnen darf? Nach then,
+/// else oder do würde aus einer Anweisung zwei. Kommentare zählen nicht; nach einer Direktive ist es offen.</summary>
+function StatementMayStart(const ATokens: TArray<TPascalToken>; AIndex: Integer): Boolean;
+var
+  mIndex: Integer;
+begin
+  mIndex := AIndex - 1;
+  while (mIndex >= 0) and (ATokens[mIndex].Kind = TPascalTokenKind.Comment) do
+  begin
+    Dec(mIndex);
+  end;
+  Result := (mIndex >= 0) and (ATokens[mIndex].IsSymbol(';') or ATokens[mIndex].IsKeyword('begin'));
+end;
+
+/// <summary>Endet die Zeile von Exit (Token AExit) mit dessen schließender Klammer und dem ";"?</summary>
+function ExitEndsLine(const ATokens: TArray<TPascalToken>; AExit: Integer): Boolean;
+var
+  mIndex, mDepth: Integer;
+begin
   Result := False;
+  mDepth := 0;
+  for mIndex := AExit + 1 to High(ATokens) do
+  begin
+    if ATokens[mIndex].StartPos.Line <> ATokens[AExit].StartPos.Line then
+    begin
+      Exit;
+    end;
+    if ATokens[mIndex].IsSymbol('(') then
+    begin
+      Inc(mDepth);
+    end
+    else if ATokens[mIndex].IsSymbol(')') then
+    begin
+      Dec(mDepth);
+      if mDepth = 0 then
+      begin
+        Exit((mIndex < High(ATokens)) and ATokens[mIndex + 1].IsSymbol(';') and ((mIndex + 1 = High(ATokens)) or
+          (ATokens[mIndex + 2].StartPos.Line <> ATokens[AExit].StartPos.Line)));
+      end;
+    end;
+  end;
 end;
 
 /// <summary>Zeile "Exit([...]);" allein: "Result := [...];" und "Exit;" darunter.</summary>
 function SplitExit(const AText: string; ALine: Integer; out AEdits: TArray<TTextEdit>): Boolean;
 var
   mLines: TArray<string>;
+  mTokens: TArray<TPascalToken>;
   mLineBreak, mTrimmed, mIndent, mValue: string;
+  mExit: Integer;
 begin
   AEdits := nil;
   mLines := TTextLines.SplitLines(AText, mLineBreak);
@@ -113,8 +157,13 @@ begin
   end;
   mTrimmed := Trim(mLines[ALine]);
   mValue := Copy(mTrimmed, Length(cExitArray), Length(mTrimmed) - Length(cExitArray) - 1);
-  if not StartsText(cExitArray, mTrimmed) or not EndsStr(']', mValue) or not EndsStr(');', mTrimmed) or
-    not StatementMayStart(mLines, ALine) then
+  if not StartsText(cExitArray, mTrimmed) or not EndsStr(']', mValue) or not EndsStr(');', mTrimmed) then
+  begin
+    Exit;
+  end;
+  mTokens := TPascalLexer.Tokenize(AText);
+  mExit := FirstTokenOf(mTokens, ALine);
+  if (mExit < 0) or not ExitEndsLine(mTokens, mExit) or not StatementMayStart(mTokens, mExit) then
   begin
     Exit;
   end;

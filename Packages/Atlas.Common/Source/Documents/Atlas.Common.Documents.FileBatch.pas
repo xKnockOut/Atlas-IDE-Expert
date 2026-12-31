@@ -34,11 +34,13 @@ uses
 
 type
   /// <summary>Texte der Unit in beiden Sprachen (#1458).</summary>
-  TFileBatchText = (WriteFailed);
+  TFileBatchText = (WriteFailed, NotRestored);
 
 const
   cTexts: array[TFileBatchText] of TAtlasText = (
-    (De: 'Schreiben fehlgeschlagen (%s); alle Dateien zurückgesetzt.'; En: 'Writing failed (%s); all files restored.'));
+    (De: 'Schreiben fehlgeschlagen (%s); alle Dateien zurückgesetzt.'; En: 'Writing failed (%s); all files restored.'),
+    (De: 'Schreiben fehlgeschlagen (%s); nicht zurückgesetzt: %s.';
+     En: 'Writing failed (%s); not restored: %s.'));
 
 {$SCOPEDENUMS OFF}
 
@@ -48,8 +50,11 @@ class function TFileBatch.WriteAll(const ANames, AOldTexts, ANewTexts: TArray<st
   const AWrite: TFileBatchWrite): Integer;
 var
   mIndex, mWritten: Integer;
+  mKept: TArray<string>;
+  mMessage: string;
 begin
   mWritten := 0;
+  mKept := nil;
   try
     for mIndex := 0 to High(ANames) do
     begin
@@ -64,12 +69,17 @@ begin
         try
           AWrite(ANames[mIndex], AOldTexts[mIndex]);
         except
-          // Zurücksetzen nach Kräften; gemeldet wird der erste Fehler, der die übrigen Dateien verhindert hat.
+          // Zurücksetzen nach Kräften; gemeldet wird der erste Fehler, dazu die Dateien mit dem neuen Text.
           // lsp-ignore: catch-all-without-raise -- Zurücksetzen nach Kräften; der erste Fehler wird ausgelöst
           on Exception do
-            Continue;
+            mKept := mKept + [ANames[mIndex]];
         end;
-      Exception.RaiseOuterException(EFileBatchWrite.CreateFmt(cTexts[TFileBatchText.WriteFailed].Text, [E.Message]));
+      mMessage := cTexts[TFileBatchText.WriteFailed].Fmt([E.Message]);
+      if mKept <> nil then
+      begin
+        mMessage := cTexts[TFileBatchText.NotRestored].Fmt([E.Message, string.Join(', ', mKept)]);
+      end;
+      Exception.RaiseOuterException(EFileBatchWrite.Create(mMessage));
     end;
   end;
   Result := mWritten;

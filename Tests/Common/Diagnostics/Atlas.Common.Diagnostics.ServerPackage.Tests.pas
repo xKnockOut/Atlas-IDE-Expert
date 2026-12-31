@@ -34,6 +34,8 @@ type
     procedure SecretsNeverLeaveEvenWithoutAnonymizing;
     [Test]
     procedure JsonListsFiles;
+    [Test]
+    procedure SecretKeysMatchTheCrashCase;
   end;
 
 implementation
@@ -166,8 +168,6 @@ begin
     FileNamed(mFiles, TServerPackage.cStatusName));
   Assert.IsTrue(FileNamed(mFiles, TServerPackage.cStatusName).Contains('https://example.org'),
     FileNamed(mFiles, TServerPackage.cStatusName));
-  Assert.IsTrue(TServerPackage.IsSecretKey('Authorization'));
-  Assert.IsFalse(TServerPackage.IsSecretKey('method'));
   // Ohne Anonymisierung bleibt der Trace lesbar, nur die Zugangsdaten werden ersetzt.
   Assert.IsFalse(FileNamed(mFiles, TServerPackage.cTraceName).Contains('s3cr3t'),
     FileNamed(mFiles, TServerPackage.cTraceName));
@@ -268,6 +268,23 @@ begin
       TDirectory.Delete(mRoot, True);
     end;
   end;
+end;
+
+procedure TServerPackageTests.SecretKeysMatchTheCrashCase;
+var
+  mInput: TServerPackageInput;
+  mFiles: TArray<TServerPackageFile>;
+  mText: string;
+begin
+  // Eine Liste geheimer Schlüssel für Absturzfall und Serverpaket (#4515).
+  mInput := Input;
+  mInput.Anonymize := False;
+  mInput.StatusJson := '{"tracker":{"Kennwort":"abc123","privateKey":"def456","cookie":"ghi789"}}';
+  mFiles := TServerPackage.Build(mInput);
+  mText := FileNamed(mFiles, TServerPackage.cStatusName);
+  Assert.IsFalse(mText.Contains('abc123'), mText);
+  Assert.IsFalse(mText.Contains('def456'), mText);
+  Assert.IsFalse(mText.Contains('ghi789'), mText);
 end;
 
 initialization

@@ -34,6 +34,8 @@ type
     procedure UnreadableProjectIsSkipped;
     [Test]
     procedure OneFindingPerProjectPairAndFolder;
+    [Test]
+    procedure DifferentAssertionsAreReported;
   end;
 
 implementation
@@ -196,6 +198,17 @@ begin
     Proj('Server.dpr', '<DCC_DcuOutput>Dcu</DCC_DcuOutput>'),
     Proj('Tests.dpr', '<DCC_DcuOutput>Dcu</DCC_DcuOutput><DCC_Define>T</DCC_Define>' +
     '<DCC_Optimize>false</DCC_Optimize><DCC_RangeChecking>true</DCC_RangeChecking>')))));
+end;
+
+procedure TOutputDirsTests.DifferentAssertionsAreReported;
+var
+  mFindings: TArray<TOutputDirFinding>;
+begin
+  mFindings := Run(Proj('Server.dpr', '<DCC_DcuOutput>Dcu</DCC_DcuOutput>' +
+    '<DCC_AssertionsAtRuntime>false</DCC_AssertionsAtRuntime>'),
+    Proj('Tests.dpr', '<DCC_DcuOutput>Dcu</DCC_DcuOutput>'));
+  Assert.AreEqual(1, Integer(Length(mFindings)));
+  Assert.AreEqual('DCC_AssertionsAtRuntime', mFindings[0].Differences[0].Name);
 end;
 
 end.

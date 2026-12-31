@@ -206,9 +206,9 @@ const
       '<Datei.json> oder „Stand speichern …“';
      En: 'Architecture state without format version ("format"); expected is a file from AtlasServer --architecture ' +
       '<file.json> or “Save state …”'),
-    (De: 'Architekturstand im Format %d wird nicht unterstützt (gelesen werden die Formate 1 bis %d); bitte mit ' +
+    (De: 'Architekturstand im Format %s wird nicht unterstützt (gelesen werden die Formate 1 bis %d); bitte mit ' +
       'dieser Atlas-Version neu speichern';
-     En: 'Architecture state in format %d is not supported (formats 1 to %d are read); please save it again with ' +
+     En: 'Architecture state in format %s is not supported (formats 1 to %d are read); please save it again with ' +
       'this Atlas version'),
     (De: 'Datei ist kein Architekturstand ("kind": "%s")'; En: 'File is not an architecture state ("kind": "%s")'),
     (De: 'Architekturstand ist kein JSON-Objekt'; En: 'Architecture state is not a JSON object'),
@@ -775,6 +775,14 @@ begin
   Result := TJSONObject(AItems.Items[AIndex]);
 end;
 
+/// <summary>Ganze Zahl aus AValue; False bei anderem, bei gebrochenen und zu großen Zahlen (AsInt löst dafür eine
+/// Ausnahme aus).</summary>
+function ReadNumber(AValue: TJSONValue; out ANumber: Integer): Boolean;
+begin
+  ANumber := 0;
+  Result := (AValue is TJSONNumber) and TryStrToInt(AValue.Value, ANumber);
+end;
+
 function TSnapshotReader.UnitName(AValue: TJSONValue; const AWhat: string): string;
 var
   mNumber: Integer;
@@ -785,10 +793,9 @@ begin
     begin
       Fail(AWhat + cTexts[TSnapshotText.NumberOfAUnitExpected].Text);
     end;
-    mNumber := TJSONNumber(AValue).AsInt;
-    if (mNumber < 0) or (mNumber > High(FUnitNames)) then
+    if not ReadNumber(AValue, mNumber) or (mNumber < 0) or (mNumber > High(FUnitNames)) then
     begin
-      Fail(AWhat + cTexts[TSnapshotText.UnitMissing].Fmt([IntToStr(mNumber)]));
+      Fail(AWhat + cTexts[TSnapshotText.UnitMissing].Fmt([AValue.Value]));
     end;
     Exit(FUnitNames[mNumber]);
   end;
@@ -809,7 +816,10 @@ begin
     begin
       Fail(AWhat + cTexts[TSnapshotText.NumberOfASubsystemExpected].Text);
     end;
-    mNumber := TJSONNumber(AValue).AsInt;
+    if not ReadNumber(AValue, mNumber) then
+    begin
+      Fail(AWhat + cTexts[TSnapshotText.SubsystemMissing].Fmt([AValue.Value]));
+    end;
     // -1: ohne Teilsystem (z. B. Ausreißer ohne Vorschlag).
     if mNumber < 0 then
     begin
@@ -971,6 +981,8 @@ begin
 end;
 
 function TSnapshotReader.HasCentral(AValue: TJSONValue): Boolean;
+var
+  mNumber: Integer;
 begin
   if AValue = nil then
   begin
@@ -978,7 +990,7 @@ begin
   end
   else if FFormat = 1 then
   begin
-    Result := not ((AValue is TJSONNumber) and (TJSONNumber(AValue).AsInt < 0));
+    Result := not (ReadNumber(AValue, mNumber) and (mNumber < 0));
   end
   else
   begin
@@ -1156,10 +1168,10 @@ begin
   end
   else
   begin
-    AFormat := TJSONNumber(mVersion).AsInt;
-    if (AFormat < 1) or (AFormat > TArchitectureSnapshots.cFormatVersion) then
+    if not ReadNumber(mVersion, AFormat) or (AFormat < 1) or (AFormat > TArchitectureSnapshots.cFormatVersion) then
     begin
-      AError := cTexts[TSnapshotText.ArchitectureStateInFormatIs].Fmt([AFormat, TArchitectureSnapshots.cFormatVersion]);
+      AError := cTexts[TSnapshotText.ArchitectureStateInFormatIs].Fmt([mVersion.Value,
+        TArchitectureSnapshots.cFormatVersion]);
     end
     else if (AFormat = 2) and (AData.GetValue('kind') is TJSONString) and
       (AData.GetValue('kind').Value <> TArchitectureSnapshots.cKind) then

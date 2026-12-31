@@ -72,6 +72,8 @@ type
     FRootPath: string;
     FConfigRoot: string;
     FFiles: TConfigurationFiles;
+    /// <summary>Datei der Einstellungen, zu der zuletzt Meldungen veröffentlicht wurden; '' ohne.</summary>
+    FReported: string;
     FOnChanged: TConfigurationChangedEvent;
     FExtraIssues: TConfigurationExtraIssues;
     // Nur im Thread der Nachrichtenschleife benutzt.
@@ -229,6 +231,7 @@ begin
         Publish(ADocument.Uri, ADocument.Version, mIssues);
         if IsWorkspaceFile(ADocument.Uri) then
         begin
+          FReported := FFiles.Read;
           FTexts.Workspace := ADocument.Text;
           Recompute;
         end;
@@ -266,14 +269,26 @@ procedure TWorkspaceConfiguration.LoadFromDisk;
 var
   mText: string;
   mIssues: TArray<TConfigurationIssue>;
+  mPrevious: string;
   mFound: Boolean;
 begin
+  mPrevious := FReported;
   FFiles.Read := FFiles.Primary;
   mFound := (FFiles.Read <> '') and FReadFile(FFiles.Read, mText);
   if not mFound and (FFiles.Legacy <> '') and FReadFile(FFiles.Legacy, mText) then
   begin
     FFiles.Read := FFiles.Legacy;
     mFound := True;
+  end;
+  FReported := '';
+  if mFound then
+  begin
+    FReported := FFiles.Read;
+  end;
+  if (mPrevious <> '') and not TPathKeys.Same(mPrevious, FReported) then
+  begin
+    // Diese Datei gilt nicht mehr: ihre Meldungen verschwinden.
+    Publish(TDocumentUris.FromPath(mPrevious), -1, nil);
   end;
   if mFound then
   begin

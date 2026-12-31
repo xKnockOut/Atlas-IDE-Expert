@@ -62,6 +62,7 @@ type
 implementation
 
 uses
+  System.StrUtils,
   System.Generics.Collections,
   Atlas.Common.Projects.Contract,
   Atlas.Common.Projects.Options,
@@ -76,9 +77,12 @@ const
   cExtensionDcp = '.dcp';
   cExtensionPackage = '.dpk';
   cFalse = 'false';
+  cTrue = 'true';
   /// <summary>Optionen, die den Code der .dcu ändern (neben den Symbolen).</summary>
   cCodeSwitches: array[0..5] of string = ('DCC_Optimize', 'DCC_RangeChecking', 'DCC_IntegerOverflowCheck',
-    'DCC_GenerateStackFrames', 'DCC_Assertions', 'DCC_DebugInformation');
+    'DCC_GenerateStackFrames', 'DCC_AssertionsAtRuntime', 'DCC_DebugInformation');
+  /// <summary>Davon ohne Eintrag in der .dproj eingeschaltet (Vorgabe des Compilers).</summary>
+  cOnByDefault: array[0..2] of string = ('DCC_Optimize', 'DCC_AssertionsAtRuntime', 'DCC_DebugInformation');
 
 type
   /// <summary>Eine ausgewertete Kombination mit ihren Zielen.</summary>
@@ -173,12 +177,18 @@ end;
 
 { Unterschiede }
 
-function Normalized(const AValue: string): string;
+/// <summary>Wert der Option AName in Kleinschreibung; ohne Eintrag die Vorgabe des Compilers.</summary>
+function SwitchValue(const AInfo: TProjectInfo; const AName: string): string;
 begin
-  Result := LowerCase(Trim(AValue));
-  if Result = '' then
+  Result := LowerCase(Trim(TProjectPaths.PropertyOf(AInfo, AName)));
+  if Result <> '' then
   begin
-    Result := cFalse;
+    Exit;
+  end;
+  Result := cFalse;
+  if IndexText(AName, cOnByDefault) >= 0 then
+  begin
+    Result := cTrue;
   end;
 end;
 
@@ -234,8 +244,8 @@ begin
   end;
   for mName in cCodeSwitches do
   begin
-    mA := Normalized(TProjectPaths.PropertyOf(A, mName));
-    mB := Normalized(TProjectPaths.PropertyOf(B, mName));
+    mA := SwitchValue(A, mName);
+    mB := SwitchValue(B, mName);
     if mA <> mB then
     begin
       mDifference := Default(TOutputDirDifference);

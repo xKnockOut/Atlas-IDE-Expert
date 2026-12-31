@@ -122,12 +122,7 @@ var
       begin
         Continue;
       end;
-      // Mehrdeutige zwei Argumente: Welche DUnitX-Fassung gilt, ist unbekannt; die passende Lesart zählt.
-      if mCase.HasOldReading and (Length(mCase.Values) <> Length(mParams)) and
-        (Length(mCase.OldValues) = Length(mParams)) then
-      begin
-        mCase.Values := mCase.OldValues;
-      end;
+      mCase.FitTo(Length(mParams));
       if mParams = nil then
       begin
         AReport.Add(Range(mItem), cTexts[TTestCaseText.NoParameters].Fmt([NodeText(mItem), AMember.Node.Name]),

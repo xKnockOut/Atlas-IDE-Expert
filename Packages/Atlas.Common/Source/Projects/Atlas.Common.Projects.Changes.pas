@@ -724,7 +724,7 @@ var
 begin
   for mUnit in AUnits do
   begin
-    if not HasName(AOtherKeys, mUnit.FileName) then
+    if not HasName(AOtherKeys, TPathKeys.KeyOf(mUnit.FileName)) then
     begin
       mChange := Default(TProjectChange);
       mChange.Kind := AKind;

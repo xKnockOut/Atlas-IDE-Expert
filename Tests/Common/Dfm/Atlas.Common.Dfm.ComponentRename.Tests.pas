@@ -17,6 +17,8 @@ type
     procedure ListsSharedHandlerOnce;
     [Test]
     procedure NothingForUnknownComponentOrForm;
+    [Test]
+    procedure LongerComponentNameKeepsItsHandlers;
   end;
 
 implementation
@@ -85,6 +87,32 @@ begin
   Assert.AreEqual(0, Integer(Length(TDfmComponentRename.Handlers(cForm, 'Edit1', 'edtName'))));
   Assert.AreEqual(0, Integer(Length(TDfmComponentRename.Handlers(cForm, 'Maske', 'Haupt'))));
   Assert.AreEqual(0, Integer(Length(TDfmComponentRename.Handlers(cForm, 'Button1', 'Button1'))));
+end;
+
+procedure TDfmComponentRenameTests.LongerComponentNameKeepsItsHandlers;
+const
+  cSimilar =
+    'object Maske: TMaske'#10 +
+    '  object Button1: TButton'#10 +
+    '    OnClick = Button1Click'#10 +
+    '  end'#10 +
+    '  object Button10: TButton'#10 +
+    '    OnClick = Button10Click'#10 +
+    '  end'#10 +
+    '  object Table1: TTable'#10 +
+    '    BeforePost = Table1BeforePost'#10 +
+    '  end'#10 +
+    'end';
+var
+  mRenames: TArray<THandlerRename>;
+begin
+  // Nur "<Komponente><Ereignis ohne On>" gehört zur Komponente (#4543).
+  mRenames := TDfmComponentRename.Handlers(cSimilar, 'Button1', 'btnSpeichern');
+  Assert.AreEqual(1, Integer(Length(mRenames)));
+  Assert.AreEqual('Button1Click', mRenames[0].OldName);
+  mRenames := TDfmComponentRename.Handlers(cSimilar, 'Table1', 'tblKunden');
+  Assert.AreEqual(1, Integer(Length(mRenames)));
+  Assert.AreEqual('tblKundenBeforePost', mRenames[0].NewName);
 end;
 
 initialization

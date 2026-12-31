@@ -40,6 +40,8 @@ type
     /// Plattform (AtlasServer mit Atlas.Common im DCU-Suchpfad).</summary>
     [Test]
     procedure UnitsBuiltByGroupProjects;
+    [Test]
+    procedure FolderWithOnlyDcuIsNoSuggestion;
   end;
 
 implementation
@@ -431,6 +433,16 @@ begin
   Assert.AreEqual(Ord(TUnitAnswer.Found), Ord(Answer(mLookup, 'Common.Vergleich')), 'später angemeldet');
   mLookup := nil;
   mSetup.GroupOutputsOf := nil;
+end;
+
+procedure TUnitLookupTests.FolderWithOnlyDcuIsNoSuggestion;
+var
+  mLookup: IUnitLookup;
+begin
+  mLookup := TUnitLookup.Create(Setup(LibraryFiles + ['C:\P\Haupt.pas', 'C:\P\Alt\Rechnung.dcu',
+    'C:\P\Extra\Rechnung.pas', 'C:\P\Alt\Nur.dcu']));
+  Assert.AreEqual('Extra', mLookup.FolderOutsidePaths('Rechnung'));
+  Assert.AreEqual('', mLookup.FolderOutsidePaths('Nur'), 'nur eine alte .dcu');
 end;
 
 initialization

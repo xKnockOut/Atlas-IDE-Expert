@@ -79,8 +79,6 @@ type
     /// <summary>Werte unter Schlüsseln für Zugangsdaten in AValue durch cSecretLabel ersetzen; mit AAll auch jeden
     /// anderen Text außer "jsonrpc" und "method" durch &lt;wert&gt;.</summary>
     class procedure Scrub(AValue: TJSONValue; AAll: Boolean); static;
-    /// <summary>Ist AKey ein Schlüssel für Zugangsdaten (token, password, secret, apiKey, credential …)?</summary>
-    class function IsSecretKey(const AKey: string): Boolean; static;
     /// <summary>Abschnitte mcp der MCP-Prozesse in AEntries, deren Ordner zu einem von AWorkspaces gehört.</summary>
     class function McpSections(const AEntries: TArray<TServerStatusEntry>; const AWorkspaces: TArray<string>):
       TArray<string>; static;
@@ -95,6 +93,7 @@ uses
   System.Generics.Collections,
   Atlas.Text.Anonymize,
   Atlas.Text.LogMarks,
+  Atlas.Common.Diagnostics.CrashCase,
   Atlas.Common.Localization.Texts;
 
 {$SCOPEDENUMS ON}
@@ -193,7 +192,7 @@ end;
 /// <summary>Bereinigt den Wert eines Paars: Geheimnisse immer, mit AAll auch alle Texte.</summary>
 procedure ScrubPair(APair: TJSONPair; AAll: Boolean);
 begin
-  if TServerPackage.IsSecretKey(APair.JsonString.Value) and not (APair.JsonValue is TJSONNull) then
+  if TCrashCases.IsSecretKey(APair.JsonString.Value) and not (APair.JsonValue is TJSONNull) then
   begin
     ReplaceValue(APair, TServerPackage.cSecretLabel);
   end
@@ -491,16 +490,6 @@ class function TServerPackage.McpSectionsIn(const AStatusRoot: string; const AWo
   ANow: TDateTime): TArray<string>;
 begin
   Result := McpSections(TServerStatusFile.List(AStatusRoot, ANow, nil), AWorkspaces);
-end;
-
-class function TServerPackage.IsSecretKey(const AKey: string): Boolean;
-var
-  mKey: string;
-begin
-  mKey := LowerCase(AKey);
-  Result := mKey.Contains('token') or mKey.Contains('password') or mKey.Contains('passwort') or
-    mKey.Contains('secret') or mKey.Contains('apikey') or mKey.Contains('api_key') or
-    mKey.Contains('credential') or mKey.Contains('authorization');
 end;
 
 initialization

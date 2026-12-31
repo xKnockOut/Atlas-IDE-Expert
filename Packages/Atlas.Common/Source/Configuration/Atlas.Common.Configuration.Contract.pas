@@ -493,8 +493,17 @@ end;
 
 { TServerSettings }
 
+/// <summary>Einstellungen, in denen jedes Feld leer ist. Als freie Funktion, weil Default in TServerSettings die
+/// Klassenfunktion meint.</summary>
+function EmptySettings: TServerSettings;
+begin
+  Result := Default(TServerSettings);
+end;
+
 class function TServerSettings.Default: TServerSettings;
 begin
+  // Felder ohne Vorgabe behielten sonst den Wert, der in der Variablen des Aufrufers stand.
+  Result := EmptySettings;
   SetGeneralDefaults(Result);
   SetEditorDefaults(Result);
   SetServerDefaults(Result);

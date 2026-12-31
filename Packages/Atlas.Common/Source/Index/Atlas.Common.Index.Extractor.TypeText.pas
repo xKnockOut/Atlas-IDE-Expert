@@ -174,7 +174,7 @@ function ParamTypeOf(AParam: TSyntaxNode; out AHasDefault: Boolean): TSyntaxNode
 var
   mChild: Integer;
 begin
-  // Kinder: Typ (fehlt bei untypisierten Parametern), danach ggf. der Standardwert.
+  // Kinder: Attribute wie [Ref], Typ (fehlt bei untypisierten Parametern), danach ggf. der Standardwert.
   Result := nil;
   AHasDefault := False;
   for mChild := 0 to AParam.ChildCount - 1 do
@@ -183,7 +183,7 @@ begin
     begin
       Result := AParam[mChild];
     end
-    else
+    else if AParam[mChild].Kind <> TSyntaxKind.Attribute then
     begin
       AHasDefault := True;
     end;

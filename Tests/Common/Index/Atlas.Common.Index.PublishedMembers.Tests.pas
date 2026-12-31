@@ -57,6 +57,10 @@ type
     [Test]
     [Category('Benchmark')]
     procedure BigAncestorUnitIsNotParsedWhole;
+    [Test]
+    procedure IncompleteChainIsNotCached;
+    [Test]
+    procedure IncompleteDefaultPropertyIsNotCached;
   end;
 
 implementation
@@ -529,6 +533,50 @@ begin
   Assert.AreEqual(1, Integer(Length(mMembers)));
   Assert.IsTrue(mWatch.ElapsedMilliseconds < cLimitMs, 'Collect: ' + IntToStr(mWatch.ElapsedMilliseconds) + ' ms');
   mMembers := nil;
+end;
+
+procedure TPublishedMembersTests.IncompleteChainIsNotCached;
+var
+  mIndex: ISymbolIndex;
+  mOwn: Integer;
+begin
+  mIndex := TSymbolIndex.Create;
+  mIndex.AddUnit(TIndexExtractor.ExtractText(cUnitKnopf, cKnopfFile, nil));
+  TPublishedMembers.UseCache(True);
+  try
+    mOwn := Length(TPublishedMembers.Collect(mIndex, 'TKnopf', ReadSource));
+    // Erst jetzt kommt der Vorfahr in den Index.
+    mIndex.AddUnit(TIndexExtractor.ExtractText(cUnitBasis, cBasisFile, nil));
+    Assert.IsTrue(Length(TPublishedMembers.Collect(mIndex, 'TKnopf', ReadSource)) > mOwn, 'geerbte Mitglieder fehlen');
+  finally
+    TPublishedMembers.UseCache(False);
+  end;
+end;
+
+procedure TPublishedMembersTests.IncompleteDefaultPropertyIsNotCached;
+const
+  cListe = 'unit Liste;'#10'interface'#10'uses Basis;'#10'type'#10'  TListe = class(TVarianten)'#10'  end;'#10 +
+    'implementation'#10'end.';
+var
+  mIndex: ISymbolIndex;
+  mReader: TMemberReadText;
+begin
+  mReader :=
+    function(const AFileName: string; out AText: string): Boolean
+    begin
+      AText := cListe;
+      Result := SameText(AFileName, 'C:\P\Liste.pas') or ReadSource(AFileName, AText);
+    end;
+  mIndex := TSymbolIndex.Create;
+  mIndex.AddUnit(TIndexExtractor.ExtractText(cListe, 'C:\P\Liste.pas', nil));
+  TPublishedMembers.UseCache(True);
+  try
+    Assert.AreEqual('', TPublishedMembers.DefaultProperty(mIndex, 'TListe', mReader));
+    mIndex.AddUnit(TIndexExtractor.ExtractText(cUnitBasis, cBasisFile, nil));
+    Assert.AreEqual('Strings[Index: Integer]: string', TPublishedMembers.DefaultProperty(mIndex, 'TListe', mReader));
+  finally
+    TPublishedMembers.UseCache(False);
+  end;
 end;
 
 initialization

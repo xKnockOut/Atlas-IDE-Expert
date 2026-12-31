@@ -47,6 +47,8 @@ type
     procedure JsonNamesProjectTrapsAndNotes;
     [Test]
     procedure ExplainsKnowsCatalogAndTraps;
+    [Test]
+    procedure SeveralFixesAreNotSafe;
   end;
 
 implementation
@@ -375,6 +377,31 @@ begin
   Assert.IsTrue(TCompilerExplainer.Explains('E2362'));
   Assert.IsFalse(TCompilerExplainer.Explains('E9999'));
   Assert.IsFalse(TCompilerExplainer.Explains(''));
+end;
+
+procedure TCompilerExplainTests.SeveralFixesAreNotSafe;
+var
+  mExplanation: TCompilerExplanation;
+  mAnswer: TJSONObject;
+begin
+  mExplanation := Default(TCompilerExplanation);
+  mExplanation.FixTitle := 'Titel';
+  mExplanation.FixEdits := [TTextEdit.Create(TTextRange.Create(0, 0, 0, 0), 'x')];
+  mExplanation.FixDiff := 'Diff';
+  mExplanation.FixAlternatives := 2;
+  mAnswer := TCompilerExplainJson.Answer([mExplanation], nil, False);
+  try
+    Assert.IsFalse(mAnswer.FindValue('messages[0].fix.safe').AsType<Boolean>, 'zwei Korrekturen: Wahl nötig');
+  finally
+    mAnswer.Free;
+  end;
+  mExplanation.FixAlternatives := 1;
+  mAnswer := TCompilerExplainJson.Answer([mExplanation], nil, False);
+  try
+    Assert.IsTrue(mAnswer.FindValue('messages[0].fix.safe').AsType<Boolean>, 'genau eine Korrektur');
+  finally
+    mAnswer.Free;
+  end;
 end;
 
 initialization
