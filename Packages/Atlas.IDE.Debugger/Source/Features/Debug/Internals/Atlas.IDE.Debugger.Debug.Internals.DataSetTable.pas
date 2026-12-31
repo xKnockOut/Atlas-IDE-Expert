@@ -122,7 +122,7 @@ type
     /// <summary>Letzter Schritt: stellt den Cursor des Programms wieder auf den Ausgangsdatensatz.</summary>
     procedure StepRestore(const AContext: TAtlasVisualizerContext);
     /// <summary>Bricht mit dem Grund AProblem ab (der erste Grund bleibt); auf dem Cursorweg wird noch
-    /// zurückgestellt.</summary>
+    /// zurückgestellt, wenn der erste Schritt schon lief.</summary>
     procedure Fail(const AProblem: string);
     /// <inheritdoc/>
     function GetDone: Boolean;
@@ -143,6 +143,8 @@ type
     function Step(const AContext: TAtlasVisualizerContext): Boolean;
     /// <inheritdoc/>
     procedure Cancel;
+    /// <inheritdoc/>
+    procedure Abandon(const AContext: TAtlasVisualizerContext);
     /// <inheritdoc/>
     property Rows: TArray<TAtlasDataSetRow> read FRows;
     /// <summary>Weg, auf dem gelesen wird.</summary>
@@ -812,7 +814,7 @@ begin
   begin
     FProblem := AProblem;
   end;
-  if FWay = TAtlasDataSetWay.Cursor then
+  if (FWay = TAtlasDataSetWay.Cursor) and (FPhase <> TPhase.Start) then
   begin
     FPhase := TPhase.Restore;
   end
@@ -827,6 +829,15 @@ begin
   if FPhase <> TPhase.Finished then
   begin
     Fail('');
+  end;
+end;
+
+procedure TAtlasDataSetReader.Abandon(const AContext: TAtlasVisualizerContext);
+begin
+  Cancel;
+  if FPhase = TPhase.Restore then
+  begin
+    StepRestore(AContext);
   end;
 end;
 

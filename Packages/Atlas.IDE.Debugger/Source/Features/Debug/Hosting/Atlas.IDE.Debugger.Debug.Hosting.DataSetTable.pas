@@ -15,6 +15,8 @@
 ///   neu.
 /// - Bei jedem Halt liest die Tabelle im nächsten Takt neu; läuft das Programm,
 ///   bricht sie das Lesen ab und graut aus.
+/// - Endet das Lesen früher, solange das Programm steht (Fenster zu, anderer
+///   Ausdruck), stellt sie Cursor und Steuerelemente vorher zurück (#4571).
 /// - Ein Fenster für alle: ShowFor legt die Tabelle beim ersten Mal an,
 ///   Release (Einstellung aus, Entladen) schließt sie und gibt sie frei.
 /// Nur im Hauptthread verwenden.</remarks>
@@ -63,8 +65,11 @@ type
     procedure Load(AFirst: Int64);
     /// <summary>Leser fertig: übernimmt die Zeilen und zeigt sie.</summary>
     procedure ReaderDone;
-    /// <summary>Beendet das Lesen.</summary>
+    /// <summary>Beendet das Lesen; steht das Programm noch, erst nach dem Zurückstellen des Cursors.</summary>
     procedure StopReading;
+    /// <summary>Stellt für den abgebrochenen AReader Cursor und Steuerelemente zurück, solange das Programm steht.
+    /// </summary>
+    class procedure Abandon(const AReader: IAtlasDataSetReader); static;
     /// <summary>Zeigt die Frage nach der Erlaubnis, den Cursor zu bewegen, wenn der Weg AWay sie braucht.</summary>
     procedure ShowConsentFor(AWay: TAtlasDataSetWay);
     /// <summary>Statuszeile zum Weg AWay; AAtEnd sagt, ob das Ende erreicht ist.</summary>
@@ -157,7 +162,6 @@ end;
 
 destructor TAtlasIdeDebugDataSetTable.Destroy;
 begin
-  FReader := nil;
   CloseForm;
   FOnChanged := nil;
   inherited Destroy;
@@ -277,14 +281,29 @@ begin
   Reload;
 end;
 
+class procedure TAtlasIdeDebugDataSetTable.Abandon(const AReader: IAtlasDataSetReader);
+begin
+  if StillStopped then
+  begin
+    AReader.Abandon(TAtlasIdeDebugEvaluator.Context(cStepBudgetMs));
+  end;
+end;
+
 procedure TAtlasIdeDebugDataSetTable.StopReading;
+var
+  mReader: IAtlasDataSetReader;
 begin
   FReloadPending := False;
   if FTimer <> nil then
   begin
     FTimer.Enabled := False;
   end;
+  mReader := FReader;
   FReader := nil;
+  if mReader <> nil then
+  begin
+    Abandon(mReader);
+  end;
   if FForm <> nil then
   begin
     FForm.SetReading(False);
@@ -479,6 +498,8 @@ end;
 
 procedure TAtlasIdeDebugDataSetTable.SessionStopped;
 begin
+  // Ein Leser des vorigen Halts: Am neuen gilt sein Ausdruck vielleicht nicht mehr, also nicht zurückstellen.
+  FReader := nil;
   StopReading;
   if FForm = nil then
   begin

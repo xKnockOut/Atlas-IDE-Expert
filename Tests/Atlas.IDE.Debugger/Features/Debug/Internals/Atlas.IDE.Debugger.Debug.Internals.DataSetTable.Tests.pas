@@ -3,8 +3,8 @@
 // Tests für die Datenmenge als Tabelle (#3024, TAtlasDataSetTable und TAtlasDataSetReader) gegen eine gefälschte
 // Datenmenge, die die Ausdrücke des Debuggers beantwortet: Literale lesen und schreiben, Antwort der Hilfs-Unit,
 // Wahl des Wegs, Untersuchen, Lesen über Hilfs-Unit, Cursor und nur den aktuellen Datensatz (Rückkehr, Ende,
-// Abbrechen, Zelle für Zelle), Springen, Ändern (mit und ohne Hilfs-Unit, Abbruch mit Cancel), CSV, JSON und die
-// Einstellung moveCursor.
+// Abbrechen, Aufgeben, Zelle für Zelle), Springen, Ändern (mit und ohne Hilfs-Unit, Abbruch mit Cancel), CSV, JSON
+// und die Einstellung moveCursor.
 
 interface
 
@@ -38,6 +38,12 @@ type
     procedure CursorReaderStopsAtEnd;
     [Test]
     procedure CursorReaderCancelReturns;
+    /// <summary>Aufgeben mitten im Lesen (Fenster zu): Cursor und Steuerelemente sind sofort zurück (#4571).</summary>
+    [Test]
+    procedure AbandonedReaderReturnsAtOnce;
+    /// <summary>Aufgeben vor dem ersten Schritt: Es gibt nichts zurückzustellen (#4571).</summary>
+    [Test]
+    procedure AbandonBeforeStartTouchesNothing;
     [Test]
     procedure CursorReaderFallsBackToCells;
     [Test]
@@ -609,6 +615,54 @@ begin
     Assert.AreEqual(3, mFake.RecNo);
     Assert.AreEqual(1, mFake.Enabled);
   finally
+    mFake.Free;
+  end;
+end;
+
+procedure TAtlasDataSetTableTests.AbandonedReaderReturnsAtOnce;
+var
+  mFake: TFakeDataSet;
+  mReader: IAtlasDataSetReader;
+  mContext: TAtlasVisualizerContext;
+begin
+  mFake := TFakeDataSet.Create;
+  try
+    mContext := ContextOf(mFake);
+    mReader := TAtlasDataSetReader.Create(cDs, Probe(mFake), TAtlasDataSetWay.Cursor, 1, 5);
+    mReader.Step(mContext);
+    mReader.Step(mContext);
+    Assert.AreNotEqual(3, mFake.RecNo, 'Cursor unterwegs');
+    mReader.Abandon(mContext);
+    Assert.IsTrue(mReader.Done);
+    Assert.AreEqual(3, mFake.RecNo, 'Cursor zurück');
+    Assert.AreEqual(1, mFake.Enabled, 'Steuerelemente wieder an');
+    // Ein zweites Mal stellt nichts mehr um.
+    mReader.Abandon(mContext);
+    Assert.AreEqual(1, mFake.Enabled);
+    mReader := nil;
+  finally
+    mContext := Default(TAtlasVisualizerContext);
+    mFake.Free;
+  end;
+end;
+
+procedure TAtlasDataSetTableTests.AbandonBeforeStartTouchesNothing;
+var
+  mFake: TFakeDataSet;
+  mReader: IAtlasDataSetReader;
+  mContext: TAtlasVisualizerContext;
+begin
+  mFake := TFakeDataSet.Create;
+  try
+    mContext := ContextOf(mFake);
+    mReader := TAtlasDataSetReader.Create(cDs, Probe(mFake), TAtlasDataSetWay.Cursor, 1, 5);
+    mReader.Abandon(mContext);
+    Assert.IsTrue(mReader.Done);
+    Assert.AreEqual(0, mFake.Disabled);
+    Assert.AreEqual(0, mFake.Enabled, 'EnableControls ohne DisableControls');
+    mReader := nil;
+  finally
+    mContext := Default(TAtlasVisualizerContext);
     mFake.Free;
   end;
 end;
