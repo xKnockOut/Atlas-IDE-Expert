@@ -84,14 +84,14 @@ uses
   Atlas.Common.JsonRpc.Contract,
   Lsp.Adapters.Commands,
   Atlas.Common.JsonRpc.ServerStatus,
-  Lsp.Processes,
-  Lsp.SettingsCommands,
-  Lsp.ProjectOptions,
-  Lsp.VersionCompare,
-  Lsp.ProjectOptionSearch,
-  Lsp.PullDiagnostics,
-  Lsp.FormFiles,
-  Lsp.MentionNames,
+  Lsp.Adapters.Processes,
+  Lsp.Adapters.SettingsCommands,
+  Lsp.Adapters.ProjectOptions,
+  Lsp.Adapters.VersionCompare,
+  Lsp.Adapters.ProjectOptionSearch,
+  Lsp.Adapters.PullDiagnostics,
+  Lsp.Adapters.MentionNames,
+  Lsp.Contract,
   Core.CrashCases;
 
 type
@@ -274,7 +274,7 @@ begin
       TLspSettingsCommands.cCatalogCommand, TShellServerCommands.cCompileCommand,
       TShellServerCommands.cRebuildIndexCommand, cClearIndexCommand, TCoreCrashCases.cRetryCommand,
       TLspPullDiagnostics.cRecheckCommand, TShellServerCommands.cSelectBuildCommand,
-      TShellServerCommands.cSelectProjectCommand, TLspFormFiles.cConvertCommand, TLspProjectOptions.cCommand,
+      TShellServerCommands.cSelectProjectCommand, TLspFormCommand.cConvertBinary, TLspProjectOptions.cCommand,
       TLspProjectOptionSearch.cCommand, TLspVersionCompare.cFormsCommand, TLspVersionCompare.cUnitsCommand) do
     begin
       Assert.IsTrue(Pos('"' + mName + '"', mText) > 0, mName);

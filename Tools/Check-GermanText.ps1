@@ -40,7 +40,7 @@
     pwsh Tools/Check-GermanText.ps1 -SelfTest
 
 .EXAMPLE
-    pwsh Tools/Check-GermanText.ps1 -List Application/Source/Features/Rules/Rules.Engine.pas
+    pwsh Tools/Check-GermanText.ps1 -List Application/Source/Features/Rules/Internals/Rules.Internals.Engine.pas
 #>
 [CmdletBinding()]
 param(

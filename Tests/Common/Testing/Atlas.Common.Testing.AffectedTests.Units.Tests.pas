@@ -39,7 +39,8 @@ uses
   Atlas.Common.Architecture.UsesGraph.Tests,
   Atlas.Common.Semantics.Impact,
   Atlas.Common.Testing.AffectedTests.Types,
-  Atlas.Common.Testing.AffectedTests.Units;
+  Atlas.Common.Testing.AffectedTests.Units,
+  Atlas.Common.Architecture.Contract;
 
 /// <summary>Basis ← Mitte ← Oben, je mit Testunit; Andere mit Testunit; ein Testprogramm bindet Basis.Tests ein.
 /// </summary>

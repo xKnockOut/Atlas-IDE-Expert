@@ -11,26 +11,24 @@ interface
 uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Index.Contract,
-  Atlas.Common.Metrics.Contract,
   Atlas.Common.Hotspots.Contract,
   Atlas.Common.Hotspots.Service,
   Atlas.Common.Architecture.Service,
-  Atlas.Common.Architecture.UsesGraph,
   Atlas.Common.Query.Contract,
   Atlas.Common.Query.Service,
-  Lsp.Metrics,
-  Lsp.Architecture,
-  Lsp.Hotspots,
+  Lsp.Adapters.Architecture,
+  Lsp.Adapters.Hotspots,
   Atlas.Common.Query.Requests,
-  Lsp.UnitRelations,
-  Lsp.SymbolPath,
+  Lsp.Adapters.SymbolPath,
   Atlas.Common.Semantics.Rationale,
-  Lsp.Hover,
-  Lsp.CodeLens,
+  Lsp.Adapters.Hover,
+  Lsp.Contract.Metrics,
+  Lsp.Contract.Projects,
   Core.Workspace,
   Shell.Composition.Workspaces,
   Shell.Composition.Settings,
-  Atlas.Common.Semantics.References;
+  Atlas.Common.Semantics.References,
+  Atlas.Common.Architecture.Contract;
 
 type
   TShellSourcesIndexFunc = reference to function: ISymbolIndex;
@@ -89,8 +87,6 @@ type
       out ANamespaces: TArray<string>): Boolean;
     /// <summary>hints.rationale, Marken, TODO-Marken und ADR-Ordner des Arbeitsbereichs.</summary>
     function RationaleOptionsFor(const AUri: string): TRationaleOptions;
-    /// <summary>Grenzwerte der Metriken und ob die Code Lens sie zeigt.</summary>
-    function CodeLensMetricsFor(const AUri: string; out ALimits: TMetricLimits): Boolean;
   public
     /// <summary>Quellen mit den Diensten AServices.</summary>
     constructor Create(const AServices: TShellSourcesServices);
@@ -110,8 +106,6 @@ type
     function SymbolPathSource: TLspSymbolPathSourceFunc;
     /// <summary>Optionen der Begründungen im Hover als Funktion.</summary>
     function RationaleOptions: THoverRationaleProvider;
-    /// <summary>Metriken der Code-Linsen als Funktion.</summary>
-    function CodeLensMetrics: TCodeLensMetricsFunc;
   end;
 
 implementation
@@ -124,10 +118,8 @@ uses
   Atlas.Common.Projects.Paths,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Index.CacheDirectory,
-  Atlas.Common.Metrics.Limits,
   Core.Hotspots,
   Shell.Composition.Platform,
-  Lsp.CodeLens.Settings,
   Atlas.Common.Semantics.References.Settings,
   Atlas.Common.Architecture.Settings,
   Atlas.Common.Hotspots.Settings;
@@ -410,18 +402,6 @@ begin
   end;
 end;
 
-function TShellSources.CodeLensMetricsFor(const AUri: string; out ALimits: TMetricLimits): Boolean;
-var
-  mSource: TLspMetricsSource;
-begin
-  if not MetricsSourceFor(TDocumentUris.ToPath(AUri), False, mSource) then
-  begin
-    mSource.Settings := TServerSettings.Default;
-  end;
-  ALimits := TMetricSettings.Limits(mSource.Settings);
-  Result := mSource.Settings.Metrics and TCodeLensSettings.From(mSource.Settings).Metrics;
-end;
-
 function TShellSources.MetricsSource: TLspMetricsSourceFunc;
 begin
   Result := MetricsSourceFor;
@@ -506,11 +486,6 @@ end;
 function TShellSources.RationaleOptions: THoverRationaleProvider;
 begin
   Result := RationaleOptionsFor;
-end;
-
-function TShellSources.CodeLensMetrics: TCodeLensMetricsFunc;
-begin
-  Result := CodeLensMetricsFor;
 end;
 
 end.

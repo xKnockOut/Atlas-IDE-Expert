@@ -70,7 +70,8 @@ implementation
 uses
   System.SysUtils,
   System.Diagnostics,
-  Atlas.Common.Architecture.UsesGraph;
+  Atlas.Common.Architecture.UsesGraph,
+  Atlas.Common.Architecture.Contract;
 
 function CountOf(const AItems: TArray<Integer>; AValue: Integer): Integer;
 var

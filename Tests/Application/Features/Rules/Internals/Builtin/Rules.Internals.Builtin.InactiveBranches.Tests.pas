@@ -48,7 +48,7 @@ uses
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.Preprocessor,
   Rules.Contract,
-  Rules.Checker,
+  Rules.Internals.Checker,
   Rules.Internals.Builtin.InactiveBranches,
   Atlas.Tests.RuleAssert,
   Atlas.Common.Severity.Contract;

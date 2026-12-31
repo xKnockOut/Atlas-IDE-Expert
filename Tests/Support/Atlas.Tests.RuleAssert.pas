@@ -8,6 +8,7 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.Common.Configuration.Contract,
   Atlas.Common.Index.Contract,
   Rules.Contract,
   Atlas.Common.Projects.Contract.Group,
@@ -103,6 +104,8 @@ type
     class procedure NoFindings(const AFound: TArray<TRuleFinding>; const ASource: string); static;
     /// <summary>Eine eingebaute Regel trägt die Kennung ARuleId.</summary>
     class function IsBuiltin(const ARuleId: string): Boolean; static;
+    /// <summary>Einstellungen aus dem Text einer atlas.json; ein Fehler darin lässt den Test scheitern.</summary>
+    class function Settings(const AJson: string): TServerSettings; static;
     /// <summary>Leerer Regelkontext mit den Refactorings des Hosts, für Tests, die ihn selbst füllen.</summary>
     class function EmptyContext: TRuleContext; static;
     /// <summary>Leser für TRuleContext.ReadFile: die Dateien ANames mit den Texten ATexts (UTF-8), die Namen ohne
@@ -138,7 +141,6 @@ type
 implementation
 
 uses
-  Atlas.Common.Configuration.Contract,
   System.Generics.Collections,
   DUnitX.TestFramework,
   Atlas.Common.Documents.Contract,
@@ -146,8 +148,8 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.Parser,
   Atlas.Common.Pascal.Preprocessor,
-  Rules.Engine,
-  Rules.Builtin,
+  Rules.Internals.Engine,
+  Rules.Internals.Builtin,
   Atlas.Common.Pascal.Contract,
   Shell.Composition.CheckRefactorings,
   Rules.Internals.Trees,
@@ -162,6 +164,14 @@ end;
 
 
 { TRuleAssert }
+
+class function TRuleAssert.Settings(const AJson: string): TServerSettings;
+var
+  mIssues: TArray<TConfigurationIssue>;
+begin
+  Result := TConfigurationParser.Parse(AJson, mIssues);
+  Assert.AreEqual(0, Integer(Length(mIssues)), AJson);
+end;
 
 class function TRuleAssert.EmptyContext: TRuleContext;
 begin
@@ -218,7 +228,7 @@ begin
   try
     mContext := NewContext;
     mContext.RelativePath := ARelativePath;
-    // Wie Rules.Checker: relative Pfade haben '/', ExtractFileName kennt unter Windows nur '\'.
+    // Wie Rules.Internals.Checker: relative Pfade haben '/', ExtractFileName kennt unter Windows nur '\'.
     mContext.UnitName := ChangeFileExt(ExtractFileName(StringReplace(ARelativePath, '/', '\', [rfReplaceAll])), '');
     mContext.Text := ASource;
     mContext.Tree := mTree;

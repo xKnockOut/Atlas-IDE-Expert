@@ -36,7 +36,7 @@ uses
   Atlas.Common.Pascal.Parser,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
-  Lsp.Hover,
+  Lsp.Adapters.Hover,
   Atlas.Tests.SourceText,
   Atlas.Common.Semantics.References;
 

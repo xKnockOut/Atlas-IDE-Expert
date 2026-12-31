@@ -1,7 +1,7 @@
 ﻿/// <summary>Contract des Features Completion: Werte der Vervollständigung, die Sprachserver und Editing teilen
 /// (Kontext, Eintrag, Liste, Teilergebnisse).</summary>
 /// <remarks>
-/// Contract des Features Completion: die Werte der Vervollständigung, die Sprachserver (Lsp.Completion)
+/// Contract des Features Completion: die Werte der Vervollständigung, die Sprachserver (Lsp.Adapters.Completion)
 /// und Editing (Quellen der Vervollständigung) teilen: Kontext am Cursor, Eintrag, Liste, Teilergebnisse und die
 /// Typen aus den Packages der IDE, Ergebnis eines Falls und die Stellen der Quellen. Die Anfrage ist
 /// Atlas.Common.Completion.Request, die Antwort im Aufbau Atlas.Common.Completion.Answer.</remarks>

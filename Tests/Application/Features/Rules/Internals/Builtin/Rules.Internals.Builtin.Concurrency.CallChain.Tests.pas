@@ -102,7 +102,7 @@ uses
   Atlas.Tests.RuleAssert,
   Atlas.Tests.SourceText,
   Rules.Contract,
-  Rules.Engine,
+  Rules.Internals.Engine,
   Rules.Internals.Trees,
   Rules.Internals.Builtin.Concurrency.MainThread,
   Rules.Internals.Builtin.Concurrency.EntryPoints,

@@ -21,23 +21,16 @@ uses
   Atlas.Common.Query.Service,
   Atlas.Common.Hotspots.Service,
   Lsp.Adapters.Commands,
-  Lsp.Metrics,
-  Lsp.SyntaxDiagnostics,
-  Lsp.Architecture,
+  Lsp.Adapters.Architecture,
   Atlas.Common.Query.Requests,
-  Lsp.Hotspots,
-  Lsp.UnitRelations,
-  Lsp.InterfaceChange,
-  Lsp.BuildFingerprint,
-  Lsp.GroupAffected,
-  Lsp.BuildSnapshots,
+  Lsp.Adapters.Hotspots,
   Atlas.Common.Projects.BuildSnapshots,
-  Lsp.SymbolPath,
-  Lsp.DebugDisplay,
-  Lsp.EventHandlers,
-  Lsp.DataAccessSites,
-  Lsp.Recursion,
-  Lsp.InheritedMembers;
+  Atlas.Common.JsonRpc.Contract,
+  Atlas.Common.JsonRpc.Contract.Commands,
+  Lsp.Adapters.SymbolPath,
+  Lsp.Contract.Metrics,
+  Lsp.Contract.Projects,
+  Lsp.Contract.Diagnostics;
 
 type
   /// <summary>Was die Übersichten von der Komposition brauchen.</summary>
@@ -62,41 +55,28 @@ type
   TShellOverviews = class
   private
     FServices: TShellOverviewServices;
-    /// <summary>Architekturübersicht (#1118): Dienst mit Zwischenspeicher je Index-Generation, Anfrage
-    /// atlas/architecture und Befehl atlas.architecture.saveReport.</summary>
+    /// <summary>Architekturübersicht (#1118): Dienst mit Zwischenspeicher je Index-Generation.</summary>
     FArchitectureService: TArchitectureService;
-    FArchitecture: TLspArchitecture;
+    /// <summary>Anfragen und Befehle der Berichte: Architektur und Hotspots.</summary>
+    FReportRequests: TArray<IJsonRpcFeature>;
+    FReportCommands: TArray<IServerCommandFeature>;
+    /// <summary>Anfragen und Befehle zu Units: Beziehungen, Weg zwischen Symbolen, Fingerabdruck, Rekursion, geerbte
+    /// Mitglieder und die Suchen des Debuggers (#854, #870).</summary>
+    FUnitRequests: TArray<IJsonRpcFeature>;
+    FUnitCommands: TArray<IServerCommandFeature>;
     /// <summary>Code-Abfragen (#1351): Dienst mit Zwischenspeicher je Index-Stand für atlas/query, das Fenster
     /// „Atlas-Abfrage“ und die Regeln query:&lt;name&gt;.</summary>
     FQueries: ICodeQueries;
     FQuery: TQueryRequests;
-    /// <summary>Hotspots (#1354): Dienst mit Zwischenspeicher je Stand der Versionsverwaltung und Index-Generation,
-    /// Anfrage atlas/hotspots und Befehle atlas.hotspots und atlas.hotspots.saveReport.</summary>
+    /// <summary>Hotspots (#1354): Dienst mit Zwischenspeicher je Stand der Versionsverwaltung und
+    /// Index-Generation.</summary>
     FHotspotService: THotspotService;
-    FHotspots: TLspHotspots;
-    /// <summary>Unit-Beziehungen (#593): eigener Uses-Graph mit Bibliotheks-Units, Anfrage atlas/unitRelations
-    /// und Befehle zum Verschieben und Entfernen von uses-Einträgen.</summary>
+    /// <summary>Unit-Beziehungen (#593): eigener Uses-Graph mit Bibliotheks-Units.</summary>
     FUnitRelationsGraph: TUsesGraphService;
-    FUnitRelations: TLspUnitRelations;
-    FInterfaceChange: TLspInterfaceChange;
     /// <summary>Fingerabdruck eines Builds (#569): Vergleich des Stands mit dem des letzten erfolgreichen Builds.</summary>
-    FBuildFingerprint: TLspBuildFingerprint;
-    FGroupAffected: TLspGroupAffected;
-    FBuildSnapshots: TLspBuildSnapshots;
-    FSymbolPath: TLspSymbolPath;
-    /// <summary>Eigene Wertdarstellungen beim Debuggen (#854): Befehl atlas.server.debugDisplayRules.</summary>
-    FDebugDisplay: TLspDebugDisplay;
-    FEventHandlers: TLspEventHandlers;
-    /// <summary>Anhalten bei SQL oder HTTP (#870): Befehl atlas.server.dataAccessSites.</summary>
-    FDataAccessSites: TLspDataAccessSites;
-    FRecursion: TLspRecursion;
-    /// <summary>Geerbte Mitglieder für die Gliederung (#2581): Befehl atlas.server.inheritedMembers.</summary>
-    FInheritedMembers: TLspInheritedMembers;
+    FBuildFingerprint: ILspBuildFingerprint;
     /// <summary>Quelltext über den Dienst; als eigene Methode an alle Leser mit ihren eigenen Typen.</summary>
     function ReadText(const AFileName: string; out AText: string): Boolean;
-    /// <summary>Meldet die Befehle für Bau-Schnappschüsse und betroffene Projekte der Gruppe bei ACommands
-    /// an.</summary>
-    procedure RegisterGroupAffected(ACommands: TLspCommands);
     /// <summary>Dateien des Schnappschusses zu Projekt, Konfiguration und Plattform in AFiles; APending, solange der
     /// Index entsteht.</summary>
     function SnapshotFilesOf(const AProject, AConfig, APlatform: string; out AFiles: TArray<TSnapshotFile>;
@@ -107,8 +87,8 @@ type
     procedure CreateArchitecture;
     /// <summary>Legt die Ansichten der Unit-Beziehungen an.</summary>
     procedure CreateUnitViews;
-    /// <summary>Befehle zum Code der Unit: Rekursion, Aufrufe und geerbte Mitglieder (Gliederung).</summary>
-    procedure RegisterCodeCommands(ACommands: TLspCommands);
+    /// <summary>Legt die Suchen an, die der Debugger braucht, und hängt sie an FUnitCommands.</summary>
+    procedure AddDebugViews;
   public
     /// <summary>Übersichten mit den Diensten AServices.</summary>
     constructor Create(const AServices: TShellOverviewServices);
@@ -130,8 +110,18 @@ implementation
 uses
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
   System.SysUtils,
-  Atlas.Common.Architecture.UsesGraph,
-  Atlas.Common.Projects.BuildFingerprint;
+  Atlas.Common.Architecture.Contract,
+  Atlas.Common.Projects.Contract,
+  Lsp.Adapters.UnitRelations,
+  Lsp.Adapters.InterfaceChange,
+  Lsp.Adapters.GroupAffected,
+  Lsp.Adapters.BuildSnapshots,
+  Lsp.Adapters.DebugDisplay,
+  Lsp.Adapters.EventHandlers,
+  Lsp.Adapters.DataAccessSites,
+  Lsp.Adapters.Recursion,
+  Lsp.Adapters.InheritedMembers,
+  Lsp.Providers.BuildFingerprint;
 
 { TShellOverviews }
 
@@ -145,39 +135,18 @@ end;
 
 destructor TShellOverviews.Destroy;
 begin
-  FreeAndNil(FSymbolPath);
-  FreeAndNil(FArchitecture);
+  // Features vor ihren Diensten.
+  FReportRequests := nil;
+  FReportCommands := nil;
+  FUnitRequests := nil;
+  FUnitCommands := nil;
+  FBuildFingerprint := nil;
   FreeAndNil(FArchitectureService);
   FreeAndNil(FQuery);
   FQueries := nil;
-  FreeAndNil(FHotspots);
   FreeAndNil(FHotspotService);
-  FreeAndNil(FBuildFingerprint);
-  FreeAndNil(FGroupAffected);
-  FreeAndNil(FBuildSnapshots);
-  FreeAndNil(FInterfaceChange);
-  FreeAndNil(FUnitRelations);
   FreeAndNil(FUnitRelationsGraph);
-  FreeAndNil(FDebugDisplay);
-  FreeAndNil(FEventHandlers);
-  FreeAndNil(FDataAccessSites);
-  FreeAndNil(FRecursion);
-  FreeAndNil(FInheritedMembers);
   inherited Destroy;
-end;
-
-procedure TShellOverviews.RegisterGroupAffected(ACommands: TLspCommands);
-begin
-  ACommands.RegisterConcurrent(TLspBuildSnapshots.cCommand,
-    function(const AArguments: TJSONArray): TJSONValue
-    begin
-      Result := FBuildSnapshots.Execute(AArguments);
-    end);
-  ACommands.RegisterConcurrent(TLspGroupAffected.cCommand,
-    function(const AArguments: TJSONArray): TJSONValue
-    begin
-      Result := FGroupAffected.Execute(AArguments);
-    end);
 end;
 
 function TShellOverviews.SnapshotFilesOf(const AProject, AConfig, APlatform: string;
@@ -223,176 +192,106 @@ begin
 end;
 
 procedure TShellOverviews.CreateArchitecture;
+var
+  mArchitecture: TLspArchitecture;
+  mHotspots: TLspHotspots;
 begin
   // Architekturübersicht (#1118): Fundstellen der uses-Einträge mit den Defines des Projekts der Datei.
   FArchitectureService := TArchitectureService.Create(FServices.Index, ReadText, FServices.DefinesOf);
-  FArchitecture := TLspArchitecture.Create(FArchitectureService, FServices.ArchitectureSourceFor);
+  mArchitecture := TLspArchitecture.Create(FArchitectureService, FServices.ArchitectureSourceFor);
   // Code-Abfragen (#1351): ein Dienst für Fenster, Befehl und die Regeln query:<name>.
   FQueries := TCodeQueryService.Create(FServices.QuerySource);
   FQuery := TQueryRequests.Create(FQueries, FServices.QuerySettingsFor);
   // Hotspots (#1354): Komplexität aus geöffneten Dokumenten bzw. der Platte.
   FHotspotService := THotspotService.Create(FServices.Index, ReadText);
-  FHotspots := TLspHotspots.Create(FHotspotService, FServices.HotspotSourceFor);
+  mHotspots := TLspHotspots.Create(FHotspotService, FServices.HotspotSourceFor);
+  FReportRequests := TArray<IJsonRpcFeature>.Create(mArchitecture, mHotspots);
+  FReportCommands := TArray<IServerCommandFeature>.Create(mArchitecture, mHotspots);
 end;
 
 procedure TShellOverviews.CreateUnitViews;
+var
+  mRelations: TLspUnitRelations;
+  mPath: TLspSymbolPath;
 begin
   // Unit-Beziehungen (#593): Wurzel und Namensräume wie die Architektur; die uses-Analyse der Code-Aktionen
   // entsteht in der Komposition erst später, daher über UsesContextFor.
   // Je Projekt der Gruppe ein eigener Graph (#3075): Reiterwechsel gleichen nur ab.
   FUnitRelationsGraph := TUsesGraphService.Create(FServices.Index, TUsesGraphOptions.Default,
     TUsesGraphService.cProjectCapacity);
-  FUnitRelations := TLspUnitRelations.Create(FUnitRelationsGraph, ReadText, FServices.DefinesOf,
+  mRelations := TLspUnitRelations.Create(FUnitRelationsGraph, ReadText, FServices.DefinesOf,
     FServices.UsesContextFor, FServices.UnitRelationsOptionsFor);
-  // Kosten der tatsächlichen Änderung beim Speichern (#2636): derselbe Graph je Projekt.
-  FInterfaceChange := TLspInterfaceChange.Create(FUnitRelationsGraph, ReadText, FServices.UnitRelationsOptionsFor);
+  // Weg zwischen Symbolen (#1117): eigener Uses-Graph samt Bibliotheks-Units, Fundstellen wie oben.
+  mPath := TLspSymbolPath.Create(FServices.Index, ReadText, FServices.DefinesOf, FServices.EnsureUnit,
+    FServices.SymbolPathSourceFor);
   // Fingerabdruck eines Builds (#569): derselbe Graph je Projekt, die Include-Dateien aus dem Index.
   FBuildFingerprint := TLspBuildFingerprint.Create(FUnitRelationsGraph, FServices.Index, ReadText,
     FServices.UnitRelationsOptionsFor, '', nil);
-  // Betroffene Projekte der Gruppe (#565): ein Fingerabdruck je Projekt, derselbe Dienst.
-  FGroupAffected := TLspGroupAffected.Create(FingerprintOf, ReadText);
-  // Schnappschüsse erfolgreicher Builds (#555): die Dateien des Projekts liefert derselbe Dienst.
-  FBuildSnapshots := TLspBuildSnapshots.Create(SnapshotFilesOf, '');
-  // Weg zwischen Symbolen (#1117): eigener Uses-Graph samt Bibliotheks-Units, Fundstellen wie oben.
-  FSymbolPath := TLspSymbolPath.Create(FServices.Index, ReadText, FServices.DefinesOf, FServices.EnsureUnit,
-    FServices.SymbolPathSourceFor);
+  FUnitRequests := TArray<IJsonRpcFeature>.Create(mRelations, mPath);
+  FUnitCommands := TArray<IServerCommandFeature>.Create(mRelations, mPath, FBuildFingerprint,
+    // Kosten der tatsächlichen Änderung beim Speichern (#2636): derselbe Graph je Projekt.
+    TLspInterfaceChange.Create(FUnitRelationsGraph, ReadText, FServices.UnitRelationsOptionsFor),
+    // Betroffene Projekte der Gruppe (#565): ein Fingerabdruck je Projekt, derselbe Dienst.
+    TLspGroupAffected.Create(FingerprintOf, ReadText),
+    // Schnappschüsse erfolgreicher Builds (#555): die Dateien des Projekts liefert derselbe Dienst.
+    TLspBuildSnapshots.Create(SnapshotFilesOf, ''),
+    // Rekursionssymbole im Editorrand (#623), Aufrufe je Methode für die Gliederung (#2580).
+    TLspRecursion.Create(ReadText),
+    // Geerbte Mitglieder je Vorfahr (#2581) mit der Namensauflösung wie die Datenzugriffe.
+    TLspInheritedMembers.Create(FServices.Index, ReadText, FServices.EnsureUnit, FServices.Namespaces));
+  AddDebugViews;
+end;
+
+procedure TShellOverviews.AddDebugViews;
+var
+  mDisplay: TLspDebugDisplay;
+  mHandlers: TLspEventHandlers;
+begin
   // Wertdarstellungen (#854): Dateien wie die TODO-Übersicht, Typen und Vorfahren aus dem Index.
-  FDebugDisplay := TLspDebugDisplay.Create(FServices.MetricsSourceFor, ReadText);
-  FDebugDisplay.Index := FServices.Index;
-  FEventHandlers := TLspEventHandlers.Create(FServices.MetricsSourceFor, ReadText);
-  FEventHandlers.Index := FServices.Index;
+  mDisplay := TLspDebugDisplay.Create(FServices.MetricsSourceFor, ReadText);
+  mDisplay.Index := FServices.Index;
+  mHandlers := TLspEventHandlers.Create(FServices.MetricsSourceFor, ReadText);
+  mHandlers.Index := FServices.Index;
   // Datenzugriffe (#870): Typen der Empfänger und ihre Vorfahren über die Namensauflösung.
-  FDataAccessSites := TLspDataAccessSites.Create(FServices.MetricsSourceFor, ReadText, FServices.Index,
-    FServices.EnsureUnit, FServices.Namespaces);
-  // Rekursionssymbole im Editorrand (#623).
-  FRecursion := TLspRecursion.Create(ReadText);
-  // Geerbte Mitglieder je Vorfahr (#2581) mit der Namensauflösung wie die Datenzugriffe.
-  FInheritedMembers := TLspInheritedMembers.Create(FServices.Index, ReadText, FServices.EnsureUnit,
-    FServices.Namespaces);
+  FUnitCommands := FUnitCommands + TArray<IServerCommandFeature>.Create(mDisplay, mHandlers,
+    TLspDataAccessSites.Create(FServices.MetricsSourceFor, ReadText, FServices.Index, FServices.EnsureUnit,
+      FServices.Namespaces));
 end;
 
 procedure TShellOverviews.Attach(ADispatcher: TJsonRpcDispatcher);
+var
+  mFeature: IJsonRpcFeature;
 begin
-  FArchitecture.Attach(ADispatcher);
+  for mFeature in FReportRequests + FUnitRequests do
+  begin
+    mFeature.Attach(ADispatcher);
+  end;
   FQuery.Attach(ADispatcher);
-  FHotspots.Attach(ADispatcher);
-  FUnitRelations.Attach(ADispatcher);
-  FSymbolPath.Attach(ADispatcher);
 end;
 
 procedure TShellOverviews.RegisterReportCommands(ACommands: TLspCommands);
+var
+  mFeature: IServerCommandFeature;
 begin
-  // Lesende Befehle laufen nebenläufig wie die gleichnamigen Anfragen (sonst Stau hinter langen
-  // Befehlen); Berichte speichern und uses ändern bleiben in der Reihenfolge der Nachrichten.
-  ACommands.RegisterConcurrent(TLspArchitecture.cCommand,
-    function(const AArguments: TJSONArray): TJSONValue
-    begin
-      Result := FArchitecture.Execute(AArguments);
-    end);
-  ACommands.Register(TLspArchitecture.cSaveCommand,
-    function(const AArguments: TJSONArray): TJSONValue
-    begin
-      Result := FArchitecture.SaveReport(AArguments);
-    end);
+  for mFeature in FReportCommands do
+  begin
+    mFeature.RegisterCommands(ACommands);
+  end;
   ACommands.RegisterConcurrent(TQueryRequests.cCommand,
     function(const AArguments: TJSONArray): TJSONValue
     begin
       Result := FQuery.Execute(AArguments);
     end);
-  // Hotspots (#1354): nebenläufig; gerechnet wird im Hintergrund, die Antwort kommt sofort (sonst "pending").
-  ACommands.RegisterConcurrent(TLspHotspots.cCommand,
-    function(const AArguments: TJSONArray): TJSONValue
-    begin
-      Result := FHotspots.Execute(AArguments);
-    end);
-  ACommands.RegisterConcurrent(TLspHotspots.cSaveCommand,
-    function(const AArguments: TJSONArray): TJSONValue
-    begin
-      Result := FHotspots.SaveReport(AArguments);
-    end);
 end;
 
 procedure TShellOverviews.RegisterUnitCommands(ACommands: TLspCommands);
+var
+  mFeature: IServerCommandFeature;
 begin
-  // Lesend und threadsicher wie die Anfragen atlas/unitRelations und atlas/symbolPath: nebenläufig.
-  ACommands.RegisterConcurrent(TLspUnitRelations.cCommand,
-    function(const AArguments: TJSONArray): TJSONValue
-    begin
-      Result := FUnitRelations.Execute(AArguments);
-    end);
-  ACommands.Register(TLspUnitRelations.cMoveCommand,
-    function(const AArguments: TJSONArray): TJSONValue
-    begin
-      Result := FUnitRelations.Move(AArguments);
-    end);
-  ACommands.Register(TLspUnitRelations.cRemoveCommand,
-    function(const AArguments: TJSONArray): TJSONValue
-    begin
-      Result := FUnitRelations.Remove(AArguments);
-    end);
-  ACommands.RegisterConcurrent(TLspUnitRelations.cCostCommand,
-    function(const AArguments: TJSONArray): TJSONValue
-    begin
-      Result := FUnitRelations.Cost(AArguments);
-    end);
-  ACommands.RegisterConcurrent(TLspBuildFingerprint.cCommand,
-    function(const AArguments: TJSONArray): TJSONValue
-    begin
-      Result := FBuildFingerprint.Execute(AArguments);
-    end);
-  RegisterGroupAffected(ACommands);
-  ACommands.RegisterConcurrent(TLspInterfaceChange.cCommand,
-    function(const AArguments: TJSONArray): TJSONValue
-    begin
-      Result := FInterfaceChange.Execute(AArguments);
-    end);
-  ACommands.RegisterConcurrent(TLspUnitRelations.cUseUnitCommand,
-    function(const AArguments: TJSONArray): TJSONValue
-    begin
-      Result := FUnitRelations.UseUnitInfo(AArguments);
-    end);
-  ACommands.RegisterConcurrent(TLspSymbolPath.cCommand,
-    function(const AArguments: TJSONArray): TJSONValue
-    begin
-      Result := FSymbolPath.Execute(AArguments);
-    end);
-  ACommands.Register(TLspDebugDisplay.cCommand,
-    function(const AArguments: TJSONArray): TJSONValue
-    begin
-      Result := FDebugDisplay.Execute(AArguments);
-    end);
-  ACommands.Register(TLspEventHandlers.cCommand,
-    function(const AArguments: TJSONArray): TJSONValue
-    begin
-      Result := FEventHandlers.Execute(AArguments);
-    end);
-  ACommands.Register(TLspDataAccessSites.cCommand,
-    function(const AArguments: TJSONArray): TJSONValue
-    begin
-      Result := FDataAccessSites.Execute(AArguments);
-    end);
-  RegisterCodeCommands(ACommands);
-end;
-
-procedure TShellOverviews.RegisterCodeCommands(ACommands: TLspCommands);
-begin
-  ACommands.RegisterConcurrent(TLspRecursion.cCommand,
-    function(const AArguments: TJSONArray): TJSONValue
-    begin
-      Result := FRecursion.Execute(AArguments);
-    end);
-  // Aufrufe je Methode für die Gliederung (#2580).
-  ACommands.RegisterConcurrent(TLspRecursion.cUnitCallsCommand,
-    function(const AArguments: TJSONArray): TJSONValue
-    begin
-      Result := FRecursion.ExecuteUnitCalls(AArguments);
-    end);
-  // Geerbte Mitglieder (#2581): löst Namen über den Index auf, daher wie die Datenzugriffe der Reihe nach.
-  ACommands.Register(TLspInheritedMembers.cCommand,
-    function(const AArguments: TJSONArray): TJSONValue
-    begin
-      Result := FInheritedMembers.Execute(AArguments);
-    end);
+  for mFeature in FUnitCommands do
+  begin
+    mFeature.RegisterCommands(ACommands);
+  end;
 end;
 
 end.

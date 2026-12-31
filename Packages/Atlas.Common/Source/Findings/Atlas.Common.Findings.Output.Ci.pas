@@ -83,6 +83,7 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   System.Generics.Defaults,
+  Atlas.Common.Findings.Contract.Baseline,
   Atlas.Common.Findings.Baseline,
   Atlas.Common.Product.Version,
   Atlas.Common.Localization.Texts,

@@ -17,10 +17,10 @@ uses
   System.SysUtils,
   ToolsAPI,
   Atlas.IDE.Base.Foundation.Modules,
+  Atlas.IDE.Base.Adapters.BaseServices,
   Atlas.Plugin.Lsp.Session,
   Atlas.ToolsApi.EditorLines.Lens,
   Atlas.Plugin.Registration.Contract,
-  Atlas.Plugin.Problems.Contract,
   Atlas.Plugin.Problems.Store;
 
 type
@@ -42,13 +42,8 @@ type
     EditView: TFunc<IOTAEditView>;
   end;
 
-  /// <summary>Probleme in AFileName an ALine/ACharacter (0-basiert).</summary>
-  TAtlasProblemsAtFunc = reference to function(const AFileName: string; ALine, ACharacter: Integer):
-    TArray<TAtlasProblem>;
   /// <summary>Meldet AProblemsAt als IAtlasProblemsAt in der Registry an (#2935).</summary>
   TAtlasProblemsAtProvider = reference to function(const AProblemsAt: TAtlasProblemsAtFunc): IAtlasRegistration;
-  /// <summary>Zur Definition des Bezeichners in AFileName an ALine/ACharacter (0-basiert) springen.</summary>
-  TAtlasDefinitionJumpProc = reference to procedure(const AFileName: string; ALine, ACharacter: Integer);
   /// <summary>Meldet AJump als IAtlasDefinitionJump in der Registry an (#2935).</summary>
   TAtlasDefinitionJumpProvider = reference to function(const AJump: TAtlasDefinitionJumpProc): IAtlasRegistration;
 

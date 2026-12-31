@@ -83,7 +83,7 @@ type
 implementation
 
 uses
-  Lsp.Completion.Lists,
+  Lsp.Internals.Completion.Lists,
   System.SysUtils,
   System.JSON,
   System.Generics.Collections,
@@ -91,10 +91,10 @@ uses
   Atlas.Common.Pascal.Parser,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
-  Lsp.Completion,
+  Lsp.Adapters.Completion,
   Lsp.Internals.CompletionJson,
   Lsp.Internals.CompletionUses,
-  Lsp.Completion.TestSupport,
+  Lsp.Adapters.Completion.TestSupport,
   Atlas.Tests.SourceText,
   System.Diagnostics,
   Atlas.Common.Completion.Request,

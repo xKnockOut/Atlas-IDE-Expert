@@ -65,7 +65,7 @@ uses
   Atlas.Plugin.Memory.AddressSpace,
   Atlas.IDE.Base.Core.Projects.Summaries,
   Atlas.ToolsApi.Problems.Controller,
-  Atlas.IDE.Base.Shell.Adapters.BuildNotifications,
+  Atlas.IDE.Base.Adapters.BuildNotifications,
   Atlas.IDE.Base.Shell.Composition.Session,
   Atlas.IDE.Base.Shell.Composition.Status,
   Atlas.IDE.Base.Shell.Composition.Stability,

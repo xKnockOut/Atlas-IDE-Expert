@@ -24,7 +24,7 @@ uses
   Atlas.Common.Diagnostics.Anonymizer,
   Atlas.Common.Projects.Selection,
   Atlas.Common.Index.IdeProject,
-  Lsp.WorkspaceFolders,
+  Lsp.Adapters.WorkspaceFolders,
   Core.Workspace,
   Shell.Composition.Workspaces,
   Shell.Composition.Settings,
@@ -170,7 +170,9 @@ uses
   Atlas.Common.Index.Processes,
   Atlas.Common.JsonRpc.CurrentRequest,
   Atlas.Common.Query.Language,
-  Rules.Builtin.DfmProperties,
+  Rules.Contract.DfmProperties,
+  Rules.Contract.Settings,
+  Shell.Composition.Rules,
   Framework.Server,
   Core.Bootstrap,
   Core.Workspace.Setup,
@@ -179,7 +181,6 @@ uses
   Atlas.Text.PathKeys,
   Shell.Composition.Platform,
   Shell.Composition.CheckRefactorings,
-  Rules.DfmProperties.Settings,
   Atlas.Common.Query.SavedQueries.Settings;
 
 /// <summary>Gehört AFileName zu AWorkspace? Mit fester Projektdatei nur die Projekt- und Suchpfad-Units, sonst
@@ -503,17 +504,20 @@ end;
 function TShellFolders.ConfigurationExtraIssues(const ASettings: TServerSettings): TArray<TConfigurationIssue>;
 var
   mIndex: ISymbolIndex;
+  mRuleSettings: IRuleSettings;
+  mDfmRules: TArray<TDfmPropertyRule>;
 begin
   // Gespeicherte Abfragen mit Fehler (#1351) an der Stelle in atlas.json, unabhängig vom Index.
   Result := TQueryParser.ConfigurationIssues(TSavedQuerySettings.From(ASettings).Items);
   mIndex := FServices.Index();
-  if (Length(TDfmPropertySettings.From(ASettings).Rules) = 0) or FServices.Workspaces.ProjectIndexPending or
+  mRuleSettings := TShellRules.Settings;
+  mDfmRules := mRuleSettings.DfmPropertyRules(ASettings);
+  if (Length(mDfmRules) = 0) or FServices.Workspaces.ProjectIndexPending or
     (Length(mIndex.Units) = 0) then
   begin
     Exit;
   end;
-  Result := Result +
-    TDfmPropertyCheckRule.ConfigurationIssues(TDfmPropertySettings.From(ASettings).Rules, mIndex, ReadSourceBytes);
+  Result := Result + mRuleSettings.DfmPropertyIssues(mDfmRules, mIndex, ReadSourceBytes);
 end;
 
 function TShellFolders.ReadSourceBytes(const AFileName: string; out AData: TBytes): Boolean;

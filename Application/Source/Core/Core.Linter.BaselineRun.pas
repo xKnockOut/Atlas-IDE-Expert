@@ -12,12 +12,12 @@ interface
 
 uses
   System.Generics.Collections,
-  Atlas.Common.Findings.Baseline,
+  Atlas.Common.Findings.Contract.Baseline,
   Atlas.Common.Findings.BaselineReport,
   Atlas.Common.Findings.BulkFix,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Findings.Filter,
-  Atlas.Common.Findings.Scopes,
+  Atlas.Common.Findings.Contract.Scopes,
   Core.CommandLine;
 
 type
@@ -73,7 +73,8 @@ uses
   Atlas.Text.PathKeys,
   Atlas.Common.Localization.Texts,
   Core.Linter.Baseline,
-  Core.Linter.Output;
+  Core.Linter.Output,
+  Atlas.Common.Findings.Baseline;
 
 {$SCOPEDENUMS ON}
 

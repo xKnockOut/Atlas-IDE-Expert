@@ -1,7 +1,7 @@
 ﻿/// <summary>Regel class-reference-nonvirtual-constructor: Create über eine Klassenreferenz ohne virtuellen
 /// Konstruktor.</summary>
 /// <remarks>
-/// Regel class-reference-nonvirtual-constructor aus Rules.Builtin.Inheritance (#1032): Create über
+/// Regel class-reference-nonvirtual-constructor aus Rules.Internals.Builtin.Inheritance (#1032): Create über
 /// eine Klassenreferenz (class of TBasis), deren Konstruktor nicht virtuell ist; es läuft immer der Konstruktor der
 /// Basisklasse. dcc meldet das unter Win32 und Win64 nicht (E2391 gab es nur für .NET). Kennt der Index die
 /// Klassenreferenz oder ihre Klasse nicht (RTL unter Linux: ExceptClass, Exception), kann die Regel die Zeile nicht

@@ -56,7 +56,7 @@ type
 
   TAtlasProcessesView = class
   public const
-    /// <summary>Befehl des Servers (Lsp.Processes).</summary>
+    /// <summary>Befehl des Servers (Lsp.Adapters.Processes).</summary>
     cCommand = 'atlas.server.processes';
   private
     /// <summary>Zeilen der Prozesse aus AList.</summary>

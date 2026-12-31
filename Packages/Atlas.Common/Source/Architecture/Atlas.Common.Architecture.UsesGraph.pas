@@ -31,7 +31,8 @@ interface
 uses
   System.SysUtils,
   System.Generics.Collections,
-  Atlas.Common.Index.Contract;
+  Atlas.Common.Index.Contract,
+  Atlas.Common.Architecture.Contract;
 
 type
   TUsesSection = (Interface_, Implementation_);
@@ -82,18 +83,6 @@ type
     Component: TArray<Integer>;
     /// <summary>Alle Kanten des Rundwegs stehen im interface: Compilerfehler F2047.</summary>
     InterfaceOnly: Boolean;
-  end;
-
-  TUsesGraphOptions = record
-    /// <summary>Bibliotheks-Units (RTL, VCL, Suchpfade) als Knoten aufnehmen.</summary>
-    IncludeLibrary: Boolean;
-    /// <summary>Globs auf Unit-Name oder Pfad relativ zu Root (z. B. "Tests/**", "*.Tests").</summary>
-    Exclude: TArray<string>;
-    Root: string;
-    /// <summary>Namensräume des Projekts für Namen ohne Präfix (System, Vcl, Winapi …).</summary>
-    Namespaces: TArray<string>;
-    /// <summary>Ohne Bibliotheks-Units, ohne Ausschlüsse, ohne Root und ohne Namensräume.</summary>
-    class function Default: TUsesGraphOptions; static;
   end;
 
   /// <summary>Name ohne Treffer (Kleinschreibung) → Knoten, die ihn verwenden.</summary>
@@ -245,16 +234,6 @@ var
 begin
   mExtension := LowerCase(ExtractFileExt(AFileName));
   Result := (mExtension = '.dpr') or (mExtension = '.dpk');
-end;
-
-{ TUsesGraphOptions }
-
-class function TUsesGraphOptions.Default: TUsesGraphOptions;
-begin
-  Result.IncludeLibrary := False;
-  Result.Exclude := nil;
-  Result.Root := '';
-  Result.Namespaces := nil;
 end;
 
 { TUsesGraph }

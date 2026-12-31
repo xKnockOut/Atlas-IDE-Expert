@@ -97,7 +97,7 @@ uses
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.JsonRpc.Positions,
   Editing.ChangeSignature.Protocol,
-  Lsp.SyntaxDiagnostics,
+  Lsp.Contract.Diagnostics,
   Editing.PropertyFromAccessors,
   Atlas.Common.Semantics.InlineAccessor,
   Editing.MoveClass.Protocol,

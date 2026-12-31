@@ -113,7 +113,7 @@ uses
   Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Settings.Search,
   Atlas.Plugin.Settings.TestSupport,
-  Atlas.IDE.Base.Shell.Adapters.SettingsPalette,
+  Atlas.IDE.Base.Adapters.SettingsPalette,
   Atlas.Plugin.Commands.Contract;
 
 { TAtlasSettingsSearchTests }

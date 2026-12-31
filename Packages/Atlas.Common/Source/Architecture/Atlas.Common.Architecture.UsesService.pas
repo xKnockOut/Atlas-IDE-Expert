@@ -35,7 +35,8 @@ uses
   System.Generics.Collections,
   Atlas.Text.TestSeam,
   Atlas.Common.Index.Contract,
-  Atlas.Common.Architecture.UsesGraph;
+  Atlas.Common.Architecture.UsesGraph,
+  Atlas.Common.Architecture.Contract;
 
 {$SCOPEDENUMS ON}
 

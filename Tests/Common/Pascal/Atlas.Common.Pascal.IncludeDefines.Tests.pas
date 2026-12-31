@@ -59,12 +59,12 @@ uses
   Atlas.Common.Pascal.Parser,
   Atlas.Common.Pascal.Preprocessor,
   Atlas.Common.Pascal.TreeCache,
-  Rules.Checker,
+  Rules.Internals.Checker,
   Atlas.Common.Pascal.InactiveRegions,
-  Lsp.InlayHints,
+  Lsp.Adapters.InlayHints,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Pascal.Contract,
-  Lsp.InlayHints.Settings;
+  Lsp.Internals.InlayHints.Settings;
 
 const
   cMainFile = 'C:\P\U.pas';

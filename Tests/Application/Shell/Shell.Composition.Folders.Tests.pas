@@ -60,7 +60,7 @@ implementation
 uses
   System.SysUtils,
   System.IOUtils,
-  Lsp.WorkspaceFolders,
+  Lsp.Adapters.WorkspaceFolders,
   Atlas.Common.Logging.Providers.Logger;
 
 function NoText(const AFileName: string; out AText: string): Boolean;

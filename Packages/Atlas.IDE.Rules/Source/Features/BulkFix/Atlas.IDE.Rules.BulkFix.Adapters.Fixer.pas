@@ -22,7 +22,7 @@ uses
   System.SysUtils,
   Atlas.Plugin.Lsp.WorkspaceEdits,
   Atlas.Plugin.Problems.Contract,
-  Atlas.IDE.Rules.BulkFix.Preview;
+  Atlas.IDE.Rules.BulkFix.Contract;
 
 type
   /// <summary>Anfrage im Hintergrund an den laufenden Server; ADone läuft im Hauptthread und nur, solange der Scope
@@ -33,7 +33,7 @@ type
   /// (vollständige Pfade); leer, wenn nichts geändert wurde (keine Korrektur, Abbruch, Fehler).</summary>
   TAtlasBulkFixDone = TProc<TArray<string>>;
   /// <summary>Vorschau zeigen; True mit „Korrigieren“, die Auswahl steht dann in APreview.</summary>
-  TAtlasBulkFixConfirm = reference to function(APreview: TAtlasBulkFixPreview): Boolean;
+  TAtlasBulkFixConfirm = reference to function(const APreview: IAtlasBulkFixPreview): Boolean;
   /// <summary>WorkspaceEdit anwenden, AAction benennt den Schritt im Änderungsprotokoll; Fehlertext oder ''.</summary>
   TAtlasBulkFixApply = reference to function(const AEdit: TLspWorkspaceEdit; const AAction: string): string;
 
@@ -80,6 +80,7 @@ uses
   Atlas.Plugin.Problems.CompilerFixes,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Localization.Strings,
+  Atlas.IDE.Rules.BulkFix.Internals.Preview,
   Atlas.IDE.Rules.BulkFix.Internals.Settings,
   Atlas.IDE.Rules.BulkFix.Internals.Texts;
 
@@ -97,49 +98,48 @@ function ShowPreview(const AServices: TAtlasBulkFixServices; const ARule: string
   : TArray<string>;
 var
   mPreview: TAtlasBulkFixPreview;
+  mHeld: IAtlasBulkFixPreview;
   mError: string;
   mFixes, mCount, mIndex: Integer;
   mNames: TArray<string>;
 begin
   Result := nil;
   mPreview := TAtlasBulkFixPreview.Create(ARule, AAnswer);
-  try
-    if mPreview.Count = 0 then
+  // Hält die Vorschau bis zum Ende der Routine, auch wenn der Dialog seine Referenz loslässt.
+  mHeld := mPreview;
+  if mHeld.Count = 0 then
+  begin
+    AServices.Message(TAtlasRulesBulkFixStrings.Fmt(TAtlasRulesBulkFixTextId.ProblemsFixAllNothing,
+      [ARule, mHeld.Summary]));
+    Exit;
+  end;
+  if not AServices.Confirm(mHeld) then
+  begin
+    Exit;
+  end;
+  mFixes := mHeld.SelectedFixes;
+  mCount := mHeld.SelectedCount;
+  mNames := nil;
+  for mIndex := 0 to mHeld.Count - 1 do
+  begin
+    if mHeld.Files[mIndex].Checked then
     begin
-      AServices.Message(TAtlasRulesBulkFixStrings.Fmt(TAtlasRulesBulkFixTextId.ProblemsFixAllNothing,
-        [ARule, mPreview.Summary]));
-      Exit;
+      mNames := mNames + [ExtractFileName(mHeld.Files[mIndex].FileName)];
+      Result := Result + [mHeld.Files[mIndex].FileName];
     end;
-    if not AServices.Confirm(mPreview) then
-    begin
-      Exit;
-    end;
-    mFixes := mPreview.SelectedFixes;
-    mCount := mPreview.SelectedCount;
-    mNames := nil;
-    for mIndex := 0 to mPreview.Count - 1 do
-    begin
-      if mPreview.Files[mIndex].Checked then
-      begin
-        mNames := mNames + [ExtractFileName(mPreview.Files[mIndex].FileName)];
-        Result := Result + [mPreview.Files[mIndex].FileName];
-      end;
-    end;
-    mError := AServices.Apply(mPreview.SelectedEdit,
-      TAtlasRulesBulkFixStrings.Fmt(TAtlasRulesBulkFixTextId.ProblemsFixAllAction, [ARule]));
-    if mError <> '' then
-    begin
-      Result := nil;
-      AServices.Message(TAtlasRulesBulkFixStrings.Fmt(TAtlasRulesBulkFixTextId.ProblemsFixAllFailed,
-        [ARule, mError]));
-    end
-    else
-    begin
-      AServices.Message(TAtlasRulesBulkFixStrings.Fmt(TAtlasRulesBulkFixTextId.ProblemsFixAllDone, [ARule, mFixes,
-        mCount, string.Join(', ', mNames)]));
-    end;
-  finally
-    mPreview.Free;
+  end;
+  mError := AServices.Apply(mPreview.SelectedEdit,
+    TAtlasRulesBulkFixStrings.Fmt(TAtlasRulesBulkFixTextId.ProblemsFixAllAction, [ARule]));
+  if mError <> '' then
+  begin
+    Result := nil;
+    AServices.Message(TAtlasRulesBulkFixStrings.Fmt(TAtlasRulesBulkFixTextId.ProblemsFixAllFailed,
+      [ARule, mError]));
+  end
+  else
+  begin
+    AServices.Message(TAtlasRulesBulkFixStrings.Fmt(TAtlasRulesBulkFixTextId.ProblemsFixAllDone, [ARule, mFixes,
+      mCount, string.Join(', ', mNames)]));
   end;
 end;
 

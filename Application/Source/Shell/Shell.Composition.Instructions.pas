@@ -2,7 +2,7 @@
 /// <remarks>
 /// Internals-Rolle Shell: Anweisungsdateien für KI-Assistenten (#2615). Befehl atlas.server.assistantInstructions
 /// für das Plugin (Stand prüfen bzw. schreiben, Arbeitsbereich zur URI, sonst der einzige) und das Lesen und
-/// atomare Schreiben auf der Platte, das auch die Kommandozeile nutzt. Logik in Rules.InstructionFiles.</remarks>
+/// atomare Schreiben auf der Platte, das auch die Kommandozeile nutzt. Logik in Rules.Providers.InstructionFiles.</remarks>
 unit Shell.Composition.Instructions;
 
 interface
@@ -12,7 +12,7 @@ uses
   Atlas.Common.Logging.Contract,
   Atlas.Common.Configuration.Contract,
   Lsp.Adapters.Commands,
-  Rules.InstructionFiles,
+  Rules.Contract.Instructions,
   Shell.Composition.Workspaces;
 
 type
@@ -30,14 +30,14 @@ type
 implementation
 
 uses
-  Mcp.Settings,
   System.JSON,
   System.IOUtils,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.Providers.DiskFileSystem,
-  Rules.Builtin,
-  Core.Workspace;
+  Shell.Composition.Rules,
+  Core.Workspace,
+  Shell.Composition.Mcp;
 
 function ReadInstructions(const AFileName: string; out ABytes: TBytes): Boolean;
 begin
@@ -81,42 +81,43 @@ begin
   end;
 end;
 
+/// <summary>Anweisungsdateien auf der Platte mit den eingebauten Regeln.</summary>
+function InstructionFiles: IRuleInstructionFiles;
+begin
+  Result := TShellRules.InstructionFiles(ReadInstructions, WriteInstructions);
+end;
+
 { TShellInstructions }
 
 class function TShellInstructions.Run(const ARoot: string; const ASettings: TServerSettings;
   AWrite: Boolean): TArray<TInstructionsFile>;
-var
-  mInstructions: TRuleInstructionFiles;
 begin
-  mInstructions := TRuleInstructionFiles.Create(ReadInstructions, WriteInstructions);
-  try
-    Result := mInstructions.Run(ARoot, ASettings, BuiltinRules, TMcpSettings.From(ASettings).TextLanguage, AWrite);
-  finally
-    mInstructions.Free;
-  end;
+  Result := InstructionFiles.Run(ARoot, ASettings, TMcpComposition.Settings.PromptLanguage(ASettings), AWrite);
 end;
 
 class procedure TShellInstructions.Attach(ACommands: TLspCommands; AWorkspaces: TShellWorkspaceRegistry;
   const ALogger: ILogger);
 var
   mLogger: ILogger;
+  mInstructions: IRuleInstructionFiles;
 begin
   mLogger := ALogger;
-  ACommands.Register(TRuleInstructionFiles.cCommand,
+  mInstructions := InstructionFiles;
+  ACommands.Register(cInstructionsCommand,
     function(const AArguments: TJSONArray): TJSONValue
     var
       mRoot: string;
       mSettings: TServerSettings;
       mFiles: TArray<TInstructionsFile>;
     begin
-      if not TryWorkspace(AWorkspaces, TRuleInstructionFiles.UriOf(AArguments), mRoot, mSettings) then
+      if not TryWorkspace(AWorkspaces, mInstructions.UriOf(AArguments), mRoot, mSettings) then
       begin
-        Exit(TRuleInstructionFiles.ToJson(nil));
+        Exit(mInstructions.ToJson(nil));
       end;
-      mFiles := Run(mRoot, mSettings, TRuleInstructionFiles.WriteRequested(AArguments));
+      mFiles := Run(mRoot, mSettings, mInstructions.WriteRequested(AArguments));
       mLogger.Info(Format('Instructions for AI assistants: %d files, %d stale',
-        [Length(mFiles), TRuleInstructionFiles.StaleCount(mFiles)]));
-      Result := TRuleInstructionFiles.ToJson(mFiles);
+        [Length(mFiles), mInstructions.StaleCount(mFiles)]));
+      Result := mInstructions.ToJson(mFiles);
     end);
 end;
 

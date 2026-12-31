@@ -40,7 +40,7 @@ uses
   System.SysUtils,
   Atlas.Common.Documents.Contract,
   Rules.Contract,
-  Rules.Builtin,
+  Rules.Internals.Builtin,
   Rules.Internals.Builtin.Texts.Concat,
   Atlas.Tests.RuleAssert,
   Atlas.Common.Findings.Contract,

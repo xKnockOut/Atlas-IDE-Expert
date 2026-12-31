@@ -35,7 +35,7 @@ uses
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
   Rules.Contract,
-  Rules.Builtin,
+  Rules.Internals.Builtin,
   Rules.Internals.Builtin.CompilerTraps.MethodRefs,
   Atlas.Tests.RuleAssert,
   Atlas.Common.Findings.Contract;

@@ -93,11 +93,9 @@ uses
   Atlas.Common.Index.Scheduler,
   Atlas.Common.JsonRpc.TracingTransport,
   Atlas.Common.Diagnostics.Anonymizer,
-  Lsp.WorkspaceCheck,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Diagnostics.ShutdownLeaks,
   Atlas.Common.Diagnostics.BugReport,
-  Atlas.Common.Diagnostics.CheckProfile,
   Atlas.Common.Diagnostics.ServerPackage,
   Atlas.Common.Index.CacheDirectory,
   Atlas.Common.Pascal.TreeCache,
@@ -107,7 +105,8 @@ uses
   Atlas.Text.PathKeys,
   Framework.Server,
   Core.Bootstrap,
-  Core.DocBrowser.TreeJob;
+  Core.DocBrowser.TreeJob,
+  Lsp.Contract.Diagnostics;
 
 const
   /// <summary>So viele Zeilen des Protokolls im Fehlerbericht (#108); das Diagnosepaket nimmt alle (#1356).</summary>

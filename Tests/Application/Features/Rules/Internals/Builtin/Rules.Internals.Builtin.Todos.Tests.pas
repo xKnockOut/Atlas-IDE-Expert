@@ -52,10 +52,10 @@ implementation
 
 uses
   Rules.Contract,
-  Rules.Builtin,
+  Rules.Internals.Builtin,
   Rules.Internals.Builtin.Todos,
   Atlas.Tests.RuleAssert,
-  Rules.Profiles,
+  Rules.Internals.Profiles,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Severity.Contract;

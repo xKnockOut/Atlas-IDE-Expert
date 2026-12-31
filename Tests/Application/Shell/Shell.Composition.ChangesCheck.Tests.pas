@@ -13,7 +13,6 @@ uses
   Atlas.Common.JsonRpc.Contract,
   Atlas.Tests.ChangesCheckBench,
   Lsp.Adapters.Commands,
-  Rules.CheckContext,
   Shell.Composition.ChangesCheck;
 
 type
@@ -61,7 +60,8 @@ uses
   Atlas.Common.Projects.Contract.Group,
   Atlas.Tests.CancelAfter,
   Atlas.Text.Json,
-  Lsp.ChangesCheck;
+  Lsp.Adapters.ChangesCheck,
+  Rules.Contract.CheckContext;
 
 const
   cHead = 'unit A;'#10'interface'#10'implementation'#10'uses Vcl.Dialogs;'#10'procedure P;'#10'begin'#10;

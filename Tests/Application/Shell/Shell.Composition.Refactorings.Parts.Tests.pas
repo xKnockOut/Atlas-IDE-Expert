@@ -28,14 +28,15 @@ implementation
 uses
   System.JSON,
   Atlas.Common.Documents.Contract,
+  Atlas.Common.JsonRpc.Contract.Commands,
   Atlas.Common.Documents.Providers.DocumentStore,
   Lsp.Adapters.Commands,
   Editing.ChangeSignature.Protocol,
   Editing.SafeDelete.Protocol,
   Editing.TypeAlias.Protocol,
   Editing.DisableWarning.Protocol,
-  Lsp.StepFilter,
-  Lsp.MethodBreakpoints,
+  Lsp.Internals.StepFilter,
+  Lsp.Internals.MethodBreakpoints,
   Editing.UnitRename.Protocol,
   Editing.RaiseVisibility.Protocol,
   Editing.SplitUnit.Protocol,
@@ -46,8 +47,8 @@ uses
   Shell.Composition.Refactorings.Types,
   Shell.Composition.Refactorings.Fixes,
   Shell.Composition.Refactorings.Editing,
-  Shell.Composition.Stepping,
-  Shell.Composition.MethodBreakpoints,
+  Lsp.Adapters.Stepping,
+  Lsp.Adapters.MethodBreakpoints,
   Shell.Composition.Refactorings.TestSupport,
   Atlas.Common.Semantics.Contract;
 
@@ -58,7 +59,7 @@ begin
 end;
 
 /// <summary>Befehle, die APart anmeldet, als JSON; gibt APart frei.</summary>
-function CommandsOf(APart: TShellRefactoringPart): string;
+function CommandsOf(APart: TShellRefactoringPart): string; overload;
 var
   mCommands: TLspCommands;
   mCapability: TJSONObject;
@@ -75,6 +76,26 @@ begin
   finally
     mCommands.Free;
     APart.Free;
+  end;
+end;
+
+/// <summary>Befehle, die AFeature anmeldet, als JSON.</summary>
+function CommandsOf(const AFeature: IServerCommandFeature): string; overload;
+var
+  mCommands: TLspCommands;
+  mCapability: TJSONObject;
+begin
+  mCommands := TLspCommands.Create;
+  try
+    AFeature.RegisterCommands(mCommands);
+    mCapability := mCommands.Capability;
+    try
+      Result := mCapability.ToJSON;
+    finally
+      mCapability.Free;
+    end;
+  finally
+    mCommands.Free;
   end;
 end;
 
@@ -107,8 +128,10 @@ begin
     'Korrekturen');
   Assert.IsTrue(Pos(TUnitRenameProtocol.cCommand, CommandsOf(TShellEditingRefactorings.Create(FServices))) > 0,
     'Bearbeiten');
-  Assert.IsTrue(Pos(TLspStepFilter.cCountsCommand, CommandsOf(TShellStepping.Create(FServices))) > 0, 'Debugger');
-  Assert.IsTrue(Pos(TLspMethodBreakpoints.cCommand, CommandsOf(TShellMethodBreakpoints.Create(FServices))) > 0,
+  Assert.IsTrue(Pos(TLspStepFilter.cCountsCommand, CommandsOf(TLspStepping.Create(BaseServices(FServices)))) > 0,
+    'Debugger');
+  Assert.IsTrue(Pos(TLspMethodBreakpoints.cCommand,
+    CommandsOf(TLspMethodBreakpointCommands.Create(BaseServices(FServices)))) > 0,
     'Methodenhaltepunkte');
   Assert.IsTrue(Pos(TRaiseVisibilityProtocol.cCommand, CommandsOf(TShellVisibilityRefactorings.Create(FServices))) > 0,
     'Sichtbarkeit');

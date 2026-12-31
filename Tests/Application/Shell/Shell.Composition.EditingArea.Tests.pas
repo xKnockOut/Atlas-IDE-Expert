@@ -37,7 +37,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Common.Index.Contract,
-  Lsp.DocumentSymbols,
+  Lsp.Adapters.DocumentSymbols,
   Atlas.Common.Documents.Providers.DocumentStore,
   Atlas.Common.Logging.Providers.Logger,
   Shell.Composition.TestSupport;

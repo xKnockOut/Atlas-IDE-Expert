@@ -45,10 +45,9 @@ uses
   Atlas.ToolsApi.Problems.Controller,
   Atlas.ToolsApi.CodeEdits.WorkspaceEdit,
   Atlas.IDE.Rules.BulkFix.Contract,
-  Atlas.IDE.Rules.BulkFix.Preview,
-  Atlas.IDE.Rules.BulkFix.Providers.Preview,
   Atlas.IDE.Rules.BulkFix.Hosting.Dialog,
   Atlas.IDE.Rules.FalseAlarm.Contract,
+  Atlas.IDE.Rules.FalseAlarm.Providers.Text,
   Atlas.IDE.Rules.FalseAlarm.Hosting.Actions,
   Atlas.IDE.Rules.FalseAlarm.Hosting.Dialog,
   Atlas.IDE.Rules.Shell.Settings;
@@ -115,9 +114,9 @@ begin
 end;
 
 /// <summary>Vorschau im Dialog; der Dialog liest sie über den Vertrag.</summary>
-function BulkFixConfirm(APreview: TAtlasBulkFixPreview): Boolean;
+function BulkFixConfirm(const APreview: IAtlasBulkFixPreview): Boolean;
 begin
-  Result := TAtlasBulkFixDialog.Execute(TAtlasBulkFixPreviewProvider.Create(APreview) as IAtlasBulkFixPreview);
+  Result := TAtlasBulkFixDialog.Execute(APreview);
 end;
 
 function BulkFixApply(const AEdit: TLspWorkspaceEdit; const AAction: string): string;
@@ -202,6 +201,7 @@ begin
   Result.Ask := FalseAlarmAsk(AScope);
   Result.Message := HostMessage;
   Result.Show := FalseAlarmShow;
+  Result.Text := TAtlasFalseAlarmReportText.Create;
   Result.TopFile := FalseAlarmTopFile;
   Result.Version := FalseAlarmVersion;
   Result.ReportUrl := FalseAlarmReportUrl;

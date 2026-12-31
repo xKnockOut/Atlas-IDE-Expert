@@ -75,7 +75,7 @@ uses
   System.Hash,
   Atlas.Common.Checks.Contract,
   Atlas.Common.Checks.FindingsCache,
-  Rules.Scopes,
+  Shell.Composition.Rules,
   Core.FindingsCache,
   Core.FindingsCache.Stamps,
   Core.Workspace;
@@ -447,7 +447,7 @@ begin
   mHooks.ReachOf :=
     function(const ARuleId: string): TRuleReach
     begin
-      Result := TRuleScopes.ReachOf(ARuleId);
+      Result := TShellRules.Selection.ReachOf(ARuleId);
     end;
   mHooks.Log :=
     procedure(const AMessage: string)

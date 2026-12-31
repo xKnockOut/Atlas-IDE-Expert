@@ -63,6 +63,7 @@ uses
   Atlas.Common.Pascal.Lexer,
   Atlas.Common.Findings.MinimalCase.Directives,
   Atlas.Common.Findings.MinimalCase.Neutralizer,
+  Atlas.Common.Findings.Contract.Scopes,
   Atlas.Common.Findings.Scopes;
 
 const
@@ -153,7 +154,7 @@ begin
   mFirst := ALine;
   mLast := ALine;
   // Baumreihenfolge: Die innerste Routine um die Zeile kommt zuletzt.
-  for mScope in TFindingScopes.FromText(AText).Routines do
+  for mScope in TFindingScopeReader.FromText(AText).Routines do
   begin
     if (mScope.FirstLine <= ALine) and (mScope.LastLine >= ALine) then
     begin

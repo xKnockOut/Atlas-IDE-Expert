@@ -9,14 +9,14 @@ interface
 
 uses
   Atlas.Common.Logging.Contract,
-  Lsp.Adapters.Commands,
+  Atlas.Common.JsonRpc.Contract.Commands,
   Shell.Composition.Workspaces;
 
 type
   TShellExeSize = class
   public
-    /// <summary>Meldet den Befehl an; ins Log nur Zahlen, keine Pfade.</summary>
-    class procedure Attach(ACommands: TLspCommands; AWorkspaces: TShellWorkspaceRegistry; const ALogger: ILogger);
+    /// <summary>Befehl zum Anmelden; ins Log nur Zahlen, keine Pfade.</summary>
+    class function NewFeature(AWorkspaces: TShellWorkspaceRegistry; const ALogger: ILogger): IServerCommandFeature;
       static;
   end;
 
@@ -25,15 +25,15 @@ implementation
 uses
   System.SysUtils,
   System.JSON,
-  System.Diagnostics,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Localization.Texts,
   Adapters.Lsp.ExeSize,
   Core.Sbom,
   Lsp.Contract,
-  Lsp.ExeSize,
+  Lsp.Adapters.ExeSize,
   Shell.Composition.RuntimeFiles,
-  Shell.Composition.Platform;
+  Shell.Composition.Platform,
+  Shell.Composition.CommandLog;
 
 {$SCOPEDENUMS ON}
 
@@ -61,27 +61,19 @@ begin
     end);
 end;
 
+/// <summary>Protokollzeile: nur eine Zahl, keine Pfade, keine Unit-Namen.</summary>
+function DoneLine(AAnswer: TJSONObject; AElapsedMs: Int64): string;
+begin
+  Result := cTexts[TExeSizeHostText.Done].Fmt([AElapsedMs]);
+end;
+
 { TShellExeSize }
 
-class procedure TShellExeSize.Attach(ACommands: TLspCommands; AWorkspaces: TShellWorkspaceRegistry;
-  const ALogger: ILogger);
-var
-  mSizes: ILspExeSize;
-  mLogger: ILogger;
+class function TShellExeSize.NewFeature(AWorkspaces: TShellWorkspaceRegistry;
+  const ALogger: ILogger): IServerCommandFeature;
 begin
-  mLogger := ALogger;
-  // Erst in eine Interface-Variable: direkt an den Aufruf übergeben würde nie freigegeben.
-  mSizes := SizesOf(AWorkspaces);
-  ACommands.Register(TLspExeSize.cCommand,
-    function(const AArguments: TJSONArray): TJSONValue
-    var
-      mWatch: TStopwatch;
-    begin
-      mWatch := TStopwatch.StartNew;
-      Result := TLspExeSize.Execute(mSizes, AArguments);
-      // Nur eine Zahl ins Log: keine Pfade, keine Unit-Namen.
-      mLogger.Info(cTexts[TExeSizeHostText.Done].Fmt([mWatch.ElapsedMilliseconds]));
-    end);
+  Result := TShellLoggedFeature.Create(TLspExeSize.Create(SizesOf(AWorkspaces)), TLspExeSize.cCommand, ALogger,
+    DoneLine);
 end;
 
 end.

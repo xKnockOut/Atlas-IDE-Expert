@@ -53,7 +53,7 @@ uses
   System.SysUtils,
   System.StrUtils,
   Rules.Contract,
-  Rules.Builtin,
+  Rules.Internals.Builtin,
   Rules.Internals.Builtin.Testing.UnitWithoutTest,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.SymbolIndex,

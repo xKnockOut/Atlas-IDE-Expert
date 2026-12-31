@@ -78,8 +78,8 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.Extractor,
   Atlas.Common.Index.SymbolIndex,
-  Rules.Builtin,
-  Rules.CheckContext,
+  Rules.Internals.Builtin,
+  Rules.Contract.CheckContext,
   Rules.Contract.Api,
   Rules.Providers.MinimalCase;
 

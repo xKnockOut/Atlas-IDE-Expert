@@ -176,6 +176,14 @@ type
     Message: TProc<string>;
   end;
 
+  /// <summary>Ablauf von „Regel daraus …“ (#2609).</summary>
+  IAtlasRuleFromExampleCommand = interface
+    ['{4E8B27C5-91DA-4F36-8B02-7A5C3E1D9F64}']
+    /// <summary>Server nach der Stelle des Cursors fragen, mit der Antwort den Dialog zeigen und den Entwurf, wenn
+    /// gewünscht, eintragen; Hinweise gehen an AServices.Message.</summary>
+    procedure Run(const AServices: TAtlasRuleFromExampleServices);
+  end;
+
 implementation
 
 { TAtlasRuleDraft }

@@ -27,6 +27,8 @@ type
     Ask: TAtlasFalseAlarmAsk;
     Message: TProc<string>;
     Show: TAtlasFalseAlarmShow;
+    /// <summary>Texte zum Fall für den Dialog.</summary>
+    Text: IAtlasFalseAlarmText;
     /// <summary>Datei des oberen Editors ('' ohne).</summary>
     TopFile: TFunc<string>;
     Version: TFunc<string>;
@@ -53,7 +55,7 @@ implementation
 
 uses
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Rules.FalseAlarm.Report,
+  Atlas.IDE.Rules.FalseAlarm.Internals.Report,
   Atlas.IDE.Rules.FalseAlarm.Internals.Texts;
 
 const
@@ -134,7 +136,7 @@ begin
       mSession.Version := mServices.Version();
       mSession.ReportUrl := mServices.ReportUrl();
       mSession.Found := AFound;
-      mSession.Text := TAtlasFalseAlarmReportText.Create;
+      mSession.Text := mServices.Text;
       mSession.NamesReplaced := True;
       mSession.Rebuild := RebuildOf(mServices, mPlace, mFileName);
       mServices.Show(mSession);

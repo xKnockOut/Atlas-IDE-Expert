@@ -9,7 +9,7 @@ uses
   DUnitX.TestFramework,
   Atlas.Common.Index.Contract,
   Atlas.Common.Semantics.NameResolver,
-  Lsp.Completion,
+  Lsp.Adapters.Completion,
   Atlas.Common.Completion.Contract,
   Atlas.Common.Completion.Settings;
 
@@ -50,7 +50,7 @@ type
 implementation
 
 uses
-  Lsp.Completion.Lists,
+  Lsp.Internals.Completion.Lists,
   System.SysUtils,
   System.StrUtils,
   Atlas.Common.Documents.Contract,
@@ -62,8 +62,9 @@ uses
   Atlas.Common.Index.Extractor,
   Atlas.Common.Completion.Request,
   Lsp.Internals.CompletionAttributes,
-  Lsp.SignatureHelp,
-  Lsp.Completion.TestSupport,
+  Lsp.Adapters.SignatureHelp,
+  Lsp.Adapters.Completion.TestSupport,
+  Lsp.Internals.SignatureHelp,
   Atlas.Tests.SourceText;
 
 const
@@ -376,7 +377,7 @@ procedure TCompletionAttributesTests.SignatureShowsConstructor;
     mText := TTestSource.Unmark(Source(AMarked), mPosition);
     mTree := TPascalParser.Parse(mText);
     try
-      Result := TLspSignatureHelp.HelpAt(TSignatureHelpRequest.Create(FResolver, FIndex, mTree, mText, cHauptFile,
+      Result := TSignatureHelps.HelpAt(TSignatureHelpRequest.Create(FResolver, FIndex, mTree, mText, cHauptFile,
         ReadText), mPosition);
     finally
       mTree.Free;

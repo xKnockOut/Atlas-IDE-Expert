@@ -29,7 +29,7 @@ implementation
 uses
   System.SysUtils,
   Rules.Contract,
-  Rules.Builtin,
+  Rules.Internals.Builtin,
   Rules.Internals.Builtin.Testing.AssertPass,
   Atlas.Tests.RuleAssert,
   Atlas.Common.Findings.Contract;

@@ -51,7 +51,7 @@ implementation
 
 uses
   System.SysUtils,
-  Rules.Builtin,
+  Rules.Internals.Builtin,
   Rules.Internals.Builtin.Database.FieldNames,
   Atlas.Common.Findings.Contract,
   Atlas.Tests.RuleAssert,

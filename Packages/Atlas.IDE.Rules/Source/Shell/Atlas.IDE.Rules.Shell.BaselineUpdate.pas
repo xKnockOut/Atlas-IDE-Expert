@@ -63,7 +63,7 @@ uses
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Core.Projects.Summaries,
   Atlas.Plugin.Build.LastMessages,
-  Atlas.IDE.Rules.Baseline.Texts,
+  Atlas.IDE.Rules.Shell.BaselineTexts,
   Atlas.IDE.Rules.Shell.Settings,
   Atlas.ToolsApi.Files.Service;
 

@@ -32,7 +32,7 @@ implementation
 uses
   System.SysUtils,
   Rules.Contract,
-  Rules.Builtin,
+  Rules.Internals.Builtin,
   Rules.Internals.Builtin.PowerArguments,
   Atlas.Common.Documents.TextChanges,
   Atlas.Tests.RuleAssert,

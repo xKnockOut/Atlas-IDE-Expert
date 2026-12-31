@@ -37,8 +37,9 @@ uses
   System.JSON,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Documents.Uris,
+  Atlas.Common.JsonRpc.Contract.Commands,
   Lsp.Adapters.Commands,
-  Lsp.LeakCandidates,
+  Lsp.Adapters.LeakCandidates,
   Shell.Composition.LeakCandidates,
   Shell.Composition.TestSupport;
 
@@ -57,11 +58,13 @@ end;
 
 procedure TShellLeakCandidatesTests.AttachRegistersConcurrent;
 var
+  mFeature: IServerCommandFeature;
   mCommands: TLspCommands;
 begin
   mCommands := TLspCommands.Create;
   try
-    TShellLeakCandidates.Attach(mCommands, FServices);
+    mFeature := TShellLeakCandidates.NewFeature(FServices);
+    mFeature.RegisterCommands(mCommands);
     Assert.IsTrue(mCommands.IsConcurrentCommand(TLspLeakCandidates.cCommand));
   finally
     mCommands.Free;
@@ -70,6 +73,7 @@ end;
 
 procedure TShellLeakCandidatesTests.NoProjectRaisesWithFileName;
 var
+  mFeature: IServerCommandFeature;
   mCommands: TLspCommands;
   mArguments: TJSONArray;
   mMessage: string;
@@ -78,7 +82,8 @@ begin
   mCommands := TLspCommands.Create;
   mArguments := TJSONArray.Create;
   try
-    TShellLeakCandidates.Attach(mCommands, FServices);
+    mFeature := TShellLeakCandidates.NewFeature(FServices);
+    mFeature.RegisterCommands(mCommands);
     mArguments.Add(TDocumentUris.FromPath(StringReplace('C:\P\App.dproj', '\', PathDelim, [rfReplaceAll])));
     try
       mCommands.Execute(TLspLeakCandidates.cCommand, mArguments).Free;

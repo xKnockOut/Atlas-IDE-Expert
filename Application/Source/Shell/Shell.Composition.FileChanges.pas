@@ -17,8 +17,8 @@ uses
   Atlas.Common.JsonRpc.Dispatcher,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
-  Lsp.WatchedFiles,
-  Lsp.IndexRefresh,
+  Lsp.Adapters.WatchedFiles,
+  Lsp.Contract.Editor,
   Core.Workspace,
   Shell.Composition.Workspaces,
   Shell.Composition.Configuration;
@@ -46,8 +46,8 @@ type
   private
     FServices: TShellFileChangesServices;
     FWatchedFiles: TLspWatchedFiles;
-    FIndexRefresh: TLspIndexRefresh;
-    FUsesChanges: TLspUsesChanges;
+    FIndexRefresh: ILspIndexRefresh;
+    FUsesChanges: ILspUsesChanges;
     /// <summary>Nach der Tipp-Pause: ungespeicherten Stand in alle Ordner, die die Datei kennen.</summary>
     procedure ApplyTypedText(const AFileName, AText: string);
     /// <summary>Schreibt einen Fehler beim Auffrischen des Index nach der Tipp-Pause ins Log.</summary>
@@ -83,19 +83,23 @@ uses
   System.StrUtils,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.TreeCache,
-  Atlas.Text.LogMarks;
+  Atlas.Text.LogMarks,
+  Lsp.Providers.IndexRefresh;
 
 { TShellFileChanges }
 
 constructor TShellFileChanges.Create(const AServices: TShellFileChangesServices);
+var
+  mRefresh: TLspIndexRefresh;
 begin
   inherited Create;
   FServices := AServices;
   FWatchedFiles := TLspWatchedFiles.Create(FServices.Transport);
   FWatchedFiles.OnChanged := Handle;
   FUsesChanges := TLspUsesChanges.Create;
-  FIndexRefresh := TLspIndexRefresh.Create(TLspIndexRefresh.cDefaultDelayMs, ApplyTypedText);
-  FIndexRefresh.OnError := RefreshFailed;
+  mRefresh := TLspIndexRefresh.Create(TLspIndexRefresh.cDefaultDelayMs, ApplyTypedText);
+  mRefresh.OnError := RefreshFailed;
+  FIndexRefresh := mRefresh;
 end;
 
 destructor TShellFileChanges.Destroy;
@@ -231,8 +235,9 @@ end;
 
 procedure TShellFileChanges.StopRefresh;
 begin
-  FreeAndNil(FIndexRefresh);
-  FreeAndNil(FUsesChanges);
+  // Die letzte Referenz: verwirft Geplantes und wartet auf eine laufende Übernahme.
+  FIndexRefresh := nil;
+  FUsesChanges := nil;
 end;
 
 procedure TShellFileChanges.Handle(const AChanges: TArray<TFileChange>);

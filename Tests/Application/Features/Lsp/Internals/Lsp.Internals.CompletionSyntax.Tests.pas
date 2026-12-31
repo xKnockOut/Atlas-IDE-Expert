@@ -57,7 +57,7 @@ uses
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.Parser,
-  Lsp.Completion,
+  Lsp.Adapters.Completion,
   Atlas.Tests.SourceText,
   Atlas.Common.Completion.Settings;
 

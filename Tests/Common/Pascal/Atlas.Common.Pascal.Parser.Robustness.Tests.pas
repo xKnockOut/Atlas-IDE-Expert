@@ -57,8 +57,8 @@ uses
   Atlas.Common.Pascal.Parser,
   Atlas.Common.Configuration.Contract,
   Lsp.Adapters.FoldingRanges,
-  Rules.Builtin,
-  Rules.Checker,
+  Rules.Internals.Builtin,
+  Rules.Internals.Checker,
   Atlas.Tests.SmallStack,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Pascal.TestSupport;

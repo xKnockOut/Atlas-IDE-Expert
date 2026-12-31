@@ -58,7 +58,7 @@ uses
   Vcl.Menus,
   Atlas.IDE.Editor.Outline.Hosting.Texts,
   Atlas.Common.Pascal.Parser,
-  Lsp.DocumentSymbols,
+  Lsp.Adapters.DocumentSymbols,
   Atlas.Plugin.Outline.Model,
   Atlas.IDE.Editor.Outline.Hosting.BodyPlan,
   Atlas.IDE.Editor.Outline.Hosting.CallPlan,

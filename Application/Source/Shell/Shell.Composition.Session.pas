@@ -18,7 +18,7 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Diagnostics.Contract,
-  Lsp.Lifecycle,
+  Lsp.Adapters.Lifecycle,
   Framework.Server,
   Shell.Diagnostics;
 

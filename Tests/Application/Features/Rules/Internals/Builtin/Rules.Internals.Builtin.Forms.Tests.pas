@@ -87,7 +87,7 @@ uses
   Atlas.Common.Pascal.Parser,
   Atlas.Common.Pascal.InactiveRegions,
   Rules.Internals.Builtin.Forms,
-  Rules.Checker,
+  Rules.Internals.Checker,
   Atlas.Tests.RuleAssert,
   Atlas.Tests.TextEdits,
   Atlas.Common.Projects.Facts,

@@ -3,7 +3,7 @@
 /// <remarks>
 /// Postfix-Vorlagen (#188): Hinter "Ausdruck." kommen nach den Mitgliedern Kürzel wie for, tryf, ifa und fmt,
 /// die den Ausdruck ersetzen (textEdit ab Ausdrucksbeginn, filterText "Ausdruck.Kürzel"), sofern der Typ bekannt
-/// ist und passt. Teil der Vervollständigung (Lsp.Completion).</remarks>
+/// ist und passt. Teil der Vervollständigung (Lsp.Adapters.Completion).</remarks>
 unit Lsp.Internals.Completion.Postfix;
 
 interface

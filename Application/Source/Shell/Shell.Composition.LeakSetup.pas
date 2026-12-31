@@ -4,7 +4,7 @@
 /// den Arbeitsbereichen (Projektdatei, Hauptquelltext oder eine Datei des
 /// Projekts), dazu die Konfiguration Debug aus der .dproj (Symbole,
 /// Ausgabeordner), Such- und Bibliothekspfade des Arbeitsbereichs und PATH.
-/// Logik in Atlas.Common.Leaks.Setup und Lsp.LeakSetup.</remarks>
+/// Logik in Atlas.Common.Leaks.Setup und Lsp.Adapters.LeakSetup.</remarks>
 unit Shell.Composition.LeakSetup;
 
 interface
@@ -12,8 +12,8 @@ interface
 uses
   System.JSON,
   Atlas.Common.Logging.Contract,
-  Lsp.Adapters.Commands,
   Atlas.Common.Leaks.Setup,
+  Atlas.Common.JsonRpc.Contract.Commands,
   Shell.Composition.Workspaces;
 
 type
@@ -31,8 +31,8 @@ type
   public const
     cDebugConfiguration = 'Debug';
   public
-    /// <summary>Meldet den Befehl an (nebenläufig: liest nur).</summary>
-    class procedure Attach(ACommands: TLspCommands; const AServices: TShellLeakSetupServices); static;
+    /// <summary>Befehl zum Anmelden.</summary>
+    class function NewFeature(const AServices: TShellLeakSetupServices): IServerCommandFeature; static;
     /// <summary>Eingabe für das Projekt hinter AUri; False mit AReason ohne geladenes Projekt.</summary>
     class function InputFor(const AServices: TShellLeakSetupServices; const AUri: string;
       out AInput: TLeakSetupInput; out AReason: string): Boolean; static;
@@ -55,7 +55,7 @@ uses
   Atlas.Common.Projects.DprojReader,
   Atlas.Common.Projects.Paths,
   Atlas.Common.Leaks.Contract,
-  Lsp.LeakSetup,
+  Lsp.Adapters.LeakSetup,
   Atlas.Common.Localization.Texts,
   Atlas.Text.LogMarks,
   Atlas.Text.PathKeys,
@@ -103,27 +103,19 @@ end;
 
 { TShellLeakSetup }
 
-class procedure TShellLeakSetup.Attach(ACommands: TLspCommands; const AServices: TShellLeakSetupServices);
+class function TShellLeakSetup.NewFeature(const AServices: TShellLeakSetupServices): IServerCommandFeature;
 var
   mServices: TShellLeakSetupServices;
+  mFiles: ILeakSetupFiles;
 begin
   mServices := AServices;
-  ACommands.RegisterConcurrent(TLspLeakSetup.cCommand,
-    function(const AArguments: TJSONArray): TJSONValue
-    var
-      mSetup: TLspLeakSetup;
+  // Erst in eine Interface-Variable: direkt an den const-Parameter übergeben zählt die Referenz nicht.
+  mFiles := TShellLeakSetupFiles.Create(AServices.ReadText);
+  Result := TLspLeakSetup.Create(
+    function(const AUri: string; out AInput: TLeakSetupInput; out AReason: string): Boolean
     begin
-      mSetup := TLspLeakSetup.Create(
-        function(const AUri: string; out AInput: TLeakSetupInput; out AReason: string): Boolean
-        begin
-          Result := InputFor(mServices, AUri, AInput, AReason);
-        end, TShellLeakSetupFiles.Create(mServices.ReadText));
-      try
-        Result := mSetup.Execute(AArguments);
-      finally
-        mSetup.Free;
-      end;
-    end);
+      Result := InputFor(mServices, AUri, AInput, AReason);
+    end, mFiles);
 end;
 
 /// <summary>Arbeitsbereich mit der Projekt- oder Hauptdatei AFileName, sonst der zur Datei.</summary>

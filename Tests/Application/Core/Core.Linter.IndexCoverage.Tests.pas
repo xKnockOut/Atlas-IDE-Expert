@@ -53,7 +53,6 @@ implementation
 uses
   System.IOUtils,
   Atlas.Common.Configuration.Contract,
-  Atlas.Common.Index.Coverage,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
   Core.CommandLine,

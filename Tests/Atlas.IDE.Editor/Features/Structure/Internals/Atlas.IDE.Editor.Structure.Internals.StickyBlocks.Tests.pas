@@ -74,7 +74,7 @@ uses
   System.Generics.Collections,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.Parser,
-  Lsp.DocumentSymbols,
+  Lsp.Adapters.DocumentSymbols,
   Atlas.Plugin.Outline.Model,
   Atlas.IDE.Editor.Structure.Contract,
   Atlas.IDE.Editor.Structure.Internals.StickyBlocks,

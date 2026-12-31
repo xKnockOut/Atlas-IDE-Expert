@@ -12,7 +12,7 @@ interface
 
 uses
   Atlas.Common.Configuration.Contract,
-  Atlas.Common.Findings.Baseline,
+  Atlas.Common.Findings.Contract.Baseline,
   Atlas.Common.Findings.Filter,
   Atlas.Common.Findings.Output,
   Core.VersionControlChanges;
@@ -60,9 +60,10 @@ uses
   System.IOUtils,
   Atlas.Text.PathKeys,
   Atlas.Common.Findings.Contract,
-  Atlas.Common.Findings.Scopes,
+  Atlas.Common.Findings.Contract.Scopes,
   Atlas.Common.History.CoChange,
-  Atlas.Common.Severity.Contract;
+  Atlas.Common.Severity.Contract,
+  Atlas.Common.Findings.Baseline;
 
 { TCoreCoChange }
 

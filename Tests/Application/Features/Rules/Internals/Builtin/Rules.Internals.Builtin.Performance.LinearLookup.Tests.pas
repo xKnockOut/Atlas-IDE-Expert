@@ -51,7 +51,7 @@ implementation
 uses
   System.SysUtils,
   Rules.Contract,
-  Rules.Builtin,
+  Rules.Internals.Builtin,
   Rules.Internals.Builtin.Performance.LinearLookup,
   Atlas.Tests.RuleAssert,
   Atlas.Common.Findings.Contract;

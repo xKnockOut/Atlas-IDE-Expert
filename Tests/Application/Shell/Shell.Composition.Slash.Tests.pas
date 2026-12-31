@@ -8,7 +8,7 @@ interface
 uses
   DUnitX.TestFramework,
   Atlas.Common.Configuration.Contract,
-  Rules.CheckContext,
+  Rules.Contract.CheckContext,
   Editing.TestUnits.Protocol,
   Shell.Composition.Slash;
 

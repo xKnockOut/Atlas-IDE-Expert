@@ -4,7 +4,7 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Lsp.Hover;
+  Lsp.Adapters.Hover;
 
 type
   /// <summary>Eingesetzte Typargumente im Hover über Mitgliedern generischer Typen (#2566).</summary>

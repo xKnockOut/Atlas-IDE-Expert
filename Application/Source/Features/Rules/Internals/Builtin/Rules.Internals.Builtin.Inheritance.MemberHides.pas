@@ -1,6 +1,6 @@
 ﻿/// <summary>Regel member-hides-ancestor: Mitglied verdeckt ein Mitglied des Vorfahren.</summary>
 /// <remarks>
-/// Regel member-hides-ancestor aus Rules.Builtin.Inheritance (#1003): Property heißt wie ein Feld des
+/// Regel member-hides-ancestor aus Rules.Internals.Builtin.Inheritance (#1003): Property heißt wie ein Feld des
 /// Vorfahren (W1009), Feld wie ein Feld oder eine Property, nicht virtuelle Methode wie eine gleich aufgebaute nicht
 /// virtuelle des Vorfahren; strict private des Vorfahren nur mit ignoreStrictPrivate = false. Methoden, die eine
 /// Methode eines Interfaces aus der eigenen Vorfahrenliste umsetzen (QueryInterface über TInterfacedObject), gelten

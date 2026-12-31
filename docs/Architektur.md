@@ -53,7 +53,7 @@ Die Regeln für die Packages prüft `Tools/Check-PackageDependencies.ps1` (uses-
 Nach der Rollenregel enthält ein Framework-Package nur technische Abstraktionen. Der Fachcode des Servers liegt deshalb
 als Hosted-Features in der Anwendung: LSP-Methoden in `Lsp`, Prüfregeln in `Rules`, Refactoring- und Schnellbefehle in
 `Editing`, MCP-Werkzeuge in `Mcp` (`Application/Source/Features/<Feature>`, Units `Lsp.*`, `Rules.*`, `Editing.*` und
-`Mcp.*`, die Werkzeuge des MCP-Modus als `Mcp.Tools.*`). In `Atlas.Common` bleiben nur Framework-Features, darunter
+`Mcp.*`, die Werkzeuge des MCP-Modus als `Mcp.Internals.Tools.*`). In `Atlas.Common` bleiben nur Framework-Features, darunter
 `Semantics` (Namensauflösung, Datenfluss).
 
 Featurerichtung: `Lsp`, `Rules`, `Editing` und `Mcp` verwenden einander nie, Framework-Features verwenden nie ein
@@ -383,7 +383,7 @@ Methoden und Befehle meldet jedes Feature selbst an, über Interfaces aus dem Co
 
 - Eine Protokollseite setzt `IJsonRpcFeature` um und meldet in `Attach` ihre Methoden am `IJsonRpcRegistrar` an (dahinter steht der Dispatcher). Braucht sie die Namensräume, setzt sie `INamespaceFeature` aus `Atlas.Common.Semantics.Contract` um.
 - Eine Unit mit Befehlen setzt `IServerCommandFeature` (`JsonRpc.Contract.Commands`) um und meldet sie in `RegisterCommands` am `IServerCommandRegistrar` an (dahinter steht `TLspCommands`).
-- Beides sind fremde Contracts; die Klassen liegen deshalb in der Rolle Adapters (`Lsp.Adapters.FoldingRanges`, `Lsp.Adapters.ValueSearch`). Was mehr als das Anmelden bietet, bekommt ein Interface im Contract des Features und liegt in Providers.
+- Beides sind fremde Contracts; die Klassen liegen deshalb in der Rolle Adapters (`Lsp.Adapters.FoldingRanges`, `Lsp.Adapters.ValueSearch`). Braucht die Shell danach mehr als das Anmelden, erbt ein Interface im Contract des Features von `IJsonRpcFeature` bzw. `IServerCommandFeature`, und die Klasse liegt in Providers (`ILspBuildFingerprint`, `Lsp.Providers.BuildFingerprint`).
 - Die Shell hält Features nur als Interface; die konkrete Klasse nennt sie allein beim Erzeugen. Dispatcher und Befehlstabelle zählen keine Referenzen, die Shell gibt sie selbst frei; ein Feature behält den Registrar nicht.
 
 Eine neue Methode trägt ihre Capability in `BuildCapabilities` ein.

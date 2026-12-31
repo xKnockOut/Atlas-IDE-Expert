@@ -15,10 +15,10 @@ uses
   Atlas.Common.JsonRpc.Dispatcher,
   Atlas.Common.Configuration.Contract,
   Editing.Contract,
-  Rules.CheckContext,
+  Rules.Contract.CheckContext,
   Editing.TestUnits.Protocol,
-  Lsp.ResourceStringCommands,
-  Adapters.Editing.SlashHost;
+  Adapters.Editing.SlashHost,
+  Lsp.Contract.Editor;
 
 type
   TShellSlashSettingsFunc = reference to function(const AUri: string): TServerSettings;
@@ -51,7 +51,7 @@ type
   private
     FServices: TShellSlashServices;
     FHost: ISlashHost;
-    FResourceStringWrite: TResourceStringWrite;
+    FResourceStringWrite: TLspResourceStringWrite;
     /// <summary>Kopfvorlage für neue Units zur Datei AUri; '' ohne Arbeitsbereich.</summary>
     function HeaderTemplateOf(const AUri: string): string;
     /// <summary>Wert der Einstellung slashCommands.AName für die Datei AUri.</summary>
@@ -70,7 +70,7 @@ type
     /// <summary>Host der Schnellbefehle für Editing.</summary>
     property Host: ISlashHost read FHost;
     /// <summary>Schreibt einen resourcestring in eine andere Unit (#473); über den Host.</summary>
-    property ResourceStringWrite: TResourceStringWrite read FResourceStringWrite;
+    property ResourceStringWrite: TLspResourceStringWrite read FResourceStringWrite;
   end;
 
 implementation
@@ -81,10 +81,9 @@ uses
   Atlas.Common.Documents.Uris,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TreeCache,
-  Rules.Engine,
-  Rules.Catalog,
-  Rules.CodeActions,
-  Rules.Builtin.General,
+  Rules.Contract.Api,
+  Rules.Contract.Checks,
+  Shell.Composition.Rules,
   Atlas.Common.CodeActions.Contract,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Findings.Contract,
@@ -107,7 +106,7 @@ const
 
 /// <summary>Schreibt eine resourcestring-Unit (#473) über den Slash-Host AHost. Eigene Routine, damit die Closure
 /// nur AHost einfängt.</summary>
-function ResourceStringWriteFor(const AHost: ISlashHost): TResourceStringWrite;
+function ResourceStringWriteFor(const AHost: ISlashHost): TLspResourceStringWrite;
 begin
   Result :=
     procedure(const AFileName, ANewText: string; const AEdit: TTextEdit)
@@ -252,7 +251,7 @@ begin
   Result := TSlashCommandSettings.From(mSettings).HeaderTemplate;
   if Result = '' then
   begin
-    Result := TFileHeaderRule.Template(TRuleEngine.RuleOptions('file-header', mSettings));
+    Result := TShellRules.Settings.HeaderTemplate(mSettings);
   end;
 end;
 
@@ -305,9 +304,9 @@ function TShellSlash.FindingsAt(const AUri, AText: string; ALine: Integer;
 var
   mContext: TRuleCheckContext;
   mTree: TSyntaxTree;
-  mCatalog: TRuleCatalog;
+  mChecks: IRuleChecks;
+  mCatalog: IRuleCatalogInfo;
   mFinding: TRuleFinding;
-  mEntry: TRuleCatalogEntry;
   mItem: TSlashFinding;
   mAction: TCodeAction;
 begin
@@ -319,9 +318,10 @@ begin
   end;
   mTree := TSyntaxTreeCache.ParseFile(TDocumentUris.ToPath(AUri), AText);
   // Erklärung in der Sprache der Texte (#1458); der geteilte Katalog gehört dem Prozess.
-  mCatalog := TRuleCatalog.Localized;
+  mCatalog := TShellRules.Catalog;
+  mChecks := TShellRules.Checks;
   try
-    for mFinding in mContext.Findings(AText, mTree) do
+    for mFinding in mChecks.Findings(mContext, AText, TSyntaxTree.HandleOf(mTree)) do
     begin
       if (mFinding.Range.StartPos.Line <> ALine) or SameText(mFinding.RuleId, 'slash-command') then
       begin
@@ -330,12 +330,9 @@ begin
       mItem := Default(TSlashFinding);
       mItem.RuleId := mFinding.RuleId;
       mItem.Message := mFinding.Message;
-      if mCatalog.TryFind(mFinding.RuleId, mEntry) then
-      begin
-        mItem.Explanation := TRuleCatalog.Explanation(mEntry, #10);
-      end;
+      mItem.Explanation := mCatalog.Explanation(mFinding.RuleId);
       // Nur als sicher markierte Korrekturen, wie beim Speichern (#182).
-      if TRuleCodeActions.FixAll([mFinding], mAction) then
+      if mChecks.SafeFix(mFinding, mAction) then
       begin
         mItem.SafeFix := mAction.Edits;
       end;
@@ -360,7 +357,7 @@ begin
   end;
   mTree := TSyntaxTreeCache.ParseFile(TDocumentUris.ToPath(AUri), AText);
   try
-    for mFinding in mContext.Findings(AText, mTree) do
+    for mFinding in TShellRules.Checks.Findings(mContext, AText, TSyntaxTree.HandleOf(mTree)) do
     begin
       if (mFinding.Range.StartPos.Line = ALine) and not SameText(mFinding.RuleId, 'slash-command') and
         not MatchText(mFinding.RuleId, AIds) then

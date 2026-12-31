@@ -317,7 +317,7 @@ Building an installed design package otherwise means restarting the IDE to get t
 - The replacement comes from the `deprecated '…'` text of the declaration; only an unambiguous one (a single identifier or qualified name) is offered. Otherwise the row says "no unambiguous replacement" and has no "Replace all"
 - "Replace all …" shows a preview (file, line, before and after); after confirming, each file is changed in one step, so Ctrl+Z undoes only that file. Files open in the editor are changed there, others by the policy of the setting for unopened files
 - "Go to" jumps to the selected place; after replacing, the window checks again
-- The server computes the groups (`atlas.server.deprecatedUsages`, core in `Lsp.DeprecatedUsages`); the plugin sends the files of the active project and the deprecated messages of the last build
+- The server computes the groups (`atlas.server.deprecatedUsages`, core in `Lsp.Adapters.DeprecatedUsages`); the plugin sends the files of the active project and the deprecated messages of the last build
 - Command `Atlas.DeprecatedUsages` (Atlas menu › Build › Replace deprecated calls…)
 <a id="window-atlasversioninfo"></a>
 ### Version info of all configurations

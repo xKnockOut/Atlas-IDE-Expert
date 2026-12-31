@@ -7,7 +7,7 @@
 ///     "prefixes": ["Atlas.Common", "Atlas.Core"], "exclude": ["Tests/**"],
 ///     "known": ["Atlas.Core: Lsp, Problems"],
 ///     "directions": ["Atlas.Common: Lsp | Rules | Editing | Mcp", "Atlas.Common: Semantics &lt; Lsp"],
-///     "knownEdges": ["Rules.Engine -> Atlas.Common.Lsp.Session"] } }
+///     "knownEdges": ["Rules.Internals.Engine -> Atlas.Common.Lsp.Session"] } }
 ///
 /// - Gemeldet wird am uses-Eintrag der geprüften Unit, der einen unbekannten
 ///   Zyklus schließt oder gegen eine Richtung verstößt. Ohne "prefixes" oder

@@ -25,6 +25,15 @@ type
     ClassType, ObjectType, RecordType, InterfaceType, HelperType, EnumType, TypeAlias,
     EnumMember, Constant, Variable, Field, Property_, Method, Constructor_, Routine);
 
+  /// <summary>Regel, die bei Lücken im Index schweigt oder nur teilweise prüft (#2993).</summary>
+  TIndexDependentRule = record
+    Id: string;
+    /// <summary>True: prüft nur teilweise (eingeschränkt); False: schweigt ganz.</summary>
+    Partial: Boolean;
+    /// <summary>Regel AId; APartial: prüft nur teilweise statt gar nicht.</summary>
+    class function Make(const AId: string; APartial: Boolean): TIndexDependentRule; static;
+  end;
+
   /// <summary>Sichtbarkeit eines Mitglieds (#263); Public auch für Symbole auf Unit-Ebene.</summary>
   TIndexVisibility = (Public, Published, Protected, StrictProtected, Private, StrictPrivate);
 
@@ -515,6 +524,14 @@ type
 function VisibilityKeyword(AVisibility: TIndexVisibility): string;
 
 implementation
+
+{ TIndexDependentRule }
+
+class function TIndexDependentRule.Make(const AId: string; APartial: Boolean): TIndexDependentRule;
+begin
+  Result.Id := AId;
+  Result.Partial := APartial;
+end;
 
 { TLibraryNameStage }
 

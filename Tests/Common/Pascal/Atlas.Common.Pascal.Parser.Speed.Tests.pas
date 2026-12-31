@@ -31,9 +31,9 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.Parser,
   Atlas.Tests.LspRules,
-  Lsp.DocumentSymbols,
+  Lsp.Adapters.DocumentSymbols,
   Lsp.Adapters.FoldingRanges,
-  Lsp.SyntaxDiagnostics;
+  Lsp.Providers.SyntaxDiagnostics;
 
 /// <summary>Unit mit AClasses kleinen Klassen, je etwa 14 Zeilen.</summary>
 function GenerateUnit(AClasses: Integer): string;

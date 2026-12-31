@@ -103,11 +103,11 @@ uses
   Atlas.Common.Semantics.ReferenceConfidence,
   Atlas.Common.Semantics.Hierarchies,
   Atlas.Common.Semantics.Renames,
-  Mcp.CodeTools,
+  Mcp.Internals.CodeTools,
   Mcp.Internals.Confirm,
-  Mcp.EditTools,
+  Mcp.Internals.EditTools,
   Atlas.Tests.SourceText,
-  Lsp.References;
+  Lsp.Adapters.References;
 
 const
   cKundenFile = 'C:\P\Kunden.pas';

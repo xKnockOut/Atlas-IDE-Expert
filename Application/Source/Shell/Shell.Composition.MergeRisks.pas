@@ -27,28 +27,25 @@ implementation
 uses
   Adapters.Mcp.MergeRisks,
   Core.Linter.MergeRisks,
-  Mcp.CodeTools,
-  Mcp.Contract,
-  Mcp.MergeRiskCheck,
   Shell.Linter,
-  Shell.Mcp.Services;
+  Shell.Mcp.Services,
+  Adapters.Mcp.Workspace,
+  Mcp.Contract.MergeRisks,
+  Mcp.Providers.MergeRiskChecks;
 
 class function TShellMergeRisks.Run(AGroup: TCoreWorkspaceGroup; const ARequest: TMergeRiskRequest): TMergeRiskResult;
 var
-  mCode: TMcpCodeTools;
+  mChecks: IMcpMergeRiskChecks;
   mHost: TMergeRiskHost;
 begin
-  mCode := TMcpServices.CodeTools(AGroup, ARequest.Folder);
-  try
-    mHost := Default(TMergeRiskHost);
-    mHost.Git := TLinterShell.GitCall(AGroup.Main.Configuration.Settings.VcsGitPath, TMergeRisks.cGitTimeoutMs);
-    mHost.Check := TMcpMergeRiskAdapter.CheckOf(TMcpMergeRiskChecks.CheckOf(mCode, AGroup.Index,
-      TMcpRuleScope.Checking(TMcpServices.GroupAdapters(AGroup).TextChecks, AGroup.Main.Configuration.Settings,
-      ARequest.Folder)));
-    Result := TMergeRisks.Run(ARequest, mHost);
-  finally
-    mCode.Free;
-  end;
+  // Lebt bis nach dem Lauf: Check gilt nur so lange.
+  mChecks := TMcpMergeRiskChecksProvider.Create(TMcpWorkspaceAdapter.ForGroup(AGroup),
+    TMcpServices.GroupAdapters(AGroup).TextChecks, TMcpServices.ImpactOptionsFor(AGroup, ARequest.Folder),
+    ARequest.Folder);
+  mHost := Default(TMergeRiskHost);
+  mHost.Git := TLinterShell.GitCall(AGroup.Main.Configuration.Settings.VcsGitPath, TMergeRisks.cGitTimeoutMs);
+  mHost.Check := TMcpMergeRiskAdapter.CheckOf(mChecks.Check());
+  Result := TMergeRisks.Run(ARequest, mHost);
 end;
 
 class function TShellMergeRisks.CommandLine(const AOptions: TCommandLineOptions): Integer;

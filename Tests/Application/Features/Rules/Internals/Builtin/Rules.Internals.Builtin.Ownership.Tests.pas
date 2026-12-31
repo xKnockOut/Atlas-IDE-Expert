@@ -112,7 +112,7 @@ uses
   Rules.Internals.Builtin.Ownership.SelfAsInterfaceInConstructor,
   Rules.Internals.Builtin.Ownership.OwnedItemFreed,
   Rules.Internals.Builtin.Ownership.CreateWithoutAssignment,
-  Rules.Builtin.Ownership.RawMemory,
+  Rules.Internals.Builtin.Ownership.RawMemory,
   Rules.Internals.Builtin.Ownership.StringListObjects,
   Rules.Internals.Builtin.Ownership.ComponentInterface,
   Atlas.Common.Documents.TextChanges,

@@ -156,11 +156,11 @@ function Get-UnknownNames([string] $Text, $Index, [scriptblock] $Literals) {
 function Test-Samples {
     # Selbsttest: je Regel ein gültiger Name und ein absichtlicher Verstoß.
     $units = 'Atlas.IDE.Tracker.Issues.Contract', 'Atlas.IDE.Tracker.Issues.Hosting.Window', 'Atlas.IDE.Tracker.Shell.Texts',
-        'Atlas.Text.Lines', 'Lsp.Hover', 'Shell.Application', 'Atlas.Tests'
+        'Atlas.Text.Lines', 'Lsp.Adapters.Hover', 'Shell.Application', 'Atlas.Tests'
     $actions = , 'Atlas.OpenIssue'
     $table = "| Feature | Units | Inhalt |`n|---|---|---|`n"
     $samples = @(
-        @('`Atlas.Text.Lines`, `Atlas.Text`, `Atlas.Text.*` und `Lsp.Hover`', ''),
+        @('`Atlas.Text.Lines`, `Atlas.Text`, `Atlas.Text.*` und `Lsp.Adapters.Hover`', ''),
         @('`Atlas.Text.Lines.TTextLines.Split`, `Atlas.Tests.dpr`, `Atlas.Text.Lines.TText*`', ''),
         @('`Atlas.IDE.<Modul>.Shell.Texts`, `Atlas.*.Lines`', ''),
         @('`Atlas.OpenIssue`, `System.SysUtils`, `Vcl.Forms`', ''),

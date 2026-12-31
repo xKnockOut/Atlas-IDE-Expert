@@ -1,7 +1,7 @@
 ﻿/// <summary>Einstellungen mit „@“ in der Befehlspalette (#1884) in der IDE.</summary>
 /// <remarks>
 /// Einstellungen mit „@“ in der Befehlspalette (#1884, palette.settingsPrefix) in der IDE: verbindet die Quelle aus
-/// Atlas.IDE.Base.Shell.Adapters.SettingsPalette mit den gespeicherten Werten, den Schnellschaltern (#604), den
+/// Atlas.IDE.Base.Adapters.SettingsPalette mit den gespeicherten Werten, den Schnellschaltern (#604), den
 /// Knoten der installierten Packages (#1903) und ShowSetting (#628). Enter öffnet Tools › Optionen an der
 /// Einstellung, Alt+Enter schaltet einen Schnellschalter direkt um.</remarks>
 unit Atlas.IDE.Base.Shell.Composition.SettingsPalette;
@@ -26,7 +26,7 @@ implementation
 uses
   Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Settings.Catalog,
-  Atlas.IDE.Base.Shell.Adapters.SettingsPalette,
+  Atlas.IDE.Base.Adapters.SettingsPalette,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Base.Settings.Hosting.Options,

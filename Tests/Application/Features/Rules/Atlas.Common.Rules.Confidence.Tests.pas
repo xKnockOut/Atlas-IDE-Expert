@@ -45,7 +45,7 @@ uses
   Atlas.Common.Findings.Contract,
   Atlas.Common.Findings.Output,
   Rules.Contract,
-  Rules.Engine,
+  Rules.Internals.Engine,
   Atlas.Tests.RuleAssert,
   Atlas.Common.Severity.Contract;
 

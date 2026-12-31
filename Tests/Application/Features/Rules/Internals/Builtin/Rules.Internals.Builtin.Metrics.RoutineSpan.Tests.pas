@@ -36,7 +36,7 @@ uses
   Atlas.Common.Metrics.Limits,
   Atlas.Tests.RuleAssert,
   Rules.Internals.Builtin.Metrics.RoutineSpan,
-  Rules.Profiles;
+  Rules.Internals.Profiles;
 
 const
   cMaxTen = '{"rules": {"metric-routine-span": {"severity": "hint", "max": 10}}}';

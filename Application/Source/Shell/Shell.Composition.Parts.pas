@@ -10,7 +10,7 @@ interface
 uses
   System.JSON,
   Atlas.Common.JsonRpc.Connection,
-  Lsp.TextDocumentSync,
+  Lsp.Adapters.TextDocumentSync,
   Editing.TestUnits.Protocol,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
@@ -111,7 +111,6 @@ uses
   Atlas.Common.Diagnostics.StatusFile,
   Atlas.Common.Diagnostics.ServerActivity,
   Atlas.Common.Index.CacheDirectory,
-  Shell.Composition.Refactorings,
   Framework.Server;
 
 { TShellParts }

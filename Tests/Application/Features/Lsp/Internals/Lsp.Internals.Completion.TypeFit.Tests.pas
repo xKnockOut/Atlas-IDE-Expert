@@ -7,7 +7,7 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Lsp.Completion.TestSupport;
+  Lsp.Adapters.Completion.TestSupport;
 
 type
   [TestFixture]
@@ -131,7 +131,7 @@ uses
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Completion.Request,
   Atlas.Common.Completion.Contract,
-  Lsp.Completion.Lists,
+  Lsp.Internals.Completion.Lists,
   Lsp.Internals.Completion.Postfix,
   Lsp.Internals.CompletionJson,
   Atlas.Common.Completion.Settings;

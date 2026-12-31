@@ -36,7 +36,7 @@ implementation
 uses
   System.SysUtils,
   Rules.Contract,
-  Rules.Builtin,
+  Rules.Internals.Builtin,
   Rules.Internals.Builtin.DebugDisplay,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.SymbolIndex,

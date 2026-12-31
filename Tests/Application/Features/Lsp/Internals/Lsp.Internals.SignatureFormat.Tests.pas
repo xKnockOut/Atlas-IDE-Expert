@@ -11,7 +11,8 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Pascal.FormatRoutines,
-  Lsp.SignatureHelp;
+  Lsp.Adapters.SignatureHelp,
+  Lsp.Internals.SignatureHelp;
 
 type
   [TestFixture]
@@ -141,7 +142,7 @@ begin
     FIndex.AddUnit(TIndexExtractor.Extract(mTree, cHauptFile));
     mRequest := TSignatureHelpRequest.Create(FResolver, FIndex, mTree, mText, cHauptFile, ReadText);
     mRequest.Routines := ARoutines;
-    Result := TLspSignatureHelp.HelpAt(mRequest, TTextPosition.Create(mLine, mCharacter));
+    Result := TSignatureHelps.HelpAt(mRequest, TTextPosition.Create(mLine, mCharacter));
   finally
     mTree.Free;
   end;
@@ -323,7 +324,7 @@ var
   mFormat: TJSONObject;
   mText: string;
 begin
-  mJson := TLspSignatureHelp.ToJson(HelpAt('  S := Format(''%s hat %d Zeilen'', [FileName, Count, |S]);'));
+  mJson := TSignatureHelps.ToJson(HelpAt('  S := Format(''%s hat %d Zeilen'', [FileName, Count, |S]);'));
   try
     Assert.IsTrue(TJSONObject(mJson).TryGetValue<TJSONObject>('format', mFormat));
     Assert.AreEqual(2, mFormat.GetValue<Integer>('activeArgument'));
@@ -336,7 +337,7 @@ begin
     mJson.Free;
   end;
   // Ohne Formatroutine kein "format".
-  mJson := TLspSignatureHelp.ToJson(HelpAt('  S := FormatFloat(''0.00'', |'));
+  mJson := TSignatureHelps.ToJson(HelpAt('  S := FormatFloat(''0.00'', |'));
   try
     Assert.IsNull(TJSONObject(mJson).GetValue('format'));
   finally

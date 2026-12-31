@@ -62,7 +62,7 @@ type
 implementation
 
 uses
-  Mcp.Settings,
+  Mcp.Internals.Settings,
   System.SysUtils,
   System.Classes,
   System.IOUtils,

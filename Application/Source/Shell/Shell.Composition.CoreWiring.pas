@@ -41,7 +41,7 @@ uses
   Atlas.Common.Architecture.UsesService,
   Atlas.Common.Query.Contract,
   Atlas.Common.Index.IdeProject,
-  Lsp.WatchedFiles,
+  Lsp.Adapters.WatchedFiles,
   Atlas.Common.Diagnostics.ServerActivity,
   Atlas.Common.Projects.Selection,
   Atlas.Common.Diagnostics.Anonymizer,

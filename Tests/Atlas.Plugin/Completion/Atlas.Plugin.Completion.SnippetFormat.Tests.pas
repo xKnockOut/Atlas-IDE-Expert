@@ -126,7 +126,7 @@ uses
   Atlas.Common.Pascal.Parser,
   Atlas.Plugin.Completion.Contract,
   Atlas.Plugin.Completion.Presentation,
-  Rules.Builtin.Components,
+  Rules.Internals.Builtin.Components,
   Atlas.Tests.RuleAssert,
   Atlas.Plugin.Completion.SnippetFormat,
   Atlas.Plugin.Completion.Snippets,

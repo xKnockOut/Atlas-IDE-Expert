@@ -25,8 +25,8 @@ uses
   System.SysUtils,
   Atlas.Common.Configuration.Contract,
   Lsp.Contract,
-  Rules.Builtin,
-  Rules.CheckContext,
+  Rules.Internals.Builtin,
+  Rules.Contract.CheckContext,
   Rules.Contract.Api,
   Rules.Providers.BulkFix,
   Adapters.Lsp.BulkFix;

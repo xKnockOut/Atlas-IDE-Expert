@@ -1,7 +1,7 @@
 ﻿/// <summary>Gemeinsame Bausteine der Nebenläufigkeitsregeln: Aufrufe, Knotentexte, Anweisungslisten und
 /// Sperrpaare.</summary>
 /// <remarks>
-/// Gemeinsame Bausteine der Nebenläufigkeitsregeln (Rules.Builtin.Concurrency und ihre Teil-Units):
+/// Gemeinsame Bausteine der Nebenläufigkeitsregeln (Rules.Internals.Builtin.Concurrency und ihre Teil-Units):
 /// Methodenaufrufe als Anweisung, Quelltext und Bereiche von Knoten, Anweisungslisten, Thread-Klassen der Unit,
 /// eingebaute Sperrpaare und VCL-Namen.
 /// </remarks>

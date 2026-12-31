@@ -76,7 +76,8 @@ uses
   System.JSON,
   System.Diagnostics,
   Atlas.Common.Index.Contract,
-  Atlas.Common.Architecture.InterfaceChange;
+  Atlas.Common.Architecture.InterfaceChange,
+  Atlas.Common.Architecture.Contract;
 
 const
   cBase = 'unit U;'#13#10'// Kopf'#13#10'interface'#13#10'uses A;'#13#10'type'#13#10'  TFoo = class'#13#10'    procedure Run;'#13#10 +

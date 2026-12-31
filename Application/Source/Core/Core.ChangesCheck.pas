@@ -1,7 +1,8 @@
 ﻿/// <summary>Prüfung der Änderungen vor dem Commit (#2585) in Scheiben: Läufe unter ihrer Kennung, Fehler als
 /// Antwort.</summary>
 /// <remarks>
-/// Host-Rolle Core: beantwortet Anfragen von atlas.server.checkChanges (Lsp.ChangesCheck). From = 0 beginnt einen Lauf
+/// Host-Rolle Core: beantwortet Anfragen von atlas.server.checkChanges (Lsp.Adapters.ChangesCheck). From = 0 beginnt
+/// einen Lauf
 /// (Core.ChangesCheck.Run), jede weitere Scheibe führt den mit der Kennung aus der Antwort fort, auch solange er seine
 /// Dateien noch ermittelt. Ein Lauf hält Texte und Baseline im Speicher; deshalb bleibt er nur bis zur letzten Scheibe,
 /// höchstens cMaxRuns auf einmal (ein zweites Fenster, ein abgebrochener Lauf) und ohne Anfrage höchstens cIdleMs.

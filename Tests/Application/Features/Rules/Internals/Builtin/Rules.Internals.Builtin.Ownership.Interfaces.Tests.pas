@@ -38,7 +38,7 @@ implementation
 
 uses
   System.SysUtils,
-  Rules.Catalog,
+  Rules.Internals.Catalog,
   Rules.Internals.Builtin.Ownership.Interfaces,
   Atlas.Common.Documents.TextChanges,
   Atlas.Tests.RuleAssert,

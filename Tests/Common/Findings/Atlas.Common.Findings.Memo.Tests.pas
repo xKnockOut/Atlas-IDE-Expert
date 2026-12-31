@@ -80,11 +80,12 @@ uses
   Atlas.Common.Documents.Providers.DocumentStore,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.JsonRpc.Dispatcher,
-  Rules.Builtin,
-  Lsp.SyntaxDiagnostics,
-  Rules.CheckContext,
-  Lsp.CodeActions,
+  Rules.Internals.Builtin,
+  Lsp.Providers.SyntaxDiagnostics,
+  Rules.Contract.CheckContext,
+  Lsp.Adapters.CodeActions,
   Atlas.Tests.LspRules,
+  Atlas.Common.Findings.Contract.Memo,
   Atlas.Common.Findings.Memo,
   Atlas.Common.Findings.Contract;
 

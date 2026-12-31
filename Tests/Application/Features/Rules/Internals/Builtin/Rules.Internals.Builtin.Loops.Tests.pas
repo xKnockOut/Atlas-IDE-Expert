@@ -57,7 +57,7 @@ implementation
 uses
   System.SysUtils,
   Rules.Contract,
-  Rules.Builtin,
+  Rules.Internals.Builtin,
   Rules.Internals.Builtin.Loops,
   Atlas.Common.Documents.TextChanges,
   Atlas.Tests.RuleAssert,

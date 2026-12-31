@@ -42,7 +42,7 @@ uses
   Atlas.IDE.Rules.RuleEditor.Hosting.Editor,
   Atlas.IDE.Rules.Shell.SettingsDialog,
   Atlas.IDE.Base.Foundation.SettingsSections,
-  Atlas.IDE.Rules.Shell.DialogProvider;
+  Atlas.IDE.Rules.Adapters.DialogProvider;
 
 { TAtlasRulesSettingsDialogTests }
 
@@ -50,7 +50,7 @@ procedure TAtlasRulesSettingsDialogTests.ProviderNamesRulesDialog;
 var
   mProvider: IAtlasSettingsDialogProvider;
 begin
-  mProvider := TAtlasRulesDialogProvider.Create;
+  mProvider := TAtlasRulesDialogProvider.Create(TAtlasRulesSettingsDialog);
   Assert.AreEqual<TClass>(TAtlasRulesSettingsDialog, mProvider.DialogClass);
 end;
 procedure TAtlasRulesSettingsDialogTests.DialogRuleTableChangesOnlyThatRule;

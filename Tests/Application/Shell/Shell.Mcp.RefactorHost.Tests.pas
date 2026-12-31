@@ -3,7 +3,7 @@
 // Werkzeug refactor im MCP-Modus (#2150) mit den echten Code-Aktionen und Befehlen des Servers: Jede Art steht in
 // der Liste ihrer Stelle und liefert eine Vorschau, ohne zu schreiben; dryRun=false schreibt und legt neue Units an.
 // moveClass ist experimentell (experimental.enabled nur in den Benutzereinstellungen) und fehlt hier; die Auswahl
-// und Argumente prüft Mcp.RefactorTools.Tests mit einem Server-Ersatz.
+// und Argumente prüft Mcp.Internals.RefactorTools.Tests mit einem Server-Ersatz.
 
 interface
 
@@ -48,11 +48,11 @@ uses
   Atlas.Common.Logging.Contract,
   Atlas.Common.Logging.Providers.Logger,
   Atlas.Common.Localization.Texts,
-  Mcp.Server,
-  Mcp.Tools.Context,
   Shell.Mcp.Services,
   Shell.Mcp.RefactorSources,
-  Mcp.Tools.Editing;
+  Atlas.Tests.McpRuntime,
+  Mcp.Contract.Host,
+  Mcp.Internals.Runtime;
 
 const
   cUnit = 'Probe.Kunden.pas';
@@ -194,7 +194,7 @@ type
     FFolder: string;
     FLogger: ILogger;
     FServices: TMcpServices;
-    FServer: TMcpServer;
+    FRuntime: TMcpRuntime;
     FSaved: TTextLanguage;
   public
     constructor Create;
@@ -225,7 +225,7 @@ end;
 
 constructor TRefactorFixture.Create;
 var
-  mContext: TMcpToolContext;
+  mHost: TMcpHost;
 begin
   inherited Create;
   FSaved := TAtlasLocale.Language;
@@ -236,15 +236,14 @@ begin
   TFile.WriteAllText(TPath.Combine(FFolder, cUnit), SourceText, TEncoding.UTF8);
   FLogger := TLogger.Create;
   FServices := TMcpServices.Create(FFolder, FLogger);
-  FServer := TMcpServer.Create('Atlas', '0');
-  mContext := FServices.ToolContext(FServer);
-  TMcpRefactorSources.Attach(mContext, FServices.Group, FLogger);
-  RegisterEditingTools(mContext);
+  mHost := FServices.Host;
+  mHost.Adapters.Refactor := TMcpRefactorSources.New(FServices.Index, FServices.Group, FLogger);
+  FRuntime := TTestMcpRuntime.Over(FServices, mHost);
 end;
 
 destructor TRefactorFixture.Destroy;
 begin
-  FServer.Free;
+  FRuntime.Free;
   FServices.Free;
   FLogger := nil;
   if TDirectory.Exists(FFolder) then
@@ -302,7 +301,7 @@ begin
     '}}') as TJSONObject;
   Assert.IsNotNull(mParams, AArguments);
   try
-    mCalled := FServer.CallTool(mParams);
+    mCalled := FRuntime.Server.CallTool(mParams);
     try
       if not mCalled.TryGetValue<Boolean>('isError', AIsError) then
       begin

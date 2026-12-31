@@ -15,7 +15,6 @@ uses
   Atlas.Common.JsonRpc.Dispatcher,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Configuration.Contract,
-  Atlas.Common.Index.Contract,
   Framework.Server,
   Core.ProjectFindings,
   Core.Workspace,
@@ -141,6 +140,7 @@ uses
   Atlas.Common.Documents.Uris,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Pascal.UsesClauses,
+  Atlas.Common.Index.Contract,
   Core.Bootstrap;
 
 { TShellCore }
@@ -160,7 +160,7 @@ begin
   FFindings := TShellProjectFindings.NewStore(FindingsServices);
   FRuleContext := TShellRuleContext.Create(RuleContextServices);
   FSources := TShellSources.Create(SourcesServices);
-  FDirectives := TShellDirectives.Create(FWorkspaces, FSettings);
+  FDirectives := TShellDirectives.Create(FWorkspaces);
   FFileOptions := TShellFileOptions.Create(FWorkspaces, FSettings);
 end;
 

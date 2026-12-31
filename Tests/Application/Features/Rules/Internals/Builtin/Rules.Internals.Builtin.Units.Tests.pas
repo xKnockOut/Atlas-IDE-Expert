@@ -80,7 +80,7 @@ uses
   Atlas.Common.Pascal.Parser,
   Rules.Contract,
   Rules.Internals.Trees,
-  Rules.Engine,
+  Rules.Internals.Engine,
   Rules.Internals.Builtin.Units,
   Atlas.Tests.RuleAssert,
   Atlas.Tests.TextEdits,

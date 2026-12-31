@@ -9,7 +9,7 @@ uses
   DUnitX.TestFramework,
   Atlas.Common.Index.Contract,
   Atlas.Common.Semantics.NameResolver,
-  Lsp.Completion,
+  Lsp.Adapters.Completion,
   Atlas.Common.Completion.Contract,
   Atlas.Common.Completion.Settings;
 
@@ -71,7 +71,7 @@ uses
   Atlas.Common.Index.Extractor,
   Lsp.Internals.CompletionCollector,
   Lsp.Internals.CompletionAnonymous,
-  Lsp.Completion.Methods,
+  Lsp.Internals.Completion.Methods,
   Atlas.Tests.SourceText,
   Atlas.Common.Completion.Request;
 

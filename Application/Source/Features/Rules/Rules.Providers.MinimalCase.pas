@@ -20,7 +20,7 @@ interface
 
 uses
   Atlas.Common.Documents.Contract,
-  Rules.CheckContext,
+  Rules.Contract.CheckContext,
   Rules.Contract.Api;
 
 type
@@ -44,6 +44,7 @@ uses
   Atlas.Text.Anchors.Line,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Findings.Contract,
+  Atlas.Common.Findings.Contract.Scopes,
   Atlas.Common.Findings.Scopes,
   Atlas.Common.Findings.MinimalCase,
   Atlas.Common.Findings.MinimalCase.Contract,
@@ -59,9 +60,10 @@ uses
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Localization.Texts,
   Rules.Contract,
-  Rules.Catalog,
-  Rules.Engine,
-  Atlas.Common.Severity.Contract;
+  Rules.Internals.Catalog,
+  Rules.Internals.Engine,
+  Atlas.Common.Severity.Contract,
+  Rules.Internals.CheckContext;
 
 {$SCOPEDENUMS ON}
 
@@ -573,7 +575,7 @@ function OptionsOf(const ARequest: TRuleMinimalCaseRequest; const AText: string;
 var
   mScopes: TFindingScopes;
 begin
-  mScopes := TFindingScopes.FromText(AText);
+  mScopes := TFindingScopeReader.FromText(AText);
   Result := TMinimalCaseOptions.Default;
   Result.Neutralize := ARequest.Neutralize;
   AAnswer.Routine := mScopes.At(ARequest.Line);

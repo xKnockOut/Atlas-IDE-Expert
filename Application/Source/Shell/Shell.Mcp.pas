@@ -16,8 +16,8 @@
 /// im Server (#1112); solange der Index lädt, sagt get_diagnostics das dazu.
 /// get_server_status (#1356) zeigt den Status des Atlas-Servers der IDE für den
 /// Ordner (aus dessen Statusdatei), sonst den dieses Prozesses.
-/// Prompts und Ressourcenvorlagen (#1357) kommen aus TMcpPrompts; hier nur die
-/// Auflösung von Units und Pfaden (#99) und die Änderungen für prepare_commit.
+/// Werkzeuge, Prompts und Ressourcenvorlagen (#1357) legt der MCP-Dienst an
+/// (Mcp.Providers.Service); hier nur Verbindung, Laden und Umgebung.
 /// Start (#3099): initialize und die Listen kommen sofort; die Projektgruppe lädt
 /// Shell.Mcp.Loading im Hintergrund, Werkzeugaufrufe warten darauf.
 /// Aufrufstatistik (#2611, mcp.statistics): zählt je Sitzung, steht in der
@@ -28,27 +28,25 @@ unit Shell.Mcp;
 interface
 
 uses
+  Atlas.Common.JsonRpc.Contract,
+  Atlas.Common.Logging.Contract,
   Core.CommandLine;
 
 type
   TMcpShell = class
   public
-    /// <summary>Namen aller Werkzeuge, in der Reihenfolge von tools/list (für den Abgleich mit docs/MCP.md).</summary>
-    class function ToolNames: TArray<string>; static;
     /// <summary>Läuft, bis der Client die Eingabe schließt; liefert den Exit-Code.</summary>
     class function Run(const AOptions: TCommandLineOptions): Integer; static;
+    /// <summary>Bedient den Client an ATransport, bis er die Eingabe schließt; liefert den Exit-Code.</summary>
+    class function RunOver(const AOptions: TCommandLineOptions; const ATransport: IJsonRpcTransport;
+      const ALogger: ILogger): Integer; static;
   end;
 
 implementation
 
 uses
-  Mcp.Settings,
-  System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
   System.SysUtils,
-  System.JSON,
   Atlas.Common.Product.Version,
-  Atlas.Common.Logging.Contract,
-  Atlas.Common.JsonRpc.Contract,
   Atlas.Common.JsonRpc.Dispatcher,
   Atlas.Common.JsonRpc.Connection,
   Atlas.Common.JsonRpc.CurrentRequest,
@@ -58,72 +56,31 @@ uses
   Atlas.Common.JsonRpc.Providers.ServerActivityObserver,
   Atlas.Common.Diagnostics.ServerActivity,
   Atlas.Common.Diagnostics.StatusFile,
-  Mcp.Server,
-  Mcp.BatchTool,
-  Mcp.Prompts,
-  Atlas.Text.McpStatistics,
-  Mcp.Statistics,
-  Mcp.StatisticsHistory,
   Atlas.Common.Index.CacheDirectory,
   Framework.Server,
   Core.CrashCases,
   Core.WorkspaceGroup,
-  Mcp.Tools.Context,
   Shell.Mcp.Services,
-  Mcp.Tools,
   Shell.Mcp.Startup,
   Shell.Mcp.ServerSetup,
   Shell.Mcp.Loading,
   Atlas.Text.LogMarks,
-  Atlas.Common.Localization.Texts;
+  Atlas.Common.Localization.Texts,
+  Mcp.Contract.Host,
+  Mcp.Contract.Service,
+  Mcp.Providers.Service;
 
 type
 {$SCOPEDENUMS ON}
-  TMcpHostText = (Instructions, Statistics, HistoryNotWritten);
+  TMcpHostText = (Statistics, HistoryNotWritten);
 {$SCOPEDENUMS OFF}
 
 const
   /// <summary>Vor den ids eigener Anfragen an den Client.</summary>
   cOutgoingPrefix = 'atlas/out/';
   cTexts: array[TMcpHostText] of TAtlasText = (
-    (De: 'Delphi-Projekt in %s. Für Fragen zu Typen, Units und Formularen zuerst diese Werkzeuge nutzen statt ' +
-    'Quelldateien vollständig zu lesen.';
-    En: 'Delphi project in %s. For questions about types, units and forms, use these tools first instead of ' +
-    'reading source files completely.'),
     (De: 'MCP-Statistik: %d Aufrufe, %d Fehler'; En: 'MCP statistics: %d calls, %d errors'),
     (De: 'MCP-Statistik: Verlauf nicht geschrieben'; En: 'MCP statistics: history not written'));
-
-{ TMcpShell }
-
-class function TMcpShell.ToolNames: TArray<string>;
-var
-  mContext: TMcpToolContext;
-  mServer: TMcpServer;
-  mListed: TJSONObject;
-  mTool: TJSONValue;
-begin
-  Result := nil;
-  // Nur registrieren, nicht aufrufen: Die Werkzeuge greifen erst beim Aufruf auf ihre Dienste zu.
-  mServer := TMcpServer.Create('Atlas', '0');
-  try
-    mContext := Default(TMcpToolContext);
-    mContext.Server := mServer;
-    RegisterContextTools(mContext);
-    // batch registriert ConfigureServer eigens (nicht über RegisterContextTools); ohne Grenzen, nur der Name zählt.
-    TMcpBatchTool.Register(mServer, nil);
-    mListed := mServer.ListTools;
-    try
-      for mTool in mListed.GetValue<TJSONArray>('tools') do
-      begin
-        Result := Result + [mTool.GetValue<string>('name')];
-      end;
-    finally
-      mListed.Free;
-    end;
-  finally
-    mServer.Free;
-  end;
-end;
 
 function ConnectionErrorOf(const ALogger: ILogger): TJsonRpcErrorEvent;
 var
@@ -161,78 +118,70 @@ end;
 
 /// <summary>Vor jedem Werkzeugaufruf: warten, bis die Gruppe geladen ist, sonst „wird noch geladen“ (#3099).
 /// </summary>
-function EnsureLoadedOf(ALoading: TMcpLoading): TProc<string>;
+function EnsureLoadedOf(ALoading: TMcpLoading): TMcpBeforeToolCall;
 begin
   Result :=
-    procedure(AName: string)
+    procedure(const AName: string; AWantsProgress: Boolean)
     begin
-      ALoading.EnsureFor(AName, TJsonRpcCurrentRequest.Token);
+      ALoading.EnsureFor(AName, AWantsProgress, TJsonRpcCurrentRequest.Token);
     end;
 end;
 
-/// <summary>Name aus clientInfo für „Prozesse am Projekt“, Absturzfälle (#1883) und die Aufrufstatistik (#2611,
-/// AStatistics nil = aus). Die Gruppe bekommt ihn über ALoading erst nach dem Laden (#3099).</summary>
-function ClientInfoOf(ALoading: TMcpLoading; ACrashCases: TCoreCrashCases; AStatistics: TMcpStatistics):
-  TProc<string>;
+/// <summary>Name aus clientInfo für „Prozesse am Projekt“ und Absturzfälle (#1883). Die Gruppe bekommt ihn über
+/// ALoading erst nach dem Laden (#3099).</summary>
+function ClientInfoOf(ALoading: TMcpLoading; ACrashCases: TCoreCrashCases): TProc<string>;
 begin
   Result :=
     procedure(AClient: string)
     begin
       ALoading.SetClient(AClient);
       ACrashCases.Client := AClient;
-      if AStatistics <> nil then
-      begin
-        AStatistics.SetClient(AClient);
-      end;
     end;
 end;
 
-/// <summary>Aufrufstatistik der Sitzung (#2611), wenn mcp.statistics an ist, sonst nil; meldet sie für die
-/// Statusdatei an (Abschnitt mcp).</summary>
-function StartStatistics(const AServices: TMcpServices): TMcpStatistics;
+/// <summary>Meldet die Aufrufstatistik (#2611) von AService für die Statusdatei an (Abschnitt mcp); ohne Statistik
+/// nichts.</summary>
+procedure ShowStatistics(const AService: IMcpService; const ARoot: string);
 var
-  mStatistics: TMcpStatistics;
+  mService: IMcpService;
   mRoot: string;
 begin
-  Result := nil;
-  if not TMcpSettings.From(AServices.Workspace.Configuration.Settings).Statistics then
+  if AService.StatisticsJson = '' then
   begin
     Exit;
   end;
-  mRoot := AServices.Root;
-  mStatistics := TMcpStatistics.Create(mRoot, Now);
-  Result := mStatistics;
+  mService := AService;
+  mRoot := ARoot;
   TServerActivity.Shared.SetDetails(
     function: TServerDetails
-    var
-      mJson: TJSONObject;
     begin
       Result := Default(TServerDetails);
       Result.Roots := TArray<string>.Create(mRoot);
-      mJson := mStatistics.Snapshot.ToJson;
-      try
-        Result.Mcp := mJson.ToJSON([]);
-      finally
-        mJson.Free;
-      end;
+      Result.Mcp := mService.StatisticsJson;
     end);
 end;
 
-/// <summary>Meldet die Statistik ab, hängt die Sitzung an den Verlauf an und gibt sie frei.</summary>
-procedure FinishStatistics(AStatistics: TMcpStatistics; const ALogger: ILogger);
+/// <summary>Meldet die Statistik ab und hängt die Sitzung an den Verlauf an.</summary>
+procedure FinishStatistics(const AService: IMcpService; const ALogger: ILogger);
 var
-  mSession: TMcpSessionStatistics;
+  mSession: TMcpSessionSummary;
 begin
-  if AStatistics = nil then
+  if AService = nil then
   begin
     Exit;
   end;
-  TServerActivity.Shared.SetDetails(nil);
-  mSession := AStatistics.Snapshot;
-  AStatistics.Free;
-  ALogger.Info(cTexts[TMcpHostText.Statistics].Fmt([mSession.TotalCalls, mSession.TotalErrors]));
-  if not TMcpStatisticsHistory.Append(TMcpStatisticsHistory.FileIn(TServerStatusFile.FolderOf(
-    TIndexCacheDirectory.DefaultRoot)), mSession, TServerPlatform.CurrentProcessId, Now) then
+  if AService.StatisticsJson <> '' then
+  begin
+    TServerActivity.Shared.SetDetails(nil);
+  end;
+  mSession := AService.FinishStatistics(TServerStatusFile.FolderOf(TIndexCacheDirectory.DefaultRoot),
+    TServerPlatform.CurrentProcessId);
+  if not mSession.Counted then
+  begin
+    Exit;
+  end;
+  ALogger.Info(cTexts[TMcpHostText.Statistics].Fmt([mSession.Calls, mSession.Errors]));
+  if not mSession.Written then
   begin
     ALogger.Warning(cTexts[TMcpHostText.HistoryNotWritten].Text);
   end;
@@ -255,13 +204,10 @@ end;
 
 /// <summary>Eigene Anfragen an den Client (elicitation/create, #2620); seine Antworten fängt der Lese-Thread von
 /// AConnection ab.</summary>
-procedure ConnectOutgoing(const ATransport: IJsonRpcTransport; AConnection: TJsonRpcConnection; AServer: TMcpServer);
-var
-  mOutgoing: IJsonRpcOutgoing;
+function ConnectOutgoing(const ATransport: IJsonRpcTransport; AConnection: TJsonRpcConnection): IJsonRpcOutgoing;
 begin
-  mOutgoing := TJsonRpcOutgoing.Create(ATransport, cOutgoingPrefix);
-  AConnection.Outgoing := mOutgoing;
-  AServer.Outgoing := mOutgoing;
+  Result := TJsonRpcOutgoing.Create(ATransport, cOutgoingPrefix);
+  AConnection.Outgoing := Result;
 end;
 
 /// <summary>Letzte Nachrichten und Absturzfälle (#1355) am Dispatcher; der Aufrufer gibt die Absturzfälle frei.
@@ -286,14 +232,6 @@ begin
   ADispatcher.Observer := TServerActivityObserver.Create(TServerActivity.Shared, nil);
 end;
 
-/// <summary>Hinweis an den Client und Aufrufstatistik; die Statistik vor den Werkzeugen, damit AddTool jedes bekannt
-/// macht.</summary>
-procedure PrepareServer(AServer: TMcpServer; const AServices: TMcpServices; AStatistics: TMcpStatistics);
-begin
-  AServer.Instructions := cTexts[TMcpHostText.Instructions].Fmt([AServices.Root]);
-  AServer.Statistics := AStatistics;
-end;
-
 /// <summary>Laden der Gruppe, mit index.projectGroup auch der übrigen Projekte; im Hintergrund (#3099), damit
 /// initialize nicht auf die Projekte wartet.</summary>
 function NewLoading(const AServices: TMcpServices; const AGlobalSettings: string; const ALogger: ILogger):
@@ -303,51 +241,80 @@ begin
     ALogger);
 end;
 
+/// <summary>MCP-Dienst mit der Umgebung aus AServices; meldet seine Methoden an ADispatcher an. In eigener Routine,
+/// damit die Umgebung mit ihr endet und nichts über die Gruppe hinaus lebt.</summary>
+function NewService(const AHost: TMcpHost; const AServices: TMcpServices; ADispatcher: TJsonRpcDispatcher;
+  const AOutgoing: IJsonRpcOutgoing): IMcpService;
+var
+  mParts: TMcpServiceParts;
+begin
+  mParts := Default(TMcpServiceParts);
+  mParts.Dispatcher := ADispatcher;
+  mParts.Outgoing := AOutgoing;
+  mParts.UsesGraph := AServices.Group.UsesGraph;
+  mParts.ImpactOptionsFor := AServices.ImpactOptions();
+  Result := TMcpServiceProvider.Create(AHost, mParts);
+end;
+
+/// <summary>Umgebung des Dienstes: wartet vor Werkzeugaufrufen auf ALoading und gibt den Namen des Clients weiter.
+/// </summary>
+function HostOf(const AServices: TMcpServices; ARestricted: Boolean; ALoading: TMcpLoading;
+  ACrashCases: TCoreCrashCases; const ALogger: ILogger): TMcpHost;
+begin
+  Result := ServerHost(AServices, ARestricted, ALogger, EnsureLoadedOf(ALoading));
+  Result.ClientInfo := ClientInfoOf(ALoading, ACrashCases);
+end;
+
+/// <summary>Beendet den Dienst: Statistik abschließen und AService freigeben, vor der Gruppe.</summary>
+procedure CloseService(var AService: IMcpService; const ALogger: ILogger);
+begin
+  FinishStatistics(AService, ALogger);
+  AService := nil;
+end;
+
+{ TMcpShell }
+
 class function TMcpShell.Run(const AOptions: TCommandLineOptions): Integer;
 var
   mLogger: ILogger;
-  mTransport: IJsonRpcTransport;
-  mServices: TMcpServices;
-  mGlobalSettings: string;
-  mServer: TMcpServer;
-  mPrompts: TMcpPrompts;
-  mDispatcher: TJsonRpcDispatcher;
-  mConnection: TJsonRpcConnection;
-  mCrashCases: TCoreCrashCases;
-  mStatistics: TMcpStatistics;
-  mLoading: TMcpLoading;
 begin
   mLogger := NewLogger(AOptions);
   // Ab hier erreichen versehentliche Ausgaben nur noch stderr.
-  mTransport := TJsonRpcLineTransport.Create(TStdStreams.CreateInput, TStdStreams.ReserveOutputForProtocol, True);
-  mServices := TMcpServices.Create(RootOf(AOptions), mLogger);
-  mGlobalSettings := GlobalSettingsOf(mServices.Root, mLogger);
-  mServer := nil;
+  Result := RunOver(AOptions, TJsonRpcLineTransport.Create(TStdStreams.CreateInput,
+    TStdStreams.ReserveOutputForProtocol, True) as IJsonRpcTransport, mLogger);
+end;
+
+class function TMcpShell.RunOver(const AOptions: TCommandLineOptions; const ATransport: IJsonRpcTransport;
+  const ALogger: ILogger): Integer;
+var
+  mServices: TMcpServices;
+  mGlobalSettings: string;
+  mService: IMcpService;
+  mDispatcher: TJsonRpcDispatcher;
+  mConnection: TJsonRpcConnection;
+  mCrashCases: TCoreCrashCases;
+  mLoading: TMcpLoading;
+begin
+  mServices := TMcpServices.Create(RootOf(AOptions), ALogger);
+  mGlobalSettings := GlobalSettingsOf(mServices.Root, ALogger);
   mDispatcher := nil;
   mConnection := nil;
   mCrashCases := nil;
-  mPrompts := nil;
-  mStatistics := nil;
   mLoading := nil;
   try
-    mServer := TMcpServer.Create(TProductVersion.cName, TProductVersion.cVersion);
     mDispatcher := TJsonRpcDispatcher.Create;
-    mConnection := TJsonRpcConnection.Create(mTransport, mDispatcher);
-    ConnectOutgoing(mTransport, mConnection, mServer);
-    mCrashCases := AttachCrashCases(mDispatcher, mServices, mLogger);
-    DescribeActivity(mDispatcher, mServices, mLogger);
-    mStatistics := StartStatistics(mServices);
-    PrepareServer(mServer, mServices, mStatistics);
-    mLoading := NewLoading(mServices, mGlobalSettings, mLogger);
-    ConfigureServer(mServer, mServices, AOptions.Restricted, mLogger, EnsureLoadedOf(mLoading));
-    mServer.OnClientInfo := ClientInfoOf(mLoading, mCrashCases, mStatistics);
-    mPrompts := NewPrompts(mServer, mServices);
-    mServer.Attach(mDispatcher);
-    mConnection.OnError := ConnectionErrorOf(mLogger);
-    mLogger.Info(Format('%s %s im MCP-Modus für %s', [TProductVersion.cName, TProductVersion.cVersion,
+    mConnection := TJsonRpcConnection.Create(ATransport, mDispatcher);
+    mCrashCases := AttachCrashCases(mDispatcher, mServices, ALogger);
+    DescribeActivity(mDispatcher, mServices, ALogger);
+    mLoading := NewLoading(mServices, mGlobalSettings, ALogger);
+    mService := NewService(HostOf(mServices, AOptions.Restricted, mLoading, mCrashCases, ALogger), mServices,
+      mDispatcher, ConnectOutgoing(ATransport, mConnection));
+    ShowStatistics(mService, mServices.Root);
+    mConnection.OnError := ConnectionErrorOf(ALogger);
+    ALogger.Info(Format('%s %s im MCP-Modus für %s', [TProductVersion.cName, TProductVersion.cVersion,
       TLogMarks.Path(mServices.Root)]));
     mLoading.Start;
-    Result := Serve(mConnection, mLogger);
+    Result := Serve(mConnection, ALogger);
     // Erst nach dem Laden anhalten: Load legt die Arbeitsbereiche an, die Stop beendet.
     mLoading.Finish;
     mServices.Group.Stop;
@@ -357,9 +324,7 @@ begin
     mConnection.Free;
     mDispatcher.Free;
     mCrashCases.Free;
-    mServer.Free;
-    FinishStatistics(mStatistics, mLogger);
-    mPrompts.Free;
+    CloseService(mService, ALogger);
     mServices.Free;
   end;
 end;

@@ -14,8 +14,8 @@ interface
 uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Documents.Contract,
-  Rules.Checker,
-  Rules.CheckContext,
+  Rules.Internals.Checker,
+  Rules.Contract.CheckContext,
   Rules.Contract.Api,
   Atlas.Common.Pascal.Contract;
 
@@ -47,12 +47,13 @@ implementation
 uses
   System.SysUtils,
   Atlas.Common.Documents.Uris,
-  Atlas.Common.Findings.Baseline,
+  Atlas.Common.Findings.Contract.Baseline,
   Rules.Contract,
   Atlas.Common.Findings.BulkFix,
-  Rules.Catalog,
-  Rules.BulkFixRules,
-  Atlas.Common.Severity.Contract;
+  Rules.Internals.Catalog,
+  Rules.Internals.BulkFixRules,
+  Atlas.Common.Severity.Contract,
+  Rules.Internals.CheckContext;
 
 /// <summary>Ergebnis einer Datei für die API; Diff mit ADiffPath.</summary>
 function OutputOf(const AResult: TBulkFixFile; const ADiffPath: string): TRuleBulkFixOutput;

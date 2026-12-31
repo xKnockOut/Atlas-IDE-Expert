@@ -19,10 +19,10 @@ uses
   Atlas.Common.Projects.Contract.UnitLookup,
   Atlas.Common.Projects.MissingUnit,
   Atlas.Common.Index.IdeProject,
-  Lsp.Completion,
-  Lsp.SignatureHelp,
+  Lsp.Adapters.Completion,
+  Lsp.Adapters.SignatureHelp,
   Editing.Refactorings,
-  Lsp.CompilerExplain,
+  Lsp.Adapters.CompilerExplain,
   Core.Workspace,
   Shell.Composition.Contract,
   Shell.Composition.Core,
@@ -167,20 +167,16 @@ uses
   Atlas.Common.Documents.Uris,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.Contract,
-  Rules.CheckContext,
-  Lsp.Completion.Names,
-  Rules.Engine,
-  Rules.Builtin.DeadCode,
+  Rules.Contract.CheckContext,
+  Shell.Composition.Rules,
   Atlas.Common.Pascal.UsesGroups,
   Shell.Composition.Workspaces,
   Core.Workspace.Jobs,
-  Lsp.Highlight.Settings,
   Editing.Contract.CodeActions,
   Editing.MemberOrder.Settings,
   Atlas.Common.Completion.Settings,
   Atlas.Common.Semantics.ClassCompletion.Settings,
-  Atlas.Common.Semantics.References.Settings,
-  Atlas.Common.Semantics.Hints.Settings;
+  Atlas.Common.Semantics.References.Settings;
 
 /// <summary>Fundort einer Unit-Datei aus Sicht von AUri (#2794): eigenes Projekt samt Suchpfad, ein anderes
 /// Projekt der Gruppe, die Delphi-Installation oder sonst der Bibliothekspfad.</summary>
@@ -319,19 +315,9 @@ begin
     begin
       Result := mCore.FileOptions.DelphiVersionFor(AUri);
     end;
-  Result.HintSettingsFor :=
-    function(const AUri: string): THintSettings
-    begin
-      Result := mCore.Settings.Hints(AUri);
-    end;
+  Result.SettingsFor := mCore.Settings.SettingsFunc();
   Result.RationaleOptionsFor := mCore.Sources.RationaleOptions();
-  Result.ConditionalContextFor := mCore.Directives.ConditionalContext();
-  Result.HighlightSettingsFor :=
-    function(const AUri: string): THighlightSettings
-    begin
-      Result := mCore.Settings.Highlight(AUri);
-    end;
-  Result.CompilerSwitchContextFor := mCore.Directives.CompilerSwitchContext();
+  Result.DirectivesFor := mCore.Directives.Source();
   Result.ReferenceSettingsFor :=
     function(const AUri: string): TReferenceSettings
     begin
@@ -451,17 +437,13 @@ begin
   Result.UnitFilesFor := UnitFilesFor;
   Result.LibraryNamesFor := LibraryNamesFor;
   Result.FormatRoutinesFor := FServices.FormatRoutinesFor;
-  Result.HintsFor :=
-    function(const AUri: string): THintSettings
-    begin
-      Result := mCore.Settings.Hints(AUri);
-    end;
+  Result.SettingsFor := mCore.Settings.SettingsFunc();
   Result.DocCommentsFor :=
     function(const AUri: string): Boolean
     begin
       Result := mCore.FileOptions.DocCommentsFor(AUri);
     end;
-  Result.SymbolsFor := mCore.Directives.ConditionalContext();
+  Result.DirectivesFor := mCore.Directives.Source();
   Result.Notify := FServices.Notify;
   Result.Log := FServices.Log;
 end;
@@ -526,7 +508,7 @@ begin
   begin
     Exit(mContext.Naming[AKind]);
   end;
-  Result := TCompletionNames.NamingPrefix(FServices.Index, AKind);
+  Result := TLspCompletion.NamingPrefix(FServices.Index, AKind);
 end;
 
 function TShellCodeArea.CodeActionWorkspaceOf(const AUri: string): TShellCodeActionWorkspace;
@@ -548,8 +530,7 @@ begin
       Result.UsesGroupStyle := TUsesGroups.StyleOf(mWorkspace.Configuration.Settings.UsesGroupStyle);
       Result.MaxLineLength := mWorkspace.Configuration.Settings.Formatting.MaxLineLength;
       // usesKeep und die Option keep von unused-uses (#1135): Regel, Abblenden und „uses aufräumen“ gleich.
-      Result.UsesKeep := TUnusedUsesRule.Keep(TRuleEngine.RuleOptions(cUnusedUsesRuleId,
-        mWorkspace.Configuration.Settings), mWorkspace.Configuration.Settings.UsesKeep);
+      Result.UsesKeep := TShellRules.Settings.UsesKeep(mWorkspace.Configuration.Settings);
       Result.Namespaces := mWorkspace.State.Namespaces;
       Result.IncludePaths := mWorkspace.State.IncludePaths;
     end;

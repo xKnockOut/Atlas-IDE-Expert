@@ -24,7 +24,7 @@ uses
   System.SysUtils,
   Atlas.Common.Configuration.Contract,
   Rules.Contract,
-  Rules.Builtin,
+  Rules.Internals.Builtin,
   Rules.Contract.Api,
   Rules.Providers.Conventions;
 

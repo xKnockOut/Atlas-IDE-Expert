@@ -24,6 +24,7 @@ uses
   Atlas.IDE.Base.Foundation.ServerTools,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Session.ServerTools,
+  Atlas.IDE.Base.Adapters.ServerToolClient,
   Atlas.IDE.Base.Shell.Composition.Session;
 
 const
@@ -61,7 +62,7 @@ begin
   if GServerTools = nil then
   begin
     GServerTools := AtlasModuleRegistry.Provide(IAtlasServerTools,
-      TAtlasServerTools.Create(NewToolServer, ServerPathSource()) as IAtlasServerTools);
+      TAtlasServerTools.Create(NewToolServer, NewServerToolClient, ServerPathSource()) as IAtlasServerTools);
   end;
 end;
 

@@ -3,8 +3,8 @@
 /// Laufzeitberichte eines Programms (#74): Leckbericht (Atlas.Text.LeakReport) oder Absturzbericht
 /// (Atlas.Text.CrashReport) als eine Folge von Stapeln mit Stelle im Projekt. Stapelzeilen ohne
 /// Debug-Informationen ergänzt die Map-Datei des Moduls (TReportSymbols), die Datei im Projekt liefert der
-/// Aufrufer (TReportUnitFileFunc). Gemeinsame Grundlage der MCP-Werkzeuge (Mcp.ReportTools) und des
-/// Befehls atlas.server.runtimeReport (Lsp.RuntimeReport).</remarks>
+/// Aufrufer (TReportUnitFileFunc). Gemeinsame Grundlage der MCP-Werkzeuge (Mcp.Internals.ReportTools) und des
+/// Befehls atlas.server.runtimeReport (Lsp.Adapters.RuntimeReport).</remarks>
 unit Atlas.Common.Diagnostics.RuntimeReport;
 
 interface

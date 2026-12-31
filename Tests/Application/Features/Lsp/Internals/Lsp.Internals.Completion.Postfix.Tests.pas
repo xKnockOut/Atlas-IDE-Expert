@@ -8,7 +8,7 @@ uses
   DUnitX.TestFramework,
   Atlas.Common.Index.Contract,
   Atlas.Common.Semantics.NameResolver,
-  Lsp.Completion,
+  Lsp.Adapters.Completion,
   Atlas.Common.Completion.Contract;
 
 type
@@ -82,7 +82,7 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.PostfixTemplates,
   Lsp.Internals.Completion.Postfix,
-  Lsp.Completion.Lists,
+  Lsp.Internals.Completion.Lists,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.Parser,
   Atlas.Common.Index.SymbolIndex,

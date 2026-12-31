@@ -11,7 +11,7 @@ uses
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.JsonRpc.Dispatcher,
   Atlas.Common.Index.Contract,
-  Lsp.IdeUnits,
+  Lsp.Adapters.IdeUnits,
   Atlas.Common.Projects.Selection,
   Atlas.Common.Pascal.FormatRoutines,
   Shell.Composition.Compile,
@@ -85,15 +85,13 @@ uses
   System.JSON,
   Atlas.Common.JsonRpc.Messages,
   Atlas.Common.Compiler.Contract,
-  Lsp.WorkspaceCheck,
   Atlas.Common.Index.CacheDirectory,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Projects.Contract,
   Atlas.Common.Index.IdeProject,
-  Rules.Engine,
-  Atlas.Common.Configuration.RuleOptions,
-  Rules.Builtin.FormatArgs,
-  Core.Workspace;
+  Shell.Composition.Rules,
+  Core.Workspace,
+  Lsp.Contract.Diagnostics;
 
 { TShellIdeArea }
 
@@ -173,8 +171,7 @@ var
   mName: string;
 begin
   Result := TFormatRoutines.Defaults;
-  for mName in TRuleOptions.Strings(TRuleEngine.RuleOptions(cFormatArgsRuleId, FCore.Settings.SettingsFor(AUri)),
-    'formatMethods', nil) do
+  for mName in TShellRules.Settings.FormatMethods(FCore.Settings.SettingsFor(AUri)) do
   begin
     if Trim(mName) <> '' then
     begin
@@ -222,7 +219,7 @@ begin
     procedure(ARunning: Boolean)
     begin
       // Die Frist ist ein Sicherheitsnetz für ein verlorenes Ende, keine Steuerung.
-      mServices.Diagnostics().Pull.Check.Pause(TLspWorkspaceCheck.cPauseCompile, ARunning, cCompilePauseLimitMs);
+      mServices.Diagnostics().Pull.Check.Pause(TLspCheckPause.cCompile, ARunning, cCompilePauseLimitMs);
     end;
   Result.NamingChanged := RefreshLater;
   Result.TypesChanged := RefreshLater;

@@ -14,6 +14,7 @@ uses
   Atlas.Common.Logging.Contract,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
+  Atlas.Common.JsonRpc.Contract.Commands,
   Lsp.Adapters.Commands,
   Editing.TestUnits.Protocol,
   Editing.TestFromDebug.Protocol,
@@ -45,6 +46,8 @@ type
     FFromDebug: TTestFromDebugProtocol;
     /// <summary>Gefundenes Testprogramm je Wurzel mit Zeitpunkt (#274); Sperre ist das Objekt selbst.</summary>
     FTestPrograms: TDictionary<string, TPair<string, UInt64>>;
+    /// <summary>Befehle zu Testfällen, Zweigen und Mutanten.</summary>
+    FCaseFeatures: TArray<IServerCommandFeature>;
     /// <summary>Umfeld des Arbeitsbereichs von AFileName in AContext, Testprogramme zur Wahl in ACandidates; False
     /// ohne.</summary>
     function Workspace(const AFileName: string; var AContext: TTestUnitContext;
@@ -88,12 +91,12 @@ uses
   Atlas.Common.Projects.Contract,
   Editing.TestUnits,
   Editing.BoundaryTests.Protocol,
-  Lsp.TestCases,
+  Lsp.Adapters.TestCases,
   Editing.BoundaryCases.Protocol,
   Editing.PropertyCases,
   Editing.MutantCases.Protocol,
-  Lsp.Mutants,
-  Lsp.Branches,
+  Lsp.Adapters.Mutants,
+  Lsp.Adapters.Branches,
   Atlas.Text.LogMarks,
   Atlas.Text.PathKeys,
   Atlas.Common.Testing.TestUnits.Settings;
@@ -102,15 +105,34 @@ const
   /// <summary>Testprogramm höchstens so lange merken; ein neu angelegtes wird danach gefunden.</summary>
   cCacheMs = 10000;
 
+/// <summary>AReadText über die URI statt des Pfads.</summary>
+function UriReader(const AReadText: TShellTestUnitReadText): TDocumentReadText;
+var
+  mReadText: TShellTestUnitReadText;
+begin
+  mReadText := AReadText;
+  // Closure: Free Pascal bricht ab, wenn eine Methode einer Klasse aus einer anderen Unit als Referenz geht.
+  Result :=
+    function(const AUri: string; out AText: string): Boolean
+    begin
+      Result := mReadText(TDocumentUris.ToPath(AUri), AText);
+    end;
+end;
+
 { TShellTestUnits }
 
 constructor TShellTestUnits.Create(const AServices: TShellTestUnitServices);
+var
+  mReadUri: TDocumentReadText;
 begin
   inherited Create;
   FServices := AServices;
   FTestPrograms := TDictionary<string, TPair<string, UInt64>>.Create;
   FTestUnits := TTestUnitsProtocol.Create(FServices.Documents, ContextFor);
   FFromDebug := TTestFromDebugProtocol.Create(FTestUnits);
+  mReadUri := UriReader(FServices.ReadText);
+  FCaseFeatures := TArray<IServerCommandFeature>.Create(TLspTestCases.Create(mReadUri), TLspMutants.Create(mReadUri),
+    TLspBranches.Create(mReadUri));
 end;
 
 destructor TShellTestUnits.Destroy;
@@ -294,34 +316,29 @@ end;
 
 procedure TShellTestUnits.RegisterCaseCommands(ACommands: TLspCommands);
 var
-  mReadText: TShellTestUnitReadText;
+  mFeature: IServerCommandFeature;
   mReadUri: TDocumentReadText;
 begin
-  mReadText := FServices.ReadText;
-  // Closure: Free Pascal bricht ab, wenn eine Methode einer Klasse aus einer anderen Unit als Referenz geht.
-  mReadUri :=
-    function(const AUri: string; out AText: string): Boolean
+  mReadUri := UriReader(FServices.ReadText);
+  for mFeature in FCaseFeatures do
+  begin
+    mFeature.RegisterCommands(ACommands);
+  end;
+  ACommands.RegisterConcurrent(TBoundaryCasesProtocol.cCommand,
+    function(const AArguments: TJSONArray): TJSONValue
     begin
-      Result := mReadText(TDocumentUris.ToPath(AUri), AText);
-    end;
-  TLspTestCases.Attach(ACommands, mReadUri);
-  TLspTestCases.AttachReading(ACommands, TBoundaryCasesProtocol.cCommand,
-    function(const AArguments: TJSONArray; const AReadText: TDocumentReadText): TJSONValue
+      Result := TBoundaryCasesProtocol.Execute(AArguments, mReadUri);
+    end);
+  ACommands.RegisterConcurrent(TPropertyCases.cCommand,
+    function(const AArguments: TJSONArray): TJSONValue
     begin
-      Result := TBoundaryCasesProtocol.Execute(AArguments, AReadText);
-    end, mReadUri);
-  TLspTestCases.AttachReading(ACommands, TPropertyCases.cCommand,
-    function(const AArguments: TJSONArray; const AReadText: TDocumentReadText): TJSONValue
+      Result := TPropertyCases.Execute(AArguments, mReadUri);
+    end);
+  ACommands.RegisterConcurrent(TMutantCasesProtocol.cCommand,
+    function(const AArguments: TJSONArray): TJSONValue
     begin
-      Result := TPropertyCases.Execute(AArguments, AReadText);
-    end, mReadUri);
-  TLspTestCases.AttachReading(ACommands, TMutantCasesProtocol.cCommand,
-    function(const AArguments: TJSONArray; const AReadText: TDocumentReadText): TJSONValue
-    begin
-      Result := TMutantCasesProtocol.Execute(AArguments, AReadText);
-    end, mReadUri);
-  TLspMutants.Attach(ACommands, mReadUri);
-  TLspBranches.Attach(ACommands, mReadUri);
+      Result := TMutantCasesProtocol.Execute(AArguments, mReadUri);
+    end);
 end;
 
 end.

@@ -1,4 +1,4 @@
-﻿/// <summary>Umgebung der Einrichtung für die Kompositionswurzel.</summary>
+﻿/// <summary>Einrichtung mit ihrer Umgebung für die Kompositionswurzel.</summary>
 /// <remarks>
 /// Was die Knöpfe der Einrichtung tun, ergänzt um die Haken anderer Features von Base (Tastenbelegung aus Commands,
 /// Error Insight aus der Strukturansicht).</remarks>
@@ -7,19 +7,20 @@ unit Atlas.IDE.Base.Shell.Composition.SetupAdapters;
 interface
 
 uses
-  System.SysUtils,
-  Atlas.Plugin.Setup.Checklist,
-  Atlas.Plugin.Setup.Contract,
-  Atlas.IDE.Base.Setup.Hosting.Checklist;
+  Atlas.IDE.Base.Setup.Hosting.Checklist,
+  Atlas.IDE.Base.Adapters.SetupEnvironment;
 
-/// <summary>Was die Knöpfe der Einrichtung tun; AForgetKeys liest die Tasten beim nächsten Snapshot neu.</summary>
-function SetupEnvironment(const AHooks: TAtlasSetupHooks; out AForgetKeys: TProc;
-  out ASnapshot: TAtlasSetupSnapshot): IAtlasSetupEnvironment;
+/// <summary>Einrichtung am Statusfeld; AHooks: was ihre Knöpfe mit dem Server tun.</summary>
+function NewSetupChecklist(const AHooks: TAtlasSetupHooks): TAtlasIdeSetupChecklist;
 
 implementation
 
 uses
-  Atlas.IDE.Base.Setup.Hosting.Environment,
+  System.SysUtils,
+  Atlas.Plugin.Setup.Checklist,
+  Atlas.Plugin.Setup.Contract,
+  Atlas.Plugin.Status.Registry,
+  Atlas.IDE.Base.Setup.Hosting.Texts,
   Atlas.IDE.Base.Commands.Hosting.KeyMap,
   Atlas.ToolsApi.Editor.StructureSwitch;
 
@@ -44,9 +45,14 @@ begin
 end;
 
 /// <summary>Was die Einrichtung aus anderen Features von Base braucht: Tastenbelegung (Commands) und Error Insight
-/// (Strukturansicht).</summary>
+/// (Strukturansicht), dazu der Titel der Dateiauswahl.</summary>
 procedure AddIdeHooks(var AHooks: TAtlasSetupHooks);
 begin
+  AHooks.ChooseTitle :=
+    function: string
+    begin
+      Result := TAtlasSetupStrings.Text(TAtlasSetupTextId.SetupChooseTitle);
+    end;
   AHooks.Keys :=
     function: TArray<TAtlasSetupKey>
     begin
@@ -69,18 +75,19 @@ begin
     end;
 end;
 
-function SetupEnvironment(const AHooks: TAtlasSetupHooks; out AForgetKeys: TProc;
-  out ASnapshot: TAtlasSetupSnapshot): IAtlasSetupEnvironment;
+function NewSetupChecklist(const AHooks: TAtlasSetupHooks): TAtlasIdeSetupChecklist;
 var
   mHooks: TAtlasSetupHooks;
   mEnvironment: TAtlasIdeSetupEnvironment;
+  // Hält die Umgebung, bis die Einrichtung sie übernimmt.
+  mHeld: IAtlasSetupEnvironment;
 begin
   mHooks := AHooks;
   AddIdeHooks(mHooks);
   mEnvironment := TAtlasIdeSetupEnvironment.Create(mHooks);
-  Result := mEnvironment;
-  AForgetKeys := ForgetKeysOf(mEnvironment);
-  ASnapshot := SnapshotOf(mEnvironment);
+  mHeld := mEnvironment;
+  Result := TAtlasIdeSetupChecklist.Create(TAtlasStatusRegistry.Default, mHeld, SnapshotOf(mEnvironment),
+    ForgetKeysOf(mEnvironment));
 end;
 
 end.

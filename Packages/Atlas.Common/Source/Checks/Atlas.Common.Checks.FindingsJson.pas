@@ -17,7 +17,7 @@ uses
   System.JSON,
   System.Generics.Collections,
   Atlas.Common.Findings.Contract,
-  Atlas.Common.Findings.Scopes;
+  Atlas.Common.Findings.Contract.Scopes;
 
 type
   /// <summary>Texttabelle des Befund-Caches: jeder Text einmal, mit seiner Nummer in Reihenfolge der Aufnahme.

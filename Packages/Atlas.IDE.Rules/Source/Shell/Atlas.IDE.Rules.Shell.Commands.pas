@@ -4,7 +4,7 @@
 /// als Methodenreferenz bekommt: Baseline des Projekts aktualisieren (#97, Atlas.IDE.Rules.Shell.BaselineUpdate),
 /// Compilermeldungen in die Baseline (#530), Eigenschaftsregeln anwenden (#309,
 /// Atlas.IDE.Rules.DfmRules.Hosting.Apply) und den Assistenten „Eigene Prüfregel“ (#1821,
-/// Atlas.IDE.Rules.CustomRule.Command), auch in Datei › Neu › Weitere, „Regel daraus …“ (#2609,
+/// Atlas.IDE.Rules.CustomRule.Providers.Command), auch in Datei › Neu › Weitere, „Regel daraus …“ (#2609,
 /// Atlas.IDE.Rules.Shell.RuleFromExample), auch im Kontextmenü des Editors, und die Ansicht „Baseline“ (#2606,
 /// Atlas.IDE.Rules.Shell.BaselineViewServices; Atlas-Menü, Ansicht und Palette).</remarks>
 unit Atlas.IDE.Rules.Shell.Commands;
@@ -37,7 +37,8 @@ uses
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Rules.DfmRules.Hosting.Apply,
-  Atlas.IDE.Rules.CustomRule.Command,
+  Atlas.IDE.Rules.CustomRule.Contract,
+  Atlas.IDE.Rules.CustomRule.Providers.Command,
   Atlas.IDE.Rules.Adapters.Module,
   Atlas.IDE.Rules.Shell.BaselineUpdate,
   Atlas.IDE.Rules.Shell.RuleFromExample,
@@ -103,8 +104,11 @@ end;
 { Eigene Prüfregel (#1821) }
 
 procedure NewCustomRule;
+var
+  mCommand: IAtlasCustomRuleCommand;
 begin
-  TAtlasCustomRuleCommand.Run(TAtlasRulesServices.CustomRule);
+  mCommand := TAtlasCustomRuleCommand.Create;
+  mCommand.Run(TAtlasRulesServices.CustomRule);
 end;
 
 { Ansicht „Baseline“ (#2606) }

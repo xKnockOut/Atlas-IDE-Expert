@@ -59,7 +59,7 @@ implementation
 uses
   System.SysUtils,
   Rules.Contract,
-  Rules.Builtin,
+  Rules.Internals.Builtin,
   Rules.Internals.Builtin.TypeKinds,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.SymbolIndex,

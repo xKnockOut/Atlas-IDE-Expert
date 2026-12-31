@@ -56,7 +56,7 @@ uses
   Atlas.IDE.Base.Adapters.RegistryStore,
   Atlas.ToolsApi.Editor.Surfaces,
   Atlas.IDE.Base.Adapters.EditSurface,
-  Atlas.IDE.Base.Commands.Hosting.PaletteRegistry,
+  Atlas.IDE.Base.Adapters.CommandRegistry,
   Atlas.IDE.Base.Adapters.StatusFieldSurface,
   Atlas.IDE.Base.Shell.Composition.ProblemsAdapters,
   Atlas.IDE.Base.Shell.Composition.BaseContracts,
@@ -105,7 +105,11 @@ end;
 
 function PaletteRegistry(APalette: TAtlasIdePalette): IAtlasCommandRegistry;
 begin
-  Result := TAtlasPaletteCommandRegistry.Create(APalette);
+  Result := TAtlasPaletteCommandRegistry.Create(
+    procedure(const AId, ACaption, ADescription: string; const AProc: TProc; const AVisible: TFunc<Boolean>)
+    begin
+      APalette.RegisterCommand(AId, ACaption, ADescription, AProc, AVisible);
+    end);
 end;
 
 function NewStatusField(const ARegistry: IAtlasStatusRegistry): TAtlasStatusFieldFlow;

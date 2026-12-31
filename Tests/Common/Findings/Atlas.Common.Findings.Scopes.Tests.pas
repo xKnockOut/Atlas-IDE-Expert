@@ -31,6 +31,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Common.Findings.Contract.Scopes,
   Atlas.Common.Findings.Scopes;
 
 const
@@ -62,7 +63,7 @@ procedure TFindingScopesTests.MethodHasQualifiedName;
 var
   mScopes: TFindingScopes;
 begin
-  mScopes := TFindingScopes.FromText(cUnitText);
+  mScopes := TFindingScopeReader.FromText(cUnitText);
   Assert.AreEqual('TFoo.Bar', mScopes.At(4));
   Assert.AreEqual('TFoo.Bar', mScopes.At(10));
   Assert.AreEqual('TFoo.Bar', mScopes.At(11));
@@ -71,14 +72,14 @@ end;
 
 procedure TFindingScopesTests.NestedRoutineAppendsName;
 begin
-  Assert.AreEqual('TFoo.Bar.Lokal', TFindingScopes.FromText(cUnitText).At(7));
+  Assert.AreEqual('TFoo.Bar.Lokal', TFindingScopeReader.FromText(cUnitText).At(7));
 end;
 
 procedure TFindingScopesTests.OutsideRoutineIsSection;
 var
   mScopes: TFindingScopes;
 begin
-  mScopes := TFindingScopes.FromText(cUnitText);
+  mScopes := TFindingScopeReader.FromText(cUnitText);
   Assert.AreEqual('unit', mScopes.At(0));
   Assert.AreEqual('interface', mScopes.At(2));
   Assert.AreEqual('implementation', mScopes.At(3));
@@ -99,7 +100,7 @@ const
 var
   mScopes: TFindingScopes;
 begin
-  mScopes := TFindingScopes.FromText(cText);
+  mScopes := TFindingScopeReader.FromText(cText);
   Assert.AreEqual('Hilfe', mScopes.At(2));
   Assert.AreEqual('program', mScopes.At(5));
 end;
@@ -109,7 +110,7 @@ var
   mScopes: TFindingScopes;
 begin
   // "procedure Frei;" im interface hat keinen Rumpf.
-  mScopes := TFindingScopes.FromText(cUnitText);
+  mScopes := TFindingScopeReader.FromText(cUnitText);
   Assert.AreEqual(3, mScopes.RoutineCount);
   Assert.AreEqual('interface', mScopes.At(2));
 end;
@@ -118,7 +119,7 @@ procedure TFindingScopesTests.HeaderLineAndHasRoutine;
 var
   mScopes: TFindingScopes;
 begin
-  mScopes := TFindingScopes.FromText(cUnitText);
+  mScopes := TFindingScopeReader.FromText(cUnitText);
   Assert.AreEqual(4, mScopes.HeaderLine(10));
   Assert.AreEqual(5, mScopes.HeaderLine(7));
   Assert.AreEqual(-1, mScopes.HeaderLine(16));
@@ -131,7 +132,7 @@ procedure TFindingScopesTests.EmptyWithoutTree;
 var
   mScopes: TFindingScopes;
 begin
-  mScopes := TFindingScopes.FromTree(nil);
+  mScopes := TFindingScopeReader.FromTree(nil);
   Assert.AreEqual('', mScopes.At(0));
   Assert.AreEqual(0, mScopes.RoutineCount);
   Assert.AreEqual(-1, mScopes.HeaderLine(0));

@@ -33,7 +33,7 @@ uses
 
 type
   /// <summary>Die Composition gibt die Palette frei; als IAtlasCommandRegistry reicht sie
-  /// Atlas.IDE.Base.Commands.Hosting.PaletteRegistry weiter.</summary>
+  /// Atlas.IDE.Base.Adapters.CommandRegistry weiter.</summary>
   TAtlasIdePalette = class
   private type
     TBinding = class(TNotifierObject, IOTAKeyboardBinding)

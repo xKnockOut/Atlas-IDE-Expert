@@ -70,7 +70,7 @@ uses
   Atlas.Common.Configuration.Parser,
   Atlas.Common.Metrics.Contract,
   Rules.Contract,
-  Rules.Builtin,
+  Rules.Internals.Builtin,
   Rules.Internals.Builtin.Metrics,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.Parser,

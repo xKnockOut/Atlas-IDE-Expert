@@ -11,8 +11,8 @@ interface
 uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Logging.Contract,
+  Atlas.Common.JsonRpc.Contract.Commands,
   Core.RuntimeFiles,
-  Lsp.Adapters.Commands,
   Shell.Composition.Workspaces;
 
 type
@@ -23,8 +23,8 @@ type
     /// <summary>Einstellungen des Arbeitsbereichs zu AProject; ohne Arbeitsbereich die Vorgaben.</summary>
     class function SettingsOf(AWorkspaces: TShellWorkspaceRegistry; const AProject: string): TServerSettings;
       static;
-    /// <summary>Meldet den Befehl an; ins Log nur Zahlen, keine Pfade.</summary>
-    class procedure Attach(ACommands: TLspCommands; AWorkspaces: TShellWorkspaceRegistry; const ALogger: ILogger);
+    /// <summary>Befehl zum Anmelden; ins Log nur Zahlen, keine Pfade.</summary>
+    class function NewFeature(AWorkspaces: TShellWorkspaceRegistry; const ALogger: ILogger): IServerCommandFeature;
       static;
   end;
 
@@ -33,7 +33,6 @@ implementation
 uses
   System.SysUtils,
   System.JSON,
-  System.Diagnostics,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Localization.Texts,
   Atlas.Common.RuntimeFiles.Contract,
@@ -41,8 +40,9 @@ uses
   Adapters.RuntimeFiles.Environment,
   Core.Workspace,
   Lsp.Contract,
-  Lsp.RuntimeFiles,
-  Shell.Composition.Platform;
+  Lsp.Adapters.RuntimeFiles,
+  Shell.Composition.Platform,
+  Shell.Composition.CommandLog;
 
 {$SCOPEDENUMS ON}
 
@@ -62,6 +62,12 @@ begin
     begin
       Result := TRuntimeFilesEnvironment.Search(APlatform);
     end;
+end;
+
+/// <summary>Protokollzeile: nur eine Zahl, keine Pfade, keine Dateinamen.</summary>
+function DoneLine(AAnswer: TJSONObject; AElapsedMs: Int64): string;
+begin
+  Result := cTexts[TRuntimeFilesHostText.Done].Fmt([AElapsedMs]);
 end;
 
 { TShellRuntimeFiles }
@@ -106,25 +112,11 @@ begin
   Result.Search := SearchFunc();
 end;
 
-class procedure TShellRuntimeFiles.Attach(ACommands: TLspCommands; AWorkspaces: TShellWorkspaceRegistry;
-  const ALogger: ILogger);
-var
-  mFiles: ILspRuntimeFiles;
-  mLogger: ILogger;
+class function TShellRuntimeFiles.NewFeature(AWorkspaces: TShellWorkspaceRegistry;
+  const ALogger: ILogger): IServerCommandFeature;
 begin
-  mLogger := ALogger;
-  // Erst in eine Interface-Variable: direkt an den Aufruf übergeben würde nie freigegeben.
-  mFiles := FilesOf(AWorkspaces);
-  ACommands.Register(TLspRuntimeFiles.cCommand,
-    function(const AArguments: TJSONArray): TJSONValue
-    var
-      mWatch: TStopwatch;
-    begin
-      mWatch := TStopwatch.StartNew;
-      Result := TLspRuntimeFiles.Execute(mFiles, AArguments);
-      // Nur eine Zahl ins Log: keine Pfade, keine Dateinamen.
-      mLogger.Info(cTexts[TRuntimeFilesHostText.Done].Fmt([mWatch.ElapsedMilliseconds]));
-    end);
+  Result := TShellLoggedFeature.Create(TLspRuntimeFiles.Create(FilesOf(AWorkspaces)), TLspRuntimeFiles.cCommand,
+    ALogger, DoneLine);
 end;
 
 end.

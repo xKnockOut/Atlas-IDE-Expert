@@ -78,13 +78,13 @@ uses
   Editing.SafeDelete.Protocol,
   Editing.TypeAlias.Protocol,
   Editing.DisableWarning.Protocol,
-  Lsp.StepFilter,
-  Lsp.MethodBreakpoints,
+  Lsp.Internals.StepFilter,
+  Lsp.Internals.MethodBreakpoints,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Index.Extractor,
   Editing.UnitRename.Protocol,
   Editing.RaiseVisibility.Protocol,
-  Lsp.Profiler,
+  Lsp.Providers.Profiler,
   Shell.Composition.Profiler,
   Shell.Composition.Refactorings.TestSupport;
 

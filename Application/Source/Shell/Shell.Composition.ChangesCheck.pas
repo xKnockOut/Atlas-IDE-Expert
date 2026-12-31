@@ -2,7 +2,8 @@
 /// (#2585).</summary>
 /// <remarks>
 /// Verbindet den Ablauf (Core.ChangesCheck) mit den Regeln und dem Zugriff auf git und svn von --check, den offenen
-/// Dokumenten und dem Prüfkontext des Servers (Index und Projekt je Datei) und meldet den Befehl an (Lsp.ChangesCheck).
+/// Dokumenten und dem Prüfkontext des Servers (Index und Projekt je Datei) und meldet den Befehl an
+/// (Lsp.Adapters.ChangesCheck).
 /// Er läuft in der Reihenfolge der Nachrichten: Zwischen zwei Scheiben kommen Tippen und Anfragen des Editors dran, und
 /// ein Lauf braucht keine Sperre; auf git und svn wartet eine Scheibe höchstens bis zu ihrer Zeitgrenze. Ins Log
 /// kommen nur Zahlen, keine Pfade.</remarks>
@@ -15,13 +16,11 @@ uses
   System.JSON,
   Atlas.Common.Checks.Contract.Changes,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Logging.Contract,
-  Rules.CheckContext,
+  Atlas.Common.JsonRpc.Contract.Commands,
+  Rules.Contract.CheckContext,
   Core.ChangesCheck,
-  Core.ChangesCheck.Run,
-  Lsp.ChangesCheck,
-  Lsp.Adapters.Commands;
+  Core.ChangesCheck.Run;
 
 type
   /// <summary>Was die Prüfung der Änderungen von der Komposition braucht.</summary>
@@ -40,11 +39,10 @@ type
   private
     FServices: TShellChangesCheckServices;
     FCheck: TCoreChangesCheck;
-    FCommand: TLspChangesCheck;
+    /// <summary>Befehl atlas.server.checkChanges mit einer Zeile im Log.</summary>
+    FCommand: IServerCommandFeature;
     /// <summary>Dienste für den Ablauf.</summary>
     function CheckServices: TChangesCheckServices;
-    /// <summary>Befehl atlas.server.checkChanges mit einer Zeile im Log.</summary>
-    function Run(const AArguments: TJSONArray; const ACancellation: IJsonRpcCancellationToken): TJSONValue;
   public
     /// <summary>Prüfung mit den Diensten AServices, ohne Läufe.</summary>
     constructor Create(const AServices: TShellChangesCheckServices);
@@ -52,20 +50,22 @@ type
     /// <summary>Texte der offenen Dokumente ADocuments.</summary>
     class function TextsOf(const ADocuments: IDocumentStore): TArray<TChangesCheckText>; static;
     /// <summary>Meldet den Befehl an.</summary>
-    procedure RegisterCommand(ACommands: TLspCommands);
+    procedure RegisterCommand(const ACommands: IServerCommandRegistrar);
   end;
 
 implementation
 
 uses
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
-  System.Diagnostics,
   Atlas.Common.Checks.Contract,
   Atlas.Common.Documents.Uris,
   Atlas.Text.Json,
+  Atlas.Common.JsonRpc.Contract,
   Core.VersionControlChanges,
   Shell.Composition.LinterRules,
-  Shell.Composition.Platform;
+  Shell.Composition.Platform,
+  Shell.Composition.CommandLog,
+  Lsp.Adapters.ChangesCheck;
 
 /// <summary>Zeile fürs Log zur Antwort AAnswer nach AElapsedMs.</summary>
 function LogLineOf(AAnswer: TJSONObject; AElapsedMs: Int64): string;
@@ -98,17 +98,17 @@ begin
   inherited Create;
   FServices := AServices;
   FCheck := TCoreChangesCheck.Create(CheckServices);
-  FCommand := TLspChangesCheck.Create(
+  FCommand := TShellLoggedFeature.Create(TLspChangesCheck.Create(
     function(const ARequest: TChangesCheckRequest; const ACancellation: IJsonRpcCancellationToken):
       TChangesCheckAnswer
     begin
       Result := FCheck.Check(ARequest, ACancellation);
-    end);
+    end), TLspChangesCheck.cCommand, AServices.Logger, LogLineOf);
 end;
 
 destructor TShellChangesCheck.Destroy;
 begin
-  FreeAndNil(FCommand);
+  FCommand := nil;
   FreeAndNil(FCheck);
   inherited Destroy;
 end;
@@ -161,19 +161,9 @@ begin
   Result.IndexPending := FServices.IndexPending;
 end;
 
-function TShellChangesCheck.Run(const AArguments: TJSONArray;
-  const ACancellation: IJsonRpcCancellationToken): TJSONValue;
-var
-  mWatch: TStopwatch;
+procedure TShellChangesCheck.RegisterCommand(const ACommands: IServerCommandRegistrar);
 begin
-  mWatch := TStopwatch.StartNew;
-  Result := FCommand.Execute(AArguments, ACancellation);
-  FServices.Logger.Info(LogLineOf(TJsonRead.AsObject(Result), mWatch.ElapsedMilliseconds));
-end;
-
-procedure TShellChangesCheck.RegisterCommand(ACommands: TLspCommands);
-begin
-  ACommands.RegisterCancellable(TLspChangesCheck.cCommand, Run);
+  FCommand.RegisterCommands(ACommands);
 end;
 
 end.

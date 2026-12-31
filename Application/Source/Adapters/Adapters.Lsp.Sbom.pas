@@ -1,7 +1,8 @@
 ﻿/// <summary>Adapter zwischen atlas.server.sbom und dem Host: Stückliste wie --sbom mit den Befunden an den
 /// Bibliotheken.</summary>
 /// <remarks>
-/// Host-Adapter zwischen dem Befehl atlas.server.sbom (Lsp.ProjectSbom, #3617) und dem Host: bildet die Stückliste wie
+/// Host-Adapter zwischen dem Befehl atlas.server.sbom (Lsp.Internals.ProjectSbom, #3617) und dem Host: bildet die
+/// Stückliste wie
 /// --sbom (TCoreSbom) mit den Einstellungen des geladenen Projekts und sucht die Befunde an den Bibliotheken
 /// (Atlas.Common.Sbom.Problems) nach sbom.licenses.deny und .review. Verlangt der Auftrag es (vor dem Build), kommen
 /// mit sbom.vulnerabilities osv die Befunde des Abgleichs mit OSV.dev dazu (#3616); beim Schreiben und für das Fenster
@@ -23,7 +24,8 @@ type
 
   TLspSbomAdapter = class
   public
-    /// <summary>Der Läufer für Lsp.ProjectSbom; ASettings liefert die Einstellungen je Projekt, AHost den Host der
+    /// <summary>Der Läufer für Lsp.Internals.ProjectSbom; ASettings liefert die Einstellungen je Projekt, AHost den
+    /// Host der
     /// Stückliste (Delphi-Installation, Dateizugriff).</summary>
     class function Runner(const ASettings: TLspSbomSettingsFunc; const AHost: TFunc<TCoreSbomHost>): TLspSbomRunner;
       static;

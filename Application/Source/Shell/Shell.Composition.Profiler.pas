@@ -2,7 +2,7 @@
 /// <remarks>
 /// Internals-Rolle Shell: Befehle des Stichproben-Profilers (#2057) atlas.server.profilerStart, …Status und …Stop.
 /// Gemessen wird im Server, weil er unter Windows ein 64-Bit-Prozess ist (Prober aus Framework.Server); die Läufe liegen
-/// im Cache unter profiles, wo auch get_profile sie liest. Logik in Lsp.Profiler. Den gemessenen Prozess
+/// im Cache unter profiles, wo auch get_profile sie liest. Logik in Lsp.Providers.Profiler. Den gemessenen Prozess
 /// meldet der Teil an die Statusdatei (AtlasMonitor warnt dann vor dem Beenden); StopRun hält den Lauf beim Ende des
 /// Servers an.</remarks>
 unit Shell.Composition.Profiler;
@@ -13,17 +13,16 @@ uses
   System.JSON,
   Atlas.Common.Documents.Contract,
   Lsp.Adapters.Commands,
-  Lsp.Profiler,
+  Lsp.Contract.Profiler,
   Shell.Composition.Refactorings.Services;
 
 type
   TShellProfiler = class(TShellRefactoringPart)
   private
-    FProfiler: TLspProfiler;
+    FProfiler: ILspProfiler;
   public
     /// <summary>Profiler-Befehle mit den Diensten AServices.</summary>
     constructor Create(const AServices: TShellRefactoringServices);
-    destructor Destroy; override;
     procedure Register(ACommands: TLspCommands); override;
     function Actions(const AUri: string; const ARange: TTextRange): TArray<TJSONObject>; override;
     /// <summary>Laufenden Lauf anhalten und schreiben (Ende des Servers); ein Fehler beim Schreiben landet im Log.
@@ -39,7 +38,8 @@ uses
   Atlas.Common.Diagnostics.ServerActivity,
   Atlas.Common.Profiling.Contract,
   Atlas.Text.Profile,
-  Shell.Composition.Platform;
+  Shell.Composition.Platform,
+  Lsp.Providers.Profiler;
 
 { TShellProfiler }
 
@@ -50,23 +50,16 @@ begin
     function: IAtlasProfileSampler
     begin
       Result := TShellPlatformAdapters.ProfileSampler;
-    end, TAtlasProfileStore.Folder(TIndexCacheDirectory.DefaultRoot));
-  FProfiler.OnProcessChange :=
+    end, TAtlasProfileStore.Folder(TIndexCacheDirectory.DefaultRoot),
     procedure(AProcessId: Cardinal)
     begin
       TServerActivity.Shared.SetProfiledProcess(AProcessId);
-    end;
-end;
-
-destructor TShellProfiler.Destroy;
-begin
-  FreeAndNil(FProfiler);
-  inherited;
+    end);
 end;
 
 procedure TShellProfiler.Register(ACommands: TLspCommands);
 begin
-  FProfiler.Register(ACommands);
+  FProfiler.RegisterCommands(ACommands);
 end;
 
 procedure TShellProfiler.StopRun;

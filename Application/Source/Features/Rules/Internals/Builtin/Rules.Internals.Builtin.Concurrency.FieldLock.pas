@@ -1,7 +1,7 @@
 ﻿/// <summary>Regel field-lock-inconsistent: Feld mal unter einer Sperre, mal ohne sie geschrieben bzw. gelesen.
 /// </summary>
 /// <remarks>
-/// Prüfregel field-lock-inconsistent (#3920; Teil von Rules.Builtin.Concurrency, dort registriert): Ein Feld wird in
+/// Prüfregel field-lock-inconsistent (#3920; Teil von Rules.Internals.Builtin.Concurrency, dort registriert): Ein Feld wird in
 /// Methoden seiner Klasse an mindestens zwei Stellen unter derselben Sperre geschrieben, an einer anderen Stelle aber
 /// ohne Sperre. Gemeldet wird die ungeschützte Stelle. Hat das Feld einen Referenztyp, zählt auch eine ungeschützte
 /// Lesestelle: ein anderer Thread kann das Objekt, den String oder das Array dazwischen ersetzen oder freigeben.

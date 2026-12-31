@@ -49,7 +49,7 @@ uses
   Rules.Contract,
   Rules.Internals.Builtin.XmlDoc.Inherit,
   Atlas.Tests.RuleAssert,
-  Rules.Profiles,
+  Rules.Internals.Profiles,
   Atlas.Tests.TextEdits,
   Atlas.Common.Findings.Contract;
 

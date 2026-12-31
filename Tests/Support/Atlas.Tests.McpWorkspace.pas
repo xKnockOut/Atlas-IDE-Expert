@@ -40,6 +40,8 @@ type
     function Index: ISymbolIndex;
     function EnsureUnit(const AUnitName: string): Boolean;
     function UnitLoader: TEnsureUnitFunc;
+    function DefinesOf(const AFileName: string): TArray<string>;
+    function IncludePaths: TArray<string>;
     function CheckSource(const AFileName: string): TPascalSource;
     function Queries: ICodeQueries;
     function UnitLookup: IUnitLookup;
@@ -136,6 +138,16 @@ begin
 end;
 
 function TFakeMcpWorkspace.UnitLoader: TEnsureUnitFunc;
+begin
+  Result := nil;
+end;
+
+function TFakeMcpWorkspace.DefinesOf(const AFileName: string): TArray<string>;
+begin
+  Result := nil;
+end;
+
+function TFakeMcpWorkspace.IncludePaths: TArray<string>;
 begin
   Result := nil;
 end;

@@ -89,7 +89,7 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Configuration.Parser,
   Rules.Contract,
-  Rules.Builtin,
+  Rules.Internals.Builtin,
   Rules.Internals.Builtin.Directives,
   Rules.Internals.Builtin.Directives.WarningsDisabled,
   Rules.Internals.Builtin.Directives.Unbalanced,

@@ -9,7 +9,7 @@ uses
   DUnitX.TestFramework,
   Atlas.Common.Index.Contract,
   Atlas.Common.Semantics.NameResolver,
-  Lsp.Completion,
+  Lsp.Adapters.Completion,
   Atlas.Common.Completion.Contract;
 
 type
@@ -55,7 +55,7 @@ type
 implementation
 
 uses
-  Lsp.Completion.Lists,
+  Lsp.Internals.Completion.Lists,
   System.SysUtils,
   System.JSON,
   System.Generics.Collections,
@@ -70,7 +70,8 @@ uses
   Atlas.Common.Completion.Request,
   Lsp.Internals.CompletionGenerics,
   Lsp.Internals.CompletionJson,
-  Lsp.SignatureHelp,
+  Lsp.Adapters.SignatureHelp,
+  Lsp.Internals.SignatureHelp,
   Atlas.Tests.SourceText;
 
 const
@@ -444,7 +445,7 @@ begin
     '  Kunden.Add(|);', []), mPosition);
   mTree := TPascalParser.Parse(mText);
   try
-    mHelp := TLspSignatureHelp.HelpAt(TSignatureHelpRequest.Create(FResolver, FIndex, mTree, mText, cHauptFile,
+    mHelp := TSignatureHelps.HelpAt(TSignatureHelpRequest.Create(FResolver, FIndex, mTree, mText, cHauptFile,
       function(const AFileName: string; out AText: string): Boolean
       begin
         AText := cUnitListen;

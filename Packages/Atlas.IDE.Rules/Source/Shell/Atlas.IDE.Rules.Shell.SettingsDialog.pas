@@ -10,7 +10,7 @@
 /// als „(global: …)“. Geändert wird je Regel nur ihr Wert in der Datei. Die
 /// Prüfregeln stehen nur hier (Projekt und „Weitere globale Einstellungen“),
 /// nicht in Tools › Optionen. Den Dialog öffnet Base über
-/// IAtlasSettingsDialogProvider (Atlas.IDE.Rules.Shell.DialogProvider).</remarks>
+/// IAtlasSettingsDialogProvider (Atlas.IDE.Rules.Adapters.DialogProvider).</remarks>
 unit Atlas.IDE.Rules.Shell.SettingsDialog;
 
 interface
@@ -87,7 +87,6 @@ uses
   Vcl.Controls,
   Vcl.StdCtrls,
   Vcl.Graphics,
-  Atlas.IDE.Rules.RuleEditor.Table,
   Atlas.IDE.Rules.RuleEditor.Providers.Table,
   Atlas.IDE.Rules.Shell.RuleConflicts,
   Atlas.IDE.Rules.Shell.RulePreview,
@@ -101,6 +100,12 @@ const
   cTitleRow = 24;
   cEditorHeight = 400;
   cRightRoom = 5 * cGap;
+
+/// <summary>Logik der Regeltabelle.</summary>
+function RuleTable: IAtlasRuleTable;
+begin
+  Result := TAtlasRuleTableProvider.Create;
+end;
 
 { TAtlasRulesSettingsDialog }
 
@@ -189,7 +194,7 @@ begin
   // Regel-Editor (#909); er braucht für Tabelle und Auswahllisten ein Fenster. Mit AGroup nur diese Gruppe mit
   // ihrem Hauptschalter.
   FRuleEditor := TAtlasRulesEditor.Create(FBox);
-  FRuleEditor.Table := TAtlasRuleTableProvider.Create;
+  FRuleEditor.Table := RuleTable;
   FRuleEditor.Parent := FBox;
   FRuleEditor.SetBounds(FBox.ScaleValue(cGap * 2), ATop, FBox.ClientWidth - FBox.ScaleValue(cRightRoom),
     FBox.ScaleValue(cEditorHeight));
@@ -228,7 +233,7 @@ var
   mRow: TAtlasRuleRow;
 begin
   Result := False;
-  for mRow in TAtlasRuleTable.Rows(FCatalog, FRulesJson, FGlobalRulesJson) do
+  for mRow in RuleTable.Rows(FCatalog, FRulesJson, FGlobalRulesJson) do
   begin
     if SameText(mRow.Id, AId) then
     begin
@@ -246,7 +251,7 @@ begin
   begin
     Exit;
   end;
-  for mRow in TAtlasRuleTable.Rows(FCatalog, FRulesJson, FGlobalRulesJson) do
+  for mRow in RuleTable.Rows(FCatalog, FRulesJson, FGlobalRulesJson) do
   begin
     if SameText(mRow.Id, AId) then
     begin
@@ -265,7 +270,7 @@ var
   mChange: TPair<string, string>;
 begin
   // Nur die geänderten Regeln in die Datei: Kommentare und andere Regeln bleiben.
-  for mChange in TAtlasRuleTable.Changes(FRulesJson, AUpdated) do
+  for mChange in RuleTable.Changes(FRulesJson, AUpdated) do
   begin
     FModel.SetPath(mChange.Key, mChange.Value);
   end;
@@ -366,7 +371,7 @@ begin
   Result := HasRule(AId);
   if Result then
   begin
-    ApplyRules(TAtlasRuleTable.WithSeverity(FRulesJson, AId, ASeverity));
+    ApplyRules(RuleTable.WithSeverity(FRulesJson, AId, ASeverity));
   end;
 end;
 

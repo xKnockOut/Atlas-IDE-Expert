@@ -148,7 +148,8 @@ uses
   Atlas.Text.Locked,
   Atlas.Text.PathKeys,
   Atlas.Common.Architecture.Settings,
-  Atlas.Common.Hotspots.Settings;
+  Atlas.Common.Hotspots.Settings,
+  Atlas.Common.Architecture.Contract;
 
 {$SCOPEDENUMS ON}
 

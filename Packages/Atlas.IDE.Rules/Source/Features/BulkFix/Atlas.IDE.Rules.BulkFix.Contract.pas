@@ -1,8 +1,8 @@
 ﻿/// <summary>Vertrag der Sammelkorrektur zwischen Dialog und Vorschau.</summary>
 /// <remarks>
 /// Vertrag der Sammelkorrektur (#1352): eine Datei der Vorschau und IAtlasBulkFixPreview, über die der Dialog
-/// (Atlas.IDE.Rules.BulkFix.Hosting.Dialog) die Vorschau (Atlas.IDE.Rules.BulkFix.Preview) liest und die Auswahl
-/// setzt. Die Änderungen selbst (WorkspaceEdit) behält die Vorschau.</remarks>
+/// (Atlas.IDE.Rules.BulkFix.Hosting.Dialog) die Vorschau (Atlas.IDE.Rules.BulkFix.Internals.Preview) liest und die
+/// Auswahl setzt. Die Änderungen selbst (WorkspaceEdit) behält die Vorschau.</remarks>
 unit Atlas.IDE.Rules.BulkFix.Contract;
 
 interface

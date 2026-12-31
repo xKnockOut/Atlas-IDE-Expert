@@ -108,21 +108,20 @@ uses
   Atlas.Plugin.Status.Registry,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Editor.WorkspacePlan,
-  Atlas.Plugin.Setup.Checklist,
   Atlas.IDE.Base.Core.Settings,
   Atlas.ToolsApi.CodeEdits.Rename,
   Atlas.ToolsApi.Undo.Changes,
   Atlas.IDE.Base.Commands.Hosting.ProjectMenu,
   Atlas.ToolsApi.Problems.Service,
   Atlas.IDE.Base.Shell.Composition.HostAdapters,
+  Atlas.IDE.Base.Adapters.SetupEnvironment,
   Atlas.IDE.Base.Shell.Composition.SetupAdapters,
   Atlas.IDE.Base.Shell.Composition.Session,
   Atlas.IDE.Base.Shell.Composition.Status,
   Atlas.IDE.Base.Shell.Composition.DiagnosticsAccess,
   Atlas.IDE.Base.Core.Session.Paths,
   Atlas.IDE.Base.Core.Host,
-  Atlas.Plugin.Commands.Contract,
-  Atlas.Plugin.Setup.Contract;
+  Atlas.Plugin.Commands.Contract;
 
 const
   /// <summary>Zeitlimit eines Serverbefehls aus dem Menü ohne Antwortverarbeitung.</summary>
@@ -304,9 +303,6 @@ end;
 procedure StartSetup;
 var
   mHooks: TAtlasSetupHooks;
-  mForgetKeys: TProc;
-  mSnapshot: TAtlasSetupSnapshot;
-  mEnvironment: IAtlasSetupEnvironment;
 begin
   mHooks.ServerInfo := ServerInfo;
   mHooks.Indexing := ServerIndexing;
@@ -317,9 +313,7 @@ begin
   mHooks.RunServerCommand := RunParallelCommand;
   mHooks.ServerPath := ServerPath;
   mHooks.DefaultServerPath := TAtlasCodeInsightPaths.DefaultServerPath;
-  mEnvironment := SetupEnvironment(mHooks, mForgetKeys, mSnapshot);
-  SetupInstance := TAtlasIdeSetupChecklist.Create(TAtlasStatusRegistry.Default, mEnvironment, mSnapshot,
-    mForgetKeys);
+  SetupInstance := NewSetupChecklist(mHooks);
 end;
 
 procedure StopSetup;

@@ -31,6 +31,18 @@ type
     class function ShortType(const ATypeText, AUnit: string; AUses: TList<string>): string; static;
   end;
 
+  /// <summary>Pfade der Ersatz-Units der IDE; sie liegen nicht auf der Platte.</summary>
+  TIdeUnitPaths = class
+  public const
+    /// <summary>Anfang der Pfade der Ersatz-Units.</summary>
+    cPrefix = 'atlas-ide:';
+  public
+    /// <summary>Pfad der Ersatz-Unit AUnit.</summary>
+    class function PathOf(const AUnit: string): string; static;
+    /// <summary>Gehört AFileName zu einer Ersatz-Unit?</summary>
+    class function IsIdePath(const AFileName: string): Boolean; static;
+  end;
+
 implementation
 
 uses
@@ -409,6 +421,18 @@ begin
     mWriter.Uses_.Free;
     mWriter.Text.Free;
   end;
+end;
+
+{ TIdeUnitPaths }
+
+class function TIdeUnitPaths.PathOf(const AUnit: string): string;
+begin
+  Result := cPrefix + AUnit + '.pas';
+end;
+
+class function TIdeUnitPaths.IsIdePath(const AFileName: string): Boolean;
+begin
+  Result := AFileName.StartsWith(cPrefix, True);
 end;
 
 end.

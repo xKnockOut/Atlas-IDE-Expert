@@ -53,7 +53,8 @@ uses
   Atlas.Common.Architecture.Layout,
   Atlas.Common.Architecture.Report,
   Atlas.Common.Architecture.Snapshot,
-  Atlas.Common.Architecture.UsesGraph.Tests;
+  Atlas.Common.Architecture.UsesGraph.Tests,
+  Atlas.Common.Architecture.Contract;
 
 function ArchitectureSampleUnits: TArray<TUnitIndex>;
 begin

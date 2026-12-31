@@ -61,7 +61,7 @@ implementation
 uses
   System.SysUtils,
   Rules.Contract,
-  Rules.Builtin,
+  Rules.Internals.Builtin,
   Rules.Internals.Builtin.ControlWithoutParent,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Configuration.Parser,

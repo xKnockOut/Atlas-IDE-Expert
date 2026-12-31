@@ -13,7 +13,9 @@ uses
   Atlas.Common.Logging.Contract,
   Atlas.Common.JsonRpc.Dispatcher,
   Atlas.Common.Index.Contract,
+  Atlas.Common.JsonRpc.Contract.Commands,
   Lsp.Adapters.Commands,
+  Lsp.Contract.Editor,
   Core.Workspace,
   Shell.Composition.Contract,
   Shell.Composition.Core,
@@ -36,6 +38,8 @@ type
     Status: TShellStatusServices;
     Server: TShellServerCommandServices;
     Editor: TShellEditorCommandServices;
+    /// <summary>Schreibt einen resourcestring in eine andere Unit (#473); über den Host der Schnellbefehle.</summary>
+    ResourceStringWrite: TLspResourceStringWrite;
     UnitSearch: TShellUnitSearchServices;
     /// <summary>Speicher und Neumeldung der Diagnosen aus Laufzeitberichten (#74).</summary>
     RuntimeReport: TShellRuntimeReportServices;
@@ -50,6 +54,8 @@ type
     FEditing: TShellEditing;
     FServices: TShellCommandAreaServices;
     FCommands: TLspCommands;
+    /// <summary>Features aus RegisterHostFeatures; die Anmeldung hält sie nicht.</summary>
+    FHostFeatures: TArray<IServerCommandFeature>;
     /// <summary>Status (#28, #1356), Prozesse (#62), Fehlerbericht (#108) und Diagnosepaket (#1356).</summary>
     FStatusReports: TShellStatusReports;
     /// <summary>Befehle am Server selbst: Status, Einstellungen, Bau, Index, Build und Projekt wählen.</summary>
@@ -80,15 +86,19 @@ type
     /// <summary>Dienste für die Unit-Suche.</summary>
     function UnitSearchServices: TShellUnitSearchServices;
     /// <summary>Eigenschaftsregeln anwenden in Formularen.</summary>
-    procedure RegisterDfmPropertyRules;
+    function NewDfmPropertyRules: IServerCommandFeature;
     /// <summary>Quelltext einer eigenen Datei; False für RTL, VCL und Bibliotheken.</summary>
     function ReadOwnText(const AFileName: string; out AText: string): Boolean;
     /// <summary>Befehl atlas.server.ruleGaps: Regellücken nach einem Delphi-Bau (#3933).</summary>
-    procedure RegisterRuleGaps;
-    /// <summary>Leckprüfung einrichten (#1880) und Kandidaten zu einem Leckbericht (#1875).</summary>
-    procedure RegisterLeakSetup;
-    /// <summary>Befehl atlas.server.ownership: Wer gibt das frei? (#1877)</summary>
-    procedure RegisterOwnership;
+    function NewRuleGaps: IServerCommandFeature;
+    /// <summary>Befehle am Cursor, zu Eigenschaftsregeln, Regellücken, Lecks, Laufzeitberichten, Laufzeitdateien,
+    /// Größe der exe, Besitz und
+    /// Commit-Nachricht.</summary>
+    procedure RegisterHostFeatures;
+    /// <summary>Befehle am Cursor (Austrittspunkte, Typ eines Ausdrucks, Literale …) zum Anmelden.</summary>
+    function NewEditorFeature: IServerCommandFeature;
+    /// <summary>Befehl atlas.server.ownership zum Anmelden.</summary>
+    function NewOwnership: IServerCommandFeature;
     /// <summary>Befehle der Schnellbefehle: Einordnen, Erzeugen-Menü, Testunit, Unit-Suche.</summary>
     procedure RegisterSlashCommands;
   public
@@ -125,11 +135,12 @@ uses
   Atlas.Common.Index.Scheduler,
   Atlas.Common.Diagnostics.ServerActivity,
   Core.LibraryNames,
-  Rules.CheckContext,
+  Rules.Contract.CheckContext,
   Rules.Contract.Api,
   Rules.Providers.OwnershipReport,
   Lsp.Contract,
-  Lsp.Ownership,
+  Lsp.Adapters.Ownership,
+  Lsp.Adapters.EditorCommands,
   Adapters.Lsp.OwnershipReport,
   Shell.Composition.DfmPropertyRules,
   Shell.Composition.RuleGaps,
@@ -138,10 +149,7 @@ uses
   Shell.Composition.CommitCommands,
   Shell.Composition.Instructions,
   Shell.Composition.RuntimeFiles,
-  Shell.Composition.ExeSize,
-  Lsp.Highlight.Settings,
-  Atlas.Common.Semantics.Hints.Settings,
-  Atlas.Common.Pascal.Contract;
+  Shell.Composition.ExeSize;
 
 /// <summary>Ausführlicher Status von AReports als Funktion für die Aktivität des Servers.</summary>
 function DetailsOf(AReports: TShellStatusReports): TServerDetailsFunc;
@@ -171,13 +179,8 @@ begin
   TServerActivity.Shared.SetDetails(DetailsOf(FStatusReports));
   FServerCommands := TShellServerCommands.Create(ServerServices);
   FServerCommands.RegisterConvertCommand(FCommands);
-  RegisterDfmPropertyRules;
-  RegisterRuleGaps;
-  RegisterLeakSetup;
   TShellInstructions.Attach(FCommands, FCore.Workspaces, FServices.Logger);
-  TShellRuntimeFiles.Attach(FCommands, FCore.Workspaces, FServices.Logger);
-  TShellExeSize.Attach(FCommands, FCore.Workspaces, FServices.Logger);
-  RegisterOwnership;
+  RegisterHostFeatures;
   FCode.TestUnits.RegisterCaseCommands(FCommands);
   FCode.Refactorings.Register(FCommands);
   FCode.CodeActions.RegisterCommands(FCommands);
@@ -185,7 +188,7 @@ begin
   FAnalysis.Overviews.RegisterReportCommands(FCommands);
   FAnalysis.Overviews.RegisterUnitCommands(FCommands);
   FAnalysis.Search.RegisterCommands(FCommands);
-  TShellCommitCommands.Attach(FCommands, FCore.Settings, FServices.Logger);
+  TShellCommitCommands.AttachSplit(FCommands, FCore.Settings);
   FEditorCommands := TShellEditorCommands.Create(EditorServices);
   FEditorCommands.RegisterMarkCommands(FCommands);
   FAnalysis.Baselines.RegisterCommands(FCommands);
@@ -207,6 +210,8 @@ begin
   FreeAndNil(FStatusReports);
   FreeAndNil(FUnitSearch);
   FreeAndNil(FCommands);
+  // Erst nach der Befehlstabelle: Ihre Handler rufen die Features; die letzte Referenz wartet auf laufende Aufträge.
+  FHostFeatures := nil;
   inherited;
 end;
 
@@ -334,23 +339,7 @@ begin
   mCore := FCore;
   Result := FServices.Editor;
   Result.EnsureUnit := mCore.Folders.EnsureUnitFunc();
-  Result.ReadText := ReadText;
   Result.Namespaces := Namespaces;
-  Result.HighlightSettingsFor :=
-    function(const AUri: string): THighlightSettings
-    begin
-      Result := mCore.Settings.Highlight(AUri);
-    end;
-  Result.HintsFor :=
-    function(const AUri: string): THintSettings
-    begin
-      Result := mCore.Settings.Hints(AUri);
-    end;
-  Result.StringLiteralFor :=
-    function(const AUri: string; out AMultiline: Boolean): TStringLiteralSettings
-    begin
-      Result := mCore.Settings.StringLiteral(AUri, AMultiline);
-    end;
   Result.SmartIndentFor :=
     function(const AUri: string; const AEditorOptions: TJSONValue; out AOptions: TSmartIndentOptions): Boolean
     begin
@@ -381,7 +370,7 @@ begin
   Result.ReadText := ReadText;
 end;
 
-procedure TShellCommandArea.RegisterDfmPropertyRules;
+function TShellCommandArea.NewDfmPropertyRules: IServerCommandFeature;
 var
   mServices: TShellDfmPropertyRulesServices;
 begin
@@ -390,7 +379,7 @@ begin
   mServices.Workspaces := FCore.Workspaces;
   mServices.RuleContext := FCore.RuleContext;
   mServices.ReadText := ReadText;
-  TShellDfmPropertyRules.Attach(FCommands, mServices);
+  Result := TShellDfmPropertyRules.NewFeature(mServices);
 end;
 
 function TShellCommandArea.ReadOwnText(const AFileName: string; out AText: string): Boolean;
@@ -405,7 +394,7 @@ begin
   Result := Result and ReadText(AFileName, AText);
 end;
 
-procedure TShellCommandArea.RegisterRuleGaps;
+function TShellCommandArea.NewRuleGaps: IServerCommandFeature;
 var
   mCore: TShellCore;
   mServices: TShellRuleGapServices;
@@ -422,23 +411,59 @@ begin
     end;
   mServices.TrapsFor := FCode.TrapCatalogFunc();
   mServices.StoreFile := TPath.Combine(TIndexCacheDirectory.DefaultRoot, 'regelluecken.json');
-  TShellRuleGaps.Attach(FCommands, mServices);
+  Result := TShellRuleGaps.NewFeature(mServices);
 end;
 
-procedure TShellCommandArea.RegisterLeakSetup;
+procedure TShellCommandArea.RegisterHostFeatures;
 var
   mServices: TShellLeakSetupServices;
+  mFeature: IServerCommandFeature;
 begin
   mServices := Default(TShellLeakSetupServices);
   mServices.Logger := FServices.Logger;
   mServices.Workspaces := FCore.Workspaces;
   mServices.ReadText := ReadText;
-  TShellLeakSetup.Attach(FCommands, mServices);
-  TShellLeakCandidates.Attach(FCommands, mServices);
-  TShellRuntimeReport.Attach(FCommands, mServices, FServices.RuntimeReport);
+  FHostFeatures := TArray<IServerCommandFeature>.Create(
+    NewEditorFeature,
+    NewDfmPropertyRules,
+    NewRuleGaps,
+    TShellLeakSetup.NewFeature(mServices),
+    TShellLeakCandidates.NewFeature(mServices),
+    TShellRuntimeReport.NewFeature(mServices, FServices.RuntimeReport),
+    TShellRuntimeFiles.NewFeature(FCore.Workspaces, FServices.Logger),
+    TShellExeSize.NewFeature(FCore.Workspaces, FServices.Logger),
+    NewOwnership,
+    TShellCommitCommands.NewMessageFeature(FCore.Settings, FServices.Logger));
+  for mFeature in FHostFeatures do
+  begin
+    mFeature.RegisterCommands(FCommands);
+  end;
 end;
 
-procedure TShellCommandArea.RegisterOwnership;
+function TShellCommandArea.NewEditorFeature: IServerCommandFeature;
+var
+  mCore: TShellCore;
+  mServices: TLspEditorCommandServices;
+begin
+  mCore := FCore;
+  mServices := Default(TLspEditorCommandServices);
+  mServices.Base.Logger := FServices.Logger;
+  mServices.Base.Documents := FServices.Editor.Documents;
+  mServices.Base.Index := FServices.Editor.Index;
+  mServices.Base.EnsureUnit := mCore.Folders.EnsureUnitFunc();
+  mServices.Base.Namespaces := Namespaces;
+  mServices.Base.ReadText := ReadText;
+  mServices.SettingsFor := mCore.Settings.SettingsFunc();
+  mServices.LanguageLevelFor :=
+    function(const AUri: string): string
+    begin
+      Result := mCore.FileOptions.LanguageLevelFor(AUri);
+    end;
+  mServices.ResourceStringWrite := FServices.ResourceStringWrite;
+  Result := TLspEditorCommands.Create(mServices);
+end;
+
+function TShellCommandArea.NewOwnership: IServerCommandFeature;
 var
   mCore: TShellCore;
   mInput: TRuleOwnershipInput;
@@ -459,13 +484,12 @@ begin
     end;
   mReport := TRuleOwnershipReport.Create(mInput);
   mLspReport := TLspOwnershipReportAdapter.Wrap(mReport);
-  TLspOwnership.Attach(FCommands, mLspReport);
+  Result := TLspOwnership.Create(mLspReport);
 end;
 
 
 procedure TShellCommandArea.RegisterSlashCommands;
 begin
-  FAnalysis.Baselines.RegisterClassifyCommand(FCommands);
   FEditing.RegisterCommands(FCommands);
   FCode.TestUnits.RegisterCommand(FCommands);
   FUnitSearch := TShellUnitSearch.Create(UnitSearchServices);

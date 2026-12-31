@@ -58,6 +58,7 @@ uses
   System.SysUtils,
   System.IOUtils,
   Atlas.Common.Documents.Contract,
+  Atlas.Common.Findings.Contract.Baseline,
   Atlas.Common.Findings.Baseline,
   Atlas.Common.Findings.BulkFix,
   Atlas.Common.Findings.Contract,
@@ -236,7 +237,7 @@ begin
     Default(TFindingFilter), FixOptions, mRun));
   try
     // Eine der beiden Zahlen ist verschwunden, die sichere Korrektur steht noch.
-    mRun.Add('Src/U.pas', cText, TFindingScopes.FromText(cText), FindingsOf([cSafeRule, 'magic-number'], [5, 5]));
+    mRun.Add('Src/U.pas', cText, TFindingScopeReader.FromText(cText), FindingsOf([cSafeRule, 'magic-number'], [5, 5]));
     Assert.AreEqual(TFindingsOutput.cExitClean, mRun.Finish(FFolder));
   finally
     mRun.Free;
@@ -257,7 +258,7 @@ begin
       Source('Src/U.pas', FindingsOf(['magic-number'], [5]))])), FBaselineFile, Default(TFindingFilter), FixOptions,
     mRun));
   try
-    mRun.Add('Src/U.pas', cText, TFindingScopes.FromText(cText), FindingsOf(['magic-number'], [5]));
+    mRun.Add('Src/U.pas', cText, TFindingScopeReader.FromText(cText), FindingsOf(['magic-number'], [5]));
     mRun.Finish(FFolder);
   finally
     mRun.Free;
@@ -276,7 +277,7 @@ begin
     TRuleBaseline.FromJson(TRuleBaseline.ReplaceCompiler(nil, [Source('Src/U.pas',
       FindingsOf(['w1035', 'h2164'], [5, 9]))]).Json), FBaselineFile, Default(TFindingFilter), FixOptions, mRun));
   try
-    mRun.Add('Src/U.pas', cText, TFindingScopes.FromText(cText), nil);
+    mRun.Add('Src/U.pas', cText, TFindingScopeReader.FromText(cText), nil);
     mRun.Finish(FFolder);
   finally
     mRun.Free;
@@ -299,7 +300,7 @@ begin
     Default(TFindingFilter), FixOptions, mRun));
   try
     // Die Zahl in TFoo.B und die sichere Korrektur sind behoben.
-    mRun.Add('Src/U.pas', cText, TFindingScopes.FromText(cText), FindingsOf(['magic-number'], [5]));
+    mRun.Add('Src/U.pas', cText, TFindingScopeReader.FromText(cText), FindingsOf(['magic-number'], [5]));
     Assert.AreEqual(TFindingsOutput.cExitClean, mRun.Finish(FFolder));
   finally
     mRun.Free;
@@ -307,7 +308,7 @@ begin
   mNew := TRuleBaseline.FromJson(TFile.ReadAllText(FBaselineFile));
   Assert.AreEqual(1, Integer(mNew.Count));
   Assert.AreEqual<TBaselineState>(TBaselineState.Unchanged,
-    mNew.Classify('Src/U.pas', cText, TFindingScopes.FromText(cText), FindingsOf(['magic-number'], [5]))[0].State);
+    mNew.Classify('Src/U.pas', cText, TFindingScopeReader.FromText(cText), FindingsOf(['magic-number'], [5]))[0].State);
 end;
 
 procedure TLinterBaselineRunTests.PruneWithoutAbsentEntriesLeavesTheFile;
@@ -321,7 +322,7 @@ begin
   Assert.IsTrue(TLinterBaselineRun.Start(ReportOptions(FOutput, True), mBaseline, FBaselineFile,
     Default(TFindingFilter), FixOptions, mRun));
   try
-    mRun.Add('Src/U.pas', cText, TFindingScopes.FromText(cText), FindingsOf(['magic-number'], [5]));
+    mRun.Add('Src/U.pas', cText, TFindingScopeReader.FromText(cText), FindingsOf(['magic-number'], [5]));
     mRun.Finish(FFolder);
   finally
     mRun.Free;
@@ -340,7 +341,7 @@ begin
       Source('Src/U.pas', FindingsOf(['magic-number'], [5]))])), FBaselineFile, Default(TFindingFilter), FixOptions,
     mRun));
   try
-    mRun.Add('Src/U.pas', cText, TFindingScopes.FromText(cText), FindingsOf(['magic-number'], [5]));
+    mRun.Add('Src/U.pas', cText, TFindingScopeReader.FromText(cText), FindingsOf(['magic-number'], [5]));
     mRun.Finish(FFolder);
   finally
     mRun.Free;
@@ -360,7 +361,7 @@ begin
     TRuleBaseline.FromJson(TRuleBaseline.Build([Source('Src/GRÖSSE.pas', FindingsOf(['magic-number'], [5]))])),
     FBaselineFile, Default(TFindingFilter), FixOptions, mRun));
   try
-    mRun.Add('Src/Grösse.pas', cText, TFindingScopes.FromText(cText), FindingsOf(['magic-number'], [5]));
+    mRun.Add('Src/Grösse.pas', cText, TFindingScopeReader.FromText(cText), FindingsOf(['magic-number'], [5]));
     mRun.Finish(FFolder);
   finally
     mRun.Free;
@@ -377,7 +378,7 @@ begin
     TRuleBaseline.FromJson(TRuleBaseline.Build([Source('Src/U.pas', FindingsOf(['magic-number', 'magic-number'],
       [5, 9]))])), FBaselineFile, Default(TFindingFilter), FixOptions, mRun));
   try
-    mRun.Add('Src/U.pas', cText, TFindingScopes.FromText(cText), FindingsOf(['magic-number'], [5]));
+    mRun.Add('Src/U.pas', cText, TFindingScopeReader.FromText(cText), FindingsOf(['magic-number'], [5]));
     mRun.Finish(FFolder);
   finally
     mRun.Free;

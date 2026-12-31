@@ -40,7 +40,6 @@ uses
   System.IOUtils,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.SymbolIndex,
-  Atlas.Common.Architecture.UsesGraph,
   Atlas.Common.Architecture.UsesGraph.Tests,
   Atlas.Common.Architecture.UsesService,
   Atlas.Common.Semantics.Impact,
@@ -52,7 +51,8 @@ uses
   Atlas.Tests.McpWorkspace,
   Atlas.Tests.TempFolder,
   Shell.Composition.Platform,
-  Atlas.Common.Testing.Settings;
+  Atlas.Common.Testing.Settings,
+  Atlas.Common.Architecture.Contract;
 
 function PlatformAccess: TCoreVcsAccess;
 begin

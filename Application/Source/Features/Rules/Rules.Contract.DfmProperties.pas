@@ -1,7 +1,7 @@
 ﻿/// <summary>Eigenschaftsregeln für Formulardateien (#309): was dfmPropertyRules je Regel verlangt.</summary>
 /// <remarks>
 /// Contract: Der Prüfkontext (Rules.Contract) reicht die Regeln an die Prüfung weiter; gelesen werden sie in
-/// Rules.DfmProperties.Settings.</remarks>
+/// Rules.Internals.DfmProperties.Settings.</remarks>
 unit Rules.Contract.DfmProperties;
 
 interface

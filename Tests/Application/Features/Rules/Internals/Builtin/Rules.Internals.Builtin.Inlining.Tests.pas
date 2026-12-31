@@ -117,7 +117,7 @@ uses
   Atlas.Common.Index.Extractor,
   Atlas.Common.Pascal.IncludeFiles,
   Rules.Contract,
-  Rules.Builtin,
+  Rules.Internals.Builtin,
   Rules.Internals.Builtin.Inlining,
   Atlas.Common.Semantics.InlineCallees,
   Atlas.Common.Projects.Contract.Group,

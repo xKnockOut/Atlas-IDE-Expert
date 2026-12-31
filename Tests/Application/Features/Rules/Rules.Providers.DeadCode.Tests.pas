@@ -30,7 +30,7 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Configuration.Parser,
   Atlas.Common.Findings.Contract,
-  Rules.Builtin,
+  Rules.Internals.Builtin,
   Rules.Contract.Api,
   Rules.Providers.DeadCode;
 

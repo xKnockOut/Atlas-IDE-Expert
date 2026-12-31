@@ -54,7 +54,7 @@ uses
   System.JSON,
   System.Generics.Collections,
   Atlas.Common.Pascal.Parser,
-  Lsp.DocumentSymbols,
+  Lsp.Adapters.DocumentSymbols,
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Editor.Sections,
   Atlas.Plugin.Outline.Model,

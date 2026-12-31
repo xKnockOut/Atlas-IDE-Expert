@@ -69,6 +69,7 @@ uses
   Atlas.Plugin.Localization.Language,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Session.ServerTools,
+  Atlas.IDE.Base.Adapters.ServerToolClient,
   Atlas.Tests.LspSessionFake;
 
 type
@@ -171,6 +172,10 @@ begin
         begin
         end);
       Result := TFakeServer.Create(FConnection, @FEnded);
+    end,
+    function(const ACall: TAtlasServerToolCall; const ASend: TLspSendProc): TAtlasToolClient
+    begin
+      Result := NewServerToolClient(ACall, ASend);
     end,
     function: string
     begin

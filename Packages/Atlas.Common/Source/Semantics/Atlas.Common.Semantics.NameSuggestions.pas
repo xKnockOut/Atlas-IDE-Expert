@@ -12,7 +12,7 @@
 ///     Art im Projekt es tragen (UsesPrefix) oder die Projektdatei es vorgibt;
 ///     vergebene Namen bekommen eine Ziffer (Unique).
 /// Vergebene Namen und die Zählung des Projekts bringt
-/// Lsp.Completion über Namensauflösung und Index mit.</remarks>
+/// Lsp.Adapters.Completion über Namensauflösung und Index mit.</remarks>
 unit Atlas.Common.Semantics.NameSuggestions;
 
 interface

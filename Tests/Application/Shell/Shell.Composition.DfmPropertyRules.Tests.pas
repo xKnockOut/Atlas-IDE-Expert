@@ -43,10 +43,12 @@ uses
   System.JSON,
   Atlas.Common.JsonRpc.Contract,
   Rules.Contract,
-  Rules.Builtin,
-  Lsp.DfmPropertyRules,
+  Rules.Internals.Builtin,
+  Lsp.Adapters.DfmPropertyRules,
+  Lsp.Adapters.Commands,
   Atlas.Common.Logging.Providers.Logger,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.JsonRpc.Contract.Commands;
 
 const
   cUnit = 'C:\Projekt\Haupt.pas';
@@ -93,14 +95,20 @@ end;
 
 procedure TShellDfmPropertyRulesTests.MissingUriInvalidParams;
 var
+  mCommands: TLspCommands;
+  mFeature: IServerCommandFeature;
   mArguments: TJSONArray;
   mCode: Integer;
 begin
-  mArguments := TJSONArray.Create;
+  mArguments := nil;
+  mCommands := TLspCommands.Create;
   try
+    mFeature := TShellDfmPropertyRules.NewFeature(FServices);
+    mFeature.RegisterCommands(mCommands);
+    mArguments := TJSONArray.Create;
     mCode := 0;
     try
-      TShellDfmPropertyRules.Apply(FServices, mArguments).Free;
+      mCommands.Execute(TLspDfmPropertyRules.cCommand, mArguments).Free;
     except
       on E: EJsonRpcError do
         mCode := E.Code;
@@ -108,6 +116,7 @@ begin
     Assert.AreEqual(TJsonRpcErrorCode.cInvalidParams, mCode);
   finally
     mArguments.Free;
+    mCommands.Free;
   end;
 end;
 

@@ -98,7 +98,8 @@ uses
   Atlas.Common.Index.Usages,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.Lexer,
-  Atlas.Common.Pascal.TreeCache;
+  Atlas.Common.Pascal.TreeCache,
+  Atlas.Common.Architecture.Contract;
 
 { TProjectFileNames }
 

@@ -10,7 +10,7 @@ unit Core.Linter.Patterns;
 interface
 
 uses
-  Atlas.Common.Findings.Baseline,
+  Atlas.Common.Findings.Contract.Baseline,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Findings.Output,
   Atlas.Common.Findings.SuppressionPatterns,

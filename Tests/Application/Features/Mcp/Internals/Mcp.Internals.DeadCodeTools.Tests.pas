@@ -45,7 +45,8 @@ uses
   Mcp.Contract,
   Shell.Composition.Mcp,
   Mcp.Internals.DeadCodeTools,
-  Atlas.Common.Projects.Contract.Group;
+  Atlas.Common.Projects.Contract.Group,
+  Atlas.Common.Architecture.Contract;
 
 const
   cRoot = 'C:\P';

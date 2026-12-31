@@ -41,16 +41,16 @@ uses
   System.SysUtils,
   System.JSON,
   Lsp.Adapters.Commands,
-  Lsp.Architecture,
+  Lsp.Adapters.Architecture,
   Atlas.Common.Query.Requests,
-  Lsp.Hotspots,
-  Lsp.UnitRelations,
-  Lsp.SymbolPath,
-  Lsp.DebugDisplay,
-  Lsp.EventHandlers,
-  Lsp.DataAccessSites,
-  Lsp.Recursion,
-  Lsp.InheritedMembers;
+  Lsp.Adapters.Hotspots,
+  Lsp.Adapters.UnitRelations,
+  Lsp.Adapters.SymbolPath,
+  Lsp.Adapters.DebugDisplay,
+  Lsp.Adapters.EventHandlers,
+  Lsp.Adapters.DataAccessSites,
+  Lsp.Adapters.Recursion,
+  Lsp.Adapters.InheritedMembers;
 
 const
   cRecursiveUnit = 'unit U;'#10'interface'#10'implementation'#10'procedure P;'#10'begin'#10'  P;'#10'end;'#10'end.'#10;

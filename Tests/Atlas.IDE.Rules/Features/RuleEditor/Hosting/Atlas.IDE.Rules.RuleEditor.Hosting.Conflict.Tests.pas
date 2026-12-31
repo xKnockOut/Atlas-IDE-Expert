@@ -52,7 +52,7 @@ uses
   System.JSON,
   Vcl.Forms,
   Atlas.IDE.Rules.RuleEditor.Providers.Table,
-  Atlas.IDE.Rules.RuleEditor.Conflicts,
+  Atlas.IDE.Rules.RuleEditor.Internals.Conflicts,
   Atlas.IDE.Rules.RuleEditor.Hosting.Conflict;
 
 const

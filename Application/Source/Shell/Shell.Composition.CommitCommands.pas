@@ -1,6 +1,6 @@
 ﻿/// <summary>Befehle des Plugins rund um den Commit (#2587).</summary>
 /// <remarks>
-/// Internals-Rolle Shell: verbindet atlas.server.commitMessage (Lsp.CommitMessage) mit dem Vorschlag des Hosts
+/// Internals-Rolle Shell: verbindet atlas.server.commitMessage (Lsp.Adapters.CommitMessage) mit dem Vorschlag des Hosts
 /// (TCoreCommitMessage) und atlas.server.commitSplit (Core.CommitSplit.Protocol, #2589) mit dem Laden der Änderungen,
 /// beide mit den Einstellungen vcs.* zur Datei der Anfrage. Nebenläufig und als Auftrag (Core.CommitJobs): git bzw. svn
 /// läuft in einem eigenen Thread, der Editor wartet nicht, und die Anfrage endet vor requestTimeoutMs.</remarks>
@@ -12,18 +12,20 @@ uses
   Atlas.Common.CommitMessage.Progress,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Logging.Contract,
+  Atlas.Common.JsonRpc.Contract.Commands,
   Core.CommitSplit.Source,
-  Lsp.Adapters.Commands,
-  Lsp.CommitMessage,
-  Shell.Composition.Settings;
+  Shell.Composition.Settings,
+  Lsp.Adapters.CommitMessage;
 
 type
   /// <summary>Meldet die Befehle rund um den Commit an.</summary>
   TShellCommitCommands = class
   public
-    /// <summary>Meldet die Befehle an ACommands an; ASettings liefert die Einstellungen zur Datei der Anfrage und
-    /// muss so lange bestehen wie ACommands. ALogger nennt Dateien, die im Vorschlag fehlen.</summary>
-    class procedure Attach(ACommands: TLspCommands; ASettings: TShellSettings; const ALogger: ILogger); static;
+    /// <summary>Befehl atlas.server.commitMessage zum Anmelden; ASettings liefert die Einstellungen zur Datei der
+    /// Anfrage und muss so lange bestehen wie die Anmeldung. ALogger nennt Dateien, die im Vorschlag fehlen.</summary>
+    class function NewMessageFeature(ASettings: TShellSettings; const ALogger: ILogger): IServerCommandFeature; static;
+    /// <summary>Meldet atlas.server.commitSplit an ACommands an; ASettings wie bei NewMessageFeature.</summary>
+    class procedure AttachSplit(const ACommands: IServerCommandRegistrar; ASettings: TShellSettings); static;
     /// <summary>Commit-Nachricht zur Arbeitskopie zu ARequest. False mit dem Grund in ASuggestion ohne Arbeitskopie
     /// oder wenn git bzw. svn fehlt oder scheitert. AStep (nil erlaubt) hört den Fortschritt, ALogger nennt Dateien,
     /// die sich nicht lesen ließen.</summary>
@@ -105,19 +107,19 @@ begin
     end;
 end;
 
-/// <summary>Meldet atlas.server.commitMessage an ACommands an; die Anmeldung hält AJobs.</summary>
-procedure AttachMessage(ACommands: TLspCommands; const AJobs: ICommitJobs; const AStart: TCommitJobStart);
+/// <summary>Beantwortet atlas.server.commitMessage als Auftrag aus AJobs; die Referenz hält AJobs.</summary>
+function MessageJobs(const AJobs: ICommitJobs; const AStart: TCommitJobStart): TServerCommandHandler;
 var
   mJobs: ICommitJobs;
   mStart: TCommitJobStart;
 begin
   mJobs := AJobs;
   mStart := AStart;
-  ACommands.RegisterConcurrent(TLspCommitMessage.cCommand,
+  Result :=
     function(const AArguments: TJSONArray): TJSONValue
     begin
       Result := mJobs.Execute(AArguments, mStart);
-    end);
+    end;
 end;
 
 /// <summary>Laden für die Aufteilung mit den Einstellungen aus ASettings.</summary>
@@ -134,31 +136,29 @@ begin
     end;
 end;
 
-/// <summary>Meldet atlas.server.commitSplit an ACommands an; die Anmeldung hält AProtocol.</summary>
-procedure AttachSplit(ACommands: TLspCommands; const AProtocol: ICommitSplitProtocol);
+{ TShellCommitCommands }
+
+class function TShellCommitCommands.NewMessageFeature(ASettings: TShellSettings;
+  const ALogger: ILogger): IServerCommandFeature;
+var
+  mJobs: ICommitJobs;
+begin
+  mJobs := TCommitJobs.Create;
+  Result := TLspCommitMessage.Create(MessageJobs(mJobs, MessageStartOf(SourceOf(ASettings, ALogger))));
+end;
+
+class procedure TShellCommitCommands.AttachSplit(const ACommands: IServerCommandRegistrar;
+  ASettings: TShellSettings);
 var
   mProtocol: ICommitSplitProtocol;
 begin
-  mProtocol := AProtocol;
+  // Die Anmeldung hält mProtocol.
+  mProtocol := TCommitSplitProtocol.Create(SplitLoadOf(ASettings));
   ACommands.RegisterConcurrent(TCommitSplitProtocol.cCommand,
     function(const AArguments: TJSONArray): TJSONValue
     begin
       Result := mProtocol.Execute(AArguments);
     end);
-end;
-
-{ TShellCommitCommands }
-
-class procedure TShellCommitCommands.Attach(ACommands: TLspCommands; ASettings: TShellSettings;
-  const ALogger: ILogger);
-var
-  mJobs: ICommitJobs;
-  mSplit: ICommitSplitProtocol;
-begin
-  mSplit := TCommitSplitProtocol.Create(SplitLoadOf(ASettings));
-  AttachSplit(ACommands, mSplit);
-  mJobs := TCommitJobs.Create;
-  AttachMessage(ACommands, mJobs, MessageStartOf(SourceOf(ASettings, ALogger)));
 end;
 
 class function TShellCommitCommands.Suggest(const ASettings: TServerSettings; const ARequest: TLspCommitRequest;

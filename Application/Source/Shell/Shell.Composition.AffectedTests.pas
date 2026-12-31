@@ -16,20 +16,20 @@ uses
   Atlas.Common.JsonRpc.Dispatcher,
   Atlas.Common.Semantics.Impact,
   Editing.TestUnits.Protocol,
-  Atlas.Common.Testing.AffectedTests,
-  Atlas.Common.Testing.AffectedTests.Report,
   Atlas.Common.Testing.AffectedTests.Types,
   Core.AffectedTests,
   Shell.Composition.Workspaces,
   Shell.Composition.Settings,
-  Atlas.Common.Semantics.References;
+  Atlas.Common.Semantics.References,
+  Atlas.Common.Semantics.DocumentCommands,
+  Lsp.Adapters.CoveredBy;
 
 type
-  TShellAffectedNamesFunc = reference to function: TArray<string>;
+  TShellAffectedNamesFunc = TDocumentNamesFunc;
   TShellAffectedTestUnitFunc = reference to function(const AUri: string; out AContext: TTestUnitContext): Boolean;
   TShellAffectedImpactFunc = reference to function(const AUri: string): TImpactOptions;
   /// <summary>Wartet, bis die Prüfung der offenen Datei fertig ist (begrenzt, mit Abbruch der Anfrage).</summary>
-  TShellAwaitBackground = reference to procedure(const ACancellation: IJsonRpcCancellationToken);
+  TShellAwaitBackground = TLspAwaitBackground;
 
   /// <summary>Was atlas/affectedTests von der Komposition braucht.</summary>
   TShellAffectedTestsServices = record
@@ -82,7 +82,9 @@ uses
   Core.Workspace,
   Atlas.Common.Localization.Texts,
   Atlas.Text.Json,
-  Atlas.Common.Testing.TestUnits.Settings;
+  Atlas.Common.Testing.TestUnits.Settings,
+  Atlas.Common.Testing.AffectedTests,
+  Atlas.Common.Testing.AffectedTests.Report;
 
 type
 {$SCOPEDENUMS ON}

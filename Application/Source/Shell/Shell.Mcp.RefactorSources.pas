@@ -1,72 +1,43 @@
 ﻿/// <summary>MCP-Modus: Anbindung des Werkzeugs refactor an die Projektgruppe.</summary>
 /// <remarks>
 /// Host-Rolle Shell: MCP-Modus (--mcp, #48), Anbindung des Werkzeugs refactor (#2150) an die Projektgruppe: Dienste
-/// des TMcpRefactorHost aus Einstellungen, Projekt und Namensregeln der Arbeitsbereiche sowie Anlegen und Löschen von
-/// Dateien für die Bearbeitungswerkzeuge.</remarks>
+/// des TMcpRefactorHost aus Einstellungen, Projekt und Namensregeln der Arbeitsbereiche.</remarks>
 unit Shell.Mcp.RefactorSources;
 
 interface
 
 uses
   Atlas.Common.Logging.Contract,
-  Mcp.EditTools,
   Core.WorkspaceGroup,
-  Mcp.Tools.Context;
+  Atlas.Common.Index.Contract,
+  Mcp.Contract.Refactor;
 
 type
+  /// <summary>Legt die Quelle von refactor an.</summary>
   TMcpRefactorSources = class
   public
-    /// <summary>Gibt AContext die Quelle von refactor (Code-Aktionen und Refactorings des Servers über Index und
-    /// Gruppe des Kontexts) und den Bearbeitungswerkzeugen das Anlegen und Löschen von Dateien.</summary>
-    class procedure Attach(var AContext: TMcpToolContext; AGroup: TCoreWorkspaceGroup; const ALogger: ILogger);
-      static;
-    /// <summary>Neue Dateien als UTF-8 mit BOM und CRLF anlegen, Dateien von der Platte löschen.</summary>
-    class function FileOperations: TMcpFileOperations; static;
+    /// <summary>Code-Aktionen und Refactorings des Servers über AIndex und AGroup.</summary>
+    class function New(const AIndex: ISymbolIndex; AGroup: TCoreWorkspaceGroup; const ALogger: ILogger):
+      IMcpRefactorHost; static;
   end;
 
 implementation
 
 uses
   System.SysUtils,
-  Atlas.Text.Files,
-  Atlas.Common.Index.Contract,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Projects.Contract,
   Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Pascal.Contract,
   Rules.Contract,
-  Rules.Engine,
-  Rules.Builtin,
-  Mcp.Server,
+  Shell.Composition.Rules,
   Core.Workspace,
   Shell.Composition.Refactorings.Services,
   Shell.Mcp.RefactorHost,
   Mcp.Contract.Formatting,
   Shell.Composition.Mcp,
-  Mcp.RefactorTools;
-
-/// <summary>Neue Datei aus refactor (#2150): UTF-8 mit BOM und CRLF wie neue Units der IDE, Ordner wird angelegt.
-/// </summary>
-procedure CreateSourceFile(const AFileName, AText: string);
-begin
-  if (ExtractFileDir(AFileName) <> '') and not ForceDirectories(ExtractFileDir(AFileName)) then
-  begin
-    raise EMcpToolError.CreateFmt('%s: %s', [ExtractFileDir(AFileName), SysErrorMessage(TTextFiles.LastOSError)]);
-  end;
-  TFileEncoding.SaveToFile(AFileName, AText, TFileFormat.Create(TFileEncodingKind.Utf8Bom, TLineBreakStyle.CRLF));
-end;
-
-/// <summary>Gelöschte Datei aus refactor (#2150), z. B. beim sicheren Löschen einer Unit.</summary>
-function DeleteSourceFile(const AFileName: string; out AError: string): Boolean;
-begin
-  AError := '';
-  Result := System.SysUtils.DeleteFile(AFileName);
-  if not Result then
-  begin
-    AError := SysErrorMessage(TTextFiles.LastOSError);
-  end;
-end;
+  Core.Bootstrap;
 
 /// <summary>Präfixe neuer Namen wie im Server (TShellFileOptions.NewNamesFor): die der Namensregel des Projekts.
 /// </summary>
@@ -86,7 +57,7 @@ begin
         mWorkspace.Configuration.ConfigRoot), mFileName);
       mContext.Naming := mWorkspace.CheckServices.Naming;
       mContext.UnitName := ChangeFileExt(ExtractFileName(mFileName), '');
-      Result := TRuleEngine.NewNames(BuiltinRules, mWorkspace.Configuration.Settings, mContext);
+      Result := TShellRules.Settings.NewNames(mWorkspace.Configuration.Settings, mContext);
     end;
 end;
 
@@ -165,7 +136,7 @@ begin
   mServices.Logger := ALogger;
   mServices.Index := AIndex;
   AddGroupAccess(mServices, AGroup);
-  mServices.ReadText := ReadSourceText;
+  mServices.ReadText := TCoreBootstrap.SourceReader();
   mServices.SettingsFor := RefactorSettingsOf(AGroup);
   mServices.FormatStyleFor := RefactorStyleOf(AGroup);
   mServices.DelphiVersionFor := DelphiVersionOf(AGroup);
@@ -174,30 +145,12 @@ begin
   Result := TMcpRefactorHost.Create(mServices);
 end;
 
-/// <summary>refactor über AHost; die Methodenreferenz hält AHost so lange wie die Werkzeuge.</summary>
-function RefactorOf(const AHost: IMcpRefactorHost): TMcpRefactorFunc;
-begin
-  Result :=
-    function(AEdit: TMcpEditTools; const ARequest: TMcpRefactorRequest): string
-    begin
-      Result := AHost.Run(AEdit, ARequest);
-    end;
-end;
-
 { TMcpRefactorSources }
 
-class procedure TMcpRefactorSources.Attach(var AContext: TMcpToolContext; AGroup: TCoreWorkspaceGroup;
-  const ALogger: ILogger);
+class function TMcpRefactorSources.New(const AIndex: ISymbolIndex; AGroup: TCoreWorkspaceGroup;
+  const ALogger: ILogger): IMcpRefactorHost;
 begin
-  AContext.Refactor := RefactorOf(NewHost(AContext.Index, AGroup, ALogger));
-  AContext.Edit.Files := FileOperations;
-end;
-
-class function TMcpRefactorSources.FileOperations: TMcpFileOperations;
-begin
-  Result := Default(TMcpFileOperations);
-  Result.CreateFile := CreateSourceFile;
-  Result.DeleteFile := DeleteSourceFile;
+  Result := NewHost(AIndex, AGroup, ALogger);
 end;
 
 end.
