@@ -119,7 +119,7 @@
   "Packages/Atlas.IDE.Welcome/Source/Adapters/Atlas.IDE.Welcome.Adapters.Setup.pas": 2,
   "Packages/Atlas.IDE.Welcome/Source/Adapters/Atlas.IDE.Welcome.Adapters.Unsaved.pas": 1,
   "Packages/Atlas.IDE.Welcome/Source/Core/Atlas.IDE.Welcome.Core.IndexFiles.pas": 3,
-  "Packages/Atlas.IDE.Welcome/Source/Shell/Atlas.IDE.Welcome.Shell.IdeLayout.pas": 1,
+  "Packages/Atlas.IDE.Welcome/Source/Core/Atlas.IDE.Welcome.Core.IdeLayout.pas": 1,
   "Packages/Atlas.Linux/Source/Compiler/Atlas.Linux.Compiler.Adapters.ProcessRunner.pas": 1,
   "Packages/Atlas.Linux/Source/Console/Atlas.Linux.Console.StdStreams.pas": 2,
   "Packages/Atlas.Linux/Source/Projects/Atlas.Linux.Projects.Adapters.DelphiInstallation.pas": 1,

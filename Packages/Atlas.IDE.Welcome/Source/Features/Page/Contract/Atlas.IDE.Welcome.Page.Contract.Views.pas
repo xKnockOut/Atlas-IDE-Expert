@@ -1,8 +1,7 @@
 ﻿/// <summary>Datentypen, die die Ansichten der Willkommensseite zeigen.</summary>
 /// <remarks>
 /// Datentypen, die die Ansichten der Willkommensseite zeigen (Marken der Projekte, Suchtreffer, Zeilen der
-/// Projekt-Einrichtung, Push-Ziele, Zeitstufen). Die Logik, die sie berechnet, bleibt in den Units des Features;
-/// die führen die Namen als Alias weiter.</remarks>
+/// Projekt-Einrichtung, Zeitstufen). Die Logik, die sie berechnet, liegt in den Internals des Features.</remarks>
 unit Atlas.IDE.Welcome.Page.Contract.Views;
 
 interface

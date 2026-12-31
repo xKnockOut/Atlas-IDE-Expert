@@ -13,7 +13,8 @@
 ///   Projekt-Zusammenfassung (#592); Ziel ist die gespeicherte Projektgruppe,
 ///   sonst das Projekt. Die IDE schließt beim Schließen eines Projekts erst die
 ///   Dateien: Die Reiter werden deshalb beim ersten Schließen einer Datei
-///   festgehalten und gelten für ein Projekt, das binnen BatchMs folgt. Ohne
+///   festgehalten und gelten für ein Projekt, das binnen
+///   TAtlasContinueSession.cBatchMs folgt. Ohne
 ///   offene Reiter bleibt der vorige Stand.
 /// - HEAD und verfolgter Branch (#571) kommen aus einer Abfrage im
 ///   Hintergrund beim Öffnen und höchstens einmal je Minute beim Arbeiten;

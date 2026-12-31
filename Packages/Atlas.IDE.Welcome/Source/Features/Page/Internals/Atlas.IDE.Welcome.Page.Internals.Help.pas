@@ -13,8 +13,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Welcome.Page.Contract.Views,
-  Atlas.IDE.Welcome.Page.Contract.PageRules;
+  Atlas.IDE.Welcome.Page.Contract.Views;
 
 type
   TAtlasHelp = class
@@ -23,13 +22,11 @@ type
     cDocsIndex = 'index.html';
     /// <summary>Doku-Seite des Repositorys, wenn keine installierte Doku da ist.</summary>
     cDocsUrl = 'https://github.com/xKnockOut/Atlas-IDE-Expert/tree/main/docs';
-    /// <summary>„Atlas unterstützen“: Spendenseite (PayPal), fest; nichts wird gesendet.</summary>
-    cDonateUrl = cAtlasDonateUrl;
   public
     /// <summary>Doku\index.html im Ordner APluginDir oder eine Ebene darüber (BPL in Win32\ bzw. Win64\);
     /// '' ohne. AExists prüft eine Datei.</summary>
     class function LocalDocs(const APluginDir: string; const AExists: TFunc<string, Boolean>): string; static;
-    /// <summary>Lokale Doku oder DocsUrl.</summary>
+    /// <summary>Lokale Doku oder cDocsUrl.</summary>
     class function DocsTarget(const APluginDir: string; const AExists: TFunc<string, Boolean>): string; static;
     /// <summary>Geht der Knopf AButton? Tastenkürzel nur mit der Übersicht (keys.overview, #520).</summary>
     class function Enabled(AButton: TAtlasHelpButton; AKeysAvailable: Boolean): Boolean; static;

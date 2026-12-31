@@ -7,7 +7,7 @@
 /// Fenster „Atlas-Start“).
 /// Den Anzeigenamen des Kontos schlägt TAtlasWelcomeAccountName einmal im
 /// Hintergrund nach (bei Domänenkonten fragt Windows dafür den
-/// Domänencontroller; im Hauptthread kostete das bei jedem Neuzeichnen).
+/// Domänencontroller; im Hauptthread träfe das jedes Neuzeichnen).
 /// Teil der Steuerung TAtlasIdeWelcome (Atlas.IDE.Welcome.Shell.Commands); nur im
 /// Hauptthread.</remarks>
 unit Atlas.IDE.Welcome.Shell.Headers;
@@ -67,7 +67,6 @@ type
 implementation
 
 uses
-  Winapi.Windows,
   Atlas.Plugin.Product.Version,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Welcome.Page.Hosting.Board,
@@ -78,41 +77,6 @@ uses
   Atlas.IDE.Welcome.Core.IdePlugins,
   Atlas.IDE.Welcome.Foundation.Ids,
   Atlas.IDE.Welcome.Shell.PageAccess;
-
-const
-  cNameDisplay = 3;
-
-function GetUserNameExW(ANameFormat: Integer; ABuffer: PWideChar; var ASize: ULONG): BOOL; stdcall;
-  external 'secur32.dll' name 'GetUserNameExW';
-
-/// <summary>Anzeigename des Windows-Kontos; fragt bei Domänenkonten den Domänencontroller (nur im Hintergrund
-/// aufrufen, siehe TAtlasWelcomeAccountName).</summary>
-function DisplayName: string;
-var
-  mSize: ULONG;
-  mBuffer: array[0..255] of WideChar;
-begin
-  // Puffer leeren und nur die gemeldete Länge übernehmen: Bei lokalen Konten meldet die Funktion teils
-  // Erfolg, ohne etwas zu schreiben; dann stand Speicherrest als Vorname im Gruß.
-  FillChar(mBuffer, SizeOf(mBuffer), 0);
-  mSize := Length(mBuffer);
-  Result := '';
-  if GetUserNameExW(cNameDisplay, @mBuffer[0], mSize) and (mSize > 0) and (mSize < ULONG(Length(mBuffer))) then
-  begin
-    SetString(Result, PWideChar(@mBuffer[0]), mSize);
-  end;
-  Result := Trim(Result);
-end;
-
-/// <summary>Nachschlagen des Anzeigenamens für TAtlasWelcomeAccountName (läuft im Hintergrund).</summary>
-function AccountLookup: TFunc<string>;
-begin
-  Result :=
-    function: string
-    begin
-      Result := DisplayName;
-    end;
-end;
 
 /// <summary>Tafel auf der Willkommensseite der IDE; nil ohne.</summary>
 function IdeBoard: TAtlasWelcomeBoardFrame;
@@ -187,7 +151,7 @@ begin
   FStatus := AStatus;
   FAreas := AAreas;
   FSearchOf := ASearchOf;
-  FAccount := TAtlasWelcomeAccountName.Create(AccountLookup(), AOnAccount);
+  FAccount := TAtlasWelcomeAccountName.Create(TAtlasWelcomeAccountName.WindowsLookup(), AOnAccount);
 end;
 
 destructor TAtlasIdeWelcomeHeaders.Destroy;

@@ -17,9 +17,13 @@ type
 
   /// <summary>Was IAtlasWelcomeProjects über den Bereich „Projekte“ erreicht; jedes Feld darf fehlen.</summary>
   TAtlasWelcomeProjectsAccess = record
+    /// <summary>Gezeigte Projekte.</summary>
     Projects: TAtlasWelcomeProjectsQuery;
+    /// <summary>Gewähltes Projekt.</summary>
     Selected: TFunc<string>;
+    /// <summary>Öffnet ein Projekt.</summary>
     Open: TProc<string>;
+    /// <summary>Fragt ein Projekt neu ab.</summary>
     Refresh: TProc<string>;
   end;
 

@@ -8,6 +8,7 @@ unit Atlas.IDE.Welcome.Page.Hosting.Rules;
 interface
 
 uses
+  Atlas.IDE.Welcome.Page.Contract.OwnTiles,
   Atlas.IDE.Welcome.Page.Contract.Rules;
 
 type
@@ -35,6 +36,10 @@ type
     class function Setup: IAtlasWelcomeSetupRules; static;
     /// <summary>Regeln der Bereiche „Zustand“, „Trends“, „Ungesichert“ und „Neu in Atlas“.</summary>
     class function Status: IAtlasWelcomeStatusRules; static;
+    /// <summary>Schritte beim Scrollen der Seite.</summary>
+    class function Scroll: IAtlasWelcomeScrollRules; static;
+    /// <summary>Eingaben des Dialogs „Kachel bearbeiten“.</summary>
+    class function OwnTiles: IAtlasOwnTileInputRules; static;
   end;
 
 implementation
@@ -89,6 +94,16 @@ end;
 class function TAtlasWelcomeRules.Status: IAtlasWelcomeStatusRules;
 begin
   Result := FSet.Status;
+end;
+
+class function TAtlasWelcomeRules.Scroll: IAtlasWelcomeScrollRules;
+begin
+  Result := FSet.Scroll;
+end;
+
+class function TAtlasWelcomeRules.OwnTiles: IAtlasOwnTileInputRules;
+begin
+  Result := FSet.OwnTiles;
 end;
 
 initialization

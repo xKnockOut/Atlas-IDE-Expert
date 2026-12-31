@@ -91,7 +91,7 @@ uses
   Atlas.ToolsApi.Theme.Style,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.ToolsApi.Results.Commands,
-  Atlas.IDE.Welcome.Shell.IdeLayout,
+  Atlas.ToolsApi.Environment.Registry,
   Atlas.Text.AppData,
   Atlas.Text.PathKeys,
   Atlas.IDE.Welcome.Shell.PageAccess;
@@ -209,7 +209,7 @@ var
   mSeen: TDictionary<string, Boolean>;
 begin
   Result := nil;
-  mBase := TAtlasIdeWelcomeIdeLayout.IdeBaseKey;
+  mBase := TAtlasIdeRegistry.BaseKey;
   if mBase = '' then
   begin
     Exit;

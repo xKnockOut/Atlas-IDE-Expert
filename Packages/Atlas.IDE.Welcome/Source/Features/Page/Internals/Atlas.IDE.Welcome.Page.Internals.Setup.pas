@@ -1,6 +1,6 @@
 ﻿/// <summary>Karte „Projekt einrichten“: Funde, Makros und Stand der Schritte für die Anzeige.</summary>
 /// <remarks>
-/// Aufbereitung der Karte „Projekt einrichten“ (#758), ohne VCL und Open Tools API. Prüfen, Zusammenfassen und
+/// Aufbereitung der Karte „Projekt einrichten“ (#759), ohne VCL und Open Tools API. Prüfen, Zusammenfassen und
 /// Speichern übernimmt der Host (Atlas.IDE.Welcome.Core.ProjectSetup).</remarks>
 unit Atlas.IDE.Welcome.Page.Internals.Setup;
 
@@ -24,12 +24,11 @@ type
   public const
     /// <summary>Höchstens so viele Makros nennt MacroList, dann „…“.</summary>
     cMaxMacros = 3;
-    /// <summary>Höchstens so viele Funde stehen in der Karte; der Rest als „… und n weitere“.</summary>
-    cMaxLines = cAtlasSetupMaxLines;
   public
     /// <summary>Ganze Sekunden seit AStarted (Millisekunden-Zähler); 0 bei Zählerüberlauf.</summary>
     class function Elapsed(AStarted, ANow: UInt64): Integer; static;
-    /// <summary>Funde der letzten Prüfung: fehlende Units, dann Defines ohne Quelle, höchstens AMax; AMore =
+    /// <summary>Funde der letzten Prüfung: fehlende Units, dann Defines ohne Quelle, zuletzt Hinweise, höchstens
+    /// AMax; AMore =
     /// übrige Funde (auch über die gespeicherten hinaus). Unsichere Funde mit den übersprungenen Makros.
     /// </summary>
     class function Lines(const ASetup: TAtlasProjectSetup; AMax: Integer; out AMore: Integer):

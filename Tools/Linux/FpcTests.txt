@@ -415,11 +415,11 @@ Atlas.IDE.Tracker.Issues.Providers.BlameLinks.Tests
 # Atlas.IDE.Welcome
 Atlas.IDE.Welcome.Core.TipQueue.Tests
 Atlas.IDE.Welcome.Page.Hosting.Flow.Tests
-Atlas.IDE.Welcome.Page.Hosting.Scroll.Tests
+Atlas.IDE.Welcome.Page.Internals.Scroll.Tests
 Atlas.IDE.Welcome.Page.Internals.Layouts.Tests
 Atlas.IDE.Welcome.Core.OwnTileTable.Tests
 Atlas.IDE.Welcome.Page.Hosting.OwnTileTexts.Tests
-Atlas.IDE.Welcome.Page.Hosting.OwnTileInput.Tests
+Atlas.IDE.Welcome.Page.Internals.OwnTileInput.Tests
 Atlas.IDE.Welcome.Page.Hosting.OwnTileQuery.Tests
 Atlas.IDE.Welcome.Adapters.OwnTileChoices.Tests
 Atlas.IDE.Welcome.Page.Providers.QuickActionRuns.Tests
@@ -439,6 +439,8 @@ Atlas.IDE.Welcome.Page.Internals.Layout.Tests
 Atlas.IDE.Welcome.Page.Internals.Greeting.Tests
 Atlas.IDE.Welcome.Core.RegistryBackup.Tests
 Atlas.IDE.Welcome.Core.HostLayout.Tests
+Atlas.IDE.Welcome.Core.IdeLayout.Tests
+Atlas.IDE.Welcome.Page.Internals.WorkOrder.Tests
 Atlas.IDE.Welcome.Core.AutoOpen.Tests
 Atlas.IDE.Welcome.Core.IndexFiles.Tests
 Atlas.IDE.Welcome.Page.Internals.Setup.Tests

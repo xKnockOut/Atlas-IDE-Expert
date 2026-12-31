@@ -2,30 +2,22 @@
 /// <remarks>
 /// Scrollen der Atlas-Willkommensseite (#1440), ohne VCL und Windows: wie weit
 /// ein Mausrad-Schritt, eine Taste (Bild auf/ab, Pos1/Ende) oder das Ziehen am
-/// Rand im Bearbeitungsmodus (#767) die Seite bewegt. Die UI-Schicht
-/// (TAtlasWelcomeBoardFrame) leitet das Mausrad über allen Bereichen an die
+/// Rand im Bearbeitungsmodus (#767) die Seite bewegt. Die Ansicht erreicht sie
+/// über IAtlasWelcomeScrollRules; TAtlasWelcomeBoardScroller leitet das Mausrad über allen Bereichen an die
 /// innerste Fläche weiter, die in die Richtung noch scrollen kann, sonst an
 /// die Seite, und setzt die hier gerechneten Positionen.</remarks>
-unit Atlas.IDE.Welcome.Page.Hosting.Scroll;
+unit Atlas.IDE.Welcome.Page.Internals.Scroll;
 
 interface
 
-type
-{$SCOPEDENUMS ON}
-  /// <summary>Tasten, die die Seite scrollen: Bild auf/ab, Pos1 (Top), Ende (Bottom).</summary>
-  TAtlasWelcomeScrollKey = (None, PageUp, PageDown, Top, Bottom);
-{$SCOPEDENUMS OFF}
+uses
+  Atlas.IDE.Welcome.Page.Contract.Rules;
 
+type
   TAtlasWelcomeScroll = record
   public const
     /// <summary>WHEEL_DELTA: ein Raster des Mausrads.</summary>
     cWheelDelta = 120;
-    /// <summary>Höhe einer Zeile beim Mausrad in logischen Pixeln (96 dpi).</summary>
-    cLineHeight = 20;
-    /// <summary>Breite des Randstreifens, in dem beim Ziehen gescrollt wird (logische Pixel).</summary>
-    cEdgeWidth = 32;
-    /// <summary>Größter Schritt je Takt beim Scrollen am Rand (logische Pixel).</summary>
-    cEdgeStep = 24;
   public
     /// <summary>Höchste Position: Inhalt AContent in einer Fläche der Höhe APage; 0, wenn alles passt.</summary>
     class function MaxPosition(AContent, APage: Integer): Integer; static;
