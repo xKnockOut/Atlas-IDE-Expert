@@ -590,18 +590,24 @@ function TResolverLocals.LookupInlineVars(ANode: TSyntaxNode; const AName: strin
 var
   mPending: TStack<TSyntaxNode>;
   mChild: TSyntaxNode;
+  mFound: TResolvedSymbol;
 begin
-  // Inline-Variablen gelten ab ihrer Deklaration; verschachtelte Routinen nicht durchsuchen. Iterativ mit eigenem
+  // Inline-Variablen gelten ab ihrer Deklaration; verschachtelte Routinen nicht durchsuchen. Der letzte Treffer ist der
+  // innerste: Nur umschließende Knoten werden durchsucht, von außen nach innen. Iterativ mit eigenem
   // Stapel: Der Weg zum Cursor kann durch lange Ausdrucksketten führen.
   Result := False;
   mPending := TStack<TSyntaxNode>.Create;
   try
     TResolverNodes.PushChildrenBefore(mPending, ANode, FPlace.Offset);
-    while not Result and (mPending.Count > 0) do
+    while mPending.Count > 0 do
     begin
       mChild := mPending.Pop;
-      Result := InlineDeclaration(mChild, AName, AResult);
-      if not Result and not (mChild.Kind in [TSyntaxKind.InlineVar, TSyntaxKind.InlineConst,
+      if InlineDeclaration(mChild, AName, mFound) then
+      begin
+        AResult := mFound;
+        Result := True;
+      end;
+      if not (mChild.Kind in [TSyntaxKind.InlineVar, TSyntaxKind.InlineConst,
         TSyntaxKind.RoutineDecl]) and TResolverNodes.Contains(mChild, FPlace.Offset) then
       begin
         TResolverNodes.PushChildrenBefore(mPending, mChild, FPlace.Offset);

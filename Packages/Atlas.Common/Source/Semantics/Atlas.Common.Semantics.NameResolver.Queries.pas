@@ -232,10 +232,10 @@ begin
   mCurrent := AType;
   for mDepth := 0 to cMaxImplementsDepth do
   begin
-    // Ab dem zweiten Eintrag stehen bei Klassen die Interfaces (class(TBasis, IFoo)).
+    // Interfaces stehen hinter der Basisklasse, ohne eine schon an erster Stelle (class(IFoo)).
     if AParts.Units.UnitOf(mCurrent, mUnit) then
     begin
-      for mIndex := 1 to High(mCurrent.Ancestors) do
+      for mIndex := 0 to High(mCurrent.Ancestors) do
       begin
         if AParts.Lookup.ResolveTypeText(TResolverText.Substitute(mCurrent.AncestorText(mIndex), mCurrent.Bindings),
           mUnit, AParts.Place.IsCurrentFile(mUnit.FileName), mListed) and

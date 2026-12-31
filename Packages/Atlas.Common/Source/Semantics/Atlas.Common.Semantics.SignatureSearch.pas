@@ -140,6 +140,7 @@ uses
   Atlas.Text.Names,
   Atlas.Text.PathKeys,
   Atlas.Common.Localization.Texts,
+  Atlas.Common.Pascal.MethodText,
   Atlas.Common.Semantics.NameResolver.Symbols;
 
 type
@@ -604,6 +605,8 @@ begin
   begin
     Exit;
   end;
+  // Solange er aufgelöst wird, steht der Typ für sich: Ein Alias kann auf sich selbst verweisen (#4542).
+  FResolved.Add(AType, AType);
   if StartsStr(cArrayOf, AType) then
   begin
     mElement := Copy(AType, Length(cArrayOf) + 1, MaxInt);
@@ -624,6 +627,11 @@ begin
     begin
       Result := Resolve(Result);
     end;
+  end;
+  // Enthält das Ergebnis den Typ selbst, gibt es keinen Endtyp; sonst löst jeder Vergleich eine Stufe weiter auf.
+  if (Result <> AType) and TMethodText.HasWord(Result, AType) then
+  begin
+    Result := AType;
   end;
   FResolved.AddOrSetValue(AType, Result);
 end;

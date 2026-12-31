@@ -105,6 +105,7 @@ uses
   System.SysUtils,
   System.StrUtils,
   System.Character,
+  Atlas.Common.Pascal.RoutineSignatures,
   Atlas.Common.Pascal.TokenCursor,
   Atlas.Text.Lines,
   Atlas.Common.Pascal.ClassLayout.Edits;
@@ -526,7 +527,8 @@ begin
     mTypeText := '';
     if mTypeRef <> nil then
     begin
-      mTypeText := UpperCase(CollapsedText(mTypeRef));
+      // Ohne Leerraum: „<string,Integer>“ und „<string, Integer>“ sind derselbe Typ.
+      mTypeText := UpperCase(TRoutineSignatures.TypeKey(NodeText(mTypeRef)));
     end;
     for mCount := 1 to Length(mParameter.Name.Split([','])) do
     begin

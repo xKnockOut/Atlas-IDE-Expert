@@ -77,6 +77,10 @@ type
     /// die sie nicht einbindet, treten hinter die sichtbaren zurück.</summary>
     function FindTypeOf(const AName: string; AArity: Integer; const AFromFile: string;
       out AType: TSymbolLocation): Boolean;
+    /// <summary>Klasse AName aus dem Index; AExcept: Datei, deren Klassen nicht gemeint sind ('' = keine), dann zählen
+    /// nur von AFromFile aus sichtbare. False auch bei mehreren gleich guten mit verschiedenen Vorfahren.</summary>
+    function FindIndexed(const AName: string; AArity: Integer; const AFromFile, AExcept: string;
+      out AType: TSymbolLocation): Boolean;
     /// <summary>uses-Listen der Datei AFileName ('' = diese Datei).</summary>
     function UsesOf(const AFileName: string): TArray<string>;
     /// <summary>Liegt ALocation in AFromFile oder in einer Unit aus deren uses?</summary>
@@ -580,9 +584,6 @@ function TAncestry.FindTypeOf(const AName: string; AArity: Integer; const AFromF
   out AType: TSymbolLocation): Boolean;
 var
   mIndex: Integer;
-  mLocation: TSymbolLocation;
-  mFound, mAmbiguous: Boolean;
-  mRank, mFoundRank: Integer;
 begin
   // Über die Namenstabelle der Datei (aufsteigend, also derselbe erste Treffer wie ein Lauf über alle Symbole);
   // ohne Tabelle sucht SymbolsNamed linear. Je Methode einen Lauf über die ganze Datei kostete bei großen Units
@@ -599,6 +600,16 @@ begin
       end;
     end;
   end;
+  Result := FindIndexed(AName, AArity, AFromFile, '', AType);
+end;
+
+function TAncestry.FindIndexed(const AName: string; AArity: Integer; const AFromFile, AExcept: string;
+  out AType: TSymbolLocation): Boolean;
+var
+  mLocation: TSymbolLocation;
+  mFound, mAmbiguous: Boolean;
+  mRank, mFoundRank: Integer;
+begin
   Result := False;
   if FIndex = nil then
   begin
@@ -616,6 +627,10 @@ begin
       Continue;
     end;
     mRank := VisibilityRank(mLocation, AFromFile);
+    if (AExcept <> '') and ((mRank = 0) or TPathKeys.Same(mLocation.FileName, AExcept)) then
+    begin
+      Continue;
+    end;
     if not mFound or (mRank > mFoundRank) then
     begin
       AType := mLocation;
@@ -636,6 +651,7 @@ function TAncestry.ParentLocation(const AType: TSymbolLocation; out AName: strin
   out AParent: TSymbolLocation): Boolean;
 var
   mArity: Integer;
+  mFile: string;
 begin
   if Length(AType.Symbol.Ancestors) = 0 then
   begin
@@ -654,12 +670,17 @@ begin
   end;
   Result := FindTypeOf(AName, mArity, AType.FileName, AParent);
   // TKnopf = class(Andere.TKnopf): Die eigene Klasse geht vor, ist hier aber nicht gemeint; welche Unit vor dem Namen
-  // stand, weiß der Index nicht.
-  if Result and (AType.FileName <> '') and TPathKeys.Same(AParent.FileName, AType.FileName) and
+  // stand, weiß der Index nicht. Gemeint ist die gleichnamige aus den uses.
+  if Result and TPathKeys.Same(AParent.FileName, AType.FileName) and
     (AParent.Symbol.Range.StartPos.Line = AType.Symbol.Range.StartPos.Line) and
     SameText(AParent.Symbol.Name, AType.Symbol.Name) then
   begin
-    Result := False;
+    mFile := AType.FileName;
+    if mFile = '' then
+    begin
+      mFile := FLocal.FileName;
+    end;
+    Result := FindIndexed(AName, mArity, AType.FileName, mFile, AParent);
   end;
 end;
 
@@ -903,7 +924,7 @@ begin
   Result := nil;
   AOwners := nil;
   mSeen := nil;
-  mChain := [AType] + Ancestors(AType.Symbol.Name, mComplete, mObjectMissing);
+  mChain := [AType] + Ancestors(AType, mComplete, mObjectMissing);
   for mLocation in mChain do
   begin
     mLevel := nil;
@@ -1155,18 +1176,24 @@ function TAncestry.FindMember(const ATypeName, AName: string; out AMember: TInde
   AUnitName: string): Boolean;
 var
   mName: string;
-  mLocation: TSymbolLocation;
+  mLocation, mParent: TSymbolLocation;
   mMembers: TArray<TIndexSymbol>;
   mIndex, mDepth: Integer;
+  mKnown: Boolean;
 begin
   AMember := Default(TIndexSymbol);
   AUnresolved := '';
   AUnitName := '';
-  mName := ATypeName;
-  mDepth := 0;
-  while (mName <> '') and (mDepth < 64) do
+  if ATypeName = '' then
   begin
-    if not FindType(mName, mLocation) then
+    Exit(False);
+  end;
+  mName := ATypeName;
+  mKnown := FindType(mName, mLocation);
+  mDepth := 0;
+  while mDepth < 64 do
+  begin
+    if not mKnown then
     begin
       AUnresolved := mName;
       Exit(False);
@@ -1186,7 +1213,8 @@ begin
     begin
       Break;
     end;
-    mName := TTextNames.BareTypeName(mLocation.Symbol.Ancestors[0]);
+    mKnown := ParentLocation(mLocation, mName, mParent);
+    mLocation := mParent;
     Inc(mDepth);
   end;
   Result := False;

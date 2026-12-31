@@ -42,6 +42,8 @@ type
     procedure CreatesInterfaceSectionBeforeImplementation;
     [Test]
     procedure IgnoresSectionBehindLiteral;
+    [Test]
+    procedure InterfaceTypeIsNotTheInterfacePart;
   end;
 
 implementation
@@ -406,6 +408,38 @@ begin
     'resourcestring'#10 +
     '  SSpaet = ''Spät'';'#10 +
     'end.', Inserted(cText, False, 4, 'SNeu = ''Neu'';'));
+end;
+
+procedure TResourceStringsTests.InterfaceTypeIsNotTheInterfacePart;
+const
+  cText =
+    'unit Haupt;'#10 +
+    'interface'#10 +
+    'implementation'#10 +
+    'type'#10 +
+    '  IFoo = interface'#10 +
+    '    procedure Bar;'#10 +
+    '  end;'#10 +
+    'resourcestring'#10 +
+    '  SEins = ''Eins'';'#10 +
+    'procedure P;'#10 +
+    'begin'#10 +
+    'end;'#10 +
+    'end.';
+var
+  mTree: TSyntaxTree;
+  mEntries: TArray<TResourceEntry>;
+begin
+  // #4589: „interface“ einer Typdeklaration beginnt nicht den interface-Teil.
+  mTree := TPascalParser.Parse(cText);
+  try
+    mEntries := TResourceStrings.Entries(cText, mTree.Tokens);
+    Assert.AreEqual(1, Integer(Length(mEntries)));
+    Assert.IsFalse(mEntries[0].InInterface);
+  finally
+    mTree.Free;
+  end;
+  Assert.IsTrue(Inserted(cText, False, 11, 'SZwei = ''Zwei'';').Contains(#10'  SEins = ''Eins'';'#10'  SZwei = ''Zwei'';'));
 end;
 
 initialization

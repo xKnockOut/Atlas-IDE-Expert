@@ -67,7 +67,8 @@ uses
   System.SysUtils,
   System.StrUtils,
   System.Math,
-  System.RegularExpressions;
+  System.RegularExpressions,
+  Atlas.Common.Pascal.RoutineSignatures;
 
 { TInterfaceStubs }
 
@@ -75,7 +76,7 @@ class function TInterfaceStubs.Split(const ADeclaration: string; out AIsClass: B
   ADirectives: string): Boolean;
 var
   mText: string;
-  mIndex, mDepth: Integer;
+  mParts: TArray<string>;
 begin
   AKind := '';
   AHead := '';
@@ -100,39 +101,26 @@ begin
   end;
   mText := TrimLeft(Copy(mText, Length(AKind) + 1, MaxInt));
   // Ende des Kopfs: erstes ";" außerhalb von Klammern.
-  mDepth := 0;
-  for mIndex := 1 to Length(mText) do
-    case mText[mIndex] of
-      '(': Inc(mDepth);
-      ')': Dec(mDepth);
-      ';':
-        if mDepth = 0 then
-        begin
-          AHead := Trim(Copy(mText, 1, mIndex - 1));
-          ADirectives := ' ' + LowerCase(Copy(mText, mIndex + 1, MaxInt)).Replace(';', ' ') + ' ';
-          Exit(AHead <> '');
-        end;
-    end;
-  Result := False;
+  mParts := TRoutineSignatures.SplitTopLevel(mText, ';');
+  AHead := Trim(mParts[0]);
+  Result := (Length(mParts) > 1) and (AHead <> '');
+  if Result then
+  begin
+    ADirectives := ' ' + LowerCase(string.Join(' ', Copy(mParts, 1, MaxInt))) + ' ';
+  end;
 end;
 
 class function TInterfaceStubs.ReturnType(const AHead: string): string;
 var
-  mIndex, mDepth: Integer;
+  mParts: TArray<string>;
 begin
   // Erster ":" außerhalb von Parameter- und Typparameterklammern.
-  mDepth := 0;
-  for mIndex := 1 to Length(AHead) do
-    case AHead[mIndex] of
-      '(', '<': Inc(mDepth);
-      ')', '>': Dec(mDepth);
-      ':':
-        if mDepth = 0 then
-        begin
-          Exit(Trim(Copy(AHead, mIndex + 1, MaxInt)));
-        end;
-    end;
   Result := '';
+  mParts := TRoutineSignatures.SplitTopLevel(AHead, ':');
+  if Length(mParts) > 1 then
+  begin
+    Result := Trim(mParts[1]);
+  end;
 end;
 
 class function TInterfaceStubs.Make(const AInterfaceName, ATypeName, ADeclaration, ALineBreak: string;
@@ -175,7 +163,7 @@ begin
     end;
   end;
   // Rumpf: Standardwerte stehen nur in der Deklaration.
-  AStub.Body := mKind + ' ' + ATypeName + '.' + TRegEx.Replace(mHead, '\s*=\s*[^;)]+', '') + ';' + ALineBreak +
+  AStub.Body := mKind + ' ' + ATypeName + '.' + TRoutineSignatures.WithoutDefaults(mHead) + ';' + ALineBreak +
     'begin' + ALineBreak;
   mResultType := ReturnType(mHead);
   if (mKind = 'function') and (mResultType <> '') then

@@ -70,6 +70,10 @@ type
     /// Unit und umgebendem Typ, lokale (und solche in generischen Typen) mit cUnnamed davor, andere
     /// unverändert.</summary>
     function QualifiedName(const ADeclaration: TResolvedSymbol; const ATypeName: string; AArity: Integer): string;
+    /// <summary>Vorfahr AText von AType, wenn der bloße Name AType selbst trifft (TButton = class(Vcl.StdCtrls.TButton);
+    /// der Index kennt die Unit davor nicht): der gleichnamige Typ aus den uses.</summary>
+    function NamesakeAncestor(const AType: TResolvedSymbol; const AText: string; const AFromUnit: TUnitIndex;
+      AWithImplementation: Boolean; out AAncestor: TResolvedSymbol): Boolean;
     /// <summary>AText mit eingesetzten Typargumenten ABindings; darin steht cUnnamed vor jedem Namen ohne Unit: Er
     /// galt an einer anderen Stelle und darf hier nicht nachgeschlagen werden.</summary>
     function Substituted(const AText: string; const ABindings: TArray<string>): string;
@@ -546,6 +550,33 @@ begin
   Result := not AResolved.IsTypeParameter and StartType(AResolved, mStart) and FollowAliases(mStart, AType);
 end;
 
+/// <summary>Dieselbe Deklaration? Gleichnamige Typen anderer Units und solche mit anderen Typparametern sind andere
+/// Typen.</summary>
+function IsSameType(const A, B: TResolvedSymbol): Boolean;
+begin
+  Result := SameText(A.QualifiedName, B.QualifiedName) and TPathKeys.Same(A.FileName, B.FileName) and
+    SameText(A.TypeParams, B.TypeParams);
+end;
+
+function TResolverTyping.NamesakeAncestor(const AType: TResolvedSymbol; const AText: string;
+  const AFromUnit: TUnitIndex; AWithImplementation: Boolean; out AAncestor: TResolvedSymbol): Boolean;
+var
+  mBase, mArgs: string;
+  mArity: Integer;
+  mFound: TResolvedSymbol;
+  mUnit: TUnitIndex;
+begin
+  TResolverText.SplitGeneric(AText, mBase, mArgs);
+  mArity := Length(TResolverText.SplitArgs(mArgs));
+  if mArity = 0 then
+  begin
+    mArity := cNonGenericArity;
+  end;
+  Result := FLookup.LookupInUses(AFromUnit, mBase, AWithImplementation, True, mFound, mArity) and
+    FUnits.UnitOf(mFound, mUnit) and
+    ResolveDeclared(AType, mUnit.UnitName + '.' + AText, AFromUnit, AWithImplementation, AAncestor);
+end;
+
 function TResolverTyping.AncestorOf(const AType: TResolvedSymbol; out AAncestor: TResolvedSymbol): Boolean;
 var
   mFromUnit: TUnitIndex;
@@ -587,14 +618,14 @@ begin
   begin
     Exit(AAncestor.Found);
   end;
-  Result := ResolveDeclared(AType, mName, mFromUnit, mWithImplementation, AAncestor) and
-    not AAncestor.Builtin and not SameText(AAncestor.QualifiedName, AType.QualifiedName);
+  Result := ResolveDeclared(AType, mName, mFromUnit, mWithImplementation, AAncestor) and (not IsSameType(AAncestor,
+    AType) or NamesakeAncestor(AType, mName, mFromUnit, mWithImplementation, AAncestor)) and not AAncestor.Builtin;
   // class(TAlias) mit TAlias = TEcht: Vorfahr ist TEcht, der Alias selbst hat keine Member.
   if Result and (AAncestor.SymbolKind = TIndexSymbolKind.TypeAlias) then
   begin
     mAlias := AAncestor;
     Result := FollowAliases(mAlias, AAncestor) and not AAncestor.Builtin and
-      not SameText(AAncestor.QualifiedName, AType.QualifiedName);
+      not IsSameType(AAncestor, AType);
   end;
   if not Result then
   begin

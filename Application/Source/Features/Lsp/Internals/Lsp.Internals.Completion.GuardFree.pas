@@ -277,6 +277,7 @@ begin
   Result := TRegEx.IsMatch(mRest, '\b' + mEscaped + '\s*\.\s*(Free|DisposeOf|Destroy)\b', [roIgnoreCase]) or
     TRegEx.IsMatch(mRest, '\bFreeAndNil\s*\(\s*' + mEscaped + '\s*\)', [roIgnoreCase]) or
     TRegEx.IsMatch(mRest, ':=\s*' + mEscaped + '\s*[;)]', [roIgnoreCase]) or
+    TRegEx.IsMatch(mRest, '\bExit\s*\(\s*' + mEscaped + '\s*\)', [roIgnoreCase]) or
     TRegEx.IsMatch(mRest, '\.\s*(Add|Insert|Push|Enqueue|AddObject|AddPair|AddOrSetValue)\s*\(([^;]*[^\w.])?' +
       mEscaped + '\s*[,)]', [roIgnoreCase]);
 end;

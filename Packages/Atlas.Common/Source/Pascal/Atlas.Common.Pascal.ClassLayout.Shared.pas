@@ -43,7 +43,8 @@ type
     TypeName: string;
     /// <summary>Parameter ohne Klammern, Leerraum zusammengefasst; bei Properties die Indexparameter.</summary>
     Parameters: string;
-    /// <summary>Typen der Parameter in Reihenfolge (je Name einer Gruppe einer).</summary>
+    /// <summary>Typen der Parameter in Reihenfolge (je Name einer Gruppe einer), zum Vergleichen: groß geschrieben und
+    /// ohne Leerraum.</summary>
     ParameterTypes: TArray<string>;
     /// <summary>Property: Namen hinter read, write, index und stored; '' ohne.</summary>
     ReadAccessor: string;
@@ -162,7 +163,6 @@ type
     /// <summary>Zeilen von Text ohne Umbrüche.</summary>
     property Lines: TArray<string> read FLines;
   end;
-
 
 /// <summary>Bezeichner nach Delphi-Regeln (Buchstabe oder _, danach auch Ziffern, optional &amp; davor).
 /// </summary>

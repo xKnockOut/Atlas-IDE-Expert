@@ -26,6 +26,8 @@ type
     procedure SplitTopLevelKeepsBracketsAndStrings;
     [Test]
     procedure SplitTopLevelAfterLoneClosingBracket;
+    [Test]
+    procedure BracketsInDefaultTexts;
   end;
 
 implementation
@@ -152,7 +154,6 @@ begin
   end;
 end;
 
-
 procedure TRoutineSignaturesTests.SplitTopLevelKeepsBracketsAndStrings;
 var
   mParts: TArray<string>;
@@ -177,6 +178,22 @@ begin
   Assert.AreEqual(2, Integer(Length(mParts)));
   Assert.AreEqual(' B: Integer', mParts[1]);
   mParts := nil;
+end;
+
+procedure TRoutineSignaturesTests.BracketsInDefaultTexts;
+var
+  mRest: string;
+begin
+  // #4596: Klammern und Trennzeichen in Zeichenketten zählen nicht.
+  Assert.AreEqual('function Foo(A: string = ''(''): Integer', TRoutineSignatures.Head(
+    'function Foo(A: string = ''(''): Integer; overload;', mRest));
+  Assert.AreEqual(' overload;', mRest);
+  Assert.AreEqual('|integer', TRoutineSignatures.ResultKey('function Foo(A: string = ''(''): Integer'));
+  Assert.AreEqual(TRoutineSignatures.ParameterKey('function Foo(A: string; B: Char): Integer'),
+    TRoutineSignatures.ParameterKey('function Foo(A: string = '');''; B: Char = '')''): Integer'));
+  // Ein Apostroph in einem Kommentar beginnt keine Zeichenkette.
+  Assert.AreEqual('procedure P(A: Integer { don''t }; B: Integer)', TRoutineSignatures.Head(
+    'procedure P(A: Integer { don''t }; B: Integer); inline;', mRest));
 end;
 
 initialization

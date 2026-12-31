@@ -31,6 +31,7 @@ unit Atlas.Common.Semantics.ExpressionTypes;
 interface
 
 uses
+  Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Index.Contract,
   Atlas.Common.Semantics.NameResolver,
@@ -94,6 +95,13 @@ type
     /// <summary>Typ aus dem Typtext ATypeText ohne Unit-Präfixe; deklarierte Typen werden aus der Unit von AOwner
     /// aufgelöst (samt Alias-Basis).</summary>
     function FromText(const ATypeText: string; const AOwner: TResolvedSymbol): TTyped;
+    /// <summary>Typ der untypisierten Konstanten ASymbol einer anderen Unit aus ihrer Signatur („Max = True“); False,
+    /// wenn er nur aus dem Wert folgt.</summary>
+    function ForeignConstant(const ASymbol: TResolvedSymbol; ADepth: Integer; out ATyped: TTyped): Boolean;
+    /// <summary>Typ des konstanten Ausdrucks in den Token AFirst..ALast aus der Unit AUnit: Vergleich, Verknüpfung,
+    /// Literal oder Name.</summary>
+    function ConstantRange(const AUnit: TUnitIndex; const ATokens: TArray<TPascalToken>; AFirst, ALast: Integer;
+      ADepth: Integer; out ATyped: TTyped): Boolean;
     /// <summary>Typ zum Symbol ASymbol: Typ selbst, Klasse eines Konstruktors, Aufzählung eines Werts, sonst sein
     /// Typtext; Fehler NoResult bei Prozeduren.</summary>
     function FromSymbol(const ASymbol, AType: TResolvedSymbol; ATypeFound: Boolean): TTyped;
@@ -143,13 +151,13 @@ uses
   System.StrUtils,
   Atlas.Text.Lines,
   Atlas.Text.PathKeys,
-  Atlas.Common.Pascal.Contract,
   Atlas.Common.Index.Extractor,
   Atlas.Common.Semantics.ConstantTexts,
   Atlas.Common.Semantics.ConstantValues,
   Atlas.Common.Semantics.ExpressionTypes.RecordSizes,
   Atlas.Common.Pascal.OrdinalConstants,
   Atlas.Common.Semantics.TypeIdentity,
+  Atlas.Common.Pascal.Lexer,
   Atlas.Common.Pascal.TokenCursor;
 
 type
@@ -903,6 +911,98 @@ begin
   end;
 end;
 
+function TExpressionTypes.ForeignConstant(const ASymbol: TResolvedSymbol; ADepth: Integer;
+  out ATyped: TTyped): Boolean;
+var
+  mTokens: TArray<TPascalToken>;
+  mLast: Integer;
+  mUnit: TUnitIndex;
+begin
+  ATyped := Default(TTyped);
+  if (ADepth > cMaxDepth) or ASymbol.Signature.EndsWith('…') or (FIndex = nil) or
+    not FIndex.FindFile(ASymbol.FileName, mUnit) then
+  begin
+    Exit(False);
+  end;
+  mTokens := TPascalLexer.CodeTokens(ASymbol.Signature);
+  mLast := High(mTokens);
+  if (mLast >= 0) and mTokens[mLast].IsSymbol(';') then
+  begin
+    Dec(mLast);
+  end;
+  // Name = Ausdruck
+  Result := (mLast > 1) and mTokens[1].IsSymbol('=') and ConstantRange(mUnit, mTokens, 2, mLast, ADepth, ATyped);
+end;
+
+/// <summary>Erster Vergleich oder erstes and, or, xor außerhalb von Klammern in den Token AFirst..ALast; -1 ohne.
+/// </summary>
+function FirstLogicalOperator(const ATokens: TArray<TPascalToken>; AFirst, ALast: Integer): Integer;
+var
+  mIndex, mParens: Integer;
+begin
+  mParens := 0;
+  for mIndex := AFirst to ALast do
+  begin
+    if ATokens[mIndex].IsSymbol('(') then
+    begin
+      Inc(mParens);
+    end
+    else if ATokens[mIndex].IsSymbol(')') then
+    begin
+      Dec(mParens);
+    end
+    else if (mParens = 0) and (MatchText(ATokens[mIndex].Text, cComparisonOperators) or
+      MatchText(ATokens[mIndex].Text, ['and', 'or', 'xor'])) then
+    begin
+      Exit(mIndex);
+    end;
+  end;
+  Result := -1;
+end;
+
+function TExpressionTypes.ConstantRange(const AUnit: TUnitIndex; const ATokens: TArray<TPascalToken>;
+  AFirst, ALast: Integer; ADepth: Integer; out ATyped: TTyped): Boolean;
+var
+  mOperator: Integer;
+  mSymbol: TResolvedSymbol;
+begin
+  ATyped := Default(TTyped);
+  mOperator := FirstLogicalOperator(ATokens, AFirst, ALast);
+  if (mOperator >= 0) and MatchText(ATokens[mOperator].Text, cComparisonOperators) then
+  begin
+    ATyped := TExpressionOperators.Typed('Boolean');
+    Exit(True);
+  end;
+  if mOperator >= 0 then
+  begin
+    // Boolean and Boolean; bei Zahlen folgt der Typ aus dem Wert.
+    Exit(ConstantRange(AUnit, ATokens, AFirst, mOperator - 1, ADepth, ATyped) and
+      SameText(ATyped.Name, 'Boolean'));
+  end;
+  while (AFirst < ALast) and ATokens[AFirst].IsKeyword('not') do
+  begin
+    Inc(AFirst);
+  end;
+  if AFirst <> ALast then
+  begin
+    Exit(False);
+  end;
+  if MatchText(ATokens[AFirst].Text, ['True', 'False']) then
+  begin
+    ATyped := TExpressionOperators.Typed('Boolean');
+  end
+  else if not LiteralType(ATokens[AFirst].Text, ATyped) and FResolver.ResolveNameFrom(AUnit, ATokens[AFirst].Text,
+    mSymbol) and (mSymbol.SymbolKind in [TIndexSymbolKind.Constant, TIndexSymbolKind.EnumMember]) then
+  begin
+    ATyped := FromSymbol(mSymbol, Default(TResolvedSymbol), False);
+    if not ATyped.Known then
+    begin
+      ForeignConstant(mSymbol, ADepth + 1, ATyped);
+    end;
+  end;
+  Result := ATyped.Known;
+end;
+
 function TExpressionTypes.LeafResolved(ANode: TSyntaxNode; out ATyped: TTyped): Boolean;
 var
   mSymbol, mTypeInfo: TResolvedSymbol;
@@ -930,7 +1030,7 @@ begin
     if mSymbol.SymbolKind = TIndexSymbolKind.Constant then
     begin
       ATyped := TypeNode(TConstantTexts.DeclarationValue(FTree, FFileName, mSymbol));
-      Result := ATyped.Known;
+      Result := ATyped.Known or ForeignConstant(mSymbol, 0, ATyped);
     end;
     if not Result then
     begin
@@ -938,7 +1038,7 @@ begin
       ATyped := Default(TTyped);
       if Result then
       begin
-        ATyped := TExpressionOperators.Typed('Integer');
+        ATyped := TExpressionOperators.Typed(IntegerLiteral(mValue));
       end;
     end;
   end;

@@ -185,7 +185,8 @@ var
 begin
   Result := nil;
   mParent := ANode.Parent;
-  if mParent = nil then
+  // then- und else-Zweig sind Geschwister, folgen aber nicht aufeinander.
+  if (mParent = nil) or (mParent.Kind = TSyntaxKind.IfStatement) then
   begin
     Exit;
   end;
