@@ -67,6 +67,9 @@ type
   /// <summary>Popup der Vervollständigung: Maus, Anzeige der Liste und Einträge für UI Automation.</summary>
   TAtlasCompletionPopup = class(TAtlasCompletionPopupPainter)
   private
+    /// <summary>Position, die der letzte Klick gewählt hat; -1, wenn er etwas anderes traf (Stern, Chip, Doku …).
+    /// </summary>
+    FClickedPosition: Integer;
     /// <summary>Breite ziehen (#416): Bildschirmkoordinaten, weil das Fenster beim Ziehen mitwächst.</summary>
     procedure DragTo;
     /// <summary>Mauszeiger über Splitter, Rand, Leiste, Verweis, Stern, Warnleiste oder Doku.</summary>
@@ -360,6 +363,7 @@ var
   mHandled: Boolean;
   mPosition: Integer;
 begin
+  Popup.FClickedPosition := -1;
   mHandled := Syntax or Area or Overload;
   if not mHandled then
   begin
@@ -370,6 +374,7 @@ begin
     mPosition := Popup.RowAt(X, Y);
     if (mPosition >= 0) and Assigned(Popup.FEvents.OnSelect) then
     begin
+      Popup.FClickedPosition := mPosition;
       Popup.FEvents.OnSelect(mPosition);
     end;
   end;
@@ -477,7 +482,8 @@ begin
     WidthsChanged;
     Exit;
   end;
-  if (FSelected >= 0) and Assigned(FEvents.OnAccept) then
+  // Übernehmen nur, wenn der erste Klick diese Zeile gewählt hat (#4579); DblClick kommt vor dem zweiten MouseDown.
+  if (FSelected >= 0) and (FClickedPosition = FSelected) and Assigned(FEvents.OnAccept) then
   begin
     FEvents.OnAccept(FSelected);
   end;

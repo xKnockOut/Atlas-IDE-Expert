@@ -165,9 +165,9 @@ begin
       mAnswer.Free;
     end;
   except
-    // Zeitlimit oder Fehler: kein Aufzählungswert, also kein Vorschlag für diese Spalte.
+    // Zeitlimit oder Fehler: kein Vorschlag für diese Spalte; nicht merken, die nächste Anfrage kann gelingen (#4580).
     on ELspClientError do
-      Result := nil;
+      Exit(nil);
   end;
   if FEnums <> nil then
   begin

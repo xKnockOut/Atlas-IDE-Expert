@@ -507,7 +507,7 @@ function TAtlasMultiCursorSession.Place(const ASurface: IAtlasEditSurface; const
 var
   mText: string;
   mCarets: TAtlasCarets;
-  mIndex: Integer;
+  mIndex, mLine: Integer;
 begin
   Result := (Length(ACarets) > 0) and Prepare(ASurface, mText);
   if not Result then
@@ -521,8 +521,11 @@ begin
     ClampPos(FLines, mCarets[mIndex].AnchorLine, mCarets[mIndex].AnchorCharacter);
     mCarets[mIndex].Column := -1;
   end;
-  SetCarets(mText, TAtlasMultiCursor.Merge(mCarets));
-  ASurface.Reveal(FCarets[0].Line);
+  mCarets := TAtlasMultiCursor.Merge(mCarets);
+  // Vorher gemerkt: Bleibt nur eine Marke, beendet SetCarets die Sitzung, und FCarets ist leer (#4533).
+  mLine := mCarets[0].Line;
+  SetCarets(mText, mCarets);
+  ASurface.Reveal(mLine);
   ASurface.Paint;
 end;
 
