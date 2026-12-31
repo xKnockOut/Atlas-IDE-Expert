@@ -85,6 +85,7 @@ type
     FStopped: Boolean;
     FInternal: TAtlasDebugInternalRuns;
     FStopCount: Integer;
+    FSessionNumber: Integer;
     FPendingStop: TAtlasDebugStop;
     FPendingCount: Integer;
     FRunTime: TAtlasDebugRunTime;
@@ -149,6 +150,8 @@ type
     function Stopped: Boolean;
     /// <inheritdoc/>
     function StopCount: Integer;
+    /// <inheritdoc/>
+    function SessionNumber: Integer;
     /// <summary>Laufzeit in Mikrosekunden vor dem zuletzt gemeldeten Halt (#579): seit dem vorigen gemeldeten Halt
     /// bzw. dem Start, ohne angehaltene Zeit und ohne eigene Auswertungen; 0 ohne Uhr.</summary>
     function RunTimeBeforeStop: Int64;
@@ -196,6 +199,8 @@ end;
 
 procedure TAtlasDebugPhases.Attach;
 begin
+  // Solange kein Notifier angemeldet war, kann eine Sitzung begonnen haben.
+  Inc(FSessionNumber);
   FProcesses := FTarget.ProcessCount;
   FStopped := IsStop(FTarget.CurrentState);
   FRunTime.Reset;
@@ -292,6 +297,7 @@ begin
   begin
     Exit;
   end;
+  Inc(FSessionNumber);
   FStopped := False;
   FStopCount := 0;
   FRunTime.Reset;
@@ -468,6 +474,11 @@ end;
 function TAtlasDebugPhases.StopCount: Integer;
 begin
   Result := FStopCount;
+end;
+
+function TAtlasDebugPhases.SessionNumber: Integer;
+begin
+  Result := FSessionNumber;
 end;
 
 function TAtlasDebugPhases.RunTimeBeforeStop: Int64;

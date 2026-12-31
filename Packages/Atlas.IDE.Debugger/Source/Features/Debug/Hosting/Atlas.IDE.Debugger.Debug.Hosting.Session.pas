@@ -179,6 +179,9 @@ type
     class function StoppedThread: IOTAThread; static;
     /// <summary>Halt Nummer n der Sitzung (zählt jeden gemeldeten Halt); 0 vor dem ersten.</summary>
     class function StopCount: Integer; static;
+    /// <summary>Nummer der Sitzung (IAtlasDebugPhases.SessionNumber); 0 vor der ersten. Ändert sie sich, gilt nichts
+    /// mehr, was je Sitzung gemerkt ist.</summary>
+    class function SessionNumber: Integer; static;
     /// <summary>Laufzeit in Mikrosekunden vor dem zuletzt gemeldeten Halt (#579), ohne angehaltene Zeit; 0 ohne.
     /// </summary>
     class function RunTimeBeforeStop: Int64; static;
@@ -569,6 +572,15 @@ begin
   if FPhases <> nil then
   begin
     Result := FPhases.StopCount;
+  end;
+end;
+
+class function TAtlasIdeDebugSession.SessionNumber: Integer;
+begin
+  Result := 0;
+  if FPhases <> nil then
+  begin
+    Result := FPhases.SessionNumber;
   end;
 end;
 

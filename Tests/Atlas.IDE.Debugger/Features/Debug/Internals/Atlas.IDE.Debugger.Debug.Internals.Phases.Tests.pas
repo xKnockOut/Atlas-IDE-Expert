@@ -76,6 +76,8 @@ type
     [Test]
     procedure NewSessionRestartsStopCount;
     [Test]
+    procedure SessionNumberChangesPerSession;
+    [Test]
     procedure RunTimeCountsOnlyRunning;
     [Test]
     procedure FilteredStopKeepsCounting;
@@ -517,6 +519,24 @@ begin
     begin
       Result := FNow;
     end;
+end;
+
+procedure TAtlasDebugPhasesTests.SessionNumberChangesPerSession;
+var
+  mFirst: Integer;
+begin
+  FTarget.Launch;
+  mFirst := FPhases.SessionNumber;
+  Assert.AreNotEqual(0, mFirst, '0 nur vor der ersten Sitzung');
+  FTarget.Launch;
+  FTarget.Terminate;
+  Assert.AreEqual(mFirst, FPhases.SessionNumber, 'weiterer Prozess derselben Sitzung');
+  FTarget.Terminate;
+  FTarget.Launch;
+  Assert.AreNotEqual(mFirst, FPhases.SessionNumber, 'neue Sitzung');
+  mFirst := FPhases.SessionNumber;
+  FPhases.Attach;
+  Assert.AreNotEqual(mFirst, FPhases.SessionNumber, 'Notifier neu angemeldet: Sitzungen können fehlen');
 end;
 
 procedure TAtlasDebugPhasesTests.RunTimeCountsOnlyRunning;

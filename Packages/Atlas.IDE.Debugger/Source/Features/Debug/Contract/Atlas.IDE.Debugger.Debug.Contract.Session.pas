@@ -65,6 +65,10 @@ type
     function Stopped: Boolean;
     /// <summary>Halt Nummer n der Sitzung (zählt jeden Halt); 0 vor dem ersten.</summary>
     function StopCount: Integer;
+    /// <summary>Nummer der Sitzung: zählt mit jeder neuen Sitzung und mit jedem Attach, weil Atlas davor eine
+    /// verpasst haben kann; 0 vor der ersten. Woran sich etwas je Sitzung Gemerktes erkennen lässt (#4573).
+    /// </summary>
+    function SessionNumber: Integer;
     /// <summary>Laufzeit in Mikrosekunden vor dem zuletzt gemeldeten Halt (#579); 0 ohne Uhr.</summary>
     function RunTimeBeforeStop: Int64;
     /// <summary>Uhr für die Laufzeit; nil = keine Messung.</summary>

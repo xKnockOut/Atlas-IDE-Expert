@@ -7,7 +7,8 @@
 ///     zwischengespeichert.
 ///   - OwnCode: Ordner der Projekte der Gruppe und debug.ownCodeFolders.
 ///   - MarkFrames: Pfad auflösen und Own setzen.
-/// Clear zu Beginn einer Debug-Sitzung und nach geänderten Einstellungen.
+/// Mit jeder neuen Debug-Sitzung (SessionNumber) beginnt beides von vorn, denn die
+/// Projektgruppe kann gewechselt haben (#4573); Clear nach geänderten Einstellungen.
 /// Nur im Hauptthread verwenden.</remarks>
 unit Atlas.IDE.Debugger.Debug.Hosting.Sources;
 
@@ -22,6 +23,9 @@ type
     FCache: IAtlasDebugSourceCache;
     FOwnCode: TAtlasDebugOwnCode;
     FOwnCodeReady: Boolean;
+    /// <summary>Speicher der laufenden Sitzung; gehört der Stand zu einer früheren, sind er und die Ordner des
+    /// eigenen Codes vorher vergessen.</summary>
+    class function Cache: IAtlasDebugSourceCache; static;
   public
     /// <summary>Vollständiger Pfad zu AFileName; '' wenn die Datei weder vorhanden noch in der Projektgruppe ist.
     /// </summary>
@@ -40,6 +44,7 @@ implementation
 
 uses
   Atlas.IDE.Debugger.Debug.Hosting.Logic,
+  Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.Settings,
   System.SysUtils,
   System.Classes,
@@ -48,12 +53,28 @@ uses
 
 { TAtlasIdeDebugSources }
 
+class function TAtlasIdeDebugSources.Cache: IAtlasDebugSourceCache;
+begin
+  if FCache = nil then
+  begin
+    FCache := TAtlasDebugCallStackSlot.Get.NewSourceCache;
+  end;
+  if FCache.EnterSession(TAtlasIdeDebugSession.SessionNumber) then
+  begin
+    FOwnCodeReady := False;
+    FOwnCode.Folders := nil;
+  end;
+  Result := FCache;
+end;
+
 class function TAtlasIdeDebugSources.OwnCode: TAtlasDebugOwnCode;
 var
   mModules: IOTAModuleServices;
   mGroup: IOTAProjectGroup;
   mIndex: Integer;
 begin
+  // Neue Sitzung: Die Ordner können zu einer anderen Projektgruppe gehören.
+  Cache;
   if not FOwnCodeReady then
   begin
     FOwnCode := TAtlasDebugCallStackSlot.Get.NewOwnCode(
@@ -140,6 +161,8 @@ begin
 end;
 
 class function TAtlasIdeDebugSources.Resolve(const AFileName: string): string;
+var
+  mCache: IAtlasDebugSourceCache;
 begin
   Result := '';
   if AFileName = '' then
@@ -150,14 +173,11 @@ begin
   begin
     Exit(AFileName);
   end;
-  if FCache = nil then
-  begin
-    FCache := TAtlasDebugCallStackSlot.Get.NewSourceCache;
-  end;
-  if not FCache.TryGet(AFileName, Result) then
+  mCache := Cache;
+  if not mCache.TryGet(AFileName, Result) then
   begin
     Result := FindInGroup(ExtractFileName(AFileName));
-    FCache.Put(AFileName, Result);
+    mCache.Put(AFileName, Result);
   end;
 end;
 

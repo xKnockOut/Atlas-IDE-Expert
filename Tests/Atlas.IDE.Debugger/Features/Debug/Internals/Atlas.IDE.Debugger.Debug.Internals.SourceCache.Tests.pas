@@ -19,6 +19,8 @@ type
     procedure RemembersNotFound;
     [Test]
     procedure ClearForgetsAll;
+    [Test]
+    procedure NewSessionForgetsAll;
   end;
 
 implementation
@@ -64,6 +66,20 @@ begin
   mCache.Clear;
   Assert.IsFalse(mCache.TryGet('Kunden.pas', mPath));
   Assert.IsFalse(mCache.TryGet('Fremd.pas', mPath));
+end;
+
+procedure TAtlasDebugSourceCacheTests.NewSessionForgetsAll;
+var
+  mCache: IAtlasDebugSourceCache;
+  mPath: string;
+begin
+  mCache := TAtlasDebugSourceCache.Create;
+  Assert.IsTrue(mCache.EnterSession(0), 'erster Zugriff');
+  mCache.Put('Kunden.pas', 'C:\GruppeA\Kunden.pas');
+  Assert.IsFalse(mCache.EnterSession(0), 'dieselbe Sitzung');
+  Assert.IsTrue(mCache.TryGet('Kunden.pas', mPath));
+  Assert.IsTrue(mCache.EnterSession(1), 'neue Sitzung');
+  Assert.IsFalse(mCache.TryGet('Kunden.pas', mPath), 'Ort der alten Projektgruppe');
 end;
 
 initialization

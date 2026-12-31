@@ -17,6 +17,7 @@ type
   private
     /// <summary>Pfad ('' = nicht gefunden) je Schlüssel des Dateinamens.</summary>
     FPaths: TDictionary<string, string>;
+    FSession: Integer;
   public
     /// <summary>Leerer Speicher.</summary>
     constructor Create;
@@ -26,6 +27,8 @@ type
     /// <inheritdoc/>
     procedure Put(const AFileName, APath: string);
     /// <inheritdoc/>
+    function EnterSession(ANumber: Integer): Boolean;
+    /// <inheritdoc/>
     procedure Clear;
   end;
 
@@ -34,12 +37,17 @@ implementation
 uses
   Atlas.Text.PathKeys;
 
+const
+  /// <summary>Noch keine Sitzung genannt; die Nummern beginnen bei 0.</summary>
+  cNoSession = -1;
+
 { TAtlasDebugSourceCache }
 
 constructor TAtlasDebugSourceCache.Create;
 begin
   inherited Create;
   FPaths := TDictionary<string, string>.Create;
+  FSession := cNoSession;
 end;
 
 destructor TAtlasDebugSourceCache.Destroy;
@@ -57,6 +65,16 @@ end;
 procedure TAtlasDebugSourceCache.Put(const AFileName, APath: string);
 begin
   FPaths.AddOrSetValue(TPathKeys.KeyOf(AFileName), APath);
+end;
+
+function TAtlasDebugSourceCache.EnterSession(ANumber: Integer): Boolean;
+begin
+  Result := ANumber <> FSession;
+  if Result then
+  begin
+    FSession := ANumber;
+    Clear;
+  end;
 end;
 
 procedure TAtlasDebugSourceCache.Clear;

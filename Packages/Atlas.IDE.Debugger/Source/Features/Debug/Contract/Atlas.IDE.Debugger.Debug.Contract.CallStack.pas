@@ -130,6 +130,9 @@ type
     function TryGet(const AFileName: string; out APath: string): Boolean;
     /// <summary>Merkt das Ergebnis der Suche nach AFileName; APath = '': nicht gefunden.</summary>
     procedure Put(const AFileName, APath: string);
+    /// <summary>Beginnt die Sitzung ANumber (IAtlasDebugPhases.SessionNumber): True und alles vergessen, wenn es
+    /// eine andere ist als beim letzten Aufruf.</summary>
+    function EnterSession(ANumber: Integer): Boolean;
     /// <summary>Vergisst alle Ergebnisse.</summary>
     procedure Clear;
   end;
