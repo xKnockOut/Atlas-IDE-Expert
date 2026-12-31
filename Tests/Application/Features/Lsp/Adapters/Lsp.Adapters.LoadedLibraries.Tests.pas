@@ -33,6 +33,9 @@ type
     procedure SystemLibrariesDependOnThePlatform;
     [Test]
     procedure InactiveBranchesAreSkipped;
+    /// <summary>Prozessorsymbole je Plattform wie beim Compiler (#4586).</summary>
+    [Test]
+    procedure ProcessorBranchesFollowThePlatform;
     [Test]
     procedure CommentsAndStringsAreIgnored;
     [Test]
@@ -266,6 +269,30 @@ procedure TLspLoadedLibrariesCommandTests.MissingArgumentsGiveAnError;
 begin
   Assert.Contains(Run('[]', False), '"error"');
   Assert.Contains(Run('[{"files":[]}]', False), '"error"');
+end;
+
+procedure TLspLoadedLibrariesTests.ProcessorBranchesFollowThePlatform;
+const
+  cText =
+    'implementation'#10 +
+    '{$IFDEF CPUX64}'#10 +
+    'function A; external ''x64.lib'';'#10 +
+    '{$ENDIF}'#10 +
+    '{$IFDEF CPUARM64}'#10 +
+    'function A; external ''arm64.lib'';'#10 +
+    '{$ENDIF}'#10 +
+    '{$IFDEF CPUX86}'#10 +
+    'function A; external ''x86.lib'';'#10 +
+    '{$ENDIF}'#10 +
+    'end.';
+begin
+  Assert.AreEqual('x64.lib:3:external', Found(cText, 'Win64'));
+  Assert.AreEqual('x86.lib:9:external', Found(cText, 'Win32'));
+  Assert.AreEqual('x64.lib:3:external', Found(cText, 'Linux64'));
+  Assert.AreEqual('arm64.lib:6:external', Found(cText, 'Android64'));
+  Assert.AreEqual('', Found(cText, 'Android'));
+  Assert.AreEqual('arm64.lib:6:external', Found(cText, 'iOSDevice64'));
+  Assert.AreEqual('arm64.lib:6:external', Found(cText, 'OSXARM64'));
 end;
 
 end.

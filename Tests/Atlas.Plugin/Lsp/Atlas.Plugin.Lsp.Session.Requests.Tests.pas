@@ -85,6 +85,9 @@ type
     /// <summary>prepareRename: Platzhalter des Servers, sonst Text des Bereichs; null heißt „hier nicht“.</summary>
     [Test]
     procedure PrepareRenameTakesPlaceholderOrRange;
+    /// <summary>Fundorte tragen die Art des Zugriffs (atlasAccess) (#4592).</summary>
+    [Test]
+    procedure ReferencesCarryTheirAccess;
   end;
 
 implementation
@@ -533,6 +536,16 @@ begin
   Assert.AreEqual('', mPlaceholder);
   Answer('null');
   Assert.IsFalse(TLspSessionRequests(FSession).PrepareRename(cFile, cText, 1, 5, mPlaceholder));
+end;
+
+procedure TLspSessionRequestsTests.ReferencesCarryTheirAccess;
+var
+  mLocations: TArray<TLspLocation>;
+begin
+  Answer('[{"uri":"file:///c:/p/kunde.pas","range":{"start":{"line":3,"character":4}},"atlasAccess":"write"}]');
+  mLocations := TLspSessionRequests(FSession).References(cFile, 2, 5);
+  Assert.AreEqual(1, Integer(Length(mLocations)));
+  Assert.AreEqual<TAtlasAccess>(TAtlasAccess.Write, mLocations[0].Access);
 end;
 
 initialization

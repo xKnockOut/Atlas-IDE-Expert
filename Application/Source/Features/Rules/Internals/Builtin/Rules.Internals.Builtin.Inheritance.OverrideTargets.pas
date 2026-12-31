@@ -116,36 +116,6 @@ begin
   AHead := mText;
 end;
 
-/// <summary>Kopf ohne Standardwerte der Parameter, für den Rumpf.</summary>
-function WithoutDefaults(const AHead: string): string;
-var
-  mIndex, mDepth: Integer;
-  mSkipping: Boolean;
-  mQuoted: Boolean;
-begin
-  Result := '';
-  mDepth := 0;
-  mSkipping := False;
-  mQuoted := False;
-  for mIndex := 1 to Length(AHead) do
-  begin
-    if AHead[mIndex] = '''' then
-    begin
-      mQuoted := not mQuoted;
-    end;
-    if not mQuoted then
-    begin
-      TRoutineSignatures.TrackDefault(AHead[mIndex], mDepth, mSkipping);
-    end;
-    if not mSkipping then
-    begin
-      Result := Result + AHead[mIndex];
-    end;
-  end;
-  Result := StringReplace(Result, ' ;', ';', [rfReplaceAll]);
-  Result := StringReplace(Result, ' )', ')', [rfReplaceAll]);
-end;
-
 /// <summary>Hängt die nicht leeren Typparameter aus ATypeParams ("T, U") an AList.</summary>
 procedure AppendTypeParams(var AList: TArray<string>; const ATypeParams: string);
 var
@@ -503,7 +473,8 @@ begin
   if mBodyLast > mBody then
   begin
     mEdits := mEdits + [TTextEdit.Create(TTextRange.Create(FTokens[mBody].StartPos, FTokens[mBodyLast].StartPos),
-      ACandidate.Keyword + ' ' + FMethod.ClassName + '.' + WithoutDefaults(ACandidate.Head))];
+      ACandidate.Keyword + ' ' + FMethod.ClassName + '.' +
+        TRoutineSignatures.WithoutDefaults(ACandidate.Head))];
   end;
   AFix := TRuleFix.Create(cTexts[TInheritanceOverrideTargetsText.TakeSignature].Fmt([ACandidate.TypeName,
     ACandidate.Symbol.Name]),

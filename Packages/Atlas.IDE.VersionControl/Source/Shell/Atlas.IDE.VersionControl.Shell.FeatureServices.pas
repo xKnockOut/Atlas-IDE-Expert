@@ -1,11 +1,9 @@
 ﻿/// <summary>Setzt zusammen, was die Features der Versionsverwaltung von außen bekommen.</summary>
 /// <remarks>
-/// Modul Versionsverwaltung (#3093): setzt zusammen, was die Features von außen bekommen. Für den Dienst der IDE
-/// (IAtlasVcsEngine) den Prozessläufer (vor ändernden Befehlen mit Marke im lokalen Verlauf, #4005), die Auswahl der
-/// Umsetzung für Git und SVN, den Schalter der Teamdatei und das Beobachten der Anmeldekonsole; für Branch anlegen,
-/// Branch-Übersicht, Arbeitskopien und Änderungsmarken die Entscheidungen (Providers) und die Dienste von Base
-/// (Versionsverwaltung, Editor-Elemente, Code-Änderungen aus der Registry, Zusammenfassung der Projekte) sowie den
-/// Tracker, solange er angemeldet ist. Die Commit-Nachricht und „Commits aufteilen“ haben eigene Units
+/// Modul Versionsverwaltung (#3093): für Branch anlegen, Branch-Übersicht, Arbeitskopien und Änderungsmarken die
+/// Entscheidungen (Providers) und die Dienste von Base (Versionsverwaltung, Editor-Elemente, Code-Änderungen aus der
+/// Registry, Zusammenfassung der Projekte) sowie den Tracker, solange er angemeldet ist. Den Dienst der
+/// Versionsverwaltung hält Shell.Engine; die Commit-Nachricht und „Commits aufteilen“ haben eigene Units
 /// (Shell.CommitMessageServices, Shell.Commits). Nur die Shell ruft sie. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.VersionControl.Shell.FeatureServices;
 
@@ -15,18 +13,14 @@ uses
   System.SysUtils,
   Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Base.Foundation.VersionControl,
-  Atlas.IDE.VersionControl.Repository.Contract,
-  Atlas.IDE.VersionControl.Repository.Hosting.LoginWatch,
   Atlas.IDE.VersionControl.Branching.Contract,
   Atlas.IDE.VersionControl.BranchOverview.Hosting.Flow,
   Atlas.IDE.VersionControl.WorkingCopies.Hosting.Flow,
   Atlas.IDE.VersionControl.LineChanges.Contract.Comparison,
-  Atlas.IDE.VersionControl.LineChanges.Hosting.Data;
+  Atlas.IDE.VersionControl.LineChanges.Hosting.Services;
 
 type
   TAtlasVcsFeatureServices = class
-  private class var
-    FLogins: TAtlasVcsLoginWatch;
   public
     /// <summary>Beitrag zu AIID vom ersten laufenden Modul; nil, solange keines einen hat.</summary>
     class function FirstActive(const AIID: TGUID): IInterface; static;
@@ -34,12 +28,6 @@ type
     class function SummaryProject: string; static;
     /// <summary>Liest die Zusammenfassung eines Projekts neu (Branch, Änderungen).</summary>
     class function RefreshSummary: TProc<string>; static;
-    /// <summary>Beginn, Ende und Zeitlimits des Dienstes der Versionsverwaltung.</summary>
-    class function Engine: IAtlasVcsEngine; static;
-    /// <summary>Prozessläufer, Auswahl der Umsetzung, Teamdatei und Anmeldekonsole für IAtlasVcsEngine.</summary>
-    class function Backend: TAtlasIdeVcsBackend; static;
-    /// <summary>Beobachtete Anmeldekonsolen loslassen (beim Anhalten des Moduls).</summary>
-    class procedure ReleaseLogins; static;
     /// <summary>Branch anlegen; ARebuildIndex schickt den Neuaufbau des Index an den Server.</summary>
     class function Branching(const AVcs: IAtlasVcsService;
       const ARebuildIndex: TFunc<Boolean>): TAtlasVcsBranchingServices; static;
@@ -59,11 +47,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.VersionControl.Repository.Providers.Engine,
   Atlas.VersionControl.Repository.Contract,
-  Atlas.VersionControl.Repository.Tools,
-  Atlas.VersionControl.Repository.Composition,
-  Atlas.ToolsApi.Projects.TeamFile,
   Atlas.ToolsApi.Files.DirtyExport,
   Atlas.IDE.Base.Foundation.EditorElements,
   Atlas.IDE.Base.Foundation.IssueWork,
@@ -74,10 +58,13 @@ uses
   Atlas.IDE.VersionControl.Branching.Hosting.Flow,
   Atlas.IDE.VersionControl.Branching.Providers.Plan,
   Atlas.IDE.VersionControl.BranchOverview.Providers.Plan,
+  Atlas.IDE.VersionControl.BranchOverview.Providers.RestoreFile,
+  Atlas.IDE.VersionControl.LineChanges.Contract.Watch,
   Atlas.IDE.VersionControl.LineChanges.Providers.Plan,
   Atlas.IDE.VersionControl.LineChanges.Providers.Staging,
+  Atlas.IDE.VersionControl.LineChanges.Providers.Watch,
   Atlas.IDE.VersionControl.Shelf.Hosting.Service,
-  Atlas.IDE.VersionControl.Shell.LocalHistoryMarker,
+  Atlas.IDE.VersionControl.Shell.Engine,
   Atlas.IDE.VersionControl.Shell.Settings;
 
 function AtLeast: TFunc<Cardinal, Cardinal>;
@@ -85,7 +72,7 @@ begin
   Result :=
     function(AMinimumMs: Cardinal): Cardinal
     begin
-      Result := TAtlasVcsFeatureServices.Engine.AtLeast(AMinimumMs);
+      Result := TAtlasVcsShellEngine.Engine.AtLeast(AMinimumMs);
     end;
 end;
 
@@ -149,59 +136,6 @@ begin
     end;
 end;
 
-class function TAtlasVcsFeatureServices.Engine: IAtlasVcsEngine;
-begin
-  Result := TAtlasVcsEngine.Create;
-end;
-
-class function TAtlasVcsFeatureServices.Backend: TAtlasIdeVcsBackend;
-begin
-  Result.NewRunner :=
-    function(ACancelled: TFunc<Boolean>): IAtlasVcsRunner
-    begin
-      Result := TAtlasVcsShellLocalHistoryMarker.NewRunner(ACancelled);
-    end;
-  Result.Open :=
-    function(const AFolder: string; AProvider: TAtlasVcsProvider; const ARunner: IAtlasVcsRunner;
-      ATimeoutMs: Cardinal): IAtlasVersionControl
-    begin
-      if ATimeoutMs = 0 then
-      begin
-        Exit(TAtlasVersionControl.Open(AFolder, AProvider, ARunner));
-      end;
-      Result := TAtlasVersionControl.Open(AFolder, AProvider, ARunner,
-        function(AKind: TAtlasVcsKind): string
-        begin
-          Result := TAtlasVcsTools.Find(AKind);
-        end,
-        ATimeoutMs);
-    end;
-  Result.SetToolMissing :=
-    procedure(AHandler: TProc<TAtlasVcsKind>)
-    begin
-      TAtlasVcsNotices.OnToolMissing := AHandler;
-    end;
-  Result.TeamFileWanted :=
-    function: Boolean
-    begin
-      Result := TAtlasIdeTeamFile.Wanted;
-    end;
-  Result.WatchLogin :=
-    procedure(AProcess: THandle; const AClosed: TProc)
-    begin
-      if FLogins = nil then
-      begin
-        FLogins := TAtlasVcsLoginWatch.Create;
-      end;
-      FLogins.Add(AProcess, AClosed);
-    end;
-end;
-
-class procedure TAtlasVcsFeatureServices.ReleaseLogins;
-begin
-  FreeAndNil(FLogins);
-end;
-
 class function TAtlasVcsFeatureServices.Branching(const AVcs: IAtlasVcsService;
   const ARebuildIndex: TFunc<Boolean>): TAtlasVcsBranchingServices;
 begin
@@ -216,6 +150,7 @@ class function TAtlasVcsFeatureServices.BranchOverview(const AVcs: IAtlasVcsServ
 begin
   Result := Default(TAtlasBranchOverviewServices);
   Result.Plan := TAtlasBranchOverviewPlanProvider.Create;
+  Result.Restore := TAtlasBranchRestoreFile.Create(TAtlasBranchRestoreFile.DefaultFile);
   Result.Vcs := AVcs;
   Result.AtLeast := AtLeast();
   Result.SvnOptions :=
@@ -251,12 +186,20 @@ end;
 
 class function TAtlasVcsFeatureServices.LineChanges(const AVcs: IAtlasVcsService;
   const AComparison: IAtlasLineComparison; const AMessage: TProc<string>): TAtlasLineChangesServices;
+var
+  mWatch: TAtlasLineWatchServices;
 begin
   Result := Default(TAtlasLineChangesServices);
   Result.Plan := TAtlasLineChangesPlanProvider.Create;
-  Result.Vcs := AVcs;
-  Result.Comparison := AComparison;
-  Result.Staging := TAtlasLineStagingProvider.Create(StageHunks);
+  mWatch.Plan := Result.Plan;
+  mWatch.Vcs := AVcs;
+  mWatch.Comparison := AComparison;
+  mWatch.Staging := TAtlasLineStagingProvider.Create(StageHunks);
+  Result.NewWatch :=
+    function(const AHooks: TAtlasLineWatchHooks): IAtlasLineWatch
+    begin
+      Result := TAtlasLineWatch.Create(mWatch, AHooks);
+    end;
   Result.Elements := FirstOf(IAtlasEditorElements) as IAtlasEditorElements;
   Result.CodeEdits := CodeEdits;
   Result.Shelf.Ready := TAtlasIdeShelf.Installed;

@@ -15,8 +15,8 @@ uses
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Completion.Request,
   Lsp.Internals.CompletionAnonymous,
-  Lsp.Internals.Completion.Names,
-  Atlas.Common.Completion.Contract;
+  Atlas.Common.Completion.Contract,
+  Lsp.Contract.Completion;
 
 type
   TCompletionMethods = class
@@ -42,6 +42,7 @@ type
 implementation
 
 uses
+  Lsp.Internals.Completion.Names,
   Atlas.Common.Semantics.ExpectedTypes,
   System.SysUtils,
   System.Math,

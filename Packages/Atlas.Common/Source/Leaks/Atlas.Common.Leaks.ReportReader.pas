@@ -18,8 +18,12 @@ uses
 type
   TLeakReportReader = class
   public
-    /// <summary>Stapel aus AText; AMap darf nil sein (dann bleiben unaufgelöste Rahmen unaufgelöst).</summary>
-    class function Parse(const AText: string; const AMap: TMapFile): TLeakReport; static;
+    /// <summary>Stapel aus AText; AMap darf nil sein (dann bleiben unaufgelöste Rahmen unaufgelöst). AModule:
+    /// Modul, zu dem AMap gehört, ohne Endung; Rahmen anderer Module bleiben unaufgelöst.</summary>
+    class function Parse(const AText: string; const AMap: TMapFile; const AModule: string): TLeakReport; overload;
+      static;
+    /// <summary>Stapel aus AText ohne Map: Rahmen ohne Stelle bleiben unaufgelöst.</summary>
+    class function Parse(const AText: string): TLeakReport; overload; static;
   end;
 
 implementation
@@ -27,7 +31,8 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
-  System.Generics.Collections;
+  System.Generics.Collections,
+  Atlas.Text.Chars;
 
 const
   cOffsetMark = '+$';
@@ -148,12 +153,24 @@ begin
   ReadLocation(Trim(Copy(mText, mSpace + 1, MaxInt)), AFrame);
 end;
 
-/// <summary>Löst einen Rahmen ohne Stelle über die Map auf.</summary>
-procedure ResolveFrame(const AMap: TMapFile; var AFrame: TLeakFrame);
+/// <summary>Ist AFrameModule ("Atlas.Tests.exe") das Modul AModule ("Atlas.Tests")? Packages tragen hinter dem Namen
+/// oft noch die Versionsendung (Paket370.bpl), ihre Map nicht.</summary>
+function IsModule(const AFrameModule, AModule: string): Boolean;
+var
+  mName: string;
+begin
+  mName := ChangeFileExt(AFrameModule, '');
+  Result := (AModule <> '') and StartsText(AModule, mName) and
+    ((Length(mName) = Length(AModule)) or TTextChars.IsDigits(Copy(mName, Length(AModule) + 1, MaxInt)));
+end;
+
+/// <summary>Löst einen Rahmen des Moduls AModule ohne Stelle über dessen Map auf.</summary>
+procedure ResolveFrame(const AMap: TMapFile; const AModule: string; var AFrame: TLeakFrame);
 var
   mLocation: TMapLocation;
 begin
-  if (AMap = nil) or (AFrame.FileName <> '') or (AFrame.Offset = 0) then
+  if (AMap = nil) or (AFrame.FileName <> '') or (AFrame.Offset = 0) or
+    not IsModule(AFrame.Module, AModule) then
   begin
     Exit;
   end;
@@ -180,7 +197,13 @@ end;
 
 { TLeakReportReader }
 
-class function TLeakReportReader.Parse(const AText: string; const AMap: TMapFile): TLeakReport;
+class function TLeakReportReader.Parse(const AText: string): TLeakReport;
+begin
+  Result := Parse(AText, nil, '');
+end;
+
+class function TLeakReportReader.Parse(const AText: string; const AMap: TMapFile; const AModule: string):
+  TLeakReport;
 var
   mStacks: TList<TLeakStack>;
   mFrames: TList<TLeakFrame>;
@@ -213,7 +236,7 @@ begin
       end
       else if mOpen and TryFrame(mLine, mFrame) then
       begin
-        ResolveFrame(AMap, mFrame);
+        ResolveFrame(AMap, AModule, mFrame);
         mFrames.Add(mFrame);
       end;
     end;

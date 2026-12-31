@@ -65,6 +65,8 @@ type
     procedure LabelsOfKnownOptions;
     [Test]
     procedure RejectsInvalidXml;
+    [Test]
+    procedure UnitsInFoldersWithUmlautsAreUnchanged;
   end;
 
 implementation
@@ -466,6 +468,15 @@ begin
     begin
       Compare('<Project><PropertyGroup></Project>', Dproj('', ''));
     end, EProjectError);
+end;
+
+procedure TProjectChangesTests.UnitsInFoldersWithUmlautsAreUnchanged;
+var
+  mSet: TProjectChangeSet;
+begin
+  mSet := Compare(Dproj('', Refs(['Mäß\Größe.pas', 'Alt.pas'])), Dproj('', Refs(['Mäß\Größe.pas'])));
+  Assert.AreEqual(1, Integer(Length(mSet.Changes)));
+  Assert.AreEqual('Unit `Alt.pas` aus dem Projekt entfernt', TextAt(mSet, 0));
 end;
 
 end.

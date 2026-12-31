@@ -12,7 +12,7 @@
 ///   ///-Kommentaren und Attributen (TAtlasPeek.DeclarationStart). Ohne
 ///   Rumpf (abstract, Interface, external) bzw. ohne eigene Deklaration
 ///   (Routine nur in implementation) steht ein Hinweis statt Code.
-/// - TAtlasCounterpartFollow entprellt: Erst wenn dieselbe Stelle DelayMs
+/// - TAtlasCounterpartFollow entprellt: Erst wenn dieselbe Stelle cDelayMs
 ///   lang am Cursor steht und sich vom Gezeigten unterscheidet, ist ein neuer
 ///   Inhalt fällig. Tippen in derselben Methode ändert die Stelle nicht.</remarks>
 unit Atlas.IDE.Base.Peek.Hosting.Counterpart;
@@ -86,7 +86,8 @@ implementation
 
 uses
   System.SysUtils,
-  System.Math;
+  System.Math,
+  Atlas.Plugin.Outline.Breadcrumbs;
 
 function IsRoutine(const ANode: TAtlasOutlineNode): Boolean;
 begin
@@ -110,12 +111,6 @@ begin
   begin
     Result := not SameText(ANodes[mParent].Name, 'interface');
   end;
-end;
-
-/// <summary>Kurzer Name: „TFoo.Bar“ → Bar.</summary>
-function ShortName(const AName: string): string;
-begin
-  Result := Copy(AName, LastDelimiter('.', AName) + 1, MaxInt);
 end;
 
 { TAtlasCounterpartSpot }
@@ -207,7 +202,7 @@ begin
   if ASpot.Side = TAtlasCounterpartSide.Declaration then
   begin
     Result.Shows := TAtlasCounterpartSide.Body;
-    Result.Name := ShortName(ANodes[ASpot.Declaration].Name);
+    Result.Name := TAtlasBreadcrumbs.ShortName(ANodes[ASpot.Declaration].Name);
     if ASpot.Body < 0 then
     begin
       Result.Kind := TAtlasCounterpartKind.NoBody;
@@ -221,7 +216,7 @@ begin
   else
   begin
     Result.Shows := TAtlasCounterpartSide.Declaration;
-    Result.Name := ShortName(ANodes[ASpot.Body].Name);
+    Result.Name := TAtlasBreadcrumbs.ShortName(ANodes[ASpot.Body].Name);
     if ASpot.Declaration < 0 then
     begin
       Result.Kind := TAtlasCounterpartKind.NoDeclaration;

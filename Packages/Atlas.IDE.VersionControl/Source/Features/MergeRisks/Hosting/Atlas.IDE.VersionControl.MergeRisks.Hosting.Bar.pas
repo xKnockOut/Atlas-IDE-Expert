@@ -14,7 +14,8 @@ uses
   System.SysUtils,
   Vcl.Controls,
   Atlas.ToolsApi.EditorBars.Escape,
-  Atlas.IDE.VersionControl.MergeRisks.Contract;
+  Atlas.IDE.VersionControl.MergeRisks.Contract,
+  Atlas.IDE.VersionControl.MergeRisks.Hosting.BarView;
 
 type
   /// <summary>IAtlasMergeRisksBar in den Editorfenstern der IDE.</summary>

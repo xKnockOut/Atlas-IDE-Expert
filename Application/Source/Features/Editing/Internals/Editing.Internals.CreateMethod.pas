@@ -124,7 +124,8 @@ uses
   Atlas.Text.Lines,
   Atlas.Common.Pascal.RoutineBody,
   Atlas.Common.Semantics.ClassCompletion,
-  Atlas.Common.Pascal.TypeTexts;
+  Atlas.Common.Pascal.TypeTexts,
+  Atlas.Common.Pascal.OrdinalConstants;
 
 /// <summary>Vor diesem Token beginnt eine Anweisung.</summary>
 function StartsStatementAfter(const AToken: TPascalToken): Boolean;
@@ -496,14 +497,13 @@ begin
   mToken := ATokens[mFirst];
   case mToken.Kind of
     TPascalTokenKind.Number:
-      if (mToken.Text[1] <> '$') and (mToken.Text[1] <> '%') and
-        ((Pos('.', mToken.Text) > 0) or (Pos('e', LowerCase(mToken.Text)) > 0)) then
       begin
-        Result := 'Double';
-      end
-      else
-      begin
-        Result := 'Integer';
+        Result := TOrdinalConstants.NumberType(mToken.Text, ATokens[AArgument.First].IsSymbol('-'));
+        // Für einen Parameter reicht Double.
+        if Result = 'Extended' then
+        begin
+          Result := 'Double';
+        end;
       end;
     TPascalTokenKind.StringLiteral:
       Result := 'string';

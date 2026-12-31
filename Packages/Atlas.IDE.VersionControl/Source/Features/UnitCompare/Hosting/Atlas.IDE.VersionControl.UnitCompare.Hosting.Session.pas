@@ -642,7 +642,7 @@ begin
   mQuery := AQuery;
   if mQuery.Source = TAtlasCompareSource.Texts then
   begin
-    mQuery.FileName := TAtlasUnitCompareCells.FileNameOf(mQuery.FileName, mQuery.OldFileName);
+    mQuery.FileName := FServices.Plan.FileNameOf(mQuery.FileName, mQuery.OldFileName);
   end;
   FView.Query := mQuery;
   FView.Refreshing := (FView.Phase = TAtlasComparePhase.Shown) and (FView.Stamp = mStamp) and

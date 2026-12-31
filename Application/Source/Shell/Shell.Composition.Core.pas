@@ -16,42 +16,50 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Configuration.Contract,
   Framework.Server,
-  Adapters.Checks.ProjectFindings,
+  Core.ProjectFindings,
+  Core.ProjectFindings.Sources,
   Core.Workspace,
-  Shell.Composition.Workspaces,
-  Shell.Composition.Settings,
+  Lsp.Contract.Editor,
+  Core.Workspace.Registry,
+  Core.Workspace.Settings,
   Shell.Composition.Configuration,
-  Shell.Composition.Folders,
-  Shell.Composition.RuleContext,
-  Shell.Composition.ProjectFindings,
+  Core.Workspace.Folders,
+  Adapters.Checks.ProjectFindings,
+  Adapters.Rules.CheckContext,
+  Core.Workspace.Sources,
   Shell.Composition.Sources,
   Shell.Composition.Directives,
-  Shell.Composition.FileOptions;
+  Shell.Composition.FileOptions,
+  Atlas.Common.Architecture.UsesService,
+  Atlas.Common.Projects.Contract.Group,
+  Rules.Contract.CheckContext;
 
 type
+  TShellUsesGraphFunc = reference to function: TUsesGraphService;
+
   /// <summary>Was der Kern von der Komposition braucht. Die Funktionen fragen erst beim Aufruf; was sie liefern,
   /// entsteht nach dem Kern.</summary>
   TShellCoreServices = record
     Logger: ILogger;
     Transport: IJsonRpcTransport;
     Documents: IDocumentStore;
-    Index: TShellFoldersIndexFunc;
-    UsesGraph: TShellRuleUsesGraphFunc;
-    Queries: TShellRuleQueriesFunc;
+    Index: TCoreFoldersIndexFunc;
+    UsesGraph: TShellUsesGraphFunc;
+    Queries: TRuleContextQueriesFunc;
     /// <summary>Gewähltes Projekt einer Projektgruppe (#648).</summary>
-    SelectedProject: TShellRegistrySelectedFunc;
+    SelectedProject: TCoreRegistrySelectedFunc;
     /// <summary>Aktives Projekt der IDE.</summary>
-    ActiveProject: TShellRegistryActiveFunc;
-    IdeProject: TShellFoldersIdeProjectFunc;
+    ActiveProject: TCoreRegistryActiveFunc;
+    IdeProject: TCoreFoldersIdeProjectFunc;
     /// <summary>Typen der laufenden IDE (atlas/ideTypes).</summary>
-    IdeTypes: TShellFoldersIdeTypesFunc;
+    IdeTypes: TCoreFoldersIdeTypesFunc;
     /// <summary>Kurztext zu den Typen der IDE; ändert sich mit ihnen.</summary>
     IdeTypesKey: TProjectFindingsText;
     /// <summary>Text einer Ersatz-Unit der IDE ("atlas-ide:…"); False für andere Pfade.</summary>
-    IdeText: TShellFoldersReadText;
-    Selection: TShellFoldersSelectionFunc;
-    Anonymizer: TShellFoldersAnonymizerFunc;
-    ClientName: TShellFoldersTextFunc;
+    IdeText: TCoreFoldersReadText;
+    Selection: TCoreFoldersSelectionFunc;
+    Anonymizer: TCoreFoldersAnonymizerFunc;
+    ClientName: TCoreFoldersTextFunc;
     ProjectLoaded: TProc;
     IndexStageDone: TProc<Boolean>;
     IndexEvent: TProc<string>;
@@ -60,34 +68,37 @@ type
     FilesChanged: TFileWatcherChanged;
     /// <summary>Arbeit hinter den eingegangenen Nachrichten in die Nachrichtenschleife (Projekte einer Gruppe).
     /// </summary>
-    RunLater: TShellFoldersRunLater;
+    RunLater: TCoreFoldersRunLater;
   end;
 
   /// <summary>Hält die Arbeitsbereiche und alles, was je Datei aus ihnen folgt.</summary>
   TShellCore = class
   private
     FServices: TShellCoreServices;
-    FWorkspaces: TShellWorkspaceRegistry;
-    FSettings: TShellSettings;
+    FWorkspaces: TCoreWorkspaceRegistry;
+    FSettings: TCoreWorkspaceSettings;
     FConfiguration: TShellConfiguration;
-    FFolders: TShellFolders;
+    FFolders: TCoreWorkspaceFolders;
     FFindings: IProjectFindingsCache;
-    FRuleContext: TShellRuleContext;
+    FRuleContext: IRuleContextSource;
     FSources: TShellSources;
     FDirectives: TShellDirectives;
     FFileOptions: TShellFileOptions;
     /// <summary>Dienste für die Liste der Arbeitsbereiche.</summary>
-    function RegistryServices: TShellWorkspaceRegistryServices;
+    function RegistryServices: TCoreWorkspaceRegistryServices;
     /// <summary>Dienste für die Einstellungsdateien.</summary>
     function ConfigurationServices: TShellConfigurationServices;
     /// <summary>Dienste für die Ordner.</summary>
-    function FoldersServices: TShellFoldersServices;
-    /// <summary>Dienste für den Regelkontext.</summary>
-    function RuleContextServices: TShellRuleContextServices;
+    function FoldersServices: TCoreFoldersServices;
+    /// <summary>Dateien der Projekte AProjects für Regeln über die Gruppe (#1102).</summary>
+    function ProjectFilesOf(const AProjects: TArray<TGroupProject>;
+      const AComplete: TProjectGroupComplete): IProjectGroupFiles;
+    /// <summary>Dienste für das Umfeld der Prüfregeln.</summary>
+    function RuleContextServices: TRuleContextServices;
     /// <summary>Dienste für den Befund-Cache der Projektprüfung.</summary>
-    function FindingsServices: TShellProjectFindingsServices;
+    function FindingsServices: TCoreProjectFindingsServices;
     /// <summary>Dienste für die Quellen.</summary>
-    function SourcesServices: TShellSourcesServices;
+    function SourcesServices: TCoreSourcesServices;
     /// <summary>Noch nicht gesehene Projektdateien von AWorkspace, mit excludeTests ohne Testunits.</summary>
     function FilesOf(AWorkspace: TCoreWorkspace; ASeen: TDictionary<string, Boolean>): TArray<string>;
     /// <summary>Hat die Unit laut Index ein Test-Framework im uses?</summary>
@@ -113,18 +124,20 @@ type
     function ProjectFiles: TArray<string>;
     /// <summary>Dateien der Projektprüfung: ProjectFiles ohne Testunits, wenn excludeTests gilt.</summary>
     function CheckFiles: TArray<string>;
+    /// <summary>Einstellungen je Datei als Rückruf für das Feature Lsp, das seine Abschnitte selbst liest.</summary>
+    function LspSettings: TLspSettingsFunc;
     /// <summary>Liste der Arbeitsbereiche.</summary>
-    property Workspaces: TShellWorkspaceRegistry read FWorkspaces;
+    property Workspaces: TCoreWorkspaceRegistry read FWorkspaces;
     /// <summary>Einstellungen je Datei und Arbeitsbereich.</summary>
-    property Settings: TShellSettings read FSettings;
+    property Settings: TCoreWorkspaceSettings read FSettings;
     /// <summary>Einstellungsdateien.</summary>
     property Configuration: TShellConfiguration read FConfiguration;
     /// <summary>Ordner und Projekte der Arbeitsbereiche.</summary>
-    property Folders: TShellFolders read FFolders;
+    property Folders: TCoreWorkspaceFolders read FFolders;
     /// <summary>Befund-Cache der Projektprüfung (#3957).</summary>
     property Findings: IProjectFindingsCache read FFindings;
     /// <summary>Kontext der Prüfregeln.</summary>
-    property RuleContext: TShellRuleContext read FRuleContext;
+    property RuleContext: IRuleContextSource read FRuleContext;
     /// <summary>Quellen für Prüfung, Metriken und Abfragen.</summary>
     property Sources: TShellSources read FSources;
     /// <summary>Direktiven je Datei.</summary>
@@ -136,12 +149,40 @@ type
 implementation
 
 uses
+  Shell.Composition.ProjectFindings,
   Atlas.Text.PathKeys,
+  Atlas.Common.Findings.Providers.Memo,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Pascal.UsesClauses,
   Atlas.Common.Index.Contract,
-  Core.Bootstrap;
+  Core.Bootstrap,
+  Atlas.Common.Checks.Contract.Refactorings,
+  Shell.Composition.CheckRefactorings,
+  Shell.Composition.Platform,
+  Shell.Composition.Rules,
+  Rules.Contract,
+  Atlas.Common.Architecture.Adapters.GroupFiles;
+
+/// <summary>Meldungen der Eigenschaftsregeln (#309) aus dem Regelkatalog für neue Arbeitsbereiche.</summary>
+function RuleIssuesFunc: TCoreFoldersRuleIssuesFunc;
+begin
+  Result :=
+    function(const ASettings: TServerSettings; const AIndex: ISymbolIndex;
+      const AReadBytes: TCoreFoldersReadBytes): TArray<TConfigurationIssue>
+    var
+      mReader: TRuleFileReader;
+    begin
+      // Eigene Variable: Gleich gebaute Methodenreferenzen zweier Units sind unter Delphi 12 verschiedene Typen.
+      mReader :=
+        function(const AFileName: string; out AData: TBytes): Boolean
+        begin
+          Result := AReadBytes(AFileName, AData);
+        end;
+      Result := TShellRules.Settings.DfmPropertyIssues(TShellRules.Settings.DfmPropertyRules(ASettings), AIndex,
+        mReader);
+    end;
+end;
 
 { TShellCore }
 
@@ -149,16 +190,16 @@ constructor TShellCore.Create(const AServices: TShellCoreServices);
 begin
   inherited Create;
   FServices := AServices;
-  FWorkspaces := TShellWorkspaceRegistry.Create(RegistryServices);
-  FSettings := TShellSettings.Create(FWorkspaces,
+  FWorkspaces := TCoreWorkspaceRegistry.Create(RegistryServices);
+  FSettings := TCoreWorkspaceSettings.Create(FWorkspaces,
     function(const AUri: string): string
     begin
       Result := FFileOptions.LanguageLevelFor(AUri);
     end);
   FConfiguration := TShellConfiguration.Create(ConfigurationServices);
-  FFolders := TShellFolders.Create(FoldersServices);
+  FFolders := TCoreWorkspaceFolders.Create(FoldersServices);
   FFindings := TShellProjectFindings.NewStore(FindingsServices);
-  FRuleContext := TShellRuleContext.Create(RuleContextServices);
+  FRuleContext := TRuleContextSource.Create(RuleContextServices);
   FSources := TShellSources.Create(SourcesServices);
   FDirectives := TShellDirectives.Create(FWorkspaces);
   FFileOptions := TShellFileOptions.Create(FWorkspaces, FSettings);
@@ -169,7 +210,7 @@ begin
   FreeAndNil(FFileOptions);
   FreeAndNil(FDirectives);
   FreeAndNil(FSources);
-  FreeAndNil(FRuleContext);
+  FRuleContext := nil;
   FFindings := nil;
   FreeAndNil(FSettings);
   FreeAndNil(FWorkspaces);
@@ -180,9 +221,9 @@ begin
   inherited Destroy;
 end;
 
-function TShellCore.RegistryServices: TShellWorkspaceRegistryServices;
+function TShellCore.RegistryServices: TCoreWorkspaceRegistryServices;
 begin
-  Result := Default(TShellWorkspaceRegistryServices);
+  Result := Default(TCoreWorkspaceRegistryServices);
   Result.Logger := FServices.Logger;
   Result.SelectedProject := FServices.SelectedProject;
   Result.ActiveProject := FServices.ActiveProject;
@@ -200,15 +241,31 @@ begin
   Result.FilesChanged := FServices.FilesChanged;
 end;
 
-function TShellCore.FoldersServices: TShellFoldersServices;
+function TShellCore.FoldersServices: TCoreFoldersServices;
 begin
-  Result := Default(TShellFoldersServices);
+  Result := Default(TCoreFoldersServices);
   Result.Logger := FServices.Logger;
   Result.Transport := FServices.Transport;
   Result.Documents := FServices.Documents;
   Result.Workspaces := FWorkspaces;
   Result.Settings := FSettings;
-  Result.Configuration := FConfiguration;
+  Result.UpdateWatchedFiles :=
+    procedure
+    begin
+      FConfiguration.UpdateWatchedFiles;
+    end;
+  Result.Factories := TShellPlatformAdapters.WorkspaceFactories;
+  Result.Refactorings :=
+    function: TCheckRefactorings
+    begin
+      Result := TShellCheckRefactorings.Create;
+    end;
+  Result.HasRules :=
+    function(const ASettings: TServerSettings): Boolean
+    begin
+      Result := Length(TShellRules.Settings.DfmPropertyRules(ASettings)) > 0;
+    end;
+  Result.RuleIssues := RuleIssuesFunc();
   Result.Index := FServices.Index;
   Result.IdeProject := FServices.IdeProject;
   Result.IdeTypes := FServices.IdeTypes;
@@ -223,30 +280,41 @@ begin
   Result.RunLater := FServices.RunLater;
 end;
 
-function TShellCore.RuleContextServices: TShellRuleContextServices;
+function TShellCore.ProjectFilesOf(const AProjects: TArray<TGroupProject>;
+  const AComplete: TProjectGroupComplete): IProjectGroupFiles;
 begin
-  Result := Default(TShellRuleContextServices);
+  Result := TProjectGroupFiles.Create(AProjects, FServices.Index(), ReadText, AComplete, FServices.UsesGraph());
+end;
+
+function TShellCore.RuleContextServices: TRuleContextServices;
+begin
+  Result := Default(TRuleContextServices);
   Result.Logger := FServices.Logger;
   Result.Workspaces := FWorkspaces;
   Result.Settings := FSettings;
+  Result.Rules.Selection := TShellRules.Selection;
+  Result.Rules.Settings := TShellRules.Settings;
+  Result.Rules.FolderFiles := TShellRules.FolderFiles;
+  Result.Refactorings := TShellCheckRefactorings.Create;
   Result.Index :=
     function: ISymbolIndex
     begin
       Result := FServices.Index();
     end;
-  Result.UsesGraph := FServices.UsesGraph;
+  Result.ProjectFiles := ProjectFilesOf;
   Result.Queries := FServices.Queries;
   Result.EnsureUnit := FFolders.EnsureUnitFunc();
   Result.ReadText := ReadText;
   Result.IsOpen := IsOpen;
+  Result.Memo := TRuleFindingsMemo.CreateForOpenFiles(IsOpen);
   Result.Findings := FFindings;
 end;
 
-function TShellCore.FindingsServices: TShellProjectFindingsServices;
+function TShellCore.FindingsServices: TCoreProjectFindingsServices;
 begin
-  Result := Default(TShellProjectFindingsServices);
+  Result := Default(TCoreProjectFindingsServices);
   Result.Logger := FServices.Logger;
-  Result.Source := TShellProjectFindingsSource.OfRegistry(FWorkspaces);
+  Result.Source := TCoreProjectFindingsSource.OfRegistry(FWorkspaces);
   Result.Index :=
     function: ISymbolIndex
     begin
@@ -256,9 +324,9 @@ begin
   Result.ReadText := ReadText;
 end;
 
-function TShellCore.SourcesServices: TShellSourcesServices;
+function TShellCore.SourcesServices: TCoreSourcesServices;
 begin
-  Result := Default(TShellSourcesServices);
+  Result := Default(TCoreSourcesServices);
   Result.Workspaces := FWorkspaces;
   Result.Settings := FSettings;
   Result.Index :=
@@ -352,6 +420,18 @@ begin
     Exit(True);
   end;
   Result := TCoreBootstrap.ReadSourceText(AFileName, AText);
+end;
+
+function TShellCore.LspSettings: TLspSettingsFunc;
+var
+  mSettings: TCoreWorkspaceSettings;
+begin
+  mSettings := FSettings;
+  Result :=
+    function(const AUri: string): TServerSettings
+    begin
+      Result := mSettings.SettingsFor(AUri);
+    end;
 end;
 
 function TShellCore.ProjectFiles: TArray<string>;

@@ -122,6 +122,7 @@ implementation
 
 uses
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
+  Atlas.Common.Pascal.Lexer,
   Atlas.Common.Index.Files,
   System.Math,
   System.StrUtils,
@@ -226,50 +227,72 @@ end;
 
 { TSignatureHelps }
 
-/// <summary>Position des ; außerhalb von Klammern in AText, 0 ohne; ADepth zählt offene Klammern über die Zeilen
-/// hinweg.</summary>
-function HeaderEnd(const AText: string; var ADepth: Integer): Integer;
+/// <summary>Zeilen von ALines ab ALine/AColumn, höchstens cMaxHeaderLines, mit #10 verbunden.</summary>
+function LinesFrom(const ALines: TArray<string>; ALine, AColumn: Integer): string;
 var
-  mIndex: Integer;
-begin
-  Result := 0;
-  for mIndex := 1 to Length(AText) do
-  begin
-    case AText[mIndex] of
-      '(': Inc(ADepth);
-      ')': Dec(ADepth);
-      ';':
-        if ADepth = 0 then
-        begin
-          Exit(mIndex);
-        end;
-    end;
-  end;
-end;
-
-/// <summary>Kopf ab ALine/AColumn bis zum ; außerhalb von Klammern, Zeilen mit Leerzeichen verbunden.</summary>
-function CollectHeader(const ALines: TArray<string>; ALine, AColumn: Integer): string;
-var
-  mDepth, mLine, mEnd: Integer;
-  mText: string;
+  mLine: Integer;
 begin
   Result := '';
-  mDepth := 0;
-  mLine := ALine;
-  while (mLine <= High(ALines)) and (mLine < ALine + cMaxHeaderLines) do
+  for mLine := ALine to Min(High(ALines), ALine + cMaxHeaderLines - 1) do
   begin
-    mText := ALines[mLine];
-    if mLine = ALine then
+    Result := Result + ALines[mLine] + #10;
+  end;
+  Delete(Result, 1, AColumn);
+end;
+
+/// <summary>Kopf ab ALine/AColumn bis zum ; außerhalb von Klammern, ohne Kommentare und Direktiven, Zeilen mit
+/// Leerzeichen verbunden. Klammern und ; in Texten zählen nicht.</summary>
+function CollectHeader(const ALines: TArray<string>; ALine, AColumn: Integer): string;
+var
+  mText: string;
+  mToken: TPascalToken;
+  mDepth, mEnd: Integer;
+  mAfterComment: Boolean;
+begin
+  Result := '';
+  mText := LinesFrom(ALines, ALine, AColumn);
+  mDepth := 0;
+  mEnd := 0;
+  mAfterComment := False;
+  for mToken in TPascalLexer.Tokenize(mText) do
+  begin
+    Result := Result + Copy(mText, mEnd + 1, mToken.Offset - mEnd);
+    mEnd := mToken.Offset + Length(mToken.Text);
+    if mAfterComment and (mToken.IsSymbol(')') or mToken.IsSymbol(';') or mToken.IsSymbol(':') or
+      mToken.IsSymbol(',')) then
     begin
-      mText := Copy(mText, AColumn + 1, MaxInt);
+      Result := TrimRight(Result);
     end;
-    mEnd := HeaderEnd(mText, mDepth);
-    if mEnd > 0 then
+    if mToken.IsSymbol(';') and (mDepth = 0) then
     begin
-      Exit(Result + Copy(mText, 1, mEnd - 1));
+      Break;
     end;
-    Result := Result + mText + ' ';
-    Inc(mLine);
+    mAfterComment := IsSkipped(mToken);
+    if mAfterComment then
+    begin
+      Result := Result + ' ';
+      Continue;
+    end;
+    Inc(mDepth, Ord(mToken.IsSymbol('(')) - Ord(mToken.IsSymbol(')')));
+    Result := Result + mToken.Text;
+  end;
+  Result := Result.Replace(#10, ' ');
+end;
+
+/// <summary>AText mit x statt der Zeichen aller Texte und Zeichenkonstanten, gleich lang: für die Suche nach Klammern
+/// und Trennzeichen.</summary>
+function WithoutLiterals(const AText: string): string;
+var
+  mToken: TPascalToken;
+begin
+  Result := AText;
+  for mToken in TPascalLexer.Tokenize(AText) do
+  begin
+    if mToken.Kind in [TPascalTokenKind.StringLiteral, TPascalTokenKind.CharLiteral] then
+    begin
+      Delete(Result, mToken.Offset + 1, Length(mToken.Text));
+      Insert(StringOfChar(Char('x'), Length(mToken.Text)), Result, mToken.Offset + 1);
+    end;
   end;
 end;
 
@@ -405,8 +428,9 @@ begin
   end;
 end;
 
-/// <summary>Parameter zwischen den Klammern an AOpen und AClose, Gruppen durch ; getrennt.</summary>
-function ParameterGroups(const AText: string; AOpen, AClose: Integer): TArray<TSignatureParameter>;
+/// <summary>Parameter zwischen den Klammern an AOpen und AClose, Gruppen durch ; getrennt; ACode ist AText ohne
+/// Texte (WithoutLiterals).</summary>
+function ParameterGroups(const AText, ACode: string; AOpen, AClose: Integer): TArray<TSignatureParameter>;
 var
   mIndex, mStart, mDepth: Integer;
 begin
@@ -415,16 +439,16 @@ begin
   mDepth := 0;
   for mIndex := AOpen + 1 to AClose do
   begin
-    if (mIndex = AClose) or (AText[mIndex] = ';') and (mDepth = 0) then
+    if (mIndex = AClose) or (ACode[mIndex] = ';') and (mDepth = 0) then
     begin
       Result := Result + GroupParameters(AText, mStart, mIndex);
       mStart := mIndex + 1;
     end
-    else if AText[mIndex] = '(' then
+    else if ACode[mIndex] = '(' then
     begin
       Inc(mDepth);
     end
-    else if AText[mIndex] = ')' then
+    else if ACode[mIndex] = ')' then
     begin
       Dec(mDepth);
     end;
@@ -1157,7 +1181,7 @@ end;
 
 class function TSignatureHelps.ParseSignature(const ALines: TArray<string>; ALine, AColumn: Integer): TSignature;
 var
-  mText: string;
+  mText, mCode: string;
   mOpen, mClose: Integer;
 begin
   Result := Default(TSignature);
@@ -1166,15 +1190,16 @@ begin
   mText := TTextLines.CollapseSpace(CollectHeader(ALines, ALine, AColumn));
   Result.Qualified := StripQualifier(mText);
   Result.Text := mText;
-  mOpen := Pos('(', mText);
+  mCode := WithoutLiterals(mText);
+  mOpen := Pos('(', mCode);
   if mOpen = 0 then
   begin
     Exit;
   end;
-  mClose := MatchingParen(mText, mOpen);
+  mClose := MatchingParen(mCode, mOpen);
   if mClose > 0 then
   begin
-    Result.Parameters := ParameterGroups(mText, mOpen, mClose);
+    Result.Parameters := ParameterGroups(mText, mCode, mOpen, mClose);
   end;
 end;
 

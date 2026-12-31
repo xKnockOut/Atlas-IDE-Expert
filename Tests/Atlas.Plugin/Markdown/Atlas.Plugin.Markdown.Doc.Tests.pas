@@ -48,6 +48,15 @@ type
     /// im Text des Trackers Text: Ein Klick darauf hakte sonst einen Punkt ab oder startete einen Test.</summary>
     [Test]
     procedure InternalAddressesStayText;
+    /// <summary>Mit Tabulator eingerückter Code verliert nur die Einrückung (#4595).</summary>
+    [Test]
+    procedure TabsIndentCode;
+    /// <summary>Nur # hinter einem Leerzeichen schließen die Überschrift (#4595).</summary>
+    [Test]
+    procedure HeadingKeepsItsOwnHash;
+    /// <summary>Ausgeglichene Klammern gehören zur Adresse von Links und Bildern (#4595).</summary>
+    [Test]
+    procedure AddressesKeepTheirParentheses;
   end;
 
 implementation
@@ -366,6 +375,38 @@ begin
   mRuns := mSegments[0].Doc.Sections[0].Runs;
   Assert.AreEqual(TAtlasMarkdown.TaskTarget(0), mRuns[0].Target);
   Assert.AreEqual<TAtlasDocRunKind>(TAtlasDocRunKind.Text, mRuns[1].Kind);
+end;
+
+procedure TAtlasMarkdownTests.TabsIndentCode;
+var
+  mBlocks: TArray<TAtlasMarkdownBlock>;
+begin
+  mBlocks := TAtlasMarkdown.Blocks(Lines(TArray<string>.Create(#9'begin', #9'  Lauf;', '  '#9'end;', #9#9'tief')));
+  Assert.AreEqual(1, Integer(Length(mBlocks)));
+  Assert.AreEqual('begin'#10'  Lauf;'#10'end;'#10#9'tief', mBlocks[0].Text);
+end;
+
+procedure TAtlasMarkdownTests.HeadingKeepsItsOwnHash;
+begin
+  Assert.AreEqual('Umstieg auf C#', TAtlasMarkdown.Blocks('# Umstieg auf C#')[0].Text);
+  Assert.AreEqual('C#', TAtlasMarkdown.Blocks('## C# ##')[0].Text);
+  Assert.AreEqual('', TAtlasMarkdown.Blocks('# ##')[0].Text);
+end;
+
+procedure TAtlasMarkdownTests.AddressesKeepTheirParentheses;
+var
+  mRuns: TAtlasDocRuns;
+  mBlocks: TArray<TAtlasMarkdownBlock>;
+begin
+  mRuns := TAtlasMarkdown.InlineRuns('[Wiki](https://de.wikipedia.org/wiki/Delphi_(IDE)) dort');
+  Assert.AreEqual(2, Integer(Length(mRuns)));
+  Assert.AreEqual('https://de.wikipedia.org/wiki/Delphi_(IDE)', mRuns[0].Target);
+  Assert.AreEqual(' dort', mRuns[1].Text);
+  mBlocks := TAtlasMarkdown.Blocks('![Bild](bild_(1).png)');
+  Assert.AreEqual<TAtlasMarkdownBlockKind>(TAtlasMarkdownBlockKind.Image, mBlocks[0].Kind);
+  Assert.AreEqual('bild_(1).png', mBlocks[0].Info);
+  // Nicht ausgeglichen: wie bisher bis zur ersten schließenden Klammer.
+  Assert.AreEqual('a(b', TAtlasMarkdown.InlineRuns('[x](a(b)')[0].Target);
 end;
 
 initialization

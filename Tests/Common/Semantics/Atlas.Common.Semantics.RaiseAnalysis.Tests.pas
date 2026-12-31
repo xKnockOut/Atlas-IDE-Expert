@@ -60,6 +60,8 @@ type
     [Test]
     [Category('Benchmark')]
     procedure LongCallChainStaysWithinLimits;
+    [Test]
+    procedure RethrownBeforeGeneralHandler;
   end;
 
 implementation
@@ -112,6 +114,7 @@ const
     '    procedure Sicher;'#10 +
     '    procedure Weiter;'#10 +
     '    procedure Schlucken;'#10 +
+    '    procedure Sieben;'#10 +
     '    procedure Rekursiv;'#10 +
     '    procedure Virt; virtual;'#10 +
     '    procedure Offen;'#10 +
@@ -161,6 +164,17 @@ const
     '  try'#10 +
     '    Pruefen;'#10 +
     '  except'#10 +
+    '  end;'#10 +
+    'end;'#10 +
+    'procedure TLader.Sieben;'#10 +
+    'begin'#10 +
+    '  try'#10 +
+    '    Pruefen;'#10 +
+    '  except'#10 +
+    '    on E: EDatei do'#10 +
+    '      raise;'#10 +
+    '    on E: Exception do'#10 +
+    '      Exit;'#10 +
     '  end;'#10 +
     'end;'#10 +
     'procedure TLader.Rekursiv;'#10 +
@@ -513,6 +527,12 @@ begin
   finally
     mResolver.Free;
   end;
+end;
+
+procedure TRaiseAnalysisTests.RethrownBeforeGeneralHandler;
+begin
+  // #4597: EDatei reicht der erste Handler weiter, der allgemeine fängt nur den Rest.
+  Assert.AreEqual('EDatei', Classes(RaisesOf('Sieben')));
 end;
 
 end.

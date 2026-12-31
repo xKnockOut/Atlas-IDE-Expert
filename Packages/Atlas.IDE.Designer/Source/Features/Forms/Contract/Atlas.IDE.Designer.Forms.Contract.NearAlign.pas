@@ -59,8 +59,10 @@ type
     function Keys(const AForm: string): TArray<string>;
     /// <summary>Schlüssel hinzufügen; doppelte zählen einmal.</summary>
     procedure Add(const AForm: string; const AKeys: TArray<string>);
-    /// <summary>Alle Schlüssel, die mit einem der Namen beginnen („Name.“), entfernen; Anzahl entfernter.</summary>
+    /// <summary>Alle Schlüssel zu einem der Namen („Name“ und „Name.…“) entfernen; Anzahl entfernter.</summary>
     function RemoveNames(const AForm: string; const ANames: TArray<string>): Integer;
+    /// <summary>Nimmt die Schlüssel der Komponente AOld („Name“ und „Name.…“) mit auf den neuen Namen ANew.</summary>
+    procedure RenameName(const AForm, AOld, ANew: string);
     /// <summary>Ausnahmen als JSON.</summary>
     function ToJson: string;
     /// <summary>Ersetzt den Inhalt; False bei unbrauchbarem Text (Inhalt dann leer).</summary>

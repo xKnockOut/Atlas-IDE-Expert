@@ -1,8 +1,8 @@
 ﻿/// <summary>Oberflächentexte der Kennzahlen-Karte auf Deutsch und Englisch.</summary>
 /// <remarks>
-/// Oberflächentexte des Features Popup auf Deutsch und Englisch, bisher nur die Kennzahlen-Karte der
-/// Brotkrumen. Die Sprache bestimmt `TAtlasStrings.Language`; jeder Aufruf liest sie neu. Eigene Unit, damit
-/// die Karte nicht die Texte der Gliederung braucht (die Gliederung verwendet die Karte).</remarks>
+/// Texte der Kennzahlen-Karte der Brotkrumenleiste. Die Sprache bestimmt `TAtlasStrings.Language`; jeder Aufruf liest
+/// sie neu. Eigene Unit, damit die Karte nicht die Texte der Gliederung braucht (die Gliederung verwendet die
+/// Karte).</remarks>
 unit Atlas.IDE.Base.Outline.Hosting.CrumbCardStrings;
 
 interface

@@ -46,6 +46,9 @@ type
     class function DialogHooks: TAtlasUnitSourcesDialogHooks; static;
     /// <summary>Holt den Bericht neu und setzt ihn in den offenen Dialog.</summary>
     class procedure Reload(AProject: string; AAll: Boolean); static;
+    /// <summary>Setzt den neuen Bericht der Anfrage ARequest in den offenen Dialog; eine unlesbare Antwort (leerer
+    /// Bericht) zeigt er als Fehler.</summary>
+    class procedure Reloaded(ARequest: Integer; const AReport: TAtlasUnitSourcesReport); static;
   public
     /// <summary>Merkt die Dienste AServices.</summary>
     class procedure Install(const AServices: TAtlasUnitSourcesServices); static;
@@ -100,15 +103,19 @@ end;
 
 class function TAtlasIdeUnitSources.Fetch(const AProject: string; AAll: Boolean;
   const ADone: TProc<TAtlasUnitSourcesReport>): Boolean;
+var
+  mLogic: IAtlasUnitSourcesLogic;
 begin
-  Result := Assigned(FServices.Run) and (FServices.Logic <> nil) and
-    FServices.Run(cCommand, FServices.Logic.Arguments(AProject, AAll), cTimeoutMs,
+  // Für den Rückruf festhalten: Kommt die Antwort erst nach Uninstall, sind die Dienste schon leer.
+  mLogic := FServices.Logic;
+  Result := Assigned(FServices.Run) and (mLogic <> nil) and
+    FServices.Run(cCommand, mLogic.Arguments(AProject, AAll), cTimeoutMs,
       procedure(AAnswer: string)
       var
         mReport: TAtlasUnitSourcesReport;
       begin
         // Eine unlesbare Antwort kommt als leerer Bericht ohne Einträge und ohne Projekt.
-        if not FServices.Logic.Read(AAnswer, mReport) then
+        if not mLogic.Read(AAnswer, mReport) then
         begin
           mReport := Default(TAtlasUnitSourcesReport);
         end;
@@ -181,14 +188,28 @@ var
 begin
   Inc(FRequest);
   mRequest := FRequest;
-  Fetch(AProject, AAll,
+  if not Fetch(AProject, AAll,
     procedure(AReport: TAtlasUnitSourcesReport)
     begin
-      if FInstalled and (mRequest = FRequest) and (FDialog <> nil) and (AReport.Project <> '') then
-      begin
-        FDialog.SetReport(AReport);
-      end;
-    end);
+      Reloaded(mRequest, AReport);
+    end) and (FDialog <> nil) then
+  begin
+    FDialog.ShowError(TAtlasUnitSourcesStrings.Text(TAtlasUnitSourcesTextId.NoServer));
+  end;
+end;
+
+class procedure TAtlasIdeUnitSources.Reloaded(ARequest: Integer; const AReport: TAtlasUnitSourcesReport);
+begin
+  if not FInstalled or (ARequest <> FRequest) or (FDialog = nil) then
+  begin
+    Exit;
+  end;
+  if AReport.Project = '' then
+  begin
+    FDialog.ShowError(TAtlasUnitSourcesStrings.Text(TAtlasUnitSourcesTextId.NoAnswer));
+    Exit;
+  end;
+  FDialog.SetReport(AReport);
 end;
 
 class function TAtlasIdeUnitSources.DialogHooks: TAtlasUnitSourcesDialogHooks;

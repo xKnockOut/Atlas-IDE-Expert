@@ -82,10 +82,12 @@ type
     /// einer Property der Klasse.</summary>
     class function IsOwnReference(ALayout: TClassLayout; const AAccessor: TTrivialAccessor;
       const APosition: TTextPosition): Boolean; static;
-    /// <summary>Interface AInterface aus ATree: Yes/No, ob es AMethod deklariert; Unknown, wenn es dort nicht
-    /// steht.</summary>
+    /// <summary>Interface AInterface aus ATree: Yes/No, ob es oder ein Vorfahr AMethod deklariert; Unknown, wenn es
+    /// oder ein Vorfahr dort nicht steht.</summary>
     class function LocalInterfaceDeclares(ATree: TSyntaxTree; const AInterface, AMethod: string): TInterfaceAnswer;
       static;
+    /// <summary>Steht AInterface als Interface in ATree?</summary>
+    class function IsLocalInterface(ATree: TSyntaxTree; const AInterface: string): Boolean; static;
     /// <summary>Auskunft über Interfaces aus dem Symbolindex samt ihren Vorfahren; nil ohne Index.</summary>
     class function IndexInterfaces(const AIndex: ISymbolIndex): TInterfaceDeclares; static;
     /// <summary>Ist AMethod im Rumpf der Klasse einer Interface-Methode zugeordnet (IFoo.Bar = AMethod)?</summary>
@@ -99,9 +101,9 @@ uses
   System.StrUtils,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Localization.Texts,
+  Atlas.Common.Pascal.RoutineSignatures,
   Atlas.Common.Pascal.TokenCursor,
   Atlas.Text.Arrays,
-  Atlas.Text.Lines,
   Atlas.Common.Pascal.SyntaxNodes,
   Atlas.Text.Names,
   Atlas.Common.Pascal.ClassLayout.Edits;
@@ -348,7 +350,7 @@ end;
 
 function SameType(const A, B: string): Boolean;
 begin
-  Result := (A <> '') and SameText(TTextLines.CollapseSpace(A), TTextLines.CollapseSpace(B));
+  Result := (A <> '') and (TRoutineSignatures.TypeKey(A) = TRoutineSignatures.TypeKey(B));
 end;
 
 { TInlineAccessor }
@@ -548,7 +550,8 @@ begin
     Result := cTexts[TInlineAccessorText.ImplementsAMethodOf].Fmt([AMethod, ALayout.Ancestors[AIndex]]);
   end
   // Nur der erste Eintrag kann eine Klasse sein; ein unbekanntes Interface schließt aus.
-  else if (mAnswer = TInterfaceAnswer.Unknown) and (AIndex > 0) then
+  else if (mAnswer = TInterfaceAnswer.Unknown) and ((AIndex > 0) or
+    TInlineAccessor.IsLocalInterface(ALayout.Tree, ALayout.Ancestors[AIndex])) then
   begin
     Result := cTexts[TInlineAccessorText.WhetherImplementsAMethodOf].Fmt([AMethod,
       ALayout.Ancestors[AIndex]]);
@@ -818,48 +821,14 @@ begin
   Result := False;
 end;
 
-class function TInlineAccessor.LocalInterfaceDeclares(ATree: TSyntaxTree; const AInterface,
-  AMethod: string): TInterfaceAnswer;
-var
-  mFound: TSyntaxNode;
-  mName: string;
-  mDeclared: Boolean;
+const
+  /// <summary>So viele Stufen von Vorfahren eines Interfaces werden verfolgt; begrenzt Kreise.</summary>
+  cMaxInterfaceDepth = 10;
+
+/// <summary>IInterface, IUnknown oder IDispatch: Ihre Methoden heißen nie wie eine Zugriffsmethode.</summary>
+function IsBasicInterface(const AName: string): Boolean;
 begin
-  mFound := nil;
-  mName := TTextNames.WithoutGenerics(AInterface);
-  if Pos('.', mName) > 0 then
-  begin
-    mName := Copy(mName, LastDelimiter('.', mName) + 1, MaxInt);
-  end;
-  ATree.Root.Walk(
-    function(ANode: TSyntaxNode): Boolean
-    begin
-      if (mFound = nil) and (ANode.Kind = TSyntaxKind.TypeDecl) and SameText(TTextNames.WithoutGenerics(ANode.Name), mName) and
-        (ANode.FindChild(TSyntaxKind.InterfaceType) <> nil) then
-      begin
-        mFound := ANode;
-      end;
-      Result := mFound = nil;
-    end);
-  if mFound = nil then
-  begin
-    Exit(TInterfaceAnswer.Unknown);
-  end;
-  mDeclared := False;
-  mFound.FindChild(TSyntaxKind.InterfaceType).Walk(
-    function(ANode: TSyntaxNode): Boolean
-    begin
-      if (ANode.Kind = TSyntaxKind.RoutineHeader) and SameText(ANode.Name, AMethod) then
-      begin
-        mDeclared := True;
-      end;
-      Result := not mDeclared;
-    end);
-  if mDeclared then
-  begin
-    Exit(TInterfaceAnswer.Yes);
-  end;
-  Result := TInterfaceAnswer.No;
+  Result := MatchText(AName, ['IInterface', 'IUnknown', 'IDispatch']);
 end;
 
 /// <summary>Name des Interfaces ohne generische Argumente und Unit (System.IFoo&lt;T&gt; wird IFoo).</summary>
@@ -870,6 +839,90 @@ begin
   begin
     Result := Copy(Result, LastDelimiter('.', Result) + 1, MaxInt);
   end;
+end;
+
+/// <summary>Rumpf des Interfaces AName (Kurzname) in ATree; nil ohne.</summary>
+function LocalInterface(ATree: TSyntaxTree; const AName: string): TSyntaxNode;
+var
+  mFound: TSyntaxNode;
+begin
+  mFound := nil;
+  ATree.Root.Walk(
+    function(ANode: TSyntaxNode): Boolean
+    begin
+      if (mFound = nil) and (ANode.Kind = TSyntaxKind.TypeDecl) and
+        SameText(TTextNames.WithoutGenerics(ANode.Name), AName) then
+      begin
+        mFound := ANode.FindChild(TSyntaxKind.InterfaceType);
+      end;
+      Result := mFound = nil;
+    end);
+  Result := mFound;
+end;
+
+/// <summary>Deklariert der Rumpf ABody selbst eine Methode AMethod?</summary>
+function BodyDeclares(ABody: TSyntaxNode; const AMethod: string): Boolean;
+var
+  mDeclared: Boolean;
+begin
+  mDeclared := False;
+  ABody.Walk(
+    function(ANode: TSyntaxNode): Boolean
+    begin
+      if (ANode.Kind = TSyntaxKind.RoutineHeader) and SameText(ANode.Name, AMethod) then
+      begin
+        mDeclared := True;
+      end;
+      Result := not mDeclared;
+    end);
+  Result := mDeclared;
+end;
+
+/// <summary>Interface AName in ATree: deklariert es AMethod, auch über Vorfahren (#4539)? ADepth begrenzt Kreise.
+/// </summary>
+function TreeDeclares(ATree: TSyntaxTree; const AName, AMethod: string; ADepth: Integer): TInterfaceAnswer;
+var
+  mBody: TSyntaxNode;
+  mIndex: Integer;
+  mAnswer: TInterfaceAnswer;
+begin
+  if IsBasicInterface(ShortInterfaceName(AName)) then
+  begin
+    Exit(TInterfaceAnswer.No);
+  end;
+  mBody := LocalInterface(ATree, ShortInterfaceName(AName));
+  if (mBody = nil) or (ADepth > cMaxInterfaceDepth) then
+  begin
+    Exit(TInterfaceAnswer.Unknown);
+  end;
+  if BodyDeclares(mBody, AMethod) then
+  begin
+    Exit(TInterfaceAnswer.Yes);
+  end;
+  Result := TInterfaceAnswer.No;
+  for mIndex := 0 to mBody.ChildCount - 1 do
+  begin
+    if (mBody[mIndex].Kind <> TSyntaxKind.TypeReference) or (Result = TInterfaceAnswer.Yes) then
+    begin
+      Continue;
+    end;
+    mAnswer := TreeDeclares(ATree, mBody[mIndex].Name, AMethod, ADepth + 1);
+    if mAnswer <> TInterfaceAnswer.No then
+    begin
+      Result := mAnswer;
+    end;
+  end;
+end;
+
+class function TInlineAccessor.LocalInterfaceDeclares(ATree: TSyntaxTree; const AInterface,
+  AMethod: string): TInterfaceAnswer;
+begin
+  Result := TreeDeclares(ATree, AInterface, AMethod, 0);
+end;
+
+class function TInlineAccessor.IsLocalInterface(ATree: TSyntaxTree; const AInterface: string): Boolean;
+begin
+  Result := LocalInterface(ATree, ShortInterfaceName(AInterface)) <> nil;
 end;
 
 function IndexDeclares(const AIndex: ISymbolIndex; const AName, AMethod: string; ADepth: Integer): TInterfaceAnswer;
@@ -930,12 +983,11 @@ var
   mKnown: Boolean;
 begin
   mName := ShortInterfaceName(AName);
-  // Die Methoden von IInterface, IUnknown und IDispatch heißen nie wie eine Zugriffsmethode.
-  if MatchText(mName, ['IInterface', 'IUnknown', 'IDispatch']) then
+  if IsBasicInterface(mName) then
   begin
     Result := TInterfaceAnswer.No;
   end
-  else if ADepth > 10 then
+  else if ADepth > cMaxInterfaceDepth then
   begin
     Result := TInterfaceAnswer.Unknown;
   end

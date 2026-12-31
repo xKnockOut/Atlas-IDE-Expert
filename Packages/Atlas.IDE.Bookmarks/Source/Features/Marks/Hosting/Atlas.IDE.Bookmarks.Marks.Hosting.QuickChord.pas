@@ -1,21 +1,17 @@
 ﻿/// <summary>Strg+Umschalt+K für schnelle Lesezeichen neben den Faltungsakkorden der IDE.</summary>
 /// <remarks>
-/// Strg+Umschalt+K für schnelle Lesezeichen (#1104) neben den Faltungsakkorden
-/// der IDE (Strg+Umschalt+K, dann U, E, A, T, O …):
-/// - Die Tastaturbindung von Atlas nimmt nur den ersten Teil (Pressed) und
-///   wartet bookmarks.quick.chordWait ms. Solange hört ein Client des
-///   gemeinsamen Tastatur-Hooks (TAtlasKeyHook) auf die nächste Taste.
-/// - Ein Faltungsbuchstabe in der Wartezeit (TAtlasQuickBookmarks.Chord =
-///   PassOn): Der Buchstabe wird geschluckt, und Atlas schickt Strg+Umschalt+K
-///   und den Buchstaben erneut in die Eingabe (SendInput). Den wiederholten
-///   ersten Teil lässt die Bindung durch (krNextProc), so dass die IDE den
-///   ganzen Akkord wie ohne Atlas sieht.
-/// - Zeitüberschreitung oder eine andere Taste: Lesezeichen setzen bzw.
-///   entfernen (QuickToggle); die andere Taste läuft danach normal weiter.
-/// - Lässt sich die Folge nicht weitergeben, meldet Atlas das in der
-///   Meldungsansicht.
-/// Lesezeichen und Meldungen laufen über den Vertrag (Use), nie über die Wurzel.
-/// Nur im Hauptthread.</remarks>
+/// Strg+Umschalt+K für schnelle Lesezeichen (#1104) neben den Faltungsakkorden der IDE (Strg+Umschalt+K, dann U, E, A,
+/// T, O …):
+/// - Die Tastaturbindung von Atlas nimmt nur den ersten Teil (Pressed) und wartet bookmarks.quick.chordWait ms. Solange
+///   hört das Objekt am gemeinsamen Tastatur-Hook (TAtlasKeyHook) auf die nächste Taste.
+/// - Ein Faltungsbuchstabe in der Wartezeit (TAtlasQuickInput.Chord = PassOn): Der Buchstabe wird geschluckt, und Atlas
+///   schickt Strg+Umschalt+K und den Buchstaben erneut in die Eingabe (SendInput). Den wiederholten ersten Teil lässt
+///   die Bindung durch (krNextProc), so dass die IDE den ganzen Akkord wie ohne Atlas sieht.
+/// - Zeitüberschreitung oder eine andere Taste: Lesezeichen setzen bzw. entfernen (QuickToggle); die andere Taste läuft
+///   danach normal weiter.
+/// - Lässt sich die Folge nicht weitergeben, meldet Atlas das in der Meldungsansicht.
+/// Das Objekt lebt so lange wie die Spalte der schnellen Lesezeichen; Lesezeichen und Meldungen reicht die Shell beim
+/// Erzeugen herein. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Bookmarks.Marks.Hosting.QuickChord;
 
 interface
@@ -23,30 +19,71 @@ interface
 uses
   System.SysUtils,
   System.Classes,
+  Vcl.ExtCtrls,
+  Atlas.ToolsApi.Keys.Hook,
   Atlas.IDE.Bookmarks.Marks.Contract;
 
 type
-  TAtlasIdeQuickChord = class
+  /// <summary>Gültigkeit eingereihter Rückrufe; überlebt den Akkord, damit ein Rückruf sie auch nach dessen Freigabe
+  /// fragen kann.</summary>
+  IAtlasQuickChordRound = interface
+    ['{1BCE6AC8-6785-46B4-9656-10F5E724ADF7}']
+    /// <summary>Gelten die Rückrufe dieser Runde noch?</summary>
+    function Valid: Boolean;
+    /// <summary>Rückrufe dieser Runde verwerfen.</summary>
+    procedure Cancel;
+  end;
+
+  /// <summary>Erster Teil des Akkords: wartet auf die nächste Taste und entscheidet danach zwischen Lesezeichen und
+  /// Faltung.</summary>
+  TAtlasIdeQuickChord = class(TAtlasKeyClient)
+  private
+    FBase: TAtlasMarksBase;
+    FAccess: IAtlasMarksAccess;
+    FRound: IAtlasQuickChordRound;
+    FTimer: TTimer;
+    FWaiting: Boolean;
+    FStarted: UInt64;
+    FBaseKey: Word;
+    /// <summary>Wann Atlas den ersten Teil selbst gesendet hat; 0 = nicht.</summary>
+    FPassAt: UInt64;
+    /// <summary>Beendet das Warten nach Ablauf der Wartezeit.</summary>
+    procedure Tick(Sender: TObject);
+    /// <summary>Beginnt zu warten und hört am Tastatur-Hook mit.</summary>
+    procedure Start;
+    /// <summary>Beendet das Warten und meldet sich vom Tastatur-Hook ab.</summary>
+    procedure Finish;
+    /// <summary>Reiht das Ende des Wartens mit Setzen bzw. Entfernen des Lesezeichens ein (aus dem Hook).</summary>
+    procedure QueueFinish;
+    /// <summary>Reiht Setzen bzw. Entfernen des Lesezeichens ein.</summary>
+    procedure QueueToggle;
+    /// <summary>Schickt den ersten Teil und AKey an die IDE.</summary>
+    procedure PassOn(AKey: Word);
+  protected
+    /// <inheritdoc/>
+    function WantsKey(AKey: Word; AShift: TShiftState): Boolean; override;
+    /// <inheritdoc/>
+    procedure HandleKey(AKey: Word; AShift: TShiftState); override;
   public
-    /// <summary>Anbindung an die Lesezeichen (Composition, vor dem ersten Pressed).</summary>
-    class procedure Use(const ABase: TAtlasMarksBase; const AAccess: IAtlasMarksAccess); static;
+    /// <summary>Akkord, der über AAccess Lesezeichen setzt und über ABase meldet.</summary>
+    constructor Create(const ABase: TAtlasMarksBase; const AAccess: IAtlasMarksAccess);
+    /// <summary>Warten abbrechen und vom Tastatur-Hook abmelden; Eingereihtes läuft nicht mehr.</summary>
+    destructor Destroy; override;
     /// <summary>Aus der Tastaturbindung beim ersten Teil: True = Atlas übernimmt (krHandled), False = an die
     /// nächste Bindung (die eigene Weitergabe des Akkords).</summary>
-    class function Pressed: Boolean; static;
-    /// <summary>Warten abbrechen und Hook-Client freigeben (Entladen, Einstellungen).</summary>
-    class procedure Release; static;
+    function Pressed: Boolean;
+    /// <summary>Halb gedrückten Akkord vergessen (bookmarks.quick ausgeschaltet); danach wieder verwendbar.</summary>
+    procedure Cancel;
   end;
 
 implementation
 
 uses
   Winapi.Windows,
-  Vcl.ExtCtrls,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.IDE.Bookmarks.Marks.Hosting.QuickInput,
   Atlas.IDE.Bookmarks.Marks.Hosting.Texts,
-  Atlas.ToolsApi.Keys.Hook,
   Atlas.Plugin.Settings.Access;
 
 const
@@ -58,44 +95,67 @@ const
   cTickMs = 50;
 
 type
-  TChordState = class(TAtlasKeyClient)
+  /// <summary>Eine Runde: gilt, bis der Akkord sie verwirft.</summary>
+  TRound = class(TInterfacedObject, IAtlasQuickChordRound)
   private
-    FTimer: TTimer;
-    FWaiting: Boolean;
-    FStarted: UInt64;
-    FBaseKey: Word;
-    FPassAt: UInt64;
-    procedure Tick(Sender: TObject);
-    procedure Finish;
-    class procedure Toggle; static;
-    procedure PassOn(AKey: Word);
-  protected
-    function WantsKey(AKey: Word; AShift: TShiftState): Boolean; override;
-    procedure HandleKey(AKey: Word; AShift: TShiftState); override;
+    FCancelled: Boolean;
   public
-    constructor Create;
-    destructor Destroy; override;
-    procedure Start;
+    /// <inheritdoc/>
+    function Valid: Boolean;
+    /// <inheritdoc/>
+    procedure Cancel;
   end;
 
-var
-  State: TChordState = nil;
-  Base: TAtlasMarksBase;
-  Access: IAtlasMarksAccess = nil;
+/// <summary>Umschalttasten des ersten Teils AShortCut, die der Benutzer nicht mehr hält.</summary>
+function ReleasedModifiers(AShortCut: Word): TArray<Word>;
+begin
+  Result := nil;
+  if ((AShortCut and scCtrl) <> 0) and (GetKeyState(VK_CONTROL) >= 0) then
+  begin
+    Result := Result + [VK_CONTROL];
+  end;
+  if ((AShortCut and scShift) <> 0) and (GetKeyState(VK_SHIFT) >= 0) then
+  begin
+    Result := Result + [VK_SHIFT];
+  end;
+  if ((AShortCut and scAlt) <> 0) and (GetKeyState(VK_MENU) >= 0) then
+  begin
+    Result := Result + [VK_MENU];
+  end;
+end;
 
-{ TChordState }
+{ TRound }
 
-constructor TChordState.Create;
+function TRound.Valid: Boolean;
+begin
+  Result := not FCancelled;
+end;
+
+procedure TRound.Cancel;
+begin
+  FCancelled := True;
+end;
+
+{ TAtlasIdeQuickChord }
+
+constructor TAtlasIdeQuickChord.Create(const ABase: TAtlasMarksBase; const AAccess: IAtlasMarksAccess);
 begin
   inherited Create(cChordPriority);
+  FBase := ABase;
+  FAccess := AAccess;
+  FRound := TRound.Create;
   FTimer := TTimer.Create(nil);
   FTimer.Enabled := False;
   FTimer.Interval := cTickMs;
   FTimer.OnTimer := Tick;
 end;
 
-destructor TChordState.Destroy;
+destructor TAtlasIdeQuickChord.Destroy;
 begin
+  if FRound <> nil then
+  begin
+    FRound.Cancel;
+  end;
   // Erst abmelden, dann freigeben (#493).
   if TAtlasKeyHook.Contains(Self) then
   begin
@@ -105,7 +165,7 @@ begin
   inherited Destroy;
 end;
 
-function TChordState.WantsKey(AKey: Word; AShift: TShiftState): Boolean;
+function TAtlasIdeQuickChord.WantsKey(AKey: Word; AShift: TShiftState): Boolean;
 begin
   // Im Hook gefragt, auch beim Loslassen: Die Taste des ersten Teils (Loslassen, Wiederholung) ist noch kein
   // zweiter Teil.
@@ -127,26 +187,18 @@ begin
         // Andere Taste: Lesezeichen, die Taste selbst läuft weiter in den Editor. Einzige Wirkung im Hook ist das
         // Ende des Wartens; Lesezeichen und Abmelden laufen nach der Nachrichtenverarbeitung.
         FWaiting := False;
-        TAtlasMainThread.ForceQueue(TAtlasFeature.QuickBookmarks,
-          procedure
-          begin
-            if State <> nil then
-            begin
-              State.Finish;
-              State.Toggle;
-            end;
-          end);
+        QueueFinish;
       end;
   end;
 end;
 
-procedure TChordState.HandleKey(AKey: Word; AShift: TShiftState);
+procedure TAtlasIdeQuickChord.HandleKey(AKey: Word; AShift: TShiftState);
 begin
   Finish;
   PassOn(AKey);
 end;
 
-procedure TChordState.Tick(Sender: TObject);
+procedure TAtlasIdeQuickChord.Tick(Sender: TObject);
 var
   mElapsed: Integer;
 begin
@@ -161,7 +213,7 @@ begin
       TAtlasChordAction.Toggle then
     begin
       Finish;
-      Toggle;
+      QueueToggle;
     end;
   except
     on E: Exception do
@@ -169,7 +221,7 @@ begin
   end;
 end;
 
-procedure TChordState.Finish;
+procedure TAtlasIdeQuickChord.Finish;
 begin
   FWaiting := False;
   FTimer.Enabled := False;
@@ -179,28 +231,42 @@ begin
   end;
 end;
 
-class procedure TChordState.Toggle;
+procedure TAtlasIdeQuickChord.QueueFinish;
+var
+  mRound: IAtlasQuickChordRound;
 begin
+  mRound := FRound;
   TAtlasMainThread.ForceQueue(TAtlasFeature.QuickBookmarks,
     procedure
     begin
-      TAtlasGuard.Run(TAtlasFeature.QuickBookmarks,
-        procedure
-        begin
-          if Access <> nil then
-          begin
-            Access.QuickToggle;
-          end;
-        end);
+      if mRound.Valid then
+      begin
+        Finish;
+        QueueToggle;
+      end;
     end);
 end;
 
-procedure TChordState.PassOn(AKey: Word);
+procedure TAtlasIdeQuickChord.QueueToggle;
+var
+  mRound: IAtlasQuickChordRound;
+begin
+  mRound := FRound;
+  TAtlasMainThread.ForceQueue(TAtlasFeature.QuickBookmarks,
+    procedure
+    begin
+      if mRound.Valid then
+      begin
+        FAccess.QuickToggle;
+      end;
+    end);
+end;
+
+procedure TAtlasIdeQuickChord.PassOn(AKey: Word);
 var
   mInputs: TArray<TInput>;
   mPressed: TArray<Word>;
   mModifier: Word;
-  mBase: Word;
 
   procedure Add(AVirtual: Word; AUp: Boolean);
   var
@@ -218,21 +284,8 @@ var
 
 begin
   mInputs := nil;
-  mPressed := nil;
-  mBase := Word(TAtlasSettings.Current.QuickBookmarkKey);
   // Umschalttasten des ersten Teils, die der Nutzer nicht mehr hält, kurz selbst drücken.
-  if ((mBase and scCtrl) <> 0) and (GetKeyState(VK_CONTROL) >= 0) then
-  begin
-    mPressed := mPressed + [VK_CONTROL];
-  end;
-  if ((mBase and scShift) <> 0) and (GetKeyState(VK_SHIFT) >= 0) then
-  begin
-    mPressed := mPressed + [VK_SHIFT];
-  end;
-  if ((mBase and scAlt) <> 0) and (GetKeyState(VK_MENU) >= 0) then
-  begin
-    mPressed := mPressed + [VK_MENU];
-  end;
+  mPressed := ReleasedModifiers(Word(TAtlasSettings.Current.QuickBookmarkKey));
   for mModifier in mPressed do
   begin
     Add(mModifier, False);
@@ -250,14 +303,14 @@ begin
   if SendInput(Length(mInputs), mInputs[0], SizeOf(TInput)) <> Cardinal(Length(mInputs)) then
   begin
     FPassAt := 0;
-    if Assigned(Base.Message) then
+    if Assigned(FBase.Message) then
     begin
-      Base.Message(TAtlasMarksViewTexts.Fmt(TAtlasMarksViewTextId.QuickBookmarkChordFailed, [Char(AKey)]));
+      FBase.Message(TAtlasMarksViewTexts.Fmt(TAtlasMarksViewTextId.QuickBookmarkChordFailed, [Char(AKey)]));
     end;
   end;
 end;
 
-procedure TChordState.Start;
+procedure TAtlasIdeQuickChord.Start;
 begin
   FBaseKey := Word(TAtlasSettings.Current.QuickBookmarkKey) and $00FF;
   FStarted := TThread.GetTickCount64;
@@ -269,49 +322,37 @@ begin
   FTimer.Enabled := True;
 end;
 
-{ TAtlasIdeQuickChord }
-
-class procedure TAtlasIdeQuickChord.Use(const ABase: TAtlasMarksBase; const AAccess: IAtlasMarksAccess);
-begin
-  Base := ABase;
-  Access := AAccess;
-end;
-
-class function TAtlasIdeQuickChord.Pressed: Boolean;
+function TAtlasIdeQuickChord.Pressed: Boolean;
 var
   mWait: Integer;
 begin
-  if State = nil then
-  begin
-    State := TChordState.Create;
-  end;
   // Der selbst gesendete erste Teil geht an die Faltung der IDE.
-  if (State.FPassAt <> 0) and (TThread.GetTickCount64 - State.FPassAt < cPassMs) then
+  if (FPassAt <> 0) and (TThread.GetTickCount64 - FPassAt < cPassMs) then
   begin
-    State.FPassAt := 0;
+    FPassAt := 0;
     Exit(False);
   end;
-  State.FPassAt := 0;
+  FPassAt := 0;
   Result := True;
   mWait := TAtlasSettings.Current.QuickBookmarkChordWait;
   if mWait <= 0 then
   begin
-    State.Toggle;
+    QueueToggle;
     Exit;
   end;
   // Wiederholung der gehaltenen Taste, während Atlas noch wartet: weiter warten.
-  if State.FWaiting then
+  if not FWaiting then
   begin
-    Exit;
+    Start;
   end;
-  State.Start;
 end;
 
-class procedure TAtlasIdeQuickChord.Release;
+procedure TAtlasIdeQuickChord.Cancel;
 begin
-  FreeAndNil(State);
-  Base := Default(TAtlasMarksBase);
-  Access := nil;
+  FRound.Cancel;
+  FRound := TRound.Create;
+  Finish;
+  FPassAt := 0;
 end;
 
 end.

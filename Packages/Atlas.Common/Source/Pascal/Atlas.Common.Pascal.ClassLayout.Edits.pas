@@ -30,10 +30,12 @@ type
     /// </summary>
     class function DeleteMember(ALayout: TClassLayoutData; AIndex: Integer; ABody: Boolean): TArray<TTextEdit>;
       static;
-    /// <summary>Mehrere Mitglieder löschen; Namen derselben Feldgruppe werden zusammengefasst.</summary>
+    /// <summary>Mehrere Mitglieder löschen; Namen derselben Feldgruppe werden zusammengefasst. Was sonst auf der Zeile
+    /// steht (weitere Mitglieder, Schlüsselwort des Abschnitts, end), bleibt.</summary>
     class function DeleteMembers(ALayout: TClassLayoutData; const AIndexes: TArray<Integer>;
       ABodies: Boolean): TArray<TTextEdit>; static;
-    /// <summary>Löschungen der Abschnittsköpfe, deren Mitglieder alle in ARemoved stehen.</summary>
+    /// <summary>Löschungen der Abschnittsköpfe, deren Mitglieder alle in ARemoved stehen; ein Kopf mit einem
+    /// Mitglied auf derselben Zeile bleibt.</summary>
     class function EmptiedSections(ALayout: TClassLayoutData; const ARemoved: TArray<Integer>): TArray<TTextEdit>;
       static;
     /// <summary>ADeclarations (ohne Einrückung, je Eintrag eine oder mehrere Zeilen mit #10) in den Abschnitt
@@ -68,6 +70,7 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
+  System.Math,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.SyntaxNodes,
   Atlas.Common.Pascal.TokenCursor,
@@ -204,6 +207,122 @@ begin
   Result := TTextEdit.Create(TTextRange.Create(mFirst, 0, AMember.LastLine + 1, 0), '');
 end;
 
+type
+  /// <summary>Was beim Löschen von Mitgliedern auf der ersten und letzten Zeile eines Mitglieds stehen bleibt.
+  /// </summary>
+  TSharedLine = record
+    /// <summary>Vor dem Mitglied: ein bleibendes Mitglied oder das Schlüsselwort des Abschnitts.</summary>
+    Before: Boolean;
+    /// <summary>Hinter dem Mitglied: ein bleibendes Mitglied oder das end der Klasse.</summary>
+    After: Boolean;
+  end;
+
+/// <summary>Was neben AMember auf seinen Zeilen bleibt, wenn die Mitglieder AIndexes gelöscht werden.</summary>
+function SharedLineOf(ALayout: TClassLayoutData; const AIndexes: TArray<Integer>;
+  const AMember: TClassMember): TSharedLine;
+var
+  mOther: TClassMember;
+  mSection: TClassSection;
+begin
+  Result.Before := False;
+  Result.After := ALayout.EndLine = AMember.LastLine;
+  for mSection in ALayout.Sections do
+  begin
+    Result.Before := Result.Before or (mSection.HeadLine = AMember.Node.StartPos.Line);
+  end;
+  for mOther in ALayout.Members do
+  begin
+    if (mOther.Node = AMember.Node) or (RemainingNames(ALayout, AIndexes, mOther) = nil) then
+    begin
+      Continue;
+    end;
+    if mOther.Node.StartOffset < AMember.Node.StartOffset then
+    begin
+      Result.Before := Result.Before or (mOther.LastLine = AMember.Node.StartPos.Line);
+    end
+    else
+    begin
+      Result.After := Result.After or (mOther.Node.StartPos.Line = AMember.LastLine);
+    end;
+  end;
+end;
+
+/// <summary>Index des ersten Tokens der Deklaration ANode samt "class", "class var" (einziger Eintrag) und Attributen
+/// davor auf derselben Zeile.</summary>
+function FirstDeclarationToken(const ATokens: TArray<TPascalToken>; ANode: TSyntaxNode): Integer;
+var
+  mBefore: Integer;
+begin
+  if (ANode.Kind = TSyntaxKind.VarDecl) and (ANode.Parent <> nil) and (ANode.Parent.ChildCount = 1) then
+  begin
+    ANode := ANode.Parent;
+  end;
+  Result := TSyntaxTree.FirstTokenOf(ATokens, ANode.StartOffset);
+  mBefore := PreviousCode(ATokens, Result);
+  while (mBefore >= 0) and (ATokens[mBefore].StartPos.Line = ANode.StartPos.Line) and
+    (ATokens[mBefore].IsKeyword('class') or ATokens[mBefore].IsSymbol(']')) do
+  begin
+    // Attribut: bis zur öffnenden Klammer.
+    while (mBefore > 0) and not ATokens[mBefore].IsKeyword('class') and not ATokens[mBefore].IsSymbol('[') do
+    begin
+      Dec(mBefore);
+    end;
+    Result := mBefore;
+    mBefore := PreviousCode(ATokens, Result);
+  end;
+end;
+
+/// <summary>Nur AMember aus seiner Zeile löschen (#4537): Bleibt davor etwas stehen (AShared.Before), samt Leerraum
+/// davor, sonst samt Leerraum dahinter.</summary>
+function InlineDelete(ALayout: TClassLayoutData; const AMember: TClassMember; const AShared: TSharedLine): TTextEdit;
+var
+  mTable: TLineTable;
+  mText: string;
+  mStart, mEnd: Integer;
+begin
+  mText := ALayout.Text;
+  mStart := ALayout.Tree.Tokens[FirstDeclarationToken(ALayout.Tree.Tokens, AMember.Node)].Offset;
+  mEnd := AMember.Node.EndOffset;
+  if AShared.Before then
+  begin
+    while (mStart > 0) and CharInSet(mText[mStart], [' ', #9]) do
+    begin
+      Dec(mStart);
+    end;
+  end
+  else
+  begin
+    while (mEnd < Length(mText)) and CharInSet(mText[mEnd + 1], [' ', #9]) do
+    begin
+      Inc(mEnd);
+    end;
+  end;
+  mTable := TLineTable.Build(mText);
+  Result := TTextEdit.Create(TTextRange.Create(mTable.PositionAt(mStart), mTable.PositionAt(mEnd)), '');
+end;
+
+/// <summary>Löscht AEdit nur Zeilen, die schon ein Eintrag aus AEdits löscht? Berührt es dessen Zeilen, wächst dieser
+/// um die übrigen.</summary>
+function MergedLines(var AEdits: TArray<TTextEdit>; const AEdit: TTextEdit): Boolean;
+var
+  mIndex: Integer;
+begin
+  for mIndex := 0 to High(AEdits) do
+  begin
+    if (AEdits[mIndex].NewText = '') and (AEdits[mIndex].Range.StartPos.Character = 0) and
+      (AEdits[mIndex].Range.EndPos.Character = 0) and
+      (AEdits[mIndex].Range.StartPos.Line < AEdit.Range.EndPos.Line) and
+      (AEdit.Range.StartPos.Line < AEdits[mIndex].Range.EndPos.Line) then
+    begin
+      AEdits[mIndex].Range := TTextRange.Create(
+        Min(AEdits[mIndex].Range.StartPos.Line, AEdit.Range.StartPos.Line), 0,
+        Max(AEdits[mIndex].Range.EndPos.Line, AEdit.Range.EndPos.Line), 0);
+      Exit(True);
+    end;
+  end;
+  Result := False;
+end;
+
 class function TClassEdits.DeleteMembers(ALayout: TClassLayoutData; const AIndexes: TArray<Integer>;
   ABodies: Boolean): TArray<TTextEdit>;
 var
@@ -211,6 +330,7 @@ var
   mMember: TClassMember;
   mRemaining: TArray<string>;
   mDone: TArray<TSyntaxNode>;
+  mShared: TSharedLine;
 begin
   Result := nil;
   mDone := nil;
@@ -222,23 +342,25 @@ begin
       Continue;
     end;
     mDone := mDone + [mMember.Node];
-    mRemaining := nil;
-    if mMember.IsFieldGroup then
-    begin
-      mRemaining := RemainingNames(ALayout, AIndexes, mMember);
-    end;
+    mRemaining := RemainingNames(ALayout, AIndexes, mMember);
     if mRemaining <> nil then
     begin
       // Übrige Namen der Gruppe behalten.
       Result := Result + [GroupEdit(ALayout, mMember, mRemaining)];
+      Continue;
+    end;
+    mShared := SharedLineOf(ALayout, AIndexes, mMember);
+    if mShared.Before or mShared.After then
+    begin
+      Result := Result + [InlineDelete(ALayout, mMember, mShared)];
     end
-    else
+    else if not MergedLines(Result, DeclarationDelete(mMember)) then
     begin
       Result := Result + [DeclarationDelete(mMember)];
-      if ABodies and (mMember.Body <> nil) then
-      begin
-        Result := Result + [DeleteLines(ALayout, mMember.BodyFirstLine, mMember.BodyLastLine)];
-      end;
+    end;
+    if ABodies and (mMember.Body <> nil) then
+    begin
+      Result := Result + [DeleteLines(ALayout, mMember.BodyFirstLine, mMember.BodyLastLine)];
     end;
   end;
 end;
@@ -350,6 +472,21 @@ begin
   Result := True;
 end;
 
+/// <summary>Steht hinter dem Schlüsselwort von ASection auf derselben Zeile ein Mitglied?</summary>
+function HeadIsShared(ALayout: TClassLayoutData; const ASection: TClassSection): Boolean;
+var
+  mIndex: Integer;
+begin
+  for mIndex in ASection.Members do
+  begin
+    if ALayout.Members[mIndex].Node.StartPos.Line = ASection.HeadLine then
+    begin
+      Exit(True);
+    end;
+  end;
+  Result := False;
+end;
+
 class function TClassEdits.EmptiedSections(ALayout: TClassLayoutData;
   const ARemoved: TArray<Integer>): TArray<TTextEdit>;
 var
@@ -359,7 +496,8 @@ begin
   for mIndex := 0 to High(ALayout.Sections) do
   begin
     if (ALayout.Sections[mIndex].HeadLine >= 0) and (ALayout.Sections[mIndex].Members <> nil) and
-      ContainsAll(ALayout.Sections[mIndex].Members, ARemoved) then
+      ContainsAll(ALayout.Sections[mIndex].Members, ARemoved) and
+      not HeadIsShared(ALayout, ALayout.Sections[mIndex]) then
     begin
       Result := Result + [TTextEdit.Create(TTextRange.Create(ALayout.Sections[mIndex].HeadLine, 0,
         ALayout.Sections[mIndex].HeadLine + 1, 0), '')];

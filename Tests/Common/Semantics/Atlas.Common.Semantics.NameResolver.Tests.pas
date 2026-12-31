@@ -101,6 +101,14 @@ type
     /// </summary>
     [Test]
     procedure ResolveTypeTextFromPicksArity;
+    [Test]
+    procedure InnermostHandlerAndLoopVariableWin;
+    [Test]
+    procedure RepublishedPropertyOfGenericBase;
+    [Test]
+    procedure ClassWithoutBaseIsAssignableToItsInterface;
+    [Test]
+    procedure AncestorWithTheSameNameFromAnotherUnit;
   end;
 
 implementation
@@ -1196,6 +1204,114 @@ begin
   Assert.IsTrue(FResolver.ResolveTypeTextFrom(mListen, 'Integer', mFound));
   Assert.IsTrue(mFound.Builtin);
   Assert.IsFalse(FResolver.ResolveTypeTextFrom(mListen, 'TUnbekannt', mFound));
+end;
+
+procedure TNameResolverTests.InnermostHandlerAndLoopVariableWin;
+const
+  cSource =
+    'unit Haupt;'#10 +
+    'interface'#10 +
+    'implementation'#10 +
+    'procedure P;'#10 +
+    'begin'#10 +
+    '  try'#10 +
+    '  except'#10 +
+    '    on E: EAussen do'#10 +
+    '      try'#10 +
+    '        E.Gross;'#10 +
+    '      except'#10 +
+    '        on E: EInnen do E.Klein;'#10 +
+    '      end;'#10 +
+    '  end;'#10 +
+    'end;'#10 +
+    'procedure Q;'#10 +
+    'begin'#10 +
+    '  for var I := 0 to 1 do'#10 +
+    '    for var I := 2 to 3 do'#10 +
+    '      Zeige(I + 1);'#10 +
+    'end;'#10 +
+    'end.';
+begin
+  // #4597: Bei gleichem Namen gilt die innerste Deklaration.
+  Assert.AreEqual('EInnen', ResolveAt(cSource, 'E.Klein').TypeName);
+  Assert.AreEqual('EAussen', ResolveAt(cSource, 'E.Gross').TypeName);
+  Assert.AreEqual(18, ResolveAt(cSource, 'I + 1').Range.StartPos.Line);
+end;
+
+procedure TNameResolverTests.RepublishedPropertyOfGenericBase;
+const
+  cSource =
+    'unit Haupt;'#10 +
+    'interface'#10 +
+    'type'#10 +
+    '  TBasis<T> = class'#10 +
+    '  protected'#10 +
+    '    FValue: T;'#10 +
+    '    FListe: TArray<T>;'#10 +
+    '    property Value: T read FValue write FValue;'#10 +
+    '    property Liste: TArray<T> read FListe write FListe;'#10 +
+    '  end;'#10 +
+    '  TAbl = class(TBasis<Integer>)'#10 +
+    '  published'#10 +
+    '    property Value;'#10 +
+    '    property Liste;'#10 +
+    '  end;'#10 +
+    'implementation'#10 +
+    'procedure P(A: TAbl);'#10 +
+    'begin'#10 +
+    '  A.Value := 1;'#10 +
+    '  A.Liste := nil;'#10 +
+    'end;'#10 +
+    'end.';
+var
+  mSymbol: TResolvedSymbol;
+begin
+  // #4597: Der geerbte Typ T ist hier Integer, der Typ von Liste TArray<Integer>.
+  Assert.AreEqual('Integer', ResolveAt(cSource, 'Value := 1').TypeName);
+  mSymbol := ResolveAt(cSource, 'Liste := nil');
+  Assert.AreEqual('TArray', mSymbol.TypeName);
+  Assert.AreEqual('Integer', mSymbol.TypeArgs);
+end;
+
+procedure TNameResolverTests.ClassWithoutBaseIsAssignableToItsInterface;
+const
+  cSource = 'unit Haupt;'#10'interface'#10'uses Arten;'#10'implementation'#10'var'#10'  A: TFoo;'#10'  B: IFoo;'#10 +
+    '  C: IBar;'#10'end.';
+var
+  mClass: TResolvedSymbol;
+begin
+  // #4597: Der erste Eintrag der Vorfahren kann ein Interface sein.
+  AddUnit('C:\P\Arten.pas', 'unit Arten;'#10'interface'#10'type'#10'  IFoo = interface'#10'  end;'#10 +
+    '  IBar = interface'#10'  end;'#10'  TFoo = class(IFoo)'#10'  end;'#10'implementation'#10'end.');
+  mClass := ResolveAt(cSource, 'TFoo;');
+  Assert.IsTrue(FResolver.Queries.TypeAssignable(mClass, ResolveAt(cSource, 'IFoo;')));
+  Assert.IsFalse(FResolver.Queries.TypeAssignable(mClass, ResolveAt(cSource, 'IBar;')));
+end;
+
+procedure TNameResolverTests.AncestorWithTheSameNameFromAnotherUnit;
+const
+  cSource =
+    'unit Haupt;'#10 +
+    'interface'#10 +
+    'uses Basis;'#10 +
+    'type'#10 +
+    '  TKnopf = class(Basis.TKnopf)'#10 +
+    '  end;'#10 +
+    '  TListe<T> = class(Basis.TListe<T>)'#10 +
+    '  end;'#10 +
+    'implementation'#10 +
+    'procedure P(A: TKnopf; B: TListe<Integer>);'#10 +
+    'begin'#10 +
+    '  A.Farbe := 1;'#10 +
+    '  B.Erstes := 1;'#10 +
+    'end;'#10 +
+    'end.';
+begin
+  // #4597: TKnopf = class(Basis.TKnopf) erbt aus Basis, ebenso eine generische Klasse.
+  AddUnit('C:\P\Basis.pas', 'unit Basis;'#10'interface'#10'type'#10'  TKnopf = class'#10'    Farbe: Integer;'#10'  end;'#10 +
+    '  TListe<T> = class'#10'    Erstes: T;'#10'  end;'#10'implementation'#10'end.');
+  Assert.AreEqual('C:\P\Basis.pas', ResolveAt(cSource, 'Farbe := 1').FileName);
+  Assert.AreEqual('C:\P\Basis.pas', ResolveAt(cSource, 'Erstes := 1').FileName);
 end;
 
 initialization

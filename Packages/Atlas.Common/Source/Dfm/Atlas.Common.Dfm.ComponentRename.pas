@@ -28,8 +28,10 @@ type
 implementation
 
 uses
+  System.StrUtils,
   Atlas.Common.Dfm.Contract,
-  Atlas.Common.Dfm.Parser;
+  Atlas.Common.Dfm.Parser,
+  Atlas.Text.Names;
 
 function FindObject(AObject: TDfmObject; const AName: string): TDfmObject;
 var
@@ -54,6 +56,20 @@ begin
   end;
 end;
 
+/// <summary>Heißt der Handler von AItem nach der Komponente AName: "&lt;Komponente&gt;&lt;Ereignis&gt;", das Ereignis
+/// ohne On (OnClick = Button1Click, BeforePost = Table1BeforePost)? Button10Click gehört so nicht zu Button1.</summary>
+function IsDerivedHandler(const AItem: TDfmProperty; const AName: string): Boolean;
+var
+  mEvent: string;
+begin
+  mEvent := TTextNames.LastPart(AItem.Name);
+  if StartsText('On', mEvent) then
+  begin
+    mEvent := Copy(mEvent, Length('On') + 1, MaxInt);
+  end;
+  Result := AItem.IsEvent and SameText(AItem.Value, AName + mEvent);
+end;
+
 procedure Collect(AObject: TDfmObject; const AOldName, ANewName: string; var AResult: TArray<THandlerRename>);
 var
   mItem: TDfmProperty;
@@ -64,9 +80,7 @@ var
 begin
   for mItem in AObject.Properties do
   begin
-    // Nur "<Komponente><Ereignis>", nicht der Komponentenname allein.
-    if not mItem.IsEvent or (Length(mItem.Value) <= Length(AOldName)) or
-      not SameText(Copy(mItem.Value, 1, Length(AOldName)), AOldName) then
+    if not IsDerivedHandler(mItem, AOldName) then
     begin
       Continue;
     end;

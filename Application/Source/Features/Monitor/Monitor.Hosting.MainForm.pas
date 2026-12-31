@@ -105,6 +105,8 @@ type
     FAutostartItem: TMenuItem;
     FIcons: array[TMonitorHealth] of TIcon;
     FQuitting: Boolean;
+    /// <summary>Windows fragt gerade, ob es beenden darf (WM_QUERYENDSESSION).</summary>
+    FSessionEnding: Boolean;
     FTrayHintShown: Boolean;
     /// <summary>Legt das Hauptmenü (Datei, Einstellungen) an.</summary>
     procedure BuildMenus;
@@ -397,6 +399,13 @@ begin
   AddButton(TMonitorTexts.Text(TMonitorText.ClearCache), FActions.ClearCache);
 end;
 
+/// <summary>Prozess-ID des Servers in der Zeile AItem; Fill legt sie dort ab, die Zeilen können älter sein als die
+/// gelesenen Einträge.</summary>
+function PidOf(AItem: TListItem): Cardinal;
+begin
+  Result := Cardinal(NativeUInt(AItem.Data));
+end;
+
 function TMonitorServerPage.SelectedEntry(out AEntry: TServerStatusEntry): Boolean;
 var
   mIndex: Integer;
@@ -405,7 +414,7 @@ begin
   mIndex := -1;
   if FList.Selected <> nil then
   begin
-    mIndex := FList.Selected.Index;
+    mIndex := TMonitorServers.IndexOfPid(FEntries, PidOf(FList.Selected));
   end;
   Result := (mIndex >= 0) and (mIndex <= High(FEntries));
   if Result then
@@ -478,6 +487,7 @@ begin
       mCells := TMonitorServers.Columns(mEntry, Now);
       mItem := FList.Items.Add;
       mItem.Caption := mCells[0];
+      mItem.Data := Pointer(NativeUInt(mEntry.Pid));
       for mIndex := 1 to High(mCells) do
       begin
         mItem.SubItems.Add(mCells[mIndex]);
@@ -512,9 +522,9 @@ procedure TMonitorServerPage.SelectPid(APid: Cardinal);
 var
   mIndex: Integer;
 begin
-  for mIndex := 0 to High(FEntries) do
+  for mIndex := 0 to FList.Items.Count - 1 do
   begin
-    if (FEntries[mIndex].Pid = APid) and (mIndex < FList.Items.Count) then
+    if PidOf(FList.Items[mIndex]) = APid then
     begin
       FList.Items[mIndex].Selected := True;
       FList.Items[mIndex].MakeVisible(False);
@@ -612,7 +622,17 @@ begin
     AMessage.Result := 1;
     Exit;
   end;
-  inherited WndProc(AMessage);
+  if AMessage.Msg <> WM_QUERYENDSESSION then
+  begin
+    inherited WndProc(AMessage);
+    Exit;
+  end;
+  FSessionEnding := True;
+  try
+    inherited WndProc(AMessage);
+  finally
+    FSessionEnding := False;
+  end;
 end;
 
 procedure TAtlasMonitorForm.BuildMenus;
@@ -760,6 +780,12 @@ end;
 
 procedure TAtlasMonitorForm.FormCloseQuery(ASender: TObject; var ACanClose: Boolean);
 begin
+  if FSessionEnding then
+  begin
+    // Abmelden und Herunterfahren nicht aufhalten, auch nicht mit einer Rückfrage.
+    ACanClose := True;
+    Exit;
+  end;
   if FQuitting or not FSettings.TrayIcon then
   begin
     // Beim Beenden laufen keine Kindprozesse weiter; laufende Befehle erst nach Rückfrage abbrechen.

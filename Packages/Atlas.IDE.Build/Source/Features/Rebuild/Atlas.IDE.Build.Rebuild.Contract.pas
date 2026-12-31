@@ -1,9 +1,10 @@
-﻿/// <summary>Vertrag des sauberen Neubaus: die Dienste der Shell als Methodenreferenzen.</summary>
+﻿/// <summary>Vertrag des sauberen Neubaus: der Ablauf und die Dienste der Shell als Methodenreferenzen.</summary>
 /// <remarks>
-/// Vertrag des sauberen Neubaus (#569): die Dienste, die die Shell dem Hosting reicht. Das Hosting kennt weder den
+/// Vertrag des sauberen Neubaus (#569): der Ablauf (IAtlasRebuild, erfüllt von
+/// Atlas.IDE.Build.Rebuild.Providers.Service) und die Dienste, die ihm die Shell reicht. Der Ablauf kennt weder den
 /// Server noch die Build-Pipeline noch die Open Tools API; alles, was die IDE betrifft, kommt über diese
 /// Methodenreferenzen herein (Einstellung, Server, .dcu-Dateien, Löschen, Neubau, Rückfrage, Meldung, Einreihen).
-/// Nur Werte und benannte Methodenreferenzen, keine Klassen.</remarks>
+/// </remarks>
 unit Atlas.IDE.Build.Rebuild.Contract;
 
 interface
@@ -49,6 +50,24 @@ type
     /// <summary>Führt die Aktion nach dem aktuellen Ereignis im Hauptthread aus (kein Dialog im Compile-Ereignis).
     /// </summary>
     Defer: TProc<TProc>;
+  end;
+
+  /// <summary>AProject mit Konfiguration und Plattform der IDE, wo das Ereignis sie nicht nennt.</summary>
+  TAtlasRebuildResolve = reference to function(const AProject: TAtlasCompileProject): TAtlasCompileProject;
+
+  /// <summary>Ablauf des sauberen Neubaus. Nur im Hauptthread.</summary>
+  IAtlasRebuild = interface
+    ['{43E1A4FA-5917-4400-8050-7A0463AB53F7}']
+    /// <summary>Fragt den Server nach dem Stand von AProject (asynchron, höchstens eine Frage je Projekt).</summary>
+    procedure Poll(const AProject: TAtlasCompileProject);
+    /// <summary>Vor dem Compile: True bricht ihn ab (AReason im Meldungsfenster; die Rückfrage folgt in
+    /// CompileCancelled).</summary>
+    function CancelCompile(const AProject: TAtlasCompileProject; out AReason: string): Boolean;
+    /// <summary>Der Compile wurde abgebrochen: stellt die vorgesehene Rückfrage.</summary>
+    procedure CompileCancelled(const AProject: TAtlasCompileProject);
+    /// <summary>Der Compile ist beendet: vergisst Befund und Ablehnung; nach Erfolg merkt der Server den Stand als neue
+    /// Grundlage.</summary>
+    procedure Finished(const AProject: TAtlasCompileProject; ASucceeded: Boolean);
   end;
 
 implementation

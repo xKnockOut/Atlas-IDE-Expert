@@ -8,7 +8,8 @@ uses
   DUnitX.TestFramework,
   Atlas.Common.Index.Contract,
   Atlas.Common.Semantics.NameResolver,
-  Lsp.Internals.Completion.Names;
+  Lsp.Internals.Completion.Names,
+  Lsp.Contract.Completion;
 
 type
   [TestFixture]

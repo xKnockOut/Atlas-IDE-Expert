@@ -33,6 +33,8 @@ type
     procedure FilterKeepsMatchingEntries;
     [Test]
     procedure UnitNameOfPath;
+    [Test]
+    procedure DigitsOfAWordAreNoPriority;
   end;
 
 implementation
@@ -256,6 +258,21 @@ begin
   Assert.AreEqual('Atlas.Common.Todos.Contract', TFileTodos.UnitNameOf('Source/Atlas.Common.Todos.Contract.pas'));
   Assert.AreEqual('App', TFileTodos.UnitNameOf('C:\P\App.dpr'));
   Assert.AreEqual('Ohne', TFileTodos.UnitNameOf('Ohne'));
+end;
+
+procedure TTodoScannerTests.DigitsOfAWordAreNoPriority;
+var
+  mEntry: TTodoEntry;
+begin
+  Assert.IsTrue(TTodoScanner.ParseBody(' TODO 3D-Ansicht prüfen', TTodoKeywords.DefaultKeywords, mEntry));
+  Assert.AreEqual(0, mEntry.Priority);
+  Assert.AreEqual('3D-Ansicht prüfen', mEntry.Text);
+  Assert.IsTrue(TTodoScanner.ParseBody(' TODO 2024-10-01 entfernen', TTodoKeywords.DefaultKeywords, mEntry));
+  Assert.AreEqual(0, mEntry.Priority);
+  Assert.AreEqual('2024-10-01 entfernen', mEntry.Text);
+  Assert.IsTrue(TTodoScanner.ParseBody(' TODO 4: Text', TTodoKeywords.DefaultKeywords, mEntry));
+  Assert.AreEqual(4, mEntry.Priority);
+  Assert.AreEqual('Text', mEntry.Text);
 end;
 
 initialization

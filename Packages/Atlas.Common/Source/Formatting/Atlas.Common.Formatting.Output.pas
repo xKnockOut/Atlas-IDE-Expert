@@ -29,12 +29,16 @@ type
     Outcome: TFormatOutcome;
     /// <summary>Mit --format-write geschrieben.</summary>
     Written: Boolean;
-    /// <summary>Schreiben gescheitert: Grund; '' sonst.</summary>
+    /// <summary>Lesen oder Schreiben gescheitert: Grund; '' sonst.</summary>
     Error: string;
+    /// <summary>Error kam beim Lesen: Es gibt kein Ergebnis.</summary>
+    NotRead: Boolean;
     /// <summary>Ergebnis für die Datei APath mit dem Formatierergebnis AOutcome; noch nicht geschrieben und ohne
     /// Fehler.</summary>
     class function Create(const APath: string; const AOutcome: TFormatOutcome): TFormattedFile; static;
-    /// <summary>Weicht ab, hat einen Syntaxfehler, ist instabil oder wurde nicht geschrieben.</summary>
+    /// <summary>Die Datei APath ließ sich mit der Meldung AError nicht lesen.</summary>
+    class function Unreadable(const APath, AError: string): TFormattedFile; static;
+    /// <summary>Weicht ab, hat einen Syntaxfehler, ist instabil oder wurde nicht gelesen oder geschrieben.</summary>
     function NeedsAttention: Boolean;
   end;
 
@@ -48,7 +52,7 @@ type
     /// <summary>Ausgabe für stdout; AWrite = --format-write.</summary>
     class function Render(const AFiles: TArray<TFormattedFile>; AKind: TFormatOutputKind; AWrite: Boolean): string;
       static;
-    /// <summary>Syntaxfehler, instabile Dateien und Schreibfehler als Zeilen (für stderr bei Diff).</summary>
+    /// <summary>Syntaxfehler, instabile Dateien, Lese- und Schreibfehler als Zeilen (für stderr bei Diff).</summary>
     class function Problems(const AFiles: TArray<TFormattedFile>): TArray<string>; static;
     /// <summary>Zusammenfassung für stderr, z. B. "Formatierung: 2 von 10 Dateien weichen ab".</summary>
     class function Summary(const AFiles: TArray<TFormattedFile>; AWrite: Boolean): string; static;
@@ -71,7 +75,7 @@ uses
 type
   /// <summary>Texte der Befundmeldungen in beiden Sprachen (#1458).</summary>
   TFormatOutputText = (SyntaxError, Unstable, NotWritten, Formatted, Deviations, Line, More, WrittenSummary,
-    ChangedSummary, SyntaxSummary);
+    ChangedSummary, SyntaxSummary, NotRead);
 
 const
   cTexts: array[TFormatOutputText] of TAtlasText = (
@@ -85,7 +89,8 @@ const
     (De: '  … und %d weitere (alle mit --format json)'; En: '  … and %d more (all with --format json)'),
     (De: 'Formatierung: %d von %d Dateien geschrieben'; En: 'Formatting: %d of %d files written'),
     (De: 'Formatierung: %d von %d Dateien weichen ab'; En: 'Formatting: %d of %d files deviate'),
-    (De: ', %d mit Syntaxfehlern nicht formatiert'; En: ', %d not formatted because of syntax errors'));
+    (De: ', %d mit Syntaxfehlern nicht formatiert'; En: ', %d not formatted because of syntax errors'),
+    (De: '%s: nicht gelesen: %s'; En: '%s: not read: %s'));
 
 {$SCOPEDENUMS OFF}
 
@@ -97,6 +102,16 @@ begin
   Result.Outcome := AOutcome;
   Result.Written := False;
   Result.Error := '';
+  Result.NotRead := False;
+end;
+
+class function TFormattedFile.Unreadable(const APath, AError: string): TFormattedFile;
+begin
+  Result := Default(TFormattedFile);
+  Result.Path := APath;
+  Result.Outcome.Stable := True;
+  Result.Error := AError;
+  Result.NotRead := True;
 end;
 
 function TFormattedFile.NeedsAttention: Boolean;
@@ -123,6 +138,19 @@ begin
   Result := cTexts[TFormatOutputText.Unstable].Fmt([AFile.Path]);
 end;
 
+/// <summary>Zeile zum Lese- oder Schreibfehler von AFile.</summary>
+function ErrorLine(const AFile: TFormattedFile): string;
+var
+  mText: TFormatOutputText;
+begin
+  mText := TFormatOutputText.NotWritten;
+  if AFile.NotRead then
+  begin
+    mText := TFormatOutputText.NotRead;
+  end;
+  Result := cTexts[mText].Fmt([AFile.Path, AFile.Error]);
+end;
+
 { TFormatOutput }
 
 class function TFormatOutput.Problems(const AFiles: TArray<TFormattedFile>): TArray<string>;
@@ -142,7 +170,7 @@ begin
     end;
     if mFile.Error <> '' then
     begin
-      Result := Result + [cTexts[TFormatOutputText.NotWritten].Fmt([mFile.Path, mFile.Error])];
+      Result := Result + [ErrorLine(mFile)];
     end;
   end;
 end;
@@ -160,7 +188,7 @@ begin
   end;
   if AWrite then
   begin
-    ABuilder.AppendLine(cTexts[TFormatOutputText.NotWritten].Fmt([AFile.Path, AFile.Error]));
+    ABuilder.AppendLine(ErrorLine(AFile));
     Exit;
   end;
   ABuilder.AppendLine(cTexts[TFormatOutputText.Deviations].Fmt([AFile.Path, mCount]));
@@ -184,6 +212,10 @@ begin
   try
     for mFile in AFiles do
     begin
+      if mFile.NotRead then
+      begin
+        mBuilder.AppendLine(ErrorLine(mFile));
+      end;
       if mFile.Outcome.HasSyntaxError then
       begin
         mBuilder.AppendLine(SyntaxLine(mFile));

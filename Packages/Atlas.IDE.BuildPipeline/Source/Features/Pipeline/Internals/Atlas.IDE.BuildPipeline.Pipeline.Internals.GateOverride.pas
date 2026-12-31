@@ -12,13 +12,11 @@
 /// - Kinds*: die Befundarten mit Zahl, die häufigste zuerst, für Dialog und Vermerk.
 /// - Entry: der Vermerk für die Projekt-Zusammenfassung (Abschnitt gate); der Grund ist Pflicht
 ///   (TAtlasProjectGate.ReasonValid).
-/// - Grants: Der Neustart ist ein Build wie jeder andere; die Erlaubnis gilt für dieses eine Projekt, bis der Build
-///   endet (oder nach cGrantMs verfällt) und lässt die Teilnehmer den Befund melden statt abbrechen. Das Gate bleibt
-///   an, der nächste Build prüft wieder.
 /// - Ticket: Die Frage wird beim Abbruch nur vorgemerkt und erst gestellt, wenn die IDE den Abbruch gemeldet hat
 ///   (CompileCancelled); im Compile-Ereignis selbst darf kein Dialog stehen.
 /// - Repeat: Ohne build.gateOverride läuft ein zweiter Build mit denselben Befunden binnen 10 Sekunden (bewusst
-///   übergangen); die Prüfung von SDK und Bereitstellung nutzt dafür TAtlasGateRepeat.</remarks>
+///   übergangen); die Prüfung von SDK und Bereitstellung nutzt dafür TAtlasGateRepeat.
+/// Die Erlaubnis für den Neustart hält Atlas.IDE.BuildPipeline.Pipeline.Providers.GateOverride.</remarks>
 unit Atlas.IDE.BuildPipeline.Pipeline.Internals.GateOverride;
 
 interface

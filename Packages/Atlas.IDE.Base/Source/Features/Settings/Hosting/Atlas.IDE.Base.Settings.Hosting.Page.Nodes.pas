@@ -12,6 +12,7 @@ uses
   Vcl.StdCtrls,
   Vcl.ComCtrls,
   Vcl.Forms,
+  Atlas.Text.TestSeam,
   Atlas.Plugin.Settings.Groups,
   Atlas.Vcl.Options.Group,
   Atlas.IDE.Base.Settings.Hosting.Page.Host;
@@ -78,17 +79,20 @@ type
     destructor Destroy; override;
     function PageOf(AControl: TControl): Integer; override;
     function NodeBox(AArea: Integer; const ANode, ACaption: string): TScrollBox; override;
-    /// <summary>Zum Testen: Rahmen des Hauptschalters AName (Registry-Name); nil ohne Rahmen.</summary>
+    /// <summary>Rahmen des Hauptschalters AName (Registry-Name); nil ohne Rahmen (für Tests).</summary>
+    [TestSeam]
     function FrameOf(const AName: string): TAtlasSettingsGroup;
-    /// <summary>Zum Testen: Reiter des Unterpunkts ANode (Id aus x-nodes).</summary>
+    /// <summary>Reiter des Unterpunkts ANode, Id aus x-nodes (für Tests).</summary>
+    [TestSeam]
     function NodeSheet(const ANode: string): TTabSheet;
-    /// <summary>Zum Testen: Spiegel des Hauptschalters AName in der Übersicht seines Bereichs.</summary>
+    /// <summary>Spiegel des Hauptschalters AName in der Übersicht seines Bereichs (für Tests).</summary>
+    [TestSeam]
     function OverviewMirror(const AName: string): TCheckBox;
     /// <summary>Id des Unterpunkts zu ASheet; leer beim Hauptknoten.</summary>
     function NodeOfSheet(ASheet: TTabSheet): string;
     /// <summary>Reiter der Seite, einer je Bereich (#227).</summary>
     property Pages: TPageControl read FPages;
-    /// <summary>Rahmen der Hauptschalter.</summary>
+    /// <summary>Gruppen aus dem Schema: Hauptschalter und die Einstellungen, die an ihnen hängen.</summary>
     property Groups: TAtlasSettingsGroups read FGroups;
   end;
 

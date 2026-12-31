@@ -48,7 +48,8 @@ uses
   Lsp.Adapters.DocumentSymbols,
   Atlas.Common.Completion.Contract,
   Atlas.Common.Completion.Request,
-  Atlas.Common.Completion.Settings;
+  Atlas.Common.Completion.Settings,
+  Lsp.Internals.Completion.Postfix;
 
 const
   cUnitRect =

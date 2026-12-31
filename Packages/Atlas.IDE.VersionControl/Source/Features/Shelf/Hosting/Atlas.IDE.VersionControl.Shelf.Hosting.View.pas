@@ -1,26 +1,15 @@
-﻿/// <summary>Fenster „Atlas-Beiseitegelegt“ ohne VCL: Zeilen, Suche, Einzelheiten und der Vergleich bei einem Konflikt.
-/// </summary>
+﻿/// <summary>Fenster „Atlas-Beiseitegelegt“ ohne VCL: Zeilen, Suche, Einzelheiten und Hinweise.</summary>
 /// <remarks>
-/// Zeilen und Texte der Liste „Beiseitegelegt“ (#898), ohne VCL und Open Tools API. Passt ein Block nicht mehr, stellt
-/// Conflict die Zeilen, die jetzt an seiner Stelle stehen, dem Block mit seiner Umgebung gegenüber. Seine Stelle ist
-/// die, an der die meisten Zeilen von Umgebung und altem Stand noch stehen.
-/// Die Unit liegt in der Rolle Hosting: Frame und Abläufe nutzen sie, Hosting darf kein Root importieren.</remarks>
+/// Zeilen und Texte der Liste „Beiseitegelegt“ (#898), ohne VCL und Open Tools API.</remarks>
 unit Atlas.IDE.VersionControl.Shelf.Hosting.View;
 
 interface
 
 uses
-  Atlas.IDE.VersionControl.Shelf.Contract;
+  Atlas.IDE.VersionControl.Shelf.Contract,
+  Atlas.IDE.VersionControl.Shelf.Contract.Flow;
 
 type
-  /// <summary>Beide Seiten eines Vergleichs.</summary>
-  TAtlasShelfSides = record
-    /// <summary>Zeilen, die jetzt im Quelltext stehen.</summary>
-    Current: TArray<string>;
-    /// <summary>Beiseitegelegter Block mit seiner Umgebung.</summary>
-    Shelved: TArray<string>;
-  end;
-
   /// <summary>Zeilen und Texte der Liste.</summary>
   TAtlasShelfView = class
   public
@@ -36,15 +25,14 @@ type
     class function Details(const AEntry: TAtlasShelfEntry; const ABase: string): string; static;
     /// <summary>Statuszeile zu ACount Einträgen.</summary>
     class function Summary(ACount: Integer): string; static;
-    /// <summary>Beide Seiten für die Übernahme von Hand; ALines: Zeilen der Datei jetzt.</summary>
-    class function Conflict(const AEntry: TAtlasShelfEntry; const ALines: TArray<string>): TAtlasShelfSides; static;
+    /// <summary>Hinweis ANotice in Worten; '' bei None.</summary>
+    class function NoticeText(const ANotice: TAtlasShelfNotice): string; static;
   end;
 
 implementation
 
 uses
   System.SysUtils,
-  System.Math,
   System.DateUtils,
   Atlas.Plugin.Editor.LineChanges.Shelf,
   Atlas.IDE.VersionControl.Shelf.Hosting.Texts;
@@ -68,6 +56,23 @@ begin
   mText := string.Join(#10, [AEntry.Method, PlaceOf(AEntry), AEntry.Name, string.Join(#10, AEntry.Hunk.OldLines),
     string.Join(#10, AEntry.Hunk.NewLines)]);
   Result := mText.ToLower.Contains(ASearch);
+end;
+
+/// <summary>Satz zu einem gescheiterten Schritt an der Liste selbst; '' bei allem anderen.</summary>
+function FailedText(AKind: TAtlasShelfNoticeKind): string;
+begin
+  case AKind of
+    TAtlasShelfNoticeKind.NotStored:
+      Result := TAtlasShelfTexts.Text(TAtlasShelfTextId.NotStored);
+    TAtlasShelfNoticeKind.NotRemoved:
+      Result := TAtlasShelfTexts.Text(TAtlasShelfTextId.NotRemoved);
+    TAtlasShelfNoticeKind.NotRenamed:
+      Result := TAtlasShelfTexts.Text(TAtlasShelfTextId.NotRenamed);
+    TAtlasShelfNoticeKind.NotUndone:
+      Result := TAtlasShelfTexts.Text(TAtlasShelfTextId.NotUndone);
+  else
+    Result := '';
+  end;
 end;
 
 { TAtlasShelfView }
@@ -149,45 +154,27 @@ begin
   Result := TAtlasShelfTexts.Fmt(TAtlasShelfTextId.Summary, [ACount]);
 end;
 
-/// <summary>Zeile von ALines, ab der die meisten Zeilen von APattern stehen, bei gleich vielen die nächste zu AFirst;
-/// AFirst, wenn keine passt. Leere Zeilen zählen nicht, sie stehen überall.</summary>
-function BestPlace(const ALines, APattern: TArray<string>; AFirst: Integer): Integer;
+class function TAtlasShelfView.NoticeText(const ANotice: TAtlasShelfNotice): string;
 var
-  mStart, mIndex, mSame, mBest: Integer;
+  mFile: string;
 begin
-  Result := AFirst;
-  mBest := 0;
-  for mStart := 0 to Length(ALines) - Length(APattern) do
-  begin
-    mSame := 0;
-    for mIndex := 0 to High(APattern) do
-    begin
-      if (Trim(APattern[mIndex]) <> '') and (ALines[mStart + mIndex] = APattern[mIndex]) then
-      begin
-        Inc(mSame);
-      end;
-    end;
-    if (mSame > mBest) or ((mSame = mBest) and (mSame > 0) and (Abs(mStart - AFirst) < Abs(Result - AFirst))) then
-    begin
-      mBest := mSame;
-      Result := mStart;
-    end;
+  mFile := ExtractFileName(ANotice.Entry.FileName);
+  case ANotice.Kind of
+    TAtlasShelfNoticeKind.Taken:
+      Result := TAtlasShelfTexts.Fmt(TAtlasShelfTextId.Taken, [Title(ANotice.Entry)]);
+    TAtlasShelfNoticeKind.FileMissing:
+      Result := TAtlasShelfTexts.Fmt(TAtlasShelfTextId.FileMissing, [mFile]);
+    TAtlasShelfNoticeKind.Conflict:
+      Result := TAtlasShelfTexts.Fmt(TAtlasShelfTextId.Conflict, [mFile]);
+    TAtlasShelfNoticeKind.EditFailed:
+      Result := ANotice.Error;
+    TAtlasShelfNoticeKind.Applied:
+      Result := TAtlasShelfTexts.Fmt(TAtlasShelfTextId.Applied, [mFile, ANotice.Line]);
+    TAtlasShelfNoticeKind.NotShown:
+      Result := TAtlasShelfTexts.Fmt(TAtlasShelfTextId.NotShown, [mFile]);
+  else
+    Result := FailedText(ANotice.Kind);
   end;
-end;
-
-class function TAtlasShelfView.Conflict(const AEntry: TAtlasShelfEntry;
-  const ALines: TArray<string>): TAtlasShelfSides;
-var
-  mHunk: TAtlasShelvedHunk;
-  mPattern: TArray<string>;
-  mFirst: Integer;
-begin
-  mHunk := AEntry.Hunk;
-  mPattern := mHunk.Before + mHunk.OldLines + mHunk.After;
-  mFirst := EnsureRange(mHunk.Line - Length(mHunk.Before), 0, Max(Length(ALines) - Length(mPattern), 0));
-  mFirst := BestPlace(ALines, mPattern, mFirst);
-  Result.Current := Copy(ALines, mFirst, Length(mPattern));
-  Result.Shelved := mHunk.Before + mHunk.NewLines + mHunk.After;
 end;
 
 end.

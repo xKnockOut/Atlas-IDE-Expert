@@ -45,12 +45,12 @@ type
     /// <summary>Größe der Karte (ohne zu zeigen), für Tests.</summary>
     [TestSeam]
     function Measure(const ACard: TAtlasCrumbCard): TSize;
-    /// <summary>Text der Zeile ARow, wie er in der Karte steht.</summary>
+    /// <summary>Text der Zeile ARow, wie er in der Karte steht (für Tests).</summary>
+    [TestSeam]
     class function RowCaption(const ARow: TAtlasCardRow): string; static;
-    /// <summary>Text des Werts von ARow; über der Grenze mit der Grenze dazu.</summary>
+    /// <summary>Text des Werts von ARow; über der Grenze mit der Grenze dazu (für Tests).</summary>
+    [TestSeam]
     class function RowValue(const ARow: TAtlasCardRow): string; static;
-    /// <summary>Gezeigte Karte.</summary>
-    property Card: TAtlasCrumbCard read FCard;
   end;
 
 implementation
@@ -203,7 +203,7 @@ begin
   Result := ARow.ValueText;
   if ARow.Over then
   begin
-    Result := Format(TAtlasPopupStrings.Text(TAtlasPopupTextId.MetricsLimit), [Result, ARow.Limit]);
+    Result := TAtlasPopupStrings.Fmt(TAtlasPopupTextId.MetricsLimit, [Result, ARow.Limit]);
   end;
 end;
 

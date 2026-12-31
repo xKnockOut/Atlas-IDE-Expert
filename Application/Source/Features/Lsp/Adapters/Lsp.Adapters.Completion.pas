@@ -53,26 +53,16 @@ uses
   Atlas.Common.Completion.Request,
   Atlas.Common.Completion.Answer,
   Lsp.Internals.CompletionCollector,
-  Lsp.Internals.Completion.Names,
-  Lsp.Internals.Completion.Postfix,
   Lsp.Internals.Completion.Hooks,
   Lsp.Internals.Completion.Cases,
+  Lsp.Contract.Completion,
   Lsp.Contract.Editor,
   Atlas.Common.Completion.Contract;
 
 type
-  // Typen der Teil-Units der Vervollständigung; hier weiter unter ihrem Namen, damit Aufrufer ohne Änderung
-  // übersetzen. Die gemeinsamen Werte (Eintrag, Kontext, Anfrage) stehen in Atlas.Common.Completion.
-  TPostfixOptions = Lsp.Internals.Completion.Postfix.TPostfixOptions;
-  TCompletionNamingFunc = Lsp.Internals.Completion.Names.TCompletionNamingFunc;
-  TCompletionNotifyProc = Lsp.Internals.Completion.Hooks.TCompletionNotifyProc;
-  TCompletionLogProc = Lsp.Internals.Completion.Hooks.TCompletionLogProc;
+  // Rückrufe, deren Typen im Root von Atlas.Common.Completion liegen und deshalb nicht in Lsp.Contract.Completion.
   TCompletionHooks = Lsp.Internals.Completion.Hooks.TCompletionHooks;
   TCompletionSettingsFunc = Lsp.Internals.Completion.Hooks.TCompletionSettingsFunc;
-  TCompletionEnabledFunc = Lsp.Internals.Completion.Hooks.TCompletionEnabledFunc;
-  TCompletionIdeTypesFunc = Lsp.Internals.Completion.Hooks.TCompletionIdeTypesFunc;
-  TCompletionUnitFilesFunc = Lsp.Internals.Completion.Hooks.TCompletionUnitFilesFunc;
-  TCompletionLibraryNamesFunc = Lsp.Internals.Completion.Hooks.TCompletionLibraryNamesFunc;
 
   TLspCompletion = class(TNoRefCountObject, IJsonRpcFeature)
   public const
@@ -173,6 +163,8 @@ type
 implementation
 
 uses
+  Lsp.Internals.Completion.Postfix,
+  Lsp.Internals.Completion.Names,
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
   Lsp.Internals.Completion.Forms,
   System.SysUtils,

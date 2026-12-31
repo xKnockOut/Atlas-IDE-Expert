@@ -483,6 +483,8 @@ end;
 
 procedure TAtlasActivityBars.ApplySettings;
 begin
+  // Welche Einträge verfügbar sind, hängt an den Einstellungen (Module, Funktionen).
+  FDirty := True;
   FTimer.Enabled := Wanted;
   if Wanted then
   begin

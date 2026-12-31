@@ -2,7 +2,8 @@
 /// „Befehle“.</summary>
 /// <remarks>
 /// - „Editor“: Modulschalter, Notizen an Codezeilen (#545), benannte Lesezeichen (#622) und schnelle Lesezeichen
-///   (#1104). Alle Elemente bindet die Seite; die Grenzen der Akkord-Wartezeit setzt TAtlasPluginSettings.Normalize.
+///   (#1104). Alle Elemente bindet die Seite; die Grenzen der Akkord-Wartezeit setzt Normalize in
+///   Atlas.Plugin.Settings.Values.Bookmarks.
 /// - „Befehle“: Tasten „Lesezeichen setzen…“ (#622), nächstes/voriges Lesezeichen (#1104) und nächstes offenes der
 ///   Gruppe (#2557).</remarks>
 unit Atlas.IDE.Bookmarks.Shell.SettingsSection;

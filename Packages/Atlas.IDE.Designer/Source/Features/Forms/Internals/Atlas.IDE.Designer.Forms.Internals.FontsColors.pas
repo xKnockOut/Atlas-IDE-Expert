@@ -264,6 +264,7 @@ begin
       mAfter[mIndex].Font := Merge(mAfter[mIndex].Font, ARule.Target, ARule.Parts);
       mChange.Component := mAfter[mIndex].Component;
       mChange.Font := mAfter[mIndex].Font;
+      mChange.Parts := ARule.Parts;
       mChange.ToParent := False;
       Result := Result + [mChange];
     end;

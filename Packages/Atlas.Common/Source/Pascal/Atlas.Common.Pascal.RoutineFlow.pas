@@ -312,24 +312,45 @@ begin
   end;
 end;
 
+/// <summary>Ist der Name an AIndex das ganze Argument von FreeAndNil: FreeAndNil(X) oder FreeAndNil(Self.X)? Bei
+/// FreeAndNil(X.Y) wird X nur gelesen.</summary>
+function IsFreeAndNilArgument(const ATokens: TArray<TPascalToken>; AIndex: Integer): Boolean;
+var
+  mNext, mPrevious: Integer;
+begin
+  mNext := NextCodeAfter(ATokens, AIndex);
+  mPrevious := PreviousCode(ATokens, AIndex);
+  if (mPrevious >= 0) and ATokens[mPrevious].IsSymbol('.') then
+  begin
+    mPrevious := PreviousCode(ATokens, mPrevious);
+    if (mPrevious < 0) or not SameText(ATokens[mPrevious].Text, 'Self') then
+    begin
+      Exit(False);
+    end;
+    mPrevious := PreviousCode(ATokens, mPrevious);
+  end;
+  Result := (mPrevious >= 0) and ATokens[mPrevious].IsSymbol('(') and (mNext <= High(ATokens)) and
+    ATokens[mNext].IsSymbol(')');
+  if Result then
+  begin
+    mPrevious := PreviousCode(ATokens, mPrevious);
+    Result := (mPrevious >= 0) and SameText(ATokens[mPrevious].Text, 'FreeAndNil');
+  end;
+end;
+
 /// <summary>Wirkung des Namens an AIndex: angelegt, zugewiesen, freigegeben oder nur verwendet. Beim Anlegen ist
 /// ASkip der Index des Konstruktornamens (der Typ davor ist kein Ereignis), sonst AIndex.</summary>
 function KindAt(const ATokens: TArray<TPascalToken>; AIndex: Integer; out ACreated: string;
   out ASkip: Integer): TFlowKind;
 var
-  mPrevious, mNext, mAfter, mEnd: Integer;
+  mNext, mAfter, mEnd: Integer;
 begin
   ACreated := '';
   ASkip := AIndex;
   Result := TFlowKind.Use;
-  mPrevious := PreviousCode(ATokens, AIndex);
-  if (mPrevious >= 0) and ATokens[mPrevious].IsSymbol('(') then
+  if IsFreeAndNilArgument(ATokens, AIndex) then
   begin
-    mPrevious := PreviousCode(ATokens, mPrevious);
-    if (mPrevious >= 0) and SameText(ATokens[mPrevious].Text, 'FreeAndNil') then
-    begin
-      Exit(TFlowKind.Release);
-    end;
+    Exit(TFlowKind.Release);
   end;
   mNext := NextCodeAfter(ATokens, AIndex);
   mAfter := NextCodeAfter(ATokens, mNext);

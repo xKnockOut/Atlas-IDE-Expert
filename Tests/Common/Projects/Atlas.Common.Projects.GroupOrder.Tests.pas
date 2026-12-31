@@ -47,6 +47,10 @@ type
     procedure UnknownProjectChangesNothing;
     [Test]
     procedure InvalidXmlRaisesProjectError;
+    [Test]
+    procedure AddsDependencyWithXmlCharacters;
+    [Test]
+    procedure SimilarDependencyNameIsNoDuplicate;
   end;
 
 implementation
@@ -329,6 +333,28 @@ begin
     begin
       TGroupOrder.Read(cGroupFile, '<Project><ItemGroup>');
     end, EProjectError);
+end;
+
+procedure TGroupOrderTests.AddsDependencyWithXmlCharacters;
+var
+  mText: string;
+begin
+  // Pfade stehen in der .groupproj als XML (#4546).
+  mText := '<Projects Include="R&amp;D\Win.dproj"><Dependencies/></Projects>';
+  Assert.IsTrue(TGroupOrder.AddDependency(mText, 'R&D\Win.dproj', 'R&D\Common.dproj'));
+  Assert.AreEqual('<Projects Include="R&amp;D\Win.dproj"><Dependencies>R&amp;D\Common.dproj</Dependencies></Projects>',
+    mText);
+  Assert.IsFalse(TGroupOrder.AddDependency(mText, 'R&D\Win.dproj', 'R&D\Common.dproj'));
+end;
+
+procedure TGroupOrderTests.SimilarDependencyNameIsNoDuplicate;
+var
+  mText: string;
+begin
+  // CoreLib.dproj ist nicht Lib.dproj (#4586).
+  mText := '<Projects Include="Win.dproj"><Dependencies>CoreLib.dproj</Dependencies></Projects>';
+  Assert.IsTrue(TGroupOrder.AddDependency(mText, 'Win.dproj', 'Lib.dproj'));
+  Assert.AreEqual('<Projects Include="Win.dproj"><Dependencies>CoreLib.dproj;Lib.dproj</Dependencies></Projects>', mText);
 end;
 
 initialization

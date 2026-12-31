@@ -43,9 +43,13 @@ type
   /// Aufzählungswert)?</summary>
   TCaseConstantFunc = reference to function(ANode: TSyntaxNode): Boolean;
 
+  /// <summary>Wert des konstanten Ausdrucks ANode; False, wenn er sich nicht berechnen lässt.</summary>
+  TCaseValueFunc = reference to function(ANode: TSyntaxNode; out AValue: Int64): Boolean;
+
   TIfCaseLookup = record
     SelectorKind: TCaseSelectorKindFunc;
     IsConstant: TCaseConstantFunc;
+    ConstantValue: TCaseValueFunc;
     /// <summary>Typen und Konstanten über AResolver für den Baum ATree der Datei AFileName. Der Aufrufer hält
     /// Resolver und Baum, solange er die Funktionen nutzt (am besten mit PinTree).</summary>
     class function FromResolver(AResolver: TNameResolver; ATree: TSyntaxTree;
@@ -88,6 +92,7 @@ uses
   System.StrUtils,
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.OrdinalConstants,
+  Atlas.Common.Semantics.ConstantValues,
   Atlas.Common.Pascal.RoutineBody,
   Atlas.Common.Pascal.ExpressionText,
   Atlas.Text.Lines,
@@ -397,7 +402,7 @@ type
     Text: string;
   end;
 
-function LabelKey(const AText: string; ATree: TSyntaxTree; const ALabel: TCaseLabel): TLabelKey;
+function LabelKey(ATree: TSyntaxTree; const ALookup: TIfCaseLookup; const ALabel: TCaseLabel): TLabelKey;
 var
   mLowValue, mHighValue: Int64;
 begin
@@ -407,11 +412,10 @@ begin
   begin
     Result.Text := Result.Text + ' .. ' + TExpressionText.Normalized(ATree, ALabel.High);
   end;
-  if TOrdinalConstants.Evaluate(TExpressionText.Source(AText, ALabel.Low), nil, mLowValue) then
+  if Assigned(ALookup.ConstantValue) and ALookup.ConstantValue(ALabel.Low, mLowValue) then
   begin
     mHighValue := mLowValue;
-    if (ALabel.High = nil) or TOrdinalConstants.Evaluate(TExpressionText.Source(AText, ALabel.High), nil,
-      mHighValue) then
+    if (ALabel.High = nil) or ALookup.ConstantValue(ALabel.High, mHighValue) then
     begin
       Result.Known := True;
       Result.Low := mLowValue;
@@ -421,7 +425,7 @@ begin
 end;
 
 /// <summary>Schlüssel aller Marken in AKeys; False bei einem leeren Bereich (b &lt; a).</summary>
-function CollectKeys(const AText: string; ATree: TSyntaxTree; const ALinks: TArray<TChainLink>;
+function CollectKeys(ATree: TSyntaxTree; const ALookup: TIfCaseLookup; const ALinks: TArray<TChainLink>;
   out AKeys: TArray<TLabelKey>): Boolean;
 var
   mLink: TChainLink;
@@ -433,7 +437,7 @@ begin
   begin
     for mItem in mLink.Labels do
     begin
-      mKey := LabelKey(AText, ATree, mItem);
+      mKey := LabelKey(ATree, ALookup, mItem);
       if mKey.Known and (mKey.High < mKey.Low) then
       begin
         Exit(False);
@@ -458,12 +462,12 @@ begin
 end;
 
 /// <summary>Doppelte oder überlappende Marken (im case E2030), auch leere Bereiche (b &lt; a)?</summary>
-function HasConflicts(const AText: string; ATree: TSyntaxTree; const ALinks: TArray<TChainLink>): Boolean;
+function HasConflicts(ATree: TSyntaxTree; const ALookup: TIfCaseLookup; const ALinks: TArray<TChainLink>): Boolean;
 var
   mKeys: TArray<TLabelKey>;
   mIndex, mOther: Integer;
 begin
-  if not CollectKeys(AText, ATree, ALinks, mKeys) then
+  if not CollectKeys(ATree, ALookup, ALinks, mKeys) then
   begin
     Exit(True);
   end;
@@ -575,6 +579,18 @@ begin
         ((Symbol.SymbolKind = TIndexSymbolKind.EnumMember) or ((Symbol.SymbolKind = TIndexSymbolKind.Constant) and
         (Symbol.TypeName = ''))) and not Symbol.IsParameter;
     end;
+  Result.ConstantValue :=
+    function(ANode: TSyntaxNode; out AValue: Int64): Boolean
+    var
+      mConstants: TConstantValues;
+    begin
+      mConstants := TConstantValues.Create(ATree, mFileName, AResolver.Index, AResolver);
+      try
+        Result := mConstants.EvaluateNode(ANode, AValue);
+      finally
+        mConstants.Free;
+      end;
+    end;
 end;
 
 class function TIfCaseLookup.KindOfType(const AType: TResolvedSymbol): TCaseSelectorKind;
@@ -633,7 +649,7 @@ begin
   mReader := TChainReader.Create(AText, ATree, ALookup);
   try
     if mReader.Read(AIf) and SelectorUsable(mReader.Selector, ALookup, mKind) and
-      not HasConflicts(AText, ATree, mReader.Links) and
+      not HasConflicts(ATree, ALookup, mReader.Links) and
       not ChainComments(ATree, AIf, mReader.Links, mReader.ElseBranch) then
     begin
       Result := Length(mReader.Links);
@@ -743,7 +759,7 @@ begin
   mReader := TChainReader.Create(AText, ATree, ALookup);
   try
     if not mReader.Read(mHead) or not SelectorUsable(mReader.Selector, ALookup, mKind) or
-      HasConflicts(AText, ATree, mReader.Links) or
+      HasConflicts(ATree, ALookup, mReader.Links) or
       ChainComments(ATree, mHead, mReader.Links, mReader.ElseBranch) then
     begin
       Exit;

@@ -1,9 +1,9 @@
 ﻿/// <summary>Adapter der IDE-Features von Base für die Kompositionswurzel.</summary>
 /// <remarks>Einstellungsspeicher in der Registry, aktiver Editor und offene Puffer, Sicht des Planers, Puffer der
-/// Editoransicht, Palette als Befehlsziel, Schattentext aus dem Index und Statuszeilen des Atlas-Felds. Nur diese Unit
-/// erzeugt sie; die Features bekommen sie über Fabriken an ihrer Wurzel, über TAtlasIdeHost oder als Parameter. Server
-/// und IDE für den Ablauf der Probleme setzt Atlas.IDE.Base.Shell.Composition.ProblemsAdapters ein; die Adapter der
-/// Editor-Funktionen Atlas.IDE.Editor.Shell.Composition.EditorAdapters, die der Einrichtung
+/// Editoransicht, Palette als Befehlsziel, Assistenten der Objektgalerie und Statuszeilen des Atlas-Felds. Nur
+/// diese Unit erzeugt sie; die Features bekommen sie über Fabriken an ihrer Wurzel, über TAtlasIdeHost oder als
+/// Parameter. Server und IDE für den Ablauf der Probleme setzt Atlas.IDE.Base.Shell.Composition.ProblemsAdapters ein;
+/// die Adapter der Editor-Funktionen Atlas.IDE.Editor.Shell.Composition.EditorAdapters, die der Einrichtung
 /// Atlas.IDE.Base.Shell.Composition.SetupAdapters.</remarks>
 unit Atlas.IDE.Base.Shell.Composition.IdeAdapters;
 

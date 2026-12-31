@@ -33,6 +33,9 @@ type
     class function CommonFolder(const A, B: string): string; static;
     /// <summary>Dateiname ohne Ordner und ohne Endung.</summary>
     class function BaseName(const AFileName: string): string; static;
+    /// <summary>AName ohne Ordner und ohne Projektendung (.dproj, .dpr, .dpk, .groupproj). Ein anderer Punkt gehört zum
+    /// Namen: Atlas.Tests bleibt Atlas.Tests (#4585).</summary>
+    class function ProjectName(const AName: string): string; static;
     /// <summary>Endung mit Punkt in Kleinschreibung, z. B. ".pas".</summary>
     class function Extension(const AFileName: string): string; static;
     /// <summary>Teilt eine durch ";" getrennte Liste, ohne leere Einträge.</summary>
@@ -63,6 +66,7 @@ type
 implementation
 
 uses
+  System.StrUtils,
   Atlas.Text.PathKeys,
   Atlas.Text.PortablePaths;
 
@@ -276,6 +280,15 @@ begin
   if mDot > 0 then
   begin
     Result := Copy(Result, 1, mDot - 1);
+  end;
+end;
+
+class function TProjectPaths.ProjectName(const AName: string): string;
+begin
+  Result := BaseName(AName);
+  if not MatchText(Extension(AName), ['.dproj', '.dpr', '.dpk', '.groupproj']) then
+  begin
+    Result := Result + Copy(AName, Length(AName) - Length(Extension(AName)) + 1, MaxInt);
   end;
 end;
 

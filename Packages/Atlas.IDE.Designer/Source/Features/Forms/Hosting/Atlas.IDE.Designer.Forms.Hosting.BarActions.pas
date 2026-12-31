@@ -38,7 +38,7 @@ uses
   Atlas.IDE.Designer.Forms.Hosting.Settings,
   Atlas.IDE.Designer.Forms.Hosting.Texts,
   Atlas.IDE.Designer.Forms.Hosting.Access,
-  Atlas.IDE.Designer.Forms.Hosting.ShowComponent,
+  Atlas.IDE.Designer.Forms.Hosting.Reveal,
   Atlas.IDE.Designer.Forms.Hosting.SearchItems,
   Atlas.IDE.Designer.Forms.Hosting.LayoutLogic;
 
@@ -140,7 +140,7 @@ begin
     Exit;
   end;
   // Auch in eingebetteten Frames (#539).
-  mComponent := TAtlasIdeShowComponent.FindComponent(mRoot, AItem.Name);
+  mComponent := TAtlasDesignerReveal.FindComponent(mRoot, AItem.Name);
   mDesigner := TAtlasDesignerAccess.DesignerOf(mEditor);
   // Umbenannt oder gelöscht, seit das Fenster offen ist.
   if (mComponent = nil) or (mDesigner = nil) then
@@ -149,12 +149,12 @@ begin
   end;
   if AAction = TAtlasComponentSearchAction.Select then
   begin
-    TAtlasIdeShowComponent.Show(mEditor, mComponent);
+    TAtlasDesignerAccess.Show(mEditor, mComponent);
   end
   else if AAction = TAtlasComponentSearchAction.Add then
   begin
     // Ohne den Designer nach vorn zu holen: Das Suchfenster bleibt offen und behält den Fokus.
-    if TAtlasIdeShowComponent.Reveal(mComponent) then
+    if TAtlasDesignerReveal.Reveal(mComponent) then
     begin
       mDesigner.Modified;
     end;

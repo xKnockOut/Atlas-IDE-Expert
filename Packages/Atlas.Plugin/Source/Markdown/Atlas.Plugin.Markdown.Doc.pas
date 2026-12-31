@@ -99,6 +99,12 @@ const
 
 { Zeilen }
 
+/// <summary>Spalte (ab 0) hinter einem Tabulator, der in Spalte AColumn steht.</summary>
+function NextTabStop(AColumn: Integer): Integer;
+begin
+  Result := (AColumn div cTabWidth + 1) * cTabWidth;
+end;
+
 function Indent(const ALine: string): Integer;
 var
   mIndex: Integer;
@@ -112,7 +118,7 @@ begin
     end
     else if ALine[mIndex] = #9 then
     begin
-      Inc(Result, cTabWidth);
+      Result := NextTabStop(Result);
     end
     else
     begin
@@ -182,6 +188,7 @@ end;
 function HeadingOf(const ALine: string; out ALevel: Integer; out AText: string): Boolean;
 var
   mText: string;
+  mStop: Integer;
 begin
   Result := False;
   ALevel := 0;
@@ -204,12 +211,16 @@ begin
     Exit;
   end;
   AText := Trim(Copy(mText, ALevel + 1, MaxInt));
-  // Schließende # ("## Titel ##").
-  while (AText <> '') and (AText[Length(AText)] = '#') do
+  // Schließende # ("## Titel ##"), aber nicht das # am Wort ("Umstieg auf C#").
+  mStop := Length(AText);
+  while (mStop > 0) and (AText[mStop] = '#') do
   begin
-    Delete(AText, Length(AText), 1);
+    Dec(mStop);
   end;
-  AText := Trim(AText);
+  if (mStop = 0) or CharInSet(AText[mStop], [' ', #9]) then
+  begin
+    AText := Trim(Copy(AText, 1, mStop));
+  end;
   Result := True;
 end;
 
@@ -488,7 +499,7 @@ begin
   mStop := 0;
   if mClose > 0 then
   begin
-    mStop := PosEx(')', mText, mClose + 2);
+    mStop := TAtlasMarkdownInline.AddressEnd(mText, mClose + 2);
   end;
   // Danach nur noch Attribute in geschweiften Klammern.
   if (mStop = 0) or ((mStop < Length(mText)) and ((mText[mStop + 1] <> '{') or (mText[Length(mText)] <> '}'))) then
@@ -559,6 +570,29 @@ begin
     Delete(Result, 1, 1);
     Inc(mRemoved);
   end;
+end;
+
+/// <summary>Zeile eines eingerückten Codeblocks ohne die Einrückung: die ersten vier Spalten, ein Tabulator bis zur
+/// nächsten Tabstelle.</summary>
+function CodeText(const ALine: string): string;
+var
+  mColumn, mIndex: Integer;
+begin
+  mColumn := 0;
+  mIndex := 1;
+  while (mIndex <= Length(ALine)) and (mColumn < cCodeIndent) do
+  begin
+    if ALine[mIndex] = #9 then
+    begin
+      mColumn := NextTabStop(mColumn);
+    end
+    else
+    begin
+      Inc(mColumn);
+    end;
+    Inc(mIndex);
+  end;
+  Result := Copy(ALine, mIndex, MaxInt);
 end;
 
 procedure AppendLine(var ACode: string; const ALine: string);
@@ -784,7 +818,7 @@ begin
   mCode := '';
   while HasLine and (IsBlank(CurrentLine) or (Indent(CurrentLine) >= cCodeIndent)) do
   begin
-    AppendLine(mCode, Copy(CurrentLine, cCodeIndent + 1, MaxInt));
+    AppendLine(mCode, CodeText(CurrentLine));
     Inc(Index);
   end;
   Add(NewBlock(TAtlasMarkdownBlockKind.Code, TrimRight(mCode)));

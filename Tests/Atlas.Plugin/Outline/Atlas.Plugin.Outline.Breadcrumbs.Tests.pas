@@ -45,6 +45,10 @@ type
     procedure RoutinesForFindMethodWithNestedLocalRoutines;
     [Test]
     procedure RoutineAtFindsTheInnermostRoutine;
+    /// <summary>Schlüsselwörter und Kommentaranfänge in mehrzeiligen Strings ändern den Abschnitt nicht
+    /// (#4581).</summary>
+    [Test]
+    procedure MultiLineStringsDoNotChangeTheSection;
   end;
 
 implementation
@@ -485,6 +489,21 @@ begin
   Assert.AreEqual(-1, TAtlasBreadcrumbs.RoutineAt(mList, nil, 11), 'ohne Routinen');
   Assert.AreEqual(-1, TAtlasBreadcrumbs.RoutineAt(mList, [Length(mList)], 11), 'ungültiger Knoten');
   Assert.AreEqual('', TAtlasBreadcrumbs.RoutineName(mList, -1));
+end;
+
+procedure TAtlasBreadcrumbsTests.MultiLineStringsDoNotChangeTheSection;
+var
+  mLines: TArray<string>;
+  mTable: TArray<TAtlasCodeSection>;
+begin
+  mLines := TArray<string>.Create('interface', 'const', '  cHelp = '#39#39#39, 'implementation', 'uses', '  { offen',
+    '  '#39#39#39';', 'type', 'implementation');
+  Assert.AreEqual<TAtlasCodeSection>(TAtlasCodeSection.InterfacePart, TAtlasBreadcrumbs.SectionAt(mLines, 7));
+  Assert.AreEqual<TAtlasCodeSection>(TAtlasCodeSection.ImplementationPart, TAtlasBreadcrumbs.SectionAt(mLines, 8));
+  mTable := TAtlasBreadcrumbs.SectionTable(mLines);
+  Assert.AreEqual<TAtlasCodeSection>(TAtlasCodeSection.InterfacePart, mTable[4]);
+  Assert.AreEqual<TAtlasCodeSection>(TAtlasCodeSection.InterfacePart, mTable[7]);
+  Assert.AreEqual<TAtlasCodeSection>(TAtlasCodeSection.ImplementationPart, mTable[8]);
 end;
 
 initialization

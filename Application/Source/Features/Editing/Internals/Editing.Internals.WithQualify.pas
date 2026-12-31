@@ -69,13 +69,21 @@ begin
   Result := Copy(AExpression, mStart, mIndex - mStart);
 end;
 
-/// <summary>Liegt AOffset im Rumpf der with-Anweisung AStatement?</summary>
-function InBody(ATree: TSyntaxTree; AStatement: TSyntaxNode; AOffset: Integer): Boolean;
-var
-  mBody: TSyntaxNode;
+/// <summary>Gelten an AOffset die Mitglieder von AElement aus AStatement? Ein Element gilt hinter sich: in den späteren
+/// Elementen und im Rumpf (#4591).</summary>
+function AppliesAt(AStatement, AElement: TSyntaxNode; AOffset: Integer): Boolean;
 begin
-  mBody := TWithResolution.BodyOf(ATree, AStatement);
-  Result := (mBody <> nil) and (AOffset >= mBody.StartOffset) and (AOffset < mBody.EndOffset);
+  Result := (AOffset >= AElement.EndOffset) and (AOffset < AStatement.EndOffset);
+end;
+
+/// <summary>AElements[AIndex]; nil, wenn es das nicht gibt.</summary>
+function ElementAt(const AElements: TArray<TSyntaxNode>; AIndex: Integer): TSyntaxNode;
+begin
+  Result := nil;
+  if (AIndex >= 0) and (AIndex <= High(AElements)) then
+  begin
+    Result := AElements[AIndex];
+  end;
 end;
 
 class function TWithQualify.Qualify(ATree: TSyntaxTree; const AText, AExpression: string; AOffset: Integer;
@@ -83,8 +91,7 @@ class function TWithQualify.Qualify(ATree: TSyntaxTree; const AText, AExpression
 var
   mName, mPrefix, mElementText: string;
   mOffset, mDepth, mElement: Integer;
-  mStatement: TSyntaxNode;
-  mElements: TArray<TSyntaxNode>;
+  mStatement, mItem: TSyntaxNode;
 begin
   Result := Trim(AExpression);
   mName := LeadingName(Result);
@@ -104,19 +111,23 @@ begin
     else
       // Element: weiter unten.
     end;
-    if (mStatement = nil) or not InBody(ATree, mStatement, mOffset) then
+    if mStatement = nil then
     begin
       Break;
     end;
-    mElements := TWithResolution.Elements(ATree, mStatement);
-    if (mElement < 0) or (mElement > High(mElements)) or not TWithResolution.IsChain(mElements[mElement]) then
+    mItem := ElementAt(TWithResolution.Elements(ATree, mStatement), mElement);
+    if (mItem <> nil) and not AppliesAt(mStatement, mItem, mOffset) then
+    begin
+      Break;
+    end;
+    if (mItem = nil) or not TWithResolution.IsChain(mItem) then
     begin
       Exit;
     end;
-    mElementText := Trim(TRoutineBody.TextOf(AText, mElements[mElement]));
+    mElementText := Trim(TRoutineBody.TextOf(AText, mItem));
     mPrefix := mElementText + '.' + mPrefix;
     mName := LeadingName(mElementText);
-    mOffset := mElements[mElement].StartOffset;
+    mOffset := mItem.StartOffset;
     if (mName = '') or SameText(mName, 'Self') then
     begin
       Break;

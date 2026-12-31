@@ -204,10 +204,9 @@ begin
       AOwn := [TAtlasArchitectureRole.Contract, TAtlasArchitectureRole.Internals, TAtlasArchitectureRole.Root];
     TAtlasArchitectureRole.Composition:
       AOwn := [TAtlasArchitectureRole.Contract, TAtlasArchitectureRole.Providers, TAtlasArchitectureRole.Adapters,
-        TAtlasArchitectureRole.Root, TAtlasArchitectureRole.Composition];
-    TAtlasArchitectureRole.Hosting:
-      AOwn := [TAtlasArchitectureRole.Contract, TAtlasArchitectureRole.Providers, TAtlasArchitectureRole.Adapters,
         TAtlasArchitectureRole.Root, TAtlasArchitectureRole.Composition, TAtlasArchitectureRole.Hosting];
+    TAtlasArchitectureRole.Hosting:
+      AOwn := [TAtlasArchitectureRole.Contract, TAtlasArchitectureRole.Hosting];
   end;
 end;
 

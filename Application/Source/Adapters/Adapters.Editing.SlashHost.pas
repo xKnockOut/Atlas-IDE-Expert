@@ -36,30 +36,37 @@ uses
   Atlas.Common.JsonRpc.Dispatcher,
   Editing.Contract,
   Core.Workspace,
-  Atlas.Common.Semantics.Contract;
+  Atlas.Common.Semantics.Contract,
+  Adapters.Editing.SlashHost.Internals.Findings;
 
 type
   /// <summary>Ordner zur Datei AUri; nil ohne.</summary>
   TWorkspaceOfFunc = reference to function(const AUri: string): TCoreWorkspace;
+  /// <summary>Kopie des Projekts zur Datei AUri; False ohne. Wird aus Anfrage-Threads gerufen.</summary>
+  TSlashProjectFunc = reference to function(const AUri: string; out AProject: TProjectInfo): Boolean;
   TReadTextFunc = reference to function(const AFileName: string; out AText: string): Boolean;
   THeaderTemplateFunc = reference to function(const AUri: string): string;
   /// <summary>Wert der Einstellung slashCommands.AName zur Datei AUri.</summary>
   TSlashSettingFunc = reference to function(const AUri, AName: string): string;
 
-  /// <summary>Woher der Host Ordner, Dateien und Einstellungen bekommt. WorkspaceOf, ReadText und
+  /// <summary>Dienste von Rules für die Schnellbefehle.</summary>
+  TSlashHostRules = Adapters.Editing.SlashHost.Internals.Findings.TSlashHostRules;
+
+  /// <summary>Woher der Host Ordner, Dateien und Einstellungen bekommt. WorkspaceOf, ProjectOf, ReadText und
   /// HeaderTemplate sind Pflicht; die übrigen dürfen fehlen (siehe Eigenschaften des Hosts).</summary>
   TSlashHostSources = record
+    /// <summary>Nur in der Nachrichtenschleife: Sonst kann sie den Ordner entfernen, während der Befehl ihn liest.
+    /// </summary>
     WorkspaceOf: TWorkspaceOfFunc;
+    ProjectOf: TSlashProjectFunc;
     ReadText: TReadTextFunc;
     HeaderTemplate: THeaderTemplateFunc;
     SettingOf: TSlashSettingFunc;
     TestUnitOf: TSlashTestUnitFunc;
-    RuleIdsOf: TSlashRuleIdsFunc;
     UsesContextOf: TSlashUsesContextFunc;
-    FindingsOf: TSlashFindingsFunc;
     /// <summary>Quellen mit den drei Pflichtfunktionen, die übrigen leer.</summary>
-    class function New(const AWorkspaceOf: TWorkspaceOfFunc; const AReadText: TReadTextFunc;
-      const AHeaderTemplate: THeaderTemplateFunc): TSlashHostSources; static;
+    class function New(const AWorkspaceOf: TWorkspaceOfFunc; const AProjectOf: TSlashProjectFunc;
+      const AReadText: TReadTextFunc; const AHeaderTemplate: THeaderTemplateFunc): TSlashHostSources; static;
   end;
 
   TSlashHostAdapter = class(TInterfacedObject, ISlashHost)
@@ -71,6 +78,7 @@ type
     FDispatcher: TJsonRpcDispatcher;
     FClientAppliesEdits: TFunc<Boolean>;
     FRunInLoop: TJsonRpcScheduler;
+    FRules: TSlashHostRules;
     /// <summary>True, wenn das Plugin die Änderungen selbst anwendet (in der IDE über den Client).</summary>
     function ClientWrites: Boolean;
     /// <summary>Schickt AEdit (wird übernommen) an den Client; nach Erfolg Reload und AAfter.</summary>
@@ -130,17 +138,15 @@ type
     /// workspace/applyEdit in deren Puffer, ohne neu zu laden; ohne Editor ANewText auf die Platte in der
     /// Kodierung der Datei.</summary>
     procedure EditFile(const AUri, AFileName, ANewText: string; const AEdit: TTextEdit);
+    /// <summary>Dienste von Rules für /ignore, /fix und /explain (#297, #300); ohne Aufruf gilt für /ignore jede Regel,
+    /// und es gibt keine Regeltreffer.</summary>
+    procedure UseRules(const ARules: TSlashHostRules);
     /// <summary>Einstellungen slashCommands.* zur Datei (#299, #304); ohne Zuweisung ''.</summary>
     property SettingOf: TSlashSettingFunc read FSources.SettingOf write FSources.SettingOf;
     /// <summary>Testunit zur Unit (/test, #295); ohne Zuweisung keine.</summary>
     property TestUnitOf: TSlashTestUnitFunc read FSources.TestUnitOf write FSources.TestUnitOf;
-    /// <summary>Treffer der Prüfregeln in einer Zeile (/ignore, #297); ohne Zuweisung gilt jede Regel.</summary>
-    property RuleIdsOf: TSlashRuleIdsFunc read FSources.RuleIdsOf write FSources.RuleIdsOf;
     /// <summary>Index und usesKeep (/sortuses, #297); ohne Zuweisung wird nur sortiert.</summary>
     property UsesContextOf: TSlashUsesContextFunc read FSources.UsesContextOf write FSources.UsesContextOf;
-    /// <summary>Regeltreffer einer Zeile mit Erklärung und sicherer Korrektur (/fix, /explain, #300); ohne
-    /// Zuweisung keine Prüfregeln.</summary>
-    property FindingsOf: TSlashFindingsFunc read FSources.FindingsOf write FSources.FindingsOf;
     /// <summary>Stellt Arbeit in die Nachrichtenschleife (TJsonRpcConnection.Queue). Reload und SelectBuild
     /// laufen nur dort; ohne Zuweisung (in Tests) sofort.</summary>
     property RunInLoop: TJsonRpcScheduler read FRunInLoop write FRunInLoop;
@@ -170,11 +176,12 @@ const
 
 { TSlashHostSources }
 
-class function TSlashHostSources.New(const AWorkspaceOf: TWorkspaceOfFunc; const AReadText: TReadTextFunc;
-  const AHeaderTemplate: THeaderTemplateFunc): TSlashHostSources;
+class function TSlashHostSources.New(const AWorkspaceOf: TWorkspaceOfFunc; const AProjectOf: TSlashProjectFunc;
+  const AReadText: TReadTextFunc; const AHeaderTemplate: THeaderTemplateFunc): TSlashHostSources;
 begin
   Result := Default(TSlashHostSources);
   Result.WorkspaceOf := AWorkspaceOf;
+  Result.ProjectOf := AProjectOf;
   Result.ReadText := AReadText;
   Result.HeaderTemplate := AHeaderTemplate;
 end;
@@ -266,11 +273,8 @@ begin
 end;
 
 function TSlashHostAdapter.Project(const AUri: string; out AProject: TProjectInfo): Boolean;
-var
-  mWorkspace: TCoreWorkspace;
 begin
-  mWorkspace := FSources.WorkspaceOf(AUri);
-  Result := (mWorkspace <> nil) and mWorkspace.State.Project(AProject);
+  Result := FSources.ProjectOf(AUri, AProject);
 end;
 
 type
@@ -401,14 +405,12 @@ end;
 
 procedure TSlashHostAdapter.WriteProject(const AUri, AText: string);
 var
-  mWorkspace: TCoreWorkspace;
   mInfo: TProjectInfo;
   mFileFormat: TFileFormat;
   mWorkspaceOf: TWorkspaceOfFunc;
   mUri: string;
 begin
-  mWorkspace := FSources.WorkspaceOf(AUri);
-  if (mWorkspace = nil) or not mWorkspace.State.Project(mInfo) or
+  if not FSources.ProjectOf(AUri, mInfo) or
     RefusedByConflict([mInfo.FileName], ExtractFileName(mInfo.FileName)) then
   begin
     Exit;
@@ -547,10 +549,15 @@ begin
     end);
 end;
 
+procedure TSlashHostAdapter.UseRules(const ARules: TSlashHostRules);
+begin
+  FRules := ARules;
+end;
+
 function TSlashHostAdapter.RuleIdsAt(const AUri, AText: string; ALine: Integer; out AIds: TArray<string>): Boolean;
 begin
   AIds := nil;
-  Result := Assigned(FSources.RuleIdsOf) and FSources.RuleIdsOf(AUri, AText, ALine, AIds);
+  Result := Assigned(FRules.ContextFor) and TSlashRuleFindings.IdsAt(FRules, AUri, AText, ALine, AIds);
 end;
 
 function TSlashHostAdapter.UsesContext(const AUri: string; out AContext: TUsesContext): Boolean;
@@ -563,7 +570,7 @@ function TSlashHostAdapter.FindingsAt(const AUri, AText: string; ALine: Integer;
   out AFindings: TArray<TSlashFinding>): Boolean;
 begin
   AFindings := nil;
-  Result := Assigned(FSources.FindingsOf) and FSources.FindingsOf(AUri, AText, ALine, AFindings);
+  Result := Assigned(FRules.ContextFor) and TSlashRuleFindings.At(FRules, AUri, AText, ALine, AFindings);
 end;
 
 procedure TSlashHostAdapter.EditFile(const AUri, AFileName, ANewText: string; const AEdit: TTextEdit);

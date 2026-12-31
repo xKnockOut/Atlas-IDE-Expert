@@ -43,6 +43,7 @@ implementation
 uses
   Atlas.Common.Configuration.JsonTree,
   Atlas.Common.Configuration.Reader,
+  Atlas.Common.Configuration.RuleAliases,
   Atlas.Common.Configuration.Sections,
   Atlas.Common.Configuration.Sections.General,
   Atlas.Common.Configuration.Sections.Rules,
@@ -272,25 +273,44 @@ begin
   Result := Copy(AText, ANode.Start + 1, ANode.Stop - ANode.Start);
 end;
 
-/// <summary>Letzter Index des Schlüssels AKey in ANode; -1, wenn es ihn nicht gibt.</summary>
-function LastKeyIndex(ANode: TJsonNode; const AKey: string): Integer;
+const
+  cRulesPath = 'rules.';
+  cProfilesPath = 'profiles.';
+
+/// <summary>Sind die Schlüssel unter APath (mit Punkt am Ende) Regelkennungen? Das gilt für "rules" an der Wurzel und
+/// in einem Profil.</summary>
+function HoldsRules(const APath: string): Boolean;
+begin
+  Result := (APath = cRulesPath) or (APath.StartsWith(cProfilesPath) and APath.EndsWith('.' + cRulesPath));
+end;
+
+/// <summary>Meinen die Schlüssel A und B unter APath dasselbe? Regelkennungen gelten ohne Groß- und Kleinschreibung
+/// und auch unter ihrem früheren Namen.</summary>
+function SameKey(const APath, A, B: string): Boolean;
+begin
+  Result := (A = B) or (HoldsRules(APath) and SameText(TRuleIdAliases.Current(A), TRuleIdAliases.Current(B)));
+end;
+
+/// <summary>Letzter Index des Schlüssels AKey in ANode, dessen Glieder unter APath stehen; -1, wenn es ihn nicht
+/// gibt.</summary>
+function LastKeyIndex(ANode: TJsonNode; const AKey, APath: string): Integer;
 begin
   Result := ANode.Count - 1;
-  while (Result >= 0) and (ANode.Keys[Result] <> AKey) do
+  while (Result >= 0) and not SameKey(APath, ANode.Keys[Result], AKey) do
   begin
     Dec(Result);
   end;
 end;
 
 /// <summary>Schlüssel der unteren Ebene, die die obere nicht setzt, mit ihrem Text.</summary>
-function LowerOnlyParts(const ALowerText: string; ALower, AUpper: TJsonNode): TArray<string>;
+function LowerOnlyParts(const ALowerText: string; ALower, AUpper: TJsonNode; const APath: string): TArray<string>;
 var
   mIndex: Integer;
 begin
   Result := nil;
   for mIndex := 0 to ALower.Count - 1 do
   begin
-    if LastKeyIndex(AUpper, ALower.Keys[mIndex]) < 0 then
+    if LastKeyIndex(AUpper, ALower.Keys[mIndex], APath) < 0 then
     begin
       Result := Result + [TJsonText.Quote(ALower.Keys[mIndex]) + ': ' + NodeText(ALowerText, ALower[mIndex])];
     end;
@@ -369,11 +389,12 @@ var
   mIndex: Integer;
   mParts: TArray<string>;
 begin
-  mParts := LowerOnlyParts(ALowerText, ALower, AUpper);
+  mParts := LowerOnlyParts(ALowerText, ALower, AUpper, APath);
   for mIndex := 0 to AUpper.Count - 1 do
   begin
     mParts := mParts + [TJsonText.Quote(AUpper.Keys[mIndex]) + ': ' +
-      MergedValue(ALowerText, ALower, AUpperText, AUpper, mIndex, LastKeyIndex(ALower, AUpper.Keys[mIndex]), APath)];
+      MergedValue(ALowerText, ALower, AUpperText, AUpper, mIndex, LastKeyIndex(ALower, AUpper.Keys[mIndex], APath),
+      APath)];
   end;
   Result := '{' + string.Join(', ', mParts) + '}';
 end;

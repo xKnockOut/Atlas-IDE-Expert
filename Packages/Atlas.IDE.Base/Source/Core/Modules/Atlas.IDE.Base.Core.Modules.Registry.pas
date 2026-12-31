@@ -15,8 +15,8 @@
 ///   verbindet es mit TAtlasMainThread.CloseModule und TAtlasTimeLimit.ReleaseModule:
 ///   wartende Einträge und hängende Zeitlimit-Arbeiter des Moduls liefen sonst nach
 ///   dem Entladen seines Packages in nicht mehr geladenem Code),
-///   Anmelden ruft OnModuleOpened. Als Haken, damit Core.Modules nicht von
-///   Core.Diagnostics abhängt (sonst ein Feature-Zyklus).
+///   Anmelden ruft OnModuleOpened. Ohne gesetzte Haken meldet die Registry
+///   nur an und ab.
 /// - Objekte nach Interface-GUID (Provide/FindAll); die Registry versteht
 ///   nicht, was dahinter steckt.
 /// - Änderungsmeldung außerhalb der Sperre; ein gelöster Hörer wird auch
@@ -31,6 +31,7 @@ uses
   System.SysUtils,
   System.SyncObjs,
   System.Generics.Collections,
+  Atlas.Text.TestSeam,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.Plugin.Registration,
   Atlas.Plugin.Registration.Contract;
@@ -76,7 +77,6 @@ type
       Item: TAtlasRegistration;
       Ref: IAtlasRegistration;
     end;
-
 
   private
     FLock: TCriticalSection;
@@ -125,7 +125,9 @@ type
     function FindModule(const AModuleId: string; out AModule: IAtlasModule): Boolean;
     /// <inheritdoc/>
     function Known: TArray<TAtlasKnownModule>;
-    /// <inheritdoc/>
+    /// <summary>Entfernt ein nicht angemeldetes Modul aus der Liste der bekannten (für Tests); False, wenn es
+    /// angemeldet oder unbekannt ist.</summary>
+    [TestSeam]
     function ForgetModule(const AModuleId: string): Boolean;
     /// <inheritdoc/>
     function IsModuleHandle(AHandle: NativeUInt): Boolean;
@@ -960,6 +962,7 @@ begin
   end;
   AList.Add(AInfo);
 end;
+
 procedure TAtlasModuleRegistry.UseStorage(const AStore: TAtlasKnownModulesStore);
 var
   mMerged: TList<TAtlasModuleInfo>;

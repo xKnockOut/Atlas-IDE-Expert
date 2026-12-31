@@ -40,6 +40,7 @@ uses
   Atlas.IDE.Designer.Forms.Contract.UndoFlow,
   Atlas.IDE.Designer.Forms.Contract,
   Atlas.IDE.Designer.Forms.Contract.Services,
+  Atlas.IDE.Designer.Forms.Hosting.LifeMark,
   Atlas.IDE.Designer.Forms.Hosting.BarView,
   Atlas.ToolsApi.Keys.Hook,
   Atlas.IDE.Designer.Forms.Hosting.Tool;
@@ -74,9 +75,9 @@ type
       function WantsKey(AKey: Word; AShift: TShiftState): Boolean; override;
       procedure HandleKey(AKey: Word; AShift: TShiftState); override;
     end;
-  private class var
-    FCurrent: TAtlasIdeDesignerUndo;
   private
+    /// <summary>Endet mit dem Werkzeug; danach tut Eingereihtes nichts mehr.</summary>
+    FLife: IAtlasLifeMark;
     FNotification: TNotification;
     FNotificationRef: IDesignNotification;
     FKeys: TKeys;
@@ -141,7 +142,6 @@ implementation
 uses
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Toolbar.Icons,
   Atlas.IDE.Designer.Forms.Hosting.Settings,
   Atlas.IDE.Designer.Forms.Hosting.Texts,
@@ -251,6 +251,7 @@ end;
 constructor TAtlasIdeDesignerUndo.Create(const AOnMessage: TProc<string>);
 begin
   inherited Create(AOnMessage);
+  FLife := TAtlasLifeMark.Create;
   FFlow := TAtlasStateLogic.UndoFlows.New(Words, Reasons);
   FFlow.OnQueue := Queue;
   FGate := TAtlasFormsServices.NewIdleGate;
@@ -263,14 +264,13 @@ begin
   FNotification.FOwner := Self;
   FNotificationRef := FNotification;
   RegisterDesignNotification(FNotificationRef);
-  FCurrent := Self;
 end;
 
 destructor TAtlasIdeDesignerUndo.Destroy;
 begin
-  if FCurrent = Self then
+  if FLife <> nil then
   begin
-    FCurrent := nil;
+    FLife.Finish;
   end;
   if FNotification <> nil then
   begin
@@ -300,19 +300,9 @@ begin
 end;
 
 procedure TAtlasIdeDesignerUndo.Queue;
-var
-  mOwner: TAtlasIdeDesignerUndo;
 begin
   // Erst nach dem laufenden Ereignis: Dann stehen Lage, Größe und Werte fest.
-  mOwner := Self;
-  TAtlasMainThread.ForceQueue(TAtlasFeature.DesignerBar,
-    procedure
-    begin
-      if FCurrent = mOwner then
-      begin
-        TAtlasGuard.Run(TAtlasFeature.DesignerBar, mOwner.CaptureWhenIdle);
-      end;
-    end);
+  TAtlasLifeMark.Later(FLife, CaptureWhenIdle);
 end;
 
 procedure TAtlasIdeDesignerUndo.CaptureWhenIdle;

@@ -17,6 +17,8 @@ type
     [Test]
     procedure FiltersByAssistant;
     [Test]
+    procedure RowFollowsTheEntry;
+    [Test]
     procedure ColorsRepeatAfterThePalette;
     [Test]
     procedure ColorsComeFromThePalette;
@@ -116,6 +118,18 @@ begin
 end;
 
 { TAtlasAssistantsLogModelTests }
+
+procedure TAtlasAssistantsLogModelTests.RowFollowsTheEntry;
+var
+  mEntries: TArray<TAtlasAssistantsLogEntry>;
+begin
+  mEntries := TArray<TAtlasAssistantsLogEntry>.Create(LineEntry, LineEntry);
+  mEntries[0].Id := 7;
+  mEntries[1].Id := 9;
+  Assert.AreEqual(1, TAtlasLogFilter.RowOf(mEntries, 9));
+  Assert.AreEqual(-1, TAtlasLogFilter.RowOf(mEntries, 6), 'weggefallen');
+  Assert.AreEqual(-1, TAtlasLogFilter.RowOf(nil, 7), 'leer');
+end;
 
 procedure TAtlasAssistantsLogModelTests.FiltersByAssistant;
 var

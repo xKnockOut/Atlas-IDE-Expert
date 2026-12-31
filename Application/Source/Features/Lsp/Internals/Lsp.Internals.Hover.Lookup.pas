@@ -32,6 +32,8 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Common.Pascal.OrdinalConstants,
+  Atlas.Common.Pascal.Lexer,
   System.StrUtils,
   System.Generics.Collections,
   Atlas.Common.Index.Contract,
@@ -81,21 +83,54 @@ const
 
 {$SCOPEDENUMS OFF}
 
-/// <summary>Ordinalzahl eines Aufzählungswerts: Position im Typ, ohne explizite Werte.</summary>
-function EnumOrdinal(const AUnit: TUnitIndex; const AMember: TIndexSymbol): Integer;
+/// <summary>Fester Wert des Aufzählungswerts AMember („Fuenf = 5“) aus den Quellzeilen ALines in AExpression;
+/// False ohne „=“.</summary>
+function FixedExpression(const ALines: TArray<string>; const AMember: TIndexSymbol; out AExpression: string): Boolean;
+var
+  mText: string;
+  mToken: TPascalToken;
+begin
+  AExpression := '';
+  mText := AMember.Range.TextIn(ALines);
+  for mToken in TPascalLexer.Tokenize(mText) do
+  begin
+    if mToken.IsSymbol('=') then
+    begin
+      AExpression := Copy(mText, mToken.Offset + 2, MaxInt);
+      Exit(True);
+    end;
+  end;
+  Result := False;
+end;
+
+/// <summary>Ordinalzahl des Aufzählungswerts AMember der Unit AUnit mit den Zeilen ALines: Position im Typ, hinter
+/// einem festen Wert von dort gezählt. False, wenn der feste Wert ein Ausdruck ist, der sich nicht ohne
+/// Namensauflösung auswerten lässt.</summary>
+function EnumOrdinal(const AUnit: TUnitIndex; const ALines: TArray<string>; const AMember: TIndexSymbol;
+  out AOrdinal: Int64): Boolean;
 var
   mSymbol: TIndexSymbol;
+  mExpression: string;
 begin
-  Result := 0;
+  AOrdinal := -1;
+  Result := True;
   for mSymbol in AUnit.Symbols do
   begin
-    if (mSymbol.Kind = TIndexSymbolKind.EnumMember) and SameText(mSymbol.Container, AMember.Container) then
+    if (mSymbol.Kind <> TIndexSymbolKind.EnumMember) or not SameText(mSymbol.Container, AMember.Container) then
     begin
-      if mSymbol.SelectionRange.StartPos = AMember.SelectionRange.StartPos then
-      begin
-        Exit;
-      end;
-      Inc(Result);
+      Continue;
+    end;
+    if FixedExpression(ALines, mSymbol, mExpression) then
+    begin
+      Result := TOrdinalConstants.Evaluate(mExpression, nil, AOrdinal);
+    end
+    else
+    begin
+      Inc(AOrdinal);
+    end;
+    if mSymbol.SelectionRange.StartPos = AMember.SelectionRange.StartPos then
+    begin
+      Exit;
     end;
   end;
 end;
@@ -541,7 +576,10 @@ begin
 end;
 
 function THoverLookupRun.ValueOf(const ASymbol: TIndexSymbol): string;
+var
+  mOrdinal: Int64;
 begin
+  Result := '';
   case ASymbol.Kind of
     TIndexSymbolKind.Constant:
       // Ganze Deklaration: Mengen und Texte über mehrere Zeilen (Resourcestrings, #38).
@@ -549,10 +587,12 @@ begin
     TIndexSymbolKind.TypeAlias:
       Result := SetTypeValue(FSource.Resolver, FOwner, FTarget.Range.OneLineIn(FLines));
     TIndexSymbolKind.EnumMember:
-      Result := 'Ord = ' + IntToStr(EnumOrdinal(FOwner, ASymbol));
+      if EnumOrdinal(FOwner, FLines, ASymbol, mOrdinal) then
+      begin
+        Result := 'Ord = ' + IntToStr(mOrdinal);
+      end;
   else
     // Andere Arten haben keinen Wert für die Kopfzeile.
-    Result := '';
   end;
 end;
 

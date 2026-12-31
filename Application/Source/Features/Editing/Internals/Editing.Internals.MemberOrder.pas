@@ -36,6 +36,7 @@ uses
   System.SysUtils,
   System.StrUtils,
   System.Generics.Collections,
+  Atlas.Common.Pascal.Contract,
   Atlas.Text.Lines;
 
 type
@@ -56,6 +57,8 @@ type
 const
   cVisibilities: array[0..6] of string = ('strict private', 'private', 'strict protected', 'protected', 'public',
     'published', 'automated');
+  /// <summary>Beginn verschachtelter Deklarationen; "class var" kommt dazu.</summary>
+  cNestedWords: array[0..4] of string = ('type', 'const', 'var', 'threadvar', 'resourcestring');
   cMemberKinds = [TSyntaxKind.Field, TSyntaxKind.RoutineHeader, TSyntaxKind.RoutineDecl, TSyntaxKind.PropertyDecl];
   cIgnoredKinds = [TSyntaxKind.Visibility, TSyntaxKind.Attribute, TSyntaxKind.TypeReference,
     TSyntaxKind.GenericParams];
@@ -212,15 +215,64 @@ begin
     ContainsStr(mUpper, '{$ALIGN 1}');
 end;
 
-/// <summary>Abschnitte über die Schlüsselwortzeilen zwischen AHeader und AStop.</summary>
-function CollectSections(const ALines: TArray<string>; AHeader, AStop: Integer): TArray<TSection>;
+/// <summary>Beginnt mit dem Sichtbarkeitswort AVisibility ein Abschnitt, den das Ordnen als eigene Zeile behandeln
+/// darf? Dahinter darf ein Kommentar stehen oder ein Schlüsselwort wie var oder type (ANested). False bei anderem,
+/// etwa einem Mitglied in derselben Zeile (#4526).</summary>
+function IsSectionLine(ATree: TSyntaxTree; AVisibility: TSyntaxNode; const ALine: string; out ANested: Boolean): Boolean;
+var
+  mIndex, mLine: Integer;
+  mToken: TPascalToken;
+begin
+  ANested := False;
+  mLine := AVisibility.StartPos.Line;
+  Result := (AVisibility.EndPos.Line = mLine) and (Trim(Copy(ALine, 1, AVisibility.StartPos.Character)) = '');
+  mIndex := ATree.FirstTokenFrom(AVisibility.EndOffset);
+  while Result and (mIndex < Length(ATree.Tokens)) and (ATree.Tokens[mIndex].StartPos.Line = mLine) do
+  begin
+    mToken := ATree.Tokens[mIndex];
+    if mToken.Kind = TPascalTokenKind.Comment then
+    begin
+      Result := mToken.EndPos.Line = mLine;
+    end
+    else if not ANested then
+    begin
+      ANested := MatchText(mToken.Text, cNestedWords) or (mToken.IsKeyword('class') and
+        (mIndex < High(ATree.Tokens)) and MatchText(ATree.Tokens[mIndex + 1].Text, ['var', 'threadvar']));
+      Result := ANested;
+    end;
+    Inc(mIndex);
+  end;
+end;
+
+/// <summary>Sichtbarkeitsknoten der Klasse AClass in Zeile ALine; nil ohne.</summary>
+function VisibilityAt(AClass: TSyntaxNode; ALine: Integer): TSyntaxNode;
+var
+  mIndex: Integer;
+begin
+  for mIndex := 0 to AClass.ChildCount - 1 do
+  begin
+    if (AClass[mIndex].Kind = TSyntaxKind.Visibility) and (AClass[mIndex].StartPos.Line = ALine) then
+    begin
+      Exit(AClass[mIndex]);
+    end;
+  end;
+  Result := nil;
+end;
+
+/// <summary>Abschnitte der Klasse zwischen den Zeilen AHeader und AStop über ihre Sichtbarkeitswörter. False, wenn
+/// ein Sichtbarkeitswort nicht allein in seiner Zeile steht oder nicht zur Klasse gehört (Kommentar, inaktiver
+/// Zweig).</summary>
+function CollectSections(ATree: TSyntaxTree; AClass: TSyntaxNode; const ALines: TArray<string>; AHeader, AStop: Integer;
+  out ASections: TArray<TSection>): Boolean;
 var
   mSections: TList<TSection>;
   mSection: TSection;
+  mVisibility: TSyntaxNode;
   mLine: Integer;
   mWords: string;
+  mNested: Boolean;
 begin
-  Result := nil;
+  ASections := nil;
   mSections := TList<TSection>.Create;
   try
     mSection := Default(TSection);
@@ -229,24 +281,34 @@ begin
     for mLine := AHeader + 1 to AStop - 1 do
     begin
       mWords := NormalizedWords(ALines[mLine]);
-      if IndexText(mWords, cVisibilities) >= 0 then
+      mVisibility := VisibilityAt(AClass, mLine);
+      if mVisibility <> nil then
       begin
+        if not IsSectionLine(ATree, mVisibility, ALines[mLine], mNested) then
+        begin
+          Exit(False);
+        end;
         mSection.Last := mLine - 1;
         mSections.Add(mSection);
         mSection := Default(TSection);
-        mSection.Keyword := mWords;
+        mSection.Keyword := mVisibility.Name;
+        mSection.Nested := mNested;
         mSection.Header := mLine;
         mSection.First := mLine + 1;
       end
-      else if MatchText(mWords, ['type', 'const', 'var', 'class var', 'threadvar', 'resourcestring']) or
-        StartsText('class var ', mWords) then
+      else if MatchText(mWords, cVisibilities) then
+      begin
+        Exit(False);
+      end
+      else if MatchText(mWords, cNestedWords) or StartsText('class var', mWords) then
       begin
         mSection.Nested := True;
       end;
     end;
     mSection.Last := AStop - 1;
     mSections.Add(mSection);
-    Result := mSections.ToArray;
+    ASections := mSections.ToArray;
+    Result := True;
   finally
     mSections.Free;
   end;
@@ -549,9 +611,9 @@ begin
   begin
     Exit;
   end;
-  mSections := CollectSections(mLines, mHeader, mStop);
   // {$IF…}: innerhalb eines Abschnitts nur Einheit, quer dazu keine Aktion.
-  if not MarkDirectives(mSections, mLines) or not ClassifyMembers(mSections, mClassNode, mHeader) then
+  if not CollectSections(ATree, mClassNode, mLines, mHeader, mStop, mSections) or
+    not MarkDirectives(mSections, mLines) or not ClassifyMembers(mSections, mClassNode, mHeader) then
   begin
     Exit;
   end;

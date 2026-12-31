@@ -4,8 +4,8 @@
 /// Kompilierreihenfolge der Projektgruppe (#557) in der IDE: setzt die Prüfung (Atlas.IDE.Build.GroupOrder.Hosting.
 /// Service) mit allem zusammen, was nur die IDE kann: die geöffnete .groupproj, den Text der Dateien (geöffnete
 /// Dokumente zuerst), das Schreiben der Gruppe, die Meldungsansicht und die Rückfrage. Der Teilnehmer an den
-/// Compile-Ereignissen prüft vor jedem Gruppen-Build (build.checkGroupOrder) und meldet nur; der Befehl „Projektgruppe
-/// prüfen“ prüft ohne Build und bietet die Korrektur an. Nur im Hauptthread.</remarks>
+/// Compile-Ereignissen (Atlas.IDE.Build.GroupOrder.Adapters.Participant) prüft vor jedem Gruppen-Build und meldet nur;
+/// der Befehl „Projektgruppe prüfen“ prüft ohne Build und bietet die Korrektur an. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Build.Shell.GroupOrder;
 
 interface
@@ -35,30 +35,25 @@ uses
   System.SysUtils,
   System.UITypes,
   Vcl.Dialogs,
+  Atlas.Plugin.Build.Contract.Participants,
   Atlas.Plugin.Build.Events,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Files.TextFile,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Base.Core.Modules.FeatureParts,
   Atlas.IDE.Build.GroupOrder.Contract,
+  Atlas.IDE.Build.GroupOrder.Adapters.Participant,
+  Atlas.IDE.Build.GroupOrder.Providers.View,
   Atlas.IDE.Build.GroupOrder.Hosting.Service,
+  Atlas.IDE.Build.Shell.ScopedPart,
   Atlas.IDE.Build.Shell.Settings;
-
-type
-  /// <summary>Prüft beim Beginn eines Gruppenlaufs die Reihenfolge (nur Meldungen).</summary>
-  TGroupOrderParticipant = class(TAtlasCompileParticipant)
-  public
-    procedure GroupStarted(AKind: TAtlasCompileKind); override;
-  end;
 
 const
   cCommand = 'atlas.server.groupOrder';
   cTimeoutMs = 20000;
 
 var
-  GParticipant: TGroupOrderParticipant;
+  GParticipant: IAtlasCompileParticipant;
   GService: TAtlasGroupOrderService;
   GScope: IAtlasModuleScope;
 
@@ -94,15 +89,6 @@ begin
   TAtlasIdeHost.Message(AText);
 end;
 
-procedure Defer(AAction: TProc);
-begin
-  TAtlasMainThread.ForceQueue(TAtlasFeature.Build,
-    procedure
-    begin
-      AAction();
-    end);
-end;
-
 function ServerRun(const AArguments: string; const ADone: TProc<string>): Boolean;
 begin
   Result := (GScope <> nil) and TAtlasIdeHost.RunServerCommandAsync(GScope, TAtlasFeature.Build, cCommand,
@@ -117,13 +103,14 @@ end;
 function Services: TAtlasGroupOrderServices;
 begin
   Result := Default(TAtlasGroupOrderServices);
+  Result.Logic := TAtlasGroupOrderReader.Create;
   Result.GroupFile := TAtlasIdeFiles.GroupFile;
   Result.Run := ServerRun;
   Result.OutputDirs := OutputDirsOn;
   Result.WriteText := WriteText;
   Result.Message := HostMessage;
   Result.Confirm := Ask;
-  Result.Defer := Defer;
+  Result.Defer := TAtlasScopedPart.Deferral(GScope);
 end;
 
 procedure RunCheck(AInteractive: Boolean);
@@ -134,15 +121,16 @@ begin
   end;
 end;
 
-{ TGroupOrderParticipant }
-
-procedure TGroupOrderParticipant.GroupStarted(AKind: TAtlasCompileKind);
+/// <summary>Einstellung build.checkGroupOrder.</summary>
+function CheckWanted: Boolean;
 begin
-  if TAtlasBuildShellSettings.Current.BuildCheckGroupOrder and
-    (AKind in [TAtlasCompileKind.Make, TAtlasCompileKind.Build]) then
-  begin
-    RunCheck(False);
-  end;
+  Result := TAtlasBuildShellSettings.Current.BuildCheckGroupOrder;
+end;
+
+/// <summary>Prüfung vor einem Gruppen-Build: nur Meldungen.</summary>
+procedure CheckBeforeBuild;
+begin
+  RunCheck(False);
 end;
 
 { TAtlasBuildShellGroupOrder }
@@ -156,7 +144,7 @@ begin
   mEvents := TAtlasIdeHost.CompileEvents;
   if mEvents <> nil then
   begin
-    GParticipant := TGroupOrderParticipant.Create;
+    GParticipant := TAtlasGroupOrderParticipant.Create(CheckWanted, CheckBeforeBuild);
     mEvents.Add(GParticipant);
   end;
 end;
@@ -177,15 +165,11 @@ end;
 
 class function TAtlasBuildShellGroupOrder.Part(const AScope: IAtlasModuleScope): IAtlasFeaturePart;
 begin
-  Result := TAtlasFeaturePart.When('GroupOrder',
+  Result := TAtlasScopedPart.When('GroupOrder',
     function(ALevel: TAtlasSafeLevel): Boolean
     begin
       Result := (ALevel = TAtlasSafeLevel.Normal) and (TAtlasIdeHost.CompileEvents <> nil);
-    end, Started,
-    procedure
-    begin
-      Start(AScope);
-    end, Stop);
+    end, Started, Start, Stop, AScope);
 end;
 
 class function TAtlasBuildShellGroupOrder.Started: Boolean;

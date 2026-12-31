@@ -52,6 +52,9 @@ type
     procedure CaseAllPresentFails;
     [Test]
     procedure CaseWrongPlaceFails;
+    /// <summary>In einer freien Routine gibt es kein Self: /lock lehnt ab (#4591).</summary>
+    [Test]
+    procedure LockNeedsAClass;
   end;
 
 implementation
@@ -402,6 +405,15 @@ begin
   mProblems := TSlashCommandRegistry.Shared.Problems(mText, nil);
   Assert.AreEqual(1, Integer(Length(mProblems)));
   Assert.AreEqual('Der Typ von FArt ist keine bekannte Aufzählung', mProblems[0].Message);
+end;
+
+procedure TWrapCommandsTests.LockNeedsAClass;
+var
+  mText: string;
+  mEdits: TArray<TTextEdit>;
+begin
+  mText := WithCommand('/lock').Replace('procedure TFoo.Run;', 'procedure Frei;');
+  Assert.IsFalse(Run(mText, 15, mEdits));
 end;
 
 initialization

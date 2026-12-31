@@ -71,8 +71,6 @@ type
     procedure SetAvailable(AValue: Boolean);
     /// <summary>Fokus ins Feld, wenn es sichtbar ist.</summary>
     procedure FocusEdit;
-    /// <summary>Texte aller Zeilen der Liste.</summary>
-    function RowTexts: TArray<string>;
     /// <summary>Gefundene Treffer.</summary>
     property Hits: TArray<TAtlasSettingHit> read FHits;
     /// <summary>Suchfeld.</summary>
@@ -311,17 +309,6 @@ begin
   begin
     FEdit.SetFocus;
     FEdit.SelectAll;
-  end;
-end;
-
-function TAtlasSettingsSearchBox.RowTexts: TArray<string>;
-var
-  mIndex: Integer;
-begin
-  Result := nil;
-  for mIndex := 0 to FList.Items.Count - 1 do
-  begin
-    Result := Result + [FList.Items[mIndex]];
   end;
 end;
 

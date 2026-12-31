@@ -168,7 +168,7 @@ type
     function Counts: TAtlasTaskCounts;
     /// <summary>Lief und endete mit 0.</summary>
     function ExitedCleanly: Boolean;
-    /// <summary>Kurzform für Statusfeld und Auswahl: Ausgang, Exit-Code, Befunde.</summary>
+    /// <summary>Endete sauber (ExitedCleanly) und ohne Fundstelle der Schwere error.</summary>
     function Passed: Boolean;
   end;
 
@@ -179,9 +179,9 @@ type
 
   /// <summary>Register „Atlas-Aufgaben“ im Fenster Meldungen: Kopfzeile, Ausgabe und Fundstellen je Lauf.</summary>
   IAtlasTaskOutput = interface
+    ['{09A0B81E-768F-4AE0-9AD5-E9D622B81662}']
     /// <summary>Ein Lauf AId der Aufgabe AName mit Befehlszeile und Zeitlimit beginnt; AShow bringt das Register nach
     /// vorn.</summary>
-    ['{09A0B81E-768F-4AE0-9AD5-E9D622B81662}']
     procedure Started(AId: Integer; const AName, ACommandLine: string; ATimeoutSec: Integer; AShow: Boolean);
     /// <summary>Neue Zeilen ALines des Laufs AId mit ihren Fundstellen AFindings.</summary>
     procedure Lines(AId: Integer; const ALines: TArray<string>; const AFindings: TAtlasTaskFindings);

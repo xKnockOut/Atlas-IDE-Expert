@@ -78,6 +78,8 @@ type
   TNameResolver = class
   private
     FCore: TResolverCore;
+    /// <summary>Index aus dem Unit-Teil des Kerns.</summary>
+    function GetIndex: ISymbolIndex;
     /// <summary>Namespaces für Unit-Namen, aus dem Unit-Teil des Kerns.</summary>
     function GetNamespaces: TArray<string>;
     /// <summary>Setzt die Namespaces im Unit-Teil des Kerns.</summary>
@@ -201,6 +203,8 @@ type
     /// <summary>Liest die Property AProperty direkt aus einem Feld (read FFeld, read FFeld.X)? False, wenn das
     /// nicht sicher feststeht (kein read, Typ oder Mitglied unbekannt); sonst AReadsField (#1005).</summary>
     function PropertyReadsField(const AProperty: TResolvedSymbol; out AReadsField: Boolean): Boolean;
+    /// <summary>Index, aus dem der Resolver liest; nil ohne.</summary>
+    property Index: ISymbolIndex read GetIndex;
     /// <summary>Unit-Namespaces des Projekts (DCC_Namespace) für uses ohne Präfix.</summary>
     property Namespaces: TArray<string> read GetNamespaces write SetNamespaces;
     /// <summary>Wahl unter gleichnamigen Units je anfragender Datei; vor der ersten Abfrage setzen. Ohne sie (nil)
@@ -241,6 +245,11 @@ destructor TNameResolver.Destroy;
 begin
   FCore.Free;
   inherited;
+end;
+
+function TNameResolver.GetIndex: ISymbolIndex;
+begin
+  Result := FCore.Place.Index;
 end;
 
 function TNameResolver.GetNamespaces: TArray<string>;

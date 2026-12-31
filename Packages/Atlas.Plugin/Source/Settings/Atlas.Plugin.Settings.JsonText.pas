@@ -39,6 +39,7 @@ type
 implementation
 
 uses
+  Atlas.Text.Chars,
   Atlas.Text.Lines,
   Atlas.Text.Jsonc,
   Atlas.Plugin.Localization.Language,
@@ -101,6 +102,9 @@ type
     Scanner: TScanner;
     /// <summary>Anfang der Zeile vor APos samt Zeilenumbruch davor.</summary>
     function LineStartBefore(APos: Integer): Integer;
+    /// <summary>AText ohne die Zeichen AStart bis vor AStop samt Einrückung und Umbruch davor; folgt in der Zeile noch
+    /// etwas, bleiben Umbruch und Einrückung.</summary>
+    function CutLine(AStart, AStop: Integer; const AText: string): string;
     function CutAfterPrevious(const AMember, APrevious: TMember): string;
     function CutFirst(AOpen, AClose: Integer; const AMember: TMember): string;
     function Cut(AOpen, AClose: Integer; const AMember, APrevious: TMember): string;
@@ -421,10 +425,34 @@ begin
   end;
 end;
 
+function TValueRemover.CutLine(AStart, AStop: Integer; const AText: string): string;
+var
+  mFrom, mRest: Integer;
+begin
+  mFrom := LineStartBefore(AStart);
+  mRest := TTextChars.RunEnd(AText, AStop, [' ', #9]);
+  // Steht in der Zeile noch etwas dahinter, bleibt der Umbruch: Davor kann ein Zeilenkommentar enden.
+  if CharInSet(TTextChars.CharAt(AText, mFrom), [#10, #13]) and
+    not CharInSet(TTextChars.CharAt(AText, mRest), [#0, #10, #13]) then
+  begin
+    mFrom := AStart;
+    AStop := mRest;
+  end;
+  Result := Copy(AText, 1, mFrom - 1) + Copy(AText, AStop, MaxInt);
+end;
+
 function TValueRemover.CutAfterPrevious(const AMember, APrevious: TMember): string;
 var
-  mComma, mLineStart: Integer;
+  mComma, mNext, mLineStart: Integer;
 begin
+  // Folgt ein weiteres Glied, fällt das Komma hinter dem entfernten weg. Das des Vorgängers bliebe sonst nicht an
+  // seinem Platz: Hinter einem Zeilenkommentar wäre das nachrückende Komma Teil des Kommentars.
+  mNext := AMember.ValueStop;
+  Scanner.SkipSpace(mNext);
+  if (mNext <= Length(Scanner.Text)) and (Scanner.Text[mNext] = ',') then
+  begin
+    Exit(CutLine(AMember.KeyStart, mNext + 1, Scanner.Text));
+  end;
   mComma := APrevious.ValueStop;
   Scanner.SkipSpace(mComma);
   mLineStart := LineStartBefore(AMember.KeyStart);
@@ -434,8 +462,9 @@ begin
   end
   else
   begin
-    Result := Copy(Scanner.Text, 1, mComma - 1) + Copy(Scanner.Text, mComma + 1, mLineStart - mComma - 1) +
-      Copy(Scanner.Text, AMember.ValueStop, MaxInt);
+    // Erst das Glied, dann das Komma davor: Der hintere Schnitt lässt die vorderen Stellen gelten.
+    Result := CutLine(AMember.KeyStart, AMember.ValueStop, Scanner.Text);
+    Delete(Result, mComma, 1);
   end;
 end;
 

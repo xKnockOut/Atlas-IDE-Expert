@@ -10,7 +10,7 @@
 /// „Issues zu dieser Methode“ zeigt TAtlasIdeBlameScope
 /// (Atlas.IDE.Tracker.Issues.Hosting.BlameScope) im Ergebnisfenster.
 /// - Der Editor kennt den Tracker nicht: LineHooks liefert die Haken für
-///   TAtlasLineChangeMarks.SetBlameHooks (Base, #1905), die Komposition setzt sie.
+///   TAtlasLineChangeMarks.ProvideBlameHooks (Base, #1905), die Komposition setzt sie.
 /// - Muster, Vorschau und „Issue anzeigen“ wie bei den Kennungen im Code
 ///   (TAtlasCodeLinksHooks aus „Meine Issues“).
 /// - Die ganzen Nachrichten lädt die Zeilenhistorie nach jedem blame im
@@ -118,7 +118,7 @@ type
     /// <summary>AHooks wie für die Kennungen im Code (Tracker, Vorschau, Anzeigen, Browser).</summary>
     constructor Create(const AHooks: TAtlasCodeLinksHooks);
     destructor Destroy; override;
-    /// <summary>Haken für TAtlasLineChangeMarks.SetBlameHooks.</summary>
+    /// <summary>Haken für TAtlasLineChangeMarks.ProvideBlameHooks.</summary>
     function LineHooks: TAtlasBlameHooks;
     /// <summary>Befehl „Issues zu dieser Methode“ für die Cursorzeile des Editors vorn.</summary>
     procedure ShowScope;

@@ -301,33 +301,91 @@ begin
   Result := False;
 end;
 
-/// <summary>Anfänge der Argumente hinter der Klammer AOpen bis zur passenden Klammer.</summary>
-function ArgumentStarts(const ATokens: TArray<TPascalToken>; AOpen: Integer): TArray<Integer>;
+/// <summary>Knoten, dessen Kommas und Semikolons keine Argumente trennen und der mit dem Token AIndex beginnt: eine
+/// anonyme Methode oder die Typargumente hinter einem Namen; nil sonst. Ob „&lt;“ Typargumente öffnet oder vergleicht,
+/// hat der Parser entschieden.</summary>
+function ClosedNodeAt(ATree: TSyntaxTree; const ATokens: TArray<TPascalToken>; AIndex: Integer): TSyntaxNode;
 var
+  mStart, mBefore: Integer;
+begin
+  Result := nil;
+  mStart := ATokens[AIndex].Offset;
+  if ATokens[AIndex].IsKeyword('procedure') or ATokens[AIndex].IsKeyword('function') then
+  begin
+    Result := ATree.Root.Search(
+      function(ANode: TSyntaxNode): TSyntaxSearchStep
+      begin
+        Result := TSyntaxSearchStep.Descend;
+        if (ANode.Kind = TSyntaxKind.AnonymousMethod) and (ANode.StartOffset = mStart) then
+        begin
+          Result := TSyntaxSearchStep.Found;
+        end;
+      end);
+  end
+  else if ATokens[AIndex].IsSymbol('<') then
+  begin
+    mBefore := PreviousCode(ATokens, AIndex);
+    mBefore := ATokens[mBefore].Offset + Length(ATokens[mBefore].Text);
+    Result := ATree.Root.Search(
+      function(ANode: TSyntaxNode): TSyntaxSearchStep
+      begin
+        Result := TSyntaxSearchStep.Descend;
+        if (ANode.Kind = TSyntaxKind.MemberAccess) and (ANode.ChildCount > 0) and
+          (ANode.Children[0].EndOffset = mBefore) and (ANode.EndOffset > mStart) then
+        begin
+          Result := TSyntaxSearchStep.Found;
+        end;
+      end);
+  end;
+end;
+
+/// <summary>Letztes Token des Knotens ab AIndex, der als Ganzes zu einem Argument gehört (ClosedNodeAt); AIndex ohne
+/// einen solchen.</summary>
+function LastOfClosedNode(ATree: TSyntaxTree; const ATokens: TArray<TPascalToken>; AIndex: Integer): Integer;
+var
+  mNode: TSyntaxNode;
+begin
+  Result := AIndex;
+  mNode := ClosedNodeAt(ATree, ATokens, AIndex);
+  if mNode = nil then
+  begin
+    Exit;
+  end;
+  while (Result < High(ATokens)) and (ATokens[Result + 1].Offset < mNode.EndOffset) do
+  begin
+    Inc(Result);
+  end;
+end;
+
+/// <summary>Anfänge der Argumente hinter der Klammer AOpen bis zur passenden Klammer.</summary>
+function ArgumentStarts(ATree: TSyntaxTree; AOpen: Integer): TArray<Integer>;
+var
+  mTokens: TArray<TPascalToken>;
   mScan, mDepth: Integer;
 begin
   Result := nil;
+  mTokens := ATree.Tokens;
   mDepth := 0;
-  mScan := NextCodeAfter(ATokens, AOpen);
-  if (mScan <= High(ATokens)) and not ATokens[mScan].IsSymbol(')') then
+  mScan := NextCodeAfter(mTokens, AOpen);
+  if (mScan <= High(mTokens)) and not mTokens[mScan].IsSymbol(')') then
   begin
     Result := [mScan];
   end;
-  while (mScan <= High(ATokens)) and (mDepth >= 0) and not ((mDepth = 0) and ATokens[mScan].IsSymbol(';')) do
+  while (mScan <= High(mTokens)) and (mDepth >= 0) and not ((mDepth = 0) and mTokens[mScan].IsSymbol(';')) do
   begin
-    if IsOpeningSymbol(ATokens[mScan]) then
+    if IsOpeningSymbol(mTokens[mScan]) then
     begin
       Inc(mDepth);
     end
-    else if ATokens[mScan].IsSymbol(')') or ATokens[mScan].IsSymbol(']') then
+    else if mTokens[mScan].IsSymbol(')') or mTokens[mScan].IsSymbol(']') then
     begin
       Dec(mDepth);
     end
-    else if (mDepth = 0) and ATokens[mScan].IsSymbol(',') then
+    else if (mDepth = 0) and mTokens[mScan].IsSymbol(',') then
     begin
-      Result := Result + [NextCodeAfter(ATokens, mScan)];
+      Result := Result + [NextCodeAfter(mTokens, mScan)];
     end;
-    mScan := NextCodeAfter(ATokens, mScan);
+    mScan := NextCodeAfter(mTokens, LastOfClosedNode(ATree, mTokens, mScan));
   end;
 end;
 
@@ -447,7 +505,7 @@ var
   mSignature: TSignature;
 begin
   mTokens := ASource.Tree.Tokens;
-  mStarts := ArgumentStarts(mTokens, AOpen);
+  mStarts := ArgumentStarts(ASource.Tree, AOpen);
   if (mStarts <> nil) and ChooseSignature(TSignatureHelps.HelpAt(
     TSignatureHelpRequest.Create(ASource.Resolver, ASource.Index, ASource.Tree, ASource.TreeText, ASource.FileName,
     ASource.ReadText), mTokens[AOpen].EndPos), Length(mStarts), mSignature) then

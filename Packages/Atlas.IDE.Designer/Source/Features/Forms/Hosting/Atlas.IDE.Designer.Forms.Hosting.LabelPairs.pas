@@ -29,7 +29,11 @@ uses
   System.Generics.Collections,
   Vcl.Controls,
   DesignIntf,
+  Atlas.IDE.Designer.Forms.Contract.NearAlign,
   Atlas.IDE.Designer.Forms.Hosting.Created,
+  Atlas.IDE.Designer.Forms.Hosting.ExceptionFile,
+  Atlas.IDE.Designer.Forms.Hosting.LifeMark,
+  Atlas.IDE.Designer.Forms.Hosting.Renames,
   Atlas.IDE.Designer.Forms.Hosting.Snapshot,
   Atlas.IDE.Designer.Forms.Hosting.Tool;
 
@@ -59,9 +63,9 @@ type
     end;
   public const
     cFileName = '.atlas-labelpairs.json';
-  private class var
-    FCurrent: TAtlasIdeLabelPairs;
   private
+    /// <summary>Endet mit dem Werkzeug; danach tut Eingereihtes nichts mehr.</summary>
+    FLife: IAtlasLifeMark;
     FSnapshot: TAtlasDesignerSnapshot;
     /// <summary>Von „Label erzeugen“ angelegte Labels für „Label rückgängig“.</summary>
     FCreated: TAtlasDesignerCreated;
@@ -69,10 +73,16 @@ type
     FNotificationRef: IDesignNotification;
     FRoot: TComponent;
     FBounds: TDictionary<string, TRect>;
+    FNames: TAtlasKnownNames;
     FBusy: Boolean;
     FQueued: Boolean;
     /// <summary>Werte geändert: Labels ihren Feldern folgen lassen.</summary>
     procedure Changed;
+    /// <summary>Schreibt die gelösten Paare; False mit Meldung, wenn das nicht ging.</summary>
+    function SaveReleased(const AReleased: TAtlasExceptionFile): Boolean;
+    /// <summary>Umbenannte Steuerelemente behalten ihre gemerkte Lage und ihren Eintrag in AReleased: Sonst gälten sie
+    /// als neu abgelegt.</summary>
+    procedure TakeRenames(const AForm: string; const AReleased: IAtlasNearExceptions);
     /// <summary>Labels folgen ihren verschobenen Feldern im aktuellen Designer.</summary>
     procedure Follow;
     /// <summary>Merkt die Lagen der Steuerelemente von ARoot.</summary>
@@ -112,9 +122,6 @@ uses
   ToolsAPI,
   Atlas.IDE.Designer.Forms.Contract,
   Atlas.IDE.Designer.Forms.Contract.LabelPairs,
-  Atlas.IDE.Designer.Forms.Contract.NearAlign,
-  Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.IDE.Designer.Forms.Hosting.Settings,
   Atlas.IDE.Designer.Forms.Hosting.Texts,
   Atlas.IDE.Designer.Forms.Hosting.Access,
@@ -248,34 +255,11 @@ begin
   Result := TPath.Combine(ExtractFilePath(AFileName), TAtlasIdeLabelPairs.cFileName);
 end;
 
-/// <summary>Gelöste Paare (Namen der Labels) je Formulardatei; leer ohne Datei.</summary>
-function LoadReleased(const AFileName: string): IAtlasNearExceptions;
+/// <summary>Gelöste Paare (Namen der Labels) je Formulardatei; leer ohne lesbare Datei.</summary>
+function LoadReleased(const AFileName: string): TAtlasExceptionFile;
 begin
-  Result := TAtlasToolLogic.NearExceptionStores.New;
-  if not FileExists(ReleasedPath(AFileName)) then
-  begin
-    Exit;
-  end;
-  try
-    Result.LoadJson(TFile.ReadAllText(ReleasedPath(AFileName), TEncoding.UTF8));
-  except
-    on EInOutError do
-      Result.LoadJson('');
-    on EFileStreamError do
-      Result.LoadJson('');
-  end;
-end;
-
-function ReleasedNames(const AFileName: string): TArray<string>;
-var
-  mReleased: IAtlasNearExceptions;
-begin
-  mReleased := LoadReleased(AFileName);
-  try
-    Result := mReleased.Keys(ExtractFileName(AFileName));
-  finally
-    mReleased := nil;
-  end;
+  Result := TAtlasExceptionFile.Open(ReleasedPath(AFileName),
+    TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerPairsKind), TAtlasToolLogic.NearExceptionStores.New);
 end;
 
 { TAtlasIdeLabelPairs.TNotification }
@@ -319,6 +303,7 @@ end;
 constructor TAtlasIdeLabelPairs.Create(const AOnMessage: TProc<string>);
 begin
   inherited Create(AOnMessage);
+  FLife := TAtlasLifeMark.Create;
   FSnapshot := TAtlasDesignerSnapshot.Create(nil);
   FCreated := TAtlasDesignerCreated.Create(nil);
   FBounds := TDictionary<string, TRect>.Create;
@@ -326,14 +311,13 @@ begin
   FNotification.FOwner := Self;
   FNotificationRef := FNotification;
   RegisterDesignNotification(FNotificationRef);
-  FCurrent := Self;
 end;
 
 destructor TAtlasIdeLabelPairs.Destroy;
 begin
-  if FCurrent = Self then
+  if FLife <> nil then
   begin
-    FCurrent := nil;
+    FLife.Finish;
   end;
   if FNotification <> nil then
   begin
@@ -348,8 +332,6 @@ begin
 end;
 
 procedure TAtlasIdeLabelPairs.Changed;
-var
-  mOwner: TAtlasIdeLabelPairs;
 begin
   if not TAtlasDesignerSettings.Current.DesignerLabelPairs then
   begin
@@ -362,35 +344,62 @@ begin
   end;
   // Erst nach dem laufenden Ereignis: Dann stehen Lage und Größe fest.
   FQueued := True;
-  mOwner := Self;
-  TAtlasMainThread.ForceQueue(TAtlasFeature.DesignerBar,
+  TAtlasLifeMark.Later(FLife,
     procedure
     begin
-      if FCurrent = mOwner then
-      begin
-        mOwner.FQueued := False;
-        TAtlasGuard.Run(TAtlasFeature.DesignerBar,
-          procedure
-          begin
-            mOwner.Follow;
-          end);
-      end;
+      FQueued := False;
+      Follow;
     end);
+end;
+
+function TAtlasIdeLabelPairs.SaveReleased(const AReleased: TAtlasExceptionFile): Boolean;
+var
+  mReason: string;
+begin
+  Result := AReleased.Save(mReason);
+  if not Result then
+  begin
+    Say(TAtlasDesignerStrings.Fmt(TAtlasDesignerTextId.DesignerPairsSaveFailed, [mReason]));
+  end;
+end;
+
+procedure TAtlasIdeLabelPairs.TakeRenames(const AForm: string; const AReleased: IAtlasNearExceptions);
+var
+  mRename: TAtlasRename;
+  mBounds: TRect;
+begin
+  for mRename in FNames.Renamed(FRoot) do
+  begin
+    AReleased.RenameName(AForm, mRename.OldName, mRename.NewName);
+    if FBounds.TryGetValue(mRename.OldName, mBounds) then
+    begin
+      FBounds.Remove(mRename.OldName);
+      FBounds.AddOrSetValue(mRename.NewName, mBounds);
+    end;
+  end;
 end;
 
 procedure TAtlasIdeLabelPairs.Follow;
 var
   mEditor: IOTAFormEditor;
   mRoot: TComponent;
+  mReleased: TAtlasExceptionFile;
 begin
   if not TAtlasDesignerAccess.Current(mEditor, mRoot) then
   begin
     Remember(nil);
     Exit;
   end;
+  if mRoot = FRoot then
+  begin
+    mReleased := LoadReleased(mEditor.FileName);
+    TakeRenames(ExtractFileName(mEditor.FileName), mReleased.Items);
+    SaveReleased(mReleased);
+  end;
   // Alt beim Ziehen löst das Paar für diesen Vorgang.
   if (mRoot = FRoot) and (GetKeyState(VK_MENU) >= 0) and
-    FollowControls(mRoot, ReleasedNames(mEditor.FileName)) and (TAtlasDesignerAccess.DesignerOf(mEditor) <> nil) then
+    FollowControls(mRoot, mReleased.Items.Keys(ExtractFileName(mEditor.FileName))) and
+    (TAtlasDesignerAccess.DesignerOf(mEditor) <> nil) then
   begin
     FBusy := True;
     try
@@ -407,6 +416,7 @@ var
   mIndex: Integer;
 begin
   FRoot := ARoot;
+  FNames := TAtlasKnownNames.Take(ARoot);
   FBounds.Clear;
   if ARoot = nil then
   begin
@@ -745,7 +755,7 @@ procedure TAtlasIdeLabelPairs.DoMark(ARelease: Boolean);
 var
   mEditor: IOTAFormEditor;
   mRoot: TComponent;
-  mReleased: IAtlasNearExceptions;
+  mReleased: TAtlasExceptionFile;
   mNames: TArray<string>;
   mLabel: TControl;
 begin
@@ -760,29 +770,17 @@ begin
     mNames := mNames + [mLabel.Name];
   end;
   mReleased := LoadReleased(mEditor.FileName);
-  try
-    if ARelease then
-    begin
-      mReleased.Add(ExtractFileName(mEditor.FileName), mNames);
-    end
-    else
-    begin
-      mReleased.RemoveNames(ExtractFileName(mEditor.FileName), mNames);
-    end;
-    try
-      if mReleased.Changed then
-      begin
-        TFile.WriteAllText(ReleasedPath(mEditor.FileName), mReleased.ToJson, TEncoding.UTF8);
-      end;
-      Say(TAtlasDesignerStrings.Fmt(TAtlasDesignerTextId.DesignerPairsMarked, [Length(mNames)]));
-    except
-      on mError: EInOutError do
-        Say(TAtlasDesignerStrings.Fmt(TAtlasDesignerTextId.DesignerPairsSaveFailed, [mError.Message]));
-      on mError: EFileStreamError do
-        Say(TAtlasDesignerStrings.Fmt(TAtlasDesignerTextId.DesignerPairsSaveFailed, [mError.Message]));
-    end;
-  finally
-    mReleased := nil;
+  if ARelease then
+  begin
+    mReleased.Items.Add(ExtractFileName(mEditor.FileName), mNames);
+  end
+  else
+  begin
+    mReleased.Items.RemoveNames(ExtractFileName(mEditor.FileName), mNames);
+  end;
+  if SaveReleased(mReleased) then
+  begin
+    Say(TAtlasDesignerStrings.Fmt(TAtlasDesignerTextId.DesignerPairsMarked, [Length(mNames)]));
   end;
 end;
 

@@ -37,6 +37,9 @@ type
     procedure UnknownModuleIsOn;
     [Test]
     procedure GlobalTextRoundTrip;
+    /// <summary>settings.json lässt sich nicht schreiben: SaveGlobalText sagt es dem Aufrufer.</summary>
+    [Test]
+    procedure SaveGlobalTextReportsFailure;
   end;
 
 implementation
@@ -163,6 +166,13 @@ begin
   Assert.AreEqual('', TAtlasIdeSettings.GlobalText, 'ohne Datei leer');
   Assert.IsTrue(TAtlasIdeSettings.SaveGlobalText(cText));
   Assert.Contains(TAtlasIdeSettings.GlobalText, '"probe"');
+end;
+
+procedure TIdeSettingsTests.SaveGlobalTextReportsFailure;
+begin
+  // Ein Ordner gleichen Namens: keine Datei zum Lesen da, das Schreiben scheitert.
+  ForceDirectories(TAtlasIdeSettings.GlobalFile);
+  Assert.IsFalse(TAtlasIdeSettings.SaveGlobalText('{"settings": {"probe": true}}'));
 end;
 
 initialization

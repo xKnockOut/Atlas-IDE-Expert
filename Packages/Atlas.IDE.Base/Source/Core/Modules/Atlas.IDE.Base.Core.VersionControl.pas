@@ -2,8 +2,8 @@
 /// <remarks>
 /// Zugang von Base und den Modulen zur Versionsverwaltung (#1891), Vertrag in
 /// Atlas.IDE.Base.Foundation.VersionControl: Das Modul Versionsverwaltung setzt
-/// seinen IAtlasVcsService und IAtlasVcsDialogs beim Start mit Bind ein und
-/// nimmt sie beim Stop mit Unbind zurück. Ohne Modul antwortet ein Null-Objekt:
+/// seinen IAtlasVcsService und IAtlasVcsDialogs beim Start mit Provide über seinen
+/// Scope ein und löst die Anmeldung beim Stop. Ohne Modul antwortet ein Null-Objekt:
 /// keine Arbeitskopie, kein Hintergrundlauf, keine Dialoge. Threadsicher, weil
 /// ForFolder auch in Hintergrundläufen gefragt wird.</remarks>
 unit Atlas.IDE.Base.Core.VersionControl;
@@ -14,6 +14,8 @@ uses
   System.SysUtils,
   Atlas.VersionControl.Repository.Contract,
   Atlas.Plugin.Projects.Contract.VersionControl,
+  Atlas.Plugin.Registration.Contract,
+  Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Foundation.VersionControl;
 
 type
@@ -22,9 +24,13 @@ type
     /// <summary>Zeitlimit ohne Modul.</summary>
     cDefaultTimeoutMs = 30000;
   public
-    /// <summary>Dienste des Moduls einsetzen (Start des Moduls, Hauptthread).</summary>
+    /// <summary>Dienste des Moduls einsetzen (Start des Moduls, Hauptthread); die Anmeldung gehört AScope, Lösen
+    /// nimmt sie zurück.</summary>
+    class function Provide(const AScope: IAtlasModuleScope; const AService: IAtlasVcsService;
+      const ADialogs: IAtlasVcsDialogs): IAtlasRegistration; static;
+    /// <summary>Dienste einsetzen. Module nehmen Provide.</summary>
     class procedure Bind(const AService: IAtlasVcsService; const ADialogs: IAtlasVcsDialogs); static;
-    /// <summary>Dienste des Moduls zurücknehmen (Stop des Moduls); danach antwortet das Null-Objekt.</summary>
+    /// <summary>Dienste zurücknehmen; danach antwortet das Null-Objekt.</summary>
     class procedure Unbind; static;
     /// <summary>Ist das Modul da?</summary>
     class function Available: Boolean; static;
@@ -147,7 +153,8 @@ implementation
 uses
   System.SyncObjs,
   Atlas.VersionControl.Repository.Null,
-  Atlas.VersionControl.Repository.Tools;
+  Atlas.VersionControl.Repository.Tools,
+  Atlas.IDE.Base.Core.Modules.Hook;
 
 var
   GLock: TCriticalSection;
@@ -155,6 +162,17 @@ var
   GDialogs: IAtlasVcsDialogs;
 
 { TAtlasIdeVcs }
+
+class function TAtlasIdeVcs.Provide(const AScope: IAtlasModuleScope; const AService: IAtlasVcsService;
+  const ADialogs: IAtlasVcsDialogs): IAtlasRegistration;
+begin
+  Bind(AService, ADialogs);
+  Result := TAtlasModuleHook.Own(AScope,
+    procedure
+    begin
+      Unbind;
+    end);
+end;
 
 class procedure TAtlasIdeVcs.Bind(const AService: IAtlasVcsService; const ADialogs: IAtlasVcsDialogs);
 begin

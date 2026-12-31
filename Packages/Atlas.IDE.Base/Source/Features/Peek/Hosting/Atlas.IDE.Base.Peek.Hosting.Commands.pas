@@ -584,7 +584,7 @@ begin
   end
   else
   begin
-    mOwner.Show(TAtlasPeekView.Create(AMode, mTitle, mEntries));
+    mOwner.Show(TAtlasPeekView.Create(mTitle, mEntries));
   end;
 end;
 

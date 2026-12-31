@@ -53,9 +53,12 @@ uses
   Atlas.IDE.VersionControl.LineChanges.Hosting.Captions,
   Atlas.IDE.VersionControl.LineChanges.Hosting.Markers,
   Atlas.IDE.VersionControl.Shelf.Contract,
+  Atlas.IDE.VersionControl.Shelf.Contract.Flow,
   Atlas.IDE.VersionControl.Shelf.Providers.Store,
-  Atlas.IDE.VersionControl.Shelf.Hosting.Flow,
+  Atlas.IDE.VersionControl.Shelf.Providers.Flow,
   Atlas.IDE.VersionControl.Shelf.Hosting.Service,
+  Atlas.IDE.VersionControl.Shelf.Hosting.Texts,
+  Atlas.IDE.VersionControl.Shelf.Hosting.View,
   Atlas.IDE.VersionControl.Shell.FeatureServices,
   Atlas.IDE.VersionControl.Shell.Ide,
   Atlas.IDE.VersionControl.Shell.Settings;
@@ -131,10 +134,10 @@ begin
   Result := TAtlasLineChangesCaptions.BaseText(TAtlasVcsBase.FromText(ABase), TAtlasIdeLineChanges.VcsKind, '');
 end;
 
-function ApplyEdit(const AFileName: string; const AEdit: TAtlasLineEdit; const AAction: string): string;
+function ApplyEdit(const AFileName: string; const AEdit: TAtlasLineEdit): string;
 begin
   Result := TAtlasVcsFeatureServices.CodeEdits.Apply(TAtlasLineEdits.InFile(AFileName, AEdit),
-    TAtlasUnopenedPolicy.OpenInEditor, AAction).Error;
+    TAtlasUnopenedPolicy.OpenInEditor, TAtlasShelfTexts.Text(TAtlasShelfTextId.EditAction)).Error;
 end;
 
 function ShowPlace(AFileName: string; ALine: Integer): Boolean;
@@ -142,14 +145,45 @@ begin
   Result := TAtlasVcsShellIde.ShowPlace(AFileName, ALine);
 end;
 
-procedure CompareText(ATitle, AOldText, ANewText: string);
+/// <summary>Vergleicht den jetzigen Quelltext von AFileName mit dem beiseitegelegten Block.</summary>
+procedure CompareText(AFileName, AOldText, ANewText: string);
 begin
-  TAtlasVcsShellIde.CompareText(ATitle, AOldText, ANewText);
+  TAtlasVcsShellIde.CompareText(TAtlasShelfTexts.Fmt(TAtlasShelfTextId.ConflictTitle, [ExtractFileName(AFileName)]),
+    AOldText, ANewText);
 end;
 
-function Ask(const ATitle, ALabel: string; var AValue: string): Boolean;
+function Ask(var AName: string): Boolean;
 begin
-  Result := InputQuery(ATitle, ALabel, AValue);
+  Result := InputQuery(TAtlasShelfTexts.Text(TAtlasShelfTextId.RenameTitle),
+    TAtlasShelfTexts.Text(TAtlasShelfTextId.RenameLabel), AName);
+end;
+
+/// <summary>Nachricht des Ablaufs als Zeile über AMessage.</summary>
+function TellBy(const AMessage: TProc<string>): TProc<TAtlasShelfNotice>;
+begin
+  Result :=
+    procedure(ANotice: TAtlasShelfNotice)
+    begin
+      AMessage(TAtlasShelfView.NoticeText(ANotice));
+    end;
+end;
+
+/// <summary>Abläufe des Beiseitelegens in der Ablage AStore; Nachrichten gehen an AMessage.</summary>
+function NewFlow(const AStore: IAtlasShelfStore; const AMessage: TProc<string>): IAtlasShelfFlow;
+var
+  mServices: TAtlasShelfServices;
+begin
+  mServices := Default(TAtlasShelfServices);
+  mServices.Store := AStore;
+  mServices.CurrentText := CurrentText;
+  mServices.MethodAt := MethodAt;
+  mServices.LoadRevision := LoadRevision;
+  mServices.ApplyEdit := ApplyEdit;
+  mServices.ShowPlace := ShowPlace;
+  mServices.Compare := CompareText;
+  mServices.Ask := Ask;
+  mServices.Tell := TellBy(AMessage);
+  Result := TAtlasShelfFlow.Create(mServices);
 end;
 
 { TAtlasVcsShellShelf }
@@ -166,21 +200,14 @@ end;
 
 class procedure TAtlasVcsShellShelf.Start(const AVcs: IAtlasVcsService; const AMessage: TProc<string>);
 var
-  mServices: TAtlasShelfServices;
+  mServices: TAtlasShelfWindowServices;
 begin
   GVcs := AVcs;
-  mServices := Default(TAtlasShelfServices);
+  mServices := Default(TAtlasShelfWindowServices);
   mServices.Store := NewStore();
+  mServices.Flow := NewFlow(mServices.Store, AMessage);
   mServices.Group := TAtlasVcsShellIde.GroupKey;
-  mServices.CurrentText := CurrentText;
-  mServices.MethodAt := MethodAt;
-  mServices.LoadRevision := LoadRevision;
   mServices.BaseText := BaseText;
-  mServices.ApplyEdit := ApplyEdit;
-  mServices.ShowPlace := ShowPlace;
-  mServices.Compare := CompareText;
-  mServices.Ask := Ask;
-  mServices.Message := AMessage;
   TAtlasIdeShelf.Install(mServices);
 end;
 

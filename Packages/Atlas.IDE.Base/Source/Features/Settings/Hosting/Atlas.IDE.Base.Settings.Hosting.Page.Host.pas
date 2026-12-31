@@ -13,7 +13,6 @@ uses
   System.Generics.Collections,
   Vcl.Controls,
   Vcl.StdCtrls,
-  Vcl.ComCtrls,
   Vcl.Forms,
   Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Settings.Catalog,
@@ -115,8 +114,6 @@ type
     procedure BindMarks; virtual;
     /// <summary>Die Seite hat ein Fenster: Listen füllen.</summary>
     procedure WindowReady; virtual;
-    /// <summary>Reiter ASheet wird zum ersten Mal gezeigt; ohne Abfrage nichts.</summary>
-    procedure SheetShown(ASheet: TTabSheet); virtual;
     /// <summary>Eigene Knoten im Baum, nachdem die Seite die Bereiche verteilt hat.</summary>
     procedure AddNodePages; virtual;
   end;
@@ -202,7 +199,7 @@ type
     /// <summary>Zeigt die Einstellung AKey (Name der Plugin-Einstellung, #628): Reiter, ins Bild rollen, Fokus,
     /// Zeile fett. False, wenn die Seite den Schlüssel nicht kennt.</summary>
     function Reveal(const AKey: string): Boolean; virtual; abstract;
-    /// <summary>Zum Testen: Übertragen (#723).</summary>
+    /// <summary>Markierung der Elemente: Punkt, Zurücksetzen und Filter (#723).</summary>
     property Marks: TAtlasSettingsMarks read FMarks;
   end;
 
@@ -430,11 +427,6 @@ end;
 procedure TAtlasSettingsPagePart.WindowReady;
 begin
   // Ohne Listen, die ein Fenster brauchen.
-end;
-
-procedure TAtlasSettingsPagePart.SheetShown(ASheet: TTabSheet);
-begin
-  // Kein Reiter, der beim ersten Zeigen etwas abfragt.
 end;
 
 procedure TAtlasSettingsPagePart.AddNodePages;

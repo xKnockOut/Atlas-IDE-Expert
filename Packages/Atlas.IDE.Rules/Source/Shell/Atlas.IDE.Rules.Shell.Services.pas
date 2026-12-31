@@ -57,9 +57,7 @@ uses
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Core.Settings,
-  Atlas.IDE.Base.Settings.Hosting.Project,
-  Atlas.IDE.Base.Settings.Hosting.ServerActions,
-  Atlas.IDE.Base.Settings.Hosting.ServerTool,
+  Atlas.IDE.Base.Core.Modules.BaseServices,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.ToolsApi.Files.Service,
@@ -88,14 +86,14 @@ end;
 
 function ProjectFile: string;
 begin
-  Result := TAtlasProjectSettings.SettingsFile;
+  Result := TAtlasBaseServices.ProjectSettings.FileName;
 end;
 
 function ProjectRules: string;
 var
   mRoot: TJSONObject;
 begin
-  mRoot := TAtlasProjectSettings.ReadProject;
+  mRoot := TAtlasJsonText.Parse(TAtlasBaseServices.ProjectSettings.Text);
   try
     Result := RulesJsonOf(mRoot);
   finally
@@ -105,7 +103,7 @@ end;
 
 function WriteProject(const APath, AJson: string): Boolean;
 begin
-  Result := TAtlasProjectSettings.WriteValue(APath, AJson);
+  Result := TAtlasBaseServices.ProjectSettings.WriteValue(APath, AJson);
 end;
 
 /// <summary>Globale Datei, wenn sie sich lesen lässt; sonst ''.</summary>
@@ -143,16 +141,13 @@ function WriteGlobal(const APath, AJson: string): Boolean;
 var
   mContent: TAtlasTextFileContent;
 begin
-  Result := TAtlasIdeSettings.LoadGlobal(mContent);
-  if Result then
-  begin
+  Result := TAtlasIdeSettings.LoadGlobal(mContent) and
     TAtlasIdeSettings.SaveGlobal(mContent, TAtlasJsonText.SetValue(mContent.Text, APath, AJson));
-  end;
 end;
 
 procedure ShowRule(ARule: string);
 begin
-  TAtlasProjectSettings.ShowRule(ARule);
+  TAtlasBaseServices.ProjectSettings.ShowRule(ARule);
 end;
 
 procedure HostMessage(AText: string);
@@ -228,7 +223,7 @@ end;
 
 function RunTool(const AArguments: string; out AOutput: string): string;
 begin
-  Result := TAtlasIdeServerActions.RunTool(AArguments, TAtlasServerTool.cCheckTimeoutMs, AOutput);
+  Result := TAtlasBaseServices.ServerProgram.Run(AArguments, AOutput);
 end;
 
 { TAtlasRulesServices }

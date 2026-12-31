@@ -32,6 +32,9 @@ type
     procedure RaiseUnknownClassCreatesIt;
     [Test]
     procedure RaiseOutsideRoutineFails;
+    /// <summary>„FOwner = nil“ prüft den Parameter Owner nicht (#4590).</summary>
+    [Test]
+    procedure GuardIgnoresLongerNames;
   end;
 
 implementation
@@ -169,6 +172,15 @@ const
 begin
   Assert.AreEqual('/raise gilt nur im Rumpf einer Routine', TSlashTest.ProblemOf(cText));
   Assert.AreEqual('Erwartet wird /raise EKlasse Text', TSlashTest.ProblemOf(WithCommand('/raise EX')));
+end;
+
+procedure TErrorCommandsTests.GuardIgnoresLongerNames;
+const
+  cSource = 'unit U;'#10'interface'#10'implementation'#10'uses'#10'  System.SysUtils;'#10 +
+    'procedure Lauf(Owner: TObject);'#10'begin'#10'  /guard'#10'  if FOwner = nil then'#10'    Exit;'#10'end;'#10'end.';
+begin
+  Assert.Contains(TSlashTest.ExpandOrEmpty(cSource, 7), 'if not Assigned(Owner) then');
+  Assert.AreEqual('', TSlashTest.ExpandOrEmpty(cSource.Replace('FOwner', 'Owner'), 7));
 end;
 
 initialization

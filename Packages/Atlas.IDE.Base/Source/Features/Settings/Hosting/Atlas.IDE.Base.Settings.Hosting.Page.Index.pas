@@ -6,6 +6,7 @@ interface
 uses
   System.SysUtils,
   Vcl.StdCtrls,
+  Atlas.Text.TestSeam,
   Atlas.Plugin.Settings.StoreIo,
   Atlas.IDE.Base.Settings.Hosting.Page.Host;
 
@@ -46,11 +47,14 @@ type
     procedure IndexAnswered(const AText: string);
     /// <summary>Wartet die Seite auf eine Antwort des Index (#874)?</summary>
     function IndexBusy: Boolean;
-    /// <summary>Zum Testen: Kennzahlen und Schaltflächen des Index.</summary>
+    /// <summary>Kennzahlen des Index (für Tests).</summary>
+    [TestSeam]
     property IndexInfo: TLabel read FIndexInfo;
-    /// <summary>Knopf zum Neuaufbau.</summary>
+    /// <summary>Knopf zum Neuaufbau (für Tests).</summary>
+    [TestSeam]
     property IndexRebuild: TButton read FIndexRebuild;
-    /// <summary>Knopf zum Löschen.</summary>
+    /// <summary>Knopf zum Löschen (für Tests).</summary>
+    [TestSeam]
     property IndexClear: TButton read FIndexClear;
     /// <summary>Kennzahlen im Hintergrund holen; den Text liefert IndexAnswered. nil = nicht verfügbar.</summary>
     property OnIndexMetrics: TProc read FOnIndexMetrics write FOnIndexMetrics;
@@ -92,7 +96,7 @@ begin
   AddTitle(TAtlasSettingsTextId.SettingsIndexTitle);
   BindCheck('IndexUsages', AddCheck(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsIndexUsages)));
   BindText('MemoryBudgetMb', AddNumber(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsMemoryBudget)));
-  // Threads für Prüfläufe (#2952): gilt für --check und die Projektprüfung; 1 = wie bisher.
+  // Threads für Prüfläufe (#2952): gilt für --check und die Projektprüfung; 1 = ein Thread.
   BindText('CheckThreads', AddNumber(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsCheckThreads)));
   mPanel := AddPanel(cIndexInfoHeight);
   FIndexInfo := TLabel.Create(FPage);

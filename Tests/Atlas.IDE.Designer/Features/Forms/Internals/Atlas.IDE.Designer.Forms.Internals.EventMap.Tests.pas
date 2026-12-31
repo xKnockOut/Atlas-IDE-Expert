@@ -47,6 +47,8 @@ type
     procedure HandlerRangeWithBlankLine;
     [Test]
     procedure MapsEventsForHosting;
+    [Test]
+    procedure WrappedHeadCountsAsHead;
   end;
 
 implementation
@@ -229,17 +231,17 @@ end;
 function RemoveHandler(AMap: TAtlasEventMap; const AUnit, AFormClass, AHandler: string): string;
 var
   mUnit: TAtlasFormUnit;
-  mDecl, mFirst, mLast: Integer;
+  mLines: TAtlasHandlerLines;
 begin
   Result := AUnit;
-  if not AMap.HandlerRange(AUnit, AFormClass, AHandler, mDecl, mFirst, mLast) then
+  if not AMap.HandlerRange(AUnit, AFormClass, AHandler, mLines) then
   begin
     Exit;
   end;
   mUnit := TAtlasFormUnit.Create(AUnit);
   // Erst hinten (Rumpf), dann vorn (Deklaration).
-  Delete(mUnit.Lines, mFirst, mLast - mFirst + 1);
-  Delete(mUnit.Lines, mDecl, 1);
+  Delete(mUnit.Lines, mLines.First, mLines.Last - mLines.First + 1);
+  Delete(mUnit.Lines, mLines.Decl, mLines.DeclLast - mLines.Decl + 1);
   Result := mUnit.Text;
 end;
 
@@ -375,15 +377,15 @@ end;
 
 procedure TAtlasEventMapTests.HandlerRangeWithBlankLine;
 var
-  mDecl, mFirst, mLast: Integer;
+  mLines: TAtlasHandlerLines;
 begin
   // Zeilen ab 0: Deklaration in der Klasse, Rumpf samt der folgenden Leerzeile (davor steht schon eine).
-  Assert.IsTrue(EventMapLogic.HandlerRange(cUnit, 'TfrmKunden', 'btnOkClick', mDecl, mFirst, mLast));
-  Assert.AreEqual(9, mDecl);
-  Assert.AreEqual(25, mFirst);
-  Assert.AreEqual(30, mLast);
-  Assert.IsFalse(EventMapLogic.HandlerRange(cUnit, 'TfrmKunden', 'GibtEsNicht', mDecl, mFirst, mLast));
-  Assert.AreEqual(-1, mDecl);
+  Assert.IsTrue(EventMapLogic.HandlerRange(cUnit, 'TfrmKunden', 'btnOkClick', mLines));
+  Assert.AreEqual(9, mLines.Decl);
+  Assert.AreEqual(25, mLines.First);
+  Assert.AreEqual(30, mLines.Last);
+  Assert.IsFalse(EventMapLogic.HandlerRange(cUnit, 'TfrmKunden', 'GibtEsNicht', mLines));
+  Assert.AreEqual(-1, mLines.Decl);
 end;
 
 procedure TAtlasEventMapTests.MapsEventsForHosting;
@@ -392,7 +394,7 @@ var
   mRows, mSorted: TArray<TAtlasEventRow>;
   mHeaders: TArray<string>;
   mItems: TArray<Integer>;
-  mDecl, mFirst, mLast: Integer;
+  mLines: TAtlasHandlerLines;
 begin
   mMap := TAtlasEventMap.Create;
   mRows := mMap.Rows(FormModelLogic.Parse(cDfm), mMap.Handlers(cUnit, 'TfrmKunden'));
@@ -408,9 +410,56 @@ begin
   mItems := mMap.Layout(mSorted, TAtlasEventGroup.Handler, '-', mHeaders);
   Assert.AreEqual('btnOkClick (2)', mHeaders[0]);
   Assert.AreEqual(Integer(Length(mSorted) + Length(mHeaders)), Integer(Length(mItems)));
-  Assert.IsTrue(mMap.HandlerRange(cUnit, 'TfrmKunden', 'edtNameChange', mDecl, mFirst, mLast));
-  Assert.AreEqual(10, mDecl);
-  Assert.AreEqual(31, mFirst);
+  Assert.IsTrue(mMap.HandlerRange(cUnit, 'TfrmKunden', 'edtNameChange', mLines));
+  Assert.AreEqual(10, mLines.Decl);
+  Assert.AreEqual(31, mLines.First);
+end;
+
+procedure TAtlasEventMapTests.WrappedHeadCountsAsHead;
+const
+  cWrapped =
+    'type' + #13#10 +
+    '  TfrmKunden = class(TForm)' + #13#10 +
+    '    btnOk: TButton;' + #13#10 +
+    '    procedure pnlMouseDown(Sender: TObject; Button: TMouseButton; // links' + #13#10 +
+    '      Shift: TShiftState; X, Y: Integer);' + #13#10 +
+    '    procedure FormShow(' + #13#10 +
+    '      Sender: TObject);' + #13#10 +
+    '  end;' + #13#10 +
+    'implementation' + #13#10 +
+    '' + #13#10 +
+    'procedure TfrmKunden.pnlMouseDown(Sender: TObject; Button: TMouseButton; // links' + #13#10 +
+    '  Shift: TShiftState; X, Y: Integer);' + #13#10 +
+    'begin' + #13#10 +
+    'end;' + #13#10 +
+    '' + #13#10 +
+    'procedure TfrmKunden.FormShow(' + #13#10 +
+    '  Sender: TObject);' + #13#10 +
+    'begin' + #13#10 +
+    '  Close;' + #13#10 +
+    'end;' + #13#10 +
+    '' + #13#10 +
+    'end.' + #13#10;
+var
+  mMap: TAtlasEventMap;
+  mHandlers: TArray<TAtlasEventHandler>;
+  mText: string;
+begin
+  mMap := TAtlasEventMap.Create;
+  try
+    mHandlers := mMap.Handlers(cWrapped, 'TfrmKunden');
+    Assert.AreEqual(2, Integer(Length(mHandlers)));
+    Assert.IsTrue(mHandlers[0].Empty, 'nur der Kopf ist umbrochen, der Rumpf ist leer');
+    Assert.IsTrue(mHandlers[0].IsEvent);
+    Assert.IsFalse(mHandlers[1].Empty);
+    Assert.IsTrue(mHandlers[1].IsEvent, 'Sender steht in der zweiten Zeile');
+    mText := RemoveHandler(mMap, cWrapped, 'TfrmKunden', 'pnlMouseDown');
+    Assert.IsFalse(mText.Contains('TShiftState'), 'die ganze Deklaration ist weg');
+    Assert.IsTrue(mText.Contains('    btnOk: TButton;' + #13#10 + '    procedure FormShow('));
+    Assert.IsTrue(mText.Contains('implementation' + #13#10 + #13#10 + 'procedure TfrmKunden.FormShow('));
+  finally
+    mMap.Free;
+  end;
 end;
 
 initialization

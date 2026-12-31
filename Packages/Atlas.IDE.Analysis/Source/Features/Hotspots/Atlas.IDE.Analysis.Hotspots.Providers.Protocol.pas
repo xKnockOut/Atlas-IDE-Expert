@@ -22,9 +22,9 @@ type
     function SavedFile(const AAnswer: string): string;
     /// <summary>True, wenn der Server noch rechnet ("pending").</summary>
     function IsPending(const AAnswer: string): Boolean;
-    /// <summary>Spalte (ab 0, −1 ohne Fund) des Namens AName in der Zeile ALineText; zum Springen an die
-    /// Methode.</summary>
-    function NameColumn(const ALineText, AName: string): Integer;
+    /// <inheritdoc/>
+    function SymbolPlace(const ALines: TArray<string>; ALine: Integer; const AMethod: string;
+      out AFoundLine, AColumn: Integer): Boolean;
     /// <summary>Liest die Antwort von atlas.hotspots samt ausgeschaltet, ohne Versionsverwaltung und Meldung.</summary>
     function Parse(const AAnswer: string; out AModel: TAtlasHotspotModel; out AEnabled, AHasVcs: Boolean;
       out AMessage: string): Boolean;
@@ -57,9 +57,10 @@ begin
   Result := TAtlasHotspotCommands.IsPending(AAnswer);
 end;
 
-function TAtlasHotspotsProtocol.NameColumn(const ALineText, AName: string): Integer;
+function TAtlasHotspotsProtocol.SymbolPlace(const ALines: TArray<string>; ALine: Integer; const AMethod: string;
+  out AFoundLine, AColumn: Integer): Boolean;
 begin
-  Result := TAtlasHotspotCommands.NameColumn(ALineText, AName);
+  Result := TAtlasHotspotCommands.SymbolPlace(ALines, ALine, AMethod, AFoundLine, AColumn);
 end;
 
 function TAtlasHotspotsProtocol.Parse(const AAnswer: string; out AModel: TAtlasHotspotModel; out AEnabled,

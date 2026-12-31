@@ -68,10 +68,10 @@ type
     /// <summary>Text einer Zahl oder eines Strings ohne Leerraum am Rand; False bei anderen Werten und nil. Deckt beide
     /// Erblinien von TJSONNumber ab (bis Delphi 12 und FPC von TJSONString, ab Delphi 13 nicht).</summary>
     class function NumberText(AValue: TJSONValue; out AText: string): Boolean; static;
+  public
     /// <summary>Ganzzahl aus einer Zahl oder einem Zahlentext; auch 12.0 und 1e3 (abgeschnitten), solange der Wert in
     /// Int64 passt. AInt ist 0, wenn False.</summary>
     class function TryInt64Of(AValue: TJSONValue; out AInt: Int64): Boolean; static;
-  public
     /// <summary>AJson als JSON-Wert; nil bei leerem oder ungültigem Text. Der Aufrufer gibt den Wert frei.
     /// </summary>
     class function Parse(const AJson: string): TJSONValue; static;

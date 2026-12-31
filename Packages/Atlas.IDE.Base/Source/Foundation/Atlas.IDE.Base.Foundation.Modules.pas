@@ -28,42 +28,8 @@ const
   /// Major * 10000 + Minor * 100 + Patch (2.4.0 = 20400, 2.3.5 = 20305). So tragen Hauptzweig und
   /// Wartungszweige nie dieselbe Nummer. Ändert sich ein Vertrag (Interface, Record, Konstante) und nennt sie
   /// noch das letzte Release, auf das kommende setzen, sonst nicht anfassen; Tools/Set-Version.ps1 setzt sie
-  /// beim Release (Tools/Check-ContractVersion.ps1). Bis 2.3.4 zählte sie fortlaufend (bis 40); was sich
-  /// geändert hat, steht im Changelog, die Liste unten wird nicht weitergeführt.</summary>
-  /// 2 (#1903): IAtlasSettingsContribution, TAtlasWelcomeTileInfo.SwitchKey/SettingsKey, neue Texte.
-  /// 3 (#1905): IAtlasLineChanges und TAtlasLineChangeMarks (Atlas.IDE.Base.Foundation.LineChanges).
-  /// 4 (#1906): IAtlasBuildRequests.Forget.
-  /// 5 (#1817): TAtlasMenuPlace.ProjectContext.
-  /// 6 (#1821): TAtlasMenuPlace.Gallery.
-  /// 7 (#1819): IAtlasIdeErrors (Atlas.IDE.Base.Foundation.Rules), TAtlasIdeError (Atlas.Plugin.Problems.Contract),
-  /// TAtlasProblem.IdeConfirmed.
-  /// 8 (#2052): IAtlasIssueWork und IAtlasIssueWorkSource, welcomePage.continue.issues(.count).
-  /// 9: TAtlasMenuEntry.Group und When, TAtlasMenuContext, TAtlasMenuWhen (Kontextmenü des Editors).
-  /// 10 (#2127): IAtlasIssueWork.Restore, issues.reopened, issues.reviewStates.
-  /// 11 (#2126): issues.reviewBuild, issues.reviewComment.
-  /// 12 (#2135): IAtlasIssueWork.Forget.
-  /// 13 (#1772): TAtlasProjectTests.Slowest, tests.showDuration, tests.slowMs; dazu die Einstellungen tests.stale
-  /// (#1770), tests.failureAtAssert, tests.failureInline (#1771), tests.compare (#1779).
-  /// 14 (#1820, #587): debug.moduleOfAddress, debug.deadlocks.
-  /// 15 (#1775): IAtlasFollowsSaves, tests.onSave und tests.onSave.max.
-  /// 16 (#1779): IAtlasTestValues (Atlas.IDE.Base.Foundation.Tests), „Vergleichen“ im Hover und auf der
-  /// Willkommensseite.
-  /// 17 (#837): debug.parallelStacks(.waitRoutines, .maxThreads).
-  /// 18 (#852): TAtlasDrawnElement.ThreadsInSource, debug.threadsInSource, debug.threadFreeze.
-  /// 19 (#1774): tests.leaks.
-  /// 20 (#859): debug.asyncOrigin, debug.asyncOrigin.maxPerSite.
-  /// 21 (#2134): issues.github.stateTarget, issues.github.project, issues.github.addToProject.
-  /// 22 (#2138): issues.github.linkBranch.
-  /// 23 (#2136): issues.github.createPr, issues.github.prBase, issues.github.prBody, issues.github.prDraft.
-  /// 24 (#2137): issues.create.templates, issues.github.templateFields, .atlas tracker.templateFields.
-  /// 25 (#1873): IAtlasDebugStopSource (Atlas.IDE.Base.Foundation.DebugStop), tests.fromDebugStop(.fields, .properties,
-  /// .maxArray).
-  /// 26 (#1783): TAtlasDrawnElement.CodeLensUntested, codeLens.untested, tests.untested.warnPercent.
-  /// 27 (#526, #1878, #2169, #868): TAtlasDebugValue.Actions, TAtlasEditorHover.OnDebugActions/OnDebugAction,
-  /// debug.pinnedValues, debug.whyHere(.depth), debug.predictConditions(.dimSkipped, .lines), debug.editValues.
-  /// 28 (#584): debug.dataBreakpoints.
-  /// 29 (#895): TAtlasDebugValue.OldText/Expandable/Expanded/Rows, TAtlasEditorHover.OnDebugTree/OnDebugRow,
-  /// debug.hoverExpand, debug.hoverChanges, debug.hoverMaxChildren.
+  /// beim Release (Tools/Check-ContractVersion.ps1). Was sich geändert hat, steht im
+  /// Changelog.</summary>
   cAtlasCoreContractVersion = 20600;
   /// <summary>Name der exportierten Funktion, die cAtlasCoreContractVersion liefert
   /// (Atlas.IDE.Base.Core.Modules.Handshake); ein Modul fragt sie über GetProcAddress ab.</summary>

@@ -7,7 +7,7 @@
 /// Debugger (#1241) und Fehler der IDE über das Modul Prüfregeln (#1819);
 /// den Hinweis auf deren Pause gibt AReport aus der Shell weiter.
 /// Nur die Kompositionswurzel legt den Adapter an
-/// (Atlas.IDE.Base.Shell.Composition.IdeAdapters). Nur im Hauptthread.</remarks>
+/// (Atlas.IDE.Base.Shell.Composition.ProblemsAdapters). Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Base.Adapters.ProblemsEditors;
 
 interface

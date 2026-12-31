@@ -13,7 +13,7 @@ uses
   Core.Workspace,
   Core.CrashCases,
   Shell.Composition.Core,
-  Shell.Composition.Compile,
+  Core.CompileHost,
   Shell.Composition.FileChanges;
 
 type
@@ -22,7 +22,7 @@ type
   /// <summary>Absturzfälle; nil nach dem Freigeben.</summary>
   TShellDocumentCrashCasesFunc = reference to function: TCoreCrashCases;
   /// <summary>Compilerläufe (#40).</summary>
-  TShellDocumentCompileFunc = reference to function: TShellCompileHost;
+  TShellDocumentCompileFunc = reference to function: TCoreCompileHost;
   /// <summary>Dateiänderungen und Tipp-Pause; nil, solange sie noch nicht bestehen.</summary>
   TShellDocumentFileChangesFunc = reference to function: TShellFileChanges;
   /// <summary>Ordner aus geöffneten Dateien ableiten (RAD Studio, #175)?</summary>

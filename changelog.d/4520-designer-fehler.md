@@ -1,0 +1,9 @@
+### Behoben
+- Designer: Lässt sich die Datei mit den Ausnahmen der Ausrichtung oder den gelösten Label-Paaren nicht lesen, überschreibt Atlas sie nicht mehr mit einem einzigen Eintrag. Beschädigter Inhalt liegt danach als `.defekt` daneben (#4520).
+- Designer: „Paar verbinden“ hebt ein gelöstes Label-Paar wieder auf (#4520), und ein umbenanntes Label bleibt gelöst, statt an sein Feld zu rücken (#4575).
+- Designer: Ereignisübersicht und „In Frame auslagern“ behandeln Methodenköpfe über mehrere Zeilen als Ganzes (#4521) und verwechseln die Formularklasse nicht mehr mit ihrer Vorwärtsdeklaration (#4576). Die erzeugte Frame-Unit nennt `Vcl.Forms` nicht mehr doppelt (#4565).
+- Designer: Der Namensvorschlag kommt mit mehrzeiligen Zeichenketten zurecht (#4566) und benennt den Handler einer Komponente mit längerer Nummer (`Button10Click` zu `Button1`) nicht mehr um (#4576).
+- Designer: „Übertragen rückgängig“ des Eigenschaften-Pinsels greift nicht mehr auf gelöschte Komponenten oder ein geschlossenes Formular zu (#4567). Ein abgebrochener Dialog verändert die vorige Aufnahme nicht mehr (#4575).
+- Designer: „Farbe ersetzen“ lässt die Schriftgröße in Ruhe, „Platz entfernen“ meldet den tatsächlichen Betrag, und die Tab-Reihenfolge kommt beim Rückgängigmachen genau zurück (#4575).
+- Designer: Eine im Formular eingetippte Beschriftung landet nicht mehr in einem anderen Formular. Misslingt das Zurücknehmen von „In Frame auslagern“, meldet Atlas keinen Erfolg mehr und lässt einen zweiten Versuch zu (#4575).
+- Designer: Nach dem Abschalten der Struktur erscheinen die ausgeblendeten Symbole wieder, geerbte Container werden nicht mehr geleert, „Im Designer zeigen“ kommt mit lokalen Routinen zurecht, und das Designer-Rückgängig verwechselt namenlose Komponenten nicht mehr mit dem Formular (#4576).

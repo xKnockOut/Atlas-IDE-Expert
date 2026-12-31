@@ -1,10 +1,10 @@
 ﻿/// <summary>Baselines des Servers, Sammelkorrektur, Auftrag für KI-Assistenten und Probelauf einer Regel.</summary>
 /// <remarks>
-/// Internals-Rolle Shell: Baselines des Servers (#97, #530), die Sammelkorrektur (#1352) und der Auftrag für
+/// Host-Rolle Shell: Baselines des Servers (#97, #530), die Sammelkorrektur (#1352) und der Auftrag für
 /// KI-Assistenten aus markierten Befunden (#2570, prüft wie die Baseline) und der Probelauf einer Regel mit der
 /// Baseline nur für diese Regel (#2602) sowie der Vorschlag einer Regel aus dem Code (#2609). Die Komposition reicht
-/// Metrikquelle, Prüfkontext, Defines und Include-Suche als Dienste herein; Dateien liest und schreibt die Unit
-/// selbst. Die Befehle dazu schreiben nur Zahlen ins Log, keine Pfade.</remarks>
+/// Metrikquelle, Prüfkontext, Defines und Include-Suche als Dienste herein. Dateien liest und schreibt
+/// Core.BaselineFiles, die Protokollzeilen bildet Core.Commands.BaselineLog.</remarks>
 unit Shell.Composition.Baselines;
 
 interface
@@ -42,6 +42,7 @@ type
   TShellBaselines = class
   private
     FServices: TShellBaselineServices;
+    FChecks: ILspBaselineCheckSource;
     /// <summary>Befehle zur Baseline und zu Regeln über das ganze Projekt.</summary>
     FFeatures: TArray<IServerCommandFeature>;
     /// <summary>Erzeugt die Befehle über den Diensten.</summary>
@@ -74,12 +75,8 @@ function BaselineFiles: TLspBaselineFiles;
 implementation
 
 uses
-  System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
   System.SysUtils,
-  System.IOUtils,
-  System.JSON,
   Atlas.Common.Documents.Uris,
-  Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.Providers.DiskFileSystem,
   Rules.Contract.Api,
@@ -87,17 +84,15 @@ uses
   Rules.Providers.BulkFix,
   Rules.Providers.RulePreview,
   Rules.Providers.RuleExample,
+  Core.BaselineFiles,
+  Core.Commands.BaselineLog,
+  Adapters.Lsp.BaselineCheck,
   Adapters.Lsp.FindingsPrompt,
   Adapters.Lsp.BulkFix,
   Adapters.Lsp.RulePreview,
   Adapters.Lsp.MinimalCase,
   Rules.Providers.MinimalCase,
   Adapters.Lsp.RuleExample,
-  Atlas.Common.Pascal.SyntaxTree,
-  Atlas.Common.Pascal.TreeCache,
-  Atlas.Common.Documents.AtomicFile,
-  Atlas.Common.Localization.Texts,
-  Atlas.Text.Json,
   Adapters.JsonRpc.CommandLog,
   Shell.Composition.Rules,
   Lsp.Providers.Baseline,
@@ -109,130 +104,29 @@ uses
   Lsp.Adapters.CompilerBaseline,
   Lsp.Adapters.RulePreview;
 
-type
-{$SCOPEDENUMS ON}
-  TBaselineHostText = (NotWritten, MinimalCaseDone);
-{$SCOPEDENUMS OFF}
-
-const
-  cTexts: array[TBaselineHostText] of TAtlasText = (
-    (De: '%s nicht geschrieben (%s)'; En: '%s not written (%s)'),
-    (De: 'Minimalfall berechnet: %d von %d Zeilen, %d Prüfungen, %d ms';
-     En: 'Minimal case built: %d of %d lines, %d checks, %d ms'));
-
-function BaselineFileExists(const AFileName: string): Boolean;
-begin
-  Result := TFile.Exists(AFileName);
-end;
-
-function ReadBaselineFile(const AFileName: string; out AText: string): Boolean;
-var
-  mFileFormat: TFileFormat;
-begin
-  Result := TFile.Exists(AFileName);
-  if Result then
-  begin
-    AText := TFileEncoding.LoadFromFile(AFileName, mFileFormat);
-  end
-  else
-  begin
-    AText := '';
-  end;
-end;
-
-procedure WriteBaselineFile(const AFileName, AText: string);
-var
-  mDisk: IIndexFileSystem;
-  mError: string;
-begin
-  // Atomar wie der Index-Cache: Der Arbeitsbereich liest die Datei nach dem Zeitstempel und sah
-  // mit TFile.WriteAllText womöglich einen halben Stand; ein Abbruch hinterließ eine kaputte Baseline.
-  // UTF-8 ohne BOM wie bisher.
-  mDisk := TDiskIndexFileSystem.Create;
-  if not mDisk.WriteBytes(AFileName, TEncoding.UTF8.GetBytes(AText), mError) then
-  begin
-    raise EInOutError.Create(cTexts[TBaselineHostText.NotWritten].Fmt([AFileName, mError]));
-  end;
-end;
-
-function SetBaselineAside(const AFileName: string; out ATarget: string): Boolean;
-begin
-  ATarget := AFileName + '.defekt';
-  // Eine ältere beiseitegelegte Datei wird in einem Schritt ersetzt: Die jüngere hat den neueren Stand.
-  Result := TAtomicFile.Replace(AFileName, ATarget);
-end;
-
 function BaselineFiles: TLspBaselineFiles;
 begin
   Result := Default(TLspBaselineFiles);
-  Result.Exists := BaselineFileExists;
-  Result.Read := ReadBaselineFile;
-  Result.Write := WriteBaselineFile;
-  Result.SetAside := SetBaselineAside;
-end;
-
-// Protokollzeilen der Befehle: nur Zahlen und Regeln, keine Pfade oder Namen.
-
-function BaselineLine(AAnswer: TJSONObject; AElapsedMs: Int64): string;
-begin
-  // Prüft das ganze Projekt: In großen Altprojekten dauert das.
-  Result := Format('Baseline aktualisiert: %d Treffer, %d Dateien geprüft (%d neu, %d entfernt, %d ohne Datei), %d ms',
-    [AAnswer.GetValue<Integer>('total', -1), AAnswer.GetValue<Integer>('files', -1),
-    AAnswer.GetValue<Integer>('added', -1), AAnswer.GetValue<Integer>('removed', -1),
-    AAnswer.GetValue<Integer>('orphaned.count', -1), AElapsedMs]);
-end;
-
-function BulkFixLine(AAnswer: TJSONObject; AElapsedMs: Int64): string;
-var
-  mSummary: string;
-begin
-  // Nur die Vorschau; geschrieben wird im Plugin.
-  mSummary := AAnswer.GetValue<string>('summary', '');
-  if Pos(sLineBreak, mSummary) > 0 then
-  begin
-    mSummary := Copy(mSummary, 1, Pos(sLineBreak, mSummary) - 1);
-  end;
-  Result := Format('Sammelkorrektur berechnet (%s), %d ms', [mSummary, AElapsedMs]);
-end;
-
-function DeprecatedUsagesLine(AAnswer: TJSONObject; AElapsedMs: Int64): string;
-begin
-  Result := Format('Veraltete Aufrufe berechnet: %d Dateien, %d Gruppen, %d ms',
-    [AAnswer.GetValue<Integer>('files', -1), Length(TJsonRead.Objects(AAnswer, 'groups')), AElapsedMs]);
-end;
-
-function RulePreviewLine(AAnswer: TJSONObject; AElapsedMs: Int64): string;
-begin
-  Result := Format('Probelauf einer Regel: %d von %d Dateien, %d Treffer, %d ms', // german-ok: Diagnoseprotokoll
-    [AAnswer.GetValue<Integer>('next', -1), AAnswer.GetValue<Integer>('total', -1),
-    AAnswer.GetValue<Integer>('after.findings', -1), AElapsedMs]);
-end;
-
-function RuleBaselineLine(AAnswer: TJSONObject; AElapsedMs: Int64): string;
-begin
-  Result := Format(
-    'Baseline für eine Regel: %d Einträge (%d neu, %d entfernt), %d ms', // german-ok: Diagnoseprotokoll
-    [AAnswer.GetValue<Integer>('total', -1), AAnswer.GetValue<Integer>('added', -1),
-    AAnswer.GetValue<Integer>('removed', -1), AElapsedMs]);
-end;
-
-function CompilerBaselineLine(AAnswer: TJSONObject; AElapsedMs: Int64): string;
-begin
-  Result := Format('Compilermeldungen in die Baseline: %d Einträge (%d neu, %d entfernt), %d ms',
-    [AAnswer.GetValue<Integer>('total', -1), AAnswer.GetValue<Integer>('added', -1),
-    AAnswer.GetValue<Integer>('removed', -1), AElapsedMs]);
-end;
-
-function FindingsPromptLine(AAnswer: TJSONObject; AElapsedMs: Int64): string;
-begin
-  Result := Format('Auftrag aus %d Befunden erzeugt, %d ms', [AAnswer.GetValue<Integer>('count', -1), AElapsedMs]);
-end;
-
-function MinimalCaseLine(AAnswer: TJSONObject; AElapsedMs: Int64): string;
-begin
-  // Der Fall mit dem Quelltext steht allein in der Antwort an das Plugin.
-  Result := cTexts[TBaselineHostText.MinimalCaseDone].Fmt([AAnswer.GetValue<Integer>('lines', -1),
-    AAnswer.GetValue<Integer>('originalLines', -1), AAnswer.GetValue<Integer>('checks', -1), Integer(AElapsedMs)]);
+  Result.Exists :=
+    function(const AFileName: string): Boolean
+    begin
+      Result := TCoreBaselineFiles.Exists(AFileName);
+    end;
+  Result.Read :=
+    function(const AFileName: string; out AText: string): Boolean
+    begin
+      Result := TCoreBaselineFiles.Read(AFileName, AText);
+    end;
+  Result.Write :=
+    procedure(const AFileName, AText: string)
+    begin
+      TCoreBaselineFiles.Write(TDiskIndexFileSystem.Create as IIndexFileSystem, AFileName, AText);
+    end;
+  Result.SetAside :=
+    function(const AFileName: string; out ATarget: string): Boolean
+    begin
+      Result := TCoreBaselineFiles.SetAside(AFileName, ATarget);
+    end;
 end;
 
 { TShellBaselines }
@@ -241,12 +135,14 @@ constructor TShellBaselines.Create(const AServices: TShellBaselineServices);
 begin
   inherited Create;
   FServices := AServices;
+  FChecks := TLspBaselineCheckAdapter.Create(ReadText, BulkFixContext, TShellRules.Checks);
   FFeatures := NewFeatures;
 end;
 
 destructor TShellBaselines.Destroy;
 begin
   FFeatures := nil;
+  FChecks := nil;
   inherited Destroy;
 end;
 
@@ -308,27 +204,8 @@ begin
 end;
 
 function TShellBaselines.CheckFor(const AFileName: string; out ACheck: TLspBaselineCheck): Boolean;
-var
-  mContext: TRuleCheckContext;
-  mTree: TSyntaxTree;
-  mExtension: string;
 begin
-  ACheck := Default(TLspBaselineCheck);
-  mExtension := LowerCase(ExtractFileExt(AFileName));
-  Result := ((mExtension = '.pas') or (mExtension = '.dpr') or (mExtension = '.dpk')) and
-    ReadText(AFileName, ACheck.Text) and FServices.RuleContextFor(TDocumentUris.FromPath(AFileName), mContext) and
-    (mContext.RelativePath <> '');
-  if not Result then
-  begin
-    Exit;
-  end;
-  ACheck.RelativePath := mContext.RelativePath;
-  mTree := TSyntaxTreeCache.ParseFile(AFileName, ACheck.Text);
-  try
-    ACheck.Findings := TShellRules.Checks.Findings(mContext, ACheck.Text, TSyntaxTree.HandleOf(mTree));
-  finally
-    mTree.Free;
-  end;
+  Result := FChecks.CheckFor(AFileName, ACheck);
 end;
 
 function TShellBaselines.BulkFixContext(const AUri: string; out AContext: TRuleCheckContext): Boolean;
@@ -368,8 +245,5 @@ begin
     mLog.Free;
   end;
 end;
-
-initialization
-  TAtlasTextTables.Add('Shell.Composition.Baselines', cTexts);
 
 end.

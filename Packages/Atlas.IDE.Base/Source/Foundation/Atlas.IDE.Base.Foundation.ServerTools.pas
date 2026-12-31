@@ -1,11 +1,12 @@
-﻿/// <summary>Vertrag zwischen Base und den Modulen: ein Werkzeug des Servers in einem eigenen Serverprozess
-/// ausführen.</summary>
+﻿/// <summary>Verträge zwischen Base und den Modulen: Werkzeuge des Servers in einem eigenen Serverprozess und
+/// AtlasServer.exe als Kommandozeilenprogramm ausführen.</summary>
 /// <remarks>
 /// Vertrag zwischen Base und den Modulen (Modulregel 6, #3932, #4003): ein MCP-Werkzeug des Atlas-Servers in einem
 /// eigenen Serverprozess ausführen, für Läufe von Minuten bis Stunden mit Fortschritt und Abbrechen. Der Server der
 /// Sitzung bleibt dabei frei, und die IDE zeigt dasselbe Ergebnis wie ein MCP-Client.
 /// Base stellt IAtlasServerTools ab der Unit-Initialisierung in der Registry bereit. Endet das Modul, endet auch
 /// sein Serverprozess, und keiner der Rückrufe kommt mehr.
+/// IAtlasServerProgram ruft AtlasServer.exe mit Argumenten auf und wartet auf das Ende (Baseline, Unterdrückungen).
 /// Nur Interfaces, Records und Aufzählungen, kein Code.</remarks>
 unit Atlas.IDE.Base.Foundation.ServerTools;
 
@@ -70,6 +71,17 @@ type
     /// AReason nennt den Grund ('' = das Modul ist abgemeldet), OnDone kommt dann nicht.</summary>
     function Start(const AScope: IAtlasModuleScope; const ACall: TAtlasServerToolCall;
       out AReason: string): IAtlasServerToolRun;
+  end;
+
+  /// <summary>Stellt Base bereit: AtlasServer.exe als Kommandozeilenprogramm. Nur im Hauptthread.</summary>
+  IAtlasServerProgram = interface
+    ['{D85A2F10-7B4E-4C96-A3D1-6F08E5B97C42}']
+    /// <summary>Pfad der AtlasServer.exe nach den Einstellungen, auch wenn es sie nicht gibt; '' vor dem
+    /// Laden.</summary>
+    function Path: string;
+    /// <summary>AArguments im Ordner des aktiven Projekts ausführen und bis zum Ende warten, höchstens zehn Minuten.
+    /// '' bei Erfolg, sonst die Meldung in der Sprache der Oberfläche; AOutput: Ausgabe des Programms.</summary>
+    function Run(const AArguments: string; out AOutput: string): string;
   end;
 
 implementation

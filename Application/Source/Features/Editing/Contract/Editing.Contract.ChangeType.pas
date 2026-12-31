@@ -56,6 +56,13 @@ type
   /// <summary>Befunde, die AFileName mit ANewText hat und mit AOldText nicht hatte.</summary>
   TChangeTypeCheck = reference to function(const AFileName, AOldText, ANewText: string): TArray<TChangeTypeFinding>;
 
+  /// <summary>Prüfung nach „Typ ändern“; setzt der Host um.</summary>
+  IChangeTypeCheck = interface
+    ['{1F6B83D2-07EC-4C59-A9D4-E25C7084B31A}']
+    /// <summary>Befunde, die AFileName mit ANewText hat und mit AOldText nicht hatte.</summary>
+    function NewFindings(const AFileName, AOldText, ANewText: string): TArray<TChangeTypeFinding>;
+  end;
+
 implementation
 
 { TChangeTypePlace }

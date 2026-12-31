@@ -40,7 +40,8 @@ uses
   Lsp.Internals.Completion.PostfixTemplates,
   Lsp.Internals.Completion.Postfix,
   Atlas.Common.Completion.Settings,
-  Atlas.Common.Completion.Contract;
+  Atlas.Common.Completion.Contract,
+  Lsp.Contract.Completion;
 
 const
   cUri = 'file:///C:/P/Haupt.pas';
@@ -68,13 +69,13 @@ begin
     end;
 end;
 
-function PostfixOff: TPostfixOptionsFunc;
+function PostfixOff: TCompletionPostfixFunc;
 begin
   Result :=
-    function(const AUri: string): TPostfixOptions
+    function(const AUri: string): TCompletionPostfixSettings
     begin
-      Result := TPostfixOptions.Default;
       Result.Enabled := False;
+      Result.InlineVar := True;
     end;
 end;
 

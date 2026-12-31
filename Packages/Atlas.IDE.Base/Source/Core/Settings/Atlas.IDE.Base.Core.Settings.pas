@@ -76,15 +76,15 @@ type
     /// <summary>False, wenn die Datei da, aber nicht lesbar ist; dann wird sie auch nicht geschrieben.
     /// Öffentlich für die gezielten Änderungen der Prüfregeln (#909).</summary>
     class function LoadGlobal(out AContent: TAtlasTextFileContent): Boolean; static;
-    /// <summary>Schreibt AText nach settings.json, wenn er sich von AContent unterscheidet; ohne Schreibrecht nur für
-    /// die Sitzung.</summary>
-    class procedure SaveGlobal(const AContent: TAtlasTextFileContent; const AText: string); static;
+    /// <summary>Schreibt AText nach settings.json, wenn er sich von AContent unterscheidet. False, wenn das nicht
+    /// ging (Schreibrecht, Sperre): Die Werte gelten dann nur für die Sitzung.</summary>
+    class function SaveGlobal(const AContent: TAtlasTextFileContent; const AText: string): Boolean; static;
     /// <summary>Wirksame Werte: gespeichert, darüber die Sitzungswerte der Schnellschalter (#604).</summary>
     class function Current: TAtlasPluginSettings; static;
     /// <summary>Gespeicherte Werte (Registry) ohne Sitzungswerte; Grundlage für Optionsseite und Update.</summary>
     class function Stored: TAtlasPluginSettings; static;
-    /// <summary>Wirksame Werte ohne Kopie, für häufige Abfragen beim Zeichnen (TAtlasIdeEditorSettings); nur lesen,
-    /// nur im Hauptthread.</summary>
+    /// <summary>Wirksame Werte ohne Kopie, für häufige Abfragen beim Zeichnen; nur lesen, nur im
+    /// Hauptthread.</summary>
     class function CurrentRef: PAtlasPluginSettings; static;
     /// <summary>Übernimmt und speichert ASettings (gespeicherte Werte, ohne Sitzungswerte).</summary>
     class procedure Update(const ASettings: TAtlasPluginSettings); static;
@@ -93,7 +93,7 @@ type
     class function Revision: Cardinal; static;
     /// <summary>Inhalt von %APPDATA%\Atlas\settings.json ('' ohne Datei) für Export und Import (#723).</summary>
     class function GlobalText: string; static;
-    /// <summary>Schreibt AText nach settings.json (#723); False, wenn die Datei da, aber nicht lesbar ist.
+    /// <summary>Schreibt AText nach settings.json (#723); False, wenn die Datei nicht lesbar oder nicht schreibbar ist.
     /// Danach Update aufrufen, damit die umgeleiteten Plugin-Werte dazukommen.</summary>
     class function SaveGlobalText(const AText: string): Boolean; static;
     /// <summary>Sitzungswerte der Schnellschalter (#604).</summary>
@@ -395,11 +395,12 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeSettings.SaveGlobal(const AContent: TAtlasTextFileContent; const AText: string);
+class function TAtlasIdeSettings.SaveGlobal(const AContent: TAtlasTextFileContent; const AText: string): Boolean;
 var
   mContent: TAtlasTextFileContent;
 begin
-  if (GlobalFile = '') or (AText = AContent.Text) then
+  Result := AText = AContent.Text;
+  if (GlobalFile = '') or Result then
   begin
     Exit;
   end;
@@ -408,6 +409,7 @@ begin
   try
     ForceDirectories(ExtractFileDir(GlobalFile));
     TAtlasTextFile.Save(GlobalFile, mContent);
+    Result := True;
   except
     // Ohne Schreibrecht oder bei fremder Sperre bleiben die Werte für diese Sitzung bestehen. Ins
     // Protokoll ohne Pfad: Die Meldung von EAtlasTextFileError nennt keinen, andere nur mit Klasse.
@@ -417,7 +419,6 @@ begin
       TAtlasGuard.Log('Einstellungen nicht gespeichert: ' + E.ClassName);
   end;
 end;
-
 
 class function TAtlasIdeSettings.Current: TAtlasPluginSettings;
 begin
@@ -496,11 +497,7 @@ class function TAtlasIdeSettings.SaveGlobalText(const AText: string): Boolean;
 var
   mContent: TAtlasTextFileContent;
 begin
-  Result := LoadGlobal(mContent);
-  if Result then
-  begin
-    SaveGlobal(mContent, AText);
-  end;
+  Result := LoadGlobal(mContent) and SaveGlobal(mContent, AText);
 end;
 
 class function TAtlasIdeSettings.Session: TAtlasToggleSession;

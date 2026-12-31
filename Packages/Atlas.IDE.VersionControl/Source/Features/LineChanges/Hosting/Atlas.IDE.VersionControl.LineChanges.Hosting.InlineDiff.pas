@@ -20,8 +20,8 @@ uses
   Atlas.Plugin.Editor.LineChanges,
   Atlas.Plugin.Editor.LineChanges.Words,
   Atlas.ToolsApi.Keys.Hook,
+  Atlas.IDE.VersionControl.LineChanges.Contract.Watch,
   Atlas.IDE.VersionControl.LineChanges.Hosting.Actions,
-  Atlas.IDE.VersionControl.LineChanges.Hosting.Data,
   Atlas.IDE.VersionControl.LineChanges.Hosting.InlineView,
   Atlas.IDE.VersionControl.LineChanges.Hosting.MarkRows;
 
@@ -29,7 +29,7 @@ type
   /// <summary>Woran der Inline-Diff hängt; alles gehört dem Aufrufer und lebt länger.</summary>
   TAtlasInlineDiffParts = record
     /// <summary>Stand der beobachteten Datei.</summary>
-    Data: TAtlasIdeLineChangesData;
+    Data: IAtlasLineWatch;
     /// <summary>Befehle zu einem Block.</summary>
     Actions: TAtlasLineActions;
     /// <summary>Gezeichnete Marken.</summary>
@@ -289,7 +289,7 @@ begin
     mSteps[mIndex] := TAtlasVcsLineChangesTexts.Text(cStepTexts[FSteps[mIndex]]);
   end;
   Result.Title := TAtlasVcsLineChangesTexts.Fmt(TAtlasVcsLineChangesTextId.InlineTitle, [FIndex + 1, mCount]);
-  Result.Base := FParts.Data.Head.Title;
+  Result.Base := FParts.Data.OldTitle;
   Result.Commands := TAtlasLineActions.Captions(FActions) + mSteps;
   Result.Lines := TAtlasInlineDiffPlan.Lines(FChange.OldLines, FWords.Old, FTabWidth);
 end;
@@ -413,19 +413,19 @@ end;
 
 procedure TAtlasInlineDiff.RowPainted(const ARow: TAtlasMarkRow);
 var
-  mGen: Integer;
+  mTurn: IAtlasLineTurn;
 begin
   if FQueued or not IsOpen or (ARow.Change <> FIndex) or not FSpot.ScrolledAt(ARow) then
   begin
     Exit;
   end;
   FQueued := True;
-  mGen := TAtlasIdeLineChangesData.Generation;
+  mTurn := FParts.Data.Turn;
   TAtlasMainThread.ForceQueue(TAtlasFeature.LineChanges,
     procedure
     begin
-      // Gleiche Generation: Der Stand lebt noch und mit ihm der Inline-Diff.
-      if mGen = TAtlasIdeLineChangesData.Generation then
+      // Gleicher Abschnitt: Der Stand lebt noch und mit ihm der Inline-Diff.
+      if mTurn.Valid then
       begin
         Follow;
       end;
@@ -470,14 +470,14 @@ end;
 
 procedure TAtlasInlineDiff.PartClicked(APart: Integer);
 var
-  mGen: Integer;
+  mTurn: IAtlasLineTurn;
 begin
-  mGen := TAtlasIdeLineChangesData.Generation;
+  mTurn := FParts.Data.Turn;
   // Erst nach dem Mausereignis: Befehle verstecken das Fenster oder öffnen einen Dialog.
   TAtlasMainThread.ForceQueue(TAtlasFeature.LineChanges,
     procedure
     begin
-      if mGen = TAtlasIdeLineChangesData.Generation then
+      if mTurn.Valid then
       begin
         Run(APart);
       end;

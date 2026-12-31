@@ -9,7 +9,7 @@
 ///   den Formularen der Projektgruppe.
 /// - Treffer im Ergebnisfenster je Formular: Komponente, Klasse, gefundener
 ///   Wert, „geerbt“. Doppelklick bzw. Enter öffnet das Formular und wählt die
-///   Komponente (TAtlasIdeShowComponent, #511).
+///   Komponente (TAtlasDesignerAccess.Show, #511).
 /// Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Designer.Forms.Hosting.PropertySearch;
 
@@ -18,30 +18,49 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.Settings.Values,
-  Atlas.IDE.Designer.Forms.Hosting.BarView;
+  Atlas.IDE.Base.Foundation.Results,
+  Atlas.IDE.Designer.Forms.Contract.PropertySearch,
+  Atlas.IDE.Designer.Forms.Hosting.BarView,
+  Atlas.IDE.Designer.Forms.Hosting.PropertyDialog;
 
 type
   TAtlasIdePropertySearch = class
   public const
     cId = 'propertySearch';
     cOwner = 'propertySearch';
-  private class var
+  private type
+    /// <summary>Treffer mit Unit und Formular, in dem er steht.</summary>
+    TFoundHit = record
+      UnitFile: string;
+      FormName: string;
+      Hit: TAtlasPropertyHit;
+    end;
+  private
     FOnMessage: TProc<string>;
+    /// <summary>Letzte Eingaben im Dialog, für das nächste Öffnen.</summary>
+    FOptions: TAtlasPropertyOptions;
+    /// <summary>Treffer der letzten Suche; ihre Stelle ist die Kennung im Ergebnisfenster.</summary>
+    FHits: TArray<TFoundHit>;
     /// <summary>Meldet AText im Protokoll und an den Aufrufer.</summary>
-    class procedure Say(const AText: string); static;
+    procedure Say(const AText: string);
     /// <summary>Öffnet den Treffer AItemId.</summary>
-    class procedure OpenHit(const AItemId: string); static;
+    procedure OpenHit(const AItemId: string);
+    /// <summary>Suche über die Units; ASkipped zählt die nicht lesbaren Formulare.</summary>
+    procedure SearchUnits(const AQuery: TAtlasPropertyQuery; const AUnits: TArray<string>; out ASkipped: Integer);
+    /// <summary>Treffer je Formular für das Ergebnisfenster.</summary>
+    function ResultList(const AQuery: string): TAtlasResultsItemList;
   public
     /// <summary>Meldungen gehen an AOnMessage (Meldungsansicht).</summary>
-    class procedure Install(const AOnMessage: TProc<string>); static;
-    /// <summary>Gibt die Treffer im Ergebnisfenster frei und vergisst alles.</summary>
-    class procedure Uninstall; static;
+    constructor Create(const AOnMessage: TProc<string>);
+    destructor Destroy; override;
+    /// <summary>Gibt die Treffer im Ergebnisfenster frei und vergisst sie.</summary>
+    procedure Release;
     /// <summary>Ist die Suche eingeschaltet?</summary>
     class function Available(const ASettings: TAtlasPluginSettings): Boolean; static;
     /// <summary>Knopf der Designer-Leiste.</summary>
     class function Button: TAtlasDesignerButton; static;
     /// <summary>Dialog zeigen und suchen; AFromDesigner wählt das aktuelle Formular vor.</summary>
-    class procedure Run(AFromDesigner: Boolean); static;
+    procedure Run(AFromDesigner: Boolean);
   end;
 
 implementation
@@ -56,18 +75,15 @@ uses
   Atlas.Plugin.Files.TextFile,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Designer.Forms.Contract.FormModel,
-  Atlas.IDE.Designer.Forms.Contract.PropertySearch,
-  Atlas.IDE.Base.Foundation.Results,
   Atlas.IDE.Designer.Forms.Hosting.Services,
   Atlas.IDE.Designer.Forms.Hosting.Settings,
   Atlas.IDE.Designer.Forms.Hosting.Texts,
-  Atlas.IDE.Designer.Forms.Hosting.PropertyDialog,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.ToolsApi.Files.Service,
   Atlas.ToolsApi.Designer.View,
   Atlas.IDE.Designer.Forms.Hosting.Access,
-  Atlas.IDE.Designer.Forms.Hosting.ShowComponent,
+  Atlas.IDE.Designer.Forms.Hosting.Reveal,
   Atlas.IDE.Designer.Forms.Hosting.ModelLogic;
 
 const
@@ -84,16 +100,6 @@ type
     /// <summary>Beginnt der Text mit „inherited“?</summary>
     Inherits: Boolean;
   end;
-
-  TFoundHit = record
-    UnitFile: string;
-    FormName: string;
-    Hit: TAtlasPropertyHit;
-  end;
-
-var
-  GOptions: TAtlasPropertyOptions;
-  GHits: TArray<TFoundHit>;
 
 { Formulare lesen }
 
@@ -281,52 +287,6 @@ begin
 end;
 
 { Ergebnis }
-
-function ResultList(const AQuery: string): TAtlasResultsItemList;
-var
-  mIndex: Integer;
-  mGroup: TAtlasResultsItemGroup;
-  mItem: TAtlasResultsItem;
-  mFound: TFoundHit;
-begin
-  Result := Default(TAtlasResultsItemList);
-  Result.Owner := TAtlasIdePropertySearch.cOwner;
-  Result.Title := TAtlasDesignerStrings.Fmt(TAtlasDesignerTextId.PropertySearchResults, [AQuery, Length(GHits)]);
-  Result.OnOpen := TAtlasIdePropertySearch.OpenHit;
-  mGroup := Default(TAtlasResultsItemGroup);
-  for mIndex := 0 to High(GHits) do
-  begin
-    mFound := GHits[mIndex];
-    if not TPathKeys.Same(mGroup.FileName, mFound.UnitFile) then
-    begin
-      if mGroup.FileName <> '' then
-      begin
-        Result.Groups := Result.Groups + [mGroup];
-      end;
-      mGroup := Default(TAtlasResultsItemGroup);
-      mGroup.FileName := mFound.UnitFile;
-      mGroup.Caption := mFound.FormName + ' (' + ExtractFileName(ChangeFileExt(mFound.UnitFile, '.dfm')) + ')';
-    end;
-    mItem := Default(TAtlasResultsItem);
-    mItem.Id := IntToStr(mIndex);
-    mItem.FileName := mFound.UnitFile;
-    mItem.Caption := mFound.Hit.Component + ' (' + mFound.Hit.TypeName + ')';
-    if mFound.Hit.Found <> '' then
-    begin
-      mItem.Caption := mItem.Caption + ': ' + mFound.Hit.Found;
-    end;
-    if mFound.Hit.FromAncestor then
-    begin
-      mItem.Caption := mItem.Caption + ' · ' + TAtlasDesignerStrings.Text(TAtlasDesignerTextId.PropertySearchInherited);
-    end;
-    mGroup.Items := mGroup.Items + [mItem];
-  end;
-  if mGroup.FileName <> '' then
-  begin
-    Result.Groups := Result.Groups + [mGroup];
-  end;
-end;
-
 /// <summary>Units im Bereich, ohne Doppelte.</summary>
 function ScopeUnits(AScope: TAtlasPropertyScope): TArray<string>;
 var
@@ -357,8 +317,67 @@ begin
   end;
 end;
 
-/// <summary>Suche über die Units; ASkipped zählt die nicht lesbaren Formulare.</summary>
-procedure SearchUnits(const AQuery: TAtlasPropertyQuery; const AUnits: TArray<string>; out ASkipped: Integer);
+{ TAtlasIdePropertySearch }
+
+constructor TAtlasIdePropertySearch.Create(const AOnMessage: TProc<string>);
+begin
+  inherited Create;
+  FOnMessage := AOnMessage;
+end;
+
+destructor TAtlasIdePropertySearch.Destroy;
+begin
+  Release;
+  inherited Destroy;
+end;
+
+procedure TAtlasIdePropertySearch.Release;
+begin
+  TAtlasFormsServices.ReleaseItems(cOwner);
+  FHits := nil;
+end;
+
+procedure TAtlasIdePropertySearch.Say(const AText: string);
+begin
+  TAtlasGuard.Log('Eigenschaftssuche: ' + AText);
+  if Assigned(FOnMessage) then
+  begin
+    FOnMessage(AText);
+  end;
+end;
+
+procedure TAtlasIdePropertySearch.OpenHit(const AItemId: string);
+var
+  mIndex: Integer;
+  mFound: TFoundHit;
+  mEditor: IOTAFormEditor;
+  mRoot: TComponent;
+begin
+  mIndex := StrToIntDef(AItemId, -1);
+  if (mIndex < 0) or (mIndex > High(FHits)) then
+  begin
+    Exit;
+  end;
+  mFound := FHits[mIndex];
+  TAtlasGuard.Run(TAtlasFeature.DesignerBar,
+    procedure
+    begin
+      TAtlasIdeNavigation.OpenInIde(mFound.UnitFile);
+      mEditor := TAtlasDesignerAccess.FormEditorOf(mFound.UnitFile);
+      if mEditor = nil then
+      begin
+        Say(TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerShowNoForm));
+        Exit;
+      end;
+      // Register „Design“; erst danach gibt es das Formular.
+      mEditor.Show;
+      mRoot := TAtlasIdeDesignerView.RootOf(mEditor);
+      TAtlasDesignerAccess.Show(mEditor, TAtlasDesignerReveal.FindComponent(mRoot, mFound.Hit.Component));
+    end);
+end;
+
+procedure TAtlasIdePropertySearch.SearchUnits(const AQuery: TAtlasPropertyQuery; const AUnits: TArray<string>;
+  out ASkipped: Integer);
 var
   mIndex: TAncestorIndex;
   mUnit: string;
@@ -366,7 +385,7 @@ var
   mHit: TAtlasPropertyHit;
   mFound: TFoundHit;
 begin
-  GHits := nil;
+  FHits := nil;
   ASkipped := 0;
   mIndex := TAncestorIndex.Create;
   try
@@ -382,7 +401,7 @@ begin
         mFound.UnitFile := mUnit;
         mFound.FormName := mSource.RootName;
         mFound.Hit := mHit;
-        GHits := GHits + [mFound];
+        FHits := FHits + [mFound];
       end;
     end;
   finally
@@ -390,57 +409,49 @@ begin
   end;
 end;
 
-{ TAtlasIdePropertySearch }
-
-class procedure TAtlasIdePropertySearch.Say(const AText: string);
-begin
-  TAtlasGuard.Log('Eigenschaftssuche: ' + AText);
-  if Assigned(FOnMessage) then
-  begin
-    FOnMessage(AText);
-  end;
-end;
-
-class procedure TAtlasIdePropertySearch.OpenHit(const AItemId: string);
+function TAtlasIdePropertySearch.ResultList(const AQuery: string): TAtlasResultsItemList;
 var
   mIndex: Integer;
+  mGroup: TAtlasResultsItemGroup;
+  mItem: TAtlasResultsItem;
   mFound: TFoundHit;
-  mEditor: IOTAFormEditor;
-  mRoot: TComponent;
 begin
-  mIndex := StrToIntDef(AItemId, -1);
-  if (mIndex < 0) or (mIndex > High(GHits)) then
+  Result := Default(TAtlasResultsItemList);
+  Result.Owner := cOwner;
+  Result.Title := TAtlasDesignerStrings.Fmt(TAtlasDesignerTextId.PropertySearchResults, [AQuery, Length(FHits)]);
+  Result.OnOpen := OpenHit;
+  mGroup := Default(TAtlasResultsItemGroup);
+  for mIndex := 0 to High(FHits) do
   begin
-    Exit;
-  end;
-  mFound := GHits[mIndex];
-  TAtlasGuard.Run(TAtlasFeature.DesignerBar,
-    procedure
+    mFound := FHits[mIndex];
+    if not TPathKeys.Same(mGroup.FileName, mFound.UnitFile) then
     begin
-      TAtlasIdeNavigation.OpenInIde(mFound.UnitFile);
-      mEditor := TAtlasDesignerAccess.FormEditorOf(mFound.UnitFile);
-      if mEditor = nil then
+      if mGroup.FileName <> '' then
       begin
-        Say(TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerShowNoForm));
-        Exit;
+        Result.Groups := Result.Groups + [mGroup];
       end;
-      // Register „Design“; erst danach gibt es das Formular.
-      mEditor.Show;
-      mRoot := TAtlasIdeDesignerView.RootOf(mEditor);
-      TAtlasIdeShowComponent.Show(mEditor, TAtlasIdeShowComponent.FindComponent(mRoot, mFound.Hit.Component));
-    end);
-end;
-
-class procedure TAtlasIdePropertySearch.Install(const AOnMessage: TProc<string>);
-begin
-  FOnMessage := AOnMessage;
-end;
-
-class procedure TAtlasIdePropertySearch.Uninstall;
-begin
-  TAtlasFormsServices.ReleaseItems(cOwner);
-  GHits := nil;
-  FOnMessage := nil;
+      mGroup := Default(TAtlasResultsItemGroup);
+      mGroup.FileName := mFound.UnitFile;
+      mGroup.Caption := mFound.FormName + ' (' + ExtractFileName(ChangeFileExt(mFound.UnitFile, '.dfm')) + ')';
+    end;
+    mItem := Default(TAtlasResultsItem);
+    mItem.Id := IntToStr(mIndex);
+    mItem.FileName := mFound.UnitFile;
+    mItem.Caption := mFound.Hit.Component + ' (' + mFound.Hit.TypeName + ')';
+    if mFound.Hit.Found <> '' then
+    begin
+      mItem.Caption := mItem.Caption + ': ' + mFound.Hit.Found;
+    end;
+    if mFound.Hit.FromAncestor then
+    begin
+      mItem.Caption := mItem.Caption + ' · ' + TAtlasDesignerStrings.Text(TAtlasDesignerTextId.PropertySearchInherited);
+    end;
+    mGroup.Items := mGroup.Items + [mItem];
+  end;
+  if mGroup.FileName <> '' then
+  begin
+    Result.Groups := Result.Groups + [mGroup];
+  end;
 end;
 
 class function TAtlasIdePropertySearch.Available(const ASettings: TAtlasPluginSettings): Boolean;
@@ -454,32 +465,32 @@ begin
     TAtlasDesignerStrings.Text(TAtlasDesignerTextId.PropertySearchHint));
 end;
 
-class procedure TAtlasIdePropertySearch.Run(AFromDesigner: Boolean);
+procedure TAtlasIdePropertySearch.Run(AFromDesigner: Boolean);
 var
   mUnits: TArray<string>;
   mSkipped: Integer;
 begin
-  GOptions.HasForm := CurrentFormUnit <> '';
+  FOptions.HasForm := CurrentFormUnit <> '';
   if AFromDesigner then
   begin
-    GOptions.Scope := TAtlasPropertyScope.Form;
+    FOptions.Scope := TAtlasPropertyScope.Form;
   end;
-  if not TAtlasPropertyDialog.Execute(GOptions) then
+  if not TAtlasPropertyDialog.Execute(FOptions) then
   begin
     Exit;
   end;
-  mUnits := ScopeUnits(GOptions.Scope);
+  mUnits := ScopeUnits(FOptions.Scope);
   if Length(mUnits) = 0 then
   begin
     Say(TAtlasDesignerStrings.Text(TAtlasDesignerTextId.PropertySearchNoForms));
     Exit;
   end;
-  SearchUnits(TAtlasModelLogic.PropertySearch.ParseQuery(GOptions.Query), mUnits, mSkipped);
+  SearchUnits(TAtlasModelLogic.PropertySearch.ParseQuery(FOptions.Query), mUnits, mSkipped);
   if mSkipped > 0 then
   begin
     Say(TAtlasDesignerStrings.Fmt(TAtlasDesignerTextId.PropertySearchSkipped, [mSkipped]));
   end;
-  TAtlasFormsServices.ShowItems(ResultList(GOptions.Query));
+  TAtlasFormsServices.ShowItems(ResultList(FOptions.Query));
 end;
 
 end.

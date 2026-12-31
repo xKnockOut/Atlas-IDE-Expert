@@ -2,8 +2,9 @@
 /// in der Quellzeile finden, Issue-Entwurf mit Fall.</summary>
 /// <remarks>
 /// Kern des Dialogs „Atlas-Regellücken“ (#3933) ohne VCL und Open Tools API: baut die Argumente von
-/// atlas.server.ruleGaps (collect, list, remove, clear) und atlas.server.minimalCase und liest ihre Antworten. Zahlen,
-/// die 0 sind, fehlen in den Antworten. Der Server zählt Zeilen beim Abgleich ab 1, beim Minimalfall ab 0.</remarks>
+/// atlas.server.ruleGaps (list, remove, clear) und atlas.server.minimalCase und liest ihre Antworten; den Schritt
+/// collect baut und liest Atlas.IDE.Build.RuleGaps.Internals.Steps. Zahlen, die 0 sind, fehlen in den Antworten. Der
+/// Server zählt Zeilen beim Abgleich ab 1, beim Minimalfall ab 0.</remarks>
 unit Atlas.IDE.Build.RuleGaps.Providers.View;
 
 interface

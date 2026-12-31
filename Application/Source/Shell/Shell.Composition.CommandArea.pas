@@ -18,16 +18,17 @@ uses
   Lsp.Adapters.Commands,
   Lsp.Contract.Editor,
   Core.Workspace,
-  Shell.Composition.Contract,
+  Core.Workspace.Visits,
   Shell.Composition.Core,
   Shell.Composition.Editing,
   Shell.Composition.CodeArea,
   Shell.Composition.AnalysisArea,
-  Shell.Composition.Status.Contract,
-  Shell.Composition.Status,
+  Core.StatusReports.Services,
+  Core.StatusReports,
   Shell.Composition.ServerCommands,
   Shell.Composition.UnitSearch,
-  Shell.Composition.RuntimeReport;
+  Shell.Composition.RuntimeReport,
+  Adapters.Lsp.UnitSearch;
 
 type
   /// <summary>Was die Teilwurzel Befehle von der Komposition braucht. In Status, Server, Editor und UnitSearch
@@ -35,12 +36,12 @@ type
   TShellCommandAreaServices = record
     Logger: ILogger;
     Dispatcher: TJsonRpcDispatcher;
-    Status: TShellStatusServices;
+    Status: TCoreStatusServices;
     Server: TShellServerCommandServices;
     Editor: TEditingEditorCommandServices;
     /// <summary>Schreibt einen resourcestring in eine andere Unit (#473); über den Host der Schnellbefehle.</summary>
     ResourceStringWrite: TLspResourceStringWrite;
-    UnitSearch: TShellUnitSearchServices;
+    UnitSearch: TUnitSearchSourceServices;
     /// <summary>Speicher und Neumeldung der Diagnosen aus Laufzeitberichten (#74).</summary>
     RuntimeReport: TShellRuntimeReportServices;
   end;
@@ -57,7 +58,7 @@ type
     /// <summary>Features aus RegisterHostFeatures; die Anmeldung hält sie nicht.</summary>
     FHostFeatures: TArray<IServerCommandFeature>;
     /// <summary>Status (#28, #1356), Prozesse (#62), Fehlerbericht (#108) und Diagnosepaket (#1356).</summary>
-    FStatusReports: TShellStatusReports;
+    FStatusReports: TCoreStatusReports;
     /// <summary>Befehle am Server selbst: Status, Einstellungen, Bau, Index, Build und Projekt wählen.</summary>
     FServerCommands: TShellServerCommands;
     /// <summary>Befehle des Plugins am Editor (#698, #712, #689, #660, #768, #473).</summary>
@@ -72,20 +73,20 @@ type
     /// <summary>Namespaces des Projekts.</summary>
     function Namespaces: TArray<string>;
     /// <summary>Ruft AVisit für jeden Arbeitsbereich auf.</summary>
-    procedure VisitWorkspaces(const AVisit: TShellWorkspacesProc);
+    procedure VisitWorkspaces(const AVisit: TCoreWorkspacesProc);
     /// <summary>Arbeitsbereich von AUri, mit '' alle.</summary>
     function CommandWorkspaces(const AUri: string): TArray<TCoreWorkspace>;
     /// <summary>Stand des Namensindex der Bibliothek (#4020) in dem Projekt, das die Symbolsuche ohne Datei nimmt.
     /// </summary>
     function LibraryNames: TLibraryNameStage;
     /// <summary>Dienste für die Statusberichte.</summary>
-    function StatusServices: TShellStatusServices;
+    function StatusServices: TCoreStatusServices;
     /// <summary>Dienste für die Befehle am Server.</summary>
     function ServerServices: TShellServerCommandServices;
     /// <summary>Dienste für die Befehle am Editor.</summary>
     function EditorServices: TEditingEditorCommandServices;
     /// <summary>Dienste für die Unit-Suche.</summary>
-    function UnitSearchServices: TShellUnitSearchServices;
+    function UnitSearchServices: TUnitSearchSourceServices;
     /// <summary>Eigenschaftsregeln anwenden in Formularen.</summary>
     function NewDfmPropertyRules: IServerCommandFeature;
     /// <summary>Quelltext einer eigenen Datei; False für RTL, VCL und Bibliotheken.</summary>
@@ -112,7 +113,7 @@ type
     /// <summary>Befehle für workspace/executeCommand.</summary>
     property Commands: TLspCommands read FCommands;
     /// <summary>Statusberichte.</summary>
-    property StatusReports: TShellStatusReports read FStatusReports;
+    property StatusReports: TCoreStatusReports read FStatusReports;
     /// <summary>Befehle am Server.</summary>
     property ServerCommands: TShellServerCommands read FServerCommands;
     /// <summary>Unit-Suche.</summary>
@@ -150,7 +151,7 @@ uses
   Shell.Composition.ExeSize;
 
 /// <summary>Ausführlicher Status von AReports als Funktion für die Aktivität des Servers.</summary>
-function DetailsOf(AReports: TShellStatusReports): TServerDetailsFunc;
+function DetailsOf(AReports: TCoreStatusReports): TServerDetailsFunc;
 begin
   Result :=
     function: TServerDetails
@@ -172,7 +173,7 @@ begin
   FServices := AServices;
   FCommands := TLspCommands.Create;
   FCommands.ReadText := ReadText;
-  FStatusReports := TShellStatusReports.Create(StatusServices);
+  FStatusReports := TCoreStatusReports.Create(StatusServices);
   // Ausführlicher Status in der Statusdatei (#1901); TShellParts meldet ihn beim Beenden zuerst ab.
   TServerActivity.Shared.SetDetails(DetailsOf(FStatusReports));
   FServerCommands := TShellServerCommands.Create(ServerServices);
@@ -230,7 +231,7 @@ begin
   Result := FCode.Navigation.Namespaces;
 end;
 
-procedure TShellCommandArea.VisitWorkspaces(const AVisit: TShellWorkspacesProc);
+procedure TShellCommandArea.VisitWorkspaces(const AVisit: TCoreWorkspacesProc);
 begin
   FCore.Workspaces.Visit(AVisit);
 end;
@@ -276,7 +277,7 @@ begin
   end;
 end;
 
-function TShellCommandArea.StatusServices: TShellStatusServices;
+function TShellCommandArea.StatusServices: TCoreStatusServices;
 var
   mCore: TShellCore;
 begin
@@ -305,13 +306,13 @@ end;
 function TShellCommandArea.ServerServices: TShellServerCommandServices;
 var
   mCore: TShellCore;
-  mStatus: TShellStatusReports;
+  mStatus: TCoreStatusReports;
 begin
   mCore := FCore;
   mStatus := FStatusReports;
   Result := FServices.Server;
-  Result.Logger := FServices.Logger;
-  Result.Status :=
+  Result.Core.Logger := FServices.Logger;
+  Result.Core.Status :=
     function(AAnonymize: Boolean): TJSONObject
     begin
       Result := mStatus.StatusJson(AAnonymize);
@@ -321,11 +322,21 @@ begin
     begin
       Result := mCore.Configuration.GlobalSettingsFile;
     end;
-  Result.ProjectSourceFiles := ProjectFiles;
+  Result.Core.ProjectSourceFiles := ProjectFiles;
   Result.ReadText := ReadText;
-  Result.Workspaces := CommandWorkspaces;
+  Result.Core.Workspaces := CommandWorkspaces;
   Result.VisitWorkspaces := VisitWorkspaces;
-  Result.IsSelectedProject :=
+  Result.VisitHeldWorkspaces :=
+    procedure(const AVisit: TCoreWorkspacesProc)
+    begin
+      mCore.Workspaces.VisitHeld(AVisit);
+    end;
+  Result.ProjectSettings :=
+    function(const AProject: string; out ASettings: TServerSettings): Boolean
+    begin
+      Result := mCore.Workspaces.SettingsOf(AProject, ASettings);
+    end;
+  Result.Core.IsSelectedProject :=
     function(AWorkspace: TCoreWorkspace): Boolean
     begin
       Result := mCore.Workspaces.IsSelected(AWorkspace);
@@ -367,7 +378,7 @@ begin
     end;
 end;
 
-function TShellCommandArea.UnitSearchServices: TShellUnitSearchServices;
+function TShellCommandArea.UnitSearchServices: TUnitSearchSourceServices;
 begin
   Result := FServices.UnitSearch;
   Result.Logger := FServices.Logger;
@@ -458,7 +469,7 @@ begin
   mServices.Base.EnsureUnit := mCore.Folders.EnsureUnitFunc();
   mServices.Base.Namespaces := Namespaces;
   mServices.Base.ReadText := ReadText;
-  mServices.SettingsFor := mCore.Settings.SettingsFunc();
+  mServices.SettingsFor := mCore.LspSettings();
   mServices.LanguageLevelFor :=
     function(const AUri: string): string
     begin

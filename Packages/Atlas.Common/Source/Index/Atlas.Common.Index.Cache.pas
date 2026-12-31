@@ -104,7 +104,8 @@ type
     // 42: Besitz-Zusammenfassung: Interface-Parameter, die der Rumpf nur liest, mit Kennzeichen 'r' (#3324).
     // 43: Units nur in inaktiven {$IFDEF}-Zweigen der uses-Liste und Zeile des ersten Parserfehlers (#2993).
     // 44: Defines-Schlüssel je Unit im Kopf (#3983): Eine Fassung mit anderen Defines taugt nicht.
-    const cFormatVersion = 44;
+    // 45: Besitz-Zusammenfassung zählt nach einer Neubelegung des Parameters nichts mehr (#4587).
+    const cFormatVersion = 45;
     /// <summary>Schreibt die Units im Binärformat cFormatVersion samt Zeichenkettentabelle und Prüfsumme; zwei Läufe,
     /// damit der Puffer genau passt.</summary>
     class function Serialize(const AUnits: TArray<TUnitIndex>): TBytes; static;

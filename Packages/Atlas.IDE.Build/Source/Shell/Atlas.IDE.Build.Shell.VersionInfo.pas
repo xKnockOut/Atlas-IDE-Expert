@@ -5,8 +5,9 @@
 /// (Atlas.IDE.Build.VersionInfo.Hosting.Service) mit allem zusammen, was nur die IDE kann: die aktive Projektdatei, den
 /// Stand der Versionsoptionen aus den Projektoptionen der IDE (je Ebene der eigene Wert, auch ungespeicherte
 /// Änderungen), das Schreiben und Entfernen eigener Werte je Ebene, die Einstellung dialogs.versionInfo.autoIncrement
-/// und die Meldungsansicht. Dazu meldet der Teil einen Teilnehmer an den Compile-Ereignissen an, der nach jedem
-/// Build des Benutzers die Buildnummer erhöhen lässt. Nur im Hauptthread.</remarks>
+/// und die Meldungsansicht. Dazu meldet der Teil den Teilnehmer
+/// (Atlas.IDE.Build.VersionInfo.Adapters.Participant) an den Compile-Ereignissen an, der nach jedem Build des Benutzers
+/// die Buildnummer erhöhen lässt. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Build.Shell.VersionInfo;
 
 interface
@@ -31,26 +32,18 @@ implementation
 uses
   Atlas.IDE.Build.Shell.Settings,
   Atlas.IDE.Build.VersionInfo.Hosting.Texts,
-  System.SysUtils,
+  Atlas.Plugin.Build.Contract.Participants,
   Atlas.Plugin.Build.Events,
   Atlas.IDE.Base.Core.Host,
   Atlas.ToolsApi.Files.Service,
   Atlas.ToolsApi.Files.ProjectOptions,
   Atlas.IDE.Build.VersionInfo.Contract,
   Atlas.IDE.Build.VersionInfo.Providers.View,
+  Atlas.IDE.Build.VersionInfo.Adapters.Participant,
   Atlas.IDE.Build.VersionInfo.Hosting.Service;
 
-type
-  /// <summary>Nach jedem Build des Benutzers die Buildnummer erhöhen lassen (Einstellung und Plan: Dienst und Kern).
-  /// </summary>
-  TParticipant = class(TAtlasCompileParticipant)
-  public
-    procedure ProjectFinished(const AProject: TAtlasCompileProject; ASucceeded: Boolean;
-      ADurationMs: Int64); override;
-  end;
-
 var
-  GParticipant: TParticipant;
+  GParticipant: IAtlasCompileParticipant;
   GStarted: Boolean;
 
 procedure HostMessage(AText: string);
@@ -58,65 +51,22 @@ begin
   TAtlasIdeHost.Message(AText);
 end;
 
-/// <summary>Hat die Konfiguration mindestens eine Plattformebene?</summary>
-function ConfigHasPlatform(const ASites: TArray<TAtlasIdeOptionSite>; const AConfig: string): Boolean;
-var
-  mOther: TAtlasIdeOptionSite;
+/// <summary>Ebene der Projektoptionen als Ebene des Vertrags.</summary>
+function SiteOf(const ASite: TAtlasIdeOptionSite): TAtlasVersionSite;
 begin
-  Result := False;
-  for mOther in ASites do
-  begin
-    if not mOther.IsBase and (mOther.Platform <> '') and SameText(mOther.Config, AConfig) then
-    begin
-      Result := True;
-    end;
-  end;
-end;
-
-/// <summary>Steht die Ebene als Spalte in der Tabelle? Die Basis, ihre Plattformebenen nicht (sie wirken über die
-/// Vererbung); eine Konfiguration nur, wenn sie keine Plattformebene hat, sonst ihre Plattformen.</summary>
-function IsColumn(const ASites: TArray<TAtlasIdeOptionSite>; const ASite: TAtlasIdeOptionSite): Boolean;
-begin
-  if ASite.IsBase then
-  begin
-    Result := ASite.Platform = '';
-  end
-  else
-  begin
-    Result := (ASite.Platform <> '') or not ConfigHasPlatform(ASites, ASite.Config);
-  end;
-end;
-
-/// <summary>Spalten der Tabelle: die Basis und je Konfiguration ihre Plattformen (ohne Plattformen die Konfiguration
-/// selbst).</summary>
-function ColumnsOf(const ASites: TArray<TAtlasIdeOptionSite>): TArray<TAtlasVersionColumn>;
-var
-  mSite: TAtlasIdeOptionSite;
-  mColumn: TAtlasVersionColumn;
-begin
-  Result := nil;
-  for mSite in ASites do
-  begin
-    if IsColumn(ASites, mSite) then
-    begin
-      mColumn := Default(TAtlasVersionColumn);
-      mColumn.Site := TAtlasVersionSite.Make(mSite.IsBase, mSite.Config, mSite.Platform);
-      Result := Result + [mColumn];
-    end;
-  end;
+  Result := TAtlasVersionSite.Make(ASite.IsBase, ASite.Config, ASite.Platform);
 end;
 
 /// <summary>Eigene Werte der Versionsoptionen einer Ebene.</summary>
-function LevelValues(const AProject: string; const ASite: TAtlasIdeOptionSite): TAtlasVersionLevel;
+function LevelValues(const ALogic: IAtlasVersionInfoLogic; const AProject: string;
+  const ASite: TAtlasIdeOptionSite): TAtlasVersionLevel;
 var
-  mLogic: IAtlasVersionInfoLogic;
   mLevel: TAtlasVersionLevel;
   mOption, mValue: string;
 begin
   mLevel := Default(TAtlasVersionLevel);
-  mLevel.Site := TAtlasVersionSite.Make(ASite.IsBase, ASite.Config, ASite.Platform);
-  mLogic := TAtlasVersionInfoView.Create;
-  for mOption in mLogic.OptionNames do
+  mLevel.Site := SiteOf(ASite);
+  for mOption in ALogic.OptionNames do
   begin
     if TAtlasIdeOptionLevels.OwnValue(AProject, ASite.IsBase, ASite.Config, ASite.Platform, mOption, mValue) and
       (mValue <> '') then
@@ -130,8 +80,10 @@ end;
 /// <summary>Stand der Versionsoptionen aus den Projektoptionen der IDE.</summary>
 function LoadSnapshot(const AProject: string; out ASnapshot: TAtlasVersionSnapshot): Boolean;
 var
+  mLogic: IAtlasVersionInfoLogic;
   mSites: TArray<TAtlasIdeOptionSite>;
   mSite: TAtlasIdeOptionSite;
+  mAll: TArray<TAtlasVersionSite>;
   mSnapshot: TAtlasVersionSnapshot;
 begin
   mSnapshot := Default(TAtlasVersionSnapshot);
@@ -140,11 +92,14 @@ begin
   if Result then
   begin
     mSnapshot.Project := AProject;
-    mSnapshot.Columns := ColumnsOf(mSites);
+    mLogic := TAtlasVersionInfoView.Create;
+    mAll := nil;
     for mSite in mSites do
     begin
-      mSnapshot.Levels := mSnapshot.Levels + [LevelValues(AProject, mSite)];
+      mAll := mAll + [SiteOf(mSite)];
+      mSnapshot.Levels := mSnapshot.Levels + [LevelValues(mLogic, AProject, mSite)];
     end;
+    mSnapshot.Columns := mLogic.ColumnsOf(mAll);
   end;
   ASnapshot := mSnapshot;
 end;
@@ -172,21 +127,6 @@ begin
       Exit;
     end;
   end;
-end;
-
-{ TParticipant }
-
-procedure TParticipant.ProjectFinished(const AProject: TAtlasCompileProject; ASucceeded: Boolean;
-  ADurationMs: Int64);
-begin
-  // Nur Builds des Benutzers (oder eines KI-Assistenten): nicht Atlas' eigene Hintergrundprüfung, nicht Code Insight
-  // und nicht das Bauen beim Öffnen, das bei jedem Öffnen die Nummer hochzählen würde.
-  if AProject.Background or (AProject.RequestedBy = 'open') or
-    not (AProject.Kind in [TAtlasCompileKind.Make, TAtlasCompileKind.Build]) then
-  begin
-    Exit;
-  end;
-  TAtlasIdeVersionInfo.ProjectBuilt(AProject.FileName, AProject.Configuration, AProject.Platform, ASucceeded);
 end;
 
 { TAtlasBuildShellVersionInfo }
@@ -217,7 +157,7 @@ begin
   mEvents := TAtlasIdeHost.CompileEvents;
   if mEvents <> nil then
   begin
-    GParticipant := TParticipant.Create;
+    GParticipant := TAtlasVersionInfoParticipant.Create(TAtlasIdeVersionInfo.ProjectBuilt);
     mEvents.Add(GParticipant);
   end;
   GStarted := True;
@@ -230,7 +170,6 @@ begin
   mEvents := TAtlasIdeHost.CompileEvents;
   if (mEvents <> nil) and (GParticipant <> nil) then
   begin
-    // Remove gibt den Teilnehmer frei.
     mEvents.Remove(GParticipant);
   end;
   GParticipant := nil;

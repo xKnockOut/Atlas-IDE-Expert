@@ -29,6 +29,7 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
+  Atlas.Text.Jsonc,
   Atlas.Common.Configuration.RuleAliases,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Severity.Contract;
@@ -714,7 +715,8 @@ begin
       AReader.ReportNode(AValue[mInner], cTexts[TRuleOptionsText.UnknownSeverityAllowedOffHint].Text);
     end;
   end;
-  ARule.Options := AReader.NodeText(AValue);
+  // Wer die Optionen liest, kennt nur reines JSON.
+  ARule.Options := TJsoncScanner.StripComments(AReader.NodeText(AValue));
 end;
 
 /// <summary>Eine Regel; False, wenn sie wegen eines Fehlers entfällt.</summary>

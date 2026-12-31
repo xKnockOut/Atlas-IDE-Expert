@@ -34,7 +34,7 @@ type
     /// <summary>Den Wert als Text für Bericht und Fenster: Text gekürzt, Liste „[a, b]“ mit höchstens
     /// cMaxItemsShown Einträgen und „… (n more)“.</summary>
     class function ValueText(const AValue: TAtlasSelfTestValue): string; static;
-    /// <summary>Name des Vergleichs in der Szenariodatei und im Bericht („contains“, „equals“, „item“,
+    /// <summary>Name des Vergleichs in der Szenariodatei („contains“, „equals“, „item“,
     /// „count“, „countAtLeast“, „empty“, „notEmpty“, „below“, „atLeast“).</summary>
     class function CompareName(ACompare: TAtlasScenarioCompare): string; static;
     /// <summary>Alle Namen der Vergleiche in der Reihenfolge von TAtlasScenarioCompare.</summary>

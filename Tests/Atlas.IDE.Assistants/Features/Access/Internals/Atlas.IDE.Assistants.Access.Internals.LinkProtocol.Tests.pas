@@ -89,6 +89,9 @@ type
     procedure ErrorsFollowJsonRpc;
     [Test]
     procedure UrisRoundTrip;
+    /// <summary>Clients schicken Umlaute auch unkodiert, in Windows-1252 kodiert oder mit Rechnername (#4585).</summary>
+    [Test]
+    procedure UrisOfCarelessClients;
     [Test]
     procedure NotificationsCarryFields;
   end;
@@ -405,6 +408,14 @@ begin
   Assert.AreEqual('file:///home/a/b.pas', TAtlasLinkMessages.UriOf('/home/a/b.pas'));
   Assert.AreEqual('/home/a/b.pas', TAtlasLinkMessages.FileNameOf('file:///home/a/b.pas'));
   Assert.AreEqual('C:\x.pas', TAtlasLinkMessages.FileNameOf('C:\x.pas'), 'kein URI bleibt');
+end;
+
+procedure TAtlasLinkProtocolTests.UrisOfCarelessClients;
+begin
+  Assert.AreEqual('C:\Q\Bär.pas', TAtlasLinkMessages.FileNameOf('file:///C:/Q/Bär.pas'));
+  Assert.AreEqual('C:\Q 1\Bär.pas', TAtlasLinkMessages.FileNameOf('file:///C:/Q%201/Bär.pas'));
+  Assert.AreEqual('C:\Q\Bär.pas', TAtlasLinkMessages.FileNameOf('file:///C:/Q/B%E4r.pas'));
+  Assert.AreEqual('\\server\Q\A.pas', TAtlasLinkMessages.FileNameOf('file://server/Q/A.pas'));
 end;
 
 procedure TAtlasLinkProtocolTests.NotificationsCarryFields;

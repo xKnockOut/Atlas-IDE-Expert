@@ -37,12 +37,14 @@ type
     FModel: TAtlasUnitSplitModel;
     FOnRecalculate: TAtlasUnitSplitRecalculate;
     FPending: Boolean;
+    FError: string;
     FSummary: TAtlasWrapLabel;
     FTree: TTreeView;
     FGroups: TAtlasListView;
     FWarnings: TAtlasListBox;
     FNote: TAtlasNoteLabel;
     FPreview: TButton;
+    FNewGroup: TButton;
     /// <summary>Baut die Hauptzeile: links der Baum der Gruppen, rechts Gruppen und Warnungen.</summary>
     procedure BuildMain(ARow: TPanel);
     /// <summary>Baut die Knopfzeile: „Neue Gruppe“, „Vorschau …“ und „Abbrechen“.</summary>
@@ -55,6 +57,8 @@ type
     procedure FillWarnings;
     /// <summary>Zeigt Kopfzeile und Hinweis: „rechnet …“ oder den ersten Grund gegen das Anwenden.</summary>
     procedure ShowState;
+    /// <summary>Lässt die Zuordnung neu rechnen und zeigt den Zustand.</summary>
+    procedure Recalculate;
     /// <summary>Nach einer Änderung des Benutzers: zeigen und neu rechnen lassen.</summary>
     procedure Changed;
     /// <summary>Gruppe des Knotens ANode (bei einer Deklaration die ihrer Gruppe); -1 ohne Knoten.</summary>
@@ -89,7 +93,7 @@ type
     class function WarningLines(const AModel: TAtlasUnitSplitModel): TArray<string>; static;
     /// <summary>Aktuelle Zuordnung im Dialog.</summary>
     property Model: TAtlasUnitSplitModel read FModel;
-    /// <summary>True, solange der Server neu rechnet.</summary>
+    /// <summary>True, solange die Zuordnung nicht nachgerechnet ist, auch nach einem Fehler des Servers.</summary>
     property Pending: Boolean read FPending;
     /// <summary>Nach einer Änderung neu rechnen lassen; die Antwort kommt über ShowModel.</summary>
     property OnRecalculate: TAtlasUnitSplitRecalculate read FOnRecalculate write FOnRecalculate;
@@ -225,7 +229,8 @@ var
   mButtons: TAtlasButtonRow;
 begin
   mButtons := AddButtonRow;
-  mButtons.AddButton(TAtlasUnitSplitStrings.Text(TAtlasUnitSplitTextId.UnitSplitNewGroup)).OnClick := NewGroupClick;
+  FNewGroup := mButtons.AddButton(TAtlasUnitSplitStrings.Text(TAtlasUnitSplitTextId.UnitSplitNewGroup));
+  FNewGroup.OnClick := NewGroupClick;
   FPreview := mButtons.AddButton(TAtlasUnitSplitStrings.Text(TAtlasUnitSplitTextId.UnitSplitPreview),
     TAtlasButtonKind.Default);
   FPreview.OnClick := PreviewClick;
@@ -402,10 +407,17 @@ var
 begin
   FSummary.Caption := TAtlasUnitSplitStrings.Fmt(TAtlasUnitSplitTextId.UnitSplitSummary,
     [FModel.UnitName, FModel.Lines, FModel.MaxLines]);
+  // Die Antwort ersetzt den Stand: Eine Gruppe, die bis dahin entsteht, wäre wieder weg. Nach einem Fehler kommt keine.
+  FNewGroup.Enabled := not FPending or (FError <> '');
   if FPending then
   begin
-    FNote.ShowNote(TAtlasUnitSplitStrings.Text(TAtlasUnitSplitTextId.UnitSplitCalculating), TAtlasSignalKind.Idle);
     FPreview.Enabled := False;
+    if FError <> '' then
+    begin
+      FNote.ShowNote(FError, TAtlasSignalKind.Error);
+      Exit;
+    end;
+    FNote.ShowNote(TAtlasUnitSplitStrings.Text(TAtlasUnitSplitTextId.UnitSplitCalculating), TAtlasSignalKind.Idle);
     Exit;
   end;
   mProblem := FProtocol.Problem(FModel, mGroup);
@@ -420,11 +432,10 @@ begin
   FPreview.Enabled := mProblem = TAtlasUnitSplitProblem.None;
 end;
 
-procedure TAtlasUnitSplitDialog.Changed;
+procedure TAtlasUnitSplitDialog.Recalculate;
 begin
-  FillTree;
-  FillGroups;
   FPending := Assigned(FOnRecalculate);
+  FError := '';
   ShowState;
   if FPending then
   begin
@@ -432,11 +443,19 @@ begin
   end;
 end;
 
+procedure TAtlasUnitSplitDialog.Changed;
+begin
+  FillTree;
+  FillGroups;
+  Recalculate;
+end;
+
 procedure TAtlasUnitSplitDialog.ShowModel(const AModel: TAtlasUnitSplitModel);
 begin
   FModel := AModel;
   FModel.Groups := Copy(AModel.Groups);
   FPending := False;
+  FError := '';
   FillTree;
   FillGroups;
   FillWarnings;
@@ -445,7 +464,8 @@ end;
 
 procedure TAtlasUnitSplitDialog.ShowError(const AText: string);
 begin
-  FNote.ShowNote(AText, TAtlasSignalKind.Error);
+  FError := AText;
+  ShowState;
 end;
 
 function TAtlasUnitSplitDialog.GroupOfNode(ANode: TTreeNode): Integer;
@@ -502,12 +522,7 @@ begin
   S := FModel.Groups[Node.Index].UnitName;
   // Der Baum zeigt den neuen Namen erst nach dem Ereignis; neu aufbauen erst danach (Changed baut ihn neu).
   FillGroups;
-  FPending := Assigned(FOnRecalculate);
-  ShowState;
-  if FPending then
-  begin
-    FOnRecalculate(FModel);
-  end;
+  Recalculate;
 end;
 
 procedure TAtlasUnitSplitDialog.NewGroupClick(Sender: TObject);

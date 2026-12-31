@@ -237,7 +237,7 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Welcome.Page.Hosting.QuickActions.Texts,
   Atlas.IDE.Welcome.Page.Hosting.Trends,
-  Atlas.IDE.Base.Settings.Hosting.Page.Sheets,
+  Atlas.Vcl.Options.RowButton,
   Atlas.IDE.Welcome.Page.Contract.PageRules,
   Atlas.IDE.Welcome.Shell.PageAccess;
 
@@ -440,7 +440,7 @@ end;
 function TAtlasWelcomeSettingsSection.AddButton(AParent: TWinControl; ALeft, AWidth: Integer;
   const ACaption: string; AClick: TNotifyEvent): TButton;
 begin
-  Result := TAtlasSettingsPageSheets.NewRowButton(FOwner, AParent, ALeft, AWidth, ACaption, AClick);
+  Result := TAtlasSettingsRowButton.New(FOwner, AParent, ALeft, AWidth, ACaption, AClick);
 end;
 
 procedure TAtlasWelcomeSettingsSection.BuildStart;

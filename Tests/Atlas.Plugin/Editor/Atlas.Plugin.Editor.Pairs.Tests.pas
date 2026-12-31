@@ -72,6 +72,9 @@ type
     [Test]
     [Category('Benchmark')]
     procedure LargeUnitStaysFast;
+    /// <summary>Blockwörter und Klammern in mehrzeiligen Strings zählen nicht (#4580).</summary>
+    [Test]
+    procedure MultiLineStringsDoNotCount;
   end;
 
 implementation
@@ -577,6 +580,14 @@ begin
   mText := '';
   mTokens := nil;
   mBlocks := nil;
+end;
+
+procedure TAtlasPairsTests.MultiLineStringsDoNotCount;
+begin
+  Assert.AreEqual('begin@0 end@0', Describe('begin'#10'  S := '#39#39#39#10'    begin ( it'#39's'#10'    '#39#39#39 +
+    ';'#10'end'));
+  Assert.AreEqual('begin@0 (@0 )@0 end@0', Describe('begin'#10'  S := '#39#39#39#39#39#10 +
+    '  '#39#39#39#10'  begin'#10'  '#39#39#39#39#39'; F();'#10'end'), 'fünf Hochkommas');
 end;
 
 initialization

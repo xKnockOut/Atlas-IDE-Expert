@@ -292,8 +292,6 @@ type
     procedure SkipInComment;
     /// <summary>Kommentar, der bei Position beginnt, öffnen bzw. überspringen; sonst ein Zeichen weiter.</summary>
     procedure OpenComment;
-    /// <summary>Steht ab APosition bis zum Zeilenende nur Leerraum?</summary>
-    function BlankToLineEnd(APosition: Integer): Boolean;
     /// <summary>String ab Position überspringen; ''' am Zeilenende öffnet einen mehrzeiligen.</summary>
     procedure SkipString;
     /// <summary>Bezeichner ab Position überspringen.</summary>
@@ -327,8 +325,6 @@ const
   /// <summary>Die Wörter, auf die Scan achtet, klein.</summary>
   cSectionWords: array[TSectionWord.Unit_..TSectionWord.End_] of string = ('unit', 'program', 'library',
     'package', 'uses', 'contains', 'interface', 'implementation', 'initialization', 'finalization', 'end');
-  /// <summary>Mindestzahl der Anführungszeichen, die einen mehrzeiligen String öffnen (Delphi 12).</summary>
-  cMultiLineQuotes = 3;
 
 { TSectionToken }
 
@@ -371,16 +367,6 @@ begin
     end;
   end;
   Result := TSectionWord.Other;
-end;
-
-/// <summary>Anzahl gleicher Anführungszeichen ab APosition.</summary>
-function QuoteRun(const AText: string; APosition: Integer): Integer;
-begin
-  Result := 0;
-  while (APosition + Result <= Length(AText)) and (AText[APosition + Result] = '''') do
-  begin
-    Inc(Result);
-  end;
 end;
 
 { TTokenReader }
@@ -445,17 +431,12 @@ end;
 
 procedure TTokenReader.SkipMultiLine;
 var
-  mStart: Integer;
+  mStop: Integer;
 begin
-  // Mehrzeiliger String: endet an einer Zeile, die (nach Einrückung) mit gleich vielen ''' beginnt.
-  mStart := Position;
-  while (mStart <= Length(Text)) and CharInSet(Text[mStart], [' ', #9]) do
+  mStop := TTextChars.MultiLineEnd(Text, Position, MultiQuotes);
+  if mStop > 0 then
   begin
-    Inc(mStart);
-  end;
-  if QuoteRun(Text, mStart) >= MultiQuotes then
-  begin
-    Position := mStart + MultiQuotes;
+    Position := mStop;
     MultiQuotes := 0;
   end
   else
@@ -508,31 +489,11 @@ begin
   end;
 end;
 
-function TTokenReader.BlankToLineEnd(APosition: Integer): Boolean;
-var
-  mIndex: Integer;
-begin
-  mIndex := APosition;
-  while (mIndex <= Length(Text)) and not IsBreak(mIndex) do
-  begin
-    if Text[mIndex] > ' ' then
-    begin
-      Exit(False);
-    end;
-    Inc(mIndex);
-  end;
-  Result := True;
-end;
-
 procedure TTokenReader.SkipString;
-var
-  mRun: Integer;
 begin
-  mRun := QuoteRun(Text, Position);
-  // ''' (oder mehr, ungerade) am Zeilenende öffnet einen mehrzeiligen String (Delphi 12).
-  if (mRun >= cMultiLineQuotes) and Odd(mRun) and BlankToLineEnd(Position + mRun) then
+  MultiQuotes := TTextChars.MultiLineQuotes(Text, Position);
+  if MultiQuotes > 0 then
   begin
-    MultiQuotes := mRun;
     SkipToLineEnd;
     Exit;
   end;

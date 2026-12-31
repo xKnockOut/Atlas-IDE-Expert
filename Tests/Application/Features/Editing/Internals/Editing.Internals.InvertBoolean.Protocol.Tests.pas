@@ -35,6 +35,15 @@ type
     procedure ActionFollowsSetting;
     [Test]
     procedure ReadsParameterModifiers;
+    /// <summary>Eine Klassenvariable bekommt ihren Startwert nie im Konstruktor der Instanz (#4531).</summary>
+    [Test]
+    procedure ClassVariableOnlyWarnsWithoutClassConstructor;
+    /// <summary>Mit class constructor steht der Startwert der Klassenvariablen dort und nur dort (#4531).</summary>
+    [Test]
+    procedure ClassVariableStartsInClassConstructor;
+    /// <summary>Bei „A, B: Boolean“ geht kein Startwert an der Deklaration: nur Hinweis (#4591).</summary>
+    [Test]
+    procedure VariableOfListOnlyWarns;
   end;
 
 implementation
@@ -64,6 +73,7 @@ const
   cPanelsFile = 'C:\P\Panels.pas';
   cMainFile = 'C:\P\Main.pas';
   cMainForm = 'C:\P\Main.dfm';
+  cSharedFile = 'C:\P\Shared.pas';
 
   cUnitPanels =
     'unit Panels;'#10 +                                                                // 0
@@ -129,6 +139,26 @@ const
     '    Log(''Hidden'');'#10 +
     'end;'#10 +
     'end.'#10;
+  cUnitShared =
+    'unit Shared;'#10 +                                                                // 0
+    'interface'#10 +                                                                   // 1
+    'type'#10 +                                                                        // 2
+    '  TPlain = class'#10 +                                                            // 3
+    '    class var Idle: Boolean;'#10 +                                                // 4
+    '    constructor Create;'#10 +                                                     // 5
+    '  end;'#10 +                                                                      // 6
+    '  TStarted = class'#10 +                                                          // 7
+    '    class var Asleep: Boolean;'#10 +                                              // 8
+    '    class constructor Prepare;'#10 +                                              // 9
+    '    constructor Create;'#10 +                                                     // 10
+    '  end;'#10 +                                                                      // 11
+    'var'#10 +                                                                         // 12
+    '  Left, Right: Boolean;'#10 +                                                     // 13
+    'implementation'#10 +                                                              // 14
+    'constructor TPlain.Create;'#10'begin'#10'  inherited Create;'#10'end;'#10 +
+    'class constructor TStarted.Prepare;'#10'begin'#10'  Log;'#10'end;'#10 +
+    'constructor TStarted.Create;'#10'begin'#10'  inherited Create;'#10'end;'#10 +
+    'end.'#10;
   cFormMain =
     'object Form1: TForm1'#10 +
     '  object Panel1: TFooPanel'#10 +
@@ -156,6 +186,10 @@ begin
   begin
     Result := cFormMain;
   end
+  else if SameText(AFileName, cSharedFile) then
+  begin
+    Result := cUnitShared;
+  end
   else
   begin
     Result := '';
@@ -166,7 +200,7 @@ function Context(const AIndex: ISymbolIndex): TInvertBooleanContext;
 begin
   Result := Default(TInvertBooleanContext);
   Result.Index := AIndex;
-  Result.Files := [cPanelsFile, cMainFile];
+  Result.Files := [cPanelsFile, cMainFile, cSharedFile];
   Result.Prefix := 'Not';
   Result.IncludeDfm := True;
   Result.ReadText :=
@@ -233,6 +267,7 @@ begin
   FIndex := TSymbolIndex.Create;
   FIndex.AddUnit(TIndexExtractor.ExtractText(cUnitPanels, cPanelsFile, nil));
   FIndex.AddUnit(TIndexExtractor.ExtractText(cUnitMain, cMainFile, nil));
+  FIndex.AddUnit(TIndexExtractor.ExtractText(cUnitShared, cSharedFile, nil));
 end;
 
 procedure TInvertBooleanProtocolTests.TearDown;
@@ -367,6 +402,41 @@ begin
   Assert.AreEqual('out', TInvertBooleanProtocol.ParameterModifier(cSignature, 3));
   Assert.AreEqual('', TInvertBooleanProtocol.ParameterModifier(cSignature, 4));
   Assert.AreEqual('', TInvertBooleanProtocol.ParameterModifier('procedure Run', 0));
+end;
+
+procedure TInvertBooleanProtocolTests.ClassVariableOnlyWarnsWithoutClassConstructor;
+var
+  mResults, mWarnings: TArray<string>;
+  mShared: string;
+begin
+  mResults := Run(FIndex, cSharedFile, TTextPosition.Create(4, 14), 'Busy', mWarnings);
+  mShared := FileText(mResults, 'Shared.pas');
+  Assert.Contains(mShared, 'class var Busy: Boolean;');
+  Assert.DoesNotContain(mShared, 'Busy := True');
+  Assert.Contains(string.Join(#10, mWarnings), 'Shared.pas, Zeile 5');
+end;
+
+procedure TInvertBooleanProtocolTests.ClassVariableStartsInClassConstructor;
+var
+  mResults, mWarnings: TArray<string>;
+  mShared: string;
+begin
+  mResults := Run(FIndex, cSharedFile, TTextPosition.Create(8, 14), 'Awake', mWarnings);
+  mShared := FileText(mResults, 'Shared.pas');
+  Assert.Contains(mShared, 'class constructor TStarted.Prepare;'#10'begin'#10'  Awake := True;'#10'  Log;'#10'end;');
+  Assert.Contains(mShared, 'constructor TStarted.Create;'#10'begin'#10'  inherited Create;'#10'end;');
+end;
+
+procedure TInvertBooleanProtocolTests.VariableOfListOnlyWarns;
+var
+  mResults, mWarnings: TArray<string>;
+begin
+  mResults := Run(FIndex, cSharedFile, TTextPosition.Create(13, 9), 'Wrong', mWarnings);
+  Assert.Contains(FileText(mResults, 'Shared.pas'), '  Left, Wrong: Boolean;');
+  Assert.Contains(string.Join(#10, mWarnings), 'Shared.pas, Zeile 14');
+  mResults := Run(FIndex, cSharedFile, TTextPosition.Create(13, 3), 'Wrong', mWarnings);
+  Assert.Contains(FileText(mResults, 'Shared.pas'), '  Wrong, Right: Boolean;');
+  Assert.Contains(string.Join(#10, mWarnings), 'Shared.pas, Zeile 14');
 end;
 
 initialization

@@ -1,8 +1,9 @@
-﻿/// <summary>Oberflächentexte des Features Code Insight auf Deutsch und Englisch.</summary>
+﻿/// <summary>Oberflächentexte zu Sitzung und Betrieb des Plugins auf Deutsch und Englisch.</summary>
 /// <remarks>
-/// Die Sprache bestimmt `TAtlasStrings.Language`; jeder Aufruf liest sie neu. Eigene Unit, damit ein neuer Text des
-/// Features nicht `Atlas.Plugin.Localization.Strings` ändert, die fast der ganze Kern verwendet; dort bleiben
-/// gemeinsame Texte.</remarks>
+/// Texte von Shell und Core zu Hänger, langsamem Start, Metrikbericht, Benachrichtigungen, Problemzähler, Sicherung,
+/// Protokollstörung und Serverabsturz. Die Sprache bestimmt `TAtlasStrings.Language`; jeder Aufruf liest sie neu.
+/// Eigene Unit, damit ein neuer Text nicht `Atlas.Plugin.Localization.Strings` ändert, die fast der ganze Kern
+/// verwendet; dort bleiben gemeinsame Texte.</remarks>
 unit Atlas.IDE.Base.Core.Session.Strings;
 
 interface

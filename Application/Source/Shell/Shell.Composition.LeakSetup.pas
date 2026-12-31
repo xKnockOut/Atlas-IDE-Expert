@@ -15,13 +15,13 @@ uses
   Atlas.Common.Leaks.Setup,
   Atlas.Common.JsonRpc.Contract.Commands,
   Adapters.Lsp.LeakSetupFiles,
-  Shell.Composition.Workspaces;
+  Core.Workspace.Registry;
 
 type
   /// <summary>Was der Befehl von der Komposition braucht.</summary>
   TShellLeakSetupServices = record
     Logger: ILogger;
-    Workspaces: TShellWorkspaceRegistry;
+    Workspaces: TCoreWorkspaceRegistry;
     /// <summary>Geöffnete Dokumente vor der Platte.</summary>
     ReadText: TLeakFilesReadText;
   end;
@@ -89,7 +89,7 @@ begin
 end;
 
 /// <summary>Arbeitsbereich mit der Projekt- oder Hauptdatei AFileName, sonst der zur Datei.</summary>
-function WorkspaceFor(const AWorkspaces: TShellWorkspaceRegistry; const AFileName: string): TCoreWorkspace;
+function WorkspaceFor(const AWorkspaces: TCoreWorkspaceRegistry; const AFileName: string): TCoreWorkspace;
 var
   mWorkspace: TCoreWorkspace;
   mProject: TProjectInfo;

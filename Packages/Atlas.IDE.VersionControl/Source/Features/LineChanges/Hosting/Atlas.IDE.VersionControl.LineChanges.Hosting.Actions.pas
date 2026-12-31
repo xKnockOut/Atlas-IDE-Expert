@@ -15,7 +15,9 @@ unit Atlas.IDE.VersionControl.LineChanges.Hosting.Actions;
 interface
 
 uses
-  Atlas.IDE.VersionControl.LineChanges.Hosting.Data;
+  Atlas.VersionControl.Repository.Contract,
+  Atlas.IDE.VersionControl.LineChanges.Contract.Watch,
+  Atlas.IDE.VersionControl.LineChanges.Hosting.Services;
 
 type
 {$SCOPEDENUMS ON}
@@ -30,7 +32,8 @@ type
   TAtlasLineActions = class
   private
     FServices: TAtlasLineChangesServices;
-    FData: TAtlasIdeLineChangesData;
+    /// <summary>Stand der beobachteten Datei.</summary>
+    FData: IAtlasLineWatch;
     /// <summary>Setzt den Block AChange zurück; meldet einen Fehler. False, wenn er im Puffer bleibt.</summary>
     function Revert(AChange: Integer): Boolean;
     /// <summary>Legt den Block AChange beiseite.</summary>
@@ -38,8 +41,8 @@ type
     /// <summary>Nimmt den Block AChange in den Staging-Bereich auf; meldet, wenn das nicht geht.</summary>
     procedure Stage(AChange: Integer);
   public
-    /// <summary>Befehle zum Stand AData über die Dienste AServices; AData gehört dem Aufrufer.</summary>
-    constructor Create(AData: TAtlasIdeLineChangesData; const AServices: TAtlasLineChangesServices);
+    /// <summary>Befehle zum Stand AData über die Dienste AServices.</summary>
+    constructor Create(const AData: IAtlasLineWatch; const AServices: TAtlasLineChangesServices);
     /// <summary>Gilt der Vergleich zum Text, der jetzt im Editor steht, und gibt es den Block AChange? Läuft der
     /// Vergleich noch oder gibt es keinen Block (-1), steht das in der Meldungsansicht.</summary>
     function Check(AChange: Integer): Boolean;
@@ -52,13 +55,15 @@ type
     procedure Run(AAction: TAtlasLineAction; AChange: Integer);
     /// <summary>Block an der Zeile ALine (0-basiert); -1 ohne oder wenn der Vergleich nicht mehr gilt.</summary>
     function ChangeAt(ALine: Integer): Integer;
+    /// <summary>Gehört „Block stagen“ in Menü und Befehlspalette? Nur mit Änderungsmarken (AMarks), eingeschalteter
+    /// Funktion (ASetting) und unter Git; SVN kennt keinen Staging-Bereich.</summary>
+    class function StageOffered(AMarks, ASetting: Boolean; AKind: TAtlasVcsKind): Boolean; static;
   end;
 
 implementation
 
 uses
   System.SysUtils,
-  Atlas.VersionControl.Repository.Contract,
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Editor.Contract,
   Atlas.Plugin.Editor.LineChanges,
@@ -91,7 +96,7 @@ end;
 
 { TAtlasLineActions }
 
-constructor TAtlasLineActions.Create(AData: TAtlasIdeLineChangesData; const AServices: TAtlasLineChangesServices);
+constructor TAtlasLineActions.Create(const AData: IAtlasLineWatch; const AServices: TAtlasLineChangesServices);
 begin
   inherited Create;
   FData := AData;
@@ -128,7 +133,7 @@ begin
   begin
     Result := Result + TAtlasLineActionList.Create(TAtlasLineAction.Stage);
   end;
-  if FData.Head.IsWorkingCopy and FServices.UnitCompare.Offers(FData.FileName) then
+  if FData.IsWorkingCopy and FServices.UnitCompare.Offers(FData.FileName) then
   begin
     Result := Result + TAtlasLineActionList.Create(TAtlasLineAction.CompareUnit);
   end;
@@ -183,7 +188,7 @@ end;
 
 procedure TAtlasLineActions.Shelve(AChange: Integer);
 begin
-  FServices.Shelf.Take(FData.FileName, FData.Head.Base,
+  FServices.Shelf.Take(FData.FileName, FData.Base,
     TAtlasHunkShelf.Capture(FData.Changes[AChange], FData.Lines, cContext),
     function: Boolean
     begin
@@ -193,13 +198,7 @@ end;
 
 procedure TAtlasLineActions.Stage(AChange: Integer);
 var
-  mServices: TAtlasLineChangesServices;
-  mData: TAtlasIdeLineChangesData;
-  mVcs: IAtlasVersionControl;
-  mFileName: string;
-  mDiff: TAtlasLineDiff;
-  mGen: Integer;
-  mOutcome: TAtlasStageOutcome;
+  mMessage: TProc<string>;
 begin
   if FData.Compared.InIndex(AChange) then
   begin
@@ -211,26 +210,12 @@ begin
     FServices.Message(TAtlasVcsLineChangesTexts.Text(TAtlasVcsLineChangesTextId.StageNotHere));
     Exit;
   end;
-  mServices := FServices;
-  mData := FData;
-  mVcs := FData.Vcs;
-  mFileName := FData.FileName;
-  mDiff := FData.Compared.Diff;
-  mGen := TAtlasIdeLineChangesData.Generation;
-  mOutcome := TAtlasStageOutcome.Failed;
-  if not mServices.Vcs.Run(
-    procedure
+  // Bis zur Antwort kann es dieses Objekt nicht mehr geben.
+  mMessage := FServices.Message;
+  if not FData.Stage(AChange,
+    procedure(AOutcome: TAtlasStageOutcome)
     begin
-      mOutcome := mServices.Staging.Stage(mVcs, mFileName, mDiff, AChange);
-    end,
-    procedure
-    begin
-      ReportStage(mOutcome, mServices.Message);
-      // Gleiche Generation: Der Stand lebt noch und gilt für dieselbe Datei.
-      if mGen = TAtlasIdeLineChangesData.Generation then
-      begin
-        mData.Head.Want;
-      end;
+      ReportStage(AOutcome, mMessage);
     end) then
   begin
     ReportStage(TAtlasStageOutcome.Failed, FServices.Message);
@@ -244,6 +229,11 @@ begin
   begin
     Result := TAtlasLineChanges.ChangeAt(FData.Changes, ALine, Length(FData.Lines));
   end;
+end;
+
+class function TAtlasLineActions.StageOffered(AMarks, ASetting: Boolean; AKind: TAtlasVcsKind): Boolean;
+begin
+  Result := AMarks and ASetting and (AKind = TAtlasVcsKind.Git);
 end;
 
 end.

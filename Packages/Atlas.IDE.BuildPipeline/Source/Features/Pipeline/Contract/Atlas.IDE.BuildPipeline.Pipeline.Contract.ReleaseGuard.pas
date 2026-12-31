@@ -194,6 +194,13 @@ type
     Tag: TAtlasVersionTagFunc;
   end;
 
+  /// <summary>Abfrage der Versionskonstanten beim laufenden Server.</summary>
+  IAtlasReleaseConstant = interface
+    ['{32C1B568-23BE-447B-B566-D0200E4C58E1}']
+    /// <summary>Abfrage über die jetzt laufende Sitzung; nil ohne Sitzung (dann ServerMissing).</summary>
+    function Lookup: TAtlasVersionConstantFunc;
+  end;
+
   TAtlasResolvedVersion = record
     Problem: TAtlasVersionProblem;
     /// <summary>Die Stellen der Version ("2.4.0"), '' bei einem Problem.</summary>

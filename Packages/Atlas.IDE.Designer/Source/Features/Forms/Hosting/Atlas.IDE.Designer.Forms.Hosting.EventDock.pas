@@ -23,6 +23,7 @@ uses
   Vcl.Forms,
   ToolsAPI,
   DesignIntf,
+  Atlas.IDE.Designer.Forms.Hosting.EventFrame,
   Atlas.ToolsApi.Windows.DockWindow;
 
 type
@@ -61,12 +62,15 @@ type
     function EditAction(Action: TEditAction): Boolean;
     /// <summary>Fenster bei der IDE anmelden (Desktop), noch ohne es anzulegen; AOnFrame: neuer Frame.</summary>
     class function NewHost(const AOnFrame: TProc<TCustomFrame>): TAtlasIdeDockWindow; static;
+    /// <summary>IDE-Thema samt Farbe der Fehler für AFrame.</summary>
+    class procedure ApplyTheme(AFrame: TAtlasEventFrame); static;
   end;
 
 implementation
 
 uses
-  Atlas.IDE.Designer.Forms.Hosting.EventFrame,
+  Vcl.Graphics,
+  Atlas.ToolsApi.Theme.Style,
   Atlas.IDE.Designer.Forms.Hosting.ViewTexts;
 
 { TAtlasEventDock }
@@ -78,6 +82,12 @@ begin
   mDock := TAtlasEventDock.Create;
   mDock.FOnFrame := AOnFrame;
   Result := TAtlasIdeDockWindow.Create(mDock, True);
+end;
+
+class procedure TAtlasEventDock.ApplyTheme(AFrame: TAtlasEventFrame);
+begin
+  TAtlasIdeDockWindow.ApplyIdeTheme(AFrame);
+  AFrame.ErrorColor := TColor(TAtlasIdeStyle.Colors.Error);
 end;
 
 function TAtlasEventDock.GetCaption: string;

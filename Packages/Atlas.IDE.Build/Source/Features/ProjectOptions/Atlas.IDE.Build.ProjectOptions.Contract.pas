@@ -1,8 +1,9 @@
 ﻿/// <summary>Vertrag des Fensters „Projektoptionen“ zwischen Kern und IDE-Seite: Tabelle, Ebenen, Schreibvertrag und
 /// Dienste.</summary>
 /// <remarks>
-/// Fenster „Projektoptionen“ (#525): Vertrag zwischen dem Kern (Atlas.IDE.Build.ProjectOptions.Providers.View: Antwort
-/// lesen, filtern, Texte der Zellen) und der IDE-Seite (Hosting). Die Tabelle kommt fertig vom Server
+/// Fenster „Projektoptionen“ (#525): Vertrag zwischen dem Kern (Atlas.IDE.Build.ProjectOptions.Providers.View liest die
+/// Antwort und baut die Argumente, Providers.Editing bearbeitet, #3875) und der IDE-Seite (Hosting). Filtern und die
+/// Texte der Zellen und Spalten rechnen die Records selbst. Die Tabelle kommt fertig vom Server
 /// (atlas.server.projectOptions): eine Zeile je Option, eine Spalte je Konfiguration und Plattform; das Plugin liest
 /// die Projektdateien nicht selbst.</remarks>
 unit Atlas.IDE.Build.ProjectOptions.Contract;
@@ -16,7 +17,23 @@ type
   {$SCOPEDENUMS ON}
   /// <summary>Gruppe einer Option, in der Reihenfolge der Anzeige.</summary>
   TAtlasProjectOptionGroup = (Compiler, Linker, SearchPaths, Defines, Output, VersionInfo, Other);
+
+  /// <summary>Art des Werts einer Option, bestimmt den Editor der Zelle.</summary>
+  TAtlasOptionValueKind = (Text, YesNo, Choice, List, Path);
+
+  /// <summary>Aktion auf einer Zelle: bearbeiten, auf die Basis verschieben, in alle Spalten übernehmen, auf den
+  /// geerbten Wert zurücksetzen, Wert aus dem anderen Projekt übernehmen.</summary>
+  TAtlasProjectOptionAction = (Edit, MoveToBase, CopyToAll, ResetToInherited, TakeFromOther);
   {$SCOPEDENUMS OFF}
+
+  /// <summary>Ebene, auf der eine Option gesetzt wird (#3875): Basis des Projekts oder Konfiguration, wahlweise mit
+  /// Plattform.</summary>
+  TAtlasProjectOptionSite = record
+    Project: string;
+    IsBase: Boolean;
+    Config: string;
+    Platform: string;
+  end;
 
   TAtlasProjectOptionColumn = record
     /// <summary>Pfad der Projektdatei; mit zwei Projekten im Vergleich unterscheidet er die Spalten.</summary>
@@ -26,6 +43,8 @@ type
     /// <summary>„Debug · Win32“, „Basis“.</summary>
     Caption: string;
     IsBase: Boolean;
+    /// <summary>Ebene, für die die Spalte steht.</summary>
+    function Site: TAtlasProjectOptionSite;
   end;
 
   TAtlasProjectOptionCell = record
@@ -92,15 +111,6 @@ type
     function Arguments(const AProjects: TArray<string>; AWithBase: Boolean): string;
   end;
 
-  /// <summary>Ebene, auf der eine Option gesetzt wird (#3875): Basis des Projekts oder Konfiguration, wahlweise mit
-  /// Plattform.</summary>
-  TAtlasProjectOptionSite = record
-    Project: string;
-    IsBase: Boolean;
-    Config: string;
-    Platform: string;
-  end;
-
   /// <summary>Eigener Wert der Option auf der Ebene; False = dort nicht eigen gesetzt.</summary>
   TAtlasOptionOwnValue = reference to function(const ASite: TAtlasProjectOptionSite; const AOption: string;
     out AValue: string): Boolean;
@@ -132,6 +142,58 @@ type
     function Assigned: Boolean;
   end;
 
+  /// <summary>Bearbeitungssitzung des Fensters: schreibt über den Vertrag und merkt sich, was ungespeichert ist. Nur im
+  /// Hauptthread.</summary>
+  IAtlasProjectOptionsSession = interface
+    ['{7D5E21B8-3A94-4C6F-B07D-E12F8A4C9D53}']
+    /// <summary>Vertrag gesetzt und Ebene im Projekt vorhanden?</summary>
+    function HasSite(const ASite: TAtlasProjectOptionSite): Boolean;
+    /// <summary>Ist die Option auf genau dieser Ebene eigen gesetzt (auch auf '')?</summary>
+    function IsOwn(const ASite: TAtlasProjectOptionSite; const AOption: string): Boolean;
+    /// <summary>Wert genau auf der Ebene setzen; False ohne Ebene oder wenn das Schreiben scheitert.</summary>
+    function SetValue(const ASite: TAtlasProjectOptionSite; const AOption, AValue: string): Boolean;
+    /// <summary>Eigenen Wert der Ebene entfernen; danach gilt der geerbte.</summary>
+    function ResetValue(const ASite: TAtlasProjectOptionSite; const AOption: string): Boolean;
+    /// <summary>Antwort des Servers mit den Werten aus der IDE für alle ungespeicherten Zellen.</summary>
+    function Overlay(const AView: TAtlasProjectOptionsView): TAtlasProjectOptionsView;
+    /// <summary>Gibt es ungespeicherte Änderungen?</summary>
+    function HasPending: Boolean;
+    /// <summary>Projekte mit ungespeicherten Änderungen, ohne Doppelte.</summary>
+    function PendingProjects: TArray<string>;
+    /// <summary>Jedes geänderte Projekt einmal speichern; Einträge gespeicherter Projekte kommen aus dem Journal.
+    /// </summary>
+    function Save: Boolean;
+    /// <summary>Journal rückwärts: Originalwert zurückschreiben bzw. neuen eigenen Wert entfernen; nur erfolgreich
+    /// zurückgeschriebene Einträge kommen aus dem Journal.</summary>
+    function Discard: Boolean;
+  end;
+
+  /// <summary>Bearbeiten der Zellen (#3875): Sitzungen, Werteart, Prüfung und Aktionen; umgesetzt in
+  /// Atlas.IDE.Build.ProjectOptions.Providers.Editing.</summary>
+  IAtlasProjectOptionsEditing = interface
+    ['{E08B4F16-92CD-4A37-85F1-6C3D70BE29A4}']
+    /// <summary>Neue Sitzung über den Schreibvertrag AStore, ohne ungespeicherte Änderungen.</summary>
+    function NewSession(const AStore: TAtlasProjectOptionsStore): IAtlasProjectOptionsSession;
+    /// <summary>Werteart der Option nach Name, Liste und dem Beispielwert ASample.</summary>
+    function KindOf(const AName: string; AIsList: Boolean; const ASample: string): TAtlasOptionValueKind;
+    /// <summary>Erlaubte Werte einer bekannten Aufzählung; leer, wenn die Option keine ist.</summary>
+    function Choices(const AName: string): TArray<string>;
+    /// <summary>Eingabe AText in der Form, in der sie gespeichert wird.</summary>
+    function Normalize(AKind: TAtlasOptionValueKind; const AText, AName: string): string;
+    /// <summary>Eingabe prüfen; leer ist immer gültig. Bei Fehler enthält AAllowed die erlaubten Werte, durch „; “
+    /// getrennt.</summary>
+    function Validate(AKind: TAtlasOptionValueKind; const AName, AText: string; out AAllowed: string): Boolean;
+    /// <summary>Angebotene Aktionen der Zelle; ohne Sitzung (ASession nil) nie „Zurücksetzen“.</summary>
+    function Available(const AView: TAtlasProjectOptionsView; ARow, AColumn: Integer;
+      const ASession: IAtlasProjectOptionsSession): TArray<TAtlasProjectOptionAction>;
+    /// <summary>True, wenn AAction unter AActions steht.</summary>
+    function Offers(const AActions: TArray<TAtlasProjectOptionAction>; AAction: TAtlasProjectOptionAction): Boolean;
+    /// <summary>Aktion ausführen; AValue nur für Edit (bereits normalisiert). False, wenn sie nicht angeboten ist oder
+    /// ein Schreibschritt scheitert.</summary>
+    function Apply(const ASession: IAtlasProjectOptionsSession; const AView: TAtlasProjectOptionsView;
+      ARow, AColumn: Integer; AAction: TAtlasProjectOptionAction; const AValue: string): Boolean;
+  end;
+
   /// <summary>Was die IDE-Seite von der Shell braucht; setzt die Shell.</summary>
   TAtlasProjectOptionsServices = record
     Logic: IAtlasProjectOptionsLogic;
@@ -141,6 +203,8 @@ type
     Message: TProc<string>;
     /// <summary>Schreibvertrag; nicht gesetzt = Bearbeiten aus.</summary>
     Store: TAtlasProjectOptionsStore;
+    /// <summary>Bearbeiten der Zellen; nil = Bearbeiten aus.</summary>
+    Editing: IAtlasProjectOptionsEditing;
   end;
 
 implementation
@@ -148,6 +212,20 @@ implementation
 const
   /// <summary>Trenner der Einträge einer Liste in der Anzeige.</summary>
   cListSeparator = '; ';
+
+{ TAtlasProjectOptionColumn }
+
+function TAtlasProjectOptionColumn.Site: TAtlasProjectOptionSite;
+begin
+  Result := Default(TAtlasProjectOptionSite);
+  Result.Project := Project;
+  Result.IsBase := IsBase;
+  if not IsBase then
+  begin
+    Result.Config := Config;
+    Result.Platform := Platform;
+  end;
+end;
 
 { TAtlasProjectOptionCell }
 

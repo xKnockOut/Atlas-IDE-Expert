@@ -1796,8 +1796,8 @@
     {
       "from": "Atlas.IDE.Modul.Shell.Sache",
       "to": "Atlas.IDE.Base.Delta.Contract.Sache",
-      "allowed": true,
-      "note": "8.1: Hosted-Feature von Base wie ein eigenes"
+      "allowed": false,
+      "note": "Hosted-Feature von Base sieht ein Modul nie; Vertrag in Base.Foundation"
     },
     {
       "from": "Atlas.IDE.Modul.Shell.Sache",
@@ -1874,14 +1874,14 @@
     {
       "from": "Atlas.IDE.Modul.Adapters.Sache",
       "to": "Atlas.IDE.Base.Delta.Contract.Sache",
-      "allowed": true,
-      "note": "8.1: Hosted-Feature von Base wie ein eigenes"
+      "allowed": false,
+      "note": "Hosted-Feature von Base sieht ein Modul nie; Vertrag in Base.Foundation"
     },
     {
       "from": "Atlas.IDE.Modul.Adapters.Sache",
       "to": "Atlas.IDE.Base.Delta.Sache",
-      "allowed": true,
-      "note": "8.1: Host-Adapters erzeugen öffentliche Newables aus dem Root"
+      "allowed": false,
+      "note": "Hosted-Feature von Base sieht ein Modul nie; Vertrag in Base.Foundation"
     },
     {
       "from": "Atlas.IDE.Modul.Adapters.Sache",
@@ -3398,8 +3398,8 @@
     {
       "from": "Atlas.IDE.Modul.Shell.Sache",
       "to": "Atlas.IDE.Base.Delta.Contract.Sache",
-      "allowed": true,
-      "note": "Hosted-Feature von Base aus einem Fachcode-Package"
+      "allowed": false,
+      "note": "Hosted-Feature von Base sieht ein Modul nie; Vertrag in Base.Foundation"
     },
     {
       "from": "Atlas.IDE.Modul.Shell.Sache",
@@ -3416,14 +3416,14 @@
     {
       "from": "Atlas.IDE.Modul.Adapters.Sache",
       "to": "Atlas.IDE.Base.Delta.Contract.Sache",
-      "allowed": true,
-      "note": "Hosted-Feature von Base aus einem Fachcode-Package"
+      "allowed": false,
+      "note": "Hosted-Feature von Base sieht ein Modul nie; Vertrag in Base.Foundation"
     },
     {
       "from": "Atlas.IDE.Modul.Adapters.Sache",
       "to": "Atlas.IDE.Base.Delta.Sache",
-      "allowed": true,
-      "note": "8.1: Host-Adapters erzeugen öffentliche Newables aus dem Root"
+      "allowed": false,
+      "note": "Hosted-Feature von Base sieht ein Modul nie; Vertrag in Base.Foundation"
     },
     {
       "from": "Atlas.IDE.Modul.Adapters.Sache",
@@ -4384,6 +4384,54 @@
       "to": "Vcl.Forms",
       "allowed": true,
       "note": "6.1: Hosting immer"
+    },
+    {
+      "from": "Atlas.IDE.Modul.Shell.Sache",
+      "to": "Atlas.IDE.Base.Delta.Providers.Sache",
+      "allowed": false,
+      "note": "Hosted-Feature von Base sieht ein Modul nie; Vertrag in Base.Foundation"
+    },
+    {
+      "from": "Atlas.IDE.Modul.Shell.Sache",
+      "to": "Atlas.IDE.Base.Delta.Adapters.Sache",
+      "allowed": false,
+      "note": "Hosted-Feature von Base sieht ein Modul nie; Vertrag in Base.Foundation"
+    },
+    {
+      "from": "Atlas.IDE.Modul.Shell.Sache",
+      "to": "Atlas.IDE.Base.Delta.Composition.Sache",
+      "allowed": false,
+      "note": "Hosted-Feature von Base sieht ein Modul nie; Vertrag in Base.Foundation"
+    },
+    {
+      "from": "Atlas.IDE.Modul.Shell.Sache",
+      "to": "Atlas.IDE.Base.Delta.Hosting.Sache",
+      "allowed": false,
+      "note": "Hosted-Feature von Base sieht ein Modul nie; Vertrag in Base.Foundation"
+    },
+    {
+      "from": "Atlas.IDE.Modul.Adapters.Sache",
+      "to": "Atlas.IDE.Base.Delta.Providers.Sache",
+      "allowed": false,
+      "note": "Hosted-Feature von Base sieht ein Modul nie; Vertrag in Base.Foundation"
+    },
+    {
+      "from": "Atlas.IDE.Modul.Adapters.Sache",
+      "to": "Atlas.IDE.Base.Delta.Adapters.Sache",
+      "allowed": false,
+      "note": "Hosted-Feature von Base sieht ein Modul nie; Vertrag in Base.Foundation"
+    },
+    {
+      "from": "Atlas.IDE.Modul.Adapters.Sache",
+      "to": "Atlas.IDE.Base.Delta.Composition.Sache",
+      "allowed": false,
+      "note": "Hosted-Feature von Base sieht ein Modul nie; Vertrag in Base.Foundation"
+    },
+    {
+      "from": "Atlas.IDE.Modul.Adapters.Sache",
+      "to": "Atlas.IDE.Base.Delta.Hosting.Sache",
+      "allowed": false,
+      "note": "Hosted-Feature von Base sieht ein Modul nie; Vertrag in Base.Foundation"
     }
   ]
 }

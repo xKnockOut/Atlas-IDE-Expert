@@ -35,6 +35,8 @@ type
     procedure KeepsGroupingAndReadsOlderStates;
     [Test]
     procedure KeepsParentOfSplitSubsystem;
+    [Test]
+    procedure UnreadableNumbersAreAnErrorNotAnException;
   end;
 
 /// <summary>Units der Berichtstests: drei Namensräume, ein Zyklus über implementation in Data.</summary>
@@ -291,6 +293,20 @@ begin
     end;
   end;
   Assert.IsTrue(mFound);
+end;
+
+procedure TArchitectureSnapshotTests.UnreadableNumbersAreAnErrorNotAnException;
+var
+  mRead: TArchitectureSnapshot;
+  mError: string;
+begin
+  Assert.IsFalse(TArchitectureSnapshots.Parse('{"format": 1.5, "units": []}', mRead, mError));
+  Assert.AreNotEqual('', mError, 'gebrochene Formatnummer');
+  Assert.IsFalse(TArchitectureSnapshots.Parse('{"format": 99999999999, "units": []}', mRead, mError));
+  Assert.AreNotEqual('', mError, 'zu große Formatnummer');
+  Assert.IsFalse(TArchitectureSnapshots.Parse(
+    '{"format": 1, "units": [{"name": "A", "subsystem": -1}], "edges": [[0, 99999999999, "i"]]}', mRead, mError));
+  Assert.IsTrue(mError.Contains('99999999999'), mError);
 end;
 
 initialization

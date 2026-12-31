@@ -63,6 +63,7 @@ uses
   Shell.Mcp.Services,
   Shell.Mcp.Startup,
   Shell.Mcp.ServerSetup,
+  Core.BackgroundLoading,
   Shell.Mcp.Loading,
   Atlas.Text.LogMarks,
   Atlas.Common.Localization.Texts,
@@ -94,7 +95,7 @@ begin
     end;
 end;
 
-/// <summary>Lädt die Projektgruppe mit den globalen Einstellungen (im Thread von TMcpLoading).</summary>
+/// <summary>Lädt die Projektgruppe mit den globalen Einstellungen (im Thread von TCoreBackgroundLoading).</summary>
 function GroupLoadOf(AGroup: TCoreWorkspaceGroup; const AGlobalSettings: string): TProc;
 var
   mGlobalSettings: string;
@@ -118,18 +119,18 @@ end;
 
 /// <summary>Vor jedem Werkzeugaufruf: warten, bis die Gruppe geladen ist, sonst „wird noch geladen“ (#3099).
 /// </summary>
-function EnsureLoadedOf(ALoading: TMcpLoading): TMcpBeforeToolCall;
+function EnsureLoadedOf(ALoading: TCoreBackgroundLoading): TMcpBeforeToolCall;
 begin
   Result :=
     procedure(const AName: string; AWantsProgress: Boolean)
     begin
-      ALoading.EnsureFor(AName, AWantsProgress, TJsonRpcCurrentRequest.Token);
+      TMcpLoadGate.EnsureFor(ALoading, AName, AWantsProgress, TJsonRpcCurrentRequest.Token);
     end;
 end;
 
 /// <summary>Name aus clientInfo für „Prozesse am Projekt“ und Absturzfälle (#1883). Die Gruppe bekommt ihn über
 /// ALoading erst nach dem Laden (#3099).</summary>
-function ClientInfoOf(ALoading: TMcpLoading; ACrashCases: TCoreCrashCases): TProc<string>;
+function ClientInfoOf(ALoading: TCoreBackgroundLoading; ACrashCases: TCoreCrashCases): TProc<string>;
 begin
   Result :=
     procedure(AClient: string)
@@ -235,9 +236,9 @@ end;
 /// <summary>Laden der Gruppe, mit index.projectGroup auch der übrigen Projekte; im Hintergrund (#3099), damit
 /// initialize nicht auf die Projekte wartet.</summary>
 function NewLoading(const AServices: TMcpServices; const AGlobalSettings: string; const ALogger: ILogger):
-  TMcpLoading;
+  TCoreBackgroundLoading;
 begin
-  Result := TMcpLoading.Create(GroupLoadOf(AServices.Group, AGlobalSettings), GroupClientOf(AServices.Group),
+  Result := TCoreBackgroundLoading.Create(GroupLoadOf(AServices.Group, AGlobalSettings), GroupClientOf(AServices.Group),
     ALogger);
 end;
 
@@ -258,7 +259,7 @@ end;
 
 /// <summary>Umgebung des Dienstes: wartet vor Werkzeugaufrufen auf ALoading und gibt den Namen des Clients weiter.
 /// </summary>
-function HostOf(const AServices: TMcpServices; ARestricted: Boolean; ALoading: TMcpLoading;
+function HostOf(const AServices: TMcpServices; ARestricted: Boolean; ALoading: TCoreBackgroundLoading;
   ACrashCases: TCoreCrashCases; const ALogger: ILogger): TMcpHost;
 begin
   Result := ServerHost(AServices, ARestricted, ALogger, EnsureLoadedOf(ALoading));
@@ -293,7 +294,7 @@ var
   mDispatcher: TJsonRpcDispatcher;
   mConnection: TJsonRpcConnection;
   mCrashCases: TCoreCrashCases;
-  mLoading: TMcpLoading;
+  mLoading: TCoreBackgroundLoading;
 begin
   mServices := TMcpServices.Create(RootOf(AOptions), ALogger);
   mGlobalSettings := GlobalSettingsOf(mServices.Root, ALogger);

@@ -641,6 +641,8 @@ class procedure TCrashCases.RedactValue(const AValue: TJSONValue);
 var
   mIndex: Integer;
   mArray: TJSONArray;
+  mItem: TJSONValue;
+  mItems: TArray<TJSONValue>;
 begin
   if AValue is TJSONObject then
   begin
@@ -652,9 +654,24 @@ begin
   else if AValue is TJSONArray then
   begin
     mArray := TJSONArray(AValue);
-    for mIndex := 0 to mArray.Count - 1 do
+    // Texte lassen sich nicht an Ort und Stelle ändern: alle herausnehmen und bereinigt wieder anhängen.
+    SetLength(mItems, mArray.Count);
+    for mIndex := High(mItems) downto 0 do
     begin
-      RedactValue(mArray.Items[mIndex]);
+      mItems[mIndex] := mArray.Remove(mIndex);
+    end;
+    for mItem in mItems do
+    begin
+      if (mItem is TJSONString) and not (mItem is TJSONNumber) then
+      begin
+        mArray.Add(WithoutUserInfo(mItem.Value));
+        mItem.Free;
+      end
+      else
+      begin
+        RedactValue(mItem);
+        mArray.AddElement(mItem);
+      end;
     end;
   end;
 end;

@@ -10,9 +10,10 @@
 ///   neue Meldungen springen zur Fundstelle.
 /// - Schrittübersicht (#2302): darunter eine Zeile je Schritt des Ablaufs (Zeichen, Name, Kurztext, Dauer), bei Befund
 ///   oder Abbruch offen, sonst eingeklappt unter einer Kopfzeile; Zeilen mit Fundstelle springen dorthin. Bricht ein
-///   Teilnehmer den Build vor dem Compile ab, hängt der Wächter (TAtlasIdeBuildStepsWatcher) die Zeilen unter die
-///   Meldung von Base („Compile abgebrochen – …“, nennt den Teilnehmer). Die Meldungen des letzten Builds je Projekt
-///   merkt sich Base (Atlas.Plugin.Build.LastMessages, #1455). Nur im Hauptthread.</remarks>
+///   Teilnehmer den Build vor dem Compile ab, hängt der Teilnehmer aus
+///   Atlas.IDE.BuildPipeline.Pipeline.Adapters.StepOverview die Zeilen über ReportCancelled unter die Meldung von Base
+///   („Compile abgebrochen – …“, nennt den Teilnehmer). Die Meldungen des letzten Builds je Projekt merkt sich Base
+///   (Atlas.Plugin.Build.LastMessages, #1455). Nur im Hauptthread.</remarks>
 unit Atlas.IDE.BuildPipeline.Pipeline.Hosting.Summary;
 
 interface
@@ -20,16 +21,12 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.Build.Messages,
-  Atlas.Plugin.Build.Events,
+  Atlas.Plugin.Build.Contract,
   Atlas.Plugin.Build.Verdict,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.Compare,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.StepOverview;
 
 type
-  /// <summary>Ansicht des Ablaufs nach einem Abbruch von AProject; die Shell baut sie aus den Schritten der
-  /// Ereignisse (Logik entscheidet).</summary>
-  TAtlasStepViewOfFunc = reference to function(const AProject: TAtlasCompileProject): TAtlasStepView;
-
   TAtlasIdeBuildSummary = class
   public const
     cMessageGroup = 'Atlas';
@@ -46,23 +43,10 @@ type
     class procedure ReportCancelled(const AView: TAtlasStepView); static;
   end;
 
-  /// <summary>Teilnehmer, der nach einem Abbruch vor dem Compile den Ablauf zeigt (#2302). Er reiht die Ausgabe in
-  /// den Hauptthread ein: Base schreibt seine Meldung nach dem Ereignis.</summary>
-  TAtlasIdeBuildStepsWatcher = class(TAtlasCompileParticipant)
-  private
-    FViewOf: TAtlasStepViewOfFunc;
-  public
-    /// <summary>AViewOf liefert die Ansicht der Schritte zu einem Projekt.</summary>
-    constructor Create(const AViewOf: TAtlasStepViewOfFunc);
-    procedure CompileCancelled(const AProject: TAtlasCompileProject; const AReason: string); override;
-  end;
-
 implementation
 
 uses
   ToolsAPI,
-  Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.Compare,
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.Steps,
@@ -230,32 +214,6 @@ begin
     Exit;
   end;
   AddSteps(mMessages, AtlasGroup(mMessages), AView);
-end;
-
-{ TAtlasIdeBuildStepsWatcher }
-
-constructor TAtlasIdeBuildStepsWatcher.Create(const AViewOf: TAtlasStepViewOfFunc);
-begin
-  inherited Create;
-  FViewOf := AViewOf;
-end;
-
-procedure TAtlasIdeBuildStepsWatcher.CompileCancelled(const AProject: TAtlasCompileProject;
-  const AReason: string);
-var
-  mView: TAtlasStepView;
-begin
-  mView := FViewOf(AProject);
-  if not mView.Shown then
-  begin
-    Exit;
-  end;
-  // Base schreibt seine Meldung nach dem Ereignis; der Ablauf gehört darunter.
-  TAtlasMainThread.ForceQueue(TAtlasFeature.Build,
-    procedure
-    begin
-      TAtlasIdeBuildSummary.ReportCancelled(mView);
-    end);
 end;
 
 end.

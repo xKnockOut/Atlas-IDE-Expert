@@ -4,9 +4,9 @@
 /// Beiträge der Module einsammeln (#1455, Regel 2 und 4): Base fragt die
 /// Registry bei Bedarf nach allen bereitgestellten Quellen, statt sie einmal
 /// beim Start zu lesen. So erscheinen und verschwinden Befehle, Menüeinträge
-/// und Hörer mit ihrem Modul. Ein Fehler in einem Beitrag hält die übrigen nicht
-/// an; ApplySettings, ThemeChanged, FileSaved und BeforeCodeEdits liefern die
-/// Fehler als „Interface: Klasse: Meldung“.
+/// und Hörer mit ihrem Modul. Bei EditorViewActivated, ApplySettings,
+/// ThemeChanged, FileSaved und BeforeCodeEdits hält ein Fehler in einem Beitrag
+/// die übrigen nicht an; sie liefern die Fehler als „Interface: Klasse: Meldung“.
 /// Es zählen nur Beiträge laufender Module (IsActive): Ein über seinen
 /// Schalter gestopptes Modul (#1454) bleibt angemeldet, zeigt aber keine
 /// Befehle, Menüeinträge und Tasten mehr und hört nichts. Beiträge ohne

@@ -381,15 +381,15 @@ begin
     Copy(AText, AStatement.StartOffset + 1, MaxInt);
 end;
 
-/// <summary>Typ des einzelnen Terms ATerm: deklarierter Typ eines Bezeichners der Datei bzw. Typ des Literals.
-/// </summary>
-function TermType(const AText: string; ATree: TSyntaxTree; const ATerm: TPascalToken): string;
+/// <summary>Typ des einzelnen Terms ATerm: deklarierter Typ eines Bezeichners der Datei bzw. Typ des Literals,
+/// mit ANegative hinter einem Minus.</summary>
+function TermType(const AText: string; ATree: TSyntaxTree; const ATerm: TPascalToken; ANegative: Boolean): string;
 var
   mDeclared: TDeclaredTypes;
 begin
   if ATerm.Kind <> TPascalTokenKind.Identifier then
   begin
-    Exit(TDeclareUnknown.LiteralType(ATerm));
+    Exit(TDeclareUnknown.LiteralType(ATerm, ANegative));
   end;
   mDeclared := TDeclaredTypes.Create(ATree, AText);
   try
@@ -423,7 +423,7 @@ begin
   end;
   if (Result = '') and (mTermFirst >= 0) and (mTermFirst = mTermLast) then
   begin
-    Result := TermType(AText, ATree, mTokens[mTermFirst]);
+    Result := TermType(AText, ATree, mTokens[mTermFirst], (mTermFirst > mFirst) and mTokens[mFirst].IsSymbol('-'));
   end;
 end;
 

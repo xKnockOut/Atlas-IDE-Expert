@@ -382,7 +382,7 @@ begin
   SetLength(Result, mCount);
 end;
 
-/// <summary>Pfade APaths in Kleinschreibung als Menge; der Aufrufer gibt sie frei.</summary>
+/// <summary>Schlüssel (TPathKeys.KeyOf) der Pfade APaths als Menge; der Aufrufer gibt sie frei.</summary>
 function PathSet(const APaths: TArray<string>): TDictionary<string, Boolean>;
 var
   mPath: string;

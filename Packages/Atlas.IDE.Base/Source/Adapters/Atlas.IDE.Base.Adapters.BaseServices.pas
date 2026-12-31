@@ -3,8 +3,8 @@
 /// <remarks>
 /// Dienste des CodeInsight-Managers für die Editor-Funktionen (#2935): Probleme an einer Stelle (IAtlasProblemsAt,
 /// Atlas.IDE.Base.Foundation.Problems) und der Sprung zur Definition (IAtlasDefinitionJump,
-/// Atlas.IDE.Base.Foundation.CodeInsight). Composition.HostAdapters legt sie an und meldet sie in der Registry an;
-/// der Manager nimmt die Anmeldungen vor seinem Abbau zurück.</remarks>
+/// Atlas.IDE.Base.Foundation.CodeInsight). Atlas.IDE.Base.Shell.Composition.EditorServices legt sie an und
+/// meldet sie in der Registry an; der Manager nimmt die Anmeldungen vor seinem Abbau zurück.</remarks>
 unit Atlas.IDE.Base.Adapters.BaseServices;
 
 interface

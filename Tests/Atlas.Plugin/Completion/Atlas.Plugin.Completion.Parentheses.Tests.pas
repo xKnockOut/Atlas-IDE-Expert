@@ -24,6 +24,10 @@ type
     /// <summary>#472: "(" hinter einem Bezeichner löst „Methode anlegen“ aus, hinter Schlüsselwörtern nicht.</summary>
     [Test]
     procedure CallOpenedAfterIdentifier;
+    /// <summary>Nur „)“ direkt vor der automatischen Klammer überspringt sie, nicht davor oder dahinter
+    /// (#4580).</summary>
+    [Test]
+    procedure OnlySkipsWhenTypedDirectlyBefore;
   end;
 
   [TestFixture]
@@ -59,7 +63,7 @@ var
 begin
   // "  List.Add(|)": automatische ")" an Index 11.
   mParen := TAtlasAutoParen.Start(5, 11, '  List.Add()');
-  mParen.Update('  List.Add())', mRemoveAt);
+  mParen.Update('  List.Add())', 12, mRemoveAt);
   Assert.AreEqual(12, mRemoveAt);
   Assert.IsFalse(mParen.Active);
 end;
@@ -74,12 +78,12 @@ begin
   mLine := '  List.Add()';
   // "X" tippen: Klammer wandert mit.
   Insert('X', mLine, 12);
-  mParen.Update(mLine, mRemoveAt);
+  mParen.Update(mLine, 12, mRemoveAt);
   Assert.AreEqual(-1, mRemoveAt);
   Assert.AreEqual(12, mParen.Close);
   // ")" hinter X: die automatische fällt weg.
   Insert(')', mLine, 13);
-  mParen.Update(mLine, mRemoveAt);
+  mParen.Update(mLine, 13, mRemoveAt);
   Assert.AreEqual(13, mRemoveAt);
 end;
 
@@ -90,11 +94,11 @@ var
 begin
   mParen := TAtlasAutoParen.Start(5, 11, '  List.Add()');
   // Einrückung vorn erweitert.
-  mParen.Update('   List.Add()', mRemoveAt);
+  mParen.Update('   List.Add()', 1, mRemoveAt);
   Assert.AreEqual(12, mParen.Close);
   Assert.IsTrue(mParen.Active);
   // Und wieder entfernt.
-  mParen.Update('  List.Add()', mRemoveAt);
+  mParen.Update('  List.Add()', 0, mRemoveAt);
   Assert.AreEqual(11, mParen.Close);
   Assert.AreEqual(-1, mRemoveAt);
 end;
@@ -105,10 +109,10 @@ var
   mRemoveAt: Integer;
 begin
   mParen := TAtlasAutoParen.Start(5, 11, '  List.Add()');
-  mParen.Update('  List.Add(', mRemoveAt);
+  mParen.Update('  List.Add(', 11, mRemoveAt);
   Assert.IsFalse(mParen.Active, 'automatische Klammer gelöscht');
   mParen := TAtlasAutoParen.Start(5, 11, '  List.Add()');
-  mParen.Update('  Other.Call(1, 2)', mRemoveAt);
+  mParen.Update('  Other.Call(1, 2)', 18, mRemoveAt);
   Assert.IsFalse(mParen.Active, 'Zeile ersetzt');
   Assert.AreEqual(-1, mRemoveAt);
 end;
@@ -143,6 +147,24 @@ begin
   Assert.AreEqual('', TAtlasPreview.RestOf('AddStrings', 'Add', ');'), 'würde Text verdecken');
   Assert.AreEqual('', TAtlasPreview.RestOf('Count', 'Add', ''), 'passt nicht');
   Assert.AreEqual('', TAtlasPreview.RestOf('Add', 'Add', ''), 'schon vollständig');
+end;
+
+procedure TAtlasParenthesesTests.OnlySkipsWhenTypedDirectlyBefore;
+var
+  mParen: TAtlasAutoParen;
+  mRemoveAt: Integer;
+begin
+  // „Add((A|))“: ")" vor einer eigenen Klammer; die automatische (letzte) wandert nur mit.
+  mParen := TAtlasAutoParen.Start(5, 9, '  Add((A))');
+  mParen.Update('  Add((A)))', 9, mRemoveAt);
+  Assert.AreEqual(-1, mRemoveAt);
+  Assert.IsTrue(mParen.Active);
+  Assert.AreEqual(10, mParen.Close);
+  // Hinter der automatischen getippt: bleibt.
+  mParen := TAtlasAutoParen.Start(5, 6, '  Add()');
+  mParen.Update('  Add())', 8, mRemoveAt);
+  Assert.AreEqual(-1, mRemoveAt);
+  Assert.AreEqual(6, mParen.Close);
 end;
 
 initialization

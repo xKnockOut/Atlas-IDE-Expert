@@ -88,6 +88,9 @@ type
     /// <summary>Liest Buchstaben (ALetters) bzw. Ziffern ab Position.</summary>
     function ReadLetters: string;
     function ReadDigits: string;
+    /// <summary>Liest die Priorität ab Position: Ziffern, denen Leerraum, ":" oder das Ende folgt. Sonst '' und
+    /// Position bleibt ("3D-Ansicht", "2024-10-01").</summary>
+    function ReadPriority: string;
     /// <summary>Wert einer Option: in ' oder " bis zum gleichen Zeichen, sonst bis ":" oder zur nächsten Option.
     /// </summary>
     function ReadOptionValue: string;
@@ -132,6 +135,19 @@ begin
     Inc(Position);
   end;
   Result := Copy(Text, mStart, Position - mStart);
+end;
+
+function TTodoBodyReader.ReadPriority: string;
+var
+  mStart: Integer;
+begin
+  mStart := Position;
+  Result := ReadDigits;
+  if not AtEnd and not IsSpace(Current) and (Current <> ':') then
+  begin
+    Position := mStart;
+    Result := '';
+  end;
 end;
 
 function TTodoBodyReader.ReadOptionValue: string;
@@ -265,7 +281,7 @@ begin
     Exit;
   end;
   mReader.SkipSpaces;
-  mPriority := mReader.ReadDigits;
+  mPriority := mReader.ReadPriority;
   if mPriority <> '' then
   begin
     AEntry.Priority := StrToIntDef(mPriority, 0);

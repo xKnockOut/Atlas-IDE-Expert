@@ -31,6 +31,7 @@ uses
   Vcl.Controls,
   Vcl.ExtCtrls,
   DesignIntf,
+  Atlas.IDE.Designer.Forms.Hosting.LifeMark,
   Atlas.IDE.Designer.Forms.Hosting.Snapshot,
   Atlas.IDE.Designer.Forms.Hosting.Tool;
 
@@ -60,9 +61,9 @@ type
     end;
   public const
     cShowMilliseconds = 8000;
-  private class var
-    FCurrent: TAtlasIdeDefaultSizes;
   private
+    /// <summary>Endet mit dem Werkzeug; danach tut Eingereihtes nichts mehr.</summary>
+    FLife: IAtlasLifeMark;
     FSnapshot: TAtlasDesignerSnapshot;
     FTimer: TTimer;
     FNotification: TNotification;
@@ -106,8 +107,6 @@ uses
   ToolsAPI,
   Vcl.Forms,
   Atlas.IDE.Designer.Forms.Contract.DefaultSizes,
-  Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.IDE.Designer.Forms.Hosting.Settings,
   Atlas.IDE.Designer.Forms.Hosting.Texts,
   Atlas.IDE.Designer.Forms.Hosting.Access,
@@ -261,6 +260,7 @@ end;
 constructor TAtlasIdeDefaultSizes.Create(const AOnMessage: TProc<string>);
 begin
   inherited Create(AOnMessage);
+  FLife := TAtlasLifeMark.Create;
   FSnapshot := TAtlasDesignerSnapshot.Create(nil);
   FClassSizes := TDictionary<TClass, TSize>.Create;
   FTimer := TTimer.Create(nil);
@@ -271,14 +271,13 @@ begin
   FNotification.FOwner := Self;
   FNotificationRef := FNotification;
   RegisterDesignNotification(FNotificationRef);
-  FCurrent := Self;
 end;
 
 destructor TAtlasIdeDefaultSizes.Destroy;
 begin
-  if FCurrent = Self then
+  if FLife <> nil then
   begin
-    FCurrent := nil;
+    FLife.Finish;
   end;
   if FNotification <> nil then
   begin
@@ -306,7 +305,6 @@ end;
 procedure TAtlasIdeDefaultSizes.Inserted(AItem: TPersistent);
 var
   mSettings: TAtlasDesignerValues;
-  mOwner: TAtlasIdeDefaultSizes;
   mRoot: TComponent;
   mName: string;
 begin
@@ -317,20 +315,12 @@ begin
     Exit;
   end;
   // Erst nach dem laufenden Ereignis: Dann hat der Designer Lage und Größe gesetzt.
-  mOwner := Self;
   mRoot := TControl(AItem).Owner;
   mName := TControl(AItem).Name;
-  TAtlasMainThread.ForceQueue(TAtlasFeature.DesignerBar,
+  TAtlasLifeMark.Later(FLife,
     procedure
     begin
-      if FCurrent = mOwner then
-      begin
-        TAtlasGuard.Run(TAtlasFeature.DesignerBar,
-          procedure
-          begin
-            mOwner.ApplyInserted(mRoot, mName);
-          end);
-      end;
+      ApplyInserted(mRoot, mName);
     end);
 end;
 

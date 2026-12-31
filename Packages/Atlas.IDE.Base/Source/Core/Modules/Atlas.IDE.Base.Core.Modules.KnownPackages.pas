@@ -1,7 +1,6 @@
 ﻿/// <summary>Prüfung der Module unter „Known Packages“ der IDE, ohne VCL und Open Tools API.</summary>
 /// <remarks>
-/// Module unter „Known Packages“ der IDE (es kam vor, dass dort über Nacht nur
-/// noch Base stand und alle Module fehlten), ohne VCL und Open Tools API:
+/// Module unter „Known Packages“ der IDE; fehlt eines dort, lädt die IDE es nicht:
 /// - Modul-BPL: Atlas.IDE.&lt;Name&gt;&lt;Endung&gt;.bpl im Ordner von Base mit derselben
 ///   Versionsendung wie Base. Base selbst, die aufgelösten Verträge
 ///   (Atlas.IDE.Contracts) und das Plugin aus 1.x (Atlas.IDE.Expert) zählen

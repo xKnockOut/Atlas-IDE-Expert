@@ -7,7 +7,8 @@
 /// (UTF-8 mit/ohne BOM, ANSI; CRLF/LF).
 /// Erkennung: BOM zuerst (UTF-8, UTF-16 LE/BE); ohne BOM gültiges UTF-8 als
 /// UTF-8 ohne BOM (reines ASCII ebenso), sonst ANSI. Zeilenenden: nur CRLF,
-/// nur LF, nur CR, gemischt oder keine. Die Prüfungen kommen aus
+/// nur LF, nur CR, gemischt oder keine. ANSI meint die Codepage aus atlas.json
+/// (TAtlasEncodingDefault), die der Aufrufer nennt; 0 oder 65001 = die des Systems. Die Prüfungen kommen aus
 /// Atlas.Text.Encoding und Atlas.Text.Lines.
 /// </remarks>
 unit Atlas.Plugin.Files.Format;
@@ -42,20 +43,21 @@ type
     class function LineBreakOf(const AText: string): TAtlasLineBreak; static;
     /// <summary>True, wenn ABytes ab AStart gültiges UTF-8 sind.</summary>
     class function IsUtf8(const ABytes: TBytes; AStart: Integer): Boolean; static;
-    /// <summary>Text der Bytes nach AEncoding, ohne BOM.</summary>
-    class function Decode(const ABytes: TBytes; AEncoding: TAtlasFileEncoding): string; static;
+    /// <summary>Text der Bytes nach AEncoding, ohne BOM; ANSI in ACodePage.</summary>
+    class function Decode(const ABytes: TBytes; AEncoding: TAtlasFileEncoding; ACodePage: Integer): string; static;
     /// <summary>Bytes für AText im Format ATarget: Zeilenenden vereinheitlicht (None, Mixed: unverändert),
-    /// BOM nach Kodierung.</summary>
-    class function Encode(const AText: string; const ATarget: TAtlasFileFormat): TBytes; static;
-    /// <summary>ABytes in ATarget umwandeln; Kodierung und Zeilenenden der Quelle werden erkannt.</summary>
-    class function Convert(const ABytes: TBytes; const ATarget: TAtlasFileFormat): TBytes; static;
+    /// BOM nach Kodierung, ANSI in ACodePage.</summary>
+    class function Encode(const AText: string; const ATarget: TAtlasFileFormat; ACodePage: Integer): TBytes; static;
+    /// <summary>ABytes in ATarget umwandeln; Kodierung und Zeilenenden der Quelle werden erkannt, ANSI ist beide
+    /// Male ACodePage.</summary>
+    class function Convert(const ABytes: TBytes; const ATarget: TAtlasFileFormat; ACodePage: Integer): TBytes; static;
     /// <summary>True, wenn ABytes schon ATarget entsprechen. Reines ASCII ohne BOM gilt als UTF-8 ohne BOM
     /// und als ANSI; eine Datei ohne Zeilenende passt zu jedem Zeilenende.</summary>
     class function Satisfies(const ABytes: TBytes; const ATarget: TAtlasFileFormat): Boolean; static;
     /// <summary>True, wenn ABytes nur 7-Bit-Zeichen enthalten.</summary>
     class function IsAscii(const ABytes: TBytes): Boolean; static;
-    /// <summary>Zeichen von AText, die ANSI (Codepage des Systems) nicht darstellen kann.</summary>
-    class function AnsiLosses(const AText: string): Integer; static;
+    /// <summary>Zeichen von AText, die ANSI in ACodePage nicht darstellen kann.</summary>
+    class function AnsiLosses(const AText: string; ACodePage: Integer): Integer; static;
     /// <summary>Zeilenenden auf ABreak vereinheitlichen (CRLF, LF oder CR; sonst unverändert).</summary>
     class function NormalizeLineBreaks(const AText: string; ABreak: TAtlasLineBreak): string; static;
     /// <summary>Wählbare Ziele im Fenster: UTF-8 mit BOM, UTF-8 ohne BOM und ANSI, je mit CRLF und LF.</summary>
@@ -72,6 +74,7 @@ implementation
 uses
   Atlas.Text.Lines,
   Atlas.Text.Encoding,
+  Atlas.Plugin.Files.TextFile,
   Atlas.Plugin.Localization.Language;
 
 { TAtlasFileFormat }
@@ -110,7 +113,8 @@ begin
   begin
     Result.Encoding := TAtlasFileEncoding.Utf8;
   end;
-  Result.LineBreak := LineBreakOf(Decode(ABytes, Result.Encoding));
+  // Welche ANSI-Codepage gilt, spielt für Zeilenenden keine Rolle.
+  Result.LineBreak := LineBreakOf(Decode(ABytes, Result.Encoding, 0));
 end;
 
 class function TAtlasFileFormats.LineBreakOf(const AText: string): TAtlasLineBreak;
@@ -134,7 +138,8 @@ begin
   Result := TTextEncodingProbe.IsValidUtf8(ABytes, AStart);
 end;
 
-class function TAtlasFileFormats.Decode(const ABytes: TBytes; AEncoding: TAtlasFileEncoding): string;
+class function TAtlasFileFormats.Decode(const ABytes: TBytes; AEncoding: TAtlasFileEncoding;
+  ACodePage: Integer): string;
 var
   mBomLength: Integer;
 begin
@@ -168,13 +173,14 @@ begin
         Result := '';
       end;
     TAtlasFileEncoding.Ansi:
-      Result := TEncoding.ANSI.GetString(ABytes);
+      Result := TAtlasTextFile.AnsiText(ABytes, ACodePage);
   else
     Result := TEncoding.UTF8.GetString(ABytes);
   end;
 end;
 
-class function TAtlasFileFormats.Encode(const AText: string; const ATarget: TAtlasFileFormat): TBytes;
+class function TAtlasFileFormats.Encode(const AText: string; const ATarget: TAtlasFileFormat;
+  ACodePage: Integer): TBytes;
 var
   mText: string;
 begin
@@ -183,7 +189,7 @@ begin
     TAtlasFileEncoding.Utf8Bom:
       Result := TEncoding.UTF8.GetPreamble + TEncoding.UTF8.GetBytes(mText);
     TAtlasFileEncoding.Ansi:
-      Result := TEncoding.ANSI.GetBytes(mText);
+      Result := TAtlasTextFile.AnsiBytes(mText, ACodePage);
     TAtlasFileEncoding.Utf16LE:
       Result := TEncoding.Unicode.GetPreamble + TEncoding.Unicode.GetBytes(mText);
     TAtlasFileEncoding.Utf16BE:
@@ -193,9 +199,10 @@ begin
   end;
 end;
 
-class function TAtlasFileFormats.Convert(const ABytes: TBytes; const ATarget: TAtlasFileFormat): TBytes;
+class function TAtlasFileFormats.Convert(const ABytes: TBytes; const ATarget: TAtlasFileFormat;
+  ACodePage: Integer): TBytes;
 begin
-  Result := Encode(Decode(ABytes, Detect(ABytes).Encoding), ATarget);
+  Result := Encode(Decode(ABytes, Detect(ABytes).Encoding, ACodePage), ATarget, ACodePage);
 end;
 
 class function TAtlasFileFormats.Satisfies(const ABytes: TBytes; const ATarget: TAtlasFileFormat): Boolean;
@@ -218,12 +225,12 @@ begin
   Result := TTextEncodingProbe.IsAscii(ABytes);
 end;
 
-class function TAtlasFileFormats.AnsiLosses(const AText: string): Integer;
+class function TAtlasFileFormats.AnsiLosses(const AText: string; ACodePage: Integer): Integer;
 var
   mBack: string;
   mIndex: Integer;
 begin
-  mBack := TEncoding.ANSI.GetString(TEncoding.ANSI.GetBytes(AText));
+  mBack := TAtlasTextFile.AnsiText(TAtlasTextFile.AnsiBytes(AText, ACodePage), ACodePage);
   Result := Abs(Length(mBack) - Length(AText));
   for mIndex := 1 to Length(AText) do
   begin

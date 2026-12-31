@@ -1,9 +1,9 @@
-﻿/// <summary>Adapter für atlas.server.dcuCheck: .dcu- und .pas-Dateien eines Ordners und der Kopf einer .dcu auf der
-/// Platte.</summary>
+﻿/// <summary>Dateizugriff für atlas.server.dcuCheck: .dcu- und .pas-Dateien eines Ordners und der Kopf einer .dcu auf
+/// der Platte.</summary>
 /// <remarks>
-/// Host-Adapter für atlas.server.dcuCheck (#552): die Dateizugriffe der Prüfung auf der Platte, nämlich die .dcu- und
-/// .pas-Dateien eines Ordners mit ihrem Änderungsdatum und die ersten Bytes einer Datei (Kopf der .dcu). Erzeugt nur in
-/// Shell.Composition.*; kennt nur Atlas.Common.</remarks>
+/// Host-Rolle Core für atlas.server.dcuCheck (#552): die Dateizugriffe der Prüfung auf der Platte, nämlich die .dcu-
+/// und .pas-Dateien eines Ordners mit ihrem Änderungsdatum und die ersten Bytes einer Datei (Kopf der .dcu). Kennt nur
+/// Atlas.Common.</remarks>
 unit Core.DcuFiles;
 
 interface

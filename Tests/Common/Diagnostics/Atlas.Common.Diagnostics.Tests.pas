@@ -68,6 +68,8 @@ type
     /// Aufrufe liefern dieselben Marken ohne Ausnahme.</summary>
     [Test]
     procedure AnonymizeConcurrent;
+    [Test]
+    procedure NamesWithUmlautSpaceAndHyphenAreHidden;
   end;
 
   /// <summary>Speicherrest beim Beenden (#177).</summary>
@@ -793,6 +795,19 @@ begin
   Assert.AreEqual('-24 / 9223372036854775807', TShutdownRest.Render('%d / %d', -24, High(Int64)));
   Assert.AreEqual('ohne Zahl', TShutdownRest.Render('ohne Zahl', 1, 2));
   Assert.AreEqual('', TShutdownRest.Render('', 1, 2));
+end;
+
+procedure TDiagnosticLogTests.NamesWithUmlautSpaceAndHyphenAreHidden;
+var
+  mAnonymizer: ILogAnonymizer;
+begin
+  mAnonymizer := TLogAnonymizer.Create([]);
+  mAnonymizer.AddNames(['Kundenlöschung', 'Große Kasse', 'Kasse-Export']);
+  Assert.AreEqual('Lade name#1 neu', mAnonymizer.Anonymize('Lade Kundenlöschung neu'));
+  Assert.AreEqual('name#1.TÄnderung', mAnonymizer.Anonymize('KUNDENLÖSCHUNG.TÄnderung'));
+  Assert.AreEqual('Projekt name#2 (Debug)', mAnonymizer.Anonymize('Projekt große Kasse (Debug)'));
+  Assert.AreEqual('name#3: 3 ms', mAnonymizer.Anonymize('Kasse-Export: 3 ms'));
+  Assert.AreEqual('Kasse-Exporte', mAnonymizer.Anonymize('Kasse-Exporte'), 'nur ganze Namen');
 end;
 
 initialization

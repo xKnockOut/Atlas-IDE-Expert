@@ -7,7 +7,9 @@
 /// Trennen legt er in eine Liste, die der Hauptthread mit TakeEvents abholt (über einen Zeitgeber der Kopplung,
 /// nicht über TAtlasMainThread: Nach Destroy erreicht so nichts mehr das Modul, Modulregel 3 in docs/Architektur.md).
 /// Gesendet wird aus dem Hauptthread (Send) unter einer Sperre je Verbindung, damit kein Pong mitten in einen
-/// Rahmen gerät. Destroy schließt den Port, trennt alle Verbindungen und wartet auf alle Threads.
+/// Rahmen gerät. Liest ein Client nicht mehr und läuft der Sendepuffer voll, endet das Senden nach cSendMs und die
+/// Verbindung wird getrennt, damit die IDE nicht hängt (#4558). Destroy schließt den Port, trennt alle
+/// Verbindungen und wartet auf alle Threads.
 /// Die Funktionen von ws2_32.dll sind hier selbst deklariert (feste Signaturen für Delphi 12 und 13).</remarks>
 unit Atlas.IDE.Assistants.Access.Internals.LinkServer;
 
@@ -38,6 +40,11 @@ type
     cMaxClients = 8;
     /// <summary>So lange darf der Handschlag dauern.</summary>
     cHandshakeMs = 10000;
+    /// <summary>So lange wartet das Senden höchstens auf einen Client, der nicht liest; danach ist er getrennt.
+    /// </summary>
+    cSendMs = 1000;
+    /// <summary>Frist für den Abschlussrahmen beim Trennen und Freigeben.</summary>
+    cFarewellMs = 100;
     /// <summary>Versuche, einen freien Port zu finden.</summary>
     cPortAttempts = 20;
   private type
@@ -59,10 +66,14 @@ type
       /// <summary>Lesethread für die angenommene Verbindung ASocket mit der Nummer AId starten.</summary>
       constructor Create(AServer: TAtlasLinkServer; ASocket: TAtlasLinkSocket; AId: Integer);
       destructor Destroy; override;
-      /// <summary>Bytes unter Sperre senden; False, wenn der Socket sie nicht nimmt.</summary>
+      /// <summary>Bytes unter Sperre senden; nimmt der Socket sie nicht innerhalb von cSendMs, wird die Verbindung
+      /// getrennt und das Ergebnis ist False.</summary>
       function SendBytes(const ABytes: TBytes): Boolean;
       /// <summary>Verbindung beenden: Lesen wacht auf, der Thread endet.</summary>
       procedure Cut;
+      /// <summary>Verbindung mit dem Abschlussrahmen ACode beenden; wartet dabei höchstens cFarewellMs. Sendet gerade
+      /// ein anderer Thread, entfällt der Rahmen.</summary>
+      procedure Farewell(ACode: Word);
     end;
 
     TListener = class(TThread)
@@ -143,6 +154,7 @@ const
   cSolSocket = $FFFF;
   /// <summary>SO_EXCLUSIVEADDRUSE (~SO_REUSEADDR): kein anderer Prozess kann den Port mitbenutzen.</summary>
   cSoExclusiveAddrUse = Integer(not 4);
+  cSoSndTimeo = $1005;
   cSoRcvTimeo = $1006;
   cTcpNoDelay = 1;
   cSdBoth = 2;
@@ -225,11 +237,30 @@ begin
   finally
     FSendLock.Leave;
   end;
+  if not Result then
+  begin
+    // Ein Rahmen kann halb gesendet sein: Danach ist die Verbindung nicht mehr brauchbar.
+    Cut;
+  end;
 end;
 
 procedure TAtlasLinkServer.TClient.Cut;
 begin
   WsShutdown(FSocket, cSdBoth);
+end;
+
+procedure TAtlasLinkServer.TClient.Farewell(ACode: Word);
+begin
+  if FSendLock.TryEnter then
+  begin
+    try
+      SetOption(FSocket, cSolSocket, cSoSndTimeo, cFarewellMs);
+      SendAll(FSocket, TAtlasLinkWriter.Close(ACode));
+    finally
+      FSendLock.Leave;
+    end;
+  end;
+  Cut;
 end;
 
 function TAtlasLinkServer.TClient.Handshake(out ARest: TBytes): Boolean;
@@ -418,8 +449,7 @@ begin
   for mClient in mClients do
   begin
     mClient.Terminate;
-    mClient.SendBytes(TAtlasLinkWriter.Close(TAtlasLinkWriter.cCloseGoingAway));
-    mClient.Cut;
+    mClient.Farewell(TAtlasLinkWriter.cCloseGoingAway);
   end;
   for mClient in mClients do
   begin
@@ -488,6 +518,7 @@ var
   mRefused: Boolean;
 begin
   SetOption(ASocket, cIpProtoTcp, cTcpNoDelay, 1);
+  SetOption(ASocket, cSolSocket, cSoSndTimeo, cSendMs);
   FLock.Enter;
   try
     mRefused := FClosing or (FClients.Count >= cMaxClients);
@@ -603,8 +634,7 @@ begin
     mClient := FindClient(AConnection);
     if mClient <> nil then
     begin
-      mClient.SendBytes(TAtlasLinkWriter.Close(TAtlasLinkWriter.cCloseNormal));
-      mClient.Cut;
+      mClient.Farewell(TAtlasLinkWriter.cCloseNormal);
     end;
   finally
     FLock.Leave;

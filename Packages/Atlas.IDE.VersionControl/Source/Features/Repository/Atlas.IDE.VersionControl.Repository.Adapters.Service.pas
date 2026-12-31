@@ -1,7 +1,7 @@
-﻿/// <summary>Dienst der Versionsverwaltung für Base und andere Module: IAtlasVcsService über TAtlasIdeVcsCore.</summary>
+﻿/// <summary>Dienst der Versionsverwaltung für Base und andere Module: IAtlasVcsService über FEngine.</summary>
 /// <remarks>
 /// Dienst der Versionsverwaltung für Base und andere Module (#1891): TAtlasVcsServiceAdapter erfüllt IAtlasVcsService
-/// (Atlas.IDE.Base.Foundation.VersionControl) über TAtlasIdeVcsCore. Die Composition setzt ihn bei TAtlasIdeVcs ein und
+/// (Atlas.IDE.Base.Foundation.VersionControl) über FEngine. Die Composition setzt ihn bei TAtlasIdeVcs ein und
 /// stellt ihn über den Scope des Moduls bereit.</remarks>
 unit Atlas.IDE.VersionControl.Repository.Adapters.Service;
 
@@ -11,12 +11,17 @@ uses
   System.SysUtils,
   Atlas.VersionControl.Repository.Contract,
   Atlas.Plugin.Projects.Contract.VersionControl,
-  Atlas.IDE.Base.Foundation.VersionControl;
+  Atlas.IDE.Base.Foundation.VersionControl,
+  Atlas.IDE.VersionControl.Repository.Contract;
 
 type
-  /// <summary>IAtlasVcsService über TAtlasIdeVcsCore.</summary>
+  /// <summary>IAtlasVcsService über FEngine.</summary>
   TAtlasVcsServiceAdapter = class(TInterfacedObject, IAtlasVcsService)
+  private
+    FEngine: IAtlasVcsEngine;
   public
+    /// <summary>Reicht jeden Aufruf an AEngine weiter.</summary>
+    constructor Create(const AEngine: IAtlasVcsEngine);
     /// <inheritdoc/>
     procedure Report(const AText: string);
     /// <inheritdoc/>
@@ -49,82 +54,85 @@ type
 
 implementation
 
-uses
-  Atlas.IDE.VersionControl.Repository.Internals.Service;
-
 { TAtlasVcsServiceAdapter }
+
+constructor TAtlasVcsServiceAdapter.Create(const AEngine: IAtlasVcsEngine);
+begin
+  inherited Create;
+  FEngine := AEngine;
+end;
 
 procedure TAtlasVcsServiceAdapter.Report(const AText: string);
 begin
-  TAtlasIdeVcsCore.Report(AText);
+  FEngine.Report(AText);
 end;
 
 function TAtlasVcsServiceAdapter.Provider: TAtlasVcsProvider;
 begin
-  Result := TAtlasIdeVcsCore.Provider;
+  Result := FEngine.Provider;
 end;
 
 function TAtlasVcsServiceAdapter.TimeoutMs: Cardinal;
 begin
-  Result := TAtlasIdeVcsCore.TimeoutMs;
+  Result := FEngine.TimeoutMs;
 end;
 
 procedure TAtlasVcsServiceAdapter.Reload;
 begin
-  TAtlasIdeVcsCore.Reload;
+  FEngine.Reload;
 end;
 
 function TAtlasVcsServiceAdapter.ForFolder(const AFolder: string; ATimeoutMs: Cardinal): IAtlasVersionControl;
 begin
-  Result := TAtlasIdeVcsCore.ForFolder(AFolder, ATimeoutMs);
+  Result := FEngine.ForFolder(AFolder, ATimeoutMs);
 end;
 
 function TAtlasVcsServiceAdapter.MainBranchOf(const AProjectFile, AGroupFile: string): string;
 begin
-  Result := TAtlasIdeVcsCore.MainBranchOf(AProjectFile, AGroupFile);
+  Result := FEngine.MainBranchOf(AProjectFile, AGroupFile);
 end;
 
 function TAtlasVcsServiceAdapter.Projects: TArray<TAtlasVcsProjectMapping>;
 begin
-  Result := TAtlasIdeVcsCore.Projects;
+  Result := FEngine.Projects;
 end;
 
 function TAtlasVcsServiceAdapter.Run(const AWork, ADone: TProc): Boolean;
 begin
-  Result := TAtlasIdeVcsCore.Run(AWork, ADone);
+  Result := FEngine.Run(AWork, ADone);
 end;
 
 function TAtlasVcsServiceAdapter.Locate(AKind: TAtlasVcsKind; const APath: string): TAtlasVcsToolLocation;
 begin
-  Result := TAtlasIdeVcsCore.Locate(AKind, APath);
+  Result := FEngine.Locate(AKind, APath);
 end;
 
 function TAtlasVcsServiceAdapter.CheckTool(AKind: TAtlasVcsKind; const APath: string;
   const ADone: TProc<TAtlasVcsToolCheck>): Boolean;
 begin
-  Result := TAtlasIdeVcsCore.CheckTool(AKind, APath, ADone);
+  Result := FEngine.CheckTool(AKind, APath, ADone);
 end;
 
 function TAtlasVcsServiceAdapter.QueryProject(const AProjectFile, AGroupFile: string;
   const ADone: TProc<TAtlasVcsProjectState>): Boolean;
 begin
-  Result := TAtlasIdeVcsCore.QueryProject(AProjectFile, AGroupFile, ADone);
+  Result := FEngine.QueryProject(AProjectFile, AGroupFile, ADone);
 end;
 
 function TAtlasVcsServiceAdapter.CheckServer(const AFolder: string;
   const ADone: TProc<TAtlasVcsServerCheck>): Boolean;
 begin
-  Result := TAtlasIdeVcsCore.CheckServer(AFolder, ADone);
+  Result := FEngine.CheckServer(AFolder, ADone);
 end;
 
 function TAtlasVcsServiceAdapter.ServerState(const AFolder: string): TAtlasVcsServerCheck;
 begin
-  Result := TAtlasIdeVcsCore.ServerState(AFolder);
+  Result := FEngine.ServerState(AFolder);
 end;
 
 function TAtlasVcsServiceAdapter.OpenServerLogin(const ACheck: TAtlasVcsServerCheck; const AClosed: TProc): Boolean;
 begin
-  Result := TAtlasIdeVcsCore.OpenServerLogin(ACheck, AClosed);
+  Result := FEngine.OpenServerLogin(ACheck, AClosed);
 end;
 
 end.

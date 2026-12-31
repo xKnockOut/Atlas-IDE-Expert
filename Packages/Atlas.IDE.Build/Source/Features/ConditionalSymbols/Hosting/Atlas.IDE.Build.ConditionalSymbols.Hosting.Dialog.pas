@@ -77,6 +77,9 @@ type
       const AHooks: TAtlasConditionalDialogHooks);
     /// <summary>Zeigt einen neuen Bericht (nach „Aktualisieren“); die Auswahl geht verloren.</summary>
     procedure SetReport(const AReport: TAtlasConditionalReport);
+    /// <summary>Zeigt den Fehler AText (misslungenes „Aktualisieren“) statt „wird gelesen“; die Zeilen bleiben
+    /// stehen.</summary>
+    procedure ShowError(const AText: string);
     /// <summary>Zeile AIndex wählen.</summary>
     procedure SelectRow(AIndex: Integer);
     /// <summary>Zur ersten Abfrage der gewählten Zeile springen, sonst zur ersten Definition (Doppelklick).</summary>
@@ -122,7 +125,7 @@ constructor TAtlasConditionalDialog.CreateDialog(AOwner: TComponent; const AProj
 begin
   FReport := AReport;
   FHooks := AHooks;
-  FRows := TAtlasConditionalRows.Build(FReport, False);
+  FRows := FReport.Shown(False);
   inherited CreateDialog(AOwner, TAtlasConditionalStrings.Fmt(TAtlasConditionalTextId.Title,
     [ExtractFileName(AProject)]), cDialogWidth);
   BuildControls;
@@ -214,7 +217,7 @@ begin
   end;
   if Length(mSymbol.ProjectColumns) > 0 then
   begin
-    if TAtlasConditionalRows.InAllColumns(FReport, mSymbol) then
+    if FReport.InAllColumns(mSymbol) then
     begin
       mParts := mParts + [TAtlasConditionalStrings.Text(TAtlasConditionalTextId.SetByOptionsAll)];
     end
@@ -295,7 +298,7 @@ var
   mPlace: TAtlasConditionalPlace;
 begin
   FQuery.Enabled := Assigned(FHooks.Open) and SelectedSymbol(mSymbol) and
-    TAtlasConditionalRows.JumpTarget(mSymbol, mPlace);
+    mSymbol.JumpTarget(mPlace);
   FDefinition.Enabled := Assigned(FHooks.Open) and SelectedSymbol(mSymbol) and (Length(mSymbol.DefinitionPlaces) > 0);
   FRefresh.Enabled := Assigned(FHooks.Reload);
 end;
@@ -303,11 +306,16 @@ end;
 procedure TAtlasConditionalDialog.SetReport(const AReport: TAtlasConditionalReport);
 begin
   FReport := AReport;
-  FRows := TAtlasConditionalRows.Build(FReport, FAll.Checked);
+  FRows := FReport.Shown(FAll.Checked);
   FillRows;
   FNote.ShowNote('', TAtlasSignalKind.Info);
   ShowSummary;
   UpdateButtons;
+end;
+
+procedure TAtlasConditionalDialog.ShowError(const AText: string);
+begin
+  FNote.ShowNote(AText, TAtlasSignalKind.Error);
 end;
 
 procedure TAtlasConditionalDialog.SelectRow(AIndex: Integer);
@@ -342,7 +350,7 @@ begin
   begin
     Exit;
   end;
-  if TAtlasConditionalRows.JumpTarget(mSymbol, mPlace) then
+  if mSymbol.JumpTarget(mPlace) then
   begin
     Jump([mPlace]);
   end

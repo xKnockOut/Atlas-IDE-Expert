@@ -66,16 +66,19 @@ type
     destructor Destroy; override;
     /// <summary>Stand der Packages: installiert von bekannt, davon eingeschaltet.</summary>
     procedure Load(AInstalled, AKnown, ASwitchedOn: Integer);
-    /// <summary>Zum Testen: Zeile mit dem Stand der Packages.</summary>
+    /// <summary>Zeile mit dem Stand der Packages (für Tests).</summary>
+    [TestSeam]
     function PackagesText: string;
     /// <summary>Text der Suche setzen (Tests) und Treffer zeigen.</summary>
     [TestSeam]
     procedure SearchFor(const AText: string);
-    /// <summary>Zum Testen: Zeilen der Treffer.</summary>
+    /// <summary>Zeilen der Treffer (für Tests).</summary>
+    [TestSeam]
     function HitTexts: TArray<string>;
-    /// <summary>Zum Testen: Klick auf den Treffer AIndex bzw. auf die Zeile der Packages.</summary>
+    /// <summary>Wie ein Klick auf den Treffer AIndex: öffnet ihn (Enter im Suchfeld, auch für Tests).</summary>
     procedure ClickHit(AIndex: Integer);
-    /// <summary>Wie ein Klick auf den Verweis der Packages.</summary>
+    /// <summary>Wie ein Klick auf den Verweis der Packages (für Tests).</summary>
+    [TestSeam]
     procedure ClickPackages;
     /// <summary>Suche zeigen bzw. verbergen (settings.search, #1884).</summary>
     procedure SetSearchAvailable(AValue: Boolean);

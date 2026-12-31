@@ -27,6 +27,9 @@ type
     procedure TailReadsLastLines;
     [Test]
     procedure ServerErrorOutputIsAnonymizedSection;
+    /// <summary>Fremde Bytes im Protokoll (stderr des Servers) verhindern den Fehlerbericht nicht (#4577).</summary>
+    [Test]
+    procedure TailReadsForeignBytes;
   end;
 
 implementation
@@ -36,7 +39,8 @@ uses
   System.SysUtils,
   System.IOUtils,
   System.JSON,
-  Atlas.Plugin.Diagnostics.BugReport;
+  Atlas.Plugin.Diagnostics.BugReport,
+  Atlas.Text.Encoding;
 
 const
   cRoot = 'C:\Projekte\Kunde';
@@ -178,6 +182,22 @@ begin
   Assert.DoesNotContain(mText, 'Projekte', True);
   // Vor dem Teil des Servers.
   Assert.IsTrue(Pos('Fehlerausgabe des Servers', mText) < Pos('## Atlas-Fehlerbericht (Server)', mText));
+end;
+
+procedure TAtlasBugReportTests.TailReadsForeignBytes;
+var
+  mFileName: string;
+  mLines: TArray<string>;
+begin
+  mFileName := TPath.Combine(TPath.GetTempPath, 'atlas-bugreport-ansi.log');
+  TFile.WriteAllBytes(mFileName, TTextEncodingProbe.EncodeCp1252('a'#13#10'Zugriff verweigert für X'#13#10));
+  try
+    mLines := TAtlasBugReport.Tail(mFileName, 5);
+    Assert.AreEqual(2, Integer(Length(mLines)));
+    Assert.AreEqual('Zugriff verweigert für X', mLines[1]);
+  finally
+    TFile.Delete(mFileName);
+  end;
 end;
 
 initialization
