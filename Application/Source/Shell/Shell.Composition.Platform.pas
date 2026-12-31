@@ -77,7 +77,7 @@ implementation
 uses
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Configuration.Workspace,
-  Lsp.ConfigurationProtocol,
+  Lsp.Providers.ClientSettings,
   Atlas.Common.Projects.Contract,
   Atlas.Common.Projects.Contract.UnitLookup,
   Atlas.Common.Projects.UnitLookup,
@@ -165,7 +165,7 @@ end;
 /// <summary>Fehler in atlas.json als publishDiagnostics an den Client.</summary>
 function ConfigurationPublisherOf(const ATransport: IJsonRpcTransport): TConfigurationIssuesPublisher;
 begin
-  Result := TLspConfigurationProtocol.Publisher(ATransport);
+  Result := TLspClientSettings.Publisher(ATransport);
 end;
 
 /// <summary>Prozessläufer für git und curl der Stückliste, ohne Fenster.</summary>

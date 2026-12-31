@@ -30,7 +30,7 @@ uses
   System.SysUtils,
   System.JSON,
   Atlas.Common.Pascal.Parser,
-  Lsp.DocumentSymbols,
+  Lsp.Adapters.DocumentSymbols,
   Atlas.Plugin.Metrics.Values,
   Atlas.Plugin.Outline.Model,
   Atlas.IDE.Base.Outline.Hosting.CrumbCardPlan,

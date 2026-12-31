@@ -102,7 +102,8 @@ uses
   Atlas.Common.Architecture.Grouping,
   Atlas.Common.Architecture.Layout,
   Atlas.Common.Architecture.UsesGraph.Tests,
-  Atlas.Tests.RecordText;
+  Atlas.Tests.RecordText,
+  Atlas.Common.Architecture.Contract;
 
 /// <summary>Drei Namensräume Core, Data, Ui mit je vier eng verbundenen Units; Data.Db → Core.Base und
 /// Ui.Main → Data.Model sind die einzigen Kanten zwischen den Teilsystemen.</summary>

@@ -49,7 +49,7 @@ uses
   Atlas.Common.Index.Extractor,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.Parser,
-  Lsp.DocumentSymbols,
+  Lsp.Adapters.DocumentSymbols,
   Atlas.Common.Semantics.TypeInfoClasses;
 
 const

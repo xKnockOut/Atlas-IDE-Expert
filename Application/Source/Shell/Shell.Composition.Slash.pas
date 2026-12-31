@@ -17,8 +17,8 @@ uses
   Editing.Contract,
   Rules.CheckContext,
   Editing.TestUnits.Protocol,
-  Lsp.ResourceStringCommands,
-  Adapters.Editing.SlashHost;
+  Adapters.Editing.SlashHost,
+  Lsp.Contract.Editor;
 
 type
   TShellSlashSettingsFunc = reference to function(const AUri: string): TServerSettings;
@@ -51,7 +51,7 @@ type
   private
     FServices: TShellSlashServices;
     FHost: ISlashHost;
-    FResourceStringWrite: TResourceStringWrite;
+    FResourceStringWrite: TLspResourceStringWrite;
     /// <summary>Kopfvorlage für neue Units zur Datei AUri; '' ohne Arbeitsbereich.</summary>
     function HeaderTemplateOf(const AUri: string): string;
     /// <summary>Wert der Einstellung slashCommands.AName für die Datei AUri.</summary>
@@ -70,7 +70,7 @@ type
     /// <summary>Host der Schnellbefehle für Editing.</summary>
     property Host: ISlashHost read FHost;
     /// <summary>Schreibt einen resourcestring in eine andere Unit (#473); über den Host.</summary>
-    property ResourceStringWrite: TResourceStringWrite read FResourceStringWrite;
+    property ResourceStringWrite: TLspResourceStringWrite read FResourceStringWrite;
   end;
 
 implementation
@@ -107,7 +107,7 @@ const
 
 /// <summary>Schreibt eine resourcestring-Unit (#473) über den Slash-Host AHost. Eigene Routine, damit die Closure
 /// nur AHost einfängt.</summary>
-function ResourceStringWriteFor(const AHost: ISlashHost): TResourceStringWrite;
+function ResourceStringWriteFor(const AHost: ISlashHost): TLspResourceStringWrite;
 begin
   Result :=
     procedure(const AFileName, ANewText: string; const AEdit: TTextEdit)

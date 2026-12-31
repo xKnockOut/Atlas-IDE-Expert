@@ -57,14 +57,13 @@ uses
   Atlas.Common.Hotspots.Contract,
   Atlas.Common.Hotspots.Service,
   Atlas.Common.Architecture.Service,
-  Atlas.Common.Architecture.UsesGraph,
   Atlas.Common.Query.Contract,
-  Lsp.CodeLens.Settings,
-  Lsp.Metrics,
+  Lsp.Contract.Metrics,
   Atlas.Common.Semantics.Rationale,
   Atlas.Common.Documents.Providers.DocumentStore,
   Atlas.Common.Logging.Providers.Logger,
   Atlas.Common.JsonRpc.StreamTransport,
+  Atlas.Common.Architecture.Contract,
   Core.Workspace.Setup,
   Shell.Composition.Platform;
 
@@ -205,13 +204,8 @@ end;
 
 procedure TShellSourcesTests.DefaultsWithoutWorkspace;
 var
-  mLimits: TMetricLimits;
-  mDefault: TServerSettings;
   mRationale: TRationaleOptions;
 begin
-  mDefault := TServerSettings.Default;
-  Assert.AreEqual(mDefault.Metrics and TCodeLensSettings.From(mDefault).Metrics,
-    FSources.CodeLensMetrics()('file:///C:/A.pas', mLimits));
   mRationale := FSources.RationaleOptions()('file:///C:/A.pas');
   Assert.AreEqual(TRationaleOptions.FromSettings(FSettings.Loose, '').Enabled, mRationale.Enabled);
   Assert.AreEqual('', mRationale.AdrFolder);

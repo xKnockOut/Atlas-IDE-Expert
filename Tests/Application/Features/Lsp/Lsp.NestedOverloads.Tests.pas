@@ -9,8 +9,9 @@ uses
   DUnitX.TestFramework,
   Atlas.Common.Index.Contract,
   Atlas.Common.Semantics.NameResolver,
-  Lsp.SignatureHelp,
-  Atlas.Common.Completion.Contract;
+  Lsp.Adapters.SignatureHelp,
+  Atlas.Common.Completion.Contract,
+  Lsp.Internals.SignatureHelp;
 
 type
   [TestFixture]
@@ -42,13 +43,13 @@ type
 implementation
 
 uses
-  Lsp.Completion.Lists,
+  Lsp.Internals.Completion.Lists,
   System.SysUtils,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.Parser,
   Atlas.Common.Index.SymbolIndex,
-  Lsp.Completion,
+  Lsp.Adapters.Completion,
   Atlas.Tests.SourceText;
 
 const
@@ -117,7 +118,7 @@ var
 begin
   mTree := TPascalParser.Parse(cUnitHaupt);
   try
-    Result := TLspSignatureHelp.HelpAt(TSignatureHelpRequest.Create(FResolver, FIndex, mTree, cUnitHaupt, cHauptFile,
+    Result := TSignatureHelps.HelpAt(TSignatureHelpRequest.Create(FResolver, FIndex, mTree, cUnitHaupt, cHauptFile,
       NoText), TTestSource.PositionAfter(cUnitHaupt, AMarker));
   finally
     mTree.Free;

@@ -57,7 +57,7 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Semantics.Recursion,
-  Lsp.Recursion;
+  Lsp.Adapters.Recursion;
 
 const
   cHeader =

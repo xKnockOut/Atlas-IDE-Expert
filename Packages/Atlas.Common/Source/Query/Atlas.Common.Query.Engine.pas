@@ -71,7 +71,8 @@ uses
   Atlas.Common.Query.Engine.Sorting,
   Atlas.Common.Query.Engine.Usages,
   Atlas.Common.Query.Engine.Grouping,
-  Atlas.Common.Localization.Texts;
+  Atlas.Common.Localization.Texts,
+  Atlas.Common.Architecture.Contract;
 
 {$SCOPEDENUMS ON}
 

@@ -19,7 +19,7 @@
 ///
 /// Zeilenumbrüche im Kommentar sind Fließtext; Einrückung und Zeilen bleiben
 /// nur in &lt;code&gt; erhalten. &lt;inheritdoc/&gt; setzt InheritDoc; die Doku des
-/// Vorfahren löst der Server auf (Lsp.Documentation).
+/// Vorfahren löst der Server auf (Lsp.Internals.Documentation).
 ///
 /// Teile: Typen und reine Hilfen in Atlas.Common.Pascal.XmlDoc.Shared, Zerlegen in Atlas.Common.Pascal.XmlDoc.Parser,
 /// Ausgabe als Klartext und Markdown in Atlas.Common.Pascal.XmlDoc.Text, PasDoc-Reste in

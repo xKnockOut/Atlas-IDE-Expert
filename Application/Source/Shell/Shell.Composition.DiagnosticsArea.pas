@@ -18,10 +18,11 @@ uses
   Atlas.Common.JsonRpc.Dispatcher,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Compiler.Contract,
-  Lsp.SyntaxDiagnostics,
-  Lsp.PullDiagnostics,
-  Lsp.WorkspaceCheck,
-  Core.ProjectFindings,
+  Atlas.Common.Index.Contract,
+  Lsp.Providers.SyntaxDiagnostics,
+  Lsp.Adapters.PullDiagnostics,
+  Lsp.Contract.Diagnostics,
+    Core.ProjectFindings,
   Shell.Composition.Core,
   Shell.Composition.Folders;
 
@@ -76,8 +77,8 @@ type
     function CheckFiles: TArray<string>;
     /// <summary>True, solange der Index eines Projekts noch entsteht, auch während Suchpfade und Bibliothek.</summary>
     function IndexPending: Boolean;
-    /// <summary>Units, die AFileName in uses haben (#1247).</summary>
-    function DependentUnitsOf(const AFileName: string): TArray<string>;
+    /// <summary>Index des Projekts für die Projektprüfung; nil, solange es keinen gibt.</summary>
+    function CurrentIndex: ISymbolIndex;
     /// <summary>Schreibt AMessage ins Log.</summary>
     procedure LogInfo(const AMessage: string);
     /// <summary>Legt die Pull-Diagnosen an und verdrahtet sie.</summary>
@@ -122,7 +123,6 @@ implementation
 
 uses
   System.IOUtils,
-  Atlas.Common.Index.Contract,
   Rules.Contract.Api,
   Rules.CheckContext,
   Rules.Providers.DocumentChecks,
@@ -232,16 +232,9 @@ begin
   Result := FServices.Core().Workspaces.IndexPending;
 end;
 
-function TShellDiagnosticsArea.DependentUnitsOf(const AFileName: string): TArray<string>;
-var
-  mIndex: ISymbolIndex;
+function TShellDiagnosticsArea.CurrentIndex: ISymbolIndex;
 begin
-  Result := nil;
-  mIndex := FServices.Index();
-  if mIndex <> nil then
-  begin
-    Result := TLspWorkspaceCheck.DependentsOf(mIndex.Units, AFileName);
-  end;
+  Result := FServices.Index();
 end;
 
 procedure TShellDiagnosticsArea.LogInfo(const AMessage: string);
@@ -274,7 +267,7 @@ begin
       mPull.FilesChanged(AFiles);
     end;
   // Nach dem Speichern prüft die Projektprüfung auch die Units, die die Datei in uses haben (#1247).
-  FPull.Check.Dependents := DependentUnitsOf;
+  FPull.UseIndex(CurrentIndex);
   FPull.Check.OnLog := LogInfo;
   WireFindings;
 end;

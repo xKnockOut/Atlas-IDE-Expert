@@ -415,6 +415,7 @@
         <DCCReference Include="Source\Architecture\Atlas.Common.Architecture.MapTemplate.pas"/>
         <DCCReference Include="Source\Architecture\Atlas.Common.Architecture.MapTemplateEn.pas"/>
         <DCCReference Include="Source\Architecture\Atlas.Common.Architecture.Snapshot.pas"/>
+        <DCCReference Include="Source\Architecture\Atlas.Common.Architecture.Contract.pas"/>
         <DCCReference Include="Source\Architecture\Atlas.Common.Architecture.Comparison.pas"/>
         <DCCReference Include="Source\Architecture\Atlas.Common.Architecture.FeatureCycles.pas"/>
         <DCCReference Include="Source\Architecture\Atlas.Common.Architecture.Matching.pas"/>
@@ -615,6 +616,7 @@
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.NameResolver.Core.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.DocLoader.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.DocJson.pas"/>
+        <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.DocumentCommands.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.Attributes.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.ComponentRoots.pas"/>
         <DCCReference Include="Source\Index\Atlas.Common.Index.PublishedMembers.pas"/>

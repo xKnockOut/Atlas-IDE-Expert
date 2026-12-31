@@ -1,7 +1,7 @@
 ﻿/// <summary>Sprungziele für Gehe zu Definition, Deklaration und Typ über die Namensauflösung.</summary>
 /// <remarks>
 /// Sprungziele für Gehe zu Definition, Deklaration und Typ über die Namensauflösung;
-/// die Anfragen des Sprachservers beantwortet Lsp.Definition.
+/// die Anfragen des Sprachservers beantwortet Lsp.Adapters.Definition.
 ///
 /// Bei Routinen und Methoden mit getrennter Deklaration und Implementierung:
 ///   - declaration springt immer zur Deklaration (interface bzw. Klasse),

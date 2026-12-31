@@ -424,7 +424,7 @@ end;
 
 procedure TUnusedUsesTests.JsonEnumerationLeavesGenericsCollectionsUnused;
 begin
-  // Lsp.ExpressionCompletion: for-in über eine Variable vom Typ TJSONArray.
+  // Lsp.Adapters.ExpressionCompletion: for-in über eine Variable vom Typ TJSONArray.
   Assert.AreEqual('Aus System.Generics.Collections wird nichts verwendet;', Names(Check(RtlUnit('System.Generics.Collections, System.JSON',
     ['  mListe: TJSONArray;', '  mWert: TJSONValue;'],
     ['  mListe := nil;', '  for mWert in mListe do', '  begin', '  end;']),

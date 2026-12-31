@@ -38,8 +38,9 @@ uses
   Atlas.Common.Documents.Uris,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Logging.Providers.Logger,
+  Atlas.Common.JsonRpc.Contract.Commands,
   Lsp.Adapters.Commands,
-  Lsp.ExeSize,
+  Lsp.Adapters.ExeSize,
   Shell.Composition.ExeSize;
 
 function NoText(const AFileName: string; out AText: string): Boolean;
@@ -83,13 +84,15 @@ end;
 
 procedure TShellExeSizeTests.AttachRegistersCommand;
 var
+  mFeature: IServerCommandFeature;
   mCommands: TLspCommands;
   mArguments: TJSONArray;
 begin
   mCommands := TLspCommands.Create;
   mArguments := TJSONArray.Create;
   try
-    TShellExeSize.Attach(mCommands, FRegistry, FLogger);
+    mFeature := TShellExeSize.NewFeature(FRegistry, FLogger);
+    mFeature.RegisterCommands(mCommands);
     // Ohne Arguments ist der Befehl bekannt und lehnt sie ab, statt als unbekannt zu gelten.
     Assert.WillRaise(
       procedure
@@ -104,6 +107,7 @@ end;
 
 procedure TShellExeSizeTests.ProjectWithoutMapGivesNoMapState;
 var
+  mFeature: IServerCommandFeature;
   mCommands: TLspCommands;
   mArguments: TJSONArray;
   mResult: TJSONValue;
@@ -112,7 +116,8 @@ begin
   mCommands := TLspCommands.Create;
   mArguments := TJSONArray.Create;
   try
-    TShellExeSize.Attach(mCommands, FRegistry, FLogger);
+    mFeature := TShellExeSize.NewFeature(FRegistry, FLogger);
+    mFeature.RegisterCommands(mCommands);
     mArguments.AddElement(TJSONObject.Create(TJSONPair.Create('project',
       TDocumentUris.FromPath(FProject.ProjectFile))));
     mResult := mCommands.Execute(TLspExeSize.cCommand, mArguments);

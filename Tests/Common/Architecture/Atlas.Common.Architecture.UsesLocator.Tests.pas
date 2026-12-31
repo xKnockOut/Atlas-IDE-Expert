@@ -31,7 +31,8 @@ uses
   Atlas.Common.Architecture.UsesGraph,
   Atlas.Common.Architecture.UsesLocator,
   Atlas.Common.Architecture.UsesGraph.Tests,
-  Atlas.Common.Architecture.TestSupport;
+  Atlas.Common.Architecture.TestSupport,
+  Atlas.Common.Architecture.Contract;
 
 const
   cMainText = 'unit Main;'#10 +

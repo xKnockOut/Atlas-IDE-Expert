@@ -82,7 +82,7 @@ uses
   Rules.Engine,
   Rules.Builtin,
   Rules.Internals.Builtin.Deprecated,
-  Lsp.DiagnosticItems,
+  Lsp.Internals.DiagnosticItems,
   Atlas.Tests.LspRules,
   Atlas.Tests.RuleAssert,
   Atlas.Common.Documents.TextChanges,

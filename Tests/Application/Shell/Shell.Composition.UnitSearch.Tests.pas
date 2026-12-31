@@ -41,7 +41,7 @@ uses
   System.JSON,
   Atlas.Common.Index.SymbolIndex,
   Lsp.Adapters.Commands,
-  Lsp.UnitSearch;
+  Lsp.Adapters.UnitSearch;
 
 { TShellUnitSearchTests }
 

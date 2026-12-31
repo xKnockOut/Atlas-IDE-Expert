@@ -1,14 +1,12 @@
 ﻿unit Shell.Composition.Directives.Tests;
 
-// Direktiven je Datei: ohne Arbeitsbereich keine Symbole und kein Build-Ziel, die Kontexte für Hover und
-// Compilerschalter nennen trotzdem die Datei und suchen Includes im Ordner der Datei.
+// Direktiven je Datei: ohne Arbeitsbereich keine Symbole und kein Build-Ziel, Includes im Ordner der Datei.
 
 interface
 
 uses
   DUnitX.TestFramework,
   Shell.Composition.Workspaces,
-  Shell.Composition.Settings,
   Shell.Composition.Directives;
 
 type
@@ -16,7 +14,6 @@ type
   TShellDirectivesTests = class
   private
     FRegistry: TShellWorkspaceRegistry;
-    FSettings: TShellSettings;
     FDirectives: TShellDirectives;
   public
     [Setup]
@@ -29,12 +26,9 @@ type
     /// <summary>Ohne Projekt kein Build-Ziel.</summary>
     [Test]
     procedure NoProjectNoBuildTarget;
-    /// <summary>Hover-Kontext ohne Symbole nennt die Datei und hat einen Include-Resolver.</summary>
+    /// <summary>Quelle ohne Projekt ist leer; Includes sucht der Resolver im Ordner der Datei.</summary>
     [Test]
-    procedure ConditionalContextWithoutDefines;
-    /// <summary>Schalterkontext ohne Projekt nennt die Datei und keine Herkunft.</summary>
-    [Test]
-    procedure CompilerSwitchesWithoutProject;
+    procedure SourceWithoutProject;
   end;
 
 implementation
@@ -44,8 +38,7 @@ uses
   Atlas.Common.Logging.Providers.Logger,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Pascal.Preprocessor,
-  Lsp.ConditionalSymbols,
-  Lsp.CompilerSwitches;
+  Lsp.Contract.Editor;
 
 const
   cFile = 'C:\Projekt\A.pas';
@@ -66,11 +59,6 @@ begin
   Result := '';
 end;
 
-function NoLanguageLevel(const AUri: string): string;
-begin
-  Result := '';
-end;
-
 { TShellDirectivesTests }
 
 procedure TShellDirectivesTests.Setup;
@@ -83,14 +71,12 @@ begin
   mRegistry.ActiveProject := NoActive;
   mRegistry.ReadText := NoText;
   FRegistry := TShellWorkspaceRegistry.Create(mRegistry);
-  FSettings := TShellSettings.Create(FRegistry, NoLanguageLevel);
-  FDirectives := TShellDirectives.Create(FRegistry, FSettings);
+  FDirectives := TShellDirectives.Create(FRegistry);
 end;
 
 procedure TShellDirectivesTests.TearDown;
 begin
   FreeAndNil(FDirectives);
-  FreeAndNil(FSettings);
   FreeAndNil(FRegistry);
 end;
 
@@ -113,28 +99,18 @@ begin
   Assert.AreEqual('', mConfig);
 end;
 
-procedure TShellDirectivesTests.ConditionalContextWithoutDefines;
+procedure TShellDirectivesTests.SourceWithoutProject;
 var
-  mContext: TConditionalContext;
+  mSource: TLspDirectiveSource;
   mResolver: TIncludeResolver;
 begin
-  mContext := FDirectives.ConditionalContext()(TDocumentUris.FromPath(cFile));
-  Assert.AreEqual(TDocumentUris.ToPath(TDocumentUris.FromPath(cFile)), mContext.FileName);
-  Assert.IsFalse(mContext.HasDefines);
-  Assert.AreEqual(0, Integer(Length(mContext.Sources)));
+  mSource := FDirectives.Source()(TDocumentUris.FromPath(cFile));
+  Assert.IsFalse(mSource.HasProject);
+  Assert.IsFalse(mSource.HasDefines);
+  Assert.AreEqual(0, Integer(Length(mSource.Defines)));
   mResolver := FDirectives.IncludeResolver(TDocumentUris.FromPath(cFile));
   Assert.IsTrue(Assigned(mResolver));
   Assert.IsTrue(Assigned(FDirectives.TreeIncludes()(TDocumentUris.FromPath(cFile))));
-end;
-
-procedure TShellDirectivesTests.CompilerSwitchesWithoutProject;
-var
-  mContext: TCompilerSwitchContext;
-begin
-  mContext := FDirectives.CompilerSwitchContext()(TDocumentUris.FromPath(cFile));
-  Assert.AreEqual(TDocumentUris.ToPath(TDocumentUris.FromPath(cFile)), mContext.FileName);
-  Assert.IsFalse(mContext.HasProject);
-  Assert.AreEqual(0, Integer(Length(mContext.Input.DefineOrigins)));
 end;
 
 initialization

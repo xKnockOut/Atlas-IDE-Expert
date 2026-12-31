@@ -43,11 +43,12 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.Tools,
+  Atlas.Common.JsonRpc.Contract.Commands,
   Core.CommitSplit.Protocol,
   Core.VersionControl.TestSupport,
   Core.VersionControlChanges,
   Lsp.Adapters.Commands,
-  Lsp.CommitMessage,
+  Lsp.Adapters.CommitMessage,
   Shell.Composition.CommitCommands,
   Shell.Composition.Platform;
 
@@ -74,11 +75,14 @@ end;
 
 procedure TShellCommitCommandsTests.RegistersConcurrentCommand;
 var
+  mFeature: IServerCommandFeature;
   mCommands: TLspCommands;
 begin
   mCommands := TLspCommands.Create;
   try
-    TShellCommitCommands.Attach(mCommands, nil, nil);
+    mFeature := TShellCommitCommands.NewMessageFeature(nil, nil);
+    mFeature.RegisterCommands(mCommands);
+    TShellCommitCommands.AttachSplit(mCommands, nil);
     Assert.IsTrue(mCommands.IsConcurrentCommand(TLspCommitMessage.cCommand));
     Assert.IsTrue(mCommands.IsConcurrentCommand(TCommitSplitProtocol.cCommand));
   finally

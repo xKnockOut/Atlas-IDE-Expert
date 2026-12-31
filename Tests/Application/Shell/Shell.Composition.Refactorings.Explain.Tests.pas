@@ -61,8 +61,8 @@ uses
   // Inline-Funktionen von TJSONArray und TJSONObject (H2443).
   System.Generics.Collections,
   Atlas.Common.Documents.Providers.DocumentStore,
-  Lsp.CompilerExplain,
-  Lsp.CompilerBulkFix,
+  Lsp.Adapters.CompilerExplain,
+  Lsp.Adapters.CompilerBulkFix,
   Shell.Composition.Refactorings.TestSupport;
 
 const

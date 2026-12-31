@@ -21,33 +21,32 @@ implementation
 
 uses
   System.Generics.Collections,
-  Lsp.TextDocumentSync,
+  Lsp.Adapters.TextDocumentSync,
   Editing.Formatting.Protocol,
   Atlas.Common.Semantics.Renames,
-  Lsp.Completion,
-  Lsp.SignatureHelp,
-  Lsp.CodeLens,
-  Lsp.SemanticTokens,
-  Lsp.CodeActions,
+  Lsp.Adapters.Completion,
+  Lsp.Adapters.SignatureHelp,
+  Lsp.Adapters.CodeLens,
+  Lsp.Adapters.SemanticTokens,
+  Lsp.Adapters.CodeActions,
   Editing.DocumentLinks.Protocol,
   Atlas.Common.JsonRpc.ServerStatus,
-  Lsp.Processes,
-  Lsp.PullDiagnostics,
+  Lsp.Adapters.Processes,
+  Lsp.Adapters.PullDiagnostics,
   Atlas.Common.Semantics.QualifiedNames,
-  Lsp.EnumValueCommands,
-  Lsp.StringLiteralCommands,
-  Lsp.Baseline,
-  Lsp.ProjectOptions,
-  Lsp.ProjectChanges,
-  Lsp.GroupOrder,
-  Lsp.DcuCheck,
-  Lsp.UnitSummary,
-  Lsp.ProjectOptionSearch,
-  Lsp.UnitSources,
-  Lsp.MentionNames,
-  Lsp.ConditionalOverview,
+  Lsp.Providers.Baseline,
+  Lsp.Adapters.ProjectOptions,
+  Lsp.Adapters.ProjectChanges,
+  Lsp.Adapters.GroupOrder,
+  Lsp.Adapters.DcuCheck,
+  Lsp.Adapters.UnitSummary,
+  Lsp.Adapters.ProjectOptionSearch,
+  Lsp.Adapters.UnitSources,
+  Lsp.Adapters.MentionNames,
+  Lsp.Adapters.ConditionalOverview,
   Editing.ObsoleteBranches.Protocol,
-  Lsp.WorkspaceFolders,
+  Lsp.Adapters.WorkspaceFolders,
+  Lsp.Adapters.EditorCommands,
   Atlas.Common.Diagnostics.BugReport,
   Atlas.Common.Diagnostics.ServerPackage,
   Core.CrashCases,
@@ -119,9 +118,9 @@ begin
   mCommands.Add(TBugReport.cCommand);
   mCommands.Add(TServerPackage.cCommand);
   mCommands.Add(TQualifiedNames.cCommand);
-  mCommands.Add(TEnumValueCommands.cCommand);
-  mCommands.Add(TStringLiteralCommands.cPlainTextCommand);
-  mCommands.Add(TStringLiteralCommands.cToLiteralCommand);
+  mCommands.Add(TLspEditorCommands.cEnumValueCommand);
+  mCommands.Add(TLspEditorCommands.cPlainTextCommand);
+  mCommands.Add(TLspEditorCommands.cToLiteralCommand);
   // Editor-Befehl (#97): Clients wie VS Code bieten ihn damit an.
   mCommands.Add(TLspBaseline.cCommand);
   Result.AddPair('executeCommandProvider', TJSONObject.Create(TJSONPair.Create('commands', mCommands)));

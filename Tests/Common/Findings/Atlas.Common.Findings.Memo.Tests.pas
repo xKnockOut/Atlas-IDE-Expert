@@ -81,9 +81,9 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.JsonRpc.Dispatcher,
   Rules.Builtin,
-  Lsp.SyntaxDiagnostics,
+  Lsp.Providers.SyntaxDiagnostics,
   Rules.CheckContext,
-  Lsp.CodeActions,
+  Lsp.Adapters.CodeActions,
   Atlas.Tests.LspRules,
   Atlas.Common.Findings.Memo,
   Atlas.Common.Findings.Contract;

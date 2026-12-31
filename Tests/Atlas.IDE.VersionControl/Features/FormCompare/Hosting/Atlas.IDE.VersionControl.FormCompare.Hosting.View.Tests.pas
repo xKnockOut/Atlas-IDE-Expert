@@ -89,7 +89,7 @@ uses
   Atlas.VersionControl.Repository.Contract.Comparison,
   Atlas.IDE.VersionControl.FormCompare.Contract,
   Atlas.IDE.VersionControl.FormCompare.Hosting.View,
-  Lsp.VersionCompare;
+  Lsp.Adapters.VersionCompare;
 
 const
   cAnswer = '{"changes":[' +

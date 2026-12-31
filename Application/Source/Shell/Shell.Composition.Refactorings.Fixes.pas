@@ -12,19 +12,20 @@ uses
   System.JSON,
   Atlas.Common.Documents.Contract,
   Lsp.Adapters.Commands,
+  Lsp.Contract.Editor,
   Shell.Composition.Refactorings.Services;
 
 type
   TShellFixRefactorings = class(TShellRefactoringPart)
   private
+    /// <summary>Code-Aktionen „Unit nicht gefunden“ (#550).</summary>
+    FMissingUnits: ILspExtraActions;
     /// <summary>Code-Aktionen „Warnung abschalten“ im Bereich ARange der Datei AUri.</summary>
     function DisableWarningActions(const AUri: string; const ARange: TTextRange): TArray<TJSONObject>;
     /// <summary>Befehl „Warnung abschalten“.</summary>
     function DisableWarning(const AArguments: TJSONArray): TJSONValue;
     /// <summary>Code-Aktionen mit den Korrekturen zu Compilermeldungen im Bereich ARange.</summary>
     function CompilerFixActions(const AUri: string; const ARange: TTextRange): TArray<TJSONObject>;
-    /// <summary>Code-Aktionen zu fehlenden Units im Bereich ARange.</summary>
-    function MissingUnitActions(const AUri: string; const ARange: TTextRange): TArray<TJSONObject>;
     /// <summary>Code-Aktionen „Typ ausschreiben“ an APosition.</summary>
     function ExplicitTypeActions(const AUri: string; const APosition: TTextPosition): TArray<TJSONObject>;
     /// <summary>Code-Aktionen „Konstante statt Variable“ an APosition.</summary>
@@ -32,6 +33,8 @@ type
     /// <summary>Code-Aktionen am var-Block an APosition.</summary>
     function VarBlockActions(const AUri: string; const APosition: TTextPosition): TArray<TJSONObject>;
   public
+    /// <summary>Teil der Refactorings mit den Diensten AServices.</summary>
+    constructor Create(const AServices: TShellRefactoringServices);
     procedure Register(ACommands: TLspCommands); override;
     function Actions(const AUri: string; const ARange: TTextRange): TArray<TJSONObject>; override;
   end;
@@ -52,15 +55,14 @@ uses
   Editing.CompilerFixes,
   Editing.SuggestConst,
   Editing.VarBlock,
-  Atlas.Common.Projects.MissingUnit,
   Editing.DisableWarning.Protocol,
   Editing.CompilerFixes.Protocol,
-  Lsp.MissingUnit,
   Atlas.Common.Localization.Texts,
   Atlas.Common.CodeActions.Json,
   Atlas.Common.Semantics.InferredTypes,
   Editing.ExplicitType,
-  Atlas.Common.Semantics.Contract;
+  Atlas.Common.Semantics.Contract,
+  Lsp.Providers.MissingUnitActions;
 
 type
 {$SCOPEDENUMS ON}
@@ -100,17 +102,14 @@ begin
     end;
 end;
 
-/// <summary>Einrichtung der Suche nach einer fehlenden Unit für die Datei AFileName.</summary>
-function MissingUnitResolveFunc(const ASetup: TShellMissingUnitSetupFunc; const AFileName: string): TMissingUnitResolve;
-begin
-  Result :=
-    function(const AUnitName: string; out AResult: TMissingUnitSetup): Boolean
-    begin
-      Result := ASetup(AFileName, AUnitName, AResult);
-    end;
-end;
-
 { TShellFixRefactorings }
+
+constructor TShellFixRefactorings.Create(const AServices: TShellRefactoringServices);
+begin
+  inherited Create(AServices);
+  FMissingUnits := TLspMissingUnitActions.Create(AServices.SettingsFor, AServices.MessagesFor,
+    AServices.MissingUnitSetupFor);
+end;
 
 procedure TShellFixRefactorings.Register(ACommands: TLspCommands);
 begin
@@ -121,7 +120,7 @@ function TShellFixRefactorings.Actions(const AUri: string; const ARange: TTextRa
 begin
   Result := ExplicitTypeActions(AUri, ARange.StartPos);
   Result := Result + CompilerFixActions(AUri, ARange);
-  Result := Result + MissingUnitActions(AUri, ARange);
+  Result := Result + FMissingUnits.Actions(AUri, ARange);
   Result := Result + DisableWarningActions(AUri, ARange);
   Result := Result + SuggestConstActions(AUri, ARange.StartPos);
   Result := Result + VarBlockActions(AUri, ARange.StartPos);
@@ -197,25 +196,6 @@ begin
   mRequest.Range := ARange;
   mRequest.Context := mContext;
   Result := TCompilerFixesProtocol.Actions(True, mRequest, mMessages);
-end;
-
-function TShellFixRefactorings.MissingUnitActions(const AUri: string; const ARange: TTextRange): TArray<TJSONObject>;
-var
-  mFileName: string;
-  mMessages: TArray<TCompilerMessage>;
-begin
-  Result := nil;
-  if not Settings(AUri).MissingUnit then
-  begin
-    Exit;
-  end;
-  mFileName := TDocumentUris.ToPath(AUri);
-  mMessages := Messages(mFileName);
-  if mMessages <> nil then
-  begin
-    Result := TLspMissingUnit.Actions(True, ARange.StartPos.Line, ARange.EndPos.Line, mMessages,
-      MissingUnitResolveFunc(SetupProvider, mFileName));
-  end;
 end;
 
 function TShellFixRefactorings.ExplicitTypeActions(const AUri: string;

@@ -68,7 +68,7 @@ uses
   Adapters.Sbom.Files,
   Atlas.Tests.FakeOsv,
   Core.Sbom.Vulnerabilities,
-  Lsp.SbomComponents,
+  Lsp.Internals.SbomComponents,
   Atlas.Common.Sbom.Settings;
 
 function DiskFiles: ISbomFiles;

@@ -150,7 +150,6 @@ implementation
 uses
   Atlas.Text.PathKeys,
   Atlas.Common.Projects.GroupProjects,
-  Atlas.Common.Architecture.UsesGraph,
   System.Classes,
   System.Diagnostics,
   System.JSON,
@@ -161,7 +160,8 @@ uses
   Atlas.Common.Query.Service,
   Atlas.Common.Query.Requests,
   Core.Bootstrap,
-  Atlas.Common.Semantics.References.Settings;
+  Atlas.Common.Semantics.References.Settings,
+  Atlas.Common.Architecture.Contract;
 
 type
   /// <summary>Nimmt die LSP-Benachrichtigungen der Arbeitsbereiche (Fortschritt, logMessage) auf und verwirft

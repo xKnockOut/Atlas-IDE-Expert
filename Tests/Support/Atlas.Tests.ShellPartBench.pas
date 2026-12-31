@@ -8,10 +8,11 @@ interface
 uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Documents.Contract,
+  Atlas.Common.JsonRpc.Contract.Commands,
   Atlas.Common.Semantics.Contract,
   Atlas.Tests.LspRequests,
   Lsp.Adapters.Commands,
-  Lsp.SyntaxDiagnostics,
+  Lsp.Contract.Diagnostics,
   Shell.Composition.Refactorings.Services;
 
 type
@@ -20,6 +21,7 @@ type
   private
     FCommands: TLspCommands;
     FPart: TShellRefactoringPart;
+    FFeature: IServerCommandFeature;
     FSettings: TRefactoringSettings;
     FUses: TUsesContext;
     function SettingsFunc: TShellRefactoringSettingsFunc;
@@ -32,6 +34,8 @@ type
     function Services: TShellRefactoringServices;
     /// <summary>Übernimmt APart und meldet seine Befehle an.</summary>
     procedure Use(APart: TShellRefactoringPart);
+    /// <summary>Hält AFeature und meldet seine Befehle an.</summary>
+    procedure UseFeature(const AFeature: IServerCommandFeature);
     /// <summary>Antwort des Befehls ACommand auf AArguments (JSON-Liste ohne Klammern) als JSON; bei EJsonRpcError
     /// ErrorText mit dessen Code.</summary>
     function Answer(const ACommand, AArguments: string): string;
@@ -111,6 +115,12 @@ procedure TShellPartBench.Use(APart: TShellRefactoringPart);
 begin
   FPart := APart;
   FPart.Register(FCommands);
+end;
+
+procedure TShellPartBench.UseFeature(const AFeature: IServerCommandFeature);
+begin
+  FFeature := AFeature;
+  FFeature.RegisterCommands(FCommands);
 end;
 
 function TShellPartBench.Answer(const ACommand, AArguments: string): string;

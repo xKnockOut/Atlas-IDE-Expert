@@ -167,7 +167,8 @@ uses
   System.RegularExpressions,
   Atlas.Text.PathKeys,
   Atlas.Common.Index.Cache,
-  Atlas.Common.Projects.Paths;
+  Atlas.Common.Projects.Paths,
+  Atlas.Common.Architecture.Contract;
 
 const
   cFormExtensions: array[0..1] of string = ('.dfm', '.fmx');

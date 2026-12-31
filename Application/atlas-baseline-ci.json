@@ -20,7 +20,7 @@
       "reason": "Liste bleibt klein (Einträge einer Unit bzw. Datei) und ihre Reihenfolge wird gebraucht; noch nicht einzeln auf THashSet umgestellt (#119)"
     },
     {
-      "path": "Source/Features/Lsp/Lsp.UnitSearch.pas",
+      "path": "Source/Features/Lsp/Adapters/Lsp.Adapters.UnitSearch.pas",
       "rule": "linear-lookup-in-loop",
       "fingerprint": "d44f4a5b",
       "count": 1,

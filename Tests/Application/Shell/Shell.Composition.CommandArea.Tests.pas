@@ -68,7 +68,7 @@ uses
   Atlas.Common.Logging.Contract,
   Atlas.Common.Logging.Providers.Logger,
   Lsp.Adapters.Commands,
-  Lsp.Metrics,
+  Lsp.Adapters.Metrics,
   Core.Workspace,
   Core.Workspace.Setup,
   Shell.Composition.Platform,

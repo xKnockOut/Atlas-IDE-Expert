@@ -91,7 +91,8 @@ uses
   System.Diagnostics,
   System.JSON,
   Atlas.Common.Index.SymbolIndex,
-  Atlas.Common.Index.Extractor;
+  Atlas.Common.Index.Extractor,
+  Atlas.Common.Architecture.Contract;
 
 const
   cDatenbankText =

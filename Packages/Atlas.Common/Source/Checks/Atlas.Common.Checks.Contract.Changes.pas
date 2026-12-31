@@ -1,7 +1,7 @@
 ﻿/// <summary>Prüfung der nicht eingecheckten Änderungen im Server (#2585): Anfrage, Antwort je Scheibe und
 /// Fehler.</summary>
 /// <remarks>
-/// Contract zwischen dem Befehl atlas.server.checkChanges (Lsp.ChangesCheck, liest und schreibt JSON) und dem Ablauf im
+/// Contract zwischen dem Befehl atlas.server.checkChanges (Lsp.Adapters.ChangesCheck, liest und schreibt JSON) und dem Ablauf im
 /// Host-Core (Core.ChangesCheck). Ein Lauf besteht aus Scheiben: Die erste (From = 0) beginnt ihn, jede weitere nennt
 /// die Kennung aus der Antwort und deren Next. Die ersten Scheiben ermitteln die geänderten Dateien; bis das fertig
 /// ist, sind Total und Files leer. Fehler, die der Aufrufer unterscheidet, stehen im Ergebnis; nur ein Abbruch kommt

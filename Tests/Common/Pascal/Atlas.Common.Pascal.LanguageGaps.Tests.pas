@@ -92,7 +92,7 @@ uses
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Semantics.UnresolvedNames,
-  Lsp.DocumentSymbols,
+  Lsp.Adapters.DocumentSymbols,
   Atlas.Tests.SourceText,
   Atlas.Common.Pascal.TestSupport;
 

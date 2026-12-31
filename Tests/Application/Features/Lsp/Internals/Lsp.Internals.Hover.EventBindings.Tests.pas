@@ -4,7 +4,7 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Lsp.Hover;
+  Lsp.Adapters.Hover;
 
 type
   /// <summary>Verdrahtete Handler im Hover über Ereignis-Eigenschaften (#2592).</summary>

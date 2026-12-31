@@ -44,7 +44,7 @@ uses
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
   Lsp.Internals.CompletionCollector,
-  Lsp.Completion.Context,
+  Lsp.Internals.Completion.Context,
   Lsp.Internals.Completion.InheritedCalls,
   Atlas.Common.Completion.Request;
 

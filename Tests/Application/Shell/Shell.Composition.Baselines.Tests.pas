@@ -46,10 +46,11 @@ uses
   System.IOUtils,
   System.JSON,
   Lsp.Adapters.Commands,
-  Lsp.Metrics,
-  Lsp.Baseline,
-  Lsp.BulkFix,
-  Lsp.CompilerBaseline,
+  Lsp.Providers.Baseline,
+  Lsp.Adapters.BulkFix,
+  Lsp.Adapters.CompilerBaseline,
+  Lsp.Contract.Metrics,
+  Lsp.Contract.Baseline,
   Rules.CheckContext,
   Atlas.Common.Pascal.Preprocessor,
   Atlas.Tests.TempFolder;
@@ -155,9 +156,8 @@ var
 begin
   mBaselines := TShellBaselines.Create(NewServices);
   try
-    mBaselines.Baseline.OnWritten('a.json');
-    mBaselines.CompilerBaseline.OnWritten('a.json');
-    Assert.AreEqual(2, FRefreshes);
+    mBaselines.RefreshingFiles.Written('a.json');
+    Assert.AreEqual(1, FRefreshes);
   finally
     mBaselines.Free;
   end;
@@ -177,7 +177,6 @@ begin
     mBaselines := TShellBaselines.Create(NewServices);
     mCommands := TLspCommands.Create;
     mBaselines.RegisterCommands(mCommands);
-    mBaselines.RegisterClassifyCommand(mCommands);
     mCapability := mCommands.Capability;
     try
       mText := mCapability.ToJSON;

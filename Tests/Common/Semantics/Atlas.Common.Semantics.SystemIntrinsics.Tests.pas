@@ -46,7 +46,7 @@ type
 implementation
 
 uses
-  Lsp.Completion.Lists,
+  Lsp.Internals.Completion.Lists,
   System.SysUtils,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.SyntaxTree,
@@ -54,11 +54,12 @@ uses
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
   Atlas.Common.Semantics.SystemIntrinsics,
-  Lsp.Completion,
-  Lsp.SignatureHelp,
-  Lsp.Hover,
+  Lsp.Adapters.Completion,
+  Lsp.Adapters.SignatureHelp,
+  Lsp.Adapters.Hover,
   Atlas.Common.Localization.Texts,
-  Lsp.Completion.TestSupport,
+  Lsp.Adapters.Completion.TestSupport,
+  Lsp.Internals.SignatureHelp,
   Atlas.Tests.SourceText;
 
 const
@@ -279,7 +280,7 @@ begin
   mText := WithCode('  SetLength(Liste, ');
   mTree := TPascalParser.Parse(mText);
   try
-    mHelp := TLspSignatureHelp.HelpAt(TSignatureHelpRequest.Create(FResolver, FIndex, mTree, mText, cHauptFile, NoText),
+    mHelp := TSignatureHelps.HelpAt(TSignatureHelpRequest.Create(FResolver, FIndex, mTree, mText, cHauptFile, NoText),
       TTestSource.PositionAfter(mText, 'Liste, '));
     Assert.IsTrue(mHelp.Found);
     Assert.AreEqual(1, Integer(Length(mHelp.Signatures)));
@@ -292,7 +293,7 @@ begin
   mText := WithCode('  Inc(Liste[0], ');
   mTree := TPascalParser.Parse(mText);
   try
-    mHelp := TLspSignatureHelp.HelpAt(TSignatureHelpRequest.Create(FResolver, FIndex, mTree, mText, cHauptFile, NoText),
+    mHelp := TSignatureHelps.HelpAt(TSignatureHelpRequest.Create(FResolver, FIndex, mTree, mText, cHauptFile, NoText),
       TTestSource.PositionAfter(mText, '[0], '));
     Assert.AreEqual(2, Integer(Length(mHelp.Signatures)));
     // Die erste Überladung hat nur einen Parameter.
@@ -304,7 +305,7 @@ begin
   mText := WithCode('  Liste.Length(');
   mTree := TPascalParser.Parse(mText);
   try
-    mHelp := TLspSignatureHelp.HelpAt(TSignatureHelpRequest.Create(FResolver, FIndex, mTree, mText, cHauptFile, NoText),
+    mHelp := TSignatureHelps.HelpAt(TSignatureHelpRequest.Create(FResolver, FIndex, mTree, mText, cHauptFile, NoText),
       TTestSource.PositionAfter(mText, 'Length('));
     Assert.IsFalse(mHelp.Found);
   finally

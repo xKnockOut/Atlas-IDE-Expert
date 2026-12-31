@@ -1,6 +1,6 @@
 ﻿/// <summary>Anfrage atlas.server.mentionNames: Namen aus Issue-Texten den Units des Projekts zuordnen.</summary>
 /// <remarks>
-/// Gegenstück zu Lsp.MentionNames im Server (#2139, dort steht das Format). Das
+/// Gegenstück zu Lsp.Adapters.MentionNames im Server (#2139, dort steht das Format). Das
 /// Modul kennt den Symbolindex nicht; es fragt einmal für alle Namen und baut
 /// aus der Antwort den Index, gegen den Atlas.IDE.Tracker.Issues.Internals.Mentions die
 /// Issues liest. Auch ein Symbol nennt die Datei seiner Unit: Ein Issue, das nur

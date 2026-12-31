@@ -125,7 +125,7 @@ begin
     ALog.Ask(), nil);
 end;
 
-/// <summary>Antwort einer Scheibe wie im Server (Lsp.RulePreview).</summary>
+/// <summary>Antwort einer Scheibe wie im Server (Lsp.Adapters.RulePreview).</summary>
 function Slice(AFrom, ANext, ATotal, AChecked, ABeforeFindings, ABeforeFiles, AAfterFindings, AAfterFiles,
   AFixable, AInTests, AInBaseline: Integer; const ASamples: string): string;
 begin

@@ -38,7 +38,7 @@ uses
   System.JSON,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TreeCache,
-  Lsp.Recursion,
+  Lsp.Adapters.Recursion,
   Atlas.Plugin.Outline.Model,
   Atlas.IDE.Editor.Outline.Hosting.CallPlan,
   Atlas.Plugin.Outline.TestSupport;

@@ -4,20 +4,20 @@
 /// Befehl atlas.server.leakCandidates (#1875) der Komposition: Projekt zur URI
 /// aus den Arbeitsbereichen wie bei atlas.server.leakSetup, Dateien des
 /// Projekts, geöffnete Dokumente vor der Platte. Logik in
-/// Atlas.Common.Leaks.Candidates und Lsp.LeakCandidates.</remarks>
+/// Atlas.Common.Leaks.Candidates und Lsp.Adapters.LeakCandidates.</remarks>
 unit Shell.Composition.LeakCandidates;
 
 interface
 
 uses
-  Lsp.Adapters.Commands,
-  Shell.Composition.LeakSetup;
+  Shell.Composition.LeakSetup,
+  Atlas.Common.JsonRpc.Contract.Commands;
 
 type
   TShellLeakCandidates = class
   public
-    /// <summary>Meldet den Befehl an (nebenläufig: liest nur).</summary>
-    class procedure Attach(ACommands: TLspCommands; const AServices: TShellLeakSetupServices); static;
+    /// <summary>Befehl zum Anmelden.</summary>
+    class function NewFeature(const AServices: TShellLeakSetupServices): IServerCommandFeature; static;
   end;
 
 implementation
@@ -28,7 +28,7 @@ uses
   System.JSON,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Localization.Texts,
-  Lsp.LeakCandidates,
+  Lsp.Adapters.LeakCandidates,
   Lsp.Contract;
 
 {$SCOPEDENUMS ON}
@@ -83,26 +83,13 @@ end;
 
 { TShellLeakCandidates }
 
-class procedure TShellLeakCandidates.Attach(ACommands: TLspCommands; const AServices: TShellLeakSetupServices);
+class function TShellLeakCandidates.NewFeature(const AServices: TShellLeakSetupServices): IServerCommandFeature;
 var
-  mServices: TShellLeakSetupServices;
+  mFiles: ILeakCandidateFiles;
 begin
-  mServices := AServices;
-  ACommands.RegisterConcurrent(TLspLeakCandidates.cCommand,
-    function(const AArguments: TJSONArray): TJSONValue
-    var
-      mFiles: ILeakCandidateFiles;
-      mCommand: TLspLeakCandidates;
-    begin
-      // Erst in eine Interface-Variable: direkt an den const-Parameter übergeben zählt die Referenz nicht.
-      mFiles := TShellLeakCandidateFiles.Create(mServices);
-      mCommand := TLspLeakCandidates.Create(mFiles);
-      try
-        Result := mCommand.Execute(AArguments);
-      finally
-        mCommand.Free;
-      end;
-    end);
+  // Erst in eine Interface-Variable: direkt an den const-Parameter übergeben zählt die Referenz nicht.
+  mFiles := TShellLeakCandidateFiles.Create(AServices);
+  Result := TLspLeakCandidates.Create(mFiles);
 end;
 
 end.

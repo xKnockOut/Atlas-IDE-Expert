@@ -9,7 +9,7 @@ uses
   DUnitX.TestFramework,
   Atlas.Common.Index.Contract,
   Atlas.Common.Semantics.NameResolver,
-  Lsp.Hover;
+  Lsp.Adapters.Hover;
 
 type
   [TestFixture]

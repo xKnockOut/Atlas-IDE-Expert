@@ -14,19 +14,13 @@ uses
   Atlas.Common.Index.Contract,
   Editing.Bookmarks,
   Editing.WithQualify.Protocol,
-  Lsp.Documentation,
-  Lsp.ConditionalSymbols,
-  Lsp.Definition,
-  Lsp.Hover,
-  Lsp.WorkspaceSymbols,
-  Lsp.DocumentHighlights,
-  Lsp.LinkedEditing,
-  Lsp.CompilerSwitches,
-  Lsp.DebugUnavailable,
-  Lsp.References,
+  Lsp.Adapters.Hover,
+  Lsp.Adapters.WorkspaceSymbols,
+  Lsp.Contract.Editor,
   Atlas.Common.Semantics.References,
   Atlas.Common.Semantics.Renames,
-  Atlas.Common.Semantics.Contract;
+  Atlas.Common.Semantics.Contract,
+  Atlas.Common.JsonRpc.Contract;
 
 type
   TShellNavigationReadText = reference to function(const AFileName: string; out AText: string): Boolean;
@@ -44,12 +38,11 @@ type
     /// <summary>Namensindex der Bibliothek (#4020) für die Symbolsuche; nil = nur der Index.</summary>
     LibraryNames: TLibraryNamesFunc;
     DelphiVersionFor: THoverVersionProvider;
-    HintSettingsFor: TDocHintsProvider;
+    /// <summary>Einstellungen je Datei.</summary>
+    SettingsFor: TLspSettingsFunc;
     RationaleOptionsFor: THoverRationaleProvider;
-    /// <summary>Zustand und Herkunft bedingter Symbole (#102).</summary>
-    ConditionalContextFor: TConditionalContextFunc;
-    HighlightSettingsFor: THighlightSettingsProvider;
-    CompilerSwitchContextFor: TCompilerSwitchContextFunc;
+    /// <summary>Projekt und Symbole je Datei, für Direktiven und Compilerschalter.</summary>
+    DirectivesFor: TLspDirectiveSourceFunc;
     ReferenceSettingsFor: TReferenceSettingsProvider;
     /// <summary>Typkommentare beim Umbenennen anpassen (#1838).</summary>
     RenameTypeCommentsFor: TRenameTypeCommentsFunc;
@@ -59,18 +52,18 @@ type
   TShellNavigation = class
   private
     FServices: TShellNavigationServices;
-    FDefinition: TLspDefinition;
+    FDefinition: INamespaceFeature;
     FHover: TLspHover;
-    FWorkspaceSymbols: TLspWorkspaceSymbols;
+    FWorkspaceSymbols: IJsonRpcFeature;
     /// <summary>Lesezeichen "// @bookmark Name" für die Symbolsuche (#306).</summary>
     FBookmarks: TBookmarkStore;
-    FDocumentHighlights: TLspDocumentHighlights;
-    FLinkedEditing: TLspLinkedEditing;
+    FDocumentHighlights: INamespaceFeature;
+    FLinkedEditing: INamespaceFeature;
     FInlineValues: INamespaceFeature;
-    FCompilerSwitches: TLspCompilerSwitches;
-    FDebugUnavailable: TLspDebugUnavailable;
+    FCompilerSwitches: IJsonRpcFeature;
+    FDebugUnavailable: IJsonRpcFeature;
     FWithQualify: TWithQualifyProtocol;
-    FReferences: TLspReferences;
+    FReferences: INamespaceFeature;
     FRename: TRenames;
     /// <summary>Quelltext über den Dienst; als eigene Methode an alle Leser mit ihren eigenen Typen.</summary>
     function ReadText(const AFileName: string; out AText: string): Boolean;
@@ -106,7 +99,13 @@ uses
   System.SysUtils,
   System.IOUtils,
   Atlas.Common.Documents.Uris,
-  Lsp.Adapters.InlineValues;
+  Lsp.Adapters.InlineValues,
+  Lsp.Adapters.LinkedEditing,
+  Lsp.Adapters.References,
+  Lsp.Adapters.DebugUnavailable,
+  Lsp.Adapters.Definition,
+  Lsp.Adapters.DocumentHighlights,
+  Lsp.Adapters.CompilerSwitches;
 
 { TShellNavigation }
 
@@ -120,16 +119,9 @@ end;
 
 destructor TShellNavigation.Destroy;
 begin
-  FreeAndNil(FLinkedEditing);
-  FreeAndNil(FCompilerSwitches);
-  FreeAndNil(FDebugUnavailable);
   FreeAndNil(FWithQualify);
-  FreeAndNil(FDefinition);
   FreeAndNil(FHover);
-  FreeAndNil(FWorkspaceSymbols);
   FreeAndNil(FBookmarks);
-  FreeAndNil(FDocumentHighlights);
-  FreeAndNil(FReferences);
   FreeAndNil(FRename);
   inherited Destroy;
 end;
@@ -150,37 +142,47 @@ begin
 end;
 
 procedure TShellNavigation.CreateSymbolViews;
+var
+  mDefinition: TLspDefinition;
+  mSymbols: TLspWorkspaceSymbols;
+  mReferences: TLspReferences;
 begin
-  FDefinition := TLspDefinition.Create(FServices.Documents, FServices.Index, FServices.EnsureUnit);
-  FDefinition.ReadText := ReadText;
+  mDefinition := TLspDefinition.Create(FServices.Documents, FServices.Index, FServices.EnsureUnit);
+  mDefinition.ReadText := ReadText;
+  FDefinition := mDefinition;
   FHover := TLspHover.Create(FServices.Documents, FServices.EditorIndex, ReadText, FServices.EnsureUnit);
   FHover.VersionProvider := FServices.DelphiVersionFor;
-  FHover.HintsFor := FServices.HintSettingsFor;
+  FHover.SettingsFor := FServices.SettingsFor;
   FHover.RationaleFor := FServices.RationaleOptionsFor;
-  FHover.SymbolsFor := FServices.ConditionalContextFor;
-  FWorkspaceSymbols := TLspWorkspaceSymbols.Create(FServices.Index);
+  FHover.UseDirectives(FServices.SettingsFor, FServices.DirectivesFor);
+  mSymbols := TLspWorkspaceSymbols.Create(FServices.Index);
   FBookmarks := TBookmarkStore.Create;
-  FWorkspaceSymbols.PlacesFor := CollectPlaces;
-  FWorkspaceSymbols.LibraryNames := FServices.LibraryNames;
-  FReferences := TLspReferences.Create(FServices.Documents, FServices.Index, ReadText, ProjectFiles,
+  mSymbols.PlacesFor := CollectPlaces;
+  mSymbols.LibraryNames := FServices.LibraryNames;
+  FWorkspaceSymbols := mSymbols;
+  mReferences := TLspReferences.Create(FServices.Documents, FServices.Index, ReadText, ProjectFiles,
     FServices.EnsureUnit);
-  FReferences.SettingsFor := FServices.ReferenceSettingsFor;
+  mReferences.SettingsFor := FServices.ReferenceSettingsFor;
+  FReferences := mReferences;
   FRename := TRenames.Create(FServices.Documents, FServices.Index, ReadText, ProjectFiles, FServices.EnsureUnit);
   FRename.SettingsFor := FServices.ReferenceSettingsFor;
   FRename.TypeCommentsFor := FServices.RenameTypeCommentsFor;
 end;
 
 procedure TShellNavigation.CreateEditorViews;
+var
+  mHighlights: TLspDocumentHighlights;
 begin
-  FDocumentHighlights := TLspDocumentHighlights.Create(FServices.Documents, FServices.Index, FServices.EnsureUnit);
-  FDocumentHighlights.SettingsFor := FServices.HighlightSettingsFor;
+  mHighlights := TLspDocumentHighlights.Create(FServices.Documents, FServices.Index, FServices.EnsureUnit);
+  mHighlights.SettingsFor := FServices.SettingsFor;
+  FDocumentHighlights := mHighlights;
   // Lokale Bezeichner brauchen den Index (#658).
   FLinkedEditing := TLspLinkedEditing.Create(FServices.Documents, FServices.Index, FServices.EnsureUnit);
   // Werte beim Debuggen am Zeilenende (#508).
   FInlineValues := TLspInlineValues.Create(FServices.Documents, FServices.Index, FServices.EnsureUnit);
-  FCompilerSwitches := TLspCompilerSwitches.Create(FServices.Documents, FServices.CompilerSwitchContextFor);
+  FCompilerSwitches := TLspCompilerSwitches.Create(FServices.Documents, FServices.DirectivesFor);
   FDebugUnavailable := TLspDebugUnavailable.Create(FServices.Documents, FServices.Index, FServices.EnsureUnit,
-    FServices.CompilerSwitchContextFor);
+    FServices.DirectivesFor);
   // with-Variable für Strg+F7 im Fenster „Auswerten“.
   FWithQualify := TWithQualifyProtocol.Create(FServices.Documents, FServices.Index, FServices.EnsureUnit);
 end;

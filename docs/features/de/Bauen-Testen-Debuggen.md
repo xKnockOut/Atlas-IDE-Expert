@@ -284,7 +284,7 @@ Wer ein installiertes Design-Package baut, muss die IDE sonst neu starten, damit
 - Der Ersatz stammt aus dem `deprecated '…'`-Text der Deklaration; angeboten wird nur ein eindeutiger (ein einzelner Bezeichner oder qualifizierter Name). Sonst steht „kein eindeutiger Ersatz“ in der Zeile und es gibt kein „Alle ersetzen“.
 - „Alle ersetzen …“ zeigt eine Vorschau (Datei, Zeile, vorher und nachher); nach der Bestätigung wird jede Datei in einem Schritt geändert, Strg+Z nimmt also nur diese Datei zurück. Im Editor geöffnete Dateien werden dort geändert, die übrigen nach der Einstellung für ungeöffnete Dateien.
 - „Zur Stelle“ springt zur gewählten Stelle; nach dem Ersetzen prüft das Fenster erneut.
-- Die Gruppen berechnet der Server (`atlas.server.deprecatedUsages`, Kern in `Lsp.DeprecatedUsages`); das Plugin schickt die Dateien des aktiven Projekts und die veralteten Meldungen des letzten Builds.
+- Die Gruppen berechnet der Server (`atlas.server.deprecatedUsages`, Kern in `Lsp.Adapters.DeprecatedUsages`); das Plugin schickt die Dateien des aktiven Projekts und die veralteten Meldungen des letzten Builds.
 - Befehl `Atlas.DeprecatedUsages` (Atlas-Menü › Build › Veraltete Aufrufe ersetzen …)
 <a id="window-atlasversioninfo"></a>
 ### Versionsinfo aller Konfigurationen

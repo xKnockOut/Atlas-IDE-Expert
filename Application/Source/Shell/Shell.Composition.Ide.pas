@@ -19,7 +19,7 @@ uses
   Atlas.Common.Compiler.IdeBuild,
   Atlas.Common.Index.IdeProject,
   Lsp.Providers.IdeTypes,
-  Lsp.IdeUnits,
+  Lsp.Adapters.IdeUnits,
   Core.Workspace,
   Shell.Composition.Workspaces;
 

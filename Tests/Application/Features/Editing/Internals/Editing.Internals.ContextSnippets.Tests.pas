@@ -52,7 +52,7 @@ uses
   Editing.Contract,
   Editing.Internals.ClassMembers,
   Editing.Internals.ContextSnippets,
-  Lsp.Completion,
+  Lsp.Adapters.Completion,
   Atlas.Tests.TextEdits,
   Atlas.Tests.SourceText,
   Atlas.Common.Completion.Contract,

@@ -17,9 +17,9 @@ uses
   Atlas.Common.JsonRpc.TracingTransport,
   Atlas.Common.Diagnostics.Anonymizer,
   Atlas.Common.JsonRpc.ServerStatus,
-  Lsp.WorkspaceCheck,
   Core.Workspace,
-  Shell.Composition.Contract;
+  Shell.Composition.Contract,
+  Lsp.Contract.Diagnostics;
 
 type
   TShellStatusTextFunc = reference to function: string;

@@ -44,7 +44,7 @@ uses
   Atlas.Common.Index.Extractor,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Configuration.Parser,
-  Lsp.SymbolPath,
+  Lsp.Adapters.SymbolPath,
   Atlas.Plugin.Lsp.Contract,
   Atlas.Plugin.SymbolPath.Model;
 

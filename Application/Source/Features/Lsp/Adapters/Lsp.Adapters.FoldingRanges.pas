@@ -52,7 +52,7 @@ uses
   System.Generics.Defaults,
   Atlas.Common.Dfm.Contract,
   Atlas.Common.Dfm.Parser,
-  Lsp.FormFiles,
+  Lsp.Internals.FormFiles,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Semantics.RequestCancellation,

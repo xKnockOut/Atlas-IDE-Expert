@@ -9,7 +9,7 @@ uses
   DUnitX.TestFramework,
   Atlas.Common.Index.Contract,
   Atlas.Common.Semantics.NameResolver,
-  Lsp.Completion,
+  Lsp.Adapters.Completion,
   Atlas.Common.Completion.Contract,
   Atlas.Common.Completion.Settings;
 
@@ -47,14 +47,14 @@ type
 implementation
 
 uses
-  Lsp.Completion.Lists,
+  Lsp.Internals.Completion.Lists,
   System.SysUtils,
   System.JSON,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.Parser,
   Atlas.Common.Index.SymbolIndex,
-  Lsp.Completion.TestSupport,
+  Lsp.Adapters.Completion.TestSupport,
   Atlas.Tests.SourceText,
   Atlas.Common.Completion.Request;
 

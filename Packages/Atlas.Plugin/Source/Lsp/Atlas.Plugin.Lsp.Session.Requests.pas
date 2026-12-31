@@ -35,7 +35,7 @@ type
     cTriggerInvoked = 1;
     cTriggerAutomatic = 2;
     /// <summary>Zeitlimit ausdrücklich angeforderter Code-Aktionen: Der Server wartet bis 4,5 s auf die Prüfregeln
-    /// (Lsp.CodeActions cInvokedRuleWaitMs) und rechnet danach die übrigen Aktionen.</summary>
+    /// (Lsp.Adapters.CodeActions cInvokedRuleWaitMs) und rechnet danach die übrigen Aktionen.</summary>
     cInvokedTimeoutMs = 12000;
   private
     /// <summary>Code-Aktionen für ARange in AFileName mit dem Auslöser ATriggerKind (ausdrücklich bzw.

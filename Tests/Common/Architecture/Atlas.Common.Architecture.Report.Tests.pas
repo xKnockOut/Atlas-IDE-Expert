@@ -71,7 +71,8 @@ uses
   Atlas.Common.Architecture.Snapshot,
   Atlas.Common.Architecture.Comparison,
   Atlas.Common.Architecture.UsesGraph.Tests,
-  Atlas.Common.Architecture.Overview.Tests;
+  Atlas.Common.Architecture.Overview.Tests,
+  Atlas.Common.Architecture.Contract;
 
 /// <summary>Drei Namensräume wie in den Übersichtstests, dazu ein Zyklus über implementation in Data und eine
 /// Fundstelle für Ui.Main → Data.Model.</summary>

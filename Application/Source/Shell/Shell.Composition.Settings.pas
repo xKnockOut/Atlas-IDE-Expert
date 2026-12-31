@@ -12,13 +12,12 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Compiler.TrapCatalog,
   Shell.Composition.Workspaces,
-  Lsp.InlayHints.Settings,
-  Lsp.Highlight.Settings,
   Atlas.Common.Completion.Settings,
   Atlas.Common.Semantics.References.Settings,
   Atlas.Common.Semantics.Hints.Settings,
   Atlas.Common.Pascal.Contract,
-  Atlas.Common.Semantics.Contract;
+  Atlas.Common.Semantics.Contract,
+  Lsp.Contract.Editor;
 
 type
   /// <summary>Sprachstand zur Datei (für mehrzeilige Zeichenketten).</summary>
@@ -46,6 +45,8 @@ type
     /// <summary>Einstellungen des Arbeitsbereichs zur Datei, ohne Arbeitsbereich global und Editor. Sperrt
     /// selbst und liefert eine Kopie.</summary>
     function SettingsFor(const AUri: string): TServerSettings;
+    /// <summary>SettingsFor als Rückruf für das Feature Lsp, das seine Abschnitte selbst liest.</summary>
+    function SettingsFunc: TLspSettingsFunc;
     /// <summary>Einstellungen des Arbeitsbereichs zur Datei; False ohne Arbeitsbereich.</summary>
     function WorkspaceSettingsOf(const AUri: string; out ASettings: TServerSettings): Boolean;
     /// <summary>Fallen des Projekts zur Datei AFileName (compiler.trapCatalog, #2618), gelesen über AReadText; leer ohne
@@ -65,11 +66,6 @@ type
     /// <summary>Sprache des Clients aus initialize (#1458); gilt ab dem nächsten Berechnen von Loose, daher vor
     /// SetEditorSettings setzen.</summary>
     procedure SetClientLocale(const ALocale: string);
-    /// <summary>Einstellungen der Hervorhebungen für die Datei AUri.</summary>
-    function Highlight(const AUri: string): THighlightSettings;
-    /// <summary>Inlay-Hinweise; die Marke „braucht kein Self“ (#686) hängt an der Umwandlung, nicht an inlayHints.
-    /// </summary>
-    function InlayHints(const AUri: string): TInlayHintSettings;
     /// <summary>Einstellungen der Hinweise für die Datei AUri.</summary>
     function Hints(const AUri: string): THintSettings;
     /// <summary>Einstellungen der Refactorings für die Datei AUri.</summary>
@@ -137,6 +133,11 @@ begin
   finally
     System.TMonitor.Exit(FWorkspaces.Lock);
   end;
+end;
+
+function TShellSettings.SettingsFunc: TLspSettingsFunc;
+begin
+  Result := SettingsFor;
 end;
 
 function TShellSettings.WorkspaceSettingsOf(const AUri: string; out ASettings: TServerSettings): Boolean;
@@ -247,33 +248,6 @@ end;
 procedure TShellSettings.SetClientLocale(const ALocale: string);
 begin
   FClientLocale := ALocale;
-end;
-
-function TShellSettings.Highlight(const AUri: string): THighlightSettings;
-var
-  mWorkspace: TCoreWorkspace;
-begin
-  System.TMonitor.Enter(FWorkspaces.Lock);
-  try
-    mWorkspace := FWorkspaces.Pick(TDocumentUris.ToPath(AUri));
-    Result := THighlightSettings.Default;
-    if mWorkspace <> nil then
-    begin
-      Result := THighlightSettings.From(mWorkspace.Configuration.Settings);
-    end;
-  finally
-    System.TMonitor.Exit(FWorkspaces.Lock);
-  end;
-end;
-
-function TShellSettings.InlayHints(const AUri: string): TInlayHintSettings;
-var
-  mSettings: TServerSettings;
-begin
-  mSettings := SettingsFor(AUri);
-  Result := TInlayHintSettings.From(mSettings);
-  Result.MethodWithoutSelf := TRefactoringSection.From(mSettings).MethodKind and
-    TRefactoringSection.From(mSettings).MethodKindMarker;
 end;
 
 function TShellSettings.Hints(const AUri: string): THintSettings;

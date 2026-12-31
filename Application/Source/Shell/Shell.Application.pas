@@ -28,7 +28,7 @@ uses
   Atlas.Common.Index.PublishedMembers,
   Atlas.Common.Diagnostics.ServerActivity,
   Atlas.Common.Diagnostics.StatusFile,
-  Lsp.StatusHeartbeat,
+  Core.StatusHeartbeat,
   Atlas.Common.Index.CacheDirectory,
   Framework.Server,
   Core.CommandLine,

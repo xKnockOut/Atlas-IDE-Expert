@@ -1,7 +1,6 @@
 ﻿unit Shell.Composition.CoveredBy.Tests;
 
-// atlas/coveredBy der Komposition (#1778): fehlende URI, Tiefe und private Methoden aus der Anfrage;
-// atlas/untestedMethods (#1783): fehlende URI, Projekt ohne Dateien.
+// „Getestet von“ der Komposition (#1778, #1783): Suchraum wie die betroffenen Tests.
 
 interface
 
@@ -23,37 +22,24 @@ type
     procedure Setup;
     [TearDown]
     procedure TearDown;
-    /// <summary>Ohne textDocument.uri: Fehler InvalidParams.</summary>
+    /// <summary>Suchraum wie die betroffenen Tests: Projektdateien und Optionen der Auswirkungsanalyse.</summary>
     [Test]
-    procedure MissingUriInvalidParams;
-    /// <summary>Ohne Text in der Anfrage und ohne lesbare Datei: Fehler RequestFailed.</summary>
+    procedure ScopeFollowsAffectedTests;
+    /// <summary>atlas/untestedMethods antwortet über den Verteiler mit dem Suchraum der Komposition.</summary>
     [Test]
-    procedure UnreadableFileRequestFailed;
-    /// <summary>Ohne Angaben Tiefe 1 und nur öffentliche Methoden.</summary>
-    [Test]
-    procedure DefaultsDepthOneAndPublic;
-    /// <summary>Tiefe und private Methoden aus der Anfrage.</summary>
-    [Test]
-    procedure DepthAndPrivateFromParams;
-    /// <summary>atlas/untestedMethods ohne textDocument.uri: Fehler InvalidParams.</summary>
-    [Test]
-    procedure ProjectMissingUriInvalidParams;
-    /// <summary>atlas/untestedMethods ohne Projektdateien: keine Units, nichts ausgelassen.</summary>
-    [Test]
-    procedure ProjectWithoutFilesIsEmpty;
+    procedure FeatureAnswersWithScope;
   end;
 
 implementation
 
 uses
-  System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
   System.SysUtils,
-  System.JSON,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Semantics.Impact,
   Editing.TestUnits.Protocol,
-  Lsp.CoveredBy,
+  Lsp.Adapters.CoveredBy,
   Atlas.Common.Logging.Providers.Logger,
+  Atlas.Tests.LspRequests,
   Shell.Composition.CoveredBy;
 
 const
@@ -101,18 +87,6 @@ begin
   Result := TImpactOptions.Default;
 end;
 
-/// <summary>Code des EJsonRpcError der Anfrage mit AParams; 0 ohne Fehler.</summary>
-function ErrorCode(const AServices: TShellAffectedTestsServices; AParams: TJSONObject): Integer;
-begin
-  Result := 0;
-  try
-    TShellCoveredByRequest.Handle(AServices, AParams, nil).Free;
-  except
-    on E: EJsonRpcError do
-      Result := E.Code;
-  end;
-end;
-
 { TShellCoveredByRequestTests }
 
 procedure TShellCoveredByRequestTests.Setup;
@@ -142,102 +116,29 @@ begin
   FreeAndNil(FRegistry);
 end;
 
-procedure TShellCoveredByRequestTests.MissingUriInvalidParams;
+procedure TShellCoveredByRequestTests.ScopeFollowsAffectedTests;
 var
-  mParams: TJSONObject;
+  mScope: TLspTestScope;
 begin
-  mParams := TJSONObject.Create;
-  try
-    Assert.AreEqual(TJsonRpcErrorCode.cInvalidParams, ErrorCode(FServices, mParams));
-  finally
-    mParams.Free;
-  end;
+  mScope := TShellCoveredByRequest.ScopeFor(FServices, cUri);
+  Assert.AreEqual(0, Integer(Length(mScope.Files)));
+  Assert.AreEqual(TImpactOptions.Default.TimeoutMs, mScope.Options.TimeoutMs);
 end;
 
-procedure TShellCoveredByRequestTests.UnreadableFileRequestFailed;
+procedure TShellCoveredByRequestTests.FeatureAnswersWithScope;
 var
-  mParams: TJSONObject;
-begin
-  mParams := TJSONObject.Create;
-  try
-    mParams.AddPair('textDocument', TJSONObject.Create(TJSONPair.Create('uri', cUri)));
-    Assert.AreEqual(TJsonRpcErrorCode.cRequestFailed, ErrorCode(FServices, mParams));
-  finally
-    mParams.Free;
-  end;
-end;
-
-procedure TShellCoveredByRequestTests.DefaultsDepthOneAndPublic;
-var
-  mParams: TJSONObject;
-  mRequest: TCoveredRequest;
-begin
-  mParams := TJSONObject.Create;
-  try
-    mRequest := TShellCoveredByRequest.RequestFor(FServices, cUri, mParams);
-    Assert.AreEqual(TCoveredBy.cDefaultDepth, mRequest.Options.Depth);
-    Assert.IsFalse(mRequest.IncludePrivate);
-    Assert.AreEqual(0, Integer(Length(mRequest.Files)));
-  finally
-    mParams.Free;
-  end;
-end;
-
-procedure TShellCoveredByRequestTests.DepthAndPrivateFromParams;
-var
-  mParams: TJSONObject;
-  mRequest: TCoveredRequest;
-begin
-  mParams := TJSONObject.Create;
-  try
-    mParams.AddPair('depth', TJSONNumber.Create(3));
-    mParams.AddPair('includePrivate', TJSONBool.Create(True));
-    mRequest := TShellCoveredByRequest.RequestFor(FServices, cUri, mParams);
-    Assert.AreEqual(3, mRequest.Options.Depth);
-    Assert.IsTrue(mRequest.IncludePrivate);
-  finally
-    mParams.Free;
-  end;
-end;
-
-procedure TShellCoveredByRequestTests.ProjectMissingUriInvalidParams;
-var
-  mParams: TJSONObject;
-  mCode: Integer;
-begin
-  mParams := TJSONObject.Create;
-  try
-    mCode := 0;
-    try
-      TShellCoveredByRequest.HandleProject(FServices, mParams, nil).Free;
-    except
-      on E: EJsonRpcError do
-        mCode := E.Code;
-    end;
-    Assert.AreEqual(TJsonRpcErrorCode.cInvalidParams, mCode);
-  finally
-    mParams.Free;
-  end;
-end;
-
-procedure TShellCoveredByRequestTests.ProjectWithoutFilesIsEmpty;
-var
-  mParams: TJSONObject;
-  mResult: TJSONValue;
+  mBench: TLspRequestBench;
+  mFeature: IJsonRpcFeature;
 begin
   FServices.Namespaces := NoNames;
-  mParams := TJSONObject.Create;
+  mFeature := TShellCoveredByRequest.NewFeature(FServices);
+  mBench := TLspRequestBench.Create;
   try
-    mParams.AddPair('textDocument', TJSONObject.Create(TJSONPair.Create('uri', cUri)));
-    mResult := TShellCoveredByRequest.HandleProject(FServices, mParams, nil);
-    try
-      Assert.AreEqual(0, mResult.GetValue<TJSONArray>('units').Count);
-      Assert.AreEqual(0, mResult.GetValue<Integer>('skipped'));
-    finally
-      mResult.Free;
-    end;
+    mFeature.Attach(mBench.Dispatcher);
+    Assert.Contains(mBench.ResultOf('atlas/untestedMethods', '{"textDocument":{"uri":"' + cUri + '"}}'),
+      '"skipped":0');
   finally
-    mParams.Free;
+    mBench.Free;
   end;
 end;
 

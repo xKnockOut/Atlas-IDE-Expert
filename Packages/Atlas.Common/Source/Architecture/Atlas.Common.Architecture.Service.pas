@@ -102,7 +102,8 @@ uses
   Atlas.Common.Architecture.Alignment,
   Atlas.Text.Locked,
   Atlas.Text.PathKeys,
-  Atlas.Common.Architecture.Settings;
+  Atlas.Common.Architecture.Settings,
+  Atlas.Common.Architecture.Contract;
 
 /// <summary>Stand aus AFileName, wenn die Datei existiert und lesbar ist; AAt = letzte Änderung der Datei.</summary>
 function TryLoad(const AFileName: string; out ASnapshot: TArchitectureSnapshot; out AAt: TDateTime): Boolean;

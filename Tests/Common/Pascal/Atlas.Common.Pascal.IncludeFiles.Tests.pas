@@ -43,7 +43,7 @@ type
 implementation
 
 uses
-  Lsp.Completion.Lists,
+  Lsp.Internals.Completion.Lists,
   System.SysUtils,
   System.Generics.Collections,
   Atlas.Tests.Files,
@@ -59,7 +59,7 @@ uses
   Atlas.Common.Pascal.Parser,
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Semantics.Definitions,
-  Lsp.Completion,
+  Lsp.Adapters.Completion,
   Atlas.Common.Completion.Contract;
 
 var

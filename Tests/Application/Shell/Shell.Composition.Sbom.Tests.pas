@@ -55,7 +55,7 @@ uses
   Atlas.VersionControl.Repository.Contract,
   Adapters.Lsp.Sbom,
   Core.Workspace.Setup,
-  Lsp.ProjectSbom,
+  Lsp.Internals.ProjectSbom,
   Shell.Composition.Sbom;
 
 function TShellSbomTests.Host: TCoreSbomHost;

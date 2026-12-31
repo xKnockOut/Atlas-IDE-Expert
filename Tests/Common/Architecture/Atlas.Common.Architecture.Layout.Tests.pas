@@ -33,7 +33,8 @@ uses
   Atlas.Common.Architecture.Overview,
   Atlas.Common.Architecture.Overview.Model,
   Atlas.Common.Architecture.Layout,
-  Atlas.Common.Architecture.UsesGraph.Tests;
+  Atlas.Common.Architecture.UsesGraph.Tests,
+  Atlas.Common.Architecture.Contract;
 
 function Overview: TArchitectureOverview;
 var

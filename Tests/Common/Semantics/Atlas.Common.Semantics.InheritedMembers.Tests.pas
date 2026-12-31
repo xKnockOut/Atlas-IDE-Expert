@@ -1,8 +1,8 @@
 ﻿unit Atlas.Common.Semantics.InheritedMembers.Tests;
 
 // Tests der geerbten Mitglieder (Atlas.Common.Semantics.InheritedMembers, #2581) und der Antwort von
-// atlas.server.inheritedMembers (Lsp.InheritedMembers): Kette über mehrere Stufen, Sichtbarkeit (strict private,
-// private aus anderer Datei), override über mehrere Stufen, Überladungen, abstrakt offen, generische Vorfahren,
+// atlas.server.inheritedMembers (Lsp.Adapters.InheritedMembers): Kette über mehrere Stufen, Sichtbarkeit (strict
+// private, private aus anderer Datei), override über mehrere Stufen, Überladungen, abstrakt offen, generische Vorfahren,
 // Vorfahr-Interfaces und eine abgebrochene Kette.
 
 interface
@@ -46,7 +46,7 @@ uses
   Atlas.Common.Index.Extractor,
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Semantics.InheritedMembers,
-  Lsp.InheritedMembers,
+  Lsp.Adapters.InheritedMembers,
   Atlas.Tests.SymbolIndex;
 
 const

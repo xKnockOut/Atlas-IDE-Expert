@@ -50,8 +50,8 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Documents.Providers.DocumentStore,
   Atlas.Common.Logging.Providers.Logger,
-  Lsp.Completion,
-  Lsp.CodeActions,
+  Lsp.Adapters.Completion,
+  Lsp.Adapters.CodeActions,
   Atlas.Common.Semantics.Contract;
 
 function NoIndex: ISymbolIndex;

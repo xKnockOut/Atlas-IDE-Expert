@@ -31,7 +31,7 @@ uses
   System.JSON,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TreeCache,
-  Lsp.DocumentSymbols;
+  Lsp.Adapters.DocumentSymbols;
 
 { TOutlineTest }
 

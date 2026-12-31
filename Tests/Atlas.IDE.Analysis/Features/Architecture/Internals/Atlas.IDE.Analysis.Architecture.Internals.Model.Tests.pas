@@ -118,7 +118,8 @@ uses
   Atlas.IDE.Analysis.Architecture.Hosting.Palette,
   Atlas.IDE.Analysis.Architecture.Internals.Commands,
   Atlas.IDE.Analysis.Architecture.Hosting.View,
-  Atlas.Tests.RecordText;
+  Atlas.Tests.RecordText,
+  Atlas.Common.Architecture.Contract;
 
 /// <summary>Kleines Projekt; AOlder: der frühere Stand (siehe SampleComparisonAnswer).</summary>
 function SampleOverview(AOlder: Boolean): TArchitectureOverview; overload; forward;

@@ -83,7 +83,7 @@ uses
   Atlas.Common.Documents.TextChanges,
   Editing.Internals.Extract,
   Editing.Internals.NestedRoutines,
-  Lsp.Completion,
+  Lsp.Adapters.Completion,
   Atlas.Common.Completion.Contract,
   Editing.Completion.CreateMethod,
   Atlas.Common.Completion.Request,

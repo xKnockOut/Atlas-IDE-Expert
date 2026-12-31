@@ -71,7 +71,8 @@ uses
   System.JSON,
   Atlas.Common.Architecture.UnitRelations,
   Atlas.Common.Architecture.UsesGraph.Tests,
-  Atlas.Common.Architecture.TestSupport;
+  Atlas.Common.Architecture.TestSupport,
+  Atlas.Common.Architecture.Contract;
 
 function UnitSource(const AName: string; const AInterface, AImplementation: TArray<string>): string;
 begin

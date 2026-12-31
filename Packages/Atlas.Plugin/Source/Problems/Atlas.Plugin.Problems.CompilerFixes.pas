@@ -16,7 +16,7 @@ uses
 type
   TAtlasCompilerFixes = class
   public const
-    /// <summary>Befehl des Servers (Lsp.CompilerBulkFix).</summary>
+    /// <summary>Befehl des Servers (Lsp.Adapters.CompilerBulkFix).</summary>
     cCommand = 'atlas.server.fixCompilerMessages';
     /// <summary>Marke vor dem Meldungstext einer Meldung mit sicherer Korrektur (Glühbirne).</summary>
     cBulb = #$D83D#$DCA1;

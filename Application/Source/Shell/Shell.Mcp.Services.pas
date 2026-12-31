@@ -89,7 +89,6 @@ uses
   Atlas.Common.Semantics.Impact,
   Atlas.Common.Semantics.References,
   Atlas.Common.Projects.Contract,
-  Atlas.Common.Architecture.UsesGraph,
   Framework.Server,
   Atlas.Text.AssistantOrigin.Contract,
   Mcp.Tools.Ide,
@@ -126,7 +125,8 @@ uses
   Atlas.Common.Semantics.References.Settings,
   Atlas.Common.Semantics.Navigation.Settings,
   Atlas.Common.Semantics.Hints.Settings,
-  Atlas.Common.Testing.TestUnits.Settings;
+  Atlas.Common.Testing.TestUnits.Settings,
+  Atlas.Common.Architecture.Contract;
 
 function NewProcess: ICompilerProcess;
 begin

@@ -4,7 +4,7 @@
 /// Atlas.IDE.BuildPipeline.Pipeline.Internals.ReleaseGuard (Prüfung sbom).
 /// - Serverbefehl atlas.server.sbom über die laufende Sitzung. Argument: [{"project", "config", "platform", "format",
 ///   "write"}]. Antwort: {"format", "components", "file", "written", "problems": [{"kind", "component", "license",
-///   "pattern", "detail", "file", "line"}]} (Lsp.ProjectSbom).
+///   "pattern", "detail", "file", "line"}]} (Lsp.Internals.ProjectSbom).
 /// - Vor dem Build ohne Schreiben (Zeitlimit cCheckTimeoutMs, der Build wartet nicht länger), nach dem Build mit
 ///   Schreiben im Hintergrund (Shell.Sbom, Zeitlimit cWriteTimeoutMs).
 /// - Ohne Sitzung gibt es keine Abfrage; Atlas startet den Server dafür nicht (#874).</remarks>
