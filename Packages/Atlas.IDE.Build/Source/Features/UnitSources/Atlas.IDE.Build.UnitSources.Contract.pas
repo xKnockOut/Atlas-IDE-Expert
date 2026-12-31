@@ -126,7 +126,7 @@ type
   /// <summary>Was die IDE-Seite vom Kern bekommt; setzt die Shell.</summary>
   IAtlasUnitSourcesLogic = interface
     ['{26B84395-4256-46AF-A615-5148706DE217}']
-    /// <summary>Wie FromJson, aus dem Text der Antwort.</summary>
+    /// <summary>Antwort des Servers lesen; False bei leerer oder unlesbarer Antwort.</summary>
     function Read(const AText: string; out AReport: TAtlasUnitSourcesReport): Boolean;
     /// <summary>Argumente des Befehls als JSON-Array: das Projekt und all.</summary>
     function Arguments(const AProject: string; AAll: Boolean): string;

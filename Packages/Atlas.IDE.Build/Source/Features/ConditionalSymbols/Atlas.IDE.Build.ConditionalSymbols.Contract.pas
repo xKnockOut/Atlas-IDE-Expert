@@ -87,7 +87,7 @@ type
   /// <summary>Was die IDE-Seite vom Kern bekommt; setzt die Shell.</summary>
   IAtlasConditionalLogic = interface
     ['{997B137B-4FAD-4B67-89E7-859DE5EF926D}']
-    /// <summary>Wie FromJson, aus dem Text der Antwort.</summary>
+    /// <summary>Antwort des Servers lesen; False bei leerer oder unlesbarer Antwort.</summary>
     function Read(const AText: string; out AReport: TAtlasConditionalReport): Boolean;
     /// <summary>Argumente des Befehls als JSON-Array: das Projekt, immer mit allen Symbolen.</summary>
     function Arguments(const AProject: string): string;

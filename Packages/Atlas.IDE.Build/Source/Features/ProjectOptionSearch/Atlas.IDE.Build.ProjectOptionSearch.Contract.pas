@@ -105,7 +105,7 @@ type
   /// <summary>Was die IDE-Seite vom Kern bekommt; setzt die Shell.</summary>
   IAtlasOptionSearchLogic = interface
     ['{DA1A0D1B-CEE9-42C9-8B5E-EBE5A0A6ACCB}']
-    /// <summary>Wie FromJson, aus dem Text der Antwort.</summary>
+    /// <summary>Antwort des Servers lesen; False bei leerer oder unlesbarer Antwort.</summary>
     function Read(const AText: string; out AResult: TAtlasOptionSearchResult): Boolean;
     /// <summary>Argumente des Befehls als JSON-Array: das Projekt und die Eingabe.</summary>
     function Arguments(const AProject, AQuery: string): string;
