@@ -118,7 +118,7 @@ end;
 const
   /// <summary>Units, die noch direkt schreiben dürfen (#111), je mit Grund. Alle übrigen schreiben über
   /// TAtomicFile (Server) bzw. TAtlasTextFile/TAtlasDataFile (Plugin).</summary>
-  cDirectWriters: array[0..31] of string = (
+  cDirectWriters: array[0..29] of string = (
     // Sicherungskopie unter neuem Namen neben dem Formular.
     'Atlas.Common.Dfm.BinaryForm.pas',
     // Dateien in einem eben angelegten Fallordner.
