@@ -52,7 +52,7 @@ type
     Container: string;
     /// <summary>call, constructor, getter, setter oder inherited.</summary>
     Kind: string;
-    /// <summary>Quelltext der Stelle (Kunde.Name, Format(…)), höchstens MaxText Zeichen.</summary>
+    /// <summary>Quelltext der Stelle (Kunde.Name, Format(…)), höchstens cMaxText Zeichen.</summary>
     Text: string;
     Position: TTextPosition;
     Receiver: string;

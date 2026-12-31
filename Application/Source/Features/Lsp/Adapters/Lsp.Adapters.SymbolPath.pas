@@ -139,7 +139,6 @@ begin
     end);
 end;
 
-/// <summary>Liest "via" (Kantenarten und library) in ARequest.</summary>
 function TLspSymbolPath.Execute(const AArguments: TJSONArray): TJSONValue;
 var
   mParams: TJSONObject;

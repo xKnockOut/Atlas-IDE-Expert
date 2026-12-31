@@ -1,6 +1,6 @@
 ﻿/// <summary>Einstellungen der Code Lens: Abschnitt codeLens von atlas.json.</summary>
 /// <remarks>
-/// Rolle Root: Typ, Vorgaben, Leser und Schichtung des Abschnitts. Die Unit meldet ihn bei
+/// Rolle Internals: Typ, Vorgaben, Leser und Schichtung des Abschnitts. Die Unit meldet ihn bei
 /// TConfigurationSections an; die Konfiguration kennt ihn sonst nicht.</remarks>
 unit Lsp.Internals.CodeLens.Settings;
 

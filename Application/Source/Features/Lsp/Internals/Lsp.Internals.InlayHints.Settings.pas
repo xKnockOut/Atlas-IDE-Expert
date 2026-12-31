@@ -1,6 +1,6 @@
 ﻿/// <summary>Einstellungen der Inlay Hints: Abschnitt inlayHints von atlas.json.</summary>
 /// <remarks>
-/// Rolle Root: Typ, Vorgaben, Leser und Schichtung des Abschnitts. Die Unit meldet ihn bei
+/// Rolle Internals: Typ, Vorgaben, Leser und Schichtung des Abschnitts. Die Unit meldet ihn bei
 /// TConfigurationSections an; die Konfiguration kennt ihn sonst nicht.</remarks>
 unit Lsp.Internals.InlayHints.Settings;
 
@@ -25,7 +25,7 @@ type
     /// <summary>Hinter Steuerzeichen wie ^C in Konstanten der Code (#3, #862).</summary>
     ControlChars: Boolean;
     /// <summary>Marke „braucht kein Self“ hinter Methoden, die Self nicht brauchen (#686). Kein Schlüssel unter
-    /// inlayHints: Die Komposition setzt sie aus refactoring.methodKind und refactoring.methodKindMarker; in
+    /// inlayHints: Lsp.Adapters.InlayHints setzt sie aus refactoring.methodKind und refactoring.methodKindMarker; in
     /// Default aus.</summary>
     MethodWithoutSelf: Boolean;
     /// <summary>Vorgaben: Parameternamen, erschlossene Typen, Endmarken ab 20 Zeilen, Include-Defines und Steuerzeichen

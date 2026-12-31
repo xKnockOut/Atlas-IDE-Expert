@@ -5,8 +5,7 @@
 /// im Hover (#120). learn.microsoft.com ordnet Seiten nach Header und
 /// A/W-Variante (…/api/winuser/nf-winuser-sendmessagew); Winapi.Windows bündelt
 /// viele Header. Deshalb liefert eine gepflegte Tabelle den direkten Link, ohne
-/// Eintrag gilt die Such-URL. Dazu die …Ptr-Varianten für 64 Bit, die auch die
-/// Win64-Migrationsregeln (#112) nutzen.</remarks>
+/// Eintrag gilt die Such-URL. Dazu die …Ptr-Varianten für 64 Bit.</remarks>
 unit Lsp.Internals.WinApiDocs;
 
 interface
@@ -35,7 +34,7 @@ type
     class function IsKnown(const AName: string): Boolean; static;
     /// <summary>…Ptr-Variante zu AName (auch mit A/W-Suffix); '' ohne.</summary>
     class function PtrVariant(const AName: string): string; static;
-    /// <summary>Alle …Ptr-Varianten, für #112 und die Tests.</summary>
+    /// <summary>Alle …Ptr-Varianten, für die Tests.</summary>
     class function PtrVariants: TArray<TPtrVariant>; static;
     /// <summary>Alle Tabellen-Links, für die Tests.</summary>
     class function KnownUrls: TArray<string>; static;

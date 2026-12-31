@@ -7,10 +7,7 @@
 /// nicht aus geteiltem Zustand. Bewertet wird nach Treffer (unscharf oder Anfang), Strafpunkten für die
 /// Gruppen (eingebunden, Schlüsselwörter, Projekt-Import, Bibliotheks-Import, nicht verfügbar), dann nach
 /// Reihenfolge der Gültigkeitsbereiche; passende Einträge zum erwarteten Typ (#417) kommen zuerst.
-/// Gestaffelt (#616) gibt SendStage den bisherigen Stand an den Aufrufer weiter.
-///
-/// Root-Unit statt Internals: Der Sammler braucht TCompletionItem aus Atlas.Common.Completion.Request,
-/// und Internals dürfen das eigene Root nicht importieren (docs/Architektur.md, Importregeln).</remarks>
+/// Gestaffelt (#616) gibt SendStage den bisherigen Stand an den Aufrufer weiter.</remarks>
 unit Lsp.Internals.CompletionCollector;
 
 interface
@@ -121,7 +118,7 @@ type
     /// <summary>Mitglieder von Helpern für ATypes (Typ und Vorfahren, nächster zuerst) aus nicht eingebundenen
     /// Units (#456) mit uses-Eintrag, hinter den übrigen Mitgliedern.</summary>
     procedure AddHelpersFromOtherUnits(const ATypes: TArray<TResolvedSymbol>);
-    /// <summary>Schlüsselwörter (#31) mit PenaltyKeyword.</summary>
+    /// <summary>Schlüsselwörter (#31) mit cPenaltyKeyword.</summary>
     procedure AddKeywords(const AWords: TArray<string>);
     /// <summary>Namen des eigenen Bereichs, die gleichnamige Deklarationen aus uses verdecken (#488): vor dem
     /// Senden der ersten Stufe vermerken, die zweite bringt diese Namen nicht mehr.</summary>

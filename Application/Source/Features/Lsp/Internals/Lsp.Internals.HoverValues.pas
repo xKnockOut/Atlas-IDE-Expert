@@ -1,5 +1,5 @@
 ﻿/// <summary>Zusatzangaben für den Hover (#38): Zahlen in mehreren Schreibweisen, Werte von Konstanten, Basistyp von
-/// Mengen und Hinweise auf veraltete oder plattformspezifische Symbole.</summary>
+/// Mengen und Hinweise auf veraltete oder plattformspezifische Symbole; dazu der Text einer Deklaration.</summary>
 /// <remarks>
 /// Zusatzangaben für den Hover (#38): Zahlen in mehreren Schreibweisen, Werte von Konstanten
 /// (Zahlen, Mengen, Texte auch aus mehreren Teilen wie bei Resourcestrings), Basistyp von

@@ -47,7 +47,7 @@ type
   TWorkspaceCheckQueue = record
     /// <summary>Dateien, die noch drankommen.</summary>
     Waiting: Integer;
-    /// <summary>1, während eine Datei geprüft wird, sonst 0.</summary>
+    /// <summary>Zahl der Dateien, die gerade geprüft werden.</summary>
     Running: Integer;
     /// <summary>Wartezeit der ältesten wartenden Datei; 0 ohne.</summary>
     OldestWaitMs: Int64;

@@ -3,7 +3,7 @@
 /// <remarks>
 /// Rückrufe und Schalter der Vervollständigung, die die Komposition setzt (Einstellungen je Dokument, Lesen von
 /// Dateien, Benachrichtigungen, Angebote aus anderen Teilen des Servers). Teil der Vervollständigung
-/// (Lsp.Adapters.Completion); die Fälle der Vervollständigung lesen sie über TCompletionAnswer.Hooks.</remarks>
+/// (Lsp.Adapters.Completion); die Fälle der Vervollständigung lesen sie über TLspCompletionAnswer.Hooks.</remarks>
 unit Lsp.Internals.Completion.Hooks;
 
 interface

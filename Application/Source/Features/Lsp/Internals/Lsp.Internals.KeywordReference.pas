@@ -11,7 +11,7 @@
 /// über die Nachbartoken erkannt. Elemente ab Delphi 13 (Bedingungsausdruck
 /// if … then … else, is not, not in) tragen die Mindestversion; in Projekten
 /// mit älterer Version nennt der Hover, dass das Element dort fehlt.
-/// Alltägliche Wörter wie begin, if oder var stehen auf CommonWords und
+/// Alltägliche Wörter wie begin, if oder var stehen auf cCommonWords und
 /// bekommen keinen Hover.</remarks>
 unit Lsp.Internals.KeywordReference;
 
@@ -27,7 +27,7 @@ type
     Name: string;
     /// <summary>Art für die Überschrift, z. B. "Direktive" oder "reserviertes Wort".</summary>
     Kind: string;
-    /// <summary>Kurztext auf Deutsch.</summary>
+    /// <summary>Kurztext in der Sprache des Servers.</summary>
     Text: string;
     /// <summary>Seite in der DocWiki, ggf. mit Anker.</summary>
     Topic: string;

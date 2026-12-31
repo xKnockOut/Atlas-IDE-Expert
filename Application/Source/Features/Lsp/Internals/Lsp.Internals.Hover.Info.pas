@@ -142,7 +142,7 @@ type
     /// <summary>Hover als Markdown: Deklaration als Pascal-Block, dann die übrigen Abschnitte (Typargumente, Doku,
     /// Werte, Handler …) durch Linien getrennt.</summary>
     function ToMarkdown: string;
-    /// <summary>Derselbe Inhalt ohne Markdown-Auszeichnung.</summary>
+    /// <summary>Text ohne Markdown-Auszeichnung; ohne Windows-API, Formularwerte und Konstruktoren.</summary>
     function ToPlainText: string;
     /// <summary>Teile für den Atlas-Tooltip (#442): Doku strukturiert in documentation (#654) und als Klartext in
     /// documentationText, Hinweis als Klartext. Der Aufrufer übernimmt das Objekt.</summary>

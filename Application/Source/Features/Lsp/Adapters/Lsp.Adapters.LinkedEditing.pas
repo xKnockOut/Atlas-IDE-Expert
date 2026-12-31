@@ -303,7 +303,7 @@ begin
 end;
 
 /// <summary>Offsets, an denen sichtbare Namen geprüft werden: die Deklaration ADeclaration, dann Vorkommen aus
-/// ARanges bis ConflictProbes.</summary>
+/// ARanges bis cConflictProbes.</summary>
 function ProbeOffsets(const ATokens: TArray<TPascalToken>; const ARanges: TArray<TTextRange>;
   ADeclaration: Integer): TArray<Integer>;
 var
