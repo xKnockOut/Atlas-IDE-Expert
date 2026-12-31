@@ -31,7 +31,6 @@ uses
   Shell.Composition.Refactorings.Services,
   Shell.Composition.Refactorings,
   Shell.Composition.Completion,
-  Core.UsesContext,
   Shell.Composition.CodeActions,
   Shell.Composition.TestUnits,
   Core.LibraryNames.Loader,
@@ -162,6 +161,7 @@ type
 implementation
 
 uses
+  Core.UsesContext,
   Editing.Composition,
   System.SysUtils,
   Atlas.Text.PathKeys,

@@ -9,8 +9,7 @@ interface
 
 uses
   System.JSON,
-  Shell.Composition.Parts,
-  Framework.WorkspaceFolders;
+  Shell.Composition.Parts;
 
 type
   /// <summary>Was nach initialized mit den Teilen der Komposition geschieht.</summary>
@@ -26,6 +25,7 @@ type
 implementation
 
 uses
+  Framework.WorkspaceFolders,
   System.SysUtils,
   Lsp.Adapters.WorkspaceFolders,
   Lsp.Providers.ClientSettings,
