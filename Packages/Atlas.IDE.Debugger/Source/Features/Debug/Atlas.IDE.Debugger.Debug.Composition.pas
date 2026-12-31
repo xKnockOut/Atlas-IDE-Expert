@@ -1,9 +1,8 @@
-﻿/// <summary>Füllt alle Plätze der Logik, über die das Hosting des Debuggers die Root erreicht.</summary>
+﻿/// <summary>Füllt alle Plätze der Logik, über die das Hosting des Debuggers die Providers erreicht.</summary>
 /// <remarks>
-/// Füllt alle Plätze der Logik, über die das Hosting des Debuggers Root erreicht (#3093,
-/// Atlas.IDE.Debugger.Debug.Hosting.Logic). Jeder Bereich hat seine Unit
-/// Atlas.IDE.Debugger.Debug.Composition.&lt;Bereich&gt;; diese ruft sie nur auf. Die Shell ruft UseDebugLogic beim
-/// Anmelden und ReleaseDebugLogic beim Abmelden.</remarks>
+/// Füllt alle Plätze der Logik (#3093, Atlas.IDE.Debugger.Debug.Hosting.Logic). Die Providers der Bereiche erzeugen die
+/// Units Atlas.IDE.Debugger.Debug.Composition.&lt;Gruppe&gt;; diese ruft sie auf und setzt selbst nur den Aufrufstapel.
+/// Die Shell ruft UseDebugLogic beim Anmelden und ReleaseDebugLogic beim Abmelden.</remarks>
 unit Atlas.IDE.Debugger.Debug.Composition;
 
 interface
@@ -16,6 +15,7 @@ procedure ReleaseDebugLogic;
 implementation
 
 uses
+  Atlas.IDE.Debugger.Debug.Hosting.Logic,
   Atlas.IDE.Debugger.Debug.Composition.Values,
   Atlas.IDE.Debugger.Debug.Providers.CallStack,
   Atlas.IDE.Debugger.Debug.Composition.Stops,
@@ -24,7 +24,7 @@ uses
 
 procedure UseDebugLogic;
 begin
-  UseCallStackLogic;
+  TAtlasDebugCallStackSlot.Use(TAtlasDebugCallStackLogic.Create);
   UseValuesLogic;
   UseStopsLogic;
   UseBreakpointsLogic;
@@ -37,7 +37,7 @@ begin
   ReleaseBreakpointsLogic;
   ReleaseStopsLogic;
   ReleaseValuesLogic;
-  ReleaseCallStackLogic;
+  TAtlasDebugCallStackSlot.Release;
 end;
 
 end.

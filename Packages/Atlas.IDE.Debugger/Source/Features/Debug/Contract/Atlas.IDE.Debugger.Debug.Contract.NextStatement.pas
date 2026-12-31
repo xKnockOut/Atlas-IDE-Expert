@@ -1,7 +1,7 @@
 ﻿/// <summary>„Nächste Anweisung hier“ als Datentypen, Verträge und Logik für das Hosting (#871, #3093).</summary>
 /// <remarks>
-/// Prüfen, Folge und Zieladresse rechnet Atlas.IDE.Debugger.Debug.Internals.NextStatement; das Hosting erreicht das über
-/// TAtlasNextStatementLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+/// Prüfen, Folge und Zieladresse rechnet Atlas.IDE.Debugger.Debug.Internals.NextStatement; das Hosting erreicht das
+/// über IAtlasNextStatementLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.NextStatement;
 
 interface
@@ -38,19 +38,16 @@ type
     function RoutineAt(ALine: Integer; out AFirst, ALast: Integer): Boolean;
   end;
 
-  /// <summary>Folge des Setzens von AFrom auf ATo (ab 0) mit den betroffenen Zeilen AFirst..ALast.</summary>
-  TAtlasNextStatementEffectOf = reference to function(AFrom, ATo: Integer;
-    out AFirst, ALast: Integer): TAtlasNextStatementEffect;
-  /// <summary>Kleinste Adresse der Zielzeile zwischen den Adressen um AAddress; False ohne.</summary>
-  TAtlasNextStatementFindAddress = reference to function(AAddress: UInt64; const ATarget: TAtlasNextStatementTarget;
-    const ALineAt: TAtlasLineAtAddress; out AFound: UInt64): Boolean;
-
   /// <summary>Logik von „Nächste Anweisung hier“ für das Hosting.</summary>
-  TAtlasNextStatementLogic = record
+  IAtlasNextStatementLogic = interface
+    ['{112E7BAE-FAB2-49ED-9F0A-909BED5F3FDC}']
     /// <summary>Prüfung für den Text der Datei mit dem Ausführungspunkt.</summary>
-    NewCheck: TFunc<string, IAtlasNextStatementCheck>;
-    Effect: TAtlasNextStatementEffectOf;
-    FindAddress: TAtlasNextStatementFindAddress;
+    function NewCheck(AValue: string): IAtlasNextStatementCheck;
+    /// <summary>Folge des Setzens von AFrom auf ATo (ab 0) mit den betroffenen Zeilen AFirst..ALast.</summary>
+    function Effect(AFrom, ATo: Integer; out AFirst, ALast: Integer): TAtlasNextStatementEffect;
+    /// <summary>Kleinste Adresse der Zielzeile zwischen den Adressen um AAddress; False ohne.</summary>
+    function FindAddress(AAddress: UInt64; const ATarget: TAtlasNextStatementTarget;
+      const ALineAt: TAtlasLineAtAddress; out AFound: UInt64): Boolean;
   end;
 
 implementation

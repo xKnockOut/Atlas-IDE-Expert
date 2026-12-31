@@ -1,7 +1,7 @@
 ﻿/// <summary>Anhalten bei Datenzugriff als Datentypen, Verträge und Logik für das Hosting (#870, #3093).</summary>
 /// <remarks>
-/// Stellen lesen, Klassen wählen, Werte auswerten und entscheiden rechnen Atlas.IDE.Debugger.Debug.Internals.DataBreak und
-/// Atlas.IDE.Debugger.Debug.Internals.DataBreakWatch; das Hosting erreicht das über TAtlasDataBreakLogic
+/// Stellen lesen, Klassen wählen, Werte auswerten und entscheiden rechnen Atlas.IDE.Debugger.Debug.Internals.DataBreak
+/// und Atlas.IDE.Debugger.Debug.Internals.DataBreakWatch; das Hosting erreicht das über IAtlasDataBreakLogic
 /// (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.DataBreak;
 
@@ -122,45 +122,33 @@ type
     function StoppedAnew(const AFileName: string; ALine: Integer; ANow: UInt64): Boolean;
   end;
 
-  /// <summary>Klassen aus der Einstellung debug.dataBreaks.classes; unbekannte ohne Art in ASkipped.</summary>
-  TAtlasDataClassesOf = reference to function(const AText: string;
-    out ASkipped: TArray<string>): TArray<TAtlasDataClass>;
-  /// <summary>Argumente für den Befehl: Projekt-URI und Klassen.</summary>
-  TAtlasDataArguments = reference to function(const AProjectUri: string;
-    const AClasses: TArray<TAtlasDataClass>): string;
-  /// <summary>Antwort des Servers lesen; False bei fremdem Format.</summary>
-  TAtlasDataReadAnswer = reference to function(AJson: TJSONValue; out AAnswer: TAtlasDataAnswer): Boolean;
-  /// <summary>Zahl der Stellen der Art AKind.</summary>
-  TAtlasDataCountOf = reference to function(const ASites: TArray<TAtlasDataSite>; AKind: TAtlasDataKind): Integer;
-  /// <summary>Haltestellen der Stellen mit einer Art aus AKinds.</summary>
-  TAtlasDataLocations = reference to function(const ASites: TArray<TAtlasDataSite>;
-    AKinds: TAtlasDataKinds): TArray<TAtlasDataLocation>;
-  /// <summary>Haltestelle an AFileName/ALine; -1 ohne.</summary>
-  TAtlasDataLocationAt = reference to function(const ALocations: TArray<TAtlasDataLocation>;
-    const AFileName: string; ALine: Integer): Integer;
-  /// <summary>Text einer Stelle mit ihren Werten (Detail, Protokollzeile).</summary>
-  TAtlasDataSiteText = reference to function(const ASite: TAtlasDataSite; const AValues: TAtlasDataValues;
-    const ANotEvaluated: string): string;
-  /// <summary>Entscheidung an der Haltestelle ALocation.</summary>
-  TAtlasDataJudge = reference to function(const AChoice: TAtlasDataChoice; const ASites: TArray<TAtlasDataSite>;
-    const AClasses: TArray<TAtlasDataClass>; const ALocation: TAtlasDataLocation;
-    const AEvaluate: TAtlasDataEvaluate): TAtlasDataVerdict;
-
   /// <summary>Logik von „Anhalten bei Datenzugriff“ für das Hosting.</summary>
-  TAtlasDataBreakLogic = record
-    ClassesOf: TAtlasDataClassesOf;
-    Arguments: TAtlasDataArguments;
-    ReadAnswer: TAtlasDataReadAnswer;
-    CountOf: TAtlasDataCountOf;
-    Locations: TAtlasDataLocations;
-    LocationAt: TAtlasDataLocationAt;
+  IAtlasDataBreakLogic = interface
+    ['{628C7DDD-BB49-4DB4-95EB-4B60EFB1F120}']
+    /// <summary>Klassen aus der Einstellung debug.dataBreaks.classes; unbekannte ohne Art in ASkipped.</summary>
+    function ClassesOf(const AText: string; out ASkipped: TArray<string>): TArray<TAtlasDataClass>;
+    /// <summary>Argumente für den Befehl: Projekt-URI und Klassen.</summary>
+    function Arguments(const AProjectUri: string; const AClasses: TArray<TAtlasDataClass>): string;
+    /// <summary>Antwort des Servers lesen; False bei fremdem Format.</summary>
+    function ReadAnswer(AJson: TJSONValue; out AAnswer: TAtlasDataAnswer): Boolean;
+    /// <summary>Zahl der Stellen der Art AKind.</summary>
+    function CountOf(const ASites: TArray<TAtlasDataSite>; AKind: TAtlasDataKind): Integer;
+    /// <summary>Haltestellen der Stellen mit einer Art aus AKinds.</summary>
+    function Locations(const ASites: TArray<TAtlasDataSite>; AKinds: TAtlasDataKinds): TArray<TAtlasDataLocation>;
+    /// <summary>Haltestelle an AFileName/ALine; -1 ohne.</summary>
+    function LocationAt(const ALocations: TArray<TAtlasDataLocation>; const AFileName: string; ALine: Integer): Integer;
     /// <summary>„Kunde.pas:43 · TfrmKunde.Speichern · qryKunde.ExecSQL“.</summary>
-    Place: TFunc<TAtlasDataSite, string>;
-    Detail: TAtlasDataSiteText;
-    LogLine: TAtlasDataSiteText;
-    Judge: TAtlasDataJudge;
+    function Place(AValue: TAtlasDataSite): string;
+    /// <summary>Text einer Stelle mit ihren Werten (Detail, Protokollzeile).</summary>
+    function Detail(const ASite: TAtlasDataSite; const AValues: TAtlasDataValues; const ANotEvaluated: string): string;
+    /// <summary>Text einer Stelle mit ihren Werten (Detail, Protokollzeile).</summary>
+    function LogLine(const ASite: TAtlasDataSite; const AValues: TAtlasDataValues; const ANotEvaluated: string): string;
+    /// <summary>Entscheidung an der Haltestelle ALocation.</summary>
+    function Judge(const AChoice: TAtlasDataChoice; const ASites: TArray<TAtlasDataSite>;
+      const AClasses: TArray<TAtlasDataClass>; const ALocation: TAtlasDataLocation;
+      const AEvaluate: TAtlasDataEvaluate): TAtlasDataVerdict;
     /// <summary>Neue, ruhende Beobachtung.</summary>
-    NewWatch: TFunc<IAtlasDataWatch>;
+    function NewWatch: IAtlasDataWatch;
   end;
 
 implementation

@@ -1,129 +1,137 @@
-﻿/// <summary>Logik des Schrittfilters für das Hosting: setzt die Logik aus der Root und nimmt sie beim Abmelden
-/// zurück.</summary>
-/// <remarks>
-/// Logik des Schrittfilters (#850) für das Hosting (#3093): füllt TAtlasDebugStepFilterLogic mit
-/// Atlas.IDE.Debugger.Debug.Internals.StepFilter und .StepFilterEdit (Root).</remarks>
+﻿/// <summary>Logik des Schrittfilters für das Hosting, umgesetzt mit den Internals des Features (#850, #3093).</summary>
 unit Atlas.IDE.Debugger.Debug.Providers.StepFilter;
 
 interface
 
 uses
-  Atlas.IDE.Debugger.Debug.Contract.StepFilter;
+  Atlas.IDE.Debugger.Debug.Contract.StepFilter,
+  System.JSON;
 
-/// <summary>Logik aus Root.</summary>
-function StepFilterLogic: TAtlasDebugStepFilterLogic;
-/// <summary>Logik für das Hosting setzen.</summary>
-procedure UseStepFilterLogic;
-/// <summary>Logik zurücknehmen.</summary>
-procedure ReleaseStepFilterLogic;
+type
+  /// <summary>Setzt IAtlasDebugStepFilterLogic um.</summary>
+  TAtlasDebugStepFilterLogic = class(TInterfacedObject, IAtlasDebugStepFilterLogic)
+  public
+    /// <inheritdoc/>
+    function NewRun: IAtlasStepFilterRun;
+    /// <inheritdoc/>
+    function NewCache: IAtlasStepRoutineCache;
+    /// <inheritdoc/>
+    function OptionsOf(AEnabled: Boolean; const AKinds, APatterns: string): TAtlasStepFilterOptions;
+    /// <inheritdoc/>
+    function Arguments(const AUri: string; ALine: Integer): string;
+    /// <inheritdoc/>
+    function CountsArguments(const APatterns: TArray<string>): string;
+    /// <inheritdoc/>
+    function ReadRoutine(AJson: TJSONValue; out ARoutine: TAtlasStepRoutine): Boolean;
+    /// <inheritdoc/>
+    function ReadCounts(AJson: TJSONValue; APatternCount: Integer; out ACounts: TAtlasStepCounts): Boolean;
+    /// <inheritdoc/>
+    function Verdict(const AOptions: TAtlasStepFilterOptions; const ARoutine: TAtlasStepRoutine): TAtlasStepVerdict;
+    /// <inheritdoc/>
+    function Trace(AToSource, ABypass, AFromAtlas: Boolean): TAtlasStepTrace;
+    /// <inheritdoc/>
+    function BelongsToRun(AStopCount, AStepStop: Integer): Boolean;
+    /// <inheritdoc/>
+    function BreakpointAt(const ABreakpoints: TArray<TAtlasStepBreakpoint>; const AFileName, AResolved: string;
+      ALine: Integer): Boolean;
+    /// <inheritdoc/>
+    function Skip(const AOptions: TAtlasStepFilterOptions; const ARoutine: TAtlasStepRoutine): TAtlasStepSkipEdit;
+    /// <inheritdoc/>
+    function Unskip(const AOptions: TAtlasStepFilterOptions; const ARoutine: TAtlasStepRoutine): TAtlasStepUnskipEdit;
+    /// <inheritdoc/>
+    function CanAddPattern(const APatterns: TArray<string>; const AText: string): Boolean;
+    /// <inheritdoc/>
+    function CanReplacePattern(const APatterns: TArray<string>; AIndex: Integer; const AText: string): Boolean;
+  end;
 
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Hosting.RunLogic,
-  System.JSON,
   Atlas.IDE.Debugger.Debug.Internals.StepFilter,
   Atlas.IDE.Debugger.Debug.Internals.StepFilterEdit;
 
-procedure AddStepFilter(var ALogic: TAtlasDebugStepFilterLogic);
+{ TAtlasDebugStepFilterLogic }
+
+function TAtlasDebugStepFilterLogic.NewRun: IAtlasStepFilterRun;
 begin
-  ALogic.OptionsOf :=
-    function(AEnabled: Boolean; const AKinds, APatterns: string): TAtlasStepFilterOptions
-    begin
-      Result := TAtlasStepFilter.OptionsOf(AEnabled, AKinds, APatterns);
-    end;
-  ALogic.Arguments :=
-    function(const AUri: string; ALine: Integer): string
-    begin
-      Result := TAtlasStepFilter.Arguments(AUri, ALine);
-    end;
-  ALogic.CountsArguments :=
-    function(const APatterns: TArray<string>): string
-    begin
-      Result := TAtlasStepFilter.CountsArguments(APatterns);
-    end;
-  ALogic.ReadRoutine :=
-    function(AJson: TJSONValue; out ARoutine: TAtlasStepRoutine): Boolean
-    begin
-      Result := TAtlasStepFilter.ReadRoutine(AJson, ARoutine);
-    end;
-  ALogic.ReadCounts :=
-    function(AJson: TJSONValue; APatternCount: Integer; out ACounts: TAtlasStepCounts): Boolean
-    begin
-      Result := TAtlasStepFilter.ReadCounts(AJson, APatternCount, ACounts);
-    end;
-  ALogic.Verdict :=
-    function(const AOptions: TAtlasStepFilterOptions; const ARoutine: TAtlasStepRoutine): TAtlasStepVerdict
-    begin
-      Result := TAtlasStepFilter.Verdict(AOptions, ARoutine);
-    end;
-  ALogic.NewRun :=
-    function: IAtlasStepFilterRun
-    begin
-      Result := TAtlasStepFilterRunner.Create;
-    end;
-  ALogic.NewCache :=
-    function: IAtlasStepRoutineCache
-    begin
-      Result := TAtlasStepRoutineCache.Create;
-    end;
+  Result := TAtlasStepFilterRunner.Create;
 end;
 
-procedure AddStepFilterEdit(var ALogic: TAtlasDebugStepFilterLogic);
+function TAtlasDebugStepFilterLogic.NewCache: IAtlasStepRoutineCache;
 begin
-  ALogic.Trace :=
-    function(AToSource, ABypass, AFromAtlas: Boolean): TAtlasStepTrace
-    begin
-      Result := TAtlasStepFilterEdit.Trace(AToSource, ABypass, AFromAtlas);
-    end;
-  ALogic.BelongsToRun :=
-    function(AStopCount, AStepStop: Integer): Boolean
-    begin
-      Result := TAtlasStepFilterEdit.BelongsToRun(AStopCount, AStepStop);
-    end;
-  ALogic.BreakpointAt :=
-    function(const ABreakpoints: TArray<TAtlasStepBreakpoint>; const AFileName, AResolved: string;
-      ALine: Integer): Boolean
-    begin
-      Result := TAtlasStepFilterEdit.BreakpointAt(ABreakpoints, AFileName, AResolved, ALine);
-    end;
-  ALogic.Skip :=
-    function(const AOptions: TAtlasStepFilterOptions; const ARoutine: TAtlasStepRoutine): TAtlasStepSkipEdit
-    begin
-      Result := TAtlasStepFilterEdit.Skip(AOptions, ARoutine);
-    end;
-  ALogic.Unskip :=
-    function(const AOptions: TAtlasStepFilterOptions; const ARoutine: TAtlasStepRoutine): TAtlasStepUnskipEdit
-    begin
-      Result := TAtlasStepFilterEdit.Unskip(AOptions, ARoutine);
-    end;
-  ALogic.CanAddPattern :=
-    function(const APatterns: TArray<string>; const AText: string): Boolean
-    begin
-      Result := TAtlasStepFilterEdit.CanAddPattern(APatterns, AText);
-    end;
-  ALogic.CanReplacePattern :=
-    function(const APatterns: TArray<string>; AIndex: Integer; const AText: string): Boolean
-    begin
-      Result := TAtlasStepFilterEdit.CanReplacePattern(APatterns, AIndex, AText);
-    end;
+  Result := TAtlasStepRoutineCache.Create;
 end;
 
-function StepFilterLogic: TAtlasDebugStepFilterLogic;
+function TAtlasDebugStepFilterLogic.OptionsOf(AEnabled: Boolean;
+  const AKinds, APatterns: string): TAtlasStepFilterOptions;
 begin
-  Result := Default(TAtlasDebugStepFilterLogic);
-  AddStepFilter(Result);
-  AddStepFilterEdit(Result);
+  Result := TAtlasStepFilter.OptionsOf(AEnabled, AKinds, APatterns);
 end;
 
-procedure UseStepFilterLogic;
+function TAtlasDebugStepFilterLogic.Arguments(const AUri: string; ALine: Integer): string;
 begin
-  TAtlasDebugStepFilterSlot.Use(StepFilterLogic);
+  Result := TAtlasStepFilter.Arguments(AUri, ALine);
 end;
 
-procedure ReleaseStepFilterLogic;
+function TAtlasDebugStepFilterLogic.CountsArguments(const APatterns: TArray<string>): string;
 begin
-  TAtlasDebugStepFilterSlot.Release;
+  Result := TAtlasStepFilter.CountsArguments(APatterns);
+end;
+
+function TAtlasDebugStepFilterLogic.ReadRoutine(AJson: TJSONValue; out ARoutine: TAtlasStepRoutine): Boolean;
+begin
+  Result := TAtlasStepFilter.ReadRoutine(AJson, ARoutine);
+end;
+
+function TAtlasDebugStepFilterLogic.ReadCounts(AJson: TJSONValue; APatternCount: Integer;
+  out ACounts: TAtlasStepCounts): Boolean;
+begin
+  Result := TAtlasStepFilter.ReadCounts(AJson, APatternCount, ACounts);
+end;
+
+function TAtlasDebugStepFilterLogic.Verdict(const AOptions: TAtlasStepFilterOptions;
+  const ARoutine: TAtlasStepRoutine): TAtlasStepVerdict;
+begin
+  Result := TAtlasStepFilter.Verdict(AOptions, ARoutine);
+end;
+
+function TAtlasDebugStepFilterLogic.Trace(AToSource, ABypass, AFromAtlas: Boolean): TAtlasStepTrace;
+begin
+  Result := TAtlasStepFilterEdit.Trace(AToSource, ABypass, AFromAtlas);
+end;
+
+function TAtlasDebugStepFilterLogic.BelongsToRun(AStopCount, AStepStop: Integer): Boolean;
+begin
+  Result := TAtlasStepFilterEdit.BelongsToRun(AStopCount, AStepStop);
+end;
+
+function TAtlasDebugStepFilterLogic.BreakpointAt(const ABreakpoints: TArray<TAtlasStepBreakpoint>;
+  const AFileName, AResolved: string; ALine: Integer): Boolean;
+begin
+  Result := TAtlasStepFilterEdit.BreakpointAt(ABreakpoints, AFileName, AResolved, ALine);
+end;
+
+function TAtlasDebugStepFilterLogic.Skip(const AOptions: TAtlasStepFilterOptions;
+  const ARoutine: TAtlasStepRoutine): TAtlasStepSkipEdit;
+begin
+  Result := TAtlasStepFilterEdit.Skip(AOptions, ARoutine);
+end;
+
+function TAtlasDebugStepFilterLogic.Unskip(const AOptions: TAtlasStepFilterOptions;
+  const ARoutine: TAtlasStepRoutine): TAtlasStepUnskipEdit;
+begin
+  Result := TAtlasStepFilterEdit.Unskip(AOptions, ARoutine);
+end;
+
+function TAtlasDebugStepFilterLogic.CanAddPattern(const APatterns: TArray<string>; const AText: string): Boolean;
+begin
+  Result := TAtlasStepFilterEdit.CanAddPattern(APatterns, AText);
+end;
+
+function TAtlasDebugStepFilterLogic.CanReplacePattern(const APatterns: TArray<string>; AIndex: Integer;
+  const AText: string): Boolean;
+begin
+  Result := TAtlasStepFilterEdit.CanReplacePattern(APatterns, AIndex, AText);
 end;
 
 end.

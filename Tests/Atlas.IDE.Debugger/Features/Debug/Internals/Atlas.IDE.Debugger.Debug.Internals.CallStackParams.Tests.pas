@@ -79,7 +79,8 @@ end;
 
 procedure TAtlasCallStackParamsTests.NoParenthesesNoArguments;
 begin
-  Assert.AreEqual(0, Integer(Length(TAtlasCallStackParams.SplitArguments(':7714C3E2 KERNELBASE.RaiseException + 0x62'))));
+  Assert.AreEqual(0,
+    Integer(Length(TAtlasCallStackParams.SplitArguments(':7714C3E2 KERNELBASE.RaiseException + 0x62'))));
   Assert.AreEqual(0, Integer(Length(TAtlasCallStackParams.SplitArguments('Unit1.Run()'))));
 end;
 

@@ -3,8 +3,8 @@
 /// <remarks>
 /// Threads eines Halts als Datentypen für Logik und Hosting (#3093): Stapel je Thread, Wartepunkte, markierte Threads,
 /// Zeilenmarken, Muster von Verklemmungen und der Baum der parallelen Stapel. Was Atlas daraus ableitet, rechnen
-/// Atlas.IDE.Debugger.Debug.Internals.Threads, .ThreadMarks, .Deadlocks, .ParallelStacks und .ThreadsInSourceFlow; das Hosting
-/// erreicht diese Logik über TAtlasDebugThreadsLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+/// Atlas.IDE.Debugger.Debug.Internals.Threads, .ThreadMarks, .Deadlocks, .ParallelStacks und .ThreadsInSourceFlow; das
+/// Hosting erreicht diese Logik über IAtlasDebugThreadsLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.Threads;
 
 interface
@@ -136,100 +136,50 @@ type
   /// </summary>
   TAtlasThreadPick = (NotStopped, Nothing, Direct, Menu);
 
-  /// <summary>Rahmen zum Springen: der oberste eigene, sonst der oberste mit Quelltext; -1 ohne.</summary>
-  TAtlasDebugThreadStackJumpFrame = reference to function(const AStack: TAtlasDebugThreadStack): Integer;
-
-  /// <summary>Wartepunkt von AStack (siehe Kopf).</summary>
-  TAtlasDebugWaitsFind = reference to function(const AStack: TAtlasDebugThreadStack): TAtlasDebugWait;
-
-  /// <summary>Zeilen der Threads aus AStacks; ACurrent: Index des aktuellen Threads (-1 ohne).</summary>
-  TAtlasDebugThreadMarksBuild = reference to function(const AStacks: TAtlasDebugThreadStacks; ACurrent: Integer;
-    const AFlagged: TAtlasDebugThreadSet): TAtlasDebugThreadMarks;
-
-  /// <summary>Indizes AThreads, markierte zuerst, sonst in der gegebenen Reihenfolge.</summary>
-  TAtlasDebugThreadMarksOrdered = reference to function(const AStacks: TAtlasDebugThreadStacks;
-    const AThreads: TArray<Integer>; const AFlagged: TAtlasDebugThreadSet): TArray<Integer>;
-
-  /// <summary>Index der Markierung an ALine (1-basiert) in AFileName; -1 ohne.</summary>
-  TAtlasDebugThreadMarksIndexAt = reference to function(const AMarks: TAtlasDebugThreadMarks; const AFileName: string;
-    ALine: Integer): Integer;
-
-  TAtlasDebugThreadMarksHasFile = reference to function(const AMarks: TAtlasDebugThreadMarks;
-    const AFileName: string): Boolean;
-
-  TAtlasDebugWaitReportAnalyze = reference to function(const AStacks: TAtlasDebugThreadStacks): TAtlasDebugWaitReport;
-
-  /// <summary>Baum aus AStacks; ACurrent: Index des aktuellen Threads (-1 ohne); ARoutines: Warte-Routinen.</summary>
-  TAtlasDebugStackTreeBuild = reference to function(const AStacks: TAtlasDebugThreadStacks; ACurrent: Integer;
-    const ARoutines: TArray<string>; const AFilter: TAtlasDebugStackFilter): TAtlasDebugStackTree;
-
-  /// <summary>Routinen aus dem Text der Einstellung (durch ; getrennt, Leerraum egal); leer = Vorgabe.</summary>
-  TAtlasDebugStackTreeParseRoutines = reference to function(const AText: string): TArray<string>;
-
-  /// <summary>Stapel fertig gelesen: nichts steht aus (APending False) oder mehr als AMax Versuche (ARetries).
-  /// </summary>
-  TAtlasThreadsInSourceFlowReadDone = reference to function(APending: Boolean; ARetries, AMax: Integer): Boolean;
-
-  /// <summary>Threads der Marke an Zeile ALine (1-basiert) von AFileName; nil ohne Marke oder ohne Editor
-  /// (AFileName '').</summary>
-  TAtlasThreadsInSourceFlowThreadsAt = reference to function(const AMarks: TAtlasDebugThreadMarks;
-    const AFileName: string; ALine: Integer): TArray<Integer>;
-
-  /// <summary>Kein anderer Thread an der Zeile: der aktuelle (ACurrent, -1 ohne).</summary>
-  TAtlasThreadsInSourceFlowCurrentOnly = reference to function(ACurrent: Integer): TArray<Integer>;
-
-  TAtlasThreadsInSourceFlowPickOf = reference to function(AHasStacks, AStopped: Boolean;
-    ACount: Integer): TAtlasThreadPick;
-
-  /// <summary>„Alle Threads dieser Zeile“ anbieten? Wechseln geht nur zu einem.</summary>
-  TAtlasThreadsInSourceFlowOffersAll = reference to function(AAction: TAtlasThreadAction): Boolean;
-
-  /// <summary>Threads, die der Eintrag mit ATag trifft: alle bei cAllTag, sonst der eine.</summary>
-  TAtlasThreadsInSourceFlowTargets = reference to function(ATag: Integer;
-    const AThreads: TArray<Integer>): TArray<Integer>;
-
-  /// <summary>Gibt es den Thread AThread unter ACount Stapeln?</summary>
-  TAtlasThreadsInSourceFlowValidThread = reference to function(AThread, ACount: Integer): Boolean;
-
-  /// <summary>Steht der Hauptthread im Destruktor eines Threads (TThread.Destroy im Stapel)?</summary>
-  TAtlasDebugWaitReportMainInThreadDestructor = reference to function(const AReport: TAtlasDebugWaitReport): Boolean;
-
   /// <summary>Logik der Threads eines Halts für das Hosting.</summary>
 
-  TAtlasDebugThreadsLogic = record
+  IAtlasDebugThreadsLogic = interface
+    ['{D853566F-F81B-4605-B84B-502AA5283616}']
     /// <summary>Rahmen zum Springen: der oberste eigene, sonst der oberste mit Quelltext; -1 ohne.</summary>
-    JumpFrame: TAtlasDebugThreadStackJumpFrame;
+    function JumpFrame(const AStack: TAtlasDebugThreadStack): Integer;
     /// <summary>Wartepunkt von AStack (siehe Kopf).</summary>
-    FindWait: TAtlasDebugWaitsFind;
+    function FindWait(const AStack: TAtlasDebugThreadStack): TAtlasDebugWait;
     /// <summary>Zeilen der Threads aus AStacks; ACurrent: Index des aktuellen Threads (-1 ohne).</summary>
-    BuildMarks: TAtlasDebugThreadMarksBuild;
+    function BuildMarks(const AStacks: TAtlasDebugThreadStacks; ACurrent: Integer;
+      const AFlagged: TAtlasDebugThreadSet): TAtlasDebugThreadMarks;
     /// <summary>Indizes AThreads, markierte zuerst, sonst in der gegebenen Reihenfolge.</summary>
-    OrderedThreads: TAtlasDebugThreadMarksOrdered;
+    function OrderedThreads(const AStacks: TAtlasDebugThreadStacks; const AThreads: TArray<Integer>;
+      const AFlagged: TAtlasDebugThreadSet): TArray<Integer>;
     /// <summary>Index der Markierung an ALine (1-basiert) in AFileName; -1 ohne.</summary>
-    MarkIndexAt: TAtlasDebugThreadMarksIndexAt;
-    MarksHaveFile: TAtlasDebugThreadMarksHasFile;
-    AnalyzeWaits: TAtlasDebugWaitReportAnalyze;
+    function MarkIndexAt(const AMarks: TAtlasDebugThreadMarks; const AFileName: string; ALine: Integer): Integer;
+    /// <summary>Gibt es Marken in der Datei AFileName?</summary>
+    function MarksHaveFile(const AMarks: TAtlasDebugThreadMarks; const AFileName: string): Boolean;
+    /// <summary>Wartepunkte aller Threads aus AStacks und die erkannten Muster von Verklemmungen.</summary>
+    function AnalyzeWaits(const AStacks: TAtlasDebugThreadStacks): TAtlasDebugWaitReport;
     /// <summary>Baum aus AStacks; ACurrent: Index des aktuellen Threads (-1 ohne); ARoutines: Warte-Routinen.</summary>
-    BuildStackTree: TAtlasDebugStackTreeBuild;
+    function BuildStackTree(const AStacks: TAtlasDebugThreadStacks; ACurrent: Integer; const ARoutines: TArray<string>;
+      const AFilter: TAtlasDebugStackFilter): TAtlasDebugStackTree;
     /// <summary>Routinen aus dem Text der Einstellung (durch ; getrennt, Leerraum egal); leer = Vorgabe.</summary>
-    ParseWaitRoutines: TAtlasDebugStackTreeParseRoutines;
+    function ParseWaitRoutines(const AText: string): TArray<string>;
     /// <summary>Stapel fertig gelesen: nichts steht aus (APending False) oder mehr als AMax Versuche (ARetries).
     /// </summary>
-    ReadDone: TAtlasThreadsInSourceFlowReadDone;
+    function ReadDone(APending: Boolean; ARetries, AMax: Integer): Boolean;
     /// <summary>Threads der Marke an Zeile ALine (1-basiert) von AFileName; nil ohne Marke oder ohne Editor
     /// (AFileName '').</summary>
-    ThreadsAt: TAtlasThreadsInSourceFlowThreadsAt;
+    function ThreadsAt(const AMarks: TAtlasDebugThreadMarks; const AFileName: string; ALine: Integer): TArray<Integer>;
     /// <summary>Kein anderer Thread an der Zeile: der aktuelle (ACurrent, -1 ohne).</summary>
-    CurrentOnly: TAtlasThreadsInSourceFlowCurrentOnly;
-    PickOf: TAtlasThreadsInSourceFlowPickOf;
+    function CurrentOnly(ACurrent: Integer): TArray<Integer>;
+    /// <summary>Ob eine Auswahl der Threads nötig ist: keine (ohne Stapel bzw. nicht angehalten), ein Thread oder
+    /// Liste.</summary>
+    function PickOf(AHasStacks, AStopped: Boolean; ACount: Integer): TAtlasThreadPick;
     /// <summary>„Alle Threads dieser Zeile“ anbieten? Wechseln geht nur zu einem.</summary>
-    OffersAll: TAtlasThreadsInSourceFlowOffersAll;
+    function OffersAll(AAction: TAtlasThreadAction): Boolean;
     /// <summary>Threads, die der Eintrag mit ATag trifft: alle bei cAllTag, sonst der eine.</summary>
-    Targets: TAtlasThreadsInSourceFlowTargets;
+    function Targets(ATag: Integer; const AThreads: TArray<Integer>): TArray<Integer>;
     /// <summary>Gibt es den Thread AThread unter ACount Stapeln?</summary>
-    ValidThread: TAtlasThreadsInSourceFlowValidThread;
+    function ValidThread(AThread, ACount: Integer): Boolean;
     /// <summary>Steht der Hauptthread im Destruktor eines Threads (TThread.Destroy im Stapel)?</summary>
-    MainInThreadDestructor: TAtlasDebugWaitReportMainInThreadDestructor;
+    function MainInThreadDestructor(const AReport: TAtlasDebugWaitReport): Boolean;
   end;
 
 implementation

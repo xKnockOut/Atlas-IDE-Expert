@@ -60,7 +60,8 @@ uses
 function TAtlasDebugModulesTests.Modules: TAtlasDebugModuleList;
 begin
   Result := [TAtlasDebugLoadedModule.Create('C:\Projekte\Demo\Win32\Debug\Demo.exe', $00400000, $00200000),
-    TAtlasDebugLoadedModule.Create('C:\Program Files (x86)\Embarcadero\Studio\37.0\bin\vcl370.bpl', $50000000, $00400000),
+    TAtlasDebugLoadedModule.Create('C:\Program Files (x86)\Embarcadero\Studio\37.0\bin\vcl370.bpl', $50000000,
+    $00400000),
     TAtlasDebugLoadedModule.Create('C:\Windows\SysWOW64\KERNELBASE.dll', $77000000, $00200000),
     TAtlasDebugLoadedModule.Create('C:\Projekte\Demo\Win32\Debug\Fremd.dll', $10000000, $00010000)];
 end;

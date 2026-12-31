@@ -148,7 +148,8 @@ var
 begin
   mSites := TAtlasEventSites.Create;
   Assert.IsFalse(mSites.TryGet(Entry('Server bereit'), mFound));
-  Assert.IsTrue(Learn(mSites, 'Server bereit', Answer('Server bereit', Match('Server bereit', 'Main.pas', 76, 'true'))));
+  Assert.IsTrue(Learn(mSites, 'Server bereit', Answer('Server bereit', Match('Server bereit', 'Main.pas', 76,
+    'true'))));
   Assert.IsTrue(mSites.TryGet(Entry('Server bereit '), mFound));
   Assert.AreEqual(1, Integer(Length(mFound)));
   Assert.AreEqual('C:/P/Main.pas'.Replace('/', PathDelim), mFound[0].FileName);

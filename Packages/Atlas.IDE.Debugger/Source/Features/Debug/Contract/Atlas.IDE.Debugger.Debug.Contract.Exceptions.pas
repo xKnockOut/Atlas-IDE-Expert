@@ -5,7 +5,7 @@
 /// der IDE, Regeln und Ignorier-Liste, Inhalt der Exception-Leiste, Zustand beim Erfassen. Was Atlas daraus ableitet,
 /// rechnen Atlas.IDE.Debugger.Debug.Internals.Exceptions, .ExceptionDialog(Flow), .ExceptionRules, .IgnoreList,
 /// .ExceptionBanner, .ExceptionBarFlow, .ExceptionCapture und .KnownErrors; das Hosting erreicht diese Logik über
-/// TAtlasDebugExceptionsLogic, TAtlasDebugExceptionRulesLogic und TAtlasDebugExceptionBarLogic
+/// IAtlasDebugExceptionsLogic, IAtlasDebugExceptionRulesLogic und IAtlasDebugExceptionBarLogic
 /// (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.Exceptions;
 
@@ -249,7 +249,6 @@ type
   /// <summary>Taste bei sichtbarer Leiste: keine, Fortsetzen (F9), hier anhalten (Esc, F8).</summary>
   TAtlasBarKey = (None, Continue, BreakHere);
 
-
   /// <summary>Verlauf der Exceptions einer Sitzung (#578), höchstens cMaxEntries Einträge.</summary>
   IAtlasDebugExceptionHistory = interface
     /// <summary>Lesezugriff für Count.</summary>
@@ -283,358 +282,167 @@ type
     property Session: Integer read GetSession;
   end;
 
-  /// <summary>Neuer, leerer Verlauf.</summary>
-  TAtlasDebugExceptionHistoryFactory = reference to function: IAtlasDebugExceptionHistory;
-
-  /// <summary>Schlüssel für „gleiche Exception am gleichen Ort“: Klasse, Datei und Zeile ohne Groß/klein.
-  /// </summary>
-  TAtlasDebugExceptionKey = reference to function(const AException: TAtlasDebugException): string;
-
-  /// <summary>„Unit1.pas:42“ bzw. die Routine, wenn die Datei fehlt; '' ganz ohne Ort.</summary>
-  TAtlasDebugExceptionLocationText = reference to function(const AException: TAtlasDebugException): string;
-
-  /// <summary>„Hauptthread 1234“ bzw. „Name (1234)“.</summary>
-  TAtlasDebugExceptionThreadText = reference to function(const AException: TAtlasDebugException;
-    const AMainLabel: string): string;
-
-  /// <summary>Klasse, Meldung, Ort, Thread, Anzahl und Aufrufstapel als Text zum Kopieren.</summary>
-  TAtlasDebugExceptionCopyText = reference to function(const AException: TAtlasDebugException): string;
-
-  /// <summary>Passt zum Filter? AClass = '' für alle Klassen, sonst genau diese (ohne Groß/klein); jedes Wort
-  /// aus AWords (klein, siehe FilterWords) kommt in Klasse, Meldung, Ort, Routine oder Thread vor.</summary>
-  TAtlasDebugExceptionMatches = reference to function(const AException: TAtlasDebugException; const AClass: string;
-    const AWords: TArray<string>): Boolean;
-
-  /// <summary>Filtertext in kleine Wörter zerlegen.</summary>
-  TAtlasDebugExceptionFilterWords = reference to function(const AText: string): TArray<string>;
-
-  /// <summary>Klasse und Meldung aus einer Meldung des Debuggers (deutsch oder englisch). Die Klasse kann auch
-  /// ein Code wie „$C0000005“ sein. False, wenn keine Klasse erkennbar ist.</summary>
-  TAtlasDebugExceptionTextParse = reference to function(const AText: string; out AClass, AMessage: string): Boolean;
-
-  /// <summary>Texte (Beschriftungen, Felder) und Knöpfe eines Fensters auswerten.</summary>
-  TAtlasDebugExceptionDialogRecognize = reference to function(const ATexts,
-    AButtons: TArray<string>): TAtlasDebugDialogScan;
-
-  /// <summary>Offenes Formular durchsuchen: sichtbar, nicht das Hauptfenster; bereit (AArmed) nur modale, damit
-  /// der Takt die IDE nicht durchsucht.</summary>
-  TAtlasExceptionDialogFlowScansOpen = reference to function(AVisible, AMainForm, AArmed, AModal: Boolean): Boolean;
-
-  /// <summary>Beim Beginn eines modalen Fensters: noch nicht gezeigtes Formular durchsuchen (unsichtbar, nicht das
-  /// Hauptfenster, noch nicht modal).</summary>
-  TAtlasExceptionDialogFlowScansHidden = reference to function(AVisible, AMainForm, AModal: Boolean): Boolean;
-
-  /// <summary>Darf Atlas jetzt einen Dialog ausblenden: bereit und noch keiner ausgeblendet?</summary>
-  TAtlasExceptionDialogFlowMayHide = reference to function(AArmed, AHidden: Boolean): Boolean;
-
-  /// <summary>Warten auf den Dialog nach einem Halt abgelaufen (nicht bereit und mindestens AWatch ms)?</summary>
-  TAtlasExceptionDialogFlowTimedOut = reference to function(AArmed: Boolean; ANow, AStartedAt, AWatch: UInt64): Boolean;
-
-  /// <summary>Gibt es den Knopf AIndex unter ACount Knöpfen eines gefundenen Dialogs (AFound)?</summary>
-  TAtlasExceptionDialogFlowCanClick = reference to function(AFound: Boolean; AIndex, ACount: Integer): Boolean;
-
-  /// <summary>Klasse aus dem Zustandstext bzw. Ersatz: Fehler des Betriebssystems (AFault) oder unbekannt.
-  /// </summary>
-  TAtlasDebugCaptureClassOrFallback = reference to function(const AClass: string; AFault: Boolean; const AFaultText,
-    AUnknownText: string): string;
-
-  /// <summary>Stapel übernehmen: Ort ist der erste Rahmen mit Quelltext (mit AJustMyCode der erste eigene),
-  /// sonst nur die Routine des obersten Rahmens.</summary>
-  TAtlasDebugCaptureApplyFrames = reference to procedure(var AException: TAtlasDebugException;
-    const AFrames: TAtlasDebugFrames; AJustMyCode: Boolean);
-
-  /// <summary>Still fortsetzen, wenn AAuto es verlangt: über den Dialog, wenn einer erkannt ist.</summary>
-  TAtlasDebugCaptureResumeOf = reference to function(AAuto: TAtlasDebugAutoContinue;
-    AHasDialog: Boolean): TAtlasDebugCaptureResume;
-
-  /// <summary>Ort lässt sich merken: Projekt, Datei und Zeile bekannt.</summary>
-  TAtlasDebugCaptureCanIgnoreLocation = reference to function(const AProject, AFileName: string;
-    ALine: Integer): Boolean;
-
-  /// <summary>Neue Sitzung bzw. Freigabe: nichts offen, kein vorweggenommener Halt.</summary>
-  TAtlasDebugCaptureStateReset = reference to procedure(var AState: TAtlasDebugCaptureState);
-
-  /// <summary>Neue Aufnahme: Stapel und Dialog stehen aus.</summary>
-  TAtlasDebugCaptureStateOpen = reference to procedure(var AState: TAtlasDebugCaptureState);
-
-  /// <summary>Stapel und Dialog nicht mehr abwarten (Weiterlaufen, neuer Halt).</summary>
-  TAtlasDebugCaptureStateForce = reference to procedure(var AState: TAtlasDebugCaptureState);
-
-  /// <summary>Offen und beides fertig: Aufnahme abschließen (danach nichts mehr offen).</summary>
-  TAtlasDebugCaptureStateTake = reference to function(var AState: TAtlasDebugCaptureState): Boolean;
-
-  /// <summary>Stapel kommt verzögert: noch einmal fragen, solange höchstens AMax Versuche.</summary>
-  TAtlasDebugCaptureStateRetryStack = reference to function(var AState: TAtlasDebugCaptureState;
-    AMax: Integer): Boolean;
   /// <summary>Logik der Exceptions (Verlauf, Dialog, Erfassen) für das Hosting.</summary>
-  TAtlasDebugExceptionsLogic = record
+  IAtlasDebugExceptionsLogic = interface
+    ['{D6FF6EE6-6D35-46C8-933F-449B214F875F}']
     /// <summary>Neuer, leerer Verlauf (TAtlasDebugExceptionHistory).</summary>
-    NewHistory: TAtlasDebugExceptionHistoryFactory;
+    function NewHistory: IAtlasDebugExceptionHistory;
     /// <summary>Schlüssel für „gleiche Exception am gleichen Ort“: Klasse, Datei und Zeile ohne Groß/klein.
     /// </summary>
-    ExceptionKey: TAtlasDebugExceptionKey;
+    function ExceptionKey(const AException: TAtlasDebugException): string;
     /// <summary>„Unit1.pas:42“ bzw. die Routine, wenn die Datei fehlt; '' ganz ohne Ort.</summary>
-    ExceptionLocation: TAtlasDebugExceptionLocationText;
+    function ExceptionLocation(const AException: TAtlasDebugException): string;
     /// <summary>„Hauptthread 1234“ bzw. „Name (1234)“.</summary>
-    ExceptionThread: TAtlasDebugExceptionThreadText;
+    function ExceptionThread(const AException: TAtlasDebugException; const AMainLabel: string): string;
     /// <summary>Klasse, Meldung, Ort, Thread, Anzahl und Aufrufstapel als Text zum Kopieren.</summary>
-    ExceptionCopyText: TAtlasDebugExceptionCopyText;
+    function ExceptionCopyText(const AException: TAtlasDebugException): string;
     /// <summary>Passt zum Filter? AClass = '' für alle Klassen, sonst genau diese (ohne Groß/klein); jedes Wort
     /// aus AWords (klein, siehe FilterWords) kommt in Klasse, Meldung, Ort, Routine oder Thread vor.</summary>
-    ExceptionMatches: TAtlasDebugExceptionMatches;
+    function ExceptionMatches(const AException: TAtlasDebugException; const AClass: string;
+      const AWords: TArray<string>): Boolean;
     /// <summary>Filtertext in kleine Wörter zerlegen.</summary>
-    FilterWords: TAtlasDebugExceptionFilterWords;
+    function FilterWords(const AText: string): TArray<string>;
     /// <summary>Klasse und Meldung aus einer Meldung des Debuggers (deutsch oder englisch). Die Klasse kann auch
     /// ein Code wie „$C0000005“ sein. False, wenn keine Klasse erkennbar ist.</summary>
-    ParseStatus: TAtlasDebugExceptionTextParse;
+    function ParseStatus(const AText: string; out AClass, AMessage: string): Boolean;
     /// <summary>Texte (Beschriftungen, Felder) und Knöpfe eines Fensters auswerten.</summary>
-    RecognizeDialog: TAtlasDebugExceptionDialogRecognize;
+    function RecognizeDialog(const ATexts, AButtons: TArray<string>): TAtlasDebugDialogScan;
     /// <summary>Offenes Formular durchsuchen: sichtbar, nicht das Hauptfenster; bereit (AArmed) nur modale, damit
     /// der Takt die IDE nicht durchsucht.</summary>
-    ScansOpen: TAtlasExceptionDialogFlowScansOpen;
+    function ScansOpen(AVisible, AMainForm, AArmed, AModal: Boolean): Boolean;
     /// <summary>Beim Beginn eines modalen Fensters: noch nicht gezeigtes Formular durchsuchen (unsichtbar, nicht das
     /// Hauptfenster, noch nicht modal).</summary>
-    ScansHidden: TAtlasExceptionDialogFlowScansHidden;
+    function ScansHidden(AVisible, AMainForm, AModal: Boolean): Boolean;
     /// <summary>Darf Atlas jetzt einen Dialog ausblenden: bereit und noch keiner ausgeblendet?</summary>
-    MayHide: TAtlasExceptionDialogFlowMayHide;
+    function MayHide(AArmed, AHidden: Boolean): Boolean;
     /// <summary>Warten auf den Dialog nach einem Halt abgelaufen (nicht bereit und mindestens AWatch ms)?</summary>
-    TimedOut: TAtlasExceptionDialogFlowTimedOut;
+    function TimedOut(AArmed: Boolean; ANow, AStartedAt, AWatch: UInt64): Boolean;
     /// <summary>Gibt es den Knopf AIndex unter ACount Knöpfen eines gefundenen Dialogs (AFound)?</summary>
-    CanClick: TAtlasExceptionDialogFlowCanClick;
+    function CanClick(AFound: Boolean; AIndex, ACount: Integer): Boolean;
     /// <summary>Klasse aus dem Zustandstext bzw. Ersatz: Fehler des Betriebssystems (AFault) oder unbekannt.
     /// </summary>
-    ClassOrFallback: TAtlasDebugCaptureClassOrFallback;
+    function ClassOrFallback(const AClass: string; AFault: Boolean; const AFaultText, AUnknownText: string): string;
     /// <summary>Stapel übernehmen: Ort ist der erste Rahmen mit Quelltext (mit AJustMyCode der erste eigene),
     /// sonst nur die Routine des obersten Rahmens.</summary>
-    ApplyFrames: TAtlasDebugCaptureApplyFrames;
+    procedure ApplyFrames(var AException: TAtlasDebugException; const AFrames: TAtlasDebugFrames; AJustMyCode: Boolean);
     /// <summary>Still fortsetzen, wenn AAuto es verlangt: über den Dialog, wenn einer erkannt ist.</summary>
-    ResumeOf: TAtlasDebugCaptureResumeOf;
+    function ResumeOf(AAuto: TAtlasDebugAutoContinue; AHasDialog: Boolean): TAtlasDebugCaptureResume;
     /// <summary>Ort lässt sich merken: Projekt, Datei und Zeile bekannt.</summary>
-    CanIgnoreLocation: TAtlasDebugCaptureCanIgnoreLocation;
+    function CanIgnoreLocation(const AProject, AFileName: string; ALine: Integer): Boolean;
     /// <summary>Neue Sitzung bzw. Freigabe: nichts offen, kein vorweggenommener Halt.</summary>
-    ResetCapture: TAtlasDebugCaptureStateReset;
+    procedure ResetCapture(var AState: TAtlasDebugCaptureState);
     /// <summary>Neue Aufnahme: Stapel und Dialog stehen aus.</summary>
-    OpenCapture: TAtlasDebugCaptureStateOpen;
+    procedure OpenCapture(var AState: TAtlasDebugCaptureState);
     /// <summary>Stapel und Dialog nicht mehr abwarten (Weiterlaufen, neuer Halt).</summary>
-    ForceCapture: TAtlasDebugCaptureStateForce;
+    procedure ForceCapture(var AState: TAtlasDebugCaptureState);
     /// <summary>Offen und beides fertig: Aufnahme abschließen (danach nichts mehr offen).</summary>
-    TakeCapture: TAtlasDebugCaptureStateTake;
+    function TakeCapture(var AState: TAtlasDebugCaptureState): Boolean;
     /// <summary>Stapel kommt verzögert: noch einmal fragen, solange höchstens AMax Versuche.</summary>
-    RetryCaptureStack: TAtlasDebugCaptureStateRetryStack;
+    function RetryCaptureStack(var AState: TAtlasDebugCaptureState; AMax: Integer): Boolean;
   end;
 
-  /// <summary>Vorschlag aus einer Meldung: Zahlen, Adressen und Texte in Hochkommas werden zu *.</summary>
-  TAtlasExceptionRulesSuggestPattern = reference to function(const AMessage: string): string;
-
-  /// <summary>Ist das Muster brauchbar? AError nennt bei einem ungültigen Ausdruck den Grund.</summary>
-  TAtlasExceptionRulesValidPattern = reference to function(const APattern: string; ARegex: Boolean;
-    out AError: string): Boolean;
-
-  /// <summary>Regel AIndex um ADelta Plätze verschieben (Reihenfolge = Vorrang); False außerhalb.</summary>
-  TAtlasExceptionRulesMoveRule = reference to function(var ARules: TAtlasExceptionRuleList; AIndex,
-    ADelta: Integer): Boolean;
-
-  /// <summary>Persönliche Regeln vor denen des Projekts, mit gesetzter Herkunft.</summary>
-  TAtlasExceptionRulesCombined = reference to function(const APersonal,
-    AProject: TAtlasExceptionRuleList): TAtlasExceptionRuleList;
-
-  /// <summary>Index der ersten eingeschalteten Regel einer der Arten AKinds, die passt; -1 ohne.</summary>
-  TAtlasExceptionRulesFirstMatch = reference to function(const ARules: TAtlasExceptionRuleList;
-    const AFacts: TAtlasExceptionFacts; AKinds: TAtlasExceptionRuleKinds): Integer;
-
-  /// <summary>Arten nach den Schaltern debug.exceptionMessageRules und debug.exceptionRules.</summary>
-  TAtlasExceptionRulesKinds = reference to function(AMessages, APlaces: Boolean): TAtlasExceptionRuleKinds;
-
-  /// <summary>Braucht eine eingeschaltete Regel der Arten AKinds die Vorfahren von AClass (mit Nachfahren und
-  /// anderer Klasse)?</summary>
-  TAtlasExceptionRulesNeedsAncestors = reference to function(const ARules: TAtlasExceptionRuleList;
-    const AClass: string; AKinds: TAtlasExceptionRuleKinds): Boolean;
-
-  /// <summary>Routine des ersten eigenen Rahmens, Ort der Regeln (auch ohne debug.justMyCode); '' ohne.</summary>
-  TAtlasExceptionRulesOwnRoutine = reference to function(const AFrames: TAtlasDebugFrames): string;
-
-  /// <summary>Unit des ersten eigenen Rahmens („Kunden.Import“); '' ohne.</summary>
-  TAtlasExceptionRulesOwnUnit = reference to function(const AFrames: TAtlasDebugFrames): string;
-
-  /// <summary>Gleiche Regeln in gleicher Reihenfolge (Inhalt wie in der Datei, ohne Herkunft)?</summary>
-  TAtlasExceptionRulesSameRules = reference to function(const ALeft, ARight: TAtlasExceptionRuleList): Boolean;
-
-  /// <summary>Text der Projektdatei mit ARules unter "exceptionRules"; Kommentare und übrige Schlüssel bleiben.
-  /// Ein leerer Text beginnt mit ASkeleton.</summary>
-  TAtlasExceptionRulesWithProjectRules = reference to function(const AText, ASkeleton: string;
-    const ARules: TAtlasExceptionRuleList): string;
-
-  /// <summary>Regeln aus dem Feld "rules"; unbrauchbare (ohne Klasse, ungültiges Muster) entfallen.</summary>
-  TAtlasExceptionRulesParse = reference to function(AValue: TJSONValue): TAtlasExceptionRuleList;
-
-  /// <summary>Regel hinzufügen; eine mit gleichen Bedingungen wird ersetzt. True bei einer Änderung.</summary>
-  TAtlasExceptionRulesPut = reference to function(var ARules: TAtlasExceptionRuleList;
-    const ARule: TAtlasExceptionRule): Boolean;
-
-  TAtlasExceptionRuleHasMessage = reference to function(const ARule: TAtlasExceptionRule): Boolean;
-
-  /// <summary>Schlüssel für die Treffer der Sitzung: Herkunft und Bedingungen.</summary>
-  TAtlasExceptionRuleKey = reference to function(const ARule: TAtlasExceptionRule): string;
-
-  TAtlasExceptionRuleMatches = reference to function(const ARule: TAtlasExceptionRule;
-    const AFacts: TAtlasExceptionFacts): Boolean;
-
-  TAtlasDebugIgnoreListLoad = reference to function(const AFolder: string): TAtlasDebugIgnoreList;
-
-  TAtlasDebugIgnoreListSave = reference to function(const AFolder: string; const AList: TAtlasDebugIgnoreList): Boolean;
-
-  TAtlasDebugIgnoreListIgnoresClass = reference to function(const AList: TAtlasDebugIgnoreList;
-    const AClass: string): Boolean;
-
-  TAtlasDebugIgnoreListIgnoresLocation = reference to function(const AList: TAtlasDebugIgnoreList; const AProject,
-    AClass, AFileName: string; ALine: Integer): Boolean;
-
-  /// <summary>Gibt es Regeln mit Meldung für AClass?</summary>
-  TAtlasDebugIgnoreListHasMessageRules = reference to function(const AList: TAtlasDebugIgnoreList;
-    const AClass: string): Boolean;
-
-  /// <summary>True, wenn die Klasse neu dazukam.</summary>
-  TAtlasDebugIgnoreListAddClass = reference to function(var AList: TAtlasDebugIgnoreList;
-    const AClass: string): Boolean;
-
-  /// <summary>True, wenn die Klasse in der Liste stand.</summary>
-  TAtlasDebugIgnoreListRemoveClass = reference to function(var AList: TAtlasDebugIgnoreList;
-    const AClass: string): Boolean;
-
-  TAtlasDebugIgnoreListAddLocation = reference to function(var AList: TAtlasDebugIgnoreList; const AProject, AClass,
-    AFileName: string; ALine: Integer): Boolean;
-
-  /// <summary>Regeln mit Meldung für AClass entfernen; Zahl der entfernten.</summary>
-  TAtlasDebugIgnoreListRemoveMessageRules = reference to function(var AList: TAtlasDebugIgnoreList;
-    const AClass: string): Integer;
   /// <summary>Logik der Exception-Regeln und der Ignorier-Liste für das Hosting.</summary>
-  TAtlasDebugExceptionRulesLogic = record
+  IAtlasDebugExceptionRulesLogic = interface
+    ['{E47C5F7A-41FA-4ABA-8C0B-79F6BDD4B4C8}']
     /// <summary>Vorschlag aus einer Meldung: Zahlen, Adressen und Texte in Hochkommas werden zu *.</summary>
-    SuggestPattern: TAtlasExceptionRulesSuggestPattern;
+    function SuggestPattern(const AMessage: string): string;
     /// <summary>Ist das Muster brauchbar? AError nennt bei einem ungültigen Ausdruck den Grund.</summary>
-    ValidPattern: TAtlasExceptionRulesValidPattern;
+    function ValidPattern(const APattern: string; ARegex: Boolean; out AError: string): Boolean;
     /// <summary>Regel AIndex um ADelta Plätze verschieben (Reihenfolge = Vorrang); False außerhalb.</summary>
-    MoveRule: TAtlasExceptionRulesMoveRule;
+    function MoveRule(var ARules: TAtlasExceptionRuleList; AIndex, ADelta: Integer): Boolean;
     /// <summary>Persönliche Regeln vor denen des Projekts, mit gesetzter Herkunft.</summary>
-    Combined: TAtlasExceptionRulesCombined;
+    function Combined(const APersonal, AProject: TAtlasExceptionRuleList): TAtlasExceptionRuleList;
     /// <summary>Index der ersten eingeschalteten Regel einer der Arten AKinds, die passt; -1 ohne.</summary>
-    FirstMatch: TAtlasExceptionRulesFirstMatch;
+    function FirstMatch(const ARules: TAtlasExceptionRuleList; const AFacts: TAtlasExceptionFacts;
+      AKinds: TAtlasExceptionRuleKinds): Integer;
     /// <summary>Arten nach den Schaltern debug.exceptionMessageRules und debug.exceptionRules.</summary>
-    Kinds: TAtlasExceptionRulesKinds;
+    function Kinds(AMessages, APlaces: Boolean): TAtlasExceptionRuleKinds;
     /// <summary>Braucht eine eingeschaltete Regel der Arten AKinds die Vorfahren von AClass (mit Nachfahren und
     /// anderer Klasse)?</summary>
-    NeedsAncestors: TAtlasExceptionRulesNeedsAncestors;
+    function NeedsAncestors(const ARules: TAtlasExceptionRuleList; const AClass: string;
+      AKinds: TAtlasExceptionRuleKinds): Boolean;
     /// <summary>Routine des ersten eigenen Rahmens, Ort der Regeln (auch ohne debug.justMyCode); '' ohne.</summary>
-    OwnRoutine: TAtlasExceptionRulesOwnRoutine;
+    function OwnRoutine(const AFrames: TAtlasDebugFrames): string;
     /// <summary>Unit des ersten eigenen Rahmens („Kunden.Import“); '' ohne.</summary>
-    OwnUnit: TAtlasExceptionRulesOwnUnit;
+    function OwnUnit(const AFrames: TAtlasDebugFrames): string;
     /// <summary>Gleiche Regeln in gleicher Reihenfolge (Inhalt wie in der Datei, ohne Herkunft)?</summary>
-    SameRules: TAtlasExceptionRulesSameRules;
+    function SameRules(const ALeft, ARight: TAtlasExceptionRuleList): Boolean;
     /// <summary>Text der Projektdatei mit ARules unter "exceptionRules"; Kommentare und übrige Schlüssel bleiben.
     /// Ein leerer Text beginnt mit ASkeleton.</summary>
-    WithProjectRules: TAtlasExceptionRulesWithProjectRules;
+    function WithProjectRules(const AText, ASkeleton: string; const ARules: TAtlasExceptionRuleList): string;
     /// <summary>Regeln aus dem Feld "rules"; unbrauchbare (ohne Klasse, ungültiges Muster) entfallen.</summary>
-    ParseRules: TAtlasExceptionRulesParse;
+    function ParseRules(AValue: TJSONValue): TAtlasExceptionRuleList;
     /// <summary>Regel hinzufügen; eine mit gleichen Bedingungen wird ersetzt. True bei einer Änderung.</summary>
-    PutRule: TAtlasExceptionRulesPut;
-    RuleHasMessage: TAtlasExceptionRuleHasMessage;
+    function PutRule(var ARules: TAtlasExceptionRuleList; const ARule: TAtlasExceptionRule): Boolean;
+    /// <summary>Hat die Regel ein Muster für die Meldung?</summary>
+    function RuleHasMessage(const ARule: TAtlasExceptionRule): Boolean;
     /// <summary>Schlüssel für die Treffer der Sitzung: Herkunft und Bedingungen.</summary>
-    RuleKey: TAtlasExceptionRuleKey;
-    RuleMatches: TAtlasExceptionRuleMatches;
-    LoadIgnoreList: TAtlasDebugIgnoreListLoad;
-    SaveIgnoreList: TAtlasDebugIgnoreListSave;
-    IgnoresClass: TAtlasDebugIgnoreListIgnoresClass;
-    IgnoresLocation: TAtlasDebugIgnoreListIgnoresLocation;
+    function RuleKey(const ARule: TAtlasExceptionRule): string;
+    /// <summary>Trifft die eingeschaltete Regel auf die Exception AFacts zu (Klasse, Meldung und Ort)?</summary>
+    function RuleMatches(const ARule: TAtlasExceptionRule; const AFacts: TAtlasExceptionFacts): Boolean;
+    /// <summary>Liest die Liste aus AFolder; ohne Ordner, ohne Datei oder bei unbrauchbarer Datei leer.</summary>
+    function LoadIgnoreList(const AFolder: string): TAtlasDebugIgnoreList;
+    /// <summary>Schreibt AList nach AFolder; False ohne Ordner oder wenn das Schreiben scheitert.</summary>
+    function SaveIgnoreList(const AFolder: string; const AList: TAtlasDebugIgnoreList): Boolean;
+    /// <summary>Wird die Klasse AClass ignoriert (Groß-/Kleinschreibung egal)?</summary>
+    function IgnoresClass(const AList: TAtlasDebugIgnoreList; const AClass: string): Boolean;
+    /// <summary>Wird die Exception AClass an dieser Stelle ignoriert?</summary>
+    function IgnoresLocation(const AList: TAtlasDebugIgnoreList; const AProject, AClass, AFileName: string;
+      ALine: Integer): Boolean;
     /// <summary>Gibt es Regeln mit Meldung für AClass?</summary>
-    HasMessageRules: TAtlasDebugIgnoreListHasMessageRules;
+    function HasMessageRules(const AList: TAtlasDebugIgnoreList; const AClass: string): Boolean;
     /// <summary>True, wenn die Klasse neu dazukam.</summary>
-    AddIgnoredClass: TAtlasDebugIgnoreListAddClass;
+    function AddIgnoredClass(var AList: TAtlasDebugIgnoreList; const AClass: string): Boolean;
     /// <summary>True, wenn die Klasse in der Liste stand.</summary>
-    RemoveIgnoredClass: TAtlasDebugIgnoreListRemoveClass;
-    AddIgnoredLocation: TAtlasDebugIgnoreListAddLocation;
+    function RemoveIgnoredClass(var AList: TAtlasDebugIgnoreList; const AClass: string): Boolean;
+    /// <summary>Nimmt die Stelle auf; False, wenn sie unvollständig ist oder schon ignoriert wird.</summary>
+    function AddIgnoredLocation(var AList: TAtlasDebugIgnoreList; const AProject, AClass, AFileName: string;
+      ALine: Integer): Boolean;
     /// <summary>Regeln mit Meldung für AClass entfernen; Zahl der entfernten.</summary>
-    RemoveMessageRules: TAtlasDebugIgnoreListRemoveMessageRules;
+    function RemoveMessageRules(var AList: TAtlasDebugIgnoreList; const AClass: string): Integer;
   end;
 
   /// <summary>Aus der Antwort des Trackers; Off und Busy ergeben eine leere Leiste.</summary>
   TAtlasDebugBannerKnownFromResult =
     reference to function(const AResult: TAtlasKnownErrorsResult): TAtlasDebugBannerKnown;
 
-  TAtlasDebugBannerRulesKnownIdeVersion = reference to function(ACompilerVersion: Double): Boolean;
-
-  /// <summary>AEnabled: debug.exceptionBanner. AIdeDialog: Benutzer will in dieser Sitzung den IDE-Dialog.
-  /// </summary>
-  TAtlasDebugBannerRulesMode = reference to function(AEnabled, AKnownVersion, AIdeDialog: Boolean;
-    const ADialog: TAtlasDebugDialogScan): TAtlasDebugBannerMode;
-
-  TAtlasDebugBannerRulesAutoContinue = reference to function(AClassIgnored, ALocationIgnored,
-    AIgnoreAtLocation: Boolean): TAtlasDebugAutoContinue;
-
-  /// <summary>AAuto aus AutoContinue, überstimmt von einer passenden Regel (AMatched) mit AAction.</summary>
-  TAtlasDebugBannerRulesWithRule = reference to function(AAuto: TAtlasDebugAutoContinue; AMatched: Boolean;
-    AAction: TAtlasExceptionAction): TAtlasDebugAutoContinue;
-
-  /// <summary>Inhalt der Leiste aus dem Eintrag des Verlaufs (Rahmen, Ort und Zähler gesetzt). AMainLabel:
-  /// Text für den Hauptthread ohne Namen.</summary>
-  TAtlasDebugBannerRulesInfo = reference to function(const AException: TAtlasDebugException; AJustMyCode: Boolean;
-    const AProject, AMainLabel: string; AIgnoreAtLocation: Boolean): TAtlasDebugBannerInfo;
-
-  /// <summary>Takt beim Warten auf die Anzeige: AStillStopped derselbe Halt, AModal ein modaler Dialog offen
-  /// (setzt AQuiet zurück); nach cQuietTicks ruhigen Takten Go.</summary>
-  TAtlasExceptionBarFlowWaitStep = reference to function(AStillStopped: Boolean; AElapsedMs, ALimitMs: UInt64;
-    AModal: Boolean; var AQuiet: Integer): TAtlasBarWait;
-
-  /// <summary>Taste AKey ohne Umschalttasten.</summary>
-  TAtlasExceptionBarFlowKeyOf = reference to function(AKey: Word): TAtlasBarKey;
-
-  /// <summary>Deckt die Leiste den Halt AStop ab: sichtbar für ihn oder wartend auf ihn?</summary>
-  TAtlasExceptionBarFlowCovers = reference to function(AVisible: Boolean; AShownStop: Integer; APending: Boolean;
-    APendingStop, AStop: Integer): Boolean;
-
-  /// <summary>Knopf „Nur an dieser Stelle ignorieren“: Einstellung an, Projekt und Ort bekannt.</summary>
-  TAtlasExceptionBarFlowCanIgnoreLocation = reference to function(AEnabled: Boolean; const AProject: string;
-    AHasLocation: Boolean): Boolean;
-
-  /// <summary>Halt AException im Projekt AProject als Anfrage an den Tracker.</summary>
-  TAtlasDebugKnownErrorsReportOf = reference to function(const AException: TAtlasDebugException;
-    const AProject: string): TAtlasDebugExceptionReport;
-
-  /// <summary>Knopf des Vertrags zum Knopf AAction der Leiste; False bei anderen Knöpfen.</summary>
-  TAtlasDebugKnownErrorsActionOf = reference to function(AAction: TAtlasDebugBarAction;
-    out AKnownAction: TAtlasKnownErrorAction): Boolean;
-
-  /// <summary>Kennung des Treffers, dem AAction gilt; '' bei „Neues Issue …“ bzw. ohne Treffer.</summary>
-  TAtlasDebugKnownErrorsKeyOf = reference to function(AAction: TAtlasDebugBarAction;
-    const AKnown: TAtlasDebugBannerKnown): string;
   /// <summary>Logik der Exception-Leiste (Inhalt, Ablauf, bekannte Fehler) für das Hosting.</summary>
-  TAtlasDebugExceptionBarLogic = record
+  IAtlasDebugExceptionBarLogic = interface
+    ['{E4A716BD-E433-4590-A3EB-04EFDA5ED931}']
     /// <summary>Aus der Antwort des Trackers; Off und Busy ergeben eine leere Leiste.</summary>
-    KnownFromResult: TAtlasDebugBannerKnownFromResult;
-    KnownIdeVersion: TAtlasDebugBannerRulesKnownIdeVersion;
+    function KnownFromResult(const AResult: TAtlasKnownErrorsResult): TAtlasDebugBannerKnown;
+    /// <summary>Kennt Atlas den Exception-Dialog dieser IDE-Version (Delphi 12 und 13)?</summary>
+    function KnownIdeVersion(ACompilerVersion: Double): Boolean;
     /// <summary>AEnabled: debug.exceptionBanner. AIdeDialog: Benutzer will in dieser Sitzung den IDE-Dialog.
     /// </summary>
-    BannerMode: TAtlasDebugBannerRulesMode;
-    AutoContinue: TAtlasDebugBannerRulesAutoContinue;
+    function BannerMode(AEnabled, AKnownVersion, AIdeDialog: Boolean;
+      const ADialog: TAtlasDebugDialogScan): TAtlasDebugBannerMode;
+    /// <summary>Wie still fortgesetzt wird: wegen ignorierter Klasse, wegen ignorierter Stelle (nur mit
+    /// AIgnoreAtLocation) oder gar nicht.</summary>
+    function AutoContinue(AClassIgnored, ALocationIgnored, AIgnoreAtLocation: Boolean): TAtlasDebugAutoContinue;
     /// <summary>AAuto aus AutoContinue, überstimmt von einer passenden Regel (AMatched) mit AAction.</summary>
-    WithRule: TAtlasDebugBannerRulesWithRule;
+    function WithRule(AAuto: TAtlasDebugAutoContinue; AMatched: Boolean;
+      AAction: TAtlasExceptionAction): TAtlasDebugAutoContinue;
     /// <summary>Inhalt der Leiste aus dem Eintrag des Verlaufs (Rahmen, Ort und Zähler gesetzt). AMainLabel:
     /// Text für den Hauptthread ohne Namen.</summary>
-    BannerInfo: TAtlasDebugBannerRulesInfo;
+    function BannerInfo(const AException: TAtlasDebugException; AJustMyCode: Boolean;
+      const AProject, AMainLabel: string; AIgnoreAtLocation: Boolean): TAtlasDebugBannerInfo;
     /// <summary>Takt beim Warten auf die Anzeige: AStillStopped derselbe Halt, AModal ein modaler Dialog offen
     /// (setzt AQuiet zurück); nach cQuietTicks ruhigen Takten Go.</summary>
-    WaitStep: TAtlasExceptionBarFlowWaitStep;
+    function WaitStep(AStillStopped: Boolean; AElapsedMs, ALimitMs: UInt64; AModal: Boolean;
+      var AQuiet: Integer): TAtlasBarWait;
     /// <summary>Taste AKey ohne Umschalttasten.</summary>
-    BarKeyOf: TAtlasExceptionBarFlowKeyOf;
+    function BarKeyOf(AKey: Word): TAtlasBarKey;
     /// <summary>Deckt die Leiste den Halt AStop ab: sichtbar für ihn oder wartend auf ihn?</summary>
-    Covers: TAtlasExceptionBarFlowCovers;
+    function Covers(AVisible: Boolean; AShownStop: Integer; APending: Boolean; APendingStop, AStop: Integer): Boolean;
     /// <summary>Knopf „Nur an dieser Stelle ignorieren“: Einstellung an, Projekt und Ort bekannt.</summary>
-    BarCanIgnoreLocation: TAtlasExceptionBarFlowCanIgnoreLocation;
+    function BarCanIgnoreLocation(AEnabled: Boolean; const AProject: string; AHasLocation: Boolean): Boolean;
     /// <summary>Halt AException im Projekt AProject als Anfrage an den Tracker.</summary>
-    KnownReportOf: TAtlasDebugKnownErrorsReportOf;
+    function KnownReportOf(const AException: TAtlasDebugException; const AProject: string): TAtlasDebugExceptionReport;
     /// <summary>Knopf des Vertrags zum Knopf AAction der Leiste; False bei anderen Knöpfen.</summary>
-    KnownActionOf: TAtlasDebugKnownErrorsActionOf;
+    function KnownActionOf(AAction: TAtlasDebugBarAction; out AKnownAction: TAtlasKnownErrorAction): Boolean;
     /// <summary>Kennung des Treffers, dem AAction gilt; '' bei „Neues Issue …“ bzw. ohne Treffer.</summary>
-    KnownKeyOf: TAtlasDebugKnownErrorsKeyOf;
+    function KnownKeyOf(AAction: TAtlasDebugBarAction; const AKnown: TAtlasDebugBannerKnown): string;
   end;
 
 implementation

@@ -2,8 +2,8 @@
 /// <remarks>
 /// Rahmen des Aufrufstapels eines angehaltenen Threads (#517) als Datentyp für Logik und Hosting (#3093). Die
 /// IDE-Schicht liest sie über IOTAThread (GetCallHeader, GetCallPos); was Atlas aus ihnen ableitet (oberster Rahmen
-/// mit Quelltext, Routine aus der Kopfzeile), rechnet Atlas.IDE.Debugger.Debug.Internals.CallStack. Das Hosting erreicht diese
-/// Logik über TAtlasDebugCallStackLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+/// mit Quelltext, Routine aus der Kopfzeile), rechnet Atlas.IDE.Debugger.Debug.Internals.CallStack. Das Hosting
+/// erreicht diese Logik über IAtlasDebugCallStackLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.CallStack;
 
 interface
@@ -109,11 +109,6 @@ type
     function Count: Integer;
   end;
 
-  /// <summary>Routine ohne Parameterliste und Adresse aus einer Kopfzeile der IDE.</summary>
-  TAtlasDebugRoutineOf = reference to function(const AHeader: string): string;
-  /// <summary>Index eines Rahmens; -1 ohne.</summary>
-  TAtlasDebugFrameIndex = reference to function(const AFrames: TAtlasDebugFrames): Integer;
-
   /// <summary>Gemerkte Stapel je Stelle (Vergleich mit dem vorigen Halt an derselben Stelle).</summary>
   IAtlasDebugStackHistory = interface
     ['{2E8A51C7-0D6B-4F93-A4E2-9C17B3D85F20}']
@@ -127,234 +122,108 @@ type
     function Count: Integer;
   end;
 
-  /// <summary>Neue, leere Stapelhistorie.</summary>
-  TAtlasDebugStackHistoryFactory = reference to function: IAtlasDebugStackHistory;
-
-  /// <summary>Ordnerliste aus debug.ownCodeFolders: durch „;“ oder Zeilen getrennt, ohne leere und doppelte
-  /// (Groß/klein egal), ohne abschließenden Trenner.</summary>
-  TAtlasDebugOwnCodeParseFolders = reference to function(const AText: string): TArray<string>;
-
-  /// <summary>Eigener Code aus AFolders (normalisiert, ohne doppelte).</summary>
-  TAtlasDebugOwnCodeNew = reference to function(const AFolders: TArray<string>): TAtlasDebugOwnCode;
-
-  /// <summary>Ordner dazunehmen (Projektordner); doppelte entfallen.</summary>
-  TAtlasDebugOwnCodeAddFolder = reference to procedure(var AOwnCode: TAtlasDebugOwnCode; const AFolder: string);
-
-  /// <summary>Liegt APath (vollständiger Pfad) unter einem der Ordner? '' ist nie eigener Code.</summary>
-  TAtlasDebugOwnCodeIsOwnFile = reference to function(const AOwnCode: TAtlasDebugOwnCode; const APath: string): Boolean;
-
-  /// <summary>Rahmen für den Ort im Exception-Verlauf: mit AJustMyCode der erste eigene, sonst (und ohne
-  /// eigenen) der erste mit Quelltext; -1 ohne.</summary>
-  TAtlasDebugOwnCodeLocationIndex = reference to function(const AFrames: TAtlasDebugFrames;
-    AJustMyCode: Boolean): Integer;
-
-  /// <summary>Rahmen, zu dem Atlas nach einer Exception springt; -1 = kein Sprung (aus, kein eigener Rahmen,
-  /// oder die IDE zeigt schon eigenen Code).</summary>
-  TAtlasDebugOwnCodeJumpIndex = reference to function(const AFrames: TAtlasDebugFrames; AJustMyCode: Boolean): Integer;
-
-  /// <summary>Nach einem Hineinspringen mit „Bis zur Rückkehr“ fortsetzen? AReturns: schon so oft in Folge.
-  /// </summary>
-  TAtlasDebugOwnCodeShouldReturn = reference to function(AJustMyCode, AStepping: Boolean;
-    const AFrames: TAtlasDebugFrames; AReturns: Integer): Boolean;
-
-  /// <summary>Zeilen der Stapelanzeige. Ohne AJustMyCode jeder Rahmen einzeln und nicht abgeschwächt.
-  /// AExpanded: Startindizes aufgeklappter Gruppen.</summary>
-  TAtlasDebugOwnCodeRows = reference to function(const AFrames: TAtlasDebugFrames; AJustMyCode: Boolean;
-    const AExpanded: TArray<Integer>): TAtlasDebugStackRows;
-
-  /// <summary>Argumente des Serverbefehls als JSON: [uri, line] (Zeile ab 0).</summary>
-  TAtlasCallStackParamsArguments = reference to function(const AUri: string; ALine: Integer): string;
-
-  /// <summary>Antwort des Servers; False ohne format 1.</summary>
-  TAtlasCallStackParamsReadAnswer = reference to function(const AText: string; out ARoutine: string;
-    out ADeclared: TAtlasCallStackDeclaredList): Boolean;
-
-  /// <summary>Namen und Typen zuordnen: gleiche Anzahl, oder bei einer Methode (AMethod) ein Wert mehr vorn
-  /// (Self). Sonst bleibt AParams unverändert; Result: zugeordnet.</summary>
-  TAtlasCallStackParamsCombine = reference to function(var AParams: TAtlasCallStackParamList;
-    const ADeclared: TAtlasCallStackDeclaredList; AMethod: Boolean): Boolean;
-
-  /// <summary>Was Atlas für AParam auswertet; '' = nichts. Im obersten Rahmen (ATop) der Name, sonst bei einer
-  /// Adresse mit bekanntem Typ eine Typumwandlung der Adresse (unabhängig vom gewählten Rahmen).</summary>
-  TAtlasCallStackParamsExpressionFor = reference to function(const AParam: TAtlasCallStackParam; ATop: Boolean): string;
-
-  /// <summary>Wert lesbar machen: String in Anführungszeichen (AStringType), lange Werte gekürzt.</summary>
-  TAtlasCallStackParamsValueText = reference to function(const AValue: string; AStringType: Boolean): string;
-
-  /// <summary>Objekt: Klasse und Namensfeld („TKunde 'Meier'“); ohne Namen nur die Klasse mit Adresse.</summary>
-  TAtlasCallStackParamsObjectText = reference to function(const AClassName, ANameValue, AAddress: string): string;
-
-  /// <summary>Ist ATypeName ein String-Typ (string, AnsiString, …)?</summary>
-  TAtlasCallStackParamsIsStringType = reference to function(const ATypeName: string): Boolean;
-
-  /// <summary>Sieht das Ergebnis einer Auswertung wie ein Objekt bzw. Record aus („(FName: …)“)?</summary>
-  TAtlasCallStackParamsIsStructure = reference to function(const AValue: string): Boolean;
-
-  /// <summary>Routine mit Parametern („Unit1.TForm1.Import(Anzahl = 5)“).</summary>
-  TAtlasDebugStackEntryText = reference to function(const AEntry: TAtlasDebugStackEntry): string;
-
-  /// <summary>„Unit1.pas:42“; '' ohne Quelltext.</summary>
-  TAtlasDebugStackEntryLocation = reference to function(const AEntry: TAtlasDebugStackEntry): string;
-
-  /// <summary>Ein Parameter geändert?</summary>
-  TAtlasDebugStackEntryParamsChanged = reference to function(const AEntry: TAtlasDebugStackEntry): Boolean;
-
-  TAtlasDebugStackViewFromFrames = reference to function(const AFrames: TAtlasDebugFrames): TAtlasDebugStackView;
-
-  /// <summary>Stelle des Halts: Datei und Zeile des obersten Rahmens mit Quelltext; '' ohne.</summary>
-  TAtlasDebugStackViewKey = reference to function(const AStack: TAtlasDebugStackView): string;
-
-  /// <summary>Zeilen der Anzeige; Bibliotheksrahmen gruppiert, AExpanded: aufgeklappte Gruppen.</summary>
-  TAtlasDebugStackViewRows = reference to function(const AStack: TAtlasDebugStackView;
-    const AExpanded: TArray<Integer>): TAtlasDebugStackRows;
-
-  /// <summary>Treffer unter den Rahmen der Zeile ARow.</summary>
-  TAtlasDebugStackViewHits = reference to function(const AStack: TAtlasDebugStackView; const ARow: TAtlasDebugStackRow;
-    const AQuery: string): Integer;
-
-  /// <summary>Bibliothek einer Gruppe (VCL, RTL, FMX, Windows, …); '' bei gemischten Units.</summary>
-  TAtlasDebugStackViewArea = reference to function(const AStack: TAtlasDebugStackView;
-    const ARow: TAtlasDebugStackRow): string;
-
-  /// <summary>Erste und letzte Routine einer Gruppe („A … B“, bei einem Rahmen nur A).</summary>
-  TAtlasDebugStackViewHint = reference to function(const AStack: TAtlasDebugStackView;
-    const ARow: TAtlasDebugStackRow): string;
-
-  /// <summary>Text zum Kopieren: AMarkdown als Liste mit `Unit.pas:Zeile`, AOwnOnly nur eigene Rahmen.</summary>
-  TAtlasDebugStackViewCopyText = reference to function(const AStack: TAtlasDebugStackView; AMarkdown,
-    AOwnOnly: Boolean): string;
-
-  /// <summary>Rahmen mit Quelltext, deren Parameter Atlas benennen soll: in sichtbaren Zeilen, noch ohne Namen.
-  /// </summary>
-  TAtlasDebugStackViewUnnamed = reference to function(const AStack: TAtlasDebugStackView;
-    const ARows: TAtlasDebugStackRows): TArray<Integer>;
-
-  /// <summary>Markiert, was sich gegenüber APrevious geändert hat (von unten her verglichen).</summary>
-  TAtlasDebugStackViewCompareWith = reference to procedure(var AStack: TAtlasDebugStackView;
-    const APrevious: TAtlasDebugStackView);
-
-  /// <summary>Herkunft einer eingereihten Methode (#859) hinter dem Eintrag AAfter einfügen: Überschrift
-  /// ACaption, dann AFrames ohne die Bibliotheksrahmen unter dem letzten eigenen (Nachrichtenschleife,
-  /// Thread-Start). Ohne Einträge davor (AAfter außerhalb) nichts.</summary>
-  TAtlasDebugStackViewInsertOrigin = reference to procedure(var AStack: TAtlasDebugStackView; AAfter: Integer;
-    const ACaption: string; const AFrames: TAtlasDebugFrames);
-
-  /// <summary>Stapel noch nicht da: ARetries hochzählen; True, solange höchstens AMax Versuche.</summary>
-  TAtlasCallStackFlowRetry = reference to function(var ARetries: Integer; AMax: Integer): Boolean;
-
-  /// <summary>Zählt die Antwort ARequest für Rahmen AFrame noch: jüngste Anfrage (ACurrent), es wird auf sie
-  /// gewartet (AWaiting) und der Rahmen besteht in AStack?</summary>
-  TAtlasCallStackFlowAccepts = reference to function(ARequest, ACurrent: Integer; AWaiting: Boolean; AFrame: Integer;
-    const AStack: TAtlasDebugStackView): Boolean;
-
-  /// <summary>Nächster auszuwertender Parameter in den sichtbaren Rahmen ARows: Rahmen AFrame, Parameter AParam.
-  /// </summary>
-  TAtlasCallStackFlowNextParam = reference to function(const AStack: TAtlasDebugStackView;
-    const ARows: TAtlasDebugStackRows; out AFrame, AParam: Integer): Boolean;
-
-  /// <summary>Objekt: Namensfeld fragen, wenn der Wert eine Adresse ist (ARaw) oder im obersten Rahmen.</summary>
-  TAtlasCallStackFlowAsksName = reference to function(const ARaw: string; AFrame: Integer): Boolean;
-
-  /// <summary>Namensfeld nur, wenn die Auswertung gelang (AOk) und es ein String ist.</summary>
-  TAtlasCallStackFlowNameOf = reference to function(AOk: Boolean; const AName: string): string;
-
-  /// <summary>Lässt sich Rahmen AIndex öffnen (vorhanden, mit Quelltext)?</summary>
-  TAtlasCallStackFlowCanOpen = reference to function(const AStack: TAtlasDebugStackView; AIndex: Integer): Boolean;
-
-
-  TAtlasDebugStackViewFrames = reference to function(const AStack: TAtlasDebugStackView): TAtlasDebugFrames;
-
   /// <summary>Logik des Aufrufstapels für das Hosting.</summary>
-  TAtlasDebugCallStackLogic = record
+  IAtlasDebugCallStackLogic = interface
+    ['{530E3D72-2B79-4D7E-8877-AD07EC3B204D}']
     /// <summary>Neue, leere Stapelhistorie (TAtlasDebugStackHistory).</summary>
-    NewStackHistory: TAtlasDebugStackHistoryFactory;
+    function NewStackHistory: IAtlasDebugStackHistory;
     /// <summary>Routine aus der Kopfzeile („Unit1.TForm1.Button1Click(Self=$02A3F2C0)“ →
     /// „Unit1.TForm1.Button1Click“).</summary>
-    RoutineOf: TAtlasDebugRoutineOf;
+    function RoutineOf(const AHeader: string): string;
     /// <summary>Index des obersten Rahmens mit Quelltext; -1 ohne.</summary>
-    FirstWithSource: TAtlasDebugFrameIndex;
+    function FirstWithSource(const AFrames: TAtlasDebugFrames): Integer;
     /// <summary>Ordnerliste aus debug.ownCodeFolders: durch „;“ oder Zeilen getrennt, ohne leere und doppelte
     /// (Groß/klein egal), ohne abschließenden Trenner.</summary>
-    ParseOwnFolders: TAtlasDebugOwnCodeParseFolders;
+    function ParseOwnFolders(const AText: string): TArray<string>;
     /// <summary>Ordner dazunehmen (Projektordner); doppelte entfallen.</summary>
-    AddOwnFolder: TAtlasDebugOwnCodeAddFolder;
+    procedure AddOwnFolder(var AOwnCode: TAtlasDebugOwnCode; const AFolder: string);
     /// <summary>Eigener Code aus AFolders (normalisiert, ohne doppelte).</summary>
-    NewOwnCode: TAtlasDebugOwnCodeNew;
+    function NewOwnCode(const AFolders: TArray<string>): TAtlasDebugOwnCode;
     /// <summary>Liegt APath (vollständiger Pfad) unter einem der Ordner? '' ist nie eigener Code.</summary>
-    IsOwnFile: TAtlasDebugOwnCodeIsOwnFile;
+    function IsOwnFile(const AOwnCode: TAtlasDebugOwnCode; const APath: string): Boolean;
     /// <summary>Rahmen für den Ort im Exception-Verlauf: mit AJustMyCode der erste eigene, sonst (und ohne
     /// eigenen) der erste mit Quelltext; -1 ohne.</summary>
-    LocationIndex: TAtlasDebugOwnCodeLocationIndex;
+    function LocationIndex(const AFrames: TAtlasDebugFrames; AJustMyCode: Boolean): Integer;
     /// <summary>Rahmen, zu dem Atlas nach einer Exception springt; -1 = kein Sprung (aus, kein eigener Rahmen,
     /// oder die IDE zeigt schon eigenen Code).</summary>
-    JumpIndex: TAtlasDebugOwnCodeJumpIndex;
+    function JumpIndex(const AFrames: TAtlasDebugFrames; AJustMyCode: Boolean): Integer;
     /// <summary>Nach einem Hineinspringen mit „Bis zur Rückkehr“ fortsetzen? AReturns: schon so oft in Folge.
     /// </summary>
-    ShouldReturn: TAtlasDebugOwnCodeShouldReturn;
+    function ShouldReturn(AJustMyCode, AStepping: Boolean; const AFrames: TAtlasDebugFrames;
+      AReturns: Integer): Boolean;
     /// <summary>Zeilen der Stapelanzeige. Ohne AJustMyCode jeder Rahmen einzeln und nicht abgeschwächt.
     /// AExpanded: Startindizes aufgeklappter Gruppen.</summary>
-    OwnRows: TAtlasDebugOwnCodeRows;
+    function OwnRows(const AFrames: TAtlasDebugFrames; AJustMyCode: Boolean;
+      const AExpanded: TArray<Integer>): TAtlasDebugStackRows;
     /// <summary>Argumente des Serverbefehls als JSON: [uri, line] (Zeile ab 0).</summary>
-    ParamArguments: TAtlasCallStackParamsArguments;
+    function ParamArguments(const AUri: string; ALine: Integer): string;
     /// <summary>Antwort des Servers; False ohne format 1.</summary>
-    ReadParamAnswer: TAtlasCallStackParamsReadAnswer;
+    function ReadParamAnswer(const AText: string; out ARoutine: string;
+      out ADeclared: TAtlasCallStackDeclaredList): Boolean;
     /// <summary>Namen und Typen zuordnen: gleiche Anzahl, oder bei einer Methode (AMethod) ein Wert mehr vorn
     /// (Self). Sonst bleibt AParams unverändert; Result: zugeordnet.</summary>
-    CombineParams: TAtlasCallStackParamsCombine;
+    function CombineParams(var AParams: TAtlasCallStackParamList; const ADeclared: TAtlasCallStackDeclaredList;
+      AMethod: Boolean): Boolean;
     /// <summary>Was Atlas für AParam auswertet; '' = nichts. Im obersten Rahmen (ATop) der Name, sonst bei einer
     /// Adresse mit bekanntem Typ eine Typumwandlung der Adresse (unabhängig vom gewählten Rahmen).</summary>
-    ParamExpression: TAtlasCallStackParamsExpressionFor;
+    function ParamExpression(const AParam: TAtlasCallStackParam; ATop: Boolean): string;
     /// <summary>Wert lesbar machen: String in Anführungszeichen (AStringType), lange Werte gekürzt.</summary>
-    ParamValueText: TAtlasCallStackParamsValueText;
+    function ParamValueText(const AValue: string; AStringType: Boolean): string;
     /// <summary>Objekt: Klasse und Namensfeld („TKunde 'Meier'“); ohne Namen nur die Klasse mit Adresse.</summary>
-    ParamObjectText: TAtlasCallStackParamsObjectText;
+    function ParamObjectText(const AClassName, ANameValue, AAddress: string): string;
     /// <summary>Ist ATypeName ein String-Typ (string, AnsiString, …)?</summary>
-    IsStringType: TAtlasCallStackParamsIsStringType;
+    function IsStringType(const ATypeName: string): Boolean;
     /// <summary>Sieht das Ergebnis einer Auswertung wie ein Objekt bzw. Record aus („(FName: …)“)?</summary>
-    IsStructure: TAtlasCallStackParamsIsStructure;
+    function IsStructure(const AValue: string): Boolean;
     /// <summary>Routine mit Parametern („Unit1.TForm1.Import(Anzahl = 5)“).</summary>
-    EntryText: TAtlasDebugStackEntryText;
+    function EntryText(const AEntry: TAtlasDebugStackEntry): string;
     /// <summary>„Unit1.pas:42“; '' ohne Quelltext.</summary>
-    EntryLocation: TAtlasDebugStackEntryLocation;
+    function EntryLocation(const AEntry: TAtlasDebugStackEntry): string;
     /// <summary>Ein Parameter geändert?</summary>
-    EntryParamsChanged: TAtlasDebugStackEntryParamsChanged;
-    StackFromFrames: TAtlasDebugStackViewFromFrames;
+    function EntryParamsChanged(const AEntry: TAtlasDebugStackEntry): Boolean;
+    /// <summary>Ansicht mit je einem Eintrag je Rahmen, ohne Parameter und Gruppen.</summary>
+    function StackFromFrames(const AFrames: TAtlasDebugFrames): TAtlasDebugStackView;
     /// <summary>Stelle des Halts: Datei und Zeile des obersten Rahmens mit Quelltext; '' ohne.</summary>
-    StackKey: TAtlasDebugStackViewKey;
+    function StackKey(const AStack: TAtlasDebugStackView): string;
     /// <summary>Zeilen der Anzeige; Bibliotheksrahmen gruppiert, AExpanded: aufgeklappte Gruppen.</summary>
-    StackRows: TAtlasDebugStackViewRows;
+    function StackRows(const AStack: TAtlasDebugStackView; const AExpanded: TArray<Integer>): TAtlasDebugStackRows;
     /// <summary>Treffer unter den Rahmen der Zeile ARow.</summary>
-    StackHits: TAtlasDebugStackViewHits;
+    function StackHits(const AStack: TAtlasDebugStackView; const ARow: TAtlasDebugStackRow;
+      const AQuery: string): Integer;
     /// <summary>Bibliothek einer Gruppe (VCL, RTL, FMX, Windows, …); '' bei gemischten Units.</summary>
-    StackArea: TAtlasDebugStackViewArea;
+    function StackArea(const AStack: TAtlasDebugStackView; const ARow: TAtlasDebugStackRow): string;
     /// <summary>Erste und letzte Routine einer Gruppe („A … B“, bei einem Rahmen nur A).</summary>
-    StackHint: TAtlasDebugStackViewHint;
+    function StackHint(const AStack: TAtlasDebugStackView; const ARow: TAtlasDebugStackRow): string;
     /// <summary>Text zum Kopieren: AMarkdown als Liste mit `Unit.pas:Zeile`, AOwnOnly nur eigene Rahmen.</summary>
-    StackCopyText: TAtlasDebugStackViewCopyText;
+    function StackCopyText(const AStack: TAtlasDebugStackView; AMarkdown, AOwnOnly: Boolean): string;
     /// <summary>Rahmen mit Quelltext, deren Parameter Atlas benennen soll: in sichtbaren Zeilen, noch ohne Namen.
     /// </summary>
-    StackUnnamed: TAtlasDebugStackViewUnnamed;
+    function StackUnnamed(const AStack: TAtlasDebugStackView; const ARows: TAtlasDebugStackRows): TArray<Integer>;
     /// <summary>Markiert, was sich gegenüber APrevious geändert hat (von unten her verglichen).</summary>
-    CompareStacks: TAtlasDebugStackViewCompareWith;
+    procedure CompareStacks(var AStack: TAtlasDebugStackView; const APrevious: TAtlasDebugStackView);
     /// <summary>Herkunft einer eingereihten Methode (#859) hinter dem Eintrag AAfter einfügen: Überschrift
     /// ACaption, dann AFrames ohne die Bibliotheksrahmen unter dem letzten eigenen (Nachrichtenschleife,
     /// Thread-Start). Ohne Einträge davor (AAfter außerhalb) nichts.</summary>
-    InsertOrigin: TAtlasDebugStackViewInsertOrigin;
+    procedure InsertOrigin(var AStack: TAtlasDebugStackView; AAfter: Integer; const ACaption: string;
+      const AFrames: TAtlasDebugFrames);
     /// <summary>Stapel noch nicht da: ARetries hochzählen; True, solange höchstens AMax Versuche.</summary>
-    RetryRead: TAtlasCallStackFlowRetry;
+    function RetryRead(var ARetries: Integer; AMax: Integer): Boolean;
     /// <summary>Zählt die Antwort ARequest für Rahmen AFrame noch: jüngste Anfrage (ACurrent), es wird auf sie
     /// gewartet (AWaiting) und der Rahmen besteht in AStack?</summary>
-    AcceptsParam: TAtlasCallStackFlowAccepts;
+    function AcceptsParam(ARequest, ACurrent: Integer; AWaiting: Boolean; AFrame: Integer;
+      const AStack: TAtlasDebugStackView): Boolean;
     /// <summary>Nächster auszuwertender Parameter in den sichtbaren Rahmen ARows: Rahmen AFrame, Parameter AParam.
     /// </summary>
-    NextParam: TAtlasCallStackFlowNextParam;
+    function NextParam(const AStack: TAtlasDebugStackView; const ARows: TAtlasDebugStackRows;
+      out AFrame, AParam: Integer): Boolean;
     /// <summary>Objekt: Namensfeld fragen, wenn der Wert eine Adresse ist (ARaw) oder im obersten Rahmen.</summary>
-    AsksName: TAtlasCallStackFlowAsksName;
+    function AsksName(const ARaw: string; AFrame: Integer): Boolean;
     /// <summary>Namensfeld nur, wenn die Auswertung gelang (AOk) und es ein String ist.</summary>
-    NameOf: TAtlasCallStackFlowNameOf;
+    function NameOf(AOk: Boolean; const AName: string): string;
     /// <summary>Lässt sich Rahmen AIndex öffnen (vorhanden, mit Quelltext)?</summary>
-    CanOpenFrame: TAtlasCallStackFlowCanOpen;
-    StackFrames: TAtlasDebugStackViewFrames;
+    function CanOpenFrame(const AStack: TAtlasDebugStackView; AIndex: Integer): Boolean;
+    /// <summary>Höchstens AMax Rahmen aus AFrames für den Vertrag.</summary>
+    function StackFrames(const AStack: TAtlasDebugStackView): TAtlasDebugFrames;
   end;
 
 implementation

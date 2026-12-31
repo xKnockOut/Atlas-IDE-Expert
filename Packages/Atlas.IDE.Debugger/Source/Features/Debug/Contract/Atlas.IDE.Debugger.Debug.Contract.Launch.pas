@@ -2,9 +2,9 @@
 /// Logik.</summary>
 /// <remarks>
 /// Startverbünde (#867) als Vertrag für Logik und Hosting (#3093): Verbünde, Projekte, gestartete Programme, der Lauf
-/// IAtlasLaunchRun und die Logik TAtlasDebugLaunchLogic. Gerechnet wird in Atlas.IDE.Debugger.Debug.Internals.LaunchGroups,
-/// .LaunchProcesses und .LaunchActive; das Hosting erreicht sie über TAtlasDebugLaunchSlot
-/// (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+/// IAtlasLaunchRun und die Logik IAtlasDebugLaunchLogic. Gerechnet wird in
+/// Atlas.IDE.Debugger.Debug.Internals.LaunchGroups, .LaunchProcesses und .LaunchActive; das Hosting erreicht sie über
+/// TAtlasDebugLaunchSlot (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.Launch;
 
 interface
@@ -93,41 +93,35 @@ type
     function Text(const ATexts: TAtlasLaunchTexts): string;
   end;
 
-  /// <summary>Neuer Lauf für AGroup.</summary>
-  TAtlasLaunchNewRun = reference to function(const AGroup: TAtlasLaunchGroup): IAtlasLaunchRun;
   /// <summary>Verbünde aus dem JSON der Teamdatei; AProblems nennt übergangene Einträge.</summary>
   TAtlasLaunchParse = reference to function(const AJson: string; out AProblems: TArray<string>):
     TAtlasLaunchGroupList;
-  /// <summary>Index des Verbunds AName; -1 ohne.</summary>
-  TAtlasLaunchIndexOf = reference to function(const AGroups: TAtlasLaunchGroupList; const AName: string): Integer;
-  /// <summary>Zustand eines Programms: lebt es (AAlive) und steht es im Debugger (APaused)?</summary>
-  TAtlasLaunchStateOf = reference to function(AAlive, APaused: Boolean): TAtlasLaunchProcessState;
-  /// <summary>Text des Statusfelds zu den gestarteten Programmen.</summary>
-  TAtlasLaunchStatusText = reference to function(const AStarted: TAtlasLaunchStartedList;
-    const AStates: TArray<TAtlasLaunchProcessState>; const ATexts: TAtlasLaunchStateTexts): string;
-  /// <summary>Läuft noch eins?</summary>
-  TAtlasLaunchAnyRunning = reference to function(const AStates: TArray<TAtlasLaunchProcessState>): Boolean;
-  /// <summary>Gestartetes Programm mit APid unter Debugger.</summary>
-  TAtlasLaunchFindDebugged = reference to function(const AStarted: TAtlasLaunchStartedList; APid: Cardinal;
-    out AFound: TAtlasLaunchStarted): Boolean;
-  /// <summary>Index des nächsten Prozesses nach ACurrent.</summary>
-  TAtlasLaunchNextIndex = reference to function(const APids: TArray<Cardinal>; ACurrent: Cardinal): Integer;
-  /// <summary>Braucht das Projekt die Probe (Port oder Fenster)?</summary>
-  TAtlasLaunchNeedsProbe = reference to function(const AItem: TAtlasLaunchItem; out APort: Integer): Boolean;
-  /// <summary>Ist der Lauf lange genug fertig?</summary>
-  TAtlasLaunchDoneLongEnough = reference to function(var ADoneAt: UInt64; ANowMs, ADelayMs: UInt64): Boolean;
   /// <summary>Logik der Startverbünde für das Hosting.</summary>
-  TAtlasDebugLaunchLogic = record
-    NewRun: TAtlasLaunchNewRun;
-    Parse: TAtlasLaunchParse;
-    IndexOf: TAtlasLaunchIndexOf;
-    StateOf: TAtlasLaunchStateOf;
-    StatusText: TAtlasLaunchStatusText;
-    AnyRunning: TAtlasLaunchAnyRunning;
-    FindDebugged: TAtlasLaunchFindDebugged;
-    NextIndex: TAtlasLaunchNextIndex;
-    NeedsProbe: TAtlasLaunchNeedsProbe;
-    DoneLongEnough: TAtlasLaunchDoneLongEnough;
+  IAtlasDebugLaunchLogic = interface
+    ['{4BC724AB-7E3C-4380-8E6E-4798BC53FD68}']
+    /// <summary>Neuer Lauf für AGroup.</summary>
+    function NewRun(const AGroup: TAtlasLaunchGroup): IAtlasLaunchRun;
+    /// <summary>Verbünde aus dem Wert von "launchGroups" (JSON-Text); AProblems nennt übergangene Einträge
+    /// (Pfad in der Datei, etwa "launchGroups[0].items[1].project").</summary>
+    function Parse(const AJson: string; out AProblems: TArray<string>): TAtlasLaunchGroupList;
+    /// <summary>Index des Verbunds AName; -1 ohne.</summary>
+    function IndexOf(const AGroups: TAtlasLaunchGroupList; const AName: string): Integer;
+    /// <summary>Zustand eines Programms: lebt es (AAlive) und steht es im Debugger (APaused)?</summary>
+    function StateOf(AAlive, APaused: Boolean): TAtlasLaunchProcessState;
+    /// <summary>Text des Statusfelds zu den gestarteten Programmen.</summary>
+    function StatusText(const AStarted: TAtlasLaunchStartedList; const AStates: TArray<TAtlasLaunchProcessState>;
+      const ATexts: TAtlasLaunchStateTexts): string;
+    /// <summary>Läuft noch eins?</summary>
+    function AnyRunning(const AStates: TArray<TAtlasLaunchProcessState>): Boolean;
+    /// <summary>Gestartetes Programm mit APid unter Debugger.</summary>
+    function FindDebugged(const AStarted: TAtlasLaunchStartedList; APid: Cardinal;
+      out AFound: TAtlasLaunchStarted): Boolean;
+    /// <summary>Index des nächsten Prozesses nach ACurrent.</summary>
+    function NextIndex(const APids: TArray<Cardinal>; ACurrent: Cardinal): Integer;
+    /// <summary>Braucht das Projekt die Probe (Port oder Fenster)?</summary>
+    function NeedsProbe(const AItem: TAtlasLaunchItem; out APort: Integer): Boolean;
+    /// <summary>Ist der Lauf lange genug fertig?</summary>
+    function DoneLongEnough(var ADoneAt: UInt64; ANowMs, ADelayMs: UInt64): Boolean;
   end;
 
 implementation

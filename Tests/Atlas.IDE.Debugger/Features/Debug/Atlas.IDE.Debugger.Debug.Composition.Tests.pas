@@ -42,18 +42,18 @@ type
     procedure UseSetsDataSetTableLogic;
     [Test]
     procedure UseSetsHoverTreeLogic;
-    /// <summary>Haltepunktbereiche (Prüfung, Regeln, Etiketten, Methoden) rechnen wie die Root.</summary>
+    /// <summary>Haltepunktbereiche (Prüfung, Regeln, Etiketten, Methoden) rechnen wie die Internals.</summary>
     [Test]
-    procedure BreakpointLogicFollowsRoot;
-    /// <summary>Logpunkte, „Ausführen bis“ und nächste Anweisung rechnen wie die Root.</summary>
+    procedure BreakpointLogicFollowsInternals;
+    /// <summary>Logpunkte, „Ausführen bis“ und nächste Anweisung rechnen wie die Internals.</summary>
     [Test]
-    procedure RunLogicFollowsRoot;
-    /// <summary>Daten-, Objekt- und Ereignishaltepunkte rechnen wie die Root.</summary>
+    procedure RunLogicFollowsInternals;
+    /// <summary>Daten-, Objekt- und Ereignishaltepunkte rechnen wie die Internals.</summary>
     [Test]
-    procedure WatchLogicFollowsRoot;
-    /// <summary>Anker und Haltepunktsätze rechnen wie die Root.</summary>
+    procedure WatchLogicFollowsInternals;
+    /// <summary>Anker und Haltepunktsätze rechnen wie die Internals.</summary>
     [Test]
-    procedure AnchorsAndSetsFollowRoot;
+    procedure AnchorsAndSetsFollowInternals;
     [Test]
     procedure UseSetsReturnValuesLogic;
     [Test]
@@ -130,13 +130,13 @@ end;
 
 procedure TAtlasDebugCompositionTests.ReleaseClearsLogic;
 var
-  mLogic: TAtlasDebugCallStackLogic;
+  mLogic: IAtlasDebugCallStackLogic;
 begin
   UseDebugLogic;
   ReleaseDebugLogic;
   Assert.IsFalse(TAtlasDebugCallStackSlot.Assigned);
   mLogic := TAtlasDebugCallStackSlot.Get;
-  Assert.IsFalse(Assigned(mLogic.RoutineOf));
+  Assert.IsNull(mLogic);
   Assert.IsFalse(TAtlasDebugBreakpointCheckSlot.Assigned);
   Assert.IsFalse(TAtlasDebugBreakpointRulesSlot.Assigned);
   Assert.IsFalse(TAtlasDebugBreakpointTagsSlot.Assigned);
@@ -152,7 +152,7 @@ begin
   Assert.IsFalse(TAtlasDebugBreakpointSetsSlot.Assigned);
 end;
 
-procedure TAtlasDebugCompositionTests.BreakpointLogicFollowsRoot;
+procedure TAtlasDebugCompositionTests.BreakpointLogicFollowsInternals;
 var
   mProblems: TAtlasBreakpointProblems;
   mTags: IAtlasBreakpointTagStore;
@@ -185,7 +185,7 @@ begin
   Assert.AreEqual(TAtlasMethodGroupFlow.HitNames(nil), TAtlasDebugMethodBreakpointsSlot.Get.HitNames(nil));
 end;
 
-procedure TAtlasDebugCompositionTests.RunLogicFollowsRoot;
+procedure TAtlasDebugCompositionTests.RunLogicFollowsInternals;
 const
   cRoutine = 'procedure P;'#13#10'begin'#13#10'  X := 1;'#13#10'end;';
 var
@@ -218,7 +218,7 @@ begin
   end;
 end;
 
-procedure TAtlasDebugCompositionTests.AnchorsAndSetsFollowRoot;
+procedure TAtlasDebugCompositionTests.AnchorsAndSetsFollowInternals;
 const
   cSource = 'procedure P;'#13#10'begin'#13#10'  X := 1;'#13#10'end;';
 var
@@ -244,7 +244,7 @@ begin
   Assert.AreEqual(-1, TAtlasDebugBreakpointSetsSlot.Get.IndexOfName(nil, 'Kunde'));
 end;
 
-procedure TAtlasDebugCompositionTests.WatchLogicFollowsRoot;
+procedure TAtlasDebugCompositionTests.WatchLogicFollowsInternals;
 var
   mWatch: IAtlasDataWatch;
 begin

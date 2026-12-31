@@ -56,7 +56,8 @@ const
     '{"form":"TfrmKunde","component":"frmKunde","componentClass":"TfrmKunde","event":"OnPaint",' +
     '"handler":"FormPaint","container":"TfrmKunde","origin":"form","file":"C:\\P\\Kunde.pas","line":50},' +
     '{"form":"TfrmKunde","component":"Timer1","componentClass":"TTimer","event":"OnTimer",' +
-    '"handler":"Timer1Timer","container":"TfrmKunde","origin":"form","file":"C:\\P\\Kunde.pas","line":60,"interval":50},' +
+    '"handler":"Timer1Timer","container":"TfrmKunde","origin":"form","file":"C:\\P\\Kunde.pas",' +
+    '"line":60,"interval":50},' +
     '{"form":"TdmDaten","component":"Tabelle","componentClass":"TFDQuery","event":"BeforePost",' +
     '"handler":"TabelleBeforePost","container":"TdmDaten","origin":"form","file":"C:\\P\\Daten.pas","line":19,' +
     '"bodyLine":20},' +

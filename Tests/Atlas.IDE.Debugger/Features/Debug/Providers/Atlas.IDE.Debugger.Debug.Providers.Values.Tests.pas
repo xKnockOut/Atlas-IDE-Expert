@@ -1,7 +1,7 @@
-﻿unit Atlas.IDE.Debugger.Debug.Composition.Values.Tests;
+﻿unit Atlas.IDE.Debugger.Debug.Providers.Values.Tests;
 
 // Tests der Composition für Werte (#3990): Visualisierer, Wert ändern, Auswerten, Dialoge, Variablen, Inline-Werte,
-// Pins und weitere Wertebereiche bekommen im Hosting eine Logik, die die passende Root-Funktion ruft.
+// Pins und weitere Wertebereiche bekommen im Hosting eine Logik, die die passende Funktion der Internals ruft.
 
 interface
 
@@ -11,23 +11,26 @@ uses
 type
   [TestFixture]
   [Category('Atlas.IDE.Debugger')]
-  TAtlasDebugCompositionValuesTests = class
+  TAtlasDebugProvidersValuesTests = class
   public
-    /// <summary>Visualisierer: Typen, Ersatztext, Ansicht, Format und Ablauf wie die Root.</summary>
+    /// <summary>Visualisierer: Typen, Ersatztext, Ansicht, Format und Ablauf wie die Internals.</summary>
     [Test]
-    procedure VisualizersFollowRoot;
-    /// <summary>Wert ändern: Abfrage, Antwort, Prüfung, Farben, Setter und Rückgängig wie die Root.</summary>
+    procedure VisualizersFollowInternals;
+    /// <summary>Die Grenzen der Visualisierer gelten, solange ihre Anmeldung besteht.</summary>
     [Test]
-    procedure EditValueFollowsRoot;
-    /// <summary>Auswerten und Dialoge (Ausdrucksanfang, Darstellung, Feld, Eingabe) wie die Root.</summary>
+    procedure VisualizerSettingsRuleAppliesWhileOwned;
+    /// <summary>Wert ändern: Abfrage, Antwort, Prüfung, Farben, Setter und Rückgängig wie die Internals.</summary>
     [Test]
-    procedure EvaluateAndDialogsFollowRoot;
-    /// <summary>Variablen, Inline-Werte und Pins wie die Root.</summary>
+    procedure EditValueFollowsInternals;
+    /// <summary>Auswerten und Dialoge (Ausdrucksanfang, Darstellung, Feld, Eingabe) wie die Internals.</summary>
     [Test]
-    procedure VariablesInlinePinsFollowRoot;
+    procedure EvaluateAndDialogsFollowInternals;
+    /// <summary>Variablen, Inline-Werte und Pins wie die Internals.</summary>
+    [Test]
+    procedure VariablesInlinePinsFollowInternals;
     /// <summary>Kleinere Wertebereiche (Objekte, Rückgabewerte, nächste Anweisung, „Ausführen bis“, Reihen).</summary>
     [Test]
-    procedure SmallValueAreasFollowRoot;
+    procedure SmallValueAreasFollowInternals;
   end;
 
 implementation
@@ -35,7 +38,11 @@ implementation
 uses
   System.SysUtils,
   System.Types,
+  Atlas.Plugin.Registration.Contract,
   Atlas.Plugin.Settings.Contract.VisualizerKinds,
+  Atlas.Plugin.Settings.Values,
+  Atlas.Plugin.Settings.VisualizerKinds,
+  Atlas.Plugin.Settings.TestSupport,
   Atlas.IDE.Debugger.Debug.Contract.Visualizers,
   Atlas.IDE.Debugger.Debug.Contract.EditValue,
   Atlas.IDE.Debugger.Debug.Contract.Evaluate,
@@ -82,14 +89,14 @@ uses
   Atlas.IDE.Debugger.Debug.Providers.RunTo,
   Atlas.IDE.Debugger.Debug.Providers.ValueSeries;
 
-procedure TAtlasDebugCompositionValuesTests.VisualizersFollowRoot;
+procedure TAtlasDebugProvidersValuesTests.VisualizersFollowInternals;
 var
-  mLogic: TAtlasDebugVisualizersLogic;
+  mLogic: IAtlasDebugVisualizersLogic;
   mKind: TAtlasVisualizerKind;
   mOptions: TAtlasVisualizerOptions;
   mContext: TAtlasVisualizerContext;
 begin
-  mLogic := VisualizersLogic;
+  mLogic := TAtlasDebugVisualizersLogic.Create;
   Assert.AreEqual(Integer(Length(TAtlasVisualizers.SupportedTypes(TAtlasVisualizerKind.Geometry))),
     Integer(Length(mLogic.SupportedTypes(TAtlasVisualizerKind.Geometry))));
   Assert.IsTrue(mLogic.KindOfChain(['TKundenTabelle', 'TFDQuery', 'TDataSet'], mKind));
@@ -119,15 +126,37 @@ begin
   Assert.IsFalse(mLogic.ValidType(1, 1));
 end;
 
-procedure TAtlasDebugCompositionValuesTests.EditValueFollowsRoot;
+procedure TAtlasDebugProvidersValuesTests.VisualizerSettingsRuleAppliesWhileOwned;
+const
+  cPixels = 'DebugVisualizerMaxImagePixels';
 var
-  mLogic: TAtlasDebugEditValueLogic;
+  mLogic: IAtlasDebugVisualizersLogic;
+  mRegistration: IAtlasRegistration;
+  mSettings: TAtlasPluginSettings;
+begin
+  mLogic := TAtlasDebugVisualizersLogic.Create;
+  mSettings := TAtlasPluginSettings.Defaults;
+  PutSetting(mSettings, cPixels, 1);
+  mSettings.Normalize;
+  Assert.AreEqual(1, NumberSetting(mSettings, cPixels), 'ohne Anmeldung');
+  mRegistration := mLogic.AddSettingsRule;
+  try
+    mSettings.Normalize;
+    Assert.AreEqual(TAtlasVisualizerSettings.cMinMaxImagePixels, NumberSetting(mSettings, cPixels));
+  finally
+    mRegistration.Revoke;
+  end;
+end;
+
+procedure TAtlasDebugProvidersValuesTests.EditValueFollowsInternals;
+var
+  mLogic: IAtlasDebugEditValueLogic;
   mInfo: TAtlasEditInfo;
   mColor: Integer;
   mPlace, mExpectedPlace: TAtlasEditPlace;
   mChange: TAtlasEditChange;
 begin
-  mLogic := EditValueLogic;
+  mLogic := TAtlasDebugEditValueLogic.Create;
   Assert.AreEqual(TAtlasEditValue.Arguments('file:///C:/P/A.pas', 5, 'X'),
     mLogic.Arguments('file:///C:/P/A.pas', 5, 'X'));
   mInfo := mLogic.ReadAnswerText('kein JSON', 'X');
@@ -156,17 +185,17 @@ begin
   Assert.AreEqual(mExpectedPlace.Value, mPlace.Value);
 end;
 
-procedure TAtlasDebugCompositionValuesTests.EvaluateAndDialogsFollowRoot;
+procedure TAtlasDebugProvidersValuesTests.EvaluateAndDialogsFollowInternals;
 var
-  mEvaluate: TAtlasDebugEvaluateLogic;
-  mDialogs: TAtlasDebugDialogsLogic;
+  mEvaluate: IAtlasDebugEvaluateLogic;
+  mDialogs: IAtlasDebugDialogsLogic;
   mText, mExpected: string;
   mExpressionField, mLineField: Atlas.IDE.Debugger.Debug.Contract.Dialogs.TAtlasDebugField;
 begin
   // Visualizers.Format hat einen gleichnamigen Record; hier ist das Feld der Dialoge gemeint.
   mExpressionField := Atlas.IDE.Debugger.Debug.Contract.Dialogs.TAtlasDebugField.Expression;
   mLineField := Atlas.IDE.Debugger.Debug.Contract.Dialogs.TAtlasDebugField.LineNumber;
-  mEvaluate := EvaluateLogic;
+  mEvaluate := TAtlasDebugEvaluateLogic.Create;
   Assert.AreEqual(TAtlasEvalText.ExpressionStartAt('  X := Kunde.Name;', 15),
     mEvaluate.ExpressionStartAt('  X := Kunde.Name;', 15));
   Assert.IsTrue(mEvaluate.IsStructured('(A: 1; B: 2)'));
@@ -176,7 +205,7 @@ begin
   Assert.AreEqual(TAtlasEvalText.Render('''a''', TAtlasEvalView.Hex, mExpected),
     mEvaluate.Render('''a''', TAtlasEvalView.Hex, mText));
   Assert.AreEqual(mExpected, mText);
-  mDialogs := DialogsLogic;
+  mDialogs := TAtlasDebugDialogsLogic.Create;
   Assert.IsTrue(mDialogs.DialogOf('TInspectorForm', 'x') = TAtlasDebugDialogs.DialogOf('TInspectorForm', 'x'));
   Assert.IsTrue(mDialogs.FieldOf(TAtlasDebugDialog.Breakpoint, 'Condition') =
     TAtlasDebugDialogs.FieldOf(TAtlasDebugDialog.Breakpoint, 'Condition'));
@@ -198,15 +227,15 @@ begin
     mDialogs.Commit('Kunde.Na', 8, 6, 'Name', False).Caret);
 end;
 
-procedure TAtlasDebugCompositionValuesTests.VariablesInlinePinsFollowRoot;
+procedure TAtlasDebugProvidersValuesTests.VariablesInlinePinsFollowInternals;
 var
-  mVariables: TAtlasDebugVariablesLogic;
-  mInline: TAtlasDebugInlineValuesLogic;
-  mPins: TAtlasDebugPinsLogic;
+  mVariables: IAtlasDebugVariablesLogic;
+  mInline: IAtlasDebugInlineValuesLogic;
+  mPins: IAtlasDebugPinsLogic;
   mAnswer: TAtlasVariablesAnswer;
   mPin: TAtlasDebugPin;
 begin
-  mVariables := VariablesLogic;
+  mVariables := TAtlasDebugVariablesLogic.Create;
   Assert.AreEqual(TAtlasVariables.Arguments('file:///C:/P/A.pas', 5, 3),
     mVariables.Arguments('file:///C:/P/A.pas', 5, 3));
   Assert.IsFalse(mVariables.ReadAnswerText('kein JSON', mAnswer));
@@ -216,7 +245,7 @@ begin
     mVariables.PreviousLine('C:\P\A.pas', 3, 'C:\P\A.pas'));
   Assert.AreEqual(TAtlasVariablesFlow.PreviousLine('C:\P\A.pas', 3, 'C:\P\B.pas'),
     mVariables.PreviousLine('C:\P\A.pas', 3, 'C:\P\B.pas'));
-  mInline := InlineValuesLogic;
+  mInline := TAtlasDebugInlineValuesLogic.Create;
   Assert.AreEqual(TAtlasInlineValuesFlow.ContextOf('C:\P\A.pas', 'P'), mInline.ContextOf('C:\P\A.pas', 'P'));
   Assert.IsTrue(mInline.DeferredExpired(5000, 1000));
   Assert.IsFalse(mInline.DeferredExpired(10, 1000));
@@ -225,7 +254,7 @@ begin
   Assert.AreEqual(TAtlasInlineValuesFlow.ColumnOf(#9'X := 1;', 2, 4), mInline.ColumnOf(#9'X := 1;', 2, 4));
   Assert.IsTrue(mInline.SameLine(#9'X := 1;', '    X := 1;', 4));
   Assert.IsFalse(mInline.SameLine('X := 1;', 'X := 2;', 4));
-  mPins := PinsLogic;
+  mPins := TAtlasDebugPinsLogic.Create;
   Assert.IsTrue(mPins.StillStopped(True, 2, 2, True));
   Assert.IsFalse(mPins.StillStopped(True, 1, 2, True));
   Assert.IsTrue(mPins.CanOffer(True, 'X'));
@@ -236,37 +265,37 @@ begin
   Assert.IsFalse(mPins.HitAt(nil, Point(1, 1), mPin));
 end;
 
-procedure TAtlasDebugCompositionValuesTests.SmallValueAreasFollowRoot;
+procedure TAtlasDebugProvidersValuesTests.SmallValueAreasFollowInternals;
 var
-  mMarks: TAtlasDebugObjectMarksLogic;
-  mReturn: TAtlasDebugReturnValuesLogic;
-  mNext: TAtlasNextStatementLogic;
-  mRunTo: TAtlasRunToLogic;
-  mSeries: TAtlasDebugValueSeriesLogic;
+  mMarks: IAtlasDebugObjectMarksLogic;
+  mReturn: IAtlasDebugReturnValuesLogic;
+  mNext: IAtlasNextStatementLogic;
+  mRunTo: IAtlasRunToLogic;
+  mSeries: IAtlasDebugValueSeriesLogic;
   mWatch: TAtlasReturnWatch;
   mFirst, mLast: Integer;
   mState: TAtlasRunToState;
   mMessage, mPlace: string;
 begin
-  mMarks := ObjectMarksLogic;
+  mMarks := TAtlasDebugObjectMarksLogic.Create;
   Assert.IsTrue(mMarks.LooksLikeObject('$02A3F2C0'));
   Assert.IsFalse(mMarks.LooksLikeObject('42'));
   Assert.AreEqual(TAtlasObjectMarks.Decorate('$1000', 'Kunde', '%s [%s]'), mMarks.Decorate('$1000', 'Kunde',
     '%s [%s]'));
-  mReturn := ReturnValuesLogic;
+  mReturn := TAtlasDebugReturnValuesLogic.Create;
   Assert.IsFalse(mReturn.FunctionAt('', 'C:\P\A.pas', 1, mWatch));
   Assert.AreEqual(TAtlasReturnValues.HistoryLine(Default(TAtlasReturnEntry)),
     mReturn.HistoryLine(Default(TAtlasReturnEntry)));
-  mNext := NextStatementLogic;
+  mNext := TAtlasNextStatementLogic.Create;
   Assert.IsTrue(mNext.Effect(5, 3, mFirst, mLast) = TAtlasNextStatementEffect.Rerun);
   Assert.IsTrue(mNext.Effect(3, 5, mFirst, mLast) = TAtlasNextStatementEffect.Skip);
-  mRunTo := RunToLogic;
+  mRunTo := TAtlasRunToLogic.Create;
   Assert.AreEqual(TAtlasRunTo.CodeLine('begin'#13#10'  X := 1;'#13#10'end;', 2),
     mRunTo.CodeLine('begin'#13#10'  X := 1;'#13#10'end;', 2));
   Assert.AreEqual(0, Integer(Length(mRunTo.ToDisable(nil, 'C:\P\A.pas', 5))));
   Assert.AreEqual(0, Integer(Length(mRunTo.Without(nil, nil))));
   Assert.IsFalse(mRunTo.Parse('kein JSON', mState));
-  mSeries := ValueSeriesLogic;
+  mSeries := TAtlasDebugValueSeriesLogic.Create;
   Assert.IsTrue(mSeries.Split('[LOG] x=1 @ A.pas:5', '[LOG]', mMessage, mPlace) =
     TAtlasLogpointValue.Split('[LOG] x=1 @ A.pas:5', '[LOG]', mMessage, mPlace));
   Assert.AreEqual(TAtlasValueText.Text(1.5, TFormatSettings.Invariant),
@@ -274,6 +303,6 @@ begin
 end;
 
 initialization
-  TDUnitX.RegisterTestFixture(TAtlasDebugCompositionValuesTests);
+  TDUnitX.RegisterTestFixture(TAtlasDebugProvidersValuesTests);
 
 end.

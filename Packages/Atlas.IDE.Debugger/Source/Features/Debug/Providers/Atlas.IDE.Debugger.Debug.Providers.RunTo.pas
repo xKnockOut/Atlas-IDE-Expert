@@ -1,9 +1,4 @@
-﻿/// <summary>Logik von „Ausführen bis“ für das Hosting: setzt die Logik aus der Root und nimmt sie beim Abmelden
-/// zurück.</summary>
-/// <remarks>
-/// Logik von „Ausführen bis“ für das Hosting (#3093): füllt TAtlasRunToLogic aus
-/// Atlas.IDE.Debugger.Debug.Contract.RunTo mit der Root
-/// (Atlas.IDE.Debugger.Debug.Internals.RunTo) und legt sie in Atlas.IDE.Debugger.Debug.Hosting.Logic ab.</remarks>
+﻿/// <summary>Logik von „Ausführen bis“ für das Hosting, umgesetzt mit den Internals des Features (#3093).</summary>
 unit Atlas.IDE.Debugger.Debug.Providers.RunTo;
 
 interface
@@ -11,62 +6,62 @@ interface
 uses
   Atlas.IDE.Debugger.Debug.Contract.RunTo;
 
-/// <summary>Logik aus Root.</summary>
-function RunToLogic: TAtlasRunToLogic;
-/// <summary>Logik für das Hosting setzen.</summary>
-procedure UseRunToLogic;
-/// <summary>Logik zurücknehmen.</summary>
-procedure ReleaseRunToLogic;
+type
+  /// <summary>Setzt IAtlasRunToLogic um.</summary>
+  TAtlasRunToLogic = class(TInterfacedObject, IAtlasRunToLogic)
+  public
+    /// <inheritdoc/>
+    function CodeLine(const AText: string; ALine: Integer): Boolean;
+    /// <inheritdoc/>
+    function CodeOf(AValue: string): IAtlasRunToCode;
+    /// <inheritdoc/>
+    function ToDisable(const AStates: TAtlasBreakpointStates; const AFileName: string;
+      ALine: Integer): TAtlasBreakpointStates;
+    /// <inheritdoc/>
+    function Without(const AStates, ADone: TAtlasBreakpointStates): TAtlasBreakpointStates;
+    /// <inheritdoc/>
+    function ToJson(AValue: TAtlasRunToState): string;
+    /// <inheritdoc/>
+    function Parse(const AJson: string; out AState: TAtlasRunToState): Boolean;
+  end;
 
 implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic,
   Atlas.IDE.Debugger.Debug.Internals.RunTo;
 
-function RunToLogic: TAtlasRunToLogic;
+{ TAtlasRunToLogic }
+
+function TAtlasRunToLogic.CodeLine(const AText: string; ALine: Integer): Boolean;
 begin
-  Result.CodeLine :=
-    function(const AText: string; ALine: Integer): Boolean
-    begin
-      Result := TAtlasRunTo.CodeLine(AText, ALine);
-    end;
-  Result.CodeOf :=
-    function(AValue: string): IAtlasRunToCode
-    begin
-      Result := TAtlasRunToCode.Create(AValue);
-    end;
-  Result.ToDisable :=
-    function(const AStates: TAtlasBreakpointStates; const AFileName: string; ALine: Integer): TAtlasBreakpointStates
-    begin
-      Result := TAtlasRunTo.ToDisable(AStates, AFileName, ALine);
-    end;
-  Result.Without :=
-    function(const AStates, ADone: TAtlasBreakpointStates): TAtlasBreakpointStates
-    begin
-      Result := TAtlasRunTo.Without(AStates, ADone);
-    end;
-  Result.ToJson :=
-    function(AValue: TAtlasRunToState): string
-    begin
-      Result := TAtlasRunTo.ToJson(AValue);
-    end;
-  Result.Parse :=
-    function(const AJson: string; out AState: TAtlasRunToState): Boolean
-    begin
-      Result := TAtlasRunTo.Parse(AJson, AState);
-    end;
+  Result := TAtlasRunTo.CodeLine(AText, ALine);
 end;
 
-procedure UseRunToLogic;
+function TAtlasRunToLogic.CodeOf(AValue: string): IAtlasRunToCode;
 begin
-  TAtlasDebugRunToSlot.Use(RunToLogic);
+  Result := TAtlasRunToCode.Create(AValue);
 end;
 
-procedure ReleaseRunToLogic;
+function TAtlasRunToLogic.ToDisable(const AStates: TAtlasBreakpointStates; const AFileName: string;
+  ALine: Integer): TAtlasBreakpointStates;
 begin
-  TAtlasDebugRunToSlot.Release;
+  Result := TAtlasRunTo.ToDisable(AStates, AFileName, ALine);
+end;
+
+function TAtlasRunToLogic.Without(const AStates, ADone: TAtlasBreakpointStates): TAtlasBreakpointStates;
+begin
+  Result := TAtlasRunTo.Without(AStates, ADone);
+end;
+
+function TAtlasRunToLogic.ToJson(AValue: TAtlasRunToState): string;
+begin
+  Result := TAtlasRunTo.ToJson(AValue);
+end;
+
+function TAtlasRunToLogic.Parse(const AJson: string; out AState: TAtlasRunToState): Boolean;
+begin
+  Result := TAtlasRunTo.Parse(AJson, AState);
 end;
 
 end.

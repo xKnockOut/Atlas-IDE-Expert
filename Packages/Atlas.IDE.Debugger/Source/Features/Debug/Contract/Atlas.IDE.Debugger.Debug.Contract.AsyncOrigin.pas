@@ -4,7 +4,7 @@
 /// Herkunft eingereihter Methoden (#859) als Datentypen für Logik und Hosting (#3093): Stellen im Quelltext, die
 /// Arbeit einreihen, und der beim Einreihen gemerkte Stapel. Was Atlas daraus ableitet, rechnen
 /// Atlas.IDE.Debugger.Debug.Internals.AsyncOrigin und .AsyncOriginFlow; das Hosting erreicht diese Logik über
-/// TAtlasDebugAsyncOriginLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+/// IAtlasDebugAsyncOriginLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.AsyncOrigin;
 
 interface
@@ -45,7 +45,6 @@ type
   /// Stapel im Ergebnisfenster.</summary>
   TAtlasOriginReport = (None, Title, Results);
 
-
   /// <summary>Gemerkte Stapel je Stelle; je Stelle höchstens MaxPerSite, die ältesten fallen heraus.</summary>
   IAtlasAsyncOrigins = interface
     /// <summary>Lesezugriff für MaxPerSite.</summary>
@@ -66,61 +65,33 @@ type
     property MaxPerSite: Integer read GetMaxPerSite write SetMaxPerSite;
   end;
 
-  /// <summary>Neuer, leerer Speicher für gemerkte Stapel.</summary>
-  TAtlasAsyncOriginsFactory = reference to function: IAtlasAsyncOrigins;
-
-  /// <summary>Aufrufstellen in AText (Quelltext von AFileName).</summary>
-  TAtlasAsyncSitesFind = reference to function(const AFileName, AText: string): TAtlasAsyncSiteList;
-
-  /// <summary>Erste Aufrufstelle, deren Aufruf in Zeile ALine (1-basiert) von AFileName beginnt; -1 ohne.</summary>
-  TAtlasAsyncSitesSiteOnLine = reference to function(const ASites: TAtlasAsyncSiteList; const AFileName: string;
-    ALine: Integer): Integer;
-
-  /// <summary>„TThread.Queue“, „TTask.Run“, …</summary>
-  TAtlasAsyncSitesKindName = reference to function(AKind: TAtlasAsyncKind): string;
-
-  /// <summary>Oberster Rahmen in AFrames, der in der anonymen Methode einer Aufrufstelle steht, ASite deren
-  /// Index; -1 ohne.</summary>
-  TAtlasAsyncSitesOriginFrame = reference to function(const ASites: TAtlasAsyncSiteList;
-    const AFrames: TAtlasDebugFrames; out ASite: Integer): Integer;
-
-  /// <summary>Quelltext des Projekts, in dem Aufrufstellen stehen können (.pas, .dpr)?</summary>
-  TAtlasAsyncOriginFlowIsSource = reference to function(const AFileName: string): Boolean;
-
-  /// <summary>Neu zuordnen? Weitere Halte desselben Threads (AThreadId) an derselben Stelle (ASite) behalten die
-  /// Zuordnung (AHas, AShownThread, AShownSite).</summary>
-  TAtlasAsyncOriginFlowReassigns = reference to function(AHas: Boolean; AShownThread: Cardinal; AShownSite: Integer;
-    AThreadId: Cardinal; ASite: Integer): Boolean;
-
-  TAtlasAsyncOriginFlowReportOf = reference to function(AFound, ACallStackShown: Boolean): TAtlasOriginReport;
-
-  /// <summary>Rahmen zur Zeile AItemId des Ergebnisfensters; -1 ohne Herkunft (AFound) oder außerhalb von ACount.
-  /// </summary>
-  TAtlasAsyncOriginFlowFrameOf = reference to function(AFound: Boolean; const AItemId: string;
-    ACount: Integer): Integer;
-
   /// <summary>Logik der Herkunft eingereihter Methoden für das Hosting.</summary>
-  TAtlasDebugAsyncOriginLogic = record
+  IAtlasDebugAsyncOriginLogic = interface
+    ['{29F61981-5192-4139-AB22-5B76F75CEBF2}']
     /// <summary>Neuer Speicher für gemerkte Stapel (TAtlasAsyncOriginStore).</summary>
-    NewOrigins: TAtlasAsyncOriginsFactory;
+    function NewOrigins: IAtlasAsyncOrigins;
     /// <summary>Aufrufstellen in AText (Quelltext von AFileName).</summary>
-    FindSites: TAtlasAsyncSitesFind;
+    function FindSites(const AFileName, AText: string): TAtlasAsyncSiteList;
     /// <summary>Erste Aufrufstelle, deren Aufruf in Zeile ALine (1-basiert) von AFileName beginnt; -1 ohne.</summary>
-    SiteOnLine: TAtlasAsyncSitesSiteOnLine;
+    function SiteOnLine(const ASites: TAtlasAsyncSiteList; const AFileName: string; ALine: Integer): Integer;
     /// <summary>„TThread.Queue“, „TTask.Run“, …</summary>
-    KindName: TAtlasAsyncSitesKindName;
+    function KindName(AKind: TAtlasAsyncKind): string;
     /// <summary>Oberster Rahmen in AFrames, der in der anonymen Methode einer Aufrufstelle steht, ASite deren
     /// Index; -1 ohne.</summary>
-    OriginFrame: TAtlasAsyncSitesOriginFrame;
+    function OriginFrame(const ASites: TAtlasAsyncSiteList; const AFrames: TAtlasDebugFrames;
+      out ASite: Integer): Integer;
     /// <summary>Quelltext des Projekts, in dem Aufrufstellen stehen können (.pas, .dpr)?</summary>
-    IsSource: TAtlasAsyncOriginFlowIsSource;
+    function IsSource(const AFileName: string): Boolean;
     /// <summary>Neu zuordnen? Weitere Halte desselben Threads (AThreadId) an derselben Stelle (ASite) behalten die
     /// Zuordnung (AHas, AShownThread, AShownSite).</summary>
-    Reassigns: TAtlasAsyncOriginFlowReassigns;
-    ReportOf: TAtlasAsyncOriginFlowReportOf;
+    function Reassigns(AHas: Boolean; AShownThread: Cardinal; AShownSite: Integer; AThreadId: Cardinal;
+      ASite: Integer): Boolean;
+    /// <summary>Wie die Herkunft gemeldet wird: gefunden oder nicht, und ob das Fenster „Aufrufstapel“ sie schon
+    /// zeigt.</summary>
+    function ReportOf(AFound, ACallStackShown: Boolean): TAtlasOriginReport;
     /// <summary>Rahmen zur Zeile AItemId des Ergebnisfensters; -1 ohne Herkunft (AFound) oder außerhalb von ACount.
     /// </summary>
-    FrameOf: TAtlasAsyncOriginFlowFrameOf;
+    function FrameOf(AFound: Boolean; const AItemId: string; ACount: Integer): Integer;
   end;
 
 implementation

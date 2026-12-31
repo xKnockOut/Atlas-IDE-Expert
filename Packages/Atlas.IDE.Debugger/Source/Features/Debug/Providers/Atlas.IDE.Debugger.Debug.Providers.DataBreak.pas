@@ -1,103 +1,112 @@
-﻿/// <summary>Logik des Anhaltens bei Datenänderung für das Hosting: setzt die Logik aus der Root und nimmt sie beim
-/// Abmelden zurück.</summary>
-/// <remarks>
-/// Logik des Anhaltens bei Datenänderung für das Hosting (#3093): füllt TAtlasDataBreakLogic aus
-/// Atlas.IDE.Debugger.Debug.Contract.DataBreak mit der Root
-/// (Atlas.IDE.Debugger.Debug.Internals.DataBreak, Atlas.IDE.Debugger.Debug.Internals.DataBreakWatch) und legt sie in
-/// Atlas.IDE.Debugger.Debug.Hosting.Logic ab.</remarks>
+﻿/// <summary>Logik des Anhaltens bei Datenänderung für das Hosting, umgesetzt mit den Internals des Features
+/// (#3093).</summary>
 unit Atlas.IDE.Debugger.Debug.Providers.DataBreak;
 
 interface
 
 uses
-  Atlas.IDE.Debugger.Debug.Contract.DataBreak;
+  Atlas.IDE.Debugger.Debug.Contract.DataBreak,
+  System.JSON;
 
-/// <summary>Logik aus Root.</summary>
-function DataBreakLogic: TAtlasDataBreakLogic;
-/// <summary>Logik für das Hosting setzen.</summary>
-procedure UseDataBreakLogic;
-/// <summary>Logik zurücknehmen.</summary>
-procedure ReleaseDataBreakLogic;
+type
+  /// <summary>Setzt IAtlasDataBreakLogic um.</summary>
+  TAtlasDataBreakLogic = class(TInterfacedObject, IAtlasDataBreakLogic)
+  public
+    /// <inheritdoc/>
+    function ClassesOf(const AText: string; out ASkipped: TArray<string>): TArray<TAtlasDataClass>;
+    /// <inheritdoc/>
+    function Arguments(const AProjectUri: string; const AClasses: TArray<TAtlasDataClass>): string;
+    /// <inheritdoc/>
+    function ReadAnswer(AJson: TJSONValue; out AAnswer: TAtlasDataAnswer): Boolean;
+    /// <inheritdoc/>
+    function CountOf(const ASites: TArray<TAtlasDataSite>; AKind: TAtlasDataKind): Integer;
+    /// <inheritdoc/>
+    function Locations(const ASites: TArray<TAtlasDataSite>; AKinds: TAtlasDataKinds): TArray<TAtlasDataLocation>;
+    /// <inheritdoc/>
+    function LocationAt(const ALocations: TArray<TAtlasDataLocation>; const AFileName: string; ALine: Integer): Integer;
+    /// <inheritdoc/>
+    function Place(AValue: TAtlasDataSite): string;
+    /// <inheritdoc/>
+    function Detail(const ASite: TAtlasDataSite; const AValues: TAtlasDataValues; const ANotEvaluated: string): string;
+    /// <inheritdoc/>
+    function LogLine(const ASite: TAtlasDataSite; const AValues: TAtlasDataValues; const ANotEvaluated: string): string;
+    /// <inheritdoc/>
+    function Judge(const AChoice: TAtlasDataChoice; const ASites: TArray<TAtlasDataSite>;
+      const AClasses: TArray<TAtlasDataClass>; const ALocation: TAtlasDataLocation;
+      const AEvaluate: TAtlasDataEvaluate): TAtlasDataVerdict;
+    /// <inheritdoc/>
+    function NewWatch: IAtlasDataWatch;
+  end;
 
 implementation
 
 uses
   System.SysUtils,
-  System.JSON,
-  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic,
   Atlas.IDE.Debugger.Debug.Internals.DataBreak,
   Atlas.IDE.Debugger.Debug.Internals.DataBreakWatch,
   Atlas.Plugin.Settings.DataBreakClasses;
 
-function DataBreakLogic: TAtlasDataBreakLogic;
+{ TAtlasDataBreakLogic }
+
+function TAtlasDataBreakLogic.ClassesOf(const AText: string; out ASkipped: TArray<string>): TArray<TAtlasDataClass>;
 begin
-  Result.ClassesOf :=
-    function(const AText: string; out ASkipped: TArray<string>): TArray<TAtlasDataClass>
-    begin
-      Result := TAtlasDataBreak.Classes(TAtlasDataBreakSettings.Entries(AText), ASkipped);
-    end;
-  Result.Arguments :=
-    function(const AProjectUri: string; const AClasses: TArray<TAtlasDataClass>): string
-    begin
-      Result := TAtlasDataBreak.Arguments(AProjectUri, AClasses);
-    end;
-  Result.ReadAnswer :=
-    function(AJson: TJSONValue; out AAnswer: TAtlasDataAnswer): Boolean
-    begin
-      Result := TAtlasDataBreak.ReadAnswer(AJson, AAnswer);
-    end;
-  Result.CountOf :=
-    function(const ASites: TArray<TAtlasDataSite>; AKind: TAtlasDataKind): Integer
-    begin
-      Result := TAtlasDataBreak.CountOf(ASites, AKind);
-    end;
-  Result.Locations :=
-    function(const ASites: TArray<TAtlasDataSite>; AKinds: TAtlasDataKinds): TArray<TAtlasDataLocation>
-    begin
-      Result := TAtlasDataBreak.Locations(ASites, AKinds);
-    end;
-  Result.LocationAt :=
-    function(const ALocations: TArray<TAtlasDataLocation>; const AFileName: string; ALine: Integer): Integer
-    begin
-      Result := TAtlasDataBreak.LocationAt(ALocations, AFileName, ALine);
-    end;
-  Result.Place :=
-    function(AValue: TAtlasDataSite): string
-    begin
-      Result := TAtlasDataBreak.Place(AValue);
-    end;
-  Result.Detail :=
-    function(const ASite: TAtlasDataSite; const AValues: TAtlasDataValues; const ANotEvaluated: string): string
-    begin
-      Result := TAtlasDataBreak.Detail(ASite, AValues, ANotEvaluated);
-    end;
-  Result.LogLine :=
-    function(const ASite: TAtlasDataSite; const AValues: TAtlasDataValues; const ANotEvaluated: string): string
-    begin
-      Result := TAtlasDataBreak.LogLine(ASite, AValues, ANotEvaluated);
-    end;
-  Result.Judge :=
-    function(const AChoice: TAtlasDataChoice; const ASites: TArray<TAtlasDataSite>;
-      const AClasses: TArray<TAtlasDataClass>; const ALocation: TAtlasDataLocation;
-        const AEvaluate: TAtlasDataEvaluate): TAtlasDataVerdict
-    begin
-      Result := TAtlasDataBreakWatch.Judge(AChoice, ASites, AClasses, ALocation, AEvaluate);
-    end;
-  Result.NewWatch :=
-    function: IAtlasDataWatch
-    begin
-      Result := TAtlasDataWatcher.Create;
-    end;
+  Result := TAtlasDataBreak.Classes(TAtlasDataBreakSettings.Entries(AText), ASkipped);
 end;
 
-procedure UseDataBreakLogic;
+function TAtlasDataBreakLogic.Arguments(const AProjectUri: string; const AClasses: TArray<TAtlasDataClass>): string;
 begin
-  TAtlasDebugDataBreakSlot.Use(DataBreakLogic);
+  Result := TAtlasDataBreak.Arguments(AProjectUri, AClasses);
 end;
 
-procedure ReleaseDataBreakLogic;
+function TAtlasDataBreakLogic.ReadAnswer(AJson: TJSONValue; out AAnswer: TAtlasDataAnswer): Boolean;
 begin
-  TAtlasDebugDataBreakSlot.Release;
+  Result := TAtlasDataBreak.ReadAnswer(AJson, AAnswer);
+end;
+
+function TAtlasDataBreakLogic.CountOf(const ASites: TArray<TAtlasDataSite>; AKind: TAtlasDataKind): Integer;
+begin
+  Result := TAtlasDataBreak.CountOf(ASites, AKind);
+end;
+
+function TAtlasDataBreakLogic.Locations(const ASites: TArray<TAtlasDataSite>;
+  AKinds: TAtlasDataKinds): TArray<TAtlasDataLocation>;
+begin
+  Result := TAtlasDataBreak.Locations(ASites, AKinds);
+end;
+
+function TAtlasDataBreakLogic.LocationAt(const ALocations: TArray<TAtlasDataLocation>; const AFileName: string;
+  ALine: Integer): Integer;
+begin
+  Result := TAtlasDataBreak.LocationAt(ALocations, AFileName, ALine);
+end;
+
+function TAtlasDataBreakLogic.Place(AValue: TAtlasDataSite): string;
+begin
+  Result := TAtlasDataBreak.Place(AValue);
+end;
+
+function TAtlasDataBreakLogic.Detail(const ASite: TAtlasDataSite; const AValues: TAtlasDataValues;
+  const ANotEvaluated: string): string;
+begin
+  Result := TAtlasDataBreak.Detail(ASite, AValues, ANotEvaluated);
+end;
+
+function TAtlasDataBreakLogic.LogLine(const ASite: TAtlasDataSite; const AValues: TAtlasDataValues;
+  const ANotEvaluated: string): string;
+begin
+  Result := TAtlasDataBreak.LogLine(ASite, AValues, ANotEvaluated);
+end;
+
+function TAtlasDataBreakLogic.Judge(const AChoice: TAtlasDataChoice; const ASites: TArray<TAtlasDataSite>;
+  const AClasses: TArray<TAtlasDataClass>; const ALocation: TAtlasDataLocation;
+  const AEvaluate: TAtlasDataEvaluate): TAtlasDataVerdict;
+begin
+  Result := TAtlasDataBreakWatch.Judge(AChoice, ASites, AClasses, ALocation, AEvaluate);
+end;
+
+function TAtlasDataBreakLogic.NewWatch: IAtlasDataWatch;
+begin
+  Result := TAtlasDataWatcher.Create;
 end;
 
 end.

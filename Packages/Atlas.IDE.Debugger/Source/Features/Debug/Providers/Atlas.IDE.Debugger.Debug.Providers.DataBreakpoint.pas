@@ -1,97 +1,101 @@
-﻿/// <summary>Logik der Datenhaltepunkte für das Hosting: setzt die Logik aus der Root und nimmt sie beim Abmelden
-/// zurück.</summary>
-/// <remarks>
-/// Logik der Datenhaltepunkte für das Hosting (#3093): füllt TAtlasDataBreakpointLogic aus
-/// Atlas.IDE.Debugger.Debug.Contract.DataBreakpoint mit der Root
-/// (Atlas.IDE.Debugger.Debug.Internals.DataBreakpoint) und legt sie in Atlas.IDE.Debugger.Debug.Hosting.Logic ab.</remarks>
+﻿/// <summary>Logik der Datenhaltepunkte für das Hosting, umgesetzt mit den Internals des Features (#3093).</summary>
 unit Atlas.IDE.Debugger.Debug.Providers.DataBreakpoint;
 
 interface
 
 uses
-  Atlas.IDE.Debugger.Debug.Contract.DataBreakpoint;
+  Atlas.IDE.Debugger.Debug.Contract.DataBreakpoint,
+  System.SysUtils;
 
-/// <summary>Logik aus Root.</summary>
-function DataBreakpointLogic: TAtlasDataBreakpointLogic;
-/// <summary>Logik für das Hosting setzen.</summary>
-procedure UseDataBreakpointLogic;
-/// <summary>Logik zurücknehmen.</summary>
-procedure ReleaseDataBreakpointLogic;
+type
+  /// <summary>Setzt IAtlasDataBreakpointLogic um.</summary>
+  TAtlasDataBreakpointLogic = class(TInterfacedObject, IAtlasDataBreakpointLogic)
+  public
+    /// <inheritdoc/>
+    function ExpressionAt(const ALine: string; ACharacter: Integer): string;
+    /// <inheritdoc/>
+    function AddressExpression(AValue: string): string;
+    /// <inheritdoc/>
+    function SizeExpression(AValue: string): string;
+    /// <inheritdoc/>
+    function TextExpression(AValue: UInt64): string;
+    /// <inheritdoc/>
+    function TryParseSize(const AValue: string; out ASize: Integer): Boolean;
+    /// <inheritdoc/>
+    function MaxLength(AValue: Integer): Integer;
+    /// <inheritdoc/>
+    function Plan(AAddress: UInt64; ASize, AMaxLength: Integer): TAtlasDataWatchPlan;
+    /// <inheritdoc/>
+    function FreeSlots(AValue: Integer): Integer;
+    /// <inheritdoc/>
+    function KindOf(const AValue: string; const ABytes: TBytes; APartial: Boolean): TAtlasDataValueKind;
+    /// <inheritdoc/>
+    function ValueText(AKind: TAtlasDataValueKind; const ABytes: TBytes): string;
+    /// <inheritdoc/>
+    function Changed(const AOld, ANew: TBytes): Boolean;
+  end;
 
 implementation
 
 uses
-  System.SysUtils,
-  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic,
   Atlas.IDE.Debugger.Debug.Internals.DataBreakpoint;
 
-function DataBreakpointLogic: TAtlasDataBreakpointLogic;
+{ TAtlasDataBreakpointLogic }
+
+function TAtlasDataBreakpointLogic.ExpressionAt(const ALine: string; ACharacter: Integer): string;
 begin
-  Result.ExpressionAt :=
-    function(const ALine: string; ACharacter: Integer): string
-    begin
-      Result := TAtlasDataBreakpoint.ExpressionAt(ALine, ACharacter);
-    end;
-  Result.AddressExpression :=
-    function(AValue: string): string
-    begin
-      Result := TAtlasDataBreakpoint.AddressExpression(AValue);
-    end;
-  Result.SizeExpression :=
-    function(AValue: string): string
-    begin
-      Result := TAtlasDataBreakpoint.SizeExpression(AValue);
-    end;
-  Result.TextExpression :=
-    function(AValue: UInt64): string
-    begin
-      Result := TAtlasDataBreakpoint.TextExpression(AValue);
-    end;
-  Result.TryParseSize :=
-    function(const AValue: string; out ASize: Integer): Boolean
-    begin
-      Result := TAtlasDataBreakpoint.TryParseSize(AValue, ASize);
-    end;
-  Result.MaxLength :=
-    function(AValue: Integer): Integer
-    begin
-      Result := TAtlasDataBreakpoint.MaxLength(AValue);
-    end;
-  Result.Plan :=
-    function(AAddress: UInt64; ASize, AMaxLength: Integer): TAtlasDataWatchPlan
-    begin
-      Result := TAtlasDataBreakpoint.Plan(AAddress, ASize, AMaxLength);
-    end;
-  Result.FreeSlots :=
-    function(AValue: Integer): Integer
-    begin
-      Result := TAtlasDataBreakpoint.FreeSlots(AValue);
-    end;
-  Result.KindOf :=
-    function(const AValue: string; const ABytes: TBytes; APartial: Boolean): TAtlasDataValueKind
-    begin
-      Result := TAtlasDataBreakpoint.KindOf(AValue, ABytes, APartial);
-    end;
-  Result.ValueText :=
-    function(AKind: TAtlasDataValueKind; const ABytes: TBytes): string
-    begin
-      Result := TAtlasDataBreakpoint.ValueText(AKind, ABytes);
-    end;
-  Result.Changed :=
-    function(const AOld, ANew: TBytes): Boolean
-    begin
-      Result := TAtlasDataBreakpoint.Changed(AOld, ANew);
-    end;
+  Result := TAtlasDataBreakpoint.ExpressionAt(ALine, ACharacter);
 end;
 
-procedure UseDataBreakpointLogic;
+function TAtlasDataBreakpointLogic.AddressExpression(AValue: string): string;
 begin
-  TAtlasDebugDataBreakpointSlot.Use(DataBreakpointLogic);
+  Result := TAtlasDataBreakpoint.AddressExpression(AValue);
 end;
 
-procedure ReleaseDataBreakpointLogic;
+function TAtlasDataBreakpointLogic.SizeExpression(AValue: string): string;
 begin
-  TAtlasDebugDataBreakpointSlot.Release;
+  Result := TAtlasDataBreakpoint.SizeExpression(AValue);
+end;
+
+function TAtlasDataBreakpointLogic.TextExpression(AValue: UInt64): string;
+begin
+  Result := TAtlasDataBreakpoint.TextExpression(AValue);
+end;
+
+function TAtlasDataBreakpointLogic.TryParseSize(const AValue: string; out ASize: Integer): Boolean;
+begin
+  Result := TAtlasDataBreakpoint.TryParseSize(AValue, ASize);
+end;
+
+function TAtlasDataBreakpointLogic.MaxLength(AValue: Integer): Integer;
+begin
+  Result := TAtlasDataBreakpoint.MaxLength(AValue);
+end;
+
+function TAtlasDataBreakpointLogic.Plan(AAddress: UInt64; ASize, AMaxLength: Integer): TAtlasDataWatchPlan;
+begin
+  Result := TAtlasDataBreakpoint.Plan(AAddress, ASize, AMaxLength);
+end;
+
+function TAtlasDataBreakpointLogic.FreeSlots(AValue: Integer): Integer;
+begin
+  Result := TAtlasDataBreakpoint.FreeSlots(AValue);
+end;
+
+function TAtlasDataBreakpointLogic.KindOf(const AValue: string; const ABytes: TBytes;
+  APartial: Boolean): TAtlasDataValueKind;
+begin
+  Result := TAtlasDataBreakpoint.KindOf(AValue, ABytes, APartial);
+end;
+
+function TAtlasDataBreakpointLogic.ValueText(AKind: TAtlasDataValueKind; const ABytes: TBytes): string;
+begin
+  Result := TAtlasDataBreakpoint.ValueText(AKind, ABytes);
+end;
+
+function TAtlasDataBreakpointLogic.Changed(const AOld, ANew: TBytes): Boolean;
+begin
+  Result := TAtlasDataBreakpoint.Changed(AOld, ANew);
 end;
 
 end.

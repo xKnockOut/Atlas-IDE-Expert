@@ -4,7 +4,7 @@
 /// Vervollständigung in den Debugger-Dialogen (#538) und Verlauf der Ausdrücke je Projekt als Vertrag zwischen Logik
 /// und Hosting (#3093): Dialog und Feld, Eingaben im Feld, IAtlasExpressionHistory. Umgesetzt in
 /// Atlas.IDE.Debugger.Debug.Internals.DialogCompletion und .DialogInput; das Hosting erreicht diese Logik über
-/// TAtlasDebugDialogsLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+/// IAtlasDebugDialogsLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.Dialogs;
 
 interface
@@ -85,50 +85,36 @@ type
     property Limit: Integer read GetLimit;
   end;
 
-  /// <summary>Dialog zu Fensterklasse und Titel.</summary>
-  TAtlasDebugDialogOf = reference to function(const AClassName, ACaption: string): TAtlasDebugDialog;
-  /// <summary>Feld zur Beschriftung ALabel in ADialog.</summary>
-  TAtlasDebugFieldOf = reference to function(ADialog: TAtlasDebugDialog; const ALabel: string): TAtlasDebugField;
-  /// <summary>Feld, in dem Atlas vervollständigt.</summary>
-  TAtlasDebugFieldTest = reference to function(AField: TAtlasDebugField): Boolean;
-  /// <summary>Zeile (0-basiert) aus einem Text; -1 ohne Zahl ab 1.</summary>
-  TAtlasDialogLineOf = reference to function(const ALineText: string): Integer;
-  /// <summary>Bezeichner vor ACaret (0-basiert) in AText.</summary>
-  TAtlasDialogPrefixAt = reference to function(const AText: string; ACaret: Integer): string;
-  /// <summary>Geht die Liste nach der Änderung von AOld zu ANew von selbst auf?</summary>
-  TAtlasDialogOpensAfter = reference to function(const AOld, ANew: string; ACaret: Integer): Boolean;
-  /// <summary>Beschriftung des nächsten Labels links bzw. über AOwn; '' ohne.</summary>
-  TAtlasDialogNearestLabel = reference to function(const ALabels: TAtlasDialogLabels; const AOwn: TRect): string;
-  /// <summary>Ist der ganze, nicht leere Text markiert?</summary>
-  TAtlasDialogAllSelected = reference to function(const AText: string; AStart, AStop: Integer): Boolean;
-  /// <summary>Steht vor dem Wort APrefix an ACharacter ein „.“?</summary>
-  TAtlasDialogMemberTrigger = reference to function(const AText: string; ACharacter: Integer;
-    const APrefix: string): Boolean;
-  /// <summary>Was die offene Liste nach einer Eingabe tut.</summary>
-  TAtlasDialogFollowOf = reference to function(AHistoryMode, ASameWord, ANeedsQuery: Boolean): TAtlasDialogFollow;
-  /// <summary>Übernimmt Atlas die Taste?</summary>
-  TAtlasDialogWantsKey = reference to function(const AInput: TAtlasDialogKeyInput): Boolean;
-  /// <summary>Bereich und Schreibmarke für AInsert.</summary>
-  TAtlasDialogCommitOf = reference to function(const AText: string; ACaret, AWordStart: Integer;
-    const AInsert: string; AHistoryMode: Boolean): TAtlasDialogCommit;
-  /// <summary>Neuer, leerer Verlauf mit höchstens ALimit Einträgen je Projekt.</summary>
-  TAtlasExpressionHistoryFactory = reference to function(ALimit: Integer): IAtlasExpressionHistory;
-
   /// <summary>Logik der Debugger-Dialoge und des Verlaufs für das Hosting.</summary>
-  TAtlasDebugDialogsLogic = record
-    DialogOf: TAtlasDebugDialogOf;
-    FieldOf: TAtlasDebugFieldOf;
-    Completes: TAtlasDebugFieldTest;
-    ScopeLine: TAtlasDialogLineOf;
-    PrefixAt: TAtlasDialogPrefixAt;
-    OpensAfter: TAtlasDialogOpensAfter;
-    NearestLabel: TAtlasDialogNearestLabel;
-    AllSelected: TAtlasDialogAllSelected;
-    MemberTrigger: TAtlasDialogMemberTrigger;
-    Follow: TAtlasDialogFollowOf;
-    WantsKey: TAtlasDialogWantsKey;
-    Commit: TAtlasDialogCommitOf;
-    NewHistory: TAtlasExpressionHistoryFactory;
+  IAtlasDebugDialogsLogic = interface
+    ['{2B23C1DB-4E9D-40C5-BB3A-2B8010A7EE1D}']
+    /// <summary>Dialog zu Fensterklasse und Titel.</summary>
+    function DialogOf(const AClassName, ACaption: string): TAtlasDebugDialog;
+    /// <summary>Feld zur Beschriftung ALabel in ADialog.</summary>
+    function FieldOf(ADialog: TAtlasDebugDialog; const ALabel: string): TAtlasDebugField;
+    /// <summary>Feld, in dem Atlas vervollständigt.</summary>
+    function Completes(AField: TAtlasDebugField): Boolean;
+    /// <summary>Zeile (0-basiert) aus einem Text; -1 ohne Zahl ab 1.</summary>
+    function ScopeLine(const ALineText: string): Integer;
+    /// <summary>Bezeichner vor ACaret (0-basiert) in AText.</summary>
+    function PrefixAt(const AText: string; ACaret: Integer): string;
+    /// <summary>Geht die Liste nach der Änderung von AOld zu ANew von selbst auf?</summary>
+    function OpensAfter(const AOld, ANew: string; ACaret: Integer): Boolean;
+    /// <summary>Beschriftung des nächsten Labels links bzw. über AOwn; '' ohne.</summary>
+    function NearestLabel(const ALabels: TAtlasDialogLabels; const AOwn: TRect): string;
+    /// <summary>Ist der ganze, nicht leere Text markiert?</summary>
+    function AllSelected(const AText: string; AStart, AStop: Integer): Boolean;
+    /// <summary>Steht vor dem Wort APrefix an ACharacter ein „.“?</summary>
+    function MemberTrigger(const AText: string; ACharacter: Integer; const APrefix: string): Boolean;
+    /// <summary>Was die offene Liste nach einer Eingabe tut.</summary>
+    function Follow(AHistoryMode, ASameWord, ANeedsQuery: Boolean): TAtlasDialogFollow;
+    /// <summary>Übernimmt Atlas die Taste?</summary>
+    function WantsKey(const AInput: TAtlasDialogKeyInput): Boolean;
+    /// <summary>Bereich und Schreibmarke für AInsert.</summary>
+    function Commit(const AText: string; ACaret, AWordStart: Integer; const AInsert: string;
+      AHistoryMode: Boolean): TAtlasDialogCommit;
+    /// <summary>Neuer, leerer Verlauf mit höchstens ALimit Einträgen je Projekt.</summary>
+    function NewHistory(ALimit: Integer): IAtlasExpressionHistory;
   end;
 
 {$SCOPEDENUMS OFF}

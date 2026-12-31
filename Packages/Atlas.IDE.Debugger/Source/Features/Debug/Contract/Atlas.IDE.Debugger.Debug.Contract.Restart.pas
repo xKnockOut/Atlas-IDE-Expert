@@ -1,8 +1,8 @@
 ﻿/// <summary>„Neu starten“ als Vertrag: Schritte, ihr Stand, der Lauf IAtlasRestartRun und Logik.</summary>
 /// <remarks>
 /// Neu starten (#872) als Vertrag für Logik und Hosting (#3093): Schritte, ihr Stand, der Lauf IAtlasRestartRun und
-/// die Logik TAtlasDebugRestartLogic. Gerechnet wird in Atlas.IDE.Debugger.Debug.Internals.Restart; das Hosting erreicht sie
-/// über TAtlasDebugRestartSlot (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+/// die Logik IAtlasDebugRestartLogic. Gerechnet wird in Atlas.IDE.Debugger.Debug.Internals.Restart; das Hosting
+/// erreicht sie über TAtlasDebugRestartSlot (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.Restart;
 
 interface
@@ -48,20 +48,20 @@ type
     function Text(const ACaptions: TAtlasRestartCaptions; const ADone, AFailed: string): string;
   end;
 
-  /// <summary>Neuer Lauf; ARunning: Sitzung läuft (anhalten nötig), AChanged: Quelltext geändert (bauen nötig).
-  /// </summary>
-  TAtlasRestartNewRun = reference to function(ARunning, AChanged: Boolean): IAtlasRestartRun;
-  /// <summary>Schlüssel eines Haltepunkts.</summary>
-  TAtlasRestartKeyOf = reference to function(const AFileName: string; ALine: Integer): string;
   /// <summary>Haltepunkte, die nach dem Neustart wieder einzuschalten sind.</summary>
   TAtlasRestartToReenable = reference to function(const AEnabledAtStart, ANowDisabled: TArray<string>):
     TArray<string>;
 
   /// <summary>Logik des Neustarts für das Hosting.</summary>
-  TAtlasDebugRestartLogic = record
-    NewRun: TAtlasRestartNewRun;
-    KeyOf: TAtlasRestartKeyOf;
-    ToReenable: TAtlasRestartToReenable;
+  IAtlasDebugRestartLogic = interface
+    ['{FA3B1916-AA59-444F-ACC1-BB661A176596}']
+    /// <summary>Neuer Lauf; ARunning: Sitzung läuft (anhalten nötig), AChanged: Quelltext geändert (bauen nötig).
+    /// </summary>
+    function NewRun(ARunning, AChanged: Boolean): IAtlasRestartRun;
+    /// <summary>Schlüssel eines Haltepunkts.</summary>
+    function KeyOf(const AFileName: string; ALine: Integer): string;
+    /// <summary>Haltepunkte aus AEnabledAtStart, die in ANowDisabled stehen.</summary>
+    function ToReenable(const AEnabledAtStart, ANowDisabled: TArray<string>): TArray<string>;
   end;
 
 implementation

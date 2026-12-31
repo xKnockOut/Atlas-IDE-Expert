@@ -1,8 +1,5 @@
-﻿/// <summary>Logik des Fortschritts beim Anhalten für das Hosting: setzt die Logik aus der Root und nimmt sie beim
-/// Abmelden zurück.</summary>
-/// <remarks>
-/// Logik des Bereichs StopProgress für das Hosting (#3093): füllt TAtlasDebugStopProgressLogic aus Root und legt sie in
-/// TAtlasDebugStopProgressSlot ab (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+﻿/// <summary>Logik des Fortschritts beim Anhalten für das Hosting, umgesetzt mit den Internals des Features
+/// (#3093).</summary>
 unit Atlas.IDE.Debugger.Debug.Providers.StopProgress;
 
 interface
@@ -10,72 +7,77 @@ interface
 uses
   Atlas.IDE.Debugger.Debug.Contract.StopProgress;
 
-/// <summary>Logik aus Root.</summary>
-function StopProgressLogic: TAtlasDebugStopProgressLogic;
-/// <summary>Logik für das Hosting setzen.</summary>
-procedure UseStopProgressLogic;
-/// <summary>Logik zurücknehmen.</summary>
-procedure ReleaseStopProgressLogic;
+type
+  /// <summary>Setzt IAtlasDebugStopProgressLogic um.</summary>
+  TAtlasDebugStopProgressLogic = class(TInterfacedObject, IAtlasDebugStopProgressLogic)
+  public
+    /// <inheritdoc/>
+    procedure StopRestart(var AProgress: TAtlasStopProgress; AStop: Integer);
+    /// <inheritdoc/>
+    procedure StopDiscard(var AProgress: TAtlasStopProgress);
+    /// <inheritdoc/>
+    function StopNextRequest(var AProgress: TAtlasStopProgress): Integer;
+    /// <inheritdoc/>
+    function StopLocate(var AProgress: TAtlasStopProgress; AStackGone, AWithoutSource, AHasBuffer: Boolean;
+      AMaxRetries: Integer): TAtlasStopLocation;
+    /// <inheritdoc/>
+    function StopIsNewest(const AProgress: TAtlasStopProgress; ARequest: Integer): Boolean;
+    /// <inheritdoc/>
+    function StopAccepts(const AProgress: TAtlasStopProgress; ARequest: Integer): Boolean;
+    /// <inheritdoc/>
+    function StopStillAt(const AProgress: TAtlasStopProgress; AStopCount: Integer; AHasThread: Boolean): Boolean;
+    /// <inheritdoc/>
+    function StopNext(var AProgress: TAtlasStopProgress; AStillAtStop: Boolean): TAtlasStopTick;
+  end;
 
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Hosting.StopsLogic,
   Atlas.IDE.Debugger.Debug.Internals.StopProgress;
 
-function StopProgressLogic: TAtlasDebugStopProgressLogic;
+{ TAtlasDebugStopProgressLogic }
+
+procedure TAtlasDebugStopProgressLogic.StopRestart(var AProgress: TAtlasStopProgress; AStop: Integer);
 begin
-  Result.StopRestart :=
-    procedure(var AProgress: TAtlasStopProgress; AStop: Integer)
-    begin
-      AProgress.Restart(AStop);
-    end;
-  Result.StopDiscard :=
-    procedure(var AProgress: TAtlasStopProgress)
-    begin
-      AProgress.Discard;
-    end;
-  Result.StopNextRequest :=
-    function(var AProgress: TAtlasStopProgress): Integer
-    begin
-      Result := AProgress.NextRequest;
-    end;
-  Result.StopLocate :=
-    function(var AProgress: TAtlasStopProgress; AStackGone, AWithoutSource, AHasBuffer: Boolean;
-      AMaxRetries: Integer): TAtlasStopLocation
-    begin
-      Result := AProgress.Locate(AStackGone, AWithoutSource, AHasBuffer, AMaxRetries);
-    end;
-  Result.StopIsNewest :=
-    function(const AProgress: TAtlasStopProgress; ARequest: Integer): Boolean
-    begin
-      Result := AProgress.IsNewest(ARequest);
-    end;
-  Result.StopAccepts :=
-    function(const AProgress: TAtlasStopProgress; ARequest: Integer): Boolean
-    begin
-      Result := AProgress.Accepts(ARequest);
-    end;
-  Result.StopStillAt :=
-    function(const AProgress: TAtlasStopProgress; AStopCount: Integer; AHasThread: Boolean): Boolean
-    begin
-      Result := AProgress.StillAt(AStopCount, AHasThread);
-    end;
-  Result.StopNext :=
-    function(var AProgress: TAtlasStopProgress; AStillAtStop: Boolean): TAtlasStopTick
-    begin
-      Result := AProgress.Next(AStillAtStop);
-    end;
+  AProgress.Restart(AStop);
 end;
 
-procedure UseStopProgressLogic;
+procedure TAtlasDebugStopProgressLogic.StopDiscard(var AProgress: TAtlasStopProgress);
 begin
-  TAtlasDebugStopProgressSlot.Use(StopProgressLogic);
+  AProgress.Discard;
 end;
 
-procedure ReleaseStopProgressLogic;
+function TAtlasDebugStopProgressLogic.StopNextRequest(var AProgress: TAtlasStopProgress): Integer;
 begin
-  TAtlasDebugStopProgressSlot.Release;
+  Result := AProgress.NextRequest;
+end;
+
+function TAtlasDebugStopProgressLogic.StopLocate(var AProgress: TAtlasStopProgress;
+  AStackGone, AWithoutSource, AHasBuffer: Boolean; AMaxRetries: Integer): TAtlasStopLocation;
+begin
+  Result := AProgress.Locate(AStackGone, AWithoutSource, AHasBuffer, AMaxRetries);
+end;
+
+function TAtlasDebugStopProgressLogic.StopIsNewest(const AProgress: TAtlasStopProgress; ARequest: Integer): Boolean;
+begin
+  Result := AProgress.IsNewest(ARequest);
+end;
+
+function TAtlasDebugStopProgressLogic.StopAccepts(const AProgress: TAtlasStopProgress; ARequest: Integer): Boolean;
+begin
+  Result := AProgress.Accepts(ARequest);
+end;
+
+function TAtlasDebugStopProgressLogic.StopStillAt(const AProgress: TAtlasStopProgress; AStopCount: Integer;
+  AHasThread: Boolean): Boolean;
+begin
+  Result := AProgress.StillAt(AStopCount, AHasThread);
+end;
+
+function TAtlasDebugStopProgressLogic.StopNext(var AProgress: TAtlasStopProgress;
+  AStillAtStop: Boolean): TAtlasStopTick;
+begin
+  Result := AProgress.Next(AStillAtStop);
 end;
 
 end.

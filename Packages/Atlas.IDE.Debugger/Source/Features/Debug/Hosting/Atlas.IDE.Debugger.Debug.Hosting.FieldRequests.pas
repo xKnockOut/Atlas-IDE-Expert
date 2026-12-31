@@ -39,10 +39,10 @@ type
     /// AWithProperties auch Eigenschaften.</summary>
     procedure Start(ASession: TLspSession; const AFileName: string; ALine: Integer; const AExpression: string;
       AWithProperties: Boolean; const AArrived: TAtlasDebugFieldsArrived);
-    /// <summary>Die Anfrage selbst (im Hintergrund); nil, wenn der Server langsam oder weg ist. AFieldsOf liest die
+    /// <summary>Die Anfrage selbst (im Hintergrund); nil, wenn der Server langsam oder weg ist. ALogic liest die
     /// Felder aus der Antwort.</summary>
     class function Query(ASession: TLspSession; const AFileName: string; ALine: Integer; const AExpression: string;
-      AWithProperties: Boolean; const AFieldsOf: TAtlasEvalFieldsOf): TArray<string>; static;
+      AWithProperties: Boolean; const ALogic: IAtlasDebugEvaluateLogic): TArray<string>; static;
   end;
 
 implementation
@@ -103,24 +103,24 @@ procedure TAtlasIdeDebugFieldRequests.Start(ASession: TLspSession; const AFileNa
 var
   mFileName, mExpression: string;
   mArrived: TAtlasDebugFieldsArrived;
-  mFieldsOf: TAtlasEvalFieldsOf;
+  mLogic: IAtlasDebugEvaluateLogic;
   mWorker: TThread;
 begin
   mFileName := AFileName;
   mExpression := AExpression;
   mArrived := AArrived;
   // Die Logik im Hauptthread holen: Der Platz gilt nur dort.
-  mFieldsOf := TAtlasDebugEvaluateSlot.Get.FieldsOf;
+  mLogic := TAtlasDebugEvaluateSlot.Get;
   mWorker := TThread.CreateAnonymousThread(
     procedure
     begin
-      Deliver(mArrived, Query(ASession, mFileName, ALine, mExpression, AWithProperties, mFieldsOf));
+      Deliver(mArrived, Query(ASession, mFileName, ALine, mExpression, AWithProperties, mLogic));
     end);
   FThreads.Start(mWorker);
 end;
 
 class function TAtlasIdeDebugFieldRequests.Query(ASession: TLspSession; const AFileName: string; ALine: Integer;
-  const AExpression: string; AWithProperties: Boolean; const AFieldsOf: TAtlasEvalFieldsOf): TArray<string>;
+  const AExpression: string; AWithProperties: Boolean; const ALogic: IAtlasDebugEvaluateLogic): TArray<string>;
 var
   mResponse: TJSONValue;
 begin
@@ -128,7 +128,7 @@ begin
   try
     mResponse := ASession.ExpressionCompletion(AFileName, ALine, AExpression, Length(AExpression), cTimeoutMs);
     try
-      Result := AFieldsOf(mResponse, AWithProperties);
+      Result := ALogic.FieldsOf(mResponse, AWithProperties);
     finally
       mResponse.Free;
     end;

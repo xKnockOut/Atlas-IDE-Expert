@@ -2,9 +2,9 @@
 /// Logik.</summary>
 /// <remarks>
 /// Werte im Quelltext beim Halt (Inline-Werte) als Vertrag zwischen Logik und Hosting (#3093): Zustand und Anzeige
-/// eines Werts, Schritt der Auswertung und IAtlasInlineValues. Umgesetzt in Atlas.IDE.Debugger.Debug.Internals.InlineValues und
-/// .InlineValuesFlow; das Hosting erreicht diese Logik über TAtlasDebugInlineValuesLogic
-/// (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+/// eines Werts, Schritt der Auswertung und IAtlasInlineValues. Umgesetzt in
+/// Atlas.IDE.Debugger.Debug.Internals.InlineValues und .InlineValuesFlow; das Hosting erreicht diese Logik über
+/// IAtlasDebugInlineValuesLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.InlineValues;
 
 interface
@@ -70,36 +70,27 @@ type
     property StoppedLine: Integer read GetStoppedLine;
   end;
 
-  /// <summary>Neue, leere Werte.</summary>
-  TAtlasInlineValuesFactory = reference to function: IAtlasInlineValues;
-  /// <summary>Darf AName ausgewertet werden? Nur schlichte Bezeichner, keine reservierten Wörter.</summary>
-  TAtlasInlineNameTest = reference to function(const AName: string): Boolean;
-  /// <summary>Schritt nach einem ausgewerteten Wert; ohne Zustand steht kein Prozess mehr (Dropped).</summary>
-  TAtlasInlineStepOf = reference to function(AState: TAtlasDebugValueState): TAtlasInlineStep;
-  /// <summary>Verzögerter Wert seit AElapsedMs ausstehend, mindestens ATimeoutMs: ohne ihn weiter.</summary>
-  TAtlasInlineDeferredExpired = reference to function(AElapsedMs: UInt64; ATimeoutMs: Integer): Boolean;
-  /// <summary>Alles ausgewertet: kein verzögerter Wert offen und keiner mehr in der Reihe.</summary>
-  TAtlasInlineSliceDone = reference to function(const ADeferredName: string; AHasPending: Boolean): Boolean;
-  /// <summary>Kennung der Routine des Halts für die gemerkten Werte.</summary>
-  TAtlasInlineContextOf = reference to function(const AFileName, ARoutine: string): string;
-  /// <summary>Name der Routine aus der Kopfzeile AHeader eines Rahmens der IDE.</summary>
-  TAtlasInlineRoutineOf = reference to function(const AHeader: string): string;
-  /// <summary>Editorspalte (1-basiert) zum Zeichenindex (0-basiert) in ALine; Tabs aufgelöst.</summary>
-  TAtlasInlineColumnOf = reference to function(const ALine: string; ACharacter, ATabWidth: Integer): Integer;
-  /// <summary>Entspricht die Zeile im Editor AEditor der abgeglichenen AStored?</summary>
-  TAtlasInlineSameLine = reference to function(const AEditor, AStored: string; ATabWidth: Integer): Boolean;
-
   /// <summary>Logik der Inline-Werte für das Hosting.</summary>
-  TAtlasDebugInlineValuesLogic = record
-    NewValues: TAtlasInlineValuesFactory;
-    IsPlainIdentifier: TAtlasInlineNameTest;
-    StepOf: TAtlasInlineStepOf;
-    DeferredExpired: TAtlasInlineDeferredExpired;
-    SliceDone: TAtlasInlineSliceDone;
-    ContextOf: TAtlasInlineContextOf;
-    RoutineOf: TAtlasInlineRoutineOf;
-    ColumnOf: TAtlasInlineColumnOf;
-    SameLine: TAtlasInlineSameLine;
+  IAtlasDebugInlineValuesLogic = interface
+    ['{C5046609-0892-4894-961D-A9F5FF0B9486}']
+    /// <summary>Neue, leere Werte.</summary>
+    function NewValues: IAtlasInlineValues;
+    /// <summary>Darf AName ausgewertet werden? Nur schlichte Bezeichner, keine reservierten Wörter.</summary>
+    function IsPlainIdentifier(const AName: string): Boolean;
+    /// <summary>Schritt nach einem ausgewerteten Wert; ohne Zustand steht kein Prozess mehr (Dropped).</summary>
+    function StepOf(AState: TAtlasDebugValueState): TAtlasInlineStep;
+    /// <summary>Verzögerter Wert seit AElapsedMs ausstehend, mindestens ATimeoutMs: ohne ihn weiter.</summary>
+    function DeferredExpired(AElapsedMs: UInt64; ATimeoutMs: Integer): Boolean;
+    /// <summary>Alles ausgewertet: kein verzögerter Wert offen und keiner mehr in der Reihe.</summary>
+    function SliceDone(const ADeferredName: string; AHasPending: Boolean): Boolean;
+    /// <summary>Kennung der Routine des Halts für die gemerkten Werte.</summary>
+    function ContextOf(const AFileName, ARoutine: string): string;
+    /// <summary>Name der Routine aus der Kopfzeile AHeader eines Rahmens der IDE.</summary>
+    function RoutineOf(const AHeader: string): string;
+    /// <summary>Editorspalte (1-basiert) zum Zeichenindex (0-basiert) in ALine; Tabs aufgelöst.</summary>
+    function ColumnOf(const ALine: string; ACharacter, ATabWidth: Integer): Integer;
+    /// <summary>Entspricht die Zeile im Editor AEditor der abgeglichenen AStored?</summary>
+    function SameLine(const AEditor, AStored: string; ATabWidth: Integer): Boolean;
   end;
 
 implementation

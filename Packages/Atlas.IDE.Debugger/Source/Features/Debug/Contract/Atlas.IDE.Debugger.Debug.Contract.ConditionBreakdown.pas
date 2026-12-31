@@ -3,7 +3,7 @@
 /// <remarks>
 /// Vertrag der Zerlegung einer Bedingung am Halt (#3927) für das Hosting: die Bedingung mit ihren Teilen aus der
 /// Antwort des Servers, die fertigen Zeilen für das Fenster, die Texte, IAtlasConditionBreakdown (umgesetzt in
-/// TAtlasConditionBreakdown) und die Logik TAtlasDebugConditionLogic.</remarks>
+/// TAtlasConditionBreakdown) und die Logik IAtlasDebugConditionLogic.</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.ConditionBreakdown;
 
 interface
@@ -137,23 +137,15 @@ type
     function Tree(const ATexts: TAtlasConditionTexts): TAtlasConditionTree;
   end;
 
-  /// <summary>Neue Zerlegung.</summary>
-  TAtlasConditionBreakdownFactory = reference to function: IAtlasConditionBreakdown;
-
-  /// <summary>Argumente des Befehls als JSON: [uri, line].</summary>
-  TAtlasConditionArguments = reference to function(const AUri: string; ALine: Integer): string;
-
-  /// <summary>Antwort des Servers lesen; False ohne Bedingung, ohne format 1 und bei kaputtem Text.</summary>
-  TAtlasConditionReadAnswer = reference to function(const AText: string; out ACondition: TAtlasCondition): Boolean;
-
   /// <summary>Logik der Zerlegung für das Hosting.</summary>
-  TAtlasDebugConditionLogic = record
+  IAtlasDebugConditionLogic = interface
+    ['{46BF7A33-968D-4B3F-9BB0-9BEE81DC6891}']
     /// <summary>Neue Zerlegung (TAtlasConditionBreakdown).</summary>
-    NewBreakdown: TAtlasConditionBreakdownFactory;
+    function NewBreakdown: IAtlasConditionBreakdown;
     /// <summary>Argumente des Befehls als JSON: [uri, line].</summary>
-    Arguments: TAtlasConditionArguments;
+    function Arguments(const AUri: string; ALine: Integer): string;
     /// <summary>Antwort des Servers lesen; False ohne Bedingung, ohne format 1 und bei kaputtem Text.</summary>
-    ReadAnswer: TAtlasConditionReadAnswer;
+    function ReadAnswer(const AText: string; out ACondition: TAtlasCondition): Boolean;
   end;
 
 implementation

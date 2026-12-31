@@ -1,8 +1,8 @@
 ﻿unit Atlas.IDE.Debugger.Debug.Internals.Phases.Tests;
 
 // Tests für die Phasen einer Debug-Sitzung (#517 und folgende): Prozess startet, hält, läuft weiter, endet,
-// Thread wechselt; verzögert gemeldeter Halt, eigene Auswertungen, Filter, Zuhörer, Laufzeit vor einem Halt (#579). Der Debugger der IDE ist
-// durch TAtlasDebugTargetFake ersetzt.
+// Thread wechselt; verzögert gemeldeter Halt, eigene Auswertungen, Filter, Zuhörer, Laufzeit vor einem Halt (#579). Der
+// Debugger der IDE ist durch TAtlasDebugTargetFake ersetzt.
 
 interface
 

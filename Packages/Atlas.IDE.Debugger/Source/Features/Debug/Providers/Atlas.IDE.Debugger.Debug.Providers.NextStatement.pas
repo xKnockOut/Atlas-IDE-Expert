@@ -1,9 +1,4 @@
-﻿/// <summary>Logik der nächsten Anweisung für das Hosting: setzt die Logik aus der Root und nimmt sie beim Abmelden
-/// zurück.</summary>
-/// <remarks>
-/// Logik der nächsten Anweisung für das Hosting (#3093): füllt TAtlasNextStatementLogic aus
-/// Atlas.IDE.Debugger.Debug.Contract.NextStatement mit der Root
-/// (Atlas.IDE.Debugger.Debug.Internals.NextStatement) und legt sie in Atlas.IDE.Debugger.Debug.Hosting.Logic ab.</remarks>
+﻿/// <summary>Logik der nächsten Anweisung für das Hosting, umgesetzt mit den Internals des Features (#3093).</summary>
 unit Atlas.IDE.Debugger.Debug.Providers.NextStatement;
 
 interface
@@ -11,48 +6,41 @@ interface
 uses
   Atlas.IDE.Debugger.Debug.Contract.NextStatement;
 
-/// <summary>Logik aus Root.</summary>
-function NextStatementLogic: TAtlasNextStatementLogic;
-/// <summary>Logik für das Hosting setzen.</summary>
-procedure UseNextStatementLogic;
-/// <summary>Logik zurücknehmen.</summary>
-procedure ReleaseNextStatementLogic;
+type
+  /// <summary>Setzt IAtlasNextStatementLogic um.</summary>
+  TAtlasNextStatementLogic = class(TInterfacedObject, IAtlasNextStatementLogic)
+  public
+    /// <inheritdoc/>
+    function NewCheck(AValue: string): IAtlasNextStatementCheck;
+    /// <inheritdoc/>
+    function Effect(AFrom, ATo: Integer; out AFirst, ALast: Integer): TAtlasNextStatementEffect;
+    /// <inheritdoc/>
+    function FindAddress(AAddress: UInt64; const ATarget: TAtlasNextStatementTarget;
+      const ALineAt: TAtlasLineAtAddress; out AFound: UInt64): Boolean;
+  end;
 
 implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic,
   Atlas.IDE.Debugger.Debug.Internals.NextStatement;
 
-function NextStatementLogic: TAtlasNextStatementLogic;
+{ TAtlasNextStatementLogic }
+
+function TAtlasNextStatementLogic.NewCheck(AValue: string): IAtlasNextStatementCheck;
 begin
-  Result.NewCheck :=
-    function(AValue: string): IAtlasNextStatementCheck
-    begin
-      Result := TAtlasNextStatement.Create(AValue);
-    end;
-  Result.Effect :=
-    function(AFrom, ATo: Integer; out AFirst, ALast: Integer): TAtlasNextStatementEffect
-    begin
-      Result := TAtlasNextStatement.Effect(AFrom, ATo, AFirst, ALast);
-    end;
-  Result.FindAddress :=
-    function(AAddress: UInt64; const ATarget: TAtlasNextStatementTarget; const ALineAt: TAtlasLineAtAddress;
-      out AFound: UInt64): Boolean
-    begin
-      Result := TAtlasNextStatement.FindAddress(AAddress, ATarget, ALineAt, AFound);
-    end;
+  Result := TAtlasNextStatement.Create(AValue);
 end;
 
-procedure UseNextStatementLogic;
+function TAtlasNextStatementLogic.Effect(AFrom, ATo: Integer; out AFirst, ALast: Integer): TAtlasNextStatementEffect;
 begin
-  TAtlasDebugNextStatementSlot.Use(NextStatementLogic);
+  Result := TAtlasNextStatement.Effect(AFrom, ATo, AFirst, ALast);
 end;
 
-procedure ReleaseNextStatementLogic;
+function TAtlasNextStatementLogic.FindAddress(AAddress: UInt64; const ATarget: TAtlasNextStatementTarget;
+  const ALineAt: TAtlasLineAtAddress; out AFound: UInt64): Boolean;
 begin
-  TAtlasDebugNextStatementSlot.Release;
+  Result := TAtlasNextStatement.FindAddress(AAddress, ATarget, ALineAt, AFound);
 end;
 
 end.

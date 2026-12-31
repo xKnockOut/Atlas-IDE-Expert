@@ -1,63 +1,55 @@
-﻿/// <summary>Logik von „Parallel auswerten“ für das Hosting: setzt die Logik aus der Root und nimmt sie beim Abmelden
-/// zurück.</summary>
-/// <remarks>
-/// Logik von „Parallel auswerten“ für das Hosting (#3093): füllt TAtlasDebugParallelWatchLogic mit
-/// TAtlasParallelTable (Root) und legt sie in TAtlasDebugParallelWatchSlot ab.</remarks>
+﻿/// <summary>Logik von „Parallel auswerten“ für das Hosting, umgesetzt mit den Internals des Features (#3093).</summary>
 unit Atlas.IDE.Debugger.Debug.Providers.ParallelWatch;
 
 interface
 
 uses
-  Atlas.IDE.Debugger.Debug.Contract.ParallelWatch;
+  Atlas.IDE.Debugger.Debug.Contract.ParallelWatch,
+  Atlas.IDE.Debugger.Debug.Contract.Threads;
 
-/// <summary>Logik von „Parallel auswerten“ aus Root.</summary>
-function ParallelWatchLogic: TAtlasDebugParallelWatchLogic;
-/// <summary>Logik für das Hosting setzen.</summary>
-procedure UseParallelWatchLogic;
-/// <summary>Logik zurücknehmen.</summary>
-procedure ReleaseParallelWatchLogic;
+type
+  /// <summary>Setzt IAtlasDebugParallelWatchLogic um.</summary>
+  TAtlasDebugParallelWatchLogic = class(TInterfacedObject, IAtlasDebugParallelWatchLogic)
+  public
+    /// <inheritdoc/>
+    function Rows(const AStacks: TAtlasDebugThreadStacks; AColumns: Integer;
+      const AFlagged: TAtlasDebugThreadSet): TAtlasParallelRows;
+    /// <inheritdoc/>
+    function View(const ARows: TAtlasParallelRows; AShowAll: Boolean; const AFilter: TAtlasParallelFilter;
+      const AOrder: TAtlasParallelOrder): TArray<Integer>;
+    /// <inheritdoc/>
+    function Automatic(AThreadCount: Integer): Boolean;
+    /// <inheritdoc/>
+    procedure DeleteColumn(var ARows: TAtlasParallelRows; AColumn: Integer);
+  end;
 
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Contract.Threads,
-  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic,
   Atlas.IDE.Debugger.Debug.Internals.ParallelWatch;
 
-function ParallelWatchLogic: TAtlasDebugParallelWatchLogic;
+{ TAtlasDebugParallelWatchLogic }
+
+function TAtlasDebugParallelWatchLogic.Rows(const AStacks: TAtlasDebugThreadStacks; AColumns: Integer;
+  const AFlagged: TAtlasDebugThreadSet): TAtlasParallelRows;
 begin
-  Result.Rows :=
-    function(const AStacks: TAtlasDebugThreadStacks; AColumns: Integer;
-      const AFlagged: TAtlasDebugThreadSet): TAtlasParallelRows
-    begin
-      Result := TAtlasParallelTable.Rows(AStacks, AColumns, AFlagged);
-    end;
-  Result.View :=
-    function(const ARows: TAtlasParallelRows; AShowAll: Boolean; const AFilter: TAtlasParallelFilter;
-      const AOrder: TAtlasParallelOrder): TArray<Integer>
-    begin
-      Result := TAtlasParallelTable.View(ARows, AShowAll, AFilter, AOrder);
-    end;
-  Result.Automatic :=
-    function(AThreadCount: Integer): Boolean
-    begin
-      Result := TAtlasParallelTable.Automatic(AThreadCount);
-    end;
-  Result.DeleteColumn :=
-    procedure(var ARows: TAtlasParallelRows; AColumn: Integer)
-    begin
-      TAtlasParallelTable.DeleteColumn(ARows, AColumn);
-    end;
+  Result := TAtlasParallelTable.Rows(AStacks, AColumns, AFlagged);
 end;
 
-procedure UseParallelWatchLogic;
+function TAtlasDebugParallelWatchLogic.View(const ARows: TAtlasParallelRows; AShowAll: Boolean;
+  const AFilter: TAtlasParallelFilter; const AOrder: TAtlasParallelOrder): TArray<Integer>;
 begin
-  TAtlasDebugParallelWatchSlot.Use(ParallelWatchLogic);
+  Result := TAtlasParallelTable.View(ARows, AShowAll, AFilter, AOrder);
 end;
 
-procedure ReleaseParallelWatchLogic;
+function TAtlasDebugParallelWatchLogic.Automatic(AThreadCount: Integer): Boolean;
 begin
-  TAtlasDebugParallelWatchSlot.Release;
+  Result := TAtlasParallelTable.Automatic(AThreadCount);
+end;
+
+procedure TAtlasDebugParallelWatchLogic.DeleteColumn(var ARows: TAtlasParallelRows; AColumn: Integer);
+begin
+  TAtlasParallelTable.DeleteColumn(ARows, AColumn);
 end;
 
 end.

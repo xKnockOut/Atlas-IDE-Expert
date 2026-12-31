@@ -1,8 +1,8 @@
 ﻿/// <summary>Etiketten der Haltepunkte als Vertrag für das Hosting; Zeilen ab 1, nur im Hauptthread (#863,
 /// #3093).</summary>
 /// <remarks>
-/// Die Ablage führt Atlas.IDE.Debugger.Debug.Internals.BreakpointTags; das Hosting erreicht sie über TAtlasBreakpointTagsLogic
-/// (Atlas.IDE.Debugger.Debug.Hosting.Logic). Zeilen ab 1, nur im Hauptthread.</remarks>
+/// Die Ablage führt Atlas.IDE.Debugger.Debug.Internals.BreakpointTags; das Hosting erreicht sie über
+/// IAtlasBreakpointTagsLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic). Zeilen ab 1, nur im Hauptthread.</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.BreakpointTags;
 
 interface
@@ -31,9 +31,10 @@ type
   end;
 
   /// <summary>Logik der Etiketten für das Hosting.</summary>
-  TAtlasBreakpointTagsLogic = record
+  IAtlasBreakpointTagsLogic = interface
+    ['{B49B5CB9-3A87-4F76-A7DA-9C14BAD2D835}']
     /// <summary>Etiketten aus dem Ordner laden (leer ohne Datei).</summary>
-    Load: TFunc<string, IAtlasBreakpointTagStore>;
+    function Load(AValue: string): IAtlasBreakpointTagStore;
   end;
 
 implementation

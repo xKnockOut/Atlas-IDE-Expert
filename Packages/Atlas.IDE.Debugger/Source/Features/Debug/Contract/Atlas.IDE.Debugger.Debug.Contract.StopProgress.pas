@@ -2,7 +2,7 @@
 /// auswertet.</summary>
 /// <remarks>
 /// Vertrag des Ablaufs je Halt (StopProgress): Phase, Anfrage und Takt einer Anzeige, die Werte des Halts
-/// auswertet. Die Logik reicht die Composition über TAtlasDebugStopProgressLogic an das Hosting.</remarks>
+/// auswertet. Die Logik reicht die Composition über IAtlasDebugStopProgressLogic an das Hosting.</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.StopProgress;
 
 interface
@@ -30,57 +30,29 @@ type
     Retries: Integer;
   end;
 
-  /// <summary>Neuer Halt AStop: zuerst Datei und Zeile lesen.</summary>
-  TAtlasStopProgressRestart = reference to procedure(var AProgress: TAtlasStopProgress; AStop: Integer);
-
-  /// <summary>Laufende Anfragen verwerfen, nichts mehr tun.</summary>
-  TAtlasStopProgressDiscard = reference to procedure(var AProgress: TAtlasStopProgress);
-
-  /// <summary>Nummer der nächsten Anfrage.</summary>
-  TAtlasStopProgressNextRequest = reference to function(var AProgress: TAtlasStopProgress): Integer;
-
-  /// <summary>Ausführungspunkt: Ohne Stapel (AStackGone) oder ohne Quelltext (AWithoutSource) gibt Atlas auf;
-  /// fehlt der Editor der Datei (oder der Stapel kommt verzögert), fragt Atlas höchstens AMaxRetries-mal nach.
-  /// Ready setzt die Phase auf Request, GiveUp auf Idle.</summary>
-  TAtlasStopProgressLocate = reference to function(var AProgress: TAtlasStopProgress; AStackGone, AWithoutSource,
-    AHasBuffer: Boolean; AMaxRetries: Integer): TAtlasStopLocation;
-
-  /// <summary>Antwort ARequest ist die jüngste.</summary>
-  TAtlasStopProgressIsNewest = reference to function(const AProgress: TAtlasStopProgress; ARequest: Integer): Boolean;
-
-  /// <summary>Antwort ARequest ist die jüngste, und Atlas wartet auf sie.</summary>
-  TAtlasStopProgressAccepts = reference to function(const AProgress: TAtlasStopProgress; ARequest: Integer): Boolean;
-
-  /// <summary>Besteht derselbe Halt noch (AStopCount der Session, angehaltener Thread da)?</summary>
-  TAtlasStopProgressStillAt = reference to function(const AProgress: TAtlasStopProgress; AStopCount: Integer;
-    AHasThread: Boolean): Boolean;
-
-  /// <summary>Schritt des nächsten Takts. In der Phase Location liest Atlas den Ausführungspunkt nur, solange
-  /// derselbe Halt besteht (AStillAtStop); sonst geht die Phase auf Idle.</summary>
-  TAtlasStopProgressNext = reference to function(var AProgress: TAtlasStopProgress;
-    AStillAtStop: Boolean): TAtlasStopTick;
-
   /// <summary>Logik des Ablaufs je Halt für das Hosting.</summary>
-  TAtlasDebugStopProgressLogic = record
+  IAtlasDebugStopProgressLogic = interface
+    ['{AF409109-DA9F-4B30-A8AA-50732CE20A4C}']
     /// <summary>Neuer Halt AStop: zuerst Datei und Zeile lesen.</summary>
-    StopRestart: TAtlasStopProgressRestart;
+    procedure StopRestart(var AProgress: TAtlasStopProgress; AStop: Integer);
     /// <summary>Laufende Anfragen verwerfen, nichts mehr tun.</summary>
-    StopDiscard: TAtlasStopProgressDiscard;
+    procedure StopDiscard(var AProgress: TAtlasStopProgress);
     /// <summary>Nummer der nächsten Anfrage.</summary>
-    StopNextRequest: TAtlasStopProgressNextRequest;
+    function StopNextRequest(var AProgress: TAtlasStopProgress): Integer;
     /// <summary>Ausführungspunkt: Ohne Stapel (AStackGone) oder ohne Quelltext (AWithoutSource) gibt Atlas auf;
     /// fehlt der Editor der Datei (oder der Stapel kommt verzögert), fragt Atlas höchstens AMaxRetries-mal nach.
     /// Ready setzt die Phase auf Request, GiveUp auf Idle.</summary>
-    StopLocate: TAtlasStopProgressLocate;
+    function StopLocate(var AProgress: TAtlasStopProgress; AStackGone, AWithoutSource, AHasBuffer: Boolean;
+      AMaxRetries: Integer): TAtlasStopLocation;
     /// <summary>Antwort ARequest ist die jüngste.</summary>
-    StopIsNewest: TAtlasStopProgressIsNewest;
+    function StopIsNewest(const AProgress: TAtlasStopProgress; ARequest: Integer): Boolean;
     /// <summary>Antwort ARequest ist die jüngste, und Atlas wartet auf sie.</summary>
-    StopAccepts: TAtlasStopProgressAccepts;
+    function StopAccepts(const AProgress: TAtlasStopProgress; ARequest: Integer): Boolean;
     /// <summary>Besteht derselbe Halt noch (AStopCount der Session, angehaltener Thread da)?</summary>
-    StopStillAt: TAtlasStopProgressStillAt;
+    function StopStillAt(const AProgress: TAtlasStopProgress; AStopCount: Integer; AHasThread: Boolean): Boolean;
     /// <summary>Schritt des nächsten Takts. In der Phase Location liest Atlas den Ausführungspunkt nur, solange
     /// derselbe Halt besteht (AStillAtStop); sonst geht die Phase auf Idle.</summary>
-    StopNext: TAtlasStopProgressNext;
+    function StopNext(var AProgress: TAtlasStopProgress; AStillAtStop: Boolean): TAtlasStopTick;
   end;
 
 implementation

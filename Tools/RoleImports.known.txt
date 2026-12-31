@@ -118,8 +118,6 @@ Atlas.IDE.BuildPipeline.Shell.Gate -> Atlas.IDE.BuildPipeline.Pipeline.Plan
 Atlas.IDE.BuildPipeline.Shell.GateOverride -> Atlas.IDE.BuildPipeline.Pipeline.GateOverride
 Atlas.IDE.BuildPipeline.Shell.ReleaseVersion -> Atlas.IDE.BuildPipeline.Pipeline.ReleaseVersion
 Atlas.IDE.BuildPipeline.Shell.SourceInfo -> Atlas.IDE.BuildPipeline.Pipeline.SourceInfo
-Atlas.IDE.Debugger.Shell.SettingsParts -> Atlas.IDE.Debugger.Debug.Internals.Settings
-Atlas.IDE.Debugger.Shell.SettingsSection -> Atlas.IDE.Debugger.Debug.Internals.EventLog
 Atlas.IDE.Designer.Shell.Services -> Atlas.IDE.Designer.Forms.LayoutLogic
 Atlas.IDE.Designer.Shell.Services -> Atlas.IDE.Designer.Forms.ModelLogic
 Atlas.IDE.Designer.Shell.Services -> Atlas.IDE.Designer.Forms.StateLogic

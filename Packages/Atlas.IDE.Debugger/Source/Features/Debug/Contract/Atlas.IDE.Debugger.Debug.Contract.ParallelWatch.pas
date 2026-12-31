@@ -79,22 +79,19 @@ type
     cInvalidText = '–';
   end;
 
-  /// <summary>Zeilen aus AStacks mit AColumns offenen Zellen; AFlagged: markierte Threads (#852).</summary>
-  TAtlasParallelRowsOf = reference to function(const AStacks: TAtlasDebugThreadStacks; AColumns: Integer;
-    const AFlagged: TAtlasDebugThreadSet): TAtlasParallelRows;
-  /// <summary>Indizes in ARows, die angezeigt werden, in der Reihenfolge der Anzeige.</summary>
-  TAtlasParallelViewOf = reference to function(const ARows: TAtlasParallelRows; AShowAll: Boolean;
-    const AFilter: TAtlasParallelFilter; const AOrder: TAtlasParallelOrder): TArray<Integer>;
-  /// <summary>Zellen der Spalte AColumn (Index unter den Ausdrücken) entfernen.</summary>
-  TAtlasParallelDeleteColumn = reference to procedure(var ARows: TAtlasParallelRows; AColumn: Integer);
-
   /// <summary>Logik von „Parallel auswerten“ für das Hosting.</summary>
-  TAtlasDebugParallelWatchLogic = record
-    Rows: TAtlasParallelRowsOf;
-    View: TAtlasParallelViewOf;
+  IAtlasDebugParallelWatchLogic = interface
+    ['{E25B94EA-FE70-4C1E-B421-6B9FF176DCF6}']
+    /// <summary>Zeilen aus AStacks mit AColumns offenen Zellen; AFlagged: markierte Threads (#852).</summary>
+    function Rows(const AStacks: TAtlasDebugThreadStacks; AColumns: Integer;
+      const AFlagged: TAtlasDebugThreadSet): TAtlasParallelRows;
+    /// <summary>Indizes in ARows, die angezeigt werden, in der Reihenfolge der Anzeige.</summary>
+    function View(const ARows: TAtlasParallelRows; AShowAll: Boolean; const AFilter: TAtlasParallelFilter;
+      const AOrder: TAtlasParallelOrder): TArray<Integer>;
     /// <summary>Wird bei so vielen Threads von selbst ausgewertet?</summary>
-    Automatic: TFunc<Integer, Boolean>;
-    DeleteColumn: TAtlasParallelDeleteColumn;
+    function Automatic(AThreadCount: Integer): Boolean;
+    /// <summary>Zellen der Spalte AColumn (Index unter den Ausdrücken) entfernen.</summary>
+    procedure DeleteColumn(var ARows: TAtlasParallelRows; AColumn: Integer);
   end;
 
 implementation

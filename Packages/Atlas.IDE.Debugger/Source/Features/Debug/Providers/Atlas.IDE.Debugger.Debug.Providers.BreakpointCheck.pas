@@ -1,73 +1,70 @@
-﻿/// <summary>Logik der Prüfung der Haltepunkte für das Hosting: setzt die Logik aus der Root und nimmt sie beim Abmelden
-/// zurück.</summary>
-/// <remarks>
-/// Logik der Prüfung der Haltepunkte für das Hosting (#3093): füllt TAtlasBreakpointCheckLogic aus
-/// Atlas.IDE.Debugger.Debug.Contract.BreakpointCheck mit der Root
-/// (Atlas.IDE.Debugger.Debug.Internals.BreakpointCheck) und legt sie in Atlas.IDE.Debugger.Debug.Hosting.Logic ab.</remarks>
+﻿/// <summary>Logik der Prüfung der Haltepunkte für das Hosting, umgesetzt mit den Internals des Features
+/// (#3093).</summary>
 unit Atlas.IDE.Debugger.Debug.Providers.BreakpointCheck;
 
 interface
 
 uses
-  Atlas.IDE.Debugger.Debug.Contract.BreakpointCheck;
+  Atlas.IDE.Debugger.Debug.Contract.BreakpointCheck,
+  System.JSON;
 
-/// <summary>Logik aus Root.</summary>
-function BreakpointCheckLogic: TAtlasBreakpointCheckLogic;
-/// <summary>Logik für das Hosting setzen.</summary>
-procedure UseBreakpointCheckLogic;
-/// <summary>Logik zurücknehmen.</summary>
-procedure ReleaseBreakpointCheckLogic;
+type
+  /// <summary>Setzt IAtlasBreakpointCheckLogic um.</summary>
+  TAtlasBreakpointCheckLogic = class(TInterfacedObject, IAtlasBreakpointCheckLogic)
+  public
+    /// <inheritdoc/>
+    function Arguments(AValue: TAtlasBreakpointSpots): string;
+    /// <inheritdoc/>
+    function ReadAnswer(AJson: TJSONValue; const ASpots: TAtlasBreakpointSpots;
+      out AProblems: TAtlasBreakpointProblems): Boolean;
+    /// <inheritdoc/>
+    function NotInProject(const AFileName, ALaunchFolder: string; AInLaunched, AInOther: Boolean): Boolean;
+    /// <inheritdoc/>
+    function NotInProjectProblem(AValue: TAtlasBreakpointSpot): TAtlasBreakpointProblem;
+    /// <inheritdoc/>
+    function Sorted(AValue: TAtlasBreakpointProblems): TAtlasBreakpointProblems;
+    /// <inheritdoc/>
+    function Movable(AValue: TAtlasBreakpointProblems): Integer;
+  end;
 
 implementation
 
 uses
   System.SysUtils,
-  System.JSON,
-  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic,
   Atlas.IDE.Debugger.Debug.Internals.BreakpointCheck;
 
-function BreakpointCheckLogic: TAtlasBreakpointCheckLogic;
+{ TAtlasBreakpointCheckLogic }
+
+function TAtlasBreakpointCheckLogic.Arguments(AValue: TAtlasBreakpointSpots): string;
 begin
-  Result.Arguments :=
-    function(AValue: TAtlasBreakpointSpots): string
-    begin
-      Result := TAtlasBreakpointCheck.Arguments(AValue);
-    end;
-  Result.ReadAnswer :=
-    function(AJson: TJSONValue; const ASpots: TAtlasBreakpointSpots; out AProblems: TAtlasBreakpointProblems): Boolean
-    begin
-      Result := TAtlasBreakpointCheck.ReadAnswer(AJson, ASpots, AProblems);
-    end;
-  Result.NotInProject :=
-    function(const AFileName, ALaunchFolder: string; AInLaunched, AInOther: Boolean): Boolean
-    begin
-      Result := TAtlasBreakpointCheck.NotInProject(AFileName, ALaunchFolder, AInLaunched, AInOther);
-    end;
-  Result.NotInProjectProblem :=
-    function(AValue: TAtlasBreakpointSpot): TAtlasBreakpointProblem
-    begin
-      Result := TAtlasBreakpointCheck.NotInProjectProblem(AValue);
-    end;
-  Result.Sorted :=
-    function(AValue: TAtlasBreakpointProblems): TAtlasBreakpointProblems
-    begin
-      Result := TAtlasBreakpointCheck.Sorted(AValue);
-    end;
-  Result.Movable :=
-    function(AValue: TAtlasBreakpointProblems): Integer
-    begin
-      Result := TAtlasBreakpointCheck.Movable(AValue);
-    end;
+  Result := TAtlasBreakpointCheck.Arguments(AValue);
 end;
 
-procedure UseBreakpointCheckLogic;
+function TAtlasBreakpointCheckLogic.ReadAnswer(AJson: TJSONValue; const ASpots: TAtlasBreakpointSpots;
+  out AProblems: TAtlasBreakpointProblems): Boolean;
 begin
-  TAtlasDebugBreakpointCheckSlot.Use(BreakpointCheckLogic);
+  Result := TAtlasBreakpointCheck.ReadAnswer(AJson, ASpots, AProblems);
 end;
 
-procedure ReleaseBreakpointCheckLogic;
+function TAtlasBreakpointCheckLogic.NotInProject(const AFileName, ALaunchFolder: string;
+  AInLaunched, AInOther: Boolean): Boolean;
 begin
-  TAtlasDebugBreakpointCheckSlot.Release;
+  Result := TAtlasBreakpointCheck.NotInProject(AFileName, ALaunchFolder, AInLaunched, AInOther);
+end;
+
+function TAtlasBreakpointCheckLogic.NotInProjectProblem(AValue: TAtlasBreakpointSpot): TAtlasBreakpointProblem;
+begin
+  Result := TAtlasBreakpointCheck.NotInProjectProblem(AValue);
+end;
+
+function TAtlasBreakpointCheckLogic.Sorted(AValue: TAtlasBreakpointProblems): TAtlasBreakpointProblems;
+begin
+  Result := TAtlasBreakpointCheck.Sorted(AValue);
+end;
+
+function TAtlasBreakpointCheckLogic.Movable(AValue: TAtlasBreakpointProblems): Integer;
+begin
+  Result := TAtlasBreakpointCheck.Movable(AValue);
 end;
 
 end.

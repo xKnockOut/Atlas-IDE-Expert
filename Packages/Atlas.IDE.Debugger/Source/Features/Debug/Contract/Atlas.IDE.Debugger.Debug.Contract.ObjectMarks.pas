@@ -2,8 +2,8 @@
 /// Logik.</summary>
 /// <remarks>
 /// Markierte Objekte beim Debuggen (#839) als Vertrag zwischen Logik und Hosting (#3093): Markierung, Leser für den
-/// Speicher und IAtlasObjectMarks. Umgesetzt in Atlas.IDE.Debugger.Debug.Internals.ObjectMarks; das Hosting erreicht diese
-/// Logik über TAtlasDebugObjectMarksLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+/// Speicher und IAtlasObjectMarks. Umgesetzt in Atlas.IDE.Debugger.Debug.Internals.ObjectMarks; das Hosting erreicht
+/// diese Logik über IAtlasDebugObjectMarksLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.ObjectMarks;
 
 interface
@@ -69,28 +69,21 @@ type
     procedure Clear;
   end;
 
-  /// <summary>Neue, leere Tabelle.</summary>
-  TAtlasObjectMarksFactory = reference to function: IAtlasObjectMarks;
-  /// <summary>Etikett zum Vorschlagen aus Klasse und Namensfeld („TKunde“, „'Meier'“ → „Kunde Meier“).</summary>
-  TAtlasObjectSuggest = reference to function(const ATypeName, ANameValue: string): string;
-  /// <summary>Sieht der Wert aus wie ein Objekt, dessen Adresse sich lohnt?</summary>
-  TAtlasObjectLooksLike = reference to function(const AValueText: string): Boolean;
-  /// <summary>AValue mit dem Etikett nach AFormat (%0:s Wert, %1:s Etikett); ohne Etikett AValue.</summary>
-  TAtlasObjectDecorate = reference to function(const AValue, ACaption, AFormat: string): string;
-  /// <summary>Klassenname des Objekts an AAddress aus seiner VMT; '' wenn nicht lesbar.</summary>
-  TAtlasObjectReadClassName = reference to function(AAddress: UInt64; APointerSize: Integer;
-    const ARead: TAtlasMemoryReader): string;
-  /// <summary>„Kunden.pas:42“ (ALine ab 1); ohne Datei ''.</summary>
-  TAtlasObjectPlaceText = reference to function(const AFileName: string; ALine: Integer): string;
-
   /// <summary>Logik der markierten Objekte für das Hosting.</summary>
-  TAtlasDebugObjectMarksLogic = record
-    NewMarks: TAtlasObjectMarksFactory;
-    Suggest: TAtlasObjectSuggest;
-    LooksLikeObject: TAtlasObjectLooksLike;
-    Decorate: TAtlasObjectDecorate;
-    ReadClassName: TAtlasObjectReadClassName;
-    PlaceText: TAtlasObjectPlaceText;
+  IAtlasDebugObjectMarksLogic = interface
+    ['{1FC6FB9F-978C-48B3-AAFD-82F9EF49BF43}']
+    /// <summary>Neue, leere Tabelle.</summary>
+    function NewMarks: IAtlasObjectMarks;
+    /// <summary>Etikett zum Vorschlagen aus Klasse und Namensfeld („TKunde“, „'Meier'“ → „Kunde Meier“).</summary>
+    function Suggest(const ATypeName, ANameValue: string): string;
+    /// <summary>Sieht der Wert aus wie ein Objekt, dessen Adresse sich lohnt?</summary>
+    function LooksLikeObject(const AValueText: string): Boolean;
+    /// <summary>AValue mit dem Etikett nach AFormat (%0:s Wert, %1:s Etikett); ohne Etikett AValue.</summary>
+    function Decorate(const AValue, ACaption, AFormat: string): string;
+    /// <summary>Klassenname des Objekts an AAddress aus seiner VMT; '' wenn nicht lesbar.</summary>
+    function ReadClassName(AAddress: UInt64; APointerSize: Integer; const ARead: TAtlasMemoryReader): string;
+    /// <summary>„Kunden.pas:42“ (ALine ab 1); ohne Datei ''.</summary>
+    function PlaceText(const AFileName: string; ALine: Integer): string;
   end;
 
 implementation

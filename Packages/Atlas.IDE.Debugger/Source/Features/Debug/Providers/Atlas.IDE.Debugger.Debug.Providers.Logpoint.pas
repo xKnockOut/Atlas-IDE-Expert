@@ -1,9 +1,4 @@
-﻿/// <summary>Logik der Logpunkte für das Hosting: setzt die Logik aus der Root und nimmt sie beim Abmelden
-/// zurück.</summary>
-/// <remarks>
-/// Logik der Logpunkte für das Hosting (#3093): füllt TAtlasLogpointLogic aus
-/// Atlas.IDE.Debugger.Debug.Contract.Logpoint mit der Root
-/// (Atlas.IDE.Debugger.Debug.Internals.Logpoint) und legt sie in Atlas.IDE.Debugger.Debug.Hosting.Logic ab.</remarks>
+﻿/// <summary>Logik der Logpunkte für das Hosting, umgesetzt mit den Internals des Features (#3093).</summary>
 unit Atlas.IDE.Debugger.Debug.Providers.Logpoint;
 
 interface
@@ -11,48 +6,41 @@ interface
 uses
   Atlas.IDE.Debugger.Debug.Contract.Logpoint;
 
-/// <summary>Logik aus Root.</summary>
-function LogpointLogic: TAtlasLogpointLogic;
-/// <summary>Logik für das Hosting setzen.</summary>
-procedure UseLogpointLogic;
-/// <summary>Logik zurücknehmen.</summary>
-procedure ReleaseLogpointLogic;
+type
+  /// <summary>Setzt IAtlasLogpointLogic um.</summary>
+  TAtlasLogpointLogic = class(TInterfacedObject, IAtlasLogpointLogic)
+  public
+    /// <inheritdoc/>
+    function Parse(AValue: string): TAtlasLogpointTemplate;
+    /// <inheritdoc/>
+    function Build(const ATemplate: TAtlasLogpointTemplate; const APrefix, APlace, ACondition: string;
+      APassCount: Integer): TAtlasLogpointPlan;
+    /// <inheritdoc/>
+    function NewMerger(AValue: string): IAtlasLogpointMerger;
+  end;
 
 implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic,
   Atlas.IDE.Debugger.Debug.Internals.Logpoint;
 
-function LogpointLogic: TAtlasLogpointLogic;
+{ TAtlasLogpointLogic }
+
+function TAtlasLogpointLogic.Parse(AValue: string): TAtlasLogpointTemplate;
 begin
-  Result.Parse :=
-    function(AValue: string): TAtlasLogpointTemplate
-    begin
-      Result := TAtlasLogpoints.Parse(AValue);
-    end;
-  Result.Build :=
-    function(const ATemplate: TAtlasLogpointTemplate; const APrefix, APlace, ACondition: string;
-      APassCount: Integer): TAtlasLogpointPlan
-    begin
-      Result := TAtlasLogpoints.Build(ATemplate, APrefix, APlace, ACondition, APassCount);
-    end;
-  Result.NewMerger :=
-    function(AValue: string): IAtlasLogpointMerger
-    begin
-      Result := TAtlasLogpointMerger.Create(AValue);
-    end;
+  Result := TAtlasLogpoints.Parse(AValue);
 end;
 
-procedure UseLogpointLogic;
+function TAtlasLogpointLogic.Build(const ATemplate: TAtlasLogpointTemplate; const APrefix, APlace, ACondition: string;
+  APassCount: Integer): TAtlasLogpointPlan;
 begin
-  TAtlasDebugLogpointSlot.Use(LogpointLogic);
+  Result := TAtlasLogpoints.Build(ATemplate, APrefix, APlace, ACondition, APassCount);
 end;
 
-procedure ReleaseLogpointLogic;
+function TAtlasLogpointLogic.NewMerger(AValue: string): IAtlasLogpointMerger;
 begin
-  TAtlasDebugLogpointSlot.Release;
+  Result := TAtlasLogpointMerger.Create(AValue);
 end;
 
 end.

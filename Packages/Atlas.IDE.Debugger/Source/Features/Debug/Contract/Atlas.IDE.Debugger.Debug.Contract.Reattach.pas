@@ -1,8 +1,8 @@
 ﻿/// <summary>„Erneut anhängen“ als Vertrag: Prozesse eines Programms, Entscheidung und Logik.</summary>
 /// <remarks>
 /// Erneut anhängen (#2171) als Vertrag für Logik und Hosting (#3093): Prozesse eines Programms, die Entscheidung und
-/// die Logik TAtlasDebugReattachLogic. Gerechnet wird in Atlas.IDE.Debugger.Debug.Internals.Reattach und .ReattachFlow; das
-/// Hosting erreicht sie über TAtlasDebugReattachSlot (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+/// die Logik IAtlasDebugReattachLogic. Gerechnet wird in Atlas.IDE.Debugger.Debug.Internals.Reattach und .ReattachFlow;
+/// das Hosting erreicht sie über TAtlasDebugReattachSlot (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.Reattach;
 
 interface
@@ -32,45 +32,33 @@ type
 
   TAtlasReattachProcesses = TArray<TAtlasReattachProcess>;
 
-  /// <summary>Name der EXE aus einem Pfad.</summary>
-  TAtlasReattachNameOf = reference to function(const APath: string): string;
-  /// <summary>Anhängen, wählen oder warten; ACandidates sind die passenden Prozesse.</summary>
-  TAtlasReattachDecide = reference to function(const ATarget: string; const AProcesses: TAtlasReattachProcesses;
-    out ACandidates: TAtlasReattachProcesses): TAtlasReattachDecision;
-  /// <summary>Kennungen der Prozesse.</summary>
-  TAtlasReattachPids = reference to function(const AProcesses: TAtlasReattachProcesses): TArray<Cardinal>;
-  /// <summary>Erster neuer Prozess mit passendem Pfad (nicht in AKnown).</summary>
-  TAtlasReattachArrival = reference to function(const ATarget: string; const AProcesses: TAtlasReattachProcesses;
-    const AKnown: TArray<Cardinal>; out AProcess: TAtlasReattachProcess): Boolean;
-  /// <summary>Spalten der Auswahl.</summary>
-  TAtlasReattachCells = reference to function(const AProcess: TAtlasReattachProcess;
-    const AFormat: TFormatSettings): TArray<string>;
-  /// <summary>Bietet das Ende einer Sitzung „Warten auf Neustart“ an?</summary>
-  TAtlasReattachOffersWait = reference to function(const APath: string; AWaiting: Boolean): Boolean;
-  /// <summary>Zählt eine Meldung des Wartens noch (gleiche Generation, Warten läuft)?</summary>
-  TAtlasReattachCounts = reference to function(AGeneration, ACurrent: Integer; AWaiting: Boolean): Boolean;
-  /// <summary>Hat die Projektgruppe gewechselt, während gewartet wird?</summary>
-  TAtlasReattachGroupLeft = reference to function(AWaiting: Boolean; const AGroup, AWaitGroup: string): Boolean;
-  /// <summary>Gehört das Menü zu einer anderen Projektgruppe?</summary>
-  TAtlasReattachMenuStale = reference to function(const AGroup, AMenuGroup: string): Boolean;
-  /// <summary>Letzter Eintrag des Verlaufs; '' ohne.</summary>
-  TAtlasReattachLastOf = reference to function(const AItems: TArray<string>): string;
-  /// <summary>Vorschlag der EXE: zuletzt gewählte, sonst Ziel des Projekts.</summary>
-  TAtlasReattachDefaultExe = reference to function(const ALast, AProjectTarget: string): string;
-
   /// <summary>Logik von „Erneut anhängen“ für das Hosting.</summary>
-  TAtlasDebugReattachLogic = record
-    NameOf: TAtlasReattachNameOf;
-    Decide: TAtlasReattachDecide;
-    Pids: TAtlasReattachPids;
-    Arrival: TAtlasReattachArrival;
-    Cells: TAtlasReattachCells;
-    OffersWait: TAtlasReattachOffersWait;
-    Counts: TAtlasReattachCounts;
-    GroupLeft: TAtlasReattachGroupLeft;
-    MenuStale: TAtlasReattachMenuStale;
-    LastOf: TAtlasReattachLastOf;
-    DefaultExe: TAtlasReattachDefaultExe;
+  IAtlasDebugReattachLogic = interface
+    ['{FD14553F-08B0-4659-B89F-4663BF116825}']
+    /// <summary>Name der EXE aus einem Pfad.</summary>
+    function NameOf(const APath: string): string;
+    /// <summary>Anhängen, wählen oder warten; ACandidates sind die passenden Prozesse.</summary>
+    function Decide(const ATarget: string; const AProcesses: TAtlasReattachProcesses;
+      out ACandidates: TAtlasReattachProcesses): TAtlasReattachDecision;
+    /// <summary>Kennungen der Prozesse.</summary>
+    function Pids(const AProcesses: TAtlasReattachProcesses): TArray<Cardinal>;
+    /// <summary>Erster neuer Prozess mit passendem Pfad (nicht in AKnown).</summary>
+    function Arrival(const ATarget: string; const AProcesses: TAtlasReattachProcesses; const AKnown: TArray<Cardinal>;
+      out AProcess: TAtlasReattachProcess): Boolean;
+    /// <summary>Spalten der Auswahl.</summary>
+    function Cells(const AProcess: TAtlasReattachProcess; const AFormat: TFormatSettings): TArray<string>;
+    /// <summary>Bietet das Ende einer Sitzung „Warten auf Neustart“ an?</summary>
+    function OffersWait(const APath: string; AWaiting: Boolean): Boolean;
+    /// <summary>Zählt eine Meldung des Wartens noch (gleiche Generation, Warten läuft)?</summary>
+    function Counts(AGeneration, ACurrent: Integer; AWaiting: Boolean): Boolean;
+    /// <summary>Hat die Projektgruppe gewechselt, während gewartet wird?</summary>
+    function GroupLeft(AWaiting: Boolean; const AGroup, AWaitGroup: string): Boolean;
+    /// <summary>Gehört das Menü zu einer anderen Projektgruppe?</summary>
+    function MenuStale(const AGroup, AMenuGroup: string): Boolean;
+    /// <summary>Letzter Eintrag des Verlaufs; '' ohne.</summary>
+    function LastOf(const AItems: TArray<string>): string;
+    /// <summary>Vorschlag der EXE: zuletzt gewählte, sonst Ziel des Projekts.</summary>
+    function DefaultExe(const ALast, AProjectTarget: string): string;
   end;
 
 implementation

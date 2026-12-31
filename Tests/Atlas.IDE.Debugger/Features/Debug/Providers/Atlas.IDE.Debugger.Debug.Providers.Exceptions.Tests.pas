@@ -1,7 +1,7 @@
 ﻿unit Atlas.IDE.Debugger.Debug.Providers.Exceptions.Tests;
 
 // Tests der Composition für Exceptions (#3990): Regeln, Ignorierliste, Verlauf, Erfassung und Leiste, die das Hosting
-// bekommt, rufen die passende Root-Funktion.
+// bekommt, rufen die passende Funktion der Internals.
 
 interface
 
@@ -12,7 +12,7 @@ uses
 type
   [TestFixture]
   [Category('Atlas.IDE.Debugger')]
-  TAtlasDebugCompositionExceptionsTests = class
+  TAtlasDebugProvidersExceptionsTests = class
   private
     FFolder: string;
     FException: TAtlasDebugException;
@@ -23,25 +23,25 @@ type
     procedure TearDown;
     /// <summary>Muster, Reihenfolge, Treffer und Projektregeln rechnen wie TAtlasExceptionRules.</summary>
     [Test]
-    procedure RulesFollowRoot;
-    /// <summary>Einzelne Regel (Meldung, Schlüssel, Treffer) wie die Root.</summary>
+    procedure RulesFollowInternals;
+    /// <summary>Einzelne Regel (Meldung, Schlüssel, Treffer) wie die Internals.</summary>
     [Test]
-    procedure RuleFollowsRoot;
+    procedure RuleFollowsInternals;
     /// <summary>Ignorierliste: Laden, Speichern, Klassen, Orte und Meldungsregeln wie TAtlasDebugIgnoreList.</summary>
     [Test]
-    procedure IgnoreListFollowsRoot;
-    /// <summary>Verlauf und Text einer Exception (Schlüssel, Ort, Thread, Kopie, Filter) wie die Root.</summary>
+    procedure IgnoreListFollowsInternals;
+    /// <summary>Verlauf und Text einer Exception (Schlüssel, Ort, Thread, Kopie, Filter) wie die Internals.</summary>
     [Test]
-    procedure ExceptionTextFollowsRoot;
+    procedure ExceptionTextFollowsInternals;
     /// <summary>Dialog der IDE erkennen und schließen wie TAtlasDebugExceptionDialog und der Ablauf dazu.</summary>
     [Test]
-    procedure DialogFollowsRoot;
+    procedure DialogFollowsInternals;
     /// <summary>Erfassung beim Halt (Klasse, Rahmen, Fortsetzen, Zustand) wie TAtlasDebugCapture.</summary>
     [Test]
-    procedure CaptureFollowsRoot;
-    /// <summary>Leiste: Modus, Fortsetzen, Info, Warten, Tasten und bekannte Fehler wie die Root.</summary>
+    procedure CaptureFollowsInternals;
+    /// <summary>Leiste: Modus, Fortsetzen, Info, Warten, Tasten und bekannte Fehler wie die Internals.</summary>
     [Test]
-    procedure BarFollowsRoot;
+    procedure BarFollowsInternals;
   end;
 
 implementation
@@ -65,7 +65,7 @@ uses
   Atlas.IDE.Debugger.Debug.Providers.Exceptions,
   Atlas.IDE.Debugger.Debug.Providers.ExceptionBar;
 
-procedure TAtlasDebugCompositionExceptionsTests.Setup;
+procedure TAtlasDebugProvidersExceptionsTests.Setup;
 begin
   FFolder := '';
   FException := TAtlasDebugException.Create(EncodeDate(2026, 5, 4), 'EConvertError', '''x'' ist kein Integer', 7,
@@ -78,21 +78,21 @@ begin
   FException.Frames[1].Own := True;
 end;
 
-procedure TAtlasDebugCompositionExceptionsTests.TearDown;
+procedure TAtlasDebugProvidersExceptionsTests.TearDown;
 begin
   TTestTempFolder.Remove(FFolder);
   FFolder := '';
   FException := Default(TAtlasDebugException);
 end;
 
-procedure TAtlasDebugCompositionExceptionsTests.RulesFollowRoot;
+procedure TAtlasDebugProvidersExceptionsTests.RulesFollowInternals;
 var
-  mLogic: TAtlasDebugExceptionRulesLogic;
+  mLogic: IAtlasDebugExceptionRulesLogic;
   mRules, mProject: TAtlasExceptionRuleList;
   mError: string;
   mFacts: TAtlasExceptionFacts;
 begin
-  mLogic := ExceptionRulesLogic;
+  mLogic := TAtlasDebugExceptionRulesLogic.Create;
   Assert.AreEqual(TAtlasExceptionRules.SuggestPattern('Datei C:\a.txt fehlt'),
     mLogic.SuggestPattern('Datei C:\a.txt fehlt'));
   Assert.IsTrue(mLogic.ValidPattern('ab.*', True, mError));
@@ -124,13 +124,13 @@ begin
   Assert.AreEqual(0, Integer(Length(mLogic.ParseRules(nil))));
 end;
 
-procedure TAtlasDebugCompositionExceptionsTests.RuleFollowsRoot;
+procedure TAtlasDebugProvidersExceptionsTests.RuleFollowsInternals;
 var
-  mLogic: TAtlasDebugExceptionRulesLogic;
+  mLogic: IAtlasDebugExceptionRulesLogic;
   mRules: TAtlasExceptionRuleList;
   mRule: TAtlasExceptionRule;
 begin
-  mLogic := ExceptionRulesLogic;
+  mLogic := TAtlasDebugExceptionRulesLogic.Create;
   mRule := TAtlasExceptionRule.Create('EConvertError', 'kein', TAtlasMessageMatch.Matches,
     TAtlasExceptionAction.Continue);
   mRules := nil;
@@ -144,12 +144,12 @@ begin
   Assert.IsFalse(mLogic.RuleMatches(mRule, TAtlasExceptionFacts.Create('EConvertError', 'leer', '')));
 end;
 
-procedure TAtlasDebugCompositionExceptionsTests.IgnoreListFollowsRoot;
+procedure TAtlasDebugProvidersExceptionsTests.IgnoreListFollowsInternals;
 var
-  mLogic: TAtlasDebugExceptionRulesLogic;
+  mLogic: IAtlasDebugExceptionRulesLogic;
   mList: TAtlasDebugIgnoreList;
 begin
-  mLogic := ExceptionRulesLogic;
+  mLogic := TAtlasDebugExceptionRulesLogic.Create;
   FFolder := TPath.Combine(TPath.GetTempPath, 'AtlasCompositionIgnore' + IntToStr(Random(1000000)));
   ForceDirectories(FFolder);
   mList := mLogic.LoadIgnoreList(FFolder);
@@ -171,13 +171,13 @@ begin
   Assert.IsFalse(mLogic.RemoveIgnoredClass(mList, 'EAbort'));
 end;
 
-procedure TAtlasDebugCompositionExceptionsTests.ExceptionTextFollowsRoot;
+procedure TAtlasDebugProvidersExceptionsTests.ExceptionTextFollowsInternals;
 var
-  mLogic: TAtlasDebugExceptionsLogic;
+  mLogic: IAtlasDebugExceptionsLogic;
   mHistory: IAtlasDebugExceptionHistory;
   mClass, mMessage: string;
 begin
-  mLogic := ExceptionsLogic;
+  mLogic := TAtlasDebugExceptionsLogic.Create;
   mHistory := mLogic.NewHistory();
   Assert.AreEqual(0, mHistory.Add(FException));
   Assert.AreEqual(1, mHistory.Count);
@@ -195,13 +195,13 @@ begin
   Assert.IsFalse(mLogic.ParseStatus('Prozess beendet', mClass, mMessage));
 end;
 
-procedure TAtlasDebugCompositionExceptionsTests.DialogFollowsRoot;
+procedure TAtlasDebugProvidersExceptionsTests.DialogFollowsInternals;
 var
-  mLogic: TAtlasDebugExceptionsLogic;
+  mLogic: IAtlasDebugExceptionsLogic;
   mExpected, mActual: TAtlasDebugDialogScan;
   mTexts, mButtons: TArray<string>;
 begin
-  mLogic := ExceptionsLogic;
+  mLogic := TAtlasDebugExceptionsLogic.Create;
   mTexts := ['Im Projekt App.exe ist eine Exception der Klasse EConvertError mit der Meldung ''kein Wert'' ' +
     'aufgetreten.'];
   mButtons := ['&Anhalten', '&Fortsetzen', 'Hilfe'];
@@ -226,13 +226,13 @@ begin
   Assert.IsFalse(mLogic.CanClick(False, 1, 3));
 end;
 
-procedure TAtlasDebugCompositionExceptionsTests.CaptureFollowsRoot;
+procedure TAtlasDebugProvidersExceptionsTests.CaptureFollowsInternals;
 var
-  mLogic: TAtlasDebugExceptionsLogic;
+  mLogic: IAtlasDebugExceptionsLogic;
   mExpected, mActual: TAtlasDebugException;
   mState: TAtlasDebugCaptureState;
 begin
-  mLogic := ExceptionsLogic;
+  mLogic := TAtlasDebugExceptionsLogic.Create;
   Assert.AreEqual('EAbort', mLogic.ClassOrFallback('EAbort', False, 'Fehler', 'unbekannt'));
   Assert.AreEqual(TAtlasDebugCapture.ClassOrFallback('', True, 'Fehler', 'unbekannt'),
     mLogic.ClassOrFallback('', True, 'Fehler', 'unbekannt'));
@@ -262,14 +262,14 @@ begin
   Assert.AreEqual(1, mState.Retries);
 end;
 
-procedure TAtlasDebugCompositionExceptionsTests.BarFollowsRoot;
+procedure TAtlasDebugProvidersExceptionsTests.BarFollowsInternals;
 var
-  mLogic: TAtlasDebugExceptionBarLogic;
+  mLogic: IAtlasDebugExceptionBarLogic;
   mResult: TAtlasKnownErrorsResult;
   mAction: TAtlasKnownErrorAction;
   mQuiet, mExpectedQuiet: Integer;
 begin
-  mLogic := ExceptionBarLogic;
+  mLogic := TAtlasDebugExceptionBarLogic.Create;
   mResult := Default(TAtlasKnownErrorsResult);
   mResult.State := TAtlasKnownErrorsState.Done;
   mResult.CanComment := True;
@@ -311,6 +311,6 @@ begin
 end;
 
 initialization
-  TDUnitX.RegisterTestFixture(TAtlasDebugCompositionExceptionsTests);
+  TDUnitX.RegisterTestFixture(TAtlasDebugProvidersExceptionsTests);
 
 end.

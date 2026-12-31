@@ -104,8 +104,8 @@ type
 const
   /// <summary>So viele Wörter darf der Kopf einer for-Schleife bis do haben.</summary>
   cMaxForHeadWords = 64;
-  cBlockWords: array[TBlockWord] of string = ('procedure', 'function', 'begin', 'try', 'record', 'case', 'asm', 'finally',
-    'except', 'end');
+  cBlockWords: array[TBlockWord] of string = ('procedure', 'function', 'begin', 'try', 'record', 'case', 'asm',
+    'finally', 'except', 'end');
 
 /// <summary>Wörter der Zeilen ab AFirst mit ihrer Zeile.</summary>
 function Flatten(const ALines: TArray<TArray<string>>; AFirst: Integer): TArray<TAtlasNextStatementWord>;

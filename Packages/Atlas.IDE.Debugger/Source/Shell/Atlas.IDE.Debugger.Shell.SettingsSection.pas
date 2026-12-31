@@ -80,7 +80,8 @@ uses
   Atlas.Plugin.Settings.DataBreakClasses,
   Atlas.Plugin.Settings.Values.Debug,
   Atlas.Plugin.Settings.FolderList,
-  Atlas.IDE.Debugger.Debug.Internals.EventLog,
+  Atlas.IDE.Debugger.Debug.Contract.EventLog,
+  Atlas.IDE.Debugger.Debug.Providers.EventLog,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Debugger.Debug.Hosting.LeaksTexts,
   Atlas.IDE.Debugger.Debug.Hosting.DataSetTableTexts,
@@ -155,6 +156,7 @@ end;
 
 procedure TAtlasDebugSettingsSection.Save(const AValues: IAtlasSettingsValues);
 var
+  mEventLog: IAtlasDebugEventLogLogic;
   mVisualizerKind: TAtlasVisualizerKind;
   mStepFilterKind: TStepFilterKind;
   mVisualizerKinds: TAtlasVisualizerKinds;
@@ -192,7 +194,8 @@ begin
   AValues.WriteString(cDataBreaksClassesKey,
     TAtlasDataBreakSettings.NormalizeClasses(AValues.ReadString(cDataBreaksClassesKey)));
   AValues.WriteString(cOwnCodeFoldersKey, TAtlasFolderList.Text(AValues.ReadString(cOwnCodeFoldersKey)));
-  AValues.WriteString(cEventLogColorsKey, TAtlasEventColors.Normalize(AValues.ReadString(cEventLogColorsKey)));
+  mEventLog := TAtlasDebugEventLogLogic.Create;
+  AValues.WriteString(cEventLogColorsKey, mEventLog.EventColorsNormalize(AValues.ReadString(cEventLogColorsKey)));
 end;
 
 procedure TAtlasDebugSettingsSection.Close;

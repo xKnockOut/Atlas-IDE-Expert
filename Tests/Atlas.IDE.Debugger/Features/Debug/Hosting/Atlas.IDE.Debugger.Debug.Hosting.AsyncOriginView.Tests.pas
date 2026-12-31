@@ -90,7 +90,8 @@ end;
 procedure TAtlasAsyncOriginTextsTests.EnglishTitle;
 begin
   TAtlasStrings.Language := TAtlasLanguage.English;
-  Assert.AreEqual('Queued with TTask.Run from thread 7', TAtlasAsyncOriginTexts.Title(Entry(7), TAtlasAsyncKind.TaskRun));
+  Assert.AreEqual('Queued with TTask.Run from thread 7', TAtlasAsyncOriginTexts.Title(Entry(7),
+    TAtlasAsyncKind.TaskRun));
 end;
 
 procedure TAtlasAsyncOriginTextsTests.NoneTextNamesKind;

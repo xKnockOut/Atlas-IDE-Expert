@@ -1,7 +1,7 @@
-﻿unit Atlas.IDE.Debugger.Debug.Composition.Watches.Tests;
+﻿unit Atlas.IDE.Debugger.Debug.Providers.Watches.Tests;
 
 // Tests der Composition für Daten-, Objekt-, Datenzugriffs- und Ereignishaltepunkte (#3990): Die Logik, die das
-// Hosting bekommt, ruft die passende Root-Funktion; gleich gebaute Felder (Ausdrücke, Bedingungen) liefern
+// Hosting bekommt, ruft die passende Funktion der Internals; gleich gebaute Felder (Ausdrücke, Bedingungen) liefern
 // unterschiedliche Ergebnisse.
 
 interface
@@ -12,23 +12,23 @@ uses
 type
   [TestFixture]
   [Category('Atlas.IDE.Debugger')]
-  TAtlasDebugCompositionWatchesTests = class
+  TAtlasDebugProvidersWatchesTests = class
   public
     /// <summary>Datenhaltepunkt: Ausdrücke, Größe, Plan, Art und Wert wie TAtlasDataBreakpoint.</summary>
     [Test]
-    procedure DataBreakpointFollowsRoot;
+    procedure DataBreakpointFollowsInternals;
     /// <summary>Objekthaltepunkt: Adresse, Bedingungen, Self und Felder wie TAtlasInstanceBreakpoint.</summary>
     [Test]
-    procedure InstanceBreakpointFollowsRoot;
+    procedure InstanceBreakpointFollowsInternals;
     /// <summary>Datenzugriffe: Abfrage, Antwort, Zählen, Ort, Texte und Urteil wie TAtlasDataBreak.</summary>
     [Test]
-    procedure DataBreakFollowsRoot;
+    procedure DataBreakFollowsInternals;
     /// <summary>Ereignisse: Abfrage, Antwort, Handler, Formulare und Ablauf wie TAtlasEventBreak.</summary>
     [Test]
-    procedure EventBreakFollowsRoot;
+    procedure EventBreakFollowsInternals;
     /// <summary>Ablauf beim Scharfschalten der Ereignishaltepunkte wie TAtlasEventBreakWatch.</summary>
     [Test]
-    procedure EventWatchFollowsRoot;
+    procedure EventWatchFollowsInternals;
   end;
 
 implementation
@@ -59,13 +59,13 @@ begin
   Result := False;
 end;
 
-procedure TAtlasDebugCompositionWatchesTests.DataBreakpointFollowsRoot;
+procedure TAtlasDebugProvidersWatchesTests.DataBreakpointFollowsInternals;
 var
-  mLogic: TAtlasDataBreakpointLogic;
+  mLogic: IAtlasDataBreakpointLogic;
   mSize: Integer;
   mOld, mNew: TBytes;
 begin
-  mLogic := DataBreakpointLogic;
+  mLogic := TAtlasDataBreakpointLogic.Create;
   Assert.AreEqual(TAtlasDataBreakpoint.ExpressionAt('  Kunde.Name := X;', 5),
     mLogic.ExpressionAt('  Kunde.Name := X;', 5));
   Assert.AreEqual(TAtlasDataBreakpoint.AddressExpression('Kunde.Name'), mLogic.AddressExpression('Kunde.Name'));
@@ -87,13 +87,13 @@ begin
   Assert.IsFalse(mLogic.Changed(mOld, Copy(mOld)));
 end;
 
-procedure TAtlasDebugCompositionWatchesTests.InstanceBreakpointFollowsRoot;
+procedure TAtlasDebugProvidersWatchesTests.InstanceBreakpointFollowsInternals;
 var
-  mLogic: TAtlasInstanceBreakpointLogic;
+  mLogic: IAtlasInstanceBreakpointLogic;
   mAddress: UInt64;
   mCondition: string;
 begin
-  mLogic := InstanceBreakpointLogic;
+  mLogic := TAtlasInstanceBreakpointLogic.Create;
   Assert.IsTrue(mLogic.TryParseAddress('$02A3F2C0', mAddress));
   Assert.AreEqual(UInt64($02A3F2C0), mAddress);
   Assert.IsFalse(mLogic.TryParseAddress('kein', mAddress));
@@ -114,15 +114,15 @@ begin
     Integer(Length(mLogic.FieldChoices('(FName: ''Meier''; FAlter: 3)'))));
 end;
 
-procedure TAtlasDebugCompositionWatchesTests.DataBreakFollowsRoot;
+procedure TAtlasDebugProvidersWatchesTests.DataBreakFollowsInternals;
 var
-  mLogic: TAtlasDataBreakLogic;
+  mLogic: IAtlasDataBreakLogic;
   mJson: TJSONValue;
   mAnswer: TAtlasDataAnswer;
   mSites: TArray<TAtlasDataSite>;
   mLocation: TAtlasDataLocation;
 begin
-  mLogic := DataBreakLogic;
+  mLogic := TAtlasDataBreakLogic.Create;
   Assert.AreEqual(TAtlasDataBreak.Arguments('file:///C:/P/App.dpr', nil),
     mLogic.Arguments('file:///C:/P/App.dpr', nil));
   mJson := TJsonRead.Parse('{"format":1,"sites":[],"unresolved":2}');
@@ -152,15 +152,15 @@ begin
     TAtlasDataBreakWatch.Judge(TAtlasDataChoice.Defaults, mSites, nil, mLocation, NoValue).Outcome);
 end;
 
-procedure TAtlasDebugCompositionWatchesTests.EventBreakFollowsRoot;
+procedure TAtlasDebugProvidersWatchesTests.EventBreakFollowsInternals;
 var
-  mLogic: TAtlasEventBreakLogic;
+  mLogic: IAtlasEventBreakLogic;
   mJson: TJSONValue;
   mAnswer: TAtlasEventAnswer;
   mHandlers: TArray<TAtlasEventHandler>;
   mLocation: TAtlasEventLocation;
 begin
-  mLogic := EventBreakLogic;
+  mLogic := TAtlasEventBreakLogic.Create;
   Assert.AreEqual(TAtlasEventBreak.Arguments('file:///C:/P/App.dpr'), mLogic.Arguments('file:///C:/P/App.dpr'));
   mJson := TJsonRead.Parse('{"format":1,"handlers":[],"unresolved":0}');
   try
@@ -190,13 +190,13 @@ begin
   Assert.AreNotEqual(mLogic.FormClassExpression(2), mLogic.FormVisibleExpression(2));
 end;
 
-procedure TAtlasDebugCompositionWatchesTests.EventWatchFollowsRoot;
+procedure TAtlasDebugProvidersWatchesTests.EventWatchFollowsInternals;
 var
-  mLogic: TAtlasEventBreakLogic;
+  mLogic: IAtlasEventBreakLogic;
   mCount: Integer;
   mLocation: TAtlasEventLocation;
 begin
-  mLogic := EventBreakLogic;
+  mLogic := TAtlasEventBreakLogic.Create;
   Assert.IsTrue(mLogic.ArmWay(TAtlasEventScope.AllForms, False) =
     TAtlasEventBreakWatch.ArmWay(TAtlasEventScope.AllForms, False));
   Assert.IsTrue(mLogic.ArmWay(TAtlasEventScope.VisibleForms, False) =
@@ -219,6 +219,6 @@ begin
 end;
 
 initialization
-  TDUnitX.RegisterTestFixture(TAtlasDebugCompositionWatchesTests);
+  TDUnitX.RegisterTestFixture(TAtlasDebugProvidersWatchesTests);
 
 end.

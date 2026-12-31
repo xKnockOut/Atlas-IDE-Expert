@@ -1,8 +1,4 @@
-﻿/// <summary>Logik der verstrichenen Zeit für das Hosting: setzt die Logik aus der Root und nimmt sie beim Abmelden
-/// zurück.</summary>
-/// <remarks>
-/// Logik des Bereichs Elapsed für das Hosting (#3093): füllt TAtlasDebugElapsedLogic aus Root und legt sie in
-/// TAtlasDebugElapsedSlot ab (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+﻿/// <summary>Logik der verstrichenen Zeit für das Hosting, umgesetzt mit den Internals des Features (#3093).</summary>
 unit Atlas.IDE.Debugger.Debug.Providers.Elapsed;
 
 interface
@@ -10,41 +6,31 @@ interface
 uses
   Atlas.IDE.Debugger.Debug.Contract.Elapsed;
 
-/// <summary>Logik aus Root.</summary>
-function ElapsedLogic: TAtlasDebugElapsedLogic;
-/// <summary>Logik für das Hosting setzen.</summary>
-procedure UseElapsedLogic;
-/// <summary>Logik zurücknehmen.</summary>
-procedure ReleaseElapsedLogic;
+type
+  /// <summary>Setzt IAtlasDebugElapsedLogic um.</summary>
+  TAtlasDebugElapsedLogic = class(TInterfacedObject, IAtlasDebugElapsedLogic)
+  public
+    /// <inheritdoc/>
+    function NewElapsed: IAtlasElapsed;
+    /// <inheritdoc/>
+    function ElapsedHistoryLine(const AEntry: TAtlasElapsedEntry): string;
+  end;
 
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Hosting.StopsLogic,
   Atlas.IDE.Debugger.Debug.Internals.Elapsed;
 
-function ElapsedLogic: TAtlasDebugElapsedLogic;
+{ TAtlasDebugElapsedLogic }
+
+function TAtlasDebugElapsedLogic.NewElapsed: IAtlasElapsed;
 begin
-  Result.NewElapsed :=
-    function: IAtlasElapsed
-    begin
-      Result := TAtlasElapsed.Create;
-    end;
-  Result.ElapsedHistoryLine :=
-    function(const AEntry: TAtlasElapsedEntry): string
-    begin
-      Result := TAtlasElapsed.HistoryLine(AEntry);
-    end;
+  Result := TAtlasElapsed.Create;
 end;
 
-procedure UseElapsedLogic;
+function TAtlasDebugElapsedLogic.ElapsedHistoryLine(const AEntry: TAtlasElapsedEntry): string;
 begin
-  TAtlasDebugElapsedSlot.Use(ElapsedLogic);
-end;
-
-procedure ReleaseElapsedLogic;
-begin
-  TAtlasDebugElapsedSlot.Release;
+  Result := TAtlasElapsed.HistoryLine(AEntry);
 end;
 
 end.

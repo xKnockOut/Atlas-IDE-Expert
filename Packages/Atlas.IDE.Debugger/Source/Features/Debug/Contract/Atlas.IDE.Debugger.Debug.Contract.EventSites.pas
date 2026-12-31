@@ -69,13 +69,11 @@ type
     procedure Clear;
   end;
 
-  /// <summary>Neuer, leerer Zwischenspeicher.</summary>
-  TAtlasEventSitesFactory = reference to function: IAtlasEventSites;
-
   /// <summary>Logik der Ausgabestellen für das Hosting.</summary>
-  TAtlasDebugEventSitesLogic = record
+  IAtlasDebugEventSitesLogic = interface
+    ['{0494541E-6D5F-4F39-9E43-B162DC5FB3C6}']
     /// <summary>Neuer, leerer Zwischenspeicher (TAtlasEventSites).</summary>
-    NewEventSites: TAtlasEventSitesFactory;
+    function NewEventSites: IAtlasEventSites;
   end;
 
 const

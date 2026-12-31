@@ -17,13 +17,17 @@ procedure ProvideSettings(const AScope: IAtlasModuleScope);
 implementation
 
 uses
+  Atlas.IDE.Debugger.Debug.Contract.Visualizers,
   Atlas.IDE.Debugger.Debug.Hosting.Settings,
-  Atlas.IDE.Debugger.Debug.Internals.Settings,
+  Atlas.IDE.Debugger.Debug.Providers.Visualizers,
   Atlas.IDE.Debugger.Shell.SettingsSection;
 
 procedure ProvideSettings(const AScope: IAtlasModuleScope);
+var
+  mVisualizers: IAtlasDebugVisualizersLogic;
 begin
-  AScope.Own(TAtlasVisualizerCoreSettings.AddRule);
+  mVisualizers := TAtlasDebugVisualizersLogic.Create;
+  AScope.Own(mVisualizers.AddSettingsRule);
   AScope.Own(TAtlasDebuggerSettings.AddRule);
   TAtlasDebugSettingsSection.ProvideIn(AScope);
 end;

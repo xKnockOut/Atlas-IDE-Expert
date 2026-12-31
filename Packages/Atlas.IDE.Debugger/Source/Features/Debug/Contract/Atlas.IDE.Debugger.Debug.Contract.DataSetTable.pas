@@ -2,8 +2,8 @@
 /// Hosting.</summary>
 /// <remarks>
 /// Datenmenge als Tabelle (#3024) als Vertrag zwischen Logik und Hosting (#3093): Wege, Zustand der Datenmenge,
-/// Zeilen, Zellen und IAtlasDataSetReader. Umgesetzt in Atlas.IDE.Debugger.Debug.Internals.DataSetTable; das Hosting erreicht
-/// diese Logik über TAtlasDebugDataSetTableLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+/// Zeilen, Zellen und IAtlasDataSetReader. Umgesetzt in Atlas.IDE.Debugger.Debug.Internals.DataSetTable; das Hosting
+/// erreicht diese Logik über IAtlasDebugDataSetTableLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.DataSetTable;
 
 interface
@@ -98,39 +98,30 @@ type
     property AtEnd: Boolean read GetAtEnd;
   end;
 
-  /// <summary>Datenmenge AExpression untersuchen.</summary>
-  TAtlasDataSetProbe = reference to function(const AExpression: string;
-    const AContext: TAtlasVisualizerContext): TAtlasDataSetInfo;
-  /// <summary>Weg für eine Seite: Hilfs-Unit, sonst Cursor (wenn erlaubt und AConsented bzw. Always), sonst nur
-  /// der aktuelle Datensatz.</summary>
-  TAtlasDataSetWayFor = reference to function(const AInfo: TAtlasDataSetInfo; AMove: TAtlasDataSetMoveCursor;
-    AConsented: Boolean): TAtlasDataSetWay;
-  /// <summary>Cursor auf ARecNo setzen (MoveBy); False mit Meldung.</summary>
-  TAtlasDataSetMoveTo = reference to function(const AExpression: string; const AInfo: TAtlasDataSetInfo;
-    ARecNo: Int64; const AContext: TAtlasVisualizerContext; out AMessage: string): Boolean;
-  /// <summary>Feld einer Zelle setzen: über die Hilfs-Unit, sonst über den Cursor. False mit Meldung.</summary>
-  TAtlasDataSetEditCell = reference to function(const AExpression: string; const AInfo: TAtlasDataSetInfo;
-    const ACell: TAtlasDataSetCell; const AContext: TAtlasVisualizerContext; const AModify: TAtlasDataSetModify;
-    out AMessage: string): Boolean;
-  /// <summary>Zeilen ARows mit den Spalten ANames als CSV bzw. JSON.</summary>
-  TAtlasDataSetExport = reference to function(const ANames: TArray<string>;
-    const ARows: TArray<TAtlasDataSetRow>): string;
-  /// <summary>Wert von debug.evaluateWindow.dataSetTable.moveCursor; Unbekanntes gilt als Ask.</summary>
-  TAtlasDataSetMoveCursorOf = reference to function(const AName: string): TAtlasDataSetMoveCursor;
-  /// <summary>Leser einer Seite ab Datensatz AFirst (ab 1) mit höchstens ACount Zeilen.</summary>
-  TAtlasDataSetReaderFactory = reference to function(const AExpression: string; const AInfo: TAtlasDataSetInfo;
-    AWay: TAtlasDataSetWay; AFirst: Int64; ACount: Integer): IAtlasDataSetReader;
-
   /// <summary>Logik der Datenmenge als Tabelle für das Hosting.</summary>
-  TAtlasDebugDataSetTableLogic = record
-    Probe: TAtlasDataSetProbe;
-    WayFor: TAtlasDataSetWayFor;
-    MoveTo: TAtlasDataSetMoveTo;
-    EditCell: TAtlasDataSetEditCell;
-    ToCsv: TAtlasDataSetExport;
-    ToJson: TAtlasDataSetExport;
-    MoveCursorOf: TAtlasDataSetMoveCursorOf;
-    NewReader: TAtlasDataSetReaderFactory;
+  IAtlasDebugDataSetTableLogic = interface
+    ['{93DF242A-294A-4DA3-B9A5-1BA76F35A648}']
+    /// <summary>Datenmenge AExpression untersuchen.</summary>
+    function Probe(const AExpression: string; const AContext: TAtlasVisualizerContext): TAtlasDataSetInfo;
+    /// <summary>Weg für eine Seite: Hilfs-Unit, sonst Cursor (wenn erlaubt und AConsented bzw. Always), sonst nur
+    /// der aktuelle Datensatz.</summary>
+    function WayFor(const AInfo: TAtlasDataSetInfo; AMove: TAtlasDataSetMoveCursor;
+      AConsented: Boolean): TAtlasDataSetWay;
+    /// <summary>Cursor auf ARecNo setzen (MoveBy); False mit Meldung.</summary>
+    function MoveTo(const AExpression: string; const AInfo: TAtlasDataSetInfo; ARecNo: Int64;
+      const AContext: TAtlasVisualizerContext; out AMessage: string): Boolean;
+    /// <summary>Feld einer Zelle setzen: über die Hilfs-Unit, sonst über den Cursor. False mit Meldung.</summary>
+    function EditCell(const AExpression: string; const AInfo: TAtlasDataSetInfo; const ACell: TAtlasDataSetCell;
+      const AContext: TAtlasVisualizerContext; const AModify: TAtlasDataSetModify; out AMessage: string): Boolean;
+    /// <summary>Zeilen ARows mit den Spalten ANames als CSV bzw. JSON.</summary>
+    function ToCsv(const ANames: TArray<string>; const ARows: TArray<TAtlasDataSetRow>): string;
+    /// <summary>Zeilen ARows mit den Spalten ANames als CSV bzw. JSON.</summary>
+    function ToJson(const ANames: TArray<string>; const ARows: TArray<TAtlasDataSetRow>): string;
+    /// <summary>Wert von debug.evaluateWindow.dataSetTable.moveCursor; Unbekanntes gilt als Ask.</summary>
+    function MoveCursorOf(const AName: string): TAtlasDataSetMoveCursor;
+    /// <summary>Leser einer Seite ab Datensatz AFirst (ab 1) mit höchstens ACount Zeilen.</summary>
+    function NewReader(const AExpression: string; const AInfo: TAtlasDataSetInfo; AWay: TAtlasDataSetWay;
+      AFirst: Int64; ACount: Integer): IAtlasDataSetReader;
   end;
 
 implementation

@@ -175,7 +175,8 @@ begin
   Assert.AreEqual<Int64>(4294967295, mValue, 'ohne Vorzeichen');
   Assert.IsTrue(TAtlasDataBreakpoint.TryReadInteger(TBytes.Create($FE, $FF), True, mValue));
   Assert.AreEqual<Int64>(-2, mValue);
-  Assert.IsTrue(TAtlasDataBreakpoint.TryReadInteger(TBytes.Create($FF, $FF, $FF, $FF, $FF, $FF, $FF, $FF), True, mValue));
+  Assert.IsTrue(TAtlasDataBreakpoint.TryReadInteger(TBytes.Create($FF, $FF, $FF, $FF, $FF, $FF, $FF, $FF), True,
+    mValue));
   Assert.AreEqual<Int64>(-1, mValue, 'acht Byte');
   Assert.IsFalse(TAtlasDataBreakpoint.TryReadInteger(nil, True, mValue));
   Assert.IsFalse(TAtlasDataBreakpoint.TryReadInteger(TBytes.Create(1, 2, 3, 4, 5, 6, 7, 8, 9), True, mValue));
@@ -214,7 +215,8 @@ begin
   Assert.AreEqual('False', TAtlasDataBreakpoint.ValueText(TAtlasDataValueKind.Boolean, TBytes.Create(0)));
   Assert.AreEqual('True', TAtlasDataBreakpoint.ValueText(TAtlasDataValueKind.Boolean, TBytes.Create(2)));
   Assert.AreEqual('', TAtlasDataBreakpoint.ValueText(TAtlasDataValueKind.Text, TBytes.Create(0, $10, 0, 0)));
-  Assert.AreEqual('$00 00 60 40', TAtlasDataBreakpoint.ValueText(TAtlasDataValueKind.Raw, TBytes.Create(0, 0, $60, $40)));
+  Assert.AreEqual('$00 00 60 40', TAtlasDataBreakpoint.ValueText(TAtlasDataValueKind.Raw, TBytes.Create(0, 0, $60,
+    $40)));
   Assert.AreEqual('', TAtlasDataBreakpoint.HexText(nil));
 end;
 

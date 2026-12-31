@@ -1,8 +1,8 @@
-﻿unit Atlas.IDE.Debugger.Debug.Composition.Output.Tests;
+﻿unit Atlas.IDE.Debugger.Debug.Providers.Output.Tests;
 
 // Tests der Composition für Ausgaben des Programms (#3990): Konsole, Speicher, Neustart, Laufzeitbericht, Lecks,
 // Ereignisprotokoll, Debug-Notiz und „nicht verfügbar“ bekommen im Hosting eine Logik, die die passende
-// Root-Funktion ruft.
+// Funktion der Internals ruft.
 
 interface
 
@@ -12,23 +12,23 @@ uses
 type
   [TestFixture]
   [Category('Atlas.IDE.Debugger')]
-  TAtlasDebugCompositionOutputTests = class
+  TAtlasDebugProvidersOutputTests = class
   public
     /// <summary>Konsole: Puffer, Programmart, Startwahl, Exit-Code, Anhängen, Farben, Fundstellen.</summary>
     [Test]
-    procedure ConsoleFollowsRoot;
-    /// <summary>Speicher, Neustart und Laufzeitbericht wie die Root.</summary>
+    procedure ConsoleFollowsInternals;
+    /// <summary>Speicher, Neustart und Laufzeitbericht wie die Internals.</summary>
     [Test]
-    procedure MemoryRestartReportFollowRoot;
-    /// <summary>Lecks: Erfassen, Verlauf, Zeilen und Texte wie die Root.</summary>
+    procedure MemoryRestartReportFollowInternals;
+    /// <summary>Lecks: Erfassen, Verlauf, Zeilen und Texte wie die Internals.</summary>
     [Test]
-    procedure LeaksFollowRoot;
-    /// <summary>Ereignisprotokoll: Einordnen, Farben, Sprünge, Symbole und Ablauf wie die Root.</summary>
+    procedure LeaksFollowInternals;
+    /// <summary>Ereignisprotokoll: Einordnen, Farben, Sprünge, Symbole und Ablauf wie die Internals.</summary>
     [Test]
-    procedure EventLogFollowsRoot;
-    /// <summary>Debug-Notiz und Erklärung „nicht verfügbar“ wie die Root.</summary>
+    procedure EventLogFollowsInternals;
+    /// <summary>Debug-Notiz und Erklärung „nicht verfügbar“ wie die Internals.</summary>
     [Test]
-    procedure NoteAndUnavailableFollowRoot;
+    procedure NoteAndUnavailableFollowInternals;
   end;
 
 implementation
@@ -72,12 +72,12 @@ uses
   Atlas.IDE.Debugger.Debug.Providers.Note,
   Atlas.IDE.Debugger.Debug.Providers.Unavailable;
 
-procedure TAtlasDebugCompositionOutputTests.ConsoleFollowsRoot;
+procedure TAtlasDebugProvidersOutputTests.ConsoleFollowsInternals;
 var
-  mLogic: TAtlasDebugConsoleLogic;
+  mLogic: IAtlasDebugConsoleLogic;
   mLocation, mExpected: TAtlasConsoleLocation;
 begin
-  mLogic := ConsoleLogic;
+  mLogic := TAtlasDebugConsoleLogic.Create;
   Assert.IsNotNull(mLogic.NewBuffer(65001, 100));
   Assert.IsTrue(mLogic.KindOfFile('C:\fehlt\App.exe') = TAtlasConsoleImage.KindOfFile('C:\fehlt\App.exe'));
   Assert.IsTrue(mLogic.Choose(Default(TAtlasConsoleLaunchFacts)) =
@@ -96,15 +96,15 @@ begin
   Assert.IsFalse(mLogic.FindLocation('nichts', mLocation));
 end;
 
-procedure TAtlasDebugCompositionOutputTests.MemoryRestartReportFollowRoot;
+procedure TAtlasDebugProvidersOutputTests.MemoryRestartReportFollowInternals;
 var
-  mMemory: TAtlasDebugMemoryLogic;
-  mRestart: TAtlasDebugRestartLogic;
-  mReport: TAtlasDebugRuntimeReportLogic;
+  mMemory: IAtlasDebugMemoryLogic;
+  mRestart: IAtlasDebugRestartLogic;
+  mReport: IAtlasDebugRuntimeReportLogic;
   mFormat: TFormatSettings;
   mRead: TAtlasRuntimeReport;
 begin
-  mMemory := MemoryLogic;
+  mMemory := TAtlasDebugMemoryLogic.Create;
   mFormat := TFormatSettings.Invariant;
   Assert.IsNotNull(mMemory.NewTimeline());
   Assert.AreEqual(TAtlasMemoryFormat.Bytes(5 * 1024 * 1024, mFormat), mMemory.Bytes(5 * 1024 * 1024, mFormat));
@@ -114,12 +114,12 @@ begin
     mMemory.Signed(TAtlasMemorySeries.Handles, 12, mFormat));
   Assert.AreNotEqual(mMemory.Value(TAtlasMemorySeries.Handles, 12, mFormat),
     mMemory.Signed(TAtlasMemorySeries.Handles, 12, mFormat));
-  mRestart := RestartLogic;
+  mRestart := TAtlasDebugRestartLogic.Create;
   Assert.IsNotNull(mRestart.NewRun(True, False));
   Assert.AreEqual(TAtlasRestartBreakpoints.KeyOf('C:\P\A.pas', 5), mRestart.KeyOf('C:\P\A.pas', 5));
   Assert.AreEqual(1, Integer(Length(mRestart.ToReenable(['a', 'b'], ['b', 'c']))));
   Assert.AreEqual('b', mRestart.ToReenable(['a', 'b'], ['b', 'c'])[0]);
-  mReport := RuntimeReportLogic;
+  mReport := TAtlasDebugRuntimeReportLogic.Create;
   Assert.AreEqual(TAtlasRuntimeReports.ArgumentsJson('App', 'x'), mReport.Arguments('App', 'x'));
   Assert.AreEqual(TAtlasRuntimeReports.ClearArgumentsJson('App'), mReport.ClearArguments('App'));
   Assert.AreNotEqual(mReport.Arguments('App', ''), mReport.ClearArguments('App'));
@@ -128,15 +128,15 @@ begin
   mReport.OpenIssue(nil, mRead, 0, Default(TAtlasRuntimeBuildState));
 end;
 
-procedure TAtlasDebugCompositionOutputTests.LeaksFollowRoot;
+procedure TAtlasDebugProvidersOutputTests.LeaksFollowInternals;
 var
-  mLogic: TAtlasDebugLeaksLogic;
+  mLogic: IAtlasDebugLeaksLogic;
   mBox, mLog: TAtlasLeakCapture;
   mHistory: TAtlasLeakHistory;
   mEntries: TArray<TAtlasLeakEntry>;
   mRow: TAtlasLeakRow;
 begin
-  mLogic := LeaksLogic;
+  mLogic := TAtlasDebugLeaksLogic.Create;
   Assert.IsFalse(mLogic.FromWindowTexts(['Hallo'], mBox));
   Assert.IsFalse(mLogic.FromLogFile('C:\P\App_MemoryManager_EventLog.txt', '', Now, Now, mLog));
   mBox := Default(TAtlasLeakCapture);
@@ -167,20 +167,21 @@ begin
   Assert.IsTrue(mLogic.CanOpen(mRow));
 end;
 
-procedure TAtlasDebugCompositionOutputTests.EventLogFollowsRoot;
+procedure TAtlasDebugProvidersOutputTests.EventLogFollowsInternals;
 var
-  mLogic: TAtlasDebugEventLogLogic;
+  mLogic: IAtlasDebugEventLogLogic;
   mText, mThread, mExpectedText, mExpectedThread, mOutput: string;
   mColor: Cardinal;
   mFound: TAtlasSymbol;
   mMerger: IAtlasLogpointMerger;
 begin
-  mLogic := EventLogLogic;
+  mLogic := TAtlasDebugEventLogLogic.Create;
   Assert.IsTrue(mLogic.EventClassify('Module Load: KERNEL32.dll', mText, mThread) =
     TAtlasEventLog.Classify('Module Load: KERNEL32.dll', mExpectedText, mExpectedThread));
   Assert.AreEqual(mExpectedText, mText);
   Assert.IsTrue(mLogic.EventColorOf(mLogic.EventColorsParse('Fehler=#FF0000'), 'Ein Fehler', mColor));
   Assert.IsFalse(mLogic.EventColorOf(mLogic.EventColorsParse('Fehler=#FF0000'), 'Alles gut', mColor));
+  Assert.AreEqual('Fehler=#FF0000', mLogic.EventColorsNormalize(' Fehler = #ff0000 ; ohne Farbe'));
   Assert.AreEqual(Default(TAtlasEventEntry).TimeText, mLogic.EventTimeText(Default(TAtlasEventEntry)));
   Assert.AreEqual(Default(TAtlasEventFilter).Valid, mLogic.EventFilterValid(Default(TAtlasEventFilter)));
   Assert.IsTrue(mLogic.EventJumpFind('C:\P\Kunden.pas(41)').Kind = TAtlasEventJump.Find('C:\P\Kunden.pas(41)').Kind);
@@ -198,20 +199,20 @@ begin
   Assert.IsTrue(mLogic.EventLogpointStep(mMerger, TAtlasEventKind.Output, 'x', mOutput) = TAtlasLogpointStep.Keep);
 end;
 
-procedure TAtlasDebugCompositionOutputTests.NoteAndUnavailableFollowRoot;
+procedure TAtlasDebugProvidersOutputTests.NoteAndUnavailableFollowInternals;
 var
-  mNote: TAtlasDebugNoteLogic;
-  mUnavailable: TAtlasDebugUnavailableLogic;
+  mNote: IAtlasDebugNoteLogic;
+  mUnavailable: IAtlasDebugUnavailableLogic;
   mValue: TAtlasDebugValue;
   mFix: TAtlasUnavailableFix;
 begin
-  mNote := NoteLogic;
+  mNote := TAtlasDebugNoteLogic.Create;
   Assert.AreEqual(TAtlasDebugNote.Markdown(Default(TAtlasDebugNoteData), Default(TAtlasDebugNoteTexts)),
     mNote.NoteMarkdown(Default(TAtlasDebugNoteData), Default(TAtlasDebugNoteTexts)));
   Assert.AreEqual(TAtlasDebugNote.FileName('notiz', EncodeDate(2026, 5, 4)),
     mNote.NoteFileName('notiz', EncodeDate(2026, 5, 4)));
   Assert.AreEqual(TAtlasDebugNote.HistoryText(nil, 3), mNote.NoteHistoryText(nil, 3));
-  mUnavailable := UnavailableLogic;
+  mUnavailable := TAtlasDebugUnavailableLogic.Create;
   Assert.IsTrue(TAtlasDebugUnavailable.Explain(Default(TAtlasUnavailableFacts)).Cause =
     mUnavailable.Explain(Default(TAtlasUnavailableFacts)).Cause);
   mValue := Default(TAtlasDebugValue);
@@ -226,6 +227,6 @@ begin
 end;
 
 initialization
-  TDUnitX.RegisterTestFixture(TAtlasDebugCompositionOutputTests);
+  TDUnitX.RegisterTestFixture(TAtlasDebugProvidersOutputTests);
 
 end.

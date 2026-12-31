@@ -1,8 +1,4 @@
-﻿/// <summary>Logik des Hover-Baums für das Hosting: setzt die Logik aus der Root und nimmt sie beim Abmelden
-/// zurück.</summary>
-/// <remarks>
-/// Logik des Hover-Baums für das Hosting (#3093): füllt TAtlasDebugHoverTreeLogic mit TAtlasValueChanges und
-/// TAtlasHoverTree (Root) und legt sie in TAtlasDebugHoverTreeSlot ab.</remarks>
+﻿/// <summary>Logik des Hover-Baums für das Hosting, umgesetzt mit den Internals des Features (#3093).</summary>
 unit Atlas.IDE.Debugger.Debug.Providers.HoverTree;
 
 interface
@@ -10,52 +6,46 @@ interface
 uses
   Atlas.IDE.Debugger.Debug.Contract.HoverTree;
 
-/// <summary>Logik des Hover-Baums aus Root.</summary>
-function HoverTreeLogic: TAtlasDebugHoverTreeLogic;
-/// <summary>Logik für das Hosting setzen.</summary>
-procedure UseHoverTreeLogic;
-/// <summary>Logik zurücknehmen.</summary>
-procedure ReleaseHoverTreeLogic;
+type
+  /// <summary>Setzt IAtlasDebugHoverTreeLogic um.</summary>
+  TAtlasDebugHoverTreeLogic = class(TInterfacedObject, IAtlasDebugHoverTreeLogic)
+  public
+    /// <inheritdoc/>
+    function NewChanges: IAtlasValueChanges;
+    /// <inheritdoc/>
+    function NewTree(const AChanges: IAtlasValueChanges): IAtlasHoverTree;
+    /// <inheritdoc/>
+    function CompletionParams(const AUri: string; ALine: Integer; const AExpression: string): string;
+    /// <inheritdoc/>
+    function PropertiesOf(const AAnswer: string): TArray<string>;
+  end;
 
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic,
   Atlas.IDE.Debugger.Debug.Internals.HoverTree;
 
-function HoverTreeLogic: TAtlasDebugHoverTreeLogic;
+{ TAtlasDebugHoverTreeLogic }
+
+function TAtlasDebugHoverTreeLogic.NewChanges: IAtlasValueChanges;
 begin
-  Result := Default(TAtlasDebugHoverTreeLogic);
-  Result.NewChanges :=
-    function: IAtlasValueChanges
-    begin
-      Result := TAtlasValueChanges.Create;
-    end;
-  Result.NewTree :=
-    function(const AChanges: IAtlasValueChanges): IAtlasHoverTree
-    begin
-      Result := TAtlasHoverTree.Create(AChanges);
-    end;
-  Result.CompletionParams :=
-    function(const AUri: string; ALine: Integer; const AExpression: string): string
-    begin
-      Result := TAtlasHoverTree.CompletionParams(AUri, ALine, AExpression);
-    end;
-  Result.PropertiesOf :=
-    function(const AAnswer: string): TArray<string>
-    begin
-      Result := TAtlasHoverTree.PropertiesOf(AAnswer);
-    end;
+  Result := TAtlasValueChanges.Create;
 end;
 
-procedure UseHoverTreeLogic;
+function TAtlasDebugHoverTreeLogic.NewTree(const AChanges: IAtlasValueChanges): IAtlasHoverTree;
 begin
-  TAtlasDebugHoverTreeSlot.Use(HoverTreeLogic);
+  Result := TAtlasHoverTree.Create(AChanges);
 end;
 
-procedure ReleaseHoverTreeLogic;
+function TAtlasDebugHoverTreeLogic.CompletionParams(const AUri: string; ALine: Integer;
+  const AExpression: string): string;
 begin
-  TAtlasDebugHoverTreeSlot.Release;
+  Result := TAtlasHoverTree.CompletionParams(AUri, ALine, AExpression);
+end;
+
+function TAtlasDebugHoverTreeLogic.PropertiesOf(const AAnswer: string): TArray<string>;
+begin
+  Result := TAtlasHoverTree.PropertiesOf(AAnswer);
 end;
 
 end.

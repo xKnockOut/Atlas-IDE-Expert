@@ -1,8 +1,4 @@
-﻿/// <summary>Logik von „Werte ändern“ für das Hosting: setzt die Logik aus der Root und nimmt sie beim Abmelden
-/// zurück.</summary>
-/// <remarks>
-/// Logik von „Werte ändern“ für das Hosting (#3093): füllt TAtlasDebugEditValueLogic mit TAtlasEditValue,
-/// TAtlasEditValueFlow und TAtlasEditChanges (Root) und legt sie in TAtlasDebugEditValueSlot ab.</remarks>
+﻿/// <summary>Logik von „Werte ändern“ für das Hosting, umgesetzt mit den Internals des Features (#3093).</summary>
 unit Atlas.IDE.Debugger.Debug.Providers.EditValue;
 
 interface
@@ -10,125 +6,131 @@ interface
 uses
   Atlas.IDE.Debugger.Debug.Contract.EditValue;
 
-/// <summary>Logik von „Werte ändern“ aus Root.</summary>
-function EditValueLogic: TAtlasDebugEditValueLogic;
-/// <summary>Logik für das Hosting setzen.</summary>
-procedure UseEditValueLogic;
-/// <summary>Logik zurücknehmen.</summary>
-procedure ReleaseEditValueLogic;
+type
+  /// <summary>Setzt IAtlasDebugEditValueLogic um.</summary>
+  TAtlasDebugEditValueLogic = class(TInterfacedObject, IAtlasDebugEditValueLogic)
+  public
+    /// <inheritdoc/>
+    function Arguments(const AUri: string; ALine: Integer; const AExpression: string): string;
+    /// <inheritdoc/>
+    function ReadAnswerText(const AText, AExpression: string): TAtlasEditInfo;
+    /// <inheritdoc/>
+    function Check(const AInfo: TAtlasEditInfo; const AInput: string): TAtlasEditCheck;
+    /// <inheritdoc/>
+    function SetItems(const AValue: string): TArray<string>;
+    /// <inheritdoc/>
+    function SetText(const AInfo: TAtlasEditInfo; const ANames: TArray<string>): string;
+    /// <inheritdoc/>
+    function Toggled(const AValue: string; out ANew: string): Boolean;
+    /// <inheritdoc/>
+    function ColorOf(const AValue: string; out AColor: Integer): Boolean;
+    /// <inheritdoc/>
+    function ColorText(AColor: Integer): string;
+    /// <inheritdoc/>
+    function SetterCall(const AInfo: TAtlasEditInfo; const AValue: string): string;
+    /// <inheritdoc/>
+    function OwnAction(AAction: Integer): Boolean;
+    /// <inheritdoc/>
+    function Current(ARequest, ACurrent: Integer; AStopped: Boolean): Boolean;
+    /// <inheritdoc/>
+    function Final(const ADirect, ANew: string; const ACheck: TAtlasEditCheck): string;
+    /// <inheritdoc/>
+    function Refused(const ADirect: string; const ACheck: TAtlasEditCheck): Boolean;
+    /// <inheritdoc/>
+    procedure ApplyUndo(var APlace: TAtlasEditPlace; const AChange: TAtlasEditChange);
+    /// <inheritdoc/>
+    function ChangeOf(const APlace: TAtlasEditPlace; const ANew, AOutcome: string): TAtlasEditChange;
+    /// <inheritdoc/>
+    function NewChanges: IAtlasEditChanges;
+  end;
 
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic,
   Atlas.IDE.Debugger.Debug.Internals.EditValue,
   Atlas.IDE.Debugger.Debug.Internals.EditValueFlow;
 
-/// <summary>Anfrage, Antwort und Prüfung der Eingabe.</summary>
-procedure FillInput(var ALogic: TAtlasDebugEditValueLogic);
+{ TAtlasDebugEditValueLogic }
+
+function TAtlasDebugEditValueLogic.Arguments(const AUri: string; ALine: Integer; const AExpression: string): string;
 begin
-  ALogic.Arguments :=
-    function(const AUri: string; ALine: Integer; const AExpression: string): string
-    begin
-      Result := TAtlasEditValue.Arguments(AUri, ALine, AExpression);
-    end;
-  ALogic.ReadAnswerText :=
-    function(const AText, AExpression: string): TAtlasEditInfo
-    begin
-      Result := TAtlasEditValue.ReadAnswerText(AText, AExpression);
-    end;
-  ALogic.Check :=
-    function(const AInfo: TAtlasEditInfo; const AInput: string): TAtlasEditCheck
-    begin
-      Result := TAtlasEditValue.Check(AInfo, AInput);
-    end;
-  ALogic.SetItems :=
-    function(const AValue: string): TArray<string>
-    begin
-      Result := TAtlasEditValue.SetItems(AValue);
-    end;
-  ALogic.SetText :=
-    function(const AInfo: TAtlasEditInfo; const ANames: TArray<string>): string
-    begin
-      Result := TAtlasEditValue.SetText(AInfo, ANames);
-    end;
-  ALogic.Toggled :=
-    function(const AValue: string; out ANew: string): Boolean
-    begin
-      Result := TAtlasEditValue.Toggled(AValue, ANew);
-    end;
-  ALogic.ColorOf :=
-    function(const AValue: string; out AColor: Integer): Boolean
-    begin
-      Result := TAtlasEditValue.ColorOf(AValue, AColor);
-    end;
-  ALogic.ColorText :=
-    function(AColor: Integer): string
-    begin
-      Result := TAtlasEditValue.ColorText(AColor);
-    end;
-  ALogic.SetterCall :=
-    function(const AInfo: TAtlasEditInfo; const AValue: string): string
-    begin
-      Result := TAtlasEditValue.SetterCall(AInfo, AValue);
-    end;
+  Result := TAtlasEditValue.Arguments(AUri, ALine, AExpression);
 end;
 
-/// <summary>Ablauf im Debug-Hover und gemerkte Änderungen.</summary>
-procedure FillFlow(var ALogic: TAtlasDebugEditValueLogic);
+function TAtlasDebugEditValueLogic.ReadAnswerText(const AText, AExpression: string): TAtlasEditInfo;
 begin
-  ALogic.OwnAction :=
-    function(AAction: Integer): Boolean
-    begin
-      Result := TAtlasEditValueFlow.OwnAction(AAction);
-    end;
-  ALogic.Current :=
-    function(ARequest, ACurrent: Integer; AStopped: Boolean): Boolean
-    begin
-      Result := TAtlasEditValueFlow.Current(ARequest, ACurrent, AStopped);
-    end;
-  ALogic.Final :=
-    function(const ADirect, ANew: string; const ACheck: TAtlasEditCheck): string
-    begin
-      Result := TAtlasEditValueFlow.Final(ADirect, ANew, ACheck);
-    end;
-  ALogic.Refused :=
-    function(const ADirect: string; const ACheck: TAtlasEditCheck): Boolean
-    begin
-      Result := TAtlasEditValueFlow.Refused(ADirect, ACheck);
-    end;
-  ALogic.ApplyUndo :=
-    procedure(var APlace: TAtlasEditPlace; const AChange: TAtlasEditChange)
-    begin
-      TAtlasEditValueFlow.ApplyUndo(APlace, AChange);
-    end;
-  ALogic.ChangeOf :=
-    function(const APlace: TAtlasEditPlace; const ANew, AOutcome: string): TAtlasEditChange
-    begin
-      Result := TAtlasEditValueFlow.ChangeOf(APlace, ANew, AOutcome);
-    end;
-  ALogic.NewChanges :=
-    function: IAtlasEditChanges
-    begin
-      Result := TAtlasEditChanges.Create;
-    end;
+  Result := TAtlasEditValue.ReadAnswerText(AText, AExpression);
 end;
 
-function EditValueLogic: TAtlasDebugEditValueLogic;
+function TAtlasDebugEditValueLogic.Check(const AInfo: TAtlasEditInfo; const AInput: string): TAtlasEditCheck;
 begin
-  Result := Default(TAtlasDebugEditValueLogic);
-  FillInput(Result);
-  FillFlow(Result);
+  Result := TAtlasEditValue.Check(AInfo, AInput);
 end;
 
-procedure UseEditValueLogic;
+function TAtlasDebugEditValueLogic.SetItems(const AValue: string): TArray<string>;
 begin
-  TAtlasDebugEditValueSlot.Use(EditValueLogic);
+  Result := TAtlasEditValue.SetItems(AValue);
 end;
 
-procedure ReleaseEditValueLogic;
+function TAtlasDebugEditValueLogic.SetText(const AInfo: TAtlasEditInfo; const ANames: TArray<string>): string;
 begin
-  TAtlasDebugEditValueSlot.Release;
+  Result := TAtlasEditValue.SetText(AInfo, ANames);
+end;
+
+function TAtlasDebugEditValueLogic.Toggled(const AValue: string; out ANew: string): Boolean;
+begin
+  Result := TAtlasEditValue.Toggled(AValue, ANew);
+end;
+
+function TAtlasDebugEditValueLogic.ColorOf(const AValue: string; out AColor: Integer): Boolean;
+begin
+  Result := TAtlasEditValue.ColorOf(AValue, AColor);
+end;
+
+function TAtlasDebugEditValueLogic.ColorText(AColor: Integer): string;
+begin
+  Result := TAtlasEditValue.ColorText(AColor);
+end;
+
+function TAtlasDebugEditValueLogic.SetterCall(const AInfo: TAtlasEditInfo; const AValue: string): string;
+begin
+  Result := TAtlasEditValue.SetterCall(AInfo, AValue);
+end;
+
+function TAtlasDebugEditValueLogic.OwnAction(AAction: Integer): Boolean;
+begin
+  Result := TAtlasEditValueFlow.OwnAction(AAction);
+end;
+
+function TAtlasDebugEditValueLogic.Current(ARequest, ACurrent: Integer; AStopped: Boolean): Boolean;
+begin
+  Result := TAtlasEditValueFlow.Current(ARequest, ACurrent, AStopped);
+end;
+
+function TAtlasDebugEditValueLogic.Final(const ADirect, ANew: string; const ACheck: TAtlasEditCheck): string;
+begin
+  Result := TAtlasEditValueFlow.Final(ADirect, ANew, ACheck);
+end;
+
+function TAtlasDebugEditValueLogic.Refused(const ADirect: string; const ACheck: TAtlasEditCheck): Boolean;
+begin
+  Result := TAtlasEditValueFlow.Refused(ADirect, ACheck);
+end;
+
+procedure TAtlasDebugEditValueLogic.ApplyUndo(var APlace: TAtlasEditPlace; const AChange: TAtlasEditChange);
+begin
+  TAtlasEditValueFlow.ApplyUndo(APlace, AChange);
+end;
+
+function TAtlasDebugEditValueLogic.ChangeOf(const APlace: TAtlasEditPlace;
+  const ANew, AOutcome: string): TAtlasEditChange;
+begin
+  Result := TAtlasEditValueFlow.ChangeOf(APlace, ANew, AOutcome);
+end;
+
+function TAtlasDebugEditValueLogic.NewChanges: IAtlasEditChanges;
+begin
+  Result := TAtlasEditChanges.Create;
 end;
 
 end.

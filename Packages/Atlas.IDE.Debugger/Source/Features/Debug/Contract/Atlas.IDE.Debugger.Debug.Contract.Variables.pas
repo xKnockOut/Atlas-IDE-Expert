@@ -3,8 +3,8 @@
 /// <remarks>
 /// Fenster „Variablen“ (#853) und an Klasse oder Unit gebundene Überwachungen (#2550) als Vertrag zwischen Logik und
 /// Hosting (#3093): Reiter, Antwort des Servers, Bindungen, die Suche (IAtlasVariableSearch) und die Ablage der
-/// Überwachungen (IAtlasWatchStore). Umgesetzt in Atlas.IDE.Debugger.Debug.Internals.Variables, .VariablesFlow, .WatchScopes und
-/// .WatchStore; das Hosting erreicht diese Logik über TAtlasDebugVariablesLogic
+/// Überwachungen (IAtlasWatchStore). Umgesetzt in Atlas.IDE.Debugger.Debug.Internals.Variables, .VariablesFlow,
+/// .WatchScopes und .WatchStore; das Hosting erreicht diese Logik über IAtlasDebugVariablesLogic
 /// (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.Variables;
 
@@ -166,40 +166,29 @@ type
     property Limit: Integer read GetLimit;
   end;
 
-  /// <summary>Argumente für cAtlasVariablesCommand als JSON-Text.</summary>
-  TAtlasVariablesArguments = reference to function(const AUri: string; ALine, APreviousLine: Integer): string;
-  /// <summary>Antwort von cAtlasVariablesCommand lesen; False bei leerem oder kaputtem Text.</summary>
-  TAtlasVariablesReadAnswer = reference to function(const AText: string; out AAnswer: TAtlasVariablesAnswer): Boolean;
-  /// <summary>Ort aus der Routine eines Rahmens („Unit.TKlasse.Methode“) und seiner Datei.</summary>
-  TAtlasWatchPlaceOf = reference to function(const ARoutine, AFileName: string): TAtlasWatchPlace;
-  /// <summary>Was der Reiter Überwachung zeigt.</summary>
-  TAtlasWatchArrangeFunc = reference to function(const AWatches: TAtlasScopedWatches; const APlace: TAtlasWatchPlace;
-    AEnabled, AShowHidden: Boolean): TAtlasWatchArrangement;
-  /// <summary>Text unten für einen Reiter.</summary>
-  TAtlasVariablesStatusOf = reference to function(const ASearch: IAtlasVariableSearch; ATab: TAtlasVariablesTab;
-    ACount: Integer; ASearchDone, AHasServer: Boolean): TAtlasVariablesStatus;
-  /// <summary>Zeile des vorigen Halts für den Server.</summary>
-  TAtlasVariablesPreviousLine = reference to function(const APreviousFile: string; APreviousLine: Integer;
-    const AFileName: string): Integer;
-  /// <summary>Taugt AExpression als neue Überwachung in AWatches?</summary>
-  TAtlasVariablesCanAddWatch = reference to function(const AWatches: IAtlasEvalList;
-    const AExpression: string): Boolean;
-  /// <summary>Neue, leere Suche.</summary>
-  TAtlasVariableSearchFactory = reference to function: IAtlasVariableSearch;
-  /// <summary>Neue, leere Ablage mit höchstens ALimit Ausdrücken je Projekt.</summary>
-  TAtlasWatchStoreFactory = reference to function(ALimit: Integer): IAtlasWatchStore;
-
   /// <summary>Logik des Fensters „Variablen“ für das Hosting.</summary>
-  TAtlasDebugVariablesLogic = record
-    Arguments: TAtlasVariablesArguments;
-    ReadAnswerText: TAtlasVariablesReadAnswer;
-    PlaceFromFrame: TAtlasWatchPlaceOf;
-    Arrange: TAtlasWatchArrangeFunc;
-    Status: TAtlasVariablesStatusOf;
-    PreviousLine: TAtlasVariablesPreviousLine;
-    CanAddWatch: TAtlasVariablesCanAddWatch;
-    NewSearch: TAtlasVariableSearchFactory;
-    NewWatchStore: TAtlasWatchStoreFactory;
+  IAtlasDebugVariablesLogic = interface
+    ['{B433F56E-F5EF-4C25-9721-C02DA9ED8DB2}']
+    /// <summary>Argumente für cAtlasVariablesCommand als JSON-Text.</summary>
+    function Arguments(const AUri: string; ALine, APreviousLine: Integer): string;
+    /// <summary>Antwort von cAtlasVariablesCommand lesen; False bei leerem oder kaputtem Text.</summary>
+    function ReadAnswerText(const AText: string; out AAnswer: TAtlasVariablesAnswer): Boolean;
+    /// <summary>Ort aus der Routine eines Rahmens („Unit.TKlasse.Methode“) und seiner Datei.</summary>
+    function PlaceFromFrame(const ARoutine, AFileName: string): TAtlasWatchPlace;
+    /// <summary>Was der Reiter Überwachung zeigt.</summary>
+    function Arrange(const AWatches: TAtlasScopedWatches; const APlace: TAtlasWatchPlace;
+      AEnabled, AShowHidden: Boolean): TAtlasWatchArrangement;
+    /// <summary>Text unten für einen Reiter.</summary>
+    function Status(const ASearch: IAtlasVariableSearch; ATab: TAtlasVariablesTab; ACount: Integer;
+      ASearchDone, AHasServer: Boolean): TAtlasVariablesStatus;
+    /// <summary>Zeile des vorigen Halts für den Server.</summary>
+    function PreviousLine(const APreviousFile: string; APreviousLine: Integer; const AFileName: string): Integer;
+    /// <summary>Taugt AExpression als neue Überwachung in AWatches?</summary>
+    function CanAddWatch(const AWatches: IAtlasEvalList; const AExpression: string): Boolean;
+    /// <summary>Neue, leere Suche.</summary>
+    function NewSearch: IAtlasVariableSearch;
+    /// <summary>Neue, leere Ablage mit höchstens ALimit Ausdrücken je Projekt.</summary>
+    function NewWatchStore(ALimit: Integer): IAtlasWatchStore;
   end;
 
 {$SCOPEDENUMS OFF}

@@ -1,6 +1,6 @@
 ﻿/// <summary>Haltepunkte auf Methoden als Datentypen, Verträge und Logik für das Hosting (#580, #3093).</summary>
-/// <remarks>Anfrage und Antwort rechnet Atlas.IDE.Debugger.Debug.Internals.MethodBreakpoints; das Hosting erreicht sie über
-/// TAtlasMethodBreakpointsLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+/// <remarks>Anfrage und Antwort rechnet Atlas.IDE.Debugger.Debug.Internals.MethodBreakpoints; das Hosting erreicht sie
+/// über IAtlasMethodBreakpointsLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.MethodBreakpoints;
 
 interface
@@ -97,45 +97,33 @@ type
     function ToText: string;
   end;
 
-  /// <summary>Antwort des Servers lesen; False bei fremdem Format.</summary>
-  TAtlasMethodReadAnswer = reference to function(AJson: TJSONValue; const AUriToPath: TAtlasUriToPath;
-    out AAnswer: TAtlasMethodAnswer): Boolean;
-  /// <summary>Treffer mit Quelltext, die AGroup noch nicht kennt.</summary>
-  TAtlasMethodNewHits = reference to function(const AGroup: TAtlasMethodGroup;
-    const AHits: TAtlasMethodHits): TAtlasMethodHits;
-  /// <summary>Nimmt die Schlüssel von AHits zu AGroup.Known dazu (ohne Doppelte).</summary>
-  TAtlasMethodLearn = reference to procedure(var AGroup: TAtlasMethodGroup; const AHits: TAtlasMethodHits);
-  /// <summary>Startmuster aus Ausdruck und Zeile unter dem Cursor.</summary>
-  TAtlasMethodStartPattern = reference to function(const AExpression, ALine: string): string;
-  /// <summary>Gehört ein Formular der IDE (Name, Klasse) zur Haltepunktliste?</summary>
-  TAtlasMethodIsBreakpointList = reference to function(const AName, AClassName: string): Boolean;
-  /// <summary>Gruppe beim Öffnen des Dialogs aus der letzten ALast und dem Muster AStart.</summary>
-  TAtlasMethodStartGroup = reference to function(const ALast: TAtlasMethodGroup;
-    const AStart: string): TAtlasMethodGroup;
-  /// <summary>Schon gesehene Treffer AKnown zu AGroup dazunehmen (ohne Doppelte).</summary>
-  TAtlasMethodMergeKnown = reference to procedure(var AGroup: TAtlasMethodGroup; const AKnown: TArray<string>);
-  /// <summary>Neuer Zustand beim Umschalten: alle ein, außer alle sind schon ein.</summary>
-  TAtlasMethodToggleTo = reference to function(const AEnabled: TArray<Boolean>): Boolean;
-  /// <summary>Namen neuer Treffer für die Meldung.</summary>
-  TAtlasMethodHitNames = reference to function(const AHits: TAtlasMethodHits): string;
-
   /// <summary>Logik der Methoden-Haltepunkte für das Hosting.</summary>
-  TAtlasMethodBreakpointsLogic = record
+  IAtlasMethodBreakpointsLogic = interface
+    ['{5ABFA18F-5394-4DE9-9E98-E93E60967942}']
     /// <summary>JSON-Argumente für cAtlasMethodBreakpointsCommand.</summary>
-    Arguments: TFunc<TAtlasMethodQuery, string>;
-    ReadAnswer: TAtlasMethodReadAnswer;
-    NewHits: TAtlasMethodNewHits;
-    Learn: TAtlasMethodLearn;
+    function Arguments(AValue: TAtlasMethodQuery): string;
+    /// <summary>Antwort des Servers lesen; False bei fremdem Format.</summary>
+    function ReadAnswer(AJson: TJSONValue; const AUriToPath: TAtlasUriToPath; out AAnswer: TAtlasMethodAnswer): Boolean;
+    /// <summary>Treffer mit Quelltext, die AGroup noch nicht kennt.</summary>
+    function NewHits(const AGroup: TAtlasMethodGroup; const AHits: TAtlasMethodHits): TAtlasMethodHits;
+    /// <summary>Nimmt die Schlüssel von AHits zu AGroup.Known dazu (ohne Doppelte).</summary>
+    procedure Learn(var AGroup: TAtlasMethodGroup; const AHits: TAtlasMethodHits);
     /// <summary>Name der Haltepunktgruppe in der IDE.</summary>
-    GroupName: TFunc<string, string>;
-    StartPattern: TAtlasMethodStartPattern;
-    IsBreakpointList: TAtlasMethodIsBreakpointList;
+    function GroupName(AValue: string): string;
+    /// <summary>Startmuster aus Ausdruck und Zeile unter dem Cursor.</summary>
+    function StartPattern(const AExpression, ALine: string): string;
+    /// <summary>Gehört ein Formular der IDE (Name, Klasse) zur Haltepunktliste?</summary>
+    function IsBreakpointList(const AName, AClassName: string): Boolean;
     /// <summary>Neue, leere Ablage der Gruppen.</summary>
-    NewStore: TFunc<IAtlasMethodGroupStore>;
-    StartGroup: TAtlasMethodStartGroup;
-    MergeKnown: TAtlasMethodMergeKnown;
-    ToggleTo: TAtlasMethodToggleTo;
-    HitNames: TAtlasMethodHitNames;
+    function NewStore: IAtlasMethodGroupStore;
+    /// <summary>Gruppe beim Öffnen des Dialogs aus der letzten ALast und dem Muster AStart.</summary>
+    function StartGroup(const ALast: TAtlasMethodGroup; const AStart: string): TAtlasMethodGroup;
+    /// <summary>Schon gesehene Treffer AKnown zu AGroup dazunehmen (ohne Doppelte).</summary>
+    procedure MergeKnown(var AGroup: TAtlasMethodGroup; const AKnown: TArray<string>);
+    /// <summary>Neuer Zustand beim Umschalten: alle ein, außer alle sind schon ein.</summary>
+    function ToggleTo(const AEnabled: TArray<Boolean>): Boolean;
+    /// <summary>Namen neuer Treffer für die Meldung.</summary>
+    function HitNames(const AHits: TAtlasMethodHits): string;
   end;
 
 implementation

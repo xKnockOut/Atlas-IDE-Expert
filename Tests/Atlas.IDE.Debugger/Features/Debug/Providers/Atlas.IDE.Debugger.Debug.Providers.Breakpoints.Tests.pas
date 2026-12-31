@@ -1,7 +1,7 @@
-﻿unit Atlas.IDE.Debugger.Debug.Composition.Breakpoints.Tests;
+﻿unit Atlas.IDE.Debugger.Debug.Providers.Breakpoints.Tests;
 
 // Tests der Composition für Haltepunkte (#3990): Sätze, Anker, Regeln, Prüfung und Methodenhaltepunkte, die das
-// Hosting bekommt, rufen die passende Root-Funktion.
+// Hosting bekommt, rufen die passende Funktion der Internals.
 
 interface
 
@@ -11,26 +11,26 @@ uses
 type
   [TestFixture]
   [Category('Atlas.IDE.Debugger')]
-  TAtlasDebugCompositionBreakpointsTests = class
+  TAtlasDebugProvidersBreakpointsTests = class
   public
     /// <summary>Haltepunktsätze: Datei, JSON, Erfassen, Zweig, Auflösen, Plan wie TAtlasBreakpointSets.</summary>
     [Test]
-    procedure SetsFollowRoot;
+    procedure SetsFollowInternals;
     /// <summary>Ablauf der Sätze (Zweig behalten, andere Sätze, Orte, Alter) wie TAtlasBreakpointSetFlow.</summary>
     [Test]
-    procedure SetFlowFollowsRoot;
-    /// <summary>Anker: externe Änderung, Reihenfolge, JSON und Ablauf wie die Root.</summary>
+    procedure SetFlowFollowsInternals;
+    /// <summary>Anker: externe Änderung, Reihenfolge, JSON und Ablauf wie die Internals.</summary>
     [Test]
-    procedure AnchorsFollowRoot;
-    /// <summary>Regeln: Entscheiden, Scharfschalten, JSON, Suchen, Setzen, Verschieben wie die Root.</summary>
+    procedure AnchorsFollowInternals;
+    /// <summary>Regeln: Entscheiden, Scharfschalten, JSON, Suchen, Setzen, Verschieben wie die Internals.</summary>
     [Test]
-    procedure RulesFollowRoot;
+    procedure RulesFollowInternals;
     /// <summary>Prüfung: Abfrage, Antwort, nicht im Projekt, Sortierung wie TAtlasBreakpointCheck.</summary>
     [Test]
-    procedure CheckFollowsRoot;
-    /// <summary>Methodenhaltepunkte: Gruppe, Abfrage, Antwort, neue Treffer, Muster wie die Root.</summary>
+    procedure CheckFollowsInternals;
+    /// <summary>Methodenhaltepunkte: Gruppe, Abfrage, Antwort, neue Treffer, Muster wie die Internals.</summary>
     [Test]
-    procedure MethodsFollowRoot;
+    procedure MethodsFollowInternals;
   end;
 
 implementation
@@ -70,13 +70,13 @@ begin
   Result := True;
 end;
 
-procedure TAtlasDebugCompositionBreakpointsTests.SetsFollowRoot;
+procedure TAtlasDebugProvidersBreakpointsTests.SetsFollowInternals;
 var
-  mLogic: TAtlasBreakpointSetsLogic;
+  mLogic: IAtlasBreakpointSetsLogic;
   mSet, mRead: TAtlasBreakpointSet;
   mResolved: TAtlasResolvedBreakpoints;
 begin
-  mLogic := BreakpointSetsLogic;
+  mLogic := TAtlasBreakpointSetsLogic.Create;
   Assert.AreEqual(TAtlasBreakpointSets.FileFor('C:\P', 'Import'), mLogic.FileFor('C:\P', 'Import'));
   mSet := Default(TAtlasBreakpointSet);
   mSet.Name := 'Import';
@@ -98,13 +98,13 @@ begin
   Assert.IsTrue(mLogic.Plan(nil, mResolved, nil, True)[0].Kind = TAtlasBreakpointSetActionKind.Create);
 end;
 
-procedure TAtlasDebugCompositionBreakpointsTests.SetFlowFollowsRoot;
+procedure TAtlasDebugProvidersBreakpointsTests.SetFlowFollowsInternals;
 var
-  mLogic: TAtlasBreakpointSetsLogic;
+  mLogic: IAtlasBreakpointSetsLogic;
   mSets: TAtlasBreakpointSetList;
   mPlaces: TStringList;
 begin
-  mLogic := BreakpointSetsLogic;
+  mLogic := TAtlasBreakpointSetsLogic.Create;
   SetLength(mSets, 2);
   mSets[0].Name := 'Import';
   mSets[0].Entries := [TAtlasBreakpointSets.Capture('C:\P\Kunden.pas', cSource, 5, TAtlasBreakpointProps.Default)];
@@ -130,15 +130,15 @@ begin
   Assert.IsTrue(mLogic.PlacesStale(True, 5000, 0, 1000));
 end;
 
-procedure TAtlasDebugCompositionBreakpointsTests.AnchorsFollowRoot;
+procedure TAtlasDebugProvidersBreakpointsTests.AnchorsFollowInternals;
 var
-  mLogic: TAtlasBreakpointAnchorsLogic;
+  mLogic: IAtlasBreakpointAnchorsLogic;
   mMoves: TAtlasAnchorMoves;
   mItems, mRead: TAtlasAnchoredBreakpoints;
   mSeen: TAtlasAnchorFileSeen;
   mOrphan: TAtlasAnchorOrphan;
 begin
-  mLogic := BreakpointAnchorsLogic;
+  mLogic := TAtlasBreakpointAnchorsLogic.Create;
   Assert.AreEqual(TAtlasBreakpointAnchors.IsExternal(True, True, 10, 12), mLogic.IsExternal(True, True, 10, 12));
   Assert.IsTrue(mLogic.IsExternal(False, False, 10, 10));
   Assert.IsFalse(mLogic.IsExternal(True, False, 10, 11));
@@ -166,14 +166,14 @@ begin
   Assert.AreEqual(TAtlasBreakpointAnchorFlow.KeepsOrphan(mOrphan, nil), mLogic.KeepsOrphan(mOrphan, nil));
 end;
 
-procedure TAtlasDebugCompositionBreakpointsTests.RulesFollowRoot;
+procedure TAtlasDebugProvidersBreakpointsTests.RulesFollowInternals;
 var
-  mLogic: TAtlasBreakpointRulesLogic;
+  mLogic: IAtlasBreakpointRulesLogic;
   mRule: TAtlasBreakpointRule;
   mState: TAtlasRuleState;
   mRules, mRead: TAtlasBreakpointRuleList;
 begin
-  mLogic := BreakpointRulesLogic;
+  mLogic := TAtlasBreakpointRulesLogic.Create;
   mRule := Default(TAtlasBreakpointRule);
   mRule.FileName := 'C:\P\Kunden.pas';
   mRule.Line := 5;
@@ -196,14 +196,14 @@ begin
   Assert.AreEqual(2, mRead[0].HitCount);
 end;
 
-procedure TAtlasDebugCompositionBreakpointsTests.CheckFollowsRoot;
+procedure TAtlasDebugProvidersBreakpointsTests.CheckFollowsInternals;
 var
-  mLogic: TAtlasBreakpointCheckLogic;
+  mLogic: IAtlasBreakpointCheckLogic;
   mSpots: TAtlasBreakpointSpots;
   mProblems, mUnsorted: TAtlasBreakpointProblems;
   mJson: TJSONValue;
 begin
-  mLogic := BreakpointCheckLogic;
+  mLogic := TAtlasBreakpointCheckLogic.Create;
   mSpots := [TAtlasBreakpointSpot.Create('C:\P\Kunden.pas', 'file:///C:/P/Kunden.pas', 5)];
   Assert.AreEqual(TAtlasBreakpointCheck.Arguments(mSpots), mLogic.Arguments(mSpots));
   mJson := TJsonRead.Parse('{"format":1,"results":[]}');
@@ -227,15 +227,15 @@ begin
   Assert.AreEqual('C:\P\A.pas', mLogic.Sorted(mUnsorted)[0].FileName);
 end;
 
-procedure TAtlasDebugCompositionBreakpointsTests.MethodsFollowRoot;
+procedure TAtlasDebugProvidersBreakpointsTests.MethodsFollowInternals;
 var
-  mLogic: TAtlasMethodBreakpointsLogic;
+  mLogic: IAtlasMethodBreakpointsLogic;
   mGroup: TAtlasMethodGroup;
   mHits: TAtlasMethodHits;
   mAnswer: TAtlasMethodAnswer;
   mJson: TJSONValue;
 begin
-  mLogic := MethodBreakpointsLogic;
+  mLogic := TAtlasMethodBreakpointsLogic.Create;
   mGroup := mLogic.StartGroup(Default(TAtlasMethodGroup), 'TKunde.*');
   Assert.AreEqual(TAtlasMethodGroupFlow.StartGroup(Default(TAtlasMethodGroup), 'TKunde.*').Pattern, mGroup.Pattern);
   mLogic.MergeKnown(mGroup, ['a', 'b']);
@@ -264,6 +264,6 @@ begin
 end;
 
 initialization
-  TDUnitX.RegisterTestFixture(TAtlasDebugCompositionBreakpointsTests);
+  TDUnitX.RegisterTestFixture(TAtlasDebugProvidersBreakpointsTests);
 
 end.

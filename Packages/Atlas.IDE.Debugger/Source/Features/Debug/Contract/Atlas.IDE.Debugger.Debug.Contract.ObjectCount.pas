@@ -1,8 +1,8 @@
 ﻿/// <summary>Objektzählung beim Debuggen als Vertrag: Ergebnis einer Zählung, Zeilen des Vergleichs und Logik.</summary>
 /// <remarks>
 /// Objektzählung beim Debuggen (#858) als Vertrag zwischen Logik und Hosting (#3093): Ergebnis einer Zählung und
-/// Zeilen des Vergleichs. Gezählt und verglichen wird in Atlas.IDE.Debugger.Debug.Internals.ObjectCount; das Hosting erreicht
-/// diese Logik über TAtlasDebugObjectCountLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+/// Zeilen des Vergleichs. Gezählt und verglichen wird in Atlas.IDE.Debugger.Debug.Internals.ObjectCount; das Hosting
+/// erreicht diese Logik über IAtlasDebugObjectCountLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.ObjectCount;
 
 interface
@@ -37,17 +37,15 @@ type
     Bytes: Int64;
   end;
 
-  /// <summary>Lebende Objekte im Speicher AMemory je Klasse zählen.</summary>
-  TAtlasObjectCountRun = reference to function(const AMemory: IAtlasProcessMemory): TAtlasObjectCount;
-  /// <summary>Zeilen der Zählung ACurrent; mit AHasBase der Zuwachs gegenüber ABase, AFilter: Teil des
-  /// Klassennamens ('' = alle).</summary>
-  TAtlasObjectCountRows = reference to function(const ABase, ACurrent: TAtlasObjectCount; AHasBase: Boolean;
-    const AFilter: string): TArray<TAtlasObjectCountRow>;
-
   /// <summary>Logik der Objektzählung für das Hosting.</summary>
-  TAtlasDebugObjectCountLogic = record
-    Count: TAtlasObjectCountRun;
-    Rows: TAtlasObjectCountRows;
+  IAtlasDebugObjectCountLogic = interface
+    ['{E372AD19-E957-4A0E-A47A-5CDF236822B4}']
+    /// <summary>Lebende Objekte im Speicher AMemory je Klasse zählen.</summary>
+    function Count(const AMemory: IAtlasProcessMemory): TAtlasObjectCount;
+    /// <summary>Zeilen der Zählung ACurrent; mit AHasBase der Zuwachs gegenüber ABase, AFilter: Teil des
+    /// Klassennamens ('' = alle).</summary>
+    function Rows(const ABase, ACurrent: TAtlasObjectCount; AHasBase: Boolean;
+      const AFilter: string): TArray<TAtlasObjectCountRow>;
   end;
 
 implementation

@@ -1,27 +1,26 @@
-﻿/// <summary>Logik der Objektzählung für das Hosting: setzt die Logik aus der Root und nimmt sie beim Abmelden
-/// zurück.</summary>
-/// <remarks>
-/// Logik der Objektzählung für das Hosting (#3093): füllt TAtlasDebugObjectCountLogic mit TAtlasObjectCounter und
-/// TAtlasObjectCountCompare (Root) und legt sie in TAtlasDebugObjectCountSlot ab.</remarks>
+﻿/// <summary>Logik der Objektzählung für das Hosting, umgesetzt mit den Internals des Features (#3093).</summary>
 unit Atlas.IDE.Debugger.Debug.Providers.ObjectCount;
 
 interface
 
 uses
-  Atlas.IDE.Debugger.Debug.Contract.ObjectCount;
+  Atlas.IDE.Debugger.Debug.Contract.ObjectCount,
+  Atlas.IDE.Debugger.Debug.Contract;
 
-/// <summary>Logik der Objektzählung aus Root.</summary>
-function ObjectCountLogic: TAtlasDebugObjectCountLogic;
-/// <summary>Logik für das Hosting setzen.</summary>
-procedure UseObjectCountLogic;
-/// <summary>Logik zurücknehmen.</summary>
-procedure ReleaseObjectCountLogic;
+type
+  /// <summary>Setzt IAtlasDebugObjectCountLogic um.</summary>
+  TAtlasDebugObjectCountLogic = class(TInterfacedObject, IAtlasDebugObjectCountLogic)
+  public
+    /// <inheritdoc/>
+    function Count(const AMemory: IAtlasProcessMemory): TAtlasObjectCount;
+    /// <inheritdoc/>
+    function Rows(const ABase, ACurrent: TAtlasObjectCount; AHasBase: Boolean;
+      const AFilter: string): TArray<TAtlasObjectCountRow>;
+  end;
 
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Contract,
-  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic,
   Atlas.IDE.Debugger.Debug.Internals.ObjectCount;
 
 /// <summary>Einmal zählen; der Zähler lebt nur für diese Zählung.</summary>
@@ -37,30 +36,17 @@ begin
   end;
 end;
 
-function ObjectCountLogic: TAtlasDebugObjectCountLogic;
+{ TAtlasDebugObjectCountLogic }
+
+function TAtlasDebugObjectCountLogic.Count(const AMemory: IAtlasProcessMemory): TAtlasObjectCount;
 begin
-  Result := Default(TAtlasDebugObjectCountLogic);
-  Result.Count :=
-    function(const AMemory: IAtlasProcessMemory): TAtlasObjectCount
-    begin
-      Result := CountOnce(AMemory);
-    end;
-  Result.Rows :=
-    function(const ABase, ACurrent: TAtlasObjectCount; AHasBase: Boolean;
-      const AFilter: string): TArray<TAtlasObjectCountRow>
-    begin
-      Result := TAtlasObjectCountCompare.Rows(ABase, ACurrent, AHasBase, AFilter);
-    end;
+  Result := CountOnce(AMemory);
 end;
 
-procedure UseObjectCountLogic;
+function TAtlasDebugObjectCountLogic.Rows(const ABase, ACurrent: TAtlasObjectCount; AHasBase: Boolean;
+  const AFilter: string): TArray<TAtlasObjectCountRow>;
 begin
-  TAtlasDebugObjectCountSlot.Use(ObjectCountLogic);
-end;
-
-procedure ReleaseObjectCountLogic;
-begin
-  TAtlasDebugObjectCountSlot.Release;
+  Result := TAtlasObjectCountCompare.Rows(ABase, ACurrent, AHasBase, AFilter);
 end;
 
 end.

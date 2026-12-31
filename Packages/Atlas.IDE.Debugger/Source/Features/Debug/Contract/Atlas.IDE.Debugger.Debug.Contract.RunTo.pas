@@ -1,6 +1,6 @@
 ﻿/// <summary>„Bis hier ausführen“ als Datentypen, Verträge und Logik für das Hosting (#851, #3093).</summary>
 /// <remarks>Codezeilen erkennen, Haltepunkte ab- und wieder einschalten und den Zustand ablegen rechnet
-/// Atlas.IDE.Debugger.Debug.Internals.RunTo; das Hosting erreicht das über TAtlasRunToLogic
+/// Atlas.IDE.Debugger.Debug.Internals.RunTo; das Hosting erreicht das über IAtlasRunToLogic
 /// (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.RunTo;
 
@@ -45,25 +45,22 @@ type
     function IsCode(ALine: Integer): Boolean;
   end;
 
-  /// <summary>Ausführbarer Code an ALine (ab 0) im Text AText?</summary>
-  TAtlasRunToCodeLine = reference to function(const AText: string; ALine: Integer): Boolean;
-  /// <summary>Aktive Haltepunkte aus AStates außer an AFileName/ALine.</summary>
-  TAtlasRunToDisable = reference to function(const AStates: TAtlasBreakpointStates; const AFileName: string;
-    ALine: Integer): TAtlasBreakpointStates;
-  /// <summary>AStates ohne die Einträge an den Stellen in ADone.</summary>
-  TAtlasRunToWithout = reference to function(const AStates, ADone: TAtlasBreakpointStates): TAtlasBreakpointStates;
-  /// <summary>Zustand lesen; False bei fremdem Format oder ohne Ziel.</summary>
-  TAtlasRunToParse = reference to function(const AJson: string; out AState: TAtlasRunToState): Boolean;
-
   /// <summary>Logik von „Bis hier ausführen“ für das Hosting.</summary>
-  TAtlasRunToLogic = record
-    CodeLine: TAtlasRunToCodeLine;
+  IAtlasRunToLogic = interface
+    ['{4A5110E1-B279-46CC-B8A6-8DF93A65B36A}']
+    /// <summary>Ausführbarer Code an ALine (ab 0) im Text AText?</summary>
+    function CodeLine(const AText: string; ALine: Integer): Boolean;
     /// <summary>Codezeilen des Textes für wiederholte Fragen.</summary>
-    CodeOf: TFunc<string, IAtlasRunToCode>;
-    ToDisable: TAtlasRunToDisable;
-    Without: TAtlasRunToWithout;
-    ToJson: TFunc<TAtlasRunToState, string>;
-    Parse: TAtlasRunToParse;
+    function CodeOf(AValue: string): IAtlasRunToCode;
+    /// <summary>Aktive Haltepunkte aus AStates außer an AFileName/ALine.</summary>
+    function ToDisable(const AStates: TAtlasBreakpointStates; const AFileName: string;
+      ALine: Integer): TAtlasBreakpointStates;
+    /// <summary>AStates ohne die Einträge an den Stellen in ADone.</summary>
+    function Without(const AStates, ADone: TAtlasBreakpointStates): TAtlasBreakpointStates;
+    /// <summary>Zustand als JSON-Text zum Ablegen.</summary>
+    function ToJson(AValue: TAtlasRunToState): string;
+    /// <summary>Zustand lesen; False bei fremdem Format oder ohne Ziel.</summary>
+    function Parse(const AJson: string; out AState: TAtlasRunToState): Boolean;
   end;
 
 implementation

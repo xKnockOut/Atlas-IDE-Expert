@@ -3,8 +3,8 @@
 /// <remarks>
 /// Haltepunktsätze (#586) als Datentypen für Logik und Hosting (#3093): Eigenschaften, Einträge mit Anker, Sätze,
 /// Orte in der IDE, aufgelöste Einträge und die Schritte beim Laden. Rechnen tun
-/// Atlas.IDE.Debugger.Debug.Internals.BreakpointSets und Atlas.IDE.Debugger.Debug.Internals.BreakpointSetFlow; das Hosting erreicht sie
-/// über TAtlasBreakpointSetsLogic (Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic).</remarks>
+/// Atlas.IDE.Debugger.Debug.Internals.BreakpointSets und Atlas.IDE.Debugger.Debug.Internals.BreakpointSetFlow; das
+/// Hosting erreicht sie über IAtlasBreakpointSetsLogic (Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.BreakpointSets;
 
 interface
@@ -96,74 +96,44 @@ type
 
   TAtlasBreakpointSetActions = TArray<TAtlasBreakpointSetAction>;
 
-  /// <summary>Datei des Satzes im Projektordner.</summary>
-  TAtlasBreakpointSetFileFor = reference to function(const AProjectFolder, AName: string): string;
-  /// <summary>Satz als JSON, Pfade relativ zu AProjectFolder.</summary>
-  TAtlasBreakpointSetToJson = reference to function(const ASet: TAtlasBreakpointSet;
-    const AProjectFolder: string): string;
-  /// <summary>Satz aus JSON; False bei fremdem Format.</summary>
-  TAtlasBreakpointSetParse = reference to function(const AJson, AProjectFolder, ADefaultName: string;
-    out ASet: TAtlasBreakpointSet): Boolean;
-  /// <summary>Eintrag für den Haltepunkt in ALine (ab 0) mit Anker aus AText.</summary>
-  TAtlasBreakpointSetCapture = reference to function(const AFileName, AText: string; ALine: Integer;
-    const AProps: TAtlasBreakpointProps): TAtlasBreakpointSetEntry;
-  /// <summary>Index eines Satzes zu Name bzw. Zweig; -1 ohne.</summary>
-  TAtlasBreakpointSetIndex = reference to function(const ASets: TAtlasBreakpointSetList;
-    const AName: string): Integer;
-  /// <summary>Einträge zu Zeilen auflösen.</summary>
-  TAtlasBreakpointSetResolve = reference to function(const AEntries: TAtlasBreakpointSetEntries;
-    const AText: TAtlasBreakpointTextFunc): TAtlasResolvedBreakpoints;
-  /// <summary>Schritte, um einen Satz zu laden.</summary>
-  TAtlasBreakpointSetPlan = reference to function(const ACurrent: TAtlasBreakpointPlaces;
-    const ATarget, AOthers: TAtlasResolvedBreakpoints; AExclusive: Boolean): TAtlasBreakpointSetActions;
-  /// <summary>Zweig, der beim Speichern am Satz bleibt.</summary>
-  TAtlasBreakpointSetKeepBranch = reference to function(const ASets: TAtlasBreakpointSetList; const AName, ABranch,
-    ACurrentBranch: string): string;
-  /// <summary>Einträge der anderen Sätze.</summary>
-  TAtlasBreakpointSetOthers = reference to function(const ASets: TAtlasBreakpointSetList; AIndex: Integer;
-    AExclusive: Boolean): TAtlasBreakpointSetEntries;
-  /// <summary>Orte aller Sätze in APlaces eintragen.</summary>
-  TAtlasBreakpointSetFillPlaces = reference to procedure(APlaces: TStrings; const ASets: TAtlasBreakpointSetList;
-    const AText: TAtlasBreakpointTextFunc);
-  /// <summary>Namen der Sätze an Datei und Zeile.</summary>
-  TAtlasBreakpointSetNamesAt = reference to function(APlaces: TStrings; const AFileName: string;
-    ALine: Integer): TArray<string>;
-  /// <summary>Orte neu lesen?</summary>
-  TAtlasBreakpointSetPlacesStale = reference to function(AHave: Boolean; ANowMs, AReadAtMs: UInt64;
-    AMaxAgeMs: Integer): Boolean;
-
   /// <summary>Logik der Haltepunktsätze für das Hosting.</summary>
-  TAtlasBreakpointSetsLogic = record
+  IAtlasBreakpointSetsLogic = interface
+    ['{D1E64F37-746E-48DA-8C52-8AF3812335BC}']
     /// <summary>Ordner der Sätze im Projektordner.</summary>
-    Folder: TFunc<string, string>;
+    function Folder(AValue: string): string;
     /// <summary>Datei eines Satzes.</summary>
-    FileFor: TAtlasBreakpointSetFileFor;
+    function FileFor(const AProjectFolder, AName: string): string;
     /// <summary>Taugt der Name für einen Satz?</summary>
-    ValidName: TFunc<string, Boolean>;
+    function ValidName(AValue: string): Boolean;
     /// <summary>Satz als JSON.</summary>
-    ToJson: TAtlasBreakpointSetToJson;
+    function ToJson(const ASet: TAtlasBreakpointSet; const AProjectFolder: string): string;
     /// <summary>Satz aus JSON.</summary>
-    Parse: TAtlasBreakpointSetParse;
+    function Parse(const AJson, AProjectFolder, ADefaultName: string; out ASet: TAtlasBreakpointSet): Boolean;
     /// <summary>Eintrag mit Anker.</summary>
-    Capture: TAtlasBreakpointSetCapture;
+    function Capture(const AFileName, AText: string; ALine: Integer;
+      const AProps: TAtlasBreakpointProps): TAtlasBreakpointSetEntry;
     /// <summary>Satz zum Zweig.</summary>
-    ForBranch: TAtlasBreakpointSetIndex;
+    function ForBranch(const ASets: TAtlasBreakpointSetList; const AName: string): Integer;
     /// <summary>Einträge auflösen.</summary>
-    Resolve: TAtlasBreakpointSetResolve;
+    function Resolve(const AEntries: TAtlasBreakpointSetEntries;
+      const AText: TAtlasBreakpointTextFunc): TAtlasResolvedBreakpoints;
     /// <summary>Schritte zum Laden.</summary>
-    Plan: TAtlasBreakpointSetPlan;
+    function Plan(const ACurrent: TAtlasBreakpointPlaces; const ATarget, AOthers: TAtlasResolvedBreakpoints;
+      AExclusive: Boolean): TAtlasBreakpointSetActions;
     /// <summary>Satz zum Namen.</summary>
-    IndexOfName: TAtlasBreakpointSetIndex;
+    function IndexOfName(const ASets: TAtlasBreakpointSetList; const AName: string): Integer;
     /// <summary>Zweig beim Speichern.</summary>
-    KeepBranch: TAtlasBreakpointSetKeepBranch;
+    function KeepBranch(const ASets: TAtlasBreakpointSetList; const AName, ABranch, ACurrentBranch: string): string;
     /// <summary>Einträge der anderen Sätze.</summary>
-    OthersOf: TAtlasBreakpointSetOthers;
+    function OthersOf(const ASets: TAtlasBreakpointSetList; AIndex: Integer;
+      AExclusive: Boolean): TAtlasBreakpointSetEntries;
     /// <summary>Orte aller Sätze.</summary>
-    FillPlaces: TAtlasBreakpointSetFillPlaces;
+    procedure FillPlaces(APlaces: TStrings; const ASets: TAtlasBreakpointSetList;
+      const AText: TAtlasBreakpointTextFunc);
     /// <summary>Namen an einer Stelle.</summary>
-    NamesAt: TAtlasBreakpointSetNamesAt;
+    function NamesAt(APlaces: TStrings; const AFileName: string; ALine: Integer): TArray<string>;
     /// <summary>Orte veraltet?</summary>
-    PlacesStale: TAtlasBreakpointSetPlacesStale;
+    function PlacesStale(AHave: Boolean; ANowMs, AReadAtMs: UInt64; AMaxAgeMs: Integer): Boolean;
   end;
 
 implementation

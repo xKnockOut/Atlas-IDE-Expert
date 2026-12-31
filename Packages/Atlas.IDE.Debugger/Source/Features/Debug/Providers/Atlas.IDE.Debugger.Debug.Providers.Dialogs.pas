@@ -1,122 +1,119 @@
-﻿/// <summary>Logik der Debugger-Dialoge und des Verlaufs der Ausdrücke für das Hosting: setzt die Logik aus der Root und
-/// nimmt sie beim Abmelden zurück.</summary>
-/// <remarks>
-/// Logik der Debugger-Dialoge und des Verlaufs der Ausdrücke für das Hosting (#3093): füllt TAtlasDebugDialogsLogic
-/// mit TAtlasDebugDialogs, TAtlasExpressionEdit, TAtlasDialogInput und TAtlasExpressionHistory (Root) und legt sie in
-/// TAtlasDebugDialogsSlot ab.</remarks>
+﻿/// <summary>Logik der Debugger-Dialoge und des Verlaufs der Ausdrücke für das Hosting, umgesetzt mit den Internals des
+/// Features (#3093).</summary>
 unit Atlas.IDE.Debugger.Debug.Providers.Dialogs;
 
 interface
 
 uses
+  System.Types,
   Atlas.IDE.Debugger.Debug.Contract.Dialogs;
 
-/// <summary>Logik der Debugger-Dialoge aus Root.</summary>
-function DialogsLogic: TAtlasDebugDialogsLogic;
-/// <summary>Logik für das Hosting setzen.</summary>
-procedure UseDialogsLogic;
-/// <summary>Logik zurücknehmen.</summary>
-procedure ReleaseDialogsLogic;
+type
+  /// <summary>Setzt IAtlasDebugDialogsLogic um.</summary>
+  TAtlasDebugDialogsLogic = class(TInterfacedObject, IAtlasDebugDialogsLogic)
+  public
+    /// <inheritdoc/>
+    function DialogOf(const AClassName, ACaption: string): TAtlasDebugDialog;
+    /// <inheritdoc/>
+    function FieldOf(ADialog: TAtlasDebugDialog; const ALabel: string): TAtlasDebugField;
+    /// <inheritdoc/>
+    function Completes(AField: TAtlasDebugField): Boolean;
+    /// <inheritdoc/>
+    function ScopeLine(const ALineText: string): Integer;
+    /// <inheritdoc/>
+    function PrefixAt(const AText: string; ACaret: Integer): string;
+    /// <inheritdoc/>
+    function OpensAfter(const AOld, ANew: string; ACaret: Integer): Boolean;
+    /// <inheritdoc/>
+    function NearestLabel(const ALabels: TAtlasDialogLabels; const AOwn: TRect): string;
+    /// <inheritdoc/>
+    function AllSelected(const AText: string; AStart, AStop: Integer): Boolean;
+    /// <inheritdoc/>
+    function MemberTrigger(const AText: string; ACharacter: Integer; const APrefix: string): Boolean;
+    /// <inheritdoc/>
+    function Follow(AHistoryMode, ASameWord, ANeedsQuery: Boolean): TAtlasDialogFollow;
+    /// <inheritdoc/>
+    function WantsKey(const AInput: TAtlasDialogKeyInput): Boolean;
+    /// <inheritdoc/>
+    function Commit(const AText: string; ACaret, AWordStart: Integer; const AInsert: string;
+      AHistoryMode: Boolean): TAtlasDialogCommit;
+    /// <inheritdoc/>
+    function NewHistory(ALimit: Integer): IAtlasExpressionHistory;
+  end;
 
 implementation
 
 uses
-  System.Types,
-  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic,
   Atlas.IDE.Debugger.Debug.Internals.DialogCompletion,
   Atlas.IDE.Debugger.Debug.Internals.DialogInput;
 
-/// <summary>Dialog, Feld und Text im Feld.</summary>
-procedure FillFields(var ALogic: TAtlasDebugDialogsLogic);
+{ TAtlasDebugDialogsLogic }
+
+function TAtlasDebugDialogsLogic.DialogOf(const AClassName, ACaption: string): TAtlasDebugDialog;
 begin
-  ALogic.DialogOf :=
-    function(const AClassName, ACaption: string): TAtlasDebugDialog
-    begin
-      Result := TAtlasDebugDialogs.DialogOf(AClassName, ACaption);
-    end;
-  ALogic.FieldOf :=
-    function(ADialog: TAtlasDebugDialog; const ALabel: string): TAtlasDebugField
-    begin
-      Result := TAtlasDebugDialogs.FieldOf(ADialog, ALabel);
-    end;
-  ALogic.Completes :=
-    function(AField: TAtlasDebugField): Boolean
-    begin
-      Result := TAtlasDebugDialogs.Completes(AField);
-    end;
-  ALogic.ScopeLine :=
-    function(const ALineText: string): Integer
-    begin
-      Result := TAtlasDebugDialogs.ScopeLine(ALineText);
-    end;
-  ALogic.PrefixAt :=
-    function(const AText: string; ACaret: Integer): string
-    begin
-      Result := TAtlasExpressionEdit.PrefixAt(AText, ACaret);
-    end;
-  ALogic.OpensAfter :=
-    function(const AOld, ANew: string; ACaret: Integer): Boolean
-    begin
-      Result := TAtlasExpressionEdit.OpensAfter(AOld, ANew, ACaret);
-    end;
-  ALogic.NewHistory :=
-    function(ALimit: Integer): IAtlasExpressionHistory
-    begin
-      Result := TAtlasExpressionHistory.Create(ALimit);
-    end;
+  Result := TAtlasDebugDialogs.DialogOf(AClassName, ACaption);
 end;
 
-/// <summary>Eingaben im Feld und die offene Liste.</summary>
-procedure FillInput(var ALogic: TAtlasDebugDialogsLogic);
+function TAtlasDebugDialogsLogic.FieldOf(ADialog: TAtlasDebugDialog; const ALabel: string): TAtlasDebugField;
 begin
-  ALogic.NearestLabel :=
-    function(const ALabels: TAtlasDialogLabels; const AOwn: TRect): string
-    begin
-      Result := TAtlasDialogInput.NearestLabel(ALabels, AOwn);
-    end;
-  ALogic.AllSelected :=
-    function(const AText: string; AStart, AStop: Integer): Boolean
-    begin
-      Result := TAtlasDialogInput.AllSelected(AText, AStart, AStop);
-    end;
-  ALogic.MemberTrigger :=
-    function(const AText: string; ACharacter: Integer; const APrefix: string): Boolean
-    begin
-      Result := TAtlasDialogInput.MemberTrigger(AText, ACharacter, APrefix);
-    end;
-  ALogic.Follow :=
-    function(AHistoryMode, ASameWord, ANeedsQuery: Boolean): TAtlasDialogFollow
-    begin
-      Result := TAtlasDialogInput.Follow(AHistoryMode, ASameWord, ANeedsQuery);
-    end;
-  ALogic.WantsKey :=
-    function(const AInput: TAtlasDialogKeyInput): Boolean
-    begin
-      Result := TAtlasDialogInput.WantsKey(AInput);
-    end;
-  ALogic.Commit :=
-    function(const AText: string; ACaret, AWordStart: Integer; const AInsert: string;
-      AHistoryMode: Boolean): TAtlasDialogCommit
-    begin
-      Result := TAtlasDialogInput.Commit(AText, ACaret, AWordStart, AInsert, AHistoryMode);
-    end;
+  Result := TAtlasDebugDialogs.FieldOf(ADialog, ALabel);
 end;
 
-function DialogsLogic: TAtlasDebugDialogsLogic;
+function TAtlasDebugDialogsLogic.Completes(AField: TAtlasDebugField): Boolean;
 begin
-  Result := Default(TAtlasDebugDialogsLogic);
-  FillFields(Result);
-  FillInput(Result);
+  Result := TAtlasDebugDialogs.Completes(AField);
 end;
 
-procedure UseDialogsLogic;
+function TAtlasDebugDialogsLogic.ScopeLine(const ALineText: string): Integer;
 begin
-  TAtlasDebugDialogsSlot.Use(DialogsLogic);
+  Result := TAtlasDebugDialogs.ScopeLine(ALineText);
 end;
 
-procedure ReleaseDialogsLogic;
+function TAtlasDebugDialogsLogic.PrefixAt(const AText: string; ACaret: Integer): string;
 begin
-  TAtlasDebugDialogsSlot.Release;
+  Result := TAtlasExpressionEdit.PrefixAt(AText, ACaret);
+end;
+
+function TAtlasDebugDialogsLogic.OpensAfter(const AOld, ANew: string; ACaret: Integer): Boolean;
+begin
+  Result := TAtlasExpressionEdit.OpensAfter(AOld, ANew, ACaret);
+end;
+
+function TAtlasDebugDialogsLogic.NearestLabel(const ALabels: TAtlasDialogLabels; const AOwn: TRect): string;
+begin
+  Result := TAtlasDialogInput.NearestLabel(ALabels, AOwn);
+end;
+
+function TAtlasDebugDialogsLogic.AllSelected(const AText: string; AStart, AStop: Integer): Boolean;
+begin
+  Result := TAtlasDialogInput.AllSelected(AText, AStart, AStop);
+end;
+
+function TAtlasDebugDialogsLogic.MemberTrigger(const AText: string; ACharacter: Integer;
+  const APrefix: string): Boolean;
+begin
+  Result := TAtlasDialogInput.MemberTrigger(AText, ACharacter, APrefix);
+end;
+
+function TAtlasDebugDialogsLogic.Follow(AHistoryMode, ASameWord, ANeedsQuery: Boolean): TAtlasDialogFollow;
+begin
+  Result := TAtlasDialogInput.Follow(AHistoryMode, ASameWord, ANeedsQuery);
+end;
+
+function TAtlasDebugDialogsLogic.WantsKey(const AInput: TAtlasDialogKeyInput): Boolean;
+begin
+  Result := TAtlasDialogInput.WantsKey(AInput);
+end;
+
+function TAtlasDebugDialogsLogic.Commit(const AText: string; ACaret, AWordStart: Integer; const AInsert: string;
+  AHistoryMode: Boolean): TAtlasDialogCommit;
+begin
+  Result := TAtlasDialogInput.Commit(AText, ACaret, AWordStart, AInsert, AHistoryMode);
+end;
+
+function TAtlasDebugDialogsLogic.NewHistory(ALimit: Integer): IAtlasExpressionHistory;
+begin
+  Result := TAtlasExpressionHistory.Create(ALimit);
 end;
 
 end.

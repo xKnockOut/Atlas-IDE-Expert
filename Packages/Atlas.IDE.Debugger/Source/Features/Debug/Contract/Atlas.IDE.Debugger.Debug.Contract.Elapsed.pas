@@ -1,8 +1,8 @@
 ﻿/// <summary>Vertrag der Laufzeit zwischen zwei Halten: Messungen, Verlauf, Text am Zeilenende und Logik.</summary>
 /// <remarks>
 /// Vertrag der Laufzeit zwischen zwei Halten (#579) für das Hosting (#3093): Messungen, Verlauf und Text am
-/// Zeilenende als IAtlasElapsed (umgesetzt in TAtlasElapsed, Atlas.IDE.Debugger.Debug.Internals.Elapsed); das Hosting erhält
-/// sie über TAtlasDebugElapsedLogic.</remarks>
+/// Zeilenende als IAtlasElapsed (umgesetzt in TAtlasElapsed, Atlas.IDE.Debugger.Debug.Internals.Elapsed); das Hosting
+/// erhält sie über IAtlasDebugElapsedLogic.</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.Elapsed;
 
 interface
@@ -37,20 +37,14 @@ type
     function Count: Integer;
   end;
 
-  /// <summary>Neue, leere Messungen.</summary>
-  TAtlasElapsedFactory = reference to function: IAtlasElapsed;
-
-  /// <summary>Zeile im Verlauf: „+124 ms  Unit1.pas 117 → 123“, über Dateien „Unit1.pas 117 → Unit2.pas 40“,
-  /// ohne Start „→ Unit1.pas 12“ (Zeilen ab 1).</summary>
-  TAtlasElapsedHistoryLine = reference to function(const AEntry: TAtlasElapsedEntry): string;
-
   /// <summary>Logik der Laufzeit zwischen zwei Halten für das Hosting.</summary>
-  TAtlasDebugElapsedLogic = record
+  IAtlasDebugElapsedLogic = interface
+    ['{336480B7-6324-4C38-B081-91F8518F9B2F}']
     /// <summary>Neue Messungen (TAtlasElapsed).</summary>
-    NewElapsed: TAtlasElapsedFactory;
+    function NewElapsed: IAtlasElapsed;
     /// <summary>Zeile im Verlauf: „+124 ms  Unit1.pas 117 → 123“, über Dateien „Unit1.pas 117 → Unit2.pas 40“,
     /// ohne Start „→ Unit1.pas 12“ (Zeilen ab 1).</summary>
-    ElapsedHistoryLine: TAtlasElapsedHistoryLine;
+    function ElapsedHistoryLine(const AEntry: TAtlasElapsedEntry): string;
   end;
 
 implementation

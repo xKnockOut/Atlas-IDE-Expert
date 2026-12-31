@@ -2,7 +2,7 @@
 /// Logik.</summary>
 /// <remarks>
 /// Leck- und Absturzberichte im Editor (#74) als Vertrag für Logik und Hosting (#3093): Bericht, Stapel, Rahmen, die
-/// Befehle des Servers und die Logik TAtlasDebugRuntimeReportLogic. Gerechnet wird in
+/// Befehle des Servers und die Logik IAtlasDebugRuntimeReportLogic. Gerechnet wird in
 /// Atlas.IDE.Debugger.Debug.Internals.RuntimeReport; das Hosting erreicht sie über TAtlasDebugRuntimeReportSlot
 /// (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.RuntimeReport;
@@ -79,30 +79,24 @@ type
     Dirty: Boolean;
   end;
 
-  /// <summary>Argumente des Befehls für Projekt und Text des Berichts.</summary>
-  TAtlasRuntimeArguments = reference to function(const AProject, AText: string): string;
-  /// <summary>Argumente zum Entfernen der Markierungen.</summary>
-  TAtlasRuntimeClearArguments = reference to function(const AProject: string): string;
-  /// <summary>Bericht aus der Antwort; False bei unlesbarer Antwort.</summary>
-  TAtlasRuntimeFromJson = reference to function(const AJson: string; out AReport: TAtlasRuntimeReport): Boolean;
-  /// <summary>Empfänger für die Antwort auf eine neue Anfrage: Er ruft ADone nur, solange danach keine weitere gestellt
-  /// ist. Der Server löst Berichte nebenläufig auf, ein großer kann nach einem kleinen fertig werden.</summary>
-  TAtlasRuntimeNewestOnly = reference to function(const ADone: TProc<string>): TProc<string>;
-  /// <summary>Stapel des Berichts mit einem Eintrag „Issue anlegen …“; leer ohne Anbieter ADrafts (#2643).</summary>
-  TAtlasRuntimeIssueStacks = reference to function(const ADrafts: IAtlasIssueDrafts;
-    const AReport: TAtlasRuntimeReport): TArray<Integer>;
-  /// <summary>Entwurf zum Stapel AStack bei ADrafts öffnen; ohne Anbieter nichts.</summary>
-  TAtlasRuntimeOpenIssue = reference to procedure(const ADrafts: IAtlasIssueDrafts;
-    const AReport: TAtlasRuntimeReport; AStack: Integer; const ABuild: TAtlasRuntimeBuildState);
-
   /// <summary>Logik des Laufzeitberichts für das Hosting.</summary>
-  TAtlasDebugRuntimeReportLogic = record
-    Arguments: TAtlasRuntimeArguments;
-    ClearArguments: TAtlasRuntimeClearArguments;
-    FromJson: TAtlasRuntimeFromJson;
-    NewestOnly: TAtlasRuntimeNewestOnly;
-    IssueStacks: TAtlasRuntimeIssueStacks;
-    OpenIssue: TAtlasRuntimeOpenIssue;
+  IAtlasDebugRuntimeReportLogic = interface
+    ['{776DEEC7-1596-4338-8C0F-2DD388E99601}']
+    /// <summary>Argumente des Befehls für Projekt und Text des Berichts.</summary>
+    function Arguments(const AProject, AText: string): string;
+    /// <summary>Argumente zum Entfernen der Markierungen.</summary>
+    function ClearArguments(const AProject: string): string;
+    /// <summary>Bericht aus der Antwort; False bei unlesbarer Antwort.</summary>
+    function FromJson(const AJson: string; out AReport: TAtlasRuntimeReport): Boolean;
+    /// <summary>Empfänger für die Antwort auf eine neue Anfrage: Er ruft ADone nur, solange danach keine weitere
+    /// gestellt ist. Der Server löst Berichte nebenläufig auf, ein großer kann nach einem kleinen fertig
+    /// werden.</summary>
+    function NewestOnly(const ADone: TProc<string>): TProc<string>;
+    /// <summary>Stapel des Berichts mit einem Eintrag „Issue anlegen …“; leer ohne Anbieter ADrafts (#2643).</summary>
+    function IssueStacks(const ADrafts: IAtlasIssueDrafts; const AReport: TAtlasRuntimeReport): TArray<Integer>;
+    /// <summary>Entwurf zum Stapel AStack bei ADrafts öffnen; ohne Anbieter nichts.</summary>
+    procedure OpenIssue(const ADrafts: IAtlasIssueDrafts; const AReport: TAtlasRuntimeReport; AStack: Integer;
+      const ABuild: TAtlasRuntimeBuildState);
   end;
 
 implementation

@@ -1,81 +1,62 @@
-﻿/// <summary>Logik der Rückgabewerte für das Hosting: setzt die Logik aus der Root und nimmt sie beim Abmelden
-/// zurück.</summary>
-/// <remarks>
-/// Logik der Rückgabewerte für das Hosting (#3093): füllt TAtlasDebugReturnValuesLogic mit TAtlasReturnValues und
-/// TAtlasReturnFlow (Root) und legt sie in TAtlasDebugReturnValuesSlot ab.</remarks>
+﻿/// <summary>Logik der Rückgabewerte für das Hosting, umgesetzt mit den Internals des Features (#3093).</summary>
 unit Atlas.IDE.Debugger.Debug.Providers.ReturnValues;
 
 interface
 
 uses
-  Atlas.IDE.Debugger.Debug.Contract.ReturnValues;
+  Atlas.IDE.Debugger.Debug.Contract.ReturnValues,
+  Atlas.IDE.Debugger.Debug.Contract.StepInto;
 
-/// <summary>Logik der Rückgabewerte aus Root.</summary>
-function ReturnValuesLogic: TAtlasDebugReturnValuesLogic;
-/// <summary>Logik für das Hosting setzen.</summary>
-procedure UseReturnValuesLogic;
-/// <summary>Logik zurücknehmen.</summary>
-procedure ReleaseReturnValuesLogic;
+type
+  /// <summary>Setzt IAtlasDebugReturnValuesLogic um.</summary>
+  TAtlasDebugReturnValuesLogic = class(TInterfacedObject, IAtlasDebugReturnValuesLogic)
+  public
+    /// <inheritdoc/>
+    function NewValues: IAtlasReturnValues;
+    /// <inheritdoc/>
+    function NewFlow: IAtlasReturnFlow;
+    /// <inheritdoc/>
+    function FunctionAt(const AText, AFileName: string; ALine: Integer; out AWatch: TAtlasReturnWatch): Boolean;
+    /// <inheritdoc/>
+    function Watches(const AAnswer: TAtlasStepAnswer; const ASource: TAtlasReturnSource;
+      const AOwnFile: TAtlasReturnOwnFile): TArray<TAtlasReturnWatch>;
+    /// <inheritdoc/>
+    function HistoryLine(const AEntry: TAtlasReturnEntry): string;
+  end;
 
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Contract.StepInto,
-  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic,
   Atlas.IDE.Debugger.Debug.Internals.ReturnValues,
   Atlas.IDE.Debugger.Debug.Internals.ReturnFlow;
 
-/// <summary>Verlauf und Ablauf.</summary>
-procedure FillState(var ALogic: TAtlasDebugReturnValuesLogic);
+{ TAtlasDebugReturnValuesLogic }
+
+function TAtlasDebugReturnValuesLogic.NewValues: IAtlasReturnValues;
 begin
-  ALogic.NewValues :=
-    function: IAtlasReturnValues
-    begin
-      Result := TAtlasReturnValues.Create;
-    end;
-  ALogic.NewFlow :=
-    function: IAtlasReturnFlow
-    begin
-      Result := TAtlasReturnFlow.Create;
-    end;
+  Result := TAtlasReturnValues.Create;
 end;
 
-/// <summary>Funktionen im Quelltext und Verlaufszeilen.</summary>
-procedure FillSource(var ALogic: TAtlasDebugReturnValuesLogic);
+function TAtlasDebugReturnValuesLogic.NewFlow: IAtlasReturnFlow;
 begin
-  ALogic.FunctionAt :=
-    function(const AText, AFileName: string; ALine: Integer; out AWatch: TAtlasReturnWatch): Boolean
-    begin
-      Result := TAtlasReturnValues.FunctionAt(AText, AFileName, ALine, AWatch);
-    end;
-  ALogic.Watches :=
-    function(const AAnswer: TAtlasStepAnswer; const ASource: TAtlasReturnSource;
-      const AOwnFile: TAtlasReturnOwnFile): TArray<TAtlasReturnWatch>
-    begin
-      Result := TAtlasReturnValues.Watches(AAnswer, ASource, AOwnFile);
-    end;
-  ALogic.HistoryLine :=
-    function(const AEntry: TAtlasReturnEntry): string
-    begin
-      Result := TAtlasReturnValues.HistoryLine(AEntry);
-    end;
+  Result := TAtlasReturnFlow.Create;
 end;
 
-function ReturnValuesLogic: TAtlasDebugReturnValuesLogic;
+function TAtlasDebugReturnValuesLogic.FunctionAt(const AText, AFileName: string; ALine: Integer;
+  out AWatch: TAtlasReturnWatch): Boolean;
 begin
-  Result := Default(TAtlasDebugReturnValuesLogic);
-  FillState(Result);
-  FillSource(Result);
+  Result := TAtlasReturnValues.FunctionAt(AText, AFileName, ALine, AWatch);
 end;
 
-procedure UseReturnValuesLogic;
+function TAtlasDebugReturnValuesLogic.Watches(const AAnswer: TAtlasStepAnswer; const ASource: TAtlasReturnSource;
+  const AOwnFile: TAtlasReturnOwnFile): TArray<TAtlasReturnWatch>;
 begin
-  TAtlasDebugReturnValuesSlot.Use(ReturnValuesLogic);
+  Result := TAtlasReturnValues.Watches(AAnswer, ASource, AOwnFile);
 end;
 
-procedure ReleaseReturnValuesLogic;
+function TAtlasDebugReturnValuesLogic.HistoryLine(const AEntry: TAtlasReturnEntry): string;
 begin
-  TAtlasDebugReturnValuesSlot.Release;
+  Result := TAtlasReturnValues.HistoryLine(AEntry);
 end;
 
 end.

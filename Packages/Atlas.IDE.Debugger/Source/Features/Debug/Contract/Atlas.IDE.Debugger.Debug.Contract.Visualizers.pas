@@ -3,13 +3,14 @@
 /// Visualisierer (#835) und eigene Wertdarstellung je Typ (#854) als Vertrag zwischen Logik und Hosting (#3093):
 /// Optionen, Ansicht, Regeln und IAtlasDisplayRules. Umgesetzt in Atlas.IDE.Debugger.Debug.Internals.Visualizers,
 /// .Visualizers.Format, .VisualizerFlow und .DisplayRules; das Hosting erreicht diese Logik über
-/// TAtlasDebugVisualizersLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+/// IAtlasDebugVisualizersLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.Visualizers;
 
 interface
 
 uses
   System.SysUtils,
+  Atlas.Plugin.Registration.Contract,
   Atlas.Plugin.Settings.Contract.VisualizerKinds,
   Atlas.Text.DebugDisplay.Contract;
 
@@ -139,79 +140,56 @@ type
     function ProjectNames: TArray<string>;
   end;
 
-  /// <summary>Typnamen, für die sich der Visualisierer der Art beim Debugger anmeldet.</summary>
-  TAtlasVisualizerTypesOf = reference to function(AKind: TAtlasVisualizerKind): TAtlasVisualizerTypes;
-  /// <summary>Art des ersten Glieds einer Vererbungskette (Typ zuerst), das eine hat.</summary>
-  TAtlasVisualizerKindOfChain = reference to function(const ATypeNames: TArray<string>;
-    out AKind: TAtlasVisualizerKind): Boolean;
-  /// <summary>Ersatztext für den Wert AExpression; '' = den Text der IDE lassen.</summary>
-  TAtlasVisualizerReplacement = reference to function(AKind: TAtlasVisualizerKind;
-    const AExpression, ATypeName, AEvalResult: string; const AOptions: TAtlasVisualizerOptions;
-    const AContext: TAtlasVisualizerContext): string;
-  /// <summary>Zusammenfassung eines Objekts ohne Art (#3110); '' = den Text der IDE lassen.</summary>
-  TAtlasVisualizerObjectSummary = reference to function(const AExpression, ATypeName, AEvalResult: string;
-    const AOptions: TAtlasVisualizerOptions; const AContext: TAtlasVisualizerContext): string;
-  /// <summary>Inhalt des Ansichtsfensters.</summary>
-  TAtlasVisualizerViewOf = reference to function(AKind: TAtlasVisualizerKind;
-    const AExpression, ATypeName, AEvalResult: string; const AOptions: TAtlasVisualizerOptions;
-    const AContext: TAtlasVisualizerContext): TAtlasVisualizerView;
-  /// <summary>Prüft einen Text (Ergebnis der IDE).</summary>
-  TAtlasVisualizerTextTest = reference to function(const AText: string): Boolean;
-  /// <summary>Formt einen Text um.</summary>
-  TAtlasVisualizerTextMap = reference to function(const AText: string): string;
-  /// <summary>Hex-Zeile ALine (0-basiert) aus ABytes.</summary>
-  TAtlasVisualizerHexLine = reference to function(const ABytes: TBytes; ALine: Integer): string;
-  /// <summary>Zahl der Hex-Zeilen für ALength Bytes.</summary>
-  TAtlasVisualizerHexCount = reference to function(ALength: Integer): Integer;
-  /// <summary>$RRGGBB als Farbe der VCL ($BBGGRR).</summary>
-  TAtlasVisualizerRgbToColor = reference to function(ARgb: Cardinal): Cardinal;
-  /// <summary>Hat die Art ein Ansichtsfenster?</summary>
-  TAtlasVisualizerKindTest = reference to function(AKind: TAtlasVisualizerKind): Boolean;
-  /// <summary>Optionen aus den aktuellen Einstellungen.</summary>
-  TAtlasVisualizerOptionsOf = reference to function: TAtlasVisualizerOptions;
-  /// <summary>Kennung der Einstellungen, die die Anmeldung beim Debugger betreffen.</summary>
-  TAtlasVisualizerSignature = reference to function: string;
-  /// <summary>Neu anmelden, wenn gestartet und die Kennung sich geändert hat.</summary>
-  TAtlasVisualizerNeedsReregister = reference to function(AStarted: Boolean; const AOld, ANew: string): Boolean;
-  /// <summary>Visualisierer an und die Art gewählt?</summary>
-  TAtlasVisualizerWants = reference to function(AEnabled: Boolean; AKind: TAtlasVisualizerKind;
-    const AKinds: TAtlasVisualizerKinds): Boolean;
-  /// <summary>Gezeigter Text: der eigene, sonst der der IDE.</summary>
-  TAtlasVisualizerShown = reference to function(const AOwn, AEvalResult: string): string;
-  /// <summary>Gültiger Index eines angemeldeten Typs?</summary>
-  TAtlasVisualizerValidType = reference to function(AIndex, ACount: Integer): Boolean;
-  /// <summary>Ersatztext nach der Vorlage der Regel; '' ohne bzw. bei ungültiger Vorlage.</summary>
-  TAtlasDisplayRuleRender = reference to function(const ARule: TAtlasDisplayRule; const AExpression: string;
-    const AOptions: TAtlasDisplayRuleOptions; const AEval: TAtlasVisualizerEval): string;
-  /// <summary>Tabelle Feld/Wert: Unterelemente der Regel, AllRows alle Felder.</summary>
-  TAtlasDisplayRuleView = reference to function(const ARule: TAtlasDisplayRule;
-    const AExpression, AEvalResult: string; const AOptions: TAtlasDisplayRuleOptions;
-    const AEval: TAtlasVisualizerEval): TAtlasVisualizerView;
-  /// <summary>Neue, leere Regeln.</summary>
-  TAtlasDisplayRulesFactory = reference to function: IAtlasDisplayRules;
-
   /// <summary>Logik der Visualisierer und der eigenen Darstellung für das Hosting.</summary>
-  TAtlasDebugVisualizersLogic = record
-    SupportedTypes: TAtlasVisualizerTypesOf;
-    KindOfChain: TAtlasVisualizerKindOfChain;
-    Replacement: TAtlasVisualizerReplacement;
-    ObjectSummary: TAtlasVisualizerObjectSummary;
-    View: TAtlasVisualizerViewOf;
-    IsStructured: TAtlasVisualizerTextTest;
-    Unquote: TAtlasVisualizerTextMap;
-    HexLineAt: TAtlasVisualizerHexLine;
-    HexLineCount: TAtlasVisualizerHexCount;
-    RgbToColor: TAtlasVisualizerRgbToColor;
-    HasViewer: TAtlasVisualizerKindTest;
-    Options: TAtlasVisualizerOptionsOf;
-    Signature: TAtlasVisualizerSignature;
-    NeedsReregister: TAtlasVisualizerNeedsReregister;
-    Wants: TAtlasVisualizerWants;
-    Shown: TAtlasVisualizerShown;
-    ValidType: TAtlasVisualizerValidType;
-    RuleRender: TAtlasDisplayRuleRender;
-    RuleView: TAtlasDisplayRuleView;
-    NewDisplayRules: TAtlasDisplayRulesFactory;
+  IAtlasDebugVisualizersLogic = interface
+    ['{1A050CE1-7E88-46D8-AD50-45A22E4929C7}']
+    /// <summary>Typnamen, für die sich der Visualisierer der Art beim Debugger anmeldet.</summary>
+    function SupportedTypes(AKind: TAtlasVisualizerKind): TAtlasVisualizerTypes;
+    /// <summary>Art des ersten Glieds einer Vererbungskette (Typ zuerst), das eine hat.</summary>
+    function KindOfChain(const ATypeNames: TArray<string>; out AKind: TAtlasVisualizerKind): Boolean;
+    /// <summary>Ersatztext für den Wert AExpression; '' = den Text der IDE lassen.</summary>
+    function Replacement(AKind: TAtlasVisualizerKind; const AExpression, ATypeName, AEvalResult: string;
+      const AOptions: TAtlasVisualizerOptions; const AContext: TAtlasVisualizerContext): string;
+    /// <summary>Zusammenfassung eines Objekts ohne Art (#3110); '' = den Text der IDE lassen.</summary>
+    function ObjectSummary(const AExpression, ATypeName, AEvalResult: string; const AOptions: TAtlasVisualizerOptions;
+      const AContext: TAtlasVisualizerContext): string;
+    /// <summary>Inhalt des Ansichtsfensters.</summary>
+    function View(AKind: TAtlasVisualizerKind; const AExpression, ATypeName, AEvalResult: string;
+      const AOptions: TAtlasVisualizerOptions; const AContext: TAtlasVisualizerContext): TAtlasVisualizerView;
+    /// <summary>Prüft einen Text (Ergebnis der IDE).</summary>
+    function IsStructured(const AText: string): Boolean;
+    /// <summary>Formt einen Text um.</summary>
+    function Unquote(const AText: string): string;
+    /// <summary>Hex-Zeile ALine (0-basiert) aus ABytes.</summary>
+    function HexLineAt(const ABytes: TBytes; ALine: Integer): string;
+    /// <summary>Zahl der Hex-Zeilen für ALength Bytes.</summary>
+    function HexLineCount(ALength: Integer): Integer;
+    /// <summary>$RRGGBB als Farbe der VCL ($BBGGRR).</summary>
+    function RgbToColor(ARgb: Cardinal): Cardinal;
+    /// <summary>Hat die Art ein Ansichtsfenster?</summary>
+    function HasViewer(AKind: TAtlasVisualizerKind): Boolean;
+    /// <summary>Optionen aus den aktuellen Einstellungen.</summary>
+    function Options: TAtlasVisualizerOptions;
+    /// <summary>Kennung der Einstellungen, die die Anmeldung beim Debugger betreffen.</summary>
+    function Signature: string;
+    /// <summary>Neu anmelden, wenn gestartet und die Kennung sich geändert hat.</summary>
+    function NeedsReregister(AStarted: Boolean; const AOld, ANew: string): Boolean;
+    /// <summary>Visualisierer an und die Art gewählt?</summary>
+    function Wants(AEnabled: Boolean; AKind: TAtlasVisualizerKind; const AKinds: TAtlasVisualizerKinds): Boolean;
+    /// <summary>Gezeigter Text: der eigene, sonst der der IDE.</summary>
+    function Shown(const AOwn, AEvalResult: string): string;
+    /// <summary>Gültiger Index eines angemeldeten Typs?</summary>
+    function ValidType(AIndex, ACount: Integer): Boolean;
+    /// <summary>Ersatztext nach der Vorlage der Regel; '' ohne bzw. bei ungültiger Vorlage.</summary>
+    function RuleRender(const ARule: TAtlasDisplayRule; const AExpression: string;
+      const AOptions: TAtlasDisplayRuleOptions; const AEval: TAtlasVisualizerEval): string;
+    /// <summary>Tabelle Feld/Wert: Unterelemente der Regel, AllRows alle Felder.</summary>
+    function RuleView(const ARule: TAtlasDisplayRule; const AExpression, AEvalResult: string;
+      const AOptions: TAtlasDisplayRuleOptions; const AEval: TAtlasVisualizerEval): TAtlasVisualizerView;
+    /// <summary>Neue, leere Regeln.</summary>
+    function NewDisplayRules: IAtlasDisplayRules;
+    /// <summary>Meldet die Grenzen der Einstellungen debug.visualizers* an; gehört in den Scope des Moduls.</summary>
+    function AddSettingsRule: IAtlasRegistration;
   end;
 
 implementation

@@ -1,8 +1,5 @@
-﻿/// <summary>Logik der zerlegten Bedingung am Halt für das Hosting: setzt die Logik aus der Root und nimmt sie beim
-/// Abmelden zurück.</summary>
-/// <remarks>
-/// Logik des Bereichs ConditionBreakdown (#3927) für das Hosting: füllt TAtlasDebugConditionLogic aus der Root und legt
-/// sie in TAtlasDebugConditionSlot ab (Atlas.IDE.Debugger.Debug.Hosting.StopsLogic).</remarks>
+﻿/// <summary>Logik der zerlegten Bedingung am Halt für das Hosting, umgesetzt mit den Internals des Features (#3927,
+/// #3093).</summary>
 unit Atlas.IDE.Debugger.Debug.Providers.ConditionBreakdown;
 
 interface
@@ -10,46 +7,38 @@ interface
 uses
   Atlas.IDE.Debugger.Debug.Contract.ConditionBreakdown;
 
-/// <summary>Logik aus Root.</summary>
-function ConditionBreakdownLogic: TAtlasDebugConditionLogic;
-/// <summary>Logik für das Hosting setzen.</summary>
-procedure UseConditionBreakdownLogic;
-/// <summary>Logik zurücknehmen.</summary>
-procedure ReleaseConditionBreakdownLogic;
+type
+  /// <summary>Setzt IAtlasDebugConditionLogic um.</summary>
+  TAtlasDebugConditionLogic = class(TInterfacedObject, IAtlasDebugConditionLogic)
+  public
+    /// <inheritdoc/>
+    function NewBreakdown: IAtlasConditionBreakdown;
+    /// <inheritdoc/>
+    function Arguments(const AUri: string; ALine: Integer): string;
+    /// <inheritdoc/>
+    function ReadAnswer(const AText: string; out ACondition: TAtlasCondition): Boolean;
+  end;
 
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Hosting.StopsLogic,
   Atlas.IDE.Debugger.Debug.Internals.ConditionBreakdown;
 
-function ConditionBreakdownLogic: TAtlasDebugConditionLogic;
+{ TAtlasDebugConditionLogic }
+
+function TAtlasDebugConditionLogic.NewBreakdown: IAtlasConditionBreakdown;
 begin
-  Result.NewBreakdown :=
-    function: IAtlasConditionBreakdown
-    begin
-      Result := TAtlasConditionBreakdown.Create;
-    end;
-  Result.Arguments :=
-    function(const AUri: string; ALine: Integer): string
-    begin
-      Result := TAtlasConditionBreakdown.Arguments(AUri, ALine);
-    end;
-  Result.ReadAnswer :=
-    function(const AText: string; out ACondition: TAtlasCondition): Boolean
-    begin
-      Result := TAtlasConditionBreakdown.ReadAnswer(AText, ACondition);
-    end;
+  Result := TAtlasConditionBreakdown.Create;
 end;
 
-procedure UseConditionBreakdownLogic;
+function TAtlasDebugConditionLogic.Arguments(const AUri: string; ALine: Integer): string;
 begin
-  TAtlasDebugConditionSlot.Use(ConditionBreakdownLogic);
+  Result := TAtlasConditionBreakdown.Arguments(AUri, ALine);
 end;
 
-procedure ReleaseConditionBreakdownLogic;
+function TAtlasDebugConditionLogic.ReadAnswer(const AText: string; out ACondition: TAtlasCondition): Boolean;
 begin
-  TAtlasDebugConditionSlot.Release;
+  Result := TAtlasConditionBreakdown.ReadAnswer(AText, ACondition);
 end;
 
 end.

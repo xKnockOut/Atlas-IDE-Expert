@@ -1,8 +1,8 @@
 ﻿unit Atlas.IDE.Debugger.Debug.Providers.CallStack.Tests;
 
 // Tests der Composition des Aufrufstapels (#3990): Jedes Feld der Logik, die das Hosting bekommt, ruft die passende
-// Root-Funktion. Eine vertauschte oder vergessene Weiterleitung fällt unter FPC sonst nicht auf, weil das Hosting
-// (VCL) dort nicht übersetzt wird.
+// Funktion der Internals. Eine vertauschte oder vergessene Weiterleitung fällt unter FPC sonst nicht auf, weil das
+// Hosting (VCL) dort nicht übersetzt wird.
 
 interface
 
@@ -13,9 +13,9 @@ uses
 type
   [TestFixture]
   [Category('Atlas.IDE.Debugger')]
-  TAtlasDebugCompositionCallStackTests = class
+  TAtlasDebugProvidersCallStackTests = class
   private
-    FLogic: TAtlasDebugCallStackLogic;
+    FLogic: IAtlasDebugCallStackLogic;
     FFrames: TAtlasDebugFrames;
     FStack: TAtlasDebugStackView;
   public
@@ -25,19 +25,19 @@ type
     procedure TearDown;
     /// <summary>Verlauf, eigener Code und Rahmenwahl rechnen wie TAtlasDebugOwnCode.</summary>
     [Test]
-    procedure OwnCodeFollowsRoot;
+    procedure OwnCodeFollowsInternals;
     /// <summary>Parameter (Abfrage, Antwort, Ausdruck, Werttext) rechnen wie TAtlasCallStackParams.</summary>
     [Test]
-    procedure ParamsFollowRoot;
+    procedure ParamsFollowInternals;
     /// <summary>Einträge und Stapelansicht (Zeilen, Suche, Bereich, Kopie) rechnen wie TAtlasDebugStackView.</summary>
     [Test]
-    procedure StackViewFollowsRoot;
-    /// <summary>Vergleich mit dem vorigen Halt und eingefügte Herkunft ändern den Stapel wie die Root.</summary>
+    procedure StackViewFollowsInternals;
+    /// <summary>Vergleich mit dem vorigen Halt und eingefügte Herkunft ändern den Stapel wie die Internals.</summary>
     [Test]
-    procedure StackChangesFollowRoot;
+    procedure StackChangesFollowInternals;
     /// <summary>Ablauf (Wiederholen, Annehmen, nächster Parameter, Namen, Öffnen) wie TAtlasCallStackFlow.</summary>
     [Test]
-    procedure FlowFollowsRoot;
+    procedure FlowFollowsInternals;
   end;
 
 implementation
@@ -50,9 +50,9 @@ uses
   Atlas.IDE.Debugger.Debug.Internals.OwnCode,
   Atlas.IDE.Debugger.Debug.Providers.CallStack;
 
-procedure TAtlasDebugCompositionCallStackTests.Setup;
+procedure TAtlasDebugProvidersCallStackTests.Setup;
 begin
-  FLogic := CallStackLogic;
+  FLogic := TAtlasDebugCallStackLogic.Create;
   FFrames := [TAtlasDebugFrame.Create(':7714C3E2 KERNELBASE.RaiseException', '', 0),
     TAtlasDebugFrame.Create('System.Classes.TList.Get(5)', 'C:\RTL\System.Classes.pas', 300),
     TAtlasDebugFrame.Create('Kunden.TImport.Lies(''a'',3)', 'C:\P\Kunden.pas', 41),
@@ -62,14 +62,14 @@ begin
   FStack := TAtlasDebugStackView.FromFrames(FFrames);
 end;
 
-procedure TAtlasDebugCompositionCallStackTests.TearDown;
+procedure TAtlasDebugProvidersCallStackTests.TearDown;
 begin
   FStack := Default(TAtlasDebugStackView);
   FFrames := nil;
-  FLogic := Default(TAtlasDebugCallStackLogic);
+  FLogic := Default(IAtlasDebugCallStackLogic);
 end;
 
-procedure TAtlasDebugCompositionCallStackTests.OwnCodeFollowsRoot;
+procedure TAtlasDebugProvidersCallStackTests.OwnCodeFollowsInternals;
 var
   mHistory: IAtlasDebugStackHistory;
   mOwn: TAtlasDebugOwnCode;
@@ -95,7 +95,7 @@ begin
     Integer(Length(FLogic.OwnRows(FFrames, False, nil))));
 end;
 
-procedure TAtlasDebugCompositionCallStackTests.ParamsFollowRoot;
+procedure TAtlasDebugProvidersCallStackTests.ParamsFollowInternals;
 var
   mRoutine: string;
   mDeclared: TAtlasCallStackDeclaredList;
@@ -120,7 +120,7 @@ begin
   Assert.IsFalse(FLogic.IsStructure('42'));
 end;
 
-procedure TAtlasDebugCompositionCallStackTests.StackViewFollowsRoot;
+procedure TAtlasDebugProvidersCallStackTests.StackViewFollowsInternals;
 var
   mRows: TAtlasDebugStackRows;
 begin
@@ -140,7 +140,7 @@ begin
   Assert.AreEqual(FFrames[3].Header, FLogic.StackFrames(FStack)[3].Header);
 end;
 
-procedure TAtlasDebugCompositionCallStackTests.StackChangesFollowRoot;
+procedure TAtlasDebugProvidersCallStackTests.StackChangesFollowInternals;
 var
   mExpected, mActual: TAtlasDebugStackView;
 begin
@@ -156,7 +156,7 @@ begin
   Assert.IsTrue(mActual.Entries[4].Origin);
 end;
 
-procedure TAtlasDebugCompositionCallStackTests.FlowFollowsRoot;
+procedure TAtlasDebugProvidersCallStackTests.FlowFollowsInternals;
 var
   mRetries: Integer;
   mRows: TAtlasDebugStackRows;
@@ -185,6 +185,6 @@ begin
 end;
 
 initialization
-  TDUnitX.RegisterTestFixture(TAtlasDebugCompositionCallStackTests);
+  TDUnitX.RegisterTestFixture(TAtlasDebugProvidersCallStackTests);
 
 end.

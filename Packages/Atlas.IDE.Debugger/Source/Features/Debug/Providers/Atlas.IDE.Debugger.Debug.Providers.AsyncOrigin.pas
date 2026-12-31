@@ -1,87 +1,93 @@
-﻿/// <summary>Logik der Herkunft asynchroner Aufrufe für das Hosting: setzt die Logik aus der Root und nimmt sie beim
-/// Abmelden zurück.</summary>
-/// <remarks>
-/// Logik des Bereichs AsyncOrigin für das Hosting (#3093): füllt TAtlasDebugAsyncOriginLogic aus Root und legt sie in
-/// TAtlasDebugAsyncOriginSlot ab (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+﻿/// <summary>Logik der Herkunft asynchroner Aufrufe für das Hosting, umgesetzt mit den Internals des Features
+/// (#3093).</summary>
 unit Atlas.IDE.Debugger.Debug.Providers.AsyncOrigin;
 
 interface
 
 uses
-  Atlas.IDE.Debugger.Debug.Contract.AsyncOrigin;
+  Atlas.IDE.Debugger.Debug.Contract.AsyncOrigin,
+  Atlas.IDE.Debugger.Debug.Contract.CallStack;
 
-/// <summary>Logik aus Root.</summary>
-function AsyncOriginLogic: TAtlasDebugAsyncOriginLogic;
-/// <summary>Logik für das Hosting setzen.</summary>
-procedure UseAsyncOriginLogic;
-/// <summary>Logik zurücknehmen.</summary>
-procedure ReleaseAsyncOriginLogic;
+type
+  /// <summary>Setzt IAtlasDebugAsyncOriginLogic um.</summary>
+  TAtlasDebugAsyncOriginLogic = class(TInterfacedObject, IAtlasDebugAsyncOriginLogic)
+  public
+    /// <inheritdoc/>
+    function NewOrigins: IAtlasAsyncOrigins;
+    /// <inheritdoc/>
+    function FindSites(const AFileName, AText: string): TAtlasAsyncSiteList;
+    /// <inheritdoc/>
+    function SiteOnLine(const ASites: TAtlasAsyncSiteList; const AFileName: string; ALine: Integer): Integer;
+    /// <inheritdoc/>
+    function KindName(AKind: TAtlasAsyncKind): string;
+    /// <inheritdoc/>
+    function OriginFrame(const ASites: TAtlasAsyncSiteList; const AFrames: TAtlasDebugFrames;
+      out ASite: Integer): Integer;
+    /// <inheritdoc/>
+    function IsSource(const AFileName: string): Boolean;
+    /// <inheritdoc/>
+    function Reassigns(AHas: Boolean; AShownThread: Cardinal; AShownSite: Integer; AThreadId: Cardinal;
+      ASite: Integer): Boolean;
+    /// <inheritdoc/>
+    function ReportOf(AFound, ACallStackShown: Boolean): TAtlasOriginReport;
+    /// <inheritdoc/>
+    function FrameOf(AFound: Boolean; const AItemId: string; ACount: Integer): Integer;
+  end;
 
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Contract.CallStack,
-  Atlas.IDE.Debugger.Debug.Hosting.StopsLogic,
   Atlas.IDE.Debugger.Debug.Internals.AsyncOrigin,
   Atlas.IDE.Debugger.Debug.Internals.AsyncOriginFlow;
 
-function AsyncOriginLogic: TAtlasDebugAsyncOriginLogic;
+{ TAtlasDebugAsyncOriginLogic }
+
+function TAtlasDebugAsyncOriginLogic.NewOrigins: IAtlasAsyncOrigins;
 begin
-  Result.NewOrigins :=
-    function: IAtlasAsyncOrigins
-    begin
-      Result := TAtlasAsyncOriginStore.Create;
-    end;
-  Result.FindSites :=
-    function(const AFileName, AText: string): TAtlasAsyncSiteList
-    begin
-      Result := TAtlasAsyncSites.Find(AFileName, AText);
-    end;
-  Result.SiteOnLine :=
-    function(const ASites: TAtlasAsyncSiteList; const AFileName: string; ALine: Integer): Integer
-    begin
-      Result := TAtlasAsyncSites.SiteOnLine(ASites, AFileName, ALine);
-    end;
-  Result.KindName :=
-    function(AKind: TAtlasAsyncKind): string
-    begin
-      Result := TAtlasAsyncSites.KindName(AKind);
-    end;
-  Result.OriginFrame :=
-    function(const ASites: TAtlasAsyncSiteList; const AFrames: TAtlasDebugFrames; out ASite: Integer): Integer
-    begin
-      Result := TAtlasAsyncSites.OriginFrame(ASites, AFrames, ASite);
-    end;
-  Result.IsSource :=
-    function(const AFileName: string): Boolean
-    begin
-      Result := TAtlasAsyncOriginFlow.IsSource(AFileName);
-    end;
-  Result.Reassigns :=
-    function(AHas: Boolean; AShownThread: Cardinal; AShownSite: Integer; AThreadId: Cardinal; ASite: Integer): Boolean
-    begin
-      Result := TAtlasAsyncOriginFlow.Reassigns(AHas, AShownThread, AShownSite, AThreadId, ASite);
-    end;
-  Result.ReportOf :=
-    function(AFound, ACallStackShown: Boolean): TAtlasOriginReport
-    begin
-      Result := TAtlasAsyncOriginFlow.ReportOf(AFound, ACallStackShown);
-    end;
-  Result.FrameOf :=
-    function(AFound: Boolean; const AItemId: string; ACount: Integer): Integer
-    begin
-      Result := TAtlasAsyncOriginFlow.FrameOf(AFound, AItemId, ACount);
-    end;
+  Result := TAtlasAsyncOriginStore.Create;
 end;
 
-procedure UseAsyncOriginLogic;
+function TAtlasDebugAsyncOriginLogic.FindSites(const AFileName, AText: string): TAtlasAsyncSiteList;
 begin
-  TAtlasDebugAsyncOriginSlot.Use(AsyncOriginLogic);
+  Result := TAtlasAsyncSites.Find(AFileName, AText);
 end;
 
-procedure ReleaseAsyncOriginLogic;
+function TAtlasDebugAsyncOriginLogic.SiteOnLine(const ASites: TAtlasAsyncSiteList; const AFileName: string;
+  ALine: Integer): Integer;
 begin
-  TAtlasDebugAsyncOriginSlot.Release;
+  Result := TAtlasAsyncSites.SiteOnLine(ASites, AFileName, ALine);
+end;
+
+function TAtlasDebugAsyncOriginLogic.KindName(AKind: TAtlasAsyncKind): string;
+begin
+  Result := TAtlasAsyncSites.KindName(AKind);
+end;
+
+function TAtlasDebugAsyncOriginLogic.OriginFrame(const ASites: TAtlasAsyncSiteList; const AFrames: TAtlasDebugFrames;
+  out ASite: Integer): Integer;
+begin
+  Result := TAtlasAsyncSites.OriginFrame(ASites, AFrames, ASite);
+end;
+
+function TAtlasDebugAsyncOriginLogic.IsSource(const AFileName: string): Boolean;
+begin
+  Result := TAtlasAsyncOriginFlow.IsSource(AFileName);
+end;
+
+function TAtlasDebugAsyncOriginLogic.Reassigns(AHas: Boolean; AShownThread: Cardinal; AShownSite: Integer;
+  AThreadId: Cardinal; ASite: Integer): Boolean;
+begin
+  Result := TAtlasAsyncOriginFlow.Reassigns(AHas, AShownThread, AShownSite, AThreadId, ASite);
+end;
+
+function TAtlasDebugAsyncOriginLogic.ReportOf(AFound, ACallStackShown: Boolean): TAtlasOriginReport;
+begin
+  Result := TAtlasAsyncOriginFlow.ReportOf(AFound, ACallStackShown);
+end;
+
+function TAtlasDebugAsyncOriginLogic.FrameOf(AFound: Boolean; const AItemId: string; ACount: Integer): Integer;
+begin
+  Result := TAtlasAsyncOriginFlow.FrameOf(AFound, AItemId, ACount);
 end;
 
 end.

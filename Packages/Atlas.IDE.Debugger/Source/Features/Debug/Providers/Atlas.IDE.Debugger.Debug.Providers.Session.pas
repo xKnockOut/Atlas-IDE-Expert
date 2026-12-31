@@ -1,46 +1,30 @@
-﻿/// <summary>Logik des Debug-Sitzung für das Hosting: setzt die Logik aus der Root und nimmt sie beim Abmelden
-/// zurück.</summary>
-/// <remarks>
-/// Logik der Debug-Sitzung für das Hosting (#3093): füllt TAtlasDebugSessionLogic mit TAtlasDebugPhases (Root)
-/// und legt sie in TAtlasDebugSessionSlot ab (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+﻿/// <summary>Logik der Debug-Sitzung für das Hosting, umgesetzt mit den Internals des Features (#3093).</summary>
 unit Atlas.IDE.Debugger.Debug.Providers.Session;
 
 interface
 
 uses
-  Atlas.IDE.Debugger.Debug.Contract.Session;
+  Atlas.IDE.Debugger.Debug.Contract.Session,
+  Atlas.IDE.Debugger.Debug.Contract;
 
-/// <summary>Logik aus Root.</summary>
-function SessionLogic: TAtlasDebugSessionLogic;
-/// <summary>Logik für das Hosting setzen.</summary>
-procedure UseSessionLogic;
-/// <summary>Logik zurücknehmen.</summary>
-procedure ReleaseSessionLogic;
+type
+  /// <summary>Setzt IAtlasDebugSessionLogic um.</summary>
+  TAtlasDebugSessionLogic = class(TInterfacedObject, IAtlasDebugSessionLogic)
+  public
+    /// <inheritdoc/>
+    function NewPhases(const ATarget: IAtlasDebugTarget): IAtlasDebugPhases;
+  end;
 
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Contract,
-  Atlas.IDE.Debugger.Debug.Hosting.StopsLogic,
   Atlas.IDE.Debugger.Debug.Internals.Phases;
 
-function SessionLogic: TAtlasDebugSessionLogic;
-begin
-  Result.NewPhases :=
-    function(const ATarget: IAtlasDebugTarget): IAtlasDebugPhases
-    begin
-      Result := TAtlasDebugPhases.Create(ATarget);
-    end;
-end;
+{ TAtlasDebugSessionLogic }
 
-procedure UseSessionLogic;
+function TAtlasDebugSessionLogic.NewPhases(const ATarget: IAtlasDebugTarget): IAtlasDebugPhases;
 begin
-  TAtlasDebugSessionSlot.Use(SessionLogic);
-end;
-
-procedure ReleaseSessionLogic;
-begin
-  TAtlasDebugSessionSlot.Release;
+  Result := TAtlasDebugPhases.Create(ATarget);
 end;
 
 end.

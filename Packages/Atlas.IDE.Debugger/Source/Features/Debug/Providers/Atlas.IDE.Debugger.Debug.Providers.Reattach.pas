@@ -1,99 +1,107 @@
-﻿/// <summary>Logik von „Erneut anhängen“ für das Hosting: setzt die Logik aus der Root und nimmt sie beim Abmelden
-/// zurück.</summary>
-/// <remarks>
-/// Logik von „Erneut anhängen“ (#2171) für das Hosting (#3093): füllt TAtlasDebugReattachLogic mit
-/// Atlas.IDE.Debugger.Debug.Internals.Reattach und .ReattachFlow (Root).</remarks>
+﻿/// <summary>Logik von „Erneut anhängen“ für das Hosting, umgesetzt mit den Internals des Features (#2171,
+/// #3093).</summary>
 unit Atlas.IDE.Debugger.Debug.Providers.Reattach;
 
 interface
 
 uses
+  System.SysUtils,
   Atlas.IDE.Debugger.Debug.Contract.Reattach;
 
-/// <summary>Logik aus Root.</summary>
-function ReattachLogic: TAtlasDebugReattachLogic;
-/// <summary>Logik für das Hosting setzen.</summary>
-procedure UseReattachLogic;
-/// <summary>Logik zurücknehmen.</summary>
-procedure ReleaseReattachLogic;
+type
+  /// <summary>Setzt IAtlasDebugReattachLogic um.</summary>
+  TAtlasDebugReattachLogic = class(TInterfacedObject, IAtlasDebugReattachLogic)
+  public
+    /// <inheritdoc/>
+    function NameOf(const APath: string): string;
+    /// <inheritdoc/>
+    function Decide(const ATarget: string; const AProcesses: TAtlasReattachProcesses;
+      out ACandidates: TAtlasReattachProcesses): TAtlasReattachDecision;
+    /// <inheritdoc/>
+    function Pids(const AProcesses: TAtlasReattachProcesses): TArray<Cardinal>;
+    /// <inheritdoc/>
+    function Arrival(const ATarget: string; const AProcesses: TAtlasReattachProcesses; const AKnown: TArray<Cardinal>;
+      out AProcess: TAtlasReattachProcess): Boolean;
+    /// <inheritdoc/>
+    function Cells(const AProcess: TAtlasReattachProcess; const AFormat: TFormatSettings): TArray<string>;
+    /// <inheritdoc/>
+    function OffersWait(const APath: string; AWaiting: Boolean): Boolean;
+    /// <inheritdoc/>
+    function Counts(AGeneration, ACurrent: Integer; AWaiting: Boolean): Boolean;
+    /// <inheritdoc/>
+    function GroupLeft(AWaiting: Boolean; const AGroup, AWaitGroup: string): Boolean;
+    /// <inheritdoc/>
+    function MenuStale(const AGroup, AMenuGroup: string): Boolean;
+    /// <inheritdoc/>
+    function LastOf(const AItems: TArray<string>): string;
+    /// <inheritdoc/>
+    function DefaultExe(const ALast, AProjectTarget: string): string;
+  end;
 
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Hosting.RunLogic,
-  System.SysUtils,
   Atlas.IDE.Debugger.Debug.Internals.Reattach,
   Atlas.IDE.Debugger.Debug.Internals.ReattachFlow;
 
-function ReattachLogic: TAtlasDebugReattachLogic;
+{ TAtlasDebugReattachLogic }
+
+function TAtlasDebugReattachLogic.NameOf(const APath: string): string;
 begin
-  Result.NameOf :=
-    function(const APath: string): string
-    begin
-      Result := TAtlasReattach.NameOf(APath);
-    end;
-  Result.Decide :=
-    function(const ATarget: string; const AProcesses: TAtlasReattachProcesses;
-      out ACandidates: TAtlasReattachProcesses): TAtlasReattachDecision
-    begin
-      Result := TAtlasReattach.Decide(ATarget, AProcesses, ACandidates);
-    end;
-  Result.Pids :=
-    function(const AProcesses: TAtlasReattachProcesses): TArray<Cardinal>
-    begin
-      Result := TAtlasReattach.Pids(AProcesses);
-    end;
-  Result.Arrival :=
-    function(const ATarget: string; const AProcesses: TAtlasReattachProcesses; const AKnown: TArray<Cardinal>;
-      out AProcess: TAtlasReattachProcess): Boolean
-    begin
-      Result := TAtlasReattach.Arrival(ATarget, AProcesses, AKnown, AProcess);
-    end;
-  Result.Cells :=
-    function(const AProcess: TAtlasReattachProcess; const AFormat: TFormatSettings): TArray<string>
-    begin
-      Result := TAtlasReattach.Cells(AProcess, AFormat);
-    end;
-  Result.OffersWait :=
-    function(const APath: string; AWaiting: Boolean): Boolean
-    begin
-      Result := TAtlasReattachFlow.OffersWait(APath, AWaiting);
-    end;
-  Result.Counts :=
-    function(AGeneration, ACurrent: Integer; AWaiting: Boolean): Boolean
-    begin
-      Result := TAtlasReattachFlow.Counts(AGeneration, ACurrent, AWaiting);
-    end;
-  Result.GroupLeft :=
-    function(AWaiting: Boolean; const AGroup, AWaitGroup: string): Boolean
-    begin
-      Result := TAtlasReattachFlow.GroupLeft(AWaiting, AGroup, AWaitGroup);
-    end;
-  Result.MenuStale :=
-    function(const AGroup, AMenuGroup: string): Boolean
-    begin
-      Result := TAtlasReattachFlow.MenuStale(AGroup, AMenuGroup);
-    end;
-  Result.LastOf :=
-    function(const AItems: TArray<string>): string
-    begin
-      Result := TAtlasReattachFlow.LastOf(AItems);
-    end;
-  Result.DefaultExe :=
-    function(const ALast, AProjectTarget: string): string
-    begin
-      Result := TAtlasReattachFlow.DefaultExe(ALast, AProjectTarget);
-    end;
+  Result := TAtlasReattach.NameOf(APath);
 end;
 
-procedure UseReattachLogic;
+function TAtlasDebugReattachLogic.Decide(const ATarget: string; const AProcesses: TAtlasReattachProcesses;
+  out ACandidates: TAtlasReattachProcesses): TAtlasReattachDecision;
 begin
-  TAtlasDebugReattachSlot.Use(ReattachLogic);
+  Result := TAtlasReattach.Decide(ATarget, AProcesses, ACandidates);
 end;
 
-procedure ReleaseReattachLogic;
+function TAtlasDebugReattachLogic.Pids(const AProcesses: TAtlasReattachProcesses): TArray<Cardinal>;
 begin
-  TAtlasDebugReattachSlot.Release;
+  Result := TAtlasReattach.Pids(AProcesses);
+end;
+
+function TAtlasDebugReattachLogic.Arrival(const ATarget: string; const AProcesses: TAtlasReattachProcesses;
+  const AKnown: TArray<Cardinal>; out AProcess: TAtlasReattachProcess): Boolean;
+begin
+  Result := TAtlasReattach.Arrival(ATarget, AProcesses, AKnown, AProcess);
+end;
+
+function TAtlasDebugReattachLogic.Cells(const AProcess: TAtlasReattachProcess;
+  const AFormat: TFormatSettings): TArray<string>;
+begin
+  Result := TAtlasReattach.Cells(AProcess, AFormat);
+end;
+
+function TAtlasDebugReattachLogic.OffersWait(const APath: string; AWaiting: Boolean): Boolean;
+begin
+  Result := TAtlasReattachFlow.OffersWait(APath, AWaiting);
+end;
+
+function TAtlasDebugReattachLogic.Counts(AGeneration, ACurrent: Integer; AWaiting: Boolean): Boolean;
+begin
+  Result := TAtlasReattachFlow.Counts(AGeneration, ACurrent, AWaiting);
+end;
+
+function TAtlasDebugReattachLogic.GroupLeft(AWaiting: Boolean; const AGroup, AWaitGroup: string): Boolean;
+begin
+  Result := TAtlasReattachFlow.GroupLeft(AWaiting, AGroup, AWaitGroup);
+end;
+
+function TAtlasDebugReattachLogic.MenuStale(const AGroup, AMenuGroup: string): Boolean;
+begin
+  Result := TAtlasReattachFlow.MenuStale(AGroup, AMenuGroup);
+end;
+
+function TAtlasDebugReattachLogic.LastOf(const AItems: TArray<string>): string;
+begin
+  Result := TAtlasReattachFlow.LastOf(AItems);
+end;
+
+function TAtlasDebugReattachLogic.DefaultExe(const ALast, AProjectTarget: string): string;
+begin
+  Result := TAtlasReattachFlow.DefaultExe(ALast, AProjectTarget);
 end;
 
 end.

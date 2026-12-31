@@ -1,8 +1,5 @@
-﻿/// <summary>Logik der Konsole im Fenster für das Hosting: setzt die Logik aus der Root und nimmt sie beim Abmelden
-/// zurück.</summary>
-/// <remarks>
-/// Logik der Konsole im Fenster (#581) für das Hosting (#3093): füllt TAtlasDebugConsoleLogic mit
-/// Atlas.IDE.Debugger.Debug.Internals.ConsoleCapture (Root).</remarks>
+﻿/// <summary>Logik der Konsole im Fenster für das Hosting, umgesetzt mit den Internals des Features (#581,
+/// #3093).</summary>
 unit Atlas.IDE.Debugger.Debug.Providers.Console;
 
 interface
@@ -10,66 +7,66 @@ interface
 uses
   Atlas.IDE.Debugger.Debug.Contract.Console;
 
-/// <summary>Logik aus Root.</summary>
-function ConsoleLogic: TAtlasDebugConsoleLogic;
-/// <summary>Logik für das Hosting setzen.</summary>
-procedure UseConsoleLogic;
-/// <summary>Logik zurücknehmen.</summary>
-procedure ReleaseConsoleLogic;
+type
+  /// <summary>Setzt IAtlasDebugConsoleLogic um.</summary>
+  TAtlasDebugConsoleLogic = class(TInterfacedObject, IAtlasDebugConsoleLogic)
+  public
+    /// <inheritdoc/>
+    function NewBuffer(ACodePage, AMaxLines: Integer): IAtlasConsoleBuffer;
+    /// <inheritdoc/>
+    function KindOfFile(const AFileName: string): TAtlasImageKind;
+    /// <inheritdoc/>
+    function Choose(const AFacts: TAtlasConsoleLaunchFacts): TAtlasConsoleLaunchChoice;
+    /// <inheritdoc/>
+    function ExitCodeText(ACode: Cardinal): string;
+    /// <inheritdoc/>
+    function AttachNext(const AFacts: TAtlasConsoleAttachFacts): TAtlasConsoleAttachStep;
+    /// <inheritdoc/>
+    function ColorFor(AStream: TAtlasConsoleStream; ABackground, ADefault: Cardinal): Cardinal;
+    /// <inheritdoc/>
+    function FindLocation(const AText: string; out ALocation: TAtlasConsoleLocation): Boolean;
+  end;
 
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Hosting.RunLogic,
   Atlas.IDE.Debugger.Debug.Internals.ConsoleCapture;
 
-function ConsoleLogic: TAtlasDebugConsoleLogic;
+{ TAtlasDebugConsoleLogic }
+
+function TAtlasDebugConsoleLogic.NewBuffer(ACodePage, AMaxLines: Integer): IAtlasConsoleBuffer;
 begin
-  Result.NewBuffer :=
-    function(ACodePage, AMaxLines: Integer): IAtlasConsoleBuffer
-    begin
-      Result := TAtlasConsoleBuffer.Create(ACodePage, AMaxLines);
-    end;
-  Result.KindOfFile :=
-    function(const AFileName: string): TAtlasImageKind
-    begin
-      Result := TAtlasConsoleImage.KindOfFile(AFileName);
-    end;
-  Result.Choose :=
-    function(const AFacts: TAtlasConsoleLaunchFacts): TAtlasConsoleLaunchChoice
-    begin
-      Result := TAtlasConsoleLaunch.Choose(AFacts);
-    end;
-  Result.ExitCodeText :=
-    function(ACode: Cardinal): string
-    begin
-      Result := TAtlasConsoleLaunch.ExitCodeText(ACode);
-    end;
-  Result.AttachNext :=
-    function(const AFacts: TAtlasConsoleAttachFacts): TAtlasConsoleAttachStep
-    begin
-      Result := TAtlasConsoleAttach.Next(AFacts);
-    end;
-  Result.ColorFor :=
-    function(AStream: TAtlasConsoleStream; ABackground, ADefault: Cardinal): Cardinal
-    begin
-      Result := TAtlasConsoleColors.ForStream(AStream, ABackground, ADefault);
-    end;
-  Result.FindLocation :=
-    function(const AText: string; out ALocation: TAtlasConsoleLocation): Boolean
-    begin
-      Result := TAtlasConsoleLocations.Find(AText, ALocation);
-    end;
+  Result := TAtlasConsoleBuffer.Create(ACodePage, AMaxLines);
 end;
 
-procedure UseConsoleLogic;
+function TAtlasDebugConsoleLogic.KindOfFile(const AFileName: string): TAtlasImageKind;
 begin
-  TAtlasDebugConsoleSlot.Use(ConsoleLogic);
+  Result := TAtlasConsoleImage.KindOfFile(AFileName);
 end;
 
-procedure ReleaseConsoleLogic;
+function TAtlasDebugConsoleLogic.Choose(const AFacts: TAtlasConsoleLaunchFacts): TAtlasConsoleLaunchChoice;
 begin
-  TAtlasDebugConsoleSlot.Release;
+  Result := TAtlasConsoleLaunch.Choose(AFacts);
+end;
+
+function TAtlasDebugConsoleLogic.ExitCodeText(ACode: Cardinal): string;
+begin
+  Result := TAtlasConsoleLaunch.ExitCodeText(ACode);
+end;
+
+function TAtlasDebugConsoleLogic.AttachNext(const AFacts: TAtlasConsoleAttachFacts): TAtlasConsoleAttachStep;
+begin
+  Result := TAtlasConsoleAttach.Next(AFacts);
+end;
+
+function TAtlasDebugConsoleLogic.ColorFor(AStream: TAtlasConsoleStream; ABackground, ADefault: Cardinal): Cardinal;
+begin
+  Result := TAtlasConsoleColors.ForStream(AStream, ABackground, ADefault);
+end;
+
+function TAtlasDebugConsoleLogic.FindLocation(const AText: string; out ALocation: TAtlasConsoleLocation): Boolean;
+begin
+  Result := TAtlasConsoleLocations.Find(AText, ALocation);
 end;
 
 end.

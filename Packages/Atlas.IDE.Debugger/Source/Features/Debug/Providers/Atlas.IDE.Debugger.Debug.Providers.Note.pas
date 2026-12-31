@@ -1,67 +1,61 @@
-﻿/// <summary>Logik der Debug-Notiz für das Hosting: setzt die Logik aus der Root und nimmt sie beim Abmelden
-/// zurück.</summary>
-/// <remarks>
-/// Logik des Bereichs Note für das Hosting (#3093): füllt TAtlasDebugNoteLogic aus Root und legt sie in
-/// TAtlasDebugNoteSlot ab (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+﻿/// <summary>Logik der Debug-Notiz für das Hosting, umgesetzt mit den Internals des Features (#3093).</summary>
 unit Atlas.IDE.Debugger.Debug.Providers.Note;
 
 interface
 
 uses
-  Atlas.IDE.Debugger.Debug.Contract.Note;
+  Atlas.IDE.Debugger.Debug.Contract.Note,
+  Atlas.IDE.Debugger.Debug.Contract.Evaluate,
+  Atlas.IDE.Debugger.Debug.Contract.Exceptions;
 
-/// <summary>Logik aus Root.</summary>
-function NoteLogic: TAtlasDebugNoteLogic;
-/// <summary>Logik für das Hosting setzen.</summary>
-procedure UseNoteLogic;
-/// <summary>Logik zurücknehmen.</summary>
-procedure ReleaseNoteLogic;
+type
+  /// <summary>Setzt IAtlasDebugNoteLogic um.</summary>
+  TAtlasDebugNoteLogic = class(TInterfacedObject, IAtlasDebugNoteLogic)
+  public
+    /// <inheritdoc/>
+    function NoteMarkdown(const AData: TAtlasDebugNoteData; const ATexts: TAtlasDebugNoteTexts): string;
+    /// <inheritdoc/>
+    function NoteFileName(const AStem: string; ATime: TDateTime): string;
+    /// <inheritdoc/>
+    function NoteHistoryText(const AExceptions: TAtlasDebugExceptions; AMax: Integer): string;
+    /// <inheritdoc/>
+    function EmptyNoteData: TAtlasDebugNoteData;
+    /// <inheritdoc/>
+    function NoteValuesOf(AList: IAtlasEvalList; const ATexts: TAtlasDebugNoteTexts): TAtlasDebugNoteValues;
+  end;
 
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Contract.Evaluate,
-  Atlas.IDE.Debugger.Debug.Contract.Exceptions,
-  Atlas.IDE.Debugger.Debug.Hosting.StopsLogic,
   Atlas.IDE.Debugger.Debug.Internals.Note;
 
-function NoteLogic: TAtlasDebugNoteLogic;
+{ TAtlasDebugNoteLogic }
+
+function TAtlasDebugNoteLogic.NoteMarkdown(const AData: TAtlasDebugNoteData;
+  const ATexts: TAtlasDebugNoteTexts): string;
 begin
-  Result.NoteMarkdown :=
-    function(const AData: TAtlasDebugNoteData; const ATexts: TAtlasDebugNoteTexts): string
-    begin
-      Result := TAtlasDebugNote.Markdown(AData, ATexts);
-    end;
-  Result.NoteFileName :=
-    function(const AStem: string; ATime: TDateTime): string
-    begin
-      Result := TAtlasDebugNote.FileName(AStem, ATime);
-    end;
-  Result.NoteHistoryText :=
-    function(const AExceptions: TAtlasDebugExceptions; AMax: Integer): string
-    begin
-      Result := TAtlasDebugNote.HistoryText(AExceptions, AMax);
-    end;
-  Result.EmptyNoteData :=
-    function: TAtlasDebugNoteData
-    begin
-      Result := TAtlasDebugNoteData.Empty;
-    end;
-  Result.NoteValuesOf :=
-    function(AList: IAtlasEvalList; const ATexts: TAtlasDebugNoteTexts): TAtlasDebugNoteValues
-    begin
-      Result := TAtlasDebugNote.ValuesOf(AList, ATexts);
-    end;
+  Result := TAtlasDebugNote.Markdown(AData, ATexts);
 end;
 
-procedure UseNoteLogic;
+function TAtlasDebugNoteLogic.NoteFileName(const AStem: string; ATime: TDateTime): string;
 begin
-  TAtlasDebugNoteSlot.Use(NoteLogic);
+  Result := TAtlasDebugNote.FileName(AStem, ATime);
 end;
 
-procedure ReleaseNoteLogic;
+function TAtlasDebugNoteLogic.NoteHistoryText(const AExceptions: TAtlasDebugExceptions; AMax: Integer): string;
 begin
-  TAtlasDebugNoteSlot.Release;
+  Result := TAtlasDebugNote.HistoryText(AExceptions, AMax);
+end;
+
+function TAtlasDebugNoteLogic.EmptyNoteData: TAtlasDebugNoteData;
+begin
+  Result := TAtlasDebugNoteData.Empty;
+end;
+
+function TAtlasDebugNoteLogic.NoteValuesOf(AList: IAtlasEvalList;
+  const ATexts: TAtlasDebugNoteTexts): TAtlasDebugNoteValues;
+begin
+  Result := TAtlasDebugNote.ValuesOf(AList, ATexts);
 end;
 
 end.

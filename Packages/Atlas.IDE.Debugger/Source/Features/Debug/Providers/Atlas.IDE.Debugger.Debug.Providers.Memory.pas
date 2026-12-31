@@ -1,61 +1,54 @@
-﻿/// <summary>Logik des Speicherverlaufs für das Hosting: setzt die Logik aus der Root und nimmt sie beim Abmelden
-/// zurück.</summary>
-/// <remarks>
-/// Logik des Speicherverlaufs (#858) für das Hosting (#3093): füllt TAtlasDebugMemoryLogic mit
-/// Atlas.IDE.Debugger.Debug.Internals.MemoryTimeline (Root).</remarks>
+﻿/// <summary>Logik des Speicherverlaufs für das Hosting, umgesetzt mit den Internals des Features (#858,
+/// #3093).</summary>
 unit Atlas.IDE.Debugger.Debug.Providers.Memory;
 
 interface
 
 uses
+  System.SysUtils,
   Atlas.IDE.Debugger.Debug.Contract.Memory;
 
-/// <summary>Logik aus Root.</summary>
-function MemoryLogic: TAtlasDebugMemoryLogic;
-/// <summary>Logik für das Hosting setzen.</summary>
-procedure UseMemoryLogic;
-/// <summary>Logik zurücknehmen.</summary>
-procedure ReleaseMemoryLogic;
+type
+  /// <summary>Setzt IAtlasDebugMemoryLogic um.</summary>
+  TAtlasDebugMemoryLogic = class(TInterfacedObject, IAtlasDebugMemoryLogic)
+  public
+    /// <inheritdoc/>
+    function NewTimeline: IAtlasMemoryTimeline;
+    /// <inheritdoc/>
+    function Bytes(AValue: Int64; const AFormat: TFormatSettings): string;
+    /// <inheritdoc/>
+    function Value(ASeries: TAtlasMemorySeries; AValue: Int64; const AFormat: TFormatSettings): string;
+    /// <inheritdoc/>
+    function Signed(ASeries: TAtlasMemorySeries; AValue: Int64; const AFormat: TFormatSettings): string;
+  end;
 
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Hosting.RunLogic,
-  System.SysUtils,
   Atlas.IDE.Debugger.Debug.Internals.MemoryTimeline;
 
-function MemoryLogic: TAtlasDebugMemoryLogic;
+{ TAtlasDebugMemoryLogic }
+
+function TAtlasDebugMemoryLogic.NewTimeline: IAtlasMemoryTimeline;
 begin
-  Result.NewTimeline :=
-    function: IAtlasMemoryTimeline
-    begin
-      Result := TAtlasMemoryTimeline.Create;
-    end;
-  Result.Bytes :=
-    function(AValue: Int64; const AFormat: TFormatSettings): string
-    begin
-      Result := TAtlasMemoryFormat.Bytes(AValue, AFormat);
-    end;
-  Result.Value :=
-    function(ASeries: TAtlasMemorySeries; AValue: Int64; const AFormat: TFormatSettings): string
-    begin
-      Result := TAtlasMemoryFormat.Value(ASeries, AValue, AFormat);
-    end;
-  Result.Signed :=
-    function(ASeries: TAtlasMemorySeries; AValue: Int64; const AFormat: TFormatSettings): string
-    begin
-      Result := TAtlasMemoryFormat.Signed(ASeries, AValue, AFormat);
-    end;
+  Result := TAtlasMemoryTimeline.Create;
 end;
 
-procedure UseMemoryLogic;
+function TAtlasDebugMemoryLogic.Bytes(AValue: Int64; const AFormat: TFormatSettings): string;
 begin
-  TAtlasDebugMemorySlot.Use(MemoryLogic);
+  Result := TAtlasMemoryFormat.Bytes(AValue, AFormat);
 end;
 
-procedure ReleaseMemoryLogic;
+function TAtlasDebugMemoryLogic.Value(ASeries: TAtlasMemorySeries; AValue: Int64;
+  const AFormat: TFormatSettings): string;
 begin
-  TAtlasDebugMemorySlot.Release;
+  Result := TAtlasMemoryFormat.Value(ASeries, AValue, AFormat);
+end;
+
+function TAtlasDebugMemoryLogic.Signed(ASeries: TAtlasMemorySeries; AValue: Int64;
+  const AFormat: TFormatSettings): string;
+begin
+  Result := TAtlasMemoryFormat.Signed(ASeries, AValue, AFormat);
 end;
 
 end.

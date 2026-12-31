@@ -1,8 +1,8 @@
 ﻿/// <summary>Angeheftete Debug-Werte als Vertrag: Eintrag, Klickfläche, IAtlasDebugPins und Logik.</summary>
 /// <remarks>
 /// Angeheftete Debug-Werte (#526) als Vertrag zwischen Logik und Hosting (#3093): Eintrag, Klickfläche und
-/// IAtlasDebugPins. Umgesetzt in Atlas.IDE.Debugger.Debug.Internals.Pins und .PinsFlow; das Hosting erreicht diese Logik über
-/// TAtlasDebugPinsLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+/// IAtlasDebugPins. Umgesetzt in Atlas.IDE.Debugger.Debug.Internals.Pins und .PinsFlow; das Hosting erreicht diese
+/// Logik über IAtlasDebugPinsLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.Pins;
 
 interface
@@ -66,35 +66,25 @@ type
     function Evaluated(const APin: TAtlasDebugPin): Boolean;
   end;
 
-  /// <summary>Neue, leere Liste.</summary>
-  TAtlasDebugPinsFactory = reference to function: IAtlasDebugPins;
-  /// <summary>Gilt der Halt AStop noch: Felder sichtbar, kein neuer Halt (AStopCount), Thread steht?</summary>
-  TAtlasPinsStillStopped = reference to function(AVisible: Boolean; AStop, AStopCount: Integer;
-    AHasThread: Boolean): Boolean;
-  /// <summary>Nicht angeheftet, weil das Projekt schon ACount Einträge hat: Grenze melden?</summary>
-  TAtlasPinsReportLimit = reference to function(AAdded: Boolean; ACount: Integer): Boolean;
-  /// <summary>„Anheften“ anbieten: Teil läuft und der Wert hat einen Ausdruck.</summary>
-  TAtlasPinsCanOffer = reference to function(AStarted: Boolean; const AExpression: string): Boolean;
-  /// <summary>Einträge an Zeile ALine (1-basiert) aus APins, in ihrer Reihenfolge.</summary>
-  TAtlasPinsOnLine = reference to function(const APins: TAtlasDebugPinList; ALine: Integer): TAtlasDebugPinList;
-  /// <summary>Sind A und B derselbe angeheftete Wert (gleiches Projekt, gleiche Datei, Zeile und Ausdruck)?</summary>
-  TAtlasPinsSame = reference to function(const A, B: TAtlasDebugPin): Boolean;
-  /// <summary>Kann ein Mausklick ein Feld lösen: linke Taste ohne Umschalt, Strg, Alt, Felder sichtbar?</summary>
-  TAtlasPinsWantsClick = reference to function(ALeft, AModifier, AVisible: Boolean): Boolean;
-  /// <summary>Kreuz unter APoint; bei Überlappung gewinnt das zuletzt gezeichnete.</summary>
-  TAtlasPinsHitAt = reference to function(const AHits: TAtlasPinHits; const APoint: TPoint;
-    out APin: TAtlasDebugPin): Boolean;
-
   /// <summary>Logik der angehefteten Werte für das Hosting.</summary>
-  TAtlasDebugPinsLogic = record
-    NewPins: TAtlasDebugPinsFactory;
-    StillStopped: TAtlasPinsStillStopped;
-    ReportLimit: TAtlasPinsReportLimit;
-    CanOffer: TAtlasPinsCanOffer;
-    OnLine: TAtlasPinsOnLine;
-    Same: TAtlasPinsSame;
-    WantsClick: TAtlasPinsWantsClick;
-    HitAt: TAtlasPinsHitAt;
+  IAtlasDebugPinsLogic = interface
+    ['{1B066619-1A67-4D1F-A2F8-CFDF70348D7D}']
+    /// <summary>Neue, leere Liste.</summary>
+    function NewPins: IAtlasDebugPins;
+    /// <summary>Gilt der Halt AStop noch: Felder sichtbar, kein neuer Halt (AStopCount), Thread steht?</summary>
+    function StillStopped(AVisible: Boolean; AStop, AStopCount: Integer; AHasThread: Boolean): Boolean;
+    /// <summary>Nicht angeheftet, weil das Projekt schon ACount Einträge hat: Grenze melden?</summary>
+    function ReportLimit(AAdded: Boolean; ACount: Integer): Boolean;
+    /// <summary>„Anheften“ anbieten: Teil läuft und der Wert hat einen Ausdruck.</summary>
+    function CanOffer(AStarted: Boolean; const AExpression: string): Boolean;
+    /// <summary>Einträge an Zeile ALine (1-basiert) aus APins, in ihrer Reihenfolge.</summary>
+    function OnLine(const APins: TAtlasDebugPinList; ALine: Integer): TAtlasDebugPinList;
+    /// <summary>Sind A und B derselbe angeheftete Wert (gleiches Projekt, gleiche Datei, Zeile und Ausdruck)?</summary>
+    function Same(const A, B: TAtlasDebugPin): Boolean;
+    /// <summary>Kann ein Mausklick ein Feld lösen: linke Taste ohne Umschalt, Strg, Alt, Felder sichtbar?</summary>
+    function WantsClick(ALeft, AModifier, AVisible: Boolean): Boolean;
+    /// <summary>Kreuz unter APoint; bei Überlappung gewinnt das zuletzt gezeichnete.</summary>
+    function HitAt(const AHits: TAtlasPinHits; const APoint: TPoint; out APin: TAtlasDebugPin): Boolean;
   end;
 
 implementation

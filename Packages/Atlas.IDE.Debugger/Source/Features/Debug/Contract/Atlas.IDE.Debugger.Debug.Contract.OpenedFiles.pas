@@ -2,7 +2,7 @@
 /// <remarks>
 /// Vertrag der vom Debugger geöffneten Dateien (debug.closeOpenedFiles) für das Hosting (#3093): Modus,
 /// IAtlasOpenedFiles (umgesetzt in TAtlasOpenedFiles, Atlas.IDE.Debugger.Debug.Internals.OpenedFiles) und die Logik
-/// TAtlasDebugOpenedFilesLogic.</remarks>
+/// IAtlasDebugOpenedFilesLogic.</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.OpenedFiles;
 
 interface
@@ -51,28 +51,17 @@ type
     property Active: Boolean read GetActive;
   end;
 
-  /// <summary>Neue, leere Liste.</summary>
-  TAtlasOpenedFilesFactory = reference to function: IAtlasOpenedFiles;
-
-  /// <summary>Wert von debug.closeOpenedFiles; Unbekanntes gilt als Ask (Vorgabe).</summary>
-  TAtlasOpenedFilesModeOf = reference to function(const AText: string): TAtlasCloseOpenedFiles;
-
-  /// <summary>Wert von AMode in debug.closeOpenedFiles (cCloseOpenedFilesModes).</summary>
-  TAtlasOpenedFilesNameOf = reference to function(AMode: TAtlasCloseOpenedFiles): string;
-
-  /// <summary>Schlüssel einer Datei: groß, „/“ als „\“.</summary>
-  TAtlasOpenedFilesKeyOf = reference to function(const AFileName: string): string;
-
   /// <summary>Logik der vom Debugger geöffneten Dateien für das Hosting.</summary>
-  TAtlasDebugOpenedFilesLogic = record
+  IAtlasDebugOpenedFilesLogic = interface
+    ['{E1310F2D-E1C9-42E5-86B9-8762B9841599}']
     /// <summary>Neue Liste (TAtlasOpenedFiles).</summary>
-    NewOpenedFiles: TAtlasOpenedFilesFactory;
+    function NewOpenedFiles: IAtlasOpenedFiles;
     /// <summary>Wert von debug.closeOpenedFiles; Unbekanntes gilt als Ask (Vorgabe).</summary>
-    OpenedFilesModeOf: TAtlasOpenedFilesModeOf;
+    function OpenedFilesModeOf(const AText: string): TAtlasCloseOpenedFiles;
     /// <summary>Wert von AMode in debug.closeOpenedFiles (cCloseOpenedFilesModes).</summary>
-    OpenedFilesNameOf: TAtlasOpenedFilesNameOf;
+    function OpenedFilesNameOf(AMode: TAtlasCloseOpenedFiles): string;
     /// <summary>Schlüssel einer Datei: groß, „/“ als „\“.</summary>
-    OpenedFileKeyOf: TAtlasOpenedFilesKeyOf;
+    function OpenedFileKeyOf(const AFileName: string): string;
   end;
 
 implementation

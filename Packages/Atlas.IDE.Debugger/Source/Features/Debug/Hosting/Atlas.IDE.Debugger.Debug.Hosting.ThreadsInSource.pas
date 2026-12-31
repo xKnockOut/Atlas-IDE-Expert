@@ -2,8 +2,8 @@
 /// zeigt sie in der Rinne.</summary>
 /// <remarks>
 /// Threads im Quelltext (#852): Bei jedem Halt liest Atlas die Stapel aller Threads und merkt je Zeile, welche
-/// anderen Threads dort mit ihrem obersten eigenen Rahmen stehen (Atlas.IDE.Debugger.Debug.Internals.ThreadMarks). Die Schicht
-/// der Rinne (Atlas.IDE.Debugger.Shell.ThreadsGutter) zeigt daraus das Zeichen mit Anzahl und den Tooltip.
+/// anderen Threads dort mit ihrem obersten eigenen Rahmen stehen (Atlas.IDE.Debugger.Debug.Internals.ThreadMarks). Die
+/// Schicht der Rinne (Atlas.IDE.Debugger.Shell.ThreadsGutter) zeigt daraus das Zeichen mit Anzahl und den Tooltip.
 ///   - Markieren: Die Markierung gilt für die Sitzung und folgt der Thread-ID; markierte Threads stehen in Tooltip,
 ///     Auswahllisten und den parallelen Aufrufstapeln (#837) oben und tragen ⚑.
 ///   - Einfrieren (debug.threadFreeze, experimentell): über TAtlasIdeDebugThreadFreeze; die Statusleiste von Atlas

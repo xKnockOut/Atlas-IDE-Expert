@@ -4,7 +4,8 @@
 // halten sie in einem Thread an, lassen sie weiterlaufen und beenden sie; die Fälschung ändert ihren Zustand
 // und meldet das Ereignis an die verbundenen Phasen wie der Notifier der IDE. Den Tick nach der
 // Benachrichtigung des Debuggers löst der Test selbst aus (Tick), Zuhörer laufen ohne Sicherung; Fehler
-// der Art EAtlasDebugListenerFault zählt Errors, alle anderen lässt Run durch. Dazu ein Zuhörer, der die Ereignisse als Text mitschreibt.
+// der Art EAtlasDebugListenerFault zählt Errors, alle anderen lässt Run durch. Dazu ein Zuhörer, der die Ereignisse als
+// Text mitschreibt.
 
 interface
 
