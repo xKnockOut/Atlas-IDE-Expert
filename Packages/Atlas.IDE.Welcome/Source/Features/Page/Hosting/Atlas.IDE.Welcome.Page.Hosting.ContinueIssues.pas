@@ -66,10 +66,14 @@ type
     FNotice: string;
     FButtonRects: TArray<TRect>;
     FHintRow: Integer;
+    /// <summary>Zweites Drücken eines Doppelklicks: Das Loslassen danach zählt nicht als Klick.</summary>
+    FDoubleDown: Boolean;
     /// <summary>Zeichnet die Zeilen der Issues.</summary>
     procedure BoxPaint(Sender: TObject);
     /// <summary>Maus über der Liste: Zeiger und Tooltip nachführen.</summary>
     procedure BoxMouseMove(Sender: TObject; Shift: TShiftState; X, Y: Integer);
+    /// <summary>Merkt das zweite Drücken eines Doppelklicks.</summary>
+    procedure BoxMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
     /// <summary>Klick auf „Fortsetzen“ setzt den Arbeitsstand der Zeile fort.</summary>
     procedure BoxMouseUp(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
     /// <summary>Doppelklick auf die Zeile setzt fort, sofern der erste Klick nicht schon den Knopf traf.</summary>
@@ -355,6 +359,7 @@ begin
   FBox.ShowHint := True;
   FBox.OnPaint := BoxPaint;
   FBox.OnMouseMove := BoxMouseMove;
+  FBox.OnMouseDown := BoxMouseDown;
   FBox.OnMouseUp := BoxMouseUp;
   FBox.OnDblClick := BoxDblClick;
 end;
@@ -397,13 +402,19 @@ begin
   Application.CancelHint;
 end;
 
+procedure TAtlasContinueIssuesView.BoxMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X,
+  Y: Integer);
+begin
+  FDoubleDown := ssDouble in Shift;
+end;
+
 procedure TAtlasContinueIssuesView.BoxMouseUp(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X,
   Y: Integer);
 var
   mRow: Integer;
   mButton: Boolean;
 begin
-  if Button <> mbLeft then
+  if (Button <> mbLeft) or FDoubleDown then
   begin
     Exit;
   end;
