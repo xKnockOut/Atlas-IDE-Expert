@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Build.Matrix.Hosting.Service.Tests;
+﻿unit Atlas.IDE.Build.Matrix.Providers.Run.Tests;
 
 // Alle Kombinationen bauen (#553): Ablauf mit gefälschtem Builder, ohne IDE. Der Fälscher hält die Antworten zurück,
 // bis der Test sie freigibt; so zeigt sich, dass die Kombinationen nacheinander gebaut werden.
@@ -13,14 +13,14 @@ uses
   Atlas.Plugin.Build.Contract.Requests,
   Atlas.Plugin.Build.Matrix,
   Atlas.IDE.Build.Matrix.Contract,
-  Atlas.IDE.Build.Matrix.Hosting.Service;
+  Atlas.IDE.Build.Matrix.Providers.Run;
 
 type
   [TestFixture]
   [Category('Atlas.IDE.Build')]
-  TAtlasMatrixServiceTests = class
+  TAtlasMatrixRunTests = class
   private
-    FService: TAtlasMatrixService;
+    FRun: IAtlasMatrixRun;
     FSetting: string;
     FProject: string;
     FBusy: Boolean;
@@ -87,16 +87,19 @@ type
 
 implementation
 
+uses
+  Atlas.IDE.Build.Matrix.Hosting.Texts;
+
 const
   cProject = 'C:\P\App.dproj';
 
-function TAtlasMatrixServiceTests.Combo(const AConfig, APlatform: string): TAtlasMatrixCombo;
+function TAtlasMatrixRunTests.Combo(const AConfig, APlatform: string): TAtlasMatrixCombo;
 begin
   Result.Config := AConfig;
   Result.Platform := APlatform;
 end;
 
-function TAtlasMatrixServiceTests.Warning(const ACode: string; ALine: Integer): TAtlasCompilerMessage;
+function TAtlasMatrixRunTests.Warning(const ACode: string; ALine: Integer): TAtlasCompilerMessage;
 begin
   Result := Default(TAtlasCompilerMessage);
   Result.Severity := TAtlasCompilerSeverity.Warning;
@@ -106,13 +109,13 @@ begin
   Result.Text := 'text ' + ACode;
 end;
 
-function TAtlasMatrixServiceTests.Error(const ACode: string; ALine: Integer): TAtlasCompilerMessage;
+function TAtlasMatrixRunTests.Error(const ACode: string; ALine: Integer): TAtlasCompilerMessage;
 begin
   Result := Warning(ACode, ALine);
   Result.Severity := TAtlasCompilerSeverity.Error;
 end;
 
-procedure TAtlasMatrixServiceTests.SetUp;
+procedure TAtlasMatrixRunTests.SetUp;
 begin
   FStarted := TList<string>.Create;
   FProjects := TList<string>.Create;
@@ -127,15 +130,15 @@ begin
   FFinished := 0;
   FFinishedRows := nil;
   FFinishedCancelled := False;
-  FService := TAtlasMatrixService.Create(Services);
+  FRun := TAtlasMatrixRun.Create(Services);
 end;
 
-procedure TAtlasMatrixServiceTests.TearDown;
+procedure TAtlasMatrixRunTests.TearDown;
 begin
   FProject := '';
   FSetting := '';
   FRefuse := '';
-  FreeAndNil(FService);
+  FRun := nil;
   FreeAndNil(FStarted);
   FreeAndNil(FProjects);
   FGroup := nil;
@@ -145,7 +148,7 @@ begin
   FFinishedRows := nil;
 end;
 
-procedure TAtlasMatrixServiceTests.FillSettings(var AServices: TAtlasMatrixServices);
+procedure TAtlasMatrixRunTests.FillSettings(var AServices: TAtlasMatrixServices);
 begin
   AServices.GroupProjects :=
     function: TArray<string>
@@ -169,7 +172,7 @@ begin
     end;
 end;
 
-function TAtlasMatrixServiceTests.Services: TAtlasMatrixServices;
+function TAtlasMatrixRunTests.Services: TAtlasMatrixServices;
 begin
   Result := Default(TAtlasMatrixServices);
   Result.ActiveProject :=
@@ -217,9 +220,14 @@ begin
     begin
       FMessages.Add(AText);
     end;
+  Result.NoteText :=
+    function(ANote: TAtlasMatrixNote): string
+    begin
+      Result := TAtlasMatrixStrings.NoteText(ANote);
+    end;
 end;
 
-procedure TAtlasMatrixServiceTests.Answer(AIndex: Integer; ASucceeded: Boolean;
+procedure TAtlasMatrixRunTests.Answer(AIndex: Integer; ASucceeded: Boolean;
   const AMessages: TArray<TAtlasCompilerMessage>);
 var
   mReport: TAtlasBuildReport;
@@ -231,11 +239,11 @@ begin
   FWaiting[AIndex](mReport, '');
 end;
 
-procedure TAtlasMatrixServiceTests.BuildsAllFourCombinationsOneAfterTheOther;
+procedure TAtlasMatrixRunTests.BuildsAllFourCombinationsOneAfterTheOther;
 var
   mIndex: Integer;
 begin
-  Assert.IsTrue(FService.Start);
+  Assert.IsTrue(FRun.Start(False));
   for mIndex := 0 to 3 do
   begin
     Assert.AreEqual(mIndex + 1, Integer(FStarted.Count));
@@ -244,61 +252,61 @@ begin
   Assert.AreEqual('Debug|Win32,Debug|Win64,Release|Win32,Release|Win64', string.Join(',', FStarted.ToArray));
   Assert.AreEqual(1, FFinished);
   Assert.AreEqual(4, Integer(Length(FFinishedRows)));
-  Assert.IsFalse(FService.Running);
+  Assert.IsFalse(FRun.Running);
   Assert.AreEqual(Ord(TAtlasMatrixState.Succeeded), Ord(FFinishedRows[3].State));
   Assert.AreEqual(Int64(1003), FFinishedRows[3].DurationMs);
 end;
 
-procedure TAtlasMatrixServiceTests.NextBuildStartsOnlyAfterTheAnswer;
+procedure TAtlasMatrixRunTests.NextBuildStartsOnlyAfterTheAnswer;
 begin
-  Assert.IsTrue(FService.Start);
+  Assert.IsTrue(FRun.Start(False));
   Assert.AreEqual(1, Integer(FStarted.Count), 'nur die erste');
-  Assert.IsTrue(FService.Running);
-  Assert.AreEqual(Ord(TAtlasMatrixState.Building), Ord(FService.Rows[0].State));
-  Assert.AreEqual(Ord(TAtlasMatrixState.Pending), Ord(FService.Rows[1].State));
+  Assert.IsTrue(FRun.Running);
+  Assert.AreEqual(Ord(TAtlasMatrixState.Building), Ord(FRun.Rows[0].State));
+  Assert.AreEqual(Ord(TAtlasMatrixState.Pending), Ord(FRun.Rows[1].State));
   Answer(0, True, nil);
   Assert.AreEqual(2, Integer(FStarted.Count));
 end;
 
-procedure TAtlasMatrixServiceTests.SettingNarrowsTheSelection;
+procedure TAtlasMatrixRunTests.SettingNarrowsTheSelection;
 begin
   FSetting := 'Release|Win64, Debug|Win32';
-  Assert.IsTrue(FService.Start);
+  Assert.IsTrue(FRun.Start(False));
   Answer(0, True, nil);
   Answer(1, True, nil);
   Assert.AreEqual('Debug|Win32,Release|Win64', string.Join(',', FStarted.ToArray));
   Assert.AreEqual(2, Integer(Length(FFinishedRows)));
 end;
 
-procedure TAtlasMatrixServiceTests.WithoutProjectNothingIsBuilt;
+procedure TAtlasMatrixRunTests.WithoutProjectNothingIsBuilt;
 begin
   FProject := '';
-  Assert.IsFalse(FService.Start);
+  Assert.IsFalse(FRun.Start(False));
   Assert.AreEqual(0, Integer(FStarted.Count));
   Assert.AreEqual(1, Integer(FMessages.Count));
   Assert.AreEqual(0, FFinished);
 end;
 
-procedure TAtlasMatrixServiceTests.NothingSelectedNothingIsBuilt;
+procedure TAtlasMatrixRunTests.NothingSelectedNothingIsBuilt;
 begin
   FSetting := 'Debug|Linux64';
-  Assert.IsFalse(FService.Start);
+  Assert.IsFalse(FRun.Start(False));
   Assert.AreEqual(0, Integer(FStarted.Count));
   Assert.AreEqual(1, Integer(FMessages.Count));
 end;
 
-procedure TAtlasMatrixServiceTests.RunningBuildRefusesTheStart;
+procedure TAtlasMatrixRunTests.RunningBuildRefusesTheStart;
 begin
   FBusy := True;
-  Assert.IsFalse(FService.Start);
+  Assert.IsFalse(FRun.Start(False));
   Assert.AreEqual(0, Integer(FStarted.Count));
-  Assert.IsFalse(FService.Running);
+  Assert.IsFalse(FRun.Running);
 end;
 
-procedure TAtlasMatrixServiceTests.RefusedCombinationIsNotBuiltAndTheRunContinues;
+procedure TAtlasMatrixRunTests.RefusedCombinationIsNotBuiltAndTheRunContinues;
 begin
   FRefuse := 'Debugger läuft';
-  Assert.IsTrue(FService.Start);
+  Assert.IsTrue(FRun.Start(False));
   Answer(0, True, nil);
   // Debug|Win64 wird abgelehnt: sofort weiter mit Release|Win32.
   Assert.AreEqual(2, Integer(FStarted.Count));
@@ -310,12 +318,12 @@ begin
   Assert.AreEqual(Ord(TAtlasMatrixState.Succeeded), Ord(FFinishedRows[3].State));
 end;
 
-procedure TAtlasMatrixServiceTests.ErrorAnswerMarksTheRowNotBuilt;
+procedure TAtlasMatrixRunTests.ErrorAnswerMarksTheRowNotBuilt;
 var
   mReport: TAtlasBuildReport;
 begin
   FSetting := 'Debug|Win32,Debug|Win64';
-  Assert.IsTrue(FService.Start);
+  Assert.IsTrue(FRun.Start(False));
   mReport := Default(TAtlasBuildReport);
   FWaiting[0](mReport, 'Compiler nicht erreichbar');
   Answer(1, True, nil);
@@ -323,11 +331,11 @@ begin
   Assert.AreEqual('Compiler nicht erreichbar', FFinishedRows[0].Reason);
 end;
 
-procedure TAtlasMatrixServiceTests.CancelStopsAfterTheRunningBuild;
+procedure TAtlasMatrixRunTests.CancelStopsAfterTheRunningBuild;
 begin
-  Assert.IsTrue(FService.Start);
+  Assert.IsTrue(FRun.Start(False));
   Answer(0, True, nil);
-  FService.Cancel;
+  FRun.Cancel;
   Assert.AreEqual(2, Integer(FStarted.Count), 'der laufende Build wird nicht angehalten');
   Answer(1, False, nil);
   Assert.AreEqual(2, Integer(FStarted.Count), 'kein dritter Build');
@@ -337,20 +345,20 @@ begin
   Assert.AreEqual(Ord(TAtlasMatrixState.Failed), Ord(FFinishedRows[1].State));
   Assert.AreEqual(Ord(TAtlasMatrixState.Cancelled), Ord(FFinishedRows[2].State));
   Assert.AreEqual(Ord(TAtlasMatrixState.Cancelled), Ord(FFinishedRows[3].State));
-  Assert.IsFalse(FService.Running);
+  Assert.IsFalse(FRun.Running);
 end;
 
-procedure TAtlasMatrixServiceTests.CancelWithoutRunDoesNothing;
+procedure TAtlasMatrixRunTests.CancelWithoutRunDoesNothing;
 begin
-  FService.Cancel;
+  FRun.Cancel;
   Assert.AreEqual(0, Integer(FMessages.Count));
   Assert.AreEqual(0, FFinished);
 end;
 
-procedure TAtlasMatrixServiceTests.FailureOnlyUnderWin64IsMarked;
+procedure TAtlasMatrixRunTests.FailureOnlyUnderWin64IsMarked;
 begin
   FSetting := 'Debug|Win32,Debug|Win64';
-  Assert.IsTrue(FService.Start);
+  Assert.IsTrue(FRun.Start(False));
   Answer(0, True, TArray<TAtlasCompilerMessage>.Create(Warning('W1036', 30)));
   Answer(1, False, TArray<TAtlasCompilerMessage>.Create(Warning('W1036', 30), Error('E2010', 12)));
   Assert.AreEqual(0, FFinishedRows[0].OnlyHereCount);
@@ -360,26 +368,26 @@ begin
   Assert.AreEqual(1, FFinishedRows[1].Warnings);
 end;
 
-procedure TAtlasMatrixServiceTests.SecondStartWhileRunningIsRefused;
+procedure TAtlasMatrixRunTests.SecondStartWhileRunningIsRefused;
 begin
-  Assert.IsTrue(FService.Start);
-  Assert.IsFalse(FService.Start);
+  Assert.IsTrue(FRun.Start(False));
+  Assert.IsFalse(FRun.Start(False));
   Assert.AreEqual(1, Integer(FStarted.Count));
 end;
 
-procedure TAtlasMatrixServiceTests.LateAnswerAfterFreeingIsIgnored;
+procedure TAtlasMatrixRunTests.LateAnswerAfterFreeingIsIgnored;
 begin
-  Assert.IsTrue(FService.Start);
-  FreeAndNil(FService);
+  Assert.IsTrue(FRun.Start(False));
+  FRun := nil;
   Answer(0, True, nil);
   Assert.AreEqual(1, Integer(FStarted.Count), 'kein weiterer Build');
   Assert.AreEqual(0, FFinished);
 end;
 
-procedure TAtlasMatrixServiceTests.ProgressCountsDoneAndIsClearedAtTheEnd;
+procedure TAtlasMatrixRunTests.ProgressCountsDoneAndIsClearedAtTheEnd;
 begin
   FSetting := 'Debug|Win32,Release|Win32';
-  Assert.IsTrue(FService.Start);
+  Assert.IsTrue(FRun.Start(False));
   Answer(0, True, nil);
   Answer(1, True, nil);
   Assert.AreEqual('0/2 Debug|Win32', FProgress[0]);
@@ -387,33 +395,33 @@ begin
   Assert.AreEqual('0/0 ', FProgress[FProgress.Count - 1], 'Anzeige weg');
 end;
 
-procedure TAtlasMatrixServiceTests.RunCanBeRepeated;
+procedure TAtlasMatrixRunTests.RunCanBeRepeated;
 begin
   FSetting := 'Debug|Win32';
-  Assert.IsTrue(FService.Start);
+  Assert.IsTrue(FRun.Start(False));
   Answer(0, True, nil);
-  Assert.IsTrue(FService.Start);
+  Assert.IsTrue(FRun.Start(False));
   Answer(1, False, nil);
   Assert.AreEqual(2, FFinished);
   Assert.AreEqual(Ord(TAtlasMatrixState.Failed), Ord(FFinishedRows[0].State));
   Assert.IsFalse(FFinishedCancelled);
 end;
 
-procedure TAtlasMatrixServiceTests.SummaryNamesTheResult;
+procedure TAtlasMatrixRunTests.SummaryNamesTheResult;
 begin
   FSetting := 'Debug|Win32,Debug|Win64';
-  Assert.IsTrue(FService.Start);
+  Assert.IsTrue(FRun.Start(False));
   Answer(0, True, nil);
   Answer(1, False, nil);
   Assert.IsTrue(FMessages[FMessages.Count - 1].Contains('1'), FMessages[FMessages.Count - 1]);
   Assert.IsTrue(FMessages[FMessages.Count - 1].Contains('App'), FMessages[FMessages.Count - 1]);
 end;
 
-procedure TAtlasMatrixServiceTests.GroupBuildsEveryCombinationOfEveryProject;
+procedure TAtlasMatrixRunTests.GroupBuildsEveryCombinationOfEveryProject;
 begin
   FGroup := TArray<string>.Create('C:\P\A.dproj', 'C:\P\B.dproj');
   FSetting := 'Debug|Win32, Release|Win64';
-  Assert.IsTrue(FService.Start(True));
+  Assert.IsTrue(FRun.Start(True));
   Answer(0, True, nil);
   Answer(1, True, nil);
   Answer(2, True, nil);
@@ -425,22 +433,22 @@ begin
   Assert.IsTrue(FMessages[0].Contains('Suite'), 'Name der Gruppe in der Meldung');
 end;
 
-procedure TAtlasMatrixServiceTests.GroupWithoutProjectsIsRefused;
+procedure TAtlasMatrixRunTests.GroupWithoutProjectsIsRefused;
 begin
   FGroup := nil;
-  Assert.IsFalse(FService.Start(True));
+  Assert.IsFalse(FRun.Start(True));
   Assert.AreEqual(0, Integer(FStarted.Count));
   Assert.AreEqual(1, Integer(FMessages.Count));
 end;
 
-procedure TAtlasMatrixServiceTests.GroupMessagesAreOnlyHereWithinTheirProject;
+procedure TAtlasMatrixRunTests.GroupMessagesAreOnlyHereWithinTheirProject;
 var
   mWarning: TArray<TAtlasCompilerMessage>;
 begin
   FGroup := TArray<string>.Create('C:\P\A.dproj', 'C:\P\B.dproj');
   FSetting := 'Debug|Win32, Debug|Win64';
   mWarning := TArray<TAtlasCompilerMessage>.Create(Warning('W1', 5));
-  Assert.IsTrue(FService.Start(True));
+  Assert.IsTrue(FRun.Start(True));
   Answer(0, True, mWarning);
   Answer(1, True, nil);
   Answer(2, True, mWarning);
@@ -451,6 +459,6 @@ begin
 end;
 
 initialization
-  TDUnitX.RegisterTestFixture(TAtlasMatrixServiceTests);
+  TDUnitX.RegisterTestFixture(TAtlasMatrixRunTests);
 
 end.

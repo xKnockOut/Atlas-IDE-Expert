@@ -1,7 +1,7 @@
 ﻿/// <summary>„Alle Kombinationen bauen“ in der IDE: setzt den Ablauf aus Projekt, Zielen, Builds auf Auftrag, Statusfeld
 /// und Dialog zusammen.</summary>
 /// <remarks>
-/// „Alle Kombinationen bauen“ (#553) in der IDE: setzt den Ablauf (Atlas.IDE.Build.Matrix.Hosting.Service) mit allem
+/// „Alle Kombinationen bauen“ (#553) in der IDE: setzt den Ablauf (Atlas.IDE.Build.Matrix.Providers.Run) mit allem
 /// zusammen, was nur die IDE kann: das aktive Projekt, seine Konfigurationen und Plattformen (Open Tools API), Builds
 /// auf Auftrag (IAtlasBuildRequests aus dem Modul Build-Pipeline), das Statusfeld, die Meldungsansicht und den Dialog
 /// mit dem Ergebnis. Der Befehl baut nur auf Abruf; es gibt keinen Teil, der dauernd läuft. Nur im Hauptthread.
@@ -48,7 +48,7 @@ uses
   Atlas.IDE.Base.Foundation.BuildRequests,
   Atlas.IDE.Build.Matrix.Contract,
   Atlas.IDE.Build.Matrix.Hosting.Dialog,
-  Atlas.IDE.Build.Matrix.Hosting.Service,
+  Atlas.IDE.Build.Matrix.Providers.Run,
   Atlas.IDE.Build.Matrix.Hosting.Texts,
   Atlas.IDE.Build.Shell.Settings;
 
@@ -58,7 +58,7 @@ const
   cRequestedBy = 'matrix';
 
 var
-  GService: TAtlasMatrixService;
+  GRun: IAtlasMatrixRun;
   GStarted: Boolean;
 
 { Dienste der IDE }
@@ -179,6 +179,7 @@ begin
   Result.Progress := Progress;
   Result.Finished := Finished;
   Result.Message := HostMessage;
+  Result.NoteText := TAtlasMatrixStrings.NoteText;
 end;
 
 { TAtlasBuildShellMatrix }
@@ -187,17 +188,17 @@ end;
 /// ab.</summary>
 procedure StartOrCancel(AGroup: Boolean);
 begin
-  if GService = nil then
+  if GRun = nil then
   begin
-    GService := TAtlasMatrixService.Create(Services);
+    GRun := TAtlasMatrixRun.Create(Services);
   end;
-  if GService.Running then
+  if GRun.Running then
   begin
-    GService.Cancel;
+    GRun.Cancel;
   end
   else
   begin
-    GService.Start(AGroup);
+    GRun.Start(AGroup);
   end;
 end;
 
@@ -229,7 +230,7 @@ end;
 class procedure TAtlasBuildShellMatrix.Stop;
 begin
   GStarted := False;
-  FreeAndNil(GService);
+  GRun := nil;
   TAtlasIdeHost.SetStatusExtra(cStatusId, '');
 end;
 

@@ -1,8 +1,8 @@
-﻿/// <summary>Vertrag von „Alle Kombinationen bauen“: die Dienste der IDE als Methodenreferenzen.</summary>
+﻿/// <summary>Vertrag von „Alle Kombinationen bauen“: Ablauf und Dienste der IDE als Methodenreferenzen.</summary>
 /// <remarks>
-/// Vertrag von „Alle Kombinationen bauen“ (#553): was der Ablauf von der IDE braucht, als Methodenreferenzen. Die
-/// Shell setzt die Dienste aus Base (Builds auf Auftrag, Projektoptionen, Statusleiste) zusammen, Tests aus
-/// Fälschungen.</remarks>
+/// Vertrag von „Alle Kombinationen bauen“ (#553): der Ablauf (IAtlasMatrixRun, umgesetzt in
+/// Atlas.IDE.Build.Matrix.Providers.Run) und was er von der IDE braucht, als Methodenreferenzen. Die Shell setzt die
+/// Dienste aus Base (Builds auf Auftrag, Projektoptionen, Statusleiste) zusammen, Tests aus Fälschungen.</remarks>
 unit Atlas.IDE.Build.Matrix.Contract;
 
 interface
@@ -12,7 +12,16 @@ uses
   Atlas.Plugin.Build.Contract.Requests,
   Atlas.Plugin.Build.Contract.Matrix;
 
+{$SCOPEDENUMS ON}
+
 type
+  /// <summary>Meldungen des Ablaufs; Started mit Anzahl und Projekt, Done mit gelungenen, allen und Projekt,
+  /// DoneCancelled mit gebauten, allen, gelungenen und Projekt, die übrigen ohne Platzhalter.</summary>
+  TAtlasMatrixNote = (Running, NoProject, NothingSelected, Busy, Started, CancelRequested, Done, DoneCancelled);
+
+  /// <summary>Text der Meldung ANote in der jetzigen Sprache, mit Platzhaltern wie Format.</summary>
+  TAtlasMatrixNoteText = reference to function(ANote: TAtlasMatrixNote): string;
+
   /// <summary>Startet den Build einer Kombination; False mit Grund, wenn nicht gebaut wird, sonst kommt das Ergebnis
   /// über ADone (auch bei einem Fehler unterwegs).</summary>
   TAtlasMatrixBuild = reference to function(const AProject: string; const ACombo: TAtlasMatrixCombo;
@@ -45,6 +54,23 @@ type
     Finished: TAtlasMatrixFinished;
     /// <summary>Zeile in die Gruppe Atlas des Meldungsfensters.</summary>
     Message: TProc<string>;
+    /// <summary>Texte der Meldungen.</summary>
+    NoteText: TAtlasMatrixNoteText;
+  end;
+
+  /// <summary>Der Lauf über alle Kombinationen; höchstens einer zur Zeit. Wird er freigegeben, während ein Build
+  /// läuft, gilt dessen spätere Antwort nichts mehr. Nur im Hauptthread.</summary>
+  IAtlasMatrixRun = interface
+    ['{5B1F8C27-94D3-4E6A-A2F0-7C3E61D9B805}']
+    /// <summary>Lauf beginnen; False mit einer Meldung, wenn nichts zu bauen ist oder schon ein Build läuft.
+    /// AGroup: alle Projekte der Projektgruppe statt nur des aktiven.</summary>
+    function Start(AGroup: Boolean): Boolean;
+    /// <summary>Nach dem laufenden Build abbrechen (nichts, wenn nichts läuft).</summary>
+    procedure Cancel;
+    /// <summary>Läuft gerade ein Lauf?</summary>
+    function Running: Boolean;
+    /// <summary>Kopie der Zeilen des Laufs.</summary>
+    function Rows: TArray<TAtlasMatrixRow>;
   end;
 
 implementation

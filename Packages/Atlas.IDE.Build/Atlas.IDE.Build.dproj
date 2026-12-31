@@ -306,8 +306,9 @@
         <DCCReference Include="Source\Features\ChangeCost\Providers\Atlas.IDE.Build.ChangeCost.Providers.Tracking.pas"/>
         <DCCReference Include="Source\Features\ChangeCost\Hosting\Atlas.IDE.Build.ChangeCost.Hosting.Texts.pas"/>
         <DCCReference Include="Source\Features\Matrix\Atlas.IDE.Build.Matrix.Contract.pas"/>
+        <DCCReference Include="Source\Features\Matrix\Internals\Atlas.IDE.Build.Matrix.Internals.AliveMark.pas"/>
         <DCCReference Include="Source\Features\Matrix\Hosting\Atlas.IDE.Build.Matrix.Hosting.Texts.pas"/>
-        <DCCReference Include="Source\Features\Matrix\Hosting\Atlas.IDE.Build.Matrix.Hosting.Service.pas"/>
+        <DCCReference Include="Source\Features\Matrix\Providers\Atlas.IDE.Build.Matrix.Providers.Run.pas"/>
         <DCCReference Include="Source\Features\Matrix\Hosting\Atlas.IDE.Build.Matrix.Hosting.Dialog.pas"/>
         <DCCReference Include="Source\Features\Twin\Atlas.IDE.Build.Twin.Contract.pas"/>
         <DCCReference Include="Source\Features\Twin\Hosting\Atlas.IDE.Build.Twin.Hosting.Texts.pas"/>
