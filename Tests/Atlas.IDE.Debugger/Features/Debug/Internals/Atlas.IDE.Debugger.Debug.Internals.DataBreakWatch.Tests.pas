@@ -30,6 +30,16 @@ type
     procedure TearDown;
     [Test]
     procedure StopsAnew;
+    /// <summary>Eigener Haltepunkt des Benutzers an der Haltestelle: nie weiterlaufen lassen (#4571).</summary>
+    [Test]
+    procedure UserBreakpointIsNotPassed;
+    /// <summary>Ein Schritt endet an der Haltestelle: stehen bleiben; der nächste Halt ohne Schritt läuft wieder
+    /// weiter (#4571).</summary>
+    [Test]
+    procedure StepIsNotPassed;
+    /// <summary>Ein Schritt innerhalb derselben Zeile gilt nicht für den nächsten Halt (#4571).</summary>
+    [Test]
+    procedure StepOnSameLineEnds;
     [Test]
     procedure SqlValuesWithParams;
     [Test]
@@ -138,6 +148,53 @@ begin
   // Beobachtung mit laufendem Programm: jeder Halt ist neu.
   mWatch.Start('', -1);
   Assert.IsTrue(mWatch.StoppedAnew('B.pas', 3, 0));
+end;
+
+procedure TAtlasDataBreakWatchTests.UserBreakpointIsNotPassed;
+var
+  mWatch: TAtlasDataWatch;
+begin
+  mWatch := Default(TAtlasDataWatch);
+  mWatch.Start('', -1);
+  Assert.IsTrue(mWatch.StoppedAnew('A.pas', 10, 0));
+  Assert.IsTrue(mWatch.MayResume(False), 'nur der Haltepunkt von Atlas');
+  Assert.IsFalse(mWatch.MayResume(True), 'eigener Haltepunkt');
+end;
+
+procedure TAtlasDataBreakWatchTests.StepIsNotPassed;
+var
+  mWatch: TAtlasDataWatch;
+begin
+  mWatch := Default(TAtlasDataWatch);
+  mWatch.Start('A.pas', 9);
+  mWatch.Stepped(1000);
+  Assert.IsFalse(mWatch.StoppedAnew('A.pas', 9, 1010), 'Schritt noch nicht angelaufen');
+  Assert.IsTrue(mWatch.StoppedAnew('A.pas', 10, 1100));
+  Assert.IsFalse(mWatch.MayResume(False), 'nach dem Schritt');
+  // Langer Aufruf in einem Schritt: Das Laufen dazwischen beendet ihn nicht.
+  mWatch.Held('A.pas', 10);
+  mWatch.Stepped(2000);
+  mWatch.Running;
+  Assert.IsTrue(mWatch.StoppedAnew('A.pas', 11, 9000));
+  Assert.IsFalse(mWatch.MayResume(False), 'nach dem langen Schritt');
+  // F9 danach: wieder ein Halt nur für Atlas.
+  mWatch.Held('A.pas', 11);
+  mWatch.Running;
+  Assert.IsTrue(mWatch.StoppedAnew('A.pas', 11, 9500));
+  Assert.IsTrue(mWatch.MayResume(False), 'nach F9');
+end;
+
+procedure TAtlasDataBreakWatchTests.StepOnSameLineEnds;
+var
+  mWatch: TAtlasDataWatch;
+begin
+  mWatch := Default(TAtlasDataWatch);
+  mWatch.Start('A.pas', 9);
+  mWatch.Stepped(1000);
+  Assert.IsFalse(mWatch.StoppedAnew('A.pas', 9, 1000 + TAtlasDataBreakWatch.cSameStopMs));
+  mWatch.Running;
+  Assert.IsTrue(mWatch.StoppedAnew('A.pas', 20, 5000));
+  Assert.IsTrue(mWatch.MayResume(False));
 end;
 
 procedure TAtlasDataBreakWatchTests.SqlValuesWithParams;

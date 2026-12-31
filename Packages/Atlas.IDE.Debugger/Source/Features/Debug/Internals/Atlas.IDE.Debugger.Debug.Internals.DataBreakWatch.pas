@@ -9,6 +9,9 @@
 ///   derselben (dieselbe Zeile in einer Schleife, ohne dass der Takt das Laufen
 ///   gesehen hat). Wo Atlas angehalten hat oder der Benutzer steht, ist nie neu,
 ///   bis das Programm wieder läuft.
+/// - Weiterlaufen: Endete ein Schritt des Benutzers an der Haltestelle oder steht
+///   dort ein Haltepunkt, der nicht von dieser Funktion ist, bleibt das Programm
+///   auch ohne Treffer stehen (#4571).
 /// - Auswertung: Text (SQL bzw. URL) als Zeichenkette, HTTP-Methode aus dem
 ///   Namen des Aufrufs oder dem Ausdruck der Klasse, SQL-Parameter als
 ///   „Name=Wert“. Was sich nicht auswerten lässt, zählt als Treffer.</remarks>
@@ -30,6 +33,11 @@ type
     LastFile: string;
     LastLine: Integer;
     ResumedAt: UInt64;
+    /// <summary>Ist ein Schritt des Benutzers unterwegs, und seit wann?</summary>
+    Stepping: Boolean;
+    SteppedAt: UInt64;
+    /// <summary>Endete am letzten neuen Halt ein Schritt des Benutzers?</summary>
+    AfterStep: Boolean;
     /// <summary>Beobachtung beginnt; das Programm steht nicht oder an AFileName/ALine (ALine -1: läuft).</summary>
     procedure Start(const AFileName: string; ALine: Integer);
     /// <summary>Atlas lässt das Programm an AFileName/ALine zur Zeit ANow weiterlaufen.</summary>
@@ -38,8 +46,14 @@ type
     procedure Held(const AFileName: string; ALine: Integer);
     /// <summary>Das Programm läuft wieder: der nächste Halt ist neu, ein Festhalten endet.</summary>
     procedure Running;
-    /// <summary>Ist der Halt in AFileName an ALine neu (seit dem letzten Lauf oder an anderer Stelle)?</summary>
+    /// <summary>Der Benutzer löst zur Zeit ANow einen Schritt aus; der nächste neue Halt gehört dazu.</summary>
+    procedure Stepped(ANow: UInt64);
+    /// <summary>Ist der Halt in AFileName an ALine neu (seit dem letzten Lauf oder an anderer Stelle)? Ein neuer Halt
+    /// beendet den Schritt; endet er an derselben Stelle, gilt er nach cSameStopMs als beendet.</summary>
     function StoppedAnew(const AFileName: string; ALine: Integer; ANow: UInt64): Boolean;
+    /// <summary>Darf Atlas am neuen Halt weiterlaufen lassen: kein Schritt endete dort, kein fremder Haltepunkt
+    /// (AUserBreakpoint)?</summary>
+    function MayResume(AUserBreakpoint: Boolean): Boolean;
   end;
 
   TAtlasDataBreakWatch = class
@@ -89,7 +103,11 @@ type
     /// <inheritdoc/>
     procedure Running;
     /// <inheritdoc/>
+    procedure Stepped(ANow: UInt64);
+    /// <inheritdoc/>
     function StoppedAnew(const AFileName: string; ALine: Integer; ANow: UInt64): Boolean;
+    /// <inheritdoc/>
+    function MayResume(AUserBreakpoint: Boolean): Boolean;
   end;
 
 implementation
@@ -106,6 +124,8 @@ procedure TAtlasDataWatch.Start(const AFileName: string; ALine: Integer);
 begin
   Active := True;
   ResumedAt := 0;
+  Stepping := False;
+  AfterStep := False;
   if ALine < 0 then
   begin
     LastFile := '';
@@ -142,6 +162,12 @@ begin
   Holding := False;
 end;
 
+procedure TAtlasDataWatch.Stepped(ANow: UInt64);
+begin
+  Stepping := True;
+  SteppedAt := ANow;
+end;
+
 function TAtlasDataWatch.StoppedAnew(const AFileName: string; ALine: Integer; ANow: UInt64): Boolean;
 begin
   if SeenRunning or (ALine <> LastLine) or not TPathKeys.Same(AFileName, LastFile) then
@@ -156,6 +182,21 @@ begin
   begin
     Result := ANow >= ResumedAt + TAtlasDataBreakWatch.cSameStopMs;
   end;
+  if Result then
+  begin
+    AfterStep := Stepping;
+    Stepping := False;
+  end
+  else if Stepping and (ANow >= SteppedAt + TAtlasDataBreakWatch.cSameStopMs) then
+  begin
+    // Schritt innerhalb derselben Zeile: Der nächste Halt gehört nicht mehr dazu.
+    Stepping := False;
+  end;
+end;
+
+function TAtlasDataWatch.MayResume(AUserBreakpoint: Boolean): Boolean;
+begin
+  Result := not AfterStep and not AUserBreakpoint;
 end;
 
 { TAtlasDataBreakWatch }
@@ -300,6 +341,16 @@ end;
 procedure TAtlasDataWatcher.Running;
 begin
   FWatch.Running;
+end;
+
+procedure TAtlasDataWatcher.Stepped(ANow: UInt64);
+begin
+  FWatch.Stepped(ANow);
+end;
+
+function TAtlasDataWatcher.MayResume(AUserBreakpoint: Boolean): Boolean;
+begin
+  Result := FWatch.MayResume(AUserBreakpoint);
 end;
 
 function TAtlasDataWatcher.StoppedAnew(const AFileName: string; ALine: Integer; ANow: UInt64): Boolean;

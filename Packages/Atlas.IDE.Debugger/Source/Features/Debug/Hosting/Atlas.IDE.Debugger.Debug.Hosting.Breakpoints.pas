@@ -42,6 +42,9 @@ type
       static;
     /// <summary>Quelltext-Haltepunkt an AFileName/ALine (ab 0); nil ohne.</summary>
     class function Find(const AFileName: string; ALine: Integer): IOTABreakpoint; static;
+    /// <summary>Steht an AFileName/ALine (ab 0) ein aktiver Haltepunkt, der nicht zur Gruppe AGroup gehört (vom
+    /// Benutzer oder einer anderen Funktion)?</summary>
+    class function ForeignAt(const AFileName: string; ALine: Integer; const AGroup: string): Boolean; static;
     /// <summary>ABreakpoint auf ALine (ab 0) derselben Datei: neu anlegen mit Bedingung, Durchlaufzähler,
     /// Gruppe, Aktionen und Aktiv-Zustand, alten entfernen. Ergebnis: der Haltepunkt an der neuen Zeile (auch ein
     /// schon vorhandener); nil, wenn es nicht ging (der alte bleibt dann).</summary>
@@ -181,6 +184,30 @@ begin
     if (mExisting <> nil) and TPathKeys.Same(mExisting.FileName, AFileName) and (mExisting.LineNumber = ALine + 1) then
     begin
       Exit(mExisting);
+    end;
+  end;
+end;
+
+class function TAtlasIdeBreakpoints.ForeignAt(const AFileName: string; ALine: Integer;
+  const AGroup: string): Boolean;
+var
+  mServices: IOTADebuggerServices;
+  mIndex: Integer;
+  mExisting: IOTASourceBreakpoint;
+begin
+  Result := False;
+  mServices := TAtlasIdeDebugger.Services;
+  if mServices = nil then
+  begin
+    Exit;
+  end;
+  for mIndex := 0 to mServices.SourceBkptCount - 1 do
+  begin
+    mExisting := mServices.SourceBkpts[mIndex];
+    if (mExisting <> nil) and mExisting.Enabled and (mExisting.LineNumber = ALine + 1) and
+      TPathKeys.Same(mExisting.FileName, AFileName) and not SameText(mExisting.GroupName, AGroup) then
+    begin
+      Exit(True);
     end;
   end;
 end;
