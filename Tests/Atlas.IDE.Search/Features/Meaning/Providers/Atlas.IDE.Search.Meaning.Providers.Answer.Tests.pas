@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Search.Meaning.Answer.Tests;
+﻿unit Atlas.IDE.Search.Meaning.Providers.Answer.Tests;
 
 // Tests der Suche nach Bedeutung im Modul Suche (#2294) ohne Server: Antwort lesen, Argumente, Liste für das
 // Ergebnisfenster (Gruppen je Datei, Grund im Eintrag), Palette mit „?“.
@@ -40,7 +40,8 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.Results.Contract,
-  Atlas.IDE.Search.Meaning.Answer,
+  Atlas.IDE.Search.Meaning.Contract,
+  Atlas.IDE.Search.Meaning.Providers.Answer,
   Atlas.IDE.Search.Meaning.Adapters.Palette;
 
 const
@@ -50,6 +51,11 @@ const
     '{"name":"SummenBlock","kind":"routine","unit":"uDruck","file":"C:/p/uDruck.pas","line":4,"reason":""},' +
     '{"name":"TAuftrag","kind":"type","unit":"uAuftrag","file":"C:/p/uAuftrag.pas","line":3,' +
     '"reason":"Zusammenhang: nachlass"}]}';
+
+function Answers: IAtlasMeaningAnswers;
+begin
+  Result := TAtlasMeaningAnswers.Create;
+end;
 
 function Texts: TAtlasMeaningPaletteTexts;
 begin
@@ -78,7 +84,7 @@ procedure TAtlasMeaningAnswerTests.ReadsHits;
 var
   mAnswer: TAtlasMeaningAnswer;
 begin
-  mAnswer := TAtlasMeaningAnswer.Parse(cAnswer);
+  mAnswer := Answers.Parse(cAnswer);
   Assert.IsTrue(mAnswer.Answered);
   Assert.AreEqual(1, mAnswer.Words);
   Assert.AreEqual(2, mAnswer.Units);
@@ -92,23 +98,23 @@ end;
 
 procedure TAtlasMeaningAnswerTests.WithoutAnswer;
 begin
-  Assert.IsFalse(TAtlasMeaningAnswer.Parse('').Answered);
-  Assert.IsFalse(TAtlasMeaningAnswer.Parse('[]').Answered);
-  Assert.AreEqual(0, Integer(Length(TAtlasMeaningAnswer.Parse('{"words":0}').Hits)));
+  Assert.IsFalse(Answers.Parse('').Answered);
+  Assert.IsFalse(Answers.Parse('[]').Answered);
+  Assert.AreEqual(0, Integer(Length(Answers.Parse('{"words":0}').Hits)));
 end;
 
 procedure TAtlasMeaningAnswerTests.ArgumentsCarryQuestion;
 begin
   Assert.AreEqual('[{"query":"wo \"rabatt\"","limit":20,"uri":"file:///c:/p/a.pas"}]',
-    TAtlasMeaningList.ArgumentsJson('wo "rabatt"', 'file:///c:/p/a.pas'));
+    Answers.ArgumentsJson('wo "rabatt"', 'file:///c:/p/a.pas'));
 end;
 
 procedure TAtlasMeaningAnswerTests.ListGroupsByFile;
 var
   mList: TAtlasResultsItemList;
 begin
-  mList := TAtlasMeaningList.ItemsOf(TAtlasMeaningAnswer.Parse(cAnswer), 'Title');
-  Assert.AreEqual(TAtlasMeaningList.cOwner, mList.Owner);
+  mList := Answers.ItemsOf(Answers.Parse(cAnswer), 'Title');
+  Assert.AreEqual(cAtlasMeaningOwner, mList.Owner);
   Assert.AreEqual('Title', mList.Title);
   Assert.AreEqual(2, Integer(Length(mList.Groups)));
   Assert.AreEqual('uAuftrag.pas', mList.Groups[0].Caption);

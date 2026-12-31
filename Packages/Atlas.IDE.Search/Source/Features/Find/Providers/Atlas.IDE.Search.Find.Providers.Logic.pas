@@ -6,7 +6,7 @@
 /// Trefferliste, Suchleiste). Die Komposition erzeugt sie und reicht sie an
 /// die Teile des Fensters weiter. Änderungen wendet sie über die Funktion an,
 /// die ihr die Komposition mitgibt (Puffer der IDE, Änderungsprotokoll).</remarks>
-unit Atlas.IDE.Search.Find.Logic;
+unit Atlas.IDE.Search.Find.Providers.Logic;
 
 interface
 

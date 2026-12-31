@@ -32,7 +32,8 @@ uses
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Search.Shell.Results,
   Atlas.IDE.Base.Foundation.Results,
-  Atlas.IDE.Search.OutputSource.Answer,
+  Atlas.IDE.Search.OutputSource.Contract,
+  Atlas.IDE.Search.OutputSource.Providers.Answer,
   Atlas.IDE.Search.OutputSource.Hosting.Dialog,
   Atlas.IDE.Search.Shell.Settings,
   Atlas.IDE.Search.Shell.Texts;
@@ -45,6 +46,12 @@ const
 var
   GLastText: string;
 
+/// <summary>Anfrage und Antwort der Suche nach der Herkunft; ohne Zustand, deshalb je Aufruf neu.</summary>
+function Answers: IAtlasOutputAnswers;
+begin
+  Result := TAtlasOutputAnswers.Create;
+end;
+
 procedure Hint(const AText: string);
 begin
   TAtlasIdeHost.Warning(AText);
@@ -56,7 +63,7 @@ var
   mAnswer: TAtlasOutputAnswer;
   mResults: IAtlasResultsItems;
 begin
-  mAnswer := TAtlasOutputAnswer.Parse(AJson);
+  mAnswer := Answers.Parse(AJson);
   mResults := TAtlasSearchResults.Window;
   if not mAnswer.Answered then
   begin
@@ -72,7 +79,7 @@ begin
   end
   else
   begin
-    mResults.ShowItems(TAtlasOutputList.ItemsOf(mAnswer,
+    mResults.ShowItems(Answers.ItemsOf(mAnswer,
       TAtlasSearchStrings.Fmt(TAtlasSearchTextId.OutputListTitle, [mAnswer.TracedLines, Length(mAnswer.Lines)])));
   end;
 end;
@@ -104,7 +111,7 @@ begin
     Exit;
   end;
   if not TAtlasIdeHost.RunServerCommandAsync(AScope, TAtlasFeature.Search, cCommand,
-    TAtlasOutputList.ArgumentsJson(mText), cTimeoutMs,
+    Answers.ArgumentsJson(mText), cTimeoutMs,
     procedure(AJson: string)
     begin
       Show(AJson);
@@ -121,7 +128,7 @@ end;
 
 class procedure TAtlasSearchOutput.Release;
 begin
-  TAtlasSearchResults.Release(TAtlasOutputList.cOwner);
+  TAtlasSearchResults.Release(cAtlasOutputOwner);
 end;
 
 end.

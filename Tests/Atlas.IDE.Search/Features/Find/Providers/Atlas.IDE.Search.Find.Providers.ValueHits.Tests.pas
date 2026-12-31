@@ -1,14 +1,14 @@
-﻿unit Atlas.IDE.Search.Find.ValueHits.Tests;
+﻿unit Atlas.IDE.Search.Find.Providers.ValueHits.Tests;
 
 // Tests für den Schalter „Wert“ der Atlas-Suche (#2607) ohne Server: Antwort lesen (Treffer, Schreibweise, Fehler,
 // Treffer über mehrere Zeilen), Bereich, Zwischenspeicher und Prüfen der Eingabe. Die Logik mit dem Modus „Wert“
-// prüft Atlas.IDE.Search.Find.Logic.Tests.
+// prüft Atlas.IDE.Search.Find.Providers.Logic.Tests.
 
 interface
 
 uses
   DUnitX.TestFramework,
-  Atlas.IDE.Search.Find.ValueHits;
+  Atlas.IDE.Search.Find.Contract;
 
 type
   [TestFixture]
@@ -49,7 +49,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Search.Find.Contract;
+  Atlas.IDE.Search.Find.Providers.ValueHits;
 
 const
   cLines: array[0..2] of string = ('  C := $F0F0F0;', '  C := RGB(240,', '    240, 240);');

@@ -32,7 +32,8 @@ uses
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Search.Shell.Results,
   Atlas.IDE.Base.Foundation.Results,
-  Atlas.IDE.Search.Meaning.Answer,
+  Atlas.IDE.Search.Meaning.Contract,
+  Atlas.IDE.Search.Meaning.Providers.Answer,
   Atlas.IDE.Search.Meaning.Adapters.Palette,
   Atlas.IDE.Search.Shell.Settings,
   Atlas.IDE.Search.Shell.Texts;
@@ -41,6 +42,12 @@ const
   /// <summary>Die erste Frage liest alle Projekt-Units, danach rechnet der Server Millisekunden.</summary>
   cTimeoutMs = 60000;
   cCommand = 'atlas.server.searchMeaning';
+
+/// <summary>Anfrage und Antwort der Suche nach Bedeutung; ohne Zustand, deshalb je Aufruf neu.</summary>
+function Answers: IAtlasMeaningAnswers;
+begin
+  Result := TAtlasMeaningAnswers.Create;
+end;
 
 procedure Hint(const AText: string);
 begin
@@ -53,7 +60,7 @@ var
   mAnswer: TAtlasMeaningAnswer;
   mResults: IAtlasResultsItems;
 begin
-  mAnswer := TAtlasMeaningAnswer.Parse(AJson);
+  mAnswer := Answers.Parse(AJson);
   mResults := TAtlasSearchResults.Window;
   if not mAnswer.Answered then
   begin
@@ -73,7 +80,7 @@ begin
   end
   else
   begin
-    mResults.ShowItems(TAtlasMeaningList.ItemsOf(mAnswer,
+    mResults.ShowItems(Answers.ItemsOf(mAnswer,
       TAtlasSearchStrings.Fmt(TAtlasSearchTextId.MeaningListTitle, [AQuestion, Length(mAnswer.Hits)])));
   end;
 end;
@@ -107,7 +114,7 @@ begin
       end;
       mQuestion := AQuestion;
       if not TAtlasIdeHost.RunServerCommandAsync(AScope, TAtlasFeature.Search, cCommand,
-        TAtlasMeaningList.ArgumentsJson(AQuestion, EditorUri), cTimeoutMs,
+        Answers.ArgumentsJson(AQuestion, EditorUri), cTimeoutMs,
         procedure(AJson: string)
         begin
           Show(mQuestion, AJson);
@@ -140,7 +147,7 @@ end;
 
 class procedure TAtlasSearchMeaning.Release;
 begin
-  TAtlasSearchResults.Release(TAtlasMeaningList.cOwner);
+  TAtlasSearchResults.Release(cAtlasMeaningOwner);
 end;
 
 end.

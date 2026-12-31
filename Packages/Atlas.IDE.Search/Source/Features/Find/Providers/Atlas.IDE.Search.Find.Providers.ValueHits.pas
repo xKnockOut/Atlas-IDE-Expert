@@ -8,7 +8,7 @@
 /// - Treffer über mehrere Zeilen (ein umbrochener Ausdruck) reichen bis zum Ende der ersten Zeile.
 /// - Jeder Treffer trägt seine Schreibweise als Note („hex“, „rgb“, „constant cPanel“) für die Trefferliste.
 /// - Threadsicher: Die Suche über Dateien fragt aus ihrem eigenen Thread.</remarks>
-unit Atlas.IDE.Search.Find.ValueHits;
+unit Atlas.IDE.Search.Find.Providers.ValueHits;
 
 interface
 
@@ -17,10 +17,6 @@ uses
   Atlas.IDE.Search.Find.Contract;
 
 type
-  /// <summary>Antwort von atlas.server.findValue als JSON-Text für den Wert AValue im Text AText (AWithText False:
-  /// nur die Eingabe prüfen); '' ohne Server oder ohne Antwort. Aus jedem Thread aufrufbar.</summary>
-  TAtlasValueRequest = reference to function(const AValue, AText: string; AWithText: Boolean): string;
-
   TAtlasValueAnswer = record
     /// <summary>Der Server hat geantwortet (auch mit einem Fehler).</summary>
     Answered: Boolean;

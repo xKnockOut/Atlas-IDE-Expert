@@ -2,27 +2,28 @@
 /// <remarks>Je Treffer eine Stelle (Datei, Zeile 0-basiert) für den Vertrag IAtlasBookmarkGroups
 /// (Atlas.IDE.Base.Foundation.BookmarkGroups), den das Modul Lesezeichen erfüllt; mehrere Treffer in einer Zeile
 /// ergeben eine Stelle. Ohne VCL und Open Tools API.</remarks>
-unit Atlas.IDE.Search.Find.BookmarkPlaces;
+unit Atlas.IDE.Search.Find.Providers.BookmarkPlaces;
 
 interface
 
 uses
   Atlas.IDE.Base.Foundation.BookmarkGroups,
-  Atlas.IDE.Search.Find.Contract;
+  Atlas.IDE.Search.Find.Contract,
+  Atlas.IDE.Search.Find.Contract.BookmarkPlaces;
 
 type
-  TAtlasSearchBookmarkPlaces = class
+  /// <summary>IAtlasSearchBookmarkPlaces ohne Zustand; erzeugt die Shell.</summary>
+  TAtlasSearchBookmarkPlaces = class(TInterfacedObject, IAtlasSearchBookmarkPlaces)
   public
-    /// <summary>Stellen der Treffer in AResults, in der Reihenfolge der Dateien und Treffer.</summary>
-    class function Places(const AResults: TArray<TAtlasFileHits>): TArray<TAtlasBookmarkGroupPlace>; static;
-    /// <summary>Suchtext, an dem die Lesezeichen erkennen, ob eine Stelle erledigt ist; '' bei regulärem
-    /// Ausdruck (der Text steht dann nicht wörtlich in der Zeile).</summary>
-    class function SearchText(const AQuery: TAtlasSearchQuery): string; static;
+    /// <inheritdoc/>
+    function Places(const AResults: TArray<TAtlasFileHits>): TArray<TAtlasBookmarkGroupPlace>;
+    /// <inheritdoc/>
+    function SearchText(const AQuery: TAtlasSearchQuery): string;
   end;
 
 implementation
 
-class function TAtlasSearchBookmarkPlaces.Places(
+function TAtlasSearchBookmarkPlaces.Places(
   const AResults: TArray<TAtlasFileHits>): TArray<TAtlasBookmarkGroupPlace>;
 var
   mFile: TAtlasFileHits;
@@ -49,7 +50,7 @@ begin
   end;
 end;
 
-class function TAtlasSearchBookmarkPlaces.SearchText(const AQuery: TAtlasSearchQuery): string;
+function TAtlasSearchBookmarkPlaces.SearchText(const AQuery: TAtlasSearchQuery): string;
 begin
   Result := AQuery.Text;
   if AQuery.Options.Regex then

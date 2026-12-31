@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Search.Query.Model.Tests;
+﻿unit Atlas.IDE.Search.Query.Internals.Model.Tests;
 
 // Kern des Fensters „Atlas-Abfrage“ (#1351): Antwort lesen, sortieren mit
 // eindeutigem Gleichstand, CSV wie der Server, Katalog, Vervollständigung,
@@ -42,10 +42,6 @@ type
     procedure TiesBreakByCharacterThenServerOrder;
     [Test]
     procedure UnknownEntityIsNotFound;
-    [Test]
-    procedure ModelReadsAnswerAndCatalog;
-    [Test]
-    procedure ModelCompletesSavesAndBuildsRequests;
     /// <summary>group by (#3924): Stellen je Gruppe aus der Antwort, aufgeklappt hinter ihrer Zeile.</summary>
     [Test]
     procedure GroupsExpandToTheirMembers;
@@ -70,7 +66,7 @@ uses
   System.Generics.Collections,
   System.JSON,
   Atlas.Plugin.Lsp.Contract,
-  Atlas.IDE.Search.Query.Model,
+  Atlas.IDE.Search.Query.Internals.Model,
   Atlas.IDE.Search.Query.Contract;
 
 const
@@ -426,51 +422,6 @@ begin
   Assert.AreEqual(Integer(0), Integer(Length(mEntity.Fields)));
 end;
 
-procedure TAtlasQueryModelTests.ModelReadsAnswerAndCatalog;
-var
-  mModel: IAtlasQueryModel;
-  mAnswer: TAtlasQueryAnswer;
-  mCatalog: TAtlasQueryCatalog;
-begin
-  mModel := TAtlasQueryModel.Create;
-  Assert.IsTrue(mModel.ParseAnswer(cAnswer, mAnswer));
-  Assert.AreEqual(Integer(3), Integer(Length(mAnswer.Rows)));
-  Assert.IsFalse(mModel.ParseAnswer('kein json', mAnswer));
-  Assert.IsTrue(mModel.ParseAnswer(cAnswer, mAnswer));
-  mModel.SortAnswer(mAnswer, 3, True);
-  Assert.AreEqual('TA,TB,TC;x', Names(mAnswer));
-  Assert.AreEqual('name;unit;line;methods;path;inferred', mModel.AnswerCsv(mAnswer).Split([sLineBreak])[0]);
-  Assert.IsTrue(mModel.ParseCatalog(cCatalog, mCatalog));
-  Assert.AreEqual(Integer(2), Integer(Length(mCatalog.Entities)));
-  Assert.IsFalse(mModel.ParseCatalog('[]', mCatalog));
-end;
-
-procedure TAtlasQueryModelTests.ModelCompletesSavesAndBuildsRequests;
-var
-  mModel: IAtlasQueryModel;
-  mStart: Integer;
-  mPrefix, mPredicate: string;
-  mQuery: TAtlasSavedQuery;
-begin
-  mModel := TAtlasQueryModel.Create;
-  Assert.AreEqual('classes', Texts(mModel.Suggest(Catalog, 'cl', 2, mStart)));
-  Assert.AreEqual(0, mStart);
-  Assert.IsTrue(mModel.SymbolPredicate('classes where implements IF', 27, mStart, mPrefix, mPredicate));
-  Assert.AreEqual('implements', mPredicate);
-  Assert.AreEqual('IF', mPrefix);
-  Assert.AreEqual(25, mStart);
-  Assert.IsTrue(mModel.ValidName('gross'));
-  Assert.IsFalse(mModel.ValidName('gross klein'));
-  mQuery := Default(TAtlasSavedQuery);
-  mQuery.Name := 'leer';
-  mQuery.Query := 'units where usedBy = 0';
-  Assert.AreEqual('[{"name":"leer","query":"units where usedBy = 0","severity":"hint"}]',
-    mModel.WithQuery('', mQuery, 'hint', ''));
-  Assert.AreEqual('{"uri":"file:///P.dproj","query":"units","limit":5,"members":200,"format":"json"}',
-    mModel.QueryParams('file:///P.dproj', 'units', 5));
-  Assert.AreEqual('{"uri":"file:///P.dproj"}', mModel.CatalogParams('file:///P.dproj'));
-end;
-
 /// <summary>Gezeigte Zeilen als „Treffer:Stelle“, dahinter + (aufgeklappt) und die Zahl der fehlenden.</summary>
 function LineTexts(const ALines: TArray<TAtlasQueryLine>): string;
 var
@@ -494,11 +445,9 @@ end;
 
 procedure TAtlasQueryModelTests.GroupsExpandToTheirMembers;
 var
-  mModel: IAtlasQueryModel;
   mAnswer: TAtlasQueryAnswer;
 begin
-  mModel := TAtlasQueryModel.Create;
-  Assert.IsTrue(mModel.ParseAnswer(QuerySampleGroups, mAnswer));
+  Assert.IsTrue(TAtlasQueryAnswer.Parse(QuerySampleGroups, mAnswer));
   Assert.AreEqual(2, Integer(Length(mAnswer.Rows[0].Members)));
   Assert.AreEqual('C:\P\B.pas', mAnswer.Rows[0].Members[1].FileName);
   Assert.AreEqual('B.pas', mAnswer.Rows[0].Members[1].Path);
@@ -506,8 +455,8 @@ begin
   Assert.AreEqual(5, mAnswer.Rows[0].Members[1].Character);
   Assert.AreEqual('Use(TFoo.Create);', mAnswer.Rows[0].Members[1].Text);
   Assert.AreEqual(0, Integer(Length(mAnswer.Rows[2].Members)));
-  Assert.AreEqual('0:-1 1:-1 2:-1 ', LineTexts(mModel.VisibleLines(mAnswer, nil)));
-  Assert.AreEqual('0:-1 1:-1+ 1:0+ 2:-1 ', LineTexts(mModel.VisibleLines(mAnswer, [1])));
+  Assert.AreEqual('0:-1 1:-1 2:-1 ', LineTexts(mAnswer.Lines(nil)));
+  Assert.AreEqual('0:-1 1:-1+ 1:0+ 2:-1 ', LineTexts(mAnswer.Lines([1])));
 end;
 
 procedure TAtlasQueryModelTests.ShortenedGroupsNameTheRest;

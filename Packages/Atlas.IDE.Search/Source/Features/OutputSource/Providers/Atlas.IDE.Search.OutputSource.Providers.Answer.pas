@@ -4,54 +4,27 @@
 /// atlas.server.findOutputSource, Lesen der Antwort und die Liste für das Ergebnisfenster von Base. Den Abgleich
 /// macht der Server; je eingefügter Zeile eine Gruppe mit den passenden Mustern, beste zuerst, jedes mit Stelle,
 /// eingesetzten Werten und dem Text der anderen Sprache. Enter springt an das Muster.</remarks>
-unit Atlas.IDE.Search.OutputSource.Answer;
+unit Atlas.IDE.Search.OutputSource.Providers.Answer;
 
 interface
 
 uses
-  Atlas.Plugin.Results.Contract;
+  Atlas.Plugin.Results.Contract,
+  Atlas.IDE.Search.OutputSource.Contract;
 
 type
-  TAtlasOutputMatch = record
-    Pattern: string;
-    FileName: string;
-    /// <summary>Zeile des Musters ab 0.</summary>
-    Line: Integer;
-    /// <summary>"%d = 600, %s = Meier"; '' ohne Lücken.</summary>
-    Values: string;
-    /// <summary>Text derselben Zeile der Texttabelle in der anderen Sprache; '' ohne.</summary>
-    Partner: string;
-  end;
-
-  TAtlasOutputLine = record
-    Text: string;
-    Matches: TArray<TAtlasOutputMatch>;
-  end;
-
-  TAtlasOutputAnswer = record
-    /// <summary>Der Server hat geantwortet.</summary>
-    Answered: Boolean;
-    Units: Integer;
-    Lines: TArray<TAtlasOutputLine>;
-    /// <summary>Antwort aus AJson; '' oder kein Objekt = nicht beantwortet.</summary>
-    class function Parse(const AJson: string): TAtlasOutputAnswer; static;
-    /// <summary>Zeilen mit mindestens einem Muster.</summary>
-    function TracedLines: Integer;
-  end;
-
-  TAtlasOutputList = class
+  /// <summary>IAtlasOutputAnswers ohne Zustand; erzeugt die Shell.</summary>
+  TAtlasOutputAnswers = class(TInterfacedObject, IAtlasOutputAnswers)
   public const
-    /// <summary>Besitzer der Liste im Ergebnisfenster.</summary>
-    cOwner = 'search.output';
     /// <summary>Muster je Zeile.</summary>
     cLimit = 5;
   public
-    /// <summary>Argument für atlas.server.findOutputSource mit dem eingefügten Text (mehrere Zeilen).</summary>
-    class function ArgumentsJson(const AText: string): string; static;
-    /// <summary>Liste für das Ergebnisfenster: je Zeile mit Treffern eine Gruppe (Zeilentext), darin die Muster.
-    /// </summary>
-    class function ItemsOf(const AAnswer: TAtlasOutputAnswer; const ATitle: string): TAtlasResultsItemList;
-      static;
+    /// <inheritdoc/>
+    function ArgumentsJson(const AText: string): string;
+    /// <inheritdoc/>
+    function Parse(const AJson: string): TAtlasOutputAnswer;
+    /// <inheritdoc/>
+    function ItemsOf(const AAnswer: TAtlasOutputAnswer; const ATitle: string): TAtlasResultsItemList;
     /// <summary>Text eines Musters: „Datei:Zeile  'Muster'  Werte  · 'andere Sprache'“ (Zeile ab 1).</summary>
     class function CaptionOf(const AMatch: TAtlasOutputMatch): string; static;
   end;
@@ -99,9 +72,9 @@ begin
   SetLength(Result.Matches, mCount);
 end;
 
-{ TAtlasOutputAnswer }
+{ TAtlasOutputAnswers }
 
-class function TAtlasOutputAnswer.Parse(const AJson: string): TAtlasOutputAnswer;
+function TAtlasOutputAnswers.Parse(const AJson: string): TAtlasOutputAnswer;
 var
   mRoot: TJSONValue;
   mLines: TJSONArray;
@@ -137,28 +110,12 @@ begin
   end;
 end;
 
-function TAtlasOutputAnswer.TracedLines: Integer;
-var
-  mLine: TAtlasOutputLine;
-begin
-  Result := 0;
-  for mLine in Lines do
-  begin
-    if Length(mLine.Matches) > 0 then
-    begin
-      Inc(Result);
-    end;
-  end;
-end;
-
-{ TAtlasOutputList }
-
-class function TAtlasOutputList.ArgumentsJson(const AText: string): string;
+function TAtlasOutputAnswers.ArgumentsJson(const AText: string): string;
 begin
   Result := '[{"text":' + TJsonText.Quote(AText) + ',"limit":' + IntToStr(cLimit) + '}]';
 end;
 
-class function TAtlasOutputList.CaptionOf(const AMatch: TAtlasOutputMatch): string;
+class function TAtlasOutputAnswers.CaptionOf(const AMatch: TAtlasOutputMatch): string;
 begin
   Result := ExtractFileName(AMatch.FileName.Replace('/', PathDelim)) + ':' + IntToStr(AMatch.Line + 1) + '   ' +
     QuotedStr(AMatch.Pattern);
@@ -172,14 +129,13 @@ begin
   end;
 end;
 
-class function TAtlasOutputList.ItemsOf(const AAnswer: TAtlasOutputAnswer; const ATitle: string):
-  TAtlasResultsItemList;
+function TAtlasOutputAnswers.ItemsOf(const AAnswer: TAtlasOutputAnswer; const ATitle: string): TAtlasResultsItemList;
 var
   mLine, mMatch, mGroup: Integer;
   mItem: TAtlasResultsItem;
 begin
   Result := Default(TAtlasResultsItemList);
-  Result.Owner := cOwner;
+  Result.Owner := cAtlasOutputOwner;
   Result.Title := ATitle;
   SetLength(Result.Groups, AAnswer.TracedLines);
   mGroup := 0;

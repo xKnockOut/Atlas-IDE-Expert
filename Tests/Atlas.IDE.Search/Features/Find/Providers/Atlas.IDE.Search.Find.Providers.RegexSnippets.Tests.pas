@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Search.Find.RegexSnippets.Tests;
+﻿unit Atlas.IDE.Search.Find.Providers.RegexSnippets.Tests;
 
 // Tests für die Regex-Bausteine der Suchleiste (#2293): jeder eingebaute Such-Baustein ist gültig und trifft sein
 // Beispiel, die Delphi-Bausteine mit Treffer und Gegenbeispiel, Reihenfolge der Gruppen, eigene Bausteine (gültig,
@@ -50,7 +50,7 @@ uses
   System.SysUtils,
   System.RegularExpressions,
   Atlas.IDE.Search.Find.Internals.Matching,
-  Atlas.IDE.Search.Find.RegexSnippets,
+  Atlas.IDE.Search.Find.Providers.RegexSnippets,
   Atlas.IDE.Search.Find.Contract;
 
 /// <summary>Treffer des Bausteins AId in AText, durch „|“ getrennt (ohne Rücksicht auf die Schreibweise wie die

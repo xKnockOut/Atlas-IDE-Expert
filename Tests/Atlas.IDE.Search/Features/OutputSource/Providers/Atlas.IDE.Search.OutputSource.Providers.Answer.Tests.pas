@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Search.OutputSource.Answer.Tests;
+﻿unit Atlas.IDE.Search.OutputSource.Providers.Answer.Tests;
 
 // Tests der Herkunft einer Ausgabe im Modul Suche (#2613) ohne Server: Antwort lesen, Argumente, Liste für das
 // Ergebnisfenster (je Zeile eine Gruppe, Zeilen ohne Muster fehlen) und Text eines Musters.
@@ -30,7 +30,8 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.Results.Contract,
-  Atlas.IDE.Search.OutputSource.Answer;
+  Atlas.IDE.Search.OutputSource.Contract,
+  Atlas.IDE.Search.OutputSource.Providers.Answer;
 
 const
   cAnswer =
@@ -40,13 +41,18 @@ const
     '"values":"%d = 600","partner":"Zeitgrenze von %d s erreicht, Lauf abgebrochen."}]},' +
     '{"text":"nichts davon","matches":[]}]}';
 
+function Answers: IAtlasOutputAnswers;
+begin
+  Result := TAtlasOutputAnswers.Create;
+end;
+
 { TAtlasOutputAnswerTests }
 
 procedure TAtlasOutputAnswerTests.ReadsLinesAndMatches;
 var
   mAnswer: TAtlasOutputAnswer;
 begin
-  mAnswer := TAtlasOutputAnswer.Parse(cAnswer);
+  mAnswer := Answers.Parse(cAnswer);
   Assert.IsTrue(mAnswer.Answered);
   Assert.AreEqual(3, mAnswer.Units);
   Assert.AreEqual(2, Integer(Length(mAnswer.Lines)));
@@ -64,11 +70,11 @@ procedure TAtlasOutputAnswerTests.WithoutAnswer;
 var
   mAnswer: TAtlasOutputAnswer;
 begin
-  mAnswer := TAtlasOutputAnswer.Parse('');
+  mAnswer := Answers.Parse('');
   Assert.IsFalse(mAnswer.Answered);
-  mAnswer := TAtlasOutputAnswer.Parse('[1]');
+  mAnswer := Answers.Parse('[1]');
   Assert.IsFalse(mAnswer.Answered);
-  mAnswer := TAtlasOutputAnswer.Parse('{"units":2}');
+  mAnswer := Answers.Parse('{"units":2}');
   Assert.IsTrue(mAnswer.Answered);
   Assert.AreEqual(0, mAnswer.TracedLines);
 end;
@@ -76,15 +82,15 @@ end;
 procedure TAtlasOutputAnswerTests.ArgumentsCarryText;
 begin
   Assert.AreEqual('[{"text":"eins\nzwei \"x\"","limit":5}]',
-    TAtlasOutputList.ArgumentsJson('eins'#10'zwei "x"'));
+    Answers.ArgumentsJson('eins'#10'zwei "x"'));
 end;
 
 procedure TAtlasOutputAnswerTests.ListGroupsByLine;
 var
   mList: TAtlasResultsItemList;
 begin
-  mList := TAtlasOutputList.ItemsOf(TAtlasOutputAnswer.Parse(cAnswer), 'Titel');
-  Assert.AreEqual(TAtlasOutputList.cOwner, mList.Owner);
+  mList := Answers.ItemsOf(Answers.Parse(cAnswer), 'Titel');
+  Assert.AreEqual(cAtlasOutputOwner, mList.Owner);
   Assert.AreEqual('Titel', mList.Title);
   Assert.AreEqual(1, Integer(Length(mList.Groups)), 'Zeile ohne Muster fehlt');
   Assert.AreEqual('Time limit of 600 s reached, run aborted.', mList.Groups[0].Caption);
@@ -102,11 +108,11 @@ begin
   mMatch.Pattern := 'Lauf %s beendet';
   mMatch.FileName := '/p/uLauf.pas';
   mMatch.Line := 0;
-  Assert.AreEqual('uLauf.pas:1   ''Lauf %s beendet''', TAtlasOutputList.CaptionOf(mMatch));
+  Assert.AreEqual('uLauf.pas:1   ''Lauf %s beendet''', TAtlasOutputAnswers.CaptionOf(mMatch));
   mMatch.Values := '%s = A';
   mMatch.Partner := 'Run %s finished';
   Assert.AreEqual('uLauf.pas:1   ''Lauf %s beendet''   %s = A   · ''Run %s finished''',
-    TAtlasOutputList.CaptionOf(mMatch));
+    TAtlasOutputAnswers.CaptionOf(mMatch));
 end;
 
 initialization
