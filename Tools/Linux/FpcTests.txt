@@ -378,6 +378,9 @@ Atlas.IDE.Tracker.Issues.Providers.GitHubActions.Tests
 Atlas.IDE.Tracker.Issues.Providers.GitLab.Tests
 Atlas.IDE.Tracker.Issues.Providers.TeamCity.Tests
 Atlas.IDE.Tracker.Issues.Providers.LocalFiles.Tests
+Atlas.IDE.Tracker.Issues.Providers.PathSuggestions.Tests
+Atlas.IDE.Tracker.Issues.Providers.Settings.Tests
+Atlas.IDE.Tracker.Issues.Providers.SettingsTexts.Tests
 Atlas.IDE.Tracker.Issues.Providers.Tests
 Atlas.IDE.Tracker.Issues.Queries.Tests
 Atlas.IDE.Tracker.Issues.QueryNarrowing.Tests
@@ -2620,7 +2623,7 @@ Atlas.IDE.Tracker.Issues.Internals.BulkProgress.Tests
 Atlas.IDE.Tracker.Issues.Internals.EndPull.Tests
 Atlas.IDE.Tracker.Issues.StatusState.Tests
 Atlas.IDE.Tracker.Issues.Internals.SprintStart.Tests
-Atlas.IDE.Tracker.Issues.SettingsPlan.Tests
+Atlas.IDE.Tracker.Issues.Providers.SettingsPlan.Tests
 Atlas.IDE.Tracker.Issues.NewIssuePlan.Tests
 Atlas.IDE.Tracker.Issues.NewIssueHints.Tests
 Atlas.IDE.Tracker.Issues.NewIssueSimilar.Tests
