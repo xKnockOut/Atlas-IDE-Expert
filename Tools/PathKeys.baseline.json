@@ -11,7 +11,7 @@
     "count": 1,
     "reason": "Fingerabdruck für GitLab; ein anderer Schlüssel meldete alle bekannten Befunde neu"
   },
-  "Atlas.Common.Monitor.Results": {
+  "Monitor.Hosting.Results": {
     "count": 1,
     "reason": "Suche nach Text im Dateinamen"
   },
@@ -27,7 +27,7 @@
     "count": 1,
     "reason": "purl verlangt Kleinschreibung"
   },
-  "Atlas.Common.Updates.Internals.SourceBuild": {
+  "Update.Internals.SourceBuild": {
     "count": 2,
     "reason": "Dateinamen ohne Ordner (.map zum Package)"
   },

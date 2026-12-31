@@ -117,14 +117,18 @@ end;
 
 function TUpdateInstallerTests.Run(const AAnswers: TArray<string>): Integer;
 var
+  mHost: TUpdateHostAccess;
   mInstaller: IUpdateInstaller;
 begin
   (FConsole as TFakeConsole).FAnswers := AAnswers;
-  mInstaller := TUpdateInstaller.Create(FArgs,
+  mHost.NewSystem :=
     function(const ALogFile: string): TUpdateSystem
     begin
       Result := FFakes.System;
-    end, FConsole, ProgramFile);
+    end;
+  mHost.Console := FConsole;
+  mHost.ProgramFile := ProgramFile;
+  mInstaller := TUpdateInstaller.Create(FArgs, mHost);
   Result := mInstaller.Run;
 end;
 

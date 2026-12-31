@@ -48,7 +48,7 @@ uses
   Rules.Internals.Trees,
   Rules.Internals.Engine,
   Atlas.Common.Metrics.DuplicateBodies,
-  Atlas.Common.Metrics.DuplicateCatalog,
+  Rules.Internals.DuplicateCatalog,
   Rules.Internals.Builtin.DuplicateBodies,
   Atlas.Common.Configuration.TestSupport,
   Atlas.Common.Projects.Contract.Group,

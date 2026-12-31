@@ -61,6 +61,9 @@ type
     /// <summary>AFileName normalisiert und relativ zu AFolder, wenn es darunter liegt (beide Trenner, ohne
     /// Beachtung der Groß-/Kleinschreibung); sonst AFileName normalisiert.</summary>
     class function RelativeTo(const AFolder, AFileName: string): string; static;
+    /// <summary>APath (Datei oder Ordner) relativ zum Ordner ABaseDir, auch mit „..“, mit \ wie in .dpr und .dproj;
+    /// '' für ABaseDir selbst. Auf einem anderen Laufwerk oder einer anderen Freigabe voller Pfad.</summary>
+    class function RelativePath(const ABaseDir, APath: string): string; static;
   end;
 
 implementation
@@ -366,6 +369,57 @@ begin
   begin
     Result := Copy(Result, Length(mFolder) + 2, MaxInt);
   end;
+end;
+
+/// <summary>Teile von APath ohne leere und ohne „.“; beide Trenner.</summary>
+function PathParts(const APath: string): TArray<string>;
+var
+  mPart: string;
+begin
+  Result := nil;
+  for mPart in StringReplace(APath, '/', '\', [rfReplaceAll]).Split(['\']) do
+  begin
+    if (mPart <> '') and (mPart <> '.') then
+    begin
+      Result := Result + [mPart];
+    end;
+  end;
+end;
+
+class function TProjectPaths.RelativePath(const ABaseDir, APath: string): string;
+const
+  // Server und Freigabe.
+  cShareParts = 2;
+var
+  mBase, mTarget: TArray<string>;
+  mPath: string;
+  mCommon, mIndex: Integer;
+begin
+  mPath := StringReplace(APath, '/', '\', [rfReplaceAll]);
+  mBase := PathParts(ABaseDir);
+  mTarget := PathParts(mPath);
+  mCommon := 0;
+  while (mCommon < Length(mBase)) and (mCommon < Length(mTarget)) and
+    TPathKeys.Same(mBase[mCommon], mTarget[mCommon]) do
+  begin
+    Inc(mCommon);
+  end;
+  // Anderes Laufwerk, anderer Server oder andere Freigabe: Dorthin führt kein relativer Pfad.
+  if (Length(mBase) > 0) and (((mCommon = 0) and (Pos(':', mPath) = 2)) or
+    ((mCommon < cShareParts) and mPath.StartsWith('\\'))) then
+  begin
+    Exit(mPath);
+  end;
+  Result := '';
+  for mIndex := mCommon to High(mBase) do
+  begin
+    Result := Result + '\..';
+  end;
+  for mIndex := mCommon to High(mTarget) do
+  begin
+    Result := Result + '\' + mTarget[mIndex];
+  end;
+  Delete(Result, 1, 1);
 end;
 
 class function TProjectPaths.ExecutableOf(const AProject: TProjectInfo): string;

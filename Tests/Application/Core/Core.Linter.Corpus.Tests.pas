@@ -7,7 +7,7 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Atlas.Common.Findings.CorpusRatings,
+  Core.Linter.Corpus.Ratings,
   Core.Linter.Corpus;
 
 type
@@ -148,8 +148,8 @@ uses
   System.Classes,
   System.IOUtils,
   Atlas.Common.Documents.FileEncoding,
-  Atlas.Common.Findings.Corpus,
-  Atlas.Common.Findings.CorpusRun,
+  Core.Linter.Corpus.List,
+  Core.Linter.Corpus.Run,
   Atlas.Common.Findings.Output,
   Atlas.Common.Localization.Texts,
   Atlas.VersionControl.Repository.Contract,

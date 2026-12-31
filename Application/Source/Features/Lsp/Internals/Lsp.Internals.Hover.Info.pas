@@ -17,7 +17,7 @@ uses
   Lsp.Internals.Documentation,
   Lsp.Internals.HoverTypes,
   Atlas.Common.Index.PublishedMembers,
-  Atlas.Common.Index.MemberTable,
+  Lsp.Internals.Hover.MemberTable,
   Atlas.Common.Semantics.RaisedExceptions,
   Atlas.Common.Semantics.RaiseAnalysis,
   Atlas.Common.Semantics.RoutineEffects,

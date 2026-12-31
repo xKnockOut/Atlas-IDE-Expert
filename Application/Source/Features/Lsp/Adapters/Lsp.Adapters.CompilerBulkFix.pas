@@ -11,7 +11,7 @@
 ///   verworfen wurden, "safe": [{"file", "line", "column", "code"}] alle Meldungen mit sicherer Korrektur (für die
 ///   Glühbirne), "skipped": [{"file", "line", "code", "reason": "noFix" | "choice" | "overlap" | "unreadable"}]}. Mit
 ///   "scan" fehlen files und der Diff: nur die Liste der Meldungen mit sicherer Korrektur.
-///   „Sicher“ heißt genau eine Korrektur ohne Wahl (Atlas.Common.Compiler.BulkFix); der Server schreibt nichts, das
+///   „Sicher“ heißt genau eine Korrektur ohne Wahl (Lsp.Internals.CompilerBulkFix); der Server schreibt nichts, das
 ///   Plugin zeigt die Vorschau und wendet die gewählten Dateien an, ein Rückgängig-Schritt je Datei.
 /// Dieselbe Erklär-Funktion (TCompilerExplainer) liefert die Korrekturen wie bei „Erklären“; Quelltext und
 /// Korrekturen bringt der Host als Methodenreferenzen mit (TLspCompilerExplainServices); Tests ohne Platte und Server.
@@ -53,7 +53,7 @@ uses
   Atlas.Common.Localization.Texts,
   Atlas.Common.Compiler.Explain,
   Atlas.Common.Compiler.ExplainJson,
-  Atlas.Common.Compiler.BulkFix;
+  Lsp.Internals.CompilerBulkFix;
 
 type
 {$SCOPEDENUMS ON}

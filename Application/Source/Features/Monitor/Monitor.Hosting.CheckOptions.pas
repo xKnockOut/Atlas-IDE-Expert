@@ -15,8 +15,8 @@ uses
   Vcl.Controls,
   Vcl.Forms,
   Vcl.StdCtrls,
-  Atlas.Common.Monitor.Commands,
-  Atlas.Common.Monitor.Targets;
+  Monitor.Hosting.Commands,
+  Monitor.Hosting.Targets;
 
 type
   {$SCOPEDENUMS ON}
@@ -66,7 +66,7 @@ implementation
 
 uses
   Winapi.Windows,
-  Atlas.Common.Monitor.Texts;
+  Monitor.Hosting.Texts;
 
 const
   cWidth = 300;

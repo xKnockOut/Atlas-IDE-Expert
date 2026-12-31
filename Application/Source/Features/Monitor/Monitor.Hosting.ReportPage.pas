@@ -44,7 +44,7 @@ implementation
 uses
   System.IOUtils,
   Atlas.Text.Uris,
-  Atlas.Common.Monitor.Texts,
+  Monitor.Hosting.Texts,
   Atlas.Windows.Monitor.System,
   Atlas.Text.AppData;
 

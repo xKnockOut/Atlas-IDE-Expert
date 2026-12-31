@@ -77,7 +77,7 @@ uses
   Atlas.Common.Index.Extractor,
   Atlas.Common.Metrics.Collector,
   Mcp.Internals.IndexTools,
-  Atlas.Common.History.Report,
+  Mcp.Internals.HistoryReport,
   Atlas.Common.Localization.Texts,
   Atlas.Common.History.Service;
 
