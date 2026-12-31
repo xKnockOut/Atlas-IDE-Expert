@@ -1,7 +1,6 @@
 ﻿/// <summary>Sammelt die Verweise aus den Rümpfen von inline-Routinen für den Symbolindex (#1017).</summary>
 /// <remarks>
-/// Verweise der Rümpfe von inline-Routinen für den Symbolindex (#1017, siehe TIndexSymbol.InlineRefs).
-/// Ausgelagert aus Atlas.Common.Index.Extractor.</remarks>
+/// Verweise der Rümpfe von inline-Routinen für den Symbolindex (#1017, siehe TIndexSymbol.InlineRefs).</remarks>
 unit Atlas.Common.Index.Extractor.InlineRefs;
 
 interface

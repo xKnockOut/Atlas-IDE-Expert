@@ -68,8 +68,9 @@ begin
   Result := GJob;
 end;
 
-/// <summary>Vererbbares Handle für AFileName (anlegen bzw. lesen); INVALID_HANDLE_VALUE bei einem Fehler.</summary>
-function InheritableFile(const AFileName: string; AWrite: Boolean): THandle;
+/// <summary>Nicht vererbbares Handle für AFileName (anlegen bzw. lesen); INVALID_HANDLE_VALUE bei einem
+/// Fehler.</summary>
+function OpenFile(const AFileName: string; AWrite: Boolean): THandle;
 var
   mSecurity: TSecurityAttributes;
 begin
@@ -141,13 +142,13 @@ begin
   CloseProcess;
   FFinished := False;
   FExitCode := 0;
-  mOutput := InheritableFile(ALogFile, True);
+  mOutput := OpenFile(ALogFile, True);
   if mOutput = INVALID_HANDLE_VALUE then
   begin
     AError := SysErrorMessage(GetLastError);
     Exit;
   end;
-  mInput := InheritableFile('NUL', False);
+  mInput := OpenFile('NUL', False);
   try
     Result := Launch(CommandLineOf(AProgram, AArguments), AFolder, mOutput, mInput, mInfo, AError);
   finally

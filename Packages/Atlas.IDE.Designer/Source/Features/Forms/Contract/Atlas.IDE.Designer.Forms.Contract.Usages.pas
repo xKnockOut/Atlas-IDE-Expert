@@ -1,10 +1,7 @@
 ﻿/// <summary>Vertrag zu Atlas.IDE.Designer.Forms.Internals.Usages: Datentypen und die Schnittstelle der Logik, über die
-/// das Hosting rechnet.</summary>
-/// <remarks>
-/// Vertrag zu Atlas.IDE.Designer.Forms.Internals.Usages (#3093): Datentypen und die Schnittstelle der Logik, über die
-/// das Hosting des Features rechnet. Die Logik selbst steht in Internals; die Shell reicht sie über die Zugänge
-/// TAtlasLayoutLogic, TAtlasToolLogic, TAtlasModelLogic und TAtlasStateLogic (Atlas.IDE.Designer.Forms.Hosting.*Logic)
-/// an das Hosting.</remarks>
+/// das Hosting rechnet (#3093).</summary>
+/// <remarks>Die Shell reicht die Logik über TAtlasModelLogic (Atlas.IDE.Designer.Forms.Hosting.ModelLogic) an das
+/// Hosting.</remarks>
 unit Atlas.IDE.Designer.Forms.Contract.Usages;
 
 interface
@@ -16,8 +13,6 @@ type
 {$SCOPEDENUMS ON}
   TAtlasUsageKind = (Reads, Writes, Passes, Event);
   TAtlasUsageScope = (UnitOnly, Project, ProjectGroup);
-  /// <summary>Wortform eines Zählers: keiner, einer, mehrere.</summary>
-  TAtlasUsageForm = (None, One, Many);
 {$SCOPEDENUMS OFF}
 
   /// <summary>Ein Zugriff auf eine Komponente im Code; Line und Character 0-basiert.</summary>
@@ -30,6 +25,25 @@ type
     /// <summary>Methode, in der die Zeile liegt; '' außerhalb.</summary>
     Method: string;
     Preview: string;
+  end;
+
+  /// <summary>Zugriffe mit derselben Überschrift („Komponente · Datei · Methode“), nach Zeilen geordnet.</summary>
+  TAtlasUsageGroup = record
+    Caption: string;
+    FileName: string;
+    Usages: TArray<TAtlasUsage>;
+  end;
+
+  /// <summary>Wörter des Zählers in der Sprache der Oberfläche; die Formen für mehrere enthalten %d.</summary>
+  TAtlasUsageWords = record
+    /// <summary>Weder Verwendung noch Ereignis noch Bindung.</summary>
+    Nothing: string;
+    UsageOne: string;
+    UsageMany: string;
+    EventOne: string;
+    EventMany: string;
+    BindingOne: string;
+    BindingMany: string;
   end;
 
   /// <summary>Entprellte Auswahl des Zählers: erst fragen, wenn dieselbe Auswahl cDebounceMs steht, und je
@@ -55,8 +69,8 @@ type
 
   /// <summary>Logik von TAtlasDesignerUsages für das Hosting.</summary>
   IAtlasDesignerUsages = interface
-    /// <summary>Art des Zugriffs auf den Namen, der in ALine an ACharacter (0-basiert) beginnt.</summary>
     ['{C767718C-17B4-407A-9BB3-F06236E0D294}']
+    /// <summary>Art des Zugriffs auf den Namen, der in ALine an ACharacter (0-basiert) beginnt.</summary>
     function KindAt(const ALine: string; ACharacter: Integer): TAtlasUsageKind;
     /// <summary>Zeile (0-basiert) der Felddeklaration AName in der Klasse AClassName; -1 ohne. ACharacter: Beginn des
     /// Namens (0-basiert).</summary>
@@ -67,8 +81,6 @@ type
     /// <summary>Gehört AFileName zum Bereich? AProjectFiles: Dateien des aktiven Projekts.</summary>
     function InScope(AScope: TAtlasUsageScope; const AFileName, AFormUnit: string;
       const AProjectFiles: TArray<string>): Boolean;
-    /// <summary>Nach Komponente, Datei und Zeile geordnet.</summary>
-    function Sorted(const AUsages: TArray<TAtlasUsage>): TArray<TAtlasUsage>;
     /// <summary>Bindungen aus der DFM: Eigenschaften von ARoot und seinen Komponenten, die auf ATarget zeigen
     /// („Panel1.PopupMenu“, „Form1.Menu“); nur Eigenschaften, die direkt ein Feld lesen.</summary>
     function Bindings(ARoot, ATarget: TComponent): TArray<string>;
@@ -78,25 +90,22 @@ type
     /// <summary>Zahl der Dateien aus AFiles im Bereich (je Fundort ein Eintrag).</summary>
     function CountInScope(AScope: TAtlasUsageScope; const AFiles: TArray<string>; const AFormUnit: string;
       const AProjectFiles: TArray<string>): Integer;
-    /// <summary>Überschrift der Gruppe „Komponente · Datei · Methode“; AOutside für Fundorte außerhalb einer
-    /// Methode.</summary>
-    function GroupCaption(const AUsage: TAtlasUsage; const AOutside: string): string;
+    /// <summary>Zugriff auf AComponent am Fundort ALine, ACharacter (0-basiert) der Datei AFileName mit den Zeilen
+    /// ALines.</summary>
+    function UsageAt(const AComponent, AFileName: string; const ALines: TArray<string>;
+      ALine, ACharacter: Integer): TAtlasUsage;
+    /// <summary>Gruppen je Komponente, Unit und Methode, geordnet; AOutside steht in der Überschrift für Fundorte
+    /// außerhalb einer Methode.</summary>
+    function Groups(const AUsages: TArray<TAtlasUsage>; const AOutside: string): TArray<TAtlasUsageGroup>;
     /// <summary>Methode aus „OnClick = Klick“.</summary>
     function HandlerOf(const AEvent: string): string;
     /// <summary>Bindende Komponente aus „Panel1.PopupMenu“.</summary>
     function BindingOwner(const ABinding: string): string;
-    /// <summary>Form der Zahl ACount (keine, eine, mehrere).</summary>
-    function FormOf(ACount: Integer): TAtlasUsageForm;
+    /// <summary>„1 Verwendung, 2 Ereignisse, 3 Bindungen“; Ereignisse und Bindungen nur, wenn es welche gibt.</summary>
+    function CountText(AUsages, AEvents, ABindings: Integer; const AWords: TAtlasUsageWords): string;
   end;
 
 implementation
-
-uses
-  System.SysUtils,
-  System.StrUtils,
-  System.Generics.Defaults,
-  System.Generics.Collections,
-  System.TypInfo;
 
 const
   /// <summary>Trenner zwischen Unit-Datei und Komponente im Schlüssel einer Anfrage.</summary>

@@ -1,7 +1,7 @@
 ﻿/// <summary>Befehle des Moduls Prüfregeln für die Palette.</summary>
 /// <remarks>
 /// Befehle des Moduls Prüfregeln (#1455) für die Palette, die die Modulklasse (Atlas.IDE.Rules.Adapters.Module)
-/// als Methodenreferenz bekommt: Baseline des Projekts aktualisieren (#97, Atlas.IDE.Rules.Shell.BaselineUpdate),
+/// als Methodenreferenz bekommt: Baseline des Projekts aktualisieren (#97, Atlas.IDE.Rules.Baseline.Contract),
 /// Compilermeldungen in die Baseline (#530), Eigenschaftsregeln anwenden (#309,
 /// Atlas.IDE.Rules.DfmRules.Hosting.Apply) und den Assistenten „Eigene Prüfregel“ (#1821,
 /// Atlas.IDE.Rules.CustomRule.Providers.Command), auch in Datei › Neu › Weitere, „Regel daraus …“ (#2609,
@@ -13,16 +13,27 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Base.Foundation.Modules;
+  Atlas.IDE.Base.Foundation.Modules,
+  Atlas.IDE.Rules.Baseline.Contract;
 
 type
+  /// <summary>Was die Befehle an Teilen des angemeldeten Moduls brauchen; die Composition setzt es.</summary>
+  TAtlasRulesCommandHost = record
+    /// <summary>Ansicht „Baseline“ (#2606) öffnen.</summary>
+    OpenBaselineView: TProc;
+    /// <summary>„Regel daraus …“ (#2609) an der Stelle des Cursors.</summary>
+    RuleFromExample: TProc;
+    /// <summary>Baseline aktualisieren (#97) und Compilermeldungen aufnehmen (#530).</summary>
+    Baseline: IAtlasBaselineCommands;
+  end;
+
   TAtlasRulesCommands = class
   public const
     /// <summary>Befehl der Ansicht „Baseline“ (#2606).</summary>
     cBaselineViewCommand = 'Atlas.BaselineView';
   public
-    /// <summary>Befehle in der Sprache der IDE; AOpenBaselineView öffnet die Ansicht „Baseline“.</summary>
-    class function All(const AOpenBaselineView: TProc): TArray<TAtlasModuleCommand>; static;
+    /// <summary>Befehle in der Sprache der IDE, ausgeführt über AHost.</summary>
+    class function All(const AHost: TAtlasRulesCommandHost): TArray<TAtlasModuleCommand>; static;
     /// <summary>Einträge im Atlas-Menü und unter Ansicht › Atlas in der Sprache der IDE.</summary>
     class function MenuEntries: TArray<TAtlasMenuEntry>; static;
     /// <summary>Name des Moduls in der Sprache der Oberfläche (Seite unter Optionen › Atlas › Module,
@@ -40,8 +51,6 @@ uses
   Atlas.IDE.Rules.CustomRule.Contract,
   Atlas.IDE.Rules.CustomRule.Providers.Command,
   Atlas.IDE.Rules.Adapters.Module,
-  Atlas.IDE.Rules.Shell.BaselineUpdate,
-  Atlas.IDE.Rules.Shell.RuleFromExample,
   Atlas.IDE.Rules.Shell.Services,
   Atlas.IDE.Rules.Shell.Settings,
   Atlas.IDE.Rules.Shell.Texts;
@@ -86,19 +95,40 @@ end;
 
 { Baseline (#97, #530) }
 
-function BaselineVisible: Boolean;
+function BaselineVisible(const ABaseline: IAtlasBaselineCommands): TFunc<Boolean>;
+var
+  mBaseline: IAtlasBaselineCommands;
 begin
-  Result := TAtlasIdeRulesBaseline.Enabled;
+  mBaseline := ABaseline;
+  Result :=
+    function: Boolean
+    begin
+      Result := mBaseline.Enabled;
+    end;
 end;
 
-procedure UpdateBaseline;
+function UpdateBaseline(const ABaseline: IAtlasBaselineCommands): TProc;
+var
+  mBaseline: IAtlasBaselineCommands;
 begin
-  TAtlasIdeRulesBaseline.UpdateActiveProject;
+  mBaseline := ABaseline;
+  Result :=
+    procedure
+    begin
+      mBaseline.UpdateActiveProject;
+    end;
 end;
 
-procedure AddCompilerMessages;
+function AddCompilerMessages(const ABaseline: IAtlasBaselineCommands): TProc;
+var
+  mBaseline: IAtlasBaselineCommands;
 begin
-  TAtlasIdeRulesBaseline.AddCompilerMessages;
+  mBaseline := ABaseline;
+  Result :=
+    procedure
+    begin
+      mBaseline.AddCompilerMessages;
+    end;
 end;
 
 { Eigene Prüfregel (#1821) }
@@ -122,12 +152,23 @@ end;
 
 function RuleFromExampleVisible: Boolean;
 begin
-  Result := TAtlasRuleFromExampleHost.Available;
+  Result := TAtlasRulesShellSettings.Current.RulesFromExample;
 end;
 
-procedure RuleFromExample;
+/// <summary>Auch über ein Tastenkürzel nur, solange rules.fromExample an ist.</summary>
+function RuleFromExample(const ARun: TProc): TProc;
+var
+  mRun: TProc;
 begin
-  TAtlasRuleFromExampleHost.Run;
+  mRun := ARun;
+  Result :=
+    procedure
+    begin
+      if RuleFromExampleVisible then
+      begin
+        mRun();
+      end;
+    end;
 end;
 
 { Befehle }
@@ -164,16 +205,17 @@ begin
   Result := Result + [mEntry];
 end;
 
-class function TAtlasRulesCommands.All(const AOpenBaselineView: TProc): TArray<TAtlasModuleCommand>;
+class function TAtlasRulesCommands.All(const AHost: TAtlasRulesCommandHost): TArray<TAtlasModuleCommand>;
 begin
   Result := [
     // Baseline des Projekts aktualisieren (#97); nur sichtbar, solange baseline.update an ist.
-    Command('Atlas.UpdateBaseline', TAtlasRulesShellTextId.BaselineUpdateCommand, UpdateBaseline, BaselineVisible),
+    Command('Atlas.UpdateBaseline', TAtlasRulesShellTextId.BaselineUpdateCommand, UpdateBaseline(AHost.Baseline),
+      BaselineVisible(AHost.Baseline)),
     // Compilermeldungen des letzten Builds in die Baseline (#530); mit derselben Einstellung abschaltbar.
-    Command('Atlas.CompilerBaseline', TAtlasRulesShellTextId.CompilerBaselineCommand, AddCompilerMessages,
-      BaselineVisible),
+    Command('Atlas.CompilerBaseline', TAtlasRulesShellTextId.CompilerBaselineCommand,
+      AddCompilerMessages(AHost.Baseline), BaselineVisible(AHost.Baseline)),
     // Ansicht „Baseline“ (#2606): Abbauplan und Verlauf; nur sichtbar, solange ruleChecks.baselineView an ist.
-    Command(cBaselineViewCommand, TAtlasRulesShellTextId.BaselineViewCommand, AOpenBaselineView,
+    Command(cBaselineViewCommand, TAtlasRulesShellTextId.BaselineViewCommand, AHost.OpenBaselineView,
       BaselineViewVisible),
     // Eigenschaftsregeln anwenden (#309); nur sichtbar, solange dfmRules.apply an ist.
     Command('Atlas.ApplyDfmRulesForm', TAtlasRulesShellTextId.DfmRulesFormCommand, ApplyDfmRulesForm,
@@ -187,7 +229,7 @@ begin
       nil),
     // Regel aus dem Code unter dem Cursor (#2609); nur sichtbar, solange rules.fromExample an ist.
     Command(TAtlasRulesModule.cRuleFromExampleCommand, TAtlasRulesShellTextId.RuleFromExampleCommand,
-      RuleFromExample, RuleFromExampleVisible)];
+      RuleFromExample(AHost.RuleFromExample), RuleFromExampleVisible)];
   Result[High(Result) - 1].Description := TAtlasRulesShellStrings.Text(
     TAtlasRulesShellTextId.RulesGalleryCustomRuleHint);
   Result[High(Result)].Description := TAtlasRulesShellStrings.Text(TAtlasRulesShellTextId.RuleFromExampleHint);

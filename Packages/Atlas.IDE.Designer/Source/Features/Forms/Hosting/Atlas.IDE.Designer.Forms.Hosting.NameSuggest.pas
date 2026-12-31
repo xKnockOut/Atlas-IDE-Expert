@@ -19,15 +19,11 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.IDE.Designer.Forms.Contract.NameSuggest,
   Atlas.IDE.Designer.Forms.Hosting.BarView,
   Atlas.IDE.Designer.Forms.Hosting.Settings;
 
 type
-  TAtlasNamePair = record
-    OldName: string;
-    NewName: string;
-  end;
-
   TAtlasIdeNameSuggest = class
   public const
     cId = 'nameSuggest';
@@ -59,7 +55,6 @@ uses
   Atlas.Plugin.Lsp.TextChanges,
   Atlas.Plugin.Lsp.WorkspaceEdits,
   Atlas.Plugin.Editor.WorkspacePlan,
-  Atlas.IDE.Designer.Forms.Contract.NameSuggest,
   Atlas.IDE.Designer.Forms.Hosting.NameDialog,
   Atlas.IDE.Designer.Forms.Hosting.ViewTexts,
   Atlas.IDE.Designer.Forms.Hosting.Access,
@@ -69,9 +64,6 @@ uses
   Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.ToolsApi.Windows.DockWindow,
   Atlas.IDE.Designer.Forms.Hosting.ModelLogic;
-
-const
-  cUmlautRemove = 'remove';
 
 type
   TEventRef = record
@@ -178,11 +170,7 @@ function OptionsOf(const ASettings: TAtlasDesignerValues): TAtlasNameOptions;
 begin
   Result := Default(TAtlasNameOptions);
   Result.Sources := TAtlasModelLogic.NameSuggest.ParseSources(ASettings.DesignerNameSuggestSources);
-  Result.Umlauts := TAtlasUmlautRule.Replace;
-  if SameText(ASettings.DesignerNameSuggestUmlauts, cUmlautRemove) then
-  begin
-    Result.Umlauts := TAtlasUmlautRule.Remove;
-  end;
+  Result.Umlauts := TAtlasModelLogic.NameSuggest.ParseUmlauts(ASettings.DesignerNameSuggestUmlauts);
   Result.Prefixes := ASettings.DesignerNameSuggestPrefixes;
 end;
 
@@ -352,18 +340,6 @@ begin
   end;
 end;
 
-function Reversed(const APairs: TArray<TAtlasNamePair>): TArray<TAtlasNamePair>;
-var
-  mIndex: Integer;
-begin
-  SetLength(Result, Length(APairs));
-  for mIndex := 0 to High(APairs) do
-  begin
-    Result[mIndex].OldName := APairs[mIndex].NewName;
-    Result[mIndex].NewName := APairs[mIndex].OldName;
-  end;
-end;
-
 /// <summary>Zeilen mit Haken und gültigem, geändertem Namen.</summary>
 function ChosenPairs(const ARows: TArray<TAtlasNameRow>): TArray<TAtlasNamePair>;
 var
@@ -373,7 +349,7 @@ begin
   Result := nil;
   for mRow in ARows do
   begin
-    if mRow.Checked and IsValidIdent(mRow.NewName) and not SameText(mRow.NewName, mRow.OldName) then
+    if mRow.Checked and TAtlasModelLogic.NameSuggest.CanRename(mRow.OldName, mRow.NewName) then
     begin
       mPair.OldName := mRow.OldName;
       mPair.NewName := mRow.NewName;
@@ -405,7 +381,7 @@ procedure UndoLast(const AEditor: IOTAFormEditor; ARoot: TComponent; const ALast
 var
   mCount: TRenameCount;
 begin
-  RenameAll(AEditor, ARoot, Reversed(ALast), AOnMessage, mCount);
+  RenameAll(AEditor, ARoot, TAtlasModelLogic.NameSuggest.Reversed(ALast), AOnMessage, mCount);
   AOnMessage(TAtlasDesignerViewStrings.Fmt(TAtlasDesignerViewTextId.NameUndone, [mCount.Components]));
 end;
 
@@ -480,6 +456,5 @@ begin
     FLast := nil;
   end;
 end;
-
 
 end.

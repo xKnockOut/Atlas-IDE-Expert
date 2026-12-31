@@ -2,8 +2,7 @@
 /// {$SCOPEDENUMS}.</summary>
 /// <remarks>
 /// Liest aus den Tokens einer Unit, was der Syntaxbaum nicht festhält: Namensstellen, Signaturen als Text,
-/// Hinweise (deprecated, platform …), XML-Doku und den Schalter {$SCOPEDENUMS}. Ausgelagert aus
-/// Atlas.Common.Index.Extractor.</remarks>
+/// Hinweise (deprecated, platform …), XML-Doku und den Schalter {$SCOPEDENUMS}.</remarks>
 unit Atlas.Common.Index.Extractor.Tokens;
 
 interface

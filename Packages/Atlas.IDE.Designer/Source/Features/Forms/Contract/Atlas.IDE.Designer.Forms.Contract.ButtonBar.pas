@@ -1,10 +1,7 @@
 ﻿/// <summary>Vertrag zu Atlas.IDE.Designer.Forms.Internals.ButtonBar: Datentypen und die Schnittstelle der Logik, über
-/// die das Hosting rechnet.</summary>
-/// <remarks>
-/// Vertrag zu Atlas.IDE.Designer.Forms.Internals.ButtonBar (#3093): Datentypen und die Schnittstelle der Logik, über
-/// die das Hosting des Features rechnet. Die Logik selbst steht in Internals; die Shell reicht sie über die Zugänge
-/// TAtlasLayoutLogic, TAtlasToolLogic, TAtlasModelLogic und TAtlasStateLogic (Atlas.IDE.Designer.Forms.Hosting.*Logic)
-/// an das Hosting.</remarks>
+/// die das Hosting rechnet (#3093).</summary>
+/// <remarks>Die Shell reicht die Logik über TAtlasLayoutLogic (Atlas.IDE.Designer.Forms.Hosting.LayoutLogic) an das
+/// Hosting.</remarks>
 unit Atlas.IDE.Designer.Forms.Contract.ButtonBar;
 
 interface
@@ -23,9 +20,9 @@ type
 
   /// <summary>Logik von TAtlasButtonBar für das Hosting.</summary>
   IAtlasButtonBar = interface
+    ['{516F1E40-6692-4DB1-88FC-A61E267783E5}']
     /// <summary>Rolle nach ModalResult, dann nach ATerms („ok=OK|Speichern; cancel=Abbrechen“, eigene zuerst, dann die
     /// Beschriftungen beider Sprachen) und den eingebauten Komponentennamen.</summary>
-    ['{516F1E40-6692-4DB1-88FC-A61E267783E5}']
     function RoleOf(const AName, ACaption: string; AModalResult: Integer; const ATerms: string): TAtlasButtonRole;
     /// <summary>Name der Rolle ARole (ok, cancel, apply, help, other).</summary>
     function RoleName(ARole: TAtlasButtonRole): string;

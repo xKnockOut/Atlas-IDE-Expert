@@ -1,10 +1,7 @@
 ﻿/// <summary>Vertrag zu Atlas.IDE.Designer.Forms.Internals.InsertSpace: Datentypen und die Schnittstelle der Logik, über
-/// die das Hosting rechnet.</summary>
-/// <remarks>
-/// Vertrag zu Atlas.IDE.Designer.Forms.Internals.InsertSpace (#3093): Datentypen und die Schnittstelle der Logik, über
-/// die das Hosting des Features rechnet. Die Logik selbst steht in Internals; die Shell reicht sie über die Zugänge
-/// TAtlasLayoutLogic, TAtlasToolLogic, TAtlasModelLogic und TAtlasStateLogic (Atlas.IDE.Designer.Forms.Hosting.*Logic)
-/// an das Hosting.</remarks>
+/// die das Hosting rechnet (#3093).</summary>
+/// <remarks>Die Shell reicht die Logik über TAtlasLayoutLogic (Atlas.IDE.Designer.Forms.Hosting.LayoutLogic) an das
+/// Hosting.</remarks>
 unit Atlas.IDE.Designer.Forms.Contract.InsertSpace;
 
 interface
@@ -43,8 +40,8 @@ type
 
   /// <summary>Logik von TAtlasInsertSpace für das Hosting.</summary>
   IAtlasInsertSpace = interface
-    /// <summary>Platz AAmount (negativ: entfernen) an der Linie ALine einfügen.</summary>
     ['{219B2D20-C19E-4792-B4EF-53D7F5424EF0}']
+    /// <summary>Platz AAmount (negativ: entfernen) an der Linie ALine einfügen.</summary>
     function Apply(const AItems: TArray<TAtlasSpaceItem>; AAxis: TAtlasSpaceAxis; ALine, AAmount: Integer;
       const AClient: TRect; AGrowParent: Boolean): TAtlasSpaceResult;
     /// <summary>Hintere Kante von ARect entlang der Achse: unten bei Zeilen, rechts bei Spalten.</summary>
@@ -52,10 +49,6 @@ type
   end;
 
 implementation
-
-uses
-  System.Math;
-
 
 { TAtlasSpaceItem }
 

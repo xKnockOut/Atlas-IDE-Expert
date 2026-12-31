@@ -126,7 +126,7 @@ uses
   System.Generics.Collections,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.DeclarationParts,
-  Atlas.Common.Architecture.Louvain,
+  Atlas.Common.Architecture.Internals.Louvain,
   Atlas.Text.Names;
 
 type
@@ -147,7 +147,7 @@ type
     Declaration: Boolean;
   end;
 
-  /// <summary>Ein Lauf von Propose.</summary>
+  /// <summary>Ein Lauf von Propose oder Evaluate.</summary>
   TSplitRun = class
   private const
     cResolutions: array[0..3] of Double = (1.0, 1.5, 2.0, 3.0);

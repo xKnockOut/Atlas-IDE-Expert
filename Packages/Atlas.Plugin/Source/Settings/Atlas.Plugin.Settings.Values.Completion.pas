@@ -1,7 +1,7 @@
 ﻿/// <summary>Einstellungen des Plugins, Bereich Vervollständigung (completion.*).</summary>
 /// <remarks>
 /// Einstellungen des IDE-Plugins, Bereich Vervollständigung (completion.*) (#227):
-/// Felder, Vorgaben, Grenzen, Lesen und Schreiben. TAtlasPluginSettings (Atlas.Plugin.Settings.StoreIo)
+/// Felder, Vorgaben, Grenzen, Lesen und Schreiben. TAtlasPluginSettings (Atlas.Plugin.Settings.Values)
 /// fasst die Bereiche zusammen und reicht die Felder als Eigenschaften durch.
 /// </remarks>
 unit Atlas.Plugin.Settings.Values.Completion;
@@ -14,9 +14,9 @@ uses
 const
   cMinVisibleRows = 5;
   cMaxVisibleRows = 20;
-  /// <summary>Vorgaben: sichtbare Zeilen der Liste, Breite der Seitenleiste in Pixel, Verzögerung in ms.</summary>
+  /// <summary>Vorgabe: sichtbare Zeilen der Liste.</summary>
   cDefaultCompletionRows = 9;
-  /// <summary>Grenzen der gelernten Vorschläge (#1890): Pause in ms, Anteil in %, Mindestzahl.</summary>
+  /// <summary>Grenzen und Vorgabe der gelernten Vorschläge (#1890): Pause in ms.</summary>
   cMinSuggestionDelay = 100;
   cMaxSuggestionDelay = 2000;
   cDefaultSuggestionDelay = 300;

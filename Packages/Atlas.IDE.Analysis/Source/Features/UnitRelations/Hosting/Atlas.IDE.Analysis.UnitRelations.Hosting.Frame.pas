@@ -133,11 +133,11 @@ type
       procedure TreeExpanding(Sender: TObject; Node: TTreeNode; var AllowExpansion: Boolean);
       /// <summary>Kontextmenü: aktiviert die Einträge passend zum gewählten Knoten.</summary>
       procedure MenuPopup(Sender: TObject);
-      /// <summary>Kontextmenü „Ins implementation-uses verschieben“: ruft OnMove.</summary>
+      /// <summary>Kontextmenü „In implementation verschieben“: ruft OnMove.</summary>
       procedure MoveImplementationClick(Sender: TObject);
-      /// <summary>Kontextmenü „Ins interface-uses verschieben“: ruft OnMove.</summary>
+      /// <summary>Kontextmenü „In interface verschieben“: ruft OnMove.</summary>
       procedure MoveInterfaceClick(Sender: TObject);
-      /// <summary>Kontextmenü „Entfernen“ (nur ungenutzte Einträge): ruft OnRemove.</summary>
+      /// <summary>Kontextmenü „Eintrag entfernen“ (nur ungenutzte Einträge): ruft OnRemove.</summary>
       procedure RemoveClick(Sender: TObject);
       /// <summary>Kontextmenü „Pfad kopieren“: legt den Dateipfad des Eintrags in die Zwischenablage.</summary>
       procedure CopyPathClick(Sender: TObject);
@@ -194,11 +194,11 @@ type
     property DirectButton: TRadioButton read FParts.Direct;
     /// <summary>Umschalter „alle Ebenen“.</summary>
     property AllLevelsButton: TRadioButton read FParts.AllLevels;
-    /// <summary>Kontextmenü „Ins implementation-uses verschieben“.</summary>
+    /// <summary>Kontextmenü „In implementation verschieben“.</summary>
     property MoveImplementationItem: TMenuItem read FParts.MoveImplementationItem;
-    /// <summary>Kontextmenü „Ins interface-uses verschieben“.</summary>
+    /// <summary>Kontextmenü „In interface verschieben“.</summary>
     property MoveInterfaceItem: TMenuItem read FParts.MoveInterfaceItem;
-    /// <summary>Kontextmenü „Entfernen“.</summary>
+    /// <summary>Kontextmenü „Eintrag entfernen“.</summary>
     property RemoveItem: TMenuItem read FParts.RemoveItem;
     /// <summary>Kontextmenü „Pfad kopieren“.</summary>
     property CopyPathItem: TMenuItem read FParts.CopyPathItem;
@@ -488,7 +488,7 @@ begin
   mUses := TAtlasUnitRelationLists.Filter(AFrame.FState.Relations.Uses_, AFrame.FParts.Filter.Text);
   mSection := AddNode(AFrame, nil, TAtlasUnitRelationsStrings.Fmt(TAtlasUnitRelationsTextId.UnitRelationsUses,
     [Length(mUses)]), GroupData(TNodeKind.Section, True, 'uses'));
-  TAtlasUnitRelationLists.SplitUsedBy(mUses, mInterface, mImplementation);
+  TAtlasUnitRelationLists.SplitBySection(mUses, mInterface, mImplementation);
   AddUsesGroup(AFrame, mSection, TAtlasUnitRelationsTextId.UnitRelationsUsesInterface, mInterface, 'uses/#interface');
   AddUsesGroup(AFrame, mSection, TAtlasUnitRelationsTextId.UnitRelationsUsesImplementation, mImplementation,
     'uses/#implementation');
@@ -518,7 +518,7 @@ begin
   mUsedBy := TAtlasUnitRelationLists.Filter(AFrame.FState.Relations.UsedBy, AFrame.FParts.Filter.Text);
   mSection := AddNode(AFrame, nil, TAtlasUnitRelationsStrings.Fmt(TAtlasUnitRelationsTextId.UnitRelationsUsedBy,
     [Length(mUsedBy)]), GroupData(TNodeKind.Section, False, 'usedBy'));
-  TAtlasUnitRelationLists.SplitUsedBy(mUsedBy, mByInterface, mByImplementation);
+  TAtlasUnitRelationLists.SplitBySection(mUsedBy, mByInterface, mByImplementation);
   AddUsedByGroup(AFrame, mSection, TAtlasUnitRelationsTextId.UnitRelationsUsedByInterface, mByInterface,
     'usedBy/#interface');
   AddUsedByGroup(AFrame, mSection, TAtlasUnitRelationsTextId.UnitRelationsUsedByImplementation, mByImplementation,

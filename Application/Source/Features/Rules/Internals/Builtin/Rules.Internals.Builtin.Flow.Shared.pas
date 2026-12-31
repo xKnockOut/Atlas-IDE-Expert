@@ -1,7 +1,8 @@
 ﻿/// <summary>Gemeinsame Hilfen der Flussregeln: Bereiche, Namen in Ausdrücken und unsichtbare Verwendungen.</summary>
 /// <remarks>
 /// Gemeinsame Hilfen der Flussregeln aus Rules.Internals.Builtin.Flow (#269): Bereiche, Namen in Ausdrücken,
-/// Verwendungen, die der Kontrollfluss nicht sieht.
+/// Verwendungen, die der Kontrollfluss nicht sieht, dazu Klassen- und Methodenhilfen. Auch die Familien Concurrency,
+/// OpenTools, Ownership und Unused nutzen sie.
 /// </remarks>
 unit Rules.Internals.Builtin.Flow.Shared;
 

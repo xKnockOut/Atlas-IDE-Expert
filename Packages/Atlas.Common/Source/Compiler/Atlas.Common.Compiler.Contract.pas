@@ -2,7 +2,7 @@
 /// startet.</summary>
 /// <remarks>
 /// Verträge der Compiler-Anbindung (#40): Meldungen von dcc32/dcc64 und der
-/// Prozess, der den Compiler startet. Den Prozess stellt Atlas.Windows bereit.</remarks>
+/// Prozess, der den Compiler startet. Den Prozess stellen Atlas.Windows und Atlas.Linux bereit.</remarks>
 unit Atlas.Common.Compiler.Contract;
 
 interface

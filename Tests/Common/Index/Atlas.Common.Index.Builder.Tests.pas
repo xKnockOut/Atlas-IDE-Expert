@@ -148,9 +148,9 @@ uses
   System.Diagnostics,
   Atlas.Tests.Files,
   Atlas.Common.Index.SymbolIndex,
-  Atlas.Common.Index.Memory,
+  Atlas.Common.Index.Internals.Memory,
   Atlas.Common.Index.Cache,
-  Atlas.Common.Index.ActiveProjects,
+  Atlas.Common.Index.Internals.ActiveProjects,
   Atlas.Common.Index.Service;
 
 /// <summary>Kurzform von TTestData.Native.</summary>

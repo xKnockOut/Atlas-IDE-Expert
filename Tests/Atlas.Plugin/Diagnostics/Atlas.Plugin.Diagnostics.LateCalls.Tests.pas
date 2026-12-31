@@ -65,7 +65,7 @@ type
 implementation
 
 uses
-  Atlas.Plugin.Diagnostics.CodeOwner,
+  Atlas.Plugin.Diagnostics.Internals.CodeOwner,
   Atlas.Plugin.Diagnostics.Contract,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.LateCalls,

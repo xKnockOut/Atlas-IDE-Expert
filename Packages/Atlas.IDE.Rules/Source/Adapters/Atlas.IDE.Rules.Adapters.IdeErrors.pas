@@ -8,7 +8,7 @@
 /// einer Prüfung, nie beim Tippen. Nur im Hauptthread.
 /// Felder von TOTAError laut DocWiki: Text: string; Start, Stop: TOTACharPos
 /// (Line, CharIndex); Severity: Integer. Ob Error Insight mit Atlas als
-/// Code-Insight-Manager überhaupt etwas liefert, klärt die Probe EI1–EI4.</remarks>
+/// Code-Insight-Manager überhaupt etwas liefert, ist nicht belegt.</remarks>
 unit Atlas.IDE.Rules.Adapters.IdeErrors;
 
 interface

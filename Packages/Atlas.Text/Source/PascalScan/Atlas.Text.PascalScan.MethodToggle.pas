@@ -54,7 +54,7 @@ type
     class function PlaceAt(const APlaces: TArray<TAtlasMethodPlace>; ALine, ACharacter: Integer;
       out APlace: TAtlasMethodPlace): Boolean; static;
     /// <summary>Innerster Methodenrumpf um ALine (0-basiert); False außerhalb jeder Methode. Für Lesezeichen,
-    /// „Weiterarbeiten“ und die Issues einer Methode (#1275); bis #1455 TAtlasBookmarks.MethodAt.</summary>
+    /// „Weiterarbeiten“ und die Issues einer Methode (#1275).</summary>
     class function BodyAt(const APlaces: TArray<TAtlasMethodPlace>; ALine: Integer;
       out APlace: TAtlasMethodPlace): Boolean; static;
     /// <summary>Name der Methode um ALine (ab 1) in AText; '' außerhalb jeder Methode. Für „Issue anlegen“ (#1268).

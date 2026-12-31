@@ -44,6 +44,7 @@ uses
   System.SysUtils,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Metrics.Contract,
+  Atlas.Common.Metrics.Keys,
   Atlas.Common.Metrics.Report;
 
 /// <summary>Routine AName ab ALine; AValues sind Länge, Verschachtelung, zyklomatische und kognitive

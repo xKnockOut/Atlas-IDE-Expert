@@ -9,8 +9,7 @@ unit Rules.Internals.Builtin.Exceptions.GenericExceptionRaised;
 interface
 
 uses
-  Rules.Contract,
-  Rules.Internals.Builtin.Concurrency.ThreadExecute;
+  Rules.Contract;
 
 type
   TGenericExceptionRaisedRule = class(TInterfacedObject, IRule, IRuleYields)
@@ -26,7 +25,6 @@ type
 implementation
 
 uses
-  Rules.Internals.Registry,
   System.SysUtils,
   System.StrUtils,
   System.Generics.Collections,

@@ -1,12 +1,14 @@
 ﻿/// <summary>Verträge für Baseline und Unterdrückungen des aktiven Projekts im Modul Prüfregeln.</summary>
 /// <remarks>
 /// Baseline und Unterdrückungen des aktiven Projekts (#97, #147, #1755): was die Wartung von Base braucht und was sie
-/// der Shell anbietet. Umgesetzt in Atlas.IDE.Rules.Baseline.Providers.Maintenance.</remarks>
+/// der Shell anbietet, umgesetzt in Atlas.IDE.Rules.Baseline.Providers.Maintenance, und die Befehle zur Baseline (#97,
+/// #530), umgesetzt in Atlas.IDE.Rules.Baseline.Providers.Update.</remarks>
 unit Atlas.IDE.Rules.Baseline.Contract;
 
 interface
 
 uses
+  Atlas.IDE.Base.Foundation.Rules,
   System.SysUtils;
 
 type
@@ -55,6 +57,20 @@ type
     function PruneBaseline(const AProject: string): string;
     /// <summary>Baseline von AProject anlegen bzw. neu erzeugen (--update-baseline); Fehlermeldung oder ''.</summary>
     function CreateBaseline(const AProject: string): string;
+  end;
+
+  /// <summary>Befehle zur Baseline des aktiven Projekts in der Palette (#97, #530).</summary>
+  IAtlasBaselineCommands = interface
+    ['{D0B7A6C4-6E0F-4C7B-9C53-2F1B8E5A7D19}']
+    /// <summary>baseline.update an.</summary>
+    function Enabled: Boolean;
+    /// <summary>Lässt den Server die Baseline von AProject schreiben, wie IAtlasBaselineSource.StartUpdate; '' =
+    /// gestartet, sonst der Grund.</summary>
+    function StartUpdate(const AProject: string; const ADone: TAtlasBaselineUpdateDone): string;
+    /// <summary>„Baseline des Projekts aktualisieren“ für das aktive Projekt.</summary>
+    procedure UpdateActiveProject;
+    /// <summary>„Aktuelle Compilermeldungen in die Basislinie“ für das aktive Projekt.</summary>
+    procedure AddCompilerMessages;
   end;
 
 implementation

@@ -28,7 +28,7 @@ type
     class function CompilerVersionOf(const AText: string): Double; static;
     /// <summary>Compilerversionen ab AMinimum für die Prüfung eines Zweigs, aufsteigend, mit cFuture am Ende.</summary>
     class function Samples(AMinimum: Double): TArray<Double>; static;
-    /// <summary>Name der Version zur Compilerversion ("Delphi 12"); sonst "Compilerversion 36.0".</summary>
+    /// <summary>Name der Version zur Compilerversion ("Delphi 12"); sonst "CompilerVersion 38".</summary>
     class function DisplayName(ACompilerVersion: Double): string; static;
     /// <summary>Das Symbol VER… zur Compilerversion ("VER360").</summary>
     class function VersionSymbol(ACompilerVersion: Double): string; static;

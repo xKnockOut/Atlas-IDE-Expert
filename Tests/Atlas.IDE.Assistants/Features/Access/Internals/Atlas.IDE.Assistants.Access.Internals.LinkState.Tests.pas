@@ -37,6 +37,7 @@ uses
   System.SysUtils,
   Atlas.IDE.Assistants.Access.Internals.ContextState,
   Atlas.IDE.Assistants.Access.Contract.Link,
+  Atlas.IDE.Assistants.Access.Internals.LinkIde,
   Atlas.IDE.Assistants.Access.Internals.LinkState;
 
 function Selection(const AFileName: string; ALine: Integer): TAtlasLinkSelection;

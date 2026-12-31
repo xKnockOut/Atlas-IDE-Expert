@@ -33,7 +33,7 @@ uses
   Atlas.IDE.Designer.Forms.Internals.Names,
   Atlas.Text.Names;
 
-{ TAtlasFormObject }
+{ Zeilen }
 
 function IsPath(const AText: string): Boolean;
 var

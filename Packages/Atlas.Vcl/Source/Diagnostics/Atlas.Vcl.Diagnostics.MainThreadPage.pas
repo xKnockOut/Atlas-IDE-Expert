@@ -21,7 +21,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.PluginTimings,
   Atlas.Plugin.Diagnostics.PluginReport,
-  Atlas.Vcl.Diagnostics.Grid,
+  Atlas.Vcl.Diagnostics.Internals.Grid,
   Atlas.Vcl.Diagnostics.PluginParts;
 
 type
@@ -87,7 +87,7 @@ uses
   Atlas.Vcl.Controls.SplitPane,
   Winapi.Windows,
   Atlas.Plugin.Diagnostics.Strings,
-  Atlas.Vcl.Diagnostics.PluginRows;
+  Atlas.Vcl.Diagnostics.Internals.PluginRows;
 
 const
   // Höhe der Funktionsliste über dem Teiler bei 96 dpi.

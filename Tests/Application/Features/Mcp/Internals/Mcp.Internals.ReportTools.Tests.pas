@@ -80,7 +80,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Text.MapFile,
-  Atlas.Text.PeImage,
+  Atlas.Text.MapFile.PeImage,
   Mcp.Contract.Errors,
   Mcp.Internals.ReportTools,
   Atlas.Tests.HangSamples,

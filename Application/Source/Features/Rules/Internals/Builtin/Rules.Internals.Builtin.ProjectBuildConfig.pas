@@ -68,7 +68,6 @@ uses
   Atlas.Common.Projects.PackageReader,
   Atlas.Common.Projects.Paths,
   Rules.Internals.Builtin.ProjectFiles,
-  Rules.Internals.Builtin.Unresolved,
   Rules.Internals.Builtin.Unresolved.UsesUnitNotFound,
   Atlas.Common.Severity.Contract;
 

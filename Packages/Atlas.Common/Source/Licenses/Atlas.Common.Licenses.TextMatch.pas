@@ -1,7 +1,7 @@
 ﻿/// <summary>Erkennt die SPDX-Kennung eines Lizenztexts über Fingerabdrücke, ohne zu raten (#3614).</summary>
 /// <remarks>
 /// Der Text wird normalisiert (Wörter aus a-z und 0-9 in Kleinschreibung; Zeilen mit dem Copyright-Vermerk entfallen)
-/// und mit den Fingerabdrücken der bekannten Lizenzen verglichen (Atlas.Common.Licenses.TextSamples, erzeugt von
+/// und mit den Fingerabdrücken der bekannten Lizenzen verglichen (Atlas.Common.Licenses.Internals.TextSamples, erzeugt von
 /// Tools/Update-LicenseData.ps1 aus Tests/Data/Licenses):
 ///   - Fingerabdruck: Zahl der Wörter und Hashes von 5-Wort-Folgen, an gleichmäßig verteilten Stellen genommen (bei
 ///     Texten unter 300 Wörtern alle Folgen).
@@ -52,7 +52,7 @@ uses
   System.Math,
   System.StrUtils,
   System.Generics.Collections,
-  Atlas.Common.Licenses.TextSamples;
+  Atlas.Common.Licenses.Internals.TextSamples;
 
 const
   cFnvBasis = 2166136261;
@@ -189,7 +189,7 @@ begin
   end;
 end;
 
-/// <summary>Anteil der Stichproben von AEntry in ASet, in Hundertsteln gemessen als Zahl der Treffer.</summary>
+/// <summary>Zahl der Stichproben von AEntry, die in ASet stehen.</summary>
 function HitsOf(const AEntry: TLicenseSample; ASet: TDictionary<Cardinal, Boolean>): Integer;
 var
   mIndex: Integer;

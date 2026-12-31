@@ -15,9 +15,8 @@
 ///   globale. Ein Schlüssel am falschen Ort wirkt nicht und wird in atlas.json
 ///   als Warnung gemeldet.
 /// - Einstellungen aus dem Editor (bei LSP workspace/didChangeConfiguration und
-///   initializationOptions, Abschnitt "atlas", TLspConfigurationProtocol) kommen
-///   über SetEditorSettings und zählen wie global; das IDE-Plugin nutzt diesen
-///   Weg nicht mehr. Reihenfolge: global &lt; Editor &lt;
+///   initializationOptions, Abschnitt "atlas") kommen
+///   über SetEditorSettings und zählen wie global. Reihenfolge: global &lt; Editor &lt;
 ///   atlas.json (TConfigurationScopes.Effective).
 /// - Meldungen, die den Index brauchen (unbekannte Klasse oder Property einer
 ///   Eigenschaftsregel, #309), liefert ExtraIssues; nach dem Indexaufbau sendet
@@ -43,7 +42,7 @@ type
 
   /// <summary>Konfigurationsdateien eines Arbeitsbereichs.</summary>
   TConfigurationFiles = record
-    /// <summary>Gelesene Datei: atlas.json oder die frühere; '' ohne.</summary>
+    /// <summary>Gelesene Datei: atlas.json oder die frühere; ohne beide Primary.</summary>
     Read: string;
     /// <summary>atlas.json und die frühere Datei, auch wenn es sie nicht gibt; für den Dateibeobachter (#227).
     /// </summary>
@@ -154,6 +153,7 @@ implementation
 uses
   System.Hash,
   Atlas.Text.PathKeys,
+  Atlas.Common.Configuration.Files,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Configuration.Parser,
   Atlas.Common.Configuration.Scopes;

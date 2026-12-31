@@ -450,7 +450,6 @@ begin
   Result := Length(ANames) > 0;
 end;
 
-/// <summary>Erste Zeichenkette im Attribut AName der Zeile; AColumn 0-basiert auf ihrem ersten Zeichen.</summary>
 // Erste Stelle ab AStart, die kein Leerzeichen ist.
 function SkipBlanks(const ALine: string; AStart: Integer): Integer;
 begin
@@ -487,6 +486,7 @@ begin
   end;
 end;
 
+/// <summary>Erste Zeichenkette im Attribut AName der Zeile; AColumn 0-basiert auf ihrem ersten Zeichen.</summary>
 function AttributeString(const ALine, AName: string; out AValue: string; out AColumn: Integer): Boolean;
 var
   mIndex: Integer;

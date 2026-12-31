@@ -6,7 +6,7 @@
 /// sieht ein Leser nie einen halben Cache, auch nicht nach einem Abbruch (#184).
 ///
 /// Ein Schreiber je Cache: Den Projekt-Cache schreibt nur die
-/// Instanz, die seine Sperre hält (TCoreWorkspace.LockCache), den gemeinsamen
+/// Instanz, die seine Sperre hält (TCoreWorkspaceCache.Lock), den gemeinsamen
 /// Bibliotheks-Cache nur, wer TryLockWrite erhalten hat. WriteBytes muss darum
 /// keine Wettläufe zweier Schreiber mehr ausgleichen; scheitert es, meldet es
 /// den Grund, statt ihn zu verschlucken.</remarks>
@@ -143,7 +143,7 @@ end;
 
 function TDiskIndexFileSystem.TryLockWrite(const AFileName: string): IInterface;
 begin
-  // Dieselbe Sperrdatei wie TIndexCacheDirectory.TryLock (LockExtension), die TCoreWorkspace.LockCache hält:
+  // Dieselbe Sperrdatei wie TIndexCacheDirectory.TryLock (cLockExtension), die TCoreWorkspaceCache.Lock hält:
   // Aufräumen und Leeren lassen den Cache dann in Ruhe. Der Test DiskWriteLockIsExclusive prüft, dass beide
   // übereinstimmen; ein Provider importiert den anderen nicht (Rollenmatrix).
   try

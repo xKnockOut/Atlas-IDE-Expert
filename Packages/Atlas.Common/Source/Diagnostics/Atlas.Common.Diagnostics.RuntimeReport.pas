@@ -1,7 +1,7 @@
 ﻿/// <summary>Liest Leck- und Absturzberichte eines Programms (#74) als Stapel mit Stelle im Projekt.</summary>
 /// <remarks>
 /// Laufzeitberichte eines Programms (#74): Leckbericht (Atlas.Text.LeakReport) oder Absturzbericht
-/// (Atlas.Text.CrashReport) als eine Folge von Stapeln mit Stelle im Projekt. Stapelzeilen ohne
+/// (Atlas.Text.CrashReport) als eine Folge von Stapeln mit Stelle im Projekt. Stapelzeilen eines Absturzberichts ohne
 /// Debug-Informationen ergänzt die Map-Datei des Moduls (TReportSymbols), die Datei im Projekt liefert der
 /// Aufrufer (TReportUnitFileFunc). Gemeinsame Grundlage der MCP-Werkzeuge (Mcp.Internals.ReportTools) und des
 /// Befehls atlas.server.runtimeReport (Lsp.Adapters.RuntimeReport).</remarks>
@@ -12,7 +12,7 @@ interface
 uses
   System.SysUtils,
   Atlas.Text.MapFile,
-  Atlas.Text.PeImage,
+  Atlas.Text.MapFile.PeImage,
   Atlas.Common.Diagnostics.Contract,
   Atlas.Text.LeakReport,
   Atlas.Text.CrashReport;

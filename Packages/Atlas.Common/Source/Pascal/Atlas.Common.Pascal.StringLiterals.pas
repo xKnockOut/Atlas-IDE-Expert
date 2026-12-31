@@ -10,7 +10,7 @@
 ///     Hochkommas, "+", sLineBreak und #13#10.
 ///   - LiteralAt: Bereich des verketteten Literals unter dem Cursor.
 /// Platzhalter wie :Nr oder %s bleiben unverändert. Dieselbe Zerlegung nutzen
-/// später /multiline (#303) und /sql (#302).</remarks>
+/// /multiline (#303) und /sql (#302).</remarks>
 unit Atlas.Common.Pascal.StringLiterals;
 
 interface
@@ -75,7 +75,7 @@ begin
   end;
 end;
 
-/// <summary>Hängt AText an AResult an; vor das erste Zeichen außerhalb eines Literals kommt das öffnende ',
+/// <summary>Hängt AChar an AResult an; vor das erste Zeichen außerhalb eines Literals kommt das öffnende ',
 /// vor ein Steuerzeichen innerhalb das schließende.</summary>
 procedure AppendQuoted(var AResult: string; var AInQuote: Boolean; AChar: Char);
 begin

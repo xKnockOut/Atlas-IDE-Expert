@@ -37,7 +37,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Common.Pascal.PostfixTemplates,
+  Lsp.Internals.Completion.PostfixTemplates,
   Lsp.Internals.Completion.Postfix,
   Atlas.Common.Completion.Settings,
   Atlas.Common.Completion.Contract;

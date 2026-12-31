@@ -11,7 +11,7 @@
 ///                                "line": 20, "character": 14, "virtual": true, "abstract": true,
 ///                                "overridden": false}]}]}
 ///   - missing: Vorfahr, an dem die Kette abbrach (ohne Index oder Bibliothekspfad); '' = vollständig.
-/// Die Auswertung steht in Atlas.Common.Semantics.InheritedMembers; der Text kommt aus dem offenen Dokument oder
+/// Die Auswertung steht in Lsp.Internals.InheritedMembers; der Text kommt aus dem offenen Dokument oder
 /// von der Platte.</remarks>
 unit Lsp.Adapters.InheritedMembers;
 
@@ -22,7 +22,7 @@ uses
   System.JSON,
   Atlas.Common.Index.Contract,
   Atlas.Common.Metrics.Collector,
-  Atlas.Common.Semantics.InheritedMembers,
+  Lsp.Internals.InheritedMembers,
   Atlas.Common.JsonRpc.Contract.Commands,
   Lsp.Contract.Projects;
 

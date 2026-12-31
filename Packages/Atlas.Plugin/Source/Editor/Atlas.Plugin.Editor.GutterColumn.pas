@@ -2,7 +2,7 @@
 /// <remarks>
 /// Atlas-Spalte in der Zeilenleiste (#768), ohne VCL und Open Tools API:
 /// - Je Zeile höchstens ein Symbol, nach Vorrang: Fehler ✕, Warnung ▲,
-///   Hinweis ●, Code-Aktion ◆, überschreibt ↑, wird überschrieben ↓ (Choose).
+///   Code-Aktion ◆, Hinweis ●, überschreibt ↑, wird überschrieben ↓ (Choose).
 ///   Die Unterschalter (Probleme, Code-Aktionen, Überschreibungen) nehmen
 ///   ihre Symbole aus der Wahl; die nächste Art rückt nach.
 /// - ProblemSymbol: schwerstes Problem, das in der Zeile beginnt; inaktive
@@ -25,7 +25,7 @@ uses
 
 type
 {$SCOPEDENUMS ON}
-  /// <summary>Symbol einer Zeile, nach Vorrang (vorn wichtiger).</summary>
+  /// <summary>Symbol einer Zeile; den Vorrang bestimmt TAtlasGutterColumn.Choose.</summary>
   TAtlasGutterSymbol = (None, Error, Warning, Hint, Action, Overrides, Overridden);
 {$SCOPEDENUMS OFF}
 
@@ -73,8 +73,8 @@ type
     function HasLines: Boolean;
   end;
 
-  /// <summary>Wartezeit nach gescheiterten Anfragen: RetryMs, nach jedem weiteren Fehlschlag doppelt so lange,
-  /// höchstens MaxRetryMs; eine Antwort setzt sie zurück.</summary>
+  /// <summary>Wartezeit nach gescheiterten Anfragen: cRetryMs, nach jedem weiteren Fehlschlag doppelt so lange,
+  /// höchstens cMaxRetryMs; eine Antwort setzt sie zurück.</summary>
   TAtlasGutterRetry = record
   public const
     cRetryMs = 5000;

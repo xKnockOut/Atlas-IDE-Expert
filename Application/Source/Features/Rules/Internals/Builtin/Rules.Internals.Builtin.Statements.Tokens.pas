@@ -1,8 +1,8 @@
 ﻿/// <summary>Gemeinsame Tokenhilfen der Anweisungsregeln.</summary>
 /// <remarks>
-/// Gemeinsame Hilfen der Anweisungsregeln (Statements, Statements.Loops, Statements.Cases, Statements.Datasets,
-/// Statements.Properties): Schlüsselwörter auf Klammerebene 0, Anweisungen im
-/// Syntaxbaum, Quelltext der Token und Dateiname des Kontexts.
+/// Gemeinsame Hilfen der Anweisungsregeln (Statements, Statements.Loops, Statements.Cases,
+/// Statements.Properties): Schlüsselwörter auf Klammerebene 0, Anweisungen im Syntaxbaum, Quelltext der Token,
+/// Vergleich mit einer Basis davor und eingebaute String-Typen.
 /// </remarks>
 unit Rules.Internals.Builtin.Statements.Tokens;
 

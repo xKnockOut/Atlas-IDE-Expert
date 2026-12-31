@@ -1,12 +1,11 @@
 ﻿/// <summary>Eingang des Plugins für Aufträge des MCP-Servers: übernehmen durch Umbenennen und antworten, ohne Open
 /// Tools API.</summary>
 /// <remarks>
-/// Der Server legt je Auftrag &lt;id&gt;.json in einen Ordner (Bearbeiten:
-/// Atlas.IDE.Assistants.Access.Internals.EditInbox, Bauen:
-/// Atlas.IDE.Assistants.Access.Internals.BuildInbox); das Plugin übernimmt ihn durch Umbenennen in &lt;id&gt;.taken
+/// Der Server legt je Auftrag &lt;id&gt;.json in einen Ordner (Bearbeiten: Internals.EditInbox, Bauen: BuildInbox,
+/// Debuggen: DebugInbox, Rückfragen: Questions); das Plugin übernimmt ihn durch Umbenennen in &lt;id&gt;.taken
 /// (wer das Umbenennen gewinnt, hat ihn; der Server zieht ihn nach seiner Frist sonst zurück) und antwortet mit
-/// &lt;id&gt;.result.json. Hier steht, was beide Eingänge gleich tun: wartende Aufträge finden, übernehmen und die
-/// Antwort schreiben. Was im Auftrag und in der Antwort steht, regeln die beiden Eingänge selbst.</remarks>
+/// &lt;id&gt;.result.json. Hier steht, was alle Eingänge gleich tun: wartende Aufträge finden, übernehmen und die
+/// Antwort schreiben. Was im Auftrag und in der Antwort steht, regeln die Eingänge selbst.</remarks>
 unit Atlas.IDE.Assistants.Access.Internals.Inbox;
 
 interface
@@ -21,8 +20,8 @@ type
     cTakenExtension = '.taken';
     cResultSuffix = '.result.json';
   public
-    /// <summary>Wartende Aufträge in AFolder (ohne .tmp, .taken und Ergebnisse), älteste zuerst; leer ohne
-    /// Ordner.</summary>
+    /// <summary>Wartende Aufträge in AFolder (ohne .tmp, .taken und Ergebnisse), nach Dateinamen geordnet;
+    /// leer ohne Ordner.</summary>
     class function Pending(const AFolder: string): TArray<string>; static;
     /// <summary>Übernimmt den Auftrag AFileName (Umbenennen in .taken) und liest seinen Text; AId ist der Name
     /// ohne Endung. False, wenn ihn schon jemand hat; unlesbar ergibt True mit leerem AText.</summary>

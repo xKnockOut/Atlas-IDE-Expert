@@ -1,9 +1,8 @@
 ﻿/// <summary>Gemeinsamer Vorfahr der selbst gezeichneten, zoombaren Ansichten (Aufrufdiagramm, Architekturkarte): Zoom
-/// mit Mausrad und Tasten.</summary>
+/// mit dem Mausrad um den Mauszeiger.</summary>
 /// <remarks>
-/// Gemeinsamer Vorfahr der selbst gezeichneten, zoombaren Ansichten (Aufrufdiagramm, Architekturkarte): Das Mausrad
-/// zoomt um den Mauszeiger, Tasten zoomen in festen Schritten. Die Ansicht selbst rechnet nur ihre Koordinaten um
-/// (ZoomAround); neu zeichnen übernimmt der Vorfahr.</remarks>
+/// Tasten wertet jede Ansicht selbst aus, den gemeinsamen Schritt dafür nennt cKeyZoom. Die Ansicht selbst rechnet nur
+/// ihre Koordinaten um (ZoomAround); neu zeichnen übernimmt der Vorfahr.</remarks>
 unit Atlas.Vcl.Controls.ZoomView;
 
 interface

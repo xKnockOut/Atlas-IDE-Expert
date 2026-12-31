@@ -53,7 +53,7 @@ uses
   Atlas.Common.Pascal.InterfaceStubs,
   Atlas.Common.Pascal.TypeConversions,
   Lsp.Internals.Completion.Context,
-  Atlas.Common.Semantics.RtlMethodReferences,
+  Atlas.Common.Pascal.RtlMethodReferences,
   Atlas.Common.Localization.Texts,
   Atlas.Text.Lines,
   Atlas.Text.Names,

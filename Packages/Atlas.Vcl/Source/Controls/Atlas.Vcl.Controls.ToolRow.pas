@@ -3,8 +3,7 @@
 /// <remarks>
 /// Umbrechende Kopfleiste über einer Liste oder einem Diagramm: links Auswahlfelder (Reihe, Lauf, Thread,
 /// Kästchen), rechts Knöpfe. Mit alLeft/alRight in einem TPanel überlappen beide Gruppen, sobald das Andockfenster
-/// schmaler ist als die Summe der Breiten; die Knöpfe rutschen dann unter die Auswahl oder aus dem Bild. Zuerst im
-/// Speicherfenster (#858) als TAtlasMemoryBar/TAtlasMemoryBarLayout gelöst, hier allgemein:
+/// schmaler ist als die Summe der Breiten; die Knöpfe rutschen dann unter die Auswahl oder aus dem Bild (#858).
 /// - TAtlasToolRowLayout.Arrange rechnet (rein, getestet): Passt alles in eine Zeile, stehen die linken Elemente von
 ///   links (das erste darf bis AMinFirst schrumpfen) und die rechten rechtsbündig. Sonst fließen die linken von links
 ///   in Zeilen, die rechten beginnen eine neue Zeile und brechen ebenso um. Nichts überlappt; Breite &lt;= 0 heißt

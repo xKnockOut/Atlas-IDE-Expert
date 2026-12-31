@@ -1,7 +1,7 @@
 ﻿/// <summary>Regel deref-before-nil-check: erst benutzt, dann auf nil geprüft.</summary>
 /// <remarks>
 /// Regel deref-before-nil-check aus Rules.Internals.Builtin.Flow (#269): X.… oder X^ steht vor der ersten
-/// Abfrage X = nil, X &amp;lt;&amp;gt; nil, Assigned(X) oder X is T auf demselben Weg, ohne dass X dazwischen geändert
+/// Abfrage X = nil, X &lt;&gt; nil, Assigned(X) oder X is T auf demselben Weg, ohne dass X dazwischen geändert
 /// wird.
 /// Die Korrektur zieht eine direkt folgende if-Abfrage vor den Zugriff. Hat jeder Weg X zuvor mit New oder einem
 /// Konstruktor gesetzt, ist X nie nil: keine Meldung. Der Befund trägt seinen Weg (#3670): die Zuweisung bzw. die

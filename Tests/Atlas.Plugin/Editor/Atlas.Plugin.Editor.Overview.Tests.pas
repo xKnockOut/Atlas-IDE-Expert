@@ -233,12 +233,12 @@ begin
     TAtlasOverviewMark.Create(TAtlasOverviewMarkKind.Search, 1, 1),
     TAtlasOverviewMark.Create(TAtlasOverviewMarkKind.Error, 3, 1),
     TAtlasOverviewMark.Create(TAtlasOverviewMarkKind.Error, 3, 2));
-  mIndexes := TAtlasOverviewMark.IndexesOfKind(mMarks, TAtlasOverviewMarkKind.Error);
+  mIndexes := TAtlasOverview.IndexesOfKind(mMarks, TAtlasOverviewMarkKind.Error);
   Assert.AreEqual(3, Integer(Length(mIndexes)));
   Assert.AreEqual(2, mIndexes[0]);
   Assert.AreEqual(3, mIndexes[1]);
   Assert.AreEqual(0, mIndexes[2]);
-  Assert.AreEqual(0, Integer(Length(TAtlasOverviewMark.IndexesOfKind(mMarks, TAtlasOverviewMarkKind.Cursor))));
+  Assert.AreEqual(0, Integer(Length(TAtlasOverview.IndexesOfKind(mMarks, TAtlasOverviewMarkKind.Cursor))));
   mMarks := nil;
   mIndexes := nil;
 end;

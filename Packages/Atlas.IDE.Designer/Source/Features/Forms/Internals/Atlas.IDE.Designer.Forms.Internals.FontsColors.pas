@@ -23,7 +23,6 @@ type
   TAtlasFontsColors = class(TInterfacedObject, IAtlasFontsColors)
   public const
     cOutlierMax = 2;
-    cDefaultIgnore = 'clWindow, clBtnFace, clWindowText, clDefault';
   public
     /// <inheritdoc/>
     function FontRows(const AUses: TArray<TAtlasFontUse>; const AFormName: string): TArray<TAtlasFontRow>;

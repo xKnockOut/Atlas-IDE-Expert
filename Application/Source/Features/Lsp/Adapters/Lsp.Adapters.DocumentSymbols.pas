@@ -31,8 +31,7 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.SyntaxTree,
-  Atlas.Common.Pascal.Preprocessor,
-  Atlas.Common.Semantics.TypeInfoClasses;
+  Atlas.Common.Pascal.Preprocessor;
 
 type
   TLspDocumentSymbols = class(TNoRefCountObject, IJsonRpcFeature)
@@ -41,7 +40,7 @@ type
   private
     FStore: IDocumentStore;
     FIndex: ISymbolIndex;
-    FReadText: TTypeInfoReadText;
+    FReadText: TDocumentReadText;
     /// <summary>Beantwortet textDocument/documentSymbol: die Gliederung des Dokuments; JSON-null für unbekannte
     /// Dokumente.</summary>
     function HandleDocumentSymbol(const AParams: TJSONValue;
@@ -58,15 +57,15 @@ type
     /// <summary>Wie oben; die Standardsichtbarkeit (published bei {$M+}-Klassen, #537) folgt den Vorfahren über
     /// AIndex und liest deren Dateien mit AReadText (beide dürfen nil sein).</summary>
     class function BuildSymbols(ATree: TSyntaxTree; const AText: string; const AIndex: ISymbolIndex;
-      const AReadText: TTypeInfoReadText): TJSONArray; overload; static;
+      const AReadText: TDocumentReadText): TJSONArray; overload; static;
     /// <summary>Wie oben; AConditionals sind die Zweige der Datei für atlas.condition (#845).</summary>
     class function BuildSymbols(ATree: TSyntaxTree; const AText: string; const AIndex: ISymbolIndex;
-      const AReadText: TTypeInfoReadText; const AConditionals: TArray<TConditionalRange>): TJSONArray;
+      const AReadText: TDocumentReadText; const AConditionals: TArray<TConditionalRange>): TJSONArray;
       overload; static;
     /// <summary>Symbolindex für die Vorfahren (#537); ohne gelten nur die bekannten Klassen der RTL/VCL/FMX.</summary>
     property Index: ISymbolIndex read FIndex write FIndex;
     /// <summary>Liest die Datei eines Vorfahren aus dem Index.</summary>
-    property ReadText: TTypeInfoReadText read FReadText write FReadText;
+    property ReadText: TDocumentReadText read FReadText write FReadText;
   end;
 
 implementation
@@ -80,6 +79,7 @@ uses
   Lsp.Contract,
   Atlas.Common.JsonRpc.Positions,
   Atlas.Common.Pascal.Contract,
+  Atlas.Common.Semantics.TypeInfoClasses,
   Atlas.Common.Pascal.Lexer,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Semantics.RequestCancellation,
@@ -949,13 +949,13 @@ begin
 end;
 
 class function TLspDocumentSymbols.BuildSymbols(ATree: TSyntaxTree; const AText: string;
-  const AIndex: ISymbolIndex; const AReadText: TTypeInfoReadText): TJSONArray;
+  const AIndex: ISymbolIndex; const AReadText: TDocumentReadText): TJSONArray;
 begin
   Result := BuildSymbols(ATree, AText, AIndex, AReadText, nil);
 end;
 
 class function TLspDocumentSymbols.BuildSymbols(ATree: TSyntaxTree; const AText: string;
-  const AIndex: ISymbolIndex; const AReadText: TTypeInfoReadText;
+  const AIndex: ISymbolIndex; const AReadText: TDocumentReadText;
   const AConditionals: TArray<TConditionalRange>): TJSONArray;
 var
   mBuilder: TSymbolBuilder;

@@ -3,7 +3,7 @@
 /// Ziel des Diagnoselogs (#647): Tagesdateien in einem Ordner, je Prozess eine
 /// eigene ("diag-JJJJMMTT-&lt;Kennung&gt;.log"), damit mehrere Server (jede IDE
 /// startet einen) sich nicht in die Quere kommen.
-/// - Aufbewahrung: Dateien, die älter als RetentionDays sind, werden gelöscht.
+/// - Aufbewahrung: Dateien, die älter sind als die Aufbewahrungsfrist (ADays), werden gelöscht.
 /// - Laufmarke "run-&lt;Kennung&gt;.open": beim Start angelegt und offen gehalten,
 ///   beim sauberen Ende gelöscht. Findet ein neuer Lauf eine Marke, die kein
 ///   Prozess offen hält, endete ein früherer Lauf ohne Endzeile (Prozess beendet

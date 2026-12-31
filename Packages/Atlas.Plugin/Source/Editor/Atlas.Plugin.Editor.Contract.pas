@@ -40,10 +40,6 @@ type
     /// <summary>Marke der Art AKind ab Zeile ALine über ACount Zeilen mit der Beschreibung AText.</summary>
     class function Create(AKind: TAtlasOverviewMarkKind; ALine, ACount: Integer;
       const AText: string): TAtlasOverviewMark; overload; static;
-    /// <summary>Indizes der Marken von AKind in AMarks, nach Zeile sortiert (bei gleicher Zeile in Eingabefolge).
-    /// </summary>
-    class function IndexesOfKind(const AMarks: TArray<TAtlasOverviewMark>;
-      AKind: TAtlasOverviewMarkKind): TArray<Integer>; static;
   end;
 
   TAtlasOverviewMarks = TArray<TAtlasOverviewMark>;
@@ -320,30 +316,6 @@ begin
   Result.Line := Max(0, ALine);
   Result.Count := Max(1, ACount);
   Result.Text := AText;
-end;
-
-/// <summary>Marken der Art AKind nach Zeile (Einfügen; die Listen sind meist schon sortiert).</summary>
-class function TAtlasOverviewMark.IndexesOfKind(const AMarks: TArray<TAtlasOverviewMark>;
-  AKind: TAtlasOverviewMarkKind): TArray<Integer>;
-var
-  mIndex, mPosition, mMoved: Integer;
-begin
-  Result := nil;
-  for mIndex := 0 to High(AMarks) do
-  begin
-    if AMarks[mIndex].Kind = AKind then
-    begin
-      Result := Result + [mIndex];
-      mPosition := High(Result);
-      while (mPosition > 0) and (AMarks[Result[mPosition - 1]].Line > AMarks[mIndex].Line) do
-      begin
-        mMoved := Result[mPosition - 1];
-        Result[mPosition - 1] := Result[mPosition];
-        Result[mPosition] := mMoved;
-        Dec(mPosition);
-      end;
-    end;
-  end;
 end;
 
 { TAtlasTextEdit }

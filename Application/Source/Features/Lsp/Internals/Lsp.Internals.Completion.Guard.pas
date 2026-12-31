@@ -33,7 +33,7 @@ uses
   System.StrUtils,
   Atlas.Common.Index.Contract,
   Atlas.Common.Semantics.NameResolver,
-  Atlas.Common.Pascal.GuardFree,
+  Lsp.Internals.Completion.GuardFree,
   Atlas.Common.Semantics.EnclosingTypes,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.Contract;

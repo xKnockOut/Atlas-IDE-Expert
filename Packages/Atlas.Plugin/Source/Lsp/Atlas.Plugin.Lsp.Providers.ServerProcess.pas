@@ -88,7 +88,7 @@ type
     /// <summary>Zeilen, die seit dem Start dieses Servers in server-stderr.log kamen (bei mehreren IDEs auch die
     /// der anderen Server).</summary>
     function StderrLines: Integer;
-    /// <summary>Exit-Code (bis ExitWaitMs gewartet), Laufzeit und stderr; leer, wenn Atlas schon geschlossen hat.
+    /// <summary>Exit-Code (bis cExitWaitMs gewartet), Laufzeit und stderr; leer, wenn Atlas schon geschlossen hat.
     /// Aus dem Lese- oder Schreib-Thread, bevor sie die Verbindung schließen.</summary>
     function EndInfo: TLspCloseInfo;
   public
@@ -421,8 +421,6 @@ begin
   end;
 end;
 
-{ TLspServerProcess }
-
 /// <summary>Startet AExeName mit den Kindenden der Pipes und ohne Fenster; nur diese erbt der Server.
 /// Löst bei einem Fehler EOSError aus.</summary>
 function LaunchProcess(const AExeName, AArguments: string; AInput, AOutput, AError: THandle): TProcessInformation;
@@ -654,7 +652,7 @@ begin
   if AInBackground and (FProcess <> 0) and (WaitForSingleObject(FProcess, 0) <> WAIT_OBJECT_0) then
   begin
     // Der Server räumt noch auf: Lese-Thread jetzt beenden, das Warten übernimmt ein eigener Thread mit beiden
-    // Handles. Das Package hält ihn TAtlasOverdueThreads fest, bis er endet.
+    // Handles. Das Package hält ihn über TAtlasOverdueThreads fest, bis er endet.
     StopReader(cStopReaderMs);
     mExit := TExitThread.Create(FProcess, FOutputRead, AProcessMs, FCleanUpMs > 0);
     FProcess := 0;

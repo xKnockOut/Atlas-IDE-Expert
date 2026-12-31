@@ -59,6 +59,7 @@ implementation
 uses
   System.SysUtils,
   System.IOUtils,
+  Atlas.Common.Configuration.Files,
   Atlas.Common.Documents.FileEncoding,
   Atlas.Common.History.ChangedFiles,
   Core.Linter.Output,

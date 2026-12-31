@@ -1,7 +1,7 @@
 ﻿/// <summary>Einstellungen des Plugins, Bereich Willkommensseite (welcomePage.*).</summary>
 /// <remarks>
 /// Einstellungen des IDE-Plugins, Bereich Willkommensseite (welcomePage.*) (#227):
-/// Felder, Vorgaben, Grenzen, Lesen und Schreiben. TAtlasPluginSettings (Atlas.Plugin.Settings.StoreIo)
+/// Felder, Vorgaben, Grenzen, Lesen und Schreiben. TAtlasPluginSettings (Atlas.Plugin.Settings.Values)
 /// fasst die Bereiche zusammen und reicht die Felder als Eigenschaften durch. Hier steht nur, was auch Base oder ein
 /// anderes Modul liest; was nur die Willkommensseite angeht, steht in Atlas.IDE.Welcome.Shell.Settings.
 /// </remarks>
@@ -13,7 +13,7 @@ uses
   Atlas.Plugin.Settings.Exchange;
 
 const
-  /// <summary>Grenzen für welcomePage.trends.points (#758); wie TAtlasProjectTrendLog.cMinPoints/MaxPoints.</summary>
+  /// <summary>Grenzen für welcomePage.trends.points (#758); wie TAtlasProjectTrendLog.cMinPoints/cMaxPoints.</summary>
   cMinTrendPoints = 2;
   cMaxTrendPoints = 100;
   cDefaultTrendPoints = 30;

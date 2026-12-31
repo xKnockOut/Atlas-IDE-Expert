@@ -107,7 +107,6 @@ function RewrappedRaise(const ATokens: TTokens; const AHandlers: TArray<THandler
 implementation
 
 uses
-  Rules.Internals.Registry,
   System.SysUtils,
   System.StrUtils,
   Atlas.Common.Pascal.TokenCursor;

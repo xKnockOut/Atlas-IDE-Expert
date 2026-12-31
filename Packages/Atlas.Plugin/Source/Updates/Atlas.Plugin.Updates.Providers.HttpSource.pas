@@ -85,7 +85,7 @@ begin
   end;
 end;
 
-/// <summary>Holt AUrl und folgt Weiterleitungen (höchstens MaxRedirects, nur auf https); AError sonst.</summary>
+/// <summary>Holt AUrl und folgt Weiterleitungen (höchstens cMaxRedirects, nur auf https); AError sonst.</summary>
 function FollowRedirects(AClient: THTTPClient; const AUrl: string; AContent: TAtlasBoundedStream;
   ATimeoutMs: Integer; out AResponse: IHTTPResponse; out AError: string): Boolean;
 var

@@ -11,7 +11,7 @@
 ///   ein kleines Symbol, von links nach rechts in der Reihenfolge der
 ///   Schichten (IconRect). Rechteck, Zeile und Symbole jeder gezeichneten
 ///   Rinnenzeile werden gemerkt.
-/// - Überfahren eines Symbols zeigt nach HoverMs den Tooltip seiner Schicht
+/// - Überfahren eines Symbols zeigt nach cHoverMs den Tooltip seiner Schicht
 ///   (TAtlasTitledTip), auf Wunsch der Schicht mit anklickbaren Links darunter
 ///   (TipLinks, OpenLink; etwa die Kette der Rekursionssymbole #623).
 ///   Verlässt die Maus Symbol und Tooltip, bleibt er wie der Hover im Text
@@ -20,7 +20,7 @@
 ///   aus dem Text des oberen Editors (TAtlasCodeSnippets), der Titel nennt die
 ///   umgebende Methode.
 /// - Rechtsklick in die Rinne merkt die Zeile für die Befehle im
-///   Atlas-Untermenü des Kontextmenüs (TakeLine, höchstens LineMs alt, gleiche
+///   Atlas-Untermenü des Kontextmenüs (TakeLine, höchstens cLineMs alt, gleiche
 ///   Datei); jeder andere Klick vergisst sie.
 /// - Ein Zeitgeber meldet den Schichten die Datei im oberen Editor (neue Datei
 ///   sofort, Änderungen nach einer Tipp-Pause QuietMs), damit sie ihre
@@ -162,7 +162,7 @@ type
     FClick: TAtlasGutterClickLine;
   private
     /// <summary>Schichten von Base (Add) und der Module (FModuleLayers); FLayers ist beides in dieser Reihenfolge:
-    /// Module zuerst, wie bis #1455 Notizen und Lesezeichen vor den Rekursionssymbolen.</summary>
+    /// Module zuerst, damit Notizen und Lesezeichen vor den Rekursionssymbolen stehen.</summary>
     FOwn: TArray<IAtlasGutterLayer>;
     FModuleLayers: TAtlasGutterModuleLayers;
     FLayers: TArray<IAtlasGutterLayer>;
@@ -221,7 +221,7 @@ type
     class procedure RememberLine(const AFileName: string; ALine: Integer); static;
     /// <summary>Vergisst die Zeile des letzten Rechtsklicks in die Rinne.</summary>
     class procedure ForgetLine; static;
-    /// <summary>Zeile des letzten Rechtsklicks in die Rinne, wenn er zu AFileName gehört und höchstens LineMs
+    /// <summary>Zeile des letzten Rechtsklicks in die Rinne, wenn er zu AFileName gehört und höchstens cLineMs
     /// alt ist; vergisst ihn in jedem Fall (ein Klick gilt für einen Befehl).</summary>
     class function TakeLine(const AFileName: string; out ALine: Integer): Boolean; static;
   end;

@@ -13,8 +13,7 @@
 /// "." und ".." werden vereinheitlicht. Junctions und Symlinks löst ein
 /// optionaler Canonicalizer auf (unter Windows aus Atlas.Windows).
 ///
-/// Die Umwandlung selbst steht in Atlas.Text.Uris und gilt gleich im Plugin
-/// ; hier bleiben Key und SameFile.</remarks>
+/// Die Umwandlung selbst steht in Atlas.Text.Uris und gilt auch im Plugin; hier bleiben Key und SameFile.</remarks>
 unit Atlas.Common.Documents.Uris;
 
 interface

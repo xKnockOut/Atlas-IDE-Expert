@@ -61,7 +61,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Common.Pascal.Contract,
-  Atlas.Common.Pascal.MemberTransfer,
+  Editing.Internals.MemberTransfer,
   Atlas.Common.Documents.TextChanges,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.ClassLayout.Edits;

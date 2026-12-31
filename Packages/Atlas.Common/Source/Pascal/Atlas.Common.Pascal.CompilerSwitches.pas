@@ -2,8 +2,8 @@
 /// <remarks>
 /// Wirksame Compiler-Schalter an einer Stelle (#558), aus einem Lauf des
 /// Präprozessors (#15):
-///   - Schalter R, Q, O, C, I (Bereichs- und Überlaufprüfung, Optimierung,
-///     Assertions, I/O-Prüfung): Stand aus der .dproj der aktiven
+///   - Schalter R, Q, O, C, I, D, L (Bereichs- und Überlaufprüfung, Optimierung,
+///     Assertions, I/O-Prüfung, Debuginformationen, lokale Symbole): Stand aus der .dproj der aktiven
 ///     Konfiguration ("$R+" in den Defines, "*" = Vorgabe des Compilers), dann
 ///     jede wirksame lokale Direktive vor der Stelle ({$R-}, {$R-,Q+},
 ///     {$RANGECHECKS OFF}).

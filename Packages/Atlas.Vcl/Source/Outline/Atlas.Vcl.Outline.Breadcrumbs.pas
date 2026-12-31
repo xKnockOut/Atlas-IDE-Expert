@@ -26,25 +26,24 @@
 ///   „in der Brotkrumenzeile“, #1101); die Glieder teilen sich dann nur die
 ///   Breite links davon (ContentRight).
 /// - WindowProblem und HitProblem nennen, warum Windows die Maus nicht an die
-///   Leiste gibt: Im atlas.log vom 21./22.10. bekam das Eltern-
-///   fenster „EditorPanel“ die Klicks, obwohl die Leiste oben lag und kein
-///   Geschwister darüber. Die Trefferprüfung von WindowFromPoint übergeht ein
+///   Leiste gibt, obwohl sie oben liegt und kein Geschwister sie verdeckt
+///   (die Klicks gehen dann an das Elternfenster). Die Trefferprüfung von WindowFromPoint übergeht ein
 ///   Kindfenster nur, wenn es ausgeblendet oder gesperrt ist, der Punkt außer-
 ///   halb seiner Region liegt oder WM_NCHITTEST HTTRANSPARENT liefert; das
 ///   prüft HitProblem in dieser Reihenfolge, damit das Protokoll die Ursache
 ///   nennt statt einer Vermutung.
 /// - Höhe, Farben, Hervorhebung, Klick beim Loslassen, Kontextmenü (geht nie
 ///   an den Editor) und OnDisabled kommen vom Vorfahr TAtlasEditorBar (#1248).
-///   Teile: Glied i ist i, das „›“ dahinter SeparatorPart + i.
+///   Teile: Glied i ist i, das „›“ dahinter cSeparatorPart + i.
 /// - Rechtsklick auf ein Glied bzw. Menütaste oder Umschalt+F10 mit Fokus
 ///   meldet OnContextMenu (#1786) mit dem Glied und der Stelle fürs Menü;
 ///   ohne Ereignis tut der Rechtsklick nichts Eigenes.
 /// - Ein Glied mit Überladungen (#1784) zeigt hinter dem Namen den Zähler
-///   „(2/3)“. Klick auf den Zähler (Teil CounterPart + i) bzw. Umschalt+↓ mit
+///   „(2/3)“. Klick auf den Zähler (Teil cCounterPart + i) bzw. Umschalt+↓ mit
 ///   Fokus meldet OnOpenOverloads; der Hinweis ist OverloadHint.
 /// - Ein Methodenglied, das Interface-Methoden erfüllt (#1785), zeigt ganz
 ///   rechts die Marke „[IKunde]“ bzw. „[IKunde +1]“. Klick darauf (Teil
-///   InterfacePart + i) bzw. Alt+↓ mit Fokus meldet OnOpenInterfaces; der
+///   cInterfacePart + i) bzw. Alt+↓ mit Fokus meldet OnOpenInterfaces; der
 ///   Hinweis nennt je Interface-Methode Unit und Zeile (InterfaceHint), darunter
 ///   InterfaceKeyHint.
 /// - Kennzahlen-Karte (#1787): Liegt die Maus die Tooltip-Verzögerung lang auf
@@ -66,7 +65,8 @@ uses
   Vcl.Graphics,
   Vcl.ExtCtrls,
   Atlas.Plugin.Outline.Breadcrumbs,
-  Atlas.Vcl.Controls.EditorBar;
+  Atlas.Vcl.Controls.EditorBar,
+  Atlas.Text.TestSeam;
 
 type
   /// <summary>Menü zum Glied AIndex öffnen; APoint ist die linke untere Ecke des Glieds am Bildschirm.</summary>
@@ -146,7 +146,8 @@ type
     property Crumbs: TAtlasCrumbs read FCrumbs;
     /// <summary>Ausgewähltes Glied für die Tastatur; -1 ohne Glieder, sonst nach SetCrumbs das letzte.</summary>
     property Selected: Integer read FSelected;
-    /// <summary>Erstes sichtbares Glied (davor „…“).</summary>
+    /// <summary>Erstes sichtbares Glied (davor „…“; für Tests).</summary>
+    [TestSeam]
     property FirstShown: Integer read GetFirstShown;
     /// <summary>Wird das Glied gezeigt (nicht vorn gekürzt und nicht nach Rang weggelassen)?</summary>
     function Shown(AIndex: Integer): Boolean;
@@ -185,12 +186,12 @@ type
 
   TAtlasBreadcrumbBar = class(TAtlasBreadcrumbLayout)
   private const
-    /// <summary>Teil des „›“ hinter Glied i: SeparatorPart + i.</summary>
+    /// <summary>Teil des „›“ hinter Glied i: cSeparatorPart + i.</summary>
     cSeparatorPart = $10000;
-    /// <summary>Teil des Zählers der Überladungen (#1784) in Glied i: CounterPart + i (unter SeparatorPart).
+    /// <summary>Teil des Zählers der Überladungen (#1784) in Glied i: cCounterPart + i (unter cSeparatorPart).
     /// </summary>
     cCounterPart = $8000;
-    /// <summary>Teil der Interface-Marke (#1785) in Glied i: InterfacePart + i (unter CounterPart).</summary>
+    /// <summary>Teil der Interface-Marke (#1785) in Glied i: cInterfacePart + i (unter cCounterPart).</summary>
     cInterfacePart = $4000;
   private
     /// <summary>Hinweistexte und Rückrufe aus der Komposition.</summary>

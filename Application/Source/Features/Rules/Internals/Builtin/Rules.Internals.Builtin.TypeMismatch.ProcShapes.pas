@@ -75,7 +75,7 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
-  Atlas.Common.Semantics.TypeCompatibility,
+  Rules.Internals.TypeCompatibility,
   Atlas.Common.Semantics.TypeIdentity;
 
 const

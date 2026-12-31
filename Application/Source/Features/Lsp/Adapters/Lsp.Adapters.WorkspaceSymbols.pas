@@ -2,16 +2,14 @@
 /// Stellen außerhalb des Index wie Lesezeichen.</summary>
 /// <remarks>Treffer und Reihenfolge nach TFuzzyMatch: exakter Name, Namensanfang,
 /// Teilstring, dann Teilfolge mit Kürzeln wie "TBB" für TBButton (#39);
-/// innerhalb gleicher Güte Typen vor Mitgliedern und danach alphabetisch. Höchstens MaxResults Treffer.
-/// Implementierungen von
-/// Methoden (TFoo.Bar in implementation) erscheinen nicht doppelt. Lokale
+/// innerhalb gleicher Güte Typen vor Mitgliedern und danach alphabetisch. Höchstens cMaxResults Treffer.
+/// Implementierungen von Methoden (TFoo.Bar in implementation) erscheinen nicht doppelt. Lokale
 /// Routinen der Projekt-Units (TUnitIndex.LocalRoutines) gehören dazu,
 /// containerName ist dann Unit und umgebende Routine („uKunde.TFoo.Bar“).
 /// Eine leere Anfrage liefert nichts, damit der Client nicht den ganzen
 /// Index erhält. Eine Anfrage "fn(…)" sucht nach Signatur statt nach Namen
 /// (#2610, TSignatureSearch); ein ungültiges Muster liefert nichts. Benannte Stellen außerhalb des Index (die Shell
-/// reicht die
-/// Lesezeichen "// @bookmark Name" aus Editing, #306) kommen vor den Symbolen,
+/// reicht die Lesezeichen "// @bookmark Name" aus Editing, #306) kommen vor den Symbolen,
 /// wenn PlacesFor gesetzt ist. Als eigene Gruppe hinter den Symbolen stehen die Namen der Bibliotheks-Units, die nicht
 /// im Index sind (#4020, LibraryNames); sie tragen "atlasLibrary": true.</remarks>
 unit Lsp.Adapters.WorkspaceSymbols;

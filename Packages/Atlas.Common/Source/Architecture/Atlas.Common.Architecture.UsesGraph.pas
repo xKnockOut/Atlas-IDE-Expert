@@ -119,7 +119,7 @@ type
     /// <summary>Je Knoten, ob er bei einer interface-Änderung von ANode neu übersetzt wird (ohne ANode); ACount: Zahl
     /// der markierten. Neues Feld je Aufruf.</summary>
     function RecompileMarks(ANode: Integer; out ACount: Integer): TArray<Boolean>;
-    /// <summary>Synchronize in einen leeren Graphen: alle Knoten anlegen, dann jeden einmal verknüpfen.</summary>
+    /// <summary>Legt den Knoten zu AUnit an, ohne ihn zu verknüpfen (Load verknüpft danach alle).</summary>
     procedure LoadNode(const AUnit: TUnitIndex);
     /// <summary>Incoming aller Knoten aus ihren ausgehenden Kanten, ein Feld je Ziel.</summary>
     procedure LinkAllIncoming;

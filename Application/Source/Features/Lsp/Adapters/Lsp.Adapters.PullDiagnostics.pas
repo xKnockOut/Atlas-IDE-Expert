@@ -32,14 +32,14 @@
 /// selben Stand an, rechnet nur die erste; die übrigen warten auf ihr Ergebnis.
 /// Geöffnete Dateien prüft ein eigener Thread je Stand (#1761). Die Anfrage
 /// wartet höchstens OpenJobs.WaitMs (vor dem Zeitlimit) und antwortet sonst mit
-/// ServerCancelled; die Prüfung rechnet zu Ende (höchstens DetachedMaxMs),
+/// ServerCancelled; die Prüfung rechnet zu Ende (höchstens cDetachedMaxMs),
 /// speichert die Befunde und bittet den Client mit refresh, sie abzuholen.
 /// Vorher brach eine Unit, deren Prüfung länger als das Zeitlimit dauerte, bei
 /// jeder Anfrage von vorn ab: Absturzfall je Änderung, und das Fenster
 /// „Atlas-Prüfung“ blieb leer.
 /// Zweite Stufe: Regeln, die andere Dateien lesen (IRuleCrossFile, unused-public-member), laufen zuletzt. Ist das
 /// Ergebnis kurz nach dem Zwischenstand der übrigen Regeln nicht da, antwortet die Anfrage mit dem Zwischenstand
-/// unter der Ergebnis-Id + PartialSuffix; nach dem Ende bittet die Prüfung mit refresh um Abholen.
+/// unter der Ergebnis-Id + cPartialSuffix; nach dem Ende bittet die Prüfung mit refresh um Abholen.
 /// Befunde einer Datei bleiben je Ergebnis-Id gespeichert: Fragt der Client
 /// dieselbe Datei im selben Stand erneut ohne previousResultId, wird nicht neu
 /// geprüft.</remarks>
@@ -95,8 +95,8 @@ type
 
   /// <summary>Prüfung einer geöffneten Datei in einem eigenen Thread (#1761).</summary>
   IPullDocumentJob = interface
-    /// <summary>True, wenn die Prüfung beendet ist (mit Ergebnis oder Fehler).</summary>
     ['{8B4E2D17-9C3A-4F61-A5D8-2E7B0C9F1A46}']
+    /// <summary>True, wenn die Prüfung beendet ist (mit Ergebnis oder Fehler).</summary>
     function Finished: Boolean;
     /// <summary>Wartet höchstens ATimeoutMs auf das Ende der Prüfung; True, wenn sie fertig ist.</summary>
     function WaitFinished(ATimeoutMs: Cardinal): Boolean;
@@ -596,7 +596,7 @@ end;
 
 
 /// <summary>Abbruch der Prüfung der geöffneten Datei ADocument: bei geändertem Dokument oder neuer Generation,
-/// beim Beenden und nach DetachedMaxMs; nicht durch Zeitlimit oder Abbruch einer wartenden Anfrage.</summary>
+/// beim Beenden und nach cDetachedMaxMs; nicht durch Zeitlimit oder Abbruch einer wartenden Anfrage.</summary>
 function DocumentCancelled(AJobs: TPullOpenJobs; const ADocument: ITextDocument;
   AGeneration: Integer): TRuleCancelled;
 var
@@ -1018,7 +1018,7 @@ begin
       raise EJsonRpcError.Create(TLspErrorCode.cServerCancelled,
         cTexts[TPullDiagnosticsText.StillChecking].Fmt([mWait]));
     end;
-    // Ende oder Zwischenstand wecken sofort; Abbruch und Wartezeit im Takt ChangeSliceMs.
+    // Ende oder Zwischenstand wecken sofort; Abbruch und Wartezeit im Takt cChangeSliceMs.
     if mInterimAt < 0 then
     begin
       mJob.WaitChanged(TLspPullDiagnostics.cChangeSliceMs);
@@ -1193,7 +1193,7 @@ begin
     Result.Free;
     Result := ACheck.Collect(APrevious, TLspPullDiagnostics.cMaxWorkspaceReports);
     mNow := ACheck.Run;
-    // Anfang, Ende, Pause sofort melden; bloßen Fortschritt höchstens alle ProgressMs.
+    // Anfang, Ende, Pause sofort melden; bloßen Fortschritt höchstens alle cProgressMs.
     if mNow.StateDiffers(mStart) or ((mNow.Done <> mStart.Done) and
       (AClock.ElapsedMilliseconds >= TLspPullDiagnostics.cProgressMs)) then
     begin

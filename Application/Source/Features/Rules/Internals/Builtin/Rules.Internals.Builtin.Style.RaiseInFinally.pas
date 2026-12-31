@@ -1,17 +1,15 @@
 ﻿/// <summary>Regel raise-in-finally: raise im finally-Block.</summary>
 /// <remarks>
-/// Regel raise-in-finally aus Rules.Internals.Builtin.Style (#3096); angemeldet wird sie dort.
+/// raise in einem finally-Block überdeckt die laufende Ausnahme. Exit, Break und Continue aus einem finally-Block lehnt
+/// der Compiler selbst ab; dafür gibt es keine eigene Regel.
+/// Gehört zu Rules.Internals.Builtin.Style; angemeldet wird sie dort in RegisterStyleRules.
 /// </remarks>
 unit Rules.Internals.Builtin.Style.RaiseInFinally;
 
 interface
 
 uses
-  Rules.Contract,
-  Rules.Internals.Builtin.Style.LineLength,
-  Rules.Internals.Builtin.Style.Declarations,
-  Rules.Internals.Builtin.Style.BeginEnd,
-  Rules.Internals.Builtin.Style.MethodOrder;
+  Rules.Contract;
 
 type
   TRaiseInFinallyRule = class(TInterfacedObject, IRule)
@@ -25,9 +23,6 @@ type
 implementation
 
 uses
-  Rules.Internals.Registry,
-  System.SysUtils,
-  System.Math,
   System.Generics.Collections,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Severity.Contract,

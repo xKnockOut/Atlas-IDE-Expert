@@ -19,7 +19,7 @@ type
   [Category('Atlas.IDE.Designer')]
   TAtlasDesktopSwitchTests = class
   private
-    FSwitch: TAtlasDesktopSwitch;
+    FSwitch: IAtlasDesktopSwitch;
     function Step(const AOptions: TAtlasDesktopSwitchOptions; AView: TAtlasDesktopView; ATicks: UInt64;
       const ACurrent: string): string;
   public
@@ -120,12 +120,23 @@ begin
   end;
 end;
 
+/// <summary>Ein Takt wie im Hosting: Decide nur, wenn Due es verlangt.</summary>
+function StepOf(const ASwitch: IAtlasDesktopSwitch; const AOptions: TAtlasDesktopSwitchOptions;
+  const AState: TAtlasDesktopState): TAtlasDesktopAction;
+begin
+  Result := TAtlasDesktopAction.Nothing;
+  if ASwitch.Due(AOptions, AState) then
+  begin
+    Result := ASwitch.Decide(AOptions, AState);
+  end;
+end;
+
 { TAtlasDesktopSwitchTests }
 
 function TAtlasDesktopSwitchTests.Step(const AOptions: TAtlasDesktopSwitchOptions; AView: TAtlasDesktopView;
   ATicks: UInt64; const ACurrent: string): string;
 begin
-  Result := ActionText(FSwitch.Step(AOptions, State(AView, ATicks, ACurrent)));
+  Result := ActionText(StepOf(FSwitch, AOptions, State(AView, ATicks, ACurrent)));
 end;
 
 procedure TAtlasDesktopSwitchTests.Setup;
@@ -135,7 +146,7 @@ end;
 
 procedure TAtlasDesktopSwitchTests.TearDown;
 begin
-  FreeAndNil(FSwitch);
+  FSwitch := nil;
 end;
 
 procedure TAtlasDesktopSwitchTests.WaitsForDelay;
@@ -228,14 +239,14 @@ begin
   // Debuggen aus dem Designer: die IDE lädt ihr Debug-Layout, Atlas hält still, auch im Code.
   mState := State(TAtlasDesktopView.Code, 1000, 'Debug Layout');
   mState.Debugging := True;
-  Assert.AreEqual('-', ActionText(FSwitch.Step(Options, mState)));
+  Assert.AreEqual('-', ActionText(StepOf(FSwitch, Options, mState)));
   mState.Ticks := 1500;
-  Assert.AreEqual('-', ActionText(FSwitch.Step(Options, mState)));
+  Assert.AreEqual('-', ActionText(StepOf(FSwitch, Options, mState)));
   mState.View := TAtlasDesktopView.Designer;
   mState.Ticks := 2000;
-  FSwitch.Step(Options, mState);
+  StepOf(FSwitch, Options, mState);
   mState.Ticks := 2500;
-  Assert.AreEqual('-', ActionText(FSwitch.Step(Options, mState)));
+  Assert.AreEqual('-', ActionText(StepOf(FSwitch, Options, mState)));
   // Ende der Sitzung: die IDE kehrt zum Standard-Layout zurück, der Designer ist vorn: neu prüfen.
   Assert.AreEqual('laden Designer (Designer)', Step(Options, TAtlasDesktopView.Designer, 2600, cDefault));
 end;
@@ -249,9 +260,9 @@ begin
   mOptions.SkipWhileDebugging := False;
   mState := State(TAtlasDesktopView.Designer, 0, 'Debug Layout');
   mState.Debugging := True;
-  FSwitch.Step(mOptions, mState);
+  StepOf(FSwitch, mOptions, mState);
   mState.Ticks := 300;
-  Assert.AreEqual('laden Designer (Designer)', ActionText(FSwitch.Step(mOptions, mState)));
+  Assert.AreEqual('laden Designer (Designer)', ActionText(StepOf(FSwitch, mOptions, mState)));
 end;
 
 procedure TAtlasDesktopSwitchTests.ProjectLoadingWaits;
@@ -260,9 +271,9 @@ var
 begin
   mState := State(TAtlasDesktopView.Designer, 0, cDefault);
   mState.ProjectLoading := True;
-  FSwitch.Step(Options, mState);
+  StepOf(FSwitch, Options, mState);
   mState.Ticks := 1000;
-  Assert.AreEqual('-', ActionText(FSwitch.Step(Options, mState)));
+  Assert.AreEqual('-', ActionText(StepOf(FSwitch, Options, mState)));
   Assert.AreEqual('laden Designer (Designer)', Step(Options, TAtlasDesktopView.Designer, 1100, cDefault));
 end;
 
@@ -275,7 +286,7 @@ begin
   mBuilding := Default(TAtlasDesktopState);
   mBuilding.Building := True;
   Assert.IsFalse(FSwitch.Due(Options, mBuilding), 'im Build nichts entscheiden');
-  Assert.AreEqual('-', ActionText(FSwitch.Step(Options, mBuilding)));
+  Assert.AreEqual('-', ActionText(StepOf(FSwitch, Options, mBuilding)));
   // Danach zählt die Ansicht von vor dem Build weiter, sie wurde nicht vergessen.
   Assert.AreEqual('laden Designer (Designer)', Step(Options, TAtlasDesktopView.Designer, 5000, cClassic));
   Assert.AreEqual(cClassic, FSwitch.Remembered);
@@ -289,7 +300,7 @@ begin
   Assert.AreEqual('laden Designer (Designer)', Step(Options, TAtlasDesktopView.Designer, 300, cClassic));
   mBuilding := Default(TAtlasDesktopState);
   mBuilding.Building := True;
-  FSwitch.Step(Options, mBuilding);
+  StepOf(FSwitch, Options, mBuilding);
   // Nach dem Build ist das Designer-Layout schon aktiv: nichts neu laden, gemerktes Layout bleibt für den Rückweg.
   Assert.IsFalse(FSwitch.Due(Options, State(TAtlasDesktopView.Designer, 6000, cDesigner)));
   Assert.AreEqual(cClassic, FSwitch.Remembered);
@@ -397,9 +408,9 @@ var
 begin
   mSwitches := TAtlasDesktopSwitches.Create;
   mSwitch := mSwitches.New;
-  Assert.AreEqual('-', ActionText(mSwitch.Step(Options, State(TAtlasDesktopView.Designer, 0, cClassic))));
+  Assert.AreEqual('-', ActionText(StepOf(mSwitch, Options, State(TAtlasDesktopView.Designer, 0, cClassic))));
   Assert.AreEqual('laden Designer (Designer)',
-    ActionText(mSwitch.Step(Options, State(TAtlasDesktopView.Designer, 300, cClassic))));
+    ActionText(StepOf(mSwitch, Options, State(TAtlasDesktopView.Designer, 300, cClassic))));
   Assert.AreEqual(cClassic, mSwitch.Remembered);
   mSwitch.Reset;
   Assert.AreEqual('', mSwitch.Remembered, 'nach Reset nichts gemerkt');

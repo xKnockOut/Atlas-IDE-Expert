@@ -1,8 +1,8 @@
 ﻿/// <summary>Hauptthread-Zeit je Modul über die letzten 60 Sekunden und seit dem Start.</summary>
 /// <remarks>
 /// Hauptthread-Zeit je Modul (#3925), Teil ohne VCL und Open Tools API: Die
-/// Messpunkte (Einträge von TAtlasMainThread, Timer und Notifier eines
-/// Modul-Scopes) melden je Eintrag Modul, Namen der Methode, Ende und Dauer in
+/// Messpunkte (TAtlasModuleTime: Aufrufe über TAtlasGuard.Run, Einträge von
+/// TAtlasMainThread, Serverantworten an Module) melden je Eintrag Modul, Namen der Methode, Ende und Dauer in
 /// µs. Gesammelt wird je Modul über die letzten 60 Sekunden (ein Fach je
 /// Sekunde, nach dem Ende des Eintrags) und seit Start: Summe, Anzahl, Spitzen
 /// ab der Schwelle, längster Eintrag, dazu je Name des Eintrags Anzahl, Summe

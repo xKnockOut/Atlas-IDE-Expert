@@ -11,6 +11,7 @@ interface
 
 uses
   System.SysUtils,
+  System.JSON,
   Atlas.IDE.Base.Foundation.MultiCarets;
 
 type
@@ -294,8 +295,8 @@ type
   /// <summary>Treffer der Suche über Dateien mit Häkchen je Datei und Treffer, für das Fenster „Ersetzen“ (#893).
   /// </summary>
   IAtlasReplaceList = interface
-    /// <summary>Dateien mit ihren Treffern.</summary>
     ['{DFD84F7B-C493-4C69-AD75-2B195AC6BD3C}']
+    /// <summary>Dateien mit ihren Treffern.</summary>
     function GetResults: TArray<TAtlasFileHits>;
     /// <summary>Suche, zu der die Treffer gehören.</summary>
     function GetQuery: TAtlasSearchQuery;
@@ -396,9 +397,10 @@ const
   cAtlasSearchSelectAllLimit = 500;
 
 type
-  /// <summary>Antwort von atlas.server.findValue als JSON-Text für den Wert AValue im Text AText (AWithText False:
-  /// nur die Eingabe prüfen); '' ohne Server oder ohne Antwort. Aus jedem Thread aufrufbar.</summary>
-  TAtlasValueRequest = reference to function(const AValue, AText: string; AWithText: Boolean): string;
+  /// <summary>Befehl ACommand am laufenden Server (startet keinen), Antwort als JSON-Text; '' ohne Server oder ohne
+  /// Antwort. Übernimmt AArguments. Aus jedem Thread aufrufbar.</summary>
+  TAtlasValueRequest = reference to function(const ACommand: string; AArguments: TJSONArray;
+    ATimeoutMs: Cardinal): string;
 
   /// <summary>Suche nach Werten (#2607, TAtlasValueHits): Treffer eines Werts in allen Schreibweisen über den
   /// Server. Threadsicher.</summary>

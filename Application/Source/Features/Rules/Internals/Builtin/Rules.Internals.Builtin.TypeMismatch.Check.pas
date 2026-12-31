@@ -9,14 +9,13 @@ interface
 
 uses
   Rules.Contract,
-  Rules.Internals.Registry,
   System.Generics.Collections,
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Rules.Internals.TypedScope,
   Atlas.Common.Semantics.NameResolver.Symbols,
   Atlas.Common.Semantics.ExpressionTypes,
-  Atlas.Common.Semantics.TypeCompatibility,
+  Rules.Internals.TypeCompatibility,
   Rules.Internals.Builtin.TypeMismatch.ProcShapes;
 
 type
@@ -129,7 +128,7 @@ uses
   Atlas.Common.Localization.Texts,
   Atlas.Common.Semantics.ExpressionTypes.Contract,
   Atlas.Common.Semantics.TypeIdentity,
-  Atlas.Common.Semantics.RtlMethodReferences,
+  Atlas.Common.Pascal.RtlMethodReferences,
   Atlas.Common.Pascal.Signatures,
   Rules.Internals.Builtin.Conversions.StringLengthLimit,
   Atlas.Common.Pascal.SyntaxNodes,

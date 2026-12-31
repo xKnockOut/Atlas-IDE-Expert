@@ -7,9 +7,7 @@ unit Rules.Internals.Builtin.Expressions.PosArgumentsSwapped;
 interface
 
 uses
-  Rules.Contract,
-  Atlas.Common.Pascal.LanguageFeatures,
-  Rules.Internals.Builtin.Expressions.DuplicateConditions;
+  Rules.Contract;
 
 const
   cPosArgumentsSwappedRuleId = 'pos-arguments-swapped';
@@ -29,7 +27,6 @@ type
 implementation
 
 uses
-  Rules.Internals.Registry,
   System.SysUtils,
   System.StrUtils,
   Atlas.Common.Documents.Contract,

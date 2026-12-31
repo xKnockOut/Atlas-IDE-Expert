@@ -5,7 +5,7 @@
 ///   und       = mit { "AND" mit }
 ///   mit       = einfach [ "WITH" Ausnahme-Kennung ]
 ///   einfach   = Kennung [ "+" ] | "LicenseRef-" Name | "(" ausdruck ")"
-/// Kennungen und Ausnahmen kommen aus der SPDX-Lizenzliste (Atlas.Common.Licenses.SpdxIds), ohne Beachtung der Groß-
+/// Kennungen und Ausnahmen kommen aus der SPDX-Lizenzliste (Atlas.Common.Licenses.Internals.SpdxIds), ohne Beachtung der Groß-
 /// und Kleinschreibung; die kanonische Schreibweise nimmt die der Liste. Operatoren akzeptiert die Prüfung in jeder
 /// Schreibweise und schreibt sie groß. Nichts wird geraten: eine unbekannte Kennung ist ein Fehler. Rate wertet einen
 /// kanonischen Ausdruck nach einer Stufe je Kennung aus (#3615): OR nimmt die kleinste, AND die größte Stufe.</remarks>
@@ -54,7 +54,7 @@ implementation
 uses
   System.StrUtils,
   Atlas.Common.Localization.Texts,
-  Atlas.Common.Licenses.SpdxIds;
+  Atlas.Common.Licenses.Internals.SpdxIds;
 
 {$SCOPEDENUMS ON}
 

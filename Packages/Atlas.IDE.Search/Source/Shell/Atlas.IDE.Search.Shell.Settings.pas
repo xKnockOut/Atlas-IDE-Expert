@@ -1,6 +1,7 @@
-﻿/// <summary>Einstellungen der Suche nach Werten und Bedeutung, die nur dieses Modul liest.</summary>
+﻿/// <summary>Einstellungen der Suche nach Werten, nach Bedeutung und nach der Herkunft einer Ausgabe, die nur dieses
+/// Modul liest.</summary>
 /// <remarks>
-/// Felder, Grenzen und Registry-Namen an einer Stelle; die Vorgaben stehen im Schema.
+/// Felder und Registry-Namen an einer Stelle; die Vorgaben stehen im Schema.
 /// </remarks>
 unit Atlas.IDE.Search.Shell.Settings;
 
@@ -11,7 +12,7 @@ uses
   Atlas.Plugin.Settings.ModuleSettings;
 
 type
-  /// <summary>Einstellungen: Suche nach Werten und Bedeutung.</summary>
+  /// <summary>Einstellungen: Suche nach Werten, nach Bedeutung und nach der Herkunft einer Ausgabe.</summary>
   TAtlasSearchShellValues = record
     /// <summary>Mit „Wert“ auch Systemfarben gleichen Standardwerts (#2607, search.valueSystemColors). Vorgabe aus.
     /// </summary>

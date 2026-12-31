@@ -9,7 +9,6 @@ interface
 uses
   System.SysUtils,
   Rules.Contract,
-  Rules.Internals.Registry,
   Rules.Internals.Builtin.Database.Statements;
 
 const

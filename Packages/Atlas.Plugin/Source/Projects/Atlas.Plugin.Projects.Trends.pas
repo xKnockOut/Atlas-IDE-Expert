@@ -48,8 +48,8 @@ type
     class procedure Measure(const ASummary: TAtlasProjectSummary; AAtUtc: TDateTime;
       var APoint: TAtlasTrendPoint); static;
     /// <summary>Messpunkt eines Builds: neuer Punkt mit der nächsten Nummer (oder derselbe, wenn der letzte
-    /// Punkt schon diesen Zeitpunkt hat); danach höchstens ALimit Punkte (auf MinPoints..MaxPoints begrenzt).
-    /// </summary>
+    /// Punkt schon diesen Zeitpunkt hat); danach höchstens ALimit Punkte (auf cMinPoints..cMaxPoints
+    /// begrenzt).</summary>
     class procedure Append(var ASummary: TAtlasProjectSummary; AAtUtc: TDateTime; ALimit: Integer); static;
     /// <summary>Werte nachtragen, die nach dem Build kamen, in den Punkt mit dem Zeitpunkt AAtUtc. False, wenn es
     /// diesen Punkt nicht (mehr) gibt.</summary>
@@ -62,8 +62,6 @@ implementation
 
 uses
   System.Math;
-
-{ TAtlasProjectTrendLog }
 
 /// <summary>Build des Benutzers: Warnungen plus Hinweise, Dauer.</summary>
 procedure MeasureBuild(const ASummary: TAtlasProjectSummary; AAtUtc: TDateTime; var APoint: TAtlasTrendPoint);

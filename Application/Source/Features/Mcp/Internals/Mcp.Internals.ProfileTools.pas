@@ -55,7 +55,7 @@ uses
   System.DateUtils,
   Mcp.Contract.Errors,
   Mcp.Internals.Server,
-  Atlas.Text.ProfileReport,
+  Atlas.Text.Profile.Report,
   Atlas.Common.Localization.Texts;
 
 {$SCOPEDENUMS ON}

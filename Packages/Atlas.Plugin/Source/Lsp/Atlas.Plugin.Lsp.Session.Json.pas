@@ -19,6 +19,15 @@ uses
   Atlas.Plugin.Lsp.WorkspaceEdits;
 
 type
+  /// <summary>Liest die Art eines Zugriffs aus den Antworten des Servers.</summary>
+  TAtlasAccesses = record
+    /// <summary>Art zum Namen des Servers ("read", "write", "call", "address", "type", "unknown"); None bei leerem
+    /// oder fremdem Namen.</summary>
+    class function Parse(const AName: string): TAtlasAccess; static;
+    /// <summary>Aus dem Feld atlasAccess von AItem; None ohne das Feld.</summary>
+    class function FromJson(const AItem: TJSONValue): TAtlasAccess; static;
+  end;
+
   TLspLocation = record
     FileName: string;
     /// <summary>0-basiert.</summary>
@@ -195,6 +204,38 @@ uses
   Atlas.Text.Columns,
   Atlas.Text.Json;
 
+{ TAtlasAccesses }
+
+class function TAtlasAccesses.Parse(const AName: string): TAtlasAccess;
+const
+  cNames: array[TAtlasAccess] of string = ('', 'unknown', 'read', 'write', 'call', 'address', 'type');
+var
+  mAccess: TAtlasAccess;
+begin
+  Result := TAtlasAccess.None;
+  if AName = '' then
+  begin
+    Exit;
+  end;
+  for mAccess := Succ(TAtlasAccess.None) to High(TAtlasAccess) do
+  begin
+    if SameText(cNames[mAccess], AName) then
+    begin
+      Result := mAccess;
+      Exit;
+    end;
+  end;
+end;
+
+class function TAtlasAccesses.FromJson(const AItem: TJSONValue): TAtlasAccess;
+begin
+  Result := TAtlasAccess.None;
+  if AItem is TJSONObject then
+  begin
+    Result := Parse(TJSONObject(AItem).GetValue<string>('atlasAccess', ''));
+  end;
+end;
+
 { TLspSessionJson }
 
 class function TLspSessionJson.ClientCapabilities(AApplyEdit: Boolean): TJSONObject;
@@ -209,7 +250,7 @@ begin
   mTextDocument := TJSONObject.Create;
   mTextDocument.AddPair('hover', mHover);
   // Dokumentation der Vervollständigung als Klartext (#408). Snippets setzt das Plugin selbst mit Platzhalter-Modus
-  // ein (#51); ob sie in der Liste erscheinen, regelt completion.snippets im Plugin.
+  // ein (#51); ob sie in der Liste erscheinen, regelt snippets.enabled im Plugin.
   mTextDocument.AddPair('completion', TJSONObject.Create(TJSONPair.Create('completionItem',
     TJSONObject.Create.AddPair('snippetSupport', TJSONBool.Create(True))
       .AddPair('documentationFormat', TJSONArray.Create.Add('plaintext')))));

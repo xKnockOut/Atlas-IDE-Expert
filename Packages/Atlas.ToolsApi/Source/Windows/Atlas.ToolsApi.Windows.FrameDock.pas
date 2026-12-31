@@ -15,7 +15,8 @@ uses
   System.SysUtils,
   Vcl.Forms,
   ToolsAPI,
-  Atlas.ToolsApi.Windows.DockWindow;
+  Atlas.ToolsApi.Windows.DockWindow,
+  Atlas.Text.TestSeam;
 
 type
   /// <summary>Andockbares Fenster mit einem Frame.</summary>
@@ -50,7 +51,8 @@ type
     procedure Hide;
     /// <summary>IDE-Thema und Symbol neu setzen (nach einem Themenwechsel).</summary>
     procedure ApplyTheme;
-    /// <summary>Fenster, wie die IDE es sieht.</summary>
+    /// <summary>Fenster, wie die IDE es sieht (für Tests).</summary>
+    [TestSeam]
     property Dock: INTACustomDockableForm read FDock;
   end;
 

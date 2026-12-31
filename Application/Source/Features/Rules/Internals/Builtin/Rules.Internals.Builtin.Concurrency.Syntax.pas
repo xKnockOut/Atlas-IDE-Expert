@@ -3,7 +3,7 @@
 /// <remarks>
 /// Gemeinsame Bausteine der Nebenläufigkeitsregeln (Rules.Internals.Builtin.Concurrency und ihre Teil-Units):
 /// Methodenaufrufe als Anweisung, Quelltext und Bereiche von Knoten, Anweisungslisten, Thread-Klassen der Unit,
-/// eingebaute Sperrpaare und VCL-Namen.
+/// eingebaute Sperrpaare und VCL-Namen. Knoten- und Namenshilfen nutzt auch die Familie OpenTools.
 /// </remarks>
 unit Rules.Internals.Builtin.Concurrency.Syntax;
 

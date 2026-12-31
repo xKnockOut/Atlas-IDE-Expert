@@ -126,7 +126,7 @@ implementation
 uses
   System.Classes,
   System.Diagnostics,
-  Atlas.Plugin.Diagnostics.CodeOwner,
+  Atlas.Plugin.Diagnostics.Internals.CodeOwner,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Tests.Benchmark;

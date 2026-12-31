@@ -9,10 +9,7 @@
 /// - geerbte Formulare (inherited) mit dem Vorfahren aus der Unit,
 /// - Verweise auf andere Module (DataSource = DM.dsKunden).
 /// Binäre Formulardateien (Kennung TPF0) werden gemeldet (Binary) und über die
-/// Umwandlung in Text (#122) trotzdem gelesen.
-///
-/// Alle Stellen, die DFM und Code verbinden (Referenzsuche, Umbenennen,
-/// Vervollständigung, Hover), lesen die Formulardatei über dieses Modell.</remarks>
+/// Umwandlung in Text (#122) trotzdem gelesen.</remarks>
 unit Atlas.Common.Dfm.FormModel;
 
 interface

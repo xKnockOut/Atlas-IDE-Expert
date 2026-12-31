@@ -15,12 +15,6 @@ uses
   Atlas.Common.Logging.Contract;
 
 type
-  IRecentLogLines = interface
-    ['{2F8D6A41-7C3E-4B19-8E50-1A9C4D7B3E62}']
-    /// <summary>Gemerkte Zeilen, älteste zuerst, je Eintrag wie TLogEntry.ToText.</summary>
-    function Lines: TArray<string>;
-  end;
-
   TRecentLogSink = class(TInterfacedObject, ILogSink, IRecentLogLines)
   public const
     cDefaultCapacity = 200;

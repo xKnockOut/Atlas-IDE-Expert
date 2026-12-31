@@ -272,7 +272,7 @@ begin
     Exit(False);
   end;
   FRoot := TWinControl(mRoot);
-  // Vorab in voller Länge (#3504: Anhängen je Steuerelement war mit Strg+A quadratisch).
+  // Vorab in voller Länge (#3504: Anhängen je Steuerelement ist mit Strg+A quadratisch).
   mSelected := TAtlasDesignerAccess.Selection(mEditor, mRoot);
   SetLength(FControls, Length(mSelected));
   SetLength(FItems, Length(mSelected));
@@ -294,23 +294,6 @@ begin
   Result := mCount >= 2;
   FKept := TAtlasDesignerKept.Take(mEditor, mRoot);
   FKept.Add(FControls);
-end;
-
-/// <summary>Mitte des Griffs an der Kante AEdge von ARect; Ecke unten rechts.</summary>
-function HandlePoint(const ARect: TRect; AEdge: TAtlasResizeEdge): TPoint;
-begin
-  case AEdge of
-    TAtlasResizeEdge.Right:
-      Result := Point(ARect.Right, (ARect.Top + ARect.Bottom) div 2);
-    TAtlasResizeEdge.Bottom:
-      Result := Point((ARect.Left + ARect.Right) div 2, ARect.Bottom);
-    TAtlasResizeEdge.Left:
-      Result := Point(ARect.Left, (ARect.Top + ARect.Bottom) div 2);
-    TAtlasResizeEdge.Top:
-      Result := Point((ARect.Left + ARect.Right) div 2, ARect.Top);
-  else
-    Result := ARect.BottomRight;
-  end;
 end;
 
 /// <summary>Mauszeiger über dem Griff an AEdge.</summary>
@@ -387,8 +370,8 @@ var
   mLeftTop: Boolean;
   mCount: Integer;
 begin
-  // Vorab in voller Länge: Je Steuerelement bis zu acht Griffe; Anhängen war bei großer Auswahl quadratisch und lief
-  // in jedem Takt und bei jedem Schritt eines Zugs (#3504).
+  // Vorab in voller Länge: Je Steuerelement ein Griff je Kante; Anhängen wäre bei großer Auswahl quadratisch, in
+  // jedem Takt und bei jedem Schritt eines Zugs (#3504).
   Result := nil;
   SetLength(Result, Length(FControls) * (Ord(High(TAtlasResizeEdge)) + 1));
   mCount := 0;
@@ -408,7 +391,7 @@ begin
       begin
         Continue;
       end;
-      mAt := HandlePoint(mRect, mEdge);
+      mAt := TAtlasLayoutLogic.MultiResize.HandlePoint(mRect, mEdge);
       Result[mCount] := TAtlasHandle.Create(Rect(mAt.X - mHalf, mAt.Y - mHalf, mAt.X + mHalf + 1, mAt.Y + mHalf + 1),
         TAtlasHandleKind.Square, '', HandleCursor(mEdge), mIndex * cEdgeSlots + Ord(mEdge));
       Inc(mCount);

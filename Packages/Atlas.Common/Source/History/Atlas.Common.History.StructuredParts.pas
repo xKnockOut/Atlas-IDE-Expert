@@ -6,9 +6,9 @@
 ///
 /// - Schlüssel: Art, Name mit Typ (samt Zahl der Typparameter) und Parametertypen. Der Ort (interface, implementation,
 ///   Sichtbarkeit) steht daneben: Wer eine Methode nur öffentlich macht, ändert sie, er ersetzt sie nicht.
-/// - Zu einem Teil gehören die Kommentare direkt darüber, seine Attribute und der Kommentar am Zeilenende. Die Marke
-///   { TFoo } über den Methoden einer Klasse gehört keiner von ihnen und zählt nicht (IsClassMark): Sonst änderte sich
-///   die erste Methode, sobald eine andere vor sie rückt.
+/// - Zu einem Teil gehören die Kommentare darüber (höchstens eine Leerzeile dazwischen), seine Attribute und der
+/// Kommentar am Zeilenende. Die Marke { TFoo } über den Methoden einer Klasse gehört keiner von ihnen und zählt nicht
+/// (IsClassMark): Sonst änderte sich die erste Methode, sobald eine andere vor sie rückt.
 /// - Was zu keinem Teil gehört (Name der Unit, lose Kommentare, Direktiven), steht im Kopf des umgebenden Typs bzw. im
 ///   Teil Rest. So geht dem Vergleich keine Änderung verloren. Schlüsselwörter wie const, private oder end zählen dort
 ///   nicht: Sie kommen und gehen mit den Teilen.</remarks>

@@ -13,7 +13,8 @@
 /// (debug_evaluate); Aufbau in docs/MCP.md. Zustände tragen nach einem Start "breakpointWarnings", wenn Haltepunkte
 /// nicht greifen werden (#2895; die IDE zeigt dann keinen Dialog). Zeilen sind 1-basiert. Die Argumente hat der
 /// MCP-Server schon geprüft (Mcp.Internals.IdeDebug); hier zählt nur, was das Plugin braucht. Gründe kommen in
-/// der Sprache der Oberfläche als TAtlasDebugInboxTexts herein (Core kennt die Texttabellen nicht).</remarks>
+/// der Sprache der Oberfläche als TAtlasDebugInboxTexts herein, so bleibt das Protokoll ohne
+/// Sprachtabelle testbar.</remarks>
 unit Atlas.IDE.Assistants.Access.Internals.DebugInbox;
 
 interface

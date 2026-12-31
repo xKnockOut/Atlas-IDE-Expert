@@ -56,13 +56,6 @@ type
 
 const
   cFieldOverwrittenWithoutFreeRuleId = 'field-overwritten-without-free';
-  /// <summary>Methoden, die nur einmal laufen (Aufbau nach dem Konstruktor, SetUp von DUnit).</summary>
-  cOnceMethods: array[0..4] of string = ('Init', 'Initialize', 'AfterConstruction', 'Loaded', 'SetUp');
-  /// <summary>DUnitX-Attribute, an denen eine Testklasse zu erkennen ist.</summary>
-  cTestLifecycle: array[0..5] of string = ('Setup', 'SetupFixture', 'TearDown', 'TearDownFixture', 'Test', 'TestCase');
-  /// <summary>Paare aus Start- und Stop-Methode eines Moduls (#3873): gleicher Index gehört zusammen.</summary>
-  cStartMethods: array[0..0] of string = ('Start');
-  cStopMethods: array[0..0] of string = ('Stop');
 
 /// <summary>Trägt die Regel TFieldOverwrittenWithoutFreeRule in ARegistry ein.</summary>
 procedure RegisterFieldOverwrittenRules(const ARegistry: TRuleRegistry);
@@ -100,6 +93,15 @@ const
     (De: 'Vorher FreeAndNil einfügen'; En: 'Insert FreeAndNil before'));
 
 {$SCOPEDENUMS OFF}
+
+const
+  /// <summary>Methoden, die nur einmal laufen (Aufbau nach dem Konstruktor, SetUp von DUnit).</summary>
+  cOnceMethods: array[0..4] of string = ('Init', 'Initialize', 'AfterConstruction', 'Loaded', 'SetUp');
+  /// <summary>DUnitX-Attribute, an denen eine Testklasse zu erkennen ist.</summary>
+  cTestLifecycle: array[0..5] of string = ('Setup', 'SetupFixture', 'TearDown', 'TearDownFixture', 'Test', 'TestCase');
+  /// <summary>Paare aus Start- und Stop-Methode eines Moduls (#3873): gleicher Index gehört zusammen.</summary>
+  cStartMethods: array[0..0] of string = ('Start');
+  cStopMethods: array[0..0] of string = ('Stop');
 
 type
   /// <summary>Prüfung einer Unit für field-overwritten-without-free.</summary>

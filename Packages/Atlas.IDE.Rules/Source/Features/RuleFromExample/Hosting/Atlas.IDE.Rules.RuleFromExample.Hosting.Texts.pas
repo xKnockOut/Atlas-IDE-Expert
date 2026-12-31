@@ -11,7 +11,7 @@ interface
 
 type
   TAtlasRuleFromExampleDialogTextId = (
-    Title, Marked, RuleLabel, SymbolLabel, KindLabel, KindAny, KindRoutine, KindType, KindConstant, KindField,
+    Title, Marked, SymbolLabel, KindLabel, KindAny, KindRoutine, KindType, KindConstant, KindField,
     KindProperty, KindEnumValue, OnlyWithArgument, UnitsLabel, UnitsHint, MessageLabel, ReplacementLabel,
     SeverityLabel, SeverityError, SeverityWarning, SeverityHint, UsesDenyLabel, UsesFromLabel, OverloadsNote,
     TargetProject, TargetGlobal, Running, RunningFirst, HitsNone, Hits, HitsInBaseline, NoProject, Failed,
@@ -35,7 +35,6 @@ const
   cTexts: array[TAtlasLanguage, TAtlasRuleFromExampleDialogTextId] of string = (
     ('Regel aus Beispiel',
      'Markiert:',
-     'Regel:',
      'Symbol:',
      'Art:',
      'jede Art',
@@ -73,7 +72,6 @@ const
      'Abbrechen'),
     ('Rule from example',
      'Marked:',
-     'Rule:',
      'Symbol:',
      'Kind:',
      'any kind',

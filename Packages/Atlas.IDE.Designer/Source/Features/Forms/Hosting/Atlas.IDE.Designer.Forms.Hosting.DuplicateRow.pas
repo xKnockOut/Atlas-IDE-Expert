@@ -54,7 +54,6 @@ implementation
 
 uses
   System.TypInfo,
-  Vcl.Forms,
   ToolsAPI,
   DesignIntf,
   Atlas.IDE.Designer.Forms.Contract.DuplicateRow,
@@ -567,19 +566,13 @@ end;
 
 /// <summary>Vorgaben: nach unten, Abstand zum Nachbarn bzw. designer.duplicateRow.defaultGap, eine Kopie.</summary>
 function DefaultOptions(const ARun: TDuplicateRun; const ASettings: TAtlasDesignerValues): TAtlasDuplicateOptions;
-var
-  mPpi: Integer;
 begin
   Result.Direction := TAtlasDuplicateDirection.Down;
   Result.Gap := TAtlasToolLogic.DuplicateRow.DetectGap(ARun.Request.Group, RectsOf(ARun.Others), Result.Direction);
   if Result.Gap < 0 then
   begin
-    mPpi := 0;
-    if ARun.Root is TCustomForm then
-    begin
-      mPpi := TCustomForm(ARun.Root).PixelsPerInch;
-    end;
-    Result.Gap := TAtlasToolLogic.DuplicateRow.ScaledGap(ASettings.DesignerDuplicateRowDefaultGap, mPpi);
+    Result.Gap := TAtlasToolLogic.DuplicateRow.ScaledGap(ASettings.DesignerDuplicateRowDefaultGap,
+      TAtlasDesignerAccess.PpiOf(ARun.Root));
   end;
   Result.Count := 1;
   Result.List := '';

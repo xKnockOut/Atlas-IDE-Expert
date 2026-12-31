@@ -10,14 +10,17 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Common.Http.Contract;
+  Atlas.Common.Http.Contract,
+  Atlas.Text.TestSeam;
 
 type
   THttpLoopback = class
   public
     /// <summary>Lauscht an 127.0.0.1:APort (0 = freier Port); EHttpListenError, wenn der Port belegt ist.</summary>
     class function Open(APort: Integer): IHttpListener; static;
-    /// <summary>Verbindung zu 127.0.0.1:APort (Gegenseite in Tests); EHttpListenError, wenn niemand lauscht.</summary>
+    /// <summary>Verbindung zu 127.0.0.1:APort (Gegenseite, für Tests); EHttpListenError, wenn niemand
+    /// lauscht.</summary>
+    [TestSeam]
     class function Connect(APort: Integer): IHttpConnection; static;
   end;
 

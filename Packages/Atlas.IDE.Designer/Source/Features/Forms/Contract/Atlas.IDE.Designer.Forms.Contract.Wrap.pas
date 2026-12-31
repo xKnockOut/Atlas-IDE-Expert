@@ -1,11 +1,7 @@
 ﻿/// <summary>Vertrag zu Atlas.IDE.Designer.Forms.Internals.Wrap: Datentypen und die Schnittstelle der Logik, über die
-/// das Hosting rechnet.</summary>
-/// <remarks>
-/// Vertrag zu Atlas.IDE.Designer.Forms.Internals.Wrap (#3093): Datentypen und die Schnittstelle der Logik, über die das
-/// Hosting des Features rechnet. Die Logik selbst steht in Internals; die Shell reicht sie über die Zugänge
-/// TAtlasLayoutLogic, TAtlasToolLogic, TAtlasModelLogic und TAtlasStateLogic (Atlas.IDE.Designer.Forms.Hosting.*Logic)
-/// an das Hosting.
-/// </remarks>
+/// das Hosting rechnet (#3093).</summary>
+/// <remarks>Die Shell reicht die Logik über TAtlasToolLogic (Atlas.IDE.Designer.Forms.Hosting.ToolLogic) an das
+/// Hosting.</remarks>
 unit Atlas.IDE.Designer.Forms.Contract.Wrap;
 
 interface
@@ -25,8 +21,8 @@ type
 
   /// <summary>Logik von TAtlasContainerWrap für das Hosting.</summary>
   IAtlasContainerWrap = interface
-    /// <summary>Lage des neuen Containers im Parent.</summary>
     ['{12C6553B-3232-44E6-8C1D-E6BB7C6078ED}']
+    /// <summary>Lage des neuen Containers im Parent.</summary>
     function ContainerBounds(const ABounds: TArray<TRect>; APadding, ACaptionHeight: Integer): TRect;
     /// <summary>Lage im Container: AClientOffset ist der Abstand des Clients zur Außenkante.</summary>
     function IntoContainer(const ABounds, AContainer: TRect; const AClientOffset: TPoint): TRect;
@@ -50,8 +46,8 @@ type
 
   /// <summary>Logik von TAtlasWrapOrder für das Hosting.</summary>
   IAtlasWrapOrder = interface
-    /// <summary>AName, sonst AName2, AName3, … bis AExists den Namen nicht kennt.</summary>
     ['{35C34029-692C-4A8F-9AF6-F1F502F7300C}']
+    /// <summary>AName, sonst AName2, AName3, … bis AExists den Namen nicht kennt.</summary>
     function UniqueName(const AName: string; const AExists: TFunc<string, Boolean>): string;
     /// <summary>Vorschlag für die Seite eines neuen PageControls: Präfix der Seite und, was im Namen des Containers
     /// nach dessen Präfix steht (pgcDaten → tshDaten).</summary>

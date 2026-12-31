@@ -57,7 +57,7 @@ uses
   System.Generics.Collections,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Index.Extractor,
-  Atlas.Common.Semantics.OrdinalConstants;
+  Atlas.Common.Pascal.OrdinalConstants;
 
 const
   cMaxDepth = 64;

@@ -34,7 +34,7 @@ uses
   Vcl.Clipbrd,
   Atlas.Plugin.Build.Contract,
   Atlas.Plugin.Diagnostics.Contract,
-  Atlas.Plugin.Projects.Contract,
+  Atlas.Plugin.Projects.OptionValues,
   Atlas.Plugin.Registration.Contract,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Core.Modules.Contributions,
@@ -72,7 +72,7 @@ end;
 
 function IdeVersion: string;
 begin
-  Result := TAtlasProjectContext.VersionOfRegistryKey(TAtlasIdeRegistry.BaseKey);
+  Result := TAtlasProjectOptionValues.VersionOfRegistryKey(TAtlasIdeRegistry.BaseKey);
 end;
 
 function CompareState: TAtlasRuleGapState;

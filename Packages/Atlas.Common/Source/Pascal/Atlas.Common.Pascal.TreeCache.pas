@@ -117,7 +117,7 @@ type
     /// allen Zweigen geparst, damit Fehler aus Zweigen auf beiden Seiten gleich zählen (#3136; der Baum eines
     /// geöffneten Dokuments ist der aktive). ADiagnostic erhält die erste Meldung von AAfter.</summary>
     class function MoreErrors(const ABefore, AAfter: string; out ADiagnostic: TSyntaxDiagnostic): Boolean; static;
-    /// <summary>Zahl der Syntaxfehler von AText (aktiver Zweig, wie Parse).</summary>
+    /// <summary>Zahl der Syntaxfehler von AText (alle Zweige, wie Parse).</summary>
     class function ErrorCount(const AText: string): Integer; static;
     /// <summary>Wie Parse, aus den aktiven Zweigen unter AOptions (Dateiname, Include-Resolver, #860); AProcessed
     /// erhält den Präprozessor-Lauf.</summary>

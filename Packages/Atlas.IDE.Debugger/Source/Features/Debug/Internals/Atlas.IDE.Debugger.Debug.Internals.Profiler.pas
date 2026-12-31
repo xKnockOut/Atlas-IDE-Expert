@@ -7,7 +7,7 @@
 ///   sieht auch 64-Bit-Programme). Die Namen stehen im Server in Lsp.Providers.Profiler, das das Plugin nicht
 ///   einbinden darf.
 /// - TAtlasProfileTable: Zeilen für das Fenster „Atlas: Profil“ aus der Auswertung eines Laufs
-///   (Atlas.Text.ProfileReport), allein oder im Vergleich mit dem vorigen Lauf, und die Wahl des vorigen Laufs.
+///   (Atlas.Text.Profile.Report), allein oder im Vergleich mit dem vorigen Lauf, und die Wahl des vorigen Laufs.
 /// Die Profildateien liest das Plugin selbst (TAtlasProfileJson); den Ordner nennt TAtlasProfileStore.</remarks>
 unit Atlas.IDE.Debugger.Debug.Internals.Profiler;
 
@@ -60,7 +60,7 @@ uses
   System.JSON,
   System.Generics.Collections,
   Atlas.Text.Json,
-  Atlas.Text.ProfileReport;
+  Atlas.Text.Profile.Report;
 
 { TAtlasProfilerProtocol }
 

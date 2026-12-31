@@ -1,7 +1,7 @@
-﻿/// <summary>Bezeichner, die sich nicht auflösen lassen, vorsichtig für check_code.</summary>
+﻿/// <summary>Bezeichner, die sich nicht auflösen lassen, vorsichtig bestimmt.</summary>
 /// <remarks>
 /// Bezeichner, die sich nicht auflösen lassen (#178), für das MCP-Werkzeug
-/// check_code. Bewusst vorsichtig, weil die Namensauflösung nur die
+/// check_code und die Prüfregeln zu unbekannten Namen. Bewusst vorsichtig, weil die Namensauflösung nur die
 /// Grundstufe kennt:
 /// - geprüft wird der erste Name einer Kette (A in A.B.C) in Anweisungen,
 ///   nicht in Deklarationen; ein weiterer Name (B) nur, wenn der Typ davor
@@ -55,12 +55,12 @@ type
     /// Name aus einer unbekannten Unit stammen, und die Prüfung schweigt.</summary>
     class function UsesKnown(const AIndex: ISymbolIndex; const AUnits, ANamespaces: TArray<string>;
       const AEnsureUnit: TEnsureUnitFunc): Boolean; static;
-    /// <summary>Nicht auflösbare Namen in ATree, höchstens MaxNames.</summary>
+    /// <summary>Nicht auflösbare Namen in ATree, höchstens cMaxNames.</summary>
     class function Find(AResolver: TNameResolver; ATree: TSyntaxTree;
       const AFileName: string): TArray<TUnresolvedName>; static;
     /// <summary>Vom Compiler eingebaute Routinen und Konstanten ohne Deklaration in System.pas.</summary>
     class function IsIntrinsic(const AName: string): Boolean; static;
-    /// <summary>Meldung zu einem Eintrag mit Code (E2601, E2602, E2078); '' ohne Code.</summary>
+    /// <summary>Meldung zu einem Eintrag mit Code (E2003, E2601, E2602, E2078); '' ohne Code.</summary>
     class function Describe(const AName: TUnresolvedName): string; static;
   end;
 

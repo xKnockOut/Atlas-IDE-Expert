@@ -173,7 +173,7 @@ begin
   end;
 end;
 
-/// <summary>Trägt Name und Stelle des Tokens ANameToken in AFound ein.</summary>
+/// <summary>Trägt Name und Stelle des Tokens AToken in AFound ein.</summary>
 procedure SetFoundName(var AFound: TInferredType; const AToken: TPascalToken);
 begin
   AFound.NameStart := AToken.StartPos;

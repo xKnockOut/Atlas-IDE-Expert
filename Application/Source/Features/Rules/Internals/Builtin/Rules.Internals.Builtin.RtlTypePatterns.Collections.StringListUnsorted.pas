@@ -1,7 +1,8 @@
 ﻿/// <summary>Regel stringlist-unsorted: Find oder Duplicates auf einer unsortierten TStringList.</summary>
 /// <remarks>
-/// Regel string-list-unsorted aus Rules.Internals.Builtin.RtlTypePatterns.Collections (#3096); angemeldet wird sie
-/// dort.
+/// Find oder Duplicates := dupIgnore/dupError auf einer TStringList, die in der Datei erzeugt, aber nie sortiert wird
+/// (#925).
+/// Gehört zu Rules.Internals.Builtin.RtlTypePatterns; angemeldet wird sie dort in RegisterRtlTypePatternRules.
 /// </remarks>
 unit Rules.Internals.Builtin.RtlTypePatterns.Collections.StringListUnsorted;
 
@@ -24,14 +25,12 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
-  System.JSON,
   System.Generics.Collections,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.FormatStrings,
   Atlas.Common.Index.Contract,
-  Rules.Internals.ManagedTypes,
   Atlas.Text.Lines,
   Atlas.Common.Pascal.SyntaxNodes,
   Atlas.Common.Findings.Contract,
@@ -118,7 +117,6 @@ begin
   Result := Trim(Copy(FContext.Text, ANode.StartOffset + 1, ANode.EndOffset - ANode.StartOffset));
 end;
 
-// Name der Liste: X oder Self.X; sonst leer.
 // Schlüssel der Liste an ANode: Routine und Name für lokale Variablen, sonst der Feldname.
 function TStringListUnsortedScan.KeyOf(ANode: TSyntaxNode; const AName: string): string;
 var

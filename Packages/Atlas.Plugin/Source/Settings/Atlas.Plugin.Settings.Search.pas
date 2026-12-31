@@ -133,7 +133,7 @@ type
     /// Pfade in AManaged (TAtlasSettingsScopes.IdeManagedPaths, wie im Dialog); Zustände nie.</summary>
     class function Searchable(const AEntry: TAtlasCatalogEntry; AWithGlobal: Boolean;
       const AManaged: TArray<string>): Boolean; static;
-    /// <summary>Treffer nach Punkten absteigend sortieren, bei Gleichstand nach Beschriftung.</summary>
+    /// <summary>Treffer nach Punkten absteigend sortieren, bei Gleichstand in Katalogreihenfolge.</summary>
     class procedure SortHits(var AHits: TArray<TAtlasSettingHit>); static;
   public
     /// <summary>Wörter der Eingabe in Kleinbuchstaben; Trennzeichen sind Leerzeichen.</summary>

@@ -1,5 +1,5 @@
-﻿/// <summary>Rechnung zu den gezeichneten Tabellen des Diagnosefensters, ohne VCL: Spaltenkanten, Zeilenwahl mit der
-/// Tastatur, Bildlauf auch mit dem Mausrad und Zeilen der Reiterleiste.</summary>
+﻿/// <summary>Rechnung zu gezeichneten Tabellen (Diagnosefenster; das Mausrad auch im Einrichtungsfenster), ohne VCL:
+/// Spaltenkanten, Zeilenwahl mit der Tastatur, Bildlauf auch mit dem Mausrad und Zeilen der Reiterleiste.</summary>
 /// <remarks>
 /// Eine Tabelle hat eine Restspalte, die übrigen haben feste Breiten. Reicht die Breite nicht, werden die festen
 /// anteilig schmaler; ihre Texte enden dann mit „…“. Vorher behielten sie ihre Breite und ragten in der Startgröße des

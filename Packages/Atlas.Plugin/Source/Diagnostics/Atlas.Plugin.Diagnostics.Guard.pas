@@ -13,7 +13,7 @@
 ///   Units würde bei einem Zeichenfehler der Minimap auch Gliederung,
 ///   Brotkrumen und Sticky Scroll abschalten. EditorCommands gilt nur für
 ///   ausdrücklich aufgerufene Editorbefehle.
-/// - Derselbe Fehler (Klasse und Stelle) eines Features innerhalb von RepeatMs
+/// - Derselbe Fehler (Klasse und Stelle) eines Features innerhalb von cRepeatMs
 ///   nach dem zuletzt gezählten zählt nicht erneut und steht nicht einzeln im
 ///   Protokoll: Ein Zeichendurchlauf meldet einen Fehler sonst für jede Zeile
 ///   und löste die Sicherung in einer Millisekunde aus. Die nächste gezählte
@@ -24,7 +24,7 @@
 /// - Langsame Quelle: Eine Zeitüberschreitung ist kein Fehler und zählt nicht
 ///   zur Sicherung (sonst schaltete ein beschäftigter Rechner Quellen ab).
 ///   ReportProviderSlow schreibt je Quelle höchstens eine Zeile je
-///   SlowLogSeconds mit der Zahl der übergangenen Meldungen.
+///   cSlowLogSeconds mit der Zahl der übergangenen Meldungen.
 /// - Zeitmessung (Diagnose-Fenster, Reiter „Hauptthread“): Ist Timing gesetzt,
 ///   meldet Run Beginn und Ende jedes Aufrufs, ReportProviderSlow jede langsame
 ///   Quelle. Ohne Diagnosemodus ist Timing nil, und Run prüft nur dieses Feld.
@@ -170,7 +170,7 @@ type
     FSlowSkipped: TDictionary<string, Integer>;
     FClock: TFunc<TDateTime>;
     FLock: TCriticalSection;
-    /// <summary>Zählt einen Fehler zu AStamps; True, wenn es Limit Fehler im Zeitfenster sind.</summary>
+    /// <summary>Zählt einen Fehler zu AStamps; True, wenn es cLimit Fehler im Zeitfenster sind.</summary>
     function Count(var AStamps: TArray<TDateTime>): Boolean;
   public
     /// <summary>Sicherung mit der Uhr AClock; nil = Now.</summary>
@@ -181,7 +181,7 @@ type
     /// <summary>Fehler zählen; True, wenn die Sicherung dadurch gerade auslöst.</summary>
     function Failed(AFeature: TAtlasFeature): Boolean; overload;
     /// <summary>Wie Failed, mit dem Schlüssel des Fehlers (Klasse und Stelle). Derselbe Schlüssel innerhalb von
-    /// RepeatMs nach dem zuletzt gezählten zählt nicht (ARepeat = True). ASkipped: so viele Wiederholungen des
+    /// cRepeatMs nach dem zuletzt gezählten zählt nicht (ARepeat = True). ASkipped: so viele Wiederholungen des
     /// zuletzt gezählten Fehlers wurden seitdem übergangen.</summary>
     function Failed(AFeature: TAtlasFeature; const AKey: string; out ARepeat: Boolean;
       out ASkipped: Integer): Boolean; overload;
@@ -202,7 +202,7 @@ type
     /// <summary>Sicherung der Quelle AName zurücksetzen.</summary>
     procedure ResetProvider(const AName: string);
     /// <summary>Langsame Antwort der Quelle AName, kein Fehler: True, wenn eine Protokollzeile fällig ist (die
-    /// erste, danach höchstens eine je SlowLogSeconds). ASkipped: seit der letzten Zeile übergangene Meldungen.
+    /// erste, danach höchstens eine je cSlowLogSeconds). ASkipped: seit der letzten Zeile übergangene Meldungen.
     /// </summary>
     function ProviderSlow(const AName: string; out ASkipped: Integer): Boolean;
     /// <summary>Alle Features und Quellen.</summary>
@@ -292,7 +292,7 @@ type
     /// <summary>Fehler AMessage der Quelle AName melden; nach 3 in 5 Minuten fällt nur sie aus.</summary>
     class procedure ReportProvider(const AName, AMessage: string); overload; static;
     /// <summary>Quelle AName war zu langsam (Zeitlimit überschritten oder vorige Anfrage läuft noch): zählt nicht
-    /// zur Sicherung; eine Protokollzeile je Quelle und SlowLogSeconds mit der Zahl der übergangenen.</summary>
+    /// zur Sicherung; eine Protokollzeile je Quelle und cSlowLogSeconds mit der Zahl der übergangenen.</summary>
     class procedure ReportProviderSlow(const AName, AText: string); static;
     /// <summary>Führt AProc für die Quelle AName geschützt aus; False bei Fehler oder abgeschalteter Quelle.</summary>
     class function RunProvider(const AName: string; const AProc: TProc): Boolean; static;
@@ -555,8 +555,8 @@ begin
   end;
 end;
 
-/// <summary>Rotieren und Anhängen unter der prozessübergreifenden Sperre; '' = geschrieben, sonst der Grund. Nur
-/// unter FLock.</summary>
+/// <summary>Rotiert eine volle Datei; Ergebnis: die Zeile über ein gescheitertes Rotieren, sonst ''. Nur unter
+/// FLock.</summary>
 function TAtlasRotatingLog.RotateIfFull(const AStamp: string): string;
 begin
   Result := '';
@@ -768,7 +768,7 @@ begin
     ASkipped := 0;
     mTime := FClock;
     // Fester Abstand ab dem zuletzt gezählten, nicht gleitend: Ein Fehler, der bei jedem Zeichnen kommt, zählt so
-    // einmal je RepeatMs und löst die Sicherung weiterhin aus.
+    // einmal je cRepeatMs und löst die Sicherung weiterhin aus.
     if (AKey <> '') and (AKey = FLastKey[AFeature]) and
       (MilliSecondsBetween(mTime, FLastCounted[AFeature]) < cRepeatMs) then
     begin

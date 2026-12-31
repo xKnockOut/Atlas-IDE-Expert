@@ -1,7 +1,7 @@
 ﻿/// <summary>Contract des Framework-Features Query (#1351): Werte der Code-Abfragen über den Index (Abfrage, Zeilen,
 /// Ergebnis, Fehler).</summary>
 /// <remarks>
-///   &lt;Menge&gt; [where &lt;Bedingung&gt;] [order by &lt;Feld&gt; [asc|desc]] [limit n]
+///   &lt;Menge&gt; [where &lt;Bedingung&gt;] [group by &lt;Feld&gt;] [order by &lt;Feld&gt; [asc|desc]] [limit n]
 ///
 /// Eine Abfrage liefert Zeilen je Element der Menge (Unit, Klasse, Methode …)
 /// mit den Werten der abgefragten Felder. Die Felder stammen aus vorhandenen
@@ -108,12 +108,6 @@ type
     function Truncated: Boolean;
     /// <summary>Angezeigter Wert der Spalte AColumn in ARow; '' ohne.</summary>
     class function CellText(const ARow: TQueryRow; AColumn: Integer): string; static;
-    /// <summary>Meldung einer gespeicherten Abfrage: {feld} durch den Wert der Spalte ersetzt, {query} durch die
-    /// Abfrage, {path} durch den Pfad; unbekannte Platzhalter bleiben stehen. Den Vorgabetext für '' liefert
-    /// TQueryOutput.MessageTemplate.</summary>
-    function Message(const ATemplate: string; const ARow: TQueryRow): string;
-    /// <summary>Felder in geschweiften Klammern aus ATemplate ({name} → name), in Reihenfolge.</summary>
-    class function Placeholders(const ATemplate: string): TArray<string>; static;
   end;
 
   /// <summary>Ein Aufrufer bzw. Aufgerufener aus der Aufrufhierarchie (#1119, #1122).</summary>
@@ -272,48 +266,6 @@ begin
   else
   begin
     Result := '';
-  end;
-end;
-
-function TQueryResult.Message(const ATemplate: string; const ARow: TQueryRow): string;
-var
-  mName: string;
-  mColumn: Integer;
-begin
-  Result := ATemplate;
-  for mName in Placeholders(Result) do
-  begin
-    mColumn := ColumnOf(mName);
-    if mColumn >= 0 then
-    begin
-      Result := StringReplace(Result, '{' + mName + '}', CellText(ARow, mColumn), [rfReplaceAll]);
-    end
-    else if SameText(mName, 'query') then
-    begin
-      Result := StringReplace(Result, '{' + mName + '}', Query, [rfReplaceAll]);
-    end
-    else if SameText(mName, 'path') then
-    begin
-      Result := StringReplace(Result, '{' + mName + '}', ARow.Path, [rfReplaceAll]);
-    end;
-  end;
-end;
-
-class function TQueryResult.Placeholders(const ATemplate: string): TArray<string>;
-var
-  mStart, mStop: Integer;
-begin
-  Result := nil;
-  mStart := Pos('{', ATemplate);
-  while mStart > 0 do
-  begin
-    mStop := Pos('}', ATemplate, mStart + 1);
-    if mStop = 0 then
-    begin
-      Break;
-    end;
-    Result := Result + [Copy(ATemplate, mStart + 1, mStop - mStart - 1)];
-    mStart := Pos('{', ATemplate, mStop + 1);
   end;
 end;
 

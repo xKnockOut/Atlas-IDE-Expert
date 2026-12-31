@@ -35,6 +35,7 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.Parser,
   Atlas.Common.Rationale.Contract,
+  Atlas.Common.Rationale.Entries,
   Atlas.Common.Rationale.Scanner;
 
 function Joined(const AEntries: TArray<TRationaleEntry>): string;

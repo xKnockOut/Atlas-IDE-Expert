@@ -1,7 +1,7 @@
 ﻿/// <summary>Einstellungen des Plugins, Bereich Lesezeichen (bookmarks.*).</summary>
 /// <remarks>
 /// Einstellungen des IDE-Plugins, Bereich Lesezeichen (bookmarks.*) (#227):
-/// Felder, Vorgaben, Grenzen, Lesen und Schreiben. TAtlasPluginSettings (Atlas.Plugin.Settings.StoreIo)
+/// Felder, Vorgaben, Grenzen, Lesen und Schreiben. TAtlasPluginSettings (Atlas.Plugin.Settings.Values)
 /// fasst die Bereiche zusammen und reicht die Felder als Eigenschaften durch.
 /// </remarks>
 unit Atlas.Plugin.Settings.Values.Bookmarks;
@@ -35,8 +35,8 @@ type
     QuickBookmarksNumberedKeys: Boolean;
     /// <summary>Taste für unnummerierte Lesezeichen (#1104, bookmarks.quick.key); 0 = keine.</summary>
     QuickBookmarkKey: Integer;
-    /// <summary>Wartezeit in ms auf den zweiten Faltungsakkordteil, 0 bis MaxQuickChordWait; 0 = die Taste bleibt
-    /// bei der IDE (#1104, bookmarks.quick.chordWait).</summary>
+    /// <summary>Wartezeit in ms auf den zweiten Faltungsakkordteil, 0 bis cMaxQuickChordWait; 0 = die Taste
+    /// bleibt bei der IDE (#1104, bookmarks.quick.chordWait).</summary>
     QuickBookmarkChordWait: Integer;
     /// <summary>Modul-Schalter bookmarks.enabled (#1454): Lesezeichen und Notizen; aus = die wirksamen Werte aller
     /// Einstellungen des Moduls sind
@@ -56,7 +56,7 @@ implementation
 
 uses
   System.Math,
-  Atlas.Plugin.Settings.KeyCodes;
+  Atlas.Plugin.Settings.Internals.KeyCodes;
 
 { TAtlasPluginBookmarksSettings }
 

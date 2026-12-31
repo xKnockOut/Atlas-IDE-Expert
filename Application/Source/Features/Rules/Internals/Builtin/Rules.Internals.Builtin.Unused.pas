@@ -1,10 +1,12 @@
-﻿/// <summary>Regeln für ungenutzte Variablen und Parameter ohne Compilerlauf.</summary>
+﻿/// <summary>Regeln für ungenutzte Variablen, Parameter und Zuweisungen sowie leere Routinen ohne
+/// Compilerlauf.</summary>
 /// <remarks>
 /// Ungenutzte Variablen und Parameter ohne Compilerlauf (#91):
 ///   unused-local        lokale Variable wird nirgends verwendet (wie H2164)
 ///   unused-parameter    Parameter wird im Rumpf nicht verwendet
 ///   unused-assignment   zugewiesener Wert wird nie gelesen (wie H2077)
 ///   duplicate-assignment  Feld oder Property zweimal hintereinander gesetzt (#1051)
+///   empty-routine       leere Methode oder Routine (Unused.EmptyRoutines, siehe unten)
 ///
 /// Verwendung ist jedes Vorkommen des Namens in der Routine, auch in lokalen
 /// Routinen und anonymen Methoden, sowie "absolute Name" im var-Abschnitt.

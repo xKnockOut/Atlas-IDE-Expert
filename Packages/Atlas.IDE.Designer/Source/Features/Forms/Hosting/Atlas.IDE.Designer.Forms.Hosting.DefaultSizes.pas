@@ -485,28 +485,6 @@ begin
   end;
 end;
 
-/// <summary>AOld mit den Einträgen von ANew; Klassen aus ANew ersetzen die alten.</summary>
-function Merged(const AOld, ANew: TArray<TAtlasSizeEntry>): TArray<TAtlasSizeEntry>;
-var
-  mOld, mNew: TAtlasSizeEntry;
-  mReplaced: Boolean;
-begin
-  Result := nil;
-  for mOld in AOld do
-  begin
-    mReplaced := False;
-    for mNew in ANew do
-    begin
-      mReplaced := mReplaced or SameText(mOld.ClassName, mNew.ClassName);
-    end;
-    if not mReplaced then
-    begin
-      Result := Result + [mOld];
-    end;
-  end;
-  Result := Result + ANew;
-end;
-
 procedure TAtlasIdeDefaultSizes.DoLearn;
 var
   mEditor: IOTAFormEditor;
@@ -542,7 +520,7 @@ begin
   end;
   mSettings := TAtlasDesignerSettings.Stored;
   mSettings.DesignerDefaultSizesTable
-    := TAtlasLayoutLogic.DefaultSizes.ToText(Merged(TAtlasLayoutLogic.DefaultSizes.Parse(
+    := TAtlasLayoutLogic.DefaultSizes.ToText(TAtlasLayoutLogic.DefaultSizes.Merge(TAtlasLayoutLogic.DefaultSizes.Parse(
     mSettings.DesignerDefaultSizesTable), mLearned));
   TAtlasDesignerSettings.Update(mSettings);
   Say(TAtlasDesignerStrings.Fmt(TAtlasDesignerTextId.DesignerSizesLearned,

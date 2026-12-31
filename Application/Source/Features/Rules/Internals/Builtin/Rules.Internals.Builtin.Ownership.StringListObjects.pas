@@ -43,7 +43,6 @@ uses
   Atlas.Common.Pascal.RoutineBody,
   Rules.Internals.Derived,
   Atlas.Common.Semantics.Ancestry,
-  Rules.Internals.Builtin.Ownership,
   Rules.Internals.Builtin.Ownership.CreatedObjects,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Findings.Contract,
@@ -149,8 +148,7 @@ type
     procedure Run;
   end;
 
-/// <summary>Position des Objekt-Arguments: 2 bei AddObject, 3 bei InsertObject, sonst 0.</summary>
-// Zuweisung der Form <Liste>.OwnsObjects := <Wert>.
+/// <summary>Ist ANode eine Zuweisung der Form &lt;Liste>.OwnsObjects := &lt;Wert>?</summary>
 function IsOwnsObjectsAssign(ANode: TSyntaxNode): Boolean;
 begin
   Result := (ANode.Kind = TSyntaxKind.AssignStatement) and (ANode.ChildCount = 2) and
@@ -158,6 +156,7 @@ begin
     (ANode[0].ChildCount = 1);
 end;
 
+/// <summary>Position des Objekt-Arguments: 2 bei AddObject, 3 bei InsertObject, sonst 0.</summary>
 function ObjectArgument(ANode: TSyntaxNode): Integer;
 begin
   Result := 0;
@@ -201,7 +200,6 @@ begin
   Result := -1;
 end;
 
-// TStringList.Create bzw. TStringList.Create(…) (auch mit Unit-Präfix): der Create-Knoten, sonst nil.
 // TStringList.Create bzw. TStringList.Create(…) (auch mit Unit-Präfix): der Create-Knoten, sonst nil.
 function TStringListObjectsScan.StringListCreate(ANode: TSyntaxNode; const AClasses: array of string): TSyntaxNode;
 var
@@ -320,7 +318,6 @@ begin
   end;
 end;
 
-// Liest die Routine X.Objects[…] und gibt sie etwas frei, gilt die Freigabe als erledigt.
 // Liest die Routine X.Objects[…] und gibt sie etwas frei, gilt die Freigabe als erledigt.
 procedure TStringListObjectsScan.MarkReleases(ARoutine, ANode: TSyntaxNode);
 var

@@ -9,6 +9,7 @@ unit Shell.Composition.Navigation;
 interface
 
 uses
+  Lsp.Adapters.Rename,
   Atlas.Common.JsonRpc.Dispatcher,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
@@ -17,7 +18,6 @@ uses
   Lsp.Adapters.WorkspaceSymbols,
   Lsp.Contract.Editor,
   Atlas.Common.Semantics.References,
-  Atlas.Common.Semantics.Renames,
   Atlas.Common.Semantics.Contract,
   Atlas.Common.JsonRpc.Contract;
 
@@ -63,7 +63,7 @@ type
     FDebugUnavailable: IJsonRpcFeature;
     FWithQualify: IJsonRpcFeature;
     FReferences: INamespaceFeature;
-    FRename: TRenames;
+    FRename: INamespaceFeature;
     /// <summary>Quelltext über den Dienst; als eigene Methode an alle Leser mit ihren eigenen Typen.</summary>
     function ReadText(const AFileName: string; out AText: string): Boolean;
     /// <summary>Dateien der geladenen Projekte.</summary>
@@ -118,7 +118,6 @@ end;
 destructor TShellNavigation.Destroy;
 begin
   FreeAndNil(FHover);
-  FreeAndNil(FRename);
   inherited Destroy;
 end;
 
@@ -142,6 +141,7 @@ var
   mDefinition: TLspDefinition;
   mSymbols: TLspWorkspaceSymbols;
   mReferences: TLspReferences;
+  mRename: TLspRename;
 begin
   mDefinition := TLspDefinition.Create(FServices.Documents, FServices.Index, FServices.EnsureUnit);
   mDefinition.ReadText := ReadText;
@@ -160,9 +160,10 @@ begin
     FServices.EnsureUnit);
   mReferences.SettingsFor := FServices.ReferenceSettingsFor;
   FReferences := mReferences;
-  FRename := TRenames.Create(FServices.Documents, FServices.Index, ReadText, ProjectFiles, FServices.EnsureUnit);
-  FRename.SettingsFor := FServices.ReferenceSettingsFor;
-  FRename.TypeCommentsFor := FServices.RenameTypeCommentsFor;
+  mRename := TLspRename.Create(FServices.Documents, FServices.Index, ReadText, ProjectFiles, FServices.EnsureUnit);
+  mRename.SettingsFor := FServices.ReferenceSettingsFor;
+  mRename.TypeCommentsFor := FServices.RenameTypeCommentsFor;
+  FRename := mRename;
 end;
 
 procedure TShellNavigation.CreateEditorViews;

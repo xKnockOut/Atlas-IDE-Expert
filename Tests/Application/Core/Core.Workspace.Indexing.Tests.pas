@@ -24,7 +24,7 @@ uses
   System.IOUtils,
   Atlas.Common.Logging.Contract,
   Atlas.Common.Logging.Providers.Logger,
-  Atlas.Common.JsonRpc.StreamTransport,
+  Atlas.Common.JsonRpc.Providers.StreamTransport,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.SymbolIndex,
   Core.Workspace.Setup,

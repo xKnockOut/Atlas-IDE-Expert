@@ -990,7 +990,7 @@ begin
 end;
 
 /// <summary>Beste Punkte zuerst; bei Gleichstand zuletzt benutzte (#2288), offene, aktives Projekt, dann die
-/// Reihenfolge der Einträge (FromJson sortiert nach Name und Datei).</summary>
+/// Reihenfolge der Einträge (SortByName sortiert nach Name und Datei).</summary>
 function ScoreComparer(const AScores: TArray<Integer>; const AEntries: TAtlasUnitEntries): IComparer<Integer>;
 var
   mScores: TArray<Integer>;

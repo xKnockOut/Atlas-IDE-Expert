@@ -21,9 +21,6 @@ type
     function Descriptor: TRuleDescriptor;
     /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
-    /// <summary>Paare "Öffnen|Ort|Schließen" aus der Tabelle und der Option pairs ("Öffnen&gt;Schließen" oder
-    /// {"open", "close"}).</summary>
-    class function Pairs(const AOptions: string): TArray<string>; static;
   end;
 
 const
@@ -113,13 +110,6 @@ begin
       AThen := AIf[mIndex];
     end;
   end;
-end;
-
-/// <summary>ANode ist AName := ….</summary>
-function IsAssignTo(ANode: TSyntaxNode; const AName: string): Boolean;
-begin
-  Result := (ANode.Kind = TSyntaxKind.AssignStatement) and (ANode.ChildCount = 2) and
-    (ANode[0].Kind = TSyntaxKind.Identifier) and SameText(ANode[0].Name, AName);
 end;
 
 /// <summary>Zuweisungen AName := … unter ABody (ohne eingebettete Routinen), die hinter AFrom enden und vor ATo;
@@ -972,11 +962,6 @@ begin
   finally
     mCheck.Free;
   end;
-end;
-
-class function THandleLeakRule.Pairs(const AOptions: string): TArray<string>;
-begin
-  Result := HandlePairs(AOptions);
 end;
 
 initialization

@@ -270,7 +270,8 @@ begin
   end;
 end;
 
-/// <summary>Kern und Verträge zuerst, damit die IDE sie vor den Modulen findet (Registry-Reihenfolge).</summary>
+/// <summary>Kern (und das frühere Package Atlas.IDE.Contracts) zuerst, damit die IDE sie vor den Modulen findet
+/// (Registry-Reihenfolge).</summary>
 function Ordered(const ASelected: TArray<string>): TArray<string>;
 var
   mList: TList<string>;

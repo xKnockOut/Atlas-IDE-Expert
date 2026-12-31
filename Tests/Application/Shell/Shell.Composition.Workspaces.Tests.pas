@@ -62,7 +62,7 @@ uses
   Atlas.Common.Documents.Providers.DocumentStore,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Logging.Providers.Logger,
-  Atlas.Common.JsonRpc.StreamTransport,
+  Atlas.Common.JsonRpc.Providers.StreamTransport,
   Core.Workspace.Setup,
   Atlas.Tests.TempFolder,
   Atlas.Tests.Wait,

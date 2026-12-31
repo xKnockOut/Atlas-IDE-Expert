@@ -20,7 +20,12 @@ const
 
 type
   TTodoKeywords = class abstract
+  public const
+    /// <summary>Marke erledigter Einträge (IDE-Format).</summary>
+    cDoneKeyword = 'DONE';
   public
+    /// <summary>TODO und FIXME.</summary>
+    class function DefaultKeywords: TArray<string>; static;
     /// <summary>Marken aus "keywords" in AOptions (JSON-Text des Regelobjekts): nicht leere Texte aus Buchstaben,
     /// in Großbuchstaben; fehlt die Option oder ist sie leer, TODO und FIXME.</summary>
     class function FromOptions(const AOptions: string): TArray<string>; static;
@@ -34,10 +39,14 @@ implementation
 
 uses
   System.SysUtils,
-  System.JSON,
-  Atlas.Common.Todos.Contract;
+  System.JSON;
 
 { TTodoKeywords }
+
+class function TTodoKeywords.DefaultKeywords: TArray<string>;
+begin
+  Result := ['TODO', 'FIXME'];
+end;
 
 class function TTodoKeywords.FromSettings(const ASettings: TServerSettings): TArray<string>;
 begin
@@ -82,7 +91,7 @@ begin
   end;
   if Length(Result) = 0 then
   begin
-    Result := TTodos.DefaultKeywords;
+    Result := DefaultKeywords;
   end;
 end;
 
@@ -90,7 +99,7 @@ class function TTodoKeywords.IsValid(const AKeyword: string): Boolean;
 var
   mCh: Char;
 begin
-  Result := (AKeyword <> '') and not SameText(AKeyword, TTodos.cDoneKeyword);
+  Result := (AKeyword <> '') and not SameText(AKeyword, cDoneKeyword);
   if Result then
   begin
     for mCh in AKeyword do

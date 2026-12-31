@@ -1,5 +1,5 @@
 {
-  "Packages/Atlas.Common/Source/Architecture/Atlas.Common.Architecture.MapTemplate.pas": 69,
+  "Packages/Atlas.Common/Source/Architecture/Internals/Atlas.Common.Architecture.Internals.MapTemplate.pas": 69,
   "Packages/Atlas.Common/Source/Compiler/Atlas.Common.Compiler.Edition.pas": 4,
   "Packages/Atlas.Common/Source/Diagnostics/Atlas.Common.Diagnostics.CrashCase.pas": 1,
   "Packages/Atlas.Common/Source/JsonRpc/Atlas.Common.JsonRpc.Contract.pas": 1,
@@ -25,6 +25,7 @@
   "Packages/Atlas.IDE.Base/Source/Features/Settings/Hosting/Atlas.IDE.Base.Settings.Hosting.Page.Sections.pas": 1,
   "Packages/Atlas.IDE.Base/Source/Features/Settings/Hosting/Atlas.IDE.Base.Settings.Hosting.Texts.pas": 1,
   "Packages/Atlas.IDE.Base/Source/Features/Setup/Hosting/Atlas.IDE.Base.Setup.Hosting.Checklist.pas": 2,
+  "Packages/Atlas.Plugin/Source/Results/Internals/Atlas.Plugin.Results.Internals.CallDiagramTemplate.pas": 5,
   "Packages/Atlas.IDE.Base/Source/Shell/Atlas.IDE.Base.Shell.Composition.Appearance.pas": 1,
   "Packages/Atlas.IDE.Base/Source/Shell/Atlas.IDE.Base.Shell.Composition.Build.pas": 1,
   "Packages/Atlas.IDE.Base/Source/Shell/Atlas.IDE.Base.Shell.Composition.Features.pas": 1,
@@ -134,7 +135,6 @@
   "Packages/Atlas.Plugin/Source/Lsp/Atlas.Plugin.Lsp.Providers.ServerProcess.pas": 1,
   "Packages/Atlas.Plugin/Source/Projects/Atlas.Plugin.Projects.Contract.pas": 2,
   "Packages/Atlas.Plugin/Source/Projects/Atlas.Plugin.Projects.Summary.pas": 2,
-  "Packages/Atlas.Plugin/Source/Results/Atlas.Plugin.Results.CallDiagramTemplate.pas": 5,
   "Packages/Atlas.Plugin/Source/Settings/Atlas.Plugin.Settings.Values.Debug.pas": 1,
   "Packages/Atlas.Plugin/Source/Undo/Atlas.Plugin.Undo.Journal.pas": 5,
   "Packages/Atlas.Plugin/Source/Updates/Atlas.Plugin.Updates.Check.pas": 1,

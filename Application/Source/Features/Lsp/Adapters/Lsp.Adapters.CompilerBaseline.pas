@@ -72,7 +72,8 @@ type
       const AFiles: TLspBaselineFiles);
     /// <summary>Meldet die Befehle an; sie laufen in der Reihenfolge der Nachrichten.</summary>
     procedure RegisterCommands(const ARegistrar: IServerCommandRegistrar);
-    /// <summary>Meldungen aus dem zweiten Argument; ungültige Einträge fallen weg.</summary>
+    /// <summary>Meldungen aus dem zweiten Argument; ungültige Einträge bleiben als leere Meldung stehen,
+    /// damit die Positionen der Antwort stimmen.</summary>
     class function MessagesOf(const AValue: TJSONValue): TArray<TLspCompilerMessage>; static;
     /// <summary>Kann die Meldung in die Baseline (Warnung oder Hinweis mit Code)?</summary>
     class function Accepts(const AMessage: TLspCompilerMessage): Boolean; static;

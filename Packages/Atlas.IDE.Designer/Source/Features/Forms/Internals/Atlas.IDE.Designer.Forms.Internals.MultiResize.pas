@@ -51,6 +51,8 @@ type
     /// <inheritdoc/>
     function Opposite(AEdge: TAtlasResizeEdge): TAtlasResizeEdge;
     /// <inheritdoc/>
+    function HandlePoint(const ARect: TRect; AEdge: TAtlasResizeEdge): TPoint;
+    /// <inheritdoc/>
     function ModeOf(const AText: string): TAtlasResizeMode;
   end;
 
@@ -61,8 +63,6 @@ uses
   System.Math,
   Atlas.IDE.Designer.Forms.Contract.GridSnap,
   Atlas.IDE.Designer.Forms.Internals.GridSnap;
-
-{ TAtlasResizeNeighbour }
 
 function MinOf(AValue: Integer): Integer;
 begin
@@ -304,6 +304,22 @@ begin
       Result := TAtlasResizeEdge.Top;
   else
     Result := AEdge;
+  end;
+end;
+
+function TAtlasMultiResize.HandlePoint(const ARect: TRect; AEdge: TAtlasResizeEdge): TPoint;
+begin
+  case AEdge of
+    TAtlasResizeEdge.Right:
+      Result := Point(ARect.Right, (ARect.Top + ARect.Bottom) div 2);
+    TAtlasResizeEdge.Bottom:
+      Result := Point((ARect.Left + ARect.Right) div 2, ARect.Bottom);
+    TAtlasResizeEdge.Left:
+      Result := Point(ARect.Left, (ARect.Top + ARect.Bottom) div 2);
+    TAtlasResizeEdge.Top:
+      Result := Point((ARect.Left + ARect.Right) div 2, ARect.Top);
+  else
+    Result := ARect.BottomRight;
   end;
 end;
 

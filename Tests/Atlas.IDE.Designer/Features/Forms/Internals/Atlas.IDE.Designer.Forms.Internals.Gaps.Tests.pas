@@ -51,6 +51,8 @@ type
     procedure ParsesValuesAndAnchor;
     [Test]
     procedure RespacesForHosting;
+    [Test]
+    procedure PlacesBetweenNeighbours;
   end;
 
 implementation
@@ -243,6 +245,29 @@ begin
   Assert.AreEqual(16, mValues[2]);
   Assert.AreEqual(Ord(TAtlasGapAnchor.Last), Ord(mGaps.AnchorOf('LAST')));
   Assert.AreEqual(Ord(TAtlasGapAnchor.First), Ord(mGaps.AnchorOf('first')));
+end;
+
+procedure TAtlasGapsTests.PlacesBetweenNeighbours;
+var
+  mRects: TArray<TRect>;
+  mPlaces: TArray<TAtlasGapPlace>;
+begin
+  // Reihe, in der Auswahl nicht nach Lage geordnet: a 0–10, b 18–28, c 36–46, d 60–70.
+  mRects := [Rect(18, 4, 28, 24), Rect(0, 0, 10, 20), Rect(60, 0, 70, 20), Rect(36, 0, 46, 20)];
+  mPlaces := GapsLogic.Places(mRects, GapsLogic.Detect(mRects));
+  Assert.AreEqual(3, Integer(Length(mPlaces)));
+  Assert.AreEqual(8, mPlaces[0].Gap);
+  Assert.AreEqual(14, mPlaces[0].Center.X);
+  Assert.AreEqual(12, mPlaces[0].Center.Y, 'Mitte des gemeinsamen Streifens 4–20');
+  Assert.IsFalse(mPlaces[0].Deviating);
+  Assert.AreEqual(14, mPlaces[2].Gap);
+  Assert.IsTrue(mPlaces[2].Deviating);
+  mRects := [Rect(0, 0, 40, 10), Rect(20, 16, 60, 26)];
+  mPlaces := GapsLogic.Places(mRects, GapsLogic.Detect(mRects));
+  Assert.AreEqual(6, mPlaces[0].Gap, 'Spalte');
+  Assert.AreEqual(30, mPlaces[0].Center.X);
+  Assert.AreEqual(13, mPlaces[0].Center.Y);
+  Assert.AreEqual(0, Integer(Length(GapsLogic.Places(nil, Default(TAtlasGapLayout)))), 'ohne Gruppe');
 end;
 
 initialization

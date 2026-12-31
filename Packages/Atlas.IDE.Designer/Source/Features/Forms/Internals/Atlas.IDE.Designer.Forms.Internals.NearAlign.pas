@@ -84,8 +84,6 @@ uses
 const
   cEdgeNames: array [TAtlasEdge] of string = ('left', 'top', 'right', 'bottom', 'baseline');
 
-{ TAtlasNearFinding }
-
 { TAtlasNearAlign }
 
 function TAtlasNearAlign.EdgeName(AEdge: TAtlasEdge): string;

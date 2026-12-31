@@ -8,8 +8,9 @@
 ///     Liefert die vorhandenen Marken, die Einrückung und ob das abschließende "end" fehlt.
 ///   - Missing: Werte, die noch keine Marke haben; Bereiche ("skCircle..skRect") und Listen
 ///     ("skLine, skTriangle:") zählen als vorhanden.
-///   - BranchesText: je fehlendem Wert eine Zeile "&lt;Wert&gt;: ;" in Deklarationsreihenfolge, eine Ebene tiefer als
-///     case; "$0" markiert die Cursorposition vor dem ";" des ersten neuen Zweigs.
+///   - BranchesText: je fehlendem Wert eine Zeile "&lt;Wert&gt;: ;" in Deklarationsreihenfolge, eingerückt wie die
+///     vorhandenen Zweige, ohne solche eine Ebene tiefer als case; "$0" markiert die Cursorposition vor dem ";" des
+///     ersten neuen Zweigs.
 /// Ob "end" fehlt, entscheidet die Einrückung: Ein "end" links von der case-Zeile gehört zum umgebenden Block.
 /// Für die Code-Aktion (#50) findet CaseAt die case-Anweisung am Cursor, und Complete ergänzt genau die
 /// fehlenden Werte als leere Zweige vor dem else bzw. dem end (fehlt vor ihnen das ";", kommt es dazu).</remarks>
