@@ -12,6 +12,7 @@ interface
 uses
   System.Classes,
   Vcl.StdCtrls,
+  Atlas.Text.TestSeam,
   Atlas.Plugin.Settings.Contract.Store,
   Atlas.Vcl.Options.ChoiceBox,
   Atlas.IDE.Base.Core.SettingsSection,
@@ -58,16 +59,15 @@ type
     /// <summary>„Leiste anpassen …“ der Editorleiste (#1101); setzt der Anbieter
     /// (Atlas.IDE.Editor.Shell.SettingsProvider). nil = der Knopf tut nichts.</summary>
     property OnCustomizeToolbar: TAtlasToolbarCustomizeFunc read FOnCustomizeToolbar write FOnCustomizeToolbar;
-    /// <summary>Zum Testen.</summary>
+    /// <summary>Feld für die Knöpfe der Editorleiste (zum Testen).</summary>
+    [TestSeam]
     property ToolbarItemsEdit: TEdit read FToolbarItems;
     /// <summary>Auswahl der Position der Editorleiste.</summary>
+    [TestSeam]
     property ToolbarPositionBox: TAtlasChoiceBox read FToolbarPosition;
-    /// <summary>Häkchen für Beschriftungen der Editorleiste.</summary>
-    property ToolbarLabelsCheck: TCheckBox read FToolbarLabels;
     /// <summary>Knopf „Leiste anpassen …“.</summary>
+    [TestSeam]
     property ToolbarCustomizeButton: TButton read FToolbarCustomize;
-    /// <summary>Auswahl der Darstellung der Minimap.</summary>
-    property MinimapRender: TAtlasChoiceBox read FMinimapRender;
   end;
 
 implementation

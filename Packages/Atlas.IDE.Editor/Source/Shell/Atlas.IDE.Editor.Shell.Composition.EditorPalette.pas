@@ -21,7 +21,6 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Editor.Settings,
   Atlas.IDE.Editor.Shell.Commands.Editor,
-  Atlas.IDE.Editor.Outline.Hosting.Service,
   Atlas.IDE.Editor.Shell.Commands.FeatureActions,
   Atlas.IDE.Editor.Shell.Composition.CommandList,
   Atlas.IDE.Editor.Shell.Composition.PaletteEditing;
@@ -31,11 +30,16 @@ begin
   Result := TAtlasEditorSettings.Current.Outline;
 end;
 
+procedure ShowOutline;
+begin
+  TAtlasEditorFeatureActions.Outline.RunShowWindow;
+end;
+
 /// <summary>Gliederungsfenster (#537); nur sichtbar, solange outline.enabled an ist.</summary>
 procedure AddOutlineCommands(var AList: TAtlasEditorCommandList);
 begin
   AList.Add('Atlas.Outline', TAtlasTextId.OutlineCommand,
-    TAtlasGuard.Wrap(TAtlasFeature.Outline, TAtlasIdeOutline.ShowWindow), OutlineVisible);
+    TAtlasGuard.Wrap(TAtlasFeature.Outline, ShowOutline), OutlineVisible);
 end;
 
 /// <summary>Atlas-Editorleiste (#1101): Abschnittssprünge, Rücksprung und „Methode suchen“ auch ohne Leiste.
