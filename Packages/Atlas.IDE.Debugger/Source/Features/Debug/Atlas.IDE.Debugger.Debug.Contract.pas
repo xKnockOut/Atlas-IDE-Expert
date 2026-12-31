@@ -1,12 +1,12 @@
 ﻿/// <summary>Verträge des Debuggers ohne Open Tools API, die die IDE-Schicht erfüllt und die Tests fälschen.</summary>
 /// <remarks>
-///   - IAtlasDebugListener: Zuhörer der Debug-Sitzung (Atlas.IDE.Debugger.Debug.Phases).
+///   - IAtlasDebugListener: Zuhörer der Debug-Sitzung (Atlas.IDE.Debugger.Debug.Internals.Phases).
 ///   - IAtlasDebugTarget: der Debugger, wie ihn die Phasen der Sitzung sehen
-///     (Atlas.IDE.Debugger.Debug.Phases).
+///     (Atlas.IDE.Debugger.Debug.Internals.Phases).
 ///   - IAtlasDebugEvaluator: Auswerten und Ändern im angehaltenen Thread für die
-///     Auswertung in Zeitscheiben (Atlas.IDE.Debugger.Debug.EvalSlices).
+///     Auswertung in Zeitscheiben (Atlas.IDE.Debugger.Debug.Internals.EvalSlices).
 ///   - IAtlasProcessMemory: lesender Zugriff auf den Speicher des Programms für
-///     die Objektzählung (#858, Atlas.IDE.Debugger.Debug.ObjectCount).</remarks>
+///     die Objektzählung (#858, Atlas.IDE.Debugger.Debug.Internals.ObjectCount).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract;
 
 interface

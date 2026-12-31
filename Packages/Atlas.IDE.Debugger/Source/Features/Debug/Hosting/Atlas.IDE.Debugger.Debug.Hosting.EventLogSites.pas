@@ -6,7 +6,7 @@
 /// Ein Zeitgeber bündelt sie nach cDelayMs zu einer Anfrage an den laufenden Server (er wird dafür nicht gestartet),
 /// die Antwort zeichnet die Liste neu. Open springt zur Stelle bzw. zeigt bei mehreren ein Menü mit Vorschau der
 /// Quelltextzeile; ist der Text noch unbekannt, folgt der Sprung auf die Antwort, wenn sie schnell genug kommt.
-/// Merken und Bündeln: IAtlasEventSites (Atlas.IDE.Debugger.Debug.EventSites). Nur im Hauptthread.</remarks>
+/// Merken und Bündeln: IAtlasEventSites (Atlas.IDE.Debugger.Debug.Internals.EventSites). Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Debugger.Debug.Hosting.EventLogSites;
 
 interface

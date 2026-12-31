@@ -31,7 +31,7 @@ uses
   Atlas.IDE.Build.Tasks.Settings,
   Atlas.IDE.BuildPipeline.Shell.Settings,
   Atlas.IDE.Debugger.Debug.Hosting.Settings,
-  Atlas.IDE.Debugger.Debug.Settings,
+  Atlas.IDE.Debugger.Debug.Internals.Settings,
   Atlas.IDE.Designer.Forms.Hosting.Settings,
   Atlas.IDE.Editor.Completion.Hosting.Settings,
   Atlas.IDE.Editor.Folds.Hosting.Settings,

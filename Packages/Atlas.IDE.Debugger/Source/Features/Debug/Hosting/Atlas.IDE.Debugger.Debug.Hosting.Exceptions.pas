@@ -437,7 +437,7 @@ end;
 function AutoOf(const AIgnore: TAtlasDebugIgnoreList; const AStop: TAtlasDebugExceptionStop): TAtlasDebugAutoContinue;
 var
   mAction: TAtlasExceptionAction;
-  mRules: TAtlasDebugExceptionRulesLogic;
+  mRules: IAtlasDebugExceptionRulesLogic;
 begin
   // Klasse bzw. Ort auf der Ignorier-Liste: Dialog mit „Fortsetzen“ schließen und nur zählen.
   mRules := TAtlasDebugExceptionRulesSlot.Get;

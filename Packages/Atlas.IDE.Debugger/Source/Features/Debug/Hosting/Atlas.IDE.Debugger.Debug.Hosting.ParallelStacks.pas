@@ -2,7 +2,7 @@
 /// aller Threads als Baum.</summary>
 /// <remarks>
 /// Parallele Aufrufstapel (#837): füllt bei jedem Halt das Fenster „Parallele Aufrufstapel“ mit den Stapeln aller
-/// Threads als Baum (Atlas.IDE.Debugger.Debug.ParallelStacks).
+/// Threads als Baum (Atlas.IDE.Debugger.Debug.Internals.ParallelStacks).
 ///   - Gelesen wird nur, solange das Fenster sichtbar ist. Ab debug.parallelStacks.maxThreads Threads liest Atlas
 ///     je Zeitgeberschritt höchstens so viele Stapel und zeigt den Baum dazwischen, damit die IDE bedienbar bleibt.
 ///   - Liefert der Win64-Debugger (LLDB) Stapel erst später, fragt Atlas bis zu cRetries mal nach.

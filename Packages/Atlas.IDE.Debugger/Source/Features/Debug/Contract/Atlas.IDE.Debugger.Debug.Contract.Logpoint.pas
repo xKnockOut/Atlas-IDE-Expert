@@ -2,8 +2,8 @@
 /// zusammenführen.</summary>
 /// <remarks>
 /// Logpunkte (#583) als Datentypen und Verträge für Logik und Hosting (#3093). Vorlage lesen, Haltepunkt planen und
-/// Meldungen zusammenführen rechnet Atlas.IDE.Debugger.Debug.Logpoint; das Hosting erreicht das über
-/// TAtlasLogpointLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+/// Meldungen zusammenführen rechnet Atlas.IDE.Debugger.Debug.Internals.Logpoint; das Hosting erreicht das über
+/// IAtlasLogpointLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.Logpoint;
 
 interface
@@ -65,17 +65,16 @@ type
     function Prefix: string;
   end;
 
-  /// <summary>Eigenschaften des Haltepunkts zu ATemplate; APlace z. B. "Unit1.pas:12".</summary>
-  TAtlasLogpointBuild = reference to function(const ATemplate: TAtlasLogpointTemplate; const APrefix, APlace,
-    ACondition: string; APassCount: Integer): TAtlasLogpointPlan;
-
   /// <summary>Logik der Logpunkte für das Hosting.</summary>
-  TAtlasLogpointLogic = record
+  IAtlasLogpointLogic = interface
+    ['{1396062D-6198-4305-9282-E9B23C956222}']
     /// <summary>Text eines Logpunkts lesen.</summary>
-    Parse: TFunc<string, TAtlasLogpointTemplate>;
-    Build: TAtlasLogpointBuild;
+    function Parse(AValue: string): TAtlasLogpointTemplate;
+    /// <summary>Eigenschaften des Haltepunkts zu ATemplate; APlace z. B. "Unit1.pas:12".</summary>
+    function Build(const ATemplate: TAtlasLogpointTemplate; const APrefix, APlace, ACondition: string;
+      APassCount: Integer): TAtlasLogpointPlan;
     /// <summary>Neues Zusammenführen für das Präfix.</summary>
-    NewMerger: TFunc<string, IAtlasLogpointMerger>;
+    function NewMerger(AValue: string): IAtlasLogpointMerger;
   end;
 
 implementation

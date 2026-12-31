@@ -4,7 +4,7 @@
 /// (IOTADebuggerServices.SourceBkpts) in Zeilen (Atlas.IDE.Debugger.Debug.Hosting.BreakpointListModel),
 /// ergänzt Methode (Atlas.Text.PascalScan.MethodToggle über den Text aus Puffer oder
 /// Platte), Trefferzahl dieser Sitzung und Etiketten
-/// (Atlas.IDE.Debugger.Debug.BreakpointTags, persönlich unter %LOCALAPPDATA%\Atlas) und
+/// (Atlas.IDE.Debugger.Debug.Internals.BreakpointTags, persönlich unter %LOCALAPPDATA%\Atlas) und
 /// führt die Befehle des Fensters aus.
 /// - Änderungen der IDE (angelegt, gelöscht, geändert) meldet die Debug-Sitzung
 ///   über IAtlasIdeDebugBreakpointListener; gelesen wird danach gesammelt über

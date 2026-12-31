@@ -7,7 +7,7 @@
 /// auf seine erste eigene Codezeile.
 ///   - Der Win64-Debugger (LLDB) liefert Stapel erst nach einer Weile (csWait): Atlas fragt bis zu cRetries mal im
 ///     Abstand von cIntervalMs nach; was dann noch fehlt, steht als „nicht lesbar“ in der Liste.
-///   - Wer eine Sperre hält, liefert die IDE nicht (siehe Atlas.IDE.Debugger.Debug.Threads).
+///   - Wer eine Sperre hält, liefert die IDE nicht (siehe Atlas.IDE.Debugger.Debug.Internals.Threads).
 /// Teil „DebugDeadlocks“ (debug.deadlocks); Release gibt Zeitgeber und die Liste im Ergebnisfenster frei (Regel 3).
 /// Nur im Hauptthread verwenden.</remarks>
 unit Atlas.IDE.Debugger.Debug.Hosting.Deadlocks;

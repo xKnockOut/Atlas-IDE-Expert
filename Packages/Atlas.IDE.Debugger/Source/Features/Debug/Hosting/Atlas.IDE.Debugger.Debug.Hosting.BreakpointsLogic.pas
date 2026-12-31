@@ -26,31 +26,31 @@ uses
 
 type
   /// <summary>Logik der Prüfung der Haltepunkte.</summary>
-  TAtlasDebugBreakpointCheckSlot = TAtlasDebugLogic<TAtlasBreakpointCheckLogic>;
+  TAtlasDebugBreakpointCheckSlot = TAtlasDebugLogic<IAtlasBreakpointCheckLogic>;
   /// <summary>Logik der Regeln an Haltepunkten.</summary>
-  TAtlasDebugBreakpointRulesSlot = TAtlasDebugLogic<TAtlasBreakpointRulesLogic>;
+  TAtlasDebugBreakpointRulesSlot = TAtlasDebugLogic<IAtlasBreakpointRulesLogic>;
   /// <summary>Logik der Etiketten an Haltepunkten.</summary>
-  TAtlasDebugBreakpointTagsSlot = TAtlasDebugLogic<TAtlasBreakpointTagsLogic>;
+  TAtlasDebugBreakpointTagsSlot = TAtlasDebugLogic<IAtlasBreakpointTagsLogic>;
   /// <summary>Logik der Haltepunkte auf Methoden.</summary>
-  TAtlasDebugMethodBreakpointsSlot = TAtlasDebugLogic<TAtlasMethodBreakpointsLogic>;
+  TAtlasDebugMethodBreakpointsSlot = TAtlasDebugLogic<IAtlasMethodBreakpointsLogic>;
   /// <summary>Logik der Logpunkte.</summary>
-  TAtlasDebugLogpointSlot = TAtlasDebugLogic<TAtlasLogpointLogic>;
+  TAtlasDebugLogpointSlot = TAtlasDebugLogic<IAtlasLogpointLogic>;
   /// <summary>Logik von „Ausführen bis“.</summary>
-  TAtlasDebugRunToSlot = TAtlasDebugLogic<TAtlasRunToLogic>;
+  TAtlasDebugRunToSlot = TAtlasDebugLogic<IAtlasRunToLogic>;
   /// <summary>Logik der nächsten Anweisung.</summary>
-  TAtlasDebugNextStatementSlot = TAtlasDebugLogic<TAtlasNextStatementLogic>;
+  TAtlasDebugNextStatementSlot = TAtlasDebugLogic<IAtlasNextStatementLogic>;
   /// <summary>Logik des Anhaltens bei Datenänderung.</summary>
-  TAtlasDebugDataBreakSlot = TAtlasDebugLogic<TAtlasDataBreakLogic>;
+  TAtlasDebugDataBreakSlot = TAtlasDebugLogic<IAtlasDataBreakLogic>;
   /// <summary>Logik der Datenhaltepunkte.</summary>
-  TAtlasDebugDataBreakpointSlot = TAtlasDebugLogic<TAtlasDataBreakpointLogic>;
+  TAtlasDebugDataBreakpointSlot = TAtlasDebugLogic<IAtlasDataBreakpointLogic>;
   /// <summary>Logik der Haltepunkte je Objekt.</summary>
-  TAtlasDebugInstanceBreakpointSlot = TAtlasDebugLogic<TAtlasInstanceBreakpointLogic>;
+  TAtlasDebugInstanceBreakpointSlot = TAtlasDebugLogic<IAtlasInstanceBreakpointLogic>;
   /// <summary>Logik des Anhaltens beim nächsten Ereignis.</summary>
-  TAtlasDebugEventBreakSlot = TAtlasDebugLogic<TAtlasEventBreakLogic>;
+  TAtlasDebugEventBreakSlot = TAtlasDebugLogic<IAtlasEventBreakLogic>;
   /// <summary>Logik der Anker an Haltepunkten.</summary>
-  TAtlasDebugBreakpointAnchorsSlot = TAtlasDebugLogic<TAtlasBreakpointAnchorsLogic>;
+  TAtlasDebugBreakpointAnchorsSlot = TAtlasDebugLogic<IAtlasBreakpointAnchorsLogic>;
   /// <summary>Logik der Haltepunktsätze.</summary>
-  TAtlasDebugBreakpointSetsSlot = TAtlasDebugLogic<TAtlasBreakpointSetsLogic>;
+  TAtlasDebugBreakpointSetsSlot = TAtlasDebugLogic<IAtlasBreakpointSetsLogic>;
 
 implementation
 

@@ -2,8 +2,8 @@
 /// Logik.</summary>
 /// <remarks>
 /// Schrittfilter beim Hineinspringen (#850) als Vertrag für Logik und Hosting (#3093): Routine, Urteil, Optionen,
-/// Zählungen, Bearbeiten aus dem Kontextmenü, der Lauf eines F7 und die Logik TAtlasDebugStepFilterLogic. Gerechnet
-/// wird in Atlas.IDE.Debugger.Debug.StepFilter und .StepFilterEdit; das Hosting erreicht sie über
+/// Zählungen, Bearbeiten aus dem Kontextmenü, der Lauf eines F7 und die Logik IAtlasDebugStepFilterLogic. Gerechnet
+/// wird in Atlas.IDE.Debugger.Debug.Internals.StepFilter und .StepFilterEdit; das Hosting erreicht sie über
 /// TAtlasDebugStepFilterSlot (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.StepFilter;
 
@@ -130,59 +130,44 @@ type
     function Count: Integer;
   end;
 
-  TAtlasStepNewRun = reference to function: IAtlasStepFilterRun;
-  TAtlasStepNewCache = reference to function: IAtlasStepRoutineCache;
   /// <summary>Optionen aus den Einstellungen debug.stepFilters, .kinds und .patterns.</summary>
   TAtlasStepOptionsOf = reference to function(AEnabled: Boolean; const AKinds, APatterns: string):
     TAtlasStepFilterOptions;
-  /// <summary>JSON-Argumente [uri, line] des Befehls.</summary>
-  TAtlasStepFilterArguments = reference to function(const AUri: string; ALine: Integer): string;
-  /// <summary>JSON-Argumente [[Muster …]] der Zählung.</summary>
-  TAtlasStepCountsArguments = reference to function(const APatterns: TArray<string>): string;
-  /// <summary>Antwort des Befehls lesen.</summary>
-  TAtlasStepReadRoutine = reference to function(AJson: TJSONValue; out ARoutine: TAtlasStepRoutine): Boolean;
-  /// <summary>Antwort der Zählung lesen.</summary>
-  TAtlasStepReadCounts = reference to function(AJson: TJSONValue; APatternCount: Integer;
-    out ACounts: TAtlasStepCounts): Boolean;
-  /// <summary>Wird ARoutine übersprungen, und warum?</summary>
-  TAtlasStepVerdictOf = reference to function(const AOptions: TAtlasStepFilterOptions;
-    const ARoutine: TAtlasStepRoutine): TAtlasStepVerdict;
-  /// <summary>Wie ein Halt zustande kam.</summary>
-  TAtlasStepTraceOf = reference to function(AToSource, ABypass, AFromAtlas: Boolean): TAtlasStepTrace;
-  /// <summary>Gehört der Halt zum laufenden F7?</summary>
-  TAtlasStepBelongsToRun = reference to function(AStopCount, AStepStop: Integer): Boolean;
-  /// <summary>Steht an der Stelle ein eingeschalteter Haltepunkt?</summary>
-  TAtlasStepBreakpointAt = reference to function(const ABreakpoints: TArray<TAtlasStepBreakpoint>;
-    const AFileName, AResolved: string; ALine: Integer): Boolean;
-  /// <summary>Routine überspringen lassen.</summary>
-  TAtlasStepSkip = reference to function(const AOptions: TAtlasStepFilterOptions;
-    const ARoutine: TAtlasStepRoutine): TAtlasStepSkipEdit;
-  /// <summary>Routine nicht mehr überspringen.</summary>
-  TAtlasStepUnskip = reference to function(const AOptions: TAtlasStepFilterOptions;
-    const ARoutine: TAtlasStepRoutine): TAtlasStepUnskipEdit;
-  /// <summary>Kann AText als Muster dazukommen?</summary>
-  TAtlasStepCanAddPattern = reference to function(const APatterns: TArray<string>; const AText: string): Boolean;
-  /// <summary>Kann AText das Muster AIndex ersetzen?</summary>
-  TAtlasStepCanReplacePattern = reference to function(const APatterns: TArray<string>; AIndex: Integer;
-    const AText: string): Boolean;
 
   /// <summary>Logik des Schrittfilters für das Hosting.</summary>
-  TAtlasDebugStepFilterLogic = record
-    NewRun: TAtlasStepNewRun;
-    NewCache: TAtlasStepNewCache;
-    OptionsOf: TAtlasStepOptionsOf;
-    Arguments: TAtlasStepFilterArguments;
-    CountsArguments: TAtlasStepCountsArguments;
-    ReadRoutine: TAtlasStepReadRoutine;
-    ReadCounts: TAtlasStepReadCounts;
-    Verdict: TAtlasStepVerdictOf;
-    Trace: TAtlasStepTraceOf;
-    BelongsToRun: TAtlasStepBelongsToRun;
-    BreakpointAt: TAtlasStepBreakpointAt;
-    Skip: TAtlasStepSkip;
-    Unskip: TAtlasStepUnskip;
-    CanAddPattern: TAtlasStepCanAddPattern;
-    CanReplacePattern: TAtlasStepCanReplacePattern;
+  IAtlasDebugStepFilterLogic = interface
+    ['{6D37BB48-4B9D-4EE2-8F13-CC387B1267A9}']
+    /// <summary>Neuer Ablauf des Schrittfilters.</summary>
+    function NewRun: IAtlasStepFilterRun;
+    /// <summary>Leerer Speicher.</summary>
+    function NewCache: IAtlasStepRoutineCache;
+    /// <summary>Optionen aus den Einstellungen debug.stepFilters, .kinds und .patterns.</summary>
+    function OptionsOf(AEnabled: Boolean; const AKinds, APatterns: string): TAtlasStepFilterOptions;
+    /// <summary>JSON-Argumente [uri, line] des Befehls.</summary>
+    function Arguments(const AUri: string; ALine: Integer): string;
+    /// <summary>JSON-Argumente [[Muster …]] der Zählung.</summary>
+    function CountsArguments(const APatterns: TArray<string>): string;
+    /// <summary>Antwort des Befehls lesen.</summary>
+    function ReadRoutine(AJson: TJSONValue; out ARoutine: TAtlasStepRoutine): Boolean;
+    /// <summary>Antwort der Zählung lesen.</summary>
+    function ReadCounts(AJson: TJSONValue; APatternCount: Integer; out ACounts: TAtlasStepCounts): Boolean;
+    /// <summary>Wird ARoutine übersprungen, und warum?</summary>
+    function Verdict(const AOptions: TAtlasStepFilterOptions; const ARoutine: TAtlasStepRoutine): TAtlasStepVerdict;
+    /// <summary>Wie ein Halt zustande kam.</summary>
+    function Trace(AToSource, ABypass, AFromAtlas: Boolean): TAtlasStepTrace;
+    /// <summary>Gehört der Halt zum laufenden F7?</summary>
+    function BelongsToRun(AStopCount, AStepStop: Integer): Boolean;
+    /// <summary>Steht an der Stelle ein eingeschalteter Haltepunkt?</summary>
+    function BreakpointAt(const ABreakpoints: TArray<TAtlasStepBreakpoint>; const AFileName, AResolved: string;
+      ALine: Integer): Boolean;
+    /// <summary>Routine überspringen lassen.</summary>
+    function Skip(const AOptions: TAtlasStepFilterOptions; const ARoutine: TAtlasStepRoutine): TAtlasStepSkipEdit;
+    /// <summary>Routine nicht mehr überspringen.</summary>
+    function Unskip(const AOptions: TAtlasStepFilterOptions; const ARoutine: TAtlasStepRoutine): TAtlasStepUnskipEdit;
+    /// <summary>Kann AText als Muster dazukommen?</summary>
+    function CanAddPattern(const APatterns: TArray<string>; const AText: string): Boolean;
+    /// <summary>Kann AText das Muster AIndex ersetzen?</summary>
+    function CanReplacePattern(const APatterns: TArray<string>; AIndex: Integer; const AText: string): Boolean;
   end;
 
 implementation

@@ -58,7 +58,7 @@ uses
   Winapi.CommCtrl,
   System.SysUtils,
   Atlas.Tests.DebugLogic,
-  Atlas.IDE.Debugger.Debug.EventLog;
+  Atlas.IDE.Debugger.Debug.Internals.EventLog;
 
 const
   cSavedFilter = 'FEHLER';

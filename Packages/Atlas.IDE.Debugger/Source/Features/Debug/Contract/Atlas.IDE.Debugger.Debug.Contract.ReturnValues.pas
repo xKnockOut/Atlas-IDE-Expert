@@ -3,8 +3,8 @@
 /// <remarks>
 /// Rückgabewerte nach dem Verlassen eigener Funktionen (#844) als Vertrag zwischen Logik und Hosting (#3093):
 /// beobachtete Funktion, Ergebnis, Halt, Ablauf und die Interfaces IAtlasReturnValues und IAtlasReturnFlow. Umgesetzt
-/// in Atlas.IDE.Debugger.Debug.ReturnValues und .ReturnFlow; das Hosting erreicht diese Logik über
-/// TAtlasDebugReturnValuesLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic). Zeilen ab 0.</remarks>
+/// in Atlas.IDE.Debugger.Debug.Internals.ReturnValues und .ReturnFlow; das Hosting erreicht diese Logik über
+/// IAtlasDebugReturnValuesLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic). Zeilen ab 0.</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.ReturnValues;
 
 interface
@@ -105,28 +105,22 @@ type
     property Current: TAtlasReturnWatch read GetCurrent;
   end;
 
-  /// <summary>Neuer, leerer Verlauf.</summary>
-  TAtlasReturnValuesFactory = reference to function: IAtlasReturnValues;
-  /// <summary>Neuer Ablauf ohne Schritt.</summary>
-  TAtlasReturnFlowFactory = reference to function: IAtlasReturnFlow;
-  /// <summary>Funktion, deren Anweisungsteil (begin bis end) ALine (ab 0) in AText enthält, auch eine lokale;
-  /// False außerhalb jeder Funktion und in Prozeduren.</summary>
-  TAtlasReturnFunctionAt = reference to function(const AText, AFileName: string; ALine: Integer;
-    out AWatch: TAtlasReturnWatch): Boolean;
-  /// <summary>Beobachtete Funktionen der Aufrufe in AAnswer: Ziele im eigenen Code (AOwnFile), deren Rumpf eine
-  /// Funktion ist; Text über ASource.</summary>
-  TAtlasReturnWatches = reference to function(const AAnswer: TAtlasStepAnswer; const ASource: TAtlasReturnSource;
-    const AOwnFile: TAtlasReturnOwnFile): TArray<TAtlasReturnWatch>;
-  /// <summary>Zeile im Verlauf: „BerechneNetto = 109,16   Preise.pas 42   14:03:12“ (Zeile ab 1).</summary>
-  TAtlasReturnHistoryLine = reference to function(const AEntry: TAtlasReturnEntry): string;
-
   /// <summary>Logik der Rückgabewerte für das Hosting.</summary>
-  TAtlasDebugReturnValuesLogic = record
-    NewValues: TAtlasReturnValuesFactory;
-    NewFlow: TAtlasReturnFlowFactory;
-    FunctionAt: TAtlasReturnFunctionAt;
-    Watches: TAtlasReturnWatches;
-    HistoryLine: TAtlasReturnHistoryLine;
+  IAtlasDebugReturnValuesLogic = interface
+    ['{46A8C647-2178-4E9A-932B-22D5B54EB00B}']
+    /// <summary>Neuer, leerer Verlauf.</summary>
+    function NewValues: IAtlasReturnValues;
+    /// <summary>Neuer Ablauf ohne Schritt.</summary>
+    function NewFlow: IAtlasReturnFlow;
+    /// <summary>Funktion, deren Anweisungsteil (begin bis end) ALine (ab 0) in AText enthält, auch eine lokale;
+    /// False außerhalb jeder Funktion und in Prozeduren.</summary>
+    function FunctionAt(const AText, AFileName: string; ALine: Integer; out AWatch: TAtlasReturnWatch): Boolean;
+    /// <summary>Beobachtete Funktionen der Aufrufe in AAnswer: Ziele im eigenen Code (AOwnFile), deren Rumpf eine
+    /// Funktion ist; Text über ASource.</summary>
+    function Watches(const AAnswer: TAtlasStepAnswer; const ASource: TAtlasReturnSource;
+      const AOwnFile: TAtlasReturnOwnFile): TArray<TAtlasReturnWatch>;
+    /// <summary>Zeile im Verlauf: „BerechneNetto = 109,16   Preise.pas 42   14:03:12“ (Zeile ab 1).</summary>
+    function HistoryLine(const AEntry: TAtlasReturnEntry): string;
   end;
 
 implementation

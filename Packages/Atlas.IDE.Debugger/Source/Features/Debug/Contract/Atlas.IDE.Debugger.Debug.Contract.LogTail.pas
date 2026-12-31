@@ -2,7 +2,8 @@
 /// <remarks>
 /// Vertrag zum Mitlesen von Logdateien im Ereignisprotokoll (#4002) für das Hosting: IAtlasLogTail verfolgt eine Datei
 /// ab ihrem Ende beim Start, auch nach Rotation und Neuanlage; umgesetzt in TAtlasLogTail
-/// (Atlas.IDE.Debugger.Debug.LogTail). Das Öffnen (geteilt, ohne den Schreiber zu stören) stellt das Hosting.</remarks>
+/// (Atlas.IDE.Debugger.Debug.Internals.LogTail). Das Öffnen (geteilt, ohne den Schreiber zu stören) stellt das
+/// Hosting.</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.LogTail;
 
 interface
@@ -40,14 +41,11 @@ type
     function FileName: string;
   end;
 
-  /// <summary>Neues Mitlesen von AFileName; ACodePage gilt für Zeilen, die kein gültiges UTF-8 sind.</summary>
-  TAtlasLogTailFactory = reference to function(const AFileName: string; const AOpen: TAtlasLogOpen;
-    ACodePage: Integer): IAtlasLogTail;
-
   /// <summary>Logik zum Mitlesen von Logdateien für das Hosting.</summary>
-  TAtlasDebugLogTailLogic = record
+  IAtlasDebugLogTailLogic = interface
+    ['{100EF606-2C8D-4E98-B25A-C703795055F5}']
     /// <summary>Neues Mitlesen einer Datei (TAtlasLogTail).</summary>
-    NewLogTail: TAtlasLogTailFactory;
+    function NewLogTail(const AFileName: string; const AOpen: TAtlasLogOpen; ACodePage: Integer): IAtlasLogTail;
   end;
 
 implementation

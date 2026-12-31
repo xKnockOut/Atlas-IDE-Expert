@@ -1,8 +1,8 @@
 ﻿/// <summary>Vertrag von „kein Zugriff auf Wert“: Ursachen, Tatsachen, Erklärung, Projektoptionen und Logik.</summary>
 /// <remarks>
 /// Vertrag von „kein Zugriff auf Wert“ (#840, #3093): Ursachen, Tatsachen, Erklärung, Projektoptionen und die
-/// Logik, die das Hosting über TAtlasDebugUnavailableSlot erreicht (gefüllt aus Atlas.IDE.Debugger.Debug.Unavailable
-/// und Atlas.IDE.Debugger.Debug.UnavailableNote).</remarks>
+/// Logik, die das Hosting über TAtlasDebugUnavailableSlot erreicht (gefüllt aus
+/// Atlas.IDE.Debugger.Debug.Internals.Unavailable und Atlas.IDE.Debugger.Debug.Internals.UnavailableNote).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.Unavailable;
 
 interface
@@ -109,46 +109,42 @@ type
     cUserFileName = 'debug-unavailable.txt';
   end;
 
-  /// <summary>Muster aus der Datei der Ergänzungen.</summary>
-  TAtlasUnavailableParse = reference to function(const AText: string): TArray<string>;
-  /// <summary>Text zu Text (erster Bezeichner eines Ausdrucks).</summary>
-  TAtlasUnavailableText = reference to function(const AText: string): string;
-  /// <summary>Wert einer Projektoption als Schalter.</summary>
-  TAtlasUnavailableOptionOn = reference to function(const AValue: string; ADefault: Boolean): Boolean;
   TAtlasUnavailableExplain = reference to function(const AFacts: TAtlasUnavailableFacts):
     TAtlasUnavailableExplanation;
-  TAtlasUnavailablePreview = reference to function(const AEdit: TLspWorkspaceEdit): TArray<string>;
-  /// <summary>Antwort von atlas/debugUnavailable in AFacts übernehmen.</summary>
-  TAtlasUnavailableReadServer = reference to procedure(var AFacts: TAtlasUnavailableFacts;
-    const AValue: TJSONValue);
-  TAtlasUnavailableCanExplain = reference to function(const AValue: TAtlasDebugValue;
-    const APatterns: TArray<string>): Boolean;
-  TAtlasUnavailableAskServer = reference to function(AHasSession, AHasBuffer: Boolean; const AName: string): Boolean;
-  TAtlasUnavailableOptionOf = reference to function(ACause: TAtlasUnavailableCause): string;
-  TAtlasUnavailableWithLifetime = reference to function(ACause: TAtlasUnavailableCause): Boolean;
-  TAtlasUnavailableOriginOf = reference to function(const ASwitch: TAtlasUnavailableSwitch): TAtlasUnavailableOrigin;
-  TAtlasUnavailableJoined = reference to function(const AFirst, ASecond: string): string;
-  TAtlasUnavailableFixOf = reference to function(const AValue: TAtlasDebugValue; AIndex: Integer;
-    out AFix: TAtlasUnavailableFix): Boolean;
-  TAtlasUnavailableFixAllowed = reference to function(const AExpression, ALastExpression: string;
-    const AExplanation: TAtlasUnavailableExplanation; AFix: TAtlasUnavailableFix): Boolean;
 
   /// <summary>Logik von „kein Zugriff auf Wert“ für das Hosting.</summary>
-  TAtlasDebugUnavailableLogic = record
-    ParsePatterns: TAtlasUnavailableParse;
-    RootName: TAtlasUnavailableText;
-    OptionOn: TAtlasUnavailableOptionOn;
-    Explain: TAtlasUnavailableExplain;
-    PreviewLines: TAtlasUnavailablePreview;
-    ReadServer: TAtlasUnavailableReadServer;
-    CanExplain: TAtlasUnavailableCanExplain;
-    AskServer: TAtlasUnavailableAskServer;
-    OptionOf: TAtlasUnavailableOptionOf;
-    WithLifetime: TAtlasUnavailableWithLifetime;
-    OriginOf: TAtlasUnavailableOriginOf;
-    Joined: TAtlasUnavailableJoined;
-    FixOf: TAtlasUnavailableFixOf;
-    FixAllowed: TAtlasUnavailableFixAllowed;
+  IAtlasDebugUnavailableLogic = interface
+    ['{FFD3C052-8C00-4848-B1B5-64C20DA2C8E3}']
+    /// <summary>Muster aus der Datei der Ergänzungen.</summary>
+    function ParsePatterns(const AText: string): TArray<string>;
+    /// <summary>Text zu Text (erster Bezeichner eines Ausdrucks).</summary>
+    function RootName(const AText: string): string;
+    /// <summary>Wert einer Projektoption als Schalter.</summary>
+    function OptionOn(const AValue: string; ADefault: Boolean): Boolean;
+    /// <summary>Ursache, geprüfte Punkte und Korrekturen in der Reihenfolge oben.</summary>
+    function Explain(const AFacts: TAtlasUnavailableFacts): TAtlasUnavailableExplanation;
+    /// <summary>Vorschau einer Textkorrektur: je Einfügung „Zeile n: Text“ (1-basiert).</summary>
+    function PreviewLines(const AEdit: TLspWorkspaceEdit): TArray<string>;
+    /// <summary>Antwort von atlas/debugUnavailable in AFacts übernehmen.</summary>
+    procedure ReadServer(var AFacts: TAtlasUnavailableFacts; const AValue: TJSONValue);
+    /// <summary>Wert erklären: Auswertung gescheitert mit einem bekannten Text (APatterns: eigene Texte).</summary>
+    function CanExplain(const AValue: TAtlasDebugValue; const APatterns: TArray<string>): Boolean;
+    /// <summary>Server fragen: Sitzung, Editor der Datei des Halts und Name da; sonst nur mit dem Bekannten.
+    /// </summary>
+    function AskServer(AHasSession, AHasBuffer: Boolean; const AName: string): Boolean;
+    /// <summary>Projektoption der Ursache für den Ursprung; '' ohne.</summary>
+    function OptionOf(ACause: TAtlasUnavailableCause): string;
+    /// <summary>Ursache mit Lage zur Verwendung der Variablen („noch nicht“, „nicht mehr“).</summary>
+    function WithLifetime(ACause: TAtlasUnavailableCause): Boolean;
+    /// <summary>Woher der Schalter kommt: Projektoption, Compilerdirektive in der Unit oder unbekannt.</summary>
+    function OriginOf(const ASwitch: TAtlasUnavailableSwitch): TAtlasUnavailableOrigin;
+    /// <summary>Zwei Sätze mit Leerzeichen; ohne zweiten nur der erste.</summary>
+    function Joined(const AFirst, ASecond: string): string;
+    /// <summary>Korrektur zum Knopf AIndex des Hinweises; False ohne Knopf oder mit fremder Kennung.</summary>
+    function FixOf(const AValue: TAtlasDebugValue; AIndex: Integer; out AFix: TAtlasUnavailableFix): Boolean;
+    /// <summary>Korrektur gehört zur letzten Erklärung (derselbe Ausdruck, sie bietet AFix an).</summary>
+    function FixAllowed(const AExpression, ALastExpression: string; const AExplanation: TAtlasUnavailableExplanation;
+      AFix: TAtlasUnavailableFix): Boolean;
   end;
 
 implementation

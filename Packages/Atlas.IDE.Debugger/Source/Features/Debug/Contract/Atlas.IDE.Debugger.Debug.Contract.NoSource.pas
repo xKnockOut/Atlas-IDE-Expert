@@ -1,8 +1,8 @@
 ﻿/// <summary>Halt ohne Quelltext als Datentypen und Logik: Ort, Fakten, Grund und angebotene Wege.</summary>
 /// <remarks>
 /// Halt ohne Quelltext (#1031) als Datentypen für Logik und Hosting (#3093): Ort aus dem Aufrufstapel, gesammelte
-/// Fakten, Grund und angebotene Wege. Was Atlas daraus ableitet, rechnen Atlas.IDE.Debugger.Debug.NoSource und
-/// .NoSourceFlow; das Hosting erreicht diese Logik über TAtlasDebugNoSourceLogic
+/// Fakten, Grund und angebotene Wege. Was Atlas daraus ableitet, rechnen Atlas.IDE.Debugger.Debug.Internals.NoSource
+/// und .NoSourceFlow; das Hosting erreicht diese Logik über IAtlasDebugNoSourceLogic
 /// (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.NoSource;
 
@@ -49,85 +49,42 @@ type
     DebugInfoOff: Boolean;
   end;
 
-  TAtlasNoSourcePlaceParse = reference to function(const AHeader: string): TAtlasNoSourcePlace;
-
-  TAtlasNoSourceDecide = reference to function(const AFacts: TAtlasNoSourceFacts): TAtlasNoSourceReason;
-
-  /// <summary>Auswege zu AReason; AHasOwnFrame: weiter unten im Stapel steht eigener Code; ADebugConfiguration:
-  /// das Projekt hat eine Konfiguration „Debug“.</summary>
-  TAtlasNoSourceWaysFor = reference to function(AReason: TAtlasNoSourceReason; AHasOwnFrame,
-    ADebugConfiguration: Boolean): TAtlasNoSourceWays;
-
-  /// <summary>Schaltet der Quelltext die Debug-Informationen ab ({$D-}, {$DEBUGINFO OFF}, auch in einer Liste
-  /// wie {$D-,L-})?</summary>
-  TAtlasNoSourceDebugInfoOff = reference to function(const ASource: string): Boolean;
-
-  /// <summary>Unit, DCU und PAS zu APlace in AFolders: die längste Unit, zu der es eine DCU oder PAS gibt.</summary>
-  TAtlasNoSourceLocate = reference to procedure(const APlace: TAtlasNoSourcePlace; const AFolders: TArray<string>;
-    const AExists: TFunc<string, Boolean>; var AFacts: TAtlasNoSourceFacts);
-
-  /// <summary>Liegt AFileName unter einem der Ordner AFolders?</summary>
-  TAtlasNoSourceIsUnder = reference to function(const AFileName: string; const AFolders: TArray<string>): Boolean;
-
-  /// <summary>AList mit AUnit (falls noch nicht enthalten), durch „; “ getrennt.</summary>
-  TAtlasNoSourceAddIgnored = reference to function(const AList, AUnit: string): string;
-
-  /// <summary>Halt prüfen: Hilfe an (AEnabled); bei einer Pause mit „Nur eigener Code“ übernimmt #578 die
-  /// Schritte, außer Atlas kehrt gerade zum eigenen Code zurück (AReturning).</summary>
-  TAtlasNoSourceFlowWatches = reference to function(AEnabled, AReturning, APaused, AJustMyCode: Boolean): Boolean;
-
-  /// <summary>Steht irgendwo im Stapel eigener Code?</summary>
-  TAtlasNoSourceFlowHasOwnFrame = reference to function(const AFrames: TAtlasDebugFrames): Boolean;
-
-  /// <summary>„Zurück zum eigenen Code“ weiter: oberster Rahmen fremd, eigener Code darunter und weniger als AMax
-  /// Rückkehrschritte (AReturns)?</summary>
-  TAtlasNoSourceFlowKeepsReturning = reference to function(const AFrames: TAtlasDebugFrames; AReturns,
-    AMax: Integer): Boolean;
-
-  /// <summary>Unit bzw. Modul von AFacts in der Liste AIgnored?</summary>
-  TAtlasNoSourceFlowIgnored = reference to function(const AFacts: TAtlasNoSourceFacts; const AIgnored: string): Boolean;
-
-  /// <summary>Name für „Nicht mehr anzeigen“: Unit, sonst Modul; '' ohne beide.</summary>
-  TAtlasNoSourceFlowIgnoreName = reference to function(const AFacts: TAtlasNoSourceFacts): string;
-
-  /// <summary>Gesuchte Datei für „Quelltext suchen“: Unit.pas, ohne Unit die Routine.</summary>
-  TAtlasNoSourceFlowSourceName = reference to function(const AFacts: TAtlasNoSourceFacts): string;
-
-  /// <summary>AValue, leer der Text AUnknown.</summary>
-  TAtlasNoSourceFlowOrUnknown = reference to function(const AValue, AUnknown: string): string;
-
   /// <summary>Logik für Halte ohne Quelltext für das Hosting.</summary>
-  TAtlasDebugNoSourceLogic = record
-    ParsePlace: TAtlasNoSourcePlaceParse;
-    Decide: TAtlasNoSourceDecide;
+  IAtlasDebugNoSourceLogic = interface
+    ['{BB90868E-4FF8-4025-98C3-86E5B7DD714B}']
+    /// <summary>Liest Adresse, Modul und Routine aus der Kopfzeile des obersten Rahmens.</summary>
+    function ParsePlace(const AHeader: string): TAtlasNoSourcePlace;
+    /// <summary>Grund, warum der Quelltext fehlt (Systemcode, ohne Debug-Infos, Datei nicht gefunden …).</summary>
+    function Decide(const AFacts: TAtlasNoSourceFacts): TAtlasNoSourceReason;
     /// <summary>Auswege zu AReason; AHasOwnFrame: weiter unten im Stapel steht eigener Code; ADebugConfiguration:
     /// das Projekt hat eine Konfiguration „Debug“.</summary>
-    WaysFor: TAtlasNoSourceWaysFor;
+    function WaysFor(AReason: TAtlasNoSourceReason; AHasOwnFrame, ADebugConfiguration: Boolean): TAtlasNoSourceWays;
     /// <summary>Schaltet der Quelltext die Debug-Informationen ab ({$D-}, {$DEBUGINFO OFF}, auch in einer Liste
     /// wie {$D-,L-})?</summary>
-    DebugInfoOff: TAtlasNoSourceDebugInfoOff;
+    function DebugInfoOff(const ASource: string): Boolean;
     /// <summary>Unit, DCU und PAS zu APlace in AFolders: die längste Unit, zu der es eine DCU oder PAS gibt.</summary>
-    Locate: TAtlasNoSourceLocate;
+    procedure Locate(const APlace: TAtlasNoSourcePlace; const AFolders: TArray<string>;
+      const AExists: TFunc<string, Boolean>; var AFacts: TAtlasNoSourceFacts);
     /// <summary>Liegt AFileName unter einem der Ordner AFolders?</summary>
-    IsUnder: TAtlasNoSourceIsUnder;
+    function IsUnder(const AFileName: string; const AFolders: TArray<string>): Boolean;
     /// <summary>AList mit AUnit (falls noch nicht enthalten), durch „; “ getrennt.</summary>
-    AddIgnored: TAtlasNoSourceAddIgnored;
+    function AddIgnored(const AList, AUnit: string): string;
     /// <summary>Halt prüfen: Hilfe an (AEnabled); bei einer Pause mit „Nur eigener Code“ übernimmt #578 die
     /// Schritte, außer Atlas kehrt gerade zum eigenen Code zurück (AReturning).</summary>
-    Watches: TAtlasNoSourceFlowWatches;
+    function Watches(AEnabled, AReturning, APaused, AJustMyCode: Boolean): Boolean;
     /// <summary>Steht irgendwo im Stapel eigener Code?</summary>
-    HasOwnFrame: TAtlasNoSourceFlowHasOwnFrame;
+    function HasOwnFrame(const AFrames: TAtlasDebugFrames): Boolean;
     /// <summary>„Zurück zum eigenen Code“ weiter: oberster Rahmen fremd, eigener Code darunter und weniger als AMax
     /// Rückkehrschritte (AReturns)?</summary>
-    KeepsReturning: TAtlasNoSourceFlowKeepsReturning;
+    function KeepsReturning(const AFrames: TAtlasDebugFrames; AReturns, AMax: Integer): Boolean;
     /// <summary>Unit bzw. Modul von AFacts in der Liste AIgnored?</summary>
-    Ignored: TAtlasNoSourceFlowIgnored;
+    function Ignored(const AFacts: TAtlasNoSourceFacts; const AIgnored: string): Boolean;
     /// <summary>Name für „Nicht mehr anzeigen“: Unit, sonst Modul; '' ohne beide.</summary>
-    IgnoreName: TAtlasNoSourceFlowIgnoreName;
+    function IgnoreName(const AFacts: TAtlasNoSourceFacts): string;
     /// <summary>Gesuchte Datei für „Quelltext suchen“: Unit.pas, ohne Unit die Routine.</summary>
-    SourceName: TAtlasNoSourceFlowSourceName;
+    function SourceName(const AFacts: TAtlasNoSourceFacts): string;
     /// <summary>AValue, leer der Text AUnknown.</summary>
-    OrUnknown: TAtlasNoSourceFlowOrUnknown;
+    function OrUnknown(const AValue, AUnknown: string): string;
   end;
 
 implementation

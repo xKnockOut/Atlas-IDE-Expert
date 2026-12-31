@@ -41,7 +41,7 @@ uses
   System.Classes, // Inline-Funktion TCollection.GetCount (H2443)
   System.SysUtils,
   Atlas.Vcl.Controls.ListView,
-  Atlas.IDE.Debugger.Debug.Profiler,
+  Atlas.IDE.Debugger.Debug.Internals.Profiler,
   Atlas.IDE.Debugger.Debug.Hosting.ProfileFrame,
   Atlas.IDE.Debugger.Debug.Contract.Profiler;
 

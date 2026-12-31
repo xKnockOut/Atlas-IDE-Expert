@@ -1,9 +1,10 @@
 ﻿/// <summary>Fenster „Atlas-Lecks“ als Vertrag: Leckbericht, Verlauf, Zeilen, Befehl des Servers und Logik.</summary>
 /// <remarks>
 /// Fenster „Atlas-Lecks“ (#1875) als Vertrag für Logik und Hosting (#3093): Leckbericht einer Sitzung, Stand des
-/// letzten Laufs, Zeilen des Fensters, der Befehl des Servers und die Logik TAtlasDebugLeaksLogic. Gerechnet wird in
-/// Atlas.IDE.Debugger.Debug.LeakCapture, Atlas.IDE.Debugger.Debug.LeakView und Atlas.IDE.Debugger.Debug.LeakFlow;
-/// das Hosting erreicht sie über TAtlasDebugLeaksSlot (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+/// letzten Laufs, Zeilen des Fensters, der Befehl des Servers und die Logik IAtlasDebugLeaksLogic. Gerechnet wird in
+/// Atlas.IDE.Debugger.Debug.Internals.LeakCapture, Atlas.IDE.Debugger.Debug.Internals.LeakView und
+/// Atlas.IDE.Debugger.Debug.Internals.LeakFlow; das Hosting erreicht sie über TAtlasDebugLeaksSlot
+/// (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.Leaks;
 
 interface
@@ -81,81 +82,71 @@ type
     Group: TLeakGroup;
   end;
 
-  /// <summary>Text eines Pfads oder Namens zu einem Text.</summary>
-  TAtlasLeakTextOf = reference to function(const AText: string): string;
-  /// <summary>Text aus zwei Texten (Dateiname der Vorgeschichte, Statuszeile, Argumente des Befehls).</summary>
-  TAtlasLeakTextOfTwo = reference to function(const AFirst, ASecond: string): string;
-  /// <summary>Datei der Vorgeschichte aus Projekt, Ordner und Name; '' ohne Projekt.</summary>
-  TAtlasLeakHistoryPath = reference to function(const AProject, AFolder, AName: string): string;
   /// <summary>Erster Fenstertext mit einem Leckbericht; False ohne.</summary>
   TAtlasLeakFromTexts = reference to function(const ATexts: TArray<string>; out ACapture: TAtlasLeakCapture):
     Boolean;
-  /// <summary>Logdatei, wenn sie nach AStarted geschrieben wurde und einen Bericht enthält.</summary>
-  TAtlasLeakFromLog = reference to function(const AFileName, AText: string; AWritten, AStarted: TDateTime;
-    out ACapture: TAtlasLeakCapture): Boolean;
-  /// <summary>Logdatei mit Stapeln vor dem Meldungsfenster, sonst das Meldungsfenster, sonst die Logdatei.</summary>
-  TAtlasLeakChoose = reference to function(const ABox, ALog: TAtlasLeakCapture): TAtlasLeakCapture;
   /// <summary>Zeilen zum Bericht mit Vergleich zur Vorgeschichte.</summary>
   TAtlasLeakCompare = reference to function(const AReport: TLeakReport; const AHistory: TAtlasLeakHistory):
     TArray<TAtlasLeakEntry>;
   /// <summary>Neuer Stand nach einem Lauf: Zahlen aus dem Bericht, bekannte Namen bleiben.</summary>
   TAtlasLeakNextHistory = reference to function(const AReport: TLeakReport; const AHistory: TAtlasLeakHistory):
     TAtlasLeakHistory;
-  /// <summary>AName als bekannt markieren oder die Markierung aufheben.</summary>
-  TAtlasLeakMarkKnown = reference to function(const AHistory: TAtlasLeakHistory; const AName: string;
-    AKnown: Boolean): TAtlasLeakHistory;
-  /// <summary>Vorgeschichte als Text.</summary>
-  TAtlasLeakHistoryText = reference to function(const AHistory: TAtlasLeakHistory): string;
-  /// <summary>Vorgeschichte aus dem Text.</summary>
-  TAtlasLeakHistoryOfText = reference to function(const AText: string): TAtlasLeakHistory;
-  /// <summary>Was ein Doppelklick auf die Zeile öffnet.</summary>
-  TAtlasLeakOpenOf = reference to function(const ARow: TAtlasLeakRow): TAtlasLeakOpen;
-  /// <summary>Rahmen der Erzeugungsstelle einer Gruppe.</summary>
-  TAtlasLeakSiteOf = reference to function(const ARow: TAtlasLeakRow): TLeakFrame;
-  /// <summary>Gibt es eine Stelle zum Springen?</summary>
-  TAtlasLeakCanOpen = reference to function(const ARow: TAtlasLeakRow): Boolean;
-  /// <summary>Datei unter AFiles mit demselben Namen wie AFileName; '' ohne.</summary>
-  TAtlasLeakFileNamed = reference to function(const AFiles: TArray<string>; const AFileName: string): string;
   /// <summary>Vorgeschichte für den Vergleich; ohne Vergleich gilt jeder Name als bisher unbekannt.</summary>
   TAtlasLeakCompared = reference to function(const AHistory: TAtlasLeakHistory; ACompare: Boolean):
     TAtlasLeakHistory;
-  /// <summary>„bekannt“ der Einträge nach AHistory.</summary>
-  TAtlasLeakApplyKnown = reference to procedure(var AEntries: TArray<TAtlasLeakEntry>;
-    const AHistory: TAtlasLeakHistory);
-  /// <summary>Kandidaten aus der Antwort des Servers; leer bei unlesbarer Antwort.</summary>
-  TAtlasLeakPlacesOf = reference to function(const AJson: string): TArray<TAtlasLeakPlace>;
   /// <summary>Zeilen des Fensters in der Reihenfolge der Einträge.</summary>
   TAtlasLeakRows = reference to function(const AEntries: TArray<TAtlasLeakEntry>;
     const APlaces: TArray<TAtlasLeakPlace>; const AGroups: TArray<TLeakGroup>; AHideKnown: Boolean):
     TArray<TAtlasLeakRow>;
 
   /// <summary>Logik des Fensters „Atlas-Lecks“ für das Hosting.</summary>
-  TAtlasDebugLeaksLogic = record
+  IAtlasDebugLeaksLogic = interface
+    ['{D793B986-2EAF-4410-B09B-A720E84B2478}']
     /// <summary>Logdatei von FastMM4/FastMM5 zur EXE.</summary>
-    LogFileOf: TAtlasLeakTextOf;
-    FromWindowTexts: TAtlasLeakFromTexts;
-    FromLogFile: TAtlasLeakFromLog;
-    Choose: TAtlasLeakChoose;
-    Compare: TAtlasLeakCompare;
-    NextHistory: TAtlasLeakNextHistory;
-    MarkKnown: TAtlasLeakMarkKnown;
-    HistoryToText: TAtlasLeakHistoryText;
-    HistoryFromText: TAtlasLeakHistoryOfText;
+    function LogFileOf(const AText: string): string;
+    /// <summary>Erster Text mit einem Leckbericht; False ohne.</summary>
+    function FromWindowTexts(const ATexts: TArray<string>; out ACapture: TAtlasLeakCapture): Boolean;
+    /// <summary>Logdatei, wenn sie nach AStarted geschrieben wurde und einen Bericht enthält.</summary>
+    function FromLogFile(const AFileName, AText: string; AWritten, AStarted: TDateTime;
+      out ACapture: TAtlasLeakCapture): Boolean;
+    /// <summary>Logdatei mit Stapeln vor dem Meldungsfenster, sonst das Meldungsfenster, sonst die Logdatei.</summary>
+    function Choose(const ABox, ALog: TAtlasLeakCapture): TAtlasLeakCapture;
+    /// <summary>Zeilen zu AReport mit Vergleich zu AHistory, in der Reihenfolge des Berichts.</summary>
+    function Compare(const AReport: TLeakReport; const AHistory: TAtlasLeakHistory): TArray<TAtlasLeakEntry>;
+    /// <summary>Neuer Stand nach einem Lauf: Zahlen aus AReport, bekannte Namen bleiben.</summary>
+    function NextHistory(const AReport: TLeakReport; const AHistory: TAtlasLeakHistory): TAtlasLeakHistory;
+    /// <summary>AName als bekannt markieren oder die Markierung aufheben.</summary>
+    function MarkKnown(const AHistory: TAtlasLeakHistory; const AName: string; AKnown: Boolean): TAtlasLeakHistory;
+    /// <summary>Vorgeschichte als Text.</summary>
+    function HistoryToText(const AHistory: TAtlasLeakHistory): string;
+    /// <summary>Vorgeschichte aus dem Text.</summary>
+    function HistoryFromText(const AText: string): TAtlasLeakHistory;
     /// <summary>Dateiname des Stands je Konfiguration und Plattform (ohne Ordner).</summary>
-    HistoryFileName: TAtlasLeakTextOfTwo;
-    HistoryPath: TAtlasLeakHistoryPath;
-    OpenOf: TAtlasLeakOpenOf;
-    SiteOf: TAtlasLeakSiteOf;
-    FileNamed: TAtlasLeakFileNamed;
-    Compared: TAtlasLeakCompared;
-    ApplyKnown: TAtlasLeakApplyKnown;
+    function HistoryFileName(const AFirst, ASecond: string): string;
+    /// <summary>Datei der Vorgeschichte aus Projekt, Ordner und Name; '' ohne Projekt.</summary>
+    function HistoryPath(const AProject, AFolder, AName: string): string;
+    /// <summary>Was ein Doppelklick auf die Zeile öffnet.</summary>
+    function OpenOf(const ARow: TAtlasLeakRow): TAtlasLeakOpen;
+    /// <summary>Rahmen der Erzeugungsstelle einer Gruppe.</summary>
+    function SiteOf(const ARow: TAtlasLeakRow): TLeakFrame;
+    /// <summary>Datei unter AFiles mit demselben Namen wie AFileName; '' ohne.</summary>
+    function FileNamed(const AFiles: TArray<string>; const AFileName: string): string;
+    /// <summary>Vorgeschichte für den Vergleich: ohne Vergleich (ACompare False) gilt jeder Name als bisher
+    /// unbekannt, „bekannt“ bleibt.</summary>
+    function Compared(const AHistory: TAtlasLeakHistory; ACompare: Boolean): TAtlasLeakHistory;
+    /// <summary>„bekannt“ der Einträge nach AHistory.</summary>
+    procedure ApplyKnown(var AEntries: TArray<TAtlasLeakEntry>; const AHistory: TAtlasLeakHistory);
     /// <summary>Statuszeile: Zusammenfassung, dahinter ein Hinweis.</summary>
-    StatusWith: TAtlasLeakTextOfTwo;
+    function StatusWith(const AFirst, ASecond: string): string;
     /// <summary>Argumente für cAtlasLeakCandidatesCommand aus Projekt und Text des Berichts.</summary>
-    CandidateArguments: TAtlasLeakTextOfTwo;
-    PlacesFromJson: TAtlasLeakPlacesOf;
-    Rows: TAtlasLeakRows;
-    CanOpen: TAtlasLeakCanOpen;
+    function CandidateArguments(const AFirst, ASecond: string): string;
+    /// <summary>Kandidaten aus der Antwort des Servers; leer bei unlesbarer Antwort.</summary>
+    function PlacesFromJson(const AJson: string): TArray<TAtlasLeakPlace>;
+    /// <summary>Zeilen des Fensters in der Reihenfolge der Einträge.</summary>
+    function Rows(const AEntries: TArray<TAtlasLeakEntry>; const APlaces: TArray<TAtlasLeakPlace>;
+      const AGroups: TArray<TLeakGroup>; AHideKnown: Boolean): TArray<TAtlasLeakRow>;
+    /// <summary>Gibt es eine Stelle zum Springen?</summary>
+    function CanOpen(const ARow: TAtlasLeakRow): Boolean;
   end;
 
 implementation

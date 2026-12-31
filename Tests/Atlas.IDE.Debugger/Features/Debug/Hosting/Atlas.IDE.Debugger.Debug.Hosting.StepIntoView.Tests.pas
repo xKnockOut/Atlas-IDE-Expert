@@ -28,7 +28,7 @@ uses
   System.SysUtils,
   System.Types,
   Atlas.Plugin.Style.Palette,
-  Atlas.IDE.Debugger.Debug.StepInto,
+  Atlas.IDE.Debugger.Debug.Internals.StepInto,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Debugger.Debug.Hosting.StepIntoView,
   Atlas.IDE.Debugger.Debug.Contract.StepInto;

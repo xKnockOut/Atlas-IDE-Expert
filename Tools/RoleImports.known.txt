@@ -100,8 +100,6 @@ Atlas.IDE.Build.Shell.Tasks -> Atlas.IDE.Build.Tasks.Texts
 Atlas.IDE.Build.Shell.Tasks -> Atlas.IDE.Build.Tasks.Trust
 Atlas.IDE.Build.Shell.UnitSources -> Atlas.IDE.Build.UnitSources.View
 Atlas.IDE.Build.Shell.VersionInfo -> Atlas.IDE.Build.VersionInfo.View
-Atlas.IDE.Debugger.Shell.SettingsParts -> Atlas.IDE.Debugger.Debug.Settings
-Atlas.IDE.Debugger.Shell.SettingsSection -> Atlas.IDE.Debugger.Debug.EventLog
 Atlas.IDE.Editor.Shell.Commands.BlockFolds -> Atlas.IDE.Editor.Folds.Blocks
 Atlas.IDE.Editor.Shell.Commands.BlockFolds -> Atlas.IDE.Editor.Folds.Texts
 Atlas.IDE.Editor.Shell.Commands.ClientCommands -> Atlas.IDE.Editor.Refactoring.AnonymousMethodAction

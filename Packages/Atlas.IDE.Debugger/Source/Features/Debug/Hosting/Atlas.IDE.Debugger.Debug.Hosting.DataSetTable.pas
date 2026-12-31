@@ -3,7 +3,7 @@
 /// <remarks>
 /// Datenmenge als Tabelle (#3024) in der IDE: Knopf „Tabelle …“ im Fenster
 /// „Auswerten“ öffnet TAtlasDebugDataSetForm für den gewählten Ausdruck.
-/// - Lesen: Probe und Seiten über den Kern (Atlas.IDE.Debugger.Debug.DataSetTable) mit
+/// - Lesen: Probe und Seiten über den Kern (Atlas.IDE.Debugger.Debug.Internals.DataSetTable) mit
 ///   den Auswertungen von TAtlasIdeDebugEvaluator; je Takt ein Schritt
 ///   (eine Zeile bzw. ein Block der Hilfs-Unit), die IDE bleibt bedienbar.
 /// - Standardmäßig nur anzeigen: Ohne die Unit Atlas.Debug.DataSets im Programm

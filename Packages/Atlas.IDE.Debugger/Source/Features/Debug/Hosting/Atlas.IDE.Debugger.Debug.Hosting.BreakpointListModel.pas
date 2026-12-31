@@ -6,7 +6,7 @@
 ///
 /// - TAtlasBreakpointRow: ein Quelltext-Haltepunkt, wie ihn die IDE-Schicht aus
 ///   IOTADebuggerServices liest, ergänzt um Methode, Trefferzahl dieser
-///   Sitzung, Etiketten (Atlas.IDE.Debugger.Debug.BreakpointTags), „greift nicht“
+///   Sitzung, Etiketten (Atlas.IDE.Debugger.Debug.Internals.BreakpointTags), „greift nicht“
 ///   (#577) und Satz (#586).
 /// - TAtlasBreakpointView.Filter: Suchtext und Filterchips. Der Suchtext wird
 ///   an Leerzeichen geteilt; jedes Wort muss im Dateinamen, in der Methode, in

@@ -6,7 +6,7 @@
 ///   wertet „Pointer(@FKunde.FSumme)“, „SizeOf(FKunde.FSumme)“ und
 ///   „SizeOf(Pointer)“ aus und legt mit IOTADebuggerServices.NewAddressBreakpoint
 ///   einen Datenhaltepunkt (Schreiben) an. Plan und Grenzen kommen aus dem Kern
-///   (Atlas.IDE.Debugger.Debug.DataBreakpoint): vier Plätze, 4 Byte unter Win32, 8 unter
+///   (Atlas.IDE.Debugger.Debug.Internals.DataBreakpoint): vier Plätze, 4 Byte unter Win32, 8 unter
 ///   Win64, ausgerichtet. Ist das Feld größer, fragt Atlas, ob nur der erste Teil
 ///   überwacht werden soll; bei Strings überwacht der Platz den Zeiger.
 /// - Belegte Plätze zählt Atlas selbst: aktive Adresshaltepunkte der IDE, die

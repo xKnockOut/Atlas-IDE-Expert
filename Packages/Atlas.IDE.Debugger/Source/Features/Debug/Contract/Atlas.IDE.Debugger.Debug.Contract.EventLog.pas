@@ -1,8 +1,8 @@
 ﻿/// <summary>Vertrag des Ereignisprotokolls: Einträge, Filter, Farben, Sprungziele, IAtlasEventLog und Logik.</summary>
 /// <remarks>
 /// Vertrag des Ereignisprotokolls (#580) für das Hosting (#3093): Einträge, Filter, Farben, Sprungziele,
-/// IAtlasEventLog (umgesetzt in TAtlasEventLog, Atlas.IDE.Debugger.Debug.EventLog) und die Logik
-/// TAtlasDebugEventLogLogic.</remarks>
+/// IAtlasEventLog (umgesetzt in TAtlasEventLog, Atlas.IDE.Debugger.Debug.Internals.EventLog) und die Logik
+/// IAtlasDebugEventLogLogic.</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.EventLog;
 
 interface
@@ -108,97 +108,47 @@ type
     property Items[AIndex: Integer]: TAtlasEventEntry read GetItem; default;
   end;
 
-  /// <summary>Neues, leeres Protokoll mit der Vorgabe für das Limit.</summary>
-  TAtlasEventLogFactory = reference to function: IAtlasEventLog;
-
-  /// <summary>Art einer Zeile aus dem Ereignisprotokoll der IDE; AText ohne Präfix und angehängten Prozess,
-  /// AThread die Thread-Kennung ('' ohne).</summary>
-  TAtlasEventLogClassify = reference to function(const ALine: string; out AText, AThread: string): TAtlasEventKind;
-
-  /// <summary>Liest "Muster=Farbe; …"; Farbe "#RRGGBB" oder red/rot, yellow/gelb, green/grün, blue/blau, orange,
-  /// gray/grau. Ungültige Einträge fallen weg.</summary>
-  TAtlasEventColorsParse = reference to function(const AText: string): TAtlasEventColors;
-
-  /// <summary>Farbe des ersten Musters, das in AText vorkommt (Groß-/Kleinschreibung egal).</summary>
-  TAtlasEventColorsTryColorOf = reference to function(const AColors: TAtlasEventColors; const AText: string;
-    out AColor: Cardinal): Boolean;
-
-  /// <summary>Zeit relativ zum Start, z. B. "0:12.345" bzw. "1:02:03.004".</summary>
-  TAtlasEventEntryTimeText = reference to function(const AEntry: TAtlasEventEntry): string;
-
-  /// <summary>Lässt sich der Ausdruck übersetzen? Ohne Ausdruck immer True.</summary>
-  TAtlasEventFilterValid = reference to function(const AFilter: TAtlasEventFilter): Boolean;
-
-  /// <summary>Erstes Sprungziel in AText; Datei mit Zeile vor Symbol.</summary>
-  TAtlasEventJumpFind = reference to function(const AText: string): TAtlasEventJump;
-
-  /// <summary>Module, Threads und Prozess meldet der Notifier (AWatching); aus dem Fenster dann nicht.</summary>
-  TAtlasEventLogFlowSkipFromWindow = reference to function(AWatching: Boolean; AKind: TAtlasEventKind): Boolean;
-
-  /// <summary>Symbol zu ASymbol ("Unit.Routine", "Klasse.Methode") unter ACandidates: gleicher Name mit Datei;
-  /// passt der ganze Name am Ende, gewinnt der letzte solche, sonst der erste.</summary>
-  TAtlasEventLogFlowFindSymbol = reference to function(const ACandidates: TArray<TAtlasSymbol>; const ASymbol: string;
-    out AFound: TAtlasSymbol): Boolean;
-
-  /// <summary>Kurzname, nach dem der Server gefragt wird: alles nach dem letzten Punkt.</summary>
-  TAtlasEventLogFlowSymbolName = reference to function(const ASymbol: string): string;
-
-  /// <summary>Millisekunden seit AStartTick; 0 ohne Start.</summary>
-  TAtlasEventLogFlowElapsed = reference to function(AStartTick, ANow: UInt64): Int64;
-
-  /// <summary>Vorschlag beim Speichern: Projektname ohne Endung, dann „-events.txt“.</summary>
-  TAtlasEventLogFlowSaveName = reference to function(const AProject: string): string;
-
-  /// <summary>Nächster Schritt für das Fenster: ADirty = Einträge noch nicht gezeigt, AHasFrame = Fenster angelegt,
-  /// AVisible = zu sehen, ARunning = Sitzung oder ein Leser läuft noch.</summary>
-  TAtlasEventLogFlowRefreshStep = reference to function(ADirty, AHasFrame, AVisible,
-    ARunning: Boolean): TAtlasEventLogRefresh;
-
-  /// <summary>Braucht es einen neuen Zusammenführer für das Präfix APrefix?</summary>
-  TAtlasEventLogFlowNeedsMerger = reference to function(const AMerger: IAtlasLogpointMerger;
-    const APrefix: string): Boolean;
-
-  /// <summary>Zeile AText der Art AKind an AMerger geben; nur Haltepunktzeilen, außer eine Meldung wartet auf
-  /// ihren Wert. Bei Merged steht der Logpunkt in AOutput.</summary>
-  TAtlasEventLogFlowLogpointStep = reference to function(const AMerger: IAtlasLogpointMerger; AKind: TAtlasEventKind;
-    const AText: string; out AOutput: string): TAtlasLogpointStep;
-
   /// <summary>Logik des Ereignisprotokolls für das Hosting.</summary>
-  TAtlasDebugEventLogLogic = record
+  IAtlasDebugEventLogLogic = interface
+    ['{4F704F9B-7A79-4DD9-A5A3-2CFC071F7212}']
     /// <summary>Neues Protokoll (TAtlasEventLog).</summary>
-    NewEventLog: TAtlasEventLogFactory;
+    function NewEventLog: IAtlasEventLog;
     /// <summary>Art einer Zeile aus dem Ereignisprotokoll der IDE; AText ohne Präfix und angehängten Prozess,
     /// AThread die Thread-Kennung ('' ohne).</summary>
-    EventClassify: TAtlasEventLogClassify;
+    function EventClassify(const ALine: string; out AText, AThread: string): TAtlasEventKind;
     /// <summary>Liest "Muster=Farbe; …"; Farbe "#RRGGBB" oder red/rot, yellow/gelb, green/grün, blue/blau, orange,
     /// gray/grau. Ungültige Einträge fallen weg.</summary>
-    EventColorsParse: TAtlasEventColorsParse;
+    function EventColorsParse(const AText: string): TAtlasEventColors;
+    /// <summary>Einheitliche Schreibweise ("Muster=#RRGGBB; …"); Ungültiges fällt weg.</summary>
+    function EventColorsNormalize(const AText: string): string;
     /// <summary>Farbe des ersten Musters, das in AText vorkommt (Groß-/Kleinschreibung egal).</summary>
-    EventColorOf: TAtlasEventColorsTryColorOf;
+    function EventColorOf(const AColors: TAtlasEventColors; const AText: string; out AColor: Cardinal): Boolean;
     /// <summary>Zeit relativ zum Start, z. B. "0:12.345" bzw. "1:02:03.004".</summary>
-    EventTimeText: TAtlasEventEntryTimeText;
+    function EventTimeText(const AEntry: TAtlasEventEntry): string;
     /// <summary>Lässt sich der Ausdruck übersetzen? Ohne Ausdruck immer True.</summary>
-    EventFilterValid: TAtlasEventFilterValid;
+    function EventFilterValid(const AFilter: TAtlasEventFilter): Boolean;
     /// <summary>Erstes Sprungziel in AText; Datei mit Zeile vor Symbol.</summary>
-    EventJumpFind: TAtlasEventJumpFind;
+    function EventJumpFind(const AText: string): TAtlasEventJump;
     /// <summary>Module, Threads und Prozess meldet der Notifier (AWatching); aus dem Fenster dann nicht.</summary>
-    EventSkipFromWindow: TAtlasEventLogFlowSkipFromWindow;
+    function EventSkipFromWindow(AWatching: Boolean; AKind: TAtlasEventKind): Boolean;
     /// <summary>Symbol zu ASymbol ("Unit.Routine", "Klasse.Methode") unter ACandidates: gleicher Name mit Datei;
     /// passt der ganze Name am Ende, gewinnt der letzte solche, sonst der erste.</summary>
-    EventFindSymbol: TAtlasEventLogFlowFindSymbol;
+    function EventFindSymbol(const ACandidates: TArray<TAtlasSymbol>; const ASymbol: string;
+      out AFound: TAtlasSymbol): Boolean;
     /// <summary>Kurzname, nach dem der Server gefragt wird: alles nach dem letzten Punkt.</summary>
-    EventSymbolName: TAtlasEventLogFlowSymbolName;
+    function EventSymbolName(const ASymbol: string): string;
     /// <summary>Millisekunden seit AStartTick; 0 ohne Start.</summary>
-    EventElapsed: TAtlasEventLogFlowElapsed;
+    function EventElapsed(AStartTick, ANow: UInt64): Int64;
     /// <summary>Vorschlag beim Speichern: Projektname ohne Endung, dann „-events.txt“.</summary>
-    EventSaveName: TAtlasEventLogFlowSaveName;
+    function EventSaveName(const AProject: string): string;
     /// <summary>Nächster Schritt für das Fenster nach einem Takt des Zeitgebers.</summary>
-    EventRefreshStep: TAtlasEventLogFlowRefreshStep;
+    function EventRefreshStep(ADirty, AHasFrame, AVisible, ARunning: Boolean): TAtlasEventLogRefresh;
     /// <summary>Braucht es einen neuen Zusammenführer für das Präfix APrefix?</summary>
-    EventNeedsMerger: TAtlasEventLogFlowNeedsMerger;
+    function EventNeedsMerger(const AMerger: IAtlasLogpointMerger; const APrefix: string): Boolean;
     /// <summary>Zeile AText der Art AKind an AMerger geben; nur Haltepunktzeilen, außer eine Meldung wartet auf
     /// ihren Wert. Bei Merged steht der Logpunkt in AOutput.</summary>
-    EventLogpointStep: TAtlasEventLogFlowLogpointStep;
+    function EventLogpointStep(const AMerger: IAtlasLogpointMerger; AKind: TAtlasEventKind; const AText: string;
+      out AOutput: string): TAtlasLogpointStep;
   end;
 
 implementation

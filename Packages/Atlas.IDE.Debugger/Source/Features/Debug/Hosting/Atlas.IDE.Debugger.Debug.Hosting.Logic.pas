@@ -1,10 +1,11 @@
 ﻿/// <summary>Zugang des Hostings zur Logik des Debuggers über Plätze je Bereich.</summary>
 /// <remarks>
-/// Zugang des Hostings zur Logik des Debuggers (#3093): Hosting (VCL- und IDE-Code) ruft die Root des Features nie
-/// direkt auf. Jeder Bereich beschreibt die Logik, die seine Fenster und IDE-Teile brauchen, als Record mit
-/// Methodenreferenzen bzw. Fabriken für Interfaces in seinem Contract (Atlas.IDE.Debugger.Debug.Contract.*); die
-/// Composition des Bereichs (Atlas.IDE.Debugger.Debug.Composition.*) füllt ihn mit der Root-Implementierung und legt
-/// ihn hier ab, die Shell ruft sie beim Anmelden des Moduls und nimmt ihn beim Abmelden zurück (Regel 3).
+/// Zugang des Hostings zur Logik des Debuggers (#3093): Hosting (VCL- und IDE-Code) ruft Providers und Internals des
+/// Features nie direkt auf. Jeder Bereich beschreibt die Logik, die seine Fenster und IDE-Teile brauchen, als Interface
+/// in seinem Contract (Atlas.IDE.Debugger.Debug.Contract.*), eine Klasse in
+/// Atlas.IDE.Debugger.Debug.Providers.&lt;Bereich&gt; setzt es um. Die Composition
+/// (Atlas.IDE.Debugger.Debug.Composition) erzeugt sie und legt sie hier ab, die Shell ruft sie beim Anmelden des Moduls
+/// und nimmt sie beim Abmelden zurück (Regel 3).
 /// Jede Ausprägung TAtlasDebugLogic&lt;T&gt; hat ihren eigenen Platz. Nur im Hauptthread setzen.
 /// Jeder Bereich benennt seine Ausprägung hier (TAtlasDebug&lt;Bereich&gt;Slot); nur über diesen Namen zugreifen: Free
 /// Pascal legt sonst je Unit eine eigene Ausprägung mit eigenen Klassenvariablen an. Die Plätze der Werte und
@@ -17,8 +18,8 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.CallStack;
 
 type
-  /// <summary>Platz für die Logik eines Bereichs: T ist der Record aus seinem Contract.</summary>
-  TAtlasDebugLogic<T: record> = class
+  /// <summary>Platz für die Logik eines Bereichs: T ist der Vertrag aus seinem Contract.</summary>
+  TAtlasDebugLogic<T> = class
   private class var
     FLogic: T;
     FSet: Boolean;
@@ -34,22 +35,7 @@ type
   end;
 
   /// <summary>Logik des Aufrufstapels.</summary>
-  TAtlasDebugCallStackSlot = TAtlasDebugLogic<TAtlasDebugCallStackLogic>;
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+  TAtlasDebugCallStackSlot = TAtlasDebugLogic<IAtlasDebugCallStackLogic>;
 
 implementation
 

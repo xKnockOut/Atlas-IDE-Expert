@@ -2,8 +2,8 @@
 /// Logik.</summary>
 /// <remarks>
 /// Werteverlauf aus Logpunkten (#2552) als Vertrag zwischen Logik und Hosting (#3093): Treffer, Kennzahlen,
-/// IAtlasValueSeries und IAtlasValueSeriesSet. Umgesetzt in Atlas.IDE.Debugger.Debug.ValueSeries; das Hosting erreicht
-/// diese Logik über TAtlasDebugValueSeriesLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+/// IAtlasValueSeries und IAtlasValueSeriesSet. Umgesetzt in Atlas.IDE.Debugger.Debug.Internals.ValueSeries; das Hosting
+/// erreicht diese Logik über IAtlasDebugValueSeriesLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.ValueSeries;
 
 interface
@@ -93,27 +93,22 @@ type
     property Items[AIndex: Integer]: IAtlasValueSeries read GetItem; default;
   end;
 
-  /// <summary>Zeile ALine des Ereignisprotokolls ohne Präfix APrefix und ohne Ort; APlace ist der Ort ('' ohne).
-  /// </summary>
-  TAtlasValueSplit = reference to function(const ALine, APrefix: string; out AMessage, APlace: string): Boolean;
-  /// <summary>Hat die Vorlage ATemplate (Text des Logpunkts) genau einen Platzhalter?</summary>
-  TAtlasValueCanRecord = reference to function(const ATemplate: string): Boolean;
-  /// <summary>Treffer aus der Zeile AMessage (ohne Präfix und Ort) zur Vorlage ATemplate (Text des Logpunkts); ohne
-  /// Zahl eine Lücke. False, wenn die Zeile nicht zur Vorlage passt.</summary>
-  TAtlasValuePointOf = reference to function(const ATemplate, AMessage: string; AAtMs: Int64;
-    const AThread, ALine: string; out APoint: TAtlasValuePoint): Boolean;
-  /// <summary>Kurzer Text eines Werts: ganze Zahlen ohne Nachkommastellen, sonst bis zu 4 Stellen.</summary>
-  TAtlasValueTextOf = reference to function(AValue: Double; const AFormat: TFormatSettings): string;
-  /// <summary>Neue, leere Reihen.</summary>
-  TAtlasValueSeriesSetFactory = reference to function: IAtlasValueSeriesSet;
-
   /// <summary>Logik des Werteverlaufs für das Hosting.</summary>
-  TAtlasDebugValueSeriesLogic = record
-    Split: TAtlasValueSplit;
-    CanRecord: TAtlasValueCanRecord;
-    PointOf: TAtlasValuePointOf;
-    ValueText: TAtlasValueTextOf;
-    NewSeriesSet: TAtlasValueSeriesSetFactory;
+  IAtlasDebugValueSeriesLogic = interface
+    ['{8E857BAF-A601-4253-8E26-DBE9D0B932BE}']
+    /// <summary>Zeile ALine des Ereignisprotokolls ohne Präfix APrefix und ohne Ort; APlace ist der Ort ('' ohne).
+    /// </summary>
+    function Split(const ALine, APrefix: string; out AMessage, APlace: string): Boolean;
+    /// <summary>Hat die Vorlage ATemplate (Text des Logpunkts) genau einen Platzhalter?</summary>
+    function CanRecord(const ATemplate: string): Boolean;
+    /// <summary>Treffer aus der Zeile AMessage (ohne Präfix und Ort) zur Vorlage ATemplate (Text des Logpunkts); ohne
+    /// Zahl eine Lücke. False, wenn die Zeile nicht zur Vorlage passt.</summary>
+    function PointOf(const ATemplate, AMessage: string; AAtMs: Int64; const AThread, ALine: string;
+      out APoint: TAtlasValuePoint): Boolean;
+    /// <summary>Kurzer Text eines Werts: ganze Zahlen ohne Nachkommastellen, sonst bis zu 4 Stellen.</summary>
+    function ValueText(AValue: Double; const AFormat: TFormatSettings): string;
+    /// <summary>Neue, leere Reihen.</summary>
+    function NewSeriesSet: IAtlasValueSeriesSet;
   end;
 
 implementation

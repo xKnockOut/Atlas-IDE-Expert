@@ -37,7 +37,7 @@ implementation
 uses
   System.Types,
   Atlas.Plugin.KnownErrors.Contract,
-  Atlas.IDE.Debugger.Debug.ExceptionBanner,
+  Atlas.IDE.Debugger.Debug.Internals.ExceptionBanner,
   Atlas.IDE.Debugger.Debug.Hosting.ExceptionBarLayout;
 
 /// <summary>Jede Beschriftung 50 Pixel breit.</summary>

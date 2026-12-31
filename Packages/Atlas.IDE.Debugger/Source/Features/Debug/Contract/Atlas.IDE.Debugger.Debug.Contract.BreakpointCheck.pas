@@ -1,6 +1,6 @@
 ﻿/// <summary>Haltepunkte, die nicht greifen werden, als Datentypen und Logik für das Hosting (#577, #3093).</summary>
-/// <remarks>Die Prüfung rechnet Atlas.IDE.Debugger.Debug.BreakpointCheck; das Hosting erreicht sie über
-/// TAtlasBreakpointCheckLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+/// <remarks>Die Prüfung rechnet Atlas.IDE.Debugger.Debug.Internals.BreakpointCheck; das Hosting erreicht sie über
+/// IAtlasBreakpointCheckLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.BreakpointCheck;
 
 interface
@@ -44,28 +44,23 @@ type
 
   TAtlasBreakpointProblems = TArray<TAtlasBreakpointProblem>;
 
-  /// <summary>Antwort des Servers lesen; False bei fremdem Format.</summary>
-  TAtlasBreakpointReadAnswer = reference to function(AJson: TJSONValue; const ASpots: TAtlasBreakpointSpots;
-    out AProblems: TAtlasBreakpointProblems): Boolean;
-  /// <summary>Gehört AFileName sicher nicht zum gestarteten Projekt?</summary>
-  TAtlasBreakpointNotInProject = reference to function(const AFileName, ALaunchFolder: string; AInLaunched,
-    AInOther: Boolean): Boolean;
-
   /// <summary>Logik der Prüfung für das Hosting (Composition füllt sie mit
-  /// Atlas.IDE.Debugger.Debug.BreakpointCheck).</summary>
-  TAtlasBreakpointCheckLogic = record
+  /// Atlas.IDE.Debugger.Debug.Internals.BreakpointCheck).</summary>
+  IAtlasBreakpointCheckLogic = interface
+    ['{AEAD5F44-74E8-4546-B114-52EB46CD52EB}']
     /// <summary>JSON-Argumente für cAtlasBreakpointCheckCommand.</summary>
-    Arguments: TFunc<TAtlasBreakpointSpots, string>;
+    function Arguments(AValue: TAtlasBreakpointSpots): string;
     /// <summary>Antwort lesen.</summary>
-    ReadAnswer: TAtlasBreakpointReadAnswer;
+    function ReadAnswer(AJson: TJSONValue; const ASpots: TAtlasBreakpointSpots;
+      out AProblems: TAtlasBreakpointProblems): Boolean;
     /// <summary>Nicht im gestarteten Projekt?</summary>
-    NotInProject: TAtlasBreakpointNotInProject;
+    function NotInProject(const AFileName, ALaunchFolder: string; AInLaunched, AInOther: Boolean): Boolean;
     /// <summary>Problem für einen Haltepunkt außerhalb des Projekts.</summary>
-    NotInProjectProblem: TFunc<TAtlasBreakpointSpot, TAtlasBreakpointProblem>;
+    function NotInProjectProblem(AValue: TAtlasBreakpointSpot): TAtlasBreakpointProblem;
     /// <summary>Nach Datei und Zeile sortiert, je Stelle das erste Problem.</summary>
-    Sorted: TFunc<TAtlasBreakpointProblems, TAtlasBreakpointProblems>;
+    function Sorted(AValue: TAtlasBreakpointProblems): TAtlasBreakpointProblems;
     /// <summary>Anzahl verschiebbarer Probleme.</summary>
-    Movable: TFunc<TAtlasBreakpointProblems, Integer>;
+    function Movable(AValue: TAtlasBreakpointProblems): Integer;
   end;
 
 implementation

@@ -3,7 +3,7 @@
 /// <remarks>
 /// Bis hier ausführen (#851) im Debugger der IDE; die Spalte mit ▶ im Rand
 /// zeichnet Atlas.IDE.Debugger.Debug.Hosting.RunToColumn, die Regeln stehen in
-/// Atlas.IDE.Debugger.Debug.RunTo.
+/// Atlas.IDE.Debugger.Debug.Internals.RunTo.
 /// - Bis hier: Haltepunkt an der Zeile (vorhandener wird eingeschaltet, sonst
 ///   ein neuer angelegt), dann Weiter (ormRun). Beim nächsten Halt oder am
 ///   Ende der Sitzung setzt Atlas alles zurück, gleich wo das Programm hält.
