@@ -65,6 +65,7 @@ uses
   System.StrUtils,
   System.SysUtils,
   Atlas.Common.Configuration.Contract,
+  Atlas.Common.Configuration.Files,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Text.LogMarks;
 
