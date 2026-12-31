@@ -25,7 +25,7 @@
 ///   ausgeblendet). Unbekannte und doppelte Spalten entfallen, fehlende kommen
 ///   hinten mit ihrer Vorgabe dazu.
 /// Zeilen zählen ab 1 (wie im Editor).</remarks>
-unit Atlas.IDE.Debugger.Debug.Hosting.BreakpointListModel;
+unit Atlas.IDE.Debugger.Debug.Hosting.BreakpointColumns;
 
 interface
 

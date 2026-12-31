@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.BreakpointListModel.Tests;
+﻿unit Atlas.IDE.Debugger.Debug.Hosting.BreakpointColumns.Tests;
 
 // Tests des Haltepunktfensters ohne IDE (#863): Suche über Datei, Methode,
 // Bedingung und Etikett, Filterchips, Gruppierung nach Etikett, Datei und
@@ -8,7 +8,7 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Atlas.IDE.Debugger.Debug.Hosting.BreakpointListModel;
+  Atlas.IDE.Debugger.Debug.Hosting.BreakpointColumns;
 
 type
   [TestFixture]

@@ -1,14 +1,12 @@
 ﻿/// <summary>Haltepunkt nur für ein bestimmtes Objekt, Kern ohne IDE: Bedingungen bauen und lesen.</summary>
 /// <remarks>
 /// Haltepunkt nur für ein bestimmtes Objekt (#857), Kern ohne IDE:
-/// - Adressbedingung „Pointer(Self) = Pointer($0A3F1C20)“ (für den
-///   Win64-Debugger wahlweise „NativeUInt(Self) = $0A3F1C20“) bzw.
-///   Feldbedingung „Nr = 4711“ an eine vorhandene Bedingung mit „and“ hängen.
+/// - Adressbedingung „Pointer(Self) = Pointer($0A3F1C20)“ bzw. Feldbedingung
+///   „Nr = 4711“ an eine vorhandene Bedingung mit „and“ hängen.
 ///   Die vorhandene Bedingung bleibt erhalten; jeder Teil steht in Klammern,
 ///   sobald er mit einem anderen verknüpft ist.
-/// - Adressbedingungen erkennen, entfernen und durch eine Feldbedingung
+/// - Adressbedingungen erkennen (auch „NativeUInt(Self) = $0A3F1C20“), entfernen und durch eine Feldbedingung
 ///   ersetzen (Adressen gelten nur in einer Sitzung).
-/// - Anzeige: Adressteile durch das Etikett des Objekts ersetzen.
 /// - Auswahl der Felder von Self für „Nur wenn …“: einfache Werte aus dem
 ///   Ergebnis von „Self“, keine Zeiger (die gelten auch nur in einer Sitzung).
 /// - Hat die Routine an einer Zeile ein Self? Textprüfung am Kopf der
@@ -24,12 +22,7 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.InstanceBreakpoint;
 
 type
-  /// <summary>Etikett eines Objekts (#839) zu seiner Adresse.</summary>
-  TAtlasObjectLabel = record
-    Address: UInt64;
-    Caption: string;
-  end;
-
+  /// <summary>Bedingungen eines Haltepunkts für ein Objekt bauen und lesen; hält keinen Zustand.</summary>
   TAtlasInstanceBreakpoint = class
   public const
     /// <summary>Ausdruck für die Adresse des aktuellen Objekts.</summary>
@@ -43,7 +36,7 @@ type
     /// <summary>„$0A3F1C20“: mindestens acht Stellen, groß.</summary>
     class function AddressText(AAddress: UInt64): string; static;
     /// <summary>Bedingung „nur dieses Objekt“.</summary>
-    class function AddressCondition(AAddress: UInt64; AStyle: TAtlasInstanceStyle): string; static;
+    class function AddressCondition(AAddress: UInt64): string; static;
     /// <summary>Feldbedingung „Nr = 4711“; '' ohne Feld oder Wert.</summary>
     class function FieldCondition(const AField, AValue: string): string; static;
     /// <summary>Ist ACondition eine Adressbedingung (beide Schreibweisen, Groß/klein und Leerzeichen egal)?
@@ -59,8 +52,7 @@ type
     class function Combine(const AExisting, AAdded: string): string; static;
     /// <summary>AExisting auf das Objekt an AAddress einschränken; eine frühere Adressbedingung wird ersetzt.
     /// </summary>
-    class function RestrictToObject(const AExisting: string; AAddress: UInt64;
-      AStyle: TAtlasInstanceStyle): string; static;
+    class function RestrictToObject(const AExisting: string; AAddress: UInt64): string; static;
     /// <summary>Enthält die Bedingung einen Adressteil?</summary>
     class function HasAddressCondition(const ACondition: string): Boolean; static;
     /// <summary>Adressen der Adressteile in ACondition.</summary>
@@ -69,14 +61,6 @@ type
     class function WithoutAddress(const ACondition: string): string; static;
     /// <summary>Adressteile durch die Feldbedingung ersetzen; ohne Adressteil unverändert.</summary>
     class function ReplaceAddress(const ACondition, AFieldCondition: string): string; static;
-    /// <summary>Indizes der Bedingungen mit Adressteil (verwaiste Bedingungen beim nächsten Start).</summary>
-    class function Orphans(const AConditions: TArray<string>): TArray<Integer>; static;
-    /// <summary>Etikett zu AAddress aus ALabels; sonst die Adresse als Text.</summary>
-    class function ObjectCaption(AAddress: UInt64; const ALabels: TArray<TAtlasObjectLabel>): string; static;
-    /// <summary>Bedingung zum Anzeigen: Adressteile als AObjectFormat (mit %s für das Etikett), der Rest
-    /// unverändert.</summary>
-    class function DisplayText(const ACondition, AObjectFormat: string;
-      const ALabels: TArray<TAtlasObjectLabel>): string; static;
     /// <summary>Felder mit einfachem Wert aus dem Ergebnis von cSelfExpression, auch aus Vorfahren (Teile ohne
     /// Namen); ohne Zeiger, Objekte und nil, ohne Doppelte.</summary>
     class function FieldChoices(const ASelfValue: string): TAtlasEvalParts; static;
@@ -100,7 +84,6 @@ const
   cBitsPerHexDigit = 4;
   // Ausdrücke für den Debugger, keine Texte für Menschen.
   cPointerCondition = 'Pointer(Self) = Pointer(%s)';
-  cNativeUIntCondition = 'NativeUInt(Self) = %s';
   cAndWord = 'and';
   cOrWords: array[0..1] of string = ('or', 'xor');
   cRoutineWords: array[0..4] of string = ('procedure', 'function', 'constructor', 'destructor', 'operator');
@@ -395,16 +378,9 @@ begin
   Result := '$' + IntToHex(AAddress, cMinAddressDigits);
 end;
 
-class function TAtlasInstanceBreakpoint.AddressCondition(AAddress: UInt64; AStyle: TAtlasInstanceStyle): string;
+class function TAtlasInstanceBreakpoint.AddressCondition(AAddress: UInt64): string;
 begin
-  if AStyle = TAtlasInstanceStyle.NativeUInt then
-  begin
-    Result := Format(cNativeUIntCondition, [AddressText(AAddress)]);
-  end
-  else
-  begin
-    Result := Format(cPointerCondition, [AddressText(AAddress)]);
-  end;
+  Result := Format(cPointerCondition, [AddressText(AAddress)]);
 end;
 
 class function TAtlasInstanceBreakpoint.FieldCondition(const AField, AValue: string): string;
@@ -510,10 +486,9 @@ begin
   Result := Join(mParts);
 end;
 
-class function TAtlasInstanceBreakpoint.RestrictToObject(const AExisting: string; AAddress: UInt64;
-  AStyle: TAtlasInstanceStyle): string;
+class function TAtlasInstanceBreakpoint.RestrictToObject(const AExisting: string; AAddress: UInt64): string;
 begin
-  Result := Combine(WithoutAddress(AExisting), AddressCondition(AAddress, AStyle));
+  Result := Combine(WithoutAddress(AExisting), AddressCondition(AAddress));
 end;
 
 class function TAtlasInstanceBreakpoint.HasAddressCondition(const ACondition: string): Boolean;
@@ -565,66 +540,6 @@ begin
     Exit(Trim(ACondition));
   end;
   Result := Combine(WithoutAddress(ACondition), AFieldCondition);
-end;
-
-class function TAtlasInstanceBreakpoint.Orphans(const AConditions: TArray<string>): TArray<Integer>;
-var
-  mIndex: Integer;
-begin
-  Result := nil;
-  for mIndex := 0 to High(AConditions) do
-  begin
-    if HasAddressCondition(AConditions[mIndex]) then
-    begin
-      Result := Result + [mIndex];
-    end;
-  end;
-end;
-
-class function TAtlasInstanceBreakpoint.ObjectCaption(AAddress: UInt64;
-  const ALabels: TArray<TAtlasObjectLabel>): string;
-var
-  mLabel: TAtlasObjectLabel;
-begin
-  for mLabel in ALabels do
-  begin
-    if (mLabel.Address = AAddress) and (Trim(mLabel.Caption) <> '') then
-    begin
-      Exit(Trim(mLabel.Caption));
-    end;
-  end;
-  Result := AddressText(AAddress);
-end;
-
-class function TAtlasInstanceBreakpoint.DisplayText(const ACondition, AObjectFormat: string;
-  const ALabels: TArray<TAtlasObjectLabel>): string;
-var
-  mParts: TArray<string>;
-  mIndex: Integer;
-  mAddress: UInt64;
-begin
-  if not HasAddressCondition(ACondition) then
-  begin
-    Exit(Trim(ACondition));
-  end;
-  mParts := Conjuncts(ACondition);
-  for mIndex := 0 to High(mParts) do
-  begin
-    if IsAddressCondition(mParts[mIndex], mAddress) then
-    begin
-      mParts[mIndex] := Format(AObjectFormat, [ObjectCaption(mAddress, ALabels)]);
-    end;
-  end;
-  // Etiketten sind Text, keine Ausdrücke: ohne Klammern verbinden.
-  Result := '';
-  for mIndex := 0 to High(mParts) do
-  begin
-    if mIndex > 0 then
-    begin
-      Result := Result + ' ' + cAndWord + ' ';
-    end;
-    Result := Result + mParts[mIndex];
-  end;
 end;
 
 class function TAtlasInstanceBreakpoint.FieldChoices(const ASelfValue: string): TAtlasEvalParts;

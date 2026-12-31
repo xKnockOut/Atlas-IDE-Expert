@@ -1,16 +1,15 @@
 ﻿/// <summary>Logpunkte als Schicht der Rinne.</summary>
 /// <remarks>
 /// Logpunkte (#583) in der Rinne als Schicht von TAtlasIdeGutterMarks: eine
-/// Raute im Akzent an jeder Zeile mit Logpunkt, abgeschaltete grau. Der
-/// Tooltip zeigt den Text mit Platzhaltern und die Bedingung. Das Element zum
+/// Raute im Akzent an jeder Zeile mit Logpunkt, auch an abgeschalteten; der
+/// Tooltip nennt „aus“ und zeigt den Text mit Platzhaltern und die Bedingung. Das Element zum
 /// Ausblenden ist die Atlas-Spalte (GutterColumn). Abschaltbar über
 /// debug.logpoints; Sicherung über TAtlasFeature.Debugger (#493).</remarks>
-unit Atlas.IDE.Debugger.Shell.LogpointGutter;
+unit Atlas.IDE.Debugger.Debug.Hosting.LogpointGutter;
 
 interface
 
 uses
-  System.SysUtils,
   System.Types,
   Vcl.Graphics,
   Atlas.Plugin.Diagnostics.Guard,
@@ -20,17 +19,26 @@ uses
   Atlas.ToolsApi.Editor.GutterMarks;
 
 type
+  /// <summary>Zeichnet die Raute an Zeilen mit Logpunkt.</summary>
   TAtlasIdeLogpointGutter = class(TAtlasGutterLayer)
   public
+    /// <inheritdoc/>
     function Feature: TAtlasFeature; override;
+    /// <inheritdoc/>
     function Element: TAtlasDrawnElement; override;
+    /// <inheritdoc/>
     function Wanted: Boolean; override;
+    /// <inheritdoc/>
     procedure Track(const AFileName, AText: string; AOpened: Boolean); override;
+    /// <inheritdoc/>
     function HasMarks(const AFileName: string): Boolean; override;
+    /// <inheritdoc/>
     function MarkAt(const AFileName: string; ALine: Integer; const ALineText: string;
       AHasText: Boolean): Boolean; override;
+    /// <inheritdoc/>
     procedure PaintIcon(ACanvas: TCanvas; const AIcon: TRect; const AColors: TAtlasColors;
       ABack: TAtlasColor); override;
+    /// <inheritdoc/>
     function TipText(const AFileName: string; ALine: Integer; out ATitle, AText: string): Boolean; override;
   end;
 

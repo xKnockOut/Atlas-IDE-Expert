@@ -1256,6 +1256,7 @@ Rules.Internals.InstructionFiles.Tests
 Rules.Internals.Instructions.Tests
 Atlas.IDE.Debugger.Debug.Internals.BreakpointCheck.Tests
 Atlas.IDE.Debugger.Debug.Internals.MethodBreakpoints.Tests
+Atlas.IDE.Debugger.Debug.Internals.CodeBlocks.Tests
 Atlas.IDE.Debugger.Debug.Internals.RunTo.Tests
 Atlas.IDE.Debugger.Debug.Internals.AssistantControl.Tests
 Atlas.IDE.Debugger.Debug.Internals.AssistantTexts.Tests
@@ -2651,7 +2652,7 @@ Atlas.IDE.Tracker.Issues.Hosting.Settings.Tests
 Atlas.IDE.Tracker.Issues.Hosting.UnitCountTexts.Tests
 Atlas.Plugin.Diagnostics.AsyncWait.Tests
 Atlas.Plugin.Diagnostics.BoundedStream.Tests
-Atlas.IDE.Debugger.Debug.Hosting.BreakpointListModel.Tests
+Atlas.IDE.Debugger.Debug.Hosting.BreakpointColumns.Tests
 Atlas.IDE.Tests.Testing.Internals.Coverage.Tests
 Atlas.IDE.Tests.Testing.Internals.Branches.Tests
 Atlas.IDE.Tests.Testing.Internals.BranchTexts.Tests
@@ -2899,7 +2900,7 @@ Atlas.IDE.Debugger.Debug.Internals.NoSourceFlow.Tests
 Atlas.IDE.Debugger.Debug.Internals.LeakFlow.Tests
 Atlas.IDE.Debugger.Debug.Internals.BreakpointAnchorFlow.Tests
 Atlas.IDE.Debugger.Debug.Internals.ThreadsInSourceFlow.Tests
-Atlas.IDE.Debugger.Debug.Hosting.RunToColumnModel.Tests
+Atlas.IDE.Debugger.Debug.Hosting.StopColumnModel.Tests
 Atlas.IDE.Debugger.Debug.Internals.ReturnValues.Tests
 Atlas.IDE.Debugger.Debug.Internals.ReturnFlow.Tests
 Atlas.IDE.Debugger.Debug.Internals.ExceptionDialogFlow.Tests

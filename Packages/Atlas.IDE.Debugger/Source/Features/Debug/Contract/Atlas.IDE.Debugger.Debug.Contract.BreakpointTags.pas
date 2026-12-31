@@ -2,7 +2,8 @@
 /// #3093).</summary>
 /// <remarks>
 /// Die Ablage führt Atlas.IDE.Debugger.Debug.Internals.BreakpointTags; das Hosting erreicht sie über
-/// IAtlasBreakpointTagsLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic). Zeilen ab 1, nur im Hauptthread.</remarks>
+/// IAtlasBreakpointTagsLogic (Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic). Zeilen ab 1, nur im
+/// Hauptthread.</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.BreakpointTags;
 
 interface

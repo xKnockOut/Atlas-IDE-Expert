@@ -1,11 +1,12 @@
-﻿/// <summary>Entscheidungen der Spalte „Bis hier ausführen“ (#851) außerhalb der Codezeilen, ohne IDE prüfbar
+﻿/// <summary>Zeile und Entscheidungen der Spalte im Rand, solange das Programm angehalten ist; ohne IDE prüfbar
 /// (#1967).</summary>
 /// <remarks>
-/// Entscheidungen der Spalte „Bis hier ausführen“ in der Rinne (#851) außerhalb der Codezeilen, ohne IDE prüfbar
-/// (#1967): wann die Spalte neu angefordert und der Text neu gelesen wird, ob die Maus noch auf derselben Zeile steht,
-/// wann der Tooltip erscheint und wo das ▶ liegt. Atlas.IDE.Debugger.Debug.Hosting.RunToColumn zeichnet und fragt
-/// Editor und Debugger.</remarks>
-unit Atlas.IDE.Debugger.Debug.Hosting.RunToColumnModel;
+/// Gemeinsames Modell der Spalten „Bis hier ausführen“ (#851) und „Ausführungspfeil ziehen“ (#871):
+/// - Atlas.IDE.Debugger.Debug.Hosting.StopColumn fragt, wann die Spalte neu angefordert wird (NeedsColumn), ob eine
+///   gezeichnete Zeile noch dort steht (StillThere) und wo das ▶ liegt (Arrow).
+/// - Atlas.IDE.Debugger.Debug.Hosting.RunToColumn fragt, wann der Text neu gelesen wird (ReadDue), ob die Maus noch auf
+///   derselben Zeile steht (SameHover) und wann der Tooltip erscheint (TipDue).</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.StopColumnModel;
 
 interface
 
@@ -13,8 +14,9 @@ uses
   System.Types;
 
 type
-  /// <summary>Zeile der Rinne: Datei, Zeile (0-basiert), Zelle und oberste sichtbare Zeile beim Zeichnen.</summary>
-  TAtlasRunToRow = record
+  /// <summary>Gezeichnete Zeile der Spalte: Datei, Zeile (0-basiert), Zelle in Koordinaten des Editors und oberste
+  /// sichtbare Zeile beim Zeichnen.</summary>
+  TAtlasDebugStopRow = record
     FileName: string;
     /// <summary>0-basiert.</summary>
     Line: Integer;
@@ -22,17 +24,18 @@ type
     TopRow: Integer;
   end;
 
-  TAtlasRunToColumnFlow = class
+  /// <summary>Entscheidungen der Spalte; hält keinen Zustand.</summary>
+  TAtlasDebugStopColumnFlow = class
   public
     /// <summary>Spalte neu anfordern: keine (AColumn &lt; 0) oder andere Breite.</summary>
     class function NeedsColumn(AColumn, AWidth, AWanted: Integer): Boolean; static;
     /// <summary>Text neu lesen: andere Datei oder AInterval ms seit dem letzten Lesen.</summary>
     class function ReadDue(ASameFile: Boolean; ANow, AReadAt, AInterval: UInt64): Boolean; static;
     /// <summary>Steht ARow noch dort, wo sie gezeichnet wurde: gleiche Datei, nicht gescrollt?</summary>
-    class function StillThere(const ARow: TAtlasRunToRow; const AFileName: string; ATopRow: Integer): Boolean;
+    class function StillThere(const ARow: TAtlasDebugStopRow; const AFileName: string; ATopRow: Integer): Boolean;
       static;
     /// <summary>Gleiche Zeile wie die, über der die Maus steht (AHovering, AHover)?</summary>
-    class function SameHover(AHovering: Boolean; const AHover, ARow: TAtlasRunToRow): Boolean; static;
+    class function SameHover(AHovering: Boolean; const AHover, ARow: TAtlasDebugStopRow): Boolean; static;
     /// <summary>Tooltip zeigen: noch nicht gezeigt und mindestens ADelay ms über der Zeile.</summary>
     class function TipDue(AShown: Boolean; ANow, ASince, ADelay: UInt64): Boolean; static;
     /// <summary>Ecken des ▶ in ARect: Kantenlänge mindestens AMin, sonst Zelle weniger APad, mittig.</summary>
@@ -46,35 +49,35 @@ uses
   System.Math,
   Atlas.Text.PathKeys;
 
-{ TAtlasRunToColumnFlow }
+{ TAtlasDebugStopColumnFlow }
 
-class function TAtlasRunToColumnFlow.NeedsColumn(AColumn, AWidth, AWanted: Integer): Boolean;
+class function TAtlasDebugStopColumnFlow.NeedsColumn(AColumn, AWidth, AWanted: Integer): Boolean;
 begin
   Result := (AColumn < 0) or (AWidth <> AWanted);
 end;
 
-class function TAtlasRunToColumnFlow.ReadDue(ASameFile: Boolean; ANow, AReadAt, AInterval: UInt64): Boolean;
+class function TAtlasDebugStopColumnFlow.ReadDue(ASameFile: Boolean; ANow, AReadAt, AInterval: UInt64): Boolean;
 begin
   Result := not ASameFile or (ANow - AReadAt >= AInterval);
 end;
 
-class function TAtlasRunToColumnFlow.StillThere(const ARow: TAtlasRunToRow; const AFileName: string;
+class function TAtlasDebugStopColumnFlow.StillThere(const ARow: TAtlasDebugStopRow; const AFileName: string;
   ATopRow: Integer): Boolean;
 begin
   Result := TPathKeys.Same(ARow.FileName, AFileName) and (ARow.TopRow = ATopRow);
 end;
 
-class function TAtlasRunToColumnFlow.SameHover(AHovering: Boolean; const AHover, ARow: TAtlasRunToRow): Boolean;
+class function TAtlasDebugStopColumnFlow.SameHover(AHovering: Boolean; const AHover, ARow: TAtlasDebugStopRow): Boolean;
 begin
   Result := AHovering and TPathKeys.Same(AHover.FileName, ARow.FileName) and (AHover.Line = ARow.Line);
 end;
 
-class function TAtlasRunToColumnFlow.TipDue(AShown: Boolean; ANow, ASince, ADelay: UInt64): Boolean;
+class function TAtlasDebugStopColumnFlow.TipDue(AShown: Boolean; ANow, ASince, ADelay: UInt64): Boolean;
 begin
   Result := not AShown and (ANow - ASince >= ADelay);
 end;
 
-class function TAtlasRunToColumnFlow.Arrow(const ARect: TRect; AMin, APad: Integer): TArray<TPoint>;
+class function TAtlasDebugStopColumnFlow.Arrow(const ARect: TRect; AMin, APad: Integer): TArray<TPoint>;
 var
   mSize, mLeft, mTop: Integer;
 begin

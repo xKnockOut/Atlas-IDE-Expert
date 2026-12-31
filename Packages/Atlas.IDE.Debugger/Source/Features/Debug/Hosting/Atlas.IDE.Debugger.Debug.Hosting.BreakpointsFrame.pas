@@ -8,7 +8,7 @@
 /// Bedienelemente in weitere Zeilen um, statt rechts abgeschnitten zu werden;
 /// Knöpfe und Chips sind so breit wie ihr Text.
 /// Die Liste zeigt, was die IDE-Schicht mit SetRows liefert; Suche, Chips und
-/// Gruppierung wendet der Frame selbst an (Atlas.IDE.Debugger.Debug.Hosting.BreakpointListModel).
+/// Gruppierung wendet der Frame selbst an (Atlas.IDE.Debugger.Debug.Hosting.BreakpointColumns).
 /// Befehle gehen mit den gewählten Zeilen an die IDE-Schicht (On…), die die
 /// Haltepunkte der IDE ändert und danach SetRows mit dem neuen Stand ruft.
 /// Tasten in der Liste: Enter Eigenschaften der IDE, Leertaste ein/aus, Entf
@@ -28,7 +28,7 @@ uses
   Vcl.ComCtrls,
   Vcl.Menus,
   Vcl.Forms,
-  Atlas.IDE.Debugger.Debug.Hosting.BreakpointListModel,
+  Atlas.IDE.Debugger.Debug.Hosting.BreakpointColumns,
   Atlas.IDE.Debugger.Debug.Contract.BreakpointRules;
 
 type

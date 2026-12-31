@@ -54,7 +54,7 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointAnchors,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointRules,
   Atlas.IDE.Debugger.Debug.Hosting.Settings,
-  Atlas.IDE.Debugger.Shell.BreakpointRulesGutter,
+  Atlas.IDE.Debugger.Debug.Hosting.BreakpointRulesGutter,
   Atlas.ToolsApi.Editor.GutterMarks,
   Atlas.IDE.Debugger.Debug.Hosting.DataBreakpoint,
   Atlas.IDE.Debugger.Debug.Hosting.NextStatement,

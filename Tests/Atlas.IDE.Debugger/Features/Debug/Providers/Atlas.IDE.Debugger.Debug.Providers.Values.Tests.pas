@@ -73,7 +73,7 @@ uses
   Atlas.IDE.Debugger.Debug.Internals.ObjectMarks,
   Atlas.IDE.Debugger.Debug.Internals.ReturnValues,
   Atlas.IDE.Debugger.Debug.Internals.NextStatement,
-  Atlas.IDE.Debugger.Debug.Internals.RunTo,
+  Atlas.IDE.Debugger.Debug.Internals.CodeBlocks,
   Atlas.IDE.Debugger.Debug.Internals.Logpoint,
   Atlas.IDE.Debugger.Debug.Internals.ValueSeries,
   Atlas.IDE.Debugger.Debug.Providers.Visualizers,
@@ -290,7 +290,7 @@ begin
   Assert.IsTrue(mNext.Effect(5, 3, mFirst, mLast) = TAtlasNextStatementEffect.Rerun);
   Assert.IsTrue(mNext.Effect(3, 5, mFirst, mLast) = TAtlasNextStatementEffect.Skip);
   mRunTo := TAtlasRunToLogic.Create;
-  Assert.AreEqual(TAtlasRunTo.CodeLine('begin'#13#10'  X := 1;'#13#10'end;', 2),
+  Assert.AreEqual(TAtlasCodeBlocks.CodeLine('begin'#13#10'  X := 1;'#13#10'end;', 2),
     mRunTo.CodeLine('begin'#13#10'  X := 1;'#13#10'end;', 2));
   Assert.AreEqual(0, Integer(Length(mRunTo.ToDisable(nil, 'C:\P\A.pas', 5))));
   Assert.AreEqual(0, Integer(Length(mRunTo.Without(nil, nil))));

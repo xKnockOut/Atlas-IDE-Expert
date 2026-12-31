@@ -98,6 +98,7 @@ uses
   Atlas.IDE.Debugger.Debug.Internals.BreakpointRules,
   Atlas.IDE.Debugger.Debug.Internals.MethodBreakpoints,
   Atlas.IDE.Debugger.Debug.Internals.MethodGroupFlow,
+  Atlas.IDE.Debugger.Debug.Internals.CodeBlocks,
   Atlas.IDE.Debugger.Debug.Internals.RunTo,
   Atlas.IDE.Debugger.Debug.Internals.DataBreakpoint,
   Atlas.IDE.Debugger.Debug.Internals.InstanceBreakpoint,
@@ -205,8 +206,8 @@ begin
     TAtlasDebugRunToSlot.Get.ToJson(Default(TAtlasRunToState)));
   mCode := TAtlasDebugRunToSlot.Get.CodeOf(cRoutine);
   try
-    Assert.AreEqual(TAtlasRunTo.CodeLine(cRoutine, 2), mCode.IsCode(2));
-    Assert.AreEqual(TAtlasRunTo.CodeLine(cRoutine, 0), mCode.IsCode(0));
+    Assert.AreEqual(TAtlasCodeBlocks.CodeLine(cRoutine, 2), mCode.IsCode(2));
+    Assert.AreEqual(TAtlasCodeBlocks.CodeLine(cRoutine, 0), mCode.IsCode(0));
   finally
     mCode := nil;
   end;
