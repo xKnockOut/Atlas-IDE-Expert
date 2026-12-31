@@ -69,9 +69,7 @@ Atlas.IDE.Base.Settings.Hosting.Transfer
 Atlas.IDE.Base.Setup.Hosting.Checklist
 Atlas.IDE.Base.UnitProfile.Hosting.Frame
 Atlas.IDE.Base.UnitProfile.Hosting.Service
-Atlas.IDE.Bookmarks.Marks.Hosting.Gutter
 Atlas.IDE.Bookmarks.Marks.Hosting.Ide
-Atlas.IDE.Bookmarks.Marks.Hosting.NoteGutter
 Atlas.IDE.Bookmarks.Marks.Hosting.QuickChord
 Atlas.IDE.Bookmarks.Marks.Hosting.QuickColumn
 Atlas.IDE.Bookmarks.Marks.Hosting.QuickPopups
