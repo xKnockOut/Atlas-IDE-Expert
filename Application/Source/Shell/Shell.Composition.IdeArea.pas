@@ -14,7 +14,7 @@ uses
   Lsp.Adapters.IdeUnits,
   Atlas.Common.Projects.Selection,
   Atlas.Common.Pascal.FormatRoutines,
-  Shell.Composition.Compile,
+  Core.CompileHost,
   Shell.Composition.Core,
   Shell.Composition.DiagnosticsArea,
   Shell.Composition.FileChanges,
@@ -24,7 +24,7 @@ type
   /// <summary>Teilwurzel Diagnosen; nil, sobald sie beim Beenden freigegeben ist.</summary>
   TShellIdeDiagnosticsFunc = reference to function: TShellDiagnosticsArea;
   /// <summary>Compile-Host; nil, sobald er beim Beenden freigegeben ist.</summary>
-  TShellIdeCompileFunc = reference to function: TShellCompileHost;
+  TShellIdeCompileFunc = reference to function: TCoreCompileHost;
 
   /// <summary>Was die Teilwurzel IDE von der Komposition braucht.</summary>
   TShellIdeAreaServices = record

@@ -1,6 +1,6 @@
 ﻿/// <summary>Einstellungsdateien: beobachtet settings.json und die atlas.json der Ordner selbst.</summary>
 /// <remarks>
-/// Internals-Rolle Shell: Einstellungsdateien (#227). Die globale settings.json und die atlas.json der Ordner
+/// Host-Rolle Shell: Einstellungsdateien (#227). Die globale settings.json und die atlas.json der Ordner
 /// beobachtet der Server selbst, weil die RAD-Studio-IDE keine Dateiänderungen meldet; Editor-Einstellungen aus
 /// didChangeConfiguration und offene Einstellungsdateien ohne Ordner kommen hier an.</remarks>
 unit Shell.Composition.Configuration;
@@ -15,16 +15,16 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Configuration.Workspace,
   Framework.Server,
-  Shell.Composition.Workspaces,
-  Shell.Composition.Settings,
+  Core.Workspace.Registry,
+  Core.Workspace.Settings,
   Lsp.Contract.Editor;
 
 type
   /// <summary>Was die Einstellungsdateien von der Komposition brauchen.</summary>
   TShellConfigurationServices = record
     Logger: ILogger;
-    Workspaces: TShellWorkspaceRegistry;
-    Settings: TShellSettings;
+    Workspaces: TCoreWorkspaceRegistry;
+    Settings: TCoreWorkspaceSettings;
     Documents: IDocumentStore;
     Transport: IJsonRpcTransport;
     /// <summary>Beobachtete Dateien auf der Platte geändert; läuft im Thread des Beobachters.</summary>

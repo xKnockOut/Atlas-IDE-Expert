@@ -1,7 +1,7 @@
 ﻿/// <summary>Fassade der Refactorings des Servers: legt die Teile an, meldet ihre Befehle an und liefert ihre
 /// Code-Aktionen.</summary>
 /// <remarks>
-/// Internals-Rolle Shell: Fassade der Refactorings des Servers. Die Refactorings selbst stehen in Editing
+/// Host-Rolle Shell: Fassade der Refactorings des Servers. Die Refactorings selbst stehen in Editing
 /// (Editing.Adapters.RefactoringCommands); dazu kommen die Befehle aus Lsp, die dieselben Dienste brauchen (Debugger,
 /// Namenstabellen), das Erklären von Compilermeldungen und der Profiler (Shell.Composition.Profiler), den
 /// StopForeignWork beim Ende des Servers zuerst anhält.</remarks>

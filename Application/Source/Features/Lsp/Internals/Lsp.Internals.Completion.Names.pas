@@ -12,13 +12,10 @@ interface
 uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Completion.Request,
-  Atlas.Common.Completion.Contract;
+  Atlas.Common.Completion.Contract,
+  Lsp.Contract.Completion;
 
 type
-  /// <summary>Präfix für Namensvorschläge (#452) der Art AKind im Projekt von AUri: Vorgabe der Projektdatei,
-  /// sonst nach der Zählung im Index (TCompletionNames.NamingPrefix); '' ohne.</summary>
-  TCompletionNamingFunc = reference to function(const AUri: string; AKind: TNamingKind): string;
-
   TCompletionNames = class
   public
     /// <summary>Präfix F, A bzw. L für AKind, wenn mindestens 60 % dieser Deklarationen in den Projekt-Units

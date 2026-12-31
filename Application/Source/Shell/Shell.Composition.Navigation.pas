@@ -1,6 +1,6 @@
 ﻿/// <summary>Navigation im Quelltext: Definition, Hover, Symbolsuche, Hervorhebungen und weitere.</summary>
 /// <remarks>
-/// Internals-Rolle Shell: Navigation im Quelltext. Definition, Hover, Symbolsuche mit Lesezeichen (#306),
+/// Host-Rolle Shell: Navigation im Quelltext. Definition, Hover, Symbolsuche mit Lesezeichen (#306),
 /// Hervorhebungen, verknüpftes Bearbeiten (#658), Werte beim Debuggen (#508), Compilerschalter, nicht debugbare
 /// Stellen, Referenzen und Umbenennen. Die Komposition reicht Dokumente, Index, Quelltext, Projektdateien und die
 /// Einstellungen der Arbeitsbereiche als Dienste herein.</remarks>

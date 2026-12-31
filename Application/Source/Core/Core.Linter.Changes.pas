@@ -67,7 +67,8 @@ begin
     ASettings.VcsSvnPath, ASettings.VcsTimeoutSeconds);
 end;
 
-/// <summary>Units, die AFileName über $I einbindet, damit eine geänderte Include-Datei ihre Unit auswählt.</summary>
+/// <summary>Include-Namen, die AFileName über $I einbindet, damit eine geänderte Include-Datei ihre Unit
+/// auswählt.</summary>
 function IncludeNamesOf(const AFileName: string): TArray<string>;
 var
   mFormat: TFileFormat;

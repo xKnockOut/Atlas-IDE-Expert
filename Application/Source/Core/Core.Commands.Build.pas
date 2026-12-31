@@ -1,8 +1,8 @@
-﻿/// <summary>Fachlogik der Befehle atlas.selectBuild und „Formulare in Text umwandeln“ ohne Bezug auf die
-/// Komposition.</summary>
+﻿/// <summary>Fachlogik der Befehle atlas.server.selectBuild, atlas.server.selectProject und „Formulare in Text
+/// umwandeln“ ohne Bezug auf die Komposition.</summary>
 /// <remarks>
-/// Host-Rolle Core: Fachlogik der Befehle atlas.selectBuild (#46, #615) und
-/// "Formulare in Text umwandeln" ohne Bezug auf TServerComposition. Die
+/// Host-Rolle Core: Fachlogik der Befehle atlas.server.selectBuild (#46, #615),
+/// atlas.server.selectProject (#46) und "Formulare in Text umwandeln" ohne Bezug auf TServerComposition. Die
 /// Komposition reicht Projekte und Dateien herein; hier stehen Auswertung der
 /// Argumente, Auswahl der Formulardateien und der Aufbau der Antwort.
 /// Ohne Windows-Units, damit die Tests auch ohne Windows laufen.</remarks>
@@ -17,7 +17,7 @@ uses
   Atlas.Common.Projects.Contract;
 
 type
-  /// <summary>Argument von atlas.selectBuild: {"config", "platform", "uri", "defines"}, alle optional.</summary>
+  /// <summary>Argument von atlas.server.selectBuild: {"config", "platform", "uri", "defines"}, alle optional.</summary>
   TSelectBuildArgs = record
     Config: string;
     Platform: string;
@@ -54,8 +54,8 @@ type
     class function ProjectChoices(const AItems: TArray<TProjectChoiceItem>): TJSONObject; static;
     /// <summary>Index von ATarget in AItems: gleicher Pfad oder Name (ohne Groß-/Kleinschreibung); -1 ohne.</summary>
     class function FindProject(const AItems: TArray<TProjectChoiceItem>; const ATarget: string): Integer; static;
-    /// <summary>Eintrag der Antwort von atlas.selectBuild zu einem Projekt; gewählte Werte vor denen des
-    /// Projekts.</summary>
+    /// <summary>Eintrag der Antwort von atlas.server.selectBuild zu einem Projekt; gewählte Werte vor denen
+    /// des Projekts.</summary>
     class function ProjectItem(const AFolder: string; const AProject: TProjectInfo;
       const AArgs: TSelectBuildArgs): TJSONObject; static;
     /// <summary>Formulare für die Umwandlung: mit URI im ersten Argument diese Datei, sonst .dfm und .fmx

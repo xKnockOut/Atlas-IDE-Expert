@@ -1,6 +1,6 @@
 ﻿/// <summary>„Erklären an der Stelle“: Befehl atlas.server.explainCompilerMessage mit sicheren Korrekturen.</summary>
 /// <remarks>
-/// Internals-Rolle Shell: „Erklären an der Stelle“ (#2618): meldet den Befehl atlas.server.explainCompilerMessage an
+/// Host-Rolle Shell: „Erklären an der Stelle“ (#2618): meldet den Befehl atlas.server.explainCompilerMessage an
 /// (Lsp.Adapters.CompilerExplain), dazu die sicheren Korrekturen über alle Dateien (#2631,
 /// atlas.server.fixCompilerMessages,
 /// Lsp.Adapters.CompilerBulkFix). Quelltext, Regelkatalog und Fallenkatalog des Projekts kommen aus den Diensten des

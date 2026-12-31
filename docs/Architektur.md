@@ -242,7 +242,7 @@ Die Rollen folgen dem Konzept ohne Abweichung; maßgeblich ist, wessen Interface
 - **Providers** implementieren Interfaces aus dem **eigenen** Contract (`Atlas.IDE.Editor.Completion.Providers.Snippets` erfüllt `IAtlasCompletionProvider` aus `Atlas.Plugin.Completion.Contract`).
 - **Adapters** implementieren Interfaces aus dem Contract eines **fremden** Features. Fremd ist auch dasselbe Feature in einem anderen Ausgabeartefakt oder einer anderen Schicht: `Atlas.Windows.Compiler.Adapters.ProcessRunner` implementiert `ICompilerProcess` aus `Atlas.Common.Compiler.Contract`.
 - Die Verträge zwischen Modulen (`Atlas.IDE.Base.Foundation.*` in Base) sind für jedes Modul ein fremder Contract: Ein Modul erfüllt sie in `Atlas.IDE.<Modul>.Adapters.<Sache>`.
-- Eine Unit ohne Rolle (Root), `Internals` und `Contract` implementiert kein Interface eines fremden Features; diese Klasse gehört in eine eigene Unit unter `Adapters`. Das gilt auch für `Composition`: Die Modulklasse eines Moduls steht in `Atlas.IDE.<Modul>.Adapters.Module`. Ausgenommen sind `Hosting` (Notifier und Wizards der Open Tools API) und die Host-Units der Anwendung (`Shell.*`).
+- Eine Unit ohne Rolle (Root), `Internals` und `Contract` implementiert kein Interface eines fremden Features; diese Klasse gehört in eine eigene Unit unter `Adapters`. Das gilt auch für `Composition`: Die Modulklasse eines Moduls steht in `Atlas.IDE.<Modul>.Adapters.Module`. Ausgenommen ist `Hosting` (Notifier und Wizards der Open Tools API). Die Shell der Anwendung setzt nur zusammen: Was sie einem Feature reicht, implementiert ein Host-Adapter (`Adapters.*`).
 - Ein Interface, das ein anderes Feature implementiert, steht im Contract seines Features (Rolle `Contract` oder `Atlas.IDE.Base.Foundation.*`), auch wenn nur die Shell es implementiert.
 - Eine Unit unter `Adapters` bzw. `Providers` implementiert mindestens ein solches Interface, auch geerbt über einen Vorfahren des eigenen Features. Was den Rand nach außen ohne Vertrag kapselt, ist Root oder `Internals`.
 - Adapters und Providers erzeugt nur die eigene Composition oder der Host (Rollenmatrix); wer sie braucht, bekommt sie über ihr Interface.
@@ -380,7 +380,7 @@ Methoden und Befehle meldet jedes Feature selbst an, über Interfaces aus dem Co
 - Beides sind fremde Contracts; die Klassen liegen deshalb in der Rolle Adapters (`Lsp.Adapters.FoldingRanges`, `Lsp.Adapters.ValueSearch`). Braucht die Shell danach mehr als das Anmelden, erbt ein Interface im Contract des Features von `IJsonRpcFeature` bzw. `IServerCommandFeature`, und die Klasse liegt in Providers (`ILspBuildFingerprint`, `Lsp.Providers.BuildFingerprint`).
 - Die Shell hält Features nur als Interface; die konkrete Klasse nennt sie allein beim Erzeugen. Dispatcher und Befehlstabelle zählen keine Referenzen, die Shell gibt sie selbst frei; ein Feature behält den Registrar nicht.
 
-Eine neue Methode trägt ihre Capability in `BuildCapabilities` ein.
+Eine neue Methode trägt ihre Capability in `TShellCapabilities.Build` ein.
 
 ## Schichten
 

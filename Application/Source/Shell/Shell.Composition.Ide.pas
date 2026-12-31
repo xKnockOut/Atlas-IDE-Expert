@@ -1,6 +1,6 @@
 ﻿/// <summary>Nachrichten aus der IDE: Compilermeldungen, letzter Build, Projektkontext und Typen der IDE.</summary>
 /// <remarks>
-/// Internals-Rolle Shell: Nachrichten aus der IDE. Compilermeldungen aus dem Meldungsfenster (#528), der letzte
+/// Host-Rolle Shell: Nachrichten aus der IDE. Compilermeldungen aus dem Meldungsfenster (#528), der letzte
 /// Build für den MCP-Prozess (#556), die Pause der Projektprüfung während eines Compiles (#1247), der
 /// Projektkontext (#396), der betroffene Projekte neu lädt, neue Präfixe aus .atlas (#1111) und die Typen aus den
 /// Packages der IDE (atlas/ideTypes), nach denen offene Dateien neu geprüft werden. Ist der Index fertig, fragt
@@ -19,10 +19,10 @@ uses
   Atlas.Common.Compiler.Contract.IdeBuild,
   Atlas.Common.Compiler.IdeBuild,
   Atlas.Common.Index.IdeProject,
-  Lsp.Providers.IdeTypes,
+  Lsp.Adapters.IdeTypes,
   Lsp.Adapters.IdeUnits,
   Core.Workspace,
-  Shell.Composition.Workspaces;
+  Core.Workspace.Registry;
 
 type
   TShellIdeMessagesProc = reference to procedure(const AMessages: TArray<TCompilerMessage>);
@@ -34,7 +34,7 @@ type
   /// <summary>Was die IDE-Nachrichten von der Komposition brauchen.</summary>
   TShellIdeServices = record
     Logger: ILogger;
-    Workspaces: TShellWorkspaceRegistry;
+    Workspaces: TCoreWorkspaceRegistry;
     /// <summary>Meldungen der IDE ersetzen die des letzten Laufs; Dateien neu prüfen.</summary>
     MessagesReceived: TShellIdeMessagesProc;
     /// <summary>Die IDE kompiliert (True) oder ist fertig (False).</summary>
@@ -106,11 +106,15 @@ uses
   Atlas.Text.LogMarks,
   Atlas.Text.PathKeys,
   Atlas.Common.Completion.Contract,
+  Lsp.Contract,
+  Lsp.Providers.IdeTypes,
   Shell.Composition.Mcp;
 
 { TShellIde }
 
 constructor TShellIde.Create(const AServices: TShellIdeServices);
+var
+  mCatalog: ILspIdeTypeCatalog;
 begin
   inherited Create;
   FServices := AServices;
@@ -129,7 +133,8 @@ begin
   FProject.OnNamingChanged := NamingChanged;
   // Typen aus den Packages der IDE: unresolved-type und unresolved-identifier schweigen für sie, offene Dateien
   // prüfen neu.
-  FTypes := TLspIdeTypes.Create;
+  mCatalog := TIdeTypeCatalog.Create;
+  FTypes := TLspIdeTypes.Create(mCatalog);
   FTypes.OnChanged := TypesChanged;
   if FServices.IdeUnits <> nil then
   begin

@@ -14,6 +14,7 @@ uses
   Atlas.Common.Diagnostics.Contract,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
+  Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Metrics.Contract,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.CodeActions.Contract,
@@ -440,6 +441,21 @@ type
     /// <summary>Alle Typen mit Unit, in der Reihenfolge der Meldung.</summary>
     function Entries: TArray<TIdeTypeEntry>;
   end;
+
+  /// <summary>Typen der laufenden IDE mit ihrem Stand: Die Meldung atlas/ideTypes ersetzt ihn, der Host fragt nach
+  /// einem Kurztext.</summary>
+  ILspIdeTypeCatalog = interface(ILspIdeTypes)
+    ['{3C0C7E0B-52F4-4C55-9B3B-7E0F6B1D94A2}']
+    /// <summary>Ersetzt den Stand durch die Einträge aus AParams (atlas/ideTypes); Einträge ohne Unit oder Namen,
+    /// generische Instanzen (mit &lt;) und Namen mit Punkt entfallen. Ergebnis: Zahl der Typen.</summary>
+    function Replace(const AParams: TJSONValue): Integer;
+    /// <summary>Hash über alle Typen, unabhängig von der Reihenfolge der Meldung; '' ohne Typen (Laufschlüssel des
+    /// Befund-Caches, #3957).</summary>
+    function Fingerprint: string;
+  end;
+
+  /// <summary>Wartet, bis die Prüfung der offenen Datei fertig ist (begrenzt, mit Abbruch der Anfrage).</summary>
+  TLspAwaitBackground = reference to procedure(const ACancellation: IJsonRpcCancellationToken);
 
   /// <summary>Projekt und Dateien für die Suche; die Shell liest geöffnete Dokumente vor der Platte.</summary>
   ILeakCandidateFiles = interface

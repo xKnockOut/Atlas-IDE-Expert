@@ -1,6 +1,6 @@
 ﻿/// <summary>Direktiven je Datei aus dem Projekt ihres Arbeitsbereichs: Symbole, Include-Pfade und Projekt.</summary>
 /// <remarks>
-/// Internals-Rolle Shell: Direktiven je Datei aus dem Projekt ihres Arbeitsbereichs. Bedingte Symbole für das
+/// Host-Rolle Shell: Direktiven je Datei aus dem Projekt ihres Arbeitsbereichs. Bedingte Symbole für das
 /// Abblenden inaktiver Zweige (#615, #845), Include-Pfade (#264), Quelle für Hover und Vervollständigung in
 /// Direktiven (#102) und für die Compilerschalter, Plattform und Konfiguration des Builds.</remarks>
 unit Shell.Composition.Directives;
@@ -14,13 +14,13 @@ uses
   Atlas.Common.Architecture.UsesLocator,
   Lsp.Contract.Editor,
   Lsp.Contract.Diagnostics,
-  Shell.Composition.Workspaces;
+  Core.Workspace.Registry;
 
 type
   /// <summary>Direktiven der Dateien aus den Projekten der Arbeitsbereiche.</summary>
   TShellDirectives = class
   private
-    FWorkspaces: TShellWorkspaceRegistry;
+    FWorkspaces: TCoreWorkspaceRegistry;
     /// <summary>Bedingte Symbole des Projekts der Datei; ohne Zuordnung die des ersten (aktiven) Projekts.
     /// </summary>
     function DefinesFor(const AUri: string; out ADefines: TArray<string>): Boolean;
@@ -36,7 +36,7 @@ type
     function BuildTargetFor(const AUri: string; out APlatform, AConfig: string): Boolean;
   public
     /// <summary>Direktiven aus den Arbeitsbereichen AWorkspaces.</summary>
-    constructor Create(AWorkspaces: TShellWorkspaceRegistry);
+    constructor Create(AWorkspaces: TCoreWorkspaceRegistry);
     /// <summary>Symbole für Abblenden, Code-Aktionen und Baselines.</summary>
     function Defines: TDefinesProvider;
     /// <summary>Symbole je Datei für den Syntaxbaum.</summary>
@@ -63,7 +63,7 @@ uses
 
 { TShellDirectives }
 
-constructor TShellDirectives.Create(AWorkspaces: TShellWorkspaceRegistry);
+constructor TShellDirectives.Create(AWorkspaces: TCoreWorkspaceRegistry);
 begin
   inherited Create;
   FWorkspaces := AWorkspaces;

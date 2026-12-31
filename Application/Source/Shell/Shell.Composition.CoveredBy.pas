@@ -7,16 +7,16 @@ interface
 uses
   Atlas.Common.JsonRpc.Contract,
   Lsp.Adapters.CoveredBy,
-  Shell.Composition.AffectedTests;
+  Adapters.JsonRpc.AffectedTests;
 
 type
   /// <summary>Erzeugt die Anfragen „Getestet von“.</summary>
   TShellCoveredByRequest = class
   public
     /// <summary>Anfragen atlas/coveredBy, atlas/untestedMethods und atlas/testProfile; der Aufrufer hält sie.</summary>
-    class function NewFeature(const AServices: TShellAffectedTestsServices): IJsonRpcFeature; static;
+    class function NewFeature(const AServices: TAffectedTestsServices): IJsonRpcFeature; static;
     /// <summary>Projektdateien und Optionen samt Testunits zu AUri.</summary>
-    class function ScopeFor(const AServices: TShellAffectedTestsServices; const AUri: string): TLspTestScope; static;
+    class function ScopeFor(const AServices: TAffectedTestsServices; const AUri: string): TLspTestScope; static;
   end;
 
 implementation
@@ -26,9 +26,9 @@ uses
 
 { TShellCoveredByRequest }
 
-class function TShellCoveredByRequest.NewFeature(const AServices: TShellAffectedTestsServices): IJsonRpcFeature;
+class function TShellCoveredByRequest.NewFeature(const AServices: TAffectedTestsServices): IJsonRpcFeature;
 var
-  mShell: TShellAffectedTestsServices;
+  mShell: TAffectedTestsServices;
   mServices: TLspCoveredByServices;
 begin
   mShell := AServices;
@@ -46,13 +46,13 @@ begin
   Result := TLspCoveredByProtocol.Create(mServices);
 end;
 
-class function TShellCoveredByRequest.ScopeFor(const AServices: TShellAffectedTestsServices;
+class function TShellCoveredByRequest.ScopeFor(const AServices: TAffectedTestsServices;
   const AUri: string): TLspTestScope;
 var
   mAffected: TAffectedRequest;
 begin
   // Dieselben Projektdateien, Testprogramme und Testunits wie die betroffenen Tests (#1353).
-  mAffected := TShellAffectedTestsRequest.RequestFor(AServices, AUri, AServices.Settings.SettingsFor(AUri));
+  mAffected := TAffectedTestsRequest.RequestFor(AServices, AUri, AServices.Settings.SettingsFor(AUri));
   Result := Default(TLspTestScope);
   Result.Files := mAffected.Files;
   Result.Options := mAffected.Options;

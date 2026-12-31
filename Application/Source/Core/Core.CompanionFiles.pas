@@ -1,9 +1,10 @@
-﻿/// <summary>Adapter für „Unit aufteilen“: Dateien neben der Ausgangsunit, die sie namentlich führen können.</summary>
+﻿/// <summary>Dateizugriff für „Unit aufteilen“: Dateien neben der Ausgangsunit, die sie namentlich führen
+/// können.</summary>
 /// <remarks>
-/// Host-Adapter für „Unit aufteilen“ (#3851): Dateien neben der Ausgangsunit, die sie namentlich führen können
+/// Host-Rolle Core für „Unit aufteilen“ (#3851): Dateien neben der Ausgangsunit, die sie namentlich führen können
 /// (andere Projektdateien, Listen, Doku). Gesucht wird unter der Wurzel des Repositories (nächster Ordner nach
-/// oben mit .git, sonst der Ordner der Datei), ohne Build-Ausgaben, Werkzeugordner und Changelogs. Erzeugt nur in
-/// Shell.Composition.*; kennt nur die RTL.</remarks>
+/// oben mit .git, sonst der Ordner der Datei), ohne Build-Ausgaben, Werkzeugordner und Changelogs. Kennt nur
+/// die RTL und Atlas.Text.</remarks>
 unit Core.CompanionFiles;
 
 interface

@@ -397,17 +397,11 @@ begin
       ATarget.UnitName := 'A.Tests';
       Result := True;
     end;
-  FHost.RuleIdsOf :=
-    function(const AUri, AText: string; ALine: Integer; out AIds: TArray<string>): Boolean
-    begin
-      AIds := ['with-statement'];
-      Result := ALine = 3;
-    end;
   Assert.AreEqual('author für ' + cUnitUri, FHost.Setting(cUnitUri, 'author'));
   Assert.IsTrue(FHost.TestUnit(cUnitUri, 'unit A;', mTarget));
   Assert.AreEqual('A.Tests', mTarget.UnitName);
-  Assert.IsTrue(FHost.RuleIdsAt(cUnitUri, 'unit A;', 3, mIds));
-  Assert.AreEqual('with-statement', string.Join(',', mIds));
+  Assert.IsFalse(FHost.RuleIdsAt(cUnitUri, 'unit A;', 3, mIds), 'ohne UseRules keine Prüfregeln');
+  Assert.AreEqual(0, Integer(Length(mIds)));
 end;
 
 initialization

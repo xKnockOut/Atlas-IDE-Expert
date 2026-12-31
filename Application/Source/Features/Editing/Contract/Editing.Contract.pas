@@ -200,9 +200,6 @@ type
   end;
   /// <summary>Wie ISlashHost.UsesContext (/sortuses, #297).</summary>
   TSlashUsesContextFunc = reference to function(const AUri: string; out AContext: TUsesContext): Boolean;
-  /// <summary>Wie ISlashHost.FindingsAt (/fix, /explain, #300).</summary>
-  TSlashFindingsFunc = reference to function(const AUri, AText: string; ALine: Integer;
-    out AFindings: TArray<TSlashFinding>): Boolean;
 
   /// <summary>Wie ISlashHost.TestUnit (/test, #295).</summary>
   TSlashTestUnitFunc = reference to function(const AUri, AText: string; out ATarget: TSlashTestUnit): Boolean;

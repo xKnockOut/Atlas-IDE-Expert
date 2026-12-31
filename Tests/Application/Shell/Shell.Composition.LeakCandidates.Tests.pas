@@ -7,14 +7,14 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Shell.Composition.Workspaces,
+  Core.Workspace.Registry,
   Shell.Composition.LeakSetup;
 
 type
   [TestFixture]
   TShellLeakCandidatesTests = class
   private
-    FRegistry: TShellWorkspaceRegistry;
+    FRegistry: TCoreWorkspaceRegistry;
     FServices: TShellLeakSetupServices;
   public
     [Setup]

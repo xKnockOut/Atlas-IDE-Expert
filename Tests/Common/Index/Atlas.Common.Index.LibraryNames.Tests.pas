@@ -359,7 +359,7 @@ const
   cAllowed: array[0..11] of string = ('Atlas.Common.Index.Contract.pas', 'Atlas.Common.Index.LibraryNames.pas',
     'Atlas.Common.Index.LibraryNameStore.pas', 'Atlas.Common.Completion.Request.pas', 'Lsp.Adapters.Completion.pas',
     'Lsp.Internals.Completion.Hooks.pas', 'Lsp.Internals.CompletionCollector.Imports.pas', 'Lsp.Adapters.WorkspaceSymbols.pas',
-    'Shell.Composition.LibraryNames.pas', 'Shell.Composition.CodeArea.pas', 'Shell.Composition.CodeActions.pas',
+    'Core.LibraryNames.Loader.pas', 'Shell.Composition.CodeArea.pas', 'Shell.Composition.CodeActions.pas',
     'Shell.Composition.Navigation.pas');
 var
   mRoot, mFolder, mFileName, mText, mFound: string;

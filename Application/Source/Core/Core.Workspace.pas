@@ -9,7 +9,8 @@
 /// haben. Der gemeinsame Scheduler ordnet ihre Aufbauten.
 /// Die Teile stehen in eigenen Units: Vorgaben und Ereignisse (Setup), Stand des
 /// geladenen Projekts (State), Projektwahl (Build), Index-Cache (Cache), Laden
-/// (Loader), Indexauftrag (Requests) und Aufbau (Indexing).</remarks>
+/// (Loader), Indexauftrag (Requests), Aufbau (Indexing), Aufträge (Jobs), Projekte für
+/// die Regeln (RuleProjects), Packages, Listings, Encodings und IndexGaps.</remarks>
 unit Core.Workspace;
 
 interface

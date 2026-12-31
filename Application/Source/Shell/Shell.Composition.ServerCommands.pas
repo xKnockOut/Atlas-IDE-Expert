@@ -1,6 +1,7 @@
 ﻿/// <summary>Befehle am Server selbst: Status, Prozesse, Einstellungen, Kompilieren, Index und Projektdateien.</summary>
 /// <remarks>
-/// Internals-Rolle Shell: Befehle am Server selbst. Status (#28) und Prozesse (#62), Prüfung und Katalog der
+/// Host-Rolle Shell: meldet die Befehle am Server selbst an und verdrahtet sie mit den Arbeitsbereichen; die Abläufe
+/// stehen in Core.Commands.Server. Status (#28) und Prozesse (#62), Prüfung und Katalog der
 /// Einstellungen (#227), Formulare umwandeln, Kompilieren (#261), Index neu aufbauen (#49) oder löschen (#492),
 /// übersprungene Datei erneut versuchen (#1355), alles neu prüfen (#1231), Build und Projekt wählen (#46). Die
 /// Komposition reicht Arbeitsbereiche, Compiler, Projektwahl und Logger als Dienste herein.</remarks>
@@ -14,8 +15,6 @@ uses
   System.Generics.Collections,
   System.JSON,
   Atlas.Common.Configuration.Contract,
-  Atlas.Common.Logging.Contract,
-  Atlas.Common.Compiler.Backend,
   Atlas.Common.Index.Contract,
   Atlas.Common.Projects.Contract.UnitLookup,
   Atlas.Common.JsonRpc.Contract.Commands,
@@ -24,51 +23,24 @@ uses
   Lsp.Adapters.MentionNames,
   Lsp.Adapters.ConditionalOverview,
   Adapters.Lsp.Sbom,
+  Core.Commands.Server,
   Core.Workspace,
-  Shell.Composition.Contract;
+  Core.Workspace.Visits;
 
 type
-  TShellServerStatusFunc = reference to function(AAnonymize: Boolean): TJSONObject;
   TShellServerTextFunc = reference to function: string;
-  TShellServerFilesFunc = reference to function: TArray<string>;
-  TShellServerCompileFunc = reference to function(const AFileName: string;
-    out AChoice: TCompilerBackendChoice): Boolean;
-  TShellServerWorkspacesFunc = reference to function(const AUri: string): TArray<TCoreWorkspace>;
-  TShellServerSelectedFunc = reference to function(AWorkspace: TCoreWorkspace): Boolean;
-  TShellServerSetProjectProc = reference to procedure(const AScope, AProject: string);
-  TShellServerRetryFunc = reference to function(const AUri: string): Integer;
-  TShellServerRecheckProc = reference to procedure;
-  /// <summary>Meldet, dass die Cache-Dateien gleich gelöscht werden.</summary>
-  TShellServerForgetProc = reference to procedure;
   TShellServerReadTextFunc = reference to function(const AFileName: string; out AText: string): Boolean;
 
   /// <summary>Was die Befehle am Server von der Komposition brauchen.</summary>
   TShellServerCommandServices = record
-    Logger: ILogger;
-    /// <summary>Status als JSON, auf Wunsch ohne Pfade und Namen.</summary>
-    Status: TShellServerStatusFunc;
+    /// <summary>Dienste der Abläufe in Core; Arbeitsbereiche, aktives Projekt und Logger gelten für alle Befehle.
+    /// </summary>
+    Core: TCoreServerCommandServices;
     /// <summary>Globale Benutzerdatei der Einstellungen ('' ohne).</summary>
     GlobalSettingsFile: TShellServerTextFunc;
-    /// <summary>Quelltexte aller Projekte, neben denen Formulare liegen.</summary>
-    ProjectSourceFiles: TShellServerFilesFunc;
-    /// <summary>Startet einen Compilerlauf von Hand für das Projekt der Datei ('' = aktives Projekt).</summary>
-    Compile: TShellServerCompileFunc;
-    /// <summary>Der Arbeitsbereich der Datei hinter der URI; mit '' alle. Unter der Sperre der
-    /// Arbeitsbereiche.</summary>
-    Workspaces: TShellServerWorkspacesFunc;
     /// <summary>Ruft den Besucher mit allen Arbeitsbereichen auf; die Sperre hält, bis er fertig ist. Für kurze Zugriffe
     /// aus nebenläufigen Befehlen: Hinter Workspaces kann ein Arbeitsbereich schon freigegeben sein.</summary>
-    VisitWorkspaces: TShellVisitWorkspacesProc;
-    IsSelectedProject: TShellServerSelectedFunc;
-    /// <summary>Aktives Projekt der IDE.</summary>
-    ActiveProject: TShellServerTextFunc;
-    /// <summary>Merkt das gewählte Projekt je Herkunft über Neustarts ('' hebt die Wahl auf).</summary>
-    SetProject: TShellServerSetProjectProc;
-    RetryCrashCase: TShellServerRetryFunc;
-    /// <summary>Neue Generation der Diagnosen: alle Ergebnis-Ids veralten.</summary>
-    Recheck: TShellServerRecheckProc;
-    /// <summary>„Index löschen“: Der Namensindex der Bibliothek (#4020) liest beim nächsten Aufbau alles neu.</summary>
-    ForgetLibraryNames: TShellServerForgetProc;
+    VisitWorkspaces: TCoreVisitWorkspacesProc;
     /// <summary>Quelltext einer Datei: offener Puffer des Servers, sonst die Platte.</summary>
     ReadText: TShellServerReadTextFunc;
   end;
@@ -77,26 +49,10 @@ type
   TShellServerCommands = class
   private
     FServices: TShellServerCommandServices;
+    /// <summary>Abläufe hinter Status, Bau, Index und Projektwahl.</summary>
+    FServerCommands: TCoreServerCommands;
     /// <summary>Reine Lesebefehle zu Projekten, Einstellungen, Stückliste und Prozessen.</summary>
     FReadFeatures: TArray<IServerCommandFeature>;
-    /// <summary>Befehl Status, mit Argument anonymisiert.</summary>
-    function RunStatus(const AArguments: TJSONArray): TJSONValue;
-    /// <summary>Befehl Formulare in Text umwandeln.</summary>
-    function RunConvertForms(const AArguments: TJSONArray): TJSONValue;
-    /// <summary>Befehl Kompilieren.</summary>
-    function RunCompile(const AArguments: TJSONArray): TJSONValue;
-    /// <summary>Befehl Index neu aufbauen.</summary>
-    function RunRebuildIndex(const AArguments: TJSONArray): TJSONValue;
-    /// <summary>Befehl Index löschen.</summary>
-    function RunClearIndex(const AArguments: TJSONArray): TJSONValue;
-    /// <summary>Befehl Absturzfall erneut versuchen.</summary>
-    function RunRetryCrashCase(const AArguments: TJSONArray): TJSONValue;
-    /// <summary>Befehl Projekt neu prüfen.</summary>
-    function RunRecheck(const AArguments: TJSONArray): TJSONValue;
-    /// <summary>Befehl Konfiguration und Plattform wählen.</summary>
-    function RunSelectBuild(const AArguments: TJSONArray): TJSONValue;
-    /// <summary>Befehl Projekt wählen.</summary>
-    function RunSelectProject(const AArguments: TJSONArray): TJSONValue;
     /// <summary>Erzeugt die Befehle zu den Projektdateien; sie lesen von der Platte, ein Projekt muss nicht geladen
     /// sein.</summary>
     function FileFeatures: TArray<IServerCommandFeature>;
@@ -121,15 +77,8 @@ type
     function SettingsOf(const AProject: string): TServerSettings;
     /// <summary>Unit-Suche und Index des Projekts AProject; False, wenn es nicht geladen ist.</summary>
     function UnitSourcesOf(const AProject: string; out ALookup: IUnitLookup; out AIndex: ISymbolIndex): Boolean;
-    /// <summary>Arbeitsbereiche mit geladenem Projekt.</summary>
-    function ProjectWorkspaces: TArray<TCoreWorkspace>;
     /// <summary>Arbeitsbereiche mit Index-Cache und den Prozessen daran (#62).</summary>
     function CollectProcesses: TArray<TLspProcessWorkspace>;
-  public const
-    cCompileCommand = 'atlas.server.compile';
-    cSelectBuildCommand = 'atlas.server.selectBuild';
-    cSelectProjectCommand = 'atlas.server.selectProject';
-    cRebuildIndexCommand = 'atlas.server.rebuildIndex';
   public
     /// <summary>Befehle am Server mit den Diensten AServices.</summary>
     constructor Create(const AServices: TShellServerCommandServices);
@@ -150,12 +99,9 @@ uses
   System.IOUtils,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Index.Cache,
-  Atlas.Common.JsonRpc.Contract,
-  Atlas.Common.Projects.Contract,
   Atlas.Common.Projects.GroupOrder,
   Atlas.Common.Projects.Paths,
   Atlas.Common.Projects.DcuCheck,
-  Atlas.Common.Index.CacheDirectory,
   Atlas.Common.JsonRpc.ServerStatus,
   Lsp.Adapters.SettingsCommands,
   Lsp.Adapters.ProjectChanges,
@@ -175,27 +121,7 @@ uses
   Lsp.Contract.Projects,
   Lsp.Contract,
   Framework.Server,
-  Core.CrashCases,
-  Core.Commands.Build,
-  Core.Commands.Index,
-  Atlas.Text.LogMarks,
-  Atlas.Common.Localization.Texts,
-  Atlas.Text.Json,
   Atlas.Common.Projects.Conditionals.Settings;
-
-type
-{$SCOPEDENUMS ON}
-  TServerCommandText = (NotLoaded);
-{$SCOPEDENUMS OFF}
-
-const
-  cTexts: array[TServerCommandText] of TAtlasText = (
-    (De: 'Projekt %s ist nicht geladen.'; En: 'Project %s is not loaded.'));
-
-function FormFileExists(AFileName: string): Boolean;
-begin
-  Result := FileExists(AFileName);
-end;
 
 /// <summary>Liest Projektdateien und Quelltexte von der Platte.</summary>
 function DiskReader: TLspProjectTextReader;
@@ -241,196 +167,15 @@ constructor TShellServerCommands.Create(const AServices: TShellServerCommandServ
 begin
   inherited Create;
   FServices := AServices;
+  FServerCommands := TCoreServerCommands.Create(AServices.Core);
   FReadFeatures := FileFeatures + WorkspaceFeatures + [NewObsoleteBranches()];
 end;
 
 destructor TShellServerCommands.Destroy;
 begin
   FReadFeatures := nil;
+  FreeAndNil(FServerCommands);
   inherited Destroy;
-end;
-
-function TShellServerCommands.RunStatus(const AArguments: TJSONArray): TJSONValue;
-var
-  mAnonymize: Boolean;
-begin
-  mAnonymize := (AArguments <> nil) and (AArguments.Count > 0) and (AArguments.Items[0] is TJSONObject) and
-    (TJSONObject(AArguments.Items[0]).GetValue('anonymize') is TJSONBool) and
-    TJSONBool(TJSONObject(AArguments.Items[0]).GetValue('anonymize')).AsBoolean;
-  Result := FServices.Status(mAnonymize);
-end;
-
-function TShellServerCommands.RunConvertForms(const AArguments: TJSONArray): TJSONValue;
-var
-  mConverted, mBackups: Integer;
-begin
-  // Mit URI eine Datei, sonst alle Formulare neben den Projekt-Units (Logik in Core.Commands.Build).
-  mConverted := TBuildCommands.ConvertForms(TBuildCommands.FormFiles(AArguments, FServices.ProjectSourceFiles(),
-    FormFileExists), FServices.Logger, mBackups);
-  FServices.Logger.Info(Format('%d binäre Formulare in Text umgewandelt, %d Sicherungskopien (.bak)',
-    [mConverted, mBackups]));
-  Result := TJSONString.Create(Format('%d Formulare umgewandelt', [mConverted]));
-end;
-
-function TShellServerCommands.RunCompile(const AArguments: TJSONArray): TJSONValue;
-var
-  mUri: string;
-  mStarted: Boolean;
-  mChoice: TCompilerBackendChoice;
-  mAnswer: TJSONObject;
-begin
-  // Optional die URI einer Datei, deren Projekt kompiliert wird.
-  mUri := TJsonRead.FirstText(AArguments);
-  if mUri = '' then
-  begin
-    mStarted := FServices.Compile('', mChoice);
-  end
-  else
-  begin
-    mStarted := FServices.Compile(TDocumentUris.ToPath(mUri), mChoice);
-  end;
-  // Ohne nutzbaren Compiler antwortet der Befehl immer mit Grund und Ausweg (#261).
-  if not mStarted then
-  begin
-    raise EJsonRpcError.Create(TJsonRpcErrorCode.cRequestFailed, mChoice.MessageText);
-  end;
-  mAnswer := TJSONObject.Create;
-  mAnswer.AddPair('started', TJSONBool.Create(True));
-  mAnswer.AddPair('backend', TCompilerBackends.BackendText(mChoice.Backend));
-  Result := mAnswer;
-end;
-
-function TShellServerCommands.RunRebuildIndex(const AArguments: TJSONArray): TJSONValue;
-var
-  mWorkspace: TCoreWorkspace;
-  mTargets: TArray<TCoreWorkspace>;
-begin
-  // Alle Ordner ohne Cache neu einlesen (#49), z. B. nach Änderungen außerhalb des Editors.
-  mTargets := FServices.Workspaces('');
-  for mWorkspace in mTargets do
-  begin
-    mWorkspace.Rebuild;
-  end;
-  FServices.Logger.Info(Format('Index wird für %d Ordner neu aufgebaut', [Length(mTargets)]));
-  Result := TJSONNull.Create;
-end;
-
-function TShellServerCommands.RunClearIndex(const AArguments: TJSONArray): TJSONValue;
-var
-  mWorkspace: TCoreWorkspace;
-  mTargets: TArray<TCoreWorkspace>;
-  mFreed: Int64;
-  mRemoved: Integer;
-begin
-  // „Index löschen“ (#492, Logik in Core.Commands.Index): Caches freigeben, alle löschen, neu indizieren.
-  mTargets := FServices.Workspaces('');
-  for mWorkspace in mTargets do
-  begin
-    mWorkspace.ReleaseCache;
-  end;
-  // Vor dem Löschen: Ein Aufbau, der gerade schreibt, sieht es dann und lässt keine gültige alte Datei liegen.
-  FServices.ForgetLibraryNames();
-  mRemoved := TIndexCommands.ClearCaches(TIndexCacheDirectory.DefaultRoot, mFreed);
-  FServices.Logger.Info(Format('Index gelöscht: %d Caches, %d KB; %d Ordner werden neu indiziert',
-    [mRemoved, mFreed div 1024, Length(mTargets)]));
-  for mWorkspace in mTargets do
-  begin
-    mWorkspace.Rebuild;
-  end;
-  Result := TIndexCommands.Answer(mRemoved, mFreed);
-end;
-
-function TShellServerCommands.RunRetryCrashCase(const AArguments: TJSONArray): TJSONValue;
-begin
-  Result := TJSONNumber.Create(FServices.RetryCrashCase(TJsonRead.FirstText(AArguments)));
-end;
-
-function TShellServerCommands.RunRecheck(const AArguments: TJSONArray): TJSONValue;
-begin
-  // Neue Generation (#1231): Alle Ergebnis-Ids veralten, auch die übersprungener Dateien (#1094); geöffnete
-  // Dateien holt der Client nach dem refresh, die übrigen liefert workspace/diagnostic nach.
-  FServices.Recheck();
-  FServices.Logger.Info('Alle Dateien werden neu geprüft');
-  Result := TJSONNull.Create;
-end;
-
-function TShellServerCommands.RunSelectBuild(const AArguments: TJSONArray): TJSONValue;
-var
-  mArgs: TSelectBuildArgs;
-  mError: string;
-  mWorkspace: TCoreWorkspace;
-  mTargets: TArray<TCoreWorkspace>;
-  mProject: TProjectInfo;
-  mItems: TJSONArray;
-begin
-  // Argumente und Antwort in Core.Commands.Build; ohne Änderung nur die aktuelle Auswahl je Projekt (#46).
-  mArgs := TSelectBuildArgs.Parse(AArguments);
-  mTargets := FServices.Workspaces(mArgs.Uri);
-  if mArgs.Changes then
-  begin
-    for mWorkspace in mTargets do
-    begin
-      if mWorkspace.State.Project(mProject) and
-        not mWorkspace.SelectBuild(mArgs.Config, mArgs.Platform, mArgs.Defines, mArgs.HasDefines, mError) then
-      begin
-        raise EJsonRpcError.Create(TJsonRpcErrorCode.cInvalidParams, mError);
-      end;
-    end;
-  end;
-  mItems := TJSONArray.Create;
-  for mWorkspace in mTargets do
-  begin
-    if mWorkspace.State.Project(mProject) then
-    begin
-      mItems.AddElement(TBuildCommands.ProjectItem(mWorkspace.Name, mProject, mArgs));
-    end;
-  end;
-  Result := TJSONObject.Create(TJSONPair.Create('projects', mItems));
-end;
-
-function TShellServerCommands.RunSelectProject(const AArguments: TJSONArray): TJSONValue;
-var
-  mArgs: TSelectProjectArgs;
-  mTargets: TArray<TCoreWorkspace>;
-  mItems: TArray<TProjectChoiceItem>;
-  mIndex: Integer;
-  mActive: string;
-begin
-  // Projekt für Dateien, die zu mehreren Projekten gehören (#46); gemerkt über Neustarts.
-  mArgs := TSelectProjectArgs.Parse(AArguments);
-  mTargets := ProjectWorkspaces;
-  mActive := FServices.ActiveProject();
-  SetLength(mItems, Length(mTargets));
-  for mIndex := 0 to High(mTargets) do
-  begin
-    mItems[mIndex].Name := mTargets[mIndex].Name;
-    mItems[mIndex].Project := mTargets[mIndex].State.ProjectFileName;
-    mItems[mIndex].Active := SameText(mItems[mIndex].Project, mActive);
-  end;
-  if mArgs.HasProject and (mArgs.Project = '') then
-  begin
-    for mIndex := 0 to High(mTargets) do
-    begin
-      FServices.SetProject(mTargets[mIndex].Setup.Origin, '');
-    end;
-    FServices.Logger.Info('Projektwahl aufgehoben');
-  end
-  else if mArgs.HasProject then
-  begin
-    mIndex := TBuildCommands.FindProject(mItems, mArgs.Project);
-    if mIndex < 0 then
-    begin
-      raise EJsonRpcError.Create(TJsonRpcErrorCode.cInvalidParams,
-        cTexts[TServerCommandText.NotLoaded].Fmt([mArgs.Project]));
-    end;
-    FServices.SetProject(mTargets[mIndex].Setup.Origin, mItems[mIndex].Project);
-    FServices.Logger.Info(Format('Projekt %s ausgewählt', [TLogMarks.Name(mItems[mIndex].Name)]));
-  end;
-  for mIndex := 0 to High(mTargets) do
-  begin
-    mItems[mIndex].Selected := FServices.IsSelectedProject(mTargets[mIndex]);
-  end;
-  Result := TBuildCommands.ProjectChoices(mItems);
 end;
 
 function TShellServerCommands.FileFeatures: TArray<IServerCommandFeature>;
@@ -455,7 +200,7 @@ function TShellServerCommands.WorkspaceFeatures: TArray<IServerCommandFeature>;
 begin
   Result := TArray<IServerCommandFeature>.Create(
     // Prozesse am selben Index-Cache (#62): Sperre, Stand, Prozesse und Ereignisse.
-    TLspProcesses.Create(CollectProcesses, TServerPlatform.CurrentProcessId, FServices.Logger),
+    TLspProcesses.Create(CollectProcesses, TServerPlatform.CurrentProcessId, FServices.Core.Logger),
     // Einstellungsdialog des Plugins (#227): Prüfung mit dem Parser des Servers und Regelkatalog.
     TLspSettingsCommands.Create(SettingsCatalog),
     // Suchpfad-Doktor (#2624), Namen aus Issue-Texten (#2139), bedingte Symbole (#572).
@@ -477,7 +222,7 @@ begin
       mWorkspace: TCoreWorkspace;
     begin
       Result := False;
-      for mWorkspace in FServices.Workspaces(TDocumentUris.FromPath(AProject)) do
+      for mWorkspace in FServices.Core.Workspaces(TDocumentUris.FromPath(AProject)) do
       begin
         ASettings := mWorkspace.Configuration.Settings;
         Exit(True);
@@ -497,9 +242,9 @@ begin
   mProject := AProject;
   if mProject = '' then
   begin
-    mProject := FServices.ActiveProject();
+    mProject := FServices.Core.ActiveProject();
   end;
-  for mWorkspace in ProjectWorkspaces do
+  for mWorkspace in FServerCommands.ProjectWorkspaces do
   begin
     if (mProject = '') or TProjectPaths.Same(mWorkspace.State.ProjectFileName, mProject) then
     begin
@@ -549,7 +294,7 @@ var
 begin
   // Die Einstellungen des Arbeitsbereichs, der das Projekt geladen hat; sonst die Vorgaben.
   Result := TServerSettings.Default;
-  for mWorkspace in ProjectWorkspaces do
+  for mWorkspace in FServerCommands.ProjectWorkspaces do
   begin
     if TProjectPaths.Same(mWorkspace.State.ProjectFileName, AProject) then
     begin
@@ -578,7 +323,7 @@ function TShellServerCommands.ObsoleteBranchesSources: TObsoleteBranchesSources;
 begin
   // Veraltete Versionszweige des Projekts (#574): gelesen wird über die offenen Puffer, sonst von der Platte.
   Result := Default(TObsoleteBranchesSources);
-  Result.DefaultProject := FServices.ActiveProject();
+  Result.DefaultProject := FServices.Core.ActiveProject();
   Result.Minimum :=
     function(const AProject: string): string
     begin
@@ -600,7 +345,7 @@ function TShellServerCommands.ConditionalSources: TLspConditionalSources;
 begin
   // Gelesen wird von der Platte, ein Projekt muss nicht geladen sein.
   Result := Default(TLspConditionalSources);
-  Result.DefaultProject := FServices.ActiveProject();
+  Result.DefaultProject := FServices.Core.ActiveProject();
   Result.External := ExternalConditionalsOf;
   Result.FileExists :=
     function(const AFileName: string): Boolean
@@ -614,20 +359,6 @@ begin
     end;
 end;
 
-function TShellServerCommands.ProjectWorkspaces: TArray<TCoreWorkspace>;
-var
-  mWorkspace: TCoreWorkspace;
-begin
-  Result := nil;
-  for mWorkspace in FServices.Workspaces('') do
-  begin
-    if mWorkspace.State.ProjectFileName <> '' then
-    begin
-      Result := Result + [mWorkspace];
-    end;
-  end;
-end;
-
 function TShellServerCommands.CollectProcesses: TArray<TLspProcessWorkspace>;
 var
   mWorkspace: TCoreWorkspace;
@@ -635,7 +366,7 @@ var
   mStatus: TWorkspaceStatus;
 begin
   Result := nil;
-  for mWorkspace in FServices.Workspaces('') do
+  for mWorkspace in FServices.Core.Workspaces('') do
   begin
     mItem := Default(TLspProcessWorkspace);
     if not mWorkspace.Cache.Processes(mItem.CacheFile, mItem.Processes) then
@@ -661,7 +392,7 @@ var
 begin
   // Sie warten so nicht hinter einem Neuladen, während das Plugin auf die Antwort wartet.
   // Status (#28); Argument optional {"anonymize": true} (#1356, Fenster „Atlas-Server“ und Diagnosepaket).
-  ACommands.RegisterConcurrent(cStatusCommand, RunStatus);
+  FServerCommands.RegisterStatusCommand(ACommands);
   for mFeature in FReadFeatures do
   begin
     mFeature.RegisterCommands(ACommands);
@@ -670,22 +401,12 @@ end;
 
 procedure TShellServerCommands.RegisterActionCommands(ACommands: TLspCommands);
 begin
-  ACommands.Register(cCompileCommand, RunCompile);
-  ACommands.Register(cRebuildIndexCommand, RunRebuildIndex);
-  ACommands.Register(cClearIndexCommand, RunClearIndex);
-  // „Erneut versuchen“ nach dem Überspringen (#1355): Argument Uri der Datei, ohne alle.
-  ACommands.Register(TCoreCrashCases.cRetryCommand, RunRetryCrashCase);
-  ACommands.Register(TLspPullDiagnostics.cRecheckCommand, RunRecheck);
-  ACommands.Register(cSelectBuildCommand, RunSelectBuild);
-  ACommands.Register(cSelectProjectCommand, RunSelectProject);
+  FServerCommands.RegisterActionCommands(ACommands, TLspPullDiagnostics.cRecheckCommand);
 end;
 
 procedure TShellServerCommands.RegisterConvertCommand(ACommands: TLspCommands);
 begin
-  ACommands.Register(TLspFormCommand.cConvertBinary, RunConvertForms);
+  FServerCommands.RegisterConvertCommand(ACommands, TLspFormCommand.cConvertBinary);
 end;
-
-initialization
-  TAtlasTextTables.Add('Shell.Composition.ServerCommands', cTexts);
 
 end.

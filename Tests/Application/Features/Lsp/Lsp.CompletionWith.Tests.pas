@@ -56,7 +56,8 @@ uses
   Atlas.Common.Index.SymbolIndex,
   Lsp.Adapters.Completion.TestSupport,
   Atlas.Tests.SourceText,
-  Atlas.Common.Completion.Request;
+  Atlas.Common.Completion.Request,
+  Lsp.Internals.Completion.Postfix;
 
 const
   cHauptFile = 'C:\P\Haupt.pas';

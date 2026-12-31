@@ -4,7 +4,7 @@
 /// --changed und --diff. Startet git über den gemeinsamen Zugang (TGitCall) und
 /// svn über ICompilerProcess und wertet die Ausgabe mit TChangedFiles aus. TVcsChanges.Detect wählt wie das Plugin
 /// über die gemeinsame Schnittstelle der Versionsverwaltung (#571,
-/// Atlas.Core.VersionControl.*): die nächstliegende Arbeitskopie (.git oder .svn, bei
+/// Atlas.VersionControl.Repository.*): die nächstliegende Arbeitskopie (.git oder .svn, bei
 /// Gleichstand Git) nach vcs.provider (auto/git/svn/off).
 /// vcs.git.path und vcs.svn.path (#1285): derselbe eigene Pfad wie im Plugin
 /// (TAtlasVcsTools.Probe); fehlt die Datei dort, bricht --changed mit dieser
@@ -65,8 +65,8 @@ type
     property Reason: TVcsFailure read FReason;
   end;
 
-  /// <summary>Öffnet die gemeinsame Umsetzung der Versionsverwaltung (Atlas.Core.VersionControl) für eine
-  /// Arbeitskopie.</summary>
+  /// <summary>Öffnet die gemeinsame Umsetzung der Versionsverwaltung (Atlas.VersionControl.Repository) für
+  /// eine Arbeitskopie.</summary>
   TCoreVcsOpen = reference to function(const AWorkingCopy: TAtlasVcsWorkingCopy; const ARunner: IAtlasVcsRunner;
     const AExecutable: string; ATimeoutMs: Cardinal): IAtlasVersionControl;
 

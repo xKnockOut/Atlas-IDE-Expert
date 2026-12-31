@@ -16,7 +16,8 @@ uses
   Atlas.Common.Completion.Request,
   Lsp.Internals.CompletionAnonymous,
   Lsp.Internals.Completion.Names,
-  Atlas.Common.Completion.Contract;
+  Atlas.Common.Completion.Contract,
+  Lsp.Contract.Completion;
 
 type
   TCompletionMethods = class

@@ -36,17 +36,17 @@ uses
   Editing.Contract.TestUnits,
   Atlas.Common.Compiler.Contract,
   Atlas.Common.Pascal.FormatRoutines,
-  Shell.Composition.Contract,
+  Core.Workspace.Visits,
   Shell.Composition.Core,
-  Shell.Composition.Compile,
+  Core.CompileHost,
   Shell.Composition.DiagnosticsArea,
   Shell.Composition.EditingArea,
   Shell.Composition.CodeArea,
   Shell.Composition.AnalysisArea,
-  Shell.Composition.AffectedTests,
   Shell.Composition.IdeArea,
   Atlas.Common.Semantics.Contract,
-  Atlas.Common.Completion.Contract;
+  Atlas.Common.Completion.Contract,
+  Lsp.Contract;
 
 { TShellFeatureWiring }
 
@@ -118,7 +118,7 @@ begin
   mServices.RuleIdsFor :=
     function(const AUri, AText: string; ALine: Integer; out AIds: TArray<string>): Boolean
     begin
-      Result := AParts.EditingArea.Slash.RuleIdsAt(AUri, AText, ALine, AIds);
+      Result := AParts.EditingArea.Slash.Host.RuleIdsAt(AUri, AText, ALine, AIds);
     end;
   mServices.MessagesFor :=
     function(const AFileName: string): TArray<TCompilerMessage>
@@ -142,7 +142,7 @@ begin
       Result := AParts.IdeArea.FormatRoutinesFor(AUri);
     end;
   mServices.VisitWorkspaces :=
-    procedure(const AVisit: TShellWorkspacesProc)
+    procedure(const AVisit: TCoreWorkspacesProc)
     begin
       AParts.Core.Workspaces.Visit(AVisit);
     end;
@@ -161,7 +161,7 @@ end;
 
 /// <summary>Hintergrundanfragen warten auf die Prüfung offener Dateien, höchstens ein Viertel des Zeitlimits einer
 /// Anfrage; ohne Pull-Diagnosen nicht.</summary>
-function BackgroundAwaiter(AParts: TShellParts): TShellAwaitBackground;
+function BackgroundAwaiter(AParts: TShellParts): TLspAwaitBackground;
 begin
   Result :=
     procedure(const ACancellation: IJsonRpcCancellationToken)
@@ -232,7 +232,7 @@ begin
       Result := AParts.DiagnosticsArea;
     end;
   mServices.Compile :=
-    function: TShellCompileHost
+    function: TCoreCompileHost
     begin
       Result := AParts.Compile;
     end;

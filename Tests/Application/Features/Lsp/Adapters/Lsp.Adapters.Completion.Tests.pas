@@ -135,7 +135,8 @@ uses
   Lsp.Internals.Completion.Context,
   Lsp.Internals.Completion.Lists,
   Atlas.Common.Semantics.EnumTypes,
-  Atlas.Common.Completion.Contract;
+  Atlas.Common.Completion.Contract,
+  Lsp.Internals.Completion.Postfix;
 
 /// <summary>Eintrag, der jedes Datenfeld belegt.</summary>
 function FullDataItem: TCompletionItem;

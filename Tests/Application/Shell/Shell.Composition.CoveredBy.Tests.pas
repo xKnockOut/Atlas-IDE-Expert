@@ -6,17 +6,17 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Shell.Composition.Workspaces,
-  Shell.Composition.Settings,
-  Shell.Composition.AffectedTests;
+  Core.Workspace.Registry,
+  Core.Workspace.Settings,
+  Adapters.JsonRpc.AffectedTests;
 
 type
   [TestFixture]
   TShellCoveredByRequestTests = class
   private
-    FRegistry: TShellWorkspaceRegistry;
-    FSettings: TShellSettings;
-    FServices: TShellAffectedTestsServices;
+    FRegistry: TCoreWorkspaceRegistry;
+    FSettings: TCoreWorkspaceSettings;
+    FServices: TAffectedTestsServices;
   public
     [Setup]
     procedure Setup;
@@ -91,16 +91,16 @@ end;
 
 procedure TShellCoveredByRequestTests.Setup;
 var
-  mRegistry: TShellWorkspaceRegistryServices;
+  mRegistry: TCoreWorkspaceRegistryServices;
 begin
-  mRegistry := Default(TShellWorkspaceRegistryServices);
+  mRegistry := Default(TCoreWorkspaceRegistryServices);
   mRegistry.Logger := TLogger.Create;
   mRegistry.SelectedProject := NoSelection;
   mRegistry.ActiveProject := NoActive;
   mRegistry.ReadText := NoText;
-  FRegistry := TShellWorkspaceRegistry.Create(mRegistry);
-  FSettings := TShellSettings.Create(FRegistry, NoLanguageLevel);
-  FServices := Default(TShellAffectedTestsServices);
+  FRegistry := TCoreWorkspaceRegistry.Create(mRegistry);
+  FSettings := TCoreWorkspaceSettings.Create(FRegistry, NoLanguageLevel);
+  FServices := Default(TAffectedTestsServices);
   FServices.Workspaces := FRegistry;
   FServices.Settings := FSettings;
   FServices.ReadText := NoText;
@@ -111,7 +111,7 @@ end;
 
 procedure TShellCoveredByRequestTests.TearDown;
 begin
-  FServices := Default(TShellAffectedTestsServices);
+  FServices := Default(TAffectedTestsServices);
   FreeAndNil(FSettings);
   FreeAndNil(FRegistry);
 end;

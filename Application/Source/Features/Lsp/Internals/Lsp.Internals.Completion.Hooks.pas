@@ -11,49 +11,26 @@ interface
 {$SCOPEDENUMS ON}
 
 uses
-  System.JSON,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Index.Contract,
-  Atlas.Common.Projects.Contract.UnitLookup,
   Lsp.Internals.Completion.PostfixTemplates,
   Lsp.Internals.ConditionalSymbols,
   Atlas.Common.Completion.Request,
-  Lsp.Internals.Completion.Names,
   Lsp.Internals.Completion.Postfix,
+  Lsp.Contract.Completion,
   Lsp.Contract.Editor,
   Lsp.Internals.SignatureHelp,
   Atlas.Common.Completion.Contract,
   Atlas.Common.Completion.Settings;
 
 type
-  TPostfixOptionsFunc = reference to function(const AUri: string): TPostfixOptions;
-
   TCompletionMatchingFunc = reference to function(const AUri: string): TCompletionMatching;
 
   /// <summary>Einstellungen der Vervollständigung je Dokument (#466, #480).</summary>
   TCompletionSettingsFunc = reference to function(const AUri: string): TCompletionSettings;
 
-  /// <summary>Sendet eine Benachrichtigung an den Client (z. B. $/progress); übernimmt AParams.</summary>
-  TCompletionNotifyProc = reference to procedure(const AMethod: string; AParams: TJSONObject);
-
-  /// <summary>Zeitmessung je Anfrage (#616), z. B. für ILogger.Debug.</summary>
-  TCompletionLogProc = reference to procedure(const AText: string);
-
-  /// <summary>Ist eine Funktion für das Dokument eingeschaltet (z. B. completeBlocks.docComment, #88)?</summary>
-  TCompletionEnabledFunc = reference to function(const AUri: string): Boolean;
   /// <summary>„with auflösen“ über Strg+Leer auf with (#50): Änderungen für die with-Anweisung am Cursor; False
   /// ohne Angebot.</summary>
   TCompletionWithFunc = reference to function(ARequest: TCompletionRequest; out AEdits: TArray<TTextEdit>): Boolean;
-
-  /// <summary>Typen aus den Packages der IDE (atlas/ideTypes) für die Vervollständigung.</summary>
-  TCompletionIdeTypesFunc = reference to function: TArray<TIdeTypeEntry>;
-
-  /// <summary>Unit-Dateien aus Projektordner, Suchpfaden, Bibliotheks- und Browsing-Pfaden des Projekts zum Dokument
-  /// AUri für die uses-Vervollständigung (#4019).</summary>
-  TCompletionUnitFilesFunc = reference to function(const AUri: string): TArray<TUnitFileEntry>;
-
-  /// <summary>Namensindex der Bibliothek zum Dokument AUri (#4020); leer, solange er nicht aufgebaut ist.</summary>
-  TCompletionLibraryNamesFunc = reference to function(const AUri: string): TLibraryNames;
 
   /// <summary>Rückrufe und Schalter einer TLspCompletion. Die Felder setzt die Komposition vor der ersten Anfrage;
   /// Namensräume und eigene Postfix-Vorlagen können sich danach ändern und sind gesperrt.</summary>
@@ -78,7 +55,7 @@ type
     /// Standardwerte.</summary>
     SettingsFor: TCompletionSettingsFunc;
     /// <summary>Postfix-Vorlagen je Dokument (#188); ohne Zuweisung an und mit Inline-Variable.</summary>
-    PostfixFor: TPostfixOptionsFunc;
+    PostfixFor: TCompletionPostfixFunc;
     /// <summary>„with auflösen“ auf dem Wort with (#50); ohne Zuweisung kein Eintrag.</summary>
     WithFor: TCompletionWithFunc;
     /// <summary>Präfix der Namensvorschläge (#452); ohne gilt NamingPrefix über den Index der Anfrage.</summary>
@@ -195,11 +172,15 @@ begin
 end;
 
 function TCompletionHooks.PostfixOf(const AUri: string): TPostfixOptions;
+var
+  mSettings: TCompletionPostfixSettings;
 begin
   Result := TPostfixOptions.Default;
   if Assigned(PostfixFor) then
   begin
-    Result := PostfixFor(AUri);
+    mSettings := PostfixFor(AUri);
+    Result.Enabled := mSettings.Enabled;
+    Result.InlineVar := mSettings.InlineVar;
   end;
   Result.Snippet := SnippetSupport;
   Result.Custom := CustomPostfix;

@@ -1,23 +1,24 @@
 ﻿unit Shell.Composition.Sources.Tests;
 
-// Datenquellen der Übersichten: ohne Arbeitsbereich keine Quelle, mit einem Arbeitsbereich Wurzel und Titel des
-// Ordners für Metriken, Architektur, Abfragen und Unit-Beziehungen.
+// Datenquellen als Funktionen der Features: Jede reicht das Ergebnis aus Core.Workspace.Sources durch, ohne
+// Arbeitsbereich keine Quelle, sonst Wurzel und Titel des Ordners.
 
 interface
 
 uses
   DUnitX.TestFramework,
   Core.Workspace,
-  Shell.Composition.Workspaces,
-  Shell.Composition.Settings,
+  Core.Workspace.Registry,
+  Core.Workspace.Settings,
+  Core.Workspace.Sources,
   Shell.Composition.Sources;
 
 type
   [TestFixture]
   TShellSourcesTests = class
   private
-    FRegistry: TShellWorkspaceRegistry;
-    FSettings: TShellSettings;
+    FRegistry: TCoreWorkspaceRegistry;
+    FSettings: TCoreWorkspaceSettings;
     FSources: TShellSources;
     FRoot: string;
     procedure AddWorkspace;
@@ -33,12 +34,6 @@ type
     /// <summary>Ein Arbeitsbereich ohne geladenes Projekt: Wurzel und Name des Ordners.</summary>
     [Test]
     procedure SingleWorkspaceMetrics;
-    /// <summary>Architektur im Umfang „project“ übernimmt Wurzel, Titel und Umfang.</summary>
-    [Test]
-    procedure SingleWorkspaceArchitecture;
-    /// <summary>Abfragen und Unit-Beziehungen nehmen den einzigen Arbeitsbereich.</summary>
-    [Test]
-    procedure SingleWorkspaceQueryAndRelations;
     /// <summary>Begründungen und Code Lens ohne Arbeitsbereich: Einstellungen ohne Ordner bzw. Vorgaben.</summary>
     [Test]
     procedure DefaultsWithoutWorkspace;
@@ -104,19 +99,19 @@ end;
 
 procedure TShellSourcesTests.Setup;
 var
-  mRegistry: TShellWorkspaceRegistryServices;
-  mServices: TShellSourcesServices;
+  mRegistry: TCoreWorkspaceRegistryServices;
+  mServices: TCoreSourcesServices;
   mIndex: ISymbolIndex;
 begin
-  mRegistry := Default(TShellWorkspaceRegistryServices);
+  mRegistry := Default(TCoreWorkspaceRegistryServices);
   mRegistry.Logger := TLogger.Create;
   mRegistry.SelectedProject := NoSelection;
   mRegistry.ActiveProject := NoActive;
   mRegistry.ReadText := NoText;
-  FRegistry := TShellWorkspaceRegistry.Create(mRegistry);
-  FSettings := TShellSettings.Create(FRegistry, NoLanguageLevel);
+  FRegistry := TCoreWorkspaceRegistry.Create(mRegistry);
+  FSettings := TCoreWorkspaceSettings.Create(FRegistry, NoLanguageLevel);
   mIndex := TSymbolIndex.Create;
-  mServices := Default(TShellSourcesServices);
+  mServices := Default(TCoreSourcesServices);
   mServices.Workspaces := FRegistry;
   mServices.Settings := FSettings;
   mServices.Index :=
@@ -177,29 +172,6 @@ begin
   Assert.AreEqual('Ordner', mMetrics.Title);
   Assert.IsTrue(FSources.QuerySettings()('', mSettings, mRoot));
   Assert.AreEqual(FRoot, mRoot);
-end;
-
-procedure TShellSourcesTests.SingleWorkspaceArchitecture;
-var
-  mArchitecture: TArchitectureRequest;
-  mSettings: TServerSettings;
-begin
-  AddWorkspace;
-  Assert.IsTrue(FSources.ArchitectureSource()('', 'project', mArchitecture, mSettings));
-  Assert.AreEqual('project', mArchitecture.Scope);
-  Assert.AreEqual(FRoot, mArchitecture.Root);
-  Assert.AreEqual('Ordner', mArchitecture.Title);
-end;
-
-procedure TShellSourcesTests.SingleWorkspaceQueryAndRelations;
-var
-  mQuery: TQuerySource;
-  mRelations: TUsesGraphOptions;
-begin
-  AddWorkspace;
-  Assert.IsTrue(FSources.QuerySource()(mQuery));
-  mRelations := FSources.UnitRelationsOptions()(TPath.Combine(FRoot, 'A.pas'));
-  Assert.AreEqual(FRoot, mRelations.Root);
 end;
 
 procedure TShellSourcesTests.DefaultsWithoutWorkspace;

@@ -100,7 +100,8 @@ uses
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Product.Version,
   Atlas.Common.Testing.TestProjects,
-  Core.Bootstrap;
+  Core.Bootstrap,
+  Core.ProjectFindings.Sources;
 
 /// <summary>TCoreBootstrap.ReadSourceText als einfache Routine: Gruppe und Befund-Cache haben je einen eigenen
 /// Methodenreferenztyp.</summary>
@@ -223,11 +224,11 @@ end;
 /// CheckProjectOf.</summary>
 function FindingsOf(AGroup: TCoreWorkspaceGroup): IProjectFindingsCache;
 var
-  mServices: TShellProjectFindingsServices;
+  mServices: TCoreProjectFindingsServices;
 begin
-  mServices := Default(TShellProjectFindingsServices);
+  mServices := Default(TCoreProjectFindingsServices);
   mServices.Logger := AGroup.Logger;
-  mServices.Source := TShellProjectFindingsSource.OfGroup(AGroup);
+  mServices.Source := TCoreProjectFindingsSource.OfGroup(AGroup);
   mServices.Index :=
     function: ISymbolIndex
     begin

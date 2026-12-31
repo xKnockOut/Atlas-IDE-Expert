@@ -16,7 +16,7 @@ uses
   Shell.Composition.Slash;
 
 type
-  /// <summary>Der Kern; nil, bis WireWorkspaces ihn anlegt.</summary>
+  /// <summary>Der Kern; nil, bis TShellCoreWiring.Workspaces ihn anlegt.</summary>
   TShellEditingCoreFunc = reference to function: TShellCore;
 
   /// <summary>Was die Teilwurzel Bearbeiten von der Komposition braucht. Editing und Slash bringen nur, was der

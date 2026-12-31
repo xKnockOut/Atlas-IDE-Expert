@@ -6,7 +6,12 @@
 
 # Bisher nur unter Delphi gelaufen, ohne Windows-Bezug und unter FPC grün (#3140); je Testunit einzeln geprüft
 # Adapters
+Adapters.Editing.ChangeTypeCheck.Tests
+Adapters.Editing.SlashHost.Internals.Findings.Tests
 Adapters.Editing.SlashHost.Tests
+Adapters.Lsp.BaselineCheck.Tests
+Adapters.Lsp.UnitSearch.Tests
+Adapters.Rules.CheckContext.Tests
 # Atlas.Common.Architecture
 Atlas.Common.Architecture.Adapters.GroupFiles.Tests
 Atlas.Common.Architecture.Comparison.Tests
@@ -744,6 +749,7 @@ Lsp.Internals.Debouncer.Tests
 Lsp.Internals.FormCache.Tests
 Lsp.NestedOverloads.Tests
 Lsp.Protocol.Tests
+Lsp.Adapters.IdeTypes.Tests
 Lsp.Providers.IdeTypes.Tests
 Lsp.Internals.PullDiagnostics.Cache.Tests
 Lsp.Internals.SignatureFormat.Tests
@@ -833,7 +839,7 @@ Rules.Providers.LinterChecks.Tests
 Rules.Providers.RuleSelection.Tests
 Rules.Providers.Settings.Tests
 # Shell.Composition
-Shell.Composition.AffectedTests.Tests
+Adapters.JsonRpc.AffectedTests.Tests
 Shell.Composition.Analysis.Tests
 Shell.Composition.AnalysisArea.Tests
 Shell.Composition.Baselines.Tests
@@ -842,10 +848,10 @@ Shell.Composition.Capabilities.Tests
 Shell.Composition.ClientStart.Tests
 Shell.Composition.CodeActions.Tests
 Shell.Composition.CodeArea.Tests
-Shell.Composition.LibraryNames.Tests
+Core.LibraryNames.Loader.Tests
 Shell.Composition.CommandArea.Tests
 Shell.Composition.CommandWiring.Tests
-Shell.Composition.Compile.Tests
+Core.CompileHost.Tests
 Shell.Composition.CompileSetup.Tests
 Shell.Composition.Completion.Tests
 Shell.Composition.Configuration.Tests
@@ -863,7 +869,9 @@ Editing.Adapters.EditorCommands.Tests
 Shell.Composition.FeatureWiring.Tests
 Shell.Composition.FileChanges.Tests
 Shell.Composition.FileOptions.Tests
-Shell.Composition.Folders.Tests
+Core.Workspace.Folders.Tests
+Core.Workspace.FileChanges.Tests
+Core.Workspace.Sources.Tests
 Shell.Composition.Ide.Tests
 Shell.Composition.IdeArea.Tests
 Shell.Composition.IndexArea.Tests
@@ -879,19 +887,19 @@ Shell.Composition.ProtocolWiring.Tests
 Editing.Adapters.RefactoringCommands.Tests
 Shell.Composition.Refactorings.Tests
 Shell.Composition.ProjectFindings.Tests
-Shell.Composition.RuleContext.Tests
 Shell.Composition.Rules.Tests
 Shell.Composition.RuntimeReport.Tests
 Shell.Composition.ServerCommands.Tests
+Core.Commands.Server.Tests
 Shell.Composition.Session.Tests
-Shell.Composition.Settings.Tests
+Core.Workspace.Settings.Tests
 Shell.Composition.Slash.Tests
 Shell.Composition.Sources.Tests
-Shell.Composition.Status.Tests
+Core.StatusReports.Tests
 Shell.Composition.Stdio.Tests
 Shell.Composition.TestUnits.Tests
 Shell.Composition.UnitSearch.Tests
-Shell.Composition.Workspaces.Tests
+Core.Workspace.Registry.Tests
 # Shell.Instructions
 Shell.Instructions.Tests
 # Shell.Linter
@@ -899,6 +907,7 @@ Shell.Linter.Tests
 # Shell.Mcp
 Shell.Mcp.Tests
 Shell.Mcp.Loading.Tests
+Core.BackgroundLoading.Tests
 Shell.Mcp.ServerSetup.Tests
 Mcp.Internals.Runtime.Tests
 # Shell.ReplayServer
@@ -2976,8 +2985,16 @@ Editing.Providers.Bookmarks.Tests
 Editing.Providers.Options.Tests
 Editing.Providers.TestUnits.Tests
 Shell.Composition.Refactorings.Types.Tests
-Shell.Composition.DocBrowser.Tests
-Shell.Composition.StatusPage.Tests
+Adapters.JsonRpc.DocBrowser.Tests
+Core.DocBrowser.Source.Tests
+Core.DocBrowser.Tree.Tests
+Core.DocBrowser.Server.Tests
+Core.StatusPage.Tests
+Core.BaselineFiles.Tests
+Core.CodeActions.Forms.Tests
+Core.Commands.BaselineLog.Tests
+Core.UsesContext.Tests
+Framework.WorkspaceFolders.Tests
 Shell.Composition.MergeRisks.Tests
 Shell.Composition.SearchCommands.Tests
 Shell.Composition.CommitCommands.Tests
@@ -3186,7 +3203,7 @@ Atlas.IDE.Welcome.Shell.OwnTileSettings.Tests
 Atlas.IDE.Designer.Forms.Hosting.Settings.Tests
 Atlas.IDE.Designer.Forms.Internals.Settings.Tests
 Atlas.IDE.Welcome.Shell.Settings.Tests
-Shell.Composition.ChangedLines.Tests
+Adapters.JsonRpc.ChangedLines.Tests
 Atlas.IDE.Welcome.Core.ProjectSetup.Tests
 Atlas.IDE.Tracker.Issues.Internals.MyIssues.Tests
 Atlas.Plugin.Projects.Baseline.Tests
