@@ -20,13 +20,15 @@ type
     // Prüfung „noch ein Projekt offen?“ ist eingereiht.
     FQueued: Boolean;
     FOnOpenStart: TProc;
+    FStartVisible: TFunc<Boolean>;
     /// <summary>Ein Projekt wird geschlossen: einmal danach über die Nachrichtenschleife prüfen.</summary>
     procedure Closing;
     /// <summary>Öffnet „Atlas-Start“, wenn kein Projekt mehr offen ist und die IDE weiterläuft.</summary>
     procedure Check;
   public
-    /// <summary>AOnOpenStart: Fenster „Atlas-Start“ öffnen. Meldet den Beobachter an.</summary>
-    constructor Create(const AOnOpenStart: TProc);
+    /// <summary>AOnOpenStart: Fenster „Atlas-Start“ öffnen; AStartVisible: ist es schon zu sehen? Meldet den
+    /// Beobachter an.</summary>
+    constructor Create(const AOnOpenStart: TProc; const AStartVisible: TFunc<Boolean>);
     /// <summary>Meldet den Beobachter ab.</summary>
     destructor Destroy; override;
   end;
@@ -41,7 +43,6 @@ uses
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Welcome.Page.Hosting.Window,
   Atlas.IDE.Welcome.Shell.Settings,
   Atlas.IDE.Welcome.Core.AutoOpen,
   Atlas.IDE.Welcome.Shell.PageAccess;
@@ -114,13 +115,15 @@ end;
 
 { TAtlasIdeWelcomeProjectWatch }
 
-constructor TAtlasIdeWelcomeProjectWatch.Create(const AOnOpenStart: TProc);
+constructor TAtlasIdeWelcomeProjectWatch.Create(const AOnOpenStart: TProc;
+  const AStartVisible: TFunc<Boolean>);
 var
   mServices: IOTAServices;
   mNotifier: TClosedNotifier;
 begin
   inherited Create;
   FOnOpenStart := AOnOpenStart;
+  FStartVisible := AStartVisible;
   FIndex := -1;
   if Supports(BorlandIDEServices, IOTAServices, mServices) then
   begin
@@ -147,6 +150,7 @@ begin
     FIndex := -1;
   end;
   FOnOpenStart := nil;
+  FStartVisible := nil;
   inherited;
 end;
 
@@ -185,7 +189,7 @@ begin
   mCurrent := TAtlasSettings.Current;
   if TAtlasWelcomeAutoOpen.AfterProjectClosed(mCurrent.WelcomePage,
     TAtlasWelcomeSettings.From(mCurrent).WelcomePageOpenWhenNoProject, OpenProjectCount, IdeRunning,
-    TAtlasIdeWelcomeWindow.Visible) and Assigned(FOnOpenStart) then
+    FStartVisible()) and Assigned(FOnOpenStart) then
   begin
     FOnOpenStart();
   end;

@@ -31,6 +31,7 @@ uses
   System.SysUtils,
   System.Types,
   Atlas.Plugin.Settings.Values,
+  Atlas.IDE.Welcome.Page.Contract.Sections,
   Atlas.IDE.Welcome.Page.Contract.Sources,
   Atlas.IDE.Welcome.Adapters.Module,
   Atlas.IDE.Welcome.Page.Contract,
@@ -42,6 +43,7 @@ type
     /// <summary>Befehl der Befehlspalette: Bearbeitungsmodus an/aus.</summary>
     cCommandId = TAtlasWelcomeModule.cCustomizeId;
   private
+    FSections: IAtlasWelcomeSections;
     FEditing: Boolean;
     FRefresh: TProc;
     FOnAnnounce: TProc<TArray<string>>;
@@ -57,18 +59,22 @@ type
     class function CanSwitch(const AId: string): Boolean; static;
     /// <summary>ALayout nach dem laufenden Füllen speichern und die Bereiche AAdded melden.</summary>
     procedure AdoptLater(const ALayout: TAtlasWelcomeLayout; const AAdded: TArray<string>);
+    /// <summary>Beschreibung, die der Bereich selbst mitbringt (Kacheln anderer Module, #1455); '' ohne.</summary>
+    function DescriptionOfSection(const AId: string): string;
+    /// <summary>Hat die Seite Platz für die eigene Kachel AId? Es zählen die anderen, die sie gerade zeigt.</summary>
+    function HasRoomFor(const AId: string): Boolean;
     /// <summary>Kennungen aller angemeldeten Bereiche, auch ausgeschalteter.</summary>
     function Registered: TArray<string>;
   public
-    /// <summary>ARefresh: Tafeln neu füllen (TAtlasIdeWelcome.Sync).</summary>
-    constructor Create(const ARefresh: TProc);
+    /// <summary>ASections: Bereiche der Seite; ARefresh: Tafeln neu füllen (TAtlasIdeWelcome.Sync).</summary>
+    constructor Create(const ASections: IAtlasWelcomeSections; const ARefresh: TProc);
     /// <summary>Layout für die Tafeln: mit welcomePage.customLayout das aktive (neue Bereiche ans Ende der
     /// Spalte mit dem meisten Platz, AWeight = Höhe), sonst das feste Atlas-Layout (#753).</summary>
     function BoardLayout(const AWeight: TAtlasWelcomeWeight): TAtlasWelcomeLayout;
     /// <summary>Kurze Beschreibung eines Bereichs für „Bereich hinzufügen“.</summary>
-    class function Description(const AId: string): string; static;
+    function Description(const AId: string): string;
     /// <summary>Eintrag „Neuer Bereich“ für die Karte „Neu in Atlas“ (#767).</summary>
-    class function NewsItemOf(const ASection: TAtlasWelcomeSection): TAtlasWhatsNewItem; static;
+    function NewsItemOf(const ASection: TAtlasWelcomeSection): TAtlasWhatsNewItem;
     { Für „Seite anpassen“; die Tafeln erreichen sie über Atlas.IDE.Welcome.Adapters.Arrange }
     /// <inheritdoc/>
     function CanCustomize: Boolean; override;
@@ -134,32 +140,31 @@ const
 
 { TAtlasIdeWelcomeLayouts }
 
-constructor TAtlasIdeWelcomeLayouts.Create(const ARefresh: TProc);
+constructor TAtlasIdeWelcomeLayouts.Create(const ASections: IAtlasWelcomeSections; const ARefresh: TProc);
 begin
   inherited Create;
+  FSections := ASections;
   FRefresh := ARefresh;
 end;
 
-/// <summary>Beschreibung, die der Bereich selbst mitbringt (Kacheln anderer Module, #1455); '' ohne.</summary>
-function DescriptionOfSection(const AId: string): string;
+function TAtlasIdeWelcomeLayouts.DescriptionOfSection(const AId: string): string;
 var
   mSection: TAtlasWelcomeSection;
 begin
   Result := '';
-  if TAtlasWelcomeSections.Default.Find(AId, mSection) then
+  if FSections.Find(AId, mSection) then
   begin
     Result := mSection.Description;
   end;
 end;
 
-/// <summary>Hat die Seite Platz für die eigene Kachel AId? Es zählen die anderen, die sie gerade zeigt.</summary>
-function HasRoomFor(const AId: string): Boolean;
+function TAtlasIdeWelcomeLayouts.HasRoomFor(const AId: string): Boolean;
 var
   mShown: Integer;
   mId: string;
 begin
   mShown := 0;
-  for mId in TAtlasWelcomeSections.Default.VisibleIds do
+  for mId in FSections.VisibleIds do
   begin
     if TAtlasOwnTiles.IsTileId(mId) and (not SameText(mId, AId)) then
     begin
@@ -200,7 +205,7 @@ var
 begin
   // Auch ausgeschaltete Bereiche: Sie sind angemeldet, ihr Schalter ist nur aus.
   Result := nil;
-  for mSection in TAtlasWelcomeSections.Default.All do
+  for mSection in FSections.All do
   begin
     Result := Result + [mSection.Id];
   end;
@@ -262,7 +267,7 @@ begin
     end);
 end;
 
-class function TAtlasIdeWelcomeLayouts.Description(const AId: string): string;
+function TAtlasIdeWelcomeLayouts.Description(const AId: string): string;
 begin
   if SameText(AId, TAtlasWelcomeIds.cContinue) then
   begin
@@ -322,7 +327,7 @@ begin
   end;
 end;
 
-class function TAtlasIdeWelcomeLayouts.NewsItemOf(const ASection: TAtlasWelcomeSection): TAtlasWhatsNewItem;
+function TAtlasIdeWelcomeLayouts.NewsItemOf(const ASection: TAtlasWelcomeSection): TAtlasWhatsNewItem;
 begin
   Result := Default(TAtlasWhatsNewItem);
   Result.Title := TAtlasWelcomeHostStrings.Fmt(TAtlasWelcomeHostTextId.WelcomeArrangeNewSection, [ASection.Title]);
@@ -378,13 +383,13 @@ begin
   for mItem in TAtlasWelcomeCustomizing.Catalog do
   begin
     // Nur angemeldete Bereiche; dazu gehören auch die, die noch nie gezeigt wurden (Schalter aus).
-    if TAtlasWelcomeSections.Default.Find(mItem.Id, mSection) then
+    if FSections.Find(mItem.Id, mSection) then
     begin
       Result := Result + [TAtlasWelcomeCatalogEntry.Create(mItem.Id, mSection.Title, Description(mItem.Id),
         TAtlasWelcomeCustomizing.IsOn(mCurrent, mItem.Id))];
     end;
   end;
-  for mSection in TAtlasWelcomeSections.Default.All do
+  for mSection in FSections.All do
   begin
     if TAtlasOwnTiles.IsTileId(mSection.Id) then
     begin

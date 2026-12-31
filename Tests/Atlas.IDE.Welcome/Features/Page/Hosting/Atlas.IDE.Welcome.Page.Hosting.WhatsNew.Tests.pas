@@ -302,6 +302,7 @@ begin
 end;
 procedure TAtlasWelcomeWhatsNewFrameTests.BoardSizesCardToItsText;
 var
+  mViews: IAtlasWelcomeViews;
   mHost: TForm;
   mBoard: TAtlasWelcomeBoardFrame;
   mFake: TFakeWhatsNew;
@@ -314,7 +315,8 @@ begin
   mFake.FView := TAtlasWhatsNewView.Unread;
   mFake.FVersions := [NewsVersion('1.1.0', [NewsItem('Suchfeld', 'An', 'Taste', 'Atlas.WelcomeStart'),
     NewsItem('Zweite', 'Aus', '', '')])];
-  TAtlasWelcomeViews.Register(TAtlasWelcomeIds.cNews,
+  mViews := TAtlasWelcomeViews.Create;
+  mViews.Register(TAtlasWelcomeIds.cNews,
     function(AOwner: TComponent): TAtlasWelcomeSectionFrame
     var
       Frame: TAtlasWelcomeWhatsNewFrame;
@@ -328,6 +330,7 @@ begin
     mHost.ClientWidth := 1200;
     mHost.ClientHeight := 600;
     mBoard := TAtlasWelcomeBoardFrame.Create(mHost);
+    mBoard.Factories := mViews;
     mBoard.Parent := mHost;
     mBoard.Align := alClient;
     // Nach einem Update oben links (#756).
@@ -346,7 +349,6 @@ begin
     Assert.IsTrue(mNarrow > mWide, Format('schmal %d, breit %d', [mNarrow, mWide]));
   finally
     mHost.Free;
-    TAtlasWelcomeViews.Release;
   end;
 end;
 

@@ -62,6 +62,10 @@ type
   public
     [Test]
     procedure ViewsCreateFramesWithId;
+    /// <summary>Zwei Verzeichnisse wissen nichts voneinander; eine Tafel ohne Verzeichnis zeigt keine Bereiche.
+    /// </summary>
+    [Test]
+    procedure ViewsAreSeparate;
     [Test]
     procedure BoardPlacesSectionsInColumns;
     [Test]
@@ -285,29 +289,49 @@ end;
 
 procedure TAtlasWelcomeBoardTests.ViewsCreateFramesWithId;
 var
+  mViews: IAtlasWelcomeViews;
   mView: TAtlasWelcomeSectionFrame;
 begin
-  RegisterViews([TAtlasWelcomeIds.cState]);
+  mViews := TestViews([TAtlasWelcomeIds.cState]);
+  Assert.IsTrue(mViews.Exists('ATLAS.STATE'));
+  Assert.IsFalse(mViews.Exists(TAtlasWelcomeIds.cNews));
+  Assert.IsNull(mViews.CreateView(TAtlasWelcomeIds.cNews, nil));
+  mView := mViews.CreateView(TAtlasWelcomeIds.cState, nil);
   try
-    Assert.IsTrue(TAtlasWelcomeViews.Exists('ATLAS.STATE'));
-    Assert.IsFalse(TAtlasWelcomeViews.Exists(TAtlasWelcomeIds.cNews));
-    Assert.IsNull(TAtlasWelcomeViews.CreateView(TAtlasWelcomeIds.cNews, nil));
-    mView := TAtlasWelcomeViews.CreateView(TAtlasWelcomeIds.cState, nil);
-    try
-      Assert.IsNotNull(mView);
-      Assert.AreEqual(TAtlasWelcomeIds.cState, mView.SectionId);
-      Assert.IsTrue(mView.ShowTitle);
-      Assert.AreEqual(TAtlasWelcomeSectionFrame.cTitleHeight + TAtlasWelcomeSectionFrame.cDefaultBodyHeight,
-        mView.PreferredHeight);
-      mView.ShowTitle := False;
-      Assert.AreEqual(TAtlasWelcomeSectionFrame.cDefaultBodyHeight, mView.PreferredHeight);
-    finally
-      mView.Free;
-    end;
-    TAtlasWelcomeViews.Unregister(TAtlasWelcomeIds.cState);
-    Assert.IsFalse(TAtlasWelcomeViews.Exists(TAtlasWelcomeIds.cState));
+    Assert.IsNotNull(mView);
+    Assert.AreEqual(TAtlasWelcomeIds.cState, mView.SectionId);
+    Assert.IsTrue(mView.ShowTitle);
+    Assert.AreEqual(TAtlasWelcomeSectionFrame.cTitleHeight + TAtlasWelcomeSectionFrame.cDefaultBodyHeight,
+      mView.PreferredHeight);
+    mView.ShowTitle := False;
+    Assert.AreEqual(TAtlasWelcomeSectionFrame.cDefaultBodyHeight, mView.PreferredHeight);
   finally
-    TAtlasWelcomeViews.Release;
+    mView.Free;
+  end;
+  mViews.Unregister(TAtlasWelcomeIds.cState);
+  Assert.IsFalse(mViews.Exists(TAtlasWelcomeIds.cState));
+end;
+
+procedure TAtlasWelcomeBoardTests.ViewsAreSeparate;
+var
+  mFirst, mSecond: IAtlasWelcomeViews;
+  mHost: TForm;
+  mBoard: TAtlasWelcomeBoardFrame;
+begin
+  mFirst := TestViews([TAtlasWelcomeIds.cState]);
+  mSecond := TestViews([TAtlasWelcomeIds.cNews]);
+  Assert.IsFalse(mSecond.Exists(TAtlasWelcomeIds.cState));
+  mFirst.Unregister(TAtlasWelcomeIds.cNews);
+  Assert.IsTrue(mSecond.Exists(TAtlasWelcomeIds.cNews));
+  // Wie in der IDE: Die Tafel hängt an einem Fenster.
+  mHost := TForm.CreateNew(nil);
+  try
+    mBoard := TAtlasWelcomeBoardFrame.Create(mHost);
+    mBoard.Parent := mHost;
+    mBoard.Rebuild([Section(TAtlasWelcomeIds.cState, 10, TAtlasWelcomeColumn.Right)], TAtlasWelcomeLayout.Atlas, 1);
+    Assert.IsNull(mBoard.View(TAtlasWelcomeIds.cState));
+  finally
+    mHost.Free;
   end;
 end;
 procedure TAtlasWelcomeBoardTests.BoardPlacesSectionsInColumns;
@@ -316,12 +340,12 @@ var
   mBoard: TAtlasWelcomeBoardFrame;
   mLeft, mRight, mBelow: TAtlasWelcomeSectionFrame;
 begin
-  RegisterViews([TAtlasWelcomeIds.cContinue, TAtlasWelcomeIds.cProjects, TAtlasWelcomeIds.cState]);
   mHost := TForm.CreateNew(nil);
   try
     mHost.ClientWidth := 800;
     mHost.ClientHeight := 600;
     mBoard := TAtlasWelcomeBoardFrame.Create(mHost);
+    mBoard.Factories := TestViews([TAtlasWelcomeIds.cContinue, TAtlasWelcomeIds.cProjects, TAtlasWelcomeIds.cState]);
     mBoard.Parent := mHost;
     mBoard.Align := alClient;
     mBoard.Rebuild([Section(TAtlasWelcomeIds.cState, 10, TAtlasWelcomeColumn.Right),
@@ -348,7 +372,6 @@ begin
     Assert.IsTrue(mBoard.View(TAtlasWelcomeIds.cState).Top > mBoard.View(TAtlasWelcomeIds.cContinue).Top);
   finally
     mHost.Free;
-    TAtlasWelcomeViews.Release;
   end;
 end;
 procedure TAtlasWelcomeBoardTests.BoardKeepsAndDropsFrames;
@@ -358,10 +381,10 @@ var
   mKept: TAtlasWelcomeSectionFrame;
   mBefore: Integer;
 begin
-  RegisterViews([TAtlasWelcomeIds.cContinue, TAtlasWelcomeIds.cState]);
   // Wie in der IDE: Die Tafel hängt an einem Fenster.
   mHost := TForm.CreateNew(nil);
   mBoard := TAtlasWelcomeBoardFrame.Create(nil);
+  mBoard.Factories := TestViews([TAtlasWelcomeIds.cContinue, TAtlasWelcomeIds.cState]);
   try
     mBoard.Parent := mHost;
     mBoard.Rebuild([Section(TAtlasWelcomeIds.cContinue, 20, TAtlasWelcomeColumn.Left),
@@ -378,17 +401,16 @@ begin
   finally
     mBoard.Free;
     mHost.Free;
-    TAtlasWelcomeViews.Release;
   end;
 end;
 /// <summary>Tafel mit drei Bereichen untereinander in einem niedrigen Fenster: Der Inhalt ist höher als der
 /// Platz.</summary>
 function TallBoard(AHost: TForm): TAtlasWelcomeBoardFrame;
 begin
-  RegisterViews([TAtlasWelcomeIds.cContinue, TAtlasWelcomeIds.cProjects, TAtlasWelcomeIds.cState]);
   AHost.ClientWidth := 400;
   AHost.ClientHeight := 160;
   Result := TAtlasWelcomeBoardFrame.Create(AHost);
+  Result.Factories := TestViews([TAtlasWelcomeIds.cContinue, TAtlasWelcomeIds.cProjects, TAtlasWelcomeIds.cState]);
   Result.Parent := AHost;
   Result.Align := alClient;
   Result.Rebuild([Section(TAtlasWelcomeIds.cContinue, 10, TAtlasWelcomeColumn.Left),
@@ -422,7 +444,6 @@ begin
     Assert.IsFalse(mBoard.Scroller.ScrollWheel(nil, -120));
   finally
     mHost.Free;
-    TAtlasWelcomeViews.Release;
   end;
 end;
 procedure TAtlasWelcomeBoardTests.WheelScrollsInnerListFirst;
@@ -457,7 +478,6 @@ begin
     Assert.IsTrue(mBoard.ScrollBox.VertScrollBar.Position > 0, 'danach die Seite');
   finally
     mHost.Free;
-    TAtlasWelcomeViews.Release;
   end;
 end;
 procedure TAtlasWelcomeBoardTests.KeysScrollPage;
@@ -483,7 +503,6 @@ begin
     Assert.AreEqual(0, mBar.Position);
   finally
     mHost.Free;
-    TAtlasWelcomeViews.Release;
   end;
 end;
 procedure TAtlasWelcomeBoardTests.ScrollKeysAndOwnersFollowControl;

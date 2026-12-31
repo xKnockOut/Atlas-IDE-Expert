@@ -37,6 +37,21 @@ type
     Update: TProc;
   end;
 
+  TAtlasIdeWelcomeState = class;
+
+  /// <summary>Verbindung von Beobachter, Warteschlange und Bereich zur laufenden Quelle; je Start eine.</summary>
+  IAtlasStateLink = interface
+    ['{0B7C6A52-3E0F-4E6B-8D3C-5A9E1F7C2D48}']
+    /// <summary>Die Quelle; nil nach Cut.</summary>
+    function Source: TAtlasIdeWelcomeState;
+    /// <summary>Merkt eine Prüfung vor (aus jedem Thread); False, wenn schon eine unterwegs ist.</summary>
+    function TryQueue: Boolean;
+    /// <summary>Die vorgemerkte Prüfung läuft: Ab jetzt darf die nächste kommen.</summary>
+    procedure Dequeued;
+    /// <summary>Quelle vergessen (nur im Hauptthread).</summary>
+    procedure Cut;
+  end;
+
   TAtlasIdeWelcomeState = class(TInterfacedObject, IAtlasStateSource)
   public const
     /// <summary>Reihenfolge außerhalb des Atlas-Layouts.</summary>
@@ -47,6 +62,8 @@ type
     FRegistry: IAtlasStatusRegistry;
     FActions: TAtlasStateActions;
     FListener: Integer;
+    // Ab Start; der Beobachter und Kopien des Bereichs halten nur sie, nie die Quelle.
+    FLink: IAtlasStateLink;
     FStopped: Boolean;
     // Zuletzt gemeldeter Stand: Fingerabdruck der Zeilen und ob die Kachel sichtbar war.
     FSignature: string;
@@ -68,7 +85,8 @@ type
     procedure Start;
     /// <summary>Alles abmelden (beim Entladen); danach wirkungslos.</summary>
     procedure Stop;
-    /// <summary>Anmeldung der Zustandskachel mit Titel, Spalte und Schalter.</summary>
+    /// <summary>Anmeldung der Zustandskachel mit Titel, Spalte und Schalter; vor Start und nach Stop zeigt sie nichts.
+    /// </summary>
     function Section: TAtlasWelcomeSection;
     { IAtlasStateSource }
     /// <inheritdoc/>
@@ -90,11 +108,51 @@ uses
   Atlas.IDE.Welcome.Foundation.Ids,
   Atlas.IDE.Welcome.Foundation.Settings;
 
-var
-  // Laufende Quelle; für Arbeit, die über die Nachrichtenschleife kommt.
-  Current: TAtlasIdeWelcomeState;
-  // Eine Prüfung ist schon unterwegs (Beobachter melden auch aus Hintergrund-Threads).
-  Queued: Integer;
+type
+  TStateLink = class(TInterfacedObject, IAtlasStateLink)
+  private
+    FSource: TAtlasIdeWelcomeState;
+    // 1 = eine Prüfung ist unterwegs (Beobachter melden auch aus Hintergrund-Threads).
+    FQueued: Integer;
+  public
+    constructor Create(ASource: TAtlasIdeWelcomeState);
+    /// <inheritdoc/>
+    function Source: TAtlasIdeWelcomeState;
+    /// <inheritdoc/>
+    function TryQueue: Boolean;
+    /// <inheritdoc/>
+    procedure Dequeued;
+    /// <inheritdoc/>
+    procedure Cut;
+  end;
+
+{ TStateLink }
+
+constructor TStateLink.Create(ASource: TAtlasIdeWelcomeState);
+begin
+  inherited Create;
+  FSource := ASource;
+end;
+
+function TStateLink.Source: TAtlasIdeWelcomeState;
+begin
+  Result := FSource;
+end;
+
+function TStateLink.TryQueue: Boolean;
+begin
+  Result := AtomicCmpExchange(FQueued, 1, 0) = 0;
+end;
+
+procedure TStateLink.Dequeued;
+begin
+  AtomicExchange(FQueued, 0);
+end;
+
+procedure TStateLink.Cut;
+begin
+  FSource := nil;
+end;
 
 { TAtlasIdeWelcomeState }
 
@@ -187,11 +245,13 @@ begin
 end;
 
 procedure TAtlasIdeWelcomeState.Start;
+var
+  mLink: IAtlasStateLink;
 begin
   FStopped := False;
-  Current := Self;
-  // Eine Prüfung, die das Abmelden des Moduls verworfen hat, meldet sich nicht mehr zurück (#3926).
-  AtomicExchange(Queued, 0);
+  // Je Start eine neue: Eine Prüfung, die das Abmelden des Moduls verworfen hat, meldet sich nie zurück (#3926).
+  mLink := TStateLink.Create(Self);
+  FLink := mLink;
   FSignature := FPage.Cards.StateSignature(Rows);
   FShown := ShouldShow(Rows);
   FPage.Sections.Add(Section);
@@ -201,23 +261,20 @@ begin
       procedure
       begin
         // Aus jedem Thread: verglichen und gemeldet wird im Hauptthread, höchstens eine Prüfung unterwegs.
-        if AtomicCmpExchange(Queued, 1, 0) <> 0 then
+        if not mLink.TryQueue then
         begin
           Exit;
         end;
         TAtlasMainThread.ForceQueue(TAtlasFeature.WelcomeUpdates,
           procedure
           begin
-            AtomicExchange(Queued, 0);
-            if Current <> nil then
+            mLink.Dequeued;
+            if mLink.Source <> nil then
             begin
               TAtlasGuard.Run(TAtlasFeature.WelcomeUpdates,
                 procedure
                 begin
-                  if Current <> nil then
-                  begin
-                    Current.Check;
-                  end;
+                  mLink.Source.Check;
                 end);
             end;
           end);
@@ -232,9 +289,10 @@ begin
     Exit;
   end;
   FStopped := True;
-  if Current = Self then
+  if FLink <> nil then
   begin
-    Current := nil;
+    FLink.Cut;
+    FLink := nil;
   end;
   if (FRegistry <> nil) and (FListener >= 0) then
   begin
@@ -245,18 +303,22 @@ begin
 end;
 
 function TAtlasIdeWelcomeState.Section: TAtlasWelcomeSection;
+var
+  mLink: IAtlasStateLink;
 begin
+  mLink := FLink;
   Result := TAtlasWelcomeSection.Create(TAtlasWelcomeIds.cState,
     TAtlasWelcomeHostStrings.Text(TAtlasWelcomeHostTextId.WelcomeStateTitle),
     cOrder, TAtlasWelcomeColumn.Right,
     function: Boolean
     begin
       // welcomePage.statusTile; mit onlyProblems nur bei einer gelben oder roten Zeile.
-      Result := (Current <> nil) and Current.ShouldShow(Current.Rows);
-      // Was die Willkommensseite zuletzt gefragt hat (auch nach geänderten Einstellungen), ist der Stand für Check.
-      if Current <> nil then
+      Result := False;
+      if (mLink <> nil) and (mLink.Source <> nil) then
       begin
-        Current.FShown := Result;
+        Result := mLink.Source.ShouldShow(mLink.Source.Rows);
+        // Was die Willkommensseite zuletzt gefragt hat (auch nach geänderten Einstellungen), ist der Stand für Check.
+        mLink.Source.FShown := Result;
       end;
     end);
 end;

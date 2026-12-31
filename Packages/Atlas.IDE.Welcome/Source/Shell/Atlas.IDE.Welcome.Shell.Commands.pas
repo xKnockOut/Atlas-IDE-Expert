@@ -25,9 +25,11 @@ interface
 uses
   System.SysUtils,
   System.Classes,
+  Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Status.Lines,
   Atlas.IDE.Welcome.Page.Hosting.Frame,
   Atlas.IDE.Welcome.Page.Hosting.Board,
+  Atlas.IDE.Welcome.Page.Hosting.Window,
   Atlas.ToolsApi.Status.Lines,
   Atlas.IDE.Welcome.Page.Hosting.IdePage,
   Atlas.IDE.Welcome.Shell.Search,
@@ -43,12 +45,24 @@ type
   /// <summary>Was die Composition der Seite mitgibt: Teile, die die Steuerung nur über ihre Verträge kennt.
   /// </summary>
   TAtlasIdeWelcomeParts = record
-    /// <summary>Quellen der Bereiche; gehören der Composition und leben länger als die Seite.</summary>
+    /// <summary>Quellen der Bereiche mit deren Liste und dem Verzeichnis ihrer Frames;
+    /// gehören der Composition und leben länger als die Seite.</summary>
     Areas: TAtlasIdeWelcomeAreas;
     /// <summary>Umgebung für das Layout der Willkommensseite der IDE.</summary>
     IdeLayout: TAtlasIdeLayoutHost;
     /// <summary>Quelle für „Seite anpassen“ zu den Layouts der Seite.</summary>
     Arrange: TFunc<TAtlasIdeWelcomeLayouts, IAtlasWelcomeArrangeSource>;
+  end;
+
+  TAtlasIdeWelcome = class;
+
+  /// <summary>Verbindung zur Steuerung für Arbeit, die über die Nachrichtenschleife oder von der IDE kommt.</summary>
+  IAtlasWelcomePageLink = interface
+    ['{C3A5D0E4-7B52-4C8F-A0E1-94B6D27F3E10}']
+    /// <summary>Die Steuerung; nil nach Cut.</summary>
+    function Page: TAtlasIdeWelcome;
+    /// <summary>Steuerung vergessen; am Anfang ihres Abbaus.</summary>
+    procedure Cut;
   end;
 
   TAtlasIdeWelcome = class
@@ -77,6 +91,10 @@ type
   private
     // Abbau läuft: Was jetzt noch eingereiht würde, liefe nach dem Entladen des Moduls.
     FStopping: Boolean;
+    // Fenster „Atlas-Start“; nil, solange der Konstruktor es noch nicht angelegt hat.
+    FWindow: TAtlasIdeWelcomeWindow;
+    // Lebt die Steuerung noch? Methodenreferenzen, die sie überleben können, halten nur diese Verbindung.
+    FLink: IAtlasWelcomePageLink;
     // Köpfe: Gruß, Kurzstatus, Suchfeld, Menü „Neu in Atlas“.
     FHeaders: TAtlasIdeWelcomeHeaders;
     FListeners: TListeners;
@@ -100,7 +118,9 @@ type
     /// <summary>Inhalt für das Plugin APluginId: Kopf, Tafel „Atlas“ oder der Frame des Bereichs.</summary>
     function CreateClient(const APluginId: string; AOwner: TComponent): TAtlasWelcomeFrame;
     /// <summary>Fabrik für den Inhalt des Plugins APluginId; ohne laufende Seite nil.</summary>
-    class function FactoryOf(const APluginId: string): TAtlasWelcomeClientFactory; static;
+    function FactoryOf(const APluginId: string): TAtlasWelcomeClientFactory;
+    /// <summary>Tafel im Fenster „Atlas-Start“; nil ohne.</summary>
+    function WindowBoard: TAtlasWelcomeBoardFrame;
     procedure RefreshClient(AClient: TAtlasWelcomeFrame);
     /// <summary>Tafel füllen; AFold: Fenster „Atlas-Start“ (Spalten falten, wenn es schmal ist).</summary>
     procedure FillBoard(ABoard: TAtlasWelcomeBoardFrame; AFold: Boolean);
@@ -144,15 +164,12 @@ implementation
 uses
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Status.Registry,
   Atlas.IDE.Welcome.Core.HostLayout,
-  Atlas.IDE.Welcome.Page.Hosting.Texts,
+  Atlas.IDE.Welcome.Page.Contract.Sections,
   Atlas.IDE.Welcome.Shell.Settings,
-  Atlas.IDE.Welcome.Core.Texts,
   Atlas.IDE.Welcome.Page.Hosting.Header,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Welcome.Page.Hosting.Window,
   Atlas.IDE.Welcome.Core.IdePlugins,
   Atlas.IDE.Welcome.Foundation.Ids,
   Atlas.IDE.Welcome.Shell.PageAccess;
@@ -163,9 +180,34 @@ type
   TWelcomeSyncStep = (Areas, Plugins, Window, IdeLayout, Headers);
 {$SCOPEDENUMS OFF}
 
-var
-  // Lebt die Steuerung noch? Für Arbeit, die über die Nachrichtenschleife kommt.
-  Instance: TAtlasIdeWelcome;
+  TPageLink = class(TInterfacedObject, IAtlasWelcomePageLink)
+  private
+    FPage: TAtlasIdeWelcome;
+  public
+    constructor Create(APage: TAtlasIdeWelcome);
+    /// <inheritdoc/>
+    function Page: TAtlasIdeWelcome;
+    /// <inheritdoc/>
+    procedure Cut;
+  end;
+
+{ TPageLink }
+
+constructor TPageLink.Create(APage: TAtlasIdeWelcome);
+begin
+  inherited Create;
+  FPage := APage;
+end;
+
+function TPageLink.Page: TAtlasIdeWelcome;
+begin
+  Result := FPage;
+end;
+
+procedure TPageLink.Cut;
+begin
+  FPage := nil;
+end;
 
 function Settings: TAtlasPluginSettings;
 begin
@@ -177,72 +219,6 @@ end;
 function BoardId: string;
 begin
   Result := TAtlasWelcomePlugins.PluginId(TAtlasWelcomeIds.cBoard);
-end;
-
-function CaptionOf(const APluginId: string): string;
-var
-  mId: string;
-  mSection: TAtlasWelcomeSection;
-begin
-  mId := TAtlasWelcomePlugins.SectionOf(APluginId);
-  if SameText(mId, TAtlasWelcomeIds.cHeader) then
-  begin
-    Result := TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeHeaderTitle);
-  end
-  else if SameText(mId, TAtlasWelcomeIds.cBoard) then
-  begin
-    Result := TAtlasWelcomeHostStrings.Text(TAtlasWelcomeHostTextId.WelcomeBoardTitle);
-  end
-  else if TAtlasWelcomeSections.Default.Find(mId, mSection) then
-  begin
-    Result := mSection.PluginTitle;
-  end
-  else
-  begin
-    Result := APluginId;
-  end;
-end;
-
-procedure UpdateSection(const AId: string);
-var
-  mClient: TAtlasWelcomeFrame;
-  mBoard: TAtlasWelcomeBoardFrame;
-begin
-  mClient := TAtlasIdeWelcomePage.Client(TAtlasWelcomePlugins.PluginId(AId));
-  if mClient <> nil then
-  begin
-    mClient.UpdateContent;
-  end;
-  mClient := TAtlasIdeWelcomePage.Client(BoardId);
-  if mClient is TAtlasWelcomeBoardFrame then
-  begin
-    TAtlasWelcomeBoardFrame(mClient).UpdateSection(AId);
-  end;
-  mBoard := TAtlasIdeWelcomeWindow.ExistingBoard;
-  if mBoard <> nil then
-  begin
-    mBoard.UpdateSection(AId);
-  end;
-end;
-
-/// <summary>Gewünschte Plugins auf der Willkommensseite der IDE: im Atlas-Layout nur die Tafel, sonst Kopf und
-/// je sichtbarem Bereich eins.</summary>
-function WantedPlugins(const ACurrent: TAtlasPluginSettings; AIdePage: Boolean): TArray<string>;
-var
-  mSection: TAtlasWelcomeSection;
-  mSections: TArray<string>;
-begin
-  mSections := nil;
-  for mSection in TAtlasWelcomeSections.Default.Visible do
-  begin
-    if TAtlasWelcomeViews.Exists(mSection.Id) then
-    begin
-      mSections := mSections + [mSection.Id];
-    end;
-  end;
-  Result := TAtlasWelcomePlugins.Wanted(AIdePage,
-    TAtlasWelcomeSettings.From(ACurrent).WelcomePageLayout = 'atlas',
-    TAtlasWelcomeSettings.From(ACurrent).WelcomePageHeader, mSections);
 end;
 
 /// <summary>Plugins der Willkommensseite der IDE auf AWanted bringen; gebliebene neu füllen, umbenannte eigene
@@ -259,7 +235,7 @@ begin
   end;
   for mId in AWanted do
   begin
-    mCaption := CaptionOf(mId);
+    mCaption := ASelf.FAreas.CaptionOf(mId);
     if TAtlasWelcomePlugins.Contains(mRegistered, mId) and
       not TAtlasWelcomePlugins.NeedsNewTitle(mId, TAtlasIdeWelcomePage.CaptionOf(mId), mCaption) then
     begin
@@ -279,14 +255,14 @@ procedure SyncWindow(ASelf: TAtlasIdeWelcome; const ACurrent: TAtlasPluginSettin
 begin
   if not ACurrent.WelcomePage then
   begin
-    TAtlasIdeWelcomeWindow.Hide;
+    ASelf.FWindow.Hide;
     Exit;
   end;
   if not ASelf.FSync.Started and TAtlasWelcomeSettings.From(ACurrent).WelcomePageOpenOnStart then
   begin
-    TAtlasIdeWelcomeWindow.Show;
+    ASelf.FWindow.Show;
   end;
-  ASelf.FillBoard(TAtlasIdeWelcomeWindow.ExistingBoard, True);
+  ASelf.FillBoard(ASelf.WindowBoard, True);
 end;
 
 /// <summary>Umschalten in den Optionen: wie die Menübefehle, aber ohne Meldung. Beim Start gilt, was die IDE aus
@@ -312,22 +288,27 @@ begin
   end;
 end;
 
-/// <summary>Kennung AId vormerken und einmal Flush einreihen (nur im Hauptthread).</summary>
-procedure MarkDirty(const AId: string);
+/// <summary>Kennung AId bei der Steuerung hinter ALink vormerken und einmal Flush einreihen (nur im Hauptthread).
+/// </summary>
+procedure MarkDirty(const ALink: IAtlasWelcomePageLink; const AId: string);
 var
+  mLink: IAtlasWelcomePageLink;
+  mPage: TAtlasIdeWelcome;
   mFlush: TThreadProcedure;
 begin
-  if (Instance = nil) or not TAtlasWelcomePlugins.Mark(Instance.FDirty.Ids, AId) or Instance.FDirty.Queued then
+  mLink := ALink;
+  mPage := mLink.Page;
+  if (mPage = nil) or not TAtlasWelcomePlugins.Mark(mPage.FDirty.Ids, AId) or mPage.FDirty.Queued then
   begin
     Exit;
   end;
-  Instance.FDirty.Queued := True;
+  mPage.FDirty.Queued := True;
   mFlush :=
     procedure
     begin
-      if Instance <> nil then
+      if mLink.Page <> nil then
       begin
-        Instance.Flush;
+        mLink.Page.Flush;
       end;
     end;
   TAtlasMainThread.ForceQueue(TAtlasFeature.WelcomeUpdates, mFlush);
@@ -346,6 +327,44 @@ begin
   end;
 end;
 
+/// <summary>Zeichnet den Bereich AId überall neu, wo er gerade steht; AWindowBoard: Tafel in „Atlas-Start“, nil
+/// ohne.</summary>
+procedure UpdateSection(AWindowBoard: TAtlasWelcomeBoardFrame; const AId: string);
+var
+  mClient: TAtlasWelcomeFrame;
+begin
+  mClient := TAtlasIdeWelcomePage.Client(TAtlasWelcomePlugins.PluginId(AId));
+  if mClient <> nil then
+  begin
+    mClient.UpdateContent;
+  end;
+  mClient := TAtlasIdeWelcomePage.Client(BoardId);
+  if mClient is TAtlasWelcomeBoardFrame then
+  begin
+    TAtlasWelcomeBoardFrame(mClient).UpdateSection(AId);
+  end;
+  if AWindowBoard <> nil then
+  begin
+    AWindowBoard.UpdateSection(AId);
+  end;
+end;
+
+/// <summary>Sync der Steuerung hinter ALink; nach ihrem Abbau nichts.</summary>
+function SyncCall(const ALink: IAtlasWelcomePageLink): TProc;
+var
+  mLink: IAtlasWelcomePageLink;
+begin
+  mLink := ALink;
+  Result :=
+    procedure
+    begin
+      if mLink.Page <> nil then
+      begin
+        mLink.Page.Sync;
+      end;
+    end;
+end;
+
 function StatusHooks(const AServerInfo: TFunc<TAtlasServerInfo>; const AIndexing: TAtlasIndexingFunc;
   const AUnits: TFunc<Integer>): TAtlasIdeWelcomeStatusHooks;
 begin
@@ -360,31 +379,27 @@ end;
 constructor TAtlasIdeWelcome.Create(const AServerInfo: TFunc<TAtlasServerInfo>;
   const AIndexing: TAtlasIndexingFunc; const AUnits: TFunc<Integer>;
   const AParts: TAtlasIdeWelcomeParts);
+var
+  mLink: IAtlasWelcomePageLink;
 begin
   inherited Create;
-  Instance := Self;
+  mLink := TPageLink.Create(Self);
+  FLink := mLink;
   FAreas := AParts.Areas;
   CreateHeaders(StatusHooks(AServerInfo, AIndexing, AUnits));
   FIdeLayout := TAtlasIdeWelcomeIdeLayout.Create(AParts.IdeLayout);
-  FLayouts := TAtlasIdeWelcomeLayouts.Create(
-    procedure
-    begin
-      if Instance <> nil then
-      begin
-        Instance.Sync;
-      end;
-    end);
+  FLayouts := TAtlasIdeWelcomeLayouts.Create(FAreas.Sections, SyncCall(mLink));
   FLayoutsRef := FLayouts;
   FArrange := AParts.Arrange(FLayouts);
   FLayouts.OnAnnounce :=
     procedure(AIds: TArray<string>)
     begin
-      if Instance <> nil then
+      if mLink.Page <> nil then
       begin
-        Instance.Announce(AIds);
+        mLink.Page.Announce(AIds);
       end;
     end;
-  FListeners.Sections := TAtlasWelcomeSections.Default.AddListener(
+  FListeners.Sections := FAreas.Sections.AddListener(
     procedure(AId: string)
     begin
       SectionChanged(AId);
@@ -394,13 +409,12 @@ begin
     begin
       SectionChanged(TAtlasWelcomeIds.cHeader);
     end);
-  TAtlasIdeWelcomeWindow.OnFrame :=
+  // Früh anmelden: Die IDE speichert das Fenster im Desktop und legt es beim Laden selbst an (#879).
+  FWindow := TAtlasIdeWelcomeWindow.Create(
     procedure(ABoard: TAtlasWelcomeBoardFrame)
     begin
       FillBoard(ABoard, True);
-    end;
-  // Früh anmelden: Die IDE speichert das Fenster im Desktop und legt es beim Laden selbst an (#879).
-  TAtlasIdeWelcomeWindow.Prepare;
+    end);
   FIdeLayout.CheckPending;
   if not TAtlasWelcomeSettings.IdePageWanted(Settings) then
   begin
@@ -409,16 +423,23 @@ begin
   FProjectWatch := TAtlasIdeWelcomeProjectWatch.Create(
     procedure
     begin
-      if Instance <> nil then
+      if mLink.Page <> nil then
       begin
-        Instance.ShowStart;
+        mLink.Page.ShowStart;
       end;
+    end,
+    function: Boolean
+    begin
+      Result := (FWindow <> nil) and FWindow.Visible;
     end);
 end;
 
 destructor TAtlasIdeWelcome.Destroy;
 begin
-  Instance := nil;
+  if FLink <> nil then
+  begin
+    FLink.Cut;
+  end;
   // Zuerst: wartet eine laufende Abfrage des Namens ab; ihr Abschluss erreicht danach nichts mehr.
   if FHeaders <> nil then
   begin
@@ -427,12 +448,12 @@ begin
   FreeAndNil(FProjectWatch);
   // Vor den Frames: löst die Suchfelder, die noch leben.
   FreeAndNil(FSearch);
-  TAtlasWelcomeSections.Default.RemoveListener(FListeners.Sections);
+  FAreas.Sections.RemoveListener(FListeners.Sections);
   TAtlasStatusRegistry.Default.RemoveListener(FListeners.Status);
   FAreas.Stop;
   // Beim Beenden der IDE: Hat die IDE ihr Layout aus dem Speicher zurückgeschrieben, gilt die Marke weiter.
   TAtlasIdeWelcomePage.RemoveAll;
-  TAtlasIdeWelcomeWindow.Release;
+  FreeAndNil(FWindow);
   // Nach den Frames: Sie halten die Quellen ebenfalls.
   FAreas.Release;
   FAreas := nil;
@@ -445,20 +466,36 @@ begin
 end;
 
 procedure TAtlasIdeWelcome.CreateHeaders(const AStatus: TAtlasIdeWelcomeStatusHooks);
+var
+  mLink: IAtlasWelcomePageLink;
 begin
+  mLink := FLink;
   FHeaders := TAtlasIdeWelcomeHeaders.Create(AStatus, FAreas,
     function: TAtlasIdeWelcomeSearch
     begin
       Result := FSearch;
     end,
+    function: TAtlasWelcomeBoardFrame
+    begin
+      Result := WindowBoard;
+    end,
     procedure
     begin
       // Der Name ist da: Kopf neu zeichnen, solange die Steuerung lebt.
-      if Instance <> nil then
+      if mLink.Page <> nil then
       begin
-        Instance.SectionChanged(TAtlasWelcomeIds.cHeader);
+        mLink.Page.SectionChanged(TAtlasWelcomeIds.cHeader);
       end;
     end);
+end;
+
+function TAtlasIdeWelcome.WindowBoard: TAtlasWelcomeBoardFrame;
+begin
+  Result := nil;
+  if FWindow <> nil then
+  begin
+    Result := FWindow.ExistingBoard;
+  end;
 end;
 
 procedure TAtlasIdeWelcome.Announce(const AIds: TArray<string>);
@@ -474,11 +511,11 @@ begin
   mItems := nil;
   for mId in AIds do
   begin
-    if not TAtlasWelcomeSections.Default.Find(mId, mSection) then
+    if not FAreas.Sections.Find(mId, mSection) then
     begin
       Continue;
     end;
-    mItems := mItems + [TAtlasIdeWelcomeLayouts.NewsItemOf(mSection)];
+    mItems := mItems + [FLayouts.NewsItemOf(mSection)];
   end;
   FAreas.AnnounceNews(mItems);
 end;
@@ -487,17 +524,19 @@ procedure TAtlasIdeWelcome.SectionChanged(const AId: string);
 var
   mId: string;
   mCollect: TThreadProcedure;
+  mLink: IAtlasWelcomePageLink;
 begin
   if FStopping then
   begin
     Exit;
   end;
   mId := AId;
+  mLink := FLink;
   // Beobachter melden auch aus Hintergrund-Threads; gesammelt und gezeichnet wird im Hauptthread.
   mCollect :=
     procedure
     begin
-      MarkDirty(mId);
+      MarkDirty(mLink, mId);
     end;
   TAtlasMainThread.ForceQueue(TAtlasFeature.WelcomeUpdates, mCollect);
 end;
@@ -529,7 +568,7 @@ begin
         end
         else
         begin
-          UpdateSection(Item);
+          UpdateSection(WindowBoard, Item);
         end;
       end;
     end);
@@ -558,7 +597,7 @@ begin
   else
   begin
     // Die IDE zeigt den Titel im Rahmen; der Bereich selbst ohne Titelzeile.
-    mView := TAtlasWelcomeViews.CreateView(mId, AOwner);
+    mView := FAreas.Views.CreateView(mId, AOwner);
     if mView <> nil then
     begin
       mView.ShowTitle := False;
@@ -567,15 +606,18 @@ begin
   end;
 end;
 
-class function TAtlasIdeWelcome.FactoryOf(const APluginId: string): TAtlasWelcomeClientFactory;
+function TAtlasIdeWelcome.FactoryOf(const APluginId: string): TAtlasWelcomeClientFactory;
+var
+  mLink: IAtlasWelcomePageLink;
 begin
+  mLink := FLink;
   Result :=
     function(AOwner: TComponent): TAtlasWelcomeFrame
     begin
       Result := nil;
-      if Instance <> nil then
+      if mLink.Page <> nil then
       begin
-        Result := Instance.CreateClient(APluginId, AOwner);
+        Result := mLink.Page.CreateClient(APluginId, AOwner);
       end;
     end;
 end;
@@ -630,7 +672,8 @@ begin
   FHeaders.AttachMenu(ABoard);
   ABoard.AutoFold := AFold;
   ABoard.Source := FArrange;
-  ABoard.Rebuild(TAtlasWelcomeSections.Default.Visible, mLayout, mLayout.Columns);
+  ABoard.Factories := FAreas.Views;
+  ABoard.Rebuild(FAreas.Sections.Visible, mLayout, mLayout.Columns);
 end;
 
 procedure TAtlasIdeWelcome.SetLayout(const AValue: string);
@@ -665,7 +708,7 @@ begin
       FAreas.Refresh;
       mLaps[TWelcomeSyncStep.Areas] := ElapsedMs(mStart);
       mIdePage := TAtlasWelcomeSettings.IdePageWanted(mCurrent) and TAtlasIdeWelcomePage.Available;
-      SyncPlugins(Self, WantedPlugins(mCurrent, mIdePage));
+      SyncPlugins(Self, FAreas.WantedPlugins(mCurrent, mIdePage));
       mLaps[TWelcomeSyncStep.Plugins] := ElapsedMs(mStart);
       SyncWindow(Self, mCurrent);
       mLaps[TWelcomeSyncStep.Window] := ElapsedMs(mStart);
@@ -693,7 +736,7 @@ begin
   TAtlasGuard.Run(TAtlasFeature.WelcomePage,
     procedure
     begin
-      FillBoard(TAtlasIdeWelcomeWindow.Show, True);
+      FillBoard(FWindow.Show, True);
     end);
 end;
 
@@ -772,7 +815,7 @@ begin
     procedure
     begin
       TAtlasIdeWelcomePage.ApplyTheme;
-      TAtlasIdeWelcomeWindow.ApplyTheme;
+      FWindow.ApplyTheme;
       // Farben der Ergebnisliste des Suchfelds (#760).
       FHeaders.UpdateAll;
     end);

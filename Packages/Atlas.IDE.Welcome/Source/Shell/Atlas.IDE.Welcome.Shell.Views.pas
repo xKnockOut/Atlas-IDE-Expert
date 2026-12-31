@@ -1,7 +1,7 @@
 ﻿/// <summary>Meldet die Frames der eingebauten Bereiche der Willkommensseite an und verbindet sie mit ihren
 /// Quellen.</summary>
 /// <remarks>
-/// Je Bereich eine Fabrik bei TAtlasWelcomeViews: Willkommensseite und Fenster „Atlas-Start“ bekommen je einen Frame,
+/// Je Bereich eine Fabrik bei IAtlasWelcomeViews: Willkommensseite und Fenster „Atlas-Start“ bekommen je einen Frame,
 /// alle halten dieselbe Quelle. Angemeldet wird vor dem Start der Quelle, abgemeldet vor ihrem Ende
 /// (Atlas.IDE.Welcome.Shell.Composition.Areas).</remarks>
 unit Atlas.IDE.Welcome.Shell.Views;
@@ -10,37 +10,36 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Welcome.Page.Contract.Sources;
+  Atlas.IDE.Welcome.Page.Contract.Sources,
+  Atlas.IDE.Welcome.Page.Hosting.Frame;
 
 type
-  /// <summary>Fabriken der eingebauten Bereiche.</summary>
+  /// <summary>Fabriken der eingebauten Bereiche; angemeldet bei AViews.</summary>
   TAtlasWelcomeAreaViews = class
   public
     /// <summary>Frames für „Neu in Atlas“ (#756).</summary>
-    class procedure News(const ASource: IAtlasWhatsNewSource); static;
+    class procedure News(const AViews: IAtlasWelcomeViews; const ASource: IAtlasWhatsNewSource); static;
     /// <summary>Frames für „Projekte“ (#592); AActions liefert die Schnellaktionen (#764), wenn ein Frame
     /// entsteht.</summary>
-    class procedure Projects(const ASource: IAtlasProjectsSource;
+    class procedure Projects(const AViews: IAtlasWelcomeViews; const ASource: IAtlasProjectsSource;
       const AActions: TFunc<IAtlasQuickActionsSource>); static;
     /// <summary>Frames für „Projektverlauf“ (#758).</summary>
-    class procedure Trends(const ASource: IAtlasTrendsSource); static;
+    class procedure Trends(const AViews: IAtlasWelcomeViews; const ASource: IAtlasTrendsSource); static;
     /// <summary>Frames für „Nicht gesichert“ (#762).</summary>
-    class procedure Unsaved(const ASource: IAtlasUnsavedSource); static;
+    class procedure Unsaved(const AViews: IAtlasWelcomeViews; const ASource: IAtlasUnsavedSource); static;
     /// <summary>Frames für „Weiterarbeiten“ (#755); AActions und AIssues liefern die Schnellaktionen (#764) und den
     /// Reiter „Issues“ (#2052), wenn ein Frame entsteht.</summary>
-    class procedure ContinueWork(const ASource: IAtlasContinueSource;
+    class procedure ContinueWork(const AViews: IAtlasWelcomeViews; const ASource: IAtlasContinueSource;
       const AActions: TFunc<IAtlasQuickActionsSource>;
       const AIssues: TFunc<IAtlasContinueIssuesSource>); static;
     /// <summary>Frames für Zustand (#754).</summary>
-    class procedure State(const ASource: IAtlasStateSource); static;
+    class procedure State(const AViews: IAtlasWelcomeViews; const ASource: IAtlasStateSource); static;
     /// <summary>Frames für „Atlas entdecken“ (#757).</summary>
-    class procedure Discover(const ASource: IAtlasDiscoverSource); static;
+    class procedure Discover(const AViews: IAtlasWelcomeViews; const ASource: IAtlasDiscoverSource); static;
     /// <summary>Frames für „Hilfe und Rückmeldung“ (#766).</summary>
-    class procedure Help(const ASource: IAtlasHelpSource); static;
+    class procedure Help(const AViews: IAtlasWelcomeViews; const ASource: IAtlasHelpSource); static;
     /// <summary>Frames für „Projekt für Atlas einrichten“ (#759).</summary>
-    class procedure Setup(const ASource: IAtlasSetupSource); static;
-    /// <summary>Meldet die Frames des Bereichs AId ab; ohne Anmeldung nichts.</summary>
-    class procedure Remove(const AId: string); static;
+    class procedure Setup(const AViews: IAtlasWelcomeViews; const ASource: IAtlasSetupSource); static;
   end;
 
 implementation
@@ -50,7 +49,6 @@ uses
   Atlas.IDE.Welcome.Foundation.Ids,
   Atlas.IDE.Welcome.Page.Hosting.Continue,
   Atlas.IDE.Welcome.Page.Hosting.Discover,
-  Atlas.IDE.Welcome.Page.Hosting.Frame,
   Atlas.IDE.Welcome.Page.Hosting.Help,
   Atlas.IDE.Welcome.Page.Hosting.Projects,
   Atlas.IDE.Welcome.Page.Hosting.Setup,
@@ -61,12 +59,12 @@ uses
 
 { TAtlasWelcomeAreaViews }
 
-class procedure TAtlasWelcomeAreaViews.News(const ASource: IAtlasWhatsNewSource);
+class procedure TAtlasWelcomeAreaViews.News(const AViews: IAtlasWelcomeViews; const ASource: IAtlasWhatsNewSource);
 var
   mKeep: IAtlasWhatsNewSource;
 begin
   mKeep := ASource;
-  TAtlasWelcomeViews.Register(TAtlasWelcomeIds.cNews,
+  AViews.Register(TAtlasWelcomeIds.cNews,
     function(AOwner: TComponent): TAtlasWelcomeSectionFrame
     var
       mFrame: TAtlasWelcomeWhatsNewFrame;
@@ -77,7 +75,8 @@ begin
     end);
 end;
 
-class procedure TAtlasWelcomeAreaViews.Projects(const ASource: IAtlasProjectsSource;
+class procedure TAtlasWelcomeAreaViews.Projects(const AViews: IAtlasWelcomeViews;
+  const ASource: IAtlasProjectsSource;
   const AActions: TFunc<IAtlasQuickActionsSource>);
 var
   mKeep: IAtlasProjectsSource;
@@ -85,7 +84,7 @@ var
 begin
   mKeep := ASource;
   mActions := AActions;
-  TAtlasWelcomeViews.Register(TAtlasWelcomeIds.cProjects,
+  AViews.Register(TAtlasWelcomeIds.cProjects,
     function(AOwner: TComponent): TAtlasWelcomeSectionFrame
     var
       mFrame: TAtlasWelcomeProjectsFrame;
@@ -97,12 +96,12 @@ begin
     end);
 end;
 
-class procedure TAtlasWelcomeAreaViews.Trends(const ASource: IAtlasTrendsSource);
+class procedure TAtlasWelcomeAreaViews.Trends(const AViews: IAtlasWelcomeViews; const ASource: IAtlasTrendsSource);
 var
   mKeep: IAtlasTrendsSource;
 begin
   mKeep := ASource;
-  TAtlasWelcomeViews.Register(TAtlasWelcomeIds.cHistory,
+  AViews.Register(TAtlasWelcomeIds.cHistory,
     function(AOwner: TComponent): TAtlasWelcomeSectionFrame
     var
       mFrame: TAtlasWelcomeTrendsFrame;
@@ -113,12 +112,12 @@ begin
     end);
 end;
 
-class procedure TAtlasWelcomeAreaViews.Unsaved(const ASource: IAtlasUnsavedSource);
+class procedure TAtlasWelcomeAreaViews.Unsaved(const AViews: IAtlasWelcomeViews; const ASource: IAtlasUnsavedSource);
 var
   mKeep: IAtlasUnsavedSource;
 begin
   mKeep := ASource;
-  TAtlasWelcomeViews.Register(TAtlasWelcomeIds.cUnsaved,
+  AViews.Register(TAtlasWelcomeIds.cUnsaved,
     function(AOwner: TComponent): TAtlasWelcomeSectionFrame
     var
       mFrame: TAtlasWelcomeUnsavedFrame;
@@ -129,7 +128,8 @@ begin
     end);
 end;
 
-class procedure TAtlasWelcomeAreaViews.ContinueWork(const ASource: IAtlasContinueSource;
+class procedure TAtlasWelcomeAreaViews.ContinueWork(const AViews: IAtlasWelcomeViews;
+  const ASource: IAtlasContinueSource;
   const AActions: TFunc<IAtlasQuickActionsSource>;
   const AIssues: TFunc<IAtlasContinueIssuesSource>);
 var
@@ -140,7 +140,7 @@ begin
   mKeep := ASource;
   mActions := AActions;
   mIssues := AIssues;
-  TAtlasWelcomeViews.Register(TAtlasWelcomeIds.cContinue,
+  AViews.Register(TAtlasWelcomeIds.cContinue,
     function(AOwner: TComponent): TAtlasWelcomeSectionFrame
     var
       mFrame: TAtlasWelcomeContinueFrame;
@@ -153,12 +153,12 @@ begin
     end);
 end;
 
-class procedure TAtlasWelcomeAreaViews.State(const ASource: IAtlasStateSource);
+class procedure TAtlasWelcomeAreaViews.State(const AViews: IAtlasWelcomeViews; const ASource: IAtlasStateSource);
 var
   mKeep: IAtlasStateSource;
 begin
   mKeep := ASource;
-  TAtlasWelcomeViews.Register(TAtlasWelcomeIds.cState,
+  AViews.Register(TAtlasWelcomeIds.cState,
     function(AOwner: TComponent): TAtlasWelcomeSectionFrame
     var
       mFrame: TAtlasWelcomeStateFrame;
@@ -169,12 +169,12 @@ begin
     end);
 end;
 
-class procedure TAtlasWelcomeAreaViews.Discover(const ASource: IAtlasDiscoverSource);
+class procedure TAtlasWelcomeAreaViews.Discover(const AViews: IAtlasWelcomeViews; const ASource: IAtlasDiscoverSource);
 var
   mKeep: IAtlasDiscoverSource;
 begin
   mKeep := ASource;
-  TAtlasWelcomeViews.Register(TAtlasWelcomeIds.cDiscover,
+  AViews.Register(TAtlasWelcomeIds.cDiscover,
     function(AOwner: TComponent): TAtlasWelcomeSectionFrame
     var
       mFrame: TAtlasWelcomeDiscoverFrame;
@@ -185,12 +185,12 @@ begin
     end);
 end;
 
-class procedure TAtlasWelcomeAreaViews.Help(const ASource: IAtlasHelpSource);
+class procedure TAtlasWelcomeAreaViews.Help(const AViews: IAtlasWelcomeViews; const ASource: IAtlasHelpSource);
 var
   mKeep: IAtlasHelpSource;
 begin
   mKeep := ASource;
-  TAtlasWelcomeViews.Register(TAtlasWelcomeIds.cHelp,
+  AViews.Register(TAtlasWelcomeIds.cHelp,
     function(AOwner: TComponent): TAtlasWelcomeSectionFrame
     var
       mFrame: TAtlasWelcomeHelpFrame;
@@ -201,12 +201,12 @@ begin
     end);
 end;
 
-class procedure TAtlasWelcomeAreaViews.Setup(const ASource: IAtlasSetupSource);
+class procedure TAtlasWelcomeAreaViews.Setup(const AViews: IAtlasWelcomeViews; const ASource: IAtlasSetupSource);
 var
   mKeep: IAtlasSetupSource;
 begin
   mKeep := ASource;
-  TAtlasWelcomeViews.Register(TAtlasWelcomeIds.cSetup,
+  AViews.Register(TAtlasWelcomeIds.cSetup,
     function(AOwner: TComponent): TAtlasWelcomeSectionFrame
     var
       mFrame: TAtlasWelcomeSetupFrame;
@@ -215,11 +215,6 @@ begin
       mFrame.Source := mKeep;
       Result := mFrame;
     end);
-end;
-
-class procedure TAtlasWelcomeAreaViews.Remove(const AId: string);
-begin
-  TAtlasWelcomeViews.Unregister(AId);
 end;
 
 end.

@@ -149,7 +149,7 @@ class procedure TAtlasWelcomeSourcesBuild.StartProjectSections(AAreas: TAtlasIde
 var
   mPage: TAtlasPageAccess;
 begin
-  mPage := TAtlasWelcomeAdapterAccess.All;
+  mPage := TAtlasWelcomeAdapterAccess.All(AAreas.Sections);
   AStep('WhatsNew',
     procedure
     begin
@@ -178,7 +178,7 @@ class procedure TAtlasWelcomeSourcesBuild.StartWorkSections(AAreas: TAtlasIdeWel
 var
   mPage: TAtlasPageAccess;
 begin
-  mPage := TAtlasWelcomeAdapterAccess.All;
+  mPage := TAtlasWelcomeAdapterAccess.All(AAreas.Sections);
   // Meldungen tragen Pfade und gehen deshalb nur in die Meldungsansicht.
   AStep('QuickActions',
     procedure

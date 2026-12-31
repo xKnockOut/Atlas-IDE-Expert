@@ -150,22 +150,34 @@ type
 
   TAtlasWelcomeViewFactory = reference to function(AOwner: TComponent): TAtlasWelcomeSectionFrame;
 
-  TAtlasWelcomeViews = class
-  private class var
+  /// <summary>Verzeichnis der Bereiche, die einen Frame anlegen können. Die Composition erzeugt es je Start der Seite;
+  /// Tafeln und Seite fragen es.</summary>
+  IAtlasWelcomeViews = interface
+    ['{7D0B6C0E-52E6-4E0B-9F0C-6B5D1A8E3C94}']
+    /// <summary>Meldet die Fabrik AFactory für den Bereich AId an; ersetzt eine vorhandene.</summary>
+    procedure Register(const AId: string; const AFactory: TAtlasWelcomeViewFactory);
+    /// <summary>Meldet AId ab; ohne Anmeldung nichts.</summary>
+    procedure Unregister(const AId: string);
+    /// <summary>Gibt es eine Fabrik für den Bereich AId?</summary>
+    function Exists(const AId: string): Boolean;
+    /// <summary>Neuer Frame für AId mit SectionId; nil ohne Fabrik.</summary>
+    function CreateView(const AId: string; AOwner: TComponent): TAtlasWelcomeSectionFrame;
+  end;
+
+  TAtlasWelcomeViews = class(TInterfacedObject, IAtlasWelcomeViews)
+  private
     FFactories: TDictionary<string, TAtlasWelcomeViewFactory>;
   public
-    /// <summary>Gibt beim Entladen frei, was noch angemeldet ist.</summary>
-    class destructor Destroy;
-    /// <summary>Meldet die Fabrik AFactory für den Bereich AId an; ersetzt eine vorhandene.</summary>
-    class procedure Register(const AId: string; const AFactory: TAtlasWelcomeViewFactory); static;
-    /// <summary>Meldet AId ab; mit der letzten Fabrik wird auch das Verzeichnis freigegeben.</summary>
-    class procedure Unregister(const AId: string); static;
-    /// <summary>Gibt es eine Fabrik für den Bereich AId?</summary>
-    class function Exists(const AId: string): Boolean; static;
-    /// <summary>Neuer Frame für AId mit SectionId; nil ohne Fabrik.</summary>
-    class function CreateView(const AId: string; AOwner: TComponent): TAtlasWelcomeSectionFrame; static;
-    /// <summary>Beim Entladen: alle Fabriken vergessen.</summary>
-    class procedure Release; static;
+    constructor Create;
+    destructor Destroy; override;
+    /// <inheritdoc/>
+    procedure Register(const AId: string; const AFactory: TAtlasWelcomeViewFactory);
+    /// <inheritdoc/>
+    procedure Unregister(const AId: string);
+    /// <inheritdoc/>
+    function Exists(const AId: string): Boolean;
+    /// <inheritdoc/>
+    function CreateView(const AId: string; AOwner: TComponent): TAtlasWelcomeSectionFrame;
   end;
 
 implementation
@@ -306,44 +318,39 @@ end;
 
 { TAtlasWelcomeViews }
 
-class destructor TAtlasWelcomeViews.Destroy;
+constructor TAtlasWelcomeViews.Create;
 begin
-  Release;
+  inherited Create;
+  FFactories := TDictionary<string, TAtlasWelcomeViewFactory>.Create;
 end;
 
-class procedure TAtlasWelcomeViews.Register(const AId: string; const AFactory: TAtlasWelcomeViewFactory);
+destructor TAtlasWelcomeViews.Destroy;
 begin
-  if FFactories = nil then
-  begin
-    FFactories := TDictionary<string, TAtlasWelcomeViewFactory>.Create;
-  end;
+  FFactories.Free;
+  inherited Destroy;
+end;
+
+procedure TAtlasWelcomeViews.Register(const AId: string; const AFactory: TAtlasWelcomeViewFactory);
+begin
   FFactories.AddOrSetValue(LowerCase(AId), AFactory);
 end;
 
-class procedure TAtlasWelcomeViews.Unregister(const AId: string);
+procedure TAtlasWelcomeViews.Unregister(const AId: string);
 begin
-  if FFactories = nil then
-  begin
-    Exit;
-  end;
   FFactories.Remove(LowerCase(AId));
-  if FFactories.Count = 0 then
-  begin
-    FreeAndNil(FFactories);
-  end;
 end;
 
-class function TAtlasWelcomeViews.Exists(const AId: string): Boolean;
+function TAtlasWelcomeViews.Exists(const AId: string): Boolean;
 begin
-  Result := (FFactories <> nil) and FFactories.ContainsKey(LowerCase(AId));
+  Result := FFactories.ContainsKey(LowerCase(AId));
 end;
 
-class function TAtlasWelcomeViews.CreateView(const AId: string; AOwner: TComponent): TAtlasWelcomeSectionFrame;
+function TAtlasWelcomeViews.CreateView(const AId: string; AOwner: TComponent): TAtlasWelcomeSectionFrame;
 var
   mFactory: TAtlasWelcomeViewFactory;
 begin
   Result := nil;
-  if (FFactories = nil) or not FFactories.TryGetValue(LowerCase(AId), mFactory) then
+  if not FFactories.TryGetValue(LowerCase(AId), mFactory) then
   begin
     Exit;
   end;
@@ -352,11 +359,6 @@ begin
   begin
     Result.SectionId := AId;
   end;
-end;
-
-class procedure TAtlasWelcomeViews.Release;
-begin
-  FreeAndNil(FFactories);
 end;
 
 end.
