@@ -34,6 +34,10 @@ type
     procedure OpenFolderCallsTheHook;
     [Test]
     procedure SetReportReplacesTheRows;
+    /// <summary>Misslingt „Aktualisieren“, steht der Fehler statt „wird gelesen“ da, die Zeilen bleiben
+    /// (#4569).</summary>
+    [Test]
+    procedure ErrorReplacesReadingAndKeepsTheRows;
     /// <summary>Zeilen in Fläche und Schrift der Liste (im IDE-Thema dunkel), nicht in den Windows-Farben clWindow
     /// und clWindowText (#3884).</summary>
     [Test]
@@ -67,6 +71,8 @@ uses
   Atlas.IDE.Build.UnitSources.Providers.Logic,
   Atlas.IDE.Build.UnitSources.Hosting.Dialog,
   Atlas.Vcl.Controls.ListView,
+  Atlas.Plugin.Style.Signal,
+  Atlas.Vcl.Forms.Dialog,
   Atlas.Tests.DialogSmoke;
 
 /// <summary>Die geprüfte Rechnung über ihren Vertrag, wie die Shell sie nutzt.</summary>
@@ -368,6 +374,37 @@ begin
       mDialog.Free;
     end;
   finally
+    mCalls.Free;
+  end;
+end;
+
+procedure TAtlasUnitSourcesDialogTests.ErrorReplacesReadingAndKeepsTheRows;
+const
+  cError = 'Server läuft nicht';
+var
+  mCalls: TCalls;
+  mDialog: TAtlasUnitSourcesDialog;
+  mIndex, mFound: Integer;
+begin
+  mCalls := TCalls.Create;
+  mDialog := TAtlasUnitSourcesDialog.CreateDialog(nil, 'C:\P\App.dproj', Sample, HooksOf(mCalls));
+  try
+    TAtlasDialogSmoke.Realize(mDialog);
+    mDialog.ShowError(cError);
+    mFound := 0;
+    for mIndex := 0 to mDialog.ComponentCount - 1 do
+    begin
+      if (mDialog.Components[mIndex] is TAtlasNoteLabel) and
+        (TAtlasNoteLabel(mDialog.Components[mIndex]).Caption = cError) then
+      begin
+        Inc(mFound);
+        Assert.IsTrue(TAtlasNoteLabel(mDialog.Components[mIndex]).Kind = TAtlasSignalKind.Error, 'als Fehler');
+      end;
+    end;
+    Assert.AreEqual(1, mFound, 'Fehler sichtbar');
+    Assert.AreEqual(3, Integer(Length(mDialog.Rows)), 'die Zeilen bleiben');
+  finally
+    mDialog.Free;
     mCalls.Free;
   end;
 end;

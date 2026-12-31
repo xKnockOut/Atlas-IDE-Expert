@@ -26,6 +26,10 @@ type
     procedure SymbolWithoutPlaceDoesNotJump;
     [Test]
     procedure SetReportReplacesTheRows;
+    /// <summary>Misslingt „Aktualisieren“, steht der Fehler statt „wird gelesen“ da, die Zeilen bleiben
+    /// (#4569).</summary>
+    [Test]
+    procedure ErrorReplacesReadingAndKeepsTheRows;
   end;
 
 implementation
@@ -35,6 +39,8 @@ uses
   Atlas.IDE.Build.ConditionalSymbols.Contract,
   Atlas.IDE.Build.ConditionalSymbols.Providers.View,
   Atlas.IDE.Build.ConditionalSymbols.Hosting.Dialog,
+  Atlas.Plugin.Style.Signal,
+  Atlas.Vcl.Forms.Dialog,
   Atlas.Tests.DialogSmoke;
 
 /// <summary>Die geprüfte Rechnung über ihren Vertrag, wie die Shell sie nutzt.</summary>
@@ -179,6 +185,37 @@ begin
     mDialog.JumpToSelected;
     mDialog.JumpToDefinition;
     Assert.AreEqual(0, Integer(Length(mCalls.Opened)), 'APP gibt es nur in den Projektoptionen');
+  finally
+    mDialog.Free;
+    mCalls.Free;
+  end;
+end;
+
+procedure TAtlasConditionalSymbolsDialogTests.ErrorReplacesReadingAndKeepsTheRows;
+const
+  cError = 'Server läuft nicht';
+var
+  mCalls: TCalls;
+  mDialog: TAtlasConditionalDialog;
+  mIndex, mFound: Integer;
+begin
+  mCalls := TCalls.Create;
+  mDialog := TAtlasConditionalDialog.CreateDialog(nil, 'C:\P\App.dproj', Sample, HooksOf(mCalls));
+  try
+    TAtlasDialogSmoke.Realize(mDialog);
+    mDialog.ShowError(cError);
+    mFound := 0;
+    for mIndex := 0 to mDialog.ComponentCount - 1 do
+    begin
+      if (mDialog.Components[mIndex] is TAtlasNoteLabel) and
+        (TAtlasNoteLabel(mDialog.Components[mIndex]).Caption = cError) then
+      begin
+        Inc(mFound);
+        Assert.IsTrue(TAtlasNoteLabel(mDialog.Components[mIndex]).Kind = TAtlasSignalKind.Error, 'als Fehler');
+      end;
+    end;
+    Assert.AreEqual(1, mFound, 'Fehler sichtbar');
+    Assert.AreEqual(3, Integer(Length(mDialog.Rows)), 'die Zeilen bleiben');
   finally
     mDialog.Free;
     mCalls.Free;
