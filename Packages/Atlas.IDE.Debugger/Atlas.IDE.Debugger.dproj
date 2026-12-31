@@ -249,6 +249,7 @@
         <DCCReference Include="Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.ExceptionDialog.pas"/>
         <DCCReference Include="Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.ExceptionDialogFlow.pas"/>
         <DCCReference Include="Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.Modules.pas"/>
+        <DCCReference Include="Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.ModuleSnapshot.pas"/>
         <DCCReference Include="Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.Settings.pas"/>
         <DCCReference Include="Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.Threads.pas"/>
         <DCCReference Include="Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.Deadlocks.pas"/>
@@ -286,6 +287,7 @@
         <DCCReference Include="Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.StepInto.pas"/>
         <DCCReference Include="Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.StepIntoJump.pas"/>
         <DCCReference Include="Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.StopProgress.pas"/>
+        <DCCReference Include="Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.ThreadFreeze.pas"/>
         <DCCReference Include="Source\Features\Debug\Atlas.IDE.Debugger.Debug.Contract.pas"/>
         <DCCReference Include="Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.Phases.pas"/>
         <DCCReference Include="Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.Unavailable.pas"/>
@@ -325,11 +327,10 @@
         <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.Modules.pas"/>
         <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.Deadlocks.pas"/>
         <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.Threads.pas"/>
+        <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.ThreadsGutter.pas"/>
         <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.ParallelStacks.pas"/>
-        <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.ThreadFreeze.pas"/>
         <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.ThreadsInSource.pas"/>
         <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.AsyncOrigin.pas"/>
-        <DCCReference Include="Source\Shell\Atlas.IDE.Debugger.Shell.ThreadsGutter.pas"/>
         <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.ParallelStacksWindow.pas"/>
         <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.CallStack.pas"/>
         <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.CallStackWindow.pas"/>
@@ -353,6 +354,8 @@
         <DCCReference Include="Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.NextStatement.pas"/>
         <DCCReference Include="Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.Pins.pas"/>
         <DCCReference Include="Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.PinsFlow.pas"/>
+        <DCCReference Include="Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.Processes.pas"/>
+        <DCCReference Include="Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.ProcessMemory.pas"/>
         <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.Pins.pas"/>
         <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.WhyHere.pas"/>
         <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.ConditionBreakdown.pas"/>
@@ -397,7 +400,6 @@
         <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.Session.pas"/>
         <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.StopView.pas"/>
         <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.Sources.pas"/>
-        <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.MemoryCounters.pas"/>
         <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.MemoryTimeline.pas"/>
         <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.MemoryWindow.pas"/>
         <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.ProfileWindow.pas"/>
@@ -405,7 +407,6 @@
         <DCCReference Include="Source\Shell\Atlas.IDE.Debugger.Shell.Profiler.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Debugger.Shell.RuntimeReport.pas"/>
         <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.ObjectCount.pas"/>
-        <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.ProcessMemoryAdapter.pas"/>
         <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.StepFilter.pas"/>
         <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.StepFilterWindow.pas"/>
         <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.BreakpointCheck.pas"/>
@@ -561,9 +562,12 @@
         <DCCReference Include="Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.EventLogFlow.pas"/>
         <DCCReference Include="Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.EventSites.pas"/>
         <DCCReference Include="Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.LogTail.pas"/>
+        <DCCReference Include="Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.MemoryCounters.pas"/>
         <DCCReference Include="Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.LeakCapture.pas"/>
         <DCCReference Include="Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.LeakView.pas"/>
+        <DCCReference Include="Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.LeakWindows.pas"/>
         <DCCReference Include="Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.LeakFlow.pas"/>
+        <DCCReference Include="Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.LeakHistory.pas"/>
         <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.EventLogFrame.pas">
             <Form>AtlasDebugEventLogFrame</Form>
             <FormType>dfm</FormType>
@@ -572,13 +576,13 @@
         <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.EventLogMirror.pas"/>
         <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.EventLogSites.pas"/>
         <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.EventLogFilters.pas"/>
-        <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.LogReader.pas"/>
         <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.LogFilesDialog.pas"/>
         <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.LogFiles.pas"/>
         <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.EventLogWindow.pas"/>
         <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.EventLog.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Debugger.Shell.Run.pas"/>
         <DCCReference Include="Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.Logpoint.pas"/>
+        <DCCReference Include="Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.LogReader.pas"/>
         <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.LogpointDialog.pas"/>
         <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.LogpointValuesFrame.pas">
             <Form>AtlasDebugLogpointValuesFrame</Form>
@@ -600,16 +604,17 @@
         <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.Restart.pas"/>
         <DCCReference Include="Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.Reattach.pas"/>
         <DCCReference Include="Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.ConsoleCapture.pas"/>
+        <DCCReference Include="Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.ConsoleLocations.pas"/>
+        <DCCReference Include="Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.ConsoleProcess.pas"/>
         <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.ConsoleTexts.pas"/>
         <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.ConsoleFrame.pas">
             <Form>AtlasDebugConsoleFrame</Form>
             <FormType>dfm</FormType>
             <DesignClass>TFrame</DesignClass>
         </DCCReference>
-        <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.ConsoleProcess.pas"/>
+        <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.ConsoleRun.pas"/>
         <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.ConsoleCapture.pas"/>
         <DCCReference Include="Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.ReattachFlow.pas"/>
-        <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.Processes.pas"/>
         <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.ReattachWait.pas"/>
         <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.ProcessChoice.pas"/>
         <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.Reattach.pas"/>
@@ -621,8 +626,9 @@
         <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.ActionMessage.pas"/>
         <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.RuntimeReportView.pas"/>
         <DCCReference Include="Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.LaunchGroups.pas"/>
+        <DCCReference Include="Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.LaunchProbe.pas"/>
         <DCCReference Include="Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.LaunchProcesses.pas"/>
-        <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.LaunchProbe.pas"/>
+        <DCCReference Include="Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.LaunchPrograms.pas"/>
         <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.LaunchGroupsDialog.pas"/>
         <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.LaunchActive.pas"/>
         <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.LaunchGroups.pas"/>

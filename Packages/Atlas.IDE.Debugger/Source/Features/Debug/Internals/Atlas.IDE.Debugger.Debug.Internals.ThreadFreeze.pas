@@ -5,10 +5,10 @@
 /// Thread des Programms mit OpenThread(THREAD_SUSPEND_RESUME) und hält ihn mit SuspendThread an; beim Fortsetzen läuft
 /// er nicht weiter, bis ResumeThread ihn auftaut. Das Handle bleibt offen, solange der Thread eingefroren ist.
 ///   - Geht nur, wenn das Programm auf diesem Rechner läuft (nicht beim Remote-Debuggen).
-///   - Release taut alle Threads auf (Ende der Sitzung, Abschalten, Entladen).
+///   - Die Freigabe taut alle Threads auf.
 /// Windows-Aufrufe stehen hier und nicht in Atlas.Windows: Das Plugin requiret nur Base, Base nicht Atlas.Windows.
 /// Nur im Hauptthread verwenden.</remarks>
-unit Atlas.IDE.Debugger.Debug.Hosting.ThreadFreeze;
+unit Atlas.IDE.Debugger.Debug.Internals.ThreadFreeze;
 
 interface
 
@@ -16,30 +16,27 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.Threads;
 
 type
-  TAtlasIdeDebugThreadFreeze = class
-  private type
-    THandles = TArray<THandle>;
-  private class var
+  /// <summary>Hält Threads des Programms an und merkt sich, welche.</summary>
+  TAtlasDebugThreadFreeze = class(TInterfacedObject, IAtlasDebugThreadFreeze)
+  private
     FFrozen: TAtlasDebugThreadSet;
     /// <summary>Handle je Eintrag von FFrozen, in derselben Reihenfolge.</summary>
-    FHandles: THandles;
+    FHandles: TArray<THandle>;
     /// <summary>Index von AThreadId unter den eingefrorenen Threads; -1, wenn er nicht eingefroren ist.</summary>
-    class function IndexOf(AThreadId: Cardinal): Integer; static;
+    function IndexOf(AThreadId: Cardinal): Integer;
   public
-    /// <summary>Thread AThreadId einfrieren; False, wenn Windows ihn nicht anhalten kann.</summary>
-    class function Freeze(AThreadId: Cardinal): Boolean; static;
-    /// <summary>Thread AThreadId auftauen; False, wenn er nicht eingefroren war.</summary>
-    class function Thaw(AThreadId: Cardinal): Boolean; static;
-    /// <summary>Alle eingefrorenen Threads auftauen.</summary>
-    class procedure ThawAll; static;
-    /// <summary>Ist AThreadId eingefroren?</summary>
-    class function IsFrozen(AThreadId: Cardinal): Boolean; static;
-    /// <summary>Anzahl der eingefrorenen Threads.</summary>
-    class function Count: Integer; static;
-    /// <summary>Eingefrorene Threads.</summary>
-    class function Frozen: TAtlasDebugThreadSet; static;
-    /// <summary>Lässt alle eingefrorenen Threads wieder laufen.</summary>
-    class procedure Release; static;
+    /// <summary>Taut alle eingefrorenen Threads auf.</summary>
+    destructor Destroy; override;
+    /// <inheritdoc/>
+    function Freeze(AThreadId: Cardinal): Boolean;
+    /// <inheritdoc/>
+    function Thaw(AThreadId: Cardinal): Boolean;
+    /// <inheritdoc/>
+    procedure ThawAll;
+    /// <inheritdoc/>
+    function Count: Integer;
+    /// <inheritdoc/>
+    function Frozen: TAtlasDebugThreadSet;
   end;
 
 implementation
@@ -51,12 +48,19 @@ uses
 const
   cTHREAD_SUSPEND_RESUME = $0002;
 
+/// <summary>Öffnet den Thread AThreadId mit den Rechten ADesiredAccess; 0 bei Fehler.</summary>
 function OpenThread(ADesiredAccess: DWORD; AInheritHandle: BOOL; AThreadId: DWORD): THandle; stdcall;
   external kernel32 name 'OpenThread';
 
-{ TAtlasIdeDebugThreadFreeze }
+{ TAtlasDebugThreadFreeze }
 
-class function TAtlasIdeDebugThreadFreeze.IndexOf(AThreadId: Cardinal): Integer;
+destructor TAtlasDebugThreadFreeze.Destroy;
+begin
+  ThawAll;
+  inherited Destroy;
+end;
+
+function TAtlasDebugThreadFreeze.IndexOf(AThreadId: Cardinal): Integer;
 var
   mIndex: Integer;
   mIds: TArray<Cardinal>;
@@ -72,7 +76,7 @@ begin
   Result := -1;
 end;
 
-class function TAtlasIdeDebugThreadFreeze.Freeze(AThreadId: Cardinal): Boolean;
+function TAtlasDebugThreadFreeze.Freeze(AThreadId: Cardinal): Boolean;
 var
   mHandle: THandle;
 begin
@@ -96,7 +100,7 @@ begin
   Result := True;
 end;
 
-class function TAtlasIdeDebugThreadFreeze.Thaw(AThreadId: Cardinal): Boolean;
+function TAtlasDebugThreadFreeze.Thaw(AThreadId: Cardinal): Boolean;
 var
   mIndex: Integer;
 begin
@@ -113,7 +117,7 @@ begin
   FFrozen.Remove(AThreadId);
 end;
 
-class procedure TAtlasIdeDebugThreadFreeze.ThawAll;
+procedure TAtlasDebugThreadFreeze.ThawAll;
 var
   mId: Cardinal;
 begin
@@ -125,24 +129,14 @@ begin
   FHandles := nil;
 end;
 
-class function TAtlasIdeDebugThreadFreeze.IsFrozen(AThreadId: Cardinal): Boolean;
-begin
-  Result := FFrozen.Contains(AThreadId);
-end;
-
-class function TAtlasIdeDebugThreadFreeze.Count: Integer;
+function TAtlasDebugThreadFreeze.Count: Integer;
 begin
   Result := FFrozen.Count;
 end;
 
-class function TAtlasIdeDebugThreadFreeze.Frozen: TAtlasDebugThreadSet;
+function TAtlasDebugThreadFreeze.Frozen: TAtlasDebugThreadSet;
 begin
   Result := FFrozen;
-end;
-
-class procedure TAtlasIdeDebugThreadFreeze.Release;
-begin
-  ThawAll;
 end;
 
 end.

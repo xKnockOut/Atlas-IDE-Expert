@@ -2,8 +2,9 @@
 /// <remarks>
 /// Vertrag zum Mitlesen von Logdateien im Ereignisprotokoll (#4002) für das Hosting: IAtlasLogTail verfolgt eine Datei
 /// ab ihrem Ende beim Start, auch nach Rotation und Neuanlage; umgesetzt in TAtlasLogTail
-/// (Atlas.IDE.Debugger.Debug.Internals.LogTail). Das Öffnen (geteilt, ohne den Schreiber zu stören) stellt das
-/// Hosting.</remarks>
+/// (Atlas.IDE.Debugger.Debug.Internals.LogTail). IAtlasLogReaders liest mehrere davon in eigenen Threads; umgesetzt in
+/// TAtlasLogReaders (Atlas.IDE.Debugger.Debug.Internals.LogReader). Das Öffnen (geteilt, ohne den Schreiber zu stören)
+/// stellt das Hosting.</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.LogTail;
 
 interface
@@ -41,11 +42,31 @@ type
     function FileName: string;
   end;
 
+  /// <summary>Liest Logdateien mit, jede in einem eigenen Thread; im Hauptthread verwenden. Vor der Freigabe StopAll
+  /// aufrufen: Die Freigabe allein wartet auf jeden Dateizugriff, der noch dauert.</summary>
+  IAtlasLogReaders = interface
+    ['{FA6C46CC-6708-4A08-82DA-D12C9E906142}']
+    /// <summary>Liest ATail ab seinem jetzigen Ende mit.</summary>
+    procedure Add(const ATail: IAtlasLogTail);
+    /// <summary>Das Programm ist beendet: Jeder Thread liest noch den Rest seiner Datei und endet dann.</summary>
+    procedure Finish;
+    /// <summary>Neue Zeilen aller Dateien seit dem letzten Aufruf; vergisst Dateien, die zu Ende gelesen
+    /// sind.</summary>
+    function TakeLines: TArray<string>;
+    /// <summary>Liest noch ein Thread?</summary>
+    function Busy: Boolean;
+    /// <summary>Bricht das Lesen aller Dateien ab, höchstens bis zu einer gemeinsamen Zeitgrenze. Ein Thread, dessen
+    /// Dateizugriff länger hängt, bleibt dem Package AModule seines Codes zugeordnet, bis er endet.</summary>
+    procedure StopAll(AModule: HMODULE);
+  end;
+
   /// <summary>Logik zum Mitlesen von Logdateien für das Hosting.</summary>
   IAtlasDebugLogTailLogic = interface
     ['{100EF606-2C8D-4E98-B25A-C703795055F5}']
     /// <summary>Neues Mitlesen einer Datei (TAtlasLogTail).</summary>
     function NewLogTail(const AFileName: string; const AOpen: TAtlasLogOpen; ACodePage: Integer): IAtlasLogTail;
+    /// <summary>Neue Liste mitgelesener Dateien, leer.</summary>
+    function NewReaders: IAtlasLogReaders;
   end;
 
 implementation

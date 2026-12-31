@@ -7,10 +7,10 @@
 /// - Startzeit (GetProcessTimes) und Befehlszeile (NtQueryInformationProcess,
 ///   ProcessCommandLineInformation, ab Windows 8.1) nur mit ADetails, für die
 ///   Auswahl; beim Warten genügt der Pfad.
-/// - PathOf: Pfad der EXE eines Prozesses.
+/// - PathOf: Pfad der EXE eines Prozesses (auch für den Leckbericht, #1875).
 /// Threadsicher (keine gemeinsamen Daten); das Warten fragt aus einem
 /// Hintergrundthread.</remarks>
-unit Atlas.IDE.Debugger.Debug.Hosting.Processes;
+unit Atlas.IDE.Debugger.Debug.Internals.Processes;
 
 interface
 
@@ -18,7 +18,8 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.Reattach;
 
 type
-  TAtlasIdeDebugProcesses = record
+  /// <summary>Abfragen zu laufenden Prozessen.</summary>
+  TAtlasDebugProcesses = record
   public
     /// <summary>Laufende Prozesse mit dem Programmnamen AName ("Kunden.exe"); ADetails liest Startzeit und
     /// Befehlszeile.</summary>
@@ -41,6 +42,7 @@ const
   cCommandLineBufferBytes = 64 * 1024;
 
 type
+  /// <summary>UNICODE_STRING von Windows; Längen in Bytes.</summary>
   TUnicodeString = record
     Length: Word;
     MaximumLength: Word;
@@ -48,12 +50,15 @@ type
   end;
   PUnicodeString = ^TUnicodeString;
 
+/// <summary>Pfad der EXE von AProcess nach AExeName; ASize ist die Größe des Puffers, danach die Länge.</summary>
 function QueryFullProcessImageNameW(AProcess: THandle; AFlags: DWORD; AExeName: PWideChar;
   var ASize: DWORD): BOOL; stdcall; external kernel32 name 'QueryFullProcessImageNameW';
 
+/// <summary>Auskunft AClass über AProcess nach AInformation; 0 bei Erfolg (NTSTATUS).</summary>
 function NtQueryInformationProcess(AProcess: THandle; AClass: Integer; AInformation: Pointer; ALength: ULONG;
   AReturned: PULONG): Integer; stdcall; external 'ntdll.dll' name 'NtQueryInformationProcess';
 
+/// <summary>Vollständiger Pfad der EXE von AProcess; '' bei Fehler.</summary>
 function ImagePath(AProcess: THandle): string;
 var
   mBuffer: array[0..MAX_PATH * 2] of WideChar;
@@ -67,6 +72,7 @@ begin
   end;
 end;
 
+/// <summary>Startzeit von AProcess in Ortszeit; 0 bei Fehler.</summary>
 function StartTime(AProcess: THandle): TDateTime;
 var
   mCreation, mExit, mKernel, mUser, mLocal: TFileTime;
@@ -80,6 +86,7 @@ begin
   end;
 end;
 
+/// <summary>Befehlszeile von AProcess; '' bei Fehler.</summary>
 function CommandLine(AProcess: THandle): string;
 var
   mBuffer: TBytes;
@@ -122,9 +129,9 @@ begin
   end;
 end;
 
-{ TAtlasIdeDebugProcesses }
+{ TAtlasDebugProcesses }
 
-class function TAtlasIdeDebugProcesses.Named(const AName: string; ADetails: Boolean): TAtlasReattachProcesses;
+class function TAtlasDebugProcesses.Named(const AName: string; ADetails: Boolean): TAtlasReattachProcesses;
 var
   mSnapshot: THandle;
   mEntry: TProcessEntry32;
@@ -156,7 +163,7 @@ begin
   end;
 end;
 
-class function TAtlasIdeDebugProcesses.PathOf(APid: Cardinal): string;
+class function TAtlasDebugProcesses.PathOf(APid: Cardinal): string;
 var
   mProcess: TAtlasReattachProcess;
 begin

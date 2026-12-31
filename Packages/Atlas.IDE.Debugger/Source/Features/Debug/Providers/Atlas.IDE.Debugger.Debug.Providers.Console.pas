@@ -25,12 +25,20 @@ type
     function ColorFor(AStream: TAtlasConsoleStream; ABackground, ADefault: Cardinal): Cardinal;
     /// <inheritdoc/>
     function FindLocation(const AText: string; out ALocation: TAtlasConsoleLocation): Boolean;
+    /// <inheritdoc/>
+    function ResolveFile(const AFileName: string; const AFolders: TArray<string>): string;
+    /// <inheritdoc/>
+    function NewProcess(ACodePage: Integer): IAtlasConsoleProcess;
   end;
 
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Internals.ConsoleCapture;
+{$IFDEF MSWINDOWS}
+  Atlas.IDE.Debugger.Debug.Internals.ConsoleProcess,
+{$ENDIF}
+  Atlas.IDE.Debugger.Debug.Internals.ConsoleCapture,
+  Atlas.IDE.Debugger.Debug.Internals.ConsoleLocations;
 
 { TAtlasDebugConsoleLogic }
 
@@ -67,6 +75,20 @@ end;
 function TAtlasDebugConsoleLogic.FindLocation(const AText: string; out ALocation: TAtlasConsoleLocation): Boolean;
 begin
   Result := TAtlasConsoleLocations.Find(AText, ALocation);
+end;
+
+function TAtlasDebugConsoleLogic.ResolveFile(const AFileName: string; const AFolders: TArray<string>): string;
+begin
+  Result := TAtlasConsoleLocations.Resolve(AFileName, AFolders);
+end;
+
+function TAtlasDebugConsoleLogic.NewProcess(ACodePage: Integer): IAtlasConsoleProcess;
+begin
+{$IFDEF MSWINDOWS}
+  Result := TAtlasConsoleProcess.Create(ACodePage);
+{$ELSE}
+  Result := nil;
+{$ENDIF}
 end;
 
 end.

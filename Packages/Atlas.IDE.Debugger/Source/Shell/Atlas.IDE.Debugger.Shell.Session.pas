@@ -77,9 +77,9 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.ParallelWatch,
   Atlas.ToolsApi.Editor.GutterMarks,
   Atlas.IDE.Debugger.Debug.Hosting.Settings,
+  Atlas.IDE.Debugger.Debug.Hosting.ThreadsGutter,
   Atlas.IDE.Debugger.Debug.Hosting.ThreadsInSource,
   Atlas.IDE.Debugger.Shell.Settings,
-  Atlas.IDE.Debugger.Shell.ThreadsGutter,
   Atlas.IDE.Debugger.Debug.Hosting.AsyncOrigin,
   Atlas.IDE.Debugger.Debug.Hosting.Leaks,
   Atlas.IDE.Debugger.Shell.CallStack,
@@ -202,7 +202,7 @@ end;
 
 function DebugThreadsInSourceVisible: Boolean;
 begin
-  Result := TAtlasDebuggerShellSettings.Current.DebugThreadsInSource and TAtlasIdeDebugThreadsInSource.Started;
+  Result := TAtlasDebuggerSettings.Current.DebugThreadsInSource and TAtlasIdeDebugThreadsInSource.Started;
 end;
 
 function DebugThreadFreezeVisible: Boolean;
@@ -337,7 +337,7 @@ begin
     TAtlasFeaturePart.When('DebugThreadsInSource',
       function(ALevel: TAtlasSafeLevel): Boolean
       begin
-        Result := NotMinimal(ALevel) and TAtlasDebuggerShellSettings.Current.DebugThreadsInSource;
+        Result := NotMinimal(ALevel) and TAtlasDebuggerSettings.Current.DebugThreadsInSource;
       end,
       function: Boolean
       begin

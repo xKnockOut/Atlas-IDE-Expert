@@ -1,58 +1,22 @@
-﻿/// <summary>Startverbünde, Adapter zu Windows: Port und Hauptfenster eines Prozesses im Hintergrund prüfen.</summary>
+﻿/// <summary>Programme ohne Debugger starten, abfragen und beenden, Adapter zu Windows.</summary>
 /// <remarks>
-/// Startverbünde (#867), Adapter zu Windows:
-/// - TAtlasIdeLaunchProbe: Hintergrundthread, der alle cIntervalMs prüft, ob
-///   localhost:Port Verbindungen annimmt bzw. ob der Prozess ein sichtbares
-///   Hauptfenster hat (EnumWindows nach Prozess-ID). Die Ergebnisse liest der
-///   Hauptthread aus PortOpen und WindowFound (nur gesetzt, nie zurück).
-/// - TAtlasIdeLaunchProcesses: Programm ohne Debugger starten (über
-///   TAtlasProcessLauncher mit Arbeitsordner und Umgebung) und Prozesse beenden.
-/// Free wartet auf das Ende des Threads; der Besitzer gibt ihn frei, bevor das
-/// Modul geht.</remarks>
-unit Atlas.IDE.Debugger.Debug.Hosting.LaunchProbe;
+/// Startverbünde (#867), Konsole im Fenster (#581) und Profiler starten hierüber (TAtlasProcessLauncher mit
+/// Arbeitsordner und Umgebung). Dazu die Abfragen der Probe (Atlas.IDE.Debugger.Debug.Internals.LaunchProbe): nimmt ein
+/// Port Verbindungen an, hat ein Prozess ein sichtbares Hauptfenster (EnumWindows nach Prozess-ID)?</remarks>
+unit Atlas.IDE.Debugger.Debug.Internals.LaunchPrograms;
 
 interface
 
-uses
-  System.SysUtils,
-  System.Classes,
-  System.SyncObjs,
-  Atlas.Plugin.Settings.TeamFile;
-
 type
-  TAtlasIdeLaunchProbe = class(TThread)
-  public const
-    cIntervalMs = 250;
-    cConnectMs = 200;
-  private
-    FPort: Integer;
-    FPid: Cardinal;
-    FWake: TEvent;
-    FPortOpen: Integer;
-    FWindowFound: Integer;
-  protected
-    procedure Execute; override;
-    procedure TerminatedSet; override;
+  /// <summary>Programme starten, abfragen und beenden.</summary>
+  TAtlasLaunchPrograms = record
   public
-    /// <summary>Prüft APort (0 = nicht) und das Hauptfenster von APid (0 = nicht).</summary>
-    constructor Create(APort: Integer; APid: Cardinal);
-    destructor Destroy; override;
-    /// <summary>Nimmt der Port Verbindungen an?</summary>
-    function PortOpen: Boolean;
-    /// <summary>Hat der Prozess ein sichtbares Hauptfenster?</summary>
-    function WindowFound: Boolean;
-    /// <summary>Kennung des Prozesses nachtragen (beim Start mit Debugger erst später bekannt).</summary>
-    procedure SetPid(APid: Cardinal);
-  end;
-
-  TAtlasIdeLaunchProcesses = record
-  public
-    /// <summary>Startet AExe ohne Debugger; 0 bei Fehler. AVariables ergänzen bzw. ersetzen die geerbte
-    /// Umgebung.</summary>
-    class function Start(const AExe, AArgs, AWorkingDir: string;
-      const AVariables: TArray<TAtlasTeamVariable>): Cardinal; static;
-    /// <summary>Umgebungsblock (Name=Wert#0…#0#0): geerbte Umgebung mit AVariables; '' ohne Variablen.</summary>
-    class function EnvironmentBlock(const AVariables: TArray<TAtlasTeamVariable>): string; static;
+    /// <summary>Startet AExe ohne Debugger; 0 bei Fehler. AEnvironment (Variablen wie in den Startoptionen) ergänzt
+    /// bzw. ersetzt die geerbte Umgebung.</summary>
+    class function Start(const AExe, AArgs, AWorkingDir, AEnvironment: string): Cardinal; static;
+    /// <summary>Umgebungsblock (Name=Wert#0…#0#0): geerbte Umgebung mit den Variablen aus AEnvironment, geschrieben wie
+    /// in den Startoptionen; '' ohne Variablen.</summary>
+    class function EnvironmentBlock(const AEnvironment: string): string; static;
     /// <summary>Beendet APid hart (TerminateProcess); False ohne Zugriff.</summary>
     class function Kill(APid: Cardinal): Boolean; static;
     /// <summary>Läuft APid noch?</summary>
@@ -68,8 +32,11 @@ implementation
 uses
   Winapi.Windows,
   Winapi.Winsock2,
+  System.SysUtils,
+  System.Classes,
   Atlas.WinBase.Process,
-  Atlas.Plugin.Diagnostics.Guard;
+  Atlas.Plugin.Settings.TeamFile,
+  Atlas.Plugin.StartProfiles.Store;
 
 const
   cProcessTerminate = $0001;
@@ -77,76 +44,9 @@ const
   cWinsockVersion = $0202;
   cLocalhost = '127.0.0.1';
 
-{ TAtlasIdeLaunchProbe }
+{ TAtlasLaunchPrograms }
 
-constructor TAtlasIdeLaunchProbe.Create(APort: Integer; APid: Cardinal);
-begin
-  FPort := APort;
-  FPid := APid;
-  FWake := TEvent.Create(nil, True, False, '');
-  inherited Create(False);
-end;
-
-destructor TAtlasIdeLaunchProbe.Destroy;
-begin
-  Terminate;
-  inherited Destroy;
-  FWake.Free;
-end;
-
-procedure TAtlasIdeLaunchProbe.Execute;
-var
-  mPid: Cardinal;
-begin
-  // Ein Fehler der Probe wird protokolliert; die Probe meldet danach nichts mehr (Zeitüberschreitung des Starts).
-  try
-    while not Terminated do
-    begin
-      if (FPort > 0) and (FPortOpen = 0) and TAtlasIdeLaunchProcesses.PortAccepts(FPort, cConnectMs) then
-      begin
-        TInterlocked.Exchange(FPortOpen, 1);
-      end;
-      mPid := Cardinal(TInterlocked.CompareExchange(Integer(FPid), 0, 0));
-      if (mPid <> 0) and (FWindowFound = 0) and TAtlasIdeLaunchProcesses.HasMainWindow(mPid) then
-      begin
-        TInterlocked.Exchange(FWindowFound, 1);
-      end;
-      if FWake.WaitFor(cIntervalMs) = wrSignaled then
-      begin
-        Exit;
-      end;
-    end;
-  except
-    on E: Exception do
-      TAtlasGuard.Report(TAtlasFeature.Debugger, E);
-  end;
-end;
-
-procedure TAtlasIdeLaunchProbe.TerminatedSet;
-begin
-  inherited;
-  FWake.SetEvent;
-end;
-
-function TAtlasIdeLaunchProbe.PortOpen: Boolean;
-begin
-  Result := TInterlocked.CompareExchange(FPortOpen, 0, 0) <> 0;
-end;
-
-function TAtlasIdeLaunchProbe.WindowFound: Boolean;
-begin
-  Result := TInterlocked.CompareExchange(FWindowFound, 0, 0) <> 0;
-end;
-
-procedure TAtlasIdeLaunchProbe.SetPid(APid: Cardinal);
-begin
-  TInterlocked.Exchange(Integer(FPid), Integer(APid));
-end;
-
-{ TAtlasIdeLaunchProcesses }
-
-class function TAtlasIdeLaunchProcesses.Start(const AExe, AArgs, AWorkingDir: string;
-  const AVariables: TArray<TAtlasTeamVariable>): Cardinal;
+class function TAtlasLaunchPrograms.Start(const AExe, AArgs, AWorkingDir, AEnvironment: string): Cardinal;
 var
   mLaunch: TAtlasProcessLaunch;
   mInfo: TProcessInformation;
@@ -164,7 +64,7 @@ begin
   begin
     mLaunch.WorkingDir := ExtractFileDir(AExe);
   end;
-  mLaunch.Environment := EnvironmentBlock(AVariables);
+  mLaunch.Environment := EnvironmentBlock(AEnvironment);
   if not TAtlasProcessLauncher.Launch(mLaunch, mInfo) then
   begin
     Exit;
@@ -174,17 +74,19 @@ begin
   Result := mInfo.dwProcessId;
 end;
 
-class function TAtlasIdeLaunchProcesses.EnvironmentBlock(const AVariables: TArray<TAtlasTeamVariable>): string;
+class function TAtlasLaunchPrograms.EnvironmentBlock(const AEnvironment: string): string;
 var
   mStrings: PChar;
   mEntry: PChar;
   mList: TStringList;
   mBuilder: TStringBuilder;
+  mVariables: TArray<TAtlasTeamVariable>;
   mVariable: TAtlasTeamVariable;
   mIndex: Integer;
 begin
   Result := '';
-  if AVariables = nil then
+  mVariables := TAtlasStartProfiles.DecodeEnvironment(AEnvironment);
+  if mVariables = nil then
   begin
     Exit;
   end;
@@ -202,7 +104,7 @@ begin
     finally
       FreeEnvironmentStrings(mStrings);
     end;
-    for mVariable in AVariables do
+    for mVariable in mVariables do
     begin
       mIndex := mList.IndexOfName(mVariable.Name);
       if mIndex >= 0 then
@@ -227,7 +129,7 @@ begin
   end;
 end;
 
-class function TAtlasIdeLaunchProcesses.Kill(APid: Cardinal): Boolean;
+class function TAtlasLaunchPrograms.Kill(APid: Cardinal): Boolean;
 var
   mProcess: THandle;
 begin
@@ -244,7 +146,7 @@ begin
   end;
 end;
 
-class function TAtlasIdeLaunchProcesses.Running(APid: Cardinal): Boolean;
+class function TAtlasLaunchPrograms.Running(APid: Cardinal): Boolean;
 var
   mProcess: THandle;
   mCode: DWORD;
@@ -262,7 +164,7 @@ begin
   end;
 end;
 
-class function TAtlasIdeLaunchProcesses.PortAccepts(APort, ATimeoutMs: Integer): Boolean;
+class function TAtlasLaunchPrograms.PortAccepts(APort, ATimeoutMs: Integer): Boolean;
 var
   mData: TWSAData;
   mSocket: TSocket;
@@ -304,12 +206,14 @@ begin
 end;
 
 type
+  /// <summary>Suche nach dem Hauptfenster des Prozesses Pid.</summary>
   TWindowSearch = record
     Pid: Cardinal;
     Found: Boolean;
   end;
   PWindowSearch = ^TWindowSearch;
 
+/// <summary>EnumWindows: hält beim ersten sichtbaren Fenster ohne Besitzer des gesuchten Prozesses an.</summary>
 function FindWindowOf(AWindow: HWND; AParam: LPARAM): BOOL; stdcall;
 var
   mSearch: PWindowSearch;
@@ -325,7 +229,7 @@ begin
   Result := True;
 end;
 
-class function TAtlasIdeLaunchProcesses.HasMainWindow(APid: Cardinal): Boolean;
+class function TAtlasLaunchPrograms.HasMainWindow(APid: Cardinal): Boolean;
 var
   mSearch: TWindowSearch;
 begin

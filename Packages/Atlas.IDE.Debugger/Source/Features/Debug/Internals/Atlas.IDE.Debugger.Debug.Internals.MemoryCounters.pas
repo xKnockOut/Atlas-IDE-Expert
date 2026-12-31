@@ -6,38 +6,38 @@
 /// vor Windows 8.1), sonst mit PROCESS_QUERY_LIMITED_INFORMATION; Atlas liest nichts aus dem Speicher des Prozesses.
 /// Jeder Aufruf dauert wenige Mikrosekunden, deshalb misst der Zeitgeber im Hauptthread. Grenze: Die IDE ist ein
 /// 32-Bit-Prozess. Werte über 4 GB eines 64-Bit-Programms liefert Windows ihr gekappt.</remarks>
-unit Atlas.IDE.Debugger.Debug.Hosting.MemoryCounters;
+unit Atlas.IDE.Debugger.Debug.Internals.MemoryCounters;
 
 interface
 
 uses
-  Winapi.Windows,
   Atlas.IDE.Debugger.Debug.Contract.Memory;
 
 type
-  TAtlasIdeMemoryCounters = class
+  /// <summary>Speicherwerte eines geöffneten Prozesses.</summary>
+  TAtlasMemoryCounters = class(TInterfacedObject, IAtlasMemoryCounters)
   private
     FProcess: THandle;
-    FProcessId: Cardinal;
     FLastError: Cardinal;
   public
-    destructor Destroy; override;
-    /// <summary>Prozess AProcessId öffnen (ein offener wird vorher geschlossen); False, wenn Windows ihn nicht
-    /// herausgibt (LastError nennt den Grund).</summary>
-    function Open(AProcessId: Cardinal): Boolean;
     /// <summary>Schließt den Prozess.</summary>
+    destructor Destroy; override;
+    /// <inheritdoc/>
+    function Open(AProcessId: Cardinal): Boolean;
+    /// <inheritdoc/>
     procedure Close;
-    /// <summary>Aktuelle Werte; False, wenn kein Prozess offen ist oder er schon beendet ist.</summary>
+    /// <inheritdoc/>
     function Read(out AValues: TAtlasMemoryValues): Boolean;
-    /// <summary>Ist ein Prozess geöffnet?</summary>
+    /// <inheritdoc/>
     function IsOpen: Boolean;
-    /// <summary>Kennung des geöffneten Prozesses.</summary>
-    property ProcessId: Cardinal read FProcessId;
-    /// <summary>Fehlercode des letzten Öffnens oder Messens.</summary>
-    property LastError: Cardinal read FLastError;
+    /// <inheritdoc/>
+    function LastError: Cardinal;
   end;
 
 implementation
+
+uses
+  Winapi.Windows;
 
 const
   // Fehlen in Delphis Winapi.Windows bzw. Winapi.PsAPI nicht überall in derselben Form; selbst deklariert.
@@ -61,24 +61,27 @@ type
     PrivateUsage: SIZE_T;
   end;
 
+/// <summary>Speicherwerte von AProcess nach ACounters (ASize Bytes).</summary>
 function AtlasGetProcessMemoryInfo(AProcess: THandle; var ACounters: TProcessMemoryCountersEx;
   ASize: DWORD): BOOL; stdcall; external kernel32 name 'K32GetProcessMemoryInfo';
 
+/// <summary>Anzahl der offenen Handles von AProcess.</summary>
 function AtlasGetProcessHandleCount(AProcess: THandle; var ACount: DWORD): BOOL; stdcall;
   external kernel32 name 'GetProcessHandleCount';
 
+/// <summary>Anzahl der GDI- (AFlags 0) bzw. USER-Objekte (AFlags 1) von AProcess.</summary>
 function AtlasGetGuiResources(AProcess: THandle; AFlags: DWORD): DWORD; stdcall;
   external user32 name 'GetGuiResources';
 
-{ TAtlasIdeMemoryCounters }
+{ TAtlasMemoryCounters }
 
-destructor TAtlasIdeMemoryCounters.Destroy;
+destructor TAtlasMemoryCounters.Destroy;
 begin
   Close;
   inherited Destroy;
 end;
 
-function TAtlasIdeMemoryCounters.Open(AProcessId: Cardinal): Boolean;
+function TAtlasMemoryCounters.Open(AProcessId: Cardinal): Boolean;
 begin
   Close;
   FLastError := 0;
@@ -92,21 +95,19 @@ begin
     FLastError := GetLastError;
     Exit(False);
   end;
-  FProcessId := AProcessId;
   Result := True;
 end;
 
-procedure TAtlasIdeMemoryCounters.Close;
+procedure TAtlasMemoryCounters.Close;
 begin
   if FProcess <> 0 then
   begin
     CloseHandle(FProcess);
   end;
   FProcess := 0;
-  FProcessId := 0;
 end;
 
-function TAtlasIdeMemoryCounters.Read(out AValues: TAtlasMemoryValues): Boolean;
+function TAtlasMemoryCounters.Read(out AValues: TAtlasMemoryValues): Boolean;
 var
   mCounters: TProcessMemoryCountersEx;
   mHandles: DWORD;
@@ -141,9 +142,14 @@ begin
   Result := True;
 end;
 
-function TAtlasIdeMemoryCounters.IsOpen: Boolean;
+function TAtlasMemoryCounters.IsOpen: Boolean;
 begin
   Result := FProcess <> 0;
+end;
+
+function TAtlasMemoryCounters.LastError: Cardinal;
+begin
+  Result := FLastError;
 end;
 
 end.

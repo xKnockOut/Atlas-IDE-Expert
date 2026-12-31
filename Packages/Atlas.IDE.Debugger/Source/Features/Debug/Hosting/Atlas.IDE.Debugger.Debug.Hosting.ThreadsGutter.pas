@@ -5,7 +5,7 @@
 /// Tooltip: je Thread Kennung, Name, Wartepunkt, ⚑ und „eingefroren“; darunter je Thread ein Link, der zu ihm wechselt
 /// und auf seine Zeile springt. Abschaltbar über debug.threadsInSource; Sicherung über TAtlasFeature.Debugger.
 /// </remarks>
-unit Atlas.IDE.Debugger.Shell.ThreadsGutter;
+unit Atlas.IDE.Debugger.Debug.Hosting.ThreadsGutter;
 
 interface
 
@@ -19,6 +19,7 @@ uses
   Atlas.ToolsApi.Editor.GutterMarks;
 
 type
+  /// <summary>Schicht „Threads im Quelltext“ der Rinne: Zeichen mit Anzahl, Tooltip und Links zum Wechseln.</summary>
   TAtlasIdeDebugThreadsGutter = class(TAtlasGutterLayer)
   public const
     /// <summary>Höchstens so viele Links im Tooltip.</summary>
@@ -26,19 +27,30 @@ type
   private
     /// <summary>Anzahl und Zustand der Marke aus dem letzten MarkAt; PaintIcon folgt unmittelbar.</summary>
     FCount: Integer;
+    /// <summary>Alle Threads der Marke sind eingefroren: Zeichen grau.</summary>
     FAllFrozen: Boolean;
   public
+    /// <inheritdoc/>
     function Feature: TAtlasFeature; override;
+    /// <inheritdoc/>
     function Element: TAtlasDrawnElement; override;
+    /// <inheritdoc/>
     function Wanted: Boolean; override;
+    /// <inheritdoc/>
     procedure Track(const AFileName, AText: string; AOpened: Boolean); override;
+    /// <inheritdoc/>
     function HasMarks(const AFileName: string): Boolean; override;
+    /// <inheritdoc/>
     function MarkAt(const AFileName: string; ALine: Integer; const ALineText: string;
       AHasText: Boolean): Boolean; override;
+    /// <inheritdoc/>
     procedure PaintIcon(ACanvas: TCanvas; const AIcon: TRect; const AColors: TAtlasColors;
       ABack: TAtlasColor); override;
+    /// <inheritdoc/>
     function TipText(const AFileName: string; ALine: Integer; out ATitle, AText: string): Boolean; override;
+    /// <inheritdoc/>
     function TipLinks(const AFileName: string; ALine: Integer): TArray<string>; override;
+    /// <inheritdoc/>
     procedure OpenLink(const AFileName: string; ALine, AIndex: Integer); override;
   end;
 
@@ -47,12 +59,11 @@ implementation
 uses
   System.SysUtils,
   System.Math,
-  Atlas.IDE.Debugger.Debug.Hosting.ThreadFreeze,
+  Atlas.IDE.Debugger.Debug.Hosting.Settings,
   Atlas.IDE.Debugger.Debug.Hosting.ThreadsInSource,
   Atlas.IDE.Debugger.Debug.Hosting.ThreadMarks,
   Atlas.IDE.Debugger.Debug.Contract.Threads,
-  Atlas.IDE.Debugger.Debug.Hosting.StopsLogic,
-  Atlas.IDE.Debugger.Shell.Settings;
+  Atlas.IDE.Debugger.Debug.Hosting.StopsLogic;
 
 const
   /// <summary>Zahlen ab hier zeigt das Zeichen als „9+“.</summary>
@@ -61,6 +72,7 @@ const
   cCorner = 4;
   /// <summary>So viel kleiner als die Plakette ist die Schrift; nie kleiner als cMinFont.</summary>
   cFontInset = 3;
+  /// <summary>Kleinste Schriftgröße der Zahl in Pixeln.</summary>
   cMinFont = 6;
   /// <summary>Anteil der Füllfarbe im Rand der Plakette.</summary>
   cBorderMix = 0.8;
@@ -85,7 +97,7 @@ end;
 
 function TAtlasIdeDebugThreadsGutter.Wanted: Boolean;
 begin
-  Result := TAtlasDebuggerShellSettings.Current.DebugThreadsInSource and TAtlasIdeDebugThreadsInSource.Started;
+  Result := TAtlasDebuggerSettings.Current.DebugThreadsInSource and TAtlasIdeDebugThreadsInSource.Started;
 end;
 
 procedure TAtlasIdeDebugThreadsGutter.Track(const AFileName, AText: string; AOpened: Boolean);
@@ -103,6 +115,7 @@ function TAtlasIdeDebugThreadsGutter.MarkAt(const AFileName: string; ALine: Inte
 var
   mMarks: TAtlasDebugThreadMarks;
   mStacks: TArray<Integer>;
+  mFrozen: TAtlasDebugThreadSet;
   mIndex, mThread: Integer;
 begin
   mIndex := MarkIndex(AFileName, ALine);
@@ -117,9 +130,10 @@ begin
   mStacks := mMarks.Marks[mIndex].Threads;
   FCount := Length(mStacks);
   FAllFrozen := True;
+  mFrozen := TAtlasIdeDebugThreadsInSource.Frozen;
   for mThread in mStacks do
   begin
-    if not TAtlasIdeDebugThreadFreeze.IsFrozen(TAtlasIdeDebugThreadsInSource.Stacks[mThread].ThreadId) then
+    if not mFrozen.Contains(TAtlasIdeDebugThreadsInSource.Stacks[mThread].ThreadId) then
     begin
       FAllFrozen := False;
       Break;
@@ -187,7 +201,7 @@ begin
   mMarks := TAtlasIdeDebugThreadsInSource.Marks;
   ATitle := TAtlasThreadMarkTexts.TipTitle(Length(mMarks.Marks[mIndex].Threads));
   AText := TAtlasThreadMarkTexts.TipText(TAtlasIdeDebugThreadsInSource.Stacks, mMarks.Marks[mIndex],
-    TAtlasIdeDebugThreadsInSource.Flagged, TAtlasIdeDebugThreadFreeze.Frozen);
+    TAtlasIdeDebugThreadsInSource.Flagged, TAtlasIdeDebugThreadsInSource.Frozen);
 end;
 
 function TAtlasIdeDebugThreadsGutter.TipLinks(const AFileName: string; ALine: Integer): TArray<string>;

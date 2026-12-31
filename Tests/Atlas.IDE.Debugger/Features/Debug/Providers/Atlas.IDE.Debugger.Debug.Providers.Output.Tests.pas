@@ -51,6 +51,7 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.StopsLogic,
   Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic,
   Atlas.IDE.Debugger.Debug.Internals.ConsoleCapture,
+  Atlas.IDE.Debugger.Debug.Internals.ConsoleLocations,
   Atlas.IDE.Debugger.Debug.Internals.MemoryTimeline,
   Atlas.IDE.Debugger.Debug.Internals.Restart,
   Atlas.IDE.Debugger.Debug.Internals.RuntimeReport,
@@ -94,6 +95,7 @@ begin
   Assert.IsTrue(TAtlasConsoleLocations.Find('Fehler in C:\P\Kunden.pas(41): x', mExpected));
   Assert.AreEqual(mExpected.Line, mLocation.Line);
   Assert.IsFalse(mLogic.FindLocation('nichts', mLocation));
+  Assert.AreEqual(TAtlasConsoleLocations.Resolve('Src/Fehlt.pas', nil), mLogic.ResolveFile('Src/Fehlt.pas', nil));
 end;
 
 procedure TAtlasDebugProvidersOutputTests.MemoryRestartReportFollowInternals;
@@ -142,7 +144,7 @@ begin
   mBox := Default(TAtlasLeakCapture);
   mLog := Default(TAtlasLeakCapture);
   Assert.IsTrue(mLogic.Choose(mBox, mLog).Source = TAtlasLeakCaptures.Choose(mBox, mLog).Source);
-  mHistory := mLogic.HistoryFromText('count:TKunde=3');
+  mHistory := TAtlasLeakCaptures.HistoryFromText('count:TKunde=3');
   Assert.AreEqual(TAtlasLeakCaptures.NextHistory(Default(TLeakReport), mHistory).CountOf('TKunde'),
     mLogic.NextHistory(Default(TLeakReport), mHistory).CountOf('TKunde'));
   Assert.AreEqual(TAtlasLeakFlow.HistoryPath('App', 'C:\P', 'h.txt'), mLogic.HistoryPath('App', 'C:\P', 'h.txt'));

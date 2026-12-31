@@ -1,9 +1,10 @@
 ﻿/// <summary>Konsole im Fenster als Vertrag: Zeilen, Start und Anhängen, Puffer IAtlasConsoleBuffer und Logik.</summary>
 /// <remarks>
 /// Konsole im Fenster (#581) als Vertrag für Logik und Hosting (#3093): Datentypen der Zeilen, des Starts und des
-/// Anhängens, der Puffer IAtlasConsoleBuffer und die Logik IAtlasDebugConsoleLogic. Gerechnet wird in
-/// Atlas.IDE.Debugger.Debug.Internals.ConsoleCapture; das Hosting erreicht sie über TAtlasDebugConsoleSlot
-/// (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+/// Anhängens, der Puffer IAtlasConsoleBuffer, das gestartete Programm IAtlasConsoleProcess und die Logik
+/// IAtlasDebugConsoleLogic. Gerechnet wird in Atlas.IDE.Debugger.Debug.Internals.ConsoleCapture und .ConsoleLocations,
+/// gestartet und gelesen in .ConsoleProcess; das Hosting erreicht sie über TAtlasDebugConsoleSlot
+/// (Atlas.IDE.Debugger.Debug.Hosting.RunLogic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.Console;
 
 interface
@@ -94,6 +95,47 @@ type
     property Dropped: Integer read GetDropped;
   end;
 
+  /// <summary>Gelesene Bytes aus stdout (Output) bzw. stderr (Error).</summary>
+  TAtlasConsoleChunk = record
+    Stream: TAtlasConsoleStream;
+    Data: TBytes;
+  end;
+
+  /// <summary>Was gestartet wird; WorkingDir '' = Ordner der EXE, Environment '' = nur die Umgebung der IDE.</summary>
+  TAtlasConsoleStart = record
+    Exe: string;
+    Arguments: string;
+    WorkingDir: string;
+    /// <summary>Zusätzliche Variablen, geschrieben wie in den Startoptionen des Projekts.</summary>
+    Environment: string;
+    /// <summary>Erster Thread angehalten, bis Resume (zum Anhängen des Debuggers).</summary>
+    Suspended: Boolean;
+  end;
+
+  /// <summary>Gestartetes Konsolenprogramm mit umgeleiteter Ein- und Ausgabe; im Hauptthread verwenden. Die Freigabe
+  /// beendet das Lesen, nicht das Programm.</summary>
+  IAtlasConsoleProcess = interface
+    ['{CF8DC62C-CC1F-42C1-851C-83874112B17C}']
+    /// <summary>Starten; False mit dem Windows-Fehler in AError.</summary>
+    function Start(const AStart: TAtlasConsoleStart; out AError: Cardinal): Boolean;
+    /// <summary>Angehaltenen ersten Thread fortsetzen (nur nach Start mit Suspended, einmal).</summary>
+    function Resume: Boolean;
+    /// <summary>Bisher gelesene Stücke in Reihenfolge; danach ist die Ablage leer.</summary>
+    function TakeChunks: TArray<TAtlasConsoleChunk>;
+    /// <summary>Prozess beendet und alles gelesen; AExitCode wie GetExitCodeProcess.</summary>
+    function Ended(out AExitCode: Cardinal): Boolean;
+    /// <summary>Eine Zeile an stdin; False, wenn stdin zu ist oder das Programm nicht mehr liest.</summary>
+    function Send(const AText: string): Boolean;
+    /// <summary>Schließt die Eingabe des Programms.</summary>
+    procedure CloseInput;
+    /// <summary>Programm hart beenden (TerminateProcess).</summary>
+    function Terminate: Boolean;
+    /// <summary>Lebt das Programm noch?</summary>
+    function Alive: Boolean;
+    /// <summary>Prozesskennung.</summary>
+    function Pid: Cardinal;
+  end;
+
   /// <summary>Farbe (TAtlasColor) für AStream auf ABackground; ADefault ist die Schrift der Liste.</summary>
   TAtlasConsoleColorFor = reference to function(AStream: TAtlasConsoleStream; ABackground, ADefault: Cardinal):
     Cardinal;
@@ -118,6 +160,11 @@ type
     function ColorFor(AStream: TAtlasConsoleStream; ABackground, ADefault: Cardinal): Cardinal;
     /// <summary>Erste Fundstelle in AText; False ohne.</summary>
     function FindLocation(const AText: string; out ALocation: TAtlasConsoleLocation): Boolean;
+    /// <summary>Datei einer Fundstelle: wie angegeben, sonst in den Ordnern AFolders der Reihe nach.</summary>
+    function ResolveFile(const AFileName: string; const AFolders: TArray<string>): string;
+    /// <summary>Neues, noch nicht gestartetes Programm; ACodePage ist die Codepage seiner Eingabe. nil ohne Windows.
+    /// </summary>
+    function NewProcess(ACodePage: Integer): IAtlasConsoleProcess;
   end;
 
 implementation

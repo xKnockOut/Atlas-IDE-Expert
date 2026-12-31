@@ -2,9 +2,8 @@
 /// Objekte je Klasse.</summary>
 /// <remarks>
 /// Objektzählung im Fenster „Atlas: Speicher“ (#858, experimentell, debug.memoryTimeline.objectCount):
-/// „Objekte zählen“ liest im angehaltenen Programm den Speicher (IAtlasProcessMemory über OpenMemory, in der IDE
-/// Atlas.IDE.Debugger.Debug.Hosting.ProcessMemoryAdapter; setzt die Komposition) und zählt lebende Objekte
-/// je Klasse (TAtlasObjectCounter). Jede Zählung wird mit der vorigen derselben Sitzung verglichen; eine neue
+/// „Objekte zählen“ liest im angehaltenen Programm den Speicher (IAtlasDebugObjectCountLogic.OpenMemory) und
+/// zählt lebende Objekte je Klasse. Jede Zählung wird mit der vorigen derselben Sitzung verglichen; eine neue
 /// Sitzung beginnt ohne Basis. Gezählt wird im Hauptthread, während das Programm steht; das dauert je nach
 /// Speicher Bruchteile einer Sekunde bis wenige Sekunden (Sanduhr). Kein Zeitgeber, kein Thread: Nach Release
 /// erreicht nichts mehr das Modul. Nur im Hauptthread.</remarks>
@@ -18,10 +17,6 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.ObjectCountPanel;
 
 type
-  /// <summary>Prozess APid zum Lesen öffnen; False mit AError, wenn es nicht geht.</summary>
-  TAtlasProcessMemoryOpen = reference to function(APid: Cardinal; out AMemory: IAtlasProcessMemory;
-    out AError: string): Boolean;
-
   TAtlasIdeDebugObjectCount = class
   private type
     TCounts = record
@@ -32,15 +27,12 @@ type
     end;
   private class var
     FCounts: TCounts;
-    FOpenMemory: TAtlasProcessMemoryOpen;
     /// <summary>Bereich „Objekte zählen“ des offenen Speicherfensters; nil, wenn keines offen ist.</summary>
     class function Panel: TAtlasDebugObjectCountPanel; static;
     /// <summary>Zählt die Objekte, wenn die Einstellung an und das Programm angehalten ist; sonst Hinweis im
     /// Bereich.</summary>
     class procedure Count; static;
   public
-    /// <summary>Zugang zum Speicher des Programms; setzt die Komposition des Moduls, nil beim Abmelden.</summary>
-    class property OpenMemory: TAtlasProcessMemoryOpen read FOpenMemory write FOpenMemory;
     /// <summary>Bereich im Frame verdrahten und nach der Einstellung zeigen oder verbergen.</summary>
     class procedure Wire(APanel: TAtlasDebugObjectCountPanel); static;
     /// <summary>Neue Debug-Sitzung: Zählungen verwerfen.</summary>
@@ -98,7 +90,7 @@ begin
     Exit;
   end;
   mPid := TAtlasIdeDebugSession.Process.ProcessId;
-  if not Assigned(FOpenMemory) or not FOpenMemory(mPid, mMemory, mError) then
+  if not TAtlasDebugObjectCountSlot.Get.OpenMemory(mPid, mMemory, mError) then
   begin
     mPanel.ShowStatus(TAtlasMemoryStrings.Fmt(TAtlasMemoryTextId.ObjectCountNoAccess, [mPid, mError]));
     Exit;

@@ -10,13 +10,13 @@
 /// - Ein Lesethread holt im Takt von cSliceMs alles Verfügbare aus stdout und
 ///   stderr (PeekNamedPipe, blockiert nie) und legt es als Stücke ab. Endet der
 ///   Prozess, liest er den Rest und merkt den Exit-Code. Der Hauptthread holt
-///   die Stücke mit TakeChunks (Zeitgeber der IDE-Schicht); nichts reiht sich
+///   die Stücke mit TakeChunks (Zeitgeber des Hostings); nichts reiht sich
 ///   in den Hauptthread ein.
 /// - Send schreibt eine Zeile (mit CRLF) in der Codepage des Programms nach
 ///   stdin; CloseInput schließt stdin (Ende der Datei für Readln).
-/// - Free beendet den Lesethread und schließt die Handles, beendet aber nicht
+/// - Die Freigabe beendet den Lesethread und schließt die Handles, beendet aber nicht
 ///   das Programm (läuft es im Debugger, gehört es der IDE).</remarks>
-unit Atlas.IDE.Debugger.Debug.Hosting.ConsoleProcess;
+unit Atlas.IDE.Debugger.Debug.Internals.ConsoleProcess;
 
 interface
 
@@ -28,24 +28,8 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.Console;
 
 type
-  /// <summary>Gelesene Bytes aus stdout (Output) bzw. stderr (Error).</summary>
-  TAtlasConsoleChunk = record
-    Stream: TAtlasConsoleStream;
-    Data: TBytes;
-  end;
-
-  /// <summary>Was gestartet wird; WorkingDir '' = Ordner der EXE, Environment '' = Umgebung der IDE.</summary>
-  TAtlasConsoleStart = record
-    Exe: string;
-    Arguments: string;
-    WorkingDir: string;
-    /// <summary>Umgebungsblock (Name=Wert#0…#0#0) oder ''.</summary>
-    Environment: string;
-    /// <summary>Erster Thread angehalten, bis Resume (zum Anhängen des Debuggers).</summary>
-    Suspended: Boolean;
-  end;
-
-  TAtlasIdeConsoleProcess = class
+  /// <summary>Gestartetes Konsolenprogramm mit Pipes und Lesethread; ein Programm je Instanz.</summary>
+  TAtlasConsoleProcess = class(TInterfacedObject, IAtlasConsoleProcess)
   public const
     cSliceMs = 10;
     cChunkBytes = 16384;
@@ -53,12 +37,12 @@ type
   private type
     TReader = class(TThread)
     private
-      FOwner: TAtlasIdeConsoleProcess;
+      FOwner: TAtlasConsoleProcess;
     protected
       procedure Execute; override;
     public
       /// <summary>Legt den Leser für AOwner an und startet ihn.</summary>
-      constructor Create(AOwner: TAtlasIdeConsoleProcess);
+      constructor Create(AOwner: TAtlasConsoleProcess);
     end;
   private
     FCodePage: Integer;
@@ -84,25 +68,26 @@ type
   public
     /// <summary>ACodePage: Codepage, in der Send schreibt (die des Programms ohne Konsole: GetACP).</summary>
     constructor Create(ACodePage: Integer);
+    /// <summary>Beendet den Lesethread und schließt die Handles; das Programm läuft weiter.</summary>
     destructor Destroy; override;
-    /// <summary>Starten; False mit dem Windows-Fehler in AError.</summary>
+    /// <inheritdoc/>
     function Start(const AStart: TAtlasConsoleStart; out AError: Cardinal): Boolean;
-    /// <summary>Angehaltenen ersten Thread fortsetzen (nur nach Start mit Suspended, einmal).</summary>
+    /// <inheritdoc/>
     function Resume: Boolean;
-    /// <summary>Bisher gelesene Stücke in Reihenfolge; danach ist die Ablage leer.</summary>
+    /// <inheritdoc/>
     function TakeChunks: TArray<TAtlasConsoleChunk>;
-    /// <summary>Prozess beendet und alles gelesen; AExitCode wie GetExitCodeProcess.</summary>
+    /// <inheritdoc/>
     function Ended(out AExitCode: Cardinal): Boolean;
-    /// <summary>Eine Zeile an stdin; False, wenn stdin zu ist oder das Programm nicht mehr liest.</summary>
+    /// <inheritdoc/>
     function Send(const AText: string): Boolean;
-    /// <summary>Schließt die Eingabe des Programms.</summary>
+    /// <inheritdoc/>
     procedure CloseInput;
-    /// <summary>Programm hart beenden (TerminateProcess).</summary>
+    /// <inheritdoc/>
     function Terminate: Boolean;
-    /// <summary>Prozesskennung.</summary>
-    property Pid: Cardinal read FPid;
-    /// <summary>Handle des Prozesses.</summary>
-    property ProcessHandle: THandle read FProcess;
+    /// <inheritdoc/>
+    function Alive: Boolean;
+    /// <inheritdoc/>
+    function Pid: Cardinal;
   end;
 
 implementation
@@ -110,6 +95,7 @@ implementation
 uses
   Winapi.Windows,
   Atlas.WinBase.Process,
+  Atlas.IDE.Debugger.Debug.Internals.LaunchPrograms,
   Atlas.Plugin.Diagnostics.Guard;
 
 const
@@ -126,15 +112,15 @@ begin
   end;
 end;
 
-{ TAtlasIdeConsoleProcess.TReader }
+{ TAtlasConsoleProcess.TReader }
 
-constructor TAtlasIdeConsoleProcess.TReader.Create(AOwner: TAtlasIdeConsoleProcess);
+constructor TAtlasConsoleProcess.TReader.Create(AOwner: TAtlasConsoleProcess);
 begin
   FOwner := AOwner;
   inherited Create(False);
 end;
 
-procedure TAtlasIdeConsoleProcess.TReader.Execute;
+procedure TAtlasConsoleProcess.TReader.Execute;
 begin
   // Ein Fehler beim Lesen wird protokolliert; das Fenster zeigt dann nur bis dahin.
   try
@@ -145,9 +131,9 @@ begin
   end;
 end;
 
-{ TAtlasIdeConsoleProcess }
+{ TAtlasConsoleProcess }
 
-constructor TAtlasIdeConsoleProcess.Create(ACodePage: Integer);
+constructor TAtlasConsoleProcess.Create(ACodePage: Integer);
 begin
   inherited Create;
   FCodePage := ACodePage;
@@ -155,7 +141,7 @@ begin
   FChunks := TList<TAtlasConsoleChunk>.Create;
 end;
 
-destructor TAtlasIdeConsoleProcess.Destroy;
+destructor TAtlasConsoleProcess.Destroy;
 begin
   if FReader <> nil then
   begin
@@ -173,7 +159,7 @@ begin
   inherited Destroy;
 end;
 
-function TAtlasIdeConsoleProcess.OpenPipes(out AChildInput, AChildOutput, AChildError: THandle): Boolean;
+function TAtlasConsoleProcess.OpenPipes(out AChildInput, AChildOutput, AChildError: THandle): Boolean;
 begin
   // Nicht vererbbar anlegen: TAtlasProcessLauncher macht nur die Enden des Kindes kurz vererbbar.
   AChildInput := 0;
@@ -183,7 +169,7 @@ begin
     and CreatePipe(FError, AChildError, nil, cPipeBytes);
 end;
 
-function TAtlasIdeConsoleProcess.Start(const AStart: TAtlasConsoleStart; out AError: Cardinal): Boolean;
+function TAtlasConsoleProcess.Start(const AStart: TAtlasConsoleStart; out AError: Cardinal): Boolean;
 var
   mLaunch: TAtlasProcessLaunch;
   mInfo: TProcessInformation;
@@ -199,7 +185,7 @@ begin
     begin
       mLaunch.WorkingDir := ExtractFileDir(AStart.Exe);
     end;
-    mLaunch.Environment := AStart.Environment;
+    mLaunch.Environment := TAtlasLaunchPrograms.EnvironmentBlock(AStart.Environment);
     if AStart.Suspended then
     begin
       mLaunch.Flags := mLaunch.Flags or CREATE_SUSPENDED;
@@ -233,13 +219,13 @@ begin
   FReader := TReader.Create(Self);
 end;
 
-function TAtlasIdeConsoleProcess.Resume: Boolean;
+function TAtlasConsoleProcess.Resume: Boolean;
 begin
   Result := (FThread <> 0) and (ResumeThread(FThread) <> cResumeFailed);
   CloseOpen(FThread);
 end;
 
-function TAtlasIdeConsoleProcess.Drain(AHandle: THandle; AStream: TAtlasConsoleStream; var ABuffer: TBytes): Boolean;
+function TAtlasConsoleProcess.Drain(AHandle: THandle; AStream: TAtlasConsoleStream; var ABuffer: TBytes): Boolean;
 var
   mAvailable, mRead: DWORD;
   mChunk: TAtlasConsoleChunk;
@@ -267,7 +253,7 @@ begin
   end;
 end;
 
-procedure TAtlasIdeConsoleProcess.Read(AReader: TReader);
+procedure TAtlasConsoleProcess.Read(AReader: TReader);
 var
   mBuffer: TBytes;
   mOutput, mError: Boolean;
@@ -292,7 +278,7 @@ begin
   end;
 end;
 
-procedure TAtlasIdeConsoleProcess.MarkEnded;
+procedure TAtlasConsoleProcess.MarkEnded;
 var
   mCode: DWORD;
 begin
@@ -309,7 +295,7 @@ begin
   end;
 end;
 
-function TAtlasIdeConsoleProcess.TakeChunks: TArray<TAtlasConsoleChunk>;
+function TAtlasConsoleProcess.TakeChunks: TArray<TAtlasConsoleChunk>;
 begin
   FLock.Enter;
   try
@@ -320,7 +306,7 @@ begin
   end;
 end;
 
-function TAtlasIdeConsoleProcess.Ended(out AExitCode: Cardinal): Boolean;
+function TAtlasConsoleProcess.Ended(out AExitCode: Cardinal): Boolean;
 begin
   FLock.Enter;
   try
@@ -332,7 +318,7 @@ begin
   end;
 end;
 
-function TAtlasIdeConsoleProcess.Send(const AText: string): Boolean;
+function TAtlasConsoleProcess.Send(const AText: string): Boolean;
 var
   mEncoding: TEncoding;
   mBytes: TBytes;
@@ -352,12 +338,22 @@ begin
   Result := WriteFile(FInput, mBytes[0], Length(mBytes), mWritten, nil) and (Integer(mWritten) = Length(mBytes));
 end;
 
-procedure TAtlasIdeConsoleProcess.CloseInput;
+function TAtlasConsoleProcess.Alive: Boolean;
+begin
+  Result := WaitForSingleObject(FProcess, 0) = WAIT_TIMEOUT;
+end;
+
+function TAtlasConsoleProcess.Pid: Cardinal;
+begin
+  Result := FPid;
+end;
+
+procedure TAtlasConsoleProcess.CloseInput;
 begin
   CloseOpen(FInput);
 end;
 
-function TAtlasIdeConsoleProcess.Terminate: Boolean;
+function TAtlasConsoleProcess.Terminate: Boolean;
 begin
   Result := (FProcess <> 0) and TerminateProcess(FProcess, 1);
 end;

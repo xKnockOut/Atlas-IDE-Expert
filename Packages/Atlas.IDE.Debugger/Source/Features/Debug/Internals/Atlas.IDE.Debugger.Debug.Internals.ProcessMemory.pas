@@ -2,9 +2,9 @@
 /// Windows.</summary>
 /// <remarks>Bereiche über VirtualQueryEx, Inhalt über ReadProcessMemory, geöffnet mit PROCESS_QUERY_INFORMATION und
 /// PROCESS_VM_READ. Gelesen wird nur, nichts geschrieben. Eine 32-Bit-IDE erreicht den Speicher eines 64-Bit-Programms
-/// oberhalb von 4 GB nicht über diese Aufrufe; dann nimmt der Adapter die 64-Bit-Fassungen NtWow64QueryVirtualMemory64
+/// oberhalb von 4 GB nicht über diese Aufrufe; dann gelten die 64-Bit-Fassungen NtWow64QueryVirtualMemory64
 /// und NtWow64ReadVirtualMemory64 aus der ntdll der WOW64-Schicht. Fehlen sie, meldet Open den Grund.</remarks>
-unit Atlas.IDE.Debugger.Debug.Hosting.ProcessMemoryAdapter;
+unit Atlas.IDE.Debugger.Debug.Internals.ProcessMemory;
 
 interface
 
@@ -12,7 +12,8 @@ uses
   Atlas.IDE.Debugger.Debug.Contract;
 
 type
-  TAtlasIdeProcessMemory = class(TInterfacedObject, IAtlasProcessMemory)
+  /// <summary>Speicher eines geöffneten Prozesses; erzeugt nur Open.</summary>
+  TAtlasProcessMemory = class(TInterfacedObject, IAtlasProcessMemory)
   private
     FProcess: THandle;
     FPointerSize: Integer;
@@ -23,6 +24,7 @@ type
     /// <summary>Bereiche über NtWow64QueryVirtualMemory64, wenn die 32-Bit-IDE ein 64-Bit-Programm liest.</summary>
     function WideRegions: TArray<TAtlasMemoryRegion>;
   public
+    /// <summary>Schließt den Prozess.</summary>
     destructor Destroy; override;
     /// <summary>Prozess APid zum Lesen öffnen; False mit AError (Text von Windows), wenn es nicht geht.</summary>
     class function Open(APid: Cardinal; out AMemory: IAtlasProcessMemory; out AError: string): Boolean; static;
@@ -84,12 +86,15 @@ var
   GNtQuery: TNtWow64QueryVirtualMemory64;
   GNtRead: TNtWow64ReadVirtualMemory64;
 
+/// <summary>Bereich ab AAddress im Adressraum von AProcess nach AInfo; Ergebnis: geschriebene Bytes.</summary>
 function AtlasVirtualQueryEx(AProcess: THandle; AAddress: Pointer; var AInfo: TRegionInfo;
   ALength: NativeUInt): NativeUInt; stdcall; external kernel32 name 'VirtualQueryEx';
 
+/// <summary>AWow64: AProcess läuft unter WOW64; Ergebnis False bei Fehler.</summary>
 function AtlasIsWow64Process(AProcess: THandle; var AWow64: BOOL): BOOL; stdcall;
   external kernel32 name 'IsWow64Process';
 
+/// <summary>Läuft AProcess als 32-Bit-Programm unter 64-Bit-Windows?</summary>
 function IsWow64(AProcess: THandle): Boolean;
 var
   mWow64: BOOL;
@@ -132,9 +137,9 @@ begin
   Result := (AType = MEM_PRIVATE) and (AProtect and cReadable <> 0);
 end;
 
-{ TAtlasIdeProcessMemory }
+{ TAtlasProcessMemory }
 
-destructor TAtlasIdeProcessMemory.Destroy;
+destructor TAtlasProcessMemory.Destroy;
 begin
   if FProcess <> 0 then
   begin
@@ -143,7 +148,7 @@ begin
   inherited Destroy;
 end;
 
-function TAtlasIdeProcessMemory.NarrowRegions: TArray<TAtlasMemoryRegion>;
+function TAtlasProcessMemory.NarrowRegions: TArray<TAtlasMemoryRegion>;
 var
   mList: TList<TAtlasMemoryRegion>;
   mInfo: TRegionInfo;
@@ -175,7 +180,7 @@ begin
   end;
 end;
 
-function TAtlasIdeProcessMemory.WideRegions: TArray<TAtlasMemoryRegion>;
+function TAtlasProcessMemory.WideRegions: TArray<TAtlasMemoryRegion>;
 var
   mList: TList<TAtlasMemoryRegion>;
   mInfo: TRegionInfo64;
@@ -202,10 +207,10 @@ begin
   end;
 end;
 
-class function TAtlasIdeProcessMemory.Open(APid: Cardinal; out AMemory: IAtlasProcessMemory;
+class function TAtlasProcessMemory.Open(APid: Cardinal; out AMemory: IAtlasProcessMemory;
   out AError: string): Boolean;
 var
-  mReader: TAtlasIdeProcessMemory;
+  mReader: TAtlasProcessMemory;
   mProcess: THandle;
 begin
   AMemory := nil;
@@ -216,7 +221,7 @@ begin
     AError := SysErrorMessage(GetLastError);
     Exit(False);
   end;
-  mReader := TAtlasIdeProcessMemory.Create;
+  mReader := TAtlasProcessMemory.Create;
   AMemory := mReader;
   mReader.FProcess := mProcess;
   mReader.FPointerSize := SizeOf(Pointer);
@@ -239,12 +244,12 @@ begin
   Result := True;
 end;
 
-function TAtlasIdeProcessMemory.PointerSize: Integer;
+function TAtlasProcessMemory.PointerSize: Integer;
 begin
   Result := FPointerSize;
 end;
 
-function TAtlasIdeProcessMemory.Regions: TArray<TAtlasMemoryRegion>;
+function TAtlasProcessMemory.Regions: TArray<TAtlasMemoryRegion>;
 begin
   if FWide then
   begin
@@ -256,7 +261,7 @@ begin
   end;
 end;
 
-function TAtlasIdeProcessMemory.Read(AAddress: UInt64; var ABuffer; ASize: Integer): Integer;
+function TAtlasProcessMemory.Read(AAddress: UInt64; var ABuffer; ASize: Integer): Integer;
 var
   mRead: SIZE_T;
   mWideRead: UInt64;
