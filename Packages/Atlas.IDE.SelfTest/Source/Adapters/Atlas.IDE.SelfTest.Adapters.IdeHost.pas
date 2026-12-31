@@ -14,7 +14,7 @@ interface
 uses
   Atlas.IDE.Base.Foundation.SelfTest,
   Atlas.IDE.SelfTest.Scenarios.Contract,
-  Atlas.IDE.SelfTest.Adapters.Probes;
+  Atlas.IDE.SelfTest.Core.Probes;
 
 type
   TAtlasIdeScenarioHost = class(TInterfacedObject, IAtlasScenarioHost)
@@ -66,13 +66,13 @@ uses
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Base.Core.Host,
   Atlas.ToolsApi.Projects.StartOptions,
-  Atlas.IDE.SelfTest.Adapters.Texts,
-  Atlas.IDE.SelfTest.Adapters.Readiness,
-  Atlas.IDE.SelfTest.Adapters.KeyInput,
-  Atlas.IDE.SelfTest.Adapters.LogTail;
+  Atlas.IDE.SelfTest.Core.Texts,
+  Atlas.IDE.SelfTest.Core.Readiness,
+  Atlas.IDE.SelfTest.Core.KeyInput,
+  Atlas.IDE.SelfTest.Core.LogTail;
 
 type
-  TId = TAtlasSelfTestAdapterTextId;
+  TId = TAtlasSelfTestCoreTextId;
 
 /// <summary>Das Protokoll atlas.log der laufenden IDE.</summary>
 function LogFileName: string;
@@ -121,7 +121,7 @@ var
 begin
   Result := False;
   AText := '';
-  AError := TAtlasSelfTestAdapterTexts.Fmt(TId.FileNotOpened, [AFilePath]);
+  AError := TAtlasSelfTestCoreTexts.Fmt(TId.FileNotOpened, [AFilePath]);
   mFiles := TAtlasIdeHost.EditorFiles;
   if (mFiles = nil) or not TAtlasIdeNavigation.ShowFile(AFilePath) then
   begin
@@ -150,7 +150,7 @@ begin
   end;
   if (mProject <> '') and not TAtlasIdeStartOptions.OpenProjectFile(mProject) then
   begin
-    AError := TAtlasSelfTestAdapterTexts.Fmt(TId.ProjectNotOpened, [AProjectPath]);
+    AError := TAtlasSelfTestCoreTexts.Fmt(TId.ProjectNotOpened, [AProjectPath]);
     Exit(False);
   end;
   Result := ShowInEditor(ExpandFileName(AFilePath), AText, AError);
@@ -170,7 +170,7 @@ begin
   end;
   if not mCaret.Present then
   begin
-    AError := TAtlasSelfTestAdapterTexts.Text(TId.NoEditor);
+    AError := TAtlasSelfTestCoreTexts.Text(TId.NoEditor);
     Exit(False);
   end;
   TAtlasIdeNavigation.GoToPosition(ALine, ACharacter);
@@ -178,7 +178,7 @@ begin
   Result := mCaret.Present and (mCaret.Line = ALine) and (mCaret.Character = ACharacter);
   if not Result then
   begin
-    AError := TAtlasSelfTestAdapterTexts.Fmt(TId.CaretNotMoved, [ALine + 1, ACharacter + 1]);
+    AError := TAtlasSelfTestCoreTexts.Fmt(TId.CaretNotMoved, [ALine + 1, ACharacter + 1]);
   end;
 end;
 
@@ -196,12 +196,30 @@ begin
       Exit(True);
     end;
   end;
-  AError := TAtlasSelfTestAdapterTexts.Fmt(TId.CommandUnknown, [AId]);
+  AError := TAtlasSelfTestCoreTexts.Fmt(TId.CommandUnknown, [AId]);
+end;
+
+/// <summary>Die Umschalttasten von AKey.</summary>
+function ModifiersOf(const AKey: TAtlasScenarioKey): TShiftState;
+begin
+  Result := [];
+  if AKey.Ctrl then
+  begin
+    Include(Result, ssCtrl);
+  end;
+  if AKey.Shift then
+  begin
+    Include(Result, ssShift);
+  end;
+  if AKey.Alt then
+  begin
+    Include(Result, ssAlt);
+  end;
 end;
 
 function TAtlasIdeScenarioHost.PressKey(const AKey: TAtlasScenarioKey; out AError: string): Boolean;
 begin
-  Result := TAtlasSelfTestKeyInput.Press(AKey, AError);
+  Result := TAtlasSelfTestKeyInput.Press(AKey.Code, ModifiersOf(AKey), AError);
 end;
 
 function TAtlasIdeScenarioHost.HasProbe(const AId: string): Boolean;

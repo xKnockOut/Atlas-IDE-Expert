@@ -4,14 +4,14 @@
 /// Tastendruck als Ereignisse für Windows (#3638): Eine Taste mit Umschalttasten wird zu der Folge von Ereignissen, die
 /// ein Mensch erzeugt: Umschalttasten herunter, Taste herunter und hinauf, Umschalttasten hinauf. Erweiterte Tasten
 /// (Pfeile, Pos1, Ende, Bild auf/ab, Einfg, Entf) kennzeichnet das Ereignis, weil Windows sie sonst als die der
-/// Zehnertastatur liest. Der Adapter der IDE (Atlas.IDE.SelfTest.Adapters.KeyInput) macht daraus die Eingabe. Ohne VCL
+/// Zehnertastatur liest. Der Zugang zur IDE (Atlas.IDE.SelfTest.Core.KeyInput) macht daraus die Eingabe. Ohne VCL
 /// und ohne Windows.</remarks>
-unit Atlas.IDE.SelfTest.Adapters.KeyEvents;
+unit Atlas.IDE.SelfTest.Core.KeyEvents;
 
 interface
 
 uses
-  Atlas.IDE.SelfTest.Scenarios.Contract;
+  System.Classes;
 
 type
   /// <summary>Ein Tastendruck oder -loslassen: Code der virtuellen Taste, Up = losgelassen, Extended = erweiterte
@@ -24,9 +24,9 @@ type
 
   TAtlasScenarioKeyEvents = class
   public
-    /// <summary>Die Ereignisse, die AKey drückt: Umschalttasten herunter (Ctrl, Shift, Alt), die Taste herunter und
-    /// hinauf, Umschalttasten hinauf in umgekehrter Reihenfolge.</summary>
-    class function ForKey(const AKey: TAtlasScenarioKey): TArray<TAtlasScenarioKeyEvent>; static;
+    /// <summary>Die Ereignisse, die die Taste ACode mit den Umschalttasten AModifiers drückt: Umschalttasten herunter
+    /// (Ctrl, Shift, Alt), die Taste herunter und hinauf, Umschalttasten hinauf in umgekehrter Reihenfolge.</summary>
+    class function ForKey(ACode: Word; AModifiers: TShiftState): TArray<TAtlasScenarioKeyEvent>; static;
   end;
 
 implementation
@@ -51,19 +51,19 @@ begin
     (ACode = cVkDelete);
 end;
 
-/// <summary>Die gehaltenen Umschalttasten von AKey in der Reihenfolge Ctrl, Shift, Alt.</summary>
-function ModifierCodes(const AKey: TAtlasScenarioKey): TArray<Word>;
+/// <summary>Die Umschalttasten AModifiers in der Reihenfolge Ctrl, Shift, Alt.</summary>
+function ModifierCodes(AModifiers: TShiftState): TArray<Word>;
 begin
   Result := nil;
-  if AKey.Ctrl then
+  if ssCtrl in AModifiers then
   begin
     Result := Result + [cVkControl];
   end;
-  if AKey.Shift then
+  if ssShift in AModifiers then
   begin
     Result := Result + [cVkShift];
   end;
-  if AKey.Alt then
+  if ssAlt in AModifiers then
   begin
     Result := Result + [cVkMenu];
   end;
@@ -71,18 +71,18 @@ end;
 
 { TAtlasScenarioKeyEvents }
 
-class function TAtlasScenarioKeyEvents.ForKey(const AKey: TAtlasScenarioKey): TArray<TAtlasScenarioKeyEvent>;
+class function TAtlasScenarioKeyEvents.ForKey(ACode: Word; AModifiers: TShiftState): TArray<TAtlasScenarioKeyEvent>;
 var
   mModifiers: TArray<Word>;
   mIndex: Integer;
 begin
-  mModifiers := ModifierCodes(AKey);
+  mModifiers := ModifierCodes(AModifiers);
   Result := nil;
   for mIndex := 0 to High(mModifiers) do
   begin
     Result := Result + [KeyEvent(mModifiers[mIndex], False)];
   end;
-  Result := Result + [KeyEvent(AKey.Code, False), KeyEvent(AKey.Code, True)];
+  Result := Result + [KeyEvent(ACode, False), KeyEvent(ACode, True)];
   for mIndex := High(mModifiers) downto 0 do
   begin
     Result := Result + [KeyEvent(mModifiers[mIndex], True)];

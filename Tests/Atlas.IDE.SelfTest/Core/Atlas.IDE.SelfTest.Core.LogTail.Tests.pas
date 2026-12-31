@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.SelfTest.Adapters.LogTail.Tests;
+﻿unit Atlas.IDE.SelfTest.Core.LogTail.Tests;
 
 // Tests für das Lesen des Protokolls im Selbsttest (#3638): Marke ohne Datei, nur neue Zeilen, rotierte Datei,
 // Umlaute und leere Zeilen.
@@ -45,7 +45,7 @@ uses
   System.Classes,
   System.IOUtils,
   Atlas.Tests.TempFolder,
-  Atlas.IDE.SelfTest.Adapters.LogTail;
+  Atlas.IDE.SelfTest.Core.LogTail;
 
 /// <summary>Hängt AText an AFileName an (legt die Datei bei Bedarf an).</summary>
 procedure Append(const AFileName, AText: string);

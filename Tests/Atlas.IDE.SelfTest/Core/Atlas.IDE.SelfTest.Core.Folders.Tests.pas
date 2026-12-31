@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.SelfTest.Adapters.Folders.Tests;
+﻿unit Atlas.IDE.SelfTest.Core.Folders.Tests;
 
 // Tests für die Suche nach dem Ordner der Szenarien im Selbsttest (#3638): Vorgabe aus der Umgebung, Ordner neben
 // der Projektgruppe, in einem Elternordner, ohne Treffer.
@@ -37,7 +37,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.SelfTest.Adapters.Folders;
+  Atlas.IDE.SelfTest.Core.Folders;
 
 /// <summary>Pfad aus Teilen mit den Trennern der Plattform.</summary>
 function P(const AParts: array of string): string;

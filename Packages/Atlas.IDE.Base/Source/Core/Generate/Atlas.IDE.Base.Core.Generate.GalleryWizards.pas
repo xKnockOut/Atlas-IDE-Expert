@@ -4,7 +4,7 @@
 /// IOTARepositoryWizard80 unter der Kategorie „Atlas“ an (IOTAGalleryCategoryManager, unter „Delphi-Projekte“
 /// bzw. „Delphi Projects“ der IDE) und wieder ab. Welche Assistenten gelten, entscheidet der Ablauf im Kern.
 /// Nur im Hauptthread verwenden.</remarks>
-unit Atlas.IDE.Base.Adapters.Gallery;
+unit Atlas.IDE.Base.Core.Generate.GalleryWizards;
 
 interface
 

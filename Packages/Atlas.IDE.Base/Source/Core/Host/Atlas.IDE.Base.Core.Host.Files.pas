@@ -5,7 +5,7 @@
 /// Installationsordner, offene Projektgruppe und ein Beobachter für geöffnete und geschlossene Dateien. Den Rest
 /// des Records (Meldungsansicht, Registrierungsschlüssel) setzt die Kompositionswurzel aus Atlas.ToolsApi.
 /// Nur im Hauptthread verwenden.</remarks>
-unit Atlas.IDE.Base.Adapters.HostIde;
+unit Atlas.IDE.Base.Core.Host.Files;
 
 interface
 
@@ -13,7 +13,7 @@ uses
   System.SysUtils;
 
 type
-  TAtlasIdeHostAdapter = class
+  TAtlasIdeHostFiles = class
   public
     /// <summary>IOTAServices.GetRootDirectory; '' ohne IDE.</summary>
     class function RootDirectory: string; static;
@@ -117,9 +117,9 @@ begin
     end;
 end;
 
-{ TAtlasIdeHostAdapter }
+{ TAtlasIdeHostFiles }
 
-class function TAtlasIdeHostAdapter.RootDirectory: string;
+class function TAtlasIdeHostFiles.RootDirectory: string;
 var
   mServices: IOTAServices;
 begin
@@ -130,7 +130,7 @@ begin
   end;
 end;
 
-class function TAtlasIdeHostAdapter.ProjectGroup: TArray<string>;
+class function TAtlasIdeHostFiles.ProjectGroup: TArray<string>;
 var
   mModules: IOTAModuleServices;
   mGroup: IOTAProjectGroup;
@@ -156,7 +156,7 @@ begin
   end;
 end;
 
-class function TAtlasIdeHostAdapter.WatchFiles(const AOpened, AClosing: TProc<string>): TProc;
+class function TAtlasIdeHostFiles.WatchFiles(const AOpened, AClosing: TProc<string>): TProc;
 var
   mServices: IOTAServices;
   mNotifier: TFileNotifier;

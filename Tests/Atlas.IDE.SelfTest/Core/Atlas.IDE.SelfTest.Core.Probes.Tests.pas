@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.SelfTest.Adapters.Probes.Tests;
+﻿unit Atlas.IDE.SelfTest.Core.Probes.Tests;
 
 // Tests für die Suche nach Prüfpunkten im Selbsttest (#3638): finden ohne Groß- und Kleinschreibung, Argument
 // durchreichen, unbekannte Kennung als „nicht bereit“, erste Kennung gewinnt, Quellen werden bei jedem Zugriff neu
@@ -50,7 +50,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.SelfTest.Adapters.Probes;
+  Atlas.IDE.SelfTest.Core.Probes;
 
 type
   /// <summary>Quelle mit fest vorgegebenen Prüfpunkten.</summary>

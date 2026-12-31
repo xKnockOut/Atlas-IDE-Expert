@@ -8,7 +8,7 @@
 /// (Modul an- oder abgemeldet, Beitrag bereitgestellt oder zurückgezogen) und
 /// nach geänderten Einstellungen (Modulschalter, generate.galleryWizards; aus
 /// = keine Assistenten und keine Kategorie). Das Anmelden in der IDE (IOTARepositoryWizard80 unter der
-/// Kategorie „Atlas“) übernimmt der Adapter Atlas.IDE.Base.Adapters.Gallery, den die Shell über
+/// Kategorie „Atlas“) übernimmt Atlas.IDE.Base.Core.Generate.GalleryWizards, das die Shell über
 /// TAtlasGalleryIde hereinreicht. Ein Assistent sucht beim
 /// Ausführen seinen Befehl über die Id neu: Ein abgemeldetes Modul erreicht er
 /// nicht mehr (Regel 3). Uninstall meldet alle Assistenten ab und löscht die

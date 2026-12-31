@@ -2,32 +2,54 @@
 /// Build-Seite.</summary>
 /// <remarks>
 /// Aktionen der Kachel „Testergebnisse“ (#763), Umsetzung von
-/// IAtlasTestResultsActions in der Shell (#3093): Projekt öffnen (Willkommensseite), Test öffnen (für
+/// IAtlasTestResultsActions (#3093): Projekt öffnen (Willkommensseite), Test öffnen (für
 /// Fehlschläge vom Server über die Testunit im Projekt gesucht; nennt der
 /// Bericht die Unit nicht, über die Namen aller Testmethoden),
 /// „Fehlgeschlagene erneut ausführen“ (#69) und „Im Debugger“ (#585) über das
 /// Modul Tests aus der Registry (IAtlasTestRunner, IAtlasTestsSource),
 /// „Vergleichen“ (#1779) über IAtlasTestValues desselben Moduls, „Im
 /// Browser“ die Seite des Builds. Ohne Modul Tests meldet „erneut ausführen“,
-/// dass die Tests aus sind. Hauptthread.</remarks>
-unit Atlas.IDE.Tracker.Shell.TestActions;
+/// dass die Tests aus sind. Dienste des Features (Einstellungen, Umgebung,
+/// Namen der Tests, Job eines Projekts) reicht die Shell herein. Hauptthread.</remarks>
+unit Atlas.IDE.Tracker.Adapters.TestActions;
 
 interface
 
 uses
   System.SysUtils,
   Atlas.Plugin.CiBuild.Contract,
-  Atlas.IDE.Tracker.Shell.WelcomeLink,
+  Atlas.Plugin.Settings.TeamFile,
+  Atlas.IDE.Tracker.Adapters.WelcomeLink,
   Atlas.Plugin.Notifications.MessageSink,
   Atlas.IDE.Tracker.Issues.Contract.TestResults,
-  Atlas.IDE.Tracker.Issues.Contract.Access;
+  Atlas.IDE.Tracker.Issues.Contract.Access,
+  Atlas.IDE.Tracker.Issues.Contract.Environment,
+  Atlas.IDE.Tracker.Issues.Contract.Settings;
 
 type
+  /// <summary>ATests als volle Namen Unit.Fixture.Methode; die Unit kommt aus den Testmethoden AMethods.</summary>
+  TAtlasTestFullNamesFunc = reference to function(const ATests, AMethods: TArray<string>): TArray<string>;
+  /// <summary>Job des Build-Servers zu AProject aus ACi der .atlas, sonst aus „origin“; ohne Server leer.</summary>
+  TAtlasTestJobFunc = reference to function(const ACi: TAtlasTeamCi; const ADefaultProvider, AProject: string):
+    TAtlasCiJob;
+
+  /// <summary>Dienste des Features, von der Shell gesetzt; alle sind Pflicht.</summary>
+  TAtlasTestActionsServices = record
+    /// <summary>Zugang zum Build-Server.</summary>
+    Access: IAtlasCiAccess;
+    /// <summary>Öffnet die Seite des Builds.</summary>
+    Environment: IAtlasTrackerEnvironment;
+    /// <summary>Einstellungen des Moduls (Anbieter ohne eigene Angabe).</summary>
+    Settings: IAtlasIssuesSettings;
+    FullNames: TAtlasTestFullNamesFunc;
+    JobOf: TAtlasTestJobFunc;
+  end;
+
   /// <summary>Aktionen der Kachel: Projekt öffnen, Test öffnen, ausführen und debuggen, Seite des Builds.</summary>
   TAtlasTestResultsActions = class(TInterfacedObject, IAtlasTestResultsActions)
   private
     FLink: TAtlasTrackerWelcomeLink;
-    FAccess: IAtlasCiAccess;
+    FServices: TAtlasTestActionsServices;
     FMessage: TAtlasMessageSink;
     /// <summary>Projekt AProject öffnen, falls nötig; False mit Meldung, wenn es fehlt.</summary>
     function EnsureOpen(const AProject: string): Boolean;
@@ -48,9 +70,10 @@ type
     /// <summary>Ist die Datei AFileName in der IDE geöffnet?</summary>
     class function ProjectIsOpen(const AFileName: string): Boolean; static;
   public
-    /// <summary>Aktionen mit Verbindung zur Willkommensseite, Zugang zum Build-Server und Meldungen über
-    /// AMessage.</summary>
-    constructor Create(ALink: TAtlasTrackerWelcomeLink; const AAccess: IAtlasCiAccess; const AMessage: TProc<string>);
+    /// <summary>Aktionen mit Verbindung zur Willkommensseite, den Diensten AServices und Meldungen über AMessage.
+    /// </summary>
+    constructor Create(ALink: TAtlasTrackerWelcomeLink; const AServices: TAtlasTestActionsServices;
+      const AMessage: TProc<string>);
     /// <summary>Beim Stoppen: die Verbindung zur Willkommensseite loslassen; „Projekt öffnen“ ist danach
     /// wirkungslos.</summary>
     procedure Detach;
@@ -72,7 +95,6 @@ type
     function JobOfProject(const AProject: string): TAtlasCiJob;
   end;
 
-
 implementation
 
 uses
@@ -87,11 +109,7 @@ uses
   Atlas.ToolsApi.Projects.TeamFile,
   Atlas.ToolsApi.Results.Commands,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Tracker.Issues.Hosting.Texts,
-  Atlas.IDE.Tracker.Issues.Providers.Settings,
-  Atlas.IDE.Tracker.Issues.Contract.Environment,
-  Atlas.IDE.Tracker.Issues.Providers.Environment,
-  Atlas.IDE.Tracker.Issues.Providers.TestResults;
+  Atlas.IDE.Tracker.Core.Texts;
 
 const
   cHttps = 'https://';
@@ -99,12 +117,12 @@ const
 
 { TAtlasTestResultsActions }
 
-constructor TAtlasTestResultsActions.Create(ALink: TAtlasTrackerWelcomeLink; const AAccess: IAtlasCiAccess;
+constructor TAtlasTestResultsActions.Create(ALink: TAtlasTrackerWelcomeLink; const AServices: TAtlasTestActionsServices;
   const AMessage: TProc<string>);
 begin
   inherited Create;
   FLink := ALink;
-  FAccess := AAccess;
+  FServices := AServices;
   FMessage := TAtlasMessageSink.Create(AMessage);
 end;
 
@@ -115,7 +133,7 @@ begin
   Result := False;
   if not FileExists(AProject) then
   begin
-    FMessage.Say(TAtlasTestResultsStrings.Fmt(TAtlasTestResultsTextId.WelcomeProjectsMissing, [AProject]));
+    FMessage.Say(TAtlasTrackerCoreTexts.Fmt(TAtlasTrackerCoreTextId.ProjectMissing, [AProject]));
   end
   else if ProjectIsOpen(AProject) then
   begin
@@ -167,7 +185,7 @@ begin
   end;
   if mMissing and TAtlasModuleContributions.First(AtlasModuleRegistry, IAtlasTestCatalog, mCatalog) then
   begin
-    Result := TAtlasIdeTestResults.FullNames(ATests, mCatalog.AllMethods);
+    Result := FServices.FullNames(ATests, mCatalog.AllMethods);
   end;
 end;
 
@@ -228,7 +246,7 @@ begin
     end;
     if not Locate(ARow, AItem, mFileName, mLine) then
     begin
-      FMessage.Say(TAtlasTestResultsStrings.Fmt(TAtlasTestResultsTextId.WelcomeTestsNotFound, [AItem.Test]));
+      FMessage.Say(TAtlasTrackerCoreTexts.Fmt(TAtlasTrackerCoreTextId.TestNotFound, [AItem.Test]));
       Exit;
     end;
   end
@@ -316,12 +334,11 @@ procedure TAtlasTestResultsActions.OpenBuildPage(const AJob: TAtlasCiJob; const 
 var
   mProvider: IAtlasCiProvider;
   mUrl: string;
-  mEnvironment: IAtlasTrackerEnvironment;
 begin
   mProvider := nil;
-  if FAccess <> nil then
+  if FServices.Access <> nil then
   begin
-    mProvider := FAccess.Provider(AJob.Provider);
+    mProvider := FServices.Access.Provider(AJob.Provider);
   end;
   if mProvider = nil then
   begin
@@ -331,15 +348,14 @@ begin
   // Nur Web-Adressen aus der eingetragenen Adresse, nie etwas aus der Antwort des Servers.
   if mUrl.StartsWith(cHttps, True) or mUrl.StartsWith(cHttp, True) then
   begin
-    mEnvironment := TAtlasTrackerEnvironment.Create;
-    mEnvironment.OpenPage(mUrl);
+    FServices.Environment.OpenPage(mUrl);
   end;
 end;
 
 function TAtlasTestResultsActions.JobOfProject(const AProject: string): TAtlasCiJob;
 begin
-  Result := TAtlasIdeTestResults.JobOfProject(TAtlasIdeTeamFile.ForProject(AProject).Ci,
-    TAtlasIssuesSettingsAccess.Settings.CiProvider, AProject);
+  Result := FServices.JobOf(TAtlasIdeTeamFile.ForProject(AProject).Ci,
+    FServices.Settings.CiProvider, AProject);
 end;
 
 end.

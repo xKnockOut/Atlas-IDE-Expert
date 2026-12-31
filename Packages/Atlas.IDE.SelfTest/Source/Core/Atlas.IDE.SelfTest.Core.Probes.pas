@@ -5,7 +5,7 @@
 /// der Registry an (Atlas.IDE.Base.Foundation.SelfTest). Hier wird der Prüfpunkt mit der Kennung gefunden, den ein
 /// Szenario nennt. Die Quellen fragt die Suche bei jedem Zugriff neu, weil Module kommen und gehen dürfen (Regel 2):
 /// ein entladenes Modul liefert nichts mehr. Ohne VCL und ohne IDE.</remarks>
-unit Atlas.IDE.SelfTest.Adapters.Probes;
+unit Atlas.IDE.SelfTest.Core.Probes;
 
 interface
 

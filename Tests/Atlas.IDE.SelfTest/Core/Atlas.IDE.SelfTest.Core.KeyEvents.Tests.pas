@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.SelfTest.Adapters.KeyEvents.Tests;
+﻿unit Atlas.IDE.SelfTest.Core.KeyEvents.Tests;
 
 // Tests für die Ereignisse eines Tastendrucks im Selbsttest (#3638): Reihenfolge der Umschalttasten, loslassen in
 // umgekehrter Reihenfolge, erweiterte Tasten.
@@ -28,25 +28,33 @@ type
 implementation
 
 uses
-  Atlas.IDE.SelfTest.Scenarios.Contract,
-  Atlas.IDE.SelfTest.Scenarios.Internals.Keys,
-  Atlas.IDE.SelfTest.Adapters.KeyEvents;
+  System.Classes,
+  System.SysUtils,
+  Atlas.IDE.SelfTest.Core.KeyEvents;
 
-/// <summary>Taste zum Text AText („Ctrl+Space“).</summary>
-function KeyOf(const AText: string): TAtlasScenarioKey;
-begin
-  Assert.IsTrue(TAtlasScenarioKeys.Parse(AText, Result), AText);
-end;
+const
+  // Virtuelle Tasten von Windows, hier ohne die Unit von Windows.
+  cVkBack = $08;
+  cVkTab = $09;
+  cVkReturn = $0D;
+  cVkEscape = $1B;
+  cVkSpace = $20;
+  cVkPrior = $21;
+  cVkDown = $28;
+  cVkInsert = $2D;
+  cVkDelete = $2E;
+  cVkF5 = $74;
+  cVkF12 = $7B;
 
 procedure TAtlasScenarioKeyEventsTests.PlainKeyIsPressAndRelease;
 var
   mEvents: TArray<TAtlasScenarioKeyEvent>;
 begin
-  mEvents := TAtlasScenarioKeyEvents.ForKey(KeyOf('F12'));
+  mEvents := TAtlasScenarioKeyEvents.ForKey(cVkF12, []);
   Assert.AreEqual(2, Integer(Length(mEvents)));
-  Assert.AreEqual($7B, Integer(mEvents[0].Code));
+  Assert.AreEqual(cVkF12, Integer(mEvents[0].Code));
   Assert.IsFalse(mEvents[0].Up);
-  Assert.AreEqual($7B, Integer(mEvents[1].Code));
+  Assert.AreEqual(cVkF12, Integer(mEvents[1].Code));
   Assert.IsTrue(mEvents[1].Up);
 end;
 
@@ -54,7 +62,7 @@ procedure TAtlasScenarioKeyEventsTests.KeyIsWrappedInModifiers;
 var
   mEvents: TArray<TAtlasScenarioKeyEvent>;
 begin
-  mEvents := TAtlasScenarioKeyEvents.ForKey(KeyOf('Alt+Shift+Ctrl+A'));
+  mEvents := TAtlasScenarioKeyEvents.ForKey(Ord('A'), [ssAlt, ssShift, ssCtrl]);
   Assert.AreEqual(8, Integer(Length(mEvents)));
   // Herunter: Ctrl ($11), Shift ($10), Alt ($12), dann A.
   Assert.AreEqual($11, Integer(mEvents[0].Code));
@@ -72,15 +80,20 @@ end;
 
 procedure TAtlasScenarioKeyEventsTests.NavigationKeysAreExtended;
 var
-  mName: string;
+  mCode: Integer;
 begin
-  for mName in ['Up', 'Down', 'Left', 'Right', 'Home', 'End', 'PageUp', 'PageDown', 'Insert', 'Delete'] do
+  // Bild auf, Bild ab, Ende, Pos1 und die vier Pfeile liegen hintereinander.
+  for mCode := cVkPrior to cVkDown do
   begin
-    Assert.IsTrue(TAtlasScenarioKeyEvents.ForKey(KeyOf(mName))[0].Extended, mName);
+    Assert.IsTrue(TAtlasScenarioKeyEvents.ForKey(mCode, [])[0].Extended, IntToStr(mCode));
   end;
-  for mName in ['A', 'Enter', 'Space', 'F5', 'Tab', 'Esc'] do
+  for mCode in TArray<Integer>.Create(cVkInsert, cVkDelete) do
   begin
-    Assert.IsFalse(TAtlasScenarioKeyEvents.ForKey(KeyOf(mName))[0].Extended, mName);
+    Assert.IsTrue(TAtlasScenarioKeyEvents.ForKey(mCode, [])[0].Extended, IntToStr(mCode));
+  end;
+  for mCode in TArray<Integer>.Create(Ord('A'), cVkReturn, cVkSpace, cVkF5, cVkTab, cVkEscape, cVkBack) do
+  begin
+    Assert.IsFalse(TAtlasScenarioKeyEvents.ForKey(mCode, [])[0].Extended, IntToStr(mCode));
   end;
 end;
 

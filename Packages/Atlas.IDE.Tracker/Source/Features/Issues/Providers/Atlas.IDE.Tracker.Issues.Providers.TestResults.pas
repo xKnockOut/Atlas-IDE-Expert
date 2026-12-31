@@ -30,7 +30,7 @@
 ///   und „Im Browser“. Willkommensseite und Zusammenfassungen kommen über
 ///   IAtlasTrackerWelcome, die .atlas über TAtlasTestResultsServices.TeamOf.
 /// - Geänderte Zusammenfassungen (Testlauf, Branch) meldet Base über
-///   IAtlasProjectSummaryListener (Atlas.IDE.Tracker.Shell.HostAdapters);
+///   IAtlasProjectSummaryListener (Atlas.IDE.Tracker.Adapters.TestSummaries);
 ///   die Kachel liest dann neu.
 /// - Protokoll anonym: nur Anbieter, Ergebnis und Fehlerart, nie Adresse, Job,
 ///   Benutzer oder Token.</remarks>

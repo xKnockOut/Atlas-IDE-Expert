@@ -52,7 +52,7 @@ uses
   Atlas.IDE.Base.Adapters.ActiveEditor,
   Atlas.IDE.Base.Adapters.EditorFiles,
   Atlas.IDE.Base.Core.Generate.Gallery,
-  Atlas.IDE.Base.Adapters.Gallery,
+  Atlas.IDE.Base.Core.Generate.GalleryWizards,
   Atlas.IDE.Base.Adapters.RegistryStore,
   Atlas.ToolsApi.Editor.Surfaces,
   Atlas.IDE.Base.Adapters.EditSurface,

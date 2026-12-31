@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.SelfTest.Adapters.Readiness.Tests;
+﻿unit Atlas.IDE.SelfTest.Core.Readiness.Tests;
 
 // Tests für „Ist Atlas bereit?“ im Selbsttest (#3638): bereit nur bei laufendem Server ohne Indizierung; jeder
 // andere Stand nennt seinen Grund (Texte der Sprache der Oberfläche).
@@ -32,8 +32,8 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.Status.Lines,
-  Atlas.IDE.SelfTest.Adapters.Texts,
-  Atlas.IDE.SelfTest.Adapters.Readiness;
+  Atlas.IDE.SelfTest.Core.Texts,
+  Atlas.IDE.SelfTest.Core.Readiness;
 
 /// <summary>Stand des Servers in der Phase APhase.</summary>
 function State(APhase: TAtlasServerPhase): TAtlasSelfTestServerState;
@@ -60,10 +60,10 @@ begin
   mState.Indexing := True;
   mState.Percent := 62;
   Assert.IsFalse(TAtlasSelfTestReadiness.Check(mState, mReason));
-  Assert.AreEqual(TAtlasSelfTestAdapterTexts.Fmt(TAtlasSelfTestAdapterTextId.ServerIndexing, [62]), mReason);
+  Assert.AreEqual(TAtlasSelfTestCoreTexts.Fmt(TAtlasSelfTestCoreTextId.ServerIndexing, [62]), mReason);
   mState.Percent := -1;
   Assert.IsFalse(TAtlasSelfTestReadiness.Check(mState, mReason));
-  Assert.AreEqual(TAtlasSelfTestAdapterTexts.Text(TAtlasSelfTestAdapterTextId.ServerIndexingUnknown), mReason);
+  Assert.AreEqual(TAtlasSelfTestCoreTexts.Text(TAtlasSelfTestCoreTextId.ServerIndexingUnknown), mReason);
 end;
 
 procedure TAtlasSelfTestReadinessTests.StoppedStatesAreNotReady;
@@ -71,11 +71,11 @@ var
   mReason: string;
 begin
   Assert.IsFalse(TAtlasSelfTestReadiness.Check(State(TAtlasServerPhase.NotStarted), mReason));
-  Assert.AreEqual(TAtlasSelfTestAdapterTexts.Text(TAtlasSelfTestAdapterTextId.ServerNotStarted), mReason);
+  Assert.AreEqual(TAtlasSelfTestCoreTexts.Text(TAtlasSelfTestCoreTextId.ServerNotStarted), mReason);
   Assert.IsFalse(TAtlasSelfTestReadiness.Check(State(TAtlasServerPhase.Starting), mReason));
-  Assert.AreEqual(TAtlasSelfTestAdapterTexts.Text(TAtlasSelfTestAdapterTextId.ServerStarting), mReason);
+  Assert.AreEqual(TAtlasSelfTestCoreTexts.Text(TAtlasSelfTestCoreTextId.ServerStarting), mReason);
   Assert.IsFalse(TAtlasSelfTestReadiness.Check(State(TAtlasServerPhase.Stopped), mReason));
-  Assert.AreEqual(TAtlasSelfTestAdapterTexts.Text(TAtlasSelfTestAdapterTextId.ServerStopped), mReason);
+  Assert.AreEqual(TAtlasSelfTestCoreTexts.Text(TAtlasSelfTestCoreTextId.ServerStopped), mReason);
 end;
 
 procedure TAtlasSelfTestReadinessTests.FailedNamesError;

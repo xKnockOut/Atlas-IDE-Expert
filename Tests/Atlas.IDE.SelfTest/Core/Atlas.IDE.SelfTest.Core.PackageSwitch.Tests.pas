@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.SelfTest.Adapters.PackageSwitch.Tests;
+﻿unit Atlas.IDE.SelfTest.Core.PackageSwitch.Tests;
 
 // Tests für das echte Entladen und Laden des Packages eines Moduls (#3926, zweite Stufe): Datei merken, prüfen, ob das
 // Package wirklich weg ist, und beim Laden prüfen, ob sich das Modul wieder anmeldet.
@@ -8,7 +8,7 @@ interface
 uses
   DUnitX.TestFramework,
   System.Generics.Collections,
-  Atlas.IDE.SelfTest.Adapters.PackageSwitch;
+  Atlas.IDE.SelfTest.Core.PackageSwitch;
 
 type
   [TestFixture]

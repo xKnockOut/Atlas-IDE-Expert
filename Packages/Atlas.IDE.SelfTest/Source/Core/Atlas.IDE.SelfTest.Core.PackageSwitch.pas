@@ -5,7 +5,7 @@
 /// zeigen, nie der normale Lauf. Der Weg geht nicht über die Package-Dienste der IDE, denn die tragen das Package in
 /// der Liste der bekannten Packages aus: Danach fehlte es nach dem nächsten Start. Nach so einem Lauf gehört die IDE
 /// neu gestartet; sie kennt das Package noch unter seinem alten Platz im Speicher. Nur im Hauptthread.</remarks>
-unit Atlas.IDE.SelfTest.Adapters.PackageSwitch;
+unit Atlas.IDE.SelfTest.Core.PackageSwitch;
 
 interface
 
@@ -58,10 +58,10 @@ type
 implementation
 
 uses
-  Atlas.IDE.SelfTest.Adapters.Texts;
+  Atlas.IDE.SelfTest.Core.Texts;
 
 type
-  TId = TAtlasSelfTestAdapterTextId;
+  TId = TAtlasSelfTestCoreTextId;
 
 /// <summary>Schlüssel für AModuleId ohne Unterschied zwischen Groß- und Kleinschreibung.</summary>
 function KeyOf(const AModuleId: string): string;
@@ -93,7 +93,7 @@ begin
   mHandle := FSystem.HandleOf(AModuleId);
   if mHandle = 0 then
   begin
-    AError := TAtlasSelfTestAdapterTexts.Fmt(TId.PackageNotFound, [AModuleId]);
+    AError := TAtlasSelfTestCoreTexts.Fmt(TId.PackageNotFound, [AModuleId]);
     Exit(False);
   end;
   mFile := FSystem.FileOf(mHandle);
@@ -106,7 +106,7 @@ begin
     // Der Code liegt noch im Speicher, ist aber schon finalisiert: gleich wieder anlaufen lassen.
     if Load(AModuleId, AError) then
     begin
-      AError := TAtlasSelfTestAdapterTexts.Fmt(TId.PackageStillLoaded, [AModuleId]);
+      AError := TAtlasSelfTestCoreTexts.Fmt(TId.PackageStillLoaded, [AModuleId]);
     end;
   end;
 end;
@@ -118,7 +118,7 @@ begin
   AError := '';
   if not FFiles.TryGetValue(KeyOf(AModuleId), mFile) then
   begin
-    AError := TAtlasSelfTestAdapterTexts.Fmt(TId.PackageNotFound, [AModuleId]);
+    AError := TAtlasSelfTestCoreTexts.Fmt(TId.PackageNotFound, [AModuleId]);
     Exit(False);
   end;
   try
@@ -126,7 +126,7 @@ begin
   except
     on E: Exception do
     begin
-      AError := TAtlasSelfTestAdapterTexts.Fmt(TId.PackageNotLoaded, [AModuleId, E.Message]);
+      AError := TAtlasSelfTestCoreTexts.Fmt(TId.PackageNotLoaded, [AModuleId, E.Message]);
       Exit(False);
     end;
   end;
@@ -134,7 +134,7 @@ begin
   Result := FSystem.HandleOf(AModuleId) <> 0;
   if not Result then
   begin
-    AError := TAtlasSelfTestAdapterTexts.Fmt(TId.ModuleNotRegistered, [AModuleId]);
+    AError := TAtlasSelfTestCoreTexts.Fmt(TId.ModuleNotRegistered, [AModuleId]);
   end;
 end;
 

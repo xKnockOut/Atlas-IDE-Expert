@@ -4,7 +4,7 @@
 /// Index aufgebaut hat. Hier wird aus Zustand und Indexstand des Servers die Antwort samt Grund in der Sprache der
 /// Oberfläche („Der Server indexiert (62 %)“), den das Fenster in seiner Meldungszeile zeigt. Ohne VCL und ohne IDE.
 /// </remarks>
-unit Atlas.IDE.SelfTest.Adapters.Readiness;
+unit Atlas.IDE.SelfTest.Core.Readiness;
 
 interface
 
@@ -31,10 +31,10 @@ type
 implementation
 
 uses
-  Atlas.IDE.SelfTest.Adapters.Texts;
+  Atlas.IDE.SelfTest.Core.Texts;
 
 type
-  TId = TAtlasSelfTestAdapterTextId;
+  TId = TAtlasSelfTestCoreTextId;
 
 { TAtlasSelfTestReadiness }
 
@@ -43,21 +43,21 @@ begin
   AReason := '';
   case AState.Phase of
     TAtlasServerPhase.NotStarted:
-      AReason := TAtlasSelfTestAdapterTexts.Text(TId.ServerNotStarted);
+      AReason := TAtlasSelfTestCoreTexts.Text(TId.ServerNotStarted);
     TAtlasServerPhase.Starting:
-      AReason := TAtlasSelfTestAdapterTexts.Text(TId.ServerStarting);
+      AReason := TAtlasSelfTestCoreTexts.Text(TId.ServerStarting);
     TAtlasServerPhase.Stopped:
-      AReason := TAtlasSelfTestAdapterTexts.Text(TId.ServerStopped);
+      AReason := TAtlasSelfTestCoreTexts.Text(TId.ServerStopped);
     TAtlasServerPhase.Failed:
-      AReason := TAtlasSelfTestAdapterTexts.Fmt(TId.ServerFailed, [AState.Error]);
+      AReason := TAtlasSelfTestCoreTexts.Fmt(TId.ServerFailed, [AState.Error]);
     TAtlasServerPhase.Running:
       if AState.Indexing and (AState.Percent >= 0) then
       begin
-        AReason := TAtlasSelfTestAdapterTexts.Fmt(TId.ServerIndexing, [AState.Percent]);
+        AReason := TAtlasSelfTestCoreTexts.Fmt(TId.ServerIndexing, [AState.Percent]);
       end
       else if AState.Indexing then
       begin
-        AReason := TAtlasSelfTestAdapterTexts.Text(TId.ServerIndexingUnknown);
+        AReason := TAtlasSelfTestCoreTexts.Text(TId.ServerIndexingUnknown);
       end;
   end;
   Result := AReason = '';

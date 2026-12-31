@@ -5,7 +5,7 @@
 /// abmeldet, sieht diese Unit darum jede Nachricht der Schleife der IDE und merkt sich, ob es WM_TIMER war. Schickt ein
 /// Zeitgeber selbst Nachrichten, zählen deren Empfänger mit als Zeitgeber. Kein Windows-Haken, nur im Hauptthread.
 /// </remarks>
-unit Atlas.IDE.SelfTest.Adapters.TimerWatch;
+unit Atlas.IDE.SelfTest.Core.TimerWatch;
 
 interface
 

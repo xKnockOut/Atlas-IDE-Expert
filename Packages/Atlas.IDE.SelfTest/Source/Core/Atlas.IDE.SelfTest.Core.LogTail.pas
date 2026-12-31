@@ -5,7 +5,7 @@
 /// Protokoll steht. Dazu merkt sich der Lauf die Größe der Datei vor dem Szenario (Marke) und liest danach nur, was
 /// dazukam. Ist die Datei inzwischen kleiner (Atlas hat sie rotiert), zählt sie von vorn. Ohne VCL und ohne IDE.
 /// </remarks>
-unit Atlas.IDE.SelfTest.Adapters.LogTail;
+unit Atlas.IDE.SelfTest.Core.LogTail;
 
 interface
 
