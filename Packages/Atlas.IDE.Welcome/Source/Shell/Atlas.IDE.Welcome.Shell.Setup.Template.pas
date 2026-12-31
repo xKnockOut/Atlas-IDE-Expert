@@ -54,8 +54,8 @@ begin
   if not Result then
   begin
     // Beschädigte oder veraltete Datei der Installation: die eingebaute Fassung.
-    TAtlasGuard.Log('Einrichtung: Vorlage ' + TAtlasProjectSetups.TemplateId(ATemplate) +
-      ' passt nicht zum Schema, eingebaute Fassung');
+    TAtlasGuard.Log(Format('Einrichtung: Vorlage %s passt nicht zum Schema, eingebaute Fassung',
+      [TAtlasProjectSetups.TemplateId(ATemplate)]));
     AText := TAtlasProjectSetups.BuiltIn(ATemplate);
     Result := TAtlasProjectSetups.ValidTemplate(AText, AtlasSchemaJson, mIssues);
   end;
