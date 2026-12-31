@@ -57,6 +57,8 @@ type
     [Test]
     procedure FailedProbeAlwaysHasReason;
     [Test]
+    procedure ReaderMarksNulls;
+    [Test]
     procedure MoveToMovesAndReturnsWhenShort;
     [Test]
     procedure EditCellByCursorPostsAndReturns;
@@ -106,6 +108,8 @@ type
     SetterGivesNoValue: Boolean;
     Pending: string;
     PendingField: Integer;
+    /// <summary>So oft wurde IsNull gefragt.</summary>
+    NullQuestions: Integer;
     Moves: Integer;
     Disabled: Integer;
     Enabled: Integer;
@@ -118,12 +122,18 @@ type
     function AnswerCall(const AExpression: string): Boolean;
     function AnswerHelper(const AExpression: string; out AText: string): Boolean;
     function AnswerField(const AExpression: string; out AText: string): Boolean;
+    /// <summary>DisplayText des Felds im aktuellen Datensatz: '' bei cNullText.</summary>
+    function DisplayText(AField: Integer): string;
     function Answer(const AExpression: string; AEvaluation: TAtlasVisualizerEvaluation; out AText: string): Boolean;
     function Modify(const AExpression, ANewValue: string; out AResult: string): Boolean;
   end;
 
 const
   cDs = 'DS';
+  /// <summary>Wert eines NULL-Felds in TFakeDataSet.Rows; DisplayText ist dann leer.</summary>
+  cNullText = '<NULL>';
+  /// <summary>NULL in einem Memofeld: DisplayText nennt die Klasse klein, mit Inhalt groß („(MEMO)“).</summary>
+  cNullMemo = '(memo)';
 
 constructor TFakeDataSet.Create;
 begin
@@ -286,17 +296,34 @@ begin
       AText := 'ftString';
       Exit;
     end;
+    if AExpression = TAtlasDataSetTable.NullExpression(cDs, mIndex) then
+    begin
+      Inc(NullQuestions);
+      AText := BoolToStr(IndexStr(Rows[RecNo - 1][mIndex], [cNullText, cNullMemo]) >= 0, True);
+      Exit;
+    end;
     if AExpression = TAtlasDataSetTable.CellExpression(cDs, mIndex) then
     begin
-      AText := TAtlasDataSetTable.Literal(Rows[RecNo - 1][mIndex]);
+      AText := TAtlasDataSetTable.Literal(DisplayText(mIndex));
       Exit;
     end;
   end;
   Result := False;
 end;
 
+function TFakeDataSet.DisplayText(AField: Integer): string;
+begin
+  Result := Rows[RecNo - 1][AField];
+  if Result = cNullText then
+  begin
+    Result := '';
+  end;
+end;
+
 function TFakeDataSet.Answer(const AExpression: string; AEvaluation: TAtlasVisualizerEvaluation;
   out AText: string): Boolean;
+var
+  mIndex: Integer;
 begin
   AText := '';
   if AnswersLeft = 0 then
@@ -311,7 +338,12 @@ begin
     AText := 'E2010 Inkompatible Typen';
     if Result then
     begin
-      AText := TAtlasDataSetTable.Literal(string.Join(#9, Rows[RecNo - 1]));
+      AText := '';
+      for mIndex := 0 to High(Names) do
+      begin
+        AText := AText + IfThen(mIndex > 0, #9) + DisplayText(mIndex);
+      end;
+      AText := TAtlasDataSetTable.Literal(AText);
     end;
     Exit;
   end;
@@ -820,6 +852,46 @@ begin
     mFake.AnswersLeft := -1;
     mFake.Names := nil;
     Assert.AreEqual('DS.FieldCount = 0', Probe(mFake).Problem, 'keine Felder');
+  finally
+    mFake.Free;
+  end;
+end;
+
+/// <summary>JSON der Zeilen, die AFake auf dem Weg AWay ab Datensatz 1 liefert.</summary>
+function JsonOf(AFake: TFakeDataSet; AWay: TAtlasDataSetWay): string;
+var
+  mReader: TAtlasDataSetReader;
+begin
+  mReader := TAtlasDataSetReader.Create(cDs, Probe(AFake), AWay, 1, 3);
+  try
+    ReadAll(mReader, ContextOf(AFake));
+    Assert.AreEqual('', mReader.Problem);
+    Result := StringReplace(TAtlasDataSetTable.ToJson(AFake.Names, mReader.Rows), sLineBreak, '', [rfReplaceAll]);
+  finally
+    mReader.Free;
+  end;
+end;
+
+procedure TAtlasDataSetTableTests.ReaderMarksNulls;
+const
+  cRows = '[  {"ID": "1", "Name": null},  {"ID": "2", "Name": ""},  {"ID": "3", "Name": null}]';
+var
+  mFake: TFakeDataSet;
+begin
+  mFake := TFakeDataSet.Create;
+  try
+    SetLength(mFake.Rows, 3);
+    mFake.Rows[0][1] := cNullText;
+    mFake.Rows[1][1] := '';
+    mFake.Rows[2][1] := cNullMemo;
+    Assert.AreEqual(cRows, JsonOf(mFake, TAtlasDataSetWay.Cursor), 'Cursorweg');
+    Assert.AreEqual(3, mFake.NullQuestions, 'nur für Zellen, die NULL sein können');
+    mFake.RowExpressionFails := True;
+    Assert.AreEqual(cRows, JsonOf(mFake, TAtlasDataSetWay.Cursor), 'Feld für Feld');
+    mFake.RowExpressionFails := False;
+    mFake.RecNo := 1;
+    Assert.AreEqual('[  {"ID": "1", "Name": null}]', JsonOf(mFake, TAtlasDataSetWay.CurrentOnly),
+      'aktueller Datensatz');
   finally
     mFake.Free;
   end;
