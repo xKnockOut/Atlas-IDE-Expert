@@ -84,6 +84,9 @@ type
     /// erlaubten Aufrufen gelten nicht als Weiterlaufen. Bleibt das Programm in einem Aufruf stehen (Exception,
     /// Haltepunkt), ist das danach ein neuer Halt.</summary>
     class function Context(ABudgetMs: Integer): TAtlasVisualizerContext; static;
+    /// <summary>Wert von AExpression an AFileName, ALine (1-basiert) ohne Nebenwirkungen. Eine verzögerte Antwort
+    /// (LLDB) wartet er höchstens ATimeoutMs ab; kommt kein Wert, bleibt es bei Pending.</summary>
+    class function ValueAt(const AExpression, AFileName: string; ALine, ATimeoutMs: Integer): TAtlasDebugValue; static;
   end;
 
 implementation
@@ -172,6 +175,32 @@ class function TAtlasIdeInternalEvaluator.Context(ABudgetMs: Integer): TAtlasVis
 begin
   Result := TAtlasIdeDebugEvaluator.Context(ABudgetMs);
   Result.Eval := InternalEval(Result.Eval);
+end;
+
+class function TAtlasIdeInternalEvaluator.ValueAt(const AExpression, AFileName: string;
+  ALine, ATimeoutMs: Integer): TAtlasDebugValue;
+var
+  mText: string;
+begin
+  TAtlasIdeDebugSession.BeginInternal;
+  try
+    Result := TAtlasIdeDebugValues.EvaluateNow(AExpression, AFileName, ALine);
+    if Result.State <> TAtlasDebugValueState.Pending then
+    begin
+      Exit;
+    end;
+    if TAtlasIdeDebugEvaluator.EvaluateIn(TAtlasIdeDebugValues.StoppedThread, AExpression,
+      TAtlasIdeEvaluatePlace.Create(AFileName, ALine), TAtlasVisualizerEvaluation.Fields, ATimeoutMs, mText) then
+    begin
+      Result := TAtlasDebugValue.Evaluated(AExpression, mText);
+    end
+    else if mText <> '' then
+    begin
+      Result := TAtlasDebugValue.Failed(AExpression, mText);
+    end;
+  finally
+    TAtlasIdeDebugSession.EndInternal;
+  end;
 end;
 
 { TAtlasIdeDebugThreadValues }

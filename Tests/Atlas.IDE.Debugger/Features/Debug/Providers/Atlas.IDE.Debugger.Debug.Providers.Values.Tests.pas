@@ -41,6 +41,7 @@ uses
   Atlas.Plugin.Registration.Contract,
   Atlas.Plugin.Settings.Contract.VisualizerKinds,
   Atlas.Plugin.Settings.Values,
+  Atlas.Plugin.Hover.Contract.DebugValue,
   Atlas.Plugin.Settings.VisualizerKinds,
   Atlas.Plugin.Settings.TestSupport,
   Atlas.IDE.Debugger.Debug.Contract.Visualizers,
@@ -166,6 +167,8 @@ begin
   Assert.AreEqual(TAtlasEditValue.ColorText(mColor), mLogic.ColorText(mColor));
   Assert.AreEqual(TAtlasEditValue.SetterCall(mInfo, '5'), mLogic.SetterCall(mInfo, '5'));
   Assert.AreEqual(TAtlasEditValueFlow.OwnAction(1), mLogic.OwnAction(1));
+  Assert.IsTrue(mLogic.CanEdit(TAtlasDebugValue.Pending('X')));
+  Assert.IsFalse(mLogic.CanEdit(TAtlasDebugValue.Failed('X', '')));
   Assert.IsTrue(mLogic.Current(2, 2, True));
   Assert.IsFalse(mLogic.Current(1, 2, True));
   Assert.AreEqual(TAtlasEditValueFlow.Final('a', 'b', Default(TAtlasEditCheck)),
