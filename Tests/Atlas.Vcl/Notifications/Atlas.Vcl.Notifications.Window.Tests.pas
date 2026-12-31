@@ -808,9 +808,6 @@ begin
   end;
 end;
 
-initialization
-  TDUnitX.RegisterTestFixture(TAtlasNotificationsWindowTests);
-
 /// <summary>Zeile oben in der Liste, nachdem das Mausrad ACount-mal um ADelta gedreht wurde.</summary>
 function TopRowAfterWheel(ADelta, ACount: Integer): Integer;
 const
@@ -852,5 +849,8 @@ begin
   Assert.IsTrue(mWhole > mStart, 'ganze Rasten blättern');
   Assert.AreEqual(mWhole, TopRowAfterWheel(-WHEEL_DELTA div cParts, cNotches * cParts));
 end;
+
+initialization
+  TDUnitX.RegisterTestFixture(TAtlasNotificationsWindowTests);
 
 end.

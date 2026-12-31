@@ -110,8 +110,6 @@ type
     FClose: TButton;
     FFitting: Boolean;
     FLocation: TAtlasExplainLocation;
-    /// <summary>Bruchteil einer Raste des Mausrads, der noch nicht gerollt ist (Touchpad).</summary>
-    FWheelRest: Integer;
     /// <summary>Überschrift AHeading in AColor und darunter das Beispiel AText.</summary>
     function AddExample(const AHeading: string; AColor: TColor; const AText: string; out AHeadingLabel: TLabel): TMemo;
     /// <summary>Leiste am unteren Rand: „Schließen“ rechts, „Im DocWiki öffnen“ links (#54, nur mit AUrl); die
@@ -271,6 +269,25 @@ begin
   end;
 end;
 
+type
+  /// <summary>Rollfläche des Dialogs, die auch Bruchteile einer Raste des Mausrads sammelt (Touchpad).</summary>
+  TRuleContentBox = class(TScrollBox)
+  private
+    /// <summary>Teil der Drehung, der noch nicht gerollt ist.</summary>
+    FWheelRest: Integer;
+  public
+    /// <summary>Rollt um die Drehung AWheelDelta, je Raste cWheelLines Zeilen der Höhe ALineHeight.</summary>
+    procedure Roll(AWheelDelta, ALineHeight: Integer);
+  end;
+
+{ TRuleContentBox }
+
+procedure TRuleContentBox.Roll(AWheelDelta, ALineHeight: Integer);
+begin
+  VertScrollBar.Position := VertScrollBar.Position + TAtlasGridLayout.WheelPixels(FWheelRest, AWheelDelta, cWheelLines,
+    ALineHeight, Height);
+end;
+
 { TAtlasRuleExplainDialog }
 
 constructor TAtlasRuleExplainDialog.CreateDialog(AOwner: TComponent; const AExplanation: TAtlasRuleExplanation);
@@ -282,7 +299,7 @@ begin
   ClientHeight := ScaleValue(cDialogHeight);
   AddButtonBar(AExplanation.DocWiki);
 
-  FContent := TScrollBox.Create(Self);
+  FContent := TRuleContentBox.Create(Self);
   FContent.BorderStyle := bsNone;
   FContent.ParentColor := True;
   FContent.HorzScrollBar.Visible := False;
@@ -447,8 +464,7 @@ begin
   begin
     Exit;
   end;
-  FContent.VertScrollBar.Position := FContent.VertScrollBar.Position + TAtlasGridLayout.WheelPixels(FWheelRest,
-    WheelDelta, cWheelLines, Canvas.TextHeight('Wg'), FContent.Height);
+  TRuleContentBox(FContent).Roll(WheelDelta, Canvas.TextHeight('Wg'));
   Result := True;
 end;
 
