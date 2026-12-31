@@ -1,5 +1,5 @@
-﻿/// <summary>Aus den Eingaben des Dialogs „Issue anlegen“ den Entwurf, die Adresse „Im Browser fortsetzen“ und die Eingabe
-/// für die Suche nach ähnlichen Issues bilden.</summary>
+﻿/// <summary>Aus den Eingaben des Dialogs „Issue anlegen“ den Entwurf, die Adresse „Im Browser fortsetzen“ und die
+/// Eingabe für die Suche nach ähnlichen Issues bilden.</summary>
 unit Atlas.IDE.Tracker.Issues.Internals.NewIssueDraft;
 
 interface

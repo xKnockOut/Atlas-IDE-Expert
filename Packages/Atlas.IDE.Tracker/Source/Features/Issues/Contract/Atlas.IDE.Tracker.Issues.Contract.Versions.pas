@@ -1,6 +1,7 @@
 ﻿/// <summary>Version (YouTrack) bzw. Meilenstein (GitHub) eines Tracker-Projekts mit Datum und Zahlen.</summary>
 /// <remarks>
-/// Was Kachel und Dialoge von einer Version zeigen (offen, erledigt, blockiert). Unbekannte Zahlen sind cUnknown, nie 0.
+/// Was Kachel und Dialoge von einer Version zeigen (offen, erledigt, blockiert). Unbekannte Zahlen sind cUnknown,
+/// nie 0.
 /// Lesen, Verschieben und Veröffentlichen steht in Atlas.IDE.Tracker.Issues.Internals.VersionsAccess.</remarks>
 unit Atlas.IDE.Tracker.Issues.Contract.Versions;
 

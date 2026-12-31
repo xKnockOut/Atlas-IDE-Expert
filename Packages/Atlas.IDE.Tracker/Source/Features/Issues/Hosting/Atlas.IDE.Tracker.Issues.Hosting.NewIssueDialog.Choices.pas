@@ -71,8 +71,8 @@ type
   /// <summary>Prüfung vor dem Senden.</summary>
   TAtlasNewIssueCheck = record
   public
-    /// <summary>Was AInput vor dem Senden fehlt: Vorlage nicht darstellbar, Pflichtfeld leer, AInvalidField mit falschem Wert;
-    /// '' = nichts. AFocus = Beschriftung des Pflichtfelds für den Fokus, '' ohne.</summary>
+    /// <summary>Was AInput vor dem Senden fehlt: Vorlage nicht darstellbar, Pflichtfeld leer, AInvalidField mit
+    /// falschem Wert; '' = nichts. AFocus = Beschriftung des Pflichtfelds für den Fokus, '' ohne.</summary>
     class function Problem(const ARules: IAtlasNewIssueRules; const AInput: TAtlasNewIssueInput;
       const AInvalidField: string; out AFocus: string): string; static;
   end;

@@ -6,7 +6,6 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Links;
 
 type
@@ -25,7 +24,8 @@ type
 implementation
 
 uses
-  System.StrUtils;
+  System.StrUtils,
+  Atlas.IDE.Tracker.Issues.Contract;
 
 // Adresse eines Issues: letzter Pfadteil (".../issue/ATL-12", ".../issues/753").
 function KeyFromAddress(const AText: string): string;

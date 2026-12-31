@@ -1,5 +1,5 @@
-﻿/// <summary>Vertrag der Zeiterfassung (#1267): Issue, offene Zeit, Buchungs- und Listendialog als Ansichten (die Fenster
-/// liegen im Hosting).</summary>
+﻿/// <summary>Vertrag der Zeiterfassung (#1267): Issue, offene Zeit, Buchungs- und Listendialog als Ansichten (die
+/// Fenster liegen im Hosting).</summary>
 unit Atlas.IDE.Tracker.Issues.Contract.Time;
 
 interface

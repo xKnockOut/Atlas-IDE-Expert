@@ -1300,7 +1300,8 @@ begin
     Exit;
   end;
   // Pflichtfelder der Vorlage und Werte der Issue-Felder vor dem Senden (#2137).
-  mProblem := TAtlasNewIssueCheck.Problem(FSetup.Rules, InputOf(Self), FParts.FieldRows.InvalidField(FSetup.Rules), mFocus);
+  mProblem := TAtlasNewIssueCheck.Problem(FSetup.Rules, InputOf(Self), FParts.FieldRows.InvalidField(FSetup.Rules),
+    mFocus);
   if mFocus <> '' then
   begin
     FParts.Content.FormPanel.FocusCaption(mFocus);

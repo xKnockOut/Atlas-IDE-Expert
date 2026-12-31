@@ -58,8 +58,8 @@ type
     /// <summary>Kennung des Suchfelds in „Leiste anpassen“.</summary>
     cSearchItem = 'search';
   public
-    /// <summary>Suche ASearch auf den Suchtext ATerm eines Tags setzen (IAtlasBoardRules.TagTerm). Ein über ABars ausgeblendetes Suchfeld kommt zurück: Einen
-    /// unsichtbaren Filter könnte niemand lösen.</summary>
+    /// <summary>Suche ASearch auf den Suchtext ATerm eines Tags setzen (IAtlasBoardRules.TagTerm). Ein über
+    /// ABars ausgeblendetes Suchfeld kommt zurück: Einen unsichtbaren Filter könnte niemand lösen.</summary>
     class procedure Apply(ASearch: TEdit; ABars: TAtlasBarCustomizer; const ATerm: string); static;
   end;
 

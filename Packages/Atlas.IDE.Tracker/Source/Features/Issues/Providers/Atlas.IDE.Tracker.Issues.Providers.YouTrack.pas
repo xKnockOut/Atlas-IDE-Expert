@@ -127,7 +127,6 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Internals.YouTrackApi,
   Atlas.IDE.Tracker.Issues.Internals.YouTrackReads,
-  Atlas.IDE.Tracker.Issues.Internals.Attach,
   Atlas.IDE.Tracker.Issues.Contract.Board,
   Atlas.IDE.Tracker.Issues.Contract.Flow,
   Atlas.IDE.Tracker.Issues.Contract.Attach,
@@ -284,7 +283,8 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.YouTrackWorkflow,
   Atlas.IDE.Tracker.Issues.Internals.YouTrackFlow,
   Atlas.IDE.Tracker.Issues.Internals.YouTrackOpenIssues,
-  Atlas.IDE.Tracker.Issues.Internals.YouTrackDevelopment;
+  Atlas.IDE.Tracker.Issues.Internals.YouTrackDevelopment,
+  Atlas.IDE.Tracker.Issues.Internals.Attach;
 
 { TAtlasYouTrackTracker }
 
