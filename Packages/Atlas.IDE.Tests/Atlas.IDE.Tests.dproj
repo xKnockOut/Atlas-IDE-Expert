@@ -298,7 +298,7 @@
         <DCCReference Include="Source\Features\Testing\Contract\Atlas.IDE.Tests.Testing.Contract.BreakingSearch.pas"/>
         <DCCReference Include="Source\Features\Testing\Contract\Atlas.IDE.Tests.Testing.Contract.Explorer.pas"/>
         <DCCReference Include="Source\Features\Testing\Contract\Atlas.IDE.Tests.Testing.Contract.Marks.pas"/>
-        <DCCReference Include="Source\Shell\Atlas.IDE.Tests.Shell.GutterMarks.pas"/>
+        <DCCReference Include="Source\Adapters\Atlas.IDE.Tests.Adapters.GutterMarks.pas"/>
         <DCCReference Include="Source\Features\Testing\Contract\Atlas.IDE.Tests.Testing.Contract.Lens.pas"/>
         <DCCReference Include="Source\Features\Testing\Contract\Atlas.IDE.Tests.Testing.Contract.Host.pas"/>
         <DCCReference Include="Source\Features\Testing\Contract\Atlas.IDE.Tests.Testing.Contract.Service.pas"/>

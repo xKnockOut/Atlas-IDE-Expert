@@ -1,7 +1,7 @@
 ﻿/// <summary>Andockbares Seitenfenster „Ereignisprotokoll“ mit TAtlasDebugEventLogFrame als Inhalt.</summary>
 /// <remarks>
 /// Andockbares Seitenfenster „Ereignisprotokoll“ (#580): verankerbar wie der
-/// Exception-Verlauf über TAtlasIdeDockWindow, Inhalt
+/// Exception-Verlauf über TAtlasFrameDock, Inhalt
 /// TAtlasDebugEventLogFrame, IDE-Thema, Atlas-Symbol im Fenstertitel. OnFrame
 /// meldet einen neuen Frame, damit TAtlasIdeDebugEventLog ihn verdrahtet und
 /// füllt.</remarks>
@@ -44,194 +44,77 @@ type
 implementation
 
 uses
-  System.IniFiles,
-  Vcl.ActnList,
-  Vcl.ImgList,
-  Vcl.Menus,
-  Vcl.ComCtrls,
-  Vcl.Graphics,
-  DesignIntf,
-  ToolsAPI,
   Atlas.IDE.Debugger.Debug.Hosting.EventLogTexts,
-  Atlas.Vcl.Images.Symbol,
-  Atlas.ToolsApi.Windows.DockWindow;
-
-type
-  TEventLogDock = class(TInterfacedObject, INTACustomDockableForm)
-  public
-    function GetCaption: string;
-    function GetIdentifier: string;
-    function GetFrameClass: TCustomFrameClass;
-    procedure FrameCreated(AFrame: TCustomFrame);
-    function GetMenuActionList: TCustomActionList;
-    function GetMenuImageList: TCustomImageList;
-    procedure CustomizePopupMenu(PopupMenu: TPopupMenu);
-    function GetToolbarActionList: TCustomActionList;
-    function GetToolbarImageList: TCustomImageList;
-    procedure CustomizeToolBar(ToolBar: TToolBar);
-    procedure SaveWindowState(Desktop: TCustomIniFile; const Section: string; IsProject: Boolean);
-    procedure LoadWindowState(Desktop: TCustomIniFile; const Section: string);
-    function GetEditState: TEditState;
-    function EditAction(Action: TEditAction): Boolean;
-  end;
+  Atlas.ToolsApi.Windows.FrameDock;
 
 var
   // Verwaltet Form, Frame und Anmeldung bei der IDE (#879).
-  Host: TAtlasIdeDockWindow;
+  Dock: TAtlasFrameDock;
 
-procedure Theme(AFrame: TCustomFrame);
+procedure FrameCreated(AFrame: TCustomFrame);
 begin
-  TAtlasIdeDockWindow.ApplyIdeTheme(AFrame);
+  if Assigned(TAtlasIdeDebugEventLogWindow.OnFrame) then
+  begin
+    TAtlasIdeDebugEventLogWindow.OnFrame(TAtlasDebugEventLogFrame(AFrame));
+  end;
 end;
 
-{ TEventLogDock }
-
-function TEventLogDock.GetCaption: string;
+function Caption: string;
 begin
   Result := TAtlasEventLogStrings.Text(TAtlasEventLogTextId.DebugEventLogCaption);
 end;
 
-function TEventLogDock.GetIdentifier: string;
-begin
-  Result := 'AtlasDebugEventLog';
-end;
-
-function TEventLogDock.GetFrameClass: TCustomFrameClass;
-begin
-  Result := TAtlasDebugEventLogFrame;
-end;
-
-procedure TEventLogDock.FrameCreated(AFrame: TCustomFrame);
-var
-  mFrame: TAtlasDebugEventLogFrame;
-begin
-  if not (AFrame is TAtlasDebugEventLogFrame) then
-  begin
-    Exit;
-  end;
-  if Host <> nil then
-  begin
-    Host.FrameCreated(AFrame);
-  end;
-  mFrame := TAtlasDebugEventLogFrame(AFrame);
-  TAtlasIdeDockWindow.UpdateIcon(Host);
-  Theme(mFrame);
-  if Assigned(TAtlasIdeDebugEventLogWindow.OnFrame) then
-  begin
-    TAtlasIdeDebugEventLogWindow.OnFrame(mFrame);
-  end;
-end;
-
-function TEventLogDock.GetMenuActionList: TCustomActionList;
-begin
-  Result := nil;
-end;
-
-function TEventLogDock.GetMenuImageList: TCustomImageList;
-begin
-  Result := nil;
-end;
-
-procedure TEventLogDock.CustomizePopupMenu(PopupMenu: TPopupMenu);
-begin
-end;
-
-function TEventLogDock.GetToolbarActionList: TCustomActionList;
-begin
-  Result := nil;
-end;
-
-function TEventLogDock.GetToolbarImageList: TCustomImageList;
-begin
-  Result := nil;
-end;
-
-procedure TEventLogDock.CustomizeToolBar(ToolBar: TToolBar);
-begin
-end;
-
-procedure TEventLogDock.SaveWindowState(Desktop: TCustomIniFile; const Section: string; IsProject: Boolean);
-begin
-end;
-
-procedure TEventLogDock.LoadWindowState(Desktop: TCustomIniFile; const Section: string);
-begin
-end;
-
-function TEventLogDock.GetEditState: TEditState;
-begin
-  Result := [];
-end;
-
-function TEventLogDock.EditAction(Action: TEditAction): Boolean;
-begin
-  Result := False;
-end;
-
-procedure EnsureHost;
-begin
-  if Host = nil then
-  begin
-    Host := TAtlasIdeDockWindow.Create(TEventLogDock.Create, True);
-  end;
-end;
-
 { TAtlasIdeDebugEventLogWindow }
+
+class procedure TAtlasIdeDebugEventLogWindow.Prepare;
+begin
+  if Dock = nil then
+  begin
+    Dock := TAtlasFrameDock.Create('AtlasDebugEventLog', Caption, TAtlasDebugEventLogFrame, FrameCreated);
+  end;
+end;
 
 class function TAtlasIdeDebugEventLogWindow.Show: TAtlasDebugEventLogFrame;
 begin
-  EnsureHost;
-  Host.Present;
+  Prepare;
+  Dock.Show;
   Result := ExistingFrame;
 end;
 
 class function TAtlasIdeDebugEventLogWindow.ExistingFrame: TAtlasDebugEventLogFrame;
 begin
   Result := nil;
-  if (Host <> nil) and (Host.Frame is TAtlasDebugEventLogFrame) then
+  if Dock <> nil then
   begin
-    Result := TAtlasDebugEventLogFrame(Host.Frame);
+    Result := TAtlasDebugEventLogFrame(Dock.Frame);
   end;
 end;
 
 class function TAtlasIdeDebugEventLogWindow.Visible: Boolean;
 begin
-  // Angedockt in verstecktem Gastgeber zählt nicht als sichtbar.
-  Result := TAtlasIdeDockWindow.IsShown(Host);
+  Result := TAtlasFrameDock.IsShown(Dock);
 end;
 
 class procedure TAtlasIdeDebugEventLogWindow.Hide;
 begin
-  TAtlasIdeDockWindow.HideIfAny(Host);
+  TAtlasFrameDock.HideIfAny(Dock);
 end;
 
 class procedure TAtlasIdeDebugEventLogWindow.DockTo(ASide: TAtlasActivitySide);
 begin
-  TAtlasIdeDockWindow.DockToSide(Host, ASide);
+  TAtlasFrameDock.DockIfAny(Dock, ASide);
 end;
 
 class procedure TAtlasIdeDebugEventLogWindow.ApplyTheme;
-var
-  mFrame: TAtlasDebugEventLogFrame;
 begin
-  mFrame := ExistingFrame;
-  if mFrame <> nil then
-  begin
-    Theme(mFrame);
-  end;
-  TAtlasIdeDockWindow.UpdateIcon(Host);
-end;
-
-class procedure TAtlasIdeDebugEventLogWindow.Prepare;
-begin
-  EnsureHost;
+  TAtlasFrameDock.ThemeIfAny(Dock);
 end;
 
 class procedure TAtlasIdeDebugEventLogWindow.Release;
 begin
   OnFrame := nil;
   // Meldet ab und gibt die Form nur frei, wenn die IDE sie nicht schon zerstört hat.
-  FreeAndNil(Host);
+  FreeAndNil(Dock);
 end;
 
 end.

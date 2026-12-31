@@ -290,11 +290,9 @@
         <DCCReference Include="Source\Features\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.NameSuggest.pas"/>
         <DCCReference Include="Source\Features\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.Structure.pas"/>
         <DCCReference Include="Source\Features\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.StructureHide.pas"/>
-        <DCCReference Include="Source\Features\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.StructureDock.pas"/>
         <DCCReference Include="Source\Features\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.PaletteImages.pas"/>
         <DCCReference Include="Source\Features\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.DataBindings.pas"/>
         <DCCReference Include="Source\Features\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.ExtractFrame.pas"/>
-        <DCCReference Include="Source\Features\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.EventDock.pas"/>
         <DCCReference Include="Source\Features\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.EventMap.pas"/>
         <DCCReference Include="Source\Features\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.BarView.pas"/>
         <DCCReference Include="Source\Features\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.DuplicateDialog.pas"/>

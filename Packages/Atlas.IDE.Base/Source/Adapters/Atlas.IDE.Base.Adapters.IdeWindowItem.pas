@@ -54,7 +54,7 @@ uses
   Vcl.Forms,
   Vcl.ActnList,
   Vcl.Menus,
-  ToolsAPI,
+  Atlas.ToolsApi.Commands.IdeActions,
   Atlas.ToolsApi.Windows.SideDock;
 
 { TAtlasIdeWindowItem }
@@ -73,33 +73,13 @@ begin
   Result := nil;
 end;
 
-function FindIdeAction(const AName: string): TContainedAction;
-var
-  mServices: INTAServices;
-  mIndex: Integer;
-begin
-  Result := nil;
-  if (AName = '') or not Supports(BorlandIDEServices, INTAServices, mServices) or
-    (mServices.ActionList = nil) then
-  begin
-    Exit;
-  end;
-  for mIndex := 0 to mServices.ActionList.ActionCount - 1 do
-  begin
-    if SameText(mServices.ActionList.Actions[mIndex].Name, AName) then
-    begin
-      Exit(mServices.ActionList.Actions[mIndex]);
-    end;
-  end;
-end;
-
 /// <summary>Tastenkürzel der Aktion als Text; '' ohne.</summary>
 function ShortcutOf(const AActionName: string): string;
 var
   mAction: TContainedAction;
 begin
   Result := '';
-  mAction := FindIdeAction(AActionName);
+  mAction := TAtlasIdeActions.Find(AActionName);
   if (mAction is TCustomAction) and (TCustomAction(mAction).ShortCut <> 0) then
   begin
     Result := ShortCutToText(TCustomAction(mAction).ShortCut);
@@ -119,7 +99,7 @@ class function TAtlasIdeWindowItem.RunIdeAction(const AName: string): Boolean;
 var
   mAction: TContainedAction;
 begin
-  mAction := FindIdeAction(AName);
+  mAction := TAtlasIdeActions.Find(AName);
   Result := mAction <> nil;
   if Result then
   begin
@@ -160,7 +140,7 @@ procedure TAtlasIdeWindowItem.Show;
 var
   mAction: TContainedAction;
 begin
-  mAction := FindIdeAction(FActionName);
+  mAction := TAtlasIdeActions.Find(FActionName);
   if mAction <> nil then
   begin
     mAction.Execute;

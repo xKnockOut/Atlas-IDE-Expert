@@ -130,6 +130,13 @@ type
     procedure HidePopup;
     /// <summary>True, wenn das Fenster besteht und sichtbar ist.</summary>
     function IsShown: Boolean;
+    /// <summary>Zeigt das Fenster in der Größe ASize unter APoint (Bildschirm) mit AGap logischen Pixeln Abstand, wie
+    /// PlaceBelow auf dem Monitor von APoint.</summary>
+    procedure ShowBelow(const APoint: TPoint; const ASize: TSize; AGap: Integer);
+    /// <summary>Lage für AWidth × AHeight unter APoint; ist darunter kein Platz, darüber, sonst nach links und oben
+    /// in AWorkArea geschoben.</summary>
+    class function PlaceBelow(const APoint: TPoint; AWidth, AHeight, AGap: Integer;
+      const AWorkArea: TRect): TRect; static;
     /// <summary>Arbeitsbereich des Monitors, auf dem APoint liegt.</summary>
     class function WorkAreaAt(const APoint: TPoint): TRect; static;
     /// <summary>Farben des Fensters; gesetzt bleiben sie fest, ungesetzt folgen sie beim Zeigen dem
@@ -535,6 +542,27 @@ begin
   begin
     Result := Screen.WorkAreaRect;
   end;
+end;
+
+procedure TAtlasPopupWindow.ShowBelow(const APoint: TPoint; const ASize: TSize; AGap: Integer);
+begin
+  ShowAt(PlaceBelow(APoint, ASize.cx, ASize.cy, Scale(AGap), WorkAreaAt(APoint)));
+end;
+
+class function TAtlasPopupWindow.PlaceBelow(const APoint: TPoint; AWidth, AHeight, AGap: Integer;
+  const AWorkArea: TRect): TRect;
+var
+  mLeft, mTop: Integer;
+begin
+  mLeft := Max(Min(APoint.X, AWorkArea.Right - AWidth), AWorkArea.Left);
+  mTop := APoint.Y + AGap;
+  // Unten kein Platz: über die Stelle.
+  if mTop + AHeight > AWorkArea.Bottom then
+  begin
+    mTop := APoint.Y - AGap - AHeight;
+  end;
+  mTop := Max(mTop, AWorkArea.Top);
+  Result := Rect(mLeft, mTop, mLeft + AWidth, mTop + AHeight);
 end;
 
 class function TAtlasPopupWindow.WorkAreaAt(const APoint: TPoint): TRect;

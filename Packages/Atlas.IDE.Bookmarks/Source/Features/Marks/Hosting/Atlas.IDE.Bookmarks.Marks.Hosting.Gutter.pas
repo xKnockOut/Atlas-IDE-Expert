@@ -13,15 +13,15 @@ interface
 
 uses
   System.Types,
-  Vcl.Graphics,
   Atlas.Plugin.Style.Color,
-  Atlas.Plugin.Style.Palette;
+  Atlas.Plugin.Style.Palette,
+  Atlas.ToolsApi.Editor.Contract.GutterLayer;
 
 type
   TAtlasBookmarksGutterPainter = class
   public
     /// <summary>Symbol im Feld AIcon.</summary>
-    class procedure PaintIcon(ACanvas: TCanvas; const AIcon: TRect; const AColors: TAtlasColors;
+    class procedure PaintIcon(const ACanvas: IAtlasGutterCanvas; const AIcon: TRect; const AColors: TAtlasColors;
       ABack: TAtlasColor); static;
   end;
 
@@ -41,7 +41,7 @@ const
 
 { TAtlasBookmarksGutterPainter }
 
-class procedure TAtlasBookmarksGutterPainter.PaintIcon(ACanvas: TCanvas; const AIcon: TRect;
+class procedure TAtlasBookmarksGutterPainter.PaintIcon(const ACanvas: IAtlasGutterCanvas; const AIcon: TRect;
   const AColors: TAtlasColors; ABack: TAtlasColor);
 var
   mNotch, mLeft, mRight, mWidth: Integer;
@@ -51,12 +51,9 @@ begin
   mLeft := AIcon.Left + Max(0, (AIcon.Width - mWidth) div 2);
   mRight := mLeft + mWidth;
   mNotch := Max(2, AIcon.Height div cNotchShareOf);
-  ACanvas.Brush.Style := bsSolid;
-  ACanvas.Brush.Color := TColor(TAtlasColorMath.Mix(AColors.Warn, ABack, cBandFillMix));
-  ACanvas.Pen.Color := TColor(AColors.Warn);
-  ACanvas.Pen.Width := 1;
-  ACanvas.Polygon([Point(mLeft, AIcon.Top), Point(mRight, AIcon.Top), Point(mRight, AIcon.Bottom),
-    Point((mLeft + mRight) div 2, AIcon.Bottom - mNotch), Point(mLeft, AIcon.Bottom)]);
+  ACanvas.Area(TArray<TPoint>.Create(TPoint.Create(mLeft, AIcon.Top), TPoint.Create(mRight, AIcon.Top),
+    TPoint.Create(mRight, AIcon.Bottom), TPoint.Create((mLeft + mRight) div 2, AIcon.Bottom - mNotch),
+    TPoint.Create(mLeft, AIcon.Bottom)), TAtlasColorMath.Mix(AColors.Warn, ABack, cBandFillMix), AColors.Warn);
 end;
 
 end.

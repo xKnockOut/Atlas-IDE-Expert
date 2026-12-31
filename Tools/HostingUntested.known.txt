@@ -69,9 +69,7 @@ Atlas.IDE.Base.Settings.Hosting.Transfer
 Atlas.IDE.Base.Setup.Hosting.Checklist
 Atlas.IDE.Base.UnitProfile.Hosting.Frame
 Atlas.IDE.Base.UnitProfile.Hosting.Service
-Atlas.IDE.Bookmarks.Marks.Hosting.Gutter
 Atlas.IDE.Bookmarks.Marks.Hosting.Ide
-Atlas.IDE.Bookmarks.Marks.Hosting.NoteGutter
 Atlas.IDE.Bookmarks.Marks.Hosting.QuickChord
 Atlas.IDE.Bookmarks.Marks.Hosting.QuickColumn
 Atlas.IDE.Bookmarks.Marks.Hosting.QuickPopups
@@ -254,7 +252,6 @@ Atlas.IDE.Designer.Forms.Hosting.DefaultSizes
 Atlas.IDE.Designer.Forms.Hosting.DesktopLayout
 Atlas.IDE.Designer.Forms.Hosting.Dialog
 Atlas.IDE.Designer.Forms.Hosting.DuplicateRow
-Atlas.IDE.Designer.Forms.Hosting.EventDock
 Atlas.IDE.Designer.Forms.Hosting.EventMap
 Atlas.IDE.Designer.Forms.Hosting.ExtractFrame
 Atlas.IDE.Designer.Forms.Hosting.FitContainer
@@ -302,7 +299,6 @@ Atlas.IDE.Designer.Forms.Hosting.SelectionSets
 Atlas.IDE.Designer.Forms.Hosting.Services
 Atlas.IDE.Designer.Forms.Hosting.ShowComponent
 Atlas.IDE.Designer.Forms.Hosting.Structure
-Atlas.IDE.Designer.Forms.Hosting.StructureDock
 Atlas.IDE.Designer.Forms.Hosting.StructureHide
 Atlas.IDE.Designer.Forms.Hosting.Surface
 Atlas.IDE.Designer.Forms.Hosting.TabOrder

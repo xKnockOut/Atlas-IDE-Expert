@@ -288,6 +288,7 @@
         <DCCReference Include="..\Atlas.Vcl\Source\Theme\Atlas.Vcl.Theme.Scaling.pas"/>
         <DCCReference Include="..\Atlas.Vcl\Source\Theme\Atlas.Vcl.Theme.Service.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\Commands\Atlas.ToolsApi.Commands.ActionHook.pas"/>
+        <DCCReference Include="..\Atlas.ToolsApi\Source\Commands\Atlas.ToolsApi.Commands.IdeActions.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\Debugger\Atlas.ToolsApi.Debugger.ProcessEvents.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\Debugger\Atlas.ToolsApi.Debugger.Services.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\Designer\Atlas.ToolsApi.Designer.View.pas"/>
@@ -1140,6 +1141,8 @@
         <DCCReference Include="Source\Features\Outline\Hosting\Atlas.IDE.Base.Outline.Hosting.CrumbCardPopup.pas"/>
         <DCCReference Include="Source\Features\Outline\Hosting\Atlas.IDE.Base.Outline.Hosting.CrumbCardStrings.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\Editor\Atlas.ToolsApi.Editor.EditorPreview.pas"/>
+        <DCCReference Include="..\Atlas.ToolsApi\Source\Editor\Contract\Atlas.ToolsApi.Editor.Contract.GutterLayer.pas"/>
+        <DCCReference Include="..\Atlas.ToolsApi\Source\Editor\Atlas.ToolsApi.Editor.GutterCanvas.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\Editor\Atlas.ToolsApi.Editor.GutterMarks.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.HiddenPlaces.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.Elements.pas"/>

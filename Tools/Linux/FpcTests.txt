@@ -2239,6 +2239,8 @@ Atlas.IDE.Debugger.Debug.Hosting.DeadlocksView.Tests
 Atlas.IDE.Debugger.Debug.Hosting.ParallelStacksView.Tests
 Atlas.IDE.Bookmarks.Marks.Internals.Settings.Tests
 Atlas.IDE.Bookmarks.Marks.Internals.Texts.Tests
+Atlas.IDE.Bookmarks.Marks.Hosting.Gutter.Tests
+Atlas.IDE.Bookmarks.Marks.Hosting.NoteGutter.Tests
 Atlas.IDE.Bookmarks.Marks.Hosting.Settings.Tests
 Atlas.IDE.Bookmarks.Marks.Hosting.Texts.Tests
 Atlas.IDE.Bookmarks.Shell.Settings.Tests

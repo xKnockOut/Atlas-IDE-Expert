@@ -43,7 +43,6 @@ uses
   System.Classes,
   System.Generics.Collections,
   Vcl.Controls,
-  Vcl.Graphics,
   Vcl.ExtCtrls,
   ToolsAPI,
   ToolsAPI.Editor,
@@ -53,48 +52,19 @@ uses
   Atlas.Plugin.Editor.Elements,
   Atlas.Plugin.Editor.GutterMarkPlan,
   Atlas.ToolsApi.Editor.CloseRules,
+  Atlas.ToolsApi.Editor.Contract.GutterLayer,
   Atlas.Vcl.Popup.TitledTip;
 
 type
-  /// <summary>Eine Art von Markierung in der Rinne. Alle Aufrufe im Hauptthread; Ausnahmen fängt
-  /// TAtlasIdeGutterMarks ab und meldet sie an Feature. Module stellen ihre Schichten über den Scope bereit
-  /// (#1455).</summary>
-  IAtlasGutterLayer = interface
-    ['{786A046F-579E-44EA-AF15-1EBA159AF606}']
-    /// <summary>Sicherung (#493): Fehler gehen an dieses Feature; ist es abgeschaltet, ruht die Schicht.</summary>
-    function Feature: TAtlasFeature;
-    /// <summary>Gezeichnetes Element für „Ausblenden“ (#628).</summary>
-    function Element: TAtlasDrawnElement;
-    /// <summary>Einstellung an.</summary>
-    function Wanted: Boolean;
-    /// <summary>Oberer Editor zeigt AFileName mit AText: neu verankern. AOpened: Datei ist gerade nach vorn
-    /// gekommen (sonst nach einer Tipp-Pause, nur bei HasMarks).</summary>
-    procedure Track(const AFileName, AText: string; AOpened: Boolean);
-    /// <summary>Hat AFileName Markierungen (ohne IDE-Aufrufe, zum Zeichnen)?</summary>
-    function HasMarks(const AFileName: string): Boolean;
-    /// <summary>Markierung an ALine (0-basiert)? ALineText ist der Text der Zeile im Editor, sofern AHasText:
-    /// Passt er nicht mehr zum Anker, wartet das Symbol auf die nächste Verankerung.</summary>
-    function MarkAt(const AFileName: string; ALine: Integer; const ALineText: string;
-      AHasText: Boolean): Boolean;
-    /// <summary>Symbol in AIcon zeichnen; AColors passt zum Grund ABack.</summary>
-    procedure PaintIcon(ACanvas: TCanvas; const AIcon: TRect; const AColors: TAtlasColors;
-      ABack: TAtlasColor);
-    /// <summary>Überschrift und Text des Tooltips; False ohne Markierung.</summary>
-    function TipText(const AFileName: string; ALine: Integer; out ATitle, AText: string): Boolean;
-    /// <summary>Links unter dem Text des Tooltips; ohne Überschreiben keine.</summary>
-    function TipLinks(const AFileName: string; ALine: Integer): TArray<string>;
-    /// <summary>Klick auf Link Nummer AIndex (ab 0) des Tooltips an ALine.</summary>
-    procedure OpenLink(const AFileName: string; ALine, AIndex: Integer);
-    /// <summary>Codeausschnitt um ALine unter dem Text des Tooltips zeigen (#2560)? Ohne Überschreiben nein.
-    /// </summary>
-    function TipCode(const AFileName: string; ALine: Integer): Boolean;
-  end;
-
   /// <summary>Die angemeldeten Schichten der Module in ihrer Reihenfolge.</summary>
   TAtlasGutterModuleLayers = reference to function: TArray<IAtlasGutterLayer>;
 
-  /// <summary>Grundlage einer Schicht: ohne Links im Tooltip.</summary>
+  /// <summary>Grundlage einer Schicht: Farben zum Grund der Rinne, ohne Links und Code im Tooltip.</summary>
   TAtlasGutterLayer = class abstract(TInterfacedObject, IAtlasGutterLayer)
+  protected
+    /// <summary>Symbol in AIcon zeichnen; AColors passt zum Grund ABack.</summary>
+    procedure PaintMark(const ACanvas: IAtlasGutterCanvas; const AIcon: TRect; const AColors: TAtlasColors;
+      ABack: TAtlasColor); virtual; abstract;
   public
     /// <inheritdoc/>
     function Feature: TAtlasFeature; virtual; abstract;
@@ -110,8 +80,7 @@ type
     function MarkAt(const AFileName: string; ALine: Integer; const ALineText: string;
       AHasText: Boolean): Boolean; virtual; abstract;
     /// <inheritdoc/>
-    procedure PaintIcon(ACanvas: TCanvas; const AIcon: TRect; const AColors: TAtlasColors;
-      ABack: TAtlasColor); virtual; abstract;
+    procedure PaintIcon(const ACanvas: IAtlasGutterCanvas; const AIcon: TRect);
     /// <inheritdoc/>
     function TipText(const AFileName: string; ALine: Integer; out ATitle, AText: string): Boolean; virtual; abstract;
     /// <inheritdoc/>
@@ -236,6 +205,7 @@ uses
   Atlas.ToolsApi.Editor.Snapshot,
   Atlas.ToolsApi.Theme.Style,
   Atlas.ToolsApi.Editor.Buffer,
+  Atlas.ToolsApi.Editor.GutterCanvas,
   Atlas.ToolsApi.Editor.Elements,
   Atlas.ToolsApi.Editor.Refresh;
 
@@ -276,48 +246,12 @@ begin
     not TAtlasIdeElements.Hidden(ALayer.Element, AFileName, ALineText);
 end;
 
-/// <summary>Farben aus dem Grund der Rinne.</summary>
-function GutterColors(ACanvas: TCanvas; const ARect: TRect; out ABack: TAtlasColor): TAtlasColors;
-var
-  mSample: COLORREF;
-begin
-  mSample := GetPixel(ACanvas.Handle, ARect.Left + 1, ARect.Top + 1);
-  if mSample = CLR_INVALID then
-  begin
-    ABack := TAtlasColor(ColorToRGB(ACanvas.Brush.Color));
-  end
-  else
-  begin
-    ABack := TAtlasColor(mSample);
-  end;
-  Result := TAtlasColors.ForBackground(ABack);
-end;
-
-/// <summary>Symbol der Schicht zeichnen; Pinsel und Stift des Editors bleiben unverändert.</summary>
-procedure PaintLayerIcon(const ALayer: IAtlasGutterLayer; ACanvas: TCanvas; const ARect: TRect;
-  const AColors: TAtlasColors; ABack: TAtlasColor);
-var
-  mOldBrush: TBrush;
-  mOldPen: TPen;
-begin
-  mOldBrush := TBrush.Create;
-  try
-    mOldBrush.Assign(ACanvas.Brush);
-    mOldPen := TPen.Create;
-    try
-      mOldPen.Assign(ACanvas.Pen);
-      ALayer.PaintIcon(ACanvas, ARect, AColors, ABack);
-    finally
-      ACanvas.Pen.Assign(mOldPen);
-      mOldPen.Free;
-    end;
-  finally
-    ACanvas.Brush.Assign(mOldBrush);
-    mOldBrush.Free;
-  end;
-end;
-
 { TAtlasGutterLayer }
+
+procedure TAtlasGutterLayer.PaintIcon(const ACanvas: IAtlasGutterCanvas; const AIcon: TRect);
+begin
+  PaintMark(ACanvas, AIcon, TAtlasColors.ForBackground(ACanvas.Back), ACanvas.Back);
+end;
 
 function TAtlasGutterLayer.TipLinks(const AFileName: string; ALine: Integer): TArray<string>;
 begin
@@ -639,11 +573,9 @@ var
   mIcon: TMark;
   mLineState: INTACodeEditorLineState;
   mLineText: string;
-  mColors: TAtlasColors;
-  mBack: TAtlasColor;
+  mCanvas: IAtlasGutterCanvas;
   mIndex: Integer;
   mLayer: IAtlasGutterLayer;
-  mPrepared: Boolean;
 begin
   if BeforeEvent or (Stage <> High(TPaintGutterStage)) or (Context = nil) or (Context.EditView = nil) then
   begin
@@ -660,9 +592,6 @@ begin
   begin
     mLineText := mLineState.Text;
   end;
-  mColors := TAtlasColors.Light;
-  mBack := 0;
-  mPrepared := False;
   for mIndex := 0 to High(FLayers) do
   begin
     mLayer := FLayers[mIndex];
@@ -670,15 +599,14 @@ begin
       if not TAtlasGuard.Disabled(mLayer.Feature) and
         LayerMarks(mLayer, Context.FileName, mRow.Line, mLineText, mLineState <> nil) then
       begin
-        // Farben einmal je Zeile aus dem Grund der Rinne.
-        if not mPrepared then
+        // Den Grund der Rinne einmal je Zeile lesen, vor dem ersten Symbol.
+        if mCanvas = nil then
         begin
-          mColors := GutterColors(Context.Canvas, Rect, mBack);
-          mPrepared := True;
+          mCanvas := TAtlasGutterCanvas.Create(Context.Canvas, Rect.TopLeft);
         end;
         mIcon.Layer := mIndex;
         mIcon.Rect := IconRect(Rect, Length(mRow.Marks));
-        PaintLayerIcon(mLayer, Context.Canvas, mIcon.Rect, mColors, mBack);
+        mLayer.PaintIcon(mCanvas, mIcon.Rect);
         mRow.Marks := mRow.Marks + [mIcon];
         TAtlasIdeElements.Painted(
           TAtlasIdeElements.Target(mLayer.Element, Context.FileName, mRow.Line, mLineText), mIcon.Rect, mRow.TopRow,

@@ -1,7 +1,7 @@
 ﻿/// <summary>Andockbares Fenster „Atlas: Speicher“ mit TAtlasDebugMemoryFrame als Inhalt.</summary>
 /// <remarks>
 /// Andockbares Fenster „Atlas: Speicher“ (#858) wie „Schrittfilter“ (#850):
-/// verankerbar über INTACustomDockableForm, Inhalt TAtlasDebugMemoryFrame,
+/// verankerbar über TAtlasFrameDock, Inhalt TAtlasDebugMemoryFrame,
 /// IDE-Thema (hell und dunkel), Atlas-Symbol im Fenstertitel. OnFrame meldet
 /// einen neuen Frame, damit TAtlasIdeDebugMemoryTimeline ihn verdrahtet und
 /// füllt.</remarks>
@@ -44,194 +44,77 @@ type
 implementation
 
 uses
-  System.IniFiles,
-  Vcl.ActnList,
-  Vcl.ImgList,
-  Vcl.Menus,
-  Vcl.ComCtrls,
-  Vcl.Graphics,
-  DesignIntf,
-  ToolsAPI,
   Atlas.IDE.Debugger.Debug.Hosting.MemoryTexts,
-  Atlas.Vcl.Images.Symbol,
-  Atlas.ToolsApi.Windows.DockWindow;
-
-type
-  TMemoryDock = class(TInterfacedObject, INTACustomDockableForm)
-  public
-    function GetCaption: string;
-    function GetIdentifier: string;
-    function GetFrameClass: TCustomFrameClass;
-    procedure FrameCreated(AFrame: TCustomFrame);
-    function GetMenuActionList: TCustomActionList;
-    function GetMenuImageList: TCustomImageList;
-    procedure CustomizePopupMenu(PopupMenu: TPopupMenu);
-    function GetToolbarActionList: TCustomActionList;
-    function GetToolbarImageList: TCustomImageList;
-    procedure CustomizeToolBar(ToolBar: TToolBar);
-    procedure SaveWindowState(Desktop: TCustomIniFile; const Section: string; IsProject: Boolean);
-    procedure LoadWindowState(Desktop: TCustomIniFile; const Section: string);
-    function GetEditState: TEditState;
-    function EditAction(Action: TEditAction): Boolean;
-  end;
+  Atlas.ToolsApi.Windows.FrameDock;
 
 var
   // Verwaltet Form, Frame und Anmeldung bei der IDE (#879).
-  Host: TAtlasIdeDockWindow;
+  Dock: TAtlasFrameDock;
 
-procedure Theme(AFrame: TCustomFrame);
+procedure FrameCreated(AFrame: TCustomFrame);
 begin
-  TAtlasIdeDockWindow.ApplyIdeTheme(AFrame);
+  if Assigned(TAtlasIdeDebugMemoryWindow.OnFrame) then
+  begin
+    TAtlasIdeDebugMemoryWindow.OnFrame(TAtlasDebugMemoryFrame(AFrame));
+  end;
 end;
 
-{ TMemoryDock }
-
-function TMemoryDock.GetCaption: string;
+function Caption: string;
 begin
   Result := TAtlasMemoryStrings.Text(TAtlasMemoryTextId.MemoryCaption);
 end;
 
-function TMemoryDock.GetIdentifier: string;
-begin
-  Result := 'AtlasMemoryTimeline';
-end;
-
-function TMemoryDock.GetFrameClass: TCustomFrameClass;
-begin
-  Result := TAtlasDebugMemoryFrame;
-end;
-
-procedure TMemoryDock.FrameCreated(AFrame: TCustomFrame);
-var
-  mFrame: TAtlasDebugMemoryFrame;
-begin
-  if not (AFrame is TAtlasDebugMemoryFrame) then
-  begin
-    Exit;
-  end;
-  if Host <> nil then
-  begin
-    Host.FrameCreated(AFrame);
-  end;
-  mFrame := TAtlasDebugMemoryFrame(AFrame);
-  TAtlasIdeDockWindow.UpdateIcon(Host);
-  Theme(mFrame);
-  if Assigned(TAtlasIdeDebugMemoryWindow.OnFrame) then
-  begin
-    TAtlasIdeDebugMemoryWindow.OnFrame(mFrame);
-  end;
-end;
-
-function TMemoryDock.GetMenuActionList: TCustomActionList;
-begin
-  Result := nil;
-end;
-
-function TMemoryDock.GetMenuImageList: TCustomImageList;
-begin
-  Result := nil;
-end;
-
-procedure TMemoryDock.CustomizePopupMenu(PopupMenu: TPopupMenu);
-begin
-end;
-
-function TMemoryDock.GetToolbarActionList: TCustomActionList;
-begin
-  Result := nil;
-end;
-
-function TMemoryDock.GetToolbarImageList: TCustomImageList;
-begin
-  Result := nil;
-end;
-
-procedure TMemoryDock.CustomizeToolBar(ToolBar: TToolBar);
-begin
-end;
-
-procedure TMemoryDock.SaveWindowState(Desktop: TCustomIniFile; const Section: string; IsProject: Boolean);
-begin
-end;
-
-procedure TMemoryDock.LoadWindowState(Desktop: TCustomIniFile; const Section: string);
-begin
-end;
-
-function TMemoryDock.GetEditState: TEditState;
-begin
-  Result := [];
-end;
-
-function TMemoryDock.EditAction(Action: TEditAction): Boolean;
-begin
-  Result := False;
-end;
-
-procedure EnsureHost;
-begin
-  if Host = nil then
-  begin
-    Host := TAtlasIdeDockWindow.Create(TMemoryDock.Create, True);
-  end;
-end;
-
 { TAtlasIdeDebugMemoryWindow }
+
+class procedure TAtlasIdeDebugMemoryWindow.Prepare;
+begin
+  if Dock = nil then
+  begin
+    Dock := TAtlasFrameDock.Create('AtlasMemoryTimeline', Caption, TAtlasDebugMemoryFrame, FrameCreated);
+  end;
+end;
 
 class function TAtlasIdeDebugMemoryWindow.Show: TAtlasDebugMemoryFrame;
 begin
-  EnsureHost;
-  Host.Present;
+  Prepare;
+  Dock.Show;
   Result := ExistingFrame;
 end;
 
 class function TAtlasIdeDebugMemoryWindow.ExistingFrame: TAtlasDebugMemoryFrame;
 begin
   Result := nil;
-  if (Host <> nil) and (Host.Frame is TAtlasDebugMemoryFrame) then
+  if Dock <> nil then
   begin
-    Result := TAtlasDebugMemoryFrame(Host.Frame);
+    Result := TAtlasDebugMemoryFrame(Dock.Frame);
   end;
 end;
 
 class function TAtlasIdeDebugMemoryWindow.Visible: Boolean;
 begin
-  // Angedockt in verstecktem Gastgeber zählt nicht als sichtbar.
-  Result := TAtlasIdeDockWindow.IsShown(Host);
+  Result := TAtlasFrameDock.IsShown(Dock);
 end;
 
 class procedure TAtlasIdeDebugMemoryWindow.Hide;
 begin
-  TAtlasIdeDockWindow.HideIfAny(Host);
+  TAtlasFrameDock.HideIfAny(Dock);
 end;
 
 class procedure TAtlasIdeDebugMemoryWindow.DockTo(ASide: TAtlasActivitySide);
 begin
-  TAtlasIdeDockWindow.DockToSide(Host, ASide);
+  TAtlasFrameDock.DockIfAny(Dock, ASide);
 end;
 
 class procedure TAtlasIdeDebugMemoryWindow.ApplyTheme;
-var
-  mFrame: TAtlasDebugMemoryFrame;
 begin
-  mFrame := ExistingFrame;
-  if mFrame <> nil then
-  begin
-    Theme(mFrame);
-  end;
-  TAtlasIdeDockWindow.UpdateIcon(Host);
-end;
-
-class procedure TAtlasIdeDebugMemoryWindow.Prepare;
-begin
-  EnsureHost;
+  TAtlasFrameDock.ThemeIfAny(Dock);
 end;
 
 class procedure TAtlasIdeDebugMemoryWindow.Release;
 begin
   OnFrame := nil;
   // Meldet ab und gibt die Form nur frei, wenn die IDE sie nicht schon zerstört hat.
-  FreeAndNil(Host);
+  FreeAndNil(Dock);
 end;
 
 end.

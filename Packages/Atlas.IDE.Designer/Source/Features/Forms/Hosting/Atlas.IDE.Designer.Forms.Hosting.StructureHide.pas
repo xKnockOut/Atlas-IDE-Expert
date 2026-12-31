@@ -50,6 +50,7 @@ uses
   Vcl.ActnList,
   Vcl.Controls,
   ToolsAPI,
+  Atlas.ToolsApi.Commands.IdeActions,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Designer.Forms.Contract.Structure,
   Atlas.IDE.Designer.Forms.Hosting.ViewTexts,
@@ -58,25 +59,6 @@ uses
 
 const
   cHideAction = 'ToggleNonVisualComponentVisibilityCommand';
-
-function FindHideAction: TContainedAction;
-var
-  mServices: INTAServices;
-  mIndex: Integer;
-begin
-  Result := nil;
-  if not Supports(BorlandIDEServices, INTAServices, mServices) or (mServices.ActionList = nil) then
-  begin
-    Exit;
-  end;
-  for mIndex := 0 to mServices.ActionList.ActionCount - 1 do
-  begin
-    if SameText(mServices.ActionList.Actions[mIndex].Name, cHideAction) then
-    begin
-      Exit(mServices.ActionList.Actions[mIndex]);
-    end;
-  end;
-end;
 
 { TAtlasIdeStructureHide }
 
@@ -127,7 +109,7 @@ begin
     Exit;
   end;
   FPending := False;
-  mAction := FindHideAction;
+  mAction := TAtlasIdeActions.Find(cHideAction);
   if not (mAction is TCustomAction) then
   begin
     if FWanted then

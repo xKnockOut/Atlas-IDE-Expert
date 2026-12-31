@@ -193,7 +193,7 @@ end;
 
 class function TAtlasBreakpointRules.Key(const AFileName: string; ALine: Integer): string;
 begin
-  Result := TPathKeys.KeyOf(AFileName) + '|' + IntToStr(ALine);
+  Result := TPathKeys.LineKey(AFileName, ALine);
 end;
 
 class function TAtlasBreakpointRules.IndexOf(const ARules: TAtlasBreakpointRuleList; const AFileName: string;

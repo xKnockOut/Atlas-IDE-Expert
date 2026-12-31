@@ -12,16 +12,20 @@ interface
 
 uses
   System.Types,
-  Vcl.Graphics,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Editor.Elements,
+  Atlas.ToolsApi.Editor.Contract.GutterLayer,
   Atlas.ToolsApi.Editor.GutterMarks;
 
 type
   /// <summary>Zeichnet den Haken an Zeilen, deren Regel einen Aufrufer nennt.</summary>
   TAtlasIdeBreakpointRulesGutter = class(TAtlasGutterLayer)
+  protected
+    /// <inheritdoc/>
+    procedure PaintMark(const ACanvas: IAtlasGutterCanvas; const AIcon: TRect; const AColors: TAtlasColors;
+      ABack: TAtlasColor); override;
   public
     /// <inheritdoc/>
     function Feature: TAtlasFeature; override;
@@ -36,9 +40,6 @@ type
     /// <inheritdoc/>
     function MarkAt(const AFileName: string; ALine: Integer; const ALineText: string;
       AHasText: Boolean): Boolean; override;
-    /// <inheritdoc/>
-    procedure PaintIcon(ACanvas: TCanvas; const AIcon: TRect; const AColors: TAtlasColors;
-      ABack: TAtlasColor); override;
     /// <inheritdoc/>
     function TipText(const AFileName: string; ALine: Integer; out ATitle, AText: string): Boolean; override;
   end;
@@ -91,8 +92,8 @@ begin
   Result := TAtlasIdeBreakpointRules.RuleAt(AFileName, ALine, mRule) and mRule.HasCaller;
 end;
 
-procedure TAtlasIdeBreakpointRulesGutter.PaintIcon(ACanvas: TCanvas; const AIcon: TRect; const AColors: TAtlasColors;
-  ABack: TAtlasColor);
+procedure TAtlasIdeBreakpointRulesGutter.PaintMark(const ACanvas: IAtlasGutterCanvas; const AIcon: TRect;
+  const AColors: TAtlasColors; ABack: TAtlasColor);
 var
   mLeft, mBottom, mRight, mHead: Integer;
 begin
@@ -101,13 +102,10 @@ begin
   mBottom := AIcon.Top + (AIcon.Height * cBottomQuarters) div cQuarters;
   mRight := AIcon.Right - 1;
   mHead := AIcon.Height div cQuarters;
-  ACanvas.Pen.Color := TColor(AColors.Accent);
-  ACanvas.Pen.Width := 1;
-  ACanvas.Brush.Style := bsSolid;
-  ACanvas.Brush.Color := TColor(AColors.Accent);
-  ACanvas.Polyline([Point(mLeft, AIcon.Top), Point(mLeft, mBottom), Point(mRight - mHead, mBottom)]);
-  ACanvas.Polygon([Point(mRight - mHead, mBottom - mHead), Point(mRight, mBottom),
-    Point(mRight - mHead, mBottom + mHead)]);
+  ACanvas.Lines(TArray<TPoint>.Create(TPoint.Create(mLeft, AIcon.Top), TPoint.Create(mLeft, mBottom),
+    TPoint.Create(mRight - mHead, mBottom)), AColors.Accent);
+  ACanvas.Area(TArray<TPoint>.Create(TPoint.Create(mRight - mHead, mBottom - mHead), TPoint.Create(mRight, mBottom),
+    TPoint.Create(mRight - mHead, mBottom + mHead)), AColors.Accent, AColors.Accent);
 end;
 
 function TAtlasIdeBreakpointRulesGutter.TipText(const AFileName: string; ALine: Integer;

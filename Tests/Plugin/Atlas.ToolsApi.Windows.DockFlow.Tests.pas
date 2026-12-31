@@ -23,9 +23,6 @@ type
     /// <summary>Release beendet den Ablauf auch ohne Fenster; ohne beides geschieht nichts.</summary>
     [Test]
     procedure ReleaseClosesSession;
-    /// <summary>Ohne Fenster lässt ApplyTheme alles, wie es ist.</summary>
-    [Test]
-    procedure ThemeNeedsNoWindow;
   end;
 
 implementation
@@ -61,15 +58,6 @@ begin
   Assert.AreEqual(0, mSession.Closed);
   TAtlasDockFlow.Release(mRef, mDock);
   Assert.AreEqual(1, mSession.Closed);
-end;
-
-procedure TAtlasDockFlowTests.ThemeNeedsNoWindow;
-var
-  mDock: TAtlasFrameDock;
-begin
-  mDock := nil;
-  TAtlasDockFlow.ApplyTheme(mDock);
-  Assert.IsTrue(mDock = nil);
 end;
 
 initialization

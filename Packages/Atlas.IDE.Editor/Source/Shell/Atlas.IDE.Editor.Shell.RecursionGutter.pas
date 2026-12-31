@@ -25,7 +25,6 @@ uses
   System.SysUtils,
   System.Types,
   System.JSON,
-  Vcl.Graphics,
   Vcl.ExtCtrls,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Style.Color,
@@ -33,6 +32,7 @@ uses
   Atlas.Plugin.Editor.Elements,
   Atlas.IDE.Editor.Gutter.Hosting.RecursionMarks,
   Atlas.Plugin.Lsp.Session,
+  Atlas.ToolsApi.Editor.Contract.GutterLayer,
   Atlas.ToolsApi.Editor.GutterMarks,
   Atlas.ToolsApi.EditorLines.Lens;
 
@@ -71,6 +71,10 @@ type
     procedure Clear;
     /// <summary>Rekursive Aufrufe in der Zeile ALine von AFileName; leer für andere Dateien.</summary>
     function CallsAt(const AFileName: string; ALine: Integer): TArray<TAtlasRecursionCall>;
+  protected
+    /// <inheritdoc/>
+    procedure PaintMark(const ACanvas: IAtlasGutterCanvas; const AIcon: TRect; const AColors: TAtlasColors;
+      ABack: TAtlasColor); override;
   public
     /// <summary>ASession für den Textstand, ARun für den Befehl im Hintergrund.</summary>
     constructor Create(const ASession: TAtlasRecursionSessionFunc; const ARun: TAtlasLensCommandProc);
@@ -82,8 +86,6 @@ type
     function HasMarks(const AFileName: string): Boolean; override;
     function MarkAt(const AFileName: string; ALine: Integer; const ALineText: string;
       AHasText: Boolean): Boolean; override;
-    procedure PaintIcon(ACanvas: TCanvas; const AIcon: TRect; const AColors: TAtlasColors;
-      ABack: TAtlasColor); override;
     function TipText(const AFileName: string; ALine: Integer; out ATitle, AText: string): Boolean; override;
     function TipLinks(const AFileName: string; ALine: Integer): TArray<string>; override;
     procedure OpenLink(const AFileName: string; ALine, AIndex: Integer); override;
@@ -174,34 +176,31 @@ begin
   end;
 end;
 
-procedure TAtlasIdeRecursionGutter.PaintIcon(ACanvas: TCanvas; const AIcon: TRect; const AColors: TAtlasColors;
-  ABack: TAtlasColor);
+procedure TAtlasIdeRecursionGutter.PaintMark(const ACanvas: IAtlasGutterCanvas; const AIcon: TRect;
+  const AColors: TAtlasColors; ABack: TAtlasColor);
 const
   cArrowTone = 0.9;
   cPenDivisor = 8;
   cThirds = 3;
 var
-  mSize, mLeft, mTop, mHead: Integer;
+  mSize, mLeft, mTop, mHead, mTip: Integer;
   mBox: TRect;
+  mColor: TAtlasColor;
 begin
   // Kreispfeil (↻): Dreiviertelbogen im Uhrzeigersinn, Spitze oben rechts, in der Warnfarbe.
   mSize := Min(AIcon.Width, AIcon.Height);
   mLeft := AIcon.Left + (AIcon.Width - mSize) div 2;
   mTop := AIcon.Top + (AIcon.Height - mSize) div 2;
   mBox := TRect.Create(mLeft + 1, mTop + 1, mLeft + mSize - 1, mTop + mSize - 1);
-  ACanvas.Brush.Style := bsClear;
-  ACanvas.Pen.Color := TColor(TAtlasColorMath.Mix(AColors.Warn, ABack, cArrowTone));
-  ACanvas.Pen.Width := Max(1, mSize div cPenDivisor);
-  // Arc läuft gegen den Uhrzeigersinn vom Start- zum Endpunkt: von oben rechts über links bis oben.
-  ACanvas.Arc(mBox.Left, mBox.Top, mBox.Right, mBox.Bottom, mBox.Right, mBox.Top + mBox.Height div cThirds,
-    mBox.Left + mBox.Width div 2, mBox.Top);
+  mColor := TAtlasColorMath.Mix(AColors.Warn, ABack, cArrowTone);
+  mTip := mBox.Top + mBox.Height div cThirds;
+  // Gegen den Uhrzeigersinn: von oben rechts über links bis oben.
+  ACanvas.Curve(mBox, TPoint.Create(mBox.Right, mTip), TPoint.Create(mBox.Left + mBox.Width div 2, mBox.Top), mColor,
+    Max(1, mSize div cPenDivisor));
   mHead := Max(2, mSize div cThirds);
-  ACanvas.Pen.Width := 1;
-  ACanvas.Brush.Style := bsSolid;
-  ACanvas.Brush.Color := ACanvas.Pen.Color;
-  ACanvas.Polygon([Point(mBox.Right, mBox.Top + mBox.Height div cThirds + 1),
-    Point(mBox.Right - mHead, mBox.Top + mBox.Height div cThirds - mHead div 2),
-    Point(mBox.Right + 1, mBox.Top + mBox.Height div cThirds - mHead)]);
+  ACanvas.Area(TArray<TPoint>.Create(TPoint.Create(mBox.Right, mTip + 1),
+    TPoint.Create(mBox.Right - mHead, mTip - mHead div 2), TPoint.Create(mBox.Right + 1, mTip - mHead)), mColor,
+    mColor);
 end;
 
 function TAtlasIdeRecursionGutter.TipText(const AFileName: string; ALine: Integer;

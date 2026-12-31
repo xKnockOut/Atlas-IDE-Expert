@@ -212,7 +212,7 @@ end;
 
 class function TAtlasIdeElements.KeyOf(const AFileName: string; ALine: Integer): string;
 begin
-  Result := TPathKeys.KeyOf(AFileName) + '|' + IntToStr(ALine);
+  Result := TPathKeys.LineKey(AFileName, ALine);
 end;
 
 function TAtlasIdeElements.Index: TAtlasHiddenIndex;

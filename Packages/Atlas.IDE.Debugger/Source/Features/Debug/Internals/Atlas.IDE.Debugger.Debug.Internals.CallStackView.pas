@@ -310,7 +310,7 @@ begin
   Result := '';
   if mIndex >= 0 then
   begin
-    Result := TPathKeys.KeyOf(Entries[mIndex].Frame.FileName) + ':' + IntToStr(Entries[mIndex].Frame.Line);
+    Result := TPathKeys.LineKey(Entries[mIndex].Frame.FileName, Entries[mIndex].Frame.Line);
   end;
 end;
 

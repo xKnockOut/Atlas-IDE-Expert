@@ -13,15 +13,15 @@ interface
 
 uses
   System.Types,
-  Vcl.Graphics,
   Atlas.Plugin.Style.Color,
-  Atlas.Plugin.Style.Palette;
+  Atlas.Plugin.Style.Palette,
+  Atlas.ToolsApi.Editor.Contract.GutterLayer;
 
 type
   TAtlasNotesGutterPainter = class
   public
     /// <summary>Symbol im Feld AIcon.</summary>
-    class procedure PaintIcon(ACanvas: TCanvas; const AIcon: TRect; const AColors: TAtlasColors;
+    class procedure PaintIcon(const ACanvas: IAtlasGutterCanvas; const AIcon: TRect; const AColors: TAtlasColors;
       ABack: TAtlasColor); static;
   end;
 
@@ -40,29 +40,28 @@ const
 
 { TAtlasNotesGutterPainter }
 
-class procedure TAtlasNotesGutterPainter.PaintIcon(ACanvas: TCanvas; const AIcon: TRect; const AColors: TAtlasColors;
-  ABack: TAtlasColor);
+class procedure TAtlasNotesGutterPainter.PaintIcon(const ACanvas: IAtlasGutterCanvas; const AIcon: TRect;
+  const AColors: TAtlasColors; ABack: TAtlasColor);
 var
-  mFold, mStep, Y: Integer;
+  mFold, mStep, mLineTop: Integer;
+  mLine: TAtlasColor;
 begin
   // Notizblatt mit umgeknickter Ecke und zwei Textzeilen, im Akzent.
   mFold := Max(2, AIcon.Width div cFoldShareOf);
-  ACanvas.Brush.Style := bsSolid;
-  ACanvas.Brush.Color := TColor(TAtlasColorMath.Mix(AColors.Accent, ABack, cSheetFillMix));
-  ACanvas.Pen.Color := TColor(TAtlasColorMath.Mix(AColors.Accent, ABack, cSheetLineMix));
-  ACanvas.Pen.Width := 1;
-  ACanvas.Polygon([Point(AIcon.Left, AIcon.Top), Point(AIcon.Right - mFold, AIcon.Top),
-    Point(AIcon.Right, AIcon.Top + mFold), Point(AIcon.Right, AIcon.Bottom), Point(AIcon.Left, AIcon.Bottom)]);
-  ACanvas.MoveTo(AIcon.Right - mFold, AIcon.Top);
-  ACanvas.LineTo(AIcon.Right - mFold, AIcon.Top + mFold);
-  ACanvas.LineTo(AIcon.Right, AIcon.Top + mFold);
+  mLine := TAtlasColorMath.Mix(AColors.Accent, ABack, cSheetLineMix);
+  ACanvas.Area(TArray<TPoint>.Create(TPoint.Create(AIcon.Left, AIcon.Top),
+    TPoint.Create(AIcon.Right - mFold, AIcon.Top), TPoint.Create(AIcon.Right, AIcon.Top + mFold),
+    TPoint.Create(AIcon.Right, AIcon.Bottom), TPoint.Create(AIcon.Left, AIcon.Bottom)),
+    TAtlasColorMath.Mix(AColors.Accent, ABack, cSheetFillMix), mLine);
+  ACanvas.Lines(TArray<TPoint>.Create(TPoint.Create(AIcon.Right - mFold, AIcon.Top),
+    TPoint.Create(AIcon.Right - mFold, AIcon.Top + mFold), TPoint.Create(AIcon.Right, AIcon.Top + mFold)), mLine);
   mStep := Max(2, AIcon.Height div cLineStepShareOf);
-  Y := AIcon.Top + mFold + mStep - 1;
-  while Y < AIcon.Bottom - 1 do
+  mLineTop := AIcon.Top + mFold + mStep - 1;
+  while mLineTop < AIcon.Bottom - 1 do
   begin
-    ACanvas.MoveTo(AIcon.Left + 2, Y);
-    ACanvas.LineTo(AIcon.Right - 1, Y);
-    Inc(Y, mStep);
+    ACanvas.Lines(TArray<TPoint>.Create(TPoint.Create(AIcon.Left + 2, mLineTop),
+      TPoint.Create(AIcon.Right - 1, mLineTop)), mLine);
+    Inc(mLineTop, mStep);
   end;
 end;
 

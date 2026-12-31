@@ -13,12 +13,20 @@ uses
   System.SysUtils,
   Atlas.Text.MapFile;
 
+{$SCOPEDENUMS ON}
+
 type
+  /// <summary>Art des Programms nach dem Subsystem im optionalen Kopf; Other für alles außer Fenster und
+  /// Konsole.</summary>
+  TPeSubsystem = (Other, Gui, Console);
+
   TPeImage = record
     Valid: Boolean;
     /// <summary>PE32+ (64 Bit).</summary>
     Is64: Boolean;
     ImageBase: UInt64;
+    /// <summary>Fenster- oder Konsolenprogramm.</summary>
+    Subsystem: TPeSubsystem;
     /// <summary>Einsprungpunkt relativ zur Modulbasis; 0 ohne.</summary>
     EntryPoint: UInt64;
     /// <summary>Zeitstempel des Linkers (Sekunden seit 1970).</summary>
@@ -30,10 +38,8 @@ type
     class function Read(const ABytes: TBytes): TPeImage; static;
   end;
 
-{$SCOPEDENUMS ON}
   /// <summary>Ergebnis des Vergleichs von Map-Datei und EXE.</summary>
   TMapImageMatch = (Unknown, Matches, EntryPointDiffers, CodeSizeDiffers);
-{$SCOPEDENUMS OFF}
 
   TMapImageCheck = class
   public
@@ -59,6 +65,10 @@ const
   cEntryPointField = 16;
   cImageBase32Field = 28;
   cImageBase64Field = 24;
+  // Dieselbe Stelle in PE32 und PE32+.
+  cSubsystemField = 68;
+  cSubsystemGui = 2;
+  cSubsystemConsole = 3;
   // Abschnittstabelle: je Eintrag 40 Bytes.
   cSectionSize = 40;
   cSectionNameSize = 8;
@@ -151,6 +161,19 @@ begin
   end;
 end;
 
+function SubsystemOf(ANumber: UInt64): TPeSubsystem;
+begin
+  Result := TPeSubsystem.Other;
+  if ANumber = cSubsystemGui then
+  begin
+    Result := TPeSubsystem.Gui;
+  end
+  else if ANumber = cSubsystemConsole then
+  begin
+    Result := TPeSubsystem.Console;
+  end;
+end;
+
 { TPeImage }
 
 class function TPeImage.Read(const ABytes: TBytes): TPeImage;
@@ -184,6 +207,7 @@ begin
   begin
     Result.ImageBase := NumberAt(ABytes, mOptional + cImageBase32Field, SizeOf(Cardinal));
   end;
+  Result.Subsystem := SubsystemOf(NumberAt(ABytes, mOptional + cSubsystemField, SizeOf(Word)));
   ReadCodeSection(ABytes, mSections, mCount, Result);
 end;
 

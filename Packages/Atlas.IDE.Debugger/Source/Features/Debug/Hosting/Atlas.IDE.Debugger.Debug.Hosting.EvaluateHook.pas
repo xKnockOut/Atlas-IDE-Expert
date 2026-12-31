@@ -45,53 +45,14 @@ implementation
 
 uses
   Winapi.Windows,
-  Vcl.ActnList,
   Vcl.Menus,
-  ToolsAPI,
+  Atlas.ToolsApi.Commands.IdeActions,
   Atlas.Plugin.Diagnostics.Guard;
 
 const
   // Name der IDE-Aktion „Auswerten/Ändern“ je Delphi-Version; ungeprüft, siehe Handtest AW15.
   cEvaluateActionNames: array[0..2] of string = ('RunEvaluateModifyCommand', 'RunEvaluateCommand',
     'DebugEvaluateCommand');
-
-/// <summary>Erste Aktion in AServices, für die AMatch zutrifft; nil ohne.</summary>
-function FirstAction(const AServices: INTAServices; const AMatch: TFunc<TContainedAction, Boolean>):
-  TContainedAction;
-var
-  mIndex: Integer;
-begin
-  Result := nil;
-  mIndex := 0;
-  while (Result = nil) and (mIndex < AServices.ActionList.ActionCount) do
-  begin
-    if AMatch(AServices.ActionList.Actions[mIndex]) then
-    begin
-      Result := AServices.ActionList.Actions[mIndex];
-    end;
-    Inc(mIndex);
-  end;
-end;
-
-/// <summary>Bedingung: Aktion heißt AName.</summary>
-function NamedAs(const AName: string): TFunc<TContainedAction, Boolean>;
-begin
-  Result :=
-    function(AAction: TContainedAction): Boolean
-    begin
-      Result := SameText(AAction.Name, AName);
-    end;
-end;
-
-/// <summary>Bedingung: Aktion mit Strg+F7.</summary>
-function WithCtrlF7: TFunc<TContainedAction, Boolean>;
-begin
-  Result :=
-    function(AAction: TContainedAction): Boolean
-    begin
-      Result := (AAction is TCustomAction) and (TCustomAction(AAction).ShortCut = ShortCut(VK_F7, [ssCtrl]));
-    end;
-end;
 
 { TAtlasIdeEvaluateHook }
 
@@ -138,25 +99,20 @@ end;
 
 class function TAtlasIdeEvaluateHook.FindEvaluateAction: TContainedAction;
 var
-  mServices: INTAServices;
   mName: string;
 begin
   Result := nil;
-  if not Supports(BorlandIDEServices, INTAServices, mServices) or (mServices.ActionList = nil) then
-  begin
-    Exit;
-  end;
   for mName in cEvaluateActionNames do
   begin
     if Result = nil then
     begin
-      Result := FirstAction(mServices, NamedAs(mName));
+      Result := TAtlasIdeActions.Find(mName);
     end;
   end;
   // Ersatz: die Aktion mit Strg+F7.
   if Result = nil then
   begin
-    Result := FirstAction(mServices, WithCtrlF7());
+    Result := TAtlasIdeActions.Find('', ShortCut(VK_F7, [ssCtrl]));
   end;
 end;
 

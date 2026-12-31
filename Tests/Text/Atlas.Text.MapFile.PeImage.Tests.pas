@@ -18,6 +18,8 @@ type
     [Test]
     procedure ReadsPe32Plus;
     [Test]
+    procedure ReadsSubsystem;
+    [Test]
     procedure RejectsOtherBytes;
     [Test]
     procedure MapMatchesByEntryPoint;
@@ -135,6 +137,26 @@ begin
   Assert.AreEqual<UInt64>($140000000, mImage.ImageBase);
   Assert.AreEqual<UInt64>($2000, mImage.EntryPoint);
   Assert.AreEqual<UInt64>($5000, mImage.CodeSize);
+end;
+
+procedure TPeImageTests.ReadsSubsystem;
+
+  function SubsystemOf(AIs64: Boolean; ANumber: Integer): TPeSubsystem;
+  var
+    mBytes: TBytes;
+  begin
+    mBytes := Image(AIs64, $1180, $A000);
+    Put(mBytes, cHeaderAt + 24 + 68, ANumber, 2);
+    Result := TPeImage.Read(mBytes).Subsystem;
+  end;
+
+begin
+  Assert.IsTrue(SubsystemOf(False, 2) = TPeSubsystem.Gui, 'Win32, Fenster');
+  Assert.IsTrue(SubsystemOf(True, 2) = TPeSubsystem.Gui, 'Win64, Fenster');
+  Assert.IsTrue(SubsystemOf(False, 3) = TPeSubsystem.Console, 'Win32, Konsole');
+  Assert.IsTrue(SubsystemOf(True, 3) = TPeSubsystem.Console, 'Win64, Konsole');
+  Assert.IsTrue(SubsystemOf(True, 10) = TPeSubsystem.Other, 'EFI');
+  Assert.IsTrue(TPeImage.Read(nil).Subsystem = TPeSubsystem.Other, 'keine PE-Datei');
 end;
 
 procedure TPeImageTests.RejectsOtherBytes;
