@@ -6,7 +6,7 @@ interface
 
 uses
   Atlas.Plugin.Build.Contract,
-  Atlas.Plugin.Build.Matrix,
+  Atlas.IDE.Build.Framework.MatrixRows.Matrix,
   Atlas.IDE.Build.Matrix.Contract;
 
 {$SCOPEDENUMS ON}

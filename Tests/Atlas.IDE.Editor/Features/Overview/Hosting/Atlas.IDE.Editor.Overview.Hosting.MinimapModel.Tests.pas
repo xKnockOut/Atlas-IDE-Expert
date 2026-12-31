@@ -69,7 +69,7 @@ uses
   Atlas.Plugin.Settings.TestSupport,
   Atlas.Plugin.Style.Syntax,
   Atlas.Plugin.Outline.Model,
-  Atlas.Plugin.Editor.Overview,
+  Atlas.IDE.Editor.Overview.Hosting.Layout,
   Atlas.IDE.Editor.Overview.Hosting.MinimapModel;
 
 function Node(const AName: string; AKind: Integer; ACategory: TAtlasOutlineCategory;

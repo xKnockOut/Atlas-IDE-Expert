@@ -48,7 +48,7 @@ uses
   System.Generics.Collections,
   System.SysUtils,
   System.JSON,
-  Atlas.Plugin.Settings.DataBreakClasses;
+  Atlas.IDE.Debugger.Framework.SettingLists.DataBreakClasses;
 
 const
   /// <summary>Klassen der Vorgabe von debug.dataBreaks.classes.</summary>

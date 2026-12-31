@@ -116,6 +116,8 @@ type
     cSlowMs = 500;
     /// <summary>Status-Befehl des Servers (#28); liefert u. a. "units".</summary>
     cStatusCommand = 'atlas.server.status';
+    /// <summary>Befehl des Servers, der den Index neu aufbaut.</summary>
+    cRebuildIndexCommand = 'atlas.server.rebuildIndex';
     /// <summary>Abstand der Abfrage im Hintergrund (Antwortzeit, Units).</summary>
     cPollMs = 5000;
   public

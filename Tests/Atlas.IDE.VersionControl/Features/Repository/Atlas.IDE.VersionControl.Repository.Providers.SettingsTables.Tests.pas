@@ -56,7 +56,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Projects.VersionControl,
+  Atlas.IDE.VersionControl.Framework.Projects.Mappings,
   Atlas.IDE.VersionControl.Repository.Providers.SettingsTables;
 
 const

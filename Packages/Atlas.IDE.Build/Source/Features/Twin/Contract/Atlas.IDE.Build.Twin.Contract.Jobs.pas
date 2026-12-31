@@ -5,8 +5,8 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Build.Contract.Matrix,
-  Atlas.Plugin.Build.Contract.Twin,
+  Atlas.IDE.Build.Framework.MatrixRows.Contract,
+  Atlas.IDE.Build.Twin.Contract.Run,
   Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.Build.Twin.Contract;
 

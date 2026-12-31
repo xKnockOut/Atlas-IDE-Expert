@@ -105,7 +105,7 @@ uses
   System.Math,
   Vcl.Graphics,
   Atlas.Plugin.Style.Palette,
-  Atlas.Plugin.Completion.Ranking,
+  Atlas.IDE.Editor.Framework.CompletionList.Ranking,
   Atlas.Plugin.Completion.Favorites,
   Atlas.Plugin.Diagnostics.Timing,
   Atlas.Vcl.Popup.Draw,

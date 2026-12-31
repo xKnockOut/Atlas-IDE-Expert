@@ -9,7 +9,7 @@ uses
   System.SysUtils,
   DUnitX.TestFramework,
   Atlas.Plugin.Build.Contract,
-  Atlas.Plugin.Build.Contract.Report;
+  Atlas.IDE.Build.Framework.BuildReport.Contract;
 
 type
   [TestFixture]

@@ -13,7 +13,7 @@ interface
 uses
   System.SysUtils,
   System.Generics.Collections,
-  Atlas.Plugin.LocalHistory.Contract;
+  Atlas.IDE.VersionControl.LocalHistory.Contract.Store;
 
 type
   /// <summary>Zuhörer und Protokoll eines Aufzeichners. Look und Deliver ruft die Warteschlange (oder ein Test im

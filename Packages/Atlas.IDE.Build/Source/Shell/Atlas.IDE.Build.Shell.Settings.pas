@@ -147,7 +147,7 @@ uses
   System.Math,
   System.SysUtils,
   Atlas.Text.Csv,
-  Atlas.Plugin.Build.SlowBuild;
+  Atlas.IDE.Build.Framework.BuildReport.Assessment;
 
 { TAtlasBuildShellSettings }
 

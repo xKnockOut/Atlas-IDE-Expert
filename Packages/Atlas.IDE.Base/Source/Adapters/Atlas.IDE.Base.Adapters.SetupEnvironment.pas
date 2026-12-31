@@ -1,7 +1,7 @@
 ﻿/// <summary>Zustand und Knöpfe der Einrichtung in der IDE: IAtlasSetupEnvironment über Open Tools API und
 /// VCL.</summary>
 /// <remarks>
-/// Zustand und Knöpfe der Einrichtung (#625) in der IDE (IAtlasSetupEnvironment aus Atlas.Plugin.Setup.Contract):
+/// Zustand und Knöpfe der Einrichtung (#625) in der IDE (IAtlasSetupEnvironment aus Atlas.IDE.Base.Framework.Setup.Contract):
 /// Snapshot sammelt im Hauptthread Pfad und Phase des Servers, Version der IDE, Plattform und Projekte der Gruppe,
 /// Error Insight, Atlas-Probleme und die Belegung der Atlas-Tasten; die Knöpfe wählen und speichern den
 /// Server-Pfad, starten den Server, bauen den Index neu auf, schalten Error Insight, öffnen die Tastenkonflikte und
@@ -18,8 +18,8 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.Status.Lines,
-  Atlas.Plugin.Setup.Checklist,
-  Atlas.Plugin.Setup.Contract;
+  Atlas.IDE.Base.Framework.Setup.Checklist,
+  Atlas.IDE.Base.Framework.Setup.Contract;
 
 type
   /// <summary>Wird gerade indexiert? APercent: Fortschritt, -1 unbekannt.</summary>
@@ -119,7 +119,7 @@ uses
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Processes.LoadedModules,
-  Atlas.Plugin.Setup.Extensions,
+  Atlas.IDE.Base.Framework.Setup.Extensions,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.Plugin.Settings.Access;
 
@@ -318,7 +318,7 @@ end;
 function TAtlasIdeSetupEnvironment.RebuildIndex: Boolean;
 begin
   // Abschicken genügt (#874): Auf die Antwort zu warten hielte die IDE an, solange der Server indexiert.
-  Result := Assigned(FHooks.ServerCommand) and FHooks.ServerCommand(TAtlasSetupChecklist.cRebuildCommand);
+  Result := Assigned(FHooks.ServerCommand) and FHooks.ServerCommand(TAtlasStatusLines.cRebuildIndexCommand);
 end;
 
 function TAtlasIdeSetupEnvironment.SetErrorInsight(AEnabled: Boolean): Boolean;

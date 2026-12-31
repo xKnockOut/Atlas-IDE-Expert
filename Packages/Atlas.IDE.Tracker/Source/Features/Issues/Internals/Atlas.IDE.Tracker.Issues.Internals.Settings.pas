@@ -382,7 +382,7 @@ uses
   System.Math,
   System.SysUtils,
   Atlas.Plugin.CiBuild.Contract,
-  Atlas.Plugin.Settings.IssueNotify,
+  Atlas.IDE.Tracker.Framework.Notify.Names,
   Atlas.IDE.Tracker.Issues.Contract.Settings;
 
 const

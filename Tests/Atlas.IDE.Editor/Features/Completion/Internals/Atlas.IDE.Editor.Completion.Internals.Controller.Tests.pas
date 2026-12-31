@@ -90,7 +90,7 @@ uses
   Atlas.IDE.Editor.Completion.Contract,
   Atlas.Plugin.Completion.Matching,
   Atlas.IDE.Editor.Completion.Internals.Controller,
-  Atlas.Plugin.Completion.Ranking,
+  Atlas.IDE.Editor.Framework.CompletionList.Ranking,
   Atlas.IDE.Editor.Completion.Providers.Composite,
   Atlas.Tests.FixedCompletion,
   Atlas.Plugin.Diagnostics.Timing,

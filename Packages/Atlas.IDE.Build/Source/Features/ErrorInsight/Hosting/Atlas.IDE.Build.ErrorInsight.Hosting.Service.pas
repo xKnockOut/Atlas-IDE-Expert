@@ -4,7 +4,7 @@
 /// Vergleich der Error Insight mit dem Compiler (#567) in der IDE:
 /// - Evaluate (über den Hörer auf beendete Compilerläufe): Endet ein Lauf ohne Fehler (Build des Benutzers oder
 ///   Hintergrundprüfung nach dem Speichern, #548), liest Atlas die Fehler der Error Insight in den offenen Dateien des
-///   Projekts (Dienst Read) und vergleicht sie mit den Meldungen des Compilers (Atlas.Plugin.Build.ErrorInsightCheck).
+///   Projekts (Dienst Read) und vergleicht sie mit den Meldungen des Compilers (Atlas.IDE.Build.ErrorInsight.Hosting.Check).
 ///   Fehler ohne Gegenstück im Compiler zählt das Statusfeld „Error Insight: 4 unbestätigt“; ein Klick öffnet die
 ///   Liste. Endet der Lauf mit Fehlern, urteilt Atlas nicht, und das Feld verschwindet.
 /// - Das Angebot, die eingebaute Error Insight abzuschalten (einmal, mit Begründung): Gibt es zum ersten Mal
@@ -20,7 +20,7 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.Build.Contract,
-  Atlas.Plugin.Build.Contract.Insight,
+  Atlas.IDE.Build.ErrorInsight.Contract.Verdict,
   Atlas.IDE.Build.ErrorInsight.Contract;
 
 type
@@ -64,7 +64,7 @@ type
 implementation
 
 uses
-  Atlas.Plugin.Build.ErrorInsightCheck,
+  Atlas.IDE.Build.ErrorInsight.Hosting.Check,
   Atlas.IDE.Build.ErrorInsight.Hosting.Dialog,
   Atlas.IDE.Build.ErrorInsight.Hosting.Texts;
 

@@ -47,7 +47,7 @@ uses
   Atlas.IDE.Editor.Core.SelectionSteps,
   Atlas.Plugin.Completion.SnippetFormat,
   Atlas.Plugin.Completion.Snippets,
-  Atlas.Plugin.Completion.SlashTrigger;
+  Atlas.IDE.Editor.Framework.Typing.SlashTrigger;
 
 function Chain: TArray<TLspRange>;
 begin

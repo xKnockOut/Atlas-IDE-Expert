@@ -96,7 +96,7 @@ uses
   Vcl.Controls,
   Vcl.Graphics,
   Atlas.Plugin.Localization.Strings,
-  Atlas.Plugin.Projects.VersionControl,
+  Atlas.IDE.VersionControl.Framework.Projects.Mappings,
   Atlas.Vcl.Controls.ListView,
   Atlas.Vcl.Controls.ListView.Rows,
   Atlas.Vcl.Theme.Service,

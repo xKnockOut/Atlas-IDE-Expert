@@ -52,7 +52,7 @@ uses
   Atlas.IDE.VersionControl.Branching.Hosting.Dialogs,
   Atlas.IDE.VersionControl.BranchOverview.Hosting.Flow,
   Atlas.IDE.VersionControl.WorkingCopies.Hosting.Flow,
-  Atlas.Plugin.Setup.Checklist,
+  Atlas.Plugin.Status.Lines,
   Atlas.IDE.VersionControl.Shell.Engine,
   Atlas.IDE.VersionControl.Shell.FeatureServices,
   Atlas.IDE.VersionControl.Shell.Commits,
@@ -87,7 +87,7 @@ begin
   Result :=
     function: Boolean
     begin
-      Result := ServerCommand(TAtlasSetupChecklist.cRebuildCommand);
+      Result := ServerCommand(TAtlasStatusLines.cRebuildIndexCommand);
     end;
 end;
 

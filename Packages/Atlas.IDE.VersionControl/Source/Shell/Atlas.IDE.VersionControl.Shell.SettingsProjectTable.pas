@@ -10,7 +10,7 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.Projects.Contract.VersionControl,
-  Atlas.Plugin.Projects.VersionControl,
+  Atlas.IDE.VersionControl.Framework.Projects.Mappings,
   Atlas.IDE.VersionControl.Shell.SettingsPart;
 
 type

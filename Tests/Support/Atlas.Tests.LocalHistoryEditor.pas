@@ -7,7 +7,7 @@ interface
 
 uses
   Atlas.Plugin.Editor.Contract,
-  Atlas.Plugin.LocalHistory.Contract,
+  Atlas.IDE.VersionControl.LocalHistory.Contract.Store,
   Atlas.Plugin.Lsp.Contract.WorkspaceEdits,
   Atlas.Plugin.Undo.Contract,
   Atlas.IDE.VersionControl.LocalHistory.Contract.Restore,

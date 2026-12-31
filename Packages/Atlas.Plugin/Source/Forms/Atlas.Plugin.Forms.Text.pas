@@ -23,15 +23,19 @@ type
     /// <summary>DFM-Text zu ARoot. AMethodName liefert den Namen eines Ereignis-Handlers ('' = unbekannt);
     /// nil: Namen aus den published-Methoden der Wurzel.</summary>
     class function Write(ARoot: TComponent; const AMethodName: TFunc<TMethod, string>): string; static;
+    /// <summary>Hängt der Formulartext AText von einem Vorfahren ab (geerbtes Formular, eingebetteter Frame)? Der
+    /// Stand aus dem Designer kennt nur ganze Komponenten und passt dann nicht an die Stelle der Datei.</summary>
+    class function HasAncestor(const AText: string): Boolean; static;
   end;
 
 implementation
 
-{$IFDEF FPC}
 uses
-  System.TypInfo;
+  {$IFDEF FPC}
+  System.TypInfo,
+  {$ENDIF}
+  System.StrUtils;
 
-{$ENDIF}
 type
   TMethodNamer = class
   private
@@ -118,6 +122,21 @@ begin
     mNamer.Free;
     mText.Free;
     mBinary.Free;
+  end;
+end;
+
+class function TAtlasFormText.HasAncestor(const AText: string): Boolean;
+const
+  cInherited = 'inherited ';
+  cInline = 'inline ';
+var
+  mLine, mStart: string;
+begin
+  Result := False;
+  for mLine in AText.Split([#10]) do
+  begin
+    mStart := mLine.TrimLeft;
+    Result := Result or StartsText(cInherited, mStart) or StartsText(cInline, mStart);
   end;
 end;
 

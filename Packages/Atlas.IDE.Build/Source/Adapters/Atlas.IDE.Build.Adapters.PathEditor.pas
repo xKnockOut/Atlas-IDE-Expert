@@ -11,8 +11,8 @@ interface
 uses
   System.Generics.Collections,
   Atlas.Plugin.Projects.Contract,
-  Atlas.Plugin.Projects.PathCheck,
-  Atlas.Plugin.Projects.PathList.Contract,
+  Atlas.Plugin.Projects.PathMacros,
+  Atlas.IDE.Build.Framework.Paths.Contract,
   Atlas.IDE.Build.PathEditor.Contract;
 
 type
@@ -55,7 +55,7 @@ uses
   System.SysUtils,
   ToolsAPI,
   Atlas.Plugin.Projects.OptionValues,
-  Atlas.Plugin.Projects.PathList,
+  Atlas.IDE.Build.Framework.Paths.List,
   Atlas.ToolsApi.Projects.Context,
   Atlas.ToolsApi.Environment.Registry,
   Atlas.ToolsApi.Files.Service,
@@ -173,7 +173,7 @@ function TAtlasIdePathLists.Expand(const ALevel: TAtlasPathLevel; const AText: s
 var
   mUnknown: string;
 begin
-  AResolved := TAtlasPathCheck.ExpandPath(AText, FFolder, VariableFor(ALevel), mUnknown);
+  AResolved := TAtlasPathExpansion.ExpandPath(AText, FFolder, VariableFor(ALevel), mUnknown);
   Result := mUnknown = '';
 end;
 

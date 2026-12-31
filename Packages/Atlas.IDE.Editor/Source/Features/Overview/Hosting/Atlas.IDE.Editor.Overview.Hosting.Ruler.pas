@@ -32,7 +32,7 @@ interface
 
 uses
   ToolsAPI,
-  Atlas.Plugin.Editor.Overview;
+  Atlas.IDE.Editor.Overview.Hosting.Layout;
 
 type
   TAtlasIdeOverviewRuler = class

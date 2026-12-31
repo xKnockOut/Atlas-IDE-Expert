@@ -56,7 +56,7 @@ uses
   System.IOUtils,
   System.DateUtils,
   Atlas.Tests.TempFolder,
-  Atlas.Plugin.Projects.VcsSettings,
+  Atlas.IDE.VersionControl.Repository.Internals.Settings,
   Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.Tools;
 

@@ -76,10 +76,10 @@ type
 implementation
 
 uses
-  Atlas.Plugin.Settings.EventBreakNames,
-  Atlas.Plugin.Settings.DataBreakClasses,
+  Atlas.IDE.Debugger.Debug.Hosting.EventBreakNames,
+  Atlas.IDE.Debugger.Framework.SettingLists.DataBreakClasses,
   Atlas.Plugin.Settings.Values.Debug,
-  Atlas.Plugin.Settings.FolderList,
+  Atlas.IDE.Debugger.Framework.SettingLists.Folders,
   Atlas.IDE.Debugger.Debug.Contract.EventLog,
   Atlas.IDE.Debugger.Debug.Providers.EventLog,
   Atlas.Plugin.Localization.Strings,

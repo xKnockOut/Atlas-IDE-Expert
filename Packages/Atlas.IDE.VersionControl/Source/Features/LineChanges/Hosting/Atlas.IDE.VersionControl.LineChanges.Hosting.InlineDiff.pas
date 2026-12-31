@@ -18,7 +18,7 @@ uses
   System.Types,
   ToolsAPI.Editor,
   Atlas.Plugin.Editor.LineChanges,
-  Atlas.Plugin.Editor.LineChanges.Words,
+  Atlas.IDE.VersionControl.LineChanges.Hosting.Words,
   Atlas.ToolsApi.Keys.Hook,
   Atlas.IDE.VersionControl.LineChanges.Contract.Watch,
   Atlas.IDE.VersionControl.LineChanges.Hosting.Actions,

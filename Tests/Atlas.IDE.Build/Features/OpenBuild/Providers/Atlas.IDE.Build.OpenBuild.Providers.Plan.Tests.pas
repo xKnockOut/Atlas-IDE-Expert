@@ -28,7 +28,7 @@ type
     [Test]
     procedure CountsRunResult;
     /// <summary>Schlüssel und Projektdateien; Namen und Werte der Einstellungen testet
-    /// Atlas.Plugin.Build.OpenBuildSettings.Tests.</summary>
+    /// Atlas.IDE.Build.Framework.OpenBuild.Options.Tests.</summary>
     [Test]
     procedure KeysAndProjectFiles;
     /// <summary>Zusammenfassung nur bei mehr als einem Projekt, nicht gebauten oder unbekannten Vorgaben; Schwere
@@ -65,7 +65,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.Notifications.Contract,
-  Atlas.Plugin.Build.OpenBuildSettings,
+  Atlas.IDE.Build.Framework.OpenBuild.Options,
   Atlas.IDE.Build.OpenBuild.Contract,
   Atlas.IDE.Build.OpenBuild.Providers.Plan;
 

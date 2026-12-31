@@ -31,7 +31,7 @@ implementation
 uses
   Atlas.Text.PathKeys,
   Atlas.Text.ProjectMatching,
-  Atlas.Plugin.Projects.VersionControl;
+  Atlas.IDE.VersionControl.Framework.Projects.Mappings;
 
 /// <summary>Index der Zeile für AFolder in ARows; -1 ohne.</summary>
 function IndexOfFolder(const ARows: TArray<TAtlasVcsServerRow>; const AFolder: string): Integer;

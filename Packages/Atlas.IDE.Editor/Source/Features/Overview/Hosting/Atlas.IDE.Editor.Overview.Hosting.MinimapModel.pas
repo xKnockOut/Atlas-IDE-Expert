@@ -34,7 +34,7 @@ uses
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Style.Syntax,
   Atlas.Plugin.Outline.Model,
-  Atlas.Plugin.Editor.Overview,
+  Atlas.IDE.Editor.Overview.Hosting.Layout,
   Atlas.IDE.Editor.Overview.Hosting.Settings;
 
 type

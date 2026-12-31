@@ -50,7 +50,7 @@ uses
   System.SysUtils,
   System.Generics.Defaults,
   DUnitX.TestFramework,
-  Atlas.Plugin.Completion.Ranking;
+  Atlas.IDE.Editor.Framework.CompletionList.Ranking;
 
 { TCollectingSink }
 

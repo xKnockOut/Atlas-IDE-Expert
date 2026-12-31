@@ -92,8 +92,8 @@ implementation
 uses
   System.SysUtils,
   System.Math,
-  Atlas.Plugin.Completion.Ranking,
-  Atlas.Plugin.Completion.Sets,
+  Atlas.IDE.Editor.Framework.CompletionList.Ranking,
+  Atlas.IDE.Editor.Framework.CompletionList.Sets,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Editor.Completion.Hosting.Texts;
 

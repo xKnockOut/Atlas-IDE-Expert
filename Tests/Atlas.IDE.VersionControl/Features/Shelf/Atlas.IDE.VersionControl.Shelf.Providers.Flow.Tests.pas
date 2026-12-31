@@ -10,7 +10,7 @@ uses
   DUnitX.TestFramework,
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Editor.LineChanges,
-  Atlas.Plugin.Editor.LineChanges.Shelf,
+  Atlas.IDE.VersionControl.Framework.Hunks.Shelf,
   Atlas.IDE.VersionControl.Shelf.Contract,
   Atlas.IDE.VersionControl.Shelf.Contract.Flow;
 

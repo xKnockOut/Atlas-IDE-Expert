@@ -47,11 +47,12 @@ uses
   Rules.Internals.Catalog,
   Atlas.Plugin.Diagnostics.WorkerSlot,
   Atlas.Plugin.Files.DataFile,
+  Atlas.Plugin.Projects.PathMacros,
   Atlas.Plugin.Settings.Access,
   Atlas.Plugin.Settings.Catalog,
   Atlas.Plugin.Settings.StoreIo,
-  Atlas.Plugin.Settings.Transfer,
-  Atlas.Plugin.Settings.Transfer.Shared,
+  Atlas.IDE.Base.Framework.SettingsTools.Transfer,
+  Atlas.IDE.Base.Framework.SettingsTools.Shared,
   Atlas.Common.Projects.PackageLocator,
   Atlas.Windows.Diagnostics.StackTrace,
   Atlas.VersionControl.Repository.Contract,
@@ -69,7 +70,7 @@ var
   mCatalog: TAtlasSettingsCatalog;
   mState: TAtlasSettingsState;
   mExported: TAtlasExportResult;
-  mEnvironment: TAtlasSettingsEnvironment;
+  mEnvironment: TAtlasPathVariable;
   mIndex: Integer;
 begin
   mEnvironment :=

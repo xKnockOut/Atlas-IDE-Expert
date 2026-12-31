@@ -1,7 +1,7 @@
 ﻿/// <summary>Bau-Zwilling: legt vor dem Bau die Kopie des Arbeitsstands an.</summary>
 /// <remarks>
 /// Bau-Zwilling (#2303), Vorbereitung eines Laufs ohne VCL und Open Tools API: findet die Wurzel der Arbeitskopie und
-/// was die Versionsverwaltung ignoriert, gleicht die Kopie ab (Atlas.Plugin.Build.TwinSnapshot) und sagt, welches
+/// was die Versionsverwaltung ignoriert, gleicht die Kopie ab (Atlas.IDE.Build.Twin.Internals.CopyFiles) und sagt, welches
 /// Projekt die zweite IDE öffnet.
 /// - Ohne Versionsverwaltung wird der Ordner des Projekts bzw. der Gruppe kopiert.
 /// - Ein ganz ignorierter Ordner (Ausgaben) bleibt weg. git nennt aber auch einen Ordner, in dem nur einzeln ignorierte
@@ -26,7 +26,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Build.Contract.Twin,
+  Atlas.IDE.Build.Twin.Contract.Run,
   Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.Build.Twin.Contract;
 
@@ -64,8 +64,9 @@ uses
   System.Generics.Collections,
   Atlas.Text.Files,
   Atlas.Text.Names,
-  Atlas.Plugin.Build.TwinCopyLock,
-  Atlas.Plugin.Build.TwinSnapshot,
+  Atlas.Plugin.Files.FolderNames,
+  Atlas.IDE.Build.Twin.Internals.CopyLock,
+  Atlas.IDE.Build.Twin.Internals.CopyFiles,
   Atlas.IDE.Build.Twin.Internals.Texts;
 
 /// <summary>Liegt die Datei AFileName in einem der ignorierten Ordner AIgnored unter ARoot?</summary>
@@ -319,7 +320,7 @@ begin
     DescribeState(mVcs, nil, Result);
     Exit;
   end;
-  mOrder.Target := TAtlasTwinSnapshot.TargetFolder(ARequest.Base, mOrder.Root);
+  mOrder.Target := TAtlasFolderNames.Below(ARequest.Base, mOrder.Root);
   TAtlasTwinSnapshot.DeleteOld(ARequest.Base, TTimeZone.Local.ToUniversalTime(Now), cKeepDays);
   if not LockCopy(mOrder, mLock, Result) then
   begin

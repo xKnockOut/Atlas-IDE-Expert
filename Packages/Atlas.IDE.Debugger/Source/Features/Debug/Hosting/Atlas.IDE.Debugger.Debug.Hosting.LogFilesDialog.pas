@@ -10,7 +10,7 @@ interface
 uses
   System.Classes,
   Vcl.StdCtrls,
-  Atlas.Plugin.Projects.PathCheck,
+  Atlas.Plugin.Projects.PathMacros,
   Atlas.Plugin.StartProfiles.LogFiles,
   Atlas.Vcl.Forms.Dialog;
 

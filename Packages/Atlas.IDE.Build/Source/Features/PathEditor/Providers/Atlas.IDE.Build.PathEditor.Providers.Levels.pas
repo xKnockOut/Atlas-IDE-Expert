@@ -7,7 +7,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Projects.PathList.Contract,
+  Atlas.IDE.Build.Framework.Paths.Contract,
   Atlas.IDE.Build.PathEditor.Contract;
 
 type
@@ -32,7 +32,7 @@ type
 implementation
 
 uses
-  Atlas.Plugin.Projects.PathList;
+  Atlas.IDE.Build.Framework.Paths.List;
 
 const
   /// <summary>Gruppe der Gegenstücke: Konfigurationen (je Plattform) bzw. Plattformen des Bibliothekspfads.</summary>

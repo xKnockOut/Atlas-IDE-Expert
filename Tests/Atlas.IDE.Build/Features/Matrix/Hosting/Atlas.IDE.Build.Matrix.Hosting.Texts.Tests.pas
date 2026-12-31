@@ -31,7 +31,7 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Localization.Strings.Tests,
   Atlas.Plugin.Build.Contract,
-  Atlas.Plugin.Build.Matrix,
+  Atlas.IDE.Build.Framework.MatrixRows.Matrix,
   Atlas.IDE.Build.Matrix.Hosting.Texts;
 
 procedure TAtlasMatrixTextsTests.EveryTextExistsInBothLanguages;

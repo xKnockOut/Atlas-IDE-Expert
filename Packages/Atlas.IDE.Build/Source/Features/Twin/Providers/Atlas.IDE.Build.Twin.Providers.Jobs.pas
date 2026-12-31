@@ -16,7 +16,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Build.Contract.Matrix,
+  Atlas.IDE.Build.Framework.MatrixRows.Contract,
   Atlas.IDE.Build.Twin.Contract,
   Atlas.IDE.Build.Twin.Contract.Jobs,
   Atlas.IDE.Build.Twin.Internals.Snapshot;

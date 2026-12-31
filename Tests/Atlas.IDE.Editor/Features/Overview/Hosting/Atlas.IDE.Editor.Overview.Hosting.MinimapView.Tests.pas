@@ -52,7 +52,7 @@ uses
   Vcl.Controls,
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Style.Syntax,
-  Atlas.Plugin.Editor.Overview,
+  Atlas.IDE.Editor.Overview.Hosting.Layout,
   Atlas.IDE.Editor.Overview.Hosting.MinimapModel,
   Atlas.IDE.Editor.Overview.Hosting.MinimapLayers;
 

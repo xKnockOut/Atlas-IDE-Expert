@@ -4,7 +4,7 @@ unit Atlas.Tests.MatrixRows;
 interface
 
 uses
-  Atlas.Plugin.Build.Contract.Matrix;
+  Atlas.IDE.Build.Framework.MatrixRows.Contract;
 
 type
   /// <summary>Zeilen, wie sie ein Lauf liefert.</summary>

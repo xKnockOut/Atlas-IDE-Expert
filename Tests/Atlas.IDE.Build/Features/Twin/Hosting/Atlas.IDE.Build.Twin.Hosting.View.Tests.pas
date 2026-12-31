@@ -8,7 +8,7 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Atlas.Plugin.Build.Contract.Matrix;
+  Atlas.IDE.Build.Framework.MatrixRows.Contract;
 
 type
   [TestFixture]

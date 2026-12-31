@@ -158,7 +158,7 @@ type
 implementation
 
 uses
-  Atlas.Plugin.Settings.IssueNotify,
+  Atlas.IDE.Tracker.Framework.Notify.Names,
   Atlas.IDE.Tracker.Issues.Contract.Settings;
 
 const

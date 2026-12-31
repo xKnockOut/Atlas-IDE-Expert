@@ -99,6 +99,8 @@
         <DCCReference Include="vclwinx.dcp"/>
         <DCCReference Include="designide.dcp"/>
         <DCCReference Include="Atlas.IDE.Base.dcp"/>
+        <DCCReference Include="Source\Core\Atlas.IDE.Welcome.Core.PathCheckScan.pas"/>
+        <DCCReference Include="Source\Core\Atlas.IDE.Welcome.Core.PathCheck.pas"/>
         <DCCReference Include="Source\Core\Atlas.IDE.Welcome.Core.RegistryBackup.pas"/>
         <DCCReference Include="Source\Features\Page\Atlas.IDE.Welcome.Page.Contract.pas"/>
         <DCCReference Include="Source\Features\Page\Internals\Atlas.IDE.Welcome.Page.Internals.WorkOrder.pas"/>

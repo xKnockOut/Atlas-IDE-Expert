@@ -446,15 +446,15 @@ Atlas.IDE.Welcome.Shell.LayoutSettings.Tests
 Atlas.IDE.Welcome.Page.Internals.WhatsNew.Tests
 # Atlas.Plugin.Build
 Atlas.Plugin.Build.IdleGate.Tests
-Atlas.Plugin.Build.OpenBuildSettings.Tests
+Atlas.IDE.Build.Framework.OpenBuild.Options.Tests
 Atlas.Plugin.Build.Target.Tests
 Atlas.Plugin.Build.Verdict.Tests
 # Atlas.Plugin.Commands
 Atlas.Plugin.Commands.CustomKeys.Tests
-Atlas.Plugin.Commands.IdeCommandKeys.Tests
-Atlas.Plugin.Commands.KeyFallback.Tests
+Atlas.IDE.Base.Commands.Hosting.IdeCommandNames.Tests
+Atlas.IDE.Base.Commands.Hosting.KeyFallback.Tests
 Atlas.Plugin.Commands.KeyMap.Tests
-Atlas.Plugin.Commands.KeyScan.Tests
+Atlas.IDE.Base.Commands.Hosting.KeyScan.Tests
 Atlas.Plugin.Commands.Palette.Tests
 Atlas.IDE.Base.Commands.Hosting.ShortcutTable.Tests
 Atlas.Plugin.Commands.ShortcutTips.Tests
@@ -494,11 +494,11 @@ Atlas.Text.PascalScan.Conditionals.Tests
 Atlas.Plugin.Editor.Elements.Tests
 Atlas.Text.Anchors.Line.Tests
 Atlas.Plugin.Editor.LineChanges.Tests
-Atlas.Plugin.Editor.LineChanges.Shelf.Tests
-Atlas.Plugin.Editor.LineChanges.Staging.Tests
-Atlas.Plugin.Editor.LineChanges.StagedBlocks.Tests
-Atlas.Plugin.Editor.LineChanges.Words.Tests
-Atlas.Plugin.Editor.LineChanges.Edits.Tests
+Atlas.IDE.VersionControl.Framework.Hunks.Shelf.Tests
+Atlas.IDE.VersionControl.LineChanges.Internals.Staging.Tests
+Atlas.IDE.VersionControl.LineChanges.Internals.StagedBlocks.Tests
+Atlas.IDE.VersionControl.LineChanges.Hosting.Words.Tests
+Atlas.IDE.VersionControl.LineChanges.Hosting.Edits.Tests
 Atlas.Text.Anchors.Method.Tests
 Atlas.Plugin.Editor.Sections.Tests
 Atlas.Plugin.Editor.TestUnit.Tests
@@ -520,13 +520,13 @@ Atlas.Plugin.GenerateMenu.Entries.Tests
 Atlas.Plugin.GenerateMenu.FileTemplates.Tests
 Atlas.Plugin.GenerateMenu.Protocol.Tests
 # Atlas.Plugin.LocalHistory
-Atlas.Plugin.LocalHistory.Capture.Tests
-Atlas.Plugin.LocalHistory.Contents.Tests
-Atlas.Plugin.LocalHistory.Filter.Tests
-Atlas.Plugin.LocalHistory.Model.Tests
-Atlas.Plugin.LocalHistory.Packing.Tests
-Atlas.Plugin.LocalHistory.Providers.Store.Tests
-Atlas.Plugin.LocalHistory.Retention.Tests
+Atlas.IDE.VersionControl.LocalHistory.Internals.Capture.Tests
+Atlas.IDE.VersionControl.LocalHistory.Internals.Contents.Tests
+Atlas.IDE.VersionControl.LocalHistory.Internals.Filter.Tests
+Atlas.IDE.VersionControl.LocalHistory.Internals.Model.Tests
+Atlas.IDE.VersionControl.LocalHistory.Internals.Packing.Tests
+Atlas.IDE.VersionControl.LocalHistory.Providers.Store.Tests
+Atlas.IDE.VersionControl.LocalHistory.Internals.Retention.Tests
 # Atlas.Plugin.Localization
 Atlas.Plugin.Localization.Language.Tests
 # Atlas.Plugin.Lsp
@@ -563,7 +563,7 @@ Atlas.Plugin.Problems.ScopeProjects.Tests
 Atlas.Plugin.Projects.Contract.Tests
 Atlas.Plugin.Projects.ContextJson.Tests
 Atlas.Plugin.Projects.UnitRename.Tests
-Atlas.Plugin.Projects.VersionControl.Tests
+Atlas.IDE.VersionControl.Framework.Projects.Mappings.Tests
 # Atlas.Plugin.Registration
 Atlas.Plugin.Registration.Tests
 # Atlas.Plugin.Results
@@ -571,12 +571,12 @@ Atlas.Plugin.Results.CallDiagram.Tests
 Atlas.Plugin.Results.DataFlow.Tests
 Atlas.Plugin.Results.Model.Tests
 Atlas.Plugin.Results.Plan.Tests
-Atlas.Plugin.Results.Todos.Tests
+Atlas.IDE.Bookmarks.Todos.Hosting.List.Tests
 # Atlas.Plugin.Settings
-Atlas.Plugin.Settings.EventBreakNames.Tests
+Atlas.IDE.Debugger.Debug.Hosting.EventBreakNames.Tests
 Atlas.Plugin.Settings.Exchange.Tests
 Atlas.Plugin.Settings.Experimental.Tests
-Atlas.Plugin.Settings.FolderList.Tests
+Atlas.IDE.Debugger.Framework.SettingLists.Folders.Tests
 Atlas.Plugin.Settings.Groups.Tests
 Atlas.Plugin.Settings.JsonText.Tests
 Atlas.Plugin.Settings.ModuleSettings.Tests
@@ -588,9 +588,9 @@ Atlas.Plugin.Settings.ProblemsUpdate.Tests
 Atlas.Plugin.Settings.QueryMigration.Tests
 Atlas.Plugin.Settings.QuickToggles.Tests
 Atlas.Plugin.Settings.Renames.Tests
-Atlas.Plugin.Settings.RuleChecksNotice.Tests
+Atlas.IDE.Base.Settings.Hosting.RuleChecksHint.Tests
 Atlas.Plugin.Settings.SchemaCheck.Tests
-Atlas.Plugin.Settings.Search.Tests
+Atlas.IDE.Base.Framework.SettingsTools.Search.Tests
 Atlas.Plugin.Settings.StoreIo.Editing.Tests
 Atlas.Plugin.Settings.StoreIo.Issues.Tests
 Atlas.Plugin.Settings.StoreIo.PluginTimings.Tests
@@ -602,7 +602,7 @@ Atlas.Plugin.Settings.ToolbarItems.Tests
 Atlas.Plugin.Settings.Layers.Tests
 Atlas.IDE.Rules.Baseline.Internals.Info.Tests
 # Atlas.Plugin.Setup
-Atlas.Plugin.Setup.Checklist.Tests
+Atlas.IDE.Base.Framework.Setup.Checklist.Tests
 # Atlas.Plugin.Status
 Atlas.Plugin.Status.Server.Tests
 # Atlas.Plugin.StatusBar
@@ -1969,11 +1969,12 @@ Atlas.Plugin.Problems.RelatedCells.Tests
 Atlas.Plugin.Problems.Places.Tests
 Atlas.Plugin.Problems.PathTrace.Tests
 Atlas.Plugin.Problems.UnitSummary.Tests
-Atlas.Plugin.Projects.PathCheck.Tests
-Atlas.Plugin.Projects.PathList.Tests
+Atlas.Plugin.Projects.PathMacros.Tests
+Atlas.IDE.Welcome.Core.PathCheck.Tests
+Atlas.IDE.Build.Framework.Paths.List.Tests
 Atlas.Plugin.Projects.PathRoots.Tests
-Atlas.Plugin.Projects.PathEditor.Tests
-Atlas.Plugin.Projects.VcsSettings.Tests
+Atlas.IDE.Build.PathEditor.Hosting.Editor.Tests
+Atlas.IDE.VersionControl.Repository.Internals.Settings.Tests
 Atlas.Plugin.Problems.CompilerFixes.Tests
 Atlas.Plugin.Problems.Explanation.Tests
 Atlas.Plugin.Problems.Prompt.Tests
@@ -2020,7 +2021,7 @@ Atlas.IDE.Editor.MultiCursor.Internals.Box.Tests
 Atlas.IDE.Editor.MultiCursor.Internals.Columns.Tests
 Atlas.IDE.Editor.MultiCursor.Internals.Sequence.Tests
 Atlas.Plugin.Editor.LineMove.Tests
-Atlas.Plugin.Editor.GeneratedNotice.Tests
+Atlas.IDE.VersionControl.GeneratedFiles.Hosting.Notice.Tests
 Atlas.Plugin.Editor.NoticeBar.Tests
 Atlas.Plugin.Editor.CommentLexer.Tests
 Atlas.IDE.Editor.LinkedEditing.Internals.Ranges.Tests
@@ -2065,16 +2066,17 @@ Atlas.IDE.Build.DcuCheck.Hosting.Service.Tests
 Atlas.IDE.Build.DcuCheck.Providers.View.Tests
 Atlas.Plugin.Build.Events.Tests
 Atlas.IDE.Base.Core.Compile.CheckSchedule.Tests
-Atlas.Plugin.Build.MessageReport.Tests
-Atlas.Plugin.Build.SlowBuild.Tests
-Atlas.Plugin.Build.FollowUps.Tests
-Atlas.Plugin.Build.RoutineStarts.Tests
-Atlas.Plugin.Build.ErrorInsightCheck.Tests
-Atlas.Plugin.Build.Matrix.Tests
-Atlas.Plugin.Build.Twin.Tests
-Atlas.Plugin.Build.TwinCopyLock.Tests
-Atlas.Plugin.Build.TwinSnapshot.Tests
-Atlas.Plugin.Build.TwinTestRun.Tests
+Atlas.IDE.Build.Framework.BuildReport.History.Tests
+Atlas.IDE.Build.Framework.BuildReport.Assessment.Tests
+Atlas.IDE.Build.Framework.BuildReport.Internals.FollowUps.Tests
+Atlas.IDE.Build.Messages.Hosting.RoutineStarts.Tests
+Atlas.IDE.Build.ErrorInsight.Hosting.Check.Tests
+Atlas.IDE.Build.Framework.MatrixRows.Matrix.Tests
+Atlas.IDE.Build.Twin.Internals.ServerRun.Tests
+Atlas.IDE.Build.Framework.Projects.Names.Tests
+Atlas.IDE.Build.Twin.Internals.CopyLock.Tests
+Atlas.IDE.Build.Twin.Internals.CopyFiles.Tests
+Atlas.IDE.Build.Twin.Internals.TestRows.Tests
 Atlas.IDE.Build.Twin.Internals.Snapshot.Tests
 Atlas.IDE.Build.Twin.Internals.TestRun.Tests
 Atlas.IDE.Build.Twin.Internals.Waiting.Tests
@@ -2089,9 +2091,9 @@ Atlas.IDE.Build.Twin.Internals.Status.Tests
 Atlas.IDE.Build.Twin.Hosting.View.Tests
 Atlas.IDE.Build.Twin.Hosting.Format.Tests
 Atlas.Plugin.Build.InternalError.Tests
-Atlas.Plugin.Build.InternalFixMemory.Tests
+Atlas.IDE.Build.InternalErrors.Hosting.FixMemory.Tests
 Atlas.Plugin.Build.FinishedListener.Tests
-Atlas.Plugin.Problems.TabMarks.Tests
+Atlas.IDE.Build.TabMarkers.Hosting.Marks.Tests
 Atlas.IDE.Build.Messages.Providers.View.Tests
 Atlas.IDE.Build.Messages.Adapters.Listener.Tests
 Atlas.IDE.Build.Messages.Hosting.Texts.Tests
@@ -2110,7 +2112,7 @@ Atlas.Plugin.Build.LastMessages.Tests
 Atlas.Plugin.Editor.GutterColumn.Tests
 Atlas.IDE.Editor.ExpressionType.Internals.Answer.Tests
 Atlas.IDE.Editor.ExpressionType.Hosting.Settings.Tests
-Atlas.Plugin.Editor.Overview.Tests
+Atlas.IDE.Editor.Overview.Hosting.Layout.Tests
 Atlas.Plugin.Editor.SelectionMatches.Tests
 Atlas.IDE.Designer.Forms.Internals.ExtractFrame.Tests
 Atlas.IDE.Designer.Forms.Internals.EventMap.Tests
@@ -2360,6 +2362,8 @@ Atlas.IDE.Editor.Toolbar.Hosting.Texts.Tests
 Atlas.Plugin.Localization.FoundationTexts.Tests
 Atlas.Plugin.Generate.Texts.Tests
 Atlas.Plugin.Files.Texts.Tests
+Atlas.Plugin.Files.FolderNames.Tests
+Atlas.Plugin.Forms.Text.Tests
 Atlas.IDE.Help.Shell.Texts.Tests
 Atlas.IDE.Help.DocBrowser.Internals.Answers.Tests
 Atlas.IDE.Help.DocBrowser.Hosting.Settings.Tests
@@ -2713,18 +2717,18 @@ Atlas.IDE.Tests.Testing.Internals.Phases.Tests
 Atlas.IDE.Editor.InlayHints.Internals.Store.Tests
 Atlas.Plugin.Files.Entries.Tests
 Atlas.IDE.Editor.InlayHints.Internals.Plan.Tests
-Atlas.Plugin.Completion.PlaceholderPlan.Tests
+Atlas.IDE.Editor.Completion.Hosting.PlaceholderPlan.Tests
 Atlas.Plugin.Editor.TextOffsets.Tests
 Atlas.Plugin.Editor.BufferText.Tests
 Atlas.IDE.Tracker.Issues.Hosting.Attach.Sources.Tests
 Atlas.IDE.Debugger.Debug.Internals.EvaluateRows.Tests
 Atlas.IDE.Debugger.Debug.Internals.EvalSlices.Tests
 Atlas.IDE.Debugger.Debug.Internals.DialogInput.Tests
-Atlas.Plugin.Completion.CommitPlan.Tests
-Atlas.Plugin.Completion.EditorPlan.Tests
-Atlas.Plugin.Completion.Parentheses.Tests
-Atlas.Plugin.Completion.Width.Tests
-Atlas.Plugin.Completion.Ranking.ExpectedType.Tests
+Atlas.IDE.Editor.Completion.Hosting.CommitPlan.Tests
+Atlas.IDE.Editor.Completion.Hosting.EditorPlan.Tests
+Atlas.IDE.Editor.Completion.Hosting.Parentheses.Tests
+Atlas.IDE.Editor.Completion.Hosting.PopupWidth.Tests
+Atlas.IDE.Editor.Framework.CompletionList.Ranking.ExpectedType.Tests
 Atlas.IDE.Editor.Typing.Internals.GuardGhost.Tests
 Atlas.IDE.Editor.Signature.Internals.EditorPlan.Tests
 Atlas.Plugin.Problems.Switches.Tests
@@ -2876,7 +2880,7 @@ Atlas.IDE.BuildPipeline.Pipeline.Providers.CoChangeServer.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Internals.DeliveryProject.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Hosting.DeliveryTexts.Tests
 Atlas.Plugin.Projects.Version.Tests
-Atlas.Plugin.Settings.DataBreakClasses.Tests
+Atlas.IDE.Debugger.Framework.SettingLists.DataBreakClasses.Tests
 Atlas.IDE.Designer.Forms.Hosting.KeptComponents.Tests
 Atlas.IDE.Designer.Forms.Hosting.LifeMark.Tests
 Atlas.IDE.Designer.Forms.Hosting.ExceptionFile.Tests
@@ -2996,7 +3000,7 @@ Atlas.Plugin.Settings.Memory.Tests
 Atlas.Plugin.Editor.Hide.Tests
 Atlas.Plugin.Lsp.ServerEdits.Tests
 Atlas.Plugin.Outline.LoadGuard.Tests
-Atlas.Plugin.Editor.RoutineNesting.Tests
+Atlas.IDE.Editor.Structure.Hosting.RoutineNesting.Tests
 Atlas.Plugin.Editor.Settings.Tests
 Atlas.Plugin.Settings.Access.Tests
 Atlas.Plugin.Settings.Contract.Tests
@@ -3018,8 +3022,8 @@ Atlas.IDE.Debugger.Shell.Settings.Tests
 Atlas.Plugin.Settings.VisualizerKinds.Tests
 Atlas.Text.DebugDisplay.Contract.Tests
 Atlas.Plugin.Settings.Contract.VisualizerKinds.Tests
-Atlas.Plugin.Settings.IssueNotify.Tests
-Atlas.Plugin.Settings.Transfer.Tests
+Atlas.IDE.Tracker.Framework.Notify.Names.Tests
+Atlas.IDE.Base.Framework.SettingsTools.Transfer.Tests
 Atlas.IDE.Tracker.Issues.Hosting.BoardCards.Tests
 Atlas.IDE.Tracker.Issues.Internals.Vcs.Tests
 Atlas.IDE.Tracker.Issues.Internals.IssueViewRules.Tests
@@ -3042,7 +3046,7 @@ Atlas.IDE.Rules.Patterns.Providers.Runner.Tests
 Atlas.IDE.Rules.Patterns.Internals.Report.Tests
 Atlas.IDE.Rules.BaselineView.Internals.Report.Tests
 Atlas.IDE.Rules.BaselineView.Providers.Runner.Tests
-Atlas.Plugin.Setup.Extensions.Tests
+Atlas.IDE.Base.Framework.Setup.Extensions.Tests
 Atlas.Plugin.Settings.Values.Editor.UnitSearch.Tests
 Atlas.Common.Index.Gaps.Tests
 Atlas.Common.Index.GroupDefines.Tests
@@ -3119,8 +3123,8 @@ Atlas.IDE.Editor.Completion.Internals.Controller.Tests
 Atlas.IDE.Welcome.Page.Hosting.QuickActionRows.Tests
 Atlas.IDE.Welcome.Page.Internals.Search.Tests
 Atlas.Plugin.Completion.Favorites.Tests
-Atlas.Plugin.Completion.Ranking.Tests
-Atlas.Plugin.Completion.Sets.Tests
+Atlas.IDE.Editor.Framework.CompletionList.Ranking.Tests
+Atlas.IDE.Editor.Framework.CompletionList.Sets.Tests
 Atlas.Plugin.Diagnostics.Deadline.Tests
 Atlas.VersionControl.Repository.Tests
 Atlas.Common.JsonRpc.Connection.Tests

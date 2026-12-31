@@ -271,7 +271,8 @@ uses
   Atlas.IDE.Base.Shell.MenuActions,
   Atlas.ToolsApi.Theme.Symbol,
   Atlas.IDE.Base.Core.Settings,
-  Atlas.Plugin.Setup.Checklist,
+  Atlas.IDE.Base.Framework.Setup.Checklist,
+  Atlas.Plugin.Status.Lines,
   Atlas.Plugin.Lsp.Progress;
 
 const
@@ -781,7 +782,7 @@ begin
       begin
         Exit;
       end;
-      FCommand('atlas.server.rebuildIndex',
+      FCommand(TAtlasStatusLines.cRebuildIndexCommand,
         procedure(AAnswer: TJSONValue)
         begin
           if AAnswer = nil then

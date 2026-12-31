@@ -1,7 +1,7 @@
 ﻿/// <summary>Hinweis auf langsame Builds: verbindet das Urteil des Meldungsverlaufs mit den Quelltextänderungen zu einer
 /// Meldung.</summary>
 /// <remarks>
-/// Hinweis auf langsame Builds (#570): Der Meldungsverlauf (#518) beurteilt jeden Build (Atlas.Plugin.Build.SlowBuild)
+/// Hinweis auf langsame Builds (#570): Der Meldungsverlauf (#518) beurteilt jeden Build (Atlas.IDE.Build.Framework.BuildReport.Assessment)
 /// und meldet einen langsamen (Slow); der Server liefert beim Merken des Stands (#555) die Quelltextänderungen seit
 /// dem vorigen (Delta). Beides kommt in unbestimmter Reihenfolge; der Hinweis erscheint, sobald beides da ist und zum
 /// selben Build gehört (gleiches Projekt, Zeiten höchstens cPairSeconds auseinander), sofort, wenn keine Schnappschüsse
@@ -13,8 +13,8 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Build.Contract.Report,
-  Atlas.Plugin.Build.SlowBuild,
+  Atlas.IDE.Build.Framework.BuildReport.Contract,
+  Atlas.IDE.Build.Framework.BuildReport.Assessment,
   Atlas.IDE.Build.SlowBuild.Contract;
 
 type
@@ -57,7 +57,7 @@ implementation
 
 uses
   System.DateUtils,
-  Atlas.Plugin.Build.MessageReport,
+  Atlas.IDE.Build.Framework.BuildReport.History,
   Atlas.IDE.Build.SlowBuild.Internals.Texts;
 
 const

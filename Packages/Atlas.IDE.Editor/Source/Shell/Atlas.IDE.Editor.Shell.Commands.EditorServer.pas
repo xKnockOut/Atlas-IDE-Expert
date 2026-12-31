@@ -25,7 +25,7 @@ uses
   Atlas.Plugin.Lsp.WorkspaceEdits,
   ToolsAPI,
   Atlas.Plugin.Lsp.BackgroundRequest,
-  Atlas.Plugin.Completion.SlashTrigger,
+  Atlas.IDE.Editor.Framework.Typing.SlashTrigger,
   Atlas.Plugin.Editor.TestUnit,
   Atlas.IDE.Editor.Shell.Commands.EditorSelection;
 

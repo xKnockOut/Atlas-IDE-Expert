@@ -42,9 +42,9 @@ uses
   System.SysUtils,
   System.IOUtils,
   Atlas.Text.AppData,
-  Atlas.Plugin.Build.Contract.Matrix,
+  Atlas.IDE.Build.Framework.MatrixRows.Contract,
   Atlas.Plugin.Build.Events,
-  Atlas.Plugin.Build.Twin,
+  Atlas.IDE.Build.Framework.Projects.Names,
   Atlas.Plugin.Diagnostics.BackgroundJobs,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.UserIdle,
@@ -102,7 +102,7 @@ var
 /// <summary>Offene und gespeicherte Projektgruppe, sonst das aktive Projekt; '' ohne.</summary>
 function ProjectToBuild: string;
 begin
-  Result := TAtlasBuildTwin.ProjectToBuild(TAtlasIdeFiles.GroupFile, TAtlasIdeFiles.ActiveProjectFile);
+  Result := TAtlasBuildProjects.ToBuild(TAtlasIdeFiles.GroupFile, TAtlasIdeFiles.ActiveProjectFile);
 end;
 
 /// <summary>Läuft in der eigenen IDE ein Build, von Atlas oder vom Benutzer gestartet?</summary>

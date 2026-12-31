@@ -26,7 +26,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Editor.LineChanges.Shelf,
+  Atlas.IDE.VersionControl.Framework.Hunks.Shelf,
   Atlas.IDE.VersionControl.Shelf.Internals.Conflict;
 
 /// <summary>Zeile 12 geändert, mit je einer Zeile Umgebung.</summary>

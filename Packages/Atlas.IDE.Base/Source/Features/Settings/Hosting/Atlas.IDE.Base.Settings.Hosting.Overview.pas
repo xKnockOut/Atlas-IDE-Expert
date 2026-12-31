@@ -6,7 +6,7 @@
 /// Einstellung steht (Module › &lt;Package&gt; › &lt;Bereich&gt;). Die Einstellungen selbst stehen in den Knoten unter
 /// „Module“. Reine VCL; den Namen eines Moduls zu seinem Schalter liefert die IDE-Schicht (OnModuleName).
 /// Suche (#1884, settings.search): Rangfolge, Synonyme, Tippfehler und Zustand je Treffer aus
-/// Atlas.Plugin.Settings.Search; nur installierte Packages (OnInstalled), Zustand nach OnSettings. Enter im Feld öffnet
+/// Atlas.IDE.Base.Framework.SettingsTools.Search; nur installierte Packages (OnInstalled), Zustand nach OnSettings. Enter im Feld öffnet
 /// den ersten Treffer. Treffer unter den globalen Server-Einstellungen (Dialog „Weitere globale Einstellungen“)
 /// nennen Server und Seite und öffnen über OnOpenGlobal diesen Dialog.</remarks>
 unit Atlas.IDE.Base.Settings.Hosting.Overview;
@@ -24,7 +24,7 @@ uses
   Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Settings.Catalog,
   Atlas.Plugin.Settings.Groups,
-  Atlas.Plugin.Settings.Search;
+  Atlas.IDE.Base.Framework.SettingsTools.Search;
 
 type
   TAtlasSettingsOverview = class(TFrame)

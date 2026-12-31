@@ -2,14 +2,14 @@
 /// <remarks>
 /// Bau-Zwilling (#2303), Tests nach dem Bau, ohne VCL und Open Tools API: startet das Programm mit einem XML-Bericht im
 /// Temp-Ordner, wartet höchstens cTimeoutMinutes und macht aus dem Bericht die Zeile des Ergebnisses
-/// (Atlas.Plugin.Build.TwinTestRun). Was dabei schiefgeht, nennt die Zeile als Grund.
+/// (Atlas.IDE.Build.Twin.Internals.TestRows). Was dabei schiefgeht, nennt die Zeile als Grund.
 /// Nur aus einem Hintergrund-Thread aufrufen (wartet auf den Prozess).</remarks>
 unit Atlas.IDE.Build.Twin.Internals.TestRun;
 
 interface
 
 uses
-  Atlas.Plugin.Build.Contract.Matrix,
+  Atlas.IDE.Build.Framework.MatrixRows.Contract,
   Atlas.VersionControl.Repository.Contract;
 
 type
@@ -33,7 +33,7 @@ uses
   Atlas.Text.DUnitX.CommandLine,
   Atlas.Text.Files,
   Atlas.Text.TestResults,
-  Atlas.Plugin.Build.TwinTestRun,
+  Atlas.IDE.Build.Twin.Internals.TestRows,
   Atlas.Plugin.Files.TextFile,
   Atlas.IDE.Build.Twin.Internals.Texts;
 

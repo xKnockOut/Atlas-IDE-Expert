@@ -28,7 +28,7 @@ uses
   System.SysUtils,
   Atlas.Plugin.Projects.Contract.Summary,
   Atlas.Plugin.Projects.Setup,
-  Atlas.Plugin.Projects.PathCheck,
+  Atlas.IDE.Welcome.Core.PathCheck,
   Atlas.Plugin.Generate.Contract;
 
 type

@@ -13,7 +13,7 @@ unit Atlas.Plugin.StartProfiles.LogFiles;
 interface
 
 uses
-  Atlas.Plugin.Projects.PathCheck,
+  Atlas.Plugin.Projects.PathMacros,
   Atlas.Plugin.Settings.TeamFile,
   Atlas.Plugin.StartProfiles.Store;
 
@@ -288,7 +288,7 @@ begin
   for mEntry in AList.Files do
   begin
     mFile.Entry := mEntry;
-    mFile.FileName := TAtlasPathCheck.ExpandPath(mEntry, AList.BaseFolder, AVariable, mFile.UnknownMacro);
+    mFile.FileName := TAtlasPathExpansion.ExpandPath(mEntry, AList.BaseFolder, AVariable, mFile.UnknownMacro);
     if (mFile.FileName = '') or not MatchText(mFile.FileName, mKnown) then
     begin
       Result := Result + [mFile];

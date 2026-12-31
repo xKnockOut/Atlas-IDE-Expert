@@ -50,7 +50,7 @@ implementation
 uses
   System.Math,
   System.SysUtils,
-  Atlas.Plugin.Build.OpenBuildSettings;
+  Atlas.IDE.Build.Framework.OpenBuild.Options;
 
 { TAtlasBuildOnOpenSettings }
 

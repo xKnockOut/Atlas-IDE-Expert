@@ -45,6 +45,8 @@ requires
   Atlas.IDE.Base;
 
 contains
+  Atlas.IDE.Tracker.Framework.Notify.Names in 'Source\Framework\Notify\Atlas.IDE.Tracker.Framework.Notify.Names.pas',
+  Atlas.IDE.Tracker.Framework.Notify.Contract in 'Source\Framework\Notify\Contract\Atlas.IDE.Tracker.Framework.Notify.Contract.pas',
   Atlas.IDE.Tracker.Shell.QueryAssist in 'Source\Shell\Atlas.IDE.Tracker.Shell.QueryAssist.pas',
   Atlas.IDE.Tracker.Shell.Settings in 'Source\Shell\Atlas.IDE.Tracker.Shell.Settings.pas',
   Atlas.IDE.Tracker.Shell.SettingsParts in 'Source\Shell\Atlas.IDE.Tracker.Shell.SettingsParts.pas',

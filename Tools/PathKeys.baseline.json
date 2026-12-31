@@ -43,15 +43,15 @@
     "count": 7,
     "reason": "Einträge sind Dateien oder Registry-Schlüssel, Reihenfolge des Berichts"
   },
-  "Atlas.Plugin.Build.TwinSnapshot": {
+  "Atlas.IDE.Build.Twin.Internals.CopyFiles": {
     "count": 1,
     "reason": "Laufwerk allein (\"C:\"), keine Datei"
   },
-  "Atlas.Plugin.LocalHistory.Abandoned": {
+  "Atlas.IDE.VersionControl.LocalHistory.Internals.Abandoned": {
     "count": 1,
     "reason": "Dateiname ohne Ordner gegen festen Namen"
   },
-  "Atlas.Plugin.Settings.Transfer.Shared": {
+  "Atlas.IDE.Base.Framework.SettingsTools.Shared": {
     "count": 1,
     "reason": "Suche des Ordners in einem längeren Text, Positionen müssen passen"
   },
