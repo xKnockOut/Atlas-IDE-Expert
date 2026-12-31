@@ -85,17 +85,6 @@ begin
   Result := string.Join(',', AIds);
 end;
 
-/// <summary>Übernimmt ANext nach ATarget, wenn AOk. Die Bearbeitungen liefern ihr Ergebnis als out-Parameter;
-/// der darf nicht die Variable sein, auf der sie aufgerufen werden (er wird beim Aufruf geleert).</summary>
-function Step(AOk: Boolean; var ATarget: TAtlasWelcomeLayouts; const ANext: TAtlasWelcomeLayouts): Boolean;
-begin
-  Result := AOk;
-  if AOk then
-  begin
-    ATarget := ANext;
-  end;
-end;
-
 /// <summary>Einstellungen mit einem eigenen Layout „Arbeit“, gespeichert von einer Version ohne die Kachel
 /// „Versionen“: Zustandskachel links oben, „Meine Issues“ zweispaltig.</summary>
 function SettingsWithoutVersions: TAtlasPluginSettings;

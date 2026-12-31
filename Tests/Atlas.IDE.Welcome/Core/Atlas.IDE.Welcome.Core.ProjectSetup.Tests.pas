@@ -53,26 +53,8 @@ uses
   Atlas.IDE.Welcome.Core.ProjectSetup,
   Atlas.IDE.Welcome.Page.Contract,
   Atlas.IDE.Welcome.Page.Contract.Views,
-  Atlas.IDE.Welcome.Page.Internals.Setup;
-
-function Facts(AConfig, ABaseline, AClean: Boolean): TAtlasSetupFacts;
-begin
-  Result := Default(TAtlasSetupFacts);
-  Result.Project := 'C:\Projekte\XmlInspector\XmlInspector.dproj';
-  Result.ConfigExists := AConfig;
-  Result.BaselineExists := ABaseline;
-  Result.Setup := TAtlasProjectSetup.Empty;
-  Result.Setup.Checked := AClean;
-end;
-
-function Finding(const AName, AFile: string; ALine, ACount: Integer): TAtlasSetupFinding;
-begin
-  Result := Default(TAtlasSetupFinding);
-  Result.Name := AName;
-  Result.FileName := AFile;
-  Result.Line := ALine;
-  Result.Count := ACount;
-end;
+  Atlas.IDE.Welcome.Page.Internals.Setup,
+  Atlas.IDE.Welcome.Page.Setup.TestSupport;
 
 { TAtlasWelcomeSetupTests }
 

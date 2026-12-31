@@ -30,6 +30,7 @@ uses
   Atlas.IDE.Welcome.Foundation.Ids,
   Atlas.IDE.Welcome.Page.Contract,
   Atlas.IDE.Welcome.Page.Contract.Layouts,
+  Atlas.IDE.Welcome.Page.Layouts.TestSupport,
   Atlas.IDE.Welcome.Page.Internals.Layouts,
   Atlas.IDE.Welcome.Page.Internals.Layout,
   System.SysUtils;
@@ -37,17 +38,6 @@ uses
 function Joined(const AIds: TArray<string>): string;
 begin
   Result := string.Join(',', AIds);
-end;
-
-/// <summary>Übernimmt ANext nach ATarget, wenn AOk. Die Bearbeitungen liefern ihr Ergebnis als out-Parameter;
-/// der darf nicht die Variable sein, auf der sie aufgerufen werden (er wird beim Aufruf geleert).</summary>
-function Step(AOk: Boolean; var ATarget: TAtlasWelcomeLayouts; const ANext: TAtlasWelcomeLayouts): Boolean;
-begin
-  Result := AOk;
-  if AOk then
-  begin
-    ATarget := ANext;
-  end;
 end;
 
 { TAtlasWelcomeLayoutsTests }
