@@ -61,7 +61,7 @@ uses
   Atlas.IDE.BuildPipeline.Pipeline.Contract.ReleaseGuard,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.Delivery,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.StepOverview,
-  Atlas.IDE.BuildPipeline.Pipeline.StepOverview,
+  Atlas.IDE.BuildPipeline.Pipeline.Providers.StepOverview,
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.Steps;
 
 function Level(AGate: TAtlasBuildGate): TAtlasGateLevel;

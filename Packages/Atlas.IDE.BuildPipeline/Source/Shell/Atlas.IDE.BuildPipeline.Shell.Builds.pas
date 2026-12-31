@@ -1,8 +1,8 @@
 ﻿/// <summary>Builds auf Auftrag und Bewertung der Builds des Benutzers im Modul Build-Pipeline.</summary>
 /// <remarks>
 /// Builds auf Auftrag (#261) und Bewertung der Builds des Benutzers (#530) des Moduls Build-Pipeline: erzeugt den
-/// Läufer (Atlas.IDE.BuildPipeline.Pipeline.Hosting.Runner) mit den Entscheidungen der Root und dem, was nur Base kennt
-/// (Prüfung beim Speichern), und beantwortet für die Modulklasse IAtlasBuildJobs, IAtlasBuildRequests,
+/// Läufer (Atlas.IDE.BuildPipeline.Pipeline.Hosting.Runner) mit den Entscheidungen des Features und dem, was nur Base
+/// kennt (Prüfung beim Speichern), und beantwortet für die Modulklasse IAtlasBuildJobs, IAtlasBuildRequests,
 /// IAtlasCompilerMessagesListener und IAtlasBuildEvaluator. Die Basislinie fragt die Bewertung über den laufenden
 /// Server (TAtlasIdeHost); die Folgen gehen über TAtlasBuildPipeline.Announce an jeden IAtlasBuildVerdictListener. Der
 /// Vergleich mit dem letzten erfolgreichen Build (#2637) steht in Atlas.IDE.BuildPipeline.Shell.Compare. Nur im
@@ -60,8 +60,9 @@ uses
   Atlas.Vcl.Compile.Progress,
   Atlas.IDE.Base.Core.BuildPipeline,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.Runner,
-  Atlas.IDE.BuildPipeline.Pipeline.Plan,
-  Atlas.IDE.BuildPipeline.Pipeline.StepOverview,
+  Atlas.IDE.BuildPipeline.Pipeline.Contract.Plan,
+  Atlas.IDE.BuildPipeline.Pipeline.Providers.Plan,
+  Atlas.IDE.BuildPipeline.Pipeline.Providers.StepOverview,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.StepOverview,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.Compare,
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.Runner,
@@ -76,14 +77,17 @@ var
   /// <summary>Compile-Ereignisse der IDE (gehören Base) für den Ablauf der Builds (#2302); nil ohne Läufer.</summary>
   GEvents: TAtlasCompileEvents;
 
-/// <summary>Was der Läufer von Root und Base braucht.</summary>
+/// <summary>Was der Läufer vom Feature und von Base braucht.</summary>
 function RunnerHooks: TAtlasIdeBuildRunnerHooks;
+var
+  mPlan: IAtlasBuildPipelinePlan;
 begin
+  mPlan := TAtlasBuildPipelinePlan.Create;
   Result := Default(TAtlasIdeBuildRunnerHooks);
   Result.Refusal :=
     function(ABusy, AForeignBuild, ADebugging: Boolean; AKind: TAtlasCompileKind): TAtlasBuildRefusal
     begin
-      Result := TAtlasBuildPipelinePlan.Refusal(ABusy, AForeignBuild, ADebugging, AKind);
+      Result := mPlan.Refusal(ABusy, AForeignBuild, ADebugging, AKind);
     end;
   Result.CompilerBusy :=
     function: Boolean
@@ -199,11 +203,13 @@ var
   mFailure: string;
   mView: TAtlasStepView;
   mCompare: TAtlasCompareView;
+  mOverview: IAtlasStepOverview;
 begin
   mMessages := AMessages;
   mProject := AProject;
   mVerdict := AVerdict;
-  mView := TAtlasStepOverview.View(StepsOf(AProject), TAtlasPipelineShellSettings.Current.BuildSummary, AVerdict);
+  mOverview := TAtlasStepOverview.Create;
+  mView := mOverview.View(StepsOf(AProject), TAtlasPipelineShellSettings.Current.BuildSummary, AVerdict);
   mCompare := TAtlasPipelineCompare.Evaluate(AMessages, AProject, AVerdict);
   TAtlasGuard.Run(TAtlasFeature.Build,
     procedure

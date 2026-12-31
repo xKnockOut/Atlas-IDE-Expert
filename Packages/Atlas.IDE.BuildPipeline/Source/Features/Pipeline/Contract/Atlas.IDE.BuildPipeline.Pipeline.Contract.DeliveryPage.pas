@@ -1,7 +1,7 @@
-﻿/// <summary>Daten der Seite „Auslieferung“, die Root und Hosting teilen: Punkte, Ampel und Eingaben.</summary>
+﻿/// <summary>Daten der Seite „Auslieferung“, die Logik und Hosting teilen: Punkte, Ampel und Eingaben.</summary>
 /// <remarks>
-/// Daten der Seite „Auslieferung“ (#2661), die Root (Atlas.IDE.BuildPipeline.Pipeline.DeliveryPage) und Hosting
-/// teilen: die Punkte der Seite, ihre Ampel und was die IDE-Schicht dafür einliest.</remarks>
+/// Daten der Seite „Auslieferung“ (#2661), die Logik (Atlas.IDE.BuildPipeline.Pipeline.Providers.DeliveryPage) und
+/// Hosting teilen: die Punkte der Seite, ihre Ampel und was die IDE-Schicht dafür einliest.</remarks>
 unit Atlas.IDE.BuildPipeline.Pipeline.Contract.DeliveryPage;
 
 interface
@@ -58,6 +58,20 @@ type
 
   /// <summary>Eine Zeile je Punkt, in der Reihenfolge von TAtlasDeliveryPoint.</summary>
   TAtlasDeliveryRows = TArray<TAtlasDeliveryRow>;
+
+  /// <summary>Entscheidungen der Seite „Auslieferung“.</summary>
+  IAtlasDeliveryPage = interface
+    ['{E07A3DAA-25C0-4A82-B096-85D424113E40}']
+    /// <summary>Eingeschaltete Punkte aus buildPipeline.delivery.checks: Namen durch Komma schalten ein, "-Name" aus;
+    /// leer = alle. Namen: release, version, manifest, icon, resources, deployment (Groß-/Kleinschreibung egal);
+    /// nennt die Liste nur Namen, gelten genau diese.</summary>
+    function ParseChecks(const AText: string): TAtlasDeliveryPoints;
+    /// <summary>Zeilen der Seite, eine je Punkt.</summary>
+    function Evaluate(const AInput: TAtlasDeliveryPageInput): TAtlasDeliveryRows;
+    /// <summary>Schlimmste Ampel der Zeilen, ohne abgeschaltete und unbekannte; Off, wenn nichts eingeschaltet ist,
+    /// Unknown, wenn alles unbekannt ist.</summary>
+    function Overall(const ARows: TAtlasDeliveryRows): TAtlasDeliveryLight;
+  end;
 
 implementation
 

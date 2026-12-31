@@ -1,7 +1,7 @@
 ﻿/// <summary>Namen von Bibliotheken (DLL, Shared Library) vergleichen, wie Quelltext und Bereitstellung sie schreiben
 /// (#2659): der Server liest sie als Literal aus dem Quelltext (Lsp.LoadedLibraries), das Plugin gleicht sie mit der
-/// Liste der Bereitstellung und dem Ausgabeordner ab (Atlas.IDE.BuildPipeline.Pipeline.Delivery). Beide brauchen
-/// dieselbe Regel, was „dieselbe Datei“ heißt.</summary>
+/// Liste der Bereitstellung und dem Ausgabeordner ab (Atlas.IDE.BuildPipeline.Pipeline.Internals.Delivery). Beide
+/// brauchen dieselbe Regel, was „dieselbe Datei“ heißt.</summary>
 unit Atlas.Text.LibraryNames;
 
 interface

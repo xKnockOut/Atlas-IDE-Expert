@@ -3,9 +3,9 @@
 /// <remarks>
 /// Seite „Auslieferung“ (#2661) des Moduls Build-Pipeline als Befehl „Auslieferung prüfen“: fasst für das aktive
 /// Projekt Release-Optionen, Version, Manifest, Symbol, Ressourcen und Bereitstellung mit einer Ampel je Punkt im
-/// Meldungsfenster zusammen, ohne zu bauen. Die Entscheidungen liegen in der Root
-/// (Atlas.IDE.BuildPipeline.Pipeline.DeliveryPage), die Texte im Hosting (….Hosting.DeliveryPageTexts); die Shell
-/// liest, was nur Base kennt: aktives Projekt, Einstellungen und die Befunde des Release-Wächters und der
+/// Meldungsfenster zusammen, ohne zu bauen. Die Entscheidungen liegen im Provider
+/// (Atlas.IDE.BuildPipeline.Pipeline.Providers.DeliveryPage), die Texte im Hosting (….Hosting.DeliveryPageTexts); die
+/// Shell liest, was nur Base kennt: aktives Projekt, Einstellungen und die Befunde des Release-Wächters und der
 /// Bereitstellung. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.BuildPipeline.Shell.DeliveryPage;
 
@@ -32,8 +32,8 @@ uses
   Atlas.ToolsApi.Windows.Messages,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.ReleaseGuard,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.DeliveryPage,
-  Atlas.IDE.BuildPipeline.Pipeline.ReleaseGuard,
-  Atlas.IDE.BuildPipeline.Pipeline.DeliveryPage,
+  Atlas.IDE.BuildPipeline.Pipeline.Providers.ReleaseGuard,
+  Atlas.IDE.BuildPipeline.Pipeline.Providers.DeliveryPage,
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.ReleaseGuard,
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.DeliveryPageProject,
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.DeliveryPageTexts,
@@ -96,6 +96,7 @@ end;
 function CompileProjectOf(const AOptions: TAtlasReleaseOptions): TAtlasCompileProject;
 var
   mFolder: string;
+  mGuard: IAtlasReleaseGuard;
 begin
   Result := Default(TAtlasCompileProject);
   Result.FileName := AOptions.Project;
@@ -103,7 +104,8 @@ begin
   Result.Platform := AOptions.Platform;
   if AOptions.OutputFolder <> '' then
   begin
-    mFolder := TAtlasReleaseGuard.ResolveFolder(AOptions.OutputFolder, AOptions.Configuration, AOptions.Platform);
+    mGuard := TAtlasReleaseGuardDecisions.Create;
+    mFolder := mGuard.ResolveFolder(AOptions.OutputFolder, AOptions.Configuration, AOptions.Platform);
     Result.OutputFile := ProjectPath(AOptions.Project, mFolder) + PathDelim +
       ChangeFileExt(ExtractFileName(AOptions.Project), '.exe');
   end;
@@ -127,6 +129,7 @@ var
   mNotice: TAtlasReleaseNotice;
   mRows: TAtlasDeliveryRows;
   mRow: TAtlasDeliveryRow;
+  mPage: IAtlasDeliveryPage;
 begin
   mInput := Default(TAtlasDeliveryPageInput);
   mNotice := TAtlasPipelineChecks.ActiveRelease(mProject, mOptions, mInput.Release);
@@ -135,13 +138,14 @@ begin
     TAtlasIdeReleaseGuard.Notify(mNotice, FileOf(mProject), '', '');
     Exit;
   end;
-  mInput.Checks := TAtlasDeliveryPage.ParseChecks(TAtlasPipelineShellSettings.Current.BuildDeliveryChecks);
+  mPage := TAtlasDeliveryPage.Create;
+  mInput.Checks := mPage.ParseChecks(TAtlasPipelineShellSettings.Current.BuildDeliveryChecks);
   mInput.ReleaseKnown := True;
   mInput.DeploymentKnown := TAtlasPipelineDelivery.Findings(CompileProjectOf(mOptions), mInput.Deployment);
   ReadResources(mOptions.Project, mInput);
-  mRows := TAtlasDeliveryPage.Evaluate(mInput);
+  mRows := mPage.Evaluate(mInput);
   TAtlasIdeMessages.Add(TAtlasDeliveryPageTexts.Headline(mOptions.Project, mOptions.Configuration, mOptions.Platform,
-    TAtlasDeliveryPage.Overall(mRows)));
+    mPage.Overall(mRows)));
   for mRow in mRows do
   begin
     TAtlasIdeMessages.Add(TAtlasDeliveryPageTexts.RowText(mRow));

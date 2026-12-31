@@ -1,8 +1,8 @@
 ﻿/// <summary>Release-Build-Wächter in der IDE: Optionen einlesen und Meldungen ausgeben; entschieden wird in der
-/// Root.</summary>
+/// Logik.</summary>
 /// <remarks>
 /// Release-Build-Wächter in der IDE (#533); Entscheidung und Prüfungen in
-/// Atlas.IDE.BuildPipeline.Pipeline.ReleaseGuard.
+/// Atlas.IDE.BuildPipeline.Pipeline.Internals.ReleaseGuard.
 /// - Optionen: aus der laufenden IDE (#396) für die Konfiguration und Plattform des Builds, mit geerbten Werten und
 ///   ungespeicherten Änderungen, nicht aus der .dproj auf der Platte (Zugriff reicht die Shell herein). Der
 ///   Projektquelltext (.dpr) kommt aus dem Editorpuffer, sonst von der Platte.

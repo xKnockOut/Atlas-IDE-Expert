@@ -1,7 +1,7 @@
 ﻿/// <summary>Abfrage der Bibliotheken und Pflichtdateien beim Server für die Prüfung der Bereitstellung.</summary>
 /// <remarks>
 /// Abfrage der Bibliotheken und Pflichtdateien beim Server (#2659); die Entscheidung trifft
-/// Atlas.IDE.BuildPipeline.Pipeline.Delivery.
+/// Atlas.IDE.BuildPipeline.Pipeline.Internals.Delivery.
 /// - Serverbefehl atlas.server.loadedLibraries über die laufende Sitzung. Argument: [{"platform", "project", "files":
 ///   [Quelltexte des Projekts], "defines": [DCC_Define]}]. Antwort: {"libraries": [{"name", "file", "line", "kind":
 ///   "external"|"load"|"driver"}], "required": [Pflichtdateien aus deployment.required]} oder {"error": …}. Nur Namen,

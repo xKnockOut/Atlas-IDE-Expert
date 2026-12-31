@@ -2,9 +2,9 @@
 /// zusammen.</summary>
 /// <remarks>
 /// Prüfung von SDK und Bereitstellung (#2659) des Moduls Build-Pipeline: setzt die beiden Teilnehmer an den
-/// Compile-Ereignissen aus der Root (Atlas.IDE.BuildPipeline.Pipeline.Delivery) und dem Hosting (….Pipeline.Hosting.
-/// Delivery, .DeliveryServer, .Steps) zusammen und reicht hinein, was nur Base kennt: laufende Sitzung, Projekte und
-/// Projektoptionen der IDE, Einstellungen, die geteilten Erlaubnisse zum einmaligen Übersteuern (#2639).
+/// Compile-Ereignissen aus den Adaptern (Atlas.IDE.BuildPipeline.Pipeline.Adapters.Delivery) und dem Hosting
+/// (….Hosting. Delivery, .DeliveryServer, .Steps) zusammen und reicht hinein, was nur Base kennt: laufende Sitzung,
+/// Projekte und Projektoptionen der IDE, Einstellungen, die geteilten Erlaubnisse zum einmaligen Übersteuern (#2639).
 /// - SDK-Schritt (buildPipeline.sdkCheck): Stufe wie die Prüfung vor dem Compile (build.gate, nach Branch #2634).
 /// - Bereitstellungsschritt (buildPipeline.deploymentCheck): eigene Stufe; die Bibliotheken liest der Server aus den
 ///   Quelltexten des Projekts (nur bei laufender Sitzung, Atlas startet ihn dafür nicht). Nur im Hauptthread.</remarks>
@@ -44,7 +44,8 @@ uses
   Atlas.IDE.Base.Core.Host,
   Atlas.ToolsApi.Projects.StartOptions,
   Atlas.ToolsApi.Projects.Context,
-  Atlas.IDE.BuildPipeline.Pipeline.Delivery,
+  Atlas.IDE.BuildPipeline.Pipeline.Providers.Delivery,
+  Atlas.IDE.BuildPipeline.Pipeline.Adapters.Delivery,
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.Gate,
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.Delivery,
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.DeliveryServer,
@@ -62,28 +63,33 @@ var
 
 { Einstellungen }
 
-function SdkSettingsFunc: TAtlasDeliverySettingsFunc;
+function SdkSettingsFunc: TAtlasDeliveryConfigFunc;
 begin
   Result :=
-    function(const AProject: TAtlasCompileProject): TAtlasDeliverySettings
+    function(const AProject: TAtlasCompileProject): TAtlasDeliveryConfig
     var
       mSettings: TAtlasPipelineShellValues;
     begin
       mSettings := TAtlasPipelineShellSettings.Current;
-      Result := TAtlasDeliverySettings.ForSdk(mSettings.BuildSdkCheck, TAtlasPipelineGateLevel.Of_(AProject.FileName,
-        TAtlasBuildPipelineSettings.GateOf(mSettings.BuildGate)), mSettings.BuildGateOverride);
+      Result := Default(TAtlasDeliveryConfig);
+      Result.Enabled := mSettings.BuildSdkCheck;
+      Result.Level := TAtlasPipelineGateLevel.Of_(AProject.FileName,
+        TAtlasBuildPipelineSettings.GateOf(mSettings.BuildGate));
+      Result.OverrideOffered := mSettings.BuildGateOverride;
     end;
 end;
 
-function FilesSettingsFunc: TAtlasDeliverySettingsFunc;
+function FilesSettingsFunc: TAtlasDeliveryConfigFunc;
 begin
   Result :=
-    function(const AProject: TAtlasCompileProject): TAtlasDeliverySettings
+    function(const AProject: TAtlasCompileProject): TAtlasDeliveryConfig
     var
       mSettings: TAtlasPipelineShellValues;
     begin
       mSettings := TAtlasPipelineShellSettings.Current;
-      Result := TAtlasDeliverySettings.ForFiles(mSettings.BuildDeploymentCheck, mSettings.BuildGateOverride);
+      Result := Default(TAtlasDeliveryConfig);
+      Result.DeploymentCheck := mSettings.BuildDeploymentCheck;
+      Result.OverrideOffered := mSettings.BuildGateOverride;
     end;
 end;
 
@@ -111,14 +117,14 @@ end;
 /// <summary>Dateien und Bereitstellung bzw. Ordner neben der EXE für den Bereitstellungsschritt; False, wenn die
 /// Prüfung nichts sagen kann (keine Antwort des Servers, keine Bereitstellung, kein Ausgabeordner).</summary>
 function ReadFiles(const AProject: TAtlasCompileProject; const AIsPascal: TFunc<string, Boolean>;
-  var AInput: TAtlasDeliveryInput): Boolean;
+  const AChecks: IAtlasDeliveryChecks; var AInput: TAtlasDeliveryInput): Boolean;
 begin
   Result := ServerFiles(TAtlasIdeStartOptions.FindProject(AProject.FileName), AProject, AIsPascal, AInput.Files);
   if not Result then
   begin
     Exit;
   end;
-  if TAtlasDelivery.IsWindows(AProject.Platform) then
+  if AChecks.IsWindows(AProject.Platform) then
   begin
     // Nach dem Bauen: der Ordner neben der EXE; ohne bekannte Ausgabedatei nicht bestimmbar.
     AInput.OutputFolder := ExtractFilePath(AProject.OutputFile);
@@ -135,8 +141,10 @@ end;
 function ReadFunc(const AIsPascal: TFunc<string, Boolean>): TAtlasDeliveryReadFunc;
 var
   mIsPascal: TFunc<string, Boolean>;
+  mChecks: IAtlasDeliveryChecks;
 begin
   mIsPascal := AIsPascal;
+  mChecks := TAtlasDeliveryChecks.Create;
   Result :=
     function(const AProject: TAtlasCompileProject; APart: TAtlasDeliveryPart; out AInput: TAtlasDeliveryInput): Boolean
     begin
@@ -149,12 +157,12 @@ begin
         if APart = TAtlasDeliveryPart.Sdk then
         begin
           AInput.Sdk := TAtlasIdeDelivery.ReadSdk(AProject.Platform);
-          AInput.Sdk.Needed := TAtlasDelivery.NeedsSdk(AProject.Platform);
+          AInput.Sdk.Needed := mChecks.NeedsSdk(AProject.Platform);
           Result := AInput.Sdk.Known;
         end
         else
         begin
-          Result := ReadFiles(AProject, mIsPascal, AInput);
+          Result := ReadFiles(AProject, mIsPascal, mChecks, AInput);
         end;
       except
         // Nicht lesbar: keine Prüfung, der Build läuft (#493).
@@ -193,7 +201,7 @@ begin
 end;
 
 /// <summary>Teilnehmer für einen der beiden Schritte, mit Schritt, Erlaubnissen und Frage.</summary>
-function NewParticipant(APart: TAtlasDeliveryPart; const ASettings: TAtlasDeliverySettingsFunc;
+function NewParticipant(APart: TAtlasDeliveryPart; const ASettings: TAtlasDeliveryConfigFunc;
   const AIsPascal: TFunc<string, Boolean>; AEvents: TAtlasCompileEvents): TAtlasDeliveryParticipant;
 begin
   Result := TAtlasDeliveryParticipant.Create(APart, ASettings, ReadFunc(AIsPascal), ReportFunc(), nil, nil);
@@ -233,7 +241,7 @@ var
   mRead: TAtlasDeliveryReadFunc;
   mPart: TAtlasDeliveryPart;
   mInput: TAtlasDeliveryInput;
-  mExists: TAtlasDeliveryExistsFunc;
+  mChecks: IAtlasDeliveryChecks;
 begin
   AFindings := nil;
   Result := False;
@@ -242,16 +250,12 @@ begin
     Exit;
   end;
   mRead := ReadFunc(GIsPascal);
-  mExists :=
-    function(const APath: string): Boolean
-    begin
-      Result := FileExists(APath);
-    end;
+  mChecks := TAtlasDeliveryChecks.Create;
   for mPart := Low(TAtlasDeliveryPart) to High(TAtlasDeliveryPart) do
   begin
     if mRead(AProject, mPart, mInput) then
     begin
-      AFindings := AFindings + TAtlasDelivery.Evaluate(mPart, mInput, mExists);
+      AFindings := AFindings + mChecks.Evaluate(mPart, mInput);
       Result := Result or (mPart = TAtlasDeliveryPart.Files);
     end;
   end;

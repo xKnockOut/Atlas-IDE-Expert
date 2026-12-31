@@ -2,7 +2,7 @@
 /// <remarks>
 /// Zeilen des Vergleichs mit dem letzten erfolgreichen Build in der Zusammenfassung (#2637) in der Sprache der
 /// Oberfläche, ohne Open Tools API: neue und weggefallene Meldungen, Dauer und Größe der Ausgabe mit Hervorhebung ab
-/// der Schwelle. Was verglichen wird, entscheidet Atlas.IDE.BuildPipeline.Pipeline.Compare; die Ausgabe ins
+/// der Schwelle. Was verglichen wird, entscheidet Atlas.IDE.BuildPipeline.Pipeline.Providers.Compare; die Ausgabe ins
 /// Meldungsfenster liegt in Atlas.IDE.BuildPipeline.Pipeline.Hosting.Summary.</remarks>
 unit Atlas.IDE.BuildPipeline.Pipeline.Hosting.Compare;
 

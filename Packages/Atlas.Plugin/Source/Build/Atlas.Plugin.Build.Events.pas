@@ -35,6 +35,7 @@ uses
   System.JSON,
   System.Generics.Collections,
   Atlas.Plugin.Build.Contract,
+  Atlas.Plugin.Build.Contract.Participants,
   Atlas.Plugin.Build.Steps;
 
 type
@@ -48,8 +49,9 @@ type
 
   TAtlasBuildSteps = Atlas.Plugin.Build.Steps.TAtlasBuildSteps;
 
-  /// <summary>Teilnehmer an den Compile-Ereignissen; alle Methoden sind optional.</summary>
-  TAtlasCompileParticipant = class
+  /// <summary>Teilnehmer an den Compile-Ereignissen, der nur überschreibt, was er braucht: Alle Methoden sind
+  /// leer.</summary>
+  TAtlasCompileParticipant = class(TInterfacedObject, IAtlasCompileParticipant)
   public
     /// <summary>Ein Gruppenlauf der Art AKind beginnt.</summary>
     procedure GroupStarted(AKind: TAtlasCompileKind); virtual;
@@ -82,28 +84,28 @@ type
   TAtlasNotifyProc = reference to procedure(const AMethod: string; AParams: TJSONObject);
   TAtlasTextProc = reference to procedure(const AText: string);
 
-  /// <summary>Verteilung der Ereignisse an die Teilnehmer in AParticipants (die Liste besitzt sie). Wer sich
+  /// <summary>Verteilung der Ereignisse an die Teilnehmer in AParticipants (die Liste hält sie). Wer sich
   /// während einer Verteilung abmeldet, bekommt keine weiteren Aufrufe und wird erst nach deren Ende freigegeben.
   /// </summary>
   TAtlasCompileDispatch = class
   private
-    FParticipants: TObjectList<TAtlasCompileParticipant>;
+    FParticipants: TList<IAtlasCompileParticipant>;
     /// <summary>Während einer Verteilung abgemeldet; frei nach deren Ende.</summary>
-    FRetired: TObjectList<TAtlasCompileParticipant>;
+    FRetired: TList<IAtlasCompileParticipant>;
     FDispatching: Integer;
   public
-    /// <summary>Verteilung über AParticipants; die Liste besitzt die Teilnehmer.</summary>
-    constructor Create(AParticipants: TObjectList<TAtlasCompileParticipant>);
+    /// <summary>Verteilung über AParticipants; die Liste hält die Teilnehmer und gehört dem Aufrufer.</summary>
+    constructor Create(AParticipants: TList<IAtlasCompileParticipant>);
     destructor Destroy; override;
     /// <summary>Teilnehmer zu Beginn einer Verteilung; mit Leave paaren.</summary>
-    function Enter: TArray<TAtlasCompileParticipant>;
+    function Enter: TArray<IAtlasCompileParticipant>;
     /// <summary>Ende einer Verteilung (Gegenstück zu Enter); danach werden abgemeldete Teilnehmer
     /// freigegeben.</summary>
     procedure Leave;
     /// <summary>Ist AParticipant (noch) angemeldet?</summary>
-    function IsLive(AParticipant: TAtlasCompileParticipant): Boolean;
-    /// <summary>AParticipant aus der Liste nehmen und freigeben (nach der Verteilung); unbekannte: nichts.</summary>
-    procedure Retire(AParticipant: TAtlasCompileParticipant);
+    function IsLive(const AParticipant: IAtlasCompileParticipant): Boolean;
+    /// <summary>AParticipant aus der Liste nehmen und loslassen (nach der Verteilung); unbekannte: nichts.</summary>
+    procedure Retire(AParticipant: IAtlasCompileParticipant);
   end;
 
   TAtlasCompileEvents = class
@@ -113,7 +115,7 @@ type
       Started: Int64;
     end;
   private
-    FParticipants: TObjectList<TAtlasCompileParticipant>;
+    FParticipants: TList<IAtlasCompileParticipant>;
     FDispatch: TAtlasCompileDispatch;
     FRunning: TList<TRunning>;
     /// <summary>Schritte vor dem Compile und Ablauf des letzten Builds je Projekt.</summary>
@@ -147,10 +149,10 @@ type
     /// <summary>Wie oben mit AClock = nil.</summary>
     constructor Create; overload;
     destructor Destroy; override;
-    /// <summary>Der Dienst übernimmt AParticipant.</summary>
-    procedure Add(AParticipant: TAtlasCompileParticipant);
-    /// <summary>AParticipant abmelden und freigeben; unbekannte Teilnehmer: nichts.</summary>
-    procedure Remove(AParticipant: TAtlasCompileParticipant);
+    /// <summary>AParticipant anmelden; der Dienst hält ihn bis Remove oder bis zu seinem eigenen Ende.</summary>
+    procedure Add(AParticipant: IAtlasCompileParticipant);
+    /// <summary>AParticipant abmelden und loslassen; unbekannte Teilnehmer: nichts.</summary>
+    procedure Remove(AParticipant: IAtlasCompileParticipant);
     /// <summary>Ein Gruppenlauf der Art AKind beginnt; an die Teilnehmer weitergeben.</summary>
     procedure GroupStarted(AKind: TAtlasCompileKind);
     /// <summary>Der Gruppenlauf ist zu Ende; Dauer messen und an die Teilnehmer weitergeben.</summary>
@@ -297,11 +299,11 @@ end;
 
 { TAtlasCompileDispatch }
 
-constructor TAtlasCompileDispatch.Create(AParticipants: TObjectList<TAtlasCompileParticipant>);
+constructor TAtlasCompileDispatch.Create(AParticipants: TList<IAtlasCompileParticipant>);
 begin
   inherited Create;
   FParticipants := AParticipants;
-  FRetired := TObjectList<TAtlasCompileParticipant>.Create(True);
+  FRetired := TList<IAtlasCompileParticipant>.Create;
 end;
 
 destructor TAtlasCompileDispatch.Destroy;
@@ -310,7 +312,7 @@ begin
   inherited;
 end;
 
-function TAtlasCompileDispatch.Enter: TArray<TAtlasCompileParticipant>;
+function TAtlasCompileDispatch.Enter: TArray<IAtlasCompileParticipant>;
 begin
   Inc(FDispatching);
   Result := FParticipants.ToArray;
@@ -325,26 +327,28 @@ begin
   end;
 end;
 
-function TAtlasCompileDispatch.IsLive(AParticipant: TAtlasCompileParticipant): Boolean;
+function TAtlasCompileDispatch.IsLive(const AParticipant: IAtlasCompileParticipant): Boolean;
 begin
   Result := FParticipants.Contains(AParticipant);
 end;
 
-procedure TAtlasCompileDispatch.Retire(AParticipant: TAtlasCompileParticipant);
+procedure TAtlasCompileDispatch.Retire(AParticipant: IAtlasCompileParticipant);
 begin
   if (AParticipant = nil) or not FParticipants.Contains(AParticipant) then
   begin
     Exit;
   end;
-  FParticipants.Extract(AParticipant);
   if FDispatching > 0 then
   begin
     FRetired.Add(AParticipant);
-  end
-  else
-  begin
-    AParticipant.Free;
   end;
+  FParticipants.Remove(AParticipant);
+end;
+
+/// <summary>Klassenname des Teilnehmers für das Protokoll.</summary>
+function NameOf(const AParticipant: IAtlasCompileParticipant): string;
+begin
+  Result := (AParticipant as TObject).ClassName;
 end;
 
 { TAtlasCompileEvents }
@@ -352,7 +356,7 @@ end;
 constructor TAtlasCompileEvents.Create(const AClock: TAtlasClockFunc);
 begin
   inherited Create;
-  FParticipants := TObjectList<TAtlasCompileParticipant>.Create(True);
+  FParticipants := TList<IAtlasCompileParticipant>.Create;
   FDispatch := TAtlasCompileDispatch.Create(FParticipants);
   FRunning := TList<TRunning>.Create;
   FRunLog := TAtlasBuildRunLog.Create;
@@ -415,20 +419,20 @@ begin
   end;
 end;
 
-procedure TAtlasCompileEvents.Add(AParticipant: TAtlasCompileParticipant);
+procedure TAtlasCompileEvents.Add(AParticipant: IAtlasCompileParticipant);
 begin
   FParticipants.Add(AParticipant);
 end;
 
-procedure TAtlasCompileEvents.Remove(AParticipant: TAtlasCompileParticipant);
+procedure TAtlasCompileEvents.Remove(AParticipant: IAtlasCompileParticipant);
 begin
   FDispatch.Retire(AParticipant);
 end;
 
 procedure TAtlasCompileEvents.GroupStarted(AKind: TAtlasCompileKind);
 var
-  mParticipants: TArray<TAtlasCompileParticipant>;
-  mParticipant: TAtlasCompileParticipant;
+  mParticipants: TArray<IAtlasCompileParticipant>;
+  mParticipant: IAtlasCompileParticipant;
 begin
   // Ein neuer Gruppenlauf ersetzt einen nicht beendeten (z. B. Hintergrund-Compile ohne Ende).
   FInGroup := True;
@@ -439,7 +443,7 @@ begin
     begin
       if FDispatch.IsLive(mParticipant) then
       begin
-        Guard(mParticipant.ClassName, procedure begin mParticipant.GroupStarted(AKind); end);
+        Guard(NameOf(mParticipant), procedure begin mParticipant.GroupStarted(AKind); end);
       end;
     end;
   finally
@@ -451,8 +455,8 @@ end;
 
 procedure TAtlasCompileEvents.GroupFinished(ASucceeded: Boolean);
 var
-  mParticipants: TArray<TAtlasCompileParticipant>;
-  mParticipant: TAtlasCompileParticipant;
+  mParticipants: TArray<IAtlasCompileParticipant>;
+  mParticipant: IAtlasCompileParticipant;
   mDuration: Int64;
 begin
   if not FInGroup then
@@ -467,7 +471,7 @@ begin
     begin
       if FDispatch.IsLive(mParticipant) then
       begin
-        Guard(mParticipant.ClassName, procedure begin mParticipant.GroupFinished(ASucceeded, mDuration); end);
+        Guard(NameOf(mParticipant), procedure begin mParticipant.GroupFinished(ASucceeded, mDuration); end);
       end;
     end;
   finally
@@ -501,8 +505,8 @@ end;
 function TAtlasCompileEvents.AskParticipants(const AInfo: TAtlasCompileProject; out AReason: string;
   out ASteps: TAtlasBuildSteps): Boolean;
 var
-  mParticipants: TArray<TAtlasCompileParticipant>;
-  mParticipant: TAtlasCompileParticipant;
+  mParticipants: TArray<IAtlasCompileParticipant>;
+  mParticipant: IAtlasCompileParticipant;
   mCancel, mRan, mReported: Boolean;
   mReason: string;
   mStarted, mElapsed: Int64;
@@ -526,12 +530,12 @@ begin
       mStarted := Now_;
       if mRan then
       begin
-        Guard(mParticipant.ClassName, procedure begin mCancel := mParticipant.CancelCompile(AInfo, mReason); end);
+        Guard(NameOf(mParticipant), procedure begin mCancel := mParticipant.CancelCompile(AInfo, mReason); end);
       end;
       mElapsed := Now_ - mStarted;
       mStep := Default(TAtlasBuildStep);
       mReported := False;
-      Guard(mParticipant.ClassName, procedure begin mReported := mParticipant.StepReport(AInfo, mRan, mStep); end);
+      Guard(NameOf(mParticipant), procedure begin mReported := mParticipant.StepReport(AInfo, mRan, mStep); end);
       if mCancel and not mReported then
       begin
         // Ein Teilnehmer ohne Schritt, der abbricht, soll im Ablauf nicht fehlen.
@@ -556,8 +560,8 @@ end;
 function TAtlasCompileEvents.BeforeCompile(const AProject: TAtlasCompileProject; AIsCodeInsight: Boolean;
   out AReason: string): Boolean;
 var
-  mParticipants: TArray<TAtlasCompileParticipant>;
-  mParticipant: TAtlasCompileParticipant;
+  mParticipants: TArray<IAtlasCompileParticipant>;
+  mParticipant: IAtlasCompileParticipant;
   mText: string;
   mInfo: TAtlasCompileProject;
   mSteps: TAtlasBuildSteps;
@@ -596,7 +600,7 @@ begin
     begin
       if FDispatch.IsLive(mParticipant) then
       begin
-        Guard(mParticipant.ClassName, procedure begin mParticipant.CompileCancelled(mInfo, mText); end);
+        Guard(NameOf(mParticipant), procedure begin mParticipant.CompileCancelled(mInfo, mText); end);
       end;
     end;
   finally
@@ -646,8 +650,8 @@ end;
 
 procedure TAtlasCompileEvents.ProjectStarted(const AProject: TAtlasCompileProject);
 var
-  mParticipants: TArray<TAtlasCompileParticipant>;
-  mParticipant: TAtlasCompileParticipant;
+  mParticipants: TArray<IAtlasCompileParticipant>;
+  mParticipant: IAtlasCompileParticipant;
   mRunning: TRunning;
 begin
   if (AProject.FileName = '') or (RunningIndex(AProject.FileName) >= 0) then
@@ -665,7 +669,7 @@ begin
     begin
       if FDispatch.IsLive(mParticipant) then
       begin
-        Guard(mParticipant.ClassName, procedure begin mParticipant.ProjectStarted(mRunning.Project); end);
+        Guard(NameOf(mParticipant), procedure begin mParticipant.ProjectStarted(mRunning.Project); end);
       end;
     end;
   finally
@@ -676,8 +680,8 @@ end;
 
 procedure TAtlasCompileEvents.ProjectFinished(const AFileName: string; ASucceeded: Boolean);
 var
-  mParticipants: TArray<TAtlasCompileParticipant>;
-  mParticipant: TAtlasCompileParticipant;
+  mParticipants: TArray<IAtlasCompileParticipant>;
+  mParticipant: IAtlasCompileParticipant;
   mIndex: Integer;
   mRunning: TRunning;
   mDuration: Int64;
@@ -699,7 +703,7 @@ begin
     begin
       if FDispatch.IsLive(mParticipant) then
       begin
-        Guard(mParticipant.ClassName,
+        Guard(NameOf(mParticipant),
           procedure
           begin
             mParticipant.ProjectFinished(mRunning.Project, ASucceeded, mDuration);

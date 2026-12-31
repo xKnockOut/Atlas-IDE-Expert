@@ -32,7 +32,7 @@ uses
   Atlas.IDE.BuildPipeline.Pipeline.Contract.Runner;
 
 type
-  /// <summary>Grund, aus dem kein Auftrag gebaut wird (Entscheidung der Root).</summary>
+  /// <summary>Grund, aus dem kein Auftrag gebaut wird (Entscheidung der Logik).</summary>
   TAtlasBuildRefusalFunc = reference to function(ABusy, AForeignBuild, ADebugging: Boolean;
     AKind: TAtlasCompileKind): TAtlasBuildRefusal;
 

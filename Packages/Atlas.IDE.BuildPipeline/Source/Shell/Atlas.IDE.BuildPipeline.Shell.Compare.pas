@@ -2,9 +2,9 @@
 /// merken).</summary>
 /// <remarks>
 /// Vergleich eines Builds mit dem letzten erfolgreichen (#2637) im Modul Build-Pipeline: liest den gemerkten Stand aus
-/// der Projekt-Zusammenfassung (Abschnitt „build“, Vergleichsstände), bestimmt die Größe der Ausgabe, lässt Root
-/// (Atlas.IDE.BuildPipeline.Pipeline.Compare) die Ansicht bauen und merkt den Stand dieses Builds. Nur im Hauptthread.
-/// </remarks>
+/// der Projekt-Zusammenfassung (Abschnitt „build“, Vergleichsstände), bestimmt die Größe der Ausgabe, lässt den
+/// Provider (Atlas.IDE.BuildPipeline.Pipeline.Providers.Compare) die Ansicht bauen und merkt den Stand dieses Builds.
+/// Nur im Hauptthread.</remarks>
 unit Atlas.IDE.BuildPipeline.Shell.Compare;
 
 interface
@@ -31,7 +31,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Projects.Summary,
   Atlas.IDE.Base.Core.Projects.Summaries,
-  Atlas.IDE.BuildPipeline.Pipeline.Compare,
+  Atlas.IDE.BuildPipeline.Pipeline.Providers.Compare,
   Atlas.IDE.BuildPipeline.Shell.Settings;
 
 function NowUtc: TDateTime;
@@ -59,11 +59,14 @@ end;
 /// <summary>Der Build, der gerade fertig ist, für den Vergleich.</summary>
 function CurrentOf(const AMessages: TArray<TAtlasCompilerMessage>;
   const AProject: TAtlasCompileProject): TAtlasCompareCurrent;
+var
+  mCompare: IAtlasBuildCompare;
 begin
+  mCompare := TAtlasBuildCompare.Create;
   Result := Default(TAtlasCompareCurrent);
   Result.Configuration := AProject.Configuration;
   Result.Platform := AProject.Platform;
-  Result.Kind := TAtlasBuildCompare.KindOf(AProject.Kind);
+  Result.Kind := mCompare.KindOf(AProject.Kind);
   Result.DurationMs := AProject.DurationMs;
   Result.OutputName := ExtractFileName(AProject.OutputFile);
   Result.OutputBytes := FileBytes(AProject.OutputFile);
@@ -121,6 +124,7 @@ var
   mSettings: TAtlasPipelineShellValues;
   mFolder: string;
   mCurrent: TAtlasCompareCurrent;
+  mCompare: IAtlasBuildCompare;
 begin
   Result := Default(TAtlasCompareView);
   mSettings := TAtlasPipelineShellSettings.Current;
@@ -130,10 +134,11 @@ begin
   begin
     Exit;
   end;
-  Result := TAtlasBuildCompare.View(StoredBuild(mFolder, AProject.FileName), mCurrent, LimitsOf(mSettings));
+  mCompare := TAtlasBuildCompare.Create;
+  Result := mCompare.View(StoredBuild(mFolder, AProject.FileName), mCurrent, LimitsOf(mSettings));
   if AVerdict.Effective then
   begin
-    Remember(mFolder, AProject.FileName, TAtlasBuildCompare.Reference(mCurrent, NowUtc));
+    Remember(mFolder, AProject.FileName, mCompare.Reference(mCurrent, NowUtc));
   end;
 end;
 

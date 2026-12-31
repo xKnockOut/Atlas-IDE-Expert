@@ -1,7 +1,7 @@
 ﻿/// <summary>Abfrage fehlender Begleitänderungen beim Server für die Prüfung vor dem Kompilieren.</summary>
 /// <remarks>
 /// Abfrage fehlender Begleitänderungen (coChange, #3921) beim Server; entschieden wird in
-/// Atlas.IDE.BuildPipeline.Pipeline.CoChange.
+/// Atlas.IDE.BuildPipeline.Pipeline.Internals.CoChange.
 /// - Serverbefehl atlas.server.coChange über die laufende Sitzung. Argument: [{"project": Projektdatei}]. Antwort:
 ///   {"files": [{"file": geänderte Datei, "diagnostics": [Diagnosen wie bei textDocument/diagnostic]}], "note": Grund,
 ///   warum nichts geprüft wurde} oder {"error": …}. Verglichen werden die nicht eingecheckten Änderungen der

@@ -1,8 +1,8 @@
 ﻿/// <summary>Prüfung von SDK und Bereitstellung in der IDE: liest ein, was die IDE weiß; entschieden wird in der
-/// Root.</summary>
+/// Logik.</summary>
 /// <remarks>
 /// Prüfung von SDK und Bereitstellung in der IDE (#2659); Entscheidung und Prüfungen in
-/// Atlas.IDE.BuildPipeline.Pipeline.Delivery.
+/// Atlas.IDE.BuildPipeline.Pipeline.Internals.Delivery.
 /// - SDK: Auskunft der IDE über die Plattform-SDKs (PlatformAPI, IOTAPlatformSDKServices): wie viele eingerichtet sind,
 ///   welches für die Plattform als Standard gilt und ob dessen Stammordner (GetSystemRoot) besteht. Die Schnittstelle
 ///   ist in der Starter-Edition und in älteren IDEs nicht oder anders belegt; dann weiß die Prüfung nichts (Known =
@@ -30,7 +30,7 @@ type
     cMessageGroup = 'Atlas';
   public
     /// <summary>Was die IDE über das SDK von APlatform sagt; Known = False, wenn sie keine Auskunft gibt. Needed bleibt
-    /// leer: ob die Plattform ein SDK braucht, entscheidet die Root (die Shell setzt es).</summary>
+    /// leer: ob die Plattform ein SDK braucht, entscheidet die Logik (die Shell setzt es).</summary>
     class function ReadSdk(const APlatform: string): TAtlasDeliverySdk; static;
     /// <summary>Lokale Namen der Dateien, die die .dproj AProjectFile für AConfiguration und APlatform bereitstellt;
     /// False ohne lesbare Datei oder ohne Abschnitt Deployment.</summary>
