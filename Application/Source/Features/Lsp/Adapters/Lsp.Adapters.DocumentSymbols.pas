@@ -31,8 +31,7 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.SyntaxTree,
-  Atlas.Common.Pascal.Preprocessor,
-  Atlas.Common.Semantics.TypeInfoClasses;
+  Atlas.Common.Pascal.Preprocessor;
 
 type
   TLspDocumentSymbols = class(TNoRefCountObject, IJsonRpcFeature)
@@ -80,6 +79,7 @@ uses
   Lsp.Contract,
   Atlas.Common.JsonRpc.Positions,
   Atlas.Common.Pascal.Contract,
+  Atlas.Common.Semantics.TypeInfoClasses,
   Atlas.Common.Pascal.Lexer,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Semantics.RequestCancellation,

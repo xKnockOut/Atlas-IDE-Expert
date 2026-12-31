@@ -178,11 +178,6 @@ const
   cKeptDirectives: array[0..5] of string = ('overload', 'stdcall', 'safecall', 'cdecl', 'register', 'pascal');
   cHintDirectives: array[0..3] of string = ('deprecated', 'platform', 'library', 'experimental');
 
-function LinesRange(AFirstLine, ALastLine: Integer): TTextRange;
-begin
-  Result := TTextRange.Create(AFirstLine, 0, ALastLine + 1, 0);
-end;
-
 { TTransferDeclaration }
 
 class function TTransferDeclaration.Create(const AText: string; AVisibility: TClassVisibility;
