@@ -6,8 +6,6 @@
 /// auslöst, und wo danach der Cursor im ersten neuen Rumpf steht.
 /// - Ein Mitglied: der Name der Deklaration (der Server legt nur ihren Rumpf an, Überladungen je Zeile).
 /// - Ein Typ: der Name des Typs (der Server legt alle fehlenden Rümpfe des Typs an).
-/// - Eine Auswahl: von der ersten bis zur letzten gewählten Deklaration; der Server legt die fehlenden darin an.
-///   Liegen dazwischen nicht gewählte ohne Rumpf, zählen sie mit (Nodes nennt alle, die entstehen).
 /// Abstrakte Methoden, Methoden von Interfaces und externe Routinen meldet der Server nie als nicht implementiert.
 /// </remarks>
 unit Atlas.IDE.Editor.Outline.Hosting.BodyPlan;
@@ -44,10 +42,6 @@ type
     class function ForMember(const ANodes: TAtlasOutlineNodes; ANode: Integer): TAtlasOutlineBodyRequest; static;
     /// <summary>Alle fehlenden Rümpfe des Typs von ANode; leer, wenn keiner fehlt.</summary>
     class function ForType(const ANodes: TAtlasOutlineNodes; ANode: Integer): TAtlasOutlineBodyRequest; static;
-    /// <summary>Fehlende Rümpfe der gewählten Knoten AItems (ein Typ: dessen Mitglieder); leer, wenn keinem einer
-    /// fehlt oder die Auswahl mehrere Typen umfasst.</summary>
-    class function ForSelection(const ANodes: TAtlasOutlineNodes; const AItems: TArray<Integer>):
-      TAtlasOutlineBodyRequest; static;
     /// <summary>Stelle im ersten neuen Rumpf: Zeile nach dem ersten „begin“ in ANewText, eingefügt ab Zeile
     /// AStartLine (0-basiert); Zeichen: Einzug dieser Zeile, leer der von „begin“ plus zwei. False ohne begin.
     /// </summary>
@@ -130,45 +124,6 @@ begin
   end;
 end;
 
-/// <summary>Anfrage für AItems mit dem Bereich von der ersten bis zur letzten Namenszeile.</summary>
-function Spanning(const ANodes: TAtlasOutlineNodes; const AItems: TArray<Integer>; AType: Integer):
-  TAtlasOutlineBodyRequest;
-var
-  mItem, mFirst, mLast: Integer;
-begin
-  Result := NoRequest;
-  if AItems = nil then
-  begin
-    Exit;
-  end;
-  mFirst := AItems[0];
-  mLast := AItems[0];
-  for mItem in AItems do
-  begin
-    if ANodes[mItem].NameLine < ANodes[mFirst].NameLine then
-    begin
-      mFirst := mItem;
-    end;
-    if ANodes[mItem].NameLine > ANodes[mLast].NameLine then
-    begin
-      mLast := mItem;
-    end;
-  end;
-  Result.StartLine := ANodes[mFirst].NameLine;
-  Result.StartCharacter := ANodes[mFirst].NameCharacter;
-  Result.EndLine := ANodes[mLast].NameLine;
-  Result.EndCharacter := ANodes[mLast].NameCharacter + Length(ANodes[mLast].Name);
-  Result.TypeNode := AType;
-  // Alle fehlenden im Bereich entstehen, auch nicht gewählte dazwischen.
-  for mItem in TAtlasOutlineBodyPlan.MissingOfType(ANodes, AType) do
-  begin
-    if (ANodes[mItem].NameLine >= Result.StartLine) and (ANodes[mItem].NameLine <= Result.EndLine) then
-    begin
-      Result.Nodes := Result.Nodes + [mItem];
-    end;
-  end;
-end;
-
 class function TAtlasOutlineBodyPlan.ForMember(const ANodes: TAtlasOutlineNodes; ANode: Integer):
   TAtlasOutlineBodyRequest;
 begin
@@ -203,55 +158,6 @@ begin
   Result.EndLine := Result.StartLine;
   Result.EndCharacter := Result.StartCharacter;
   Result.TypeNode := mType;
-end;
-
-/// <summary>Ein gewählter Eintrag: Typ → alle fehlenden des Typs, sonst das Mitglied.</summary>
-function ForSingle(const ANodes: TAtlasOutlineNodes; AItem: Integer): TAtlasOutlineBodyRequest;
-begin
-  if (AItem >= 0) and (AItem <= High(ANodes)) and (ANodes[AItem].Category = TAtlasOutlineCategory.TypeDecl) then
-  begin
-    Result := TAtlasOutlineBodyPlan.ForType(ANodes, AItem);
-  end
-  else
-  begin
-    Result := TAtlasOutlineBodyPlan.ForMember(ANodes, AItem);
-  end;
-end;
-
-class function TAtlasOutlineBodyPlan.ForSelection(const ANodes: TAtlasOutlineNodes; const AItems: TArray<Integer>):
-  TAtlasOutlineBodyRequest;
-var
-  mItem, mType: Integer;
-  mMissing: TArray<Integer>;
-begin
-  if Length(AItems) = 1 then
-  begin
-    Exit(ForSingle(ANodes, AItems[0]));
-  end;
-  Result := NoRequest;
-  mType := -1;
-  mMissing := nil;
-  for mItem in AItems do
-  begin
-    if (mType >= 0) and (TypeOf(ANodes, mItem) <> mType) then
-    begin
-      Exit;
-    end;
-    mType := TypeOf(ANodes, mItem);
-    if Missing(ANodes, mItem) then
-    begin
-      mMissing := mMissing + [mItem];
-    end;
-  end;
-  if Length(mMissing) = 1 then
-  begin
-    Exit(ForMember(ANodes, mMissing[0]));
-  end;
-  if (mMissing <> nil) and (Length(mMissing) = Length(MissingOfType(ANodes, mType))) then
-  begin
-    Exit(ForType(ANodes, mType));
-  end;
-  Result := Spanning(ANodes, mMissing, mType);
 end;
 
 /// <summary>Stelle hinter dem begin in ALines[ABegin]: nächste Zeile, Einzug wie dort bzw. begin plus zwei.</summary>
