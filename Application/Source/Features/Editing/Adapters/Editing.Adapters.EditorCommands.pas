@@ -14,13 +14,11 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.JsonRpc.Contract.Commands,
+  Editing.Contract.EditorCommands,
   Editing.Internals.EditorOptions,
   Editing.Internals.QualifiedNames.Protocol;
 
 type
-  /// <summary>Quellen der Optionen je Datei.</summary>
-  TEditingEditorOptionSources = Editing.Internals.EditorOptions.TEditingEditorOptionSources;
-
   /// <summary>Was die Befehle am Editor vom Host brauchen.</summary>
   TEditingEditorCommandServices = record
     Documents: IDocumentStore;

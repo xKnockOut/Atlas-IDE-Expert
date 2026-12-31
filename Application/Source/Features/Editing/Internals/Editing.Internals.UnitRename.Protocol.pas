@@ -48,24 +48,14 @@ uses
 /// <summary>Änderungen einer Datei als TextDocumentEdit.</summary>
 function DocumentJson(const AFileName: string; const AEdits: TArray<TTextEdit>): TJSONObject;
 var
-  mEdit: TTextEdit;
-  mList: TJSONArray;
-  mItem, mIdentifier: TJSONObject;
+  mIdentifier: TJSONObject;
 begin
   mIdentifier := TJSONObject.Create;
   mIdentifier.AddPair('uri', TDocumentUris.FromPath(AFileName));
   mIdentifier.AddPair('version', TJSONNull.Create);
-  mList := TJSONArray.Create;
-  for mEdit in AEdits do
-  begin
-    mItem := TJSONObject.Create;
-    mItem.AddPair('range', TLspPositions.RangeToJson(mEdit.Range));
-    mItem.AddPair('newText', mEdit.NewText);
-    mList.AddElement(mItem);
-  end;
   Result := TJSONObject.Create;
   Result.AddPair('textDocument', mIdentifier);
-  Result.AddPair('edits', mList);
+  Result.AddPair('edits', TLspPositions.EditsToJson(AEdits));
 end;
 
 /// <summary>Nennt die Quelldatei AFileName den Namen AOldName? Dann steht ihr Text in AText.</summary>

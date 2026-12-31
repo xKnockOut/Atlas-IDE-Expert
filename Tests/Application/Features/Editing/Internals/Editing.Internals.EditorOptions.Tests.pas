@@ -47,6 +47,7 @@ uses
   System.SysUtils,
   Atlas.Common.Semantics.ClassCompletion.Settings,
   Atlas.Common.Semantics.Contract,
+  Editing.Contract.EditorCommands,
   Editing.Internals.LearnedSuggestions,
   Editing.Internals.MethodOrder,
   Editing.Internals.PasteAsTypes.Code,

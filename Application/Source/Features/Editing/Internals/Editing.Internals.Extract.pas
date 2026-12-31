@@ -29,9 +29,9 @@
 ///     enthält oder ein Typ unbekannt ist.
 /// Inline-Variable (var X := …) oder Eintrag im var-Abschnitt entscheidet
 /// TExtractOptions.InlineVar (refactoring.inlineVar und Sprachversion, #109).
-/// Für einen Eintrag im var-Abschnitt braucht es den Typ: Literale, einfache
-/// Operatoren und Bezeichner der Datei kennt die Unit selbst, den Rest fragt
-/// sie über TExtractOptions.Probe (Namensauflösung des Servers).
+/// Für einen Eintrag im var-Abschnitt braucht es den Typ: Zuerst fragt die Unit
+/// TExtractOptions.Probe (Namensauflösung des Servers), ohne Antwort nimmt sie
+/// Literale, einfache Operatoren und Bezeichner der Datei.
 ///
 /// Nicht angeboten wird: keine vollständige Anweisungsfolge bzw. kein
 /// vollständiger Ausdruck; Exit, Break, Continue oder goto mit Ziel außerhalb
@@ -119,7 +119,7 @@ type
     class function Actions(const AText: string; ATree: TSyntaxTree; const ARange: TTextRange;
       const AOptions: TExtractOptions): TArray<TCodeAction>; static;
     /// <summary>Typ eines Ausdrucks (Knoten AExpression), der als Inline-Variable vor AStatement stünde:
-    /// erst Literal, Operator und Bezeichner der Datei, dann AOptions.Probe. Name '' unbekannt.</summary>
+    /// erst AOptions.Probe, dann Literal, Operator und Bezeichner der Datei. Name '' unbekannt.</summary>
     class function TypeOfExpression(const AText: string; ATree: TSyntaxTree; AExpression,
       AStatement: TSyntaxNode; const AOptions: TExtractOptions): TProbedType; static;
   end;

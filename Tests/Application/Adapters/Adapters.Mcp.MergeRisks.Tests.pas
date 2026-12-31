@@ -85,7 +85,7 @@ uses
   Rules.Internals.Builtin,
   Rules.Providers.TextChecks,
   Mcp.Internals.CodeTools,
-  Mcp.Contract,
+  Mcp.Internals.RuleScope,
   Mcp.Contract.MergeRisks,
   Mcp.Internals.MergeRiskCheck,
   Adapters.Mcp.TextChecks,

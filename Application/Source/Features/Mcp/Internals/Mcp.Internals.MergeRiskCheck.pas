@@ -13,7 +13,7 @@ interface
 
 uses
   Atlas.Common.Index.Contract,
-  Mcp.Contract,
+  Mcp.Internals.RuleScope,
   Mcp.Contract.MergeRisks,
   Mcp.Internals.CodeTools;
 

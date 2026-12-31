@@ -2,7 +2,8 @@
 /// <remarks>
 /// Code-Aktionen aus #50 mit Namensauflösung: Extrahieren (Methode, Variable,
 /// Konstante), „case vervollständigen“ und „with auflösen“. Die Logik liegt in
-/// Editing.Internals.Extract, .CaseCompletion und .WithResolution; hier
+/// Editing.Internals.Extract, Editing.Internals.WithResolution und
+/// Atlas.Common.Pascal.CaseCompletion; hier
 /// kommen Typen, Aufzählungswerte und die Herkunft der Bezeichner im
 /// with-Rumpf dazu:
 ///   - Typen eines Ausdrucks über einen Probetext mit "var AtlasProbe := …"
@@ -142,6 +143,7 @@ uses
   Editing.Internals.Conditions,
   Atlas.Common.Semantics.ConditionalExpression,
   Editing.Internals.NestedRoutines,
+  Editing.Internals.NestedRoutines.Shared,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Semantics.InferredTypes,
   Atlas.Common.Pascal.TypeTexts;

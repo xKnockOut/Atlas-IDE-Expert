@@ -57,7 +57,7 @@ uses
   Atlas.Common.Pascal.Preprocessor,
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.CodeActions.Contract,
-  Mcp.Contract,
+  Mcp.Internals.RuleScope,
   Mcp.Contract.BulkFix,
   Mcp.Contract.Extract,
   Mcp.Contract.Formatting,

@@ -3,7 +3,7 @@
 /// <remarks>
 /// MCP-Werkzeug find_output_source (#2613): eingefügte Ausgabe (Logzeile, Meldung, Stapelauszug) auf die Muster
 /// zurückführen, die sie erzeugt haben können. Sammeln, Merken und Abgleich macht TOutputSourceService
-/// (Semantics.OutputSource) über alle Projekt-Units ohne Bibliotheken; hier Argumente und der Text je
+/// (Atlas.Common.Semantics.OutputSource) über alle Projekt-Units ohne Bibliotheken; hier Argumente und der Text je
 /// Eingabezeile: Muster mit Datei:Zeile:Spalte, eingesetzte Werte und bei Texttabellen die andere Sprache.
 /// Mit outputRoutines (#4002) nur Ausgabestellen: Muster, die OutputDebugString oder einer der genannten Routinen
 /// übergeben werden, mit Aufruf, Routine und „gleicher Text“ bei einem Text ohne Lücke über die ganze Zeile.
@@ -55,7 +55,7 @@ uses
   Atlas.Text.Lines,
   Atlas.Text.Json,
   Mcp.Contract.Errors,
-  Mcp.Internals.Server;
+  Mcp.Internals.Arguments;
 
 {$SCOPEDENUMS ON}
 

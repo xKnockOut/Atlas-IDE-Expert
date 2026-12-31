@@ -52,6 +52,7 @@ uses
   System.JSON,
   Atlas.Common.JsonRpc.Contract,
   Mcp.Contract.Errors,
+  Mcp.Internals.Arguments,
   Mcp.Internals.Server;
 
 function NewServer: TMcpServer;

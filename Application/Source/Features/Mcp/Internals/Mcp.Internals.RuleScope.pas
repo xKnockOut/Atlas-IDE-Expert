@@ -4,7 +4,7 @@
 /// (find_unused_code, get_diagnostics, check_code, apply_code_action,
 /// fix_findings): welche Regeln mit welchen Einstellungen in welchem
 /// Arbeitsordner gelten.</remarks>
-unit Mcp.Contract;
+unit Mcp.Internals.RuleScope;
 
 interface
 

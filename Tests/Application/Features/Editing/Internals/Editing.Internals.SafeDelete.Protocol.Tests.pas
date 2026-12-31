@@ -64,6 +64,7 @@ uses
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Documents.TextChanges,
   Atlas.Common.JsonRpc.Positions,
+  Editing.Internals.SafeDelete.Plan,
   Editing.Internals.SafeDelete.Protocol,
   Atlas.Common.Semantics.Contract;
 

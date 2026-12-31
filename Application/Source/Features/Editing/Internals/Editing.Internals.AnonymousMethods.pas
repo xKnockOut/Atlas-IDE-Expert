@@ -78,8 +78,6 @@ type
     class function ToMethodTitle: string; static;
     /// <summary>Titel „In Routine umwandeln“ in der Sprache der Servertexte.</summary>
     class function ToRoutineTitle: string; static;
-    /// <summary>Titel „Als anonyme Methode einbetten“ (wie EmbedTitle der Unit Shared).</summary>
-    class function EmbedTitle: string; static;
     /// <summary>Geht „In Methode umwandeln“ an AInput.Position (Kopf einer anonymen Methode), ohne Prüfung des
     /// Namens? ATarget nennt Ziel, Vorschlag und Form, sonst AReason den Grund.</summary>
     class function Target(const AInput: TAnonymousInput; out ATarget: TAnonymousTarget;
@@ -1584,11 +1582,6 @@ end;
 class function TAnonymousMethods.ToRoutineTitle: string;
 begin
   Result := cTexts[TEditingAnonymousMethodsText.ToRoutineTitle].Text;
-end;
-
-class function TAnonymousMethods.EmbedTitle: string;
-begin
-  Result := Editing.Internals.AnonymousMethods.Shared.EmbedTitle;
 end;
 
 class function TAnonymousMethods.Embed(const AInput: TAnonymousInput; out AAction: TCodeAction;

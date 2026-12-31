@@ -21,6 +21,7 @@ uses
   Atlas.Common.Localization.Texts,
   Mcp.Contract.BreakingChange,
   Mcp.Contract.Errors,
+  Mcp.Internals.Arguments,
   Mcp.Internals.Server,
   Mcp.Internals.Tools.TestStates;
 

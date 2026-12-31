@@ -11,10 +11,11 @@
 ///     Klasse, dem noch Methoden fehlen (Erzeuger von /intf, #466)
 ///   - "Name überschreiben" für jede virtuelle Methode der Vorfahren, die die
 ///     Klasse noch nicht deklariert (Erzeuger von /override, Auswahl wie im
-///     Erzeugen-Menü #719), höchstens MaxOverrides
+///     Erzeugen-Menü #719), höchstens cMaxOverrides
 ///   - "Name anlegen" für ein fehlendes Feld F&lt;Name&gt;, Get&lt;Name&gt; oder Set&lt;Name&gt;
 ///     hinter read/write einer Property (Erzeuger der Vervollständigung #467,
 ///     Korrektur der Regel property-accessor-invalid #1001)
+///   - fehlende Methodenrümpfe der Klasse anlegen (MissingBodies)
 /// Angeboten wird in der Deklaration einer Klasse (Kopfzeile bis vor "end").
 /// /intf und /override laufen über eine gedachte Befehlszeile hinter der
 /// Cursorzeile; ihre Änderungen werden auf den Text ohne diese Zeile
@@ -87,6 +88,7 @@ uses
   Editing.Internals.ClassCommands,
   Editing.Internals.ClassMembers,
   Editing.Internals.CommandSource,
+  Editing.Internals.SlashContext,
   Atlas.Common.Pascal.InterfaceStubs,
   Atlas.Common.Semantics.ClassCompletion,
   Atlas.Text.Lines,

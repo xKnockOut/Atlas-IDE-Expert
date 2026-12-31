@@ -749,7 +749,9 @@ Lsp.Internals.PullDiagnostics.Cache.Tests
 Lsp.Internals.SignatureFormat.Tests
 # Mcp
 Mcp.Internals.CheckTools.Tests
+Mcp.Internals.Arguments.Tests
 Mcp.Internals.DeadCodeTools.Tests
+Mcp.Internals.DependencyTools.Tests
 Mcp.Internals.EditTools.Tests
 Mcp.Internals.StatusTools.Tests
 Mcp.Internals.Tools.Conventions.Tests
@@ -1153,6 +1155,7 @@ Atlas.Common.Pascal.RoutineLocals.Tests
 Editing.Internals.RoutineParts.Tests
 Editing.Internals.SafeDelete.Tests
 Editing.Internals.SlashCommands.Settings.Tests
+Editing.Internals.SafeDelete.Plan.Tests
 Editing.Internals.SafeDelete.Protocol.Tests
 Editing.Internals.SmartIndent.Tests
 Editing.Internals.SmartIndent.Settings.Tests
@@ -1428,7 +1431,7 @@ Core.ChangesCheck.Files.Tests
 Core.ChangesCheck.Run.Tests
 Core.Workspace.Parts.Tests
 Mcp.Internals.Tools.History.Tests
-Mcp.Internals.Tools.Ide.Tests
+Mcp.Internals.IdeConnection.Tests
 Mcp.Internals.Tools.CheckCi.Tests
 Mcp.Internals.Tools.Sbom.Tests
 Mcp.Internals.Tools.SelfTest.Tests

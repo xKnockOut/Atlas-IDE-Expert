@@ -923,6 +923,7 @@
         <DCCReference Include="Source\Features\Editing\Internals\Editing.Internals.RaiseVisibility.pas"/>
         <DCCReference Include="Source\Features\Editing\Internals\Editing.Internals.RaiseVisibility.Protocol.pas"/>
         <DCCReference Include="Source\Features\Editing\Internals\Editing.Internals.SafeDelete.pas"/>
+        <DCCReference Include="Source\Features\Editing\Internals\Editing.Internals.SafeDelete.Plan.pas"/>
         <DCCReference Include="Source\Features\Editing\Internals\Editing.Internals.SafeDelete.Protocol.pas"/>
         <DCCReference Include="Source\Features\Editing\Internals\Editing.Internals.InvertBoolean.pas"/>
         <DCCReference Include="Source\Features\Editing\Internals\Editing.Internals.DisableWarning.pas"/>
@@ -953,6 +954,7 @@
         <DCCReference Include="Source\Features\Editing\Editing.Composition.pas"/>
         <DCCReference Include="Source\Features\Editing\Contract\Editing.Contract.ClassActions.pas"/>
         <DCCReference Include="Source\Features\Editing\Contract\Editing.Contract.CodeActions.pas"/>
+        <DCCReference Include="Source\Features\Editing\Contract\Editing.Contract.EditorCommands.pas"/>
         <DCCReference Include="Source\Features\Editing\Contract\Editing.Contract.ClassCompletion.pas"/>
         <DCCReference Include="Source\Features\Editing\Providers\Editing.Providers.ClassActions.pas"/>
         <DCCReference Include="Source\Features\Editing\Providers\Editing.Providers.CodeActions.pas"/>
@@ -964,6 +966,7 @@
         <DCCReference Include="Source\Features\Editing\Providers\Editing.Providers.SlashCommands.pas"/>
         <DCCReference Include="Source\Features\Editing\Contract\Editing.Contract.SlashCommands.pas"/>
         <DCCReference Include="Source\Features\Editing\Internals\Editing.Internals.SlashCommands.pas"/>
+        <DCCReference Include="Source\Features\Editing\Internals\Editing.Internals.SlashContext.pas"/>
         <DCCReference Include="Source\Features\Editing\Internals\Editing.Internals.DeclarationCommands.pas"/>
         <DCCReference Include="Source\Features\Editing\Internals\Editing.Internals.CommandSource.pas"/>
         <DCCReference Include="Source\Features\Editing\Internals\Editing.Internals.ClassCommands.pas"/>
@@ -1330,7 +1333,7 @@
         <DCCReference Include="Source\Features\Mcp\Mcp.Contract.TextChecks.pas"/>
         <DCCReference Include="Source\Features\Mcp\Mcp.Contract.Vcs.pas"/>
         <DCCReference Include="Source\Features\Mcp\Mcp.Contract.Workspace.pas"/>
-        <DCCReference Include="Source\Features\Mcp\Mcp.Contract.pas"/>
+        <DCCReference Include="Source\Features\Mcp\Internals\Mcp.Internals.RuleScope.pas"/>
         <DCCReference Include="Source\Features\Mcp\Mcp.Contract.BuildFile.pas"/>
         <DCCReference Include="Source\Features\Mcp\Mcp.Contract.Errors.pas"/>
         <DCCReference Include="Source\Features\Mcp\Mcp.Contract.Host.pas"/>
@@ -1342,6 +1345,7 @@
         <DCCReference Include="Source\Features\Mcp\Mcp.Providers.Service.pas"/>
         <DCCReference Include="Source\Features\Mcp\Mcp.Providers.Settings.pas"/>
         <DCCReference Include="Source\Features\Mcp\Internals\Mcp.Internals.DeadCodeTools.pas"/>
+        <DCCReference Include="Source\Features\Mcp\Internals\Mcp.Internals.DependencyTools.pas"/>
         <DCCReference Include="Source\Features\Mcp\Internals\Mcp.Internals.DocsIndex.pas"/>
         <DCCReference Include="Source\Features\Mcp\Internals\Mcp.Internals.DocsIndexData.pas"/>
         <DCCReference Include="Source\Features\Mcp\Internals\Mcp.Internals.DocsTools.pas"/>
@@ -1369,6 +1373,7 @@
         <DCCReference Include="Source\Features\Mcp\Internals\Mcp.Internals.ReportTools.pas"/>
         <DCCReference Include="Source\Features\Mcp\Internals\Mcp.Internals.Runtime.pas"/>
         <DCCReference Include="Source\Features\Mcp\Internals\Mcp.Internals.Server.pas"/>
+        <DCCReference Include="Source\Features\Mcp\Internals\Mcp.Internals.Arguments.pas"/>
         <DCCReference Include="Source\Features\Mcp\Internals\Mcp.Internals.Statistics.pas"/>
         <DCCReference Include="Source\Features\Mcp\Internals\Mcp.Internals.Settings.pas"/>
         <DCCReference Include="Source\Features\Mcp\Internals\Mcp.Internals.SourceFiles.pas"/>
@@ -1380,7 +1385,7 @@
         <DCCReference Include="Source\Features\Mcp\Internals\Mcp.Internals.TestRuns.pas"/>
         <DCCReference Include="Source\Features\Mcp\Internals\Mcp.Internals.TestStates.pas"/>
         <DCCReference Include="Source\Features\Mcp\Internals\Tools\Mcp.Internals.Tools.Context.pas"/>
-        <DCCReference Include="Source\Features\Mcp\Internals\Tools\Mcp.Internals.Tools.Ide.pas"/>
+        <DCCReference Include="Source\Features\Mcp\Internals\Mcp.Internals.IdeConnection.pas"/>
         <DCCReference Include="Source\Shell\Shell.Mcp.Services.pas"/>
         <DCCReference Include="Source\Shell\Shell.Mcp.Startup.pas"/>
         <DCCReference Include="Source\Shell\Shell.Mcp.Loading.pas"/>
@@ -1420,7 +1425,7 @@
         <DCCReference Include="Source\Features\Mcp\Internals\Tools\Mcp.Internals.Tools.Notes.pas"/>
         <DCCReference Include="Source\Features\Mcp\Internals\Tools\Mcp.Internals.Tools.IssueText.pas"/>
         <DCCReference Include="Source\Features\Mcp\Internals\Tools\Mcp.Internals.Tools.History.pas"/>
-        <DCCReference Include="Source\Features\Mcp\Internals\Tools\Mcp.Internals.Tools.Changes.pas"/>
+        <DCCReference Include="Source\Features\Mcp\Internals\Mcp.Internals.PromptSources.pas"/>
         <DCCReference Include="Source\Features\Mcp\Internals\Tools\Mcp.Internals.Tools.Conventions.pas"/>
         <DCCReference Include="Source\Shell\Shell.Diagnostics.pas"/>
         <DCCReference Include="Source\Core\Core.Bootstrap.pas"/>
