@@ -16,7 +16,7 @@
 /// das Plugin über den Laufzeittyp des Empfängers (receiver.ClassName), wenn
 /// receiverSimple sagt, dass das Auswerten selbst nichts aufruft.
 /// Welche Stellen in Frage kommen und in welcher Reihenfolge, steht in
-/// Atlas.Common.Semantics.StepCalls; hier entscheidet die Namensauflösung, ob
+/// Atlas.Common.Pascal.StepCalls; hier entscheidet die Namensauflösung, ob
 /// eine Stelle ein Aufruf ist: Methode, Funktion, Konstruktor, Getter bzw.
 /// Setter einer Eigenschaft (read/write auf eine Methode). Variablen, Felder,
 /// Typumwandlungen und Compiler-Intrinsics (Length, Inc …) fallen heraus. Eine
@@ -35,7 +35,7 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Index.Contract,
   Atlas.Common.Semantics.NameResolver,
-  Atlas.Common.Semantics.StepCalls,
+  Atlas.Common.Pascal.StepCalls,
   Atlas.Common.Metrics.Collector;
 
 type

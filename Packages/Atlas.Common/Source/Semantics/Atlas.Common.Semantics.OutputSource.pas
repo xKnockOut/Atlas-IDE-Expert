@@ -167,7 +167,7 @@ uses
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.Lexer,
   Atlas.Common.Pascal.FormatStrings,
-  Atlas.Common.Semantics.OutputCalls;
+  Atlas.Common.Semantics.Internals.OutputCalls;
 
 const
   cOperand = '{…}';

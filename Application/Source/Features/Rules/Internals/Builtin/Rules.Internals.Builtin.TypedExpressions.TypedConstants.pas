@@ -54,7 +54,7 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.TokenCursor,
   Atlas.Common.Semantics.NameResolver,
-  Atlas.Common.Semantics.OrdinalConstants,
+  Atlas.Common.Pascal.OrdinalConstants,
   Atlas.Common.Pascal.UsesEdits,
   Atlas.Common.Pascal.UsesClauses,
   Rules.Internals.TypedScope,

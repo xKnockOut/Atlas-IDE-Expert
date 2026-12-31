@@ -50,7 +50,7 @@ uses
   Rules.Internals.Builtin.TypeRestrictions.Symbols,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.SyntaxNodes,
-  Atlas.Common.Semantics.Attributes,
+  Atlas.Common.Pascal.Attributes,
   Rules.Internals.Trees;
 
 {$SCOPEDENUMS ON}

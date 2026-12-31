@@ -39,7 +39,7 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.DirectiveNames,
   Atlas.Common.Semantics.NameResolver,
-  Atlas.Common.Semantics.Attributes,
+  Atlas.Common.Pascal.Attributes,
   Rules.Internals.Trees,
   Rules.Internals.Builtin.Unresolved.Shared,
   System.Generics.Collections;

@@ -131,7 +131,7 @@ uses
   Atlas.Common.Index.Extractor,
   Atlas.Common.Pascal.XmlDoc,
   Atlas.Common.Semantics.SystemIntrinsics,
-  Atlas.Common.Semantics.Attributes,
+  Atlas.Common.Pascal.Attributes,
   Atlas.Common.Semantics.EnumTypes,
   Atlas.Text.Lines,
   Atlas.Text.PathKeys,

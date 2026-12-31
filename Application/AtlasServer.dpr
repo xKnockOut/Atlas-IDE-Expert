@@ -1,4 +1,4 @@
-program AtlasServer;
+﻿program AtlasServer;
 
 {$R *.res}
 {$APPTYPE CONSOLE}
@@ -993,6 +993,25 @@ uses
   Lsp.Adapters.Hierarchies in 'Source\Features\Lsp\Adapters\Lsp.Adapters.Hierarchies.pas',
   Lsp.Adapters.Impact in 'Source\Features\Lsp\Adapters\Lsp.Adapters.Impact.pas',
   Lsp.Adapters.Rename in 'Source\Features\Lsp\Adapters\Lsp.Adapters.Rename.pas',
+  Rules.Internals.TryFinally in 'Source\Features\Rules\Internals\Rules.Internals.TryFinally.pas',
+  Rules.Internals.ForwardDeclarations in 'Source\Features\Rules\Internals\Rules.Internals.ForwardDeclarations.pas',
+  Rules.Internals.GenericLists in 'Source\Features\Rules\Internals\Rules.Internals.GenericLists.pas',
+  Rules.Internals.GenericLists.Declarations in 'Source\Features\Rules\Internals\Rules.Internals.GenericLists.Declarations.pas',
+  Rules.Internals.GenericLists.Elements in 'Source\Features\Rules\Internals\Rules.Internals.GenericLists.Elements.pas',
+  Rules.Internals.GenericLists.Source in 'Source\Features\Rules\Internals\Rules.Internals.GenericLists.Source.pas',
+  Rules.Internals.GenericLists.State in 'Source\Features\Rules\Internals\Rules.Internals.GenericLists.State.pas',
+  Rules.Internals.GenericLists.Syntax in 'Source\Features\Rules\Internals\Rules.Internals.GenericLists.Syntax.pas',
+  Rules.Internals.GenericLists.Usages in 'Source\Features\Rules\Internals\Rules.Internals.GenericLists.Usages.pas',
+  Rules.Internals.GenericLists.UsesEdits in 'Source\Features\Rules\Internals\Rules.Internals.GenericLists.UsesEdits.pas',
+  Rules.Internals.LegacyListKinds in 'Source\Features\Rules\Internals\Rules.Internals.LegacyListKinds.pas',
+  Rules.Internals.FreeRoutineMembers in 'Source\Features\Rules\Internals\Rules.Internals.FreeRoutineMembers.pas',
+  Lsp.Internals.Completion.PostfixTemplates in 'Source\Features\Lsp\Internals\Lsp.Internals.Completion.PostfixTemplates.pas',
+  Lsp.Internals.Completion.NameSuggestions in 'Source\Features\Lsp\Internals\Lsp.Internals.Completion.NameSuggestions.pas',
+  Lsp.Internals.Completion.AssignFields in 'Source\Features\Lsp\Internals\Lsp.Internals.Completion.AssignFields.pas',
+  Lsp.Internals.InheritedMembers in 'Source\Features\Lsp\Internals\Lsp.Internals.InheritedMembers.pas',
+  Lsp.Internals.DataAccessCalls in 'Source\Features\Lsp\Internals\Lsp.Internals.DataAccessCalls.pas',
+  Editing.Internals.Completion.DeclareUnknown in 'Source\Features\Editing\Internals\Editing.Internals.Completion.DeclareUnknown.pas',
+  Editing.Internals.Completion.TypeImports in 'Source\Features\Editing\Internals\Editing.Internals.Completion.TypeImports.pas',
   Lsp.Adapters.References in 'Source\Features\Lsp\Adapters\Lsp.Adapters.References.pas',
   Lsp.Adapters.Completion in 'Source\Features\Lsp\Adapters\Lsp.Adapters.Completion.pas',
   Lsp.Internals.Completion.Context in 'Source\Features\Lsp\Internals\Lsp.Internals.Completion.Context.pas',

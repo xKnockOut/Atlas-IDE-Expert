@@ -42,7 +42,7 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Semantics.NameResolver,
-  Atlas.Common.Semantics.NameSuggestions,
+  Lsp.Internals.Completion.NameSuggestions,
   Atlas.Text.Lines;
 
 /// <summary>Der Name, der an der Namensposition ASite schon steht; '' ohne.</summary>

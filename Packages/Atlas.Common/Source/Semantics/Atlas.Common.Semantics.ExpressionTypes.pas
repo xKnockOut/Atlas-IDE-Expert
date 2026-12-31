@@ -148,7 +148,7 @@ uses
   Atlas.Common.Semantics.ConstantTexts,
   Atlas.Common.Semantics.ConstantValues,
   Atlas.Common.Semantics.ExpressionTypes.RecordSizes,
-  Atlas.Common.Semantics.OrdinalConstants,
+  Atlas.Common.Pascal.OrdinalConstants,
   Atlas.Common.Semantics.TypeIdentity,
   Atlas.Common.Pascal.TokenCursor;
 

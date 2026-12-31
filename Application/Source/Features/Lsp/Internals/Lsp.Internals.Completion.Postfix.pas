@@ -12,7 +12,7 @@ interface
 
 uses
   System.JSON,
-  Atlas.Common.Pascal.PostfixTemplates,
+  Lsp.Internals.Completion.PostfixTemplates,
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Completion.Request,
   Atlas.Common.Completion.Contract;

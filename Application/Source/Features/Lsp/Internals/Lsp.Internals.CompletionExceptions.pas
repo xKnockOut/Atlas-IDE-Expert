@@ -77,7 +77,7 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.TokenCursor,
   Atlas.Common.Pascal.XmlDoc,
-  Atlas.Common.Semantics.KnownRaises,
+  Atlas.Common.Pascal.KnownRaises,
   Lsp.Internals.Documentation,
   Atlas.Common.Completion.FuzzyMatch,
   Lsp.Internals.CompletionGenerics,

@@ -129,7 +129,7 @@ uses
   Atlas.Common.Localization.Texts,
   Atlas.Common.Semantics.ExpressionTypes.Contract,
   Atlas.Common.Semantics.TypeIdentity,
-  Atlas.Common.Semantics.RtlMethodReferences,
+  Atlas.Common.Pascal.RtlMethodReferences,
   Atlas.Common.Pascal.Signatures,
   Rules.Internals.Builtin.Conversions.StringLengthLimit,
   Atlas.Common.Pascal.SyntaxNodes,

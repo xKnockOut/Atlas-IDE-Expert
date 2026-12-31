@@ -34,7 +34,7 @@ uses
   Rules.Internals.Builtin.Properties.Shapes,
   Atlas.Common.Configuration.RuleOptions,
   Rules.Internals.Derived,
-  Atlas.Common.Semantics.Attributes,
+  Atlas.Common.Pascal.Attributes,
   Atlas.Common.Findings.Contract,
   Rules.Internals.Trees,
   Rules.Internals.Builtin.Properties.Shared,

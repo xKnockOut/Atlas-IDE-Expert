@@ -1,4 +1,4 @@
-<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+﻿<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
     <PropertyGroup>
         <ProjectGuid>{245B5B1B-6501-48A8-BA20-4AB55B628B74}</ProjectGuid>
         <MainSource>AtlasServer.dpr</MainSource>
@@ -1038,6 +1038,25 @@
         <DCCReference Include="Source\Features\Lsp\Adapters\Lsp.Adapters.Hierarchies.pas"/>
         <DCCReference Include="Source\Features\Lsp\Adapters\Lsp.Adapters.Impact.pas"/>
         <DCCReference Include="Source\Features\Lsp\Adapters\Lsp.Adapters.Rename.pas"/>
+        <DCCReference Include="Source\Features\Rules\Internals\Rules.Internals.TryFinally.pas"/>
+        <DCCReference Include="Source\Features\Rules\Internals\Rules.Internals.ForwardDeclarations.pas"/>
+        <DCCReference Include="Source\Features\Rules\Internals\Rules.Internals.GenericLists.pas"/>
+        <DCCReference Include="Source\Features\Rules\Internals\Rules.Internals.GenericLists.Declarations.pas"/>
+        <DCCReference Include="Source\Features\Rules\Internals\Rules.Internals.GenericLists.Elements.pas"/>
+        <DCCReference Include="Source\Features\Rules\Internals\Rules.Internals.GenericLists.Source.pas"/>
+        <DCCReference Include="Source\Features\Rules\Internals\Rules.Internals.GenericLists.State.pas"/>
+        <DCCReference Include="Source\Features\Rules\Internals\Rules.Internals.GenericLists.Syntax.pas"/>
+        <DCCReference Include="Source\Features\Rules\Internals\Rules.Internals.GenericLists.Usages.pas"/>
+        <DCCReference Include="Source\Features\Rules\Internals\Rules.Internals.GenericLists.UsesEdits.pas"/>
+        <DCCReference Include="Source\Features\Rules\Internals\Rules.Internals.LegacyListKinds.pas"/>
+        <DCCReference Include="Source\Features\Rules\Internals\Rules.Internals.FreeRoutineMembers.pas"/>
+        <DCCReference Include="Source\Features\Lsp\Internals\Lsp.Internals.Completion.PostfixTemplates.pas"/>
+        <DCCReference Include="Source\Features\Lsp\Internals\Lsp.Internals.Completion.NameSuggestions.pas"/>
+        <DCCReference Include="Source\Features\Lsp\Internals\Lsp.Internals.Completion.AssignFields.pas"/>
+        <DCCReference Include="Source\Features\Lsp\Internals\Lsp.Internals.InheritedMembers.pas"/>
+        <DCCReference Include="Source\Features\Lsp\Internals\Lsp.Internals.DataAccessCalls.pas"/>
+        <DCCReference Include="Source\Features\Editing\Internals\Editing.Internals.Completion.DeclareUnknown.pas"/>
+        <DCCReference Include="Source\Features\Editing\Internals\Editing.Internals.Completion.TypeImports.pas"/>
         <DCCReference Include="Source\Features\Lsp\Adapters\Lsp.Adapters.References.pas"/>
         <DCCReference Include="Source\Features\Lsp\Adapters\Lsp.Adapters.Completion.pas"/>
         <DCCReference Include="Source\Features\Lsp\Internals\Lsp.Internals.Completion.Context.pas"/>

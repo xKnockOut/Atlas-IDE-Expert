@@ -52,7 +52,7 @@ uses
   System.Generics.Collections,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.CaseCompletion,
-  Atlas.Common.Semantics.AssignFields,
+  Lsp.Internals.Completion.AssignFields,
   Atlas.Common.Completion.FuzzyMatch,
   Atlas.Common.Pascal.EnumSlots,
   Lsp.Internals.Completion.Context,

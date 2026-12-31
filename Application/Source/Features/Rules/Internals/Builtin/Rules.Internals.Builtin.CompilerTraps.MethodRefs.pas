@@ -53,7 +53,7 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.Extractor.TypeText,
-  Atlas.Common.Semantics.RtlMethodReferences,
+  Atlas.Common.Pascal.RtlMethodReferences,
   Rules.Internals.Builtin.CompilerTraps,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Findings.Contract,

@@ -62,7 +62,7 @@
         {"unit": "Atlas.Windows.Process.ParentWatcher", "reason": "wartet auf das Ende des Elternprozesses"},
         {"unit": "Atlas.Windows.Console.StdStreams", "reason": "Handles der Konsole (stdin/stdout)"},
         {"unit": "Atlas.Plugin.Files.Providers.FolderWatcher", "reason": "Ordnerbeobachtung des Systems (ReadDirectoryChangesW)"},
-        {"unit": "Atlas.Common.Semantics.GenericLists.Usages", "reason": "Teil von Atlas.Common.Semantics.GenericLists; die Umwandlungstests stehen in Atlas.Common.Semantics.GenericLists.Tests"},
+        {"unit": "Rules.Internals.GenericLists.Usages", "reason": "Teil von Rules.Internals.GenericLists; die Umwandlungstests stehen in Rules.Internals.GenericLists.Tests"},
         {"unit": "Atlas.IDE.Base.Core.Compile.CheckOnSave", "reason": "Anbindung an IOTAProjectBuilder, Zeitgeber und Tastenbelegung der IDE; wann und ob geprüft wird, testet Atlas.Plugin.Build.CheckOnSave"},
         {"unit": "Adapters.VersionControl.LinuxRunner", "reason": "Prozessläufer für git und svn nur im Linux-Bau; den Gegenpart je Plattform prüft Shell.Composition.Platform.Tests"},
         {"unit": "Core.Linter.Hotspots", "reason": "braucht eine Versionsverwaltung und läuft nur über die Befehle des Linters (Shell.Linter.Tests)"},

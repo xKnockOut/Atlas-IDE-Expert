@@ -29,7 +29,7 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Architecture.UsesLocator,
   Atlas.Common.Architecture.UsesService,
-  Atlas.Common.Semantics.SymbolPath.Search,
+  Atlas.Common.Architecture.SymbolPath.Search,
   Atlas.Common.JsonRpc.Contract.Commands;
 
 type
@@ -71,7 +71,7 @@ uses
   System.Generics.Collections,
   Atlas.Common.Documents.Uris,
   Atlas.Common.JsonRpc.CurrentRequest,
-  Atlas.Common.Semantics.SymbolPath.Request,
+  Atlas.Common.Architecture.SymbolPath.Request,
   Atlas.Common.Localization.Texts,
   Atlas.Text.Json,
   Atlas.Common.Semantics.Navigation.Settings,

@@ -133,7 +133,7 @@ uses
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Semantics.SystemIntrinsics,
   Atlas.Common.Semantics.UnresolvedNames,
-  Atlas.Common.Semantics.FreeRoutineMembers,
+  Rules.Internals.FreeRoutineMembers,
   Rules.Internals.Trees,
   Atlas.Common.Severity.Contract;
 

@@ -9,7 +9,7 @@
 /// Destruktor in Dispose(P, Done) wie E2602, Fail außerhalb eines Konstruktors
 /// wie E2078 (#1382).
 /// Mitglied ohne Objekt in einer freien Routine (#2309, wie E2003): "List.OnSelectItem := ListSelectItem;" in
-/// "procedure CreateList(AFrame: TFrame)" meint AFrame.ListSelectItem (Atlas.Common.Semantics.FreeRoutineMembers).
+/// "procedure CreateList(AFrame: TFrame)" meint AFrame.ListSelectItem (Rules.Internals.FreeRoutineMembers).
 /// Das prüft die Regel auch ohne System im Index, dann aber nur für Methoden, die als Wert stehen; Korrektur: den
 /// Parameter vom Typ der Klasse davorsetzen.
 ///
