@@ -17,7 +17,7 @@ uses
   Mcp.Internals.Tools.Context;
 
 /// <summary>find_path über einen eigenen Uses-Graphen samt Bibliotheks-Units. In eigener Routine, damit die
-/// anonyme Methode nicht den Rahmen von Run einfängt (Leck unter Delphi).</summary>
+/// anonyme Methode nicht den Rahmen des Aufrufers einfängt (Leck unter Delphi).</summary>
 function FindPathOf(const AIndex: ISymbolIndex; AGraphs: TUsesGraphService; ALocator: TUsesLocator;
   const AWorkspace: IMcpWorkspace; const AEnsure: TFunc<string, Boolean>; const ARoot: string): TMcpFindPathFunc;
 /// <summary>get_architecture über AArchitecture für den Ordner von AWorkspace.</summary>
@@ -34,6 +34,7 @@ uses
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Configuration.Contract,
   Mcp.Contract.Errors,
+  Mcp.Internals.Arguments,
   Mcp.Internals.Server,
   Atlas.Common.Index.CacheDirectory,
   Atlas.Common.Architecture.Overview.Model,
@@ -225,7 +226,7 @@ begin
 end;
 
 /// <summary>Text der Architekturübersicht für get_architecture über AArchitecture; in eigener Routine, damit die
-/// anonyme Methode nicht den Rahmen von Run einfängt.</summary>
+/// anonyme Methode nicht den Rahmen des Aufrufers einfängt.</summary>
 function ArchitectureOf(const AWorkspace: IMcpWorkspace; AArchitecture: TArchitectureService;
   const ARoot: string): TMcpArchitectureFunc;
 var
@@ -274,7 +275,7 @@ begin
 end;
 
 /// <summary>find_path über einen eigenen Uses-Graphen samt Bibliotheks-Units. In eigener Routine, damit die
-/// anonyme Methode nicht den Rahmen von Run einfängt (Leck unter Delphi).</summary>
+/// anonyme Methode nicht den Rahmen des Aufrufers einfängt (Leck unter Delphi).</summary>
 function FindPathOf(const AIndex: ISymbolIndex; AGraphs: TUsesGraphService; ALocator: TUsesLocator;
   const AWorkspace: IMcpWorkspace; const AEnsure: TFunc<string, Boolean>; const ARoot: string): TMcpFindPathFunc;
 begin

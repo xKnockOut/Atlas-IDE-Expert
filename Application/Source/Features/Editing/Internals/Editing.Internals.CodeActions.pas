@@ -3,9 +3,11 @@
 ///   - Korrekturen der Regeltreffer: Rules.Internals.CodeActions
 ///   - try/finally ergänzen: Atlas.Common.Pascal.TryFinally
 ///   - uses-Aktionen (#284): fehlende Unit ergänzen, ungenutzte entfernen,
-///     ins implementation verschieben (Logik in Semantics.UsesActions)
+///     ins implementation verschieben (Logik in
+///     Atlas.Common.Semantics.UsesActions)
 ///   - Zuweisungen umkehren (#313, Logik in Editing.Internals.AssignmentSwap)
-///   - "Als String-Literal" und "Als Klartext kopieren" (#312, Logik in Editing.StringLiterals)</remarks>
+///   - "Als String-Literal" und "Als Klartext kopieren" (#312, Logik in
+///     Atlas.Common.Pascal.StringLiterals)</remarks>
 unit Editing.Internals.CodeActions;
 
 interface

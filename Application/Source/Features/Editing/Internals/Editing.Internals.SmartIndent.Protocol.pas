@@ -93,21 +93,9 @@ end;
 
 /// <summary>Änderungen und Schreibmarke als JSON.</summary>
 function ResultJson(const AResult: TSmartIndentResult): TJSONObject;
-var
-  mEdits: TJSONArray;
-  mEdit: TTextEdit;
-  mItem: TJSONObject;
 begin
-  mEdits := TJSONArray.Create;
-  for mEdit in AResult.Edits do
-  begin
-    mItem := TJSONObject.Create;
-    mItem.AddPair('range', TLspPositions.RangeToJson(mEdit.Range));
-    mItem.AddPair('newText', mEdit.NewText);
-    mEdits.AddElement(mItem);
-  end;
   Result := TJSONObject.Create;
-  Result.AddPair('edits', mEdits);
+  Result.AddPair('edits', TLspPositions.EditsToJson(AResult.Edits));
   Result.AddPair('cursor', TLspPositions.PositionToJson(AResult.Cursor));
 end;
 

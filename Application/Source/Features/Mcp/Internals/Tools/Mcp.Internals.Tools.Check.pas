@@ -16,20 +16,20 @@ procedure RegisterCheckTools(const AContext: TMcpToolContext);
 implementation
 
 uses
+  Mcp.Internals.Arguments,
   Mcp.Internals.Settings,
   System.SysUtils,
   System.StrUtils,
   System.JSON,
+  Atlas.Common.Dfm.FormInfo,
   Atlas.Common.Documents.ConflictFiles,
   Atlas.Common.Dfm.Parser,
   Mcp.Contract.Errors,
-  Mcp.Internals.Server,
-  Mcp.Internals.IndexTools,
   Mcp.Internals.CodeTools,
   Mcp.Internals.CheckTools,
   Mcp.Internals.ProtectedFiles,
   Mcp.Internals.DocsTools,
-  Mcp.Contract,
+  Mcp.Internals.RuleScope,
   Mcp.Internals.Tools.IndexCoverage,
   Mcp.Internals.ChangeCheck,
   Mcp.Internals.Paths,
@@ -492,7 +492,7 @@ begin
   begin
     raise EMcpToolError.Create(cTexts[TMcpCheckText.FormNotFound].Fmt([mFileName]));
   end;
-  Result := TMcpIndexTools.DfmInfo(mText);
+  Result := TFormInfo.Describe(mText);
 end;
 
 procedure AddGetDfmInfo(const AContext: TMcpToolContext);

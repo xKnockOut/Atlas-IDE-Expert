@@ -56,7 +56,7 @@ uses
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.CodeActions.Contract,
-  Mcp.Contract,
+  Mcp.Internals.RuleScope,
   Mcp.Contract.BulkFix,
   Mcp.Contract.Extract,
   Mcp.Contract.Formatting,

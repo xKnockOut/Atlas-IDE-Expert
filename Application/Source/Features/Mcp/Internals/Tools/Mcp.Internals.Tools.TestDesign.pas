@@ -23,7 +23,7 @@ uses
   System.Generics.Collections,
   System.JSON,
   Mcp.Contract.Errors,
-  Mcp.Internals.Server,
+  Mcp.Internals.Arguments,
   Atlas.Text.Json,
   Atlas.Common.Mutation.Contract,
   Atlas.Common.Mutation.Report,

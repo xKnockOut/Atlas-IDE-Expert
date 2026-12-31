@@ -1,4 +1,4 @@
-﻿unit Mcp.Internals.Tools.Ide.Tests;
+﻿unit Mcp.Internals.IdeConnection.Tests;
 
 // Tests für die Verbindung des MCP-Servers zur laufenden IDE (TMcpIde) mit einem nachgestellten Plugin: Zustand der
 // IDE lesen, Quelltext über den Editor oder die Platte schreiben, Bauen, Fragen und Debuggen.
@@ -9,7 +9,7 @@ uses
   DUnitX.TestFramework,
   Atlas.Tests.IdePluginFake,
   Mcp.Contract.Process,
-  Mcp.Internals.Tools.Ide;
+  Mcp.Internals.IdeConnection;
 
 type
   [TestFixture]
@@ -58,6 +58,8 @@ type
     procedure QuestionWithoutIdeOrText;
     [Test]
     procedure DebugStaysAtStartedIde;
+    [Test]
+    procedure DebugWithoutSessionPicksAnew;
     [Test]
     procedure DebugErrorsNameReason;
   end;
@@ -108,6 +110,8 @@ end;
 { TMcpToolsIdeTests }
 
 procedure TMcpToolsIdeTests.Setup;
+var
+  mSession: IMcpIdeDebugSession;
 begin
   FFolder := TPath.Combine(TPath.GetTempPath, 'Atlas-McpIde-' + TGUID.NewGuid.ToString.Substring(1, 8));
   ForceDirectories(FFolder);
@@ -115,7 +119,8 @@ begin
   TFile.WriteAllText(FFile, 'alt'#13#10, TEncoding.UTF8);
   FPlugin := TIdePluginFake.Create;
   FHost := FPlugin;
-  FIde := TMcpIde.Create(FHost, TestOrigin);
+  mSession := TMcpIdeDebugSession.Create;
+  FIde := TMcpIde.Create(FHost, TestOrigin).Debugging(mSession);
 end;
 
 procedure TMcpToolsIdeTests.TearDown;
@@ -359,6 +364,20 @@ begin
   finally
     mArguments.Free;
   end;
+end;
+
+procedure TMcpToolsIdeTests.DebugWithoutSessionPicksAnew;
+begin
+  FPlugin.Publish(cProjectState);
+  FPlugin.Answer := '{"ok":true,"result":{"state":"stopped"}}';
+  FIde := TMcpIde.Create(FHost, TestOrigin);
+  FIde.DebugInIde('C:\P', TMcpIdeDebug.cStart, 'App', nil, PlaceIn(), Default(TMcpIdeOpen));
+  // Ohne Sitzung weiß der zweite Aufruf nichts vom ersten und findet unter D:\Q kein Projekt.
+  Assert.IsTrue(ErrorOf(
+    procedure
+    begin
+      FIde.DebugInIde('D:\Q', TMcpIdeDebug.cState, '', nil, PlaceIn(), Default(TMcpIdeOpen));
+    end) <> '');
 end;
 
 procedure TMcpToolsIdeTests.DebugErrorsNameReason;

@@ -98,7 +98,8 @@ uses
   Atlas.Common.Pascal.RoutineLocals,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.TokenCursor,
-  Atlas.Common.Pascal.SyntaxNodes;
+  Atlas.Common.Pascal.SyntaxNodes,
+  Atlas.Text.Names;
 
 {$SCOPEDENUMS ON}
 
@@ -174,15 +175,6 @@ begin
 end;
 
 { Hilfen }
-
-function CleanName(const AText: string): string;
-begin
-  Result := AText;
-  if StartsStr('&', Result) then
-  begin
-    Result := Copy(Result, 2, MaxInt);
-  end;
-end;
 
 /// <summary>Liegt ANode unterhalb von ABody in einer Schleife?</summary>
 function InLoop(ANode, ABody: TSyntaxNode): Boolean;
@@ -268,7 +260,8 @@ begin
   mIndex := TRoutineBody.TokenAt(ATokens, AFrom);
   while (mIndex <= High(ATokens)) and (ATokens[mIndex].Offset < ATo) do
   begin
-    if (ATokens[mIndex].Kind = TPascalTokenKind.Identifier) and SameText(CleanName(ATokens[mIndex].Text), AName) and
+    if (ATokens[mIndex].Kind = TPascalTokenKind.Identifier) and
+      SameText(TTextNames.WithoutAmpersand(ATokens[mIndex].Text), AName) and
       ((ATokens[mIndex].Offset < ASkipFrom) or (ATokens[mIndex].Offset >= ASkipTo)) then
     begin
       mPrevious := PreviousCode(ATokens, mIndex);
@@ -976,7 +969,7 @@ var
   mSemicolon: Integer;
 begin
   AEdits := nil;
-  mName := CleanName(Tokens[NameToken].Text);
+  mName := TTextNames.WithoutAmpersand(Tokens[NameToken].Text);
   mEntry := Format('%s: %s;', [mName, TypeText]);
   mAdd := TRoutineBody.AddVariable(Text, Routine, mName, TypeText, AStyle);
   Result := True;

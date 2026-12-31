@@ -63,17 +63,17 @@ type
 
   TMethodOrder = class
   public
-    /// <summary>Ordnet alle Rümpfe der Unit; ohne Edits, wenn alles passt oder APlacement Off ist.</summary>
-    class function Arrange(ATree: TSyntaxTree; const AText: string;
-      APlacement: TMethodPlacement): TMethodOrderResult; overload; static;
     /// <summary>Wie Arrange mit Optionen, nur mit der Platzierung APlacement und sonst den Vorgaben.</summary>
     class function Arrange(ATree: TSyntaxTree; const AText: string;
+      APlacement: TMethodPlacement): TMethodOrderResult; overload; static;
+    /// <summary>Ordnet alle Rümpfe der Unit; ohne Edits, wenn alles passt oder AOptions.Placement Off ist.</summary>
+    class function Arrange(ATree: TSyntaxTree; const AText: string;
       const AOptions: TMethodOrderOptions): TMethodOrderResult; overload; static;
-    /// <summary>Setzt die gegenüber ABefore neuen Rümpfe an ihre Stelle; ohne Edits, wenn keiner neu ist oder
-    /// alle schon passen.</summary>
+    /// <summary>Wie PlaceNew mit Optionen, nur mit der Platzierung APlacement und sonst den Vorgaben.</summary>
     class function PlaceNew(ATree: TSyntaxTree; const AText, ABefore: string;
       APlacement: TMethodPlacement): TMethodOrderResult; overload; static;
-    /// <summary>Wie PlaceNew mit Optionen, nur mit der Platzierung APlacement und sonst den Vorgaben.</summary>
+    /// <summary>Setzt die gegenüber ABefore neuen Rümpfe an ihre Stelle; ohne Edits, wenn keiner neu ist oder
+    /// alle schon passen.</summary>
     class function PlaceNew(ATree: TSyntaxTree; const AText, ABefore: string;
       const AOptions: TMethodOrderOptions): TMethodOrderResult; overload; static;
     /// <summary>Je Typ mit Rümpfen (in der Reihenfolge des ersten Rumpfs), ob seine Rümpfe in der Ordnung

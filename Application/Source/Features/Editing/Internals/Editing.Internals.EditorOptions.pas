@@ -8,9 +8,7 @@ interface
 
 uses
   System.JSON,
-  Atlas.Common.Configuration.Contract,
-  Atlas.Common.Documents.Contract,
-  Atlas.Common.Pascal.Contract,
+  Editing.Contract.EditorCommands,
   Editing.Internals.LearnedSuggestions,
   Editing.Internals.MethodOrder,
   Editing.Internals.PasteAsTypes.Code,
@@ -18,25 +16,6 @@ uses
   Editing.Internals.SmartIndent.ProjectStyle;
 
 type
-  /// <summary>Wirksame Einstellungen für die Datei AUri.</summary>
-  TEditingSettingsFunc = reference to function(const AUri: string): TServerSettings;
-  /// <summary>Formatstil für AUri mit .editorconfig und den Editor-Optionen AEditorOptions (nil = keine).</summary>
-  TEditingStyleWithFunc = reference to function(const AUri: string; const AEditorOptions: TJSONValue): TFormatStyle;
-  /// <summary>Präfixe neuer Namen nach der Namensregel, wenn sie für AUri läuft.</summary>
-  TEditingNewNamesFunc = reference to function(const AUri: string): TPascalNamePrefixes;
-  /// <summary>Dateien des Projekts von AUri, AKey nennt das Projekt; leer ohne.</summary>
-  TEditingProjectFunc = reference to function(const AUri: string; out AKey: string): TArray<string>;
-
-  /// <summary>Woraus die Optionen entstehen.</summary>
-  TEditingEditorOptionSources = record
-    SettingsFor: TEditingSettingsFunc;
-    StyleWith: TEditingStyleWithFunc;
-    NewNamesFor: TEditingNewNamesFunc;
-    ProjectOf: TEditingProjectFunc;
-    /// <summary>Liest eine Datei des Projekts von der Platte.</summary>
-    ReadFile: TDocumentReadText;
-  end;
-
   /// <summary>Optionen je Datei; merkt sich den Stil der Projekte hinter then/else/do.</summary>
   TEditingEditorOptions = class
   private
@@ -68,6 +47,8 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Common.Configuration.Contract,
+  Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.TypeComments,
   Atlas.Common.Semantics.ClassCompletion.Settings,
   Atlas.Common.Semantics.Contract,

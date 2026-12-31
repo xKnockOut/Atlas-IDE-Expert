@@ -3,7 +3,8 @@
 /// Compilermeldung gezielt abschalten (#531): Schalter vor und hinter die
 /// betroffene Stelle setzen.
 ///   - Warnung mit eigenem Bezeichner: {$WARN SYMBOL_DEPRECATED OFF} …
-///     {$WARN SYMBOL_DEPRECATED ON} (Zuordnung in Pascal.WarningCodes).
+///     {$WARN SYMBOL_DEPRECATED ON} (Zuordnung in
+///     Atlas.Common.Pascal.WarningCodes).
 ///   - Hinweis: {$HINTS OFF} … {$HINTS ON}.
 ///   - Warnung ohne eigenen Bezeichner: {$WARNINGS OFF} … {$WARNINGS ON};
 ///     das betrifft alle Warnungen dazwischen (AllWarnings).

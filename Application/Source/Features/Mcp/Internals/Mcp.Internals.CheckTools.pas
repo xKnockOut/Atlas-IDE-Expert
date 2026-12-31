@@ -16,7 +16,7 @@ uses
   Atlas.Common.Findings.Contract,
   Atlas.Common.Findings.Output,
   Atlas.Common.Todos.Contract,
-  Mcp.Contract,
+  Mcp.Internals.RuleScope,
   Atlas.Common.Semantics.References,
   Atlas.Common.Severity.Contract;
 

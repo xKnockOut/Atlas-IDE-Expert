@@ -27,7 +27,7 @@ type
     function CachedTestProgram(const ARoot: string; out AProgram: string): Boolean;
     /// <summary>Merkt das Testprogramm AProgram für ARoot.</summary>
     procedure StoreTestProgram(const ARoot, AProgram: string);
-    /// <summary>.dpr-Dateien in ARoot und seinen Unterordnern.</summary>
+    /// <summary>.dpr-Dateien direkt in ARoot und in seinen direkten Unterordnern.</summary>
     function DprFilesNear(const ARoot: string): TArray<string>;
   public
     /// <summary>Umfeld aus den Diensten AServices.</summary>

@@ -9,7 +9,7 @@ unit Editing.Internals.ErrorCommands;
 interface
 
 uses
-  Editing.Contract;
+  Editing.Internals.SlashContext;
 
 /// <summary>Trägt die Befehle zur Absicherung über ARegister ein.</summary>
 procedure RegisterErrorCommands(const ARegister: TSlashRegister);

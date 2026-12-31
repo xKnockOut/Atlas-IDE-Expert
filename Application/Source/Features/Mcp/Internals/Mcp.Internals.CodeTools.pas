@@ -25,7 +25,7 @@ uses
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Semantics.Impact,
   Atlas.Common.Semantics.UnresolvedNames,
-  Mcp.Contract,
+  Mcp.Internals.RuleScope,
   Mcp.Internals.ReferenceReport,
   Atlas.Common.Semantics.References,
   Atlas.Common.Semantics.References.Settings;
@@ -53,7 +53,7 @@ type
     /// <summary>Fundstelle des Symbols AName in ALocation; False mit Hinweis AHint, wenn es fehlt oder mehrdeutig
     /// ist.</summary>
     function Locate(const AName: string; out ALocation: TSymbolLocation; out AHint: string): Boolean;
-    /// <summary>Text der Zeile ALine (ab 1) von AFileName; '' ohne.</summary>
+    /// <summary>Text der Zeile ALine (ab 0) von AFileName; '' ohne.</summary>
     function LineText(const AFileName: string; ALine: Integer): string;
     /// <summary>Einstellungen der Verweise für AFileName; ohne Quelle die Vorgaben.</summary>
     function SettingsOf(const AFileName: string): TReferenceSettings;
@@ -833,27 +833,6 @@ begin
   end;
 end;
 
-function SplitKeepingBreaks(const AText: string): TArray<string>;
-var
-  mIndex, mStart: Integer;
-begin
-  // Jede Zeile behält ihren Zeilenwechsel, damit CRLF/LF erhalten bleiben.
-  Result := nil;
-  mStart := 1;
-  for mIndex := 1 to Length(AText) do
-  begin
-    if AText[mIndex] = #10 then
-    begin
-      Result := Result + [Copy(AText, mStart, mIndex - mStart + 1)];
-      mStart := mIndex + 1;
-    end;
-  end;
-  if mStart <= Length(AText) then
-  begin
-    Result := Result + [Copy(AText, mStart, MaxInt)];
-  end;
-end;
-
 class function TMcpCodeTools.ImpactReport(const AResult: TImpactResult; const AHint: string): string;
 var
   mLines: TStringList;
@@ -1086,7 +1065,7 @@ var
   mIndex: Integer;
   mInserted: string;
 begin
-  mLines := SplitKeepingBreaks(AOriginal);
+  mLines := TTextLines.SplitKeepingBreaks(AOriginal);
   if (AStartLine < 1) or (AStartLine > Length(mLines) + 1) or (AEndLine < AStartLine - 1) or
     (AEndLine > Length(mLines)) then
   begin

@@ -2,12 +2,10 @@
 /// <remarks>
 /// Hosted-Feature Mcp: MCP-Modus (--mcp, #48), Verbindung zur laufenden IDE über die Dateien des Plugins:
 /// ungespeicherte Dateien (editor-dirty-&lt;pid&gt;.json), Schreiben am Editor vorbei, Builds und Debuggen über das
-/// Plugin,
-/// Zustand der IDE (ide-context-&lt;pid&gt;.json, #2050), Änderungen an ungespeicherten Dateien zurückhalten (#2605)
-/// und
-/// Rückfragen an den Menschen in der IDE (ask_user, #2620). Jeder Auftrag an die IDE trägt die Herkunft (Client und
-/// Sitzung, #2616), die der Aufrufer über Create mitgibt.</remarks>
-unit Mcp.Internals.Tools.Ide;
+/// Plugin, Zustand der IDE (ide-context-&lt;pid&gt;.json, #2050), Änderungen an ungespeicherten Dateien zurückhalten
+/// (#2605) und Rückfragen an den Menschen in der IDE (ask_user, #2620). Jeder Auftrag an die IDE trägt die Herkunft
+/// (Client und Sitzung, #2616), die der Aufrufer über Create mitgibt.</remarks>
+unit Mcp.Internals.IdeConnection;
 
 interface
 
@@ -39,6 +37,27 @@ type
     Temporary: Boolean;
   end;
 
+  /// <summary>Merkt sich über die Aufrufe der Debug-Werkzeuge hinweg, in welcher IDE zuletzt gestartet wurde
+  /// (#1874).</summary>
+  IMcpIdeDebugSession = interface
+    ['{5B0C7E1D-93F4-4A62-8D27-C1A4E6F03B58}']
+    function GetPid: Cardinal;
+    procedure SetPid(AValue: Cardinal);
+    /// <summary>Prozess der IDE des letzten erfolgreichen debug_start; 0 ohne.</summary>
+    property Pid: Cardinal read GetPid write SetPid;
+  end;
+
+  /// <summary>Debug-Sitzung eines MCP-Servers; lebt so lange wie der Kontext seiner Werkzeuge.</summary>
+  TMcpIdeDebugSession = class(TInterfacedObject, IMcpIdeDebugSession)
+  private
+    FPid: Cardinal;
+  public
+    /// <inheritdoc/>
+    function GetPid: Cardinal;
+    /// <inheritdoc/>
+    procedure SetPid(AValue: Cardinal);
+  end;
+
   /// <summary>Herkunft der Aufträge an die IDE beim Aufruf (#2616).</summary>
   TMcpIdeOriginFunc = reference to function: TAtlasAssistantOrigin;
 
@@ -48,6 +67,7 @@ type
   private
     FProcess: IMcpProcessHost;
     FOrigin: TMcpIdeOriginFunc;
+    FDebugSession: IMcpIdeDebugSession;
     /// <summary>Herkunft des Aufrufs (Client und Sitzung); leer ohne Quelle.</summary>
     function Origin: TAtlasAssistantOrigin;
     function IdeWithOpenFile(const AFileName: string): Cardinal;
@@ -65,6 +85,9 @@ type
       static;
     /// <summary>Aufträge mit Client und Sitzung von AWorkspace (MCP-Werkzeuge).</summary>
     class function ForWorkspace(const AProcess: IMcpProcessHost; const AWorkspace: IMcpWorkspace): TMcpIde; static;
+    /// <summary>Dieselbe Verbindung, die sich in ASession merkt, wohin die Debug-Werkzeuge gehen; ohne Sitzung wählt
+    /// jeder Aufruf die IDE neu.</summary>
+    function Debugging(const ASession: IMcpIdeDebugSession): TMcpIde;
     /// <summary>Im Editor der IDE ungespeichert geänderte Dateien: editor-dirty-&lt;pid&gt;.json je laufender
     /// IDE.</summary>
     function EditorDirtyFiles: TArray<string>;
@@ -142,10 +165,6 @@ const
   /// Ordnersignal weckt sofort; ohne Signal (verpasst, Netzlaufwerk) wird spätestens so oft nachgesehen.</summary>
   cAnswerSafetyMs = 500;
 
-var
-  /// <summary>IDE des letzten erfolgreichen debug_start; dorthin gehen die übrigen Debug-Werkzeuge (#1874).</summary>
-  GDebugPid: Cardinal;
-
 /// <summary>Datei des Plugins (editor-dirty-&lt;pid&gt;.json), UTF-8 mit oder ohne BOM. Über TFileEncoding: teilt
 /// Löschen, damit das Plugin sie währenddessen atomar ersetzen kann. False, wenn sie gerade ersetzt, gelöscht oder
 /// nicht lesbar ist: zählt wie nicht vorhanden.</summary>
@@ -168,6 +187,30 @@ begin
     end;
   end;
 end;
+
+/// <summary>Uhr in Millisekunden für das Warten auf das Plugin.</summary>
+function TickClock: TFunc<Int64>;
+begin
+  Result :=
+    function: Int64
+    begin
+      Result := TThread.GetTickCount64;
+    end;
+end;
+
+{ TMcpIdeDebugSession }
+
+function TMcpIdeDebugSession.GetPid: Cardinal;
+begin
+  Result := FPid;
+end;
+
+procedure TMcpIdeDebugSession.SetPid(AValue: Cardinal);
+begin
+  FPid := AValue;
+end;
+
+{ TMcpIde }
 
 class function TMcpIde.Create(const AProcess: IMcpProcessHost): TMcpIde;
 begin
@@ -199,6 +242,12 @@ end;
 class function TMcpIde.ForWorkspace(const AProcess: IMcpProcessHost; const AWorkspace: IMcpWorkspace): TMcpIde;
 begin
   Result := Create(AProcess, WorkspaceOrigin(AWorkspace));
+end;
+
+function TMcpIde.Debugging(const ASession: IMcpIdeDebugSession): TMcpIde;
+begin
+  Result := Self;
+  Result.FDebugSession := ASession;
 end;
 
 function TMcpIde.Origin: TAtlasAssistantOrigin;
@@ -373,10 +422,7 @@ begin
     mEdit.Origin := Origin;
     case TMcpIdeEdits.Send(mInbox, mEdit,
       FProcess.FolderWait(mInbox, TMcpIdeEdits.cPollMs, cAnswerSafetyMs),
-      function: Int64
-      begin
-        Result := TThread.GetTickCount64;
-      end, mReason) of
+      TickClock(), mReason) of
       TMcpIdeEditOutcome.Applied:
         Exit;
       TMcpIdeEditOutcome.Failed:
@@ -403,10 +449,7 @@ begin
   mEdit.Hold := True;
   mEdit.Origin := Origin;
   case TMcpIdeEdits.Send(mInbox, mEdit, FProcess.FolderWait(mInbox, TMcpIdeEdits.cPollMs, cAnswerSafetyMs),
-    function: Int64
-    begin
-      Result := TThread.GetTickCount64;
-    end, AReason) of
+    TickClock(), AReason) of
     TMcpIdeEditOutcome.Applied:
       Result := TMcpHoldResult.Applied;
     TMcpIdeEditOutcome.Held:
@@ -432,16 +475,6 @@ begin
   begin
     Result := TPath.GetFullPath(TPath.Combine(ARoot, Result));
   end;
-end;
-
-/// <summary>Uhr in Millisekunden für das Warten auf das Plugin.</summary>
-function TickClock: TFunc<Int64>;
-begin
-  Result :=
-    function: Int64
-    begin
-      Result := TThread.GetTickCount64;
-    end;
 end;
 
 /// <summary>IDE für den Bau von AProject; AProjectFile = die Projektdatei, die sie bauen soll. EMcpToolError mit dem
@@ -558,7 +591,8 @@ end;
 
 /// <summary>IDE für ein Debug-Werkzeug: für debug_start nach AProject (AProjectFile = gewähltes Projekt), sonst die
 /// des letzten debug_start, solange sie läuft, ersatzweise die mit dem aktiven Projekt unter ARoot.</summary>
-function TMcpIde.DebugIde(const ARoot, ATool, AProject: string; const AOpen: TMcpIdeOpen; out AProjectFile: string): Cardinal;
+function TMcpIde.DebugIde(const ARoot, ATool, AProject: string; const AOpen: TMcpIdeOpen;
+  out AProjectFile: string): Cardinal;
 var
   mEntries: TArray<TMcpIdeEntry>;
   mEntry: TMcpIdeEntry;
@@ -570,13 +604,13 @@ begin
   begin
     raise EMcpToolError.Create(TMcpIdeDebug.NoIdeReason);
   end;
-  if ATool <> TMcpIdeDebug.cStart then
+  if (ATool <> TMcpIdeDebug.cStart) and (FDebugSession <> nil) and (FDebugSession.Pid <> 0) then
   begin
     for mEntry in mEntries do
     begin
-      if (GDebugPid <> 0) and (mEntry.Pid = GDebugPid) then
+      if mEntry.Pid = FDebugSession.Pid then
       begin
-        Exit(GDebugPid);
+        Exit(mEntry.Pid);
       end;
     end;
   end;
@@ -619,13 +653,13 @@ begin
   begin
     raise EMcpToolError.Create(mReason);
   end;
-  if ATool = TMcpIdeDebug.cStart then
+  if (ATool = TMcpIdeDebug.cStart) and (FDebugSession <> nil) then
   begin
-    GDebugPid := mPid;
+    FDebugSession.Pid := mPid;
   end;
 end;
 
 initialization
-  TAtlasTextTables.Add('Mcp.Internals.Tools.Ide', cTexts);
+  TAtlasTextTables.Add('Mcp.Internals.IdeConnection', cTexts);
 
 end.

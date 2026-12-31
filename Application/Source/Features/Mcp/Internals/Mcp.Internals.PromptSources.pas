@@ -2,7 +2,7 @@
 /// <remarks>
 /// Hosted-Feature Mcp: MCP-Modus (--mcp, #48), Units und Änderungen für die Prompts (#1357): Auflösung von
 /// Unit-Namen und Pfaden (#99) und die geänderten Dateien samt Befunden für prepare_commit.</remarks>
-unit Mcp.Internals.Tools.Changes;
+unit Mcp.Internals.PromptSources;
 
 interface
 
@@ -158,6 +158,6 @@ begin
 end;
 
 initialization
-  TAtlasTextTables.Add('Mcp.Internals.Tools.Changes', cTexts);
+  TAtlasTextTables.Add('Mcp.Internals.PromptSources', cTexts);
 
 end.

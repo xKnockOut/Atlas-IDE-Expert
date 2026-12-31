@@ -109,8 +109,6 @@ type
     property XmlDocAtBodyFunc: TMcpXmlDocAtBody read FXmlDocAtBody write FXmlDocAtBody;
     /// <summary>Ohne Zuweisung gilt THintSettings.Default (Wirkungen an).</summary>
     property EffectsFunc: TMcpEffectsEnabled read FEffects write FEffects;
-    /// <summary>Komponentenbaum mit Typen, Ereignissen und Eigenschaften eines Formulars.</summary>
-    class function DfmInfo(const AText: string): string; static;
     /// <summary>Name der Symbolart AKind für die Ausgabe.</summary>
     class function KindName(AKind: TIndexSymbolKind): string; static;
     /// <summary>Datei und Zeile (ab 1) der Fundstelle ALocation.</summary>
@@ -132,7 +130,6 @@ uses
   Atlas.Common.Semantics.SignatureSearch,
   Atlas.Common.Semantics.RoutineEffects,
   Atlas.Common.Semantics.EffectAnalysis,
-  Atlas.Common.Dfm.FormInfo,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Semantics.Hints.Settings;
 
@@ -1122,12 +1119,6 @@ begin
       Exit(True);
     end;
   end;
-end;
-
-class function TMcpIndexTools.DfmInfo(const AText: string): string;
-begin
-  // Gemeinsam mit dem Hover über Formularfelder (#126).
-  Result := TFormInfo.Describe(AText);
 end;
 
 class function TMcpIndexTools.KindName(AKind: TIndexSymbolKind): string;

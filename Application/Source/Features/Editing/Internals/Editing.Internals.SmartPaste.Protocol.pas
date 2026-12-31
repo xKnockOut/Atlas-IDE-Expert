@@ -33,6 +33,7 @@ type
 implementation
 
 uses
+  Atlas.Common.CodeActions.Json,
   Atlas.Text.Lines,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.Contract,
@@ -81,27 +82,6 @@ begin
   AResult.AddPair('interface', TJSONBool.Create(TSmartPaste.InInterface(ATokens, ARange.StartPos)));
 end;
 
-/// <summary>WorkspaceEdit mit AEdits für die Datei AUri.</summary>
-function WorkspaceEditJson(const AUri: string; const AEdits: TArray<TTextEdit>): TJSONObject;
-var
-  mList: TJSONArray;
-  mChange, mChanges: TJSONObject;
-  mEdit: TTextEdit;
-begin
-  mList := TJSONArray.Create;
-  for mEdit in AEdits do
-  begin
-    mChange := TJSONObject.Create;
-    mChange.AddPair('range', TLspPositions.RangeToJson(mEdit.Range));
-    mChange.AddPair('newText', mEdit.NewText);
-    mList.AddElement(mChange);
-  end;
-  mChanges := TJSONObject.Create;
-  mChanges.AddPair(AUri, mList);
-  Result := TJSONObject.Create;
-  Result.AddPair('changes', mChanges);
-end;
-
 { TSmartPasteProtocol }
 
 class function TSmartPasteProtocol.Execute(const AArguments: TJSONArray; const AUri, AText: string; ATree: TSyntaxTree;
@@ -130,7 +110,7 @@ begin
   mTarget.LineBreak := TTextLines.LineBreakOf(AText);
   if TSmartPaste.UsesEdits(mTarget, TJsonRead.Strings(TJSONArray(AArguments.Items[2])), mUses) then
   begin
-    Result.AddPair('edit', WorkspaceEditJson(AUri, mUses.Edits));
+    Result.AddPair('edit', TCodeActionsJson.WorkspaceEditJson(AUri, mUses.Edits));
   end
   else
   begin

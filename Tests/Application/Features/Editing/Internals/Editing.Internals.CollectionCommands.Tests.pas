@@ -52,9 +52,9 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.Parser,
   Editing.Internals.SlashCommands,
-  Editing.Contract,
   Editing.Internals.CollectionCommands,
   Editing.Internals.SlashCommands.TestSupport,
+  Editing.Internals.SlashContext,
   Atlas.Tests.TextEdits,
   Atlas.Tests.SourceText;
 

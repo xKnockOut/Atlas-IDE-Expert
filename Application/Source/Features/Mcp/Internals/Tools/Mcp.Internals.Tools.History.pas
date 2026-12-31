@@ -27,6 +27,7 @@ uses
   System.JSON,
   Atlas.Text.Json,
   Mcp.Contract.Errors,
+  Mcp.Internals.Arguments,
   Mcp.Internals.Server,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.JsonRpc.CurrentRequest,

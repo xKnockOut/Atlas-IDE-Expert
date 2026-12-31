@@ -800,19 +800,12 @@ end;
 /// <summary>Fehlerfrei parsen wie vorher; sonst EJsonRpcError mit der ersten Meldung.</summary>
 procedure CheckParses(const AFileName, AOriginal, ANewText: string);
 var
-  mBefore, mCheck: TSyntaxTree;
+  mDiagnostic: TSyntaxDiagnostic;
 begin
-  mBefore := TSyntaxTreeCache.Parse(AOriginal);
-  mCheck := TSyntaxTreeCache.Parse(ANewText);
-  try
-    if Length(mCheck.Diagnostics) > Length(mBefore.Diagnostics) then
-    begin
-      raise Failed(cTexts[TMoveMemberProtocolText.AfterTheChangeNoLonger].Fmt([ExtractFileName(AFileName),
-        mCheck.Diagnostics[0].StartPos.Line + 1, mCheck.Diagnostics[0].Message]));
-    end;
-  finally
-    mCheck.Free;
-    mBefore.Free;
+  if TSyntaxTreeCache.MoreErrors(AOriginal, ANewText, mDiagnostic) then
+  begin
+    raise Failed(cTexts[TMoveMemberProtocolText.AfterTheChangeNoLonger].Fmt([ExtractFileName(AFileName),
+      mDiagnostic.StartPos.Line + 1, mDiagnostic.Message]));
   end;
 end;
 
