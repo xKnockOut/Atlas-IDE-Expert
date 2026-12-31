@@ -18,6 +18,7 @@ interface
 uses
   System.SysUtils,
   Atlas.IDE.Designer.Forms.Hosting.BarView,
+  Atlas.IDE.Designer.Forms.Hosting.LifeMark,
   Atlas.IDE.Designer.Forms.Hosting.Settings;
 
 type
@@ -36,6 +37,12 @@ type
   private
     FOnMessage: TProc<string>;
     FLast: TUndoState;
+    /// <summary>Lässt sich FLast zurücknehmen? Endet, wenn das Rückgängigmachen gelungen ist; nil ohne Auslagern.
+    /// </summary>
+    FUndoable: IAtlasLifeMark;
+    /// <summary>Schreibt das Formular aus ALast zurück und entfernt den Frame; False mit Meldung, wenn das nicht ging.
+    /// </summary>
+    class function PutBack(const ALast: TUndoState; const AOnMessage: TProc<string>): Boolean; static;
     /// <summary>Macht das letzte Auslagern rückgängig.</summary>
     procedure Undo;
   public
@@ -274,41 +281,56 @@ begin
   FOnMessage := AOnMessage;
 end;
 
+class function TAtlasIdeExtractFrame.PutBack(const ALast: TUndoState; const AOnMessage: TProc<string>): Boolean;
+var
+  mProject: IOTAProject;
+  mError: string;
+begin
+  mError := '';
+  try
+    SaveText(ALast.FormFile, ALast.OldUnit);
+    SaveText(ALast.FormDfm, ALast.OldDfm);
+    mProject := ProjectOf(ALast.Project);
+    if mProject <> nil then
+    begin
+      mProject.RemoveFile(ALast.FrameFile);
+    end;
+    TAtlasFormsServices.Recycle(ChangeFileExt(ALast.FrameFile, '.dfm'));
+    TAtlasFormsServices.Recycle(ALast.FrameFile);
+  except
+    on E: EAtlasTextFileError do
+      mError := E.Message;
+    on E: EInOutError do
+      mError := E.Message;
+  end;
+  Result := mError = '';
+  if not Result then
+  begin
+    AOnMessage(TAtlasDesignerViewStrings.Fmt(TAtlasDesignerViewTextId.EfFailed, [mError]));
+  end;
+end;
+
 procedure TAtlasIdeExtractFrame.Undo;
 var
   mLast: TUndoState;
+  mUndoable: IAtlasLifeMark;
   mOnMessage: TProc<string>;
 begin
   mLast := FLast;
-  FLast := Default(TUndoState);
+  mUndoable := FUndoable;
   mOnMessage := FOnMessage;
   TAtlasMainThread.ForceQueue(TAtlasFeature.DesignerBar,
     procedure
-    var
-      mProject: IOTAProject;
     begin
       CloseModule(mLast.FrameFile);
       CloseModule(mLast.FormFile);
-      mProject := ProjectOf(mLast.Project);
-      if mProject <> nil then
+      if not PutBack(mLast, mOnMessage) then
       begin
-        mProject.RemoveFile(mLast.FrameFile);
+        // Der Stand bleibt gemerkt: Nach dem Beheben (Datei gesperrt) geht es noch einmal.
+        OpenForm(mLast.FormFile);
+        Exit;
       end;
-      try
-        SaveText(mLast.FormFile, mLast.OldUnit);
-        SaveText(mLast.FormDfm, mLast.OldDfm);
-        TAtlasFormsServices.Recycle(ChangeFileExt(mLast.FrameFile, '.dfm'));
-        TAtlasFormsServices.Recycle(mLast.FrameFile);
-      except
-        on E: EAtlasTextFileError do
-        begin
-          mOnMessage(TAtlasDesignerViewStrings.Fmt(TAtlasDesignerViewTextId.EfFailed, [E.Message]));
-        end;
-        on E: EInOutError do
-        begin
-          mOnMessage(TAtlasDesignerViewStrings.Fmt(TAtlasDesignerViewTextId.EfFailed, [E.Message]));
-        end;
-      end;
+      mUndoable.Finish;
       OpenForm(mLast.FormFile);
       mOnMessage(TAtlasDesignerViewStrings.Fmt(TAtlasDesignerViewTextId.EfUndone,
         [ExtractFileName(mLast.FormFile)]));
@@ -425,7 +447,7 @@ begin
     FOnMessage(TAtlasDesignerViewStrings.Text(TAtlasDesignerViewTextId.ToolNoForm));
     Exit;
   end;
-  mCanUndo := TPathKeys.Same(FLast.FormFile, mSource.FormFile);
+  mCanUndo := (FUndoable <> nil) and FUndoable.Alive and TPathKeys.Same(FLast.FormFile, mSource.FormFile);
   if (Length(mSource.Names) = 0) and not mCanUndo then
   begin
     FOnMessage(TAtlasDesignerViewStrings.Text(TAtlasDesignerViewTextId.EfNoSelection));
@@ -458,6 +480,7 @@ begin
         FLast.OldDfm := mSource.OldDfm;
         FLast.FrameFile := FrameFileOf(mInput);
         FLast.Project := mSource.Project;
+        FUndoable := TAtlasLifeMark.Create;
         WriteLater(mSource, mInput, mResult, FOnMessage);
       end;
     TAtlasExtractDialogResult.Undo:

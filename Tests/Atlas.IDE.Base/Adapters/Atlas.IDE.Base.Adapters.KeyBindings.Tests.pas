@@ -15,6 +15,8 @@ type
     /// <summary>Die Taste bleibt, solange jemand die Belegung hält, und wird genau einmal abgemeldet.</summary>
     [Test]
     procedure ReleasesWithLastReference;
+    [Test]
+    procedure CommandShortCutsComeFromHook;
   end;
 
 implementation
@@ -71,6 +73,27 @@ begin
   Assert.AreEqual('5 1 Suche;', mLog, 'eine Referenz hält die Taste noch');
   mSecond := nil;
   Assert.AreEqual('5 1 Suche;frei;', mLog);
+end;
+
+procedure TAtlasKeyBindingsTests.CommandShortCutsComeFromHook;
+var
+  mHooks: TAtlasKeyBindingsHooks;
+  mBindings: IAtlasKeyBindings;
+  mShortCuts: TFunc<string, string>;
+begin
+  mHooks := Default(TAtlasKeyBindingsHooks);
+  mHooks.CommandShortCuts :=
+    function: TFunc<string, string>
+    begin
+      Result :=
+        function(AId: string): string
+        begin
+          Result := 'Strg+' + AId;
+        end;
+    end;
+  mBindings := TAtlasKeyBindings.Create(mHooks);
+  mShortCuts := mBindings.CommandShortCuts();
+  Assert.AreEqual('Strg+F', mShortCuts('F'));
 end;
 
 initialization

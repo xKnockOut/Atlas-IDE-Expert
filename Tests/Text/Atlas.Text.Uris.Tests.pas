@@ -17,6 +17,13 @@ type
     procedure KeepsPosixPaths;
     [Test]
     procedure DecodesPercentSequences;
+    /// <summary>Kein gültiges UTF-8 (Adresse in Windows-1252 kodiert) ist kein Fehler, unter Delphi warf es
+    /// EEncodingError (#4585).</summary>
+    [Test]
+    procedure DecodesAnsiSequences;
+    /// <summary>Unkodierte Zeichen neben %XX bleiben, auch solche aus zwei UTF-16-Einheiten.</summary>
+    [Test]
+    procedure KeepsPlainCharactersNextToSequences;
     [Test]
     procedure EncodesSpecialCharacters;
     [Test]
@@ -65,6 +72,19 @@ begin
   // Unvollständige oder ungültige Folgen bleiben stehen.
   Assert.AreEqual('100%', TTextUris.PercentDecode('100%'));
   Assert.AreEqual('%zz', TTextUris.PercentDecode('%zz'));
+end;
+
+procedure TTextUrisTests.DecodesAnsiSequences;
+begin
+  Assert.AreEqual('Bär.pas', TTextUris.PercentDecode('B%E4r.pas'));
+end;
+
+procedure TTextUrisTests.KeepsPlainCharactersNextToSequences;
+const
+  cPair = #$D83D#$DE00;
+begin
+  Assert.AreEqual('Bär ä', TTextUris.PercentDecode('Bär%20%C3%A4'));
+  Assert.AreEqual(cPair + ' a', TTextUris.PercentDecode(cPair + '%20a'));
 end;
 
 procedure TTextUrisTests.EncodesSpecialCharacters;

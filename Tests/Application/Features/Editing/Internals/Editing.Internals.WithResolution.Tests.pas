@@ -26,6 +26,12 @@ type
     procedure ComplexExpressionWithVarSection;
     [Test]
     procedure RejectsComplexRecordExpression;
+    /// <summary>Ein Element, das zu einem früheren gehört, bekommt dieses vorangestellt (#4591).</summary>
+    [Test]
+    procedure QualifiesLaterElements;
+    /// <summary>Lässt sich ein Element nicht zuordnen, gibt es die Aktion nicht (#4591).</summary>
+    [Test]
+    procedure UnknownLaterElementIsRefused;
   end;
 
 implementation
@@ -254,6 +260,30 @@ begin
     '  |with HolePunkt(1) do',
     '    X := 2;',
     'end;']), 'X=0', mOptions));
+end;
+
+procedure TWithResolutionTests.QualifiesLaterElements;
+begin
+  Assert.AreEqual(TTestSource.Lines([
+    'procedure Setze(K: TKunde);',
+    'begin',
+    '  K.Adresse.Ort := ''x'';',
+    'end;']), Resolve(TTestSource.Lines([
+    'procedure Setze(K: TKunde);',
+    'begin',
+    '  |with K, Adresse do',
+    '    Ort := ''x'';',
+    'end;']), 'Adresse=0,Ort=1', Plain));
+end;
+
+procedure TWithResolutionTests.UnknownLaterElementIsRefused;
+begin
+  Assert.AreEqual('-', Resolve(TTestSource.Lines([
+    'procedure Setze(K: TKunde);',
+    'begin',
+    '  |with K, Adresse do',
+    '    Ort := ''x'';',
+    'end;']), 'Adresse=?,Ort=1', Plain));
 end;
 
 initialization

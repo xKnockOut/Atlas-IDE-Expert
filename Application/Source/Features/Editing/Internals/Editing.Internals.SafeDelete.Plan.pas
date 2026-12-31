@@ -371,7 +371,8 @@ begin
       AddUsage(FFileName, Target.NameRange.StartPos, cTexts[TSafeDeletePlanText.Implements].Fmt([ALayout.Name,
         Target.Name, ALayout.Ancestors[mIndex], Target.Name]), 'interface');
     end
-    else if (mAnswer = TInterfaceAnswer.Unknown) and (mIndex > 0) then
+    else if (mAnswer = TInterfaceAnswer.Unknown) and ((mIndex > 0) or
+      TInlineAccessor.IsLocalInterface(FTree, ALayout.Ancestors[mIndex])) then
     begin
       Warnings := Warnings + [cTexts[TSafeDeletePlanText.WhetherImplementsAMethodOf].Fmt([Target.Name,
         ALayout.Ancestors[mIndex]])];

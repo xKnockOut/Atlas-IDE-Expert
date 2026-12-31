@@ -61,6 +61,8 @@ type
     [Test]
     [Category('Benchmark')]
     procedure LateCommonUnitsAreFast;
+    [Test]
+    procedure RemoveKeepsEdgeToOtherFileOfSameUnit;
   end;
 
 function UsesUnit(const AName: string; const AInterface, AImplementation: TArray<string>): TUnitIndex;
@@ -578,6 +580,24 @@ begin
   try
     Assert.AreEqual(3000 * 40, mGraph.EdgeCount);
     Assert.IsTrue(mWatch.ElapsedMilliseconds < 2000, Format('%d ms', [mWatch.ElapsedMilliseconds]));
+  finally
+    mGraph.Free;
+  end;
+end;
+
+procedure TUsesGraphTests.RemoveKeepsEdgeToOtherFileOfSameUnit;
+var
+  mGraph: TUsesGraph;
+  mSecond: TUnitIndex;
+begin
+  mSecond := UsesUnit('B', nil, nil);
+  mSecond.FileName := 'C:\Kopie\B.pas';
+  mGraph := NewGraph([UsesUnit('A', ['B'], nil), UsesUnit('B', nil, nil), mSecond]);
+  try
+    Assert.AreEqual(1, mGraph.EdgeCount);
+    mGraph.Remove(mSecond.FileName);
+    Assert.AreEqual(1, mGraph.EdgeCount, 'die andere Datei gibt es noch');
+    Assert.AreEqual('A', Names(mGraph, mGraph.DirectDependents(mGraph.IndexOf('B'), cAllUsesSections)));
   finally
     mGraph.Free;
   end;

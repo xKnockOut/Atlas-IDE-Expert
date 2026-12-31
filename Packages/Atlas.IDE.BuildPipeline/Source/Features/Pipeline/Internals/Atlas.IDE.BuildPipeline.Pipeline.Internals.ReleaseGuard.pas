@@ -52,7 +52,7 @@
 ///                     Pfade außerhalb des Projekts, ungeprüfte Dateibefehle,
 ///                     nur in Release oder nur in Debug (#3950, Regel
 ///                     release-build-events; Atlas.IDE.BuildPipeline.Pipeline.
-///                     ReleaseBuildEvents)
+///                     Internals.ReleaseBuildEvents)
 ///   Packages prüft der Wächter ohne memoryLeaks, debugUnits, runtimePackages und outputFolder.
 /// - Textform von build.releaseChecks: durch Komma getrennt „name“ (an), „-name“ (aus), mit Sollwert „name=off“ bzw.
 ///   „name=on“ (auch „-name=on“). Fehlende Namen gelten mit ihrer Vorgabe (alle an, Sollwerte aus); unbekannte

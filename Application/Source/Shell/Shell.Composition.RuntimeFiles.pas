@@ -13,7 +13,7 @@ uses
   Atlas.Common.Logging.Contract,
   Atlas.Common.JsonRpc.Contract.Commands,
   Core.RuntimeFiles,
-  Shell.Composition.Workspaces;
+  Core.Workspace.Registry;
 
 type
   TShellRuntimeFiles = class
@@ -21,10 +21,10 @@ type
     /// <summary>Host-Teile für die Laufzeitdateien: Stückliste und Suche.</summary>
     class function Host: TCoreRuntimeFilesHost; static;
     /// <summary>Einstellungen des Arbeitsbereichs zu AProject; ohne Arbeitsbereich die Vorgaben.</summary>
-    class function SettingsOf(AWorkspaces: TShellWorkspaceRegistry; const AProject: string): TServerSettings;
+    class function SettingsOf(AWorkspaces: TCoreWorkspaceRegistry; const AProject: string): TServerSettings;
       static;
     /// <summary>Befehl zum Anmelden; ins Log nur Zahlen, keine Pfade.</summary>
-    class function NewFeature(AWorkspaces: TShellWorkspaceRegistry; const ALogger: ILogger): IServerCommandFeature;
+    class function NewFeature(AWorkspaces: TCoreWorkspaceRegistry; const ALogger: ILogger): IServerCommandFeature;
       static;
   end;
 
@@ -72,7 +72,7 @@ end;
 
 { TShellRuntimeFiles }
 
-class function TShellRuntimeFiles.SettingsOf(AWorkspaces: TShellWorkspaceRegistry;
+class function TShellRuntimeFiles.SettingsOf(AWorkspaces: TCoreWorkspaceRegistry;
   const AProject: string): TServerSettings;
 var
   mWorkspace: TCoreWorkspace;
@@ -92,7 +92,7 @@ end;
 
 /// <summary>Adapter des Befehls; in eigener Routine, damit der Rahmen der Methodenreferenzen nicht den Adapter
 /// selbst festhält (Leck).</summary>
-function FilesOf(AWorkspaces: TShellWorkspaceRegistry): ILspRuntimeFiles;
+function FilesOf(AWorkspaces: TCoreWorkspaceRegistry): ILspRuntimeFiles;
 begin
   Result := TLspRuntimeFilesAdapter.New(
     function(const AProject: string): TServerSettings
@@ -112,7 +112,7 @@ begin
   Result.Search := SearchFunc();
 end;
 
-class function TShellRuntimeFiles.NewFeature(AWorkspaces: TShellWorkspaceRegistry;
+class function TShellRuntimeFiles.NewFeature(AWorkspaces: TCoreWorkspaceRegistry;
   const ALogger: ILogger): IServerCommandFeature;
 begin
   Result := TLoggedServerFeature.Create(TLspRuntimeFiles.Create(FilesOf(AWorkspaces)), TLspRuntimeFiles.cCommand,

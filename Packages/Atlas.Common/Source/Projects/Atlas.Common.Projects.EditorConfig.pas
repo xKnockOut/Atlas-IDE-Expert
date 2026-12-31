@@ -163,6 +163,10 @@ type
   TTabIndent = record
     IsTab: Boolean;
     TabWidth: Integer;
+    /// <summary>Für indent_size gilt eine Zahl (die zuletzt gelesene Angabe zählt).</summary>
+    HasSize: Boolean;
+    /// <summary>Für indent_size gilt "tab".</summary>
+    SizeIsTab: Boolean;
   end;
 
 /// <summary>"key = value" in Kleinbuchstaben; False ohne "=".</summary>
@@ -206,10 +210,13 @@ begin
   else if (AKey = 'indent_size') and IsSize(AValue, 1, mSize) then
   begin
     ASettings.IndentSize := mSize;
+    ATabs.HasSize := True;
+    ATabs.SizeIsTab := False;
   end
   else if (AKey = 'indent_size') and (AValue = 'tab') then
   begin
-    ATabs.IsTab := True;
+    ATabs.HasSize := False;
+    ATabs.SizeIsTab := True;
   end
   else if (AKey = 'tab_width') and IsSize(AValue, 1, mSize) then
   begin
@@ -310,8 +317,8 @@ begin
       ApplyLayout(mKey, mValue, ASettings);
     end;
   end;
-  // Mit Tabs bestimmt tab_width die Breite einer Ebene, wenn indent_size fehlt.
-  if mTabs.IsTab and (mTabs.TabWidth > 0) then
+  // Mit Tabs bestimmt tab_width die Breite einer Ebene, wenn keine Zahl für indent_size gilt.
+  if (mTabs.SizeIsTab or (mTabs.IsTab and not mTabs.HasSize)) and (mTabs.TabWidth > 0) then
   begin
     ASettings.IndentSize := mTabs.TabWidth;
   end;

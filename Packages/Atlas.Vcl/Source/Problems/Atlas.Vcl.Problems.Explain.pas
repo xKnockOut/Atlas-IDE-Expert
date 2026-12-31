@@ -174,6 +174,7 @@ uses
   System.Math,
   Vcl.Graphics,
   Atlas.Vcl.Controls.WrapLabel,
+  Atlas.Plugin.Diagnostics.GridLayout,
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Problems.Texts;
 
@@ -268,6 +269,25 @@ begin
   end;
 end;
 
+type
+  /// <summary>Rollfläche des Dialogs, die auch Bruchteile einer Raste des Mausrads sammelt (Touchpad).</summary>
+  TRuleContentBox = class(TScrollBox)
+  private
+    /// <summary>Teil der Drehung, der noch nicht gerollt ist.</summary>
+    FWheelRest: Integer;
+  public
+    /// <summary>Rollt um die Drehung AWheelDelta, je Raste cWheelLines Zeilen der Höhe ALineHeight.</summary>
+    procedure Roll(AWheelDelta, ALineHeight: Integer);
+  end;
+
+{ TRuleContentBox }
+
+procedure TRuleContentBox.Roll(AWheelDelta, ALineHeight: Integer);
+begin
+  VertScrollBar.Position := VertScrollBar.Position + TAtlasGridLayout.WheelPixels(FWheelRest, AWheelDelta, cWheelLines,
+    ALineHeight, Height);
+end;
+
 { TAtlasRuleExplainDialog }
 
 constructor TAtlasRuleExplainDialog.CreateDialog(AOwner: TComponent; const AExplanation: TAtlasRuleExplanation);
@@ -279,7 +299,7 @@ begin
   ClientHeight := ScaleValue(cDialogHeight);
   AddButtonBar(AExplanation.DocWiki);
 
-  FContent := TScrollBox.Create(Self);
+  FContent := TRuleContentBox.Create(Self);
   FContent.BorderStyle := bsNone;
   FContent.ParentColor := True;
   FContent.HorzScrollBar.Visible := False;
@@ -438,16 +458,13 @@ begin
 end;
 
 function TAtlasRuleExplainDialog.DoMouseWheel(Shift: TShiftState; WheelDelta: Integer; MousePos: TPoint): Boolean;
-var
-  mStep: Integer;
 begin
   Result := inherited DoMouseWheel(Shift, WheelDelta, MousePos);
   if Result or (FContent = nil) then
   begin
     Exit;
   end;
-  mStep := Canvas.TextHeight('Wg') * cWheelLines;
-  FContent.VertScrollBar.Position := FContent.VertScrollBar.Position - (WheelDelta div WHEEL_DELTA) * mStep;
+  TRuleContentBox(FContent).Roll(WheelDelta, Canvas.TextHeight('Wg'));
   Result := True;
 end;
 

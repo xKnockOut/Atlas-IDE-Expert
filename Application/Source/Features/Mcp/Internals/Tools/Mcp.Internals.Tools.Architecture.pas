@@ -58,9 +58,9 @@ uses
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Documents.Contract,
   Mcp.Internals.RefactorTools,
-  System.StrUtils,
   Atlas.Common.Pascal.DeclarationParts,
   Atlas.Text.Names,
+  Atlas.Text.PathKeys,
   Atlas.Common.Architecture.Settings,
   Atlas.Common.Architecture.Contract,
   Mcp.Internals.RefactorSession;
@@ -496,7 +496,8 @@ begin
   for mUnit in AContext.Index.Units do
   begin
     if mUnit.Library_ or (mUnit.FileName = '') or not TTextNames.IsPascalFile(mUnit.FileName) or
-      ((AFolder <> '') and not StartsText(AFolder, mUnit.FileName)) or not ReadSourceText(mUnit.FileName, mText) then
+      ((AFolder <> '') and not TPathKeys.IsInside(mUnit.FileName, AFolder)) or
+      not ReadSourceText(mUnit.FileName, mText) then
     begin
       Continue;
     end;

@@ -80,7 +80,7 @@ function FixJson(const AExplanation: TCompilerExplanation; AWithEdit: Boolean): 
 begin
   Result := TJSONObject.Create;
   Result.AddPair('title', AExplanation.FixTitle);
-  Result.AddPair('safe', TJSONBool.Create(True));
+  Result.AddPair('safe', TJSONBool.Create(AExplanation.FixAlternatives = 1));
   Result.AddPair('diff', AExplanation.FixDiff);
   if AWithEdit then
   begin

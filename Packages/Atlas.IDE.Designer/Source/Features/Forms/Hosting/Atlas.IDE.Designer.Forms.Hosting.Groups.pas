@@ -29,6 +29,7 @@ uses
   ToolsAPI,
   Atlas.IDE.Designer.Forms.Contract.SelectionSets,
   Atlas.IDE.Designer.Forms.Contract.Groups,
+  Atlas.IDE.Designer.Forms.Hosting.LifeMark,
   Atlas.IDE.Designer.Forms.Hosting.Outlines,
   Atlas.ToolsApi.Keys.Hook,
   Atlas.IDE.Designer.Forms.Hosting.Tool;
@@ -78,9 +79,9 @@ type
       /// <summary>Designer schließt: Rahmen ausblenden.</summary>
       procedure DesignerClosed(const ADesigner: IDesigner; AGoingDormant: Boolean);
     end;
-  private class var
-    FCurrent: TAtlasIdeDesignerGroups;
   private
+    /// <summary>Endet mit dem Werkzeug; danach tut Eingereihtes nichts mehr.</summary>
+    FLife: IAtlasLifeMark;
     FStores: TDictionary<string, IAtlasDesignerGroups>;
     FKept: TDictionary<string, Boolean>;
     /// <summary>Gesehene Komponenten mit ihrem letzten Namen (Umbenennen erkennen).</summary>
@@ -149,7 +150,6 @@ uses
   Vcl.StdCtrls,
   Vcl.Dialogs,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Files.DataFile,
   Atlas.IDE.Designer.Forms.Hosting.Settings,
   Atlas.IDE.Designer.Forms.Hosting.Texts,
@@ -322,6 +322,7 @@ end;
 constructor TAtlasIdeDesignerGroups.Create(const AOnMessage: TProc<string>);
 begin
   inherited Create(AOnMessage);
+  FLife := TAtlasLifeMark.Create;
   FStores := TDictionary<string, IAtlasDesignerGroups>.Create;
   FKept := TDictionary<string, Boolean>.Create;
   FSeen := TDictionary<TComponent, string>.Create;
@@ -332,14 +333,13 @@ begin
   FNotification.FOwner := Self;
   FNotificationRef := FNotification;
   RegisterDesignNotification(FNotificationRef);
-  FCurrent := Self;
 end;
 
 destructor TAtlasIdeDesignerGroups.Destroy;
 begin
-  if FCurrent = Self then
+  if FLife <> nil then
   begin
-    FCurrent := nil;
+    FLife.Finish;
   end;
   if FNotification <> nil then
   begin
@@ -408,8 +408,6 @@ begin
 end;
 
 procedure TAtlasIdeDesignerGroups.Queue;
-var
-  mOwner: TAtlasIdeDesignerGroups;
 begin
   if FBusy or FQueued or not TAtlasDesignerSettings.Current.DesignerGroups then
   begin
@@ -417,19 +415,11 @@ begin
   end;
   // Erst nach dem Klick bzw. Einfügen: dann steht die Auswahl der IDE fest.
   FQueued := True;
-  mOwner := Self;
-  TAtlasMainThread.ForceQueue(TAtlasFeature.DesignerBar,
+  TAtlasLifeMark.Later(FLife,
     procedure
     begin
-      if FCurrent = mOwner then
-      begin
-        mOwner.FQueued := False;
-        TAtlasGuard.Run(TAtlasFeature.DesignerBar,
-          procedure
-          begin
-            mOwner.Follow;
-          end);
-      end;
+      FQueued := False;
+      Follow;
     end);
 end;
 

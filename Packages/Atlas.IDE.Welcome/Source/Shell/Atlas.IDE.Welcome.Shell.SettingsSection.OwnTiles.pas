@@ -125,7 +125,7 @@ uses
   Winapi.Windows,
   System.Math,
   Vcl.Graphics,
-  Atlas.IDE.Base.Settings.Hosting.Page.Sheets,
+  Atlas.Vcl.Options.RowButton,
   Atlas.IDE.Welcome.Page.Hosting.OwnTileTexts,
   Atlas.Plugin.OwnTiles.Store,
   Atlas.Vcl.Controls.Menus,
@@ -211,7 +211,7 @@ begin
   TAtlasUiTheme.UseFontColor(mHint, clGrayText);
   AHost.Attach(mHint.Parent, mSwitch);
   BuildList(AOwner, AHost.AddRow(cListHeight, TArray<string>.Create(cItemsKey, cHiddenKey)) as TWinControl);
-  FButtonRow := AHost.AddRow(cButtonRowHeight, nil) as TWinControl;
+  FButtonRow := AHost.AddRow(TAtlasSettingsRowButton.cRowHeight, nil) as TWinControl;
   AHost.Attach(FButtonRow, mSwitch);
   BuildButtons(AOwner);
   FNote := AHost.AddHint('', cHintHeight) as TLabel;
@@ -251,7 +251,7 @@ var
 begin
   for mButton := Low(TAtlasOwnTileButton) to High(TAtlasOwnTileButton) do
   begin
-    mNew := TAtlasSettingsPageSheets.NewRowButton(AOwner, FButtonRow, 0, cMinButton,
+    mNew := TAtlasSettingsRowButton.New(AOwner, FButtonRow, 0, cMinButton,
       TAtlasOwnTileEditTexts.Text(cButtonTexts[mButton]), ButtonClick);
     mNew.Width := Max(mNew.Width,
       TAtlasDialog.TextWidth(mNew.Font, mNew.Caption) + mNew.ScaleValue(cButtonPadding));
@@ -279,7 +279,7 @@ begin
     mWidth := FButtonRow.Width;
   end;
   mLeft := 0;
-  mTop := FButtonRow.ScaleValue(cRowButtonTop);
+  mTop := FButtonRow.ScaleValue(TAtlasSettingsRowButton.cTop);
   mBottom := mTop;
   for mButton in FButtons do
   begin

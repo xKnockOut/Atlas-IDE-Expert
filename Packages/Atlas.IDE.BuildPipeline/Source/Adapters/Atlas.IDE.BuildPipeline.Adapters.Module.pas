@@ -3,7 +3,8 @@
 /// <remarks>
 /// Modulklasse der Build-Pipeline (#1455): erfüllt IAtlasModule und die Beiträge, die die Shell
 /// (Atlas.IDE.BuildPipeline.Shell.Composition) über den Scope des Moduls bereitstellt:
-/// - den Befehl „Release-Build prüfen“ (#533, Palette),
+/// - die Befehle „Release-Build prüfen“ (#533), „Auslieferung prüfen“ (#2661), „BuildInfo.inc anlegen“ (#2628) und
+///   „Build-Ereignisse anzeigen“ (#3950) für die Palette,
 /// - für Base die Hörer der gelesenen Compilermeldungen und die Bewertung eines Builds des Benutzers (#530,
 ///   Atlas.Plugin.Build.Contract); die Folgen gehen über TAtlasBuildPipeline.Announce an jeden
 ///   IAtlasBuildVerdictListener,

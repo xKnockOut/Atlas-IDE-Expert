@@ -1,7 +1,7 @@
 ﻿/// <summary>Lokaler Verlauf in der IDE starten und anhalten: Aufzeichner, Ereignisse, Takt, Fenster und
 /// der Befehl „Marke setzen …“.</summary>
 /// <remarks>
-/// #4005: Setzt den Aufzeichner (LocalHistory.Recorder) mit Ablage, Editor und Ereignissen zusammen.
+/// #4005: Setzt den Aufzeichner (LocalHistory.Providers.Recorder) mit Ablage, Editor und Ereignissen zusammen.
 /// - Testläufe, Umbauten und Compilerläufe meldet Base über den Scope des Moduls.
 /// - Jede Sekunde nennt der Takt dem Aufzeichner die offenen und die ungespeicherten Dateien, nur mit Namen: So fallen
 ///   geöffnete und gespeicherte Dateien auf und der Ausgangsstand vor der ersten Änderung. Ob ein anderer Ordner gilt,
@@ -54,13 +54,16 @@ uses
   Atlas.Vcl.Compile.Progress,
   Atlas.ToolsApi.Files.DirtyExport,
   Atlas.IDE.VersionControl.LocalHistory.Contract,
+  Atlas.IDE.VersionControl.LocalHistory.Contract.Places,
   Atlas.IDE.VersionControl.LocalHistory.Contract.Recorder,
+  Atlas.IDE.VersionControl.LocalHistory.Hosting.Place,
   Atlas.IDE.VersionControl.LocalHistory.Providers.OwnMark,
+  Atlas.IDE.VersionControl.LocalHistory.Providers.Places,
   Atlas.IDE.VersionControl.LocalHistory.Providers.Recorder,
   Atlas.IDE.VersionControl.Shell.LocalHistoryEvents,
   Atlas.IDE.VersionControl.Shell.LocalHistoryMarker,
-  Atlas.IDE.VersionControl.Shell.LocalHistoryPlace,
   Atlas.IDE.VersionControl.Shell.LocalHistoryWindow,
+  Atlas.IDE.VersionControl.Shell.Settings,
   Atlas.IDE.VersionControl.Shell.Texts;
 
 const
@@ -73,7 +76,7 @@ type
   /// <summary>Laufender Verlauf mit allen Teilen.</summary>
   TRunningLocalHistory = class
   private
-    FVcs: IAtlasVcsService;
+    FEnvironment: IAtlasLocalHistoryEnvironment;
     FRecorder: IAtlasLocalHistoryRecorder;
     FTimer: TTimer;
     /// <summary>Umgebung, zu der der jetzige Ort gehört.</summary>
@@ -92,6 +95,8 @@ type
     procedure Tick;
     /// <summary>Aufzeichner, für das Fenster als IAtlasLocalHistoryAccess.</summary>
     property Recorder: IAtlasLocalHistoryRecorder read FRecorder;
+    /// <summary>Auskünfte der IDE, auch für das Fenster.</summary>
+    property Environment: IAtlasLocalHistoryEnvironment read FEnvironment;
   end;
 
 var
@@ -105,8 +110,20 @@ begin
     TPath.Combine(TPath.Combine(TAppData.Local, 'Atlas'), cBaseFolder), ARoot));
 end;
 
-/// <summary>Zugänge des Aufzeichners.</summary>
-function RecorderServices: TAtlasLocalHistoryServices;
+/// <summary>Einstellungen vcs.localHistory.* für Ort und Regeln.</summary>
+function PlaceSettings: TAtlasLocalHistoryPlaceSettings;
+var
+  mValues: TAtlasVersionControlShellValues;
+begin
+  mValues := TAtlasVersionControlShellSettings.Current;
+  Result.Enabled := mValues.VcsLocalHistory;
+  Result.Exclude := mValues.VcsLocalHistoryExclude;
+  Result.Days := mValues.VcsLocalHistoryDays;
+  Result.MaxMB := mValues.VcsLocalHistoryMaxMB;
+end;
+
+/// <summary>Zugänge des Aufzeichners; Puffer und Projektdateien kommen aus AEnvironment.</summary>
+function RecorderServices(AEnvironment: IAtlasLocalHistoryEnvironment): TAtlasLocalHistoryServices;
 begin
   Result := TAtlasLocalHistoryRecorder.StandardServices;
   Result.Module := HInstance;
@@ -114,12 +131,12 @@ begin
   Result.Buffers :=
     function(ARoot: string): TArray<TAtlasLocalHistoryBuffer>
     begin
-      Result := TAtlasVcsShellLocalHistoryPlace.Buffers(ARoot, True);
+      Result := AEnvironment.Buffers(ARoot, True);
     end;
   Result.ProjectFiles :=
     function: TArray<string>
     begin
-      Result := TAtlasVcsShellLocalHistoryPlace.ProjectFiles + TAtlasDirtyExport.OpenFiles;
+      Result := AEnvironment.ProjectFiles + TAtlasDirtyExport.OpenFiles;
     end;
 end;
 
@@ -153,10 +170,12 @@ end;
 constructor TRunningLocalHistory.Create(const AScope: IAtlasModuleScope; const AVcs: IAtlasVcsService);
 var
   mServices: TAtlasLocalHistoryServices;
+  mPlaces: IAtlasLocalHistoryPlaces;
 begin
   inherited Create;
-  FVcs := AVcs;
-  mServices := RecorderServices;
+  mPlaces := TAtlasLocalHistoryPlaces.Create;
+  FEnvironment := TAtlasIdeLocalHistoryEnvironment.Create(AVcs, mPlaces, PlaceSettings);
+  mServices := RecorderServices(FEnvironment);
   FRecorder := TAtlasLocalHistoryRecorder.Create(mServices);
   FTimer := TTimer.Create(nil);
   FTimer.Enabled := False;
@@ -178,8 +197,8 @@ procedure TRunningLocalHistory.UsePlace;
 var
   mPlace: TAtlasLocalHistoryPlace;
 begin
-  mPlace := TAtlasVcsShellLocalHistoryPlace.Current(FVcs);
-  FPlaceKey := TAtlasVcsShellLocalHistoryPlace.Key;
+  mPlace := FEnvironment.Current;
+  FPlaceKey := FEnvironment.Key;
   FRecorder.Use(mPlace);
   FTimer.Enabled := mPlace.Enabled;
 end;
@@ -195,7 +214,7 @@ var
 begin
   mBusy := TAtlasIdeCompilerProgress.Busy;
   TAtlasVcsShellLocalHistoryEvents.Tick(mBusy);
-  if not mBusy and (TAtlasVcsShellLocalHistoryPlace.Key <> FPlaceKey) then
+  if not mBusy and (FEnvironment.Key <> FPlaceKey) then
   begin
     UsePlace;
   end;
@@ -222,7 +241,7 @@ begin
   GRunning := TRunningLocalHistory.Create(AScope, AVcs);
   GRunning.UsePlace;
   TAtlasVcsShellLocalHistoryMarker.Use(GRunning.Recorder);
-  TAtlasVcsShellLocalHistoryWindow.Start(GRunning.Recorder, AskOwnMark);
+  TAtlasVcsShellLocalHistoryWindow.Start(GRunning.Recorder, GRunning.Environment, AskOwnMark);
 end;
 
 class procedure TAtlasVcsShellLocalHistory.Stop;

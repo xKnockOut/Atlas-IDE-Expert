@@ -113,6 +113,9 @@ type
     procedure ThreadsBeyondFileCountAndAutomatic;
     [Test]
     procedure UpdatedBaselineHidesFindings;
+    /// <summary>Lässt sich eine Datei nicht lesen, bleibt die Baseline mit ihren Einträgen stehen (#4585).</summary>
+    [Test]
+    procedure UnreadableFileKeepsBaseline;
     [Test]
     procedure DefaultBaselineBesideConfiguration;
     /// <summary>SARIF nennt Einträge der Baseline zu einer gelöschten Datei als "absent" (Exit-Code 0); das
@@ -121,6 +124,9 @@ type
     procedure SarifNamesAbsentBaselineEntries;
     [Test]
     procedure DuplicatesAgainstBaseline;
+    /// <summary>Eine nicht lesbare Datei ergibt Exit-Code 3 und lässt die Baseline stehen (#4585).</summary>
+    [Test]
+    procedure UnreadableFileFailsDuplicates;
     /// <summary>#3922: --check-duplicates=structure findet umbenannte Kopien; die wortgleiche Prüfung behält ihre
     /// Einträge in derselben Baseline.</summary>
     [Test]
@@ -163,6 +169,9 @@ type
     /// <summary>#1358: formatierte Datei 0, falsche Einrückung 1 mit Zeile und Art; Diff und JSON.</summary>
     [Test]
     procedure FormatCheckReportsDeviations;
+    /// <summary>Eine nicht lesbare Datei steht im Ergebnis und ergibt Exit-Code 3 (#4585).</summary>
+    [Test]
+    procedure UnreadableFileFailsFormatting;
     /// <summary>#1358: Schreiben behält UTF-8 mit/ohne BOM, ANSI und die Zeilenenden; danach ist die Prüfung sauber.
     /// </summary>
     [Test]
@@ -1203,6 +1212,46 @@ begin
   Assert.Contains(OutputText, 'Gut.dfm(2,1): error merge-conflict-marker');
   Assert.AreEqual(0, Run(['--check', FFolder, '--metrics']));
   Assert.DoesNotContain(OutputText, 'Gut.dfm');
+end;
+
+procedure TShellLinterTests.UnreadableFileKeepsBaseline;
+var
+  mBaseline, mBefore: string;
+begin
+  mBaseline := Path('baseline.json');
+  Assert.AreEqual(0, Run(['--check', Path('Src'), '--update-baseline', '--baseline=' + mBaseline]));
+  mBefore := TFile.ReadAllText(mBaseline, TEncoding.UTF8);
+  Assert.Contains(mBefore, 'Kaputt.pas');
+  TFileEncoding.Reader := TTestData.ReaderWithout('Kaputt.pas');
+  Assert.AreEqual(3, Run(['--check', Path('Src'), '--update-baseline', '--baseline=' + mBaseline]));
+  Assert.AreEqual(mBefore, TFile.ReadAllText(mBaseline, TEncoding.UTF8));
+end;
+
+procedure TShellLinterTests.UnreadableFileFailsDuplicates;
+var
+  mBaseline, mBefore: string;
+begin
+  TFile.WriteAllText(Path('Src/Kopie1.pas'), 'unit Kopie1;'#13#10'interface'#13#10'implementation'#13#10 +
+    'procedure P;'#13#10 + cCopyBody + 'end.'#13#10);
+  TFile.WriteAllText(Path('Src/Kopie2.pas'), 'unit Kopie2;'#13#10'interface'#13#10'implementation'#13#10 +
+    'procedure Q;'#13#10 + cCopyBody + 'end.'#13#10);
+  mBaseline := Path('kopien.json');
+  Assert.AreEqual(0, Run(['--check', Path('Src'), '--check-duplicates', '--update-baseline', '--baseline',
+    mBaseline]));
+  mBefore := TFile.ReadAllText(mBaseline, TEncoding.UTF8);
+  TFileEncoding.Reader := TTestData.ReaderWithout('Kopie2.pas');
+  Assert.AreEqual(3, Run(['--check', Path('Src'), '--check-duplicates', '--baseline', mBaseline]));
+  Assert.AreEqual(3, Run(['--check', Path('Src'), '--check-duplicates', '--update-baseline', '--baseline',
+    mBaseline]));
+  Assert.AreEqual(mBefore, TFile.ReadAllText(mBaseline, TEncoding.UTF8));
+end;
+
+procedure TShellLinterTests.UnreadableFileFailsFormatting;
+begin
+  TFileEncoding.Reader := TTestData.ReaderWithout('Gut.pas');
+  Assert.AreEqual(3, Run(['--check', Path('Src/Gut.pas'), '--format-check']));
+  Assert.Contains(OutputText, 'Gut.pas: nicht gelesen: Gut.pas gesperrt');
+  Assert.AreEqual(3, Run(['--check', Path('Src/Gut.pas'), '--format-write']));
 end;
 
 initialization

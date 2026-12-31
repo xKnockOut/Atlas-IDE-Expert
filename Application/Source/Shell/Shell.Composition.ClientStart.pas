@@ -25,6 +25,7 @@ type
 implementation
 
 uses
+  Framework.WorkspaceFolders,
   System.SysUtils,
   Lsp.Adapters.WorkspaceFolders,
   Lsp.Providers.ClientSettings,

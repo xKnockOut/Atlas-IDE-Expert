@@ -2,8 +2,8 @@
 /// <remarks>
 /// Je Takt prüft Check die Ursache am Fenster der Leiste (WindowProblem) und, solange keine vorliegt, welches Fenster
 /// unter der Maus über der Leiste liegt (HitProblem). Beides einmal je Wechsel mit Elternkette ins Protokoll; danach
-/// als Netz die Leiste wieder bedienbar machen. Abgetrennt vom Stand der Brotkrumen (TBreadcrumbsState), der den Pfad
-/// zeigt; hier steht nur, was zuletzt protokolliert ist. Nur im Hauptthread.</remarks>
+/// als Netz die Leiste wieder bedienbar machen. Den Pfad zeigt TBreadcrumbsState; hier steht nur, was zuletzt
+/// protokolliert ist. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Base.Outline.Hosting.CrumbProbe;
 
 interface
@@ -23,11 +23,11 @@ type
     /// <summary>Diagnose, warum die Leiste keine Maus bekommt. Die Ursache am Fenster der Leiste (WindowProblem:
     /// anderer Thread, falsches Elternfenster, gesperrt, ausgeblendet) prüft jeder Takt, nicht erst das Überfahren;
     /// landet die Maus über der Leiste bei einem anderen Fenster desselben Formulars, nennt HitProblem die Ursache am
-    /// Mauspunkt (Region, HTTRANSPARENT, Geschwister darüber). Beides einmal je Wechsel mit Eltern- kette
+    /// Mauspunkt (Region, HTTRANSPARENT, Geschwister darüber). Beides einmal je Wechsel mit Elternkette
     /// protokollieren. Netz, nicht Ursache: Danach wird die Leiste wieder bedienbar gemacht (freigeben, zeigen, neu
     /// anlegen, nach vorn holen), bis das Protokoll den Verursacher nennt und er an der Wurzel behoben ist. Die
-    /// Einfügereihenfolge ist es nicht: Im Protokoll vom 21.10. lag die Leiste mit alTop bei 0,0 und kein Geschwister
-    /// darüber, die Maus landete beim Elternfenster „EditorPanel“ selbst.</summary>
+    /// Einfügereihenfolge ist es nicht: Auch mit alTop bei 0,0 und ohne Geschwister darüber kann die Maus beim
+    /// Elternfenster „EditorPanel“ selbst landen.</summary>
     procedure Check(ABar: TAtlasBreadcrumbBar);
   end;
 
@@ -46,7 +46,7 @@ const
   cAncestor = 'Vorfahr der Leiste; lege die Leiste neu an';
   cNoCause = 'am Fenster der Leiste keine erkennbar';
 
-/// <summary>Netz (siehe Probe) für eine Ursache am Fenster der Leiste: freigeben, freischalten, zeigen. Ein
+/// <summary>Netz (siehe Check) für eine Ursache am Fenster der Leiste: freigeben, freischalten, zeigen. Ein
 /// Fenster eines fremden Threads lässt sich von hier nicht zerstören (DestroyWindow schlägt fehl); dann nur
 /// protokollieren, damit die Ursache feststeht.</summary>
 procedure RepairBar(ABar: TAtlasBreadcrumbBar);
@@ -72,7 +72,7 @@ begin
 end;
 
 /// <summary>Fenster AWindow liegt unter der Maus ACursor über der Leiste: Ursache protokollieren, dann Netz (siehe
-/// Probe): Vorfahren legen die Leiste neu an, sonst kommt sie nach vorn.</summary>
+/// Check): Vorfahren legen die Leiste neu an, sonst kommt sie nach vorn.</summary>
 procedure ReportCover(ABar: TAtlasBreadcrumbBar; AWindow: HWND; const ACursor: TPoint);
 var
   mWindowClass: array[0..255] of Char;

@@ -19,7 +19,7 @@ uses
   System.Classes,
   Vcl.ComCtrls,
   Atlas.Plugin.Settings.Layers,
-  Atlas.IDE.Base.Settings.Hosting.ProjectDialog,
+  Atlas.Vcl.Options.FileDialog,
   Atlas.IDE.Rules.RuleEditor.Contract,
   Atlas.IDE.Rules.RuleEditor.Hosting.Editor;
 

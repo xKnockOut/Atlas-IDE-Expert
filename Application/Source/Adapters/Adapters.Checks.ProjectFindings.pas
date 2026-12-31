@@ -25,44 +25,17 @@ uses
   System.Diagnostics,
   Atlas.Common.Checks.Contract,
   Atlas.Common.Findings.Contract,
-  Core.FindingsCache;
+  Core.FindingsCache,
+  Core.ProjectFindings;
 
 type
-  /// <summary>Kurztext, der sich ändert, sobald sich etwas geändert haben kann.</summary>
-  TProjectFindingsText = reference to function: string;
-  /// <summary>Bildet den Stand des Projekts; bricht mit EAbort ab, sobald ACancelled True sagt. nil = kein Cache.
-  /// </summary>
-  TProjectFindingsBuild = reference to function(const ACancelled: TFunc<Boolean>): ICoreFindingsState;
-  /// <summary>Cache-Datei; '' = kein Cache. AWrites: Dieser Prozess darf sie schreiben.</summary>
-  TProjectFindingsFile = reference to function(out AWrites: Boolean): string;
-  /// <summary>Name der Datei AFileName im Cache.</summary>
-  TProjectFindingsName = reference to function(const AFileName: string): string;
-  /// <summary>Zeile fürs Log.</summary>
-  TProjectFindingsLog = reference to procedure(const AMessage: string);
-
-  /// <summary>Was die Projektprüfung vom Server braucht.</summary>
-  TProjectFindingsHooks = record
-    /// <summary>Stand des Index und der Einstellungen, billig bei jeder Datei; '' ohne fertigen Index.</summary>
-    Stamp: TProjectFindingsText;
-    /// <summary>Wie Stamp, nennt aber statt des Index den Inhalt der Projekt-Units.</summary>
-    Fingerprint: TProjectFindingsText;
-    Build: TProjectFindingsBuild;
-    CacheFile: TProjectFindingsFile;
-    /// <summary>Name einer Datei im Cache; nil = ihr Pfad. Gehört sie zu mehreren Projekten, nennt er das, mit dem sie
-    /// geprüft wird: Defines und Einstellungen folgen ihm.</summary>
-    NameOf: TProjectFindingsName;
-    /// <summary>Reichweite der Regeln (Rules.Internals.Scopes); nil = jede Regel liest fremde Rümpfe.</summary>
-    ReachOf: TRuleReachOf;
-    Log: TProjectFindingsLog;
-  end;
-
   /// <summary>Befund-Cache der Projektprüfung. Threadsicher.</summary>
   IProjectFindingsCache = interface(IFindingsStore)
     ['{0C5E7A92-6B1D-4F38-A2C4-91D7E3B86F05}']
     /// <summary>Der ganze Lauf ARun beginnt: Vor seiner ersten Datei entsteht der Stand neu.</summary>
     procedure BeginRun(ARun: Integer);
-    /// <summary>Etwas am Projekt hat sich geändert, das der Index nicht zeigt (z. B. eine Formulardatei): Der Stand gilt
-    /// nicht mehr.</summary>
+    /// <summary>Etwas am Projekt hat sich geändert, das der Index nicht zeigt (z. B. eine Formulardatei): Der Stand
+    /// gilt nicht mehr.</summary>
     procedure Invalidate;
     /// <summary>Vor jeder Datei, außerhalb ihrer Frist: bildet den Stand, wenn der Lauf einen neuen braucht.</summary>
     procedure Prepare;

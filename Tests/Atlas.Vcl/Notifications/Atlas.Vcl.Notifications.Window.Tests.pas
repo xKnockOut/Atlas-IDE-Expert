@@ -78,6 +78,9 @@ type
     /// Neuaufbau.</summary>
     [Test]
     procedure ReleasedPictureIsNotDrawn;
+    /// <summary>Touchpads melden Bruchteile einer Raste; zusammen blättern sie so weit wie die ganze (#4581).</summary>
+    [Test]
+    procedure WheelFractionsAddUp;
   end;
 
 implementation
@@ -803,6 +806,48 @@ begin
   finally
     mWindow.Free;
   end;
+end;
+
+/// <summary>Zeile oben in der Liste, nachdem das Mausrad ACount-mal um ADelta gedreht wurde.</summary>
+function TopRowAfterWheel(ADelta, ACount: Integer): Integer;
+const
+  cEntries = 60;
+var
+  mKeys: TArray<string>;
+  mWindow: TWindowAccess;
+  mIndex, mRow: Integer;
+begin
+  mKeys := nil;
+  SetLength(mKeys, cEntries);
+  for mIndex := 0 to High(mKeys) do
+  begin
+    mKeys[mIndex] := 'A-' + mIndex.ToString;
+  end;
+  mWindow := NewWindow(HistoryCenter(mKeys, nil));
+  try
+    for mIndex := 1 to ACount do
+    begin
+      mWindow.DoMouseWheel([], ADelta, TPoint.Create(0, 0));
+    end;
+    mWindow.MouseUp(mbLeft, [], 1, mWindow.ClientHeight div 2);
+    mRow := mWindow.Selected;
+  finally
+    mWindow.Free;
+  end;
+  Result := mRow;
+end;
+
+procedure TAtlasNotificationsWindowTests.WheelFractionsAddUp;
+const
+  cNotches = 10;
+  cParts = 4;
+var
+  mStart, mWhole: Integer;
+begin
+  mStart := TopRowAfterWheel(0, 1);
+  mWhole := TopRowAfterWheel(-WHEEL_DELTA, cNotches);
+  Assert.IsTrue(mWhole > mStart, 'ganze Rasten blättern');
+  Assert.AreEqual(mWhole, TopRowAfterWheel(-WHEEL_DELTA div cParts, cNotches * cParts));
 end;
 
 initialization

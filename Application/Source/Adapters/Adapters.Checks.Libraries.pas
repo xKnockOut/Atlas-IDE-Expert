@@ -1,6 +1,6 @@
 ﻿/// <summary>Bibliotheken eines Projekts für die Regeln zu Stückliste, Lizenzen und Schwachstellen.</summary>
 /// <remarks>
-/// Host-Rolle Core: die Bibliotheken eines Projekts für die Regeln sbom-component-incomplete (#3614) und
+/// Host-Adapter (ICheckLibraries): die Bibliotheken eines Projekts für die Regeln sbom-component-incomplete (#3614) und
 /// license-not-allowed/license-review (#3615). Sie bildet die Stückliste wie --sbom (TCoreSbom.Run ohne zu schreiben);
 /// Incomplete nimmt daraus die Bibliotheken, deren Version oder Lizenz weder erkannt noch in sbom.components
 /// eingetragen ist, Used alle, je mit der Stufe, die sbom.licenses ihrer Lizenz gibt. Vulnerable gleicht sie für

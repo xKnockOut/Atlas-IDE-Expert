@@ -84,6 +84,9 @@ type
     function EnclosingRoutines: TArray<TSyntaxNode>;
     /// <summary>with-Anweisungen, in deren Rumpf die Stelle liegt, innerste zuerst.</summary>
     function EnclosingWiths: TArray<TSyntaxNode>;
+    /// <summary>Letztes Element von AWith (aus EnclosingWiths), dessen Mitglieder an der Stelle gelten: im Rumpf das
+    /// letzte, in einem Element das davor. „with A, B do“ steht für „with A do with B do“ (#4591).</summary>
+    function LastWithElement(AWith: TSyntaxNode): Integer;
     /// <summary>Qualifizierter Name des Typs, wenn die Stelle in der Deklaration eines Mitglieds (Property,
     /// Methodenkopf, Feld) im Rumpf einer Klasse, eines Records oder Interfaces steht; sonst ''.</summary>
     function MemberClassName: string;
@@ -354,6 +357,20 @@ begin
   end;
 end;
 
+function TResolverPlace.LastWithElement(AWith: TSyntaxNode): Integer;
+var
+  mIndex: Integer;
+begin
+  Result := AWith.ChildCount - 2;
+  for mIndex := 1 to AWith.ChildCount - 2 do
+  begin
+    if TResolverNodes.Contains(AWith[mIndex], FOffset) then
+    begin
+      Exit(mIndex - 1);
+    end;
+  end;
+end;
+
 function TResolverPlace.EnclosingWiths: TArray<TSyntaxNode>;
 var
   mNode: TSyntaxNode;
@@ -367,7 +384,8 @@ begin
   while mNode <> nil do
   begin
     if (mNode.Kind = TSyntaxKind.WithStatement) and (mNode.ChildCount >= 2) and
-      TResolverNodes.Contains(mNode[mNode.ChildCount - 1], FOffset) then
+      (TResolverNodes.Contains(mNode[mNode.ChildCount - 1], FOffset) or
+      (LastWithElement(mNode) < mNode.ChildCount - 2)) then
     begin
       Result := [mNode] + Result;
     end;

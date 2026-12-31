@@ -23,6 +23,7 @@ type
   private
     FFileName: string;
     FMaxBytes: Int64;
+    /// <summary>nil, nachdem ein Wechsel der Datei scheiterte; das nächste Schreiben öffnet sie erneut.</summary>
     FStream: TFileStream;
     /// <summary>Benennt die volle Datei in „&lt;Datei&gt;.1“ um (ein älterer Vorgänger entfällt) und beginnt eine neue;
     /// scheitert das Umbenennen, beginnt die Datei von vorn.</summary>
@@ -150,7 +151,11 @@ end;
 
 function TRotatingFileStream.GetSize: Int64;
 begin
-  Result := FStream.Size;
+  Result := 0;
+  if FStream <> nil then
+  begin
+    Result := FStream.Size;
+  end;
 end;
 
 function TRotatingFileStream.Read(var Buffer; Count: Longint): Longint;
@@ -160,6 +165,10 @@ end;
 
 function TRotatingFileStream.Write(const Buffer; Count: Longint): Longint;
 begin
+  if FStream = nil then
+  begin
+    FStream := OpenFile(FFileName, True);
+  end;
   if (FMaxBytes > 0) and (FStream.Size > 0) and (FStream.Size + Count > FMaxBytes) then
   begin
     Rotate;
@@ -169,7 +178,11 @@ end;
 
 function TRotatingFileStream.Seek(const Offset: Int64; Origin: TSeekOrigin): Int64;
 begin
-  Result := FStream.Seek(Offset, Origin);
+  Result := 0;
+  if FStream <> nil then
+  begin
+    Result := FStream.Seek(Offset, Origin);
+  end;
 end;
 
 procedure TRotatingFileStream.Rotate;

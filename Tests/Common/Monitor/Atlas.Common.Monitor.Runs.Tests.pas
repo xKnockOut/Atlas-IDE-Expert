@@ -24,6 +24,9 @@ type
     procedure CancelStopsWaitingAndRunning;
     [Test]
     procedure FailureDependsOnCommand;
+    /// <summary>Export: gescheiterter Lauf meldet keinen Erfolg, und die Meldung kommt nur einmal (#4578).</summary>
+    [Test]
+    procedure ExportReportsItsResultOnce;
     [Test]
     procedure StateTexts;
   end;
@@ -134,6 +137,22 @@ begin
   TAtlasLocale.Use(TTextLanguage.English);
   Assert.AreEqual('cancelled', TMonitorRunQueue.StateText(TMonitorCommand.Check, mRun));
   mRun := Default(TMonitorRun);
+end;
+
+procedure TMonitorRunsTests.ExportReportsItsResultOnce;
+var
+  mExport: TMonitorExport;
+begin
+  Assert.IsFalse(mExport.Pending);
+  mExport := TMonitorExport.Create(TMonitorCommand.Metrics, ParamStr(0));
+  Assert.IsTrue(mExport.Pending);
+  Assert.AreEqual('Gespeichert: ' + ParamStr(0), mExport.Take(0));
+  Assert.IsFalse(mExport.Pending, 'schon vor dem Zeigen der Meldung beendet');
+  mExport := TMonitorExport.Create(TMonitorCommand.Metrics, ParamStr(0));
+  Assert.AreEqual('Export nach ' + ParamStr(0) + ' gescheitert (Exit-Code 3).', mExport.Take(3));
+  mExport := TMonitorExport.Create(TMonitorCommand.Metrics, 'fehlt.md');
+  Assert.AreEqual('Export nach fehlt.md gescheitert (Exit-Code 0).', mExport.Take(0), 'keine Datei geschrieben');
+  mExport := Default(TMonitorExport);
 end;
 
 initialization

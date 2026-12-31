@@ -766,7 +766,8 @@ begin
   end
   else if (ASource.Role = TArchitectureRole.Host) and ATarget.Hosted then
   begin
-    Result := HostToHostedAllows(ASource, TargetView(ATarget, 1));
+    // Hosted-Features von Base sieht ein Modul nie; seine Verträge mit Base liegen in Base.Foundation.
+    Result := SameText(ASource.Package, ATarget.Package) and HostToHostedAllows(ASource, TargetView(ATarget, 1));
   end
   else if ASource.Role = TArchitectureRole.Host then
   begin
@@ -840,7 +841,8 @@ begin
   begin
     Exit(cTexts[TArchitectureMatrixText.ForeignPackage].Fmt([ATarget.Package, RoleName(ASource)]));
   end;
-  if ATarget.Hosted and (ASource.Role <> TArchitectureRole.Host) and not ASource.SameFeature(ATarget) then
+  if ATarget.Hosted and not ASource.SameFeature(ATarget) and
+    ((ASource.Role <> TArchitectureRole.Host) or not SameText(ASource.Package, ATarget.Package)) then
   begin
     Exit(cTexts[TArchitectureMatrixText.ForeignHosted].Fmt([QualifiedFeature(ATarget), RoleName(ASource)]));
   end;

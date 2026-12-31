@@ -7,19 +7,20 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Shell.Composition.Contract,
+  Core.Workspace.Visits,
   Shell.Composition.UnitSearch,
-  Atlas.Common.Semantics.Contract;
+  Atlas.Common.Semantics.Contract,
+  Adapters.Lsp.UnitSearch;
 
 type
   [TestFixture]
   TShellUnitSearchTests = class
   private
     FVisits: Integer;
-    procedure VisitNone(const AVisit: TShellWorkspacesProc);
+    procedure VisitNone(const AVisit: TCoreWorkspacesProc);
     function NoText(const AFileName: string; out AText: string): Boolean;
     function NoUses(const AUri: string; out AContext: TUsesContext): Boolean;
-    function NewServices: TShellUnitSearchServices;
+    function NewServices: TUnitSearchSourceServices;
   public
     /// <summary>Units suchen, Vorschau und uses ergänzen sind angemeldet.</summary>
     [Test]
@@ -45,7 +46,7 @@ uses
 
 { TShellUnitSearchTests }
 
-procedure TShellUnitSearchTests.VisitNone(const AVisit: TShellWorkspacesProc);
+procedure TShellUnitSearchTests.VisitNone(const AVisit: TCoreWorkspacesProc);
 begin
   Inc(FVisits);
   AVisit(nil);
@@ -63,9 +64,9 @@ begin
   Result := False;
 end;
 
-function TShellUnitSearchTests.NewServices: TShellUnitSearchServices;
+function TShellUnitSearchTests.NewServices: TUnitSearchSourceServices;
 begin
-  Result := Default(TShellUnitSearchServices);
+  Result := Default(TUnitSearchSourceServices);
   Result.Index := TSymbolIndex.Create;
   Result.VisitWorkspaces := VisitNone;
   Result.ReadText := NoText;

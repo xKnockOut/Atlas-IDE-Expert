@@ -245,6 +245,24 @@
 ///   --mcp                 Symbolindex über das Model Context Protocol anbieten
 ///   --root &lt;Ordner&gt;       Projektordner (Standard: aktuelles Verzeichnis)
 ///
+/// Mutanten (#1460):
+///   --mutate &lt;Unit&gt;       Mutanten der Unit ausgeben; --routine &lt;Name&gt; nur diese Routine,
+///                         --operators &lt;a,b&gt; nur diese Operatoren
+///
+/// Unterdrückungen und Baseline:
+///   --suppression-stats   statt der Treffer die Unterdrückungen je Regel (#147)
+///   --suppression-patterns statt der Treffer die Muster in Unterdrückungen und Baseline (#2614), ab
+///                         --min-pattern-size Einträgen (Standard 10)
+///   --baseline &lt;Datei&gt;    Baseline (#97; Standard atlas-baseline.json neben atlas.json)
+///   --update-baseline     Baseline aus den aktuellen Treffern neu schreiben statt zu prüfen
+///
+/// Übriges:
+///   --clear-cache         Index-Caches löschen und beenden (#184)
+///   --restricted          nicht vertrauenswürdiger Arbeitsbereich (#186): nichts ausführen, was Code aus dem Projekt
+///                         startet
+///   --log-names           Server-Log und --timings mit Pfaden und Namen statt anonymisiert (#647, #1478)
+///   --base &lt;Adresse&gt;      mit --resolve-address die Ladeadresse des Moduls (hex; Standard Vorzugsbasis)
+///
 /// Werte können auch mit "=" angegeben werden (--log=server.log). --stdio, das
 /// Editoren anhängen, wird ignoriert; --clientProcessId=&lt;PID&gt; nennt den Editor-
 /// Prozess, dessen Ende auch den Server beendet (#283).</remarks>
@@ -378,7 +396,7 @@ type
     RunCorpusFile: string;
     /// <summary>--coverage: Ausgabeordner von Measure-Coverage.sh (#4054); '' = keine Testabdeckung.</summary>
     CoverageFolder: string;
-    /// <summary>--area: Bereich für --coverage wie angegeben; '' = alle Bereiche.</summary>
+    /// <summary>--area: Bereich für --coverage und --measure-coverage wie angegeben; '' = alle Bereiche.</summary>
     CoverageArea: string;
     /// <summary>--unit: Unit (Name oder Datei) für --coverage wie angegeben; '' = keine.</summary>
     CoverageUnit: string;
@@ -394,7 +412,8 @@ type
     DocPortText: string;
     /// <summary>--status-port: Port der Statusseite aller Server (#1902) wie angegeben; '' = keine.</summary>
     StatusPortText: string;
-    /// <summary>--fail-on-match: Exit-Code 1, wenn --query etwas findet (#1351).</summary>
+    /// <summary>--fail-on-match: Exit-Code 1, wenn --query, --leak-gaps oder --rule-gaps etwas findet
+    /// (#1351).</summary>
     FailOnMatch: Boolean;
     /// <summary>--sbom: Projekt der Stückliste (#3613); '' = keine.</summary>
     SbomTarget: string;
@@ -404,7 +423,8 @@ type
     ProjectConfig: string;
     /// <summary>--platform: Plattform der Stückliste ('' = Win32) und von --build ('' = die eingestellte).</summary>
     ProjectPlatform: string;
-    /// <summary>--map: Map-Datei des Linkers für die Stückliste; '' = neben der exe.</summary>
+    /// <summary>--map: Map-Datei des Linkers für --sbom, --leak-gaps und --resolve-address; '' = neben der
+    /// exe.</summary>
     SbomMap: string;
     /// <summary>--vulnerabilities: Abgleich der Stückliste mit einer Schwachstellen-Datenbank (osv, #3616);
     /// '' = keiner.</summary>
@@ -497,8 +517,10 @@ type
     /// Text.</summary>
     class function TryParseLogLevel(const AText: string; out ALevel: TLogLevel): Boolean; static;
     /// <summary>Befehl eines Laufs ohne Editor für die Statusdatei (#1901): check, fix, format-check, format-write,
-    /// check-duplicates, metrics, todos, architecture, affected-tests, merge-risks, query, sbom, build, hotspots,
-    /// write-instructions, check-instructions, check-ci; '' für LSP- und MCP-Server.</summary>
+    /// check-duplicates, check-file-format, metrics, todos, architecture, affected-tests, merge-risks, query,
+    /// doc-coverage, leak-gaps, rule-gaps, run-corpus, resolve-address, coverage, measure-coverage, sbom, build,
+    /// doc-serve, hotspots, export-scip, mutate, check-ci, check-instructions, write-instructions, status-page; '' für
+    /// LSP- und MCP-Server.</summary>
     function RunCommand: string;
     /// <summary>Ziel eines Laufs ohne Editor für die Statusdatei (#1901): das eigene des Befehls aus RunCommand, etwa
     /// das Projekt von --build, sonst das aus --check; '' ohne.</summary>

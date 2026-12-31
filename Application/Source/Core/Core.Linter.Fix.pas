@@ -70,6 +70,8 @@ type
     FRelative: TDictionary<string, string>;
     FResults: TArray<TBulkFixFile>;
     FRemaining: TArray<TCheckedFile>;
+    /// <summary>Eine Datei war nicht lesbar: Exit-Code 3 wie bei --check.</summary>
+    FReadFailed: Boolean;
     /// <summary>Andere Dateien, die Korrekturen mit ändern (.dproj zur .dpr); legt Execute an.</summary>
     FOthers: TBulkFixOtherReader;
     /// <summary>Lädt Einstellungen, Regeln und Baseline unter AConfigRoot; False mit Meldung bei einem
@@ -284,6 +286,7 @@ begin
   except
     on E: Exception do
     begin
+      FReadFailed := True;
       TLinterOutput.Error(Format('%s: %s', [AFileName, E.Message]));
       Exit;
     end;
@@ -375,6 +378,10 @@ begin
   end;
   Report;
   Result := TFindingsOutput.ExitCode(FRemaining, FOptions.FailOn);
+  if FReadFailed then
+  begin
+    Result := TFindingsOutput.cExitFailure;
+  end;
 end;
 
 class function TLinterFix.Run(const AOptions: TCommandLineOptions; const AHost: TCoreLinterHost): Integer;

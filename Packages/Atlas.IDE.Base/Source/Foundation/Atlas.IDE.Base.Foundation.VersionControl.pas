@@ -9,7 +9,7 @@
 /// seine Dienste beim Start mit Bind ein und nimmt sie beim Stop mit Unbind
 /// zurück.
 /// Die Daten (Records, Aufzählungen, IAtlasVersionControl) stehen in
-/// Atlas.VersionControl.Repository.Contract und den reinen Units unter Source/Core/Vcs von Base;
+/// Atlas.VersionControl.Repository.Contract und Atlas.Plugin.Projects.Contract.VersionControl;
 /// git und svn rufen nur die Umsetzungen im Modul auf.
 /// Liegt in Base (Source/Foundation).</remarks>
 unit Atlas.IDE.Base.Foundation.VersionControl;

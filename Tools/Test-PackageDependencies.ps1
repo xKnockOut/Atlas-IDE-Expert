@@ -241,6 +241,12 @@ try {
         Add-Implementer 'Atlas.IDE.Base' 'Undo' 'Atlas.IDE.Base.Undo.Composition.Probe' 'Atlas.IDE.Base.Foundation.Probe' 'IAtlasProbeTarget'
     }
 
+    Test-Fails 'Shell der Anwendung implementiert einen Contract' 'gehört in einen Host-Adapter Adapters.*' {
+        Set-CopyText 'Application/Source/Shell/Shell.Probe.pas' ("unit Shell.Probe;`r`n`r`ninterface`r`n`r`nuses`r`n" +
+            "  Atlas.Common.JsonRpc.Contract;`r`n`r`ntype`r`n  TProbe = class(TInterfacedObject, IJsonRpcFeature)`r`n  end;`r`n`r`n" +
+            "implementation`r`n`r`nend.`r`n")
+    }
+
     Test-Fails 'Unit ohne Rolle implementiert einen fremden Contract über einen Alias' 'gehört in eine Unit Atlas.IDE.Base.Undo.Adapters.*' {
         Add-ProbeContract 'Foundation' 'Atlas.IDE.Base.Foundation.Probe'
         Set-CopyText "$Source/Features/Undo/Atlas.IDE.Base.Undo.Probe.pas" ("unit Atlas.IDE.Base.Undo.Probe;`r`n`r`ninterface`r`n`r`n" +

@@ -55,31 +55,26 @@ type
       /// <summary>Legt die Werkzeuge und Fenster der Leiste an; gehört danach der Leiste.</summary>
       NewCommands: TFunc<TProc<string>, TAtlasIdeDesignerCommands>;
     end;
-  private class var
+  private
+    /// <summary>Leisten, Takt und Fenster (TDesignerBarState).</summary>
     FState: TAtlasEditorBarState;
-    FHooks: THooks;
   public
-    /// <summary>Merkt die Dienste AHooks und legt den Zustand der Leiste an.</summary>
-    class procedure Install(const AHooks: THooks); static;
-    /// <summary>Gibt den Zustand frei und vergisst die Dienste.</summary>
-    class procedure Uninstall; static;
+    /// <summary>Legt die Leisten mit den Diensten AHooks an und startet den Takt.</summary>
+    constructor Create(const AHooks: THooks);
+    destructor Destroy; override;
     /// <summary>Übernimmt geänderte Einstellungen in die Leisten.</summary>
-    class procedure ApplySettings; static;
+    procedure ApplySettings;
     /// <summary>Übernimmt das IDE-Thema in die Leisten.</summary>
-    class procedure ThemeChanged; static;
-    /// <summary>Läuft die Leiste (editor.designerBar an)?</summary>
-    class function Running: Boolean; static;
+    procedure ThemeChanged;
     /// <summary>Andockbares Fenster AId der Leiste (Atlas-Struktur, Ereignis-Karte) aus dem Hauptmenü öffnen oder
-    /// nach vorn holen; False ohne laufende Leiste oder ohne solches Fenster.</summary>
-    class function Present(const AId: string): Boolean; static;
-    /// <summary>Andockbares Fenster AId der Leiste zu sehen (Aktivitätsleiste, #3055); False ohne laufende Leiste.
-    /// </summary>
-    class function ViewShown(const AId: string): Boolean; static;
-    /// <summary>Andockbares Fenster AId der Leiste schließen; nichts ohne laufende Leiste.</summary>
-    class procedure HideView(const AId: string); static;
-    /// <summary>Andockbares Fenster AId der Leiste auf der Seite ASide andocken; nichts ohne laufende Leiste.
-    /// </summary>
-    class procedure DockView(const AId: string; ASide: TAtlasActivitySide); static;
+    /// nach vorn holen; False ohne solches Fenster.</summary>
+    function Present(const AId: string): Boolean;
+    /// <summary>Andockbares Fenster AId der Leiste zu sehen (Aktivitätsleiste, #3055)?</summary>
+    function ViewShown(const AId: string): Boolean;
+    /// <summary>Andockbares Fenster AId der Leiste schließen.</summary>
+    procedure HideView(const AId: string);
+    /// <summary>Andockbares Fenster AId der Leiste auf der Seite ASide andocken.</summary>
+    procedure DockView(const AId: string; ASide: TAtlasActivitySide);
   end;
 
 implementation
@@ -93,12 +88,12 @@ uses
   Vcl.Menus,
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.IDE.Designer.Forms.Contract.Components,
   Atlas.Plugin.Toolbar.Icons,
   Atlas.IDE.Designer.Forms.Hosting.Settings,
   Atlas.IDE.Designer.Forms.Hosting.Texts,
   Atlas.IDE.Designer.Forms.Hosting.BarView,
+  Atlas.IDE.Designer.Forms.Hosting.LifeMark,
   Atlas.IDE.Designer.Forms.Hosting.Search,
   Atlas.IDE.Designer.Forms.Hosting.Access,
   Atlas.IDE.Designer.Forms.Hosting.Views,
@@ -120,15 +115,25 @@ const
   cIdAlign = 'align';
 
 type
+  TDesignerBarState = class;
+
   /// <summary>Taste für „Komponenten suchen“, solange der Designer den Fokus hat.</summary>
   TSearchKeyClient = class(TAtlasKeyClient)
+  private
+    FOwner: TDesignerBarState;
   protected
     function WantsKey(AKey: Word; AShift: TShiftState): Boolean; override;
     procedure HandleKey(AKey: Word; AShift: TShiftState); override;
+  public
+    /// <summary>Taste, die das Suchfenster von AOwner öffnet; AOwner lebt länger als sie.</summary>
+    constructor Create(AOwner: TDesignerBarState);
   end;
 
   TDesignerBarState = class(TAtlasEditorBarState)
   private
+    FHooks: TAtlasIdeDesignerBar.THooks;
+    /// <summary>Beendet bei der Freigabe, was noch eingereiht ist oder am Suchfenster hängt.</summary>
+    FLife: IAtlasLifeMark;
     FTimer: TTimer;
     /// <summary>Offene Formular-Designer: ohne Designer ruht der Takt.</summary>
     FOpen: TAtlasDesignerOpenWatch;
@@ -143,6 +148,9 @@ type
     FLastAlign: TAtlasAlignKind;
     /// <summary>Aktion der IDE hinter Strg+H (nicht sichtbare Komponenten).</summary>
     FNonVisual: TAtlasIdeNonVisualAction;
+    /// <summary>Zeile im Protokoll und in der Meldungsansicht. Ohne const, damit Say als TProc<string> weitergeht.
+    /// </summary>
+    procedure Say(AText: string);
     procedure OpenChanged;
     procedure Tick(Sender: TObject);
     function CreateBar: TAtlasDesignerBar;
@@ -156,13 +164,15 @@ type
     procedure ToggleNonVisual;
     procedure AlignMenuClick(Sender: TObject);
     function SearchOptions(const AEditor: IOTAFormEditor; ARoot: TComponent): TAtlasComponentSearchOptions;
-    class procedure WireSearch(AWindow: TAtlasComponentSearchWindow; ACompact: Boolean); static;
+    procedure WireSearch(AWindow: TAtlasComponentSearchWindow; ACompact: Boolean);
+    /// <summary>AWindow schließt sich: seine Wahl für das nächste Mal merken.</summary>
+    procedure SearchClosed(AWindow: TAtlasComponentSearchWindow; ACompact: Boolean);
     procedure CloseSearch;
     procedure Later(const AAction: TProc);
     /// <summary>Farben der Leisten und Werkzeuge; AWithViews auch die andockbaren Fenster.</summary>
     procedure ApplyColors(AWithViews: Boolean);
   public
-    constructor Create;
+    constructor Create(const AHooks: TAtlasIdeDesignerBar.THooks);
     destructor Destroy; override;
     procedure Reset; override;
     procedure ApplyTheme; override;
@@ -170,22 +180,6 @@ type
     /// <summary>Fenster AId öffnen oder nach vorn holen, danach die Knöpfe (gedrückt) nachziehen.</summary>
     function Present(const AId: string): Boolean;
   end;
-
-function State: TDesignerBarState;
-begin
-  Result := TDesignerBarState(TAtlasIdeDesignerBar.FState);
-end;
-
-/// <summary>Zeile im Protokoll und in der Meldungsansicht. Ohne const, damit Say als TProc<string> an
-/// TAtlasDesignerBarActions geht.</summary>
-procedure Say(AText: string);
-begin
-  TAtlasGuard.Log('Designer-Leiste: ' + AText);
-  if Assigned(TAtlasIdeDesignerBar.FHooks.Message) then
-  begin
-    TAtlasIdeDesignerBar.FHooks.Message(AText);
-  end;
-end;
 
 function AlignCaption(AKind: TAtlasAlignKind): string;
 begin
@@ -208,8 +202,13 @@ begin
   end;
 end;
 
-
 { TSearchKeyClient }
+
+constructor TSearchKeyClient.Create(AOwner: TDesignerBarState);
+begin
+  inherited Create(cKeyPriority);
+  FOwner := AOwner;
+end;
 
 function TSearchKeyClient.WantsKey(AKey: Word; AShift: TShiftState): Boolean;
 var
@@ -221,22 +220,16 @@ end;
 
 procedure TSearchKeyClient.HandleKey(AKey: Word; AShift: TShiftState);
 begin
-  if TAtlasIdeDesignerBar.FState = nil then
-  begin
-    Exit;
-  end;
-  TAtlasGuard.Run(TAtlasFeature.DesignerBar,
-    procedure
-    begin
-      State.OpenSearch;
-    end);
+  TAtlasGuard.Run(TAtlasFeature.DesignerBar, FOwner.OpenSearch);
 end;
 
 { TDesignerBarState }
 
-constructor TDesignerBarState.Create;
+constructor TDesignerBarState.Create(const AHooks: TAtlasIdeDesignerBar.THooks);
 begin
   inherited Create;
+  FHooks := AHooks;
+  FLife := TAtlasLifeMark.Create;
   FNonVisual := TAtlasIdeNonVisualAction.Create;
   FSearchChoice := Default(TAtlasComponentSearchOptions);
   FSearchChoice.Kind := TAtlasDesignerKind.All;
@@ -253,23 +246,24 @@ begin
   FHost.Placement.DockTop;
   FHost.Placement.ShowIn := TAtlasEditorBarView.Designer;
   FAlignMenu := TPopupMenu.Create(nil);
-  FCommands := TAtlasIdeDesignerBar.FHooks.NewCommands(
-    procedure(AText: string)
-    begin
-      Say(AText);
-    end);
-  FTabOrder := TAtlasIdeDesignerTabOrder.Create(
-    procedure(AText: string)
-    begin
-      Say(AText);
-    end);
-  FKeyClient := TSearchKeyClient.Create(cKeyPriority);
+  FCommands := FHooks.NewCommands(Say);
+  FTabOrder := TAtlasIdeDesignerTabOrder.Create(Say);
+  FKeyClient := TSearchKeyClient.Create(Self);
   FTimer := TTimer.Create(nil);
-  FTimer.Interval := TAtlasIdeDesignerBar.FHooks.TickMs();
+  FTimer.Interval := FHooks.TickMs();
   FTimer.OnTimer := Tick;
   // Takt nur bei offenem Formular-Designer, sonst liefe er immer, auch auf der Willkommensseite.
   FOpen := TAtlasDesignerOpenWatch.Create(OpenChanged);
   FTimer.Enabled := FOpen.Any;
+end;
+
+procedure TDesignerBarState.Say(AText: string);
+begin
+  TAtlasGuard.Log('Designer-Leiste: ' + AText);
+  if Assigned(FHooks.Message) then
+  begin
+    FHooks.Message(AText);
+  end;
 end;
 
 procedure TDesignerBarState.OpenChanged;
@@ -288,6 +282,7 @@ end;
 
 destructor TDesignerBarState.Destroy;
 begin
+  FLife.Finish;
   FOpen.Free;
   FTimer.Free;
   TAtlasKeyHook.Remove(FKeyClient);
@@ -304,7 +299,7 @@ end;
 procedure TDesignerBarState.Tick(Sender: TObject);
 begin
   // Nach Hängern gebremst (#4009): der nächste Takt kommt später.
-  FTimer.Interval := TAtlasIdeDesignerBar.FHooks.TickMs();
+  FTimer.Interval := FHooks.TickMs();
   // Sicherung ausgelöst: Leisten weg, bis die Funktion wieder eingeschaltet ist.
   if not FHost.Guard then
   begin
@@ -603,21 +598,19 @@ begin
   end;
 end;
 
-/// <summary>Eigene Methode, damit die anonymen Methoden nur das Fenster und ACompact fangen.</summary>
-class procedure TDesignerBarState.WireSearch(AWindow: TAtlasComponentSearchWindow; ACompact: Boolean);
+/// <summary>Eigene Methode, damit die anonymen Methoden nur Fenster, ACompact und Marke fangen.</summary>
+procedure TDesignerBarState.WireSearch(AWindow: TAtlasComponentSearchWindow; ACompact: Boolean);
 var
-  mWindow: TAtlasComponentSearchWindow;
-  mCompact: Boolean;
+  mLife: IAtlasLifeMark;
 begin
-  mWindow := AWindow;
-  mCompact := ACompact;
-  mWindow.OnAction :=
+  mLife := FLife;
+  AWindow.OnAction :=
     procedure(AAction: TAtlasComponentSearchAction; const AItem: TAtlasDesignerItem)
     var
       mItem: TAtlasDesignerItem;
     begin
       mItem := AItem;
-      if TAtlasIdeDesignerBar.FState = nil then
+      if not mLife.Alive then
       begin
         Exit;
       end;
@@ -627,24 +620,31 @@ begin
           TAtlasDesignerBarActions.SearchAction(AAction, mItem);
         end);
     end;
-  mWindow.OnClosed :=
+  AWindow.OnClosed :=
     procedure
     begin
-      if (TAtlasIdeDesignerBar.FState = nil) or (State.FSearch <> mWindow) then
+      if mLife.Alive then
       begin
-        Exit;
+        SearchClosed(AWindow, ACompact);
       end;
-      // Wahl merken bis zum Ende der Sitzung.
-      State.FSearchChoice.Kind := mWindow.Kind;
-      State.FSearchChoice.Fields := mWindow.Fields;
-      if not mCompact then
-      begin
-        State.FSearchChoice.Grouping := mWindow.Grouping;
-        State.FSearchChoice.Preview := mWindow.PreviewVisible;
-        State.FSearchChoice.Bounds := mWindow.BoundsRect;
-      end;
-      State.FSearch := nil;
     end;
+end;
+
+procedure TDesignerBarState.SearchClosed(AWindow: TAtlasComponentSearchWindow; ACompact: Boolean);
+begin
+  if FSearch <> AWindow then
+  begin
+    Exit;
+  end;
+  FSearchChoice.Kind := AWindow.Kind;
+  FSearchChoice.Fields := AWindow.Fields;
+  if not ACompact then
+  begin
+    FSearchChoice.Grouping := AWindow.Grouping;
+    FSearchChoice.Preview := AWindow.PreviewVisible;
+    FSearchChoice.Bounds := AWindow.BoundsRect;
+  end;
+  FSearch := nil;
 end;
 
 procedure TDesignerBarState.CloseSearch;
@@ -663,21 +663,8 @@ begin
 end;
 
 procedure TDesignerBarState.Later(const AAction: TProc);
-var
-  mOwner: TDesignerBarState;
-  mAction: TProc;
 begin
-  mOwner := Self;
-  mAction := AAction;
-  TAtlasMainThread.ForceQueue(TAtlasFeature.DesignerBar,
-    procedure
-    begin
-      if TAtlasIdeDesignerBar.FState <> mOwner then
-      begin
-        Exit;
-      end;
-      TAtlasGuard.Run(TAtlasFeature.DesignerBar, mAction);
-    end);
+  TAtlasLifeMark.Later(FLife, AAction);
 end;
 
 procedure TDesignerBarState.Reset;
@@ -758,58 +745,49 @@ end;
 
 { TAtlasIdeDesignerBar }
 
-class procedure TAtlasIdeDesignerBar.Install(const AHooks: THooks);
+constructor TAtlasIdeDesignerBar.Create(const AHooks: THooks);
 begin
-  FreeAndNil(FState);
-  FHooks := AHooks;
-  FState := TDesignerBarState.Create;
+  inherited Create;
+  FState := TDesignerBarState.Create(AHooks);
 end;
 
-class procedure TAtlasIdeDesignerBar.Uninstall;
+destructor TAtlasIdeDesignerBar.Destroy;
 begin
-  FreeAndNil(FState);
-  FHooks := Default(THooks);
+  FState.Free;
+  inherited Destroy;
 end;
 
-class procedure TAtlasIdeDesignerBar.ApplySettings;
+procedure TAtlasIdeDesignerBar.ApplySettings;
 begin
   TAtlasEditorBarState.ResetOf(FState);
 end;
 
-class function TAtlasIdeDesignerBar.Running: Boolean;
-begin
-  Result := FState <> nil;
-end;
-
-class function TAtlasIdeDesignerBar.Present(const AId: string): Boolean;
-begin
-  Result := (FState <> nil) and State.Present(AId);
-end;
-
-class function TAtlasIdeDesignerBar.ViewShown(const AId: string): Boolean;
-begin
-  Result := (FState <> nil) and State.FCommands.Views.ViewShown(AId);
-end;
-
-class procedure TAtlasIdeDesignerBar.HideView(const AId: string);
-begin
-  if (FState <> nil) and State.FCommands.Views.HideView(AId) then
-  begin
-    State.UpdateBars;
-  end;
-end;
-
-class procedure TAtlasIdeDesignerBar.DockView(const AId: string; ASide: TAtlasActivitySide);
-begin
-  if FState <> nil then
-  begin
-    State.FCommands.Views.DockView(AId, ASide);
-  end;
-end;
-
-class procedure TAtlasIdeDesignerBar.ThemeChanged;
+procedure TAtlasIdeDesignerBar.ThemeChanged;
 begin
   TAtlasEditorBarState.ThemeOf(FState);
+end;
+
+function TAtlasIdeDesignerBar.Present(const AId: string): Boolean;
+begin
+  Result := TDesignerBarState(FState).Present(AId);
+end;
+
+function TAtlasIdeDesignerBar.ViewShown(const AId: string): Boolean;
+begin
+  Result := TDesignerBarState(FState).FCommands.Views.ViewShown(AId);
+end;
+
+procedure TAtlasIdeDesignerBar.HideView(const AId: string);
+begin
+  if TDesignerBarState(FState).FCommands.Views.HideView(AId) then
+  begin
+    TDesignerBarState(FState).UpdateBars;
+  end;
+end;
+
+procedure TAtlasIdeDesignerBar.DockView(const AId: string; ASide: TAtlasActivitySide);
+begin
+  TDesignerBarState(FState).FCommands.Views.DockView(AId, ASide);
 end;
 
 end.

@@ -1,7 +1,7 @@
 ﻿/// <summary>Entscheidungen des Aufgabenläufers ohne VCL und Open Tools API: vor dem Build, Reihen und Meldungen
 /// (#900).</summary>
 /// <remarks>
-/// Atlas.IDE.Build.Tasks.Hosting.Runner startet Threads, liest Einstellungen und schreibt Meldungen; was dabei zu
+/// Atlas.IDE.Build.Tasks.Providers.Runner liest Einstellungen, stößt Läufe an und schreibt Meldungen; was dabei zu
 /// entscheiden ist, steht hier:
 /// - Vor dem Build: Verhalten je Aufgabe (eigenes beforeBuild vor dem
 ///   globalen tasks.beforeBuild), ob eine Aufgabe blockiert bzw. nur warnt,

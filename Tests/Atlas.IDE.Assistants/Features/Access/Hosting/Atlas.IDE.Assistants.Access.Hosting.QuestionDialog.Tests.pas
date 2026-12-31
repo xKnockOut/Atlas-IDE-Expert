@@ -47,6 +47,10 @@ type
     procedure FrameShowsEntriesWithoutWindow;
     [Test]
     procedure FilterShowsOneAssistant;
+    /// <summary>Volles Protokoll: Fällt vorn ein Eintrag weg, bleibt derselbe Eintrag gewählt; ist er selbst
+    /// weggefallen, ist keiner mehr gewählt (#4559).</summary>
+    [Test]
+    procedure SelectionStaysWithItsEntry;
     /// <summary>Knöpfe und Auswahl „Alle Assistenten“ überdecken sich bei keiner Breite, ragen nicht aus ihrer
     /// Zeile und nicht in die Liste; schmal bricht die Zeile um.</summary>
     [Test]
@@ -253,6 +257,48 @@ begin
     Assert.AreEqual(1, Integer(Length(mFrame.AssistantBox.Shown)));
   finally
     mFrame.Free;
+  end;
+end;
+
+/// <summary>Einträge mit den Kennungen AFirst bis AFirst + 2.</summary>
+function ThreeFrom(AFirst: Integer): TArray<TAtlasAssistantsLogEntry>;
+var
+  mIndex: Integer;
+begin
+  Result := nil;
+  SetLength(Result, 3);
+  for mIndex := 0 to High(Result) do
+  begin
+    Result[mIndex] := TAtlasAssistantsLog.EditEntry(TAtlasAssistantsLogKind.Edited, 'C:\P\Unit1.pas', Who(''), 'a'#10,
+      'b'#10);
+    Result[mIndex].Id := AFirst + mIndex;
+  end;
+end;
+
+procedure TAtlasAssistantsLogFrameTests.SelectionStaysWithItsEntry;
+var
+  mHost: TForm;
+  mFrame: TAtlasAssistantsLogFrame;
+  mEntry: TAtlasAssistantsLogEntry;
+begin
+  mHost := TForm.CreateNew(nil);
+  try
+    mFrame := TAtlasAssistantsLogFrame.Create(mHost);
+    mFrame.Parent := mHost;
+    mFrame.HandleNeeded;
+    mFrame.List.HandleNeeded;
+    mFrame.SetEntries(ThreeFrom(1), Default(TAtlasAssistantsLogCounts), EncodeTime(10, 38, 0, 0));
+    mFrame.List.Selected := mFrame.List.Items[1];
+    Assert.IsTrue(mFrame.TrySelected(mEntry));
+    Assert.AreEqual(2, mEntry.Id);
+    mFrame.SetEntries(ThreeFrom(2), Default(TAtlasAssistantsLogCounts), EncodeTime(10, 38, 0, 0));
+    Assert.IsTrue(mFrame.TrySelected(mEntry), 'noch gewählt');
+    Assert.AreEqual(2, mEntry.Id, 'derselbe Eintrag, eine Zeile höher');
+    mFrame.SetEntries(ThreeFrom(3), Default(TAtlasAssistantsLogCounts), EncodeTime(10, 38, 0, 0));
+    Assert.IsFalse(mFrame.TrySelected(mEntry), 'weggefallen: nichts gewählt');
+    Assert.IsFalse(mFrame.Buttons[TAtlasLogButton.Diff].Enabled);
+  finally
+    mHost.Free;
   end;
 end;
 

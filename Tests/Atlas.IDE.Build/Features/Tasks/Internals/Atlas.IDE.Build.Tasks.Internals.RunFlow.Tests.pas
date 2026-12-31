@@ -5,7 +5,8 @@
 // Aufgaben, Entscheidung vor dem Build, Abbruch, verspätete Enden und ein
 // Rückruf, der während des Endes neue Läufe startet, ein Starter, der
 // beim Start wirft, und ausgelöste Läufe nach dem Speichern (#2299): Auslöser im
-// Ergebnis, Abbrechen und einmaliger Neustart statt Stapeln, Reihen bleiben unberührt.
+// Ergebnis, Abbrechen und einmaliger Neustart statt Stapeln, Reihen bleiben unberührt. Vor dem Build zählt auch das
+// Ergebnis einer Aufgabe, die schon lief (#4569).
 
 interface
 
@@ -79,6 +80,27 @@ type
     procedure ThrowingTriggeredLaunchNamesTheTrigger;
     [Test]
     procedure ManualRunAfterTriggerHasNoTrigger;
+    /// <summary>Läuft die blockierende Aufgabe schon einzeln und scheitert sie, startet der Build nicht.</summary>
+    [Test]
+    procedure RunningBlockTaskStopsTheBuildWhenItFails;
+    /// <summary>Besteht sie, wird erst nach ihrem Ende gebaut.</summary>
+    [Test]
+    procedure RunningBlockTaskLetsTheBuildPassAfterItsEnd;
+    /// <summary>Nacheinander: Die nächste Aufgabe startet erst nach der, die schon lief.</summary>
+    [Test]
+    procedure SequentialBatchWaitsForTheRunningTask;
+    /// <summary>Startet ein Speichern die laufende Aufgabe neu, zählt das Ergebnis des Neustarts.</summary>
+    [Test]
+    procedure RestartedTaskDecidesWithItsLastRun;
+    /// <summary>Startet der Neustart nicht, gilt die Aufgabe als nicht bestanden.</summary>
+    [Test]
+    procedure RestartThatDoesNotStartStopsTheBuild;
+    /// <summary>„Alle abbrechen“ beendet auch das Warten auf die laufende Aufgabe.</summary>
+    [Test]
+    procedure CancelAllEndsTheWaitForTheRunningTask;
+    /// <summary>„Alle Prüfungen“ wartet nicht auf eine Aufgabe, die schon läuft.</summary>
+    [Test]
+    procedure BatchWithoutBuildSkipsTheRunningTask;
   end;
 
 implementation
@@ -109,6 +131,13 @@ begin
   Result[0] := Task(AFirst);
   Result[1] := Task(ASecond);
   Result[2] := Task(AThird);
+end;
+
+function OneTask(const AName: string): TAtlasTaskDefinitions;
+begin
+  Result := nil;
+  SetLength(Result, 1);
+  Result[0] := Task(AName);
 end;
 
 function Modes(AMode: TAtlasTaskBeforeBuild; ACount: Integer): TArray<TAtlasTaskBeforeBuild>;
@@ -559,6 +588,103 @@ begin
   FFlow.Finished(2, Ran('Lint', 0));
   mEnded := NotesOf(TAtlasTaskFlowNoteKind.Ended);
   Assert.AreEqual('', mEnded[1].Run.Trigger);
+end;
+
+procedure TAtlasTaskFlowTests.RunningBlockTaskStopsTheBuildWhenItFails;
+var
+  mBlocked: TArray<TAtlasTaskFlowNote>;
+begin
+  FFlow.Run(Target, Task('Lint'));
+  FFlow.PreBuild.Decide(Compile, True, False, 0);
+  FFlow.RunBatch(Target, OneTask('Lint'), Modes(TAtlasTaskBeforeBuild.Block, 1), True, True);
+  Assert.AreEqual(1, Integer(FFake.Calls.Count), 'kein zweiter Lauf');
+  Assert.IsTrue(FFlow.PreBuild.Running, 'wartet auf den laufenden');
+  Assert.AreEqual(0, Integer(Length(NotesOf(TAtlasTaskFlowNoteKind.Passed))), 'noch nicht bauen');
+  FFlow.Finished(1, Ran('Lint', 2));
+  mBlocked := NotesOf(TAtlasTaskFlowNoteKind.Blocked);
+  Assert.AreEqual(1, Integer(Length(mBlocked)));
+  Assert.AreEqual('Lint', mBlocked[0].Run.Name);
+  Assert.AreEqual(0, Integer(Length(NotesOf(TAtlasTaskFlowNoteKind.Passed))));
+  Assert.IsFalse(FFlow.PreBuild.Running);
+end;
+
+procedure TAtlasTaskFlowTests.RunningBlockTaskLetsTheBuildPassAfterItsEnd;
+begin
+  FFlow.Run(Target, Task('B'));
+  FFlow.PreBuild.Decide(Compile, True, False, 0);
+  FFlow.RunBatch(Target, Tasks('A', 'B', 'C'), Modes(TAtlasTaskBeforeBuild.Block, 3), True, True);
+  FFlow.Finished(3, Ran('A', 0));
+  FFlow.Finished(4, Ran('C', 0));
+  Assert.AreEqual(0, Integer(Length(NotesOf(TAtlasTaskFlowNoteKind.Passed))), 'B läuft noch');
+  FFlow.Finished(1, Ran('B', 0));
+  Assert.AreEqual(1, Integer(Length(NotesOf(TAtlasTaskFlowNoteKind.Passed))));
+  Assert.IsFalse(FFlow.PreBuild.Running);
+  Assert.IsFalse(FFlow.Busy);
+end;
+
+procedure TAtlasTaskFlowTests.SequentialBatchWaitsForTheRunningTask;
+begin
+  FFlow.Run(Target, Task('A'));
+  FFlow.PreBuild.Decide(Compile, True, False, 0);
+  FFlow.RunBatch(Target, Tasks('A', 'B', 'C'), Modes(TAtlasTaskBeforeBuild.Block, 3), True, False);
+  Assert.IsFalse(FFlow.IsRunning(cKey, 'B'), 'B wartet auf A');
+  FFlow.Finished(1, Ran('A', 0));
+  Assert.IsTrue(FFlow.IsRunning(cKey, 'B'));
+  Assert.IsFalse(FFlow.IsRunning(cKey, 'C'));
+end;
+
+procedure TAtlasTaskFlowTests.RestartedTaskDecidesWithItsLastRun;
+var
+  mCancelled: TAtlasTaskRun;
+begin
+  FFlow.RunTriggered(Target, Task('Lint'), 'nach Speichern von A.pas');
+  FFlow.PreBuild.Decide(Compile, True, False, 0);
+  FFlow.RunBatch(Target, OneTask('Lint'), Modes(TAtlasTaskBeforeBuild.Block, 1), True, True);
+  FFlow.RunTriggered(Target, Task('Lint'), 'nach Speichern von B.pas');
+  mCancelled := Ran('Lint', -1);
+  mCancelled.Outcome := TAtlasTaskOutcome.Cancelled;
+  FFlow.Finished(1, mCancelled);
+  Assert.IsTrue(FFlow.IsRunning(cKey, 'Lint'), 'neu gestartet');
+  Assert.IsTrue(FFlow.PreBuild.Running, 'der abgebrochene Lauf entscheidet nicht');
+  FFlow.Finished(3, Ran('Lint', 0));
+  Assert.AreEqual(0, Integer(Length(NotesOf(TAtlasTaskFlowNoteKind.Blocked))));
+  Assert.AreEqual(1, Integer(Length(NotesOf(TAtlasTaskFlowNoteKind.Passed))));
+end;
+
+procedure TAtlasTaskFlowTests.RestartThatDoesNotStartStopsTheBuild;
+var
+  mBlocked: TArray<TAtlasTaskFlowNote>;
+begin
+  FFlow.RunTriggered(Target, Task('Lint'), 'nach Speichern von A.pas');
+  FFlow.PreBuild.Decide(Compile, True, False, 0);
+  FFlow.RunBatch(Target, OneTask('Lint'), Modes(TAtlasTaskBeforeBuild.Block, 1), True, True);
+  FFlow.RunTriggered(Target, Task('Lint'), 'nach Speichern von B.pas');
+  FFake.Throwing.Add('Lint');
+  FFlow.Finished(1, Ran('Lint', 0));
+  mBlocked := NotesOf(TAtlasTaskFlowNoteKind.Blocked);
+  Assert.AreEqual(1, Integer(Length(mBlocked)));
+  Assert.AreEqual<TAtlasTaskOutcome>(TAtlasTaskOutcome.StartFailed, mBlocked[0].Run.Outcome);
+  Assert.IsFalse(FFlow.PreBuild.Running);
+end;
+
+procedure TAtlasTaskFlowTests.CancelAllEndsTheWaitForTheRunningTask;
+begin
+  FFlow.Run(Target, Task('Lint'));
+  FFlow.PreBuild.Decide(Compile, True, False, 0);
+  FFlow.RunBatch(Target, OneTask('Lint'), Modes(TAtlasTaskBeforeBuild.Block, 1), True, True);
+  Assert.IsTrue(FFlow.PreBuild.Running);
+  Assert.AreEqual(1, FFlow.CancelAll);
+  FFlow.Finished(1, Ran('Lint', 0));
+  Assert.AreEqual(0, Integer(Length(NotesOf(TAtlasTaskFlowNoteKind.Passed))), 'kein Neubau');
+  Assert.IsFalse(FFlow.PreBuild.Running);
+  Assert.IsFalse(FFlow.Busy);
+end;
+
+procedure TAtlasTaskFlowTests.BatchWithoutBuildSkipsTheRunningTask;
+begin
+  FFlow.Run(Target, Task('A'));
+  FFlow.RunBatch(Target, Tasks('A', 'B', 'C'), Modes(TAtlasTaskBeforeBuild.Off, 3), False, False);
+  Assert.IsTrue(FFlow.IsRunning(cKey, 'B'), 'gleich weiter mit B');
 end;
 
 end.

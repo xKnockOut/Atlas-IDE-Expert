@@ -72,9 +72,10 @@ type
     /// prüft die Hashes. Bei jeder Ausnahme werden Registry und Dateien zurückgenommen und die Ausnahme
     /// weitergereicht.</summary>
     procedure Swap;
-    /// <summary>Nach erfolgreichem Tausch: Hinzugefügte und entfernte Module ins Ergebnis, declined.txt im Updates-Root
-    /// fortschreiben, alte beiseitegelegte Dateien aufräumen, Ergebnis Installed.</summary>
+    /// <summary>Nach erfolgreichem Tausch: Hinzugefügte und entfernte Module ins Ergebnis, Ergebnis Installed.</summary>
     procedure Finish;
+    /// <summary>Schreibt declined.txt im Updates-Root fort und räumt alte beiseitegelegte Dateien auf.</summary>
+    procedure Tidy;
     /// <summary>Schreibt das Ergebnis als result.json in den Updates-Root.</summary>
     procedure WriteOutcome;
     /// <summary>Hält einen Fehler im Ergebnis fest: RolledBack, wenn der Tausch schon begonnen hatte (Swap hat dann
@@ -102,7 +103,7 @@ uses
 
 type
 {$SCOPEDENUMS ON}
-  TApplyText = (Waiting, KeptForProfile, RollingBack, Installing, Outcome);
+  TApplyText = (Waiting, KeptForProfile, RollingBack, Installing, Outcome, TidyFailed);
 {$SCOPEDENUMS OFF}
 
 const
@@ -112,7 +113,8 @@ const
     (De: '%s bleibt: ein anderes Profil lädt es.'; En: '%s stays: another profile loads it.'),
     (De: 'Fehler beim Tausch, nehme alles zurück.'; En: 'Swap failed, rolling everything back.'),
     (De: 'Installiere Atlas %s'; En: 'Installing Atlas %s'),
-    (De: 'Ergebnis: %s %s %s'; En: 'Result: %s %s %s'));
+    (De: 'Ergebnis: %s %s %s'; En: 'Result: %s %s %s'),
+    (De: 'Aufräumen nach der Installation fehlgeschlagen: %s'; En: 'Cleanup after the installation failed: %s'));
 
 { TUpdateInstallation }
 
@@ -302,8 +304,6 @@ end;
 procedure TUpdateInstallation.Finish;
 var
   mCandidate: TUpdateCandidate;
-  mDeclinedFile: string;
-  mOld: TArray<string>;
 begin
   for mCandidate in FInput.Candidates do
   begin
@@ -316,12 +316,19 @@ begin
       FOutcome.Removed := FOutcome.Removed + [mCandidate.Name];
     end;
   end;
+  FOutcome.Kind := TUpdateOutcomeKind.Installed;
+end;
+
+procedure TUpdateInstallation.Tidy;
+var
+  mDeclinedFile: string;
+  mOld: TArray<string>;
+begin
   mDeclinedFile := TUpdateLayout.Join(FInput.RootDir, TUpdateLayout.cDeclinedFile);
   mOld := TUpdateSelection.ParseLines(FSystem.Files.ReadText(mDeclinedFile));
   FSystem.Files.WriteText(mDeclinedFile, TUpdateSelection.JoinLines(TUpdateSelection.Declined(mOld,
     FInput.Candidates, FSelected)));
   TUpdateFileSwap.CleanupOld(FSystem.Files, FArgs.Target, FSystem.Log);
-  FOutcome.Kind := TUpdateOutcomeKind.Installed;
 end;
 
 procedure TUpdateInstallation.WriteOutcome;
@@ -358,7 +365,17 @@ begin
       FSystem.Log(cTexts[TApplyText.Installing].Fmt([FInput.Version]));
       FSwapping := True;
       Swap;
+      FSwapping := False;
       Finish;
+      try
+        Tidy;
+      except
+        // Die neue Version ist aktiv; das Aufräumen ändert daran nichts mehr.
+        on mError: Exception do
+        begin
+          FSystem.Log(cTexts[TApplyText.TidyFailed].Fmt([mError.Message]));
+        end;
+      end;
     end;
   except
     on mError: EUpdateError do

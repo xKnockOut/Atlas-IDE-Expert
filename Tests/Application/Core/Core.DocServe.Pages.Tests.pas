@@ -21,6 +21,9 @@ type
     /// <summary>Kurztext mit fett, Code und Verweis; Parameter als Liste.</summary>
     [Test]
     procedure RendersDocSections;
+    /// <summary>Das Aufzählungszeichen kommt aus dem Text, die Ebene als geschützte Leerzeichen (#4584).</summary>
+    [Test]
+    procedure ListsShowTheirOwnMarks;
     /// <summary>Rahmen: Titel, Suchfeld, Units mit Prozent, helles und dunkles Farbschema.</summary>
     [Test]
     procedure LayoutHasTreeSearchAndThemes;
@@ -262,6 +265,22 @@ begin
   Assert.IsTrue(mHtml.Contains('<a href="/doc/Kunden/TKunden/Lade">TKunden.Lade</a>'), mHtml);
   Assert.IsTrue(mHtml.Contains('<a href="/doc/Kunden/Zaehle">Zaehle</a>'), mHtml);
   Assert.IsTrue(mHtml.Contains('<p class="more'), mHtml);
+end;
+
+procedure TDocServePagesTests.ListsShowTheirOwnMarks;
+var
+  mDoc: TJSONObject;
+  mHtml: string;
+begin
+  mDoc := Parse('{"sections":[{"kind":"summary","runs":[{"kind":"bullet","text":"•"},{"kind":"text","text":"Eins"},' +
+    '{"kind":"bullet","text":"1.","level":1},{"kind":"text","text":"Zwei"},' +
+    '{"kind":"bullet","text":""},{"kind":"text","text":"Zelle"}]}]}');
+  try
+    mHtml := TDocServePages.DocHtml(mDoc);
+  finally
+    mDoc.Free;
+  end;
+  Assert.IsTrue(mHtml.Contains('<p class="summary"><br>• Eins<br>&nbsp;&nbsp;1. Zwei<br>Zelle</p>'), mHtml);
 end;
 
 initialization

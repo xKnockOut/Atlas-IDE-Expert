@@ -39,6 +39,10 @@ type
     function ListWidth: Integer;
     /// <summary>Höhe eines Eintrags der Liste: zwei Textzeilen.</summary>
     function EntryHeight: Integer;
+    /// <summary>Oberkante der Liste unter dem Kopf.</summary>
+    function ListTop: Integer;
+    /// <summary>Oberster gezeigter Eintrag der Liste; Zeichnen und Maus rechnen damit.</summary>
+    function TopEntry: Integer;
     /// <summary>Fläche des Codes rechts neben der Liste.</summary>
     function CodeRect: TRect;
     /// <summary>Setzt die Zahl der Zeilen einer Seite nach der Höhe der Codefläche.</summary>
@@ -238,6 +242,16 @@ begin
   Canvas.Font.Style := [];
 end;
 
+function TAtlasPeekWindow.ListTop: Integer;
+begin
+  Result := HeaderHeight + 1;
+end;
+
+function TAtlasPeekWindow.TopEntry: Integer;
+begin
+  Result := FView.TopEntry((ClientHeight - ListTop) div EntryHeight);
+end;
+
 procedure TAtlasPeekWindow.PaintList;
 var
   mWidth, mHeight, mIndex, mTop, mHalf: Integer;
@@ -251,7 +265,7 @@ begin
     Exit;
   end;
   mHeight := EntryHeight;
-  mArea := Rect(0, HeaderHeight + 1, mWidth, ClientHeight);
+  mArea := Rect(0, ListTop, mWidth, ClientHeight);
   Canvas.Brush.Style := bsSolid;
   Canvas.Brush.Color := ToColor(Colors.Gutter);
   Canvas.FillRect(mArea);
@@ -261,11 +275,7 @@ begin
   Canvas.Font.Assign(UIFont);
   mHalf := Canvas.TextHeight('Wg');
   // Die gewählte Zeile bleibt sichtbar: bei langen Listen weiterschieben.
-  mTop := 0;
-  if (FView.Selected + 1) * mHeight > mArea.Height then
-  begin
-    mTop := FView.Selected - mArea.Height div mHeight + 1;
-  end;
+  mTop := TopEntry;
   for mIndex := mTop to FView.Count - 1 do
   begin
     mLine := Rect(0, mArea.Top + (mIndex - mTop) * mHeight, mWidth, mArea.Top + (mIndex - mTop + 1) * mHeight);
@@ -363,11 +373,11 @@ end;
 function TAtlasPeekWindow.EntryAt(const APoint: TPoint): Integer;
 begin
   Result := -1;
-  if (FView = nil) or (ListWidth = 0) or (APoint.X >= ListWidth) or (APoint.Y < HeaderHeight) then
+  if (FView = nil) or (ListWidth = 0) or (APoint.X >= ListWidth) or (APoint.Y < ListTop) then
   begin
     Exit;
   end;
-  Result := (APoint.Y - HeaderHeight) div EntryHeight;
+  Result := TopEntry + (APoint.Y - ListTop) div EntryHeight;
   if Result >= FView.Count then
   begin
     Result := -1;

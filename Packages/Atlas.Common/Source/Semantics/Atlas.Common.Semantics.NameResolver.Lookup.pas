@@ -39,6 +39,9 @@ type
     /// <summary>Wie oben mit AArity = -1.</summary>
     function LookupGlobal(const AUnit: TUnitIndex; const AName: string; AWithImplementation, AOnlyTypes: Boolean;
       out AResult: TResolvedSymbol): Boolean; overload;
+    /// <summary>Name AName in den uses von AUnit, ohne AUnit selbst.</summary>
+    function LookupInUses(const AUnit: TUnitIndex; const AName: string; AWithImplementation, AOnlyTypes: Boolean;
+      out AResult: TResolvedSymbol; AArity: Integer): Boolean;
     /// <summary>Typname (auch Unit.Typ und Unit.TAussen.TInnen), wie er in AFromUnit stünde.</summary>
     function ResolveTypeName(const ATypeName: string; const AFromUnit: TUnitIndex;
       AWithImplementation: Boolean; out AResult: TResolvedSymbol; AArity: Integer): Boolean; overload;
@@ -128,9 +131,6 @@ end;
 
 function TResolverLookup.LookupGlobal(const AUnit: TUnitIndex; const AName: string;
   AWithImplementation, AOnlyTypes: Boolean; out AResult: TResolvedSymbol; AArity: Integer): Boolean;
-var
-  mUnitName: string;
-  mUsed: PUnitIndex;
 begin
   // Ohne Typargumente gewinnt ein nicht generischer Typ jeder Unit vor einem generischen gleichen Namens, wie im
   // Compiler: TList ist mit System.Classes und System.Generics.Collections in uses immer System.Classes.TList (#981).
@@ -139,10 +139,16 @@ begin
   begin
     Exit(True);
   end;
-  if LookupInUnit(AUnit, AName, not AWithImplementation, AOnlyTypes, AResult, AArity) then
-  begin
-    Exit(True);
-  end;
+  Result := LookupInUnit(AUnit, AName, not AWithImplementation, AOnlyTypes, AResult, AArity) or
+    LookupInUses(AUnit, AName, AWithImplementation, AOnlyTypes, AResult, AArity);
+end;
+
+function TResolverLookup.LookupInUses(const AUnit: TUnitIndex; const AName: string;
+  AWithImplementation, AOnlyTypes: Boolean; out AResult: TResolvedSymbol; AArity: Integer): Boolean;
+var
+  mUnitName: string;
+  mUsed: PUnitIndex;
+begin
   // Je Bezeichner über alle uses-Units: nur Verweise, keine Kopien der Units.
   for mUnitName in FUnits.ScopeUnits(AUnit, AWithImplementation) do
   begin

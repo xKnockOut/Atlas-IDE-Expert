@@ -1,12 +1,11 @@
 ﻿/// <summary>Seite „Snippets“ unter Tools › Optionen: Code-Vorlagen mit Herkunft; eigene anlegen, bearbeiten,
 /// löschen.</summary>
 /// <remarks>
-/// Seite „Snippets“ unter Tools › Optionen › Drittanbieter › Atlas (#51, #227):
-/// alle Code-Vorlagen mit Herkunft (eigene, IDE, mitgeliefert); eigene lassen
-/// sich anlegen, bearbeiten und löschen, mitgelieferte und IDE-Vorlagen als
-/// eigene kopieren. Reine VCL, im Code aufgebaut wie Atlas.IDE.Base.Settings.Hosting.Page;
-/// das Datenmodell ist TAtlasSnippetCatalog. Gespeichert wird beim Schließen
-/// des Dialogs mit OK (Atlas.IDE.Base.Settings.Hosting.Options).</remarks>
+/// Seite „Snippets“ unter Tools › Optionen › Drittanbieter › Atlas (#51, #227): alle Code-Vorlagen mit Herkunft
+/// (eigene, IDE, mitgeliefert); eigene lassen sich anlegen, bearbeiten und löschen, mitgelieferte und IDE-Vorlagen als
+/// eigene kopieren. Reine VCL, im Code aufgebaut wie Atlas.IDE.Base.Settings.Hosting.Page; das Datenmodell ist
+/// TAtlasSnippetCatalog. Gespeichert wird beim Schließen des Dialogs mit OK (TAtlasSnippetOptions in
+/// Atlas.IDE.Base.Settings.Hosting.SubPages).</remarks>
 unit Atlas.IDE.Base.Settings.Hosting.SnippetsPage;
 
 interface
@@ -121,8 +120,6 @@ const
   cBodyHeight = 200;
 
 {$R *.dfm}
-
-{ TAtlasSnippetsPage }
 
 /// <summary>Knopf ACaption in der Leiste APanel an der Stelle ALeft mit der Breite AWidth (logische Pixel).
 /// </summary>

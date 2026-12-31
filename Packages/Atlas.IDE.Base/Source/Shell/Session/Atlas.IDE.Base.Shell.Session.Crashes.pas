@@ -72,7 +72,7 @@ uses
   Atlas.Plugin.Notifications.Center,
   Atlas.Plugin.Notifications.Sources,
   Atlas.IDE.Base.Shell.Session.State,
-  Atlas.IDE.Base.Shell.Session.Handlers;
+  Atlas.IDE.Base.Core.Session.Handlers;
 
 { TAtlasCodeInsightCrashes }
 

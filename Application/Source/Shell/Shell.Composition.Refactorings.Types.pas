@@ -1,6 +1,7 @@
 ﻿/// <summary>„Typ ändern“ (#2153): Datenfluss und Prüfung für das Feature Editing.</summary>
-/// <remarks>Übersetzt den Datenfluss des Sprachservers (Lsp.Adapters.DataFlow) und die Treffer der Regeln „Compiler
-/// vorab“ in die Typen aus Editing.Contract.ChangeType; Editing kennt beide Features nicht.</remarks>
+/// <remarks>Übersetzt den Datenfluss des Sprachservers (Lsp.Adapters.DataFlow) in die Typen aus
+/// Editing.Contract.ChangeType; die Prüfung mit den Regeln „Compiler vorab“ steht in Adapters.Editing.ChangeTypeCheck.
+/// Editing kennt beide Features nicht.</remarks>
 unit Shell.Composition.Refactorings.Types;
 
 interface
@@ -22,18 +23,13 @@ type
 implementation
 
 uses
-  System.Generics.Collections,
-  System.SysUtils,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Documents.Uris,
-  Atlas.Common.Findings.Contract,
   Atlas.Common.Index.Contract,
-  Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Semantics.References,
+  Adapters.Editing.ChangeTypeCheck,
   Lsp.Adapters.DataFlow,
-  Rules.Contract.CheckContext,
   Shell.Composition.Rules;
 
 /// <summary>Erste Stelle eines Knotens des Datenflusses.</summary>
@@ -127,91 +123,14 @@ begin
     end;
 end;
 
-/// <summary>Treffer der Regeln aus AContext für AText.</summary>
-function FindingsOf(const AContext: TRuleCheckContext; const AText: string): TArray<TRuleFinding>;
-var
-  mTree: TSyntaxTree;
-begin
-  mTree := TSyntaxTreeCache.Parse(AText);
-  try
-    Result := TShellRules.Checks.Findings(AContext, AText, TSyntaxTree.HandleOf(mTree));
-  finally
-    mTree.Free;
-  end;
-end;
-
-/// <summary>Schlüssel eines Treffers ohne Zeile: Verschobene Zeilen gelten als derselbe Treffer.</summary>
-function FindingKey(const AFinding: TRuleFinding): string;
-begin
-  Result := LowerCase(AFinding.RuleId) + #0 + AFinding.Message;
-end;
-
-/// <summary>AContext nur mit den Regeln „Compiler vorab“ im Profil strict (auch narrowing-assignment); Einstellungen
-/// je Regel gelten weiter. False ohne solche Regeln.</summary>
-function NarrowToCompiler(var AContext: TRuleCheckContext): Boolean;
-begin
-  AContext.Rules := TShellRules.Selection.CompilerRules(AContext.Rules);
-  AContext.Memo := nil;
-  AContext.Settings.Profile := 'strict';
-  if AContext.Settings.TestProfile <> '' then
-  begin
-    AContext.Settings.TestProfile := 'strict';
-  end;
-  Result := AContext.Rules <> nil;
-end;
-
-/// <summary>Treffer für ANewText, die es für AOldText nicht gab (je Regel und Meldung gezählt).</summary>
-function NewFindings(const AContext: TRuleCheckContext; const AOldText, ANewText: string): TArray<TChangeTypeFinding>;
-var
-  mOld: TDictionary<string, Integer>;
-  mFinding: TRuleFinding;
-  mCount: Integer;
-  mItem: TChangeTypeFinding;
-begin
-  Result := nil;
-  mOld := TDictionary<string, Integer>.Create;
-  try
-    for mFinding in FindingsOf(AContext, AOldText) do
-    begin
-      if not mOld.TryGetValue(FindingKey(mFinding), mCount) then
-      begin
-        mCount := 0;
-      end;
-      mOld.AddOrSetValue(FindingKey(mFinding), mCount + 1);
-    end;
-    for mFinding in FindingsOf(AContext, ANewText) do
-    begin
-      if mOld.TryGetValue(FindingKey(mFinding), mCount) and (mCount > 0) then
-      begin
-        mOld[FindingKey(mFinding)] := mCount - 1;
-        Continue;
-      end;
-      mItem := Default(TChangeTypeFinding);
-      mItem.Line := mFinding.Range.StartPos.Line;
-      mItem.Rule := mFinding.RuleId;
-      mItem.Message := mFinding.Message;
-      Result := Result + [mItem];
-    end;
-  finally
-    mOld.Free;
-  end;
-end;
-
-/// <summary>Prüfung nach „Typ ändern“ (#2153): Treffer der Regeln „Compiler vorab“, die der neue Text hat und der
-/// alte nicht. Eigene Routine, damit die anonyme Methode nur ihren Parameter einfängt.</summary>
-function CheckOf(const AProvider: TRuleContextProvider): TChangeTypeCheck;
+/// <summary>Prüfung nach „Typ ändern“ (#2153) als Methodenreferenz; eigene Routine, damit die anonyme Methode nur
+/// ihren Parameter einfängt.</summary>
+function CheckOf(const ACheck: IChangeTypeCheck): TChangeTypeCheck;
 begin
   Result :=
     function(const AFileName, AOldText, ANewText: string): TArray<TChangeTypeFinding>
-    var
-      mContext: TRuleCheckContext;
     begin
-      Result := nil;
-      if Assigned(AProvider) and AProvider(TDocumentUris.FromPath(AFileName), mContext) and
-        NarrowToCompiler(mContext) then
-      begin
-        Result := NewFindings(mContext, AOldText, ANewText);
-      end;
+      Result := ACheck.NewFindings(AFileName, AOldText, ANewText);
     end;
 end;
 
@@ -235,7 +154,7 @@ end;
 
 class function TShellChangeType.Check(const AServices: TShellRefactoringServices): TChangeTypeCheck;
 begin
-  Result := CheckOf(AServices.RuleContextFor);
+  Result := CheckOf(TChangeTypeCheckAdapter.Create(AServices.RuleContextFor, TShellRules.Selection, TShellRules.Checks));
 end;
 
 end.

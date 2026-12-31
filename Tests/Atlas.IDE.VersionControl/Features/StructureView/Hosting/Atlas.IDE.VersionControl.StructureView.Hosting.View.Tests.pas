@@ -1,6 +1,6 @@
 ﻿unit Atlas.IDE.VersionControl.StructureView.Hosting.View.Tests;
 
-// Strukturvergleich ohne VCL (#3954): Protokoll, Zeilen je Art, Suche, Statuszeile, Zeilenunterschied eines Elements,
+// Strukturvergleich ohne VCL (#3954): Zeilen je Art, Suche, Statuszeile, Zeilenunterschied eines Elements,
 // Stellen eines Bezeichners, ganzer Zeilenvergleich und die Zeit bei großen Units.
 
 interface
@@ -20,12 +20,6 @@ type
     procedure SetUp;
     [TearDown]
     procedure TearDown;
-    [Test]
-    procedure ArgumentsCarryBothVersionsAndUnits;
-    [Test]
-    procedure ParsesEveryKind;
-    [Test]
-    procedure ReportsSyntaxErrorAndBrokenAnswer;
     [Test]
     procedure CellsNameElementAndChange;
     [Test]
@@ -77,26 +71,14 @@ implementation
 uses
   System.SysUtils,
   System.Diagnostics,
-  System.Generics.Collections,
-  System.JSON,
-  System.NetEncoding,
-  Atlas.Text.Json,
   Atlas.IDE.VersionControl.StructureView.Contract,
-  Atlas.IDE.VersionControl.StructureView.Hosting.View;
+  Atlas.IDE.VersionControl.StructureView.Hosting.View,
+  Atlas.IDE.VersionControl.StructureView.Providers.Comparison,
+  Atlas.IDE.VersionControl.StructureView.Providers.Comparison.Tests;
 
 const
   cOldText = 'unit Kasse;'#13#10'A'#13#10'B'#13#10'C'#13#10'end.';
   cNewText = 'unit Kasse;'#13#10'A'#13#10'X'#13#10'C'#13#10'end.';
-  cAnswer = '{"parsed":true,"unchanged":18,"changes":[' +
-    '{"kind":"changed","name":"TKasse.Buchen","added":12,"removed":4,"oldFrom":2,"oldTo":4,"old":[1,1,2,4],' +
-    '"newFrom":2,"newTo":4,"new":[1,1,2,4]},' +
-    '{"kind":"added","name":"TKasse.Storno","newFrom":3,"newTo":3,"new":[3,3]},' +
-    '{"kind":"removed","name":"TKasse.Alt","oldFrom":3,"oldTo":3,"old":[3,3]},' +
-    '{"kind":"moved","name":"TKasse.Free"},' +
-    '{"kind":"movedToUnit","name":"TKasse.ParseBon","targetUnit":"Kasse.Bon.pas","targetName":"TBon.Parse",' +
-    '"targetLine":12,"bodyChanged":true},' +
-    '{"kind":"renamed","name":"TKasse.Neu","oldName":"TKasse.Create2","added":1,"removed":1},' +
-    '{"kind":"identifierRenamed","name":"FTimeout","oldName":"FTimeout","newName":"FTimeoutMs","places":7}]}';
 
 function Versions(const AOld, ANew: string): TAtlasStructureVersions;
 begin
@@ -108,9 +90,16 @@ begin
   Result.New.Text := ANew;
 end;
 
+/// <summary>Austausch mit dem Server, wie ihn die Shell hereinreicht.</summary>
+function Comparison: IAtlasStructureComparison;
+begin
+  Result := TAtlasStructureComparison.Create;
+end;
+
+/// <summary>Beispielantwort des Servers, gelesen.</summary>
 function Sample: TAtlasStructureAnswer;
 begin
-  Assert.IsTrue(TAtlasStructureCompareView.Parse(cAnswer, Result));
+  Assert.IsTrue(Comparison.Parse(cStructureComparisonAnswer, Result));
 end;
 
 /// <summary>Block AFirst bis ALast; ohne Zeilen, wenn AFirst 0 ist.</summary>
@@ -171,63 +160,6 @@ end;
 procedure TAtlasStructureViewTests.TearDown;
 begin
   TAtlasStrings.Language := FLanguage;
-end;
-
-procedure TAtlasStructureViewTests.ArgumentsCarryBothVersionsAndUnits;
-var
-  mUnit: TAtlasStructureUnit;
-  mList: TJSONArray;
-  mItem: TJSONObject;
-  mUnits: TArray<TJSONObject>;
-begin
-  mUnit.FileName := 'Kasse.Bon.pas';
-  mUnit.OldText := '';
-  mUnit.NewText := 'unit Bon;';
-  mList := TJSONObject.ParseJSONValue(TAtlasStructureCompareView.Arguments(Versions('Größe', 'neu'), [mUnit])) as
-    TJSONArray;
-  try
-    mItem := mList.Items[0] as TJSONObject;
-    Assert.AreEqual(#$FEFF + 'Größe',
-      TEncoding.UTF8.GetString(TNetEncoding.Base64.DecodeStringToBytes(TJsonRead.Text(mItem, 'old'))));
-    mUnits := TJsonRead.Objects(mItem, 'units');
-    Assert.AreEqual(1, Integer(Length(mUnits)));
-    Assert.AreEqual('Kasse.Bon.pas', TJsonRead.Text(mUnits[0], 'file'));
-    Assert.AreEqual(#$FEFF + 'unit Bon;',
-      TEncoding.UTF8.GetString(TNetEncoding.Base64.DecodeStringToBytes(TJsonRead.Text(mUnits[0], 'new'))));
-  finally
-    mList.Free;
-  end;
-end;
-
-procedure TAtlasStructureViewTests.ParsesEveryKind;
-var
-  mAnswer: TAtlasStructureAnswer;
-  mIndex: Integer;
-begin
-  mAnswer := Sample;
-  Assert.IsTrue(mAnswer.Parsed);
-  Assert.AreEqual(18, mAnswer.Unchanged);
-  Assert.AreEqual(Ord(High(TAtlasStructureChangeKind)), Integer(High(mAnswer.Changes)));
-  for mIndex := 0 to High(mAnswer.Changes) do
-  begin
-    Assert.AreEqual(mIndex, Integer(Ord(mAnswer.Changes[mIndex].Kind)));
-  end;
-  Assert.AreEqual(12, mAnswer.Changes[0].AddedLines);
-  Assert.AreEqual(4, mAnswer.Changes[0].RemovedLines);
-  Assert.AreEqual(2, Integer(Length(mAnswer.Changes[0].OldLines)));
-  Assert.AreEqual(2, mAnswer.Changes[0].OldLines[1].First);
-  Assert.AreEqual(4, mAnswer.Changes[0].NewLines[1].Last);
-  Assert.AreEqual(2, mAnswer.Changes[0].NewLine);
-end;
-
-procedure TAtlasStructureViewTests.ReportsSyntaxErrorAndBrokenAnswer;
-var
-  mAnswer: TAtlasStructureAnswer;
-begin
-  Assert.IsTrue(TAtlasStructureCompareView.Parse('{"parsed":false,"unchanged":0,"changes":[]}', mAnswer));
-  Assert.IsFalse(mAnswer.Parsed);
-  Assert.IsFalse(TAtlasStructureCompareView.Parse('', mAnswer));
-  Assert.IsFalse(TAtlasStructureCompareView.Parse('{"error":"x"}', mAnswer));
 end;
 
 procedure TAtlasStructureViewTests.CellsNameElementAndChange;
@@ -421,7 +353,7 @@ procedure TAtlasStructureViewTests.ChangeNamesMoveAndPlace;
   var
     mAnswer: TAtlasStructureAnswer;
   begin
-    Assert.IsTrue(TAtlasStructureCompareView.Parse('{"parsed":true,"changes":[{"name":"A",' + AFields + '}]}',
+    Assert.IsTrue(Comparison.Parse('{"parsed":true,"changes":[{"name":"A",' + AFields + '}]}',
       mAnswer), AFields);
     Assert.AreEqual(AText, TAtlasStructureCompareView.Cells(mAnswer.Changes[0])[2]);
   end;

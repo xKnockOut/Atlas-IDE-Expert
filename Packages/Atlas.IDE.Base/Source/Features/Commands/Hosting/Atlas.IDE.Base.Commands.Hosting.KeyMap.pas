@@ -2,13 +2,12 @@
 /// Fenster.</summary>
 /// <remarks>
 /// Tastenkürzel-Übersicht mit Konflikterkennung (#520) in der IDE:
-/// - Collect liefert alle Belegungen; gesammelt und ausgewertet werden sie in
-///   TAtlasIdeKeyRows (KeyRows).
+/// - Alle Belegungen sammelt TAtlasIdeKeyRows (KeyRows) und wertet sie aus.
 /// - Fenster „Atlas – Tastenkürzel“ (nicht modal) aus Menü Atlas ›
 ///   „Tastenkürzel-Übersicht…“ und Befehlspalette (keys.overview, Befehl
 ///   Atlas.KeyOverview); Export als HTML nach
 ///   %LOCALAPPDATA%\Atlas\Tastenkuerzel.html, geöffnet im Browser.
-/// - Beim Start (keys.startupCheck) prüft Atlas nach StartDelayMs seine eigenen
+/// - Beim Start (keys.startupCheck) prüft Atlas nach cStartDelayMs seine eigenen
 ///   Tasten und meldet jeden Konflikt einmal in der Meldungsansicht, mit Verweis
 ///   auf Übersicht und Einstellungen; was #494 beim Belegen schon gemeldet hat,
 ///   nicht noch einmal. Nach Package-Änderungen prüft es erneut, einmal für alle Module.
@@ -16,7 +15,7 @@
 ///   Atlas-Befehls in der Befehlspalette (#502, AtlasShortCuts) und spätere
 ///   Einstiege (#600 Tastenkürzel-Tipps, #766 Knopf auf der Willkommensseite:
 ///   ShowWindow mit Suchtext).
-/// - Tasten für alle Palettenbefehle (#2938): Collect zeigt die frei
+/// - Tasten für alle Palettenbefehle (#2938): Die Übersicht zeigt die frei
 ///   zugewiesenen Tasten (keys.commands) als Atlas-Zeilen, das Fenster mit
 ///   „Auch Befehle ohne Taste“ dazu die Atlas-Befehle der Palette ohne Taste.
 ///   „Zuweisen …“ öffnet TAtlasKeyAssignDialog, schreibt die Taste über
@@ -70,17 +69,12 @@ type
     destructor Destroy; override;
     /// <summary>Die laufende Übersicht oder nil.</summary>
     class function Instance: TAtlasIdeKeyMap; static;
-    /// <summary>Alle Belegungen aus IDE, Atlas und anderen Erweiterungen, ausgewertet (Hauptthread).</summary>
-    class function Collect: TArray<TAtlasKeyItem>; static;
-    /// <summary>TAtlasKeyEntry.AllFromSettings mit den aktuellen Einstellungen; bei Strg+F12 (#777) die Taste,
-    /// die die übernommene Aktion der IDE wirklich hat (0, wenn Atlas sich nicht anhängen konnte).</summary>
-    class function AtlasEntries: TArray<TAtlasKeyEntry>; static;
     /// <summary>Jede Atlas-Taste mit fremder Belegung für die Einrichtung (#625); Vorrang zählt nur, wenn Atlas
     /// die Taste auch wirklich hat.</summary>
     class function SetupKeys: TArray<TAtlasSetupKey>; static;
     /// <summary>Taste eines Atlas-Befehls der Palette als Text, wenn Atlas sie belegt, sonst '': Belegungen und
-    /// Konflikte einmal auswerten, dann nur nachschlagen. Die ganze Palette fragte sonst je Befehl alle
-    /// Einstellungen und Aktionen der IDE ab (die Willkommensseite brauchte so 60 s zum Start).</summary>
+    /// Konflikte einmal auswerten, dann nur nachschlagen. Einzeln gefragt, läse jeder Befehl der
+    /// Palette alle Einstellungen und Aktionen der IDE.</summary>
     class function AtlasShortCuts: TFunc<string, string>; static;
     /// <summary>Fenster zeigen und neu einlesen; Suche und Filter bleiben.</summary>
     procedure ShowWindow; overload;
@@ -91,7 +85,7 @@ type
     procedure ShowAll;
     /// <summary>„Tastenkürzel-Übersicht…“ in der Befehlspalette, sichtbar nach keys.overview.</summary>
     class procedure RegisterCommands(const ARegistry: IAtlasCommandRegistry); static;
-    /// <summary>Package geladen: nach StartDelayMs einmal die eigenen Tasten prüfen (keys.startupCheck).</summary>
+    /// <summary>Package geladen: nach cStartDelayMs einmal die eigenen Tasten prüfen (keys.startupCheck).</summary>
     procedure CheckAtStart;
     /// <summary>Eigene Tasten prüfen und neue Konflikte melden; offenes Fenster neu einlesen.</summary>
     procedure CheckNow;
@@ -312,16 +306,6 @@ begin
   Result := FInstance;
 end;
 
-class function TAtlasIdeKeyMap.Collect: TArray<TAtlasKeyItem>;
-begin
-  Result := TAtlasIdeKeyRows.Collect(nil);
-end;
-
-class function TAtlasIdeKeyMap.AtlasEntries: TArray<TAtlasKeyEntry>;
-begin
-  Result := TAtlasIdeKeyRows.AtlasEntries;
-end;
-
 class function TAtlasIdeKeyMap.SetupKeys: TArray<TAtlasSetupKey>;
 var
   mItems: TArray<TAtlasKeyItem>;
@@ -329,8 +313,8 @@ var
   mText, mOwner: string;
 begin
   Result := nil;
-  mItems := Collect;
-  for mEntry in AtlasEntries do
+  mItems := TAtlasIdeKeyRows.Collect(nil);
+  for mEntry in TAtlasIdeKeyRows.AtlasEntries do
   begin
     mText := '';
     if mEntry.Key <> 0 then
@@ -374,7 +358,7 @@ begin
         mKeys := mKeys + [mItem.KeyText];
       end;
     end;
-    for mEntry in TAtlasKeyScan.HeldCommandKeys(AtlasEntries, OwnerLookup(mOwners)) do
+    for mEntry in TAtlasKeyScan.HeldCommandKeys(TAtlasIdeKeyRows.AtlasEntries, OwnerLookup(mOwners)) do
     begin
       mIds := mIds + [TAtlasKeyMap.CommandIdOf(mEntry.Func)];
       mKeys := mKeys + [ShortCutToText(TShortCut(mEntry.Key))];
@@ -512,7 +496,7 @@ begin
   begin
     Exit;
   end;
-  mItems := Collect;
+  mItems := TAtlasIdeKeyRows.Collect(nil);
   // Anonym: nur Zahlen.
   TAtlasGuard.Log(Format('Tastenkürzel: %d Belegungen, %d mit Konflikt, %d Atlas-Tasten betroffen (#520)',
     [Length(mItems), TAtlasKeyMap.ConflictCount(mItems), Length(TAtlasKeyMap.AtlasConflicts(mItems))]));

@@ -21,6 +21,8 @@ type
     procedure IssuesTabOnlyWhenEnabled;
     [Test]
     procedure ResumeReachesSource;
+    [Test]
+    procedure DoubleClickOnButtonResumesOnce;
   end;
 
 implementation
@@ -29,11 +31,13 @@ uses
   System.SysUtils,
   System.DateUtils,
   System.Classes,
+  Vcl.Controls,
   Vcl.Forms,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Welcome.Page.Hosting.Continue,
   Atlas.IDE.Welcome.Page.Hosting.ContinueIssues,
   Atlas.IDE.Welcome.Page.Hosting.ContinueTexts,
+  Atlas.IDE.Welcome.Page.Hosting.Frame,
   Atlas.IDE.Welcome.Page.Contract.Sources,
   Atlas.IDE.Welcome.Page.Contract;
 
@@ -274,6 +278,49 @@ begin
     CheckSynchronize;
     Assert.AreEqual(1, Integer(Length(mFake.Calls)));
     Assert.AreEqual('C:\Repo\Atlas.dproj|#1', mFake.Calls[0]);
+  finally
+    mHost.Free;
+  end;
+end;
+
+procedure TAtlasWelcomeContinueIssuesViewTests.DoubleClickOnButtonResumesOnce;
+var
+  mHost: TForm;
+  mFake: TFakeIssues;
+  mIssues: IAtlasContinueIssuesSource;
+  mFrame: TAtlasWelcomeSectionFrame;
+  mView: TAtlasContinueIssuesView;
+  mBox: TAtlasWelcomeCanvas;
+  mX, mY: Integer;
+begin
+  mFake := TFakeIssues.Create;
+  mIssues := mFake;
+  mFake.FEnabled := True;
+  mFake.FRows := [RowOf('#2', 'Zwei', 'feature/2', TAtlasIssueStateKind.Open, TAtlasContinueTexts.NowUtc)];
+  mHost := TForm.CreateNew(nil);
+  try
+    mFrame := TAtlasWelcomeSectionFrame.Create(mHost);
+    mFrame.Parent := mHost;
+    mView := TAtlasContinueIssuesView.Create(mFrame);
+    mView.Parent := mFrame;
+    mView.SetBounds(0, 0, mFrame.ScaleValue(600), mFrame.ScaleValue(200));
+    mView.Source := mIssues;
+    mView.Fill;
+    mView.LayoutButtons;
+    mBox := mView.Controls[0] as TAtlasWelcomeCanvas;
+    mX := mBox.Width - mFrame.ScaleValue(TAtlasContinueIssuesView.cIndent) - 2;
+    mY := mView.RowTop(0) + mFrame.ScaleValue(TAtlasContinueIssuesView.cButtonHeight) div 2;
+    // Reihenfolge der VCL: Drücken, Loslassen, Drücken mit ssDouble, Loslassen.
+    mBox.OnMouseDown(mBox, mbLeft, [ssLeft], mX, mY);
+    mBox.OnMouseUp(mBox, mbLeft, [], mX, mY);
+    mBox.OnMouseDown(mBox, mbLeft, [ssLeft, ssDouble], mX, mY);
+    mBox.OnMouseUp(mBox, mbLeft, [], mX, mY);
+    CheckSynchronize;
+    Assert.AreEqual(1, Integer(Length(mFake.Calls)), 'Doppelklick setzt einmal fort');
+    mBox.OnMouseDown(mBox, mbLeft, [ssLeft], mX, mY);
+    mBox.OnMouseUp(mBox, mbLeft, [], mX, mY);
+    CheckSynchronize;
+    Assert.AreEqual(2, Integer(Length(mFake.Calls)), 'der nächste Klick gilt wieder');
   finally
     mHost.Free;
   end;

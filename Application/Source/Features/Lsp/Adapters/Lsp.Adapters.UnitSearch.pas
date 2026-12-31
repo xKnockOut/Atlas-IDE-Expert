@@ -20,7 +20,7 @@
 /// TCustomFrame oder TDataModule; ohne bekannte Kette, aber mit .dfm/.fmx ein
 /// Formular. Test: uses DUnitX.TestFramework bzw. TestFramework, oder die Unit
 /// gehört nur zu Testprojekten.
-/// Projekte, Index und Dateien liefert TUnitSearchContextProvider (Shell).</remarks>
+/// Projekte, Index und Dateien liefert der Host über IUnitSearchSource (Lsp.Contract.UnitSearch).</remarks>
 unit Lsp.Adapters.UnitSearch;
 
 interface
@@ -32,47 +32,10 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Semantics.UsesActions,
   Atlas.Common.Semantics.Contract,
-  Atlas.Common.JsonRpc.Contract.Commands;
+  Atlas.Common.JsonRpc.Contract.Commands,
+  Lsp.Contract.UnitSearch;
 
 type
-  /// <summary>Ein Projekt der Gruppe mit seinen Dateien.</summary>
-  TUnitSearchProject = record
-    /// <summary>Name ohne Endung, z. B. Atlas.IDE.Expert.</summary>
-    Name: string;
-    /// <summary>.dproj; '' ohne Projektdatei.</summary>
-    FileName: string;
-    /// <summary>Quelltexte des Projekts (Hauptdatei, DCCReference).</summary>
-    Files: TArray<string>;
-    /// <summary>Hauptprogramm nutzt DUnitX bzw. DUnit.</summary>
-    IsTest: Boolean;
-  end;
-
-  TUnitSearchContext = record
-    Units: TArray<TUnitIndex>;
-    Projects: TArray<TUnitSearchProject>;
-    /// <summary>Vorfahren eines Typs (Klasse) laut Index; nil wenn unbekannt.</summary>
-    AncestorsOf: TFunc<string, TArray<string>>;
-    /// <summary>Gibt es die Datei?</summary>
-    Exists: TFunc<string, Boolean>;
-    /// <summary>Inhalt einer Datei (auch offene Dokumente); '' wenn sie fehlt.</summary>
-    ReadText: TFunc<string, string>;
-    /// <summary>Letzte Änderung; 0 wenn unbekannt.</summary>
-    Modified: TFunc<string, TDateTime>;
-    /// <summary>Git-Zustand der Datei (siehe TUnitSearch.GitState); '' ohne Git oder Repository.</summary>
-    GitState: TFunc<string, string>;
-    /// <summary>uses-Kontext (Declaring, Namespaces) zur URI der Datei, in die „uses aufnehmen“ schreibt.</summary>
-    UsesFor: TFunc<string, TUsesContext>;
-    /// <summary>Datei, die für den Unit-Namen gilt (wie dcc: Projekt vor Suchpfad vor Bibliothek, sonst die zuerst
-    /// gefundene); '' wenn unbekannt. Gleichnamige Units aus Suchpfad und Bibliothek, die dahinter zurückstehen,
-    /// fehlen in der Liste.</summary>
-    UnitFileOf: TFunc<string, string>;
-    /// <summary>Gehört die Datei nur zu Projekten außerhalb der IDE, etwa einem zweiten Checkout, dessen Datei
-    /// geöffnet war? Solche Units fehlen in der Liste; Projects nennt diese Projekte nicht.</summary>
-    Foreign: TFunc<string, Boolean>;
-  end;
-
-  TUnitSearchContextProvider = reference to function(out AContext: TUnitSearchContext): Boolean;
-
   /// <summary>Komponente der Formularskizze in Pixeln des Formulars, absolut.</summary>
   TUnitSketchItem = record
     Name: string;
@@ -106,7 +69,7 @@ type
       Caption: string;
     end;
   private
-    FContextFor: TUnitSearchContextProvider;
+    FSource: IUnitSearchSource;
     /// <summary>Caption je Formulardatei (Großschrift) mit dem Änderungszeitpunkt beim Lesen.</summary>
     FCaptions: TDictionary<string, TCaptionEntry>;
     /// <summary>Caption des Formulars AFormFile, zwischengespeichert nach Änderungszeit; '' ohne Datei oder
@@ -117,8 +80,8 @@ type
   public
     /// <summary>Meldet die Befehle an; Liste und Vorschau lesen nur und laufen nebenläufig.</summary>
     procedure RegisterCommands(const ARegistrar: IServerCommandRegistrar);
-    /// <summary>Suche mit AContextFor (Units, Projekte und Dateizugriff); legt den Caption-Speicher an.</summary>
-    constructor Create(const AContextFor: TUnitSearchContextProvider);
+    /// <summary>Suche mit ASource (Units, Projekte und Dateizugriff); legt den Caption-Speicher an.</summary>
+    constructor Create(const ASource: IUnitSearchSource);
     destructor Destroy; override;
     /// <summary>Art der Unit: form, frame, dm, test oder unit.</summary>
     class function KindOf(const AUnit: TUnitIndex; const AAncestorsOf: TFunc<string, TArray<string>>;
@@ -233,10 +196,10 @@ begin
   ARegistrar.Register(cAddUsesCommand, ExecuteAddUses);
 end;
 
-constructor TUnitSearch.Create(const AContextFor: TUnitSearchContextProvider);
+constructor TUnitSearch.Create(const ASource: IUnitSearchSource);
 begin
   inherited Create;
-  FContextFor := AContextFor;
+  FSource := ASource;
   FCaptions := TDictionary<string, TCaptionEntry>.Create;
 end;
 
@@ -1265,6 +1228,8 @@ procedure AddFileInfo(AResult: TJSONObject; const AContext: TUnitSearchContext; 
 var
   mText, mState: string;
   mModified: TDateTime;
+  mLines: TArray<string>;
+  mInRepo: Boolean;
 begin
   mText := '';
   if Assigned(AContext.ReadText) then
@@ -1283,9 +1248,10 @@ begin
     AResult.AddPair('modified', DateToISO8601(mModified, False));
   end;
   mState := '';
-  if Assigned(AContext.GitState) then
+  if Assigned(AContext.GitStatus) then
   begin
-    mState := AContext.GitState(AFileName);
+    mInRepo := AContext.GitStatus(AFileName, mLines);
+    mState := TUnitSearch.GitState(mLines, mInRepo);
   end;
   AResult.AddPair('git', mState);
 end;
@@ -1476,7 +1442,7 @@ begin
   begin
     TJSONObject(AArguments.Items[0]).TryGetValue<Boolean>('captions', mWithCaptions);
   end;
-  if not FContextFor(mContext) then
+  if not FSource.Read(mContext) then
   begin
     Exit(TJSONNull.Create);
   end;
@@ -1512,7 +1478,7 @@ begin
       mWithUsedBy := True;
     end;
   end;
-  if not FContextFor(mContext) then
+  if not FSource.Read(mContext) then
   begin
     Exit(TJSONNull.Create);
   end;
@@ -1558,7 +1524,7 @@ begin
     Exit(TJSONNull.Create);
   end;
   mUnits := TJsonRead.Strings(TJSONArray(AArguments.Items[1]));
-  if not FContextFor(mContext) or not Assigned(mContext.ReadText) then
+  if not FSource.Read(mContext) or not Assigned(mContext.ReadText) then
   begin
     Exit(TJSONNull.Create);
   end;

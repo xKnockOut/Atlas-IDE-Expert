@@ -312,8 +312,8 @@ begin
     end);
 end;
 
-/// <summary>Nach ausgelöster Sicherung einmal den Hinweis in alle Leisten schreiben; vorher blieb die Leiste mit dem
-/// letzten Pfad stehen und reagierte auf keinen Klick mehr.</summary>
+/// <summary>Nach ausgelöster Sicherung einmal den Hinweis in alle Leisten schreiben; sonst bliebe die Leiste mit
+/// dem letzten Pfad stehen und reagierte auf keinen Klick.</summary>
 procedure TBreadcrumbsState.ShowDisabled;
 begin
   if FDisabled then

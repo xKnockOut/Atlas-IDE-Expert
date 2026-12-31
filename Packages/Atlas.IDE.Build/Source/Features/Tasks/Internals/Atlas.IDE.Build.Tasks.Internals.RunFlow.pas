@@ -5,16 +5,16 @@
 ///   Eine Reihe startet nacheinander oder gleichzeitig; eine Aufgabe, die der
 ///   Starter ablehnt (Refuses, etwa fehlender Kommandozeilen-Compiler), wird
 ///   mit Grund übersprungen. Läuft dieselbe Aufgabe im selben Projekt schon,
-///   startet sie nicht noch einmal.
+///   startet sie nicht noch einmal. Eine Reihe vor dem Build wartet dann auf
+///   das Ende und wertet dessen Ergebnis (#4569); startet die Aufgabe danach
+///   neu (nach dem Speichern), zählt der Neustart.
 /// - Wirft der Starter beim Start, endet der Lauf sofort als nicht gestartet
 ///   (StartFailed mit dem Fehlertext): Er gilt danach nicht als laufend, und
 ///   eine Reihe zählt ihn wie einen Lauf, dessen Prozess nicht startete.
 /// - Ist eine Reihe vor dem Build fertig, entscheidet TAtlasTaskGate über
 ///   Abbruch; bestandene block-Läufe melden Passed (neu bauen).
-/// - Prozess, Thread und Ausgabe übernimmt IAtlasTaskLauncher (Atlas.Core.Tasks.
-///   Contract): in der IDE ein
-///   Thread je Lauf, in den Tests eine Fälschung. Das Ende eines Laufs meldet
-///   der Aufrufer mit Finished im Hauptthread.
+/// - Prozess, Thread und Ausgabe übernimmt IAtlasTaskLauncher (Atlas.IDE.Build.Tasks.Contract): in der IDE ein Thread
+///   je Lauf, in den Tests eine Fälschung. Das Ende eines Laufs meldet der Aufrufer mit Finished im Hauptthread.
 /// - Ausgelöste Läufe (#2299, nach dem Speichern): Läuft dieselbe Aufgabe schon, bricht der Ablauf sie ab und startet
 ///   sie nach dem Ende des abgebrochenen Laufs genau einmal neu (nie gestapelt; mehrere Auslöser davor ergeben einen
 ///   Neustart mit dem letzten). Gehört der laufende Lauf zu einer Reihe (Alle Prüfungen, vor dem Build), bleibt er
@@ -98,6 +98,12 @@ type
     TStart = (Running, AlreadyRunning, Failed);
     {$SCOPEDENUMS OFF}
 
+    /// <summary>Aufgabe einer Reihe, die schon außerhalb der Reihe lief: Die Reihe wartet auf ihr Ende.</summary>
+    TAwaited = record
+      Name: string;
+      Mode: TAtlasTaskBeforeBuild;
+    end;
+
     TBatch = class
     public
       Id: Integer;
@@ -106,7 +112,9 @@ type
       Parallel: Boolean;
       Waiting: TAtlasTaskDefinitions;
       WaitingModes: TArray<TAtlasTaskBeforeBuild>;
+      /// <summary>Läufe, auf die die Reihe wartet: eigene und die in Awaited.</summary>
       Running: Integer;
+      Awaited: TArray<TAwaited>;
       Entries: TArray<TAtlasTaskGateEntry>;
     end;
   private
@@ -142,6 +150,12 @@ type
     procedure LaunchFailed(const AJob: TJob; const ATask: TAtlasTaskDefinition; const AError: string);
     /// <summary>Hängt den Lauf ARun mit der Einstellung AMode an die Einträge der Reihe ABatch an.</summary>
     class procedure AddEntry(ABatch: TBatch; AMode: TAtlasTaskBeforeBuild; const ARun: TAtlasTaskRun); static;
+    /// <summary>Reihe, die auf AName im Projekt AKey wartet, samt der Einstellung AMode; sie wartet danach nicht mehr
+    /// darauf. nil ohne.</summary>
+    function TakeAwaiting(const AKey, AName: string; out AMode: TAtlasTaskBeforeBuild): TBatch;
+    /// <summary>AJob ist mit ARun zu Ende: Reihen, die darauf warten, werten das Ergebnis und laufen weiter; läuft die
+    /// Aufgabe wieder, warten sie auf deren Ende.</summary>
+    procedure AwaitedEnded(const AJob: TJob; const ARun: TAtlasTaskRun);
     /// <summary>Startet die nächsten wartenden Aufgaben der Reihe ABatch.</summary>
     procedure StartNextOf(ABatch: TBatch);
     /// <summary>Die Reihe ABatch ist fertig; vor dem Build entscheidet sie über Sperre und Warnung.</summary>
@@ -375,15 +389,53 @@ begin
   mNote.Run.Error := AError;
   mNote.Run.Trigger := AJob.Trigger;
   Note(mNote);
-  if AJob.Batch = 0 then
-  begin
-    Exit;
-  end;
   // Nach dem Rückruf suchen: Er kann Reihen abgebrochen haben. Die Reihe zählt den Lauf mit (StartNextOf).
   mBatch := FindBatch(AJob.Batch);
   if mBatch <> nil then
   begin
     AddEntry(mBatch, AJob.Mode, mNote.Run);
+  end;
+  // Ein Neustart, auf den eine Reihe wartet, kam nicht zustande.
+  AwaitedEnded(AJob, mNote.Run);
+end;
+
+function TAtlasTaskFlow.TakeAwaiting(const AKey, AName: string; out AMode: TAtlasTaskBeforeBuild): TBatch;
+var
+  mBatch: TBatch;
+  mIndex: Integer;
+begin
+  AMode := TAtlasTaskBeforeBuild.Off;
+  for mBatch in FBatches do
+  begin
+    for mIndex := 0 to High(mBatch.Awaited) do
+    begin
+      if SameText(mBatch.Awaited[mIndex].Name, AName) and SameText(mBatch.Target.Key, AKey) then
+      begin
+        AMode := mBatch.Awaited[mIndex].Mode;
+        Delete(mBatch.Awaited, mIndex, 1);
+        Exit(mBatch);
+      end;
+    end;
+  end;
+  Result := nil;
+end;
+
+procedure TAtlasTaskFlow.AwaitedEnded(const AJob: TJob; const ARun: TAtlasTaskRun);
+var
+  mBatch: TBatch;
+  mMode: TAtlasTaskBeforeBuild;
+begin
+  while not IsRunning(AJob.Key, AJob.Name) do
+  begin
+    // Jedes Mal neu suchen: Eine fertige Reihe ist danach freigegeben.
+    mBatch := TakeAwaiting(AJob.Key, AJob.Name, mMode);
+    if mBatch = nil then
+    begin
+      Exit;
+    end;
+    AddEntry(mBatch, mMode, ARun);
+    Dec(mBatch.Running);
+    StartNextOf(mBatch);
   end;
 end;
 
@@ -472,6 +524,8 @@ var
   mTask: TAtlasTaskDefinition;
   mMode: TAtlasTaskBeforeBuild;
   mNote: TAtlasTaskFlowNote;
+  mStart: TStart;
+  mAwaited: TAwaited;
 begin
   while Length(ABatch.Waiting) > 0 do
   begin
@@ -493,7 +547,16 @@ begin
       Note(mNote);
       Continue;
     end;
-    if Start(ABatch.Target, mTask, ABatch.Id, mMode, not ABatch.PreBuild, '') = TStart.Running then
+    mStart := Start(ABatch.Target, mTask, ABatch.Id, mMode, not ABatch.PreBuild, '');
+    if ABatch.PreBuild and (mStart = TStart.AlreadyRunning) then
+    begin
+      // Vor dem Build zählt auch das Ergebnis des Laufs, der schon unterwegs ist.
+      mAwaited.Name := mTask.Name;
+      mAwaited.Mode := mMode;
+      ABatch.Awaited := ABatch.Awaited + [mAwaited];
+      mStart := TStart.Running;
+    end;
+    if mStart = TStart.Running then
     begin
       Inc(ABatch.Running);
       if not ABatch.Parallel then
@@ -567,17 +630,16 @@ begin
   if mJob.Batch = 0 then
   begin
     StartRestartOf(mJob);
-    Exit;
   end;
   // Nach dem Rückruf neu suchen: Er kann Reihen gestartet oder abgebrochen haben.
   mBatch := FindBatch(mJob.Batch);
-  if mBatch = nil then
+  if mBatch <> nil then
   begin
-    Exit;
+    AddEntry(mBatch, mJob.Mode, ARun);
+    Dec(mBatch.Running);
+    StartNextOf(mBatch);
   end;
-  AddEntry(mBatch, mJob.Mode, ARun);
-  Dec(mBatch.Running);
-  StartNextOf(mBatch);
+  AwaitedEnded(mJob, ARun);
 end;
 
 function TAtlasTaskFlow.CancelAll: Integer;

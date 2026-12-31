@@ -3,8 +3,8 @@
 /// <remarks>
 /// Teile ohne eigenes Fenster, die im Hintergrund beobachten: Einfrier-Wächter (#501), Neuladen extern geänderter
 /// Dateien (#536) mit Prüfung nach dem Speichern (#548), offene Formulare an den Server (#402), uses nachziehen nach
-/// dem Umbenennen einer Unit (#512), Hinweis „Prüfregeln sind aus“ (#1454) und die Dateiwege der schreibenden
-/// MCP-Werkzeuge (#61, #397).</remarks>
+/// dem Umbenennen einer Unit (#512), Hinweis „Prüfregeln sind aus“ (#1454), Hinweis ohne
+/// Kommandozeilen-Compiler (#1822) und ungespeicherte Dateien für schreibende MCP-Werkzeuge (#61).</remarks>
 unit Atlas.IDE.Base.Shell.Composition.Background;
 
 interface
@@ -53,7 +53,6 @@ procedure StartDirtyExport;
 procedure StopDirtyExport;
 /// <summary>Läuft die Ausgabe ungespeicherter Dateien (#61)?</summary>
 function DirtyExportStarted: Boolean;
-/// <summary>Schreibende MCP-Werkzeuge ändern offene Dateien über das Plugin (#397).</summary>
 
 implementation
 

@@ -192,34 +192,6 @@ begin
   end;
 end;
 
-/// <summary>Orte der Antwort auf textDocument/references mit Sicherheit; Einträge ohne Datei fallen weg.</summary>
-function ReferenceLocationsOf(const AResponse: TJSONValue): TArray<TLspLocation>;
-var
-  mItem: TJSONValue;
-  mLocation: TLspLocation;
-begin
-  Result := nil;
-  if not (AResponse is TJSONArray) then
-  begin
-    Exit;
-  end;
-  for mItem in TJSONArray(AResponse) do
-  begin
-    if not (mItem is TJSONObject) then
-    begin
-      Continue;
-    end;
-    mLocation.FileName := TLspSessionJson.UriToPath(TJSONObject(mItem).GetValue<string>('uri', ''));
-    mLocation.Line := TJSONObject(mItem).GetValue<Integer>('range.start.line', 0);
-    mLocation.Character := TJSONObject(mItem).GetValue<Integer>('range.start.character', 0);
-    mLocation.Confidence := TAtlasConfidence.FromJson(mItem);
-    if mLocation.FileName <> '' then
-    begin
-      Result := Result + [mLocation];
-    end;
-  end;
-end;
-
 { TLspSessionRequests }
 
 procedure TLspSessionRequests.Notify(const AMethod: string; AParams: TJSONObject);
@@ -299,7 +271,7 @@ begin
   // Die Suche geht über das ganze Projekt; dafür mehr Zeit als für einen Hover.
   mResponse := FClient.Request('textDocument/references', mParams, FTimeoutMs * 10);
   try
-    Result := ReferenceLocationsOf(mResponse);
+    Result := TLspSessionJson.LocationsOf(mResponse);
   finally
     mResponse.Free;
   end;

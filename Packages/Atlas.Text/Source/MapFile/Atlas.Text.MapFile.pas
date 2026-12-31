@@ -5,6 +5,7 @@
 /// Adressen aus Stacktraces ("AtlasServer.exe+$1A2B3C") in Unit, Routine
 /// und Zeile auf. Ausgewertet werden
 /// - der Kopf mit der Startadresse des Codesegments (z. B. 0001:00401000),
+/// - "Detailed map of segments" (Namen der Units, auch solcher ohne Zeilennummern),
 /// - "Publics by Value" (Routinen nach Adresse),
 /// - "Line numbers for Unit(Datei.pas) segment .text".
 /// Adressen in der Map sind relativ zum Segmentanfang; im Stacktrace stehen
@@ -61,6 +62,8 @@ type
     FEntryPoint: UInt64;
     FSymbols: TList<TSymbol>;
     FLines: TList<TLineEntry>;
+    /// <summary>Namen der Units aus der Segmentliste.</summary>
+    FUnits: TDictionary<string, Boolean>;
     // Zustand nur während Parse.
     FSection: TSection;
     FHeaderDone: Boolean;
@@ -71,8 +74,8 @@ type
     procedure Init;
     /// <summary>Liest den ganzen Map-Text zeilenweise (LF oder CRLF) und schließt mit FinishParse ab.</summary>
     procedure Parse(const AText: string);
-    /// <summary>Wertet eine Zeile nach dem aktuellen Abschnitt aus (Kopf, Publics, Zeilennummern); Leerzeilen und
-    /// Abschnittsköpfe stellen nur den Abschnitt um, Segmente und Übriges bleiben ungelesen.</summary>
+    /// <summary>Wertet eine Zeile nach dem aktuellen Abschnitt aus (Kopf, Segmente, Publics, Zeilennummern);
+    /// Leerzeilen und Abschnittsköpfe stellen nur den Abschnitt um, Übriges bleibt ungelesen.</summary>
     procedure ParseLine(const ALine: string);
     /// <summary>Nach der letzten Zeile: Einsprungpunkt relativ zur Modulbasis umrechnen, Routinen und Zeilen nach
     /// Adresse sortieren und die Listen auf ihre Länge kürzen.</summary>
@@ -91,6 +94,11 @@ type
     /// <summary>Liest aus der ersten Segmentzeile des Kopfs Vorzugsbasis, Codeanfang und Codelänge; weitere Kopfzeilen
     /// werden übergangen.</summary>
     procedure ReadHeader(const AParts: TArray<string>);
+    /// <summary>Merkt den Namen der Unit („M=Vcl.Forms“) aus einer Zeile der Segmentliste.</summary>
+    procedure ReadSegment(const AParts: TArray<string>);
+    /// <summary>Unit der Routine ARoutine: der längste Name aus der Segmentliste, mit dem sie beginnt; sonst der Teil
+    /// vor dem ersten Punkt.</summary>
+    function UnitOf(const ARoutine: string): string;
     /// <summary>Nimmt eine Zeile „0001:Adresse Name“ aus dem Abschnitt Publics als Routine auf; andere Segmente als
     /// Code fallen weg.</summary>
     procedure ReadPublic(const AParts: TArray<string>);
@@ -147,6 +155,8 @@ const
   // Modulbasen sind auf 64 KB ausgerichtet: die unteren 16 Bit gehören zum Abstand des Segments.
   cImageBaseAlignment = $10000;
   cLengthSuffix = 'H';
+  /// <summary>Feld einer Zeile der Segmentliste mit dem Namen der Unit.</summary>
+  cModulePrefix = 'M=';
   cEntryPointText = 'Program entry point at';
   /// <summary>Kopf eines Abschnitts mit Zeilennummern, vom Linker englisch geschrieben.</summary>
   cLineSectionText = 'Line numbers for ';
@@ -291,6 +301,7 @@ procedure TMapFile.Init;
 begin
   FSymbols := TList<TSymbol>.Create;
   FLines := TList<TLineEntry>.Create;
+  FUnits := TDictionary<string, Boolean>.Create;
   FCodeStart := cDefaultCodeOffset;
   FSection := TSection.Header;
   FHeaderDone := False;
@@ -298,6 +309,7 @@ end;
 
 destructor TMapFile.Destroy;
 begin
+  FUnits.Free;
   FLines.Free;
   FSymbols.Free;
   inherited;
@@ -406,12 +418,14 @@ begin
   case FSection of
     TSection.Header:
       ReadHeader(mParts);
+    TSection.Segments:
+      ReadSegment(mParts);
     TSection.Publics:
       ReadPublic(mParts);
     TSection.Lines:
       ReadLineNumbers(mParts);
   else
-    // Segmente und übrige Abschnitte liest die Map-Datei nicht aus.
+    // Übrige Abschnitte liest die Map-Datei nicht aus.
   end;
 end;
 
@@ -528,6 +542,40 @@ begin
   FHeaderDone := True;
 end;
 
+procedure TMapFile.ReadSegment(const AParts: TArray<string>);
+var
+  mPart: string;
+begin
+  // 0001:00000100 00000200 C=CODE S=.text G=(none) M=Vcl.Forms ACBP=A9
+  for mPart in AParts do
+  begin
+    if mPart.StartsWith(cModulePrefix) then
+    begin
+      FUnits.AddOrSetValue(Copy(mPart, Length(cModulePrefix) + 1, MaxInt), True);
+      Break;
+    end;
+  end;
+end;
+
+function TMapFile.UnitOf(const ARoutine: string): string;
+var
+  mIndex: Integer;
+begin
+  Result := '';
+  for mIndex := 1 to Length(ARoutine) do
+  begin
+    if ARoutine[mIndex] = '<' then
+    begin
+      // Punkte in Typargumenten gehören zu anderen Units.
+      Break;
+    end;
+    if (ARoutine[mIndex] = '.') and ((Result = '') or FUnits.ContainsKey(Copy(ARoutine, 1, mIndex - 1))) then
+    begin
+      Result := Copy(ARoutine, 1, mIndex - 1);
+    end;
+  end;
+end;
+
 procedure TMapFile.ReadPublic(const AParts: TArray<string>);
 var
   mSymbol: TSymbol;
@@ -575,7 +623,7 @@ end;
 function TMapFile.Resolve(AModuleOffset: UInt64): TMapLocation;
 var
   mAddress: UInt64;
-  mFound, mSymbol, mDot: Integer;
+  mFound, mSymbol: Integer;
 begin
   Result := Default(TMapLocation);
   if (AModuleOffset < FCodeStart) or (FSymbols.Count = 0) then
@@ -600,11 +648,7 @@ begin
   mSymbol := mFound;
   Result.Found := True;
   Result.Routine := FSymbols[mSymbol].Name;
-  mDot := Pos('.', Result.Routine);
-  if mDot > 0 then
-  begin
-    Result.UnitName := Copy(Result.Routine, 1, mDot - 1);
-  end;
+  Result.UnitName := UnitOf(Result.Routine);
   // Zeile: letzte Zeilenangabe <= Address, nicht vor dem Anfang der Routine. Routinen ohne Zeileninfo
   // (System, Generika, Units ohne Debug-Info) bekämen sonst die Zeile einer Routine davor.
   mFound := LastAtOrBefore(FLines.Count,

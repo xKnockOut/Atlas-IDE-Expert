@@ -25,6 +25,8 @@ type
     [Test]
     procedure RejectsInterfaceMethods;
     [Test]
+    procedure RejectsMethodsOfInheritedInterfaces;
+    [Test]
     procedure RejectsOtherTypes;
     [Test]
     procedure FindsAccessorsAtLine;
@@ -339,6 +341,44 @@ begin
     mLayout.Free;
     mTree.Free;
   end;
+end;
+
+procedure TInlineAccessorTests.RejectsMethodsOfInheritedInterfaces;
+const
+  cText =
+    'unit U;'#10'interface'#10'type'#10 +
+    '  IBase = interface'#10 +
+    '    function GetName: string;'#10 +
+    '  end;'#10 +
+    '  IFoo = interface(IBase)'#10 +
+    '    procedure Lauf;'#10 +
+    '  end;'#10 +
+    '  TBar = class(TInterfacedObject, IFoo)'#10 +
+    '  private'#10 +
+    '    FName: string;'#10 +
+    '    function GetName: string;'#10 +
+    '    procedure Lauf;'#10 +
+    '  public'#10 +
+    '    property Name: string read GetName;'#10 +
+    '  end;'#10 +
+    'implementation'#10#10 +
+    'function TBar.GetName: string;'#10'begin'#10'  Result := FName;'#10'end;'#10#10 +
+    'procedure TBar.Lauf;'#10'begin'#10'end;'#10#10 +
+    'end.'#10;
+begin
+  // #4539: Die Methode verlangt der Vorfahr des Interfaces.
+  Assert.AreEqual('GetName implementiert eine Methode von IFoo.', ReasonFor(cText, 'TBar', 'GetName', True, nil));
+  // Ein Vorfahr außerhalb der Datei ist ohne Index unbekannt; IInterface verlangt nichts.
+  Assert.AreEqual('Ob GetName eine Methode von IFoo implementiert, ist unbekannt.',
+    ReasonFor(ReplaceStr(cText, 'interface(IBase)', 'interface(IFremd)'), 'TBar', 'GetName', True, nil));
+  Assert.AreEqual('Ob GetName eine Methode von IFoo implementiert, ist unbekannt.',
+    ReasonFor(ReplaceStr(ReplaceStr(cText, 'interface(IBase)', 'interface(IFremd)'), 'class(TInterfacedObject, ',
+    'class('), 'TBar', 'GetName', True, nil));
+  Assert.AreEqual('', ReasonFor(ReplaceStr(cText, 'interface(IBase)', 'interface(IInterface)'), 'TBar', 'GetName',
+    True, nil));
+  // Beim Tippen: Ein Interface, das von sich selbst erbt, endet als unbekannt.
+  Assert.AreEqual('Ob GetName eine Methode von IFoo implementiert, ist unbekannt.',
+    ReasonFor(ReplaceStr(cText, 'interface(IBase)', 'interface(IFoo)'), 'TBar', 'GetName', True, nil));
 end;
 
 initialization

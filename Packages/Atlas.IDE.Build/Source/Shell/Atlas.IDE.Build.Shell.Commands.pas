@@ -48,7 +48,7 @@ uses
   Atlas.IDE.Build.Shell.ExeSize,
   Atlas.IDE.Build.Shell.GroupOrder,
   Atlas.IDE.Build.Shell.DcuCheck,
-  Atlas.IDE.Build.Shell.Parts,
+  Atlas.IDE.Build.Shell.BuildParts,
   Atlas.IDE.Build.Tasks.Contract.Runner,
   Atlas.IDE.Build.Shell.Tasks,
   Atlas.IDE.Build.Shell.TaskSaves,
@@ -103,7 +103,7 @@ end;
 
 function RuleGapsVisible: Boolean;
 begin
-  Result := TAtlasBuildShellParts.RuleGapsVisible;
+  Result := TAtlasBuildShellBuildParts.RuleGapsVisible;
 end;
 
 function InternalErrorsVisible: Boolean;
@@ -128,7 +128,7 @@ end;
 
 function MatrixVisible: Boolean;
 begin
-  Result := TAtlasBuildShellParts.MatrixVisible;
+  Result := TAtlasBuildShellBuildParts.MatrixVisible;
 end;
 
 function AffectedVisible: Boolean;
@@ -173,7 +173,7 @@ end;
 
 function TwinVisible: Boolean;
 begin
-  Result := TAtlasBuildShellParts.TwinVisible;
+  Result := TAtlasBuildShellBuildParts.TwinVisible;
 end;
 
 function StartProfilesVisible: Boolean;
@@ -299,15 +299,15 @@ begin
       TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellProjectParts.RunSnapshots), SnapshotsVisible),
     // Alle Konfigurationen und Plattformen bauen (#553): ein Befehl auf Abruf; während des Laufs bricht er ab.
     Command('Atlas.BuildMatrix', TAtlasBuildTextId.MatrixCommand,
-      TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellParts.RunMatrix), MatrixVisible),
+      TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellBuildParts.RunMatrix), MatrixVisible),
     // Alle Kombinationen aller Projekte der Gruppe bauen (#553).
     Command('Atlas.BuildMatrixGroup', TAtlasBuildTextId.MatrixGroupCommand,
-      TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellParts.RunMatrixGroup), MatrixVisible),
+      TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellBuildParts.RunMatrixGroup), MatrixVisible),
     // Bau-Zwilling (#2303): ein Befehl auf Abruf; während des Laufs bricht er ab. Der zweite öffnet nur das Fenster.
     Command('Atlas.BuildTwin', TAtlasBuildTextId.TwinCommand,
-      TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellParts.RunTwin), TwinVisible),
+      TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellBuildParts.RunTwin), TwinVisible),
     Command('Atlas.BuildTwinWindow', TAtlasBuildTextId.TwinWindowCommand,
-      TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellParts.ShowTwin), TwinVisible)];
+      TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellBuildParts.ShowTwin), TwinVisible)];
 end;
 
 function Commands: TArray<TAtlasModuleCommand>;
@@ -339,7 +339,7 @@ begin
       TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellErrorInsight.Show), ErrorInsightVisible),
     // Compilermeldungen ohne passende Atlas-Regel (#3933): ein Befehl auf Abruf, sichtbar, solange der Teil läuft.
     Command('Atlas.RuleGaps', TAtlasBuildTextId.RuleGapsCommand,
-      TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellParts.ShowRuleGaps), RuleGapsVisible),
+      TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellBuildParts.ShowRuleGaps), RuleGapsVisible),
     // Hilfe bei internen Compilerfehlern (#566): ein Befehl auf Abruf, sichtbar nach einem internen Fehler dieser
     // Sitzung.
     Command('Atlas.InternalErrorHelp', TAtlasBuildTextId.InternalErrorCommand,
@@ -561,7 +561,7 @@ procedure FileSaved(AFileName: string);
 begin
   TAtlasBuildShellTaskSaves.FileSaved(AFileName);
   // Kosten einer Änderung im interface (#2636).
-  TAtlasBuildShellParts.FileSaved(AFileName);
+  TAtlasBuildShellBuildParts.FileSaved(AFileName);
 end;
 
 function Info: TAtlasModuleInfo;
@@ -600,7 +600,7 @@ begin
     begin
       TAtlasIdeCompilerSwitches.ThemeChanged;
       TAtlasBuildShellComponents.ThemeChanged;
-      TAtlasBuildShellParts.TwinThemeChanged;
+      TAtlasBuildShellBuildParts.TwinThemeChanged;
     end;
   Result.StartProfiles := StartProfileNames;
   Result.RunStartProfile := RunStartProfile;

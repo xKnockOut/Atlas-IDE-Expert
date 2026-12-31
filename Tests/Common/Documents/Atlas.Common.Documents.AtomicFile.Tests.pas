@@ -118,7 +118,7 @@ end;
 const
   /// <summary>Units, die noch direkt schreiben dürfen (#111), je mit Grund. Alle übrigen schreiben über
   /// TAtomicFile (Server) bzw. TAtlasTextFile/TAtlasDataFile (Plugin).</summary>
-  cDirectWriters: array[0..31] of string = (
+  cDirectWriters: array[0..30] of string = (
     // Sicherungskopie unter neuem Namen neben dem Formular.
     'Atlas.Common.Dfm.BinaryForm.pas',
     // Dateien in einem eben angelegten Fallordner.
@@ -141,15 +141,15 @@ const
     'Atlas.IDE.Base.Settings.Hosting.Transfer.pas',
     // Erzeugter Metrikbericht, jederzeit neu erzeugbar.
     'Atlas.IDE.Base.Core.MetricsReport.pas',
-    // Skript und Bericht im Arbeitsordner eines Laufs.
-    'Atlas.IDE.Build.Shell.InternalActions.pas',
+    // Batchdatei des Neustarts im Temp-Ordner.
+    'Atlas.IDE.Build.InternalErrors.Hosting.Restart.pas',
+    // Neuer Fehlerbericht.
+    'Atlas.IDE.Build.InternalErrors.Providers.Files.pas',
     // Export über den Speichern-Dialog.
     'Atlas.IDE.Debugger.Debug.Hosting.EventLog.pas',
     // Leckverlauf, jederzeit neu erzeugbar.
     'Atlas.IDE.Debugger.Debug.Internals.LeakHistory.pas',
-    // Bestand: Datendateien des Designers; Kandidaten für TAtlasDataFile.
-    'Atlas.IDE.Designer.Forms.Hosting.LabelPairs.pas',
-    'Atlas.IDE.Designer.Forms.Hosting.NearAlign.pas',
+    // Bestand: Datendatei des Designers; Kandidat für TAtlasDataFile.
     'Atlas.IDE.Designer.Forms.Hosting.PropertyPainter.pas',
     // Weiterleitungsseite im Hilfe-Cache.
     'Atlas.IDE.Help.Topics.Adapters.Pages.pas',

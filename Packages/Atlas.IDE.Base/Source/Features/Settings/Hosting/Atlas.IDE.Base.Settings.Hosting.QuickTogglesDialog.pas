@@ -47,6 +47,8 @@ type
     /// <summary>-1: Überschrift einer Seite; sonst Index in den Schaltern.</summary>
     Item: Integer;
     Text: string;
+    /// <summary>Überschrift: Schlüssel der Seite (Text ist übersetzt).</summary>
+    Page: string;
     /// <summary>Überschrift: Zahl der Schalter der Seite.</summary>
     Count: Integer;
   end;
@@ -151,16 +153,20 @@ type
     procedure SetItems(const AItems: TArray<TAtlasQuickToggleItem>; AAllOff: Boolean);
     /// <summary>Zeigt das Fenster mit der linken unteren Ecke an AAnchor (Bildschirm).</summary>
     procedure ShowAbove(const AAnchor: TPoint);
-    /// <summary>Zum Testen: Zeile ARow anklicken (Überschriften klappen ein und aus).</summary>
+    /// <summary>Zeile ARow anklicken; Überschriften klappen ein und aus (für Tests).</summary>
+    [TestSeam]
     procedure ClickRow(ARow: Integer);
-    /// <summary>Zum Testen: Symbol „Einstellung öffnen“ der Zeile ARow anklicken.</summary>
+    /// <summary>Symbol „Einstellung öffnen“ der Zeile ARow anklicken (für Tests).</summary>
+    [TestSeam]
     procedure ClickOpen(ARow: Integer);
     /// <summary>Zeilen samt Überschriften (Tests).</summary>
     [TestSeam]
     property Rows: TAtlasQuickToggleRows read FRows;
-    /// <summary>Knopf, der alles ausschaltet.</summary>
+    /// <summary>Knopf, der alles ausschaltet (für Tests).</summary>
+    [TestSeam]
     property AllButton: TButton read FAllButton;
-    /// <summary>Hervorgehobene Zeile.</summary>
+    /// <summary>Hervorgehobene Zeile (für Tests).</summary>
+    [TestSeam]
     property HotRow: Integer read FHot;
     /// <summary>Schalter umschalten; bei Projektwerten erst nach dem Schließen.</summary>
     property OnToggle: TProc<TAtlasQuickToggleItem> read FEvents.Toggle write FEvents.Toggle;
@@ -278,6 +284,7 @@ var
 begin
   mRow := Default(TAtlasQuickToggleRow);
   mRow.Item := -1;
+  mRow.Page := APage;
   mRow.Text := TAtlasSettingsPageNames.Caption(APage, TAtlasStrings.Language = TAtlasLanguage.English);
   FRows := FRows + [mRow];
 end;
@@ -347,7 +354,7 @@ begin
   Result := -1;
   for mIndex := 0 to High(FRows) do
   begin
-    if (FRows[mIndex].Item < 0) and SameText(FRows[mIndex].Text, APage) then
+    if (FRows[mIndex].Item < 0) and SameText(FRows[mIndex].Page, APage) then
     begin
       Result := mIndex;
     end;
@@ -595,7 +602,7 @@ begin
   HotBackground(AIndex, ARow);
   Canvas.Font.Style := [fsBold];
   Canvas.Font.Color := ToColor(Colors.Muted);
-  if TAtlasQuickToggleRows.IsCollapsed(mRow.Text) then
+  if TAtlasQuickToggleRows.IsCollapsed(mRow.Page) then
   begin
     mText := #$25B8' ' + mRow.Text + ' (' + IntToStr(mRow.Count) + ')';
   end
@@ -981,7 +988,7 @@ begin
   // Überschrift: Gruppe ein- bzw. ausklappen.
   if not FRows.IsToggle(ARow) then
   begin
-    ToggleGroup(FRows.Text(ARow));
+    ToggleGroup(FRows.Row(ARow).Page);
     Exit;
   end;
   mItem := FRows.ToggleOf(ARow);

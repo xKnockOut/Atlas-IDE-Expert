@@ -11,12 +11,10 @@ uses
   Atlas.Common.Semantics.DocumentCommands,
   Atlas.Common.Semantics.Impact,
   Atlas.Common.Semantics.References,
+  Lsp.Contract,
   Lsp.Internals.CoveredBy;
 
 type
-  /// <summary>Wartet, bis die Prüfung der offenen Datei fertig ist (begrenzt, mit Abbruch der Anfrage).</summary>
-  TLspAwaitBackground = reference to procedure(const ACancellation: IJsonRpcCancellationToken);
-
   /// <summary>Worin Tests gesucht werden.</summary>
   TLspTestScope = record
     /// <summary>Projektdateien aller Projekte.</summary>

@@ -3,7 +3,7 @@
 /// Abschnitt „Willkommensseite“ im Optionsdialog, IDE-Teil des Moduls Willkommensseite (#1456). Den Anbieter
 /// (Atlas.IDE.Welcome.Adapters.SettingsSection) meldet die Composition an; er holt hier je Optionsseite einen Inhalt
 /// mit den Haken dazu:
-/// - „Zählung zurücksetzen“ leert die Befehlsnutzung von Base (TAtlasIdeCommandUsage, meldet das selbst an alle
+/// - „Zählung zurücksetzen“ leert die Befehlsnutzung von Base (IAtlasCommandUsage, meldet das selbst an alle
 ///   Hörer),
 /// - „Gesperrte Tipps wieder zeigen“ hebt die Sperren von „Atlas entdecken“ (#757) auf und speichert sie sofort (Haken
 ///   der Composition).
@@ -36,7 +36,7 @@ uses
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.Plugin.Settings.Catalog,
   Atlas.IDE.Base.Foundation.WelcomeTiles,
-  Atlas.IDE.Base.Commands.Hosting.Usage,
+  Atlas.IDE.Base.Core.Modules.BaseServices,
   Atlas.IDE.Welcome.Shell.OwnTileEditing,
   Atlas.Plugin.OwnTiles.Contract;
 
@@ -117,7 +117,7 @@ begin
       TAtlasGuard.Run(TAtlasFeature.Settings,
         procedure
         begin
-          TAtlasIdeCommandUsage.ResetCounts;
+          TAtlasBaseServices.CommandUsage.ResetCounts;
         end);
     end;
   Result.Hooks.OnUnblockTips :=

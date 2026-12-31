@@ -129,12 +129,47 @@ begin
   end;
 end;
 
+/// <summary>"Cfg_1" aus "Cfg_1_Win64"; AName ohne Plattform unverändert.</summary>
+function LevelKey(const AName: string): string;
+var
+  mPlatform: Integer;
+begin
+  Result := AName;
+  mPlatform := PosEx('_', AName, 5);
+  if mPlatform > 0 then
+  begin
+    Result := Copy(AName, 1, mPlatform - 1);
+  end;
+end;
+
+/// <summary>Trägt zu jedem Schlüssel Cfg_n (Großschreibung) den Namen seiner Konfiguration ein:
+/// &lt;BuildConfiguration Include="Release"&gt;&lt;Key&gt;Cfg_1&lt;/Key&gt;.</summary>
+procedure CollectConfigNames(AElement: TXmlElement; ANames: TDictionary<string, string>);
+var
+  mIndex: Integer;
+  mKey: TXmlElement;
+begin
+  if AElement.Name = 'BuildConfiguration' then
+  begin
+    mKey := AElement.Find('Key');
+    if mKey <> nil then
+    begin
+      ANames.AddOrSetValue(UpperCase(Trim(mKey.Text)), Trim(AElement.Attribute('Include')));
+    end;
+  end;
+  for mIndex := 0 to AElement.ChildCount - 1 do
+  begin
+    CollectConfigNames(AElement[mIndex], ANames);
+  end;
+end;
+
 /// <summary>Ebene einer PropertyGroup aus ihrer Bedingung, z. B. "'$(Cfg_1_Win64)'!=''" →
-/// "Konfiguration Debug, Plattform Win64"; ohne Ebene "Projekt".</summary>
-function LevelOf(const ACondition, AConfig: string): string;
+/// "Konfiguration Debug, Plattform Win64"; ohne Ebene "Projekt". AConfigNames nennt zu Cfg_n (Großschreibung) die
+/// Konfiguration; fehlt der Eintrag, gilt die ausgewertete AConfig.</summary>
+function LevelOf(const ACondition, AConfig: string; AConfigNames: TDictionary<string, string>): string;
 var
   mStart, mStop: Integer;
-  mName, mPlatform: string;
+  mName, mPlatform, mConfig: string;
 begin
   Result := cTexts[TDprojReaderText.Project].Text;
   mStart := Pos('$(Base', ACondition);
@@ -164,9 +199,13 @@ begin
   if StartsText('Cfg_', mName) then
   begin
     Result := cTexts[TDprojReaderText.Configuration].Text;
-    if AConfig <> '' then
+    if not AConfigNames.TryGetValue(UpperCase(LevelKey(mName)), mConfig) then
     begin
-      Result := Result + ' ' + AConfig;
+      mConfig := AConfig;
+    end;
+    if mConfig <> '' then
+    begin
+      Result := Result + ' ' + mConfig;
     end;
   end;
   if mPlatform <> '' then
@@ -214,6 +253,8 @@ type
     Origins: TList<TPair<string, string>>;
     /// <summary>Ebene der letzten Zuweisung je Eigenschaft (#525), Schlüssel in Großschreibung.</summary>
     PropertyOrigins: TDictionary<string, TPair<string, string>>;
+    /// <summary>Name der Konfiguration je Schlüssel Cfg_n (Großschreibung).</summary>
+    ConfigNames: TDictionary<string, string>;
   end;
 
 procedure PresetProperties(const AState: TDprojState; const AFileName: string);
@@ -246,7 +287,7 @@ end;
 procedure ReadProperty(const AState: TDprojState; AGroup, AItem: TXmlElement);
 var
   mBefore: TArray<string>;
-  mDefine: string;
+  mDefine, mLevel: string;
   mIsDefine: Boolean;
 begin
   // Vorgegebene Konfiguration und Plattform haben Vorrang vor den Vorgaben der Datei.
@@ -263,8 +304,8 @@ begin
     mBefore := Defines(AState);
   end;
   AState.Properties.SetValue(AItem.Name, AState.Properties.Expand(Trim(AItem.Text)));
-  AState.PropertyOrigins.AddOrSetValue(UpperCase(AItem.Name), TPair<string, string>.Create(AItem.Name,
-    LevelOf(AGroup.Attribute('Condition'), AState.Properties.Get('Config'))));
+  mLevel := LevelOf(AGroup.Attribute('Condition'), AState.Properties.Get('Config'), AState.ConfigNames);
+  AState.PropertyOrigins.AddOrSetValue(UpperCase(AItem.Name), TPair<string, string>.Create(AItem.Name, mLevel));
   if not mIsDefine then
   begin
     Exit;
@@ -273,8 +314,7 @@ begin
   begin
     if IndexStr(mDefine, mBefore) < 0 then
     begin
-      AState.Origins.Add(TPair<string, string>.Create(mDefine,
-        LevelOf(AGroup.Attribute('Condition'), AState.Properties.Get('Config'))));
+      AState.Origins.Add(TPair<string, string>.Create(mDefine, mLevel));
     end;
   end;
 end;
@@ -393,15 +433,18 @@ begin
   mState.Packages := TList<TProjectUnit>.Create;
   mState.Origins := TList<TPair<string, string>>.Create;
   mState.PropertyOrigins := TDictionary<string, TPair<string, string>>.Create;
+  mState.ConfigNames := TDictionary<string, string>.Create;
   try
     if mRoot.Name <> 'Project' then
     begin
       raise EProjectError.CreateFmt(cTexts[TDprojReaderText.RootElementProjectExpected].Text, [AFileName]);
     end;
     PresetProperties(mState, AFileName);
+    CollectConfigNames(mRoot, mState.ConfigNames);
     ReadGroups(mState, mRoot);
     Result := ProjectInfo(mState, AFileName, mRoot);
   finally
+    mState.ConfigNames.Free;
     mState.PropertyOrigins.Free;
     mState.Origins.Free;
     mState.Packages.Free;

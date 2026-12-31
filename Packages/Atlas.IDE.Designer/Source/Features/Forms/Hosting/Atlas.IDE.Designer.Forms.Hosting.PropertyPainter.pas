@@ -24,6 +24,7 @@ uses
   System.TypInfo,
   Atlas.IDE.Designer.Forms.Contract.PropertyPainter,
   Atlas.ToolsApi.Keys.Hook,
+  Atlas.IDE.Designer.Forms.Hosting.PaintUndo,
   Atlas.IDE.Designer.Forms.Hosting.Tool;
 
 type
@@ -42,18 +43,6 @@ type
     procedure HandleKey(AKey: Word; AShift: TShiftState); override;
   end;
 
-  /// <summary>Ein Wert vor dem Übertragen, für „Übertragen rückgängig“.</summary>
-  TAtlasPaintOld = record
-    Component: string;
-    Path: string;
-    Kind: TTypeKind;
-    Ordinal: Int64;
-    Float: Extended;
-    Text: string;
-    Method: TMethod;
-    Reference: TObject;
-  end;
-
   TAtlasIdePropertyPainter = class(TAtlasIdeDesignerTool)
   private
     FSourceFile: string;
@@ -61,7 +50,7 @@ type
     FSourceProperties: TArray<TAtlasPaintProperty>;
     FChosen: TArray<string>;
     FUndoFile: string;
-    FUndo: TArray<TAtlasPaintOld>;
+    FUndo: TAtlasPaintUndo;
     /// <summary>Nimmt die Eigenschaften der markierten Komponente auf.</summary>
     procedure PickUp;
     /// <summary>Überträgt die aufgenommenen Eigenschaften auf die Auswahl.</summary>
@@ -71,6 +60,7 @@ type
   public
     /// <summary>AOnMessage: Zeile in der Meldungsansicht.</summary>
     constructor Create(const AOnMessage: TProc<string>);
+    destructor Destroy; override;
     /// <summary>Meldet die Tasten an (AWanted), wenn eingestellt, sonst ab.</summary>
     procedure UpdateKeys(AWanted: Boolean);
     /// <summary>Führt den Befehl ACommand aus.</summary>
@@ -86,6 +76,7 @@ implementation
 uses
   System.IOUtils,
   ToolsAPI,
+  Atlas.IDE.Designer.Forms.Contract,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Settings.Layers,
   Atlas.IDE.Designer.Forms.Hosting.Settings,
@@ -93,6 +84,7 @@ uses
   Atlas.IDE.Designer.Forms.Hosting.PaintDialog,
   Atlas.IDE.Designer.Forms.Hosting.Access,
   Atlas.IDE.Designer.Forms.Hosting.KeptForm,
+  Atlas.IDE.Designer.Forms.Hosting.Surface,
   Atlas.IDE.Designer.Forms.Hosting.ToolLogic,
   Atlas.Text.AppData,
   Atlas.Text.PathKeys;
@@ -189,97 +181,6 @@ begin
   Collect(AComponent, '', AOnlySet, 0, Result);
 end;
 
-/// <summary>Objekt und Eigenschaft hinter APath (Font.Style: Font und Style); False ohne.</summary>
-function Resolve(AInstance: TObject; const APath: string; out AObject: TObject; out AProp: PPropInfo): Boolean;
-var
-  mParts: TArray<string>;
-  mIndex: Integer;
-  mProp: PPropInfo;
-begin
-  AObject := AInstance;
-  AProp := nil;
-  mParts := APath.Split(['.']);
-  for mIndex := 0 to High(mParts) - 1 do
-  begin
-    mProp := GetPropInfo(AObject, mParts[mIndex]);
-    if (mProp = nil) or (mProp.PropType^.Kind <> tkClass) then
-    begin
-      Exit(False);
-    end;
-    AObject := GetObjectProp(AObject, mProp);
-    if AObject = nil then
-    begin
-      Exit(False);
-    end;
-  end;
-  AProp := GetPropInfo(AObject, mParts[High(mParts)]);
-  Result := (AProp <> nil) and (AProp.SetProc <> nil);
-end;
-
-function ReadValue(AObject: TObject; AProp: PPropInfo): TAtlasPaintOld;
-begin
-  Result := Default(TAtlasPaintOld);
-  Result.Kind := AProp.PropType^.Kind;
-  case Result.Kind of
-    tkInteger, tkChar, tkWChar, tkEnumeration, tkSet:
-      Result.Ordinal := GetOrdProp(AObject, AProp);
-    tkInt64:
-      Result.Ordinal := GetInt64Prop(AObject, AProp);
-    tkFloat:
-      Result.Float := GetFloatProp(AObject, AProp);
-    tkString, tkLString, tkWString, tkUString:
-      Result.Text := GetStrProp(AObject, AProp);
-    tkMethod:
-      Result.Method := GetMethodProp(AObject, AProp);
-    tkClass:
-      begin
-        Result.Reference := GetObjectProp(AObject, AProp);
-        if Result.Reference is TStrings then
-        begin
-          // Den Inhalt merken: Das Objekt selbst gehört dem Ziel und bleibt.
-          Result.Text := TStrings(Result.Reference).Text;
-          Result.Reference := nil;
-        end;
-      end;
-  else
-    // Übrige Arten (Variant, Record, Interface …) malt der Pinsel nicht; nichts zu merken.
-    Exit;
-  end;
-end;
-
-procedure WriteValue(AObject: TObject; AProp: PPropInfo; const AValue: TAtlasPaintOld);
-var
-  mTarget: TObject;
-begin
-  case AValue.Kind of
-    tkInteger, tkChar, tkWChar, tkEnumeration, tkSet:
-      SetOrdProp(AObject, AProp, AValue.Ordinal);
-    tkInt64:
-      SetInt64Prop(AObject, AProp, AValue.Ordinal);
-    tkFloat:
-      SetFloatProp(AObject, AProp, AValue.Float);
-    tkString, tkLString, tkWString, tkUString:
-      SetStrProp(AObject, AProp, AValue.Text);
-    tkMethod:
-      SetMethodProp(AObject, AProp, AValue.Method);
-    tkClass:
-      begin
-        mTarget := GetObjectProp(AObject, AProp);
-        if mTarget is TStrings then
-        begin
-          TStrings(mTarget).Text := AValue.Text;
-        end
-        else
-        begin
-          SetObjectProp(AObject, AProp, AValue.Reference);
-        end;
-      end;
-  else
-    // Übrige Arten hat ReadValue nicht gemerkt; nichts zurückzuschreiben.
-    Exit;
-  end;
-end;
-
 function MemoryPath: string;
 begin
   Result := '';
@@ -360,9 +261,16 @@ var
   mKeys: TAtlasPaintKeys;
 begin
   inherited Create(AOnMessage);
+  FUndo := TAtlasPaintUndo.Create(nil);
   mKeys := TAtlasPaintKeys.Create(cKeyPriority);
   mKeys.FOwner := Self;
   OwnKeys(mKeys);
+end;
+
+destructor TAtlasIdePropertyPainter.Destroy;
+begin
+  FUndo.Free;
+  inherited Destroy;
 end;
 
 procedure TAtlasIdePropertyPainter.PickUp;
@@ -372,6 +280,7 @@ var
   mSelected: TArray<TComponent>;
   mSettings: TAtlasDesignerValues;
   mMemory: IAtlasPaintMemory;
+  mProperties: TArray<TAtlasPaintProperty>;
   mRows: TArray<TAtlasPaintRow>;
   mChecked: TArray<Boolean>;
   mRemembered: TArray<string>;
@@ -391,8 +300,8 @@ begin
   end;
   mKept := TAtlasDesignerKept.Take(mEditor, mRoot);
   mKept.Add(mSelected);
-  FSourceProperties := PropertiesOf(mSelected[0], True);
-  mRows := TAtlasToolLogic.PropertyPainter.Rows(FSourceProperties);
+  mProperties := PropertiesOf(mSelected[0], True);
+  mRows := TAtlasToolLogic.PropertyPainter.Rows(mProperties);
   mMemory := LoadMemory;
   try
     mHas := mSettings.DesignerPropertyPainterRememberPerClass and mMemory.TryGet(mSelected[0].ClassName, mRemembered);
@@ -407,6 +316,8 @@ begin
       Say(TAtlasDesignerKept.LostText);
       Exit;
     end;
+    // Erst nach OK und gemeinsam: Nach einem Abbruch gilt die vorige Aufnahme ganz weiter.
+    FSourceProperties := mProperties;
     FChosen := TAtlasToolLogic.PropertyPainter.Chosen(mRows, mChecked);
     FSourceFile := mEditor.FileName;
     FSourceName := mSelected[0].Name;
@@ -432,29 +343,20 @@ end;
 procedure TAtlasIdePropertyPainter.Undo;
 var
   mEditor: IOTAFormEditor;
-  mRoot, mComponent: TComponent;
-  mIndex: Integer;
-  mObject: TObject;
-  mProp: PPropInfo;
+  mRoot: TComponent;
+  mSurface: IAtlasDesignSurface;
 begin
   if not CanUndo or not TAtlasDesignerAccess.Current(mEditor, mRoot) then
   begin
     Exit;
   end;
-  // Rückwärts: Bei mehrfach gesetzten Pfaden gilt am Ende der älteste Wert.
-  for mIndex := High(FUndo) downto 0 do
+  mSurface := TAtlasIdeDesignSurfaces.Make(TAtlasDesignerAccess.DesignerOf(mEditor), mEditor);
+  if mSurface = nil then
   begin
-    mComponent := mRoot.FindComponent(FUndo[mIndex].Component);
-    if (mComponent <> nil) and Resolve(mComponent, FUndo[mIndex].Path, mObject, mProp) then
-    begin
-      WriteValue(mObject, mProp, FUndo[mIndex]);
-    end;
+    Exit;
   end;
-  FUndo := nil;
-  if TAtlasDesignerAccess.DesignerOf(mEditor) <> nil then
-  begin
-    TAtlasDesignerAccess.DesignerOf(mEditor).Modified;
-  end;
+  FUndo.Restore(mSurface);
+  mSurface.Modified;
   Say(TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerPaintUndone));
 end;
 
@@ -479,25 +381,24 @@ begin
   end;
 end;
 
-/// <summary>APaths von ASource auf ATarget übertragen; die alten Werte an AUndo anhängen.</summary>
-procedure Transfer(ASource, ATarget: TComponent; const APaths: TArray<string>; var AUndo: TArray<TAtlasPaintOld>);
+/// <summary>APaths von ASource auf ATarget übertragen; die alten Werte in AUndo merken.</summary>
+procedure Transfer(ASource, ATarget: TComponent; const APaths: TArray<string>; AUndo: TAtlasPaintUndo);
 var
+  mSurface: IAtlasDesignSurface;
   mPath: string;
   mFrom, mTo: TObject;
   mFromProp, mToProp: PPropInfo;
-  mOld: TAtlasPaintOld;
 begin
+  mSurface := TAtlasIdeDesignSurfaces.Active;
   for mPath in APaths do
   begin
-    if not Resolve(ASource, mPath, mFrom, mFromProp) or not Resolve(ATarget, mPath, mTo, mToProp) then
+    if not TAtlasPaintValue.Resolve(ASource, mPath, mFrom, mFromProp) or
+      not TAtlasPaintValue.Resolve(ATarget, mPath, mTo, mToProp) then
     begin
       Continue;
     end;
-    mOld := ReadValue(mTo, mToProp);
-    mOld.Component := ATarget.Name;
-    mOld.Path := mPath;
-    AUndo := AUndo + [mOld];
-    WriteValue(mTo, mToProp, ReadValue(mFrom, mFromProp));
+    AUndo.Keep(mSurface, ATarget, mPath);
+    TAtlasPaintValue.Read(mFrom, mFromProp).Write(mTo, mToProp);
   end;
 end;
 
@@ -520,7 +421,7 @@ begin
     Say(TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerPaintNothing));
     Exit;
   end;
-  FUndo := nil;
+  FUndo.Clear;
   FUndoFile := mEditor.FileName;
   mCount := 0;
   for mTarget in TAtlasDesignerAccess.Selection(mEditor, mRoot) do
@@ -549,7 +450,7 @@ end;
 
 function TAtlasIdePropertyPainter.CanUndo: Boolean;
 begin
-  Result := (Length(FUndo) > 0) and SameForm(FUndoFile);
+  Result := (FUndo.Count > 0) and SameForm(FUndoFile);
 end;
 
 end.

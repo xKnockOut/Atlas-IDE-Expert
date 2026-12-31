@@ -52,6 +52,9 @@ type
     /// ersten mit genug Parametern.</summary>
     [Test]
     procedure ParameterNamesFollowResolvedOverload;
+    /// <summary>Kommas in Typargumenten und in Rümpfen anonymer Methoden trennen keine Argumente (#4581).</summary>
+    [Test]
+    procedure TypeArgumentsAndAnonymousMethodsAreOneArgument;
   end;
 
 implementation
@@ -511,6 +514,36 @@ begin
     Assert.AreEqual('12:26 aModus:|12:35 Kopien:|12:38 Titel:|12:42 Datei:|12:51 Still:|',
       Describe(TLspInlayHints.ParameterNames(TInlayHintSource.Create(FResolver, FIndex, mTree, cUnitBericht,
         cBerichtFile, ReadFile), WholeFile)));
+  finally
+    mTree.Free;
+  end;
+end;
+
+procedure TLspInlayHintsTests.TypeArgumentsAndAnonymousMethodsAreOneArgument;
+const
+  cFile = 'C:\P\Typen.pas';
+  cText =
+    'unit Typen;'#10 +
+    'interface'#10 +
+    'procedure Nimm(Quelle: TObject; Anzahl: Integer);'#10 +
+    'implementation'#10 +
+    'procedure Arbeite;'#10 +
+    'begin'#10 +
+    '  Nimm(TDictionary<string, TArray<Integer>>.Create, 2);'#10 +            // 6
+    '  Nimm(procedure var A, B: Integer; begin F(A, B); end, 3);'#10 +        // 7
+    '  Nimm(A < B, C > 4);'#10 +                                              // 8
+    'end;'#10 +
+    'end.';
+var
+  mTree: TSyntaxTree;
+begin
+  FIndex.AddUnit(TIndexExtractor.ExtractText(cText, cFile, nil));
+  mTree := TPascalParser.Parse(cText);
+  try
+    // Zeile 8 sind zwei Vergleiche, keine Typargumente.
+    Assert.AreEqual('6:7 Quelle:|6:52 Anzahl:|7:7 Quelle:|7:56 Anzahl:|8:7 Quelle:|8:14 Anzahl:|',
+      Describe(TLspInlayHints.ParameterNames(TInlayHintSource.Create(FResolver, FIndex, mTree, cText, cFile,
+        ReadFile), WholeFile)));
   finally
     mTree.Free;
   end;

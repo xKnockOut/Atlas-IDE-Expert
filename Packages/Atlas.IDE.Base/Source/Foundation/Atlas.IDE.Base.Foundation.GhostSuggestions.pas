@@ -1,10 +1,10 @@
 ﻿/// <summary>Vertrag für Anbieter von Schattentext-Vorschlägen nach Enter (#1890).</summary>
 /// <remarks>
-/// Base zeigt den Vorschlag (eine Zeile grauer Text an der Schreibmarke, Tab, Strg+→, Esc, Feld im Statusfeld) in
-/// Atlas.IDE.Editor.Typing.Hosting.Ghost; woher er kommt, entscheidet der Anbieter. Erster Anbieter sind die gelernten
-/// Vorschläge aus dem Projekt; ein späterer (etwa ein KI-Anbieter) meldet sich bei TAtlasGhostProviders
+/// Das Modul Editor zeigt den Vorschlag (eine Zeile grauer Text an der Schreibmarke, Tab, Strg+→, Esc, Feld im
+/// Statusfeld) in Atlas.IDE.Editor.Typing.Hosting.Ghost; woher er kommt, entscheidet der Anbieter. Erster Anbieter sind
+/// die gelernten Vorschläge aus dem Projekt; ein späterer (etwa ein KI-Anbieter) meldet sich bei TAtlasGhostProviders
 /// (Atlas.IDE.Base.Core.GhostSuggestions) mit Add an und beim Stoppen mit Remove ab.
-/// - Nach der Tipp-Pause fragt Base die Anbieter in der Reihenfolge der
+/// - Nach der Tipp-Pause fragt das Modul Editor die Anbieter in der Reihenfolge der
 ///   Anmeldung: Prepare im Hauptthread (Puffer an den Server o. Ä.), dann die
 ///   gelieferte Arbeit im Hintergrund; der erste Vorschlag gewinnt.
 /// - Accepted und Rejected kommen im Hauptthread, wenn der Block ganz

@@ -1072,15 +1072,20 @@ end;
 procedure TLspWorkspaceCheck.TWorker.Process(const AEntry: TEntry);
 var
   mUri, mText: string;
-  mStamp: Int64;
+  mStamp, mReadStamp: Int64;
   mItems: TJSONArray;
 begin
-  if not Prepare(AEntry, mUri, mStamp, mText) then
-  begin
-    Settle(AEntry);
-    Exit;
-  end;
+  mUri := TDocumentUris.FromPath(AEntry.FileName);
+  // Ohne gelesenen Text gilt kein Stempel: Der nächste Lauf versucht die Datei wieder.
+  mReadStamp := 0;
   try
+    // Auch das Lesen kann scheitern (gesperrte Datei): Diese Datei überspringen, die übrigen weiter prüfen.
+    if not Prepare(AEntry, mUri, mStamp, mText) then
+    begin
+      Settle(AEntry);
+      Exit;
+    end;
+    mReadStamp := mStamp;
     if Assigned(FOwner.FHooks.BeforeFile) then
     begin
       FOwner.FHooks.BeforeFile();
@@ -1089,7 +1094,7 @@ begin
   except
     on E: Exception do
     begin
-      Fail(AEntry, mUri, mStamp, E);
+      Fail(AEntry, mUri, mReadStamp, E);
       Exit;
     end;
   end;

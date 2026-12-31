@@ -113,6 +113,14 @@ type
   TAtlasGateCoChangeReport = reference to procedure(const AProject: TAtlasCompileProject;
     const AAnswer: TAtlasGateCoChangeAnswer);
 
+  /// <summary>Frage nach fehlenden Begleitänderungen an den laufenden Server.</summary>
+  IAtlasCoChangeServer = interface
+    ['{80F17CDE-16D1-4BF4-950D-A57107EA5DC3}']
+    /// <summary>Fragt nach dem Projekt AProjectFile, höchstens ATimeoutMs lang; False ohne Sitzung, bei Zeitlimit,
+    /// Fehler oder unlesbarer Antwort.</summary>
+    function Query(const AProjectFile: string; ATimeoutMs: Integer; out AAnswer: TAtlasGateCoChangeAnswer): Boolean;
+  end;
+
 implementation
 
 end.

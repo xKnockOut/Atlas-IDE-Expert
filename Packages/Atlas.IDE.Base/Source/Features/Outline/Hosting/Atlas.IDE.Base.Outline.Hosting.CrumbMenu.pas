@@ -155,8 +155,6 @@ begin
   Result := nil;
 end;
 
-{ TCrumbMenuState }
-
 { TAtlasCrumbMenuFile }
 
 class function TAtlasCrumbMenuFile.Create(const AFileName: string; const ANodes: TAtlasOutlineNodes;

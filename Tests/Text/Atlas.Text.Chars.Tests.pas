@@ -45,6 +45,12 @@ type
     procedure CharAtFirstAndLast;
     [Test]
     procedure RunEndReachesTheEnd;
+    /// <summary>Anfang und Ende mehrzeiliger Strings: Zahl der Hochkommas, Rest der Zeile, Einrückung.</summary>
+    [Test]
+    procedure MultiLineStringBounds;
+    /// <summary>Strg+Rücktaste liefert unter Windows #127: kein Zeichen für ein Suchfeld.</summary>
+    [Test]
+    procedure TypedCharIsNoControlChar;
   end;
 
 implementation
@@ -53,6 +59,16 @@ uses
   Atlas.Text.Chars;
 
 { TTextCharsTests }
+
+procedure TTextCharsTests.TypedCharIsNoControlChar;
+begin
+  Assert.IsTrue(TTextChars.IsTyped(' '));
+  Assert.IsTrue(TTextChars.IsTyped('~'));
+  Assert.IsTrue(TTextChars.IsTyped('ä'));
+  Assert.IsFalse(TTextChars.IsTyped(#8));
+  Assert.IsFalse(TTextChars.IsTyped(#31));
+  Assert.IsFalse(TTextChars.IsTyped(#127));
+end;
 
 procedure TTextCharsTests.IdentCharUnicode;
 begin
@@ -209,6 +225,19 @@ end;
 procedure TTextCharsTests.RunEndReachesTheEnd;
 begin
   Assert.AreEqual(4, TTextChars.RunEnd('a  ', 2, [' ']));
+end;
+
+procedure TTextCharsTests.MultiLineStringBounds;
+begin
+  Assert.AreEqual(3, TTextChars.MultiLineQuotes('S := '''''''#13#10'x', 6));
+  Assert.AreEqual(5, TTextChars.MultiLineQuotes(''''''''''' '#9, 1));
+  Assert.AreEqual(0, TTextChars.MultiLineQuotes('''''''a', 1), 'Text dahinter');
+  Assert.AreEqual(0, TTextChars.MultiLineQuotes('''''''''', 1), 'gerade Zahl');
+  Assert.AreEqual(0, TTextChars.MultiLineQuotes('''', 1));
+  Assert.AreEqual(6, TTextChars.MultiLineEnd('  '''''';', 1, 3));
+  Assert.AreEqual(7, TTextChars.MultiLineEnd('x'#13#10'''''''', 4, 3));
+  Assert.AreEqual(0, TTextChars.MultiLineEnd('''''''', 1, 5));
+  Assert.AreEqual(0, TTextChars.MultiLineEnd('a ''''''', 1, 3));
 end;
 
 initialization

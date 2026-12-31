@@ -10,13 +10,13 @@ interface
 uses
   Atlas.Common.Logging.Contract,
   Atlas.Common.JsonRpc.Contract.Commands,
-  Shell.Composition.Workspaces;
+  Core.Workspace.Registry;
 
 type
   TShellExeSize = class
   public
     /// <summary>Befehl zum Anmelden; ins Log nur Zahlen, keine Pfade.</summary>
-    class function NewFeature(AWorkspaces: TShellWorkspaceRegistry; const ALogger: ILogger): IServerCommandFeature;
+    class function NewFeature(AWorkspaces: TCoreWorkspaceRegistry; const ALogger: ILogger): IServerCommandFeature;
       static;
   end;
 
@@ -48,7 +48,7 @@ const
 
 /// <summary>Adapter des Befehls; in eigener Routine, damit der Rahmen der Methodenreferenzen nicht den Adapter
 /// selbst festhält (Leck).</summary>
-function SizesOf(AWorkspaces: TShellWorkspaceRegistry): ILspExeSize;
+function SizesOf(AWorkspaces: TCoreWorkspaceRegistry): ILspExeSize;
 begin
   Result := TLspExeSizeAdapter.New(
     function(const AProject: string): TServerSettings
@@ -69,7 +69,7 @@ end;
 
 { TShellExeSize }
 
-class function TShellExeSize.NewFeature(AWorkspaces: TShellWorkspaceRegistry;
+class function TShellExeSize.NewFeature(AWorkspaces: TCoreWorkspaceRegistry;
   const ALogger: ILogger): IServerCommandFeature;
 begin
   Result := TLoggedServerFeature.Create(TLspExeSize.Create(SizesOf(AWorkspaces)), TLspExeSize.cCommand, ALogger,

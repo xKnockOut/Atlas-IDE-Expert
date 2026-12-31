@@ -627,13 +627,19 @@ begin
   end;
   for mEvent in FServer.TakeEvents do
   begin
-    case mEvent.Kind of
-      TAtlasLinkServerEventKind.Connected:
-        Opened(mEvent.Connection);
-      TAtlasLinkServerEventKind.Message:
-        Received(mEvent.Connection, mEvent.Text);
-      TAtlasLinkServerEventKind.Disconnected:
-        Disconnected(mEvent.Connection);
+    // Je Ereignis: Die Liste ist schon entnommen, ein Fehler darf die übrigen (etwa eine Trennung) nicht verlieren.
+    try
+      case mEvent.Kind of
+        TAtlasLinkServerEventKind.Connected:
+          Opened(mEvent.Connection);
+        TAtlasLinkServerEventKind.Message:
+          Received(mEvent.Connection, mEvent.Text);
+        TAtlasLinkServerEventKind.Disconnected:
+          Disconnected(mEvent.Connection);
+      end;
+    except
+      on E: Exception do
+        TAtlasGuard.Report(TAtlasFeature.Server, E);
     end;
   end;
 end;

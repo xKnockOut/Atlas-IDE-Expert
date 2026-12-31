@@ -1,10 +1,12 @@
-﻿/// <summary>Vertrag der Änderungsmarken: gewählte Vergleichsbasis und der Stand einer Datei darin.</summary>
+﻿/// <summary>Vertrag der Änderungsmarken: gewählte Vergleichsbasis, der Stand einer Datei darin und dessen
+/// Kennung.</summary>
 /// <remarks>
 /// Vergleichsbasis der Änderungsmarken (#898): Statt nur mit dem letzten Stand der Arbeitskopie vergleichen die Marken
 /// auf Wunsch mit dem neuesten Stand im Repository, einem anderen Branch oder dem Abzweigpunkt vom Hauptbranch, unter
 /// Git und SVN gleich (TAtlasVcsBase). Die Wahl gilt je Projektgruppe. Umgesetzt in
-/// Atlas.IDE.VersionControl.LineChanges.Providers.Comparison; das Hosting bekommt sie als IAtlasLineComparison.
-/// </remarks>
+/// Atlas.IDE.VersionControl.LineChanges.Providers.Comparison; das Hosting bekommt sie als IAtlasLineComparison. Die
+/// kurze Kennung des Stands (Hash bzw. Revision) liefert IAtlasLineRevisions, umgesetzt in
+/// Atlas.IDE.VersionControl.LineChanges.Providers.Revisions.</remarks>
 unit Atlas.IDE.VersionControl.LineChanges.Contract.Comparison;
 
 interface

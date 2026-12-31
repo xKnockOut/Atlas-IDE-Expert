@@ -58,6 +58,7 @@ uses
   System.Generics.Collections,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.Lexer,
+  Atlas.Common.Pascal.RoutineLocals,
   Atlas.Common.Pascal.TreeCache,
   Editing.Contract,
   Editing.Internals.ClassMembers,
@@ -928,22 +929,87 @@ begin
   Result := (mBefore >= 0) and SameText(ATokens[mBefore].Text, 'Self');
 end;
 
+/// <summary>Deklariert ANode lokal den Namen AName (Parameter, Variable, Konstante, Inline-Variable, for var,
+/// Ausnahme, verschachtelte Routine)?</summary>
+function DeclaresLocally(const ATokens: TArray<TPascalToken>; ANode: TSyntaxNode; const AName: string): Boolean;
+const
+  cLoops = [TSyntaxKind.ForStatement, TSyntaxKind.ForInStatement];
+var
+  mName: string;
+begin
+  Result := False;
+  if (ANode.Kind in cLoops) and not TRoutineLocals.IsInlineFor(ATokens, ANode) then
+  begin
+    Exit;
+  end;
+  if ANode.Kind in [TSyntaxKind.Parameter, TSyntaxKind.VarDecl, TSyntaxKind.ConstDecl, TSyntaxKind.InlineVar,
+    TSyntaxKind.InlineConst, TSyntaxKind.ExceptionHandler, TSyntaxKind.RoutineDecl] + cLoops then
+  begin
+    // "A, B: T" ist ein Knoten.
+    for mName in ANode.Name.Split([',']) do
+    begin
+      Result := Result or SameText(Trim(mName), AName);
+    end;
+  end;
+end;
+
+/// <summary>Bereiche der Routinen und anonymen Methoden der Datei, die AName selbst deklarieren: Dort meint der Name
+/// allein nicht das Feld (#4530).</summary>
+function ShadowingRanges(ASource: TCommandSource; const AName: string): TArray<TTextRange>;
+var
+  mFound: TList<TTextRange>;
+begin
+  mFound := TList<TTextRange>.Create;
+  try
+    ASource.Tree.Root.Walk(
+      function(ANode: TSyntaxNode): Boolean
+      var
+        mScope: TSyntaxNode;
+      begin
+        Result := True;
+        if not DeclaresLocally(ASource.Tree.Tokens, ANode, AName) then
+        begin
+          Exit;
+        end;
+        mScope := ANode.Parent;
+        while (mScope <> nil) and not (mScope.Kind in [TSyntaxKind.RoutineDecl, TSyntaxKind.AnonymousMethod]) do
+        begin
+          mScope := mScope.Parent;
+        end;
+        if mScope <> nil then
+        begin
+          mFound.Add(TTextRange.Create(mScope.StartPos, mScope.EndPos));
+        end;
+      end);
+    Result := mFound.ToArray;
+  finally
+    mFound.Free;
+  end;
+end;
+
 /// <summary>Benennt in den Methodenrümpfen von AClassName das Feld AOld in ANew um: der Name allein
-/// oder hinter "Self.", nicht hinter einem anderen Ausdruck mit Punkt.</summary>
+/// oder hinter "Self.", nicht hinter einem anderen Ausdruck mit Punkt. Wo eine lokale Deklaration gleichen Namens
+/// gilt, nur hinter "Self.".</summary>
 function RenameInMethods(ASource: TCommandSource; const AClassName, AOld, ANew: string): TArray<TTextEdit>;
 var
   mTokens: TArray<TPascalToken>;
-  mRanges: TArray<TTextRange>;
-  mIndex: Integer;
+  mRanges, mShadowed: TArray<TTextRange>;
+  mIndex, mBefore: Integer;
 begin
   Result := nil;
   mRanges := MethodRanges(ASource, AClassName);
+  mShadowed := ShadowingRanges(ASource, AOld);
   mTokens := TPascalLexer.Tokenize(ASource.Text);
   for mIndex := 0 to High(mTokens) do
   begin
     if (mTokens[mIndex].Kind = TPascalTokenKind.Identifier) and SameText(mTokens[mIndex].Text, AOld) and
       InMethodBody(mTokens[mIndex].StartPos.Line, mRanges) and IsOwnAccess(mTokens, mIndex) then
     begin
+      mBefore := PreviousCode(mTokens, mIndex);
+      if not mTokens[mBefore].IsSymbol('.') and TTextRange.AnyContains(mShadowed, mTokens[mIndex].StartPos) then
+      begin
+        Continue;
+      end;
       Result := Result + [TTextEdit.Create(TTextRange.Create(mTokens[mIndex].StartPos, mTokens[mIndex].EndPos),
         ANew)];
     end;

@@ -1,16 +1,12 @@
-﻿/// <summary>Läufe von Projektaufgaben ohne VCL und Open Tools API: Ergebnis, Entscheidung vor dem Build und
-/// Verlauf.</summary>
+﻿/// <summary>Läufe von Projektaufgaben ohne VCL und Open Tools API: Entscheidung vor dem Build, letzter Lauf
+/// und Verlauf.</summary>
 /// <remarks>
 /// Läufe von Projektaufgaben (#900), ohne VCL und Open Tools API:
-/// - Die Zerlegung der Ausgabe in Zeilen (UTF-8, sonst Codepage der Konsole)
-///   steht in Base (TAtlasOutputLines, Atlas.Plugin.Processes.OutputLines), weil
-///   auch die angedockte Konsolenausgabe des Debuggers (#581) sie braucht.
-/// - TAtlasTaskRun: Ergebnis eines Laufs mit Ausgabe, Befunden, Exit-Code,
-///   Dauer und Ausgang (fertig, Programm fehlt, Start fehlgeschlagen,
-///   Zeitlimit, abgebrochen).
 /// - TAtlasTaskGate: Entscheidung vor dem Build. warn bricht nie ab; block
 ///   bricht ab, wenn eine Aufgabe nicht sauber endet (Exit-Code ≠ 0, nicht
 ///   gestartet, Zeitlimit, abgebrochen) oder Befunde der Schwere error hat.
+/// - TAtlasTaskLastRun: was vom Ergebnis eines Laufs (TAtlasTaskRun im
+///   Contract) gemerkt wird.
 /// - TAtlasTaskHistory: letzter Lauf je Aufgabe und ausgeblendete Aufgaben je
 ///   Projekt, als JSON für %APPDATA%\Atlas\tasks.json (Statusfeld #591,
 ///   Auswahl „Aufgabe ausführen …“, Problemliste).</remarks>

@@ -25,6 +25,9 @@ type
     /// <summary>Die Einstellung wird gelesen; Unbekanntes heißt ask.</summary>
     [Test]
     procedure ReadsTheSetting;
+    /// <summary>Der Text zu einer Stufe ist der Wert der Einstellung, aus dem sie gelesen wird.</summary>
+    [Test]
+    procedure WritesTheSetting;
     /// <summary>Geschlossen wird, was nicht in der Sitzung steht.</summary>
     [Test]
     procedure ObsoleteNamesFilesOutsideTheSession;
@@ -53,6 +56,13 @@ begin
   Assert.IsTrue(FPlan.ModeOf('off') = TAtlasBranchSessionMode.Off, 'off');
   Assert.IsTrue(FPlan.ModeOf('auto') = TAtlasBranchSessionMode.Auto, 'auto');
   Assert.IsTrue(FPlan.ModeOf('immer') = TAtlasBranchSessionMode.Ask, 'unbekannt');
+end;
+
+procedure TAtlasBranchSessionPlanProviderTests.WritesTheSetting;
+begin
+  Assert.AreEqual('off', FPlan.TextOf(TAtlasBranchSessionMode.Off));
+  Assert.AreEqual('ask', FPlan.TextOf(TAtlasBranchSessionMode.Ask));
+  Assert.AreEqual('auto', FPlan.TextOf(TAtlasBranchSessionMode.Auto));
 end;
 
 procedure TAtlasBranchSessionPlanProviderTests.ObsoleteNamesFilesOutsideTheSession;

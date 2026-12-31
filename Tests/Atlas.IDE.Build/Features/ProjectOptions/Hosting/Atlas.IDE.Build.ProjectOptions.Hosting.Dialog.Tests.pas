@@ -55,16 +55,23 @@ type
     procedure RunEditOfSearchPathNormalizesAsList;
     [Test]
     procedure UninstallLeavesOpenDialogReadOnly;
+    /// <summary>Unter der letzten Zeile gibt es kein Menü, auch nicht zur zuvor angeklickten Zelle; über die Tastatur
+    /// gilt danach wieder die markierte Zeile (#4586).</summary>
+    [Test]
+    procedure EmptyAreaHasNoContextMenu;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  System.Types,
+  System.UITypes,
+  Vcl.ComCtrls,
+  Atlas.Vcl.Controls.ListView,
   Atlas.IDE.Build.ProjectOptions.Contract,
   Atlas.IDE.Build.ProjectOptions.Providers.View,
-  Atlas.IDE.Build.ProjectOptions.Hosting.Edit,
-  Atlas.IDE.Build.ProjectOptions.Hosting.Actions,
+  Atlas.IDE.Build.ProjectOptions.Providers.Editing,
   Atlas.IDE.Build.ProjectOptions.Hosting.Dialog,
   Atlas.IDE.Build.ProjectOptions.Hosting.Service,
   Atlas.IDE.Build.ProjectOptions.Hosting.Texts,
@@ -75,6 +82,12 @@ uses
 function Logic: IAtlasProjectOptionsLogic;
 begin
   Result := TAtlasProjectOptionsReader.Create;
+end;
+
+/// <summary>Bearbeiten der Zellen über seinen Vertrag, wie die Shell es hereinreicht.</summary>
+function Editing: IAtlasProjectOptionsEditing;
+begin
+  Result := TAtlasProjectOptionsEditing.Create;
 end;
 
 const
@@ -138,7 +151,7 @@ end;
 
 function Has(const AActions: TArray<TAtlasProjectOptionAction>; AAction: TAtlasProjectOptionAction): Boolean;
 begin
-  Result := TAtlasProjectOptionActions.Offers(AActions, AAction);
+  Result := Editing.Offers(AActions, AAction);
 end;
 
 function Projects(const AFiles: array of string): TArray<string>;
@@ -313,13 +326,13 @@ end;
 procedure TAtlasProjectOptionsDialogTests.RunEditMarksCellPending;
 var
   mStore: TAtlasProjectOptionsStoreDouble;
-  mSession: TAtlasProjectOptionsSession;
+  mSession: IAtlasProjectOptionsSession;
   mDialog: TAtlasProjectOptionsDialog;
   mValue: string;
 begin
   mStore := NewStore;
-  mSession := TAtlasProjectOptionsSession.Create(mStore.Store);
-  mDialog := TAtlasProjectOptionsDialog.CreateDialog(nil, Projects([cApp]), SampleView, mSession);
+  mSession := Editing.NewSession(mStore.Store);
+  mDialog := TAtlasProjectOptionsDialog.CreateDialog(nil, Projects([cApp]), SampleView, Editing, mSession);
   try
     TAtlasDialogSmoke.Realize(mDialog);
     Assert.IsFalse(mDialog.Grid.Shown[cOptimizeRow].Cells[0].Pending);
@@ -334,7 +347,7 @@ begin
     Assert.AreEqual('true', mValue);
   finally
     mDialog.Free;
-    mSession.Free;
+    mSession := nil;
     mStore.Free;
   end;
 end;
@@ -342,7 +355,7 @@ end;
 procedure TAtlasProjectOptionsDialogTests.ContextMenuOffersFourActionsWithTwoProjects;
 var
   mStore: TAtlasProjectOptionsStoreDouble;
-  mSession: TAtlasProjectOptionsSession;
+  mSession: IAtlasProjectOptionsSession;
   mDialog: TAtlasProjectOptionsDialog;
   mActions: TArray<TAtlasProjectOptionAction>;
 begin
@@ -352,8 +365,8 @@ begin
   mStore.AddSite(TAtlasProjectOptionsStoreDouble.Site(cTool, 'Debug', 'Win32'));
   mStore.Put(TAtlasProjectOptionsStoreDouble.Site(cApp, 'Debug', 'Win32'), 'DCC_Optimize', 'false');
   mStore.Put(TAtlasProjectOptionsStoreDouble.Site(cTool, 'Debug', 'Win32'), 'DCC_Optimize', 'true');
-  mSession := TAtlasProjectOptionsSession.Create(mStore.Store);
-  mDialog := TAtlasProjectOptionsDialog.CreateDialog(nil, Projects([cApp, cTool]), TwoProjectView, mSession);
+  mSession := Editing.NewSession(mStore.Store);
+  mDialog := TAtlasProjectOptionsDialog.CreateDialog(nil, Projects([cApp, cTool]), TwoProjectView, Editing, mSession);
   try
     TAtlasDialogSmoke.Realize(mDialog);
     mActions := mDialog.Grid.MenuActions(0, cDebugColumn);
@@ -367,7 +380,68 @@ begin
     Assert.IsTrue(mDialog.Grid.Shown[0].Cells[0].Pending);
   finally
     mDialog.Free;
-    mSession.Free;
+    mSession := nil;
+    mStore.Free;
+  end;
+end;
+
+/// <summary>Die Tabelle des Dialogs.</summary>
+function ListOf(ADialog: TAtlasProjectOptionsDialog): TAtlasListView;
+var
+  mIndex: Integer;
+begin
+  Result := nil;
+  for mIndex := 0 to ADialog.ComponentCount - 1 do
+  begin
+    if ADialog.Components[mIndex] is TAtlasListView then
+    begin
+      Result := TAtlasListView(ADialog.Components[mIndex]);
+    end;
+  end;
+  Assert.IsNotNull(Result, 'Tabelle');
+end;
+
+/// <summary>Zeigt die Tabelle nach einem Aufruf des Kontextmenüs bei APoint ein Menü?</summary>
+function OpensMenu(AList: TAtlasListView; const APoint: TPoint): Boolean;
+var
+  mHandled: Boolean;
+begin
+  mHandled := False;
+  AList.OnContextPopup(AList, APoint, mHandled);
+  Result := not mHandled;
+end;
+
+procedure TAtlasProjectOptionsDialogTests.EmptyAreaHasNoContextMenu;
+var
+  mStore: TAtlasProjectOptionsStoreDouble;
+  mSession: IAtlasProjectOptionsSession;
+  mDialog: TAtlasProjectOptionsDialog;
+  mList: TAtlasListView;
+  mCell, mEmpty: TPoint;
+  mRow: TRect;
+begin
+  mStore := NewStore;
+  mSession := Editing.NewSession(mStore.Store);
+  mDialog := TAtlasProjectOptionsDialog.CreateDialog(nil, Projects([cApp]), SampleView, Editing, mSession);
+  try
+    TAtlasDialogSmoke.Realize(mDialog);
+    mList := ListOf(mDialog);
+    // Mitte der Zelle Debug · Win32 und ein Punkt weit unter der letzten Zeile.
+    mRow := mList.Items[cOptimizeRow].DisplayRect(drBounds);
+    mCell := TPoint.Create(mList.Columns[0].Width + mList.Columns[1].Width + mList.Columns[2].Width div 2,
+      (mRow.Top + mRow.Bottom) div 2);
+    mEmpty := TPoint.Create(mCell.X, mCell.Y + 10 * mRow.Height);
+    Assert.IsTrue(OpensMenu(mList, mCell), 'auf der Zelle');
+    Assert.IsFalse(OpensMenu(mList, mEmpty), 'unter den Zeilen');
+    Assert.IsTrue(OpensMenu(mList, mCell), 'wieder auf der Zelle');
+    mList.OnMouseDown(mList, mbLeft, [], mEmpty.X, mEmpty.Y);
+    mList.Selected := nil;
+    Assert.IsFalse(OpensMenu(mList, TPoint.Create(-1, -1)), 'Tastatur ohne markierte Zeile');
+    mList.SelectRow(cOptimizeRow);
+    Assert.IsTrue(OpensMenu(mList, TPoint.Create(-1, -1)), 'Tastatur mit markierter Zeile');
+  finally
+    mDialog.Free;
+    mSession := nil;
     mStore.Free;
   end;
 end;
@@ -375,13 +449,13 @@ end;
 procedure TAtlasProjectOptionsDialogTests.ContextMenuWithoutOwnValueHidesReset;
 var
   mStore: TAtlasProjectOptionsStoreDouble;
-  mSession: TAtlasProjectOptionsSession;
+  mSession: IAtlasProjectOptionsSession;
   mDialog: TAtlasProjectOptionsDialog;
   mActions: TArray<TAtlasProjectOptionAction>;
 begin
   mStore := NewStore;
-  mSession := TAtlasProjectOptionsSession.Create(mStore.Store);
-  mDialog := TAtlasProjectOptionsDialog.CreateDialog(nil, Projects([cApp]), SampleView, mSession);
+  mSession := Editing.NewSession(mStore.Store);
+  mDialog := TAtlasProjectOptionsDialog.CreateDialog(nil, Projects([cApp]), SampleView, Editing, mSession);
   try
     TAtlasDialogSmoke.Realize(mDialog);
     mActions := mDialog.Grid.MenuActions(cOptimizeRow, cDebugColumn);
@@ -391,7 +465,7 @@ begin
     Assert.AreEqual(0, Integer(Length(mDialog.Grid.MenuActions(cOptimizeRow, 1))), 'Optionsspalte');
   finally
     mDialog.Free;
-    mSession.Free;
+    mSession := nil;
     mStore.Free;
   end;
 end;
@@ -399,14 +473,14 @@ end;
 procedure TAtlasProjectOptionsDialogTests.CellHintSaysChangedNotSaved;
 var
   mStore: TAtlasProjectOptionsStoreDouble;
-  mSession: TAtlasProjectOptionsSession;
+  mSession: IAtlasProjectOptionsSession;
   mDialog: TAtlasProjectOptionsDialog;
   mNote: string;
 begin
   mNote := TAtlasProjectOptionsStrings.Text(TAtlasProjectOptionsTextId.PendingNote);
   mStore := NewStore;
-  mSession := TAtlasProjectOptionsSession.Create(mStore.Store);
-  mDialog := TAtlasProjectOptionsDialog.CreateDialog(nil, Projects([cApp]), SampleView, mSession);
+  mSession := Editing.NewSession(mStore.Store);
+  mDialog := TAtlasProjectOptionsDialog.CreateDialog(nil, Projects([cApp]), SampleView, Editing, mSession);
   try
     TAtlasDialogSmoke.Realize(mDialog);
     Assert.DoesNotContain(mDialog.Grid.CellHint(cOptimizeRow, cDebugColumn), mNote);
@@ -415,7 +489,7 @@ begin
     Assert.DoesNotContain(mDialog.Grid.CellHint(cOptimizeRow, cDebugColumn + 1), mNote);
   finally
     mDialog.Free;
-    mSession.Free;
+    mSession := nil;
     mStore.Free;
   end;
 end;
@@ -423,14 +497,14 @@ end;
 procedure TAtlasProjectOptionsDialogTests.ResetWithoutInheritedValueStaysMarked;
 var
   mStore: TAtlasProjectOptionsStoreDouble;
-  mSession: TAtlasProjectOptionsSession;
+  mSession: IAtlasProjectOptionsSession;
   mDialog: TAtlasProjectOptionsDialog;
 begin
   // Debugger_Launcher nur in Release eigen gesetzt; Zurücksetzen lässt die Zelle ohne Wert, aber markiert.
   mStore := NewStore;
   mStore.Put(TAtlasProjectOptionsStoreDouble.Site(cApp, 'Release', 'Win32'), 'Debugger_Launcher', 'x.exe');
-  mSession := TAtlasProjectOptionsSession.Create(mStore.Store);
-  mDialog := TAtlasProjectOptionsDialog.CreateDialog(nil, Projects([cApp]), SampleView, mSession);
+  mSession := Editing.NewSession(mStore.Store);
+  mDialog := TAtlasProjectOptionsDialog.CreateDialog(nil, Projects([cApp]), SampleView, Editing, mSession);
   try
     TAtlasDialogSmoke.Realize(mDialog);
     mDialog.Grid.RunAction(2, cDebugColumn + 1, TAtlasProjectOptionAction.ResetToInherited, '');
@@ -440,7 +514,7 @@ begin
       TAtlasProjectOptionsStrings.Text(TAtlasProjectOptionsTextId.PendingNote));
   finally
     mDialog.Free;
-    mSession.Free;
+    mSession := nil;
     mStore.Free;
   end;
 end;
@@ -448,14 +522,14 @@ end;
 procedure TAtlasProjectOptionsDialogTests.DiscardButtonRestoresAndClearsMarks;
 var
   mStore: TAtlasProjectOptionsStoreDouble;
-  mSession: TAtlasProjectOptionsSession;
+  mSession: IAtlasProjectOptionsSession;
   mDialog: TAtlasProjectOptionsDialog;
   mBefore: string;
 begin
   mStore := NewStore;
   mBefore := mStore.Snapshot;
-  mSession := TAtlasProjectOptionsSession.Create(mStore.Store);
-  mDialog := TAtlasProjectOptionsDialog.CreateDialog(nil, Projects([cApp]), SampleView, mSession);
+  mSession := Editing.NewSession(mStore.Store);
+  mDialog := TAtlasProjectOptionsDialog.CreateDialog(nil, Projects([cApp]), SampleView, Editing, mSession);
   try
     TAtlasDialogSmoke.Realize(mDialog);
     mDialog.Grid.RunAction(cOptimizeRow, cDebugColumn, TAtlasProjectOptionAction.Edit, 'true');
@@ -468,7 +542,7 @@ begin
     Assert.IsFalse(mDialog.SaveButton.Enabled);
   finally
     mDialog.Free;
-    mSession.Free;
+    mSession := nil;
     mStore.Free;
   end;
 end;
@@ -476,12 +550,12 @@ end;
 procedure TAtlasProjectOptionsDialogTests.SaveButtonEnabledOnlyWithPending;
 var
   mStore: TAtlasProjectOptionsStoreDouble;
-  mSession: TAtlasProjectOptionsSession;
+  mSession: IAtlasProjectOptionsSession;
   mDialog: TAtlasProjectOptionsDialog;
 begin
   mStore := NewStore;
-  mSession := TAtlasProjectOptionsSession.Create(mStore.Store);
-  mDialog := TAtlasProjectOptionsDialog.CreateDialog(nil, Projects([cApp]), SampleView, mSession);
+  mSession := Editing.NewSession(mStore.Store);
+  mDialog := TAtlasProjectOptionsDialog.CreateDialog(nil, Projects([cApp]), SampleView, Editing, mSession);
   try
     TAtlasDialogSmoke.Realize(mDialog);
     Assert.IsFalse(mDialog.SaveButton.Enabled, 'nichts geändert');
@@ -492,7 +566,7 @@ begin
     Assert.IsFalse(mDialog.SaveButton.Enabled, 'gespeichert');
   finally
     mDialog.Free;
-    mSession.Free;
+    mSession := nil;
     mStore.Free;
   end;
 end;
@@ -500,12 +574,12 @@ end;
 procedure TAtlasProjectOptionsDialogTests.ShowViewKeepsPendingOverlay;
 var
   mStore: TAtlasProjectOptionsStoreDouble;
-  mSession: TAtlasProjectOptionsSession;
+  mSession: IAtlasProjectOptionsSession;
   mDialog: TAtlasProjectOptionsDialog;
 begin
   mStore := NewStore;
-  mSession := TAtlasProjectOptionsSession.Create(mStore.Store);
-  mDialog := TAtlasProjectOptionsDialog.CreateDialog(nil, Projects([cApp]), SampleView, mSession);
+  mSession := Editing.NewSession(mStore.Store);
+  mDialog := TAtlasProjectOptionsDialog.CreateDialog(nil, Projects([cApp]), SampleView, Editing, mSession);
   try
     TAtlasDialogSmoke.Realize(mDialog);
     mDialog.Grid.RunAction(cOptimizeRow, cDebugColumn, TAtlasProjectOptionAction.Edit, 'true');
@@ -515,19 +589,19 @@ begin
     Assert.IsTrue(mDialog.Grid.Shown[cOptimizeRow].Cells[0].Pending);
   finally
     mDialog.Free;
-    mSession.Free;
+    mSession := nil;
     mStore.Free;
   end;
 end;
 
 procedure TAtlasProjectOptionsDialogTests.EditingDisabledWithoutStore;
 var
-  mSession: TAtlasProjectOptionsSession;
+  mSession: IAtlasProjectOptionsSession;
   mDialog: TAtlasProjectOptionsDialog;
 begin
   // Sitzung ohne Schreibvertrag (Modul abgemeldet): keine Menüeinträge, F2 tut nichts.
-  mSession := TAtlasProjectOptionsSession.Create(Default(TAtlasProjectOptionsStore));
-  mDialog := TAtlasProjectOptionsDialog.CreateDialog(nil, Projects([cApp]), SampleView, mSession);
+  mSession := Editing.NewSession(Default(TAtlasProjectOptionsStore));
+  mDialog := TAtlasProjectOptionsDialog.CreateDialog(nil, Projects([cApp]), SampleView, Editing, mSession);
   try
     TAtlasDialogSmoke.Realize(mDialog);
     Assert.AreEqual(0, Integer(Length(mDialog.Grid.MenuActions(cOptimizeRow, cDebugColumn))));
@@ -540,7 +614,7 @@ begin
     Assert.AreEqual(0, Integer(Length(mDialog.Grid.MenuActions(cOptimizeRow, cDebugColumn))));
   finally
     mDialog.Free;
-    mSession.Free;
+    mSession := nil;
   end;
   // Ohne Sitzung: nur lesend.
   mDialog := TAtlasProjectOptionsDialog.CreateDialog(nil, Projects([cApp]), SampleView);
@@ -556,7 +630,7 @@ end;
 procedure TAtlasProjectOptionsDialogTests.RunEditOfSearchPathNormalizesAsList;
 var
   mStore: TAtlasProjectOptionsStoreDouble;
-  mSession: TAtlasProjectOptionsSession;
+  mSession: IAtlasProjectOptionsSession;
   mDialog: TAtlasProjectOptionsDialog;
   mView: TAtlasProjectOptionsView;
   mValue: string;
@@ -564,8 +638,8 @@ begin
   // Suchpfad mit Liste: dieselbe Werteart wie im Zelleneditor (Path + Liste → List), Einträge aufgeräumt.
   Assert.IsTrue(Logic.Read(cSearchPath, mView), 'Antwort lesbar');
   mStore := NewStore;
-  mSession := TAtlasProjectOptionsSession.Create(mStore.Store);
-  mDialog := TAtlasProjectOptionsDialog.CreateDialog(nil, Projects([cApp]), mView, mSession);
+  mSession := Editing.NewSession(mStore.Store);
+  mDialog := TAtlasProjectOptionsDialog.CreateDialog(nil, Projects([cApp]), mView, Editing, mSession);
   try
     TAtlasDialogSmoke.Realize(mDialog);
     mDialog.Grid.RunAction(0, cDebugColumn, TAtlasProjectOptionAction.Edit, ' src ; ; lib ;');
@@ -575,7 +649,7 @@ begin
     Assert.IsTrue(mDialog.Grid.Shown[0].Cells[0].Pending);
   finally
     mDialog.Free;
-    mSession.Free;
+    mSession := nil;
     mStore.Free;
   end;
 end;
@@ -591,6 +665,7 @@ begin
   try
     mServices := Default(TAtlasProjectOptionsServices);
     mServices.Store := mStore.Store;
+    mServices.Editing := Editing;
     TAtlasIdeProjectOptions.Install(mServices);
     mDialog := TAtlasIdeProjectOptions.OpenDialog(Projects([cApp]), SampleView);
     try

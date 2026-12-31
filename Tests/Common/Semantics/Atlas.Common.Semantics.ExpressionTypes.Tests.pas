@@ -58,6 +58,8 @@ type
     procedure ExpandsToEnclosingExpression;
     [Test]
     procedure OptionsSwitchOffExtras;
+    [Test]
+    procedure ConstantsOfOtherUnits;
   end;
 
 implementation
@@ -221,6 +223,29 @@ end;
 function BodyPos(const AText: string): Integer;
 begin
   Result := Pos(AText, cUnitMain, Pos('begin' + cLB + '  Price', cUnitMain)) - 1;
+end;
+
+/// <summary>Typ der Konstanten AName aus einer anderen Unit.</summary>
+function ConstantType(const AIndex: ISymbolIndex; const AName: string): string;
+const
+  cHead = 'unit Nutzer;'#10'interface'#10'uses Werte;'#10'implementation'#10'procedure P;'#10'begin'#10'  Zeige(';
+var
+  mText: string;
+  mTree: TSyntaxTree;
+  mResolver: TNameResolver;
+  mTypes: TExpressionTypes;
+begin
+  mText := cHead + AName + ');'#10'end;'#10'end.';
+  mTree := TPascalParser.Parse(mText);
+  mResolver := TNameResolver.Create(AIndex, nil);
+  mTypes := TExpressionTypes.Create(mResolver, mTree, 'C:\P\Nutzer.pas', mText, AIndex, TExpressionTypeOptions.Default);
+  try
+    Result := mTypes.DescribeAt(Length(cHead), Length(cHead) + Length(AName), False).TypeName;
+  finally
+    mTypes.Free;
+    mResolver.Free;
+    mTree.Free;
+  end;
 end;
 
 { TExpressionTypesTests }
@@ -466,6 +491,25 @@ begin
   mInfo := TypeOf('Faktor * 4', mOptions);
   Assert.IsFalse(mInfo.HasValue);
   Assert.AreEqual('Integer', mInfo.TypeName);
+end;
+
+procedure TExpressionTypesTests.ConstantsOfOtherUnits;
+const
+  cNames: array[0..6] of string = ('cAn', 'cAus', 'cGross', 'cKlein', 'cTab', 'cText', 'cHalb');
+  cTypes: array[0..6] of string = ('Boolean', 'Boolean', 'Int64', 'Integer', 'Char', 'string', 'Extended');
+var
+  mIndex: ISymbolIndex;
+  mIndexed: Integer;
+begin
+  // #4597: Der Typ folgt aus dem Wert, nicht immer Integer.
+  mIndex := TSymbolIndex.Create;
+  mIndex.AddUnit(TIndexExtractor.ExtractText('unit Werte;'#10'interface'#10'const'#10'  cAn = True;'#10 +
+    '  cAus = not cAn;'#10'  cGross = 5000000000;'#10'  cKlein = 5;'#10'  cTab = #9;'#10'  cText = ''abc'';'#10 +
+    '  cHalb = 0.5;'#10'implementation'#10'end.', 'C:\P\Werte.pas', nil));
+  for mIndexed := 0 to High(cNames) do
+  begin
+    Assert.AreEqual(cTypes[mIndexed], ConstantType(mIndex, cNames[mIndexed]), cNames[mIndexed]);
+  end;
 end;
 
 initialization

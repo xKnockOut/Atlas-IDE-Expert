@@ -103,6 +103,9 @@ type
     procedure LexParen;
     procedure LexCaret;
     function LexString: Boolean;
+    /// <summary>Ab dem Zeilenende hinter der Öffnung eines mehrzeiligen Strings mit AQuotes Hochkommas bis hinter sein
+    /// Ende, ohne Ende bis zum Textende.</summary>
+    procedure SkipMultiLine(AQuotes: Integer);
     procedure LexWord;
     procedure SkipNumber;
     /// <summary>Verarbeitet das Zeichen an FIndex; True: danach ein Zeichen weiter.</summary>
@@ -312,8 +315,36 @@ begin
   end;
 end;
 
-function TPairLexer.LexString: Boolean;
+procedure TPairLexer.SkipMultiLine(AQuotes: Integer);
+var
+  mStop: Integer;
 begin
+  mStop := 0;
+  while (mStop = 0) and (FIndex <= Length(FText)) do
+  begin
+    if FText[FIndex] = #10 then
+    begin
+      NewLine;
+      mStop := TTextChars.MultiLineEnd(FText, FIndex + 1, AQuotes);
+    end;
+    Inc(FIndex);
+  end;
+  if mStop > 0 then
+  begin
+    FIndex := mStop;
+  end;
+end;
+
+function TPairLexer.LexString: Boolean;
+var
+  mQuotes: Integer;
+begin
+  mQuotes := TTextChars.MultiLineQuotes(FText, FIndex);
+  if mQuotes > 0 then
+  begin
+    SkipMultiLine(mQuotes);
+    Exit(False);
+  end;
   Inc(FIndex);
   while (FIndex <= Length(FText)) and (FText[FIndex] <> '''') and (FText[FIndex] <> #10) do
   begin

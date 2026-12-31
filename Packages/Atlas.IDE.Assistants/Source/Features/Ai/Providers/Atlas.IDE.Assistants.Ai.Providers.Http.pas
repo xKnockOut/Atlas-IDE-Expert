@@ -51,6 +51,7 @@ implementation
 uses
   System.Types,
   System.Math,
+  Atlas.Text.Encoding,
   Atlas.Plugin.Diagnostics.Deadline,
   Atlas.Plugin.Diagnostics.AsyncWait;
 
@@ -153,7 +154,10 @@ begin
     end;
     mResponse := THTTPClient.EndAsyncHTTP(mAsync);
     Result.Status := mResponse.StatusCode;
-    Result.Body := TEncoding.UTF8.GetString(AExchange.Content.Bytes, 0, AExchange.Content.Size);
+    // Fehlerseiten von Gateways sind nicht immer UTF-8; der Rumpf bleibt lesbar, statt dass die Anfrage ohne
+    // Ergebnis endet (TEncoding.UTF8 wirft unter Delphi).
+    Result.Body := TTextEncodingProbe.DecodeMixedLines(
+      Copy(AExchange.Content.Bytes, 0, Integer(AExchange.Content.Size)));
   except
     // Kein Netz, Name unbekannt, Zertifikat abgelehnt, Antwort zu groß …: still als Fehler der Anfrage.
     on E: Exception do

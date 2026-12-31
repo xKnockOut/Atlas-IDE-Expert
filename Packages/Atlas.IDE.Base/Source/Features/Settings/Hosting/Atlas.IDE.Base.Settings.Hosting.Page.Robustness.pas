@@ -6,6 +6,7 @@ interface
 uses
   Vcl.Controls,
   Vcl.StdCtrls,
+  Atlas.Text.TestSeam,
   Atlas.Plugin.Settings.StoreIo,
   Atlas.IDE.Base.Settings.Hosting.Page.Host;
 
@@ -35,13 +36,17 @@ type
     procedure WindowReady; override;
     /// <summary>Liste der abgeschalteten Features und Quellen neu lesen (#493).</summary>
     procedure RefreshFuse;
-    /// <summary>Zum Testen: Liste und Schaltflächen der Sicherung.</summary>
+    /// <summary>Liste der abgeschalteten Features und Quellen (für Tests).</summary>
+    [TestSeam]
     property FuseList: TListBox read FFuseList;
-    /// <summary>Knopf, der die gewählten Features wieder einschaltet.</summary>
+    /// <summary>Knopf, der die gewählten Features wieder einschaltet (für Tests).</summary>
+    [TestSeam]
     property FuseEnableSelected: TButton read FFuseEnableSelected;
-    /// <summary>Knopf, der alle Features wieder einschaltet.</summary>
+    /// <summary>Knopf, der alle Features wieder einschaltet (für Tests).</summary>
+    [TestSeam]
     property FuseEnableAll: TButton read FFuseEnableAll;
-    /// <summary>Zeile mit „Wächter testen“; nur im Diagnosemodus sichtbar.</summary>
+    /// <summary>Zeile mit „Wächter testen“; nur im Diagnosemodus sichtbar (für Tests).</summary>
+    [TestSeam]
     property HangTestRow: TWinControl read FHangTestRow;
   end;
 

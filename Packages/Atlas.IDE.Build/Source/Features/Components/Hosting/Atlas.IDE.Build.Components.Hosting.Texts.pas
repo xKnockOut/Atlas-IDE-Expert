@@ -17,7 +17,8 @@ type
     DetailsLine2, DetailsUsedBy, DetailsFolder, DetailsNoVersion, DetailsNoLicense, SbomWritten, SbomFailed,
     DialogTitle, DialogFolder, DialogName, DialogVersion, DialogLicense, DialogSupplier, DialogPurl,
     DialogSaveIn, DialogProject, DialogGlobal, DialogSave, DialogCancel, DialogInvalidLicense, DialogInvalid,
-    DialogSaved, DialogNoFile, DialogWriteFailed, Reloaded, Failed, Timeout, ExportCsv, CsvOrigin, CsvPlace, CsvPurl,
+    DialogSaved, DialogNoFile, DialogReadFailed, DialogWriteFailed, Reloaded, Failed, Timeout,
+    ExportCsv, CsvOrigin, CsvPlace, CsvPurl,
     CsvMissing, CsvTitle, CsvFilter, CsvWritten, CsvWriteFailed);
 
   TAtlasComponentsStrings = class
@@ -94,6 +95,7 @@ const
      '%s',
      'Angaben gespeichert in %s.',
      'Die Einstellungsdatei ist nicht bekannt.',
+     '%s lässt sich gerade nicht lesen (gesperrt?); nichts gespeichert. Bitte noch einmal versuchen.',
      '%s lässt sich nicht schreiben.',
      'Angaben von %s gespeichert; die Liste wird neu gelesen.',
      'Der Server konnte die Stückliste nicht ermitteln (Projekt nicht geladen?).',
@@ -165,6 +167,7 @@ const
      '%s',
      'Details saved in %s.',
      'The settings file is not known.',
+     '%s cannot be read right now (locked?); nothing was saved. Please try again.',
      '%s cannot be written.',
      'Details of %s saved; reloading the list.',
      'The server could not determine the bill of materials (project not loaded?).',

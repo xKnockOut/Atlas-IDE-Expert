@@ -117,7 +117,8 @@ uses
   System.Generics.Collections,
   System.StrUtils,
   Atlas.Text.Json,
-  Atlas.Text.PathKeys;
+  Atlas.Text.PathKeys,
+  Atlas.Text.Uris;
 
 const
   cNoEditor = 'No active editor found';
@@ -128,10 +129,6 @@ const
   cUnreserved = ['A'..'Z', 'a'..'z', '0'..'9', '-', '.', '_', '~', '/', ':'];
   /// <summary>Bytes ab hier sind nicht ASCII und werden in der URI immer kodiert.</summary>
   cAsciiEnd = $80;
-  /// <summary>Länge von %XX in einer URI.</summary>
-  cEscapeLength = 3;
-  /// <summary>/C: vorn im Pfad einer file-URI unter Windows.</summary>
-  cDrivePrefixLength = 3;
   cPascalExtensions: array[0..4] of string = ('.pas', '.dpr', '.dpk', '.inc', '.pp');
   cXmlExtensions: array[0..2] of string = ('.dproj', '.groupproj', '.xml');
   cErrorParseText = 'Parse error';
@@ -211,41 +208,14 @@ begin
 end;
 
 class function TAtlasLinkMessages.FileNameOf(const AUri: string): string;
-var
-  mPath: string;
-  mBytes: TBytes;
-  mCount: Integer;
-  mIndex: Integer;
 begin
-  if not AUri.StartsWith(cUriPrefix, True) then
+  if AUri.StartsWith(cUriPrefix, True) then
+  begin
+    Result := TTextUris.ToPath(AUri);
+  end
+  else
   begin
     Result := AUri;
-    Exit;
-  end;
-  mPath := Copy(AUri, Length(cUriPrefix) + 1, MaxInt);
-  mBytes := nil;
-  SetLength(mBytes, Length(mPath));
-  mCount := 0;
-  mIndex := 1;
-  while mIndex <= Length(mPath) do
-  begin
-    if (mPath[mIndex] = '%') and (mIndex + 2 <= Length(mPath)) then
-    begin
-      mBytes[mCount] := Byte(StrToIntDef('$' + Copy(mPath, mIndex + 1, 2), Ord('?')));
-      Inc(mIndex, cEscapeLength);
-    end
-    else
-    begin
-      mBytes[mCount] := Byte(Ord(mPath[mIndex]));
-      Inc(mIndex);
-    end;
-    Inc(mCount);
-  end;
-  Result := TEncoding.UTF8.GetString(mBytes, 0, mCount);
-  // file:///C:/… ist unter Windows C:\…; ein POSIX-Pfad behält seinen Schrägstrich.
-  if (Length(Result) >= cDrivePrefixLength) and (Result[1] = '/') and (Result[cDrivePrefixLength] = ':') then
-  begin
-    Result := StringReplace(Copy(Result, 2, MaxInt), '/', '\', [rfReplaceAll]);
   end;
 end;
 

@@ -19,8 +19,8 @@ uses
 type
   /// <summary>Hält einen TPackageLocator (#1220); der Locator wird mit dem letzten Halter frei.</summary>
   IPackageLocatorHold = interface
-    /// <summary>Gehaltener Package-Locator.</summary>
     ['{5B6F7C1E-2A9D-4E83-9F04-3C1D8A7B6E21}']
+    /// <summary>Gehaltener Package-Locator.</summary>
     function Locator: TPackageLocator;
   end;
 

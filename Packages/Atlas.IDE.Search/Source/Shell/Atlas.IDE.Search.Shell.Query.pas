@@ -41,7 +41,8 @@ uses
   Atlas.Plugin.Lsp.Contract,
   Atlas.Plugin.Lsp.Session,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Base.Settings.Hosting.Project,
+  Atlas.Plugin.Settings.JsonText,
+  Atlas.IDE.Base.Core.Modules.BaseServices,
   Atlas.IDE.Search.Query.Contract,
   Atlas.IDE.Search.Query.Providers.Model,
   Atlas.IDE.Search.Query.Hosting.Parts,
@@ -104,7 +105,7 @@ var
   mExisting: TJSONValue;
 begin
   Result := '';
-  mProject := TAtlasProjectSettings.ReadProject;
+  mProject := TAtlasJsonText.Parse(TAtlasBaseServices.ProjectSettings.Text);
   try
     if mProject <> nil then
     begin
@@ -121,12 +122,12 @@ end;
 
 function QuerySettingsFile: string;
 begin
-  Result := TAtlasProjectSettings.SettingsFile;
+  Result := TAtlasBaseServices.ProjectSettings.FileName;
 end;
 
 function WriteQueryValue(APath, AJson: string): Boolean;
 begin
-  Result := TAtlasProjectSettings.WriteValue(APath, AJson);
+  Result := TAtlasBaseServices.ProjectSettings.WriteValue(APath, AJson);
 end;
 
 /// <summary>atlas.json des Projekts für „Als Regel speichern …“.</summary>

@@ -7,8 +7,8 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Shell.Composition.Workspaces,
-  Shell.Composition.Settings,
+  Core.Workspace.Registry,
+  Core.Workspace.Settings,
   Shell.Composition.Configuration,
   Shell.Composition.FileChanges;
 
@@ -16,8 +16,8 @@ type
   [TestFixture]
   TShellFileChangesTests = class
   private
-    FRegistry: TShellWorkspaceRegistry;
-    FSettings: TShellSettings;
+    FRegistry: TCoreWorkspaceRegistry;
+    FSettings: TCoreWorkspaceSettings;
     FConfiguration: TShellConfiguration;
     FChanges: TShellFileChanges;
     FFolder: string;
@@ -87,17 +87,17 @@ end;
 
 procedure TShellFileChangesTests.Setup;
 var
-  mRegistry: TShellWorkspaceRegistryServices;
+  mRegistry: TCoreWorkspaceRegistryServices;
   mConfiguration: TShellConfigurationServices;
   mServices: TShellFileChangesServices;
 begin
-  mRegistry := Default(TShellWorkspaceRegistryServices);
+  mRegistry := Default(TCoreWorkspaceRegistryServices);
   mRegistry.Logger := TLogger.Create;
   mRegistry.SelectedProject := NoSelection;
   mRegistry.ActiveProject := NoActive;
   mRegistry.ReadText := NoText;
-  FRegistry := TShellWorkspaceRegistry.Create(mRegistry);
-  FSettings := TShellSettings.Create(FRegistry, NoLanguageLevel);
+  FRegistry := TCoreWorkspaceRegistry.Create(mRegistry);
+  FSettings := TCoreWorkspaceSettings.Create(FRegistry, NoLanguageLevel);
   mConfiguration := Default(TShellConfigurationServices);
   mConfiguration.Logger := TLogger.Create;
   mConfiguration.Workspaces := FRegistry;

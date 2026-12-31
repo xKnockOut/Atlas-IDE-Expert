@@ -60,6 +60,8 @@ type
     /// <inheritdoc/>
     function RemoveNames(const AForm: string; const ANames: TArray<string>): Integer;
     /// <inheritdoc/>
+    procedure RenameName(const AForm, AOld, ANew: string);
+    /// <inheritdoc/>
     function ToJson: string;
     /// <inheritdoc/>
     function LoadJson(const AText: string): Boolean;
@@ -303,6 +305,12 @@ end;
 
 { TAtlasNearExceptions }
 
+/// <summary>Gehört der Schlüssel AKey zur Komponente AName („Name“ oder „Name.…“)?</summary>
+function BelongsTo(const AKey, AName: string): Boolean;
+begin
+  Result := SameText(AKey, AName) or AKey.StartsWith(AName + '.', True);
+end;
+
 constructor TAtlasNearExceptions.Create;
 begin
   inherited Create;
@@ -353,7 +361,7 @@ begin
     mDrop := False;
     for mName in ANames do
     begin
-      mDrop := mDrop or mKey.StartsWith(mName + '.', True);
+      mDrop := mDrop or BelongsTo(mKey, mName);
     end;
     if not mDrop then
     begin
@@ -364,6 +372,30 @@ begin
   if Result > 0 then
   begin
     FForms.AddOrSetValue(LowerCase(AForm), mKept);
+    FChanged := True;
+  end;
+end;
+
+procedure TAtlasNearExceptions.RenameName(const AForm, AOld, ANew: string);
+var
+  mKeys: TArray<string>;
+  mIndex: Integer;
+  mFound: Boolean;
+begin
+  // Copy: Die Liste im Dictionary teilt sich sonst das Array.
+  mKeys := Copy(Keys(AForm));
+  mFound := False;
+  for mIndex := 0 to High(mKeys) do
+  begin
+    if BelongsTo(mKeys[mIndex], AOld) then
+    begin
+      mKeys[mIndex] := ANew + mKeys[mIndex].Substring(Length(AOld));
+      mFound := True;
+    end;
+  end;
+  if mFound then
+  begin
+    FForms.AddOrSetValue(LowerCase(AForm), mKeys);
     FChanged := True;
   end;
 end;

@@ -41,6 +41,8 @@ type
     class function Effective(const ASnapshot: TAtlasVersionSnapshot; const ASite: TAtlasVersionSite;
       const AOption: string; out AValue: string; out AOrigin: TAtlasVersionSite): Boolean; static;
     /// <inheritdoc/>
+    function ColumnsOf(const ASites: TArray<TAtlasVersionSite>): TArray<TAtlasVersionColumn>;
+    /// <inheritdoc/>
     function Table(const ASnapshot: TAtlasVersionSnapshot): TAtlasVersionTable;
     /// <inheritdoc/>
     function Check(const ARow: TAtlasVersionRowRef; var AValue: string): TAtlasVersionProblem;
@@ -200,6 +202,35 @@ begin
   end;
 end;
 
+/// <summary>Hat die Konfiguration mindestens eine Plattformebene?</summary>
+function ConfigHasPlatform(const ASites: TArray<TAtlasVersionSite>; const AConfig: string): Boolean;
+var
+  mOther: TAtlasVersionSite;
+begin
+  Result := False;
+  for mOther in ASites do
+  begin
+    if not mOther.IsBase and (mOther.Platform <> '') and SameText(mOther.Config, AConfig) then
+    begin
+      Exit(True);
+    end;
+  end;
+end;
+
+/// <summary>Steht die Ebene als Spalte in der Tabelle? Die Basis, ihre Plattformebenen nicht (sie wirken über die
+/// Vererbung); eine Konfiguration nur, wenn sie keine Plattformebene hat, sonst ihre Plattformen.</summary>
+function IsColumn(const ASites: TArray<TAtlasVersionSite>; const ASite: TAtlasVersionSite): Boolean;
+begin
+  if ASite.IsBase then
+  begin
+    Result := ASite.Platform = '';
+  end
+  else
+  begin
+    Result := (ASite.Platform <> '') or not ConfigHasPlatform(ASites, ASite.Config);
+  end;
+end;
+
 { TAtlasVersionInfoView }
 
 function TAtlasVersionInfoView.OptionNames: TArray<string>;
@@ -216,6 +247,23 @@ begin
     Result := Result + [mName];
   end;
   Result := Result + [cLocale, cKeys];
+end;
+
+function TAtlasVersionInfoView.ColumnsOf(const ASites: TArray<TAtlasVersionSite>): TArray<TAtlasVersionColumn>;
+var
+  mSite: TAtlasVersionSite;
+  mColumn: TAtlasVersionColumn;
+begin
+  Result := nil;
+  for mSite in ASites do
+  begin
+    if IsColumn(ASites, mSite) then
+    begin
+      mColumn := Default(TAtlasVersionColumn);
+      mColumn.Site := mSite;
+      Result := Result + [mColumn];
+    end;
+  end;
 end;
 
 class function TAtlasVersionInfoView.Chain(const ASite: TAtlasVersionSite): TArray<TAtlasVersionSite>;

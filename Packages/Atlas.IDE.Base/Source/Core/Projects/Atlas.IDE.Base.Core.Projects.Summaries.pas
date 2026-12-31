@@ -7,9 +7,9 @@
 /// - Geschrieben wird nach jedem Build und jeder Hintergrundprüfung (Meldungen aus dem Reiter „Build“, #528; bei
 ///   einer Projektgruppe auch in deren Zusammenfassung), beim Öffnen (lastOpened, hebt „Aus Liste entfernen“ auf)
 ///   und beim Schließen eines Projekts (lastClosed, frischer Stand der Versionsverwaltung).
-/// - Versionsverwaltung (#571): im Hintergrund abgefragt, je Projekt höchstens einmal je Minute (QueryIfStale),
-///   mit 2 s Zeitlimit; bis dahin gilt der gespeicherte Stand. Geänderte Dateien zählen nur im Projektordner.
-///   Startet die Abfrage nicht oder kommt sie nicht binnen 5 s zurück, endet „wird abgefragt …“.
+/// - Versionsverwaltung (#571): im Hintergrund abgefragt, je Projekt höchstens einmal je Minute (QueryIfStale), mit 1 s
+///   Zeitlimit je Aufruf (Head, Tags, Änderungen); bis dahin gilt der gespeicherte Stand. Geänderte Dateien zählen nur
+///   im Projektordner. Startet die Abfrage nicht oder kommt sie nicht binnen 5 s zurück, endet „wird abgefragt …“.
 /// - Regeltreffer (#97): beim Schließen und nach jedem Build aus den Problemen, die das Plugin vom Server hat
 ///   (#398, Baseline schon abgezogen), gezählt im Projektordner; nur wenn Probleme an sind.
 /// - Code-Metriken (#66), TODO-Übersicht (#68) und Baseline (#97): Antworten des Servers nach einem Build, nur
@@ -121,8 +121,8 @@ type
     function LiveVcs(const AProject: string; out AVcs: TAtlasProjectVcs): Boolean;
     /// <summary>Läuft gerade eine Abfrage für AProject?</summary>
     function Querying(const AProject: string): Boolean;
-    /// <summary>Branch und Änderungen abfragen, wenn die letzte Abfrage länger als VcsRefreshMs her ist (#571).
-    /// </summary>
+    /// <summary>Branch und Änderungen abfragen, wenn die letzte Abfrage länger als
+    /// TAtlasProjectRecording.cVcsRefreshMs her ist (#571).</summary>
     procedure QueryIfStale(const AProject: string);
     /// <summary>Branch und Änderungen jetzt neu abfragen (nach Pull, #764), auch innerhalb der Minute.</summary>
     procedure Refresh(const AProject: string);

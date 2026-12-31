@@ -101,6 +101,45 @@ const
   cProject = 'C:\P\App.dproj';
   cMainFile = 'C:\P\Src\Main.pas';
 
+type
+  /// <summary>Dateien der Hilfe im Speicher: schreibt den Bericht und das Gedächtnis in die Felder der Testklasse.
+  /// </summary>
+  TTestInternalFiles = class(TInterfacedObject, IAtlasInternalFiles)
+  private
+    FOwner: TAtlasInternalErrorsServiceTests;
+  public
+    constructor Create(AOwner: TAtlasInternalErrorsServiceTests);
+    function MakeReport(const AFolderName, AReport, AProjectFile: string): string;
+    function LoadMemory: string;
+    procedure SaveMemory(const AText: string);
+  end;
+
+{ TTestInternalFiles }
+
+constructor TTestInternalFiles.Create(AOwner: TAtlasInternalErrorsServiceTests);
+begin
+  inherited Create;
+  FOwner := AOwner;
+end;
+
+function TTestInternalFiles.MakeReport(const AFolderName, AReport, AProjectFile: string): string;
+begin
+  FOwner.FReportFolder := AFolderName;
+  FOwner.FReportText := AReport;
+  FOwner.FReportProject := AProjectFile;
+  Result := 'C:\Reports\' + AFolderName;
+end;
+
+function TTestInternalFiles.LoadMemory: string;
+begin
+  Result := FOwner.FMemory;
+end;
+
+procedure TTestInternalFiles.SaveMemory(const AText: string);
+begin
+  FOwner.FMemory := AText;
+end;
+
 { TAtlasInternalErrorsServiceTests }
 
 procedure TAtlasInternalErrorsServiceTests.Setup;
@@ -252,14 +291,7 @@ begin
       FMemoryAtRestart := FMemory;
       Result := FRestartOk;
     end;
-  AServices.MakeReport :=
-    function(const AFolderName, AReport, AProjectFile: string): string
-    begin
-      FReportFolder := AFolderName;
-      FReportText := AReport;
-      FReportProject := AProjectFile;
-      Result := 'C:\Reports\' + AFolderName;
-    end;
+  AServices.Files := TTestInternalFiles.Create(Self);
 end;
 
 procedure TAtlasInternalErrorsServiceTests.FillStateServices(var AServices: TAtlasInternalErrorServices);
@@ -273,16 +305,6 @@ begin
     function: Boolean
     begin
       Result := FEnabled;
-    end;
-  AServices.LoadMemory :=
-    function: string
-    begin
-      Result := FMemory;
-    end;
-  AServices.SaveMemory :=
-    procedure(AText: string)
-    begin
-      FMemory := AText;
     end;
   AServices.Message :=
     procedure(AText: string)

@@ -68,6 +68,9 @@ type
     class function OutputKind(ACommand: TMonitorCommand): TMonitorOutputKind; static;
     /// <summary>Braucht der Befehl ein Ziel (Ordner, Projekt, Gruppe, Datei)? Nur --replay nicht.</summary>
     class function NeedsTarget(ACommand: TMonitorCommand): Boolean; static;
+    /// <summary>Nimmt der Befehl ACount Ziele an? Jedes Ziel ist ein eigener Lauf; der Architekturstand geht in die
+    /// eine angegebene Datei, dort überschriebe der zweite Lauf den ersten.</summary>
+    class function AcceptsTargets(ACommand: TMonitorCommand; ACount: Integer): Boolean; static;
     /// <summary>Ändert der Befehl Dateien (Formatieren schreiben, Sammelkorrektur, Baseline schreiben)? Dann fragt
     /// der Monitor vorher.</summary>
     class function Writes(ACommand: TMonitorCommand; const AOptions: TMonitorOptions): Boolean; static;
@@ -131,6 +134,11 @@ end;
 class function TMonitorCommands.OutputKind(ACommand: TMonitorCommand): TMonitorOutputKind;
 begin
   Result := cKinds[ACommand];
+end;
+
+class function TMonitorCommands.AcceptsTargets(ACommand: TMonitorCommand; ACount: Integer): Boolean;
+begin
+  Result := (ACommand <> TMonitorCommand.ArchitectureSave) or (ACount <= 1);
 end;
 
 class function TMonitorCommands.NeedsTarget(ACommand: TMonitorCommand): Boolean;

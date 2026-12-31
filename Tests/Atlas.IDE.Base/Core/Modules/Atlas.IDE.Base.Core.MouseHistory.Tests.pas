@@ -16,15 +16,15 @@ type
     procedure FirstTakerWins;
     [Test]
     procedure UnregisteredIsNotAsked;
-    /// <summary>Ein freier Platz zwischen zwei angemeldeten Fenstern geht an das nächste; die anderen behalten ihren.
-    /// </summary>
+    /// <summary>Abmelden in der Mitte lässt die übrigen Fenster angemeldet; ein neues kommt dazu.</summary>
     [Test]
-    procedure FreeSlotBetweenIsReused;
+    procedure RemovedBetweenKeepsOthers;
   end;
 
 implementation
 
 uses
+  Atlas.Plugin.Registration.Contract,
   Atlas.IDE.Base.Foundation.MouseHistory,
   Atlas.IDE.Base.Core.MouseHistory;
 
@@ -54,7 +54,7 @@ end;
 procedure TAtlasMouseHistoryTests.FirstTakerWins;
 var
   mFirst, mSecond: TProbe;
-  mFirstId, mSecondId: Integer;
+  mFirstReg, mSecondReg: IAtlasRegistration;
 begin
   mSecond := nil;
   mFirst := TProbe.Create;
@@ -62,8 +62,8 @@ begin
     mSecond := TProbe.Create;
     mFirst.Own := 10;
     mSecond.Own := 20;
-    mFirstId := TAtlasMouseHistory.Register(mFirst.Handler());
-    mSecondId := TAtlasMouseHistory.Register(mSecond.Handler());
+    mFirstReg := TAtlasMouseHistory.Provide(nil, mFirst.Handler());
+    mSecondReg := TAtlasMouseHistory.Provide(nil, mSecond.Handler());
     try
       Assert.IsTrue(TAtlasMouseHistory.Route(10, True));
       Assert.AreEqual(1, mFirst.Asked);
@@ -74,8 +74,8 @@ begin
       Assert.IsFalse(mSecond.LastForward);
       Assert.IsFalse(TAtlasMouseHistory.Route(30, True), 'fremdes Fenster');
     finally
-      TAtlasMouseHistory.Unregister(mSecondId);
-      TAtlasMouseHistory.Unregister(mFirstId);
+      mSecondReg.Revoke;
+      mFirstReg.Revoke;
     end;
   finally
     mSecond.Free;
@@ -86,34 +86,33 @@ end;
 procedure TAtlasMouseHistoryTests.UnregisteredIsNotAsked;
 var
   mProbe: TProbe;
-  mId, mAgain: Integer;
+  mReg, mAgain: IAtlasRegistration;
 begin
   mProbe := TProbe.Create;
   try
     mProbe.Own := 10;
-    mId := TAtlasMouseHistory.Register(mProbe.Handler());
-    TAtlasMouseHistory.Unregister(mId);
+    mReg := TAtlasMouseHistory.Provide(nil, mProbe.Handler());
+    mReg.Revoke;
     Assert.IsFalse(TAtlasMouseHistory.Route(10, True));
     Assert.AreEqual(0, mProbe.Asked);
-    // Der freie Platz wird wiederverwendet.
-    mAgain := TAtlasMouseHistory.Register(mProbe.Handler());
+    // Neu angemeldet ohne Reste der alten Anmeldung: Diese löst danach nichts mehr.
+    mAgain := TAtlasMouseHistory.Provide(nil, mProbe.Handler());
     try
-      Assert.AreEqual(mId, mAgain);
+      mReg.Revoke;
       Assert.IsTrue(TAtlasMouseHistory.Route(10, True));
     finally
-      TAtlasMouseHistory.Unregister(mAgain);
+      mAgain.Revoke;
     end;
-    TAtlasMouseHistory.Unregister(-1);
   finally
     mProbe.Free;
   end;
 end;
 
-procedure TAtlasMouseHistoryTests.FreeSlotBetweenIsReused;
+procedure TAtlasMouseHistoryTests.RemovedBetweenKeepsOthers;
 var
   mFirst, mMiddle, mLast: TProbe;
-  mIds: array[0..2] of Integer;
-  mAgain: Integer;
+  mRegs: array[0..2] of IAtlasRegistration;
+  mAgain: IAtlasRegistration;
 begin
   mFirst := TProbe.Create;
   mMiddle := TProbe.Create;
@@ -122,19 +121,18 @@ begin
     mFirst.Own := 10;
     mMiddle.Own := 20;
     mLast.Own := 30;
-    mIds[0] := TAtlasMouseHistory.Register(mFirst.Handler());
-    mIds[1] := TAtlasMouseHistory.Register(mMiddle.Handler());
-    mIds[2] := TAtlasMouseHistory.Register(mLast.Handler());
-    TAtlasMouseHistory.Unregister(mIds[1]);
+    mRegs[0] := TAtlasMouseHistory.Provide(nil, mFirst.Handler());
+    mRegs[1] := TAtlasMouseHistory.Provide(nil, mMiddle.Handler());
+    mRegs[2] := TAtlasMouseHistory.Provide(nil, mLast.Handler());
+    mRegs[1].Revoke;
     Assert.IsFalse(TAtlasMouseHistory.Route(20, True), 'abgemeldet');
     Assert.IsTrue(TAtlasMouseHistory.Route(30, True), 'das letzte bleibt angemeldet');
-    mAgain := TAtlasMouseHistory.Register(mMiddle.Handler());
-    Assert.AreEqual(mIds[1], mAgain, 'freier Platz in der Mitte');
+    mAgain := TAtlasMouseHistory.Provide(nil, mMiddle.Handler());
     Assert.IsTrue(TAtlasMouseHistory.Route(20, True));
   finally
-    TAtlasMouseHistory.Unregister(mIds[2]);
-    TAtlasMouseHistory.Unregister(mIds[1]);
-    TAtlasMouseHistory.Unregister(mIds[0]);
+    mAgain.Revoke;
+    mRegs[2].Revoke;
+    mRegs[0].Revoke;
     mLast.Free;
     mMiddle.Free;
     mFirst.Free;

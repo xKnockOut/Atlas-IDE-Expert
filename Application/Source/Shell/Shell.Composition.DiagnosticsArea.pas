@@ -24,7 +24,7 @@ uses
   Lsp.Contract.Diagnostics,
     Adapters.Checks.ProjectFindings,
   Shell.Composition.Core,
-  Shell.Composition.Folders;
+  Core.Workspace.Folders;
 
 type
   /// <summary>Der Kern; nil, solange er noch nicht besteht.</summary>
@@ -44,7 +44,7 @@ type
     Dispatcher: TJsonRpcDispatcher;
     Documents: IDocumentStore;
     Core: TShellDiagnosticsCoreFunc;
-    Index: TShellFoldersIndexFunc;
+    Index: TCoreFoldersIndexFunc;
     CompilerMessages: TShellDiagnosticsMessagesFunc;
     /// <summary>nil = die Projektprüfung läuft ohne Befund-Cache.</summary>
     Findings: TShellDiagnosticsFindingsFunc;

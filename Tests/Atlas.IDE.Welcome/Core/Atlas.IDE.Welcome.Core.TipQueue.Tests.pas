@@ -116,6 +116,20 @@ begin
   Result := Default(TAtlasDiscoverState);
 end;
 
+/// <summary>Auskunft über AUsage, wie Base sie den Modulen gibt.</summary>
+function UsageIn(AUsage: TAtlasCommandUsage): TAtlasTipUsage;
+begin
+  Result :=
+    function(const AId: string; out ALastUsed: TDateTime): Integer
+    var
+      mEntry: TAtlasCommandUsageEntry;
+    begin
+      mEntry := AUsage.Entry(AId);
+      ALastUsed := mEntry.LastUsed;
+      Result := mEntry.Total;
+    end;
+end;
+
 /// <summary>Alter der letzten Nutzung, wie die Shell es aus Zählung und Karte bildet.</summary>
 function UsageAge(const ATip: TAtlasTip; AUsage: TAtlasCommandUsage; ATracking: Boolean;
   ANow: TDateTime): TAtlasDiscoverAge;
@@ -123,8 +137,8 @@ var
   mTotal: Integer;
   mLastUsed: TDateTime;
 begin
-  mTotal := TAtlasDiscover.UsageOf(ATip, AUsage, mLastUsed);
-  Result := TAtlasDiscoverAges.UsageAge(ATracking and (AUsage <> nil), mTotal, mLastUsed, ANow);
+  mTotal := TAtlasDiscover.UsageOf(ATip, UsageIn(AUsage), mLastUsed);
+  Result := TAtlasDiscoverAges.UsageAge(ATracking, mTotal, mLastUsed, ANow);
 end;
 
 { TAtlasTipCatalogTests }
@@ -236,11 +250,11 @@ begin
   try
     mUsage.Count('Atlas.CodeActions', TAtlasCommandInput.Mouse, Moment(10, 9));
     mUsage.Count('Atlas.ShrinkSelection', TAtlasCommandInput.Keyboard, Moment(11, 9));
-    mOrder := TAtlasDiscover.Order(Tips, mUsage, NoState, nil, True);
+    mOrder := TAtlasDiscover.Order(Tips, UsageIn(mUsage), NoState, nil, True);
     Assert.AreEqual('undo,Atlas.SymbolSearch,codeActions,expand', Joined(mOrder),
       'erst nie benutzte, dann am längsten nicht benutzte; Auswahl erweitern zählt über Verkleinern');
-    Assert.IsTrue(TAtlasDiscover.NeverUsed(Tips[2], mUsage));
-    Assert.IsFalse(TAtlasDiscover.NeverUsed(Tips[1], mUsage));
+    Assert.IsTrue(TAtlasDiscover.NeverUsed(Tips[2], UsageIn(mUsage)));
+    Assert.IsFalse(TAtlasDiscover.NeverUsed(Tips[1], UsageIn(mUsage)));
     Assert.IsTrue(TAtlasDiscover.NeverUsed(Tips[0], nil), 'ohne Zählung gilt alles als nie benutzt');
   finally
     mUsage.Free;
@@ -264,7 +278,7 @@ begin
   try
     mUsage := TAtlasCommandUsage.Create;
     mLoaded := TAtlasCommandUsage.Create;
-    mOrder := TAtlasDiscover.Order(Tips, mUsage, NoState, nil, True);
+    mOrder := TAtlasDiscover.Order(Tips, UsageIn(mUsage), NoState, nil, True);
     Assert.AreEqual('codeActions', mOrder[0]);
     mAge := UsageAge(Tips[0], mUsage, True, Moment(15, 10));
     Assert.AreEqual<TAtlasDiscoverAgeKind>(TAtlasDiscoverAgeKind.Never, mAge.Kind);
@@ -273,7 +287,7 @@ begin
     mUsage.SaveToFiles(mTipsFile, mUsageFile);
     // Nächster Start.
     mLoaded.LoadFromFiles(mTipsFile, mUsageFile);
-    mOrder := TAtlasDiscover.Order(Tips, mLoaded, NoState, nil, True);
+    mOrder := TAtlasDiscover.Order(Tips, UsageIn(mLoaded), NoState, nil, True);
     Assert.AreEqual('expand,undo,Atlas.SymbolSearch,codeActions', Joined(mOrder));
     mAge := UsageAge(Tips[0], mLoaded, True, Moment(16, 9));
     Assert.AreEqual<TAtlasDiscoverAgeKind>(TAtlasDiscoverAgeKind.Yesterday, mAge.Kind, 'nicht mehr „noch nie benutzt“');
@@ -298,7 +312,7 @@ begin
     mUsage.Count('Atlas.UndoChange', TAtlasCommandInput.Mouse, Moment(7, 9));
     mUsage.Count('Atlas.SymbolSearch', TAtlasCommandInput.Mouse, Moment(7, 9));
     Assert.AreEqual('expand,undo,Atlas.SymbolSearch,codeActions',
-      Joined(TAtlasDiscover.Order(Tips, mUsage, NoState, nil, True)), 'Gleichstand: wie in tips.json');
+      Joined(TAtlasDiscover.Order(Tips, UsageIn(mUsage), NoState, nil, True)), 'Gleichstand: wie in tips.json');
   finally
     mUsage.Free;
   end;
@@ -318,14 +332,14 @@ begin
     mState.Block('codeActions');
     mState.Block('');
     Assert.AreEqual(1, Integer(Length(mState.Blocked)));
-    mOrder := TAtlasDiscover.Order(Tips, mUsage, mState,
+    mOrder := TAtlasDiscover.Order(Tips, UsageIn(mUsage), mState,
       function(ATip: TAtlasTip): Boolean
       begin
         // Einstellung UndoMultiFile aus.
         Result := ATip.Setting <> 'UndoMultiFile';
       end, True);
     Assert.AreEqual('expand,Atlas.SymbolSearch', Joined(mOrder));
-    mOrder := TAtlasDiscover.Order(Tips, mUsage, mState,
+    mOrder := TAtlasDiscover.Order(Tips, UsageIn(mUsage), mState,
       function(ATip: TAtlasTip): Boolean
       begin
         Result := False;
@@ -408,18 +422,18 @@ begin
     mState := NoState;
     mState.Last := 'expand';
     Assert.AreEqual('undo,Atlas.SymbolSearch,codeActions,expand',
-      Joined(TAtlasDiscover.Order(Tips, mUsage, mState, nil, True)));
+      Joined(TAtlasDiscover.Order(Tips, UsageIn(mUsage), mState, nil, True)));
     mState.Last := 'Atlas.SymbolSearch';
     Assert.AreEqual('codeActions,expand,undo,Atlas.SymbolSearch',
-      Joined(TAtlasDiscover.Order(Tips, mUsage, mState, nil, True)));
+      Joined(TAtlasDiscover.Order(Tips, UsageIn(mUsage), mState, nil, True)));
     // Der zuletzt gezeigte ist inzwischen benutzt: Die nie benutzten beginnen trotzdem nach ihm.
     mUsage.Count('Atlas.ExpandSelection', TAtlasCommandInput.Mouse, Moment(15, 9));
     mState.Last := 'expand';
     Assert.AreEqual('undo,Atlas.SymbolSearch,codeActions,expand',
-      Joined(TAtlasDiscover.Order(Tips, mUsage, mState, nil, True)));
+      Joined(TAtlasDiscover.Order(Tips, UsageIn(mUsage), mState, nil, True)));
     mState.Last := 'gibt-es-nicht';
     Assert.AreEqual('codeActions,undo,Atlas.SymbolSearch,expand',
-      Joined(TAtlasDiscover.Order(Tips, mUsage, mState, nil, True)));
+      Joined(TAtlasDiscover.Order(Tips, UsageIn(mUsage), mState, nil, True)));
   finally
     mUsage.Free;
   end;
@@ -437,10 +451,10 @@ begin
     mUsage.Count('Atlas.CodeActions', TAtlasCommandInput.Mouse, Moment(14, 9));
     mState := NoState;
     Assert.AreEqual('codeActions,expand,undo,Atlas.SymbolSearch',
-      Joined(TAtlasDiscover.Order(Tips, mUsage, mState, nil, False)));
+      Joined(TAtlasDiscover.Order(Tips, UsageIn(mUsage), mState, nil, False)));
     mState.Last := 'codeActions';
     Assert.AreEqual('expand,undo,Atlas.SymbolSearch,codeActions',
-      Joined(TAtlasDiscover.Order(Tips, mUsage, mState, nil, False)));
+      Joined(TAtlasDiscover.Order(Tips, UsageIn(mUsage), mState, nil, False)));
     mAge := UsageAge(Tips[0], mUsage, False, Moment(15, 9));
     Assert.AreEqual<TAtlasDiscoverAgeKind>(TAtlasDiscoverAgeKind.None, mAge.Kind, 'kein Hinweis zur Nutzung');
     Assert.AreEqual('codeActions,expand,undo,Atlas.SymbolSearch',
@@ -459,7 +473,7 @@ begin
   try
     mUsage.Tracking := False;
     mUsage.Count('Atlas.CodeActions', TAtlasCommandInput.Mouse, Moment(14, 9));
-    Assert.IsTrue(TAtlasDiscover.NeverUsed(Tips[0], mUsage));
+    Assert.IsTrue(TAtlasDiscover.NeverUsed(Tips[0], UsageIn(mUsage)));
     Assert.IsFalse(mUsage.CountsChanged);
     Assert.DoesNotContain(mUsage.CountsToJson, 'Atlas.CodeActions');
   finally

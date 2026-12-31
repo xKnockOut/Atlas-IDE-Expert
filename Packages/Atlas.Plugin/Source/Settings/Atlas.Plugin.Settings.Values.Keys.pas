@@ -513,7 +513,7 @@ begin
   Result.QuickBookmarkJumpKey := cKeyCtrl + Ord('1'); // Strg+1
   Result.NextBookmarkKey := 0;
   Result.PreviousBookmarkKey := 0;
-  Result.BookmarkNextOpenKey := cKeyCtrl + cKeyAlt + Ord('N'); // Strg+Alt+N
+  Result.BookmarkNextOpenKey := cKeyShift + cKeyCtrl + cKeyAlt + Ord('B'); // Strg+Umschalt+Alt+B
   Result.PlaceStackPushKey := cKeyCtrl + cKeyAlt + cKeyInsert; // Strg+Alt+Einfg
   Result.PlaceStackPopKey := cKeyCtrl + cKeyAlt + cKeyHome; // Strg+Alt+Pos1
   Result.BreadcrumbsKey := cKeyShift + cKeyCtrl + cKeyPeriod; // Strg+Umschalt+.

@@ -218,6 +218,7 @@ type
 implementation
 
 uses
+  Atlas.Text.Chars,
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.Guard,
@@ -453,7 +454,7 @@ end;
 
 procedure TAtlasPaletteWindow.KeyPress(var Key: Char);
 begin
-  if Key >= ' ' then
+  if TTextChars.IsTyped(Key) then
   begin
     FPattern := FPattern + Key;
     PatternChanged;

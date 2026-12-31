@@ -213,6 +213,24 @@ begin
   end;
 end;
 
+/// <summary>Zeichen eines Listeneintrags („•“, „1.“) mit Einzug nach der Ebene; '' bei Einträgen ohne Zeichen. Der Text
+/// des Eintrags folgt in eigenen Läufen.</summary>
+function BulletHtml(ARun: TJSONObject): string;
+var
+  mLevel: Integer;
+begin
+  Result := '';
+  if TJsonRead.Text(ARun, 'text') = '' then
+  begin
+    Exit;
+  end;
+  for mLevel := 1 to TJsonRead.IntOr(ARun, 'level', 0) do
+  begin
+    Result := Result + '&nbsp;&nbsp;';
+  end;
+  Result := Result + StyledText(ARun) + ' ';
+end;
+
 function RunHtml(ARun: TJSONObject): string;
 var
   mText: string;
@@ -238,7 +256,7 @@ begin
     8:
       Result := '<pre>' + TDocServePages.Escape(mText) + '</pre>';
     9:
-      Result := '<br>' + StringOfChar(Char(' '), 2 * TJsonRead.IntOr(ARun, 'level', 0)) + '• ' + StyledText(ARun);
+      Result := '<br>' + BulletHtml(ARun);
     10:
       Result := ' | ' + StyledText(ARun);
   else

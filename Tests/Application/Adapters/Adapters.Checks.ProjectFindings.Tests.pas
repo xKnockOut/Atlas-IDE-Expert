@@ -10,7 +10,8 @@ uses
   System.SysUtils,
   System.Classes,
   DUnitX.TestFramework,
-  Adapters.Checks.ProjectFindings;
+  Adapters.Checks.ProjectFindings,
+  Core.ProjectFindings;
 
 type
   /// <summary>Server zum Test: Stand, Einstellungen und Cache-Datei stellt der Test ein.</summary>

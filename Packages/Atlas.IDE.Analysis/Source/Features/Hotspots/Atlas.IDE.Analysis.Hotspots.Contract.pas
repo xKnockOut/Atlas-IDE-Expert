@@ -101,7 +101,7 @@ type
 
   /// <summary>Argumente und Antworten der Befehle atlas.hotspots und atlas.hotspots.saveReport.</summary>
   IAtlasHotspotsProtocol = interface
-    ['{6E0C2B4F-91A7-4C3D-8E52-3F7B1D9A0C64}']
+    ['{6E0C2B4F-91A7-4C3D-8E52-3F7B1D9A0C65}']
     /// <summary>[uri, {"level", "format": "json", "refresh"}] für atlas.hotspots.</summary>
     function Arguments(const AProjectUri, ALevel: string; ARefresh: Boolean): string;
     /// <summary>[uri, Datei, {"level"}] für atlas.hotspots.saveReport.</summary>
@@ -111,8 +111,10 @@ type
     function SavedFile(const AAnswer: string): string;
     /// <summary>Antwort "pending": Der Server rechnet noch.</summary>
     function IsPending(const AAnswer: string): Boolean;
-    /// <summary>Spalte (ab 0) des Namens AName in der Zeile ALineText; -1, wenn er fehlt.</summary>
-    function NameColumn(const ALineText, AName: string): Integer;
+    /// <summary>Lage (Zeile und Spalte ab 0) des Symbols einer Tabellenzeile in ALines: der Name AMethod in der Zeile
+    /// ALine; ohne AMethod der letzte Teil des Unit-Namens in der unit-Zeile. False, wenn er fehlt.</summary>
+    function SymbolPlace(const ALines: TArray<string>; ALine: Integer; const AMethod: string;
+      out AFoundLine, AColumn: Integer): Boolean;
     /// <summary>Antwort lesen. AEnabled = hotspots.enabled; AHasVcs False mit AMessage (Grund), wenn keine
     /// Versionsverwaltung greift. False bei unlesbarer Antwort.</summary>
     function Parse(const AAnswer: string; out AModel: TAtlasHotspotModel; out AEnabled, AHasVcs: Boolean;

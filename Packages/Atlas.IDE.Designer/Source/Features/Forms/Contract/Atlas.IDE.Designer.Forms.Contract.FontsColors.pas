@@ -62,6 +62,8 @@ type
   TAtlasFontChange = record
     Component: string;
     Font: TAtlasFontKey;
+    /// <summary>Zu setzende Teile von Font; die übrigen behält die Komponente.</summary>
+    Parts: TAtlasFontParts;
     /// <summary>Statt der Schrift wieder ParentFont = True setzen.</summary>
     ToParent: Boolean;
   end;

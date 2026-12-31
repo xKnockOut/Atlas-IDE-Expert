@@ -22,11 +22,13 @@ interface
 uses
   System.SysUtils,
   System.Classes,
+  System.Types,
   ToolsAPI,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.Plugin.Settings.Values,
   Atlas.IDE.Designer.Forms.Contract.Usages,
   Atlas.IDE.Designer.Forms.Hosting.BarView,
+  Atlas.IDE.Designer.Forms.Hosting.LifeMark,
   Atlas.IDE.Designer.Forms.Hosting.OpenWatch,
   Atlas.ToolsApi.Keys.Hook;
 
@@ -35,53 +37,58 @@ type
   public const
     cId = 'usages';
     cOwner = 'designerUsages';
-  private class var
+  private
     FOnMessage: TProc<string>;
     FScopeOf: TFunc<IAtlasModuleScope>;
     FKeys: TAtlasKeyClient;
     /// <summary>Entprellte Auswahl des Zählers.</summary>
     FWatch: TAtlasUsageWatch;
-    /// <summary>Zählt jede Frage des Zählers; eine Antwort mit anderer Nummer ist überholt.</summary>
-    FGeneration: Integer;
+    /// <summary>Offene Frage des Zählers; eine neue Frage, eine andere Auswahl und die Freigabe beenden sie.</summary>
+    FQuestion: IAtlasLifeMark;
     FShown: Boolean;
-    /// <summary>Meldungen des Designers: Auswahl nur nach einer Änderung neu lesen (#3504).</summary>
+    /// <summary>Meldungen des Designers: Auswahl nur nach einer Änderung neu lesen (#3504); ab dem ersten Takt mit
+    /// Zähler.</summary>
     FChanges: TAtlasDesignerChanges;
     /// <summary>Einzige markierte Komponente beim letzten Lesen der Auswahl; nil bei keiner oder mehreren.</summary>
     FSingle: TComponent;
     /// <summary>Zeile in der Meldungsansicht, zusätzlich im Protokoll.</summary>
-    class procedure Say(const AText: string); static;
-    /// <summary>Antwort des Zählers für AName: zeigt die Zahlen in der Statuszeile; überholte Antworten (AGeneration)
-    /// fallen weg.</summary>
-    class procedure ShowCount(const AName: string; const AJson: string; AEvents, ABindings, AGeneration: Integer);
-      static;
+    procedure Say(AText: string);
+    /// <summary>Klick auf den Zähler im Statusfeld: Liste öffnen.</summary>
+    procedure StatusClicked(APoint: TPoint);
+    /// <summary>Beendet die offene Frage des Zählers; ihre Antwort fällt weg.</summary>
+    procedure DropQuestion;
+    /// <summary>Antwort des Zählers für AName: zeigt die Zahlen in der Statuszeile.</summary>
+    procedure ShowCount(const AName: string; const AJson: string; AEvents, ABindings: Integer);
     /// <summary>Leert das Feld in der Statuszeile.</summary>
-    class procedure ClearStatus; static;
+    procedure ClearStatus;
     /// <summary>Meldet die Taste nach ASettings an oder ab.</summary>
-    class procedure UpdateKeys(const ASettings: TAtlasPluginSettings); static;
+    procedure UpdateKeys(const ASettings: TAtlasPluginSettings);
     /// <summary>Zähler für AComponent im Hintergrund erfragen; bis zur Antwort „…“.</summary>
-    class procedure AskCount(const AEditor: IOTAFormEditor; ARoot, AComponent: TComponent); static;
+    procedure AskCount(const AEditor: IOTAFormEditor; ARoot, AComponent: TComponent);
+    /// <summary>Liest die Auswahl nach einer Meldung des Designers neu ein (FSingle).</summary>
+    procedure ReadSelection(const AEditor: IOTAFormEditor; ARoot: TComponent);
   public
     /// <summary>AScopeOf: Scope des Moduls für Anfragen im Hintergrund; AOnMessage: Zeile in der
     /// Meldungsansicht.</summary>
-    class procedure Install(const AScopeOf: TFunc<IAtlasModuleScope>; const AOnMessage: TProc<string>); static;
-    /// <summary>Meldet die Taste ab und gibt sie frei.</summary>
-    class procedure Uninstall; static;
+    constructor Create(const AScopeOf: TFunc<IAtlasModuleScope>; const AOnMessage: TProc<string>);
+    destructor Destroy; override;
+    /// <summary>Taste ab, Zähler weg, Treffer im Ergebnisfenster frei; der nächste Takt beginnt neu.</summary>
+    procedure Release;
     /// <summary>Ist „Verwendungen im Code“ eingeschaltet?</summary>
     class function Available(const ASettings: TAtlasPluginSettings): Boolean; static;
     /// <summary>Knopf der Leiste; der Hinweis nennt die Taste.</summary>
     class function Button: TAtlasDesignerButton; static;
     /// <summary>Verwendungen der markierten Komponenten ins Ergebnisfenster.</summary>
-    class procedure Run; static;
+    procedure Run;
     /// <summary>Takt der Designer-Leiste: Taste anmelden, Zähler nachführen.</summary>
-    class procedure Tick; static;
+    procedure Tick;
     /// <summary>Leiste weg: Taste ab, Zähler weg.</summary>
-    class procedure Hide; static;
+    procedure Hide;
   end;
 
 implementation
 
 uses
-  System.Types,
   System.JSON,
   System.Generics.Collections,
   Vcl.Menus,
@@ -108,10 +115,16 @@ const
   cStatusField = 'designer.usages';
 
 type
+  /// <summary>Taste für „Verwendungen im Code“, solange der Designer den Fokus hat.</summary>
   TUsagesKeys = class(TAtlasKeyClient)
+  private
+    FOwner: TAtlasIdeDesignerUsages;
   protected
     function WantsKey(AKey: Word; AShift: TShiftState): Boolean; override;
     procedure HandleKey(AKey: Word; AShift: TShiftState); override;
+  public
+    /// <summary>Taste, die AOwner.Run ruft; AOwner lebt länger als sie.</summary>
+    constructor Create(AOwner: TAtlasIdeDesignerUsages);
   end;
 
   /// <summary>Komponente mit Fundort ihrer Felddeklaration.</summary>
@@ -124,6 +137,12 @@ type
 
 { TUsagesKeys }
 
+constructor TUsagesKeys.Create(AOwner: TAtlasIdeDesignerUsages);
+begin
+  inherited Create(cKeyPriority);
+  FOwner := AOwner;
+end;
+
 function TUsagesKeys.WantsKey(AKey: Word; AShift: TShiftState): Boolean;
 var
   mSettings: TAtlasPluginSettings;
@@ -135,7 +154,7 @@ end;
 
 procedure TUsagesKeys.HandleKey(AKey: Word; AShift: TShiftState);
 begin
-  TAtlasGuard.Run(TAtlasFeature.DesignerBar, TAtlasIdeDesignerUsages.Run);
+  TAtlasGuard.Run(TAtlasFeature.DesignerBar, FOwner.Run);
 end;
 
 function ScopeOf(const ASettings: TAtlasDesignerValues): TAtlasUsageScope;
@@ -312,7 +331,30 @@ end;
 
 { TAtlasIdeDesignerUsages }
 
-class procedure TAtlasIdeDesignerUsages.Say(const AText: string);
+constructor TAtlasIdeDesignerUsages.Create(const AScopeOf: TFunc<IAtlasModuleScope>; const AOnMessage: TProc<string>);
+begin
+  inherited Create;
+  FScopeOf := AScopeOf;
+  FOnMessage := AOnMessage;
+  FKeys := TUsagesKeys.Create(Self);
+end;
+
+destructor TAtlasIdeDesignerUsages.Destroy;
+begin
+  Release;
+  FKeys.Free;
+  inherited Destroy;
+end;
+
+procedure TAtlasIdeDesignerUsages.Release;
+begin
+  Hide;
+  FreeAndNil(FChanges);
+  FSingle := nil;
+  TAtlasFormsServices.ReleaseItems(cOwner);
+end;
+
+procedure TAtlasIdeDesignerUsages.Say(AText: string);
 begin
   TAtlasGuard.Log('Verwendungen im Code: ' + AText);
   if Assigned(FOnMessage) then
@@ -321,7 +363,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeDesignerUsages.ClearStatus;
+procedure TAtlasIdeDesignerUsages.ClearStatus;
 begin
   if FShown then
   begin
@@ -329,15 +371,20 @@ begin
     FShown := False;
   end;
   FWatch.Clear;
-  Inc(FGeneration);
+  DropQuestion;
 end;
 
-class procedure TAtlasIdeDesignerUsages.UpdateKeys(const ASettings: TAtlasPluginSettings);
+procedure TAtlasIdeDesignerUsages.DropQuestion;
 begin
-  if FKeys = nil then
+  if FQuestion <> nil then
   begin
-    Exit;
+    FQuestion.Finish;
+    FQuestion := nil;
   end;
+end;
+
+procedure TAtlasIdeDesignerUsages.UpdateKeys(const ASettings: TAtlasPluginSettings);
+begin
   if ASettings.DesignerUsages and (ASettings.DesignerUsagesKey <> 0) then
   begin
     TAtlasKeyHook.Add(FKeys);
@@ -348,34 +395,10 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeDesignerUsages.Install(const AScopeOf: TFunc<IAtlasModuleScope>;
-  const AOnMessage: TProc<string>);
-begin
-  FScopeOf := AScopeOf;
-  FOnMessage := AOnMessage;
-  FKeys := TUsagesKeys.Create(cKeyPriority);
-  FChanges := TAtlasDesignerChanges.Create;
-  FSingle := nil;
-end;
-
-class procedure TAtlasIdeDesignerUsages.Uninstall;
-begin
-  if FKeys <> nil then
-  begin
-    TAtlasKeyHook.Remove(FKeys);
-    FreeAndNil(FKeys);
-  end;
-  ClearStatus;
-  FreeAndNil(FChanges);
-  FSingle := nil;
-  TAtlasFormsServices.ReleaseItems(cOwner);
-  FScopeOf := nil;
-  FOnMessage := nil;
-end;
-
-/// <summary>Felddeklarationen der Auswahl; ANames listet die Komponenten mit Feld. Ohne Feld eine Meldung.</summary>
+/// <summary>Felddeklarationen der Auswahl; ANames listet die Komponenten mit Feld. Ohne Feld eine Meldung an
+/// ASay.</summary>
 function TargetsOf(const AEditor: IOTAFormEditor; ARoot: TComponent; ACache: TLineCache;
-  out ANames: string): TArray<TTarget>;
+  const ASay: TProc<string>; out ANames: string): TArray<TTarget>;
 var
   mComponent: TComponent;
   mTarget: TTarget;
@@ -387,7 +410,7 @@ begin
   begin
     if not TargetOf(AEditor, ARoot, mComponent, ACache, mTarget) then
     begin
-      TAtlasIdeDesignerUsages.Say(TAtlasDesignerStrings.Fmt(TAtlasDesignerTextId.UsagesNoField, [mComponent.Name]));
+      ASay(TAtlasDesignerStrings.Fmt(TAtlasDesignerTextId.UsagesNoField, [mComponent.Name]));
       Continue;
     end;
     Result := Result + [mTarget];
@@ -396,9 +419,10 @@ begin
   ANames := string.Join(', ', mNames);
 end;
 
-/// <summary>Referenzsuche für alle Ziele, gefiltert und eingeordnet; False (mit Meldung) bei Fehler.</summary>
+/// <summary>Referenzsuche für alle Ziele, gefiltert und eingeordnet; False (mit Meldung an ASay) bei
+/// Fehler.</summary>
 function QueryUsages(ASession: TLspSession; const ATargets: TArray<TTarget>; ACache: TLineCache;
-  out AUsages: TArray<TAtlasUsage>): Boolean;
+  const ASay: TProc<string>; out AUsages: TArray<TAtlasUsage>): Boolean;
 var
   mTarget: TTarget;
   mScope: TAtlasUsageScope;
@@ -418,7 +442,7 @@ begin
   except
     on E: ELspClientError do
     begin
-      TAtlasIdeDesignerUsages.Say(TAtlasDesignerStrings.Fmt(TAtlasDesignerTextId.UsagesFailed, [E.Message]));
+      ASay(TAtlasDesignerStrings.Fmt(TAtlasDesignerTextId.UsagesFailed, [E.Message]));
       Result := False;
     end;
   end;
@@ -462,13 +486,13 @@ begin
   Result := TAtlasModelLogic.DesignerUsages.CountText(AUsages, AEvents, ABindings, mWords);
 end;
 
-procedure StatusClicked(APoint: TPoint);
+procedure TAtlasIdeDesignerUsages.StatusClicked(APoint: TPoint);
 begin
-  TAtlasGuard.Run(TAtlasFeature.DesignerBar, TAtlasIdeDesignerUsages.Run);
+  TAtlasGuard.Run(TAtlasFeature.DesignerBar, Run);
 end;
 
-class procedure TAtlasIdeDesignerUsages.ShowCount(const AName: string; const AJson: string;
-  AEvents, ABindings, AGeneration: Integer);
+procedure TAtlasIdeDesignerUsages.ShowCount(const AName: string; const AJson: string;
+  AEvents, ABindings: Integer);
 var
   mValue: TJSONValue;
   mLocations: TArray<TLspLocation>;
@@ -476,10 +500,6 @@ var
   mFiles: TArray<string>;
   mCount: Integer;
 begin
-  if AGeneration <> FGeneration then
-  begin
-    Exit;
-  end;
   if AJson = '' then
   begin
     // Keine Antwort (Zeitgrenze, Fehler): lieber nichts als ein falscher Zähler.
@@ -543,16 +563,18 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeDesignerUsages.AskCount(const AEditor: IOTAFormEditor; ARoot, AComponent: TComponent);
+procedure TAtlasIdeDesignerUsages.AskCount(const AEditor: IOTAFormEditor; ARoot, AComponent: TComponent);
 var
   mCache: TLineCache;
   mTarget: TTarget;
   mFound: Boolean;
   mName: string;
-  mEvents, mBindings, mGeneration: Integer;
+  mEvents, mBindings: Integer;
+  mQuestion: IAtlasLifeMark;
 begin
-  Inc(FGeneration);
-  mGeneration := FGeneration;
+  DropQuestion;
+  mQuestion := TAtlasLifeMark.Create;
+  FQuestion := mQuestion;
   mName := AComponent.Name;
   mEvents := Length(TAtlasDesignerSearchItems.Events(AComponent, TAtlasDesignerAccess.DesignerOf(AEditor)));
   mBindings := Length(TAtlasModelLogic.DesignerUsages.Bindings(ARoot, AComponent));
@@ -569,18 +591,21 @@ begin
     Exit;
   end;
   TAtlasFormsServices.SetStatusField(cStatusField, mName + ' · …', '', nil);
-  if not Assigned(FScopeOf) or not TAtlasFormsServices.RunRequestAsync(FScopeOf(), 'textDocument/references',
+  if not TAtlasFormsServices.RunRequestAsync(FScopeOf(), 'textDocument/references',
     ReferenceParams(mTarget), cCountTimeoutMs,
     function: Boolean
     begin
-      Result := FGeneration <> mGeneration;
+      Result := not mQuestion.Alive;
     end,
     procedure(AJson: string)
     begin
       TAtlasGuard.Run(TAtlasFeature.DesignerBar,
         procedure
         begin
-          ShowCount(mName, AJson, mEvents, mBindings, mGeneration);
+          if mQuestion.Alive then
+          begin
+            ShowCount(mName, AJson, mEvents, mBindings);
+          end;
         end);
     end) then
   begin
@@ -590,7 +615,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeDesignerUsages.Run;
+procedure TAtlasIdeDesignerUsages.Run;
 var
   mEditor: IOTAFormEditor;
   mRoot: TComponent;
@@ -614,8 +639,8 @@ begin
   end;
   mCache := TLineCache.Create;
   try
-    mTargets := TargetsOf(mEditor, mRoot, mCache, mNames);
-    if (mTargets <> nil) and QueryUsages(mSession, mTargets, mCache, mUsages) then
+    mTargets := TargetsOf(mEditor, mRoot, mCache, Say, mNames);
+    if (mTargets <> nil) and QueryUsages(mSession, mTargets, mCache, Say, mUsages) then
     begin
       TAtlasFormsServices.ShowItems(UsageList(mNames, mUsages,
         EventGroup(mTargets, mRoot, TAtlasDesignerAccess.DesignerOf(mEditor), mCache),
@@ -626,18 +651,37 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeDesignerUsages.Tick;
+procedure TAtlasIdeDesignerUsages.ReadSelection(const AEditor: IOTAFormEditor; ARoot: TComponent);
+var
+  mSelected: TArray<TComponent>;
+begin
+  if FChanges = nil then
+  begin
+    FChanges := TAtlasDesignerChanges.Create;
+  end;
+  // Auswahl nur nach einer Meldung des Designers lesen (#3504): Mit Strg+A über einem großen Formular holte jeder
+  // Takt die ganze Auswahl, nur um „nicht genau eine“ festzustellen.
+  if FChanges.Changed(AEditor.FileName + #1 + ARoot.Name) then
+  begin
+    mSelected := TAtlasDesignerAccess.Selection(AEditor, ARoot);
+    FSingle := nil;
+    if Length(mSelected) = 1 then
+    begin
+      FSingle := mSelected[0];
+    end;
+  end;
+end;
+
+procedure TAtlasIdeDesignerUsages.Tick;
 var
   mSettings: TAtlasPluginSettings;
   mEditor: IOTAFormEditor;
   mRoot: TComponent;
-  mSelected: TArray<TComponent>;
   mKey: string;
 begin
   mSettings := TAtlasSettings.Current;
   UpdateKeys(mSettings);
   if not (mSettings.DesignerUsages and TAtlasDesignerSettings.From(mSettings).DesignerUsagesStatusCount and
-    (FChanges <> nil) and
     TAtlasDesignerAccess.Current(mEditor, mRoot) and (mEditor.Module <> nil)) then
   begin
     FSingle := nil;
@@ -648,17 +692,7 @@ begin
     ClearStatus;
     Exit;
   end;
-  // Auswahl nur nach einer Meldung des Designers lesen (#3504): Mit Strg+A über einem großen Formular holte jeder
-  // Takt die ganze Auswahl, nur um „nicht genau eine“ festzustellen.
-  if FChanges.Changed(mEditor.FileName + #1 + mRoot.Name) then
-  begin
-    mSelected := TAtlasDesignerAccess.Selection(mEditor, mRoot);
-    FSingle := nil;
-    if Length(mSelected) = 1 then
-    begin
-      FSingle := mSelected[0];
-    end;
-  end;
+  ReadSelection(mEditor, mRoot);
   if FSingle = nil then
   begin
     ClearStatus;
@@ -671,12 +705,9 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeDesignerUsages.Hide;
+procedure TAtlasIdeDesignerUsages.Hide;
 begin
-  if FKeys <> nil then
-  begin
-    TAtlasKeyHook.Remove(FKeys);
-  end;
+  TAtlasKeyHook.Remove(FKeys);
   ClearStatus;
 end;
 

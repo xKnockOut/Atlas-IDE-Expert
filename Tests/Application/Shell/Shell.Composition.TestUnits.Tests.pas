@@ -7,7 +7,7 @@ interface
 uses
   DUnitX.TestFramework,
   Core.Workspace,
-  Shell.Composition.Contract,
+  Core.Workspace.Visits,
   Shell.Composition.TestUnits;
 
 type
@@ -15,7 +15,7 @@ type
   TShellTestUnitsTests = class
   private
     FPicked: string;
-    procedure VisitNone(const AVisit: TShellWorkspacesProc);
+    procedure VisitNone(const AVisit: TCoreWorkspacesProc);
     function PickNone(const AFileName: string): TCoreWorkspace;
     function NoText(const AFileName: string; out AText: string): Boolean;
     function NewServices: TShellTestUnitServices;
@@ -47,7 +47,7 @@ uses
 
 { TShellTestUnitsTests }
 
-procedure TShellTestUnitsTests.VisitNone(const AVisit: TShellWorkspacesProc);
+procedure TShellTestUnitsTests.VisitNone(const AVisit: TCoreWorkspacesProc);
 begin
   AVisit(nil);
 end;

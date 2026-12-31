@@ -1,12 +1,11 @@
 ﻿/// <summary>Abschnitte der Module auf der Optionsseite „Atlas“, je Anbieter aus der Registry.</summary>
 /// <remarks>
-/// Abschnitte der Module auf der Optionsseite „Atlas“ (#1455): Jeder
-/// IAtlasSettingsSectionProvider der Registry liefert einen eigenen Abschnitt, den der Teil in den Reiter seiner
-/// Seite (x-page) bzw. seines Bereichs (x-area) baut (Bausteine über IAtlasSettingsSectionHost, den die
-/// Shell aus der Sicht auf die Seite baut). Reiter, die erst für
-/// Abschnitte entstehen, folgen der Reihenfolge des Katalogs. Geht ein Modul, schließt er seinen Abschnitt; seine
-/// Werte bleiben erhalten. Registry und Anmeldung für ihre Änderungen kommen aus den Diensten der Shell
-/// (TAtlasSettingsHost, die IDE legt die Seite selbst an); ohne Registry zeigt die Seite keine Abschnitte der Module.
+/// Abschnitte der Module auf der Optionsseite „Atlas“ (#1455): Jeder IAtlasSettingsSectionProvider der Registry liefert
+/// einen eigenen Abschnitt, den der Teil in den Reiter seiner Seite (x-page) bzw. seines Bereichs (x-area) baut
+/// (Bausteine über IAtlasSettingsSectionHost, den die Shell aus der Sicht auf die Seite baut). Reiter, die erst für
+/// Abschnitte entstehen, folgen der Reihenfolge des Katalogs. Geht ein Modul, schließt er seinen Abschnitt; seine Werte
+/// bleiben erhalten. Registry und Anmeldung für ihre Änderungen kommen aus den Diensten der Shell (TAtlasSettingsHost;
+/// die Seite entsteht erst beim ersten Zeigen des Knotens); ohne Registry zeigt die Seite keine Abschnitte der Module.
 /// </remarks>
 unit Atlas.IDE.Base.Settings.Hosting.Page.Sections;
 
@@ -15,6 +14,7 @@ interface
 uses
   System.Generics.Collections,
   Vcl.Controls,
+  Atlas.Text.TestSeam,
   Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Settings.History,
   Atlas.Plugin.Settings.Contract.Store,
@@ -80,7 +80,8 @@ type
     /// Projekt): Der Abschnitt des Moduls, dem sie gehört, legt an bzw. wählt. False ohne Abschnitt dazu.
     /// </summary>
     function ShowSettingArgument(const AName, AArgument: string): Boolean;
-    /// <summary>Zum Testen: Zahl der gebauten Abschnitte.</summary>
+    /// <summary>Zahl der gebauten Abschnitte (für Tests).</summary>
+    [TestSeam]
     function Count: Integer;
   end;
 
@@ -176,7 +177,6 @@ type
     property Providers: TArray<IAtlasSettingsSectionProvider> read FProviders;
     property Sections: TArray<IAtlasSettingsSection> read FSections;
   end;
-
 
 { TAtlasPendingSections }
 

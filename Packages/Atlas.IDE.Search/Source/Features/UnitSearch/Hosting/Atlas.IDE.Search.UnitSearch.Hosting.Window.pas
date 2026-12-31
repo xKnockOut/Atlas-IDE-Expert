@@ -123,6 +123,7 @@ type
 implementation
 
 uses
+  Atlas.Text.Chars,
   Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.Guard,
@@ -514,7 +515,7 @@ end;
 
 procedure TAtlasUnitSearchWindow.KeyPress(var Key: Char);
 begin
-  if Key > ' ' then
+  if TTextChars.IsTyped(Key) and (Key <> ' ') then
   begin
     FData.Filter.Pattern := FData.Filter.Pattern + Key;
     Refilter(False);

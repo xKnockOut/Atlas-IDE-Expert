@@ -378,7 +378,7 @@ end;
 
 procedure StartCommandUsage;
 begin
-  CommandUsageInstance := TAtlasIdeCommandUsage.Create;
+  CommandUsageInstance := TAtlasIdeCommandUsage.Create(TAtlasIdeHost.InstallFolder);
   // Nach „Zählung zurücksetzen“: „Noch nie benutzt“ auf der Karte eines Moduls sofort.
   CommandUsageInstance.OnReset := UsageResetInModules;
 end;

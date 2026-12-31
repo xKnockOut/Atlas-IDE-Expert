@@ -1,12 +1,10 @@
 ﻿/// <summary>Navigationsbaum von Tools › Optionen finden (#1903) und darin den Knoten Atlas › … wählen.</summary>
 /// <remarks>
 /// Der Baum des Dialogs liegt im Dialog selbst, die Seiten sind Frames; die Seite von Atlas und andere Teile des
-/// Dialogs haben eigene Bäume. Den ersten Baum nach der Lage zu nehmen, reichte nicht: Der Sprung suchte im falschen
-/// Baum und meldete „Knoten Atlas › Module nicht im Baum TTreeView“, obwohl der Knoten im Dialog sichtbar war. Locate
-/// fragt daher jeden Baum nach dem Knoten selbst, sichtbare Bäume zuerst, den Baum des Dialogs vor denen der Seiten.
-/// In Delphi 13 ist der sichtbare Baum kein TCustomTreeView, sondern ein Virtual Tree wie das Meldungsfenster (#3501:
-/// Das Protokoll fand nur die verdeckten TTreeView der Seiten). TAtlasOptionsVirtualTree bedient ihn über RTTI und
-/// beschreibt für das Protokoll alle sichtbaren baumartigen Steuerelemente samt Vorfahren.</remarks>
+/// Dialogs haben eigene Bäume. Locate fragt jeden Baum nach dem Knoten, sichtbare zuerst, den des Dialogs vor denen der
+/// Seiten. In Delphi 13 ist der sichtbare Baum kein TCustomTreeView, sondern ein Virtual Tree wie das Meldungsfenster
+/// (#3501). TAtlasOptionsVirtualTree bedient ihn über RTTI und beschreibt für das Protokoll alle sichtbaren baumartigen
+/// Steuerelemente samt Vorfahren.</remarks>
 unit Atlas.IDE.Base.Settings.Hosting.OptionsTree;
 
 interface
@@ -34,6 +32,9 @@ type
     /// <summary>Für das Protokoll, wenn Locate scheitert: je Baum Klasse, sichtbar und die Kinder der Knoten
     /// „Atlas“.</summary>
     class function Describe(AParent: TWinControl): string; static;
+    /// <summary>Beschriftung einer angemeldeten Seite („Atlas.Module.Base“) als Pfad unter „Atlas“ ([Module, Base]):
+    /// Der erste Punkt danach trennt, weitere gehören zum Namen. Leer für „Atlas“ selbst.</summary>
+    class function PathOf(const ACaption: string): TArray<string>; static;
   end;
 
   /// <summary>Navigationsbaum als Virtual Tree (Delphi 13, #3501), über RTTI.</summary>
@@ -137,6 +138,27 @@ begin
 end;
 
 { TAtlasOptionsTree }
+
+class function TAtlasOptionsTree.PathOf(const ACaption: string): TArray<string>;
+var
+  mRest: string;
+  mDot: Integer;
+begin
+  Result := nil;
+  mDot := ACaption.IndexOf('.');
+  if mDot < 0 then
+  begin
+    Exit;
+  end;
+  mRest := ACaption.Substring(mDot + 1);
+  mDot := mRest.IndexOf('.');
+  if mDot < 0 then
+  begin
+    Result := TArray<string>.Create(mRest);
+    Exit;
+  end;
+  Result := TArray<string>.Create(mRest.Substring(0, mDot), mRest.Substring(mDot + 1));
+end;
 
 class function TAtlasOptionsTree.Find(AParent: TWinControl): TCustomTreeView;
 var

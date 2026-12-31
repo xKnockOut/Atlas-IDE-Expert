@@ -560,11 +560,16 @@ var
   mDocument: TLspOpenDocument;
 begin
   Result := nil;
-  for mState in FDocuments.Values do
-  begin
-    mDocument.FileName := mState.FileName;
-    mDocument.Text := mState.Text;
-    Result := Result + [mDocument];
+  TMonitor.Enter(FDocLock);
+  try
+    for mState in FDocuments.Values do
+    begin
+      mDocument.FileName := mState.FileName;
+      mDocument.Text := mState.Text;
+      Result := Result + [mDocument];
+    end;
+  finally
+    TMonitor.Exit(FDocLock);
   end;
 end;
 
@@ -572,12 +577,18 @@ procedure TLspSessionBase.Reopen(const ADocuments: TArray<TLspOpenDocument>);
 var
   mDocument: TLspOpenDocument;
 begin
-  for mDocument in ADocuments do
-  begin
-    if not FDocuments.ContainsKey(TPathKeys.KeyOf(mDocument.FileName)) then
+  // Prüfen und Senden in einer Sperre: Ein Abgleich dazwischen ginge sonst mit dem alten Text verloren.
+  TMonitor.Enter(FDocLock);
+  try
+    for mDocument in ADocuments do
     begin
-      Sync(mDocument.FileName, mDocument.Text);
+      if not FDocuments.ContainsKey(TPathKeys.KeyOf(mDocument.FileName)) then
+      begin
+        SyncLocked(mDocument.FileName, mDocument.Text);
+      end;
     end;
+  finally
+    TMonitor.Exit(FDocLock);
   end;
 end;
 

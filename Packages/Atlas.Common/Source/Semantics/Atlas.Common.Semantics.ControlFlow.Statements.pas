@@ -185,16 +185,25 @@ begin
   end;
 end;
 
+const
+  /// <summary>So viele Arrays, deren Grenze sich auf ein anderes bezieht (High(A)), werden verfolgt; beim Tippen
+  /// bezieht sie sich auch auf das Array selbst (#4541).</summary>
+  cMaxBoundDepth = 16;
+
+/// <summary>Wert der Grenze ABound wie TFlowStatements.ConstantBound; ADepth zählt die verfolgten Arrays.</summary>
+function BoundValue(ABound: TSyntaxNode; ADepth: Integer; out AValue: Int64): Boolean; forward;
+
 /// <summary>Low(X) bzw. High(X) für ein statisches Array X der Unit mit bekannten Grenzen (Konstante, Variable
 /// oder Typ, auch über einen benannten Array-Typ): array[0..2] of … liefert 0 bzw. 2. Delphi rechnet das beim
 /// Übersetzen aus, auch für typisierte Array-Konstanten, deren Grenzen am Typ hängen.</summary>
-function ArrayBound(ACall: TSyntaxNode; out AValue: Int64): Boolean;
+function ArrayBound(ACall: TSyntaxNode; ADepth: Integer; out AValue: Int64): Boolean;
 var
   mDeclaration, mArray, mRange: TSyntaxNode;
   mHigh: Boolean;
 begin
   AValue := 0;
-  Result := (ACall.ChildCount = 2) and (ACall.Children[0].Kind = TSyntaxKind.Identifier) and
+  Result := (ADepth < cMaxBoundDepth) and (ACall.ChildCount = 2) and
+    (ACall.Children[0].Kind = TSyntaxKind.Identifier) and
     (ACall.Children[1].Kind = TSyntaxKind.Identifier);
   if not Result then
   begin
@@ -217,16 +226,16 @@ begin
     mRange := mArray.Children[0];
     if mHigh then
     begin
-      Result := TFlowStatements.ConstantBound(mRange.Children[1], AValue);
+      Result := BoundValue(mRange.Children[1], ADepth + 1, AValue);
     end
     else
     begin
-      Result := TFlowStatements.ConstantBound(mRange.Children[0], AValue);
+      Result := BoundValue(mRange.Children[0], ADepth + 1, AValue);
     end;
   end;
 end;
 
-class function TFlowStatements.ConstantBound(ABound: TSyntaxNode; out AValue: Int64): Boolean;
+function BoundValue(ABound: TSyntaxNode; ADepth: Integer; out AValue: Int64): Boolean;
 var
   mDeclaration: TSyntaxNode;
 begin
@@ -237,7 +246,7 @@ begin
   end;
   if ABound.Kind = TSyntaxKind.Call then
   begin
-    Exit(ArrayBound(ABound, AValue));
+    Exit(ArrayBound(ABound, ADepth, AValue));
   end;
   if ABound.Kind <> TSyntaxKind.Identifier then
   begin
@@ -248,6 +257,11 @@ begin
   Result := (mDeclaration <> nil) and (mDeclaration.ChildCount = 1) and
     (mDeclaration.Children[0].Kind = TSyntaxKind.Literal) and
     TOrdinalConstants.TryNumber(mDeclaration.Children[0].Name, AValue);
+end;
+
+class function TFlowStatements.ConstantBound(ABound: TSyntaxNode; out AValue: Int64): Boolean;
+begin
+  Result := BoundValue(ABound, 0, AValue);
 end;
 
 class function TFlowStatements.RunsAtLeastOnce(AFor: TSyntaxNode): Boolean;

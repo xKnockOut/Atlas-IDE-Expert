@@ -591,8 +591,15 @@ begin
 end;
 
 function TEnumSync.MentionsTarget(const AText: string): Boolean;
+var
+  mName: string;
 begin
-  Result := ContainsText(AText, FTarget.TypeName) or ContainsText(AText, FTarget.Names[0]);
+  // Ein case kommt ohne den Typnamen aus und muss den ersten Wert nicht nennen.
+  Result := ContainsText(AText, FTarget.TypeName);
+  for mName in FTarget.Names do
+  begin
+    Result := Result or ContainsText(AText, mName);
+  end;
 end;
 
 function TEnumSync.ReadsCandidate(const AFileName, AOwnFile: string; out AText: string): Boolean;

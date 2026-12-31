@@ -61,6 +61,8 @@ type
     /// Profiler, kann das harte Beenden einen Thread dieses Programms angehalten zurücklassen. '' ohne Profil-Lauf.
     /// </summary>
     class function StopWarning(const AEntries: TArray<TServerStatusEntry>): string; static;
+    /// <summary>Stelle des Servers mit der Prozessnummer APid in AEntries; -1, wenn er fehlt.</summary>
+    class function IndexOfPid(const AEntries: TArray<TServerStatusEntry>; APid: Cardinal): Integer; static;
   end;
 
 implementation
@@ -356,6 +358,20 @@ begin
   begin
     Result := Result + [cTexts[TMonitorServerText.Profiling].Fmt([AEntry.ProfiledProcess])];
   end;
+end;
+
+class function TMonitorServers.IndexOfPid(const AEntries: TArray<TServerStatusEntry>; APid: Cardinal): Integer;
+var
+  mIndex: Integer;
+begin
+  for mIndex := 0 to High(AEntries) do
+  begin
+    if AEntries[mIndex].Pid = APid then
+    begin
+      Exit(mIndex);
+    end;
+  end;
+  Result := -1;
 end;
 
 class function TMonitorServers.StopWarning(const AEntries: TArray<TServerStatusEntry>): string;

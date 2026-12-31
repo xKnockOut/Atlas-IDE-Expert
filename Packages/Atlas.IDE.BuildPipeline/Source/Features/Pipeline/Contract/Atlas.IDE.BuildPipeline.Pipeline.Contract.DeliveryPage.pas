@@ -8,6 +8,7 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.Plugin.Build.Contract,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.ReleaseGuard,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.Delivery;
 
@@ -66,6 +67,12 @@ type
     /// leer = alle. Namen: release, version, manifest, icon, resources, deployment (Groß-/Kleinschreibung egal);
     /// nennt die Liste nur Namen, gelten genau diese.</summary>
     function ParseChecks(const AText: string): TAtlasDeliveryPoints;
+    /// <summary>Projekt für die Prüfung der Bereitstellung; mit der Ausgabedatei, wenn AOptions den Ausgabeordner
+    /// nennt.</summary>
+    function CompileProject(const AOptions: TAtlasReleaseOptions): TAtlasCompileProject;
+    /// <summary>Trägt Symbol und Ressourcenskripte der .dproj AProjectFile in AInput ein; was sich nicht lesen lässt,
+    /// bleibt unbekannt.</summary>
+    procedure ReadResources(const AProjectFile: string; var AInput: TAtlasDeliveryPageInput);
     /// <summary>Zeilen der Seite, eine je Punkt.</summary>
     function Evaluate(const AInput: TAtlasDeliveryPageInput): TAtlasDeliveryRows;
     /// <summary>Schlimmste Ampel der Zeilen, ohne abgeschaltete und unbekannte; Off, wenn nichts eingeschaltet ist,

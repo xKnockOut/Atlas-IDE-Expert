@@ -50,7 +50,7 @@ uses
   Atlas.Common.Diagnostics.BugReport,
   Atlas.Common.Diagnostics.ServerPackage,
   Core.CrashCases,
-  Shell.Composition.ServerCommands;
+  Core.Commands.Server;
 
 { TShellCapabilities }
 
@@ -108,10 +108,10 @@ begin
   mCommands.Add(cStatusCommand);
   mCommands.Add(TCoreCrashCases.cRetryCommand);
   mCommands.Add(cProcessesCommand);
-  mCommands.Add(TShellServerCommands.cCompileCommand);
-  mCommands.Add(TShellServerCommands.cSelectBuildCommand);
-  mCommands.Add(TShellServerCommands.cSelectProjectCommand);
-  mCommands.Add(TShellServerCommands.cRebuildIndexCommand);
+  mCommands.Add(TCoreServerCommands.cCompileCommand);
+  mCommands.Add(TCoreServerCommands.cSelectBuildCommand);
+  mCommands.Add(TCoreServerCommands.cSelectProjectCommand);
+  mCommands.Add(TCoreServerCommands.cRebuildIndexCommand);
   AddProjectCommands(mCommands);
   mCommands.Add(cClearIndexCommand);
   mCommands.Add(TLspPullDiagnostics.cRecheckCommand);

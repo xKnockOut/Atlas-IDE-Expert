@@ -35,6 +35,12 @@ type
     procedure UnionDropsDuplicatesIgnoringCase;
     [Test]
     procedure FindByName;
+    /// <summary>Zwei Projekte gleichen Namens bleiben unterscheidbar: Wahl, Dateien und Beschriftung (#4578).</summary>
+    [Test]
+    procedure SameNamesAreDifferentProjects;
+    /// <summary>Heißt auch der Ordner gleich, steht der ganze Pfad da (#4578).</summary>
+    [Test]
+    procedure SameNamesInSameFoldersShowThePath;
   end;
 
 implementation
@@ -197,6 +203,38 @@ begin
   Assert.AreEqual('C:\G\Atlas.IDE.Base.dproj', mProject.FileName);
   Assert.IsFalse(TAtlasScopeFiles.Find(Group(0), 'Atlas.Server', mProject));
   Assert.AreEqual('', mProject.Name);
+end;
+
+procedure TAtlasScopeProjectsTests.SameNamesAreDifferentProjects;
+var
+  mGroup: TArray<TAtlasScopeProject>;
+  mList: TAtlasScopeList;
+  mProject: TAtlasScopeProject;
+begin
+  mGroup := TArray<TAtlasScopeProject>.Create(TAtlasScopeProject.Create('C:\G\Nord\Kunde.dproj', True),
+    TAtlasScopeProject.Create('C:\G\Sued\Kunde.dproj', False), TAtlasScopeProject.Create('C:\G\Lager.dproj', False));
+  mList := TAtlasScopeList.Create(mGroup, True);
+  Assert.AreEqual(4, mList.IndexOf(mList.ChoiceAt(4)));
+  Assert.AreEqual(5, mList.IndexOf(mList.ChoiceAt(5)), 'die Wahl springt nicht auf das erste');
+  Assert.AreEqual('C:\G\Sued\Kunde.dproj', mList.Resolve(mList.ChoiceAt(5)).Project);
+  Assert.IsTrue(TAtlasScopeFiles.Find(mGroup, mList.ChoiceAt(5).Project, mProject));
+  Assert.AreEqual('C:\G\Sued\Kunde.dproj', mProject.FileName);
+  Assert.AreEqual('Kunde – Nord', mList.CaptionAt(4));
+  Assert.AreEqual('Kunde – Sued', mList.CaptionAt(5));
+  Assert.AreEqual('Lager', mList.CaptionAt(6), 'eindeutig: nur der Name');
+  Assert.AreEqual('Lager', mList.ChoiceAt(6).Project, 'gespeichert wird weiter der Name');
+  Assert.AreEqual('', mList.CaptionAt(0), 'fester Eintrag');
+end;
+
+procedure TAtlasScopeProjectsTests.SameNamesInSameFoldersShowThePath;
+var
+  mList: TAtlasScopeList;
+begin
+  mList := TAtlasScopeList.Create(TArray<TAtlasScopeProject>.Create(
+    TAtlasScopeProject.Create('C:\Nord\Source\Kunde.dproj', True),
+    TAtlasScopeProject.Create('C:\Sued\Source\Kunde.dproj', False)), True);
+  Assert.AreEqual('Kunde – C:\Nord\Source', mList.CaptionAt(4));
+  Assert.AreEqual('Kunde – C:\Sued\Source', mList.CaptionAt(5));
 end;
 
 initialization

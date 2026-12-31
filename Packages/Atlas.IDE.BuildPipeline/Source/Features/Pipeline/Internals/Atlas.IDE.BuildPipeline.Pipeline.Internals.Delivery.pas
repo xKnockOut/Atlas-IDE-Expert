@@ -15,11 +15,8 @@
 ///   (Dateiname, Groß-/Kleinschreibung egal; "sqlite3" passt auf "sqlite3.dll", "libfoo.so.1" auf "libfoo.so"); unter
 ///   Windows prüft er nach erfolgreichem Bauen den Ordner neben der EXE, wo es nichts mehr abzubrechen gibt (nur
 ///   Meldung).
-/// - Wie der Release-Wächter (#533): Mit block bricht ein Befund den Build ab; einmal übersteuern (#2639) über
-///   Erlaubnis (Grants) und Frage nach dem Abbruch (OnBlocked, Quelle Delivery), ohne build.gateOverride läuft ein
-///   zweiter Build mit denselben Befunden binnen 10 s (TAtlasGateRepeat). Aufträge ohne Benutzer werden blockiert, ohne
-///   dass gefragt wird.
-/// - Läuft nie für Hintergrundprüfungen (#548), Syntaxprüfung und Clean.
+/// - Wann der Schritt läuft, abbricht und fragt, regelt der Teilnehmer
+///   (Atlas.IDE.BuildPipeline.Pipeline.Adapters.Delivery).
 /// - Regel-IDs: delivery-sdk, delivery-files (cRules).</remarks>
 unit Atlas.IDE.BuildPipeline.Pipeline.Internals.Delivery;
 

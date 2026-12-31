@@ -103,7 +103,6 @@ type
   TMethodBody = record
     Container: string;
     Name: string;
-    HasParams: Boolean;
     ParamTypes: TArray<string>;
     HeaderLine: Integer;
     Line: Integer;
@@ -512,7 +511,6 @@ begin
         mBody: TMethodBody;
         mMin, mMax: Integer;
         mName: string;
-        mHeader: TSyntaxNode;
       begin
         Result := TSyntaxSearchStep.Descend;
         if ANode.Kind <> TSyntaxKind.RoutineDecl then
@@ -529,13 +527,6 @@ begin
         mName := TLspStepFilter.PlainName(ANode.Name);
         mBody.Container := TTextNames.ContainerOf(mName);
         mBody.Name := TTextNames.LastPart(mName);
-        // Die Parameter stehen im Kopf der Routine.
-        mHeader := ANode.FindChild(TSyntaxKind.RoutineHeader);
-        if mHeader = nil then
-        begin
-          mHeader := ANode;
-        end;
-        mBody.HasParams := mHeader.FindChild(TSyntaxKind.Parameters) <> nil;
         TIndexExtractor.ParamInfo(ANode, mMin, mMax, mBody.ParamTypes);
         mBody.HeaderLine := ANode.StartPos.Line;
         mBody.Line := TLspMethodBreakpoints.FirstLine(ANode);
@@ -838,7 +829,7 @@ begin
     begin
       Continue;
     end;
-    if ABodies[mIndex].HasParams and SameParams(ABodies[mIndex].ParamTypes, AHit.ParamTypes) then
+    if SameParams(ABodies[mIndex].ParamTypes, AHit.ParamTypes) then
     begin
       Exit(mIndex);
     end;

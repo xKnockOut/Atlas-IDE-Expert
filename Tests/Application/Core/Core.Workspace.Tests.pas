@@ -25,6 +25,9 @@ type
     /// schon.</summary>
     [Test]
     procedure WorkspaceWithoutProjectIsRuleReady;
+    /// <summary>Eine unlesbare .dproj hält die Regeln der übrigen Projekte nicht auf (#4586).</summary>
+    [Test]
+    procedure UnreadableProjectIsRuleReady;
     /// <summary>Projekt gesetzt, der Aufbau aber noch nicht begonnen (#2139): noch nicht bereit. Vorher galt der leere
     /// Index in dieser Lücke als fertig.</summary>
     [Test]
@@ -278,6 +281,31 @@ begin
     mWorkspace.Free;
     TSharedUnitListings.Clear;
     TTestTempFolder.Remove(mFolder);
+  end;
+end;
+
+procedure TCoreWorkspaceTests.UnreadableProjectIsRuleReady;
+var
+  mFolder, mReason: string;
+  mWorkspace: TCoreWorkspace;
+begin
+  mFolder := TPath.Combine(TPath.GetTempPath, 'Atlas-Kaputt-' + TGUID.NewGuid.ToString.Substring(1, 8));
+  TDirectory.CreateDirectory(mFolder);
+  try
+    TFile.WriteAllText(TPath.Combine(mFolder, 'Kaputt.dproj'), '<Project><Offen');
+    mWorkspace := TCoreWorkspace.Create(mFolder, 'Kaputt', TCoreWorkspaceServices.Create(TDocumentStore.Create,
+      TJsonRpcStreamTransport.Create(nil, TBytesStream.Create, True), TLogger.Create, TSymbolIndex.Create,
+      'atlas-test-index', TShellPlatformAdapters.WorkspaceFactories));
+    try
+      mWorkspace.Setup.LoopThreadId := TThread.Current.ThreadID;
+      mWorkspace.Reload;
+      Assert.IsTrue(mWorkspace.RuleReady(mReason), mReason);
+    finally
+      mWorkspace.Free;
+    end;
+  finally
+    TTestTempFolder.Remove(mFolder);
+    TSharedUnitListings.Clear;
   end;
 end;
 

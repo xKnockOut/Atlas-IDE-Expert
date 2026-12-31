@@ -74,10 +74,6 @@ type
     /// <summary>Eine andere neue Seite derselben Datei ist ein anderer Vergleich.</summary>
     [Test]
     procedure StampNamesBothSides;
-    /// <summary>Zwei Fassungen aus dem Verlauf: der Name mit Pascal-Endung, sonst der neue ohne den Zusatz der
-    /// Sicherung, sonst der alte.</summary>
-    [Test]
-    procedure FileNameOfTexts;
     /// <summary>Eine unlesbare Unit sagt das auch dann, wenn sie neu oder entfernt ist, und nennt den Grund.</summary>
     [Test]
     procedure UnreadableUnitSaysSo;
@@ -403,16 +399,6 @@ begin
   Assert.AreEqual(mStamp, FView.Stamp);
   FView.Query.NewLabel := '8';
   Assert.AreNotEqual(mStamp, FView.Stamp);
-end;
-
-procedure TAtlasUnitCompareCellsTests.FileNameOfTexts;
-begin
-  Assert.AreEqual('C:\k\U3.pas', TAtlasUnitCompareCells.FileNameOf('C:\k\U3.pas', 'C:\k\__history\U3.pas.~2~'));
-  Assert.AreEqual('C:\k\U3.pas', TAtlasUnitCompareCells.FileNameOf('C:\k\__history\U3.pas.~2~', 'C:\k\U3.pas'));
-  Assert.AreEqual('C:\k\U3.pas', TAtlasUnitCompareCells.FileNameOf('', 'C:\k\U3.pas'));
-  Assert.AreEqual('C:\h\U3.pas', TAtlasUnitCompareCells.FileNameOf('C:\h\U3.pas.~4~', 'C:\h\U3.pas.~2~'));
-  Assert.AreEqual('C:\k\U3.dfm', TAtlasUnitCompareCells.FileNameOf('C:\k\U3.dfm', 'C:\h\U3.dfm.~2~'));
-  Assert.AreEqual('U3.dfm', TAtlasUnitCompareCells.FileNameOf('', 'U3.dfm.~2~'));
 end;
 
 procedure TAtlasUnitCompareCellsTests.RowKeyIsStable;

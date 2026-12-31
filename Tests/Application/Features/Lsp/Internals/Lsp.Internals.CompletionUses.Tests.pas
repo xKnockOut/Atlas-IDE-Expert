@@ -98,7 +98,8 @@ uses
   Atlas.Tests.SourceText,
   System.Diagnostics,
   Atlas.Common.Completion.Request,
-  Atlas.Common.Completion.Settings;
+  Atlas.Common.Completion.Settings,
+  Lsp.Internals.Completion.Postfix;
 
 const
   cHauptFile = 'C:\P\Haupt.pas';

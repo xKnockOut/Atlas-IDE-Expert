@@ -44,7 +44,7 @@ uses
   Atlas.IDE.Base.Foundation.BuildTools,
   Atlas.IDE.Base.Foundation.Tests,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Base.Settings.Hosting.Options,
+  Atlas.IDE.Base.Core.Modules.BaseServices,
   Atlas.IDE.Welcome.Page.Hosting.Frame,
   Atlas.IDE.Welcome.Page.Contract.Sources,
   Atlas.IDE.Welcome.Shell.Search,
@@ -143,7 +143,7 @@ begin
   TAtlasGuard.Run(TAtlasFeature.Settings,
     procedure
     begin
-      TAtlasOptionsRegistration.ShowSetting(AKey);
+      TAtlasBaseServices.SettingsPages.ShowSetting(AKey, '');
     end);
 end;
 

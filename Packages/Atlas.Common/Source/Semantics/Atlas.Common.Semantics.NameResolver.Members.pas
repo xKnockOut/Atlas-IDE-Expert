@@ -292,7 +292,7 @@ var
   mAncestor, mInherited: TResolvedSymbol;
   mCandidates: TArray<TResolvedSymbol>;
   mRead, mWrite: string;
-  mDepth: Integer;
+  mDepth, mIndex: Integer;
 begin
   Result := AOwn;
   if (AOwn.SymbolKind <> TIndexSymbolKind.Property_) or (AOwn.TypeName <> '') or
@@ -315,15 +315,20 @@ begin
   begin
     Exit;
   end;
-  Result.TypeName := mInherited.TypeName;
-  Result.TypeArgs := mInherited.TypeArgs;
+  // Typparameter der Basisklasse gelten hier nicht mehr: property Value: T aus TBasis<Integer> ist Integer.
+  TResolverText.SplitGeneric(TResolverText.Substitute(TResolverText.FullType(mInherited.TypeName, mInherited.TypeArgs),
+    mInherited.Bindings), Result.TypeName, Result.TypeArgs);
   Result.MinArgs := mInherited.MinArgs;
   Result.MaxArgs := mInherited.MaxArgs;
-  Result.ParamTypes := mInherited.ParamTypes;
+  Result.ParamTypes := Copy(mInherited.ParamTypes);
+  for mIndex := 0 to High(Result.ParamTypes) do
+  begin
+    Result.ParamTypes[mIndex] := TResolverText.Substitute(Result.ParamTypes[mIndex], mInherited.Bindings);
+  end;
   Result.IsDefault := AOwn.IsDefault or mInherited.IsDefault;
   mRead := MergedAccessor(AOwn.Signature, mInherited.Signature, 'read');
   mWrite := MergedAccessor(AOwn.Signature, mInherited.Signature, 'write');
-  Result.Signature := PropertyHead(mInherited.Signature);
+  Result.Signature := TResolverText.Substitute(PropertyHead(mInherited.Signature), mInherited.Bindings);
   if mRead <> '' then
   begin
     Result.Signature := Result.Signature + ' read ' + mRead;
@@ -426,6 +431,7 @@ begin
         SameText(mOwnerUnit.Symbols[mPosition].Container, mTypeName) then
       begin
         AProperty := TResolvedSymbol.FromIndex(mOwnerUnit, mOwnerUnit.Symbols[mPosition]);
+        AProperty.Bindings := mCurrent.Bindings;
         ADepth := mDepth;
         Exit(True);
       end;

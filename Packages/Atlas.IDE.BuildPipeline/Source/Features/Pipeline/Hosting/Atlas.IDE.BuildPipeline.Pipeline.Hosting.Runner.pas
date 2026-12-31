@@ -1,8 +1,9 @@
 ﻿/// <summary>Baut ein offenes Projekt auf Auftrag über IOTAProjectBuilder (#261) und meldet Ergebnis und
 /// Compilermeldungen.</summary>
 /// <remarks>
-/// Genutzt vom Eingang für KI-Assistenten (MCP) (Modul KI-Assistenten, MCP-Werkzeug build_project); gedacht auch für
-/// „Öffnen und bauen“ der Willkommensseite (#764).
+/// Genutzt vom Eingang für KI-Assistenten (MCP) (Modul KI-Assistenten, MCP-Werkzeug build_project), von anderen Modulen
+/// über IAtlasBuildJobs, etwa „Öffnen und bauen“ der Willkommensseite (#764), und vom Neustart nach dem Übersteuern
+/// (#2639).
 /// - Abgelehnt wird mit Grund, wenn der Debugger läuft, schon ein Build oder die Compilerprüfung (#548) läuft, ein
 ///   eigener Auftrag noch offen ist oder das Projekt nicht offen ist.
 /// - Konfiguration und Plattform ('' = wie in der IDE) gelten nur für diesen Build; danach stellt der Läufer die vorige

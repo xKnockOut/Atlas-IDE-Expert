@@ -30,13 +30,11 @@ implementation
 
 uses
   System.SysUtils,
-  Vcl.Forms,
-  Vcl.ComCtrls,
   Atlas.Plugin.Credentials.Contract,
   Atlas.Plugin.Credentials.Providers.Windows,
   Atlas.IDE.Assistants.Ai.Providers.Http,
   Atlas.IDE.Assistants.Ai.Hosting.IdeProviders,
-  Atlas.IDE.Base.Settings.Hosting.OptionsDialog;
+  Atlas.IDE.Base.Core.Modules.BaseServices;
 
 var
   GAiProbe: IAtlasAiProbe;
@@ -94,53 +92,10 @@ const
   /// <summary>Beschriftung der Seite der KI-Anbieter in Tools › Optionen.</summary>
   cIdeAiOptionsPage = 'Smart CodeInsight';
 
-type
-  /// <summary>Zugriff auf Items des Baums im Optionsdialog (protected in TCustomTreeView).</summary>
-  TTreeAccess = class(TCustomTreeView);
-
-/// <summary>Im offenen Optionsdialog den Knoten ACaption wählen, gleich in welcher Tiefe.</summary>
-function SelectInOpenDialog(const ACaption: string): Boolean;
-var
-  mForm: TCustomForm;
-  mTree: TCustomTreeView;
-  mIndex: Integer;
-  mNode: TTreeNode;
-begin
-  Result := False;
-  mForm := Screen.ActiveCustomForm;
-  if mForm = nil then
-  begin
-    Exit;
-  end;
-  mTree := TAtlasOptionsSelector.FindTree(mForm);
-  if mTree = nil then
-  begin
-    Exit;
-  end;
-  for mIndex := 0 to TTreeAccess(mTree).Items.Count - 1 do
-  begin
-    mNode := TTreeAccess(mTree).Items[mIndex];
-    if SameText(mNode.Text, ACaption) then
-    begin
-      mNode.MakeVisible;
-      mNode.Selected := True;
-      Exit(True);
-    end;
-  end;
-end;
-
 /// <summary>Seite „Smart CodeInsight“ der IDE-Optionen zeigen; False, wenn es nicht ging.</summary>
 function OpenIdeAiOptions: Boolean;
-var
-  mForm: TCustomForm;
 begin
-  // Aus dem offenen Optionsdialog (Seite Atlas) nur den Knoten wählen: ein zweiter Dialog darüber ginge nicht.
-  mForm := Screen.ActiveCustomForm;
-  if (mForm <> nil) and (TAtlasOptionsSelector.FindTree(mForm) <> nil) then
-  begin
-    Exit(SelectInOpenDialog(cIdeAiOptionsPage));
-  end;
-  Result := TAtlasIdeOptionsDialog.Open(cIdeAiOptionsPage);
+  Result := TAtlasBaseServices.SettingsPages.ShowIdePage(cIdeAiOptionsPage);
 end;
 
 function AiKeyHooks: TAtlasAssistantsKeyHooks;

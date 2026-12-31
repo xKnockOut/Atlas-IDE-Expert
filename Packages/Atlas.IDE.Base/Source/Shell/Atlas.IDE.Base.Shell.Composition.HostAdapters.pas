@@ -1,10 +1,9 @@
 ﻿/// <summary>Adapter, Anbieter und Kompositionen der Core-Features für die Kompositionswurzel.</summary>
 /// <remarks>
 /// Adapters, Providers und Compositions der Core-Features für die Kompositionswurzel: Serverprozess,
-/// Ordnerbeobachter, Ziel und Sicherung des Änderungsprotokolls und die Update-Quelle. Die Quellen der
-/// Editor-Funktionen legt Composition.EditorAdapters an. Nur diese
-/// Unit erzeugt sie; die Features bekommen sie über
-/// Schnittstellen und Fabriken. Die Adapter der IDE- und UI-Features legt
+/// Ordnerbeobachter, Ziel und Sicherung des Änderungsprotokolls und die Update-Quelle. Nur diese Unit erzeugt sie; die
+/// Features bekommen sie über Schnittstellen und Fabriken. Die Quellen der Editor-Funktionen legt das Modul Editor an.
+/// Die Adapter der IDE- und UI-Features legt
 /// Atlas.IDE.Base.Shell.Composition.IdeAdapters an.</remarks>
 unit Atlas.IDE.Base.Shell.Composition.HostAdapters;
 
@@ -17,8 +16,8 @@ uses
 /// <summary>Serverprozess und Ordnerbeobachter aus dem Kern; die Anmeldungen ergänzt
 /// Composition.EditorServices.</summary>
 function CodeInsightAdapters: TAtlasCodeInsightAdapters;
-/// <summary>Ziel auf der Platte, Designer-Haken und Sicherung des Änderungsprotokolls (#721) in TAtlasIdeUndoTarget
-/// und TAtlasIdeUndo einsetzen.</summary>
+/// <summary>Ziel auf der Platte, Designer-Haken und Sicherung des Änderungsprotokolls (#721) in TAtlasIdeUndo
+/// einsetzen.</summary>
 procedure InstallUndoAdapters;
 /// <summary>Quelle der Update-Prüfung (#495) über HTTP.</summary>
 function UpdateSource: IAtlasVersionSource;
@@ -77,24 +76,24 @@ begin
     end;
 end;
 
+/// <summary>Plattenziel des Änderungsprotokolls mit den Haken AHooks.</summary>
+function NewUndoDisk(const AHooks: TAtlasUndoDiskHooks): IAtlasUndoTarget;
+var
+  mDisk: TAtlasUndoDiskTarget;
+begin
+  mDisk := TAtlasUndoDiskTarget.Create;
+  mDisk.OnAddToProject := AHooks.OnAddToProject;
+  mDisk.OnRemoveFromProject := AHooks.OnRemoveFromProject;
+  mDisk.OnRecycle := AHooks.OnRecycle;
+  Result := mDisk;
+end;
+
 procedure InstallUndoAdapters;
 begin
-  TAtlasIdeUndoTarget.FormHooks := UndoFormHooks;
-  TAtlasIdeUndoTarget.DiskFactory :=
-    function(const AHooks: TAtlasUndoDiskHooks): IAtlasUndoTarget
-    var
-      mDisk: TAtlasUndoDiskTarget;
-    begin
-      mDisk := TAtlasUndoDiskTarget.Create;
-      mDisk.OnAddToProject := AHooks.OnAddToProject;
-      mDisk.OnRemoveFromProject := AHooks.OnRemoveFromProject;
-      mDisk.OnRecycle := AHooks.OnRecycle;
-      Result := mDisk;
-    end;
   TAtlasIdeUndo.TargetFactory :=
     function: IAtlasUndoTarget
     begin
-      Result := TAtlasIdeUndoTarget.Create;
+      Result := TAtlasIdeUndoTarget.Create(NewUndoDisk, UndoFormHooks());
     end;
   TAtlasIdeUndo.StoreFactory :=
     function(const AFolder: string; AMaxBytes: Int64): IAtlasUndoStore

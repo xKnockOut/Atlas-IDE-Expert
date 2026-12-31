@@ -9,13 +9,13 @@ unit Atlas.IDE.Build.Shell.TaskLauncher;
 interface
 
 uses
-  Atlas.IDE.Build.Tasks.Contract.Launcher;
+  Atlas.IDE.Build.Tasks.Contract;
 
 type
   TAtlasBuildShellTaskLauncher = class
   public
-    /// <summary>Was der Starter von der IDE braucht.</summary>
-    class function Host: TAtlasTaskLauncherHost; static;
+    /// <summary>Erzeuger der Starter für den Läufer; alle nutzen denselben Prozessanbieter.</summary>
+    class function Factory: TAtlasTaskLauncherFactory; static;
   end;
 
 implementation
@@ -23,6 +23,9 @@ implementation
 uses
   System.SysUtils,
   ToolsAPI,
+  Atlas.IDE.Build.Tasks.Contract.Launcher,
+  Atlas.IDE.Build.Tasks.Providers.Launcher,
+  Atlas.IDE.Build.Tasks.Providers.Process,
   Atlas.Vcl.Diagnostics.Edition,
   Atlas.ToolsApi.Projects.StartOptions,
   Atlas.ToolsApi.Projects.Context;
@@ -76,7 +79,8 @@ begin
   Result.Bds := GetEnvironmentVariable('BDS');
 end;
 
-class function TAtlasBuildShellTaskLauncher.Host: TAtlasTaskLauncherHost;
+/// <summary>Was der Starter von der IDE braucht.</summary>
+function LauncherHost: TAtlasTaskLauncherHost;
 begin
   Result := Default(TAtlasTaskLauncherHost);
   Result.VariablesOf :=
@@ -89,6 +93,21 @@ begin
     function: Boolean
     begin
       Result := TAtlasIdeEdition.CommandLineMissing;
+    end;
+end;
+
+class function TAtlasBuildShellTaskLauncher.Factory: TAtlasTaskLauncherFactory;
+var
+  mProcess: IAtlasTaskProcess;
+  mHost: TAtlasTaskLauncherHost;
+begin
+  mProcess := TAtlasTaskProcess.Create;
+  mHost := LauncherHost();
+  Result :=
+    function(const AOutput: IAtlasTaskOutput; const AOnEnded: TAtlasTaskRunEnded;
+      const AAlive: TFunc<Boolean>): IAtlasTaskLauncher
+    begin
+      Result := TAtlasTaskThreadLauncher.Create(mProcess, mHost, AOutput, AOnEnded, AAlive);
     end;
 end;
 

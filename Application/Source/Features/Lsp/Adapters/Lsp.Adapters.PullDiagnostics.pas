@@ -291,6 +291,7 @@ implementation
 
 uses
   System.Classes,
+  Atlas.Common.Findings.Baseline,
   System.Diagnostics,
   Lsp.Contract,
   Lsp.Internals.CompactJson,
@@ -1057,7 +1058,8 @@ begin
   end;
   if AOwner.FStore.TryGet(AUri, ADocument) then
   begin
-    Result := Format('%d:v%d', [AGeneration, ADocument.Version]);
+    // Nach dem erneuten Öffnen beginnt die Version wieder bei 1, der Text kann ein anderer sein.
+    Result := Format('%d:v%d:%s', [AGeneration, ADocument.Version, TRuleBaseline.Fnv1aHex(ADocument.Text)]);
     AOpen := True;
   end
   else if Assigned(AOwner.FStamp) and AOwner.FStamp(AFileName, mStamp) and AOwner.FReadText(AFileName, mText) then

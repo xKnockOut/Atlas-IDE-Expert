@@ -39,6 +39,9 @@ type
     procedure SlowFileFinishesAtEnd;
     [Test]
     procedure FailingFileIsSkipped;
+    /// <summary>Wirft das Lesen einer gesperrten Datei, prüft der Thread die übrigen trotzdem (#4578).</summary>
+    [Test]
+    procedure UnreadableFileDoesNotStopTheRun;
     [Test]
     procedure OpenFilesAreLeftToEditor;
     [Test]
@@ -125,6 +128,8 @@ type
     // Datei -> Verhalten: '' normal, 'slow' bis Abbruch bzw. 300 ms, 'fail' Ausnahme.
     Behavior: TDictionary<string, string>;
     Open: string;
+    /// <summary>Datei, deren Lesen scheitert.</summary>
+    Locked: string;
     Order: TStringList;
     Lines: TStringList;
     Lock: TObject;
@@ -189,6 +194,10 @@ begin
     end,
     function(const AFileName: string; out AText: string): Boolean
     begin
+      if SameText(AFileName, mSelf.Locked) then
+      begin
+        raise EFOpenError.CreateFmt('gesperrt', []);
+      end;
       AText := 'unit X; interface implementation end.';
       Result := True;
     end,
@@ -1325,6 +1334,27 @@ begin
       begin
         Result := mFixture.Started > mStarted;
       end, 100), 'keine neue Datei nach Stop');
+  finally
+    mFixture.Free;
+  end;
+end;
+
+procedure TLspWorkspaceCheckTests.UnreadableFileDoesNotStopTheRun;
+var
+  mFixture: TFixture;
+begin
+  mFixture := TFixture.Create;
+  try
+    mFixture.Locked := cFileA;
+    mFixture.Check.Want;
+    Assert.IsTrue(mFixture.Check.WaitIdle(cIdleMs), 'Lauf endet');
+    Assert.AreEqual(1, mFixture.Check.Skipped);
+    Assert.AreEqual('B.pas,C.pas', mFixture.Order.CommaText);
+    // Wieder lesbar mit demselben Stempel: Der nächste Lauf holt nur diese Datei nach.
+    mFixture.Locked := '';
+    mFixture.Check.Start(False);
+    Assert.IsTrue(mFixture.Check.WaitIdle(cIdleMs), 'zweiter Lauf endet');
+    Assert.AreEqual('B.pas,C.pas,A.pas', mFixture.Order.CommaText);
   finally
     mFixture.Free;
   end;

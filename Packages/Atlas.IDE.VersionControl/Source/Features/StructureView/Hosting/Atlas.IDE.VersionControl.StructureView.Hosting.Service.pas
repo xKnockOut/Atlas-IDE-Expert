@@ -186,7 +186,7 @@ begin
     Exit;
   end;
   mGeneration := GGeneration;
-  if not FServices.Run(TAtlasStructureCompareView.cCommand, TAtlasStructureCompareView.Arguments(AVersions, AUnits),
+  if not FServices.Run(FServices.Comparison.Command, FServices.Comparison.Arguments(AVersions, AUnits),
     cCompareTimeoutMs,
     procedure(AAnswer: string)
     begin
@@ -208,7 +208,7 @@ begin
   begin
     Exit;
   end;
-  if not TAtlasStructureCompareView.Parse(AAnswer, mAnswer) then
+  if not FServices.Comparison.Parse(AAnswer, mAnswer) then
   begin
     Fallback(TAtlasStructureTextId.NoAnswer);
   end

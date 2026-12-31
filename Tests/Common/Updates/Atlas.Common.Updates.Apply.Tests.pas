@@ -39,6 +39,8 @@ type
     procedure RollsBackOnError;
     [Test]
     procedure UpdatesOtherPlatformInPlace;
+    [Test]
+    procedure FailedCleanupKeepsInstalled;
   end;
 
 implementation
@@ -213,6 +215,18 @@ begin
   Assert.AreEqual('base64 2.0.1', FFake.Files.ReadText(cTarget + '\Win64\Atlas.IDE.Base370.bpl'));
   // Neue Module der anderen IDE bleiben ihrem eigenen Update überlassen.
   Assert.IsFalse(FFake.Files.FileExists(cTarget + '\Win64\Atlas.IDE.Search370.bpl'));
+end;
+
+procedure TCommonUpdatesApplyTests.FailedCleanupKeepsInstalled;
+var
+  mOutcome: TUpdateOutcome;
+begin
+  // Nach dem Tausch ist die neue Version aktiv, auch wenn declined.txt gesperrt ist.
+  FFake.Files.Damage(cRoot + '\declined.txt');
+  mOutcome := Apply(nil);
+  Assert.AreEqual<TUpdateOutcomeKind>(TUpdateOutcomeKind.Installed, mOutcome.Kind);
+  Assert.AreEqual('', mOutcome.Reason);
+  Assert.AreEqual('server 2.0.1', FFake.Files.ReadText(cTarget + '\AtlasServer.exe'));
 end;
 
 end.

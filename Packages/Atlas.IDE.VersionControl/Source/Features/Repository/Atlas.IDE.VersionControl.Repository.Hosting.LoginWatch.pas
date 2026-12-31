@@ -1,8 +1,8 @@
-﻿/// <summary>Beobachtet offene Konsolen von „Anmelden …“ mit einem Zeitgeber im Hauptthread und meldet ihr
+﻿/// <summary>Öffnet die Konsolen von „Anmelden …“, beobachtet sie mit einem Zeitgeber im Hauptthread und meldet ihr
 /// Ende.</summary>
 /// <remarks>
 /// Offene Konsolen von „Anmelden …“ (#1287): Ein Zeitgeber im Hauptthread fragt alle 500 ms, ob der Prozess endete,
-/// und ruft dann den Rückruf (kein wartender Thread). Die Shell setzt Add als Beobachter bei
+/// und ruft dann den Rückruf (kein wartender Thread). Die Shell setzt Open bei
 /// IAtlasVcsEngine ein und gibt den Beobachter beim Stoppen frei; offene Konsolen bleiben dann offen.</remarks>
 unit Atlas.IDE.VersionControl.Repository.Hosting.LoginWatch;
 
@@ -14,6 +14,7 @@ uses
   Vcl.ExtCtrls;
 
 type
+  /// <summary>Konsolen von „Anmelden …“, solange sie offen sind.</summary>
   TAtlasVcsLoginWatch = class
   private const
     cIntervalMs = 500;
@@ -27,7 +28,11 @@ type
   public
     /// <summary>Beobachter ohne Prozesse; der Zeitgeber läuft erst mit Add.</summary>
     constructor Create;
+    /// <summary>Schließt die Handles; offene Konsolen bleiben offen, ohne Rückruf.</summary>
     destructor Destroy; override;
+    /// <summary>Startet ACommandLine mit eigener, sichtbarer Konsole in AFolder und beobachtet sie; AClosed wie bei
+    /// Add. False, wenn sie nicht startet.</summary>
+    function Open(const ACommandLine, AFolder: string; const AClosed: TProc): Boolean;
     /// <summary>Beobachtet AProcess (das Handle gehört danach dem Beobachter); AClosed im Hauptthread, sobald der
     /// Prozess endet.</summary>
     procedure Add(AProcess: THandle; const AClosed: TProc);
@@ -37,6 +42,7 @@ implementation
 
 uses
   Winapi.Windows,
+  Atlas.WinBase.Process,
   Atlas.Plugin.Diagnostics.Guard;
 
 { TAtlasVcsLoginWatch }
@@ -87,6 +93,23 @@ begin
     end;
   end;
   FTimer.Enabled := FProcesses.Count > 0;
+end;
+
+function TAtlasVcsLoginWatch.Open(const ACommandLine, AFolder: string; const AClosed: TProc): Boolean;
+var
+  mLaunch: TAtlasProcessLaunch;
+  mProcess: TProcessInformation;
+begin
+  // Sichtbar und mit eigener Konsole: Hier dürfen git, Git Credential Manager und svn nachfragen. Ohne
+  // Standard-Handles erbt die Konsole nichts.
+  mLaunch := TAtlasProcessLaunch.Create('', ACommandLine, AFolder, 0, 0, 0);
+  mLaunch.Flags := CREATE_NEW_CONSOLE;
+  Result := TAtlasProcessLauncher.Launch(mLaunch, mProcess);
+  if Result then
+  begin
+    CloseHandle(mProcess.hThread);
+    Add(mProcess.hProcess, AClosed);
+  end;
 end;
 
 procedure TAtlasVcsLoginWatch.Add(AProcess: THandle; const AClosed: TProc);

@@ -1,4 +1,5 @@
-﻿/// <summary>Oberflächentexte von „Was hat den Build kaputt gemacht?“ auf Deutsch und Englisch (#555, #1455).</summary>
+﻿/// <summary>Texte des Dialogs und des Vergleichs von „Was hat den Build kaputt gemacht?“ auf Deutsch und Englisch
+/// (#555, #1455).</summary>
 /// <remarks>Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
 unit Atlas.IDE.Build.Snapshots.Hosting.Texts;
 
@@ -8,8 +9,7 @@ interface
 
 type
   TAtlasSnapshotTextId = (
-    NoProject, ServerUnavailable, AnswerInvalid, NothingStored, NoChange, Summary, Pending, KindChanged, KindAdded,
-    KindRemoved, ErrorMark, NoOldContent, DiffTitle, DialogTitle, DialogText, DialogCompare, DialogClose, More);
+    KindChanged, KindAdded, KindRemoved, ErrorMark, DiffTitle, DialogTitle, DialogText, DialogCompare, DialogClose);
 
   TAtlasSnapshotTexts = class
   public
@@ -27,44 +27,24 @@ uses
 
 const
   cTexts: array[TAtlasLanguage, TAtlasSnapshotTextId] of string = (
-    ('Atlas: Es ist kein Projekt aktiv',
-     'Atlas: Der Atlas-Server ist nicht erreichbar',
-     'Atlas: Die Antwort des Servers ist nicht lesbar',
-     'Atlas: Für dieses Projekt ist noch kein erfolgreicher Build gespeichert (Einstellung build.snapshots)',
-     'Atlas: Seit dem letzten erfolgreichen Build hat sich keine Datei des Projekts geändert; die Ursache liegt in ' +
-       'den Optionen, in einer Bibliothek oder in der Umgebung',
-     'Atlas: Seit dem letzten erfolgreichen Build geändert (%d): %s; Befehl „Was hat den Build kaputt gemacht?“',
-     'Atlas: Der Index ist noch nicht fertig; bitte gleich noch einmal versuchen',
-     'geändert',
+    ('geändert',
      'neu',
      'entfernt',
      'Fehler',
-     'Die Datei gehörte beim letzten erfolgreichen Build noch nicht zum Projekt.',
      'Atlas: %s seit dem letzten erfolgreichen Build',
      'Atlas: Was hat den Build kaputt gemacht?',
      'Geändert seit dem letzten erfolgreichen Build (%s); Dateien mit Fehlern stehen oben.',
      'Vergleichen',
-     'Schließen',
-     '… und %d weitere'),
-    ('Atlas: No project is active',
-     'Atlas: The Atlas server cannot be reached',
-     'Atlas: The answer of the server cannot be read',
-     'Atlas: No successful build of this project is stored yet (setting build.snapshots)',
-     'Atlas: No file of the project has changed since the last successful build; the cause lies in the options, ' +
-       'in a library or in the environment',
-     'Atlas: Changed since the last successful build (%d): %s; command "What broke the build?"',
-     'Atlas: The index is not ready yet; please try again in a moment',
-     'changed',
+     'Schließen'),
+    ('changed',
      'new',
      'removed',
      'error',
-     'The file was not part of the project at the last successful build.',
      'Atlas: %s since the last successful build',
      'Atlas: What broke the build?',
      'Changed since the last successful build (%s); files with errors are on top.',
      'Compare',
-     'Close',
-     '… and %d more'));
+     'Close'));
 
 { TAtlasSnapshotTexts }
 

@@ -1,6 +1,6 @@
 ﻿/// <summary>Inhalt des Fensters „Atlas-Commits aufteilen“ ohne VCL (#2589): Zeilen des Baums, Knopftext, Statuszeile
 /// und Meldungen.</summary>
-/// <remarks>Fenster (Hosting.Frame) und Ablauf (Hosting.Flow) zeigen nur an, was hier entsteht.</remarks>
+/// <remarks>Fenster (Hosting.Frame) und Ablauf (Hosting.Session) zeigen nur an, was hier entsteht.</remarks>
 unit Atlas.IDE.VersionControl.CommitSplit.Hosting.Cells;
 
 interface

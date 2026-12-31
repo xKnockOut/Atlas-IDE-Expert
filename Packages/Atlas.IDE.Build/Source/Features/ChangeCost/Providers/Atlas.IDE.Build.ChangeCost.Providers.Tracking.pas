@@ -14,7 +14,8 @@
 ///   Messung ohne Dauer oder ohne Units zählt nicht.
 /// - Hint ist, was die Statusleiste zeigt: nur wenn mindestens eine offene Datei ein geändertes interface hat.
 ///   Seit Messungen vorliegen, nennt er die geschätzte Zeit samt Grundlage; bei großer Streuung nur die Stufe.
-/// Messungen lesen und schreiben (Measures, LoadMeasures) als JSON-Text; wohin, bestimmt die Shell.</remarks>
+/// Messungen lesen und schreiben (MeasuresJson, LoadMeasures) als JSON-Text; die Datei dazu führt
+/// Atlas.IDE.Build.ChangeCost.Providers.MeasureFile.</remarks>
 unit Atlas.IDE.Build.ChangeCost.Providers.Tracking;
 
 interface

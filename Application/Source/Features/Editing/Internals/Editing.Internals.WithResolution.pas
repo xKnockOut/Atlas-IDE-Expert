@@ -38,7 +38,7 @@ type
     Unknown);
   {$SCOPEDENUMS OFF}
 
-  /// <summary>Herkunft des Bezeichners AIdentifier im Rumpf von AWith; AElement ist der Index des Elements
+  /// <summary>Herkunft des Bezeichners AIdentifier im Rumpf oder in einem späteren Element von AWith; AElement ist der Index des Elements
   /// (0 = erstes nach with).</summary>
   TWithOwnerLookup = reference to function(AWith, AIdentifier: TSyntaxNode; out AElement: Integer): TWithOwner;
 
@@ -251,9 +251,17 @@ begin
   end;
 end;
 
+const
+  // TQualified.Place: im Rumpf.
+  cInBody = -1;
+
 type
   TQualified = record
+    /// <summary>Wo der Bezeichner steht: Index des Elements bzw. cInBody.</summary>
+    Place: Integer;
+    /// <summary>Stelle im Text des Rumpfs bzw. des Elements.</summary>
     Offset: Integer;
+    /// <summary>Element, zu dem der Bezeichner gehört.</summary>
     Element: Integer;
   end;
 
@@ -281,14 +289,17 @@ type
     function Fail(const AReason: string): Boolean;
     /// <summary>Elemente, Rumpf und Routine bestimmen; False mit Grund.</summary>
     function Prepare: Boolean;
-    /// <summary>Bezeichner im Rumpf, die einem Element gehören, merken; False bei nicht auflösbarem.</summary>
+    /// <summary>Bezeichner im Rumpf und in den gebrauchten Elementen, die einem (früheren) Element gehören, merken;
+    /// False bei nicht auflösbarem.</summary>
     function CollectQualified: Boolean;
+    /// <summary>Wie CollectQualified für ANode, den Rumpf (APlace = cInBody) oder das Element APlace.</summary>
+    function CollectIn(ANode: TSyntaxNode; APlace: Integer): Boolean;
     /// <summary>Vorangestellter Text für Element AIndex; aufwendige Ausdrücke in eine Variable.</summary>
     function PrefixElement(AIndex: Integer): Boolean;
     /// <summary>Variable für das aufwendige Element AIndex vom Typ AProbed anlegen und belegen.</summary>
     procedure DeclareVariable(AIndex: Integer; const AProbed: TProbedType);
-    /// <summary>Rumpftext mit vorangestellten Ausdrücken, von hinten nach vorn qualifiziert.</summary>
-    function QualifiedBody: string;
+    /// <summary>Text von ANode an APlace mit vorangestellten Ausdrücken, von hinten nach vorn qualifiziert.</summary>
+    function QualifiedText(ANode: TSyntaxNode; APlace: Integer): string;
     /// <summary>begin … end in einer Liste: begin und end entfallen, die Anweisungen rücken auf die Höhe von with.
     /// </summary>
     function UnwrappedBlock(const ABodyText: string): string;
@@ -353,6 +364,20 @@ end;
 
 function TWithResolver.CollectQualified: Boolean;
 var
+  mIndex: Integer;
+begin
+  Result := CollectIn(FBody, cInBody);
+  // "with K, Adresse do": Adresse kann zu K gehören. Von hinten, damit FUsed der früheren Elemente feststeht.
+  mIndex := High(FItems);
+  while Result and (mIndex > 0) do
+  begin
+    Result := not FUsed[mIndex] or CollectIn(FItems[mIndex], mIndex);
+    Dec(mIndex);
+  end;
+end;
+
+function TWithResolver.CollectIn(ANode: TSyntaxNode; APlace: Integer): Boolean;
+var
   mIdentifiers: TList<TSyntaxNode>;
   mNode: TSyntaxNode;
   mElement: Integer;
@@ -361,17 +386,18 @@ begin
   Result := True;
   mIdentifiers := TList<TSyntaxNode>.Create;
   try
-    CollectIdentifiers(FBody, mIdentifiers);
+    CollectIdentifiers(ANode, mIdentifiers);
     for mNode in mIdentifiers do
     begin
       case FLookup(FWith, mNode, mElement) of
         TWithOwner.Unknown:
           Exit(Fail(mNode.Name + cTexts[TWithResolutionText.CannotBeResolvedUnambiguously].Text));
         TWithOwner.Element:
-          if (mElement >= 0) and (mElement <= High(FItems)) then
+          if (mElement >= 0) and (mElement <= High(FItems)) and ((APlace = cInBody) or (mElement < APlace)) then
           begin
             FUsed[mElement] := True;
-            mEntry.Offset := mNode.StartOffset - FBody.StartOffset;
+            mEntry.Place := APlace;
+            mEntry.Offset := mNode.StartOffset - ANode.StartOffset;
             mEntry.Element := mElement;
             FQualified.Add(mEntry);
           end;
@@ -391,8 +417,15 @@ begin
   Result := True;
   if IsSimple(FItems[AIndex]) then
   begin
-    FPrefixes[AIndex] := TRoutineBody.TextOf(FText, FItems[AIndex]);
+    FPrefixes[AIndex] := QualifiedText(FItems[AIndex], AIndex);
     Exit;
+  end;
+  // Den Typ fragt Atlas an einer Stelle vor dem with ab; dort hat ein Ausdruck, der ein früheres Element braucht,
+  // einen anderen oder keinen.
+  if QualifiedText(FItems[AIndex], AIndex) <> TRoutineBody.TextOf(FText, FItems[AIndex]) then
+  begin
+    Exit(Fail(TRoutineBody.TextOf(FText, FItems[AIndex]) +
+      cTexts[TWithResolutionText.CannotBeResolvedUnambiguously].Text));
   end;
   mProbed := TExtractRefactoring.TypeOfExpression(FText, FTree, FItems[AIndex], FWith, FOptions);
   if not mProbed.IsReference then
@@ -442,7 +475,7 @@ begin
   end;
 end;
 
-function TWithResolver.QualifiedBody: string;
+function TWithResolver.QualifiedText(ANode: TSyntaxNode; APlace: Integer): string;
 var
   mEntry: TQualified;
 begin
@@ -451,11 +484,14 @@ begin
     begin
       Result := B.Offset - A.Offset;
     end));
-  Result := TRoutineBody.TextOf(FText, FBody);
+  Result := TRoutineBody.TextOf(FText, ANode);
   for mEntry in FQualified do
   begin
-    Result := Copy(Result, 1, mEntry.Offset) + FPrefixes[mEntry.Element] + '.' + Copy(Result, mEntry.Offset + 1,
-      MaxInt);
+    if mEntry.Place = APlace then
+    begin
+      Result := Copy(Result, 1, mEntry.Offset) + FPrefixes[mEntry.Element] + '.' + Copy(Result, mEntry.Offset + 1,
+        MaxInt);
+    end;
   end;
 end;
 
@@ -558,7 +594,7 @@ begin
     AResolved.Reason := FReason;
     Exit;
   end;
-  mBodyText := QualifiedBody;
+  mBodyText := QualifiedText(FBody, cInBody);
   if (FBody.Kind = TSyntaxKind.Block) and FInList and StartsText('begin', mBodyText) and
     EndsText('end', mBodyText) then
   begin

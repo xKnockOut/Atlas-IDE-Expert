@@ -6,14 +6,14 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Shell.Composition.Workspaces,
+  Core.Workspace.Registry,
   Shell.Composition.CompileSetup;
 
 type
   [TestFixture]
   TShellCompileSetupTests = class
   private
-    FRegistry: TShellWorkspaceRegistry;
+    FRegistry: TCoreWorkspaceRegistry;
   public
     [Setup]
     procedure Setup;
@@ -33,7 +33,7 @@ uses
   System.SysUtils,
   Atlas.Common.Logging.Providers.Logger,
   Core.Compiler,
-  Shell.Composition.Compile;
+  Core.CompileHost;
 
 function NoText(const AFileName: string; out AText: string): Boolean;
 begin
@@ -55,14 +55,14 @@ end;
 
 procedure TShellCompileSetupTests.Setup;
 var
-  mRegistry: TShellWorkspaceRegistryServices;
+  mRegistry: TCoreWorkspaceRegistryServices;
 begin
-  mRegistry := Default(TShellWorkspaceRegistryServices);
+  mRegistry := Default(TCoreWorkspaceRegistryServices);
   mRegistry.Logger := TLogger.Create;
   mRegistry.SelectedProject := NoSelection;
   mRegistry.ActiveProject := NoActive;
   mRegistry.ReadText := NoText;
-  FRegistry := TShellWorkspaceRegistry.Create(mRegistry);
+  FRegistry := TCoreWorkspaceRegistry.Create(mRegistry);
 end;
 
 procedure TShellCompileSetupTests.TearDown;
@@ -84,12 +84,12 @@ end;
 procedure TShellCompileSetupTests.HostWithoutCompiler;
 var
   mServices: TShellCompileSetupServices;
-  mHost: TShellCompileHost;
+  mHost: TCoreCompileHost;
 begin
   mServices := Default(TShellCompileSetupServices);
   mServices.Logger := TLogger.Create;
   mServices.Workspaces :=
-    function: TShellWorkspaceRegistry
+    function: TCoreWorkspaceRegistry
     begin
       Result := FRegistry;
     end;

@@ -64,6 +64,9 @@ type
     /// rollbar nur bei zu langer Zeile.</summary>
     [Test]
     procedure ExplainDialogStacksExamplesWithoutNeedlessScrollBars;
+    /// <summary>Touchpads melden Bruchteile einer Raste; zusammen rollen sie so weit wie die ganze (#4581).</summary>
+    [Test]
+    procedure ExplainDialogAddsUpWheelFractions;
     /// <summary>#1108: aktive Unit angepinnt, Trennzeile, nicht geöffnete ausgegraut, ↓ springt über die
     /// Trennzeile, Knopf „Offene zuerst“.</summary>
     [Test]
@@ -88,6 +91,7 @@ implementation
 uses
   System.SysUtils,
   System.Classes,
+  System.Types,
   Atlas.Vcl.Controls.ListView,
   System.UITypes, // TScrollStyle (der aus Vcl.StdCtrls ist veraltet, W1000)
   Winapi.Windows,
@@ -110,6 +114,9 @@ uses
   Atlas.Vcl.Problems.Explain;
 
 type
+  /// <summary>Zugang zum Mausrad.</summary>
+  TExplainAccess = class(TAtlasRuleExplainDialog);
+
   /// <summary>Zählt die Abrufe der virtuellen Liste und reicht sie weiter.</summary>
   TFetchCounter = class
   public
@@ -760,6 +767,50 @@ begin
   finally
     mDialog.Free;
   end;
+end;
+
+/// <summary>Stand der Rollfläche des Erklärungsdialogs, nachdem das Mausrad ACount-mal um ADelta gedreht
+/// wurde.</summary>
+function ExplainPositionAfterWheel(ADelta, ACount: Integer): Integer;
+const
+  cLines = 200;
+var
+  mExplanation: TAtlasRuleExplanation;
+  mDialog: TExplainAccess;
+  mIndex: Integer;
+begin
+  mExplanation := Default(TAtlasRuleExplanation);
+  mExplanation.Id := 'empty-except';
+  mExplanation.Name := 'Leerer except-Block';
+  mExplanation.Description := 'Fehler werden verschluckt.';
+  for mIndex := 1 to cLines do
+  begin
+    mExplanation.Bad := mExplanation.Bad + '// Zeile' + #13#10;
+  end;
+  mDialog := TExplainAccess(TAtlasRuleExplainDialog.CreateDialog(nil, mExplanation));
+  try
+    mDialog.HandleNeeded;
+    mDialog.Content.HandleNeeded;
+    for mIndex := 1 to ACount do
+    begin
+      mDialog.DoMouseWheel([], ADelta, TPoint.Create(0, 0));
+    end;
+    Result := mDialog.Content.VertScrollBar.Position;
+  finally
+    mDialog.Free;
+  end;
+end;
+
+procedure TAtlasProblemsFrameTests.ExplainDialogAddsUpWheelFractions;
+const
+  cNotch = 120;
+  cParts = 4;
+var
+  mWhole: Integer;
+begin
+  mWhole := ExplainPositionAfterWheel(-cNotch, 1);
+  Assert.IsTrue(mWhole > 0, 'eine ganze Raste rollt');
+  Assert.AreEqual(mWhole, ExplainPositionAfterWheel(-cNotch div cParts, cParts));
 end;
 
 procedure TAtlasProblemsFrameTests.ExplainDialogStacksExamplesWithoutNeedlessScrollBars;

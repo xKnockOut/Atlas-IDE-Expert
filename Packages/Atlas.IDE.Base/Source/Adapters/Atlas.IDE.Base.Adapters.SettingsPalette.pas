@@ -58,7 +58,7 @@ type
     procedure Execute(const AItem: TAtlasCommand; AAction: TAtlasPaletteAction);
     /// <inheritdoc/>
     procedure Closed;
-    /// <summary>Treffer der letzten Eingabe (Tests).</summary>
+    /// <summary>Treffer der letzten Eingabe (für Tests).</summary>
     [TestSeam]
     property Hits: TArray<TAtlasSettingHit> read FHits;
     /// <summary>Aktuelle Werte für den Zustand; nil = ohne.</summary>

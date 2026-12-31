@@ -72,13 +72,14 @@ begin
   Result := (ALevel = TAtlasSafeLevel.Normal) or TAtlasIdeSettings.Current.CheckOnSave;
 end;
 
-/// <summary>Manager, Zusammenfassungen, Compile-Ereignisse, Wächter, Speicheranzeige, Prüfung beim Speichern, Befehle,
-/// Projektdatei, Umbenennen von Units und Hinweis „Prüfregeln sind aus“.</summary>
+/// <summary>Prüfung beim Speichern mit ihren Tasten starten.</summary>
 procedure StartCheckOnSaveWithKeys;
 begin
   StartCheckOnSave(CheckOnSaveKeys);
 end;
 
+/// <summary>Manager, Zusammenfassungen, Compile-Ereignisse, Wächter, Speicheranzeige, Prüfung beim Speichern, Befehle,
+/// Projektdatei, Umbenennen von Units und Hinweis „Prüfregeln sind aus“.</summary>
 procedure AddCoreFeatures;
 begin
   Features.Add('Manager', TAtlasSafeLevel.Safe, ManagerStarted, StartManager, StopManager);

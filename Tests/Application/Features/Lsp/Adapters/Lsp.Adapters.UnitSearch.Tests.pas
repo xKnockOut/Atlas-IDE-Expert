@@ -10,9 +10,19 @@ uses
   DUnitX.TestFramework,
   System.SysUtils,
   Atlas.Common.Index.Contract,
-  Lsp.Adapters.UnitSearch;
+  Lsp.Adapters.UnitSearch,
+  Lsp.Contract.UnitSearch;
 
 type
+  /// <summary>Quelle, die immer denselben Stand liefert.</summary>
+  TFixedUnitSearchSource = class(TInterfacedObject, IUnitSearchSource)
+  private
+    FContext: TUnitSearchContext;
+  public
+    constructor Create(const AContext: TUnitSearchContext);
+    function Read(out AContext: TUnitSearchContext): Boolean;
+  end;
+
   [TestFixture]
   TUnitSearchTests = class
   private
@@ -149,6 +159,20 @@ begin
   Result := [mMain, mTests];
 end;
 
+{ TFixedUnitSearchSource }
+
+constructor TFixedUnitSearchSource.Create(const AContext: TUnitSearchContext);
+begin
+  inherited Create;
+  FContext := AContext;
+end;
+
+function TFixedUnitSearchSource.Read(out AContext: TUnitSearchContext): Boolean;
+begin
+  AContext := FContext;
+  Result := True;
+end;
+
 { TUnitSearchTests }
 
 function TUnitSearchTests.Context: TUnitSearchContext;
@@ -196,10 +220,11 @@ begin
     begin
       Result := EncodeDate(2026, 10, 15);
     end;
-  Result.GitState :=
-    function(AFile: string): string
+  Result.GitStatus :=
+    function(const AFileName: string; out ALines: TArray<string>): Boolean
     begin
-      Result := 'modified';
+      ALines := [' M ' + AFileName];
+      Result := True;
     end;
 end;
 
@@ -454,12 +479,7 @@ var
   mPass: Integer;
 begin
   mShared := Context;
-  mSearch := TUnitSearch.Create(
-    function(out AContext: TUnitSearchContext): Boolean
-    begin
-      AContext := mShared;
-      Result := True;
-    end);
+  mSearch := TUnitSearch.Create(TFixedUnitSearchSource.Create(mShared));
   mArguments := TJSONArray.Create;
   try
     mAnswer := mSearch.ExecuteUnits(nil);
@@ -579,23 +599,20 @@ end;
 
 procedure TUnitSearchTests.AddUsesTakesSection;
 var
+  mContext: TUnitSearchContext;
   mSearch: TUnitSearch;
   mArgs, mNames: TJSONArray;
   mSection: TJSONObject;
   mAnswer: TJSONValue;
   mEdits: TJSONArray;
 begin
-  mSearch := TUnitSearch.Create(
-    function(out AContext: TUnitSearchContext): Boolean
+  mContext := Default(TUnitSearchContext);
+  mContext.ReadText :=
+    function(AFile: string): string
     begin
-      AContext := Default(TUnitSearchContext);
-      AContext.ReadText :=
-        function(AFile: string): string
-        begin
-          Result := 'unit Haupt;'#10'interface'#10'uses'#10'  Basis;'#10'implementation'#10'end.';
-        end;
-      Result := True;
-    end);
+      Result := 'unit Haupt;'#10'interface'#10'uses'#10'  Basis;'#10'implementation'#10'end.';
+    end;
+  mSearch := TUnitSearch.Create(TFixedUnitSearchSource.Create(mContext));
   try
     // Ohne Abschnitt käme Werkzeug ins implementation-uses (der interface-Teil nennt nichts daraus).
     mArgs := TJSONArray.Create;

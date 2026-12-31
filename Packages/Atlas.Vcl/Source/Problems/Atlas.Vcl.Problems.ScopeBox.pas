@@ -168,10 +168,10 @@ begin
   end;
   if FList.ProjectAt(AIndex, mProject) then
   begin
-    Result := mProject.Name;
+    Result := FList.CaptionAt(AIndex);
     if mProject.Active then
     begin
-      Result := Format(Text(TAtlasScopeBoxText.ActiveMark), [mProject.Name]);
+      Result := Format(Text(TAtlasScopeBoxText.ActiveMark), [Result]);
     end;
   end;
 end;

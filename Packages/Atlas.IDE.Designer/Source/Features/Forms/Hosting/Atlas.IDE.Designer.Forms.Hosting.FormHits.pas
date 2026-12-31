@@ -3,7 +3,7 @@
 /// Atlas.IDE.Designer.Adapters.FormLocate) Datei, Komponente und Eigenschaft eines Treffers in einer .dfm/.fmx.
 /// - Öffnet die Unit neben der Formulardatei (.pas, sonst .cpp) und wechselt auf das Register „Design“.
 /// - Sucht die Komponente Glied für Glied (pnlKopf.btnSpeichern, fraAdresse.edtOrt): Eingebettete Frames besitzen
-///   ihre Komponenten selbst; aktiviert Registerseiten auf dem Weg und wählt sie aus (TAtlasIdeShowComponent).
+///   ihre Komponenten selbst; aktiviert Registerseiten auf dem Weg und wählt sie aus (TAtlasDesignerAccess.Show).
 /// - Den Objektinspektor auf eine Eigenschaft stellen kann die Open Tools API nicht: Die Eigenschaft steht in der
 ///   Meldungszeile.
 /// - False ohne Unit, Formular oder Komponente: Die Suche zeigt die Zeile dann als Text.
@@ -13,6 +13,7 @@ unit Atlas.IDE.Designer.Forms.Hosting.FormHits;
 interface
 
 uses
+  System.SysUtils,
   System.Classes;
 
 type
@@ -22,20 +23,22 @@ type
     class function UnitOf(const AFormFile: string): string; static;
     /// <summary>Komponente zum Pfad AComponentPath unter ARoot (leer: ARoot); nil ohne sie.</summary>
     class function ComponentAt(ARoot: TComponent; const AComponentPath: string): TComponent; static;
-    /// <summary>Öffnet das Formular AFormFile, markiert die Komponente AComponentPath und zeigt APropertyPath; False,
-    /// wenn das nicht geht.</summary>
-    class function Show(const AFormFile, AComponentPath, APropertyPath: string): Boolean; static;
+    /// <summary>Öffnet das Formular AFormFile, markiert die Komponente AComponentPath und zeigt APropertyPath als
+    /// Zeile an AOnMessage (Meldungsansicht); False, wenn das nicht geht.</summary>
+    class function Show(const AFormFile, AComponentPath, APropertyPath: string;
+      const AOnMessage: TProc<string>): Boolean; static;
   end;
 
 implementation
 
 uses
-  System.SysUtils,
   ToolsAPI,
+  Atlas.Plugin.Calls.Optional,
+  Atlas.Plugin.Diagnostics.Guard,
   Atlas.ToolsApi.Designer.View,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Designer.Forms.Hosting.Access,
-  Atlas.IDE.Designer.Forms.Hosting.ShowComponent,
+  Atlas.IDE.Designer.Forms.Hosting.Reveal,
   Atlas.IDE.Designer.Forms.Hosting.Texts;
 
 { TAtlasIdeFormHits }
@@ -67,7 +70,7 @@ begin
   mOwner := ARoot;
   for mName in AComponentPath.Split(['.']) do
   begin
-    Result := TAtlasIdeShowComponent.FindComponent(mOwner, mName);
+    Result := TAtlasDesignerReveal.FindComponent(mOwner, mName);
     if Result = nil then
     begin
       Exit;
@@ -80,8 +83,10 @@ begin
   end;
 end;
 
-class function TAtlasIdeFormHits.Show(const AFormFile, AComponentPath, APropertyPath: string): Boolean;
+class function TAtlasIdeFormHits.Show(const AFormFile, AComponentPath, APropertyPath: string;
+  const AOnMessage: TProc<string>): Boolean;
 var
+  mText: string;
   mUnit: string;
   mEditor: IOTAFormEditor;
   mComponent: TComponent;
@@ -100,11 +105,13 @@ begin
   // Register „Design“ zuerst: Das Formular entsteht erst dabei.
   mEditor.Show;
   mComponent := ComponentAt(TAtlasIdeDesignerView.RootOf(mEditor), AComponentPath);
-  Result := TAtlasIdeShowComponent.Show(mEditor, mComponent);
+  Result := TAtlasDesignerAccess.Show(mEditor, mComponent);
   if Result and (APropertyPath <> '') then
   begin
-    TAtlasIdeShowComponent.Say(TAtlasDesignerStrings.Fmt(TAtlasDesignerTextId.DesignerFormHitProperty,
-      [mComponent.Name, APropertyPath]));
+    mText := TAtlasDesignerStrings.Fmt(TAtlasDesignerTextId.DesignerFormHitProperty,
+      [mComponent.Name, APropertyPath]);
+    TAtlasGuard.Log('Im Designer zeigen: ' + mText);
+    TAtlasCalls.Send(AOnMessage, mText);
   end;
 end;
 

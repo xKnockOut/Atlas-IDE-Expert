@@ -1,8 +1,8 @@
 ﻿/// <summary>Einstellungen vcs.* der globalen Atlas-Einstellungen, wie sie das Plugin braucht.</summary>
 /// <remarks>
 /// Anbieter, Pfade zu git und svn, Zeitlimit und Zuordnung Projekt → Arbeitskopie. Aus dem Text der Datei gelesen,
-/// ohne IDE testbar (#1967); Atlas.IDE.VersionControl.Repository.Internals.Service lädt die Datei und merkt sich das
-/// Ergebnis.</remarks>
+/// ohne IDE testbar (#1967); das Modul Versionsverwaltung (Repository.Internals.SettingsCache) lädt die Datei und merkt
+/// sich das Ergebnis.</remarks>
 unit Atlas.Plugin.Projects.VcsSettings;
 
 interface

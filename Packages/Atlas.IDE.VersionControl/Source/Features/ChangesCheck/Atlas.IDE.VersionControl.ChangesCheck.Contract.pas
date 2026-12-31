@@ -4,7 +4,7 @@
 /// Geprüft wird im laufenden Server mit atlas.server.checkChanges, in Scheiben: Nur so zählen ungespeicherte Puffer,
 /// und der Index ist schon da. Das JSON dazu steht in Atlas.IDE.VersionControl.ChangesCheck.Internals.Protocol; Zählung
 /// und die Frage, ob ein Ergebnis noch gilt, beantwortet IAtlasChangesCheckPlan (Providers.Plan). Der Ablauf
-/// (Hosting.Flow) bekommt beides aus der Shell. Nur Typen, kein Code.</remarks>
+/// (Contract.Flow, Providers.Flow) bekommt beides aus der Shell. Nur Typen, kein Code.</remarks>
 unit Atlas.IDE.VersionControl.ChangesCheck.Contract;
 
 interface

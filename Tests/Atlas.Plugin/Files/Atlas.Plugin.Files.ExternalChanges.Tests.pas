@@ -33,6 +33,9 @@ type
     procedure BlocksShowEveryChangeWithItsSurroundings(ACount: Integer);
     [Test]
     procedure BlocksJoinNeighboursAndReachTheEnds;
+    /// <summary>Eine gelöschte Datei, die wiederkommt (Branchwechsel), wird neu geladen (#4580).</summary>
+    [Test]
+    procedure ReturningFileIsReloaded;
   end;
 
 implementation
@@ -221,6 +224,25 @@ begin
   Assert.AreEqual(0, Integer(Length(TAtlasTextDiff.Blocks('a'#13#10'b', 'a'#10'b'))), 'gleich trotz Zeilenenden');
   Assert.AreEqual('ab Zeile 1:|- a|+ A|  b|  c|  d|  e|- f|+ F',
     string.Join('|', TAtlasTextDiff.Blocks('a'#10'b'#10'c'#10'd'#10'e'#10'f', 'A'#10'b'#10'c'#10'd'#10'e'#10'F')));
+end;
+
+procedure TAtlasExternalChangesTests.ReturningFileIsReloaded;
+var
+  mChanges: TAtlasExternalChanges;
+begin
+  mChanges := TAtlasExternalChanges.Create;
+  try
+    mChanges.Observe([F('C:\P\A.pas', 1)], 0);
+    mChanges.Observe([F('C:\P\A.pas', 0, False, False)], 100);
+    Assert.AreEqual('A.pas=gelöscht ', Text(mChanges.TakeBatch));
+    mChanges.Observe([F('C:\P\A.pas', 7)], 5000);
+    Assert.IsTrue(mChanges.Due(5500));
+    Assert.AreEqual('A.pas=neu ', Text(mChanges.TakeBatch));
+    mChanges.Observe([F('C:\P\A.pas', 7)], 6000);
+    Assert.IsFalse(mChanges.Due(9000));
+  finally
+    mChanges.Free;
+  end;
 end;
 
 initialization

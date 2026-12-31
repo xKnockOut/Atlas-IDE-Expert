@@ -5,8 +5,8 @@
 /// (Strg+Alt+K, Strg+Umschalt+1…9, Strg+1…9, Strg+Umschalt+K als Akkord,
 /// nächstes/voriges), Einstellungen, Thema und Übersichtsleiste: die Tabellen
 /// hinter der Modulklasse (Atlas.IDE.Bookmarks.Adapters.Module), aus den
-/// Features zusammengesetzt. Die TODO-Liste (#68) und den Stand des Teils
-/// Bookmarks reicht die Composition herein. Nur im Hauptthread.</remarks>
+/// Features zusammengesetzt. Die TODO-Liste (#68), den Stand des Teils
+/// Bookmarks und den Akkord reicht die Composition herein. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Bookmarks.Shell.Commands;
 
 interface
@@ -16,10 +16,25 @@ uses
   Atlas.IDE.Bookmarks.Marks.Contract.Services,
   Atlas.IDE.Bookmarks.Adapters.Module;
 
-/// <summary>Tabellen und Abläufe für die Modulklasse; AMarks: Dienste hinter den Befehlen, AAllTodos/AFilterTodos:
-/// TODO-Liste ohne bzw. mit Filterdialog, ABookmarksStarted: läuft der Teil Bookmarks der Feature-Tabelle?</summary>
-function BookmarksModuleHooks(const AMarks: IAtlasMarksServices; const AAllTodos, AFilterTodos: TProc;
-  const ABookmarksStarted: TFunc<Boolean>): TAtlasBookmarksModuleHooks;
+type
+  /// <summary>Was Befehle, Tasten und Einstellungen von den Teilen brauchen, die die Composition hält.</summary>
+  TAtlasBookmarksPartCalls = record
+    /// <summary>TODO-Liste ohne Filterdialog.</summary>
+    AllTodos: TProc;
+    /// <summary>TODO-Liste mit Filterdialog.</summary>
+    FilterTodos: TProc;
+    /// <summary>Läuft der Teil Bookmarks der Feature-Tabelle?</summary>
+    BookmarksStarted: TFunc<Boolean>;
+    /// <summary>Erster Teil des Akkords Strg+Umschalt+K gedrückt: True = übernommen, False = an die IDE.</summary>
+    ChordPressed: TFunc<Boolean>;
+    /// <summary>Halb gedrückten Akkord vergessen.</summary>
+    CancelChord: TProc;
+  end;
+
+/// <summary>Tabellen und Abläufe für die Modulklasse; AMarks: Dienste hinter den Befehlen, ACalls: Aufrufe an die
+/// Teile der Composition.</summary>
+function BookmarksModuleHooks(const AMarks: IAtlasMarksServices; const ACalls: TAtlasBookmarksPartCalls):
+  TAtlasBookmarksModuleHooks;
 /// <summary>Verweise der Hooks lösen (Abmelden).</summary>
 procedure ReleaseModuleHooks;
 /// <summary>Schnelle Lesezeichen (#1104) eingeschaltet?</summary>
@@ -42,7 +57,6 @@ uses
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Bookmarks.Marks.Hosting.QuickInput,
-  Atlas.IDE.Bookmarks.Marks.Hosting.QuickChord,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Bookmarks.Marks.Hosting.Texts,
   Atlas.IDE.Bookmarks.Core.CommandPlan,
@@ -51,9 +65,7 @@ uses
   Atlas.IDE.Bookmarks.Shell.Texts;
 
 var
-  GAllTodos: TProc;
-  GFilterTodos: TProc;
-  GBookmarksStarted: TFunc<Boolean>;
+  GCalls: TAtlasBookmarksPartCalls;
 
 { Sichtbarkeit und Bedingungen }
 
@@ -258,11 +270,6 @@ begin
   end;
 end;
 
-function QuickChordPressed: Boolean;
-begin
-  Result := TAtlasIdeQuickChord.Pressed;
-end;
-
 function MenuEntry(const ACommandId: string; APlace: TAtlasMenuPlace): TAtlasMenuEntry;
 begin
   Result := Default(TAtlasMenuEntry);
@@ -388,10 +395,10 @@ begin
     // TODO-Liste des Projekts (#68): ohne Filter (alle offenen) und mit Filterdialog; nur sichtbar, solange die
     // Einstellung TodoList an ist.
     Command(TAtlasFeature.Palette, 'Atlas.TodoList',
-      TAtlasBookmarksShellTexts.Text(TAtlasBookmarksShellTextId.TodoListCommand), GAllTodos,
+      TAtlasBookmarksShellTexts.Text(TAtlasBookmarksShellTextId.TodoListCommand), GCalls.AllTodos,
       TodoListVisible),
     Command(TAtlasFeature.Palette, 'Atlas.TodoListFilter',
-      TAtlasBookmarksShellTexts.Text(TAtlasBookmarksShellTextId.TodoFilterCommand), GFilterTodos,
+      TAtlasBookmarksShellTexts.Text(TAtlasBookmarksShellTextId.TodoFilterCommand), GCalls.FilterTodos,
       TodoListVisible)];
   Result := Result + NoteAnchorCommands + NoteHandoffCommands + TourCommands;
 end;
@@ -493,7 +500,7 @@ begin
     mChord.Attempt :=
       function: Boolean
       begin
-        Result := QuickChordPressed;
+        Result := Assigned(GCalls.ChordPressed) and GCalls.ChordPressed();
       end;
     Result := Result + [mChord];
   end;
@@ -513,9 +520,9 @@ begin
     Marks.Bookmarks.ApplySettings;
   end;
   // bookmarks.quick aus: ein halb gedrückter Akkord gehört wieder der IDE (#1104).
-  if not TAtlasSettings.Current.QuickBookmarks then
+  if not TAtlasSettings.Current.QuickBookmarks and Assigned(GCalls.CancelChord) then
   begin
-    TAtlasIdeQuickChord.Release;
+    GCalls.CancelChord();
   end;
 end;
 
@@ -534,7 +541,7 @@ var
 begin
   // Mit schnellen Lesezeichen (#1104) zeigt die Art „bookmarks“ der Übersichtsleiste die Lesezeichen von Atlas.
   AMarks := nil;
-  Result := GBookmarksStarted() and Marks.Quick.OverviewMarks(AFileName, mMarks);
+  Result := GCalls.BookmarksStarted() and Marks.Quick.OverviewMarks(AFileName, mMarks);
   if Result then
   begin
     for mMark in mMarks do
@@ -545,13 +552,11 @@ begin
   end;
 end;
 
-function BookmarksModuleHooks(const AMarks: IAtlasMarksServices; const AAllTodos, AFilterTodos: TProc;
-  const ABookmarksStarted: TFunc<Boolean>): TAtlasBookmarksModuleHooks;
+function BookmarksModuleHooks(const AMarks: IAtlasMarksServices; const ACalls: TAtlasBookmarksPartCalls):
+  TAtlasBookmarksModuleHooks;
 begin
   UseMarks(AMarks);
-  GAllTodos := AAllTodos;
-  GFilterTodos := AFilterTodos;
-  GBookmarksStarted := ABookmarksStarted;
+  GCalls := ACalls;
   Result := Default(TAtlasBookmarksModuleHooks);
   Result.Commands := Commands;
   Result.MenuEntries := MenuEntries;
@@ -563,9 +568,7 @@ end;
 
 procedure ReleaseModuleHooks;
 begin
-  GAllTodos := nil;
-  GFilterTodos := nil;
-  GBookmarksStarted := nil;
+  GCalls := Default(TAtlasBookmarksPartCalls);
   UseMarks(nil);
 end;
 

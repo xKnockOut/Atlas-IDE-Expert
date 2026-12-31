@@ -84,10 +84,6 @@ type
       const AOutput: IAtlasTaskOutput; const AOnEnded: TAtlasTaskRunEnded; const AAlive: TFunc<Boolean>);
     /// <summary>Bricht alle Läufe ab und wartet auf ihre Threads.</summary>
     destructor Destroy; override;
-    /// <summary>Erzeuger für den Läufer der Projektaufgaben: jeder Starter nutzt AProcess (ohne const, damit ein
-    /// direkt übergebenes TAtlasTaskProcess.Create freigegeben wird).</summary>
-    class function Factory(AProcess: IAtlasTaskProcess; const AHost: TAtlasTaskLauncherHost):
-      TAtlasTaskLauncherFactory; static;
     { IAtlasTaskLauncher }
     /// <summary>Braucht ATask einen Kommandozeilen-Compiler, den diese Edition nicht hat (#1822)? AReason nennt den
     /// Grund. Aufgaben, die dcc über ein Skript starten, erkennt das nicht.</summary>
@@ -299,20 +295,6 @@ begin
   FSink.OnEnded := AOnEnded;
   FSink.Alive := AAlive;
   FWorkers := TObjectDictionary<Integer, TWorker>.Create([doOwnsValues]);
-end;
-
-class function TAtlasTaskThreadLauncher.Factory(AProcess: IAtlasTaskProcess; const AHost: TAtlasTaskLauncherHost):
-  TAtlasTaskLauncherFactory;
-var
-  mHost: TAtlasTaskLauncherHost;
-begin
-  mHost := AHost;
-  Result :=
-    function(const AOutput: IAtlasTaskOutput; const AOnEnded: TAtlasTaskRunEnded;
-      const AAlive: TFunc<Boolean>): IAtlasTaskLauncher
-    begin
-      Result := TAtlasTaskThreadLauncher.Create(AProcess, mHost, AOutput, AOnEnded, AAlive);
-    end;
 end;
 
 destructor TAtlasTaskThreadLauncher.Destroy;

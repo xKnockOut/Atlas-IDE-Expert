@@ -8,16 +8,16 @@ interface
 uses
   DUnitX.TestFramework,
   Atlas.Common.JsonRpc.Dispatcher,
-  Shell.Composition.Workspaces,
-  Shell.Composition.Settings,
+  Core.Workspace.Registry,
+  Core.Workspace.Settings,
   Shell.Composition.Configuration;
 
 type
   [TestFixture]
   TShellConfigurationTests = class
   private
-    FRegistry: TShellWorkspaceRegistry;
-    FSettings: TShellSettings;
+    FRegistry: TCoreWorkspaceRegistry;
+    FSettings: TCoreWorkspaceSettings;
     FConfiguration: TShellConfiguration;
     FDispatcher: TJsonRpcDispatcher;
     FFolder: string;
@@ -87,16 +87,16 @@ end;
 
 procedure TShellConfigurationTests.Setup;
 var
-  mRegistry: TShellWorkspaceRegistryServices;
+  mRegistry: TCoreWorkspaceRegistryServices;
   mServices: TShellConfigurationServices;
 begin
-  mRegistry := Default(TShellWorkspaceRegistryServices);
+  mRegistry := Default(TCoreWorkspaceRegistryServices);
   mRegistry.Logger := TLogger.Create;
   mRegistry.SelectedProject := NoSelection;
   mRegistry.ActiveProject := NoActive;
   mRegistry.ReadText := NoText;
-  FRegistry := TShellWorkspaceRegistry.Create(mRegistry);
-  FSettings := TShellSettings.Create(FRegistry, NoLanguageLevel);
+  FRegistry := TCoreWorkspaceRegistry.Create(mRegistry);
+  FSettings := TCoreWorkspaceSettings.Create(FRegistry, NoLanguageLevel);
   mServices := Default(TShellConfigurationServices);
   mServices.Logger := TLogger.Create;
   mServices.Workspaces := FRegistry;

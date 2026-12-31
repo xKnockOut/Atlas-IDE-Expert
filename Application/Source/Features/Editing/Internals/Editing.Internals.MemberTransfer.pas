@@ -545,7 +545,7 @@ end;
 class function TMemberTransfer.MemberLines(ALayout: TClassLayout; AIndex: Integer): TArray<string>;
 var
   mMember: TClassMember;
-  mLine: Integer;
+  mLine, mFirst: Integer;
   mDoc: string;
 begin
   Result := nil;
@@ -563,10 +563,12 @@ begin
   begin
     Result := Result + [ALayout.Lines[mLine]];
   end;
-  // Aus einem class-var-Abschnitt: am Ziel ohne den Abschnitt, also mit class var davor.
-  if (mMember.Kind = TClassMemberKind.ClassVar) and not StartsText('class', TrimLeft(Result[High(Result)])) then
+  // Aus einem class-var-Abschnitt: am Ziel ohne den Abschnitt, also mit class var vor der ersten Zeile der
+  // Deklaration, hinter Kommentaren und Attributen (#4591).
+  mFirst := mMember.Node.StartPos.Line - mMember.FirstLine;
+  if (mMember.Kind = TClassMemberKind.ClassVar) and not StartsText('class', TrimLeft(Result[mFirst])) then
   begin
-    Result[High(Result)] := ALayout.MemberIndent + 'class var ' + TrimLeft(Result[High(Result)]);
+    Result[mFirst] := ALayout.MemberIndent + 'class var ' + TrimLeft(Result[mFirst]);
   end;
 end;
 

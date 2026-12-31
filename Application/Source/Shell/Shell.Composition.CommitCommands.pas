@@ -1,6 +1,6 @@
 ﻿/// <summary>Befehle des Plugins rund um den Commit (#2587).</summary>
 /// <remarks>
-/// Internals-Rolle Shell: verbindet atlas.server.commitMessage (Lsp.Adapters.CommitMessage) mit dem Vorschlag des Hosts
+/// Host-Rolle Shell: verbindet atlas.server.commitMessage (Lsp.Adapters.CommitMessage) mit dem Vorschlag des Hosts
 /// (TCoreCommitMessage) und atlas.server.commitSplit (Core.CommitSplit.Protocol, #2589) mit dem Laden der Änderungen,
 /// beide mit den Einstellungen vcs.* zur Datei der Anfrage. Nebenläufig und als Auftrag (Core.CommitJobs): git bzw. svn
 /// läuft in einem eigenen Thread, der Editor wartet nicht, und die Anfrage endet vor requestTimeoutMs.</remarks>
@@ -14,7 +14,7 @@ uses
   Atlas.Common.Logging.Contract,
   Atlas.Common.JsonRpc.Contract.Commands,
   Core.CommitSplit.Source,
-  Shell.Composition.Settings,
+  Core.Workspace.Settings,
   Lsp.Adapters.CommitMessage;
 
 type
@@ -23,9 +23,10 @@ type
   public
     /// <summary>Befehl atlas.server.commitMessage zum Anmelden; ASettings liefert die Einstellungen zur Datei der
     /// Anfrage und muss so lange bestehen wie die Anmeldung. ALogger nennt Dateien, die im Vorschlag fehlen.</summary>
-    class function NewMessageFeature(ASettings: TShellSettings; const ALogger: ILogger): IServerCommandFeature; static;
+    class function NewMessageFeature(ASettings: TCoreWorkspaceSettings; const ALogger: ILogger):
+      IServerCommandFeature; static;
     /// <summary>Meldet atlas.server.commitSplit an ACommands an; ASettings wie bei NewMessageFeature.</summary>
-    class procedure AttachSplit(const ACommands: IServerCommandRegistrar; ASettings: TShellSettings); static;
+    class procedure AttachSplit(const ACommands: IServerCommandRegistrar; ASettings: TCoreWorkspaceSettings); static;
     /// <summary>Commit-Nachricht zur Arbeitskopie zu ARequest. False mit dem Grund in ASuggestion ohne Arbeitskopie
     /// oder wenn git bzw. svn fehlt oder scheitert. AStep (nil erlaubt) hört den Fortschritt, ALogger nennt Dateien,
     /// die sich nicht lesen ließen.</summary>
@@ -63,7 +64,7 @@ end;
 
 /// <summary>Vorschlag mit den Einstellungen aus ASettings. Je Methodenreferenz eine eigene Funktion: Fängt eine anonyme
 /// Methode eine andere derselben Routine ein, hält sich der gemeinsame Rahmen fest und wird nie frei.</summary>
-function SourceOf(ASettings: TShellSettings; const ALogger: ILogger): TLspCommitMessageSource;
+function SourceOf(ASettings: TCoreWorkspaceSettings; const ALogger: ILogger): TLspCommitMessageSource;
 var
   mLogger: ILogger;
 begin
@@ -123,7 +124,7 @@ begin
 end;
 
 /// <summary>Laden für die Aufteilung mit den Einstellungen aus ASettings.</summary>
-function SplitLoadOf(ASettings: TShellSettings): TCommitSplitLoad;
+function SplitLoadOf(ASettings: TCoreWorkspaceSettings): TCommitSplitLoad;
 begin
   Result :=
     function(const AFileName: string; const AStep: TCommitStep; out AState: TCommitSplitState;
@@ -138,7 +139,7 @@ end;
 
 { TShellCommitCommands }
 
-class function TShellCommitCommands.NewMessageFeature(ASettings: TShellSettings;
+class function TShellCommitCommands.NewMessageFeature(ASettings: TCoreWorkspaceSettings;
   const ALogger: ILogger): IServerCommandFeature;
 var
   mJobs: ICommitJobs;
@@ -148,7 +149,7 @@ begin
 end;
 
 class procedure TShellCommitCommands.AttachSplit(const ACommands: IServerCommandRegistrar;
-  ASettings: TShellSettings);
+  ASettings: TCoreWorkspaceSettings);
 var
   mProtocol: ICommitSplitProtocol;
 begin

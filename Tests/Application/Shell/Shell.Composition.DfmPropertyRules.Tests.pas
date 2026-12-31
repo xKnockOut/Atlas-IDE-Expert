@@ -7,14 +7,14 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Shell.Composition.Workspaces,
+  Core.Workspace.Registry,
   Shell.Composition.DfmPropertyRules;
 
 type
   [TestFixture]
   TShellDfmPropertyRulesTests = class
   private
-    FRegistry: TShellWorkspaceRegistry;
+    FRegistry: TCoreWorkspaceRegistry;
     FServices: TShellDfmPropertyRulesServices;
   public
     [Setup]
@@ -73,14 +73,14 @@ end;
 
 procedure TShellDfmPropertyRulesTests.Setup;
 var
-  mRegistry: TShellWorkspaceRegistryServices;
+  mRegistry: TCoreWorkspaceRegistryServices;
 begin
-  mRegistry := Default(TShellWorkspaceRegistryServices);
+  mRegistry := Default(TCoreWorkspaceRegistryServices);
   mRegistry.Logger := TLogger.Create;
   mRegistry.SelectedProject := NoSelection;
   mRegistry.ActiveProject := NoActive;
   mRegistry.ReadText := NoText;
-  FRegistry := TShellWorkspaceRegistry.Create(mRegistry);
+  FRegistry := TCoreWorkspaceRegistry.Create(mRegistry);
   FServices := Default(TShellDfmPropertyRulesServices);
   FServices.Logger := mRegistry.Logger;
   FServices.Workspaces := FRegistry;

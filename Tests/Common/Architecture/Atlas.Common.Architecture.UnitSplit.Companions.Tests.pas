@@ -39,6 +39,10 @@ type
     procedure IsEditableOnlyForProjectAndListFiles;
     [Test]
     procedure CountsMentionsInOtherFiles;
+    [Test]
+    procedure ReferenceWithFormGetsPlainCopies;
+    [Test]
+    procedure FormCommentStaysWithSourceUnit;
   end;
 
 implementation
@@ -154,6 +158,33 @@ procedure TUnitSplitCompanionsTests.CountsMentionsInOtherFiles;
 begin
   Assert.AreEqual(2, TUnitSplitCompanions.Mentions('Die Unit Probe (siehe Probe.pas) und Probe.Beta, ProbeX.', 'Probe'));
   Assert.AreEqual(0, TUnitSplitCompanions.Mentions('ProbeX und Probe.Tests', 'Probe'));
+end;
+
+procedure TUnitSplitCompanionsTests.ReferenceWithFormGetsPlainCopies;
+var
+  mText: string;
+begin
+  // Das Formular bleibt bei der Ausgangsunit; die neuen Einträge stehen hinter ihrem schließenden Tag (#4547).
+  Assert.IsTrue(Apply('Tests.dproj', '    <DCCReference Include="Src\Probe.pas">' + cBreak +
+    '        <Form>Probe</Form>' + cBreak + '    </DCCReference>' + cBreak +
+    '    <DCCReference Include="Src\Other.pas"/>' + cBreak, mText));
+  Assert.AreEqual('    <DCCReference Include="Src\Probe.pas">' + cBreak + '        <Form>Probe</Form>' + cBreak +
+    '    </DCCReference>' + cBreak + '    <DCCReference Include="Src\Probe.Beta.pas"/>' + cBreak +
+    '    <DCCReference Include="Src\Probe.Gamma.pas"/>' + cBreak + '    <DCCReference Include="Src\Other.pas"/>' +
+    cBreak, mText);
+end;
+
+procedure TUnitSplitCompanionsTests.FormCommentStaysWithSourceUnit;
+var
+  mText: string;
+begin
+  Assert.IsTrue(Apply('Tests.dpr', '  Probe in ''Probe.pas'' {frmProbe},' + cBreak + '  Last in ''Last.pas'';' +
+    cBreak, mText));
+  Assert.AreEqual('  Probe in ''Probe.pas'' {frmProbe},' + cBreak + '  Probe.Beta in ''Probe.Beta.pas'',' + cBreak +
+    '  Probe.Gamma in ''Probe.Gamma.pas'',' + cBreak + '  Last in ''Last.pas'';' + cBreak, mText);
+  Assert.IsTrue(Apply('Tests.dpr', '  Probe in ''Probe.pas'' {DM: TDataModule};' + cBreak, mText));
+  Assert.AreEqual('  Probe in ''Probe.pas'' {DM: TDataModule},' + cBreak + '  Probe.Beta in ''Probe.Beta.pas'',' +
+    cBreak + '  Probe.Gamma in ''Probe.Gamma.pas'';' + cBreak, mText);
 end;
 
 initialization

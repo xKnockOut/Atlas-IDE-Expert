@@ -230,7 +230,8 @@ var
 begin
   for mIndex := FThreads.Count - 1 downto 0 do
   begin
-    if not Wanted(FThreads[mIndex].Root) then
+    // Beendet: Der Ordner war gelöscht oder umbenannt; gibt es ihn wieder, unten neu überwachen.
+    if FThreads[mIndex].Finished or not Wanted(FThreads[mIndex].Root) then
     begin
       FThreads.Delete(mIndex);
     end;

@@ -1,6 +1,7 @@
-﻿/// <summary>Kompilieren ohne Kommandozeilen-Compiler: Edition je Installation erkennen und Compilerläufe.</summary>
+﻿/// <summary>Edition je Delphi-Installation erkennen und merken; Auftrag eines Compilerlaufs mit dcc.</summary>
 /// <remarks>
-/// Host-Rolle Core: Kompilieren ohne Kommandozeilen-Compiler (#261).
+/// Host-Rolle Core: Ist der Kommandozeilen-Compiler nutzbar (#261)?
+/// - TCoreCompileJob beschreibt einen Compilerlauf mit dcc.
 /// - TCoreCompilerEditions erkennt je BDS-Wurzel und Version vorher, ob
 ///   dcc32/dcc64 da und nutzbar ist (Probelauf ohne Argumente, Lizenztext der
 ///   Starter bzw. Community Edition), und merkt sich das in
