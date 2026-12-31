@@ -1,7 +1,6 @@
 ﻿/// <summary>SHA-256 von Dateien als 64 kleine Hexziffern (#573, #3613).</summary>
 /// <remarks>
-/// SHA-256 von Dateien als 64 kleine Hexziffern (#573, #3613): für die Stückliste, den Befund-Cache und den
-/// Fingerabdruck eines Builds. Gelesen wird in Blöcken, damit auch große DLLs nicht ganz im Speicher liegen; für Bytes
+/// Der Hash steht in der Stückliste, im Befund-Cache und im Fingerabdruck eines Builds. Gelesen wird in Blöcken, damit auch große DLLs nicht ganz im Speicher liegen; für Bytes
 /// im Speicher gibt es TTextHashes.</remarks>
 unit Atlas.Common.RuntimeFiles.Hashes;
 

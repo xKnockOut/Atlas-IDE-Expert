@@ -36,7 +36,7 @@
 ///     TMetricRules.InheritanceDepths (Rules.Internals.Builtin.Metrics).
 ///   Unit-Länge und uses-Anzahl nur für Units: Das uses eines Programms oder
 ///   einer Bibliothek zählt die Units des Projekts auf.
-/// Grenzwerte (Vorgaben aus der Spezifikation, Abschnitt 4.13) stehen in
+/// Grenzwerte stehen in
 /// atlas.json bei den Regeln metric-* unter "max" (Atlas.Common.Metrics.Limits).</remarks>
 unit Atlas.Common.Metrics.Contract;
 

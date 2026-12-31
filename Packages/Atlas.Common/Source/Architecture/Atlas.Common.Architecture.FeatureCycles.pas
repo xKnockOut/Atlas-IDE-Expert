@@ -1,9 +1,6 @@
 ﻿/// <summary>Findet Zyklen und Richtungen zwischen Features gleichen Präfixes (Regel architecture-feature-cycle,
-/// Check-PackageDependencies).</summary>
+/// Tools/Check-FeatureCycles.ps1).</summary>
 /// <remarks>
-/// Zyklen zwischen Features gleichen Präfixes und Richtungen zwischen Features
-/// (Regel architecture-feature-cycle, Tools/Check-PackageDependencies.ps1).
-///
 /// - Feature einer Unit: das erste Segment nach dem längsten passenden Präfix
 ///   (Atlas.Common.Semantics.References → Präfix Atlas.Common, Feature
 ///   Semantics). Units ohne

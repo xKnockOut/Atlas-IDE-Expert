@@ -40,7 +40,7 @@ procedure TConfigurationFilesTests.LegacyOnlyWithoutCurrent;
 var
   mFolder, mCurrent, mLegacy: string;
 begin
-  mFolder := TPath.Combine(TPath.GetTempPath, 'atlas-files-' + TPath.GetGUIDFileName(False));
+  mFolder := TPath.Combine(TPath.GetTempPath, 'atlas-files-' + GuidToString(TGUID.NewGuid));
   mCurrent := TPath.Combine(mFolder, cConfigurationFileName);
   mLegacy := TPath.Combine(mFolder, cLegacyConfigurationFileName);
   ForceDirectories(mFolder);

@@ -47,10 +47,17 @@ uses
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Localization.Texts;
 
+type
+{$SCOPEDENUMS ON}
+  /// <summary>Texte der Unit.</summary>
+  TBufferedTransportText = (ThePeerClosedTheConnection);
+{$SCOPEDENUMS OFF}
+
 const
-  /// <summary>Text der Unit in beiden Sprachen (#1458).</summary>
-  cPeerClosed: TAtlasText = (De: 'Die Gegenseite hat die Verbindung geschlossen';
-    En: 'The peer closed the connection');
+  /// <summary>Texte der Unit in beiden Sprachen (#1458).</summary>
+  cTexts: array[TBufferedTransportText] of TAtlasText = (
+    // ThePeerClosedTheConnection
+    (De: 'Die Gegenseite hat die Verbindung geschlossen'; En: 'The peer closed the connection'));
 
 { TJsonRpcBufferedTransport }
 
@@ -103,7 +110,7 @@ begin
   try
     if FOutputClosed then
     begin
-      raise EJsonRpcPeerClosed.Create(cPeerClosed.Text);
+      raise EJsonRpcPeerClosed.Create(cTexts[TBufferedTransportText.ThePeerClosedTheConnection].Text);
     end;
     try
       FOutput.WriteBuffer(AData, Length(AData));
@@ -120,6 +127,6 @@ begin
 end;
 
 initialization
-  TAtlasTextTables.Add('Atlas.Common.JsonRpc.Internals.BufferedTransport', [cPeerClosed]);
+  TAtlasTextTables.Add('Atlas.Common.JsonRpc.Internals.BufferedTransport', cTexts);
 
 end.
