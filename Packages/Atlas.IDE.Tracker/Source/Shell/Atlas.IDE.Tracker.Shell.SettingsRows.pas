@@ -211,7 +211,7 @@ uses
   Atlas.Vcl.Controls.WrapLabel,
   Atlas.Vcl.Controls.ListView,
   Atlas.Vcl.Controls.ListView.Rows,
-  Atlas.IDE.Base.Settings.Hosting.Page.Sheets,
+  Atlas.Vcl.Options.RowButton,
   Atlas.Vcl.Theme.Service;
 
 const
@@ -326,7 +326,7 @@ end;
 function TAtlasTrackerSettingsRows.AddButton(AParent: TWinControl; ALeft, AWidth: Integer; const ACaption: string;
   AClick: TNotifyEvent): TButton;
 begin
-  Result := TAtlasSettingsPageSheets.NewRowButton(FOwner, AParent, ALeft, AWidth, ACaption, AClick);
+  Result := TAtlasSettingsRowButton.New(FOwner, AParent, ALeft, AWidth, ACaption, AClick);
 end;
 
 function TAtlasTrackerSettingsRows.AddList(AParent: TWinControl; ASelect: TLVSelectItemEvent): TListView;

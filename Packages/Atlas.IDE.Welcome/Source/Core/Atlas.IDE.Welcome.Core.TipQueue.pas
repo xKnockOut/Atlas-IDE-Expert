@@ -24,10 +24,12 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.Settings.Values,
-  Atlas.Plugin.Commands.Usage,
   Atlas.Plugin.Commands.Tips;
 
 type
+  /// <summary>Aufrufe des Befehls AId insgesamt und der letzte (0 = nie).</summary>
+  TAtlasTipUsage = reference to function(const AId: string; out ALastUsed: TDateTime): Integer;
+
   /// <summary>Gesperrte Tipps und der zuletzt gezeigte.</summary>
   TAtlasDiscoverState = record
     Blocked: TArray<string>;
@@ -44,14 +46,14 @@ type
 
   TAtlasDiscover = class
   public const
-    /// <summary>Abschnitt in shortcut-tips.json (TAtlasCommandUsage.Section).</summary>
+    /// <summary>Abschnitt in shortcut-tips.json (IAtlasCommandUsage.Section).</summary>
     cSectionName = 'discover';
     /// <summary>Größe der Tipp-Bilder in der Datei (1x).</summary>
     cImageWidth = TAtlasTipCatalog.cImageWidth;
     cImageHeight = TAtlasTipCatalog.cImageHeight;
   public
     /// <summary>Summe der Aufrufe und letzter Aufruf über alle Befehle des Tipps; AUsage darf nil sein.</summary>
-    class function UsageOf(const ATip: TAtlasTip; AUsage: TAtlasCommandUsage; out ALastUsed: TDateTime): Integer;
+    class function UsageOf(const ATip: TAtlasTip; const AUsage: TAtlasTipUsage; out ALastUsed: TDateTime): Integer;
       static;
     /// <summary>Funktion des Tipps eingeschaltet: Einstellung (wenn angegeben) vorhanden und an, Befehl (wenn
     /// angegeben) vorhanden; ASettingOn liefert False auch für unbekannte Namen. nil-Prüfungen lassen
@@ -62,10 +64,10 @@ type
     /// bei einer Auswahl wie WelcomePageWhatsNew jeder Wert außer „off“. Unbekannter Name: False.</summary>
     class function SettingOn(const ASettings: TAtlasPluginSettings; const AName: string): Boolean; static;
     /// <summary>Noch nie benutzt: keine Aufrufe und kein letzter Aufruf.</summary>
-    class function NeverUsed(const ATip: TAtlasTip; AUsage: TAtlasCommandUsage): Boolean; static;
+    class function NeverUsed(const ATip: TAtlasTip; const AUsage: TAtlasTipUsage): Boolean; static;
     /// <summary>Kennungen der Tipps in der Reihenfolge, in der die Karte sie vorschlägt. AAllowed: Funktion
     /// eingeschaltet (nil = alle); ATracking: Nutzung zählt (sonst der Reihe nach).</summary>
-    class function Order(const ATips: TAtlasTips; AUsage: TAtlasCommandUsage; const AState: TAtlasDiscoverState;
+    class function Order(const ATips: TAtlasTips; const AUsage: TAtlasTipUsage; const AState: TAtlasDiscoverState;
       const AAllowed: TFunc<TAtlasTip, Boolean>; ATracking: Boolean): TArray<string>; static;
     /// <summary>Die Reihenfolge des Starts (AQueue), gefiltert auf AAllowed; neu erlaubte Tipps hinten an.
     /// </summary>
@@ -186,25 +188,24 @@ end;
 
 { TAtlasDiscover }
 
-class function TAtlasDiscover.UsageOf(const ATip: TAtlasTip; AUsage: TAtlasCommandUsage;
+class function TAtlasDiscover.UsageOf(const ATip: TAtlasTip; const AUsage: TAtlasTipUsage;
   out ALastUsed: TDateTime): Integer;
 var
   mId: string;
-  mEntry: TAtlasCommandUsageEntry;
+  mLastUsed: TDateTime;
 begin
   Result := 0;
   ALastUsed := 0;
-  if AUsage = nil then
+  if not Assigned(AUsage) then
   begin
     Exit;
   end;
   for mId in ATip.UsageIds do
   begin
-    mEntry := AUsage.Entry(mId);
-    Inc(Result, mEntry.Total);
-    if mEntry.LastUsed > ALastUsed then
+    Inc(Result, AUsage(mId, mLastUsed));
+    if mLastUsed > ALastUsed then
     begin
-      ALastUsed := mEntry.LastUsed;
+      ALastUsed := mLastUsed;
     end;
   end;
 end;
@@ -269,7 +270,7 @@ begin
   end;
 end;
 
-class function TAtlasDiscover.NeverUsed(const ATip: TAtlasTip; AUsage: TAtlasCommandUsage): Boolean;
+class function TAtlasDiscover.NeverUsed(const ATip: TAtlasTip; const AUsage: TAtlasTipUsage): Boolean;
 var
   mLastUsed: TDateTime;
 begin
@@ -326,7 +327,7 @@ begin
     end);
 end;
 
-class function TAtlasDiscover.Order(const ATips: TAtlasTips; AUsage: TAtlasCommandUsage;
+class function TAtlasDiscover.Order(const ATips: TAtlasTips; const AUsage: TAtlasTipUsage;
   const AState: TAtlasDiscoverState; const AAllowed: TFunc<TAtlasTip, Boolean>; ATracking: Boolean): TArray<string>;
 var
   mIndex, mAfter: Integer;
@@ -337,7 +338,7 @@ var
 begin
   mAll := AllowedTips(ATips, AState, AAllowed);
   mAfter := TAtlasTipCatalog.IndexOf(ATips, AState.Last);
-  if not ATracking or (AUsage = nil) then
+  if not ATracking or not Assigned(AUsage) then
   begin
     // Ohne Zählung der Reihe nach.
     Exit(IdsOf(ATips, RotateAfter(mAll, mAfter)));

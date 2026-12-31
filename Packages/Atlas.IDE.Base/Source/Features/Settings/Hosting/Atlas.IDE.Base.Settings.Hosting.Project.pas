@@ -92,7 +92,8 @@ uses
   Atlas.ToolsApi.Build.Target,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Base.Settings.Hosting.Texts,
-  Atlas.IDE.Base.Settings.Hosting.ProjectDialog,
+  Atlas.Vcl.Options.FileDialog,
+  Atlas.Vcl.Options.Texts,
   Atlas.IDE.Base.Settings.Hosting.Services,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.ToolsApi.Files.Service,
@@ -340,7 +341,7 @@ begin
   FRuleId := ARuleId;
   if AGlobal then
   begin
-    FTitle := TAtlasSettingsStrings.Text(TAtlasSettingsTextId.ProjectSettingsGlobalTitle);
+    FTitle := TAtlasFileDialogStrings.Text(TAtlasFileDialogTextId.GlobalTitle);
     FCheckScope := ',"global"';
   end
   else

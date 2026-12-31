@@ -57,9 +57,7 @@ uses
   Atlas.IDE.Assistants.Ai.Contract.Settings,
   Atlas.IDE.Assistants.Ai.Adapters.TextRequests,
   Atlas.IDE.Assistants.Ai.Adapters.TextSource,
-  Atlas.IDE.Base.Settings.Hosting.OptionsDialog,
-  Atlas.IDE.Base.Settings.Hosting.ModuleNodes,
-  Atlas.IDE.Base.Settings.Hosting.Texts,
+  Atlas.IDE.Base.Core.Modules.BaseServices,
   Atlas.IDE.Assistants.Ai.Hosting.Texts,
   Atlas.IDE.Assistants.Shell.Settings,
   Atlas.IDE.Assistants.Shell.Texts,
@@ -290,8 +288,7 @@ begin
   Result :=
     procedure
     begin
-      if not TAtlasIdeOptionsDialog.SelectNode([TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsModulesNode),
-        TAtlasModuleNodes.NameOfSwitch(ASwitch)]) then
+      if not TAtlasBaseServices.SettingsPages.ShowModulePage(ASwitch) then
       begin
         TAtlasGuard.Log('Smart CodeInsight: Seite des Moduls KI-Assistenten nicht gefunden'); // german-ok Protokoll
       end;

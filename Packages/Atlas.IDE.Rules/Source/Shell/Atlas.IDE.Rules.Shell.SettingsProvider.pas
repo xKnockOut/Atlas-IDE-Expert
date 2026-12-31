@@ -3,7 +3,7 @@
 /// Eigene Unit seit #1755. TAtlasIdeRulesSettings legt je Optionsseite ein TAtlasRulesChecksSection mit den Haken dazu
 /// an; die
 /// Composition des Moduls meldet das über TAtlasSettingsSectionSource an. Die Wege zu den
-/// Regeln öffnen die Dialoge der Einstellungsdateien (TAtlasProjectSettings von
+/// Regeln öffnen die Dialoge der Einstellungsdateien (IAtlasProjectSettings von
 /// Base), Baseline und Unterdrückungen laufen über TAtlasRulesServices.Maintenance.</remarks>
 unit Atlas.IDE.Rules.Shell.SettingsProvider;
 
@@ -28,7 +28,7 @@ implementation
 
 uses
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.Base.Settings.Hosting.Project,
+  Atlas.IDE.Base.Core.Modules.BaseServices,
   Atlas.IDE.Rules.Patterns.Contract,
   Atlas.IDE.Rules.Patterns.Providers.Runner,
   Atlas.IDE.Rules.Shell.PatternServices,
@@ -41,7 +41,7 @@ begin
   TAtlasGuard.Run(TAtlasFeature.Settings,
     procedure
     begin
-      TAtlasProjectSettings.Execute;
+      TAtlasBaseServices.ProjectSettings.Edit;
     end);
 end;
 
@@ -50,7 +50,7 @@ begin
   TAtlasGuard.Run(TAtlasFeature.Settings,
     procedure
     begin
-      TAtlasProjectSettings.ExecuteGlobal;
+      TAtlasBaseServices.ProjectSettings.EditGlobal;
     end);
 end;
 

@@ -16,8 +16,8 @@ uses
 /// <summary>Serverprozess und Ordnerbeobachter aus dem Kern; die Anmeldungen ergänzt
 /// Composition.EditorServices.</summary>
 function CodeInsightAdapters: TAtlasCodeInsightAdapters;
-/// <summary>Ziel auf der Platte, Designer-Haken und Sicherung des Änderungsprotokolls (#721) in TAtlasIdeUndoTarget
-/// und TAtlasIdeUndo einsetzen.</summary>
+/// <summary>Ziel auf der Platte, Designer-Haken und Sicherung des Änderungsprotokolls (#721) in TAtlasIdeUndo
+/// einsetzen.</summary>
 procedure InstallUndoAdapters;
 /// <summary>Quelle der Update-Prüfung (#495) über HTTP.</summary>
 function UpdateSource: IAtlasVersionSource;

@@ -684,14 +684,19 @@ begin
   Assert.IsTrue(Pos('Atlas.IDE.Base.Core.Probe', mFindings[1].Message) > 0, mFindings[1].Message);
   Assert.IsTrue(Pos('Atlas.IDE.Base.Settings.Contract', mFindings[2].Message) > 0, mFindings[2].Message);
   Assert.IsTrue(Pos('Atlas.IDE.Modul.Pages.Contract', mFindings[3].Message) > 0, mFindings[3].Message);
-  // Hosting kapselt das Framework; die Shell des Moduls sieht Host-Rollen und Features von Base.
+  // Hosting kapselt das Framework; die Shell des Moduls sieht Host-Rollen von Base und die eigenen Features,
+  // aber kein Feature von Base.
   Assert.AreEqual(0, Integer(Length(TRuleAssert.Findings(TRoleImportRule.Create,
     'unit Atlas.IDE.Modul.Topics.Hosting.Pages;'#10'interface'#10'uses Vcl.Forms, ToolsAPI, ' +
     'Atlas.IDE.Modul.Topics.Contract;'#10'implementation'#10'end.', cConfig, 'Source/x.pas'))));
   Assert.AreEqual(0, Integer(Length(TRuleAssert.Findings(TRoleImportRule.Create,
     'unit Atlas.IDE.Modul.Shell.Composition;'#10'interface'#10'uses Atlas.IDE.Base.Core.Probe, ' +
-    'Atlas.IDE.Base.Settings.Providers.Store, Atlas.IDE.Modul.Topics.Providers.Store;'#10'implementation'#10'end.', cConfig,
-    'Source/x.pas'))));
+    'Atlas.IDE.Modul.Topics.Providers.Store;'#10'implementation'#10'end.', cConfig, 'Source/x.pas'))));
+  mFindings := TRuleAssert.Findings(TRoleImportRule.Create,
+    'unit Atlas.IDE.Modul.Shell.Composition;'#10'interface'#10'uses Atlas.IDE.Base.Settings.Hosting.Texts;'#10 +
+    'implementation'#10'end.', cConfig, 'Source/x.pas');
+  Assert.AreEqual(1, Integer(Length(mFindings)));
+  Assert.Contains(mFindings[0].Message, 'fremdes Hosted-Feature Atlas.IDE.Base.Settings aus Host-Shell');
 end;
 
 { TContractContentRuleTests }

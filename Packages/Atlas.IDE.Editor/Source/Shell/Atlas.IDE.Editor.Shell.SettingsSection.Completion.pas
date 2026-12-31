@@ -147,7 +147,7 @@ uses
   Atlas.Plugin.Completion.SavedFavorites,
   Atlas.Plugin.Completion.History,
   Atlas.Vcl.Controls.ListBox,
-  Atlas.IDE.Base.Settings.Hosting.Page.Sheets,
+  Atlas.Vcl.Options.RowButton,
   Atlas.IDE.Editor.Completion.Hosting.Settings,
   Atlas.IDE.Editor.Shell.Texts;
 
@@ -218,11 +218,11 @@ begin
   FList.Parent := mList;
   FList.Align := alClient;
   FList.MultiSelect := True;
-  mButtons := FHost.AddRow(cButtonRowHeight, nil) as TWinControl;
-  FRemove := TAtlasSettingsPageSheets.NewRowButton(AOwner, mButtons, 0, cRowButtonWidth,
+  mButtons := FHost.AddRow(TAtlasSettingsRowButton.cRowHeight, nil) as TWinControl;
+  FRemove := TAtlasSettingsRowButton.New(AOwner, mButtons, 0, TAtlasSettingsRowButton.cWidth,
     Txt(TAtlasEditorTextId.SettingsFavoritesRemove), RemoveClick);
-  FRemoveAll := TAtlasSettingsPageSheets.NewRowButton(AOwner, mButtons, cRowButtonStep, cRowButtonWidth,
-    Txt(TAtlasEditorTextId.SettingsFavoritesRemoveAll), RemoveAllClick);
+  FRemoveAll := TAtlasSettingsRowButton.New(AOwner, mButtons, TAtlasSettingsRowButton.cStep,
+    TAtlasSettingsRowButton.cWidth, Txt(TAtlasEditorTextId.SettingsFavoritesRemoveAll), RemoveAllClick);
   // Liste und Knöpfe gehören zum Schalter: gesperrt, wenn er aus ist (#890).
   FHost.Attach(mList, ASwitch);
   FHost.Attach(mButtons, ASwitch);
@@ -391,11 +391,11 @@ procedure TAtlasEditorCompletionSection.BuildButtons;
 var
   mRow: TWinControl;
 begin
-  mRow := Host.AddRow(cButtonRowHeight, nil) as TWinControl;
-  FResetHistory := TAtlasSettingsPageSheets.NewRowButton(FOwner, mRow, 0, cRowButtonWidth,
+  mRow := Host.AddRow(TAtlasSettingsRowButton.cRowHeight, nil) as TWinControl;
+  FResetHistory := TAtlasSettingsRowButton.New(FOwner, mRow, 0, TAtlasSettingsRowButton.cWidth,
     Txt(TAtlasEditorTextId.SettingsResetHistory), ResetHistoryClick);
-  FResetWidths := TAtlasSettingsPageSheets.NewRowButton(FOwner, mRow, cRowButtonStep, cRowButtonWidth,
-    Txt(TAtlasEditorTextId.SettingsResetWidths), ResetWidthsClick);
+  FResetWidths := TAtlasSettingsRowButton.New(FOwner, mRow, TAtlasSettingsRowButton.cStep,
+    TAtlasSettingsRowButton.cWidth, Txt(TAtlasEditorTextId.SettingsResetWidths), ResetWidthsClick);
 end;
 
 procedure TAtlasEditorCompletionSection.BuildFavorites;

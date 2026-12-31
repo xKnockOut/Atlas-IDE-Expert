@@ -25,7 +25,7 @@ uses
   Atlas.Plugin.Settings.TeamFile,
   Atlas.IDE.Base.Foundation.ElementHiding,
   Atlas.ToolsApi.Projects.TeamFile,
-  Atlas.IDE.Base.Settings.Hosting.Options,
+  Atlas.IDE.Base.Core.Modules.BaseServices,
   Atlas.IDE.Editor.Hide.Contract,
   Atlas.IDE.Editor.Hide.Composition,
   Atlas.IDE.Editor.Shell.Commands.FeatureActions,
@@ -45,7 +45,7 @@ begin
   TAtlasGuard.Run(TAtlasFeature.Settings,
     procedure
     begin
-      TAtlasOptionsRegistration.ShowSetting(mKey);
+      TAtlasBaseServices.SettingsPages.ShowSetting(mKey, '');
     end);
 end;
 

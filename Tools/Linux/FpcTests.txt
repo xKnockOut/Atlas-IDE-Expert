@@ -1930,6 +1930,7 @@ Atlas.Windows.Updates.Adapters.Builder.Tests
 Atlas.Plugin.Calls.Optional.Tests
 Atlas.IDE.Base.Core.Modules.ActivityItem.Tests
 Atlas.IDE.Base.Core.Modules.Contributions.Tests
+Atlas.IDE.Base.Core.Modules.BaseServices.Tests
 Atlas.IDE.Base.Commands.Adapters.PaletteSources.Tests
 Atlas.IDE.Base.Settings.Hosting.Services.Tests
 Atlas.IDE.Base.Settings.Hosting.Experimental.Tests
@@ -1939,6 +1940,10 @@ Atlas.IDE.Base.Adapters.ActivityBarSources.Tests
 Atlas.IDE.Base.Adapters.CommandRegistry.Tests
 Atlas.IDE.Base.Adapters.HelpKeys.Tests
 Atlas.IDE.Base.Adapters.KeyBindings.Tests
+Atlas.IDE.Base.Adapters.SettingsPages.Tests
+Atlas.IDE.Base.Adapters.ServerProgram.Tests
+Atlas.IDE.Base.Adapters.ProjectSettings.Tests
+Atlas.IDE.Base.Adapters.CommandUsage.Tests
 Atlas.IDE.Base.Adapters.KeySink.Tests
 Atlas.IDE.Base.Adapters.RecentFiles.Tests
 Atlas.IDE.Base.Settings.Adapters.SectionHost.Tests
@@ -2202,6 +2207,7 @@ Atlas.Plugin.Commands.QuickOpenTarget.Tests
 Atlas.Plugin.Commands.KeyCaptions.Tests
 Atlas.Plugin.Commands.KeyConflicts.Tests
 Atlas.Plugin.Commands.KeyStroke.Tests
+Atlas.Plugin.Commands.MenuLines.Tests
 Atlas.Plugin.Commands.MenuSlots.Tests
 Atlas.Plugin.Commands.ProjectSelection.Tests
 Atlas.Plugin.Settings.ContextMenuGroups.Tests
@@ -2410,6 +2416,7 @@ Atlas.IDE.Search.UnitSearch.Hosting.Texts.Tests
 Atlas.IDE.Rules.Shell.Settings.Tests
 Atlas.IDE.Rules.Shell.Texts.Tests
 Atlas.IDE.Base.Settings.Hosting.Texts.Tests
+Atlas.Vcl.Options.Texts.Tests
 Atlas.IDE.Base.Setup.Hosting.Texts.Tests
 Atlas.Plugin.Status.Strings.Tests
 Atlas.Plugin.StatusBar.Texts.Tests

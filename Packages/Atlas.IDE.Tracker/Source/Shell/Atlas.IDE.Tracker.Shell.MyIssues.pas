@@ -46,7 +46,7 @@ uses
   System.Types,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Base.Settings.Hosting.Options,
+  Atlas.IDE.Base.Core.Modules.BaseServices,
   Atlas.IDE.Tracker.Adapters.WelcomeLink,
   Atlas.IDE.Tracker.Shell.HostAdapters,
   Atlas.IDE.Tracker.Shell.Mentions,
@@ -114,7 +114,7 @@ end;
 
 procedure ShowConnections;
 begin
-  TAtlasOptionsRegistration.ShowSetting(cSettingConnections);
+  TAtlasBaseServices.SettingsPages.ShowSetting(cSettingConnections, '');
 end;
 
 // Knopf „Tracker-Einstellungen …“ der Issue-Vorschau (#1264).
@@ -126,13 +126,13 @@ end;
 // „zuordnen …“ (#1261): Seite Issue-Tracker mit vorbefüllter Zeile der Tabelle Projekte.
 procedure AssignProject(AMatch: string);
 begin
-  TAtlasOptionsRegistration.ShowSetting(cSettingProjects, AMatch);
+  TAtlasBaseServices.SettingsPages.ShowSetting(cSettingProjects, AMatch);
 end;
 
 // „Abfragen bearbeiten …“ (#1262): Seite Issue-Tracker bei der Tabelle Abfragen.
 procedure EditQueries;
 begin
-  TAtlasOptionsRegistration.ShowSetting(cSettingQueries);
+  TAtlasBaseServices.SettingsPages.ShowSetting(cSettingQueries, '');
 end;
 
 /// <summary>„Jetzt abfragen“ holt auch die offenen Issues zu den Units (#2139) und ihre Zahlen (#2440) neu.</summary>

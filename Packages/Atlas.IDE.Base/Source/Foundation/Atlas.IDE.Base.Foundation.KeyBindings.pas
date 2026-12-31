@@ -36,6 +36,9 @@ type
     function Decide(AShortCut: Word; APriority: Boolean; const AWhat: string): Boolean;
     /// <summary>Geladene Erweiterungen mit eigener Vervollständigung (Seite „Tastenkonflikte“).</summary>
     function ForeignCompletions: TArray<string>;
+    /// <summary>Taste zu jedem Befehl der Befehlspalette, wie Atlas sie gerade hält (Menütext, '' ohne); die Auskunft
+    /// gilt für einen Durchgang und wird nicht aufgehoben.</summary>
+    function CommandShortCuts: TFunc<string, string>;
   end;
 
 implementation

@@ -32,7 +32,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.Settings.Scopes,
-  Atlas.IDE.Base.Settings.Hosting.ProjectDialog,
+  Atlas.Vcl.Options.FileDialog,
   Atlas.Plugin.Settings.Schema,
   Atlas.Plugin.Settings.SchemaData,
   Atlas.Plugin.Settings.Layers,

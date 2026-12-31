@@ -46,6 +46,9 @@ type
     /// <summary>Tools › Optionen öffnen, wenn möglich gleich auf der Seite ACaption; False, wenn weder die IDE
     /// das anbietet noch Aktion oder Menüpunkt „Optionen…“ zu finden sind.</summary>
     class function Open(const ACaption: string): Boolean; static;
+    /// <summary>Seite ACaption zeigen: im offenen Optionsdialog den Knoten wählen, gleich in welcher Tiefe (ein zweiter
+    /// Dialog darüber ginge nicht), sonst den Dialog öffnen. False, wenn es nicht ging.</summary>
+    class function ShowPage(const ACaption: string): Boolean; static;
     /// <summary>Wählt im offenen Optionsdialog den Knoten Atlas › APath (#1903). False, wenn sich Baum oder Knoten
     /// nicht finden lassen; dann steht im Protokoll, welche Baumklassen der Dialog hat.</summary>
     class function SelectNode(const APath: TArray<string>): Boolean; static;
@@ -307,6 +310,40 @@ end;
 class function TAtlasIdeOptionsDialog.Open(const ACaption: string): Boolean;
 begin
   Result := EditAtlasOptions(ACaption) or RunOptionsDialog;
+end;
+
+/// <summary>In ATree den Knoten ACaption wählen, gleich in welcher Tiefe; False ohne.</summary>
+function SelectCaption(ATree: TCustomTreeView; const ACaption: string): Boolean;
+var
+  mNode: TTreeNode;
+begin
+  for mNode in TAtlasTreeAccess(ATree).Items do
+  begin
+    if SameText(mNode.Text, ACaption) then
+    begin
+      mNode.MakeVisible;
+      mNode.Selected := True;
+      Exit(True);
+    end;
+  end;
+  Result := False;
+end;
+
+class function TAtlasIdeOptionsDialog.ShowPage(const ACaption: string): Boolean;
+var
+  mForm: TCustomForm;
+  mTree: TCustomTreeView;
+begin
+  mForm := Screen.ActiveCustomForm;
+  if mForm <> nil then
+  begin
+    mTree := TAtlasOptionsSelector.FindTree(mForm);
+    if mTree <> nil then
+    begin
+      Exit(SelectCaption(mTree, ACaption));
+    end;
+  end;
+  Result := Open(ACaption);
 end;
 
 end.
