@@ -21,7 +21,8 @@
 ///     BeforeProgramLaunch der Reihe nach (#577: Haltepunkte prüfen); lehnt
 ///     einer ab, startet die IDE nicht. Nur hier läuft ein Zuhörer im Notifier
 ///     selbst: Es gibt noch keinen Prozess, und nur hier lässt sich der Start
-///     anhalten. Fehler darin lassen den Start zu.
+///     anhalten. Fehler darin lassen den Start zu. Wie es ausging, erfahren
+///     Zuhörer mit IAtlasIdeDebugLaunchListener (LaunchDecided).
 /// Die Phasen selbst (Prozesse zählen, Halt, Weiterlaufen, Ende, Filter, Zuhörer)
 /// stehen ohne Open Tools API in TAtlasDebugPhases (Atlas.IDE.Debugger.Debug.Internals.Phases) und
 /// sind dort getestet. Diese Unit verbindet sie mit der IDE: Der Notifier übersetzt
@@ -65,6 +66,14 @@ type
     ['{3B7E91D2-5C4A-4F08-A6E3-8D2F1B07C95E}']
     /// <summary>False verhindert den Start von AProject.</summary>
     function AllowLaunch(const AProject: IOTAProject): Boolean;
+  end;
+
+  /// <summary>Zusatz eines Zuhörers: erfährt vor dem Start einer Debug-Sitzung, ob alle Prüfungen ihn erlauben.
+  /// </summary>
+  IAtlasIdeDebugLaunchListener = interface
+    ['{5E0C7A94-31DB-4C62-9F58-B7A1D3E6428C}']
+    /// <summary>ALaunches: Die IDE startet das Programm jetzt; False, wenn eine Prüfung abgelehnt hat.</summary>
+    procedure LaunchDecided(ALaunches: Boolean);
   end;
 
   /// <summary>Zusatz eines Zuhörers: Quelltext-Haltepunkte angelegt, gelöscht oder geändert (#863). Läuft im
@@ -283,6 +292,21 @@ begin
     end);
 end;
 
+/// <summary>Zuhörer mit IAtlasIdeDebugLaunchListener über den Ausgang der Prüfungen benachrichtigen.</summary>
+procedure NotifyLaunchDecided(ALaunches: Boolean);
+begin
+  TAtlasIdeDebugSession.Phases.Notify(
+    procedure(AListener: IAtlasDebugListener)
+    var
+      mLaunch: IAtlasIdeDebugLaunchListener;
+    begin
+      if Supports(AListener, IAtlasIdeDebugLaunchListener, mLaunch) then
+      begin
+        mLaunch.LaunchDecided(ALaunches);
+      end;
+    end);
+end;
+
 procedure TAtlasIdeDebugSession.TNotifier.ProcessCreated(const Process: IOTAProcess);
 begin
   TAtlasIdeDebugSession.Phases.ProcessCreated;
@@ -360,6 +384,7 @@ begin
   if Project <> nil then
   begin
     Result := TAtlasIdeDebugSession.AllowLaunch(Project);
+    NotifyLaunchDecided(Result);
   end;
 end;
 

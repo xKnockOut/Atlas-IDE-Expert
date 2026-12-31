@@ -3,6 +3,7 @@
 /// - Merken: Startet eine Sitzung, ohne dass die IDE das Programm gestartet
 ///   hat (angehängt über den Dialog der IDE oder über Atlas), merkt Atlas den
 ///   Pfad der EXE je Projektgruppe (%LOCALAPPDATA%\Atlas\debug-reattach.json).
+///   Ein abgelehnter oder gescheiterter Start zählt nicht als Start der IDE.
 /// - „Erneut an &lt;Name&gt; anhängen“ (Menü Start, Palette, Taste
 ///   debug.reattach.key): Entscheidung nach TAtlasReattach.Decide; sofort
 ///   anhängen (IOTADebuggerServices.AttachProcess), Auswahl
@@ -24,7 +25,6 @@ uses
   System.SysUtils,
   Vcl.ExtCtrls,
   Vcl.Menus,
-  ToolsAPI,
   Atlas.Plugin.Status.Contract,
   Atlas.IDE.Debugger.Debug.Contract.Dialogs,
   Atlas.IDE.Debugger.Debug.Hosting.Listener,
@@ -42,13 +42,11 @@ type
     cStatusId = 'atlas.debug.reattach';
     cStatusOrder = 86;
   private type
-    /// <summary>Merkt angehängte Programme; ein Start der IDE meldet sich vorher über AllowLaunch.</summary>
-    TListener = class(TAtlasDebugListener, IAtlasIdeDebugLaunchCheck)
-    private
-      FLaunching: Boolean;
+    /// <summary>Merkt angehängte Programme; ein Start der IDE meldet sich vorher über LaunchDecided.</summary>
+    TListener = class(TAtlasDebugListener, IAtlasIdeDebugLaunchListener)
     public
       /// <inheritdoc/>
-      function AllowLaunch(const AProject: IOTAProject): Boolean;
+      procedure LaunchDecided(ALaunches: Boolean);
       procedure DebugStarted; override;
       procedure DebugEnded; override;
     end;
@@ -71,6 +69,8 @@ type
     FHistory: IAtlasExpressionHistory;
     FHistoryKept: Boolean;
     FAttachedPath: string;
+    /// <summary>Letzter Start durch die IDE, aus dem noch keine Sitzung wurde (ms); 0 ohne.</summary>
+    FLaunchedAt: UInt64;
     FWaiter: TAtlasIdeReattachWaiter;
     FWaitTarget: string;
     FWaitGroup: string;
@@ -137,6 +137,7 @@ uses
   System.Classes,
   System.UITypes,
   Vcl.Dialogs,
+  ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Files.DataFile,
   Atlas.Plugin.Status.Registry,
@@ -172,8 +173,8 @@ var
   mLaunched: Boolean;
 begin
   FAttachedPath := '';
-  mLaunched := FLaunching;
-  FLaunching := False;
+  mLaunched := TAtlasDebugReattachSlot.Get.Launched(FLaunchedAt, TThread.GetTickCount64);
+  FLaunchedAt := 0;
   if mLaunched then
   begin
     Exit;
@@ -206,11 +207,14 @@ begin
     end);
 end;
 
-function TAtlasIdeDebugReattach.TListener.AllowLaunch(const AProject: IOTAProject): Boolean;
+procedure TAtlasIdeDebugReattach.TListener.LaunchDecided(ALaunches: Boolean);
 begin
-  // Die IDE startet ein Programm (Start, F9): diese Sitzung ist nicht angehängt.
-  FLaunching := True;
-  Result := True;
+  // Die IDE startet ein Programm (Start, F9): diese Sitzung ist nicht angehängt. Abgelehnt: Es kommt keine.
+  FLaunchedAt := 0;
+  if ALaunches then
+  begin
+    FLaunchedAt := TThread.GetTickCount64;
+  end;
 end;
 
 { TAtlasIdeDebugReattach.THandler }
@@ -355,6 +359,8 @@ begin
   begin
     Exit;
   end;
+  // Ab hier beginnt eine angehängte Sitzung, auch kurz nach einem gescheiterten Start.
+  FLaunchedAt := 0;
   try
     // In Delphi 13 hat IOTADebuggerServices nur noch die Form mit PauseAfterAttach und DetachOnReset (E2035).
     mServices.AttachProcess(Integer(APid), False, False);
@@ -461,6 +467,7 @@ begin
   FHistoryKept := False;
   FRegistry := nil;
   FMessage := nil;
+  FLaunchedAt := 0;
   FAttachedPath := '';
   FWaitTarget := '';
   FWaitGroup := '';
