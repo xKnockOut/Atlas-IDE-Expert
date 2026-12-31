@@ -9,7 +9,7 @@ interface
 
 const
   /// <summary>JSON-Zeilen der Regeln des Teils Architecture, Regeln durch Komma getrennt.</summary>
-  cCatalogLinesEnArchitecture: array[0..236] of string = (
+  cCatalogLinesEnArchitecture: array[0..235] of string = (
     '{',
     '      "id": "forbidden-uses",',
     '      "name": "Forbidden uses",',
@@ -80,8 +80,7 @@ const
     '            "Foundation",',
     '            "Core",',
     '            "Shell",',
-    '            "Adapters",',
-    '            "Platform"',
+    '            "Adapters"',
     '          ],',
     '          "description": "First name segments of host units without prefix."',
     '        },',
@@ -89,7 +88,7 @@ const
     '          "name": "hostedFeatures",',
     '          "type": "string-list",',
     '          "default": [],',
-    '          "description": "Hosted features of the application: first name segment without prefix; they import only Foundation and platform features, never each other."',
+    '          "description": "Hosted features of the application: first name segment without prefix; they import only Foundation and framework features, never each other."',
     '        },',
     '        {',
     '          "name": "domainPackages",',

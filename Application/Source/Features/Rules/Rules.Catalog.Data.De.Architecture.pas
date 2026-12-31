@@ -53,7 +53,7 @@ const
     '        },',
     '        {',
     '          "name": "hostedFeatures",',
-    '          "description": "Hosted-Features der Anwendung: erstes Namenssegment ohne Präfix; sie importieren nur Foundation und Platform-Features, nie einander."',
+    '          "description": "Hosted-Features der Anwendung: erstes Namenssegment ohne Präfix; sie importieren nur Foundation und Framework-Features, nie einander."',
     '        },',
     '        {',
     '          "name": "domainPackages",',
