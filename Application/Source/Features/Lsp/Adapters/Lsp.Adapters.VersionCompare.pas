@@ -64,10 +64,10 @@ uses
   Atlas.Common.Dfm.Contract,
   Atlas.Common.Dfm.BinaryForm,
   Atlas.Common.Dfm.FormCompare,
-  Atlas.Common.History.StructuredChanges,
-  Atlas.Common.History.StructuredParts,
-  Atlas.Common.History.StructuredTargets,
-  Atlas.Common.History.StructuredTree,
+  Lsp.Internals.UnitCompare.Changes,
+  Lsp.Internals.UnitCompare.Parts,
+  Lsp.Internals.UnitCompare.Targets,
+  Lsp.Internals.UnitCompare.Tree,
   Atlas.Common.Localization.Texts,
   Lsp.Internals.VersionTree;
 

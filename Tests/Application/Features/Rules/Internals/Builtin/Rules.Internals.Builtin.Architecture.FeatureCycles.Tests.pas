@@ -2,7 +2,7 @@
 
 // Regel architecture-feature-cycle: Meldung am uses-Eintrag, Auswertung je
 // Stand des Uses-Graphen einmal, Pfade relativ zur Konfiguration. Die
-// Auswertung selbst prüft Atlas.Common.Architecture.FeatureCycles.Tests.
+// Auswertung selbst prüft Rules.Internals.FeatureCycles.Tests.
 
 interface
 

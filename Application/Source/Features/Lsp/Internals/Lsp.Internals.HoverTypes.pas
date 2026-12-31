@@ -62,7 +62,7 @@ uses
   System.RegularExpressions,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.Lexer,
-  Atlas.Common.Index.DocWiki;
+  Lsp.Internals.Hover.DocWiki;
 
 const
   /// <summary>Schlüssel je Art; classref ergibt sich aus der Deklaration (KindOf).</summary>

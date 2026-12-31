@@ -29,7 +29,7 @@ uses
   System.SysUtils,
   Atlas.Common.Checks.Contract.Changes,
   Atlas.Common.Configuration.Contract,
-  Atlas.Common.History.ChangedLinesReport,
+  Core.ChangedLines.Report,
   Core.ChangesCheck.Buffers,
   Core.VersionControlChanges;
 

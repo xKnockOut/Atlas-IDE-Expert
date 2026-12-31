@@ -43,7 +43,7 @@ uses
   MidasLib,
   Editing.Internals.SlashCommands,
   Atlas.Common.Localization.Texts,
-  Atlas.Common.Metrics.DuplicateCatalog,
+  Rules.Internals.DuplicateCatalog,
   Rules.Internals.Catalog,
   Atlas.Plugin.Diagnostics.WorkerSlot,
   Atlas.Plugin.Files.DataFile,
@@ -383,7 +383,7 @@ begin
 end;
 
 /// <summary>Verzeichnis der wortgleichen Rümpfe (TDuplicateBodyCatalog.Shared, angelegt und freigegeben von
-/// Atlas.Common.Metrics.DuplicateCatalog): Clear bringt seine Tabelle auf die kleinste Größe (TrimExcess); die
+/// Rules.Internals.DuplicateCatalog): Clear bringt seine Tabelle auf die kleinste Größe (TrimExcess); die
 /// legt der erste Aufruf an, und sie bleibt bis zur Freigabe des Verzeichnisses.</summary>
 procedure WarmUpDuplicateCatalog;
 begin

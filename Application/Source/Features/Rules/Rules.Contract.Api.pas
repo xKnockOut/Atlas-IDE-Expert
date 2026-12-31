@@ -415,7 +415,7 @@ type
     Neutralize: Boolean;
   end;
 
-  /// <summary>Der Minimalfall zu einem Befund (Atlas.Common.Findings.MinimalCase).</summary>
+  /// <summary>Der Minimalfall zu einem Befund (Rules.Internals.MinimalCase).</summary>
   TRuleMinimalCaseAnswer = record
     /// <summary>Der Fall; bei FiresStill False der unveränderte Text der Datei.</summary>
     Text: string;

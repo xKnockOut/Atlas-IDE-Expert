@@ -11,7 +11,7 @@
 /// origin: installation, library, projectGroup, runtimeFile (die Gruppen der Liste). license ist die Kennung bzw. der
 /// Name der Lizenz, '' = unbekannt; missing nennt, was fehlt (version, license). versionSource: gitTag, gitCommit,
 /// settings oder ''; licenseSource: Name der Lizenzdatei, settings oder ''. usedBy nennt die Units des Projekts, die
-/// eine Unit der Komponente einbinden (Atlas.Common.Sbom.Usage). Die Stückliste bildet Core.Sbom über den Runner.
+/// eine Unit der Komponente einbinden (Lsp.Internals.SbomUsage). Die Stückliste bildet Core.Sbom über den Runner.
 ///
 /// Gerechnet wird im Hintergrund (TLspSbomJobs, Muster wie Lsp.Adapters.Hotspots): Die uses-Hülle liest und zerlegt
 /// jede erreichte Unit samt Installation (bei Atlas selbst über 1400 Dateien), dazu Git je Bibliothek und Prüfsummen
@@ -121,7 +121,7 @@ uses
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Sbom.LicenseNotes,
-  Atlas.Common.Sbom.Usage,
+  Lsp.Internals.SbomUsage,
   Atlas.Text.Locked,
   Lsp.Internals.ProjectSbom;
 
