@@ -1,7 +1,7 @@
 ﻿/// <summary>Abschnitt „Prüfregeln“ im Optionsdialog, IDE-Teil des Moduls Prüfregeln.</summary>
 /// <remarks>
-/// Abschnitt „Prüfregeln“ im Optionsdialog, IDE-Teil des Moduls Prüfregeln
-/// (#1755). TAtlasIdeRulesSettings legt je Optionsseite ein TAtlasRulesChecksSection mit den Haken dazu an; die
+/// Eigene Unit seit #1755. TAtlasIdeRulesSettings legt je Optionsseite ein TAtlasRulesChecksSection mit den Haken dazu
+/// an; die
 /// Composition des Moduls meldet das über TAtlasSettingsSectionSource an. Die Wege zu den
 /// Regeln öffnen die Dialoge der Einstellungsdateien (TAtlasProjectSettings von
 /// Base), Baseline und Unterdrückungen laufen über TAtlasRulesServices.Maintenance.</remarks>

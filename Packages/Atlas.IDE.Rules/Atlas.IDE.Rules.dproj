@@ -185,7 +185,8 @@
         <DCCReference Include="Source\Features\RuleEditor\Atlas.IDE.Rules.RuleEditor.Providers.Table.pas"/>
         <DCCReference Include="Source\Features\RuleEditor\Atlas.IDE.Rules.RuleEditor.Providers.Conflicts.pas"/>
         <DCCReference Include="Source\Features\RuleEditor\Internals\Atlas.IDE.Rules.RuleEditor.Internals.Table.pas"/>
-        <DCCReference Include="Source\Features\Baseline\Atlas.IDE.Rules.Baseline.Adapters.Update.pas"/>
+        <DCCReference Include="Source\Features\Baseline\Atlas.IDE.Rules.Baseline.Adapters.Source.pas"/>
+        <DCCReference Include="Source\Features\Baseline\Atlas.IDE.Rules.Baseline.Providers.Update.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Rules.Shell.BaselineViewServices.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Rules.Shell.Commands.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Rules.Shell.Composition.pas"/>

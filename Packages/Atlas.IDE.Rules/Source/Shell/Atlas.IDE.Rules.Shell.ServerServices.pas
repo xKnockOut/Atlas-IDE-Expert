@@ -1,7 +1,8 @@
 ﻿/// <summary>Dienste von Base mit Befehlen an den Server für die Features des Moduls Prüfregeln (#3093).</summary>
 /// <remarks>
 /// Marke „Wer gibt das frei?“ (#1877), Sammelkorrektur (#1352), „Fehlalarm melden …“ (#2604) und die Befehle zur
-/// Baseline (#97, #530). Befehle sind an den Scope des Moduls gebunden: Antworten kommen im Hauptthread und nur, solange das Modul angemeldet ist (Regel 3).
+/// Baseline (#97, #530). Befehle sind an den Scope des Moduls gebunden: Antworten kommen im Hauptthread und nur,
+/// solange das Modul angemeldet ist (Regel 3).
 /// </remarks>
 unit Atlas.IDE.Rules.Shell.ServerServices;
 
@@ -10,7 +11,7 @@ interface
 uses
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Rules.Ownership.Hosting.Hints,
-  Atlas.IDE.Rules.Baseline.Adapters.Update,
+  Atlas.IDE.Rules.Baseline.Providers.Update,
   Atlas.IDE.Rules.BulkFix.Adapters.Fixer,
   Atlas.IDE.Rules.FalseAlarm.Adapters.Reporter;
 

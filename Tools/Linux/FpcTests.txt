@@ -270,7 +270,8 @@ Atlas.IDE.Help.Shell.Settings.Tests
 Atlas.IDE.Help.Topics.Internals.Links.Tests
 Atlas.IDE.Help.Topics.Internals.Texts.Tests
 # Atlas.IDE.Rules
-Atlas.IDE.Rules.Baseline.Adapters.Update.Tests
+Atlas.IDE.Rules.Baseline.Providers.Update.Tests
+Atlas.IDE.Rules.Baseline.Adapters.Source.Tests
 Atlas.IDE.Rules.Baseline.Providers.Maintenance.Tests
 Atlas.IDE.Rules.BulkFix.Adapters.Fixer.Tests
 Atlas.IDE.Rules.BulkFix.Internals.Preview.Tests

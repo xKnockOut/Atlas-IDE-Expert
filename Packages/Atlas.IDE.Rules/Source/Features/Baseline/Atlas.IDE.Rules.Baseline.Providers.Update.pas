@@ -4,7 +4,7 @@
 /// - „Baseline des Projekts aktualisieren“ (Atlas.UpdateBaseline): nennt vorher die Einträge ohne Datei und fragt
 ///   nach, dann lässt der Server (atlas.updateBaseline) alle Dateien des aktiven Projekts prüfen und die Baseline
 ///   schreiben. Die Zähler stehen danach in der Meldungsansicht, der neue Stand geht an den Projektverlauf (#758).
-///   StartUpdate ist zugleich IAtlasBaselineSource für die Einrichtung (#759).
+///   Für die Einrichtung (#759) stellt Atlas.IDE.Rules.Baseline.Adapters.Source StartUpdate bereit.
 /// - „Aktuelle Compilermeldungen in die Basislinie“ (#530): Warnungen und Hinweise des letzten Builds des aktiven
 ///   Projekts über atlas.baselineCompilerMessages.
 /// Beide sind mit BaselineUpdate (baseline.update) abschaltbar. Server, Projekt, Rückfrage, Meldungen und
@@ -12,7 +12,7 @@
 /// Hauptthread und nur, solange das Modul angemeldet ist (Regel 3). Den Stand der Datei danach liest das Modul
 /// deshalb im Hauptthread; das geschieht einmal je Aktualisieren, das der Benutzer anstößt (vorher liest es ihn für
 /// die Rückfrage ebenso).</remarks>
-unit Atlas.IDE.Rules.Baseline.Adapters.Update;
+unit Atlas.IDE.Rules.Baseline.Providers.Update;
 
 interface
 
@@ -61,7 +61,7 @@ type
     Measured: TAtlasBaselineMeasured;
   end;
 
-  TAtlasRulesBaselineUpdate = class(TInterfacedObject, IAtlasBaselineSource, IAtlasBaselineCommands)
+  TAtlasRulesBaselineUpdate = class(TInterfacedObject, IAtlasBaselineCommands)
   private
     FServices: TAtlasBaselineUpdateServices;
   public
@@ -337,7 +337,8 @@ begin
       [ExtractFileName(mFileName)]));
     Exit;
   end;
-  if not FServices.ServerReady() or not FServices.AskParallel(TAtlasBuildVerdicts.cAddCommand, TAtlasBuildVerdicts.Arguments(TLspSession.PathToUri(mFileName), mMessages),
+  if not FServices.ServerReady() or not FServices.AskParallel(TAtlasBuildVerdicts.cAddCommand,
+    TAtlasBuildVerdicts.Arguments(TLspSession.PathToUri(mFileName), mMessages),
     TAtlasBuildVerdicts.cAddTimeoutMs, CompilerAnswer(FServices)) then
   begin
     FServices.Warning(TAtlasRulesBaselineStrings.Text(TAtlasRulesBaselineTextId.CompilerBaselineFailed));

@@ -1,7 +1,8 @@
 ﻿/// <summary>Oberflächentexte des Fensters „Atlas-Architektur“ auf Deutsch und Englisch.</summary>
 /// <remarks>
-/// Oberflächentexte des Fensters „Atlas-Architektur“ (#1118) auf Deutsch und Englisch (#1455). Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel
-/// braucht daher keine eigene Meldung. Kerntexte bleiben in `Atlas.Plugin.Localization.Strings`.</remarks>
+/// Fenster aus #1118, Texte im Modul seit #1455. Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf
+/// liest sie neu, ein Sprachwechsel braucht daher keine eigene Meldung. Kerntexte bleiben in
+/// `Atlas.Plugin.Localization.Strings`.</remarks>
 unit Atlas.IDE.Analysis.Architecture.Hosting.Texts;
 
 interface

@@ -8,7 +8,8 @@
 ///   zu Root, Zeilen und Spalten sind 1-basiert
 ///   (0 = keine Fundstelle).
 /// - Filtern, Sortieren, Farben und Wege rechnet die Ansicht
-///   (Atlas.IDE.Analysis.Architecture.Hosting.ModelView). Die Teile eines nachgeteilten Teilsystems (#1364, "parent") teilen eine Farbe
+///   (Atlas.IDE.Analysis.Architecture.Hosting.ModelView). Die Teile eines nachgeteilten Teilsystems (#1364, "parent")
+///   teilen eine Farbe
 ///   ("color") in helleren und dunkleren Tönen ("shade"), das Teilsystem
 ///   „Fundament“ (#1365, "foundation") ist neutral.
 /// - Comparison: Vergleich mit einem gespeicherten Stand (#1121) aus

@@ -1,6 +1,8 @@
-﻿/// <summary>Kompositions-Unit des Moduls Prüfregeln (#1455): meldet das Modul an und stellt seine Beiträge bereit.</summary>
+﻿/// <summary>Kompositions-Unit des Moduls Prüfregeln (#1455): meldet das Modul an und stellt seine Beiträge
+/// bereit.</summary>
 /// <remarks>Baseline des Projekts aktualisieren (#97) und Compilermeldungen in die Baseline (#530)
-/// (Atlas.IDE.Rules.Baseline.Adapters.Update), Eigenschaftsregeln anwenden (#309, Atlas.IDE.Rules.DfmRules.Hosting.Apply)
+/// (Atlas.IDE.Rules.Baseline.Providers.Update), Eigenschaftsregeln anwenden (#309,
+/// Atlas.IDE.Rules.DfmRules.Hosting.Apply)
 /// und die Sammelkorrektur in „Atlas-Prüfung“ (#1352, Atlas.IDE.Rules.BulkFix.Adapters.Fixer) und „Fehlalarm melden …“
 /// (#2604, Atlas.IDE.Rules.FalseAlarm.Adapters.Reporter) und „Muster erkennen …“ auf der Seite Prüfregeln (#2614,
 /// Atlas.IDE.Rules.Patterns.Providers.Runner) und die Ansicht „Baseline“ (#2606,
@@ -62,7 +64,8 @@ uses
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Rules.UnitProfile.Adapters.Section,
   Atlas.IDE.Rules.Baseline.Contract,
-  Atlas.IDE.Rules.Baseline.Adapters.Update,
+  Atlas.IDE.Rules.Baseline.Adapters.Source,
+  Atlas.IDE.Rules.Baseline.Providers.Update,
   Atlas.IDE.Rules.BulkFix.Adapters.Fixer,
   Atlas.IDE.Rules.RuleEditor.Contract,
   Atlas.IDE.Rules.RuleEditor.Providers.Table,
@@ -196,7 +199,7 @@ begin
   TAtlasRulePreviewWiring.Install(GScope);
   GScope.Provide(IAtlasCommandSource, mRef);
   GScope.Provide(IAtlasMenuSource, mRef);
-  GScope.Provide(IAtlasBaselineSource, GBaseline as IAtlasBaselineSource);
+  GScope.Provide(IAtlasBaselineSource, TAtlasRulesBaselineSource.Create(GBaseline));
   GScope.Provide(IAtlasAppliesSettings, mRef);
   GScope.Provide(IAtlasFollowsTheme, mRef);
   // Das Fenster früh bei der IDE anmelden, damit der Desktop es speichert und wiederherstellt (#879).

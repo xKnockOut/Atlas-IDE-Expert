@@ -1,5 +1,6 @@
 ﻿/// <summary>Texte der Suche nach Bedeutung auf Deutsch und Englisch.</summary>
-/// <remarks>Palette, Ergebnisliste und Hinweise der Suche nach Bedeutung (#2294). Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder
+/// <remarks>Palette, Ergebnisliste und Hinweise der Suche nach Bedeutung (#2294). Die Sprache bestimmt Base
+/// (`TAtlasStrings.Language`); jeder
 /// Aufruf liest sie neu.</remarks>
 unit Atlas.IDE.Search.Meaning.Hosting.Texts;
 

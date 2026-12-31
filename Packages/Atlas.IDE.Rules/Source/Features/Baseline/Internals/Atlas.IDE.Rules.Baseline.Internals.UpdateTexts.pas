@@ -1,4 +1,5 @@
-﻿/// <summary>Texte beim Aktualisieren der Baseline und Aufnehmen der Compilermeldungen auf Deutsch und Englisch (#1455, #97,
+﻿/// <summary>Texte beim Aktualisieren der Baseline und Aufnehmen der Compilermeldungen auf Deutsch und Englisch (#1455,
+/// #97,
 /// #530).</summary>
 /// <remarks>Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu. Kerntexte bleiben in
 /// `Atlas.Plugin.Localization.Strings`.</remarks>

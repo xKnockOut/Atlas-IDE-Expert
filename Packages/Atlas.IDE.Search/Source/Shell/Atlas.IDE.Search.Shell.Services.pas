@@ -14,7 +14,8 @@ uses
   Atlas.IDE.Search.Find.Contract,
   Atlas.IDE.Search.UnitSearch.Hosting.Actions;
 
-/// <summary>Logik und Puffertext für die Atlas-Suche; AValueRequest fragt den laufenden Server nach Werten (#2607), ACommand
+/// <summary>Logik und Puffertext für die Atlas-Suche; AValueRequest fragt den laufenden Server nach Werten (#2607),
+/// ACommand
 /// führt Serverbefehle im Hintergrund aus (Suche im Verlauf, #2289).</summary>
 function SearchFindServices(const AValueRequest: TAtlasValueRequest; const ACommand: TAtlasFindServerCommand):
   TAtlasFindServices;

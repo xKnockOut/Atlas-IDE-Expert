@@ -1,4 +1,5 @@
-﻿/// <summary>Ergebnisfenster, Serverbefehl und Hinweis von Base für die Listen des Moduls Suche, die der Server füllt.</summary>
+﻿/// <summary>Ergebnisfenster, Serverbefehl und Hinweis von Base für die Listen des Moduls Suche, die der Server
+/// füllt.</summary>
 /// <remarks>
 /// Ergebnisfenster von Base (IAtlasResultsItems) für die Listen des Moduls Suche, die der Server füllt: Suche nach
 /// Bedeutung (#2294) und Herkunft einer Ausgabe (#2613). Das Fenster stellt Base über die Registry bereit; ohne es

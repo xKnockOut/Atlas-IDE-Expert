@@ -1,5 +1,6 @@
 ﻿/// <summary>Texte von „Herkunft einer Ausgabe“ auf Deutsch und Englisch.</summary>
-/// <remarks>Dialog, Ergebnisliste und Hinweise der Herkunft einer Ausgabe (#2613). Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder
+/// <remarks>Dialog, Ergebnisliste und Hinweise der Herkunft einer Ausgabe (#2613). Die Sprache bestimmt Base
+/// (`TAtlasStrings.Language`); jeder
 /// Aufruf liest sie neu.</remarks>
 unit Atlas.IDE.Search.OutputSource.Hosting.Texts;
 

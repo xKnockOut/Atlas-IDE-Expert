@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Rules.Baseline.Adapters.Update.Tests;
+﻿unit Atlas.IDE.Rules.Baseline.Providers.Update.Tests;
 
 // Tests der Baseline-Befehle (#97, #530) über die Dienste der Shell: Rückfrage bei Einträgen ohne Datei, Befehl an den
 // Server, Meldungen und Weitergabe an Projektverlauf und Einrichtung.
@@ -9,7 +9,7 @@ uses
   System.SysUtils,
   DUnitX.TestFramework,
   Atlas.IDE.Base.Foundation.Rules,
-  Atlas.IDE.Rules.Baseline.Adapters.Update;
+  Atlas.IDE.Rules.Baseline.Providers.Update;
 
 type
   [TestFixture]
@@ -280,7 +280,7 @@ end;
 
 procedure TAtlasRulesBaselineUpdateTests.BusyServerGivesTheReason;
 var
-  mSource: IAtlasBaselineSource;
+  mSource: IAtlasBaselineCommands;
 begin
   FStarted := False;
   mSource := Subject;
@@ -293,7 +293,7 @@ end;
 
 procedure TAtlasRulesBaselineUpdateTests.AnswerReportsAndRecords;
 var
-  mSource: IAtlasBaselineSource;
+  mSource: IAtlasBaselineCommands;
 begin
   mSource := Subject;
   Assert.AreEqual('', mSource.StartUpdate(FProject, Done()));
@@ -307,7 +307,7 @@ end;
 
 procedure TAtlasRulesBaselineUpdateTests.AnswerFromOtherFolderIsOnlyMeasured;
 var
-  mSource: IAtlasBaselineSource;
+  mSource: IAtlasBaselineCommands;
 begin
   mSource := Subject;
   mSource.StartUpdate(FProject, Done());
@@ -320,7 +320,7 @@ end;
 
 procedure TAtlasRulesBaselineUpdateTests.UnreadableAnswerFails;
 var
-  mSource: IAtlasBaselineSource;
+  mSource: IAtlasBaselineCommands;
   mFailed: string;
 begin
   mFailed := TAtlasRulesBaselineStrings.Text(TAtlasRulesBaselineTextId.BaselineUpdateFailed);
