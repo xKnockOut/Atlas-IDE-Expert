@@ -150,6 +150,7 @@ uses
   Atlas.Vcl.Controls.ListBox,
   Atlas.Vcl.Controls.WrapLabel,
   Atlas.Vcl.Theme.Service,
+  Atlas.IDE.Editor.Outline.Hosting.ExtraRows,
   Atlas.IDE.Editor.Outline.Hosting.Bar,
   Atlas.Vcl.Controls.Menus;
 
