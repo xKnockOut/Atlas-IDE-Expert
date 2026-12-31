@@ -58,6 +58,23 @@ begin
   Result := mText.ToLower.Contains(ASearch);
 end;
 
+/// <summary>Satz zu einem gescheiterten Schritt an der Liste selbst; '' bei allem anderen.</summary>
+function FailedText(AKind: TAtlasShelfNoticeKind): string;
+begin
+  case AKind of
+    TAtlasShelfNoticeKind.NotStored:
+      Result := TAtlasShelfTexts.Text(TAtlasShelfTextId.NotStored);
+    TAtlasShelfNoticeKind.NotRemoved:
+      Result := TAtlasShelfTexts.Text(TAtlasShelfTextId.NotRemoved);
+    TAtlasShelfNoticeKind.NotRenamed:
+      Result := TAtlasShelfTexts.Text(TAtlasShelfTextId.NotRenamed);
+    TAtlasShelfNoticeKind.NotUndone:
+      Result := TAtlasShelfTexts.Text(TAtlasShelfTextId.NotUndone);
+  else
+    Result := '';
+  end;
+end;
+
 { TAtlasShelfView }
 
 class function TAtlasShelfView.Heading(const AGroup: string): string;
@@ -145,14 +162,6 @@ begin
   case ANotice.Kind of
     TAtlasShelfNoticeKind.Taken:
       Result := TAtlasShelfTexts.Fmt(TAtlasShelfTextId.Taken, [Title(ANotice.Entry)]);
-    TAtlasShelfNoticeKind.NotStored:
-      Result := TAtlasShelfTexts.Text(TAtlasShelfTextId.NotStored);
-    TAtlasShelfNoticeKind.NotRemoved:
-      Result := TAtlasShelfTexts.Text(TAtlasShelfTextId.NotRemoved);
-    TAtlasShelfNoticeKind.NotRenamed:
-      Result := TAtlasShelfTexts.Text(TAtlasShelfTextId.NotRenamed);
-    TAtlasShelfNoticeKind.NotUndone:
-      Result := TAtlasShelfTexts.Text(TAtlasShelfTextId.NotUndone);
     TAtlasShelfNoticeKind.FileMissing:
       Result := TAtlasShelfTexts.Fmt(TAtlasShelfTextId.FileMissing, [mFile]);
     TAtlasShelfNoticeKind.Conflict:
@@ -164,7 +173,7 @@ begin
     TAtlasShelfNoticeKind.NotShown:
       Result := TAtlasShelfTexts.Fmt(TAtlasShelfTextId.NotShown, [mFile]);
   else
-    Result := '';
+    Result := FailedText(ANotice.Kind);
   end;
 end;
 
