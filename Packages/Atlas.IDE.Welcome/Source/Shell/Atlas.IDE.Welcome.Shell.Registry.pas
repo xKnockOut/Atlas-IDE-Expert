@@ -9,7 +9,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Welcome.Page.Contract;
+  Atlas.IDE.Welcome.Foundation.Registry;
 
 type
   TAtlasIdeRegistryAccess = class(TInterfacedObject, IAtlasRegistryAccess)
@@ -26,7 +26,7 @@ uses
   Winapi.Windows,
   System.Classes,
   System.Win.Registry,
-  Atlas.IDE.Welcome.Page.Backup;
+  Atlas.IDE.Welcome.Core.RegistryBackup;
 
 const
   // REG_QWORD; nicht in jeder Fassung von Winapi.Windows.

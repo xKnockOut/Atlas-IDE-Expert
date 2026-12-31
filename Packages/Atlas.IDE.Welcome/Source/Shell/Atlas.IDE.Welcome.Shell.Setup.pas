@@ -42,13 +42,13 @@ uses
   Atlas.Plugin.Projects.Setup,
   System.SysUtils,
   System.Classes,
-  Atlas.IDE.Welcome.Page.Sections,
   Atlas.Plugin.GenerateMenu.FileTemplates,
-  Atlas.IDE.Welcome.Page.Setup,
+  Atlas.IDE.Welcome.Core.ProjectSetup,
   Atlas.IDE.Welcome.Shell.Setup.Paths,
   Atlas.IDE.Welcome.Shell.Setup.ProjectEvents,
   Atlas.Plugin.Notifications.MessageSink,
-  Atlas.IDE.Welcome.Page.Contract.Sources;
+  Atlas.IDE.Welcome.Page.Contract.Sources,
+  Atlas.IDE.Welcome.Page.Contract;
 
 type
   TAtlasIdeSetup = class(TInterfacedObject, IAtlasSetupSource)
@@ -152,10 +152,8 @@ uses
   Atlas.Plugin.Diagnostics.Shutdown,
   Atlas.Plugin.Files.DataFile,
   Atlas.Plugin.Projects.Summary,
-  Atlas.Plugin.Projects.PathCheck,
   Atlas.Plugin.Projects.Baseline,
-  Atlas.Plugin.Settings.SchemaData,
-  Atlas.IDE.Welcome.Page.Settings,
+  Atlas.IDE.Welcome.Shell.Settings,
   Atlas.IDE.Welcome.Shell.Texts,
   Atlas.IDE.Welcome.Page.Hosting.Frame,
   Atlas.IDE.Welcome.Page.Hosting.SetupPreview,
@@ -163,9 +161,11 @@ uses
   Atlas.Vcl.Diagnostics.Edition,
   Atlas.IDE.Welcome.Shell.Search,
   Atlas.IDE.Base.Core.Projects.Summaries,
-  Atlas.IDE.Base.Core.Host,
+  Atlas.IDE.Welcome.Shell.Setup.Template,
   Atlas.Plugin.Diagnostics.WorkerSlot,
-  Atlas.IDE.Welcome.Page.Hosting.Setup;
+  Atlas.IDE.Welcome.Page.Hosting.Setup,
+  Atlas.IDE.Welcome.Foundation.Ids,
+  Atlas.IDE.Welcome.Shell.PageAccess;
 
 { Hilfen }
 
@@ -305,38 +305,6 @@ begin
   end;
 end;
 
-/// <summary>Text der Vorlage ATemplate (Ordner der Installation, sonst die eingebaute Fassung), gegen das Schema
-/// geprüft und mit CRLF; False mit Meldung, wenn auch die eingebaute nicht passt.</summary>
-function ConfigText(ASelf: TAtlasIdeSetup; ATemplate: TAtlasSetupTemplate; out AText: string): Boolean;
-var
-  mFolder: string;
-  mIssues: TArray<string>;
-begin
-  mFolder := TAtlasProjectSetups.TemplateFolder(TAtlasIdeHost.InstallFolder, FileThere);
-  AText := TAtlasProjectSetups.TemplateText(ATemplate, mFolder,
-    function(const AFileName: string; out AContent: string): Boolean
-    begin
-      Result := TAtlasIdeSetupPaths.ReadText(AFileName, AContent);
-    end);
-  Result := TAtlasProjectSetups.ValidTemplate(AText, AtlasSchemaJson, mIssues);
-  if not Result then
-  begin
-    // Beschädigte oder veraltete Datei der Installation: die eingebaute Fassung.
-    TAtlasGuard.Log('Einrichtung: Vorlage ' + TAtlasProjectSetups.TemplateId(ATemplate) +
-      ' passt nicht zum Schema, eingebaute Fassung');
-    AText := TAtlasProjectSetups.BuiltIn(ATemplate);
-    Result := TAtlasProjectSetups.ValidTemplate(AText, AtlasSchemaJson, mIssues);
-  end;
-  if not Result then
-  begin
-    ASelf.FHooks.Message.Say(TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.WelcomeSetupConfigInvalid,
-      [TAtlasSetupTexts.TemplateCaption(ATemplate), string.Join('; ', mIssues)]));
-    Exit;
-  end;
-  // CRLF wie die übrigen Dateien eines Delphi-Projekts.
-  AText := TAtlasWelcomeSetup.WithCrLf(AText);
-end;
-
 /// <summary>False mit Meldung, wenn es neben AProject schon eine atlas.json gibt.</summary>
 function ConfigMissing(ASelf: TAtlasIdeSetup; const AProject: string): Boolean;
 var
@@ -432,18 +400,16 @@ end;
 /// <summary>Funde des Projekts in dessen Zusammenfassung; die Karte einer Gruppe fasst sie zusammen.</summary>
 procedure StoreRun(const ARun: TAtlasSetupPathRun; AStamp: TDateTime; var ATotals: TAtlasSetupPathTotals);
 var
-  mCheck: TAtlasPathCheckResult;
-  mMember: string;
+  mRun: TAtlasSetupPathRun;
 begin
-  // Kopien: Der Parameter darf nicht in die anonyme Methode.
-  mCheck := ARun.Check;
-  mMember := ARun.Project;
-  TAtlasProjectSummaries.Update(TAtlasIdeProjectSummaries.Folder, mMember,
+  // Kopie: Der Parameter darf nicht in die anonyme Methode.
+  mRun := ARun;
+  TAtlasProjectSummaries.Update(TAtlasIdeProjectSummaries.Folder, mRun.Project,
     procedure(var ASummary: TAtlasProjectSummary)
     begin
-      ASummary.Setup := TAtlasWelcomeSetup.Checked(ASummary.Setup, mMember, mCheck, AStamp);
+      ASummary.Setup := TAtlasWelcomeSetup.Checked(ASummary.Setup, mRun.Project, mRun.Check, AStamp);
     end);
-  ATotals.Add(mCheck);
+  ATotals.Add(mRun.Check);
 end;
 
 { TAtlasIdeSetup }
@@ -533,7 +499,7 @@ begin
   FBaseline.Total := ATotal;
   FBaseline.Files := AFiles;
   FBaseline.Error := AError;
-  FBaseline.Run := TAtlasWelcomeSetup.Finished(ASucceeded);
+  FBaseline.Run := TAtlasPageRules.Cards.SetupFinished(ASucceeded);
   Refresh;
 end;
 
@@ -779,7 +745,8 @@ begin
         Exit;
       end;
       mProject := TargetOrReport(Self, mOpen);
-      if (mProject = '') or not ConfigMissing(Self, mProject) or not ConfigText(Self, mTemplate, mText) then
+      if (mProject = '') or not ConfigMissing(Self, mProject) or
+        not TAtlasIdeSetupTemplate.TextOf(FHooks.Message, mTemplate, mText) then
       begin
         Exit;
       end;

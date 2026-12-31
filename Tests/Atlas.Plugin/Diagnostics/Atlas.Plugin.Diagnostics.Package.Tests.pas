@@ -77,8 +77,9 @@ uses
   Atlas.Text.Stability.Book,
   Atlas.Text.Stability.Contract,
   Atlas.Plugin.Diagnostics.Package,
-  Atlas.IDE.Welcome.Page.Help,
-  Atlas.Tests.TempFolder;
+  Atlas.IDE.Welcome.Page.Internals.Help,
+  Atlas.Tests.TempFolder,
+  Atlas.IDE.Welcome.Page.Contract.Views;
 
 const
   cRoot = 'C:\Projekte\Kunde';

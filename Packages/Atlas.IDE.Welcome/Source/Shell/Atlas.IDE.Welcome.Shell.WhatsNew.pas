@@ -21,11 +21,11 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Welcome.Page.WhatsNew,
-  Atlas.IDE.Welcome.Page.Sections,
   Atlas.IDE.Welcome.Page.Hosting.WhatsNew,
   Atlas.Plugin.Notifications.MessageSink,
-  Atlas.IDE.Welcome.Page.Contract.Sources;
+  Atlas.IDE.Welcome.Page.Contract.Sources,
+  Atlas.IDE.Welcome.Page.Contract,
+  Atlas.IDE.Welcome.Page.Contract.News;
 
 type
   TAtlasIdeWhatsNew = class(TInterfacedObject, IAtlasWhatsNewSource)
@@ -104,12 +104,14 @@ uses
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Settings.History,
   Atlas.Plugin.Settings.QuickToggles,
-  Atlas.IDE.Welcome.Page.Settings,
+  Atlas.IDE.Welcome.Shell.Settings,
   Atlas.IDE.Welcome.Shell.Texts,
   Atlas.IDE.Welcome.Page.Hosting.Frame,
   Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Results.Commands,
-  Atlas.IDE.Base.Core.Host;
+  Atlas.IDE.Base.Core.Host,
+  Atlas.IDE.Welcome.Foundation.Ids,
+  Atlas.IDE.Welcome.Shell.PageAccess;
 
 { TAtlasIdeWhatsNew }
 
@@ -135,7 +137,7 @@ end;
 
 function TAtlasIdeWhatsNew.Mode: TAtlasWhatsNewMode;
 begin
-  Result := TAtlasWhatsNew.ModeOf(TAtlasWelcomeSettings.Current.WelcomePageWhatsNew);
+  Result := TAtlasPageRules.News.ModeOf(TAtlasWelcomeSettings.Current.WelcomePageWhatsNew);
 end;
 
 procedure TAtlasIdeWhatsNew.Start;
@@ -145,16 +147,16 @@ var
 begin
   FFolder := FindFolder(TAtlasIdeHost.InstallFolder);
   FVersions := nil;
-  if (FFolder <> '') and TAtlasDataFile.TryRead(FFolder + TAtlasWhatsNew.cFileName, mJson) then
+  if (FFolder <> '') and TAtlasDataFile.TryRead(FFolder + cAtlasWhatsNewFile, mJson) then
   begin
-    FVersions := TAtlasWhatsNew.Parse(mJson);
+    FVersions := TAtlasPageRules.News.Parse(mJson);
   end;
   mStored := TAtlasWelcomeSettings.Stored;
   FSeen := mStored.WhatsNewSeen;
-  if TAtlasWhatsNew.SeenAfterStart(FSeen, FCurrent) <> FSeen then
+  if TAtlasPageRules.News.SeenAfterStart(FSeen, FCurrent) <> FSeen then
   begin
     // Erste Installation: nichts Ungelesenes. Gespeichert wird nach dem Laden des Plugins.
-    FSeen := TAtlasWhatsNew.SeenAfterStart(FSeen, FCurrent);
+    FSeen := TAtlasPageRules.News.SeenAfterStart(FSeen, FCurrent);
     mCurrent := FCurrent;
     TAtlasMainThread.ForceQueue(TAtlasFeature.WelcomePage,
       procedure
@@ -209,7 +211,7 @@ begin
   begin
     Exit;
   end;
-  FVersions := TAtlasWhatsNew.WithItems(FVersions, FCurrent, AItems);
+  FVersions := TAtlasPageRules.News.WithItems(FVersions, FCurrent, AItems);
   Changed;
 end;
 
@@ -250,12 +252,12 @@ begin
   begin
     Exit(FManualView);
   end;
-  Result := TAtlasWhatsNew.ViewFor(Mode, FVersions, FSeen, FCurrent);
+  Result := TAtlasPageRules.News.ViewFor(Mode, FVersions, FSeen, FCurrent);
 end;
 
 function TAtlasIdeWhatsNew.Versions: TAtlasWhatsNewVersions;
 begin
-  Result := TAtlasWhatsNew.VersionsFor(View, FVersions, FSeen, FCurrent);
+  Result := TAtlasPageRules.News.VersionsFor(View, FVersions, FSeen, FCurrent);
 end;
 
 function TAtlasIdeWhatsNew.SwitchOf(const ASetting: string): TAtlasWhatsNewSwitch;
@@ -388,10 +390,10 @@ begin
       begin
         Exit;
       end;
-      if Length(TAtlasWhatsNew.VersionsFor(AView, FVersions, FSeen, FCurrent)) = 0 then
+      if Length(TAtlasPageRules.News.VersionsFor(AView, FVersions, FSeen, FCurrent)) = 0 then
       begin
         FMessage.Say(TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.WelcomeNewsMissing,
-          [TAtlasWhatsNew.cFileName]));
+          [cAtlasWhatsNewFile]));
         Exit;
       end;
       FManual := True;
@@ -410,12 +412,12 @@ begin
     Exit;
   end;
   mCandidate := IncludeTrailingPathDelimiter(APluginDir);
-  if FileExists(mCandidate + TAtlasWhatsNew.cFileName) then
+  if FileExists(mCandidate + cAtlasWhatsNewFile) then
   begin
     Exit(mCandidate);
   end;
   mCandidate := IncludeTrailingPathDelimiter(ExpandFileName(mCandidate + '..'));
-  if FileExists(mCandidate + TAtlasWhatsNew.cFileName) then
+  if FileExists(mCandidate + cAtlasWhatsNewFile) then
   begin
     Result := mCandidate;
   end;

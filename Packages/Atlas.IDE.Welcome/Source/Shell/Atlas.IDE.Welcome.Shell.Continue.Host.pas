@@ -70,16 +70,17 @@ uses
   System.DateUtils,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Projects.Summary,
-  Atlas.IDE.Welcome.Page.Continue,
-  Atlas.IDE.Welcome.Page.Sections,
-  Atlas.IDE.Welcome.Page.Settings,
+  Atlas.IDE.Welcome.Shell.Settings,
   Atlas.IDE.Welcome.Shell.Texts,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Base.Core.VersionControl,
   Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.Base.Core.Projects.Summaries,
   Atlas.IDE.Welcome.Shell.Search,
-  Atlas.IDE.Welcome.Shell.Continue.Editor;
+  Atlas.IDE.Welcome.Shell.Continue.Editor,
+  Atlas.IDE.Welcome.Foundation.Ids,
+  Atlas.IDE.Welcome.Page.Contract.Work,
+  Atlas.IDE.Welcome.Shell.PageAccess;
 
 /// <summary>Im Hintergrund: eingehende Commits abfragen.</summary>
 function ProbeIncoming(const ARequest: TAtlasContinueIncomingRequest; out AFound: TAtlasContinueIncoming): Boolean;
@@ -93,9 +94,9 @@ begin
   mFetch := nil;
   if ARequest.Fetch then
   begin
-    mFetch := TAtlasIdeVcs.ForFolder(mDir, TAtlasWelcomeContinue.cFetchTimeoutMs);
+    mFetch := TAtlasIdeVcs.ForFolder(mDir, cAtlasContinueFetchTimeoutMs);
   end;
-  Result := TAtlasWelcomeContinue.ProbeIncoming(TAtlasIdeVcs.ForFolder(mDir, TAtlasWelcomeContinue.cCallTimeoutMs),
+  Result := TAtlasPageRules.Steps.ProbeIncoming(TAtlasIdeVcs.ForFolder(mDir, cAtlasContinueCallTimeoutMs),
     mFetch, mProbe, AFound);
 end;
 
@@ -188,7 +189,7 @@ begin
   Result := TAtlasIdeVcs.Run(
     procedure
     begin
-      mOk := TAtlasWelcomeContinue.ProbeHead(TAtlasIdeVcs.ForFolder(mDir, TAtlasWelcomeContinue.cCallTimeoutMs),
+      mOk := TAtlasPageRules.Steps.ProbeHead(TAtlasIdeVcs.ForFolder(mDir, cAtlasContinueCallTimeoutMs),
         mHead);
     end,
     procedure

@@ -33,10 +33,10 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Status.Contract,
   Atlas.Plugin.Status.Registry,
-  Atlas.IDE.Welcome.Page.State,
+  Atlas.IDE.Welcome.Page.Internals.State,
   Atlas.IDE.Welcome.Page.Hosting.State,
-  Atlas.IDE.Welcome.Page.Contract.Sources;
-
+  Atlas.IDE.Welcome.Page.Contract.Sources,
+  Atlas.IDE.Welcome.Page.Contract;
 
 type
   /// <summary>Quelle der Zustandskachel für die Tests; merkt sich die Aufrufe.</summary>

@@ -17,7 +17,7 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.Status.Lines,
-  Atlas.IDE.Welcome.Page.AccountName,
+  Atlas.IDE.Welcome.Core.AccountName,
   Atlas.IDE.Welcome.Page.Hosting.Frame,
   Atlas.IDE.Welcome.Page.Hosting.Header,
   Atlas.ToolsApi.Status.Lines,
@@ -69,13 +69,15 @@ implementation
 uses
   Winapi.Windows,
   Atlas.Plugin.Product.Version,
-  Atlas.IDE.Welcome.Page.Greeting,
-  Atlas.IDE.Welcome.Page.Sections,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Welcome.Page.Hosting.Board,
   Atlas.IDE.Welcome.Page.Hosting.WhatsNew,
   Atlas.IDE.Welcome.Page.Hosting.IdePage,
   Atlas.IDE.Welcome.Page.Hosting.Window,
-  Atlas.IDE.Welcome.Page.Settings;
+  Atlas.IDE.Welcome.Shell.Settings,
+  Atlas.IDE.Welcome.Core.IdePlugins,
+  Atlas.IDE.Welcome.Foundation.Ids,
+  Atlas.IDE.Welcome.Shell.PageAccess;
 
 const
   cNameDisplay = 3;
@@ -118,7 +120,7 @@ var
   mClient: TAtlasWelcomeFrame;
 begin
   Result := nil;
-  mClient := TAtlasIdeWelcomePage.Client(TAtlasWelcomeIds.PluginId(TAtlasWelcomeIds.cBoard));
+  mClient := TAtlasIdeWelcomePage.Client(TAtlasWelcomePlugins.PluginId(TAtlasWelcomeIds.cBoard));
   if mClient is TAtlasWelcomeBoardFrame then
   begin
     Result := TAtlasWelcomeBoardFrame(mClient);
@@ -131,7 +133,7 @@ var
   mClient: TAtlasWelcomeFrame;
 begin
   Result := nil;
-  mClient := TAtlasIdeWelcomePage.Client(TAtlasWelcomeIds.PluginId(TAtlasWelcomeIds.cHeader));
+  mClient := TAtlasIdeWelcomePage.Client(TAtlasWelcomePlugins.PluginId(TAtlasWelcomeIds.cHeader));
   if mClient is TAtlasWelcomeHeaderFrame then
   begin
     Result := TAtlasWelcomeHeaderFrame(mClient);
@@ -235,7 +237,7 @@ begin
     begin
       mName := FAccount.Name;
     end;
-    Result.FirstName := TAtlasWelcomeGreeting.FirstName(mName, GetEnvironmentVariable('USERNAME'));
+    Result.FirstName := TAtlasPageRules.Cards.FirstName(mName, GetEnvironmentVariable('USERNAME'));
   end;
 end;
 
@@ -255,7 +257,7 @@ begin
   // Thema, Sprache oder Einstellungen können sich geändert haben: alles neu setzen.
   AHeader.Renew;
   AHeader.ShowInfo(Info);
-  AHeader.ShowSearch(Settings.WelcomePageSearch and (mSearch <> nil));
+  AHeader.ShowSearch(TAtlasSettings.Current.WelcomePageSearch and (mSearch <> nil));
   if (mSearch <> nil) and (AHeader.Search <> nil) then
   begin
     mSearch.Attach(AHeader.Search);

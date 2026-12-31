@@ -2,7 +2,7 @@
 /// <remarks>
 /// Lage der Bereiche auf der Fläche der Willkommensseite (#753, #767), ohne VCL: Spalten, Plätze, Ziel und
 /// Einfügelinie beim Ziehen. Ansichtsmodell der Tafel (Atlas.IDE.Welcome.Page.Hosting.Board); die Anordnung selbst
-/// (welcher Bereich in welcher Spalte) rechnet Atlas.IDE.Welcome.Page.Layout.</remarks>
+/// (welcher Bereich in welcher Spalte) rechnet Atlas.IDE.Welcome.Page.Internals.Layout.</remarks>
 unit Atlas.IDE.Welcome.Page.Hosting.Flow;
 
 interface

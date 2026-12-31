@@ -50,10 +50,12 @@ uses
   Atlas.Plugin.Projects.Summary,
   Atlas.Plugin.Projects.Setup,
   Atlas.Plugin.GenerateMenu.FileTemplates,
-  Atlas.IDE.Welcome.Page.Setup,
+  Atlas.IDE.Welcome.Core.ProjectSetup,
   Atlas.IDE.Welcome.Page.Hosting.Setup,
   Atlas.IDE.Welcome.Page.Hosting.SetupPreview,
-  Atlas.IDE.Welcome.Page.Contract.Sources;
+  Atlas.IDE.Welcome.Page.Contract.Sources,
+  Atlas.IDE.Welcome.Page.Contract,
+  Atlas.IDE.Welcome.Page.Contract.Views;
 
 type
   /// <summary>Quelle des Bereichs „Projekt für Atlas einrichten“ für die Tests; merkt sich die Aufrufe.</summary>

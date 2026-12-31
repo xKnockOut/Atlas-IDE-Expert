@@ -26,11 +26,11 @@ uses
   Atlas.IDE.Base.Foundation.WelcomeTiles,
   Atlas.IDE.Welcome.Page.Contract.OwnTiles,
   Atlas.IDE.Welcome.Page.Contract.OwnTileStates,
-  Atlas.IDE.Welcome.Page.OwnTileQueries,
   Atlas.IDE.Welcome.Shell.OwnTiles.Sources,
   Atlas.Plugin.OwnTiles.Contract,
   Atlas.Plugin.Registration.Contract,
-  Atlas.Plugin.Settings.Values;
+  Atlas.Plugin.Settings.Values,
+  Atlas.IDE.Welcome.Page.Contract.OwnTileQueries;
 
 type
   /// <summary>Meldet eine Kachel bei der Seite an.</summary>
@@ -182,7 +182,7 @@ type
   private
     FAccess: TAtlasOwnTilesAccess;
     FEntries: TList<TEntry>;
-    FQueries: TAtlasOwnTileQueries;
+    FQueries: IAtlasOwnTileQueries;
     FLink: IAtlasOwnTilesLink;
     FOnEdit: TAtlasOwnTileEdit;
     FProject: string;
@@ -258,12 +258,12 @@ implementation
 uses
   System.StrUtils,
   Atlas.IDE.Welcome.Page.Hosting.OwnTiles.Lines,
-  Atlas.IDE.Welcome.Page.Layouts,
-  Atlas.IDE.Welcome.Page.OwnTileCache,
-  Atlas.IDE.Welcome.Page.OwnTileSettings,
+  Atlas.IDE.Welcome.Shell.OwnTileSettings,
   Atlas.Plugin.OwnTiles.Store,
   Atlas.Text.WebAddress,
-  Atlas.IDE.Welcome.Page.Settings;
+  Atlas.IDE.Welcome.Shell.Settings,
+  Atlas.IDE.Welcome.Page.Providers.OwnTileQueries,
+  Atlas.IDE.Welcome.Shell.LayoutSettings;
 
 type
   /// <summary>Umsetzung von IAtlasOwnTilesLink.</summary>
@@ -638,7 +638,7 @@ begin
     end;
     UpdateTicking;
   end;
-  FQueries.Free;
+  FQueries := nil;
   FNumbers.Free;
   FPersonals.Free;
   FEntries.Free;
@@ -853,7 +853,7 @@ var
   mSettings: TAtlasPluginSettings;
 begin
   mIds := AIds;
-  TAtlasOwnTileCache.Cleanup(FAccess.Folder, FPersonals.Ids, FAccess.NowUtc());
+  FQueries.CleanUp(FPersonals.Ids);
   mSettings := FAccess.Settings();
   if TAtlasWelcomeSettings.From(TAtlasWelcomeCustomizing.Forgotten(mSettings, mIds)).WelcomePageLayouts <>
     TAtlasWelcomeSettings.From(mSettings).WelcomePageLayouts then

@@ -197,7 +197,7 @@ try {
     }
 
     Test-Fails 'Ausnahme der Kompositionswurzel gilt nur für sie' 'Base verwendet kein Modul (Atlas.IDE.Welcome)' {
-        Add-Unit 'Core/Projects' 'Atlas.IDE.Base.Core.Projects.Probe' @('Atlas.IDE.Welcome.Page.Sections')
+        Add-Unit 'Core/Projects' 'Atlas.IDE.Base.Core.Projects.Probe' @('Atlas.IDE.Welcome.Page.Providers.Sections')
     }
 
     Test-Fails 'JSON-Lesehelfer als lokale Kopie' 'TextOf – JSON-Lesehelfer gibt es als TJsonRead' {

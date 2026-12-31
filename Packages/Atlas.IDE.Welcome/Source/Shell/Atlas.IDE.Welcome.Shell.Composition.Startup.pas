@@ -41,7 +41,6 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.Plugin.Status.Lines,
-  Atlas.IDE.Welcome.Page.Sections,
   Atlas.IDE.Base.Foundation.BuildTools,
   Atlas.IDE.Base.Foundation.Tests,
   Atlas.IDE.Base.Core.Host,
@@ -62,7 +61,8 @@ uses
   Atlas.IDE.Welcome.Adapters.Listener,
   Atlas.Plugin.Commands.Contract,
   Atlas.Plugin.OwnTiles.Contract,
-  Atlas.Plugin.Registration.Contract;
+  Atlas.Plugin.Registration.Contract,
+  Atlas.IDE.Welcome.Shell.PageAccess;
 
 var
   GWelcome: TAtlasIdeWelcome;

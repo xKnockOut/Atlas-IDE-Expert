@@ -25,7 +25,8 @@ type
 implementation
 
 uses
-  System.UITypes, // TColor
+  System.UITypes,
+  // TColor
   System.Classes,
   Winapi.Windows,
   System.SysUtils,
@@ -34,11 +35,12 @@ uses
   Atlas.Plugin.Localization.Strings,
   System.DateUtils,
   Atlas.VersionControl.Repository.Contract,
-  Atlas.IDE.Welcome.Page.Unsaved,
+  Atlas.IDE.Welcome.Page.Internals.Unsaved,
   Atlas.IDE.Welcome.Page.Hosting.Unsaved,
   Atlas.IDE.Welcome.Page.Hosting.Push,
-  Atlas.IDE.Welcome.Page.Contract.Sources;
-
+  Atlas.IDE.Welcome.Page.Contract.Sources,
+  Atlas.IDE.Welcome.Page.Contract,
+  Atlas.IDE.Welcome.Page.Contract.Unsaved;
 
 type
   /// <summary>Quelle des Bereichs „Nicht gesichert“ für die Tests; merkt sich die Aufrufe.</summary>

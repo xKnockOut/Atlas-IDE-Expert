@@ -67,7 +67,8 @@ uses
   System.DateUtils,
   Atlas.Plugin.Projects.Summary,
   Atlas.Plugin.Projects.Trends,
-  Atlas.IDE.Welcome.Page.Trends;
+  Atlas.IDE.Welcome.Page.Internals.Trends,
+  Atlas.IDE.Welcome.Page.Contract;
 
 const
   cProject = 'C:\Projekte\Kasse\Kasse.dproj';

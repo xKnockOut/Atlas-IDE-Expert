@@ -53,8 +53,10 @@ uses
   Atlas.Plugin.Problems.Contract,
   Atlas.Plugin.Problems.Store,
   Atlas.IDE.Base.Core.Projects.Recording,
-  Atlas.IDE.Welcome.Page.Projects,
-  Atlas.Plugin.Projects.TestSupport;
+  Atlas.IDE.Welcome.Page.Internals.Projects,
+  Atlas.Plugin.Projects.TestSupport,
+  Atlas.IDE.Welcome.Page.Contract,
+  Atlas.IDE.Welcome.Page.Contract.Views;
 
 type
   TFakeVcs = class(TInterfacedObject, IAtlasVersionControl)
@@ -94,7 +96,6 @@ begin
   Result.Summary := ASummary;
   Result.HasSummary := True;
 end;
-
 
 { TFakeTagsVcs }
 

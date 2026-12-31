@@ -37,12 +37,11 @@ uses
   System.Classes,
   Vcl.Forms,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Welcome.Page.Continue,
-  Atlas.IDE.Welcome.Page.Saved,
   Atlas.IDE.Welcome.Page.Hosting.Continue,
   Atlas.IDE.Welcome.Page.Hosting.ContinueTexts,
   Atlas.IDE.Welcome.Page.Hosting.QuickActions.Tests,
-  Atlas.IDE.Welcome.Page.Contract.Sources;
+  Atlas.IDE.Welcome.Page.Contract.Sources,
+  Atlas.IDE.Welcome.Page.Contract;
 
 type
   /// <summary>Quelle des Bereichs „Weiterarbeiten“ für die Tests; merkt sich die Aufrufe.</summary>

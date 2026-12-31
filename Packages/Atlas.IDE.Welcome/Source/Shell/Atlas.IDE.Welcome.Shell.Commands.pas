@@ -90,7 +90,8 @@ uses
   Atlas.IDE.Welcome.Shell.IdeLayout,
   Atlas.IDE.Welcome.Shell.ProjectWatch,
   Atlas.IDE.Welcome.Page.Contract,
-  Atlas.IDE.Welcome.Page.Contract.Sources;
+  Atlas.IDE.Welcome.Page.Contract.Sources,
+  Atlas.IDE.Welcome.Foundation.Registry;
 
 type
   /// <summary>Was die Composition der Seite mitgibt: Teile, die die Steuerung nur über ihre Verträge kennt.
@@ -199,16 +200,16 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Status.Registry,
-  Atlas.IDE.Welcome.Page.Sections,
-  Atlas.IDE.Welcome.Page.Layout,
-  Atlas.IDE.Welcome.Page.Layouts,
-  Atlas.IDE.Welcome.Page.HostLayout,
+  Atlas.IDE.Welcome.Core.HostLayout,
   Atlas.IDE.Welcome.Page.Hosting.Texts,
-  Atlas.IDE.Welcome.Page.Settings,
+  Atlas.IDE.Welcome.Shell.Settings,
   Atlas.IDE.Welcome.Shell.Texts,
   Atlas.IDE.Welcome.Page.Hosting.Header,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Welcome.Page.Hosting.Window;
+  Atlas.IDE.Welcome.Page.Hosting.Window,
+  Atlas.IDE.Welcome.Core.IdePlugins,
+  Atlas.IDE.Welcome.Foundation.Ids,
+  Atlas.IDE.Welcome.Shell.PageAccess;
 
 type
 {$SCOPEDENUMS ON}
@@ -229,7 +230,7 @@ end;
 
 function BoardId: string;
 begin
-  Result := TAtlasWelcomeIds.PluginId(TAtlasWelcomeIds.cBoard);
+  Result := TAtlasWelcomePlugins.PluginId(TAtlasWelcomeIds.cBoard);
 end;
 
 function CaptionOf(const APluginId: string): string;
@@ -237,7 +238,7 @@ var
   mId: string;
   mSection: TAtlasWelcomeSection;
 begin
-  mId := TAtlasWelcomeIds.SectionOf(APluginId);
+  mId := TAtlasWelcomePlugins.SectionOf(APluginId);
   if SameText(mId, TAtlasWelcomeIds.cHeader) then
   begin
     Result := TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeHeaderTitle);
@@ -261,7 +262,7 @@ var
   mClient: TAtlasWelcomeFrame;
   mBoard: TAtlasWelcomeBoardFrame;
 begin
-  mClient := TAtlasIdeWelcomePage.Client(TAtlasWelcomeIds.PluginId(AId));
+  mClient := TAtlasIdeWelcomePage.Client(TAtlasWelcomePlugins.PluginId(AId));
   if mClient <> nil then
   begin
     mClient.UpdateContent;
@@ -518,7 +519,6 @@ end;
 procedure TAtlasIdeWelcome.Announce(const AIds: TArray<string>);
 var
   mItems: TArray<TAtlasWhatsNewItem>;
-  mItem: TAtlasWhatsNewItem;
   mSection: TAtlasWelcomeSection;
   mId: string;
 begin
@@ -533,12 +533,7 @@ begin
     begin
       Continue;
     end;
-    mItem := Default(TAtlasWhatsNewItem);
-    mItem.Title := TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.WelcomeArrangeNewSection, [mSection.Title]);
-    mItem.Text := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeArrangeNewSectionText);
-    mItem.Setting := TAtlasWelcomeCustomizing.SettingOf(mId);
-    mItem.Command := TAtlasIdeWelcomeLayouts.cCommandId;
-    mItems := mItems + [mItem];
+    mItems := mItems + [TAtlasIdeWelcomeLayouts.NewsItemOf(mSection)];
   end;
   FAreas.AnnounceNews(mItems);
 end;
@@ -602,7 +597,7 @@ var
   mBoard: TAtlasWelcomeBoardFrame;
   mView: TAtlasWelcomeSectionFrame;
 begin
-  mId := TAtlasWelcomeIds.SectionOf(APluginId);
+  mId := TAtlasWelcomePlugins.SectionOf(APluginId);
   if SameText(mId, TAtlasWelcomeIds.cHeader) then
   begin
     mHeader := TAtlasWelcomeHeaderFrame.Create(AOwner);
@@ -683,7 +678,7 @@ begin
   // Nach einem Update steht „Neu in Atlas“ oben in der ersten Spalte (#756); beim Anpassen der echte Platz.
   if FAreas.NewsOnTop and not FLayouts.Editing then
   begin
-    mLayout := mLayout.MovedToTop(TAtlasWelcomeIds.cNews);
+    mLayout := TAtlasPageRules.Layouts.MovedToTop(mLayout, TAtlasWelcomeIds.cNews);
   end;
   ABoard.Header.Visible := TAtlasWelcomeSettings.Current.WelcomePageHeader;
   FHeaders.Fill(ABoard.Header);

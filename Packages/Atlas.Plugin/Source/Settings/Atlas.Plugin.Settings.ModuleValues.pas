@@ -1,7 +1,7 @@
 ﻿/// <summary>Werte der Einstellungen, die einem Modul gehören: nach Namen mitgetragen, ohne ihre Bedeutung zu kennen.
 /// </summary>
 /// <remarks>
-/// Einstellungen eines Moduls stehen als Felder nur in dessen eigener Unit (z. B. Atlas.IDE.Welcome.Page.Settings).
+/// Einstellungen eines Moduls stehen als Felder nur in dessen eigener Unit (z. B. Atlas.IDE.Welcome.Shell.Settings).
 /// TAtlasPluginSettings trägt sie hier nach Registry-Namen mit, damit Speichern, Stände, Export, Schnellschalter und
 /// der Abgleich zweier IDEs sie wie alle anderen behandeln, auch solange das Modul fehlt.
 /// Welche Namen das sind, ergibt sich aus dem Katalog: alle Plugin-Einstellungen, die kein Bereich von

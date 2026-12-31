@@ -34,17 +34,15 @@ uses
   System.Classes,
   Vcl.Controls,
   Vcl.Forms,
-  Atlas.IDE.Welcome.Page.Sections,
-  Atlas.IDE.Welcome.Page.Layout,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Welcome.Page.Hosting.Texts,
   Atlas.IDE.Welcome.Page.Hosting.Frame,
   Atlas.IDE.Welcome.Page.Hosting.Board,
-  Atlas.IDE.Welcome.Page.WhatsNew,
   Atlas.IDE.Welcome.Page.Hosting.WhatsNew,
   Atlas.IDE.Welcome.Page.Hosting.TestSupport,
-  Atlas.IDE.Welcome.Page.Contract.Sources;
-
+  Atlas.IDE.Welcome.Page.Contract.Sources,
+  Atlas.IDE.Welcome.Foundation.Ids,
+  Atlas.IDE.Welcome.Page.Contract;
 
 type
   /// <summary>Quelle der Karte für die Tests; merkt sich die Aufrufe.</summary>

@@ -32,10 +32,10 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   ToolsAPI,
-  Atlas.IDE.Welcome.Page.Sections,
-  Atlas.IDE.Welcome.Page.Unsaved,
   Atlas.Plugin.Notifications.MessageSink,
-  Atlas.IDE.Welcome.Page.Contract.Sources;
+  Atlas.IDE.Welcome.Page.Contract.Sources,
+  Atlas.IDE.Welcome.Page.Contract,
+  Atlas.IDE.Welcome.Page.Contract.Unsaved;
 
 type
   TAtlasIdeUnsaved = class(TInterfacedObject, IAtlasUnsavedSource)
@@ -139,9 +139,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Results.Model,
   Atlas.VersionControl.Repository.Contract,
-  Atlas.IDE.Welcome.Page.Search,
-  Atlas.IDE.Welcome.Page.Projects,
-  Atlas.IDE.Welcome.Page.Settings,
+  Atlas.IDE.Welcome.Shell.Settings,
   Atlas.IDE.Welcome.Shell.Texts,
   Atlas.IDE.Welcome.Page.Hosting.Frame,
   Atlas.IDE.Welcome.Page.Hosting.Push,
@@ -151,7 +149,9 @@ uses
   Atlas.IDE.Welcome.Shell.Search,
   Atlas.IDE.Base.Core.Projects.Summaries,
   Atlas.IDE.Welcome.Page.Hosting.Unsaved,
-  Atlas.Text.Files;
+  Atlas.Text.Files,
+  Atlas.IDE.Welcome.Foundation.Ids,
+  Atlas.IDE.Welcome.Shell.PageAccess;
 
 { TAtlasIdeUnsaved.TIdeNotifier }
 
@@ -162,7 +162,7 @@ var
   mName: string;
 begin
   mOwner := FOwner;
-  if (mOwner = nil) or (NotifyCode <> ofnFileClosing) or not TAtlasWelcomeSearch.IsProjectFile(FileName) then
+  if (mOwner = nil) or (NotifyCode <> ofnFileClosing) or not TAtlasPageRules.Hits.IsProjectFile(FileName) then
   begin
     Exit;
   end;
@@ -215,7 +215,7 @@ begin
   end;
   mSettings := TAtlasWelcomeSettings.Current;
   // Mit hideWhenClean kann der Bereich erscheinen oder verschwinden: dann neu einrichten.
-  if TAtlasUnsavedSession.Reorder(mSettings.WelcomePageUnsaved, mSettings.WelcomePageUnsavedHideWhenClean,
+  if TAtlasPageRules.Unsaved.Reorder(mSettings.WelcomePageUnsaved, mSettings.WelcomePageUnsavedHideWhenClean,
     FVisible, CurrentView.Clean) then
   begin
     TAtlasWelcomeSections.Default.Changed;
@@ -250,7 +250,7 @@ begin
   end;
   mRoot := TAtlasIdeProjectSummaries.Folder;
   // Dieselbe Liste wie der Bereich „Projekte“ (#592).
-  mEntries := TAtlasWelcomeProjects.Entries(mRecent,
+  mEntries := TAtlasPageRules.Cards.ProjectEntries(mRecent,
     function(const AProject: string; out ASummary: TAtlasProjectSummary): Boolean
     begin
       Result := TAtlasProjectSummaries.Load(mRoot, AProject, ASummary);
@@ -268,7 +268,7 @@ begin
     end
     else if mEntry.HasSummary then
     begin
-      TAtlasWelcomeUnsaved.Read(mEntry.Summary, mItem.State);
+      TAtlasPageRules.Unsaved.Read(mEntry.Summary, mItem.State);
     end;
     mItem.Querying := Querying(mKey);
     Result := Result + [mItem];
@@ -277,7 +277,7 @@ end;
 
 function TAtlasIdeUnsaved.CurrentView: TAtlasUnsavedView;
 begin
-  Result := TAtlasWelcomeUnsaved.View(Projects, NowUtc, Options);
+  Result := TAtlasPageRules.Unsaved.View(Projects, NowUtc, Options);
 end;
 
 function TAtlasIdeUnsaved.IsVisible: Boolean;
@@ -322,7 +322,7 @@ begin
   for mItem in Projects do
   begin
     mKnown := FFresh.TryGetValue(TAtlasProjectSummaries.NormalizedPath(mItem.Project), mLast);
-    if TAtlasUnsavedSession.Due(AForce, mKnown, mLast, mNow_) then
+    if TAtlasPageRules.Unsaved.Due(AForce, mKnown, mLast, mNow_) then
     begin
       Query(mItem.Project);
     end;
@@ -336,7 +336,7 @@ var
 begin
   // Eine Abfrage, die nicht binnen QueryLimitMs zurückkam, gilt als beendet.
   mKnown := FQuerying.TryGetValue(AKey, mStarted);
-  Result := TAtlasUnsavedSession.Running(mKnown, mStarted, GetTickCount64);
+  Result := TAtlasPageRules.Unsaved.Running(mKnown, mStarted, GetTickCount64);
   if not Result then
   begin
     FQuerying.Remove(AKey);
@@ -401,7 +401,7 @@ end;
 
 class function TAtlasIdeUnsaved.KindText(AKind: Integer): string;
 begin
-  case TAtlasUnsavedSession.ChangeText(TAtlasVcsChangeKind(AKind)) of
+  case TAtlasPageRules.Unsaved.ChangeText(TAtlasVcsChangeKind(AKind)) of
     TAtlasUnsavedChangeText.Added:
       Result := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeUnsavedKindAdded);
     TAtlasUnsavedChangeText.Untracked:
@@ -484,7 +484,7 @@ begin
   Result := TAtlasUnsavedQuery.Create(ADir, AStamp, AFileTime,
     function: Boolean
     begin
-      Result := TAtlasUnsavedSession.TimedOut(AStarted, GetTickCount64);
+      Result := TAtlasPageRules.Unsaved.TimedOut(AStarted, GetTickCount64);
     end);
   Result.WorkingCopies := AWorkingCopies;
 end;
@@ -504,10 +504,10 @@ begin
     begin
       if not ALive.TryGetValue(AKey, mOld) then
       begin
-        TAtlasWelcomeUnsaved.Read(ASummary, mOld);
+        TAtlasPageRules.Unsaved.Read(ASummary, mOld);
       end;
-      mMerged := TAtlasWelcomeUnsaved.Merge(mOld, AState, AStamp);
-      TAtlasWelcomeUnsaved.Write(ASummary, mMerged);
+      mMerged := TAtlasPageRules.Unsaved.Merge(mOld, AState, AStamp);
+      TAtlasPageRules.Unsaved.Write(ASummary, mMerged);
     end);
   Result := mMerged;
 end;
@@ -542,7 +542,7 @@ begin
   if not TAtlasIdeVcs.Run(
     procedure
     begin
-      mOk := TAtlasWelcomeUnsaved.Probe(TAtlasIdeVcs.ForFolder(mDir, TAtlasWelcomeUnsaved.cCallTimeoutMs), mQuery,
+      mOk := TAtlasPageRules.Unsaved.Probe(TAtlasIdeVcs.ForFolder(mDir, cAtlasUnsavedCallTimeoutMs), mQuery,
         mState);
     end,
     procedure
@@ -622,7 +622,7 @@ begin
     begin
       if Supports(TAtlasIdeVcs.ForFolder(mDir, cActionTimeoutMs), IAtlasVcsLocalWork, Local) then
       begin
-        mOutcome := TAtlasWelcomeUnsaved.PushPlans(Local, mRow.Item, mPlans);
+        mOutcome := TAtlasPageRules.Unsaved.PushPlans(Local, mRow.Item, mPlans);
       end;
     end,
     procedure
@@ -702,7 +702,7 @@ begin
   begin
     Exit;
   end;
-  for mChange in TAtlasWelcomeUnsaved.ChangesBelow(mChanges, ADir) do
+  for mChange in TAtlasPageRules.Unsaved.ChangesBelow(mChanges, ADir) do
   begin
     if (mChange.Kind = TAtlasVcsChangeKind.Conflicted) = AConflicts then
     begin
@@ -806,7 +806,7 @@ var
   mPlan: TAtlasUnsavedPush;
 begin
   Result := nil;
-  if Supports(TAtlasIdeVcs.ForFolder(ADir, TAtlasWelcomeUnsaved.cPushTimeoutMs), IAtlasVcsLocalWork, mLocal) then
+  if Supports(TAtlasIdeVcs.ForFolder(ADir, cAtlasUnsavedPushTimeoutMs), IAtlasVcsLocalWork, mLocal) then
   begin
     for mPlan in APlans do
     begin
@@ -821,7 +821,7 @@ function PushReport(const AName: string; const APlans: TArray<TAtlasUnsavedPush>
 var
   mOutcome: TAtlasVcsOutcome;
 begin
-  mOutcome := TAtlasUnsavedSession.OutcomeAt(AOutcomes, AIndex);
+  mOutcome := TAtlasPageRules.Unsaved.OutcomeAt(AOutcomes, AIndex);
   if mOutcome = TAtlasVcsOutcome.Ok then
   begin
     Result := TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.WelcomeUnsavedPushDone, [AName,
@@ -892,19 +892,19 @@ begin
     begin
       Key := TAtlasProjectSummaries.NormalizedPath(mRow.Project);
       // Bis Mitternacht Ortszeit.
-      UntilUtc := TTimeZone.Local.ToUniversalTime(TAtlasWelcomeUnsaved.Tomorrow(Now));
+      UntilUtc := TTimeZone.Local.ToUniversalTime(TAtlasPageRules.Unsaved.Tomorrow(Now));
       TAtlasProjectSummaries.Update(TAtlasIdeProjectSummaries.Folder, mRow.Project,
         procedure(var ASummary: TAtlasProjectSummary)
         var
           Stored: TAtlasUnsavedState;
         begin
-          TAtlasWelcomeUnsaved.Read(ASummary, Stored);
-          TAtlasWelcomeUnsaved.Ignore(Stored, mRow.Item.Kind, UntilUtc);
-          TAtlasWelcomeUnsaved.Write(ASummary, Stored);
+          TAtlasPageRules.Unsaved.Read(ASummary, Stored);
+          TAtlasPageRules.Unsaved.Ignore(Stored, mRow.Item.Kind, UntilUtc);
+          TAtlasPageRules.Unsaved.Write(ASummary, Stored);
         end);
       if FLive.TryGetValue(Key, State) then
       begin
-        TAtlasWelcomeUnsaved.Ignore(State, mRow.Item.Kind, UntilUtc);
+        TAtlasPageRules.Unsaved.Ignore(State, mRow.Item.Kind, UntilUtc);
         FLive.AddOrSetValue(Key, State);
       end;
       Changed;

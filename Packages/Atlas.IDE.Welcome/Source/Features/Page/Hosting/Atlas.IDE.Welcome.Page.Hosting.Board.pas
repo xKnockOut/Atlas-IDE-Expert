@@ -184,7 +184,6 @@ begin
   FMenus.BarMenu.Popup(AWhere.X, AWhere.Y);
 end;
 
-
 constructor TAtlasWelcomeBoardFrame.Create(AOwner: TComponent);
 begin
   inherited Create(AOwner);

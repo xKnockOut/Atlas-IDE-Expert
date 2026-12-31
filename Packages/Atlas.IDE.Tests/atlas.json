@@ -104,7 +104,6 @@
         "Atlas.IDE.Tests.Shell.* -> Atlas.IDE.Tests.*",
         "Atlas.IDE.Tracker.Shell.* -> Atlas.IDE.Tracker.*",
         "Atlas.IDE.VersionControl.Shell.* -> Atlas.IDE.VersionControl.*",
-        "Atlas.IDE.Welcome.Shell.* -> Atlas.IDE.Welcome.*",
         "Shell.* -> Editing.*",
         "Shell.* -> Lsp.*",
         "Shell.* -> Mcp.*",

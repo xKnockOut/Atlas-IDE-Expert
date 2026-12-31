@@ -10,7 +10,6 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.Projects.Contract.Summary,
-  Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.Welcome.Page.Contract;
 
 const
@@ -58,8 +57,6 @@ type
     /// <summary>Hat die Marke ein Sprungziel?</summary>
     function Clickable: Boolean;
   end;
-
-  TAtlasQuickActions = set of TAtlasQuickAction;
 
   TAtlasWelcomeHit = record
     Group: TAtlasWelcomeSearchGroup;
@@ -120,27 +117,7 @@ type
     Note: string;
   end;
 
-  /// <summary>Ein Branch zum Pushen mit Ziel und Commits („Push …“).</summary>
-  TAtlasUnsavedPush = record
-    Branch: string;
-    Remote: string;
-    /// <summary>Ziel auf dem Remote, z. B. "refs/heads/main".</summary>
-    RemoteRef: string;
-    /// <summary>Als verfolgten Branch eintragen (Branch ohne Upstream).</summary>
-    SetUpstream: Boolean;
-    /// <summary>Neueste zuerst, höchstens TAtlasWelcomeUnsaved.cPushListMax.</summary>
-    Commits: TArray<TAtlasVcsCommit>;
-    /// <summary>Es gibt mehr Commits als aufgeführt.</summary>
-    More: Boolean;
-    /// <summary>Ziel als Text, z. B. "origin/main".</summary>
-    function Target: string;
-  end;
-
 implementation
-
-const
-  /// <summary>Präfix eines Zweigs im Ziel eines Push.</summary>
-  cHeadsPrefix = 'refs/heads/';
 
 { TAtlasProjectPill }
 
@@ -172,20 +149,6 @@ begin
   Result.Target := ATarget;
   Result.Line := -1;
   Result.Character := -1;
-end;
-
-{ TAtlasUnsavedPush }
-
-function TAtlasUnsavedPush.Target: string;
-var
-  mName: string;
-begin
-  mName := RemoteRef;
-  if Copy(mName, 1, Length(cHeadsPrefix)) = cHeadsPrefix then
-  begin
-    mName := Copy(mName, Length(cHeadsPrefix) + 1, MaxInt);
-  end;
-  Result := Remote + '/' + mName;
 end;
 
 end.

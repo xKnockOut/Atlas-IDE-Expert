@@ -53,7 +53,7 @@ uses
   Atlas.IDE.VersionControl.Branching.Hosting.Settings,
   Atlas.IDE.VersionControl.Conflicts.Hosting.Settings,
   Atlas.IDE.VersionControl.Shell.Settings,
-  Atlas.IDE.Welcome.Page.Settings;
+  Atlas.IDE.Welcome.Shell.Settings;
 
 { TAllModuleRules }
 

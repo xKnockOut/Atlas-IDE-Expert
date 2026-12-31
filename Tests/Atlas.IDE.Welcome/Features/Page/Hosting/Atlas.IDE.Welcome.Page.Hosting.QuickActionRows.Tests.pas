@@ -38,7 +38,7 @@ implementation
 
 uses
   System.Types,
-  Atlas.IDE.Welcome.Page.QuickActions;
+  Atlas.IDE.Welcome.Page.Contract;
 
 function Button(AAction: TAtlasQuickAction): TAtlasQuickActionButton;
 begin

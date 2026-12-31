@@ -6,9 +6,9 @@ interface
 
 uses
   System.Classes,
-  Atlas.IDE.Welcome.Page.Sections,
   Atlas.IDE.Welcome.Page.Hosting.Frame,
-  Atlas.Plugin.Registration.Contract;
+  Atlas.Plugin.Registration.Contract,
+  Atlas.IDE.Welcome.Page.Contract;
 
 type
   /// <summary>Bereich ohne Inhalt, der seine Aktualisierungen zählt.</summary>

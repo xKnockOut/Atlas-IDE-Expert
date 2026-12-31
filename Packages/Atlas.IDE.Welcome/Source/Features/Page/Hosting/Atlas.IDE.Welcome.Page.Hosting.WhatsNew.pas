@@ -33,8 +33,6 @@ uses
   Atlas.IDE.Welcome.Page.Contract;
 
 type
-  TAtlasWhatsNewSwitch = Atlas.IDE.Welcome.Page.Contract.Sources.TAtlasWhatsNewSwitch;
-
   /// <summary>Kontextmenü mit „Neuigkeiten dieser Version zeigen“ und „Alle Versionen“.</summary>
   TAtlasWhatsNewMenu = class(TPopupMenu)
   private

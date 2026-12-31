@@ -14,7 +14,6 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   Atlas.IDE.Welcome.Page.Contract,
-  Atlas.IDE.Welcome.Shell.Continue.Editor,
   Atlas.IDE.Welcome.Page.Contract.Sources;
 
 type

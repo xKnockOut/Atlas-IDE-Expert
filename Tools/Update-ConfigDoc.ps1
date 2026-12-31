@@ -995,7 +995,7 @@ foreach ($AreaFile in Get-ChildItem -Path $PluginFolder -Filter 'Atlas.Plugin.Se
         }
     }
 }
-# Was nur ein Modul liest, steht genauso in dessen Unit (z. B. Atlas.IDE.Welcome.Page.Settings); TAtlasPluginSettings
+# Was nur ein Modul liest, steht genauso in dessen Unit (z. B. Atlas.IDE.Welcome.Shell.Settings); TAtlasPluginSettings
 # trägt die Werte nach Namen mit (Atlas.Plugin.Settings.ModuleValues).
 $ModuleFolders = @(Get-ChildItem -Path (Join-Path $Root 'Packages') -Directory -Filter 'Atlas.IDE.*' |
     ForEach-Object { Join-Path $_.FullName 'Source' } | Where-Object { Test-Path $_ })

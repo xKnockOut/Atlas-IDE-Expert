@@ -21,7 +21,7 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.Settings.Values,
-  Atlas.IDE.Welcome.Page.Contract;
+  Atlas.IDE.Welcome.Foundation.Registry;
 
 type
   TAtlasIdeWelcomeIdeLayout = class
@@ -66,15 +66,16 @@ uses
   System.IOUtils,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Files.DataFile,
-  Atlas.IDE.Welcome.Page.HostLayout,
-  Atlas.IDE.Welcome.Page.Sections,
-  Atlas.IDE.Welcome.Page.Settings,
+  Atlas.IDE.Welcome.Core.HostLayout,
+  Atlas.IDE.Welcome.Shell.Settings,
   Atlas.IDE.Welcome.Shell.Texts,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Welcome.Page.Hosting.IdePage,
-  Atlas.IDE.Welcome.Page.Backup,
   ToolsAPI,
-  Atlas.Text.AppData;
+  Atlas.Text.AppData,
+  Atlas.IDE.Welcome.Core.IdePlugins,
+  Atlas.IDE.Welcome.Foundation.Ids,
+  Atlas.IDE.Welcome.Core.RegistryBackup;
 
 function AtlasFolder: string;
 begin
@@ -100,7 +101,7 @@ end;
 
 function BoardId: string;
 begin
-  Result := TAtlasWelcomeIds.PluginId(TAtlasWelcomeIds.cBoard);
+  Result := TAtlasWelcomePlugins.PluginId(TAtlasWelcomeIds.cBoard);
 end;
 
 { TAtlasIdeWelcomeIdeLayout }

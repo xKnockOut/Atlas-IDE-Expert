@@ -17,9 +17,8 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Welcome.Page.Sections,
-  Atlas.IDE.Welcome.Page.Trends,
-  Atlas.IDE.Welcome.Page.Contract.Sources;
+  Atlas.IDE.Welcome.Page.Contract.Sources,
+  Atlas.IDE.Welcome.Page.Contract;
 
 type
   TAtlasIdeTrends = class(TInterfacedObject, IAtlasTrendsSource)
@@ -53,11 +52,13 @@ implementation
 
 uses
   System.Classes,
-  Atlas.IDE.Welcome.Page.Projects,
   Atlas.IDE.Welcome.Page.Hosting.Frame,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Welcome.Page.Hosting.Trends,
-  Atlas.IDE.Welcome.Page.Settings;
+  Atlas.IDE.Welcome.Shell.Settings,
+  Atlas.IDE.Welcome.Foundation.Ids,
+  Atlas.IDE.Welcome.Page.Contract.PageRules,
+  Atlas.IDE.Welcome.Shell.PageAccess;
 
 { TAtlasIdeTrends }
 
@@ -158,13 +159,13 @@ begin
   begin
     mPaths := mPaths + [mEntries[mIndex].Project];
   end;
-  mChosen := TAtlasWelcomeTrends.Choose(mPaths, FProjects.Selected);
+  mChosen := TAtlasPageRules.Trends.Choose(mPaths, FProjects.Selected);
   for mIndex := 0 to High(mEntries) do
   begin
     if mEntries[mIndex].Project = mChosen then
     begin
-      mSeries := TAtlasWelcomeTrends.ParseSeries(TAtlasWelcomeSettings.Current.WelcomePageTrendsSeries);
-      Exit(TAtlasWelcomeTrends.View(mEntries[mIndex].Summary, mSeries,
+      mSeries := TAtlasPageRules.Trends.ParseSeries(TAtlasWelcomeSettings.Current.WelcomePageTrendsSeries);
+      Exit(TAtlasPageRules.Trends.View(mEntries[mIndex].Summary, mSeries,
         TAtlasSettings.Current.WelcomePageTrendsPoints));
     end;
   end;

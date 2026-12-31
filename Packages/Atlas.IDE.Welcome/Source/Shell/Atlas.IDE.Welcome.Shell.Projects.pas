@@ -25,13 +25,12 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.Projects.Summary,
-  Atlas.IDE.Welcome.Page.Sections,
-  Atlas.IDE.Welcome.Page.Projects,
   Atlas.IDE.Base.Core.Projects.Summaries,
   Atlas.Plugin.Notifications.MessageSink,
   Atlas.IDE.Welcome.Page.Contract.Sources,
   Atlas.IDE.Base.Foundation.Projects,
-  Atlas.Plugin.Registration.Contract;
+  Atlas.Plugin.Registration.Contract,
+  Atlas.IDE.Welcome.Page.Contract;
 
 type
   TAtlasIdeProjects = class(TInterfacedObject, IAtlasProjectsSource, IAtlasProjectSummaryListener)
@@ -112,14 +111,16 @@ uses
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Base.Core.Modules.Registry,
-  Atlas.IDE.Welcome.Page.Settings,
+  Atlas.IDE.Welcome.Shell.Settings,
   Atlas.IDE.Welcome.Shell.Texts,
   Atlas.IDE.Welcome.Page.Hosting.Frame,
   Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Results.Commands,
   Atlas.IDE.Base.Core.VersionControl,
   Atlas.IDE.Welcome.Shell.Search,
-  Atlas.IDE.Welcome.Page.Hosting.Projects;
+  Atlas.IDE.Welcome.Page.Hosting.Projects,
+  Atlas.IDE.Welcome.Foundation.Ids,
+  Atlas.IDE.Welcome.Shell.PageAccess;
 
 { TAtlasIdeProjects }
 
@@ -262,7 +263,7 @@ begin
       TAtlasGuard.Report(TAtlasFeature.WelcomePage, E);
   end;
   mRoot := TAtlasIdeProjectSummaries.Folder;
-  Result := TAtlasWelcomeProjects.Entries(mRecent,
+  Result := TAtlasPageRules.Cards.ProjectEntries(mRecent,
     function(const AProject: string; out ASummary: TAtlasProjectSummary): Boolean
     begin
       Result := TAtlasProjectSummaries.Load(mRoot, AProject, ASummary);

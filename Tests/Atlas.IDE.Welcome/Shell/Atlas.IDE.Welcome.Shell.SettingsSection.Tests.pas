@@ -63,14 +63,15 @@ uses
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Projects.Summary,
-  Atlas.IDE.Welcome.Page.QuickActions,
-  Atlas.IDE.Welcome.Page.Layouts,
   Atlas.IDE.Base.Settings.Hosting.Page,
   Atlas.IDE.Base.Settings.Hosting.Page.TestSupport,
   Atlas.IDE.Welcome.Shell.SettingsSection.Layouts,
   Atlas.IDE.Welcome.Shell.Texts,
-  Atlas.IDE.Welcome.Page.Settings,
-  Atlas.Plugin.Settings.TestSupport;
+  Atlas.IDE.Welcome.Shell.Settings,
+  Atlas.Plugin.Settings.TestSupport,
+  Atlas.IDE.Welcome.Page.Contract,
+  Atlas.IDE.Welcome.Page.Contract.Layouts,
+  Atlas.IDE.Welcome.Shell.LayoutSettings;
 
 type
   /// <summary>Anbieter der Tests: liefert den vorbereiteten Abschnitt.</summary>

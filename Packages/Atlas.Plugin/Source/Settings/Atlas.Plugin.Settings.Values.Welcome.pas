@@ -3,7 +3,7 @@
 /// Einstellungen des IDE-Plugins, Bereich Willkommensseite (welcomePage.*) (#227):
 /// Felder, Vorgaben, Grenzen, Lesen und Schreiben. TAtlasPluginSettings (Atlas.Plugin.Settings.StoreIo)
 /// fasst die Bereiche zusammen und reicht die Felder als Eigenschaften durch. Hier steht nur, was auch Base oder ein
-/// anderes Modul liest; was nur die Willkommensseite angeht, steht in Atlas.IDE.Welcome.Page.Settings.
+/// anderes Modul liest; was nur die Willkommensseite angeht, steht in Atlas.IDE.Welcome.Shell.Settings.
 /// </remarks>
 unit Atlas.Plugin.Settings.Values.Welcome;
 
