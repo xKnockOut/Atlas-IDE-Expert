@@ -1,7 +1,7 @@
 ﻿/// <summary>Debug-Notiz des Halts (#582) ohne Werte: Überschriften, Daten und Dateiname.</summary>
 /// <remarks>
 /// Nutzen „Debug-Zustand festhalten“ (Atlas.IDE.Debugger.Debug.Hosting.Note), das die Werte des Halts selbst nachlädt,
-/// und der Bericht für andere Module (Atlas.IDE.Debugger.Debug.Hosting.ReportAdapter).</remarks>
+/// und der Bericht für andere Module (Atlas.IDE.Debugger.Debug.Adapters.ReportSource).</remarks>
 unit Atlas.IDE.Debugger.Debug.Hosting.Report;
 
 interface

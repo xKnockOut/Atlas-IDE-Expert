@@ -1257,6 +1257,13 @@ Atlas.IDE.Debugger.Debug.Internals.BreakpointCheck.Tests
 Atlas.IDE.Debugger.Debug.Internals.MethodBreakpoints.Tests
 Atlas.IDE.Debugger.Debug.Internals.RunTo.Tests
 Atlas.IDE.Debugger.Debug.Internals.AssistantControl.Tests
+Atlas.IDE.Debugger.Debug.Internals.AssistantTexts.Tests
+Atlas.IDE.Debugger.Debug.Adapters.AssistantControl.Tests
+Atlas.IDE.Debugger.Debug.Adapters.StopSource.Tests
+Atlas.IDE.Debugger.Debug.Adapters.ReportSource.Tests
+Atlas.IDE.Debugger.Debug.Adapters.ValueSource.Tests
+Atlas.IDE.Debugger.Debug.Adapters.ValueDetails.Tests
+Atlas.IDE.Debugger.Debug.Adapters.KnownErrorsView.Tests
 Atlas.IDE.Debugger.Debug.Internals.BreakpointAnchors.Tests
 Atlas.IDE.Debugger.Debug.Internals.BreakpointRules.Tests
 Atlas.IDE.Debugger.Debug.Internals.RoutinePattern.Tests
