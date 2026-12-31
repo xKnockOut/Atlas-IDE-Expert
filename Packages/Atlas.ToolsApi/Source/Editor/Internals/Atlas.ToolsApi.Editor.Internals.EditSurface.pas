@@ -5,9 +5,9 @@
 /// IOTAEditBuffer): Text, Cursor und Markierung lesen und setzen, Ersetzungen mit
 /// einem Schreiber (ein Rückgängig-Schritt) schreiben, Rückgängig und
 /// Wiederholen des Puffers. Zeichen werden mit der Tabulatorweite des Puffers
-/// in Spalten der IDE umgerechnet. Erzeugt nur die Kompositionswurzel (TAtlasIdeEditSurfaces.Factory); die
-/// Features fragen TAtlasIdeEditSurfaces.Wrap. Nur im Hauptthread.</remarks>
-unit Atlas.IDE.Base.Adapters.EditSurface;
+/// in Spalten der IDE umgerechnet. Erzeugt nur TAtlasIdeEditSurfaces.Wrap (Atlas.ToolsApi.Editor.Surfaces); dort
+/// fragen die Features. Nur im Hauptthread.</remarks>
+unit Atlas.ToolsApi.Editor.Internals.EditSurface;
 
 interface
 

@@ -31,13 +31,12 @@ type
     OpenUrl: TProc<string>;
     /// <summary>Ergebnis zeigen; nil = eingebautes Fenster.</summary>
     Show: TProc<TAtlasHangOutcome>;
+    /// <summary>True: sofort im aufrufenden Thread auswerten statt im Hintergrund (für Tests).</summary>
+    [TestSeam]
+    Synchronous: Boolean;
   end;
 
   TAtlasHangEvaluation = class
-  public class var
-    /// <summary>True: Start wertet sofort im aufrufenden Thread aus statt im Hintergrund (für Tests).</summary>
-    [TestSeam]
-    Synchronous: Boolean;
   private
     FSetup: TAtlasHangSetup;
     FBusyChanged: TProc<Boolean>;
@@ -156,7 +155,7 @@ begin
     Exit;
   end;
   SetBusy(True);
-  if Synchronous then
+  if FSetup.Synchronous then
   begin
     Deliver(AWork());
     Exit;

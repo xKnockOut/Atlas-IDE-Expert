@@ -197,7 +197,7 @@ end;
 
 procedure TIdeDockWindowTests.TearDown;
 begin
-  TAtlasIdeDockWindow.OnFrameCreated := nil;
+  TAtlasIdeDockWindow.WatchFrames(nil);
   // Gibt eine lebende Form mit frei (wie die Freigabe in der IDE).
   FreeAndNil(FHost);
   FreeAndNil(FOther);
@@ -276,12 +276,12 @@ var
   mForm: TForm;
   mFrame: TCustomFrame;
 begin
-  TAtlasIdeDockWindow.OnFrameCreated :=
+  TAtlasIdeDockWindow.WatchFrames(
     procedure(AIdentifier: string; AFrame: TCustomFrame)
     begin
       FSeenId := AIdentifier;
       FSeenFrame := AFrame;
-    end;
+    end);
   mFrame := Deliver(mForm);
   Assert.AreEqual(cIdentifier, FSeenId);
   Assert.AreSame(mFrame, FSeenFrame);

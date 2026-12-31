@@ -14,10 +14,6 @@ type
   [TestFixture]
   TAtlasHangEvaluationTests = class
   public
-    [Setup]
-    procedure Setup;
-    [TearDown]
-    procedure TearDown;
     [Test]
     procedure StartShowsTheOutcomeAndReportsBusy;
     [Test]
@@ -62,6 +58,8 @@ type
   public
     Shown: TArray<TAtlasHangOutcome>;
     Busy: TArray<Boolean>;
+    /// <summary>Im Hintergrund auswerten statt sofort.</summary>
+    InBackground: Boolean;
     function Setup(const AKnownFile: string): TAtlasHangSetup;
     function BusyChanged: TProc<Boolean>;
   end;
@@ -71,6 +69,7 @@ begin
   Result := Default(TAtlasHangSetup);
   Result.Enabled := True;
   Result.KnownFile := AKnownFile;
+  Result.Synchronous := not InBackground;
   Result.Show :=
     procedure(AOutcome: TAtlasHangOutcome)
     begin
@@ -95,16 +94,6 @@ begin
 end;
 
 { TAtlasHangEvaluationTests }
-
-procedure TAtlasHangEvaluationTests.Setup;
-begin
-  TAtlasHangEvaluation.Synchronous := True;
-end;
-
-procedure TAtlasHangEvaluationTests.TearDown;
-begin
-  TAtlasHangEvaluation.Synchronous := False;
-end;
 
 procedure TAtlasHangEvaluationTests.StartShowsTheOutcomeAndReportsBusy;
 var
@@ -206,8 +195,8 @@ var
   mEvaluation: TAtlasHangEvaluation;
   mDeadline: TAtlasDeadline;
 begin
-  TAtlasHangEvaluation.Synchronous := False;
   mLog := TEvaluationLog.Create;
+  mLog.InBackground := True;
   try
     mEvaluation := TAtlasHangEvaluation.Create(mLog.Setup(''), mLog.BusyChanged());
     try
@@ -235,8 +224,8 @@ var
   mLog: TEvaluationLog;
   mEvaluation: TAtlasHangEvaluation;
 begin
-  TAtlasHangEvaluation.Synchronous := False;
   mLog := TEvaluationLog.Create;
+  mLog.InBackground := True;
   try
     mEvaluation := TAtlasHangEvaluation.Create(mLog.Setup(''), mLog.BusyChanged());
     Assert.IsTrue(mEvaluation.Start(SampleFiles));
@@ -335,9 +324,9 @@ var
   mDeadline: TAtlasDeadline;
   mRunning: string;
 begin
-  TAtlasHangEvaluation.Synchronous := False;
   mRunning := TAtlasDiagnosticsStrings.Text(TAtlasDiagnosticsTextId.HangEvalRunning);
   mLog := TEvaluationLog.Create;
+  mLog.InBackground := True;
   mForm := TForm.CreateNew(nil);
   try
     mStatus := TLabel.Create(mForm);

@@ -33,16 +33,16 @@ type
   public
     /// <summary>Legt die Sperre für die Meldungen an.</summary>
     class constructor Create;
-    /// <summary>Vergisst OnToolMissing und gibt die Sperre frei.</summary>
+    /// <summary>Vergisst den Empfänger der Meldungen und gibt die Sperre frei.</summary>
     class destructor Destroy;
-    /// <summary>git bzw. svn fehlt: ruft OnToolMissing beim ersten Mal je Art, aus dem aufrufenden Thread;
+    /// <summary>git bzw. svn fehlt: ruft den Empfänger (Listen) beim ersten Mal je Art, aus dem aufrufenden Thread;
     /// True, wenn es diesmal gemeldet wurde.</summary>
     class function ToolMissing(AKind: TAtlasVcsKind): Boolean; static;
     /// <summary>Meldet fehlende Programme erneut (für Tests).</summary>
     [TestSeam]
     class procedure Reset; static;
-    /// <summary>Meldung „git bzw. svn fehlt“; ToolMissing ruft sie einmal je Art; nil = keine.</summary>
-    class property OnToolMissing: TProc<TAtlasVcsKind> read FOnToolMissing write FOnToolMissing;
+    /// <summary>AHandler bekommt ab jetzt die Meldung „git bzw. svn fehlt“, einmal je Art; nil = niemand.</summary>
+    class procedure Listen(const AHandler: TProc<TAtlasVcsKind>); static;
   end;
 
   TAtlasVersionControl = class
@@ -83,6 +83,16 @@ class destructor TAtlasVcsNotices.Destroy;
 begin
   FOnToolMissing := nil;
   FreeAndNil(FLock);
+end;
+
+class procedure TAtlasVcsNotices.Listen(const AHandler: TProc<TAtlasVcsKind>);
+begin
+  FLock.Enter;
+  try
+    FOnToolMissing := AHandler;
+  finally
+    FLock.Leave;
+  end;
 end;
 
 class function TAtlasVcsNotices.ToolMissing(AKind: TAtlasVcsKind): Boolean;

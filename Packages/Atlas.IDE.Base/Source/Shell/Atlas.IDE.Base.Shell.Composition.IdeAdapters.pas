@@ -1,7 +1,7 @@
 ﻿/// <summary>Adapter der IDE-Features von Base für die Kompositionswurzel.</summary>
-/// <remarks>Einstellungsspeicher in der Registry, aktiver Editor und offene Puffer, Sicht des Planers, Puffer der
-/// Editoransicht, Palette als Befehlsziel, Assistenten der Objektgalerie und Statuszeilen des Atlas-Felds. Nur
-/// diese Unit erzeugt sie; die Features bekommen sie über Fabriken an ihrer Wurzel, über TAtlasIdeHost oder als
+/// <remarks>Einstellungsspeicher in der Registry, aktiver Editor und offene Puffer, Sicht des Planers, Palette als
+/// Befehlsziel, Assistenten der Objektgalerie und Statuszeilen des Atlas-Felds. Nur diese Unit erzeugt sie; die
+/// Features bekommen sie über Fabriken an ihrer Wurzel, über TAtlasIdeHost oder als
 /// Parameter. Server und IDE für den Ablauf der Probleme erzeugt Atlas.IDE.Base.Shell.Composition.ProblemsAdapters;
 /// die Adapter der Editor-Funktionen Atlas.IDE.Editor.Shell.Composition.EditorAdapters, die der Einrichtung
 /// Atlas.IDE.Base.Shell.Composition.SetupAdapters.</remarks>
@@ -17,8 +17,8 @@ uses
   Atlas.Plugin.Status.Contract,
   Atlas.Plugin.Status.FieldFlow;
 
-/// <summary>Fabriken der IDE-Adapter einsetzen: Einstellungsspeicher in der Registry, Sicht des Planers, Puffer
-/// der Editoransicht, die Verträge von Base für die Editor-Funktionen (ProvideBaseContracts, #2929), die
+/// <summary>Fabriken der IDE-Adapter einsetzen: Einstellungsspeicher in der Registry, Sicht des Planers, die
+/// Verträge von Base für die Editor-Funktionen (ProvideBaseContracts, #2929), die
 /// Werkzeuge des Servers für Module (ProvideServerTools, #3932), die
 /// Dienste der Optionsseiten (ProvideSettingsServices, #3093), dazu F1 im Fenster „Atlas-Prüfung“
 /// (InstallProblemsHelp). Ab der Unit-Initialisierung, vor dem ersten Lesen der Einstellungen.</summary>
@@ -45,7 +45,6 @@ function GalleryStarted: Boolean;
 implementation
 
 uses
-  ToolsAPI,
   Atlas.Plugin.Settings.StoreIo,
   Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Base.Adapters.ActiveEditor,
@@ -53,16 +52,13 @@ uses
   Atlas.IDE.Base.Core.Generate.Gallery,
   Atlas.IDE.Base.Core.Generate.GalleryWizards,
   Atlas.IDE.Base.Adapters.RegistryStore,
-  Atlas.ToolsApi.Editor.Surfaces,
-  Atlas.IDE.Base.Adapters.EditSurface,
   Atlas.IDE.Base.Adapters.CommandRegistry,
   Atlas.IDE.Base.Adapters.StatusFieldSurface,
   Atlas.IDE.Base.Shell.Composition.ProblemsAdapters,
   Atlas.IDE.Base.Shell.Composition.BaseContracts,
   Atlas.IDE.Base.Shell.Composition.ServerTools,
   Atlas.IDE.Base.Shell.Composition.SettingsServices,
-  Atlas.IDE.Base.Shell.Composition.WorkspaceEdits,
-  Atlas.Plugin.Editor.Contract;
+  Atlas.IDE.Base.Shell.Composition.WorkspaceEdits;
 
 procedure InstallIdeAdapters;
 begin
@@ -72,11 +68,6 @@ begin
       Result := TAtlasRegistrySettingsStore.Create(AWrite);
     end;
   InstallWorkspaceEdits;
-  TAtlasIdeEditSurfaces.Factory :=
-    function(const AView: IOTAEditView): IAtlasEditSurface
-    begin
-      Result := TAtlasIdeEditSurface.Create(AView);
-    end;
   ProvideBaseContracts;
   ProvideServerTools;
   ProvideSettingsServices;

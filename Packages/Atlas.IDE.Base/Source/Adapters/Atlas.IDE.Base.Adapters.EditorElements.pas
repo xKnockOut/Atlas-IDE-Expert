@@ -72,7 +72,7 @@ end;
 
 procedure TAtlasIdeEditorElements.SetOverlayMenu(const AProc: TAtlasOverlayMenuProc);
 begin
-  TAtlasIdeElements.OnOverlayMenu := AProc;
+  TAtlasIdeElements.SetOverlayMenu(AProc);
 end;
 
 end.

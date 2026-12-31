@@ -190,10 +190,10 @@ end;
 
 initialization
   GWindowTopics := TDictionary<string, TAtlasHelpTopicFunc>.Create;
-  TAtlasIdeDockWindow.OnFrameCreated := WindowFrameCreated;
+  TAtlasIdeDockWindow.WatchFrames(WindowFrameCreated);
 
 finalization
-  TAtlasIdeDockWindow.OnFrameCreated := nil;
+  TAtlasIdeDockWindow.WatchFrames(nil);
   GProviders := nil;
   FreeAndNil(GWindowTopics);
 
