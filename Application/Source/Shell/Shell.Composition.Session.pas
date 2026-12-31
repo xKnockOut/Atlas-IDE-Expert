@@ -11,7 +11,6 @@ uses
   System.SysUtils,
   System.JSON,
   Atlas.Common.Logging.Contract,
-  Atlas.Common.JsonRpc.Contract,
   Atlas.Common.JsonRpc.Dispatcher,
   Atlas.Common.JsonRpc.Connection,
   Atlas.Common.Documents.Contract,

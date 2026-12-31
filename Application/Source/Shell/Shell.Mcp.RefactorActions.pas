@@ -46,8 +46,9 @@ type
     ProjectFor: TShellProjectFunc;
   end;
 
-  /// <summary>Code-Aktionen und Refactorings des Servers für refactor; lebt so lange wie der Adapter, der es hält.</summary>
-  TMcpRefactorActions = class(TInterfacedObject, IMcpRefactorActions)
+  /// <summary>Code-Aktionen und Refactorings des Servers für refactor; lebt über New so lange wie der Adapter.
+  /// </summary>
+  TMcpRefactorActions = class(TInterfacedObject)
   private
     FServices: TMcpRefactorActionsServices;
     FDocuments: IDocumentStore;
@@ -67,14 +68,16 @@ type
     function SourceActionSettings: TEditingCodeActionSettings;
     /// <summary>Setzt die Rückfragen der Code-Aktionen.</summary>
     procedure ConfigureCodeActions;
+    /// <summary>Aktionen an ARange des Dokuments AUri; der Aufrufer gibt das Ergebnis frei.</summary>
+    function ActionsAt(const AUri: string; const ARange: TTextRange): TJSONArray;
+    /// <summary>Führt ACommand aus; der Aufrufer gibt das Ergebnis frei.</summary>
+    function Execute(const ACommand: string; const AArguments: TJSONArray): TJSONValue;
   public
     /// <summary>Quelle mit den Diensten AServices.</summary>
     constructor Create(const AServices: TMcpRefactorActionsServices);
     destructor Destroy; override;
-    /// <inheritdoc/>
-    function ActionsAt(const AUri: string; const ARange: TTextRange): TJSONArray;
-    /// <inheritdoc/>
-    function Execute(const ACommand: string; const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Aktionen und Befehle für den Adapter; Owner hält das Objekt dahinter.</summary>
+    class function New(const AServices: TMcpRefactorActionsServices): TMcpRefactorRoutines; static;
   end;
 
 implementation
@@ -229,6 +232,17 @@ begin
     begin
       Result := FRefactorings.Actions(AUri, ARange);
     end;
+end;
+
+class function TMcpRefactorActions.New(const AServices: TMcpRefactorActionsServices): TMcpRefactorRoutines;
+var
+  mActions: TMcpRefactorActions;
+begin
+  Result := Default(TMcpRefactorRoutines);
+  mActions := TMcpRefactorActions.Create(AServices);
+  Result.Owner := mActions;
+  Result.ActionsAt := mActions.ActionsAt;
+  Result.Execute := mActions.Execute;
 end;
 
 function TMcpRefactorActions.ActionsAt(const AUri: string; const ARange: TTextRange): TJSONArray;

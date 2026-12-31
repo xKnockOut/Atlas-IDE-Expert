@@ -177,7 +177,6 @@
   "Application/Source/Core/Core.Workspace.Packages.pas": 1,
   "Application/Source/Core/Core.Workspace.pas": 5,
   "Application/Source/Core/Core.Workspace.Requests.pas": 1,
-  "Application/Source/Core/Core.WorkspaceGroup.pas": 1,
   "Application/Source/Features/Editing/Internals/Editing.Internals.AssignmentSwap.pas": 1,
   "Application/Source/Features/Editing/Internals/Editing.Internals.CommandParts.Conversions.pas": 2,
   "Application/Source/Features/Editing/Internals/Editing.Internals.CommandParts.Source.pas": 3,

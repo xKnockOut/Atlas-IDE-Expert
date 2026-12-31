@@ -26,7 +26,7 @@ implementation
 
 function TJsonRpcSilentTransport.ReadMessage: TJSONObject;
 begin
-  raise EJsonRpcTransportClosed.Create('Kein LSP-Client');
+  raise EJsonRpcTransportClosed.Create('No LSP client');
 end;
 
 procedure TJsonRpcSilentTransport.WriteMessage(const AMessage: TJSONObject);

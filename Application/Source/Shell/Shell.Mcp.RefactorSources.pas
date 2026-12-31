@@ -133,7 +133,6 @@ end;
 function NewHost(const AIndex: ISymbolIndex; AGroup: TCoreWorkspaceGroup; const ALogger: ILogger): IMcpRefactorHost;
 var
   mServices: TMcpRefactorActionsServices;
-  mActions: IMcpRefactorActions;
 begin
   mServices := Default(TMcpRefactorActionsServices);
   mServices.Documents := TDocumentStore.Create;
@@ -146,9 +145,7 @@ begin
   mServices.DelphiVersionFor := DelphiVersionOf(AGroup);
   mServices.NewNamesFor := NewNamesOf(AGroup);
   mServices.ProjectFor := RefactorProjectOf(AGroup);
-  // Erst in eine Interface-Variable: direkt an den const-Parameter übergeben zählt die Referenz nicht.
-  mActions := TMcpRefactorActions.Create(mServices);
-  Result := TMcpRefactorHostAdapter.Create(mServices.Documents, mActions);
+  Result := TMcpRefactorHostAdapter.Create(mServices.Documents, TMcpRefactorActions.New(mServices));
 end;
 
 { TMcpRefactorSources }

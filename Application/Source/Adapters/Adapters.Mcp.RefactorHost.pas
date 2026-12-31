@@ -1,7 +1,7 @@
 ﻿/// <summary>Quelle des Werkzeugs refactor im MCP-Modus: Dateien öffnen, Aktionen und Befehle weiterreichen.</summary>
 /// <remarks>
 /// Host-Adapter (#2150): setzt IMcpRefactorHost über dem Dokumentspeicher des Laufs und den Umbauten des Servers um.
-/// Die Umbauten (IMcpRefactorActions) stellt die Shell zusammen.</remarks>
+/// Die Umbauten (TMcpRefactorRoutines) stellt die Shell zusammen.</remarks>
 unit Adapters.Mcp.RefactorHost;
 
 interface
@@ -12,23 +12,27 @@ uses
   Mcp.Contract.Refactor;
 
 type
+  /// <summary>Aktionen an ARange des Dokuments AUri; der Aufrufer gibt das Ergebnis frei.</summary>
+  TMcpRefactorActionsAt = reference to function(const AUri: string; const ARange: TTextRange): TJSONArray;
+  /// <summary>Führt ACommand aus; der Aufrufer gibt das Ergebnis frei.</summary>
+  TMcpRefactorExecute = reference to function(const ACommand: string; const AArguments: TJSONArray): TJSONValue;
+
   /// <summary>Code-Aktionen und Befehle des Servers über einem Dokumentspeicher.</summary>
-  IMcpRefactorActions = interface
-    ['{7B1D2C64-3E0F-4C59-9A57-1F6E0B8D4A23}']
-    /// <summary>Aktionen an ARange des Dokuments AUri; der Aufrufer gibt das Ergebnis frei.</summary>
-    function ActionsAt(const AUri: string; const ARange: TTextRange): TJSONArray;
-    /// <summary>Führt ACommand aus; der Aufrufer gibt das Ergebnis frei.</summary>
-    function Execute(const ACommand: string; const AArguments: TJSONArray): TJSONValue;
+  TMcpRefactorRoutines = record
+    ActionsAt: TMcpRefactorActionsAt;
+    Execute: TMcpRefactorExecute;
+    /// <summary>Hält das Objekt hinter den Routinen, solange der Adapter lebt.</summary>
+    Owner: IInterface;
   end;
 
   /// <summary>refactor über den Code-Aktionen des Servers; lebt so lange wie die Werkzeuge, die es halten.</summary>
   TMcpRefactorHostAdapter = class(TInterfacedObject, IMcpRefactorHost)
   private
     FDocuments: IDocumentStore;
-    FActions: IMcpRefactorActions;
+    FRoutines: TMcpRefactorRoutines;
   public
-    /// <summary>ADocuments nimmt die Datei eines Aufrufs auf; AActions arbeitet über demselben Speicher.</summary>
-    constructor Create(const ADocuments: IDocumentStore; const AActions: IMcpRefactorActions);
+    /// <summary>ADocuments nimmt die Datei eines Aufrufs auf; ARoutines arbeiten über demselben Speicher.</summary>
+    constructor Create(const ADocuments: IDocumentStore; const ARoutines: TMcpRefactorRoutines);
     /// <inheritdoc/>
     procedure Open(const AFileName, AText: string);
     /// <inheritdoc/>
@@ -46,11 +50,12 @@ uses
 
 { TMcpRefactorHostAdapter }
 
-constructor TMcpRefactorHostAdapter.Create(const ADocuments: IDocumentStore; const AActions: IMcpRefactorActions);
+constructor TMcpRefactorHostAdapter.Create(const ADocuments: IDocumentStore;
+  const ARoutines: TMcpRefactorRoutines);
 begin
   inherited Create;
   FDocuments := ADocuments;
-  FActions := AActions;
+  FRoutines := ARoutines;
 end;
 
 procedure TMcpRefactorHostAdapter.Open(const AFileName, AText: string);
@@ -65,12 +70,12 @@ end;
 
 function TMcpRefactorHostAdapter.Actions(const AFileName: string; const ARange: TTextRange): TJSONArray;
 begin
-  Result := FActions.ActionsAt(TDocumentUris.FromPath(AFileName), ARange);
+  Result := FRoutines.ActionsAt(TDocumentUris.FromPath(AFileName), ARange);
 end;
 
 function TMcpRefactorHostAdapter.Execute(const ACommand: string; const AArguments: TJSONArray): TJSONValue;
 begin
-  Result := FActions.Execute(ACommand, AArguments);
+  Result := FRoutines.Execute(ACommand, AArguments);
 end;
 
 end.
