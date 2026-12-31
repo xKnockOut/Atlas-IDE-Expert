@@ -471,8 +471,9 @@ begin
 end;
 
 /// <summary>Darf ein Hashwert aus den Bytes des Felds AField vom Typ ATypeName kommen? Bei Ganzzahlen immer, bei
-/// anderen Typen nur, wenn Equals (Rumpf ABlock) das Feld allein mit = oder &lt;&gt; vergleicht: Vergleicht es den Inhalt eines
-/// Objekts oder Arrays, hätten gleiche Objekte verschiedene Hashwerte. Nie bei Variant und ShortString.</summary>
+/// anderen Typen nur, wenn Equals (Rumpf ABlock) das Feld allein mit = oder &lt;&gt; vergleicht: Vergleicht es den
+/// Inhalt eines Objekts oder Arrays, hätten gleiche Objekte verschiedene Hashwerte. Nie bei Variant und ShortString.
+/// </summary>
 function IsHashedByBytes(ABlock: TSyntaxNode; const AField, ATypeName: string): Boolean;
 var
   mResult: Boolean;
