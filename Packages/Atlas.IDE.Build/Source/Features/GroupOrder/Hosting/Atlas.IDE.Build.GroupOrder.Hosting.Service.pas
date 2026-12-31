@@ -20,22 +20,23 @@ type
   TAtlasGroupOrderService = class
   private
     FServices: TAtlasGroupOrderServices;
-    FGroup: string;
-    /// <summary>Argumente der Prüfung für die Gruppe, auf Wunsch (build.checkOutputDirs) mit den
+    /// <summary>Argumente der Prüfung für die Gruppe AGroup, auf Wunsch (build.checkOutputDirs) mit den
     /// Ausgabeordnern.</summary>
-    function CheckArguments: string;
+    function CheckArguments(const AGroup: string): string;
     /// <summary>Schreibt den Befund AFinding als Meldung (falsche Reihenfolge oder Zyklus mit Weg).</summary>
     procedure Report(const AFinding: TAtlasGroupOrderFinding);
     /// <summary>Meldet die Befunde zu den Ausgabeordnern aus AAnswer und gibt ihre Zahl zurück.</summary>
     function ReportOutputDirs(const AAnswer: string): Integer;
-    /// <summary>Wertet die Antwort aus, meldet die Befunde und bietet auf Befehl (AInteractive) Korrekturen an; ADone
-    /// erhält die Zahl der Befunde.</summary>
-    procedure Answered(AInteractive: Boolean; const AAnswer: string; const ADone: TProc<Integer>);
-    /// <summary>Fragt je falscher Reihenfolge, ob die Abhängigkeit eingetragen werden soll, und lässt den Server die
-    /// gewählten eintragen.</summary>
-    procedure OfferFixes(const AFindings: TArray<TAtlasGroupOrderFinding>);
-    /// <summary>Meldet die eingetragenen Korrekturen AFixes mit dem Text aus der Antwort des Servers.</summary>
-    procedure Fixed(const AFixes: TArray<TAtlasGroupOrderFinding>; const AAnswer: string);
+    /// <summary>Wertet die Antwort zur Gruppe AGroup aus, meldet die Befunde und bietet auf Befehl (AInteractive)
+    /// Korrekturen an; ADone erhält die Zahl der Befunde.</summary>
+    procedure Answered(const AGroup: string; AInteractive: Boolean; const AAnswer: string;
+      const ADone: TProc<Integer>);
+    /// <summary>Fragt je falscher Reihenfolge, ob die Abhängigkeit in AGroup eingetragen werden soll, und lässt den
+    /// Server die gewählten eintragen.</summary>
+    procedure OfferFixes(const AGroup: string; const AFindings: TArray<TAtlasGroupOrderFinding>);
+    /// <summary>Schreibt den Text aus der Antwort des Servers nach AGroup und meldet die Korrekturen
+    /// AFixes.</summary>
+    procedure Fixed(const AGroup: string; const AFixes: TArray<TAtlasGroupOrderFinding>; const AAnswer: string);
   public
     /// <summary>Merkt die Dienste der IDE.</summary>
     constructor Create(const AServices: TAtlasGroupOrderServices);
@@ -141,9 +142,9 @@ begin
   Result := Length(mFindings);
 end;
 
-function TAtlasGroupOrderService.CheckArguments: string;
+function TAtlasGroupOrderService.CheckArguments(const AGroup: string): string;
 begin
-  Result := FServices.Logic.CheckArguments(FGroup, Assigned(FServices.OutputDirs) and FServices.OutputDirs());
+  Result := FServices.Logic.CheckArguments(AGroup, Assigned(FServices.OutputDirs) and FServices.OutputDirs());
 end;
 
 procedure TAtlasGroupOrderService.Report(const AFinding: TAtlasGroupOrderFinding);
@@ -160,7 +161,7 @@ begin
   end;
 end;
 
-procedure TAtlasGroupOrderService.Answered(AInteractive: Boolean; const AAnswer: string;
+procedure TAtlasGroupOrderService.Answered(const AGroup: string; AInteractive: Boolean; const AAnswer: string;
   const ADone: TProc<Integer>);
 var
   mFindings: TArray<TAtlasGroupOrderFinding>;
@@ -169,7 +170,7 @@ var
 begin
   if not FServices.Logic.Read(AAnswer, mFindings) then
   begin
-    FServices.Message(TAtlasGroupOrderTexts.Fmt(TAtlasGroupOrderTextId.Unreadable, [ExtractFileName(FGroup)]));
+    FServices.Message(TAtlasGroupOrderTexts.Fmt(TAtlasGroupOrderTextId.Unreadable, [ExtractFileName(AGroup)]));
     Finish(ADone, cDone);
     Exit;
   end;
@@ -180,26 +181,27 @@ begin
   mOutput := ReportOutputDirs(AAnswer);
   if AInteractive and (Length(mFindings) + mOutput = 0) then
   begin
-    FServices.Message(TAtlasGroupOrderTexts.Fmt(TAtlasGroupOrderTextId.Clean, [ExtractFileName(FGroup)]));
+    FServices.Message(TAtlasGroupOrderTexts.Fmt(TAtlasGroupOrderTextId.Clean, [ExtractFileName(AGroup)]));
   end;
   if AInteractive and (Length(mFindings) > 0) then
   begin
     FServices.Defer(
       procedure
       begin
-        OfferFixes(mFindings);
+        OfferFixes(AGroup, mFindings);
       end);
   end;
   Finish(ADone, Length(mFindings) + mOutput);
 end;
 
-procedure TAtlasGroupOrderService.OfferFixes(const AFindings: TArray<TAtlasGroupOrderFinding>);
+procedure TAtlasGroupOrderService.OfferFixes(const AGroup: string;
+  const AFindings: TArray<TAtlasGroupOrderFinding>);
 var
   mFinding: TAtlasGroupOrderFinding;
   mFixes: TArray<TAtlasGroupOrderFinding>;
   mGroup: string;
 begin
-  mGroup := ExtractFileName(FGroup);
+  mGroup := ExtractFileName(AGroup);
   mFixes := nil;
   for mFinding in AFindings do
   begin
@@ -212,31 +214,32 @@ begin
   end;
   if Length(mFixes) > 0 then
   begin
-    if not FServices.Run(FServices.Logic.FixArguments(FGroup, mFixes),
+    if not FServices.Run(FServices.Logic.FixArguments(AGroup, mFixes),
       procedure(AAnswer: string)
       begin
-        Fixed(mFixes, AAnswer);
+        Fixed(AGroup, mFixes, AAnswer);
       end) then
     begin
-      FServices.Message(TAtlasGroupOrderTexts.Fmt(TAtlasGroupOrderTextId.FixFailed, [FGroup]));
+      FServices.Message(TAtlasGroupOrderTexts.Fmt(TAtlasGroupOrderTextId.FixFailed, [AGroup]));
     end;
   end;
 end;
 
-procedure TAtlasGroupOrderService.Fixed(const AFixes: TArray<TAtlasGroupOrderFinding>; const AAnswer: string);
+procedure TAtlasGroupOrderService.Fixed(const AGroup: string; const AFixes: TArray<TAtlasGroupOrderFinding>;
+  const AAnswer: string);
 var
   mText: string;
   mFix: TAtlasGroupOrderFinding;
 begin
   mText := FServices.Logic.FixedText(AAnswer);
-  if (mText = '') or not FServices.WriteText(FGroup, mText) then
+  if (mText = '') or not FServices.WriteText(AGroup, mText) then
   begin
-    FServices.Message(TAtlasGroupOrderTexts.Fmt(TAtlasGroupOrderTextId.FixFailed, [FGroup]));
+    FServices.Message(TAtlasGroupOrderTexts.Fmt(TAtlasGroupOrderTextId.FixFailed, [AGroup]));
     Exit;
   end;
   for mFix in AFixes do
   begin
-    FServices.Message(TAtlasGroupOrderTexts.Fmt(TAtlasGroupOrderTextId.Fixed, [ExtractFileName(FGroup),
+    FServices.Message(TAtlasGroupOrderTexts.Fmt(TAtlasGroupOrderTextId.Fixed, [ExtractFileName(AGroup),
       mFix.ProjectName, mFix.PackageName]));
   end;
 end;
@@ -247,9 +250,12 @@ begin
 end;
 
 procedure TAtlasGroupOrderService.Check(AInteractive: Boolean; const ADone: TProc<Integer>);
+var
+  mGroup: string;
 begin
-  FGroup := FServices.GroupFile();
-  if FGroup = '' then
+  // Die Gruppe gehört zu dieser Prüfung und geht bis zum Schreiben mit: Bis zur Antwort kann eine andere offen sein.
+  mGroup := FServices.GroupFile();
+  if mGroup = '' then
   begin
     if AInteractive then
     begin
@@ -258,10 +264,10 @@ begin
     Finish(ADone, cDone);
     Exit;
   end;
-  if not FServices.Run(CheckArguments,
+  if not FServices.Run(CheckArguments(mGroup),
     procedure(AAnswer: string)
     begin
-      Answered(AInteractive, AAnswer, ADone);
+      Answered(mGroup, AInteractive, AAnswer, ADone);
     end) then
   begin
     Finish(ADone, cDone);
