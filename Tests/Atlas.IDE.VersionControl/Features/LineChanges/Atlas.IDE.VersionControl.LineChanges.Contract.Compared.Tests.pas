@@ -1,12 +1,12 @@
 ﻿/// Tests für den letzten Vergleich der Änderungsmarken (#507, #898):
-/// Atlas.IDE.VersionControl.LineChanges.Hosting.Compared.
-unit Atlas.IDE.VersionControl.LineChanges.Hosting.Compared.Tests;
+/// Atlas.IDE.VersionControl.LineChanges.Contract.Compared.
+unit Atlas.IDE.VersionControl.LineChanges.Contract.Compared.Tests;
 
 interface
 
 uses
   DUnitX.TestFramework,
-  Atlas.IDE.VersionControl.LineChanges.Hosting.Compared;
+  Atlas.IDE.VersionControl.LineChanges.Contract.Compared;
 
 type
   [TestFixture]
@@ -30,21 +30,16 @@ type
     procedure WithoutIndexNothingIsStageable;
     [Test]
     procedure DiffHasBothSides;
-    [Test]
-    procedure ComputeComparesTextAndIndex;
     /// <summary>Kommt während des Vergleichs ein neuer Stand, gilt das Ergebnis nur bis zum nächsten Takt.</summary>
     [Test]
     procedure ResultOvertakenByANewStandIsStale;
-    /// <summary>„Block stagen“ fehlt unter SVN und ohne Arbeitskopie, ohne Marken und ausgeschaltet.</summary>
-    [Test]
-    procedure StageOnlyUnderGit;
   end;
 
 implementation
 
 uses
   Atlas.Plugin.Editor.Contract,
-  Atlas.VersionControl.Repository.Contract;
+  Atlas.IDE.VersionControl.LineChanges.Internals.Compared;
 
 { TAtlasComparedLinesTests }
 
@@ -105,26 +100,11 @@ begin
   Assert.AreEqual(2, Integer(Length(mDiff.Changes)));
 end;
 
-procedure TAtlasComparedLinesTests.ComputeComparesTextAndIndex;
-begin
-  FCompared := TAtlasComparedLines.Compute('a'#10'neu'#10'c'#10'd', ['a', 'b', 'c'], ['a', 'neu', 'c'], True);
-  Assert.AreEqual(#10, FCompared.LineBreak);
-  Assert.AreEqual(2, Integer(Length(FCompared.Changes)));
-  Assert.IsTrue(FCompared.InIndex(0), 'schon aufgenommen');
-  Assert.IsTrue(FCompared.Stageable(1));
-  Assert.IsTrue(FCompared.Shown);
-  Assert.AreEqual('a'#10'neu'#10'c'#10'd', FCompared.UsableText);
-  // Ohne Staging-Bereich (SVN, andere Vergleichsbasis) und ohne Zeilenende im Text.
-  FCompared := TAtlasComparedLines.Compute('neu', ['alt'], nil, False);
-  Assert.AreEqual(string(sLineBreak), FCompared.LineBreak);
-  Assert.IsFalse(FCompared.Stageable(0));
-end;
-
 procedure TAtlasComparedLinesTests.ResultOvertakenByANewStandIsStale;
 var
   mDone: TAtlasComparedLines;
 begin
-  mDone := TAtlasComparedLines.Compute('neu', ['alt'], nil, False);
+  mDone := TAtlasLineComparer.Compute('neu', ['alt'], nil, False);
   FCompared.Expire;
   FCompared.Busy := True;
   FCompared.Take(mDone);
@@ -137,15 +117,6 @@ begin
   FCompared.Busy := True;
   FCompared.Take(mDone);
   Assert.IsFalse(FCompared.Pending('neu'), 'nur einmal wiederholt');
-end;
-
-procedure TAtlasComparedLinesTests.StageOnlyUnderGit;
-begin
-  Assert.IsTrue(TAtlasComparedLines.StageOffered(True, True, TAtlasVcsKind.Git));
-  Assert.IsFalse(TAtlasComparedLines.StageOffered(True, True, TAtlasVcsKind.Svn));
-  Assert.IsFalse(TAtlasComparedLines.StageOffered(True, True, TAtlasVcsKind.None));
-  Assert.IsFalse(TAtlasComparedLines.StageOffered(False, True, TAtlasVcsKind.Git));
-  Assert.IsFalse(TAtlasComparedLines.StageOffered(True, False, TAtlasVcsKind.Git));
 end;
 
 initialization

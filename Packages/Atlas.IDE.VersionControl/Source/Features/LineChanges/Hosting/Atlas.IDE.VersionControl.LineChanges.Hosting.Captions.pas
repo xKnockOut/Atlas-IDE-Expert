@@ -2,8 +2,9 @@
 /// alter Stand.</summary>
 /// <remarks>
 /// Texte der Änderungsmarken und Zeilenhistorie (#507, #1275) ohne VCL und Open Tools API (#3990): Alter einer
-/// Zeile, Zeile der Historie hinter dem Code, Commit im Hinweis, Spalte hinter dem Zeilenende und alter Stand einer
-/// Änderung. Daten (Atlas.IDE.VersionControl.LineChanges.Hosting.Data) und Marken
+/// Zeile, Zeile der Historie hinter dem Code, Commit im Hinweis, Spalte hinter dem Zeilenende, alter Stand einer
+/// Änderung und die Vergleichsbasis in Worten (#898). Randanzeige und Hover setzt
+/// Atlas.IDE.VersionControl.LineChanges.Hosting.BlameTexts daraus zusammen; die Marken
 /// (Atlas.IDE.VersionControl.LineChanges.Hosting.Markers) zeichnen nur, was hier entsteht.</remarks>
 unit Atlas.IDE.VersionControl.LineChanges.Hosting.Captions;
 
@@ -28,10 +29,6 @@ type
       ANowUtc: TDateTime): string; static;
     /// <summary>Autor, Datum (ALocalDate, Ortszeit) und Betreff für den Hinweis zum Commit.</summary>
     class function CommitText(const AEntry: TAtlasVcsBlameLine; ALocalDate: TDateTime): string; static;
-    /// <summary>AEntry mit Revision, Autor, Zeit und Betreff des Commits hinter dem Merge (#2588); nennt blame ihn
-    /// schon selbst (AOrigin.Revision leer), bleibt AEntry, wie er ist.</summary>
-    class function OriginEntry(const AEntry: TAtlasVcsBlameLine;
-      const AOrigin: TAtlasVcsLineOrigin): TAtlasVcsBlameLine; static;
     /// <summary>„Merge 66dfddce übersprungen“ bzw. „Merge r48302 übersprungen“ (SVN); '' ohne Merge.</summary>
     class function MergeNote(AKind: TAtlasVcsKind; const AMerge: string): string; static;
     /// <summary>Erste Spalte (1-basiert) hinter dem letzten Zeichen von ALine; Tabs wie im Editor.</summary>
@@ -54,7 +51,6 @@ uses
   System.SysUtils,
   System.Math,
   Atlas.Text.Columns,
-  Atlas.Text.Lines,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.VersionControl.LineChanges.Hosting.Texts;
 
@@ -111,32 +107,6 @@ class function TAtlasLineChangesCaptions.CommitText(const AEntry: TAtlasVcsBlame
 begin
   Result := TAtlasVcsLineChangesTexts.Fmt(TAtlasVcsLineChangesTextId.BlameCommitText,
     [AEntry.Author, FormatDateTime('dd.mm.yyyy hh":"nn', ALocalDate), AEntry.Summary]);
-end;
-
-class function TAtlasLineChangesCaptions.OriginEntry(const AEntry: TAtlasVcsBlameLine;
-  const AOrigin: TAtlasVcsLineOrigin): TAtlasVcsBlameLine;
-var
-  mLine: string;
-begin
-  Result := AEntry;
-  if AOrigin.Revision = '' then
-  begin
-    Exit;
-  end;
-  Result.Revision := AOrigin.Revision;
-  Result.Author := AOrigin.Author;
-  Result.Date := AOrigin.Date;
-  Result.RepositoryPath := AOrigin.Path;
-  Result.Summary := '';
-  // Betreff ist die erste Zeile mit Text.
-  for mLine in TTextLines.SplitLines(AOrigin.Message) do
-  begin
-    if Trim(mLine) <> '' then
-    begin
-      Result.Summary := Trim(mLine);
-      Break;
-    end;
-  end;
 end;
 
 class function TAtlasLineChangesCaptions.MergeNote(AKind: TAtlasVcsKind; const AMerge: string): string;

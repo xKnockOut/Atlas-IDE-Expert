@@ -13,7 +13,7 @@ interface
 uses
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Foundation.VersionControl,
-  Atlas.IDE.VersionControl.LineChanges.Hosting.Data;
+  Atlas.IDE.VersionControl.LineChanges.Hosting.Services;
 
 type
   /// <summary>Teil des Moduls zum Vergleich nach Klassen und Methoden.</summary>

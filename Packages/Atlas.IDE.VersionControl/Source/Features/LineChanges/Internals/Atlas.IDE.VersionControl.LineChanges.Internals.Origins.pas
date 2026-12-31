@@ -6,7 +6,7 @@
 /// einmal und immer nur eine Frage zur Zeit; Zeichnen und Vergleich warten nie darauf. Gemerkt wird im Speicher bis
 /// Forget (anderer Stand im Repository, andere Datei). Fehler gelten als „ohne Merge“: Der Hover bleibt wie ohne diese
 /// Frage. Ohne VCL und Open Tools API. Nur im Hauptthread.</remarks>
-unit Atlas.IDE.VersionControl.LineChanges.Hosting.Origins;
+unit Atlas.IDE.VersionControl.LineChanges.Internals.Origins;
 
 interface
 
@@ -42,6 +42,7 @@ type
     procedure Forget;
   end;
 
+  /// <summary>Merkt die Antworten und fragt nacheinander.</summary>
   TAtlasLineOrigins = class(TInterfacedObject, IAtlasLineOrigins)
   private
     FRun: TAtlasLineOriginRun;
@@ -63,7 +64,12 @@ type
   public
     /// <summary>ARun: Arbeit im Hintergrund.</summary>
     constructor Create(const ARun: TAtlasLineOriginRun);
+    /// <inheritdoc/>
     destructor Destroy; override;
+    /// <summary>AEntry mit Revision, Autor, Zeit und Betreff des Commits hinter dem Merge (#2588); nennt blame ihn
+    /// schon selbst (AOrigin.Revision leer), bleibt AEntry, wie er ist.</summary>
+    class function EntryOf(const AEntry: TAtlasVcsBlameLine;
+      const AOrigin: TAtlasVcsLineOrigin): TAtlasVcsBlameLine; static;
     /// <inheritdoc/>
     function Find(const AAsk: TAtlasLineOriginAsk; const AChanged: TProc; out AOrigin: TAtlasVcsLineOrigin): Boolean;
     /// <inheritdoc/>
@@ -71,6 +77,9 @@ type
   end;
 
 implementation
+
+uses
+  Atlas.Text.Lines;
 
 { TAtlasLineOrigins }
 
@@ -179,6 +188,32 @@ begin
   begin
     FChanged := AChanged;
     Start(AAsk, mKey);
+  end;
+end;
+
+class function TAtlasLineOrigins.EntryOf(const AEntry: TAtlasVcsBlameLine;
+  const AOrigin: TAtlasVcsLineOrigin): TAtlasVcsBlameLine;
+var
+  mLine: string;
+begin
+  Result := AEntry;
+  if AOrigin.Revision = '' then
+  begin
+    Exit;
+  end;
+  Result.Revision := AOrigin.Revision;
+  Result.Author := AOrigin.Author;
+  Result.Date := AOrigin.Date;
+  Result.RepositoryPath := AOrigin.Path;
+  Result.Summary := '';
+  // Betreff ist die erste Zeile mit Text.
+  for mLine in TTextLines.SplitLines(AOrigin.Message) do
+  begin
+    if Trim(mLine) <> '' then
+    begin
+      Result.Summary := Trim(mLine);
+      Break;
+    end;
   end;
 end;
 
