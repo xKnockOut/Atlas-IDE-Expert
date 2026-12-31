@@ -12,7 +12,6 @@ uses
   System.Generics.Collections,
   Atlas.Plugin.Projects.Contract,
   Atlas.Plugin.Projects.PathCheck,
-  Atlas.Plugin.Projects.OptionValues,
   Atlas.Plugin.Projects.PathList.Contract,
   Atlas.IDE.Build.PathEditor.Contract;
 
@@ -55,6 +54,7 @@ implementation
 uses
   System.SysUtils,
   ToolsAPI,
+  Atlas.Plugin.Projects.OptionValues,
   Atlas.Plugin.Projects.PathList,
   Atlas.ToolsApi.Projects.Context,
   Atlas.ToolsApi.Environment.Registry,
