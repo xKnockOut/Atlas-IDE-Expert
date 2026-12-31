@@ -33,9 +33,15 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.Build.ConditionalSymbols.Contract,
-  Atlas.IDE.Build.ConditionalSymbols.View,
+  Atlas.IDE.Build.ConditionalSymbols.Providers.View,
   Atlas.IDE.Build.ConditionalSymbols.Hosting.Dialog,
   Atlas.Tests.DialogSmoke;
+
+/// <summary>Die geprüfte Rechnung über ihren Vertrag, wie die Shell sie nutzt.</summary>
+function Logic: IAtlasConditionalLogic;
+begin
+  Result := TAtlasConditionalReader.Create;
+end;
 
 const
   cReport =
@@ -63,7 +69,7 @@ type
 
 function Sample: TAtlasConditionalReport;
 begin
-  Assert.IsTrue(TAtlasConditionalReader.FromText(cReport, Result), 'Bericht lesbar');
+  Assert.IsTrue(Logic.Read(cReport, Result), 'Bericht lesbar');
 end;
 
 function HooksOf(ACalls: TCalls): TAtlasConditionalDialogHooks;

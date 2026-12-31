@@ -98,7 +98,7 @@ end;
 class function TAtlasIdeConditionalSymbols.Fetch(const AProject: string;
   const ADone: TProc<TAtlasConditionalReport>): Boolean;
 begin
-  Result := Assigned(FServices.Run) and Assigned(FServices.Logic.Arguments) and Assigned(FServices.Logic.Read) and
+  Result := Assigned(FServices.Run) and (FServices.Logic <> nil) and
     FServices.Run(cCommand, FServices.Logic.Arguments(AProject), cTimeoutMs,
       procedure(AAnswer: string)
       var

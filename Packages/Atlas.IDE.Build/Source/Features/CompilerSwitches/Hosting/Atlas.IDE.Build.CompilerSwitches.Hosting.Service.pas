@@ -48,7 +48,7 @@ type
     FSession: TAtlasCompilerSwitchesSessionFunc;
     FStatus: TAtlasCompilerSwitchesStatusProc;
     FFollow: IAtlasSwitchFollow;
-    FRead: TAtlasCompilerSwitchesRead;
+    FLogic: IAtlasCompilerSwitchesLogic;
     FTimer: TTimer;
     FWorkers: TAtlasWorkerSlot;
     FRequest: Integer;
@@ -61,7 +61,7 @@ type
     /// <summary>Hat der letzte Takt verfolgt? Ohne Bedarf wird danach einmal abgeräumt.</summary>
     FFollowing: Boolean;
     /// <summary>Merkt Logik, Sitzung und Ausgabe des Statusfelds und startet den Zeitgeber.</summary>
-    constructor Create(const ALogic: TAtlasCompilerSwitchesLogic; const ASession: TAtlasCompilerSwitchesSessionFunc;
+    constructor Create(const ALogic: IAtlasCompilerSwitchesLogic; const ASession: TAtlasCompilerSwitchesSessionFunc;
       const AStatus: TAtlasCompilerSwitchesStatusProc);
     /// <summary>Zeitgeber: liest die Cursorposition des obersten Editors und fragt nach der Entprellung den Server,
     /// solange Fenster oder Statusfeld es brauchen.</summary>
@@ -87,7 +87,7 @@ type
     /// <summary>Füllt den Frame AFrame mit der Ansicht oder der Meldung.</summary>
     procedure Fill(AFrame: TAtlasBuildSwitchesFrame);
     /// <summary>Im Hintergrund-Thread: fragen und lesen; False ohne Antwort.</summary>
-    class function Fetch(const ARead: TAtlasCompilerSwitchesRead; ASession: TLspSession; const AFileName: string;
+    class function Fetch(const ALogic: IAtlasCompilerSwitchesLogic; ASession: TLspSession; const AFileName: string;
       ALine, ACharacter: Integer; out AView: TAtlasCompilerSwitchView): Boolean; static;
     /// <summary>Verdrahtet Sprung, Projektoptionen und Kopieren des Frames AFrame.</summary>
     class procedure WireFrame(AFrame: TAtlasBuildSwitchesFrame); static;
@@ -96,7 +96,7 @@ type
   public
     destructor Destroy; override;
     /// <summary>ALogic (Kern) setzt die Shell.</summary>
-    class procedure Start(const ALogic: TAtlasCompilerSwitchesLogic; const ASession: TAtlasCompilerSwitchesSessionFunc;
+    class procedure Start(const ALogic: IAtlasCompilerSwitchesLogic; const ASession: TAtlasCompilerSwitchesSessionFunc;
       const AStatus: TAtlasCompilerSwitchesStatusProc); static;
     /// <summary>Gibt die Instanz frei und hält den Zeitgeber an.</summary>
     class procedure Release; static;
@@ -141,14 +141,14 @@ end;
 
 { TAtlasIdeCompilerSwitches }
 
-constructor TAtlasIdeCompilerSwitches.Create(const ALogic: TAtlasCompilerSwitchesLogic;
+constructor TAtlasIdeCompilerSwitches.Create(const ALogic: IAtlasCompilerSwitchesLogic;
   const ASession: TAtlasCompilerSwitchesSessionFunc; const AStatus: TAtlasCompilerSwitchesStatusProc);
 begin
   inherited Create;
   FSession := ASession;
   FStatus := AStatus;
-  FFollow := ALogic.Follow;
-  FRead := ALogic.Read;
+  FFollow := ALogic.NewFollow;
+  FLogic := ALogic;
   FWorkers := TAtlasWorkerSlot.Create(HInstance);
   FViewLine := -1;
   FMessage := TAtlasCompilerSwitchesTexts.Text(TAtlasCompilerSwitchesTextId.Empty);
@@ -168,7 +168,7 @@ begin
   end;
   FreeAndNil(FWorkers);
   FFollow := nil;
-  FRead := nil;
+  FLogic := nil;
   FView := Default(TAtlasCompilerSwitchView);
   inherited Destroy;
 end;
@@ -327,7 +327,7 @@ begin
   end;
 end;
 
-class function TAtlasIdeCompilerSwitches.Fetch(const ARead: TAtlasCompilerSwitchesRead; ASession: TLspSession;
+class function TAtlasIdeCompilerSwitches.Fetch(const ALogic: IAtlasCompilerSwitchesLogic; ASession: TLspSession;
   const AFileName: string; ALine, ACharacter: Integer; out AView: TAtlasCompilerSwitchView): Boolean;
 var
   mResponse: TJSONValue;
@@ -337,7 +337,7 @@ begin
   try
     try
       mResponse := ASession.CompilerSwitches(AFileName, ALine, ACharacter, cRequestTimeoutMs);
-      Result := ARead(mResponse, AView);
+      Result := ALogic.Read(mResponse, AView);
     except
       // Server langsam oder weg: kein Stand.
       on E: Exception do
@@ -390,7 +390,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeCompilerSwitches.Start(const ALogic: TAtlasCompilerSwitchesLogic;
+class procedure TAtlasIdeCompilerSwitches.Start(const ALogic: IAtlasCompilerSwitchesLogic;
   const ASession: TAtlasCompilerSwitchesSessionFunc; const AStatus: TAtlasCompilerSwitchesStatusProc);
 begin
   if FInstance = nil then
@@ -407,7 +407,7 @@ end;
 
 /// <summary>Thread, der die Schalter an der Stelle holt und die Antwort im Hauptthread an die Instanz gibt.
 /// </summary>
-function FetchThread(const ARead: TAtlasCompilerSwitchesRead; ASession: TLspSession; const AFileName: string;
+function FetchThread(const ALogic: IAtlasCompilerSwitchesLogic; ASession: TLspSession; const AFileName: string;
   ALine, ACharacter, ARequest: Integer): TThread;
 begin
   Result := TThread.CreateAnonymousThread(
@@ -416,7 +416,7 @@ begin
       mAnswer: TAtlasCompilerSwitchView;
       mKnown: Boolean;
     begin
-      mKnown := TAtlasIdeCompilerSwitches.Fetch(ARead, ASession, AFileName, ALine, ACharacter, mAnswer);
+      mKnown := TAtlasIdeCompilerSwitches.Fetch(ALogic, ASession, AFileName, ALine, ACharacter, mAnswer);
       // Atlas gehört der Eintrag: beim Entladen verworfen.
       TAtlasMainThread.Queue(TAtlasFeature.Build,
         procedure
@@ -465,7 +465,7 @@ begin
     ShowMessageText(TAtlasCompilerSwitchesTexts.Text(TAtlasCompilerSwitchesTextId.Waiting));
   end;
   Inc(FRequest);
-  mWorker := FetchThread(FRead, mSession, FFollow.FileName, FFollow.Line, FFollow.Character, FRequest);
+  mWorker := FetchThread(FLogic, mSession, FFollow.FileName, FFollow.Line, FFollow.Character, FRequest);
   FWorkers.Start(mWorker);
 end;
 

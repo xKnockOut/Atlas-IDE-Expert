@@ -24,8 +24,9 @@
 /// Abmelden in der Finalisierung, solange Base läuft (Regel 5); passt die
 /// Vertragsversion von Base nicht, meldet sich das Modul nicht an (Regel 7).
 /// Die Modulklasse steht in Atlas.IDE.Build.Adapters.Module, Befehle und Menüeinträge in
-/// Atlas.IDE.Build.Shell.Commands, die IDE-Seite der Projektaufgaben in Atlas.IDE.Build.Shell.Tasks und der
-/// Startprofile in Atlas.IDE.Build.Shell.StartProfiles.</remarks>
+/// Atlas.IDE.Build.Shell.Commands, die IDE-Seite der Projektaufgaben in Atlas.IDE.Build.Shell.Tasks, der
+/// Startprofile in Atlas.IDE.Build.Shell.StartProfiles und der Compiler-Schalter in
+/// Atlas.IDE.Build.Shell.CompilerSwitches.</remarks>
 unit Atlas.IDE.Build.Shell.Composition;
 
 interface
@@ -38,23 +39,25 @@ uses
   Atlas.IDE.Base.Foundation.BuildTools,
   Atlas.IDE.Build.OpenBuild.Hosting.Settings,
   Atlas.IDE.Build.Shell.SettingsParts,
-  System.Types,
   Atlas.Text.Product.Version,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Core.ModuleHost,
   Atlas.IDE.Base.Core.Modules.FeatureParts,
-  Atlas.Plugin.Lsp.Session,
+  Atlas.Plugin.Build.Contract.Participants,
   Atlas.Plugin.Build.Events,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Build.OpenBuild.Contract,
-  Atlas.IDE.Build.OpenBuild.Plan,
+  Atlas.IDE.Build.OpenBuild.Providers.Plan,
   Atlas.IDE.Build.OpenBuild.Hosting.Service,
   Atlas.Vcl.Compile.Progress,
-  Atlas.IDE.Build.CompilerSwitches.View,
-  Atlas.IDE.Build.CompilerSwitches.Hosting.Service,
-  Atlas.IDE.Build.RunningProgram.Composition,
+  Atlas.IDE.Build.RunningProgram.Adapters.Participant,
+  Atlas.IDE.Build.RunningProgram.Contract,
+  Atlas.IDE.Build.RunningProgram.Hosting.Debugger,
+  Atlas.IDE.Build.RunningProgram.Hosting.Prompt,
+  Atlas.IDE.Build.RunningProgram.Providers.Processes,
   Atlas.IDE.Build.Shell.Commands,
+  Atlas.IDE.Build.Shell.CompilerSwitches,
   Atlas.IDE.Build.Shell.Parts,
   Atlas.IDE.Build.Shell.ProjectParts,
   Atlas.IDE.Build.Shell.Messages,
@@ -62,14 +65,11 @@ uses
   Atlas.IDE.Build.Shell.Tasks,
   Atlas.IDE.Build.Adapters.Module;
 
-const
-  cCompilerSwitchesExtra = 'compilerSwitches';
-
 var
   GScope: IAtlasModuleScope;
   GOpenBuild: TAtlasIdeOpenBuild;
   /// <summary>Teilnehmer „Laufendes Programm vor dem Build beenden“ (#551).</summary>
-  GRunningParticipant: TAtlasCompileParticipant;
+  GRunningParticipant: IAtlasCompileParticipant;
 
 { Sichtbarkeit }
 
@@ -139,9 +139,20 @@ end;
 
 { Laufendes Programm vor dem Build beenden (#551) }
 
-function HostMessage: TProc<string>;
+function RunningProgramHost: TAtlasRunningProgramHost;
 begin
-  Result :=
+  Result := Default(TAtlasRunningProgramHost);
+  Result.Debugged :=
+    function: TArray<Cardinal>
+    begin
+      Result := TAtlasIdeDebuggedProcesses.Pids;
+    end;
+  Result.Ask :=
+    function(const AProgram, AProcesses: string): TAtlasRunningPromptChoice
+    begin
+      Result := TAtlasRunningPrompt.Ask(AProgram, AProcesses);
+    end;
+  Result.Message :=
     procedure(AText: string)
     begin
       TAtlasIdeHost.Message(AText);
@@ -151,11 +162,14 @@ end;
 procedure StartRunningProgram;
 var
   mEvents: TAtlasCompileEvents;
+  mProcesses: IAtlasRunningProcesses;
 begin
   mEvents := TAtlasIdeHost.CompileEvents;
   if mEvents <> nil then
   begin
-    GRunningParticipant := TAtlasIdeRunningProgram.CreateParticipant(HostMessage());
+    // Erst in eine Interface-Variable: direkt an den const-Parameter übergeben würde nie freigegeben.
+    mProcesses := TAtlasIdeRunningProcesses.Create;
+    GRunningParticipant := TAtlasRunningProgramParticipant.Create(mProcesses, RunningProgramHost);
     mEvents.Add(GRunningParticipant);
   end;
 end;
@@ -192,43 +206,6 @@ end;
 function StartProfilesStarted: Boolean;
 begin
   Result := TAtlasBuildShellStartProfiles.Started;
-end;
-
-{ Compiler-Schalter (#558) }
-
-procedure ShowSwitchesStatus(const AText, AHint: string);
-begin
-  if AText = '' then
-  begin
-    TAtlasIdeHost.SetStatusExtra(cCompilerSwitchesExtra, '');
-    Exit;
-  end;
-  TAtlasIdeHost.SetStatusField(cCompilerSwitchesExtra, AText, AHint,
-    procedure(APoint: TPoint)
-    begin
-      TAtlasIdeCompilerSwitches.ShowWindow;
-    end);
-end;
-
-procedure StartCompilerSwitches;
-begin
-  // Fragt den Server nur, wenn er ohnehin läuft.
-  TAtlasIdeCompilerSwitches.Start(TAtlasCompilerSwitchReader.Logic,
-    function: TLspSession
-    begin
-      Result := TAtlasIdeHost.RunningSession;
-    end, ShowSwitchesStatus);
-end;
-
-procedure StopCompilerSwitches;
-begin
-  TAtlasIdeCompilerSwitches.Release;
-  TAtlasIdeHost.SetStatusExtra(cCompilerSwitchesExtra, '');
-end;
-
-function CompilerSwitchesStarted: Boolean;
-begin
-  Result := TAtlasIdeCompilerSwitches.Started;
 end;
 
 { Compilermeldungen (#518) }
@@ -271,7 +248,7 @@ begin
       function(ALevel: TAtlasSafeLevel): Boolean
       begin
         Result := (ALevel = TAtlasSafeLevel.Normal) and (TAtlasIdeHost.CompileEvents <> nil) and
-          TAtlasIdeRunningProgram.Wanted;
+          TAtlasRunningProgramParticipant.Wanted;
       end, RunningProgramStarted, StartRunningProgram, StopRunningProgram),
     // Startprofile (#575): nur im normalen Start und solange StartProfiles an ist; liest .atlas über TeamFile.
     TAtlasFeaturePart.When('StartProfiles',
@@ -284,7 +261,8 @@ begin
       function(ALevel: TAtlasSafeLevel): Boolean
       begin
         Result := (ALevel <> TAtlasSafeLevel.Minimal) and CompilerSwitchesWanted;
-      end, CompilerSwitchesStarted, StartCompilerSwitches, StopCompilerSwitches),
+      end, TAtlasBuildShellCompilerSwitches.Started, TAtlasBuildShellCompilerSwitches.Start,
+      TAtlasBuildShellCompilerSwitches.Stop),
     // Compilermeldungen gruppieren und vergleichen (#518): Befehl auf Abruf; der Teil hält über den Hörer auf bewertete
     // Builds den Verlauf der letzten Builds, solange er läuft.
     TAtlasFeaturePart.When('Messages', NotMinimal, TAtlasBuildShellMessages.Started, StartMessages, StopMessages)];

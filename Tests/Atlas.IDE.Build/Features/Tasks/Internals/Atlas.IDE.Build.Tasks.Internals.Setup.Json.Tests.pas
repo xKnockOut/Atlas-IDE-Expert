@@ -7,7 +7,7 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Atlas.IDE.Build.Tasks.Setup.Contract;
+  Atlas.IDE.Build.Tasks.Contract.Setup;
 
 type
   [TestFixture]
@@ -49,7 +49,7 @@ uses
   System.SysUtils,
   Atlas.Text.Jsonc,
   Atlas.IDE.Build.Tasks.Contract,
-  Atlas.IDE.Build.Tasks.Definitions,
+  Atlas.IDE.Build.Tasks.Internals.Definitions,
   Atlas.IDE.Build.Tasks.Internals.Setup.Json;
 
 const

@@ -38,7 +38,7 @@ uses
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Build.Shell.ProjectTarget,
   Atlas.IDE.Build.RuntimeFiles.Contract,
-  Atlas.IDE.Build.RuntimeFiles.View,
+  Atlas.IDE.Build.RuntimeFiles.Providers.View,
   Atlas.IDE.Build.RuntimeFiles.Hosting.Service,
   Atlas.IDE.Build.Shell.Settings;
 
@@ -104,7 +104,7 @@ var
 begin
   GScope := AScope;
   mServices := Default(TAtlasRuntimeFilesServices);
-  mServices.Logic := TAtlasRuntimeFilesReader.Logic;
+  mServices.Logic := TAtlasRuntimeFilesReader.Create;
   mServices.Run := RunCommand;
   mServices.Target := TAtlasBuildShellProjectTarget.Active;
   mServices.Copy := CopyWithoutOverwrite;

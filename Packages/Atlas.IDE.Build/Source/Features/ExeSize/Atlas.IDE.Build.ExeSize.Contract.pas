@@ -1,7 +1,7 @@
 ﻿/// <summary>Vertrag von „Größe der exe nach Units“ zwischen Kern und IDE-Seite: Bericht, Änderungen, Zeilen, Logik und
 /// Dienste.</summary>
 /// <remarks>
-/// „Größe der exe nach Units“ (#559): Vertrag zwischen dem Kern (Atlas.IDE.Build.ExeSize.View: Antwort lesen,
+/// „Größe der exe nach Units“ (#559): Vertrag zwischen dem Kern (Atlas.IDE.Build.ExeSize.Providers.View: Antwort lesen,
 /// Argumente bauen, Vergleich mit dem letzten Build, Liste) und der IDE-Seite (Hosting). Die Größen je Unit liest der
 /// Server aus der detaillierten Map-Datei (atlas.server.exeSize); das Plugin liest nur die Antwort.</remarks>
 unit Atlas.IDE.Build.ExeSize.Contract;
@@ -65,19 +65,6 @@ type
   /// <summary>Aktives Projekt mit Konfiguration und Plattform; Project = '' ohne.</summary>
   TAtlasExeSizeTarget = reference to procedure(out AProject, AConfig, APlatform: string);
 
-  TAtlasExeSizeRead = reference to function(const AText: string; out AReport: TAtlasExeSizeReport): Boolean;
-  TAtlasExeSizeArguments = reference to function(const AProject, AConfig, APlatform: string): string;
-  /// <summary>Änderungen gegenüber dem vorigen Stand, die größte Zunahme zuerst.</summary>
-  TAtlasExeSizeCompare = reference to function(const APrevious, ACurrent: TAtlasExeSizeReport):
-    TArray<TAtlasExeSizeChange>;
-  /// <summary>Gleiche Größen (dann ist es derselbe Build, nicht der nächste)?</summary>
-  TAtlasExeSizeSame = reference to function(const ALeft, ARight: TAtlasExeSizeReport): Boolean;
-  TAtlasExeSizeListText = reference to function(const AReport: TAtlasExeSizeReport;
-    const AChanges: TArray<TAtlasExeSizeChange>): string;
-
-  /// <summary>Größe lesbar (KB oder MB) bzw. mit Vorzeichen für die Änderung.</summary>
-  TAtlasExeSizeText = reference to function(ABytes: Int64): string;
-
   /// <summary>Eine Zeile der Liste im Dialog, wie sie angezeigt wird; Index ist die Stelle in Report.Units.
   /// </summary>
   TAtlasExeSizeRow = record
@@ -89,26 +76,35 @@ type
     Change: string;
   end;
 
-  /// <summary>Zeilen nach Spalte AColumn (Spalten wie im Dialog: 0 Unit, 1 Size, 2 Origin, 3 Note, 4 Change),
-  /// bei Gleichstand nach Unit aufsteigend; liefert eine sortierte Kopie.</summary>
-  TAtlasExeSizeSort = reference to function(const ARows: TArray<TAtlasExeSizeRow>; AColumn: Integer;
-    ADescending: Boolean): TArray<TAtlasExeSizeRow>;
-
   /// <summary>Was die IDE-Seite vom Kern bekommt; setzt die Shell.</summary>
-  TAtlasExeSizeLogic = record
-    Read: TAtlasExeSizeRead;
-    Arguments: TAtlasExeSizeArguments;
-    Compare: TAtlasExeSizeCompare;
-    Same: TAtlasExeSizeSame;
-    ListText: TAtlasExeSizeListText;
-    SizeText: TAtlasExeSizeText;
-    DeltaText: TAtlasExeSizeText;
-    SortRows: TAtlasExeSizeSort;
+  IAtlasExeSizeLogic = interface
+    ['{FABDE8CD-75BC-4114-82CA-D4647034B0A6}']
+    /// <summary>Liest die Antwort AText in AReport; False bei ungültigem JSON.</summary>
+    function Read(const AText: string; out AReport: TAtlasExeSizeReport): Boolean;
+    /// <summary>Argumente des Befehls als JSON-Array: Projektdatei, Konfiguration, Plattform.</summary>
+    function Arguments(const AProject, AConfig, APlatform: string): string;
+    /// <summary>Änderungen je Unit gegenüber APrevious, die größte Zunahme zuerst; unveränderte Units fehlen.
+    /// </summary>
+    function Compare(const APrevious, ACurrent: TAtlasExeSizeReport): TArray<TAtlasExeSizeChange>;
+    /// <summary>Haben beide dieselben Größen (Summe und Zahl der Units)?</summary>
+    function Same(const ALeft, ARight: TAtlasExeSizeReport): Boolean;
+    /// <summary>Eine Zeile je Unit (Name, Größe, Herkunft, Änderung) für die Zwischenablage.</summary>
+    function ListText(const AReport: TAtlasExeSizeReport;
+      const AChanges: TArray<TAtlasExeSizeChange>): string;
+    /// <summary>Größe lesbar: unter 1 MB in KB, sonst in MB mit einer Nachkommastelle.</summary>
+    function SizeText(ABytes: Int64): string;
+    /// <summary>Mit Vorzeichen: „+1,2 MB“, „-40 KB“.</summary>
+    function DeltaText(ADelta: Int64): string;
+    /// <summary>Zeilen nach Spalte AColumn (0 Unit, 1 Size nach Bytes, 2 Origin, 3 Note, 4 Change; Text ohne
+    /// Groß-/Kleinschreibung), bei Gleichstand nach Unit aufsteigend und zuletzt nach Index. Sortierte Kopie.
+    /// </summary>
+    function SortRows(const ARows: TArray<TAtlasExeSizeRow>; AColumn: Integer;
+      ADescending: Boolean): TArray<TAtlasExeSizeRow>;
   end;
 
   /// <summary>Was die IDE-Seite von der Shell braucht; setzt die Shell.</summary>
   TAtlasExeSizeServices = record
-    Logic: TAtlasExeSizeLogic;
+    Logic: IAtlasExeSizeLogic;
     Run: TAtlasExeSizeRun;
     Target: TAtlasExeSizeTarget;
     /// <summary>Meldung in der Meldungsansicht.</summary>

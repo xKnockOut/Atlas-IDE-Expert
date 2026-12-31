@@ -4,8 +4,8 @@
 /// Regellücken (#3933) sind Compilermeldungen, zu denen Atlas keinen passenden Befund hat. Den Abgleich, den Speicher
 /// und den Issue-Entwurf macht der Server (atlas.server.ruleGaps), den Minimalfall ebenso (atlas.server.minimalCase);
 /// das Plugin schickt nach jedem Bau die Meldungen und zeigt das Ergebnis. Hier stehen nur Typen: der Kern
-/// (Atlas.IDE.Build.RuleGaps.View: JSON, Atlas.IDE.Build.RuleGaps.Compare: Ablauf nach einem Bau), die IDE-Seite
-/// (Hosting) und die Shell kennen einander nur hierüber.</remarks>
+/// (Atlas.IDE.Build.RuleGaps.Providers.View: JSON, Atlas.IDE.Build.RuleGaps.Providers.Compare: Ablauf nach einem Bau),
+/// die IDE-Seite (Hosting) und die Shell kennen einander nur hierüber.</remarks>
 unit Atlas.IDE.Build.RuleGaps.Contract;
 
 interface
@@ -95,45 +95,38 @@ type
   TAtlasRuleGapRun = reference to function(const ACommand, AArgumentsJson: string; ATimeoutMs: Cardinal;
     const ADone: TProc<string>): Boolean;
 
-  /// <summary>Antwort von "list", "remove" und "clear" lesen; False bei leerer oder unlesbarer Antwort und bei einem
-  /// Fehler des Speichers (AList.Error nennt den Grund).</summary>
-  TAtlasRuleGapReadList = reference to function(const AText: string; out AList: TAtlasRuleGapList): Boolean;
-
-  /// <summary>Antwort des Minimalfalls lesen; False bei leerer oder unlesbarer Antwort.</summary>
-  TAtlasRuleGapReadCase = reference to function(const AText: string; out ACase: TAtlasRuleGapCase): Boolean;
-
-  /// <summary>Argumente zu einer Stelle von ACode (Entfernen, Minimalfall).</summary>
-  TAtlasRuleGapSiteArguments = reference to function(const ACode: string; const ASite: TAtlasRuleGapSite): string;
-
-  /// <summary>Teil der Quellzeile, um den es in der Meldung geht: Anfang ab 0 und Länge; Länge 0 ohne.</summary>
-  TAtlasRuleGapMark = reference to procedure(const ASite: TAtlasRuleGapSite; out AStart, ALength: Integer);
-
-  /// <summary>Issue-Entwurf ADraft mit dem Fall ACase unter der Überschrift ATitle und dem Hinweis ANote.</summary>
-  TAtlasRuleGapDraft = reference to function(const ADraft, ACase, ATitle, ANote: string): string;
-
   /// <summary>Fertigen Minimalfall ACase zu AGroup zeigen.</summary>
   TAtlasRuleGapShowCase = reference to procedure(const AGroup: TAtlasRuleGapGroup; const ACase: TAtlasRuleGapCase);
 
   /// <summary>Was die IDE-Seite vom Kern bekommt; setzt die Shell.</summary>
-  TAtlasRuleGapLogic = record
-    /// <summary>Serverbefehle der Lücken und des Minimalfalls.</summary>
-    Command: string;
-    CaseCommand: string;
-    ReadList: TAtlasRuleGapReadList;
-    ReadCase: TAtlasRuleGapReadCase;
-    /// <summary>Argumente von "list" und "clear".</summary>
-    ListArguments: TFunc<string>;
-    ClearArguments: TFunc<string>;
-    /// <summary>Argumente von "remove"; ohne Datei in der Stelle entfällt der ganze Code.</summary>
-    RemoveArguments: TAtlasRuleGapSiteArguments;
-    CaseArguments: TAtlasRuleGapSiteArguments;
-    Mark: TAtlasRuleGapMark;
-    DraftWithCase: TAtlasRuleGapDraft;
+  IAtlasRuleGapLogic = interface
+    ['{C2E72DD7-91A8-4C78-AF78-B826D7E939CD}']
+    /// <summary>Serverbefehl der Sammlung.</summary>
+    function Command: string;
+    /// <summary>Serverbefehl für das kleinste Beispiel.</summary>
+    function CaseCommand: string;
+    /// <summary>Antwort von "list", "remove" und "clear"; False bei leerer oder unlesbarer Antwort.</summary>
+    function ReadList(const AText: string; out AList: TAtlasRuleGapList): Boolean;
+    /// <summary>Antwort des Minimalfalls; False bei leerer oder unlesbarer Antwort.</summary>
+    function ReadCase(const AText: string; out ACase: TAtlasRuleGapCase): Boolean;
+    /// <summary>Argumente von "list".</summary>
+    function ListArguments: string;
+    /// <summary>Argumente von "clear".</summary>
+    function ClearArguments: string;
+    /// <summary>Argumente von "remove" für ASite von ACode; ohne Datei der ganze Code.</summary>
+    function RemoveArguments(const ACode: string; const ASite: TAtlasRuleGapSite): string;
+    /// <summary>Argumente des Minimalfalls zu ASite von ACode.</summary>
+    function CaseArguments(const ACode: string; const ASite: TAtlasRuleGapSite): string;
+    /// <summary>Teil der Quellzeile, um den es geht: der erste in der Meldung in Hochkommas genannte Name, der in der
+    /// Zeile steht. AStart ab 0; ALength 0, wenn keiner passt.</summary>
+    procedure Mark(const ASite: TAtlasRuleGapSite; out AStart, ALength: Integer);
+    /// <summary>ADraft mit dem Fall ACase als Codeblock unter der Überschrift ATitle und dem Hinweis ANote.</summary>
+    function DraftWithCase(const ADraft, ACase, ATitle, ANote: string): string;
   end;
 
   /// <summary>Was die IDE-Seite von der Shell braucht; setzt die Shell.</summary>
   TAtlasRuleGapServices = record
-    Logic: TAtlasRuleGapLogic;
+    Logic: IAtlasRuleGapLogic;
     Run: TAtlasRuleGapRun;
     /// <summary>Stand des Abgleichs zum letzten Bau.</summary>
     State: TFunc<TAtlasRuleGapState>;

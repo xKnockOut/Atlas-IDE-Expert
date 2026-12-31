@@ -10,7 +10,7 @@
 ///   Gruppe: [check v]  Muster: [pwsh v]
 ///   Ziel: [atlas.json neben Atlas.groupproj v]   [x] vor dem Build: warn
 ///                   [Vorschau JSON] [4 Aufgaben anlegen] [Abbrechen]
-/// Den Stand führt IAtlasTaskSetupModel (Atlas.IDE.Build.Tasks.Setup.Contract); der Dialog zeigt ihn an und gibt die
+/// Den Stand führt IAtlasTaskSetupModel (Atlas.IDE.Build.Tasks.Contract.Setup); der Dialog zeigt ihn an und gibt die
 /// Eingaben zurück. Die Texte kommen als TAtlasTaskSetupDialogTexts herein (Hosting kennt nur Contract). Enter legt
 /// an, Esc bricht ab.
 /// Anordnung ohne feste Lage: Fundzeile oben (bricht um), unten ein Block aus Gruppe/Muster, Ziel, Knöpfen und
@@ -32,7 +32,7 @@ uses
   Atlas.Vcl.Forms.Dialog,
   Atlas.Vcl.Controls.ListView,
   Atlas.Vcl.Controls.WrapLabel,
-  Atlas.IDE.Build.Tasks.Setup.Contract,
+  Atlas.IDE.Build.Tasks.Contract.Setup,
   Atlas.IDE.Build.Tasks.Hosting.SetupLayout;
 
 type

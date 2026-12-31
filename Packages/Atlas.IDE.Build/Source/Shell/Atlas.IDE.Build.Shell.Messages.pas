@@ -40,7 +40,7 @@ uses
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Build.Messages.Contract,
-  Atlas.IDE.Build.Messages.View,
+  Atlas.IDE.Build.Messages.Providers.View,
   Atlas.IDE.Build.Messages.Adapters.Listener,
   Atlas.IDE.Build.Messages.Hosting.Service,
   Atlas.IDE.Build.Shell.DeprecatedUsages,
@@ -96,7 +96,7 @@ var
   mListener: IAtlasBuildVerdictListener;
 begin
   mServices := Default(TAtlasBuildMessagesServices);
-  mServices.Logic := TAtlasMessagesView.Logic;
+  mServices.Logic := TAtlasMessagesView.Create;
   mServices.Jump := JumpTo;
   mServices.Explain := ExplainCode;
   mServices.ActiveProject :=

@@ -2,7 +2,7 @@
 /// <remarks>
 /// Werte der Einstellungen „Bauen beim Öffnen“ (build.onOpen…, #1293): Art, Umfang, Wartezeit, Ausschlussliste,
 /// Konfiguration und Plattform. Im Kern, weil Einstellungen und Optionsdialog sie ohne das Modul Build lesen und
-/// schreiben (#1455); der Lauf selbst (`Atlas.IDE.Build.OpenBuild.Plan`) gehört zum Modul.
+/// schreiben (#1455); der Lauf selbst (`Atlas.IDE.Build.OpenBuild.Providers.Plan`) gehört zum Modul.
 /// </remarks>
 unit Atlas.Plugin.Build.OpenBuildSettings;
 

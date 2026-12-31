@@ -35,29 +35,32 @@ type
   /// <summary>Warum ein Build kein Package austauscht; None = es wird getauscht.</summary>
   TAtlasPackageReloadSkip = (None, NotPackage, NotInstalled, AtlasItself);
 
-  TAtlasPackageReloadSkipFunc = reference to function(const AOutputFile: string; const AFiles: TArray<string>;
-    out AIndex: Integer): TAtlasPackageReloadSkip;
-  TAtlasPackageReloadUsingFunc = reference to function(const AForms: TArray<TAtlasPackageReloadForm>;
-    const AComponents: TArray<string>): TArray<string>;
   TAtlasPackageReloadFilesFunc = reference to function: TArray<string>;
   TAtlasPackageReloadDescribeFunc = reference to function(AIndex: Integer; out AInfo: TAtlasPackageReloadInfo): Boolean;
   TAtlasPackageReloadFormsFunc = reference to function: TArray<TAtlasPackageReloadForm>;
   TAtlasPackageReloadCloseFunc = reference to function(const AFormFile: string): Boolean;
   TAtlasPackageReloadLoadFunc = reference to function(AIndex: Integer; ALoaded: Boolean): Boolean;
   TAtlasPackageReloadAskFunc = reference to function(const APackage: string; const AForms: TArray<string>): Boolean;
-  TAtlasPackageReloadNameFunc = reference to function(const AFile: string): string;
   TAtlasPackageReloadText = reference to procedure(const AText: string);
 
   /// <summary>Regeln der View, vom Dienst über Referenzen benutzt.</summary>
-  TAtlasPackageReloadLogic = record
-    Skip: TAtlasPackageReloadSkipFunc;
-    FormsUsing: TAtlasPackageReloadUsingFunc;
-    /// <summary>Dateiname ohne Ordner.</summary>
-    NameOf: TAtlasPackageReloadNameFunc;
+  IAtlasPackageReloadLogic = interface
+    ['{18E6F891-BC9C-4EF4-A5D1-429C6D41EE20}']
+    /// <summary>Endet die Ausgabedatei auf .bpl?</summary>
+    function IsPackage(const AOutputFile: string): Boolean;
+    /// <summary>Warum ein Build kein Package austauscht; None mit AIndex = Stelle des Packages in AFiles.</summary>
+    function Skip(const AOutputFile: string; const AFiles: TArray<string>; out AIndex: Integer):
+      TAtlasPackageReloadSkip;
+    /// <summary>Dateien der Formulare, die eine Klasse aus AComponents nutzen (Groß- und Kleinschreibung egal), je
+    /// Formular einmal, in der Reihenfolge von AForms.</summary>
+    function FormsUsing(const AForms: TArray<TAtlasPackageReloadForm>; const AComponents: TArray<string>):
+      TArray<string>;
+    /// <summary>Dateiname ohne Ordner (beide Trennzeichen).</summary>
+    function NameOf(const AFile: string): string;
   end;
 
   TAtlasPackageReloadServices = record
-    Logic: TAtlasPackageReloadLogic;
+    Logic: IAtlasPackageReloadLogic;
     /// <summary>Dateien der installierten Packages in der Reihenfolge der IDE.</summary>
     Files: TAtlasPackageReloadFilesFunc;
     Describe: TAtlasPackageReloadDescribeFunc;

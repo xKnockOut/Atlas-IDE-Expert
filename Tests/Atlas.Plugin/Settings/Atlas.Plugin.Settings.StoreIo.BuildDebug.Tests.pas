@@ -135,7 +135,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.Build.Tasks.Contract,
-  Atlas.IDE.Build.Tasks.Definitions,
+  Atlas.IDE.Build.Tasks.Internals.Definitions,
   Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Settings.Values.Debug,
   Atlas.Plugin.Settings.TestSupport,

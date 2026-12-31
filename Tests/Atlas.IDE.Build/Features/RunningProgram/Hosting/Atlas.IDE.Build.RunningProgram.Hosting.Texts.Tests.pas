@@ -1,6 +1,6 @@
 ﻿unit Atlas.IDE.Build.RunningProgram.Hosting.Texts.Tests;
 
-// Texte: laufendes Programm vor dem Build beenden (#551). Jede Id in beiden Sprachen, gleiche Platzhalter; die
+// Texte: Rückfrage zum laufenden Programm vor dem Build (#551). Jede Id in beiden Sprachen, gleiche Platzhalter; die
 // Sprache folgt Base.
 
 interface
@@ -11,7 +11,7 @@ uses
 type
   [TestFixture]
   [Category('Atlas.IDE.Build')]
-  TAtlasRunningProgramTextsTests = class
+  TAtlasRunningPromptTextsTests = class
   public
     [Test]
     procedure EveryTextExistsInBothLanguages;
@@ -26,31 +26,31 @@ uses
   Atlas.Plugin.Localization.Strings.Tests,
   Atlas.IDE.Build.RunningProgram.Hosting.Texts;
 
-{ TAtlasRunningProgramTextsTests }
+{ TAtlasRunningPromptTextsTests }
 
-procedure TAtlasRunningProgramTextsTests.EveryTextExistsInBothLanguages;
+procedure TAtlasRunningPromptTextsTests.EveryTextExistsInBothLanguages;
 var
-  mId: TAtlasRunningProgramTextId;
+  mId: TAtlasRunningPromptTextId;
   mGerman: string;
   mSaved: TAtlasLanguage;
 begin
   mSaved := TAtlasStrings.Language;
   try
-    for mId := Low(TAtlasRunningProgramTextId) to High(TAtlasRunningProgramTextId) do
+    for mId := Low(TAtlasRunningPromptTextId) to High(TAtlasRunningPromptTextId) do
     begin
       TAtlasStrings.Language := TAtlasLanguage.German;
-      mGerman := TAtlasRunningProgramTexts.Text(mId);
+      mGerman := TAtlasRunningPromptTexts.Text(mId);
       TAtlasStrings.Language := TAtlasLanguage.English;
-      AssertTextPair(mGerman, TAtlasRunningProgramTexts.Text(mId), Ord(mId));
+      AssertTextPair(mGerman, TAtlasRunningPromptTexts.Text(mId), Ord(mId));
     end;
   finally
     TAtlasStrings.Language := mSaved;
   end;
 end;
 
-procedure TAtlasRunningProgramTextsTests.FollowsLanguageOfBase;
+procedure TAtlasRunningPromptTextsTests.FollowsLanguageOfBase;
 var
-  mId: TAtlasRunningProgramTextId;
+  mId: TAtlasRunningPromptTextId;
   mGerman: string;
   mDiffers: Integer;
   mSaved: TAtlasLanguage;
@@ -59,12 +59,12 @@ begin
   mSaved := TAtlasStrings.Language;
   mDiffers := 0;
   try
-    for mId := Low(TAtlasRunningProgramTextId) to High(TAtlasRunningProgramTextId) do
+    for mId := Low(TAtlasRunningPromptTextId) to High(TAtlasRunningPromptTextId) do
     begin
       TAtlasStrings.Language := TAtlasLanguage.German;
-      mGerman := TAtlasRunningProgramTexts.Text(mId);
+      mGerman := TAtlasRunningPromptTexts.Text(mId);
       TAtlasStrings.Language := TAtlasLanguage.English;
-      if mGerman <> TAtlasRunningProgramTexts.Text(mId) then
+      if mGerman <> TAtlasRunningPromptTexts.Text(mId) then
       begin
         Inc(mDiffers);
       end;
@@ -76,6 +76,6 @@ begin
 end;
 
 initialization
-  TDUnitX.RegisterTestFixture(TAtlasRunningProgramTextsTests);
+  TDUnitX.RegisterTestFixture(TAtlasRunningPromptTextsTests);
 
 end.

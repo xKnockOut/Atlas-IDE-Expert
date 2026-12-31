@@ -36,7 +36,7 @@ uses
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Build.Shell.ProjectTarget,
   Atlas.IDE.Build.ExeSize.Contract,
-  Atlas.IDE.Build.ExeSize.View,
+  Atlas.IDE.Build.ExeSize.Providers.View,
   Atlas.IDE.Build.ExeSize.Hosting.Service,
   Atlas.IDE.Build.Shell.Settings;
 
@@ -92,7 +92,7 @@ var
 begin
   GScope := AScope;
   mServices := Default(TAtlasExeSizeServices);
-  mServices.Logic := TAtlasExeSizeReader.Logic;
+  mServices.Logic := TAtlasExeSizeReader.Create;
   mServices.Run := RunCommand;
   mServices.Target := TAtlasBuildShellProjectTarget.Active;
   mServices.Message := HostMessage;

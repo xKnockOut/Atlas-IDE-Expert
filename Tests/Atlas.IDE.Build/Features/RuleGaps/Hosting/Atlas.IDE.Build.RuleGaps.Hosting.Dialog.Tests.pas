@@ -105,7 +105,7 @@ implementation
 
 uses
   System.DateUtils,
-  Atlas.IDE.Build.RuleGaps.View,
+  Atlas.IDE.Build.RuleGaps.Providers.View,
   Atlas.Tests.DialogSmoke;
 
 const
@@ -153,7 +153,7 @@ end;
 function TAtlasRuleGapDialogTests.Services: TAtlasRuleGapServices;
 begin
   Result := Default(TAtlasRuleGapServices);
-  Result.Logic := TAtlasRuleGapView.Logic;
+  Result.Logic := TAtlasRuleGapView.Create;
   Result.Run :=
     function(const ACommand, AArgumentsJson: string; ATimeoutMs: Cardinal; const ADone: TProc<string>): Boolean
     begin

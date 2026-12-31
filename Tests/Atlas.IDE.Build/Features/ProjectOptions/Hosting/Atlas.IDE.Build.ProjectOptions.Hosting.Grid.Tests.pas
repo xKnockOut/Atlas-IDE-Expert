@@ -26,8 +26,14 @@ implementation
 
 uses
   Atlas.IDE.Build.ProjectOptions.Contract,
-  Atlas.IDE.Build.ProjectOptions.View,
+  Atlas.IDE.Build.ProjectOptions.Providers.View,
   Atlas.IDE.Build.ProjectOptions.Hosting.Grid;
+
+/// <summary>Die geprüfte Rechnung über ihren Vertrag, wie die Shell sie nutzt.</summary>
+function Logic: IAtlasProjectOptionsLogic;
+begin
+  Result := TAtlasProjectOptionsReader.Create;
+end;
 
 const
   cAnswer =
@@ -39,7 +45,7 @@ const
 
 function SampleView: TAtlasProjectOptionsView;
 begin
-  Assert.IsTrue(TAtlasProjectOptionsReader.FromText(cAnswer, Result), 'Antwort lesbar');
+  Assert.IsTrue(Logic.Read(cAnswer, Result), 'Antwort lesbar');
 end;
 
 { TAtlasProjectOptionsGridTests }

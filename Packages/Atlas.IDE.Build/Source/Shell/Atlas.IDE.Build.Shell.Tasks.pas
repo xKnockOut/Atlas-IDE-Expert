@@ -1,21 +1,21 @@
 ﻿/// <summary>Projektaufgaben in der IDE: setzt den Läufer mit Ausgabe, Starter, Projektdaten, Meldungen, Tasten und Takt
 /// zusammen.</summary>
 /// <remarks>
-/// Projektaufgaben (#900) in der IDE: setzt den Läufer (Atlas.IDE.Build.Tasks.Runner) mit allem zusammen, was nur
-/// die IDE kann: Register „Atlas-Aufgaben“ (Atlas.IDE.Build.Tasks.Hosting.Output), Starter mit Prozess
-/// (Atlas.IDE.Build.Tasks.Launcher, Atlas.IDE.Build.Tasks.Providers.Process), Projektdateien, Suchpfad und
+/// Projektaufgaben (#900) in der IDE: setzt den Läufer (Atlas.IDE.Build.Tasks.Providers.Runner) mit allem zusammen, was
+/// nur die IDE kann: Register „Atlas-Aufgaben“ (Atlas.IDE.Build.Tasks.Hosting.Output), Starter mit Prozess
+/// (Atlas.IDE.Build.Tasks.Providers.Launcher, Atlas.IDE.Build.Tasks.Providers.Process), Projektdateien, Suchpfad und
 /// Variablen aus der Open Tools API, Meldungen (Gruppe Atlas), Speichern geänderter Dateien, Tasten
-/// (TAtlasIdeKeyBinding), Palettenfenster, Problemspeicher und den Takt. Dazu der Teilnehmer an den
-/// Compile-Ereignissen (tasks.beforeBuild), der Neubau nach bestandener Prüfung über die Builds auf Auftrag der
-/// Build-Pipeline (IAtlasBuildJobs) und das Ende einer Aufgabe an jeden IAtlasTaskListener. Nur im Hauptthread.
-/// </remarks>
+/// (TAtlasIdeKeyBinding), Palettenfenster, Problemspeicher und den Takt. Dazu der Teilnehmer an den Compile-Ereignissen
+/// (tasks.beforeBuild). Den Neubau nach bestandener Prüfung und das Ende einer Aufgabe für andere Module übernimmt
+/// Atlas.IDE.Build.Shell.TaskModules. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Build.Shell.Tasks;
 
 interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Build.Tasks.Runner;
+  Atlas.IDE.Build.Tasks.Contract.Runner,
+  Atlas.IDE.Build.Tasks.Contract.Texts;
 
 type
   TAtlasBuildShellTasks = class
@@ -25,12 +25,14 @@ type
     /// <summary>Teilnehmer, Takt und Läufer abbauen; die Befunde der Aufgaben verschwinden mit ihm.</summary>
     class procedure Stop; static;
     /// <summary>Läufer; nil, solange der Teil Tasks nicht läuft.</summary>
-    class function Current: TAtlasTaskRunner; static;
+    class function Current: IAtlasTaskRunner; static;
     /// <summary>Namen der Projektaufgaben von AProject; ohne laufenden Teil Tasks keine.</summary>
     class function TaskNames(const AProject: string): TArray<string>; static;
     /// <summary>Aufgabe AName des Projekts AProject von Hand starten (ohne Frage nach Zustimmung); False mit Grund.
     /// Der Teil Tasks muss laufen.</summary>
     class function RunByHand(const AProject, AName: string; out AReason: string): Boolean; static;
+    /// <summary>Texte der Projektaufgaben in der Sprache der Oberfläche, auch ohne laufenden Teil Tasks.</summary>
+    class function Texts: IAtlasTaskTexts; static;
     /// <summary>Meldung in der Meldungsansicht (Gruppe Atlas); AShow bringt die Ansicht nach vorn (#2298).</summary>
     class procedure Announce(const AText: string; AShow: Boolean); static;
   end;
@@ -39,27 +41,26 @@ implementation
 
 uses
   ToolsAPI,
+  Atlas.Plugin.Build.Contract.Participants,
   Atlas.Plugin.Build.Events,
-  Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Base.Foundation.BuildPipeline,
-  Atlas.IDE.Base.Foundation.BuildTools,
-  Atlas.IDE.Base.Core.Modules.Contributions,
-  Atlas.IDE.Base.Core.Modules.Registry,
-  Atlas.IDE.Build.Tasks.Runs,
   Atlas.Plugin.Commands.Contract,
-  Atlas.Plugin.Diagnostics.Guard,
+  Atlas.Plugin.Diagnostics.Contract,
   Atlas.Plugin.Problems.Store,
   Atlas.IDE.Build.Tasks.Contract,
-  Atlas.IDE.Build.Tasks.Texts,
-  Atlas.IDE.Build.Tasks.Launcher,
+  Atlas.IDE.Build.Tasks.Contract.Trust,
+  Atlas.IDE.Build.Tasks.Adapters.Participant,
+  Atlas.IDE.Build.Tasks.Providers.Launcher,
   Atlas.IDE.Build.Tasks.Providers.Process,
+  Atlas.IDE.Build.Tasks.Providers.Runner,
+  Atlas.IDE.Build.Tasks.Providers.Texts,
+  Atlas.IDE.Build.Tasks.Providers.Trust,
   Atlas.IDE.Build.Tasks.Hosting.Output,
   Atlas.IDE.Build.Tasks.Hosting.Pickers,
   Atlas.IDE.Build.Tasks.Hosting.Ticker,
   Atlas.IDE.Build.Tasks.Hosting.TrustDialog,
-  Atlas.IDE.Build.Tasks.Trust,
   Atlas.IDE.Build.Shell.TaskFollowers,
   Atlas.IDE.Build.Shell.TaskLauncher,
+  Atlas.IDE.Build.Shell.TaskModules,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Commands.Hosting.IdeKeys,
   Atlas.ToolsApi.Problems.Controller,
@@ -69,12 +70,12 @@ const
   cMessageGroup = 'Atlas';
 
 var
-  GRunner: TAtlasTaskRunner;
+  GRunner: IAtlasTaskRunner;
   /// <summary>Zustimmungen für selbst startende Aufgaben (F-13); lebt länger als der Läufer.</summary>
-  GTrust: TAtlasTaskTrust;
+  GTrust: IAtlasTaskTrust;
   GTicker: TAtlasIdeTaskTicker;
   /// <summary>Teilnehmer der Projektaufgaben an den Compile-Ereignissen (#900, tasks.beforeBuild).</summary>
-  GParticipant: TAtlasCompileParticipant;
+  GParticipant: IAtlasCompileParticipant;
 
 { IDE-Seite des Läufers }
 
@@ -149,59 +150,17 @@ begin
   Result := mBinding;
 end;
 
-function OutputTexts: TAtlasTaskOutputTexts;
-begin
-  Result := Default(TAtlasTaskOutputTexts);
-  Result.Group :=
-    function: string
-    begin
-      Result := TAtlasTasksTexts.Text(TAtlasTasksTextId.Group);
-    end;
-  Result.Running :=
-    function(AName, ACommandLine: string): string
-    begin
-      Result := TAtlasTaskTexts.Running(AName, ACommandLine);
-    end;
-  Result.Header :=
-    function(ARun: TAtlasTaskRun; ATimeoutSec: Integer): string
-    begin
-      Result := TAtlasTaskTexts.Header(ARun, ATimeoutSec);
-    end;
-  Result.MoreLines :=
-    function(ACount: Integer): string
-    begin
-      Result := TAtlasTasksTexts.Fmt(TAtlasTasksTextId.MoreLines, [ACount]);
-    end;
-end;
-
-/// <summary>Auslöser einer selbst startenden Aufgabe in der Frage (F-13).</summary>
-function TrustKindText(AKind: TAtlasTaskTrustKind): string;
-begin
-  case AKind of
-    TAtlasTaskTrustKind.BeforeBuild:
-      Result := TAtlasTasksTexts.Text(TAtlasTasksTextId.TrustKindBeforeBuild);
-    TAtlasTaskTrustKind.StartProfile:
-      Result := TAtlasTasksTexts.Text(TAtlasTasksTextId.TrustKindStartProfile);
-  else
-    Result := TAtlasTasksTexts.Text(TAtlasTasksTextId.TrustKindSave);
-  end;
-end;
-
-/// <summary>Frage nach der Zustimmung für ATask (F-13) mit Name, Auslöser, Befehl, Argumenten und Arbeitsordner.
-/// </summary>
+/// <summary>Frage nach der Zustimmung für eine selbst startende Aufgabe (F-13).</summary>
 function AskTrust: TAtlasTaskTrustAsk;
 begin
   Result :=
     function(const ATask: TAtlasTaskDefinition; AKind: TAtlasTaskTrustKind): TAtlasTaskTrustAnswer
     var
-      mCaptions: TAtlasTaskTrustCaptions;
+      mTexts: IAtlasTaskTexts;
     begin
-      mCaptions[TAtlasTaskTrustAnswer.Allow] := TAtlasTasksTexts.Text(TAtlasTasksTextId.TrustAllow);
-      mCaptions[TAtlasTaskTrustAnswer.NotNow] := TAtlasTasksTexts.Text(TAtlasTasksTextId.TrustNotNow);
-      mCaptions[TAtlasTaskTrustAnswer.Never] := TAtlasTasksTexts.Text(TAtlasTasksTextId.TrustNever);
-      Result := TAtlasIdeTaskTrustDialog.Ask(TAtlasTasksTexts.Text(TAtlasTasksTextId.TrustTitle),
-        TAtlasTasksTexts.Fmt(TAtlasTasksTextId.TrustQuestion, [ATask.Name, TrustKindText(AKind), ATask.Command,
-        string.Join(' ', ATask.Args), ATask.Cwd]), mCaptions);
+      mTexts := TAtlasBuildShellTasks.Texts;
+      Result := TAtlasIdeTaskTrustDialog.Ask(mTexts.TrustTitle, mTexts.TrustQuestion(ATask, AKind),
+        mTexts.TrustCaptions);
     end;
 end;
 
@@ -210,7 +169,7 @@ var
   mProcess: IAtlasTaskProcess;
 begin
   Result := Default(TAtlasTaskRunnerHost);
-  Result.Output := TAtlasIdeTaskOutput.Create(OutputTexts);
+  Result.Output := TAtlasIdeTaskOutput.Create(TAtlasBuildShellTasks.Texts.Output);
   mProcess := TAtlasTaskProcess.Create;
   Result.NewLauncher := TAtlasTaskThreadLauncher.Factory(mProcess, TAtlasBuildShellTaskLauncher.Host);
   Result.BindKey := BindKey;
@@ -245,89 +204,12 @@ begin
   Result.Trust := GTrust;
 end;
 
-{ Andere Module }
-
-/// <summary>Ende einer Aufgabe an jeden IAtlasTaskListener (etwa die Schnellaktionen der Willkommensseite).</summary>
-procedure AnnounceTask(const AProject: string; const ARun: TAtlasTaskRun);
-var
-  mResult: TAtlasTaskResult;
-  mItem: IInterface;
-  mListener: IAtlasTaskListener;
-begin
-  if AProject = '' then
-  begin
-    Exit;
-  end;
-  mResult := Default(TAtlasTaskResult);
-  mResult.Name := ARun.Name;
-  mResult.Passed := ARun.Passed;
-  mResult.Summary := TAtlasTaskTexts.LastResult(TAtlasTaskLastRun.From(ARun), True);
-  for mItem in TAtlasModuleContributions.Active(AtlasModuleRegistry, IAtlasTaskListener) do
-  begin
-    if Supports(mItem, IAtlasTaskListener, mListener) then
-    begin
-      TAtlasGuard.Run(TAtlasFeature.Tasks,
-        procedure
-        begin
-          mListener.TaskFinished(AProject, mResult);
-        end);
-    end;
-  end;
-end;
-
 /// <summary>Ende eines Laufs: an die Folgen (Start nach dem before, after, #2300) und an die Listener der Module.
 /// </summary>
 procedure TaskEnded(const AProject: string; const ARun: TAtlasTaskRun);
 begin
   TAtlasBuildShellTaskFollowers.TaskFinished(ARun);
-  AnnounceTask(AProject, ARun);
-end;
-
-/// <summary>Builds auf Auftrag des Moduls Build-Pipeline (Vertrag); False ohne laufendes Modul.</summary>
-function BuildJobs(out AJobs: IAtlasBuildJobs): Boolean;
-begin
-  Result := TAtlasModuleContributions.First(AtlasModuleRegistry, IAtlasBuildJobs, AJobs);
-end;
-
-/// <summary>ADone ohne das Ergebnis des Auftrags; nil ohne ADone.</summary>
-function JobDone(const ADone: TProc): TAtlasBuildJobDone;
-begin
-  Result := nil;
-  if Assigned(ADone) then
-  begin
-    Result :=
-      procedure(const AResult: TAtlasBuildJobResult)
-      begin
-        ADone();
-      end;
-  end;
-end;
-
-/// <summary>Neubau nach bestandener Prüfung über die Builds auf Auftrag (#261) der Build-Pipeline.</summary>
-function RebuildAfterTasks(const AProject: TAtlasCompileProject; const ADone: TProc; out AReason: string): Boolean;
-var
-  mJobs: IAtlasBuildJobs;
-  mJob: TAtlasBuildJob;
-begin
-  if not BuildJobs(mJobs) then
-  begin
-    AReason := TAtlasStrings.Text(TAtlasTextId.TestsNoBuildRunner);
-    Exit(False);
-  end;
-  mJob := Default(TAtlasBuildJob);
-  mJob.Project := AProject.FileName;
-  // Dieselbe Art wie der angehaltene Compile; Make für alles außer Build und Check.
-  mJob.Kind := TAtlasBuildJobKind.Make;
-  if AProject.Kind = TAtlasCompileKind.Build then
-  begin
-    mJob.Kind := TAtlasBuildJobKind.Build;
-  end
-  else if AProject.Kind = TAtlasCompileKind.Check then
-  begin
-    mJob.Kind := TAtlasBuildJobKind.Check;
-  end;
-  // Auftraggeber '' wie ein Build des Benutzers: Tests nach dem Build und die übrigen Teilnehmer laufen mit.
-  Result := mJobs.Start(mJob, JobDone(ADone), AReason);
+  TAtlasBuildShellTaskModules.Announce(AProject, ARun, TAtlasBuildShellTasks.Texts);
 end;
 
 { TAtlasBuildShellTasks }
@@ -335,14 +217,15 @@ end;
 class procedure TAtlasBuildShellTasks.Start;
 var
   mEvents: TAtlasCompileEvents;
+  mRunner: TAtlasTaskRunner;
 begin
-  GTrust := TAtlasTaskTrust.Create(TAtlasTaskTrustFileStore.Create(TAtlasTaskTrust.StoreFile), AskTrust());
-  GTrust.Unattended := TAtlasTaskTrust.UnattendedFromEnvironment;
-  GRunner := TAtlasTaskRunner.Create(RunnerHost);
-  GRunner.OnRebuild := RebuildAfterTasks;
-  GRunner.OnFinished := TaskEnded;
+  GTrust := TAtlasTaskTrust.ForUser(AskTrust());
+  mRunner := TAtlasTaskRunner.Create(RunnerHost);
+  mRunner.OnRebuild := TAtlasBuildShellTaskModules.Rebuild;
+  mRunner.OnFinished := TaskEnded;
+  GRunner := mRunner;
   TAtlasBuildShellTaskFollowers.Start(
-    function: TAtlasTaskRunner
+    function: IAtlasTaskRunner
     begin
       Result := GRunner;
     end,
@@ -366,8 +249,8 @@ begin
   mEvents := TAtlasIdeHost.CompileEvents;
   if mEvents <> nil then
   begin
-    GParticipant := TAtlasTaskRunner.CreateParticipant(
-      function: TAtlasTaskRunner
+    GParticipant := TAtlasTaskParticipant.Create(
+      function: IAtlasTaskRunner
       begin
         Result := GRunner;
       end);
@@ -390,9 +273,9 @@ begin
   // Laufende Aufgaben enden mit dem Läufer; ihre Befunde verschwinden mit ihm. Schutznetz: Die Befunde
   // gehen auch dann weg, wenn der Abbau des Läufers scheitert.
   try
-    FreeAndNil(GRunner);
+    GRunner := nil;
   finally
-    FreeAndNil(GTrust);
+    GTrust := nil;
     if TAtlasProblemsController.Current <> nil then
     begin
       TAtlasProblemsController.Current.ClearTasks;
@@ -400,7 +283,7 @@ begin
   end;
 end;
 
-class function TAtlasBuildShellTasks.Current: TAtlasTaskRunner;
+class function TAtlasBuildShellTasks.Current: IAtlasTaskRunner;
 begin
   Result := GRunner;
 end;
@@ -417,6 +300,11 @@ end;
 class function TAtlasBuildShellTasks.RunByHand(const AProject, AName: string; out AReason: string): Boolean;
 begin
   Result := GRunner.RunInProject(AProject, AName, '', AReason, TAtlasTaskTrustKind.Manual);
+end;
+
+class function TAtlasBuildShellTasks.Texts: IAtlasTaskTexts;
+begin
+  Result := TAtlasTaskShellTexts.Create;
 end;
 
 class procedure TAtlasBuildShellTasks.Announce(const AText: string; AShow: Boolean);

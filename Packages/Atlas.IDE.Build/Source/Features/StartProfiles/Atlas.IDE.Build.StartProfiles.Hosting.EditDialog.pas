@@ -16,7 +16,7 @@
 ///   F2 Name ändern · Entf Löschen · Enter Speichern · Esc Abbrechen
 /// Liste und Felder sind eigene Bausteine (Atlas.IDE.Build.StartProfiles.Hosting.EditParts); der Dialog setzt sie
 /// zusammen, sperrt Knöpfe und zeigt den Hinweis. Den Stand führt IAtlasStartEditModel
-/// (Atlas.IDE.Build.StartProfiles.Edit.Contract); der Dialog zeigt ihn an und gibt die Eingaben zurück, geschrieben
+/// (Atlas.IDE.Build.StartProfiles.Contract.Edit); der Dialog zeigt ihn an und gibt die Eingaben zurück, geschrieben
 /// wird erst nach „Speichern“ durch den Aufrufer. Gemeinsame Profile aus der .atlas sind nur lesbar (Felder
 /// gesperrt). Die Texte kommen als TAtlasStartEditDialogTexts herein (Hosting kennt nur Contract). Enter speichert,
 /// Esc bricht ab; „Team-Datei öffnen …“ schließt den Dialog mit OpenTeamFile und ist nur wählbar, solange nichts
@@ -32,7 +32,7 @@ uses
   Vcl.Forms,
   Vcl.StdCtrls,
   Atlas.Vcl.Forms.Dialog,
-  Atlas.IDE.Build.StartProfiles.Edit.Contract,
+  Atlas.IDE.Build.StartProfiles.Contract.Edit,
   Atlas.IDE.Build.StartProfiles.Hosting.EditParts;
 
 type

@@ -121,8 +121,7 @@ end;
 class function TAtlasIdeProjectOptions.Run(const AProjects: TArray<string>; AWithBase: Boolean;
   const ADone: TProc<string>): Boolean;
 begin
-  Result := FInstalled and Assigned(FServices.Run) and Assigned(FServices.Logic.Arguments) and
-    Assigned(FServices.Logic.Read) and
+  Result := FInstalled and Assigned(FServices.Run) and (FServices.Logic <> nil) and
     FServices.Run(cCommand, FServices.Logic.Arguments(AProjects, AWithBase), cTimeoutMs, ADone);
 end;
 

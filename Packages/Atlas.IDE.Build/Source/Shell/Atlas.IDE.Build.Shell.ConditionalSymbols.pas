@@ -34,7 +34,7 @@ uses
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Build.ConditionalSymbols.Contract,
-  Atlas.IDE.Build.ConditionalSymbols.View,
+  Atlas.IDE.Build.ConditionalSymbols.Providers.View,
   Atlas.IDE.Build.ConditionalSymbols.Hosting.Service;
 
 var
@@ -61,7 +61,7 @@ var
 begin
   GScope := AScope;
   mServices := Default(TAtlasConditionalServices);
-  mServices.Logic := TAtlasConditionalReader.Logic;
+  mServices.Logic := TAtlasConditionalReader.Create;
   mServices.Run := RunCommand;
   mServices.Project :=
     function: string

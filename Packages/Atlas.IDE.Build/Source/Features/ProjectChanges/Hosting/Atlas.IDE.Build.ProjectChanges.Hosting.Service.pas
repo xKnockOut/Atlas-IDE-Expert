@@ -136,7 +136,7 @@ begin
     Exit;
   end;
   mSource := ABaseline.Source;
-  if not (Assigned(FServices.Run) and Assigned(FServices.Logic.Arguments) and Assigned(FServices.Logic.Read) and
+  if not (Assigned(FServices.Run) and (FServices.Logic <> nil) and
     FServices.Run(cCommand, FServices.Logic.Arguments(AProject, ABaseline.Text), cTimeoutMs,
       procedure(AAnswer: string)
       begin

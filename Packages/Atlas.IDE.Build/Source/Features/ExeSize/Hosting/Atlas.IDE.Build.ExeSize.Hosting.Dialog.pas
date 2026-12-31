@@ -26,7 +26,7 @@ type
   private
     FReport: TAtlasExeSizeReport;
     FChanges: TArray<TAtlasExeSizeChange>;
-    FLogic: TAtlasExeSizeLogic;
+    FLogic: IAtlasExeSizeLogic;
     FListText: string;
     FNote: TAtlasNoteLabel;
     FGroups: TAtlasNoteLabel;
@@ -50,7 +50,7 @@ type
   public
     /// <summary>Baut den Dialog mit dem Bericht AReport und den Änderungen AChanges.</summary>
     constructor CreateDialog(AOwner: TComponent; const AReport: TAtlasExeSizeReport;
-      const AChanges: TArray<TAtlasExeSizeChange>; const ALogic: TAtlasExeSizeLogic; const AListText: string);
+      const AChanges: TArray<TAtlasExeSizeChange>; const ALogic: IAtlasExeSizeLogic; const AListText: string);
     /// <summary>Nach Spalte AColumn sortieren (wie ein Klick auf den Spaltenkopf, ohne Umkehren).</summary>
     procedure SortBy(AColumn: Integer; ADescending: Boolean);
     /// <summary>Text für die Zwischenablage in der angezeigten Reihenfolge.</summary>
@@ -83,7 +83,7 @@ const
 { TAtlasExeSizeDialog }
 
 constructor TAtlasExeSizeDialog.CreateDialog(AOwner: TComponent; const AReport: TAtlasExeSizeReport;
-  const AChanges: TArray<TAtlasExeSizeChange>; const ALogic: TAtlasExeSizeLogic; const AListText: string);
+  const AChanges: TArray<TAtlasExeSizeChange>; const ALogic: IAtlasExeSizeLogic; const AListText: string);
 var
   mList: TPanel;
   mButtons: TAtlasButtonRow;
@@ -231,7 +231,7 @@ var
   mRow: TAtlasExeSizeRow;
   mItem: TListItem;
 begin
-  if Assigned(FLogic.SortRows) then
+  if FLogic <> nil then
   begin
     FRows := FLogic.SortRows(FRows, FSortColumn, FSortDescending);
   end;
@@ -271,7 +271,7 @@ var
   mIndex: Integer;
 begin
   Result := FListText;
-  if not Assigned(FLogic.ListText) or (Length(FRows) <> Length(FReport.Units)) then
+  if (FLogic = nil) or (Length(FRows) <> Length(FReport.Units)) then
   begin
     Exit;
   end;

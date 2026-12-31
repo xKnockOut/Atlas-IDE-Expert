@@ -2,7 +2,7 @@
 /// laufen.</summary>
 /// <remarks>
 /// Haken an „Start“ und „Ohne Debugger starten“ der IDE (#2300), damit Aufgaben vor dem Start und nach dem Ende des
-/// Programms laufen können (Ablauf: Atlas.IDE.Build.StartProfiles.Launch):
+/// Programms laufen können (Ablauf: Atlas.IDE.Build.StartProfiles.Providers.Launch):
 /// - Jede der beiden Aktionen bekommt einen TAtlasIdeActionHook (Atlas.ToolsApi.Commands.ActionHook); er setzt sich als
 ///   OnExecute der Aktion und gibt sie beim Freigeben zurück. Das deckt Taste, Menü, Werkzeugleiste, Palette und
 ///   „Start“ der Willkommensseite ab, die über dieselbe Aktion laufen (TAtlasIdeStartOptions.Execute).

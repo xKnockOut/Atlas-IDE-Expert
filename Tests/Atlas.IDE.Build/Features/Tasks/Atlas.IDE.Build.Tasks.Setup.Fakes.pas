@@ -8,7 +8,7 @@ interface
 uses
   System.SysUtils,
   System.Generics.Collections,
-  Atlas.IDE.Build.Tasks.Setup.Contract;
+  Atlas.IDE.Build.Tasks.Contract.Setup;
 
 type
   TAtlasTaskSetupFake = class

@@ -49,7 +49,7 @@ uses
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Build.DeprecatedUsages.Contract,
-  Atlas.IDE.Build.DeprecatedUsages.View,
+  Atlas.IDE.Build.DeprecatedUsages.Providers.View,
   Atlas.IDE.Build.DeprecatedUsages.Adapters.Listener,
   Atlas.IDE.Build.DeprecatedUsages.Hosting.Texts,
   Atlas.IDE.Build.DeprecatedUsages.Hosting.Service;
@@ -183,6 +183,7 @@ end;
 /// <summary>Merkt die Meldungen zu veralteten Symbolen des Builds; ein neuer Build ersetzt die des Projekts.</summary>
 procedure RememberBuild(const AMessages: TArray<TAtlasCompilerMessage>; const AProject: TAtlasCompileProject);
 var
+  mLogic: IAtlasDeprecatedLogic;
   mKept: TArray<TAtlasCompilerMessage>;
   mItem: TAtlasCompilerMessage;
 begin
@@ -190,10 +191,11 @@ begin
   begin
     Exit;
   end;
+  mLogic := TAtlasDeprecatedUsagesReader.Create;
   mKept := nil;
   for mItem in AMessages do
   begin
-    if TAtlasDeprecatedUsagesReader.IsDeprecatedCode(mItem.Code) then
+    if mLogic.IsDeprecatedCode(mItem.Code) then
     begin
       mKept := mKept + [mItem];
     end;
@@ -221,7 +223,7 @@ begin
   GScope := AScope;
   GBuilds := TDictionary<string, TArray<TAtlasCompilerMessage>>.Create;
   mServices := Default(TAtlasDeprecatedServices);
-  mServices.Logic := TAtlasDeprecatedUsagesReader.Logic;
+  mServices.Logic := TAtlasDeprecatedUsagesReader.Create;
   mServices.Run := RunCommand;
   mServices.Prepare := SyncBuffers;
   mServices.Files := ProjectSources;

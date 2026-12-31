@@ -1,8 +1,8 @@
 ﻿/// <summary>Vertrag von „Laufzeitdateien ermitteln“ zwischen Kern und IDE-Seite: Bericht, Kopierplan, Logik und
 /// Dienste.</summary>
 /// <remarks>
-/// „Laufzeitdateien ermitteln“ (#573): Vertrag zwischen dem Kern (Atlas.IDE.Build.RuntimeFiles.View: Antwort lesen,
-/// Argumente bauen, Liste und Kopierplan) und der IDE-Seite (Hosting). Welche Dateien ein Programm zur Laufzeit
+/// „Laufzeitdateien ermitteln“ (#573): Vertrag zwischen dem Kern (Atlas.IDE.Build.RuntimeFiles.Providers.View: Antwort
+/// lesen, Argumente bauen, Liste und Kopierplan) und der IDE-Seite (Hosting). Welche Dateien ein Programm zur Laufzeit
 /// braucht und wo sie liegen, ermittelt der Server (atlas.server.runtimeFiles); das Plugin liest nur die Antwort.
 /// </remarks>
 unit Atlas.IDE.Build.RuntimeFiles.Contract;
@@ -57,28 +57,27 @@ type
   /// <summary>Aktives Projekt mit Konfiguration und Plattform; Project = '' ohne.</summary>
   TAtlasRuntimeFilesTarget = reference to procedure(out AProject, AConfig, APlatform: string);
 
-  TAtlasRuntimeFilesRead = reference to function(const AText: string; out AReport: TAtlasRuntimeReport): Boolean;
-  TAtlasRuntimeFilesArguments = reference to function(const AProject, AConfig, APlatform: string): string;
-  TAtlasRuntimeFilesCopies = reference to function(const AReport: TAtlasRuntimeReport;
-    const AExists: TFunc<string, Boolean>): TArray<TAtlasRuntimeCopy>;
-  TAtlasRuntimeFilesListText = reference to function(const AReport: TAtlasRuntimeReport): string;
-  /// <summary>Zahl der Dateien, die nirgends liegen (NotFound) und der Dateien, die nur in der Installation
-  /// liegen.</summary>
-  TAtlasRuntimeFilesCounts = reference to procedure(const AReport: TAtlasRuntimeReport; out AMissing,
-    AInstallation: Integer);
-
   /// <summary>Was die IDE-Seite vom Kern bekommt; setzt die Shell.</summary>
-  TAtlasRuntimeFilesLogic = record
-    Read: TAtlasRuntimeFilesRead;
-    Arguments: TAtlasRuntimeFilesArguments;
-    Copies: TAtlasRuntimeFilesCopies;
-    ListText: TAtlasRuntimeFilesListText;
-    Counts: TAtlasRuntimeFilesCounts;
+  IAtlasRuntimeFilesLogic = interface
+    ['{E5FA573E-8596-4974-8EE2-5ECE9DD96EBF}']
+    /// <summary>Liest die Antwort AText in AReport; False bei ungültigem JSON.</summary>
+    function Read(const AText: string; out AReport: TAtlasRuntimeReport): Boolean;
+    /// <summary>Argumente des Befehls als JSON-Array: Projektdatei, Konfiguration, Plattform.</summary>
+    function Arguments(const AProject, AConfig, APlatform: string): string;
+    /// <summary>Was „neben die exe kopieren“ kopieren würde: Dateien mit CanCopy, die dort noch nicht liegen.
+    /// </summary>
+    function Copies(const AReport: TAtlasRuntimeReport;
+      const AExists: TFunc<string, Boolean>): TArray<TAtlasRuntimeCopy>;
+    /// <summary>Eine Zeile je Datei (Name, Ort, Pfad, Grund) für die Zwischenablage.</summary>
+    function ListText(const AReport: TAtlasRuntimeReport): string;
+    /// <summary>Zählt die Dateien in AReport, die fehlen (AMissing) und die im Installationsordner liegen
+    /// (AInstallation).</summary>
+    procedure Counts(const AReport: TAtlasRuntimeReport; out AMissing, AInstallation: Integer);
   end;
 
   /// <summary>Was die IDE-Seite von der Shell braucht; setzt die Shell.</summary>
   TAtlasRuntimeFilesServices = record
-    Logic: TAtlasRuntimeFilesLogic;
+    Logic: IAtlasRuntimeFilesLogic;
     Run: TAtlasRuntimeFilesRun;
     Target: TAtlasRuntimeFilesTarget;
     /// <summary>Datei kopieren (ohne Überschreiben); False bei Fehler.</summary>

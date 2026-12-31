@@ -4,7 +4,7 @@
 ///   und Plattform. Geerbte Werte stehen grau, Zellen, die von der Basis abweichen, fett in der Warnfarbe.
 /// - Bearbeiten in der Zelle (Doppelklick, F2, Enter); „Für alle setzen“ schreibt den Wert der Zelle in die Basis und
 ///   nimmt die Abweichungen der Zeile zurück, „Abweichung entfernen“ macht die Zelle wieder geerbt.
-/// - Der Dialog rechnet nichts selbst: Prüfung und Pläne kommen aus TAtlasVersionInfoLogic, geschrieben wird über
+/// - Der Dialog rechnet nichts selbst: Prüfung und Pläne kommen aus IAtlasVersionInfoLogic, geschrieben wird über
 ///   OnWrite in die Projektoptionen der IDE. Danach zeigt er den Stand nach den Schreibaufträgen.
 /// - Eine Zelle wählen zeichnet nur die alte und die neue Zeile neu, Überfahren nur den Hinweis darunter; gefüllt
 ///   wird die Liste nur nach dem Schreiben (#3883, sonst flackerte die Tabelle bei jedem Klick).</remarks>
@@ -81,7 +81,7 @@ type
   private
     FSnapshot: TAtlasVersionSnapshot;
     FTable: TAtlasVersionTable;
-    FLogic: TAtlasVersionInfoLogic;
+    FLogic: IAtlasVersionInfoLogic;
     FOnWrite: TAtlasVersionInfoWrite;
     FList: TAtlasListView;
     FNote: TAtlasNoteLabel;
@@ -123,7 +123,7 @@ type
   public
     /// <summary>Dialog zum Stand ASnapshot des Projekts AProjectName mit der Logik ALogic.</summary>
     constructor CreateDialog(AOwner: TComponent; const AProjectName: string; const ASnapshot: TAtlasVersionSnapshot;
-      const ALogic: TAtlasVersionInfoLogic);
+      const ALogic: IAtlasVersionInfoLogic);
     /// <summary>Text über der Zelle: Zeile und Spalte, eigener oder geerbter Wert, Abweichung.</summary>
     function CellHint(ARow, AColumn: Integer): string;
     /// <summary>Zelle wählen (Zeile und Spalte der Tabelle).</summary>
@@ -276,7 +276,7 @@ end;
 { TAtlasVersionInfoDialog }
 
 constructor TAtlasVersionInfoDialog.CreateDialog(AOwner: TComponent; const AProjectName: string;
-  const ASnapshot: TAtlasVersionSnapshot; const ALogic: TAtlasVersionInfoLogic);
+  const ASnapshot: TAtlasVersionSnapshot; const ALogic: IAtlasVersionInfoLogic);
 var
   mList: TPanel;
   mButtons: TAtlasButtonRow;
