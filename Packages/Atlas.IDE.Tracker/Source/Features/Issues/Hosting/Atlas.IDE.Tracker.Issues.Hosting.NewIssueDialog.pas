@@ -375,6 +375,9 @@ type
     procedure TrackerChange(Sender: TObject);
     /// <summary>Andere Vorlage gewählt.</summary>
     procedure TemplateChange(Sender: TObject);
+    /// <summary>Was vor dem Senden noch fehlt oder nicht stimmt, als Meldung; '' = nichts. Setzt den Fokus in das
+    /// betroffene Feld der Vorlage.</summary>
+    function InputProblem: string;
     /// <summary>Issue anlegen.</summary>
     procedure CreateClick(Sender: TObject);
     /// <summary>Im Browser anlegen.</summary>
@@ -1381,12 +1384,29 @@ begin
   ApplyTemplate(FParts.TemplateBox.Choice - FParts.TemplateBox.Tag);
 end;
 
+function TAtlasNewIssueDialog.InputProblem: string;
+var
+  mFocus: string;
+begin
+  if Trim(FParts.TitleEdit.Text) = '' then
+  begin
+    Exit(TAtlasNewIssueStrings.Text(TAtlasNewIssueTextId.NewIssueNoTitle));
+  end;
+  // Pflichtfelder der Vorlage und Werte der Issue-Felder vor dem Senden (#2137).
+  Result := TAtlasNewIssueCheck.Problem(FSetup.Rules, InputOf(Self), FParts.FieldRows.InvalidField(FSetup.Rules),
+    mFocus);
+  if mFocus <> '' then
+  begin
+    FParts.Content.FormPanel.FocusCaption(mFocus);
+  end;
+end;
+
 procedure TAtlasNewIssueDialog.CreateClick(Sender: TObject);
 var
   mTarget: TAtlasTrackerTarget;
   mLinkRef: IInterface;
   mLink: TAtlasNewIssueLink;
-  mProblem, mFocus: string;
+  mProblem: string;
 begin
   // Das Projekt kann noch ungefragt sein (Klick ohne Verlassen des Felds).
   FLists.ProjectLeft(Sender);
@@ -1395,18 +1415,7 @@ begin
   begin
     Exit;
   end;
-  if Trim(FParts.TitleEdit.Text) = '' then
-  begin
-    FParts.StatusLabel.Caption := TAtlasNewIssueStrings.Text(TAtlasNewIssueTextId.NewIssueNoTitle);
-    Exit;
-  end;
-  // Pflichtfelder der Vorlage und Werte der Issue-Felder vor dem Senden (#2137).
-  mProblem := TAtlasNewIssueCheck.Problem(FSetup.Rules, InputOf(Self), FParts.FieldRows.InvalidField(FSetup.Rules),
-    mFocus);
-  if mFocus <> '' then
-  begin
-    FParts.Content.FormPanel.FocusCaption(mFocus);
-  end;
+  mProblem := InputProblem;
   if mProblem <> '' then
   begin
     FParts.StatusLabel.Caption := mProblem;
