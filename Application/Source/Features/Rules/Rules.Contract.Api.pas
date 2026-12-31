@@ -3,7 +3,7 @@
 /// API des Features Rules: was die Prüfregeln anderen Features anbieten. Sprachserver und MCP erreichen sie nur über
 /// Host-Adapter (Application/Source/Adapters), die ihre eigenen SPIs auf diese Schnittstellen abbilden; erzeugt
 /// werden Anbieter und Adapter in Shell.Composition.*. Argumente und Ergebnisse sind reine Werte aus den Contracts
-/// der Platform-Features.
+/// der Framework-Features.
 /// </remarks>
 unit Rules.Contract.Api;
 

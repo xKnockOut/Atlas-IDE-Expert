@@ -1,7 +1,7 @@
 ﻿/// <summary>Adapter für Updates (#1519): findet Prozesse, die eine BPL aus dem Atlas-Ordner geladen haben, und erkennt
 /// Abbruch.</summary>
 /// <remarks>
-/// Platform-Feature "Updates" (#1519), Adapter: laufende Prozesse und Abbruch.
+/// Framework-Feature "Updates" (#1519), Adapter: laufende Prozesse und Abbruch.
 /// - Wer eine BPL aus dem Atlas-Ordner geladen hat, steht in der Modulliste
 ///   des Prozesses (Toolhelp, 32- und 64-Bit-Module). Prozesse anderer
 ///   Benutzer lassen sich nicht öffnen; deren IDE lädt ihre eigene Kopie.

@@ -35,7 +35,7 @@ uses
   Atlas.Plugin.Registration.Contract,
   Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Base.Foundation.Tests,
-  Atlas.IDE.Base.Platform.EditorStrings,
+  Atlas.Plugin.Editor.EditorStrings,
   Atlas.IDE.VersionControl.LocalHistory.Adapters.Events;
 
 const

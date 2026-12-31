@@ -47,7 +47,7 @@ type
 implementation
 
 uses
-  Atlas.Common.Configuration.Contract,
+  Atlas.Text.Glob,
   System.SysUtils,
   Atlas.Common.Sbom.PackageUrl;
 
@@ -425,7 +425,7 @@ begin
   Result := False;
   for mSetting in ASettings do
   begin
-    if not MatchesGlob(mSetting.FileMask, AComponent.Name) then
+    if not TTextGlob.Matches(mSetting.FileMask, AComponent.Name) then
     begin
       Continue;
     end;

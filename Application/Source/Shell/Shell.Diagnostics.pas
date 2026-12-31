@@ -121,7 +121,7 @@ uses
   Atlas.Common.Diagnostics.RequestScope,
   Atlas.Common.Logging.Providers.StreamSink,
   Atlas.Common.Logging.Providers.TransformSink,
-  Platform.Server,
+  Framework.Server,
   Atlas.Text.LogMarks;
 
 threadvar

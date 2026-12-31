@@ -90,7 +90,7 @@ uses
   Atlas.Common.Semantics.References,
   Atlas.Common.Projects.Contract,
   Atlas.Common.Architecture.UsesGraph,
-  Platform.Server,
+  Framework.Server,
   Atlas.Text.AssistantOrigin,
   Mcp.Tools.Ide,
   Mcp.Tools.Architecture,

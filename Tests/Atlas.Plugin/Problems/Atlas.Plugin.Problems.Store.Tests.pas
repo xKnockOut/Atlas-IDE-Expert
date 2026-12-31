@@ -78,6 +78,7 @@ uses
   System.SysUtils,
   System.Diagnostics,
   System.JSON,
+  Atlas.Plugin.Lsp.ProblemJson,
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Problems.Contract,
@@ -128,7 +129,7 @@ begin
     '"tags":[2]},' +
     '17]') as TJSONArray;
   try
-    mProblems := TAtlasProblem.ListFromJson(mItems);
+    mProblems := TAtlasProblemJson.Problems(mItems);
   finally
     mItems.Free;
   end;
@@ -256,7 +257,7 @@ begin
     '"severity":4,"tags":[1],"source":"Atlas","message":"Inaktiv: Bedingung WIN64 nicht erfüllt",' +
     '"data":{"inactive":{"condition":"WIN64","platform":"Win32","config":"Debug"}}}') as TJSONObject;
   try
-    mInactive := TAtlasProblem.FromJson(mItem);
+    mInactive := TAtlasProblemJson.Problem(mItem);
   finally
     mItem.Free;
   end;
@@ -472,7 +473,7 @@ begin
     '"severity":1,"code":"argument-count-mismatch","source":"Atlas","message":"X erwartet 1 Argumente (wie E2035).",' +
     '"data":{"compilerCodes":["E2034","E2035"]}}');
   try
-    mProblem := TAtlasProblem.FromJson(mItem as TJSONObject);
+    mProblem := TAtlasProblemJson.Problem(mItem as TJSONObject);
     Assert.AreEqual(2, Integer(Length(mProblem.CompilerCodes)));
     Assert.AreEqual('E2034, E2035', mProblem.CompilerCodeText);
   finally
@@ -711,7 +712,7 @@ begin
     '"severity":4,"tags":[1],"source":"Atlas","message":"Aus Vcl.Grids wird nichts verwendet",' +
     '"data":{"uses":{"unit":"Vcl.Grids","state":"unused"}}}') as TJSONObject;
   try
-    mUnused := TAtlasProblem.FromJson(mItem);
+    mUnused := TAtlasProblemJson.Problem(mItem);
   finally
     mItem.Free;
   end;

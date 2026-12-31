@@ -100,7 +100,7 @@ uses
   System.IOUtils,
   System.Generics.Collections,
   Atlas.Tests.TempFolder,
-  Platform.Server;
+  Framework.Server;
 
 type
   TRecordingProcess = class(TInterfacedObject, ICompilerProcess)

@@ -197,7 +197,7 @@ uses
   Rules.SettingsCatalog,
   Lsp.PullDiagnostics,
   Lsp.FormFiles,
-  Platform.Server,
+  Framework.Server,
   Core.CrashCases,
   Core.Commands.Build,
   Core.Commands.Index,

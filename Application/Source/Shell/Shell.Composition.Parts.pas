@@ -112,7 +112,7 @@ uses
   Atlas.Common.Diagnostics.ServerActivity,
   Atlas.Common.Index.CacheDirectory,
   Shell.Composition.Refactorings,
-  Platform.Server;
+  Framework.Server;
 
 { TShellParts }
 

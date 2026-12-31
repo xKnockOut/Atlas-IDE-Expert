@@ -35,7 +35,7 @@ uses
   Atlas.IDE.Base.Core.SafeMode,
   Atlas.Plugin.Status.Contract,
   Atlas.Plugin.Status.Registry,
-  Atlas.IDE.Base.Platform.Diagnostics.SafeModeNotice;
+  Atlas.Vcl.Diagnostics.SafeModeNotice;
 
 type
   /// <summary>Beschriftungen der Schnellschalter, mit denen man nach einem Absturz beim Wiedereinschalten anfängt:
@@ -148,7 +148,7 @@ uses
   Atlas.Plugin.Updates.Check,
   Atlas.Plugin.Diagnostics.Strings,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Base.Platform.Diagnostics.Edition,
+  Atlas.Vcl.Diagnostics.Edition,
   Atlas.Text.Files,
   Atlas.Plugin.Files.Contract,
   Atlas.Text.AppData;

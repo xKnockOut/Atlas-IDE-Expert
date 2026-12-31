@@ -12,15 +12,15 @@
     - Atlas.Windows : frei von VCL (RTL, Winapi.*, System.Win.*, Atlas.Common, Atlas.WinBase)
     - Atlas.IDE.Base (Kern des Plugins, bis #1456 Atlas.IDE.Expert): eigenständig; nach Host-Rollen und
         Hosted-Features gegliedert wie jedes Modul (#3093)
-    - Atlas.Plugin  : Platform-Package des Plugins ohne host-spezifisches Framework (RTL, Winapi.*, Atlas.Text,
+    - Atlas.Plugin  : Framework-Package des Plugins ohne host-spezifisches Framework (RTL, Winapi.*, Atlas.Text,
         Atlas.WinBase); nur Quelltext unter Packages/Atlas.Plugin/Source, den Base mitübersetzt (kein dpk)
-    - Atlas.Vcl     : Platform-Package des Plugins, das VCL kapselt (Steuerelemente, Dialoge, Thema, Popups); RTL,
+    - Atlas.Vcl     : Framework-Package des Plugins, das VCL kapselt (Steuerelemente, Dialoge, Thema, Popups); RTL,
         Winapi.*, VCL, Atlas.Text, Atlas.WinBase, Atlas.Plugin; ohne Open Tools API und Fachcode von Base;
         Quelltext unter Packages/Atlas.Vcl/Source wie Atlas.Plugin
-    - Atlas.ToolsApi: Platform-Package des Plugins, das die Open Tools API kapselt (Editorpuffer, Andockfenster,
+    - Atlas.ToolsApi: Framework-Package des Plugins, das die Open Tools API kapselt (Editorpuffer, Andockfenster,
         Editorleisten, Neuzeichnen, Tasten, Gutter, Dateien der IDE); RTL, Winapi.*, VCL, Open Tools API, Atlas.Text,
         Atlas.WinBase, Atlas.Plugin, Atlas.Vcl; ohne Fachcode von Base; Quelltext unter Packages/Atlas.ToolsApi/Source
-    - Atlas.VersionControl: Platform-Package der Versionsverwaltung (#571), Quelltext unter
+    - Atlas.VersionControl: Framework-Package der Versionsverwaltung (#571), Quelltext unter
         Packages/Atlas.VersionControl/Source, den Base und der Server mitübersetzen; darum nur RTL, Winapi,
         Atlas.Text und Atlas.WinBase
     - Atlas.Core.VersionControl.* (Pläne des Moduls Versionsverwaltung): nur RTL, Winapi, Atlas.Text.*,
@@ -112,6 +112,15 @@
     Rules.Builtin.Architecture entsprechen; beide prüfen die
     Fallliste Tests/Data/Architecture/role-imports.json (-SelfTest).
 
+    Ordner nach Rollen: In der Anwendung und in jedem Fachcode-Package liegt eine Unit unter Source im Ordner
+    ihrer Host-Rolle, ein Hosted-Feature unter Features und ein Framework-Feature unter Framework.
+
+    Bestand der Rollenmatrix: Importe, die erst ein laufender Umbau beseitigt, stehen in
+    Tools/RoleImports.known.txt (je Zeile "Unit -> Unit"). Ein neuer Verstoß ist ein Fehler, ebenso eine Zeile,
+    die nicht mehr vorkommt. Damit der Linter diese Importe nicht meldet, nennt "allow" sie je Bereich mit einem
+    Übergangseintrag ("<Host>Shell.* -> …"). Ein Übergangseintrag gibt in diesem
+    Skript nichts frei; er wird gestrichen, sobald keine Zeile des Bestands mehr dazugehört.
+
     Units ohne Verwender (#4366): Jede Unit unter Packages und Application wird von mindestens einer anderen
     Unit dort eingebunden. Tests und die uses-Liste einer Programmdatei zählen nicht: Testhilfen gehören nach
     Tests/Support, und eine .dpr nennt jede Unit. Wurzeln (Kompositionswurzeln der Module, die Units, die eine
@@ -136,6 +145,9 @@
     Schreibt die bekannten Altfälle der Rollen Adapters und Providers neu
     (Tools/AdapterRoles.known.txt); nur zum Kürzen der Liste verwenden.
 
+.PARAMETER UpdateRoleImports
+    Schreibt den Bestand der Rollenmatrix neu (Tools/RoleImports.known.txt); nur zum Kürzen der Liste verwenden.
+
 .PARAMETER SelfTest
     Prüft nur die Rollenmatrix gegen Tests/Data/Architecture/role-imports.json.
 
@@ -149,7 +161,8 @@
 param(
     [string] $Root = '',
     [switch] $SelfTest,
-    [switch] $UpdateAdapterRoles
+    [switch] $UpdateAdapterRoles,
+    [switch] $UpdateRoleImports
 )
 
 Set-StrictMode -Version Latest
@@ -232,7 +245,7 @@ $Packages = @(
         Reason           = 'eigenständig ohne Atlas.Common und Atlas.Windows'
     }
 )
-# Platform-Packages des Plugins ohne eigenes dpk: Base übersetzt ihre Quellen mit (contains).
+# Framework-Packages des Plugins ohne eigenes dpk: Base übersetzt ihre Quellen mit (contains).
 $Packages += @{
     Name             = 'Atlas.Plugin'
     Path             = 'Packages/Atlas.Plugin'
@@ -288,13 +301,20 @@ foreach ($folder in $PluginFolders | Where-Object { $_ -ne $PluginBaseFolder }) 
 # Units der Open Tools API und des Designers (designide)
 $OpenToolsPrefix = @('ToolsAPI', 'DesignIntf', 'DesignEditors', 'DesignMenus', 'DesignWindows', 'PropInspAPI', 'DockForm')
 
+# Mehrere Prüfungen lesen dieselben Dateien; das Ausblenden per Skriptblock ist der teuerste Schritt.
+$NoiseCache = [System.Collections.Generic.Dictionary[string, string]]::new([StringComparer]::Ordinal)
+
 function Remove-PascalNoise([string] $Text) {
     # Ersetzt Kommentare, Direktiven und Strings durch Leerzeichen und behält
     # Zeilenumbrüche bei, damit Zeilennummern stimmen.
+    $clean = ''
+    if ($NoiseCache.TryGetValue($Text, [ref] $clean)) { return $clean }
     $pattern = '(?s)\{.*?\}|\(\*.*?\*\)|//[^\r\n]*|''(?:[^'']|'''')*'''
-    return [regex]::Replace($Text, $pattern, {
+    $clean = [regex]::Replace($Text, $pattern, {
         param($m) [regex]::Replace($m.Value, '[^\r\n]', ' ')
     })
+    $NoiseCache[$Text] = $clean
+    return $clean
 }
 
 function Get-ClauseEntries([string] $Text, [string] $Keyword) {
@@ -608,7 +628,7 @@ $PluginLock = @(
         Home    = 'GetActiveProject (ToolsAPI) bzw. TAtlasIdeFiles.ActiveProjectFile in Atlas.ToolsApi.Files.Service'
         Allowed = @{
             'Atlas.ToolsApi.Files.Service:TAtlasIdeFiles.ActiveProjectFile'             = 'die eine Fassung'
-            'Atlas.IDE.Base.Platform.StartOptions:TAtlasIdeStartOptions.ActiveProject'   = 'nur .dproj (Startoptionen)'
+            'Atlas.ToolsApi.Projects.StartOptions:TAtlasIdeStartOptions.ActiveProject'   = 'nur .dproj (Startoptionen)'
             'Atlas.IDE.Debugger.Debug.Hosting.MethodBreakpoints:TAtlasIdeMethodBreakpoints.ActiveProject' = 'Projekt der Projektgruppe zur aktiven Datei'
             'Atlas.Common.Index.IdeProject:TIdeProjects.ActiveProject'             = 'Server: gemeldetes Projekt der IDE, kein ToolsAPI'
         }
@@ -637,7 +657,9 @@ $RolePrefixes = @('Atlas.Text', 'Atlas.WinBase', 'Atlas.Common', 'Atlas.Windows'
     'Atlas.IDE.Build', 'Atlas.IDE.BuildPipeline', 'Atlas.IDE.Debugger', 'Atlas.IDE.Designer', 'Atlas.IDE.Editor', 'Atlas.IDE.Help',
     'Atlas.IDE.Rules', 'Atlas.IDE.Search', 'Atlas.IDE.SelfTest', 'Atlas.IDE.Tests', 'Atlas.IDE.Tracker', 'Atlas.IDE.VersionControl',
     'Atlas.IDE.Welcome')
-$HostRoles    = @('Foundation', 'Core', 'Shell', 'Adapters', 'Platform')
+$HostRoles    = @('Foundation', 'Core', 'Shell', 'Adapters')
+# Sammelordner der Framework-Features eines Hosts, erstes Segment nach dem Package; Platform ist der frühere Name.
+$FrameworkFolders = @('Framework', 'Platform')
 # Hosted-Features der Anwendung (docs/Architektur.md, „Importregeln“): erstes Segment eines Namens ohne Präfix; wie
 # "hostedFeatures" in atlas.json.
 $HostedFeatures = @('Replay', 'Monitor', 'Update', 'Rules', 'Mcp', 'Editing', 'Lsp')
@@ -654,20 +676,27 @@ $OwnAllowed = @{
 }
 # Fremdes Feature: Contract nur Contract, alle anderen Rollen Contract und Root.
 # Host-Rollen (docs/Architektur.md, „Importregeln“): erlaubte Rollen fremder Features und erlaubte Host-Rollen. Die
-# Shell setzt zusammen und sieht alles außer Internals; Host-Adapters implementieren Sub-Contracts.
+# Shell setzt zusammen und sieht alles außer Internals; Host-Adapters implementieren Sub-Contracts. Framework-Features
+# haben keine Rolle Hosting. Hosted-Features: $HostedAllowed.
 $HostAllowed = @{
     Foundation = @('Contract')
     Core       = @('Contract', 'Root')
-    Shell      = @('Contract', 'Root', 'Providers', 'Adapters', 'Composition', 'Hosting', 'SubContract', 'Nested')
+    Shell      = @('Contract', 'Root', 'Providers', 'Adapters', 'Composition', 'SubContract', 'Nested')
     Adapters   = @('Contract', 'Root', 'SubContract')
-    Platform   = @('Contract', 'Root')
+}
+# Hosted-Features aus Sicht der Host-Rollen: Den Root sehen nur die Host-Adapters, die daraus öffentliche Newables
+# erzeugen; Foundation und Core sehen nichts.
+$HostedAllowed = @{
+    Foundation = @()
+    Core       = @()
+    Shell      = @('Contract', 'Providers', 'Adapters', 'Composition', 'Hosting', 'SubContract', 'Nested')
+    Adapters   = @('Contract', 'Root', 'SubContract')
 }
 $HostHostAllowed = @{
     Foundation = @('Foundation')
-    Core       = @('Foundation', 'Core', 'Platform')
-    Shell      = @('Foundation', 'Core', 'Shell', 'Adapters', 'Platform')
-    Adapters   = @('Foundation', 'Core', 'Adapters', 'Platform')
-    Platform   = @('Platform')
+    Core       = @('Foundation', 'Core')
+    Shell      = @('Foundation', 'Core', 'Shell', 'Adapters')
+    Adapters   = @('Foundation', 'Core', 'Adapters')
 }
 
 function Get-OptionList($Options, [string] $Name) {
@@ -707,7 +736,7 @@ function New-RoleUnit([string] $Artefact, [string[]] $Rest, [bool] $Hosted) {
     if ($roles.Count -gt 0) { $role = $roles[0] }
     return [pscustomobject]@{ Artefact = $Artefact; Feature = $Rest[0]; Role = $role; Segments = $Rest
         Positions = $positions; Roles = $roles; HostRole = ''; Hosted = $Hosted; Package = ''; BasePackage = ''
-        Framework = $false; Display = ''; PackageName = '' }
+        Framework = $false; Display = ''; PackageName = ''; InHost = $false }
 }
 
 function Get-UnitRole([string] $Name, $Scheme) {
@@ -717,7 +746,7 @@ function Get-UnitRole([string] $Name, $Scheme) {
         if ($Name -ieq $framework -or $Name.StartsWith("$framework.", [StringComparison]::OrdinalIgnoreCase)) {
             return [pscustomobject]@{ Artefact = ''; Feature = ''; Role = 'None'; Segments = @(); Positions = @()
                 Roles = @(); HostRole = ''; Hosted = $false; Package = ''; BasePackage = ''; Framework = $true
-                Display = $Name; PackageName = '' }
+                Display = $Name; PackageName = ''; InHost = $false }
         }
     }
     $first = $Name.Split('.')[0]
@@ -744,6 +773,16 @@ function Get-UnitRole([string] $Name, $Scheme) {
             return $unit
         }
         if ($rest[0] -eq '') { return $null }
+        if ($rest.Count -gt 1 -and $FrameworkFolders -contains $rest[0]) {
+            # Framework-Feature im Sammelordner des Packages: <Package>.Framework.<Feature>.<Rolle>
+            $unit = New-RoleUnit "$artefact.$($rest[0])" @($rest | Select-Object -Skip 1) $false
+            $unit.InHost = $true
+            $unit.Package = $artefact
+            $unit.BasePackage = $Scheme.BasePackage
+            $unit.Display = "$display.$($rest[1])"
+            $unit.PackageName = $Name.Substring(0, $best.Length)
+            return $unit
+        }
         # Fachcode-Package (docs/Architektur.md, „Fachcode-Packages des Plugins“): Host-Rollen im Package, sonst
         # Hosted-Features des Packages.
         $hostRole = $Scheme.HostRoles | Where-Object { $_ -ieq $rest[0] } | Select-Object -First 1
@@ -751,7 +790,7 @@ function Get-UnitRole([string] $Name, $Scheme) {
             $unit = [pscustomobject]@{ Artefact = $artefact; Feature = $hostRole.ToLowerInvariant(); Role = 'Host'
                 HostRole = $hostRole; Segments = @(); Positions = @(); Roles = @(); Hosted = $false; Package = $artefact
                 BasePackage = $Scheme.BasePackage; Framework = $false; Display = $display
-                PackageName = $Name.Substring(0, $best.Length) }
+                PackageName = $Name.Substring(0, $best.Length); InHost = $false }
             return $unit
         }
         $unit = New-RoleUnit $artefact $rest $true
@@ -761,11 +800,19 @@ function Get-UnitRole([string] $Name, $Scheme) {
         $unit.PackageName = $Name.Substring(0, $best.Length)
         return $unit
     }
+    if ($FrameworkFolders -contains $first -and $Name.Contains('.')) {
+        # Framework-Feature im Sammelordner der Anwendung: Framework.<Feature>.<Rolle>
+        $rest = @($Name.ToLowerInvariant().Split('.') | Select-Object -Skip 1)
+        $unit = New-RoleUnit $first.ToLowerInvariant() $rest $false
+        $unit.InHost = $true
+        $unit.Display = $Name.Substring(0, $first.Length + 1 + $rest[0].Length)
+        return $unit
+    }
     $hostRole = $Scheme.HostRoles | Where-Object { $_ -ieq $first } | Select-Object -First 1
     if ($hostRole -and $Name.Contains('.')) {
         return [pscustomobject]@{ Artefact = ''; Feature = $hostRole.ToLowerInvariant(); Role = 'Host'; HostRole = $hostRole
             Segments = @(); Positions = @(); Roles = @(); Hosted = $false; Package = ''; BasePackage = ''
-            Framework = $false; Display = $first; PackageName = '' }
+            Framework = $false; Display = $first; PackageName = ''; InHost = $false }
     }
     return $null
 }
@@ -838,22 +885,14 @@ function Test-OwnImport($Source, $Target) {
     switch ($view.Kind) {
         'SubContract' { return $rights -eq 'Composition' -or ((Get-TargetView $Source $length).Outer -eq $view.Outer) }
         'Nested'      { return $rights -eq 'Composition' }
+        # Framework-Features haben keine Rolle Hosting.
+        'Hosting'     { return $Source.Hosted -and $OwnAllowed[$rights] -contains 'Hosting' }
         default       { return $OwnAllowed[$rights] -contains $view.Kind }
     }
 }
 
-function Test-HostToHosted($Source, $Target) {
-    # Zeilen Hosted-Feature der Host-Matrix: Shell alles außer Internals, Host-Adapters nur Contract und Sub-Contract.
-    $kind = (Get-TargetView $Target 1).Kind
-    switch ($Source.HostRole) {
-        'Shell'    { return $HostAllowed.Shell -contains $kind }
-        'Adapters' { return $kind -in @('Contract', 'SubContract') }
-        default    { return $false }
-    }
-}
-
 function Test-ForeignImport($Source, $Target) {
-    # Fremdes Platform-Feature: Contract nur Contract, alle anderen Rollen Contract und Root.
+    # Fremdes Framework-Feature: Contract nur Contract, alle anderen Rollen Contract und Root.
     $view = (Get-TargetView $Target 1).Kind
     if ((Get-SourceRights $Source 1) -eq 'Contract') { return $view -eq 'Contract' }
     return $view -in @('Contract', 'Root')
@@ -861,53 +900,44 @@ function Test-ForeignImport($Source, $Target) {
 
 function Test-SameHost($Source, $Target) {
     # docs/Architektur.md, „Importregeln“: Der Inhalt eines Packages zählt zum Host, der es aufnimmt; Base also zum Host
-    # jedes Moduls.
-    return $Target.Package -ne '' -and ($Target.Package -eq $Source.Package -or $Target.Package -eq $Source.BasePackage)
+    # jedes Moduls. Ohne Package liegen beide in der Anwendung.
+    return $Target.Package -eq $Source.Package -or ($Target.Package -ne '' -and $Target.Package -eq $Source.BasePackage)
+}
+
+function Test-InsideHost($Unit) {
+    # Teil einer Anwendung oder eines Fachcode-Packages: Host-Rolle, Hosted-Feature oder Framework-Feature im
+    # Sammelordner; sonst Feature eines Framework-Packages.
+    return $Unit.Role -eq 'Host' -or $Unit.Hosted -or $Unit.InHost
 }
 
 function Test-FrameworkAllowed($Source) {
-    # docs/Architektur.md, „Fachcode-Packages des Plugins“: In einem Fachcode-Package binden nur Hosting und die
-    # Host-Rollen ein Framework des Hosts ein.
-    return $null -eq $Source -or $Source.Package -eq '' -or $Source.Role -eq 'Host' -or $Source.Roles -contains 'Hosting'
-}
-
-function Test-DomainImport($Source, $Target) {
-    # Platform-Features und die Anwendung importieren kein Fachcode-Package, Fachcode-Packages einander nicht.
-    if ($Source.Package -eq '' -or ($Target.Package -ne '' -and -not (Test-SameHost $Source $Target))) { return $false }
-    if ($Target.Package -eq '') {
-        # Platform-Feature; Host und Hosted-Features der Anwendung sind ein anderer Host.
-        if ($Target.Role -eq 'Host' -or $Target.Hosted) { return $false }
-        if ($Source.Role -eq 'Host') { return $HostAllowed[$Source.HostRole] -contains (Get-TargetView $Target 1).Kind }
-        return Test-ForeignImport $Source $Target
-    }
-    if ($Target.Role -eq 'Host') {
-        if ($Source.Hosted) { return $Target.HostRole -eq 'Foundation' }
-        return $HostHostAllowed[$Source.HostRole] -contains $Target.HostRole
-    }
-    if ($Source.Role -eq 'Host') { return Test-HostToHosted $Source $Target }
-    # Hosted-Features importieren einander nie, innen gilt die Matrix des Features.
-    if ($Source.Artefact -ne $Target.Artefact -or $Source.Feature -ne $Target.Feature) { return $false }
-    return Test-OwnImport $Source $Target
+    # Ein Framework des Hosts (VCL, Open Tools API) binden Host-Rollen und Hosting ein, gekapselt wird es nur in einem
+    # eigenen Framework-Package (docs/bibliotheken.md).
+    if ($null -eq $Source -or $Source.Role -eq 'Host') { return $true }
+    if ($Source.Hosted) { return $Source.Roles -contains 'Hosting' }
+    return -not $Source.InHost
 }
 
 function Test-RoleImport($Source, $Target) {
     if ($null -ne $Target -and $Target.Framework) { return Test-FrameworkAllowed $Source }
     if ($null -eq $Source -or $null -eq $Target) { return $true }
-    if ($Source.Package -ne '' -or $Target.Package -ne '') { return Test-DomainImport $Source $Target }
-    # Platform-Features importieren nie den Host, Hosted-Features nur die Foundation.
+    if (Test-InsideHost $Target) {
+        # Framework-Packages importieren keinen Host, Fachcode-Packages und die Anwendung einander nicht.
+        if (-not (Test-InsideHost $Source) -or -not (Test-SameHost $Source $Target)) { return $false }
+    }
     if ($Target.Role -eq 'Host') {
-        if ($Source.Hosted) { return $Target.HostRole -eq 'Foundation' }
-        return $Source.Role -eq 'Host' -and $HostHostAllowed[$Source.HostRole] -contains $Target.HostRole
+        # Hosted-Features sehen vom Host nur die Foundation, Framework-Features nichts.
+        if ($Source.Role -eq 'Host') { return $HostHostAllowed[$Source.HostRole] -contains $Target.HostRole }
+        return $Source.Hosted -and $Target.HostRole -eq 'Foundation'
     }
     if ($Source.Role -eq 'Host') {
-        if ($Target.Hosted) { return Test-HostToHosted $Source $Target }
-        return $HostAllowed[$Source.HostRole] -contains (Get-TargetView $Target 1).Kind
+        $kind = (Get-TargetView $Target 1).Kind
+        if ($Target.Hosted) { return $HostedAllowed[$Source.HostRole] -contains $kind }
+        return $HostAllowed[$Source.HostRole] -contains $kind
     }
-    $same = $Source.Artefact -eq $Target.Artefact -and $Source.Feature -eq $Target.Feature
-    # Platform-Features importieren keine Hosted-Features, Hosted-Features einander nie.
-    if ($Target.Hosted -and -not $same) { return $false }
-    if (-not $same) { return Test-ForeignImport $Source $Target }
-    return Test-OwnImport $Source $Target
+    if ($Source.Artefact -eq $Target.Artefact -and $Source.Feature -eq $Target.Feature) { return Test-OwnImport $Source $Target }
+    # Hosted-Features importiert kein anderes Feature.
+    return -not $Target.Hosted -and (Test-ForeignImport $Source $Target)
 }
 
 function Get-RoleName($Unit) {
@@ -917,7 +947,7 @@ function Get-RoleName($Unit) {
 
 function Get-RoleDescription($Source, $Target) {
     # Kurztext wie TArchitectureMatrix.Describe, z. B. "fremde Adapters aus Root".
-    if ($Target.Framework) { return "Framework aus $(Get-RoleName $Source); nur Hosting und Host-Rollen binden es ein" }
+    if ($Target.Framework) { return "Framework aus $(Get-RoleName $Source); nur Hosting, Host-Rollen und Framework-Packages binden es ein" }
     if ($Target.Package -ne '' -and -not ($Source.Package -ne '' -and (Test-SameHost $Source $Target))) {
         return "Fachcode-Package $($Target.PackageName) aus $(Get-RoleName $Source)"
     }
@@ -1023,13 +1053,44 @@ if ($RoleScheme.BasePackage -ne $PluginBaseFolder.ToLowerInvariant()) {
 # Frameworks im Contract (docs/Architektur.md, „Automatische Prüfung“): Ein Vertrag legt seine Konsumenten nicht auf
 # VCL, FMX, Windows-API oder Open Tools API fest. Genehmigte Ausnahmen (docs/Architektur.md, „Genehmigte Ausnahmen“)
 # stehen mit Grund in $ContractFrameworkAllow (je Eintrag Unit und Uses); derzeit keine.
-$ContractFrameworks = '^(?i)(Vcl|FMX|Winapi|System\.Win|ToolsAPI|DesignIntf|DesignEditors|PaletteAPI)(\.|$)'
+$ContractFrameworks = '^(?i)(Vcl|FMX|Winapi|System\.Win|ToolsAPI|DesignIntf|DesignEditors|PaletteAPI|StructureViewAPI|PlatformAPI|CodeTemplateAPI)(\.|$)'
 $ContractFrameworkAllow = @()
 
 # Genehmigte Ausnahmen, die einen Verstoß abgedeckt haben. Was am Ende fehlt, deckt nichts mehr ab und wird gemeldet:
 # Eine Ausnahme, deren Anlass ein Umbau beseitigt hat, gäbe sonst still einen späteren Verstoß frei.
 $UsedRoleImportAllow = [System.Collections.Generic.HashSet[string]]::new()
 $UsedContractContentAllow = [System.Collections.Generic.HashSet[string]]::new()
+
+# Übergangseinträge für den Linter (Bestand der Rollenmatrix): linke Seite "<Host>Shell.*".
+$TransitionPattern = '^(?i)([\w.]+\.)?Shell\.\*\s*->'
+$TransitionAllow = @($RoleImportAllow | Where-Object { $_ -match $TransitionPattern })
+$RoleImportAllow = @($RoleImportAllow | Where-Object { $_ -notmatch $TransitionPattern })
+
+$RoleImportsFile = Join-Path $Root 'Tools/RoleImports.known.txt'
+$RoleImportsKnown = [ordered] @{}
+if ((Test-Path $RoleImportsFile) -and -not $UpdateRoleImports) {
+    foreach ($entry in [IO.File]::ReadAllLines($RoleImportsFile)) {
+        if ($entry.Trim() -eq '' -or $entry.StartsWith('#')) { continue }
+        $RoleImportsKnown[$entry.Trim()] = $false
+    }
+}
+$RoleImportsFound = [System.Collections.Generic.HashSet[string]]::new()
+
+$RoleCache = @{}
+function Get-CachedRole([string] $Name) {
+    # Dieselbe Unit steht in vielen uses-Klauseln; die Einordnung hängt nur vom Namen ab.
+    if (-not $RoleCache.ContainsKey($Name)) { $RoleCache[$Name] = Get-UnitRole $Name $RoleScheme }
+    return $RoleCache[$Name]
+}
+
+function Get-RoleFolder($Role) {
+    # Ordner unter Source, in dem eine Unit eines Hosts liegt: ihre Host-Rolle, Features oder Framework. '' in einem
+    # Framework-Package, dessen Features direkt unter Source stehen.
+    if ($Role.Role -eq 'Host') { return $Role.HostRole }
+    if ($Role.Hosted) { return 'Features' }
+    if ($Role.InHost) { return 'Framework' }
+    return ''
+}
 
 function Test-RoleApproved([string] $Source, [string] $Target) {
     $found = $false
@@ -1076,7 +1137,7 @@ foreach ($package in $Packages) {
     }
 }
 
-# Atlas.Text und Atlas.WinBase im Plugin: als Quelltext, genau mit den Units ihres dpk. Platform-Packages ohne dpk
+# Atlas.Text und Atlas.WinBase im Plugin: als Quelltext, genau mit den Units ihres dpk. Framework-Packages ohne dpk
 # (Atlas.Plugin, Atlas.Vcl, Atlas.ToolsApi): genau mit allen Units unter ihrem Ordner Source.
 $SharedSourcePackages = @('Atlas.Text', 'Atlas.WinBase', 'Atlas.Plugin', 'Atlas.Vcl', 'Atlas.ToolsApi', 'Atlas.VersionControl')
 $pluginDpkName = "Packages/$PluginBaseFolder/$PluginBaseFolder.dpk"
@@ -1145,7 +1206,7 @@ foreach ($dir in @('Packages', 'Application')) {
     foreach ($file in Get-ChildItem -Path $path -Recurse -File -Include '*.pas') {
         $relative = $file.FullName.Substring((Resolve-Path $Root).Path.TrimEnd('\', '/').Length + 1) -replace '\\', '/'
         $ownUnit = [IO.Path]::GetFileNameWithoutExtension($file.Name)
-        $source = Get-UnitRole $ownUnit $RoleScheme
+        $source = Get-CachedRole $ownUnit
         $text = Remove-PascalNoise ([IO.File]::ReadAllText($file.FullName))
         $usedHere = @(Get-ClauseEntries $text 'uses')
         $productUnits[$ownUnit] = $relative
@@ -1153,12 +1214,21 @@ foreach ($dir in @('Packages', 'Application')) {
             if ($unit.Name -ine $ownUnit) { [void] $usedUnits.Add($unit.Name) }
         }
         if ($null -eq $source) { continue }
+        $folder = Get-RoleFolder $source
+        if ($folder -ne '' -and $relative -match '^((?:Packages/[^/]+|Application)/Source)/' -and
+            -not $relative.StartsWith("$($Matches[1])/$folder/", [StringComparison]::OrdinalIgnoreCase)) {
+            $violations += "${relative}: $ownUnit gehört unter $($Matches[1])/$folder/ (docs/Architektur.md, Verzeichnisstruktur)"
+        }
         foreach ($unit in $usedHere) {
-            $target = Get-UnitRole $unit.Name $RoleScheme
+            $target = Get-CachedRole $unit.Name
             # Genehmigte Ausnahmen gelten nie für Internals: Ein Platzhalter wie Atlas.Core.* gibt sie nicht frei.
             $internals = $null -ne $target -and $target.Role -ne 'Host' -and $target.Roles -contains 'Internals'
             if (Test-RoleImport $source $target) { continue }
             if (-not $internals -and (Test-RoleApproved $ownUnit $unit.Name)) { continue }
+            $key = "$ownUnit -> $($unit.Name)"
+            [void] $RoleImportsFound.Add($key)
+            if ($RoleImportsKnown.Contains($key)) { $RoleImportsKnown[$key] = $true; continue }
+            if ($UpdateRoleImports) { continue }
             $violations += "${relative}:$($unit.Line): uses $($unit.Name) – Rollenmatrix: $(Get-RoleDescription $source $target)"
         }
         # Contract und Foundation (Host-Rolle, nur Verträge) binden kein Framework ein.
@@ -1192,6 +1262,39 @@ foreach ($entry in $RoleImportAllow) {
     if (-not $UsedRoleImportAllow.Contains($entry)) {
         $violations += "atlas.json: rules.architecture-role-import.allow `"$entry`" deckt keinen uses-Eintrag mehr ab – Eintrag streichen (auch in docs/Architektur.md, Abschnitt Genehmigte Ausnahmen)"
     }
+}
+if ($UpdateRoleImports) {
+    $keys = [string[]] @($RoleImportsFound)
+    [Array]::Sort($keys, [StringComparer]::Ordinal)
+    $header = "# Bestand der Rollenmatrix (docs/Architektur.md, Abschnitt Bestand der Rollenmatrix), geschrieben von`n" +
+        "# pwsh Tools/Check-PackageDependencies.ps1 -UpdateRoleImports. Die Liste darf nur kürzer werden.`n"
+    [IO.File]::WriteAllText($RoleImportsFile, $header + (($keys | ForEach-Object { "$_`n" }) -join ''), [Text.UTF8Encoding]::new($false))
+    Write-Host "Bestand der Rollenmatrix geschrieben: $($keys.Count)." -ForegroundColor Green
+    foreach ($key in $keys) { $RoleImportsKnown[$key] = $true }
+}
+foreach ($entry in @($RoleImportsKnown.Keys | Where-Object { -not $RoleImportsKnown[$_] })) {
+    $violations += "Tools/RoleImports.known.txt: $entry kommt nicht mehr vor; Zeile streichen"
+}
+if ($RoleImportsKnown.Count -gt 0) {
+    Write-Host "Rollenmatrix: $($RoleImportsKnown.Count) bekannte Altfälle (Tools/RoleImports.known.txt)." -ForegroundColor Yellow
+}
+$transitionUsed = [System.Collections.Generic.HashSet[string]]::new()
+foreach ($key in $RoleImportsKnown.Keys) {
+    $pair = $key -split ' -> ', 2
+    $covered = $false
+    foreach ($entry in $TransitionAllow) {
+        $parts = $entry -split '->', 2
+        if ($pair.Count -eq 2 -and $pair[0] -like $parts[0].Trim() -and $pair[1] -like $parts[1].Trim()) {
+            [void] $transitionUsed.Add($entry)
+            $covered = $true
+        }
+    }
+    if (-not $covered) {
+        $violations += "Tools/RoleImports.known.txt: $key ohne Übergangseintrag in atlas.json (rules.architecture-role-import.allow); der Linter meldet den Import sonst"
+    }
+}
+foreach ($entry in $TransitionAllow | Where-Object { -not $transitionUsed.Contains($_) }) {
+    $violations += "atlas.json: rules.architecture-role-import.allow `"$entry`" gehört zu keiner Zeile in Tools/RoleImports.known.txt mehr – Eintrag streichen"
 }
 foreach ($entry in $ContractContentAllow) {
     if (-not $UsedContractContentAllow.Contains($entry)) {

@@ -1,7 +1,7 @@
 ﻿/// <summary>Trägt unter Windows das atomare Ersetzen aus Atlas.WinBase.Files in TAtomicFile.Replacer ein
-/// (Platform-Feature Documents).</summary>
+/// (Framework-Feature Documents).</summary>
 /// <remarks>
-/// Platform-Feature "Documents", Root: Dateien atomar ersetzen. Install trägt
+/// Framework-Feature "Documents", Root: Dateien atomar ersetzen. Install trägt
 /// TAtlasAtomicReplace (Atlas.WinBase.Files, dasselbe Ersetzen wie im Plugin)
 /// in TAtomicFile.Replacer ein: POSIX-Ersetzen, das auch gelingt, solange
 /// andere die Datei lesen und Löschen teilen, mit Rückfall auf MoveFileEx und

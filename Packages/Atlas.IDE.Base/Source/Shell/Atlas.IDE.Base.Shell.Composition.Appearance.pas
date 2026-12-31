@@ -30,12 +30,12 @@ uses
   Atlas.ToolsApi.Theme.Style,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,
-  Atlas.IDE.Base.Platform.Results.Window,
-  Atlas.IDE.Base.Platform.Status.ServerWindow,
-  Atlas.IDE.Base.Platform.Problems.Service,
+  Atlas.ToolsApi.Results.Window,
+  Atlas.ToolsApi.Status.ServerWindow,
+  Atlas.ToolsApi.Problems.Service,
   Atlas.IDE.Base.Outline.Hosting.Breadcrumbs,
   Atlas.IDE.Base.Peek.Hosting.CounterpartBars,
-  Atlas.IDE.Base.Platform.StatusBar.Service,
+  Atlas.ToolsApi.StatusBar.Service,
   Atlas.IDE.Base.Shell.Composition.Status,
   Atlas.IDE.Base.Shell.Composition.Tools;
 

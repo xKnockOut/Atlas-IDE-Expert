@@ -189,6 +189,8 @@ implementation
 
 uses
   System.StrUtils,
+  Atlas.Plugin.Lsp.ProblemJson,
+  Atlas.Plugin.Projects.ContextJson,
   Atlas.Plugin.Lsp.Uris,
   Atlas.Text.Columns,
   Atlas.Text.Json;
@@ -390,7 +392,7 @@ begin
     mContexts := TJSONArray.Create;
     for mContext in AContexts do
     begin
-      mContexts.AddElement(mContext.ToJson);
+      mContexts.AddElement(TAtlasProjectContextJson.ToJson(mContext));
     end;
     if mOptions = nil then
     begin
@@ -698,7 +700,7 @@ begin
   mItems := AReport.GetValue('items');
   if mItems is TJSONArray then
   begin
-    Result.Problems := TAtlasProblem.ListFromJson(TJSONArray(mItems));
+    Result.Problems := TAtlasProblemJson.Problems(TJSONArray(mItems));
   end;
 end;
 

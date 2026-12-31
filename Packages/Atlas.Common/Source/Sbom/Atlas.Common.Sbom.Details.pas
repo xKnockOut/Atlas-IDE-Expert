@@ -60,7 +60,7 @@ type
 implementation
 
 uses
-  Atlas.Common.Configuration.Contract,
+  Atlas.Text.Glob,
   System.Generics.Collections,
   System.Generics.Defaults,
   Atlas.Text.PathKeys,
@@ -432,7 +432,7 @@ begin
   for mEntry in ASettings do
   begin
     // Mit Trenner am Ende trifft auch "…\SynEdit\**" den Ordner selbst, ohne ihn "C:\Libs\*".
-    if MatchesGlob(mEntry.Match, mFolder) or MatchesGlob(mEntry.Match, mFolder + '\') then
+    if TTextGlob.Matches(mEntry.Match, mFolder) or TTextGlob.Matches(mEntry.Match, mFolder + '\') then
     begin
       ASetting := mEntry;
       Exit(True);

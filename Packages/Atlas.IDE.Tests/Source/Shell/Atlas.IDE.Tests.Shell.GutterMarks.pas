@@ -19,7 +19,7 @@ uses
   Atlas.Plugin.Editor.Elements,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Tests.Testing.Contract.Marks,
-  Atlas.IDE.Base.Platform.GutterMarks;
+  Atlas.ToolsApi.Editor.GutterMarks;
 
 {$SCOPEDENUMS ON}
 

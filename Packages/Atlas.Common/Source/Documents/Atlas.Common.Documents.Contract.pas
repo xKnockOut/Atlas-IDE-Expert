@@ -1,7 +1,7 @@
-﻿/// <summary>Contract des Platform-Features Documents: geöffnete Dateien als unveränderliche Momentaufnahmen und ihr
+﻿/// <summary>Contract des Framework-Features Documents: geöffnete Dateien als unveränderliche Momentaufnahmen und ihr
 /// Speicher.</summary>
 /// <remarks>
-/// Contract des Platform-Features Documents: im Editor geöffnete Dateien als
+/// Contract des Framework-Features Documents: im Editor geöffnete Dateien als
 /// unveränderliche Momentaufnahmen und der Speicher, der sie verwaltet.
 ///
 /// Positionen zählen wie im LSP in UTF-16-Codeeinheiten. Das entspricht den

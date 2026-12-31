@@ -85,9 +85,9 @@ implementation
 
 uses
   System.Generics.Collections,
+  Atlas.Text.Glob,
   Atlas.Text.PathKeys,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Projects.Contract,
   Atlas.Common.Projects.Paths,
   Atlas.Common.Projects.ProjectFileEdits,
@@ -591,7 +591,7 @@ begin
     mIgnored := False;
     for mPattern in FIgnore do
     begin
-      mIgnored := mIgnored or MatchesGlob(mPattern, mPath);
+      mIgnored := mIgnored or TTextGlob.Matches(mPattern, mPath);
     end;
     if not mIgnored then
     begin

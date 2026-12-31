@@ -1,6 +1,6 @@
 ﻿/// <summary>Symbolnamen und Arten von SCIP für Symbole des Index.</summary>
 /// <remarks>
-/// Platform-Feature Scip (#3959): Symbolnamen nach der Grammatik von scip.proto aus dem voll qualifizierten Namen.
+/// Framework-Feature Scip (#3959): Symbolnamen nach der Grammatik von scip.proto aus dem voll qualifizierten Namen.
 /// Schema atlas, Paket "delphi . ." (ohne Name und Version); heißen mehrere Units gleich, ist der Paketname der Pfad
 /// der Datei ("delphi App/Main.pas ."), denn ein Symbolname muss im Paket eindeutig sein. Dann die Unit als Namensraum (allein: die Unit selbst),
 /// die umgebenden Typen, zuletzt das Symbol: Typen mit #, Routinen mit (…)., Typparameter in eckigen Klammern hinter

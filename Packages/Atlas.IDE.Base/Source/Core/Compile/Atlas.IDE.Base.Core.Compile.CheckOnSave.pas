@@ -118,7 +118,7 @@ uses
   Atlas.Plugin.Notifications.Sources,
   Atlas.Plugin.Localization.Language,
   Atlas.ToolsApi.Windows.Messages,
-  Atlas.IDE.Base.Platform.Compile.Progress;
+  Atlas.Vcl.Compile.Progress;
 
 {$SCOPEDENUMS ON}
 

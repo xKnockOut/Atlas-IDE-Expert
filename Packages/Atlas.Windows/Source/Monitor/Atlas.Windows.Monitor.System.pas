@@ -1,7 +1,7 @@
 ﻿/// <summary>Was AtlasMonitor unter Windows vom System braucht: Prozess prüfen und beenden, Sprache der Oberfläche
 /// (#1901).</summary>
 /// <remarks>
-/// Platform-Feature "Monitor" (#1901): was AtlasMonitor vom System braucht. Läuft ein Prozess noch, ist er
+/// Framework-Feature "Monitor" (#1901): was AtlasMonitor vom System braucht. Läuft ein Prozess noch, ist er
 /// ein AtlasServer (nur solche beendet der Monitor, eine wiederverwendete Prozessnummer bleibt unberührt), Prozess
 /// beenden, Sprache der Oberfläche von Windows, Autostart über HKCU\...\Run und Ordner bzw. Datei mit dem
 /// zugeordneten Programm öffnen, ein Programm mit Befehlszeile starten (Editor für einen Befund, #1900).</remarks>

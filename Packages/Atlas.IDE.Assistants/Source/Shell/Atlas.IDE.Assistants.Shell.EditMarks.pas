@@ -23,7 +23,7 @@ uses
   Atlas.Plugin.Editor.Elements,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Assistants.Access.EditMarks,
-  Atlas.IDE.Base.Platform.GutterMarks;
+  Atlas.ToolsApi.Editor.GutterMarks;
 
 type
   /// <summary>Marken der Composition; nil, solange es keine gibt.</summary>

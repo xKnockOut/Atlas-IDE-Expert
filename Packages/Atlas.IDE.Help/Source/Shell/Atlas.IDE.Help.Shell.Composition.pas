@@ -38,7 +38,7 @@ uses
   Atlas.IDE.Base.Core.Host,
   Atlas.Plugin.Files.Contract,
   Atlas.Plugin.Problems.AtCaret,
-  Atlas.IDE.Base.Platform.Problems.Controller,
+  Atlas.ToolsApi.Problems.Controller,
   Atlas.IDE.Help.DocBrowser.Hosting.Settings,
   Atlas.IDE.Help.Shell.Settings,
   Atlas.IDE.Help.Topics.Links,

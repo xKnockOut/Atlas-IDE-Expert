@@ -1,4 +1,4 @@
-﻿/// <summary>Contract des Platform-Features Todos (#68): TODO-Einträge aus Kommentaren mit Marke, Text und
+﻿/// <summary>Contract des Framework-Features Todos (#68): TODO-Einträge aus Kommentaren mit Marke, Text und
 /// Stelle.</summary>
 /// <remarks>
 /// Erkannt wird ein Kommentar, dessen erstes Wort eine Marke ist (als Vorgabe TODO und FIXME, Groß-/Kleinschreibung

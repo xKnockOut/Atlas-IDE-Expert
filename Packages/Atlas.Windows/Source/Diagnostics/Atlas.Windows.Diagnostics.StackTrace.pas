@@ -1,7 +1,7 @@
 ﻿/// <summary>Stacktraces für Exceptions unter Windows: Aufrufkette als „Modul+$Offset“, mit .map-Datei als Unit und
 /// Zeile.</summary>
 /// <remarks>
-/// Platform-Feature "Diagnostics", Root: Stacktraces für Exceptions.
+/// Framework-Feature "Diagnostics", Root: Stacktraces für Exceptions.
 /// Install hängt sich in Exception.GetExceptionStackInfoProc ein; danach
 /// liefert Exception.StackTrace die Aufrufkette zum Zeitpunkt des raise als
 /// "Modul+$Offset" je Zeile. Liegt die .map-Datei des Builds neben der EXE

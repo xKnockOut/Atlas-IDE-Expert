@@ -1,7 +1,7 @@
-﻿/// <summary>Contract des Platform-Features Pascal: Token des Lexers, Positionen wie im LSP und Präfixe neuer
+﻿/// <summary>Contract des Framework-Features Pascal: Token des Lexers, Positionen wie im LSP und Präfixe neuer
 /// Namen.</summary>
 /// <remarks>
-/// Contract des Platform-Features Pascal: Token des Lexers für Object Pascal.
+/// Contract des Framework-Features Pascal: Token des Lexers für Object Pascal.
 /// Positionen wie im LSP: Zeile und Spalte ab 0, Spalte in UTF-16-Codeeinheiten.
 /// Außerdem die Präfixe neuer Namen (#1111): Korrekturen und Refactorings, die
 /// Bezeichner erzeugen (Konstante einführen, Variable einführen, with auflösen,

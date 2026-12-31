@@ -1,7 +1,7 @@
 ﻿/// <summary>Baut die Plugin-Packages aus dem Quelltext, wenn das Release kein Paket für die eigene IDE enthält
 /// (#1519).</summary>
 /// <remarks>
-/// Platform-Feature "Updates" (#1519), Root: Plugin-Packages aus dem
+/// Framework-Feature "Updates" (#1519), Root: Plugin-Packages aus dem
 /// Quelltext bauen, wenn das Release kein Paket für die eigene IDE hat
 /// (Delphi 12: das Release baut nur für Delphi 13).
 /// - Reihenfolge wie im Release-Workflow: Kern und Verträge zuerst, dann jedes

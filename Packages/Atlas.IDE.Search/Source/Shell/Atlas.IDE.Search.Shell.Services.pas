@@ -25,7 +25,7 @@ function SearchUnitServices(const ASessionOf: TFunc<TLspSession>; const AMessage
 implementation
 
 uses
-  Atlas.IDE.Base.Platform.WorkspaceEdit,
+  Atlas.ToolsApi.CodeEdits.WorkspaceEdit,
   Atlas.Plugin.Lsp.WorkspaceEdits,
   Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.IDE.Base.Foundation.CodeEdits,

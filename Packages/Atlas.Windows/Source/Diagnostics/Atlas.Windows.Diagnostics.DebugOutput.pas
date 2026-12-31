@@ -1,7 +1,7 @@
-﻿/// <summary>Diagnoseausgabe unter Windows über OutputDebugString, ohne stdout zu berühren (Platform-Feature
+﻿/// <summary>Diagnoseausgabe unter Windows über OutputDebugString, ohne stdout zu berühren (Framework-Feature
 /// Diagnostics).</summary>
 /// <remarks>
-/// Platform-Feature "Diagnostics", Root: Ausgabe von Diagnosemeldungen über
+/// Framework-Feature "Diagnostics", Root: Ausgabe von Diagnosemeldungen über
 /// OutputDebugString. Berührt stdout nicht, das ausschließlich dem
 /// LSP-Protokoll gehört (Spezifikation, Abschnitt 9).</remarks>
 unit Atlas.Windows.Diagnostics.DebugOutput;

@@ -33,8 +33,8 @@ type
 implementation
 
 uses
-  Atlas.Text.PathKeys,
-  Atlas.Common.Configuration.Contract;
+  Atlas.Text.Glob,
+  Atlas.Text.PathKeys;
 
 function IsProjectFile(const AProjectFiles: TArray<string>; const AFileName: string): Boolean;
 var
@@ -59,7 +59,7 @@ begin
   Result := '';
   for mPattern in AExclude do
   begin
-    if MatchesGlob(mPattern, AFileName) then
+    if TTextGlob.Matches(mPattern, AFileName) then
     begin
       Exit(mPattern);
     end;

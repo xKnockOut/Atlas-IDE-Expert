@@ -31,7 +31,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.ToolsApi.Build.Events,
   Atlas.ToolsApi.Windows.Messages,
-  Atlas.IDE.Base.Platform.Projects.Context,
+  Atlas.ToolsApi.Projects.Context,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.ReleaseGuard,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.BuildEvents,
   Atlas.IDE.BuildPipeline.Pipeline.BuildEventsPage,

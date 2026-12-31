@@ -29,8 +29,8 @@ uses
   Rules.Registry,
   System.StrUtils,
   System.Generics.Collections,
+  Atlas.Text.Glob,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.SyntaxTree,
@@ -94,7 +94,7 @@ var
 begin
   for mPattern in FSelfRegistering do
   begin
-    if MatchesGlob(mPattern, AClassName) then
+    if TTextGlob.Matches(mPattern, AClassName) then
     begin
       Exit(True);
     end;

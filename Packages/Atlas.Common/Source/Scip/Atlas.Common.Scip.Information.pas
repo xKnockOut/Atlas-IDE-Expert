@@ -1,6 +1,6 @@
 ﻿/// <summary>Symbolinformationen einer Unit für den SCIP-Export: Hover-Text, Art und Beziehungen.</summary>
 /// <remarks>
-/// Platform-Feature Scip (#3959): je Symbol der Unit Signatur und Doku-Kommentar. Typen verweisen auf Vorfahr und
+/// Framework-Feature Scip (#3959): je Symbol der Unit Signatur und Doku-Kommentar. Typen verweisen auf Vorfahr und
 /// Interfaces (is_implementation), Methoden auf jede Methode, die sie überschreiben oder umsetzen (is_implementation
 /// und is_reference: Die Suche nach Verwendungen der einen nennt auch die der anderen); beides löst die Namensauflösung
 /// im Bereich der Unit auf. Symbole aus Include-Dateien stehen getrennt, mit ihrer Stelle.</remarks>

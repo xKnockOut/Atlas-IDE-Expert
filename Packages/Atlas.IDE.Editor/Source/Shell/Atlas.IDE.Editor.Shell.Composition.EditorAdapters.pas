@@ -64,7 +64,7 @@ uses
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.Plugin.Completion.Contract,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Base.Platform.Snippets;
+  Atlas.ToolsApi.Editor.Snippets;
 
 procedure InstallEditorAdapters;
 begin

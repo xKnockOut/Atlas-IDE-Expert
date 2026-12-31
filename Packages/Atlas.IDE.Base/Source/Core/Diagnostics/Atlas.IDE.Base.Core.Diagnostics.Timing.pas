@@ -43,9 +43,9 @@ uses
   Atlas.Plugin.Status.Contract,
   Atlas.Plugin.Status.Registry,
   Atlas.Plugin.Status.Lines,
-  Atlas.IDE.Base.Platform.Diagnostics.PluginTimings,
-  Atlas.IDE.Base.Platform.Diagnostics.PluginFrame,
-  Atlas.IDE.Base.Platform.Diagnostics.HangEvaluation,
+  Atlas.Vcl.Diagnostics.PluginTimings,
+  Atlas.Vcl.Diagnostics.PluginFrame,
+  Atlas.Vcl.Diagnostics.HangEvaluation,
   Atlas.IDE.Base.Core.Diagnostics.StabilityTab,
   Atlas.Plugin.Diagnostics.Package,
   Atlas.Plugin.Commands.Contract;
@@ -182,7 +182,7 @@ uses
   Atlas.Plugin.Diagnostics.Strings,
   Atlas.Plugin.Settings.Access,
   Atlas.Plugin.Settings.Memory,
-  Atlas.IDE.Base.Platform.Diagnostics.HangAnalysis,
+  Atlas.Plugin.Hangs.Analysis,
   Atlas.IDE.Base.Core.Host,
   Atlas.Vcl.Theme.Service;
 

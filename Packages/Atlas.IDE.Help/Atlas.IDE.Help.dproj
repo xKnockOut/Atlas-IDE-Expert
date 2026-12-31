@@ -98,32 +98,32 @@
         <DCCReference Include="vcl.dcp"/>
         <DCCReference Include="designide.dcp"/>
         <DCCReference Include="Atlas.IDE.Base.dcp"/>
-        <DCCReference Include="Source\Topics\Atlas.IDE.Help.Topics.Links.pas"/>
-        <DCCReference Include="Source\Topics\Atlas.IDE.Help.Topics.Texts.pas"/>
+        <DCCReference Include="Source\Features\Topics\Atlas.IDE.Help.Topics.Links.pas"/>
+        <DCCReference Include="Source\Features\Topics\Atlas.IDE.Help.Topics.Texts.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Help.Shell.Settings.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Help.Shell.SettingsSection.pas"/>
-        <DCCReference Include="Source\UnitDocs\Atlas.IDE.Help.UnitDocs.Profile.pas"/>
-        <DCCReference Include="Source\UnitDocs\Atlas.IDE.Help.UnitDocs.Adapters.Profile.pas"/>
+        <DCCReference Include="Source\Features\UnitDocs\Atlas.IDE.Help.UnitDocs.Profile.pas"/>
+        <DCCReference Include="Source\Features\UnitDocs\Atlas.IDE.Help.UnitDocs.Adapters.Profile.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Help.Shell.Profile.pas"/>
-        <DCCReference Include="Source\Topics\Atlas.IDE.Help.Topics.Pages.pas"/>
-        <DCCReference Include="Source\DocBrowser\Atlas.IDE.Help.DocBrowser.Contract.pas"/>
-        <DCCReference Include="Source\DocBrowser\Atlas.IDE.Help.DocBrowser.Answers.pas"/>
-        <DCCReference Include="Source\DocBrowser\Atlas.IDE.Help.DocBrowser.EditorPlace.pas"/>
-        <DCCReference Include="Source\DocBrowser\Atlas.IDE.Help.DocBrowser.Providers.Protocol.pas"/>
-        <DCCReference Include="Source\DocBrowser\Hosting\Atlas.IDE.Help.DocBrowser.Hosting.Settings.pas"/>
-        <DCCReference Include="Source\DocBrowser\Hosting\Atlas.IDE.Help.DocBrowser.Hosting.Texts.pas"/>
-        <DCCReference Include="Source\DocBrowser\Hosting\Atlas.IDE.Help.DocBrowser.Hosting.History.pas"/>
-        <DCCReference Include="Source\DocBrowser\Hosting\Atlas.IDE.Help.DocBrowser.Hosting.Outline.pas"/>
-        <DCCReference Include="Source\DocBrowser\Hosting\Atlas.IDE.Help.DocBrowser.Hosting.TreeWait.pas"/>
-        <DCCReference Include="Source\DocBrowser\Hosting\Atlas.IDE.Help.DocBrowser.Hosting.Sheet.pas"/>
-        <DCCReference Include="Source\DocBrowser\Hosting\Atlas.IDE.Help.DocBrowser.Hosting.DocBox.pas"/>
-        <DCCReference Include="Source\DocBrowser\Hosting\Atlas.IDE.Help.DocBrowser.Hosting.Frame.pas">
+        <DCCReference Include="Source\Features\Topics\Atlas.IDE.Help.Topics.Pages.pas"/>
+        <DCCReference Include="Source\Features\DocBrowser\Atlas.IDE.Help.DocBrowser.Contract.pas"/>
+        <DCCReference Include="Source\Features\DocBrowser\Atlas.IDE.Help.DocBrowser.Answers.pas"/>
+        <DCCReference Include="Source\Features\DocBrowser\Atlas.IDE.Help.DocBrowser.EditorPlace.pas"/>
+        <DCCReference Include="Source\Features\DocBrowser\Atlas.IDE.Help.DocBrowser.Providers.Protocol.pas"/>
+        <DCCReference Include="Source\Features\DocBrowser\Hosting\Atlas.IDE.Help.DocBrowser.Hosting.Settings.pas"/>
+        <DCCReference Include="Source\Features\DocBrowser\Hosting\Atlas.IDE.Help.DocBrowser.Hosting.Texts.pas"/>
+        <DCCReference Include="Source\Features\DocBrowser\Hosting\Atlas.IDE.Help.DocBrowser.Hosting.History.pas"/>
+        <DCCReference Include="Source\Features\DocBrowser\Hosting\Atlas.IDE.Help.DocBrowser.Hosting.Outline.pas"/>
+        <DCCReference Include="Source\Features\DocBrowser\Hosting\Atlas.IDE.Help.DocBrowser.Hosting.TreeWait.pas"/>
+        <DCCReference Include="Source\Features\DocBrowser\Hosting\Atlas.IDE.Help.DocBrowser.Hosting.Sheet.pas"/>
+        <DCCReference Include="Source\Features\DocBrowser\Hosting\Atlas.IDE.Help.DocBrowser.Hosting.DocBox.pas"/>
+        <DCCReference Include="Source\Features\DocBrowser\Hosting\Atlas.IDE.Help.DocBrowser.Hosting.Frame.pas">
             <Form>AtlasDocBrowserFrame</Form>
             <FormType>dfm</FormType>
             <DesignClass>TFrame</DesignClass>
         </DCCReference>
-        <DCCReference Include="Source\DocBrowser\Hosting\Atlas.IDE.Help.DocBrowser.Hosting.Window.pas"/>
-        <DCCReference Include="Source\DocBrowser\Hosting\Atlas.IDE.Help.DocBrowser.Hosting.Service.pas"/>
+        <DCCReference Include="Source\Features\DocBrowser\Hosting\Atlas.IDE.Help.DocBrowser.Hosting.Window.pas"/>
+        <DCCReference Include="Source\Features\DocBrowser\Hosting\Atlas.IDE.Help.DocBrowser.Hosting.Service.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.Help.Adapters.Module.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Help.Shell.Composition.pas"/>
         <BuildConfiguration Include="Base">

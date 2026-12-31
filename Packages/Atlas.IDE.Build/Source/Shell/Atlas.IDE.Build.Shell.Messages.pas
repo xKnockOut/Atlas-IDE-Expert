@@ -36,7 +36,7 @@ uses
   Atlas.Plugin.Problems.Explanation,
   Atlas.Plugin.Registration.Contract,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Base.Platform.Problems.Service,
+  Atlas.ToolsApi.Problems.Service,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Build.Messages.Contract,

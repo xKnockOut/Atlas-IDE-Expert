@@ -105,7 +105,7 @@ uses
   Atlas.Text.Anonymize,
   Atlas.Text.Json,
   Atlas.Text.PathKeys,
-  Platform.Server,
+  Framework.Server,
   Core.Bootstrap,
   Core.DocBrowser.TreeJob;
 

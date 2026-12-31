@@ -46,7 +46,7 @@ uses
   Atlas.Text.Files,
   Atlas.Text.LogMarks,
   Atlas.Common.Diagnostics.Anonymizer,
-  Platform.Server,
+  Framework.Server,
   Atlas.Common.Localization.Texts;
 
 type

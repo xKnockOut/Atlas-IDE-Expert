@@ -36,7 +36,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.Base.Platform.Results.Window;
+  Atlas.ToolsApi.Results.Window;
 
 var
   /// <summary>Klick je Teil; nil ohne.</summary>

@@ -92,7 +92,7 @@ uses
   Atlas.Common.Localization.Texts,
   Atlas.Common.Testing.Coverage,
   Atlas.Common.Testing.Coverage.Report,
-  Platform.Server;
+  Framework.Server;
 
 {$SCOPEDENUMS ON}
 

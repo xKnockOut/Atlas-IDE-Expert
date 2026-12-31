@@ -1,7 +1,7 @@
 ﻿/// <summary>Prüft die ECDSA-Signatur der Versionsdatei atlas-version.json mit den eingebauten öffentlichen Schlüsseln
 /// (#1519).</summary>
 /// <remarks>
-/// Platform-Feature "Updates" (#1519), Root: Echtheit der Versionsdatei. Der
+/// Framework-Feature "Updates" (#1519), Root: Echtheit der Versionsdatei. Der
 /// Release signiert atlas-version.json mit einem eigenen Schlüssel (ECDSA P-256
 /// über SHA-256, unabhängig von einem Code-Signing-Zertifikat) und legt die
 /// Signatur als &lt;Versionsdatei&gt;.sig daneben: 128 Hexziffern, r und s je 32

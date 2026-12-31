@@ -1,7 +1,7 @@
-﻿/// <summary>Merkt unter Linux, dass der Elternprozess beendet ist, durch regelmäßiges kill(pid, 0) (Platform-Feature
+﻿/// <summary>Merkt unter Linux, dass der Elternprozess beendet ist, durch regelmäßiges kill(pid, 0) (Framework-Feature
 /// Process, #1109).</summary>
 /// <remarks>
-/// Platform-Feature "Process" für Linux (#1109): Gegenstück zu
+/// Framework-Feature "Process" für Linux (#1109): Gegenstück zu
 /// Atlas.Windows.Process.ParentWatcher. Linux kennt kein Warten auf einen
 /// fremden Prozess über ein Handle; der Beobachter fragt deshalb alle cPollMs
 /// mit kill(pid, 0) nach. ESRCH heißt: der Prozess ist beendet. Fehlt das Recht

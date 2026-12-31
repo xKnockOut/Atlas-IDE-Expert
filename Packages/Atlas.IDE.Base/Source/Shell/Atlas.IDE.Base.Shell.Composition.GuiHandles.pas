@@ -1,7 +1,7 @@
 ﻿/// <summary>Speicheranzeige der IDE (#4010) in der Kompositionswurzel: Zeile im Statusfeld, Takt, Hinweis und
 /// Beobachtung der Fenster und Module.</summary>
 /// <remarks>
-/// Verbindet Messung (Platform), Bewertung (Core) und Anzeige: alle 5 s eine Messung, eine neutrale Zeile
+/// Verbindet Messung (Framework), Bewertung (Core) und Anzeige: alle 5 s eine Messung, eine neutrale Zeile
 /// „Speicher: …“ im Atlas-Statusfeld (Kennung atlas.memory, ausblendbar über statusField.hidden) mit allen Werten im
 /// Tooltip, der einmalige Hinweis über die Benachrichtigungszentrale. Dazu hört die Beobachtung auf TAtlasHandleEvents;
 /// Zeilen schreibt sie nur im Diagnosemodus. Lebt als Teil der Feature-Tabelle; danach hört niemand mehr zu.</remarks>
@@ -35,7 +35,7 @@ uses
   Atlas.IDE.Base.Core.Diagnostics.HandleTrace,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Settings,
-  Atlas.IDE.Base.Platform.Diagnostics.GuiHandles,
+  Atlas.Vcl.Diagnostics.GuiHandles,
   Atlas.IDE.Base.Settings.Hosting.Options;
 
 const

@@ -62,7 +62,7 @@ uses
   Atlas.IDE.Build.Shell.TaskLauncher,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Commands.Hosting.IdeKeys,
-  Atlas.IDE.Base.Platform.Problems.Controller,
+  Atlas.ToolsApi.Problems.Controller,
   Atlas.ToolsApi.Files.Service;
 
 const

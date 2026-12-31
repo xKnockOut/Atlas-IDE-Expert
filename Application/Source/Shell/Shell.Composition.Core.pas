@@ -16,7 +16,7 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Index.Contract,
-  Platform.Server,
+  Framework.Server,
   Core.ProjectFindings,
   Core.Workspace,
   Shell.Composition.Workspaces,

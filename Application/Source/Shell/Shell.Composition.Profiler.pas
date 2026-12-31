@@ -1,7 +1,7 @@
 ﻿/// <summary>Befehle des Stichproben-Profilers: Start, Status und Stopp.</summary>
 /// <remarks>
 /// Internals-Rolle Shell: Befehle des Stichproben-Profilers (#2057) atlas.server.profilerStart, …Status und …Stop.
-/// Gemessen wird im Server, weil er unter Windows ein 64-Bit-Prozess ist (Prober aus Platform.Server); die Läufe liegen
+/// Gemessen wird im Server, weil er unter Windows ein 64-Bit-Prozess ist (Prober aus Framework.Server); die Läufe liegen
 /// im Cache unter profiles, wo auch get_profile sie liest. Logik in Lsp.Profiler. Den gemessenen Prozess
 /// meldet der Teil an die Statusdatei (AtlasMonitor warnt dann vor dem Beenden); StopRun hält den Lauf beim Ende des
 /// Servers an.</remarks>

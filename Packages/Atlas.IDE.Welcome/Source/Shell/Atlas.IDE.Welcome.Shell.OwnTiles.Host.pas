@@ -105,7 +105,7 @@ uses
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Foundation.IssueQueries,
   Atlas.IDE.Base.Foundation.WelcomeTiles,
-  Atlas.IDE.Base.Platform.TeamFile,
+  Atlas.ToolsApi.Projects.TeamFile,
   Atlas.IDE.Welcome.Page.Hosting.OwnTiles.View,
   Atlas.IDE.Welcome.Page.Settings,
   Atlas.IDE.Welcome.Shell.Discover,

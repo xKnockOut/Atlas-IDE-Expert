@@ -167,8 +167,8 @@ Atlas.IDE.Base.Outline.Hosting.CrumbMenuPlan.Tests
 Atlas.IDE.Base.Outline.Hosting.NavigationOptionPlan.Tests
 Atlas.IDE.Base.Outline.Hosting.SectionEditPlan.Tests
 Atlas.IDE.Base.Peek.Hosting.Model.Tests
-Atlas.IDE.Base.Platform.CodeInsightKeys.Tests
-Atlas.IDE.Base.Platform.NavHistoryList.Tests
+Atlas.Plugin.Editor.CodeInsightKeys.Tests
+Atlas.Plugin.Editor.NavHistoryList.Tests
 Atlas.IDE.Base.UnitProfile.Hosting.Texts.Tests
 Atlas.IDE.Base.Core.VersionControl.Tests
 # Atlas.IDE.Bookmarks
@@ -498,6 +498,7 @@ Atlas.Plugin.Localization.Language.Tests
 # Atlas.Plugin.Lsp
 Atlas.Plugin.Lsp.AccessChains.Tests
 Atlas.Plugin.Lsp.Contract.Tests
+Atlas.Plugin.Lsp.ProblemJson.Tests
 Atlas.Plugin.Lsp.Crashes.Tests
 Atlas.Plugin.Lsp.DataFlow.Tests
 Atlas.Plugin.Lsp.Framing.Tests
@@ -526,6 +527,7 @@ Atlas.Plugin.Problems.Refresh.Tests
 Atlas.Plugin.Problems.ScopeProjects.Tests
 # Atlas.Plugin.Projects
 Atlas.Plugin.Projects.Contract.Tests
+Atlas.Plugin.Projects.ContextJson.Tests
 Atlas.Plugin.Projects.UnitRename.Tests
 Atlas.Plugin.Projects.VersionControl.Tests
 # Atlas.Plugin.Registration
@@ -764,7 +766,7 @@ Mcp.EditTools.Tests
 Mcp.StatusTools.Tests
 Mcp.Tools.Conventions.Tests
 # Platform
-Platform.Server.Tests
+Framework.Server.Tests
 # Replay.Player
 Replay.Player.Tests
 # Rules
@@ -1007,6 +1009,7 @@ Atlas.Common.Architecture.UsesGraph.Tests
 Atlas.Common.Architecture.UsesLocator.Tests
 Atlas.Common.Architecture.UsesService.Tests
 Atlas.Common.Configuration.Features.Tests
+Atlas.Common.Configuration.Exclusions.Tests
 Atlas.Common.Configuration.Forbidden.Tests
 Atlas.Common.Configuration.Reader.Tests
 Atlas.Common.Configuration.Sections.Tests
@@ -2095,7 +2098,7 @@ Atlas.IDE.Debugger.Debug.Profiler.Tests
 Atlas.IDE.Debugger.Debug.ObjectCount.Tests
 Atlas.ToolsApi.EditorBars.Order.Tests
 Atlas.IDE.Editor.Typing.GhostKeys.Tests
-Atlas.IDE.Base.Platform.ExitPointAsk.Tests
+Atlas.Plugin.Editor.ExitPointAsk.Tests
 Atlas.Plugin.Editor.SourceFiles.Tests
 Atlas.IDE.Editor.Gutter.Hosting.Panel.Tests
 Atlas.IDE.Editor.MultiCursor.CaretSteps.Tests
@@ -2127,7 +2130,7 @@ Atlas.IDE.Base.Core.MouseHistory.Tests
 Atlas.IDE.Editor.Structure.Hosting.GuideStroke.Tests
 Atlas.Plugin.EditorLines.CodeClip.Tests
 Atlas.IDE.Editor.MultiCursor.Keys.Tests
-Atlas.IDE.Base.Platform.ExitPointPlan.Tests
+Atlas.Plugin.Editor.ExitPointPlan.Tests
 Atlas.IDE.Editor.Wheel.Hosting.Settings.Tests
 Atlas.IDE.Editor.Wheel.Steps.Tests
 Atlas.IDE.Editor.TextUndo.Steps.Tests
@@ -2397,7 +2400,7 @@ Atlas.IDE.Designer.Forms.Hosting.Texts.Tests
 Atlas.IDE.Designer.Shell.Texts.Tests
 Atlas.IDE.Designer.Shell.Throttles.Tests
 Atlas.IDE.Designer.Forms.Hosting.Beat.Tests
-Atlas.IDE.Base.Platform.EditorStrings.Tests
+Atlas.Plugin.Editor.EditorStrings.Tests
 Atlas.IDE.Base.Peek.Hosting.Strings.Tests
 Atlas.Plugin.Diagnostics.Strings.Tests
 Atlas.IDE.Editor.Shell.Settings.Tests
@@ -2417,8 +2420,8 @@ Atlas.IDE.Editor.Gutter.Hosting.RecursionMarks.Tests
 Atlas.IDE.Editor.Toolbar.Hosting.Settings.Tests
 Atlas.IDE.Editor.Toolbar.Hosting.Texts.Tests
 Atlas.Plugin.Localization.FoundationTexts.Tests
-Atlas.IDE.Base.Platform.Generate.Texts.Tests
-Atlas.IDE.Base.Platform.Files.Texts.Tests
+Atlas.Plugin.Generate.Texts.Tests
+Atlas.Plugin.Files.Texts.Tests
 Atlas.IDE.Help.Topics.Texts.Tests
 Atlas.IDE.Help.DocBrowser.Answers.Tests
 Atlas.IDE.Help.DocBrowser.Hosting.Outline.Tests
@@ -2431,10 +2434,10 @@ Atlas.IDE.Base.Outline.Hosting.Strings.Tests
 Atlas.IDE.Base.Outline.Hosting.CrumbCardStrings.Tests
 Atlas.Plugin.Notifications.Strings.Tests
 Atlas.Plugin.Notifications.Texts.Tests
-Atlas.IDE.Base.Platform.Problems.Texts.Tests
-Atlas.IDE.Base.Platform.Problems.NewCodeStatus.Tests
-Atlas.IDE.Base.Platform.Problems.NewCodeCache.Tests
-Atlas.IDE.Base.Platform.Problems.NewCodeSource.Tests
+Atlas.Plugin.Problems.Texts.Tests
+Atlas.Plugin.Problems.NewCodeStatus.Tests
+Atlas.Plugin.Problems.NewCodeCache.Tests
+Atlas.Plugin.Problems.NewCodeSource.Tests
 Atlas.Plugin.Results.Strings.Tests
 Atlas.IDE.Search.Find.Hosting.Settings.Tests
 Atlas.IDE.Search.Find.Hosting.Texts.Tests
@@ -2448,7 +2451,7 @@ Atlas.IDE.Rules.Shell.Texts.Tests
 Atlas.IDE.Base.Settings.Hosting.Texts.Tests
 Atlas.IDE.Base.Setup.Hosting.Texts.Tests
 Atlas.Plugin.Status.Strings.Tests
-Atlas.IDE.Base.Platform.StatusBar.Texts.Tests
+Atlas.Plugin.StatusBar.Texts.Tests
 Atlas.IDE.Base.ActivityBar.Hosting.Texts.Tests
 Atlas.Plugin.ActivityBar.Docking.Tests
 Atlas.Plugin.ActivityBar.Layout.Tests
@@ -2771,7 +2774,7 @@ Atlas.IDE.Base.Core.Session.ToolClient.Tests
 Atlas.IDE.Base.Core.Session.ServerTools.Tests
 Atlas.IDE.Base.Core.Session.Sources.Tests
 Atlas.Plugin.Forms.PropertyValues.Tests
-Atlas.IDE.Base.Platform.GutterMarkPlan.Tests
+Atlas.Plugin.Editor.GutterMarkPlan.Tests
 Atlas.IDE.Bookmarks.Marks.Hosting.ColumnPlan.Tests
 Atlas.IDE.Bookmarks.Marks.Plan.Tests
 Atlas.IDE.Bookmarks.Marks.GroupPlan.Tests

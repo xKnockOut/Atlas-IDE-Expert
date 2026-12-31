@@ -192,7 +192,7 @@ uses
   Atlas.IDE.Welcome.Page.Settings,
   Atlas.IDE.Welcome.Shell.Texts,
   Atlas.IDE.Welcome.Page.Hosting.Frame,
-  Atlas.IDE.Base.Platform.Results.Commands,
+  Atlas.ToolsApi.Results.Commands,
   Atlas.IDE.Welcome.Shell.Neighbors,
   Atlas.IDE.Welcome.Shell.Continue.Editor,
   Atlas.IDE.Welcome.Shell.Continue.Saved,

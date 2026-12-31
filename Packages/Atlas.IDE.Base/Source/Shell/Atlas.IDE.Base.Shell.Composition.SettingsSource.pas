@@ -20,7 +20,7 @@ uses
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Settings.QuickToggles,
   Atlas.IDE.Base.Core.Settings,
-  Atlas.IDE.Base.Platform.StructureSwitch;
+  Atlas.ToolsApi.Editor.StructureSwitch;
 
 /// <summary>Schnellschalter für die Quelle von TAtlasSettings: Sitzungswerte, Beschriftung, Abgleich mit der IDE.
 /// </summary>

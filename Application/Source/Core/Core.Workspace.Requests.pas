@@ -64,6 +64,7 @@ implementation
 
 uses
   System.Generics.Collections,
+  Atlas.Text.Glob,
   Atlas.Common.Compiler.CommandLine,
   Atlas.Common.Projects.PackageReader,
   Atlas.Common.Index.CacheDirectory,
@@ -96,7 +97,7 @@ begin
       Result := False;
       for mPattern in mPatterns do
       begin
-        Result := Result or MatchesGlob(mPattern, AFileName);
+        Result := Result or TTextGlob.Matches(mPattern, AFileName);
       end;
     end;
 end;

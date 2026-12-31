@@ -171,7 +171,7 @@ uses
   Atlas.Common.JsonRpc.CurrentRequest,
   Atlas.Common.Query.Language,
   Rules.Builtin.DfmProperties,
-  Platform.Server,
+  Framework.Server,
   Core.Bootstrap,
   Core.Workspace.Setup,
   Atlas.Text.LogMarks,

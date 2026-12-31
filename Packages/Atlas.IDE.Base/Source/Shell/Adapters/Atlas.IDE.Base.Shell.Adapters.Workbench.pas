@@ -156,25 +156,25 @@ type
 implementation
 
 uses
-  Atlas.IDE.Base.Platform.Undo.Changes,
-  Atlas.IDE.Base.Platform.Results.Commands,
-  Atlas.IDE.Base.Platform.Results.Impact,
+  Atlas.ToolsApi.Undo.Changes,
+  Atlas.ToolsApi.Results.Commands,
+  Atlas.ToolsApi.Results.Impact,
   Atlas.Plugin.Problems.Store,
-  Atlas.IDE.Base.Platform.Problems.Controller,
-  Atlas.IDE.Base.Platform.Problems.Service,
-  Atlas.IDE.Base.Platform.NavHistory,
-  Atlas.IDE.Base.Platform.ExitPoints,
+  Atlas.ToolsApi.Problems.Controller,
+  Atlas.ToolsApi.Problems.Service,
+  Atlas.ToolsApi.Editor.NavHistory,
+  Atlas.ToolsApi.Editor.ExitPoints,
   Atlas.IDE.Base.Core.DebugSource,
   Atlas.IDE.Base.Commands.Hosting.QuickOpen,
   Atlas.IDE.Base.Peek.Hosting.Commands,
   Atlas.IDE.Base.Peek.Hosting.CounterpartBars,
   Atlas.IDE.Base.Outline.Hosting.Breadcrumbs,
   Atlas.IDE.Base.Outline.Hosting.SectionEdit,
-  Atlas.IDE.Base.Platform.Notifications.Service,
+  Atlas.ToolsApi.Notifications.Service,
   Atlas.IDE.Base.Core.LineChanges,
   Atlas.IDE.Base.Commands.Hosting.MenuContext,
   Atlas.IDE.Base.Commands.Hosting.ShortcutTips,
-  Atlas.IDE.Base.Platform.Generate.Commands;
+  Atlas.ToolsApi.Generate.Commands;
 
 { TAtlasIdeUndoCommands }
 

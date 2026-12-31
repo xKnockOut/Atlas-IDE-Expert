@@ -1,7 +1,7 @@
-﻿/// <summary>Aufrufstapel einer Exception unter Free Pascal für das Protokoll (Platform-Feature Diagnostics,
+﻿/// <summary>Aufrufstapel einer Exception unter Free Pascal für das Protokoll (Framework-Feature Diagnostics,
 /// #1109).</summary>
 /// <remarks>
-/// Platform-Feature "Diagnostics" für Linux (#1109): Gegenstück zu
+/// Framework-Feature "Diagnostics" für Linux (#1109): Gegenstück zu
 /// Atlas.Windows.Diagnostics.StackTrace. Free Pascal hält zu jeder Exception die
 /// Rücksprungadressen bis zum raise bereit (ExceptAddr, ExceptFrames);
 /// BackTraceStrFunc formatiert sie, mit Zeilennummern, wenn der Server mit

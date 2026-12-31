@@ -6,27 +6,27 @@ laufenden RAD Studio mit Atlas; welches Projekt für welche Plattform übersetzt
 `Atlas.groupproj` und in `Tools/Build-Test.ps1` (Projektgruppe für Win64, mit `-Win32` zusätzlich die Plugin-BPL für die klassische IDE).
 Schichten, Threading-Modell, Symbolindex und Cache-Format stehen in den gleichnamigen Abschnitten unten.
 
-Der Schnitt folgt Rollen (Platform-Package, Host, Hosted-Feature; innerhalb eines Features Contract, Internals, Providers, Adapters, Composition, Hosting). Alle Regeln, die daraus für dieses Projekt gelten, stehen in diesem Dokument; `Tools/Check-PackageDependencies.ps1` prüft sie.
+Der Schnitt folgt Rollen (Framework-Package, Host, Hosted-Feature; innerhalb eines Features Contract, Internals, Providers, Adapters, Composition, Hosting). Alle Regeln, die daraus für dieses Projekt gelten, stehen in diesem Dokument; `Tools/Check-PackageDependencies.ps1` prüft sie. Welche Bibliotheken an eine bestimmte Art von Host gebunden sind, steht in [bibliotheken.md](bibliotheken.md).
 
 ## Ausgabeartefakte
 
 | Projekt | Art | Darf verwenden | Darf nicht verwenden |
 |---|---|---|---|
-| `Atlas.Text` | Platform-Package, zusätzlich als Quelltext im Plugin | nur RTL (`System.*`) | Windows, VCL, FMX, alle anderen Atlas-Artefakte |
-| `Atlas.WinBase` | Platform-Package, zusätzlich als Quelltext im Plugin; Gegenstück zu `Atlas.Text` für Code mit Windows-API, den Server und Plugin gleich brauchen (Prozessstart mit Handle-Liste, Job für ganze Prozessbäume, Lesen mit geteiltem Löschen) | RTL, `Winapi.*`, `System.Win.*`, `Atlas.Text` | VCL, FMX, `Atlas.Common`, `Atlas.Windows`, alles aus dem Plugin |
-| `Atlas.Common` | Platform-Package mit Platform-Features; der Fachcode des Servers liegt in den Hosted-Features der Anwendung (`Application/Source/Features`) | plattformunabhängige RTL (`System.*`), `Atlas.Text` | Windows (`Winapi.*`, `System.Win.*`), VCL, FMX, `Atlas.Windows` |
-| `Atlas.Windows` | Platform-Package | RTL, `Winapi.*`, `System.Win.*`, `Atlas.Common`, `Atlas.WinBase` | VCL, FMX |
-| `Atlas.Linux` | Platform-Package nur als Quelltext für den Linux-Bau des Servers mit Free Pascal (#1109); kein `.dpk` | RTL, FPC-Units für Linux (`BaseUnix`, `Process`, `Pipes`), `Atlas.Common` | Windows, VCL, FMX, `Atlas.Windows` |
-| `Atlas.Plugin` | Platform-Package des Plugins ohne host-spezifisches Framework, nur als Quelltext in `Atlas.IDE.Base` (`contains … in '..\Atlas.Plugin\…'`); kein `.dpk`. Heute: Farben und Palette (`Style`), Sicherung, Hauptthread-Warteschlange, Arbeiter, Fristen, Zeitlimits, Hintergrundaufträge, Diagnosepaket und Fehlerbericht (`Diagnostics`), Statusregister und Statuszeilen (`Status`), Benachrichtigungszentrale und Meldungsziel (`Notifications`), Rückrufe, die gesetzt sein können (`Calls`), Sprache und gemeinsame Oberflächentexte (`Localization`), Version (`Product`), Textstellen und Wortgrenzen im Editor (`Editor`), Dateien mit Kodierung, Datendateien und Ordnerbeobachtung (`Files`), atlas.json gezielt ändern, Einstellungsschema, Schichten, Katalog und Teamdatei (`Settings`), LSP-Client, Rahmen, Textänderungen und Arbeitsbereichsänderungen (`Lsp`) sowie Projektmodell, Zuordnung je Projekt und Pfadprüfung (`Projects`) | RTL, `Winapi.*`, `Atlas.Text`, `Atlas.WinBase` | VCL, FMX, Open Tools API, `Atlas.Common`, `Atlas.Windows`, `Atlas.IDE.*`, `Atlas.Vcl.*`, `Atlas.ToolsApi.*` |
-| `Atlas.Vcl` | Platform-Package des Plugins, das VCL kapselt, nur als Quelltext in `Atlas.IDE.Base` (`contains … in '..\Atlas.Vcl\…'`); kein `.dpk`. Steuerelemente (`Controls`: Liste, Listenansicht, umbrechende Beschriftung, Menüeinträge, Fensterprozedur-Haken, Vorfahr der Editorleisten `TAtlasEditorBar`), `TAtlasDialog` und Frames (`Forms`), Thema und Skalierung (`Theme`), Atlas-Symbol (`Images`), Popup-Fenster und Tooltips (`Popup`), Bausteine der Optionsseiten (`Options`) | RTL, `Winapi.*`, VCL, `Atlas.Text`, `Atlas.WinBase`, `Atlas.Plugin` | FMX, Open Tools API, `Atlas.Common`, `Atlas.Windows`, `Atlas.IDE.*`, `Atlas.ToolsApi.*` |
-| `Atlas.ToolsApi` | Platform-Package des Plugins, das die Open Tools API kapselt, nur als Quelltext in `Atlas.IDE.Base` (`contains … in '..\\Atlas.ToolsApi\\…'`); kein `.dpk`. Editorpuffer, Caret, Codeansicht, Neuzeichnen (`TAtlasIdeEditorRefresh`), Reiter und Editorfenster samt Schließlogik (`Editor`), Leisten im Editorfenster (`EditorBars`: `TAtlasEditorBarHost`, Platz und Reihenfolge), Andockfenster (`Windows`: `TAtlasIdeDockWindow`), Stil und Atlas-Symbol der IDE (`Theme`), Dateien der IDE und offene Dateien (`Files`), Spalten im Gutter (`Gutter`), Tastatur-Haken (`Keys`), Aktionen der IDE (`Commands`), Debugger- und Designer-Dienst (`Debugger`, `Designer`) | RTL, `Winapi.*`, VCL, Open Tools API (`designide`), `Atlas.Text`, `Atlas.WinBase`, `Atlas.Plugin`, `Atlas.Vcl` | FMX, `Atlas.Common`, `Atlas.Windows`, `Atlas.IDE.*` |
-| `Atlas.VersionControl` | Platform-Package der Versionsverwaltung (#571), nur als Quelltext in `Atlas.IDE.Base` (`contains … in '..\Atlas.VersionControl\…'`) und in `AtlasServer`; kein `.dpk`. Schnittstelle `IAtlasVersionControl`, Git und SVN mit ihren Parsern, Erkennung der Arbeitskopie, leere Umsetzung, Prozessläufer, Werkzeugsuche, Serverzugang, Branches und Externals, Arbeitskopien, Wechsel und Pull (`Repository`); Dateien, die das Plugin im Git-Verzeichnis für Hook und KI-Assistenten ablegt und der Server liest: Commit-Präfix mit Hook-Skript und begonnenes Issue (`GitDir`, #3092) | RTL, `Winapi.*`, `Atlas.Text`, `Atlas.WinBase` | VCL, FMX, Open Tools API, `Atlas.Common`, `Atlas.Windows`, `Atlas.Plugin.*`, `Atlas.Vcl.*`, `Atlas.ToolsApi.*`, `Atlas.IDE.*` |
-| `AtlasServer` | Anwendung (Host) | beide Packages, RTL, Windows, unter Linux `Atlas.Linux` statt `Atlas.Windows` (nur in `Platform.Server`); die Versionsverwaltung des Plugins (`Atlas.VersionControl.*`, #571) als Quelltext, darunter die Formate der Dateien im Git-Verzeichnis (`Atlas.VersionControl.GitDir.*`, #3092); keine Units der Modul-Packages | VCL (Konsolenanwendung) |
+| `Atlas.Text` | Framework-Package, zusätzlich als Quelltext im Plugin | nur RTL (`System.*`) | Windows, VCL, FMX, alle anderen Atlas-Artefakte |
+| `Atlas.WinBase` | Framework-Package, zusätzlich als Quelltext im Plugin; Gegenstück zu `Atlas.Text` für Code mit Windows-API, den Server und Plugin gleich brauchen (Prozessstart mit Handle-Liste, Job für ganze Prozessbäume, Lesen mit geteiltem Löschen) | RTL, `Winapi.*`, `System.Win.*`, `Atlas.Text` | VCL, FMX, `Atlas.Common`, `Atlas.Windows`, alles aus dem Plugin |
+| `Atlas.Common` | Framework-Package mit Framework-Features; der Fachcode des Servers liegt in den Hosted-Features der Anwendung (`Application/Source/Features`) | plattformunabhängige RTL (`System.*`), `Atlas.Text` | Windows (`Winapi.*`, `System.Win.*`), VCL, FMX, `Atlas.Windows` |
+| `Atlas.Windows` | Framework-Package | RTL, `Winapi.*`, `System.Win.*`, `Atlas.Common`, `Atlas.WinBase` | VCL, FMX |
+| `Atlas.Linux` | Framework-Package nur als Quelltext für den Linux-Bau des Servers mit Free Pascal (#1109); kein `.dpk` | RTL, FPC-Units für Linux (`BaseUnix`, `Process`, `Pipes`), `Atlas.Common` | Windows, VCL, FMX, `Atlas.Windows` |
+| `Atlas.Plugin` | Framework-Package des Plugins ohne host-spezifisches Framework, nur als Quelltext in `Atlas.IDE.Base` (`contains … in '..\Atlas.Plugin\…'`); kein `.dpk`. Heute: Farben und Palette (`Style`), Sicherung, Hauptthread-Warteschlange, Arbeiter, Fristen, Zeitlimits, Hintergrundaufträge, Diagnosepaket und Fehlerbericht (`Diagnostics`), Statusregister und Statuszeilen (`Status`), Benachrichtigungszentrale und Meldungsziel (`Notifications`), Rückrufe, die gesetzt sein können (`Calls`), Sprache und gemeinsame Oberflächentexte (`Localization`), Version (`Product`), Textstellen und Wortgrenzen im Editor (`Editor`), Dateien mit Kodierung, Datendateien und Ordnerbeobachtung (`Files`), atlas.json gezielt ändern, Einstellungsschema, Schichten, Katalog und Teamdatei (`Settings`), LSP-Client, Rahmen, Textänderungen und Arbeitsbereichsänderungen (`Lsp`) sowie Projektmodell, Zuordnung je Projekt und Pfadprüfung (`Projects`) | RTL, `Winapi.*`, `Atlas.Text`, `Atlas.WinBase` | VCL, FMX, Open Tools API, `Atlas.Common`, `Atlas.Windows`, `Atlas.IDE.*`, `Atlas.Vcl.*`, `Atlas.ToolsApi.*` |
+| `Atlas.Vcl` | Framework-Package des Plugins, das VCL kapselt, nur als Quelltext in `Atlas.IDE.Base` (`contains … in '..\Atlas.Vcl\…'`); kein `.dpk`. Steuerelemente (`Controls`: Liste, Listenansicht, umbrechende Beschriftung, Menüeinträge, Fensterprozedur-Haken, Vorfahr der Editorleisten `TAtlasEditorBar`), `TAtlasDialog` und Frames (`Forms`), Thema und Skalierung (`Theme`), Atlas-Symbol (`Images`), Popup-Fenster und Tooltips (`Popup`), Bausteine der Optionsseiten (`Options`) | RTL, `Winapi.*`, VCL, `Atlas.Text`, `Atlas.WinBase`, `Atlas.Plugin` | FMX, Open Tools API, `Atlas.Common`, `Atlas.Windows`, `Atlas.IDE.*`, `Atlas.ToolsApi.*` |
+| `Atlas.ToolsApi` | Framework-Package des Plugins, das die Open Tools API kapselt, nur als Quelltext in `Atlas.IDE.Base` (`contains … in '..\\Atlas.ToolsApi\\…'`); kein `.dpk`. Editorpuffer, Caret, Codeansicht, Neuzeichnen (`TAtlasIdeEditorRefresh`), Reiter und Editorfenster samt Schließlogik (`Editor`), Leisten im Editorfenster (`EditorBars`: `TAtlasEditorBarHost`, Platz und Reihenfolge), Andockfenster (`Windows`: `TAtlasIdeDockWindow`), Stil und Atlas-Symbol der IDE (`Theme`), Dateien der IDE und offene Dateien (`Files`), Spalten im Gutter (`Gutter`), Tastatur-Haken (`Keys`), Aktionen der IDE (`Commands`), Debugger- und Designer-Dienst (`Debugger`, `Designer`) | RTL, `Winapi.*`, VCL, Open Tools API (`designide`), `Atlas.Text`, `Atlas.WinBase`, `Atlas.Plugin`, `Atlas.Vcl` | FMX, `Atlas.Common`, `Atlas.Windows`, `Atlas.IDE.*` |
+| `Atlas.VersionControl` | Framework-Package der Versionsverwaltung (#571), nur als Quelltext in `Atlas.IDE.Base` (`contains … in '..\Atlas.VersionControl\…'`) und in `AtlasServer`; kein `.dpk`. Schnittstelle `IAtlasVersionControl`, Git und SVN mit ihren Parsern, Erkennung der Arbeitskopie, leere Umsetzung, Prozessläufer, Werkzeugsuche, Serverzugang, Branches und Externals, Arbeitskopien, Wechsel und Pull (`Repository`); Dateien, die das Plugin im Git-Verzeichnis für Hook und KI-Assistenten ablegt und der Server liest: Commit-Präfix mit Hook-Skript und begonnenes Issue (`GitDir`, #3092) | RTL, `Winapi.*`, `Atlas.Text`, `Atlas.WinBase` | VCL, FMX, Open Tools API, `Atlas.Common`, `Atlas.Windows`, `Atlas.Plugin.*`, `Atlas.Vcl.*`, `Atlas.ToolsApi.*`, `Atlas.IDE.*` |
+| `AtlasServer` | Anwendung (Host) | beide Packages, RTL, Windows, unter Linux `Atlas.Linux` statt `Atlas.Windows` (nur in `Framework.Server`); die Versionsverwaltung des Plugins (`Atlas.VersionControl.*`, #571) als Quelltext, darunter die Formate der Dateien im Git-Verzeichnis (`Atlas.VersionControl.GitDir.*`, #3092); keine Units der Modul-Packages | VCL (Konsolenanwendung) |
 | `AtlasUpdate` | Anwendung (Host) für Installation und Updates (#1519); Einstieg und Zusammensetzung in `Application/Source/Shell/Shell.Update*.pas`, Dialog der Erstinstallation im Hosted-Feature `Update` (`Application/Source/Features/Update`), Logik in `Atlas.Common.Updates.*`, Adapter in `Atlas.Windows.Updates.Adapters.*` | `Atlas.Text`, `Atlas.Common`, `Atlas.Windows`, RTL, Windows | VCL (Konsolenanwendung) |
 | `AtlasMonitor` | Anwendung (Host) mit Fenster (#1901): alle laufenden Server aus ihren Statusdateien, Symbol im Infobereich; Reiter „Prüfen“ (#1900) startet je Ziel einen unsichtbaren Kindprozess von AtlasServer in einem Job mit „beim Schließen beenden“ und liest SARIF bzw. Text/HTML zurück; Einstieg in `Application/Source/Shell/Shell.Monitor.pas`, Fenster im Hosted-Feature `Monitor` (`Application/Source/Features/Monitor`), Logik in `Atlas.Common.Monitor.*`, Prozesse und System in `Atlas.Windows.Monitor.*` | `Atlas.Text`, `Atlas.Common`, `Atlas.Windows`, RTL, Windows, VCL (nur in der Rolle `Hosting` des Hosted-Features `Monitor`, `Monitor.Hosting.*`) | FMX |
 | `Atlas.IDE.Base` | Design-Time-Package für RAD Studio (Win32 und Win64) | RTL, `Winapi.*`, `System.Win.*`, VCL, `vclwinx` (Bildsammlung für das Atlas-Symbol, #751), `designide` (Open Tools API), `Atlas.Text.*`, `Atlas.WinBase.*`, `Atlas.Plugin.*`, `Atlas.Vcl.*`, `Atlas.ToolsApi.*` und `Atlas.VersionControl.*` als Quelltext (`contains … in '..\Atlas.Text\…'`, `'..\Atlas.WinBase\…'`, `'..\Atlas.Plugin\…'`, `'..\Atlas.Vcl\…'`, `'..\Atlas.ToolsApi\…'` bzw. `'..\Atlas.VersionControl\…'`) | `Atlas.Common`, `Atlas.Windows` (eigenständig, damit die IDE nur ein BPL laden muss) |
 | `Atlas.Tests` | Testprojekt (DUnitX), läuft ohne Laufzeit-Packages | alles, was getestet wird, außer Units mit Open Tools API | `designide`, jede Unit mit `ToolsAPI`/`DesignIntf`/`DockForm` (`Check-TestCoverage`) |
-| `Atlas.Plugin.Tests` | Zweites Testprojekt (DUnitX, #3536) für Units, die `ToolsAPI` einbinden (`Atlas.ToolsApi.*`, `Atlas.IDE.Base.Platform.*` mit Open Tools API, Teile von `Atlas.IDE.Tracker` und `Atlas.IDE.Debugger`); Laufzeit-Packages `rtl;vcl;designide`, läuft außerhalb der IDE (`BorlandIDEServices` = nil) mit Fälschungen der Verträge | wie `Atlas.Tests`, dazu `designide` als Laufzeit-Package | – |
+| `Atlas.Plugin.Tests` | Zweites Testprojekt (DUnitX, #3536) für Units, die `ToolsAPI` einbinden (`Atlas.ToolsApi.*`, Teile von `Atlas.IDE.Tracker` und `Atlas.IDE.Debugger`); Laufzeit-Packages `rtl;vcl;designide`, läuft außerhalb der IDE (`BorlandIDEServices` = nil) mit Fälschungen der Verträge | wie `Atlas.Tests`, dazu `designide` als Laufzeit-Package | – |
 
 Abhängigkeitsrichtung:
 
@@ -50,17 +50,17 @@ Die Regeln für die Packages prüft `Tools/Check-PackageDependencies.ps1` (uses-
 
 ### Fachcode des Servers als Hosted-Features
 
-Nach der Rollenregel enthält ein Platform-Package nur technische Abstraktionen. Der Fachcode des Servers liegt deshalb
+Nach der Rollenregel enthält ein Framework-Package nur technische Abstraktionen. Der Fachcode des Servers liegt deshalb
 als Hosted-Features in der Anwendung: LSP-Methoden in `Lsp`, Prüfregeln in `Rules`, Refactoring- und Schnellbefehle in
 `Editing`, MCP-Werkzeuge in `Mcp` (`Application/Source/Features/<Feature>`, Units `Lsp.*`, `Rules.*`, `Editing.*` und
-`Mcp.*`, die Werkzeuge des MCP-Modus als `Mcp.Tools.*`). In `Atlas.Common` bleiben nur Platform-Features, darunter
+`Mcp.*`, die Werkzeuge des MCP-Modus als `Mcp.Tools.*`). In `Atlas.Common` bleiben nur Framework-Features, darunter
 `Semantics` (Namensauflösung, Datenfluss).
 
-Featurerichtung: `Lsp`, `Rules`, `Editing` und `Mcp` verwenden einander nie, Platform-Features verwenden nie ein
-Hosted-Feature, Hosted-Features dürfen `Semantics` und die anderen Platform-Features verwenden. Das prüft die
+Featurerichtung: `Lsp`, `Rules`, `Editing` und `Mcp` verwenden einander nie, Framework-Features verwenden nie ein
+Hosted-Feature, Hosted-Features dürfen `Semantics` und die anderen Framework-Features verwenden. Das prüft die
 Rollenregel (`architecture-role-import` mit `hostedFeatures`, `Tools/Check-PackageDependencies.ps1`); eigene
 `directions` braucht `architecture-feature-cycle` dafür nicht mehr. Was zwei Hosted-Features teilen, liegt in einem
-Platform-Feature (`Pascal`, `Documents`, `Semantics` …) oder als Interface im Contract des anbietenden Features, das
+Framework-Feature (`Pascal`, `Documents`, `Semantics` …) oder als Interface im Contract des anbietenden Features, das
 der Host verbindet.
 
 Die Kanten von heute stehen als schrumpfende Liste unter `knownEdges` der Regel `architecture-feature-cycle` in
@@ -72,7 +72,7 @@ Die Kanten von heute stehen als schrumpfende Liste unter `knownEdges` der Regel 
 | `Mcp` | `Lsp`, `Editing` | nein | ohne Kante |
 | `Rules` | `Editing` | nein | ohne Kante: Korrekturen erreichen Editing nur über den Host-Adapter (`Adapters.Checks.Refactorings`) |
 | `Editing`, `Rules` | ein Hosted-Feature weiter oben | nein | schon heute ohne Kante: gemeinsame Wertetypen liegen tiefer (`TTextEdit` in `Documents.Contract`, `TDeclaredTypes` in `Pascal.DeclaredTypes`), Links ins Wiki im Index (`Index.DocWiki`), die Unit-Suche bei den Projekten (`Atlas.Common.Projects.UnitLookup`) |
-| `Lsp`, `Rules`, `Editing`, `Mcp` | `Semantics` | ja | Namensauflösung und Datenfluss sind Platform |
+| `Lsp`, `Rules`, `Editing`, `Mcp` | `Semantics` | ja | Namensauflösung und Datenfluss sind Framework |
 | `Semantics` | `Lsp`, `Rules`, `Editing`, `Mcp` | nein | ohne Kante |
 
 ### Keine Zyklen zwischen Features
@@ -104,14 +104,14 @@ Packages/
     Source/<Feature>/              Windows-Code für Server und Plugin: Prozessstart mit Handle-Liste
   Atlas.Common/
     Atlas.Common.dpk/.dproj
-    Source/<Feature>/              ein Ordner je Platform-Feature, darin optional Rollenordner
+    Source/<Feature>/              ein Ordner je Framework-Feature, darin optional Rollenordner
   Atlas.Windows/
     Atlas.Windows.dpk/.dproj
     Source/<Feature>/
   Atlas.Linux/
     Source/<Feature>/              Gegenstücke der Windows-Adapter für den Linux-Bau (FPC)
   Atlas.Plugin/
-    Source/<Feature>/              Platform-Features des Plugins ohne VCL und Open Tools API (Quelltext in Atlas.IDE.Base)
+    Source/<Feature>/              Framework-Features des Plugins ohne VCL und Open Tools API (Quelltext in Atlas.IDE.Base)
   Atlas.Vcl/
     Source/<Feature>/              Steuerelemente, Dialoge, Thema, Popups des Plugins (VCL, Quelltext in Atlas.IDE.Base)
   Atlas.ToolsApi/
@@ -122,21 +122,19 @@ Packages/
     Atlas.IDE.Base.dpk/.dproj
     Source/Foundation/             Host-Rolle Foundation: Verträge zwischen Modulen und zu den Features
     Source/Core/<Bereich>/         Host-Rolle Core: Modul-Registry, Feature-Tabelle, Zugang der Module zum Host
-    Source/Platform/<Bereich>/     Host-Rolle Platform: Kapseln der IDE, die mehrere Features brauchen
     Source/Adapters/  Source/Shell/   Host-Rollen Adapters und Shell (Komposition, Sitzung)
-    Source/<Feature>/              Hosted-Features von Base, darin Rollenordner (z. B. Source/Settings/Hosting)
+    Source/Features/<Feature>/     Hosted-Features von Base, darin Rollenordner (z. B. Source/Features/Settings/Hosting)
   Atlas.IDE.<Modul>/
     Atlas.IDE.<Modul>.dpk/.dproj
     Source/Shell/  Source/Adapters/   Host-Rollen: Komposition, Einstellungsabschnitt, Modulklasse
-    Source/<Feature>/              Hosted-Features des Moduls, darin Rollenordner
-                                   (z. B. Atlas.IDE.Search: Source/Query, Source/UnitSearch);
-                                   Atlas.IDE.Editor hat die Adapters in Source/IDE
+    Source/Features/<Feature>/     Hosted-Features des Moduls, darin Rollenordner
+                                   (z. B. Atlas.IDE.Search: Source/Features/Query, Source/Features/UnitSearch)
 Application/
   AtlasServer.dpr/.dproj
   Source/
     Core/                          Host-Core: Abläufe ohne Adapter (Kommandozeile, Start, Arbeitsbereich, Linter, MCP-Werkzeuge)
-    Adapters/                      Host-Adapters: implementieren Contracts von Platform- und Hosted-Features
-    Platform/                      Host-Platform: Plattformdienste des Servers (Platform.Server)
+    Adapters/                      Host-Adapters: implementieren Contracts von Framework- und Hosted-Features
+    Framework/                     Framework-Features der Anwendung: Plattformdienste des Servers (Framework.Server)
     Features/<Feature>/            Hosted-Features der Anwendung (Replay, Monitor, Update, Rules, Mcp, Editing, Lsp)
     Shell/                         Einstiegspunkte und Komposition (Shell.Composition.*), erzeugt alle Adapter
 Setup/                             Daten des Release-Pakets: Tipps, Vorlagen, Profile, Beispiele, tips.json (der Installer AtlasSetup ist seit 1.2.0 entfernt)
@@ -145,7 +143,7 @@ Tests/
   Atlas.Plugin.Tests.dpr/.dproj    zweites Testprojekt für Units mit ToolsAPI (#3536)
   Text/  Common/  Windows/  WinBase/  Application/  (Tests je Ausgabeartefakt)
   <Package>/<Ordner>/              Tests der übrigen Packages im Ordner der geprüften Unit unter Source
-                                   (Atlas.IDE.Tracker/Issues/Hosting, Atlas.Plugin/Settings)
+                                   (Atlas.IDE.Tracker/Features/Issues/Hosting, Atlas.Plugin/Settings)
   Plugin/                          Tests für Atlas.Plugin.Tests (Units mit ToolsAPI)
   Data/Protocol/                   aufgezeichnete Nachrichtenfolgen für Protokolltests (JSON)
 Editors/ClaudeCode/                Plugin für Claude Code (LSP und MCP)
@@ -167,45 +165,54 @@ Ausgabeartefakt.Feature.Rolle.Sache
 - Units der Anwendung tragen kein Präfix, z. B. `Shell.Application`
 - Units im Wurzelverzeichnis eines Features tragen keinen Rollenbezeichner, z. B. `Atlas.Common.Product.Version`
 - Plugin (#406, #3093): Die Units aller Fachcode-Packages, auch von `Atlas.IDE.Base`, heißen nach ihrer Host-Rolle (`<Package>.<Host-Rolle>.*`) oder ihrem Feature (`<Package>.<Feature>.<Rolle>.*`). Jede Unit unter `Packages/<Package>/Source` heißt `<Package>.*`, sonst meldet `Tools/Check-PackageDependencies.ps1` sie; der Ordner ist ihr Package (siehe [Fachcode-Packages des Plugins](#fachcode-packages-des-plugins)).
-- Rollenbezeichner sind reserviert: `Contract`, `Providers`, `Adapters`, `Internals`, `Hosting`, `Composition` (Features) sowie `Foundation`, `Core`, `Shell`, `Adapters`, `Platform` (Host)
+- Rollenbezeichner sind reserviert: `Contract`, `Providers`, `Adapters`, `Internals`, `Hosting`, `Composition` (Features) sowie `Foundation`, `Core`, `Shell`, `Adapters` (Host)
+- `Framework` ist keine Rolle, sondern der Sammelordner der Framework-Features eines Hosts: Units heißen in der Anwendung Framework.<Feature>.<Rolle>.<Sache> (`Framework.Server`), in einem Fachcode-Package <Package>.Framework.<Feature>.<Rolle>.<Sache>. Features eines Framework-Packages tragen das Wort nicht. `Platform` ist der frühere Name und wird genauso eingeordnet; neue Units bekommen ihn nicht mehr
 
 ## Importregeln
 
-Platform-Features in den Packages importieren weder Host noch Hosted-Features:
+Framework-Features importieren weder Host noch Hosted-Features, gleich ob sie in einem Framework-Package oder im Ordner `Framework` eines Hosts liegen. Eine Rolle Hosting haben sie nicht. „Fremd“ ist ein anderes Framework-Feature:
 
 | Importierende Rolle | Darf importieren |
 |---|---|
 | Contract | eigenes Contract, fremdes Contract |
 | Internals | eigenes Contract und Internals, fremdes Contract und Root |
 | Providers, Adapters, Root | eigenes Contract, Internals und Root, fremdes Contract und Root |
-| Composition | eigenes Contract, Providers, Adapters, Root, Composition und Hosting, fremdes Contract und Root |
-| Hosting | eigenes Contract und Hosting, fremdes Contract und Root |
+| Composition | eigenes Contract, Providers, Adapters, Root und Composition, fremdes Contract und Root |
 
 Für die Anwendung gelten die Host-Matrix und die Hosted-Feature-Matrix. Hosted-Features importieren sich nie gegenseitig; feature-übergreifende Abläufe orchestriert der Host.
 
+Hosted-Feature-Matrix (zusätzlich darf jede Rolle `Foundation.*` importieren; „fremd“ ist hier ein Framework-Feature):
+
+| Importierende Rolle | Darf importieren |
+|---|---|
+| Contract | eigenes Contract, fremdes Contract |
+| Internals | eigenes Contract und Internals, fremdes Contract und Root |
+| Providers, Adapters, Root | eigenes Contract, Internals und Root, fremdes Contract und Root |
+| Composition | eigenes Contract, Providers, Adapters, Hosting, Root und Composition, fremdes Contract und Root |
+| Hosting | eigenes Contract und Hosting, fremdes Contract und Root |
+
 Host-Matrix (Host-Units ohne Präfix, je Host-Rolle):
 
-| Importierende Host-Rolle | Darf im Host importieren | Darf von Platform-Features importieren |
-|---|---|---|
-| `Foundation.*` | Foundation | Contract |
-| `Core.*` | Foundation, Core, Platform | Contract, Root |
-| `Shell.*` | alle Host-Rollen | alles außer Internals, auch Sub-Contracts und die übrigen Teile einer Verschachtelung |
-| `Adapters.*` | Foundation, Core, Adapters, Platform | Contract, Root, Sub-Contracts (nur zum Implementieren) |
-| `Platform.*` | Platform | Contract, Root |
+| Importierende Host-Rolle | Im Host | Von Framework-Features | Von Hosted-Features |
+|---|---|---|---|
+| `Foundation.*` | Foundation | Contract | – |
+| `Core.*` | Foundation, Core | Contract, Root | – |
+| `Shell.*` | alle Host-Rollen | alles außer Internals, auch Sub-Contracts und die übrigen Teile einer Verschachtelung | Contract, Providers, Adapters, Hosting, Composition samt Verschachtelung; weder Root noch Internals |
+| `Adapters.*` | Foundation, Core, Adapters | Contract, Root, Sub-Contracts (nur zum Implementieren) | Contract, Root, Sub-Contracts (nur zum Implementieren) |
 
-Ein Platform-Feature importiert nie eine Host-Unit und kein Hosted-Feature.
+Der Root eines Hosted-Features enthält nur zweierlei: öffentliche Newables, die ein Host-Adapter für ein anderes Feature erzeugt, und injizierbare Typen mit einem Interface neben sich, die die Composition des Features registriert. Jede andere Klasse des Features liegt in `Internals`; nach außen geht sie nur als Interface aus dem Contract. Was die Shell von einem Feature braucht, bekommt sie über dessen Contract, `Hosting`, `Providers`, `Adapters` oder `Composition`.
 
-Hosted-Features der Anwendung heißen `Feature.Rolle.Sache` ohne Präfix und liegen unter `Application/Source/Features/<Feature>/`; ihr erstes Namenssegment steht in der Liste `hostedFeatures` (`atlas.json`, Regel `architecture-role-import`) und in `$HostedFeatures` von `Tools/Check-PackageDependencies.ps1`. Innerhalb des Features gilt die Matrix oben. Nach außen importiert ein Hosted-Feature nur `Foundation.*` sowie Contract und Root von Platform-Features (der Contract nur Contracts), nie Core, Platform, Adapters oder Shell des Hosts und nie ein anderes Hosted-Feature. Vom Host aus importiert es nur die Shell (alles außer Internals); Host-Adapters sehen nur seinen Contract und implementieren seine Sub-Contracts.
+Hosted-Features der Anwendung heißen `Feature.Rolle.Sache` ohne Präfix und liegen unter `Application/Source/Features/<Feature>/`; ihr erstes Namenssegment steht in der Liste `hostedFeatures` (`atlas.json`, Regel `architecture-role-import`) und in `$HostedFeatures` von `Tools/Check-PackageDependencies.ps1`. Nach außen importiert ein Hosted-Feature nur `Foundation.*` sowie Contract und Root von Framework-Features (der Contract nur Contracts), nie Core, Adapters oder Shell des Hosts und nie ein anderes Hosted-Feature.
 
 ### Fachcode-Packages des Plugins
 
-`Atlas.IDE.Base` und die Modul-Packages (`Atlas.IDE.<Modul>`) sind Fachcode-Packages: Jedes ist ein eigener Host mit Hosted-Features. Ihre Units heißen `<Package>.<Host-Rolle>.*` (`Foundation`, `Core`, `Shell`, `Adapters`, `Platform`) oder `<Package>.<Feature>.<Rolle>.*`.
+`Atlas.IDE.Base` und die Modul-Packages (`Atlas.IDE.<Modul>`) sind Fachcode-Packages: Jedes ist ein eigener Host mit Hosted-Features. Ihre Units heißen `<Package>.<Host-Rolle>.*` (`Foundation`, `Core`, `Shell`, `Adapters`), `<Package>.Framework.<Feature>.<Rolle>.*` oder `<Package>.<Feature>.<Rolle>.*`.
 
 - **Host-Rollen** folgen der Host-Matrix oben, bezogen auf das eigene Package: `Atlas.IDE.Base.Core.*` darf `Atlas.IDE.Base.Foundation.*` einbinden, aber nicht `Atlas.IDE.Base.Shell.*`.
-- **Hosted-Features** folgen der Hosted-Feature-Matrix: Innerhalb des Features gilt die Feature-Matrix; nach außen nur `Foundation` des eigenen Packages sowie Contract und Root von Platform-Features. Hosted-Features eines Packages importieren sich nie gegenseitig, auch nicht den Contract. `Hosting` importiert nur `Foundation`, eigenes Contract und Hosting sowie Contract und Root von Platform-Features.
-- **Modul → Base:** Für ein Modul zählt `Atlas.IDE.Base` zum Host. Die Host-Rollen des Moduls sehen die Host-Rollen von Base nach der Host-Matrix (Shell alle, Core nur `Foundation`, `Core` und `Platform` usw.), die Hosted-Features des Moduls nur `Atlas.IDE.Base.Foundation.*`. Hosted-Features von Base sieht ein Modul nie; Verträge zwischen Modulen gehören deshalb nach `Atlas.IDE.Base.Foundation`.
+- **Hosted-Features** folgen der Hosted-Feature-Matrix: Innerhalb des Features gilt die Feature-Matrix; nach außen nur `Foundation` des eigenen Packages sowie Contract und Root von Framework-Features. Hosted-Features eines Packages importieren sich nie gegenseitig, auch nicht den Contract. `Hosting` importiert nur `Foundation`, eigenes Contract und Hosting sowie Contract und Root von Framework-Features.
+- **Modul → Base:** Für ein Modul zählt `Atlas.IDE.Base` zum Host. Die Host-Rollen des Moduls sehen die Host-Rollen von Base nach der Host-Matrix (Shell alle, Core nur `Foundation` und `Core` usw.), die Hosted-Features des Moduls nur `Atlas.IDE.Base.Foundation.*`. Hosted-Features von Base sieht ein Modul nie; Verträge zwischen Modulen gehören deshalb nach `Atlas.IDE.Base.Foundation`.
 - **Fremde Packages:** Ein Fachcode-Package importiert nie ein anderes Modul-Package, und Base importiert kein Modul.
-- **Frameworks:** VCL, Open Tools API und die Designer-Units (`frameworks`) binden nur `Hosting`, die Host-Rollen eines Fachcode-Packages, die Platform-Packages `Atlas.Vcl` und `Atlas.ToolsApi` und der Host der Anwendung ein; sonst ist es ein Verstoß, gleich in welcher Rolle.
+- **Host-spezifische Bibliotheken:** VCL, Open Tools API und die Designer-Units (`frameworks`, Einstufung in [bibliotheken.md](bibliotheken.md)) binden nur `Hosting`, die Host-Rollen und die Framework-Packages `Atlas.Vcl` und `Atlas.ToolsApi` ein. Eine Kapsel dafür liegt immer in einem eigenen Framework-Package, nie im Ordner `Framework` eines Hosts; sonst ist es ein Verstoß, gleich in welcher Rolle.
 
 Seit #3093 sind alle Fachcode-Packages nach Rollen benannt; die Übergangsoptionen `layerPrefixes` und `layerPackages` und die Zuordnungstabelle `Tools/UnitAssignment.tsv` sind entfallen. Jedes Package in `domainPackages` hat einen Ordner unter `Packages/`.
 
@@ -287,15 +294,20 @@ Auch über implementation-uses bilden die Units unter `Packages/` und `Applicati
 - Was zwei Units gemeinsam brauchen, kommt in eine tiefere Unit: `TLspSymbolKind` in `Lsp.Contract`, die Formularprüfung in `Editing.FormMentions`, JSON-Strings schreiben und JSON nachsichtig lesen in `Atlas.Text.Json`, Dateiadressen des Plugins in `Atlas.Plugin.Lsp.Uris`, die Steuerelemente `Atlas.Vcl.Options.ChoiceBox` und `Atlas.IDE.Tracker.Issues.Hosting.DocBox`.
 - Eine Funktion gehört zu ihren Daten: Die Nutzung je Befehl fragt `TAtlasIdeCommandUsage.UsageOf`, nicht die Tastenkürzel-Tipps; der Rückruf „Testen“ des Abfragedialogs (`TAtlasQueryTestEvent`) steht beim Dialog, nicht auf der Seite, die ihn öffnet.
 
+### Bestand der Rollenmatrix
+
+Eine Regel der Matrix hält der vorhandene Code noch nicht überall ein: Die Shell importiert den Root vieler Hosted-Features. Diese Importe stehen in `Tools/RoleImports.known.txt` (je Zeile `Unit -> Unit`). Ein neuer Verstoß ist ein Fehler, ebenso eine Zeile, die nicht mehr vorkommt; die Liste wird nur kürzer (`pwsh Tools/Check-PackageDependencies.ps1 -UpdateRoleImports` schreibt sie nach einem Umbau neu).
+
+Der Linter kennt die Liste nicht. Damit er die bekannten Importe nicht meldet, enthält `allow` je Bereich einen Übergangseintrag (`Atlas.IDE.Help.Shell.* -> Atlas.IDE.Help.*`). Das Skript behandelt ihn nicht als Ausnahme: Es verlangt zu jedem Import eine Zeile im Bestand und meldet den Übergangseintrag, sobald keine Zeile mehr dazugehört.
+
 ### Genehmigte Ausnahmen
 
-Die Liste steht einmal in `atlas.json` (`allow` der beiden Regeln) und gilt für Skript und Linter. JSON kennt keine Kommentare, darum die Begründungen hier. Platzhalter nennen immer die Rolle des Ziels (`Atlas.Plugin.*.Providers.*`), und keine Ausnahme gibt Internals frei, auch nicht die einer Struktur: Beide Prüfungen melden einen solchen Import trotz passendem Eintrag.
+Die Liste steht einmal in `atlas.json` (`allow` der beiden Regeln) und gilt für Skript und Linter. Übergangseinträge für den [Bestand](#bestand-der-rollenmatrix) sind keine Ausnahmen und stehen hier nicht. JSON kennt keine Kommentare, darum die Begründungen hier. Platzhalter nennen immer die Rolle des Ziels (`Atlas.Plugin.*.Providers.*`), und keine Ausnahme gibt Internals frei, auch nicht die einer Struktur: Beide Prüfungen melden einen solchen Import trotz passendem Eintrag.
 
-**Framework-bezogene Importe eines Contract** (ein Contract bindet sonst kein Framework ein, siehe [Automatische Prüfung](#automatische-prüfung)):
+Ausnahmen von der Rollenmatrix gibt es keine, auch keine framework-bezogenen Importe eines Contract (siehe [Automatische Prüfung](#automatische-prüfung)). Vom Inhalt eines Contract weicht eine Stelle ab:
 
 | Ausnahme | Grund |
 |---|---|
-| `Atlas.Plugin.Lsp.Contract -> Atlas.Text.Json`, `Atlas.Plugin.Projects.Contract -> Atlas.Text.Json` | Die Verträge reichen JSON-Werte des Protokolls weiter; `Atlas.Text.Json` ist die gemeinsame JSON-Schicht aus zustandslosen Lese- und Schreibhelfern. |
 | `Atlas.Common.Dfm.Contract.TDfm*` (Contract-Inhalt) | `TDfmObject` und `TDfmDocument` sind reine Datenklassen eines Baums (Besitz der Kinder, kein Verhalten); Verschieben änderte rund 20 Units ohne Abhängigkeitsgewinn. |
 
 **Komposition als Host-Rolle:** Die Kompositionswurzel von Base heißt `Atlas.IDE.Base.Shell.*` (Host-Rolle Shell), die jedes Moduls `Atlas.IDE.<Modul>.Shell.*`. Als Shell erzeugen sie die Providers und Adapters fremder Features ohne genehmigte Ausnahme, nie Internals.
@@ -402,12 +414,12 @@ Das Plugin nutzt `Atlas.Common` nicht; es spricht mit dem Server nur über LSP.
 
 ### Aufbau von Base
 
-- **Host-Rolle Foundation `Atlas.IDE.Base.Foundation.*`** (`Source/Foundation/`): Verträge, die Features und Module sehen, nur Interfaces, Records, Enums und Exceptions. Sie ist der einzige Teil von Base, den ein Hosted-Feature einbindet. Was nur die Open Tools API kapselt (Editorpuffer, Editorstil, Tastenhaken, Atlas-Symbol, Andockfenster, Editorleisten, Dateien der IDE), liegt im Platform-Package `Atlas.ToolsApi`.
+- **Host-Rolle Foundation `Atlas.IDE.Base.Foundation.*`** (`Source/Foundation/`): Verträge, die Features und Module sehen, nur Interfaces, Records, Enums und Exceptions. Sie ist der einzige Teil von Base, den ein Hosted-Feature einbindet. Was nur die Open Tools API kapselt (Editorpuffer, Editorstil, Tastenhaken, Atlas-Symbol, Andockfenster, Editorleisten, Dateien der IDE), liegt im Framework-Package `Atlas.ToolsApi`.
 - **Keine Zyklen zwischen Features:** Die Features eines Packages hängen nur in einer Richtung voneinander ab, gezählt über alle uses, auch auf Contracts ([Keine Zyklen zwischen Features](#keine-zyklen-zwischen-features)). Wo ein Feature ein anderes aufrufen muss, setzt die Kompositionswurzel einen Haken (z. B. `TAtlasEditorTestUnitLens.OnSwitchTestUnit`, `TAtlasOptionsHooks`) oder reicht eine Schnittstelle (`IAtlasCommandRegistry`) durch.
 - **Host-Rolle Core von Base `Atlas.IDE.Base.Core.*`** (`Source/Core/Modules/`): Registry der Module, Handschlag, Beiträge, Teile der Feature-Tabelle, bekannte Packages, Beobachter der Registry und späte Antworten (`…Core.Modules.*`), Modul-Host, Feature-Tabelle, abgesicherter Start und die Build-Pipeline über die Beiträge der Module (`…Core.ModuleHost`, `…ModuleHosting`, `…FeatureTable`, `…SafeMode`, `…BuildPipeline`). Features von Base sehen davon nichts (Host-Matrix unter [Importregeln](#importregeln)): Braucht ein Feature die Registry, reicht die Shell sie ihm (z. B. Registry und `TAtlasRegistrySubscribe` über `TAtlasSettingsHost` aus `Atlas.IDE.Base.Shell.Composition.SettingsServices`).
-- **Host-Rolle Platform von Base `Atlas.IDE.Base.Platform.*`** (`Source/Platform/`): Kapseln der Open Tools API ohne Core-Typen, die Modul-Shells und die Shell von Base brauchen (Projektdatei `.atlas`, Startoptionen); sie importieren nur Platform (Meldungen über `TAtlasIdeMessages`), Dienste aus Core reicht die Shell als Methodenreferenz herein.
+- **Gemeinsame Kapseln der IDE** (`Atlas.ToolsApi.Projects.TeamFile`, `Atlas.ToolsApi.Projects.StartOptions` und andere): Kapseln der Open Tools API ohne Core-Typen, die Modul-Shells und die Shell von Base brauchen; sie importieren weder Host-Rollen noch Hosted-Features (Meldungen über `TAtlasIdeMessages`), Dienste aus Core reicht die Shell als Methodenreferenz herein.
 - **Kompositionswurzel `Atlas.IDE.Base.Shell.Composition`:** Die Wurzel selbst hält nur `Register` und `Unregister` und legt die Reihenfolge fest; die Teile liegen in `Atlas.IDE.Base.Shell.Composition.<Teil>` (HostAdapters, IdeAdapters, Session, Status, Build, Tools, Background, Drawing, Palette …, Features, Settings, Services, Leftovers), die einander ohne Zyklus verwenden. Als Host-Rolle Shell erzeugt sie Providers, Adapters und Compositions der Features. Die Teile des Plugins stehen in `.Features` in Startreihenfolge in einer `TAtlasFeatureTable` (`Atlas.IDE.Base.Core.FeatureTable`): je Teil die Stufe des abgesicherten Starts bzw. die Einstellung, unter der es läuft, Start und Stop. `RegisterFeatures` startet beim Laden und nach jeder Einstellungsänderung, was gewünscht ist und noch fehlt; `Unregister` baut rückwärts ab.
-- **Workspace-Edits:** `Atlas.Plugin.Editor.WorkspacePlan` (ohne Open Tools API, getestet) plant aus einem LSP-Workspace-Edit die Schritte je Datei (Puffer, Formular, Platte, Anlegen, Umbenennen, Löschen); `Atlas.IDE.Base.Platform.WorkspaceEdit` führt den Plan in der IDE aus und protokolliert ihn als einen Satz im Änderungsprotokoll.
+- **Workspace-Edits:** `Atlas.Plugin.Editor.WorkspacePlan` (ohne Open Tools API, getestet) plant aus einem LSP-Workspace-Edit die Schritte je Datei (Puffer, Formular, Platte, Anlegen, Umbenennen, Löschen); `Atlas.ToolsApi.CodeEdits.WorkspaceEdit` führt den Plan in der IDE aus und protokolliert ihn als einen Satz im Änderungsprotokoll.
 - `Tools/Check-PackageDependencies.ps1` prüft Rollen und Package-Grenzen, `Tools/Check-FeatureCycles.ps1` die Feature-Zyklen.
 
 ### Module und Verträge des Plugins (ab 2.0)
@@ -419,7 +431,7 @@ Ab #1455 besteht das Plugin aus `Atlas.IDE.Base` (mit den Verträgen zwischen Mo
 3. **Abmelden ist synchron und vollständig.** Danach erreicht kein Aufruf mehr das Modul: keine Serverantwort, kein `TAtlasMainThread`-Eintrag (die Registry verwirft sie über `TAtlasMainThread.CloseModule`; Einträge mit Code in Base, die Modulobjekte einfangen, muss das Modul selbst vor dem Abmelden stillen), kein Timer, kein Ereignis (Vorbild `IAtlasCompletionProvider`).
 4. **Jede Anmeldung hat einen Besitzer.** Feature-Slot, Prüfung der eigenen Einstellungen, Seite, Befehl, Menüeintrag, Statusfeldzeile, Editorleiste, Dock-Fenster, Tipp, Kachel, Hover-Beitrag: alles läuft über den `IAtlasModuleScope` des Moduls und trägt dessen ID; beim Abmelden löst Base alles in umgekehrter Reihenfolge.
 5. **Base stoppt zuerst die Module.** Die Finalisierung von Base ruft `StopAll` vor dem Abbau eigener Registries und setzt danach „Base abgebaut“; Module melden sich in ihrer Finalisierung nur ab, solange Base noch läuft.
-6. **Vertragsinhalte.** Über Package-Grenzen gehen Interfaces mit GUID, Records, `TArray<T>` und Methodenreferenzen; keine Typprüfung gegen generische Klassen (`is TList<…>`), keine `ClassName`-Vergleiche. Alle Verträge liegen in Base: Modul, Registry und Scope in `Atlas.IDE.Base.Foundation.Modules`, die Anmeldung selbst (`IAtlasRegistration`, `TAtlasRegistration`) im Platform-Package `Atlas.Plugin.Registration`, Einstellungen bei ihrem Feature, Verträge zwischen Modulen in der Host-Rolle Foundation von Base (`Atlas.IDE.Base.Foundation.<Fähigkeit>` unter `Source/Foundation`, nur Interfaces, Records, Enums und Exceptions, kein Code). Ein eigenes Package für Verträge gibt es nicht. Verträge heißen nach der Fähigkeit (`IAtlasIssueSource`), nicht nach Anbieter oder Verbraucher.
+6. **Vertragsinhalte.** Über Package-Grenzen gehen Interfaces mit GUID, Records, `TArray<T>` und Methodenreferenzen; keine Typprüfung gegen generische Klassen (`is TList<…>`), keine `ClassName`-Vergleiche. Alle Verträge liegen in Base: Modul, Registry und Scope in `Atlas.IDE.Base.Foundation.Modules`, die Anmeldung selbst (`IAtlasRegistration`, `TAtlasRegistration`) im Framework-Package `Atlas.Plugin.Registration`, Einstellungen bei ihrem Feature, Verträge zwischen Modulen in der Host-Rolle Foundation von Base (`Atlas.IDE.Base.Foundation.<Fähigkeit>` unter `Source/Foundation`, nur Interfaces, Records, Enums und Exceptions, kein Code). Ein eigenes Package für Verträge gibt es nicht. Verträge heißen nach der Fähigkeit (`IAtlasIssueSource`), nicht nach Anbieter oder Verbraucher.
 7. **Versions-Handschlag.** Base führt eine Vertragsversion als Konstante und als exportierte Funktion `AtlasCoreContractVersion`; ein Modul prüft sie zuerst in `Register` über `GetProcAddress` und meldet sich bei Abweichung nicht an, sondern zeigt einen Hinweis. Base und Module kommen immer aus demselben Bau; die Version nennt deshalb das Release, zu dem Base gehört (Major · 10000 + Minor · 100 + Patch, 2.4.0 = 20400), und Hauptzweig und Wartungszweige tragen nie dieselbe Nummer. Ändert sich nach einem Release ein Vertrag, setzt der erste Pull Request sie auf das kommende Release, weitere lassen sie stehen; `Tools/Set-Version.ps1` setzt sie beim Release; `Tools/Check-ContractVersion.ps1` prüft das.
 8. **Modul-Identität.** „Gehört das zu Atlas?“ beantwortet die Modul-Registry von Base (HMODULEs der angemeldeten Module), nie `HInstance` oder `GetModuleName(HInstance)` eines einzelnen Moduls. Ressourcen von Base über `FindClassHInstance` einer Base-Klasse, den Installationsordner über eine Funktion von Base. Ein Hook, der nur das eigene Modul betrifft (`SetWindowsHookEx` mit `HInstance`), bleibt.
 9. **Modulliste aus Anmeldungen.** Base enthält keine eingebauten Modulnamen. Ein Modul ist, was sich anmeldet, Atlas-Modul oder fremdes Modul. Base merkt sich jedes Modul, das sich einmal angemeldet hat (ID, Name, Version), und zeigt fehlende als „nicht installiert“; ihre Einstellungswerte bleiben erhalten.
@@ -431,7 +443,7 @@ Dazu gelten: Kein Modul requiret ein anderes, Base verweist auf kein Modul, Modu
 Jedes Modul hat genau eine Kompositions-Unit `Atlas.IDE.<Modul>.Shell.Composition` und eine Modulklasse in `Atlas.IDE.<Modul>.Adapters.Module` (Vorlagen: `Atlas.IDE.Help`, `Atlas.IDE.Rules`):
 
 - Die Modulklasse `TAtlas<Modul>Module` implementiert `IAtlasModule` und die Beitragsverträge, die das Modul anbietet (Verträge aus `Atlas.IDE.Base.Foundation.*`, auch `…Modules`, sind fremde Contracts, sie erfüllt nur ein Adapter). `Info` liefert über `TAtlasModuleHost.Info` (`Atlas.IDE.Base.Core.ModuleHost`) die Id (`cModuleId = 'atlas.<name>'`), den Modulschalter (#1454), die Mindeststufe des abgesicherten Starts, die Version und das `HInstance` des Moduls. Was sie aus Teilen der Composition braucht (laufende Teile, Scope, Befehle eines Teils), bekommt sie im Konstruktor als Methodenreferenzen bzw. Record `TAtlas<Modul>ModuleHooks`, denn ein Adapter bindet keine Composition ein. Unabhängige Aufgaben bekommen eigene Adapter (`Atlas.IDE.Tests.Adapters.Runs`, `.Adapters.Values`).
-- Module (#3093; Vorlage `Atlas.IDE.Help`) heißen nach Host-Rolle bzw. Feature: Komposition `Atlas.IDE.<Modul>.Shell.Composition` (Ordner `Source/Shell`, dort auch der Einstellungsabschnitt `…Shell.SettingsSection`), Modulklasse `Atlas.IDE.<Modul>.Adapters.Module` (`Source/Adapters`), Features `Atlas.IDE.<Modul>.<Feature>.<Rolle>.<Sache>` (`Source/<Feature>`). Features sehen von Base nur die Foundation; die Plugin-Einstellungen lesen sie über `TAtlasSettings` (`Atlas.Plugin.Settings.Access`, Platform), dessen Quelle Base ab der Unit-Initialisierung setzt. Andere Dienste von Base (Meldungsansicht, Befund an der Einfügemarke) reicht die Shell als Methodenreferenzen bzw. Record (`TAtlasHelpPageServices`) hinein und löst sie beim Abmelden. Brauchen Ansichten (Hosting) Entscheidungen oder Formate der eigenen Logik, fragen sie Schnittstellen im Contract; die Umsetzung liegt in `Providers`, die Shell setzt sie beim Anmelden und nimmt sie beim Abmelden zurück (`Atlas.IDE.Welcome.Page.Contract.Rules`, `…Page.Providers.Rules`, `…Page.Hosting.Rules`). Ansichtsmodelle ohne Framework, die nur das Fenster brauchen, heißen Hosting (`…Page.Hosting.Flow`).
+- Module (#3093; Vorlage `Atlas.IDE.Help`) heißen nach Host-Rolle bzw. Feature: Komposition `Atlas.IDE.<Modul>.Shell.Composition` (Ordner `Source/Shell`, dort auch der Einstellungsabschnitt `…Shell.SettingsSection`), Modulklasse `Atlas.IDE.<Modul>.Adapters.Module` (`Source/Adapters`), Features `Atlas.IDE.<Modul>.<Feature>.<Rolle>.<Sache>` (`Source/<Feature>`). Features sehen von Base nur die Foundation; die Plugin-Einstellungen lesen sie über `TAtlasSettings` (`Atlas.Plugin.Settings.Access`, Framework-Package), dessen Quelle Base ab der Unit-Initialisierung setzt. Andere Dienste von Base (Meldungsansicht, Befund an der Einfügemarke) reicht die Shell als Methodenreferenzen bzw. Record (`TAtlasHelpPageServices`) hinein und löst sie beim Abmelden. Brauchen Ansichten (Hosting) Entscheidungen oder Formate der eigenen Logik, fragen sie Schnittstellen im Contract; die Umsetzung liegt in `Providers`, die Shell setzt sie beim Anmelden und nimmt sie beim Abmelden zurück (`Atlas.IDE.Welcome.Page.Contract.Rules`, `…Page.Providers.Rules`, `…Page.Hosting.Rules`). Ansichtsmodelle ohne Framework, die nur das Fenster brauchen, heißen Hosting (`…Page.Hosting.Flow`).
 - Die Composition erzeugt nur: Ihr interface-Abschnitt ist leer; die freien Routinen `RegisterModule` und `UnregisterModule` laufen in Initialisierung und Finalisierung, gerufen über `TAtlasModuleHost.Load(<Id>, RegisterModule, UnregisterModule)` bzw. `.Unload(<Id>, HInstance, UnregisterModule)`. So kann der Selbsttest „Entladen“ (#3926) dasselbe in der laufenden IDE wiederholen (`IAtlasModuleCycle`): Beide Routinen müssen beliebig oft nacheinander laufen dürfen, das Abmelden setzt darum jeden Zustand der Unit zurück.
 - `RegisterModule` prüft zuerst mit `TAtlasModuleHost.Admit(TAtlas<Modul>Module.cModuleId, cAtlasCoreContractVersion, GScope, mRegistry)` den Handschlag (Regel 7; die erwartete Version kommt aus dem Modul), meldet dann an und stellt alles über `GScope.Provide` bereit. `UnregisterModule` ruft nur `TAtlasModuleHost.Unregister(GScope, TAtlas<Modul>Module.cModuleId, HInstance, ReleaseModule)`: Scope vergessen, solange Base läuft (Regel 5) bei der Registry abmelden, dann die Schritte des Moduls in `ReleaseModule` (oder `nil`). Die Reihenfolge des Abbaus steht damit nur in Base.
 - Teile der Feature-Tabelle: `TAtlasFeaturePart.AtLevel` bzw. `.When` (`Atlas.IDE.Base.Core.Modules.FeatureParts`) mit Start und Stop. Was ein Teil bei Base setzt (Haken, Statusfeld), nimmt sein Stop zurück.

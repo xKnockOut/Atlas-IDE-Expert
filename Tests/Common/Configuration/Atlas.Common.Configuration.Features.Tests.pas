@@ -83,6 +83,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Common.Configuration.Exclusions,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Configuration.Parser,
   Atlas.Common.Configuration.TestSupport,
@@ -365,8 +366,8 @@ begin
   Assert.IsFalse(mSettings.IndexUsages);
   Parse('{"index": {"usages": "ja"}}', mIssues);
   Assert.AreEqual(1, Integer(Length(mIssues)));
-  Assert.IsTrue(mSettings.IsIndexExcluded('C:\Komponenten\Demos\Main.pas'));
-  Assert.IsFalse(mSettings.IsIndexExcluded('C:\Komponenten\Source\Main.pas'));
+  Assert.IsTrue(TExclusions.Contains(mSettings.IndexExclude, 'C:\Komponenten\Demos\Main.pas'));
+  Assert.IsFalse(TExclusions.Contains(mSettings.IndexExclude, 'C:\Komponenten\Source\Main.pas'));
   Parse('{"index": {"exclude": "Demos", "x": true}}', mIssues);
   Assert.AreEqual(2, Integer(Length(mIssues)));
   mSettings := TConfigurationParser.ParseLayered('{"index": {"searchPaths": false}}', '{"index": {"exclude": []}}', mIssues);

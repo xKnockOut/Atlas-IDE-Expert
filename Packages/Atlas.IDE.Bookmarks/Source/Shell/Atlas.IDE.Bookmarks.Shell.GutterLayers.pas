@@ -21,7 +21,7 @@ uses
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Editor.Elements,
-  Atlas.IDE.Base.Platform.GutterMarks;
+  Atlas.ToolsApi.Editor.GutterMarks;
 
 type
   TAtlasNotesGutterLayer = class(TAtlasGutterLayer)

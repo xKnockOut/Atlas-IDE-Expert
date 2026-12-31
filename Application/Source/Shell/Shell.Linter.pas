@@ -226,7 +226,7 @@ uses
   Rules.InstructionFiles,
   Rules.Instructions,
   Shell.Composition.LinterRules,
-  Platform.Server,
+  Framework.Server,
   Core.Bootstrap,
   Core.VersionControlChanges,
   Core.WorkspaceGroup,

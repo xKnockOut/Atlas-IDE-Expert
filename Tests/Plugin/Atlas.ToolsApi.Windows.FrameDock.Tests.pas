@@ -45,7 +45,7 @@ implementation
 uses
   System.SysUtils,
   ToolsAPI,
-  Atlas.IDE.Base.Platform.Diagnostics.PluginFrame;
+  Atlas.Vcl.Diagnostics.PluginFrame;
 
 const
   cIdentifier = 'AtlasPluginTestFrameDock';

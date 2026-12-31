@@ -63,7 +63,7 @@ uses
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Snapshot,
   Atlas.ToolsApi.Files.Service,
-  Atlas.IDE.Base.Platform.Undo.Changes,
+  Atlas.ToolsApi.Undo.Changes,
   Atlas.Plugin.Localization.Language;
 
 {$SCOPEDENUMS ON}

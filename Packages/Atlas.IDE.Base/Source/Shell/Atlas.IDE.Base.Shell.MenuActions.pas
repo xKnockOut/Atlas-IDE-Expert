@@ -53,14 +53,14 @@ uses
   Atlas.Plugin.Diagnostics.Processes,
   Atlas.Plugin.Results.Model,
   Atlas.Plugin.Lsp.DataFlow,
-  Atlas.IDE.Base.Platform.Diagnostics.ProcessesDialog,
-  Atlas.IDE.Base.Platform.Diagnostics.PackageLoadsDialog,
-  Atlas.IDE.Base.Platform.Diagnostics.PackageLoadService,
+  Atlas.Vcl.Diagnostics.ProcessesDialog,
+  Atlas.Vcl.Diagnostics.PackageLoadsDialog,
+  Atlas.Vcl.Diagnostics.PackageLoadService,
   Atlas.IDE.Base.Core.Settings,
-  Atlas.IDE.Base.Platform.Files.DirtyExport,
-  Atlas.IDE.Base.Platform.Results.Commands,
-  Atlas.IDE.Base.Platform.Results.Impact,
-  Atlas.IDE.Base.Platform.Undo.Changes,
+  Atlas.ToolsApi.Files.DirtyExport,
+  Atlas.ToolsApi.Results.Commands,
+  Atlas.ToolsApi.Results.Impact,
+  Atlas.ToolsApi.Undo.Changes,
   Atlas.IDE.Base.Commands.Hosting.ShortcutTips;
 
 const

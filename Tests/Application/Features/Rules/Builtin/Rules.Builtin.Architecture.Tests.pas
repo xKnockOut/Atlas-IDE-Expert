@@ -38,6 +38,10 @@ type
     [Test]
     procedure ClassifiesHostedFeature;
     [Test]
+    procedure ClassifiesFrameworkFolder;
+    [Test]
+    procedure PlatformAsHostRoleStaysValid;
+    [Test]
     procedure ClassifiesRoleAfterThing;
     [Test]
     procedure ClassifiesNesting;
@@ -72,6 +76,8 @@ type
     procedure ChecksImplementationUses;
     [Test]
     procedure ChecksHostedFeature;
+    [Test]
+    procedure ShellMustNotImportHostedRoot;
     [Test]
     procedure PackageContainsIsNoImport;
     [Test]
@@ -332,6 +338,54 @@ begin
     Classify('Atlas.Common.Server.Providers.Cache.Contract'), 1).Kind));
 end;
 
+const
+  cDomainKeys = '"prefixes": ["Atlas.Plugin", "Atlas.IDE.Base", "Atlas.IDE.Modul", "Atlas.IDE.Andere"], ' +
+    '"domainPackages": ["Atlas.IDE.Base", "Atlas.IDE.Modul", "Atlas.IDE.Andere"], "basePackage": "Atlas.IDE.Base", ' +
+    '"frameworks": ["Vcl", "ToolsAPI"]';
+
+function DomainOptions: TRoleImportOptions;
+begin
+  Result := TRoleImportRule.ParseOptions('{ ' + cDomainKeys + ' }');
+end;
+
+procedure TArchitectureMatrixTests.ClassifiesFrameworkFolder;
+var
+  U: TArchitectureUnit;
+begin
+  // Sammelordner der Anwendung und eines Fachcode-Packages; Platform ist der frühere Name.
+  U := TArchitectureMatrix.Classify('Framework.Server.Providers.Pipe', DomainOptions);
+  Assert.IsTrue(U.InHost);
+  Assert.IsTrue(U.InsideHost);
+  Assert.IsFalse(U.Hosted);
+  Assert.AreEqual('Framework', U.Artefact);
+  Assert.AreEqual('Server', U.Feature);
+  Assert.AreEqual(Ord(TArchitectureRole.Providers), Ord(U.Role));
+  U := TArchitectureMatrix.Classify('Atlas.IDE.Modul.Platform.Cache.Store', DomainOptions);
+  Assert.IsTrue(U.InHost);
+  Assert.AreEqual('Atlas.IDE.Modul', U.Package);
+  Assert.AreEqual('Cache', U.Feature);
+  Assert.AreEqual(Ord(TArchitectureRole.Root), Ord(U.Role));
+  // Dasselbe Wort im Namen eines Framework-Packages ist ein gewöhnliches Feature.
+  U := TArchitectureMatrix.Classify('Atlas.Plugin.Framework.Contract', DomainOptions);
+  Assert.IsFalse(U.InHost);
+  Assert.IsFalse(U.InsideHost);
+  Assert.AreEqual('Framework', U.Feature);
+end;
+
+procedure TArchitectureMatrixTests.PlatformAsHostRoleStaysValid;
+var
+  mOptions: TRoleImportOptions;
+begin
+  // Bestehende Konfigurationen nennen Platform noch als Host-Rolle; eingeordnet wird es als Framework-Feature.
+  mOptions := TRoleImportRule.ParseOptions(
+    '{ "prefixes": ["X"], "hostRoles": ["Foundation", "Core", "Shell", "Adapters", "Platform"] }');
+  Assert.IsTrue(TArchitectureMatrix.Classify('Framework.Server.Pipe', mOptions).InHost);
+  Assert.IsTrue(TArchitectureMatrix.Allowed(TArchitectureMatrix.Classify('Core.Run', mOptions),
+    TArchitectureMatrix.Classify('Framework.Server.Pipe', mOptions)));
+  Assert.IsFalse(TArchitectureMatrix.Allowed(TArchitectureMatrix.Classify('Framework.Server.Pipe', mOptions),
+    TArchitectureMatrix.Classify('Core.Run', mOptions)));
+end;
+
 procedure TArchitectureMatrixTests.MatrixCasesFromFile;
 var
   mFileName, mText: string;
@@ -362,7 +416,7 @@ begin
         mCase_.GetValue<string>('from') + ' -> ' + mCase_.GetValue<string>('to'));
       Inc(mCount);
     end;
-    Assert.IsTrue(mCount > 600, 'Fallliste unvollständig');
+    Assert.IsTrue(mCount > 740, 'Fallliste unvollständig');
   finally
     mRoot.Free;
   end;
@@ -392,16 +446,6 @@ begin
     Classify('Shell.Main')));
 end;
 
-const
-  cDomainKeys = '"prefixes": ["Atlas.Plugin", "Atlas.IDE.Base", "Atlas.IDE.Modul", "Atlas.IDE.Andere"], ' +
-    '"domainPackages": ["Atlas.IDE.Base", "Atlas.IDE.Modul", "Atlas.IDE.Andere"], "basePackage": "Atlas.IDE.Base", ' +
-    '"frameworks": ["Vcl", "ToolsAPI"]';
-
-function DomainOptions: TRoleImportOptions;
-begin
-  Result := TRoleImportRule.ParseOptions('{ ' + cDomainKeys + ' }');
-end;
-
 procedure TArchitectureMatrixTests.ClassifiesDomainPackage;
 var
   U: TArchitectureUnit;
@@ -419,7 +463,7 @@ begin
   Assert.AreEqual('Atlas.IDE.Modul', U.Artefact);
   Assert.AreEqual('Topics', U.Feature);
   Assert.AreEqual(Ord(TArchitectureRole.Hosting), Ord(U.Role));
-  // Platform-Feature und Framework.
+  // Feature eines Framework-Packages und Framework des Hosts.
   U := TArchitectureMatrix.Classify('Atlas.Plugin.Files.Watcher', DomainOptions);
   Assert.AreEqual('', U.Package);
   Assert.IsFalse(U.Hosted);
@@ -440,7 +484,7 @@ var
 
 begin
   mSource := TArchitectureMatrix.Classify('Atlas.IDE.Modul.Topics.Links', DomainOptions);
-  Assert.AreEqual('Framework aus Root; nur Hosting und Host-Rollen binden es ein', DescribeTarget('Vcl.Forms'));
+  Assert.AreEqual('Framework aus Root; nur Hosting, Host-Rollen und Framework-Packages binden es ein', DescribeTarget('Vcl.Forms'));
   Assert.AreEqual('Fachcode-Package Atlas.IDE.Andere aus Root', DescribeTarget('Atlas.IDE.Andere.Topics.Contract'));
   Assert.AreEqual('fremdes Hosted-Feature Atlas.IDE.Base.Settings aus Root',
     DescribeTarget('Atlas.IDE.Base.Settings.Contract'));
@@ -549,7 +593,7 @@ const
 var
   mFindings: TArray<TRuleFinding>;
 begin
-  // Nach außen nur Foundation und Platform-Features; nie Host-Core oder ein anderes Hosted-Feature.
+  // Nach außen nur Foundation und Framework-Features; nie Host-Core oder ein anderes Hosted-Feature.
   mFindings := TRuleAssert.Findings(TRoleImportRule.Create,
     'unit Gamma.Session;'#10'interface'#10 +
     'uses Foundation.Values, Atlas.Common.Logging.Contract, Gamma.Internals.Table, Core.Workspace, ' +
@@ -563,6 +607,24 @@ begin
     'Source/x.pas'))));
   Assert.AreEqual(0, Integer(Length(TRuleAssert.Findings(TRoleImportRule.Create,
     'unit Shell.Composition;'#10'interface'#10'uses Gamma.Providers.Store;'#10'implementation'#10'end.', cConfig,
+    'Source/x.pas'))));
+end;
+
+procedure TRoleImportRuleTests.ShellMustNotImportHostedRoot;
+const
+  cConfig = '{ "rules": { "architecture-role-import": { "severity": "warning", ' +
+    '"prefixes": ["Atlas.Common"], "hostedFeatures": ["Gamma"] } } }';
+var
+  mFindings: TArray<TRuleFinding>;
+begin
+  // Den Root eines Hosted-Features erzeugen nur Host-Adapters.
+  mFindings := TRuleAssert.Findings(TRoleImportRule.Create,
+    'unit Shell.Composition;'#10'interface'#10'uses Gamma.Session;'#10'implementation'#10'end.', cConfig,
+    'Source/x.pas');
+  Assert.AreEqual(1, Integer(Length(mFindings)));
+  Assert.IsTrue(Pos('fremde Root aus Host-Shell', mFindings[0].Message) > 0, mFindings[0].Message);
+  Assert.AreEqual(0, Integer(Length(TRuleAssert.Findings(TRoleImportRule.Create,
+    'unit Adapters.Sessions;'#10'interface'#10'uses Gamma.Session;'#10'implementation'#10'end.', cConfig,
     'Source/x.pas'))));
 end;
 
@@ -592,7 +654,7 @@ begin
   mOptions := TRoleImportRule.ParseOptions('{ "prefixes": ["A"], "allow": ["x -> y"], "other": 1 }');
   Assert.AreEqual(1, Integer(Length(mOptions.Prefixes)));
   Assert.AreEqual(1, Integer(Length(mOptions.Allow)));
-  Assert.AreEqual(5, Integer(Length(mOptions.HostRoles)), 'Vorgabe der Host-Rollen');
+  Assert.AreEqual(4, Integer(Length(mOptions.HostRoles)), 'Vorgabe der Host-Rollen');
   Assert.AreEqual(0, Integer(Length(mOptions.HostedFeatures)), 'ohne Hosted-Features');
   mOptions := TRoleImportRule.ParseOptions('{ "hostRoles": ["App"], "hostedFeatures": ["Gamma", "Delta"] }');
   Assert.AreEqual(1, Integer(Length(mOptions.HostRoles)));
@@ -627,7 +689,7 @@ begin
     'Atlas.IDE.Modul.Topics.Contract;'#10'implementation'#10'end.', cConfig, 'Source/x.pas'))));
   Assert.AreEqual(0, Integer(Length(TRuleAssert.Findings(TRoleImportRule.Create,
     'unit Atlas.IDE.Modul.Shell.Composition;'#10'interface'#10'uses Atlas.IDE.Base.Core.Probe, ' +
-    'Atlas.IDE.Base.Settings.Store, Atlas.IDE.Modul.Topics.Providers.Store;'#10'implementation'#10'end.', cConfig,
+    'Atlas.IDE.Base.Settings.Providers.Store, Atlas.IDE.Modul.Topics.Providers.Store;'#10'implementation'#10'end.', cConfig,
     'Source/x.pas'))));
 end;
 

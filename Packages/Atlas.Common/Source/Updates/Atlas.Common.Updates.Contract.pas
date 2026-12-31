@@ -1,7 +1,7 @@
-﻿/// <summary>Contract des Platform-Features Updates (#1519): alle Systemzugriffe von AtlasUpdate.exe als Schnittstellen,
+﻿/// <summary>Contract des Framework-Features Updates (#1519): alle Systemzugriffe von AtlasUpdate.exe als Schnittstellen,
 /// damit die Logik ohne Windows testbar ist.</summary>
 /// <remarks>
-/// Platform-Feature "Updates" (#1519), Contract: alles, was AtlasUpdate.exe vom
+/// Framework-Feature "Updates" (#1519), Contract: alles, was AtlasUpdate.exe vom
 /// System braucht (Registry des Benutzers, Dateien, laufende Prozesse,
 /// Prüfsummen und Signaturen, Netz, ZIP, Compiler), als Schnittstellen. Die
 /// Logik in Atlas.Common.Updates.* kennt weder Windows noch Netz und ist so

@@ -23,9 +23,9 @@
 /// TAtlasIdeHost und nimmt es beim Stoppen zurück. Befehle an den Server
 /// gehen über TAtlasIdeHost: Antworten erreichen das Modul nur, solange es
 /// angemeldet ist (Regel 3). Die Darstellung eines Wegs im Ergebnisfenster
-/// (Atlas.IDE.Base.Platform.Results.PathChain) liegt in Base, weil das Ergebnisfenster sie
-/// zeigt; das Modell dazu in Platform (Atlas.Plugin.SymbolPath.Model). Die Werte der Metrik-Lens holt Base
-/// (Atlas.IDE.Base.Platform.MetricsSource), weil die Atlas-Statusleiste sie ebenfalls
+/// (Atlas.Vcl.Results.PathChain) liegt in Base, weil das Ergebnisfenster sie
+/// zeigt; das Modell dazu im Framework (Atlas.Plugin.SymbolPath.Model). Die Werte der Metrik-Lens holt Base
+/// (Atlas.ToolsApi.EditorLines.MetricsSource), weil die Atlas-Statusleiste sie ebenfalls
 /// liest. „Graph zeigen“ an einem Unit-Zyklus (#896) ruft
 /// Base über die Befehls-Id Atlas.UnitDependencies.
 /// Abmelden in der Finalisierung, solange Base läuft (Regel 5); passt die
@@ -35,7 +35,7 @@
 /// (Metrik-Lens, Änderungen am Code, Assistent) in
 /// Atlas.IDE.Analysis.Shell.EditorServices, der Teil der Unit-Beziehungen in
 /// Atlas.IDE.Analysis.Shell.UnitRelations. Die Features sehen Base
-/// nur über Foundation und Platform; was sie sonst von Base brauchen
+/// nur über Foundation und Framework; was sie sonst von Base brauchen
 /// (Ergebnisfenster, Statusfeld, Abruf der Metriken, settings.json, neue
 /// Units), reicht diese Unit als Dienste herein und löst es beim Abmelden
 /// (#3093).</remarks>
@@ -55,9 +55,9 @@ uses
   Atlas.IDE.Base.Core.Modules.FeatureParts,
   Atlas.Plugin.Lsp.Session,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Base.Platform.Results.Impact,
+  Atlas.ToolsApi.Results.Impact,
   Atlas.Plugin.SymbolPath.Model,
-  Atlas.IDE.Base.Platform.Results.Window,
+  Atlas.ToolsApi.Results.Window,
   Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.Analysis.Architecture.Grouping,
   Atlas.IDE.Analysis.Architecture.Hosting.Service,

@@ -38,7 +38,7 @@ uses
   Atlas.Plugin.Build.Events,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Base.Platform.StartOptions,
+  Atlas.ToolsApi.Projects.StartOptions,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Build.Shell.Settings,
   Atlas.IDE.Build.Tasks.Contract,

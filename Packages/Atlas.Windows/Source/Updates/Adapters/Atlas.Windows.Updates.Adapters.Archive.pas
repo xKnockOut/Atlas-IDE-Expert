@@ -1,6 +1,6 @@
 ﻿/// <summary>Adapter für Updates (#1519): liest und entpackt ZIP-Archive über System.Zip.</summary>
 /// <remarks>
-/// Platform-Feature "Updates" (#1519), Adapter: ZIP über System.Zip. Ob ein
+/// Framework-Feature "Updates" (#1519), Adapter: ZIP über System.Zip. Ob ein
 /// Eintrag sicher ist, prüft die Logik (TUpdateArchives) vor dem Entpacken.</remarks>
 unit Atlas.Windows.Updates.Adapters.Archive;
 

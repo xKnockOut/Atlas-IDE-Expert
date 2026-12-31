@@ -36,7 +36,7 @@ uses
   Atlas.Plugin.Results.Model,
   Atlas.IDE.Base.Foundation.Throttle,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Base.Platform.Results.Window,
+  Atlas.ToolsApi.Results.Window,
   Atlas.IDE.Analysis.UnitRelations.Hosting.Service,
   Atlas.IDE.Analysis.UnitRelations.Providers.Rules,
   Atlas.IDE.Analysis.Shell.EditorServices,

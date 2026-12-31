@@ -1,6 +1,6 @@
-﻿/// <summary>Contract des Platform-Features Scip: Nachrichten eines SCIP-Index als Records.</summary>
+﻿/// <summary>Contract des Framework-Features Scip: Nachrichten eines SCIP-Index als Records.</summary>
 /// <remarks>
-/// Contract des Platform-Features Scip (#3959): die Teile eines Index im offenen Format SCIP (scip.proto von
+/// Contract des Framework-Features Scip (#3959): die Teile eines Index im offenen Format SCIP (scip.proto von
 /// Sourcegraph), die der Export braucht. Dokumente mit Vorkommen (Bereich, Symbol, Rollen) und Symbolinformationen
 /// (Hover-Text, Beziehungen, Art), Metadaten des Laufs. Positionen zählen wie im Index ab 0 in UTF-16-Einheiten.
 /// </remarks>

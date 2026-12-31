@@ -1,4 +1,4 @@
-﻿/// <summary>Platform-Feature "Documents" für Linux (#1109): Gegenstück zu
+﻿/// <summary>Framework-Feature "Documents" für Linux (#1109): Gegenstück zu
 /// Atlas.Windows.Documents.PathCanonicalizer. Kanonisch ist unter Linux der Pfad
 /// ohne symbolische Verweise, "." und ".." (realpath der C-Laufzeit). Groß- und
 /// Kleinschreibung bleibt, wie sie ist: Linux unterscheidet sie.</summary>

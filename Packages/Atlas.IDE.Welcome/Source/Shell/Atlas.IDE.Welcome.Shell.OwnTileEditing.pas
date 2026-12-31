@@ -34,7 +34,7 @@ uses
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Foundation.IssueQueries,
-  Atlas.IDE.Base.Platform.TeamFile,
+  Atlas.ToolsApi.Projects.TeamFile,
   Atlas.IDE.Welcome.Page.Hosting.OwnTileDialog,
   Atlas.IDE.Welcome.Shell.OwnTileChoices,
   Atlas.Plugin.Commands.Contract,

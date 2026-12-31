@@ -132,9 +132,9 @@ const
     // Eigener Ersetzweg über TFile.Replace; TAtlasDataFile wäre ein Feature-Zyklus (siehe WriteFileSafely).
     'Atlas.IDE.Base.Core.SafeMode.pas',
     // Neuer Fehlerbericht.
-    'Atlas.IDE.Base.Platform.Diagnostics.BugReport.pas',
+    'Atlas.ToolsApi.Diagnostics.BugReport.pas',
     // Export über den Speichern-Dialog.
-    'Atlas.IDE.Base.Platform.Results.Hierarchy.pas',
+    'Atlas.Vcl.Results.Hierarchy.pas',
     // Legt nur eine fehlende, leere Einstellungsdatei an.
     'Atlas.IDE.Base.Settings.Hosting.Project.pas',
     // Export über den Speichern-Dialog.

@@ -33,7 +33,7 @@ uses
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Logging.Providers.Logger,
   Atlas.Common.Logging.Providers.StreamSink,
-  Platform.Server,
+  Framework.Server,
   Shell.Composition,
   Replay.Providers.Transport;
 

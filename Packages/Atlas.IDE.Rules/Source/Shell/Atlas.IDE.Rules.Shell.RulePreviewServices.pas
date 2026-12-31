@@ -36,7 +36,7 @@ uses
   System.SysUtils,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Base.Platform.Results.Commands,
+  Atlas.ToolsApi.Results.Commands,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Rules.RulePreview.Contract,
   Atlas.IDE.Rules.RulePreview.Run,

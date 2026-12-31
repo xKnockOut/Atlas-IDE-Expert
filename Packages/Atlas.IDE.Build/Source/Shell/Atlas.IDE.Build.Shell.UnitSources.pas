@@ -38,7 +38,7 @@ uses
   Atlas.Plugin.Projects.PathCheck,
   Atlas.Plugin.Projects.PathList,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Base.Platform.Projects.Context,
+  Atlas.ToolsApi.Projects.Context,
   Atlas.ToolsApi.Files.Service,
   Atlas.ToolsApi.Files.ProjectPaths,
   Atlas.IDE.Build.UnitSources.Contract,

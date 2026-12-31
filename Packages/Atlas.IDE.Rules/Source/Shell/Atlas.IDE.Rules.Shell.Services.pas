@@ -1,7 +1,7 @@
 ﻿/// <summary>Dienste von Base für die Features des Moduls Prüfregeln als Records aus Methodenreferenzen.</summary>
 /// <remarks>
 /// Dienste von Base für die Features des Moduls Prüfregeln (#3093): Die Features sehen von Base nur die Verträge
-/// (Atlas.IDE.Base.Foundation.*) und Platform; was sie darüber hinaus an Einstellungsdateien, Meldungen und
+/// (Atlas.IDE.Base.Foundation.*) und Framework; was sie darüber hinaus an Einstellungsdateien, Meldungen und
 /// Werkzeugen brauchen, setzt diese Unit als Records aus Methodenreferenzen zusammen. Dienste mit Befehlen an den
 /// Server stehen in Atlas.IDE.Rules.Shell.ServerServices.</remarks>
 unit Atlas.IDE.Rules.Shell.Services;

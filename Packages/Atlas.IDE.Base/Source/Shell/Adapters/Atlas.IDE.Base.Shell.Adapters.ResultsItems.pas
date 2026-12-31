@@ -24,9 +24,9 @@ type
 implementation
 
 uses
-  Atlas.IDE.Base.Platform.Results.Items,
-  Atlas.IDE.Base.Platform.Results.Frame,
-  Atlas.IDE.Base.Platform.Results.Window;
+  Atlas.Vcl.Results.Items,
+  Atlas.Vcl.Results.Frame,
+  Atlas.ToolsApi.Results.Window;
 
 { TAtlasIdeResultsItems }
 

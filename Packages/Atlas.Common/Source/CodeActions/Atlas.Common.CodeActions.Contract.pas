@@ -1,7 +1,7 @@
-﻿/// <summary>Contract des Platform-Features CodeActions: Code-Aktionen als reine Werte (Titel, Art, Edits, Befehl) samt
+﻿/// <summary>Contract des Framework-Features CodeActions: Code-Aktionen als reine Werte (Titel, Art, Edits, Befehl) samt
 /// Arten und Client-Befehlen.</summary>
 /// <remarks>
-/// Contract des Platform-Features CodeActions: Code-Aktionen als reine Werte (Titel, Art, Edits, Befehl) und die
+/// Contract des Framework-Features CodeActions: Code-Aktionen als reine Werte (Titel, Art, Edits, Befehl) und die
 /// Arten und Client-Befehle, die Code-Aktionen tragen. Refactorings und Prüfregeln erzeugen sie, Sprachserver, MCP
 /// und Schnellbefehle reichen sie weiter; keiner von ihnen muss dafür die Erzeuger einbinden.</remarks>
 unit Atlas.Common.CodeActions.Contract;

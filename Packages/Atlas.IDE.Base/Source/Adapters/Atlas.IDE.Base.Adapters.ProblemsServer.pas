@@ -27,7 +27,7 @@ uses
   Atlas.Plugin.Lsp.UnitSummary,
   Atlas.Plugin.Problems.Contract.Sync,
   Atlas.ToolsApi.Build.Target,
-  Atlas.IDE.Base.Platform.Problems.Controller;
+  Atlas.ToolsApi.Problems.Controller;
 
 type
   TAtlasIdeProblemsServer = class(TInterfacedObject, IAtlasProblemsServer)

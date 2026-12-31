@@ -2,7 +2,7 @@
 /// geht.</summary>
 /// <remarks>
 /// Eigenschaften eines offenen Formulars über RTTI setzen (#309, #721, #1967):
-/// Atlas.IDE.Base.Platform.FormDesigner übergibt die Wurzelkomponente aus dem Designer und die Änderungen aus
+/// Atlas.ToolsApi.Forms.FormDesigner übergibt die Wurzelkomponente aus dem Designer und die Änderungen aus
 /// TAtlasFormChanges; hier fällt, ob und wie jeder
 /// DFM-Wert in seine Eigenschaft geht.
 /// - Pfad wie in der Datei, auch über Objekt-Eigenschaften (Font.Name); jedes Glied bis auf das letzte muss eine

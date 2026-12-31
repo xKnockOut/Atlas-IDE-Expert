@@ -44,9 +44,9 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Text.Glob,
   Atlas.Text.PathKeys,
   Atlas.Common.Architecture.FeatureCycles,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.UsesClauses,
   Atlas.Common.Projects.Contract.Group,
@@ -140,7 +140,7 @@ var
 begin
   for mPattern in AOptions.Exclude do
   begin
-    if (ARelativePath <> '') and MatchesGlob(mPattern, ARelativePath) then
+    if (ARelativePath <> '') and TTextGlob.Matches(mPattern, ARelativePath) then
     begin
       Exit(True);
     end;

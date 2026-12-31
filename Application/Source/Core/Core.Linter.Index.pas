@@ -56,7 +56,7 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Processes,
-  Platform.Server,
+  Framework.Server,
   Core.Bootstrap,
   Core.Linter.Output,
   Atlas.Common.Localization.Texts;

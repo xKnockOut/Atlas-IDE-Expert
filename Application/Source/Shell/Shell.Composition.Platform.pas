@@ -2,8 +2,8 @@
 /// <remarks>
 /// Host-Rolle Shell: erzeugt die plattformabhängigen Adapter und Provider des Servers (#1109). Unter Windows die
 /// aus Atlas.Windows und Atlas.Core.VersionControl, unter Linux die aus Atlas.Linux bzw. Adapters.VersionControl.
-/// Nach der Host-Matrix importiert nur die Shell Adapters und Providers der Platform-Features; die übrigen
-/// Plattformdienste stehen in Platform.Server.</remarks>
+/// Nach der Host-Matrix importiert nur die Shell Adapters und Providers der Framework-Features; die übrigen
+/// Plattformdienste stehen in Framework.Server.</remarks>
 unit Shell.Composition.Platform;
 
 interface

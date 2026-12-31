@@ -1,4 +1,4 @@
-﻿/// <summary>Contract des Platform-Features Query (#1351): Werte der Code-Abfragen über den Index (Abfrage, Zeilen,
+﻿/// <summary>Contract des Framework-Features Query (#1351): Werte der Code-Abfragen über den Index (Abfrage, Zeilen,
 /// Ergebnis, Fehler).</summary>
 /// <remarks>
 ///   &lt;Menge&gt; [where &lt;Bedingung&gt;] [order by &lt;Feld&gt; [asc|desc]] [limit n]

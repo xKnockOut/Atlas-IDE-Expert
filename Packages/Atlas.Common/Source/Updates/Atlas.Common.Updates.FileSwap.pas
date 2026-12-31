@@ -1,7 +1,7 @@
 ﻿/// <summary>Tauscht die Dateien des Atlas-Ordners mit Sicherung und nimmt bei einem Fehler alles genau zurück
 /// (#1519).</summary>
 /// <remarks>
-/// Platform-Feature "Updates" (#1519), Root: Dateien des Atlas-Ordners
+/// Framework-Feature "Updates" (#1519), Root: Dateien des Atlas-Ordners
 /// tauschen und bei einem Fehler genau zurücknehmen.
 /// - Vor dem Überschreiben oder Löschen kommt die alte Datei in den
 ///   Sicherungsordner; der Rückfall kopiert sie zurück und löscht neu

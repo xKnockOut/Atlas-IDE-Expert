@@ -1,7 +1,7 @@
-﻿/// <summary>Typen des Platform-Features Licenses für andere Features (#3615): Stufe, mit der die Lizenzregeln eine
+﻿/// <summary>Typen des Framework-Features Licenses für andere Features (#3615): Stufe, mit der die Lizenzregeln eine
 /// Bibliothek einstufen.</summary>
 /// <remarks>
-/// Typen des Platform-Features Licenses, die andere Features über Contracts weiterreichen (#3615): die Stufe, mit der
+/// Typen des Framework-Features Licenses, die andere Features über Contracts weiterreichen (#3615): die Stufe, mit der
 /// die Lizenzregeln eines Projekts (sbom.licenses.deny und .review) eine Bibliothek einstufen. Die Auswertung selbst
 /// steht in Atlas.Common.Licenses.Policy.</remarks>
 unit Atlas.Common.Licenses.Contract;

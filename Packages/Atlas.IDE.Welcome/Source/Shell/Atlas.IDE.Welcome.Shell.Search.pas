@@ -90,7 +90,7 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Theme.Style,
   Atlas.ToolsApi.Editor.Navigation,
-  Atlas.IDE.Base.Platform.Results.Commands,
+  Atlas.ToolsApi.Results.Commands,
   Atlas.IDE.Welcome.Shell.IdeLayout,
   Atlas.Text.AppData,
   Atlas.Text.PathKeys;

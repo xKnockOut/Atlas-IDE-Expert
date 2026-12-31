@@ -132,7 +132,7 @@ uses
   Atlas.Common.Semantics.UsesUsage,
   Atlas.Common.Semantics.UsesActions,
   Core.Bootstrap,
-  Platform.Server;
+  Framework.Server;
 
 /// <summary>Code-Aktion für binär gespeicherte Formulare (#122): Umwandeln in Text.</summary>
 function FormActionsFunc(): TFormActionsFunc;

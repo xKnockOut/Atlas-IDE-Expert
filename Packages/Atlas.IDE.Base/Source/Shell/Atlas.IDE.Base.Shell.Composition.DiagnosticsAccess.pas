@@ -16,7 +16,7 @@ interface
 uses
   Atlas.IDE.Base.Core.Diagnostics.SafeMode,
   Atlas.IDE.Base.Core.Diagnostics.Timing,
-  Atlas.IDE.Base.Platform.Updates.Service;
+  Atlas.Vcl.Updates.Service;
 
 /// <summary>Einstellungen für den abgesicherten Start.</summary>
 function SafeModeSettings: TAtlasSafeModeSettings;
@@ -39,13 +39,13 @@ uses
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Settings.Hosting.QuickToggles,
   Atlas.IDE.Base.Commands.Hosting.IdeKeys,
-  Atlas.IDE.Base.Platform.Compile.IdleGate,
+  Atlas.ToolsApi.Compile.IdleGate,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.Package,
-  Atlas.IDE.Base.Platform.Diagnostics.PluginFrame,
-  Atlas.IDE.Base.Platform.Diagnostics.TimingWindow,
-  Atlas.IDE.Base.Platform.Diagnostics.BugReport,
-  Atlas.IDE.Base.Platform.Diagnostics.PackageInput,
+  Atlas.Vcl.Diagnostics.PluginFrame,
+  Atlas.ToolsApi.Diagnostics.TimingWindow,
+  Atlas.ToolsApi.Diagnostics.BugReport,
+  Atlas.ToolsApi.Diagnostics.PackageInput,
   Atlas.IDE.Base.Shell.Composition.Stability;
 
 var

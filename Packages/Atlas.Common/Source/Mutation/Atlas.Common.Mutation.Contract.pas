@@ -1,7 +1,7 @@
-﻿/// <summary>Contract des Platform-Features Mutation (#1460): Mutanten und Operatoren, an denen sich zeigt, ob Tests
+﻿/// <summary>Contract des Framework-Features Mutation (#1460): Mutanten und Operatoren, an denen sich zeigt, ob Tests
 /// eine Stelle absichern.</summary>
 /// <remarks>
-/// Contract des Platform-Features Mutation (#1460): kleine, gezielte Fehler
+/// Contract des Framework-Features Mutation (#1460): kleine, gezielte Fehler
 /// (Mutanten) im Quelltext, an denen sich zeigt, ob die DUnitX-Tests eine
 /// Stelle wirklich absichern. Bleiben alle Tests grün, „überlebt“ der Mutant.
 /// Atlas.Common.Mutation.Generator erzeugt die Mutanten aus dem Syntaxbaum,

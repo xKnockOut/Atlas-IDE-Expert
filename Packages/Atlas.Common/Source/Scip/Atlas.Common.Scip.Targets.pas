@@ -1,6 +1,6 @@
 ﻿/// <summary>Globale Symbolnamen je Stelle einer Unit und die externen Symbole eines SCIP-Exports.</summary>
 /// <remarks>
-/// Platform-Feature Scip (#3959): Je Unit entsteht einmal eine Tabelle Stelle → Symbolname (TScipUnitTargets), die sich
+/// Framework-Feature Scip (#3959): Je Unit entsteht einmal eine Tabelle Stelle → Symbolname (TScipUnitTargets), die sich
 /// danach nicht mehr ändert; die Dokumente mehrerer Threads lesen sie gemeinsam. Symbole aus Include-Dateien gehören
 /// zur einbindenden Unit und stehen unter ihrer Datei. Was kein Dokument des Exports definiert (Bibliotheken, Units
 /// außerhalb des Ziels, Include-Dateien außerhalb der Wurzel), ist extern und bekommt nur Name und Art, nichts aus dem

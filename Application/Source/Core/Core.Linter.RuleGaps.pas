@@ -38,6 +38,7 @@ uses
   System.StrUtils,
   System.DateUtils,
   System.Generics.Collections,
+  Atlas.Common.Configuration.Exclusions,
   Atlas.Text.Json,
   Atlas.Text.Lines,
   Atlas.Text.PathKeys,
@@ -142,7 +143,7 @@ begin
   mRulesRoot := TLinterSettings.ConfigFolderOf(AConfigRoot);
   for mIndex := 0 to High(FFiles) do
   begin
-    if (FFiles[mIndex].Error = '') and not ASettings.IsExcluded(TLinterFiles.RulePathOf(mRulesRoot,
+    if (FFiles[mIndex].Error = '') and not TExclusions.Contains(ASettings.Exclude, TLinterFiles.RulePathOf(mRulesRoot,
       FFiles[mIndex].FullPath, FFiles[mIndex].Path)) then
     begin
       Add(mIndex);

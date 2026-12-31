@@ -1,7 +1,7 @@
 ﻿/// <summary>Kleiner HTTP-Server für den Doku-Browser (#2429) auf einem Listener der Plattform, der nur an 127.0.0.1
 /// lauscht.</summary>
 /// <remarks>
-/// Platform-Feature Http (#2429): kleiner HTTP-Server für den Doku-Browser (und #1902). Die Sockets liefert die
+/// Framework-Feature Http (#2429): kleiner HTTP-Server für den Doku-Browser (und #1902). Die Sockets liefert die
 /// Plattform (Atlas.Windows bzw. Atlas.Linux, von der Shell erzeugt) als IHttpListener, der nur an 127.0.0.1 lauscht.
 /// Ein Thread nimmt Verbindungen an und beantwortet je Verbindung eine Anfrage (GET oder HEAD, "Connection: close").
 ///

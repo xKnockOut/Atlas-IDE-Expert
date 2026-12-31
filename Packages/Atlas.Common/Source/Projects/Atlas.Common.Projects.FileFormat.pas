@@ -159,6 +159,7 @@ uses
   System.StrUtils,
   System.JSON,
   System.Generics.Collections,
+  Atlas.Common.Configuration.Exclusions,
   Atlas.Text.Encoding,
   Atlas.Text.Json,
   Atlas.Text.Names,
@@ -799,7 +800,7 @@ begin
   Result :=
     function(const ARelativePath: string): Boolean
     begin
-      Result := ASettings.IsExcluded(ARelativePath);
+      Result := TExclusions.Contains(ASettings.Exclude, ARelativePath);
     end;
 end;
 

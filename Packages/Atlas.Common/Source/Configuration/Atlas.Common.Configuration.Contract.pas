@@ -1,7 +1,7 @@
-﻿/// <summary>Contract des Platform-Features Configuration: die Einstellungen aus atlas.json und der globalen
+﻿/// <summary>Contract des Framework-Features Configuration: die Einstellungen aus atlas.json und der globalen
 /// settings.json als Werte.</summary>
 /// <remarks>
-/// Contract des Platform-Features Configuration: die Einstellungen aus
+/// Contract des Framework-Features Configuration: die Einstellungen aus
 /// atlas.json im Projektordner.
 ///
 /// Beispiel:
@@ -322,8 +322,6 @@ type
     /// <summary>Persönliche Art und Hauptbranch je Delphi-Projekt (vcs.projects, #1286) als JSON-Liste (Text),
     /// sonst ''. Nutzen tut sie das Plugin; der Server prüft nur die Datei.</summary>
     VcsProjects: string;
-    /// <summary>True, wenn AFileName unter ein Muster aus IndexExclude fällt.</summary>
-    function IsIndexExcluded(const AFileName: string): Boolean;
     /// <summary>Vorgaben, wenn keine Konfigurationsdatei existiert.</summary>
     class function Default: TServerSettings; static;
     /// <summary>Älteste unterstützte Version für obsolete-version-branch: versions.minimum, sonst MinDelphiVersion,
@@ -331,8 +329,6 @@ type
     function SupportedMinimum: string;
     /// <summary>Schweregrad aus der Konfiguration oder ADefault.</summary>
     function RuleSeverity(const ARuleId: string; ADefault: TRuleSeverity): TRuleSeverity;
-    /// <summary>True, wenn der Pfad (relativ zum Ordner der Konfiguration, "/" oder "\") ausgeschlossen ist.</summary>
-    function IsExcluded(const ARelativePath: string): Boolean;
     /// <summary>True für '', eingebaute Profile und Profile aus "profiles".</summary>
     function IsKnownProfile(const AName: string): Boolean;
     /// <summary>Eigenes Profil aus "profiles".</summary>
@@ -360,9 +356,6 @@ function IsConfigurationFileName(const AFileName: string): Boolean;
 /// ALegacyFileName, dann dessen Pfad (Abwärtskompatibilität, #403).</summary>
 function ExistingOrLegacyFile(const ADirectory, AFileName, ALegacyFileName: string): string;
 
-/// <summary>Glob-Vergleich: * ohne Trenner, ** über Ordner, ? ein Zeichen; ohne Groß-/Kleinschreibung.</summary>
-function MatchesGlob(const APattern, APath: string): Boolean;
-
 /// <summary>
 /// "delphiVersion" als BDS-Version der Registry: Produktnummern ("10.3", "11", "12", "13")
 /// werden umgerechnet ("12" -> "23.0"), BDS-Versionen ab 14 bleiben. '' für ungültige Angaben.
@@ -370,9 +363,6 @@ function MatchesGlob(const APattern, APath: string): Boolean;
 function BdsVersionOf(const AText: string): string;
 
 implementation
-
-uses
-  Atlas.Text.Glob;
 
 { TRuleSetting }
 
@@ -474,11 +464,6 @@ begin
       Exit(cProducts[mIndex][1]);
     end;
   end;
-end;
-
-function MatchesGlob(const APattern, APath: string): Boolean;
-begin
-  Result := TTextGlob.Matches(APattern, APath);
 end;
 
 { TFormatStyle }
@@ -616,20 +601,6 @@ end;
 
 { TServerSettings }
 
-function TServerSettings.IsIndexExcluded(const AFileName: string): Boolean;
-var
-  mPattern: string;
-begin
-  for mPattern in IndexExclude do
-  begin
-    if MatchesGlob(mPattern, AFileName) then
-    begin
-      Exit(True);
-    end;
-  end;
-  Result := False;
-end;
-
 class function TServerSettings.Default: TServerSettings;
 begin
   SetGeneralDefaults(Result);
@@ -650,20 +621,6 @@ begin
     end;
   end;
   Result := ADefault;
-end;
-
-function TServerSettings.IsExcluded(const ARelativePath: string): Boolean;
-var
-  mPattern: string;
-begin
-  for mPattern in Exclude do
-  begin
-    if MatchesGlob(mPattern, ARelativePath) then
-    begin
-      Exit(True);
-    end;
-  end;
-  Result := False;
 end;
 
 function TServerSettings.SupportedMinimum: string;

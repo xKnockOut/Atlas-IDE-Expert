@@ -9,7 +9,7 @@ unit Atlas.IDE.Base.Shell.Composition.Build;
 interface
 
 uses
-  Atlas.IDE.Base.Platform.Compile.Notifier,
+  Atlas.ToolsApi.Compile.Notifier,
   Atlas.IDE.Base.Core.Compile.CheckOnSave;
 
 /// <summary>Compile-Ereignisse; nil, solange sie nicht angemeldet sind.</summary>
@@ -60,11 +60,11 @@ uses
   Atlas.Plugin.Projects.Baseline,
   Atlas.Plugin.Problems.Store,
   Atlas.IDE.Base.Core.Settings,
-  Atlas.IDE.Base.Platform.Compile.MessageView,
+  Atlas.Vcl.Compile.MessageView,
   Atlas.Plugin.Build.LastMessages,
-  Atlas.IDE.Base.Platform.Diagnostics.AddressSpace,
+  Atlas.Plugin.Memory.AddressSpace,
   Atlas.IDE.Base.Core.Projects.Summaries,
-  Atlas.IDE.Base.Platform.Problems.Controller,
+  Atlas.ToolsApi.Problems.Controller,
   Atlas.IDE.Base.Shell.Adapters.BuildNotifications,
   Atlas.IDE.Base.Shell.Composition.Session,
   Atlas.IDE.Base.Shell.Composition.Status,

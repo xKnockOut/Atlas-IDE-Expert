@@ -41,7 +41,7 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $Errors = [System.Collections.Generic.List[string]]::new()
-$LinksUnit = Join-Path $Root 'Packages/Atlas.IDE.Help/Source/Topics/Atlas.IDE.Help.Topics.Links.pas'
+$LinksUnit = Join-Path $Root 'Packages/Atlas.IDE.Help/Source/Features/Topics/Atlas.IDE.Help.Topics.Links.pas'
 $OptionsWindow = 'AtlasOptions'
 
 function Get-Anchors([string] $Path) {

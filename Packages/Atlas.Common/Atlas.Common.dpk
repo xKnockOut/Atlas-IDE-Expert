@@ -615,6 +615,7 @@ contains
   Atlas.Common.Configuration.Parser in 'Source\Configuration\Atlas.Common.Configuration.Parser.pas',
   Atlas.Common.Configuration.RuleOverlay in 'Source\Configuration\Atlas.Common.Configuration.RuleOverlay.pas',
   Atlas.Common.Configuration.Internals.ScopeData in 'Source\Configuration\Internals\Atlas.Common.Configuration.Internals.ScopeData.pas',
+  Atlas.Common.Configuration.Exclusions in 'Source\Configuration\Atlas.Common.Configuration.Exclusions.pas',
   Atlas.Common.Configuration.Forbidden in 'Source\Configuration\Atlas.Common.Configuration.Forbidden.pas',
   Atlas.Common.Configuration.Reader in 'Source\Configuration\Atlas.Common.Configuration.Reader.pas',
   Atlas.Common.Configuration.Sections in 'Source\Configuration\Atlas.Common.Configuration.Sections.pas',

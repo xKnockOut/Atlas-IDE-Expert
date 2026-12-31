@@ -1,7 +1,7 @@
-﻿/// <summary>Contract des Platform-Features JsonRpc: Transport, Handler-Typen, Fehlercodes und Exceptions von JSON-RPC
+﻿/// <summary>Contract des Framework-Features JsonRpc: Transport, Handler-Typen, Fehlercodes und Exceptions von JSON-RPC
 /// 2.0.</summary>
 /// <remarks>
-/// Contract des Platform-Features JsonRpc: Transport-Schnittstelle, Handler-Typen,
+/// Contract des Framework-Features JsonRpc: Transport-Schnittstelle, Handler-Typen,
 /// Fehlercodes und Exceptions von JSON-RPC 2.0.</remarks>
 unit Atlas.Common.JsonRpc.Contract;
 

@@ -6,7 +6,7 @@
 /// Groß-/Kleinschreibung, "\" und "/" sind gleich, ein führendes "/" oder "./" entfällt. Ein Muster auf "/" und ein
 /// Muster ohne Platzhalter schließen alles darunter ein ("Packages/" und "Packages" passen auf
 /// "Packages/A/B.pas"). Der Server nimmt es für exclude und die Optionen der Regeln
-/// (Atlas.Common.Configuration.Contract.MatchesGlob), das Plugin für die Masken der Projektaufgaben
+/// (Atlas.Common.Configuration.Exclusions), das Plugin für die Masken der Projektaufgaben
 /// (Atlas.IDE.Build.Tasks.Masks).</remarks>
 unit Atlas.Text.Glob;
 

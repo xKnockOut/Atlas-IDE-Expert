@@ -67,11 +67,11 @@ implementation
 uses
   System.StrUtils,
   System.Generics.Collections,
+  Atlas.Text.Glob,
   Atlas.Text.Lines,
   Atlas.Text.PathKeys,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Documents.FileEncoding,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Pascal.Contract,
@@ -650,7 +650,7 @@ begin
   end;
   for mPattern in APatterns do
   begin
-    if MatchesGlob(mPattern, AChain) then
+    if TTextGlob.Matches(mPattern, AChain) then
     begin
       Exit(True);
     end;

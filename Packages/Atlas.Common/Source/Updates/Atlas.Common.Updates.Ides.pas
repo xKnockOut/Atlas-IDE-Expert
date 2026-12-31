@@ -1,7 +1,7 @@
 ﻿/// <summary>Delphi-Versionen und ihre Registry-Profile für Updates (#1519): Zuordnung von CompilerVersion zu
 /// BDS-Version und Suche der Profile.</summary>
 /// <remarks>
-/// Platform-Feature "Updates" (#1519), Root: Delphi-Versionen und ihre
+/// Framework-Feature "Updates" (#1519), Root: Delphi-Versionen und ihre
 /// Registry-Profile.
 /// - CompilerVersion (so nennt das Plugin seine IDE, z. B. „36.0“) und
 ///   BDS-Version der Registry (Delphi 12: 23.0) sind verschieden; ab Delphi 13

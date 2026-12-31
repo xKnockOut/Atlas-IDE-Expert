@@ -55,7 +55,7 @@ uses
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Core.Modules.FeatureParts,
-  Atlas.IDE.Base.Platform.Projects.Context,
+  Atlas.ToolsApi.Projects.Context,
   Atlas.IDE.Build.DcuCheck.Contract,
   Atlas.IDE.Build.DcuCheck.Hosting.Service,
   Atlas.IDE.Build.Shell.InternalActions,

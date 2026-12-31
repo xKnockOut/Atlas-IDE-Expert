@@ -654,6 +654,7 @@
         <DCCReference Include="Source\Configuration\Atlas.Common.Configuration.Parser.pas"/>
         <DCCReference Include="Source\Configuration\Atlas.Common.Configuration.RuleOverlay.pas"/>
         <DCCReference Include="Source\Configuration\Internals\Atlas.Common.Configuration.Internals.ScopeData.pas"/>
+        <DCCReference Include="Source\Configuration\Atlas.Common.Configuration.Exclusions.pas"/>
         <DCCReference Include="Source\Configuration\Atlas.Common.Configuration.Forbidden.pas"/>
         <DCCReference Include="Source\Configuration\Atlas.Common.Configuration.Reader.pas"/>
         <DCCReference Include="Source\Configuration\Atlas.Common.Configuration.Sections.pas"/>

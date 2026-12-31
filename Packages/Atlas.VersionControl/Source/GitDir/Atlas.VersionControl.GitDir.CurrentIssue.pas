@@ -18,7 +18,7 @@
 ///   kommen nicht hinein.
 /// - Der MCP-Server liest die Datei für get_current_issue und gibt sie als Text
 ///   oder JSON aus (Mcp.Tools.IssueText). Das Format liegt deshalb hier im
-///   Platform-Package und nicht im Modul.</remarks>
+///   Framework-Package und nicht im Modul.</remarks>
 unit Atlas.VersionControl.GitDir.CurrentIssue;
 
 interface

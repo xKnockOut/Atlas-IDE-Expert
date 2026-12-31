@@ -135,6 +135,7 @@ type
 implementation
 
 uses
+  Atlas.Plugin.Projects.ContextJson,
   Atlas.Text.PathKeys,
   Atlas.Plugin.Lsp.TextChanges,
   System.SyncObjs;
@@ -463,7 +464,7 @@ begin
     if not FSentContexts.TryGetValue(TPathKeys.KeyOf(mContext.Project), mKnown) or (mKnown <> mContext.Key) then
     begin
       FSentContexts.AddOrSetValue(TPathKeys.KeyOf(mContext.Project), mContext.Key);
-      FClient.Notify('atlas/projectContext', mContext.ToJson);
+      FClient.Notify('atlas/projectContext', TAtlasProjectContextJson.ToJson(mContext));
       Result := Result + [mContext];
     end;
   end;

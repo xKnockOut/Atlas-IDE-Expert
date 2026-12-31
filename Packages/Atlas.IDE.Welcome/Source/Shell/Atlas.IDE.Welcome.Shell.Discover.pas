@@ -134,7 +134,7 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Base.Commands.Hosting.Usage,
   Atlas.IDE.Base.Commands.Hosting.ShortcutTips,
-  Atlas.IDE.Base.Platform.Results.Commands,
+  Atlas.ToolsApi.Results.Commands,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Welcome.Page.Hosting.Discover;
 

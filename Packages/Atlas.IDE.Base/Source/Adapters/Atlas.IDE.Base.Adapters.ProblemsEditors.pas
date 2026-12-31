@@ -54,7 +54,7 @@ uses
   Atlas.ToolsApi.Outline.Cache,
   Atlas.Plugin.Outline.HoldRoutine,
   Atlas.IDE.Base.Core.Problems.IdeErrors,
-  Atlas.IDE.Base.Platform.Problems.Controller;
+  Atlas.ToolsApi.Problems.Controller;
 
 { TAtlasIdeProblemsEditors }
 

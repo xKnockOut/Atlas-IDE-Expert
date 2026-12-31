@@ -102,7 +102,7 @@ implementation
 
 uses
   System.JSON,
-  Atlas.Common.Configuration.Contract,
+  Atlas.Text.Glob,
   Atlas.Text.Arrays,
   Atlas.Text.Json;
 
@@ -124,7 +124,7 @@ begin
   end;
   for mPattern in APatterns do
   begin
-    if MatchesGlob(mPattern, APath) then
+    if TTextGlob.Matches(mPattern, APath) then
     begin
       Exit(True);
     end;

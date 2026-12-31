@@ -33,9 +33,9 @@ uses
   Atlas.IDE.Base.Shell.Session.Editors,
   Atlas.IDE.Base.Shell.Adapters.BaseServices,
   Atlas.Plugin.Projects.Contract,
-  Atlas.IDE.Base.Platform.Problems.Controller,
-  Atlas.IDE.Base.Platform.Projects.Context,
-  Atlas.IDE.Base.Platform.MetricsSource,
+  Atlas.ToolsApi.Problems.Controller,
+  Atlas.ToolsApi.Projects.Context,
+  Atlas.ToolsApi.EditorLines.MetricsSource,
   Atlas.IDE.Base.Shell.Composition.HostAdapters;
 
 /// <summary>Probleme des Managers (#398) über TAtlasProblemsController; ihren Takt bremst die Hänger-Sicherung (#4009)

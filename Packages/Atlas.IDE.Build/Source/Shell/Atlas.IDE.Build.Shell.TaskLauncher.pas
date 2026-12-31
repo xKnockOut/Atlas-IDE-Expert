@@ -25,9 +25,9 @@ uses
   ToolsAPI,
   Atlas.IDE.Build.Tasks.Definitions,
   Atlas.IDE.Build.Tasks.Projects,
-  Atlas.IDE.Base.Platform.Diagnostics.Edition,
-  Atlas.IDE.Base.Platform.StartOptions,
-  Atlas.IDE.Base.Platform.Projects.Context;
+  Atlas.Vcl.Diagnostics.Edition,
+  Atlas.ToolsApi.Projects.StartOptions,
+  Atlas.ToolsApi.Projects.Context;
 
 function ProjectFilesOf(const AProject: string; out ASearchPath: TArray<string>): TArray<string>;
 var

@@ -1,7 +1,7 @@
-﻿/// <summary>Delphi-Installationen unter Linux: keine; der Server indiziert dann nur das Projekt (Platform-Feature
+﻿/// <summary>Delphi-Installationen unter Linux: keine; der Server indiziert dann nur das Projekt (Framework-Feature
 /// Projects, #1109).</summary>
 /// <remarks>
-/// Platform-Feature "Projects" für Linux (#1109): Gegenstück zu
+/// Framework-Feature "Projects" für Linux (#1109): Gegenstück zu
 /// Atlas.Windows.Projects.Adapters.DelphiInstallation. Unter Linux gibt es kein RAD
 /// Studio und keine Registry; Versions ist leer, Latest nil, und Create meldet
 /// wie unter Windows für eine fehlende Version EProjectError. Der Server

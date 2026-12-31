@@ -1,7 +1,7 @@
 ﻿/// <summary>Version der Bibliotheken der Stückliste über git (ISbomRepository).</summary>
 /// <remarks>
 /// Host-Adapter für die Version der Bibliotheken der Stückliste (#3614): ISbomRepository über git. Das
-/// Platform-Feature Sbom kennt nur den Contract; hier laufen die Aufrufe von git (über den gemeinsamen Zugang
+/// Framework-Feature Sbom kennt nur den Contract; hier laufen die Aufrufe von git (über den gemeinsamen Zugang
 /// TGitCalls, mit eigenem Zeitlimit). Erzeugt nur in Shell.* und in Tests.
 ///
 /// Eine Bibliothek zählt nur, wenn ihr Ordner selbst die Wurzel einer Arbeitskopie ist: Liegt sie als Ordner

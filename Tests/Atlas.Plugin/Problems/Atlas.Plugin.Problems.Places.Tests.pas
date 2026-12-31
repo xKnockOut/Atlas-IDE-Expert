@@ -39,6 +39,7 @@ implementation
 uses
   System.SysUtils,
   System.JSON,
+  Atlas.Plugin.Lsp.ProblemJson,
   Atlas.Plugin.Lsp.Contract,
   Atlas.Plugin.Problems.Contract,
   Atlas.Plugin.Problems.Findings,
@@ -62,7 +63,7 @@ var
 begin
   mJson := TJSONObject.ParseJSONValue(AText) as TJSONObject;
   try
-    Result := TAtlasProblem.FromJson(mJson);
+    Result := TAtlasProblemJson.Problem(mJson);
   finally
     mJson.Free;
   end;

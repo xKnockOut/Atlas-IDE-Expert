@@ -28,7 +28,7 @@ uses
   Atlas.IDE.Base.Foundation.MouseHistory,
   Atlas.ToolsApi.Debugger.Services,
   Atlas.IDE.Base.Core.MouseHistory,
-  Atlas.IDE.Base.Platform.Files.DirtyExport,
+  Atlas.ToolsApi.Files.DirtyExport,
   Atlas.IDE.Tracker.Issues.Contract.CommentRules,
   Atlas.IDE.Tracker.Issues.CommentEditor,
   Atlas.IDE.Tracker.Issues.Hosting.BoardWindow,

@@ -64,6 +64,7 @@ implementation
 uses
   System.SysUtils,
   System.Generics.Collections,
+  Atlas.Text.Glob,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Severity.Contract;
@@ -98,7 +99,7 @@ var
 begin
   for mPath in AChanged do
   begin
-    if MatchesGlob(APattern, mPath) then
+    if TTextGlob.Matches(APattern, mPath) then
     begin
       Exit(True);
     end;
@@ -145,7 +146,7 @@ begin
     end;
     for mPath in AChanged do
     begin
-      if MatchesGlob(mRule.When, mPath) then
+      if TTextGlob.Matches(mRule.When, mPath) then
       begin
         mMiss.Path := mPath;
         Result := Result + [mMiss];

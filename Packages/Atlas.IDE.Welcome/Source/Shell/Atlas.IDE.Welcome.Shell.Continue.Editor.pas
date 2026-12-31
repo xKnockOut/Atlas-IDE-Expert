@@ -48,7 +48,7 @@ uses
   Atlas.Plugin.Files.TextFile,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Tabs,
-  Atlas.IDE.Base.Platform.Results.Commands,
+  Atlas.ToolsApi.Results.Commands,
   Atlas.IDE.Base.Core.Projects.Summaries;
 
 type

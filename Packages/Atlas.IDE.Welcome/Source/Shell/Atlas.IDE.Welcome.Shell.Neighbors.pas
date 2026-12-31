@@ -83,7 +83,7 @@ implementation
 uses
   Atlas.Plugin.GenerateMenu.FileTemplates,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Base.Platform.Generate.NewFile,
+  Atlas.ToolsApi.Generate.NewFile,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Welcome.Page.QuickActions,

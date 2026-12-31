@@ -31,7 +31,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Build.GateBranches,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Base.Platform.StartOptions,
+  Atlas.ToolsApi.Projects.StartOptions,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.Gate,
   Atlas.IDE.BuildPipeline.Pipeline.Plan,
   Atlas.IDE.BuildPipeline.Pipeline.CoChange,

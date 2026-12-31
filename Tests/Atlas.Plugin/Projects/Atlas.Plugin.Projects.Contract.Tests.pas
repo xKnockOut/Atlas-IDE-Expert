@@ -5,7 +5,8 @@
 interface
 
 uses
-  DUnitX.TestFramework;
+  DUnitX.TestFramework,
+  Atlas.Plugin.Projects.Contract;
 
 type
   [TestFixture]
@@ -18,22 +19,20 @@ type
     [Test]
     procedure KeyChangesWithEveryField;
     [Test]
-    procedure WritesJson;
-    [Test]
     procedure InheritsReferencedParentValues;
     [Test]
     procedure DescribesForTheLog;
   end;
 
+/// <summary>Kontext eines Projekts mit einem Wert je Feld, auch für die Tests des JSON-Texts.</summary>
+function SampleProjectContext: TAtlasProjectContext;
+
 implementation
 
 uses
-  System.Generics.Collections,
-  System.SysUtils,
-  System.JSON,
-  Atlas.Plugin.Projects.Contract;
+  System.SysUtils;
 
-function Sample: TAtlasProjectContext;
+function SampleProjectContext: TAtlasProjectContext;
 begin
   Result := Default(TAtlasProjectContext);
   Result.Project := 'C:\P\A.dproj';
@@ -66,95 +65,40 @@ procedure TAtlasProjectContextTests.KeyChangesWithEveryField;
 var
   mBase, mChanged: TAtlasProjectContext;
 begin
-  mBase := Sample;
-  mChanged := Sample;
+  mBase := SampleProjectContext;
+  mChanged := SampleProjectContext;
   Assert.AreEqual(mBase.Key, mChanged.Key);
   mChanged.Configuration := 'Release';
   Assert.AreNotEqual(mBase.Key, mChanged.Key);
-  mChanged := Sample;
+  mChanged := SampleProjectContext;
   mChanged.Platform := 'Win64';
   Assert.AreNotEqual(mBase.Key, mChanged.Key);
-  mChanged := Sample;
+  mChanged := SampleProjectContext;
   mChanged.Defines := ['DEBUG', 'TRACE'];
   Assert.AreNotEqual(mBase.Key, mChanged.Key);
-  mChanged := Sample;
+  mChanged := SampleProjectContext;
   mChanged.SearchPaths := nil;
   Assert.AreNotEqual(mBase.Key, mChanged.Key);
-  mChanged := Sample;
+  mChanged := SampleProjectContext;
   mChanged.LibraryPaths := ['$(BDSLIB)\$(Platform)\release'];
   Assert.AreNotEqual(mBase.Key, mChanged.Key);
   // Präfix-Vorgabe der Projektdatei (#452), auch eine leere.
-  mChanged := Sample;
+  mChanged := SampleProjectContext;
   mChanged.HasNaming[TAtlasProjectNamingKind.Field] := True;
   Assert.AreNotEqual(mBase.Key, mChanged.Key);
   mBase := mChanged;
   mChanged.Naming[TAtlasProjectNamingKind.Field] := 'F';
   Assert.AreNotEqual(mBase.Key, mChanged.Key);
   // Wechsel des aktiven Projekts (#46).
-  mChanged := Sample;
+  mChanged := SampleProjectContext;
   mChanged.Active := True;
-  Assert.AreNotEqual(Sample.Key, mChanged.Key);
+  Assert.AreNotEqual(SampleProjectContext.Key, mChanged.Key);
   // Eigene Formatroutine der Projektdatei (#451).
-  mChanged := Sample;
+  mChanged := SampleProjectContext;
   SetLength(mChanged.FormatFunctions, 1);
   mChanged.FormatFunctions[0].Name := 'Log';
   mChanged.FormatFunctions[0].FormatIndex := 0;
-  Assert.AreNotEqual(Sample.Key, mChanged.Key);
-end;
-
-procedure TAtlasProjectContextTests.WritesJson;
-var
-  mJson: TJSONObject;
-  mContext: TAtlasProjectContext;
-begin
-  mJson := Sample.ToJson;
-  try
-    Assert.AreEqual('C:\P\A.dproj', mJson.GetValue<string>('project'));
-    Assert.AreEqual('Win32', mJson.GetValue<string>('platform'));
-    Assert.AreEqual('23.0', mJson.GetValue<string>('bdsVersion'));
-    Assert.AreEqual('["DEBUG"]', mJson.GetValue<TJSONArray>('defines').ToJSON);
-    Assert.AreEqual('["System","Vcl"]', mJson.GetValue<TJSONArray>('namespaces').ToJSON);
-    // Ohne Bibliothekspfade nimmt der Server die der Installation.
-    Assert.IsNull(mJson.FindValue('libraryPaths'));
-    Assert.IsNull(mJson.FindValue('naming'));
-    Assert.AreEqual('false', mJson.GetValue('active').ToJSON);
-  finally
-    mJson.Free;
-  end;
-  // Präfix-Vorgaben der Projektdatei (#452): nur die gesetzten, auch leer.
-  mContext := Sample;
-  mContext.HasNaming[TAtlasProjectNamingKind.Field] := True;
-  mContext.Naming[TAtlasProjectNamingKind.Field] := 'F';
-  mContext.HasNaming[TAtlasProjectNamingKind.Local] := True;
-  // Konstanten für naming-prefix (#1111).
-  mContext.HasNaming[TAtlasProjectNamingKind.Constant] := True;
-  mContext.Naming[TAtlasProjectNamingKind.Constant] := 'c';
-  mJson := mContext.ToJson;
-  try
-    Assert.AreEqual('{"field":"F","local":"","constant":"c"}', mJson.GetValue<TJSONObject>('naming').ToJSON);
-  finally
-    mJson.Free;
-  end;
-  mContext := Sample;
-  mContext.Active := True;
-  mJson := mContext.ToJson;
-  try
-    Assert.AreEqual('true', mJson.GetValue('active').ToJSON);
-    Assert.IsNull(mJson.FindValue('formatFunctions'));
-  finally
-    mJson.Free;
-  end;
-  // Formatroutinen der Projektdatei (#451).
-  mContext := Sample;
-  SetLength(mContext.FormatFunctions, 1);
-  mContext.FormatFunctions[0].Name := 'Log';
-  mContext.FormatFunctions[0].FormatIndex := 1;
-  mJson := mContext.ToJson;
-  try
-    Assert.AreEqual('[{"name":"Log","formatIndex":1}]', mJson.GetValue<TJSONArray>('formatFunctions').ToJSON);
-  finally
-    mJson.Free;
-  end;
+  Assert.AreNotEqual(SampleProjectContext.Key, mChanged.Key);
 end;
 
 procedure TAtlasProjectContextTests.InheritsReferencedParentValues;
@@ -173,12 +117,12 @@ procedure TAtlasProjectContextTests.DescribesForTheLog;
 var
   mContext: TAtlasProjectContext;
 begin
-  mContext := Sample;
+  mContext := SampleProjectContext;
   mContext.Source := TAtlasProjectContext.cSourceConfiguration;
   Assert.AreEqual('A.dproj Debug/Win32 (Konfiguration, BDS 23.0): Defines DEBUG; 1 Suchpfade, 2 Namespaces, ' +
     '0 Bibliothekspfade', mContext.Describe);
   // Die Herkunft gehört nur ins Protokoll: Der Server bekommt deshalb nichts Neues.
-  Assert.AreEqual(Sample.Key, mContext.Key);
+  Assert.AreEqual(SampleProjectContext.Key, mContext.Key);
   mContext.Active := True;
   Assert.IsTrue(mContext.Describe.EndsWith(', aktiv'), mContext.Describe);
 end;

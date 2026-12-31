@@ -39,7 +39,7 @@ uses
   Atlas.Plugin.Lsp.Contract.WorkspaceEdits,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Base.Core.Settings,
-  Atlas.IDE.Base.Platform.FormDesigner,
+  Atlas.ToolsApi.Forms.FormDesigner,
   Atlas.IDE.VersionControl.LocalHistory.Hosting.Flow,
   Atlas.IDE.VersionControl.LocalHistory.Hosting.Services,
   Atlas.IDE.VersionControl.LocalHistory.Providers.Plan,

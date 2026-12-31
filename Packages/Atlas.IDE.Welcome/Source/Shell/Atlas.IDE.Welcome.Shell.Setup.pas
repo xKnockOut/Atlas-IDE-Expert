@@ -28,7 +28,7 @@
 ///   ("setup.dismissed") und gilt dauerhaft; der Befehl „Projekt für Atlas
 ///   einrichten“ (Atlas.ProjectSetup) hebt es auf.
 /// - „Neu mit Atlas“: die Komposition reicht das Erzeugen-Menü mit den
-///   Dateivorlagen herein (Atlas.IDE.Base.Platform.Generate.NewFile).
+///   Dateivorlagen herein (Atlas.ToolsApi.Generate.NewFile).
 /// - welcomePage.projectSetup aus: kein Bereich, kein Befehl; mit
 ///   welcomePage.newFromTemplate aus fehlen nur die Knöpfe „Neu mit Atlas“.
 /// Jeder Schritt läuft nur auf Klick. Meldungen mit Pfaden nur in die
@@ -160,7 +160,7 @@ uses
   Atlas.IDE.Welcome.Page.Hosting.Frame,
   Atlas.IDE.Welcome.Page.Hosting.SetupPreview,
   Atlas.Plugin.Diagnostics.Strings,
-  Atlas.IDE.Base.Platform.Diagnostics.Edition,
+  Atlas.Vcl.Diagnostics.Edition,
   Atlas.IDE.Welcome.Shell.Search,
   Atlas.IDE.Base.Core.Projects.Summaries,
   Atlas.IDE.Base.Core.Host,

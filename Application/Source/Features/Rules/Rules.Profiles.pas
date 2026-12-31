@@ -58,6 +58,7 @@ implementation
 
 uses
   System.Generics.Collections,
+  Atlas.Text.Glob,
   Atlas.Common.Pascal.UsesClauses,
   Rules.Catalog,
   Rules.Catalog.Data,
@@ -149,7 +150,7 @@ begin
     begin
       for mPattern in mItem.Files do
       begin
-        if MatchesGlob(mPattern, ARelativePath) then
+        if TTextGlob.Matches(mPattern, ARelativePath) then
         begin
           ApplyRules(mItem.Rules, ADescriptor.Id, Result, AEnabled, True);
           Break;

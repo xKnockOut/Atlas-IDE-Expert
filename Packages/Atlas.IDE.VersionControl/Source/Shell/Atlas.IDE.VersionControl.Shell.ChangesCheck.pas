@@ -48,7 +48,7 @@ uses
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Base.Foundation.Results,
-  Atlas.IDE.Base.Platform.Files.DirtyExport,
+  Atlas.ToolsApi.Files.DirtyExport,
   Atlas.IDE.VersionControl.ChangesCheck.Contract,
   Atlas.IDE.VersionControl.ChangesCheck.Protocol,
   Atlas.IDE.VersionControl.ChangesCheck.Providers.Plan,

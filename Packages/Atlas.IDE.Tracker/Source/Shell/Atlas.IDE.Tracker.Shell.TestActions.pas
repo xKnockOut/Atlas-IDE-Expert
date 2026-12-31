@@ -88,8 +88,8 @@ uses
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Foundation.Tests,
-  Atlas.IDE.Base.Platform.TeamFile,
-  Atlas.IDE.Base.Platform.Results.Commands,
+  Atlas.ToolsApi.Projects.TeamFile,
+  Atlas.ToolsApi.Results.Commands,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Tracker.Issues.Hosting.Texts;
 

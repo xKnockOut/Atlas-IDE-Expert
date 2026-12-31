@@ -38,7 +38,7 @@ uses
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Base.Core.Modules.Registry,
-  Atlas.IDE.Base.Platform.Files.DirtyExport,
+  Atlas.ToolsApi.Files.DirtyExport,
   Atlas.ToolsApi.Editor.TabOrder,
   Atlas.ToolsApi.Editor.Tabs,
   Atlas.IDE.Build.Shell.Settings,

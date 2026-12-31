@@ -46,7 +46,7 @@ uses
   System.Generics.Collections, // Inline-Funktionen von TJSONObject (H2443)
   System.JSON,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Base.Platform.ExitPoints,
+  Atlas.ToolsApi.Editor.ExitPoints,
   Atlas.IDE.Search.UnitSearch.Hosting.Actions,
   Atlas.IDE.Search.Find.Hosting.Services,
   Atlas.IDE.Search.Shell.Services,

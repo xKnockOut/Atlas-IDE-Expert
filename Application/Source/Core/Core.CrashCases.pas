@@ -162,7 +162,7 @@ uses
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Diagnostics.StackGuard,
   Core.Bootstrap,
-  Platform.Server,
+  Framework.Server,
   Atlas.Text.LogMarks,
   Atlas.Common.Localization.Texts,
   Atlas.Text.Json;
