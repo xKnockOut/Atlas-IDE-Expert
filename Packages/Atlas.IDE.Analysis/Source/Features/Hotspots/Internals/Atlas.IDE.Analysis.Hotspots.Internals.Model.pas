@@ -337,16 +337,33 @@ begin
   ALine := -1;
   AColumn := -1;
   mIndex := 1;
-  while (mIndex <= High(ATokens)) and (ATokens[mIndex].IsWord or (ATokens[mIndex].Text = '.')) do
+  while (mIndex <= High(ATokens)) and ATokens[mIndex].IsWord do
   begin
-    if ATokens[mIndex].IsWord then
+    ALine := ATokens[mIndex].StartPos.Line;
+    AColumn := ATokens[mIndex].StartPos.Character;
+    // Ein Wort ohne Punkt davor ist eine Direktive (platform, deprecated).
+    if (mIndex = High(ATokens)) or (ATokens[mIndex + 1].Text <> '.') then
     begin
-      ALine := ATokens[mIndex].StartPos.Line;
-      AColumn := ATokens[mIndex].StartPos.Character;
+      Break;
     end;
-    Inc(mIndex);
+    Inc(mIndex, 2);
   end;
   Result := ALine >= 0;
+end;
+
+/// <summary>True, wenn in ALine ein Wort steht, mit dem der Kopf einer Datei beginnt, auch hinter Kommentar.</summary>
+function MayHoldHead(const ALine: string): Boolean;
+var
+  mWord: string;
+begin
+  for mWord in ALine.ToLower.Split([' ', #9, '}', ')']) do
+  begin
+    if IsHeadWord(mWord) then
+    begin
+      Exit(True);
+    end;
+  end;
+  Result := False;
 end;
 
 /// <summary>Lage des Unit-Namens in ALines; False ohne Kopf.</summary>
@@ -354,15 +371,13 @@ function UnitNamePlace(const ALines: TArray<string>; out ALine, AColumn: Integer
 var
   mIndex: Integer;
   mTokens: TArray<TAtlasCodeToken>;
-  mWords: TArray<string>;
 begin
   ALine := -1;
   AColumn := -1;
   Result := False;
   for mIndex := 0 to High(ALines) do
   begin
-    mWords := Trim(ALines[mIndex]).ToLower.Split([' ', #9]);
-    if (Length(mWords) = 0) or not IsHeadWord(mWords[0]) then
+    if not MayHoldHead(ALines[mIndex]) then
     begin
       Continue;
     end;

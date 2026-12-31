@@ -474,14 +474,6 @@ var
 begin
   ADialog.Catalog := FCatalog;
   ADialog.ServerChecks := FCatalog <> nil;
-  if FRuleId <> '' then
-  begin
-    ADialog.SelectRule(FRuleId);
-  end;
-  if FFieldPath <> '' then
-  begin
-    ADialog.SelectField(FFieldPath);
-  end;
   if FGlobal then
   begin
     Exit;
@@ -517,6 +509,15 @@ begin
       begin
         FOpenFile := True;
       end;
+    // Zuletzt: Auswahllisten und Projekthinweis bauen die Seite neu, dabei ginge die gewählte Regel verloren.
+    if FRuleId <> '' then
+    begin
+      mDialog.SelectRule(FRuleId);
+    end;
+    if FFieldPath <> '' then
+    begin
+      mDialog.SelectField(FFieldPath);
+    end;
     Result := mDialog.ShowModal = mrOk;
   finally
     mDialog.Free;

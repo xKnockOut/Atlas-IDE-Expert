@@ -1,16 +1,17 @@
 ### Behoben
 - Code Insight: Beim Beenden einer Sitzung konnte „keine Arbeit mehr“ gemeldet werden, während gerade eine Anfrage begann; Zähler und Meldung stehen jetzt unter einer Sperre (#4560).
 - KI-Assistenten: Beim Entladen des Moduls bricht eine laufende Schattentext-Anfrage ab, bevor sich das Modul abmeldet.
-- Architekturkarte: Einstellungen, die sich bei verstecktem Fenster ändern, gelten beim nächsten Zeigen; große Antworten liest Atlas im Hintergrund (#4577).
-- Hotspots: „Auswirkungen anzeigen“ wirkt auch auf der Ebene Units, und ein geänderter Zeitraum gilt beim nächsten Zeigen (#4577).
+- Architekturkarte: Einstellungen, die sich bei verstecktem Fenster ändern, gelten beim nächsten Aufruf des Fensters; große Antworten liest Atlas im Hintergrund (#4577).
+- Hotspots: „Auswirkungen anzeigen“ wirkt auch auf der Ebene Units, und ein geänderter Zeitraum gilt beim nächsten Aufruf des Fensters (#4577).
 - Code-Vorschau: Ein Klick in eine verschobene Fundstellenliste wählt den Eintrag unter der Maus (#4579).
 - Aktivitätsleiste: Geänderte Einstellungen wirken sofort auf die Einträge (#4582).
 - Einstellungen: „Einstellungen dazu …“ bleibt auf der Seite des Moduls, statt nach kurzer Zeit zu „Atlas“ zu springen; ein Treffer hinter dem Filter wird sichtbar (#4582).
 - Einstellungen: Die erste Seite der Projekteinstellungen zeigt ihre Auswahllisten, Schnellschalter klappen auch in englischer Oberfläche ein, und Import und „Alles zurücksetzen“ melden, wenn `settings.json` nicht zu schreiben ist (#4583).
+- Projekteinstellungen: „Regel einstellen…“ öffnet den Dialog wieder mit der gewählten Regel (#4583).
 - Assistent für Rollen-Units: Die erlaubten Importe stimmen mit der Regel `architecture-role-import` überein (#4587).
 - Regel aus Beispiel: Eigener Hinweis für verbotene Units; ein Muster mit `!` wird abgelehnt (#4587).
 - Unit aufteilen: „Neue Gruppe“ ist gesperrt, solange die Zuordnung neu gerechnet wird (#4590).
 - Schnellöffnen: Bei FMX-Formularen steht die `.fmx`-Datei in der Liste statt einer `.dfm`, die es nicht gibt (#4592).
 - Suche: F3 auf einem markierten Namen findet nach einer Wertsuche wieder Text; Lesezeichen aus einer Wertsuche gelten nicht mehr ungeprüft als erledigt (#4592).
-- Unit-Suche, Befehlspalette und Komponentensuche: Strg+Rücktaste hängt kein unsichtbares Zeichen mehr an (#4592).
+- Unit-Suche, Befehlspalette, Komponentensuche und Formulartexte: Strg+Rücktaste schreibt kein unsichtbares Zeichen mehr (#4592).
 - Selbsttest: Beim erneuten Öffnen des Fensters bleiben die Ergebnisse stehen (#4593).

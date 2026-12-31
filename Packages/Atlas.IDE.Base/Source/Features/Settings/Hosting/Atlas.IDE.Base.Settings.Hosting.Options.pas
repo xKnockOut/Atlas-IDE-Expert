@@ -678,6 +678,7 @@ begin
   begin
     Exit;
   end;
+  mCaption := NodeOfSetting(AKey).GetCaption;
   PendingReveal := AKey;
   if Selector = nil then
   begin
@@ -687,7 +688,6 @@ begin
         Result := PendingReveal <> '';
       end);
   end;
-  mCaption := NodeOfSetting(AKey).GetCaption;
   try
     // Offizieller Weg: Dialog gleich auf der Seite „Atlas“ unter „Fremdhersteller“ (leere Area). Die Seite zeigt
     // beim Anlegen PendingReveal. Der Baum von Delphi 13 ist kein TTreeView mehr; die Suche darin fand nichts.

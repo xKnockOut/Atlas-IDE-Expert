@@ -483,7 +483,7 @@ end;
 
 procedure TAtlasActivityBars.ApplySettings;
 begin
-  // Beschriftung und Verfügbarkeit der Einträge hängen an den Einstellungen (Sprache, Module, Funktionen).
+  // Welche Einträge verfügbar sind, hängt an den Einstellungen (Module, Funktionen).
   FDirty := True;
   FTimer.Enabled := Wanted;
   if Wanted then

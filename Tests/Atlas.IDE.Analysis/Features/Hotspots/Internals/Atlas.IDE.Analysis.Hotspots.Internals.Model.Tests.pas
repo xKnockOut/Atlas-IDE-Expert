@@ -291,6 +291,9 @@ begin
   Assert.IsFalse(TAtlasHotspotCommands.SymbolPlace(['begin', 'end.'], 0, '', mLine, mColumn), 'ohne Kopf');
   Assert.IsFalse(TAtlasHotspotCommands.SymbolPlace(['uses X;', 'unit Spaet;'], 0, '', mLine, mColumn),
     'nur das erste Wort zählt');
+  Assert.IsTrue(TAtlasHotspotCommands.SymbolPlace(['{ Kopf } unit Atlas.Kern platform;'], 0, '', mLine, mColumn),
+    'Kommentar davor');
+  Assert.AreEqual('0:20', Format('%d:%d', [mLine, mColumn]), 'Name, nicht die Direktive');
 end;
 
 procedure TAtlasHotspotModelTests.FindsNameColumn;

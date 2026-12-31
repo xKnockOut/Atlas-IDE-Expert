@@ -512,6 +512,8 @@ begin
   if not FRun(cAtlasArchitectureCommand, mArguments, cTimeoutMs, AnswerHandler(mRequest)) then
   begin
     FPending := False;
+    // Nichts gerechnet: beim nächsten Zeigen noch einmal versuchen.
+    FStale := True;
     mFrame.SetMessage(TAtlasArchitectureStrings.Text(TAtlasArchitectureTextId.ArchitectureNoServer), True);
   end;
 end;

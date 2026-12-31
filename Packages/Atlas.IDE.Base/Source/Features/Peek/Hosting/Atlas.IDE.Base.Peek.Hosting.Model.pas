@@ -124,6 +124,7 @@ type
     FEntries: TArray<TAtlasPeekEntry>;
     FSelected: Integer;
     FTop: Integer;
+    FTopEntry: Integer;
     FPageRows: Integer;
     /// <summary>Setzt die Zahl der Zeilen einer Seite, mindestens 1, und begrenzt die erste Zeile neu.</summary>
     procedure SetPageRows(AValue: Integer);
@@ -158,8 +159,8 @@ type
     property Title: string read FTitle;
     /// <summary>Index der gewählten Fundstelle.</summary>
     property Selected: Integer read FSelected;
-    /// <summary>Oberster gezeigter Eintrag der Liste, wenn AFitting ganze Einträge hineinpassen: Die Auswahl bleibt
-    /// sichtbar, unten, sobald sie nicht mehr hineinpasst.</summary>
+    /// <summary>Oberster gezeigter Eintrag der Liste, wenn AFitting ganze Einträge hineinpassen. Die Liste bleibt
+    /// stehen und rückt nur so weit, bis die Auswahl ganz zu sehen ist.</summary>
     function TopEntry(AFitting: Integer): Integer;
     /// <summary>Erste gezeigte Zeile des Codes.</summary>
     property Top: Integer read FTop write SetTop;
@@ -1034,7 +1035,11 @@ end;
 
 function TAtlasPeekView.TopEntry(AFitting: Integer): Integer;
 begin
-  Result := Max(0, FSelected - Max(1, AFitting) + 1);
+  AFitting := Max(1, AFitting);
+  FTopEntry := EnsureRange(FTopEntry, Max(0, FSelected - AFitting + 1), FSelected);
+  // Ein höheres Fenster zeigt unten keinen leeren Platz, solange oben Einträge fehlen.
+  FTopEntry := Min(FTopEntry, Max(0, Count - AFitting));
+  Result := FTopEntry;
 end;
 
 function TAtlasPeekView.Current: TAtlasPeekEntry;

@@ -472,6 +472,12 @@ begin
     Assert.AreEqual(0, mView.TopEntry(3), 'letzter passender Eintrag');
     mView.Select(4);
     Assert.AreEqual(2, mView.TopEntry(3), 'Auswahl steht unten');
+    mView.Select(3);
+    Assert.AreEqual(2, mView.TopEntry(3), 'schon sichtbar: Liste bleibt stehen');
+    mView.Select(1);
+    Assert.AreEqual(1, mView.TopEntry(3), 'Auswahl steht oben');
+    Assert.AreEqual(0, mView.TopEntry(6), 'alles passt');
+    mView.Select(4);
     Assert.AreEqual(4, mView.TopEntry(0), 'Fenster niedriger als ein Eintrag');
   finally
     mView.Free;

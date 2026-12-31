@@ -70,7 +70,8 @@ uses
   Atlas.Plugin.Lsp.Client,
   Atlas.Plugin.Status.Lines,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Diagnostics.MainThread;
+  Atlas.Plugin.Diagnostics.MainThread,
+  Atlas.IDE.Base.Core.Session.WorkSignal;
 
 /// <summary>Antwort als JSON-Text; '' ohne Antwort. Gibt AAnswer frei.</summary>
 function TakeJson(AAnswer: TJSONValue): string;

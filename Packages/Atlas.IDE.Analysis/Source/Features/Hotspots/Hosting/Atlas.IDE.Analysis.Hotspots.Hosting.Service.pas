@@ -266,6 +266,8 @@ begin
     cTimeoutMs, AnswerHandler(mRequest)) then
   begin
     FPending := False;
+    // Nichts gerechnet: beim nächsten Zeigen noch einmal versuchen.
+    FMonths := -1;
     mFrame.SetMessage(TAtlasHotspotsStrings.Text(TAtlasHotspotsTextId.HotspotsNoServer), True);
   end;
 end;
