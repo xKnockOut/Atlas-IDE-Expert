@@ -3,7 +3,7 @@
 /// <remarks>workspace/applyEdit in die Puffer (#397), window/showMessage ins Meldungsfenster (#121), Einträge der
 /// Benachrichtigungszentrale zu Neustart (#393, #601), Absturzfall und übersprungenen Anfragen (#1355) sowie diese
 /// Anfragen als Warnungen im Prüffenster.</remarks>
-unit Atlas.IDE.Base.Shell.Session.Handlers;
+unit Atlas.IDE.Base.Core.Session.Handlers;
 
 interface
 
@@ -279,6 +279,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.IDE.Base.Shell.Session.Handlers', cTexts);
+  TAtlasTextLanguage.AddTable('Atlas.IDE.Base.Core.Session.Handlers', cTexts);
 
 end.

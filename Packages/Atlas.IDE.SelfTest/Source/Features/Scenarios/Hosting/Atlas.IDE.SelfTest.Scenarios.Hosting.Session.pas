@@ -5,7 +5,7 @@
 /// hält das Fenster auf dem Stand, schreibt den Bericht und springt zur Stelle eines Szenarios. Das Fenster
 /// (IAtlasSelfTestView) kommt und geht mit dem Andockfenster, die Ergebnisse bleiben. Der Zeitgeber gehört der Umgebung
 /// (IAtlasSelfTestEnvironment.SetTicking) und ruft Tick auf, solange ein Lauf besteht. Ohne VCL.</remarks>
-unit Atlas.IDE.SelfTest.Shell.Session;
+unit Atlas.IDE.SelfTest.Scenarios.Hosting.Session;
 
 interface
 
@@ -14,8 +14,8 @@ uses
   Atlas.Text.SelfTestFile,
   Atlas.IDE.SelfTest.Scenarios.Contract,
   Atlas.IDE.SelfTest.Scenarios.Hosting.View,
-  Atlas.IDE.SelfTest.Shell.Run,
-  Atlas.IDE.SelfTest.Shell.Sets;
+  Atlas.IDE.SelfTest.Scenarios.Hosting.Run,
+  Atlas.IDE.SelfTest.Scenarios.Hosting.Sets;
 
 type
   TAtlasSelfTestSession = class
@@ -105,7 +105,7 @@ uses
   Atlas.IDE.SelfTest.Scenarios.Hosting.Details,
   Atlas.IDE.SelfTest.Scenarios.Hosting.Texts,
   Atlas.IDE.SelfTest.Scenarios.Hosting.Tree,
-  Atlas.IDE.SelfTest.Shell.Report;
+  Atlas.IDE.SelfTest.Scenarios.Hosting.Report;
 
 type
   TId = TAtlasSelfTestHostingTextId;

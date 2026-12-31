@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.SelfTest.Shell.Session.Tests;
+﻿unit Atlas.IDE.SelfTest.Scenarios.Hosting.Session.Tests;
 
 // Tests für die Sitzung des Selbsttests (#3638) mit einer Attrappe der IDE, der Umgebung und des Fensters: Sätze
 // lesen und zeigen, Lauf über alle, fehlgeschlagene und gewählte Szenarien, Anhalten, Bericht speichern, zur Stelle
@@ -67,7 +67,7 @@ uses
   Atlas.IDE.SelfTest.Scenarios.TestHost,
   Atlas.IDE.SelfTest.Shell.TestEnvironment,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.SelfTest.Shell.Session;
+  Atlas.IDE.SelfTest.Scenarios.Hosting.Session;
 
 const
   cPass = '{"id":"a.one","title":"One","area":"Hover","file":"Main.pas",' +

@@ -6,7 +6,7 @@
 /// #879) und mit der Sitzung verdrahtet, sobald es einen Frame bekommt. Die Szenarien liest die Sitzung beim Zeigen des
 /// Fensters neu (ein offenes Fenster bleibt unberührt, die Ergebnisse bleiben, auch wenn das Fenster geschlossen wird).
 /// Nennt die Umgebung der IDE einen Satz (ATLAS_SELFTEST), spielt der Dienst ihn ohne Bedienung ab
-/// (Atlas.IDE.SelfTest.Shell.AutoRun) und beendet die IDE danach. Beim Stoppen verschwindet alles in umgekehrter
+/// (Atlas.IDE.SelfTest.Scenarios.Hosting.AutoRun) und beendet die IDE danach. Beim Stoppen verschwindet alles in umgekehrter
 /// Reihenfolge: danach erreicht nichts mehr das Modul (Regel 3).</remarks>
 unit Atlas.IDE.SelfTest.Shell.Service;
 
@@ -14,7 +14,7 @@ interface
 
 uses
   Atlas.IDE.Base.Foundation.Modules,
-  Atlas.IDE.SelfTest.Shell.Session;
+  Atlas.IDE.SelfTest.Scenarios.Hosting.Session;
 
 type
   TAtlasSelfTestService = class
@@ -52,7 +52,7 @@ uses
   Atlas.IDE.SelfTest.Scenarios.Hosting.Frame,
   Atlas.IDE.SelfTest.Scenarios.Hosting.Window,
   Atlas.IDE.SelfTest.Scenarios.Providers.Service,
-  Atlas.IDE.SelfTest.Shell.AutoRun,
+  Atlas.IDE.SelfTest.Scenarios.Hosting.AutoRun,
   Atlas.IDE.SelfTest.Shell.Disruption,
   Atlas.IDE.SelfTest.Adapters.Environment,
   Atlas.IDE.SelfTest.Adapters.IdeHost,

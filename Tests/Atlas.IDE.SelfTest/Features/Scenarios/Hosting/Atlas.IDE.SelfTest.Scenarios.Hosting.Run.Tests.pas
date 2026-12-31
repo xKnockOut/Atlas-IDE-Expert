@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.SelfTest.Shell.Run.Tests;
+﻿unit Atlas.IDE.SelfTest.Scenarios.Hosting.Run.Tests;
 
 // Tests für einen Lauf des Selbsttests (#3638): Zuordnung der Szenarien eines Laufs zu den Plätzen im Satz,
 // Rücksetzen, Ergebnisse an ihre Plätze, Stelle und Meldungen.
@@ -43,7 +43,7 @@ uses
   System.SysUtils,
   Atlas.IDE.SelfTest.Scenarios.Contract,
   Atlas.IDE.SelfTest.Scenarios.TestHost,
-  Atlas.IDE.SelfTest.Shell.Run;
+  Atlas.IDE.SelfTest.Scenarios.Hosting.Run;
 
 const
   cStepMs = 50;

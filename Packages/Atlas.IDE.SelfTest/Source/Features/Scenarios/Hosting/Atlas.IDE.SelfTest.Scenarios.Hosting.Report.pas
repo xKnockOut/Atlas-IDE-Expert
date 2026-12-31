@@ -3,7 +3,7 @@
 /// <remarks>
 /// Bericht eines Selbsttests (#3638): macht aus Satz und Ergebnissen die Datei, die „Bericht speichern“ und der Lauf
 /// ohne Hand schreiben und das MCP-Werkzeug get_last_selftest liest (Atlas.Text.SelfTestFile). Ohne VCL.</remarks>
-unit Atlas.IDE.SelfTest.Shell.Report;
+unit Atlas.IDE.SelfTest.Scenarios.Hosting.Report;
 
 interface
 

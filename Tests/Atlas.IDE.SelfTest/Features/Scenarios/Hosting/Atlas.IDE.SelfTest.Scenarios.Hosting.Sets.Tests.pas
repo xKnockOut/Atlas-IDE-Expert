@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.SelfTest.Shell.Sets.Tests;
+﻿unit Atlas.IDE.SelfTest.Scenarios.Hosting.Sets.Tests;
 
 // Tests für die Szenariensätze des Selbsttests (#3638): Lesen aus dem Ordner, Wahl behalten, Wählen, Suchen nach
 // Kennung und die Beschriftungen für die Auswahl.
@@ -50,7 +50,7 @@ uses
   Atlas.Tests.TempFolder,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.SelfTest.Scenarios.TestHost,
-  Atlas.IDE.SelfTest.Shell.Sets;
+  Atlas.IDE.SelfTest.Scenarios.Hosting.Sets;
 
 var
   GSavedLanguage: TAtlasLanguage;

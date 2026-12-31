@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.SelfTest.Shell.AutoRun.Tests;
+﻿unit Atlas.IDE.SelfTest.Scenarios.Hosting.AutoRun.Tests;
 
 // Tests für den Lauf ohne Bedienung des Selbsttests (#3638): Einstellungen aus der Umgebung der IDE, Warten auf IDE und
 // Wartezeit, ganzer Lauf mit Bericht und Beenden der IDE, fehlender Satz, Zeitgrenze (im Lauf und vor dem Start),
@@ -65,8 +65,8 @@ uses
   Atlas.IDE.SelfTest.Scenarios.Contract,
   Atlas.IDE.SelfTest.Scenarios.TestHost,
   Atlas.IDE.SelfTest.Shell.TestEnvironment,
-  Atlas.IDE.SelfTest.Shell.Session,
-  Atlas.IDE.SelfTest.Shell.AutoRun;
+  Atlas.IDE.SelfTest.Scenarios.Hosting.Session,
+  Atlas.IDE.SelfTest.Scenarios.Hosting.AutoRun;
 
 const
   cPass = '{"id":"a.one","title":"One","area":"Hover","file":"Main.pas",' +

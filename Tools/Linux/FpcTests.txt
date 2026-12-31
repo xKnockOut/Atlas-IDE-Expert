@@ -3043,6 +3043,7 @@ Atlas.IDE.SelfTest.Scenarios.Internals.HangMeter.Tests
 Atlas.IDE.SelfTest.Scenarios.Internals.Places.Tests
 Atlas.IDE.SelfTest.Scenarios.Internals.Reader.Tests
 Atlas.IDE.SelfTest.Shell.Texts.Tests
+Atlas.IDE.SelfTest.Scenarios.Hosting.AutoTexts.Tests
 Atlas.IDE.SelfTest.Scenarios.Schema.Tests
 Atlas.IDE.SelfTest.Scenarios.Smoke.Tests
 Atlas.IDE.SelfTest.Scenarios.EmergencySets.Tests
@@ -3060,13 +3061,13 @@ Atlas.IDE.SelfTest.Adapters.Disruption.Tests
 Atlas.IDE.SelfTest.Core.PackageSwitch.Tests
 Atlas.IDE.SelfTest.Core.Folders.Tests
 Atlas.IDE.SelfTest.Core.KeyEvents.Tests
-Atlas.IDE.SelfTest.Shell.Sets.Tests
-Atlas.IDE.SelfTest.Shell.Run.Tests
+Atlas.IDE.SelfTest.Scenarios.Hosting.Sets.Tests
+Atlas.IDE.SelfTest.Scenarios.Hosting.Run.Tests
 Atlas.IDE.SelfTest.Scenarios.Hosting.Texts.Tests
 Atlas.IDE.SelfTest.Scenarios.Hosting.Tree.Tests
 Atlas.IDE.SelfTest.Scenarios.Hosting.Layout.Tests
 Atlas.IDE.SelfTest.Scenarios.Hosting.Details.Tests
-Atlas.IDE.SelfTest.Shell.Session.Tests
+Atlas.IDE.SelfTest.Scenarios.Hosting.Session.Tests
 Rules.Providers.MinimalCase.Tests
 
 # Testwerkzeuge (Tests/Support)
@@ -3082,7 +3083,7 @@ Atlas.Common.ExeSize.Tests
 Core.ExeSize.Tests
 Adapters.Lsp.ExeSize.Tests
 Shell.Composition.ExeSize.Tests
-Atlas.IDE.SelfTest.Shell.AutoRun.Tests
+Atlas.IDE.SelfTest.Scenarios.Hosting.AutoRun.Tests
 Core.Linter.Patterns.Tests
 Core.Linter.BaselineRun.Tests
 Atlas.IDE.Editor.Adapters.SelfTestSource.Tests
