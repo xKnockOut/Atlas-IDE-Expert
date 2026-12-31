@@ -2463,6 +2463,7 @@ Atlas.IDE.VersionControl.LocalHistory.Internals.Watch.Tests
 Atlas.IDE.VersionControl.LocalHistory.Internals.Marks.Tests
 Atlas.IDE.VersionControl.LocalHistory.Providers.OwnMark.Tests
 Atlas.IDE.VersionControl.LocalHistory.Providers.Recorder.Tests
+Atlas.IDE.VersionControl.LocalHistory.Providers.Restore.Tests
 Atlas.IDE.VersionControl.LocalHistory.Internals.VcsCommands.Tests
 Atlas.IDE.VersionControl.LocalHistory.Adapters.Events.Tests
 Atlas.IDE.VersionControl.LocalHistory.Adapters.MarkingRunner.Tests

@@ -1,23 +1,15 @@
 ﻿/// <summary>Befehle des Fensters „Atlas-Lokaler Verlauf“ (#4005): vergleichen, Marke setzen, zurücknehmen.</summary>
 /// <remarks>
-/// Eine Rücknahme läuft in diesen Schritten:
-/// 1. Im Hintergrund planen (IAtlasLocalHistoryPlan.Restore).
-/// 2. Im Designer offene Formulare melden: Dort ändert Atlas keinen Text.
-/// 3. Vorschau mit den Dateien, die bleiben, wie sie sind.
-/// 4. Marke „vor Rücknahme“ setzen und ihr Ergebnis abwarten; scheitert sie, entscheidet der Benutzer.
-/// 5. Prüfen, ob sich eine der Dateien seit dem Planen geändert hat; dann bleibt alles, wie es ist.
-/// 6. Anwenden, ohne dass daraus eine Marke „vor Atlas-Umbau“ entsteht. Bricht das mittendrin ab, nennt die Meldung,
-///    wie viele Dateien schon auf dem Stand sind und wie sie zurückgehen.
-/// Dazwischen kann der Benutzer den Ordner wechseln oder das Modul entladen: Jeder Schritt prüft das vorher.
-/// Nur im Hauptthread; ohne VCL und ohne IDE.</remarks>
+/// Fragt vor einer Rücknahme nach und sagt ihr Ergebnis; ihren Ablauf führt IAtlasLocalHistoryRestoreFlow. Nur im
+/// Hauptthread; ohne VCL und ohne IDE.</remarks>
 unit Atlas.IDE.VersionControl.LocalHistory.Hosting.Actions;
 
 interface
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Editor.Contract,
   Atlas.IDE.VersionControl.LocalHistory.Contract.Plan,
+  Atlas.IDE.VersionControl.LocalHistory.Contract.Restore,
   Atlas.IDE.VersionControl.LocalHistory.Hosting.Reader,
   Atlas.IDE.VersionControl.LocalHistory.Hosting.Services;
 
@@ -36,19 +28,8 @@ type
   end;
 
   /// <summary>Befehle über den Diensten der Shell; lebt, bis die letzte Antwort da ist.</summary>
-  TAtlasLocalHistoryActions = class(TInterfacedObject, IAtlasLocalHistoryActions)
-  private type
-    /// <summary>Eine laufende Rücknahme.</summary>
-    TRun = record
-      /// <summary>Ordner, in dem sie begann.</summary>
-      Root: string;
-      /// <summary>Der Stand, wie ihn Meldungen nennen.</summary>
-      Stand: string;
-      /// <summary>Die geplanten Änderungen.</summary>
-      Restore: TAtlasLocalHistoryRestore;
-      /// <summary>Die Marke „vor Rücknahme“ ist gesetzt.</summary>
-      Marked: Boolean;
-    end;
+  TAtlasLocalHistoryActions = class(TInterfacedObject, IAtlasLocalHistoryActions,
+    IAtlasLocalHistoryRestoreDisplay)
   private
     FServices: TAtlasLocalHistoryWindowServices;
     FReader: IAtlasLocalHistoryReader;
@@ -66,32 +47,27 @@ type
     procedure Close;
     /// <summary>Zeigt AThen, den Text der Datei AName zum Stand AStand, neben ANow.</summary>
     procedure ShowComparison(const AName, AStand, AThen, ANow: string);
-    /// <summary>Gilt eine Rücknahme im Ordner ARoot noch?</summary>
-    function Stays(const ARoot: string): Boolean;
     /// <summary>Beendet einen Befehl mit der Meldung AText.</summary>
     procedure Finish(const AText: string; AIsBad: Boolean);
-    /// <summary>Der Plan ist da (AError: warum nicht): Vorschau, danach die Marke.</summary>
-    procedure Planned(const ARun: TRun; const AError: string);
-    /// <summary>Warum es nichts anzuwenden gibt; '' = es gibt etwas. AIsBad: Das ist ein Fehler.</summary>
-    function Obstacle(const ARun: TRun; out AIsBad: Boolean): string;
-    /// <summary>Setzt die Marke „vor Rücknahme“ und wendet nach ihrem Ergebnis an.</summary>
-    procedure MarkAndApply(const ARun: TRun);
-    /// <summary>Dateien, die jetzt einen anderen Text haben als beim Planen.</summary>
-    function Changed(const ARun: TRun): TArray<string>;
-    /// <summary>Wendet an, wenn sich seit dem Planen nichts geändert hat, und meldet das Ergebnis.</summary>
-    procedure Apply(const ARun: TRun);
-    /// <summary>Reicht die Änderungen an den Editor; auch nach einer Ausnahme stehen Fehler und Zahl der geänderten
-    /// Dateien im Ergebnis.</summary>
-    function Applied(const ARun: TRun): TAtlasWorkspaceEditResult;
-    /// <summary>Meldung zum gescheiterten Anwenden AResult.</summary>
-    function FailureText(const ARun: TRun; const AResult: TAtlasWorkspaceEditResult): string;
+    /// <summary>Meldung zum Ergebnis AOutcome; '' ohne. AIsBad: Das ist ein Fehler.</summary>
+    function OutcomeText(const AOutcome: TAtlasLocalHistoryRestoreOutcome; out AIsBad: Boolean): string;
+    /// <summary>Meldung zum gescheiterten Anwenden.</summary>
+    function FailureText(const AOutcome: TAtlasLocalHistoryRestoreOutcome): string;
     /// <summary>Meldung zur gelungenen Rücknahme.</summary>
-    function DoneText(const ARun: TRun): string;
-    /// <summary>Betroffene Dateien, die ACondition erfüllen.</summary>
-    function FilesWhere(const ARun: TRun; const ACondition: TPredicate<TAtlasLocalHistoryBase>): TArray<string>;
-    /// <summary>Wie sich die Rücknahme ARun zurücknehmen lässt, wenn sie ACount Dateien geändert hat; '' ohne Weg.
-    /// </summary>
-    function UndoText(const ARun: TRun; ACount: Integer): string;
+    function DoneText(const AOutcome: TAtlasLocalHistoryRestoreOutcome): string;
+    { IAtlasLocalHistoryRestoreDisplay }
+    /// <inheritdoc/>
+    function IsOpen: Boolean;
+    /// <inheritdoc/>
+    function Confirm(const ARestore: TAtlasLocalHistoryRestore; const AStand: string): Boolean;
+    /// <inheritdoc/>
+    function GoOnWithoutMark(const AError: string): Boolean;
+    /// <inheritdoc/>
+    function MarkText(const ATimeUtc: TDateTime): string;
+    /// <inheritdoc/>
+    function ActionText(const AStand: string): string;
+    /// <inheritdoc/>
+    procedure Ended(const AOutcome: TAtlasLocalHistoryRestoreOutcome);
   public
     /// <summary>Befehle mit den Diensten AServices; AReader zeigt ihr Ergebnis.</summary>
     constructor Create(const AServices: TAtlasLocalHistoryWindowServices; const AReader: IAtlasLocalHistoryReader);
@@ -101,7 +77,6 @@ implementation
 
 uses
   Atlas.Text.Lines,
-  Atlas.Text.Names,
   Atlas.Plugin.LocalHistory.Contract,
   Atlas.IDE.VersionControl.LocalHistory.Contract,
   Atlas.IDE.VersionControl.LocalHistory.Hosting.Texts,
@@ -115,6 +90,8 @@ const
     TAtlasLocalHistoryTextId.SkipUnknown, TAtlasLocalHistoryTextId.SkipUnreadable,
     TAtlasLocalHistoryTextId.SkipUnsaved, TAtlasLocalHistoryTextId.SkipEncoding,
     TAtlasLocalHistoryTextId.SkipExcluded, TAtlasLocalHistoryTextId.SkipTooLarge);
+  /// <summary>Danach zeigt das Fenster einen anderen Stand der Dateien.</summary>
+  cTouched = [TAtlasLocalHistoryRestoreEnd.ApplyFailed, TAtlasLocalHistoryRestoreEnd.Restored];
 
 /// <summary>ANames mit Komma, ab cNamesShown gezählt.</summary>
 function NamesText(const ANames: TArray<string>): string;
@@ -159,6 +136,21 @@ begin
     begin
       Result := Below(Result, TAtlasLocalHistoryTexts.Fmt(cSkips[mReason], [NamesText(mNames)]));
     end;
+  end;
+end;
+
+/// <summary>Wie sich eine Rücknahme zurücknehmen lässt; '' ohne Weg.</summary>
+function UndoText(AWay: TAtlasLocalHistoryUndoWay): string;
+begin
+  case AWay of
+    TAtlasLocalHistoryUndoWay.Journal:
+      Result := TAtlasLocalHistoryTexts.Text(TAtlasLocalHistoryTextId.UndoInJournal);
+    TAtlasLocalHistoryUndoWay.Editor:
+      Result := TAtlasLocalHistoryTexts.Text(TAtlasLocalHistoryTextId.UndoInEditor);
+    TAtlasLocalHistoryUndoWay.History:
+      Result := TAtlasLocalHistoryTexts.Text(TAtlasLocalHistoryTextId.UndoInHistory);
+  else
+    Result := '';
   end;
 end;
 
@@ -297,11 +289,8 @@ end;
 
 procedure TAtlasLocalHistoryActions.Restore(const AFileName: string);
 var
-  mKeep: IInterface;
-  mPlan: IAtlasLocalHistoryPlan;
   mRequest: TAtlasLocalHistoryRestoreRequest;
-  mRun: TRun;
-  mError: string;
+  mStand: string;
 begin
   if FClosed or not TAtlasLocalHistoryCells.CanRestoreAll(FReader.View) then
   begin
@@ -310,269 +299,108 @@ begin
   mRequest.EntryId := FReader.View.Selected;
   mRequest.FileName := AFileName;
   mRequest.Buffers := FServices.Buffers(FReader.View.Root, False);
-  mRun := Default(TRun);
-  mRun.Root := FReader.View.Root;
-  mRun.Stand := TAtlasLocalHistoryCells.Stand(FReader.View.Entry.TimeUtc, FReader.View.NowUtc);
-  mPlan := FServices.Plan;
-  mKeep := Self;
-  mError := '';
+  mStand := TAtlasLocalHistoryCells.Stand(FReader.View.Entry.TimeUtc, FReader.View.NowUtc);
   // Der Stand bleibt gewählt, auch wenn die Marke dazukommt.
   FReader.Select(mRequest.EntryId);
   FReader.SetBusy(True);
   FReader.ShowMessage(TAtlasLocalHistoryTexts.Text(TAtlasLocalHistoryTextId.Preparing), False);
-  if not FServices.Access.Run(
-    procedure(AHistory: IAtlasLocalHistory)
-    begin
-      try
-        mRun.Restore := mPlan.Restore(AHistory, mRequest);
-      except
-        on E: Exception do
-        begin
-          mError := E.Message;
-        end;
-      end;
-    end,
-    procedure
-    begin
-      if (mKeep <> nil) and not FClosed then
-      begin
-        Planned(mRun, mError);
-      end;
-    end) then
+  FServices.Restore.Start(mRequest, FReader.View.Root, mStand, Self);
+end;
+
+function TAtlasLocalHistoryActions.IsOpen: Boolean;
+begin
+  Result := not FClosed;
+end;
+
+function TAtlasLocalHistoryActions.Confirm(const ARestore: TAtlasLocalHistoryRestore; const AStand: string): Boolean;
+begin
+  Result := FServices.Confirm(TAtlasLocalHistoryTexts.Fmt(TAtlasLocalHistoryTextId.ConfirmTitle, [AStand]),
+    PreviewHint(ARestore.Skipped), TAtlasLocalHistoryTexts.Text(TAtlasLocalHistoryTextId.ConfirmApply),
+    ARestore.Edit);
+end;
+
+function TAtlasLocalHistoryActions.GoOnWithoutMark(const AError: string): Boolean;
+begin
+  Result := FServices.Ask(TAtlasLocalHistoryTexts.Fmt(TAtlasLocalHistoryTextId.AskWithoutMark, [AError]));
+end;
+
+function TAtlasLocalHistoryActions.MarkText(const ATimeUtc: TDateTime): string;
+begin
+  Result := TAtlasLocalHistoryCells.LastingStand(ATimeUtc);
+end;
+
+function TAtlasLocalHistoryActions.ActionText(const AStand: string): string;
+begin
+  Result := TAtlasLocalHistoryTexts.Fmt(TAtlasLocalHistoryTextId.RestoreAction, [AStand]);
+end;
+
+procedure TAtlasLocalHistoryActions.Ended(const AOutcome: TAtlasLocalHistoryRestoreOutcome);
+var
+  mText: string;
+  mIsBad: Boolean;
+begin
+  mText := OutcomeText(AOutcome, mIsBad);
+  Finish(mText, mIsBad);
+  if AOutcome.Ending in cTouched then
   begin
-    Finish('', False);
+    FReader.Refresh;
   end;
 end;
 
-function TAtlasLocalHistoryActions.Stays(const ARoot: string): Boolean;
+function TAtlasLocalHistoryActions.OutcomeText(const AOutcome: TAtlasLocalHistoryRestoreOutcome;
+  out AIsBad: Boolean): string;
 begin
-  Result := not FClosed and (FServices.Access.Availability = TAtlasLocalHistoryAvailability.Ready) and
-    (FServices.Access.Root = ARoot);
-end;
-
-function TAtlasLocalHistoryActions.FilesWhere(const ARun: TRun;
-  const ACondition: TPredicate<TAtlasLocalHistoryBase>): TArray<string>;
-var
-  mBase: TAtlasLocalHistoryBase;
-begin
-  Result := nil;
-  for mBase in ARun.Restore.Bases do
-  begin
-    if ACondition(mBase) then
-    begin
-      Result := Result + [TTextNames.RelativeTo(ARun.Root, mBase.FileName)];
-    end;
-  end;
-end;
-
-function TAtlasLocalHistoryActions.Obstacle(const ARun: TRun; out AIsBad: Boolean): string;
-var
-  mForms: TArray<string>;
-begin
+  AIsBad := True;
   Result := '';
-  mForms := FilesWhere(ARun,
-    function(ABase: TAtlasLocalHistoryBase): Boolean
-    begin
-      Result := FServices.InDesigner(ABase.FileName);
-    end);
-  AIsBad := (ARun.Restore.Entry.Id = 0) or (mForms <> nil);
-  if ARun.Restore.Entry.Id = 0 then
-  begin
-    Result := TAtlasLocalHistoryTexts.Text(TAtlasLocalHistoryTextId.EntryGone);
-  end
-  else if ARun.Restore.Bases = nil then
-  begin
-    Result := Below(TAtlasLocalHistoryTexts.Fmt(TAtlasLocalHistoryTextId.NothingToRestore, [ARun.Stand]),
-      SkippedText(ARun.Restore.Skipped));
-  end
-  else if mForms <> nil then
-  begin
-    Result := TAtlasLocalHistoryTexts.Fmt(TAtlasLocalHistoryTextId.FormsOpen, [NamesText(mForms)]);
-  end;
-end;
-
-procedure TAtlasLocalHistoryActions.Planned(const ARun: TRun; const AError: string);
-var
-  mObstacle: string;
-  mIsBad, mConfirmed: Boolean;
-begin
-  mIsBad := True;
-  mObstacle := AError;
-  if mObstacle = '' then
-  begin
-    mObstacle := Obstacle(ARun, mIsBad);
-  end;
-  if mObstacle <> '' then
-  begin
-    Finish(mObstacle, mIsBad);
-    Exit;
-  end;
-  mConfirmed := FServices.Confirm(TAtlasLocalHistoryTexts.Fmt(TAtlasLocalHistoryTextId.ConfirmTitle, [ARun.Stand]),
-    PreviewHint(ARun.Restore.Skipped), TAtlasLocalHistoryTexts.Text(TAtlasLocalHistoryTextId.ConfirmApply),
-    ARun.Restore.Edit);
-  // Nach einem Wechsel des Ordners hat der Leser schon neu begonnen.
-  if Stays(ARun.Root) then
-  begin
-    if mConfirmed then
-    begin
-      MarkAndApply(ARun);
-    end
-    else
-    begin
-      Finish(SkippedText(ARun.Restore.Skipped), False);
+  case AOutcome.Ending of
+    TAtlasLocalHistoryRestoreEnd.PlanFailed:
+      Result := AOutcome.Error;
+    TAtlasLocalHistoryRestoreEnd.EntryGone:
+      Result := TAtlasLocalHistoryTexts.Text(TAtlasLocalHistoryTextId.EntryGone);
+    TAtlasLocalHistoryRestoreEnd.FormsOpen:
+      Result := TAtlasLocalHistoryTexts.Fmt(TAtlasLocalHistoryTextId.FormsOpen, [NamesText(AOutcome.Files)]);
+    TAtlasLocalHistoryRestoreEnd.MarkFailed:
+      Result := TAtlasLocalHistoryTexts.Fmt(TAtlasLocalHistoryTextId.MarkFailed, [AOutcome.Error]);
+    TAtlasLocalHistoryRestoreEnd.ChangedMeanwhile:
+      Result := TAtlasLocalHistoryTexts.Fmt(TAtlasLocalHistoryTextId.ChangedMeanwhile, [NamesText(AOutcome.Files)]);
+    TAtlasLocalHistoryRestoreEnd.ApplyFailed:
+      Result := FailureText(AOutcome);
+  else
+    AIsBad := False;
+    case AOutcome.Ending of
+      TAtlasLocalHistoryRestoreEnd.NothingToDo:
+        Result := Below(TAtlasLocalHistoryTexts.Fmt(TAtlasLocalHistoryTextId.NothingToRestore, [AOutcome.Stand]),
+          SkippedText(AOutcome.Restore.Skipped));
+      TAtlasLocalHistoryRestoreEnd.Cancelled:
+        Result := SkippedText(AOutcome.Restore.Skipped);
+      TAtlasLocalHistoryRestoreEnd.Restored:
+        Result := DoneText(AOutcome);
     end;
   end;
 end;
 
-procedure TAtlasLocalHistoryActions.MarkAndApply(const ARun: TRun);
-var
-  mKeep: IInterface;
-  mRun: TRun;
-  mMark: TAtlasLocalHistoryMark;
+function TAtlasLocalHistoryActions.FailureText(const AOutcome: TAtlasLocalHistoryRestoreOutcome): string;
 begin
-  mKeep := Self;
-  mRun := ARun;
-  mMark := Default(TAtlasLocalHistoryMark);
-  mMark.Kind := TAtlasLocalHistoryKind.BeforeRestore;
-  mMark.Text := TAtlasLocalHistoryCells.LastingStand(ARun.Restore.Entry.TimeUtc);
-  if not FServices.Access.SetMark(mMark,
-    procedure(AOutcome: TAtlasLocalHistoryOutcome)
-    var
-      mGoOn: Boolean;
-    begin
-      if (mKeep <> nil) and not FClosed then
-      begin
-        mRun.Marked := AOutcome.Error = '';
-        mGoOn := mRun.Marked or FServices.Ask(TAtlasLocalHistoryTexts.Fmt(TAtlasLocalHistoryTextId.AskWithoutMark,
-          [AOutcome.Error]));
-        if Stays(mRun.Root) then
-        begin
-          if mGoOn then
-          begin
-            Apply(mRun);
-          end
-          else
-          begin
-            Finish(TAtlasLocalHistoryTexts.Fmt(TAtlasLocalHistoryTextId.MarkFailed, [AOutcome.Error]), True);
-          end;
-        end;
-      end;
-    end) then
+  if AOutcome.Count = 0 then
   begin
-    Finish('', False);
-  end;
-end;
-
-function TAtlasLocalHistoryActions.Changed(const ARun: TRun): TArray<string>;
-begin
-  Result := FilesWhere(ARun,
-    function(ABase: TAtlasLocalHistoryBase): Boolean
-    begin
-      Result := FServices.CurrentText(ABase.FileName) <> ABase.Text;
-    end);
-end;
-
-function TAtlasLocalHistoryActions.Applied(const ARun: TRun): TAtlasWorkspaceEditResult;
-var
-  mRun: TRun;
-  mPolicy: TAtlasUnopenedPolicy;
-  mResult: TAtlasWorkspaceEditResult;
-begin
-  mRun := ARun;
-  mPolicy := FServices.Plan.Policy(ARun.Restore, FServices.Unopened(), FServices.Journal());
-  mResult := Default(TAtlasWorkspaceEditResult);
-  FServices.Access.WithoutEditMark(
-    procedure
-    begin
-      try
-        mResult := FServices.Apply(mRun.Restore.Edit, mPolicy,
-          TAtlasLocalHistoryTexts.Fmt(TAtlasLocalHistoryTextId.RestoreAction, [mRun.Stand]));
-      except
-        on E: Exception do
-        begin
-          // Ohne Meldung blieben die Befehle gesperrt; wie weit es kam, zeigen die Texte.
-          mResult.Error := E.Message;
-          mResult.Files := Length(Changed(mRun));
-        end;
-      end;
-    end);
-  Result := mResult;
-end;
-
-function TAtlasLocalHistoryActions.FailureText(const ARun: TRun; const AResult: TAtlasWorkspaceEditResult): string;
-begin
-  if AResult.Files = 0 then
-  begin
-    Result := TAtlasLocalHistoryTexts.Fmt(TAtlasLocalHistoryTextId.NotApplied, [AResult.Error]);
+    Result := TAtlasLocalHistoryTexts.Fmt(TAtlasLocalHistoryTextId.NotApplied, [AOutcome.Error]);
   end
   else
   begin
     Result := Below(TAtlasLocalHistoryTexts.Fmt(TAtlasLocalHistoryTextId.PartlyApplied,
-      [AResult.Files, Length(ARun.Restore.Bases), AResult.Error]), UndoText(ARun, AResult.Files));
+      [AOutcome.Count, Length(AOutcome.Files), AOutcome.Error]), UndoText(AOutcome.Undo));
   end;
 end;
 
-function TAtlasLocalHistoryActions.DoneText(const ARun: TRun): string;
-var
-  mCount: Integer;
+function TAtlasLocalHistoryActions.DoneText(const AOutcome: TAtlasLocalHistoryRestoreOutcome): string;
 begin
-  mCount := Length(ARun.Restore.Bases);
-  Result := TAtlasLocalHistoryTexts.Fmt(TAtlasLocalHistoryTextId.RestoredFiles, [mCount, ARun.Stand]);
-  if mCount = 1 then
+  Result := TAtlasLocalHistoryTexts.Fmt(TAtlasLocalHistoryTextId.RestoredFiles,
+    [Length(AOutcome.Files), AOutcome.Stand]);
+  if Length(AOutcome.Files) = 1 then
   begin
-    Result := TAtlasLocalHistoryTexts.Fmt(TAtlasLocalHistoryTextId.RestoredFile,
-      [TTextNames.RelativeTo(ARun.Root, ARun.Restore.Bases[0].FileName), ARun.Stand]);
+    Result := TAtlasLocalHistoryTexts.Fmt(TAtlasLocalHistoryTextId.RestoredFile, [AOutcome.Files[0], AOutcome.Stand]);
   end;
-  Result := Below((Result + ' ' + UndoText(ARun, mCount)).Trim, SkippedText(ARun.Restore.Skipped));
-end;
-
-procedure TAtlasLocalHistoryActions.Apply(const ARun: TRun);
-var
-  mChanged: TArray<string>;
-  mResult: TAtlasWorkspaceEditResult;
-begin
-  mChanged := Changed(ARun);
-  if mChanged <> nil then
-  begin
-    Finish(TAtlasLocalHistoryTexts.Fmt(TAtlasLocalHistoryTextId.ChangedMeanwhile, [NamesText(mChanged)]), True);
-    Exit;
-  end;
-  mResult := Applied(ARun);
-  if mResult.Error = '' then
-  begin
-    Finish(DoneText(ARun), False);
-  end
-  else
-  begin
-    Finish(FailureText(ARun, mResult), True);
-  end;
-  FReader.Refresh;
-end;
-
-function TAtlasLocalHistoryActions.UndoText(const ARun: TRun; ACount: Integer): string;
-var
-  mInEditor: Boolean;
-begin
-  Result := '';
-  mInEditor := (ARun.Restore.Edit.Operations = nil) and (FilesWhere(ARun,
-    function(ABase: TAtlasLocalHistoryBase): Boolean
-    begin
-      Result := not FServices.InEditor(ABase.FileName);
-    end) = nil);
-  if FServices.Journal() and ((ACount > 1) or (ARun.Restore.Edit.Operations <> nil)) then
-  begin
-    // Eine einzelne Änderung nimmt das Protokoll nicht auf.
-    Result := TAtlasLocalHistoryTexts.Text(TAtlasLocalHistoryTextId.UndoInJournal);
-  end
-  else if mInEditor then
-  begin
-    Result := TAtlasLocalHistoryTexts.Text(TAtlasLocalHistoryTextId.UndoInEditor);
-  end
-  else if ARun.Marked and (ARun.Restore.Edit.Operations = nil) then
-  begin
-    // Eine wieder angelegte Datei löscht auch die Marke nicht.
-    Result := TAtlasLocalHistoryTexts.Text(TAtlasLocalHistoryTextId.UndoInHistory);
-  end;
+  Result := Below((Result + ' ' + UndoText(AOutcome.Undo)).Trim, SkippedText(AOutcome.Restore.Skipped));
 end;
 
 end.

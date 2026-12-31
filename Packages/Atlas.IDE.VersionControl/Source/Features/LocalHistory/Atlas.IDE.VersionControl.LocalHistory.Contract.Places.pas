@@ -1,7 +1,13 @@
 ﻿/// <summary>Vertrag zum Ort des lokalen Verlaufs: was die IDE über ein Projekt weiß und was daraus folgt.</summary>
+/// <remarks>IAtlasLocalHistoryPlaces rechnet nur mit übergebenen Pfaden. IAtlasLocalHistoryEnvironment fragt die IDE
+/// und wird nur im Hauptthread gerufen.</remarks>
 unit Atlas.IDE.VersionControl.LocalHistory.Contract.Places;
 
 interface
+
+uses
+  Atlas.Plugin.LocalHistory.Contract,
+  Atlas.IDE.VersionControl.LocalHistory.Contract.Recorder;
 
 type
   /// <summary>Was die IDE über ein geöffnetes Projekt weiß.</summary>
@@ -32,6 +38,32 @@ type
     function ProjectFiles(const AGroup: string; const AProjects: TArray<string>): TArray<string>;
     /// <summary>Masken aus der Einstellung vcs.localHistory.exclude.</summary>
     function Masks(const AText: string): TArray<string>;
+  end;
+
+  /// <summary>Einstellungen vcs.localHistory.*, von denen Ort und Regeln abhängen.</summary>
+  TAtlasLocalHistoryPlaceSettings = record
+    /// <summary>Ist der Verlauf eingeschaltet?</summary>
+    Enabled: Boolean;
+    /// <summary>Ausgenommene Dateien als Text der Einstellung.</summary>
+    Exclude: string;
+    /// <summary>Aufbewahrung in Tagen.</summary>
+    Days: Integer;
+    /// <summary>Obergrenze der Ablage in Megabyte.</summary>
+    MaxMB: Integer;
+  end;
+
+  /// <summary>Was der Verlauf von der IDE wissen muss. Nur im Hauptthread.</summary>
+  IAtlasLocalHistoryEnvironment = interface
+    ['{5E0C7D52-9A3B-4B7F-8D16-C2F4A98E6B31}']
+    /// <summary>Kennung der Umgebung, von der Ordner und Regeln abhängen: aktives Projekt, Gruppe, Plattform und
+    /// Konfiguration. Ändert sie sich nicht, gilt der bisherige Ort.</summary>
+    function Key: string;
+    /// <summary>Ordner und Regeln nach dem aktiven Projekt, seiner Arbeitskopie und den Einstellungen.</summary>
+    function Current: TAtlasLocalHistoryPlace;
+    /// <summary>Texte der im Editor offenen Dateien im Ordner ARoot; AOnlyUnsaved: nur ungespeicherte.</summary>
+    function Buffers(const ARoot: string; AOnlyUnsaved: Boolean): TArray<TAtlasLocalHistoryBuffer>;
+    /// <summary>Projektdateien der geöffneten Projekte.</summary>
+    function ProjectFiles: TArray<string>;
   end;
 
 implementation
