@@ -375,9 +375,6 @@ type
     procedure TrackerChange(Sender: TObject);
     /// <summary>Andere Vorlage gewählt.</summary>
     procedure TemplateChange(Sender: TObject);
-    /// <summary>Was vor dem Senden noch fehlt oder nicht stimmt, als Meldung; '' = nichts. Setzt den Fokus in das
-    /// betroffene Feld der Vorlage.</summary>
-    function InputProblem: string;
     /// <summary>Issue anlegen.</summary>
     procedure CreateClick(Sender: TObject);
     /// <summary>Im Browser anlegen.</summary>
@@ -1017,6 +1014,25 @@ begin
   end;
 end;
 
+/// <summary>Was in ADialog vor dem Senden noch fehlt oder nicht stimmt, als Meldung; '' = nichts. Setzt den Fokus in
+/// das betroffene Feld der Vorlage.</summary>
+function InputProblem(ADialog: TAtlasNewIssueDialog): string;
+var
+  mFocus: string;
+begin
+  if Trim(ADialog.Parts.TitleEdit.Text) = '' then
+  begin
+    Exit(TAtlasNewIssueStrings.Text(TAtlasNewIssueTextId.NewIssueNoTitle));
+  end;
+  // Pflichtfelder der Vorlage und Werte der Issue-Felder vor dem Senden (#2137).
+  Result := TAtlasNewIssueCheck.Problem(ADialog.FSetup.Rules, InputOf(ADialog),
+    ADialog.Parts.FieldRows.InvalidField(ADialog.FSetup.Rules), mFocus);
+  if mFocus <> '' then
+  begin
+    ADialog.Parts.Content.FormPanel.FocusCaption(mFocus);
+  end;
+end;
+
 { TAtlasNewIssueSimilarFlow }
 
 constructor TAtlasNewIssueSimilarFlow.Create(ADialog: TAtlasNewIssueDialog);
@@ -1384,23 +1400,6 @@ begin
   ApplyTemplate(FParts.TemplateBox.Choice - FParts.TemplateBox.Tag);
 end;
 
-function TAtlasNewIssueDialog.InputProblem: string;
-var
-  mFocus: string;
-begin
-  if Trim(FParts.TitleEdit.Text) = '' then
-  begin
-    Exit(TAtlasNewIssueStrings.Text(TAtlasNewIssueTextId.NewIssueNoTitle));
-  end;
-  // Pflichtfelder der Vorlage und Werte der Issue-Felder vor dem Senden (#2137).
-  Result := TAtlasNewIssueCheck.Problem(FSetup.Rules, InputOf(Self), FParts.FieldRows.InvalidField(FSetup.Rules),
-    mFocus);
-  if mFocus <> '' then
-  begin
-    FParts.Content.FormPanel.FocusCaption(mFocus);
-  end;
-end;
-
 procedure TAtlasNewIssueDialog.CreateClick(Sender: TObject);
 var
   mTarget: TAtlasTrackerTarget;
@@ -1415,7 +1414,7 @@ begin
   begin
     Exit;
   end;
-  mProblem := InputProblem;
+  mProblem := InputProblem(Self);
   if mProblem <> '' then
   begin
     FParts.StatusLabel.Caption := mProblem;
