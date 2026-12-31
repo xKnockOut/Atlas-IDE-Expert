@@ -56,7 +56,7 @@ uses
   Atlas.IDE.Base.Settings.Hosting.Project,
   Atlas.ToolsApi.Problems.Files,
   Atlas.ToolsApi.Generate.NewFile,
-  Atlas.IDE.Analysis.MetricsLens.Caption,
+  Atlas.IDE.Analysis.MetricsLens.Providers.Captions,
   Atlas.IDE.Analysis.RoleUnit.Contract,
   Atlas.IDE.Analysis.RoleUnit.Providers.Rules,
   Atlas.IDE.Analysis.RoleUnit.Hosting.Command;
@@ -93,17 +93,6 @@ begin
   Result := TAtlasEditorMetricsSource.Fetched(AFileName, AMetrics);
 end;
 
-function MetricsLensAt(const AMetrics: TAtlasFileMetrics; ALine: Integer; out AName, AText: string;
-  out AOver: Boolean): Boolean;
-begin
-  Result := TAtlasMetricsLens.LensAt(AMetrics, ALine, AName, AText, AOver);
-end;
-
-function MetricsLineMatches(ALine, AName: string): Boolean;
-begin
-  Result := TAtlasMetricsLens.LineMatches(ALine, AName);
-end;
-
 /// <summary>Gezeichnete Elemente von Base (#628); nil, wenn Base sie nicht anbietet.</summary>
 function EditorElements: IAtlasEditorElements;
 var
@@ -121,9 +110,7 @@ begin
   Result := Default(TAtlasMetricsLensParts);
   Result.Want := WantMetrics;
   Result.Version := MetricsVersion;
-  Result.Fetched := FetchedMetrics;
-  Result.LensAt := MetricsLensAt;
-  Result.LineMatches := MetricsLineMatches;
+  Result.Captions := TAtlasMetricsLensCaptions.Create(FetchedMetrics);
   Result.Elements := EditorElements;
 end;
 
