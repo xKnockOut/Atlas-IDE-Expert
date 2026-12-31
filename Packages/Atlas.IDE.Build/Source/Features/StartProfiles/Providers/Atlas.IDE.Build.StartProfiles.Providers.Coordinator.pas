@@ -12,8 +12,7 @@
 /// - Auswahl (Befehl „Startprofil: …“, Atlas.StartProfile, und Klick auf das Statusfeld): Profile des aktiven
 ///   Projekts (erst aus .atlas, dann persönliche), „Kein Startprofil“, der Dialog „Startprofile bearbeiten …“
 ///   (#2300, Modell in Atlas.IDE.Build.StartProfiles.Internals.Edit.Model), „Aktuelle Startoptionen als persönliches
-/// Profil
-///   speichern …“ und die Dateien zum Bearbeiten.
+///   Profil speichern …“ und die Dateien zum Bearbeiten.
 /// - Setzen: Parameter, Arbeitsordner, Host-Anwendung und Umgebungsvariablen in die aktive Konfiguration für die
 ///   aktive Plattform (wie Start › Parameter, #396). Die Startoptionen von vor dem ersten Profil merkt sich die
 ///   lokale Datei; „Kein Startprofil“ setzt sie zurück.

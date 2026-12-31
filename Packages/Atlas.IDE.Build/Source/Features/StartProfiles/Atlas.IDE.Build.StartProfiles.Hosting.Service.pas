@@ -1,6 +1,6 @@
-﻿/// <summary>Startprofile in der IDE, Teil mit VCL und Open Tools API: Takt, Auswahlfenster, Namensabfrage und
-/// Startoptionen (#575).</summary>
-/// <remarks>Den Ablauf (Atlas.IDE.Build.StartProfiles. Coordinator) verbindet die Shell mit diesen Bausteinen:
+﻿/// <summary>Startprofile in der IDE, Teil mit VCL und Open Tools API: Takt, Auswahlfenster und
+/// Namensabfrage (#575).</summary>
+/// <remarks>Den Ablauf (Atlas.IDE.Build.StartProfiles.Providers.Coordinator) verbindet die Shell mit diesen Bausteinen:
 /// - TAtlasIdeStartProfileTicker: Zeitgeber, der jede Sekunde im Hauptthread tickt, solange ein Projekt offen ist
 ///   (ohne Projekt lief der Takt sonst auch auf der Willkommensseite); beim Öffnen und Schließen sofort.
 /// - TAtlasIdeStartProfileWindows: Auswahlfenster (Palette über dem Statusfeld bzw. unten links), Namensabfrage
