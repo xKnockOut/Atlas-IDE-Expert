@@ -34,15 +34,14 @@ uses
   System.SysUtils,
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.ToolsApi.Files.Service,
   Atlas.Text.Json,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Base.Core.Modules.FeatureParts,
   Atlas.IDE.Build.Affected.Contract,
   Atlas.IDE.Build.Affected.Providers.View,
   Atlas.IDE.Build.Affected.Hosting.Dialog,
   Atlas.IDE.Build.Affected.Hosting.Service,
+  Atlas.IDE.Build.Shell.ScopedPart,
   Atlas.IDE.Build.Shell.Rebuild;
 
 const
@@ -138,15 +137,7 @@ begin
     begin
       TAtlasIdeHost.Message(AText);
     end;
-  Result.Defer :=
-    procedure(AAction: TProc)
-    begin
-      TAtlasMainThread.ForceQueue(TAtlasFeature.Build,
-        procedure
-        begin
-          AAction();
-        end);
-    end;
+  Result.Defer := TAtlasScopedPart.Deferral(GScope);
 end;
 
 { TAtlasBuildShellAffected }
@@ -170,15 +161,11 @@ end;
 
 class function TAtlasBuildShellAffected.Part(const AScope: IAtlasModuleScope): IAtlasFeaturePart;
 begin
-  Result := TAtlasFeaturePart.When('Affected',
+  Result := TAtlasScopedPart.When('Affected',
     function(ALevel: TAtlasSafeLevel): Boolean
     begin
       Result := ALevel = TAtlasSafeLevel.Normal;
-    end, Started,
-    procedure
-    begin
-      Start(AScope);
-    end, Stop);
+    end, Started, Start, Stop, AScope);
 end;
 
 class procedure TAtlasBuildShellAffected.Run;

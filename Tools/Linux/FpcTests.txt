@@ -3315,7 +3315,7 @@ Atlas.IDE.Build.Rebuild.Internals.Texts.Tests
 Atlas.IDE.Build.Rebuild.Internals.Advice.Tests
 Atlas.IDE.Build.Rebuild.Adapters.Participant.Tests
 Atlas.IDE.Build.Rebuild.Providers.Service.Tests
-Atlas.IDE.Build.Shell.ScopedStart.Tests
+Atlas.IDE.Build.Shell.ScopedPart.Tests
 Atlas.IDE.Build.VersionInfo.Adapters.Participant.Tests
 Atlas.IDE.Build.UnitSources.Providers.Logic.Tests
 Atlas.IDE.Build.UnitSources.Hosting.Rows.Tests

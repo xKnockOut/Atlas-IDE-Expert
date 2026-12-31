@@ -266,7 +266,7 @@ contains
   Atlas.IDE.Build.Shell.ProjectTarget in 'Source\Shell\Atlas.IDE.Build.Shell.ProjectTarget.pas',
   Atlas.IDE.Build.Shell.VersionInfo in 'Source\Shell\Atlas.IDE.Build.Shell.VersionInfo.pas',
   Atlas.IDE.Build.Shell.ProjectParts in 'Source\Shell\Atlas.IDE.Build.Shell.ProjectParts.pas',
-  Atlas.IDE.Build.Shell.ScopedStart in 'Source\Shell\Atlas.IDE.Build.Shell.ScopedStart.pas',
+  Atlas.IDE.Build.Shell.ScopedPart in 'Source\Shell\Atlas.IDE.Build.Shell.ScopedPart.pas',
   Atlas.IDE.Build.VersionInfo.Internals.Keys in 'Source\Features\VersionInfo\Internals\Atlas.IDE.Build.VersionInfo.Internals.Keys.pas',
   Atlas.IDE.Build.VersionInfo.Contract in 'Source\Features\VersionInfo\Atlas.IDE.Build.VersionInfo.Contract.pas',
   Atlas.IDE.Build.VersionInfo.Providers.View in 'Source\Features\VersionInfo\Providers\Atlas.IDE.Build.VersionInfo.Providers.View.pas',

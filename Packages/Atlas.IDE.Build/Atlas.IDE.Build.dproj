@@ -296,7 +296,7 @@
         <DCCReference Include="Source\Features\RuntimeFiles\Atlas.IDE.Build.RuntimeFiles.Contract.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.VersionInfo.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.ProjectParts.pas"/>
-        <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.ScopedStart.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.ScopedPart.pas"/>
         <DCCReference Include="Source\Features\VersionInfo\Hosting\Atlas.IDE.Build.VersionInfo.Hosting.Service.pas"/>
         <DCCReference Include="Source\Features\VersionInfo\Hosting\Atlas.IDE.Build.VersionInfo.Hosting.Dialog.pas"/>
         <DCCReference Include="Source\Features\VersionInfo\Hosting\Atlas.IDE.Build.VersionInfo.Hosting.Texts.pas"/>

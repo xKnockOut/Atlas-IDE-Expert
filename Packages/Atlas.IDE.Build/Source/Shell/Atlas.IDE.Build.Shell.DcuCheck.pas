@@ -45,13 +45,11 @@ uses
   Atlas.Plugin.Build.FinishedDeferral,
   Atlas.Plugin.Build.FinishedListener,
   Atlas.Plugin.Diagnostics.Contract,
-  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Projects.Contract,
   Atlas.Plugin.Projects.PathCheck,
   Atlas.Plugin.Registration.Contract,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Base.Core.Modules.FeatureParts,
   Atlas.ToolsApi.Projects.Context,
   Atlas.IDE.Build.DcuCheck.Contract,
   Atlas.IDE.Build.DcuCheck.Hosting.Service,
@@ -59,6 +57,7 @@ uses
   Atlas.IDE.Build.DcuCheck.Providers.View,
   Atlas.IDE.Build.InternalErrors.Contract,
   Atlas.IDE.Build.Shell.BuildJobs,
+  Atlas.IDE.Build.Shell.ScopedPart,
   Atlas.IDE.Build.Shell.Settings;
 
 const
@@ -164,18 +163,6 @@ begin
   TAtlasIdeHost.Message(AText);
 end;
 
-procedure Defer(AAction: TProc);
-var
-  mQueued: TThreadProcedure;
-begin
-  mQueued :=
-    procedure
-    begin
-      AAction();
-    end;
-  TAtlasMainThread.ForceQueue(TAtlasFeature.Build, mQueued);
-end;
-
 function IsEnabled: Boolean;
 begin
   Result := TAtlasBuildShellSettings.Current.BuildCheckDcus;
@@ -191,7 +178,7 @@ begin
   Result.Rebuild := Rebuild;
   Result.Message := HostMessage;
   Result.Confirm := Ask;
-  Result.Defer := Defer;
+  Result.Defer := TAtlasScopedPart.Deferral(GScope);
   Result.Enabled := IsEnabled;
 end;
 
@@ -243,15 +230,11 @@ end;
 
 class function TAtlasBuildShellDcuCheck.Part(const AScope: IAtlasModuleScope): IAtlasFeaturePart;
 begin
-  Result := TAtlasFeaturePart.When('DcuCheck',
+  Result := TAtlasScopedPart.When('DcuCheck',
     function(ALevel: TAtlasSafeLevel): Boolean
     begin
       Result := ALevel = TAtlasSafeLevel.Normal;
-    end, Started,
-    procedure
-    begin
-      Start(AScope);
-    end, Stop);
+    end, Started, Start, Stop, AScope);
 end;
 
 class procedure TAtlasBuildShellDcuCheck.Check;
