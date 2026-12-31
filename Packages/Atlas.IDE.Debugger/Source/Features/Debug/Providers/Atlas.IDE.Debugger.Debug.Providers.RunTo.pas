@@ -18,7 +18,8 @@ type
     function ToDisable(const AStates: TAtlasBreakpointStates; const AFileName: string;
       ALine: Integer): TAtlasBreakpointStates;
     /// <inheritdoc/>
-    function Without(const AStates, ADone: TAtlasBreakpointStates): TAtlasBreakpointStates;
+    function AfterRestore(const AState: TAtlasRunToState; const ADone: TAtlasBreakpointStates;
+      AFromFile: Boolean): TAtlasRunToState;
     /// <inheritdoc/>
     function ToJson(AValue: TAtlasRunToState): string;
     /// <inheritdoc/>
@@ -50,9 +51,10 @@ begin
   Result := TAtlasRunTo.ToDisable(AStates, AFileName, ALine);
 end;
 
-function TAtlasRunToLogic.Without(const AStates, ADone: TAtlasBreakpointStates): TAtlasBreakpointStates;
+function TAtlasRunToLogic.AfterRestore(const AState: TAtlasRunToState; const ADone: TAtlasBreakpointStates;
+  AFromFile: Boolean): TAtlasRunToState;
 begin
-  Result := TAtlasRunTo.Without(AStates, ADone);
+  Result := TAtlasRunTo.AfterRestore(AState, ADone, AFromFile);
 end;
 
 function TAtlasRunToLogic.ToJson(AValue: TAtlasRunToState): string;

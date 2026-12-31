@@ -46,6 +46,8 @@ type
     FMessage: TAtlasMessageSink;
     FListener: IAtlasDebugListener;
     FState: TAtlasRunToState;
+    /// <summary>FState stammt aus der Datei (Rest nach einem Absturz), nicht aus einem Lauf dieser IDE.</summary>
+    FFromFile: Boolean;
     FStopCount: Integer;
     /// <summary>Datei für den Zustand unter %LOCALAPPDATA%\Atlas.</summary>
     class function StateFile: string; static;
@@ -160,6 +162,7 @@ var
 begin
   if TAtlasDataFile.TryRead(StateFile, mText) and TAtlasDebugRunToSlot.Get.Parse(mText, FState) then
   begin
+    FFromFile := True;
     Restore;
   end;
 end;
@@ -348,6 +351,7 @@ begin
     DisableOthers(mState);
   end;
   FState := mState;
+  FFromFile := False;
   FStopCount := TAtlasIdeDebugSession.StopCount;
   SaveState;
   mProcess.Run(ormRun);
@@ -381,12 +385,8 @@ begin
     TAtlasIdeBreakpoints.RemoveAll(mTarget);
     FState.Created := False;
   end;
-  FState.Changed := TAtlasDebugRunToSlot.Get.Without(FState.Changed, mDone);
-  // Was sich noch nicht finden lässt (Haltepunkte der IDE noch nicht geladen), bleibt für den nächsten Versuch.
-  if (FState.Changed = nil) and not FState.Created then
-  begin
-    FState := Default(TAtlasRunToState);
-  end;
+  // Aus der Datei bleibt, was die IDE noch nicht geladen hat; nach einem Lauf dieser IDE ist Fehlendes gelöscht.
+  FState := TAtlasDebugRunToSlot.Get.AfterRestore(FState, mDone, FFromFile);
   SaveState;
   if Length(mDone) > 1 then
   begin

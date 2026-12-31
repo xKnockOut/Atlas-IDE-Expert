@@ -293,7 +293,7 @@ begin
   Assert.AreEqual(TAtlasCodeBlocks.CodeLine('begin'#13#10'  X := 1;'#13#10'end;', 2),
     mRunTo.CodeLine('begin'#13#10'  X := 1;'#13#10'end;', 2));
   Assert.AreEqual(0, Integer(Length(mRunTo.ToDisable(nil, 'C:\P\A.pas', 5))));
-  Assert.AreEqual(0, Integer(Length(mRunTo.Without(nil, nil))));
+  Assert.IsFalse(mRunTo.AfterRestore(Default(TAtlasRunToState), nil, True).Active);
   Assert.IsFalse(mRunTo.Parse('kein JSON', mState));
   mSeries := TAtlasDebugValueSeriesLogic.Create;
   Assert.IsTrue(mSeries.Split('[LOG] x=1 @ A.pas:5', '[LOG]', mMessage, mPlace) =
