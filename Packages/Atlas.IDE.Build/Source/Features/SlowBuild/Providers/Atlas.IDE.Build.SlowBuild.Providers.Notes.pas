@@ -15,7 +15,6 @@ interface
 uses
   System.SysUtils,
   Atlas.IDE.Build.Framework.BuildReport.Contract,
-  Atlas.IDE.Build.Framework.BuildReport.Assessment,
   Atlas.IDE.Build.SlowBuild.Contract;
 
 type

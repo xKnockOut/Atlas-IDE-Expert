@@ -31,7 +31,6 @@ uses
   System.SysUtils,
   Atlas.IDE.Build.Framework.MatrixRows.Contract,
   Atlas.IDE.Build.Twin.Contract.Run,
-  Atlas.IDE.Build.Twin.Internals.ServerRun,
   Atlas.IDE.Build.Twin.Contract,
   Atlas.IDE.Build.Twin.Internals.Status,
   Atlas.IDE.Build.Twin.Internals.Waiting;
@@ -143,6 +142,7 @@ implementation
 
 uses
   Atlas.IDE.Build.Framework.MatrixRows.Matrix,
+  Atlas.IDE.Build.Twin.Internals.ServerRun,
   Atlas.IDE.Build.Twin.Internals.TestRows,
   Atlas.IDE.Build.Framework.Projects.Names,
   Atlas.Plugin.Settings.Exchange,
