@@ -1,11 +1,8 @@
-﻿/// <summary>Board des Issue-Trackers ohne VCL: Stand, Sichtbarkeit, Verschieben und Zwischenspeicher.</summary>
+﻿/// <summary>Board des Issue-Trackers (#1272) ohne VCL: Regeln für Filter, Rang und Verschieben sowie
+/// Zwischenspeicher.</summary>
 /// <remarks>
-/// Board des Issue-Trackers (#1272), ohne VCL und Open Tools API.
-/// - Stand einer Abfrage (TAtlasBoardSnapshot): Boards zur Auswahl, das
-///   gezeigte Board mit seinen Spalten (Werte des Spaltenfeldes je Spalte, wie
-///   auf dem Board des Servers), Sprints, Karten und der eigene Anmeldename.
-/// - Zuordnung Zustand → Spalte über die Werte der Spalten (ohne Groß- und
-///   Kleinschreibung); Karten ohne passende Spalte stehen unter -1.
+/// Stand einer Abfrage (TAtlasBoardSnapshot), Spalten und Swimlanes stehen in Atlas.IDE.Tracker.Issues.Contract.Board,
+/// die Zeilen der Swimlanes bildet TAtlasBoardLanes.
 /// - Filter „Nur meine“ und Suche (Kennung, Titel, Zuständig, Tags; lokal), mit
 ///   tag:"Name" nach genau einem Tag (TAtlasBoardSearch, #3803).
 /// - Stufe der Priorität für den Farbbalken, wenn der Tracker keine Farbe
@@ -13,11 +10,8 @@
 /// - Zwischenspeicher als JSON („Stand vom …“ ohne Netz): eine Datei je Tracker
 ///   im Ordner der Issue-Vorschau; die Sprint-Kachel (#1277) legt mit eigenem
 ///   Namen daneben ab.
-/// - Für den Burndown (#1277) trägt jede Karte den Zeitpunkt der Erledigung und
-///   die Schätzung aus dem Schätzfeld des Boards (PointsField).
-/// - Swimlanes wie auf dem Board des Servers (Swimlanes): jede Karte trägt den
-///   Wert des Swimlane-Feldes (Lane, LaneId); Zeilen bildet
-///   TAtlasBoardLanes.
+/// - Für den Burndown (#1277) trägt jede Karte den Zeitpunkt der Erledigung und die Schätzung aus dem Schätzfeld des
+///   Boards.
 /// Netz und Schreiben liegen beim Anbieter (IAtlasTrackerBoards); der Wechsel
 /// des Zustands nutzt dessen Schreibweg (#1266).</remarks>
 unit Atlas.IDE.Tracker.Issues.Internals.Board;

@@ -277,8 +277,8 @@ type
   /// sieht.
   /// </summary>
   IAtlasBoardView = interface
-    /// <summary>Regeln der Darstellung setzen.</summary>
     ['{58E74E64-0AF8-40A7-AA0D-69653A36C2E0}']
+    /// <summary>Regeln der Darstellung setzen.</summary>
     procedure SetRules(const ARules: IAtlasBoardRules);
     /// <summary>Ereignisse des Inhalts setzen.</summary>
     procedure SetEvents(const AEvents: TAtlasBoardFrameEvents);
@@ -343,8 +343,8 @@ type
 
   /// <summary>Fenster „Atlas-Board“: andockbar, im Desktop der IDE gespeichert (#879).</summary>
   IAtlasBoardWindow = interface
-    /// <summary>Ereignis für jeden neuen Inhalt des Fensters setzen.</summary>
     ['{9AA2C4FA-4763-4F90-BCD4-3E82E2C8859F}']
+    /// <summary>Ereignis für jeden neuen Inhalt des Fensters setzen.</summary>
     procedure SetOnView(const AEvent: TAtlasBoardViewCreated);
     /// <summary>Fenster zeigen (bei Bedarf anlegen); nil, wenn die IDE keine andockbaren Fenster anbietet.</summary>
     function Show: IAtlasBoardView;

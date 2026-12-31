@@ -24,7 +24,7 @@
 /// Texte (Hosting.TestResults.Text), Raster, Trefferflächen und die Folgen eines Klicks
 /// (Hosting.TestResults.Choices) entscheiden Units ohne Fenster; Zeichnen (TAtlasTrackerTestResultsPainter) und
 /// Kontextmenü (TAtlasTrackerTestResultsMenu) sind eigene Klassen. Daten und Aktionen
-/// kommen über IAtlasTestResultsSource aus der IDE-Schicht; Aktionen gehen über
+/// kommen über IAtlasTestResultsSource aus dem Feature; Aktionen gehen über
 /// die Nachrichtenschleife, weil die Quelle die Kachel daraufhin neu füllt.</remarks>
 unit Atlas.IDE.Tracker.Issues.Hosting.TestResults;
 

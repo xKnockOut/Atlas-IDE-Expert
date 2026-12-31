@@ -55,7 +55,7 @@ type
 
   /// <summary>Gewählter Abschluss (#2135, GitHub) mit dem Original eines Duplikats.</summary>
   TAtlasEndCloseChoice = record
-    /// <summary>Regeln des Roots.</summary>
+    /// <summary>Regeln des Features.</summary>
     Rules: IAtlasEndRules;
     /// <summary>Kennung des Issues.</summary>
     Key: string;

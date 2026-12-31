@@ -1,9 +1,10 @@
 ﻿/// <summary>Was die Dienste zu Issue-Nennungen von der IDE brauchen: Haken und die Schnittstellen der Listen.</summary>
 /// <remarks>
 /// - TAtlasMentionHooks: Dienst „offene Issues nennen diese Unit“ (#2139).
-/// - TAtlasMentionListHooks, IAtlasMentionListing: Liste zur Datei im Editor.
+/// - IAtlasMentionListing: Liste zur Datei im Editor; ihre Haken stehen in
+///   Atlas.IDE.Tracker.Issues.Providers.MentionList.
 /// - TAtlasUnitCountHooks: Zahl der Issues über der Unit (#2440).
-/// - TAtlasUnitIssuesHooks, IAtlasUnitIssues: Klick auf diese Zahl.
+/// - IAtlasUnitIssues: Klick auf diese Zahl; seine Haken stehen in Atlas.IDE.Tracker.Issues.Providers.UnitIssues.
 /// Die Shell füllt die Haken; die Dienste liegen in den Providers des Features.</remarks>
 unit Atlas.IDE.Tracker.Issues.Contract.MentionHooks;
 

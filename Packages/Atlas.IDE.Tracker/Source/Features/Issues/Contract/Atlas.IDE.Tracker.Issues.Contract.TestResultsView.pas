@@ -1,8 +1,6 @@
 ﻿/// <summary>Vertrag der Kachel „Testergebnisse“ zwischen IDE und Oberfläche: was die Kachel auslöst.</summary>
 /// <remarks>
-/// Vertrag der Kachel „Testergebnisse“ zwischen IDE und Oberfläche (#763, #1443):
-/// was die Kachel auslöst (IAtlasTestResultsSource). Die Quelle setzt
-/// Atlas.IDE.Tracker.Issues.Providers.TestResults um, gezeichnet wird in
+/// IAtlasTestResultsSource (#763, #1443) setzt Atlas.IDE.Tracker.Issues.Providers.TestResults um, gezeichnet wird in
 /// Atlas.IDE.Tracker.Issues.Hosting.TestResults.</remarks>
 unit Atlas.IDE.Tracker.Issues.Contract.TestResultsView;
 
@@ -14,8 +12,8 @@ uses
 
 type
   IAtlasTestResultsSource = interface(IAtlasShownSource)
-    /// <summary>Was die Kachel jetzt zeigt.</summary>
     ['{5B7E2C94-1D3A-4F68-9E05-C4A1B8D6F273}']
+    /// <summary>Was die Kachel jetzt zeigt.</summary>
     function View: TAtlasTestResultsView;
     /// <summary>Zeile wählen (Projektdatei); die Liste zeigt danach deren Fehlschläge.</summary>
     procedure Select(const AProject: string);

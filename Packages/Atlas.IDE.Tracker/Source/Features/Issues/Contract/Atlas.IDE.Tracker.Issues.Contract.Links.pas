@@ -1,7 +1,9 @@
-﻿/// <summary>Dialoge zu Verknüpfungen, Unteraufgaben und Sprint beim Beginnen, ohne VCL.</summary>
+﻿/// <summary>Dialoge zu Verknüpfungen, Unteraufgaben und Sprint beim Beginnen sowie Gruppen und Zeichen des
+/// Verknüpfungsbaums, ohne VCL.</summary>
 /// <remarks>
-/// Dialoge zu Verknüpfungen, Unteraufgaben und Sprint beim Beginnen (#1279, #2128) für die Steuerung, ohne VCL:
-/// In der IDE liefert sie das Hosting (Atlas.IDE.Tracker.Issues.Hosting.LinkDialogs), ohne Fenster sind sie still.
+/// Dialoge (#1279, #2128) für die Steuerung: In der IDE liefert sie das Hosting
+/// (Atlas.IDE.Tracker.Issues.Hosting.LinkDialogs), ohne Fenster sind sie still. TAtlasTrackerLinkGroup und
+/// TAtlasTrackerLinkMark beschreiben den Baum der Verknüpfungen im Fenster „Atlas-Issue“.
 /// </remarks>
 unit Atlas.IDE.Tracker.Issues.Contract.Links;
 

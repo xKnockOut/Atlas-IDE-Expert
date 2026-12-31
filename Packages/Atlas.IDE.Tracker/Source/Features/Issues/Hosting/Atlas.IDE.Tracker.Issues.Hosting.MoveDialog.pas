@@ -6,11 +6,10 @@
 ///   [Für alle ▾]
 ///   [ ] Nicht mehr fragen
 ///                          [Verschieben] [Abbrechen]
-/// Wie der Dialog „Beenden …“ (#1266) mit Kommentarfeld; geschrieben wird erst
-/// nach „Verschieben“ in der IDE-Schicht, Fehlertexte kommen aus
-/// TAtlasTrackerEndDialog.ErrorText. Strg+Enter verschiebt. Wer den Kommentar sieht, wählt die Klappliste darunter
-/// (#2436); ohne Auswahl (GitHub) fehlt sie. Darf der Benutzer nicht kommentieren (#2437), lässt sich das Feld nur
-/// lesen, ein Schloss steht vor der Beschriftung und der Grund im Tooltip; verschieben geht weiter.</remarks>
+/// Wie der Dialog „Beenden …“ (#1266) mit Kommentarfeld; geschrieben wird erst nach „Verschieben“ in der Steuerung
+/// (TAtlasIdeBoardMove). Strg+Enter verschiebt. Wer den Kommentar sieht, wählt die Klappliste darunter (#2436); ohne
+/// Auswahl (GitHub) fehlt sie. Darf der Benutzer nicht kommentieren (#2437), lässt sich das Feld nur lesen, ein Schloss
+/// steht vor der Beschriftung und der Grund im Tooltip; verschieben geht weiter.</remarks>
 unit Atlas.IDE.Tracker.Issues.Hosting.MoveDialog;
 
 interface

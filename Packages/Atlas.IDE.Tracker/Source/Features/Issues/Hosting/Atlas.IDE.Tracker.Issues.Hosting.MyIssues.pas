@@ -46,7 +46,7 @@
 /// Einträge im Kontextmenü ein Schloss und den Grund, und ihre Klicks tun nichts.
 /// Auswählen (#3804, TAtlasIssuesPickBar): Mit „Auswählen“ zeigt jede Zeile ein Kästchen; ein Klick hakt sie an,
 /// „Befehl …“ in der Leiste darüber ändert alle ausgewählten Issues.
-/// Daten und Aktionen kommen über IAtlasIssuesSource aus der IDE-Schicht;
+/// Daten und Aktionen kommen über IAtlasIssuesSource (TAtlasIdeIssues);
 /// Aktionen gehen über die Nachrichtenschleife, weil die Quelle den Bereich
 /// daraufhin neu füllt.</remarks>
 unit Atlas.IDE.Tracker.Issues.Hosting.MyIssues;

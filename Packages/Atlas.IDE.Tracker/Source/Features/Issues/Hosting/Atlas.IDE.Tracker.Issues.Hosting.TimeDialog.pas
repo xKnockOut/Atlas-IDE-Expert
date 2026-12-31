@@ -32,9 +32,6 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.TimeWeek;
 
 type
-{$SCOPEDENUMS ON}
-{$SCOPEDENUMS OFF}
-
   /// <summary>Die Steuerelemente des Dialogs (für Tests und Nachladen).</summary>
   TAtlasTimeDialogParts = record
     Question: TLabel;

@@ -2,8 +2,7 @@
 /// Tests.</summary>
 /// <remarks>
 /// „Prüfen“ (#2126) zwischen Steuerung (Atlas.IDE.Tracker.Issues.Internals.IdeReview) und Dialog, ohne VCL: Schritte
-/// und
-/// Stand einer Prüfung, Ereignisse und Regeln des Dialogs, der Dialog selbst (in der IDE aus
+/// und Stand einer Prüfung, Ereignisse und Regeln des Dialogs, der Dialog selbst (in der IDE aus
 /// Atlas.IDE.Tracker.Issues.Hosting.ReviewDialog, ohne Fenster still) und das Ende der Testläufe (Modul Tests über
 /// Atlas.IDE.Tracker.Adapters.Review).</remarks>
 unit Atlas.IDE.Tracker.Issues.Contract.Review;
@@ -66,7 +65,7 @@ type
   end;
 
   /// <summary>AChange im Hintergrund schreiben und ADone im Hauptthread aufrufen (genau einmal). Eigener Typ:
-  /// TAtlasTrackerSendEvent gilt nur für den Plan des Beenden-Dialogs (#2123).</summary>
+  /// TAtlasTrackerEndSendEvent gilt nur für den Plan des Beenden-Dialogs (#2123).</summary>
   TAtlasReviewSendEvent = reference to procedure(const AChange: TAtlasTrackerWrite;
     const ADone: TAtlasTrackerSendDone);
 
@@ -136,15 +135,15 @@ type
 
   /// <summary>Dialog „Prüfen“; ohne Fenster die stille Fassung (Open liefert nil).</summary>
   IAtlasReviewDialogs = interface
-    /// <summary>Dialog für AAsk öffnen; nil ohne Fenster.</summary>
     ['{B85C1F27-6D40-4A93-8E7B-2F1C6D0A9E35}']
+    /// <summary>Dialog für AAsk öffnen; nil ohne Fenster.</summary>
     function Open(const AAsk: TAtlasReviewAsk): IAtlasReviewDialog;
   end;
 
   /// <summary>Ende der betroffenen Tests (Modul Tests) an die laufende Prüfung.</summary>
   IAtlasReviewTests = interface
-    /// <summary>Die Tests sind gelaufen: APassed bestanden, AFailed fehlgeschlagen.</summary>
     ['{4C1A8E93-27F5-4D6B-A0C9-E3B71F5D2864}']
+    /// <summary>Die Tests sind gelaufen: APassed bestanden, AFailed fehlgeschlagen.</summary>
     procedure TestsFinished(APassed, AFailed: Integer);
   end;
 

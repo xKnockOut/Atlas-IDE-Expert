@@ -69,8 +69,8 @@ type
   end;
 
   IAtlasIssuesSource = interface(IAtlasShownSource)
-    /// <summary>Was die Kachel jetzt zeigt.</summary>
     ['{8D3F6A21-5C4B-4E97-A1D8-2B7E9C05F364}']
+    /// <summary>Was die Kachel jetzt zeigt.</summary>
     function View: TAtlasIssuesView;
     /// <summary>Regeln für die Ansicht; nie nil.</summary>
     function Rules: IAtlasMyIssuesRules;

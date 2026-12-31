@@ -1,9 +1,8 @@
 ﻿/// <summary>Oberflächentexte der Fenster und Dialoge des Trackers auf Deutsch und Englisch.</summary>
 /// <remarks>
-/// Oberflächentexte der Fenster und Dialoge des Trackers (Issue, Entwicklung, Board, Ablauf-Karte, Beginnen und
-/// Beenden, Zeiten, Anhänge, Neues Issue, Meine Issues, Sprint, Versionen, Testergebnisse, GitHub) auf Deutsch und
-/// Englisch (#1455). Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu. Was die Logik
-/// selbst meldet, steht in Atlas.IDE.Tracker.Issues.Internals.Texts.</remarks>
+/// Je Thema eine Tabelle (#1455). Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu. Was
+/// die Logik selbst meldet, steht in Atlas.IDE.Tracker.Issues.Internals.Texts, Tags und Zahl der Issues je Unit in
+/// Atlas.IDE.Tracker.Issues.Hosting.TagTexts und Atlas.IDE.Tracker.Issues.Hosting.UnitCountTexts.</remarks>
 unit Atlas.IDE.Tracker.Issues.Hosting.Texts;
 
 interface

@@ -338,7 +338,6 @@ type
     /// <summary>Schalter bei ATop anlegen.</summary>
     procedure AddButtons(ATop: Integer);
     /// <summary>Senden.</summary>
-
     procedure SendClick(Sender: TObject);
     /// <summary>Name eingetragen: übergeben.</summary>
     procedure AssigneeChange(Sender: TObject);
@@ -398,7 +397,6 @@ type
     /// <summary>Senden war erfolgreich.</summary>
     property Sent: Boolean read FRun.Sent;
     /// <summary>Wird gesendet?</summary>
-
     property Sending: Boolean read FRun.Sending;
     /// <summary>Gesendete Änderung (gilt mit Sent).</summary>
     property SentChange: TAtlasTrackerWrite read FRun.Plan.Change;
