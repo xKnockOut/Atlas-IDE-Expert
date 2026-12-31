@@ -2239,6 +2239,7 @@ Atlas.IDE.Debugger.Debug.Hosting.TimeChartScale.Tests
 Atlas.IDE.Debugger.Debug.Internals.ValueSeries.Tests
 Atlas.IDE.Debugger.Debug.Internals.Logpoint.Tests
 Atlas.IDE.Debugger.Debug.Internals.NoSource.Tests
+Atlas.IDE.Debugger.Debug.Internals.NoSourceFiles.Tests
 Atlas.IDE.Debugger.Debug.Internals.Restart.Tests
 Atlas.IDE.Debugger.Debug.Internals.Reattach.Tests
 Atlas.IDE.Debugger.Debug.Internals.LaunchGroups.Tests
@@ -2994,6 +2995,9 @@ Atlas.IDE.Editor.Adapters.Workbench.Tests
 Atlas.Plugin.Problems.Store.Tests
 Atlas.IDE.Debugger.Debug.Internals.Evaluate.Tests
 Atlas.IDE.Debugger.Debug.Internals.DialogCompletion.Tests
+Atlas.IDE.Debugger.Debug.Internals.UserFile.Tests
+Atlas.IDE.Debugger.Debug.Internals.ExpressionStore.Tests
+Atlas.IDE.Debugger.Debug.Internals.EvaluateStore.Tests
 Atlas.IDE.Debugger.Debug.Internals.DisplayRules.Tests
 Atlas.IDE.Debugger.Shell.Settings.Tests
 Atlas.Plugin.Settings.VisualizerKinds.Tests

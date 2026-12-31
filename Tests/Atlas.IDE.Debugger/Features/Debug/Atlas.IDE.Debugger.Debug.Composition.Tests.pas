@@ -270,6 +270,7 @@ begin
   Assert.AreEqual('Summe', TAtlasDebugEvaluateSlot.Get.ExpressionAt('  Summe := Kunde.Adresse;', 2));
   mList := TAtlasDebugEvaluateSlot.Get.NewList();
   Assert.IsNotNull(mList);
+  Assert.IsNotNull(TAtlasDebugEvaluateSlot.Get.NewStore);
 end;
 
 procedure TAtlasDebugCompositionTests.UseSetsVariablesLogic;
@@ -292,6 +293,9 @@ begin
   Assert.AreEqual('Kun', TAtlasDebugDialogsSlot.Get.PrefixAt('Kunde', 3));
   mHistory := TAtlasDebugDialogsSlot.Get.NewHistory(3);
   Assert.AreEqual(3, mHistory.Limit);
+  // Beide lesen erst mit Load; hier bleibt die Platte unberührt.
+  Assert.IsFalse(TAtlasDebugDialogsSlot.Get.NewUserFile('debug-test.json').Writable);
+  Assert.AreEqual(0, Integer(Length(TAtlasDebugDialogsSlot.Get.NewStore('debug-test.json', 'Test', 3).Items(''))));
 end;
 
 procedure TAtlasDebugCompositionTests.UseSetsVisualizersLogic;

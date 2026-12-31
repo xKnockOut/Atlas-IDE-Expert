@@ -147,7 +147,7 @@ uses
   Atlas.Plugin.Lsp.Client,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.ToolsApi.Editor.Navigation,
-  Atlas.IDE.Debugger.Debug.Hosting.EvaluateStore,
+  Atlas.IDE.Debugger.Debug.Hosting.CurrentProject,
   Atlas.IDE.Debugger.Debug.Hosting.EventLogFilters,
   Atlas.IDE.Debugger.Debug.Hosting.EventLogMirror,
   Atlas.IDE.Debugger.Debug.Hosting.EventLogWindow,
@@ -441,7 +441,7 @@ begin
   try
     mDialog.Filter := TAtlasEventLogStrings.Text(TAtlasEventLogTextId.DebugEventLogFileTypes);
     mDialog.DefaultExt := 'txt';
-    mDialog.FileName := TAtlasDebugEventLogSlot.Get.EventSaveName(TAtlasIdeEvaluateStore.CurrentProject);
+    mDialog.FileName := TAtlasDebugEventLogSlot.Get.EventSaveName(TAtlasIdeDebugCurrentProject.FileName);
     mDialog.Options := mDialog.Options + [ofOverwritePrompt];
     if not mDialog.Execute then
     begin
