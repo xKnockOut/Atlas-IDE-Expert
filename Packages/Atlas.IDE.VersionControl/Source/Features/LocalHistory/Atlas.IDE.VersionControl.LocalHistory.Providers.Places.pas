@@ -13,7 +13,7 @@ uses
   Atlas.IDE.VersionControl.LocalHistory.Contract.Places;
 
 type
-  /// <summary>Rechnet den Ort des Verlaufs aus.</summary>
+  /// <summary>IAtlasLocalHistoryPlaces allein aus den übergebenen Pfaden, ohne eigenen Zustand.</summary>
   TAtlasLocalHistoryPlaces = class(TInterfacedObject, IAtlasLocalHistoryPlaces)
   private
     /// <summary>Liegt eins der Projekte AProjects in oder unter AFolder?</summary>

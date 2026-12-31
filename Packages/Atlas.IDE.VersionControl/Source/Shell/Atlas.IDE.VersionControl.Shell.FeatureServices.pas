@@ -3,11 +3,10 @@
 /// Modul Versionsverwaltung (#3093): setzt zusammen, was die Features von außen bekommen. Für den Dienst der IDE
 /// (IAtlasVcsEngine) den Prozessläufer (vor ändernden Befehlen mit Marke im lokalen Verlauf, #4005), die Auswahl der
 /// Umsetzung für Git und SVN, den Schalter der Teamdatei und das Beobachten der Anmeldekonsole; für Branch anlegen,
-/// Branch-Übersicht, Arbeitskopien, Änderungsmarken und die Leiste über erzeugten Dateien die Entscheidungen
-/// (Providers) und die Dienste von Base (Versionsverwaltung, Editor-Elemente, Code-Änderungen aus der Registry,
-/// Zusammenfassung der Projekte) sowie den Tracker, solange er angemeldet ist. Die
-/// Commit-Nachricht und „Commits aufteilen“ haben eigene Units (Shell.CommitMessageServices, Shell.Commits). Nur die
-/// Shell ruft sie. Nur im Hauptthread.</remarks>
+/// Branch-Übersicht, Arbeitskopien und Änderungsmarken die Entscheidungen (Providers) und die Dienste von Base
+/// (Versionsverwaltung, Editor-Elemente, Code-Änderungen aus der Registry, Zusammenfassung der Projekte) sowie den
+/// Tracker, solange er angemeldet ist. Die Commit-Nachricht und „Commits aufteilen“ haben eigene Units
+/// (Shell.CommitMessageServices, Shell.Commits). Nur die Shell ruft sie. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.VersionControl.Shell.FeatureServices;
 
 interface
@@ -22,8 +21,7 @@ uses
   Atlas.IDE.VersionControl.BranchOverview.Hosting.Flow,
   Atlas.IDE.VersionControl.WorkingCopies.Hosting.Flow,
   Atlas.IDE.VersionControl.LineChanges.Contract.Comparison,
-  Atlas.IDE.VersionControl.LineChanges.Hosting.Data,
-  Atlas.IDE.VersionControl.GeneratedFiles.Hosting.Bar;
+  Atlas.IDE.VersionControl.LineChanges.Hosting.Data;
 
 type
   TAtlasVcsFeatureServices = class
@@ -56,8 +54,6 @@ type
     /// solange sie läuft; AMessage schreibt eine Zeile in die Meldungsansicht.</summary>
     class function LineChanges(const AVcs: IAtlasVcsService; const AComparison: IAtlasLineComparison;
       const AMessage: TProc<string>): TAtlasLineChangesServices; static;
-    /// <summary>Leiste über erzeugten Dateien (#3855).</summary>
-    class function GeneratedFiles(const AVcs: IAtlasVcsService): TAtlasGeneratedFilesServices; static;
   end;
 
 implementation
@@ -266,12 +262,6 @@ begin
   Result.Shelf.Ready := TAtlasIdeShelf.Installed;
   Result.Shelf.Take := TAtlasIdeShelf.Take;
   Result.Message := AMessage;
-end;
-
-class function TAtlasVcsFeatureServices.GeneratedFiles(const AVcs: IAtlasVcsService): TAtlasGeneratedFilesServices;
-begin
-  Result.Vcs := AVcs;
-  Result.CodeEdits := FirstOf(IAtlasCodeEdits) as IAtlasCodeEdits;
 end;
 
 end.
