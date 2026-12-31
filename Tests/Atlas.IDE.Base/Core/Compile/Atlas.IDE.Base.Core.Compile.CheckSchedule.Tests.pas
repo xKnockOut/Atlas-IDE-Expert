@@ -1,4 +1,4 @@
-﻿unit Atlas.Plugin.Build.CheckOnSave.Tests;
+﻿unit Atlas.IDE.Base.Core.Compile.CheckSchedule.Tests;
 
 // Tests für die Compilerprüfung nach dem Speichern (#548): Entprellung,
 // Sperre während eines Builds (auch zwischen den Projekten einer Gruppe)
@@ -11,6 +11,7 @@ uses
 
 type
   [TestFixture]
+  [Category('Atlas.IDE.Base')]
   TAtlasCheckOnSaveTests = class
   public
     [Test]
@@ -31,7 +32,7 @@ implementation
 
 uses
   Atlas.Plugin.Build.IdleGate,
-  Atlas.Plugin.Build.CheckOnSave;
+  Atlas.IDE.Base.Core.Compile.CheckSchedule;
 
 { TAtlasCheckOnSaveTests }
 

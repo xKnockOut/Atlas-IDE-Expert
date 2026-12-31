@@ -11,7 +11,7 @@ uses
   System.SysUtils,
   System.JSON,
   Atlas.Plugin.Lsp.Session,
-  Atlas.Plugin.Lsp.CrashCases,
+  Atlas.IDE.Base.Core.Session.CrashCases,
   Atlas.Plugin.Problems.Findings,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.Plugin.Status.Lines,

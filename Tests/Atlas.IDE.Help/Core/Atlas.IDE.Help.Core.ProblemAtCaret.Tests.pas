@@ -1,4 +1,4 @@
-﻿unit Atlas.Plugin.Problems.AtCaret.Tests;
+﻿unit Atlas.IDE.Help.Core.ProblemAtCaret.Tests;
 
 // Tests für den Atlas-Befund unter der Schreibmarke (#1886, #1967): gegen eine Fälschung des oberen Editors
 // und einen echten Befundspeicher, ohne IDE.
@@ -10,6 +10,7 @@ uses
 
 type
   [TestFixture]
+  [Category('Atlas.IDE.Help')]
   TAtlasProblemAtCaretTests = class
   public
     [Test]
@@ -29,7 +30,7 @@ uses
   Atlas.Plugin.Lsp.Contract,
   Atlas.Plugin.Files.Contract,
   Atlas.Plugin.Problems.Store,
-  Atlas.Plugin.Problems.AtCaret,
+  Atlas.IDE.Help.Core.ProblemAtCaret,
   Atlas.Tests.EditorFilesFake;
 
 const

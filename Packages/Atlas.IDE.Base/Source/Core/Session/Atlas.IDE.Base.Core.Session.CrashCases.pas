@@ -6,16 +6,16 @@
 /// beides (Benachrichtigung bzw. anfrage.json, wenn der Server dabei starb), baut die Texte für die Meldung
 /// „Atlas-Server neu gestartet: textDocument/hover in UI.Auftrag.pas:812 löste EStackOverflow aus“, für „Issue
 /// anlegen“ (#1268: Titel, Text mit Stapel und Version) und die Dateien des Falls für den Anhang (#1276; als Name und
-/// Text, ohne Abhängigkeit vom Tracker-Feature), und führt die Liste der gerade übersprungenen Anfragen (Statusleiste,
-/// Prüffenster). Kein Netzzugriff: Fälle verlassen den Rechner nur über „Issue anlegen“.</remarks>
-unit Atlas.Plugin.Lsp.CrashCases;
+/// Text, ohne Abhängigkeit vom Tracker-Feature). Die Liste der gerade übersprungenen Anfragen führt
+/// Atlas.IDE.Base.Core.Session.CrashSkips. Kein Netzzugriff: Fälle verlassen den Rechner nur über „Issue
+/// anlegen“.</remarks>
+unit Atlas.IDE.Base.Core.Session.CrashCases;
 
 interface
 
 uses
   System.SysUtils,
-  System.JSON,
-  System.Generics.Collections;
+  System.JSON;
 
 type
   /// <summary>Ein gesicherter Fall (atlas/crashCase bzw. anfrage.json).</summary>
@@ -94,30 +94,11 @@ type
     class function RetryArguments(const AUri: string): TJSONArray; static;
   end;
 
-  /// <summary>Gerade übersprungene Anfragen je (Methode, Uri); nur im Hauptthread.</summary>
-  TAtlasCrashSkips = class
-  private
-    FItems: TList<TAtlasCrashSkip>;
-    /// <summary>Index des Eintrags zu Methode AMethod und Uri AUri (Uri ohne Groß-/Kleinschreibung); -1 ohne.</summary>
-    function IndexOf(const AMethod, AUri: string): Integer;
-  public
-    /// <summary>Leere Liste.</summary>
-    constructor Create;
-    destructor Destroy; override;
-    /// <summary>Beginn bzw. Ende übernehmen; True, wenn sich die Liste geändert hat.</summary>
-    function Apply(const ASkip: TAtlasCrashSkip): Boolean;
-    /// <summary>Vergisst alle Einträge.</summary>
-    procedure Clear;
-    /// <summary>Zahl der übersprungenen Anfragen.</summary>
-    function Count: Integer;
-    /// <summary>Die übersprungenen Anfragen.</summary>
-    function Items: TArray<TAtlasCrashSkip>;
-  end;
-
 implementation
 
 uses
   System.IOUtils,
+  System.Generics.Collections,
   System.Generics.Defaults,
   Atlas.Plugin.Localization.Language,
   Atlas.Text.Json,
@@ -475,77 +456,7 @@ begin
   Result.Add(AUri);
 end;
 
-{ TAtlasCrashSkips }
-
-constructor TAtlasCrashSkips.Create;
-begin
-  inherited Create;
-  FItems := TList<TAtlasCrashSkip>.Create;
-end;
-
-destructor TAtlasCrashSkips.Destroy;
-begin
-  FItems.Free;
-  inherited;
-end;
-
-function TAtlasCrashSkips.IndexOf(const AMethod, AUri: string): Integer;
-var
-  mIndex: Integer;
-begin
-  for mIndex := 0 to FItems.Count - 1 do
-  begin
-    if (FItems[mIndex].Method = AMethod) and SameText(FItems[mIndex].Uri, AUri) then
-    begin
-      Exit(mIndex);
-    end;
-  end;
-  Result := -1;
-end;
-
-function TAtlasCrashSkips.Apply(const ASkip: TAtlasCrashSkip): Boolean;
-var
-  mIndex: Integer;
-begin
-  mIndex := IndexOf(ASkip.Method, ASkip.Uri);
-  if ASkip.Active then
-  begin
-    if mIndex >= 0 then
-    begin
-      FItems[mIndex] := ASkip;
-    end
-    else
-    begin
-      FItems.Add(ASkip);
-    end;
-    Result := True;
-  end
-  else
-  begin
-    Result := mIndex >= 0;
-    if Result then
-    begin
-      FItems.Delete(mIndex);
-    end;
-  end;
-end;
-
-procedure TAtlasCrashSkips.Clear;
-begin
-  FItems.Clear;
-end;
-
-function TAtlasCrashSkips.Count: Integer;
-begin
-  Result := FItems.Count;
-end;
-
-function TAtlasCrashSkips.Items: TArray<TAtlasCrashSkip>;
-begin
-  Result := FItems.ToArray;
-end;
-
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.Plugin.Lsp.CrashCases', cTexts);
+  TAtlasTextLanguage.AddTable('Atlas.IDE.Base.Core.Session.CrashCases', cTexts);
 
 end.

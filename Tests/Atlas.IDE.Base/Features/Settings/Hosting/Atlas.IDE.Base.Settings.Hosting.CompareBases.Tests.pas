@@ -1,4 +1,4 @@
-﻿unit Atlas.Plugin.Settings.CompareBases.Tests;
+﻿unit Atlas.IDE.Base.Settings.Hosting.CompareBases.Tests;
 
 // Vergleichsbasis der Änderungsmarken in den Einstellungen (#898): fester Eintrag, Branch aus der Datei, Rückweg.
 
@@ -9,6 +9,7 @@ uses
 
 type
   [TestFixture]
+  [Category('Atlas.IDE.Base')]
   TAtlasCompareBasesTests = class
   public
     [Test]
@@ -30,7 +31,7 @@ implementation
 
 uses
   Atlas.VersionControl.Repository.Contract.Comparison,
-  Atlas.Plugin.Settings.CompareBases;
+  Atlas.IDE.Base.Settings.Hosting.CompareBases;
 
 { TAtlasCompareBasesTests }
 

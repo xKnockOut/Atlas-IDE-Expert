@@ -31,7 +31,7 @@ uses
   Atlas.IDE.Base.Foundation.Help,
   Atlas.IDE.Base.Core.Host,
   Atlas.Plugin.Files.Contract,
-  Atlas.Plugin.Problems.AtCaret,
+  Atlas.IDE.Help.Core.ProblemAtCaret,
   Atlas.ToolsApi.Problems.Controller,
   Atlas.IDE.Help.DocBrowser.Hosting.Settings,
   Atlas.IDE.Help.Core.DocInsert,

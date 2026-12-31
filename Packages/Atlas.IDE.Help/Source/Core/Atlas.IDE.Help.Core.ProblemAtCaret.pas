@@ -5,7 +5,7 @@
 /// keine Regelseite; Befunde ohne Code ebenso wenig. Die IDE liefert nur die Schreibmarke über
 /// IAtlasActiveEditor (F1 im Editor, Shell des Moduls Hilfe).
 /// </remarks>
-unit Atlas.Plugin.Problems.AtCaret;
+unit Atlas.IDE.Help.Core.ProblemAtCaret;
 
 interface
 

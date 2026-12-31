@@ -1,6 +1,6 @@
-﻿unit Atlas.Plugin.Lsp.CrashCases.Tests;
+﻿unit Atlas.IDE.Base.Core.Session.CrashCases.Tests;
 
-// Tests für TAtlasCrashCases und TAtlasCrashSkips (#1355): Benachrichtigungen
+// Tests für TAtlasCrashCases (#1355): Benachrichtigungen
 // des Servers lesen, Fall aus anfrage.json, Texte für Meldung und Issue,
 // Anhänge, Liste der übersprungenen Anfragen.
 
@@ -11,6 +11,7 @@ uses
 
 type
   [TestFixture]
+  [Category('Atlas.IDE.Base')]
   TAtlasCrashCasesTests = class
   private
     FRoot: string;
@@ -34,8 +35,6 @@ type
     procedure IssueTextHasStackAndVersion;
     [Test]
     procedure AttachFilesWithoutScriptRequestFirst;
-    [Test]
-    procedure SkipListFollowsBeginAndEnd;
   end;
 
 implementation
@@ -44,7 +43,7 @@ uses
   System.SysUtils,
   System.IOUtils,
   System.JSON,
-  Atlas.Plugin.Lsp.CrashCases,
+  Atlas.IDE.Base.Core.Session.CrashCases,
   Atlas.Tests.TempFolder;
 
 const
@@ -183,29 +182,6 @@ begin
   Assert.AreEqual('atlas.json', mFiles[1].Name);
   Assert.AreEqual('UI.Auftrag.pas', mFiles[2].Name);
   Assert.AreEqual(0, Integer(Length(TAtlasCrashCases.AttachFiles(TPath.Combine(FRoot, 'fehlt')))));
-end;
-
-procedure TAtlasCrashCasesTests.SkipListFollowsBeginAndEnd;
-var
-  mSkips: TAtlasCrashSkips;
-  mSkip: TAtlasCrashSkip;
-begin
-  mSkips := TAtlasCrashSkips.Create;
-  try
-    mSkip := Default(TAtlasCrashSkip);
-    mSkip.Method := 'textDocument/hover';
-    mSkip.Uri := 'file:///a.pas';
-    mSkip.Active := True;
-    Assert.IsTrue(mSkips.Apply(mSkip));
-    Assert.IsTrue(mSkips.Apply(mSkip), 'erneuter Beginn ersetzt');
-    Assert.AreEqual(1, Integer(mSkips.Count));
-    mSkip.Active := False;
-    Assert.IsTrue(mSkips.Apply(mSkip));
-    Assert.AreEqual(0, Integer(mSkips.Count));
-    Assert.IsFalse(mSkips.Apply(mSkip), 'Ende ohne Beginn');
-  finally
-    mSkips.Free;
-  end;
 end;
 
 initialization

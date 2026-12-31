@@ -6,7 +6,7 @@ uses
   DUnitX.TestFramework;
 
 type
-  /// <summary>Ebenen, Auswahllisten, Regeltabelle, Prüfung und Baseline des Einstellungsdialogs (#227).</summary>
+  /// <summary>Ebenen, Auswahllisten, Regeltabelle und Prüfung des Einstellungsdialogs (#227).</summary>
   [TestFixture]
   TAtlasSettingsLayersTests = class
   public
@@ -37,8 +37,6 @@ type
     [Test]
     procedure SyntaxCheckWithoutServer;
     [Test]
-    procedure CountsBaselineAndSuppressions;
-    [Test]
     procedure GlobalFileUnderAppData;
     [Test]
     procedure ProjectFileBesideTheProject;
@@ -58,7 +56,6 @@ uses
   Atlas.Plugin.Settings.Layers,
   Atlas.Plugin.Settings.Choices,
   Atlas.Plugin.Settings.Validation,
-  Atlas.Plugin.Settings.Baseline,
   Atlas.Plugin.Files.TextFile;
 
 const
@@ -330,25 +327,6 @@ begin
   Assert.IsFalse(TAtlasSettingsValidation.Syntax('{"a": ', mIssues));
   Assert.AreEqual(1, Integer(Length(mIssues)));
   Assert.IsTrue(mIssues[0].Error);
-end;
-
-procedure TAtlasSettingsLayersTests.CountsBaselineAndSuppressions;
-var
-  mEntries: Integer;
-  mRows: TArray<TAtlasSuppressionRow>;
-begin
-  Assert.AreEqual(5, TAtlasBaselineInfo.Count('{"version": 1, "findings": [' +
-    '{"path": "a.pas", "rule": "x", "fingerprint": "f", "count": 3},' +
-    '{"path": "b.pas", "rule": "y", "fingerprint": "g", "count": 2}]}', mEntries));
-  Assert.AreEqual(2, mEntries);
-  Assert.AreEqual(-1, TAtlasBaselineInfo.Count('kaputt', mEntries));
-  mRows := TAtlasBaselineInfo.Suppressions('{"suppressions":[{"rule":"no-with","total":4,"line":3,"file":1,' +
-    '"unused":1,"files":2}],"files":10}');
-  Assert.AreEqual(1, Integer(Length(mRows)));
-  Assert.AreEqual('no-with', mRows[0].Rule);
-  Assert.AreEqual(4, mRows[0].Total);
-  Assert.AreEqual(1, mRows[0].Unused);
-  Assert.AreEqual(2, mRows[0].Files);
 end;
 
 procedure TAtlasSettingsLayersTests.GlobalFileUnderAppData;

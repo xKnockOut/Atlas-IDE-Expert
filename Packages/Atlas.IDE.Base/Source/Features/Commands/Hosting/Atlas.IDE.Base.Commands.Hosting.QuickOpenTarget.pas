@@ -4,7 +4,7 @@
 /// Eintrag trägt sein Ziel selbst: Datei in Description, „Zeile:Zeichen“ (0-basiert, Zeile -1 = nur öffnen) in Id.
 /// So braucht das Ausführen keinen Zustand des Fensters, das sich dabei schon freigibt.
 /// </remarks>
-unit Atlas.Plugin.Commands.QuickOpenTarget;
+unit Atlas.IDE.Base.Commands.Hosting.QuickOpenTarget;
 
 interface
 

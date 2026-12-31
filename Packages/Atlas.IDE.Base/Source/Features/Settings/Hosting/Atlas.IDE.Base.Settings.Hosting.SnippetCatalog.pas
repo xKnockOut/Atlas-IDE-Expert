@@ -7,7 +7,7 @@
 /// eigene Vorlagen als *.atlas-snippet und löscht die Dateien gelöschter.
 /// Ohne VCL und Open Tools API, damit es sich testen lässt.
 /// </remarks>
-unit Atlas.Plugin.Completion.SnippetCatalog;
+unit Atlas.IDE.Base.Settings.Hosting.SnippetCatalog;
 
 interface
 

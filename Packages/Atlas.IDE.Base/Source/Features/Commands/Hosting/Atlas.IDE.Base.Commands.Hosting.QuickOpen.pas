@@ -70,7 +70,7 @@ uses
   Atlas.Plugin.Results.Model,
   Atlas.Plugin.Results.Plan,
   Atlas.Plugin.Commands.QuickOpen,
-  Atlas.Plugin.Commands.QuickOpenTarget,
+  Atlas.IDE.Base.Commands.Hosting.QuickOpenTarget,
   Atlas.IDE.Base.Commands.Hosting.Texts,
   Atlas.Vcl.Commands.Palette,
   Atlas.ToolsApi.Theme.Style,

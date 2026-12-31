@@ -145,7 +145,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Settings.Values,
   Atlas.IDE.Base.Core.Projects.Recording,
-  Atlas.Plugin.Projects.Trends,
+  Atlas.IDE.Base.Core.Projects.Trends,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.Plugin.Editor.SourceFiles,

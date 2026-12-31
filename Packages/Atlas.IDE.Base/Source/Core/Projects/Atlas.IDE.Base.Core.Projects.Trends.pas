@@ -25,7 +25,7 @@
 /// Dazu die Größe der Baseline (#2606): Treffer insgesamt und je Regel, wenn eine gültige Baseline im Projektordner
 /// liegt; ohne sie eine Lücke. Ältere Punkte kennen nur die Gesamtzahl oder nichts.
 /// </remarks>
-unit Atlas.Plugin.Projects.Trends;
+unit Atlas.IDE.Base.Core.Projects.Trends;
 
 interface
 

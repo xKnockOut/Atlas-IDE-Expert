@@ -1,4 +1,4 @@
-﻿unit Atlas.Plugin.Commands.ShortcutTable.Tests;
+﻿unit Atlas.IDE.Base.Commands.Hosting.ShortcutTable.Tests;
 
 // Tests für die Tabelle Kürzel → Befehle der Tastenkürzel-Tipps (#600, #1967): Kürzel mit einem und zwei
 // Schritten, Zeitfenster für den zweiten Schritt, Neubau nach Alter und nach Invalidate, gelernte Kürzel und
@@ -8,10 +8,11 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Atlas.Plugin.Commands.ShortcutTable;
+  Atlas.IDE.Base.Commands.Hosting.ShortcutTable;
 
 type
   [TestFixture]
+  [Category('Atlas.IDE.Base')]
   TAtlasShortcutTableTests = class
   private
     FTable: TAtlasShortcutTable;

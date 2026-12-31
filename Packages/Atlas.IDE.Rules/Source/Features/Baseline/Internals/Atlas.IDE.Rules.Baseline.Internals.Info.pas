@@ -6,7 +6,7 @@
 /// der Ausgabe von AtlasServer.exe --suppression-stats --format json. Das
 /// Plugin ruft dafür den Server als Prozess auf und liest hier nur das Ergebnis.
 /// </remarks>
-unit Atlas.Plugin.Settings.Baseline;
+unit Atlas.IDE.Rules.Baseline.Internals.Info;
 
 interface
 
@@ -24,9 +24,6 @@ type
   end;
 
   TAtlasBaselineInfo = class
-  public const
-    cFileName = 'atlas-baseline.json';
-    cLegacyFileName = 'delphi-lsp-baseline.json';
   public
     /// <summary>Treffer in der Baseline (Summe von "count", sonst 1 je Eintrag); AEntries: Einträge.
     /// -1 bei ungültigem Inhalt.</summary>

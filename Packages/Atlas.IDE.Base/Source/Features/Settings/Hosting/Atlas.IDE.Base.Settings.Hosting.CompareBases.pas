@@ -6,7 +6,7 @@
 /// Hauptbranch) oder branch:&lt;Name&gt;. Die Einstellungsseite bietet die drei festen Werte an; ein Branch, der in der
 /// Datei steht, ist ein weiterer Eintrag dahinter und bleibt beim Speichern erhalten. Die Bedeutung der Werte kennt
 /// TAtlasVcsBase (Atlas.VersionControl.Repository.Contract.Comparison).</remarks>
-unit Atlas.Plugin.Settings.CompareBases;
+unit Atlas.IDE.Base.Settings.Hosting.CompareBases;
 
 interface
 

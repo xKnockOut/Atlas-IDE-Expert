@@ -7,7 +7,7 @@
 /// verschwindet nichts, nur die festen Felder unten gehen bei sehr kleiner Höhe vor. Beim Ziehen eines Eintrags
 /// nennt DropIndex die Stelle, vor die er fällt.
 /// </remarks>
-unit Atlas.Plugin.ActivityBar.Slots;
+unit Atlas.IDE.Base.ActivityBar.Hosting.Slots;
 
 interface
 

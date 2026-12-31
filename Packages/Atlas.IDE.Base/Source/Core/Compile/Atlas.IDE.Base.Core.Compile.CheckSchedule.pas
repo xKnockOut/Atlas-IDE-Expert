@@ -16,7 +16,7 @@
 /// - Dauert eine Prüfung länger als MaxMs, ist die Automatik für das Projekt
 ///   aus (einmal gemeldet); von Hand geht es weiter.
 /// </remarks>
-unit Atlas.Plugin.Build.CheckOnSave;
+unit Atlas.IDE.Base.Core.Compile.CheckSchedule;
 
 interface
 

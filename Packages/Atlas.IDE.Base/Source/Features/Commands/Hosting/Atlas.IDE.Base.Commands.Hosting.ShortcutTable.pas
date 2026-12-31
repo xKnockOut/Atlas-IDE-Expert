@@ -14,7 +14,7 @@
 /// Zeiten in Millisekunden eines fortlaufenden Zählers; der Aufrufer nennt die
 /// aktuelle Zeit (ANow).
 /// </remarks>
-unit Atlas.Plugin.Commands.ShortcutTable;
+unit Atlas.IDE.Base.Commands.Hosting.ShortcutTable;
 
 interface
 

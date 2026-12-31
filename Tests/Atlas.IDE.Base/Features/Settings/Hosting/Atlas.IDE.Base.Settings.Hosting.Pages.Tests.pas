@@ -31,7 +31,7 @@ uses
   Vcl.ImageCollection,
   Atlas.Plugin.Completion.SnippetFormat,
   Atlas.Plugin.Completion.Snippets,
-  Atlas.Plugin.Completion.SnippetCatalog,
+  Atlas.IDE.Base.Settings.Hosting.SnippetCatalog,
   Atlas.Plugin.Style.Symbol,
   Atlas.Vcl.Images.Symbol,
   Atlas.IDE.Base.Settings.Hosting.SnippetsPage,

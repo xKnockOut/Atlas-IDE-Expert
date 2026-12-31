@@ -1,4 +1,4 @@
-﻿unit Atlas.Plugin.Style.FormLayout.Tests;
+﻿unit Atlas.IDE.Analysis.Framework.Dialogs.FormLayout.Tests;
 
 // Maße der Eingabedialoge des Moduls Analyse: bei 96 dpi die logischen Werte, bei höherer DPI gerundet
 // hochgerechnet; Feldkante und Innenbreite folgen aus den Teilen.
@@ -10,6 +10,7 @@ uses
 
 type
   [TestFixture]
+  [Category('Atlas.IDE.Analysis')]
   TAtlasFormLayoutTests = class
   public
     [Test]
@@ -23,7 +24,7 @@ type
 implementation
 
 uses
-  Atlas.Plugin.Style.FormLayout;
+  Atlas.IDE.Analysis.Framework.Dialogs.FormLayout;
 
 const
   cEditWidth = 320;

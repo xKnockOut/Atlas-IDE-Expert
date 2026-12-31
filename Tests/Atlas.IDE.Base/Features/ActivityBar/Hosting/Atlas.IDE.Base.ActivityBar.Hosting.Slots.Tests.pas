@@ -1,4 +1,4 @@
-﻿unit Atlas.Plugin.ActivityBar.Slots.Tests;
+﻿unit Atlas.IDE.Base.ActivityBar.Hosting.Slots.Tests;
 
 // Aktivitätsleisten (#3055), Lage der Felder: Einträge oben, feste Felder unten; reicht die Höhe nicht, nimmt das
 // letzte Feld oben „Weitere …“ auf, und nichts überlappt; beim Ziehen fällt ein Eintrag vor das Feld, über
@@ -11,6 +11,7 @@ uses
 
 type
   [TestFixture]
+  [Category('Atlas.IDE.Base')]
   TAtlasActivitySlotsTests = class
   public
     [Test]
@@ -32,7 +33,7 @@ implementation
 uses
   System.SysUtils,
   System.Types,
-  Atlas.Plugin.ActivityBar.Slots;
+  Atlas.IDE.Base.ActivityBar.Hosting.Slots;
 
 const
   cSlot = 40;

@@ -1,4 +1,4 @@
-﻿unit Atlas.Plugin.Commands.QuickOpenTarget.Tests;
+﻿unit Atlas.IDE.Base.Commands.Hosting.QuickOpenTarget.Tests;
 
 // Tests für das Ziel eines Eintrags von „Datei und Symbol schnell öffnen“ (#503, #1967): Kennung hin und zurück,
 // Hinweise ohne Ziel, Zeile aus der Eingabe und die zweite Zeile eines Projektsymbols.
@@ -10,6 +10,7 @@ uses
 
 type
   [TestFixture]
+  [Category('Atlas.IDE.Base')]
   TAtlasQuickOpenTargetTests = class
   public
     [Test]
@@ -25,7 +26,7 @@ type
 implementation
 
 uses
-  Atlas.Plugin.Commands.QuickOpenTarget;
+  Atlas.IDE.Base.Commands.Hosting.QuickOpenTarget;
 
 { TAtlasQuickOpenTargetTests }
 

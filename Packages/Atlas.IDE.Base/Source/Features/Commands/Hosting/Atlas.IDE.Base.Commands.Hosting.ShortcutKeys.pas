@@ -5,7 +5,7 @@
 /// Atlas.IDE.Base.Commands.Hosting.ShortcutTips. Die Tabelle entsteht aus den Atlas-Tasten, die Atlas tatsächlich hält,
 /// den beim Aufruf gelernten Kürzeln, den Aktionen der IDE mit Haupt- und Zweittasten und den Kürzeln mit zwei
 /// Schritten aus den Menübeschriftungen; sie wird nach cKeysMaxAgeMs oder nach ResetKeys neu gebaut. Tabelle und
-/// Tastenfolgen entscheidet Atlas.Plugin.Commands.ShortcutTable (#1967).</remarks>
+/// Tastenfolgen entscheidet Atlas.IDE.Base.Commands.Hosting.ShortcutTable (#1967).</remarks>
 unit Atlas.IDE.Base.Commands.Hosting.ShortcutKeys;
 
 interface
@@ -15,7 +15,7 @@ uses
   System.Generics.Collections,
   Vcl.ActnList,
   Atlas.Plugin.Commands.KeyConflicts,
-  Atlas.Plugin.Commands.ShortcutTable;
+  Atlas.IDE.Base.Commands.Hosting.ShortcutTable;
 
 type
   /// <summary>Kürzel und Beschriftungen von Aktionen der IDE und Tasten von Atlas.</summary>

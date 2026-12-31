@@ -1,4 +1,4 @@
-﻿unit Atlas.Plugin.Projects.Trends.Tests;
+﻿unit Atlas.IDE.Base.Core.Projects.Trends.Tests;
 
 // Tests des Projektverlaufs in der Projekt-Zusammenfassung (#758): Messpunkt
 // je Build, Ringpuffer mit welcomePage.trends.points, Nachtragen von Werten
@@ -13,6 +13,7 @@ uses
 
 type
   [TestFixture]
+  [Category('Atlas.IDE.Base')]
   TAtlasProjectTrendLogTests = class
   public
     [Test]
@@ -66,7 +67,7 @@ uses
   System.SysUtils,
   System.DateUtils,
   Atlas.Plugin.Projects.Summary,
-  Atlas.Plugin.Projects.Trends,
+  Atlas.IDE.Base.Core.Projects.Trends,
   Atlas.IDE.Welcome.Page.Internals.Trends,
   Atlas.IDE.Welcome.Page.Contract;
 

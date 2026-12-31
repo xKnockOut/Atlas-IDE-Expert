@@ -5,7 +5,7 @@
 /// Beschriftungen, rechts die Eingabefelder. Alle Werte in logischen Pixeln (96 dpi), umgerechnet über
 /// TAtlasScaling; nur die Breite der Eingabefelder hängt vom Dialog ab.
 /// </remarks>
-unit Atlas.Plugin.Style.FormLayout;
+unit Atlas.IDE.Analysis.Framework.Dialogs.FormLayout;
 
 interface
 
