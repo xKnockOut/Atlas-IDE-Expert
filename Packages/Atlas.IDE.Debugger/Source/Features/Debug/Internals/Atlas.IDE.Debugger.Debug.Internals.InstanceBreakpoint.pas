@@ -61,6 +61,10 @@ type
     class function WithoutAddress(const ACondition: string): string; static;
     /// <summary>Adressteile durch die Feldbedingung ersetzen; ohne Adressteil unverändert.</summary>
     class function ReplaceAddress(const ACondition, AFieldCondition: string): string; static;
+    /// <summary>Bedingung ACondition nach „Durch Feldbedingung ersetzen“ mit der Antwort AAnswer: Adressteile durch
+    /// AFieldCondition ersetzt, ohne gemerkte Felder entfernt, nach Abbrechen unverändert.</summary>
+    class function ResolveAddress(const ACondition: string; AAnswer: TAtlasOrphanAnswer;
+      const AFieldCondition: string): string; static;
     /// <summary>Felder mit einfachem Wert aus dem Ergebnis von cSelfExpression, auch aus Vorfahren (Teile ohne
     /// Namen); ohne Zeiger, Objekte und nil, ohne Doppelte.</summary>
     class function FieldChoices(const ASelfValue: string): TAtlasEvalParts; static;
@@ -531,6 +535,19 @@ begin
     Exit(Trim(ACondition));
   end;
   Result := Join(mKept);
+end;
+
+class function TAtlasInstanceBreakpoint.ResolveAddress(const ACondition: string; AAnswer: TAtlasOrphanAnswer;
+  const AFieldCondition: string): string;
+begin
+  case AAnswer of
+    TAtlasOrphanAnswer.Chosen:
+      Result := ReplaceAddress(ACondition, AFieldCondition);
+    TAtlasOrphanAnswer.NoFields:
+      Result := WithoutAddress(ACondition);
+  else
+    Result := ACondition;
+  end;
 end;
 
 class function TAtlasInstanceBreakpoint.ReplaceAddress(const ACondition, AFieldCondition: string): string;

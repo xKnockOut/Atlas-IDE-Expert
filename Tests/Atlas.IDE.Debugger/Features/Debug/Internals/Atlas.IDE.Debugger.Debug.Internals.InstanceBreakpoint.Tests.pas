@@ -31,6 +31,9 @@ type
     procedure RestrictReplacesEarlierObject;
     [Test]
     procedure RemovesAndReplacesAddress;
+    /// <summary>Abbrechen bei „Durch Feldbedingung ersetzen“ behält die Bedingung (#4571).</summary>
+    [Test]
+    procedure CancelledReplacementKeepsCondition;
     [Test]
     procedure FieldChoicesSkipPointersAndObjects;
     [Test]
@@ -43,6 +46,7 @@ uses
   System.SysUtils,
   Atlas.IDE.Debugger.Debug.Internals.Evaluate,
   Atlas.IDE.Debugger.Debug.Contract.Evaluate,
+  Atlas.IDE.Debugger.Debug.Contract.InstanceBreakpoint,
   Atlas.IDE.Debugger.Debug.Internals.InstanceBreakpoint;
 
 const
@@ -148,6 +152,16 @@ begin
   Assert.AreEqual('A or B', TAtlasInstanceBreakpoint.WithoutAddress(' A or B '));
   Assert.AreEqual('(Betrag > 0) and (Nr = 4711)', TAtlasInstanceBreakpoint.ReplaceAddress(cCondition, 'Nr = 4711'));
   Assert.AreEqual('Betrag > 0', TAtlasInstanceBreakpoint.ReplaceAddress('Betrag > 0', 'Nr = 4711'));
+end;
+
+procedure TCoreDebugInstanceBreakpointTests.CancelledReplacementKeepsCondition;
+const
+  cCondition = '(Betrag > 0) and (Pointer(Self) = Pointer($0A3F1C20))';
+begin
+  Assert.AreEqual(cCondition, TAtlasInstanceBreakpoint.ResolveAddress(cCondition, TAtlasOrphanAnswer.Cancelled, ''));
+  Assert.AreEqual('Betrag > 0', TAtlasInstanceBreakpoint.ResolveAddress(cCondition, TAtlasOrphanAnswer.NoFields, ''));
+  Assert.AreEqual('(Betrag > 0) and (Nr = 4711)',
+    TAtlasInstanceBreakpoint.ResolveAddress(cCondition, TAtlasOrphanAnswer.Chosen, 'Nr = 4711'));
 end;
 
 procedure TCoreDebugInstanceBreakpointTests.FieldChoicesSkipPointersAndObjects;
