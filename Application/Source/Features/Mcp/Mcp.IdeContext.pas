@@ -12,8 +12,7 @@ interface
 uses
   System.SysUtils,
   System.JSON,
-  Atlas.Text.IdeContext.Contract,
-  Atlas.Text.IdeContext;
+  Atlas.Text.IdeContext.Contract;
 
 type
 {$SCOPEDENUMS ON}
@@ -51,6 +50,7 @@ implementation
 uses
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
   System.DateUtils,
+  Atlas.Text.IdeContext,
   Atlas.Text.Json,
   Atlas.Text.Lines,
   Mcp.Server,

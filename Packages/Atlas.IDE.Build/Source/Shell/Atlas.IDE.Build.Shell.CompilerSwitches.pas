@@ -13,6 +13,7 @@ type
     class procedure Start; static;
     /// <summary>Teil abbauen und das Statusfeld leeren.</summary>
     class procedure Stop; static;
+    /// <summary>True zwischen Start und Stop.</summary>
     class function Started: Boolean; static;
   end;
 
