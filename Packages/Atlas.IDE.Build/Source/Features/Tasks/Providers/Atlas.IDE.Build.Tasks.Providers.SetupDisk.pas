@@ -23,6 +23,7 @@ type
     /// <summary>Siehe TAtlasTaskSetupWriteText.</summary>
     function WriteText(const AFileName, AText: string; out AError: string): Boolean;
   public
+    /// <summary>Beginnt ohne gelesene Dateien.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <inheritdoc/>
