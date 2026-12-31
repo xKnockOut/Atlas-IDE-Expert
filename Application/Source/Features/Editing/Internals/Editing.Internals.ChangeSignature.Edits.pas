@@ -248,7 +248,8 @@ begin
   if AClose > FollowingCode(ATokens, AOpen) then
   begin
     for mValue in TRoutineSignatures.SplitTopLevel(
-      TPascalSignatures.TokensText(AText, ATokens, FollowingCode(ATokens, AOpen), PreviousCode(ATokens, AClose)), ',') do
+      TPascalSignatures.TokensText(AText, ATokens, FollowingCode(ATokens, AOpen), PreviousCode(ATokens, AClose)),
+      ',') do
     begin
       AArguments := AArguments + [Trim(mValue)];
     end;

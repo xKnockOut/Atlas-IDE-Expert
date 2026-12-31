@@ -170,8 +170,8 @@ begin
     begin
       Exit(TJSONNull.Create);
     end;
-    Result := TImpactAnalysis.ToJson(TImpactAnalysis.Analyze(mResolver, FIndex, mStart, TImpactSources.Create(mFiles, FReadText), mOptions,
-      ACancellation));
+    Result := TImpactAnalysis.ToJson(TImpactAnalysis.Analyze(mResolver, FIndex, mStart, TImpactSources.Create(mFiles,
+      FReadText), mOptions, ACancellation));
   finally
     mResolver.Free;
   end;

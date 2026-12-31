@@ -203,13 +203,13 @@ begin
   try
     if ACall then
     begin
-      mFound := THierarchies.CallItemAt(mResolver, mTree, TDocumentUris.ToPath(mUri), TLspPositions.ReadPosition(mPositionValue),
-        mItem);
+      mFound := THierarchies.CallItemAt(mResolver, mTree, TDocumentUris.ToPath(mUri),
+        TLspPositions.ReadPosition(mPositionValue), mItem);
     end
     else
     begin
-      mFound := THierarchies.TypeItemAt(mResolver, mTree, TDocumentUris.ToPath(mUri), TLspPositions.ReadPosition(mPositionValue),
-        mItem);
+      mFound := THierarchies.TypeItemAt(mResolver, mTree, TDocumentUris.ToPath(mUri),
+        TLspPositions.ReadPosition(mPositionValue), mItem);
     end;
   finally
     mResolver.Free;
@@ -280,8 +280,8 @@ begin
   end;
   mResolver := NewResolver(FIndex, FEnsureUnit, Namespaces);
   try
-    Result := CallsToJson(THierarchies.IncomingCalls(THierarchyCallSource.Create(mResolver, FIndex, FReadText, ACancellation), mItem,
-      mFiles, mSettings), 'from');
+    Result := CallsToJson(THierarchies.IncomingCalls(THierarchyCallSource.Create(mResolver, FIndex, FReadText,
+      ACancellation), mItem, mFiles, mSettings), 'from');
   finally
     mResolver.Free;
   end;
@@ -294,7 +294,8 @@ var
 begin
   mResolver := NewResolver(FIndex, FEnsureUnit, Namespaces);
   try
-    Result := CallsToJson(THierarchies.OutgoingCalls(mResolver, FIndex, ReadItem(AParams), FReadText, ACancellation), 'to');
+    Result := CallsToJson(THierarchies.OutgoingCalls(mResolver, FIndex, ReadItem(AParams), FReadText, ACancellation),
+      'to');
   finally
     mResolver.Free;
   end;

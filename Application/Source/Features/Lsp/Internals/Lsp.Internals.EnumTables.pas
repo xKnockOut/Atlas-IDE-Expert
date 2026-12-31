@@ -261,7 +261,8 @@ begin
     Result := Result + [CreateAction(TEnumTableCreation.CreateTitle, AUri, mTarget, cAfterTypeName)];
     if mTarget.InInterface then
     begin
-      Result := Result + [CreateAction(TEnumTableCreation.CreateImplementationTitle, AUri, mTarget, cImplementationName)];
+      Result := Result + [CreateAction(TEnumTableCreation.CreateImplementationTitle, AUri, mTarget,
+        cImplementationName)];
     end;
     mArguments := TJSONArray.Create;
     mArguments.Add(AUri);
@@ -271,8 +272,8 @@ begin
     Exit;
   end;
   mSource := TEnumSource.Create(AResolver, ATree, mFileName);
-  if not TEnumTableCreation.TableAt(ATree, APosition, mTable) or not IndexNames(mSource, AIndex, mTable, mNames, mUnitName) or
-    not TEnumTables.Repair(AText, ATree, mTable.Value, mNames, ValuesOf(mSource, mTable), mRepair) then
+  if not TEnumTableCreation.TableAt(ATree, APosition, mTable) or not IndexNames(mSource, AIndex, mTable, mNames,
+    mUnitName) or not TEnumTables.Repair(AText, ATree, mTable.Value, mNames, ValuesOf(mSource, mTable), mRepair) then
   begin
     Exit;
   end;

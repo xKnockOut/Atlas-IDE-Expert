@@ -1079,8 +1079,8 @@ begin
   mBlocks := TArray<TSyntaxNode>.Create(AUser.Section);
   // Was die Typen aus den Abschnitten dazwischen brauchen, steht danach weiter vorn und bleibt
   // erreichbar. Brauchen umgekehrt die Abschnitte dazwischen einen der Typen, geht es nicht.
-  if not SplitBetween(mParent, TSyntaxNodes.IndexOf(mParent, AUser.Section), TSyntaxNodes.IndexOf(mParent, ATarget.Section), mBlocks,
-    mMoved) then
+  if not SplitBetween(mParent, TSyntaxNodes.IndexOf(mParent, AUser.Section), TSyntaxNodes.IndexOf(mParent, ATarget.Section),
+    mBlocks, mMoved) then
   begin
     AFinding.Reason := cTexts[TForwardDeclarationsText.BetweenTheTypeBlocksThere].Text;
   end

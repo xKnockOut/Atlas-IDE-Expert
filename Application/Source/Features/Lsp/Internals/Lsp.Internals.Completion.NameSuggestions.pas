@@ -369,7 +369,8 @@ begin
     ASite.Kind := TNamingKind.Parameter;
     Exit;
   end;
-  if ATokens[APrev].IsKeyword('var') and (TSyntaxNodes.Nearest(NodeAt(ATree.Root, ASite.Offset), [TSyntaxKind.Block .. TSyntaxKind.EmptyStatement]) <> nil) then
+  if ATokens[APrev].IsKeyword('var') and (TSyntaxNodes.Nearest(NodeAt(ATree.Root, ASite.Offset),
+    [TSyntaxKind.Block .. TSyntaxKind.EmptyStatement]) <> nil) then
   begin
     // Inline-Variable in einer Anweisung.
     ASite.Kind := TNamingKind.Local;

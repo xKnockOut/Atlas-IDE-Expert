@@ -170,8 +170,8 @@ end;
 
 function TEditingTextCommands.RunQualifiedNames(const AArguments: TJSONArray): TJSONValue;
 begin
-  Result := TQualifiedNamesProtocol.Execute(FServices.Documents, FServices.Index, FServices.EnsureUnit, FServices.Namespaces(),
-    AArguments);
+  Result := TQualifiedNamesProtocol.Execute(FServices.Documents, FServices.Index, FServices.EnsureUnit,
+    FServices.Namespaces(), AArguments);
 end;
 
 function TEditingTextCommands.RunSmartIndent(const AArguments: TJSONArray): TJSONValue;

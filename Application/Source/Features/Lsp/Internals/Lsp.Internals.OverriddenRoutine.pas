@@ -62,8 +62,8 @@ end;
 
 { TOverriddenRoutine }
 
-class function TOverriddenRoutine.UnitOfFile(const AIndex: ISymbolIndex; const ACurrent: TUnitIndex; const AFileName: string;
-  out AUnit: TUnitIndex): Boolean;
+class function TOverriddenRoutine.UnitOfFile(const AIndex: ISymbolIndex; const ACurrent: TUnitIndex;
+  const AFileName: string; out AUnit: TUnitIndex): Boolean;
 begin
   if TPathKeys.Same(AFileName, ACurrent.FileName) then
   begin

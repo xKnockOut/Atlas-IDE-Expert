@@ -69,8 +69,8 @@ begin
     TJSONBool(AArguments.Items[2]).AsBoolean;
   if not AStore.TryGet(mUri, mDocument) then
   begin
-    raise EJsonRpcError.Create(TJsonRpcErrorCode.cInvalidParams, cTexts[TQualifiedNamesProtocolText.DocumentIsNotOpen].Text +
-      mUri);
+    raise EJsonRpcError.Create(TJsonRpcErrorCode.cInvalidParams,
+      cTexts[TQualifiedNamesProtocolText.DocumentIsNotOpen].Text + mUri);
   end;
   mShared := TSyntaxTreeCache.Get(mDocument);
   mResolver := TNameResolver.Create(AIndex, AEnsureUnit);

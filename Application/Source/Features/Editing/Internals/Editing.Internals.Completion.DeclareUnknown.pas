@@ -366,7 +366,8 @@ var
 begin
   Result := '';
   ATermFirst := AFirst;
-  while (ATermFirst < ALast) and (IsSymbolIn(ATokens[ATermFirst], ['-', '+']) or ATokens[ATermFirst].IsKeyword('not')) do
+  while (ATermFirst < ALast) and (IsSymbolIn(ATokens[ATermFirst], ['-', '+']) or
+    ATokens[ATermFirst].IsKeyword('not')) do
   begin
     ATermFirst := NextCodeAfter(ATokens, ATermFirst);
   end;

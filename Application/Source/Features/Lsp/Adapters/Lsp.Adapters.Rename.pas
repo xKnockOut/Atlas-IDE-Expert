@@ -187,8 +187,8 @@ begin
   mResolver := TNameResolver.Create(FIndex, FEnsureUnit);
   try
     mResolver.Namespaces := Namespaces;
-    mChecked := TRenames.Check(mResolver, FIndex, mTree, TDocumentUris.ToPath(mUri), TLspPositions.ReadPosition(mPositionValue),
-      mFiles);
+    mChecked := TRenames.Check(mResolver, FIndex, mTree, TDocumentUris.ToPath(mUri),
+      TLspPositions.ReadPosition(mPositionValue), mFiles);
   finally
     mResolver.Free;
   end;

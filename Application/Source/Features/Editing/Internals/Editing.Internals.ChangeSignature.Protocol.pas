@@ -765,8 +765,8 @@ var
   mText: string;
   mEdit: TFileEdit;
 begin
-  mText := TPascalSignatures.ParameterList(TChangeSignatureEdits.NewParameters(AMember.Decl.Parameters, FRequest.Changes,
-    FRootNames, True), True);
+  mText := TPascalSignatures.ParameterList(TChangeSignatureEdits.NewParameters(AMember.Decl.Parameters,
+    FRequest.Changes, FRootNames, True), True);
   mEdit := MakeEdit(TEditKind.Header, TChangeSignatureEdits.HeaderEdit(AUnit.Tokens, AMember.Decl, mText).Range, mText);
   if mText <> TPascalSignatures.ParameterList(AMember.Decl.Parameters, True) then
   begin
@@ -776,8 +776,8 @@ begin
   begin
     Exit;
   end;
-  mText := TPascalSignatures.ParameterList(TChangeSignatureEdits.NewParameters(AMember.Decl.Parameters, FRequest.Changes,
-    FRootNames, False), False);
+  mText := TPascalSignatures.ParameterList(TChangeSignatureEdits.NewParameters(AMember.Decl.Parameters,
+    FRequest.Changes, FRootNames, False), False);
   mEdit := MakeEdit(TEditKind.Header, TChangeSignatureEdits.HeaderEdit(AUnit.Tokens, AMember.Body, mText).Range, mText);
   if ((AMember.Body.OpenToken < 0) or (mText <> TPascalSignatures.ParameterList(AMember.Body.Parameters, False))) and
     ((mText <> '') or (AMember.Body.OpenToken >= 0)) then
@@ -820,7 +820,8 @@ begin
       Continue;
     end;
     mChange.Origin := mRequested.Origin;
-    mChange.Name := TChangeSignatureEdits.NewParameters(AMember.Decl.Parameters, [mRequested], FRootNames, False)[0].Name;
+    mChange.Name := TChangeSignatureEdits.NewParameters(AMember.Decl.Parameters, [mRequested], FRootNames,
+      False)[0].Name;
     mChanges := mChanges + [mChange];
   end;
   if TDocComments.ChangeParams(AUnit.Text, AUnit.Tokens[AHeader.StartToken].StartPos.Line,
