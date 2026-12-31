@@ -421,7 +421,7 @@ Atlas.IDE.Welcome.Core.OwnTileTable.Tests
 Atlas.IDE.Welcome.Page.Hosting.OwnTileTexts.Tests
 Atlas.IDE.Welcome.Page.Hosting.OwnTileInput.Tests
 Atlas.IDE.Welcome.Page.Hosting.OwnTileQuery.Tests
-Atlas.IDE.Welcome.Shell.OwnTileChoices.Tests
+Atlas.IDE.Welcome.Adapters.OwnTileChoices.Tests
 Atlas.IDE.Welcome.Page.Providers.QuickActionRuns.Tests
 Atlas.IDE.Welcome.Page.Internals.State.Tests
 Atlas.IDE.Welcome.Page.Providers.LayoutRules.Tests
@@ -2484,7 +2484,7 @@ Atlas.IDE.VersionControl.LineChanges.Hosting.Compared.Tests
 Atlas.IDE.VersionControl.LineChanges.Hosting.BaseView.Tests
 Atlas.IDE.VersionControl.Repository.Internals.Texts.Tests
 Atlas.IDE.Welcome.Page.Hosting.Texts.Tests
-Atlas.IDE.Welcome.Shell.Texts.Tests
+Atlas.IDE.Welcome.Core.Texts.Tests
 Atlas.IDE.Editor.Hover.Hosting.Layout.Tests
 Atlas.IDE.Editor.Hover.Hosting.Layout.Painter.Tests
 Atlas.IDE.Editor.Hover.Hosting.Layout.Members.Tests
@@ -3139,6 +3139,7 @@ Atlas.Plugin.StartProfiles.Store.Tests
 Atlas.Plugin.StartProfiles.LogFiles.Tests
 Atlas.Plugin.OwnTiles.Store.Tests
 Atlas.IDE.Welcome.Shell.OwnTiles.Sources.Tests
+Atlas.IDE.Welcome.Core.CommandCaptions.Tests
 Atlas.IDE.Welcome.Page.Hosting.OwnTiles.Layout.Tests
 Atlas.IDE.Welcome.Shell.OwnTiles.Tests
 Atlas.IDE.Welcome.Page.Providers.OwnTileQueries.Tests
