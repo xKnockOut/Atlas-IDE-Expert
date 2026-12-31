@@ -170,7 +170,6 @@ uses
 const
   cTab = #9;
   cNullMark = '\N';
-  /// <summary>Hexziffern von \uXXXX in JSON.</summary>
 
 /// <summary>Ausdruck geklammert, damit .Fields[0] am ganzen Ausdruck hängt (A.B^, P^).</summary>
 function Inner(const AExpression: string): string;
