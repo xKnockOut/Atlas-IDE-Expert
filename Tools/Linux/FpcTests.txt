@@ -115,7 +115,8 @@ Atlas.Common.Semantics.QualifiedNames.Tests
 Atlas.Common.Semantics.Recursion.Tests
 Atlas.Common.Semantics.Refactoring.Settings.Tests
 Atlas.Common.Semantics.ResolvedSignatures.Tests
-Atlas.Common.Semantics.SystemIntrinsics.Tests
+Atlas.Common.Pascal.SystemIntrinsics.Tests
+Atlas.Common.Semantics.SystemIntrinsicSymbols.Tests
 Atlas.Common.Semantics.TreeUnits.Tests
 Atlas.Common.Semantics.TypeIdentity.Tests
 Atlas.Common.Semantics.TypeInfoClasses.Tests
@@ -1217,6 +1218,7 @@ Atlas.Common.JsonRpc.SilentTransport.Tests
 Atlas.Common.Leaks.Setup.Tests
 Atlas.Common.Leaks.Candidates.Tests
 Atlas.Common.Leaks.Gaps.Tests
+Rules.Internals.OwnedFieldText.Tests
 Rules.Internals.Ownership.Tests
 Rules.Internals.CallOwnership.Tests
 Atlas.Common.Localization.Texts.Tests

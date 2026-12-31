@@ -120,12 +120,13 @@ uses
 
 type
   /// <summary>Texte der Befundmeldungen in beiden Sprachen (#1458).</summary>
-  TCheckerText = (SyntaxTitle, NewerFeatureTitle);
+  TCheckerText = (SyntaxTitle, NewerFeatureTitle, OnlyAvailableFrom);
 
 const
   cTexts: array[TCheckerText] of TAtlasText = (
     (De: 'Syntaxfehler des Parsers'; En: 'Syntax error of the parser'),
-    (De: 'Sprachmerkmal einer neueren Delphi-Version'; En: 'Language feature of a newer Delphi version'));
+    (De: 'Sprachmerkmal einer neueren Delphi-Version'; En: 'Language feature of a newer Delphi version'),
+    (De: '%s erst ab %s verfügbar (eingestellt: %s)'; En: '%s only available from %s on (set: %s)'));
 
 {$SCOPEDENUMS OFF}
 
@@ -264,7 +265,10 @@ begin
     mFinding := Default(TRuleFinding);
     mFinding.RuleId := cLanguageFeatureRuleId;
     mFinding.Range := TTextRange.Create(mFeature.StartPos, mFeature.EndPos);
-    mFinding.Message := mFeature.Message;
+    mFinding.Message := cTexts[TCheckerText.OnlyAvailableFrom].Fmt([
+      TLanguageFeatures.DisplayName(mFeature.Feature),
+      TLanguageFeatures.ProductName(TLanguageFeatures.MinimumVersion(mFeature.Feature)),
+      TLanguageFeatures.ProductName(ALanguageLevel)]);
     mFinding.Severity := mSeverity;
     mFinding.Confidence := TRuleConfidence.High;
     Result := Result + [mFinding];

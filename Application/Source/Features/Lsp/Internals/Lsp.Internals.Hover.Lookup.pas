@@ -40,7 +40,8 @@ uses
   Atlas.Common.Index.Files,
   Atlas.Common.Index.Extractor,
   Atlas.Common.Semantics.NameResolver,
-  Atlas.Common.Semantics.SystemIntrinsics,
+  Atlas.Common.Pascal.SystemIntrinsics,
+  Atlas.Common.Semantics.SystemIntrinsicSymbols,
   Atlas.Common.Pascal.Attributes,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.TreeCache,
@@ -211,7 +212,6 @@ begin
     end;
   end;
 end;
-
 
 /// <summary>Konstruktor ASymbol steht in der Deklaration der Klasse AClass (Zeilen dazwischen).</summary>
 function IsOwnConstructor(const ASymbol, AClass: TIndexSymbol; const ALines: TArray<string>): Boolean;
@@ -417,7 +417,7 @@ var
   mIntrinsic: TSystemIntrinsic;
 begin
   // Bezeichner von System ohne Quelltext (#880): Kopf und Beschreibung aus der eingebauten Liste.
-  Result := TSystemIntrinsics.NameAt(FTree, FPosition, mName);
+  Result := TSystemIntrinsicSymbols.NameAt(FTree, FPosition, mName);
   if not Result then
   begin
     Exit;

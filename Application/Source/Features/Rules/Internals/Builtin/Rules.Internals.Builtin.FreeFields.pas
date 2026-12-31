@@ -63,6 +63,7 @@ procedure RegisterFreeFieldRules(const ARegistry: TRuleRegistry);
 implementation
 
 uses
+  Rules.Internals.OwnedFieldText,
   System.StrUtils,
   System.RegularExpressions,
   System.Generics.Collections,
@@ -185,7 +186,7 @@ begin
     if mField.State = TOwnedFieldState.Unclear then
     begin
       AReport.Add(mField.Range, cTexts[TFreeFieldsText.Unclear].Fmt([mField.Name, mField.CreatedIn, mField.ClassName,
-        mField.Reason]));
+        TOwnedFieldText.Reason(mField)]));
     end;
   end;
 end;

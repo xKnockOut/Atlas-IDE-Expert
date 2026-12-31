@@ -129,7 +129,8 @@ begin
   Assert.AreEqual(1, Integer(Length(mFindings)));
   Assert.AreEqual(cLanguageFeatureRuleId, mFindings[0].RuleId);
   Assert.AreEqual(Ord(TRuleSeverity.Warning), Ord(mFindings[0].Severity));
-  Assert.IsTrue(Pos('Delphi 13', mFindings[0].Message) > 0, mFindings[0].Message);
+  Assert.AreEqual('Operator "is not" erst ab Delphi 13 Florence verfügbar (eingestellt: Delphi 12 Athens)',
+    mFindings[0].Message);
   Assert.AreEqual(0, Integer(Length(TFileChecker.CheckText(nil, Settings('{ "minDelphiVersion": "13" }'), 'U.pas',
     cSource))));
   Assert.AreEqual(0, Integer(Length(TFileChecker.CheckText(nil,

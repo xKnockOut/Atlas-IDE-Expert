@@ -117,7 +117,8 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.UsesClauses,
   Atlas.Common.Semantics.NameResolver,
-  Atlas.Common.Semantics.SystemIntrinsics,
+  Atlas.Common.Pascal.SystemIntrinsics,
+  Atlas.Common.Semantics.SystemIntrinsicSymbols,
   Rules.Internals.TypedScope,
   Atlas.Common.Localization.Texts,
   Atlas.Text.Json,
@@ -560,7 +561,7 @@ begin
     ASymbol.Kind := TResolvedKind.Symbol;
     ASymbol.Name := mIntrinsics[0].Name;
     ASymbol.UnitName := 'System';
-    ASymbol.SymbolKind := mIntrinsics[0].Kind;
+    ASymbol.SymbolKind := TSystemIntrinsicSymbols.KindOf(mIntrinsics[0]);
     ASymbol.Builtin := True;
     AResolved := True;
   end;

@@ -179,7 +179,7 @@ uses
   Atlas.Common.Pascal.Parser,
   Atlas.Common.Index.Files,
   Atlas.Common.Semantics.Definitions,
-  Atlas.Common.Semantics.SystemIntrinsics,
+  Atlas.Common.Pascal.SystemIntrinsics,
   Atlas.Text.Names,
   Atlas.Text.PathKeys,
   Atlas.Common.Pascal.SyntaxNodes,

@@ -582,7 +582,6 @@
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.TokenCursor.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.UsesClauses.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.RtlMethodReferences.pas"/>
-        <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.SystemIntrinsics.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.TypeIdentity.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.TypeKinds.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.StepCalls.pas"/>
@@ -693,6 +692,7 @@
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.RequestCancellation.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.Feature.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.Namespaces.pas"/>
+        <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.SystemIntrinsicSymbols.pas"/>
         <DCCReference Include="Source\Findings\Providers\Atlas.Common.Findings.Providers.Memo.pas"/>
         <DCCReference Include="Source\Diagnostics\Atlas.Common.Diagnostics.StatusFile.pas"/>
         <DCCReference Include="Source\Diagnostics\Atlas.Common.Diagnostics.ServerActivity.pas"/>
@@ -740,6 +740,7 @@
         <DCCReference Include="Source\Pascal\Internals\Atlas.Common.Pascal.Internals.XmlDoc.Shared.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.CompilerSwitches.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.LocalVariables.pas"/>
+        <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.SystemIntrinsics.pas"/>
         <DCCReference Include="Source\Updates\Atlas.Common.Updates.Contract.pas"/>
         <DCCReference Include="Source\Updates\Atlas.Common.Updates.Ides.pas"/>
         <DCCReference Include="Source\Updates\Atlas.Common.Updates.KnownPackages.pas"/>
