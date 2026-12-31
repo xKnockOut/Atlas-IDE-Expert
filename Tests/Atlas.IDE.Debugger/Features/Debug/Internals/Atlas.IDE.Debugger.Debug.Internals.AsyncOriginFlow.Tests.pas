@@ -21,6 +21,9 @@ type
     procedure ReportByWindow;
     [Test]
     procedure FrameOfItem;
+    /// <summary>Fortsetzen nur, wenn allein der Haltepunkt von Atlas hielt (#4570).</summary>
+    [Test]
+    procedure ResumesOnlyForOwnBreakpoint;
   end;
 
 implementation
@@ -59,6 +62,15 @@ begin
   Assert.AreEqual(-1, TAtlasAsyncOriginFlow.FrameOf(True, '3', 3));
   Assert.AreEqual(-1, TAtlasAsyncOriginFlow.FrameOf(True, 'x', 3));
   Assert.AreEqual(-1, TAtlasAsyncOriginFlow.FrameOf(False, '0', 3));
+end;
+
+procedure TAtlasAsyncOriginFlowTests.ResumesOnlyForOwnBreakpoint;
+begin
+  Assert.IsTrue(TAtlasAsyncOriginFlow.ResumesAtSite(True, False, False, False));
+  Assert.IsFalse(TAtlasAsyncOriginFlow.ResumesAtSite(False, True, False, False), 'nur der des Benutzers');
+  Assert.IsFalse(TAtlasAsyncOriginFlow.ResumesAtSite(True, True, False, False), 'auch einer des Benutzers');
+  Assert.IsFalse(TAtlasAsyncOriginFlow.ResumesAtSite(True, False, True, False), 'Ende eines Schritts');
+  Assert.IsFalse(TAtlasAsyncOriginFlow.ResumesAtSite(True, False, False, True), 'bis hier ausführen');
 end;
 
 initialization

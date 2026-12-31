@@ -79,6 +79,8 @@ type
     class function Started: Boolean; static;
     /// <summary>debug.runToClick an und Teil gestartet?</summary>
     class function Enabled: Boolean; static;
+    /// <summary>Ist ALine (ab 0) von AFileName das Ziel eines laufenden „Bis hier ausführen“?</summary>
+    class function IsTarget(const AFileName: string; ALine: Integer): Boolean; static;
     /// <summary>Ausführbarer Code an ALine (ab 0) von AFileName?</summary>
     class function CodeLine(const AFileName: string; ALine: Integer): Boolean; static;
     /// <summary>Bis ALine (ab 0) von AFileName ausführen; ASkip: andere Haltepunkte überspringen.</summary>
@@ -110,6 +112,7 @@ uses
   Atlas.ToolsApi.Debugger.Services,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic,
   Atlas.IDE.Debugger.Debug.Hosting.Host,
+  Atlas.Text.PathKeys,
   Atlas.Text.AppData;
 
 { TAtlasIdeRunTo.TListener }
@@ -312,6 +315,11 @@ end;
 class function TAtlasIdeRunTo.Enabled: Boolean;
 begin
   Result := Started and TAtlasSettings.Current.Enabled and TAtlasDebuggerSettings.Current.DebugRunToClick;
+end;
+
+class function TAtlasIdeRunTo.IsTarget(const AFileName: string; ALine: Integer): Boolean;
+begin
+  Result := FState.Active and (FState.Line = ALine) and TPathKeys.Same(FState.FileName, AFileName);
 end;
 
 class function TAtlasIdeRunTo.CodeLine(const AFileName: string; ALine: Integer): Boolean;

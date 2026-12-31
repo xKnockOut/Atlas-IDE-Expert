@@ -179,6 +179,10 @@ type
     class function StoppedThread: IOTAThread; static;
     /// <summary>Halt Nummer n der Sitzung (zählt jeden gemeldeten Halt); 0 vor dem ersten.</summary>
     class function StopCount: Integer; static;
+    /// <summary>Ein Schritt beginnt (auch „Bis zum Cursor“). RunMode meldet die von Atlas selbst.</summary>
+    class procedure StepStarted; static;
+    /// <summary>Endete am zuletzt gezählten Halt ein Schritt (TAtlasDebugStopId.StepEnd)?</summary>
+    class function AfterStep: Boolean; static;
     /// <summary>Nummer der Sitzung (IAtlasDebugPhases.SessionNumber); 0 vor der ersten. Ändert sie sich, gilt nichts
     /// mehr, was je Sitzung gemerkt ist.</summary>
     class function SessionNumber: Integer; static;
@@ -575,6 +579,20 @@ begin
   end;
 end;
 
+var
+  /// <summary>Halt, an dem der zuletzt gestartete Schritt endet; Session 0 ohne Schritt.</summary>
+  GStepEnd: TAtlasDebugStopId;
+
+class procedure TAtlasIdeDebugSession.StepStarted;
+begin
+  GStepEnd := TAtlasDebugStopId.Create(SessionNumber, StopCount).StepEnd(Active);
+end;
+
+class function TAtlasIdeDebugSession.AfterStep: Boolean;
+begin
+  Result := TAtlasDebugStopId.Create(SessionNumber, StopCount).Same(GStepEnd);
+end;
+
 class function TAtlasIdeDebugSession.SessionNumber: Integer;
 begin
   Result := 0;
@@ -772,6 +790,10 @@ begin
   Result := (mCurrent <> nil) and IsStoppedState(mCurrent.ProcessState);
   if Result then
   begin
+    if ARunMode <> ormRun then
+    begin
+      StepStarted;
+    end;
     mCurrent.Run(ARunMode);
   end;
 end;

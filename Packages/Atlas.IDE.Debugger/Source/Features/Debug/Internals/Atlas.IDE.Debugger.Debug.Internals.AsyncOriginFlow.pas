@@ -22,6 +22,10 @@ type
     /// Zuordnung (AHas, AShownThread, AShownSite).</summary>
     class function Reassigns(AHas: Boolean; AShownThread: Cardinal; AShownSite: Integer; AThreadId: Cardinal;
       ASite: Integer): Boolean; static;
+    /// <summary>Halt an einer Aufrufstelle gleich fortsetzen? Nur wenn allein der Haltepunkt von Atlas (AOwn) hielt: an
+    /// der Zeile kein anderer (AForeign), dort endet kein Schritt (AAfterStep) und kein „Bis hier ausführen“
+    /// (ARunTarget).</summary>
+    class function ResumesAtSite(AOwn, AForeign, AAfterStep, ARunTarget: Boolean): Boolean; static;
     /// <summary>Wie die Herkunft gemeldet wird: gefunden oder nicht, und ob das Fenster „Aufrufstapel“ sie schon
     /// zeigt.</summary>
     class function ReportOf(AFound, ACallStackShown: Boolean): TAtlasOriginReport; static;
@@ -46,6 +50,11 @@ class function TAtlasAsyncOriginFlow.Reassigns(AHas: Boolean; AShownThread: Card
   AThreadId: Cardinal; ASite: Integer): Boolean;
 begin
   Result := not (AHas and (AShownThread = AThreadId) and (AShownSite = ASite));
+end;
+
+class function TAtlasAsyncOriginFlow.ResumesAtSite(AOwn, AForeign, AAfterStep, ARunTarget: Boolean): Boolean;
+begin
+  Result := AOwn and not (AForeign or AAfterStep or ARunTarget);
 end;
 
 class function TAtlasAsyncOriginFlow.ReportOf(AFound, ACallStackShown: Boolean): TAtlasOriginReport;

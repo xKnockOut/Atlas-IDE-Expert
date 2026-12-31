@@ -9,6 +9,7 @@ interface
 uses
   DUnitX.TestFramework,
   Atlas.IDE.Debugger.Debug.Contract,
+  Atlas.IDE.Debugger.Debug.Contract.Session,
   Atlas.IDE.Debugger.Debug.Internals.Phases,
   Atlas.IDE.Debugger.Debug.Hosting.Listener,
   Atlas.Tests.DebugTargetFake;
@@ -26,6 +27,8 @@ type
     /// <summary>Stand der gefälschten Uhr in Mikrosekunden.</summary>
     FNow: Int64;
     procedure UseClock;
+    /// <summary>Zuletzt gezählter Halt.</summary>
+    function Current: TAtlasDebugStopId;
   public
     [Setup]
     procedure Setup;
@@ -87,13 +90,16 @@ type
     procedure InternalRunsDoNotCount;
     [Test]
     procedure RunTimeWithoutClockIsZero;
+    /// <summary>Der erste Halt nach einem Schritt beendet ihn, der nächste nicht mehr; auch bei einem Schritt als
+    /// Start.</summary>
+    [Test]
+    procedure StepEndsAtNextStop;
   end;
 
 implementation
 
 uses
-  System.SysUtils,
-  Atlas.IDE.Debugger.Debug.Contract.Session;
+  System.SysUtils;
 
 type
   /// <summary>Zuhörer, dessen DebugStopped scheitert.</summary>
@@ -640,6 +646,40 @@ begin
   FTarget.Stop(TAtlasDebugProcessState.Stopped, 7);
   FTarget.Tick;
   Assert.AreEqual<Int64>(0, FPhases.RunTimeBeforeStop);
+end;
+
+function TAtlasDebugPhasesTests.Current: TAtlasDebugStopId;
+begin
+  Result := TAtlasDebugStopId.Create(FPhases.SessionNumber, FPhases.StopCount);
+end;
+
+procedure TAtlasDebugPhasesTests.StepEndsAtNextStop;
+var
+  mStep: TAtlasDebugStopId;
+begin
+  // „Bis zum Cursor“ startet das Programm.
+  mStep := Current.StepEnd(FPhases.Active);
+  Assert.IsFalse(Current.Same(mStep), 'noch kein Halt');
+  FTarget.Launch;
+  FTarget.Stop(TAtlasDebugProcessState.Stopped, 7);
+  FTarget.Tick;
+  Assert.IsTrue(Current.Same(mStep), 'erster Halt der neuen Sitzung');
+  FTarget.Proceed;
+  FTarget.Stop(TAtlasDebugProcessState.Stopped, 7);
+  FTarget.Tick;
+  Assert.IsFalse(Current.Same(mStep), 'mit Weiter hierher');
+  mStep := Current.StepEnd(FPhases.Active);
+  Assert.IsFalse(Current.Same(mStep), 'der Schritt läuft erst los');
+  FTarget.Proceed;
+  FTarget.Stop(TAtlasDebugProcessState.Stopped, 7);
+  FTarget.Tick;
+  Assert.IsTrue(Current.Same(mStep));
+  mStep := Current.StepEnd(FPhases.Active);
+  FTarget.Terminate;
+  FTarget.Launch;
+  FTarget.Stop(TAtlasDebugProcessState.Stopped, 7);
+  FTarget.Tick;
+  Assert.IsFalse(Current.Same(mStep), 'der Schritt gehörte zur vorigen Sitzung');
 end;
 
 end.

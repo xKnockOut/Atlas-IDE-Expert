@@ -27,6 +27,9 @@ type
     class function Create(ASession, AStop: Integer): TAtlasDebugStopId; static;
     /// <summary>Derselbe Halt derselben Sitzung? Ohne Sitzung nie.</summary>
     function Same(const AOther: TAtlasDebugStopId): Boolean;
+    /// <summary>Halt, an dem ein jetzt gestarteter Schritt („Bis zum Cursor“ zählt dazu) endet: der nächste. Ohne
+    /// Prozess (AActive False) startet der Schritt das Programm, also der erste Halt der nächsten Sitzung.</summary>
+    function StepEnd(AActive: Boolean): TAtlasDebugStopId;
   end;
 
   /// <summary>Phasen einer Debug-Sitzung: Prozesse zählen, Halt, Weiterlaufen, Ende, Filter, Zuhörer.</summary>
@@ -108,6 +111,18 @@ end;
 function TAtlasDebugStopId.Same(const AOther: TAtlasDebugStopId): Boolean;
 begin
   Result := (Session > 0) and (Session = AOther.Session) and (Stop = AOther.Stop);
+end;
+
+function TAtlasDebugStopId.StepEnd(AActive: Boolean): TAtlasDebugStopId;
+begin
+  if AActive then
+  begin
+    Result := Create(Session, Stop + 1);
+  end
+  else
+  begin
+    Result := Create(Session + 1, 1);
+  end;
 end;
 
 end.
