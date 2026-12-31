@@ -47,7 +47,6 @@ uses
   System.SysUtils,
   System.IOUtils,
   Atlas.Common.Configuration.Exclusions,
-  Atlas.Text.Glob,
   Atlas.Common.Metrics.DuplicateBodies,
   Atlas.Common.Metrics.DuplicateShapes,
   Atlas.Common.Configuration.Contract,
@@ -121,20 +120,6 @@ begin
   end;
 end;
 
-function MatchesAny(const APatterns: TArray<string>; const APath: string): Boolean;
-var
-  mPattern: string;
-begin
-  for mPattern in APatterns do
-  begin
-    if TTextGlob.Matches(mPattern, APath) then
-    begin
-      Exit(True);
-    end;
-  end;
-  Result := False;
-end;
-
 /// <summary>Rümpfe aller Quelltexte von AFiles, die weder atlas.json noch AExclude ausschließt.</summary>
 function UnitsOf(const AFiles: TArray<string>; const ARoot, AConfigRoot: string; const ASettings: TServerSettings;
   const AFilter: TFindingFilter; const AExclude: TArray<string>; AShapes: Boolean): TArray<TDuplicateBodyUnit>;
@@ -150,7 +135,7 @@ begin
       [rfReplaceAll]);
     mRulePath := StringReplace(TLinterFiles.RulePathOf(AConfigRoot, AFiles[mIndex], mRelative), '\', '/',
       [rfReplaceAll]);
-    if TExclusions.Contains(ASettings.Exclude, mRulePath) or MatchesAny(AExclude, mRulePath) or
+    if TExclusions.Contains(ASettings.Exclude, mRulePath) or TExclusions.Contains(AExclude, mRulePath) or
       not AFilter.AcceptsFile(mRelative) or
       not TLinterFiles.ReadText(AFiles[mIndex], mText) then
     begin

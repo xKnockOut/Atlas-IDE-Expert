@@ -22,19 +22,8 @@ uses
   System.SysUtils,
   System.JSON,
   Atlas.Plugin.Projects.Contract,
+  Atlas.Plugin.Projects.Contract.Tests,
   Atlas.Plugin.Projects.ContextJson;
-
-function Sample: TAtlasProjectContext;
-begin
-  Result := Default(TAtlasProjectContext);
-  Result.Project := 'C:\P\A.dproj';
-  Result.Configuration := 'Debug';
-  Result.Platform := 'Win32';
-  Result.BdsVersion := '23.0';
-  Result.Defines := ['DEBUG'];
-  Result.SearchPaths := ['..\Lib'];
-  Result.Namespaces := ['System', 'Vcl'];
-end;
 
 { TAtlasProjectContextJsonTests }
 
@@ -43,7 +32,7 @@ var
   mJson: TJSONObject;
   mContext: TAtlasProjectContext;
 begin
-  mJson := TAtlasProjectContextJson.ToJson(Sample);
+  mJson := TAtlasProjectContextJson.ToJson(SampleProjectContext);
   try
     Assert.AreEqual('C:\P\A.dproj', mJson.GetValue<string>('project'));
     Assert.AreEqual('Win32', mJson.GetValue<string>('platform'));
@@ -58,7 +47,7 @@ begin
     mJson.Free;
   end;
   // Präfix-Vorgaben der Projektdatei (#452): nur die gesetzten, auch leer.
-  mContext := Sample;
+  mContext := SampleProjectContext;
   mContext.HasNaming[TAtlasProjectNamingKind.Field] := True;
   mContext.Naming[TAtlasProjectNamingKind.Field] := 'F';
   mContext.HasNaming[TAtlasProjectNamingKind.Local] := True;
@@ -71,7 +60,7 @@ begin
   finally
     mJson.Free;
   end;
-  mContext := Sample;
+  mContext := SampleProjectContext;
   mContext.Active := True;
   mJson := TAtlasProjectContextJson.ToJson(mContext);
   try
@@ -81,7 +70,7 @@ begin
     mJson.Free;
   end;
   // Formatroutinen der Projektdatei (#451).
-  mContext := Sample;
+  mContext := SampleProjectContext;
   SetLength(mContext.FormatFunctions, 1);
   mContext.FormatFunctions[0].Name := 'Log';
   mContext.FormatFunctions[0].FormatIndex := 1;
