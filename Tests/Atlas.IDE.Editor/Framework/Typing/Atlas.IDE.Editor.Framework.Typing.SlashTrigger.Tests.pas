@@ -1,4 +1,4 @@
-﻿unit Atlas.Plugin.Completion.SlashTrigger.Tests;
+﻿unit Atlas.IDE.Editor.Framework.Typing.SlashTrigger.Tests;
 
 // Tests für die Auslöser der Schnellbefehle und der ///-Gerüste (#399, #88).
 
@@ -34,7 +34,7 @@ uses
   System.SysUtils,
   Atlas.Plugin.Completion.SnippetFormat,
   Atlas.Plugin.Completion.Snippets,
-  Atlas.Plugin.Completion.SlashTrigger;
+  Atlas.IDE.Editor.Framework.Typing.SlashTrigger;
 
 { TAtlasSlashTriggerTests }
 

@@ -177,7 +177,7 @@ try {
 
     Test-Passes 'Modul verwendet Base und einen Vertrag aus Base' {
         Add-UnitIn 'Packages/Atlas.IDE.Analysis/Source' 'Shell' 'Atlas.IDE.Analysis.Shell.Probe' @(
-            'Atlas.IDE.VersionControl.Framework.Projects.Mappings', 'Atlas.IDE.Base.Foundation.Rules')
+            'Atlas.Plugin.Projects.PathMacros', 'Atlas.IDE.Base.Foundation.Rules')
         Add-KnownUnused 'Atlas.IDE.Analysis.Shell.Probe'
     }
 

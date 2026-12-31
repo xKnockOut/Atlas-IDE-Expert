@@ -8,7 +8,7 @@
 /// - deeper: jede umschließende Routine zählt als weitere Stufe.
 /// - color:  lokale Routinen und alles darin in einer eigenen Farbe der Palette, Blocklinien gestrichelt.
 /// Das Band hinterlegt die Zeilen einer lokalen Routine (Kopf bis end) schwach in ihrer Farbe.</remarks>
-unit Atlas.IDE.Editor.Structure.Hosting.RoutineNesting;
+unit Atlas.IDE.Editor.Framework.PairColors.RoutineNesting;
 
 interface
 

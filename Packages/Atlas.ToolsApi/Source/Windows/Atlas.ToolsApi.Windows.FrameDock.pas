@@ -36,10 +36,12 @@ type
     procedure FrameCreated(AFrame: TCustomFrame);
   public
     /// <summary>Meldet das Fenster bei der IDE an, damit der Desktop es speichert und wiederherstellt; gezeigt wird es
-    /// erst mit Show. AIdentifier: feste Kennung im Desktop, AOnFrame: neuer Frame zum Verdrahten, AOnSave: die IDE
-    /// speichert den Desktop (nil = nichts zu sichern).</summary>
+    /// erst mit Show. AIdentifier: feste Kennung im Desktop, AOnFrame: neuer Frame zum Verdrahten.</summary>
     constructor Create(const AIdentifier: string; const ACaption: TFunc<string>; AFrameClass: TCustomFrameClass;
-      const AOnFrame: TProc<TCustomFrame>; const AOnSave: TProc = nil);
+      const AOnFrame: TProc<TCustomFrame>); overload;
+    /// <summary>Wie oben; AOnSave: die IDE speichert den Desktop (nil = nichts zu sichern).</summary>
+    constructor Create(const AIdentifier: string; const ACaption: TFunc<string>; AFrameClass: TCustomFrameClass;
+      const AOnFrame: TProc<TCustomFrame>; const AOnSave: TProc); overload;
     /// <summary>Meldet ab und gibt die Form frei, falls sie noch lebt.</summary>
     destructor Destroy; override;
     /// <summary>Zeigt das Fenster, legt es bei Bedarf an; nil, wenn die IDE keine andockbaren Fenster anbietet.
@@ -218,6 +220,12 @@ begin
 end;
 
 { TAtlasFrameDock }
+
+constructor TAtlasFrameDock.Create(const AIdentifier: string; const ACaption: TFunc<string>;
+  AFrameClass: TCustomFrameClass; const AOnFrame: TProc<TCustomFrame>);
+begin
+  Create(AIdentifier, ACaption, AFrameClass, AOnFrame, nil);
+end;
 
 constructor TAtlasFrameDock.Create(const AIdentifier: string; const ACaption: TFunc<string>;
   AFrameClass: TCustomFrameClass; const AOnFrame: TProc<TCustomFrame>; const AOnSave: TProc);

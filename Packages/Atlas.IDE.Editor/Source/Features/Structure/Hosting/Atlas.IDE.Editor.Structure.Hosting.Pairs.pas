@@ -45,7 +45,7 @@ uses
   ToolsAPI,
   ToolsAPI.Editor,
   Atlas.Plugin.Style.Palette,
-  Atlas.IDE.Editor.Structure.Hosting.RoutineNesting,
+  Atlas.IDE.Editor.Framework.PairColors.RoutineNesting,
   Atlas.Plugin.Problems.Contract,
   Atlas.Plugin.Settings.Values,
   Atlas.IDE.Base.Foundation.EditorElements,

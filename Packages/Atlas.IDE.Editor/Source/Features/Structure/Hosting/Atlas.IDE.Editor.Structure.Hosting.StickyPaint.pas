@@ -21,7 +21,7 @@ uses
   Atlas.IDE.Editor.Structure.Contract,
   Atlas.Plugin.Editor.Pairs,
   Atlas.Plugin.Editor.Guides,
-  Atlas.IDE.Editor.Structure.Hosting.RoutineNesting;
+  Atlas.IDE.Editor.Framework.PairColors.RoutineNesting;
 
 type
   /// <summary>Darstellung eines Elements aus dem Farbschema des Editors.</summary>

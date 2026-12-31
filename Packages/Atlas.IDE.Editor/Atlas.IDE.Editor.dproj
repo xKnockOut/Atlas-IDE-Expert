@@ -108,7 +108,7 @@
         <DCCReference Include="Source\Features\Completion\Hosting\Atlas.IDE.Editor.Completion.Hosting.Parentheses.pas"/>
         <DCCReference Include="Source\Features\Completion\Hosting\Atlas.IDE.Editor.Completion.Hosting.EditorPlan.pas"/>
         <DCCReference Include="Source\Features\Completion\Hosting\Atlas.IDE.Editor.Completion.Hosting.CommitPlan.pas"/>
-        <DCCReference Include="Source\Features\Structure\Hosting\Atlas.IDE.Editor.Structure.Hosting.RoutineNesting.pas"/>
+        <DCCReference Include="Source\Framework\PairColors\Atlas.IDE.Editor.Framework.PairColors.RoutineNesting.pas"/>
         <DCCReference Include="Source\Features\Overview\Hosting\Atlas.IDE.Editor.Overview.Hosting.Layout.pas"/>
         <DCCReference Include="Source\Features\Typing\Internals\Atlas.IDE.Editor.Typing.Internals.BlockComment.pas"/>
         <DCCReference Include="Source\Features\MultiCursor\Internals\Atlas.IDE.Editor.MultiCursor.Internals.CaretRanges.pas"/>

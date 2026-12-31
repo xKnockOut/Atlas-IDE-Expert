@@ -129,7 +129,7 @@ Atlas.Plugin.Documentation.Tests
 # Atlas.Core.Editor
 Atlas.IDE.Editor.Core.SelectionSearch.Tests
 Atlas.IDE.Editor.Core.SelectionSteps.Tests
-Atlas.Plugin.Completion.SlashTrigger.Tests
+Atlas.IDE.Editor.Framework.Typing.SlashTrigger.Tests
 # Atlas.Core.Notifications
 Atlas.Plugin.Notifications.Tests
 # Atlas.Core.Text
@@ -3031,7 +3031,7 @@ Atlas.Plugin.Settings.Memory.Tests
 Atlas.Plugin.Editor.Hide.Tests
 Atlas.Plugin.Lsp.ServerEdits.Tests
 Atlas.Plugin.Outline.LoadGuard.Tests
-Atlas.IDE.Editor.Structure.Hosting.RoutineNesting.Tests
+Atlas.IDE.Editor.Framework.PairColors.RoutineNesting.Tests
 Atlas.Plugin.Editor.Settings.Tests
 Atlas.Plugin.Settings.Access.Tests
 Atlas.Plugin.Settings.Contract.Tests

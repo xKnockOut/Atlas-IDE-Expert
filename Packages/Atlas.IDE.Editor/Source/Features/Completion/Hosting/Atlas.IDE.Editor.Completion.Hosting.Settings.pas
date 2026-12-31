@@ -68,7 +68,7 @@ implementation
 
 uses
   System.Math,
-  Atlas.Plugin.Completion.Ranking;
+  Atlas.IDE.Editor.Framework.CompletionList.Ranking;
 
 const
   /// <summary>Höchstwert für completion.listWidth.</summary>

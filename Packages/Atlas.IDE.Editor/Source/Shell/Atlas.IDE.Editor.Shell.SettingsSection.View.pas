@@ -79,7 +79,7 @@ uses
   Vcl.Controls,
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Documentation.Contract,
-  Atlas.IDE.Editor.Structure.Hosting.RoutineNesting,
+  Atlas.IDE.Editor.Framework.PairColors.RoutineNesting,
   Atlas.Plugin.Settings.ToolbarItems,
   Atlas.Vcl.Options.RowButton,
   Atlas.IDE.Editor.Shell.Texts;

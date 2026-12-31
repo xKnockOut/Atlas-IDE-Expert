@@ -10,7 +10,7 @@ interface
 
 uses
   Atlas.Plugin.Editor.Contract.Pairs,
-  Atlas.Plugin.Editor.RoutineNesting,
+  Atlas.IDE.Editor.Framework.PairColors.RoutineNesting,
   Atlas.IDE.Editor.Structure.Contract.PairLines;
 
 type
