@@ -3088,6 +3088,7 @@ Atlas.IDE.SelfTest.Scenarios.Hosting.Run.Tests
 Atlas.IDE.SelfTest.Scenarios.Hosting.Texts.Tests
 Atlas.IDE.SelfTest.Scenarios.Hosting.Tree.Tests
 Atlas.IDE.SelfTest.Scenarios.Hosting.Layout.Tests
+Atlas.IDE.SelfTest.Scenarios.Hosting.Report.Tests
 Atlas.IDE.SelfTest.Scenarios.Hosting.Details.Tests
 Atlas.IDE.SelfTest.Scenarios.Hosting.Session.Tests
 Rules.Providers.MinimalCase.Tests
