@@ -86,6 +86,9 @@ type
     procedure NotesWithCredentialsAreStillRejected;
     [Test]
     procedure SkeletonShowsAWelcomeTile;
+    /// <summary>Kommazahlen und zu große Zahlen werden gemeldet, die übrige Datei gilt (#4583).</summary>
+    [Test]
+    procedure FractionsAreReported;
   end;
 
 implementation
@@ -695,6 +698,19 @@ begin
     Assert.AreEqual('Team', mTiles[0].Title);
     Assert.AreEqual(1, Integer(Length(mTiles[0].Links)));
   end;
+end;
+
+procedure TAtlasTeamFileTests.FractionsAreReported;
+var
+  mTeam: TAtlasTeamSettings;
+begin
+  mTeam := Parsed('{"version": 1.5, "naming": {"field": "F"},' +
+    '"formatFunctions": [{"name": "Log", "formatIndex": 0.5}, {"name": "Trace", "formatIndex": 99999999999}]}');
+  Assert.IsTrue(mTeam.Valid);
+  Assert.IsTrue(HasIssue(mTeam, TAtlasTeamIssueKind.InvalidValue, 'version'));
+  Assert.IsTrue(HasIssue(mTeam, TAtlasTeamIssueKind.InvalidValue, 'formatFunctions[0].formatIndex'));
+  Assert.IsTrue(HasIssue(mTeam, TAtlasTeamIssueKind.InvalidValue, 'formatFunctions[1].formatIndex'));
+  Assert.AreEqual('F', mTeam.Naming[TAtlasNamingKind.Field]);
 end;
 
 initialization

@@ -660,6 +660,8 @@ begin
     FSets.Add(mChangeSet);
     FNextId := Max(FNextId, mChangeSet.Id + 1);
   end;
+  // Auch die Kennung eines unlesbaren Satzes ist vergeben: Der nächste Satz überschriebe sonst dessen Datei.
+  FNextId := Max(FNextId, FStore.HighestId + 1);
   Log(Format('Atlas-Änderungsprotokoll geladen: %d Sätze', [FSets.Count]));
   Trim;
   Changed;

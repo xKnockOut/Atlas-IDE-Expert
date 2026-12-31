@@ -130,6 +130,16 @@ type
     procedure HoldStopsWithSaveOrManualUpdate;
     [Test]
     procedure HoldAsksTheOutlineOnlyOutsideTheKnownRange;
+    /// <summary>Startet der Server während des Debuggens neu, erfährt auch die neue Sitzung von der Pause
+    /// (#4578).</summary>
+    [Test]
+    procedure NewSessionHearsOfTheDebugPause;
+    /// <summary>Eine Sitzung, die nie von der Pause wusste, bekommt auch kein Ende gemeldet (#4578).</summary>
+    [Test]
+    procedure NewSessionAfterThePauseHearsNothing;
+    /// <summary>Die Zähler sind die Summe über alle Dateien des Speichers (#4577).</summary>
+    [Test]
+    procedure CountsAddUpOverAllFiles;
   end;
 
 implementation
@@ -141,6 +151,7 @@ uses
   Atlas.Plugin.Problems.UnitSummary,
   Atlas.Plugin.Diagnostics.Deadline,
   Atlas.Plugin.Problems.Refresh,
+  Atlas.Plugin.Problems.Store,
   Atlas.Plugin.Problems.InlineHints;
 
 const
@@ -872,6 +883,55 @@ begin
   FIde.ShowEditor(cFileA, 'unit A; '#13#10'interface '#13#10'implementation '#13#10'end.', True);
   TickAfter(10);
   Assert.AreEqual(2, FIde.RoutineAsked, 'Zeile 0 liegt außerhalb: neue Frage');
+end;
+
+procedure TAtlasProblemsFlowTests.NewSessionHearsOfTheDebugPause;
+begin
+  FIde.ShowEditor(cFileA, cTextA, True);
+  TickAfter(0);
+  FIde.InDebugger := True;
+  TickAfter(0);
+  FFake.TakeCalls;
+  FFake.Restart;
+  TickAfter(0);
+  Assert.AreEqual('pause:an', FFake.TakeCalls);
+  FIde.InDebugger := False;
+  TickAfter(0);
+  Assert.StartsWith('pause:aus,', FFake.TakeCalls);
+end;
+
+procedure TAtlasProblemsFlowTests.NewSessionAfterThePauseHearsNothing;
+begin
+  FIde.ShowEditor(cFileA, cTextA, True);
+  TickAfter(0);
+  FIde.InDebugger := True;
+  TickAfter(0);
+  FFake.TakeCalls;
+  FFake.Restart;
+  FIde.InDebugger := False;
+  TickAfter(0);
+  Assert.DoesNotContain(FFake.TakeCalls, 'pause');
+end;
+
+procedure TAtlasProblemsFlowTests.CountsAddUpOverAllFiles;
+var
+  mStore: TAtlasProblemStore;
+  mError, mHint: TAtlasProblem;
+  mCounts: TAtlasProblemCounts;
+begin
+  mError := Problem(1, 'Fehler');
+  mError.Severity := TAtlasProblemSeverity.Error;
+  mHint := Problem(2, 'Hinweis');
+  mHint.Severity := TAtlasProblemSeverity.Information;
+  mStore := FFlow.Results.Store;
+  mStore.Update('C:\p\UEins.pas', '', False, [mError, Problem(3, 'Warnung')], '', False);
+  mStore.Update('C:\p\UZwei.pas', '', False, [mError, mHint, Problem(3, 'Warnung')], '', False);
+  mStore.Update('C:\p\ULeer.pas', '', False, nil, '', False);
+  mCounts := TAtlasProblemsResults.CountsOf(mStore);
+  Assert.AreEqual(2, mCounts.Errors);
+  Assert.AreEqual(2, mCounts.Warnings);
+  Assert.AreEqual(1, mCounts.Hints);
+  Assert.AreEqual(0, TAtlasProblemsResults.CountsOf(nil).Total);
 end;
 
 end.

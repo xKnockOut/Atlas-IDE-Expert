@@ -24,6 +24,9 @@ type
     class function DecodeHtml(const AText: string): string; static;
     /// <summary>Wert des Attributs AName in einem HTML-Tag (src="…" bzw. alt='…'); '' ohne.</summary>
     class function HtmlAttribute(const ATag, AName: string): string; static;
+    /// <summary>Stelle der ")", mit der die Adresse eines Links bzw. Bilds ab AStart endet; Klammern in der Adresse
+    /// dürfen paarweise vorkommen ("Delphi_(IDE)"), ohne Paar gilt die erste ")". 0 ohne Ende.</summary>
+    class function AddressEnd(const AText: string; AStart: Integer): Integer; static;
   end;
 
 implementation
@@ -69,6 +72,41 @@ begin
     end;
     Result := Copy(ATag, mPos, mStop - mPos);
   end;
+end;
+
+/// <summary>Stelle der ")", die in der Adresse ab AStart keine Klammer mehr schließt; 0, wenn vorher ein Leerzeichen
+/// oder Umbruch in einer offenen Klammer kommt oder der Text endet.</summary>
+function BalancedEnd(const AText: string; AStart: Integer): Integer;
+var
+  mIndex, mDepth: Integer;
+begin
+  mDepth := 0;
+  for mIndex := AStart to Length(AText) do
+  begin
+    case AText[mIndex] of
+      '(':
+        Inc(mDepth);
+      ')':
+        begin
+          if mDepth = 0 then
+          begin
+            Exit(mIndex);
+          end;
+          Dec(mDepth);
+        end;
+      ' ', #9, #10:
+        // Dahinter steht höchstens ein Titel; dessen Klammern zählen nicht.
+        if mDepth = 0 then
+        begin
+          Exit(PosEx(')', AText, mIndex));
+        end
+        else
+        begin
+          Exit(0);
+        end;
+    end;
+  end;
+  Result := 0;
 end;
 
 { Fließtext }
@@ -185,7 +223,7 @@ begin
   begin
     Exit;
   end;
-  mProbe := PosEx(')', AText, mClose + 2);
+  mProbe := TAtlasMarkdownInline.AddressEnd(AText, mClose + 2);
   if mProbe = 0 then
   begin
     Exit;
@@ -639,6 +677,15 @@ begin
   end;
   mParser.Builder.Flush;
   Result := mParser.Builder.Runs;
+end;
+
+class function TAtlasMarkdownInline.AddressEnd(const AText: string; AStart: Integer): Integer;
+begin
+  Result := BalancedEnd(AText, AStart);
+  if Result = 0 then
+  begin
+    Result := PosEx(')', AText, AStart);
+  end;
 end;
 
 class function TAtlasMarkdownInline.DecodeHtml(const AText: string): string;

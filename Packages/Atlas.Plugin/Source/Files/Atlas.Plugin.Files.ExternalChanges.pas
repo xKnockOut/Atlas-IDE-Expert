@@ -49,6 +49,8 @@ type
   private type
     TKnown = record
       Exists: Boolean;
+      /// <summary>War schon einmal auf der Platte, auch wenn sie gerade fehlt.</summary>
+      OnDisk: Boolean;
       Stamp: Int64;
     end;
   private
@@ -126,6 +128,7 @@ begin
       begin
         // Neu geöffnet bzw. neue Datei ohne Platte: nur merken.
         mKnown.Exists := mObserved.Exists;
+        mKnown.OnDisk := mObserved.Exists;
         mKnown.Stamp := mObserved.Stamp;
         FKnown.Add(mKey, mKnown);
         Continue;
@@ -136,9 +139,10 @@ begin
         Continue;
       end;
       // Noch nie auf der Platte gewesen (neue Unit): erstes Speichern ist keine externe Änderung.
-      if not mKnown.Exists then
+      if not mKnown.OnDisk then
       begin
         mKnown.Exists := mObserved.Exists;
+        mKnown.OnDisk := mObserved.Exists;
         mKnown.Stamp := mObserved.Stamp;
         FKnown[mKey] := mKnown;
         Continue;
@@ -194,6 +198,7 @@ begin
       end;
       mList.Add(mDecision);
       mKnown.Exists := mObserved.Exists;
+      mKnown.OnDisk := True;
       mKnown.Stamp := mObserved.Stamp;
       FKnown[TPathKeys.KeyOf(mObserved.FileName)] := mKnown;
     end;

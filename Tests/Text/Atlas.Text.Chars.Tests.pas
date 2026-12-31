@@ -45,6 +45,9 @@ type
     procedure CharAtFirstAndLast;
     [Test]
     procedure RunEndReachesTheEnd;
+    /// <summary>Anfang und Ende mehrzeiliger Strings: Zahl der Hochkommas, Rest der Zeile, Einrückung.</summary>
+    [Test]
+    procedure MultiLineStringBounds;
   end;
 
 implementation
@@ -209,6 +212,19 @@ end;
 procedure TTextCharsTests.RunEndReachesTheEnd;
 begin
   Assert.AreEqual(4, TTextChars.RunEnd('a  ', 2, [' ']));
+end;
+
+procedure TTextCharsTests.MultiLineStringBounds;
+begin
+  Assert.AreEqual(3, TTextChars.MultiLineQuotes('S := '''''''#13#10'x', 6));
+  Assert.AreEqual(5, TTextChars.MultiLineQuotes(''''''''''' '#9, 1));
+  Assert.AreEqual(0, TTextChars.MultiLineQuotes('''''''a', 1), 'Text dahinter');
+  Assert.AreEqual(0, TTextChars.MultiLineQuotes('''''''''', 1), 'gerade Zahl');
+  Assert.AreEqual(0, TTextChars.MultiLineQuotes('''', 1));
+  Assert.AreEqual(6, TTextChars.MultiLineEnd('  '''''';', 1, 3));
+  Assert.AreEqual(7, TTextChars.MultiLineEnd('x'#13#10'''''''', 4, 3));
+  Assert.AreEqual(0, TTextChars.MultiLineEnd('''''''', 1, 5));
+  Assert.AreEqual(0, TTextChars.MultiLineEnd('a ''''''', 1, 3));
 end;
 
 initialization

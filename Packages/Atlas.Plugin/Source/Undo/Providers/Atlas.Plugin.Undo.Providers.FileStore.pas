@@ -8,7 +8,8 @@
 /// eine Nachbardatei, die dann die alte atomar ersetzt (TAtlasTextFile.Replace;
 /// kein Löschen und Umbenennen). Ein unlesbarer Satz wird beim
 /// Laden übergangen und nicht als .defekt beiseitegelegt: Er ließe sich ohnehin
-/// nicht anwenden, und Shrink räumt ihn mit den ältesten weg. Nach jedem
+/// nicht anwenden, und Shrink räumt ihn mit den ältesten weg. Seine Kennung bleibt
+/// bis dahin vergeben (HighestId). Nach jedem
 /// Sichern fallen die ältesten Sätze weg, bis alle zusammen höchstens
 /// MaxBytes groß sind; ein einzelner Satz über der Grenze wird gar nicht
 /// gesichert. Die Dateien liegen
@@ -45,6 +46,8 @@ type
     /// <inheritdoc/>
     function Load: TArray<TAtlasChangeSet>;
     /// <inheritdoc/>
+    function HighestId: Integer;
+    /// <inheritdoc/>
     procedure Clear;
     /// <summary>Satz als JSON; die Gegenrichtung liefert False für ungültige Daten.</summary>
     class function ToJson(const ASet: TAtlasChangeSet): TJSONObject; static;
@@ -62,8 +65,10 @@ uses
   System.Classes,
   System.IOUtils,
   System.DateUtils,
+  System.Math,
   System.Generics.Collections,
-  System.Generics.Defaults;
+  System.Generics.Defaults,
+  Atlas.Text.Chars;
 
 const
   cPrefix = 'set-';
@@ -258,6 +263,9 @@ function TAtlasUndoFileStore.Load: TArray<TAtlasChangeSet>;
     except
       on EStreamError do
         Result := nil;
+      // Kein gültiges UTF-8: ebenso unlesbar.
+      on EEncodingError do
+        Result := nil;
     end;
   end;
 
@@ -278,6 +286,22 @@ begin
       end;
     finally
       mValue.Free;
+    end;
+  end;
+end;
+
+function TAtlasUndoFileStore.HighestId: Integer;
+var
+  mFileName, mNumber: string;
+  mId: Integer;
+begin
+  Result := 0;
+  for mFileName in SetFiles do
+  begin
+    mNumber := Copy(ChangeFileExt(ExtractFileName(mFileName), ''), Length(cPrefix) + 1, MaxInt);
+    if TTextChars.IsDigits(mNumber) and TryStrToInt(mNumber, mId) then
+    begin
+      Result := Max(Result, mId);
     end;
   end;
 end;

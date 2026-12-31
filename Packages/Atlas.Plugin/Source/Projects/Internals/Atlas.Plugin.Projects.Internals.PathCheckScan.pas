@@ -282,6 +282,9 @@ type
     FResult: TAtlasSourceScan;
     FUses: TUsesState;
     FPending: TAtlasUsedUnit;
+    /// <summary>Seit dem Namen in FPending kam eine bedingte Direktive: Der nächste Name steht im anderen Zweig
+    /// („uses {$IFDEF X} A {$ELSE} B {$ENDIF};“).</summary>
+    FBranched: Boolean;
     FFirstWord: Boolean;
     /// <summary>Liste nach requires: Namen sind Packages, keine Units.</summary>
     FInRequires: Boolean;
@@ -298,6 +301,8 @@ type
     procedure Directive(const AText: string; ALine: Integer);
     procedure Reference(const AName: string; ALine: Integer);
     procedure ReferenceAll(const AExpression: string; ALine: Integer);
+    /// <summary>AWord ist der Anfang eines Namens der Liste.</summary>
+    procedure BeginName(const AWord: string; ALine: Integer);
     procedure Word(const AWord: string; ALine: Integer);
     procedure Symbol(AChar: Char);
     procedure StringLiteral(const AValue: string);
@@ -539,7 +544,11 @@ var
 begin
   mName := UpperCase(FirstWord(AText));
   mArgument := Trim(Copy(AText, Length(mName) + 1, MaxInt));
-  if not BranchDirective(mName, mArgument, FirstWord(mArgument), ALine) then
+  if BranchDirective(mName, mArgument, FirstWord(mArgument), ALine) then
+  begin
+    FBranched := True;
+  end
+  else
   begin
     OtherDirective(mName, mArgument, FirstWord(mArgument));
   end;
@@ -574,6 +583,16 @@ begin
   end;
 end;
 
+procedure TScanner.BeginName(const AWord: string; ALine: Integer);
+begin
+  FPending := Default(TAtlasUsedUnit);
+  FPending.Name := AWord;
+  FPending.Line := ALine;
+  FPending.State := Current;
+  FBranched := False;
+  FUses := TUsesState.AfterName;
+end;
+
 procedure TScanner.Word(const AWord: string; ALine: Integer);
 begin
   if FFirstWord then
@@ -591,13 +610,7 @@ begin
         FPending := Default(TAtlasUsedUnit);
       end;
     TUsesState.ExpectName:
-      begin
-        FPending := Default(TAtlasUsedUnit);
-        FPending.Name := AWord;
-        FPending.Line := ALine;
-        FPending.State := Current;
-        FUses := TUsesState.AfterName;
-      end;
+      BeginName(AWord, ALine);
     TUsesState.NamePart:
       begin
         FPending.Name := FPending.Name + '.' + AWord;
@@ -607,6 +620,11 @@ begin
       if SameText(AWord, 'in') then
       begin
         FUses := TUsesState.ExpectPath;
+      end
+      else if FBranched then
+      begin
+        Commit;
+        BeginName(AWord, ALine);
       end
       else
       begin

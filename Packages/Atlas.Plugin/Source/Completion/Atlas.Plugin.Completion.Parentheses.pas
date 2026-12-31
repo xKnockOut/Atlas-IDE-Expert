@@ -28,14 +28,15 @@ type
     /// <summary>Verfolgung beenden.</summary>
     procedure Stop;
     /// <summary>Neue Fassung ANew der Zeile: Lage nachführen. ARemoveAt: 0-basierter Index einer zu
-    /// entfernenden ")" (die automatische nach einer getippten), sonst -1.</summary>
-    procedure Update(const ANew: string; out ARemoveAt: Integer);
+    /// entfernenden ")" (die automatische nach einer getippten), sonst -1. ACaret: 0-basierte Spalte der
+    /// Schreibmarke nach der Änderung; sie entscheidet, welche von mehreren gleichen Klammern getippt ist.</summary>
+    procedure Update(const ANew: string; ACaret: Integer; out ARemoveAt: Integer);
   private
     /// <summary>Index des ersten Zeichens, in dem sich ANew vom gemerkten Text unterscheidet.</summary>
     function FirstDifference(const ANew: string): Integer;
-    /// <summary>Ein Zeichen an AIndex eingefügt: Lage nachführen; False beendet die Verfolgung (ARemoveAt: zu
-    /// entfernende ")" oder -1).</summary>
-    function Inserted(const ANew: string; AIndex: Integer; out ARemoveAt: Integer): Boolean;
+    /// <summary>Ein Zeichen eingefügt, erste Abweichung an AIndex, Schreibmarke jetzt an ACaret: Lage
+    /// nachführen; False beendet die Verfolgung (ARemoveAt: zu entfernende ")" oder -1).</summary>
+    function Inserted(const ANew: string; AIndex, ACaret: Integer; out ARemoveAt: Integer): Boolean;
     /// <summary>Ein Zeichen an AIndex gelöscht: Lage nachführen; False beendet die Verfolgung.</summary>
     function Deleted(const ANew: string; AIndex: Integer): Boolean;
   end;
@@ -84,7 +85,7 @@ begin
   Text := '';
 end;
 
-procedure TAtlasAutoParen.Update(const ANew: string; out ARemoveAt: Integer);
+procedure TAtlasAutoParen.Update(const ANew: string; ACaret: Integer; out ARemoveAt: Integer);
 var
   mIndex: Integer;
   mKeep: Boolean;
@@ -98,7 +99,7 @@ begin
   mIndex := FirstDifference(ANew);
   if Length(ANew) = Length(Text) + 1 then
   begin
-    mKeep := Inserted(ANew, mIndex, ARemoveAt);
+    mKeep := Inserted(ANew, mIndex, ACaret, ARemoveAt);
   end
   else if Length(ANew) = Length(Text) - 1 then
   begin
@@ -127,9 +128,9 @@ begin
   end;
 end;
 
-function TAtlasAutoParen.Inserted(const ANew: string; AIndex: Integer; out ARemoveAt: Integer): Boolean;
+function TAtlasAutoParen.Inserted(const ANew: string; AIndex, ACaret: Integer; out ARemoveAt: Integer): Boolean;
 var
-  mRunStart: Integer;
+  mAt: Integer;
 begin
   ARemoveAt := -1;
   // Ein Zeichen eingefügt; nur gültig, wenn der Rest gleich ist.
@@ -137,15 +138,20 @@ begin
   begin
     Exit(False);
   end;
-  // Gleiche Zeichen davor: Die Einfügung kann irgendwo in dieser Folge liegen ("()" + ")" = "())").
-  mRunStart := RunStart(ANew, AIndex);
-  if (ANew[AIndex + 1] = ')') and (Close >= mRunStart) and (Close <= AIndex) then
+  // Gleiche Zeichen davor: Die Einfügung kann irgendwo in dieser Folge liegen ("()" + ")" = "())"). Wo getippt
+  // wurde, sagt die Schreibmarke, die jetzt direkt hinter dem neuen Zeichen steht.
+  mAt := AIndex;
+  if (ACaret > RunStart(ANew, AIndex)) and (ACaret <= AIndex) then
   begin
-    // ")" direkt vor der automatischen: eine der Klammern hinter dem Cursor entfernen.
+    mAt := ACaret - 1;
+  end;
+  if (ANew[AIndex + 1] = ')') and (mAt = Close) then
+  begin
+    // ")" direkt vor der automatischen: die automatische dahinter entfernen.
     ARemoveAt := Close + 1;
     Exit(False);
   end;
-  if AIndex <= Close then
+  if mAt <= Close then
   begin
     Inc(Close);
   end;

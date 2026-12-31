@@ -63,6 +63,14 @@ type
     class function Decode(const ABytes: TBytes): TAtlasTextFileContent; overload; static;
     /// <summary>Bytes in derselben Kodierung, mit BOM, wenn sie eins hat.</summary>
     class function Encode(const AContent: TAtlasTextFileContent): TBytes; static;
+    /// <summary>ABytes als ANSI in ACodePage (0 oder 65001 = Codepage des Systems).</summary>
+    class function AnsiText(const ABytes: TBytes; ACodePage: Integer): string; static;
+    /// <summary>AText als ANSI in ACodePage (0 oder 65001 = Codepage des Systems); was sie nicht kennt, wird zu einem
+    /// Ersatzzeichen.</summary>
+    class function AnsiBytes(const AText: string; ACodePage: Integer): TBytes; static;
+    /// <summary>Löst EAtlasTextFileError aus, wenn die ANSI-Codepage von AContent Zeichen des Texts nicht kennt. Save
+    /// prüft das selbst; wer mehrere Dateien schreibt, prüft vorher alle.</summary>
+    class procedure RequireEncodable(const AContent: TAtlasTextFileContent); static;
     /// <summary>Gültiges UTF-8 (auch reines ASCII), strikt wie beim Server: keine überlangen Formen,
     /// keine Surrogate.</summary>
     class function IsUtf8(const ABytes: TBytes; AStart: Integer): Boolean; overload; static;
@@ -98,7 +106,8 @@ type
     /// Zeile.</summary>
     class function LoadLines(const AFileName: string): TArray<string>; static;
     /// <summary>Überschreibt nie ein binäres Formular (EAtlasTextFileError). Ersetzt die Datei atomar;
-    /// EAtlasTextFileError, wenn ein anderes Programm sie ohne FILE_SHARE_DELETE offen hält.</summary>
+    /// EAtlasTextFileError, wenn ein anderes Programm sie ohne FILE_SHARE_DELETE offen hält oder ihre ANSI-Codepage
+    /// Zeichen des Texts nicht kennt.</summary>
     class procedure Save(const AFileName: string; const AContent: TAtlasTextFileContent); static;
     /// <summary>Ersetzt AFileName atomar durch ABytes wie Save, ohne die Prüfung auf binäre Formulare: für
     /// Datendateien des Plugins (TAtlasDataFile). Der Ordner muss vorhanden sein. Bei einer Verknüpfung wird ihr
@@ -131,7 +140,8 @@ uses
 
 type
   /// <summary>Benutzertexte dieser Unit (#1458).</summary>
-  TTextFileText = (FileIsLockedByAnother, FormSavedAsBinaryPlease, FormSavedAsBinaryIs, FileIsReadOnly);
+  TTextFileText = (FileIsLockedByAnother, FormSavedAsBinaryPlease, FormSavedAsBinaryIs, FileIsReadOnly,
+    TextNotInCodePage);
 
 const
   cTexts: array[TTextFileText] of TAtlasUiText = (
@@ -140,7 +150,9 @@ const
     (De: 'binär gespeichertes Formular; bitte in der IDE als Text speichern';
      En: 'form saved as binary; please save it as text in the IDE'),
     (De: 'binär gespeichertes Formular wird nicht überschrieben'; En: 'form saved as binary is not overwritten'),
-    (De: 'Datei ist schreibgeschützt und bleibt unverändert'; En: 'File is read-only and stays unchanged'));
+    (De: 'Datei ist schreibgeschützt und bleibt unverändert'; En: 'File is read-only and stays unchanged'),
+    (De: 'Der Text enthält Zeichen, die es in der ANSI-Kodierung der Datei nicht gibt; die Datei bleibt unverändert';
+     En: 'The text contains characters that the ANSI encoding of the file does not have; the file stays unchanged'));
 
 /// <summary>Ersetzt ATarget in einem Schritt durch ASource; EAtlasTextFileError, wenn ein fremdes Programm
 /// die Zieldatei auch nach den Versuchen von TAtlasAtomicReplace noch sperrt.</summary>
@@ -177,11 +189,11 @@ begin
   Result := (ACodePage > 0) and (ACodePage <> TAtlasTextFile.cUtf8CodePage);
 end;
 
-function AnsiText(const ABytes: TBytes; ACodePage: Integer): string;
+class function TAtlasTextFile.AnsiText(const ABytes: TBytes; ACodePage: Integer): string;
 var
   mEncoding: TEncoding;
 begin
-  if ACodePage <= 0 then
+  if not IsAnsiDefault(ACodePage) then
   begin
     Exit(TEncoding.ANSI.GetString(ABytes));
   end;
@@ -193,11 +205,11 @@ begin
   end;
 end;
 
-function AnsiBytes(const AText: string; ACodePage: Integer): TBytes;
+class function TAtlasTextFile.AnsiBytes(const AText: string; ACodePage: Integer): TBytes;
 var
   mEncoding: TEncoding;
 begin
-  if ACodePage <= 0 then
+  if not IsAnsiDefault(ACodePage) then
   begin
     Exit(TEncoding.ANSI.GetBytes(AText));
   end;
@@ -351,8 +363,18 @@ begin
   Result := TTextLines.SplitLikeStrings(LoadText(AFileName));
 end;
 
+class procedure TAtlasTextFile.RequireEncodable(const AContent: TAtlasTextFileContent);
+begin
+  if (AContent.Encoding = TAtlasTextEncoding.Ansi) and
+    (AnsiText(AnsiBytes(AContent.Text, AContent.CodePage), AContent.CodePage) <> AContent.Text) then
+  begin
+    raise EAtlasTextFileError.Create(cTexts[TTextFileText.TextNotInCodePage].Text);
+  end;
+end;
+
 class procedure TAtlasTextFile.Save(const AFileName: string; const AContent: TAtlasTextFileContent);
 begin
+  RequireEncodable(AContent);
   if TFile.Exists(AFileName) and IsBinaryForm(ReadAllBytes(AFileName)) then
   begin
     raise EAtlasTextFileError.Create(cTexts[TTextFileText.FormSavedAsBinaryIs].Text);

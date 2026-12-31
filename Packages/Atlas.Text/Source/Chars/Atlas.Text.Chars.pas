@@ -33,6 +33,13 @@ type
     class function IdentEnd(const AText: string; AIndex: Integer): Integer; static;
     /// <summary>Position (ab 1) hinter den ASCII-Bezeichnerzeichen (IsAsciiIdentChar) ab AIndex.</summary>
     class function AsciiIdentEnd(const AText: string; AIndex: Integer): Integer; static;
+    /// <summary>Zahl der Hochkommas, die an AIndex einen mehrzeiligen String (Delphi 12) öffnen: ungerade, mindestens
+    /// drei, dahinter bis zum Zeilenende nur Leerraum; sonst 0. AText darf eine Zeile oder der ganze Text
+    /// sein.</summary>
+    class function MultiLineQuotes(const AText: string; AIndex: Integer): Integer; static;
+    /// <summary>Position (ab 1) hinter dem Ende eines mit AQuotes Hochkommas geöffneten Strings, wenn er in der Zeile
+    /// ab ALineStart endet: nach Leerraum genau so viele Hochkommas; sonst 0.</summary>
+    class function MultiLineEnd(const AText: string; ALineStart, AQuotes: Integer): Integer; static;
     /// <summary>Geschätzter Speicherbedarf von AValue in Byte (für Speicherbudgets); 0 für ''.</summary>
     class function StringBytes(const AValue: string): Int64; static;
     /// <summary>Position (ab 1) des ersten Zeichens hinter einer BOM (#$FEFF) am Anfang; ohne BOM 1.</summary>
@@ -155,6 +162,30 @@ begin
   while (Result <= Length(AText)) and IsAsciiIdentChar(AText[Result]) do
   begin
     Inc(Result);
+  end;
+end;
+
+class function TTextChars.MultiLineQuotes(const AText: string; AIndex: Integer): Integer;
+const
+  cFewestQuotes = 3;
+begin
+  Result := RunEnd(AText, AIndex, ['''']) - AIndex;
+  if (Result < cFewestQuotes) or not Odd(Result) or
+    not CharInSet(CharAt(AText, RunEnd(AText, AIndex + Result, [' ', #9])), [#0, #10, #13]) then
+  begin
+    Result := 0;
+  end;
+end;
+
+class function TTextChars.MultiLineEnd(const AText: string; ALineStart, AQuotes: Integer): Integer;
+var
+  mStart: Integer;
+begin
+  mStart := RunEnd(AText, ALineStart, [' ', #9]);
+  Result := RunEnd(AText, mStart, ['''']);
+  if Result - mStart <> AQuotes then
+  begin
+    Result := 0;
   end;
 end;
 

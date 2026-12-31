@@ -503,6 +503,7 @@ Atlas.Plugin.EditorLines.Ask.Tests
 Atlas.Plugin.Files.ExternalChanges.Tests
 Atlas.Plugin.Files.ProcessLeftovers.Tests
 Atlas.Plugin.Files.EncodingDefault.Tests
+Atlas.Plugin.Files.TextFile.CodePage.Tests
 # Atlas.Plugin.Forms
 Atlas.Plugin.Forms.Changes.Tests
 # Atlas.Plugin.Generate
