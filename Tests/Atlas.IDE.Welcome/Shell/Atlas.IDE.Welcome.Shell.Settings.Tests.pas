@@ -39,6 +39,9 @@ type
     procedure NormalizeMapsUnknownValues;
     [Test]
     procedure SaveAndLoadRoundTrip;
+    /// <summary>Ein neues Layout wird gespeichert, das geltende nicht noch einmal.</summary>
+    [Test]
+    procedure ChangeLayoutStoresOnlyNewValues;
   end;
 
 implementation
@@ -48,14 +51,17 @@ uses
   System.StrUtils,
   System.Generics.Collections,
   Atlas.Plugin.Registration.Contract,
+  Atlas.Plugin.Settings.Access,
   Atlas.Plugin.Settings.Contract.Store,
   Atlas.Plugin.Settings.Exchange,
   Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Settings.ModuleValues,
   Atlas.Plugin.Settings.TestSupport,
   Atlas.Plugin.Settings.Values,
+  Atlas.IDE.Welcome.Foundation.Settings,
   Atlas.IDE.Welcome.Shell.Settings,
-  Atlas.IDE.Welcome.Page.Contract.Work;
+  Atlas.IDE.Welcome.Page.Contract.Work,
+  Atlas.Tests.FixedSettings;
 
 const
   cOwnTilesJson = '[{"id":"a","title":"A","type":"note","text":""}]';
@@ -448,6 +454,21 @@ begin
   mLoaded := Default(TAtlasPluginSettings);
   mLoaded.Load(mStore);
   AssertWelcomeLoaded(mLoaded);
+end;
+
+procedure TAtlasWelcomeSettingsTests.ChangeLayoutStoresOnlyNewValues;
+var
+  mSource: TAtlasSettingsSource;
+begin
+  mSource := TAtlasSettings.Source;
+  try
+    TAtlasSettings.Use(TTestSettings.Fixed(Default(TAtlasPluginSettings)));
+    Assert.IsTrue(TAtlasWelcomeSettings.ChangeLayout('atlas'));
+    Assert.AreEqual('atlas', TAtlasWelcomeSettings.Stored.WelcomePageLayout);
+    Assert.IsFalse(TAtlasWelcomeSettings.ChangeLayout('Atlas'));
+  finally
+    TAtlasSettings.Use(mSource);
+  end;
 end;
 
 initialization

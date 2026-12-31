@@ -17,6 +17,7 @@ uses
   Atlas.Text.Product.Version,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Core.ModuleHost,
+  Atlas.IDE.Base.Core.SettingsSection,
   Atlas.IDE.Base.Foundation.SettingsSections,
   Atlas.IDE.Editor.Completion.Hosting.Settings,
   Atlas.IDE.Editor.Folds.Hosting.Settings,
@@ -90,7 +91,8 @@ begin
   // „Vervollständigung“ und auf „Editor“ zuerst Anzeige, dann Bearbeiten, dann Mausrad und Vorlagen.
   TAtlasEditorCompletionSection.ProvideIn(GScope);
   GScope.Provide(IAtlasSettingsSectionProvider,
-    TAtlasEditorViewSettings.Create(ToolbarCustomizer()) as IAtlasSettingsSectionProvider);
+    TAtlasSettingsSectionSource.Create(TAtlasEditorViewSettings.Sections(ToolbarCustomizer())) as
+    IAtlasSettingsSectionProvider);
   TAtlasEditorCodeSection.ProvideIn(GScope);
   TAtlasEditorSettingsSection.ProvideIn(GScope);
   Result := True;

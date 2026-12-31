@@ -7,7 +7,7 @@ Der Selbsttest prüft Atlas in der laufenden IDE: Er öffnet eine Datei eines De
 - **Szenariodateien** (`Tests/Ide/Scenarios/*.json`): je Datei ein Satz von Szenarien. Aufbau und Regeln: [schemas/selftest-scenario.schema.json](../schemas/selftest-scenario.schema.json).
 - **Prüfpunkte** (`Atlas.IDE.Base.Foundation.SelfTest`, Tabelle unter „Prüfpunkte“): Ein Modul stellt über seinen Scope eine `IAtlasSelfTestSource` bereit, die lesende Prüfpunkte nennt, etwa `completion.items` (Einträge der Vervollständigung), `hover.text` oder `problems.forFile`. Ein Prüfpunkt liefert einen Text oder eine Liste, verändert nichts und meldet „noch nicht bereit“ (`Ready = False`), statt zu raten. Ohne das Modul `Atlas.IDE.SelfTest` kostet die Anmeldung einen Eintrag in der Registry und sonst nichts; zieht ein Modul sich zurück, fallen seine Prüfpunkte weg.
 - **Lesen und Abgleichen** (`Atlas.IDE.SelfTest.Scenarios`, ohne VCL, unter FPC getestet): `Reader` liest die Dateien, `Modules` macht aus einem Szenario eins je Modul, `Conditions` gleicht Werte mit Bedingungen ab, `Places` findet die Stelle im Text.
-- **Stören und Zurückstellen** (`Atlas.IDE.SelfTest.Adapters.Disruption`, `FaultPlan`, `PackageSwitch`): meldet Module ab und an, löst Störfälle aus und stellt die IDE nach jedem Szenario zurück.
+- **Stören und Zurückstellen** (`Atlas.IDE.SelfTest.Adapters.Disruption` und `Adapters.FaultPlan`, `Atlas.IDE.SelfTest.Core.PackageSwitch`): meldet Module ab und an, löst Störfälle aus und stellt die IDE nach jedem Szenario zurück.
 
 Der Selbsttest wartet nie auf feste Pausen, sondern auf Bedingungen: Ein Schritt `waitFor` und jede Erwartung fragen den Prüfpunkt immer wieder, bis die Bedingung gilt oder die Zeitgrenze erreicht ist.
 

@@ -113,7 +113,7 @@ Atlas.IDE.BuildPipeline.Pipeline.Hosting.SourceInfo
 Atlas.IDE.BuildPipeline.Pipeline.Hosting.Summary
 Atlas.IDE.Debugger.Debug.Hosting.AccessViolation
 Atlas.IDE.Debugger.Debug.Hosting.AccessViolationUnderline
-Atlas.IDE.Debugger.Debug.Hosting.AssistantControlAdapter
+Atlas.IDE.Debugger.Debug.Hosting.AssistantSession
 Atlas.IDE.Debugger.Debug.Hosting.AsyncOrigin
 Atlas.IDE.Debugger.Debug.Hosting.BreakpointAnchors
 Atlas.IDE.Debugger.Debug.Hosting.BreakpointCheck
@@ -170,7 +170,6 @@ Atlas.IDE.Debugger.Debug.Hosting.InlineValuePainter
 Atlas.IDE.Debugger.Debug.Hosting.InlineValues
 Atlas.IDE.Debugger.Debug.Hosting.InstanceBreakpoint
 Atlas.IDE.Debugger.Debug.Hosting.KnownErrors
-Atlas.IDE.Debugger.Debug.Hosting.KnownErrorsViewAdapter
 Atlas.IDE.Debugger.Debug.Hosting.LaunchActive
 Atlas.IDE.Debugger.Debug.Hosting.LaunchGroups
 Atlas.IDE.Debugger.Debug.Hosting.LaunchProbe
@@ -214,7 +213,7 @@ Atlas.IDE.Debugger.Debug.Hosting.ProfileWindow
 Atlas.IDE.Debugger.Debug.Hosting.Reattach
 Atlas.IDE.Debugger.Debug.Hosting.ReattachWait
 Atlas.IDE.Debugger.Debug.Hosting.Report
-Atlas.IDE.Debugger.Debug.Hosting.ReportAdapter
+Atlas.IDE.Debugger.Debug.Hosting.ReportAccess
 Atlas.IDE.Debugger.Debug.Hosting.Restart
 Atlas.IDE.Debugger.Debug.Hosting.ReturnValues
 Atlas.IDE.Debugger.Debug.Hosting.RunMenu
@@ -231,7 +230,7 @@ Atlas.IDE.Debugger.Debug.Hosting.StepFilterWindow
 Atlas.IDE.Debugger.Debug.Hosting.StepInto
 Atlas.IDE.Debugger.Debug.Hosting.StepsBar
 Atlas.IDE.Debugger.Debug.Hosting.StopColumn
-Atlas.IDE.Debugger.Debug.Hosting.StopSourceAdapter
+Atlas.IDE.Debugger.Debug.Hosting.StopAccess
 Atlas.IDE.Debugger.Debug.Hosting.StopView
 Atlas.IDE.Debugger.Debug.Hosting.ThreadEvaluator
 Atlas.IDE.Debugger.Debug.Hosting.ThreadEvaluatorAdapter
@@ -242,9 +241,8 @@ Atlas.IDE.Debugger.Debug.Hosting.TimeChart
 Atlas.IDE.Debugger.Debug.Hosting.Trace
 Atlas.IDE.Debugger.Debug.Hosting.Unavailable
 Atlas.IDE.Debugger.Debug.Hosting.UnavailableFixes
-Atlas.IDE.Debugger.Debug.Hosting.ValueDetailsAdapter
 Atlas.IDE.Debugger.Debug.Hosting.ValueRequest
-Atlas.IDE.Debugger.Debug.Hosting.ValueSourceAdapter
+Atlas.IDE.Debugger.Debug.Hosting.ValueAccess
 Atlas.IDE.Debugger.Debug.Hosting.Variables
 Atlas.IDE.Debugger.Debug.Hosting.VariablesLists
 Atlas.IDE.Debugger.Debug.Hosting.VariablesStore
@@ -331,7 +329,7 @@ Atlas.IDE.Editor.Completion.Hosting.EditorCommit
 Atlas.IDE.Editor.Completion.Hosting.EditorOpen
 Atlas.IDE.Editor.Completion.Hosting.EditorSnippets
 Atlas.IDE.Editor.Completion.Hosting.EditorState
-Atlas.IDE.Editor.Completion.Hosting.Expression
+Atlas.IDE.Editor.Completion.Hosting.ExpressionPopup
 Atlas.IDE.Editor.Completion.Hosting.Feature
 Atlas.IDE.Editor.Completion.Hosting.Placeholders
 Atlas.IDE.Editor.Completion.Hosting.Popup
@@ -391,6 +389,7 @@ Atlas.IDE.Editor.Signature.Hosting.ValueRow
 Atlas.IDE.Editor.Structure.Hosting.Pairs
 Atlas.IDE.Editor.Structure.Hosting.StickyPaint
 Atlas.IDE.Editor.Structure.Hosting.StickyScroll
+Atlas.IDE.Editor.Templates.Hosting.Place
 Atlas.IDE.Editor.Templates.Hosting.Scripts
 Atlas.IDE.Editor.Templates.Hosting.Texts
 Atlas.IDE.Editor.TestUnitLens.Hosting.Lens

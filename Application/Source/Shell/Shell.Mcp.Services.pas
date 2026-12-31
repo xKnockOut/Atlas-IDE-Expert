@@ -58,7 +58,7 @@ implementation
 uses
   Shell.Composition.Mcp,
   Shell.Composition.ProjectFindings,
-  Core.ProjectFindings,
+  Adapters.Checks.ProjectFindings,
   Mcp.Contract.DeadCode,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Processes,
@@ -221,7 +221,7 @@ end;
 
 /// <summary>Befund-Cache für get_diagnostics ohne Datei (#3957) über die Projekte von AGroup; in eigener Routine wie
 /// CheckProjectOf.</summary>
-function FindingsOf(AGroup: TCoreWorkspaceGroup): ICoreProjectFindings;
+function FindingsOf(AGroup: TCoreWorkspaceGroup): IProjectFindingsCache;
 var
   mServices: TShellProjectFindingsServices;
 begin

@@ -64,7 +64,6 @@ uses
   System.SysUtils,
   System.Types,
   Vcl.StdCtrls,
-  Atlas.IDE.Base.Foundation.WelcomeTiles,
   Atlas.IDE.Welcome.Page.Hosting.OwnTiles.Note,
   Atlas.IDE.Welcome.Page.Hosting.OwnTiles.Numbers,
   Atlas.IDE.Welcome.Page.Hosting.OwnTiles.Panel,
@@ -311,15 +310,12 @@ end;
 
 procedure TAtlasOwnTileViewTests.SourceKnowsWhetherTheViewIsPlaced;
 var
-  mView: IAtlasWelcomeTileView;
-  mExtras: IAtlasWelcomeTileExtras;
+  mView: IAtlasOwnTileContent;
 begin
   FFake.SetHits(TAtlasOwnTilePhase.Loading, 0, 0);
   FHost.HandleNeeded;
-  mView := TAtlasOwnTileViewLink.Create(FSource, nil);
-  Assert.IsTrue(Supports(mView, IAtlasWelcomeTileExtras, mExtras));
-  Assert.AreEqual('Loading …', mExtras.TitleNote);
-  mExtras := nil;
+  mView := TAtlasOwnTileContent.Create(FSource, nil);
+  Assert.AreEqual('Loading …', mView.TitleNote);
   mView.Place(FHost.Handle, Rect(0, 0, 300, 100), 96);
   mView.Place(FHost.Handle, Rect(0, 0, 200, 100), 96);
   Assert.AreEqual('hängt', FFake.Log);

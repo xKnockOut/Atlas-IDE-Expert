@@ -252,7 +252,7 @@ type
     class function Fmt(AId: TAtlasVersionTextId; const AArgs: array of const): string; static;
   end;
 
-  TAtlasTestResultsTextId = (WelcomeProjectsMissing, WelcomeTestsQueryNow, WelcomeTestsOpenProject,
+  TAtlasTestResultsTextId = (WelcomeTestsQueryNow, WelcomeTestsOpenProject,
     WelcomeTestsFailed, WelcomeTestsAllPassed, WelcomeTestsNonePassed, WelcomeTestsNoLocalRun, WelcomeTestsYesterday,
     WelcomeTestsJustNow, WelcomeTestsMinutesAgo, WelcomeTestsHoursAgo, WelcomeTestsDaysAgo, WelcomeTestsPassed,
     WelcomeTestsSkipped, WelcomeTestsBuildSuccess, WelcomeTestsBuildFailure, WelcomeTestsBuildUnstable,
@@ -260,7 +260,7 @@ type
     WelcomeTestsCiNotFound, WelcomeTestsCiQuerying, WelcomeTestsLocalGreenServerRed, WelcomeTestsLocalRedServerGreen,
     WelcomeTestsEmpty, WelcomeTestsRerun, WelcomeTestsDebug, WelcomeTestsBrowse, WelcomeTestsServerTag,
     WelcomeTestsHintLocal, WelcomeTestsHintJob, WelcomeTestsHintAttempt, WelcomeTestsHintClick,
-    WelcomeTestsHintFailure, WelcomeTestsMore, WelcomeTestsNotFound, CiLoginTitle, CiLoginUser,
+    WelcomeTestsHintFailure, WelcomeTestsMore, CiLoginTitle, CiLoginUser,
     CiLoginUserOptional, CiLoginToken, WelcomeTestsCiTimeout, WelcomeTestsCiServerError,
     WelcomeTestsCiUnknownProvider, WelcomeTestsCiNotQueried, WelcomeTestsCiUnreachable, WelcomeTestsStale,
     WelcomeTestsSlowest, CiLoginCommand, WelcomeTestsCiNoBuild, WelcomeTestsCiRateLimited);
@@ -1775,8 +1775,7 @@ end;
 
 const
   cTestResultsTexts: array[TAtlasLanguage, TAtlasTestResultsTextId] of string = (
-    ('Projekt nicht gefunden: %s',
-     'Build-Server jetzt abfragen',
+    ('Build-Server jetzt abfragen',
      'Projekt öffnen',
      '%d fehlgeschlagen',
      'alle %d ok',
@@ -1811,7 +1810,6 @@ const
      'Klick wählt das Projekt, Doppelklick öffnet es',
      'Doppelklick öffnet den Test',
      '… %d weitere',
-     'Testergebnisse: Test nicht gefunden: %s',
      'Build-Server %s',
      'Benutzer:',
      'Benutzer (leer bei einem Zugriffstoken):',
@@ -1826,8 +1824,7 @@ const
      'Zugang zum Build-Server hinterlegen …',
      'noch kein fertiger Lauf',
      'Abfragelimit erreicht'),
-    ('Project not found: %s',
-     'Query build server now',
+    ('Query build server now',
      'Open project',
      '%d failed',
      'all %d passed',
@@ -1862,7 +1859,6 @@ const
      'Click selects the project, double-click opens it',
      'Double-click opens the test',
      '… %d more',
-     'Test results: test not found: %s',
      'Build server %s',
      'User:',
      'User (empty with an access token):',

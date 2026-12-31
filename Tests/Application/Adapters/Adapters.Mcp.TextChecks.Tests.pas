@@ -40,7 +40,7 @@ uses
   Atlas.Common.Index.SymbolIndex,
   Mcp.Contract.TextChecks,
   Rules.Contract.Api,
-  Core.ProjectFindings,
+  Adapters.Checks.ProjectFindings,
   Adapters.Mcp.TextChecks;
 
 type
@@ -67,7 +67,7 @@ type
   end;
 
   /// <summary>Befund-Cache, der die Aufrufe mitschreibt.</summary>
-  TFakeFindings = class(TInterfacedObject, IFindingsStore, ICoreProjectFindings)
+  TFakeFindings = class(TInterfacedObject, IFindingsStore, IProjectFindingsCache)
   public
     Calls: string;
     function Obtain(const AFileName, AText: string; const ARun: TFindingsRun): TArray<TRuleFinding>;
@@ -228,7 +228,7 @@ var
   mFake: TFakeTextChecks;
   mRules: IRuleTextChecks;
   mCalls: TFakeFindings;
-  mFindings: ICoreProjectFindings;
+  mFindings: IProjectFindingsCache;
   mAdapter: IMcpTextChecks;
   mRun: Integer;
 begin

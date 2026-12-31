@@ -26,6 +26,9 @@ type
   /// <summary>Zeilen einer Datei ohne Zeilenende; False, wenn sie nicht lesbar ist.</summary>
   TAtlasQuickReadLines = reference to function(const AFileName: string; out ALines: TArray<string>): Boolean;
 
+  /// <summary>Gilt das gedrückte Kürzel AShortCut (TShortCut) als Taste einer Schnellaktion?</summary>
+  TAtlasQuickKeyAccept = reference to function(AShortCut: Integer): Boolean;
+
 {$SCOPEDENUMS ON}
   /// <summary>Nach dem Bauen eines Projekts der Zeile: abgelehnt (mit Grund), fehlgeschlagen, nächstes Projekt der
   /// Gruppe bauen oder fertig.</summary>

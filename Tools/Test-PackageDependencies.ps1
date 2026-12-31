@@ -40,7 +40,7 @@ $CaseNumber = 0
 if ($Shard -gt $Shards) { throw "Shard $Shard gibt es bei $Shards Teilen nicht." }
 
 $CopyRoot = Join-Path ([IO.Path]::GetTempPath()) ('atlas-modules-' + [Guid]::NewGuid().ToString('N'))
-foreach ($Item in 'Packages', 'Application', 'Tests/Atlas.Tests.dpr', 'Tests/Data/Architecture', 'Tools/AdapterRoles.known.txt', 'Tools/RoleImports.known.txt', 'Tools/UnusedUnits.known.txt', 'atlas.json') {
+foreach ($Item in 'Packages', 'Application', 'Tests/Atlas.Tests.dpr', 'Tests/Data/Architecture', 'Tools/AdapterRoles.known.txt', 'Tools/UnusedUnits.known.txt', 'atlas.json') {
     $From = Join-Path $Root $Item
     if (-not (Test-Path $From)) { continue }
     $To = Join-Path $CopyRoot $Item
@@ -83,7 +83,7 @@ function Get-SourceFolder([string] $Folder) {
 }
 
 function Add-RoleAllow([string[]] $Entries) {
-    # Ergänzt in der Kopie genehmigte Ausnahmen bzw. Übergangseinträge von architecture-role-import.
+    # Ergänzt in der Kopie genehmigte Ausnahmen von architecture-role-import.
     $Json = Get-Content -Raw -Encoding UTF8 (Join-Path $CopyRoot 'atlas.json') | ConvertFrom-Json
     $Json.rules.'architecture-role-import'.allow = @($Json.rules.'architecture-role-import'.allow) + $Entries
     Set-CopyText 'atlas.json' ($Json | ConvertTo-Json -Depth 20)
@@ -127,9 +127,7 @@ function Clear-Package([string] $Package) {
     foreach ($File in Get-ChildItem -Path (Join-Path $CopyRoot "Packages/$Package/Source") -Recurse -File -Filter '*.pas') {
         Remove-CopyFile ($File.FullName.Substring($CopyRoot.Length + 1))
     }
-    # Mit den Units fällt auch ihr Bestand der Rollenmatrix weg, samt Übergangseintrag des Linters.
-    $Known = [IO.File]::ReadAllText((Join-Path $CopyRoot 'Tools/RoleImports.known.txt'))
-    Set-CopyText 'Tools/RoleImports.known.txt' ($Known -replace "(?m)^$([regex]::Escape($Package))\..*\n", '')
+    # Mit den Units fallen auch ihre genehmigten Ausnahmen weg.
     $Json = Get-Content -Raw -Encoding UTF8 (Join-Path $CopyRoot 'atlas.json') | ConvertFrom-Json
     $Json.rules.'architecture-role-import'.allow = @($Json.rules.'architecture-role-import'.allow |
         Where-Object { $_ -notlike "$Package.*" })
@@ -359,15 +357,6 @@ try {
 
     Test-Fails 'Früherer Ordner Platform' 'Atlas.IDE.Help.Platform.Topics.Links gehört unter Packages/Atlas.IDE.Help/Source/Framework/' {
         Add-HelpUnit 'Platform' 'Atlas.IDE.Help.Platform.Topics.Links' @()
-    }
-
-    Test-Fails 'Behobener Altfall der Rollenmatrix bleibt stehen' 'Shell.Probe -> Rules.Gone kommt nicht mehr vor' {
-        $Known = [IO.File]::ReadAllText((Join-Path $CopyRoot 'Tools/RoleImports.known.txt'))
-        Set-CopyText 'Tools/RoleImports.known.txt' ($Known + "Shell.Probe -> Rules.Gone`n")
-    }
-
-    Test-Fails 'Übergangseintrag ohne Bestand' '"Core.Shell.* -> Rules.*" gehört zu keiner Zeile' {
-        Add-RoleAllow 'Core.Shell.* -> Rules.*'
     }
 
     Test-Fails 'Unit im Package ohne Verwender' 'Atlas.IDE.Base.Settings.Probe hat keinen Verwender im Produktivcode' {

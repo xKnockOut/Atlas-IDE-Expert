@@ -18,18 +18,32 @@ implementation
 
 uses
   Atlas.IDE.Base.Foundation.SettingsSections,
+  Atlas.IDE.Base.Core.SettingsSection,
   Atlas.IDE.Tracker.Issues.Hosting.Settings,
   Atlas.IDE.Tracker.Shell.SettingsProvider,
   Atlas.IDE.Tracker.Issues.Contract.Settings,
   Atlas.IDE.Tracker.Issues.Providers.Settings;
 
+/// <summary>Abschnitt „Issue-Tracker“ einer Optionsseite.</summary>
+function NewTrackerSection: IAtlasSettingsSection;
+begin
+  Result := TAtlasIdeTrackerSettings.NewSection;
+end;
+
+/// <summary>Unterpunkt „Versionsverwaltung“ einer Optionsseite; nil ohne sie.</summary>
+function NewBranchSection: IAtlasSettingsSection;
+begin
+  Result := TAtlasIdeTrackerBranchSettings.NewSection;
+end;
+
 procedure ProvideSettings(const AScope: IAtlasModuleScope);
 begin
   AScope.Own((TAtlasIssuesSettingsAccess.Create as IAtlasIssuesSettings).AddRule);
   AScope.Own(TAtlasIssueLinksSettings.AddRule);
-  AScope.Provide(IAtlasSettingsSectionProvider, TAtlasIdeTrackerSettings.Create as IAtlasSettingsSectionProvider);
   AScope.Provide(IAtlasSettingsSectionProvider,
-    TAtlasIdeTrackerBranchSettings.Create as IAtlasSettingsSectionProvider);
+    TAtlasSettingsSectionSource.Create(NewTrackerSection) as IAtlasSettingsSectionProvider);
+  AScope.Provide(IAtlasSettingsSectionProvider,
+    TAtlasSettingsSectionSource.Create(NewBranchSection) as IAtlasSettingsSectionProvider);
 end;
 
 end.

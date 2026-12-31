@@ -94,7 +94,8 @@ uses
   Atlas.IDE.Welcome.Foundation.Ids,
   Atlas.IDE.Welcome.Shell.OwnTileSettings,
   Atlas.IDE.Welcome.Shell.PageAccess,
-  Atlas.IDE.Welcome.Shell.Settings;
+  Atlas.IDE.Welcome.Shell.Settings,
+  Atlas.IDE.Welcome.Foundation.Settings;
 
 { TAtlasWelcomeCatalogItem }
 

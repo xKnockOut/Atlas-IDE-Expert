@@ -188,6 +188,8 @@ uses
   Atlas.Common.Findings.Output,
   Atlas.Common.Index.CacheDirectory,
   Atlas.VersionControl.Repository.Contract,
+  Atlas.Common.Hotspots.Contract,
+  Adapters.VersionControl.Hotspots,
   Core.Linter.Output,
   Core.Linter.Check,
   Core.Linter.Fix,
@@ -316,6 +318,13 @@ begin
   end;
 end;
 
+/// <summary>Versionsverwaltung für --hotspots mit dem Zugriff der Kommandozeile.</summary>
+function HotspotVcsOf(const AFolder: string; const ASettings: TServerSettings; out AVcs: IHotspotVcs;
+  out AError: string): Boolean;
+begin
+  Result := THotspotVcsTool.Detect(VcsAccess, AFolder, ASettings, AVcs, AError);
+end;
+
 { TLinterShell }
 
 class function TLinterShell.Host: TCoreLinterHost;
@@ -323,6 +332,7 @@ begin
   Result := Default(TCoreLinterHost);
   Result.InstalledVersions := InstalledVersions;
   Result.Vcs := VcsAccess;
+  Result.HotspotVcs := HotspotVcsOf;
   Result.NewGroup := NewGroup;
   Result.Instructions := WriteInstructions;
   Result.Rules := TShellLinterRules.Create;

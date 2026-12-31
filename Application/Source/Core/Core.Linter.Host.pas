@@ -19,6 +19,7 @@ uses
   Atlas.Common.Checks.Contract,
   Atlas.Common.Formatting.Contract,
   Atlas.Common.Http.Contract,
+  Atlas.Common.Hotspots.Contract,
   Core.VersionControlChanges,
   Core.WorkspaceGroup;
 
@@ -85,11 +86,18 @@ type
   TCoreLinterFormat = reference to function(const AText: string; const AStyle: TFormatStyle;
     const AScope: TFormatScope; const ASource: TPascalSource): TFormatOutcome;
 
+  /// <summary>Versionsverwaltung für die Hotspots zu AFolder nach vcs.* in ASettings; False mit AError ohne.</summary>
+  TCoreLinterHotspotVcs = reference to function(const AFolder: string; const ASettings: TServerSettings;
+    out AVcs: IHotspotVcs; out AError: string): Boolean;
+
+  /// <summary>Alles, was die Befehle des Linter-Modus von der Shell bekommen.</summary>
   TCoreLinterHost = record
     /// <summary>Installierte Delphi-Versionen (BDS-Nummern).</summary>
     InstalledVersions: TFunc<TArray<string>>;
     /// <summary>Neuer Zugriff auf git und svn für die Kommandozeile.</summary>
     Vcs: TFunc<TCoreVcsAccess>;
+    /// <summary>Versionsverwaltung für --hotspots (#1354).</summary>
+    HotspotVcs: TCoreLinterHotspotVcs;
     NewGroup: TCoreLinterGroupFactory;
     Instructions: TCoreLinterInstructions;
     Rules: TCoreLinterRules;

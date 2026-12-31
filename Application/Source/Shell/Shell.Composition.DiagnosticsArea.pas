@@ -22,7 +22,7 @@ uses
   Lsp.Providers.SyntaxDiagnostics,
   Lsp.Adapters.PullDiagnostics,
   Lsp.Contract.Diagnostics,
-    Core.ProjectFindings,
+    Adapters.Checks.ProjectFindings,
   Shell.Composition.Core,
   Shell.Composition.Folders;
 
@@ -33,7 +33,7 @@ type
   TShellDiagnosticsMessagesFunc = reference to function(const AFileName: string): TArray<TCompilerMessage>;
 
   /// <summary>Befund-Cache der Projektprüfung; nil ohne Kern.</summary>
-  TShellDiagnosticsFindingsFunc = reference to function: ICoreProjectFindings;
+  TShellDiagnosticsFindingsFunc = reference to function: IProjectFindingsCache;
   /// <summary>Kurztext zu den Einstellungen aller Arbeitsbereiche; '' = unbekannt.</summary>
   TShellDiagnosticsSettingsKeyFunc = reference to function: string;
 
@@ -86,7 +86,7 @@ type
     /// <summary>Verbindet die Projektprüfung mit ihrem Befund-Cache (#3957).</summary>
     procedure WireFindings;
     /// <summary>Befund-Cache der Projektprüfung; nil ohne Kern.</summary>
-    function Findings: ICoreProjectFindings;
+    function Findings: IProjectFindingsCache;
     /// <summary>Gemerkte Treffer gelten nicht mehr, auch wenn der Text gleich blieb.</summary>
     procedure ExpireFindings;
   public
@@ -306,7 +306,7 @@ begin
     end;
 end;
 
-function TShellDiagnosticsArea.Findings: ICoreProjectFindings;
+function TShellDiagnosticsArea.Findings: IProjectFindingsCache;
 begin
   Result := nil;
   if Assigned(FServices.Findings) then
@@ -353,7 +353,7 @@ end;
 
 procedure TShellDiagnosticsArea.StopChecks;
 var
-  mFindings: ICoreProjectFindings;
+  mFindings: IProjectFindingsCache;
 begin
   // Zuerst: Ein Prüfthread, der gerade den Stand des Projekts bildet, soll das Beenden nicht aufhalten.
   mFindings := Findings;
@@ -369,7 +369,7 @@ end;
 
 procedure TShellDiagnosticsArea.FreeChecks;
 var
-  mFindings: ICoreProjectFindings;
+  mFindings: IProjectFindingsCache;
 begin
   StopChecks;
   mFindings := Findings;

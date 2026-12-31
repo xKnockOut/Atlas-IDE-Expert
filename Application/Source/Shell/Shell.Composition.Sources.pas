@@ -118,7 +118,7 @@ uses
   Atlas.Common.Projects.Paths,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Index.CacheDirectory,
-  Core.Hotspots,
+  Adapters.VersionControl.Hotspots,
   Shell.Composition.Platform,
   Atlas.Common.Semantics.References.Settings,
   Atlas.Common.Architecture.Settings,
@@ -332,7 +332,7 @@ begin
   // Ohne Hotspots kein Prozess; ohne Arbeitskopie meldet die Antwort den Grund statt einer leeren Liste.
   if THotspotSettings.From(ASettings).Enabled then
   begin
-    TCoreHotspotVcs.Detect(TShellPlatformAdapters.VcsAccess, mArchitecture.Root, ASettings, AVcs, AError);
+    THotspotVcsTool.Detect(TShellPlatformAdapters.VcsAccess, mArchitecture.Root, ASettings, AVcs, AError);
   end;
 end;
 

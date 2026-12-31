@@ -11,6 +11,7 @@ unit Atlas.IDE.Tracker.Issues.Contract.QueryAssist;
 interface
 
 uses
+  System.SysUtils,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Access;

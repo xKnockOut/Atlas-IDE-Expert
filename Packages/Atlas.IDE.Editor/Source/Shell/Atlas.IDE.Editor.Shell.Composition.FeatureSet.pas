@@ -73,7 +73,7 @@ type
     /// <summary>Hover, Inlay-Hints, Code Lens und die (noch leere) Vervollständigung anlegen.</summary>
     constructor Create(const AHooks: TAtlasCodeInsightEditorHooks; const AFactories: TAtlasEditorFeatureFactories);
     destructor Destroy; override;
-    /// <summary>Vervollständigung; stellt auch IAtlasEditorCompletion und IAtlasSnippetEditing bereit.</summary>
+    /// <summary>Vervollständigung der Sitzung; die Komposition bietet sie über ihre Adapters an.</summary>
     function Completion: IAtlasCompletionFeature;
     /// <summary>Parameter-Hint am Editor öffnen; beim ersten Aufruf angelegt.</summary>
     function OpenSignature: Boolean;

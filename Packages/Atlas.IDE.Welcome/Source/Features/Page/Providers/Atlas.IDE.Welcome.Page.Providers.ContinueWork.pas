@@ -6,7 +6,7 @@
 /// IDE) den Arbeitsstand in die Projekt-Zusammenfassung schreiben, HEAD und
 /// eingehende Commits im Hintergrund abfragen (#1286) und einen Arbeitsstand
 /// fortsetzen. Alles, was die IDE betrifft, läuft über IAtlasContinueHost;
-/// die IDE-Seite (Atlas.IDE.Welcome.Shell.Continue) meldet nur die
+/// die IDE-Seite (Atlas.IDE.Welcome.Adapters.Continue) meldet nur die
 /// Ereignisse des Editors und zeigt den Bereich.
 /// - Gruppe und Projekte melden ihr Schließen einzeln: Die Reiter werden beim
 ///   ersten Schließen einer Datei festgehalten und einmal je Schließen
