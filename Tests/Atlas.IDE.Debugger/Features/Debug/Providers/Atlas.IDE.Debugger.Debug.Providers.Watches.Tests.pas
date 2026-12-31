@@ -71,7 +71,11 @@ begin
   Assert.AreEqual(TAtlasDataBreakpoint.AddressExpression('Kunde.Name'), mLogic.AddressExpression('Kunde.Name'));
   Assert.AreEqual(TAtlasDataBreakpoint.SizeExpression('Kunde.Name'), mLogic.SizeExpression('Kunde.Name'));
   Assert.AreNotEqual(mLogic.AddressExpression('Kunde.Name'), mLogic.SizeExpression('Kunde.Name'));
-  Assert.AreEqual(TAtlasDataBreakpoint.TextExpression($1000), mLogic.TextExpression($1000));
+  mOld := TBytes.Create(2, 0);
+  Assert.AreEqual(TAtlasDataBreakpoint.TextExpression(TAtlasDataValueKind.Text, $1000, mOld),
+    mLogic.TextExpression(TAtlasDataValueKind.Text, $1000, mOld));
+  mOld := TBytes.Create(0, $10, 0, 0);
+  Assert.AreEqual(TAtlasDataBreakpoint.ElementSizeAddress(mOld), mLogic.ElementSizeAddress(mOld));
   Assert.IsTrue(mLogic.TryParseSize('4', mSize));
   Assert.AreEqual(4, mSize);
   Assert.IsFalse(mLogic.TryParseSize('vier', mSize));

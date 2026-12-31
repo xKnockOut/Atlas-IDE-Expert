@@ -14,11 +14,15 @@ const
   cAtlasDataBreakpointSlots = 4;
   /// <summary>Ausdruck für die Zeigergröße des Programms.</summary>
   cAtlasDataBreakpointPointerSizeExpression = 'SizeOf(Pointer)';
+  /// <summary>Länge der Zeichengröße im Kopf eines Strings (IAtlasDataBreakpointLogic.ElementSizeAddress).</summary>
+  cAtlasDataBreakpointElementSizeBytes = 2;
 
 type
   {$SCOPEDENUMS ON}
-  /// <summary>Wie die überwachten Bytes als Wert zu lesen sind.</summary>
-  TAtlasDataValueKind = (Signed, Unsigned, Boolean, Text, Raw);
+  /// <summary>Wie die überwachten Bytes als Wert zu lesen sind. Text: Zeiger auf einen String (string, AnsiString,
+  /// WideString); Character: Char oder AnsiChar; ShortText: ShortString, die Zeichen stehen im Feld selbst (#4573).
+  /// </summary>
+  TAtlasDataValueKind = (Signed, Unsigned, Boolean, Text, Raw, Character, ShortText);
   {$SCOPEDENUMS OFF}
 
   /// <summary>Was ein Hardware-Platz für ein Feld überwacht. Length 0: nichts möglich.</summary>
@@ -40,8 +44,11 @@ type
     function AddressExpression(AValue: string): string;
     /// <summary>Ausdruck für die Größe eines Ausdrucks in Byte.</summary>
     function SizeExpression(AValue: string): string;
-    /// <summary>Ausdruck, der einen String an der Adresse liest.</summary>
-    function TextExpression(AValue: UInt64): string;
+    /// <summary>Adresse der Zeichengröße im Kopf des Strings, auf den ABytes (Text) zeigen; 0 ohne.</summary>
+    function ElementSizeAddress(const ABytes: TBytes): UInt64;
+    /// <summary>Ausdruck, der den Wert der Art AKind an AAddress liest; AElementSize: die Bytes an
+    /// ElementSizeAddress, nil = unbekannt. '' für Arten, die ValueText aus den Bytes liest.</summary>
+    function TextExpression(AKind: TAtlasDataValueKind; AAddress: UInt64; const AElementSize: TBytes): string;
     /// <summary>Positive ganze Zahl aus dem Ergebnis des Debuggers; False sonst.</summary>
     function TryParseSize(const AValue: string; out ASize: Integer): Boolean;
     /// <summary>Längste Überwachung für die Zeigergröße des Programms.</summary>
@@ -52,7 +59,7 @@ type
     function FreeSlots(AValue: Integer): Integer;
     /// <summary>Wie die Bytes zu lesen sind: AValue ist der Text des Debuggers zu denselben ABytes.</summary>
     function KindOf(const AValue: string; const ABytes: TBytes; APartial: Boolean): TAtlasDataValueKind;
-    /// <summary>Wert der Bytes für die Anzeige nach AKind.</summary>
+    /// <summary>Wert der Bytes für die Anzeige nach AKind; '' für Text und ShortText (TextExpression).</summary>
     function ValueText(AKind: TAtlasDataValueKind; const ABytes: TBytes): string;
     /// <summary>Unterscheiden sich die Bytes?</summary>
     function Changed(const AOld, ANew: TBytes): Boolean;
