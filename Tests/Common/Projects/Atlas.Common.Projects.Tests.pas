@@ -398,6 +398,9 @@ begin
   Assert.AreEqual('C:\', TProjectPaths.DirectoryOf('C:\App.dproj'));
   Assert.AreEqual('Shared.Tools', TProjectPaths.BaseName('..\Shared\Shared.Tools.pas'));
   Assert.AreEqual('.pas', TProjectPaths.Extension('X\Unit1.PAS'));
+  // Nur Projektendungen fallen weg (#4585).
+  Assert.AreEqual('Atlas.Tests', TProjectPaths.ProjectName('Tests\Atlas.Tests'));
+  Assert.AreEqual('Atlas.Tests', TProjectPaths.ProjectName('Tests\Atlas.Tests.DPROJ'));
   Assert.AreEqual('a;b', Joined(TProjectPaths.SplitList(' a ;;b;')));
 end;
 

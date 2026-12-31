@@ -115,6 +115,7 @@ uses
   System.StrUtils,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.Contract,
+  Atlas.Common.Pascal.RoutineBody,
   Atlas.Common.Pascal.TokenCursor,
   Atlas.Text.Names,
   Atlas.Text.Arrays,
@@ -515,7 +516,8 @@ begin
   Result := mFound;
 end;
 
-/// <summary>Globale Variable: " = True" hinter den Typ. False, wenn das so nicht geht (Warnung nötig).</summary>
+/// <summary>Globale Variable: " = True" hinter den Typ. False, wenn das so nicht geht (Warnung nötig), etwa bei
+/// "A, B: Boolean" (E2196).</summary>
 function AddVariableStart(AUnit: TSourceFile; AToken: Integer): Boolean;
 var
   mTokens: TArray<TPascalToken>;
@@ -531,7 +533,7 @@ begin
   end;
   mTypeRef := mDecl.FindChild(TSyntaxKind.TypeReference);
   Result := (mTypeRef <> nil) and (FollowingCode(mTokens, AToken) >= 0) and
-    mTokens[FollowingCode(mTokens, AToken)].IsSymbol(':');
+    mTokens[FollowingCode(mTokens, AToken)].IsSymbol(':') and not mTokens[PreviousCode(mTokens, AToken)].IsSymbol(',');
   if Result then
   begin
     mPosition := AUnit.Lines.PositionAt(mTypeRef.EndOffset);
@@ -539,8 +541,9 @@ begin
   end;
 end;
 
-/// <summary>Konstruktoren der Klasse AClassName in AUnit (Rümpfe mit Kopf und Block).</summary>
-function ClassConstructors(AUnit: TSourceFile; const AClassName: string): TArray<TSyntaxNode>;
+/// <summary>Konstruktoren der Klasse AClassName in AUnit (Rümpfe mit Kopf und Block), deren Kopf mit AKeywords
+/// beginnt: "constructor" oder "class constructor".</summary>
+function ClassConstructors(AUnit: TSourceFile; const AClassName, AKeywords: string): TArray<TSyntaxNode>;
 var
   mFound: TArray<TSyntaxNode>;
 begin
@@ -556,7 +559,7 @@ begin
       begin
         mHeader := ANode.FindChild(TSyntaxKind.RoutineHeader);
       end;
-      if (mHeader <> nil) and StartsText('constructor', TrimLeft(Copy(AUnit.Text, mHeader.StartOffset + 1,
+      if (mHeader <> nil) and StartsText(AKeywords, TrimLeft(Copy(AUnit.Text, mHeader.StartOffset + 1,
         mHeader.EndOffset - mHeader.StartOffset))) then
       begin
         mFound := mFound + [ANode];
@@ -915,22 +918,49 @@ begin
   WarnAll(mFamily.Warnings);
 end;
 
+/// <summary>Steht das Feld an Token AToken in einem Abschnitt "class var"? Die Namensauflösung sagt es nicht bei
+/// jedem Weg, der Baum schon.</summary>
+function InClassVarSection(AUnit: TSourceFile; AToken: Integer): Boolean;
+var
+  mSection: TSyntaxNode;
+  mFirst: Integer;
+begin
+  Result := False;
+  mSection := NodeAt(AUnit.Tree, TSyntaxKind.VarSection, AUnit.Tree.Tokens[AToken].Offset);
+  if mSection <> nil then
+  begin
+    // "class" steht je nach Knoten am Anfang des Abschnitts oder davor.
+    mFirst := TRoutineBody.TokenAt(AUnit.Tree.Tokens, mSection.StartOffset);
+    Result := AUnit.Tree.Tokens[mFirst].IsKeyword('class') or
+      ((PreviousCode(AUnit.Tree.Tokens, mFirst) >= 0) and
+      AUnit.Tree.Tokens[PreviousCode(AUnit.Tree.Tokens, mFirst)].IsKeyword('class'));
+  end;
+end;
+
 procedure TInvertPlanPlaces.AddFieldStart(AUnit: TSourceFile; AToken: Integer; const ASymbol: TResolvedSymbol;
   const ANewName: string);
 var
   mTypeDecl, mRoutine: TSyntaxNode;
   mClassName: string;
   mConstructors: TArray<TSyntaxNode>;
+  mShared: Boolean;
 begin
+  // Eine Klassenvariable gehört allen Instanzen: Ihr Konstruktor würde den gemeinsamen Wert zurücksetzen (#4531).
+  mShared := InClassVarSection(AUnit, AToken);
   mTypeDecl := NodeAt(AUnit.Tree, TSyntaxKind.TypeDecl, AUnit.Tree.Tokens[AToken].Offset);
-  if (mTypeDecl = nil) or (mTypeDecl.FindChild(TSyntaxKind.ClassType) = nil) then
+  mClassName := '';
+  mConstructors := nil;
+  if (mTypeDecl <> nil) and (mTypeDecl.FindChild(TSyntaxKind.ClassType) <> nil) then
+  begin
+    mClassName := TTextNames.WithoutGenerics(mTypeDecl.Name);
+    mConstructors := ClassConstructors(AUnit, mClassName, IfThen(mShared, 'class constructor', 'constructor'));
+  end;
+  if (mClassName = '') or (mShared and (mConstructors = nil)) then
   begin
     Warn(cTexts[TInvertBooleanProtocolText.StartsWithFalsePleaseSet].Fmt([Where(ASymbol.FileName,
       ASymbol.SelectionRange.StartPos), ASymbol.Name, ANewName]));
     Exit;
   end;
-  mClassName := TTextNames.WithoutGenerics(mTypeDecl.Name);
-  mConstructors := ClassConstructors(AUnit, mClassName);
   for mRoutine in mConstructors do
   begin
     AddConstructorStart(AUnit, mRoutine, ANewName);

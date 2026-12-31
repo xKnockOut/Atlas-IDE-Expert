@@ -495,7 +495,7 @@ begin
   AHidden := False;
   for mWith in FPlace.EnclosingWiths do
   begin
-    for mIndex := mWith.ChildCount - 2 downto 0 do
+    for mIndex := FPlace.LastWithElement(mWith) downto 0 do
     begin
       if ElementDecides(mWith, mIndex, AName, AHidden) then
       begin

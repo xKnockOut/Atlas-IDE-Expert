@@ -22,6 +22,8 @@ type
     FIndex: ISymbolIndex;
     FTexts: TArray<string>;
     FFiles: TArray<string>;
+    /// <summary>Grenze für TSignatureSource.MaxMembers; 0 = Vorgabe.</summary>
+    FMaxMembers: Integer;
     FReadOnly: string;
     procedure AddFile(const AFileName, AText: string);
     function TextOf(const AFileName: string): string;
@@ -75,6 +77,10 @@ type
     procedure OffersActionOnlyWhenEnabled;
     [Test]
     procedure ReadsRequestJson;
+    /// <summary>Mehr Überschreibungen, als Atlas auf einmal ändert: ablehnen statt die übrigen still auszulassen
+    /// (#4590).</summary>
+    [Test]
+    procedure TooManyOverridesAreRefused;
   end;
 
 implementation
@@ -262,6 +268,7 @@ begin
   Result.Tree := ATree;
   Result.FileName := AFileName;
   Result.Position := APosition;
+  Result.MaxMembers := FMaxMembers;
   Result.Files := [cBasisFile, cHauptFile, cMaskeFile, cMaskeDfm];
   Result.ReadText :=
     function(const AName: string; out AText: string): Boolean
@@ -379,6 +386,7 @@ begin
   FIndex := TSymbolIndex.Create;
   FTexts := nil;
   FFiles := nil;
+  FMaxMembers := 0;
   FReadOnly := '';
 end;
 
@@ -703,6 +711,21 @@ begin
   finally
     mAnswer.Free;
   end;
+end;
+
+procedure TChangeSignatureProtocolTests.TooManyOverridesAreRefused;
+const
+  cText = 'unit Viele;'#10'interface'#10'type'#10'  TWurzel = class'#10 +
+    '    procedure Male(A, B: Integer); virtual; abstract;'#10'  end;'#10 +
+    '  TEins = class(TWurzel)'#10'    procedure Male(A, B: Integer); override;'#10'  end;'#10 +
+    '  TZwei = class(TWurzel)'#10'    procedure Male(A, B: Integer); override;'#10'  end;'#10 +
+    '  TDrei = class(TWurzel)'#10'    procedure Male(A, B: Integer); override;'#10'  end;'#10 +
+    'implementation'#10'end.';
+begin
+  AddFile('C:\P\Viele.pas', cText);
+  FMaxMembers := 3;
+  Assert.Contains(Error('C:\P\Viele.pas', 'Male(A, B: Integer); virtual', [TParameterChange.Kept(1, 'B'),
+    TParameterChange.Kept(0, 'A')]), 'mehr als 3 Stellen');
 end;
 
 end.

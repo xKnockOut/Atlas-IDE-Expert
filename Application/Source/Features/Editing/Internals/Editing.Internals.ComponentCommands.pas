@@ -160,7 +160,7 @@ end;
 
 /// <summary>Typdeklaration ATypeName aus dem Index: der Kopf der Deklaration (#492), sonst der Text der Datei;
 /// '' ohne.</summary>
-function IndexedTypeText(const AIndex: ISymbolIndex; const ATypeName: string): string;
+function IndexedTypeText(ASource: TCommandSource; const AIndex: ISymbolIndex; const ATypeName: string): string;
 var
   mLocation: TSymbolLocation;
   mFileText: string;
@@ -176,7 +176,7 @@ begin
     begin
       Exit(mLocation.Symbol.Signature);
     end;
-    if LoadText(mLocation.FileName, mFileText) then
+    if ASource.ReadFile(mLocation.FileName, mFileText) then
     begin
       Exit(mLocation.Symbol.Range.TextIn(mFileText.Replace(#13#10, #10).Split([#10])));
     end;
@@ -202,7 +202,7 @@ begin
   mText := LocalTypeText(ASource, ATypeName);
   if mText = '' then
   begin
-    mText := IndexedTypeText(AIndex, ATypeName);
+    mText := IndexedTypeText(ASource, AIndex, ATypeName);
   end;
   mOpen := Pos('(', mText);
   mClose := LastDelimiter(')', mText);

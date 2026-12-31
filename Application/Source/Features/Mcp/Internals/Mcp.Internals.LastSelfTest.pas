@@ -3,9 +3,9 @@
 /// Letzter Selbsttest der IDE für KI-Assistenten (MCP-Werkzeug get_last_selftest, #3638): liest, was das Modul
 /// Selbsttest nach jedem Lauf ohne Bedienung oder auf „Bericht speichern“ ablegt (Atlas.Text.SelfTest.ResultFile, je
 /// Lauf eine Datei unter %LOCALAPPDATA%\Atlas\selftest), ohne etwas auszuführen. Wählt den neuesten Bericht (eines
-/// Satzes), filtert nach only (failed, passed, manual, notRun, all), zeigt höchstens max Szenarien und den Rest als Zahl, als
-/// Text oder JSON. Die Dateien liest Mcp.Internals.Tools.SelfTest; hier nur Auswahl und Ausgabe, damit es ohne
-/// Dateisystem testbar bleibt.</remarks>
+/// Satzes), filtert nach only (failed, passed, manual, notRun, all), zeigt höchstens max Szenarien und den Rest als
+/// Zahl, als Text oder JSON. Die Dateien liest Mcp.Internals.Tools.SelfTest; hier nur Auswahl und Ausgabe, damit es
+/// ohne Dateisystem testbar bleibt.</remarks>
 unit Mcp.Internals.LastSelfTest;
 
 interface

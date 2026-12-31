@@ -55,7 +55,8 @@ uses
   Editing.Internals.CodeActions,
   Editing.Internals.AssignmentSwap,
   Editing.Internals.MemberOrder,
-  Atlas.Common.Localization.Texts;
+  Atlas.Common.Localization.Texts,
+  Editing.Contract;
 
 {$SCOPEDENUMS ON}
 
@@ -95,6 +96,23 @@ begin
   Result.Style := ASite.Style;
 end;
 
+/// <summary>Liest Dateien über AHost, also wie sie im Editor stehen; nil ohne Host.</summary>
+function ReaderOf(const AHost: ISlashHost): TDocumentReadText;
+var
+  mHost: ISlashHost;
+begin
+  Result := nil;
+  mHost := AHost;
+  if mHost <> nil then
+  begin
+    Result :=
+      function(const AName: string; out AText: string): Boolean
+      begin
+        Result := mHost.ReadFile(AName, AText);
+      end;
+  end;
+end;
+
 function TEditingCodeActionsProvider.Structure(const ASite: TCodeActionSite): TArray<TCodeAction>;
 var
   mTree: TSyntaxTree;
@@ -130,7 +148,8 @@ var
 begin
   Result := nil;
   if TCodeActions.SwapAssignments(ASite.Text, ASite.Range,
-    TAssignmentSwap.ReadOnlyCheckOf(ASite.Index, TDocumentUris.ToPath(ASite.Uri), ASite.Text), mAction) then
+    TAssignmentSwap.ReadOnlyCheckOf(ASite.Index, TDocumentUris.ToPath(ASite.Uri), ASite.Text,
+    ReaderOf(ClassContext(FSettings, ASite).Host)), mAction) then
   begin
     Result := Result + [mAction];
   end;

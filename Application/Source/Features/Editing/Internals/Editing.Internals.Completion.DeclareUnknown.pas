@@ -46,8 +46,9 @@ type
     /// <summary>Typ aus der Form des Ausdrucks AFirst..ALast; '' heißt: Typ von ATermFirst..ATermLast.</summary>
     class function Shape(const ATokens: TArray<TPascalToken>; AFirst, ALast: Integer;
       out ATermFirst, ATermLast: Integer): string; static;
-    /// <summary>Typ eines Literals (Zahl, String, Zeichen, True/False); '' sonst.</summary>
-    class function LiteralType(const AToken: TPascalToken): string; static;
+    /// <summary>Typ eines Literals (Zahl, String, Zeichen, True/False); '' sonst. Mit ANegative steht ein Minus vor
+    /// der Zahl.</summary>
+    class function LiteralType(const AToken: TPascalToken; ANegative: Boolean = False): string; static;
     /// <summary>Bezeichner, dessen Typ der Term AFirst..ALast hat ("A.B(1).C" → C, "F(x)" → F); -1, wenn er mit
     /// einem Index endet oder keiner ist.</summary>
     class function TermName(const ATokens: TArray<TPascalToken>; AFirst, ALast: Integer): Integer; static;
@@ -67,7 +68,8 @@ uses
   System.StrUtils,
   System.Math,
   Atlas.Common.Pascal.TokenCursor,
-  Atlas.Text.Lines;
+  Atlas.Text.Lines,
+  Atlas.Common.Pascal.OrdinalConstants;
 
 function IsSymbolIn(const AToken: TPascalToken; const ASymbols: array of string): Boolean;
 var
@@ -410,20 +412,12 @@ begin
   end;
 end;
 
-class function TDeclareUnknown.LiteralType(const AToken: TPascalToken): string;
+class function TDeclareUnknown.LiteralType(const AToken: TPascalToken; ANegative: Boolean): string;
 begin
   Result := '';
   case AToken.Kind of
     TPascalTokenKind.Number:
-      if (AToken.Text[1] <> '$') and (AToken.Text[1] <> '%') and
-        ((Pos('.', AToken.Text) > 0) or (Pos('e', LowerCase(AToken.Text)) > 0)) then
-      begin
-        Result := 'Extended';
-      end
-      else
-      begin
-        Result := 'Integer';
-      end;
+      Result := TOrdinalConstants.NumberType(AToken.Text, ANegative);
     TPascalTokenKind.StringLiteral:
       if (Length(AToken.Text) = 3) or (AToken.Text = '''''''''') then
       begin

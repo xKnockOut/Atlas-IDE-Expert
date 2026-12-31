@@ -36,6 +36,9 @@ type
     procedure RangeCountWithoutOverflow;
     [Test]
     procedure NotOnBooleans;
+    /// <summary>Typ einer Zahl: der erste, in den ihr Wert passt (#4590).</summary>
+    [Test]
+    procedure NumberTypeGrowsWithValue;
   end;
 
 implementation
@@ -276,6 +279,22 @@ begin
   Assert.IsFalse(TOrdinalConstants.Evaluate('not cEins', Lookup, mValue));
   Assert.IsTrue(TOrdinalConstants.Evaluate('not cSieben', Lookup, mValue));
   Assert.AreEqual(Int64(-8), mValue);
+end;
+
+procedure TOrdinalConstantsTests.NumberTypeGrowsWithValue;
+begin
+  Assert.AreEqual('Integer', TOrdinalConstants.NumberType('2147483647'));
+  Assert.AreEqual('Integer', TOrdinalConstants.NumberType('2147483648', True));
+  Assert.AreEqual('Cardinal', TOrdinalConstants.NumberType('2147483648'));
+  Assert.AreEqual('Cardinal', TOrdinalConstants.NumberType('$FFFF_FFFF'));
+  Assert.AreEqual('Int64', TOrdinalConstants.NumberType('4294967296'));
+  Assert.AreEqual('Int64', TOrdinalConstants.NumberType('4294967295', True));
+  Assert.AreEqual('Int64', TOrdinalConstants.NumberType('9223372036854775808', True));
+  Assert.AreEqual('UInt64', TOrdinalConstants.NumberType('$8000000000000000'));
+  Assert.AreEqual('Extended', TOrdinalConstants.NumberType('1.5'));
+  Assert.AreEqual('Extended', TOrdinalConstants.NumberType('1e3'));
+  Assert.AreEqual('Integer', TOrdinalConstants.NumberType('$1E3'));
+  Assert.AreEqual('Integer', TOrdinalConstants.NumberType('$'));
 end;
 
 initialization

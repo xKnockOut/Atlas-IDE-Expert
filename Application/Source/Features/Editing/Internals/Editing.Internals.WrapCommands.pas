@@ -47,7 +47,8 @@ type
     CaseOnlyUnderstandsAName, TheTypeOfIsNot, ALabelInTheCase, TheCaseAlreadyHandlesAll, CaseHasNoArguments,
     CaseOnlyAppliesInThe, TryFinallyFreeAroundThe, GuardTheFollowingStatementsWith, AddTheMissingValuesOf,
     FollowingStatementsViaTThreadQueue, FollowingStatementsViaTThreadSynchronize, LockTheFollowingStatements,
-    FollowingStatementsInIFDEF, FollowingStatementsInREGION, RegionLoad, CaseExpectsACaseStatement);
+    FollowingStatementsInIFDEF, FollowingStatementsInREGION, RegionLoad, CaseExpectsACaseStatement,
+    LockNeedsAClass);
 
 const
   cTexts: array[TWrapCommandsText] of TAtlasText = (
@@ -76,7 +77,9 @@ const
     (De: 'Folgende Anweisungen in {$REGION}'; En: 'Following statements in {$REGION}'),
     (De: '/region Laden'; En: '/region Load'),
     (De: '/case erwartet darunter eine case-Anweisung über einer Aufzählung';
-     En: '/case expects a case statement over an enumeration below'));
+     En: '/case expects a case statement over an enumeration below'),
+    (De: '/lock gilt nur in Methoden: Eine freie Routine hat kein Self zum Sperren';
+     En: '/lock only applies in methods: a free routine has no Self to lock'));
 
 {$SCOPEDENUMS OFF}
 
@@ -166,16 +169,18 @@ begin
   mSource := TCommandSource.Create(AContext);
   try
     mSection := '';
-    if mSource.ClassAt(mClassSymbol) then
+    mClassSymbol := Default(TIndexSymbol);
+    if (mSource.RoutineAt <> nil) and not mSource.ClassAt(mClassSymbol) then
     begin
-      for mSymbol in mSource.UnitIndex.Symbols do
+      Exit(Fail(cTexts[TWrapCommandsText.LockNeedsAClass].Text, AReason));
+    end;
+    for mSymbol in mSource.UnitIndex.Symbols do
+    begin
+      if (mSymbol.Kind = TIndexSymbolKind.Field) and SameText(mSymbol.Container, mClassSymbol.Name) and
+        (SameText(mSymbol.TypeName, 'TCriticalSection') or SameText(mSymbol.TypeName, 'TSyncObjs.TCriticalSection')) then
       begin
-        if (mSymbol.Kind = TIndexSymbolKind.Field) and SameText(mSymbol.Container, mClassSymbol.Name) and
-          (SameText(mSymbol.TypeName, 'TCriticalSection') or SameText(mSymbol.TypeName, 'TSyncObjs.TCriticalSection')) then
-        begin
-          mSection := mSymbol.Name;
-          Break;
-        end;
+        mSection := mSymbol.Name;
+        Break;
       end;
     end;
     if mSection <> '' then

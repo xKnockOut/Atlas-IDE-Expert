@@ -35,6 +35,9 @@ type
     procedure ModernUsesInlineVariable;
     [Test]
     procedure ModernWithoutChangesFails;
+    /// <summary>Inc und Dec gibt es nur für ordinale Typen und Zeiger: string und Gleitkomma ablehnen (#4590).</summary>
+    [Test]
+    procedure IncRefusesTextAndFloats;
   end;
 
 implementation
@@ -206,6 +209,17 @@ begin
   // Vor Delphi 10.3 keine Inline-Variablen.
   Assert.IsFalse(TryRun('/modern', '  Zaehler := N;', '19.0', mText));
   Assert.IsFalse(TryRun('/modern -inline', '  Zaehler := N;', '', mText));
+end;
+
+procedure TExpressionCommandsTests.IncRefusesTextAndFloats;
+var
+  mText: string;
+begin
+  Assert.IsFalse(TryRun('/inc', '  Name := Name + ''x'';', '', mText), 'String-Literal');
+  Assert.IsFalse(TryRun('/inc', '  Name := Name + S;', '', mText), 'lokale Variable');
+  Assert.IsFalse(TryRun('/inc', '  Preis := Preis + N;', '', mText), 'Parameter Double');
+  Assert.IsFalse(TryRun('/inc', '  Unbekannt := Unbekannt + Preis;', '', mText), 'Summand Double');
+  Assert.IsTrue(TryRun('/inc', '  Unbekannt := Unbekannt + N;', '', mText), 'unbekannter Typ');
 end;
 
 initialization

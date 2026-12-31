@@ -130,6 +130,43 @@ begin
   Result := -1;
 end;
 
+const
+  /// <summary>Womit eine Zeile endet, wenn die nächste Anweisung nur zu ihr gehört.</summary>
+  cOpenEnds: array[0..2] of string = ('then', 'else', 'do');
+  /// <summary>Text vor einem Argument, das beschrieben wird.</summary>
+  cWriters: array[0..7] of string = ('Inc(', 'Dec(', 'Include(', 'Exclude(', 'SetLength(', 'FillChar(', 'FreeAndNil(',
+    'with');
+
+/// <summary>Ist Zeile ALine die einzelne Anweisung eines if, else, for, while, with oder einer Marke (kein begin
+/// davor)?</summary>
+function IsBranch(const ALines: TArray<string>; ALine: Integer): Boolean;
+var
+  mLine: Integer;
+  mText, mEnd: string;
+begin
+  mText := '';
+  mLine := ALine - 1;
+  while (mLine >= 0) and (mText = '') do
+  begin
+    mText := ALines[mLine];
+    if Pos('//', mText) > 0 then
+    begin
+      mText := Copy(mText, 1, Pos('//', mText) - 1);
+    end;
+    mText := TrimRight(mText);
+    if EndsStr('}', mText) and (Pos('{', mText) > 0) then
+    begin
+      mText := TrimRight(Copy(mText, 1, LastDelimiter('{', mText) - 1));
+    end;
+    Dec(mLine);
+  end;
+  Result := EndsStr(':', mText);
+  for mEnd in cOpenEnds do
+  begin
+    Result := Result or (EndsText(mEnd, mText) and StartsWord(mText, Length(mText) - Length(mEnd) + 1));
+  end;
+end;
+
 /// <summary>X.Free; X := nil; wird zu FreeAndNil(X);</summary>
 function ApplyFreeAndNil(var ALines: TArray<string>): Integer;
 var
@@ -144,7 +181,9 @@ begin
     if EndsText('.Free;', mText) then
     begin
       mName := Copy(mText, 1, Length(mText) - 6);
-      if (mName <> '') and SameText(Trim(ALines[mLine + 1]), mName + ' := nil;') then
+      if (mName <> '') and SameText(Trim(ALines[mLine + 1]), mName + ' := nil;') and
+        (TTextLines.IndentLength(ALines[mLine]) = TTextLines.IndentLength(ALines[mLine + 1])) and
+        not IsBranch(ALines, mLine) then
       begin
         ALines[mLine] := Copy(ALines[mLine], 1, TTextLines.IndentLength(ALines[mLine])) + 'FreeAndNil(' + mName + ');';
         Delete(ALines, mLine + 1);
@@ -223,6 +262,44 @@ begin
   end;
 end;
 
+/// <summary>Schreibt die Stelle zwischen ABefore und AAfter auf das Element oder einen Teil davon (Zuweisung,
+/// Inc(…), @, with)? Die Elemente könnten Records sein, und das Element der for-in-Schleife ist dann eine Kopie
+/// (#4517). Hinter ^ liegt das Ziel außerhalb des Elements.</summary>
+function WritesItem(const ABefore, AAfter: string): Boolean;
+var
+  mBefore, mCall: string;
+  mAt, mDepth: Integer;
+begin
+  mBefore := TrimRight(ABefore);
+  for mCall in cWriters do
+  begin
+    if EndsText(mCall, mBefore) and StartsWord(mBefore, Length(mBefore) - Length(mCall) + 1) then
+    begin
+      Exit(True);
+    end;
+  end;
+  if EndsStr('@', mBefore) then
+  begin
+    Exit(True);
+  end;
+  mAt := 1;
+  mDepth := 0;
+  while (mAt <= Length(AAfter)) and ((mDepth > 0) or CharInSet(AAfter[mAt], [' ', '.', '[']) or
+    TTextChars.IsAsciiIdentChar(AAfter[mAt])) do
+  begin
+    if AAfter[mAt] = '[' then
+    begin
+      Inc(mDepth);
+    end
+    else if AAfter[mAt] = ']' then
+    begin
+      Dec(mDepth);
+    end;
+    Inc(mAt);
+  end;
+  Result := StartsStr(':=', Copy(AAfter, mAt, 2));
+end;
+
 /// <summary>Ersetzt L[I] in ALine durch AItem; False, wenn I anders vorkommt oder L[I] beschrieben wird.</summary>
 function ReplaceAccess(var ALine: string; const AList, AIndex, AItem: string): Boolean;
 var
@@ -242,7 +319,7 @@ begin
     begin
       Break;
     end;
-    if StartsStr(':=', TrimLeft(Copy(mRest, mAt + Length(mAccess), MaxInt))) then
+    if WritesItem(Copy(mRest, 1, mAt - 1), Copy(mRest, mAt + Length(mAccess), MaxInt)) then
     begin
       Exit(False);
     end;

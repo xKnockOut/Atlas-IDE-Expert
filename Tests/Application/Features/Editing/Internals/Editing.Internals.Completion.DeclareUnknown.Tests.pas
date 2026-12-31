@@ -21,6 +21,9 @@ type
     procedure FindsTermName;
     [Test]
     procedure NamesFieldsAndValues;
+    /// <summary>Eine Zahl über High(Integer) bekommt den Typ, den Delphi ihr gibt (#4590).</summary>
+    [Test]
+    procedure LargeNumbersGetTheirType;
   end;
 
 implementation
@@ -157,6 +160,19 @@ begin
   Assert.AreEqual(TDeclareUnknown.cValuePlaceholder, TDeclareUnknown.DefaultValue('TFoo'));
   Assert.AreEqual('Total$0Count', TDeclareUnknown.WithCaret('TotalCount', 5));
   Assert.AreEqual('FTotalCount$0', TDeclareUnknown.WithCaret('FTotalCount', 11));
+end;
+
+procedure TDeclareUnknownTests.LargeNumbersGetTheirType;
+  function TypeOfText(const AText: string): string;
+  begin
+    Result := TDeclareUnknown.LiteralType(TPascalLexer.Tokenize(AText)[0]);
+  end;
+
+begin
+  Assert.AreEqual('Integer', TypeOfText('2147483647'));
+  Assert.AreEqual('Cardinal', TypeOfText('3000000000'));
+  Assert.AreEqual('Int64', TypeOfText('5000000000'));
+  Assert.AreEqual('Extended', TypeOfText('1.5'));
 end;
 
 initialization

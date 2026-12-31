@@ -37,6 +37,9 @@ type
     procedure CloneUsesAssignForPersistent;
     [Test]
     procedure CloneOutsideClassFails;
+    /// <summary>GetHashCode rechnet jeden Zeichenkettentyp über den Inhalt, nicht über den Zeiger (#4529).</summary>
+    [Test]
+    procedure HashOfAllStringTypesUsesContent;
   end;
 
 implementation
@@ -219,6 +222,20 @@ end;
 procedure TRecordCommandsTests.CloneOutsideClassFails;
 begin
   Assert.AreEqual('', TSlashTest.ExpandOrEmpty(Format(cPunkt, ['/clone']), 5));
+end;
+
+procedure TRecordCommandsTests.HashOfAllStringTypesUsesContent;
+var
+  mType, mText: string;
+begin
+  for mType in TArray<string>.Create('AnsiString', 'WideString', 'UTF8String', 'RawByteString', 'TFileName',
+    'ShortString') do
+  begin
+    mText := TSlashTest.ExpandOrEmpty(StringReplace(Format(cKunde, ['TObject', '/equals FNr, FName']), 'FName: string',
+      'FName: ' + mType, []), 9);
+    Assert.Contains(mText, 'THashBobJenkins.GetHashValue(string(FName), Result)', mType);
+    Assert.DoesNotContain(mText, 'SizeOf(FName)', mType);
+  end;
 end;
 
 initialization
