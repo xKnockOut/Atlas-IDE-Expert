@@ -569,6 +569,12 @@ begin
   begin
     Result := Format('  Result := THashBobJenkins.GetHashValue(%s, Result);', [AField.Name]);
   end
+  // Über den Speicher ginge bei diesen Typen der Zeiger bzw. der Rest hinter dem Text ein (#4529).
+  else if MatchText(AField.TypeName, ['AnsiString', 'WideString', 'UTF8String', 'RawByteString', 'TFileName',
+    'ShortString']) or StartsText('string[', AField.TypeName) then
+  begin
+    Result := Format('  Result := THashBobJenkins.GetHashValue(string(%s), Result);', [AField.Name]);
+  end
   else
   begin
     Result := Format('  Result := THashBobJenkins.GetHashValue(%s, SizeOf(%s), Result);', [AField.Name, AField.Name]);

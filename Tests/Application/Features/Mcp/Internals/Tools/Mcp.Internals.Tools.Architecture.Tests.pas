@@ -54,6 +54,9 @@ type
     /// <summary>split_units mit apply teilt Lager in zwei Dateien (Grenze 40 aus metric-unit-length).</summary>
     [Test]
     procedure SplitUnitsApplyWritesNewUnit;
+    /// <summary>folder „Unter“ erfasst keine Units aus „UnterAlt“ (#4527).</summary>
+    [Test]
+    procedure SplitUnitsFolderIgnoresSimilarNames;
   end;
 
 implementation
@@ -61,6 +64,19 @@ implementation
 uses
   System.SysUtils,
   System.IOUtils;
+
+/// <summary>Unit AName mit zehn Funktionen, also mehr als 15 Codezeilen.</summary>
+function LongUnit(const AName: string): string;
+var
+  mIndex: Integer;
+begin
+  Result := 'unit ' + AName + ';'#10'interface'#10'implementation'#10;
+  for mIndex := 1 to 10 do
+  begin
+    Result := Result + Format('procedure Tu%d;'#10'begin'#10'end;'#10, [mIndex]);
+  end;
+  Result := Result + 'end.'#10;
+end;
 
 { TMcpArchitectureToolTests }
 
@@ -203,6 +219,22 @@ begin
   mText := FProject.Text('split_units', '{"apply":true}');
   Assert.Contains(mText, '1 geteilt', mText);
   Assert.AreEqual(4, Integer(Length(TDirectory.GetFiles(FProject.Folder, '*.pas'))), 'Lager in zwei Units geteilt');
+end;
+
+procedure TMcpArchitectureToolTests.SplitUnitsFolderIgnoresSimilarNames;
+var
+  mText: string;
+begin
+  FProject.WriteFile('Unter/Nah.pas', LongUnit('Nah'));
+  FProject.WriteFile('UnterAlt/Fern.pas', LongUnit('Fern'));
+  FProject.WriteFile('Lauf.dproj', StringReplace(TFile.ReadAllText(TPath.Combine(FProject.Folder, 'Lauf.dproj')),
+    '<DCCReference Include="Lager.pas"/>',
+    '<DCCReference Include="Unter\Nah.pas"/><DCCReference Include="UnterAlt\Fern.pas"/>', []));
+  FProject.Start;
+  mText := FProject.Text('split_units', '{"maxLines":15,"folder":"Unter"}');
+  Assert.Contains(mText, '| Nah |', mText);
+  Assert.DoesNotContain(mText, 'Fern', mText);
+  Assert.Contains(FProject.Text('split_units', '{"maxLines":15}'), '| Fern |');
 end;
 
 initialization
