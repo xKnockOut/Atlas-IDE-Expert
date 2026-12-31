@@ -72,6 +72,8 @@ type
     function ActionsAt(const AUri: string; const ARange: TTextRange): TJSONArray;
     /// <summary>Führt ACommand aus; der Aufrufer gibt das Ergebnis frei.</summary>
     function Execute(const ACommand: string; const AArguments: TJSONArray): TJSONValue;
+    /// <summary>ActionsAt und Execute als Methodenreferenzen; Owner hält dieses Objekt.</summary>
+    function Routines: TMcpRefactorRoutines;
   public
     /// <summary>Quelle mit den Diensten AServices.</summary>
     constructor Create(const AServices: TMcpRefactorActionsServices);
@@ -238,11 +240,16 @@ class function TMcpRefactorActions.New(const AServices: TMcpRefactorActionsServi
 var
   mActions: TMcpRefactorActions;
 begin
-  Result := Default(TMcpRefactorRoutines);
   mActions := TMcpRefactorActions.Create(AServices);
-  Result.Owner := mActions;
-  Result.ActionsAt := mActions.ActionsAt;
-  Result.Execute := mActions.Execute;
+  Result := mActions.Routines;
+end;
+
+function TMcpRefactorActions.Routines: TMcpRefactorRoutines;
+begin
+  Result := Default(TMcpRefactorRoutines);
+  Result.Owner := Self;
+  Result.ActionsAt := ActionsAt;
+  Result.Execute := Execute;
 end;
 
 function TMcpRefactorActions.ActionsAt(const AUri: string; const ARange: TTextRange): TJSONArray;
