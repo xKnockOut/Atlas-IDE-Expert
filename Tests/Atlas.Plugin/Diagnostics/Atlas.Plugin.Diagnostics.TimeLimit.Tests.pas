@@ -87,7 +87,7 @@ uses
   Atlas.Plugin.Lsp.Client,
   Atlas.Plugin.Completion.Contract,
   Atlas.IDE.Editor.Completion.Contract,
-  Atlas.IDE.Editor.Completion.Composite,
+  Atlas.IDE.Editor.Completion.Providers.Composite,
   Atlas.IDE.Editor.Completion.Internals.Async,
   Atlas.Tests.FixedCompletion,
   Atlas.IDE.Editor.Completion.Providers.Server,

@@ -44,10 +44,10 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.Lsp.TextChanges,
-  Atlas.IDE.Editor.Selection.Steps,
+  Atlas.IDE.Editor.Core.SelectionSteps,
   Atlas.Plugin.Completion.SnippetFormat,
   Atlas.Plugin.Completion.Snippets,
-  Atlas.IDE.Editor.Typing.SlashTrigger;
+  Atlas.Plugin.Completion.SlashTrigger;
 
 function Chain: TArray<TLspRange>;
 begin

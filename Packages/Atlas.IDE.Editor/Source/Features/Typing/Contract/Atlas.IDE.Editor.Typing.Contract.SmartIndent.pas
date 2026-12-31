@@ -2,7 +2,7 @@
 /// <remarks>
 /// Vertrag von „Einrückung beim Tippen“ (#1827): Stand, Antwort und die Rechnungen, die der Editorteil
 /// (Atlas.IDE.Editor.Typing.Hosting.SmartIndent, .Hosting.Ghost) braucht. Gerechnet wird in
-/// Atlas.IDE.Editor.Typing.SmartIndent; Atlas.IDE.Editor.Typing.Providers.SmartIndent stellt das als
+/// Atlas.IDE.Editor.Typing.Internals.SmartIndent; Atlas.IDE.Editor.Typing.Providers.SmartIndent stellt das als
 /// IAtlasSmartIndentRules bereit.</remarks>
 unit Atlas.IDE.Editor.Typing.Contract.SmartIndent;
 

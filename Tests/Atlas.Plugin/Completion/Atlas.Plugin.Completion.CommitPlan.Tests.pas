@@ -46,7 +46,7 @@ uses
   Atlas.Plugin.Completion.Contract,
   Atlas.Plugin.Completion.SnippetFormat,
   Atlas.Plugin.Completion.Snippets,
-  Atlas.IDE.Editor.Completion.Placeholders,
+  Atlas.IDE.Editor.Completion.Providers.Placeholders,
   Atlas.Plugin.Completion.CommitPlan;
 
 function Context(const AText, ALineText: string; ALine, AWordStart, ACharacter: Integer): TAtlasCommitContext;

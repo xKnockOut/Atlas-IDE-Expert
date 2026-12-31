@@ -40,7 +40,8 @@ type
     /// Datei.</summary>
     [Test]
     procedure ChangingReceiverForeignFieldAndPollingSilent;
-    /// <summary>Die Schleife ruft eine Methode am Empfänger der Eigenschaft auf (Atlas.IDE.Editor.Typing.IndentUndo):
+    /// <summary>Die Schleife ruft eine Methode am Empfänger der Eigenschaft auf
+    /// (Atlas.IDE.Editor.Typing.Providers.IndentUndo):
     /// Text ändert sich mit jedem Schritt.</summary>
     [Test]
     procedure ReceiverMethodCalledInLoopSilent;

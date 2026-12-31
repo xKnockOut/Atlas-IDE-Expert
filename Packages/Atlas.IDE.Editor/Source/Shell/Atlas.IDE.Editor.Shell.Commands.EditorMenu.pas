@@ -50,11 +50,10 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Editor.Settings,
   Atlas.IDE.Editor.Adapters.Workbench,
-  Atlas.IDE.Editor.Refactoring.MethodPlacementAction,
   Atlas.IDE.Editor.Shell.Commands.FeatureActions,
   Atlas.IDE.Editor.Shell.Commands.BlockFolds,
-  Atlas.IDE.Editor.Folds.Texts,
-  Atlas.IDE.Editor.Typing.Texts,
+  Atlas.IDE.Editor.Shell.Texts.Folds,
+  Atlas.IDE.Editor.Shell.Texts.Typing,
   Atlas.IDE.Editor.Shell.Commands.EditorActions,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.Plugin.Settings.ContextMenuGroups,
@@ -310,7 +309,7 @@ begin
     TAtlasStrings.Text(TAtlasTextId.MethodOrderCommand), nil,
     procedure
     begin
-      TAtlasIdeMethodPlacement.Run;
+      TAtlasEditorFeatureActions.ArrangeMethods;
     end);
   AddTools(AMenu);
   AMenu.EndGroup;

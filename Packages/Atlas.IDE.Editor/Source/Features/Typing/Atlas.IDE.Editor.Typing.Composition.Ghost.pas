@@ -36,11 +36,23 @@ implementation
 
 uses
   Atlas.IDE.Editor.Typing.Contract.Learned,
+  Atlas.IDE.Editor.Typing.Contract.Suggestions,
   Atlas.IDE.Editor.Typing.Providers.Ghost,
   Atlas.IDE.Editor.Typing.Hosting.LearnedSuggestions,
+  Atlas.IDE.Editor.Typing.Hosting.Suggestions.Settings,
   Atlas.IDE.Editor.Typing.Providers.Learned,
   Atlas.IDE.Editor.Typing.Adapters.LearnedGhost,
   Atlas.IDE.Editor.Typing.Adapters.GuardGhost;
+
+/// <summary>Zugriff auf die wirksamen Einstellungen suggestions.*.</summary>
+function Suggestions: TAtlasSuggestionsFunc;
+begin
+  Result :=
+    function: TAtlasSuggestionsValues
+    begin
+      Result := TAtlasSuggestionsSettings.Current;
+    end;
+end;
 
 /// <summary>Anbieter der gelernten Vorschläge (#1890) mit Sitzung und Lernzählern aus dem Hosting.</summary>
 function LearnedGhostProvider: IAtlasGhostProvider;
@@ -57,6 +69,7 @@ begin
     begin
       Result := TAtlasIdeLearnedSuggestions.Session;
     end;
+  mHost.Suggestions := Suggestions();
   mHost.AdjustOf :=
     function(AFromUsage: Boolean; out AAdjust: TArray<TAtlasLearnedAdjust>): Boolean
     begin
@@ -85,7 +98,7 @@ begin
   if (FGuard = nil) and Assigned(AProviders.Add) then
   begin
     FProviders := AProviders;
-    FGuard := TAtlasGuardGhostProvider.Create(ASession);
+    FGuard := TAtlasGuardGhostProvider.Create(ASession, Suggestions());
     FProviders.Add(FGuard);
   end;
   TAtlasIdeLearnedSuggestions.Install(ASession, AMessage, LearnedGhostProvider, AProviders, TAtlasLearnedRules.New);

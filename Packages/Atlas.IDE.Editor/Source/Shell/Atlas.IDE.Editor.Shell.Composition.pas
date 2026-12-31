@@ -36,7 +36,7 @@ uses
   Atlas.IDE.Editor.Adapters.Module,
   Atlas.IDE.Editor.Toolbar.Hosting.Settings,
   Atlas.IDE.Editor.Typing.Hosting.Settings,
-  Atlas.IDE.Editor.Typing.Settings;
+  Atlas.IDE.Editor.Typing.Hosting.Suggestions.Settings;
 
 var
   GScope: IAtlasModuleScope;

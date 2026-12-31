@@ -12,15 +12,17 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.Lsp.Session,
+  Atlas.IDE.Editor.Typing.Contract.Suggestions,
   Atlas.IDE.Base.Foundation.GhostSuggestions;
 
 type
   TAtlasGuardGhostProvider = class(TInterfacedObject, IAtlasGhostProvider)
   private
     FSession: TFunc<TLspSession>;
+    FSuggestions: TAtlasSuggestionsFunc;
   public
-    /// <summary>ASession liefert die laufende Sitzung oder nil.</summary>
-    constructor Create(const ASession: TFunc<TLspSession>);
+    /// <summary>ASession liefert die laufende Sitzung oder nil, ASuggestions die Einstellungen suggestions.*.</summary>
+    constructor Create(const ASession: TFunc<TLspSession>; const ASuggestions: TAtlasSuggestionsFunc);
     /// <inheritdoc/>
     function Enabled: Boolean;
     /// <inheritdoc/>
@@ -37,8 +39,7 @@ uses
   System.JSON,
   Atlas.Plugin.Lsp.Client,
   Atlas.Plugin.Editor.Settings,
-  Atlas.IDE.Editor.Typing.Internals.GuardGhost,
-  Atlas.IDE.Editor.Typing.Settings;
+  Atlas.IDE.Editor.Typing.Internals.GuardGhost;
 
 const
   /// <summary>Wartezeit auf den Server; danach kein Vorschlag.</summary>
@@ -46,15 +47,17 @@ const
 
 { TAtlasGuardGhostProvider }
 
-constructor TAtlasGuardGhostProvider.Create(const ASession: TFunc<TLspSession>);
+constructor TAtlasGuardGhostProvider.Create(const ASession: TFunc<TLspSession>;
+  const ASuggestions: TAtlasSuggestionsFunc);
 begin
   inherited Create;
   FSession := ASession;
+  FSuggestions := ASuggestions;
 end;
 
 function TAtlasGuardGhostProvider.Enabled: Boolean;
 begin
-  Result := TAtlasEditorSettings.Current.Enabled and TAtlasSuggestionsSettings.Current.SuggestionsGuard;
+  Result := TAtlasEditorSettings.Current.Enabled and FSuggestions().SuggestionsGuard;
 end;
 
 function TAtlasGuardGhostProvider.Prepare(const AContext: TAtlasGhostContext): TAtlasGhostWork;

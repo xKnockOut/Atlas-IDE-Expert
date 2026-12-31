@@ -34,7 +34,7 @@ implementation
 
 uses
   System.Classes,
-  Atlas.IDE.Editor.Completion.Placeholders,
+  Atlas.IDE.Editor.Completion.Providers.Placeholders,
   Atlas.Plugin.Completion.PlaceholderPlan;
 
 function Field(ANumber, AStart, ALength: Integer): TAtlasPlaceholderField;

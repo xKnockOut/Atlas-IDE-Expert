@@ -5,7 +5,7 @@
 /// Tippen (#1827) ihre Änderung als eigenen Rückgängig-Schritt. Je nach „Gruppiertes Rückgängig“ legt die IDE ihn mit
 /// dem Zeilenumbruch zusammen oder schiebt einen Cursorsprung davor. Das erste Strg+Z direkt danach geht darum an
 /// Atlas: Es nimmt genau die Einrückung zurück, das zweite den Zeilenumbruch. Gerechnet wird in
-/// Atlas.IDE.Editor.Typing.IndentUndo an einem IAtlasIndentUndoSurface; der Editorteil ist
+/// Atlas.IDE.Editor.Typing.Providers.IndentUndo an einem IAtlasIndentUndoSurface; der Editorteil ist
 /// Atlas.IDE.Editor.Typing.Hosting.SmartIndent.</remarks>
 unit Atlas.IDE.Editor.Typing.Contract.IndentUndo;
 

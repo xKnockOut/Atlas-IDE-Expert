@@ -78,16 +78,11 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Editor.Shell.Texts,
   Atlas.Vcl.Commands.Palette,
-  Atlas.IDE.Editor.Refactoring.Contract,
-  Atlas.IDE.Editor.Refactoring.Services,
   Atlas.ToolsApi.Theme.Style,
   Atlas.Plugin.Editor.Settings,
   Atlas.IDE.Editor.Adapters.CodeEdits,
   Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Editor.Shell.Commands.ClientCommands,
-  Atlas.IDE.Editor.Refactoring.OverloadsAction,
-  Atlas.IDE.Editor.Shell.Commands.EditorContext,
-  Atlas.Plugin.Completion.Snippets,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.Vcl.Popup.Area;
 
@@ -176,22 +171,6 @@ begin
   end;
 end;
 
-/// <summary>Platzhalter-Modus in der aktiven Ansicht, wenn sie die Datei zeigt (nach „Überladung anlegen“).</summary>
-function PlaceholdersInFile(const APlaceholders: TAtlasPlaceholdersProc): TAtlasOverloadPlaceholdersProc;
-begin
-  Result :=
-    procedure(const AFileName, ABefore: string; AOffset: Integer; const AExpansion: TAtlasSnippetExpansion)
-    var
-      mView: IOTAEditView;
-    begin
-      mView := TAtlasEditorBuffer.ActiveView;
-      if Assigned(APlaceholders) and TAtlasEditorBuffer.Shows(mView, AFileName) then
-      begin
-        APlaceholders(mView, ABefore, AOffset, AExpansion);
-      end;
-    end;
-end;
-
 { TAtlasEditorActionCommands }
 
 class procedure TAtlasEditorActionCommands.Apply(const AAction: TLspCodeAction);
@@ -250,17 +229,10 @@ var
   mTitles: TArray<string>;
   mChoice: TLspCodeActionChoice;
   mChosen: TArray<Boolean>;
-  mDialogs: IAtlasRefactoringDialogs;
 begin
   Result := True;
   if AAction.Choices = nil then
   begin
-    Exit;
-  end;
-  mDialogs := TAtlasRefactoringHost.Services.Dialogs;
-  if mDialogs = nil then
-  begin
-    Result := False;
     Exit;
   end;
   mTitles := nil;
@@ -268,7 +240,7 @@ begin
   begin
     mTitles := mTitles + [mChoice.Title];
   end;
-  Result := mDialogs.ChooseActions(AAction.Title, AAction.Preview, mTitles, mChosen);
+  Result := Refactorings.ChooseActions(AAction.Title, AAction.Preview, mTitles, mChosen);
   if Result then
   begin
     AAction := AAction.WithChoices(mChosen);
@@ -281,11 +253,6 @@ var
   mRunning: TLspSession;
   mAnswer: TJSONValue;
 begin
-  mHost.Session :=
-    function: TLspSession
-    begin
-      Result := Session;
-    end;
   mHost.Say :=
     procedure(AText: string)
     begin
@@ -294,7 +261,7 @@ begin
   mHost.SignatureHelp := FOnSignatureHelp;
   mHost.UnitRelations := FOnUnitRelations;
   mHost.SplitUnit := FOnSplitUnit;
-  mHost.Placeholders := PlaceholdersInFile(FOnPlaceholders);
+  mHost.Refactorings := Refactorings;
   if TAtlasClientCommands.TryRun(ACommand, AArgumentsJson, mHost) then
   begin
     Exit;
