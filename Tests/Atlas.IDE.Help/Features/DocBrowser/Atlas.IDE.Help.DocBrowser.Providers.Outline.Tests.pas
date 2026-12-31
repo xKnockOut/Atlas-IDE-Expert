@@ -67,7 +67,7 @@ type
     /// <summary>Ordneransicht mit zwei Projekten: Ordner unter jedem Projekt, Knoten je Projekt eindeutig.</summary>
     [Test]
     procedure FoldersUnderProjects;
-    /// <summary>Geladene Seiten: HasPage und ClearPages (Neuladen nach Änderung der Quelle).</summary>
+    /// <summary>Geladene Seiten: HasPage, PageAddresses und ClearPages (Neuladen nach Änderung der Quelle).</summary>
     [Test]
     procedure PagesKnownAndCleared;
     /// <summary>published zählt nur unter „published“ und darüber; Groß-/Kleinschreibung egal.</summary>
@@ -563,9 +563,10 @@ begin
   Assert.IsTrue(FOutline.HasPage(Address('basis', '')), 'Schlüssel ohne Groß-/Kleinschreibung');
   Assert.IsTrue(FOutline.HasPage(Address('Basis', 'TBasis')));
   Assert.IsFalse(FOutline.HasPage(Address('Basis', 'TFarbe')), 'nicht geladen');
+  Assert.AreEqual(Integer(2), Integer(Length(FOutline.PageAddresses)));
   FOutline.ClearPages;
   Assert.IsFalse(FOutline.HasPage(Address('Basis', '')));
-  Assert.IsFalse(FOutline.HasPage(Address('Basis', 'TBasis')));
+  Assert.AreEqual(Integer(0), Integer(Length(FOutline.PageAddresses)));
   Assert.AreEqual(Integer(0), Integer(Length(FOutline.Children(Address('Basis', '')))), 'Kinder brauchen die Seite');
   Assert.AreEqual(Integer(2), Integer(Length(FOutline.Units)), 'Baum bleibt');
 end;

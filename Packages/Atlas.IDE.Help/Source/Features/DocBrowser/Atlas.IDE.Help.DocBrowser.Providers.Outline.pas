@@ -48,8 +48,6 @@ type
     /// <summary>Adresse des Typs bzw. der Routine AName auf einer geladenen Unit-Seite; leer, wenn keine ihn
     /// enthält.</summary>
     function LoadedItem(const AName: string): TAtlasDocAddress;
-    /// <summary>Datei der Unit AUnitName aus dem Baum; '' für eine unbekannte Unit.</summary>
-    function FileOfUnit(const AUnitName: string): string;
     /// <summary>Ordner und Units der Units an den Stellen APositions (in FTree.Units) in ALayout; Knoten der Ordner
     /// eindeutig je AScope (Projektdatei bzw. ''). Ergebnis sind die Knoten der obersten Ebene.</summary>
     function AddFolders(var ALayout: TAtlasDocLayout; const APositions: TArray<Integer>;
@@ -81,6 +79,8 @@ type
     function TryPage(const AAddress: TAtlasDocAddress; out APage: TAtlasDocPage): Boolean;
     /// <inheritdoc/>
     function HasPage(const AAddress: TAtlasDocAddress): Boolean;
+    /// <inheritdoc/>
+    function PageAddresses: TArray<TAtlasDocAddress>;
     /// <inheritdoc/>
     procedure ClearPages;
     /// <summary>Units in der Reihenfolge des Servers, gefiltert.</summary>
@@ -326,6 +326,21 @@ begin
   Result := FPages.ContainsKey(AAddress.Key);
 end;
 
+function TAtlasDocOutline.PageAddresses: TArray<TAtlasDocAddress>;
+var
+  mPage: TAtlasDocPage;
+  mCount: Integer;
+begin
+  Result := nil;
+  SetLength(Result, FPages.Count);
+  mCount := 0;
+  for mPage in FPages.Values do
+  begin
+    Result[mCount] := mPage.Address;
+    Inc(mCount);
+  end;
+end;
+
 procedure TAtlasDocOutline.ClearPages;
 begin
   FPages.Clear;
@@ -368,11 +383,12 @@ begin
   Result := AIsType and HasMembers(AItem.Kind) and HasUndocumentedMembers(AAddress);
 end;
 
-function TAtlasDocOutline.FileOfUnit(const AUnitName: string): string;
+/// <summary>Datei der Unit AUnitName aus AUnits; '' für eine unbekannte Unit.</summary>
+function FileOfUnit(const AUnits: TArray<TAtlasDocUnitEntry>; const AUnitName: string): string;
 var
   mUnit: TAtlasDocUnitEntry;
 begin
-  for mUnit in FTree.Units do
+  for mUnit in AUnits do
   begin
     if SameText(mUnit.Name, AUnitName) then
     begin
@@ -832,7 +848,7 @@ end;
 
 function TAtlasDocOutline.KnowsUnit(const AUnitName: string): Boolean;
 begin
-  Result := FileOfUnit(AUnitName) <> '';
+  Result := FileOfUnit(FTree.Units, AUnitName) <> '';
 end;
 
 end.

@@ -81,6 +81,8 @@ type
     function TryPage(const AAddress: TAtlasDocAddress; out APage: TAtlasDocPage): Boolean;
     /// <summary>Ist die Seite zu AAddress geladen?</summary>
     function HasPage(const AAddress: TAtlasDocAddress): Boolean;
+    /// <summary>Adressen der geladenen Seiten.</summary>
+    function PageAddresses: TArray<TAtlasDocAddress>;
     /// <summary>Geladene Seiten verwerfen (nach dem Speichern bzw. Ändern der Sichtbarkeit).</summary>
     procedure ClearPages;
     /// <summary>Baum des Fensters: mit ByFolder die Ordneransicht, sonst Projekte mit ihren Units (Groups) bzw. die
