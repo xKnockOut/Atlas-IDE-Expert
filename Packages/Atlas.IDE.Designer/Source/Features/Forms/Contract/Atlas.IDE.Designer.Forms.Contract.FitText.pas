@@ -1,10 +1,7 @@
 ﻿/// <summary>Vertrag zu Atlas.IDE.Designer.Forms.Internals.FitText: Datentypen und die Schnittstelle der Logik, über die
-/// das Hosting rechnet.</summary>
-/// <remarks>
-/// Vertrag zu Atlas.IDE.Designer.Forms.Internals.FitText (#3093): Datentypen und die Schnittstelle der Logik, über die
-/// das Hosting des Features rechnet. Die Logik selbst steht in Internals; die Shell reicht sie über die Zugänge
-/// TAtlasLayoutLogic, TAtlasToolLogic, TAtlasModelLogic und TAtlasStateLogic (Atlas.IDE.Designer.Forms.Hosting.*Logic)
-/// an das Hosting.</remarks>
+/// das Hosting rechnet (#3093).</summary>
+/// <remarks>Die Shell reicht die Logik über TAtlasLayoutLogic (Atlas.IDE.Designer.Forms.Hosting.LayoutLogic) an das
+/// Hosting.</remarks>
 unit Atlas.IDE.Designer.Forms.Contract.FitText;
 
 interface
@@ -30,8 +27,8 @@ type
 
   /// <summary>Logik von TAtlasFitText für das Hosting.</summary>
   IAtlasFitText = interface
-    /// <summary>Gemeinsame Breite: das Maximum von Text + APadding + Anteil, mindestens AMinWidth.</summary>
     ['{85F5D6CD-DBEB-4FF4-9DC2-966308F27E2D}']
+    /// <summary>Gemeinsame Breite: das Maximum von Text + APadding + Anteil, mindestens AMinWidth.</summary>
     function Width(const AItems: TArray<TAtlasFitItem>; APadding, AMinWidth: Integer): Integer;
     /// <summary>Neue Lage aller Komponenten bei der Breite AWidth im Elternelement der Breite AParentWidth.</summary>
     function Apply(const AItems: TArray<TAtlasFitItem>; AWidth, AParentWidth: Integer): TArray<TRect>;
@@ -40,10 +37,6 @@ type
   end;
 
 implementation
-
-uses
-  System.SysUtils;
-
 
 { TAtlasFitItem }
 

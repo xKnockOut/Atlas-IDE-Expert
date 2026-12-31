@@ -1,8 +1,6 @@
 ﻿/// <summary>Springt zu einer Stelle: Datei öffnen, Editor zeigen, Cursor setzen (#400, #588).</summary>
 /// <remarks>
-/// Zu einer Stelle springen (#400, #588): Datei öffnen, Editor zeigen, Cursor setzen. Foundation des Plugins
-/// : bis dahin TAtlasEditorHover.GoToLocation; Ergebnisfenster, Umbenennen, Vervollständigung, Befehle
-/// und Unit-Suche importierten dafür den Hover. Nur im Hauptthread.
+/// Gemeinsamer Weg für Ergebnisfenster, Umbenennen, Vervollständigung, Befehle und Unit-Suche. Nur im Hauptthread.
 /// Ersatz-Units des Servers (atlas-ide:…, nur aus der RTTI der Packages) gibt es nicht als Datei: kein Sprung
 /// dorthin, die IDE legte sonst einen leeren Reiter unter diesem Namen an.
 /// Klick auf eigene Elemente im Editor (Marken, Inlay-Hinweise, Kopf des Sticky Scroll, Symbole der Gutter-Spalte)

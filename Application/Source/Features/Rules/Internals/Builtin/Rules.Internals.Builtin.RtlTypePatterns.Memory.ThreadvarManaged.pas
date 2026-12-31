@@ -1,6 +1,7 @@
 ﻿/// <summary>Regel threadvar-managed: verwalteter Typ in einer threadvar.</summary>
 /// <remarks>
-/// Regel threadvar-managed aus Rules.Internals.Builtin.RtlTypePatterns.Memory (#3096); angemeldet wird sie dort.
+/// threadvar mit verwaltetem Typ: Delphi finalisiert ihn am Thread-Ende nicht (#922).
+/// Gehört zu Rules.Internals.Builtin.RtlTypePatterns; angemeldet wird sie dort in RegisterRtlTypePatternRules.
 /// </remarks>
 unit Rules.Internals.Builtin.RtlTypePatterns.Memory.ThreadvarManaged;
 
@@ -23,7 +24,6 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
-  System.JSON,
   System.Generics.Collections,
   Atlas.Common.Severity.Contract,
   Atlas.Common.Localization.Texts,

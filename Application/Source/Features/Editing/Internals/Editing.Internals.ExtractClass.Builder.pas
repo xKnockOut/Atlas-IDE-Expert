@@ -11,7 +11,7 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.ClassLayout,
-  Atlas.Common.Pascal.MemberTransfer,
+  Editing.Internals.MemberTransfer,
   Editing.Internals.ExtractClass.Types,
   Editing.Internals.ExtractClass.Checks;
 
@@ -251,7 +251,7 @@ var
   mRef: TStatementRef;
 begin
   // Was ganz wandert, verschwindet samt Rumpf; Abschnitte, die dabei leer werden, fallen weg.
-  Result := TClassEdits.DeleteMembers(FLayout, Moving, True) + TMemberTransfer.EmptiedSections(FLayout, Moving);
+  Result := TClassEdits.DeleteMembers(FLayout, Moving, True) + TClassEdits.EmptiedSections(FLayout, Moving);
   for mId in FForwarded do
   begin
     if FLayout.Members[mId].Kind = TClassMemberKind.Method then

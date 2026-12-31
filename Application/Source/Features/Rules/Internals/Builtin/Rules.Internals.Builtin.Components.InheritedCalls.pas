@@ -67,7 +67,6 @@ uses
   Atlas.Common.Index.Contract,
   Rules.Internals.Derived,
   Atlas.Common.Configuration.RuleOptions,
-  Rules.Internals.Builtin.Inheritance,
   Atlas.Text.Lines,
   Rules.Internals.Builtin.Components.Model,
   Atlas.Common.Localization.Texts,

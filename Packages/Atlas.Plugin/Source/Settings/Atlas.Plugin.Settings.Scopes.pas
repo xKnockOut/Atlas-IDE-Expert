@@ -1,18 +1,17 @@
-﻿/// <summary>Ort jedes Einstellungsschlüssels und Umleitung der globalen Server-Einstellungen nach
-/// settings.json.</summary>
+﻿/// <summary>Plugin-Einstellungen, die in settings.json statt in der Registry liegen, und die Ablage, die sie
+/// dorthin umleitet.</summary>
 /// <remarks>
 /// Jeder Schlüssel hat genau einen Ort, wie im Server (TConfigurationScopes):
 /// globale Schlüssel in %APPDATA%\Atlas\settings.json, Projekt-Schlüssel in
 /// atlas.json (x-scope im Schema).
 /// Ein Teil der globalen Server-Einstellungen steht auf den Reitern der
-/// Optionsseite: Index, Speicher, XMLDoc, Inlay-Hints, Code-Metriken, Schnellbefehle,
-/// Kompilieren nach dem Speichern, die Treffersicherheit der Verwendungen, der Weg
-/// zwischen Symbolen und die Auswirkungsanalyse. Sie gehören zu TAtlasPluginSettings, liegen
+/// Optionsseite, etwa Index, Speicher, XMLDoc, Architektur, Hotspots, Issues und
+/// Versionsverwaltung (vollständig in TAtlasSettingsScopes.Routed). Sie gehören zu TAtlasPluginSettings, liegen
 /// aber in settings.json statt in der Registry; TAtlasRoutedSettingsStore leitet
 /// sie dorthin um. So lesen Plugin und Server denselben Wert, und der Dialog
 /// „Weitere globale Einstellungen“ blendet sie aus (IdeManagedPaths).
-/// Werte aus der Registry (bis zu dieser Änderung lagen sie dort) übernimmt
-/// Migrate einmal; danach gilt nur noch settings.json.
+/// Werte aus der Registry (früher lagen sie dort) übernimmt Migrate, solange der
+/// Schlüssel in settings.json fehlt; der Wert in der Registry bleibt stehen.
 /// Listen wie issues.connections (#1260) stehen als JSON in settings.json; das
 /// Plugin liest und schreibt sie als JSON-Text (ReadString/WriteString). Eine
 /// leere Liste wird nicht eigens eingetragen.

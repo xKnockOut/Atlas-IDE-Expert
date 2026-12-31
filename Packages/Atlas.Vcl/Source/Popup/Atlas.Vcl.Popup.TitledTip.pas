@@ -4,7 +4,8 @@
 /// Tooltip mit Titel und Text für Symbole in Rinne, Übersichtsleiste und
 /// Atlas-Spalte (etwa für persönliche Notizen, #545): oben gedämpft
 /// „Notiz vom 15.10.2026“, darunter der Text, auch mehrzeilig, umbrochen auf
-/// höchstens MaxWidth logische Pixel. Ohne Fokus wie alle Atlas-Fenster (TAtlasPopupWindow), Schrift der Oberfläche.
+/// höchstens cMaxWidth logische Pixel (mit Codeausschnitt cMaxCodeWidth). Ohne Fokus wie alle Atlas-Fenster
+/// (TAtlasPopupWindow), Schrift der Oberfläche.
 /// Unter dem Text optional Links, je einer pro Zeile in der Akzentfarbe (etwa
 /// die Methoden einer Rekursionskette, #623); ein Klick meldet ihre Nummer an
 /// OnLink.
@@ -73,7 +74,7 @@ type
     /// den eingefärbten Code.</summary>
     procedure PaintCodeRow(AIndex: Integer; const ARow: TRect; AGutter: Integer);
     /// <summary>Merkt Überschrift, Text, Links und Codeausschnitt und liefert die Größe des Tooltips in Pixeln,
-    /// höchstens MaxWidth logische Pixel breit; zeigt nichts.</summary>
+    /// höchstens cMaxWidth, mit Codeausschnitt cMaxCodeWidth logische Pixel breit; zeigt nichts.</summary>
     function MeasureAll(const ATitle, AText: string; const ALinks: TArray<string>;
       const ACode: TAtlasCodeSnippet): TSize;
     /// <summary>Zeigt den Tooltip der Größe ASize mit der linken oberen Ecke an APoint, verkleinert und verschoben, bis

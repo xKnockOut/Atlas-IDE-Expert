@@ -567,6 +567,7 @@ var
   mWidget: TAtlasUndoWidget;
   mQueued: Integer;
   mOutcome: TAtlasUndoOutcome;
+  mHistory: IAtlasFormUndoHistory;
 begin
   mFlow := (TAtlasUndoFlows.Create as IAtlasUndoFlows).New(UndoTestWords, UndoTestReasons);
   mQueued := 0;
@@ -596,9 +597,10 @@ begin
   mFlow.Reset(FSurface);
   Assert.IsFalse(mFlow.CanUndo(FSurface), 'jetziger Stand ist der Ausgangsstand');
   Assert.IsFalse(mFlow.CanRedo(FSurface));
-  Assert.AreEqual(1, mFlow.FormCount);
+  Assert.IsTrue(mFlow.Active(FSurface, mHistory));
   mFlow.Closed(FSurface);
-  Assert.AreEqual(0, mFlow.FormCount);
+  Assert.IsFalse(mFlow.Active(FSurface, mHistory), 'Schließen vergisst den Verlauf');
+  Assert.IsNull(mHistory);
   mFlow.Enabled := False;
   Assert.IsFalse(mFlow.Enabled);
 end;

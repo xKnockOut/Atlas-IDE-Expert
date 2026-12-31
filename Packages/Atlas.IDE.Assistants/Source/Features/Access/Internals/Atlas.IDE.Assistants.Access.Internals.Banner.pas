@@ -37,7 +37,7 @@ type
     /// <summary>Rechtsklick auf das Feld: Fenster „Atlas-KI-Protokoll“ öffnen.</summary>
     procedure ContextClicked(APoint: TPoint);
   public
-    /// <summary>AActivity gehört der Composition und lebt länger als die Anzeige; AOnToggle schaltet die Pause um
+    /// <summary>AActivity gehört TAtlasAccessParts und lebt länger als die Anzeige; AOnToggle schaltet die Pause um
     /// (Klick auf das Feld), AOnLog öffnet das KI-Protokoll (Rechtsklick); AStatusItem setzt das Statusfeld.
     /// </summary>
     constructor Create(AActivity: TAtlasAssistantsActivity; const AOnToggle, AOnLog: TProc;

@@ -1,12 +1,8 @@
 ﻿/// <summary>Vertrag des Befehls atlas.server.sbom (#3617, Lsp.Internals.ProjectSbom): was der Befehl vom Host verlangt
-/// und
-/// bekommt; erfüllt vom Host-Adapter Adapters.Lsp.Sbom.</summary>
+/// und bekommt.</summary>
 /// <remarks>
-/// Contract des Befehls atlas.server.sbom (#3617, Lsp.Internals.ProjectSbom): was der Befehl vom Host verlangt und
-/// bekommt. Der
-/// Host-Adapter (Adapters.Lsp.Sbom) erfüllt ihn, der Befehl (Lsp.Internals.ProjectSbom) ruft ihn; beide kennen nur
-/// diese Typen.
-/// </remarks>
+/// Der Host-Adapter (Adapters.Lsp.Sbom) erfüllt ihn; Lsp.Adapters.Sbom meldet den Befehl an, Lsp.Internals.ProjectSbom
+/// führt ihn aus. Beide Seiten kennen nur diese Typen.</remarks>
 unit Lsp.Contract.Sbom;
 
 interface
@@ -16,8 +12,8 @@ uses
   Atlas.Common.Sbom.Contract;
 
 type
-  /// <summary>Auftrag an den Host: das Projekt, Konfiguration und Plattform ('' = Vorgabe des Hosts), Format, und ob die
-  /// Stückliste neben der exe geschrieben wird.</summary>
+  /// <summary>Auftrag an den Host: das Projekt, Konfiguration und Plattform ('' = Vorgabe des Hosts), Format, und ob
+  /// die Stückliste neben der exe geschrieben wird.</summary>
   TLspSbomRequest = record
     Project: string;
     Config: string;

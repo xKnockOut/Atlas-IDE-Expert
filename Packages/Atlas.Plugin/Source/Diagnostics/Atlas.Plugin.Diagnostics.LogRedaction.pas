@@ -5,7 +5,7 @@
 /// fremden Text (Atlas.Text.LogMarks); Redact ersetzt sie vor dem Schreiben:
 /// - Name zu name#N, Pfad zu datei#N mit Endung, Text zu text#N. Gleiche Werte
 ///   bekommen im Lauf dieselbe Nummer, damit Zeilen zusammen lesbar bleiben.
-///   Nach MaxLabels verschiedenen Werten gibt es nur noch &lt;name&gt;, &lt;datei&gt; und
+///   Nach cMaxLabels verschiedenen Werten gibt es nur noch &lt;name&gt;, &lt;datei&gt; und
 ///   &lt;text&gt; (der Speicher wächst nicht ohne Grenze).
 /// - Danach als Netz für Zeilen ohne Kennzeichen: absolute Pfade zu &lt;pfad&gt;,
 ///   Benutzer-, Rechner- und Domänenname zu &lt;benutzer&gt; (Atlas.Text.Anonymize).

@@ -36,8 +36,10 @@ uses
   System.StrUtils,
   System.JSON,
   System.Generics.Collections,
+  Atlas.Common.History.Internals.Keys,
   Atlas.Common.Hotspots.Contract,
   Atlas.Common.History.Service,
+  Atlas.Common.Hotspots.Keys,
   Atlas.Common.Localization.Texts;
 
 {$SCOPEDENUMS ON}

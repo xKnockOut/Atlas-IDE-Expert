@@ -104,8 +104,8 @@ type
     Effort: string;
   end;
 
-  /// <summary>Was das Fenster von der Auswertung zeigt (TAtlasBaselineViewModel über TAtlasBaselineViewText); das
-  /// Fenster liest nur.</summary>
+  /// <summary>Was das Fenster von der Auswertung zeigt (umgesetzt von TAtlasBaselineViewModel in
+  /// Internals.Report); das Fenster liest nur.</summary>
   IAtlasBaselineView = interface
     ['{2D6A9B41-7C03-4E58-9A1F-B5E83D70C246}']
     /// <summary>Summen über die ganze Baseline.</summary>

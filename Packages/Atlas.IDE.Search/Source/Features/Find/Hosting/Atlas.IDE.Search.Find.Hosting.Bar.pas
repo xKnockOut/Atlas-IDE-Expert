@@ -1,7 +1,7 @@
 ﻿/// <summary>Suchleiste der Atlas-Suche am unteren Rand des Editors mit Such- und Ersetzen-Zeile.</summary>
 /// <remarks>
 /// Suchleiste der Atlas-Suche (#877, #878, #893): Zeilen am unteren Rand des
-/// Editors (statt des früheren Suchdialogs).
+/// Editors.
 /// - Suchzeile in Gruppen, die als Ganzes umbrechen, wenn der Editor schmal ist (#3552; Umbruch über
 ///   IAtlasFindLogic.BarPlaces, Trennstrich zwischen Gruppen derselben Zeile), von links: Knopf zum Auf- und
 ///   Zuklappen der Ersetzen-Zeile (nur mit search.replace), Suchfeld mit Verlauf und Hinweistext „Suchen“,

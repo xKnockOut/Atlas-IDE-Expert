@@ -47,6 +47,7 @@ interface
 
 uses
   System.Types,
+  Atlas.Text.TestSeam,
   Atlas.IDE.Designer.Forms.Contract.Structure;
 
 type
@@ -72,11 +73,13 @@ type
     /// <inheritdoc/>
     function Nodes(const AItems: TArray<TAtlasStructureItem>; const ARoot: string; AByKind: Boolean;
       const AFilter: string): TArray<TAtlasStructureNode>;
-    /// <summary>Verknüpfungen der Komponente AName (Ebene ALevel).</summary>
+    /// <summary>Verknüpfungen der Komponente AName (Ebene ALevel; für Tests).</summary>
+    [TestSeam]
     class function Links(const AItems: TArray<TAtlasStructureItem>; const AName: string;
       ALevel: Integer): TArray<TAtlasStructureNode>; static;
     /// <summary>Befund der Komponente AName: Unused, wenn ein Popup-Menü, eine Bildliste oder DataSource von
-    /// niemandem verwendet wird.</summary>
+    /// niemandem verwendet wird (für Tests).</summary>
+    [TestSeam]
     class function FindingOf(const AItems: TArray<TAtlasStructureItem>; const AName: string): TAtlasStructureFinding;
       static;
     /// <inheritdoc/>
@@ -163,8 +166,6 @@ const
     (ClassName: 'TImageList'; Kind: TAtlasStructureKind.Images),
     (ClassName: 'TVirtualImageList'; Kind: TAtlasStructureKind.Images),
     (ClassName: 'TImageCollection'; Kind: TAtlasStructureKind.Images));
-
-{ TAtlasStructureItem }
 
 { Hilfen }
 

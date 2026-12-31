@@ -9,8 +9,9 @@
 ///   Stand), „Details“.
 /// „Details“ klappt die Angaben zur abgestürzten Sitzung und ihr anonymes
 /// Protokoll auf, dazu „Diagnoselog exportieren…“ und „Fehlerbericht…“ (nur,
-/// wenn der Aufrufer OnBugReport setzt). Die Knöpfe außer „Details“ schließen
-/// das Fenster und führen die Aktion danach aus. Das Fenster kennt weder
+/// wenn der Aufrufer OnBugReport setzt); beide lassen das Fenster offen. Die
+/// Knöpfe der Knopfreihe außer „Details“ schließen es und führen die Aktion
+/// danach aus. Das Fenster kennt weder
 /// Einstellungen noch Dateien: Text, Vorschlag und Details kommen vom Aufrufer.</remarks>
 unit Atlas.Vcl.Diagnostics.SafeModeNotice;
 

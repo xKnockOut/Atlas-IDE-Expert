@@ -15,13 +15,14 @@ uses
 type
   TAtlasDesignerSearchItems = class
   public
-    /// <summary>Komponenten von ARoot samt Formular als Einträge der Suche.</summary>
+    /// <summary>Komponenten von ARoot als Einträge der Suche, ohne das Formular selbst (siehe RootItem).</summary>
     class function ItemsOf(ARoot: TComponent; const ADesigner: IDesigner): TArray<TAtlasDesignerItem>; static;
     /// <summary>Das Formular selbst als Eintrag, samt seiner belegten Ereignisse (#511).</summary>
     class function RootItem(ARoot: TComponent; const ADesigner: IDesigner): TAtlasDesignerItem; static;
     /// <summary>Belegte Ereignisse von AComponent als „OnClick = Button1Click“ (#750).</summary>
     class function Events(AComponent: TComponent; const ADesigner: IDesigner): TArray<string>; static;
-    /// <summary>Methode, zu der „Ereignis“ im Suchfenster springt (erstes belegtes Ereignis von AItem).</summary>
+    /// <summary>Methode, zu der „Ereignis“ im Suchfenster springt (OnClick, sonst das erste belegte
+    /// Ereignis von AItem).</summary>
     class function EventMethod(const AItem: TAtlasDesignerItem): string; static;
   end;
 

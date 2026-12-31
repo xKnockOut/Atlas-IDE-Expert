@@ -8,8 +8,7 @@ interface
 
 uses
   System.SysUtils,
-  Rules.Contract,
-  Atlas.Common.Pascal.LanguageFeatures;
+  Rules.Contract;
 
 const
   cDirectiveTypoRuleId = 'directive-typo';
@@ -26,10 +25,8 @@ type
 implementation
 
 uses
-  Rules.Internals.Registry,
   System.StrUtils,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.DirectiveNames,

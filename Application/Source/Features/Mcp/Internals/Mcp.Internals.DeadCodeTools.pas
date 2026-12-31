@@ -53,6 +53,7 @@ uses
   System.JSON,
   System.Generics.Collections,
   Atlas.Common.Localization.Texts,
+  Atlas.Common.Severity.Names,
   Atlas.Text.Names;
 
 type

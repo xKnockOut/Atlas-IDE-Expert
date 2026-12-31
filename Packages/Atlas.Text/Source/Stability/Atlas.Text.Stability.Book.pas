@@ -1,9 +1,9 @@
 ﻿/// <summary>Stabilitätsbuch (#4016): eine Zeile JSON je Ereignis in stability.jsonl, Lesen mit Überspringen
 /// beschädigter Zeilen, Aufbewahrung, Anhängen und Aufräumen der Datei.</summary>
 /// <remarks>
-/// Format: je Zeile ein JSON-Objekt mit t (UTC, ISO 8601), kind (crash, hang, trip, serverCrash, compilerInternal),
-/// atlas, delphi und je nach Art feature, detail, ms, thresholdMs, count, addressMb; Zeilenende LF. Unbekannte Felder
-/// werden überlesen, Zeilen ohne gültige Zeit oder Art zählen als beschädigt.
+/// Format: je Zeile ein JSON-Objekt mit t (UTC, ISO 8601), kind (crash, hang, trip, serverCrash, compilerInternal,
+/// brake), atlas, delphi und je nach Art feature, detail, ms, thresholdMs, count, addressMb; Zeilenende LF. Unbekannte
+/// Felder werden überlesen, Zeilen ohne gültige Zeit oder Art zählen als beschädigt.
 ///
 /// Datenschutz (#3373): Was LineOf schreibt, enthält keine gekennzeichneten Namen, Pfade oder fremden Texte
 /// (Atlas.Text.LogMarks); von einem internen Compilerfehler bleiben nur die Codes (CompilerCode).
@@ -18,7 +18,8 @@ unit Atlas.Text.Stability.Book;
 interface
 
 uses
-  Atlas.Text.Stability.Contract;
+  Atlas.Text.Stability.Contract,
+  Atlas.Text.TestSeam;
 
 type
   TStabilityBook = class
@@ -59,7 +60,9 @@ type
     /// <summary>Entfernt alle Ereignisse; wartet wie Append. False mit Grund in AError, wenn die Datei nicht zu
     /// schreiben war; noch keine Datei ist kein Fehler.</summary>
     class function Clear(const AFileName: string; out AError: string): Boolean; static;
-    /// <summary>Liest AFileName; fehlt die Datei oder ist sie nicht lesbar, ist das Ergebnis leer.</summary>
+    /// <summary>Liest AFileName (für Tests); fehlt die Datei oder ist sie nicht lesbar, ist das Ergebnis
+    /// leer.</summary>
+    [TestSeam]
     class function Load(const AFileName: string): TStabilityRead; static;
     /// <summary>Entfernt Ereignisse, die älter als ADays Tage sind, und beschädigte Zeilen. True, wenn die Datei
     /// neu geschrieben wurde.</summary>

@@ -9,6 +9,9 @@ unit Atlas.Text.Bilingual;
 
 interface
 
+uses
+  Atlas.Text.TestSeam;
+
 type
   /// <summary>Ein Text in beiden Sprachen; Eintrag einer Texttabelle.</summary>
   TBilingualText = record
@@ -22,8 +25,9 @@ type
     function PickFmt(AEnglish: Boolean; const AArgs: array of const): string;
     /// <summary>Sind beide Texte da und haben sie dieselben Platzhalter? Sonst ist die Übersetzung falsch.</summary>
     function IsComplete: Boolean;
-    /// <summary>Platzhalter von Format in AFormat als vergleichbarer Text, z. B. "0:s 1:d" (nach Argument
+    /// <summary>Platzhalter von Format in AFormat als vergleichbarer Text (für Tests), z. B. "0:s 1:d" (nach Argument
     /// geordnet, doppelte einmal); '' ohne Platzhalter.</summary>
+    [TestSeam]
     class function Placeholders(const AFormat: string): string; static;
   end;
 

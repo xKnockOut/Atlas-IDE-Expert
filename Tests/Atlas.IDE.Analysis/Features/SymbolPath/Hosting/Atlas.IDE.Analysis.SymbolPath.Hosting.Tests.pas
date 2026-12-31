@@ -51,7 +51,7 @@ uses
   Atlas.IDE.Analysis.SymbolPath.Hosting.Texts,
   Atlas.Plugin.SymbolPath.Model,
   Atlas.Plugin.SymbolPath.Model.Tests,
-  Atlas.Vcl.Results.PathChain,
+  Atlas.Vcl.Results.Internals.PathChain,
   Atlas.IDE.Analysis.SymbolPath.Hosting.Dialog,
   Atlas.Vcl.Results.Frame;
 

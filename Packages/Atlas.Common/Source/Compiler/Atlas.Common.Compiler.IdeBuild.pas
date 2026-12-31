@@ -63,8 +63,8 @@ type
     class function ParseSteps(const AParams: TJSONValue): TArray<TIdeBuildStep>; static;
     /// <summary>Letzter Build aus der IDE; Known = False ohne.</summary>
     function LastBuild: TIdeBuild;
-    /// <summary>Empfänger der Meldungen von Hintergrundläufen (Bau-Zwilling, #2303); nil verwirft sie. Wird im Thread
-    /// der Benachrichtigung aufgerufen.</summary>
+    /// <summary>Empfänger der Meldungen eines Laufs, auch im Hintergrund (Bau-Zwilling, #2303); nil verwirft sie.
+    /// Wird im Thread der Benachrichtigung aufgerufen.</summary>
     property OnMessages: TIdeBuildMessagesEvent read FOnMessages write FOnMessages;
     /// <summary>Der letzte Build hat sich geändert (nicht bei Hintergrundprüfungen, #548), z. B. zum Speichern
     /// (#556).</summary>

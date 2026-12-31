@@ -10,7 +10,8 @@
 /// executeCode bewusst nicht (keine Ausführung von Code). openDiff fehlt, solange die Vorschau aus ist
 /// (assistants.link.diffPreview); seine Antwort geht erst nach der Entscheidung des Benutzers zurück.
 /// Ohne Sockets und Open Tools API: Was die IDE weiß und tut, kommt über IAtlasLinkIde, was hinausgeht, über
-/// IAtlasLinkPeer (Atlas.IDE.Assistants.Access.Contract.Link). Zeilen und Zeichen sind 0-basiert wie im LSP.</remarks>
+/// IAtlasLinkPeer (Atlas.IDE.Assistants.Access.Internals.LinkIde). Zeilen und Zeichen sind 0-basiert wie im
+/// LSP.</remarks>
 unit Atlas.IDE.Assistants.Access.Internals.LinkProtocol;
 
 interface
@@ -18,7 +19,8 @@ interface
 uses
   System.SysUtils,
   System.JSON,
-  Atlas.IDE.Assistants.Access.Contract.Link;
+  Atlas.IDE.Assistants.Access.Contract.Link,
+  Atlas.IDE.Assistants.Access.Internals.LinkIde;
 
 type
   /// <summary>Eine Verbindung: beantwortet die Nachrichten des Clients.</summary>

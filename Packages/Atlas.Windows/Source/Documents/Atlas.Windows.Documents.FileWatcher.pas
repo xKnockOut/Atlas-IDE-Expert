@@ -6,7 +6,7 @@
 /// Benutzerdatei. Ein Hintergrund-Thread wartet über
 /// FindFirstChangeNotification auf Änderungen in den Ordnern der Dateien und
 /// sieht spätestens alle cPollMs nach (Ordner, die es noch nicht gibt, mehr als
-/// 63 Ordner). Welche Dateien sich geändert haben, entscheidet
+/// 62 Ordner). Welche Dateien sich geändert haben, entscheidet
 /// TFileChangeTracker über Änderungszeit und Größe; OnChanged läuft im
 /// Beobachter-Thread.</remarks>
 unit Atlas.Windows.Documents.FileWatcher;

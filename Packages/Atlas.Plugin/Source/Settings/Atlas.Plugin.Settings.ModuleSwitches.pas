@@ -1,9 +1,8 @@
 ﻿/// <summary>Modul-Schalter: boolesche Plugin-Einstellungen mit x-module und alles, was darunter liegt.</summary>
 /// <remarks>
 /// Modul-Schalter (#1454), ohne VCL und ohne Open Tools API. Ein Modul ist eine
-/// Gruppe von Funktionen, die ab 2.0 ein eigenes Package wird:
-/// Debugger, Issue-Tracker, Analyse, Tests, Build-Werkzeuge, Lesezeichen,
-/// Designer, Prüfregeln, Suche, Willkommensseite. Sein Schalter ist eine
+/// Gruppe von Funktionen in einem eigenen Package (Atlas.IDE.&lt;Modul&gt;); welche
+/// einen Schalter haben, sagt x-module im Plugin-Katalog. Der Schalter ist eine
 /// boolesche Plugin-Einstellung mit "x-module": "&lt;Kennung&gt;" im Plugin-Katalog;
 /// zum Modul gehört alles, was darunter liegt (x-parent bzw. Präfixregel, wie
 /// die Sperren der Optionsseite in Atlas.Plugin.Settings.Groups).

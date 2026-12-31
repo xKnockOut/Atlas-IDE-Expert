@@ -1,4 +1,4 @@
-﻿/// <summary>Ansichtstexte des Features Access (Fenster, Leisten, Protokoll, Vergleich) auf Deutsch und Englisch
+﻿/// <summary>Ansichtstexte des Features Access (Fenster, Menü, Protokoll, Vergleich) auf Deutsch und Englisch
 /// (#1888, #3093).</summary>
 /// <remarks>Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu. Kerntexte bleiben in
 /// `Atlas.Plugin.Localization.Strings`.</remarks>

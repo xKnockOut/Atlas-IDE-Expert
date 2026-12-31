@@ -41,7 +41,7 @@
 ///   lesbar. WndProc bittet beim Zeichnen um die Gruppen (LVCDI_GROUP) und
 ///   malt Kopf und Trennlinie in Grund und Schrift der Liste (Palette
 ///   ForWindow). Auswahl, Zeilen und Indizes bleiben die der VCL. Farben, Text
-///   und Zeichnen: TAtlasListGroups (Atlas.Vcl.Controls.ListView.Groups).
+///   und Zeichnen: TAtlasListGroups (Atlas.Vcl.Controls.Internals.ListViewGroups).
 /// - Kein Löschen am Bildschirm (#3883): Den Grund malt die gepufferte Liste
 ///   in WM_PAINT selbst. WM_ERASEBKGND ging sonst an die VCL bzw. den Stil
 ///   der IDE, die die ganze ungültige Fläche vorbei am Puffer füllten; unter
@@ -159,7 +159,7 @@ uses
   Vcl.Graphics,
   Vcl.Controls,
   Atlas.Plugin.Style.Scaling,
-  Atlas.Vcl.Controls.ListView.Groups,
+  Atlas.Vcl.Controls.Internals.ListViewGroups,
   Atlas.Vcl.Controls.ListView.Rows,
   Atlas.Vcl.Controls.ListView.Sort;
 

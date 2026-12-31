@@ -56,7 +56,7 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.UsesEdits,
   Atlas.Common.Pascal.UsesClauses,
-  Rules.Internals.Builtin.Concurrency,
+  Rules.Internals.Builtin.Concurrency.Syntax,
   Atlas.Common.Semantics.Ancestry,
   Rules.Internals.Derived,
   Atlas.Common.Configuration.RuleOptions,

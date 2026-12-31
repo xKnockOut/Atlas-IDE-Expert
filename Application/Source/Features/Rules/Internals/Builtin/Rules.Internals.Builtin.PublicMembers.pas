@@ -64,6 +64,7 @@ procedure RegisterPublicMemberRules(const ARegistry: TRuleRegistry);
 implementation
 
 uses
+  Rules.Internals.ProjectKinds,
   System.SysUtils,
   System.StrUtils,
   System.Generics.Collections,
@@ -73,7 +74,6 @@ uses
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.RoutineSignatures,
   Atlas.Common.Pascal.SyntaxTree,
-  Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Pascal.DirectiveNames,
   Atlas.Common.Semantics.NameResolver,
   Rules.Internals.Derived,

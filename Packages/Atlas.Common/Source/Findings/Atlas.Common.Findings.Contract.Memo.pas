@@ -1,6 +1,6 @@
 ﻿/// <summary>Vertrag des gemeinsamen Speichers der Treffer der Prüfregeln.</summary>
 /// <remarks>
-/// IRuleFindingsMemo setzt Atlas.Common.Findings.Memo um.</remarks>
+/// IRuleFindingsMemo setzt Atlas.Common.Findings.Providers.Memo um.</remarks>
 unit Atlas.Common.Findings.Contract.Memo;
 
 interface

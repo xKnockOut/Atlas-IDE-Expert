@@ -1,10 +1,7 @@
 ﻿/// <summary>Vertrag zu Atlas.IDE.Designer.Forms.Internals.LabelPairs: Datentypen und die Schnittstelle der Logik, über
-/// die das Hosting rechnet.</summary>
-/// <remarks>
-/// Vertrag zu Atlas.IDE.Designer.Forms.Internals.LabelPairs (#3093): Datentypen und die Schnittstelle der Logik, über
-/// die das Hosting des Features rechnet. Die Logik selbst steht in Internals; die Shell reicht sie über die Zugänge
-/// TAtlasLayoutLogic, TAtlasToolLogic, TAtlasModelLogic und TAtlasStateLogic (Atlas.IDE.Designer.Forms.Hosting.*Logic)
-/// an das Hosting.</remarks>
+/// die das Hosting rechnet (#3093).</summary>
+/// <remarks>Die Shell reicht die Logik über TAtlasToolLogic (Atlas.IDE.Designer.Forms.Hosting.ToolLogic) an das
+/// Hosting.</remarks>
 unit Atlas.IDE.Designer.Forms.Contract.LabelPairs;
 
 interface
@@ -25,8 +22,8 @@ type
 
   /// <summary>Logik von TAtlasLabelPairs für das Hosting.</summary>
   IAtlasLabelPairs = interface
-    /// <summary>Feld zu einem Label in ALabel; Field -1 ohne.</summary>
     ['{CCE2196F-882B-436B-8222-BDC24AD34A20}']
+    /// <summary>Feld zu einem Label in ALabel; Field -1 ohne.</summary>
     function FindField(const ALabel: TRect; const AFields: TArray<TRect>;
       ADistance: Integer): TAtlasPairMatch;
     /// <summary>Lage eines neuen Labels der Größe ASize links oder über dem Feld, AGap Abstand.</summary>

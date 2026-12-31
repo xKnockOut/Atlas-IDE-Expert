@@ -92,7 +92,7 @@ uses
   Atlas.Common.Pascal.ClassLayout.Edits,
   Atlas.Common.Pascal.UsesClauses,
   Atlas.Common.Documents.TextChanges,
-  Atlas.Common.Pascal.MemberTransfer,
+  Editing.Internals.MemberTransfer,
   Editing.Internals.ExtractSuperclass,
   Editing.Internals.MoveClass,
   Atlas.Common.JsonRpc.Positions,

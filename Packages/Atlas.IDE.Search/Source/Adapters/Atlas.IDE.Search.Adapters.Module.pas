@@ -191,7 +191,7 @@ begin
 end;
 function TAtlasSearchModule.Info: TAtlasModuleInfo;
 begin
-  // Lief mit den Editorbefehlen schon im abgesicherten Start.
+  // Läuft auch im abgesicherten Start.
   Result := TAtlasModuleHost.Info(cModuleId, FName, TAtlasVersion.cVersion, HInstance,
     TAtlasSafeLevel.Safe, cSwitch);
 end;

@@ -1,4 +1,4 @@
-﻿/// <summary>Regeln für Zuweisungen an Properties, die anders wirken als geschrieben.</summary>
+﻿/// <summary>Regeln für Zuweisungen an Properties und Zeiger, die anders wirken als geschrieben.</summary>
 /// <remarks>
 /// Zuweisungen an Properties und Zeiger, die anders wirken als geschrieben (#909):
 ///   assign-to-property-member
@@ -43,6 +43,7 @@ uses
 const
   cAssignToPropertyMemberRuleId = 'assign-to-property-member';
   cReadonlyPropertyAssignedRuleId = 'readonly-property-assigned';
+  cUntypedPointerRefcountRuleId = 'untyped-pointer-refcount';
 
 type
   TAssignToPropertyMemberRule = class(TInterfacedObject, IRule)
@@ -440,7 +441,7 @@ end;
 
 function TUntypedPointerRefcountRule.Descriptor: TRuleDescriptor;
 begin
-  Result := TRuleDescriptor.Create('untyped-pointer-refcount', TRuleSeverity.Warning,
+  Result := TRuleDescriptor.Create(cUntypedPointerRefcountRuleId, TRuleSeverity.Warning,
     cTexts[TStatementsPropertiesText.PointerTitle].Text);
 end;
 

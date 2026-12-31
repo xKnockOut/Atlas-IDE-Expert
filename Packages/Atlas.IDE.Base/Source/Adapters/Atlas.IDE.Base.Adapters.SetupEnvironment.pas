@@ -115,7 +115,7 @@ uses
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Files.TextFile,
   Atlas.Plugin.Product.Version,
-  Atlas.Plugin.Projects.Contract,
+  Atlas.Plugin.Projects.OptionValues,
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Processes.LoadedModules,
@@ -251,7 +251,7 @@ begin
   Result.PluginVersion := TAtlasPluginVersion.cVersion;
   if Supports(BorlandIDEServices, IOTAServices, mServices) then
   begin
-    Result.BdsVersion := TAtlasProjectContext.VersionOfRegistryKey(mServices.GetBaseRegistryKey);
+    Result.BdsVersion := TAtlasProjectOptionValues.VersionOfRegistryKey(mServices.GetBaseRegistryKey);
   end;
   ReadProjects(Result.Platform, Result.Projects);
   Result.IndexPercent := -1;

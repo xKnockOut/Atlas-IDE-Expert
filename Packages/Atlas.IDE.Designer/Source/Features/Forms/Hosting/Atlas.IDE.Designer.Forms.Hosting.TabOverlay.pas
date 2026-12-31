@@ -1,8 +1,7 @@
 ﻿/// <summary>Tab-Reihenfolge im Designer: durchsichtiges Fenster mit Marken über dem Formular.</summary>
 /// <remarks>
-/// Tab-Reihenfolge im Designer (#1442, #603): durchsichtiges Fenster über dem
-/// Formular, das an jedem Steuerelement mit TabOrder oben rechts eine kleine
-/// runde Marke zeigt (Zahl oder Pfad „2.1“). Auffällige Marken (Rücksprung,
+/// An jedem Steuerelement mit TabOrder steht oben rechts eine kleine runde
+/// Marke (Zahl oder Pfad „2.1“; #1442, #603). Auffällige Marken (Rücksprung,
 /// Lücke, Doppelte) stehen in Fehlerfarbe, Steuerelemente ohne TabStop grau
 /// mit „–“, im Modus „Reihenfolge klicken“ schon vergebene in Grün. Mit
 /// Farbgruppen (Group &gt;= 0) trägt eine Marke die Farbe ihres Containers, und
@@ -16,7 +15,7 @@
 ///   Designer. Ohne Klicken (Clickable = False, Vorgabe) gehen alle Klicks
 ///   durch (WS_EX_TRANSPARENT); mit Klicken (experimentell) meldet ein Klick auf
 ///   eine Marke OnBadgeClick.
-/// Lage, Marken und Sichtbarkeit setzt Atlas.IDE.Designer.Forms.Hosting.Bar.</remarks>
+/// Lage, Marken und Sichtbarkeit setzt Atlas.IDE.Designer.Forms.Hosting.TabOrder.</remarks>
 unit Atlas.IDE.Designer.Forms.Hosting.TabOverlay;
 
 interface

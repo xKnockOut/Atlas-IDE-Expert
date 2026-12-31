@@ -54,14 +54,13 @@ procedure RegisterUnicodeRules(const ARegistry: TRuleRegistry);
 implementation
 
 uses
-  Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Localization.Texts,
   Rules.Internals.Builtin.Unicode.BidiControl,
   Rules.Internals.Builtin.Unicode.InvisibleChar,
   Rules.Internals.Builtin.Unicode.ControlChar,
   Rules.Internals.Builtin.Unicode.ConfusableIdentifier,
   Rules.Internals.Builtin.Unicode.FileEncodingUnsupported,
-  Rules.Internals.Builtin.Unicode.Runs;
+  Rules.Internals.Builtin.Unicode.Shared;
 
 procedure RegisterUnicodeRules(const ARegistry: TRuleRegistry);
 begin

@@ -117,7 +117,7 @@ type
     /// <summary>Bis zu AMs warten, bis kein Arbeiter mehr einen Aufruf ausführt (auch aufgegebene); True, wenn
     /// alle frei sind. Vor dem Freigeben einer Sitzung, die aufgegebene Aufrufe noch nutzen könnten.</summary>
     class function WaitIdle(AMs: Cardinal): Boolean; static;
-    /// <summary>Zeitlimit für Aufrufe aus dem Hauptthread, MinMs bis MaxMs.</summary>
+    /// <summary>Zeitlimit für Aufrufe aus dem Hauptthread, cMinMs bis cMaxMs.</summary>
     class property LimitMs: Integer read FLimitMs write SetLimitMs;
   end;
 

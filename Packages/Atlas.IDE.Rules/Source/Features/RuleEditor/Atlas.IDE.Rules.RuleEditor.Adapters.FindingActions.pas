@@ -74,7 +74,7 @@ uses
   Atlas.IDE.Rules.RuleEditor.Internals.Texts;
 
 const
-  /// <summary>Kennung der Code-Aktion (RuleSuppressLineTag in Editing.Internals.CodeActions; das Plugin hängt
+  /// <summary>Kennung der Code-Aktion (cRuleSuppressLineTag in Atlas.Common.CodeActions.Contract; das Plugin hängt
   /// nicht von Atlas.Common ab).</summary>
   cSuppressLineTag = 'rule.suppressLine';
 

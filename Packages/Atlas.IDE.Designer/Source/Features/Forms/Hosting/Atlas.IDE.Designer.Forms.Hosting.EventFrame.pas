@@ -1,12 +1,12 @@
 ﻿/// <summary>Ereignis-Karte (#612), Inhalt des andockbaren Fensters, reine VCL.</summary>
 /// <remarks>
 ///   [Filter          ] [Alle Ereignisse ▾] [☐ Nur Befunde] [Gruppe: Handler ▾]
-///   ▾ btnOkClick (2)
+///   btnOkClick (2)
 ///     btnOk   TButton   OnClick    btnOkClick   5
 ///     actOk   TAction   OnExecute  btnOkClick   5
-///   ▾ FormDestroy
+///   FormDestroy
 ///     frmKunden TfrmKunden OnDestroy FormDestroy 3  leer
-/// - Gruppen als ListView-Gruppen (zuklappbar); Befunde in der Fehlerfarbe.
+/// - Gruppen als eigene Überschriftzeilen; Befunde in der Fehlerfarbe.
 /// - Doppelklick meldet OnJump (zum Handler), ein zweiter Doppelklick auf
 ///   dieselbe Zeile OnShow (Komponente im Designer); Kontextmenü: Im Designer
 ///   zeigen, Handler umbenennen, Leeren Handler entfernen.
@@ -302,7 +302,7 @@ begin
   inherited CreateWnd;
   for mFill in FComboFills do
   begin
-    // Bei jedem neuen Fenster nur, solange die Liste noch leer ist (Einträge von Fill bleiben).
+    // Bei jedem neuen Fenster nur, solange die Liste noch leer ist (Einträge von FillEvents bleiben).
     if mFill.Combo.Items.Count = 0 then
     begin
       mFill.Combo.Items.BeginUpdate;

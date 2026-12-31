@@ -1,6 +1,6 @@
 ﻿/// <summary>Einstellungen zu totem Code: Abschnitt deadCode von atlas.json (#64).</summary>
 /// <remarks>
-/// Rolle Root: Leser, Schichtung und Ablage, Typ und Vorgaben. Die Unit meldet den Abschnitt bei
+/// Rolle Internals: Leser, Schichtung und Ablage, Typ und Vorgaben. Die Unit meldet den Abschnitt bei
 /// TConfigurationSections an; die Konfiguration kennt ihn sonst nicht.</remarks>
 unit Rules.Internals.DeadCode.Settings;
 

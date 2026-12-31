@@ -10,7 +10,7 @@
 /// - Kommen die Kinder später (Anfrage im Hintergrund), markiert BeginLoad den
 ///   Knoten als ladend und gibt eine Marke; FinishLoad trägt die Antwort nur ein,
 ///   solange seit BeginLoad kein Reset kam.
-/// - Mehr als MaxChildren sichtbare Kinder werden zu „+ N …“ zusammengefasst;
+/// - Mehr als cMaxChildren sichtbare Kinder werden zu „+ N …“ zusammengefasst;
 ///   ShowAll zeigt alle.
 /// - „Nur Projekt-Units“ (ProjectOnly) blendet Einträge aus, deren Datei
 ///   IsProjectFile nicht kennt (RTL, VCL, Fremdbibliotheken).
@@ -127,7 +127,7 @@ type
     function Toggle(ANode: Integer): Boolean;
     /// <summary>Alle Kinder statt „+ N …“.</summary>
     procedure ShowAll(ANode: Integer);
-    /// <summary>Sichtbare Kinder ohne Rekursionen, gekürzt auf MaxChildren; AMore = Rest.</summary>
+    /// <summary>Sichtbare Kinder ohne Rekursionen, gekürzt auf cMaxChildren; AMore = Rest.</summary>
     function VisibleChildren(ANode: Integer; out AMore: Integer): TArray<Integer>;
     /// <summary>Rekursionen unter ANode (sichtbar, ohne Filter auf Bibliotheken der Vorfahren).</summary>
     function BackLinks(ANode: Integer): TArray<Integer>;
@@ -174,7 +174,7 @@ type
     /// <summary>Obere Kante des Kastens ABox in Einheiten.</summary>
     class function BoxY(const ABox: TAtlasCallBox): Double; static;
     /// <summary>Das Layout in AWidth × AHeight einpassen, höchstens Vergrößerung 1; zu große Diagramme oben links
-    /// beginnen, wenn sie auch bei MinScale nicht passen.</summary>
+    /// beginnen, wenn sie auch bei cMinScale nicht passen.</summary>
     procedure Fit(const ALayout: TAtlasCallLayout; AWidth, AHeight: Integer);
     /// <summary>Bildschirmkoordinate zu AX: mit Vergrößerung und Verschiebung.</summary>
     function ScreenX(AX: Double): Double;
@@ -194,7 +194,7 @@ uses
   System.Math,
   System.JSON,
   System.Generics.Collections,
-  Atlas.Plugin.Results.CallDiagramTemplate,
+  Atlas.Plugin.Results.Internals.CallDiagramTemplate,
   Atlas.Plugin.Localization.Language,
   Atlas.Text.Entities,
   Atlas.Text.PathKeys;

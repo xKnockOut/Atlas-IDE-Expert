@@ -40,6 +40,7 @@ uses
   Atlas.Common.Logging.Providers.Logger,
   Atlas.Common.Logging.Providers.StreamSink,
   Atlas.Common.Configuration.Contract,
+  Atlas.Common.Configuration.Files,
   Atlas.Common.Diagnostics.Anonymizer,
   Framework.Server,
   Core.Bootstrap,

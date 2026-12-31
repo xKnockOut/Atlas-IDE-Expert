@@ -2,7 +2,7 @@
 /// <remarks>
 /// Beim Schließen der IDE und beim Entladen des Packages setzt die Komposition das Signal als Erstes; jedes Warten in
 /// einem Hintergrund-Thread (Antwort des Servers, Takt eines Wächters, Zeitlimit-Arbeiter) wartet über WaitFor bzw.
-/// Wait und kehrt dann sofort zurück. So enden alle Threads innerhalb von StopMs, auch wenn eine Anfrage an den Server
+/// Wait und kehrt dann sofort zurück. So enden alle Threads innerhalb von cStopMs, auch wenn eine Anfrage an den Server
 /// noch Sekunden Zeitlimit hätte.</remarks>
 unit Atlas.Plugin.Diagnostics.Shutdown;
 
@@ -39,7 +39,7 @@ type
     class function WaitFor(AEvent: TEvent; ATimeoutMs: Cardinal): TWaitResult; static;
     /// <summary>Auf das Ende von AThreads warten, zusammen höchstens AMs; True, wenn alle beendet sind.</summary>
     class function WaitForThreads(const AThreads: TArray<TThread>; AMs: Cardinal): Boolean; overload; static;
-    /// <summary>Wie oben mit AMs = StopMs.</summary>
+    /// <summary>Wie oben mit AMs = cStopMs.</summary>
     class function WaitForThreads(const AThreads: TArray<TThread>): Boolean; overload; static;
   end;
 

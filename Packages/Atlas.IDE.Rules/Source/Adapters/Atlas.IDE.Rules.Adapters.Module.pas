@@ -1,15 +1,14 @@
-﻿/// <summary>Modulklasse der Prüfregeln: Befehle, Menüeinträge, Baseline, Einstellungen und Thema.</summary>
+﻿/// <summary>Modulklasse der Prüfregeln: Befehle, Menüeinträge, Einstellungen und Thema.</summary>
 /// <remarks>
 /// Modulklasse der Prüfregeln (#1455): erfüllt IAtlasModule und die Beiträge, die die Composition
 /// (Atlas.IDE.Rules.Shell.Composition) über den Scope des Moduls bereitstellt:
 /// - Befehle (Palette): Baseline des Projekts aktualisieren (#97), Compilermeldungen in die Baseline (#530),
 ///   Eigenschaftsregeln anwenden (#309), den Assistenten „Eigene Prüfregel“ (#1821), auch in Datei › Neu ›
 ///   Weitere, und „Regel daraus …“ (#2609), auch im Kontextmenü des Editors,
-/// - das Aktualisieren der Baseline (IAtlasBaselineSource) für die Einrichtung der Willkommensseite (#759),
 /// - übernommene Einstellungen an die Marke „Wer gibt das frei?“ (#1877); die Marke selbst startet die
 ///   Composition als Teil der Feature-Tabelle,
 /// - das IDE-Thema für das Fenster „Atlas-Baseline“ (#2606).
-/// Befehle, Menüeinträge, Aktualisieren der Baseline, Übernehmen der Einstellungen und das Thema reicht die Shell
+/// Befehle, Menüeinträge, Übernehmen der Einstellungen und das Thema reicht die Shell
 /// (Atlas.IDE.Rules.Shell.Commands, .Composition) als Methodenreferenzen im Konstruktor; die Modulklasse kennt
 /// keine Unit eines Features.</remarks>
 unit Atlas.IDE.Rules.Adapters.Module;
@@ -18,16 +17,11 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Base.Foundation.Modules,
-  Atlas.IDE.Base.Foundation.Rules;
+  Atlas.IDE.Base.Foundation.Modules;
 
 type
-  /// <summary>Baseline von AProject über den Server aktualisieren; '' = gestartet, sonst der Grund.</summary>
-  TAtlasRulesBaselineStart = reference to function(const AProject: string;
-    const ADone: TAtlasBaselineUpdateDone): string;
-
   TAtlasRulesModule = class(TInterfacedObject, IAtlasModule, IAtlasCommandSource, IAtlasMenuSource,
-    IAtlasBaselineSource, IAtlasAppliesSettings, IAtlasFollowsTheme)
+    IAtlasAppliesSettings, IAtlasFollowsTheme)
   public const
     cModuleId = 'atlas.rules';
     cSwitch = 'ruleChecks';
@@ -40,17 +34,15 @@ type
     FActive: Boolean;
     FCommands: TFunc<TArray<TAtlasModuleCommand>>;
     FMenu: TFunc<TArray<TAtlasMenuEntry>>;
-    FStartUpdate: TAtlasRulesBaselineStart;
     FApplySettings: TProc;
     FThemeChanged: TProc;
   public
     /// <summary>AName: Name des Moduls in der Sprache der Oberfläche (Seite unter Optionen › Atlas › Module);
     /// ACommands: Befehle des Moduls; AMenu: Einträge im Atlas-Menü und unter Ansicht (die Datei › Neu › Weitere
-    /// bleibt hier); AStartUpdate: Baseline aktualisieren; AApplySettings: geänderte Einstellungen an die laufenden
+    /// bleibt hier); AApplySettings: geänderte Einstellungen an die laufenden
     /// Teile der Feature-Tabelle; AThemeChanged: neues IDE-Thema an die Fenster des Moduls.</summary>
     constructor Create(const AName: string; const ACommands: TFunc<TArray<TAtlasModuleCommand>>;
-      const AMenu: TFunc<TArray<TAtlasMenuEntry>>; const AStartUpdate: TAtlasRulesBaselineStart;
-      const AApplySettings, AThemeChanged: TProc);
+      const AMenu: TFunc<TArray<TAtlasMenuEntry>>; const AApplySettings, AThemeChanged: TProc);
     /// <inheritdoc/>
     function Info: TAtlasModuleInfo;
     /// <inheritdoc/>
@@ -63,8 +55,6 @@ type
     function Commands: TArray<TAtlasModuleCommand>;
     /// <inheritdoc/>
     function MenuEntries: TArray<TAtlasMenuEntry>;
-    /// <inheritdoc/>
-    function StartUpdate(const AProject: string; const ADone: TAtlasBaselineUpdateDone): string;
     /// <inheritdoc/>
     procedure ApplySettings;
     /// <inheritdoc/>
@@ -80,14 +70,12 @@ uses
 { TAtlasRulesModule }
 
 constructor TAtlasRulesModule.Create(const AName: string; const ACommands: TFunc<TArray<TAtlasModuleCommand>>;
-  const AMenu: TFunc<TArray<TAtlasMenuEntry>>; const AStartUpdate: TAtlasRulesBaselineStart;
-  const AApplySettings, AThemeChanged: TProc);
+  const AMenu: TFunc<TArray<TAtlasMenuEntry>>; const AApplySettings, AThemeChanged: TProc);
 begin
   inherited Create;
   FName := AName;
   FCommands := ACommands;
   FMenu := AMenu;
-  FStartUpdate := AStartUpdate;
   FApplySettings := AApplySettings;
   FThemeChanged := AThemeChanged;
 end;
@@ -134,11 +122,6 @@ begin
   begin
     Result := Result + FMenu();
   end;
-end;
-
-function TAtlasRulesModule.StartUpdate(const AProject: string; const ADone: TAtlasBaselineUpdateDone): string;
-begin
-  Result := FStartUpdate(AProject, ADone);
 end;
 
 procedure TAtlasRulesModule.ApplySettings;

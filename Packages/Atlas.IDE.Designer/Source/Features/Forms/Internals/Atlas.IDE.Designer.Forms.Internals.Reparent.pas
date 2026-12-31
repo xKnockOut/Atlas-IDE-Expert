@@ -1,5 +1,5 @@
 ﻿/// <summary>Steuerelemente in einen vorhandenen Container umhängen (#2565), ohne VCL und Windows.</summary>
-/// <remarks>Alle Lagen im Client der Wurzel (Formular), das Ergebnis im Client des Ziels.
+/// <remarks>Alle Lagen in einem gemeinsamen Koordinatensystem, das Ergebnis im Client des Ziels.
 /// - Ziel: nicht das bisherige Elternelement, nicht eines der umgehängten Steuerelemente und keines ihrer Kinder
 ///   (ATargetChain: das Ziel und seine Eltern bis zur Wurzel).
 /// - Lage: bildschirmgleich, wenn das Ziel das umschließende Rechteck der Auswahl ganz enthält; sonst links oben im
@@ -26,8 +26,8 @@ type
   public
     /// <inheritdoc/>
     function CanTarget(const AMoving, ATargetChain: TArray<string>; const ACurrentParent: string): Boolean;
-    /// <summary>Lagen im Client des Ziels: AMoving im Client der Wurzel, ATargetClient = Client des Ziels in der
-    /// Wurzel.</summary>
+    /// <summary>Lagen im Client des Ziels: AMoving und ATargetClient (Client des Ziels) in einem gemeinsamen
+    /// Koordinatensystem.</summary>
     class function Placement(const AMoving: TArray<TRect>; const ATargetClient: TRect;
       AMargin: Integer): TArray<TRect>; static;
     /// <summary>Neue TabOrder im Ziel, aufsteigend; ABounds und AExisting.Bounds im selben Koordinatensystem.

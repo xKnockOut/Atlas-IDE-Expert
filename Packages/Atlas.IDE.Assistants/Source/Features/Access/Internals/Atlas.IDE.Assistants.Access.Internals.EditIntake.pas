@@ -62,8 +62,8 @@ type
     procedure Clean;
   public
     /// <summary>AServices: Dienste der IDE (offene Dateien, Anwenden, Meldungsansicht, Statusfeld); AActivity: Pause
-    /// und Anzeige „KI-Assistent aktiv“ (#1906), gehört der Composition; ALog: KI-Protokoll (#2049), gehört der
-    /// Composition, darf nil sein.</summary>
+    /// und Anzeige „KI-Assistent aktiv“ (#1906); ALog: KI-Protokoll (#2049), darf nil sein. Beide gehören
+    /// TAtlasAccessParts.</summary>
     constructor Create(const AServices: TAtlasAccessServices; AActivity: TAtlasAssistantsActivity;
       ALog: TAtlasAssistantsLog);
     destructor Destroy; override;

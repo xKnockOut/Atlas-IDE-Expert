@@ -4,17 +4,10 @@
 /// Je Unit stehen Zeitstempel und Hash darin; beim Start werden nur geänderte Dateien neu eingelesen. Ein Cache mit
 /// anderer Formatversion (auch die früheren Text- und JSON-Formate) wird verworfen.
 ///
-/// Format 12 (#492): Prüfsumme über die ganze Datei; je Symbol Signatur,
-/// Direktiven und XMLDoc-Kurztext; je Unit die Verwendungen der Bezeichner in
-/// einem eigenen Block, damit sie ausgelagert bleiben können. Eine Datei mit
-/// falscher Prüfsumme gilt als beschädigt: ReadEntries liefert dann leer und
-/// nennt den Grund, der Aufbau liest alles neu, ohne Meldung an den Benutzer.
+/// Eine Prüfsumme steht über der ganzen Datei. Eine Datei mit falscher Prüfsumme gilt als beschädigt: ReadEntries
+/// liefert dann leer und nennt den Grund, der Aufbau liest alles neu, ohne Meldung an den Benutzer. Die Verwendungen
+/// der Bezeichner stehen je Unit in einem eigenen Block, damit sie ausgelagert bleiben können.
 ///
-/// Format 11 (#617, Schritt 4): binär mit String-Tabelle.
-/// Format 12: gleiches Layout; nur neu einlesen, weil Vorwärtsdeklarationen
-/// vollständig deklarierter Typen nicht mehr im Index stehen.
-/// Format 19 (#1001): gleiches Layout; neu einlesen, weil Klassenmitglieder
-/// (class var, class property, class function) die Direktive "class" tragen.
 /// - Jeder Text steht genau einmal in der Tabelle; Units und Symbole
 ///   verweisen per Nummer darauf. Nach dem Laden teilen sich gleiche Texte
 ///   (Container, Typnamen, Dateinamen) eine Instanz, das spart Speicher.
@@ -28,20 +21,21 @@
 ///   Kopf:    'ATLASIDX' Version Prüfsumme (4 Byte, FNV-1a über alles dahinter)
 ///   Texte:   Anzahl, je Text Bytelänge und UTF-8-Bytes (Nummer 0 = '')
 ///   Units:   Anzahl, je Unit:
-///            Name Datei Zeitstempel Hash Merker uses(interface) uses(implementation)
-///            Include-Dateien Include-Zeitstempel Symbolzahl Zahl-nicht-verfügbar Zahl-lokale-Routinen Blocklänge
-///            Block
+///            Name Datei Zeitstempel Hash Merker uses(interface) uses(implementation) uses(inaktiv)
+///            Zeile-des-ersten-Parserfehlers Include-Dateien Include-Zeitstempel Namenszählung
+///            Direktiven Deprecated-Text Begründungen Folgemuster Defines-Schlüssel
+///            Symbolzahl Zahl-nicht-verfügbar Zahl-lokale-Routinen Blocklänge Block
 ///            Verwendungszahl Verwendungsblocklänge Verwendungsblock
 ///            Merker: 1 = Bibliothek, 2 = kompakt, 4 = initialization/finalization,
 ///                    8 = Verwendungen erfasst
-///            Der Kopf endet mit dem Defines-Schlüssel (TUnitIndex.DefinesKey, #3983).
 ///   Symbol:  Name Container Art L1 C1 L2 C2 SL1 SC1 SL2 SC2 Merker Vorfahren Typ
 ///            Typargumente Vorfahr-Typargumente Typparameter Sichtbarkeit MinArgs MaxArgs
-///            Parametertypen Include-Datei Bedingung Signatur Direktiven Kurztext
-///   Verwendung: Name Anzahl, je Stelle Zeilenabstand zur vorigen und Spalte
-///            Merker: 1 = InInterface, 2 = Default, 4 = Virtuell, 8 = NichtVerfügbar
-/// Listen: Anzahl, dann die Einträge. Die Datei heißt index.atlasidx (Ablage in
-/// Index.CacheDirectory).</remarks>
+///            Parametertypen Include-Datei Bedingung Signatur Direktiven Kurztext Deprecated-Text
+///            Variantenzweig Inline-Verweise Methodenzuordnungen Begründungen Besitz-je-Parameter
+///            Merker: 1 = InInterface, 2 = Default, 4 = Virtuell, 8 = NichtVerfügbar, 16 = ScopedEnum
+///   Verwendung: Name Anzahl, je Stelle Zeilenabstand zur vorigen und Spalte; die unteren drei Bit der
+///            Spalte nennen die Art des Zugriffs (#2994) Listen: Anzahl, dann die Einträge. Die Datei heißt
+/// index.atlasidx (Ablage in Index.CacheDirectory).</remarks>
 unit Atlas.Common.Index.Cache;
 
 interface

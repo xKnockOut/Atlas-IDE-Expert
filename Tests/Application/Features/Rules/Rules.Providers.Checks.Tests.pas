@@ -38,7 +38,7 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Configuration.Parser,
   Atlas.Common.Findings.Contract,
-  Atlas.Common.Findings.Memo,
+  Atlas.Common.Findings.Providers.Memo,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Severity.Contract,

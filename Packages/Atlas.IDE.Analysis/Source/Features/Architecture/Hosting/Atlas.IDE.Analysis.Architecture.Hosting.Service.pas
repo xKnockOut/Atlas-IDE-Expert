@@ -6,14 +6,14 @@
 ///   Befehlspalette Atlas.Architecture) und rechnet beim ersten Öffnen.
 /// - Refresh fragt den Server mit atlas.architecture für das aktive Projekt
 ///   (Umfang und Bibliotheks-Units aus den Einstellungen) im Hintergrund; die
-///   Antwort liest TAtlasArchitectureModel noch im Hintergrund, gezeigt wird im
-///   Hauptthread. Eine ältere Antwort, die nach einer neueren Anfrage kommt,
+///   Antwort liest IAtlasArchitectureProtocol, gezeigt wird im Hauptthread.
+///   Eine ältere Antwort, die nach einer neueren Anfrage kommt,
 ///   fällt weg.
 /// - Umfang und „Bibliotheks-Units“ im Fenster schreiben architecture.scope
 ///   bzw. architecture.includeLibraryUnits (settings.json, wie der Server) und
 ///   rechnen neu.
 /// - Regler „Feinheit“ (#1366): Wert und Sichtbarkeit aus architecture.grouping
-///   in settings.json (TAtlasArchitectureGroupingSettings); Loslassen schreibt
+///   in settings.json (IAtlasArchitectureGrouping); Loslassen schreibt
 ///   den Wert dorthin und rechnet neu (Anfrage mit "resolution", die alte
 ///   Karte bleibt bis zur Antwort stehen). Berichte nehmen denselben Wert mit.
 /// - „Bericht speichern …“ geht an atlas.architecture.saveReport; der Server
@@ -36,7 +36,7 @@
 /// - ShowRoute (#1117) zeigt das Fenster mit einem Weg aus „Weg zwischen
 ///   Symbolen“ auf der Karte; fehlen die Daten noch, wird erst gerechnet und
 ///   der Weg danach markiert.
-/// Den Server erreicht der Dienst über ARun (Install), damit er die
+/// Den Server erreicht der Dienst über AServices.Run (Install), damit er die
 /// Zusammensetzung des Plugins nicht kennen muss. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Analysis.Architecture.Hosting.Service;
 
@@ -369,7 +369,7 @@ function TArchitectureState.AnswerHandler(ARequest: Integer): TProc<string>;
 var
   mProtocol: IAtlasArchitectureProtocol;
 begin
-  // Die Antwort kommt im Hintergrund, auch nach dem Abmelden: das Protokoll festhalten, nicht Self.
+  // Die Antwort kann nach dem Abmelden kommen: das Protokoll festhalten, nicht Self.
   mProtocol := FServices.Protocol;
   Result :=
     procedure(AAnswer: string)
@@ -377,7 +377,6 @@ begin
       mModel: TAtlasArchitectureModel;
       mEnabled, mParsed: Boolean;
     begin
-      // Im Hintergrund lesen: Bei einigen tausend Units dauert das spürbar.
       mParsed := mProtocol.Parse(AAnswer, mModel, mEnabled);
       TAtlasMainThread.Queue(TAtlasFeature.Architecture,
         procedure

@@ -1,7 +1,7 @@
 ﻿/// <summary>Einstellungen des Plugins, Bereich Tastenkürzel (keys.*).</summary>
 /// <remarks>
 /// Einstellungen des IDE-Plugins, Bereich Tastenkürzel (keys.*) (#227):
-/// Felder, Vorgaben, Grenzen, Lesen und Schreiben. TAtlasPluginSettings (Atlas.Plugin.Settings.StoreIo)
+/// Felder, Vorgaben, Grenzen, Lesen und Schreiben. TAtlasPluginSettings (Atlas.Plugin.Settings.Values)
 /// fasst die Bereiche zusammen und reicht die Felder als Eigenschaften durch.
 /// </remarks>
 unit Atlas.Plugin.Settings.Values.Keys;
@@ -24,7 +24,7 @@ type
     /// <summary>Taste für „Issue anlegen …“ (#1268, keys.createIssue); 0 = keine.</summary>
     CreateIssueKey: Integer;
     /// <summary>Tastenkürzel im Editor (#399, TShortCut, 0 = keins): Code-Aktionen, Auswahl erweitern und
-    /// verkleinern, Gehe zu Implementierung und zu Typdefinition.</summary>
+    /// verkleinern.</summary>
     ActionsKey: Integer;
     ExpandKey: Integer;
     ShrinkKey: Integer;
@@ -194,6 +194,7 @@ type
     /// und Strg+Alt+Umschalt+F8).</summary>
     NextProblemKey: Integer;
     PreviousProblemKey: Integer;
+    /// <summary>Gehe zu Implementierung bzw. zu Typdefinition (#399, TShortCut, 0 = keins).</summary>
     ImplementationKey: Integer;
     TypeDefinitionKey: Integer;
     /// <summary>Tasten für den Wechsel (#775, TShortCut, 0 = keine): Strg+Umschalt+↑ und Strg+Umschalt+↓.</summary>
@@ -273,7 +274,7 @@ implementation
 
 uses
   System.Math,
-  Atlas.Plugin.Settings.KeyCodes;
+  Atlas.Plugin.Settings.Internals.KeyCodes;
 
 const
   /// <summary>Vorgabe von keys.commands: Strg+D (16452) für „Methode suchen …“ (#2938).</summary>

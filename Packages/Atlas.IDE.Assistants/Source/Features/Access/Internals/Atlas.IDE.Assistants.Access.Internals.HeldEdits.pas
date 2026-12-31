@@ -6,8 +6,8 @@
 /// - Speichern und übernehmen: Plan sagt, welcher Text danach im Puffer stehen soll. Steht dort noch der erwartete
 ///   Text, ist es der neue; sonst wird die Änderung über TAtlasLinePatch auf den aktuellen Stand übertragen, solange
 ///   sich die geänderten Bereiche nicht berühren. Berühren sie sich, bleibt nur der Vergleich.
-/// - Als Vergleich öffnen, Verwerfen: entfernt den Eintrag bzw. lässt ihn stehen.
-/// Mehrere Änderungen an derselben Datei werden nacheinander angeboten (NextFor: die älteste zuerst). Die Liste lebt
+/// - Als Vergleich öffnen lässt den Eintrag stehen, Verwerfen entfernt ihn.
+/// Mehrere Änderungen an derselben Datei werden nacheinander angeboten (TryNextFor: die älteste zuerst). Die Liste lebt
 /// nur im Speicher und geht mit dem Eingang (Modulregel 3 in docs/Architektur.md).</remarks>
 unit Atlas.IDE.Assistants.Access.Internals.HeldEdits;
 
@@ -17,7 +17,8 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   Atlas.IDE.Assistants.Access.Internals.Queue,
-  Atlas.IDE.Assistants.Access.Contract.Log;
+  Atlas.IDE.Assistants.Access.Contract.Log,
+  Atlas.Text.TestSeam;
 
 type
   TAtlasHeldEdit = record
@@ -44,20 +45,25 @@ type
   protected
     function KeyOf(const AItem: TAtlasHeldEdit): Integer; override;
   public
-    /// <summary>Hält eine Änderung von AExpected nach AText an AFileName zurück; liefert ihre Kennung.</summary>
+    /// <summary>Hält eine Änderung von AExpected nach AText an AFileName zurück (für Tests); liefert ihre
+    /// Kennung.</summary>
+    [TestSeam]
     function Add(const AFileName, AExpected, AText, AClient: string; AReceived: TDateTime): Integer; overload;
-    /// <summary>Wie oben, mit Sitzung des MCP-Prozesses (#2616).</summary>
+    /// <summary>Hält eine Änderung wie Add ohne ASession zurück, mit Sitzung des MCP-Prozesses (#2616).</summary>
     function Add(const AFileName, AExpected, AText, AClient, ASession: string; AReceived: TDateTime): Integer;
       overload;
-    /// <summary>Wartende Änderungen an AFileName (ohne Groß-/Kleinschreibung).</summary>
+    /// <summary>Wartende Änderungen an AFileName (ohne Groß-/Kleinschreibung; für Tests).</summary>
+    [TestSeam]
     function CountFor(const AFileName: string): Integer;
     /// <summary>Älteste wartende Änderung überhaupt; False ohne.</summary>
     function TryFirst(out AEdit: TAtlasHeldEdit): Boolean;
     /// <summary>Älteste wartende Änderung an AFileName; False ohne.</summary>
     function TryNextFor(const AFileName: string; out AEdit: TAtlasHeldEdit): Boolean;
-    /// <summary>Alle zurückgehaltenen Änderungen verwerfen.</summary>
+    /// <summary>Alle zurückgehaltenen Änderungen verwerfen (für Tests).</summary>
+    [TestSeam]
     procedure Clear;
-    /// <summary>Alle wartenden Änderungen, älteste zuerst.</summary>
+    /// <summary>Alle wartenden Änderungen, älteste zuerst (für Tests).</summary>
+    [TestSeam]
     function Items: TArray<TAtlasHeldEdit>;
     /// <summary>Text, der nach „Speichern und übernehmen“ im Puffer stehen soll, wenn dort ACurrent steht. False,
     /// wenn sich die Änderung mit dem überschneidet, was seit AEdit.Expected geändert wurde; dann bleibt nur der

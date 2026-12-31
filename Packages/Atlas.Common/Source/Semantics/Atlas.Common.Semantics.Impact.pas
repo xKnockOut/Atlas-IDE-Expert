@@ -28,8 +28,9 @@
 /// je Fall, genau die Namen für run_tests bzw. --run.
 ///
 /// Grenzen: Tiefe (Stellen der letzten Ebene werden gezählt, aber nicht
-/// weiter verfolgt), höchstens MaxPlaces Stellen und ein Zeitlimit. Jede
-/// erreichte Grenze steht in der Antwort.
+/// weiter verfolgt), höchstens MaxPlaces Stellen und ein Zeitlimit; jede
+/// davon steht in der Antwort, wenn sie erreicht wird. Überschreibungen werden
+/// höchstens bis cMaxDescendants Nachfahren gesucht, ohne Meldung.
 ///
 /// Leistung: Projektdateien, in denen der gesuchte Name laut den Verwendungen im
 /// Index (#492) nicht vorkommt, liest die Referenzsuche gar nicht erst.
@@ -38,7 +39,7 @@
 /// verfolgt jedes für sich, teilt aber die gelesenen Bäume, Formulare und
 /// Testunits zwischen den Läufen.
 ///
-/// LSP: atlas/impact {textDocument, position, depth?}.</remarks>
+/// Die Anfrage atlas/impact beantwortet Lsp.Adapters.Impact.</remarks>
 unit Atlas.Common.Semantics.Impact;
 
 interface
@@ -55,7 +56,6 @@ uses
   Atlas.Common.Semantics.ReferenceConfidence,
   Atlas.Common.Semantics.Hierarchies,
   Atlas.Common.Semantics.Impact.Forms,
-  Atlas.Common.Semantics.Feature,
   Atlas.Common.Semantics.References,
   Atlas.Common.Semantics.References.Settings;
 
@@ -165,35 +165,14 @@ type
   /// <summary>Optionen der Analyse für die Datei AUri (Tiefe, Einstufung, Testunits, Zeitlimit).</summary>
   TImpactOptionsProvider = reference to function(const AUri: string): TImpactOptions;
 
-  TImpactAnalysis = class(TProjectFeature)
+  /// <summary>Auswirkungen einer Änderung; atlas/impact beantwortet Lsp.Adapters.Impact.</summary>
+  TImpactAnalysis = class
   public const
-    cMethod = 'atlas/impact';
     cMinDepth = 1;
     cMaxDepth = 5;
     cDefaultDepth = 2;
     cMaxPlaces = 1000;
-  private
-    FNamespaces: TArray<string>;
-    FOptionsFor: TImpactOptionsProvider;
-    /// <summary>Optionen für die Datei AUri (OptionsFor oder Vorgaben), dazu depth aus AParams.</summary>
-    function OptionsFrom(AParams: TJSONObject; const AUri: string): TImpactOptions;
-    /// <summary>atlas/impact: Auswirkungen des Symbols an textDocument.uri und position; null, wenn Datei oder Symbol
-    /// fehlen. Ungültige Parameter lösen EJsonRpcError aus.</summary>
-    function HandleImpact(const AParams: TJSONValue; const ACancellation: IJsonRpcCancellationToken): TJSONValue;
-    /// <summary>Liest die Namespaces unter TSharedNamespaces; threadsicher.</summary>
-    function GetNamespaces: TArray<string>;
-    /// <summary>Ersetzt die Namespaces unter TSharedNamespaces; threadsicher.</summary>
-    procedure SetNamespaces(const AValue: TArray<string>);
   public
-    /// <summary>Dienst über Dokumentspeicher, Index, Leser und Projektdateien; AEnsureUnit lädt fehlende Units nach
-    /// (nil: nur der Index).</summary>
-    constructor Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex; const AReadText: TReferenceReadText;
-      const AFiles: TReferenceFilesProvider; const AEnsureUnit: TEnsureUnitFunc); overload;
-    /// <summary>Wie oben mit AEnsureUnit = nil.</summary>
-    constructor Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex; const AReadText: TReferenceReadText;
-      const AFiles: TReferenceFilesProvider); overload;
-    /// <summary>Meldet atlas/impact als nebenläufige Anfrage an ADispatcher an.</summary>
-    procedure Attach(ADispatcher: TJsonRpcDispatcher);
     /// <summary>Auswirkungen des Symbols AStart (aus THierarchies.SymbolItemAt). AFiles: Projektdateien.
     /// </summary>
     class function Analyze(AResolver: TNameResolver; const AIndex: ISymbolIndex; const AStart: THierarchyItem;
@@ -218,10 +197,6 @@ type
     class function LimitsToJson(ALimits: TImpactLimits): TJSONObject; static;
     /// <summary>Antwort von atlas/impact; der Aufrufer übernimmt das Objekt.</summary>
     class function ToJson(const AResult: TImpactResult): TJSONObject; static;
-    /// <summary>Unit-Namespaces des Projekts für die Namensauflösung; threadsicher gelesen und ersetzt.</summary>
-    property Namespaces: TArray<string> read GetNamespaces write SetNamespaces;
-    /// <summary>Optionen je Datei; nicht gesetzt: Vorgaben.</summary>
-    property OptionsFor: TImpactOptionsProvider read FOptionsFor write FOptionsFor;
   end;
 
 implementation
@@ -232,11 +207,8 @@ uses
   System.Generics.Collections,
   System.Generics.Defaults,
   Atlas.Common.JsonRpc.CustomCancellation,
-  Atlas.Common.Semantics.Namespaces,
-  Atlas.Common.Semantics.RequestCancellation,
   Atlas.Common.Documents.Uris,
   Atlas.Common.JsonRpc.Positions,
-  Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Index.Extractor,
   Atlas.Common.Index.Usages,
@@ -254,13 +226,11 @@ uses
 
 type
   /// <summary>Texte der Unit in beiden Sprachen (#1458).</summary>
-  TImpactText = (TimeLimitOfTheImpact, FieldsTextDocumentUriAndPosition);
+  TImpactText = (TimeLimitOfTheImpact);
 
 const
   cTexts: array[TImpactText] of TAtlasText = (
-    (De: 'Zeitlimit der Auswirkungsanalyse erreicht'; En: 'Time limit of the impact analysis reached'),
-    (De: 'Felder "textDocument.uri" und "position" fehlen in ';
-     En: 'Fields "textDocument.uri" and "position" missing in '));
+    (De: 'Zeitlimit der Auswirkungsanalyse erreicht'; En: 'Time limit of the impact analysis reached'));
 
 {$SCOPEDENUMS OFF}
 
@@ -1251,51 +1221,6 @@ end;
 
 { TImpactAnalysis }
 
-constructor TImpactAnalysis.Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex;
-  const AReadText: TReferenceReadText; const AFiles: TReferenceFilesProvider; const AEnsureUnit: TEnsureUnitFunc);
-begin
-  inherited Create(AStore, AIndex, AReadText, AFiles, AEnsureUnit);
-end;
-
-constructor TImpactAnalysis.Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex;
-  const AReadText: TReferenceReadText; const AFiles: TReferenceFilesProvider);
-begin
-  Create(AStore, AIndex, AReadText, AFiles, nil);
-end;
-
-function TImpactAnalysis.GetNamespaces: TArray<string>;
-begin
-  Result := TSharedNamespaces.Read(FNamespaces);
-end;
-
-procedure TImpactAnalysis.SetNamespaces(const AValue: TArray<string>);
-begin
-  TSharedNamespaces.Write(FNamespaces, AValue);
-end;
-
-function TImpactAnalysis.OptionsFrom(AParams: TJSONObject; const AUri: string): TImpactOptions;
-var
-  mDepth: Integer;
-begin
-  if Assigned(FOptionsFor) then
-  begin
-    Result := FOptionsFor(AUri);
-  end
-  else
-  begin
-    Result := TImpactOptions.Default;
-  end;
-  if AParams.TryGetValue<Integer>('depth', mDepth) then
-  begin
-    Result.Depth := mDepth;
-  end;
-end;
-
-procedure TImpactAnalysis.Attach(ADispatcher: TJsonRpcDispatcher);
-begin
-  ADispatcher.RegisterConcurrentRequest(cMethod, HandleImpact);
-end;
-
 class function TImpactAnalysis.Analyze(AResolver: TNameResolver; const AIndex: ISymbolIndex;
   const AStart: THierarchyItem; const ASources: TImpactSources; const AOptions: TImpactOptions;
   const ACancellation: IJsonRpcCancellationToken): TImpactResult;
@@ -1503,58 +1428,6 @@ begin
   Result.AddPair('unexpanded', TJSONNumber.Create(AResult.Unexpanded));
   Result.AddPair('maxPlaces', TJSONNumber.Create(AResult.MaxPlaces));
   Result.AddPair('timeoutMs', TJSONNumber.Create(AResult.TimeoutMs));
-end;
-
-function TImpactAnalysis.HandleImpact(const AParams: TJSONValue;
-  const ACancellation: IJsonRpcCancellationToken): TJSONValue;
-var
-  mCancellation: IPascalCancellation;
-  mUri: string;
-  mPositionValue: TJSONValue;
-  mShared: ISharedSyntaxTree;
-  mTree, mOwnTree: TSyntaxTree;
-  mResolver: TNameResolver;
-  mStart: THierarchyItem;
-  mFound: Boolean;
-  mOptions: TImpactOptions;
-  mFiles: TArray<string>;
-begin
-  if not ((AParams is TJSONObject) and TJSONObject(AParams).TryGetValue<string>('textDocument.uri', mUri) and
-    TJSONObject(AParams).TryGetValue<TJSONValue>('position', mPositionValue)) then
-  begin
-    raise EJsonRpcError.Create(TJsonRpcErrorCode.cInvalidParams,
-      cTexts[TImpactText.FieldsTextDocumentUriAndPosition].Text + cMethod);
-  end;
-  mOptions := OptionsFrom(TJSONObject(AParams), mUri);
-  mCancellation := TRequestCancellation.Create(ACancellation);
-  mTree := ReferenceTreeOf(FStore, FReadText, mUri, mCancellation, mShared, mOwnTree);
-  if mTree = nil then
-  begin
-    Exit(TJSONNull.Create);
-  end;
-  mFiles := nil;
-  if Assigned(FFiles) then
-  begin
-    mFiles := FFiles();
-  end;
-  mResolver := TNameResolver.Create(FIndex, FEnsureUnit);
-  try
-    mResolver.Namespaces := Namespaces;
-    try
-      mFound := THierarchies.SymbolItemAt(mResolver, mTree, TDocumentUris.ToPath(mUri),
-        TLspPositions.ReadPosition(mPositionValue), mStart);
-    finally
-      mOwnTree.Free;
-    end;
-    if not mFound then
-    begin
-      Exit(TJSONNull.Create);
-    end;
-    Result := ToJson(Analyze(mResolver, FIndex, mStart, TImpactSources.Create(mFiles, FReadText), mOptions,
-      ACancellation));
-  finally
-    mResolver.Free;
-  end;
 end;
 
 initialization

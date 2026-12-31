@@ -1,7 +1,7 @@
 ﻿/// <summary>Einstellungen des Plugins, Bereich Debuggen (debug.*).</summary>
 /// <remarks>
 /// Einstellungen des IDE-Plugins, Bereich Debuggen (debug.*) (#227):
-/// Felder, Vorgaben, Grenzen, Lesen und Schreiben. TAtlasPluginSettings (Atlas.Plugin.Settings.StoreIo)
+/// Felder, Vorgaben, Grenzen, Lesen und Schreiben. TAtlasPluginSettings (Atlas.Plugin.Settings.Values)
 /// fasst die Bereiche zusammen und reicht die Felder als Eigenschaften durch.
 /// </remarks>
 unit Atlas.Plugin.Settings.Values.Debug;
@@ -9,7 +9,7 @@ unit Atlas.Plugin.Settings.Values.Debug;
 interface
 
 uses
-  Atlas.Plugin.Settings.KeyCodes,
+  Atlas.Plugin.Settings.Internals.KeyCodes,
   Atlas.Plugin.Settings.Exchange;
 
 const
@@ -76,10 +76,9 @@ type
     procedure Normalize;
     /// <summary>Werte über AIo lesen bzw. schreiben, jeden unter seinem Namen.</summary>
     procedure Exchange(const AIo: TAtlasSettingsExchange);
-    /// <summary>Vorgaben ab debug.inlineValues (Werte, Halt, Protokoll, Neustart, Anhängen, Start); Teil von
-    /// Defaults.</summary>
+    /// <summary>Vorgaben ab debug.note (Notiz, Anhängen, Startprofile, Modul-Schalter); Teil von Defaults.</summary>
     procedure SetStopAndLaunchDefaults;
-    /// <summary>Werte ab debug.inlineValues über AIo lesen bzw. schreiben; Teil von Exchange.</summary>
+    /// <summary>Werte ab debug.note über AIo lesen bzw. schreiben; Teil von Exchange.</summary>
     procedure ExchangeStopAndLaunch(const AIo: TAtlasSettingsExchange);
   end;
 

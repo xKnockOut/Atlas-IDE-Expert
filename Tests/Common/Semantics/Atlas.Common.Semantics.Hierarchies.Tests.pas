@@ -33,8 +33,6 @@ type
     [Test]
     procedure OutgoingCallsFromBody;
     [Test]
-    procedure ItemRoundTripsThroughJson;
-    [Test]
     procedure OutgoingCallsMarkInterfaceAndVirtual;
     [Test]
     procedure RoutineOfMatchesRoutineAt;
@@ -47,7 +45,6 @@ implementation
 
 uses
   System.SysUtils,
-  System.JSON,
   System.Generics.Collections,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.Parser,
@@ -300,26 +297,6 @@ begin
   Assert.AreEqual('TFoo.Baz', mItem.QualifiedName, 'mit Container');
 end;
 
-procedure THierarchiesTests.ItemRoundTripsThroughJson;
-var
-  mItem, mBack: THierarchyItem;
-  mJson: TJSONObject;
-begin
-  mItem := ItemAt('Baz;'#10'  end', True);
-  mJson := THierarchies.ItemToJson(mItem);
-  try
-    Assert.IsTrue(THierarchies.ItemFromJson(mJson, mBack));
-  finally
-    mJson.Free;
-  end;
-  Assert.AreEqual('Baz', mBack.Name);
-  Assert.AreEqual('TFoo', mBack.Container);
-  Assert.AreEqual(Ord(mItem.SymbolKind), Ord(mBack.SymbolKind));
-  Assert.AreEqual(mItem.SelectionRange.StartPos.Line, mBack.SelectionRange.StartPos.Line);
-  // Die URI schreibt den Laufwerksbuchstaben wie VS Code klein (Atlas.Text.Uris); der Weg zurück behält ihn so.
-  Assert.AreEqual('c:\P\Haupt.pas', mBack.FileName);
-end;
-
 procedure THierarchiesTests.OutgoingCallsMarkInterfaceAndVirtual;
 var
   mIndex: ISymbolIndex;
@@ -327,8 +304,6 @@ var
   mTree: TSyntaxTree;
   mItem: THierarchyItem;
   mCalls: TArray<THierarchyCall>;
-  mJson: TJSONArray;
-  mDispatch: TJSONValue;
 begin
   mIndex := TSymbolIndex.Create;
   mIndex.AddUnit(TIndexExtractor.ExtractText(cUnitDispatch, cDispatchFile, nil));
@@ -348,17 +323,6 @@ begin
     Assert.AreEqual(Ord(TReferenceReason.Virtual), Ord(mCalls[1].Dispatch));
     Assert.AreEqual(2, mCalls[1].Implementations);
     Assert.AreEqual(Ord(TReferenceReason.None), Ord(mCalls[2].Dispatch));
-    mJson := THierarchies.CallsToJson(mCalls, 'to');
-    try
-      mDispatch := mJson.Items[0].FindValue('atlasDispatch');
-      Assert.IsNotNull(mDispatch);
-      Assert.AreEqual('interface', mDispatch.GetValue<string>('kind'));
-      Assert.AreEqual(2, mDispatch.GetValue<Integer>('implementations'));
-      Assert.AreEqual('virtual', mJson.Items[1].GetValue<string>('atlasDispatch.kind'));
-      Assert.IsNull(mJson.Items[2].FindValue('atlasDispatch'));
-    finally
-      mJson.Free;
-    end;
     // Ohne Index wie bisher: keine Kennzeichnung.
     mCalls := THierarchies.OutgoingCalls(mResolver, mItem, ReadDispatch);
     Assert.AreEqual(Ord(TReferenceReason.None), Ord(mCalls[0].Dispatch));

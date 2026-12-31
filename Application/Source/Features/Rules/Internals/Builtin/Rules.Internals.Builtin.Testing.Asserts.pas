@@ -103,7 +103,7 @@ const
 type
   /// <summary>Vorschlag für die Bedingung in Assert.IsTrue bzw. Assert.IsFalse.</summary>
   TSuggestion = record
-    /// <summary>AreEqual, AreNotEqual, IsNull oder IsNotNull.</summary>
+    /// <summary>AreEqual, AreNotEqual, AreSame, AreNotSame, IsNull oder IsNotNull.</summary>
     Method: string;
     /// <summary>Argumente ohne die Meldung, wie im Quelltext.</summary>
     Arguments: string;

@@ -1,17 +1,14 @@
 ﻿/// <summary>Regel redundant-assigned-free: Assigned-Prüfung vor Free.</summary>
 /// <remarks>
-/// Regel redundant-assigned-free aus Rules.Internals.Builtin.Style (#3096); angemeldet wird sie dort.
+/// if Assigned(X) then X.Free: Free prüft selbst auf nil.
+/// Gehört zu Rules.Internals.Builtin.Style; angemeldet wird sie dort in RegisterStyleRules.
 /// </remarks>
 unit Rules.Internals.Builtin.Style.RedundantAssignedFree;
 
 interface
 
 uses
-  Rules.Contract,
-  Rules.Internals.Builtin.Style.LineLength,
-  Rules.Internals.Builtin.Style.Declarations,
-  Rules.Internals.Builtin.Style.BeginEnd,
-  Rules.Internals.Builtin.Style.MethodOrder;
+  Rules.Contract;
 
 type
   TRedundantAssignedFreeRule = class(TInterfacedObject, IRule)
@@ -25,9 +22,7 @@ type
 implementation
 
 uses
-  Rules.Internals.Registry,
   System.SysUtils,
-  System.Math,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.Contract,

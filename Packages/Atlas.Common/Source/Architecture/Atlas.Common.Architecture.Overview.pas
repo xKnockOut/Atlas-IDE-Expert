@@ -85,7 +85,7 @@ type
     /// </summary>
     class function FoundationRule: string; static;
     /// <summary>Übersicht über alle aktiven Units von AGraph. ALocator darf nil sein (dann ohne Fundstellen).
-    /// ACentralCount: Länge der Liste zentraler Units (5..100).</summary>
+    /// ACentralCount: Länge der Liste zentraler Units (mindestens 1).</summary>
     class function Analyze(AGraph: TUsesGraph; ALocator: TUsesLocator; ACentralCount: Integer): TArchitectureOverview;
       overload; static;
     /// <summary>Wie oben mit den Einstellungen AGrouping (Werte außerhalb der Grenzen werden begrenzt).</summary>
@@ -122,10 +122,10 @@ uses
   System.DateUtils,
   System.Generics.Collections,
   System.Generics.Defaults,
-  Atlas.Common.Architecture.Louvain,
-  Atlas.Common.Architecture.Overview.Foundations,
-  Atlas.Common.Architecture.Overview.Naming,
-  Atlas.Common.Architecture.Overview.Splitting,
+  Atlas.Common.Architecture.Internals.Louvain,
+  Atlas.Common.Architecture.Internals.Overview.Foundations,
+  Atlas.Common.Architecture.Internals.Overview.Naming,
+  Atlas.Common.Architecture.Internals.Overview.Splitting,
   Atlas.Common.Localization.Texts,
   Atlas.Text.Arrays;
 
@@ -149,8 +149,8 @@ begin
   Result := cTexts[TOverviewText.UnitsWithTheFoundationRole].Text;
 end;
 
-/// <summary>AUnit (Nummer AIndex) ist zentraler als AOther (Nummer AOtherIndex): mehr Verbindungen insgesamt,
-/// dann mehr direkte, dann die kleinere Nummer.</summary>
+/// <summary>AUnit (Nummer AIndex) ist zentraler als AOther (Nummer AOtherIndex): mehr Units, die insgesamt von ihr
+/// abhängen, dann mehr direkte, dann die kleinere Nummer.</summary>
 function MoreCentral(const AUnit, AOther: TOverviewUnit; AIndex, AOtherIndex: Integer): Boolean;
 begin
   if AUnit.Total <> AOther.Total then

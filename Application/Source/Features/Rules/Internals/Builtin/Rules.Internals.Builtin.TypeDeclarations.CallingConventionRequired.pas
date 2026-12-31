@@ -7,8 +7,7 @@ unit Rules.Internals.Builtin.TypeDeclarations.CallingConventionRequired;
 interface
 
 uses
-  Rules.Contract,
-  Rules.Internals.Builtin.General;
+  Rules.Contract;
 
 const
   cCallingConventionRequiredRuleId = 'calling-convention-required';
@@ -25,7 +24,6 @@ type
 implementation
 
 uses
-  Rules.Internals.Registry,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.TokenCursor,
   System.SysUtils,

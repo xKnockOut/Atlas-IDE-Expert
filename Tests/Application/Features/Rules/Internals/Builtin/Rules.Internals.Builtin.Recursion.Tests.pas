@@ -66,6 +66,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Common.Configuration.Contract,
+  Atlas.Common.Configuration.RuleAliases,
   Rules.Contract,
   Rules.Internals.Builtin,
   Rules.Internals.Builtin.Recursion,

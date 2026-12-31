@@ -24,7 +24,7 @@ uses
   Atlas.Text.UpdateRun,
   Atlas.Common.Updates.Contract,
   Atlas.Common.Updates.KnownPackages,
-  Atlas.Common.Updates.FileSwap;
+  Atlas.Common.Updates.Internals.FileSwap;
 
 type
   TUpdateApplyInput = record
@@ -98,7 +98,7 @@ uses
   Atlas.Text.Updates,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Updates.Ides,
-  Atlas.Common.Updates.Selection;
+  Atlas.Common.Updates.Internals.Selection;
 
 type
 {$SCOPEDENUMS ON}

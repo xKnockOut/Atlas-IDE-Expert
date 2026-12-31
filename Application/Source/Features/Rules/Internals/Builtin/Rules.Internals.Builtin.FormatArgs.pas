@@ -251,7 +251,7 @@ begin
   end;
 end;
 
-/// <summary>Art des Typs ASymbol/AType nach dem Namen.</summary>
+/// <summary>Art des Typs AType nach dem Namen.</summary>
 function TFormatArgsScan.TypeClass(const AType: TResolvedSymbol): TFormatArgumentClass;
 begin
   // Nach dem Namen aus der gemeinsamen Tabelle (#2579), dann Aufzählungen und Klassen.

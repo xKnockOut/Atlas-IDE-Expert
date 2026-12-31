@@ -13,7 +13,6 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
   Editing.Contract,
-  Atlas.Common.Semantics.TypeInfoClasses,
   Atlas.Common.JsonRpc.Contract,
   Lsp.Adapters.Commands,
   Lsp.Adapters.Completion,
@@ -33,7 +32,7 @@ type
     LanguageLevelFor: TFormattingVersionFunc;
     DocCommentsFor: TFormattingEnabledFunc;
     /// <summary>Quelltext für die Standardsichtbarkeit published über die Vorfahren (#537).</summary>
-    ReadText: TTypeInfoReadText;
+    ReadText: TDocumentReadText;
   end;
 
   /// <summary>Gliederung, Falt- und Auswahlbereiche, Formatieren und Erzeugen-Menü.</summary>

@@ -38,7 +38,6 @@ implementation
 
 uses
   System.SysUtils,
-  Rules.Internals.Builtin.Concurrency.ThreadExecute,
   Atlas.Common.Localization.Texts,
   Rules.Internals.Builtin.Exceptions.GenericExceptionRaised,
   Rules.Internals.Builtin.Exceptions.CatchAllWithoutRaise,

@@ -2,7 +2,7 @@
 /// <remarks>
 /// Atlas-Symbol G1a (#751): welche Bildgröße und welche Variante wo gezeigt
 /// wird. Die Bilder liegen als PNG-Ressourcen (RCDATA) im Plugin, je Variante
-/// in den Größen aus Sizes; die Namen bildet ResourceName. Die Größe richtet
+/// in den Größen aus cSizes (Size); die Namen bildet ResourceName. Die Größe richtet
 /// sich nach der logischen Größe (bei 96 dpi) und der Pixeldichte: die
 /// kleinste vorhandene, die mindestens so groß ist; über 256 px die größte.
 /// Hell und Dunkel nach dem Hintergrund (TAtlasColorMath.IsDark): auf dunklem
@@ -29,7 +29,7 @@ type
     cHeaderSize = 32;
     cAboutSize = 48;
   public
-    /// <summary>Vorhandene Bildgröße Nummer AIndex (0 bis SizeCount - 1), aufsteigend.</summary>
+    /// <summary>Vorhandene Bildgröße Nummer AIndex (0 bis cSizeCount - 1), aufsteigend.</summary>
     class function Size(AIndex: Integer): Integer; static;
     /// <summary>Benötigte Pixelgröße für ALogicalSize bei APixelsPerInch (96 = 100 %).</summary>
     class function PixelSize(ALogicalSize, APixelsPerInch: Integer): Integer; static;

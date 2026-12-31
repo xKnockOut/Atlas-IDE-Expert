@@ -1,7 +1,7 @@
-﻿/// <summary>Hält den Index im MCP-Modus aktuell (#48): vergleicht vor jedem Werkzeugaufruf die Zeitstempel der
-/// Projektdateien.</summary>
+﻿/// <summary>Hält den Index ohne Editor aktuell (#48): vergleicht die Zeitstempel der Projektdateien mit dem Stand im
+/// Index.</summary>
 /// <remarks>
-/// Aktueller Index im MCP-Modus (#48): Der MCP-Prozess hat keinen Editor, der
+/// Aktueller Index im MCP-Modus (#48) und im Linter: Der Prozess hat keinen Editor, der
 /// Änderungen meldet, und KI-Assistenten ändern laufend Dateien. Vor jedem
 /// Werkzeugaufruf vergleicht Atlas deshalb die Zeitstempel der Projektdateien
 /// mit dem Stand im Index; geänderte, neue und gelöschte gehen als

@@ -196,7 +196,7 @@ begin
 end;
 
 /// <summary>Reached[p][n]: Die ersten p Zeichen von APattern passen und enden bei AName[n] (wie
-/// MatchesSubsequence, aber mit allen Zwischenständen, um den Weg zurückzuverfolgen).</summary>
+/// TTextFuzzy.MatchesBoundedSubsequence, aber mit allen Zwischenständen, um den Weg zurückzuverfolgen).</summary>
 function ReachedTable(const APattern, AName: string): TArray<TArray<Boolean>>;
 var
   mPatternIndex, mNameIndex: Integer;

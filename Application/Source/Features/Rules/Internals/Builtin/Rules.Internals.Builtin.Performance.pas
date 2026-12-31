@@ -1,6 +1,6 @@
-﻿/// <summary>Performance-Regeln, alle standardmäßig aus.</summary>
+﻿/// <summary>Performance-Regeln für teure Muster in Schleifen und ihre Anmeldung.</summary>
 /// <remarks>
-/// Performance-Regeln (#278, abgetrennt aus #57). Alle standardmäßig aus:
+/// Performance-Regeln (#278, abgetrennt aus #57). Die drei Regeln dieser Unit sind standardmäßig aus:
 ///   string-concat-in-loop     S := S + … in einer Schleife; in Delphi meist harmlos
 ///                             (In-place-Vergrößerung), deshalb nur niedrige Konfidenz
 ///   loop-invariant-call       teurer Aufruf in der Bedingung von while bzw. until, die bei
@@ -11,8 +11,9 @@
 ///                             höchstens FewIterations Durchläufen (feste Grenzen bzw. statisches
 ///                             Array der Datei)
 /// setlength-in-loop (#974, standardmäßig an) steht in Rules.Internals.Builtin.Performance.SetLengthInLoop,
-/// managed-param-without-const (#975) in Rules.Internals.Builtin.Performance.ManagedParams; beide werden hier
-/// mit angemeldet.
+/// managed-param-without-const (#975) in Rules.Internals.Builtin.Performance.ManagedParams und
+/// linear-lookup-in-loop (#3319, standardmäßig an) in Rules.Internals.Builtin.Performance.LinearLookup; alle drei
+/// werden hier mit angemeldet.
 /// ParamByName in Schleifen und DisableControls gehören zu #70.
 /// </remarks>
 unit Rules.Internals.Builtin.Performance;

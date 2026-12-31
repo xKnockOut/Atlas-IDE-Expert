@@ -7,7 +7,7 @@
 ///   metric-parameter-count        Parameteranzahl (Vorgabe 6)
 ///   metric-class-size             Member je Klasse (Vorgabe 40, #939), Treffer auf dem Klassennamen
 ///                                 samt freien Routinen der Unit mit Zugriff auf private oder geschützte
-///                                 Mitglieder (Atlas.Common.Metrics.UnitRoutines)
+///                                 Mitglieder (Atlas.Common.Metrics.Internals.UnitRoutines)
 ///   metric-unit-length            Codezeilen je Unit ohne Leerzeilen, Kommentare und XML-Doku (Vorgabe 2000,
 ///                                 #939, #4158), Treffer auf dem Unit-Namen
 ///   metric-uses-count             Units im uses (Vorgabe 30, #939), Treffer auf dem ersten uses
@@ -26,7 +26,8 @@
 /// Unterdrückung (// lsp-ignore: metric-… in der Zeile davor), Schweregrad,
 /// Profile und Baseline wie bei jeder Regel. Den Grenzwert setzt die Option
 ///   "rules": { "metric-cyclomatic-complexity": { "severity": "warning", "max": 10 } }
-/// Grenzwerte, Regel-IDs und Optionen stehen in Atlas.Common.Metrics.Limits; Code Lens und Bericht lesen sie dort.
+/// Vorgaben stehen in TMetricLimits (Atlas.Common.Metrics.Contract), Regel-IDs und Optionen in
+/// Atlas.Common.Metrics.Limits; Code Lens und Bericht lesen sie dort.
 /// </remarks>
 unit Rules.Internals.Builtin.Metrics;
 

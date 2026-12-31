@@ -46,7 +46,6 @@ procedure RegisterConversionRules(const ARegistry: TRuleRegistry);
 implementation
 
 uses
-  Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Localization.Texts,
   Rules.Internals.Builtin.Conversions.SignedUnsignedMix,
   Rules.Internals.Builtin.Conversions.NarrowingAssignment,

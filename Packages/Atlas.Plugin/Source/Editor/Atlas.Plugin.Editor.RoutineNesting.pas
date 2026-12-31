@@ -48,7 +48,7 @@ type
     /// ASettings; eine Stelle für Editor und mitlaufenden Kopf.</summary>
     class function PairPalette(const AColors: TAtlasColors; const ASettings: TAtlasPluginSettings): TAtlasColors;
       static;
-    /// <summary>Art zum Namen AName (Groß-/Kleinschreibung egal); unbekannt = DefaultStyle.</summary>
+    /// <summary>Art zum Namen AName (Groß-/Kleinschreibung egal); unbekannt = cDefaultStyle.</summary>
     class function StyleOf(const AName: string): TAtlasNestedRoutineStyle; static;
     /// <summary>Gültiger Name zu AName; unbekannt = Name der Vorgabe.</summary>
     class function NormalizeName(const AName: string): string; static;

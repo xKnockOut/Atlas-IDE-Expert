@@ -30,8 +30,6 @@ uses
   Atlas.Common.Semantics.Hints.Settings;
 
 type
-  /// <summary>Liefert den Text einer Datei; False, wenn sie nicht lesbar ist.</summary>
-
   /// <summary>Fundort eines cref (0-basiert, Position des Namens).</summary>
   TDocTarget = Atlas.Common.Semantics.DocJson.TDocTarget;
 
@@ -56,7 +54,8 @@ type
       const ADoc: TXmlDoc): TArray<TDocTarget>; static;
     /// <summary>Abschnitte und Teilstücke als JSON; Verweise mit Eintrag in ATargets tragen ihren Fundort.</summary>
     class function ToJson(const ADoc: TXmlDoc; const ATargets: TArray<TDocTarget>): TJSONObject; static;
-    /// <summary>Anzeige-Einstellungen für das Plugin: {"full": …, "maxLines": …} (#654).</summary>
+    /// <summary>Anzeige-Einstellungen für das Plugin: {"expand": …, "maxLines": …, "xmlDocAtBody": …}
+    /// (#654).</summary>
     class function HintsJson(const AHints: THintSettings): TJSONObject; static;
     /// <summary>Liest AOwnFile aus AOwnText (Editorinhalt, auch ungespeichert), andere Dateien über
     /// AReadText.</summary>

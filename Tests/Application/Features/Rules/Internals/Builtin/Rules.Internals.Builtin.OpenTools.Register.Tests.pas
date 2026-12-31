@@ -37,6 +37,7 @@ implementation
 uses
   System.SysUtils,
   Rules.Internals.Builtin.OpenTools.Register,
+  Rules.Internals.Builtin.OpenTools.ThrowRisk,
   Atlas.Tests.RuleAssert,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Severity.Contract;

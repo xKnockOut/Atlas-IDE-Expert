@@ -35,6 +35,7 @@ uses
   Atlas.Common.History.Service,
   Atlas.Common.History.TextSearch,
   Atlas.Common.History.TextReport,
+  Atlas.Common.Hotspots.Keys,
   Mcp.Internals.HistoryTools,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Localization.RequestTexts;

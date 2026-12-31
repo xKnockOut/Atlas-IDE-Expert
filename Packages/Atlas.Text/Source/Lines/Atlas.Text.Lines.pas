@@ -13,7 +13,8 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Text.Lines.Contract;
+  Atlas.Text.Lines.Contract,
+  Atlas.Text.TestSeam;
 
 type
 {$SCOPEDENUMS ON}
@@ -51,7 +52,8 @@ type
     /// <summary>Offset (0-basiert) zur Position; Zeichen hinter dem Zeilenende → Zeilenende,
     /// negative Zeile → 0, Zeile hinter der letzten → Länge.</summary>
     function OffsetAt(const APosition: TTextPosition): Integer;
-    /// <summary>Länge des Texts, für den die Tabelle gebaut wurde.</summary>
+    /// <summary>Länge des Texts, für den die Tabelle gebaut wurde (für Tests).</summary>
+    [TestSeam]
     property TextLength: Integer read FLength;
   end;
 
@@ -78,7 +80,7 @@ type
     /// <summary>ALines mit AOldCount Zeilen ab AStart (ab 0) durch ANew ersetzt.</summary>
     class function ReplaceRange(const ALines: TArray<string>; AStart, AOldCount: Integer;
       const ANew: TArray<string>): TArray<string>; static;
-    /// <summary>Wie oben, dazu ALineBreak = LineBreakOf(AText).</summary>
+    /// <summary>Wie SplitLines ohne ALineBreak, dazu ALineBreak = LineBreakOf(AText).</summary>
     class function SplitLines(const AText: string; out ALineBreak: string): TArray<string>; overload; static;
     /// <summary>Wie oben für Text, in den Zeilen eingefügt werden: Hat AText keinen Umbruch, ist ALineBreak der des
     /// Systems (sLineBreak).</summary>

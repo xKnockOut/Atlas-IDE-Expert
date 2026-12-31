@@ -59,7 +59,6 @@ implementation
 
 uses
   Atlas.Text.PathKeys,
-  Atlas.IDE.Search.UnitSearch.Internals.Model,
   System.SysUtils,
   System.JSON,
   System.Generics.Collections;

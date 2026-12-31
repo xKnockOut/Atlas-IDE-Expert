@@ -12,7 +12,8 @@ interface
 
 uses
   System.Generics.Collections,
-  Atlas.Text.AssistantOrigin.Contract;
+  Atlas.Text.AssistantOrigin.Contract,
+  Atlas.Text.TestSeam;
 
 type
   TAtlasAssistantSessions = class
@@ -27,12 +28,15 @@ type
     /// <summary>Nummer von AOrigin ab 0; ein neuer Assistent bekommt die nächste. -1 für unbekannte Herkunft.
     /// </summary>
     function IndexOf(const AOrigin: TAtlasAssistantOrigin): Integer;
-    /// <summary>Wie IndexOf, ohne neue Assistenten aufzunehmen: -1, wenn AOrigin noch keinen Auftrag hatte.
-    /// </summary>
+    /// <summary>Wie IndexOf, ohne neue Assistenten aufzunehmen: -1, wenn AOrigin noch keinen Auftrag hatte (für
+    /// Tests).</summary>
+    [TestSeam]
     function Known(const AOrigin: TAtlasAssistantOrigin): Integer;
-    /// <summary>Anzahl der bekannten Assistenten.</summary>
+    /// <summary>Anzahl der bekannten Assistenten (für Tests).</summary>
+    [TestSeam]
     function Count: Integer;
-    /// <summary>Alle Assistenten in der Reihenfolge ihres Auftretens.</summary>
+    /// <summary>Alle Assistenten in der Reihenfolge ihres Auftretens (für Tests).</summary>
+    [TestSeam]
     function Origins: TArray<TAtlasAssistantOrigin>;
   end;
 

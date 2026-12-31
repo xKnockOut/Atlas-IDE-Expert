@@ -36,8 +36,6 @@ uses
   Atlas.Common.Pascal.ConditionalBranches,
   Atlas.Common.Pascal.RoutineSignatures,
   Atlas.Common.Pascal.TokenCursor,
-  Rules.Internals.ManagedTypes,
-  Rules.Internals.Builtin.Declarations.Shared,
   Rules.Internals.Builtin.Constants.Types,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Findings.Contract,

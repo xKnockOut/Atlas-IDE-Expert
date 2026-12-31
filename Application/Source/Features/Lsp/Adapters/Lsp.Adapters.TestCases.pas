@@ -46,7 +46,7 @@ type
     class function TableToJson(const AUri: string; const ATable: TTestCaseTable): TJSONObject; static;
     /// <summary>Zeilen aus der Anfrage; neue übernehmen Form und Trennzeichen der letzten Zeile.</summary>
     class function RowsFromJson(const ATable: TTestCaseTable; AArray: TJSONArray): TArray<TTestCaseRow>; static;
-    /// <summary>Befehl mit dem Text AText des Dokuments AArguments[0].</summary>
+    /// <summary>Der Befehl; AReadText liefert den Text des Dokuments AArguments[0].</summary>
     class function Execute(const AArguments: TJSONArray; const AReadText: TDocumentReadText): TJSONValue; static;
   end;
 

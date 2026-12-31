@@ -40,7 +40,7 @@ implementation
 uses
   Atlas.Common.Pascal.SyntaxNodes,
   System.SysUtils,
-  Atlas.Common.Semantics.OrdinalConstants;
+  Atlas.Common.Pascal.OrdinalConstants;
 
 { TFlowStatements }
 

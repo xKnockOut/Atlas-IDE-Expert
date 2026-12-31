@@ -6,7 +6,7 @@
 /// Aufruf, darf das die eigentliche Arbeit (Antwort, Entladen, nächste Senke) nicht aufhalten, und melden ließe
 /// sich der Fehler nur über denselben Weg, der gerade gescheitert ist.
 /// Das ist die eine benannte Stelle, an der eine Ausnahme ohne Meldung endet; Aufrufer brauchen dafür kein eigenes
-/// pauschales except mehr. Die Zahl der verlorenen Meldungen bleibt über Lost sichtbar (Diagnose, Tests).
+/// pauschales except. Die Zahl der verlorenen Meldungen steht in Lost.
 /// Failed gibt Fehler von Bausteinen unterhalb der Fehlergrenze (Beobachterlisten) an die Senke, die die
 /// Fehlergrenze beim Start einträgt; ohne Senke zählen sie in Lost.</remarks>
 unit Atlas.Text.Reporting;
@@ -14,7 +14,8 @@ unit Atlas.Text.Reporting;
 interface
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.Text.TestSeam;
 
 type
   /// <summary>Empfänger für Failed: AWhere sagt, wo der Fehler auftrat.</summary>
@@ -29,7 +30,8 @@ type
   public
     /// <summary>Ruft AReport auf; eine Ausnahme daraus endet hier und zählt in Lost.</summary>
     class procedure Quietly(const AReport: TProc); static;
-    /// <summary>Meldungen, die seit dem Start an einer Ausnahme gescheitert sind.</summary>
+    /// <summary>Meldungen, die seit dem Start an einer Ausnahme gescheitert sind (für Tests).</summary>
+    [TestSeam]
     class function Lost: Integer; static;
     /// <summary>Gibt AE an die eingetragene Senke; ohne Senke oder wenn sie scheitert, zählt es in Lost.</summary>
     class procedure Failed(const AWhere: string; AE: Exception); static;

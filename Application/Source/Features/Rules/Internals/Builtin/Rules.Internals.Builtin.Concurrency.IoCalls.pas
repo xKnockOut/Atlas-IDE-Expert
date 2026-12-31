@@ -55,8 +55,6 @@ type
     class function DefaultEntries: TArray<string>; static;
     /// <summary>Einträge als Muster; Einträge ohne Punkt zählen nicht.</summary>
     class function Parse(const AEntries: TArray<string>): TArray<TIoCallPattern>; static;
-    /// <summary>Steht in der Liste ein Eintrag?</summary>
-    function Active: Boolean;
     /// <summary>Art des Aufrufs mit dem Aufrufziel ACallee (MemberAccess); None, wenn er in keinem Eintrag steht
     /// oder der Typ des Empfängers nicht sicher bekannt ist. Dateiaufrufe zählen nur mit AInLoop (siehe InLoopBody).
     /// </summary>
@@ -125,11 +123,6 @@ begin
       Result := Result + [mPattern];
     end;
   end;
-end;
-
-function TBlockingIoCalls.Active: Boolean;
-begin
-  Result := FPatterns <> nil;
 end;
 
 // Typname des Ausdrucks ANode ohne Unit und Typargumente; '' bei unbekanntem Typ.

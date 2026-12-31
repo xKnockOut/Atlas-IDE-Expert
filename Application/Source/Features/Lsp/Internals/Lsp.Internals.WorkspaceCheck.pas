@@ -4,12 +4,12 @@
 /// Rechnet jede Anfrage workspace/diagnostic selbst, mit Budget und Long-Polling, hört sie nie richtig auf: Jede
 /// Index- oder Compileränderung hebt die Generation, und alle Units veralten. Deshalb:
 ///
-/// - Ein eigener Thread mit niedriger Priorität prüft eine Warteschlange von
-///   Dateien. Ein Lauf hat Anfang und Ende: Start (Projekt geöffnet, Index
+/// - Eigene Threads mit niedriger Priorität (Threads, Vorgabe 1) prüfen eine
+///   Warteschlange von Dateien. Ein Lauf hat Anfang und Ende: Start (Projekt geöffnet, Index
 ///   fertig, Einstellungen, Klick auf „neu prüfen“) stellt alle Projektdateien
 ///   ein, Affected nur die betroffenen (gespeicherte Unit und die Units, die
 ///   sie in uses haben; nach einem Build die Dateien mit geänderten
-///   Compilermeldungen). Ist die Schlange leer, ruht der Thread.
+///   Compilermeldungen). Ist die Schlange leer, ruhen sie.
 /// - Run meldet Fortschritt (erledigt/gesamt) und Pausengrund für die
 ///   Statusleiste; workspace/diagnostic liefert nur noch gespeicherte Befunde.
 /// - Vorrang hat der Benutzer: Beim Tippen (TypingQuietMs nach der letzten

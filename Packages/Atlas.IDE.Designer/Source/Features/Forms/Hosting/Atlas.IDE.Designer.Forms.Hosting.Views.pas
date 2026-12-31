@@ -1,7 +1,6 @@
 ﻿/// <summary>Eigene Knöpfe der Designer-Leiste für die größeren Designer-Funktionen.</summary>
 /// <remarks>
-/// Eigene Knöpfe der Designer-Leiste für die größeren Designer-Funktionen
-/// (#605 ff.), an einer Stelle für TAtlasIdeDesignerCommands; jede Funktion
+/// An einer Stelle für TAtlasIdeDesignerCommands (#605 ff.); jede Funktion
 /// hat einen eigenen Knopf und eine eigene Einstellung, damit sie nicht mit
 /// dem Menü „Anordnen“ kollidiert:
 /// - Abstände messen (#605, designer.measureDistances und

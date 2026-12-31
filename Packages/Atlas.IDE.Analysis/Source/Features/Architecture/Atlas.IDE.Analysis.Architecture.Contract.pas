@@ -158,7 +158,6 @@ type
   end;
 
 {$SCOPEDENUMS ON}
-  TAtlasArchColumn = (Name, Subsystem, Direct, Total, Uses_, Role);
   /// <summary>Abschnitte des Vergleichs (#1121) in der Reihenfolge der Anzeige.</summary>
   TAtlasArchChangeKind = (NewCycles, RemovedCycles, NewCrossLinks, RemovedCrossLinks, NewEdges, RemovedEdges, Moves,
     Growth, NewUnits, RemovedUnits);

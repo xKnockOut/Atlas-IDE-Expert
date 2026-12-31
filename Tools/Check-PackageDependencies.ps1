@@ -109,7 +109,7 @@
     architecture-contract-content in atlas.json (eine Liste für Skript und
     Linter). Eine Ausnahme, die keinen Verstoß mehr abdeckt, ist selbst ein
     Verstoß: Sie wird gestrichen, sobald ein Umbau ihren Anlass beseitigt. Die Matrix muss TArchitectureMatrix in
-    Rules.Internals.Builtin.Architecture entsprechen; beide prüfen die
+    Rules.Internals.Builtin.Architecture.Matrix entsprechen; beide prüfen die
     Fallliste Tests/Data/Architecture/role-imports.json (-SelfTest).
 
     Ordner nach Rollen: In der Anwendung und in jedem Fachcode-Package liegt eine Unit unter Source im Ordner
@@ -638,7 +638,7 @@ $PluginLock = @(
 $ModuleHostCalls = @('\.UnregisterModule\s*\(', '\bTAtlasContractHandshake\.Check\s*\(')
 $ModuleHostHomes = @('Atlas.IDE.Base.Core.ModuleHost', 'Atlas.IDE.Base.Core.Modules.Registry', 'Atlas.IDE.Base.Core.Modules.Handshake')
 
-# Rollenmatrix. Muss TArchitectureMatrix in Rules.Internals.Builtin.Architecture
+# Rollenmatrix. Muss TArchitectureMatrix in Rules.Internals.Builtin.Architecture.Matrix
 # entsprechen; beide prüfen Tests/Data/Architecture/role-imports.json. Präfixe und Hosted-Features stehen gleich in
 # "prefixes" und "hostedFeatures" beider Architekturregeln in atlas.json (wird geprüft); Fachcode-Packages und
 # Frameworks liest das Skript von dort.
@@ -1792,6 +1792,8 @@ function Get-AdapterRoleFindings([string] $BaseDir) {
     }
     foreach ($unit in $sources | Where-Object { $_.Role.Role -in @('Adapters', 'Providers') }) {
         if ($fitting.ContainsKey($unit.Name) -and $fitting[$unit.Name] -gt 0) { continue }
+        # Internals und Contract einer Verschachtelung sind Newables bzw. Verträge ihres Trägers, keine Umsetzungen.
+        if ($unit.Role.Roles[-1] -in @('Internals', 'Contract')) { continue }
         $kind = 'einem fremden Contract'
         if ($unit.Role.Role -eq 'Providers') { $kind = 'dem eigenen Contract' }
         $findings += [pscustomobject]@{ Key = "empty $($unit.Name)"

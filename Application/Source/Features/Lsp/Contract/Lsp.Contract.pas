@@ -1,7 +1,7 @@
 ﻿/// <summary>Vertrag des Features Lsp: Konstanten des Language Server Protocol über JSON-RPC 2.0 hinaus und die
 /// Schnittstellen, über die der Host Dienste beisteuert.</summary>
 /// <remarks>
-/// Contract des Framework-Features Lsp: Konstanten des Language Server Protocol,
+/// Contract des Hosted-Features Lsp: Konstanten des Language Server Protocol,
 /// die über JSON-RPC 2.0 hinausgehen.</remarks>
 unit Lsp.Contract;
 
@@ -197,9 +197,9 @@ type
   /// <summary>Code-Aktionen, die nicht aus Prüfregeln kommen (Klasse, Anweisung, uses, Deklarationen, #42); der
   /// Host steuert sie bei. Die Gruppen stehen in der Reihenfolge der Antwort auf textDocument/codeAction.</summary>
   ILspSourceActions = interface
+    ['{60AF43CB-300A-4E2C-9BAE-898C0F82BBB1}']
     /// <summary>Klassen-Aktionen (Getter/Setter/Feld, Interface-Methoden, Überschreiben) und Felder im Destruktor
     /// freigeben, je nach ASite.Refactoring.</summary>
-    ['{60AF43CB-300A-4E2C-9BAE-898C0F82BBB1}']
     function Structure(const ASite: TCodeActionSite): TArray<TCodeAction>;
     /// <summary>Fehlende Methodenrümpfe am Anfang von ASite.Range (#1834) als eine Aktion in AAction; False, wenn
     /// keiner fehlt.</summary>

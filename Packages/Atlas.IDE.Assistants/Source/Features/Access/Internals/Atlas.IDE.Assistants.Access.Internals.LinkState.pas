@@ -18,7 +18,9 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   Atlas.IDE.Assistants.Access.Internals.ContextState,
-  Atlas.IDE.Assistants.Access.Contract.Link;
+  Atlas.IDE.Assistants.Access.Contract.Link,
+  Atlas.IDE.Assistants.Access.Internals.LinkIde,
+  Atlas.Text.TestSeam;
 
 type
   TAtlasLinkSelections = class
@@ -90,7 +92,8 @@ type
     function IdsOf(AOwner: Integer): TArray<Integer>;
     /// <summary>Alle offenen Vorschläge ablehnen; Ergebnis ihre Zahl.</summary>
     function RejectAll: Integer;
-    /// <summary>Anzahl offener Vorschläge.</summary>
+    /// <summary>Anzahl offener Vorschläge (für Tests).</summary>
+    [TestSeam]
     function Count: Integer;
   end;
 

@@ -1,9 +1,8 @@
 ﻿/// <summary>Griffe über dem Designer: durchsichtiges Fenster über dem Elternelement.</summary>
 /// <remarks>
-/// Griffe über dem Designer (#734 Abstandsgriffe, #737 gemeinsame
-/// Größengriffe): durchsichtiges Fenster über dem Elternelement wie die
-/// Tab-Reihenfolge (TAtlasTabOrderOverlay), gehört dem Hauptfenster der IDE
-/// und nimmt nie den Fokus. Durchsichtig über eine Schlüsselfarbe: Klicks
+/// Für Abstandsgriffe (#734) und gemeinsame Größengriffe (#737). Das Fenster
+/// gehört wie das der Tab-Reihenfolge (TAtlasTabOrderOverlay) dem Hauptfenster
+/// der IDE und nimmt nie den Fokus. Durchsichtig über eine Schlüsselfarbe: Klicks
 /// neben die Griffe gehen an den Designer.
 /// - Griffe: Pillen mit Text (Akzentfarbe, abweichende gedämpft) oder kleine
 ///   Quadrate; je Griff ein Mauszeiger.

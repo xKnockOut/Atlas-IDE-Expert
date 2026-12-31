@@ -32,8 +32,8 @@ type
     class function PathMatches(const AFullName, APath: string): Boolean; static;
     /// <summary>Textwert der Deklaration; False, wenn die Konstante keinen hat.</summary>
     class function TextValue(const ASignature: string; out AValue: string): Boolean; static;
-    /// <summary>Nicht veraltete Konstanten des Index, deren voller Name zu APath passt (APath darf mit Unit- oder
-    /// Typpräfix kommen; gesucht wird nach dem letzten Teil).</summary>
+    /// <summary>Konstanten des Index aus geltenden Zweigen, deren voller Name zu APath passt (APath darf mit Unit-
+    /// oder Typpräfix kommen; gesucht wird nach dem letzten Teil).</summary>
     function Candidates(const APath: string): TArray<TSymbolLocation>;
     /// <summary>Fehlertext für mehrdeutige Pfade: APath mit den ersten Kandidaten aus ACandidates (höchstens cMaxListed
     /// Namen).</summary>

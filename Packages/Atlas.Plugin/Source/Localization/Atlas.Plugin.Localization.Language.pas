@@ -1,10 +1,10 @@
 ﻿/// <summary>Sprache der Plugin-Texte für alle Schichten und Verzeichnis der Texttabellen (#446, #1458).</summary>
 /// <remarks>
 /// Die IDE-Schicht setzt sie beim Laden nach der Sprache der IDE (TAtlasStrings.Language ist nur ein anderer Zugang
-/// dazu). Core darf Atlas.Plugin.Localization.Strings nicht verwenden (Architektur, #406); seine Units halten ihre
-/// Benutzertexte deshalb neben dem Code in eigenen Tabellen
+/// dazu). Gemeinsame Texte stehen in Atlas.Plugin.Localization.Strings; Texte nur einer Unit stehen neben dem Code in
+/// einer eigenen Tabelle
 ///   cTexts: array[TXyzText] of TAtlasUiText = ((De: '…'; En: '…'), …);
-/// und lesen sie mit cTexts[Id].Text bzw. .Fmt([…]). Jede Tabelle meldet sich im initialization-Teil an
+/// und werden gelesen mit cTexts[Id].Text bzw. .Fmt([…]). Jede Tabelle meldet sich im initialization-Teil an
 /// (TAtlasTextLanguage.AddTable); der Test prüft alle: kein leerer Text, gleiche Platzhalter in beiden Sprachen.
 /// Bezeichner, Signaturen, XMLDoc-Inhalte und Protokollzeilen werden nie übersetzt.</remarks>
 unit Atlas.Plugin.Localization.Language;

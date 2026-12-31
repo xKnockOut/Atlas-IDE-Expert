@@ -59,7 +59,7 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Findings.Contract.Memo,
-  Atlas.Common.Findings.Memo,
+  Atlas.Common.Findings.Providers.Memo,
   Atlas.Common.Checks.Contract,
   Atlas.Common.Checks.Memory,
   Atlas.Common.Projects.Contract.Group,

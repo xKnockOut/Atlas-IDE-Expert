@@ -394,7 +394,7 @@ begin
   end
   else if (AScope = TAtlasHideScope.Here) and (mAnchor = '') then
   begin
-    // Ohne Anker gäbe es keine einzelne Stelle: dann gilt der Eintrag nur mit Zeilennummer nicht.
+    // Ohne Anker ließe sich die Stelle nicht wiederfinden.
     ARefusal := TAtlasHideRefusal.ScopeNotOffered;
   end
   else

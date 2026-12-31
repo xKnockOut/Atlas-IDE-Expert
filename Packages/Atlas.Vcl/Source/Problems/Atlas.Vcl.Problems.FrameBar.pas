@@ -20,7 +20,7 @@ uses
   Vcl.Menus,
   Atlas.Plugin.Problems.Findings,
   Atlas.Vcl.Controls.BarCustomizer,
-  Atlas.Vcl.Problems.NewCodeBar,
+  Atlas.Vcl.Problems.Internals.NewCodeBar,
   Atlas.Vcl.Problems.FrameList;
 
 type

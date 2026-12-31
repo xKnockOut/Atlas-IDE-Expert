@@ -29,6 +29,7 @@ uses
   System.Win.Registry,
   Winapi.Windows,
   Atlas.Plugin.Projects.Contract,
+  Atlas.Plugin.Projects.OptionValues,
   Atlas.Plugin.Projects.PathRoots,
   Atlas.ToolsApi.Environment.Registry,
   Atlas.ToolsApi.Projects.Context;
@@ -57,7 +58,7 @@ begin
     begin
       if mRegistry.ValueExists(mName) then
       begin
-        Result := Result + TAtlasProjectContext.List(mRegistry.ReadString(mName));
+        Result := Result + TAtlasProjectOptionValues.List(mRegistry.ReadString(mName));
       end;
     end;
   finally
@@ -104,7 +105,7 @@ var
 begin
   mBaseKey := TAtlasIdeRegistry.BaseKey;
   mContext := Default(TAtlasProjectContext);
-  mContext.BdsVersion := TAtlasProjectContext.VersionOfRegistryKey(mBaseKey);
+  mContext.BdsVersion := TAtlasProjectOptionValues.VersionOfRegistryKey(mBaseKey);
   Result := TAtlasPathRoots.FromLibrary(LibraryEntries(mBaseKey), TAtlasIdeProjectContext.Macros(mContext).Variable());
 end;
 

@@ -15,7 +15,7 @@ RTL- und VCL-Quellen werden nur lokal aus der Delphi-Installation gelesen und ni
 
 ### CVSS v4.0 Calculator (FIRST)
 
-- Zweck: Wert einer Sicherheitslücke aus ihrem CVSS-4.0-Vektor; `Atlas.Common.Sbom.Cvss4` übernimmt Tabellen und
+- Zweck: Wert einer Sicherheitslücke aus ihrem CVSS-4.0-Vektor; `Atlas.Common.Sbom.Internals.Cvss4` übernimmt Tabellen und
   Rechenweg der Referenz
 - Quelle: https://github.com/FIRSTdotorg/cvss-v4-calculator
 - Lizenz: BSD-2-Clause

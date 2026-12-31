@@ -124,7 +124,6 @@ uses
   Vcl.Graphics,
   Atlas.Vcl.Forms.Dialog,
   Atlas.Vcl.Controls.ListBox,
-  Atlas.IDE.Rules.Shell.BaselineTexts,
   Atlas.IDE.Rules.Shell.Texts,
   Atlas.Vcl.Theme.Scaling;
 
@@ -253,7 +252,7 @@ begin
   FBaselineInfo.Parent := mRow;
   TAtlasControlScaling.Place(FBaselineInfo, 0, cInfoTop, cInfoWidth, cInfoHeight);
   FBaselineInfo.ShowAccelChar := False;
-  FBaselineInfo.Caption := TAtlasRulesBaselineStrings.Text(TAtlasRulesBaselineTextId.ServerPageBaselineNone);
+  FBaselineInfo.Caption := TAtlasRulesShellStrings.Text(TAtlasRulesShellTextId.ServerPageBaselineNone);
   if Assigned(FHooks.BaselineInfo) then
   begin
     FBaselineInfo.Caption := FHooks.BaselineInfo();

@@ -7,7 +7,7 @@
 /// Summe bzw. „zählt nicht“ (Kanten zum Fundament), darunter die Knapp-Zeile
 /// in Warnfarbe, wie im Steckbrief des HTML-Berichts. Dieselbe Zeichnung
 /// dient dem Hinweis auf der Karte (TAtlasArchitectureMap) und dem Steckbrief
-/// unter der Karte. Texte aus TAtlasStrings, Daten aus
+/// unter der Karte. Texte aus TAtlasArchitectureStrings, Daten aus
 /// TAtlasArchitectureModel (ohne architecture.explainAssignment leer, dann
 /// zeichnet nichts). Dazu die Markierung „knapp“ für den Reiter „Teilsysteme“
 /// und die Erklärung hinter dessen Fragezeichen.</remarks>

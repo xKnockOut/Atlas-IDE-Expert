@@ -9,7 +9,7 @@
 /// - Stem ist eine leichte Stammbildung für beide Sprachen zugleich: häufige Endungen weg
 ///   (-ungen, -ung, -heit, -keit, -lich, -isch, -ing, -ed, -et, -ies → -y, -en, -er, -es, -e, -s), bis zu dreimal
 ///   nacheinander, der Stamm bleibt mindestens drei Zeichen lang. Kein Snowball: genug, damit Plural und Verbformen
-///   zusammenfallen (prüfen/prüft/prüfung, load/loads/loading).
+///   zusammenfallen (prüfen/prüfung, load/loads/loading).
 /// - Terms = Words ohne Füllwörter (der, die, wo, wird, the, is, of …), dann Stem.
 ///
 /// Die Füllwörter bestimmen den Suchindex des Servers: Eine Änderung hier ändert dessen Einträge. Wörter, die nur für

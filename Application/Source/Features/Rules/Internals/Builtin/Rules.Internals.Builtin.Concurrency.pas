@@ -31,6 +31,10 @@
 ///                                       einer lokalen Variablen, die weder gestartet noch weitergegeben wird (#961).
 ///   task-exception-unobserved           TTask.Run(…) bzw. TTask.Create(…).Start, das nie abgefragt wird und
 ///                                       dessen anonymer Rumpf kein try … except hat (#962).
+///   thread-execute-without-except       Execute eines Threads lässt eine Ausnahme durch; der Thread endet still
+///                                       (Unit ThreadExecute).
+///   sleep-polling-loop                  Schleife, die nur mit Sleep auf einen Zustand außerhalb der Routine
+///                                       wartet (Unit Polling).
 ///   queue-without-remove                Thread-Klasse reiht mit Queue am eigenen Thread ein, entfernt die
 ///                                       Einträge aber nie mit RemoveQueuedEvents (#2753; Unit QueueRemove).
 ///   field-lock-inconsistent             Feld an mindestens zwei Stellen unter derselben Sperre geschrieben, an
@@ -39,9 +43,10 @@
 /// Ein Thread mit Free ohne Terminate und WaitFor wird nicht gemeldet:
 /// TThread.Destroy ruft beides selbst auf.
 ///
-/// Typen kennt die Regel nicht. Thread-Klassen sind Klassen dieser Unit, die
-/// (auch über Zwischenklassen der Unit) von TThread erben; Sperren erkennt sie
-/// an den Methodenpaaren, erweiterbar über die Option
+/// Thread-Klassen sind Klassen dieser Unit, die (auch über Zwischenklassen der
+/// Unit) von TThread erben. Sperren erkennt lock-without-finally an den
+/// Methodenpaaren (den Typ des Empfängers nutzt sie nur, um Methoden gleichen
+/// Namens auszuschließen, die keine Sperre sind), erweiterbar über die Option
 ///   "rules": { "lock-without-finally": { "lockPairs": [["Lock", "Unlock"]] } }
 /// </remarks>
 unit Rules.Internals.Builtin.Concurrency;
@@ -50,7 +55,6 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Common.Pascal.SyntaxTree,
   Rules.Contract,
   Rules.Internals.Registry;
 
@@ -100,25 +104,20 @@ type
     class function Pairs(const AOptions: string): TArray<TStatePair>; static;
   end;
 
-/// <summary>Klassen der Unit, die direkt oder über Klassen der Unit von TThread erben.</summary>
-function ThreadClasses(ARoot: TSyntaxNode): TArray<string>;
-
 /// <summary>Trägt die 17 Regeln dieses Bereichs in ARegistry ein.</summary>
 procedure RegisterConcurrencyRules(const ARegistry: TRuleRegistry);
 
 implementation
 
 uses
+  Atlas.Common.Pascal.SyntaxTree,
   System.JSON,
   System.StrUtils,
   Atlas.Text.Lines,
   System.Generics.Collections,
   Atlas.Common.Documents.Contract,
-  Rules.Internals.Builtin.Inheritance,
   Rules.Internals.Builtin.Migration.Shared,
-  Rules.Internals.Builtin.RtlTypePatterns,
   Rules.Internals.Builtin.Concurrency.Syntax,
-  Rules.Internals.Builtin.Concurrency.Threads,
   Rules.Internals.Builtin.Concurrency.Threads.ThreadUseAfterFreeOnTerminate,
   Rules.Internals.Builtin.Concurrency.Threads.ThreadResumeSuspend,
   Rules.Internals.Builtin.Concurrency.Threads.ThreadLoopWithoutTerminated,
@@ -361,11 +360,6 @@ begin
   end;
 end;
 
-function ShortName(const AName: string): string;
-begin
-  Result := Copy(AName, LastDelimiter('.', AName) + 1, MaxInt);
-end;
-
 /// <summary>Schlüssel einer Sperre: Empfänger; bei TMonitor.Enter(X) und EnterCriticalSection(X) auch das
 /// Argument.</summary>
 function LockKey(const AText: string; const ACall: TMethodCall): string;
@@ -381,7 +375,7 @@ begin
   // Nur bei TMonitor.Enter(X) und EnterCriticalSection(X) gehört das Argument zur Sperre; sonst ist es ein
   // Parameter der Freigabe (Guard.Leave(Clear, Keys), #1109).
   if (ACall.Call <> nil) and (ACall.Call.ChildCount > 1) and
-    ((ACall.Receiver = nil) or SameText(ShortName(Result), 'TMonitor')) then
+    ((ACall.Receiver = nil) or SameText(MethodPart(Result), 'TMonitor')) then
   begin
     Result := Result + '(' + NodeText(AText, ACall.Call[1]) + ')';
   end;
@@ -602,7 +596,7 @@ begin
     begin
       if (ANode.Kind = TSyntaxKind.RoutineDecl) and (ANode.Name <> '') then
       begin
-        mNames := mNames + [ShortName(ANode.Name)];
+        mNames := mNames + [MethodPart(ANode.Name)];
       end;
       Result := TSyntaxSearchStep.Descend;
     end);
@@ -616,7 +610,7 @@ begin
   begin
     if ANode.Kind = TSyntaxKind.RoutineDecl then
     begin
-      Exit(ShortName(ANode.Name));
+      Exit(MethodPart(ANode.Name));
     end;
     ANode := ANode.Parent;
   end;
@@ -1164,7 +1158,6 @@ begin
     mLineBreak + mIndent + 'finally' + mCloses + mLineBreak + mIndent + 'end')])];
 end;
 
-// Meldung für Paare, deren Bereiche sich überlappen; am ersten Schließen, die übrigen Paare nennt sie mit.
 // Schließen-Namen der Paare in AGroup außer dem an AInner, mit Komma getrennt.
 function TPairWithoutFinallyScan.OtherCloses(const AGroup: TArray<TOpening>; AInner: Integer): string;
 var
@@ -1184,6 +1177,7 @@ begin
   end;
 end;
 
+// Meldung für Paare, deren Bereiche sich überlappen; am ersten Schließen, die übrigen Paare nennt sie mit.
 procedure TPairWithoutFinallyScan.ReportGroup(AList: TSyntaxNode; const AGroup: TArray<TOpening>;
   const ACloses: TArray<Integer>);
 var
@@ -1363,11 +1357,6 @@ var
 begin
   mScan := TPairWithoutFinallyScan.Create(AContext, AReport);
   mScan.Run;
-end;
-
-function ThreadClasses(ARoot: TSyntaxNode): TArray<string>;
-begin
-  Result := Rules.Internals.Builtin.Concurrency.Syntax.ThreadClasses(ARoot);
 end;
 
 procedure RegisterConcurrencyRules(const ARegistry: TRuleRegistry);

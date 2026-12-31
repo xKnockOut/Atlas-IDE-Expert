@@ -3,7 +3,7 @@
 /// <remarks>
 /// Ablage der Plugin-Einstellungen (#227): Lese- und Schreibschnittstelle, der gemeinsame Weg von Laden und
 /// Speichern (TAtlasSettingsExchange) und Hilfen, die mehrere Bereiche brauchen. Die Ablage selbst kommt als
-/// TAtlasSettingsIo (Methodenreferenzen); Base baut sie aus IAtlasSettingsStore (#2929).
+/// TAtlasSettingsIo (Methodenreferenzen); Atlas.Plugin.Settings.StoreIo baut sie aus IAtlasSettingsStore (#2929).
 /// </remarks>
 unit Atlas.Plugin.Settings.Exchange;
 
@@ -19,15 +19,16 @@ const
   cAtlasRegionFoldModes: array[0..3] of string = ('keep', 'collapse', 'expand', 'off');
   /// <summary>Höchstlänge der Texte unter issues.* (#765).</summary>
   cMaxIssuesText = 200;
-  /// <summary>Werte von tasks.beforeBuild (#900) wie TAtlasTasks.cBeforeBuildNames, in der Reihenfolge der Auswahl
-  /// im Optionsdialog; die Einstellungen kennen die Projektaufgaben nicht (sonst Feature-Zyklus, und Base
-  /// nicht das Modul Build, #1455), der Test hält beide gleich.</summary>
+  /// <summary>Werte von taskRunner.beforeBuild (#900) wie TAtlasTasks.cBeforeBuildNames (Modul Build), in der
+  /// Reihenfolge der Auswahl im Optionsdialog; Atlas.Plugin kennt das Modul Build nicht (#1455), der Test hält beide
+  /// gleich.</summary>
   cTasksBeforeBuildNames: array[0..2] of string = ('off', 'warn', 'block');
-  /// <summary>Werte von build.stopRunningProgram (#551) wie TAtlasRunningProgram.cModeNames, in der Reihenfolge der
-  /// Auswahl im Optionsdialog; Base kennt das Modul Build nicht (#1455), der Test hält beide gleich.</summary>
+  /// <summary>Werte von build.stopRunningProgram (#551) wie TAtlasRunningProgram.cModeNames (Modul Build), in der
+  /// Reihenfolge der Auswahl im Optionsdialog; Atlas.Plugin kennt das Modul Build nicht (#1455), der Test hält beide
+  /// gleich.</summary>
   cStopRunningProgramNames: array[0..2] of string = ('ask', 'always', 'never');
   /// <summary>Werte von dialogs.versionInfo.autoIncrement (#790) wie TAtlasVersionAutoMode (Modul Build), in der
-  /// Reihenfolge der Auswahl im Optionsdialog; Base kennt das Modul Build nicht (#1455), der Test hält beide
+  /// Reihenfolge der Auswahl im Optionsdialog; Atlas.Plugin kennt das Modul Build nicht (#1455), der Test hält beide
   /// gleich.</summary>
   cVersionAutoIncrementNames: array[0..2] of string = ('off', 'release', 'always');
   /// <summary>Werte von build.tabMarkers (#563) wie TAtlasTabMarks.cModeNames, in der Reihenfolge der Auswahl im
@@ -83,7 +84,7 @@ type
     property Writing: Boolean read FWriting;
   end;
 
-/// <summary>Ohne Zeilenumbrüche und Steuerzeichen, höchstens MaxIssuesText Zeichen; ATrim kürzt Leerraum am Rand.
+/// <summary>Ohne Zeilenumbrüche und Steuerzeichen, höchstens cMaxIssuesText Zeichen; ATrim kürzt Leerraum am Rand.
 /// </summary>
 function NormalizedIssuesText(const AText: string; ATrim: Boolean): string;
 /// <summary>AText mit Leerzeichen statt Steuerzeichen (unter #32, auch Zeilenumbrüche).</summary>

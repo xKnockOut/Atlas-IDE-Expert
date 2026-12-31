@@ -41,7 +41,7 @@ type
   public
     /// <summary>Meldet den Befehl an; er läuft in der Reihenfolge der Nachrichten.</summary>
     procedure RegisterCommands(const ARegistrar: IServerCommandRegistrar);
-    /// <summary>Befehl über die Dienste AServices (Dateien lesen, Index); der Record wird kopiert.</summary>
+    /// <summary>Befehl über die Dienste AServices (Dateien lesen, Korrekturen); der Record wird kopiert.</summary>
     constructor Create(const AServices: TLspCompilerExplainServices);
     /// <summary>Befehl atlas.server.explainCompilerMessage; der Aufrufer übernimmt das Ergebnis. EJsonRpcError
     /// (InvalidParams) ohne Meldung.</summary>

@@ -84,6 +84,7 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Assistants\Source\Features\Access\Internals\Atlas.IDE.Assistants.Access.Internals.InboxPace.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Assistants\Source\Features\Access\Internals\Atlas.IDE.Assistants.Access.Internals.Link.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Assistants\Source\Features\Access\Internals\Atlas.IDE.Assistants.Access.Internals.LinkFrames.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Assistants\Source\Features\Access\Internals\Atlas.IDE.Assistants.Access.Internals.LinkIde.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Assistants\Source\Features\Access\Internals\Atlas.IDE.Assistants.Access.Internals.LinkLock.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Assistants\Source\Features\Access\Internals\Atlas.IDE.Assistants.Access.Internals.LinkProtocol.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Assistants\Source\Features\Access\Internals\Atlas.IDE.Assistants.Access.Internals.LinkServer.pas"/>
@@ -585,7 +586,6 @@
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\DebugControl\Atlas.Plugin.DebugControl.Contract.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.BackgroundJobs.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.BugReport.pas"/>
-        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.CodeOwner.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.Contract.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.Contract.Faults.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.Contract.LateCalls.pas"/>
@@ -595,6 +595,7 @@
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.GridLayout.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.Guard.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.GuiHandles.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Diagnostics\Internals\Atlas.Plugin.Diagnostics.Internals.CodeOwner.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.LateCalls.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.LogRedaction.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.MainThread.pas"/>
@@ -644,6 +645,7 @@
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Files\Atlas.Plugin.Files.TextFile.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Files\Atlas.Plugin.Files.WatchedChanges.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Generate\Atlas.Plugin.Generate.Contract.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Generate\Atlas.Plugin.Generate.Lists.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Hover\Atlas.Plugin.Hover.Contract.DebugValue.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\IssueDrafts\Atlas.Plugin.IssueDrafts.Contract.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\KnownErrors\Atlas.Plugin.KnownErrors.Contract.pas"/>
@@ -658,9 +660,9 @@
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Lsp\Contract\Atlas.Plugin.Lsp.Contract.WorkspaceEdits.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.Crashes.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.DataFlow.pas"/>
-        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.Framing.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.IdeMembers.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.IdeTypes.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Lsp\Internals\Atlas.Plugin.Lsp.Internals.Framing.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.ProblemJson.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.Progress.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.ServerEdits.pas"/>
@@ -684,7 +686,6 @@
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Notifications\Atlas.Plugin.Notifications.Kept.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Notifications\Atlas.Plugin.Notifications.Listeners.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Notifications\Atlas.Plugin.Notifications.MessageSink.pas"/>
-        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Notifications\Atlas.Plugin.Notifications.OrderedItems.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Notifications\Atlas.Plugin.Notifications.RenameReport.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Notifications\Atlas.Plugin.Notifications.Sources.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Notifications\Atlas.Plugin.Notifications.Strings.pas"/>
@@ -700,13 +701,15 @@
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.Contract.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Projects\Contract\Atlas.Plugin.Projects.Contract.Summary.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Projects\Contract\Atlas.Plugin.Projects.Contract.VersionControl.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Projects\Internals\Atlas.Plugin.Projects.Internals.PathCheckScan.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.Macros.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.OptionValues.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.PathCheck.pas"/>
-        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.PathCheck.Scan.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.Summary.Json.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Projects\Atlas.Plugin.Projects.Version.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Registration\Atlas.Plugin.Registration.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Registration\Atlas.Plugin.Registration.Contract.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Registration\Atlas.Plugin.Registration.OrderedItems.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Access.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Catalog.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Choices.pas"/>
@@ -717,10 +720,10 @@
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Contract\Atlas.Plugin.Settings.Contract.VisualizerKinds.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Exchange.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.HiddenPlaces.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Internals\Atlas.Plugin.Settings.Internals.KeyCodes.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.IssueNotify.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.ItemList.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.JsonText.pas"/>
-        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.KeyCodes.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Memory.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.ModuleSettings.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.ModuleValues.pas"/>
@@ -742,7 +745,7 @@
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Values.Completion.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Values.Debug.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Values.Editor.pas"/>
-        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Values.Editor.StickyScroll.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Values.Editor.Breadcrumbs.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Values.Editor.UnitSearch.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Values.General.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Values.Highlighting.pas"/>
@@ -808,11 +811,11 @@
         <DCCReference Include="..\Packages\Atlas.ToolsApi\Source\Windows\Contract\Atlas.ToolsApi.Windows.Contract.DockSession.pas"/>
         <DCCReference Include="..\Packages\Atlas.ToolsApi\Source\Windows\Atlas.ToolsApi.Windows.DockFlow.pas"/>
         <DCCReference Include="Plugin\Atlas.ToolsApi.Windows.DockFlow.Tests.pas"/>
-        <DCCReference Include="..\Packages\Atlas.ToolsApi\Source\Windows\Atlas.ToolsApi.Windows.DockPlan.pas"/>
         <DCCReference Include="..\Packages\Atlas.ToolsApi\Source\Windows\Atlas.ToolsApi.Windows.DockWindow.pas"/>
         <DCCReference Include="Plugin\Atlas.ToolsApi.Windows.DockWindow.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.ToolsApi\Source\Windows\Atlas.ToolsApi.Windows.FrameDock.pas"/>
         <DCCReference Include="Plugin\Atlas.ToolsApi.Windows.FrameDock.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.ToolsApi\Source\Windows\Internals\Atlas.ToolsApi.Windows.Internals.DockPlan.pas"/>
         <DCCReference Include="..\Packages\Atlas.ToolsApi\Source\Windows\Atlas.ToolsApi.Windows.Messages.pas"/>
         <DCCReference Include="Plugin\Atlas.ToolsApi.Windows.Messages.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.ToolsApi\Source\Windows\Atlas.ToolsApi.Windows.SideDock.pas"/>
@@ -827,29 +830,29 @@
         <DCCReference Include="..\Packages\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.WndProcHook.pas"/>
         <DCCReference Include="..\Packages\Atlas.Vcl\Source\Controls\Atlas.Vcl.Controls.WrapLabel.pas"/>
         <DCCReference Include="..\Packages\Atlas.Vcl\Source\Diagnostics\Atlas.Vcl.Diagnostics.ExportDialog.pas"/>
-        <DCCReference Include="..\Packages\Atlas.Vcl\Source\Diagnostics\Atlas.Vcl.Diagnostics.Grid.pas"/>
         <DCCReference Include="..\Packages\Atlas.Vcl\Source\Diagnostics\Atlas.Vcl.Diagnostics.GuiHandles.pas"/>
         <DCCReference Include="Plugin\Atlas.Vcl.Diagnostics.GuiHandles.Tests.pas"/>
-        <DCCReference Include="..\Packages\Atlas.Vcl\Source\Diagnostics\Atlas.Vcl.Diagnostics.KeyGrid.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Vcl\Source\Diagnostics\Internals\Atlas.Vcl.Diagnostics.Internals.Grid.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Vcl\Source\Diagnostics\Internals\Atlas.Vcl.Diagnostics.Internals.KeyGrid.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Vcl\Source\Diagnostics\Internals\Atlas.Vcl.Diagnostics.Internals.ModulePage.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Vcl\Source\Diagnostics\Internals\Atlas.Vcl.Diagnostics.Internals.PluginRows.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Vcl\Source\Diagnostics\Internals\Atlas.Vcl.Diagnostics.Internals.StabilityBars.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Vcl\Source\Diagnostics\Internals\Atlas.Vcl.Diagnostics.Internals.StabilityFilter.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Vcl\Source\Diagnostics\Internals\Atlas.Vcl.Diagnostics.Internals.StabilityPanes.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Vcl\Source\Diagnostics\Internals\Atlas.Vcl.Diagnostics.Internals.StabilityRows.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Vcl\Source\Diagnostics\Internals\Atlas.Vcl.Diagnostics.Internals.TimingFrame.pas">
+            <Form>AtlasTimingFrame</Form>
+            <FormType>dfm</FormType>
+            <DesignClass>TFrame</DesignClass>
+        </DCCReference>
         <DCCReference Include="..\Packages\Atlas.Vcl\Source\Diagnostics\Atlas.Vcl.Diagnostics.MainThreadPage.pas"/>
-        <DCCReference Include="..\Packages\Atlas.Vcl\Source\Diagnostics\Atlas.Vcl.Diagnostics.ModulePage.pas"/>
         <DCCReference Include="..\Packages\Atlas.Vcl\Source\Diagnostics\Atlas.Vcl.Diagnostics.PluginFrame.pas">
             <Form>AtlasDiagnosticsFrame</Form>
             <FormType>dfm</FormType>
             <DesignClass>TFrame</DesignClass>
         </DCCReference>
         <DCCReference Include="..\Packages\Atlas.Vcl\Source\Diagnostics\Atlas.Vcl.Diagnostics.PluginParts.pas"/>
-        <DCCReference Include="..\Packages\Atlas.Vcl\Source\Diagnostics\Atlas.Vcl.Diagnostics.PluginRows.pas"/>
-        <DCCReference Include="..\Packages\Atlas.Vcl\Source\Diagnostics\Atlas.Vcl.Diagnostics.StabilityBars.pas"/>
-        <DCCReference Include="..\Packages\Atlas.Vcl\Source\Diagnostics\Atlas.Vcl.Diagnostics.StabilityFilter.pas"/>
         <DCCReference Include="..\Packages\Atlas.Vcl\Source\Diagnostics\Atlas.Vcl.Diagnostics.StabilityPage.pas"/>
-        <DCCReference Include="..\Packages\Atlas.Vcl\Source\Diagnostics\Atlas.Vcl.Diagnostics.StabilityPanes.pas"/>
-        <DCCReference Include="..\Packages\Atlas.Vcl\Source\Diagnostics\Atlas.Vcl.Diagnostics.StabilityRows.pas"/>
-        <DCCReference Include="..\Packages\Atlas.Vcl\Source\Diagnostics\Atlas.Vcl.Diagnostics.TimingFrame.pas">
-            <Form>AtlasTimingFrame</Form>
-            <FormType>dfm</FormType>
-            <DesignClass>TFrame</DesignClass>
-        </DCCReference>
         <DCCReference Include="..\Packages\Atlas.Vcl\Source\Forms\Atlas.Vcl.Forms.Dialog.pas"/>
         <DCCReference Include="..\Packages\Atlas.Vcl\Source\Forms\Atlas.Vcl.Forms.DiffView.pas"/>
         <DCCReference Include="..\Packages\Atlas.Vcl\Source\Forms\Atlas.Vcl.Forms.Strings.pas"/>

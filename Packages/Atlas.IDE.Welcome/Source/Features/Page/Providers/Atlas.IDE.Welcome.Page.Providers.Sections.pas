@@ -14,7 +14,7 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.Notifications.Listeners,
-  Atlas.Plugin.Notifications.OrderedItems,
+  Atlas.Plugin.Registration.OrderedItems,
   Atlas.IDE.Welcome.Page.Contract,
   Atlas.IDE.Welcome.Page.Contract.Sections;
 

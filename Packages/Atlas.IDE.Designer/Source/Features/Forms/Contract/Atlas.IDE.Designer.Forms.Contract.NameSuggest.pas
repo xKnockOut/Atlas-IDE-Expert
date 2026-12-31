@@ -1,10 +1,7 @@
 ﻿/// <summary>Vertrag zu Atlas.IDE.Designer.Forms.Internals.NameSuggest: Datentypen und die Schnittstelle der Logik, über
-/// die das Hosting rechnet.</summary>
-/// <remarks>
-/// Vertrag zu Atlas.IDE.Designer.Forms.Internals.NameSuggest (#3093): Datentypen und die Schnittstelle der Logik, über
-/// die das Hosting des Features rechnet. Die Logik selbst steht in Internals; die Shell reicht sie über die Zugänge
-/// TAtlasLayoutLogic, TAtlasToolLogic, TAtlasModelLogic und TAtlasStateLogic (Atlas.IDE.Designer.Forms.Hosting.*Logic)
-/// an das Hosting.</remarks>
+/// die das Hosting rechnet (#3093).</summary>
+/// <remarks>Die Shell reicht die Logik über TAtlasModelLogic (Atlas.IDE.Designer.Forms.Hosting.ModelLogic) an das
+/// Hosting.</remarks>
 unit Atlas.IDE.Designer.Forms.Contract.NameSuggest;
 
 interface
@@ -55,6 +52,12 @@ type
     Prefixes: string;
   end;
 
+  /// <summary>Umbenennung von OldName in NewName.</summary>
+  TAtlasNamePair = record
+    OldName: string;
+    NewName: string;
+  end;
+
   /// <summary>Stelle eines Bezeichners im Text, 0-basiert.</summary>
   TAtlasNamePlace = record
     Line: Integer;
@@ -63,11 +66,17 @@ type
 
   /// <summary>Logik von TAtlasNameSuggest für das Hosting.</summary>
   IAtlasNameSuggest = interface
-    /// <summary>Button1 bei TButton, Edit3 bei TEdit.</summary>
     ['{8E93084C-BFE9-49A3-8252-F34EC700C8D5}']
+    /// <summary>Button1 bei TButton, Edit3 bei TEdit.</summary>
     function IsDefaultName(const AName, AClassName: string): Boolean;
     /// <summary>Quellen aus „caption, label, handler, dataField“; Unbekanntes entfällt.</summary>
     function ParseSources(const AText: string): TArray<TAtlasNameSource>;
+    /// <summary>Umgang mit Umlauten aus der Einstellung: „remove“ entfernt sie, alles andere ersetzt sie.</summary>
+    function ParseUmlauts(const AText: string): TAtlasUmlautRule;
+    /// <summary>Lässt sich AOldName in ANewName umbenennen (gültiger Bezeichner und nicht derselbe Name)?</summary>
+    function CanRename(const AOldName, ANewName: string): Boolean;
+    /// <summary>Paare, die APairs zurücknehmen.</summary>
+    function Reversed(const APairs: TArray<TAtlasNamePair>): TArray<TAtlasNamePair>;
     /// <summary>Beschriftung des Labels für die Komponente AName mit ABounds im Parent AParent; leer ohne.</summary>
     function LabelFor(const AName, AParent: string; const ABounds: TRect;
       const ALabels: TArray<TAtlasNameLabel>): string;
