@@ -394,6 +394,9 @@
         <DCCReference Include="Source\Features\Overview\Hosting\Atlas.IDE.Editor.Overview.Hosting.Settings.pas"/>
         <DCCReference Include="Source\Features\Overview\Hosting\Atlas.IDE.Editor.Overview.Hosting.Texts.pas"/>
         <DCCReference Include="Source\Features\Overview\Atlas.IDE.Editor.Overview.Contract.pas"/>
+        <DCCReference Include="Source\Features\Overview\Contract\Atlas.IDE.Editor.Overview.Contract.MinimapPlan.pas"/>
+        <DCCReference Include="Source\Features\Overview\Internals\Atlas.IDE.Editor.Overview.Internals.MinimapPlan.pas"/>
+        <DCCReference Include="Source\Features\Overview\Atlas.IDE.Editor.Overview.Providers.MinimapPlan.pas"/>
         <DCCReference Include="Source\Features\Overview\Atlas.IDE.Editor.Overview.Composition.pas"/>
         <DCCReference Include="Source\Features\Overview\Hosting\Atlas.IDE.Editor.Overview.Hosting.Ruler.pas"/>
         <DCCReference Include="Source\Features\Structure\Hosting\Atlas.IDE.Editor.Structure.Hosting.Pairs.pas"/>

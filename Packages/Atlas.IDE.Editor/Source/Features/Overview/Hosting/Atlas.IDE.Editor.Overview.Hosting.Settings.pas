@@ -17,7 +17,7 @@ type
     Minimap: Boolean;
     /// <summary>Darstellung: blocks oder characters (#873, editor.minimap.render).</summary>
     MinimapRender: string;
-    /// <summary>Breite in Pixeln bei 96 DPI, MinMinimapWidth bis MaxMinimapWidth (#873).</summary>
+    /// <summary>Breite in Pixeln bei 96 DPI, cMinMinimapWidth bis cMaxMinimapWidth (#873).</summary>
     MinimapWidth: Integer;
     /// <summary>Maßstab 1 bis 3, Pixel je Zeile = 2 × Maßstab (#873).</summary>
     MinimapScale: Integer;

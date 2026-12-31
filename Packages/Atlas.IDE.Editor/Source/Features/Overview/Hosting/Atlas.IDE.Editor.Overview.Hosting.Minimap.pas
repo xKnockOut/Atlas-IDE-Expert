@@ -9,12 +9,12 @@
 /// - Ein Zeitgeber (100 ms) führt die Ansicht vorn nach: sichtbarer Bereich
 ///   und Cursor sofort; den Text aus TAtlasEditorSnapshots (liest den Puffer
 ///   nur nach Änderungen) erst nach einer Tipp-Pause, zerlegt in Balken im
-///   Hintergrund (TAtlasMinimap.Runs), das Ergebnis über TAtlasMainThread.
+///   Hintergrund (IAtlasMinimapPlan.Runs), das Ergebnis über TAtlasMainThread.
 ///   Der Streifen zeichnet danach nur geänderte Zeilen neu.
 /// - Gliederung (Überschriften, Routine am Cursor) aus TAtlasIdeOutlineCache
 ///   (gemeinsam mit Gliederung, Brotkrumen und mitlaufendem Kopf), Marken über
-///   TAtlasIdeOverviewRuler.CollectMarks (Befunde, Treffer des markierten
-///   Texts, Änderungen).
+///   TAtlasIdeOverviewMarks.Collect (Befunde, Treffer des markierten Texts,
+///   Änderungen).
 /// - Faltung: Atlas.IDE.Editor.Overview.Hosting.MinimapFolds (aus den gemalten Zeilen).
 /// - Ziehen setzt die oberste Zeile (SetTopLeft), ein Klick springt
 ///   (TAtlasIdeNavigation) oder scrollt nur (editor.minimap.clickJumps).
@@ -28,13 +28,19 @@ unit Atlas.IDE.Editor.Overview.Hosting.Minimap;
 
 interface
 
+uses
+  Atlas.IDE.Editor.Overview.Contract.MinimapPlan;
+
 type
   TAtlasIdeMinimap = class
   private class var
     FState: TObject;
+    /// <summary>Rechnung für jeden neu angelegten Zustand.</summary>
+    FPlan: IAtlasMinimapPlan;
   public
-    /// <summary>Meldet die Minimap an, wenn sie eingeschaltet ist.</summary>
-    class procedure Install; static;
+    /// <summary>Meldet die Minimap an, wenn sie eingeschaltet ist; APlan rechnet aus Quelltext und
+    /// Gliederung.</summary>
+    class procedure Install(const APlan: IAtlasMinimapPlan); static;
     /// <summary>Meldet die Minimap ab und entfernt ihre Streifen.</summary>
     class procedure Uninstall; static;
     /// <summary>Geänderte Einstellungen auf die Streifen anwenden.</summary>
@@ -71,7 +77,7 @@ uses
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.Plugin.Editor.Settings,
   Atlas.ToolsApi.Outline.Cache,
-  Atlas.IDE.Editor.Overview.Hosting.Ruler,
+  Atlas.IDE.Editor.Overview.Hosting.Marks,
   Atlas.IDE.Editor.Overview.Hosting.MinimapFolds,
   Atlas.IDE.Editor.Overview.Hosting.MinimapNotice,
   Atlas.IDE.Editor.Overview.Hosting.Settings;
@@ -84,6 +90,7 @@ const
 type
   TMinimapState = class
   private
+    FPlan: IAtlasMinimapPlan;
     FTimer: TTimer;
     FHost: TAtlasEditorBarHost;
     FFolds: TAtlasIdeMinimapFolds;
@@ -126,7 +133,7 @@ type
     procedure UpdateOutline(const AView: IOTAEditView; AMinimap: TAtlasMinimapView);
     procedure HideIdeMinimap;
   public
-    constructor Create;
+    constructor Create(const APlan: IAtlasMinimapPlan);
     destructor Destroy; override;
     procedure Removed(AView: TControl);
     procedure ApplySettings;
@@ -205,11 +212,12 @@ end;
 
 { TMinimapState }
 
-constructor TMinimapState.Create;
+constructor TMinimapState.Create(const APlan: IAtlasMinimapPlan);
 const
   cDefaultTabWidth = 4;
 begin
   inherited Create;
+  FPlan := APlan;
   FTabWidth := cDefaultTabWidth;
   FHost := TAtlasEditorBarHost.Create('Minimap', TAtlasFeature.Minimap,
     function(AEditorParent: TWinControl): TControl
@@ -281,7 +289,7 @@ function TMinimapState.CreateView: TAtlasMinimapView;
 var
   mView: TAtlasMinimapView;
 begin
-  mView := TAtlasMinimapView.Create(nil);
+  mView := TAtlasMinimapView.Create(nil, FPlan);
   Result := mView;
   mView.SetOptions(FOptions);
   mView.SetColors(TAtlasIdeStyle.Colors);
@@ -394,6 +402,7 @@ procedure TMinimapState.StartWorker(const AText: string; AVersion: Cardinal; AMa
 var
   mRequest: Integer;
   mFileName: string;
+  mPlan: IAtlasMinimapPlan;
 begin
   if FWorker <> nil then
   begin
@@ -403,6 +412,7 @@ begin
   Inc(FRequest);
   mRequest := FRequest;
   mFileName := FFileName;
+  mPlan := FPlan;
   FWorking := True;
   FWorker := TThread.CreateAnonymousThread(
     procedure
@@ -412,7 +422,7 @@ begin
     begin
       try
         Lines := TTextLines.SplitLines(AText);
-        Runs := TAtlasMinimap.Runs(Lines, AMaxColumn, ATabWidth);
+        Runs := mPlan.Runs(Lines, AMaxColumn, ATabWidth);
       except
         on E: Exception do
         begin
@@ -496,8 +506,7 @@ begin
   end;
   FTerm := mTerm;
   FTermVersion := FAppliedVersion;
-  AMinimap.SetMarks(TAtlasIdeOverviewRuler.CollectMarks(AView, ALineCount, TAtlasMinimap.MarkerKinds, FTerm,
-    FSearchLines));
+  AMinimap.SetMarks(TAtlasIdeOverviewMarks.Collect(AView, ALineCount, TAtlasMinimap.MarkerKinds, FTerm, FSearchLines));
 end;
 
 procedure TMinimapState.Scroll(AMinimap: TAtlasMinimapView; ATopLine: Integer);
@@ -606,18 +615,20 @@ end;
 
 { TAtlasIdeMinimap }
 
-class procedure TAtlasIdeMinimap.Install;
+class procedure TAtlasIdeMinimap.Install(const APlan: IAtlasMinimapPlan);
 begin
   FreeAndNil(FState);
+  FPlan := APlan;
   if Active then
   begin
-    FState := TMinimapState.Create;
+    FState := TMinimapState.Create(FPlan);
   end;
 end;
 
 class procedure TAtlasIdeMinimap.Uninstall;
 begin
   FreeAndNil(FState);
+  FPlan := nil;
 end;
 
 class procedure TAtlasIdeMinimap.ApplySettings;
@@ -630,7 +641,7 @@ begin
   end;
   if FState = nil then
   begin
-    FState := TMinimapState.Create;
+    FState := TMinimapState.Create(FPlan);
   end
   else
   begin

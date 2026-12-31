@@ -249,6 +249,8 @@ Atlas.IDE.Editor.MultiCursor.Internals.Wrap.Tests
 Atlas.IDE.Editor.Outline.Hosting.Settings.Tests
 Atlas.IDE.Editor.Outline.Hosting.Texts.Tests
 Atlas.IDE.Editor.Overview.Hosting.MinimapModel.Tests
+Atlas.IDE.Editor.Overview.Internals.MinimapPlan.Tests
+Atlas.IDE.Editor.Overview.Providers.MinimapPlan.Tests
 Atlas.IDE.Editor.Reassigned.Internals.Marks.Tests
 Atlas.IDE.Editor.Core.JumpToMatch.Tests
 Atlas.IDE.Editor.Signature.Internals.Format.Tests
