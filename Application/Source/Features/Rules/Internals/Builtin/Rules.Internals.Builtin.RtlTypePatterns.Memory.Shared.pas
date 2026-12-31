@@ -1,13 +1,12 @@
 ﻿/// <summary>Gemeinsame Teile der Regeln für Speicher und Lebensdauer verwalteter Typen.</summary>
 /// <remarks>
-/// Gemeinsame Teile der Regeln aus Rules.Internals.Builtin.RtlTypePatterns.Memory (#3096).
+/// Texte der Regeln unter RtlTypePatterns.Memory; angemeldet werden sie hier.
 /// </remarks>
 unit Rules.Internals.Builtin.RtlTypePatterns.Memory.Shared;
 
 interface
 
 uses
-  Atlas.Common.Semantics.NameResolver.Symbols,
   Atlas.Common.Localization.Texts;
 
 {$SCOPEDENUMS ON}
@@ -67,5 +66,8 @@ implementation
 
 uses
   System.SysUtils;
+
+initialization
+  TAtlasTextTables.Add('Rules.Internals.Builtin.RtlTypePatterns.Memory.Shared', cTexts);
 
 end.

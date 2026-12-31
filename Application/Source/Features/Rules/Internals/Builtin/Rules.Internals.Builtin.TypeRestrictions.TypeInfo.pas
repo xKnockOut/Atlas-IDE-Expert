@@ -44,7 +44,7 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.RoutineBody,
   Atlas.Common.Pascal.ConditionalBranches,
-  Rules.Internals.Builtin.Inheritance,
+  Rules.Internals.Builtin.TypeRestrictions.FileTypes,
   Rules.Internals.Builtin.TypeRestrictions.Heads,
   Rules.Internals.Builtin.TypeRestrictions.Symbols,
   Atlas.Common.Localization.Texts,

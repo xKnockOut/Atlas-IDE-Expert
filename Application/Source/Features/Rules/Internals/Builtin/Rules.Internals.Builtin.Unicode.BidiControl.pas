@@ -23,10 +23,9 @@ implementation
 
 uses
   Atlas.Common.Severity.Contract,
-  Rules.Internals.Registry,
-  Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Index.Contract,
   Atlas.Common.Localization.Texts,
+  Rules.Internals.Builtin.Unicode.Shared,
   Rules.Internals.Builtin.Unicode.Runs;
 
 { TBidiControlRule }

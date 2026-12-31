@@ -220,4 +220,7 @@ begin
   ARegistry.Register(TSbomComponentIncompleteRule.Create);
 end;
 
+initialization
+  TAtlasTextTables.Add('Rules.Internals.Builtin.SbomComponents', cTexts);
+
 end.

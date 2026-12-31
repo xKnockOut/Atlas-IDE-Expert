@@ -794,4 +794,7 @@ begin
   end;
 end;
 
+initialization
+  TAtlasTextTables.Add('Rules.Internals.Builtin.ProjectUnits', cTexts);
+
 end.

@@ -21,7 +21,7 @@ implementation
 
 uses
   System.SysUtils,
-  Rules.Internals.Checker;
+  Rules.Internals.FolderFiles;
 
 { TRuleFolderFilesProvider }
 

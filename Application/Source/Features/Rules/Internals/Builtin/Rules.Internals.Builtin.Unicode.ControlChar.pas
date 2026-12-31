@@ -23,7 +23,6 @@ implementation
 
 uses
   Atlas.Common.Severity.Contract,
-  Rules.Internals.Registry,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Index.Contract,
@@ -33,6 +32,7 @@ uses
   Atlas.Common.Localization.Texts,
   Rules.Internals.Derived,
   Rules.Internals.Trees,
+  Rules.Internals.Builtin.Unicode.Shared,
   Rules.Internals.Builtin.Unicode.Runs;
 
 { TControlCharRule }

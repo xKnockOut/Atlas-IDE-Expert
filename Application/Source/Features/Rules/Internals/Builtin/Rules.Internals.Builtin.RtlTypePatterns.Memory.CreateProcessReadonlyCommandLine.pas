@@ -1,8 +1,12 @@
-﻿/// <summary>Regel create-process-readonly-command-line: CreateProcess mit einer Kommandozeile, die nicht beschreibbar
+﻿/// <summary>Regel createprocess-readonly-commandline: CreateProcess mit einer Kommandozeile, die nicht beschreibbar
 /// ist.</summary>
 /// <remarks>
-/// Regel create-process-readonly-command-line aus Rules.Internals.Builtin.RtlTypePatterns.Memory (#3096); angemeldet
-/// wird sie dort.
+/// CreateProcess(W) bzw. CreateProcessAsUser(W) mit PChar(…) als Befehlszeile, die auf schreibgeschützten Speicher
+/// zeigen kann (#955): Literal oder Konstante, Verkettung aus genau einem Literal und einem Wert (ist er leer, bleibt
+/// das Literal), eine Variable mit einer solchen letzten Zuweisung ohne UniqueString danach, ein String-Parameter
+/// (mittlere Konfidenz). CreateProcessW schreibt in den Puffer. Korrektur: lokale Kopie mit UniqueString bzw.
+/// UniqueString(Variable) vor der Anweisung.
+/// Gehört zu Rules.Internals.Builtin.RtlTypePatterns; angemeldet wird sie dort in RegisterRtlTypePatternRules.
 /// </remarks>
 unit Rules.Internals.Builtin.RtlTypePatterns.Memory.CreateProcessReadonlyCommandLine;
 
@@ -28,7 +32,6 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
-  System.JSON,
   System.Generics.Collections,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Localization.Texts,
@@ -38,7 +41,6 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.RoutineBody,
   Rules.Internals.Derived,
-  Rules.Internals.ManagedTypes,
   Atlas.Common.Semantics.NameResolver.Symbols,
   Atlas.Text.Lines,
   Atlas.Common.Findings.Contract,

@@ -1,5 +1,5 @@
-﻿/// <summary>Regeln für Annahmen über die Laufzeitumgebung: Dialoge in Diensten, Kodierung, Zeitmessung,
-/// Registry.</summary>
+﻿/// <summary>Regeln für Annahmen über die Laufzeitumgebung: Dialoge in Diensten, Kodierung, Ströme,
+/// Zeitmessung, Registry.</summary>
 /// <remarks>
 /// Regeln für Annahmen über die Laufzeitumgebung (#909):
 ///   ui-call-in-console-or-service  ShowMessage, MessageDlg, InputBox usw. in einem Konsolenprogramm, einem
@@ -85,7 +85,6 @@ uses
   Atlas.Common.Configuration.RuleOptions,
   Rules.Internals.Derived,
   Atlas.Common.Semantics.Ancestry,
-  Rules.Internals.Builtin.RtlTypePatterns,
   Atlas.Text.Lines,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.SyntaxNodes,

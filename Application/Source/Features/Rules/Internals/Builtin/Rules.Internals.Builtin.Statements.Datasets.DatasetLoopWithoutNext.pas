@@ -1,6 +1,9 @@
 ﻿/// <summary>Regel dataset-loop-without-next: Schleife über eine Datenmenge ohne Next.</summary>
 /// <remarks>
-/// Regel dataset-loop-without-next aus Rules.Internals.Builtin.Statements.Datasets (#3096); angemeldet wird sie dort.
+/// while not Q.Eof do ohne Q.Next auf jedem Weg durch den Rumpf, der die Schleife fortsetzt (#963); Delete, MoveBy,
+/// Last, Close und FindNext zählen mit. Wird Q im Rumpf weitergegeben oder stammt Q sicher nicht von TDataSet ab
+/// (Stream mit ReadLine), bleibt die Regel still.
+/// Gehört zu Rules.Internals.Builtin.Statements; angemeldet wird sie dort.
 /// </remarks>
 unit Rules.Internals.Builtin.Statements.Datasets.DatasetLoopWithoutNext;
 
@@ -25,7 +28,6 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   System.SysUtils,
   System.StrUtils,
-  System.JSON,
   System.Generics.Collections,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,

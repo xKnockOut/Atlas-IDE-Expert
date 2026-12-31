@@ -1,7 +1,7 @@
 ﻿/// <summary>Läufe auffälliger Unicode-Zeichen in Quelltext und Formularen.</summary>
 /// <remarks>
-/// Unicode-Auffälligkeiten finden: Läufe auffälliger Zeichen in Quelltext und Formularen, gemeinsam für die Regeln aus
-/// Rules.Internals.Builtin.Unicode (#3096).
+/// Läufe auffälliger Zeichen in Quelltext und Formularen, gemeinsam für bidi-control, invisible-char und control-char
+/// (#3096).
 /// </remarks>
 unit Rules.Internals.Builtin.Unicode.Runs;
 
@@ -10,69 +10,12 @@ interface
 uses
   System.SysUtils,
   Rules.Contract,
-  Rules.Internals.Registry,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.Contract,
-  Atlas.Common.Dfm.Contract,
-  Atlas.Common.Localization.Texts,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Severity.Contract;
-
-{$SCOPEDENUMS ON}
-
-type
-  /// <summary>Texte der Befundmeldungen in beiden Sprachen (#1458).</summary>
-  TUnicodeText = (CharCount, RemoveChar, RemoveInForm, InFormFile, BidiTitle, Bidi, InvisibleTitle, Invisible,
-    ControlTitle, InvalidUtf8, ControlPrefix, Control, InvalidUtf8Form, RejectedTitle, ReplaceWithString,
-    ReplaceWithQuoted, CharNotAllowed, Utf32, ConfusableTitle, ReplaceLatin, Confusable, MixedScripts, NonAscii,
-    ReplaceWith, ReplaceInForm, Typographic, DoubleQuotes);
-
-const
-  cTexts: array[TUnicodeText] of TAtlasText = (
-    (De: '%d Zeichen %s'; En: '%d characters %s'),
-    (De: 'Zeichen entfernen'; En: 'Remove character'),
-    (De: 'In der Formulardatei entfernen'; En: 'Remove in the form file'),
-    (De: 'Formulardatei, Zeile %d%s: %s %s'; En: 'Form file, line %d%s: %s %s'),
-    (De: 'Bidirektionale Steuerzeichen können Code anders anzeigen, als er kompiliert wird (Trojan Source)';
-     En: 'Bidirectional control characters can display code differently from how it is compiled (Trojan Source)'),
-    (De: 'Bidirektionales Steuerzeichen, Anzeige und Bedeutung können abweichen (Trojan Source):';
-     En: 'Bidirectional control character, display and meaning can differ (Trojan Source):'),
-    (De: 'Unsichtbare oder Nullbreiten-Zeichen im Quelltext'; En: 'Invisible or zero-width characters in the source'),
-    (De: 'Unsichtbares Zeichen'; En: 'Invisible character'),
-    (De: 'NUL- und Steuerzeichen oder ungültige UTF-8-Bytes im Quelltext und in der Formulardatei';
-     En: 'NUL and control characters or invalid UTF-8 bytes in the source and in the form file'),
-    (De: 'Ungültiges UTF-8-Byte $%s (Byte %d der Datei)'; En: 'Invalid UTF-8 byte $%s (byte %d of the file)'),
-    (De: 'Steuerzeichen oder ungültiges Byte '; En: 'Control character or invalid byte '),
-    (De: 'Steuerzeichen oder ungültiges Byte'; En: 'Control character or invalid byte'),
-    (De: 'Formulardatei, Zeile %d, Spalte %d: ungültiges UTF-8-Byte $%s';
-     En: 'Form file, line %d, column %d: invalid UTF-8 byte $%s'),
-    (De: 'Datei in UTF-32 oder Zeichen im Code, die der Compiler nicht annimmt (wie F2438, E2038)';
-     En: 'File in UTF-32 or characters in the code that the compiler does not accept (like F2438, E2038)'),
-    (De: 'Durch den String %s ersetzen'; En: 'Replace with the string %s'),
-    (De: 'Durch "%s" ersetzen'; En: 'Replace with "%s"'),
-    (De: 'Zeichen ''%s'' (#$%s) ist im Quelltext nicht erlaubt (wie E2038).';
-     En: 'Character ''%s'' (#$%s) is not allowed in the source (like E2038).'),
-    (De: 'Die Datei ist UTF-32 kodiert; der Compiler liest nur UTF-8, UTF-16 und ANSI (wie F2438). In UTF-8 mit BOM ' +
-      'speichern.';
-     En: 'The file is UTF-32 encoded; the compiler reads only UTF-8, UTF-16 and ANSI (like F2438). Save it in UTF-8 ' +
-      'with BOM.'),
-    (De: 'Bezeichner mit Zeichen aus mehreren Schriften oder Nicht-ASCII-Zeichen (Verwechslungsgefahr)';
-     En: 'Identifier with characters from several scripts or non-ASCII characters (risk of confusion)'),
-    (De: 'Durch "%s" mit lateinischen Zeichen ersetzen'; En: 'Replace with "%s" in Latin characters'),
-    (De: 'Bezeichner "%s" enthält Zeichen, die lateinischen gleichen; Verwechslung mit "%s" möglich';
-     En: 'Identifier "%s" contains characters resembling Latin ones; confusion with "%s" possible'),
-    (De: 'Bezeichner "%s" mischt Schriften'; En: 'Identifier "%s" mixes scripts'),
-    (De: 'Bezeichner "%s" enthält Nicht-ASCII-Zeichen'; En: 'Identifier "%s" contains non-ASCII characters'),
-    (De: 'Durch %s ersetzen'; En: 'Replace with %s'),
-    (De: 'In der Formulardatei durch %s ersetzen'; En: 'Replace with %s in the form file'),
-    (De: 'Typografische Anführungszeichen sind im Quelltext nicht erlaubt (wie E2038).';
-     En: 'Typographic quotation marks are not allowed in the source (like E2038).'),
-    (De: 'Doppelte Anführungszeichen sind im Quelltext nicht erlaubt, Strings stehen in '' (wie E2038).';
-     En: 'Double quotation marks are not allowed in the source, strings are enclosed in '' (like E2038).'));
-
-{$SCOPEDENUMS OFF}
 
 type
   {$SCOPEDENUMS ON}
@@ -106,26 +49,6 @@ type
 /// <summary>"U+200B" bzw. "50 Zeichen U+200B, U+200C" für einen Bereich.</summary>
 function RunCodes(const ARun: TRun): string;
 
-type
-  /// <summary>Fasst Treffer zu Bereichen zusammen: gleicher Ort, Zeichen direkt hintereinander.</summary>
-  TRunBuilder = class
-  private
-    FRuns: TArray<TRun>;
-    FRun: TRun;
-    FOpen: Boolean;
-  public
-    /// <summary>Schließt den offenen Bereich ab.</summary>
-    procedure Flush;
-    /// <summary>Hängt einen Treffer an; ein anderer Ort oder eine Lücke beginnt einen neuen Bereich.</summary>
-    procedure Add(const AHit: THit; APlace: TCharPlace; AMultiLine: Boolean; AStop: Integer;
-      const AEndPos: TTextPosition);
-    /// <summary>Alle Bereiche, der offene eingeschlossen.</summary>
-    function Runs: TArray<TRun>;
-  end;
-
-/// <summary>Bytes der Datei AFileName (neben der Unit) über ReadFile; False, wenn sie nicht lesbar ist.</summary>
-function ReadBytes(const AContext: TRuleContext; const AFileName: string; out ABytes: TBytes): Boolean;
-
 /// <summary>Zusammenhängende Bereiche: gleiche Stelle (Ort), Zeichen direkt hintereinander.</summary>
 function RunsOf(ARule: TCharRule; const AContext: TRuleContext): TArray<TRun>;
 
@@ -135,61 +58,12 @@ function RunFixes(const ARun: TRun): TArray<TRuleFix>;
 /// <summary>Bereich des Laufs ARun.</summary>
 function RunRange(const ARun: TRun): TTextRange;
 
-type
-  /// <summary>Text der Formulardatei mit dem Ort jedes Zeichens; #nnnn-Folgen als eigene Treffer.</summary>
-  TFormScan = class
-  private
-    FText: string;
-    FDocument: TDfmDocument;
-  public
-    /// <summary>Formulardatei mit dem Text AText, gleich zerlegt.</summary>
-    constructor Create(const AText: string);
-    destructor Destroy; override;
-    /// <summary>Bereiche einer Regel; Place StringLiteral innerhalb von Hochkommas und bei #nnnn.</summary>
-    function Runs(ARule: TCharRule): TArray<TRun>;
-    /// <summary>Innerstes Objekt und Property an APos; '' ohne.</summary>
-    procedure Locate(const APos: TTextPosition; out AObject: TDfmObject; out AProperty: string);
-    /// <summary>Zerlegte Formulardatei.</summary>
-    property Document: TDfmDocument read FDocument;
-  end;
-
 /// <summary>Meldet einen Bereich mit dem Schweregrad aus ReplacementSeverity; Off meldet nichts.</summary>
 procedure AddRun(ARule: TCharRule; const ARun: TRun; const AReport: IRuleReport; const ARange: TTextRange;
   const AMessage: string; const AFixes: TArray<TRuleFix>);
 
 /// <summary>Name der Formularklasse in der Unit; Default(TTextRange) ohne.</summary>
 function FormClassRange(const AUnitIndex: TUnitIndex; const AFormClass: string): TTextRange;
-
-type
-  /// <summary>Meldet die Bereiche einer Regel in der Formulardatei an der passenden Stelle der Unit.</summary>
-  TFormCharCheck = class
-  private
-    FRule: TCharRule;
-    FContext: TRuleContext;
-    FReport: IRuleReport;
-    FWhat: string;
-    FScan: TFormScan;
-    FCache: IRuleDerivedCache;
-    FUnitIndex: TUnitIndex;
-    FFormClass: string;
-    FClassRange: TTextRange;
-    /// <summary>Feld der Komponente in der Formularklasse; sonst die Formularklasse.</summary>
-    function FieldRange(AObject: TDfmObject): TTextRange;
-    /// <summary>AFix als einzige Korrektur, angewendet auf die Formulardatei.</summary>
-    function InFormFile(const AFix: TRuleFix): TArray<TRuleFix>;
-    /// <summary>Korrektur in der Formulardatei; nil ohne.</summary>
-    function FormFixes(const ARun: TRun): TArray<TRuleFix>;
-    /// <summary>Meldet den Lauf ARun mit Objekt und Property der Formulardatei.</summary>
-    procedure ReportRun(const ARun: TRun);
-  public
-    /// <summary>Prüfung der Formulardatei aus AContext für die Regel ARule; AWhat nennt die Zeichen in der
-    /// Meldung.</summary>
-    constructor Create(ARule: TCharRule; const AContext: TRuleContext; const AReport: IRuleReport;
-      const AWhat: string);
-    destructor Destroy; override;
-    /// <summary>ASkipReplacement: Bereiche nur aus U+FFFD übergehen.</summary>
-    procedure Run(ASkipReplacement: Boolean);
-  end;
 
 /// <summary>Meldet die Bereiche einer Regel in der Formulardatei an der passenden Stelle der Unit.</summary>
 procedure CheckForm(ARule: TCharRule; const AContext: TRuleContext; const AReport: IRuleReport;
@@ -199,12 +73,12 @@ procedure CheckForm(ARule: TCharRule; const AContext: TRuleContext; const ARepor
 procedure CheckText(ARule: TCharRule; const AContext: TRuleContext; const AReport: IRuleReport;
   const AWhat: string);
 
-/// <summary>Code des Zeichens an AIndex (ab 1), Ersatzpaare zusammengefasst; ASize = 1 oder 2.</summary>
-function CodeAt(const AText: string; AIndex: Integer; out ASize: Integer): Integer;
-
 implementation
 
 uses
+  Atlas.Common.Dfm.Contract,
+  Atlas.Common.Localization.Texts,
+  Rules.Internals.Builtin.Unicode.Shared,
   Atlas.Common.Pascal.StringLiterals,
   Atlas.Common.Dfm.Parser,
   Rules.Internals.Trees,
@@ -414,6 +288,23 @@ begin
   end;
 end;
 
+type
+  /// <summary>Fasst Treffer zu Bereichen zusammen: gleicher Ort, Zeichen direkt hintereinander.</summary>
+  TRunBuilder = class
+  private
+    FRuns: TArray<TRun>;
+    FRun: TRun;
+    FOpen: Boolean;
+  public
+    /// <summary>Schließt den offenen Bereich ab.</summary>
+    procedure Flush;
+    /// <summary>Hängt einen Treffer an; ein anderer Ort oder eine Lücke beginnt einen neuen Bereich.</summary>
+    procedure Add(const AHit: THit; APlace: TCharPlace; AMultiLine: Boolean; AStop: Integer;
+      const AEndPos: TTextPosition);
+    /// <summary>Alle Bereiche, der offene eingeschlossen.</summary>
+    function Runs: TArray<TRun>;
+  end;
+
 { TRunBuilder }
 procedure TRunBuilder.Flush;
 begin
@@ -478,14 +369,6 @@ begin
   begin
     Inc(AColumn);
   end;
-end;
-
-/// <summary>Bytes der Datei AFileName (neben der Unit) über ReadFile; False, wenn sie nicht lesbar ist.</summary>
-function ReadBytes(const AContext: TRuleContext; const AFileName: string; out ABytes: TBytes): Boolean;
-begin
-  ABytes := nil;
-  Result := (AFileName <> '') and Assigned(AContext.ReadFile) and
-    AContext.ReadFile(ExtractFileName(StringReplace(AFileName, '/', '\', [rfReplaceAll])), ABytes);
 end;
 
 /// <summary>Ist die Unit eine ANSI-Datei (ohne BOM, kein gültiges UTF-8)? Ihre Codepage kennt nur der Rechner, auf
@@ -606,6 +489,24 @@ function RunRange(const ARun: TRun): TTextRange;
 begin
   Result := TTextRange.Create(ARun.Hits[0].Pos, ARun.EndPos);
 end;
+
+type
+  /// <summary>Text der Formulardatei mit dem Ort jedes Zeichens; #nnnn-Folgen als eigene Treffer.</summary>
+  TFormScan = class
+  private
+    FText: string;
+    FDocument: TDfmDocument;
+  public
+    /// <summary>Formulardatei mit dem Text AText, gleich zerlegt.</summary>
+    constructor Create(const AText: string);
+    destructor Destroy; override;
+    /// <summary>Bereiche einer Regel; Place StringLiteral innerhalb von Hochkommas und bei #nnnn.</summary>
+    function Runs(ARule: TCharRule): TArray<TRun>;
+    /// <summary>Innerstes Objekt und Property an APos; '' ohne.</summary>
+    procedure Locate(const APos: TTextPosition; out AObject: TDfmObject; out AProperty: string);
+    /// <summary>Zerlegte Formulardatei.</summary>
+    property Document: TDfmDocument read FDocument;
+  end;
 
 { TFormScan }
 constructor TFormScan.Create(const AText: string);
@@ -883,6 +784,37 @@ begin
   end;
 end;
 
+type
+  /// <summary>Meldet die Bereiche einer Regel in der Formulardatei an der passenden Stelle der Unit.</summary>
+  TFormCharCheck = class
+  private
+    FRule: TCharRule;
+    FContext: TRuleContext;
+    FReport: IRuleReport;
+    FWhat: string;
+    FScan: TFormScan;
+    FCache: IRuleDerivedCache;
+    FUnitIndex: TUnitIndex;
+    FFormClass: string;
+    FClassRange: TTextRange;
+    /// <summary>Feld der Komponente in der Formularklasse; sonst die Formularklasse.</summary>
+    function FieldRange(AObject: TDfmObject): TTextRange;
+    /// <summary>AFix als einzige Korrektur, angewendet auf die Formulardatei.</summary>
+    function InFormFile(const AFix: TRuleFix): TArray<TRuleFix>;
+    /// <summary>Korrektur in der Formulardatei; nil ohne.</summary>
+    function FormFixes(const ARun: TRun): TArray<TRuleFix>;
+    /// <summary>Meldet den Lauf ARun mit Objekt und Property der Formulardatei.</summary>
+    procedure ReportRun(const ARun: TRun);
+  public
+    /// <summary>Prüfung der Formulardatei aus AContext für die Regel ARule; AWhat nennt die Zeichen in der
+    /// Meldung.</summary>
+    constructor Create(ARule: TCharRule; const AContext: TRuleContext; const AReport: IRuleReport;
+      const AWhat: string);
+    destructor Destroy; override;
+    /// <summary>ASkipReplacement: Bereiche nur aus U+FFFD übergehen.</summary>
+    procedure Run(ASkipReplacement: Boolean);
+  end;
+
 { TFormCharCheck }
 constructor TFormCharCheck.Create(ARule: TCharRule; const AContext: TRuleContext; const AReport: IRuleReport;
   const AWhat: string);
@@ -1030,26 +962,6 @@ begin
     AReport.Add(RunRange(mRun), AWhat + ' ' + RunCodes(mRun), RunConfidence(mRun), RunFixes(mRun));
   end;
   CheckForm(ARule, AContext, AReport, AWhat, False);
-end;
-
-/// <summary>Code des Zeichens an AIndex (ab 1), Ersatzpaare zusammengefasst; ASize = 1 oder 2.</summary>
-function CodeAt(const AText: string; AIndex: Integer; out ASize: Integer): Integer;
-var
-  mTrail: Integer;
-begin
-  Result := Ord(AText[AIndex]);
-  ASize := 1;
-  if (Result < $D800) or (Result > $DBFF) or (AIndex >= Length(AText)) then
-  begin
-    Exit;
-  end;
-  mTrail := Ord(AText[AIndex + 1]);
-  if (mTrail < $DC00) or (mTrail > $DFFF) then
-  begin
-    Exit;
-  end;
-  Result := $10000 + ((Result - $D800) shl 10) + (mTrail - $DC00);
-  ASize := 2;
 end;
 
 end.

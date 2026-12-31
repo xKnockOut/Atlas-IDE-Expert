@@ -45,7 +45,7 @@ uses
   Atlas.Common.Severity.Contract,
   Atlas.Common.Pascal.RoutineBody,
   Atlas.Common.Pascal.ConditionalBranches,
-  Rules.Internals.Builtin.Inheritance,
+  Rules.Internals.Builtin.TypeRestrictions.FileTypes,
   Rules.Internals.Builtin.TypeRestrictions.Heads,
   Rules.Internals.Builtin.TypeRestrictions.Symbols,
   Atlas.Common.Localization.Texts,
@@ -92,9 +92,9 @@ const
   // Interface.
   cNonReferenceTypeKinds = [TSyntaxKind.RecordType, TSyntaxKind.EnumType, TSyntaxKind.SetType, TSyntaxKind.ArrayType,
     TSyntaxKind.PointerType, TSyntaxKind.FileType, TSyntaxKind.SubrangeType];
-  // Ziele, an denen Volatile nicht stehen darf (Compiler Attributes: keine Typen, Routinen, Methoden).
   // Längste verfolgte Alias-Kette.
   cMaxAliasDepth = 16;
+  // Ziele, an denen Volatile nicht stehen darf (Compiler Attributes: keine Typen, Routinen, Methoden).
   cVolatileForbiddenTargets = [TSyntaxKind.TypeDecl, TSyntaxKind.RoutineDecl, TSyntaxKind.RoutineHeader,
     TSyntaxKind.PropertyDecl];
 
@@ -160,8 +160,6 @@ begin
   end;
 end;
 
-/// <summary>Ist der Typ des Felds bzw. der Variablen (Kind von AType) sicher weder Klasse noch Interface? Eingebaute
-/// Werttypen und Records, Aufzählungen, Mengen, Arrays, Zeiger der Datei; Aliase werden verfolgt.</summary>
 type
   /// <summary>Ergebnis eines Schritts entlang einer Alias-Kette: sicher kein Referenztyp, offen bzw. Referenz, oder
   /// dem neuen Namen weiter folgen.</summary>
@@ -203,6 +201,8 @@ begin
   end;
 end;
 
+/// <summary>Ist der Typ des Felds bzw. der Variablen (Kind von AType) sicher weder Klasse noch Interface? Eingebaute
+/// Werttypen und Records, Aufzählungen, Mengen, Arrays, Zeiger der Datei; Aliase werden verfolgt.</summary>
 function CertainlyNoReference(const ATypes: TFileTypes; AType: TSyntaxNode): Boolean;
 var
   mName: string;

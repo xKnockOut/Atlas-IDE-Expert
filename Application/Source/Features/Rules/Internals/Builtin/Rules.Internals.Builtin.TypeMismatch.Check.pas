@@ -9,7 +9,6 @@ interface
 
 uses
   Rules.Contract,
-  Rules.Internals.Registry,
   System.Generics.Collections,
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.SyntaxTree,

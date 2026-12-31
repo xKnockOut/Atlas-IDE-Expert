@@ -89,7 +89,6 @@ uses
   System.StrUtils,
   Atlas.Common.Semantics.OwnedFields,
   Atlas.Common.Semantics.OwnedFields.Types,
-  Rules.Internals.Builtin.Ownership,
   Rules.Internals.Builtin.Ownership.OwnedItemFreed,
   Rules.Internals.OwnershipTree,
   Rules.Internals.CallOwnership,

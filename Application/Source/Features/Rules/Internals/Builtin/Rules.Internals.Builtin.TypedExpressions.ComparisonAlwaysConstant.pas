@@ -7,8 +7,7 @@ unit Rules.Internals.Builtin.TypedExpressions.ComparisonAlwaysConstant;
 interface
 
 uses
-  Rules.Contract,
-  Rules.Internals.Builtin.Constants;
+  Rules.Contract;
 
 const
   cComparisonAlwaysConstantRuleId = 'comparison-always-constant';
@@ -32,7 +31,6 @@ type
 implementation
 
 uses
-  Rules.Internals.Registry,
   System.SysUtils,
   System.StrUtils,
   System.Generics.Collections,
@@ -43,7 +41,6 @@ uses
   Atlas.Common.Semantics.NameResolver,
   Rules.Internals.TypedScope,
   Rules.Internals.Builtin.Comparisons,
-  Atlas.Common.Pascal.EnumTables,
   Atlas.Common.Pascal.SyntaxNodes,
   Rules.Internals.Trees,
   Rules.Internals.Builtin.TypedExpressions.Shared,

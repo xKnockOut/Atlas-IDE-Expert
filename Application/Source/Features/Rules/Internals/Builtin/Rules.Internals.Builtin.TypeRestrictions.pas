@@ -4,10 +4,11 @@
 /// steht in einer eigenen Unit; RegisterTypeRestrictionRules meldet alle an:
 ///   operator-declaration-invalid  TypeRestrictions.Operators
 ///   generic-declaration-invalid   TypeRestrictions.Generics
-///   type-restriction-violated     TypeRestrictions.Records
+///   type-restriction-violated     TypeRestrictions.TypeRestrictionViolated
 ///   attribute-usage-invalid       TypeRestrictions.Attributes
 ///   typeinfo-invalid              TypeRestrictions.TypeInfo
-/// Gemeinsame Hilfen: TypeRestrictions.Heads (Kopf einer Routine, Typen der Datei) und TypeRestrictions.Symbols.
+/// Gemeinsame Hilfen: TypeRestrictions.Heads (Kopf einer Routine), TypeRestrictions.FileTypes (Typen der Datei) und
+/// TypeRestrictions.Symbols.
 /// </remarks>
 unit Rules.Internals.Builtin.TypeRestrictions;
 
@@ -24,7 +25,7 @@ implementation
 uses
   Rules.Internals.Builtin.TypeRestrictions.Operators,
   Rules.Internals.Builtin.TypeRestrictions.Generics,
-  Rules.Internals.Builtin.TypeRestrictions.Records,
+  Rules.Internals.Builtin.TypeRestrictions.TypeRestrictionViolated,
   Rules.Internals.Builtin.TypeRestrictions.Attributes,
   Rules.Internals.Builtin.TypeRestrictions.TypeInfo;
 

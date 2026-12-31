@@ -25,7 +25,7 @@ type
 implementation
 
 uses
-  Rules.Internals.Registry,
+  System.StrUtils,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
   Rules.Internals.Builtin.Properties.Shapes,
@@ -37,6 +37,37 @@ uses
   Rules.Internals.Trees,
   Rules.Internals.Builtin.Properties.Shared,
   Atlas.Common.Severity.Contract;
+
+/// <summary>Sieht der Nachfahre den Member ASymbol des Vorfahren auf AType?</summary>
+function Visible(const AType: TSymbolLocation; const ASymbol: TIndexSymbol): Boolean;
+begin
+  Result := (ASymbol.Visibility <> TIndexVisibility.StrictPrivate) and
+    ((ASymbol.Visibility <> TIndexVisibility.Private) or (AType.FileName = ''));
+end;
+
+/// <summary>Nimmt die sichtbare Property AMember von ALocation in ANames auf (Vorschläge für E2147).</summary>
+procedure AddVisibleProperty(const ALocation: TSymbolLocation; const AMember: TIndexSymbol;
+  var ANames: TArray<string>);
+begin
+  if (AMember.Kind = TIndexSymbolKind.Property_) and Visible(ALocation, AMember) and
+    not MatchText(AMember.Name, ANames) then
+  begin
+    ANames := ANames + [AMember.Name];
+  end;
+end;
+
+/// <summary>Ist AMember (gleichen Namens) eine Property, die der Nachfahre nicht sieht? Merkt den ersten solchen
+/// Vorfahren in AHidden. False, wenn sie sichtbar ist oder keine sichere Aussage möglich ist.</summary>
+function HiddenProperty(const ALocation: TSymbolLocation; const AMember: TIndexSymbol; var AHidden: string): Boolean;
+begin
+  // Nur in einem inaktiven Zweig oder kein Property (Feld, Methode): keine sichere Aussage.
+  Result := not AMember.Unavailable and (AMember.Kind = TIndexSymbolKind.Property_) and
+    not Visible(ALocation, AMember);
+  if Result and (AHidden = '') then
+  begin
+    AHidden := ALocation.Symbol.Name;
+  end;
+end;
 
 type
   /// <summary>Ein Lauf von property-redeclaration-invalid über eine Datei.</summary>

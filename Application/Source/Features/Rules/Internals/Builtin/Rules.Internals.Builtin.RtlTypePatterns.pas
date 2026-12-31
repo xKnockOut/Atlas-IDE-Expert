@@ -10,6 +10,8 @@
 ///   writeln-in-gui-app       Write, Writeln, Read oder Readln auf die Standardein- oder -ausgabe in einem
 ///                            Programm ohne Konsole (#926): E/A-Fehler 104 bzw. 105 zur Laufzeit
 /// Bezeichner, deren Typ in der Datei nicht deklariert ist, lösen keinen Treffer aus.
+/// RegisterRtlTypePatternRules meldet auch die Regeln der Teil-Units Collections.*, Memory.*, Conversions und
+/// ConversionFailures an.
 /// </remarks>
 unit Rules.Internals.Builtin.RtlTypePatterns;
 
@@ -88,23 +90,19 @@ uses
   Atlas.Common.Pascal.DeclaredTypes,
   Atlas.Common.Pascal.FormatStrings,
   Atlas.Common.Index.Contract,
-  Atlas.Common.Pascal.Lexer,
   Atlas.Common.Pascal.UsesEdits,
   Atlas.Common.Pascal.UsesClauses,
   Atlas.Common.Pascal.RoutineBody,
   Atlas.Common.Pascal.TokenCursor,
-  Rules.Internals.ManagedTypes,
   Rules.Internals.Derived,
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Semantics.TypeKinds,
   Atlas.Text.Lines,
   Rules.Internals.Builtin.RtlTypePatterns.Tokens,
-  Rules.Internals.Builtin.RtlTypePatterns.Memory,
   Rules.Internals.Builtin.RtlTypePatterns.Memory.ThreadvarManaged,
   Rules.Internals.Builtin.RtlTypePatterns.Memory.PCharOfTemporary,
   Rules.Internals.Builtin.RtlTypePatterns.Memory.ManagedTypeRawMemory,
   Rules.Internals.Builtin.RtlTypePatterns.Memory.CreateProcessReadonlyCommandLine,
-  Rules.Internals.Builtin.RtlTypePatterns.Collections,
   Rules.Internals.Builtin.RtlTypePatterns.Collections.StringListUnsorted,
   Rules.Internals.Builtin.RtlTypePatterns.Collections.DictionaryGetWithoutCheck,
   Rules.Internals.Builtin.RtlTypePatterns.Collections.DelimitedTextWithoutStrict,
@@ -122,8 +120,8 @@ uses
 type
   /// <summary>Texte der Befundmeldungen in beiden Sprachen (#1458).</summary>
   TRtlTypePatternsText = (OverflowTitle, Overflow, CastOperand, SizeOfTitle, SizeOfPointer, CharTitle, CharToPChar,
-    FloatTitle, FloatEqual, UseSameValue, CtorTitle, CtorOnInstance, WritelnTitle, ReplaceWith, NoConsoleWrite,
-    NoConsoleRead, UseCreate);
+    FloatTitle, FloatEqual, UseSameValue, CtorTitle, CtorOnInstance, WritelnTitle, ReplaceWith, NoConsoleRead,
+    NoConsoleWrite, UseCreate);
 
 const
   cTexts: array[TRtlTypePatternsText] of TAtlasText = (
@@ -1204,12 +1202,12 @@ begin
   begin
     mNone := nil;
     FReport.Add(TTextRange.Create(ACallee.StartPos, ACallee.EndPos),
-      cTexts[TRtlTypePatternsText.NoConsoleWrite].Fmt([Text(ACallee)]), TRuleConfidence.High, mNone);
+      cTexts[TRtlTypePatternsText.NoConsoleRead].Fmt([Text(ACallee)]), TRuleConfidence.High, mNone);
   end
   else
   begin
     FReport.Add(TTextRange.Create(ACallee.StartPos, ACallee.EndPos),
-      cTexts[TRtlTypePatternsText.NoConsoleRead].Fmt([Text(ACallee)]), TRuleConfidence.High, Fixes(ANode, AFirst));
+      cTexts[TRtlTypePatternsText.NoConsoleWrite].Fmt([Text(ACallee)]), TRuleConfidence.High, Fixes(ANode, AFirst));
   end;
 end;
 

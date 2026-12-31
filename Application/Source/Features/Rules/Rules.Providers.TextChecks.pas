@@ -22,6 +22,7 @@ uses
   Atlas.Common.Checks.Contract,
   Atlas.Common.Pascal.Contract,
   Rules.Contract,
+  Rules.Internals.BoundProvider,
   Rules.Internals.Checker,
   Rules.Contract.Api;
 
