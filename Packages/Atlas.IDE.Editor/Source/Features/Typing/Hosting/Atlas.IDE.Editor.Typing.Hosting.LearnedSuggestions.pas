@@ -140,7 +140,7 @@ var
 begin
   mSession := TLspSession.From(FSessionOf);
   if (mSession = nil) or not mSession.Initialized or (FListRequest = nil) or FListRequest.Busy or
-    (FRules = nil) or (FStore = nil) then
+    (FRules = nil) then
   begin
     if Assigned(FMessage) then
     begin
