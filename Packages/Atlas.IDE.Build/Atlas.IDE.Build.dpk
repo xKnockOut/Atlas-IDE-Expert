@@ -225,6 +225,7 @@ contains
   Atlas.IDE.Build.Shell.RuleGaps in 'Source\Shell\Atlas.IDE.Build.Shell.RuleGaps.pas',
   Atlas.IDE.Build.RuntimeFiles.Contract in 'Source\Features\RuntimeFiles\Atlas.IDE.Build.RuntimeFiles.Contract.pas',
   Atlas.IDE.Build.RuntimeFiles.Providers.View in 'Source\Features\RuntimeFiles\Providers\Atlas.IDE.Build.RuntimeFiles.Providers.View.pas',
+  Atlas.IDE.Build.RuntimeFiles.Adapters.Participant in 'Source\Features\RuntimeFiles\Adapters\Atlas.IDE.Build.RuntimeFiles.Adapters.Participant.pas',
   Atlas.IDE.Build.RuntimeFiles.Hosting.Texts in 'Source\Features\RuntimeFiles\Hosting\Atlas.IDE.Build.RuntimeFiles.Hosting.Texts.pas',
   Atlas.IDE.Build.RuntimeFiles.Hosting.Dialog in 'Source\Features\RuntimeFiles\Hosting\Atlas.IDE.Build.RuntimeFiles.Hosting.Dialog.pas',
   Atlas.IDE.Build.RuntimeFiles.Hosting.Service in 'Source\Features\RuntimeFiles\Hosting\Atlas.IDE.Build.RuntimeFiles.Hosting.Service.pas',

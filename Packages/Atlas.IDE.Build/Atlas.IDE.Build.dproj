@@ -277,6 +277,7 @@
         <DCCReference Include="Source\Features\RuntimeFiles\Hosting\Atlas.IDE.Build.RuntimeFiles.Hosting.Dialog.pas"/>
         <DCCReference Include="Source\Features\RuntimeFiles\Hosting\Atlas.IDE.Build.RuntimeFiles.Hosting.Texts.pas"/>
         <DCCReference Include="Source\Features\RuntimeFiles\Providers\Atlas.IDE.Build.RuntimeFiles.Providers.View.pas"/>
+        <DCCReference Include="Source\Features\RuntimeFiles\Adapters\Atlas.IDE.Build.RuntimeFiles.Adapters.Participant.pas"/>
         <DCCReference Include="Source\Features\RuntimeFiles\Atlas.IDE.Build.RuntimeFiles.Contract.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.VersionInfo.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.ProjectParts.pas"/>

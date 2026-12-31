@@ -2313,6 +2313,7 @@ Atlas.IDE.Build.RuleGaps.Adapters.Listener.Tests
 Atlas.IDE.Build.RuleGaps.Hosting.Layout.Tests
 Atlas.IDE.Build.RuleGaps.Hosting.Texts.Tests
 Atlas.IDE.Build.RuntimeFiles.Providers.View.Tests
+Atlas.IDE.Build.RuntimeFiles.Adapters.Participant.Tests
 Atlas.IDE.Build.RuntimeFiles.Hosting.Texts.Tests
 Atlas.IDE.Build.ExeSize.Providers.View.Tests
 Atlas.IDE.Build.ExeSize.Adapters.Participant.Tests
