@@ -147,9 +147,7 @@ const
     'Atlas.IDE.Debugger.Debug.Hosting.EventLog.pas',
     // Leckverlauf, jederzeit neu erzeugbar.
     'Atlas.IDE.Debugger.Debug.Hosting.Leaks.pas',
-    // Bestand: Datendateien des Designers; Kandidaten für TAtlasDataFile.
-    'Atlas.IDE.Designer.Forms.Hosting.LabelPairs.pas',
-    'Atlas.IDE.Designer.Forms.Hosting.NearAlign.pas',
+    // Bestand: Datendatei des Designers; Kandidat für TAtlasDataFile.
     'Atlas.IDE.Designer.Forms.Hosting.PropertyPainter.pas',
     // Weiterleitungsseite im Hilfe-Cache.
     'Atlas.IDE.Help.Topics.Adapters.Pages.pas',
