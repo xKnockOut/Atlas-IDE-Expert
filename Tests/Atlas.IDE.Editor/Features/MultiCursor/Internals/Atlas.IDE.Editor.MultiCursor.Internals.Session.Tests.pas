@@ -66,6 +66,8 @@ type
     [Test]
     procedure PlaceClampsAndMerges;
     [Test]
+    procedure PlaceWithOneCaretLeftEndsSession;
+    [Test]
     procedure ReadOnlyBufferIsLeftAlone;
     [Test]
     procedure SyncMainFollowsIdeCursor;
@@ -305,6 +307,34 @@ begin
   Assert.AreEqual(7, FSession.Carets[1].Character, 'Zeichen ans Zeilenende geklemmt');
   FFake.ReadOnly := True;
   Assert.IsFalse(FSession.Place(FSurface, [TAtlasCaret.At(0, 1)]), 'schreibgeschützt');
+end;
+
+procedure TAtlasMultiCursorSessionTests.PlaceWithOneCaretLeftEndsSession;
+var
+  mSession: IAtlasMultiCursorSession;
+  mCarets: TAtlasCarets;
+begin
+  // Wie im Editor: Bleibt nur eine Marke, beendet das Neuzeichnen die Sitzung und leert die Liste (#4533).
+  mSession := TAtlasMultiCursorSession.Create(
+    procedure
+    begin
+      Inc(FFinishes);
+    end,
+    procedure
+    begin
+      if not FSession.Active then
+      begin
+        FSession.Finish;
+      end;
+    end);
+  FSession := mSession;
+  SetLength(mCarets, 1);
+  mCarets[0] := Default(TAtlasCaret);
+  mCarets[0].Line := 1;
+  mCarets[0].AnchorLine := 1;
+  Assert.IsTrue(FSession.Place(FSurface, mCarets));
+  Assert.IsFalse(FSession.Active);
+  Assert.AreEqual(0, Integer(Length(FSession.Carets)));
 end;
 
 procedure TAtlasMultiCursorSessionTests.ReadOnlyBufferIsLeftAlone;

@@ -875,6 +875,9 @@ begin
   // Ohne Hide: Der Tooltip zeigt kopierte Daten, ein Neustart soll ihn nicht schließen.
   Inc(FRequest);
   FWorkers.Stop(TAtlasWorkerSlot.cWaitForever);
+  // Ebenso die Anfrage nach einem Klick auf einen Typ (#4580).
+  FHasPendingLink := False;
+  FLinkRequest.Cancel;
 end;
 
 end.

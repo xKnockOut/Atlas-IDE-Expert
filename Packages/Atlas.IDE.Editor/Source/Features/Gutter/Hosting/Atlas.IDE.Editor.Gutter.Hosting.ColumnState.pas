@@ -379,9 +379,10 @@ begin
   begin
     Exit;
   end;
-  // Neue Diagnosen: neu zeichnen, damit die Symbole folgen.
-  if FProblemStore.Available and TPathKeys.Same(FProblemsFile, AView.Buffer.FileName) and
-    (FProblemStore.Version <> FProblemsVersion) then
+  // Neue Diagnosen: neu zeichnen, damit die Symbole folgen. Ohne Befundsymbole liest niemand die Befunde neu ein;
+  // die Version bliebe veraltet, und jeder Takt zeichnete neu (#4579).
+  if FOptions.Problems and FProblemStore.Available and
+    TPathKeys.Same(FProblemsFile, AView.Buffer.FileName) and (FProblemStore.Version <> FProblemsVersion) then
   begin
     TAtlasIdeEditorRefresh.RepaintTop;
   end;

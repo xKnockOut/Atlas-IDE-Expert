@@ -179,6 +179,7 @@ contains
   Atlas.IDE.Editor.Refactoring.Hosting.ChangeSignatureDialog in 'Source\Features\Refactoring\Hosting\Atlas.IDE.Editor.Refactoring.Hosting.ChangeSignatureDialog.pas',
   Atlas.IDE.Editor.Refactoring.Hosting.ExtractMembersDialog in 'Source\Features\Refactoring\Hosting\Atlas.IDE.Editor.Refactoring.Hosting.ExtractMembersDialog.pas',
   Atlas.IDE.Editor.Hide.Hosting.Popup in 'Source\Features\Hide\Hosting\Atlas.IDE.Editor.Hide.Hosting.Popup.pas',
+  Atlas.IDE.Editor.Hide.Hosting.Steps in 'Source\Features\Hide\Hosting\Atlas.IDE.Editor.Hide.Hosting.Steps.pas',
   Atlas.IDE.Editor.Hide.Hosting.Texts in 'Source\Features\Hide\Hosting\Atlas.IDE.Editor.Hide.Hosting.Texts.pas',
   Atlas.IDE.Editor.Typing.Hosting.Settings in 'Source\Features\Typing\Hosting\Atlas.IDE.Editor.Typing.Hosting.Settings.pas',
   Atlas.IDE.Editor.Typing.Hosting.SmartPasteWindow in 'Source\Features\Typing\Hosting\Atlas.IDE.Editor.Typing.Hosting.SmartPasteWindow.pas',

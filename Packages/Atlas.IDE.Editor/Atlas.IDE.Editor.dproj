@@ -225,6 +225,7 @@
         <DCCReference Include="Source\Features\Refactoring\Hosting\Atlas.IDE.Editor.Refactoring.Hosting.ChangeSignatureDialog.pas"/>
         <DCCReference Include="Source\Features\Refactoring\Hosting\Atlas.IDE.Editor.Refactoring.Hosting.ExtractMembersDialog.pas"/>
         <DCCReference Include="Source\Features\Hide\Hosting\Atlas.IDE.Editor.Hide.Hosting.Popup.pas"/>
+        <DCCReference Include="Source\Features\Hide\Hosting\Atlas.IDE.Editor.Hide.Hosting.Steps.pas"/>
         <DCCReference Include="Source\Features\Hide\Hosting\Atlas.IDE.Editor.Hide.Hosting.Texts.pas"/>
         <DCCReference Include="Source\Features\Typing\Hosting\Atlas.IDE.Editor.Typing.Hosting.Settings.pas"/>
         <DCCReference Include="Source\Features\Typing\Hosting\Atlas.IDE.Editor.Typing.Hosting.SmartPasteWindow.pas"/>

@@ -21,6 +21,8 @@ type
     [Test]
     procedure DoneIsDroppedAfterFree;
     [Test]
+    procedure CancelWaitsAndAllowsNextStart;
+    [Test]
     procedure NoAnswerGivesErrorText;
     [Test]
     procedure OtherExceptionStillFinishes;
@@ -217,6 +219,42 @@ begin
     Assert.AreEqual(0, Integer(mProbe.Count));
   finally
     mProbe.Free;
+  end;
+end;
+
+procedure TAtlasBackgroundRequestTests.CancelWaitsAndAllowsNextStart;
+var
+  mRequest: TAtlasBackgroundRequest;
+  mProbe: TDoneProbe;
+  mStarted: TEvent;
+  mFinished: Boolean;
+  mWork: TProc;
+begin
+  mFinished := False;
+  mStarted := TEvent.Create(nil, True, False, '');
+  mProbe := TDoneProbe.Create;
+  mRequest := TAtlasBackgroundRequest.Create(TAtlasFeature.Hover);
+  try
+    mWork :=
+      procedure
+      begin
+        mStarted.SetEvent;
+        Sleep(50);
+        mFinished := True;
+      end;
+    Assert.IsTrue(mRequest.Start(mWork, mProbe.Done()));
+    Assert.IsTrue(mStarted.WaitFor(5000) = wrSignaled);
+    mRequest.Cancel;
+    Assert.IsTrue(mFinished, 'Cancel wartet die Arbeit ab');
+    Assert.IsFalse(mRequest.Busy);
+    TTestWait.Synchronized(Reached(mProbe, 1), 200);
+    Assert.AreEqual(0, Integer(mProbe.Count), 'der Abschluss verfällt');
+    Assert.IsTrue(mRequest.Start(mWork, mProbe.Done()), 'wieder frei');
+    Assert.IsTrue(TTestWait.Synchronized(Reached(mProbe, 1)));
+  finally
+    mRequest.Free;
+    mProbe.Free;
+    mStarted.Free;
   end;
 end;
 
