@@ -299,6 +299,7 @@
         <DCCReference Include="Source\Features\Outline\Atlas.IDE.Editor.Outline.Providers.Plans.pas"/>
         <DCCReference Include="Source\Features\Outline\Hosting\Atlas.IDE.Editor.Outline.Hosting.StructureView.pas"/>
         <DCCReference Include="Source\Features\Outline\Hosting\Atlas.IDE.Editor.Outline.Hosting.DragGesture.pas"/>
+        <DCCReference Include="Source\Adapters\Atlas.IDE.Editor.Adapters.EditSurface.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.Editor.Adapters.EditorCommands.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.Editor.Adapters.EditorContributions.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Editor.Shell.Composition.FeatureSet.pas"/>
@@ -322,6 +323,7 @@
         <DCCReference Include="Source\Shell\Atlas.IDE.Editor.Shell.Composition.EditorHiding.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Editor.Shell.Composition.EditorPalette.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Editor.Shell.Composition.EditorTools.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Editor.Shell.Composition.GhostProviders.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Editor.Shell.Composition.Navigation.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Editor.Shell.Composition.PaletteEditing.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Editor.Shell.Composition.Refactoring.pas"/>

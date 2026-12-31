@@ -17,6 +17,7 @@ type
     FDock: TAtlasFrameDock;
     FSeen: TCustomFrame;
     FCaption: string;
+    FSaves: Integer;
     /// <summary>Wie die IDE: Form mit dem Frame anlegen und melden.</summary>
     function Deliver: TCustomFrame;
   public
@@ -34,6 +35,9 @@ type
     procedure NewFrameIsRememberedAndReported;
     [Test]
     procedure OtherFramesAreIgnored;
+    /// <summary>Speichert die IDE den Desktop, läuft AOnSave; nach dem Freigeben nicht mehr.</summary>
+    [Test]
+    procedure SavingTheDesktopIsReportedUntilFreed;
     /// <summary>Ohne Form gibt es nichts anzudocken und keine neue Form.</summary>
     [Test]
     procedure WithoutFormDockingDoesNothing;
@@ -62,6 +66,7 @@ const
 procedure TAtlasFrameDockTests.Setup;
 begin
   FSeen := nil;
+  FSaves := 0;
   FCaption := 'Test';
   FDock := TAtlasFrameDock.Create(cIdentifier,
     function: string
@@ -71,6 +76,10 @@ begin
     procedure(AFrame: TCustomFrame)
     begin
       FSeen := AFrame;
+    end,
+    procedure
+    begin
+      Inc(FSaves);
     end);
 end;
 
@@ -134,6 +143,18 @@ begin
   finally
     mFrame.Free;
   end;
+end;
+
+procedure TAtlasFrameDockTests.SavingTheDesktopIsReportedUntilFreed;
+var
+  mDock: INTACustomDockableForm;
+begin
+  mDock := FDock.Dock;
+  mDock.SaveWindowState(nil, '', False);
+  Assert.AreEqual(1, FSaves);
+  FreeAndNil(FDock);
+  mDock.SaveWindowState(nil, '', False);
+  Assert.AreEqual(1, FSaves, 'nach dem Freigeben nicht mehr');
 end;
 
 procedure TAtlasFrameDockTests.WithoutFormDockingDoesNothing;

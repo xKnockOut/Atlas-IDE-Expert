@@ -397,7 +397,6 @@ Atlas.IDE.Editor.Wheel.Hosting.Editor
 Atlas.IDE.Help.DocBrowser.Hosting.DocBox
 Atlas.IDE.Help.DocBrowser.Hosting.Frame
 Atlas.IDE.Help.DocBrowser.Hosting.Service
-Atlas.IDE.Help.DocBrowser.Hosting.Window
 Atlas.IDE.Rules.BaselineView.Hosting.Frame
 Atlas.IDE.Rules.BaselineView.Hosting.Texts
 Atlas.IDE.Rules.BaselineView.Hosting.Window

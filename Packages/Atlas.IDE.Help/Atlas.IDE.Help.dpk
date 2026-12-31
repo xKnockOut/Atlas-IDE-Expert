@@ -65,7 +65,6 @@ contains
   Atlas.IDE.Help.DocBrowser.Hosting.Sheet in 'Source\Features\DocBrowser\Hosting\Atlas.IDE.Help.DocBrowser.Hosting.Sheet.pas',
   Atlas.IDE.Help.DocBrowser.Hosting.DocBox in 'Source\Features\DocBrowser\Hosting\Atlas.IDE.Help.DocBrowser.Hosting.DocBox.pas',
   Atlas.IDE.Help.DocBrowser.Hosting.Frame in 'Source\Features\DocBrowser\Hosting\Atlas.IDE.Help.DocBrowser.Hosting.Frame.pas' {AtlasDocBrowserFrame: TFrame},
-  Atlas.IDE.Help.DocBrowser.Hosting.Window in 'Source\Features\DocBrowser\Hosting\Atlas.IDE.Help.DocBrowser.Hosting.Window.pas',
   Atlas.IDE.Help.DocBrowser.Hosting.Service in 'Source\Features\DocBrowser\Hosting\Atlas.IDE.Help.DocBrowser.Hosting.Service.pas',
   Atlas.IDE.Help.Core.DocInsert in 'Source\Core\Atlas.IDE.Help.Core.DocInsert.pas',
   Atlas.IDE.Help.Adapters.Module in 'Source\Adapters\Atlas.IDE.Help.Adapters.Module.pas',

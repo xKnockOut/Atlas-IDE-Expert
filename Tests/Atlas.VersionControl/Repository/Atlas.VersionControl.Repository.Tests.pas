@@ -680,11 +680,11 @@ begin
   mLocate := GitOnlyLocate();
   mReported := nil;
   TAtlasVcsNotices.Reset;
-  TAtlasVcsNotices.OnToolMissing :=
+  TAtlasVcsNotices.Listen(
     procedure(AKind: TAtlasVcsKind)
     begin
       mReported := mReported + [AKind];
-    end;
+    end);
   try
     mVcs := TAtlasVersionControl.Open(mFolder + PathDelim + 'src', TAtlasVcsProvider.Auto, mRunnerRef, mLocate, 1000);
     Assert.AreEqual<TAtlasVcsKind>(TAtlasVcsKind.None, mVcs.Kind, 'ohne svn weiter ohne Versionsverwaltung');
@@ -707,7 +707,7 @@ begin
     mVcs := TAtlasVersionControl.Open(mFolder, TAtlasVcsProvider.Svn, mRunnerRef, mLocate, 1000);
     Assert.AreEqual(2, Integer(Length(mReported)), 'nach Reset wieder');
   finally
-    TAtlasVcsNotices.OnToolMissing := nil;
+    TAtlasVcsNotices.Listen(nil);
     TAtlasVcsNotices.Reset;
     RemoveDir(mFolder + PathDelim + '.git');
     RemoveDir(mFolder + PathDelim + '.svn');
@@ -1883,11 +1883,11 @@ begin
   mGit := TAtlasVcsTools.Where(TAtlasVcsKind.Git);
   mReported := nil;
   TAtlasVcsNotices.Reset;
-  TAtlasVcsNotices.OnToolMissing :=
+  TAtlasVcsNotices.Listen(
     procedure(AKind: TAtlasVcsKind)
     begin
       mReported := mReported + [AKind];
-    end;
+    end);
   try
     TAtlasVcsTools.Preset(TAtlasVcsKind.Git, '');
     mVcs := TAtlasVersionControl.Open(mFolder, TAtlasVcsProvider.Auto, mRunnerRef);
@@ -1899,7 +1899,7 @@ begin
     Assert.AreEqual(VcsNormalizeDir(mFolder), mVcs.WorkingCopy.Root);
   finally
     TAtlasVcsTools.Remember(TAtlasVcsKind.Git, mGit);
-    TAtlasVcsNotices.OnToolMissing := nil;
+    TAtlasVcsNotices.Listen(nil);
     TAtlasVcsNotices.Reset;
     RemoveDir(mFolder + PathDelim + '.git');
     RemoveDir(mFolder);

@@ -3,7 +3,7 @@
 /// <remarks>
 /// IAtlasEditEnvironment über die Open Tools API (#397, #721): Dateien, offene Puffer und Projekte für den Planer
 /// der Textänderungen des Servers (Atlas.Plugin.Editor.WorkspacePlan); gelesen wird über das Ziel des
-/// Änderungsprotokolls. Erzeugt nur die Kompositionswurzel (TAtlasIdeWorkspaceEdit.EnvironmentFactory). Nur im
+/// Änderungsprotokolls. Erzeugt nur die Kompositionswurzel (TAtlasIdeWorkspaceEdit.Connect). Nur im
 /// Hauptthread.</remarks>
 unit Atlas.IDE.Base.Adapters.EditEnvironment;
 

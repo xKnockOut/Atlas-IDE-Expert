@@ -1,6 +1,6 @@
 ﻿/// <summary>Teil der Kompositionswurzel für das Atlas-Statusfeld (#591) und was daran hängt.</summary>
 /// <remarks>
-/// Atlas-Statusfeld mit seinen Zeilen (#591), Fenster „Atlas-Server“ (#1356), Fehlerzähler (#509),
+/// Atlas-Statusfeld mit seinen Zeilen (#591), Fenster „Atlas-Server“ (#1356),
 /// Benachrichtigungszentrale (#601) mit Plakette und Einträgen der Sicherung (#493) und die
 /// Schnellschalter (#604) am Feld. Immer angemeldet, auch im abgesicherten Start (#722).
 /// Meldet sich ein Modul ab, nimmt ReleaseModuleCallbacks alles mit Code seines
@@ -27,9 +27,9 @@ function StatusLines: TAtlasIdeStatusLines;
 function Notifications: TAtlasIdeNotifications;
 /// <summary>Schnellschalter; nil vor StartQuickToggles.</summary>
 function QuickToggles: TAtlasIdeQuickToggles;
-/// <summary>Statusfeld, Zeilen, Fenster „Atlas-Server“ und Fehlerzähler anmelden.</summary>
+/// <summary>Statusfeld, Zeilen und Fenster „Atlas-Server“ anmelden.</summary>
 procedure RegisterStatusField;
-/// <summary>Fenster „Atlas-Server“, Fehlerzähler, Statusfeld und Zeilen abbauen.</summary>
+/// <summary>Fenster „Atlas-Server“, Statusfeld und Zeilen abbauen.</summary>
 procedure UnregisterStatusField;
 /// <summary>Benachrichtigungszentrale (#601): immer, auch abgesichert; an oder aus nach notifications.enabled.
 /// </summary>
@@ -78,20 +78,14 @@ uses
   Atlas.Plugin.Notifications.Contract,
   Atlas.Plugin.Notifications.Center,
   Atlas.Plugin.Notifications.Sources,
-  Atlas.Plugin.Problems.InlineHints,
   Atlas.IDE.Base.Core.Problems.RuleActions,
+  Atlas.IDE.Base.Core.Settings,
   Atlas.ToolsApi.Status.ServerWindow,
   Atlas.ToolsApi.StatusBar.Service,
-  Atlas.ToolsApi.Problems.Controller,
-  Atlas.ToolsApi.Problems.Service,
-  Atlas.ToolsApi.Problems.MessageList,
   Atlas.ToolsApi.Diagnostics.ServerPackage,
   Atlas.IDE.Base.Shell.Composition.Session,
   Atlas.IDE.Base.Shell.Composition.IdeAdapters,
   Atlas.IDE.Base.Core.Host;
-
-const
-  cProblemCountsExtra = 'problemCounts';
 
 var
   // Atlas-Statusfeld mit Server, Index und Datei (#591).
@@ -177,7 +171,7 @@ begin
     begin
       RunServerCommand(ACommand, AArgumentsJson, cCommandTimeoutMs, ADone);
     end,
-    Warnings());
+    TAtlasIdeSettings.ActiveExperimental, Warnings());
 end;
 
 /// <summary>„Index neu aufbauen“ im Fenster „Atlas-Server“; ohne Manager nichts.</summary>
@@ -253,43 +247,6 @@ begin
   TAtlasIdeServerWindow.Install(mHooks);
 end;
 
-/// <summary>Klick auf den Fehlerzähler: mit dem Fenster „Atlas-Prüfung“ (#909) dorthin, sonst in die Liste.
-/// </summary>
-procedure ShowProblems;
-begin
-  if TAtlasIdeProblems.Enabled then
-  begin
-    TAtlasIdeProblems.ShowWindow;
-  end
-  else
-  begin
-    TAtlasProblemsList.ShowList;
-  end;
-end;
-
-/// <summary>Fehlerzähler (#509) als Zusatzfeld des Statusfelds; ohne AShow ausgeblendet.</summary>
-procedure ShowProblemCounts(AShow: Boolean; const ACounts: TAtlasProblemCounts);
-begin
-  if StatusFieldInstance = nil then
-  begin
-    Exit;
-  end;
-  if not AShow then
-  begin
-    SetStatusExtra(cProblemCountsExtra, '', '', nil);
-    Exit;
-  end;
-  SetStatusExtra(cProblemCountsExtra,
-    TAtlasCodeInsightStrings.Fmt(TAtlasCodeInsightTextId.ProblemCounterText,
-    [ACounts.Errors, ACounts.Warnings, ACounts.Hints]),
-    TAtlasCodeInsightStrings.Fmt(TAtlasCodeInsightTextId.ProblemCounterHint,
-    [ACounts.Errors, ACounts.Warnings, ACounts.Hints]),
-    procedure(APoint: TPoint)
-    begin
-      ShowProblems;
-    end);
-end;
-
 /// <summary>Zeilen des Statusfelds; Klick auf die Zeile „Server“ öffnet das Fenster „Atlas-Server“ (#1356), nur
 /// mit server.statusWindow.</summary>
 procedure CreateStatusLines;
@@ -352,14 +309,11 @@ begin
   CreateStatusLines;
   InstallServerWindow;
   CreateStatusField;
-  // Fehlerzähler (#509) als Zusatzfeld; ein Klick öffnet die Liste „Atlas-Probleme“.
-  TAtlasProblemsController.OnCounts := ShowProblemCounts;
 end;
 
 procedure UnregisterStatusField;
 begin
   TAtlasIdeServerWindow.Release;
-  TAtlasProblemsController.OnCounts := nil;
   if Manager <> nil then
   begin
     Manager.OnServerChanged := nil;

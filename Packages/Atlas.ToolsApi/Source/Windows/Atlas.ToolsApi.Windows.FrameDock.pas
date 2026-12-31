@@ -36,9 +36,10 @@ type
     procedure FrameCreated(AFrame: TCustomFrame);
   public
     /// <summary>Meldet das Fenster bei der IDE an, damit der Desktop es speichert und wiederherstellt; gezeigt wird es
-    /// erst mit Show. AIdentifier: feste Kennung im Desktop, AOnFrame: neuer Frame zum Verdrahten.</summary>
+    /// erst mit Show. AIdentifier: feste Kennung im Desktop, AOnFrame: neuer Frame zum Verdrahten, AOnSave: die IDE
+    /// speichert den Desktop (nil = nichts zu sichern).</summary>
     constructor Create(const AIdentifier: string; const ACaption: TFunc<string>; AFrameClass: TCustomFrameClass;
-      const AOnFrame: TProc<TCustomFrame>);
+      const AOnFrame: TProc<TCustomFrame>; const AOnSave: TProc = nil);
     /// <summary>Meldet ab und gibt die Form frei, falls sie noch lebt.</summary>
     destructor Destroy; override;
     /// <summary>Zeigt das Fenster, legt es bei Bedarf an; nil, wenn die IDE keine andockbaren Fenster anbietet.
@@ -46,6 +47,10 @@ type
     function Show: TCustomFrame; overload;
     /// <summary>Wie Show; ACreated: Die Form ist eben erst entstanden. False ohne Frame.</summary>
     function Show(out ACreated: Boolean): Boolean; overload;
+    /// <summary>Wie Show; ein neu angelegtes, schwebendes Fenster dockt einmal als Reiter neben die Projektverwaltung
+    /// der IDE (Vorgabeplatz rechts; APlaced: schon einmal so angedockt). True, wenn es jetzt angedockt hat; der
+    /// Aufrufer merkt sich das.</summary>
+    function PresentBesideProjectManager(APlaced: Boolean): Boolean;
     /// <summary>Lebende Form des Fensters oder nil; legt nichts an.</summary>
     function Form: TCustomForm;
     /// <summary>Lebender Frame oder nil; legt nichts an.</summary>
@@ -91,9 +96,10 @@ type
     FLastCaption: string;
     FFrameClass: TCustomFrameClass;
     FOnCreated: TProc<TCustomFrame>;
+    FOnSave: TProc;
   public
     constructor Create(const AIdentifier: string; const ACaption: TFunc<string>; AFrameClass: TCustomFrameClass;
-      const AOnCreated: TProc<TCustomFrame>);
+      const AOnCreated: TProc<TCustomFrame>; const AOnSave: TProc);
     function GetCaption: string;
     function GetIdentifier: string;
     function GetFrameClass: TCustomFrameClass;
@@ -116,13 +122,14 @@ type
 { TFrameDockable }
 
 constructor TFrameDockable.Create(const AIdentifier: string; const ACaption: TFunc<string>;
-  AFrameClass: TCustomFrameClass; const AOnCreated: TProc<TCustomFrame>);
+  AFrameClass: TCustomFrameClass; const AOnCreated: TProc<TCustomFrame>; const AOnSave: TProc);
 begin
   inherited Create;
   FIdentifier := AIdentifier;
   FCaption := ACaption;
   FFrameClass := AFrameClass;
   FOnCreated := AOnCreated;
+  FOnSave := AOnSave;
 end;
 
 function TFrameDockable.GetCaption: string;
@@ -182,6 +189,10 @@ end;
 
 procedure TFrameDockable.SaveWindowState(Desktop: TCustomIniFile; const Section: string; IsProject: Boolean);
 begin
+  if Assigned(FOnSave) then
+  begin
+    FOnSave();
+  end;
 end;
 
 procedure TFrameDockable.LoadWindowState(Desktop: TCustomIniFile; const Section: string);
@@ -203,18 +214,19 @@ begin
   FLastCaption := GetCaption;
   FCaption := nil;
   FOnCreated := nil;
+  FOnSave := nil;
 end;
 
 { TAtlasFrameDock }
 
 constructor TAtlasFrameDock.Create(const AIdentifier: string; const ACaption: TFunc<string>;
-  AFrameClass: TCustomFrameClass; const AOnFrame: TProc<TCustomFrame>);
+  AFrameClass: TCustomFrameClass; const AOnFrame: TProc<TCustomFrame>; const AOnSave: TProc);
 var
   mDock: TFrameDockable;
 begin
   inherited Create;
   FOnFrame := AOnFrame;
-  mDock := TFrameDockable.Create(AIdentifier, ACaption, AFrameClass, FrameCreated);
+  mDock := TFrameDockable.Create(AIdentifier, ACaption, AFrameClass, FrameCreated, AOnSave);
   FDockable := mDock;
   FDock := mDock;
   FHost := TAtlasIdeDockWindow.Create(FDock, True);
@@ -270,6 +282,11 @@ end;
 function TAtlasFrameDock.Show(out ACreated: Boolean): Boolean;
 begin
   Result := FHost.Show(ACreated);
+end;
+
+function TAtlasFrameDock.PresentBesideProjectManager(APlaced: Boolean): Boolean;
+begin
+  Result := FHost.PresentBesideProjectManager(APlaced);
 end;
 
 function TAtlasFrameDock.Form: TCustomForm;

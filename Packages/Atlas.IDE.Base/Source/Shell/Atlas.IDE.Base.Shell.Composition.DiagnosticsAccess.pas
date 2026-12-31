@@ -1,14 +1,13 @@
 ﻿/// <summary>Zugänge der Diagnose (#3093) zu Diensten anderer Teile von Base.</summary>
 /// <remarks>
 /// Zugänge der Diagnose (#3093) zu Diensten anderer Teile von Base, die sie selbst nicht einbinden darf: die
-/// Einstellungen samt Schnellschaltern (#604) und Verlauf für den abgesicherten Start (#722), die
-/// experimentellen Funktionen für den Fehlerbericht (#108), das Umschalten, die Taste und das Warten auf das Ende
+/// Einstellungen samt Schnellschaltern (#604) und Verlauf für den abgesicherten Start (#722), das
+/// Umschalten, das Fenster, die Taste und das Warten auf das Ende
 /// eines Compiles für den Diagnosemodus (#479) und Ordner
 /// und Registrierungsschlüssel der IDE für das Update.
 /// Auch die Eingabe des Diagnosepakets für „Auswerten“ (#3636) kommt von hier: Sie liest Projekte der IDE (ToolsAPI),
 /// was der Diagnosemodus nicht einbinden darf. Das Stabilitätsbuch für seinen Reiter (#4016) liefert
-/// Composition.Stability.
-/// Fehlerbericht und Diagnosemodus bekommen ihre Zugänge ab der Unit-Initialisierung bis zur Finalisierung.</remarks>
+/// Composition.Stability.</remarks>
 unit Atlas.IDE.Base.Shell.Composition.DiagnosticsAccess;
 
 interface
@@ -33,6 +32,7 @@ implementation
 
 uses
   System.SysUtils,
+  Vcl.Forms,
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Settings.QuickToggles,
   Atlas.IDE.Base.Core.Settings,
@@ -42,16 +42,18 @@ uses
   Atlas.ToolsApi.Compile.IdleGate,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.Package,
+  Atlas.Plugin.Diagnostics.Strings,
   Atlas.Vcl.Diagnostics.PluginFrame,
-  Atlas.ToolsApi.Diagnostics.TimingWindow,
-  Atlas.ToolsApi.Diagnostics.BugReport,
   Atlas.ToolsApi.Diagnostics.PackageInput,
+  Atlas.ToolsApi.Windows.FrameDock,
   Atlas.IDE.Base.Shell.Composition.Stability;
 
 var
   DiagnosticModeKey: TAtlasIdeKeyBinding;
   /// <summary>Öffnet das Fenster des Diagnosemodus erst ohne laufenden Compile.</summary>
   DiagnosticModeGate: TAtlasIdeBuildIdleGate;
+  /// <summary>Fenster „Atlas-Diagnose“, zwischen Prepare und Release des Diagnosemodus.</summary>
+  DiagnosticDock: TAtlasFrameDock;
 
 function EnabledFeatures: TArray<string>;
 var
@@ -139,6 +141,34 @@ begin
   Result.RegistryKey := TAtlasIdeHost.BaseRegistryKey;
 end;
 
+/// <summary>Meldet das Fenster „Atlas-Diagnose“ bei der IDE an, damit es angedockt seinen Platz behält (#879); AOnFrame
+/// bekommt jeden neuen Frame.</summary>
+procedure PrepareDiagnosticDock(const AOnFrame: TProc<TAtlasDiagnosticsFrame>);
+begin
+  // Anmelden legt nichts an. Selbst öffnet der Diagnosemodus das Fenster erst nach dem Build
+  // (TAtlasIdeBuildIdleGate): Ein Dockfenster während eines Builds anzulegen, lässt die IDE abstürzen.
+  FreeAndNil(DiagnosticDock);
+  DiagnosticDock := TAtlasFrameDock.Create('AtlasDiagnostics',
+    function: string
+    begin
+      Result := TAtlasDiagnosticsStrings.Text(TAtlasDiagnosticsTextId.DiagnosticCaption);
+    end, TAtlasDiagnosticsFrame,
+    procedure(AFrame: TCustomFrame)
+    begin
+      AOnFrame(TAtlasDiagnosticsFrame(AFrame));
+    end);
+end;
+
+/// <summary>Frame des Fensters „Atlas-Diagnose“; nil, solange es nicht angelegt ist.</summary>
+function DiagnosticFrame: TAtlasDiagnosticsFrame;
+begin
+  Result := nil;
+  if (DiagnosticDock <> nil) and (DiagnosticDock.Frame is TAtlasDiagnosticsFrame) then
+  begin
+    Result := TAtlasDiagnosticsFrame(DiagnosticDock.Frame);
+  end;
+end;
+
 /// <summary>Das andockbare Fenster „Atlas-Diagnose“ für den Diagnosemodus.</summary>
 function DiagnosticWindow: TAtlasDiagnosticWindow;
 begin
@@ -146,20 +176,42 @@ begin
   Result.Prepare :=
     procedure(AOnFrame: TProc<TAtlasDiagnosticsFrame>)
     begin
-      TAtlasIdeTimingWindow.OnFrame := AOnFrame;
-      TAtlasIdeTimingWindow.Prepare;
+      PrepareDiagnosticDock(AOnFrame);
     end;
   Result.Release :=
     procedure
     begin
-      TAtlasIdeTimingWindow.Release;
-      TAtlasIdeTimingWindow.OnFrame := nil;
+      FreeAndNil(DiagnosticDock);
     end;
-  Result.Show := TAtlasIdeTimingWindow.Show;
-  Result.Frame := TAtlasIdeTimingWindow.ExistingFrame;
-  Result.Visible := TAtlasIdeTimingWindow.Visible;
-  Result.Hide := TAtlasIdeTimingWindow.Hide;
-  Result.ApplyTheme := TAtlasIdeTimingWindow.ApplyTheme;
+  Result.Show :=
+    function: TAtlasDiagnosticsFrame
+    begin
+      if DiagnosticDock <> nil then
+      begin
+        DiagnosticDock.Show;
+      end;
+      Result := DiagnosticFrame;
+    end;
+  Result.Frame :=
+    function: TAtlasDiagnosticsFrame
+    begin
+      Result := DiagnosticFrame;
+    end;
+  Result.Visible :=
+    function: Boolean
+    begin
+      Result := TAtlasFrameDock.IsShown(DiagnosticDock);
+    end;
+  Result.Hide :=
+    procedure
+    begin
+      TAtlasFrameDock.HideIfAny(DiagnosticDock);
+    end;
+  Result.ApplyTheme :=
+    procedure
+    begin
+      TAtlasFrameDock.ThemeIfAny(DiagnosticDock);
+    end;
 end;
 
 function DiagnosticModeHost: TAtlasDiagnosticModeHost;
@@ -209,21 +261,9 @@ begin
   FreeAndNil(DiagnosticModeGate);
 end;
 
-/// <summary>Zugang für den Fehlerbericht setzen.</summary>
-procedure ProvideAccess;
-begin
-  TAtlasIdeBugReport.Experimental :=
-    function: TArray<string>
-    begin
-      Result := TAtlasIdeSettings.ActiveExperimental;
-    end;
-end;
-
 initialization
-  ProvideAccess;
 
 finalization
   ReleaseDiagnosticModeHost;
-  TAtlasIdeBugReport.Experimental := nil;
 
 end.

@@ -180,7 +180,11 @@ begin
   // Gegenstück neben dem Editor (#2564), Leisten auf Abruf je Editorfenster.
   TAtlasIdeCounterpart.Install;
   // Gemeinsamer Stand der Gliederung für Gliederungsfenster (#537), Brotkrumenleiste (#590) und Minimap.
-  TAtlasIdeOutlineCache.Install(ActiveSession);
+  TAtlasIdeOutlineCache.Install(ActiveSession,
+    function: Boolean
+    begin
+      Result := TAtlasIdeBreadcrumbs.WantsInterfaces;
+    end);
   TAtlasIdeBreadcrumbs.Install(CrumbMenuHooks, CrumbCardHooks);
   StartStatusBar;
 end;

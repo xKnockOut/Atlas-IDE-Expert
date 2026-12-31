@@ -2,7 +2,7 @@
 /// Statusfeld.</summary>
 /// <remarks>
 /// Was sich an den Marken ändert, rechnet Atlas.IDE.Editor.MultiCursor.Internals.Carets aus; den Ablauf im Puffer
-/// führt Atlas.IDE.Editor.MultiCursor.Internals.Session über Atlas.ToolsApi.Editor.Surfaces.
+/// führt Atlas.IDE.Editor.MultiCursor.Internals.Session über TAtlasEditSurfaceFactory.
 /// - Marken setzen: Strg+D, Alt+Umschalt+I und Strg+Alt+↑/↓ sind Editorbefehle
 ///   (Atlas.IDE.Base.Commands.Hosting.Bindings) mit Rückfall: Ohne Treffer geht die Taste an
 ///   die IDE, Strg+D ohne Wort am Cursor also an „Quelltext formatieren“.
@@ -53,10 +53,10 @@ uses
   Vcl.AppEvnts,
   ToolsAPI,
   ToolsAPI.Editor,
+  Atlas.ToolsApi.Editor.Surfaces,
   Atlas.IDE.Editor.MultiCursor.Contract,
   Atlas.IDE.Editor.MultiCursor.Hosting.Box,
-  Atlas.IDE.Editor.MultiCursor.Hosting.Sequence,
-  Atlas.Plugin.Editor.Contract;
+  Atlas.IDE.Editor.MultiCursor.Hosting.Sequence;
 
 type
   /// <summary>Statusfeld setzen; AText '' entfernt es.</summary>
@@ -85,6 +85,7 @@ type
     FInstance: TAtlasIdeMultiCursor;
   private
     FBusy: TFunc<Boolean>;
+    FSurfaceOf: TAtlasEditSurfaceFactory;
     FStatus: TAtlasMultiCursorStatusProc;
     FEvents: TEvents;
     FEventsRef: INTACodeEditorEvents;
@@ -100,8 +101,6 @@ type
     FSequence: TAtlasIdeCaretSequence;
     /// <summary>Vervollständigung offen oder Platzhalter-Modus aktiv?</summary>
     function IsBusy: Boolean;
-    /// <summary>Puffer der aktiven Ansicht; nil ohne.</summary>
-    class function ActiveSurface: IAtlasEditSurface; static;
     /// <summary>Nachrichten der Anwendung: Maus an den Rahmen, bei Zusatzmarken Tasten an KeyDown und Zeichen an
     /// CharTyped.</summary>
     procedure AppMessage(var Msg: TMsg; var Handled: Boolean);
@@ -127,14 +126,14 @@ type
     procedure Finish;
   public
     /// <summary>ABusy: Vervollständigung offen oder Platzhalter-Modus aktiv? AStatus setzt das Statusfeld; ARules
-    /// rechnet Tasten und Marken.</summary>
+    /// rechnet Tasten und Marken, ASurfaceOf liefert den Puffer einer Ansicht.</summary>
     constructor Create(const ABusy: TFunc<Boolean>; const AStatus: TAtlasMultiCursorStatusProc;
-      const ARules: IAtlasMultiCursorRules);
+      const ARules: IAtlasMultiCursorRules; const ASurfaceOf: TAtlasEditSurfaceFactory);
     destructor Destroy; override;
     /// <summary>ABusy: Vervollständigung offen oder Platzhalter-Modus aktiv? AStatus setzt das Statusfeld; ARules
-    /// rechnet Tasten und Marken.</summary>
+    /// rechnet Tasten und Marken, ASurfaceOf liefert den Puffer einer Ansicht.</summary>
     class procedure Install(const ABusy: TFunc<Boolean>; const AStatus: TAtlasMultiCursorStatusProc;
-      const ARules: IAtlasMultiCursorRules); static;
+      const ARules: IAtlasMultiCursorRules; const ASurfaceOf: TAtlasEditSurfaceFactory); static;
     /// <summary>Meldet das Feature ab und gibt die Instanz frei.</summary>
     class procedure Uninstall; static;
     /// <summary>editor.multiCursor an (experimentell, also nur mit experimental.enabled) und Atlas an?</summary>
@@ -165,6 +164,7 @@ uses
   Vcl.Forms,
   Vcl.Graphics,
   Vcl.Clipbrd,
+  Atlas.Plugin.Editor.Contract,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Lsp.Session,
@@ -174,7 +174,6 @@ uses
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
   Atlas.ToolsApi.Editor.Refresh,
-  Atlas.ToolsApi.Editor.Surfaces,
   Atlas.IDE.Editor.MultiCursor.Hosting.Wrap,
   Atlas.ToolsApi.Keys.Hook;
 
@@ -194,6 +193,12 @@ type
     Color: COLORREF;
     Brush: HBRUSH;
   end;
+
+/// <summary>Puffer der aktiven Ansicht über ASurfaceOf; nil ohne.</summary>
+function ActiveSurface(const ASurfaceOf: TAtlasEditSurfaceFactory): IAtlasEditSurface;
+begin
+  Result := ASurfaceOf(TAtlasEditorBuffer.ActiveView);
+end;
 
 /// <summary>Blinkt der Caret laut Windows (Animationen an)?</summary>
 function Blinking: Boolean;
@@ -328,7 +333,7 @@ end;
 { TAtlasIdeMultiCursor }
 
 constructor TAtlasIdeMultiCursor.Create(const ABusy: TFunc<Boolean>; const AStatus: TAtlasMultiCursorStatusProc;
-  const ARules: IAtlasMultiCursorRules);
+  const ARules: IAtlasMultiCursorRules; const ASurfaceOf: TAtlasEditSurfaceFactory);
 const
   cMinBlinkMs = 200;
 var
@@ -336,6 +341,7 @@ var
 begin
   inherited Create;
   FBusy := ABusy;
+  FSurfaceOf := ASurfaceOf;
   FStatus := AStatus;
   FIndex := -1;
   FRules := ARules;
@@ -348,12 +354,8 @@ begin
     begin
       Refresh;
     end);
-  FBox := TAtlasIdeCaretBox.Create(FRules, FSession, ABusy);
-  FSequence := TAtlasIdeCaretSequence.Create(FRules, FSession, ABusy,
-    function: IAtlasEditSurface
-    begin
-      Result := ActiveSurface;
-    end);
+  FBox := TAtlasIdeCaretBox.Create(FRules, FSession, ABusy, ASurfaceOf);
+  FSequence := TAtlasIdeCaretSequence.Create(FRules, FSession, ABusy, ASurfaceOf);
   FMessages := TApplicationEvents.Create(nil);
   FMessages.OnMessage := AppMessage;
   FTimer := TTimer.Create(nil);
@@ -399,11 +401,6 @@ end;
 function TAtlasIdeMultiCursor.IsBusy: Boolean;
 begin
   Result := Assigned(FBusy) and FBusy();
-end;
-
-class function TAtlasIdeMultiCursor.ActiveSurface: IAtlasEditSurface;
-begin
-  Result := TAtlasIdeEditSurfaces.Wrap(TAtlasEditorBuffer.ActiveView);
 end;
 
 procedure TAtlasIdeMultiCursor.AppMessage(var Msg: TMsg; var Handled: Boolean);
@@ -470,7 +467,7 @@ begin
   end
   else
   begin
-    AHandled := PerformEdit(FSession, ActiveSurface, mCommand);
+    AHandled := PerformEdit(FSession, ActiveSurface(FSurfaceOf), mCommand);
   end;
 end;
 
@@ -492,7 +489,7 @@ begin
     Exit;
   end;
   // Öffnendes Zeichen bei Markierungen: umschließen (#672) statt überschreiben.
-  mSurface := ActiveSurface;
+  mSurface := ActiveSurface(FSurfaceOf);
   if (Length(mText) > 1) or not TAtlasIdeWrapSelection.Enabled or
     not FSession.DoWrap(mSurface, mTyped, TAtlasIdeWrapSelection.Chars) then
   begin
@@ -651,11 +648,11 @@ begin
 end;
 
 class procedure TAtlasIdeMultiCursor.Install(const ABusy: TFunc<Boolean>; const AStatus: TAtlasMultiCursorStatusProc;
-  const ARules: IAtlasMultiCursorRules);
+  const ARules: IAtlasMultiCursorRules; const ASurfaceOf: TAtlasEditSurfaceFactory);
 begin
   if FInstance = nil then
   begin
-    FInstance := TAtlasIdeMultiCursor.Create(ABusy, AStatus, ARules);
+    FInstance := TAtlasIdeMultiCursor.Create(ABusy, AStatus, ARules, ASurfaceOf);
   end;
 end;
 
@@ -687,19 +684,20 @@ begin
   end
   else if Result then
   begin
-    Result := FInstance.FSession.Next(ActiveSurface);
+    Result := FInstance.FSession.Next(ActiveSurface(FInstance.FSurfaceOf));
   end;
 end;
 
 class function TAtlasIdeMultiCursor.TryLineEnds: Boolean;
 begin
-  Result := (FInstance <> nil) and Enabled and not FInstance.IsBusy and FInstance.FSession.LineEnds(ActiveSurface);
+  Result := (FInstance <> nil) and Enabled and not FInstance.IsBusy and FInstance.FSession.LineEnds(
+    ActiveSurface(FInstance.FSurfaceOf));
 end;
 
 class function TAtlasIdeMultiCursor.TryVertical(AUp: Boolean): Boolean;
 begin
   Result := (FInstance <> nil) and Enabled and not FInstance.IsBusy and
-    FInstance.FSession.Vertical(ActiveSurface, AUp);
+    FInstance.FSession.Vertical(ActiveSurface(FInstance.FSurfaceOf), AUp);
 end;
 
 class function TAtlasIdeMultiCursor.TryPlace(const AFileName: string; const ACarets: TAtlasCarets): Boolean;
@@ -711,7 +709,7 @@ begin
   begin
     Exit;
   end;
-  mSurface := ActiveSurface;
+  mSurface := ActiveSurface(FInstance.FSurfaceOf);
   Result := (mSurface <> nil) and TAtlasEditorBuffer.Shows(TAtlasEditorBuffer.ActiveView, AFileName) and
     FInstance.FSession.Place(mSurface, ACarets);
 end;

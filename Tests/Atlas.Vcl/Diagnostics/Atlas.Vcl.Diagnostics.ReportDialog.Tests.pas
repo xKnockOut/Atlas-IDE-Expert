@@ -380,12 +380,12 @@ var
   mActions: TAtlasReportActions;
   mShown: TArray<TAtlasHangOutcome>;
 begin
-  TAtlasHangEvaluation.Synchronous := True;
   mLog := TReportLog.Create;
   try
     TFile.WriteAllText(TPath.Combine(FFolder, 'atlas.log'), THangSamples.AtlasLog, TEncoding.UTF8);
     mActions := mLog.Actions;
     mActions.HangAnalysis.Enabled := True;
+    mActions.HangAnalysis.Synchronous := True;
     mActions.HangAnalysis.Show :=
       procedure(AOutcome: TAtlasHangOutcome)
       begin
@@ -415,7 +415,6 @@ begin
     end;
   finally
     mLog.Free;
-    TAtlasHangEvaluation.Synchronous := False;
   end;
 end;
 

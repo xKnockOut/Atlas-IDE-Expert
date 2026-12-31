@@ -40,13 +40,13 @@ uses
   Atlas.IDE.Base.Core.Settings,
   Atlas.ToolsApi.Projects.TeamFile,
   Atlas.ToolsApi.Editor.StructureSwitch,
-  Atlas.ToolsApi.Editor.ExitPoints,
   Atlas.IDE.Base.Core.Diagnostics.KnownPackages,
   Atlas.IDE.Base.Shell.Composition.Session,
   Atlas.IDE.Base.Shell.Composition.Status,
   Atlas.IDE.Base.Shell.Composition.Build,
   Atlas.IDE.Base.Shell.Composition.Background,
   Atlas.IDE.Base.Shell.Composition.GuiHandles,
+  Atlas.IDE.Base.Shell.Composition.Undo,
   Atlas.IDE.Base.Shell.Composition.Tools,
   Atlas.IDE.Base.Shell.Composition.Palette,
   Atlas.IDE.Base.Shell.Composition.ActivityBar,
@@ -190,11 +190,6 @@ end;
 function ExitPointsWanted(ALevel: TAtlasSafeLevel): Boolean;
 begin
   Result := NormalOrSetting(ALevel, TAtlasIdeSettings.Current.ExitPoints);
-end;
-
-function ExitPointsStarted: Boolean;
-begin
-  Result := TAtlasIdeExitPoints.Installed;
 end;
 
 /// <summary>Gezeichnete Elemente, Fenster „Atlas-Prüfung“, Rinne und Austrittspunkte. Ausblenden, Klammerpaare,

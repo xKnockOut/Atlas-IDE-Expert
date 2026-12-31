@@ -447,6 +447,7 @@
         <DCCReference Include="Source\Shell\Atlas.IDE.Base.Shell.Composition.GuiHandles.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Base.Shell.Composition.Status.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Base.Shell.Composition.Tools.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Base.Shell.Composition.Undo.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Base.Shell.Composition.WorkspaceEdits.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Base.Shell.Composition.DiagnosticsAccess.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.ModuleSettings.pas"/>
@@ -892,7 +893,6 @@
             <FormType>dfm</FormType>
             <DesignClass>TFrame</DesignClass>
         </DCCReference>
-        <DCCReference Include="..\Atlas.ToolsApi\Source\Diagnostics\Atlas.ToolsApi.Diagnostics.TimingWindow.pas"/>
         <DCCReference Include="Source\Core\Diagnostics\Atlas.IDE.Base.Core.Diagnostics.Timing.pas"/>
         <DCCReference Include="..\Atlas.Vcl\Source\Diagnostics\Atlas.Vcl.Diagnostics.PluginTimings.pas"/>
         <DCCReference Include="Source\Framework\Setup\Atlas.IDE.Base.Framework.Setup.Checklist.pas"/>
@@ -1077,7 +1077,6 @@
         <DCCReference Include="..\Atlas.VersionControl\Source\GitDir\Atlas.VersionControl.GitDir.CommitPrefix.pas"/>
         <DCCReference Include="..\Atlas.VersionControl\Source\GitDir\Atlas.VersionControl.GitDir.CurrentIssue.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.BackgroundJobs.pas"/>
-        <DCCReference Include="Source\Adapters\Atlas.IDE.Base.Adapters.EditSurface.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\Editor\Atlas.ToolsApi.Editor.Surfaces.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\Anchors\Atlas.Text.Anchors.Contract.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Editor\Contract\Atlas.Plugin.Editor.Contract.Pairs.pas"/>

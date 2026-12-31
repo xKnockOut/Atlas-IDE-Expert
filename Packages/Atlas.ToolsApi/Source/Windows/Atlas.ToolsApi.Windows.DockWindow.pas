@@ -61,7 +61,7 @@ type
     /// <summary>Formen aller Atlas-Dockfenster: Nur sie bekommen das Thema auch an der Form (schwebend).
     /// </summary>
     class var FDockForms: TArray<TCustomForm>;
-    class var FOnFrameCreated: TProc<string, TCustomFrame>;
+    class var FFrameWatcher: TProc<string, TCustomFrame>;
     /// <summary>Thema der IDE an der Form: Grund per ApplyTheme, bei dunklem Thema eine dunkle Titelleiste von
     /// Windows. Kein VCL-Stil an der Form: Der zeichnete die Titelleiste selbst und verlor beim Ziehen die
     /// Schaltflächen.</summary>
@@ -142,8 +142,9 @@ type
     /// <summary>Rückruf, wenn die Form geschlossen, also versteckt wird (X, Hide oder die IDE); nicht, wenn sie nur
     /// hinter einem anderen Dock-Reiter verschwindet, und nicht bei ihrer Freigabe.</summary>
     property OnHidden: TProc read FOnHidden write FOnHidden;
-    /// <summary>Rückruf für jeden neuen Frame (Kennung des Fensters, Frame); nur im Hauptthread.</summary>
-    class property OnFrameCreated: TProc<string, TCustomFrame> read FOnFrameCreated write FOnFrameCreated;
+    /// <summary>Meldet ab jetzt jeden neuen Frame aller Atlas-Dockfenster an AWatcher (Kennung des Fensters, Frame);
+    /// nil beendet das. Nur im Hauptthread.</summary>
+    class procedure WatchFrames(const AWatcher: TProc<string, TCustomFrame>); static;
   end;
 
   /// <summary>Alle Dockfenster von Atlas, auch die noch nie gezeigten. TAtlasIdeDockWindow meldet sich beim Anlegen an
@@ -496,6 +497,11 @@ begin
   end;
 end;
 
+class procedure TAtlasIdeDockWindow.WatchFrames(const AWatcher: TProc<string, TCustomFrame>);
+begin
+  FFrameWatcher := AWatcher;
+end;
+
 procedure TAtlasIdeDockWindow.FrameCreated(AFrame: TCustomFrame);
 var
   mParentForm: TCustomForm;
@@ -508,9 +514,9 @@ begin
   begin
     FFrame.RemoveFreeNotification(Self);
   end;
-  if (FFrame <> AFrame) and Assigned(FOnFrameCreated) and (FDock <> nil) then
+  if (FFrame <> AFrame) and Assigned(FFrameWatcher) and (FDock <> nil) then
   begin
-    FOnFrameCreated(FDock.GetIdentifier, AFrame);
+    FFrameWatcher(FDock.GetIdentifier, AFrame);
   end;
   FFrame := AFrame;
   FFrame.FreeNotification(Self);

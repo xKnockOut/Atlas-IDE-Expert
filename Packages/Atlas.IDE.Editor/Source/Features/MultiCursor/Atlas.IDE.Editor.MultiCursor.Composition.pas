@@ -11,6 +11,7 @@ uses
   System.SysUtils,
   Atlas.Plugin.Registration.Contract,
   Atlas.IDE.Base.Foundation.Modules,
+  Atlas.ToolsApi.Editor.Surfaces,
   Atlas.IDE.Editor.MultiCursor.Contract,
   Atlas.IDE.Editor.MultiCursor.Hosting.Editor;
 
@@ -21,8 +22,10 @@ type
   public
     /// <summary>Befehle des Hostings.</summary>
     class function Actions: TAtlasMultiCursorActions; static;
-    /// <summary>Mehrere Einfügemarken (#589; ABusy: gesperrt, AStatus: Statusfeld) anmelden.</summary>
-    class procedure Install(const ABusy: TFunc<Boolean>; const AStatus: TAtlasMultiCursorStatusProc); static;
+    /// <summary>Mehrere Einfügemarken (#589; ABusy: gesperrt, AStatus: Statusfeld, ASurfaceOf: Puffer einer Ansicht)
+    /// anmelden.</summary>
+    class procedure Install(const ABusy: TFunc<Boolean>; const AStatus: TAtlasMultiCursorStatusProc;
+      const ASurfaceOf: TAtlasEditSurfaceFactory); static;
     /// <summary>Hosting abmelden.</summary>
     class procedure Uninstall; static;
     /// <summary>Markierung umschließen (#672; ABusy: gesperrt) anmelden; nach dem Mitziehen von Bezeichnern.</summary>
@@ -100,9 +103,9 @@ begin
 end;
 
 class procedure TAtlasMultiCursorComposition.Install(const ABusy: TFunc<Boolean>;
-  const AStatus: TAtlasMultiCursorStatusProc);
+  const AStatus: TAtlasMultiCursorStatusProc; const ASurfaceOf: TAtlasEditSurfaceFactory);
 begin
-  TAtlasIdeMultiCursor.Install(ABusy, AStatus, TAtlasMultiCursorRules.New);
+  TAtlasIdeMultiCursor.Install(ABusy, AStatus, TAtlasMultiCursorRules.New, ASurfaceOf);
 end;
 
 class procedure TAtlasMultiCursorComposition.Uninstall;

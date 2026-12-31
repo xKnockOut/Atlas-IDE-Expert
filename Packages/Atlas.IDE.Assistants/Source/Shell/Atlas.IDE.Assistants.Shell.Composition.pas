@@ -75,8 +75,9 @@ uses
   Atlas.Text.Product.Version,
   Atlas.IDE.Base.Core.ModuleHost,
   Atlas.IDE.Base.Foundation.AiText,
+  Atlas.IDE.Base.Foundation.SettingsSections,
+  Atlas.IDE.Base.Core.SettingsSection,
   Atlas.IDE.Assistants.Shell.Marks,
-  Atlas.IDE.Assistants.Access.Hosting.LogWindow,
   Atlas.IDE.Assistants.Core.IdeState,
   Atlas.IDE.Assistants.Shell.IdeAccess,
   Atlas.IDE.Assistants.Shell.HostAdapters,
@@ -138,15 +139,18 @@ begin
   // „Auswahl an den Assistenten“ (#2377) im Kontextmenü und als Taste.
   GScope.Provide(IAtlasMenuSource, mModule as IAtlasMenuSource);
   GScope.Provide(IAtlasKeySource, mModule as IAtlasKeySource);
-  ProvideAssistantActivity(GScope, ModuleHooks.ShowLog);
+  ProvideAssistantActivity(GScope, ModuleHooks.ShowLog, LogActivity);
   // KI-Protokoll (#2049): früh bei der IDE anmelden, damit der Desktop das Fenster wiederherstellt.
-  TAtlasIdeAssistantsLogWindow.Prepare;
+  PrepareLog;
   // Modulschalter im Optionsdialog ab der Anmeldung, damit sich das Modul auch ausgeschaltet einstellen lässt.
   StartAiProbe(GAi);
   // Text für andere Module (Zusammenfassen im Tracker, #2462); wer fragt, filtert nach aktiven Modulen.
   GScope.Provide(IAtlasAiText, mAiText);
-  TAtlasAssistantsSettingsSection.KeyHooks := AiKeyHooks;
-  TAtlasAssistantsSettingsSection.ProvideIn(GScope);
+  GScope.Provide(IAtlasSettingsSectionProvider, TAtlasSettingsSectionSource.Create(
+    function: IAtlasSettingsSection
+    begin
+      Result := TAtlasAssistantsSettingsSection.Create(AiKeyHooks());
+    end) as IAtlasSettingsSectionProvider);
   // Anweisungsdateien für KI-Assistenten (#2615): Befehl, Menüeintrag und Hinweis nach dem Speichern.
   mInstructions := TAtlasIdeInstructions.Create(ModuleScope, TAtlasAssistantsIdeAccess.InstructionsServices) as
     IAtlasCommandSource;
@@ -163,10 +167,9 @@ begin
   TAtlasModuleHost.Unregister(GScope, TAtlasAssistantsModule.cModuleId, HInstance,
     procedure
     begin
-      TAtlasAssistantsSettingsSection.KeyHooks := Default(TAtlasAssistantsKeyHooks);
       StopAiProbe;
       StopAiText;
-      TAtlasIdeAssistantsLogWindow.Release;
+      ReleaseLog;
     end);
   // Erst nach dem Stoppen aller Teile: Eingänge und Anzeige halten Pause und Protokoll bis dahin.
   AttachParts(nil);
