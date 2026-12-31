@@ -436,22 +436,37 @@ begin
   Result := True;
 end;
 
-class function TAtlasLogpointMerger.ValueOf(const ALine: string): string;
+/// <summary>Stelle hinter dem ersten Trennzeichen zwischen Ausdruck und Wert, das weder in einem Text noch in
+/// Klammern steht; 1 ohne.</summary>
+function ValueStart(const ALine: string): Integer;
 var
-  mColon, mEquals, mSplit: Integer;
+  mIndex, mDepth: Integer;
+  mQuoted: Boolean;
+  mMark: string;
+begin
+  mDepth := 0;
+  mQuoted := False;
+  for mIndex := 1 to Length(ALine) do
+  begin
+    Track(ALine[mIndex], mDepth, mQuoted);
+    if not mQuoted and (mDepth = 0) then
+    begin
+      for mMark in TArray<string>.Create(cColonMark, cEqualsMark) do
+      begin
+        if Copy(ALine, mIndex, Length(mMark)) = mMark then
+        begin
+          Exit(mIndex + Length(mMark));
+        end;
+      end;
+    end;
+  end;
+  Result := 1;
+end;
+
+class function TAtlasLogpointMerger.ValueOf(const ALine: string): string;
 begin
   Result := Trim(ALine);
-  mColon := Pos(cColonMark, Result);
-  mEquals := Pos(cEqualsMark, Result);
-  mSplit := mColon;
-  if (mEquals > 0) and ((mSplit = 0) or (mEquals < mSplit)) then
-  begin
-    Result := Trim(Copy(Result, mEquals + Length(cEqualsMark), MaxInt));
-  end
-  else if mSplit > 0 then
-  begin
-    Result := Trim(Copy(Result, mSplit + Length(cColonMark), MaxInt));
-  end;
+  Result := Trim(Copy(Result, ValueStart(Result), MaxInt));
   if (Length(Result) >= 2) and (Result[1] = '''') and (Result[Length(Result)] = '''') then
   begin
     Result := Copy(Result, 2, Length(Result) - 2).Replace('''''', '''');
