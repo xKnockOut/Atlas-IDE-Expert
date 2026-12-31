@@ -39,8 +39,6 @@ implementation
 uses
   System.Math;
 
-{ TAtlasFitOptions }
-
 { Rechnung je Achse }
 
 type

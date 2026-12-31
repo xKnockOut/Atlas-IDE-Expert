@@ -1,10 +1,7 @@
 ﻿/// <summary>Vertrag zu Atlas.IDE.Designer.Forms.Internals.Components: Datentypen und die Schnittstelle der Logik, über
-/// die das Hosting rechnet.</summary>
-/// <remarks>
-/// Vertrag zu Atlas.IDE.Designer.Forms.Internals.Components (#3093): Datentypen und die Schnittstelle der Logik, über
-/// die das Hosting des Features rechnet. Die Logik selbst steht in Internals; die Shell reicht sie über die Zugänge
-/// TAtlasLayoutLogic, TAtlasToolLogic, TAtlasModelLogic und TAtlasStateLogic (Atlas.IDE.Designer.Forms.Hosting.*Logic)
-/// an das Hosting.</remarks>
+/// die das Hosting rechnet (#3093).</summary>
+/// <remarks>Die Shell reicht die Logik über TAtlasLayoutLogic (Atlas.IDE.Designer.Forms.Hosting.LayoutLogic) und
+/// TAtlasModelLogic (Atlas.IDE.Designer.Forms.Hosting.ModelLogic) an das Hosting.</remarks>
 unit Atlas.IDE.Designer.Forms.Contract.Components;
 
 interface
@@ -27,9 +24,9 @@ type
     ParentName: string;
     /// <summary>Lage im Formular (Client der Wurzel); leer bei nichtvisuellen ohne Symbol.</summary>
     Bounds: TRect;
-    /// <summary>Gesetzte Eigenschaften für die Vorschau („Caption=OK“).</summary>
+    /// <summary>Gesetzte Eigenschaften für die Vorschau („Caption = OK“).</summary>
     Properties: TArray<string>;
-    /// <summary>Belegte Ereignisse („OnClick=btnOKClick“).</summary>
+    /// <summary>Belegte Ereignisse („OnClick = btnOKClick“).</summary>
     Events: TArray<string>;
     /// <summary>Eintrag für die Komponente AName der Klasse AClassName; AVisual: sichtbares Steuerelement.</summary>
     class function Create(const AName, AClassName: string; AVisual: Boolean): TAtlasDesignerItem; static;
@@ -58,9 +55,9 @@ type
 
   /// <summary>Logik von TAtlasDesignerAlign für das Hosting.</summary>
   IAtlasDesignerAlign = interface
+    ['{7B935AEF-6052-413F-951E-1CFD02E31A53}']
     /// <summary>Neue Lage der Auswahl ARects (ARects[0] = Bezug); AParent = Client des gemeinsamen Elternelements.
     /// Abstände verteilen braucht mindestens drei.</summary>
-    ['{7B935AEF-6052-413F-951E-1CFD02E31A53}']
     function Apply(AKind: TAtlasAlignKind; const ARects: TArray<TRect>; const AParent: TRect): TArray<TRect>;
     /// <summary>Wirkt AKind auf ACount gewählte Steuerelemente?</summary>
     function Applicable(AKind: TAtlasAlignKind; ACount: Integer): Boolean;
@@ -71,35 +68,25 @@ type
 
   /// <summary>Logik von TAtlasDesignerRowGroups für das Hosting.</summary>
   IAtlasDesignerRowGroups = interface
+    ['{0F06C1BF-7DF6-4443-A95B-9F5D46943318}']
     /// <summary>Zeilen für die Treffer AHits (beste zuerst); flach ohne Köpfe. ARootName heißt die Gruppe ohne
     /// Elternelement.</summary>
-    ['{0F06C1BF-7DF6-4443-A95B-9F5D46943318}']
     function Rows(const AItems: TArray<TAtlasDesignerItem>; const AHits: TArray<Integer>;
       AGrouping: TAtlasDesignerGrouping; const ARootName: string): TArray<TAtlasDesignerRow>;
   end;
 
   /// <summary>Logik von TAtlasDesignerSearch für das Hosting.</summary>
   IAtlasDesignerSearch = interface
+    ['{8F79BDA4-D0D4-4BDD-921F-DF676B004029}']
     /// <summary>Indizes der Treffer in AItems, beste zuerst. Ohne Suchwort alle der Art nach Namen. AFuzzy nimmt
     /// unscharfe Treffer in Name und Caption dazu.</summary>
-    ['{8F79BDA4-D0D4-4BDD-921F-DF676B004029}']
     function Find(const AItems: TArray<TAtlasDesignerItem>; const APattern: string;
-      AFields: TAtlasDesignerFields; AKind: TAtlasDesignerKind; AFuzzy: Boolean): TArray<Integer>; overload;
-    /// <summary>Find ohne unscharfe Treffer.</summary>
-    function Find(const AItems: TArray<TAtlasDesignerItem>; const APattern: string;
-      AFields: TAtlasDesignerFields; AKind: TAtlasDesignerKind): TArray<Integer>; overload;
+      AFields: TAtlasDesignerFields; AKind: TAtlasDesignerKind; AFuzzy: Boolean): TArray<Integer>;
     /// <summary>Methode zum Ereignis OnClick, sonst zum ersten belegten Ereignis („OnX = Methode“); '' ohne.</summary>
     function EventMethod(const AEvents: TArray<string>): string;
   end;
 
 implementation
-
-uses
-  System.SysUtils,
-  System.Math,
-  System.Generics.Defaults,
-  System.Generics.Collections;
-
 
 { TAtlasDesignerItem }
 

@@ -1,11 +1,6 @@
 ﻿/// <summary>Vertrag zu Atlas.IDE.Designer.Forms.Internals.Undo: Datentypen und die Schnittstelle der Logik, über die
-/// das Hosting rechnet.</summary>
-/// <remarks>
-/// Vertrag zu Atlas.IDE.Designer.Forms.Internals.Undo (#3093): Datentypen und die Schnittstelle der Logik, über die das
-/// Hosting des Features rechnet. Die Logik selbst steht in Internals; die Shell reicht sie über die Zugänge
-/// TAtlasLayoutLogic, TAtlasToolLogic, TAtlasModelLogic und TAtlasStateLogic (Atlas.IDE.Designer.Forms.Hosting.*Logic)
-/// an das Hosting.
-/// </remarks>
+/// das Hosting rechnet (#3093).</summary>
+/// <remarks>Den Verlauf bekommt das Hosting je Formular über IAtlasDesignerUndoFlow.Active.</remarks>
 unit Atlas.IDE.Designer.Forms.Contract.Undo;
 
 interface
@@ -42,9 +37,9 @@ type
 
   /// <summary>Stände eines Formulars; Index zeigt auf den aktuellen.</summary>
   IAtlasFormUndoHistory = interface
+    ['{A11E66B6-FC20-45A8-B214-D173932FBEEA}']
     /// <summary>Neuen Stand anhängen (der erste ist der Ausgangsstand); Schritte nach dem aktuellen fallen weg. False,
     /// wenn sich der Text nicht vom aktuellen unterscheidet.</summary>
-    ['{A11E66B6-FC20-45A8-B214-D173932FBEEA}']
     function Add(const AText, ACaption: string): Boolean;
     /// <summary>Gibt es einen Stand vor dem aktuellen?</summary>
     function CanUndo: Boolean;
@@ -65,9 +60,9 @@ type
     property Index: Integer read GetIndex;
     /// <summary>Lesezugriff auf MaxSteps.</summary>
     function GetMaxSteps: Integer;
-    /// <summary>Schreibzugriff auf MaxSteps; begrenzt auf cMinSteps bis cMaxSteps.</summary>
+    /// <summary>Schreibzugriff auf MaxSteps; begrenzt auf 5 bis 200.</summary>
     procedure SetMaxSteps(const AValue: Integer);
-    /// <summary>Höchstzahl der Schritte ohne den Ausgangsstand (cMinSteps bis cMaxSteps).</summary>
+    /// <summary>Höchstzahl der Schritte ohne den Ausgangsstand (5 bis 200).</summary>
     property MaxSteps: Integer read GetMaxSteps write SetMaxSteps;
   end;
 

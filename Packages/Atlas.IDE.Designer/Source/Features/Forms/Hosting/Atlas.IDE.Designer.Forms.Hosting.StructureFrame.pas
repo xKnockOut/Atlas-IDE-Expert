@@ -726,7 +726,7 @@ begin
     Exit;
   end;
   // Handle legt das Fenster bei Bedarf an; nach einem Neuanlegen sind die gemerkten Knoten freigegeben. Einmal neu
-  // holen und merken (P-08), sonst ginge jedes Markieren bis zum nächsten Füllen durch den ganzen Baum.
+  // holen und merken, sonst ginge jedes Markieren bis zum nächsten Füllen durch den ganzen Baum.
   if (Length(FNodes) <> ACount) or (FTree.Handle <> FNodesWindow) then
   begin
     Assign(NodesInOrder(FTree.Items, ACount));

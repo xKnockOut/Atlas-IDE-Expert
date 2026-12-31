@@ -53,6 +53,8 @@ type
     procedure NeighbourAboveFollowsTopEdge;
     [Test]
     procedure ResizesForHosting;
+    [Test]
+    procedure HandlesSitOnEdges;
   end;
 
 implementation
@@ -261,6 +263,22 @@ begin
   Assert.AreEqual(Ord(TAtlasResizeEdge.Top), Ord(mResize.Opposite(TAtlasResizeEdge.Bottom)));
   Assert.AreEqual(Ord(TAtlasResizeMode.Align), Ord(mResize.ModeOf('align')));
   Assert.AreEqual(Ord(TAtlasResizeMode.Delta), Ord(mResize.ModeOf('')));
+end;
+
+procedure TAtlasMultiResizeTests.HandlesSitOnEdges;
+const
+  cPoints: array[TAtlasResizeEdge] of TPoint = ((X: 110; Y: 40), (X: 60; Y: 60), (X: 110; Y: 60), (X: 10; Y: 40),
+    (X: 60; Y: 20));
+var
+  mEdge: TAtlasResizeEdge;
+  mPoint: TPoint;
+begin
+  for mEdge := Low(TAtlasResizeEdge) to High(TAtlasResizeEdge) do
+  begin
+    mPoint := MultiResizeLogic.HandlePoint(Rect(10, 20, 110, 60), mEdge);
+    Assert.AreEqual(cPoints[mEdge].X, mPoint.X);
+    Assert.AreEqual(cPoints[mEdge].Y, mPoint.Y);
+  end;
 end;
 
 initialization

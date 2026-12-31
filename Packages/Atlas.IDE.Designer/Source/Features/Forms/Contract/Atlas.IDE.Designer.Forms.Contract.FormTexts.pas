@@ -1,10 +1,7 @@
 ﻿/// <summary>Vertrag zu Atlas.IDE.Designer.Forms.Internals.FormTexts: Datentypen und die Schnittstelle der Logik, über
-/// die das Hosting rechnet.</summary>
-/// <remarks>
-/// Vertrag zu Atlas.IDE.Designer.Forms.Internals.FormTexts (#3093): Datentypen und die Schnittstelle der Logik, über
-/// die das Hosting des Features rechnet. Die Logik selbst steht in Internals; die Shell reicht sie über die Zugänge
-/// TAtlasLayoutLogic, TAtlasToolLogic, TAtlasModelLogic und TAtlasStateLogic (Atlas.IDE.Designer.Forms.Hosting.*Logic)
-/// an das Hosting.</remarks>
+/// die das Hosting rechnet (#3093).</summary>
+/// <remarks>Die Shell reicht die Logik über TAtlasModelLogic (Atlas.IDE.Designer.Forms.Hosting.ModelLogic) an das
+/// Hosting.</remarks>
 unit Atlas.IDE.Designer.Forms.Contract.FormTexts;
 
 interface
@@ -44,8 +41,8 @@ type
 
   /// <summary>Logik von TAtlasFormTexts für das Hosting.</summary>
   IAtlasFormTexts = interface
-    /// <summary>„accelerators, variants, truncated, whitespace, labelColon“; Unbekanntes wird übergangen.</summary>
     ['{CDD667B6-7B75-45F4-888B-E1EF29018B8F}']
+    /// <summary>„accelerators, variants, truncated, whitespace, labelColon“; Unbekanntes wird übergangen.</summary>
     function ParseChecks(const AText: string): TAtlasTextChecks;
     /// <summary>Gruppen durch „;“, Begriffe durch „,“ getrennt; Gruppen mit weniger als zwei Begriffen
     /// entfallen.</summary>
@@ -62,12 +59,6 @@ type
   end;
 
 implementation
-
-uses
-  System.SysUtils,
-  System.StrUtils,
-  System.Character;
-
 
 { TAtlasTextEntry }
 

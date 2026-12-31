@@ -1,11 +1,7 @@
 ﻿/// <summary>Vertrag zu Atlas.IDE.Designer.Forms.Internals.Gaps: Datentypen und die Schnittstelle der Logik, über die
-/// das Hosting rechnet.</summary>
-/// <remarks>
-/// Vertrag zu Atlas.IDE.Designer.Forms.Internals.Gaps (#3093): Datentypen und die Schnittstelle der Logik, über die das
-/// Hosting des Features rechnet. Die Logik selbst steht in Internals; die Shell reicht sie über die Zugänge
-/// TAtlasLayoutLogic, TAtlasToolLogic, TAtlasModelLogic und TAtlasStateLogic (Atlas.IDE.Designer.Forms.Hosting.*Logic)
-/// an das Hosting.
-/// </remarks>
+/// das Hosting rechnet (#3093).</summary>
+/// <remarks>Die Shell reicht die Logik über TAtlasLayoutLogic (Atlas.IDE.Designer.Forms.Hosting.LayoutLogic) an das
+/// Hosting.</remarks>
 unit Atlas.IDE.Designer.Forms.Contract.Gaps;
 
 interface
@@ -27,6 +23,15 @@ type
     Gaps: TArray<Integer>;
   end;
 
+  /// <summary>Lücke zwischen zwei Nachbarn der Gruppe.</summary>
+  TAtlasGapPlace = record
+    Gap: Integer;
+    /// <summary>Mitte der Lücke, quer zur Achse in der Mitte des gemeinsamen Streifens.</summary>
+    Center: TPoint;
+    /// <summary>Weicht vom häufigsten Abstand ab.</summary>
+    Deviating: Boolean;
+  end;
+
   /// <summary>Konstanten von TAtlasGaps, die auch das Hosting braucht.</summary>
   TAtlasGapsConsts = record
   public const
@@ -37,8 +42,8 @@ type
 
   /// <summary>Logik von TAtlasGaps für das Hosting.</summary>
   IAtlasGaps = interface
-    /// <summary>Erkennt, ob ARects eine Reihe oder Spalte bilden, und misst die Abstände; sonst Achse None.</summary>
     ['{A04E0C08-3C7D-43C6-B397-57F87CCC3F39}']
+    /// <summary>Erkennt, ob ARects eine Reihe oder Spalte bilden, und misst die Abstände; sonst Achse None.</summary>
     function Detect(const ARects: TArray<TRect>): TAtlasGapLayout;
     /// <summary>Alle Abstände der Gruppe auf AGap; Ergebnis in der Reihenfolge von ARects.</summary>
     function Respace(const ARects: TArray<TRect>; const ALayout: TAtlasGapLayout; AGap: Integer;
@@ -47,6 +52,8 @@ type
     function Snap(AValue: Integer; const AValues: TArray<Integer>; ARange: Integer): Integer;
     /// <summary>Abstände, die vom häufigsten Abstand abweichen (gedämpft gezeichnet).</summary>
     function Deviating(const AGaps: TArray<Integer>): TArray<Boolean>;
+    /// <summary>Lücken zwischen den Nachbarn nach ALayout bei der Lage ARects.</summary>
+    function Places(const ARects: TArray<TRect>; const ALayout: TAtlasGapLayout): TArray<TAtlasGapPlace>;
     /// <summary>Ragt das Rechteck aus AClient (Client des Parents)?</summary>
     function Outside(const ARects: TArray<TRect>; const AClient: TRect): TArray<Boolean>;
     /// <summary>Rastwerte aus „4, 8, 12, 16“: Zahlen von 0 bis cMaxGap, sortiert, ohne Doppelte.</summary>

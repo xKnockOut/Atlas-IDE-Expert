@@ -56,7 +56,8 @@ uses
   System.Classes,
   System.Diagnostics,
   Atlas.IDE.Designer.Forms.Contract.FormModel,
-  Atlas.IDE.Designer.Forms.Internals.FormModel;
+  Atlas.IDE.Designer.Forms.Internals.FormModel,
+  Atlas.IDE.Designer.Forms.Internals.FormUnit;
 
 /// <summary>Prüfling als IAtlasEventMap.</summary>
 function EventMapLogic: IAtlasEventMap;
@@ -224,6 +225,24 @@ begin
   Assert.AreEqual('OnExit', mEvents[4]);
 end;
 
+/// <summary>AUnit ohne Deklaration und Rumpf von AHandler, wie das Hosting sie nach HandlerRange löscht.</summary>
+function RemoveHandler(AMap: TAtlasEventMap; const AUnit, AFormClass, AHandler: string): string;
+var
+  mUnit: TAtlasFormUnit;
+  mDecl, mFirst, mLast: Integer;
+begin
+  Result := AUnit;
+  if not AMap.HandlerRange(AUnit, AFormClass, AHandler, mDecl, mFirst, mLast) then
+  begin
+    Exit;
+  end;
+  mUnit := TAtlasFormUnit.Create(AUnit);
+  // Erst hinten (Rumpf), dann vorn (Deklaration).
+  Delete(mUnit.Lines, mFirst, mLast - mFirst + 1);
+  Delete(mUnit.Lines, mDecl, 1);
+  Result := mUnit.Text;
+end;
+
 procedure TAtlasEventMapTests.RemoveEmptyHandler;
 var
   mText: string;
@@ -231,11 +250,11 @@ var
 begin
   mMap := TAtlasEventMap.Create;
   try
-    mText := mMap.RemoveHandler(cUnit, 'TfrmKunden', 'FormDestroy');
+    mText := RemoveHandler(mMap, cUnit, 'TfrmKunden', 'FormDestroy');
     Assert.IsFalse(mText.Contains('FormDestroy'));
     Assert.IsTrue(mText.Contains('    edtName: TEdit;' + #13#10 + '    procedure btnOkClick(Sender: TObject);'));
     Assert.IsTrue(mText.Contains('{$R *.dfm}' + #13#10 + #13#10 + 'procedure TfrmKunden.btnOkClick'));
-    Assert.AreEqual(cUnit, mMap.RemoveHandler(cUnit, 'TfrmKunden', 'GibtEsNicht'));
+    Assert.AreEqual(cUnit, RemoveHandler(mMap, cUnit, 'TfrmKunden', 'GibtEsNicht'));
   finally
     mMap.Free;
   end;

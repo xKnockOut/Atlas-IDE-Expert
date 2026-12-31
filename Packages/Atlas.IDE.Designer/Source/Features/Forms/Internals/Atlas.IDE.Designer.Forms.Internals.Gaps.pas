@@ -1,7 +1,7 @@
 ﻿/// <summary>Abstandsgriffe im Designer, ohne VCL und Windows: Reihe oder Spalte erkennen und Abstände
 /// angleichen.</summary>
 /// <remarks>
-/// Abstandsgriffe im Designer (#734), ohne VCL und Windows:
+/// Aufgaben (#734):
 /// - Detect erkennt, ob eine Auswahl eine Reihe (alle überlappen senkrecht,
 ///   nebeneinander ohne Überlappung) oder eine Spalte (entsprechend
 ///   waagerecht) bildet, ordnet sie nach Lage und misst die Abstände zwischen
@@ -36,6 +36,8 @@ type
     function Snap(AValue: Integer; const AValues: TArray<Integer>; ARange: Integer): Integer;
     /// <inheritdoc/>
     function Deviating(const AGaps: TArray<Integer>): TArray<Boolean>;
+    /// <inheritdoc/>
+    function Places(const ARects: TArray<TRect>; const ALayout: TAtlasGapLayout): TArray<TAtlasGapPlace>;
     /// <inheritdoc/>
     function Outside(const ARects: TArray<TRect>; const AClient: TRect): TArray<Boolean>;
     /// <inheritdoc/>
@@ -259,6 +261,40 @@ begin
   for mIndex := 0 to High(AGaps) do
   begin
     Result[mIndex] := AGaps[mIndex] <> mMode;
+  end;
+end;
+
+function TAtlasGaps.Places(const ARects: TArray<TRect>; const ALayout: TAtlasGapLayout): TArray<TAtlasGapPlace>;
+var
+  mIndex: Integer;
+  mFirst, mNext: TRect;
+  mGaps: TArray<Integer>;
+  mDeviating: TArray<Boolean>;
+begin
+  Result := nil;
+  SetLength(Result, Max(Length(ALayout.Order) - 1, 0));
+  SetLength(mGaps, Length(Result));
+  for mIndex := 0 to High(Result) do
+  begin
+    mFirst := ARects[ALayout.Order[mIndex]];
+    mNext := ARects[ALayout.Order[mIndex + 1]];
+    if ALayout.Axis = TAtlasGapAxis.Row then
+    begin
+      Result[mIndex].Center := Point((mFirst.Right + mNext.Left) div 2,
+        (Max(mFirst.Top, mNext.Top) + Min(mFirst.Bottom, mNext.Bottom)) div 2);
+    end
+    else
+    begin
+      Result[mIndex].Center := Point((Max(mFirst.Left, mNext.Left) + Min(mFirst.Right, mNext.Right)) div 2,
+        (mFirst.Bottom + mNext.Top) div 2);
+    end;
+    mGaps[mIndex] := NearOf(mNext, ALayout.Axis) - FarOf(mFirst, ALayout.Axis);
+    Result[mIndex].Gap := mGaps[mIndex];
+  end;
+  mDeviating := Deviating(mGaps);
+  for mIndex := 0 to High(Result) do
+  begin
+    Result[mIndex].Deviating := mDeviating[mIndex];
   end;
 end;
 

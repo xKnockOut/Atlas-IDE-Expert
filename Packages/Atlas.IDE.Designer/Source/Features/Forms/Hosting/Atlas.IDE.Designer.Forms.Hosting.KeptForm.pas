@@ -1,9 +1,7 @@
 ﻿/// <summary>Gemerkte Komponenten des aktiven Designers über einen Dialog oder einen Zug mit der Maus hinweg, in der
 /// IDE.</summary>
 /// <remarks>
-/// Gemerkte Komponenten des aktiven Designers über einen modalen Dialog oder
-/// einen Zug mit der Maus hinweg (TAtlasKeptComponents), in der IDE: Take
-/// merkt Datei, Formular und Komponenten; Holds fragt den aktiven Designer
+/// Baut auf TAtlasKeptComponents auf: Take merkt Datei, Formular und Komponenten; Holds fragt den aktiven Designer
 /// neu und ist nur wahr, wenn dieselbe Datei mit demselben Formular offen ist
 /// und alle gemerkten Komponenten noch darin leben. Werkzeuge rufen Holds
 /// nach jedem modalen Dialog und vor jedem Schreiben während eines Zugs; bei

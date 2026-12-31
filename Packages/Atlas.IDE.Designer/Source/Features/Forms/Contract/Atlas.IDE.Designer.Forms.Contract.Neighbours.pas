@@ -1,10 +1,7 @@
 ﻿/// <summary>Vertrag zu Atlas.IDE.Designer.Forms.Internals.Neighbours: Datentypen und die Schnittstelle der Logik, über
-/// die das Hosting rechnet.</summary>
-/// <remarks>
-/// Vertrag zu Atlas.IDE.Designer.Forms.Internals.Neighbours (#3093): Datentypen und die Schnittstelle der Logik, über
-/// die das Hosting des Features rechnet. Die Logik selbst steht in Internals; die Shell reicht sie über die Zugänge
-/// TAtlasLayoutLogic, TAtlasToolLogic, TAtlasModelLogic und TAtlasStateLogic (Atlas.IDE.Designer.Forms.Hosting.*Logic)
-/// an das Hosting.</remarks>
+/// die das Hosting rechnet (#3093).</summary>
+/// <remarks>Die Shell reicht die Logik über TAtlasLayoutLogic (Atlas.IDE.Designer.Forms.Hosting.LayoutLogic) an das
+/// Hosting.</remarks>
 unit Atlas.IDE.Designer.Forms.Contract.Neighbours;
 
 interface
@@ -32,8 +29,8 @@ type
 
   /// <summary>Logik von TAtlasNeighbours für das Hosting.</summary>
   IAtlasNeighbours = interface
-    /// <summary>Index der Komponente AName; -1 ohne sie.</summary>
     ['{AA09DB9D-941D-4645-96CB-2FEB44E5F705}']
+    /// <summary>Index der Komponente AName; -1 ohne sie.</summary>
     function IndexOf(const AItems: TArray<TAtlasNeighbourItem>; const AName: string): Integer;
     /// <summary>Nächste Komponente in ADirection von AFrom aus; -1 ohne.</summary>
     function Find(const AItems: TArray<TAtlasNeighbourItem>; AFrom: Integer;
@@ -49,10 +46,6 @@ type
   end;
 
 implementation
-
-uses
-  System.SysUtils;
-
 
 { TAtlasNeighbourItem }
 
