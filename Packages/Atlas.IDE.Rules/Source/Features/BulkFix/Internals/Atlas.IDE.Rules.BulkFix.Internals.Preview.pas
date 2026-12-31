@@ -63,11 +63,11 @@ type
     function SelectedFixes: Integer;
     /// <summary>Alle Änderungen der gewählten Dateien in einem WorkspaceEdit.</summary>
     function SelectedEdit: TLspWorkspaceEdit;
-    /// <summary>Name der Regel.</summary>
+    /// <inheritdoc/>
     property Rule: string read FRule;
-    /// <summary>Zusammenfassung des Servers (Korrekturen je Regel, Übersprungenes).</summary>
+    /// <inheritdoc/>
     property Summary: string read FSummary;
-    /// <summary>Dateien der Vorschau.</summary>
+    /// <inheritdoc/>
     property Files[AIndex: Integer]: TAtlasBulkFixFile read GetFile;
   end;
 

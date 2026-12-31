@@ -31,7 +31,7 @@
 ///   neue Schicht in forbidden-uses der Projektdatei
 ///   (Atlas.IDE.Rules.CustomRule.Providers.Command), danach der Regel-Editor bei der Regel,
 /// - die Marke „Wer gibt das frei?“ an jedem Create (#1877,
-///   Atlas.IDE.Rules.Ownership.Hosting.Hints) als Teil „OwnershipHints“ der
+///   Atlas.IDE.Rules.Shell.OwnershipHints) als Teil „OwnershipHints“ der
 ///   Feature-Tabelle,
 /// - den Abschnitt „Befunde“ des Reiters „Atlas“ unter dem Editor (#2654,
 ///   IAtlasUnitProfileSection, Atlas.IDE.Rules.UnitProfile.Adapters.Section).
@@ -67,12 +67,10 @@ uses
   Atlas.IDE.Rules.RuleEditor.Providers.Table,
   Atlas.IDE.Rules.RuleEditor.Adapters.FindingActions,
   Atlas.IDE.Rules.Adapters.IdeErrors,
-  Atlas.IDE.Rules.Ownership.Contract,
-  Atlas.IDE.Rules.Ownership.Providers.Logic,
-  Atlas.IDE.Rules.Ownership.Hosting.Hints,
   Atlas.IDE.Rules.Shell.BaselineUpdate,
   Atlas.IDE.Rules.Shell.BaselineViewServices,
   Atlas.IDE.Rules.Shell.Commands,
+  Atlas.IDE.Rules.Shell.OwnershipHints,
   Atlas.IDE.Rules.Shell.ServerServices,
   Atlas.IDE.Rules.Shell.Services,
   Atlas.IDE.Rules.Shell.SettingsProvider,
@@ -84,33 +82,11 @@ uses
 
 var
   GScope: IAtlasModuleScope;
-  GOwnershipHints: TAtlasIdeOwnershipHints;
 
-{ Wer gibt das frei? (#1877) }
-
+/// <summary>Marke „Wer gibt das frei?“ (#1877) mit dem Scope des Moduls starten.</summary>
 procedure StartOwnershipHints;
 begin
-  GOwnershipHints := TAtlasIdeOwnershipHints.Create(TAtlasOwnershipLogic.Create as IAtlasOwnershipLogic,
-    TAtlasRulesServerServices.Ownership(GScope));
-end;
-
-procedure StopOwnershipHints;
-begin
-  FreeAndNil(GOwnershipHints);
-end;
-
-function OwnershipHintsStarted: Boolean;
-begin
-  Result := GOwnershipHints <> nil;
-end;
-
-/// <summary>editor.ownershipHints, editor.ownershipHints.onlyProblems (#1877) an die laufende Marke.</summary>
-procedure ApplyOwnershipSettings;
-begin
-  if GOwnershipHints <> nil then
-  begin
-    GOwnershipHints.ApplySettings;
-  end;
+  TAtlasRulesOwnershipHints.Start(GScope);
 end;
 
 /// <summary>Ansicht „Baseline“ (#2606) für das aktive Projekt öffnen.</summary>
@@ -201,7 +177,8 @@ begin
     Exit;
   end;
   mModule := TAtlasRulesModule.Create(TAtlasRulesCommands.ModuleName,
-    RulesCommands, RulesMenu, StartBaselineUpdate, ApplyOwnershipSettings, ApplyBaselineViewTheme);
+    RulesCommands, RulesMenu, StartBaselineUpdate, TAtlasRulesOwnershipHints.ApplySettings,
+    ApplyBaselineViewTheme);
   mRef := mModule as IAtlasModule;
   GScope := mRegistry.RegisterModule(mModule);
   TAtlasIdeRulesBaseline.Install(GScope);
@@ -217,7 +194,7 @@ begin
   TAtlasRulesBaselineViewServices.Prepare;
   // Teil der Feature-Tabelle: Base startet die Marke mit dem Modul und stoppt sie davor (Regel 1, 5).
   GScope.Provide(IAtlasFeaturePart, TAtlasFeaturePart.AtLevel('OwnershipHints', TAtlasSafeLevel.Safe,
-    OwnershipHintsStarted, StartOwnershipHints, StopOwnershipHints));
+    TAtlasRulesOwnershipHints.Started, StartOwnershipHints, TAtlasRulesOwnershipHints.Stop));
   mFixer := TAtlasIdeRulesBulkFix.Create(TAtlasRulesServerServices.BulkFix(GScope));
   GScope.Provide(IAtlasBulkFixer, mFixer);
   GScope.Provide(IAtlasCompilerFixer, mFixer as IAtlasCompilerFixer);
@@ -236,7 +213,7 @@ end;
 /// <summary>Modulspezifische Schritte nach dem Abmelden aus der Registry.</summary>
 procedure ReleaseModule;
 begin
-  StopOwnershipHints;
+  TAtlasRulesOwnershipHints.Stop;
   TAtlasRulesBaselineViewServices.Release;
   TAtlasRulesServices.ReleaseMaintenance;
   TAtlasRulesServices.UninstallRuleFromExample;

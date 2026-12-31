@@ -133,6 +133,7 @@ contains
   Atlas.IDE.Rules.Shell.Composition in 'Source\Shell\Atlas.IDE.Rules.Shell.Composition.pas',
   Atlas.IDE.Rules.Adapters.DialogProvider in 'Source\Adapters\Atlas.IDE.Rules.Adapters.DialogProvider.pas',
   Atlas.IDE.Rules.Shell.ServerServices in 'Source\Shell\Atlas.IDE.Rules.Shell.ServerServices.pas',
+  Atlas.IDE.Rules.Shell.OwnershipHints in 'Source\Shell\Atlas.IDE.Rules.Shell.OwnershipHints.pas',
   Atlas.IDE.Rules.Shell.PatternServices in 'Source\Shell\Atlas.IDE.Rules.Shell.PatternServices.pas',
   Atlas.IDE.Rules.Shell.Services in 'Source\Shell\Atlas.IDE.Rules.Shell.Services.pas',
   Atlas.IDE.Rules.Shell.Settings in 'Source\Shell\Atlas.IDE.Rules.Shell.Settings.pas',
