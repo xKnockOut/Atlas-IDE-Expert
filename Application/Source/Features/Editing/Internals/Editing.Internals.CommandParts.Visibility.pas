@@ -1,7 +1,7 @@
 ﻿/// <summary>„Sichtbarkeit anheben“ und „Eigenschaft anlegen“ (#2108).</summary>
 /// <remarks>
-/// Die Code-Aktion auf der Deklaration gilt mit refactoring.raiseVisibility; der Befehl für die Vervollständigung liest die Datei der
-/// Deklaration auch, wenn sie nicht geöffnet ist (offenes Dokument vor der Platte).</remarks>
+/// Die Code-Aktion auf der Deklaration gilt mit refactoring.raiseVisibility; der Befehl für die Vervollständigung liest
+/// die Datei der Deklaration auch, wenn sie nicht geöffnet ist (offenes Dokument vor der Platte).</remarks>
 unit Editing.Internals.CommandParts.Visibility;
 
 interface
