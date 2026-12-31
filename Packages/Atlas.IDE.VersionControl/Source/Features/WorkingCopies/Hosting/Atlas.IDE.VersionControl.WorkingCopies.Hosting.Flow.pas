@@ -54,8 +54,6 @@ type
     /// <summary>Zählt jedes Collect; Ergebnisse eines älteren verfallen.</summary>
     FGeneration: Integer;
     FDone: TProc;
-    /// <summary>Zeitlimit: mindestens AMinimumMs, sonst das eingestellte (#765).</summary>
-    function Timeout(AMinimumMs: Cardinal): Cardinal;
     /// <summary>Liest die Zeilen im Hintergrund neu (ohne Server); ein älteres Ergebnis verfällt. Danach FillNext ab
     /// Zeile 0.</summary>
     procedure Collect;
@@ -109,15 +107,6 @@ uses
 
 { TAtlasIdeWorkingCopies }
 
-function TAtlasIdeWorkingCopies.Timeout(AMinimumMs: Cardinal): Cardinal;
-begin
-  Result := AMinimumMs;
-  if Assigned(FServices.AtLeast) then
-  begin
-    Result := FServices.AtLeast(AMinimumMs);
-  end;
-end;
-
 procedure TAtlasIdeWorkingCopies.Collect;
 var
   mKeep: IInterface;
@@ -135,7 +124,7 @@ begin
     procedure
     begin
       mList := TAtlasVcsWorkingCopies.Collect(
-        FServices.Vcs.ForFolder(mFolder, Timeout(cLocalTimeoutMs)));
+        FServices.Vcs.ForFolder(mFolder, FServices.AtLeast(cLocalTimeoutMs)));
     end,
     procedure
     begin
@@ -191,11 +180,11 @@ begin
       if mWork.Kind = TAtlasVcsKind.Git then
       begin
         TAtlasVcsWorkingCopies.FillChanges(mWork, mIndex, FServices.Vcs.ForFolder(mFolder,
-          Timeout(cLocalTimeoutMs)));
+          FServices.AtLeast(cLocalTimeoutMs)));
       end
       else
       begin
-        if not Supports(FServices.Vcs.ForFolder(mRoot, Timeout(cLocalTimeoutMs)),
+        if not Supports(FServices.Vcs.ForFolder(mRoot, FServices.AtLeast(cLocalTimeoutMs)),
           IAtlasVcsSvnWorkingCopy, mSvn) then
         begin
           mSvn := nil;
@@ -255,7 +244,7 @@ begin
     var
       mExternals: IAtlasVcsSvnExternals;
     begin
-      if not Supports(FServices.Vcs.ForFolder(mRoot, Timeout(cServerTimeoutMs)),
+      if not Supports(FServices.Vcs.ForFolder(mRoot, FServices.AtLeast(cServerTimeoutMs)),
         IAtlasVcsSvnExternals, mExternals) then
       begin
         mExternals := nil;
@@ -316,7 +305,7 @@ begin
     var
       mExternals: IAtlasVcsSvnExternals;
     begin
-      if not Supports(FServices.Vcs.ForFolder(mRoot, Timeout(cLocalTimeoutMs)),
+      if not Supports(FServices.Vcs.ForFolder(mRoot, FServices.AtLeast(cLocalTimeoutMs)),
         IAtlasVcsSvnExternals, mExternals) then
       begin
         mExternals := nil;
@@ -401,7 +390,7 @@ begin
     procedure
     begin
       mOutcome := TAtlasVcsPull.Pull(FServices.Vcs.ForFolder(mFolder,
-        Timeout(cServerTimeoutMs)), mIgnore, mReason);
+        FServices.AtLeast(cServerTimeoutMs)), mIgnore, mReason);
     end,
     procedure
     begin

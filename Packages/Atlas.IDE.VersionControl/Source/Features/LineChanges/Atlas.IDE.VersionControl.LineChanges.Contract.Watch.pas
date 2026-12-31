@@ -80,9 +80,26 @@ type
     Merge: string;
   end;
 
+  /// <summary>Zeilenhistorie (blame) der beobachteten Datei auf der Platte und ihre Zuordnung zum Puffer. Nur im
+  /// Hauptthread.</summary>
+  IAtlasLineBlame = interface
+    ['{3E6B0C94-7A1D-4F25-B8E3-92D5C10F7A6B}']
+    /// <summary>blame ist geladen.</summary>
+    function Ok: Boolean;
+    /// <summary>Zeilenhistorie zur Pufferzeile ABufferLine; False ohne. AEntry: Eintrag von blame (-1 ohne), AUnsaved:
+    /// Zeile nicht gespeichert.</summary>
+    function EntryAt(ABufferLine: Integer; out AEntry: Integer; out AUnsaved: Boolean): Boolean;
+    /// <summary>Gibt es den Eintrag AIndex von blame?</summary>
+    function HasEntry(AIndex: Integer): Boolean;
+    /// <summary>Eintrag AIndex von blame; vorher mit HasEntry prüfen.</summary>
+    function Entry(AIndex: Integer): TAtlasVcsBlameLine;
+    /// <summary>Ganze Nachricht, sofern geladen, sonst der Betreff aus blame.</summary>
+    function MessageOf(const AEntry: TAtlasVcsBlameLine): string;
+  end;
+
   /// <summary>Stand der Marken und der Zeilenhistorie für eine Datei. Nur im Hauptthread.</summary>
   IAtlasLineWatch = interface
-    ['{D2A8514F-6B3C-4E97-8F10-5C7E2B96A4D8}']
+    ['{6F41D8A2-05CE-4B93-A7F6-3D28E9B5C174}']
     /// <summary>Getter zu FileName.</summary>
     function GetFileName: string;
     /// <summary>Getter zu Compared.</summary>
@@ -124,17 +141,8 @@ type
     /// <summary>Nimmt die Änderung AChange im Hintergrund in den Staging-Bereich auf, danach ADone im Hauptthread;
     /// False, wenn nichts gestartet wurde.</summary>
     function Stage(AChange: Integer; const ADone: TProc<TAtlasStageOutcome>): Boolean;
-    /// <summary>blame ist geladen.</summary>
-    function BlameOk: Boolean;
-    /// <summary>Zeilenhistorie zur Pufferzeile ABufferLine; False ohne. AEntry: Eintrag von blame (-1 ohne), AUnsaved:
-    /// Zeile nicht gespeichert.</summary>
-    function BlameOn(ABufferLine: Integer; out AEntry: Integer; out AUnsaved: Boolean): Boolean;
-    /// <summary>Gibt es den Eintrag AIndex von blame?</summary>
-    function HasEntry(AIndex: Integer): Boolean;
-    /// <summary>Eintrag AIndex von blame; vorher mit HasEntry prüfen.</summary>
-    function Entry(AIndex: Integer): TAtlasVcsBlameLine;
-    /// <summary>Ganze Nachricht, sofern geladen, sonst der Betreff aus blame.</summary>
-    function MessageOf(const AEntry: TAtlasVcsBlameLine): string;
+    /// <summary>Zeilenhistorie der beobachteten Datei; nach Reset leer.</summary>
+    function Blame: IAtlasLineBlame;
     /// <summary>Commit zum Eintrag AEntry von blame (vorher mit HasEntry prüfen) an Pufferzeile ALine. Der Commit
     /// hinter einem Merge kommt beim ersten Mal später: Dann folgt AChanged im Hauptthread.</summary>
     function CommitOf(AEntry, ALine: Integer; const AChanged: TProc): TAtlasLineCommit;

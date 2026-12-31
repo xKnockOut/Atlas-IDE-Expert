@@ -131,8 +131,6 @@ type
     function Frame: TAtlasBranchOverviewFrame;
     /// <summary>Name des Projekts für die Statuszeile.</summary>
     function ProjectName: string;
-    /// <summary>Zeitlimit: mindestens AMinimumMs, sonst das eingestellte.</summary>
-    function Timeout(AMinimumMs: Cardinal): Cardinal;
     /// <summary>Arbeitskopie des Projekts für den Hintergrund; AServer: mit dem längeren Zeitlimit.</summary>
     function Opener(AServer: Boolean): TFunc<IAtlasVersionControl>;
     /// <summary>Startet AWork und danach ADone, wenn das Lesen von jetzt dann noch gilt. Ohne laufenden Dienst steht
@@ -244,15 +242,6 @@ begin
   Result := ChangeFileExt(ExtractFileName(FProject), '');
 end;
 
-function TBranchOverviewState.Timeout(AMinimumMs: Cardinal): Cardinal;
-begin
-  Result := AMinimumMs;
-  if Assigned(FServices.AtLeast) then
-  begin
-    Result := FServices.AtLeast(AMinimumMs);
-  end;
-end;
-
 function TBranchOverviewState.Opener(AServer: Boolean): TFunc<IAtlasVersionControl>;
 var
   mVcs: IAtlasVcsService;
@@ -262,10 +251,10 @@ begin
   // Nur eigene Kopien einfangen: Der Hintergrund liest keine Felder.
   mVcs := FServices.Vcs;
   mFolder := ExtractFileDir(FProject);
-  mTimeoutMs := Timeout(cLocalTimeoutMs);
+  mTimeoutMs := FServices.AtLeast(cLocalTimeoutMs);
   if AServer or (FData.Kind = TAtlasVcsKind.Svn) then
   begin
-    mTimeoutMs := Timeout(cServerTimeoutMs);
+    mTimeoutMs := FServices.AtLeast(cServerTimeoutMs);
   end;
   Result :=
     function: IAtlasVersionControl

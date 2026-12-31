@@ -2,7 +2,7 @@
 /// Versionsverwaltung.</summary>
 /// <remarks>
 /// „Hinzufügen …“ klappt Projektdatei oder Ordner auf (#1286). Die neue Zeile legt der Teil mit der Tabelle an
-/// (Shell.SettingsProjects); ihre Art schlägt IAtlasVcsSettingsTables vor.</remarks>
+/// (TAtlasVcsProjectTablePart); ihre Art schlägt IAtlasVcsSettingsTables vor.</remarks>
 unit Atlas.IDE.VersionControl.Shell.SettingsProjectAdd;
 
 interface
@@ -15,7 +15,7 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.VersionControl.Repository.Contract.SettingsTables,
   Atlas.IDE.VersionControl.Shell.SettingsPart,
-  Atlas.IDE.VersionControl.Shell.SettingsProjects;
+  Atlas.IDE.VersionControl.Shell.SettingsProjectTable;
 
 type
   /// <summary>„Hinzufügen …“ der Tabelle Projekte der Versionsverwaltung (#1286): .dproj bzw. .groupproj (AFolder
@@ -38,7 +38,7 @@ type
     FAdd: TButton;
     FAddMenu: TPopupMenu;
     /// <summary>Teil mit der Tabelle Projekte im selben Abschnitt.</summary>
-    function Projects: TAtlasSettingsVcsProjectsPart;
+    function Projects: TAtlasVcsProjectTablePart;
     /// <summary>Eintrag mit dem Text AId und Klick AClick im Menü von „Hinzufügen …“.</summary>
     procedure AddMenuItem(AId: TAtlasTextId; AClick: TNotifyEvent);
     /// <summary>„Hinzufügen …“ ohne OnBrowseProject: Datei- bzw. Ordnerauswahl von Windows.</summary>
@@ -97,9 +97,9 @@ begin
   end;
 end;
 
-function TAtlasSettingsVcsProjectAddPart.Projects: TAtlasSettingsVcsProjectsPart;
+function TAtlasSettingsVcsProjectAddPart.Projects: TAtlasVcsProjectTablePart;
 begin
-  Result := FPage.Part<TAtlasSettingsVcsProjectsPart>;
+  Result := FPage.Part<TAtlasVcsProjectTablePart>;
 end;
 
 procedure TAtlasSettingsVcsProjectAddPart.AddMenuItem(AId: TAtlasTextId; AClick: TNotifyEvent);
@@ -159,7 +159,7 @@ begin
   mProjectFile := Projects.VcsContext.ProjectFile;
   if mProjectFile = '' then
   begin
-    Projects.VcsProjectNote.Caption := TAtlasStrings.Text(TAtlasTextId.SettingsIssuesProjectNoProject);
+    Projects.ShowVcsProjectNote(TAtlasStrings.Text(TAtlasTextId.SettingsIssuesProjectNoProject));
     Exit;
   end;
   // Die geöffnete .groupproj, sonst die aktive .dproj; Art vorbelegt mit der erkannten Arbeitskopie.

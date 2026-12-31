@@ -1,7 +1,7 @@
 ﻿/// <summary>Marken des lokalen Verlaufs vor Befehlen von Git und SVN (#4005): baut den Prozessläufer dafür und kennt
 /// den Aufzeichner, solange der Verlauf läuft.</summary>
 /// <remarks>
-/// Eigene Unit, weil der Läufer für jeden Zugriff auf Git und SVN hier entsteht (Shell.FeatureServices), auch vor dem
+/// Eigene Unit, weil der Läufer für jeden Zugriff auf Git und SVN hier entsteht (Shell.Engine), auch vor dem
 /// Start des Verlaufs und nach seinem Ende; der Verlauf selbst (Shell.LocalHistory) braucht mit seinem Fenster wieder
 /// die Dienste von dort. Den Aufzeichner setzt der Hauptthread, gelesen wird er im Thread des Befehls.</remarks>
 unit Atlas.IDE.VersionControl.Shell.LocalHistoryMarker;

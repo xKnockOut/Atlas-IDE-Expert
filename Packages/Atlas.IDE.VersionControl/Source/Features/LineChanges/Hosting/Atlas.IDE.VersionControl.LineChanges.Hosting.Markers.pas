@@ -121,10 +121,9 @@ uses
   Atlas.IDE.VersionControl.LineChanges.Contract.Watch,
   Atlas.IDE.VersionControl.LineChanges.Hosting.Actions,
   Atlas.IDE.VersionControl.LineChanges.Hosting.BlameTexts,
-  Atlas.IDE.VersionControl.LineChanges.Hosting.Captions,
+  Atlas.IDE.VersionControl.LineChanges.Hosting.Elements,
   Atlas.IDE.VersionControl.LineChanges.Hosting.InlineDiff,
   Atlas.IDE.VersionControl.LineChanges.Hosting.MarkRows,
-  Atlas.ToolsApi.Editor.Refresh,
   System.Classes,
   System.Types,
   Vcl.Controls,
@@ -134,22 +133,16 @@ uses
   ToolsAPI.Editor,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
-  Atlas.Plugin.Editor.Elements,
-  Atlas.IDE.Base.Foundation.EditorElements,
-  Atlas.Plugin.Editor.Hide,
-  Atlas.Plugin.EditorLines.Tail,
   Atlas.Vcl.Popup.TitledTip,
   Atlas.ToolsApi.Editor.Buffer,
+  Atlas.ToolsApi.Editor.Refresh,
   Atlas.ToolsApi.Theme.Style,
   Atlas.IDE.VersionControl.LineChanges.Hosting.Paint,
   Atlas.IDE.VersionControl.LineChanges.Hosting.Settings,
-  Atlas.IDE.VersionControl.LineChanges.Hosting.Texts,
-  Atlas.Vcl.Theme.EditorFont;
+  Atlas.IDE.VersionControl.LineChanges.Hosting.WatchHost;
 
 const
   cTickMs = 150;
-  /// <summary>Abstand des Hinweises zum alten Text hinter dem Zeilenende, in Spalten.</summary>
-  cTipColumnGap = 3;
   /// <summary>Abstand des Hinweises zur Markierung am Rand, in Pixeln.</summary>
   cTipGap = 4;
 
@@ -189,7 +182,8 @@ type
     FIndex: Integer;
     FTimer: TTimer;
     FTip: TAtlasTitledTip;
-    FFont: TAtlasEditorFont;
+    /// <summary>Schreibt die Zeilenhistorie hinter das Zeilenende.</summary>
+    FBlamePaint: TAtlasBlamePaint;
     FGutterOn: Boolean;
     FBlameOn: Boolean;
     /// <summary>Stand der beobachteten Datei.</summary>
@@ -230,9 +224,6 @@ type
     /// <summary>Zeigt die Zeile von AContext die Zeilenhistorie (Cursorzeile, aktueller Vergleich)?</summary>
     function BlameWanted(AStage: TPaintLineStage; ABeforeEvent: Boolean;
       const AContext: INTACodeEditorPaintContext): Boolean;
-    /// <summary>ACaption hinter das Zeilenende schreiben; liefert die belegte Fläche.</summary>
-    function PaintBlame(const ARect: TRect; const AContext: INTACodeEditorPaintContext;
-      const ACaption, ALineText: string): TRect;
     /// <summary>Marke unter X, Y im Editor AWnd, die noch dort steht (gleiche Datei, nicht gescrollt).</summary>
     function MarkAt(AWnd: THandle; AX, AY: Integer; out ARow: TAtlasMarkRow): Boolean;
     /// <summary>Cursor auf die nächste (AForward) bzw. vorige Änderung ab der Zeile AFrom (0-basiert); ein offener
@@ -255,27 +246,6 @@ begin
   Result := TAtlasIdeLineChanges.FServices.Plan;
 end;
 
-/// <summary>Element in der ganzen Datei per .atlas ausgeblendet (#628)?</summary>
-function ElementHidden(AElement: TAtlasDrawnElement; const AFileName: string): Boolean;
-var
-  mElements: IAtlasEditorElements;
-begin
-  mElements := TAtlasIdeLineChanges.FServices.Elements;
-  Result := (mElements <> nil) and mElements.FileHidden(AElement, AFileName);
-end;
-
-/// <summary>Gezeichnetes Element an Base melden (Ausblenden per Rechtsklick, #628).</summary>
-procedure ElementPainted(const ATarget: TAtlasHideTarget; const ARect: TRect; ATopRow, ALineHeight: Integer);
-var
-  mElements: IAtlasEditorElements;
-begin
-  mElements := TAtlasIdeLineChanges.FServices.Elements;
-  if mElements <> nil then
-  begin
-    mElements.Painted(ATarget, ARect, ATopRow, ALineHeight);
-  end;
-end;
-
 function Active: Boolean;
 begin
   Result := (Plan <> nil) and Plan.Active(TAtlasLineChangesSettings.Shared.GitGutter,
@@ -287,22 +257,6 @@ begin
   Result := TLineChangesState(TAtlasIdeLineChanges.FState);
 end;
 
-/// <summary>Datei und Text im oberen Editor; False ohne.</summary>
-function TopText(out AFileName, AText: string): Boolean;
-var
-  mView: IOTAEditView;
-begin
-  AFileName := '';
-  AText := '';
-  mView := TAtlasEditorBuffer.TopView;
-  Result := (mView <> nil) and (mView.Buffer <> nil);
-  if Result then
-  begin
-    AFileName := mView.Buffer.FileName;
-    AText := TAtlasEditorBuffer.Text(mView.Buffer);
-  end;
-end;
-
 /// <summary>Anhang hinter der Zeit (" · ATL-97") zur Nachricht AMessage aus den Haken des Trackers; '' ohne.</summary>
 function BlameSuffix(AMessage: string): string;
 begin
@@ -311,53 +265,6 @@ begin
   begin
     Result := TAtlasIdeLineChanges.FHooks.Suffix(AMessage);
   end;
-end;
-
-/// <summary>Was das Hosting zum Stand beiträgt; liest die Haken des Trackers erst beim Aufruf.</summary>
-function WatchHooks: TAtlasLineWatchHooks;
-var
-  mMessage: TProc<string>;
-begin
-  mMessage := TAtlasIdeLineChanges.FServices.Message;
-  Result.OldTitle := TAtlasLineChangesCaptions.OldTitle;
-  Result.BaseText := TAtlasLineChangesCaptions.BaseText;
-  Result.BaseMissing :=
-    procedure(ABase: string)
-    begin
-      mMessage(TAtlasVcsLineChangesTexts.Fmt(TAtlasVcsLineChangesTextId.BaseMissing, [ABase]));
-    end;
-  Result.Repaint :=
-    procedure
-    begin
-      TAtlasIdeEditorRefresh.RepaintTop;
-    end;
-  Result.TopText := TopText;
-  Result.Wanted :=
-    function: Boolean
-    var
-      mHooks: TAtlasBlameHooks;
-    begin
-      mHooks := TAtlasIdeLineChanges.FHooks;
-      Result := Assigned(mHooks.Wanted) and Assigned(mHooks.Messages) and mHooks.Wanted();
-    end;
-  Result.Loader :=
-    function: TAtlasLineMessagesFunc
-    var
-      mHook: TAtlasBlameMessagesHook;
-    begin
-      // Im Hauptthread festhalten; der Lader läuft im Hintergrund.
-      mHook := TAtlasIdeLineChanges.FHooks.Messages;
-      Result :=
-        function(const AVcs: IAtlasVersionControl; const AFileName: string;
-          const ALines: TArray<TAtlasVcsBlameLine>): TArray<TAtlasVcsRevisionMessage>
-        begin
-          Result := nil;
-          if Assigned(mHook) then
-          begin
-            Result := mHook(AVcs, AFileName, ALines);
-          end;
-        end;
-    end;
 end;
 
 { TEvents }
@@ -418,7 +325,12 @@ begin
   FIndex := -1;
   FTipChange := -1;
   FBlame.Entry := -1;
-  FData := TAtlasIdeLineChanges.FServices.NewWatch(WatchHooks());
+  FData := TAtlasIdeLineChanges.FServices.NewWatch(TAtlasLineWatchHost.Hooks(
+    TAtlasIdeLineChanges.FServices.Message,
+    function: TAtlasBlameHooks
+    begin
+      Result := TAtlasIdeLineChanges.FHooks;
+    end));
   FActions := TAtlasLineActions.Create(FData, TAtlasIdeLineChanges.FServices);
   FRows := TPaintedRows.Create;
   mParts.Data := FData;
@@ -430,7 +342,7 @@ begin
       GoFrom(FInline.Line, AForward);
     end;
   FInline := TAtlasInlineDiff.Create(mParts);
-  FFont := TAtlasEditorFont.Create([fsItalic]);
+  FBlamePaint := TAtlasBlamePaint.Create;
   FTip := TAtlasTitledTip.Create(nil);
   FTip.GuardFeature := TAtlasFeature.LineChanges;
   FEvents := TEvents.Create;
@@ -470,7 +382,7 @@ begin
   FEventsRef := nil;
   FTip.OnLink := nil;
   FTip.Free;
-  FFont.Free;
+  FBlamePaint.Free;
   FInline.Free;
   FRows.Free;
   FActions.Free;
@@ -598,8 +510,8 @@ var
   mText: string;
   mLinks: TArray<string>;
 begin
-  FHovering := Plan.CommitShown(FBlame.Unsaved, FData.HasEntry(FBlame.Entry),
-    FData.HasEntry(FBlame.Entry) and FData.Entry(FBlame.Entry).Uncommitted);
+  FHovering := Plan.CommitShown(FBlame.Unsaved, FData.Blame.HasEntry(FBlame.Entry),
+    FData.Blame.HasEntry(FBlame.Entry) and FData.Blame.Entry(FBlame.Entry).Uncommitted);
   if not FHovering then
   begin
     Exit;
@@ -748,7 +660,7 @@ begin
     end;
     mRow := RowOf(Context, Rect, mIndex);
     // In .atlas für diese Datei ausgeblendet (#628): Der Inline-Diff am Cursor braucht trotzdem die Lage.
-    mRow.Hidden := ElementHidden(TAtlasDrawnElement.GitGutter, Context.FileName);
+    mRow.Hidden := TAtlasLineElements.GutterHidden(TAtlasIdeLineChanges.FServices.Elements, Context.FileName);
     if not mRow.Hidden then
     begin
       PaintMarks(Rect, Context, mMark, mDeleted, mRow);
@@ -784,8 +696,8 @@ begin
   begin
     mLineText := AContext.LineState.Text;
   end;
-  ElementPainted(TAtlasHideTarget.Create(TAtlasDrawnElement.GitGutter, AContext.FileName,
-    ARow.Line, mLineText), ARow.Rect, ARow.TopRow, ARect.Height);
+  TAtlasLineElements.Painted(TAtlasIdeLineChanges.FServices.Elements,
+    TAtlasLineElements.Gutter(AContext.FileName, ARow.Line, mLineText), ARow.Rect, ARow.TopRow, ARect.Height);
 end;
 
 procedure TLineChangesState.PaintLine(const Rect: TRect; const Stage: TPaintLineStage; const BeforeEvent: Boolean;
@@ -804,7 +716,7 @@ begin
     // Unter dem Text der Historie, damit er lesbar bleibt.
     FInline.PaintLine(Rect, Stage, BeforeEvent, Context);
     if not BlameWanted(Stage, BeforeEvent, Context) or (Context.LineState = nil) or
-      ElementHidden(TAtlasDrawnElement.GitBlame, Context.FileName) then
+      TAtlasLineElements.BlameHidden(TAtlasIdeLineChanges.FServices.Elements, Context.FileName) then
     begin
       Exit;
     end;
@@ -814,14 +726,14 @@ begin
     begin
       Exit;
     end;
-    FBlame.Rect := PaintBlame(Rect, Context, mCaption, mLineText);
+    FBlame.Rect := FBlamePaint.Paint(Rect, Context, mCaption, mLineText);
     FBlame.TopRow := Context.EditView.TopRow;
     FBlame.Entry := mEntry;
     FBlame.Unsaved := mUnsaved;
     FBlame.Line := Context.LogicalLineNum - 1;
     FBlame.Wnd := EditorWnd(Context);
-    ElementPainted(TAtlasHideTarget.Create(TAtlasDrawnElement.GitBlame, Context.FileName,
-      FBlame.Line, mLineText), FBlame.Rect, FBlame.TopRow, Rect.Height);
+    TAtlasLineElements.Painted(TAtlasIdeLineChanges.FServices.Elements,
+      TAtlasLineElements.Blame(Context.FileName, FBlame.Line, mLineText), FBlame.Rect, FBlame.TopRow, Rect.Height);
   except
     on E: Exception do
       TAtlasGuard.Report(TAtlasFeature.LineChanges, E);
@@ -833,35 +745,9 @@ function TLineChangesState.BlameWanted(AStage: TPaintLineStage; ABeforeEvent: Bo
 begin
   // Nur die Cursorzeile, nur zum aktuellen Vergleich.
   Result := not ABeforeEvent and (AStage = plsEndPaint) and (AContext <> nil) and (AContext.EditView <> nil) and
-    Plan.BlameOnLine(FBlameOn and not TAtlasGuard.Disabled(TAtlasFeature.LineChanges), FData.BlameOk,
+    Plan.BlameOnLine(FBlameOn and not TAtlasGuard.Disabled(TAtlasFeature.LineChanges), FData.Blame.Ok,
     FData.IsOf(AContext.FileName), FData.Fresh, AContext.EditView.CursorPos.Line,
     AContext.LogicalLineNum);
-end;
-
-function TLineChangesState.PaintBlame(const ARect: TRect; const AContext: INTACodeEditorPaintContext;
-  const ACaption, ALineText: string): TRect;
-var
-  mCell: TRect;
-  mKey: string;
-  mX: Integer;
-  mClip: TAtlasEditorCodeClip;
-begin
-  mCell := AContext.EditorState.GetCharacterPosPx(
-    TAtlasLineChangesPaint.EndColumn(ALineText, TAtlasEditorBuffer.TabWidth(AContext.EditView.Buffer)) + cTipColumnGap,
-    AContext.EditorLineNum);
-  mKey := TAtlasLineTail.KeyOf(AContext.FileName, AContext.LogicalLineNum, AContext.EditorLineNum, ARect.Top);
-  mX := TAtlasLineTail.Start(Self, mKey, mCell.Left);
-  FFont.Follow(AContext.Canvas.Font);
-  // Nach waagrechtem Bildlauf nicht über Zeilennummern und Rinnenspalten.
-  mClip := TAtlasEditorCodeClip.Enter(AContext, ARect);
-  try
-    // Hintergrund des Editor-Farbschemas am rechten Rand (dort steht nichts).
-    Result := TAtlasLineChangesPaint.PaintCaption(AContext.Canvas.Handle, ARect, mX, ACaption, FFont.Font.Handle,
-      TAtlasIdeStyle.SampleBack(AContext.Canvas, ARect.Right - 2, ARect.Top + 1));
-  finally
-    mClip.Leave;
-  end;
-  TAtlasLineTail.Finish(Self, mKey, Result.Right);
 end;
 
 function TLineChangesState.MarkAt(AWnd: THandle; AX, AY: Integer; out ARow: TAtlasMarkRow): Boolean;
@@ -1172,8 +1058,8 @@ var
 begin
   ACommit := Default(TAtlasBlameCommit);
   mState := Current;
-  Result := (mState <> nil) and mState.FBlameOn and mState.FData.BlameOk and
-    mState.FData.HasEntry(mState.FBlame.Entry) and not mState.FBlame.Unsaved and (AWnd <> 0) and
+  Result := (mState <> nil) and mState.FBlameOn and mState.FData.Blame.Ok and
+    mState.FData.Blame.HasEntry(mState.FBlame.Entry) and not mState.FBlame.Unsaved and (AWnd <> 0) and
     (mState.FBlame.Wnd = AWnd) and not mState.FBlame.Rect.IsEmpty and PtInRect(mState.FBlame.Rect, Point(AX, AY));
   if not Result then
   begin
@@ -1183,7 +1069,7 @@ begin
   mView := TAtlasEditorBuffer.TopView;
   Result := (mView <> nil) and (mView.Buffer <> nil) and
     mState.FData.IsOf(mView.Buffer.FileName) and
-    (mView.TopRow = mState.FBlame.TopRow) and not mState.FData.Entry(mState.FBlame.Entry).Uncommitted;
+    (mView.TopRow = mState.FBlame.TopRow) and not mState.FData.Blame.Entry(mState.FBlame.Entry).Uncommitted;
   if Result then
   begin
     // Wie im Hover: hinter einem Merge der Commit, der die Zeile geändert hat.

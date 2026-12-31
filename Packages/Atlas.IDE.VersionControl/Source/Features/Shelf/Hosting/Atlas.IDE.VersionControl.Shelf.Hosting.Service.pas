@@ -170,7 +170,6 @@ end;
 
 function TShelfWindow.Execute(AAction: TAtlasShelfAction; const AEntry: TAtlasShelfEntry): TAtlasShelfNotice;
 begin
-  Result := Default(TAtlasShelfNotice);
   case AAction of
     TAtlasShelfAction.Apply:
       Result := FServices.Flow.Apply(AEntry);
@@ -182,6 +181,9 @@ begin
       Result := FServices.Flow.Discard(AEntry);
     TAtlasShelfAction.Undo:
       Result := FServices.Flow.Undo;
+  else
+    // Refresh: nur neu lesen, kein Hinweis.
+    Result := Default(TAtlasShelfNotice);
   end;
 end;
 
