@@ -100,7 +100,7 @@ type
   /// <summary>Was die IDE-Seite vom Kern bekommt; setzt die Shell.</summary>
   IAtlasProjectChangesLogic = interface
     ['{2D34E796-18EF-4E08-9899-C90A62773A96}']
-    /// <summary>Wie FromJson, aus dem Text der Antwort.</summary>
+    /// <summary>Antwort des Servers lesen; False bei leerer oder unlesbarer Antwort.</summary>
     function Read(const AText: string; out ASet: TAtlasProjectChangeSet): Boolean;
     /// <summary>Argumente des Befehls als JSON-Array: Projektdatei und Stand davor.</summary>
     function Arguments(const AProject, AOldText: string): string;

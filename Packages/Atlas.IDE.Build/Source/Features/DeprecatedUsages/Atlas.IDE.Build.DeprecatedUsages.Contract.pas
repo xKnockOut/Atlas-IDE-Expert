@@ -78,7 +78,7 @@ type
   /// <summary>Was die IDE-Seite vom Kern bekommt; setzt die Shell.</summary>
   IAtlasDeprecatedLogic = interface
     ['{29195A9C-9FDE-4611-A5B0-AA8BB9057DD0}']
-    /// <summary>Wie FromJson, aus dem Text der Antwort.</summary>
+    /// <summary>Antwort des Servers lesen; False bei leerer oder unlesbarer Antwort.</summary>
     function Read(const AText: string; out AAnswer: TAtlasDeprecatedAnswer): Boolean;
     /// <summary>Argumente des Befehls als JSON-Array; von den Meldungen zählen nur die Nummern „veraltet“.</summary>
     function Arguments(const AFiles: TArray<string>; const AMessages: TArray<TAtlasCompilerMessage>): string;

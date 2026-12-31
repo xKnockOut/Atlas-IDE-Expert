@@ -134,6 +134,8 @@ end;
 { TAtlasRuleGapListsTests }
 
 procedure TAtlasRuleGapListsTests.Setup;
+var
+  mLogic: IAtlasRuleGapLogic;
 begin
   FChanges := 0;
   FJumps := 0;
@@ -141,7 +143,8 @@ begin
   FForm.ClientWidth := FForm.ScaleValue(560);
   FForm.ClientHeight := FForm.ScaleValue(400);
   FForm.HandleNeeded;
-  FLists := TAtlasRuleGapLists.CreateLists(FForm, FForm, TAtlasRuleGapView.Create.Mark, Events);
+  mLogic := TAtlasRuleGapView.Create;
+  FLists := TAtlasRuleGapLists.CreateLists(FForm, FForm, mLogic, Events);
 end;
 
 procedure TAtlasRuleGapListsTests.TearDown;
