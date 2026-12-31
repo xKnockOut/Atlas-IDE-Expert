@@ -42,6 +42,8 @@ type
     VcsHistory: IAtlasFindVcsHistory;
     /// <summary>Serverbefehle im Hintergrund (#2289).</summary>
     ServerCommand: TAtlasFindServerCommand;
+    /// <summary>Schreibt eine Zeile in die Meldungsansicht.</summary>
+    Message: TProc<string>;
   end;
 
 /// <summary>Logik und Dienste setzen; Default(TAtlasFindServices) nimmt sie zurück.</summary>
@@ -67,6 +69,8 @@ function FindVcsHistory: IAtlasFindVcsHistory;
 /// <summary>Serverbefehl im Hintergrund wie TAtlasFindServerCommand; False ohne Dienst oder Server.</summary>
 function RunFindCommand(const ACommand, AArgumentsJson: string; ATimeoutMs: Cardinal;
   const ADone: TProc<string>): Boolean;
+/// <summary>Schreibt eine Zeile in die Meldungsansicht; nil vor UseFindServices.</summary>
+function FindMessageWriter: TProc<string>;
 
 implementation
 
@@ -76,6 +80,11 @@ var
 procedure UseFindServices(const AServices: TAtlasFindServices);
 begin
   GServices := AServices;
+end;
+
+function FindMessageWriter: TProc<string>;
+begin
+  Result := GServices.Message;
 end;
 
 function FindLogic: IAtlasFindLogic;

@@ -73,6 +73,8 @@ type
   /// <summary>Was der Diagnosemodus von der IDE braucht (#3093); setzt die Shell. Die Taste löst
   /// TAtlasIdeDiagnosticMode.Toggle aus. Nicht zugewiesene Teile tun nichts.</summary>
   TAtlasDiagnosticModeHost = record
+    /// <summary>Schnellschalter mit dem Schlüssel umschalten (Ablage der Einstellungen).</summary>
+    Switch: TProc<string>;
     RebindKey: TAtlasDiagnosticKeyRebind;
     /// <summary>Prozedur ausführen, sobald kein Compile läuft.</summary>
     RunWhenIdle: TProc<TProc>;
@@ -95,7 +97,6 @@ type
     cToggleKey = 'DiagnosticMode';
   private class var
     FInstance: TAtlasIdeDiagnosticMode;
-    FOnSwitch: TProc<string>;
   private
     FRegistry: IAtlasStatusRegistry;
     FLine: TAtlasStatusLine;
@@ -153,15 +154,12 @@ type
     class procedure RegisterCommands(const ARegistry: IAtlasCommandRegistry); static;
     /// <summary>Übernimmt die Farben des IDE-Themas in das Fenster.</summary>
     procedure ThemeChanged;
-    /// <summary>Modus umschalten wie der Schnellschalter (Taste, Palette).</summary>
+    /// <summary>Modus umschalten wie der Schnellschalter (Taste, Palette); ohne Diagnosemodus wirkungslos.</summary>
     class procedure Toggle; static;
     /// <summary>Bericht wie „Bericht kopieren“ aus dem aktuellen Stand.</summary>
     class function Report(AFileNames: Boolean): string; static;
     /// <summary>Datei der letzten Diagnosedaten (#766); kann fehlen.</summary>
     class function LastDataFile: string; static;
-    /// <summary>Schnellschalter mit dem Schlüssel umschalten (Ablage der Einstellungen); setzt die Shell, ohne
-    /// Zuweisung schaltet Toggle nichts.</summary>
-    class property OnSwitch: TProc<string> read FOnSwitch write FOnSwitch;
     /// <summary>True, solange der Diagnosemodus an ist.</summary>
     property Active: Boolean read FActive;
   end;
@@ -555,9 +553,9 @@ begin
     procedure
     begin
       // Dieselbe Einstellung wie Optionsseite und Schnellschalter; Update meldet OnChanged → ApplySettings.
-      if Assigned(FOnSwitch) then
+      if (FInstance <> nil) and Assigned(FInstance.FHost.Switch) then
       begin
-        FOnSwitch(cToggleKey);
+        FInstance.FHost.Switch(cToggleKey);
       end;
     end);
 end;

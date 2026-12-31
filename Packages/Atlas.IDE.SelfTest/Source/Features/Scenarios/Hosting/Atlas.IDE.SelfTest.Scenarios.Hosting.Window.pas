@@ -13,9 +13,6 @@ uses
 
 type
   TAtlasIdeSelfTestWindow = class
-  public class var
-    /// <summary>Ein neuer Frame ist entstanden; setzt die Sitzung.</summary>
-    OnFrame: TProc<TAtlasSelfTestFrame>;
   public
     /// <summary>Fenster zeigen (bei Bedarf anlegen); nil, wenn die IDE keine andockbaren Fenster anbietet.</summary>
     class function Show: TAtlasSelfTestFrame; static;
@@ -28,8 +25,8 @@ type
     /// <summary>Thema auf Frame und Fenstersymbol anwenden (nach einem Themenwechsel).</summary>
     class procedure ApplyTheme; static;
     /// <summary>Früh (Register): bei der IDE anmelden, damit der Desktop das Fenster speichert und wiederherstellt
-    /// (#879).</summary>
-    class procedure Prepare; static;
+    /// (#879). AOnFrame bekommt jeden neuen Frame, bis Release.</summary>
+    class procedure Prepare(const AOnFrame: TProc<TAtlasSelfTestFrame>); static;
     /// <summary>Beim Stoppen des Moduls: OnFrame lösen, bei der IDE abmelden und die Form freigeben, falls die IDE sie
     /// nicht schon zerstört hat.</summary>
     class procedure Release; static;
@@ -72,6 +69,8 @@ type
 var
   // Verwaltet Form, Frame und Anmeldung bei der IDE (#879).
   Host: TAtlasIdeDockWindow;
+  // Verdrahtet einen neuen Frame; gilt von Prepare bis Release.
+  OnFrame: TProc<TAtlasSelfTestFrame>;
 
 procedure Theme(AFrame: TCustomFrame);
 begin
@@ -114,9 +113,9 @@ begin
   mFrame := TAtlasSelfTestFrame(AFrame);
   TAtlasIdeDockWindow.UpdateIcon(Host);
   Theme(mFrame);
-  if Assigned(TAtlasIdeSelfTestWindow.OnFrame) then
+  if Assigned(OnFrame) then
   begin
-    TAtlasIdeSelfTestWindow.OnFrame(mFrame);
+    OnFrame(mFrame);
   end;
 end;
 
@@ -215,8 +214,9 @@ begin
   TAtlasIdeDockWindow.UpdateIcon(Host);
 end;
 
-class procedure TAtlasIdeSelfTestWindow.Prepare;
+class procedure TAtlasIdeSelfTestWindow.Prepare(const AOnFrame: TProc<TAtlasSelfTestFrame>);
 begin
+  OnFrame := AOnFrame;
   EnsureHost;
 end;
 

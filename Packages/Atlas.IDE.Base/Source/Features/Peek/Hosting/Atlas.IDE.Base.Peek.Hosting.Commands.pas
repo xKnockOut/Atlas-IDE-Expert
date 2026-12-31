@@ -97,10 +97,6 @@ const
   cMaxReferences = 500;
   cSymbolTimeoutMs = 3000;
 
-var
-  /// <summary>Dienste von Base, gesetzt von Install bis Uninstall.</summary>
-  GServices: TAtlasPeekServices;
-
 type
   TPeekState = class;
 
@@ -116,6 +112,7 @@ type
 
   TPeekState = class(TComponent)
   private
+    FServices: TAtlasPeekServices;
     FWindow: TAtlasPeekWindow;
     FKeys: TPeekKeys;
     FTimer: TTimer;
@@ -126,7 +123,8 @@ type
     procedure Watch(Sender: TObject);
     procedure WindowOpen(Sender: TObject);
   public
-    constructor Create(AOwner: TComponent); override;
+    /// <summary>AServices gelten, bis Uninstall den Zustand freigibt.</summary>
+    constructor Create(const AServices: TAtlasPeekServices); reintroduce;
     destructor Destroy; override;
     procedure Hide;
     procedure Open;
@@ -196,9 +194,10 @@ end;
 
 { TPeekState }
 
-constructor TPeekState.Create(AOwner: TComponent);
+constructor TPeekState.Create(const AServices: TAtlasPeekServices);
 begin
-  inherited Create(AOwner);
+  inherited Create(nil);
+  FServices := AServices;
   FWindow := TAtlasPeekWindow.Create(Self);
   FWindow.GuardFeature := TAtlasFeature.Peek;
   FWindow.OnOpen := WindowOpen;
@@ -320,18 +319,21 @@ type
   /// <summary>Zeilen je Datei, einmal gelesen (offener Puffer, sonst Platte).</summary>
   TLineCache = class
   private
+    FText: TFunc<string, string>;
     FLines: TDictionary<string, TArray<string>>;
   public
-    constructor Create;
+    /// <summary>AText liefert den aktuellen Text einer Datei.</summary>
+    constructor Create(const AText: TFunc<string, string>);
     destructor Destroy; override;
     function Lines(const AFileName: string): TArray<string>;
   end;
 
 { TLineCache }
 
-constructor TLineCache.Create;
+constructor TLineCache.Create(const AText: TFunc<string, string>);
 begin
   inherited Create;
+  FText := AText;
   FLines := TDictionary<string, TArray<string>>.Create;
 end;
 
@@ -351,7 +353,7 @@ begin
     Exit;
   end;
   try
-    mText := GServices.CurrentText(AFileName);
+    mText := FText(AFileName);
   except
     // Nicht lesbar: leerer Ausschnitt statt Fehler.
     on E: Exception do
@@ -425,7 +427,8 @@ begin
     end);
 end;
 
-function DefinitionEntries(ASession: TLspSession; const ADeclaration: TAtlasPeekPlace): TArray<TAtlasPeekEntry>;
+function DefinitionEntries(ASession: TLspSession; const ADeclaration: TAtlasPeekPlace;
+  const AText: TFunc<string, string>): TArray<TAtlasPeekEntry>;
 var
   mTargets: TArray<TAtlasPeekTarget>;
   mCache: TLineCache;
@@ -436,7 +439,7 @@ begin
   mTargets := PairDefinitions(ASession, DeclarationPlaces(ASession, ADeclaration));
   mShow := TAtlasSettings.Current.PeekShowImplementation;
   mTabs := TabWidth;
-  mCache := TLineCache.Create;
+  mCache := TLineCache.Create(AText);
   try
     SetLength(Result, Length(mTargets));
     for mIndex := 0 to High(mTargets) do
@@ -459,7 +462,8 @@ begin
   end;
 end;
 
-function ReferenceEntries(const ALocations: TArray<TLspLocation>): TArray<TAtlasPeekEntry>;
+function ReferenceEntries(const ALocations: TArray<TLspLocation>;
+  const AText: TFunc<string, string>): TArray<TAtlasPeekEntry>;
 var
   mCache: TLineCache;
   mIndex, mCount, mTabs: Integer;
@@ -469,7 +473,7 @@ begin
   Result := nil;
   mCount := Min(Length(ALocations), cMaxReferences);
   mTabs := TabWidth;
-  mCache := TLineCache.Create;
+  mCache := TLineCache.Create(AText);
   try
     SetLength(Result, mCount);
     for mIndex := 0 to mCount - 1 do
@@ -505,7 +509,7 @@ type
 
 /// <summary>Einträge und Titel für AMode; Ausnahme ELspClientError, wenn der Server nicht antwortet.</summary>
 function PeekEntries(ACurrent: TLspSession; AMode: TAtlasPeekMode; const ASpot: TPeekSpot;
-  out ATitle: string): TArray<TAtlasPeekEntry>;
+  const AText: TFunc<string, string>; out ATitle: string): TArray<TAtlasPeekEntry>;
 var
   mFound: TArray<TLspLocation>;
 begin
@@ -515,27 +519,27 @@ begin
     mFound := ACurrent.Declarations(ASpot.FileName, ASpot.Line, ASpot.Character);
     if Length(mFound) > 0 then
     begin
-      Result := DefinitionEntries(ACurrent, ToPlace(mFound[0]));
+      Result := DefinitionEntries(ACurrent, ToPlace(mFound[0]), AText);
     end;
     ATitle := TAtlasPeekStrings.Fmt(TAtlasPeekTextId.TitleDefinition, [ASpot.Name]);
   end
   else
   begin
     mFound := ACurrent.References(ASpot.FileName, ASpot.Line, ASpot.Character);
-    Result := ReferenceEntries(mFound);
+    Result := ReferenceEntries(mFound, AText);
     ATitle := TAtlasPeekStrings.Fmt(TAtlasPeekTextId.TitleReferences, [ASpot.Name, Length(mFound)]);
   end;
 end;
 
-procedure SayNothingFound(AMode: TAtlasPeekMode; const AName: string);
+procedure SayNothingFound(const ASay: TProc<string>; AMode: TAtlasPeekMode; const AName: string);
 begin
   if AMode = TAtlasPeekMode.Definition then
   begin
-    GServices.Say(TAtlasPeekStrings.Fmt(TAtlasPeekTextId.NoDefinition, [AName]));
+    ASay(TAtlasPeekStrings.Fmt(TAtlasPeekTextId.NoDefinition, [AName]));
   end
   else
   begin
-    GServices.Say(TAtlasPeekStrings.Fmt(TAtlasPeekTextId.NoReferences, [AName]));
+    ASay(TAtlasPeekStrings.Fmt(TAtlasPeekTextId.NoReferences, [AName]));
   end;
 end;
 
@@ -555,9 +559,10 @@ begin
   end;
   mOwner.Hide;
   mCurrent := nil;
-  if Assigned(GServices.SymbolAt) and GServices.SymbolAt(mSpot.FileName, mSpot.Line, mSpot.Character, mSpot.Name) then
+  if Assigned(mOwner.FServices.SymbolAt) and
+    mOwner.FServices.SymbolAt(mSpot.FileName, mSpot.Line, mSpot.Character, mSpot.Name) then
   begin
-    mCurrent := GServices.Session();
+    mCurrent := mOwner.FServices.Session();
   end;
   if mCurrent = nil then
   begin
@@ -567,11 +572,11 @@ begin
   Screen.Cursor := crHourGlass;
   try
     try
-      mEntries := PeekEntries(mCurrent, AMode, mSpot, mTitle);
+      mEntries := PeekEntries(mCurrent, AMode, mSpot, mOwner.FServices.CurrentText, mTitle);
     except
       on E: ELspClientError do
       begin
-        GServices.Say(TAtlasPeekStrings.Fmt(TAtlasPeekTextId.Failed, [E.Message]));
+        mOwner.FServices.Say(TAtlasPeekStrings.Fmt(TAtlasPeekTextId.Failed, [E.Message]));
         Exit;
       end;
     end;
@@ -580,7 +585,7 @@ begin
   end;
   if Length(mEntries) = 0 then
   begin
-    SayNothingFound(AMode, mSpot.Name);
+    SayNothingFound(mOwner.FServices.Say, AMode, mSpot.Name);
   end
   else
   begin
@@ -592,11 +597,8 @@ end;
 
 class procedure TAtlasIdePeek.Install(const AServices: TAtlasPeekServices);
 begin
-  GServices := AServices;
-  if FState = nil then
-  begin
-    FState := TPeekState.Create(nil);
-  end;
+  Uninstall;
+  FState := TPeekState.Create(AServices);
 end;
 
 class procedure TAtlasIdePeek.Uninstall;
@@ -605,7 +607,6 @@ var
 begin
   mOwner := State;
   FState := nil;
-  GServices := Default(TAtlasPeekServices);
   if mOwner = nil then
   begin
     Exit;

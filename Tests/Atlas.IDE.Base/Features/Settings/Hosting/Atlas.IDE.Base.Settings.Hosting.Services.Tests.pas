@@ -39,6 +39,9 @@ type
     /// <summary>Schnellschalter, Sitzung und Projektdatei kommen von den Diensten.</summary>
     [Test]
     procedure TogglesSessionAndTeamFileAreAsked;
+    /// <summary>Befehl, Argumente und Pfad des Servers kommen unverändert von den Diensten.</summary>
+    [Test]
+    procedure ServerIsAsked;
   end;
 
 implementation
@@ -46,6 +49,7 @@ implementation
 uses
   System.SysUtils,
   System.Types,
+  System.JSON,
   Atlas.Plugin.Registration.Contract,
   Atlas.Plugin.Settings.QuickToggles,
   Atlas.Plugin.Settings.TeamFile,
@@ -177,6 +181,8 @@ begin
   Assert.IsFalse(TAtlasSettingsHost.SaveGlobalText('{}'));
   Assert.AreEqual('', TAtlasSettingsHost.ReadTeamFile('C:\P\App.dproj').FileName);
   Assert.AreEqual('', TAtlasSettingsHost.LocateTeamFile('C:\P\App.dproj'));
+  Assert.IsNull(TAtlasSettingsHost.RunServer('atlas.server.checkSettings', '[]'));
+  Assert.AreEqual('', TAtlasSettingsHost.ServerPath);
   // Befehle ohne Dienste tun nichts und werfen nicht.
   TAtlasSettingsHost.OpenTeamFile;
   TAtlasSettingsHost.SetSession(Default(TAtlasToggleSession));
@@ -328,6 +334,32 @@ begin
   Assert.IsTrue(TAtlasSettingsHost.Session.AllOff);
   Assert.AreEqual('C:\P\App.atlas', TAtlasSettingsHost.ReadTeamFile('C:\P\App.dproj').FileName);
   Assert.AreEqual('C:\P\App.dproj', TAtlasSettingsHost.ReadTeamFile('C:\P\App.dproj').Project);
+end;
+
+procedure TSettingsHostServicesTests.ServerIsAsked;
+var
+  mServices: TAtlasSettingsServices;
+  mAnswer: TJSONValue;
+begin
+  mServices := Default(TAtlasSettingsServices);
+  mServices.RunServer :=
+    function(const ACommand, AArgumentsJson: string): TJSONValue
+    begin
+      Result := TJSONString.Create(ACommand + AArgumentsJson);
+    end;
+  mServices.ServerPath :=
+    function: string
+    begin
+      Result := 'C:\Atlas\AtlasServer.exe';
+    end;
+  TAtlasSettingsHost.Use(mServices);
+  mAnswer := TAtlasSettingsHost.RunServer('atlas.server.settingsCatalog', '["de"]');
+  try
+    Assert.AreEqual('atlas.server.settingsCatalog["de"]', mAnswer.Value);
+  finally
+    mAnswer.Free;
+  end;
+  Assert.AreEqual('C:\Atlas\AtlasServer.exe', TAtlasSettingsHost.ServerPath);
 end;
 
 initialization

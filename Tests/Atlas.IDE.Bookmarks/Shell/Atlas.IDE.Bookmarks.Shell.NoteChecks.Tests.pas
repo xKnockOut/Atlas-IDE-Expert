@@ -7,6 +7,7 @@ interface
 
 uses
   DUnitX.TestFramework,
+  Atlas.Plugin.Registration.Contract,
   Atlas.IDE.Bookmarks.Marks.Contract,
   Atlas.VersionControl.Repository.TestSupport,
   Atlas.VersionControl.Repository.Contract;
@@ -18,6 +19,7 @@ type
   private
     FRunner: TVcsPartRunner;
     FVcs: IAtlasVersionControl;
+    FBound: IAtlasRegistration;
     /// <summary>Bindet die Arbeitskopie FVcs als Dienst der Versionsverwaltung und prüft den Branch KASSE-50.
     /// </summary>
     function Checked: TAtlasNoteCheck;
@@ -102,7 +104,11 @@ end;
 
 procedure TAtlasNoteChecksTests.TearDown;
 begin
-  TAtlasIdeVcs.Unbind;
+  if FBound <> nil then
+  begin
+    FBound.Revoke;
+  end;
+  FBound := nil;
   FVcs := nil;
   FRunner := nil;
 end;
@@ -128,7 +134,7 @@ var
 begin
   mService := TFakeVcsService.Create(FVcs);
   mDialogs := TAtlasNullVcsDialogs.Create;
-  TAtlasIdeVcs.Bind(mService, mDialogs);
+  FBound := TAtlasIdeVcs.Provide(nil, mService, mDialogs);
   mCheck := TAtlasNoteCheck.Missing;
   Assert.IsTrue(NoteBranchCheck(cProject, 'KASSE-50',
     procedure(AResult: TAtlasNoteCheckResult)

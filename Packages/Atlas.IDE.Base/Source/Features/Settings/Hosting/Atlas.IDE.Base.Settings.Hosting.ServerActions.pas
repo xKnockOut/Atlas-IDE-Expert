@@ -4,31 +4,26 @@
 /// aufrufen (TAtlasServerTool): RunTool im Projektordner und „Index-Cache
 /// löschen“. Baseline und Unterdrückungen je Regel ruft das Modul Prüfregeln
 /// über RunTool (Atlas.IDE.Rules.Baseline.Providers.Maintenance, #1755). Den Pfad der
-/// AtlasServer.exe setzt die Registrierung der Optionsseiten (ServerPath).</remarks>
+/// AtlasServer.exe nennt TAtlasSettingsHost.</remarks>
 unit Atlas.IDE.Base.Settings.Hosting.ServerActions;
 
 interface
 
-uses
-  System.SysUtils;
-
 type
   TAtlasIdeServerActions = class
-  private class var
-    FServerPath: TFunc<string>;
   public
     /// <summary>AtlasServer.exe mit AArguments im Projektordner; '' bei Erfolg, sonst die Meldung. AOutput: Ausgabe
     /// des Werkzeugs.</summary>
     class function RunTool(const AArguments: string; ATimeoutMs: Cardinal; out AOutput: string): string; static;
     /// <summary>Index-Cache leeren (--clear-cache); Ausgabe des Werkzeugs oder die Meldung.</summary>
     class function ClearCache: string; static;
-    /// <summary>Pfad der AtlasServer.exe nach den Einstellungen; nicht gesetzt: ''.</summary>
-    class property ServerPath: TFunc<string> read FServerPath write FServerPath;
   end;
 
 implementation
 
 uses
+  System.SysUtils,
+  Atlas.IDE.Base.Settings.Hosting.Services,
   Atlas.Plugin.Localization.Language,
   Atlas.IDE.Base.Settings.Hosting.ServerTool,
   Atlas.IDE.Base.Settings.Hosting.Texts,
@@ -37,15 +32,6 @@ uses
 const
   // Exit-Code des Servers bei einem Fehler des Werkzeugs und sein Text in der Meldung.
   cToolErrorExitText = 'Exit-Code 3';
-
-function ServerExe: string;
-begin
-  Result := '';
-  if Assigned(TAtlasIdeServerActions.ServerPath) then
-  begin
-    Result := TAtlasIdeServerActions.ServerPath();
-  end;
-end;
 
 { TAtlasIdeServerActions }
 
@@ -61,8 +47,8 @@ begin
   Result := '';
   // Ausgabe des Werkzeugs in der Sprache der Oberfläche (#1458): Ohne --locale nähme es language aus
   // settings.json und sonst Englisch.
-  mCall := TAtlasServerToolCall.Create(ServerExe, AArguments + ' --locale ' + TAtlasTextLanguage.Code,
-    ExtractFileDir(TAtlasIdeFiles.ActiveProjectFile), ATimeoutMs);
+  mCall := TAtlasServerToolCall.Create(TAtlasSettingsHost.ServerPath,
+    AArguments + ' --locale ' + TAtlasTextLanguage.Code, ExtractFileDir(TAtlasIdeFiles.ActiveProjectFile), ATimeoutMs);
   if not TAtlasServerTool.Run(mCall, mResult) then
   begin
     Result := TAtlasSettingsStrings.Fmt(TAtlasSettingsTextId.ServerPageToolFailed, [mResult.Error]);

@@ -67,9 +67,28 @@ const
   cPositionStep = 10;
 
 type
+  /// <summary>„Mit Atlas prüfen“, wie Install es bekommen hat.</summary>
+  TProjectCheck = record
+    /// <summary>Prüft die gewählten Units.</summary>
+    Run: TProc<TArray<string>>;
+    /// <summary>Ist der Eintrag zu zeigen?</summary>
+    Visible: TFunc<Boolean>;
+  end;
+
+  /// <summary>Ein Eintrag des Untermenüs vor der Verteilung: Befehl mit Text und Sichtbarkeit, Section.</summary>
+  TProjectEntry = record
+    Id: string;
+    Caption: string;
+    Section: string;
+    Visible: Boolean;
+    /// <summary>Prüfung hinter cCheckId; sonst leer.</summary>
+    Check: TProc<TArray<string>>;
+  end;
+
   /// <summary>Ein Eintrag; die IDE gibt ihn nach dem Menü frei. Ohne CommandId: Untermenü.</summary>
   TProjectMenuItem = class(TNotifierObject, IOTALocalMenu, IOTAProjectManagerMenu)
   private
+    FCheck: TProc<TArray<string>>;
     FCaption: string;
     FName: string;
     FParent: string;
@@ -81,7 +100,8 @@ type
     FMultiSelectable: Boolean;
     FCommandId: string;
   public
-    constructor Create(const ACaption, AVerb, AParent, ACommandId: string; APosition: Integer);
+    /// <summary>Text, Befehl und Prüfung aus AEntry; ohne Id ein Untermenü.</summary>
+    constructor Create(const AEntry: TProjectEntry; const AVerb, AParent: string; APosition: Integer);
     function GetCaption: string;
     function GetChecked: Boolean;
     function GetEnabled: Boolean;
@@ -106,23 +126,17 @@ type
   end;
 
   TProjectMenuCreator = class(TNotifierObject, IOTANotifier, IOTAProjectMenuItemCreatorNotifier)
+  private
+    FCheck: TProjectCheck;
   public
+    /// <summary>ACheck ist der Eintrag „Mit Atlas prüfen“.</summary>
+    constructor Create(const ACheck: TProjectCheck);
     procedure AddMenu(const Project: IOTAProject; const IdentList: TStrings;
       const ProjectManagerMenuList: IInterfaceList; IsMultiSelect: Boolean);
   end;
 
-  /// <summary>Ein Eintrag des Untermenüs vor der Verteilung: Befehl mit Text und Sichtbarkeit, Section.</summary>
-  TProjectEntry = record
-    Id: string;
-    Caption: string;
-    Section: string;
-    Visible: Boolean;
-  end;
-
 var
   GNotifier: Integer = -1;
-  GCheck: TProc<TArray<string>>;
-  GCheckVisible: TFunc<Boolean>;
 
 function Wanted: Boolean;
 begin
@@ -244,7 +258,7 @@ end;
 
 /// <summary>Einträge in Reihenfolge: „Mit Atlas prüfen“, dann die der Module. Läuft im Kontext der Auswahl.
 /// </summary>
-function Entries: TArray<TProjectEntry>;
+function Entries(const ACheck: TProjectCheck): TArray<TProjectEntry>;
 var
   mEntry: TAtlasMenuEntry;
   mCommand: TAtlasModuleCommand;
@@ -253,7 +267,8 @@ begin
   mItem := Default(TProjectEntry);
   mItem.Id := cCheckId;
   mItem.Caption := TAtlasCommandsStrings.Text(TAtlasCommandsTextId.ProjectMenuCheck);
-  mItem.Visible := Assigned(GCheck) and Assigned(GCheckVisible) and GCheckVisible() and
+  mItem.Check := ACheck.Run;
+  mItem.Visible := Assigned(ACheck.Run) and Assigned(ACheck.Visible) and ACheck.Visible() and
     TAtlasProjectMenuContext.Current.HasUnits;
   Result := [mItem];
   for mEntry in TAtlasCommandsServices.MenuEntries(TAtlasMenuPlace.ProjectContext) do
@@ -280,7 +295,7 @@ procedure AddList(const AList: TAtlasSlotList; const AEntries: TArray<TProjectEn
   const AMenus: IInterfaceList; var APosition: Integer);
 var
   mSlot, mItem: Integer;
-  mCaption: string;
+  mEntry: TProjectEntry;
 begin
   for mSlot := 0 to High(AList.Items) do
   begin
@@ -290,14 +305,20 @@ begin
       Continue;
     end;
     Inc(APosition, cPositionStep);
-    mCaption := AEntries[mItem].Caption;
-    if AEntries[mItem].Id = '-' then
+    mEntry := AEntries[mItem];
+    if mEntry.Id = '-' then
     begin
-      mCaption := '-';
+      mEntry.Caption := '-';
     end;
-    AMenus.Add(TProjectMenuItem.Create(mCaption, TAtlasMenuSlots.MenuName(cItemVerb, APosition), AParent,
-      AEntries[mItem].Id, APosition));
+    AMenus.Add(TProjectMenuItem.Create(mEntry, TAtlasMenuSlots.MenuName(cItemVerb, APosition), AParent, APosition));
   end;
+end;
+
+/// <summary>Eintrag ohne Befehl: Untermenü mit dem Text ACaption.</summary>
+function Submenu(const ACaption: string): TProjectEntry;
+begin
+  Result := Default(TProjectEntry);
+  Result.Caption := ACaption;
 end;
 
 function AnyShown(const ALayout: TAtlasSlotLayout): Boolean;
@@ -311,7 +332,7 @@ begin
   end;
 end;
 
-procedure AddEntries(const AMenus: IInterfaceList);
+procedure AddEntries(const AMenus: IInterfaceList; const ACheck: TProjectCheck);
 var
   mEntries: TArray<TProjectEntry>;
   mItems: TArray<TAtlasSlotItem>;
@@ -319,7 +340,7 @@ var
   mIndex, mPosition: Integer;
   mVerb: string;
 begin
-  mEntries := Entries;
+  mEntries := Entries(ACheck);
   SetLength(mItems, Length(mEntries));
   for mIndex := 0 to High(mEntries) do
   begin
@@ -334,7 +355,7 @@ begin
     Exit;
   end;
   mPosition := cRootPosition;
-  AMenus.Add(TProjectMenuItem.Create('Atlas', cRootVerb, '', '', mPosition));
+  AMenus.Add(TProjectMenuItem.Create(Submenu('Atlas'), cRootVerb, '', mPosition));
   AddList(mLayout.Top, mEntries, cRootVerb, AMenus, mPosition);
   for mIndex := 0 to High(mLayout.Groups) do
   begin
@@ -344,20 +365,21 @@ begin
     end;
     Inc(mPosition, cPositionStep);
     mVerb := TAtlasMenuSlots.MenuName(cGroupVerb, mIndex);
-    AMenus.Add(TProjectMenuItem.Create(mLayout.Groups[mIndex].Caption, mVerb, cRootVerb, '', mPosition));
+    AMenus.Add(TProjectMenuItem.Create(Submenu(mLayout.Groups[mIndex].Caption), mVerb, cRootVerb, mPosition));
     AddList(mLayout.Groups[mIndex], mEntries, mVerb, AMenus, mPosition);
   end;
 end;
 
-procedure RunCommand(const AId: string; const ASelection: TAtlasProjectSelection);
+procedure RunCommand(const AId: string; const ACheck: TProc<TArray<string>>;
+  const ASelection: TAtlasProjectSelection);
 var
   mCommand: TAtlasModuleCommand;
 begin
   if AId = cCheckId then
   begin
-    if Assigned(GCheck) and ASelection.HasUnits then
+    if Assigned(ACheck) and ASelection.HasUnits then
     begin
-      GCheck(ASelection.Units);
+      ACheck(ASelection.Units);
     end;
     Exit;
   end;
@@ -372,14 +394,15 @@ end;
 
 { TProjectMenuItem }
 
-constructor TProjectMenuItem.Create(const ACaption, AVerb, AParent, ACommandId: string; APosition: Integer);
+constructor TProjectMenuItem.Create(const AEntry: TProjectEntry; const AVerb, AParent: string; APosition: Integer);
 begin
   inherited Create;
-  FCaption := ACaption;
+  FCaption := AEntry.Caption;
   FName := AVerb;
   FVerb := AVerb;
   FParent := AParent;
-  FCommandId := ACommandId;
+  FCommandId := AEntry.Id;
+  FCheck := AEntry.Check;
   FPosition := APosition;
   FEnabled := True;
   FMultiSelectable := True;
@@ -488,7 +511,7 @@ begin
     mSelection := ExecuteSelection(MenuContextList);
     TAtlasProjectMenuContext.Enter(mSelection);
     try
-      RunCommand(FCommandId, mSelection);
+      RunCommand(FCommandId, FCheck, mSelection);
     finally
       TAtlasProjectMenuContext.Leave;
     end;
@@ -510,6 +533,12 @@ end;
 
 { TProjectMenuCreator }
 
+constructor TProjectMenuCreator.Create(const ACheck: TProjectCheck);
+begin
+  inherited Create;
+  FCheck := ACheck;
+end;
+
 procedure TProjectMenuCreator.AddMenu(const Project: IOTAProject; const IdentList: TStrings;
   const ProjectManagerMenuList: IInterfaceList; IsMultiSelect: Boolean);
 begin
@@ -520,7 +549,7 @@ begin
   try
     TAtlasProjectMenuContext.Enter(MenuSelection(Project, IdentList, IsMultiSelect));
     try
-      AddEntries(ProjectManagerMenuList);
+      AddEntries(ProjectManagerMenuList, FCheck);
     finally
       TAtlasProjectMenuContext.Leave;
     end;
@@ -536,16 +565,17 @@ class procedure TAtlasIdeProjectMenu.Install(const ACheck: TProc<TArray<string>>
   const ACheckVisible: TFunc<Boolean>);
 var
   mManager: IOTAProjectManager;
+  mCheck: TProjectCheck;
 begin
   if GNotifier >= 0 then
   begin
     Exit;
   end;
-  GCheck := ACheck;
-  GCheckVisible := ACheckVisible;
+  mCheck.Run := ACheck;
+  mCheck.Visible := ACheckVisible;
   if Supports(BorlandIDEServices, IOTAProjectManager, mManager) then
   begin
-    GNotifier := mManager.AddMenuItemCreatorNotifier(TProjectMenuCreator.Create);
+    GNotifier := mManager.AddMenuItemCreatorNotifier(TProjectMenuCreator.Create(mCheck));
   end;
 end;
 
@@ -556,8 +586,6 @@ var
 begin
   mIndex := GNotifier;
   GNotifier := -1;
-  GCheck := nil;
-  GCheckVisible := nil;
   if (mIndex >= 0) and Supports(BorlandIDEServices, IOTAProjectManager, mManager) then
   begin
     mManager.RemoveMenuItemCreatorNotifier(mIndex);
