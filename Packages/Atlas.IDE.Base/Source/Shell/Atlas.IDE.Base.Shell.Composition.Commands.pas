@@ -4,7 +4,7 @@
 /// herein (TAtlasCommandsServices: Registry, Meldungsansicht, Palette, Fläche für Popups, Projekteinstellungen) und
 /// meldet die Tastenbelegung für andere Features und Module als IAtlasKeyBindings in der Registry an. Für F1 in
 /// Atlas-Fenstern (ElementHelp) setzt sie die laufenden Hilfe-Anbieter und meldet IAtlasHelpKeys an.
-/// Atlas.IDE.Base.Shell.Composition.IdeAdapters ruft InstallCommandsServices ab der Unit-Initialisierung und
+/// Atlas.IDE.Base.Shell.Composition.BaseContracts ruft InstallCommandsServices ab der Unit-Initialisierung und
 /// RevokeCommandsServices beim Abbau.</remarks>
 unit Atlas.IDE.Base.Shell.Composition.Commands;
 

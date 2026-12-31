@@ -2,7 +2,7 @@
 /// (#600).</summary>
 /// <remarks>
 /// Wer eine Aktion, für die es ein Kürzel gibt, per Maus aufruft, sieht kurz unten rechts im Editorfenster einen Tipp
-/// mit dem Kürzel (TAtlasShortcutTipWindow). Erkennen, wie ein Befehl aufgerufen wurde (vorher geprüft, siehe
+/// mit dem Kürzel (TAtlasShortcutTipWindow). Erkennen, wie ein Befehl aufgerufen wurde (siehe
 /// docs/architektur/Plugin-Dienste.md):
 /// - Aktionen der IDE und anderer Erweiterungen: Application.OnActionExecute
 ///   über TApplicationEvents (mehrere Abonnenten möglich, ändert keine Aktion).
@@ -11,13 +11,14 @@
 ///   Tastenkürzel sie auslöst. Per Tastatur heißt: Haupttaste und Umschalttasten
 ///   eines Kürzels der Aktion sind in diesem Augenblick gedrückt bzw. waren die
 ///   letzte Taste (TAtlasShortcutTips.cChordMs); sonst per Maus. Nur bei einer
-///   Eingabe des Benutzers in den letzten UserInputMs (GetLastInputInfo), damit
+///   Eingabe des Benutzers in den letzten TAtlasIdeShortcutKeys.cUserInputMs
+///   (GetLastInputInfo), damit
 ///   Aufrufe der IDE aus dem Programm heraus nicht zählen. Kürzel und
 ///   Beschriftung kommen von der Aktion selbst (auch Aktionen des
 ///   Editor-Kontextmenüs, die nicht in INTAServices.ActionList stehen, z. B.
 ///   „Klasse beim Cursor vervollständigen“), sonst aus dem Text hinter dem Tab
 ///   im Hauptmenü bzw. in den Kontextmenüs des Editorfensters. Solche Kürzel
-///   merkt sich die Tabelle für die Tastatur (FLearned).
+///   merkt sich die Tabelle für die Tastatur (TAtlasShortcutTable).
 /// - Befehle von Atlas: Hauptmenü Atlas, Kontextmenü und Befehlspalette melden
 ///   sich selbst (Invoked); die Palette meldet auch Aktionen der IDE, die sie
 ///   ausführt, OnActionExecute zählt diese dann nicht doppelt.
@@ -27,11 +28,12 @@
 ///   Alt oder F-Tasten werden über eine Tabelle Kürzel → Befehle (Aktionen der
 ///   IDE mit Haupt- und Zweittasten, Kürzel mit zwei Schritten aus den
 ///   Menübeschriftungen, Atlas-Tasten, die Atlas tatsächlich hält) gezählt; die
-///   Tabelle wird nach KeysMaxAgeMs, nach Package-Änderungen und nach
+///   Tabelle wird nach cKeysMaxAgeMs, nach Package-Änderungen und nach
 ///   geänderten Einstellungen neu gebaut. Jede Taste schließt einen offenen Tipp.
 /// Zählung je Befehl in %LOCALAPPDATA%\Atlas\usage.json und Merker der Tipps
 /// in %LOCALAPPDATA%\Atlas\shortcut-tips.json über die gemeinsame Zählung
-/// TAtlasIdeCommandUsage (#757, nur lokal), gespeichert dort SaveDelayMs nach
+/// TAtlasIdeCommandUsage (#757, nur lokal), gespeichert dort
+/// TAtlasIdeCommandUsage.cSaveDelayMs nach
 /// der letzten Änderung und beim Entladen; die Tastenkürzel-Übersicht (#520)
 /// und „Atlas entdecken“ (#757) lesen dieselbe Zählung. Mit tips.usageTracking
 /// aus zählt sie nichts. Ohne shortcutTips.enabled beobachtet Atlas nichts
@@ -39,7 +41,8 @@
 /// Der Titel eines Tipps kommt aus tips.json, wenn es dort einen Tipp zum
 /// Befehl gibt (dieselbe Tippquelle wie #757), sonst von der Aktion.
 /// Kein Tipp während einer angehaltenen Debug-Sitzung, bei offenem modalem
-/// Dialog und häufiger als alle 30 s; die Regeln stehen im Core.
+/// Dialog und häufiger als alle 30 s; die Regeln stehen in
+/// Atlas.Plugin.Commands.ShortcutTips.
 /// Benachrichtigungszentrale (#601, Quelle shortcutTips): Jeder Tipp ist auch
 /// ein Eintrag mit „Alle Kürzel“ und „Nicht mehr zeigen“; „nur sammeln“ zeigt
 /// kein Fenster (der Tipp gilt trotzdem als gezeigt), „aus“ unterdrückt ihn.</remarks>

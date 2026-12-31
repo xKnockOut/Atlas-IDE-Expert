@@ -25,9 +25,8 @@
 /// Speichern (#2372): Jeder Knoten (Base, je Modul, Tastenkonflikte) trägt beim
 /// Schließen nur seine Änderungen in einen gemeinsamen Stapel ein. Gespeichert
 /// und gemeldet (OnChanged: Tasten, Module, Startseite …) wird einmal, nachdem
-/// die IDE den Dialog geschlossen hat; ohne Änderung gar nicht. Vorher speicherte
-/// und meldete jeder angesehene Knoten selbst: Mit vielen Knoten stand die IDE
-/// nach OK lange und legte je Knoten einen Einstellungsstand an.
+/// die IDE den Dialog geschlossen hat; ohne Änderung gar nicht. So entsteht je
+/// Dialog nur ein Einstellungsstand.
 /// Öffnen (#3502): Die IDE legt beim Öffnen des Dialogs den Frame jedes Knotens
 /// an, auch ungesehener. Base und jedes Modul bekommen deshalb einen leeren
 /// Rahmen (TAtlasSettingsNodeFrame); die Seite entsteht und lädt erst, wenn der
@@ -129,7 +128,7 @@ type
     procedure Run(const ACommand: string; const AText: TFunc<TJSONValue, string>);
     /// <summary>Seite im Rahmen AHost anlegen, verbinden und laden (#3502: erst beim ersten Zeigen).</summary>
     procedure BuildPage(AHost: TAtlasSettingsNodeFrame);
-    /// <summary>Verbindet und lädt die neue Seite APage (vorher FrameCreated).</summary>
+    /// <summary>Verbindet und lädt die neue Seite APage.</summary>
     procedure LoadPage(APage: TAtlasSettingsPage);
   public
     constructor Create(const AScope: TAtlasSettingsNodeScope; const ACaption, ATitle: string);
@@ -143,7 +142,7 @@ type
     function IncludeInIDEInsight: Boolean;
   end;
 
-  /// <summary>Übersicht „Atlas“ (#1903): Hauptschalter, Stand der Packages, Suche.</summary>
+  /// <summary>Übersicht „Atlas“ (#1903): Stand der Packages und Suche.</summary>
   TAtlasOverviewOptions = class(TInterfacedObject, INTAAddInOptions)
   private
     FPage: TAtlasSettingsOverview;
@@ -358,7 +357,7 @@ begin
     begin
       mPage := TAtlasSettingsPage.Create(AHost);
       LoadPage(mPage);
-      // Erst geladen einhängen, wie bisher die IDE: Das Fenster (CreateWnd) folgt nach FrameCreated.
+      // Erst geladen einhängen: Das Fenster (CreateWnd) entsteht dann mit den Werten.
       AHost.Attach(mPage);
     end) then
   begin

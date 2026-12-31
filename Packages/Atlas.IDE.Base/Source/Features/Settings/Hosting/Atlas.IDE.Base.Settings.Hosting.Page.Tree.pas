@@ -21,7 +21,7 @@ uses
 type
   TAtlasSettingsPageTree = class(TAtlasSettingsPageNodes)
   protected
-    /// <summary>Bereiche und ihre Unterpunkte als Baum links (#890; vorher eine Liste).</summary>
+    /// <summary>Bereiche und ihre Unterpunkte als Baum links (#890).</summary>
     FTree: TTreeView;
     /// <summary>Suchfeld über dem Baum (#1884); mit Text ersetzt die Trefferliste den Baum.</summary>
     FSearch: TAtlasSettingsSearchBox;
@@ -84,9 +84,6 @@ type
     function RowLocked(AControl: TControl; var AOutside: TArray<string>): Boolean;
     /// <summary>True, wenn auf der Seite AIndex nichts wirkt.</summary>
     function PageGray(AIndex: Integer): Boolean;
-    /// <summary>Beim Zeigen eines Reiters: die Seite Versionsverwaltung fragt einmal „Aktuelles Projekt“ ab.
-    /// </summary>
-    procedure SheetShown(ASheet: TTabSheet);
   public
     procedure SelectPage(AIndex: Integer); override;
     /// <summary>Knoten je Package (#1903): nur die Elemente zeigen, die AScope gehören; Seiten ohne solche fallen
@@ -121,7 +118,6 @@ uses
   Atlas.IDE.Base.Settings.Hosting.Texts,
   Atlas.Vcl.Options.ChoiceBox,
   Atlas.IDE.Base.Settings.Hosting.Marks,
-  Atlas.IDE.Base.Settings.Hosting.Page.Host,
   Atlas.IDE.Base.Settings.Hosting.Page.General,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Vcl.Theme.Service;
@@ -254,7 +250,6 @@ begin
   if FPages.ActivePage <> mSheet then
   begin
     FPages.ActivePage := mSheet;
-    SheetShown(mSheet);
   end;
   if FPages.ActivePage <> mSheet then
   begin
@@ -268,7 +263,7 @@ var
   mPanel: TPanel;
   mSplitter: TSplitter;
 begin
-  // Reiter je Bereich (#227); jeder stapelt seine Elemente neu von oben. Viele Reiter: in Zeilen.
+  // Reiter je Bereich (#227); jeder stapelt seine Elemente neu von oben.
   // Bereiche und Unterpunkte als Baum links (#890); die Reiter selbst bleiben unsichtbar, der Baum schaltet sie um.
   // Links: Suchfeld (#1884) über dem Baum; mit Suchtext ersetzt die Trefferliste den Baum.
   mPanel := TPanel.Create(Self);
@@ -424,7 +419,6 @@ begin
     Exit;
   end;
   FPages.ActivePage := FNodePages[mIndex].Sheet;
-  SheetShown(FNodePages[mIndex].Sheet);
   // Beim Neuaufbau des Baums wählt er selbst; gemerkt wird nur die Wahl des Nutzers.
   if FFillingTree then
   begin
@@ -806,16 +800,6 @@ begin
     end;
   end;
   Result := mAny;
-end;
-
-procedure TAtlasSettingsPageTree.SheetShown(ASheet: TTabSheet);
-var
-  mPart: TAtlasSettingsPagePart;
-begin
-  for mPart in FParts do
-  begin
-    mPart.SheetShown(ASheet);
-  end;
 end;
 
 procedure TAtlasSettingsPageTree.ApplyScope(const AScope: TAtlasSettingsNodeScope);

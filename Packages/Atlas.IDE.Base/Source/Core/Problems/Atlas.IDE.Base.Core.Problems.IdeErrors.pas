@@ -58,18 +58,8 @@ uses
 
 /// <summary>Quelle des ersten laufenden Moduls; False ohne.</summary>
 function Find(out ASource: IAtlasIdeErrors): Boolean;
-var
-  mItem: IInterface;
 begin
-  ASource := nil;
-  for mItem in TAtlasModuleContributions.Active(AtlasModuleRegistry, IAtlasIdeErrors) do
-  begin
-    if Supports(mItem, IAtlasIdeErrors, ASource) then
-    begin
-      Exit(True);
-    end;
-  end;
-  Result := False;
+  Result := TAtlasModuleContributions.First(AtlasModuleRegistry, IAtlasIdeErrors, ASource);
 end;
 
 /// <summary>Zu langsame Delphi-Version merken: Jeder IDE-Start kostete sonst einmal den ganzen Abruf. Eingereiht,

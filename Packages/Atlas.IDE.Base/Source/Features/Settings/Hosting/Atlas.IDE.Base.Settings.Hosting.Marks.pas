@@ -18,10 +18,8 @@
 /// Grund der Sperre) bleiben immer sichtbar.
 /// Abfragen nach Name und Element schlagen in Verzeichnissen nach (#2372). Fragen
 /// über die Lage (NamesIn, NamesWithin, Zeile eines Elements) hängen an Parent, das
-/// sich beim Aufbau noch ändert; zwischen BeginQueries und EndQueries gilt ein
-/// einmal aufgebauter Stand. Sperren und Zuordnung zu den Knoten fragen das für
-/// jedes Element; einzeln durch alle Bindungen dauerte das beim Öffnen jedes
-/// Knotens und nach jeder Eingabe spürbar.</remarks>
+/// sich beim Aufbau noch ändert. Zwischen BeginQueries und EndQueries gilt ein
+/// einmal aufgebauter Stand, weil Sperren und Zuordnung für jedes Element fragen.</remarks>
 unit Atlas.IDE.Base.Settings.Hosting.Marks;
 
 interface

@@ -4,8 +4,8 @@
 /// Die laufende IDE für den Ablauf der Szenarien (#3638): erfüllt IAtlasScenarioHost über die Open Tools API und die
 /// Dienste von Base. Datei und Projekt öffnet die IDE (TAtlasIdeStartOptions, TAtlasIdeNavigation), die Schreibmarke
 /// setzt der oberste Editor, Atlas-Befehle löst die Palette von Base aus, Tasten gehen über Windows an den Editor,
-/// Prüfpunkte lesen die Module (Registry), das Protokoll atlas.log liest den Rest. Module und Störungen (#3926, #4013)
-/// übernimmt Atlas.IDE.SelfTest.Adapters.Disruption. Jede Methode kehrt sofort zurück und
+/// Prüfpunkte lesen die Module (Registry), das Protokoll atlas.log liest Atlas.IDE.SelfTest.Core.LogTail. Module und
+/// Störungen (#3926, #4013) übernimmt Atlas.IDE.SelfTest.Adapters.Disruption. Jede Methode kehrt sofort zurück und
 /// meldet Fehler als Rückgabe False mit Text, nie als Ausnahme. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.SelfTest.Adapters.IdeHost;
 

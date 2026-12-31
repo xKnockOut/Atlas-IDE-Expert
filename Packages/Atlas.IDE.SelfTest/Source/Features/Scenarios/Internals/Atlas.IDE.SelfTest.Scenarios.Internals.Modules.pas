@@ -13,7 +13,7 @@ uses
 type
   TAtlasScenarioModules = class
   public const
-    /// <summary>Steht in Titel, Schritten und Erwartungen für die Kennung des Moduls.</summary>
+    /// <summary>Steht in Titel, Handtext, Befehlen, Bedingungen und Erwartungen für die Kennung des Moduls.</summary>
     cPlaceholder = '{module}';
     /// <summary>Grund, wenn „forEachModule“ kein Modul trifft.</summary>
     cNoModules = 'no module to run this for: Atlas offers none that can be unloaded, or all are excluded';

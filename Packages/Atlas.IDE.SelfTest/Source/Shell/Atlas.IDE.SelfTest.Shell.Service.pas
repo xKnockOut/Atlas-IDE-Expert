@@ -6,15 +6,14 @@
 /// #879) und mit der Sitzung verdrahtet, sobald es einen Frame bekommt. Die Szenarien liest die Sitzung beim Zeigen des
 /// Fensters neu (ein offenes Fenster bleibt unberührt, die Ergebnisse bleiben, auch wenn das Fenster geschlossen wird).
 /// Nennt die Umgebung der IDE einen Satz (ATLAS_SELFTEST), spielt der Dienst ihn ohne Bedienung ab
-/// (Atlas.IDE.SelfTest.Scenarios.Hosting.AutoRun) und beendet die IDE danach. Beim Stoppen verschwindet alles in umgekehrter
-/// Reihenfolge: danach erreicht nichts mehr das Modul (Regel 3).</remarks>
+/// (Atlas.IDE.SelfTest.Scenarios.Hosting.AutoRun) und beendet die IDE danach. Beim Stoppen verschwindet alles in
+/// umgekehrter Reihenfolge: danach erreicht nichts mehr das Modul (Regel 3).</remarks>
 unit Atlas.IDE.SelfTest.Shell.Service;
 
 interface
 
 uses
-  Atlas.IDE.Base.Foundation.Modules,
-  Atlas.IDE.SelfTest.Scenarios.Hosting.Session;
+  Atlas.IDE.Base.Foundation.Modules;
 
 type
   TAtlasSelfTestService = class
@@ -37,8 +36,6 @@ type
     class procedure Show; static;
     /// <summary>Das Thema der IDE hat sich geändert: Fenster neu einfärben.</summary>
     class procedure ThemeChanged; static;
-    /// <summary>Die Sitzung; nil, solange das Modul nicht läuft.</summary>
-    class function Session: TAtlasSelfTestSession; static;
   end;
 
 implementation
@@ -50,6 +47,7 @@ uses
   Atlas.IDE.Base.Foundation.SelfTest,
   Atlas.IDE.SelfTest.Scenarios.Contract,
   Atlas.IDE.SelfTest.Scenarios.Hosting.Frame,
+  Atlas.IDE.SelfTest.Scenarios.Hosting.Session,
   Atlas.IDE.SelfTest.Scenarios.Hosting.Window,
   Atlas.IDE.SelfTest.Scenarios.Providers.Service,
   Atlas.IDE.SelfTest.Scenarios.Hosting.AutoRun,
@@ -161,11 +159,6 @@ end;
 class function TAtlasSelfTestService.Active: Boolean;
 begin
   Result := GSession <> nil;
-end;
-
-class function TAtlasSelfTestService.Session: TAtlasSelfTestSession;
-begin
-  Result := GSession;
 end;
 
 class procedure TAtlasSelfTestService.Start;

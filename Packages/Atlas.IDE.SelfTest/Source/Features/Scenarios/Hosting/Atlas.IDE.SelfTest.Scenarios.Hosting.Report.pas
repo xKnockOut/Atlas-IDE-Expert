@@ -24,7 +24,8 @@ type
     /// <summary>Art des Fehlschlags als Text: mismatch, notReady, tooSlow, logException, stepFailed, aborted; '' ohne.
     /// </summary>
     class function FailureKindText(AKind: TAtlasScenarioFailureKind): string; static;
-    /// <summary>Vergleich als Text: contains, same, hasItem, countIs, countAtLeast, isEmpty, notEmpty.</summary>
+    /// <summary>Vergleich als Text: contains, same, hasItem, countIs, countAtLeast, isEmpty, notEmpty, below,
+    /// atLeast.</summary>
     class function CompareText(ACompare: TAtlasScenarioCompare): string; static;
   end;
 

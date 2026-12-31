@@ -1,9 +1,9 @@
-﻿/// <summary>Was die Einträge des Hauptmenüs „Atlas“ ausführen: Ergebnisfenster (#400), Atlas-Änderungen (#721) und
-/// Prozesse (#62).</summary>
+﻿/// <summary>Was die Einträge des Hauptmenüs „Atlas“ ausführen: Ergebnisfenster (#400), Atlas-Änderungen (#721),
+/// Prozesse (#62) und Ladezeit der Packages (#516).</summary>
 /// <remarks>
 /// Was die Einträge des Hauptmenüs „Atlas“ ausführen, Teil von
-/// Atlas.IDE.Base.Shell.MainMenu: Ergebnisfenster (#400), Atlas-Änderungen (#721)
-/// und „Prozesse am Projekt…“ (#62). Die Editorbefehle und Abschnittssprünge
+/// Atlas.IDE.Base.Shell.MainMenu: Ergebnisfenster (#400), Atlas-Änderungen (#721),
+/// „Prozesse am Projekt…“ (#62) und „Ladezeit der Packages…“ (#516). Die Editorbefehle und Abschnittssprünge
 /// führt IAtlasEditorMenu aus (#2935). Der Tag des Menüeintrags wählt den Befehl; jeder
 /// Befehl mit einer Kennung der Befehlspalette meldet sich vorher bei den
 /// Tastenkürzel-Tipps (#600) als Aufruf per Menü.</remarks>

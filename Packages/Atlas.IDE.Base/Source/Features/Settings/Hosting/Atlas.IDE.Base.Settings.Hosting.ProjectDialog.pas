@@ -228,7 +228,8 @@ type
     /// Glied eines Objekts, das als Ganzes bearbeitet wird, zeigt das Objekt. False ohne das Feld.</summary>
     function SelectField(const APath: string): Boolean;
     function Validate: Boolean; override;
-    /// <summary>Vor dem ersten Anzeigen einer Seite setzen.</summary>
+    /// <summary>Auswahl aus Werten der IDE-Schicht; gilt für jede Seite, die danach aufgebaut wird. Die erste Seite
+    /// baut schon der Konstruktor.</summary>
     property OnChoices: TAtlasSettingChoicesFunc read FOnChoices write FOnChoices;
     /// <summary>Prüft die Eingaben beim Server.</summary>
     property OnValidate: TAtlasSettingsCheckFunc read FOnValidate write FOnValidate;

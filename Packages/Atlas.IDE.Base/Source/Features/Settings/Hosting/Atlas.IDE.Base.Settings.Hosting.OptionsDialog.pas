@@ -113,8 +113,8 @@ begin
     begin
       Exit;
     end;
-    // Die Seite heißt „Atlas“ (GetCaption) und hängt unter „Drittanbieter“, nicht oben im Baum. Gesucht wird in
-    // jedem Baum des Dialogs, nicht nur im ersten (#3298), in Delphi 13 im Virtual Tree (#3501).
+    // Gesucht ist die Übersicht „Atlas“ (GetCaption); sie hängt unter „Drittanbieter“, nicht oben im Baum. Gesucht
+    // wird in jedem Baum des Dialogs, nicht nur im ersten (#3298), in Delphi 13 im Virtual Tree (#3501).
     if TAtlasIdeOptionsDialog.SelectIn(mForm, nil) then
     begin
       Stop;
@@ -287,7 +287,7 @@ begin
   end;
 end;
 
-/// <summary>Tools › Optionen über IOTAEnvironmentOptions140.EditOptions auf der Seite „Atlas“ öffnen; False, wenn die
+/// <summary>Tools › Optionen über IOTAEnvironmentOptions140.EditOptions auf der Seite ACaption öffnen; False, wenn die
 /// IDE das nicht anbietet.</summary>
 function EditAtlasOptions(const ACaption: string): Boolean;
 var

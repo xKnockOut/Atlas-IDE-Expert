@@ -1,6 +1,6 @@
-﻿/// <summary>Vertrag des Features Projekte: Module hören auf geänderte Projekt-Zusammenfassungen.</summary>
+﻿/// <summary>Vertrag für geänderte Projekt-Zusammenfassungen.</summary>
 /// <remarks>
-/// Contract des Features Projects im IDE-Teil (#1443): Module hören über ihn auf geänderte
+/// Vertrag zwischen Base und den Modulen (#1443): Module hören über ihn auf geänderte
 /// Projekt-Zusammenfassungen, die Atlas.IDE.Base.Core.Projects.Summaries schreibt.</remarks>
 unit Atlas.IDE.Base.Foundation.Projects;
 

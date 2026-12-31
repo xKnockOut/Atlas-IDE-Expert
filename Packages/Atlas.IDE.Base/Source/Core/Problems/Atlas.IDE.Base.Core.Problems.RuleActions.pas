@@ -38,40 +38,19 @@ type
 implementation
 
 uses
-  System.SysUtils,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions;
 
 /// <summary>Aktionen des ersten laufenden Moduls; False ohne.</summary>
 function Find(out AActions: IAtlasRuleActions): Boolean;
-var
-  mItem: IInterface;
 begin
-  AActions := nil;
-  for mItem in TAtlasModuleContributions.Active(AtlasModuleRegistry, IAtlasRuleActions) do
-  begin
-    if Supports(mItem, IAtlasRuleActions, AActions) then
-    begin
-      Exit(True);
-    end;
-  end;
-  Result := False;
+  Result := TAtlasModuleContributions.First(AtlasModuleRegistry, IAtlasRuleActions, AActions);
 end;
 
 /// <summary>Melder des ersten laufenden Moduls; False ohne.</summary>
 function FindReporter(out AReporter: IAtlasFalseAlarmReporter): Boolean;
-var
-  mItem: IInterface;
 begin
-  AReporter := nil;
-  for mItem in TAtlasModuleContributions.Active(AtlasModuleRegistry, IAtlasFalseAlarmReporter) do
-  begin
-    if Supports(mItem, IAtlasFalseAlarmReporter, AReporter) then
-    begin
-      Exit(True);
-    end;
-  end;
-  Result := False;
+  Result := TAtlasModuleContributions.First(AtlasModuleRegistry, IAtlasFalseAlarmReporter, AReporter);
 end;
 
 { TAtlasRuleActions }

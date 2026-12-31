@@ -112,7 +112,7 @@ type
     /// Trennzeile und die Implementierung aus ABodyLines.</summary>
     class function DefinitionRows(const ATarget: TAtlasPeekTarget; const ADeclLines, ABodyLines: TArray<string>;
       AShowBody: Boolean; ATabWidth: Integer): TArray<TAtlasPeekRow>; static;
-    /// <summary>Zeilen um eine Referenz: ReferenceBefore davor, ReferenceAfter danach.</summary>
+    /// <summary>Zeilen um eine Referenz: cReferenceBefore davor, cReferenceAfter danach.</summary>
     class function ReferenceRows(const APlace: TAtlasPeekPlace; const ALines: TArray<string>;
       ATabWidth: Integer): TArray<TAtlasPeekRow>; static;
   end;
@@ -120,7 +120,6 @@ type
   /// <summary>Zustand des offenen Fensters: Ziele, Auswahl, oberste sichtbare Zeile.</summary>
   TAtlasPeekView = class
   private
-    FMode: TAtlasPeekMode;
     FTitle: string;
     FEntries: TArray<TAtlasPeekEntry>;
     FSelected: Integer;
@@ -131,8 +130,8 @@ type
     /// <summary>Setzt die erste gezeigte Zeile, begrenzt auf den gültigen Bereich.</summary>
     procedure SetTop(AValue: Integer);
   public
-    /// <summary>Ansicht in der Art AMode mit Titel ATitle und den Fundstellen AEntries.</summary>
-    constructor Create(AMode: TAtlasPeekMode; const ATitle: string; const AEntries: TArray<TAtlasPeekEntry>);
+    /// <summary>Ansicht mit Titel ATitle und den Fundstellen AEntries.</summary>
+    constructor Create(const ATitle: string; const AEntries: TArray<TAtlasPeekEntry>);
     /// <summary>Zahl der Fundstellen.</summary>
     function Count: Integer;
     /// <summary>Fundstelle AIndex.</summary>
@@ -155,8 +154,6 @@ type
     function MaxTop: Integer;
     /// <summary>Stelle, die Enter öffnet: die Zielzeile, ohne Ziel die oberste sichtbare Codezeile.</summary>
     function OpenPlace: TAtlasPeekPlace;
-    /// <summary>Definition oder Referenzen.</summary>
-    property Mode: TAtlasPeekMode read FMode;
     /// <summary>Titel der Kopfzeile.</summary>
     property Title: string read FTitle;
     /// <summary>Index der gewählten Fundstelle.</summary>
@@ -1001,11 +998,9 @@ end;
 
 { TAtlasPeekView }
 
-constructor TAtlasPeekView.Create(AMode: TAtlasPeekMode; const ATitle: string;
-  const AEntries: TArray<TAtlasPeekEntry>);
+constructor TAtlasPeekView.Create(const ATitle: string; const AEntries: TArray<TAtlasPeekEntry>);
 begin
   inherited Create;
-  FMode := AMode;
   FTitle := ATitle;
   FEntries := AEntries;
   FPageRows := 1;

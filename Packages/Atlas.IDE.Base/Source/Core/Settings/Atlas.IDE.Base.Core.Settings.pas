@@ -83,8 +83,8 @@ type
     class function Current: TAtlasPluginSettings; static;
     /// <summary>Gespeicherte Werte (Registry) ohne Sitzungswerte; Grundlage für Optionsseite und Update.</summary>
     class function Stored: TAtlasPluginSettings; static;
-    /// <summary>Wirksame Werte ohne Kopie, für häufige Abfragen beim Zeichnen (TAtlasIdeEditorSettings); nur lesen,
-    /// nur im Hauptthread.</summary>
+    /// <summary>Wirksame Werte ohne Kopie, für häufige Abfragen beim Zeichnen; nur lesen, nur im
+    /// Hauptthread.</summary>
     class function CurrentRef: PAtlasPluginSettings; static;
     /// <summary>Übernimmt und speichert ASettings (gespeicherte Werte, ohne Sitzungswerte).</summary>
     class procedure Update(const ASettings: TAtlasPluginSettings); static;
@@ -417,7 +417,6 @@ begin
       TAtlasGuard.Log('Einstellungen nicht gespeichert: ' + E.ClassName);
   end;
 end;
-
 
 class function TAtlasIdeSettings.Current: TAtlasPluginSettings;
 begin

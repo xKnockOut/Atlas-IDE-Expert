@@ -1,12 +1,11 @@
-﻿/// <summary>AtlasServer.exe als Werkzeug aufrufen: Baseline, Unterdrückungen und Index-Cache.</summary>
+﻿/// <summary>AtlasServer.exe als Werkzeug aufrufen und auf sein Ergebnis warten.</summary>
 /// <remarks>
-/// AtlasServer.exe als Werkzeug aufrufen (#227): Die Optionsseite erzeugt und
-/// löscht die Baseline (--check … --update-baseline), wertet Unterdrückungen
-/// aus (--suppression-stats) und leert den Index-Cache (--clear-cache), ohne die
-/// Linter-Logik ins Plugin zu ziehen (Atlas.Common gehört nicht ins Plugin).
-/// Die Ausgabe geht in eine temporäre Datei statt in eine Pipe: So blockiert
-/// eine volle Pipe den Prozess nie. Der Aufruf wartet im Hauptthread mit
-/// Sanduhr bis zum Zeitlimit; danach wird der Prozess beendet.</remarks>
+/// AtlasServer.exe als Werkzeug aufrufen (#227), ohne die Linter-Logik ins Plugin zu ziehen (Atlas.Common gehört nicht
+/// ins Plugin). Die Aufrufe stellt TAtlasIdeServerActions zusammen: Die Optionsseite leert den Index-Cache
+/// (--clear-cache), das Modul Prüfregeln erzeugt die Baseline und wertet Unterdrückungen aus
+/// (Atlas.IDE.Rules.Baseline.Providers.Maintenance). Die Ausgabe geht in eine temporäre Datei statt in eine Pipe: So
+/// blockiert eine volle Pipe den Prozess nie. Der Aufruf wartet im Hauptthread mit Sanduhr bis zum Zeitlimit; danach
+/// wird der Prozess beendet.</remarks>
 unit Atlas.IDE.Base.Settings.Hosting.ServerTool;
 
 interface

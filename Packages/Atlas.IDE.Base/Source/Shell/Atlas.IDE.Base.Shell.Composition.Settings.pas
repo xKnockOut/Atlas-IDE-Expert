@@ -61,8 +61,8 @@ begin
   end;
 end;
 
-/// <summary>Teile mit eigenen Einstellungen außerhalb der Fenster: Änderungsprotokoll, Updates, Diagnosemodus,
-/// Benachrichtigungen, Projektdatei, experimentelle Funktionen, Module, Zählung und Tipps.</summary>
+/// <summary>Teile mit eigenen Einstellungen außerhalb der Fenster: Änderungsprotokoll, Updates und
+/// Diagnosemodus.</summary>
 procedure ApplyPartSettings;
 begin
   // undo.multiFile* (#721).

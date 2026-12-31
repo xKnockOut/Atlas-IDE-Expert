@@ -343,7 +343,7 @@ begin
   mEntries[0].Rows := TAtlasPeek.ReferenceRows(At(10, 0), mSource, 4);
   mEntries[1].Target.Place := At(60, 0);
   mEntries[1].Rows := TAtlasPeek.ReferenceRows(At(60, 0), mSource, 4);
-  mView := TAtlasPeekView.Create(TAtlasPeekMode.References, 'Foo', mEntries);
+  mView := TAtlasPeekView.Create('Foo', mEntries);
   try
     mView.PageRows := 15;
     Assert.AreEqual(0, mView.Top);
@@ -444,7 +444,7 @@ begin
   SetLength(mEntries, 2);
   mEntries[0].Target.Place := At(10, 0);
   mEntries[1].Target.Place := At(60, 0);
-  mView := TAtlasPeekView.Create(TAtlasPeekMode.Definition, 'Foo', mEntries);
+  mView := TAtlasPeekView.Create('Foo', mEntries);
   try
     Assert.AreEqual(2, mView.Count);
     Assert.AreEqual(10, mView.Entry(0).Target.Place.Line);

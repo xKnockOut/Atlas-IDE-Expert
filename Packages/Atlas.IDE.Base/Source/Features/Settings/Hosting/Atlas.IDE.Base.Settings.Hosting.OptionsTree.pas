@@ -1,12 +1,10 @@
 ﻿/// <summary>Navigationsbaum von Tools › Optionen finden (#1903) und darin den Knoten Atlas › … wählen.</summary>
 /// <remarks>
 /// Der Baum des Dialogs liegt im Dialog selbst, die Seiten sind Frames; die Seite von Atlas und andere Teile des
-/// Dialogs haben eigene Bäume. Den ersten Baum nach der Lage zu nehmen, reichte nicht: Der Sprung suchte im falschen
-/// Baum und meldete „Knoten Atlas › Module nicht im Baum TTreeView“, obwohl der Knoten im Dialog sichtbar war. Locate
-/// fragt daher jeden Baum nach dem Knoten selbst, sichtbare Bäume zuerst, den Baum des Dialogs vor denen der Seiten.
-/// In Delphi 13 ist der sichtbare Baum kein TCustomTreeView, sondern ein Virtual Tree wie das Meldungsfenster (#3501:
-/// Das Protokoll fand nur die verdeckten TTreeView der Seiten). TAtlasOptionsVirtualTree bedient ihn über RTTI und
-/// beschreibt für das Protokoll alle sichtbaren baumartigen Steuerelemente samt Vorfahren.</remarks>
+/// Dialogs haben eigene Bäume. Locate fragt jeden Baum nach dem Knoten, sichtbare zuerst, den des Dialogs vor denen der
+/// Seiten. In Delphi 13 ist der sichtbare Baum kein TCustomTreeView, sondern ein Virtual Tree wie das Meldungsfenster
+/// (#3501). TAtlasOptionsVirtualTree bedient ihn über RTTI und beschreibt für das Protokoll alle sichtbaren baumartigen
+/// Steuerelemente samt Vorfahren.</remarks>
 unit Atlas.IDE.Base.Settings.Hosting.OptionsTree;
 
 interface

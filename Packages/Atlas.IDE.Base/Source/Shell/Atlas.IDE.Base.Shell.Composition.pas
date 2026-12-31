@@ -1,8 +1,7 @@
 ﻿/// <summary>Kompositionswurzel von Atlas.IDE.Base: Anmelden beim Laden des Packages und Abbau in seiner
 /// Finalisierung.</summary>
 /// <remarks>
-/// Kompositionswurzel von Atlas.IDE.Base (0017): Anmelden beim Laden des Packages und Abbau in seiner
-/// Finalisierung. Die Teile liegen in Atlas.IDE.Base.Shell.Composition.&lt;Teil&gt;; diese Unit legt nur die
+/// Die Teile liegen in Atlas.IDE.Base.Shell.Composition.&lt;Teil&gt;; diese Unit legt nur die
 /// Reihenfolge fest, in der sie starten und rückwärts abgebaut werden.</remarks>
 unit Atlas.IDE.Base.Shell.Composition;
 
@@ -53,8 +52,8 @@ begin
   GuardTripped(AFeature, AMessage);
 end;
 
-/// <summary>Sicherung, Protokoll, Stabilitätsbuch (#4016), Stacktraces, Sprache, Versionsverwaltung und Atlas-Symbol:
-/// vor allen Teilen.</summary>
+/// <summary>Sicherung, Protokoll, Stabilitätsbuch (#4016), Stacktraces, Sprache und Atlas-Symbol: vor allen
+/// Teilen.</summary>
 procedure InstallFoundation;
 begin
   TAtlasTimeLimit.LimitMs := TAtlasIdeSettings.Current.ProviderTimeLimitMs;
@@ -256,8 +255,8 @@ begin
 end;
 
 /// <summary>Abbau in der Finalisierung. Jeder Schritt für sich (#886): Eine Ausnahme, etwa beim Entladen mitten im
-/// Gruppen-Build, ließ früher alle folgenden Schritte aus; Notifier, Fenster-Hooks und Threads der alten Instanz
-/// blieben angemeldet, und die IDE stürzte beim Beenden in nicht mehr geladenem Code ab. Die Zeile „Atlas
+/// Gruppen-Build, darf die folgenden Schritte nicht auslassen; sonst blieben Notifier, Fenster-Hooks und Threads der
+/// alten Instanz angemeldet, und die IDE stürzte beim Beenden in nicht mehr geladenem Code ab. Die Zeile „Atlas
 /// entladen“ steht immer im Protokoll, mit den fehlgeschlagenen Schritten (nur Name und Ausnahmeklasse).</summary>
 procedure Unregister;
 var
