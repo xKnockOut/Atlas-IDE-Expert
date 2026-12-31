@@ -53,7 +53,7 @@ uses
   Atlas.Common.Configuration.Exclusions,
   Atlas.Common.Documents.AtomicFile,
   Atlas.Common.Findings.Output,
-  Atlas.Common.Formatting.Outcome,
+  Atlas.Common.Formatting.Contract,
   Atlas.Common.Projects.EditorConfig,
   Core.Linter.Output,
   Core.Linter.Settings,

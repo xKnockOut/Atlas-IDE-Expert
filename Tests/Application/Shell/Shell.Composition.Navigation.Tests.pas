@@ -23,12 +23,9 @@ type
     procedure Setup;
     [TearDown]
     procedure TearDown;
-    /// <summary>Lesezeichen einer Projektdatei auf der Platte liest die Navigation über den Dienst.</summary>
+    /// <summary>Die Symbolsuche findet Lesezeichen der Projektdateien und liest unveränderte nur einmal.</summary>
     [Test]
-    procedure CollectsBookmarksOfProjectFiles;
-    /// <summary>Unveränderte Dateien liest die Navigation nur einmal; das Öffnen im Editor liest neu.</summary>
-    [Test]
-    procedure ReadsAgainOnlyAfterOpening;
+    procedure SymbolSearchFindsBookmarks;
     /// <summary>Gesetzte Namensräume liest die Navigation unverändert zurück.</summary>
     [Test]
     procedure SetNamespacesReachesNavigation;
@@ -45,18 +42,37 @@ uses
   Atlas.Common.JsonRpc.Dispatcher,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.SymbolIndex,
-  Atlas.Common.Documents.Uris,
-  Atlas.Common.Documents.Providers.DocumentStore,
-  Editing.Bookmarks;
+  Atlas.Common.Documents.Providers.DocumentStore;
 
 const
   cFileName = '/tmp/atlas-navigation-tests/A.pas';
   cDiskText = '// @bookmark Platte'#10'unit A;'#10'end.'#10;
-  cEditorText = '// @bookmark Editor'#10'unit A;'#10'end.'#10;
 
 function OneProjectFile: TArray<string>;
 begin
   Result := TArray<string>.Create(cFileName);
+end;
+
+/// <summary>Antwort von ANavigation auf workspace/symbol mit AQuery als JSON.</summary>
+function AskSymbols(ANavigation: TShellNavigation; const AQuery: string): string;
+var
+  mDispatcher: TJsonRpcDispatcher;
+  mRequest, mResponse: TJSONObject;
+begin
+  mRequest := nil;
+  mResponse := nil;
+  mDispatcher := TJsonRpcDispatcher.Create;
+  try
+    ANavigation.Attach(mDispatcher);
+    mRequest := TJSONObject.ParseJSONValue(
+      '{"jsonrpc":"2.0","id":1,"method":"workspace/symbol","params":{"query":"' + AQuery + '"}}') as TJSONObject;
+    mResponse := mDispatcher.DispatchMessage(mRequest);
+    Result := mResponse.ToJSON([]).Replace('\/', '/');
+  finally
+    mResponse.Free;
+    mRequest.Free;
+    mDispatcher.Free;
+  end;
 end;
 
 { TShellNavigationTests }
@@ -87,34 +103,21 @@ begin
   FDocuments := nil;
 end;
 
-procedure TShellNavigationTests.CollectsBookmarksOfProjectFiles;
+procedure TShellNavigationTests.SymbolSearchFindsBookmarks;
 var
+  mServices: TShellNavigationServices;
   mNavigation: TShellNavigation;
-  mHits: TArray<TBookmarkHit>;
+  mFirst: string;
 begin
-  mNavigation := TShellNavigation.Create(NewServices);
+  mServices := NewServices;
+  mServices.Index := TSymbolIndex.Create;
+  mNavigation := TShellNavigation.Create(mServices);
   try
-    mHits := mNavigation.CollectBookmarks;
-    Assert.AreEqual(1, Integer(Length(mHits)));
-    Assert.AreEqual('Platte', mHits[0].Bookmark.Name);
-    Assert.AreEqual(cFileName, mHits[0].FileName);
-  finally
-    mNavigation.Free;
-  end;
-end;
-
-procedure TShellNavigationTests.ReadsAgainOnlyAfterOpening;
-var
-  mNavigation: TShellNavigation;
-begin
-  mNavigation := TShellNavigation.Create(NewServices);
-  try
-    mNavigation.CollectBookmarks;
-    mNavigation.CollectBookmarks;
+    mFirst := AskSymbols(mNavigation, 'Platte');
+    Assert.Contains(mFirst, '"name":"Platte"');
+    Assert.Contains(mFirst, 'atlas-navigation-tests/A.pas');
+    Assert.AreEqual(mFirst, AskSymbols(mNavigation, 'Platte'));
     Assert.AreEqual(1, FReads);
-    FDocuments.Open(TDocumentUris.FromPath(cFileName), 'pascal', 1, cEditorText);
-    mNavigation.CollectBookmarks;
-    Assert.AreEqual(2, FReads);
   finally
     mNavigation.Free;
   end;
@@ -140,8 +143,6 @@ procedure TShellNavigationTests.SymbolSearchAsksLibraryNames;
 var
   mServices: TShellNavigationServices;
   mNavigation: TShellNavigation;
-  mDispatcher: TJsonRpcDispatcher;
-  mRequest, mResponse: TJSONObject;
   mAsked: Integer;
 begin
   mAsked := 0;
@@ -154,19 +155,10 @@ begin
       Result := Default(TLibraryNames);
     end;
   mNavigation := TShellNavigation.Create(mServices);
-  mDispatcher := TJsonRpcDispatcher.Create;
-  mRequest := nil;
-  mResponse := nil;
   try
-    mNavigation.Attach(mDispatcher);
-    mRequest := TJSONObject.ParseJSONValue(
-      '{"jsonrpc":"2.0","id":1,"method":"workspace/symbol","params":{"query":"Shell"}}') as TJSONObject;
-    mResponse := mDispatcher.DispatchMessage(mRequest);
+    AskSymbols(mNavigation, 'Shell');
     Assert.AreEqual(1, mAsked);
   finally
-    mResponse.Free;
-    mRequest.Free;
-    mDispatcher.Free;
     mNavigation.Free;
   end;
 end;

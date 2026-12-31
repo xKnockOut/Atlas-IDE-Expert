@@ -9,7 +9,7 @@ uses
   DUnitX.TestFramework,
   Atlas.Common.Configuration.Contract,
   Rules.Contract.CheckContext,
-  Editing.TestUnits.Protocol,
+  Editing.Contract,
   Shell.Composition.Slash;
 
 type
@@ -18,7 +18,7 @@ type
   private
     function SettingsFor(const AUri: string): TServerSettings;
     function NoWorkspaceSettings(const AUri: string; out ASettings: TServerSettings): Boolean;
-    function NoTestContext(const AUri: string; out AContext: TTestUnitContext): Boolean;
+    function NoTestUnit(const AUri, AText: string; out ATarget: TSlashTestUnit): Boolean;
     function NoRuleContext(const AUri: string; out AContext: TRuleCheckContext): Boolean;
     function NewServices: TShellSlashServices;
   public
@@ -36,8 +36,7 @@ type
 implementation
 
 uses
-  Editing.Contract,
-  Editing.SlashCommands.Settings,
+  Editing.Internals.SlashCommands.Settings,
   Atlas.Common.Completion.Contract,
   Atlas.Common.Completion.Settings;
 
@@ -64,9 +63,10 @@ begin
   Result := False;
 end;
 
-function TShellSlashTests.NoTestContext(const AUri: string; out AContext: TTestUnitContext): Boolean;
+function TShellSlashTests.NoTestUnit(const AUri, AText: string; out ATarget: TSlashTestUnit): Boolean;
 begin
-  AContext := Default(TTestUnitContext);
+  ATarget := Default(TSlashTestUnit);
+  ATarget.Reason := 'keine zu ' + AText;
   Result := False;
 end;
 
@@ -81,7 +81,7 @@ begin
   Result := Default(TShellSlashServices);
   Result.SettingsFor := SettingsFor;
   Result.WorkspaceSettingsOf := NoWorkspaceSettings;
-  Result.TestUnitContextFor := NoTestContext;
+  Result.TestUnitFor := NoTestUnit;
   Result.RuleContextFor := NoRuleContext;
 end;
 
@@ -109,7 +109,7 @@ begin
   try
     Assert.AreEqual('', mSlash.Host.HeaderTemplate('file:///tmp/A.pas'));
     Assert.IsFalse(mSlash.Host.TestUnit('file:///tmp/A.pas', 'unit A;', mTarget));
-    Assert.AreEqual('Datei gehört zu keinem Arbeitsbereich', mTarget.Reason);
+    Assert.AreEqual('keine zu unit A;', mTarget.Reason, 'Grund aus dem Dienst');
   finally
     mSlash.Free;
   end;

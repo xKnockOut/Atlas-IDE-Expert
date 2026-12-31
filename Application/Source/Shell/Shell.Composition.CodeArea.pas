@@ -8,6 +8,7 @@ unit Shell.Composition.CodeArea;
 interface
 
 uses
+  Editing.Contract.Options,
   System.JSON,
   Atlas.Common.Logging.Contract,
   Atlas.Common.JsonRpc.Dispatcher,
@@ -21,7 +22,6 @@ uses
   Atlas.Common.Index.IdeProject,
   Lsp.Adapters.Completion,
   Lsp.Adapters.SignatureHelp,
-  Editing.Refactorings,
   Lsp.Adapters.CompilerExplain,
   Core.Workspace,
   Shell.Composition.Contract,
@@ -71,6 +71,8 @@ type
     FServices: TShellCodeAreaServices;
     /// <summary>Testunit anlegen und wechseln (#274, #189).</summary>
     FTestUnits: TShellTestUnits;
+    /// <summary>Einstellungen von Editing (memberOrder).</summary>
+    FOptions: IEditingOptions;
     /// <summary>Navigation: Definition, Hover, Symbolsuche mit Lesezeichen, Hervorhebungen, verknüpftes
     /// Bearbeiten, Werte beim Debuggen, Compilerschalter, Referenzen und Umbenennen.</summary>
     FNavigation: TShellNavigation;
@@ -92,8 +94,6 @@ type
     function Namespaces: TArray<string>;
     /// <summary>Arbeitsbereich zur Datei AFileName.</summary>
     function PickWorkspace(const AFileName: string): TCoreWorkspace;
-    /// <summary>Kontext der Refactorings für die Datei AUri.</summary>
-    function RefactoringContextFor(const AUri: string): TRefactoringContext;
     /// <summary>Dienste für die Testunits.</summary>
     function TestUnitServices: TShellTestUnitServices;
     /// <summary>Dienste für die Navigation.</summary>
@@ -160,6 +160,7 @@ type
 implementation
 
 uses
+  Editing.Composition,
   System.SysUtils,
   Atlas.Text.PathKeys,
   Adapters.Lsp.CompanionFiles,
@@ -173,7 +174,6 @@ uses
   Shell.Composition.Workspaces,
   Core.Workspace.Jobs,
   Editing.Contract.CodeActions,
-  Editing.MemberOrder.Settings,
   Atlas.Common.Completion.Settings,
   Atlas.Common.Semantics.ClassCompletion.Settings,
   Atlas.Common.Semantics.References.Settings;
@@ -232,6 +232,7 @@ begin
   FCore := ACore;
   FServices := AServices;
   FLibraryNames := TShellLibraryNames.Create(LibraryWorkspaceOf, FServices.Logger);
+  FOptions := TEditingComposition.Options;
   FTestUnits := TShellTestUnits.Create(TestUnitServices);
   FNavigation := TShellNavigation.Create(NavigationServices);
   FNavigation.Attach(FServices.Dispatcher);
@@ -279,11 +280,6 @@ end;
 function TShellCodeArea.PickWorkspace(const AFileName: string): TCoreWorkspace;
 begin
   Result := FCore.Workspaces.Pick(AFileName);
-end;
-
-function TShellCodeArea.RefactoringContextFor(const AUri: string): TRefactoringContext;
-begin
-  Result := FRefactorings.ContextFor(AUri);
 end;
 
 function TShellCodeArea.TestUnitServices: TShellTestUnitServices;
@@ -429,7 +425,7 @@ begin
     begin
       Result := mCore.FileOptions.LanguageLevelFor(AUri);
     end;
-  Result.RefactoringContextFor := RefactoringContextFor;
+  Result.Editing := FRefactorings.EditingServices;
   Result.SlashCommandsFor := mCore.FileOptions.SlashCommands();
   Result.RuleIdsFor := FServices.RuleIdsFor;
   Result.NamingFor := NamingPrefixFor;
@@ -523,7 +519,7 @@ begin
     if mWorkspace <> nil then
     begin
       Result.Found := True;
-      Result.MemberOrder := TMemberOrderSection.From(mWorkspace.Configuration.Settings);
+      Result.MemberOrder := FOptions.MemberOrder(mWorkspace.Configuration.Settings);
       Result.SortUses := mWorkspace.Configuration.Settings.SortUses;
       Result.SortUsesByNamespace := mWorkspace.Configuration.Settings.SortUsesByNamespace;
       Result.SortUsesByOrigin := mWorkspace.Configuration.Settings.SortUsesByOrigin;
@@ -541,7 +537,7 @@ end;
 
 function TShellCodeArea.ExtraCodeActions(const AUri: string; const ARange: TTextRange): TArray<TJSONObject>;
 begin
-  Result := FTestUnits.Actions(AUri, ARange.StartPos.Line);
+  Result := FTestUnits.TestUnits.Actions(AUri, ARange.StartPos.Line);
   Result := Result + FRefactorings.Actions(AUri, ARange);
 end;
 

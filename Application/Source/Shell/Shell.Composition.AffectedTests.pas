@@ -15,7 +15,7 @@ uses
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.JsonRpc.Dispatcher,
   Atlas.Common.Semantics.Impact,
-  Editing.TestUnits.Protocol,
+  Editing.Contract.TestUnits,
   Atlas.Common.Testing.AffectedTests.Types,
   Core.AffectedTests,
   Shell.Composition.Workspaces,
@@ -26,7 +26,6 @@ uses
 
 type
   TShellAffectedNamesFunc = TDocumentNamesFunc;
-  TShellAffectedTestUnitFunc = reference to function(const AUri: string; out AContext: TTestUnitContext): Boolean;
   TShellAffectedImpactFunc = reference to function(const AUri: string): TImpactOptions;
   /// <summary>Wartet, bis die Prüfung der offenen Datei fertig ist (begrenzt, mit Abbruch der Anfrage).</summary>
   TShellAwaitBackground = TLspAwaitBackground;
@@ -44,7 +43,7 @@ type
     /// <summary>Offene Dokumente (atlas/changedLines mit openDocuments).</summary>
     Documents: IDocumentStore;
     ProjectFiles: TShellAffectedNamesFunc;
-    TestUnitContext: TShellAffectedTestUnitFunc;
+    TestProgramOf: TEditingTestProgramFunc;
     /// <summary>Treffersicherheit und Zeitlimit wie atlas/impact.</summary>
     ImpactOptions: TShellAffectedImpactFunc;
     /// <summary>Vor rechenintensiven Hintergrundanfragen (atlas/coveredBy): erst die offene Datei prüfen lassen;
@@ -212,15 +211,15 @@ end;
 class function TShellAffectedTestsRequest.RequestFor(const AServices: TShellAffectedTestsServices;
   const AUri: string; const ASettings: TServerSettings): TAffectedRequest;
 var
-  mContext: TTestUnitContext;
+  mProgram: TEditingTestProgram;
 begin
   Result := Default(TAffectedRequest);
   Result.Files := AServices.ProjectFiles();
   Result.TestPrograms := TCoreAffectedTests.TestPrograms(Result.Files, AServices.ReadText);
-  if AServices.TestUnitContext(AUri, mContext) and (mContext.TestProgram <> '') and
-    (IndexText(mContext.TestProgram, Result.TestPrograms) < 0) then
+  if AServices.TestProgramOf(AUri, mProgram) and (mProgram.FileName <> '') and
+    (IndexText(mProgram.FileName, Result.TestPrograms) < 0) then
   begin
-    Result.TestPrograms := Result.TestPrograms + [mContext.TestProgram];
+    Result.TestPrograms := Result.TestPrograms + [mProgram.FileName];
   end;
   // Treffersicherheit und Zeitlimit wie atlas/impact; Testunits aus allen Testprogrammen.
   Result.Options := AServices.ImpactOptions(AUri);

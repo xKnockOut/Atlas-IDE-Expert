@@ -130,9 +130,9 @@ uses
   Atlas.Common.Index.Extractor,
   Atlas.Common.Completion.Contract,
   Atlas.Common.Projects.Contract.UnitLookup,
-  Editing.Completion.Slash,
-  Editing.Completion.Declare,
-  Editing.Completion.Properties,
+  Editing.Internals.Completion.Slash,
+  Editing.Internals.Completion.Declare,
+  Editing.Internals.Completion.Properties,
   Atlas.Tests.LspRules,
   Atlas.Common.Completion.Settings;
 

@@ -97,7 +97,7 @@ uses
   Rules.Contract.Api,
   Rules.Providers.InheritanceDepths,
   Adapters.Lsp.InheritanceDepths,
-  Editing.MethodWithoutSelf.Protocol,
+  Editing.Adapters.RefactoringCommands,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Semantics.NameResolver;
 
@@ -109,7 +109,7 @@ begin
     function(AResolver: TNameResolver; ATree: TSyntaxTree; const ATreeText, AFileName: string;
       const ARange: TTextRange; const AReadText: TDocumentReadText): TArray<TTextPosition>
     begin
-      Result := TMethodWithoutSelfProtocol.MarkerPositions(AResolver, ATree, ATreeText, AFileName, ARange,
+      Result := TEditingRefactoringCommands.MethodMarkers(AResolver, ATree, ATreeText, AFileName, ARange,
         AReadText);
     end;
 end;

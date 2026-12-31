@@ -9,7 +9,7 @@ interface
 uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Findings.Contract,
-  Atlas.Common.Formatting.Outcome,
+  Atlas.Common.Formatting.Contract,
   Atlas.Common.History.ChangedFiles,
   Core.CommandLine,
   Core.VersionControlChanges,

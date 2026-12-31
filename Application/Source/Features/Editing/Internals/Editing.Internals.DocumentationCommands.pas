@@ -8,7 +8,7 @@
 ///   /region-all       Methoden der Klasse in der implementation nach Gruppen in
 ///                     {$REGION}-Blöcke ordnen
 /// /bookmark entfällt laut Ergänzung vom 09.10.: Die IDE und Atlas haben eigene Lesezeichen. Vorhandene
-/// Kommentare "// @bookmark Name" findet die Symbolsuche weiter (Editing.Bookmarks).</remarks>
+/// Kommentare "// @bookmark Name" findet die Symbolsuche weiter (Editing.Internals.Bookmarks).</remarks>
 unit Editing.Internals.DocumentationCommands;
 
 interface

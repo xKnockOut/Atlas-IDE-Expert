@@ -47,7 +47,7 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TreeCache,
   Editing.Contract,
-  Editing.SlashCommands,
+  Editing.Internals.SlashCommands,
   Atlas.Common.Documents.TextChanges,
   Editing.Internals.TestCommands;
 

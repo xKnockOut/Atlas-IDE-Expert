@@ -16,7 +16,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Common.Formatting.Outcome;
+  Atlas.Common.Formatting.Contract;
 
 type
   {$SCOPEDENUMS ON}

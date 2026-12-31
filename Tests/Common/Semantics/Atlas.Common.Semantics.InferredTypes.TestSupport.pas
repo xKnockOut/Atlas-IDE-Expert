@@ -3,7 +3,7 @@
 // Quelltexte für Tests der Typableitung (#453): Daten mit generischem
 // Enumerator, Quelle mit Liste und Funktion, Nutzer mit Inline-Variablen,
 // for-in und Inline-Konstante. Gemeinsam für Semantics.InferredTypes,
-// Editing.ExplicitType und die Inlay Hints.
+// Editing.Internals.ExplicitType und die Inlay Hints.
 
 interface
 

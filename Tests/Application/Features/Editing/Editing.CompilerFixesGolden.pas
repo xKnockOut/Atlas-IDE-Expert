@@ -2,7 +2,7 @@
 
 // Golden-Datei für die Schnellkorrekturen an Compilermeldungen, Teil 2
 // (#549): genau das, was die Korrekturen aus dem Vorher-Text in
-// Editing.CompilerFixes.Tests erzeugen. Der Delphi-Testlauf
+// Editing.Internals.CompilerFixes.Tests erzeugen. Der Delphi-Testlauf
 // zeigt, dass das Ergebnis ohne Warnung und Hinweis übersetzt. Nicht von
 // Hand ändern, sondern neu erzeugen.
 

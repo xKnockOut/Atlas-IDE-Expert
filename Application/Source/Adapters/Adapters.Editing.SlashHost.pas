@@ -45,8 +45,6 @@ type
   THeaderTemplateFunc = reference to function(const AUri: string): string;
   /// <summary>Wert der Einstellung slashCommands.AName zur Datei AUri.</summary>
   TSlashSettingFunc = reference to function(const AUri, AName: string): string;
-  /// <summary>Testunit zur Unit AUri mit Text AText (/test, #295).</summary>
-  TSlashTestUnitFunc = reference to function(const AUri, AText: string; out ATarget: TSlashTestUnit): Boolean;
 
   /// <summary>Woher der Host Ordner, Dateien und Einstellungen bekommt. WorkspaceOf, ReadText und
   /// HeaderTemplate sind Pflicht; die übrigen dürfen fehlen (siehe Eigenschaften des Hosts).</summary>

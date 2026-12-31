@@ -8,6 +8,7 @@ unit Shell.Composition.AnalysisArea;
 interface
 
 uses
+  Editing.Contract.TestUnits,
   Atlas.Common.Logging.Contract,
   Atlas.Common.JsonRpc.Dispatcher,
   Atlas.Common.Documents.Contract,
@@ -43,7 +44,7 @@ type
     FormatRoutinesFor: TFormatRoutinesFunc;
     UsesContextFor: TUsesContextProvider;
     RefreshLater: TShellRefreshProc;
-    TestUnitContext: TShellAffectedTestUnitFunc;
+    TestProgramOf: TEditingTestProgramFunc;
     RequestTimeout: TShellAnalysisTimeoutFunc;
     /// <summary>Wartet auf das Ende der Prüfung offener Dateien (atlas/coveredBy); nil = nicht warten.</summary>
     AwaitBackground: TShellAwaitBackground;
@@ -125,7 +126,6 @@ uses
   Atlas.Common.Pascal.Preprocessor,
   Core.SymbolHistory,
   Core.CoChange,
-  Editing.TestUnits.Protocol,
   Shell.Composition.Platform,
   Shell.Composition.CoveredBy,
   Shell.Composition.ChangedLines,
@@ -340,14 +340,14 @@ begin
   Result.ReadText := ReadText;
   Result.Documents := FServices.Documents;
   Result.ProjectFiles := ProjectFiles;
-  Result.TestUnitContext := FServices.TestUnitContext;
+  Result.TestProgramOf := FServices.TestProgramOf;
   Result.ImpactOptions := ImpactOptionsFor;
   Result.AwaitBackground := FServices.AwaitBackground;
 end;
 
 function TShellAnalysisArea.ImpactOptionsFor(const AUri: string): TImpactOptions;
 var
-  mContext: TTestUnitContext;
+  mProgram: TEditingTestProgram;
   mText: string;
 begin
   Result := TImpactOptions.Default;
@@ -355,14 +355,14 @@ begin
   Result.References := FCore.Settings.References(AUri);
   // Vier Fünftel des Zeitlimits der Anfrage: Danach bräche der Watchdog sie ohne Ergebnis ab.
   Result.TimeoutMs := Integer(FServices.RequestTimeout() div 5 * 4);
-  if FServices.TestUnitContext(AUri, mContext) then
+  if FServices.TestProgramOf(AUri, mProgram) then
   begin
     mText := '';
-    if (mContext.TestProgram <> '') and not ReadText(mContext.TestProgram, mText) then
+    if (mProgram.FileName <> '') and not ReadText(mProgram.FileName, mText) then
     begin
       mText := '';
     end;
-    Result.Tests := TImpactTestScope.FromProgram(mContext.Settings.Pattern, mText);
+    Result.Tests := TImpactTestScope.FromProgram(mProgram.Pattern, mText);
   end;
 end;
 

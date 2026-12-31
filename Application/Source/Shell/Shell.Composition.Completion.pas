@@ -13,7 +13,8 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
   Editing.Contract,
-  Editing.Refactorings,
+  Editing.Adapters.RefactoringCommands,
+  Editing.Composition.Completion,
   Lsp.Adapters.Completion,
   Lsp.Adapters.SignatureHelp,
   Lsp.Adapters.ExpressionCompletion,
@@ -25,7 +26,6 @@ uses
 type
   TShellCompletionRefactoringFunc = reference to function(const AUri: string): TRefactoringSettings;
   TShellLanguageLevelFunc = reference to function(const AUri: string): string;
-  TShellRefactoringContextFunc = reference to function(const AUri: string): TRefactoringContext;
 
   /// <summary>Typen aus der IDE (atlas/ideTypes); derselbe Typ wie in den Hooks, nur ohne deren Unit.</summary>
   TShellCompletionIdeTypesFunc = TCompletionIdeTypesFunc;
@@ -40,8 +40,8 @@ type
     CompletionSettingsFor: TCompletionSettingsFunc;
     RefactoringSettingsFor: TShellCompletionRefactoringFunc;
     LanguageLevelFor: TShellLanguageLevelFunc;
-    /// <summary>Kontext der Refactorings für with auflösen und Methode anlegen.</summary>
-    RefactoringContextFor: TShellRefactoringContextFunc;
+    /// <summary>Dienste der Refactorings für with auflösen und Methode anlegen.</summary>
+    Editing: TEditingCommandServices;
     SlashCommandsFor: TSlashCommandsProvider;
     RuleIdsFor: TSlashRuleIdsFunc;
     /// <summary>Präfix der Namensvorschläge (#452).</summary>
@@ -72,15 +72,14 @@ type
     FServices: TShellCompletionServices;
     FCompletion: TLspCompletion;
     FExpressionCompletion: TLspExpressionCompletion;
+    /// <summary>„with auflösen“ aus Editing.</summary>
+    FWithEdits: TEditingWithEditsFunc;
     /// <summary>Abgleich der Vervollständigung für die Datei AUri.</summary>
     function MatchingFor(const AUri: string): TCompletionMatching;
     /// <summary>Optionen der Postfix-Vorlagen für die Datei AUri nach Einstellung und Sprachversion.</summary>
     function PostfixOptionsFor(const AUri: string): TPostfixOptions;
     /// <summary>Änderungen für „with auflösen“ zu ARequest in AEdits; False ohne.</summary>
     function WithEdits(ARequest: TCompletionRequest; out AEdits: TArray<TTextEdit>): Boolean;
-    /// <summary>Änderungen für „Methode anlegen“ zu ARequest mit Titel und Detail; False ohne.</summary>
-    function CreateMethod(ARequest: TCompletionRequest; out ATitle, ADetail: string;
-      out AEdits: TArray<TTextEdit>): Boolean;
     /// <summary>Setzt die Rückfragen der Vervollständigung.</summary>
     procedure WireCallbacks;
   public
@@ -98,12 +97,6 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Common.CodeActions.Contract,
-  Editing.Completion.CreateMethod,
-  Editing.Completion.ContextSnippets,
-  Editing.Completion.Declare,
-  Editing.Completion.Properties,
-  Editing.Completion.Slash,
   Atlas.Common.Pascal.LanguageFeatures,
   Rules.Contract.Api,
   Rules.Providers.CatalogInfo;
@@ -114,6 +107,7 @@ constructor TShellCompletion.Create(const AServices: TShellCompletionServices);
 begin
   inherited Create;
   FServices := AServices;
+  FWithEdits := TEditingCompletionComposition.WithEdits(FServices.Editing);
   FCompletion := TLspCompletion.Create(FServices.Documents, FServices.Index, FServices.EnsureUnit);
   WireCallbacks;
   // Ausdrücke in den Debug-Dialogen (#538) mit denselben Einträgen wie im Editor.
@@ -144,40 +138,8 @@ begin
 end;
 
 function TShellCompletion.WithEdits(ARequest: TCompletionRequest; out AEdits: TArray<TTextEdit>): Boolean;
-var
-  mContext: TRefactoringContext;
-  mAction: TCodeAction;
 begin
-  AEdits := nil;
-  mContext := FServices.RefactoringContextFor(ARequest.Uri);
-  mContext.CaretMarker := True;
-  Result := mContext.Settings.ResolveWith and TEditingRefactorings.WithAction(ARequest.Resolver, ARequest.Tree,
-    ARequest.Text, ARequest.Position, mContext, mAction);
-  if Result then
-  begin
-    AEdits := mAction.Edits;
-  end;
-end;
-
-function TShellCompletion.CreateMethod(ARequest: TCompletionRequest; out ATitle, ADetail: string;
-  out AEdits: TArray<TTextEdit>): Boolean;
-var
-  mContext: TRefactoringContext;
-  mCreated: TCreatedMethod;
-begin
-  ATitle := '';
-  ADetail := '';
-  AEdits := nil;
-  mContext := FServices.RefactoringContextFor(ARequest.Uri);
-  // Nur Änderungen in dieser Datei; die Klasse in einer anderen Unit bekommt die Code-Aktion.
-  Result := mContext.Settings.CreateMethod and TEditingRefactorings.CreateMethod(ARequest.Resolver, ARequest.Tree,
-    ARequest.Text, ARequest.Position, mContext, mCreated) and (mCreated.FileEdits = nil);
-  if Result then
-  begin
-    ATitle := mCreated.Title;
-    ADetail := mCreated.Detail;
-    AEdits := mCreated.Edits;
-  end;
+  Result := FWithEdits(ARequest, AEdits);
 end;
 
 /// <summary>Kennungen des eingebauten Regelkatalogs für /ignore (#293).</summary>
@@ -193,24 +155,18 @@ end;
 procedure TShellCompletion.WireCallbacks;
 var
   mCatalog: IRuleCatalogInfo;
+  mSlash: TSlashCompletionServices;
 begin
   FCompletion.Hooks.MatchingFor := MatchingFor;
   FCompletion.Hooks.SettingsFor := FServices.CompletionSettingsFor;
-  // Schnellbefehle nach "/" (#293) samt Argumenten; /ignore mit den Regeln der Zeile darunter (#297).
   mCatalog := TRuleCatalogInfo.Create;
-  FCompletion.Sources.Add(TCompletionSlot.Slash, TEditingSlashCompletion.Source(FServices.SlashCommandsFor,
-    FServices.RuleIdsFor, CatalogIds(mCatalog)));
+  mSlash.CommandsFor := FServices.SlashCommandsFor;
+  mSlash.RuleIdsAt := FServices.RuleIdsFor;
+  mSlash.CatalogIds := CatalogIds(mCatalog);
+  TEditingCompletionComposition.AddSources(FCompletion.Sources, FServices.Editing, mSlash);
   FCompletion.Hooks.PostfixFor := PostfixOptionsFor;
   // with auflösen über Strg+Leer auf with (#50), abschaltbar mit refactoring.resolveWith.
   FCompletion.Hooks.WithFor := WithEdits;
-  // Methode aus Aufruf anlegen nach "(" bzw. mit Strg+Leer (#472), abschaltbar mit refactoring.createMethod.
-  FCompletion.Sources.Add(TCompletionSlot.CreateMethod, TEditingCreateMethodCompletion.Source(CreateMethod));
-  // Zugriffe in "property … read/write" samt Anlegen (#31, #467) allein in der property-Zeile.
-  FCompletion.Sources.Add(TCompletionSlot.PropertyAccess, TEditingPropertyCompletion.Source());
-  // Code-Vorlagen am Zeilenanfang (#51) am Ende der Liste.
-  FCompletion.Sources.Add(TCompletionSlot.ContextSnippets, TEditingContextSnippetCompletion.Source());
-  // Unbekannte Namen deklarieren (#471) ganz am Ende.
-  FCompletion.Sources.Add(TCompletionSlot.Declare, TEditingDeclareCompletion.Source());
   FCompletion.Hooks.NamingFor := FServices.NamingFor;
   FCompletion.Hooks.IdeTypesFor := FServices.IdeTypesFor;
   FCompletion.Hooks.UnitFilesFor := FServices.UnitFilesFor;

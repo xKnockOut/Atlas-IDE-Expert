@@ -10,7 +10,7 @@
 ///   - Literaltypen: Gleitkomma Double, ganze Zahl Integer, String string.
 ///   - Kopf, Deklaration in der Klasse und Rumpf bzw. freie Routine davor.
 /// Typen der übrigen Argumente, Rückgabetyp und Zielklasse bringt
-/// Editing.Refactorings über die Namensauflösung mit.</remarks>
+/// Editing.Internals.Refactorings über die Namensauflösung mit.</remarks>
 unit Editing.Internals.CreateMethod;
 
 interface

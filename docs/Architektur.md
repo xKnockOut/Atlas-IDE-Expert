@@ -68,7 +68,7 @@ Die Kanten von heute stehen als schrumpfende Liste unter `knownEdges` der Regel 
 
 | Von | Nach | Erlaubt | Stand |
 |---|---|---|---|
-| `Lsp` | `Rules`, `Editing` | nein | ohne Kante: Die Protokollseiten der Refactorings liegen als `Editing.<X>.Protocol` in Editing, die Komposition meldet ihre Befehle und Vervollständigungsquellen an; Gemeinsames liegt tiefer (`Semantics.EnumTypes`, `Pascal.TreeCache.TParsedFile`) |
+| `Lsp` | `Rules`, `Editing` | nein | ohne Kante: Die Protokollseiten der Refactorings liegen in Editing (Befehle in `Editing.Adapters.RefactoringCommands`), die Komposition meldet ihre Befehle und Vervollständigungsquellen an; Gemeinsames liegt tiefer (`Semantics.EnumTypes`, `Pascal.TreeCache.TParsedFile`) |
 | `Mcp` | `Lsp`, `Editing` | nein | ohne Kante |
 | `Rules` | `Editing` | nein | ohne Kante: Korrekturen erreichen Editing nur über den Host-Adapter (`Adapters.Checks.Refactorings`) |
 | `Editing`, `Rules` | ein Hosted-Feature weiter oben | nein | schon heute ohne Kante: gemeinsame Wertetypen liegen tiefer (`TTextEdit` in `Documents.Contract`, `TDeclaredTypes` in `Pascal.DeclaredTypes`), Links ins Wiki im Index (`Index.DocWiki`), die Unit-Suche bei den Projekten (`Atlas.Common.Projects.UnitLookup`) |
@@ -290,7 +290,7 @@ Jedes Plugin-Package (`Packages/Atlas.IDE.*`) hat eine eigene `atlas.json` und `
 
 Auch über implementation-uses bilden die Units unter `Packages/` und `Application/` keinen Zyklus: `AtlasServer --check . --units 'Packages/**,Application/**' --rules uses-cycle` meldet nichts. Eine Unit eines Zyklus ließe sich weder allein testen noch austauschen. Die Muster dafür:
 
-- Gemeinsame Typen eines Features stehen in seiner Contract-Unit. `Editing.Contract` trägt die Typen der Schnellbefehle (`TSlashContext`, `TSlashCommand`, `ISlashHost`, `TSlashSettings` …) und den Kontext der uses-Aktionen (`TUsesContext`). Die Befehls-Units (`*Commands`) binden nur den Contract ein und melden ihre Befehle über `TSlashRegister`; nur das Register `Editing.SlashCommands` bindet alle Befehls-Units ein. Es bleibt eine Root-Unit, weil Lsp, Rules und `ClassActions` es nutzen (eine Composition dürften sie nach der Matrix nicht einbinden).
+- Gemeinsame Typen eines Features stehen in seiner Contract-Unit. `Editing.Contract` trägt die Typen der Schnellbefehle (`TSlashContext`, `TSlashCommand`, `ISlashHost`, `TSlashSettings` …) und den Kontext der uses-Aktionen (`TUsesContext`). Die Befehls-Units (`*Commands`) binden nur den Contract ein und melden ihre Befehle über `TSlashRegister`; nur das Register `Editing.Internals.SlashCommands` bindet alle Befehls-Units ein. Es bleibt eine Root-Unit, weil Lsp, Rules und `ClassActions` es nutzen (eine Composition dürften sie nach der Matrix nicht einbinden).
 - Was zwei Units gemeinsam brauchen, kommt in eine tiefere Unit: `TLspSymbolKind` in `Lsp.Contract`, die Formularprüfung in `Editing.Internals.FormMentions`, JSON-Strings schreiben und JSON nachsichtig lesen in `Atlas.Text.Json`, Dateiadressen des Plugins in `Atlas.Plugin.Lsp.Uris`, die Steuerelemente `Atlas.Vcl.Options.ChoiceBox` und `Atlas.IDE.Tracker.Issues.Hosting.DocBox`.
 - Eine Funktion gehört zu ihren Daten: Die Nutzung je Befehl fragt `TAtlasIdeCommandUsage.UsageOf`, nicht die Tastenkürzel-Tipps; der Rückruf „Testen“ des Abfragedialogs (`TAtlasQueryTestEvent`) steht beim Dialog, nicht auf der Seite, die ihn öffnet.
 

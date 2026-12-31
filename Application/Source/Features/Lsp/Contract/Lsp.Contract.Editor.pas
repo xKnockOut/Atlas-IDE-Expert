@@ -41,7 +41,7 @@ type
   TLspDirectiveSourceFunc = reference to function(const AUri: string): TLspDirectiveSource;
 
   /// <summary>Einstellungen der Refactorings für AUri.</summary>
-  TLspRefactoringFunc = reference to function(const AUri: string): TRefactoringSettings;
+  TLspRefactoringFunc = TRefactoringSettingsFunc;
 
   /// <summary>Angaben des Clients zu seinen Einstellungen.</summary>
   ILspClientSettings = interface

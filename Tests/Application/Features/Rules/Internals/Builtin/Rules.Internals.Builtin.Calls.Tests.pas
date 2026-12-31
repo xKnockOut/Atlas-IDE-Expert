@@ -90,7 +90,7 @@ type
     [Test]
     procedure UncertainArguments;
     /// <summary>string.Join mit einem Char-Literal im Array-Literal (E2251 nur unter Delphi 12), auch ohne Index;
-    /// Fall aus Editing.SmartIndent.Tests.</summary>
+    /// Fall aus Editing.Internals.SmartIndent.Tests.</summary>
     [Test]
     procedure JoinWithCharLiteral;
     [Test]

@@ -1,7 +1,7 @@
-﻿/// <summary>Gemeinsame Typen von Editing.MethodOrder und seinen Teilen.</summary>
+﻿/// <summary>Gemeinsame Typen von Editing.Internals.MethodOrder und seinen Teilen.</summary>
 /// <remarks>
-/// Gemeinsame Typen von Editing.MethodOrder und seinen Teilen (Blocks, Headers, Arrangement, Placement, Review).
-/// Die Fassade Editing.MethodOrder gibt sie unter denselben Namen weiter; die Teile binden nur diese Unit ein, damit
+/// Gemeinsame Typen von Editing.Internals.MethodOrder und seinen Teilen (Blocks, Headers, Arrangement, Placement, Review).
+/// Die Fassade Editing.Internals.MethodOrder gibt sie unter denselben Namen weiter; die Teile binden nur diese Unit ein, damit
 /// zwischen Fassade und Teilen kein uses-Zyklus entsteht.</remarks>
 unit Editing.Internals.MethodOrder.Types;
 

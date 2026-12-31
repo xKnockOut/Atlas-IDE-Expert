@@ -1,7 +1,7 @@
 ﻿/// <summary>Property aus Getter und Setter: gemeinsame Typen und Hilfen der Fassade und ihrer Teile.</summary>
 /// <remarks>
 /// Property aus Getter und Setter (#682): gemeinsame Typen und Hilfen der Fassade und ihrer Teile .Reader,
-/// .Writer und .Calls (#3901: aus Editing.PropertyFromAccessors gelöst, damit die Teile die Fassade nicht einbinden).
+/// .Writer und .Calls (#3901: aus Editing.Internals.PropertyFromAccessors gelöst, damit die Teile die Fassade nicht einbinden).
 /// </remarks>
 unit Editing.Internals.PropertyFromAccessors.Shared;
 

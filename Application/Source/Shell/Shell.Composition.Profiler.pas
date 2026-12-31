@@ -11,7 +11,6 @@ interface
 
 uses
   System.JSON,
-  Atlas.Common.Documents.Contract,
   Lsp.Adapters.Commands,
   Lsp.Contract.Profiler,
   Shell.Composition.Refactorings.Services;
@@ -24,7 +23,6 @@ type
     /// <summary>Profiler-Befehle mit den Diensten AServices.</summary>
     constructor Create(const AServices: TShellRefactoringServices);
     procedure Register(ACommands: TLspCommands); override;
-    function Actions(const AUri: string; const ARange: TTextRange): TArray<TJSONObject>; override;
     /// <summary>Laufenden Lauf anhalten und schreiben (Ende des Servers); ein Fehler beim Schreiben landet im Log.
     /// </summary>
     procedure StopRun;
@@ -71,11 +69,6 @@ begin
     on E: Exception do
       Log('Profiler: Lauf beim Beenden nicht geschrieben (' + E.ClassName + ')'); // german-ok: Diagnoseprotokoll
   end;
-end;
-
-function TShellProfiler.Actions(const AUri: string; const ARange: TTextRange): TArray<TJSONObject>;
-begin
-  Result := nil;
 end;
 
 end.

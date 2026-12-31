@@ -1,6 +1,6 @@
 ﻿unit Atlas.Tests.ShellPartBench;
 
-// Testhilfe: Befehle eines Teils der Refactorings (TShellRefactoringPart) ausführen, wie es der Server nach der
+// Testhilfe: Befehle eines Teils der Refactorings (TEditingCommandPart) oder eines Features ausführen, wie es der Server nach der
 // Anmeldung tut. Dokumente, Index und Dateien im Speicher kommen von TLspRequestBench.
 
 interface
@@ -11,6 +11,7 @@ uses
   Atlas.Common.JsonRpc.Contract.Commands,
   Atlas.Common.Semantics.Contract,
   Atlas.Tests.LspRequests,
+  Editing.Internals.CommandParts,
   Lsp.Adapters.Commands,
   Lsp.Contract.Diagnostics,
   Shell.Composition.Refactorings.Services;
@@ -20,7 +21,7 @@ type
   TShellPartBench = class(TLspRequestBench)
   private
     FCommands: TLspCommands;
-    FPart: TShellRefactoringPart;
+    FPart: TEditingCommandPart;
     FFeature: IServerCommandFeature;
     FSettings: TRefactoringSettings;
     FUses: TUsesContext;
@@ -32,8 +33,10 @@ type
     destructor Destroy; override;
     /// <summary>Dienste für den Teil: Index und Dateien der Prüfbank, kein Projekt.</summary>
     function Services: TShellRefactoringServices;
+    /// <summary>Dieselben Dienste für Editing, ohne Aktionen zu Namenstabellen.</summary>
+    function EditingServices: TEditingCommandServices;
     /// <summary>Übernimmt APart und meldet seine Befehle an.</summary>
-    procedure Use(APart: TShellRefactoringPart);
+    procedure Use(APart: TEditingCommandPart);
     /// <summary>Hält AFeature und meldet seine Befehle an.</summary>
     procedure UseFeature(const AFeature: IServerCommandFeature);
     /// <summary>Antwort des Befehls ACommand auf AArguments (JSON-Liste ohne Klammern) als JSON; bei EJsonRpcError
@@ -56,6 +59,7 @@ uses
   System.JSON,
   Atlas.Common.Documents.Uris,
   Atlas.Common.JsonRpc.Contract,
+  Shell.Composition.Refactorings.Editing,
   Shell.Composition.Refactorings.TestSupport;
 
 { TShellPartBench }
@@ -111,7 +115,12 @@ begin
   Result.UsesContextFor := UsesFunc();
 end;
 
-procedure TShellPartBench.Use(APart: TShellRefactoringPart);
+function TShellPartBench.EditingServices: TEditingCommandServices;
+begin
+  Result := EditingServicesOf(Services, nil);
+end;
+
+procedure TShellPartBench.Use(APart: TEditingCommandPart);
 begin
   FPart := APart;
   FPart.Register(FCommands);

@@ -41,7 +41,7 @@ uses
   Data.DB,
   Datasnap.DBClient,
   MidasLib,
-  Editing.SlashCommands,
+  Editing.Internals.SlashCommands,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Metrics.DuplicateCatalog,
   Rules.Internals.Catalog,

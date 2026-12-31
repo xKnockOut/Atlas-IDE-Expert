@@ -27,7 +27,7 @@
 ///
 /// Die Texte aller betroffenen Dateien liegen in TMemberFiles; der Umbau
 /// ändert sie Schritt für Schritt (anwenden, neu parsen). uses-Einträge
-/// ergänzt Editing.MoveMember.Protocol.</remarks>
+/// ergänzt Editing.Internals.MoveMember.Protocol.</remarks>
 unit Editing.Internals.MoveMember;
 
 interface

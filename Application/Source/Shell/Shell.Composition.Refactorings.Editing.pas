@@ -1,234 +1,81 @@
-﻿/// <summary>Refactorings am Text der Routine, Umschließung entfernen, uses nach dem Umbenennen und Einfügen.</summary>
-/// <remarks>
-/// Internals-Rolle Shell: Refactorings am Text der Routine aus Editing.Refactorings (herauslösen, case
-/// vervollständigen, with auflösen, …), Umschließung entfernen, uses nach dem Umbenennen einer Unit (#512) und nach
-/// dem Einfügen (#515), Werte für die Code-Vorlagen der IDE (#2656).</remarks>
+﻿/// <summary>Dienste der Refactoring-Befehle aus Editing, zusammengestellt aus denen der Shell.</summary>
+/// <remarks>Was Editing aus anderen Features braucht, kommt hier dazu: Code-Aktionen zu Namenstabellen und fehlenden
+/// Units aus Lsp, Datenfluss und Prüfung für „Typ ändern“ (Shell.Composition.Refactorings.Types).</remarks>
 unit Shell.Composition.Refactorings.Editing;
 
 interface
 
 uses
-  System.Generics.Collections,
-  System.JSON,
-  Atlas.Common.Documents.Contract,
-  Lsp.Adapters.Commands,
+  Editing.Adapters.RefactoringCommands,
+  Lsp.Adapters.EnumTableCommands,
   Shell.Composition.Refactorings.Services;
 
-type
-  TShellEditingRefactorings = class(TShellRefactoringPart)
-  private
-    /// <summary>uses des interface-Teils der Unit AUnitName; nil, wenn sie nicht im Index steht.</summary>
-    function InterfaceUses(const AUnitName: string): TArray<string>;
-    /// <summary>Befehl „Umschließung entfernen“.</summary>
-    function Unwrap(const AArguments: TJSONArray): TJSONValue;
-    /// <summary>Befehl uses nach dem Umbenennen einer Unit nachziehen.</summary>
-    function UnitRenamed(const AArguments: TJSONArray): TJSONValue;
-    /// <summary>Befehl uses nach dem Einfügen ergänzen.</summary>
-    function PasteUses(const AArguments: TJSONArray): TJSONValue;
-    /// <summary>Befehl Kontext für Vorlagen an der Schreibmarke.</summary>
-    function TemplateContext(const AArguments: TJSONArray): TJSONValue;
-    /// <summary>Name für atlas.user: git config user.name ab dem Ordner von AUri, sonst der Anmeldename.</summary>
-    function UserName(const AUri: string): string;
-  public
-    procedure Register(ACommands: TLspCommands); override;
-    function Actions(const AUri: string; const ARange: TTextRange): TArray<TJSONObject>; override;
-  end;
+/// <summary>Dienste für Editing aus AServices; die Code-Aktionen von AEnumTables stehen zwischen denen von Editing.
+/// </summary>
+function EditingServicesOf(const AServices: TShellRefactoringServices;
+  AEnumTables: TLspEnumTableCommands): TEditingCommandServices;
 
 implementation
 
 uses
-  System.SysUtils,
-  Atlas.Common.JsonRpc.Contract,
-  Atlas.Common.Index.Contract,
-  Atlas.Common.Documents.Uris,
-  Atlas.Common.Pascal.TreeCache,
-  Atlas.Common.Semantics.NameResolver,
-  Atlas.Common.CodeActions.Contract,
-  Atlas.Common.JsonRpc.Positions,
-  Editing.Refactorings,
-  Editing.Unwrap.Protocol,
-  Editing.UnitRename.Protocol,
-  Editing.SmartPaste.Protocol,
-  Editing.TemplateContext,
-  Editing.TemplateContext.Protocol,
-  Editing.GitUser,
-  Atlas.Common.Localization.RequestTexts,
-  Atlas.Common.CodeActions.Json,
-  Atlas.Common.Semantics.Contract;
+  System.JSON,
+  Atlas.Common.Documents.Contract,
+  Atlas.Common.JsonRpc.Contract.Commands,
+  Lsp.Contract.Editor,
+  Lsp.Providers.MissingUnitActions,
+  Shell.Composition.Refactorings.Types;
 
-/// <summary>Ist eins der Refactorings aus Editing.Refactorings eingeschaltet?</summary>
-function AnyEnabled(const ASettings: TRefactoringSettings): Boolean;
-begin
-  Result := ASettings.Extract or ASettings.CompleteCase or ASettings.ResolveWith or ASettings.CreateMethod;
-  Result := Result or ASettings.InlineCode or ASettings.IfCase or ASettings.Conditions;
-  Result := Result or ASettings.ConditionalExpression or ASettings.NestedRoutine;
-end;
-
-{ TShellEditingRefactorings }
-
-procedure TShellEditingRefactorings.Register(ACommands: TLspCommands);
-begin
-  ACommands.Register(TUnwrapProtocol.cCommand, Unwrap);
-  ACommands.Register(TUnitRenameProtocol.cCommand, UnitRenamed);
-  ACommands.Register(TSmartPasteProtocol.cCommand, PasteUses);
-  ACommands.Register(TTemplateContextProtocol.cCommand, TemplateContext);
-end;
-
-function TShellEditingRefactorings.Actions(const AUri: string; const ARange: TTextRange): TArray<TJSONObject>;
+/// <summary>Code-Aktionen von ATables; die Methodenreferenz hält das Objekt über seine Schnittstelle.</summary>
+function EnumTableActions(ATables: TLspEnumTableCommands): TEditingActionsFunc;
 var
-  mDocument: ITextDocument;
-  mContext: TRefactoringContext;
-  mAction: TCodeAction;
+  mHold: IServerCommandFeature;
 begin
-  Result := nil;
-  if not TryOpen(AUri, True, mDocument) then
-  begin
-    Exit;
-  end;
-  mContext := ContextFor(AUri);
-  if not AnyEnabled(mContext.Settings) then
-  begin
-    Exit;
-  end;
-  for mAction in TEditingRefactorings.Actions(TSyntaxTreeCache.Get(mDocument, nil).Tree, mDocument.Text, ARange,
-    mContext) do
-  begin
-    Result := Result + [TCodeActionsJson.ActionToJson(AUri, mAction)];
-  end;
-end;
-
-function TShellEditingRefactorings.InterfaceUses(const AUnitName: string): TArray<string>;
-var
-  mUnit: TUnitIndex;
-begin
-  Result := nil;
-  EnsureUnit(AUnitName);
-  if Index.FindUnit(AUnitName, mUnit) then
-  begin
-    Result := mUnit.InterfaceUses;
-  end;
-end;
-
-function TShellEditingRefactorings.Unwrap(const AArguments: TJSONArray): TJSONValue;
-var
-  mUri: string;
-  mDocument: ITextDocument;
-  mResolver: TNameResolver;
-  mIndentWidth: Integer;
-  mAnswer: TJSONObject;
-begin
-  // Argumente: URI, Position, optional die Einrückungsbreite des Editors.
-  Require(AArguments, ['uri', 'position']);
-  mUri := AArguments.Items[0].Value;
-  mIndentWidth := 0;
-  if (AArguments.Count > 2) and (AArguments.Items[2] is TJSONNumber) then
-  begin
-    mIndentWidth := TJSONNumber(AArguments.Items[2]).AsInt;
-  end;
-  mDocument := Open(mUri);
-  mResolver := NewResolver;
-  try
-    mAnswer := TUnwrapProtocol.Execute(mResolver, TSyntaxTreeCache.Get(mDocument, nil).Tree, mDocument.Text,
-      TLspPositions.ReadPosition(AArguments.Items[1]), ContextFor(mUri), mIndentWidth);
-  finally
-    mResolver.Free;
-  end;
-  Log(Format('Umschließung entfernen: %d Konstrukte', [Count(mAnswer, 'candidates')]));
-  Result := mAnswer;
-end;
-
-function TShellEditingRefactorings.UserName(const AUri: string): string;
-var
-  mPart: TShellEditingRefactorings;
-begin
-  mPart := Self;
-  Result := TGitUser.NameFor(ExtractFileDir(TDocumentUris.ToPath(AUri)), TGitUser.HomeFolder,
-    function(const AFileName: string; out AText: string): Boolean
+  mHold := ATables;
+  Result :=
+    function(const AUri: string; const ARange: TTextRange): TArray<TJSONObject>
     begin
-      Result := mPart.ReadText(AFileName, AText);
-    end);
-  if Result = '' then
-  begin
-    Result := GetEnvironmentVariable('USERNAME');
-  end;
-  if Result = '' then
-  begin
-    Result := GetEnvironmentVariable('USER');
-  end;
+      Result := nil;
+      if mHold <> nil then
+      begin
+        Result := ATables.Actions(AUri, ARange);
+      end;
+    end;
 end;
 
-function TShellEditingRefactorings.TemplateContext(const AArguments: TJSONArray): TJSONValue;
+/// <summary>Code-Aktionen „Unit nicht gefunden“ (#550) mit den Diensten AServices.</summary>
+function MissingUnitActions(const AServices: TShellRefactoringServices): TEditingActionsFunc;
 var
-  mUri: string;
-  mDocument: ITextDocument;
-  mContext: TTemplateContext;
+  mActions: ILspExtraActions;
 begin
-  // Argumente: URI, Position der Schreibmarke (#2656).
-  Require(AArguments, ['uri', 'position']);
-  mUri := AArguments.Items[0].Value;
-  mDocument := Open(mUri);
-  mContext := TTemplateContexts.At(TSyntaxTreeCache.Get(mDocument, nil).Tree, TDocumentUris.ToPath(mUri),
-    mDocument.OffsetAt(TLspPositions.ReadPosition(AArguments.Items[1])));
-  Log(Format('atlas.server.templateContext: testedClass=%s', [BoolToStr(mContext.TestedClass <> '', True)]));
-  Result := TTemplateContextProtocol.ToJson(mContext, Naming(mUri), UserName(mUri));
+  mActions := TLspMissingUnitActions.Create(AServices.SettingsFor, AServices.MessagesFor,
+    AServices.MissingUnitSetupFor);
+  Result :=
+    function(const AUri: string; const ARange: TTextRange): TArray<TJSONObject>
+    begin
+      Result := mActions.Actions(AUri, ARange);
+    end;
 end;
 
-function TShellEditingRefactorings.UnitRenamed(const AArguments: TJSONArray): TJSONValue;
-var
-  mFiles: TArray<string>;
-  mItem: TJSONValue;
-  mAnswer: TJSONObject;
+function EditingServicesOf(const AServices: TShellRefactoringServices;
+  AEnumTables: TLspEnumTableCommands): TEditingCommandServices;
 begin
-  // Argumente: alte URI, neue URI, URIs der Dateien des Bereichs (#512).
-  if (AArguments = nil) or (AArguments.Count < 3) or not (AArguments.Items[2] is TJSONArray) then
-  begin
-    raise EJsonRpcError.Create(TJsonRpcErrorCode.cInvalidParams, TRequestTexts.Missing(['old', 'new', 'files']));
-  end;
-  if not Settings(AArguments.Items[1].Value).UnitRenameFollowUp then
-  begin
-    mAnswer := TJSONObject.Create;
-    mAnswer.AddPair('enabled', TJSONBool.Create(False));
-    Exit(mAnswer);
-  end;
-  mFiles := nil;
-  for mItem in TJSONArray(AArguments.Items[2]) do
-  begin
-    mFiles := mFiles + [TDocumentUris.ToPath(mItem.Value)];
-  end;
-  mAnswer := TUnitRenameProtocol.Execute(TDocumentUris.ToPath(AArguments.Items[0].Value),
-    TDocumentUris.ToPath(AArguments.Items[1].Value), mFiles, Reader);
-  Log(Format('Unit umbenannt: %d von %d Dateien betroffen', [Number(mAnswer, 'count'), Length(mFiles)]));
-  Result := mAnswer;
-end;
-
-function TShellEditingRefactorings.PasteUses(const AArguments: TJSONArray): TJSONValue;
-var
-  mUri: string;
-  mDocument: ITextDocument;
-  mContext: TUsesContext;
-  mAnswer: TJSONObject;
-begin
-  // Argumente: URI, eingefügter Bereich, optional die gewählten Units (#515).
-  Require(AArguments, ['uri', 'range']);
-  mUri := AArguments.Items[0].Value;
-  mDocument := Open(mUri);
-  UsesContext(mUri, mContext);
-  try
-    mAnswer := TSmartPasteProtocol.Execute(AArguments, mUri, mDocument.Text, TSyntaxTreeCache.Get(mDocument, nil).Tree,
-      mContext, InterfaceUses);
-  except
-    on E: EArgumentException do
-      Exception.RaiseOuterException(EJsonRpcError.Create(TJsonRpcErrorCode.cInvalidParams, E.Message));
-  end;
-  if mAnswer.GetValue('units') is TJSONArray then
-  begin
-    Log(Format('Einfügen: %d Units, %d mehrdeutig', [Count(mAnswer, 'units'), Count(mAnswer, 'choices')]));
-  end
-  else
-  begin
-    Log(Format('Einfügen: %d Units eingetragen', [Count(mAnswer, 'added')]));
-  end;
-  Result := mAnswer;
+  Result := Default(TEditingCommandServices);
+  Result.Base := BaseServices(AServices);
+  Result.ProjectFiles := AServices.ProjectFiles;
+  Result.CompanionFilesFor := AServices.CompanionFilesFor;
+  Result.SettingsFor := AServices.SettingsFor;
+  Result.FormatStyleFor := AServices.FormatStyleFor;
+  Result.LanguageLevelFor := AServices.LanguageLevelFor;
+  Result.DelphiVersionFor := AServices.DelphiVersionFor;
+  Result.UsesContextFor := AServices.UsesContextFor;
+  Result.MessagesFor := AServices.MessagesFor;
+  Result.NewNamesFor := AServices.NewNamesFor;
+  Result.NamingFor := AServices.NamingFor;
+  Result.TypeCommentFor := AServices.TypeCommentFor;
+  Result.EnumTableActions := EnumTableActions(AEnumTables);
+  Result.MissingUnitActions := MissingUnitActions(AServices);
+  Result.ChangeTypeFlow := TShellChangeType.Flow(AServices);
+  Result.ChangeTypeCheck := TShellChangeType.Check(AServices);
 end;
 
 end.

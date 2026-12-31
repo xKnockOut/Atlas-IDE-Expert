@@ -5,7 +5,7 @@
 /// Units mit Pfad). Je Datei die äußersten veralteten Zweige (TVersionBranches.Find ohne die verschachtelten, deren
 /// Auflösung der äußere mitmacht) für die Delphi-Versionen ab der ältesten unterstützten (versions.minimum). Gelesen
 /// wird über AReadText (offene Puffer des Servers oder die Platte); die Änderungen daraus bilden einen WorkspaceEdit
-/// (Editing.ObsoleteBranches.Protocol).</remarks>
+/// (Editing.Adapters.ObsoleteBranches).</remarks>
 unit Atlas.Common.Projects.ObsoleteBranches;
 
 interface

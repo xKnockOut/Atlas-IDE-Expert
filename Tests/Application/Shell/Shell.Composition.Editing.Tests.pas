@@ -28,7 +28,7 @@ uses
   System.JSON,
   Atlas.Common.Documents.Providers.DocumentStore,
   Lsp.Adapters.Commands,
-  Editing.SlashMenu.Protocol;
+  Editing.Adapters.SlashMenu;
 
 function NewServices: TShellEditingServices;
 begin

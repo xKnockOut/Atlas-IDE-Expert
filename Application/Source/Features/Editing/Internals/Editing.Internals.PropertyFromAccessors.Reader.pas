@@ -2,7 +2,7 @@
 /// Properties.</summary>
 /// <remarks>
 /// Property aus Getter und Setter (#682): Klassen lesen – Abschnitte, Zugriffsmethoden und daraus die fehlenden
-/// Properties (#3096: aus Editing.PropertyFromAccessors gelöst).</remarks>
+/// Properties (#3096: aus Editing.Internals.PropertyFromAccessors gelöst).</remarks>
 unit Editing.Internals.PropertyFromAccessors.Reader;
 
 interface

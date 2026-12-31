@@ -32,6 +32,9 @@ type
     Source: string;
   end;
 
+  /// <summary>Meldungen des letzten Compilerlaufs zu einer Datei.</summary>
+  TCompilerMessagesFunc = reference to function(const AFileName: string): TArray<TCompilerMessage>;
+
   /// <summary>Aufruf des Compilers.</summary>
   TCompilerRequest = record
     Executable: string;

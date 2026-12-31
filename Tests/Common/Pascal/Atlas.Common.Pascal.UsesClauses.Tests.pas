@@ -37,6 +37,9 @@ type
     /// <summary>Von uses bis zum Semikolon beider Listen, Enden eingeschlossen; Rumpf und Kopf nicht.</summary>
     [Test]
     procedure TouchesClauseFromUsesToSemicolon;
+    /// <summary>Testprogramm: program mit DUnitX in uses; eine Unit ist keins.</summary>
+    [Test]
+    procedure TestProgramUsesDUnitX;
   end;
 
 implementation
@@ -63,6 +66,15 @@ const
     'end.';
 
 { TPascalUsesTests }
+
+procedure TPascalUsesTests.TestProgramUsesDUnitX;
+begin
+  Assert.IsTrue(TPascalUses.IsTestProgram('program Tests;'#10'{$APPTYPE CONSOLE}'#10'uses'#10 +
+    '  DUnitX.TestFramework,'#10'  DUnitX.Loggers.Console;'#10'begin'#10'end.'));
+  Assert.IsFalse(TPascalUses.IsTestProgram('program App;'#10'uses'#10'  Vcl.Forms;'#10'begin'#10'end.'));
+  Assert.IsFalse(TPascalUses.IsTestProgram(
+    'unit X.Tests;'#10'interface'#10'uses DUnitX.TestFramework;'#10'implementation'#10'end.'), 'Unit');
+end;
 
 procedure TPascalUsesTests.TouchesClauseFromUsesToSemicolon;
 var

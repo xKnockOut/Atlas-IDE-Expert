@@ -44,7 +44,7 @@ uses
   System.Generics.Collections,
   System.Generics.Defaults,
   Atlas.Common.Documents.Contract,
-  Editing.SlashCommands,
+  Editing.Internals.SlashCommands,
   Atlas.Tests.TextEdits;
 
 const

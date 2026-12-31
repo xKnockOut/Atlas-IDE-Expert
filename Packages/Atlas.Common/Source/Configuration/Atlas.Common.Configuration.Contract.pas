@@ -123,6 +123,8 @@ type
     function IndentUnit: string;
   end;
 
+  /// <summary>Formatstil für AUri.</summary>
+  TFormatStyleFunc = reference to function(const AUri: string): TFormatStyle;
 
   /// <summary>Geschützte Datei aus assistants.protected (#2608): KI-Assistenten dürfen Dateien, auf die Path passt,
   /// nicht ändern.</summary>

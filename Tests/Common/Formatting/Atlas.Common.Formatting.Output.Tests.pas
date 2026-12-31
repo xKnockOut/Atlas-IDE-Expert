@@ -34,8 +34,8 @@ uses
   System.JSON,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.Preprocessor,
-  Atlas.Common.Formatting.Outcome,
-  Editing.FormatCheck,
+  Atlas.Common.Formatting.Contract,
+  Editing.Internals.FormatCheck,
   Atlas.Common.Findings.Output,
   Atlas.Common.Formatting.Output;
 

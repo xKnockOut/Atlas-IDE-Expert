@@ -42,7 +42,8 @@ uses
   Atlas.Common.Documents.Providers.DocumentStore,
   Atlas.Common.Index.SymbolIndex,
   Lsp.Adapters.Commands,
-  Editing.TestUnits.Protocol;
+  Editing.Contract.TestUnits,
+  Editing.Internals.TestUnits.Protocol;
 
 { TShellTestUnitsTests }
 
@@ -81,13 +82,13 @@ end;
 procedure TShellTestUnitsTests.NoContextWithoutWorkspace;
 var
   mTestUnits: TShellTestUnits;
-  mContext: TTestUnitContext;
+  mProgram: TEditingTestProgram;
 begin
   mTestUnits := TShellTestUnits.Create(NewServices);
   try
-    Assert.IsFalse(mTestUnits.ContextFor('file:///tmp/A.pas', mContext));
+    Assert.IsFalse(mTestUnits.TestUnits.TestProgram('file:///tmp/A.pas', mProgram));
     Assert.AreEqual(TDocumentUris.ToPath('file:///tmp/A.pas'), FPicked);
-    Assert.AreEqual('', mContext.Root);
+    Assert.AreEqual('', mProgram.FileName);
   finally
     mTestUnits.Free;
   end;
@@ -135,7 +136,7 @@ begin
       mCapability.Free;
     end;
     Assert.IsTrue(Pos('"' + TTestUnitsProtocol.cCommand + '"', mText) > 0);
-    Assert.AreEqual(0, Integer(Length(mTestUnits.Actions('file:///tmp/A.pas', 0))));
+    Assert.AreEqual(0, Integer(Length(mTestUnits.TestUnits.Actions('file:///tmp/A.pas', 0))));
   finally
     mCommands.Free;
     mTestUnits.Free;

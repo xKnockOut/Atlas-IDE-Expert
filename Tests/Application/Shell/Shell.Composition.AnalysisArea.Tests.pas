@@ -70,7 +70,7 @@ uses
   Atlas.Common.Logging.Providers.Logger,
   Atlas.Common.Semantics.Impact,
   Atlas.Common.Semantics.Navigation.Settings,
-  Editing.TestUnits.Protocol,
+  Editing.Contract.TestUnits,
   Atlas.Common.Testing.AffectedTests,
   Atlas.Tests.TempFolder,
   Core.Workspace,
@@ -99,9 +99,9 @@ begin
   Result := '';
 end;
 
-function NoTestUnit(const AUri: string; out AContext: TTestUnitContext): Boolean;
+function NoTestUnit(const AUri: string; out AProgram: TEditingTestProgram): Boolean;
 begin
-  AContext := Default(TTestUnitContext);
+  AProgram := Default(TEditingTestProgram);
   Result := False;
 end;
 
@@ -170,7 +170,7 @@ begin
   mServices.Logger := mCoreServices.Logger;
   mServices.Dispatcher := FDispatcher;
   mServices.Documents := FDocuments;
-  mServices.TestUnitContext := NoTestUnit;
+  mServices.TestProgramOf := NoTestUnit;
   mServices.RequestTimeout := FixedTimeout;
   FArea := TShellAnalysisArea.Create(FCore, mServices);
   FFolder := TPath.Combine(TPath.GetTempPath, 'atlas-area-' + TGUID.NewGuid.ToString);

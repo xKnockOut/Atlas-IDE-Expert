@@ -12,8 +12,7 @@ uses
   Atlas.Common.JsonRpc.Dispatcher,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
-  Editing.Bookmarks,
-  Editing.WithQualify.Protocol,
+  Editing.Contract.Bookmarks,
   Lsp.Adapters.Hover,
   Lsp.Adapters.WorkspaceSymbols,
   Lsp.Contract.Editor,
@@ -56,13 +55,13 @@ type
     FHover: TLspHover;
     FWorkspaceSymbols: IJsonRpcFeature;
     /// <summary>Lesezeichen "// @bookmark Name" für die Symbolsuche (#306).</summary>
-    FBookmarks: TBookmarkStore;
+    FBookmarks: IEditingBookmarks;
     FDocumentHighlights: INamespaceFeature;
     FLinkedEditing: INamespaceFeature;
     FInlineValues: INamespaceFeature;
     FCompilerSwitches: IJsonRpcFeature;
     FDebugUnavailable: IJsonRpcFeature;
-    FWithQualify: TWithQualifyProtocol;
+    FWithQualify: IJsonRpcFeature;
     FReferences: INamespaceFeature;
     FRename: TRenames;
     /// <summary>Quelltext über den Dienst; als eigene Methode an alle Leser mit ihren eigenen Typen.</summary>
@@ -81,8 +80,6 @@ type
     destructor Destroy; override;
     /// <summary>Anfragen der Navigation am Dispatcher.</summary>
     procedure Attach(ADispatcher: TJsonRpcDispatcher);
-    /// <summary>Lesezeichen aller Projektdateien; geöffnete Dateien nach Version, sonst nach Änderungszeit.</summary>
-    function CollectBookmarks: TArray<TBookmarkHit>;
     /// <summary>Die Lesezeichen als benannte Stellen für die Symbolsuche (#306).</summary>
     function CollectPlaces: TArray<TWorkspacePlace>;
     /// <summary>Namensräume des Projekts an alle Navigationen, die Namen auflösen.</summary>
@@ -96,9 +93,10 @@ type
 implementation
 
 uses
+  Editing.Adapters.WithQualify,
+  Editing.Composition,
   System.SysUtils,
   System.IOUtils,
-  Atlas.Common.Documents.Uris,
   Lsp.Adapters.InlineValues,
   Lsp.Adapters.LinkedEditing,
   Lsp.Adapters.References,
@@ -119,9 +117,7 @@ end;
 
 destructor TShellNavigation.Destroy;
 begin
-  FreeAndNil(FWithQualify);
   FreeAndNil(FHover);
-  FreeAndNil(FBookmarks);
   FreeAndNil(FRename);
   inherited Destroy;
 end;
@@ -156,7 +152,7 @@ begin
   FHover.RationaleFor := FServices.RationaleOptionsFor;
   FHover.UseDirectives(FServices.SettingsFor, FServices.DirectivesFor);
   mSymbols := TLspWorkspaceSymbols.Create(FServices.Index);
-  FBookmarks := TBookmarkStore.Create;
+  FBookmarks := TEditingComposition.Bookmarks(FServices.Documents, ReadText);
   mSymbols.PlacesFor := CollectPlaces;
   mSymbols.LibraryNames := FServices.LibraryNames;
   FWorkspaceSymbols := mSymbols;
@@ -202,41 +198,12 @@ begin
   FRename.Attach(ADispatcher);
 end;
 
-function TShellNavigation.CollectBookmarks: TArray<TBookmarkHit>;
-var
-  mFiles: TArray<string>;
-  mFileName: string;
-  mDocument: ITextDocument;
-  mStamp: Int64;
-begin
-  mFiles := ProjectFiles;
-  for mFileName in mFiles do
-  begin
-    // Geöffnete Dateien nach Version (negativ), sonst nach Änderungszeit der Datei.
-    if FServices.Documents.TryGet(TDocumentUris.FromPath(mFileName), mDocument) then
-    begin
-      mStamp := -1 - mDocument.Version;
-    end
-    else if FileExists(mFileName) then
-    begin
-      mStamp := Trunc(TFile.GetLastWriteTimeUtc(mFileName) * MSecsPerDay);
-    end
-    else
-    begin
-      mStamp := 0;
-    end;
-    FBookmarks.Update(mFileName, mStamp, ReadText);
-  end;
-  FBookmarks.Retain(mFiles);
-  Result := FBookmarks.All;
-end;
-
 function TShellNavigation.CollectPlaces: TArray<TWorkspacePlace>;
 var
   mHits: TArray<TBookmarkHit>;
   mIndex: Integer;
 begin
-  mHits := CollectBookmarks;
+  mHits := FBookmarks.Collect(ProjectFiles());
   Result := nil;
   SetLength(Result, Length(mHits));
   for mIndex := 0 to High(mHits) do

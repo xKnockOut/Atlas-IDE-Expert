@@ -13,7 +13,7 @@ uses
 
 type
   /// <summary>Meldungen des letzten Compilerlaufs zu einer Datei.</summary>
-  TLspCompilerMessagesFunc = reference to function(const AFileName: string): TArray<TCompilerMessage>;
+  TLspCompilerMessagesFunc = TCompilerMessagesFunc;
   /// <summary>Bereitet die Suche nach AUnitName für die Datei AFileName vor; False ohne Projekt.</summary>
   TLspMissingUnitSetupFunc = reference to function(const AFileName, AUnitName: string;
     out ASetup: TMissingUnitSetup): Boolean;
