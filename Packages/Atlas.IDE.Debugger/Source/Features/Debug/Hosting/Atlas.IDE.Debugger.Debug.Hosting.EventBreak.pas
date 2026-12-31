@@ -30,7 +30,6 @@ interface
 
 uses
   System.SysUtils,
-  System.Classes,
   System.Types,
   Vcl.Menus,
   Atlas.IDE.Debugger.Debug.Hosting.Pace,

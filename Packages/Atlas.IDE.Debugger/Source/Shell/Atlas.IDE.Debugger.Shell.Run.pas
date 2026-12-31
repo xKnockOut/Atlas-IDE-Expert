@@ -1,10 +1,10 @@
 ﻿/// <summary>Modul Debugger, Teil der Komposition: Werkzeuge rund um den Lauf des Programms.</summary>
 /// <remarks>
 /// Das Ereignisprotokoll (#580), die Logpunkte (#583, mit Taste Umschalt+F5 und Schicht in der Rinne), das Fenster
-/// „Kein Quelltext“ (#869), „Neu starten“ (#872, Strg+Umschalt+F2), „Erneut anhängen“ (#2171, Menü Start, Taste
-/// debug.reattach.key), Leck- und Absturzberichte aus der Zwischenablage (#74), die Startverbünde (#867, F9 und
-/// Strg+F2 mit aktivem Verbund), „Debug-Zustand festhalten“ (#582), das Schließen vom Debugger geöffneter Dateien
-/// (#842), die angedockte Konsolenausgabe (#581) und den Profiler (#2057, aus Atlas.IDE.Debugger.Shell.Profiler).
+/// „Kein Quelltext“ (#869), Leck- und Absturzberichte aus der Zwischenablage (#74), „Debug-Zustand festhalten“ (#582),
+/// das Schließen vom Debugger geöffneter Dateien (#842), die angedockte Konsolenausgabe (#581), Neustart, erneutes
+/// Anhängen und Startverbünde (aus Atlas.IDE.Debugger.Shell.Launch) und den Profiler (#2057, aus
+/// Atlas.IDE.Debugger.Shell.Profiler).
 /// Liefert Teile der Feature-Tabelle, Befehle, Menüeinträge, Tasten und das Weiterreichen von Einstellungen und Thema;
 /// Atlas.IDE.Debugger.Shell.Composition stellt sie über den Scope des Moduls bereit, die Schicht der Rinne stellt
 /// ProvideRun bereit.</remarks>
@@ -43,7 +43,6 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Base.Core.Modules.FeatureParts,
   Atlas.Plugin.Lsp.Session,
-  Atlas.Plugin.Status.Registry,
   Atlas.IDE.Base.Core.Host,
   Atlas.ToolsApi.Editor.GutterMarks,
   Atlas.IDE.Debugger.Debug.Hosting.EventLog,
@@ -53,9 +52,6 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.Settings,
   Atlas.IDE.Debugger.Debug.Hosting.LogpointGutter,
   Atlas.IDE.Debugger.Debug.Hosting.NoSource,
-  Atlas.IDE.Debugger.Debug.Hosting.Restart,
-  Atlas.IDE.Debugger.Debug.Hosting.Reattach,
-  Atlas.IDE.Debugger.Debug.Hosting.LaunchGroups,
   Atlas.IDE.Debugger.Debug.Hosting.Note,
   Atlas.IDE.Debugger.Debug.Hosting.NoteTexts,
   Atlas.IDE.Debugger.Debug.Hosting.OpenedFiles,
@@ -66,16 +62,12 @@ uses
   Atlas.IDE.Debugger.Shell.RuntimeReport,
   Atlas.IDE.Debugger.Debug.Hosting.CommandsTexts,
   Atlas.IDE.Debugger.Shell.Entries,
+  Atlas.IDE.Debugger.Shell.Launch,
   Atlas.IDE.Debugger.Adapters.Module;
 
 const
   cLogpointCommand = 'Atlas.Logpoint';
-  cRestartCommand = 'Atlas.DebugRestart';
-  cReattachCommand = 'Atlas.Reattach';
   cRuntimeReportCommand = 'Atlas.RuntimeReportPaste';
-  cLaunchGroupsCommand = 'Atlas.LaunchGroups';
-  cLaunchRunCommand = 'Atlas.LaunchGroupRun';
-  cLaunchStopCommand = 'Atlas.LaunchGroupStop';
   cNoteCommand = 'Atlas.DebugNote';
   cKeepOpenedFileCommand = 'Atlas.DebugKeepOpenedFile';
   cConsoleOutputCommand = 'Atlas.ConsoleOutput';
@@ -144,48 +136,6 @@ begin
     begin
       TAtlasIdeHost.Message(AText);
     end);
-end;
-
-function RestartVisible: Boolean;
-begin
-  Result := TAtlasDebuggerSettings.Current.DebugRestart;
-end;
-
-procedure StartRestart;
-begin
-  TAtlasIdeDebugRestart.Start(
-    procedure(AText: string)
-    begin
-      TAtlasIdeHost.Message(AText);
-    end);
-end;
-
-function ReattachVisible: Boolean;
-begin
-  Result := TAtlasDebuggerSettings.Shared.DebugReattach;
-end;
-
-procedure StartReattach;
-begin
-  TAtlasIdeDebugReattach.Start(
-    procedure(AText: string)
-    begin
-      TAtlasIdeHost.Message(AText);
-    end, TAtlasStatusRegistry.Default);
-end;
-
-function LaunchGroupsVisible: Boolean;
-begin
-  Result := TAtlasDebuggerSettings.Current.DebugLaunchGroups;
-end;
-
-procedure StartLaunchGroups;
-begin
-  TAtlasIdeLaunchGroups.Start(
-    procedure(AText: string)
-    begin
-      TAtlasIdeHost.Message(AText);
-    end, TAtlasStatusRegistry.Default);
 end;
 
 function NoteVisible: Boolean;
@@ -264,52 +214,6 @@ begin
     end);
 end;
 
-/// <summary>Neu starten, erneut anhängen und Startverbünde.</summary>
-function LaunchParts: TArray<IAtlasFeaturePart>;
-begin
-  Result := [
-    // Neu starten (#872): Befehl und Taste; der Zuhörer merkt Haltepunkte und Ende der Sitzung.
-    TAtlasFeaturePart.When('DebugRestart',
-      function(ALevel: TAtlasSafeLevel): Boolean
-      begin
-        Result := NotMinimal(ALevel) and RestartVisible;
-      end,
-      function: Boolean
-      begin
-        Result := TAtlasIdeDebugRestart.Started;
-      end, StartRestart, TAtlasIdeDebugRestart.Release),
-    // Erneut anhängen (#2171): Zuhörer merkt angehängte Programme, Einträge im Menü Start, Warten im Hintergrund.
-    TAtlasFeaturePart.When('DebugReattach',
-      function(ALevel: TAtlasSafeLevel): Boolean
-      begin
-        Result := NotMinimal(ALevel) and ReattachVisible;
-      end,
-      function: Boolean
-      begin
-        Result := TAtlasIdeDebugReattach.Started;
-      end, StartReattach, TAtlasIdeDebugReattach.Release),
-    // Startverbünde (#867): mehrere Projekte nacheinander starten, Statusfeld und Leiste des Laufs.
-    TAtlasFeaturePart.When('DebugLaunchGroups',
-      function(ALevel: TAtlasSafeLevel): Boolean
-      begin
-        Result := NotMinimal(ALevel) and LaunchGroupsVisible;
-      end,
-      function: Boolean
-      begin
-        Result := TAtlasIdeLaunchGroups.Started;
-      end, StartLaunchGroups, TAtlasIdeLaunchGroups.Release),
-    // Konsolenausgabe andocken (#581): Prüfung vor dem Start, Fenster, Eintrag im Menü Start.
-    TAtlasFeaturePart.When('DebugCaptureConsole',
-      function(ALevel: TAtlasSafeLevel): Boolean
-      begin
-        Result := NotMinimal(ALevel) and ConsoleVisible;
-      end,
-      function: Boolean
-      begin
-        Result := TAtlasIdeConsoleCapture.Started;
-      end, StartConsoleCapture, TAtlasIdeConsoleCapture.Release)];
-end;
-
 function RunParts(const AScope: TFunc<IAtlasModuleScope>): TArray<IAtlasFeaturePart>;
 begin
   Result := [
@@ -354,6 +258,16 @@ begin
         Result := TAtlasIdeDebugNoSource.Started;
       end, StartNoSource, TAtlasIdeDebugNoSource.Release)];
   Result := Result + LaunchParts + [
+    // Konsolenausgabe andocken (#581): Prüfung vor dem Start, Fenster, Eintrag im Menü Start.
+    TAtlasFeaturePart.When('DebugCaptureConsole',
+      function(ALevel: TAtlasSafeLevel): Boolean
+      begin
+        Result := NotMinimal(ALevel) and ConsoleVisible;
+      end,
+      function: Boolean
+      begin
+        Result := TAtlasIdeConsoleCapture.Started;
+      end, StartConsoleCapture, TAtlasIdeConsoleCapture.Release),
     // Debug-Zustand festhalten (#582): Befehl; die Werte des Halts sammelt er selbst.
     TAtlasFeaturePart.When('DebugNote',
       function(ALevel: TAtlasSafeLevel): Boolean
@@ -398,32 +312,16 @@ begin
       TAtlasIdeLogpoints.DeleteAll, LogpointsVisible),
     TAtlasDebugModule.Command('Atlas.DebugLogpointValues',
       TAtlasLogpointsStrings.Text(TAtlasLogpointsTextId.ValuesCommand),
-      TAtlasIdeLogpointValues.ShowWindow, LogpointValuesVisible),
-    TAtlasDebugModule.Command(cRestartCommand,
-      TAtlasDebugCommandsStrings.Text(TAtlasDebugCommandsTextId.RestartCommand),
-      TAtlasIdeDebugRestart.Execute, RestartVisible),
-    TAtlasDebugModule.Command(cReattachCommand,
-      TAtlasDebugCommandsStrings.Text(TAtlasDebugCommandsTextId.ReattachCommandPlain),
-      TAtlasIdeDebugReattach.Execute, ReattachVisible),
-    TAtlasDebugModule.Command('Atlas.ReattachWhenStarted',
-      TAtlasDebugCommandsStrings.Text(TAtlasDebugCommandsTextId.ReattachWaitCommand),
-      TAtlasIdeDebugReattach.WaitForStart, ReattachVisible),
+      TAtlasIdeLogpointValues.ShowWindow, LogpointValuesVisible)];
+  Result := Result + RestartCommands + [
     // Befehle auf Abruf ohne eigene Oberfläche: keine Einstellung.
     TAtlasDebugModule.Command(cRuntimeReportCommand,
       TAtlasDebugCommandsStrings.Text(TAtlasDebugCommandsTextId.RuntimeReportPasteCommand),
       PasteRuntimeReport(AScope), nil),
     TAtlasDebugModule.Command('Atlas.RuntimeReportClear',
       TAtlasDebugCommandsStrings.Text(TAtlasDebugCommandsTextId.RuntimeReportClearCommand),
-      ClearRuntimeReport(AScope), nil),
-    TAtlasDebugModule.Command(cLaunchGroupsCommand,
-      TAtlasDebugCommandsStrings.Text(TAtlasDebugCommandsTextId.LaunchCommandWindow),
-      TAtlasIdeLaunchGroups.ShowWindow, LaunchGroupsVisible),
-    TAtlasDebugModule.Command(cLaunchRunCommand,
-      TAtlasDebugCommandsStrings.Text(TAtlasDebugCommandsTextId.LaunchCommandRun),
-      TAtlasIdeLaunchGroups.RunActive, LaunchGroupsVisible),
-    TAtlasDebugModule.Command(cLaunchStopCommand,
-      TAtlasDebugCommandsStrings.Text(TAtlasDebugCommandsTextId.LaunchCommandStop),
-      TAtlasIdeLaunchGroups.StopAll, LaunchGroupsVisible),
+      ClearRuntimeReport(AScope), nil)];
+  Result := Result + LaunchGroupCommands + [
     TAtlasDebugModule.Command(cNoteCommand,
       TAtlasNoteStrings.Text(TAtlasNoteTextId.NoteCommand), TAtlasIdeDebugNote.Execute,
       NoteVisible),
@@ -454,81 +352,11 @@ begin
   end;
 end;
 
-/// <summary>Strg+Umschalt+F2 startet neu, solange debug.restart an ist; sonst geht die Taste an die IDE.</summary>
-function TryRestart: Boolean;
-begin
-  Result := RestartVisible and TAtlasIdeDebugRestart.Started;
-  if Result then
-  begin
-    TAtlasGuard.Run(TAtlasFeature.Debugger, TAtlasIdeDebugRestart.Execute);
-  end;
-end;
-
-/// <summary>Taste von „Erneut anhängen“ (#2171); 0, solange debug.reattach aus ist.</summary>
-function ReattachKey: TShortCut;
-begin
-  Result := 0;
-  if ReattachVisible then
-  begin
-    Result := TShortCut(TAtlasDebuggerSettings.Shared.DebugReattachKey);
-  end;
-end;
-
-/// <summary>Taste von „Erneut anhängen“; ohne laufenden Teil geht sie an die IDE.</summary>
-function TryReattach: Boolean;
-begin
-  Result := ReattachVisible and TAtlasIdeDebugReattach.Started;
-  if Result then
-  begin
-    TAtlasGuard.Run(TAtlasFeature.Debugger, TAtlasIdeDebugReattach.Execute);
-  end;
-end;
-
-/// <summary>Taste eines Startverbunds (#867); 0, solange debug.launchGroups aus ist.</summary>
-function LaunchKey(AKey: Word; AShift: TShiftState): TShortCut;
-begin
-  Result := 0;
-  if LaunchGroupsVisible then
-  begin
-    Result := ShortCut(AKey, AShift);
-  end;
-end;
-
-/// <summary>F9 startet den aktiven Verbund, solange keine Sitzung läuft; sonst geht die Taste an die IDE.</summary>
-function TryLaunchRun: Boolean;
-begin
-  Result := TAtlasIdeLaunchGroups.TryRun;
-end;
-
-/// <summary>Strg+F2 beendet alle Programme des Verbunds; ohne laufenden Verbund geht die Taste an die IDE.</summary>
-function TryLaunchStop: Boolean;
-begin
-  Result := TAtlasIdeLaunchGroups.TryStop;
-end;
-
-function RunKey(const AId, ACaption: string; AKey: TShortCut; const AAttempt: TFunc<Boolean>): TAtlasModuleKey;
-begin
-  Result := Default(TAtlasModuleKey);
-  Result.Id := AId;
-  Result.Caption := ACaption;
-  Result.Key := AKey;
-  Result.Attempt := AAttempt;
-end;
-
 function RunKeys: TArray<TAtlasModuleKey>;
 begin
-  Result := [RunKey(cLogpointCommand, TAtlasDebugCommandsStrings.Text(TAtlasDebugCommandsTextId.LogpointCommand),
-    ShortCut(VK_F5, [ssShift]), TryLogpoint),
-    RunKey(cRestartCommand, TAtlasDebugCommandsStrings.Text(TAtlasDebugCommandsTextId.RestartCommand),
-    ShortCut(VK_F2, [ssCtrl, ssShift]), TryRestart),
-    RunKey(cReattachCommand, TAtlasDebugCommandsStrings.Text(TAtlasDebugCommandsTextId.ReattachCommandPlain),
-      ReattachKey,
-    TryReattach),
-    RunKey(cLaunchRunCommand, TAtlasDebugCommandsStrings.Text(TAtlasDebugCommandsTextId.LaunchCommandRun),
-      LaunchKey(VK_F9, []),
-    TryLaunchRun),
-    RunKey(cLaunchStopCommand, TAtlasDebugCommandsStrings.Text(TAtlasDebugCommandsTextId.LaunchCommandStop),
-    LaunchKey(VK_F2, [ssCtrl]), TryLaunchStop)];
+  Result := [ModuleKey(cLogpointCommand, TAtlasDebugCommandsStrings.Text(TAtlasDebugCommandsTextId.LogpointCommand),
+    ShortCut(VK_F5, [ssShift]), TryLogpoint)];
+  Result := Result + LaunchKeys;
 end;
 
 procedure ProvideRun(const AScope: IAtlasModuleScope);
@@ -554,8 +382,7 @@ begin
   TAtlasIdeDebugEventLog.ThemeChanged;
   TAtlasIdeLogpointValues.ThemeChanged;
   TAtlasIdeDebugNoSource.ThemeChanged;
-  TAtlasIdeDebugRestart.ThemeChanged;
-  TAtlasIdeLaunchGroups.ThemeChanged;
+  LaunchThemeChanged;
   TAtlasIdeOpenedFiles.ThemeChanged;
   TAtlasIdeConsoleCapture.ThemeChanged;
   ProfilerThemeChanged;

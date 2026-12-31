@@ -197,7 +197,7 @@ begin
       // Ohne Debugger weiterlaufen lassen statt das Programm angehalten stehen zu lassen.
       TAtlasDebugHostSlot.Get.Log(Format('Console capture: AttachProcess(%d) failed: %s', [FPid, E.ClassName]));
       Say(TAtlasConsoleStrings.Fmt(TAtlasConsoleTextId.AttachFailed, [FName, FPid]));
-      FProcess.Resume;
+      FProcess.ResumeMain;
       FPhase := TPhase.Running;
     end;
   end;
@@ -247,14 +247,14 @@ begin
   case TAtlasDebugConsoleSlot.Get.AttachNext(mFacts) of
     TAtlasConsoleAttachStep.Resume:
       begin
-        FProcess.Resume;
+        FProcess.ResumeMain;
         FPhase := TPhase.Running;
         TAtlasDebugHostSlot.Get.Log(Format('Console capture: debugger ready for %d after %d ms, resumed',
           [FPid, mWaited]));
       end;
     TAtlasConsoleAttachStep.ResumeLate:
       begin
-        FProcess.Resume;
+        FProcess.ResumeMain;
         FPhase := TPhase.Running;
         TAtlasDebugHostSlot.Get.Log(Format('Console capture: debugger not ready for %d after %d ms, resumed anyway',
           [FPid, mWaited]));

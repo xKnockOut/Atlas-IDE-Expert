@@ -431,10 +431,12 @@ begin
     SetEnabled(mChosen, True);
     FMessage.Say(TAtlasBreakpointsStrings.Fmt(TAtlasBreakpointsTextId.BreakpointRulesRemoved, [PlaceText(mFileName,
       mLine)]));
-    Exit;
+  end
+  else
+  begin
+    FMessage.Say(TAtlasBreakpointsStrings.Fmt(TAtlasBreakpointsTextId.BreakpointRulesSaved, [PlaceText(mFileName,
+      mLine)]));
   end;
-  FMessage.Say(TAtlasBreakpointsStrings.Fmt(TAtlasBreakpointsTextId.BreakpointRulesSaved, [PlaceText(mFileName,
-    mLine)]));
 end;
 
 class procedure TAtlasIdeBreakpointRules.Moved(const AFileName: string; AFromLine, AToLine: Integer);

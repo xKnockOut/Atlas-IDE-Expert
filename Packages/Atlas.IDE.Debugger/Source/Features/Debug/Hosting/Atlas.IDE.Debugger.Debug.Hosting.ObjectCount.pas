@@ -12,7 +12,6 @@ unit Atlas.IDE.Debugger.Debug.Hosting.ObjectCount;
 interface
 
 uses
-  Atlas.IDE.Debugger.Debug.Contract,
   Atlas.IDE.Debugger.Debug.Contract.ObjectCount,
   Atlas.IDE.Debugger.Debug.Hosting.ObjectCountPanel;
 
@@ -46,6 +45,7 @@ type
 implementation
 
 uses
+  Atlas.IDE.Debugger.Debug.Contract,
   Atlas.IDE.Debugger.Debug.Hosting.Settings,
   Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic,
   System.SysUtils,

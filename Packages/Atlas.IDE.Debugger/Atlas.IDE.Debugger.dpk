@@ -474,6 +474,7 @@ contains
   Atlas.IDE.Debugger.Shell.Activity in 'Source\Shell\Atlas.IDE.Debugger.Shell.Activity.pas',
   Atlas.IDE.Debugger.Shell.Contracts in 'Source\Shell\Atlas.IDE.Debugger.Shell.Contracts.pas',
   Atlas.IDE.Debugger.Shell.Entries in 'Source\Shell\Atlas.IDE.Debugger.Shell.Entries.pas',
+  Atlas.IDE.Debugger.Shell.Launch in 'Source\Shell\Atlas.IDE.Debugger.Shell.Launch.pas',
   Atlas.IDE.Debugger.Shell.Breakpoints in 'Source\Shell\Atlas.IDE.Debugger.Shell.Breakpoints.pas',
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointsFrame in 'Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.BreakpointsFrame.pas' {AtlasDebugBreakpointsFrame: TFrame},
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointsWindow in 'Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.BreakpointsWindow.pas',

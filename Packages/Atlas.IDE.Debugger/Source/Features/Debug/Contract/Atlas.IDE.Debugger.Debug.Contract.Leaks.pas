@@ -82,9 +82,6 @@ type
     Group: TLeakGroup;
   end;
 
-    const APlaces: TArray<TAtlasLeakPlace>; const AGroups: TArray<TLeakGroup>; AHideKnown: Boolean):
-    TArray<TAtlasLeakRow>;
-
   /// <summary>Logik des Fensters „Atlas-Lecks“ für das Hosting.</summary>
   IAtlasDebugLeaksLogic = interface
     ['{D793B986-2EAF-4410-B09B-A720E84B2478}']

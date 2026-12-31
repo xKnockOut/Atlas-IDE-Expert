@@ -108,7 +108,7 @@ type
     WorkingDir: string;
     /// <summary>Zusätzliche Variablen, geschrieben wie in den Startoptionen des Projekts.</summary>
     Environment: string;
-    /// <summary>Erster Thread angehalten, bis Resume (zum Anhängen des Debuggers).</summary>
+    /// <summary>Erster Thread angehalten, bis ResumeMain (zum Anhängen des Debuggers).</summary>
     Suspended: Boolean;
   end;
 
@@ -119,7 +119,7 @@ type
     /// <summary>Starten; False mit dem Windows-Fehler in AError.</summary>
     function Start(const AStart: TAtlasConsoleStart; out AError: Cardinal): Boolean;
     /// <summary>Angehaltenen ersten Thread fortsetzen (nur nach Start mit Suspended, einmal).</summary>
-    function Resume: Boolean;
+    function ResumeMain: Boolean;
     /// <summary>Bisher gelesene Stücke in Reihenfolge; danach ist die Ablage leer.</summary>
     function TakeChunks: TArray<TAtlasConsoleChunk>;
     /// <summary>Prozess beendet und alles gelesen; AExitCode wie GetExitCodeProcess.</summary>

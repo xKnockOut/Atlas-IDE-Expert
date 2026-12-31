@@ -35,7 +35,6 @@ uses
   System.SysUtils,
   Atlas.IDE.Debugger.Debug.Hosting.Settings,
   Atlas.IDE.Debugger.Shell.SettingsParts,
-  System.JSON,
   Atlas.Text.Product.Version,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.Plugin.Diagnostics.Guard,

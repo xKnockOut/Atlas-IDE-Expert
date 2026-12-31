@@ -22,7 +22,7 @@ type
     /// <summary>Zusätzliche Variablen der Startoptionen stehen in der Umgebung.</summary>
     [Test]
     procedure PassesEnvironment;
-    /// <summary>Mit Suspended läuft das Programm erst nach Resume.</summary>
+    /// <summary>Mit Suspended läuft das Programm erst nach ResumeMain.</summary>
     [Test]
     procedure SuspendedStartWaitsForResume;
     /// <summary>Terminate beendet das Programm.</summary>
@@ -169,8 +169,8 @@ begin
   Assert.IsTrue(mProcess.Alive);
   Assert.IsFalse(mProcess.Ended(mCode));
   Assert.AreEqual(Integer(0), Integer(Length(mProcess.TakeChunks)));
-  Assert.IsTrue(mProcess.Resume);
-  Assert.IsFalse(mProcess.Resume, 'nur einmal');
+  Assert.IsTrue(mProcess.ResumeMain);
+  Assert.IsFalse(mProcess.ResumeMain, 'nur einmal');
   Assert.AreEqual('Hallo', Trim(WaitForEnd(mProcess).Output));
 end;
 

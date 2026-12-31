@@ -5,7 +5,7 @@
 ///   seine eigene Farbe bekommt) und startet über TAtlasProcessLauncher, der nur
 ///   diese drei Handles vererbt. CREATE_NO_WINDOW: kein leeres Konsolenfenster;
 ///   Writeln und Readln eines Delphi-Programms gehen über die Standard-Handles.
-///   Mit ASuspended (Start mit Debugger) steht der erste Thread, bis Resume
+///   Mit ASuspended (Start mit Debugger) steht der erste Thread, bis ResumeMain
 ///   ihn freigibt; dazwischen hängt sich der Debugger der IDE an.
 /// - Ein Lesethread holt im Takt von cSliceMs alles Verfügbare aus stdout und
 ///   stderr (PeekNamedPipe, blockiert nie) und legt es als Stücke ab. Endet der
@@ -73,7 +73,7 @@ type
     /// <inheritdoc/>
     function Start(const AStart: TAtlasConsoleStart; out AError: Cardinal): Boolean;
     /// <inheritdoc/>
-    function Resume: Boolean;
+    function ResumeMain: Boolean;
     /// <inheritdoc/>
     function TakeChunks: TArray<TAtlasConsoleChunk>;
     /// <inheritdoc/>
@@ -219,7 +219,7 @@ begin
   FReader := TReader.Create(Self);
 end;
 
-function TAtlasConsoleProcess.Resume: Boolean;
+function TAtlasConsoleProcess.ResumeMain: Boolean;
 begin
   Result := (FThread <> 0) and (ResumeThread(FThread) <> cResumeFailed);
   CloseOpen(FThread);

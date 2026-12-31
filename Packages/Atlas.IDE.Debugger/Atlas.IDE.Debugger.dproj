@@ -312,6 +312,7 @@
         <DCCReference Include="Source\Shell\Atlas.IDE.Debugger.Shell.Activity.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Debugger.Shell.Contracts.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Debugger.Shell.Entries.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Debugger.Shell.Launch.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Debugger.Shell.Breakpoints.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Debugger.Shell.Session.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Debugger.Shell.CallStack.pas"/>
