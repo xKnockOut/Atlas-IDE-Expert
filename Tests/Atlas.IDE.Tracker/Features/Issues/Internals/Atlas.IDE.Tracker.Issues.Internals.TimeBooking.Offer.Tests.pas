@@ -157,13 +157,12 @@ uses
   Atlas.Plugin.Settings.Values,
   Atlas.IDE.Base.Foundation.VersionControl,
   Atlas.IDE.Tracker.Issues.Contract.Rights,
-  Atlas.IDE.Tracker.Issues.Internals.Files,
   Atlas.IDE.Tracker.Issues.Providers.LocalFiles,
-  Atlas.IDE.Tracker.Issues.Internals.Views,
   Atlas.Tests.FixedSettings,
   Atlas.Tests.TempFolder,
   Atlas.Tests.Wait,
-  Atlas.IDE.Tracker.Issues.Contract.Environment;
+  Atlas.IDE.Tracker.Issues.Contract.Environment,
+  Atlas.IDE.Tracker.Issues.Environment.TestSupport;
 
 const
   /// <summary>Erfasste Zeit: 85 Minuten.</summary>
@@ -329,7 +328,7 @@ begin
   mSettings := Values('');
   PutSetting(mSettings, 'IssuesTimeTracking', True);
   TAtlasSettings.Use(TTestSettings.Fixed(mSettings));
-  TAtlasTrackerFiles.Install(TAtlasTrackerLocalFiles.Create, nil);
+  TTrackerTestEnvironment.Install(TAtlasTrackerLocalFiles.Create, nil);
   FFolder := TPath.Combine(TPath.GetTempPath, 'atlas-timeoffer-' + TGUID.NewGuid.ToString);
   ForceDirectories(FFolder);
   FClock := TAtlasTimeClock.Create(
@@ -337,7 +336,7 @@ begin
     begin
       Result := Now;
     end, 10);
-  FStore := TAtlasTimeStore.Create(TPath.Combine(FFolder, 'time.json'), FClock, nil);
+  FStore := TAtlasTimeStore.Create(TPath.Combine(FFolder, 'time.json'), FClock, nil, TTrackerTestEnvironment.Files);
   FStore.SetTotal(TimeIssue, cSeconds, Date);
   FDialog := TScriptedTimeDialog.Create;
   FDialogRef := FDialog;
@@ -355,14 +354,14 @@ begin
   FBooking.Stop;
   FBooking := nil;
   FBookingRef := nil;
-  TAtlasTrackerViews.Use(Default(TAtlasTrackerWindows));
+  TTrackerTestEnvironment.Use(Default(TAtlasTrackerWindows));
   FDialog.Clear;
   FDialog := nil;
   FDialogRef := nil;
   FPrompts := nil;
   FreeAndNil(FStore);
   FreeAndNil(FClock);
-  TAtlasTrackerFiles.Uninstall;
+  TTrackerTestEnvironment.Uninstall;
   TTestTempFolder.Remove(FFolder);
   FFolder := '';
   Close;
@@ -370,30 +369,33 @@ end;
 
 procedure TAtlasTimeBookingOfferTests.Restart;
 var
-  mRights: IAtlasTrackerRights;
+  mHooks: TAtlasTimeBookingHooks;
 begin
   if FBooking <> nil then
   begin
     FBooking.Stop;
   end;
-  mRights := nil;
+  mHooks := Default(TAtlasTimeBookingHooks);
   if FDenied then
   begin
-    mRights := TDeniedRights.Create([TAtlasTrackerRight.LogTime]);
+    mHooks.Rights := TDeniedRights.Create([TAtlasTrackerRight.LogTime]);
   end;
-  FBooking := TAtlasIdeTimeBooking.Create(FSync,
+  mHooks.Provider :=
     function(const AName: string): IAtlasTrackerProvider
     begin
       Result := FProvider;
-    end, mRights,
+    end;
+  mHooks.Report :=
     procedure(AText: string)
     begin
       FSaid := FSaid + AText + '|';
-    end, FStore,
+    end;
+  mHooks.Settled :=
     procedure
     begin
       Inc(FSettled);
-    end);
+    end;
+  FBooking := TAtlasIdeTimeBooking.Create(FSync, mHooks, FStore, TTrackerTestEnvironment.Current);
   FBookingRef := FBooking;
 end;
 
@@ -412,7 +414,7 @@ begin
         Result := TOneCommitService.Create;
       end;
   end;
-  TAtlasTrackerViews.Use(mWindows);
+  TTrackerTestEnvironment.Use(mWindows);
 end;
 
 function TAtlasTimeBookingOfferTests.OpenSeconds: Integer;

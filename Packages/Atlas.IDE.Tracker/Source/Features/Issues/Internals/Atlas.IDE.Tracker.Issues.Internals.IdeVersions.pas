@@ -28,7 +28,7 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.BoardPlan,
   Atlas.IDE.Tracker.Issues.Internals.VersionsQuery,
   Atlas.IDE.Tracker.Issues.Internals.VersionRelease,
-  Atlas.IDE.Tracker.Issues.Contract.Session;
+  Atlas.IDE.Tracker.Issues.Contract.Environment;
 
 type
   /// <summary>„Meine Issues“ auf AIssues beschränken, Beschriftung ACaption.</summary>
@@ -57,6 +57,10 @@ type
 
   /// <summary>Offene Issues einer Version aus dem Hintergrund.</summary>
   TAtlasTrackerVersionOpenJob = record
+  public const
+    /// <summary>Höchstens so viele offene Issues zeigt der Filter in „Meine Issues“.</summary>
+    cMaxOpen = 100;
+  public
     /// <summary>Anbieter des Trackers.</summary>
     Provider: IAtlasTrackerProvider;
     /// <summary>Transport; nach Execute frei.</summary>
@@ -79,15 +83,10 @@ type
 
   /// <summary>Quelle der Versionen für eine Ansicht.</summary>
   TAtlasIdeVersions = class(TInterfacedObject, IAtlasTrackerVersionsSource)
-  public const
-    /// <summary>Kennung der Kachel.</summary>
-    cTileId = TAtlasTrackerTileIds.cVersions;
-    /// <summary>Reihenfolge außerhalb des Atlas-Layouts: direkt nach dem Sprint.</summary>
-    cOrder = TAtlasTrackerTileIds.cVersionsOrder;
-    /// <summary>Höchstens so viele offene Issues zeigt der Filter in „Meine Issues“.</summary>
-    cMaxOpen = 100;
   private
     FHooks: TAtlasTrackerVersionHooks;
+    /// <summary>Fenster, Dateizugriff und Shell.</summary>
+    FEnvironment: IAtlasTrackerEnvironment;
     FStarted: Boolean;
     FWorker: TAtlasBackgroundJobs;
     FQuery: TAtlasIdeVersionQuery;
@@ -115,8 +114,6 @@ type
       out AVersion: TAtlasTrackerVersion): Boolean;
     /// <summary>Auftrag zur Version AId; ohne Token meldet er das und liefert False.</summary>
     function StepOf(const AId: string; out AStep: TAtlasTrackerVersionStep): Boolean;
-    /// <summary>Version AVersion fertig zum Zeichnen.</summary>
-    function RowOf(const ATarget: TAtlasTrackerTarget; const AVersion: TAtlasTrackerVersion): TAtlasTrackerVersionRow;
     /// <summary>Laufende Abfrage offener Issues abbrechen.</summary>
     procedure CancelOpen;
     /// <summary>Offene Issues zu AStep im Hintergrund holen.</summary>
@@ -125,8 +122,10 @@ type
     /// wird.</summary>
     procedure Opened(AGeneration: Integer; const AJob: TAtlasTrackerVersionOpenJob);
   public
-    /// <summary>ACacheFolder: Ordner des Zwischenspeichers ('' = keiner).</summary>
-    constructor Create(const AHooks: TAtlasTrackerVersionHooks; const ACacheFolder: string);
+    /// <summary>ACacheFolder: Ordner des Zwischenspeichers ('' = keiner). AEnvironment: Fenster, Dateizugriff und
+    /// Shell.</summary>
+    constructor Create(const AHooks: TAtlasTrackerVersionHooks; const ACacheFolder: string;
+      const AEnvironment: IAtlasTrackerEnvironment);
     /// <summary>Stop, falls noch nicht geschehen.</summary>
     destructor Destroy; override;
     /// <summary>Starten; gefragt wird erst nach Shown.</summary>
@@ -174,6 +173,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Tracker.Issues.Internals.Board,
+  Atlas.IDE.Tracker.Issues.Contract.Files,
   Atlas.IDE.Tracker.Issues.Contract.Host,
   Atlas.IDE.Tracker.Issues.Internals.Preview,
   Atlas.IDE.Tracker.Issues.Internals.Settings,
@@ -181,7 +181,6 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.VersionMover,
   Atlas.IDE.Tracker.Issues.Internals.VersionsLoad,
   Atlas.IDE.Tracker.Issues.Internals.VersionsPlan,
-  Atlas.IDE.Tracker.Issues.Internals.Views,
   Atlas.IDE.Tracker.Issues.Internals.CiCancels,
   Atlas.IDE.Tracker.Issues.Internals.VersionsAccess;
 
@@ -255,7 +254,7 @@ end;
 function FilterCaption(const AVersion: TAtlasTrackerVersion; ACount: Integer): string;
 begin
   // Unter der Grenze sind es alle, auch wenn die Version mehr zählt: GitHub zählt Pull Requests mit.
-  if ACount < TAtlasIdeVersions.cMaxOpen then
+  if ACount < TAtlasTrackerVersionOpenJob.cMaxOpen then
   begin
     Result := TAtlasMyIssuesMessages.Fmt(TAtlasMyIssuesMessageId.WelcomeIssuesFilterVersion, [AVersion.Name]);
   end
@@ -279,7 +278,8 @@ end;
 procedure TAtlasTrackerVersionOpenJob.Execute;
 begin
   try
-    Succeeded := Provider.Fetch(Target, Transport, TAtlasTrackerBoard.cTimeoutMs, TAtlasIdeVersions.cMaxOpen, Issues,
+    Succeeded := Provider.Fetch(Target, Transport, TAtlasTrackerBoard.cTimeoutMs, TAtlasTrackerVersionOpenJob.cMaxOpen,
+      Issues,
       Error);
   except
     // Kein Dialog, kein Fehler an die IDE: als Netzfehler werten; der Hauptthread schreibt die Klasse ins Protokoll.
@@ -295,14 +295,16 @@ end;
 
 { TAtlasIdeVersions }
 
-constructor TAtlasIdeVersions.Create(const AHooks: TAtlasTrackerVersionHooks; const ACacheFolder: string);
+constructor TAtlasIdeVersions.Create(const AHooks: TAtlasTrackerVersionHooks; const ACacheFolder: string;
+  const AEnvironment: IAtlasTrackerEnvironment);
 begin
   inherited Create;
+  FEnvironment := AEnvironment;
   FHooks := AHooks;
   FWorker := TAtlasBackgroundJobs.Create(HInstance, TAtlasFeature.Tracker);
-  FQuery := TAtlasIdeVersionQuery.Create(AHooks.Query, ACacheFolder, FWorker);
+  FQuery := TAtlasIdeVersionQuery.Create(AHooks.Query, ACacheFolder, FWorker, AEnvironment.Files);
   FQueryRef := FQuery;
-  FRelease := TAtlasTrackerVersionRelease.Create(ReleaseHooks);
+  FRelease := TAtlasTrackerVersionRelease.Create(ReleaseHooks, AEnvironment);
   FReleaseRef := FRelease;
 end;
 
@@ -490,8 +492,9 @@ begin
   TAtlasCalls.Call(FHooks.Updated);
 end;
 
-function TAtlasIdeVersions.RowOf(const ATarget: TAtlasTrackerTarget;
-  const AVersion: TAtlasTrackerVersion): TAtlasTrackerVersionRow;
+/// <summary>Version AVersion von ATarget fertig zum Zeichnen; Art und Sperren aus ASnapshot und ARelease.</summary>
+function RowOf(const ASnapshot: TAtlasTrackerVersionSnapshot; ARelease: TAtlasTrackerVersionRelease;
+  const ATarget: TAtlasTrackerTarget; const AVersion: TAtlasTrackerVersion): TAtlasTrackerVersionRow;
 const
   cReleaseIds: array[TAtlasTrackerVersionKind] of TAtlasVersionMessageId = (TAtlasVersionMessageId.ReleaseCaption,
     TAtlasVersionMessageId.CloseCaption);
@@ -501,14 +504,14 @@ begin
   Result.Name := AVersion.Name;
   Result.ReleaseDate := AVersion.ReleaseDate;
   Result.Counts := AVersion.Counts;
-  Result.ReleaseText := TAtlasVersionMessages.Fmt(cReleaseIds[FQuery.State.Snapshot.Kind], [AVersion.Name]);
-  Result.ReleaseLocked := FRelease.ReleaseLocked(ATarget);
+  Result.ReleaseText := TAtlasVersionMessages.Fmt(cReleaseIds[ASnapshot.Kind], [AVersion.Name]);
+  Result.ReleaseLocked := ARelease.ReleaseLocked(ATarget);
   Result.MoveText := MoveTextOf(AVersion.Counts.Open);
   if Result.MoveText <> '' then
   begin
-    Result.MoveLocked := FRelease.MoveLocked(ATarget, FQuery.State.Snapshot);
+    Result.MoveLocked := ARelease.MoveLocked(ATarget, ASnapshot);
   end;
-  if FRelease.Busy then
+  if ARelease.Busy then
   begin
     Result.ReleaseLocked := TAtlasVersionMessages.Text(TAtlasVersionMessageId.LockedBusy);
     Result.MoveLocked := Result.ReleaseLocked;
@@ -568,7 +571,7 @@ begin
     SetLength(Result.Rows, Length(mVersions));
     for mIndex := 0 to High(mVersions) do
     begin
-      Result.Rows[mIndex] := RowOf(mTarget, mVersions[mIndex]);
+      Result.Rows[mIndex] := RowOf(FQuery.State.Snapshot, FRelease, mTarget, mVersions[mIndex]);
     end;
     Result.More := FQuery.State.Snapshot.More;
   end;
@@ -617,7 +620,7 @@ begin
   Result := (AStep.Access <> nil) and (AStep.Call.Transport <> nil);
   if not Result then
   begin
-    TAtlasTrackerViews.Prompts.Warn(TAtlasVersionMessages.ReadError(TAtlasCiFetchError.Unauthorized));
+    FEnvironment.Views.Prompts.Warn(TAtlasVersionMessages.ReadError(TAtlasCiFetchError.Unauthorized));
   end;
 end;
 
@@ -646,7 +649,7 @@ begin
   end;
   if not Filterable(FHooks, mTarget) then
   begin
-    TAtlasIssuePreview.Browse(mVersion.Page);
+    TAtlasIssuePreview.Browse(FEnvironment.Shell, mVersion.Page);
     Exit;
   end;
   if StepOf(AId, mStep) then
@@ -721,11 +724,11 @@ begin
   end;
   if not AJob.Succeeded then
   begin
-    TAtlasTrackerViews.Prompts.Warn(TAtlasVersionMessages.ReadError(AJob.Error));
+    FEnvironment.Views.Prompts.Warn(TAtlasVersionMessages.ReadError(AJob.Error));
   end
   else if AJob.Issues = nil then
   begin
-    TAtlasTrackerViews.Prompts.Inform(TAtlasVersionMessages.Fmt(TAtlasVersionMessageId.MoveNoIssues,
+    FEnvironment.Views.Prompts.Inform(TAtlasVersionMessages.Fmt(TAtlasVersionMessageId.MoveNoIssues,
       [AJob.Version.Name]));
   end
   else if Filterable(FHooks, mAsked) then
@@ -735,23 +738,36 @@ begin
   else
   begin
     // „Meine Issues“ zeigt inzwischen ein anderes Projekt.
-    TAtlasIssuePreview.Browse(AJob.Version.Page);
+    TAtlasIssuePreview.Browse(FEnvironment.Shell, AJob.Version.Page);
   end;
 end;
 
-/// <summary>Klick auf ACommand für die Version AId; der Eintrag hält AOwner, solange das Menü steht.</summary>
-function CommandClick(AOwner: TAtlasIdeVersions; ACommand: TVersionCommand; const AId, APage: string): TProc;
+/// <summary>Öffnet APage über AShell im Browser.</summary>
+function PageOpener(const AShell: IAtlasTrackerShell; const APage: string): TProc;
+begin
+  Result :=
+    procedure
+    begin
+      TAtlasIssuePreview.Browse(AShell, APage);
+    end;
+end;
+
+/// <summary>Klick auf ACommand für die Version AId, „Im Browser öffnen“ über ABrowse (sonst nil); der Eintrag hält
+/// AOwner, solange das Menü steht.</summary>
+function CommandClick(AOwner: TAtlasIdeVersions; ACommand: TVersionCommand; const AId: string;
+  const ABrowse: TProc): TProc;
 var
   mKeep: IInterface;
   mOwner: TAtlasIdeVersions;
   mCommand: TVersionCommand;
-  mId, mPage: string;
+  mId: string;
+  mBrowse: TProc;
 begin
   mKeep := AOwner;
   mOwner := AOwner;
   mCommand := ACommand;
   mId := AId;
-  mPage := APage;
+  mBrowse := ABrowse;
   Result :=
     procedure
     begin
@@ -769,7 +785,7 @@ begin
         TVersionCommand.Cancel:
           mOwner.CancelMove;
         TVersionCommand.Browse:
-          TAtlasIssuePreview.Browse(mPage);
+          mBrowse();
       end;
     end;
 end;
@@ -799,27 +815,27 @@ begin
   begin
     Exit;
   end;
-  mRow := RowOf(mTarget, mVersion);
+  mRow := RowOf(FQuery.State.Snapshot, FRelease, mTarget, mVersion);
   mEntries := [CommandEntry(TAtlasVersionMessages.Text(TAtlasVersionMessageId.MenuOpen), '',
-    CommandClick(Self, TVersionCommand.Open, AId, '')), TAtlasTrackerMenuEntry.Line,
-    CommandEntry(mRow.ReleaseText, mRow.ReleaseLocked, CommandClick(Self, TVersionCommand.Release, AId, ''))];
+    CommandClick(Self, TVersionCommand.Open, AId, nil)), TAtlasTrackerMenuEntry.Line,
+    CommandEntry(mRow.ReleaseText, mRow.ReleaseLocked, CommandClick(Self, TVersionCommand.Release, AId, nil))];
   if mRow.MoveText <> '' then
   begin
     mEntries := mEntries + [CommandEntry(mRow.MoveText, mRow.MoveLocked,
-      CommandClick(Self, TVersionCommand.Move, AId, ''))];
+      CommandClick(Self, TVersionCommand.Move, AId, nil))];
   end;
   if FProgress <> '' then
   begin
     mEntries := mEntries + [CommandEntry(TAtlasVersionMessages.Text(TAtlasVersionMessageId.MenuCancelMove), '',
-      CommandClick(Self, TVersionCommand.Cancel, AId, ''))];
+      CommandClick(Self, TVersionCommand.Cancel, AId, nil))];
   end;
   if mVersion.Page <> '' then
   begin
     mEntries := mEntries + [TAtlasTrackerMenuEntry.Line,
       CommandEntry(TAtlasVersionMessages.Text(TAtlasVersionMessageId.MenuBrowse), '',
-      CommandClick(Self, TVersionCommand.Browse, AId, mVersion.Page))];
+      CommandClick(Self, TVersionCommand.Browse, AId, PageOpener(FEnvironment.Shell, mVersion.Page)))];
   end;
-  TAtlasTrackerViews.Host.PopupMenu(mEntries, APoint);
+  FEnvironment.Views.Host.PopupMenu(mEntries, APoint);
 end;
 
 procedure TAtlasIdeVersions.Release(const AId: string);
@@ -866,7 +882,7 @@ var
 begin
   if FStarted and FQuery.Current(mTarget) then
   begin
-    TAtlasIssuePreview.Browse(TAtlasTrackerVersionLoad.PageOf(mTarget));
+    TAtlasIssuePreview.Browse(FEnvironment.Shell, TAtlasTrackerVersionLoad.PageOf(mTarget));
   end;
 end;
 

@@ -348,7 +348,7 @@ begin
   // Nur Web-Adressen aus der eingetragenen Adresse, nie etwas aus der Antwort des Servers.
   if mUrl.StartsWith(cHttps, True) or mUrl.StartsWith(cHttp, True) then
   begin
-    FServices.Environment.OpenPage(mUrl);
+    FServices.Environment.Shell.Open(mUrl);
   end;
 end;
 

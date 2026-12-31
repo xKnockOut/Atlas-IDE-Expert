@@ -67,7 +67,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
   Atlas.IDE.Tracker.Issues.Contract.TimeWeek,
   Atlas.IDE.Tracker.Issues.Contract.Workflow,
-  Atlas.IDE.Tracker.Issues.Contract.Transitions;
+  Atlas.IDE.Tracker.Issues.Contract.Transitions,
+  Atlas.IDE.Tracker.Issues.Contract.Environment;
 
 type
   /// <summary>{time} für AKey (#1267); '' ohne Zeiterfassung.</summary>
@@ -159,6 +160,8 @@ type
     cVcsTimeoutMs = 10000;
   private
     FWorker: TAtlasBackgroundJobs;
+    /// <summary>Fenster, Dateizugriff und Shell.</summary>
+    FEnvironment: IAtlasTrackerEnvironment;
     FTransport: TAtlasTrackerTransportHook;
     FMessage: TAtlasMessageSink;
     FTime: TAtlasIdeTrackerTimeHooks;
@@ -200,11 +203,10 @@ type
     /// <summary>Nach „Beginnen“ die Regeln des Zustandsfeldes lesen und AChange schreiben; AWritten danach.</summary>
     procedure StartWithRules(const AProvider: IAtlasTrackerProvider; const ATarget: TAtlasTrackerTarget;
       const AKey: string; const AChange: TAtlasTrackerWrite; const AField: string; const AWritten: TProc);
-    /// <summary>Ergebnis von „Beginnen“ melden.</summary>
-    procedure ReportStart(const AKey: string; const AStarted: TAtlasTrackerStarted);
   public
-    /// <summary>AReport: Zeile in die Meldungsansicht.</summary>
-    constructor Create(const ATransport: TAtlasTrackerTransportHook; const AReport: TProc<string>);
+    /// <summary>AReport: Zeile in die Meldungsansicht. AEnvironment: Fenster, Dateizugriff und Shell.</summary>
+    constructor Create(const ATransport: TAtlasTrackerTransportHook; const AReport: TProc<string>;
+      const AEnvironment: IAtlasTrackerEnvironment);
     destructor Destroy; override;
     /// <summary>Keine Ergebnisse mehr; kurz auf laufende Zugriffe warten (beim Entladen).</summary>
     procedure Stop;
@@ -280,7 +282,6 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.CommentEditor,
   Atlas.IDE.Tracker.Issues.Internals.Texts,
   Atlas.IDE.Tracker.Issues.Internals.EndSteps,
-  Atlas.IDE.Tracker.Issues.Internals.Views,
   Atlas.IDE.Tracker.Issues.Internals.Workflow;
 
 const
@@ -410,9 +411,11 @@ end;
 
 { TAtlasIdeTrackerSync }
 
-constructor TAtlasIdeTrackerSync.Create(const ATransport: TAtlasTrackerTransportHook; const AReport: TProc<string>);
+constructor TAtlasIdeTrackerSync.Create(const ATransport: TAtlasTrackerTransportHook; const AReport: TProc<string>;
+  const AEnvironment: IAtlasTrackerEnvironment);
 begin
   inherited Create;
+  FEnvironment := AEnvironment;
   FTransport := ATransport;
   FMessage := TAtlasMessageSink.Create(AReport);
   FWorker := TAtlasBackgroundJobs.Create(HInstance, TAtlasFeature.Tracker);
@@ -438,7 +441,7 @@ begin
   FWriteRights.Follow(TAtlasTrackerRightAsk.ForIssue(ATarget, AInput.Key, AInput.Author), AOptions, AProvider,
     EndLocksShow(mSession));
   try
-    TAtlasTrackerViews.Workflow.EndIssue(EndRequest(AProvider, ATarget, AInput, AOptions, ACommits),
+    FEnvironment.Views.Workflow.EndIssue(EndRequest(AProvider, ATarget, AInput, AOptions, ACommits),
       SendHandler(AProvider, ATarget, AInput.Key, AInput.Folder),
       PrepareHandler(AProvider, ATarget, AInput.Key, AOptions.StateField, mSession), mOutcome);
   finally
@@ -587,7 +590,8 @@ begin
     FComments.AudienceOf(ATarget, AKey));
 end;
 
-procedure TAtlasIdeTrackerSync.ReportStart(const AKey: string; const AStarted: TAtlasTrackerStarted);
+/// <summary>Ergebnis von „Beginnen“ über AMessage melden.</summary>
+procedure ReportStart(const AMessage: TAtlasMessageSink; const AKey: string; const AStarted: TAtlasTrackerStarted);
 var
   mNote: TAtlasTrackerStartNote;
   mNames: TArray<string>;
@@ -596,18 +600,18 @@ begin
   mNote := TAtlasTrackerSyncPlan.StartNote(AStarted);
   if mNote.Failed then
   begin
-    FMessage.Say(TAtlasWorkflowMessages.Fmt(TAtlasWorkflowMessageId.TrackerStartFailed,
+    AMessage.Say(TAtlasWorkflowMessages.Fmt(TAtlasWorkflowMessageId.TrackerStartFailed,
       [AKey, TAtlasWorkflowMessages.WriteError(AKey, AStarted.Outcome)]));
     Exit;
   end;
   if mNote.Synced then
   begin
-    FMessage.Say(TAtlasWorkflowMessages.Fmt(TAtlasWorkflowMessageId.TrackerStartSynced,
+    AMessage.Say(TAtlasWorkflowMessages.Fmt(TAtlasWorkflowMessageId.TrackerStartSynced,
       [AKey, TAtlasWorkflowMessages.SummaryText(AStarted.Change, AStarted.NewState)]));
   end;
   case mNote.Block of
     TAtlasTrackerStartBlock.NoTransitions:
-      FMessage.Say(TAtlasWorkflowMessages.Fmt(TAtlasWorkflowMessageId.TrackerStartNoTransitionNone, [AKey,
+      AMessage.Say(TAtlasWorkflowMessages.Fmt(TAtlasWorkflowMessageId.TrackerStartNoTransitionNone, [AKey,
         mNote.Current]));
     TAtlasTrackerStartBlock.Transitions:
       begin
@@ -616,7 +620,7 @@ begin
         begin
           mNames[mIndex] := TAtlasWorkflowMessages.Fmt(TAtlasWorkflowMessageId.TrackerQuoted, [mNames[mIndex]]);
         end;
-        FMessage.Say(TAtlasWorkflowMessages.Fmt(TAtlasWorkflowMessageId.TrackerStartNoTransition,
+        AMessage.Say(TAtlasWorkflowMessages.Fmt(TAtlasWorkflowMessageId.TrackerStartNoTransition,
           [AKey, mNote.Current, string.Join(', ', mNames)]));
       end;
     TAtlasTrackerStartBlock.None:
@@ -720,7 +724,7 @@ begin
     procedure
     begin
       Logged(mProvider, 'Beginnen', mStarted.Outcome);
-      mOwner.ReportStart(mCall.Key, mStarted);
+      ReportStart(mOwner.FMessage, mCall.Key, mStarted);
       if mStarted.Outcome.Succeeded and Assigned(mWritten) then
       begin
         mWritten();
@@ -797,7 +801,9 @@ var
   mProgress: TAtlasTrackerEndProgress;
   mDone: TAtlasTrackerEndDone;
   mFolder: string;
+  mAccess: TAtlasTrackerVcs;
 begin
+  mAccess := TAtlasTrackerVcs.Create(FEnvironment.Views);
   mProvider := AScope.Provider;
   mFolder := AScope.Folder;
   mTransports := FTransport;
@@ -823,7 +829,7 @@ begin
           Exit;
         end;
         // Pull Request (#2136): Push und Anlegen mit demselben Transport.
-        mCall.Pull := TAtlasIdeEndPull.Runner(mProvider, mCall.Target, mCall.Transport, mFolder, mCall.Key);
+        mCall.Pull := TAtlasIdeEndPull.Runner(mAccess, mProvider, mCall.Target, mCall.Transport, mFolder, mCall.Key);
         TAtlasTrackerEndSteps.Run(mCall, mPlan, mProgress);
       except
         on E: Exception do
@@ -936,7 +942,9 @@ var
   mOptions: TAtlasTrackerSyncOptions;
   mEnded: TProc<TAtlasTrackerWrite>;
   mCommits: string;
+  mAccess: TAtlasTrackerVcs;
 begin
+  mAccess := TAtlasTrackerVcs.Create(FEnvironment.Views);
   if not Enabled(AProvider, ATarget) then
   begin
     Exit;
@@ -949,13 +957,13 @@ begin
   mEnded := AEnded;
   mCommits := '';
   // {commits} aus der Versionsverwaltung im Hintergrund, danach der Dialog im Hauptthread.
-  if not TAtlasTrackerVcs.Run(
+  if not mAccess.Run(
     procedure
     var
       mVcs: IAtlasVersionControl;
       mWork: IAtlasVcsLocalWork;
     begin
-      mVcs := TAtlasTrackerVcs.ForFolder(mInput.Folder, cVcsTimeoutMs);
+      mVcs := mAccess.ForFolder(mInput.Folder, cVcsTimeoutMs);
       if Supports(mVcs, IAtlasVcsLocalWork, mWork) then
       begin
         mCommits := TAtlasTrackerWorkflow.CommitsFor(mWork, mInput.Branch, mInput.Base, mInput.Key);

@@ -7,13 +7,26 @@
 interface
 
 uses
-  DUnitX.TestFramework;
+  DUnitX.TestFramework,
+  Atlas.IDE.Tracker.Issues.Internals.Files,
+  Atlas.IDE.Tracker.Issues.Contract.Files;
 
 type
   [TestFixture]
   [Category('Atlas.IDE.Tracker')]
   TAtlasTrackerFilesTests = class
+  strict private
+    /// <summary>Prüfling; gehört FFilesRef.</summary>
+    FFiles: TAtlasTrackerFiles;
+    /// <summary>Hält FFiles.</summary>
+    FFilesRef: IAtlasTrackerFiles;
+    /// <summary>Prüfling; gehört FShellRef.</summary>
+    FShell: TAtlasTrackerShell;
+    /// <summary>Hält FShell.</summary>
+    FShellRef: IAtlasTrackerShell;
   public
+    [Setup]
+    procedure Setup;
     [TearDown]
     procedure TearDown;
     /// <summary>Abnahme: Ohne Anmeldung liest, schreibt und öffnet nichts (Regel 3 nach dem Abmelden).</summary>
@@ -33,8 +46,6 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Tracker.Issues.Contract.Files,
-  Atlas.IDE.Tracker.Issues.Internals.Files,
   Atlas.IDE.Tracker.Issues.Providers.LocalFiles;
 
 type
@@ -71,9 +82,20 @@ end;
 
 { TAtlasTrackerFilesTests }
 
+procedure TAtlasTrackerFilesTests.Setup;
+begin
+  FFiles := TAtlasTrackerFiles.Create;
+  FFilesRef := FFiles;
+  FShell := TAtlasTrackerShell.Create;
+  FShellRef := FShell;
+end;
+
 procedure TAtlasTrackerFilesTests.TearDown;
 begin
-  TAtlasTrackerFiles.Uninstall;
+  FFiles := nil;
+  FFilesRef := nil;
+  FShell := nil;
+  FShellRef := nil;
 end;
 
 procedure TAtlasTrackerFilesTests.WithoutInstallNothingHappens;
@@ -83,8 +105,7 @@ var
   mData: TBytes;
   mCut: Boolean;
 begin
-  TAtlasTrackerFiles.Uninstall;
-  mFiles := TAtlasTrackerFiles.Files;
+  mFiles := FFiles;
   Assert.IsNotNull(mFiles);
   Assert.IsFalse(mFiles.FileExists(ParamStr(0)), 'die Testanwendung gibt es, aber ohne Anmeldung nicht');
   Assert.IsFalse(mFiles.ReadText(ParamStr(0), mText));
@@ -94,7 +115,7 @@ begin
   Assert.IsFalse(mFiles.WriteText('x.json', '{}'));
   Assert.IsNull(mFiles.Lock('x.lock', 0));
   Assert.AreEqual('', mFiles.TempFolder);
-  Assert.IsFalse(TAtlasTrackerFiles.Shell.Open('https://example.com'));
+  Assert.IsFalse(FShell.Open('https://example.com'));
 end;
 
 procedure TAtlasTrackerFilesTests.WithoutInstallEveryCallFails;
@@ -104,8 +125,7 @@ var
   mData: TBytes;
   mFolder: string;
 begin
-  TAtlasTrackerFiles.Uninstall;
-  mFiles := TAtlasTrackerFiles.Files;
+  mFiles := FFiles;
   mFolder := ExtractFileDir(ParamStr(0));
   Assert.IsFalse(mFiles.FolderExists(mFolder));
   mData := TBytes.Create(1);
@@ -121,7 +141,7 @@ begin
   Assert.AreEqual(Integer(0), Integer(Length(mFiles.Folders(mFolder))));
   Assert.AreEqual(Double(0), Double(mFiles.WriteTime(ParamStr(0))));
   Assert.AreEqual('', mFiles.Environment('PATH'));
-  mShell := TAtlasTrackerFiles.Shell;
+  mShell := FShell;
   Assert.IsNotNull(mShell);
   Assert.IsFalse(mShell.OpenFile(ParamStr(0)));
   Assert.IsFalse(mShell.Reveal(ParamStr(0)));
@@ -134,14 +154,16 @@ var
 begin
   mShell := TAtlasRecordingShell.Create;
   mRef := mShell;
-  TAtlasTrackerFiles.Install(TAtlasTrackerLocalFiles.Create, mRef);
-  Assert.IsTrue(TAtlasTrackerFiles.Files.FileExists(ParamStr(0)));
-  Assert.IsTrue(TAtlasTrackerFiles.Shell.Open('https://example.com'));
-  TAtlasTrackerFiles.Shell.Reveal('a.txt');
+  FFiles.Use(TAtlasTrackerLocalFiles.Create);
+  FShell.Use(mRef);
+  Assert.IsTrue(FFiles.FileExists(ParamStr(0)));
+  Assert.IsTrue(FShell.Open('https://example.com'));
+  FShell.Reveal('a.txt');
   Assert.AreEqual('open:https://example.com;reveal:a.txt;', mShell.Opened);
-  TAtlasTrackerFiles.Uninstall;
-  Assert.IsFalse(TAtlasTrackerFiles.Files.FileExists(ParamStr(0)));
-  Assert.IsFalse(TAtlasTrackerFiles.Shell.Open('https://example.com'));
+  FFiles.Use(nil);
+  FShell.Use(nil);
+  Assert.IsFalse(FFiles.FileExists(ParamStr(0)));
+  Assert.IsFalse(FShell.Open('https://example.com'));
   Assert.AreEqual('open:https://example.com;reveal:a.txt;', mShell.Opened, 'nach dem Abmelden nicht mehr erreicht');
 end;
 

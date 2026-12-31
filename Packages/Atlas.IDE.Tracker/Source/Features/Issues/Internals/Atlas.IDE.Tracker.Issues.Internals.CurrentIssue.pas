@@ -46,7 +46,6 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.VersionControl.GitDir.CurrentIssue,
   Atlas.IDE.Tracker.Issues.Internals.CurrentIssuePlan,
-  Atlas.IDE.Tracker.Issues.Internals.Files,
   Atlas.IDE.Tracker.Issues.Internals.Settings;
 
 const
@@ -71,11 +70,11 @@ begin
   end;
   // „Gilt für“ kann ein Ordner sein, sonst eine .dproj bzw. .groupproj.
   mFolder := AProject;
-  if not TAtlasTrackerFiles.Files.FolderExists(mFolder) then
+  if not FContext.Environment.Files.FolderExists(mFolder) then
   begin
     mFolder := ExtractFileDir(AProject);
   end;
-  Result := TAtlasCurrentIssuePlan.GitDirOf(mFolder);
+  Result := TAtlasCurrentIssuePlan.GitDirOf(FContext.Environment.Files, mFolder);
   if Result = '' then
   begin
     // Beim Beginnen ermittelt (Worktree), falls der Ordner selbst keinen nennt.
@@ -126,14 +125,16 @@ begin
       mSource.HasDetails := FServices.Preview.Parts.Lookups.Peek(mSource.Target, AActive.Key, mSource.Details);
     end;
   end;
-  LogFailure(TAtlasCurrentIssuePlan.Sync(mGitDir, mShare, AActive.Active, TAtlasCurrentIssuePlan.Build(mSource)));
+  LogFailure(TAtlasCurrentIssuePlan.Sync(FContext.Environment.Files, mGitDir, mShare, AActive.Active,
+    TAtlasCurrentIssuePlan.Build(mSource)));
 end;
 
 procedure TAtlasIdeCurrentIssue.Clear;
 begin
   if FGitDir <> '' then
   begin
-    LogFailure(TAtlasCurrentIssuePlan.Sync(FGitDir, False, False, TAtlasCurrentIssue.Empty));
+    LogFailure(TAtlasCurrentIssuePlan.Sync(FContext.Environment.Files, FGitDir, False, False,
+      TAtlasCurrentIssue.Empty));
   end;
   FProject := '';
   FGitDir := '';

@@ -52,7 +52,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
   Atlas.IDE.Tracker.Issues.Contract.SavedQueries,
   Atlas.IDE.Tracker.Issues.Providers.GitHub,
-  Atlas.IDE.Tracker.Issues.Providers.YouTrack;
+  Atlas.IDE.Tracker.Issues.Providers.YouTrack,
+  Atlas.IDE.Tracker.Issues.Environment.TestSupport;
 
 /// <summary>Im Tracker gespeicherte Suche „Sprint“.</summary>
 function SprintQuery: TAtlasSavedQuery;
@@ -65,7 +66,7 @@ end;
 procedure TAtlasQueryChoiceTests.Setup;
 begin
   FFolder := TPath.Combine(TPath.GetTempPath, 'AtlasQueryChoice-' + TGUID.NewGuid.ToString);
-  FChoice := TAtlasQueryChoice.Create(FFolder);
+  FChoice := TAtlasQueryChoice.Create(FFolder, TTrackerTestEnvironment.Files);
   FTarget := TAtlasTrackerTarget.Create('youtrack', 'https://firma.youtrack.cloud', 'ATL', '');
   FSettings := TAtlasTrackerIssuesSettings.Defaults;
   FSettings.IssuesQueries := '[{"name":"Fehler","query":"Type: Bug"}]';

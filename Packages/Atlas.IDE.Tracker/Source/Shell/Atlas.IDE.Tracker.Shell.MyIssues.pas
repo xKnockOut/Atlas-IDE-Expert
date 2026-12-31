@@ -57,7 +57,8 @@ uses
   Atlas.IDE.Tracker.Shell.IssueTests,
   Atlas.IDE.Tracker.Shell.IssueTile,
   Atlas.Plugin.Registration.Contract,
-  Atlas.IDE.Tracker.Issues.Providers.Session;
+  Atlas.IDE.Tracker.Issues.Providers.Session,
+  Atlas.IDE.Tracker.Shell.Environment;
 
 const
   // Zusatzfeld der Zeiterfassung im Statusfeld (#1267).
@@ -167,7 +168,8 @@ var
 begin
   GWelcome := TAtlasTrackerWelcomeLink.Create(TAtlasTrackerWelcomeLink.RegistryLookup);
   GWelcomeRef := GWelcome as IInterface;
-  GSession := TAtlasIssuesSession.Create(GWelcome, SessionHooks, IssuesMessage, NewIssueMessage);
+  GSession := TAtlasIssuesSession.Create(GWelcome, SessionHooks, IssuesMessage, NewIssueMessage,
+    TAtlasTrackerShellEnvironment.Current);
   TAtlasTrackerShellLink.UseSession(GSession);
   // Dazu „Issue anlegen …“ (#1268).
   GSession.Start;

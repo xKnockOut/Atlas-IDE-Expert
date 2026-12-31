@@ -40,7 +40,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Host,
   Atlas.IDE.Tracker.Issues.Contract.AudienceChoice,
   Atlas.IDE.Tracker.Issues.Contract.Session,
-  Atlas.IDE.Tracker.Issues.Contract.Transitions;
+  Atlas.IDE.Tracker.Issues.Contract.Transitions,
+  Atlas.IDE.Tracker.Issues.Contract.Environment;
 
 type
   TAtlasIdeIssueStateHooks = record
@@ -78,6 +79,8 @@ type
     cStopWaitMs = 1000;
   private
     FSync: TAtlasIdeTrackerSync;
+    /// <summary>Fenster, Dateizugriff und Shell.</summary>
+    FEnvironment: IAtlasTrackerEnvironment;
     FHooks: TAtlasIdeIssueStateHooks;
     FWorker: TAtlasBackgroundJobs;
     FIssue: TAtlasTimeIssue;
@@ -125,8 +128,10 @@ type
     procedure Applied(const AKey: string; const AChange: TAtlasTrackerWrite; const AAfter: string;
       const AResult: TAtlasTrackerWriteResult);
   public
-    /// <summary>Über die Nachführung ASync und die Haken AHooks.</summary>
-    constructor Create(ASync: TAtlasIdeTrackerSync; const AHooks: TAtlasIdeIssueStateHooks);
+    /// <summary>Über die Nachführung ASync und die Haken AHooks. AEnvironment: Fenster, Dateizugriff und
+    /// Shell.</summary>
+    constructor Create(ASync: TAtlasIdeTrackerSync; const AHooks: TAtlasIdeIssueStateHooks;
+      const AEnvironment: IAtlasTrackerEnvironment);
     destructor Destroy; override;
     /// <summary>Feld weg, kein Lesen und kein Menü mehr; danach wirkungslos (beim Entladen).</summary>
     procedure Stop;
@@ -153,15 +158,16 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.CommentEditor,
   Atlas.IDE.Tracker.Issues.Internals.Settings,
   Atlas.IDE.Tracker.Issues.Internals.Workflow,
-  Atlas.IDE.Tracker.Issues.Internals.Views,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
   Atlas.IDE.Tracker.Issues.Internals.Texts;
 
 { TAtlasIdeIssueState }
 
-constructor TAtlasIdeIssueState.Create(ASync: TAtlasIdeTrackerSync; const AHooks: TAtlasIdeIssueStateHooks);
+constructor TAtlasIdeIssueState.Create(ASync: TAtlasIdeTrackerSync; const AHooks: TAtlasIdeIssueStateHooks;
+  const AEnvironment: IAtlasTrackerEnvironment);
 begin
   inherited Create;
+  FEnvironment := AEnvironment;
   FSync := ASync;
   FHooks := AHooks;
   FWorker := TAtlasBackgroundJobs.Create(HInstance, TAtlasFeature.Tracker);
@@ -531,7 +537,7 @@ begin
   end;
   if Length(mEntries) > 0 then
   begin
-    TAtlasTrackerViews.Host.PopupMenu(mEntries, APoint);
+    FEnvironment.Views.Host.PopupMenu(mEntries, APoint);
   end;
 end;
 
@@ -602,7 +608,7 @@ begin
   begin
     mAudience := FHooks.Audience(mTarget, FIssue.Key);
   end;
-  if TAtlasTrackerViews.Workflow.AskState(FIssue.Key, TAtlasIssueStatus.Captions(FEntries), mAssist, mAudience,
+  if FEnvironment.Views.Workflow.AskState(FIssue.Key, TAtlasIssueStatus.Captions(FEntries), mAssist, mAudience,
     mEntry, mComment) and not FStopped then
   begin
     // Gesperrt, während der Dialog offen war: Run lehnt ab, der Kommentar bleibt als Entwurf.

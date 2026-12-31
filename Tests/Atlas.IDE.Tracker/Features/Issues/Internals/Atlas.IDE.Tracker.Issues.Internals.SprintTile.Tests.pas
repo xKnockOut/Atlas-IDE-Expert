@@ -118,7 +118,6 @@ implementation
 uses
   System.SysUtils,
   System.IOUtils,
-  Atlas.IDE.Tracker.Issues.Internals.Files,
   Atlas.IDE.Tracker.Issues.Providers.LocalFiles,
   Atlas.IDE.Tracker.Issues.Internals.SprintLoad,
   Atlas.Tests.Files,
@@ -126,7 +125,8 @@ uses
   Atlas.Tests.TrackerPages,
   Atlas.Tests.Wait,
   Atlas.Plugin.Settings.TestSupport,
-  Atlas.IDE.Tracker.Issues.Contract.Ci;
+  Atlas.IDE.Tracker.Issues.Contract.Ci,
+  Atlas.IDE.Tracker.Issues.Environment.TestSupport;
 
 const
   /// <summary>Der Sprint läuft seit so vielen Tagen und noch einmal so lange.</summary>
@@ -211,7 +211,7 @@ begin
   FSettings := TAtlasPluginSettings.Defaults;
   PutSetting(FSettings, 'WelcomePageSprint', True);
   TAtlasSettings.Use(TTestSettings.Fixed(FSettings));
-  TAtlasTrackerFiles.Install(TAtlasTrackerLocalFiles.Create, nil);
+  TTrackerTestEnvironment.Install(TAtlasTrackerLocalFiles.Create, nil);
   FFolder := TPath.Combine(TPath.GetTempPath, 'atlas-sprinttile-' + TGUID.NewGuid.ToString);
   FHasToken := True;
   FProject := 'ATL';
@@ -219,7 +219,7 @@ begin
   FProvider := FTracker;
   FTracker.Answer := TAtlasSprintReportAnswer.Ready;
   FTracker.Factor := 1;
-  FSprint := TAtlasIdeSprint.Create(Hooks, FFolder);
+  FSprint := TAtlasIdeSprint.Create(Hooks, FFolder, TTrackerTestEnvironment.Current);
   FSource := FSprint;
   FSprint.Start;
 end;
@@ -231,7 +231,7 @@ begin
   FSource := nil;
   FTracker := nil;
   FProvider := nil;
-  TAtlasTrackerFiles.Uninstall;
+  TTrackerTestEnvironment.Uninstall;
   TTestData.DeleteFolder(FFolder);
   FFolder := '';
   FProject := '';
@@ -346,7 +346,7 @@ begin
   Show;
   Assert.IsFalse(FSource.View.Sprint.FromReport);
   Assert.StartsWith('10 10 ', Curve);
-  mNext := TAtlasIdeSprint.Create(Hooks, FFolder);
+  mNext := TAtlasIdeSprint.Create(Hooks, FFolder, TTrackerTestEnvironment.Current);
   mSource := mNext;
   mNext.Start;
   Assert.IsTrue(mSource.View.Sprint.Present, 'Stand aus dem Zwischenspeicher');
@@ -366,7 +366,7 @@ begin
   Assert.AreEqual(2, FTracker.Reports);
   Assert.IsTrue(FSource.View.Sprint.FromReport);
   Assert.StartsWith('12 12 ', Curve);
-  Assert.IsTrue(TAtlasSprintLoad.CachedReport(FFolder, TargetOf(FProject), mReport));
+  Assert.IsTrue(TAtlasSprintLoad.CachedReport(TTrackerTestEnvironment.Files, FFolder, TargetOf(FProject), mReport));
   Assert.IsTrue(mReport.Fits('b1', 's1'));
   Assert.IsTrue(mReport.Outdated);
 end;

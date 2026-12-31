@@ -179,7 +179,7 @@ begin
   if ASucceeded then
   begin
     // Ausführbares nie starten: im Explorer zeigen.
-    TAtlasIssuePreview.OpenDownloaded(AFileName);
+    TAtlasIssuePreview.OpenDownloaded(AOwner.FContext.Environment.Shell, AFileName);
     Exit;
   end;
   mView := AOwner.FContext.View;
@@ -303,7 +303,7 @@ begin
   if AAttachment.External or not TAtlasIssuePreview.MayLoad(mUrl, mProvider.ApiServer(FContext.Current.Target)) or
     not FContext.CanTransport then
   begin
-    TAtlasIssuePreview.Browse(mUrl);
+    TAtlasIssuePreview.Browse(FContext.Environment.Shell, mUrl);
     Exit;
   end;
   if Supports(FContext.TransportOf(mProvider, FContext.Current.Target), IAtlasCiDownload, mDownload) then

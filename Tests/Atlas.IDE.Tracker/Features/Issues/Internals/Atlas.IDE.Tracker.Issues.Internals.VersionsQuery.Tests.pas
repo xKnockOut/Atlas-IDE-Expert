@@ -88,12 +88,12 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Versions,
-  Atlas.IDE.Tracker.Issues.Internals.Files,
   Atlas.IDE.Tracker.Issues.Internals.Files.TestSupport,
   Atlas.IDE.Tracker.Issues.Internals.SprintLoad,
   Atlas.IDE.Tracker.Issues.Internals.VersionsLoad,
   Atlas.IDE.Tracker.Issues.TestSupport,
-  Atlas.IDE.Tracker.Issues.Internals.VersionsAccess;
+  Atlas.IDE.Tracker.Issues.Internals.VersionsAccess,
+  Atlas.IDE.Tracker.Issues.Environment.TestSupport;
 
 const
   cWaitMs = 5000;
@@ -102,13 +102,13 @@ const
 
 procedure TAtlasIdeVersionQueryTests.Setup;
 begin
-  TAtlasTrackerFiles.Install(TAtlasTrackerTestFiles.Create, nil);
+  TTrackerTestEnvironment.Install(TAtlasTrackerTestFiles.Create, nil);
   FFolder := TPath.Combine(TPath.GetTempPath, 'atlas-versions-' + TGUID.NewGuid.ToString);
   FGate := TEvent.Create(nil, True, False, '');
   FStarted := TEvent.Create(nil, True, False, '');
   FBench := TVersionBench.Create;
   FWorker := TAtlasBackgroundJobs.Create(HInstance, TAtlasFeature.Tracker);
-  FQuery := TAtlasIdeVersionQuery.Create(FBench.Hooks, FFolder, FWorker);
+  FQuery := TAtlasIdeVersionQuery.Create(FBench.Hooks, FFolder, FWorker, TTrackerTestEnvironment.Files);
   FQueryRef := FQuery;
 end;
 
@@ -128,7 +128,7 @@ begin
     TDirectory.Delete(FFolder, True);
   end;
   FFolder := '';
-  TAtlasTrackerFiles.Uninstall;
+  TTrackerTestEnvironment.Uninstall;
 end;
 
 procedure TAtlasIdeVersionQueryTests.Settle(ALoads: Integer);
@@ -324,12 +324,12 @@ var
 begin
   mFile := TTrackerVersions.YouTrack([TTrackerVersions.Version('75-9', 'v9', 1, 1, 0)]);
   mFile.Fetched := IncMinute(TAtlasSprintLoad.NowUtc, -3);
-  TAtlasTrackerVersionLoad.Save(FFolder, FBench.Target, mFile);
+  TAtlasTrackerVersionLoad.Save(TTrackerTestEnvironment.Files, FFolder, FBench.Target, mFile);
   FQuery.Shown;
   Settle(0);
   Assert.AreEqual('v9,', Names);
   mFile.Fetched := IncMinute(TAtlasSprintLoad.NowUtc, -11);
-  TAtlasTrackerVersionLoad.Save(FFolder, FBench.Target, mFile);
+  TAtlasTrackerVersionLoad.Save(TTrackerTestEnvironment.Files, FFolder, FBench.Target, mFile);
   FBench.Switch('NEU');
   FQuery.Refresh;
   Settle(1);
@@ -350,7 +350,8 @@ begin
   Assert.AreEqual('NEU', FBench.Access.Request.Call.Target.Project);
   Assert.AreEqual('v2,v3,', Names);
   FBench.Switch('ATL');
-  Assert.IsFalse(TAtlasTrackerVersionLoad.Load(FFolder, FBench.Target, mOld), 'verworfene Antwort in der Datei');
+  Assert.IsFalse(TAtlasTrackerVersionLoad.Load(TTrackerTestEnvironment.Files, FFolder, FBench.Target, mOld),
+    'verworfene Antwort in der Datei');
 end;
 
 procedure TAtlasIdeVersionQueryTests.OtherQueryOfMyIssuesChangesNothing;
@@ -400,7 +401,7 @@ begin
   FQuery.Invalidate;
   mFile := TTrackerVersions.YouTrack([TTrackerVersions.Version('75-2', 'v3', 3, 4, 0)]);
   mFile.Fetched := IncSecond(TAtlasSprintLoad.NowUtc, 5);
-  TAtlasTrackerVersionLoad.Save(FFolder, FBench.Target, mFile);
+  TAtlasTrackerVersionLoad.Save(TTrackerTestEnvironment.Files, FFolder, FBench.Target, mFile);
   FQuery.Shown;
   Settle(1);
   Assert.AreEqual('v3,', Names);
@@ -418,10 +419,10 @@ begin
   FQuery.Shown;
   Settle(1);
   mOther := TAtlasTrackerTarget.Create(TAtlasTrackerTarget.cYouTrack, TVersionBench.cServer, 'NEU', '');
-  TAtlasTrackerVersionLoad.Save(FFolder, mOther, FQuery.State.Snapshot);
+  TAtlasTrackerVersionLoad.Save(TTrackerTestEnvironment.Files, FFolder, mOther, FQuery.State.Snapshot);
   FQuery.Remove(mOther, '75-1');
   Assert.AreEqual('v2,v3,', Names);
-  Assert.IsTrue(TAtlasTrackerVersionLoad.Load(FFolder, mOther, mFile));
+  Assert.IsTrue(TAtlasTrackerVersionLoad.Load(TTrackerTestEnvironment.Files, FFolder, mOther, mFile));
   Assert.AreEqual(1, Integer(Length(mFile.Versions)));
   mOther.Project := 'ATL';
   FQuery.Remove(mOther, '75-1');

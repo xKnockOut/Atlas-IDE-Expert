@@ -24,7 +24,8 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.Sprint,
   Atlas.IDE.Tracker.Issues.Contract.Board,
   Atlas.IDE.Tracker.Issues.Contract.SprintReport,
-  Atlas.IDE.Tracker.Issues.Contract.Sprint;
+  Atlas.IDE.Tracker.Issues.Contract.Sprint,
+  Atlas.IDE.Tracker.Issues.Contract.Files;
 
 type
   /// <summary>Ergebnis einer Abfrage im Hintergrund.</summary>
@@ -68,7 +69,8 @@ type
     Error: TAtlasCiFetchError;
     /// <summary>Neuer Tracker ATarget: Stand und Arbeitstage aus dem Zwischenspeicher in AFolder (ACacheName,
     /// AWorkDaysName), Vorsprints und Bericht nur von dort; fehlt einer, holt ihn die nächste Abfrage.</summary>
-    procedure Restore(const AFolder: string; const ATarget: TAtlasTrackerTarget; const ACacheName,
+    procedure Restore(const AFiles: IAtlasTrackerFiles; const AFolder: string; const ATarget: TAtlasTrackerTarget;
+      const ACacheName,
       AWorkDaysName: string);
     /// <summary>Antwort ohne Erfolg: letzter Stand bleibt mit Grund AError.</summary>
     procedure Fail(AError: TAtlasCiFetchError);
@@ -88,6 +90,8 @@ type
     /// <summary>Berichte des Anbieters; nil ohne.</summary>
     Reports: IAtlasTrackerSprintReports;
     Transport: IAtlasCiTransport;
+    /// <summary>Dateizugriff für den Zwischenspeicher.</summary>
+    Files: IAtlasTrackerFiles;
     Folder: string;
     /// <summary>Gewähltes Board ('' = das erste des Projekts).</summary>
     BoardId: string;
@@ -124,18 +128,22 @@ type
   public
     /// <summary>Zusammenfassung des abgeschlossenen Sprints ASprintId aus dem Zwischenspeicher; False ohne
     /// (lesbare) Datei.</summary>
-    class function CachedSummary(const AFolder: string; const ATarget: TAtlasTrackerTarget;
+    class function CachedSummary(const AFiles: IAtlasTrackerFiles; const AFolder: string;
+      const ATarget: TAtlasTrackerTarget;
       const ABoardId, ASprintId: string; out ASummary: TAtlasSprintSummary): Boolean; static;
     /// <summary>Zusammenfassung eines abgeschlossenen Sprints merken; Fehler beim Schreiben werden übergangen.
     /// </summary>
-    class procedure SaveSummary(const AFolder: string; const ATarget: TAtlasTrackerTarget; const ABoardId: string;
+    class procedure SaveSummary(const AFiles: IAtlasTrackerFiles; const AFolder: string;
+      const ATarget: TAtlasTrackerTarget; const ABoardId: string;
       const ASummary: TAtlasSprintSummary); static;
     /// <summary>Gemerkter Bericht des Trackers ATarget aus dem Zwischenspeicher; False ohne (lesbare) Datei.</summary>
-    class function CachedReport(const AFolder: string; const ATarget: TAtlasTrackerTarget;
+    class function CachedReport(const AFiles: IAtlasTrackerFiles; const AFolder: string;
+      const ATarget: TAtlasTrackerTarget;
       out AReport: TAtlasSprintReport): Boolean; static;
     /// <summary>Bericht als letzten von ATarget merken; ohne Werte gibt es keinen mehr. Fehler beim Schreiben und
     /// Löschen werden übergangen.</summary>
-    class procedure SaveReport(const AFolder: string; const ATarget: TAtlasTrackerTarget;
+    class procedure SaveReport(const AFiles: IAtlasTrackerFiles; const AFolder: string;
+      const ATarget: TAtlasTrackerTarget;
       const AReport: TAtlasSprintReport); static;
     /// <summary>Neu laden? Noch nie (ALoadedTick 0), nach ADueMinutes oder wenn dem Stand etwas fehlt (ALacks, siehe
     /// TAtlasSprintState.Lacks).</summary>
@@ -151,7 +159,6 @@ uses
   System.DateUtils,
   System.Math,
   Atlas.IDE.Tracker.Issues.Internals.Board,
-  Atlas.IDE.Tracker.Issues.Internals.Files,
   Atlas.IDE.Tracker.Issues.Internals.SprintReport;
 
 { TAtlasSprintResult }
@@ -265,7 +272,7 @@ begin
   begin
     // Abgeschlossene Sprints ändern sich nicht: einmal fragen, dann aus dem Zwischenspeicher.
     mLeft := TAtlasTrackerSprint.cTimeoutMs - Watch.ElapsedMilliseconds;
-    if TAtlasSprintLoad.CachedSummary(Folder, Target, Outcome.Snapshot.Board.Id, mSprint.Id, mSummary) then
+    if TAtlasSprintLoad.CachedSummary(Files, Folder, Target, Outcome.Snapshot.Board.Id, mSprint.Id, mSummary) then
     begin
       Outcome.Previous := Outcome.Previous + [mSummary];
     end
@@ -277,7 +284,7 @@ begin
       Integer(mLeft)), mOld, mOldError) then
     begin
       mSummary := TAtlasTrackerSprint.Summarize(mOld, Outcome.Calendar, TAtlasSprintLoad.NowUtc);
-      TAtlasSprintLoad.SaveSummary(Folder, Target, Outcome.Snapshot.Board.Id, mSummary);
+      TAtlasSprintLoad.SaveSummary(Files, Folder, Target, Outcome.Snapshot.Board.Id, mSummary);
       Outcome.Previous := Outcome.Previous + [mSummary];
     end;
   end;
@@ -285,7 +292,8 @@ end;
 
 { TAtlasSprintState }
 
-procedure TAtlasSprintState.Restore(const AFolder: string; const ATarget: TAtlasTrackerTarget; const ACacheName,
+procedure TAtlasSprintState.Restore(const AFiles: IAtlasTrackerFiles; const AFolder: string;
+  const ATarget: TAtlasTrackerTarget; const ACacheName,
   AWorkDaysName: string);
 var
   mSprint: TAtlasBoardSprint;
@@ -300,13 +308,13 @@ begin
   Report := Default(TAtlasSprintReport);
   WithReport := False;
   Calendar := TAtlasSprintCalendar.WorkWeek;
-  HasSnapshot := TAtlasTrackerBoard.Load(AFolder, ATarget, ACacheName, Snapshot);
+  HasSnapshot := TAtlasTrackerBoard.Load(AFiles, AFolder, ATarget, ACacheName, Snapshot);
   if not HasSnapshot then
   begin
     Snapshot := TAtlasBoardSnapshot.Empty;
   end;
   mFile := TAtlasTrackerBoard.CacheFile(AFolder, ATarget, AWorkDaysName);
-  if (mFile <> '') and TAtlasTrackerBoard.ReadText(mFile, mText) then
+  if (mFile <> '') and TAtlasTrackerBoard.ReadText(AFiles, mFile, mText) then
   begin
     Calendar := TAtlasSprintCalendar.FromText(mText);
   end;
@@ -317,12 +325,12 @@ begin
   for mSprint in TAtlasTrackerSprint.PreviousSprints(Snapshot.Sprints, Snapshot.Sprint,
     TAtlasTrackerSprint.cVelocitySprints) do
   begin
-    if TAtlasSprintLoad.CachedSummary(AFolder, ATarget, Snapshot.Board.Id, mSprint.Id, mSummary) then
+    if TAtlasSprintLoad.CachedSummary(AFiles, AFolder, ATarget, Snapshot.Board.Id, mSprint.Id, mSummary) then
     begin
       Previous := Previous + [mSummary];
     end;
   end;
-  if TAtlasSprintLoad.CachedReport(AFolder, ATarget, mReport) and
+  if TAtlasSprintLoad.CachedReport(AFiles, AFolder, ATarget, mReport) and
     mReport.Fits(Snapshot.Board.Id, Snapshot.Sprint.Id) then
   begin
     Report := mReport;
@@ -369,18 +377,20 @@ end;
 
 { TAtlasSprintLoad }
 
-class function TAtlasSprintLoad.CachedSummary(const AFolder: string; const ATarget: TAtlasTrackerTarget;
+class function TAtlasSprintLoad.CachedSummary(const AFiles: IAtlasTrackerFiles; const AFolder: string;
+  const ATarget: TAtlasTrackerTarget;
   const ABoardId, ASprintId: string; out ASummary: TAtlasSprintSummary): Boolean;
 var
   mFile, mText: string;
 begin
   ASummary := Default(TAtlasSprintSummary);
   mFile := TAtlasTrackerBoard.CacheFile(AFolder, ATarget, TAtlasTrackerSprint.SummaryName(ABoardId, ASprintId));
-  Result := (mFile <> '') and TAtlasTrackerBoard.ReadText(mFile, mText) and
+  Result := (mFile <> '') and TAtlasTrackerBoard.ReadText(AFiles, mFile, mText) and
     TAtlasTrackerSprint.SummaryFromJson(mText, ASummary);
 end;
 
-class procedure TAtlasSprintLoad.SaveSummary(const AFolder: string; const ATarget: TAtlasTrackerTarget;
+class procedure TAtlasSprintLoad.SaveSummary(const AFiles: IAtlasTrackerFiles; const AFolder: string;
+  const ATarget: TAtlasTrackerTarget;
   const ABoardId: string; const ASummary: TAtlasSprintSummary);
 var
   mFile: string;
@@ -388,22 +398,24 @@ begin
   mFile := TAtlasTrackerBoard.CacheFile(AFolder, ATarget, TAtlasTrackerSprint.SummaryName(ABoardId, ASummary.Id));
   if mFile <> '' then
   begin
-    TAtlasTrackerBoard.WriteText(mFile, TAtlasTrackerSprint.SummaryToJson(ASummary));
+    TAtlasTrackerBoard.WriteText(AFiles, mFile, TAtlasTrackerSprint.SummaryToJson(ASummary));
   end;
 end;
 
-class function TAtlasSprintLoad.CachedReport(const AFolder: string; const ATarget: TAtlasTrackerTarget;
+class function TAtlasSprintLoad.CachedReport(const AFiles: IAtlasTrackerFiles; const AFolder: string;
+  const ATarget: TAtlasTrackerTarget;
   out AReport: TAtlasSprintReport): Boolean;
 var
   mFile, mText: string;
 begin
   AReport := Default(TAtlasSprintReport);
   mFile := TAtlasTrackerBoard.CacheFile(AFolder, ATarget, cReportName);
-  Result := (mFile <> '') and TAtlasTrackerBoard.ReadText(mFile, mText) and
+  Result := (mFile <> '') and TAtlasTrackerBoard.ReadText(AFiles, mFile, mText) and
     TAtlasSprintReportCurve.FromJson(mText, AReport);
 end;
 
-class procedure TAtlasSprintLoad.SaveReport(const AFolder: string; const ATarget: TAtlasTrackerTarget;
+class procedure TAtlasSprintLoad.SaveReport(const AFiles: IAtlasTrackerFiles; const AFolder: string;
+  const ATarget: TAtlasTrackerTarget;
   const AReport: TAtlasSprintReport);
 var
   mFile: string;
@@ -415,11 +427,11 @@ begin
   end;
   if Length(AReport.Points) > 0 then
   begin
-    TAtlasTrackerBoard.WriteText(mFile, TAtlasSprintReportCurve.ToJson(AReport));
+    TAtlasTrackerBoard.WriteText(AFiles, mFile, TAtlasSprintReportCurve.ToJson(AReport));
   end
   else
   begin
-    TAtlasTrackerFiles.Files.DeleteFile(mFile);
+    AFiles.DeleteFile(mFile);
   end;
 end;
 

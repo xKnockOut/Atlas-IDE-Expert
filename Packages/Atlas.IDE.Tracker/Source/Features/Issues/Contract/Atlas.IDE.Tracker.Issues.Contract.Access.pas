@@ -12,6 +12,7 @@ uses
   System.SysUtils,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
+  Atlas.IDE.Tracker.Issues.Contract.Prompts,
   Atlas.IDE.Tracker.Issues.Contract;
 
 type
@@ -21,10 +22,14 @@ type
   /// <summary>CI-Anbieter zum Namen ("jenkins"), je Aufruf neu; nil, wenn es ihn nicht gibt.</summary>
   TAtlasCiProviderFactory = reference to function(const AName: string): IAtlasCiProvider;
 
-  /// <summary>Was beide Zugänge brauchen: Anmeldespeicher, Transporte und die Meldungsansicht.</summary>
+  /// <summary>Was beide Zugänge brauchen: Anmeldespeicher, Transporte, Rückfragen und die Meldungsansicht.
+  /// </summary>
   TAtlasAccessParts = record
     Credentials: IAtlasCiCredentialStore;
     Transports: IAtlasCiTransports;
+    /// <summary>Rückfrage nach Benutzer und Token; bei jedem Gebrauch neu gefragt, die Fenster kommen erst nach den
+    /// Zugängen.</summary>
+    Prompts: TFunc<IAtlasTrackerPrompts>;
     /// <summary>Zeile in die Meldungsansicht, sichtbar gemacht (folgt immer auf eine Aktion des Benutzers).</summary>
     Notice: TProc<string>;
     /// <summary>Ein Token des Issue-Trackers wurde gespeichert, im Hauptthread; nil = niemand fragt danach.</summary>

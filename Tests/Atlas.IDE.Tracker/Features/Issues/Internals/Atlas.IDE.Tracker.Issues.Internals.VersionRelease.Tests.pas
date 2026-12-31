@@ -284,8 +284,8 @@ implementation
 
 uses
   System.Classes,
-  Atlas.IDE.Tracker.Issues.Internals.Views,
-  Atlas.IDE.Tracker.Issues.Contract.Environment;
+  Atlas.IDE.Tracker.Issues.Contract.Environment,
+  Atlas.IDE.Tracker.Issues.Environment.TestSupport;
 
 { TFakeVersions }
 
@@ -477,11 +477,11 @@ begin
   mWindows := Default(TAtlasTrackerWindows);
   mWindows.Prompts := FPrompts;
   mWindows.Versions := FDialogs;
-  TAtlasTrackerViews.Use(mWindows);
+  TTrackerTestEnvironment.Use(mWindows);
   FHold := False;
   FForeign := False;
   UseMover;
-  FFlow := TAtlasTrackerVersionRelease.Create(LoggingHooks);
+  FFlow := TAtlasTrackerVersionRelease.Create(LoggingHooks, TTrackerTestEnvironment.Current);
   FFlowRef := FFlow;
   FStep := Default(TAtlasTrackerVersionStep);
   FStep.Access := FAccess;
@@ -500,7 +500,7 @@ begin
   end;
   FFlow := nil;
   FFlowRef := nil;
-  TAtlasTrackerViews.Use(Default(TAtlasTrackerWindows));
+  TTrackerTestEnvironment.Use(Default(TAtlasTrackerWindows));
   FPrompts := nil;
   FDialogs := nil;
   FFake := nil;
@@ -670,7 +670,7 @@ end;
 
 procedure TAtlasTrackerVersionReleaseTests.SilentDialogsSendNothing;
 begin
-  TAtlasTrackerViews.Use(Default(TAtlasTrackerWindows));
+  TTrackerTestEnvironment.Use(Default(TAtlasTrackerWindows));
   // Die Fassungen für den Test sind mit den Ansichten freigegeben.
   FPrompts := nil;
   FDialogs := nil;

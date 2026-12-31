@@ -93,9 +93,9 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.NoticeText,
   Atlas.IDE.Tracker.Issues.Providers.GitHub,
   Atlas.IDE.Tracker.Issues.Internals.TextLinks,
-  Atlas.IDE.Tracker.Issues.Internals.Views,
   Atlas.IDE.Tracker.Issues.Contract.Environment,
-  Atlas.IDE.Tracker.Issues.Contract;
+  Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Environment.TestSupport;
 
 const
   cApi = 'https://api.github.com/repos/';
@@ -167,7 +167,7 @@ begin
     function(const AProvider: IAtlasTrackerProvider; const ATarget: TAtlasTrackerTarget): IAtlasCiTransport
     begin
       Result := FSignedIn;
-    end, '');
+    end, '', TTrackerTestEnvironment.Current);
   FContext.Start;
   FLookups := TAtlasIdeIssueLookups.Create(FContext);
   FLinks := TAtlasIdeIssueTextLinks.Create(FLookups,
@@ -175,7 +175,7 @@ begin
     begin
       Inc(FTargetReads);
       Result := TArray<TAtlasTrackerTarget>.Create(Repository(cOther));
-    end);
+    end, TTrackerTestEnvironment.Views);
   FLinks.Select(TAtlasIssueHistoryEntry.Create(GitHubTarget, '#812'));
 end;
 
@@ -189,7 +189,7 @@ begin
   FView := nil;
   FSignedIn := nil;
   FTransport := nil;
-  TAtlasTrackerViews.Use(Default(TAtlasTrackerWindows));
+  TTrackerTestEnvironment.Use(Default(TAtlasTrackerWindows));
   TAtlasSettings.Use(FSettings);
   FSettings := Default(TAtlasSettingsSource);
 end;

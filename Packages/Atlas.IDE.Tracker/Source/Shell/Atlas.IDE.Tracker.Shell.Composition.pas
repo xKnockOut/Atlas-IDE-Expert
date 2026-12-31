@@ -79,7 +79,7 @@ begin
   TAtlasIdeHost.ShowMessages;
 end;
 
-/// <summary>Anmeldespeicher von Windows und HTTP-Transporte für beide Zugänge.</summary>
+/// <summary>Anmeldespeicher von Windows, HTTP-Transporte und Rückfragen für beide Zugänge.</summary>
 function AccessParts: TAtlasAccessParts;
 var
   mStore: IAtlasCredentialStore;
@@ -88,6 +88,7 @@ begin
   mStore := TAtlasWindowsCredentials.Create;
   Result.Credentials := TAtlasCiCredentialStore.Create(mStore);
   Result.Transports := TAtlasCiHttpTransports.Create;
+  Result.Prompts := TAtlasTrackerShellEnvironment.Prompts();
   Result.Notice := AccessNotice;
 end;
 

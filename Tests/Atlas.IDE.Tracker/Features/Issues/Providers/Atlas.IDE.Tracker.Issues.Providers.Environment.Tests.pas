@@ -14,7 +14,7 @@ type
   TAtlasTrackerEnvironmentTests = class
   private
     /// <summary>Prüfling.</summary>
-    FEnvironment: IAtlasTrackerEnvironment;
+    FEnvironment: IAtlasTrackerSetup;
   public
     /// <summary>Umgebung ohne Anmeldung.</summary>
     [Setup]
@@ -22,9 +22,12 @@ type
     /// <summary>Alles lösen.</summary>
     [TearDown]
     procedure TearDown;
-    /// <summary>Platte und Shell gelten für jedes Exemplar und nur bis Uninstall (Regel 3).</summary>
+    /// <summary>Wer Platte und Shell hält, erreicht sie nach Install und nur bis Uninstall (Regel 3).</summary>
     [Test]
-    procedure InstalledUntilUninstall;
+    procedure HeldAccessEndsWithUninstall;
+    /// <summary>Es gibt keinen gemeinsamen Zustand: Eine zweite Umgebung bleibt leer.</summary>
+    [Test]
+    procedure EnvironmentsAreIndependent;
     /// <summary>Die Dienste bekommen die gesetzten Fenster; der Vorgabewert löst sie.</summary>
     [Test]
     procedure ServicesSeeTheWindows;
@@ -34,7 +37,6 @@ implementation
 
 uses
   Atlas.IDE.Tracker.Issues.Contract.Files,
-  Atlas.IDE.Tracker.Issues.Internals.Views,
   Atlas.IDE.Tracker.Issues.Providers.Environment,
   Atlas.IDE.Tracker.Issues.Providers.LocalFiles;
 
@@ -81,7 +83,6 @@ end;
 procedure TAtlasTrackerEnvironmentTests.Setup;
 begin
   FEnvironment := TAtlasTrackerEnvironment.Create;
-  FEnvironment.Uninstall;
 end;
 
 procedure TAtlasTrackerEnvironmentTests.TearDown;
@@ -91,31 +92,46 @@ begin
   FEnvironment := nil;
 end;
 
-procedure TAtlasTrackerEnvironmentTests.InstalledUntilUninstall;
+procedure TAtlasTrackerEnvironmentTests.HeldAccessEndsWithUninstall;
 var
   mShell: TPageShell;
   mShellRef: IAtlasTrackerShell;
   mFiles: IAtlasTrackerFiles;
-  mOther: IAtlasTrackerEnvironment;
+  mHeldFiles: IAtlasTrackerFiles;
+  mHeldShell: IAtlasTrackerShell;
 begin
-  mOther := TAtlasTrackerEnvironment.Create;
-  Assert.IsFalse(mOther.OpenPage(cPage), 'vor dem Anmelden');
+  mHeldFiles := FEnvironment.Files;
+  mHeldShell := FEnvironment.Shell;
+  Assert.IsFalse(mHeldShell.Open(cPage), 'vor dem Anmelden');
   mShell := TPageShell.Create;
   mShellRef := mShell;
   mFiles := TAtlasTrackerLocalFiles.Create;
   FEnvironment.Install(mFiles, mShellRef);
-  Assert.IsTrue(mOther.Files.FileExists(ParamStr(0)));
-  Assert.IsTrue(mOther.OpenPage(cPage));
+  Assert.IsTrue(mHeldFiles.FileExists(ParamStr(0)));
+  Assert.IsTrue(mHeldShell.Open(cPage));
   Assert.AreEqual(cPage, mShell.Page);
   FEnvironment.Uninstall;
-  Assert.IsFalse(mOther.Files.FileExists(ParamStr(0)), 'nach dem Abmelden');
-  Assert.IsFalse(mOther.OpenPage(cPage), 'nach dem Abmelden');
+  Assert.IsFalse(mHeldFiles.FileExists(ParamStr(0)), 'nach dem Abmelden');
+  Assert.IsFalse(mHeldShell.Open(cPage), 'nach dem Abmelden');
+end;
+
+procedure TAtlasTrackerEnvironmentTests.EnvironmentsAreIndependent;
+var
+  mOther: IAtlasTrackerSetup;
+  mFiles: IAtlasTrackerFiles;
+begin
+  mOther := TAtlasTrackerEnvironment.Create;
+  mFiles := TAtlasTrackerLocalFiles.Create;
+  FEnvironment.Install(mFiles, nil);
+  Assert.IsFalse(mOther.Files.FileExists(ParamStr(0)));
 end;
 
 procedure TAtlasTrackerEnvironmentTests.ServicesSeeTheWindows;
 var
   mWindows: TAtlasTrackerWindows;
+  mViews: IAtlasTrackerViews;
 begin
+  mViews := FEnvironment.Views;
   mWindows := Default(TAtlasTrackerWindows);
   mWindows.Services.UnsavedFiles :=
     function: TArray<string>
@@ -123,10 +139,10 @@ begin
       Result := TArray<string>.Create('Kasse.pas');
     end;
   FEnvironment.UseWindows(mWindows);
-  Assert.IsTrue(Assigned(TAtlasTrackerViews.Services.UnsavedFiles));
-  Assert.AreEqual('Kasse.pas', TAtlasTrackerViews.Services.UnsavedFiles()[0]);
+  Assert.IsTrue(Assigned(mViews.Services.UnsavedFiles));
+  Assert.AreEqual('Kasse.pas', mViews.Services.UnsavedFiles()[0]);
   FEnvironment.UseWindows(Default(TAtlasTrackerWindows));
-  Assert.IsFalse(Assigned(TAtlasTrackerViews.Services.UnsavedFiles));
+  Assert.IsFalse(Assigned(mViews.Services.UnsavedFiles));
 end;
 
 initialization

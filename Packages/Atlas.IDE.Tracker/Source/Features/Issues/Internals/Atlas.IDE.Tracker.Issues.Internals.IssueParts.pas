@@ -36,7 +36,8 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.IssueWiring,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Preview,
-  Atlas.IDE.Tracker.Issues.Contract.Access;
+  Atlas.IDE.Tracker.Issues.Contract.Access,
+  Atlas.IDE.Tracker.Issues.Contract.Environment;
 
 type
   /// <summary>Was die Teile von außen brauchen.</summary>
@@ -99,8 +100,10 @@ type
     procedure CreateDevelopment(const AProject: TFunc<string>; const ATargets: TFunc<TArray<TAtlasTrackerTarget>>);
   public
     /// <summary>AOwner hält die Teile am Leben, solange ein Rückruf ihn fängt (TAtlasIdeIssueContext.Keep);
-    /// ACacheFolder: Ordner des Zwischenspeichers ('' = nur im Speicher).</summary>
-    constructor Create(AOwner: TInterfacedObject; const AHooks: TAtlasIssuePartsHooks; const ACacheFolder: string);
+    /// ACacheFolder: Ordner des Zwischenspeichers ('' = nur im Speicher). AEnvironment: Fenster, Dateizugriff und
+    /// Shell.</summary>
+    constructor Create(AOwner: TInterfacedObject; const AHooks: TAtlasIssuePartsHooks; const ACacheFolder: string;
+      const AEnvironment: IAtlasTrackerEnvironment);
     /// <summary>Hält die Teile mit Hintergrund an (StopWorkers) und gibt alle frei; vorher die Threads abgeben
     /// (TAtlasIdeIssueLoad.ReleaseThreads).</summary>
     destructor Destroy; override;
@@ -186,13 +189,13 @@ end;
 { TAtlasIdeIssueParts }
 
 constructor TAtlasIdeIssueParts.Create(AOwner: TInterfacedObject; const AHooks: TAtlasIssuePartsHooks;
-  const ACacheFolder: string);
+  const ACacheFolder: string; const AEnvironment: IAtlasTrackerEnvironment);
 begin
   inherited Create;
-  FContext := TAtlasIdeIssueContext.Create(AOwner, AHooks.Provider, AHooks.Transport, ACacheFolder);
+  FContext := TAtlasIdeIssueContext.Create(AOwner, AHooks.Provider, AHooks.Transport, ACacheFolder, AEnvironment);
   FLookups := TAtlasIdeIssueLookups.Create(FContext);
   CreateCommitPulls(ACacheFolder);
-  FTextLinks := TAtlasIdeIssueTextLinks.Create(FLookups, AHooks.LinkTargets);
+  FTextLinks := TAtlasIdeIssueTextLinks.Create(FLookups, AHooks.LinkTargets, FContext.Environment.Views);
   FChecklists := TAtlasIdeIssueChecklists.Create(FContext, AHooks.Reload);
   FTests := TAtlasIdeIssueTests.Create(FContext, FChecklists, AHooks.Tests);
   FTags := TAtlasIssueWiring.Tags(FContext, AHooks.Tags);
@@ -279,7 +282,7 @@ begin
     begin
       Result := TAtlasTrackerPathSuggestions.OriginOfFolder(AFolder);
     end;
-  FCommitPulls := TAtlasIdeCommitPulls.Create(mHooks, ACacheFolder);
+  FCommitPulls := TAtlasIdeCommitPulls.Create(mHooks, ACacheFolder, FContext.Environment.Files);
 end;
 
 procedure TAtlasIdeIssueParts.CreateDevelopment(const AProject: TFunc<string>;
@@ -316,14 +319,14 @@ begin
   mHooks.Browse :=
     procedure(AUrl: string)
     begin
-      TAtlasIssuePreview.Browse(AUrl);
+      TAtlasIssuePreview.Browse(mContext.Environment.Shell, AUrl);
     end;
   mHooks.View :=
     function: IAtlasIssueView
     begin
       Result := mContext.View;
     end;
-  FWorkers.Development := TAtlasIdeIssueDevelopment.Create(mHooks);
+  FWorkers.Development := TAtlasIdeIssueDevelopment.Create(mHooks, FContext.Environment);
   FWorkers.Keep(FWorkers.Development);
 end;
 

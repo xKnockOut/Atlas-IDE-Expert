@@ -59,9 +59,9 @@ uses
   Atlas.Tests.TrackerWelcome,
   Atlas.IDE.Tracker.Issues.Contract.Environment,
   Atlas.IDE.Tracker.Issues.Contract.Welcome,
-  Atlas.IDE.Tracker.Issues.Internals.Views,
   Atlas.IDE.Tracker.Issues.Providers.Session,
-  Atlas.IDE.Base.Foundation.IssueWork;
+  Atlas.IDE.Base.Foundation.IssueWork,
+  Atlas.IDE.Tracker.Issues.Environment.TestSupport;
 
 const
   cProject = 'C:\Projekte\Kasse.dproj';
@@ -75,9 +75,10 @@ var
 begin
   FPrevious := TAtlasSettings.Source;
   TAtlasSettings.Use(TTestSettings.Fixed(TAtlasPluginSettings.Defaults));
-  TAtlasTrackerViews.Use(Default(TAtlasTrackerWindows));
+  TTrackerTestEnvironment.Use(Default(TAtlasTrackerWindows));
   mWelcome := TAtlasTrackerWelcomeFake.Create('');
-  FSession := TAtlasIssuesSession.Create(mWelcome, Default(TAtlasIdeIssuesHooks), nil, nil);
+  FSession := TAtlasIssuesSession.Create(mWelcome, Default(TAtlasIdeIssuesHooks), nil, nil,
+    TTrackerTestEnvironment.Current);
 end;
 
 procedure TAtlasIssuesSessionProviderTests.TearDown;

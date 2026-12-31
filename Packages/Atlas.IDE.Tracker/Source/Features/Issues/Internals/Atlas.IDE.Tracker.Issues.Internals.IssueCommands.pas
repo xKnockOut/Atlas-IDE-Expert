@@ -77,7 +77,6 @@ uses
   Atlas.Plugin.Documentation.Layout,
   Atlas.IDE.Tracker.Issues.Internals.NewIssuePlan,
   Atlas.IDE.Tracker.Issues.Internals.Preview,
-  Atlas.IDE.Tracker.Issues.Internals.Views,
   Atlas.IDE.Tracker.Issues.Internals.IssuePreview,
   Atlas.IDE.Tracker.Issues.Internals.IdeAttach,
   Atlas.IDE.Tracker.Issues.Contract.CodeLinks,
@@ -148,7 +147,8 @@ begin
         Exit;
       end;
       mInput := '';
-      if not TAtlasTrackerViews.Prompts.AskText(TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssuePreviewCaption),
+      if not FContext.Environment.Views.Prompts.AskText(
+        TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssuePreviewCaption),
         TAtlasIssueMessages.Fmt(TAtlasIssueMessageId.IssuePreviewPrompt,
           [TAtlasTrackerKeys.KeyExample(mTarget.Provider)]),
         mInput) then
@@ -219,7 +219,7 @@ begin
   mUrl := mProvider.IssuePage(ATarget, AKey);
   if TAtlasIssuePreview.MayBrowse(mUrl) then
   begin
-    TAtlasIdeIssuesTargets.OpenPage(mUrl);
+    TAtlasIdeIssuesTargets.OpenPage(FContext.Environment.Shell, mUrl);
   end;
 end;
 
@@ -363,7 +363,7 @@ begin
       begin
         FServices.Notify.Seen(mTarget, mIssue.Key);
       end;
-      TAtlasIdeIssuesTargets.OpenPage(mProvider.IssuePage(mTarget, mIssue.Key));
+      TAtlasIdeIssuesTargets.OpenPage(FContext.Environment.Shell, mProvider.IssuePage(mTarget, mIssue.Key));
     end);
 end;
 
@@ -409,7 +409,8 @@ begin
       mProvider := FContext.ProviderOf(mTarget.Provider);
       if (mProvider <> nil) and (mIssue.PullRequest.Number > 0) then
       begin
-        TAtlasIdeIssuesTargets.OpenPage(mProvider.PullRequestPage(mTarget, mIssue.PullRequest.Number));
+        TAtlasIdeIssuesTargets.OpenPage(FContext.Environment.Shell,
+          mProvider.PullRequestPage(mTarget, mIssue.PullRequest.Number));
       end;
     end);
 end;

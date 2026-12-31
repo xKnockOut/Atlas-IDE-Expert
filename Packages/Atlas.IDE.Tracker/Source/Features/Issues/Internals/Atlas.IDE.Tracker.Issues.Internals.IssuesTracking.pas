@@ -100,7 +100,7 @@ begin
   mOwner := Self;
   FreeAndNil(FTime);
   FTime := TAtlasIdeTrackerTime.Create(FSync, AHooks.Provider, AHooks.Rights, AHooks.Report,
-    TAtlasTimeFile.DefaultPath);
+    TAtlasTimeFile.DefaultPath, FContext.Environment);
   FTimeRef := FTime;
   // Die Zeit zeigt das Feld des Zustands (#2124) mit an.
   FTime.OnStatus :=
@@ -146,14 +146,14 @@ var
   mComments: TAtlasIdeTrackerComments;
 begin
   FreeAndNil(FSync);
-  FSync := TAtlasIdeTrackerSync.Create(AHooks.Transport, AHooks.Report);
+  FSync := TAtlasIdeTrackerSync.Create(AHooks.Transport, AHooks.Report, FContext.Environment);
   mComments.Assist := AHooks.Assist;
   mComments.Audience := AHooks.Audience;
   FSync.Comments := mComments;
   FSync.EndHints := AHooks.EndHints;
   FSync.WriteRights.Rights := AHooks.Rights;
   FreeAndNil(FIssueState);
-  FIssueState := TAtlasIdeIssueState.Create(FSync, AHooks);
+  FIssueState := TAtlasIdeIssueState.Create(FSync, AHooks, FContext.Environment);
   CreateTime(AHooks);
   FreeAndNil(FReview);
   FreeAndNil(FReviewRights);

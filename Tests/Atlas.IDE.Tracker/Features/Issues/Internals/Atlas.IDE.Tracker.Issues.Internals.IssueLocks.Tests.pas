@@ -114,8 +114,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Fields,
   Atlas.IDE.Tracker.Issues.Contract.Preview,
   Atlas.IDE.Tracker.Issues.Providers.GitHub,
-  Atlas.IDE.Tracker.Issues.Internals.Views,
-  Atlas.IDE.Tracker.Issues.Contract.Environment;
+  Atlas.IDE.Tracker.Issues.Contract.Environment,
+  Atlas.IDE.Tracker.Issues.Environment.TestSupport;
 
 { TAtlasIdeIssueLocksTests }
 
@@ -133,7 +133,7 @@ begin
     function(const AProvider: string): IAtlasTrackerProvider
     begin
       Result := TAtlasGitHubTracker.Create;
-    end, nil, '');
+    end, nil, '', TTrackerTestEnvironment.Current);
   FContext.Start;
   FChecklists := TAtlasIdeIssueChecklists.Create(FContext, nil);
   mHooks := Default(TAtlasIssueLockHooks);
@@ -159,7 +159,7 @@ begin
   FView := nil;
   FRights := nil;
   FRightsRef := nil;
-  TAtlasTrackerViews.Use(Default(TAtlasTrackerWindows));
+  TTrackerTestEnvironment.Use(Default(TAtlasTrackerWindows));
   TAtlasSettings.Use(FSettings);
   FSettings := Default(TAtlasSettingsSource);
 end;

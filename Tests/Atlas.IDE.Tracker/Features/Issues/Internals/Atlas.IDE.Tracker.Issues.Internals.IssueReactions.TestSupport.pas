@@ -151,7 +151,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Preview,
   Atlas.Plugin.Settings.TestSupport,
   Atlas.Plugin.Settings.Values,
-  Atlas.Tests.FixedSettings;
+  Atlas.Tests.FixedSettings,
+  Atlas.IDE.Tracker.Issues.Environment.TestSupport;
 
 /// <summary>Reaktion AName von APerson; mit AOwnId ist es die eigene.</summary>
 function Reaction(const AName, APerson, AOwnId: string): TAtlasTrackerReaction;
@@ -307,7 +308,7 @@ begin
   WithToken := True;
   Me := 'Ich';
   Details := BenchDetails;
-  Cache := TAtlasTrackerIssueCache.Create('');
+  Cache := TAtlasTrackerIssueCache.Create('', TTrackerTestEnvironment.Files);
   NewTracker;
   NewReactions;
   NewWindow;

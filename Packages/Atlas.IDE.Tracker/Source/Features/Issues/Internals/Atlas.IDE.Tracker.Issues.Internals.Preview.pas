@@ -30,7 +30,8 @@ uses
   System.SysUtils,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Contract.Preview;
+  Atlas.IDE.Tracker.Issues.Contract.Preview,
+  Atlas.IDE.Tracker.Issues.Contract.Files;
 
 type
   TAtlasIssueHistory = class
@@ -96,15 +97,16 @@ type
     class function MayBrowse(const AUrl: string): Boolean; static;
     /// <summary>AUrl im Browser öffnen, nur wenn MayBrowse (#1455 Paket 2d: über IAtlasTrackerShell); False
     /// sonst.</summary>
-    class function Browse(const AUrl: string): Boolean; static;
+    class function Browse(const AShell: IAtlasTrackerShell; const AUrl: string): Boolean; static;
     /// <summary>Seite des Issues AKey aus der eingetragenen Adresse (AProvider.IssuePage, nie eine aus der Antwort)
     /// über Browse öffnen; False ohne Anbieter.</summary>
-    class function BrowseIssue(const AProvider: IAtlasTrackerProvider; const ATarget: TAtlasTrackerTarget;
+    class function BrowseIssue(const AShell: IAtlasTrackerShell; const AProvider: IAtlasTrackerProvider;
+      const ATarget: TAtlasTrackerTarget;
       const AKey: string): Boolean; static;
     /// <summary>Ausführbares (cRiskyExtensions, auch ohne Endung) nie starten.</summary>
     class function IsRisky(const AFileName: string): Boolean; static;
     /// <summary>Geladenen Anhang öffnen; Ausführbares (IsRisky) nur im Explorer zeigen.</summary>
-    class function OpenDownloaded(const AFileName: string): Boolean; static;
+    class function OpenDownloaded(const AShell: IAtlasTrackerShell; const AFileName: string): Boolean; static;
     /// <summary>Angebotene Behebung zum Fehler AError (Token, Zuordnung …); None ohne.</summary>
     class function FixOf(AError: TAtlasCiFetchError): TAtlasIssueFix; static;
     /// <summary>Fehler, wenn kein Transport entsteht: ohne Anbieter bzw. ohne Anmeldespeicher nicht eingetragen,
@@ -120,8 +122,7 @@ type
 implementation
 
 uses
-  System.StrUtils,
-  Atlas.IDE.Tracker.Issues.Internals.Files;
+  System.StrUtils;
 
 { TAtlasIssueHistory }
 
@@ -308,16 +309,16 @@ begin
     (TAtlasTrackerTarget.Create('', AUrl, '', '').Server <> '');
 end;
 
-class function TAtlasIssuePreview.Browse(const AUrl: string): Boolean;
+class function TAtlasIssuePreview.Browse(const AShell: IAtlasTrackerShell; const AUrl: string): Boolean;
 begin
   // Nur Web-Adressen ohne Benutzer; nie eine Datei oder ein anderes Schema aus dem Issue-Text.
-  Result := MayBrowse(AUrl) and TAtlasTrackerFiles.Shell.Open(AUrl);
+  Result := MayBrowse(AUrl) and AShell.Open(AUrl);
 end;
 
-class function TAtlasIssuePreview.BrowseIssue(const AProvider: IAtlasTrackerProvider;
+class function TAtlasIssuePreview.BrowseIssue(const AShell: IAtlasTrackerShell; const AProvider: IAtlasTrackerProvider;
   const ATarget: TAtlasTrackerTarget; const AKey: string): Boolean;
 begin
-  Result := (AProvider <> nil) and Browse(AProvider.IssuePage(ATarget, AKey));
+  Result := (AProvider <> nil) and Browse(AShell, AProvider.IssuePage(ATarget, AKey));
 end;
 
 class function TAtlasIssuePreview.IsRisky(const AFileName: string): Boolean;
@@ -328,13 +329,13 @@ begin
   Result := (mExtension = '') or (Pos(mExtension + '.', cRiskyExtensions) > 0);
 end;
 
-class function TAtlasIssuePreview.OpenDownloaded(const AFileName: string): Boolean;
+class function TAtlasIssuePreview.OpenDownloaded(const AShell: IAtlasTrackerShell; const AFileName: string): Boolean;
 begin
   if IsRisky(AFileName) then
   begin
-    Exit(TAtlasTrackerFiles.Shell.Reveal(AFileName));
+    Exit(AShell.Reveal(AFileName));
   end;
-  Result := TAtlasTrackerFiles.Shell.OpenFile(AFileName);
+  Result := AShell.OpenFile(AFileName);
 end;
 
 class function TAtlasIssuePreview.MissingTransport(AHasProvider, ACanTransport: Boolean): TAtlasCiFetchError;

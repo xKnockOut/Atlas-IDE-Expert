@@ -113,7 +113,8 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.CodeLinks,
   Atlas.IDE.Tracker.Issues.Contract.CodeLinks,
   Atlas.IDE.Tracker.Issues.TestSupport,
-  Atlas.IDE.Tracker.Issues.Contract.Connections;
+  Atlas.IDE.Tracker.Issues.Contract.Connections,
+  Atlas.IDE.Tracker.Issues.Environment.TestSupport;
 
 const
   cSha = '8d10d40464e2ad3f1e0e3d6a5f5c1e8a7b9c0d11';
@@ -194,7 +195,7 @@ begin
       Inc(FOrigins);
       Result := 'https://github.com/beispiel/atlas.git';
     end;
-  FPulls := TAtlasIdeCommitPulls.Create(mHooks, '');
+  FPulls := TAtlasIdeCommitPulls.Create(mHooks, '', TTrackerTestEnvironment.Files);
 end;
 
 procedure TAtlasIdeCommitPullsTests.TearDown;

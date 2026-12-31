@@ -39,7 +39,8 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.AudienceChoice,
   Atlas.IDE.Tracker.Issues.Contract.AudienceChoice,
   Atlas.IDE.Tracker.Issues.Contract.Attach,
-  Atlas.IDE.Tracker.Issues.Contract.Access;
+  Atlas.IDE.Tracker.Issues.Contract.Access,
+  Atlas.IDE.Tracker.Issues.Contract.Environment;
 
 type
   TAtlasIssueAttachHooks = record
@@ -66,6 +67,8 @@ type
     cImageGap = 16;
   private
     FHooks: TAtlasIssueAttachHooks;
+    /// <summary>Fenster, Dateizugriff und Shell.</summary>
+    FEnvironment: IAtlasTrackerEnvironment;
     FMessage: TAtlasMessageSink;
     FStarted: Boolean;
     FWorker: TAtlasWorkerSlot;
@@ -89,8 +92,8 @@ type
     /// <summary>Nimmt entgegen, was nach jedem Lesen der Rechte laufen soll (#2437, Ask.Watch).</summary>
     function RightsWatch: TProc<TProc>;
   public
-    /// <summary>Steuerung mit den Haken AHooks.</summary>
-    constructor Create(const AHooks: TAtlasIssueAttachHooks);
+    /// <summary>Steuerung mit den Haken AHooks. AEnvironment: Fenster, Dateizugriff und Shell.</summary>
+    constructor Create(const AHooks: TAtlasIssueAttachHooks; const AEnvironment: IAtlasTrackerEnvironment);
     destructor Destroy; override;
     /// <summary>Reste früherer Läufe aufräumen.</summary>
     procedure Start;
@@ -121,15 +124,16 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.Preview,
   Atlas.IDE.Tracker.Issues.Internals.Keys,
   Atlas.IDE.Tracker.Issues.Internals.Settings,
-  Atlas.IDE.Tracker.Issues.Internals.Views,
   Atlas.IDE.Tracker.Issues.Internals.Texts,
-  Atlas.IDE.Tracker.Issues.Internals.Files;
+  Atlas.IDE.Tracker.Issues.Contract.Files;
 
 { TAtlasIdeIssueAttach }
 
-constructor TAtlasIdeIssueAttach.Create(const AHooks: TAtlasIssueAttachHooks);
+constructor TAtlasIdeIssueAttach.Create(const AHooks: TAtlasIssueAttachHooks;
+  const AEnvironment: IAtlasTrackerEnvironment);
 begin
   inherited Create;
+  FEnvironment := AEnvironment;
   FHooks := AHooks;
   FMessage := TAtlasMessageSink.Create(FHooks.Report);
   FWorker := TAtlasWorkerSlot.Create(HInstance);
@@ -188,13 +192,13 @@ begin
   end;
   if Length(AOutcome.Images) > 0 then
   begin
-    mCount := TAtlasTrackerViews.Attach.CopyImages(AOutcome.Images, cImageGap);
+    mCount := FEnvironment.Views.Attach.CopyImages(AOutcome.Images, cImageGap);
     // Erst der Hinweis, dann der Browser: Der Nutzer weiß, was er dort tun soll.
     mText := TAtlasAttachMessages.Fmt(TAtlasAttachMessageId.AttachPasteHint, [mCount, ARequest.Key]);
     FMessage.Say(mText);
-    TAtlasTrackerViews.Prompts.Inform(mText);
+    FEnvironment.Views.Prompts.Inform(mText);
   end;
-  TAtlasIssuePreview.Browse(AOutcome.Page);
+  TAtlasIssuePreview.Browse(FEnvironment.Shell, AOutcome.Page);
 end;
 
 procedure TAtlasIdeIssueAttach.DropTemp;
@@ -210,7 +214,7 @@ end;
 function TAtlasIdeIssueAttach.ProjectFile: string;
 begin
   // Beim Debuggen das gestartete Projekt, sonst das aktive.
-  Result := TAtlasTrackerViews.Attach.LaunchProject;
+  Result := FEnvironment.Views.Attach.LaunchProject;
   if (Result = '') and Assigned(FHooks.Project) then
   begin
     Result := FHooks.Project();
@@ -225,7 +229,8 @@ begin
   end;
   FStarted := True;
   try
-    TAtlasAttachTemp.PruneStale(TAtlasAttachTemp.DefaultRoot, Now, TAtlasAttachTemp.cStaleHours);
+    TAtlasAttachTemp.PruneStale(FEnvironment.Files, TAtlasAttachTemp.DefaultRoot(FEnvironment.Files), Now,
+      TAtlasAttachTemp.cStaleHours);
   except
     on E: Exception do
       TAtlasGuard.Log('Anhängen: Aufräumen alter Läufe mit ' + E.ClassName + ' abgebrochen');
@@ -304,16 +309,25 @@ begin
     end;
 end;
 
-/// <summary>Ende einer Protokolldatei, höchstens TAtlasAttachLog.cMaxBytes.</summary>
-function ReadLogTail(const AFileName: string; ALines: Integer; out AText: string): Boolean;
+/// <summary>Liest über AFiles das Ende einer Protokolldatei, höchstens TAtlasAttachLog.cMaxBytes; eigene Routine (fängt
+/// nur AFiles).</summary>
+function LogTailReader(const AFiles: IAtlasTrackerFiles): TAtlasAttachLogRead;
 begin
-  Result := TAtlasAttachLog.ReadTail(AFileName, ALines, TAtlasAttachLog.cMaxBytes, AText);
+  Result :=
+    function(const AFileName: string; ALines: Integer; out AText: string): Boolean
+    begin
+      Result := TAtlasAttachLog.ReadTail(AFiles, AFileName, ALines, TAtlasAttachLog.cMaxBytes, AText);
+    end;
 end;
 
-/// <summary>Datei mit dem zugeordneten Programm öffnen.</summary>
-procedure OpenAttachFile(AFileName: string);
+/// <summary>Öffnet über AShell eine Datei mit dem zugeordneten Programm; eigene Routine (fängt nur AShell).</summary>
+function FileOpener(const AShell: IAtlasTrackerShell): TProc<string>;
 begin
-  TAtlasTrackerFiles.Shell.Open(AFileName);
+  Result :=
+    procedure(AFileName: string)
+    begin
+      AShell.Open(AFileName);
+    end;
 end;
 
 /// <summary>Auswahl je Kennung bei ATarget (#2436) aus AChoices.</summary>
@@ -346,14 +360,15 @@ begin
   end;
   Result.Key := AKey;
   Result.KeyOf := KeyOfFor(ATarget.Provider);
-  Result.LogFiles := TAtlasAttachLog.Candidates(TAtlasTrackerIssuesSettings.Current.IssuesAttachLogFiles,
+  Result.LogFiles := TAtlasAttachLog.Candidates(AOwner.FEnvironment.Files,
+    TAtlasTrackerIssuesSettings.Current.IssuesAttachLogFiles,
     AOwner.ProjectFile);
   Result.LogLines := TAtlasAttachLog.cDefaultLines;
-  Result.ReadLog := ReadLogTail;
+  Result.ReadLog := LogTailReader(AOwner.FEnvironment.Files);
   Result.MaxImageWidth := TAtlasTrackerIssuesSettings.Current.IssuesAttachMaxImageWidth;
   Result.RaiseProgram := TAtlasTrackerIssuesSettings.Current.IssuesAttachRaiseProgram;
   Result.Extra := AExtra;
-  Result.OpenFile := OpenAttachFile;
+  Result.OpenFile := FileOpener(AOwner.FEnvironment.Shell);
   Result.Temp := AOwner.FTemp;
   Result.LocksOf := LocksFor(AOwner.FHooks.Rights, ATarget, Result.CanUpload);
   Result.Watch := AOwner.RightsWatch();
@@ -398,8 +413,8 @@ begin
       end;
       DropTemp;
       FAudiences.Clear;
-      FTemp := TAtlasAttachTemp.Create(TAtlasAttachTemp.DefaultRoot);
-      if TAtlasTrackerViews.Attach.Ask(AskOf(Self, mProvider, mTarget, mKey, mExtra), mAnswer) then
+      FTemp := TAtlasAttachTemp.Create(TAtlasAttachTemp.DefaultRoot(FEnvironment.Files), FEnvironment.Files);
+      if FEnvironment.Views.Attach.Ask(AskOf(Self, mProvider, mTarget, mKey, mExtra), mAnswer) then
       begin
         mRequest := Default(TAtlasAttachRequest);
         mRequest.Target := mTarget;

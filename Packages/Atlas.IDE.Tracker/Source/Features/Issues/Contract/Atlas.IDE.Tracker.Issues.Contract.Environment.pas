@@ -1,6 +1,6 @@
 ﻿/// <summary>Fenster, Dateizugriff und Shell, die das Modul seinen Diensten bereitstellt.</summary>
 /// <remarks>
-/// TAtlasTrackerWindows füllt die Shell; IAtlasTrackerEnvironment setzt
+/// TAtlasTrackerWindows füllt die Shell; IAtlasTrackerSetup setzt
 /// Atlas.IDE.Tracker.Issues.Providers.Environment um.</remarks>
 unit Atlas.IDE.Tracker.Issues.Contract.Environment;
 
@@ -66,20 +66,82 @@ type
     Versions: IAtlasTrackerVersionDialogs;
   end;
 
-  /// <summary>Was das Modul seinen Diensten bereitstellt: Platte, Shell und Fenster. Die Dienste lesen sie von
-  /// überall; gesetzt wird sie nur beim An- und Abmelden.</summary>
+  /// <summary>Fenster, Dialoge und Dienste für die Steuerung. Wer ihn hält, fragt erst beim Gebrauch: Nach dem Abmelden
+  /// kommen nil bzw. stille Fassungen.</summary>
+  IAtlasTrackerViews = interface
+    ['{5D0C6E21-8B1F-4F3A-9C47-2A7E60D4B913}']
+    /// <summary>Fenster „Atlas-Board“; nil ohne.</summary>
+    function Board: IAtlasBoardWindow;
+    /// <summary>Inhalt des Fensters „Atlas-Board“, falls es existiert; nil ohne Fenster.</summary>
+    function BoardView: IAtlasBoardView;
+    /// <summary>Fenster „Atlas-Ablauf“; nil ohne.</summary>
+    function Flow: IAtlasFlowWindow;
+    /// <summary>Inhalt des Fensters „Atlas-Ablauf“, falls es existiert; nil ohne Fenster.</summary>
+    function FlowView: IAtlasFlowView;
+    /// <summary>Rückfragen und Zwischenablage; ohne Fenster die stille Fassung (nie nil).</summary>
+    function Prompts: IAtlasTrackerPrompts;
+    /// <summary>Alle unter AIID in der Registry von Base bereitgestellten Objekte; leer ohne Registry.</summary>
+    function Registered(const AIID: TGUID): TArray<IInterface>;
+    /// <summary>Treffer oder Rechte der bekannten Fehler (#2460) sind neu: allen Ansichten (Debugger) melden.</summary>
+    procedure KnownErrorsChanged;
+    /// <summary>Takt, Zustand der IDE und Kontextmenüs; ohne IDE die stille Fassung (nie nil).</summary>
+    function Host: IAtlasTrackerHost;
+    /// <summary>Dialoge der Zeiterfassung; ohne Fenster die stille Fassung (nie nil).</summary>
+    function Time: IAtlasTimeDialogs;
+    /// <summary>Dialoge von Beginnen und Beenden; ohne Fenster die stille Fassung (nie nil).</summary>
+    function Workflow: IAtlasWorkflowDialogs;
+    /// <summary>Dialoge zu Verknüpfungen, Unteraufgaben und Sprint; ohne Fenster die stille Fassung (nie nil).
+    /// </summary>
+    function Links: IAtlasLinkDialogs;
+    /// <summary>Dialog „Tag setzen“; ohne Fenster die stille Fassung (nie nil).</summary>
+    function Tags: IAtlasTagDialogs;
+    /// <summary>Dialog „An Issue anhängen …“; ohne Fenster die stille Fassung (nie nil).</summary>
+    function Attach: IAtlasAttachDialogs;
+    /// <summary>Dialog „Prüfen“; ohne Fenster die stille Fassung (nie nil, Open liefert nil).</summary>
+    function Review: IAtlasReviewDialogs;
+    /// <summary>Dialog der Prüfung beim Beenden; ohne Fenster die stille Fassung (nie nil, Open liefert nil).
+    /// </summary>
+    function Finish: IAtlasFinishDialogs;
+    /// <summary>Dialog „Befehl auf mehrere Issues“; ohne Fenster die stille Fassung (nie nil, alles bleibt
+    /// ausgewählt).</summary>
+    function Bulk: IAtlasBulkDialogs;
+    /// <summary>Dialog „Issue anlegen“; ohne Fenster die stille Fassung (nie nil).</summary>
+    function NewIssue: IAtlasNewIssueDialogs;
+    /// <summary>Editor für „Issue anlegen“; ohne IDE die stille Fassung (nie nil).</summary>
+    function NewIssueEditor: IAtlasNewIssueEditor;
+    /// <summary>Fenster „Atlas-Issue“; ohne IDE die stille Fassung (nie nil).</summary>
+    function Issue: IAtlasIssueWindow;
+    /// <summary>Inhalt des Fensters „Atlas-Issue“, falls es existiert; nil ohne Fenster.</summary>
+    function IssueView: IAtlasIssueView;
+    /// <summary>Dienste von Base; ohne Anmeldung leer.</summary>
+    function Services: TAtlasTrackerServices;
+    /// <summary>Einblendung der Issue-Meldungen; ohne IDE die stille Fassung (nie nil).</summary>
+    function Notice: IAtlasNoticeView;
+    /// <summary>Dialog „Offene Issues verschieben“; ohne Fenster die stille Fassung (nie nil).</summary>
+    function Versions: IAtlasTrackerVersionDialogs;
+  end;
+
+  /// <summary>Was das Modul seinen Diensten bereitstellt: Platte, Shell und Fenster. Jeder bekommt sie über seinen
+  /// Konstruktor; nach dem Abmelden geschieht über alle drei nichts mehr.</summary>
   IAtlasTrackerEnvironment = interface
     ['{B5A80E1C-39F7-4D62-8C0B-7E14D9F2A683}']
+    /// <summary>Dateizugriff; ohne gesetzten findet und schreibt er nichts.</summary>
+    function Files: IAtlasTrackerFiles;
+    /// <summary>Shellzugriff; ohne gesetzten öffnet er nichts.</summary>
+    function Shell: IAtlasTrackerShell;
+    /// <summary>Fenster, Dialoge und Dienste.</summary>
+    function Views: IAtlasTrackerViews;
+  end;
+
+  /// <summary>Umgebung aus Sicht der Komposition: setzen und lösen.</summary>
+  IAtlasTrackerSetup = interface(IAtlasTrackerEnvironment)
+    ['{E3F49A07-6C52-4B8D-A1E6-94D07C3B5F28}']
     /// <summary>Dateizugriff und Shell setzen; vor allen Teilen.</summary>
     procedure Install(const AFiles: IAtlasTrackerFiles; const AShell: IAtlasTrackerShell);
     /// <summary>Beides lösen; danach findet und öffnet niemand mehr etwas im Namen des Moduls.</summary>
     procedure Uninstall;
     /// <summary>Fenster und Dialoge setzen; Default(TAtlasTrackerWindows) löst sie.</summary>
     procedure UseWindows(const AWindows: TAtlasTrackerWindows);
-    /// <summary>Gesetzter Dateizugriff; ohne einen, der nichts findet und nichts schreibt.</summary>
-    function Files: IAtlasTrackerFiles;
-    /// <summary>AUrl im Browser öffnen; False, wenn es nicht ging.</summary>
-    function OpenPage(const AUrl: string): Boolean;
   end;
 
 implementation

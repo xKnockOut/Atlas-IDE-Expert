@@ -49,11 +49,11 @@ uses
   Atlas.Plugin.Diagnostics.Deadline,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.SavedQueries,
-  Atlas.IDE.Tracker.Issues.Internals.Files,
   Atlas.IDE.Tracker.Issues.Providers.LocalFiles,
   Atlas.IDE.Tracker.Issues.Internals.SavedQueryBook,
   Atlas.IDE.Tracker.Issues.TestSupport,
-  Atlas.Tests.Files;
+  Atlas.Tests.Files,
+  Atlas.IDE.Tracker.Issues.Environment.TestSupport;
 
 const
   /// <summary>Eine Minute in Millisekunden.</summary>
@@ -71,7 +71,7 @@ procedure TAtlasSavedQueryBookTests.Setup;
 begin
   FFolder := TPath.Combine(TPath.GetTempPath, 'AtlasSavedQueryBook-' + TGUID.NewGuid.ToString);
   ForceDirectories(FFolder);
-  TAtlasTrackerFiles.Install(TAtlasTrackerLocalFiles.Create, nil);
+  TTrackerTestEnvironment.Install(TAtlasTrackerLocalFiles.Create, nil);
   FNow := cMinute;
   TAtlasTicks.SetClock(
     function: UInt64
@@ -83,7 +83,7 @@ end;
 procedure TAtlasSavedQueryBookTests.TearDown;
 begin
   TAtlasTicks.SetClock(nil);
-  TAtlasTrackerFiles.Uninstall;
+  TTrackerTestEnvironment.Uninstall;
   TTestData.DeleteFolder(FFolder);
   FFolder := '';
 end;
@@ -93,7 +93,7 @@ var
   mBook: TAtlasSavedQueryBook;
   mOther: TAtlasTrackerTarget;
 begin
-  mBook := TAtlasSavedQueryBook.Create(FFolder);
+  mBook := TAtlasSavedQueryBook.Create(FFolder, TTrackerTestEnvironment.Files);
   try
     Assert.AreEqual(0, Integer(Length(mBook.QueriesOf(YouTrackTarget))));
     mBook.Keep(YouTrackTarget, TArray<TAtlasSavedQuery>.Create(Saved('1', 'Sprint')));
@@ -112,14 +112,14 @@ var
   mBook: TAtlasSavedQueryBook;
   mQueries: TArray<TAtlasSavedQuery>;
 begin
-  mBook := TAtlasSavedQueryBook.Create(FFolder);
+  mBook := TAtlasSavedQueryBook.Create(FFolder, TTrackerTestEnvironment.Files);
   try
     mBook.Keep(YouTrackTarget, TArray<TAtlasSavedQuery>.Create(Saved('1', 'Sprint „Ä“'),
       TAtlasSavedQuery.Create('2', 'Team', '#Unresolved', '', False)));
   finally
     mBook.Free;
   end;
-  mBook := TAtlasSavedQueryBook.Create(FFolder);
+  mBook := TAtlasSavedQueryBook.Create(FFolder, TTrackerTestEnvironment.Files);
   try
     mQueries := mBook.QueriesOf(YouTrackTarget);
     Assert.AreEqual(2, Integer(Length(mQueries)));
@@ -141,7 +141,7 @@ var
   mBook: TAtlasSavedQueryBook;
   mQuery: TAtlasSavedQuery;
 begin
-  mBook := TAtlasSavedQueryBook.Create(FFolder);
+  mBook := TAtlasSavedQueryBook.Create(FFolder, TTrackerTestEnvironment.Files);
   try
     mQuery := Saved('1', 'Sprint');
     Assert.IsTrue(mBook.Keep(YouTrackTarget, TArray<TAtlasSavedQuery>.Create(mQuery)));
@@ -161,7 +161,7 @@ procedure TAtlasSavedQueryBookTests.DueFollowsTheClock;
 var
   mBook: TAtlasSavedQueryBook;
 begin
-  mBook := TAtlasSavedQueryBook.Create(FFolder);
+  mBook := TAtlasSavedQueryBook.Create(FFolder, TTrackerTestEnvironment.Files);
   try
     Assert.IsTrue(mBook.Due(YouTrackTarget));
     mBook.Keep(YouTrackTarget, nil);
@@ -188,7 +188,7 @@ var
   mBook: TAtlasSavedQueryBook;
 begin
   TFile.WriteAllText(TPath.Combine(FFolder, TAtlasSavedQueryBook.cFileName), '{"connections": [', TEncoding.UTF8);
-  mBook := TAtlasSavedQueryBook.Create(FFolder);
+  mBook := TAtlasSavedQueryBook.Create(FFolder, TTrackerTestEnvironment.Files);
   try
     Assert.AreEqual(0, Integer(Length(mBook.QueriesOf(YouTrackTarget))));
     Assert.IsTrue(mBook.Keep(YouTrackTarget, TArray<TAtlasSavedQuery>.Create(Saved('1', 'Sprint'))));

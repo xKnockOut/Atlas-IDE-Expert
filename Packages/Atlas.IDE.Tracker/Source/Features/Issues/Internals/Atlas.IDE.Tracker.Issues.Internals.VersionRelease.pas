@@ -2,7 +2,7 @@
 /// Rückfragen.</summary>
 /// <remarks>
 /// Der einzige Ort, der Versionen als veröffentlicht markiert und ihre offenen Issues gesammelt verschiebt. Vor jedem
-/// Schreiben fragt er nach (TAtlasTrackerViews.Prompts bzw. Versions); ohne Zustimmung geht nichts an den Tracker, und
+/// Schreiben fragt er nach (FEnvironment.Views.Prompts bzw. Versions); ohne Zustimmung geht nichts an den Tracker, und
 /// nichts wird von selbst wiederholt:
 /// - Release: fragen, markieren; danach fragt MoveOpen nach dem Ziel der offenen Issues.
 /// - MoveOpen: offene Issues lesen, Liste und Ziel bestätigen lassen, in Blöcken verschieben. Abbrechen hält nach
@@ -25,7 +25,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Rights,
   Atlas.IDE.Tracker.Issues.Contract.Versions,
-  Atlas.IDE.Tracker.Issues.Internals.VersionsAccess;
+  Atlas.IDE.Tracker.Issues.Internals.VersionsAccess,
+  Atlas.IDE.Tracker.Issues.Contract.Environment;
 
 type
   /// <summary>Ein Auftrag, beim Klick festgehalten.</summary>
@@ -83,6 +84,8 @@ type
     cMaxMove = 500;
   private
     FHooks: TAtlasTrackerVersionReleaseHooks;
+    /// <summary>Fenster, Dateizugriff und Shell.</summary>
+    FEnvironment: IAtlasTrackerEnvironment;
     /// <summary>Marke des letzten Auftrags; nil vor dem ersten.</summary>
     FRun: IAtlasTrackerVersionRun;
     FStopped: Boolean;
@@ -124,8 +127,8 @@ type
     procedure Moved(const ARun: IAtlasTrackerVersionRun; const ATarget: string;
       const AItems: TArray<TAtlasTrackerVersionMoveItem>);
   public
-    /// <summary>Ablauf mit den Wegen AHooks.</summary>
-    constructor Create(const AHooks: TAtlasTrackerVersionReleaseHooks);
+    /// <summary>Ablauf mit den Wegen AHooks. AEnvironment: Fenster, Dateizugriff und Shell.</summary>
+    constructor Create(const AHooks: TAtlasTrackerVersionReleaseHooks; const AEnvironment: IAtlasTrackerEnvironment);
     destructor Destroy; override;
     /// <summary>Grund, warum sich Versionen im Projekt von ATarget nicht markieren lassen; '' = frei. Ohne
     /// Netz.</summary>
@@ -158,7 +161,6 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.Rights,
   Atlas.IDE.Tracker.Issues.Internals.Texts,
   Atlas.IDE.Tracker.Issues.Internals.VersionsPlan,
-  Atlas.IDE.Tracker.Issues.Internals.Views,
   Atlas.IDE.Tracker.Issues.Internals.CiCancels;
 
 const
@@ -649,20 +651,22 @@ begin
 end;
 
 /// <summary>Nennt den Grund AReason; False ohne Grund.</summary>
-function Refused(const AReason: string): Boolean;
+function Refused(const AViews: IAtlasTrackerViews; const AReason: string): Boolean;
 begin
   Result := AReason <> '';
   if Result then
   begin
-    TAtlasTrackerViews.Prompts.Inform(AReason);
+    AViews.Prompts.Inform(AReason);
   end;
 end;
 
 { TAtlasTrackerVersionRelease }
 
-constructor TAtlasTrackerVersionRelease.Create(const AHooks: TAtlasTrackerVersionReleaseHooks);
+constructor TAtlasTrackerVersionRelease.Create(const AHooks: TAtlasTrackerVersionReleaseHooks;
+  const AEnvironment: IAtlasTrackerEnvironment);
 begin
   inherited Create;
+  FEnvironment := AEnvironment;
   FHooks := AHooks;
 end;
 
@@ -774,7 +778,7 @@ var
   mRun: IAtlasTrackerVersionRun;
   mSent: Boolean;
 begin
-  if FStopped or Busy or (AStep.Access = nil) or Refused(ReleaseLocked(AStep.Call.Target)) then
+  if FStopped or Busy or (AStep.Access = nil) or Refused(FEnvironment.Views, ReleaseLocked(AStep.Call.Target)) then
   begin
     Exit;
   end;
@@ -783,8 +787,9 @@ begin
   mRun := BeginRun(mStep);
   mSent := False;
   try
-    mSent := TAtlasTrackerViews.Prompts.ConfirmRisk(QuestionText(mStep, MoveLocked(mStep.Call.Target,
-      mStep.Snapshot) = '')) and not mRun.Stopped and not Refused(ReleaseLocked(mStep.Call.Target)) and
+    mSent := FEnvironment.Views.Prompts.ConfirmRisk(QuestionText(mStep, MoveLocked(mStep.Call.Target,
+      mStep.Snapshot) = '')) and not mRun.Stopped and not Refused(FEnvironment.Views,
+        ReleaseLocked(mStep.Call.Target)) and
       StartMark(mRun, mStep);
   finally
     if not mSent then
@@ -833,7 +838,7 @@ begin
     end;
     if not ARun.Stopped then
     begin
-      TAtlasTrackerViews.Prompts.Warn(TAtlasWorkflowMessages.WriteError(AStep.Version.Name, AResult));
+      FEnvironment.Views.Prompts.Warn(TAtlasWorkflowMessages.WriteError(AStep.Version.Name, AResult));
     end;
     Exit;
   end;
@@ -864,7 +869,7 @@ begin
   end
   else if AStep.Version.Counts.Open > 0 then
   begin
-    TAtlasTrackerViews.Prompts.Inform(TAtlasVersionMessages.Fmt(cIds[AStep.Snapshot.Kind], [AStep.Version.Name]) +
+    FEnvironment.Views.Prompts.Inform(TAtlasVersionMessages.Fmt(cIds[AStep.Snapshot.Kind], [AStep.Version.Name]) +
       ' ' + CountText(AStep.Version.Counts.Open, TAtlasVersionMessageId.StillOpenOne,
       TAtlasVersionMessageId.StillOpen));
   end;
@@ -874,7 +879,8 @@ procedure TAtlasTrackerVersionRelease.MoveOpen(const AStep: TAtlasTrackerVersion
 var
   mRun: IAtlasTrackerVersionRun;
 begin
-  if FStopped or Busy or (AStep.Access = nil) or Refused(MoveLocked(AStep.Call.Target, AStep.Snapshot)) then
+  if FStopped or Busy or (AStep.Access = nil) or Refused(FEnvironment.Views,
+    MoveLocked(AStep.Call.Target, AStep.Snapshot)) then
   begin
     Exit;
   end;
@@ -937,11 +943,11 @@ begin
   end;
   if AError <> TAtlasCiFetchError.None then
   begin
-    TAtlasTrackerViews.Prompts.Warn(TAtlasVersionMessages.ReadError(AError));
+    FEnvironment.Views.Prompts.Warn(TAtlasVersionMessages.ReadError(AError));
   end
   else
   begin
-    TAtlasTrackerViews.Prompts.Inform(TAtlasVersionMessages.Fmt(TAtlasVersionMessageId.MoveNoIssues,
+    FEnvironment.Views.Prompts.Inform(TAtlasVersionMessages.Fmt(TAtlasVersionMessageId.MoveNoIssues,
       [AStep.Version.Name]));
   end;
 end;
@@ -960,9 +966,9 @@ begin
     if mAsk.Targets = nil then
     begin
       // MoveLocked zählt nur die Versionen; hier steht fest, welche als Ziel taugen.
-      TAtlasTrackerViews.Prompts.Inform(NoTargetText(mAsk.Kind));
+      FEnvironment.Views.Prompts.Inform(NoTargetText(mAsk.Kind));
     end
-    else if TAtlasTrackerViews.Versions.AskMove(mAsk, mAnswer) and not ARun.Stopped then
+    else if FEnvironment.Views.Versions.AskMove(mAsk, mAnswer) and not ARun.Stopped then
     begin
       mKeys := CheckedKeys(AIssues, mAnswer.Checked);
       mSent := (mKeys <> nil) and (mAnswer.Target >= 0) and (mAnswer.Target <= High(mAsk.Targets)) and
@@ -983,7 +989,7 @@ var
   mJob: TMoveJob;
 begin
   // Während des Dialogs abgemeldet, oder das Recht fehlt inzwischen.
-  if Refused(MoveLocked(AStep.Call.Target, AStep.Snapshot)) then
+  if Refused(FEnvironment.Views, MoveLocked(AStep.Call.Target, AStep.Snapshot)) then
   begin
     Exit(False);
   end;
@@ -1029,11 +1035,11 @@ begin
   end;
   if mChanged = Length(AItems) then
   begin
-    TAtlasTrackerViews.Prompts.Inform(DoneText(mChanged, ATarget));
+    FEnvironment.Views.Prompts.Inform(DoneText(mChanged, ATarget));
   end
   else
   begin
-    TAtlasTrackerViews.Prompts.Warn(PartlyText(AItems, mChanged, ATarget));
+    FEnvironment.Views.Prompts.Warn(PartlyText(AItems, mChanged, ATarget));
   end;
 end;
 

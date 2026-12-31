@@ -9,7 +9,8 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Tracker.Issues.Internals.BugDraft;
+  Atlas.IDE.Tracker.Issues.Internals.BugDraft,
+  Atlas.IDE.Tracker.Issues.Internals.Vcs;
 
 type
   /// <summary>Liest den Stand der Arbeitskopie zu einem Ordner.</summary>
@@ -17,14 +18,14 @@ type
   public
     /// <summary>Stand der Arbeitskopie von AFolder im Hintergrund lesen, danach AThen im Hauptthread; ohne Arbeitskopie
     /// leer.</summary>
-    class procedure Read(const AFolder: string; const AThen: TProc<TAtlasBugDraftHead>); static;
+    class procedure Read(const AVcs: TAtlasTrackerVcs; const AFolder: string; const AThen: TProc<TAtlasBugDraftHead>);
+      static;
   end;
 
 implementation
 
 uses
-  Atlas.VersionControl.Repository.Contract,
-  Atlas.IDE.Tracker.Issues.Internals.Vcs;
+  Atlas.VersionControl.Repository.Contract;
 
 const
   cVcsTimeoutMs = 2000;
@@ -47,21 +48,24 @@ end;
 
 { TAtlasIdeNewIssueHead }
 
-class procedure TAtlasIdeNewIssueHead.Read(const AFolder: string; const AThen: TProc<TAtlasBugDraftHead>);
+class procedure TAtlasIdeNewIssueHead.Read(const AVcs: TAtlasTrackerVcs; const AFolder: string;
+  const AThen: TProc<TAtlasBugDraftHead>);
 var
   mFound: TAtlasBugDraftHead;
   mThen: TProc<TAtlasBugDraftHead>;
+  mAccess: TAtlasTrackerVcs;
 begin
+  mAccess := AVcs;
   mFound := Default(TAtlasBugDraftHead);
   mThen := AThen;
-  if (AFolder = '') or not TAtlasTrackerVcs.Run(
+  if (AFolder = '') or not mAccess.Run(
     procedure
     var
       mVcs: IAtlasVersionControl;
       mHead: TAtlasVcsHead;
       mChanges: TArray<TAtlasVcsChange>;
     begin
-      mVcs := TAtlasTrackerVcs.ForFolder(AFolder, cVcsTimeoutMs);
+      mVcs := mAccess.ForFolder(AFolder, cVcsTimeoutMs);
       if (mVcs <> nil) and (mVcs.Head(mHead) = TAtlasVcsOutcome.Ok) then
       begin
         mFound.Root := mVcs.WorkingCopy.Root;

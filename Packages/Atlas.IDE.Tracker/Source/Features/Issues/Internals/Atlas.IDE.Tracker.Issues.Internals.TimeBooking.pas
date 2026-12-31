@@ -31,18 +31,30 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.TimeStore,
   Atlas.IDE.Tracker.Issues.Contract.Time,
   Atlas.IDE.Tracker.Issues.Contract.TimeWeek,
-  Atlas.IDE.Tracker.Issues.Internals.IdeWorkflow;
+  Atlas.IDE.Tracker.Issues.Internals.IdeWorkflow,
+  Atlas.IDE.Tracker.Issues.Contract.Environment;
 
 type
+  /// <summary>Was das Buchen von „Meine Issues“ braucht; nil = fehlt.</summary>
+  TAtlasTimeBookingHooks = record
+    /// <summary>Anbieter zum Namen.</summary>
+    Provider: TAtlasTrackerProviderHook;
+    /// <summary>Rechte im Tracker (#2437); nil = alles erlaubt.</summary>
+    Rights: IAtlasTrackerRights;
+    /// <summary>Zeile in die Meldungsansicht.</summary>
+    Report: TProc<string>;
+    /// <summary>Nach jedem Abziehen: Statusfeld nachführen.</summary>
+    Settled: TProc;
+  end;
+
   TAtlasIdeTimeBooking = class(TInterfacedObject)
   private
     FSync: TAtlasIdeTrackerSync;
-    FProvider: TAtlasTrackerProviderHook;
-    /// <summary>Rechte im Tracker (#2437); nil = alles erlaubt.</summary>
-    FRights: IAtlasTrackerRights;
-    FReport: TProc<string>;
+    /// <summary>Fenster, Dateizugriff und Shell.</summary>
+    FEnvironment: IAtlasTrackerEnvironment;
+    /// <summary>Anbieter, Rechte und Meldungen; leer nach Stop.</summary>
+    FHooks: TAtlasTimeBookingHooks;
     FStore: TAtlasTimeStore;
-    FSettled: TProc;
     FOffering: Boolean;
     /// <summary>Sitzung des offenen Buchungsdialogs (IAtlasTimeBookSession); nil ohne.</summary>
     FSession: IInterface;
@@ -61,12 +73,10 @@ type
     /// </summary>
     procedure Settle(const AIssue: TAtlasTimeIssue; ASeconds: Int64);
   public
-    /// <summary>ASync: Buchen im Hintergrund; AProvider: Anbieter zum Namen; ARights: Rechte im Tracker (darf nil
-    /// sein); AReport: Zeile in die Meldungsansicht; AStore: Ablage (gehört dem Aufrufer); ASettled: nach jedem
-    /// Abziehen (Statusfeld nachführen).</summary>
-    constructor Create(ASync: TAtlasIdeTrackerSync; const AProvider: TAtlasTrackerProviderHook;
-      const ARights: IAtlasTrackerRights; const AReport: TProc<string>; AStore: TAtlasTimeStore;
-      const ASettled: TProc);
+    /// <summary>ASync: Buchen im Hintergrund; AHooks: was „Meine Issues“ liefert; AStore: Ablage (gehört dem
+    /// Aufrufer). AEnvironment: Fenster, Dateizugriff und Shell.</summary>
+    constructor Create(ASync: TAtlasIdeTrackerSync; const AHooks: TAtlasTimeBookingHooks; AStore: TAtlasTimeStore;
+      const AEnvironment: IAtlasTrackerEnvironment);
     /// <summary>issues.timeTracking an?</summary>
     class function Active: Boolean; static;
     /// <summary>Buchen von AIssue anbieten; mit AFolder und ABranch die Commits gegen ABase als Beschreibung.
@@ -100,7 +110,6 @@ uses
   Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.Tracker.Issues.Internals.Vcs,
   Atlas.IDE.Tracker.Issues.Internals.Texts,
-  Atlas.IDE.Tracker.Issues.Internals.Views,
   Atlas.IDE.Tracker.Issues.Internals.TimeLog,
   Atlas.Text.Durations;
 
@@ -196,16 +205,14 @@ end;
 
 { TAtlasIdeTimeBooking }
 
-constructor TAtlasIdeTimeBooking.Create(ASync: TAtlasIdeTrackerSync; const AProvider: TAtlasTrackerProviderHook;
-  const ARights: IAtlasTrackerRights; const AReport: TProc<string>; AStore: TAtlasTimeStore; const ASettled: TProc);
+constructor TAtlasIdeTimeBooking.Create(ASync: TAtlasIdeTrackerSync; const AHooks: TAtlasTimeBookingHooks;
+  AStore: TAtlasTimeStore; const AEnvironment: IAtlasTrackerEnvironment);
 begin
   inherited Create;
+  FEnvironment := AEnvironment;
   FSync := ASync;
-  FProvider := AProvider;
-  FRights := ARights;
-  FReport := AReport;
+  FHooks := AHooks;
   FStore := AStore;
-  FSettled := ASettled;
 end;
 
 class function TAtlasIdeTimeBooking.Active: Boolean;
@@ -302,9 +309,9 @@ end;
 procedure TAtlasIdeTimeBooking.Settle(const AIssue: TAtlasTimeIssue; ASeconds: Int64);
 begin
   FStore.Subtract(AIssue, ASeconds);
-  if Assigned(FSettled) then
+  if Assigned(FHooks.Settled) then
   begin
-    FSettled();
+    FHooks.Settled();
   end;
 end;
 
@@ -314,7 +321,9 @@ var
   mOwner: TAtlasIdeTimeBooking;
   mIssue: TAtlasTimeIssue;
   mFolder, mBranch, mBase, mCommits: string;
+  mAccess: TAtlasTrackerVcs;
 begin
+  mAccess := TAtlasTrackerVcs.Create(FEnvironment.Views);
   if FStopped or FOffering or not Active or AIssue.IsEmpty then
   begin
     Exit;
@@ -332,13 +341,13 @@ begin
   mBranch := ABranch;
   mBase := ABase;
   mCommits := '';
-  if not TAtlasTrackerVcs.Run(
+  if not mAccess.Run(
     procedure
     var
       mVcs: IAtlasVersionControl;
       mWork: IAtlasVcsLocalWork;
     begin
-      mVcs := TAtlasTrackerVcs.ForFolder(mFolder, TAtlasIdeTrackerSync.cVcsTimeoutMs);
+      mVcs := mAccess.ForFolder(mFolder, TAtlasIdeTrackerSync.cVcsTimeoutMs);
       if Supports(mVcs, IAtlasVcsLocalWork, mWork) then
       begin
         mCommits := TAtlasTrackerWorkflow.CommitsFor(mWork, mBranch, mBase, mIssue.Key);
@@ -363,9 +372,9 @@ end;
 function TAtlasIdeTimeBooking.ProviderOf(const AIssue: TAtlasTimeIssue): IAtlasTrackerProvider;
 begin
   Result := nil;
-  if Assigned(FProvider) then
+  if Assigned(FHooks.Provider) then
   begin
-    Result := FProvider(AIssue.Provider);
+    Result := FHooks.Provider(AIssue.Provider);
   end;
 end;
 
@@ -376,7 +385,7 @@ var
   mTotal: Int64;
 begin
   mMode := ModeOf(ProviderOf(AIssue));
-  mLock := TAtlasTimePlan.BookLock(FRights, AIssue, mMode);
+  mLock := TAtlasTimePlan.BookLock(FHooks.Rights, AIssue, mMode);
   if TAtlasTimePlan.Suggests(mMode, mLock) then
   begin
     Offer(AIssue, AFolder, ABranch, ABase);
@@ -385,9 +394,9 @@ begin
   // Der Dialog ließe sich nur wegklicken. Die Zeit bleibt in time.json; damit sie niemand übersieht, eine Zeile.
   FStore.Flush;
   mTotal := FStore.SavedTotal(AIssue);
-  if Active and TAtlasTimePlan.Offers(mTotal) and Assigned(FReport) then
+  if Active and TAtlasTimePlan.Offers(mTotal) and Assigned(FHooks.Report) then
   begin
-    FReport(TAtlasTimeMessages.Fmt(TAtlasTimeMessageId.TimeBookLocked,
+    FHooks.Report(TAtlasTimeMessages.Fmt(TAtlasTimeMessageId.TimeBookLocked,
       [TTextDurations.DurationText(TTextDurations.Minutes(mTotal, 1)), AIssue.Key, mLock]));
   end;
 end;
@@ -398,7 +407,7 @@ var
 begin
   if Supports(FSession, IAtlasTimeBookSession, mSession) and (mSession.Dialog <> nil) then
   begin
-    mSession.Dialog.SetLock(TAtlasTimePlan.BookLock(FRights, mSession.Issue, ModeOf(ProviderOf(mSession.Issue))));
+    mSession.Dialog.SetLock(TAtlasTimePlan.BookLock(FHooks.Rights, mSession.Issue, ModeOf(ProviderOf(mSession.Issue))));
   end;
 end;
 
@@ -434,7 +443,7 @@ begin
       Date, AText,
       mMode);
     mRequest.ErrorText := ErrorTextOf(AIssue.Key);
-    mDecision := TAtlasTrackerViews.Time.Book(mRequest, BookHandler(mProvider, mTarget, AIssue.Key, mMode),
+    mDecision := FEnvironment.Views.Time.Book(mRequest, BookHandler(mProvider, mTarget, AIssue.Key, mMode),
       PrepareHandler(mProvider, mTarget, AIssue.Key, mSession), mItem);
   finally
     // Nachgeladene Werte kommen danach nicht mehr an den freigegebenen Dialog.
@@ -452,9 +461,9 @@ begin
     TAtlasTimeDecision.Booked:
       begin
         Settle(AIssue, mTotal);
-        if Assigned(FReport) then
+        if Assigned(FHooks.Report) then
         begin
-          FReport(TAtlasTimeMessages.Fmt(TAtlasTimeMessageId.TimeBookDone,
+          FHooks.Report(TAtlasTimeMessages.Fmt(TAtlasTimeMessageId.TimeBookDone,
             [TTextDurations.DurationText(mItem.Minutes), AIssue.Key]));
         end;
       end;
@@ -473,9 +482,9 @@ var
 begin
   Result := nil;
   mProvider := nil;
-  if Assigned(FProvider) then
+  if Assigned(FHooks.Provider) then
   begin
-    mProvider := FProvider(ATarget.Provider);
+    mProvider := FHooks.Provider(ATarget.Provider);
   end;
   if not TAtlasTrackerIssuesSettings.Current.IssuesTimeWeek or (ATarget.Server = '') or
     (TAtlasTimeWeekPlan.ReaderOf(mProvider) = nil) then
@@ -516,7 +525,7 @@ begin
     mLog := TAtlasTimeLog.Empty;
   end;
   mItems := mLog.Open;
-  mAction := TAtlasTrackerViews.Time.ChooseOpen(mItems, WeekHandler(ATarget), mIndex);
+  mAction := FEnvironment.Views.Time.ChooseOpen(mItems, WeekHandler(ATarget), mIndex);
   if (mIndex < 0) or (mIndex > High(mItems)) then
   begin
     Exit;
@@ -525,7 +534,7 @@ begin
     TAtlasTimeListAction.Book:
       Offer(mItems[mIndex].Issue, '', '', '');
     TAtlasTimeListAction.Discard:
-      if TAtlasTrackerViews.Prompts.Confirm(TAtlasTimeMessages.Fmt(TAtlasTimeMessageId.TimeResetConfirm,
+      if FEnvironment.Views.Prompts.Confirm(TAtlasTimeMessages.Fmt(TAtlasTimeMessageId.TimeResetConfirm,
         [mItems[mIndex].Issue.Key,
         TTextDurations.DurationText(TTextDurations.Minutes(mItems[mIndex].Seconds, 1))])) then
       begin
@@ -540,10 +549,7 @@ procedure TAtlasIdeTimeBooking.Stop;
 begin
   FStopped := True;
   FSync := nil;
-  FProvider := nil;
-  FRights := nil;
-  FReport := nil;
-  FSettled := nil;
+  FHooks := Default(TAtlasTimeBookingHooks);
 end;
 
 end.

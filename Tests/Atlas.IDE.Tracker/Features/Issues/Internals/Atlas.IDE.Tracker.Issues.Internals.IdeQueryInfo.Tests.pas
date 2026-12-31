@@ -108,11 +108,11 @@ uses
   Atlas.Plugin.Settings.TestSupport,
   Atlas.Plugin.Settings.Values,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
-  Atlas.IDE.Tracker.Issues.Internals.Files,
   Atlas.IDE.Tracker.Issues.Providers.GitHub,
   Atlas.IDE.Tracker.Issues.Providers.LocalFiles,
   Atlas.IDE.Tracker.Issues.Providers.YouTrack,
-  Atlas.IDE.Tracker.Issues.Contract;
+  Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Environment.TestSupport;
 
 const
   /// <summary>Server der Tests.</summary>
@@ -127,7 +127,7 @@ var
   mFolder: string;
 begin
   FSource := TAtlasSettings.Source;
-  TAtlasTrackerFiles.Install(TAtlasTrackerLocalFiles.Create, nil);
+  TTrackerTestEnvironment.Install(TAtlasTrackerLocalFiles.Create, nil);
   mFolder := TPath.Combine(TPath.GetTempPath, 'AtlasIdeQueryInfo-' + TGUID.NewGuid.ToString);
   FNow := cMinute;
   TAtlasTicks.SetClock(
@@ -147,7 +147,7 @@ begin
   FOwn := 1;
   FSeen := '';
   Switch(True, True, True);
-  FBook := TAtlasSavedQueryBook.Create(mFolder);
+  FBook := TAtlasSavedQueryBook.Create(mFolder, TTrackerTestEnvironment.Files);
   FInfo := TAtlasIdeQueryInfo.Create(Hooks, FBook);
 end;
 
@@ -165,7 +165,7 @@ begin
   TAtlasTicks.SetClock(nil);
   TAtlasSettings.Use(FSource);
   FSource := Default(TAtlasSettingsSource);
-  TAtlasTrackerFiles.Uninstall;
+  TTrackerTestEnvironment.Uninstall;
 end;
 
 procedure TAtlasIdeQueryInfoTests.Switch(ASaved, ACounts, APicker: Boolean);

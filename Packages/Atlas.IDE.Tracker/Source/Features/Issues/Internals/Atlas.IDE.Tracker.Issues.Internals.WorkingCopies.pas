@@ -16,7 +16,8 @@ interface
 uses
   System.SysUtils,
   System.Generics.Collections,
-  Atlas.VersionControl.Repository.Contract;
+  Atlas.VersionControl.Repository.Contract,
+  Atlas.IDE.Tracker.Issues.Internals.Vcs;
 
 type
   /// <summary>Gemerkter Stand einer Arbeitskopie.</summary>
@@ -53,7 +54,7 @@ type
     /// <summary>Die geltende Zeile nennt eigene Arbeitskopien ("paths").</summary>
     class function HasOwnFolders(const AProject: string): Boolean; static;
     /// <summary>Zwischenspeicher für Heads; AChanged nach jeder fertigen Abfrage (Hauptthread).</summary>
-    class function CreateHeads(const AChanged: TProc): IAtlasTrackerWorkingHeads; static;
+    class function CreateHeads(const AVcs: TAtlasTrackerVcs; const AChanged: TProc): IAtlasTrackerWorkingHeads; static;
   end;
 
 implementation
@@ -67,7 +68,6 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.Projects,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Tracker.Issues.Internals.Settings,
-  Atlas.IDE.Tracker.Issues.Internals.Vcs,
   Atlas.IDE.Tracker.Issues.Contract.Connections,
   Atlas.IDE.Tracker.Issues.Contract.Projects;
 
@@ -75,12 +75,14 @@ type
   TAtlasTrackerWorkingHeads = class(TInterfacedObject, IAtlasTrackerWorkingHeads)
   private
     FHeads: TDictionary<string, TAtlasTrackerWorkingHead>;
+    /// <summary>Versionsverwaltung.</summary>
+    FVcs: TAtlasTrackerVcs;
     FChanged: TProc;
     FStopped: Boolean;
     procedure Query(const AKey, AFolder: string);
     procedure Done(const AKey: string; const AHead: TAtlasTrackerWorkingHead);
   public
-    constructor Create(const AChanged: TProc);
+    constructor Create(const AChanged: TProc; const AVcs: TAtlasTrackerVcs);
     destructor Destroy; override;
     function HeadOf(const AFolder: string; out AHead: TAtlasTrackerWorkingHead): Boolean;
     procedure Forget(const AFolder: string);
@@ -169,16 +171,18 @@ begin
   Result := (mIndex >= 0) and (Length(mMappings[mIndex].Paths) > 0);
 end;
 
-class function TAtlasIdeTrackerWorkingCopies.CreateHeads(const AChanged: TProc): IAtlasTrackerWorkingHeads;
+class function TAtlasIdeTrackerWorkingCopies.CreateHeads(const AVcs: TAtlasTrackerVcs;
+  const AChanged: TProc): IAtlasTrackerWorkingHeads;
 begin
-  Result := TAtlasTrackerWorkingHeads.Create(AChanged);
+  Result := TAtlasTrackerWorkingHeads.Create(AChanged, AVcs);
 end;
 
 { TAtlasTrackerWorkingHeads }
 
-constructor TAtlasTrackerWorkingHeads.Create(const AChanged: TProc);
+constructor TAtlasTrackerWorkingHeads.Create(const AChanged: TProc; const AVcs: TAtlasTrackerVcs);
 begin
   inherited Create;
+  FVcs := AVcs;
   FHeads := TDictionary<string, TAtlasTrackerWorkingHead>.Create;
   FChanged := AChanged;
 end;
@@ -195,7 +199,9 @@ var
   mKeep: IAtlasTrackerWorkingHeads;
   mOwner: TAtlasTrackerWorkingHeads;
   mFolder, mKey: string;
+  mAccess: TAtlasTrackerVcs;
 begin
+  mAccess := FVcs;
   if not FHeads.TryGetValue(AKey, mOld) then
   begin
     mOld := Default(TAtlasTrackerWorkingHead);
@@ -208,13 +214,13 @@ begin
   mFolder := AFolder;
   mKey := AKey;
   mHead := Default(TAtlasTrackerWorkingHead);
-  if not TAtlasTrackerVcs.Run(
+  if not mAccess.Run(
     procedure
     var
       mVcs: IAtlasVersionControl;
       mVcsHead: TAtlasVcsHead;
     begin
-      mVcs := TAtlasTrackerVcs.ForFolder(mFolder, TAtlasIdeTrackerWorkingCopies.cVcsTimeoutMs);
+      mVcs := mAccess.ForFolder(mFolder, TAtlasIdeTrackerWorkingCopies.cVcsTimeoutMs);
       if mVcs = nil then
       begin
         Exit;

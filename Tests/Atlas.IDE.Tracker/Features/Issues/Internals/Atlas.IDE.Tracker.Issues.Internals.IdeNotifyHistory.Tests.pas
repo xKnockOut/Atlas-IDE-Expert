@@ -166,10 +166,10 @@ uses
   Atlas.Tests.TempFolder,
   Atlas.Plugin.Notifications.Center,
   Atlas.Plugin.Notifications.Sources,
-  Atlas.IDE.Tracker.Issues.Internals.Files,
   Atlas.IDE.Tracker.Issues.Internals.Notify,
   Atlas.Plugin.Notifications.TestSupport,
-  Atlas.Plugin.Notifications.Contract.Kept;
+  Atlas.Plugin.Notifications.Contract.Kept,
+  Atlas.IDE.Tracker.Issues.Environment.TestSupport;
 
 const
   cDays = 30;
@@ -198,7 +198,7 @@ begin
   FNow := EncodeDateTime(2026, 12, 22, 12, 0, 0, 0);
   FFiles := TNotifyHistoryFiles.Create;
   FFilesRef := FFiles;
-  TAtlasTrackerFiles.Install(FFilesRef, nil);
+  TTrackerTestEnvironment.Install(FFilesRef, nil);
   TAtlasNotificationCenter.ReleaseDefault;
   TAtlasNotificationCenter.DefaultCenter.Enabled := True;
   FCenter := TAtlasNotificationCenter.Default;
@@ -211,7 +211,7 @@ begin
   FreeAndNil(FHistory);
   FCenter := nil;
   TAtlasNotificationCenter.ReleaseDefault;
-  TAtlasTrackerFiles.Uninstall;
+  TTrackerTestEnvironment.Uninstall;
   FFiles := nil;
   FFilesRef := nil;
   FOpened := nil;
@@ -244,7 +244,7 @@ begin
     function: TDateTime
     begin
       Result := FNow;
-    end);
+    end, TTrackerTestEnvironment.Files);
   Result.Start(
     function(const ATarget: TAtlasTrackerTarget; const AIssue: string; AAnchor: TDateTime; AExact: Boolean): TProc
     var

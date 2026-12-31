@@ -92,9 +92,9 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Preview,
   Atlas.IDE.Tracker.Issues.IssueView.TestSupport,
   Atlas.IDE.Tracker.Issues.Providers.GitHub,
-  Atlas.IDE.Tracker.Issues.Internals.Views,
   Atlas.Tests.Wait,
-  Atlas.IDE.Tracker.Issues.Contract.Environment;
+  Atlas.IDE.Tracker.Issues.Contract.Environment,
+  Atlas.IDE.Tracker.Issues.Environment.TestSupport;
 
 type
   /// <summary>Dialoge, die immer bestätigen und notieren, wonach sie gefragt wurden.</summary>
@@ -170,7 +170,7 @@ begin
   mWindows := Default(TAtlasTrackerWindows);
   mWindows.Issue := TFakeIssueWindow.Create(FView);
   mWindows.Links := TFakeLinkDialogs.Create(Self);
-  TAtlasTrackerViews.Use(mWindows);
+  TTrackerTestEnvironment.Use(mWindows);
   FContext := TAtlasIdeIssueContext.Create(FOwner as TInterfacedObject,
     function(const AProvider: string): IAtlasTrackerProvider
     begin
@@ -180,7 +180,7 @@ begin
     begin
       FLog := FLog + ATarget.Project + '|';
       Result := FTransport;
-    end, '');
+    end, '', TTrackerTestEnvironment.Current);
   FContext.Start;
   FWrites := TAtlasIdeIssueLinkWrites.Create(FContext,
     procedure
@@ -199,7 +199,7 @@ begin
   FTransport := nil;
   FLog := '';
   FBlocked := '';
-  TAtlasTrackerViews.Use(Default(TAtlasTrackerWindows));
+  TTrackerTestEnvironment.Use(Default(TAtlasTrackerWindows));
   TAtlasStrings.Language := FLanguage;
 end;
 

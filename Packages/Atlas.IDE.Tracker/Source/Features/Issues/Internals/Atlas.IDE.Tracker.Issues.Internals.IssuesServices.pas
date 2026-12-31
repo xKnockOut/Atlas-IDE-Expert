@@ -109,9 +109,9 @@ type
 implementation
 
 uses
+  Atlas.IDE.Tracker.Issues.Contract.Environment,
   Atlas.IDE.Tracker.Issues.Internals.IdeCommentAssist,
   Atlas.IDE.Tracker.Issues.Internals.IdeCommentGroups,
-  Atlas.IDE.Tracker.Issues.Internals.Views,
   Atlas.IDE.Tracker.Issues.Internals.IssuesHooks,
   Atlas.IDE.Tracker.Issues.Internals.IssuesPreviewHooks;
 
@@ -214,7 +214,7 @@ end;
 
 /// <summary>Sperren in Vorschau, Board, Versionen, Statusfeld und Leiste des Debuggers neu berechnen: Rechte gelesen
 /// oder issues.rights umgestellt.</summary>
-procedure UpdateLocks(const ASet: TAtlasIssuesServiceSet);
+procedure UpdateLocks(const AViews: IAtlasTrackerViews; const ASet: TAtlasIssuesServiceSet);
 begin
   if ASet.Preview <> nil then
   begin
@@ -227,12 +227,12 @@ begin
   ASet.Tiles.RightsChanged;
   ASet.Tracking.UpdateRights;
   // Leiste des Debuggers: „Als Kommentar anhängen“ (#2460).
-  TAtlasTrackerViews.KnownErrorsChanged;
+  AViews.KnownErrorsChanged;
 end;
 
 procedure TAtlasIdeIssuesServices.RightsChanged;
 begin
-  UpdateLocks(FSet);
+  UpdateLocks(FContext.Environment.Views, FSet);
   if FContext.Started then
   begin
     FContext.Changed;
@@ -300,30 +300,30 @@ begin
   KeepRef(FRefs, FSet.Groups);
   mFolder := TAtlasIdeIssuesTargets.IssuesFolder;
   FreeAndNil(FSet.Comments);
-  FSet.Comments := TAtlasIdeCommentService.Create(TAtlasIssuesHooks.Comments(mLink), mFolder);
+  FSet.Comments := TAtlasIdeCommentService.Create(TAtlasIssuesHooks.Comments(mLink), mFolder, FContext.Environment);
   KeepRef(FRefs, FSet.Comments);
   FSet.Tracking.Start(TAtlasIssuesHooks.Tracking(mLink));
   // Anhängen vor der Vorschau: deren Knopf „Anhängen …“ ruft es.
   FreeAndNil(FSet.Attach);
-  FSet.Attach := TAtlasIdeIssueAttach.Create(TAtlasIssuesHooks.Attach(mLink));
+  FSet.Attach := TAtlasIdeIssueAttach.Create(TAtlasIssuesHooks.Attach(mLink), FContext.Environment);
   KeepRef(FRefs, FSet.Attach);
   FSet.Attach.Start;
   FreeAndNil(FSet.Preview);
-  FSet.Preview := TAtlasIdeIssuePreview.Create(TAtlasIssuesPreviewHooks.Build(mLink), mFolder);
+  FSet.Preview := TAtlasIdeIssuePreview.Create(TAtlasIssuesPreviewHooks.Build(mLink), mFolder, FContext.Environment);
   KeepRef(FRefs, FSet.Preview);
   FSet.Preview.Start;
   // Vor dem Board: Es fragt beim Verdrahten seines Fensters nach der Quelle der Versionen.
   FSet.Tiles.Start(mFolder, TAtlasIssuesHooks.OpenBoard(mLink), TAtlasIssuesHooks.Reload(mLink));
   FreeAndNil(FSet.Board);
-  FSet.Board := TAtlasIdeBoard.Create(TAtlasIssuesHooks.Board(mLink), mFolder);
+  FSet.Board := TAtlasIdeBoard.Create(TAtlasIssuesHooks.Board(mLink), mFolder, FContext.Environment);
   KeepRef(FRefs, FSet.Board);
   FSet.Board.Start;
   FreeAndNil(FSet.FlowMap);
-  FSet.FlowMap := TAtlasIdeFlowMap.Create(TAtlasIssuesHooks.FlowMap(mLink), mFolder);
+  FSet.FlowMap := TAtlasIdeFlowMap.Create(TAtlasIssuesHooks.FlowMap(mLink), mFolder, FContext.Environment);
   KeepRef(FRefs, FSet.FlowMap);
   FSet.FlowMap.Start;
   FreeAndNil(FSet.Search);
-  FSet.Search := TAtlasIdeIssueSearch.Create(TAtlasIssuesHooks.Search(mLink));
+  FSet.Search := TAtlasIdeIssueSearch.Create(TAtlasIssuesHooks.Search(mLink), FContext.Environment);
   FSearchRef := FSet.Search;
   // Vor den Meldungen: deren Hook fragt die Erkennung.
   FreeAndNil(FSet.Reopened);
@@ -331,7 +331,7 @@ begin
   FreeAndNil(FSet.Finish);
   FSet.Finish := TAtlasIdeIssueFinish.Create(FContext, TAtlasIssuesHooks.Describe(mLink));
   FreeAndNil(FSet.Notify);
-  FSet.Notify := TAtlasIdeIssueNotify.Create(TAtlasIssuesHooks.Notify(mLink), mFolder);
+  FSet.Notify := TAtlasIdeIssueNotify.Create(TAtlasIssuesHooks.Notify(mLink), mFolder, FContext.Environment);
   KeepRef(FRefs, FSet.Notify);
   FSet.Notify.Start;
 end;
@@ -366,7 +366,7 @@ begin
     FSet.Board.UpdateSettings;
   end;
   // issues.syncState, issues.rights: Kommentarfeld, „Beenden …“, Ziehen, Statusfeld.
-  UpdateLocks(FSet);
+  UpdateLocks(FContext.Environment.Views, FSet);
   // issues.flowMap aus: Fenster „Atlas-Ablauf“ zu.
   if FSet.FlowMap <> nil then
   begin

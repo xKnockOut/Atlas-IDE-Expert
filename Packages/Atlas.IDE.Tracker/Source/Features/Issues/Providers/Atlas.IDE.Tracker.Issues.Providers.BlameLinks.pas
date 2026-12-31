@@ -31,7 +31,9 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.Tracker.Issues.Contract.CodeLinks,
-  Atlas.IDE.Tracker.Issues.Contract.Blame;
+  Atlas.IDE.Tracker.Issues.Contract.Blame,
+  Atlas.IDE.Tracker.Issues.Contract.Environment,
+  Atlas.IDE.Tracker.Issues.Internals.Vcs;
 
 type
   TAtlasBlameLinks = class
@@ -72,7 +74,12 @@ type
   /// <summary>Regeln der Zeilenhistorie für den Editor (IAtlasBlameRules) über TAtlasBlameLinks und
   /// TAtlasBlamePlan; ohne Zustand.</summary>
   TAtlasBlameRules = class(TInterfacedObject, IAtlasBlameRules)
+  strict private
+    /// <summary>Versionsverwaltung über die Dienste der Shell.</summary>
+    FVcs: TAtlasTrackerVcs;
   public
+    /// <summary>AViews: Fenster und Dienste des Moduls, darin die Versionsverwaltung.</summary>
+    constructor Create(const AViews: IAtlasTrackerViews);
     /// <inheritdoc/>
     function Keys(const APattern: TAtlasIssueKeyPattern; const AMessage: string): TArray<TAtlasIssueKeyMatch>;
     /// <inheritdoc/>
@@ -129,8 +136,7 @@ uses
   Atlas.Plugin.Editor.LineChanges,
   Atlas.Text.PascalScan.MethodToggle,
   Atlas.IDE.Tracker.Issues.Internals.CodeLinks,
-  Atlas.IDE.Tracker.Issues.Internals.BlamePlan,
-  Atlas.IDE.Tracker.Issues.Internals.Vcs;
+  Atlas.IDE.Tracker.Issues.Internals.BlamePlan;
 
 const
   /// <summary>Kurzform einer Git-Revision wie `git log --oneline`.</summary>
@@ -425,6 +431,12 @@ end;
 
 { TAtlasBlameRules }
 
+constructor TAtlasBlameRules.Create(const AViews: IAtlasTrackerViews);
+begin
+  inherited Create;
+  FVcs := TAtlasTrackerVcs.Create(AViews);
+end;
+
 function TAtlasBlameRules.Keys(const APattern: TAtlasIssueKeyPattern; const AMessage: string):
   TArray<TAtlasIssueKeyMatch>;
 begin
@@ -450,12 +462,12 @@ end;
 
 function TAtlasBlameRules.Vcs(const AFolder: string): IAtlasVersionControl;
 begin
-  Result := TAtlasTrackerVcs.ForFolder(AFolder);
+  Result := FVcs.ForFolder(AFolder);
 end;
 
 function TAtlasBlameRules.Run(const AWork, ADone: TProc): Boolean;
 begin
-  Result := TAtlasTrackerVcs.Run(AWork, ADone);
+  Result := FVcs.Run(AWork, ADone);
 end;
 
 function TAtlasBlameRules.History(const AVcs: IAtlasVersionControl; const AFileName: string;

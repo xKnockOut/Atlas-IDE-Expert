@@ -28,9 +28,9 @@ uses
   Atlas.IDE.Base.Foundation.MergeRisks,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Core.Modules.Registry,
-  Atlas.IDE.Tracker.Issues.Internals.Views,
   Atlas.IDE.Tracker.Issues.Internals.MergeRisksLink,
-  Atlas.IDE.Tracker.Issues.Contract.Environment;
+  Atlas.IDE.Tracker.Issues.Contract.Environment,
+  Atlas.IDE.Tracker.Issues.Environment.TestSupport;
 
 type
   /// <summary>Merkt sich die gemeldeten Projekte.</summary>
@@ -58,14 +58,14 @@ begin
     begin
       Result := mRegistry;
     end;
-  TAtlasTrackerViews.Use(mWindows);
+  TTrackerTestEnvironment.Use(mWindows);
 end;
 
 { TAtlasTrackerMergeRisksLinkTests }
 
 procedure TAtlasTrackerMergeRisksLinkTests.TearDown;
 begin
-  TAtlasTrackerViews.Use(Default(TAtlasTrackerWindows));
+  TTrackerTestEnvironment.Use(Default(TAtlasTrackerWindows));
 end;
 
 procedure TAtlasTrackerMergeRisksLinkTests.EndedIssueReachesVersionControl;
@@ -80,10 +80,10 @@ begin
   mRef := mFake;
   mProvision := mRegistry.Provide(IAtlasMergeRisks, mRef);
   UseRegistry(mRegistry);
-  TAtlasTrackerMergeRisksLink.IssueEnded('Kasse.dproj');
+  TAtlasTrackerMergeRisksLink.IssueEnded(TTrackerTestEnvironment.Views, 'Kasse.dproj');
   Assert.AreEqual('Kasse.dproj;', mFake.FProjects);
   mProvision.Revoke;
-  TAtlasTrackerMergeRisksLink.IssueEnded('Lager.dproj');
+  TAtlasTrackerMergeRisksLink.IssueEnded(TTrackerTestEnvironment.Views, 'Lager.dproj');
   Assert.AreEqual('Kasse.dproj;', mFake.FProjects, 'Modul abgemeldet');
 end;
 
@@ -92,7 +92,7 @@ begin
   Assert.WillNotRaise(
     procedure
     begin
-      TAtlasTrackerMergeRisksLink.IssueEnded('Kasse.dproj');
+      TAtlasTrackerMergeRisksLink.IssueEnded(TTrackerTestEnvironment.Views, 'Kasse.dproj');
     end);
 end;
 

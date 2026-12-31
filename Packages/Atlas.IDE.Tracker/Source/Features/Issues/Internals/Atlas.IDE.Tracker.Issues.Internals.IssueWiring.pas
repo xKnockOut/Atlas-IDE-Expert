@@ -69,8 +69,6 @@ implementation
 uses
   Atlas.Plugin.Diagnostics.Contract,
   Atlas.IDE.Tracker.Issues.Internals.FieldPrompts,
-  Atlas.IDE.Tracker.Issues.Internals.Files,
-  Atlas.IDE.Tracker.Issues.Internals.Views,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.AudienceChoice,
   Atlas.IDE.Tracker.Issues.Contract.Fields,
@@ -78,7 +76,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.IssueView,
   Atlas.IDE.Tracker.Issues.Contract.Reactions,
   Atlas.IDE.Tracker.Issues.Internals.Connections,
-  Atlas.IDE.Tracker.Issues.Internals.Settings;
+  Atlas.IDE.Tracker.Issues.Internals.Settings,
+  Atlas.IDE.Tracker.Issues.Contract.Environment;
 
 { TAtlasIssueWorkers }
 
@@ -126,18 +125,18 @@ begin
   end;
 end;
 
-/// <summary>Dialoge der Feldleiste; eigene Routine, damit die anonymen Methoden nichts fangen.</summary>
-procedure AddFieldDialogs(var AHooks: TAtlasIssueFieldsHooks);
+/// <summary>Dialoge der Feldleiste; eigene Routine, damit die anonymen Methoden nur AViews fangen.</summary>
+procedure AddFieldDialogs(const AViews: IAtlasTrackerViews; var AHooks: TAtlasIssueFieldsHooks);
 begin
   AHooks.AskComment :=
     function(const ACaption: string; const AAudience: IAtlasAudienceChoice; var AText: string): Boolean
     begin
-      Result := TAtlasTrackerViews.Workflow.AskComment(ACaption, AAudience, AText);
+      Result := AViews.Workflow.AskComment(ACaption, AAudience, AText);
     end;
   AHooks.Confirm :=
     function(AText: string): Boolean
     begin
-      Result := TAtlasTrackerViews.Prompts.Confirm(AText);
+      Result := AViews.Prompts.Confirm(AText);
     end;
 end;
 
@@ -184,8 +183,8 @@ begin
     begin
       Result := ALocks.FieldLock(ATarget, AKey, AField);
     end;
-  AddFieldDialogs(mHooks);
-  Result := TAtlasIdeIssueFields.Create(mHooks, ACacheFolder, TAtlasTrackerFiles.Files);
+  AddFieldDialogs(AContext.Environment.Views, mHooks);
+  Result := TAtlasIdeIssueFields.Create(mHooks, ACacheFolder, AContext.Environment.Files);
 end;
 
 /// <summary>Anbieter und Zugang für den Verlauf zu ATarget; leer, wenn der Anbieter keinen Verlauf kann.</summary>

@@ -224,11 +224,11 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.TimeWeek,
   Atlas.IDE.Tracker.Issues.Internals.IdeWorkflow,
   Atlas.IDE.Tracker.Issues.ScriptedTracker.TestSupport,
-  Atlas.IDE.Tracker.Issues.Internals.Views,
   Atlas.Tests.FixedSettings,
   Atlas.Tests.Wait,
   Atlas.IDE.Tracker.Issues.Contract.Environment,
-  Atlas.IDE.Tracker.Issues.Contract.Ci;
+  Atlas.IDE.Tracker.Issues.Contract.Ci,
+  Atlas.IDE.Tracker.Issues.Environment.TestSupport;
 
 const
   /// <summary>Kommentar im Plan der Tests.</summary>
@@ -668,7 +668,7 @@ begin
     function(const AProvider: IAtlasTrackerProvider; const ATarget: TAtlasTrackerTarget): IAtlasCiTransport
     begin
       raise ETrackerCrash.Create('Anmeldespeicher');
-    end, nil);
+    end, nil, TTrackerTestEnvironment.Current);
   try
     mSync.ReadTime(FProvider, YouTrackTarget, 0, 6,
       procedure(const ARead: TAtlasTrackerTimeRead)
@@ -696,7 +696,7 @@ end;
 
 procedure TAtlasTrackerEndTests.TearDown;
 begin
-  TAtlasTrackerViews.Use(Default(TAtlasTrackerWindows));
+  TTrackerTestEnvironment.Use(Default(TAtlasTrackerWindows));
   FDialog.WhileOpen := nil;
   FDialog := nil;
   FDialogRef := nil;
@@ -718,7 +718,7 @@ begin
         Result := TOneCommitService.Create;
       end;
   end;
-  TAtlasTrackerViews.Use(mWindows);
+  TTrackerTestEnvironment.Use(mWindows);
 end;
 
 procedure TAtlasTrackerEndTests.Finish;

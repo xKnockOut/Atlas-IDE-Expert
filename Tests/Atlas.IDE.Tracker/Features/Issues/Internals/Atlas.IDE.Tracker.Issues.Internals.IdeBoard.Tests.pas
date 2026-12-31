@@ -125,12 +125,11 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.Board,
   Atlas.IDE.Tracker.Issues.Contract.AudienceChoice,
   Atlas.IDE.Tracker.Issues.Contract.Visibility,
-  Atlas.IDE.Tracker.Issues.Internals.Files,
   Atlas.IDE.Tracker.Issues.Providers.LocalFiles,
   Atlas.IDE.Tracker.Issues.Providers.YouTrack,
-  Atlas.IDE.Tracker.Issues.Internals.Views,
   Atlas.Tests.TempFolder,
-  Atlas.IDE.Tracker.Issues.Contract.Environment;
+  Atlas.IDE.Tracker.Issues.Contract.Environment,
+  Atlas.IDE.Tracker.Issues.Environment.TestSupport;
 
 type
   /// <summary>YouTrack mit dem festen Board SampleBoard.</summary>
@@ -292,12 +291,12 @@ var
 begin
   mWindows := Default(TAtlasTrackerWindows);
   mWindows.Board := AWindow;
-  TAtlasTrackerViews.Use(mWindows);
+  TTrackerTestEnvironment.Use(mWindows);
 end;
 
 procedure TAtlasIdeBoardLockTests.StartBoard(const ARights: IAtlasTrackerRights);
 begin
-  FBoard := TAtlasIdeBoard.Create(Hooks(ARights), FFolder);
+  FBoard := TAtlasIdeBoard.Create(Hooks(ARights), FFolder, TTrackerTestEnvironment.Current);
   FHold := FBoard;
   FBoard.Start;
 end;
@@ -310,7 +309,7 @@ begin
   FLog := '';
   FMoved := '';
   FLockAtLoad := '';
-  TAtlasTrackerFiles.Install(TAtlasTrackerLocalFiles.Create, nil);
+  TTrackerTestEnvironment.Install(TAtlasTrackerLocalFiles.Create, nil);
   FTransport := TFakePostTransport.Create;
   FRights := TFixedRights.Create(ReadOnlyRights);
   FRightsHold := FRights;
@@ -338,7 +337,7 @@ begin
   FLog := '';
   FMoved := '';
   FLockAtLoad := '';
-  TAtlasTrackerFiles.Uninstall;
+  TTrackerTestEnvironment.Uninstall;
   TTestTempFolder.Remove(FFolder);
   FFolder := '';
   // Abgemeldete Aufträge lassen die leere Warteschlange des Hauptthreads stehen; erst das Abarbeiten gibt sie frei.
@@ -458,7 +457,7 @@ end;
 procedure TAtlasIdeBoardLockTests.CachedBoardIsLocked;
 begin
   FTransport := nil;
-  TAtlasTrackerBoard.Save(FFolder, YouTrackTarget, SampleBoard);
+  TAtlasTrackerBoard.Save(TTrackerTestEnvironment.Files, FFolder, YouTrackTarget, SampleBoard);
   FFrame.Events.Refresh();
   Assert.AreEqual(cChange, FLockAtLoad, 'letzter Stand während des Ladens');
   Assert.IsTrue(FFrame.GetHasSnapshot, 'letzter Stand');

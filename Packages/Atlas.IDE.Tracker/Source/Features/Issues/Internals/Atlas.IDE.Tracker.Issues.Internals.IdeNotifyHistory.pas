@@ -29,7 +29,8 @@ uses
   Atlas.Plugin.Notifications.Contract,
   Atlas.Plugin.Notifications.Contract.Kept,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Internals.NotifyHistory;
+  Atlas.IDE.Tracker.Issues.Internals.NotifyHistory,
+  Atlas.IDE.Tracker.Issues.Contract.Files;
 
 type
   /// <summary>Aktion „Öffnen“ einer Meldung: Issue AIssue bei ATarget am Kommentar zu AAnchor (UTC; 0 = oben);
@@ -51,6 +52,8 @@ type
   private
     /// <summary>Ordner von notify.json; '' = nichts speichern.</summary>
     FFolder: string;
+    /// <summary>Dateizugriff.</summary>
+    FFiles: IAtlasTrackerFiles;
     /// <summary>Jetzt (UTC).</summary>
     FNow: TFunc<TDateTime>;
     /// <summary>Baut die Aktion „Öffnen“; nil = nicht gestartet.</summary>
@@ -94,8 +97,9 @@ type
     /// <summary>Voller Name der Datei; '' ohne Ordner.</summary>
     function FileName: string;
   public
-    /// <summary>AFolder: Ordner von notify.json; ANow: Jetzt in UTC, nil = Uhr des Rechners.</summary>
-    constructor Create(const AFolder: string; const ANow: TFunc<TDateTime>);
+    /// <summary>AFolder: Ordner von notify.json; ANow: Jetzt in UTC, nil = Uhr des Rechners. AFiles:
+    /// Dateizugriff.</summary>
+    constructor Create(const AFolder: string; const ANow: TFunc<TDateTime>; const AFiles: IAtlasTrackerFiles);
     /// <summary>Hält an (Stop) und gibt den Stand frei.</summary>
     destructor Destroy; override;
     /// <summary>AOpen baut die Aktion „Öffnen“, APicture liefert das Bild der Person (nil = keine Bilder). Gezeigt
@@ -133,7 +137,6 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Notifications.Center,
   Atlas.Plugin.Notifications.Sources,
-  Atlas.IDE.Tracker.Issues.Contract.Files,
   Atlas.IDE.Tracker.Issues.Internals.Files,
   Atlas.IDE.Tracker.Issues.Internals.Texts;
 
@@ -149,9 +152,11 @@ end;
 
 { TAtlasIdeIssueNotifyHistory }
 
-constructor TAtlasIdeIssueNotifyHistory.Create(const AFolder: string; const ANow: TFunc<TDateTime>);
+constructor TAtlasIdeIssueNotifyHistory.Create(const AFolder: string; const ANow: TFunc<TDateTime>;
+  const AFiles: IAtlasTrackerFiles);
 begin
   inherited Create;
+  FFiles := AFiles;
   FFolder := AFolder;
   FNow := ANow;
   if not Assigned(FNow) then
@@ -212,7 +217,7 @@ var
   mLock: IInterface;
 begin
   Detach;
-  mFiles := TAtlasTrackerFiles.Files;
+  mFiles := FFiles;
   if not mFiles.FileExists(FileName) then
   begin
     Exit;
@@ -285,7 +290,7 @@ end;
 
 function TAtlasIdeIssueNotifyHistory.Outdated: Boolean;
 begin
-  Result := (FFolder <> '') and (TAtlasTrackerFiles.Files.WriteTime(FileName) <> FFileTime);
+  Result := (FFolder <> '') and (FFiles.WriteTime(FileName) <> FFileTime);
 end;
 
 procedure TAtlasIdeIssueNotifyHistory.Follow;
@@ -372,7 +377,7 @@ var
   mKnown: Boolean;
   mTime: TDateTime;
 begin
-  mFiles := TAtlasTrackerFiles.Files;
+  mFiles := FFiles;
   if (FFolder = '') or ((FData.Connections = nil) and not mFiles.FileExists(FileName)) then
   begin
     FFileTime := 0;

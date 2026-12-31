@@ -30,9 +30,9 @@ uses
   Atlas.VersionControl.Repository.Contract,
   Atlas.Plugin.Projects.Contract.VersionControl,
   Atlas.IDE.Base.Foundation.VersionControl,
-  Atlas.IDE.Tracker.Issues.Internals.Views,
   Atlas.IDE.Tracker.Issues.Internals.Vcs,
-  Atlas.IDE.Tracker.Issues.Contract.Environment;
+  Atlas.IDE.Tracker.Issues.Contract.Environment,
+  Atlas.IDE.Tracker.Issues.Environment.TestSupport;
 
 type
   TFakeVcsService = class(TInterfacedObject, IAtlasVcsService)
@@ -143,7 +143,7 @@ end;
 
 procedure TAtlasTrackerVcsTests.TearDown;
 begin
-  TAtlasTrackerViews.Use(Default(TAtlasTrackerWindows));
+  TTrackerTestEnvironment.Use(Default(TAtlasTrackerWindows));
 end;
 
 procedure TAtlasTrackerVcsTests.WithoutServiceThereIsAnEmptyWorkingCopy;
@@ -151,13 +151,14 @@ var
   mVcs: IAtlasVersionControl;
   mHead: TAtlasVcsHead;
 begin
-  Assert.IsNull(TAtlasTrackerVcs.Service);
-  Assert.IsNull(TAtlasTrackerVcs.Dialogs);
-  mVcs := TAtlasTrackerVcs.ForFolder('C:\Projekt');
+  Assert.IsNull(TAtlasTrackerVcs.Create(TTrackerTestEnvironment.Views).Service);
+  Assert.IsNull(TAtlasTrackerVcs.Create(TTrackerTestEnvironment.Views).Dialogs);
+  mVcs := TAtlasTrackerVcs.Create(TTrackerTestEnvironment.Views).ForFolder('C:\Projekt');
   Assert.IsNotNull(mVcs, 'leere Arbeitskopie statt nil');
   Assert.IsTrue(mVcs.Head(mHead) <> TAtlasVcsOutcome.Ok);
-  Assert.AreEqual('', TAtlasTrackerVcs.MainBranchOf('C:\Projekt\A.dproj', ''));
-  Assert.AreEqual(Cardinal(TAtlasTrackerVcs.cDefaultTimeoutMs), TAtlasTrackerVcs.TimeoutMs);
+  Assert.AreEqual('', TAtlasTrackerVcs.Create(TTrackerTestEnvironment.Views).MainBranchOf('C:\Projekt\A.dproj', ''));
+  Assert.AreEqual(Cardinal(TAtlasTrackerVcs.Create(TTrackerTestEnvironment.Views).cDefaultTimeoutMs),
+    TAtlasTrackerVcs.Create(TTrackerTestEnvironment.Views).TimeoutMs);
   mVcs := nil;
 end;
 
@@ -166,7 +167,7 @@ var
   mRan: Boolean;
 begin
   mRan := False;
-  Assert.IsFalse(TAtlasTrackerVcs.Run(
+  Assert.IsFalse(TAtlasTrackerVcs.Create(TTrackerTestEnvironment.Views).Run(
     procedure
     begin
       mRan := True;
@@ -184,17 +185,19 @@ begin
   mService := mFake;
   mWindows := Default(TAtlasTrackerWindows);
   mWindows.Services.Vcs := ServiceOf(mService);
-  TAtlasTrackerViews.Use(mWindows);
-  Assert.AreEqual('main', TAtlasTrackerVcs.MainBranchOf('C:\Projekt\A.dproj', ''));
-  Assert.IsNotNull(TAtlasTrackerVcs.ForFolderAtLeast('C:\Projekt', 1000));
+  TTrackerTestEnvironment.Use(mWindows);
+  Assert.AreEqual('main', TAtlasTrackerVcs.Create(TTrackerTestEnvironment.Views).MainBranchOf('C:\Projekt\A.dproj',
+    ''));
+  Assert.IsNotNull(TAtlasTrackerVcs.Create(TTrackerTestEnvironment.Views).ForFolderAtLeast('C:\Projekt', 1000));
   Assert.AreEqual(Cardinal(5000), mFake.LastTimeoutMs);
-  Assert.IsNotNull(TAtlasTrackerVcs.ForFolderAtLeast('C:\Projekt', 60000));
+  Assert.IsNotNull(TAtlasTrackerVcs.Create(TTrackerTestEnvironment.Views).ForFolderAtLeast('C:\Projekt', 60000));
   Assert.AreEqual(Cardinal(60000), mFake.LastTimeoutMs);
-  Assert.IsTrue(TAtlasTrackerVcs.Run(nil, nil));
+  Assert.IsTrue(TAtlasTrackerVcs.Create(TTrackerTestEnvironment.Views).Run(nil, nil));
   Assert.AreEqual(1, mFake.Runs);
-  Assert.IsNotNull(TAtlasTrackerVcs.ForFolder('C:\Projekt'), 'Dienst ohne Arbeitskopie: leere');
+  Assert.IsNotNull(TAtlasTrackerVcs.Create(TTrackerTestEnvironment.Views).ForFolder('C:\Projekt'),
+    'Dienst ohne Arbeitskopie: leere');
   mWindows := Default(TAtlasTrackerWindows);
-  TAtlasTrackerViews.Use(mWindows);
+  TTrackerTestEnvironment.Use(mWindows);
   mService := nil;
 end;
 

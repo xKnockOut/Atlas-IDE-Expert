@@ -41,7 +41,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Welcome,
   Atlas.IDE.Tracker.Issues.Contract.SprintView,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Tracker.Issues.Contract.Session;
+  Atlas.IDE.Tracker.Issues.Contract.Session,
+  Atlas.IDE.Tracker.Issues.Contract.Environment;
 
 type
   /// <summary>„Meine Issues“ auf AIssues beschränken, Beschriftung ACaption.</summary>
@@ -75,6 +76,8 @@ type
     cWorkDaysName = 'workdays';
   private
     FHooks: TAtlasSprintHooks;
+    /// <summary>Fenster, Dateizugriff und Shell.</summary>
+    FEnvironment: IAtlasTrackerEnvironment;
     FCacheFolder: string;
     FStarted: Boolean;
     /// <summary>Titel schon gemeldet, in der Sprache FTitleLanguage.</summary>
@@ -111,8 +114,10 @@ type
     /// <summary>Ist eine neue Abfrage fällig?</summary>
     function Due: Boolean;
   public
-    /// <summary>ACacheFolder: Ordner des Zwischenspeichers ('' = keiner).</summary>
-    constructor Create(const AHooks: TAtlasSprintHooks; const ACacheFolder: string);
+    /// <summary>ACacheFolder: Ordner des Zwischenspeichers ('' = keiner). AEnvironment: Fenster, Dateizugriff und
+    /// Shell.</summary>
+    constructor Create(const AHooks: TAtlasSprintHooks; const ACacheFolder: string;
+      const AEnvironment: IAtlasTrackerEnvironment);
     destructor Destroy; override;
     /// <summary>Starten; die Kachel stellt die Komposition bereit.</summary>
     procedure Start;
@@ -146,7 +151,6 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.Board,
   Atlas.IDE.Tracker.Issues.Contract.SprintReport,
   Atlas.Plugin.CiBuild.Contract,
-  Atlas.IDE.Tracker.Issues.Internals.Files,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Tracker.Issues.Internals.MyIssues,
   Atlas.IDE.Tracker.Issues.Internals.Settings,
@@ -179,9 +183,11 @@ end;
 
 { TAtlasIdeSprint }
 
-constructor TAtlasIdeSprint.Create(const AHooks: TAtlasSprintHooks; const ACacheFolder: string);
+constructor TAtlasIdeSprint.Create(const AHooks: TAtlasSprintHooks; const ACacheFolder: string;
+  const AEnvironment: IAtlasTrackerEnvironment);
 begin
   inherited Create;
+  FEnvironment := AEnvironment;
   FHooks := AHooks;
   FCacheFolder := ACacheFolder;
   FWorker := TAtlasBackgroundJobs.Create(HInstance, TAtlasFeature.Tracker);
@@ -252,7 +258,7 @@ begin
   FLoading := False;
   FLoadedTick := 0;
   FTargetKey := ATarget.Key;
-  FState.Restore(FCacheFolder, ATarget, cCacheName, cWorkDaysName);
+  FState.Restore(FEnvironment.Files, FCacheFolder, ATarget, cCacheName, cWorkDaysName);
 end;
 
 /// <summary>Nach dem Bericht des Trackers fragen? Nur mit Diagramm, sonst zeigt ihn niemand.</summary>
@@ -337,6 +343,7 @@ begin
   mGeneration := AGeneration;
   mKeep := Self;
   mOwner := Self;
+  mJob.Files := FEnvironment.Files;
   mJob.Folder := FCacheFolder;
   // Gewähltes Board behalten (das erste des Projekts, solange keins bekannt ist).
   if FState.HasSnapshot then
@@ -393,14 +400,14 @@ begin
     Exit;
   end;
   FState.Take(AResult, TAtlasSprintLoad.NowUtc);
-  TAtlasTrackerBoard.Save(FCacheFolder, ATarget, cCacheName, FState.Snapshot);
-  TAtlasSprintLoad.SaveReport(FCacheFolder, ATarget, FState.Report);
+  TAtlasTrackerBoard.Save(FEnvironment.Files, FCacheFolder, ATarget, cCacheName, FState.Snapshot);
+  TAtlasSprintLoad.SaveReport(FEnvironment.Files, FCacheFolder, ATarget, FState.Report);
   if AResult.CalendarKnown then
   begin
     mFile := TAtlasTrackerBoard.CacheFile(FCacheFolder, ATarget, cWorkDaysName);
     if mFile <> '' then
     begin
-      TAtlasTrackerBoard.WriteText(mFile, FState.Calendar.Text);
+      TAtlasTrackerBoard.WriteText(FEnvironment.Files, mFile, FState.Calendar.Text);
     end;
   end;
   Changed;
@@ -569,7 +576,7 @@ procedure TAtlasIdeSprint.BrowseBoard;
 begin
   if FStarted and FState.HasSnapshot and (FState.Snapshot.Page <> '') then
   begin
-    TAtlasTrackerFiles.Shell.Open(FState.Snapshot.Page);
+    FEnvironment.Shell.Open(FState.Snapshot.Page);
   end;
 end;
 

@@ -72,11 +72,11 @@ uses
   System.DateUtils,
   System.IOUtils,
   Atlas.Plugin.CiBuild.Contract,
-  Atlas.IDE.Tracker.Issues.Internals.Files,
   Atlas.IDE.Tracker.Issues.Internals.Files.TestSupport,
   Atlas.IDE.Tracker.Issues.Internals.VersionsLoad,
   Atlas.IDE.Tracker.Issues.Internals.VersionsLoad.TestSupport,
-  Atlas.Tests.TrackerPages;
+  Atlas.Tests.TrackerPages,
+  Atlas.IDE.Tracker.Issues.Environment.TestSupport;
 
 const
   cMinuteMs = 60000;
@@ -91,7 +91,7 @@ end;
 
 procedure TAtlasTrackerVersionsLoadTests.Setup;
 begin
-  TAtlasTrackerFiles.Install(TAtlasTrackerTestFiles.Create, nil);
+  TTrackerTestEnvironment.Install(TAtlasTrackerTestFiles.Create, nil);
   FFolder := TPath.Combine(TPath.GetTempPath, 'atlas-versions-' + TGUID.NewGuid.ToString);
   FTarget := TAtlasTrackerTarget.Create(TAtlasTrackerTarget.cYouTrack, 'https://firma.youtrack.cloud', 'ATL',
     'for: me');
@@ -103,7 +103,7 @@ begin
   begin
     TDirectory.Delete(FFolder, True);
   end;
-  TAtlasTrackerFiles.Uninstall;
+  TTrackerTestEnvironment.Uninstall;
   FFolder := '';
   FTarget := Default(TAtlasTrackerTarget);
 end;
@@ -174,7 +174,8 @@ end;
 procedure TAtlasTrackerVersionsLoadTests.JsonNamesOnlyVersions;
 begin
   // Genau diese Namen: Token, Personen, Issues und Abfragen des Benutzers haben in der Datei keinen Platz.
-  TAtlasTrackerVersionLoad.Save(FFolder, FTarget, TTrackerVersions.YouTrack([TTrackerVersions.Version('75-1',
+  TAtlasTrackerVersionLoad.Save(TTrackerTestEnvironment.Files, FFolder, FTarget,
+    TTrackerVersions.YouTrack([TTrackerVersions.Version('75-1',
     'v2', 1, 2, 0)]));
   Assert.AreEqual('{"format":1,"kind":"version","setting":"","fetched":"","more":0,"countsError":"",' +
     '"field":{"id":"92-7","name":"Fix versions","localName":"Beheben in","bundle":"75-3","multi":true,' +
@@ -219,20 +220,20 @@ var
   mOther: TAtlasTrackerTarget;
 begin
   mState := Default(TAtlasTrackerVersionState);
-  mState.Restore(FFolder, FTarget, '');
+  mState.Restore(TTrackerTestEnvironment.Files, FFolder, FTarget, '');
   Assert.IsFalse(mState.HasSnapshot);
-  TAtlasTrackerVersionLoad.Save(FFolder, FTarget, FullSnapshot);
+  TAtlasTrackerVersionLoad.Save(TTrackerTestEnvironment.Files, FFolder, FTarget, FullSnapshot);
   mState.Fail(TAtlasCiFetchError.Network);
-  mState.Restore(FFolder, FTarget, 'beheben in');
+  mState.Restore(TTrackerTestEnvironment.Files, FFolder, FTarget, 'beheben in');
   Assert.IsTrue(mState.HasSnapshot);
   Assert.AreEqual('v2.3.0', mState.Snapshot.Versions[1].Name);
   Assert.IsFalse(mState.Stale);
   Assert.AreEqual<TAtlasCiFetchError>(TAtlasCiFetchError.None, mState.Error);
   mOther := TAtlasTrackerTarget.Create(TAtlasTrackerTarget.cYouTrack, 'https://firma.youtrack.cloud', 'NEU', '');
-  mState.Restore(FFolder, mOther, 'Beheben in');
+  mState.Restore(TTrackerTestEnvironment.Files, FFolder, mOther, 'Beheben in');
   Assert.IsFalse(mState.HasSnapshot);
   Assert.AreEqual(0, Integer(Length(mState.Snapshot.Versions)));
-  mState.Restore('', FTarget, 'Beheben in');
+  mState.Restore(TTrackerTestEnvironment.Files, '', FTarget, 'Beheben in');
   Assert.IsFalse(mState.HasSnapshot);
 end;
 
@@ -240,11 +241,11 @@ procedure TAtlasTrackerVersionsLoadTests.ChangedFieldDropsTheFile;
 var
   mState: TAtlasTrackerVersionState;
 begin
-  TAtlasTrackerVersionLoad.Save(FFolder, FTarget, FullSnapshot);
+  TAtlasTrackerVersionLoad.Save(TTrackerTestEnvironment.Files, FFolder, FTarget, FullSnapshot);
   mState := Default(TAtlasTrackerVersionState);
-  mState.Restore(FFolder, FTarget, 'Geplant für');
+  mState.Restore(TTrackerTestEnvironment.Files, FFolder, FTarget, 'Geplant für');
   Assert.IsFalse(mState.HasSnapshot);
-  Assert.IsFalse(mState.Renew(FFolder, FTarget, 'Geplant für'));
+  Assert.IsFalse(mState.Renew(TTrackerTestEnvironment.Files, FFolder, FTarget, 'Geplant für'));
 end;
 
 procedure TAtlasTrackerVersionsLoadTests.FailKeepsTheSnapshot;
@@ -305,20 +306,20 @@ var
 begin
   mState := Default(TAtlasTrackerVersionState);
   mFile := FullSnapshot;
-  Assert.IsFalse(mState.Renew(FFolder, FTarget, 'Beheben in'), 'ohne Datei');
-  TAtlasTrackerVersionLoad.Save(FFolder, FTarget, mFile);
-  Assert.IsTrue(mState.Renew(FFolder, FTarget, 'Beheben in'), 'noch ohne Stand');
-  Assert.IsFalse(mState.Renew(FFolder, FTarget, 'Beheben in'), 'derselbe Stand');
+  Assert.IsFalse(mState.Renew(TTrackerTestEnvironment.Files, FFolder, FTarget, 'Beheben in'), 'ohne Datei');
+  TAtlasTrackerVersionLoad.Save(TTrackerTestEnvironment.Files, FFolder, FTarget, mFile);
+  Assert.IsTrue(mState.Renew(TTrackerTestEnvironment.Files, FFolder, FTarget, 'Beheben in'), 'noch ohne Stand');
+  Assert.IsFalse(mState.Renew(TTrackerTestEnvironment.Files, FFolder, FTarget, 'Beheben in'), 'derselbe Stand');
   mState.Fail(TAtlasCiFetchError.Timeout);
   mFile.Fetched := IncMinute(TestNow, 5);
   mFile.Versions := Copy(mFile.Versions, 0, 1);
-  TAtlasTrackerVersionLoad.Save(FFolder, FTarget, mFile);
-  Assert.IsTrue(mState.Renew(FFolder, FTarget, 'Beheben in'), 'neuere Datei');
+  TAtlasTrackerVersionLoad.Save(TTrackerTestEnvironment.Files, FFolder, FTarget, mFile);
+  Assert.IsTrue(mState.Renew(TTrackerTestEnvironment.Files, FFolder, FTarget, 'Beheben in'), 'neuere Datei');
   Assert.AreEqual(1, Integer(Length(mState.Snapshot.Versions)));
   Assert.IsFalse(mState.Stale);
   mFile.Fetched := TestNow;
-  TAtlasTrackerVersionLoad.Save(FFolder, FTarget, mFile);
-  Assert.IsFalse(mState.Renew(FFolder, FTarget, 'Beheben in'), 'ältere Datei');
+  TAtlasTrackerVersionLoad.Save(TTrackerTestEnvironment.Files, FFolder, FTarget, mFile);
+  Assert.IsFalse(mState.Renew(TTrackerTestEnvironment.Files, FFolder, FTarget, 'Beheben in'), 'ältere Datei');
 end;
 
 procedure TAtlasTrackerVersionsLoadTests.OutdateForgetsTheVersion;
@@ -326,18 +327,18 @@ var
   mState: TAtlasTrackerVersionState;
 begin
   // Ohne Datei entsteht auch keine.
-  TAtlasTrackerVersionLoad.Outdate(FFolder, FTarget, '75-1');
+  TAtlasTrackerVersionLoad.Outdate(TTrackerTestEnvironment.Files, FFolder, FTarget, '75-1');
   Assert.AreEqual('', CacheText);
-  TAtlasTrackerVersionLoad.Save(FFolder, FTarget, FullSnapshot);
-  TAtlasTrackerVersionLoad.Outdate(FFolder, FTarget, '75-1');
+  TAtlasTrackerVersionLoad.Save(TTrackerTestEnvironment.Files, FFolder, FTarget, FullSnapshot);
+  TAtlasTrackerVersionLoad.Outdate(TTrackerTestEnvironment.Files, FFolder, FTarget, '75-1');
   mState := Default(TAtlasTrackerVersionState);
-  mState.Restore(FFolder, FTarget, 'Beheben in');
+  mState.Restore(TTrackerTestEnvironment.Files, FFolder, FTarget, 'Beheben in');
   Assert.AreEqual(1, Integer(Length(mState.Snapshot.Versions)));
   Assert.AreEqual('75-2', mState.Snapshot.Versions[0].Id);
   Assert.IsTrue(TAtlasTrackerVersionLoad.Due(mState, 0, 5 * cMinuteMs, TestNow, 10));
   // Nach dem Verschieben fehlt keine Version, nur die Zahlen sind alt.
-  TAtlasTrackerVersionLoad.Outdate(FFolder, FTarget, '');
-  mState.Restore(FFolder, FTarget, 'Beheben in');
+  TAtlasTrackerVersionLoad.Outdate(TTrackerTestEnvironment.Files, FFolder, FTarget, '');
+  mState.Restore(TTrackerTestEnvironment.Files, FFolder, FTarget, 'Beheben in');
   Assert.AreEqual(1, Integer(Length(mState.Snapshot.Versions)));
 end;
 

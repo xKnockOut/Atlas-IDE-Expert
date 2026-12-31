@@ -69,6 +69,7 @@ type
 implementation
 
 uses
+  Atlas.IDE.Tracker.Issues.Contract.Session,
   Atlas.Plugin.Calls.Optional,
   Atlas.IDE.Tracker.Issues.Internals.Connections,
   Atlas.IDE.Tracker.Issues.Contract.Board,
@@ -78,7 +79,7 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.IdeBoard,
   Atlas.IDE.Tracker.Issues.Internals.Projects,
   Atlas.IDE.Tracker.Issues.Internals.Settings,
-  Atlas.IDE.Tracker.Issues.Internals.Views;
+  Atlas.IDE.Tracker.Issues.Contract.Environment;
 
 type
   /// <summary>Was die Hooks der Kacheln einfangen: den Besitzer (hält ihn bis Stop) und den Kontext.</summary>
@@ -332,7 +333,7 @@ begin
     begin
       if mLink.Context.Welcome <> nil then
       begin
-        mLink.Context.Welcome.TileChanged(TAtlasIdeVersions.cTileId);
+        mLink.Context.Welcome.TileChanged(TAtlasTrackerTileIds.cVersions);
       end;
     end;
   Result.InfoChanged :=
@@ -340,7 +341,7 @@ begin
     begin
       if mLink.Context.Welcome <> nil then
       begin
-        mLink.Context.Welcome.TileInfoChanged(TAtlasIdeVersions.cTileId);
+        mLink.Context.Welcome.TileInfoChanged(TAtlasTrackerTileIds.cVersions);
       end;
     end;
 end;
@@ -350,7 +351,9 @@ end;
 function BoardVersionHooks(AContext: TAtlasIdeIssuesContext): TAtlasTrackerVersionHooks;
 var
   mLink: TAtlasTilesLink;
+  mViews: IAtlasTrackerViews;
 begin
+  mViews := AContext.Environment.Views;
   mLink := TAtlasTilesLink.Create(AContext);
   Result := Default(TAtlasTrackerVersionHooks);
   VersionAccessHooks(mLink, Result);
@@ -368,7 +371,7 @@ begin
   Result.Query.Visible :=
     function: Boolean
     begin
-      Result := (TAtlasTrackerViews.Board <> nil) and TAtlasTrackerViews.Board.Visible;
+      Result := (mViews.Board <> nil) and mViews.Board.Visible;
     end;
 end;
 
@@ -400,19 +403,19 @@ begin
   FUpdated := AUpdated;
   // Jede Quelle ist gehalten, bevor sie startet.
   SetLength(FRefs, cSources);
-  FSprint := TAtlasIdeSprint.Create(SprintHooks(FContext, AOpenBoard), AFolder);
+  FSprint := TAtlasIdeSprint.Create(SprintHooks(FContext, AOpenBoard), AFolder, FContext.Environment);
   FRefs[0] := FSprint;
   FSprint.Start;
   mHooks := TileVersionHooks(FContext);
   mHooks.Rights := RightsHook(FRights);
   mHooks.Updated := VersionsWritten;
-  FVersions := TAtlasIdeVersions.Create(mHooks, AFolder);
+  FVersions := TAtlasIdeVersions.Create(mHooks, AFolder, FContext.Environment);
   FRefs[1] := FVersions;
   mHooks := BoardVersionHooks(FContext);
   mHooks.Rights := RightsHook(FRights);
   mHooks.Query.Changed := ShowInBoard;
   mHooks.Updated := VersionsWritten;
-  FBoardVersions := TAtlasIdeVersions.Create(mHooks, AFolder);
+  FBoardVersions := TAtlasIdeVersions.Create(mHooks, AFolder, FContext.Environment);
   FRefs[2] := FBoardVersions;
   FVersions.Start;
   FBoardVersions.Start;
@@ -477,7 +480,7 @@ procedure TAtlasIdeIssuesTiles.ShowInBoard;
 var
   mView: IAtlasBoardView;
 begin
-  mView := TAtlasTrackerViews.BoardView;
+  mView := FContext.Environment.Views.BoardView;
   if (mView <> nil) and (FBoardVersions <> nil) then
   begin
     mView.ShowVersions(FBoardVersions);

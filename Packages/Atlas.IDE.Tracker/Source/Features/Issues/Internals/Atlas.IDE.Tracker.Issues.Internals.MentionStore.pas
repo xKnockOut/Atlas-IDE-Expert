@@ -15,7 +15,8 @@ interface
 
 uses
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Contract.Mentions;
+  Atlas.IDE.Tracker.Issues.Contract.Mentions,
+  Atlas.IDE.Tracker.Issues.Contract.Files;
 
 type
   /// <summary>Offene Issues eines Trackers mit dem Zeitpunkt ihres Abrufs.</summary>
@@ -45,11 +46,13 @@ type
   strict private
     /// <summary>Ordner der Dateien; '' = nichts merken.</summary>
     FFolder: string;
+    /// <summary>Dateizugriff.</summary>
+    FFiles: IAtlasTrackerFiles;
     /// <summary>Datei für ATarget; '' ohne Ordner oder Server.</summary>
     function FileOf(const ATarget: TAtlasTrackerTarget): string;
   public
-    /// <summary>Speicher im Ordner AFolder; '' = nichts merken.</summary>
-    constructor Create(const AFolder: string);
+    /// <summary>Speicher im Ordner AFolder; '' = nichts merken. AFiles: Dateizugriff.</summary>
+    constructor Create(const AFolder: string; const AFiles: IAtlasTrackerFiles);
     /// <summary>Letzter Stand zu ATarget; leer ohne lesbare Datei.</summary>
     function Load(const ATarget: TAtlasTrackerTarget): TAtlasOpenIssues;
     /// <summary>Merkt AIssues für ATarget; scheitert das Schreiben, bleibt der alte Stand.</summary>
@@ -83,9 +86,10 @@ end;
 
 { TAtlasMentionStore }
 
-constructor TAtlasMentionStore.Create(const AFolder: string);
+constructor TAtlasMentionStore.Create(const AFolder: string; const AFiles: IAtlasTrackerFiles);
 begin
   inherited Create;
+  FFiles := AFiles;
   FFolder := AFolder;
 end;
 
@@ -105,7 +109,7 @@ var
 begin
   Result := TAtlasOpenIssues.Empty;
   mFile := FileOf(ATarget);
-  if (mFile = '') or not TAtlasTrackerFiles.Files.ReadText(mFile, mText) then
+  if (mFile = '') or not FFiles.ReadText(mFile, mText) then
   begin
     Exit;
   end;
@@ -154,7 +158,7 @@ begin
     mItems.AddElement(mItem);
   end;
   // Kein Platz, keine Rechte: Dann holt der nächste Start neu.
-  TAtlasTrackerFiles.Files.ReplaceText(mFile, TJsonBuild.TextAndFree(mRoot));
+  FFiles.ReplaceText(mFile, TJsonBuild.TextAndFree(mRoot));
 end;
 
 end.

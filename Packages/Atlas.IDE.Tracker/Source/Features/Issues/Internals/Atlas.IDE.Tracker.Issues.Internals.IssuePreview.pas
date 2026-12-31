@@ -1,7 +1,7 @@
 ﻿/// <summary>Steuerung des Fensters „Atlas-Issue“: Verlauf, laden, zeigen und die Aktionen des Fensters.</summary>
 /// <remarks>
 /// Steuerung des Fensters „Atlas-Issue“ (#1264): ein Fenster, dessen Inhalt
-/// wechselt (TAtlasTrackerViews.Issue, IAtlasIssueView).
+/// wechselt (FEnvironment.Views.Issue, IAtlasIssueView).
 /// - Show(Ziel, Kennung): Verlauf (Zurück/Vor), sofort der letzte Stand aus dem
 ///   Zwischenspeicher (Speicher bzw. %LOCALAPPDATA%\Atlas\issues, höchstens 7
 ///   Tage), dann Laden im Hintergrund (Zeitgrenze 10 s, abbrechbar über
@@ -60,7 +60,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Rights,
   Atlas.IDE.Tracker.Issues.Contract.Preview,
   Atlas.IDE.Tracker.Issues.Contract.IssueView,
-  Atlas.IDE.Tracker.Issues.Contract.Access;
+  Atlas.IDE.Tracker.Issues.Contract.Access,
+  Atlas.IDE.Tracker.Issues.Contract.Environment;
 
 type
   TAtlasIssuePreviewHooks = record
@@ -125,6 +126,8 @@ type
   TAtlasIdeIssuePreview = class(TInterfacedObject)
   private
     FHooks: TAtlasIssuePreviewHooks;
+    /// <summary>Fenster, Dateizugriff und Shell.</summary>
+    FEnvironment: IAtlasTrackerEnvironment;
     FHistory: TAtlasIssueHistory;
     FParts: TAtlasIdeIssueParts;
     FLoad: TAtlasIdeIssueLoad;
@@ -154,8 +157,10 @@ type
     /// andere Adressen im Browser.</summary>
     procedure OpenUrl(const AUrl: string);
   public
-    /// <summary>ACacheFolder: Ordner des Zwischenspeichers auf der Platte ('' = nur im Speicher).</summary>
-    constructor Create(const AHooks: TAtlasIssuePreviewHooks; const ACacheFolder: string);
+    /// <summary>ACacheFolder: Ordner des Zwischenspeichers auf der Platte ('' = nur im Speicher). AEnvironment:
+    /// Fenster, Dateizugriff und Shell.</summary>
+    constructor Create(const AHooks: TAtlasIssuePreviewHooks; const ACacheFolder: string;
+      const AEnvironment: IAtlasTrackerEnvironment);
     destructor Destroy; override;
     /// <summary>Fenster anmelden (Desktop), alten Zwischenspeicher aufräumen.</summary>
     procedure Start;
@@ -214,8 +219,7 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.TextLinks,
   Atlas.IDE.Tracker.Issues.Internals.IssueTextLinks,
   Atlas.Plugin.Markdown.Contract,
-  Atlas.IDE.Tracker.Issues.Internals.IssueViewRules,
-  Atlas.IDE.Tracker.Issues.Internals.Views;
+  Atlas.IDE.Tracker.Issues.Internals.IssueViewRules;
 
 /// <summary>Verlinkt Issue-Kennungen über ALinks, solange AKeep lebt; eigene Routine, damit die anonyme Methode
 /// nur ihre Argumente fängt.</summary>
@@ -237,11 +241,13 @@ end;
 
 { TAtlasIdeIssuePreview }
 
-constructor TAtlasIdeIssuePreview.Create(const AHooks: TAtlasIssuePreviewHooks; const ACacheFolder: string);
+constructor TAtlasIdeIssuePreview.Create(const AHooks: TAtlasIssuePreviewHooks; const ACacheFolder: string;
+  const AEnvironment: IAtlasTrackerEnvironment);
 var
   mLoad: TAtlasIssueLoadHooks;
 begin
   inherited Create;
+  FEnvironment := AEnvironment;
   FHooks := AHooks;
   FHistory := TAtlasIssueHistory.Create;
   CreateParts(ACacheFolder);
@@ -342,7 +348,7 @@ begin
     begin
       mOwner.FLoad.FieldWritten(AEntry);
     end;
-  FParts := TAtlasIdeIssueParts.Create(Self, mHooks, ACacheFolder);
+  FParts := TAtlasIdeIssueParts.Create(Self, mHooks, ACacheFolder, FEnvironment);
 end;
 
 procedure TAtlasIdeIssuePreview.AddMoveEvents(const AKeep: IInterface; var AEvents: TAtlasIssueViewEvents);
@@ -489,7 +495,7 @@ begin
       mView := mOwner.FParts.Context.View;
       if (mKeep <> nil) and (mView <> nil) and mView.State.HasDetails then
       begin
-        TAtlasTrackerViews.Prompts.CopyText(mView.State.Details.Key);
+        FEnvironment.Views.Prompts.CopyText(mView.State.Details.Key);
       end;
     end;
   AEvents.Attach :=
@@ -523,7 +529,7 @@ begin
       end
       else
       begin
-        TAtlasIssuePreview.Browse(ALink.Page);
+        TAtlasIssuePreview.Browse(FEnvironment.Shell, ALink.Page);
       end;
     end;
   AEvents.Fix :=
@@ -567,11 +573,12 @@ begin
   case FParts.TextLinks.OpenOf(AUrl, FParts.Context, mLink) of
     TAtlasIssueLinkOpen.Page:
       // Nach dem Abmelden öffnet die leere Shell nichts mehr.
-      TAtlasIssuePreview.Browse(AUrl);
+      TAtlasIssuePreview.Browse(FEnvironment.Shell, AUrl);
     TAtlasIssueLinkOpen.Preview:
       Show(mLink.Target, mLink.Key);
     TAtlasIssueLinkOpen.IssuePage:
-      TAtlasIssuePreview.BrowseIssue(FParts.Context.ProviderOf(mLink.Target), mLink.Target, mLink.Key);
+      TAtlasIssuePreview.BrowseIssue(FEnvironment.Shell, FParts.Context.ProviderOf(mLink.Target), mLink.Target,
+        mLink.Key);
     TAtlasIssueLinkOpen.None:
       begin
         // Abgemeldet oder kein Tracker zur Kennung: nichts öffnen.
@@ -715,7 +722,8 @@ begin
       end;
     TAtlasIssueFix.Browser:
       // Nur die Seite aus der eingetragenen Adresse, nie eine aus der Antwort.
-      TAtlasIssuePreview.BrowseIssue(FParts.Context.ProviderOf(mCurrent.Target), mCurrent.Target, mCurrent.Key);
+      TAtlasIssuePreview.BrowseIssue(FEnvironment.Shell, FParts.Context.ProviderOf(mCurrent.Target), mCurrent.Target,
+        mCurrent.Key);
     TAtlasIssueFix.Retry:
       Refresh;
     TAtlasIssueFix.None:
@@ -739,7 +747,7 @@ begin
   FParts.Development.Start;
   // Früh anmelden: Die IDE speichert das Fenster im Desktop und legt es beim Laden selbst an (#879); die
   // Maustasten Zurück/Vor über dem Fenster lösen dessen Zurück bzw. Vor aus (#1889).
-  TAtlasTrackerViews.Issue.Prepare(
+  FEnvironment.Views.Issue.Prepare(
     procedure(AView: IAtlasIssueView)
     begin
       if (mKeep <> nil) and mOwner.FParts.Context.Started then
@@ -773,7 +781,7 @@ begin
   FParts.Summary.Stop;
   FParts.Tests.Stop;
   FParts.Tags.Stop;
-  TAtlasTrackerViews.Issue.Release;
+  FEnvironment.Views.Issue.Release;
   FLoad.Stop;
   FHooks := Default(TAtlasIssuePreviewHooks);
 end;
@@ -798,7 +806,7 @@ begin
     begin
       mEntry := TAtlasIssueHistoryEntry.Create(ATarget, AKey);
       FHistory.Visit(mEntry);
-      mView := TAtlasTrackerViews.Issue.Show;
+      mView := FEnvironment.Views.Issue.Show;
       if mView <> nil then
       begin
         mView.SetAnchor(AAnchor);
@@ -913,9 +921,9 @@ begin
     TAtlasIssueLinkOpen.Preview:
       Show(ATarget, ALink.Key);
     TAtlasIssueLinkOpen.Page:
-      TAtlasIssuePreview.Browse(ALink.Page);
+      TAtlasIssuePreview.Browse(FEnvironment.Shell, ALink.Page);
     TAtlasIssueLinkOpen.IssuePage:
-      TAtlasIssuePreview.BrowseIssue(FParts.Context.ProviderOf(ATarget), ATarget, ALink.Key);
+      TAtlasIssuePreview.BrowseIssue(FEnvironment.Shell, FParts.Context.ProviderOf(ATarget), ATarget, ALink.Key);
     TAtlasIssueLinkOpen.None:
       begin
         // Nur bei Links im Text; ein verknüpftes Issue hat immer eine Seite.

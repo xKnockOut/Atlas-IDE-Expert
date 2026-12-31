@@ -229,14 +229,14 @@ uses
   Atlas.IDE.Tracker.Issues.Providers.YouTrack,
   Atlas.IDE.Tracker.Issues.Internals.CommitHook,
   Atlas.VersionControl.GitDir.CommitPrefix,
-  Atlas.IDE.Tracker.Issues.Internals.Files,
   Atlas.IDE.Tracker.Issues.Providers.LocalFiles,
   Atlas.IDE.Tracker.Issues.Internals.GitHubApi,
   Atlas.IDE.Tracker.Issues.Internals.GitHubParse,
   Atlas.IDE.Tracker.Issues.Internals.YouTrackApi,
   Atlas.IDE.Tracker.Issues.Internals.YouTrackParse,
   Atlas.IDE.Tracker.Issues.TestSupport,
-  Atlas.Tests.TempFolder;
+  Atlas.Tests.TempFolder,
+  Atlas.IDE.Tracker.Issues.Environment.TestSupport;
 
 { TAtlasTrackerTargetTests }
 
@@ -683,14 +683,14 @@ end;
 
 procedure TAtlasCommitHookTests.Setup;
 begin
-  TAtlasTrackerFiles.Install(TAtlasTrackerLocalFiles.Create, nil);
+  TTrackerTestEnvironment.Install(TAtlasTrackerLocalFiles.Create, nil);
   FDir := TPath.Combine(TPath.GetTempPath, 'atlas-hook-' + IntToStr(Random(1000000)));
   ForceDirectories(FDir);
 end;
 
 procedure TAtlasCommitHookTests.TearDown;
 begin
-  TAtlasTrackerFiles.Uninstall;
+  TTrackerTestEnvironment.Uninstall;
   TTestTempFolder.Remove(FDir);
 end;
 
@@ -699,35 +699,42 @@ var
   mHooks: string;
 begin
   mHooks := TPath.Combine(FDir, 'hooks');
-  Assert.AreEqual<TAtlasCommitHookState>(TAtlasCommitHookState.Missing, TAtlasCommitHook.State(mHooks));
-  Assert.IsTrue(TAtlasCommitHook.Install(mHooks, False), 'legt Ordner und Hook an');
-  Assert.AreEqual<TAtlasCommitHookState>(TAtlasCommitHookState.Own, TAtlasCommitHook.State(mHooks));
-  Assert.IsTrue(TAtlasCommitHook.Install(mHooks, True), 'eigener wird ersetzt');
-  Assert.IsTrue(TAtlasCommitHook.Uninstall(mHooks));
-  Assert.AreEqual<TAtlasCommitHookState>(TAtlasCommitHookState.Missing, TAtlasCommitHook.State(mHooks));
+  Assert.AreEqual<TAtlasCommitHookState>(TAtlasCommitHookState.Missing,
+    TAtlasCommitHook.State(TTrackerTestEnvironment.Files, mHooks));
+  Assert.IsTrue(TAtlasCommitHook.Install(TTrackerTestEnvironment.Files, mHooks, False), 'legt Ordner und Hook an');
+  Assert.AreEqual<TAtlasCommitHookState>(TAtlasCommitHookState.Own,
+    TAtlasCommitHook.State(TTrackerTestEnvironment.Files, mHooks));
+  Assert.IsTrue(TAtlasCommitHook.Install(TTrackerTestEnvironment.Files, mHooks, True), 'eigener wird ersetzt');
+  Assert.IsTrue(TAtlasCommitHook.Uninstall(TTrackerTestEnvironment.Files, mHooks));
+  Assert.AreEqual<TAtlasCommitHookState>(TAtlasCommitHookState.Missing,
+    TAtlasCommitHook.State(TTrackerTestEnvironment.Files, mHooks));
   TFile.WriteAllText(TAtlasCommitPrefix.HookFile(mHooks), '#!/bin/sh' + #10 + 'echo fremd' + #10);
-  Assert.AreEqual<TAtlasCommitHookState>(TAtlasCommitHookState.Foreign, TAtlasCommitHook.State(mHooks));
-  Assert.IsFalse(TAtlasCommitHook.Install(mHooks, False), 'fremder Hook bleibt');
-  Assert.IsTrue(TAtlasCommitHook.Uninstall(mHooks));
+  Assert.AreEqual<TAtlasCommitHookState>(TAtlasCommitHookState.Foreign,
+    TAtlasCommitHook.State(TTrackerTestEnvironment.Files, mHooks));
+  Assert.IsFalse(TAtlasCommitHook.Install(TTrackerTestEnvironment.Files, mHooks, False), 'fremder Hook bleibt');
+  Assert.IsTrue(TAtlasCommitHook.Uninstall(TTrackerTestEnvironment.Files, mHooks));
   Assert.IsTrue(Pos('echo fremd', TFile.ReadAllText(TAtlasCommitPrefix.HookFile(mHooks), TEncoding.UTF8)) > 0);
-  Assert.IsFalse(TAtlasCommitHook.Install('', False));
+  Assert.IsFalse(TAtlasCommitHook.Install(TTrackerTestEnvironment.Files, '', False));
 end;
 
 procedure TAtlasCommitHookTests.PrefixFileRoundTrip;
 begin
-  Assert.AreEqual('', TAtlasCommitHook.ReadPrefix(FDir));
-  Assert.IsTrue(TAtlasCommitHook.WritePrefix(FDir, 'ATL-123 '));
-  Assert.AreEqual('ATL-123 ', TAtlasCommitHook.ReadPrefix(FDir), 'ohne Zeilenende, Leerzeichen bleibt');
+  Assert.AreEqual('', TAtlasCommitHook.ReadPrefix(TTrackerTestEnvironment.Files, FDir));
+  Assert.IsTrue(TAtlasCommitHook.WritePrefix(TTrackerTestEnvironment.Files, FDir, 'ATL-123 '));
+  Assert.AreEqual('ATL-123 ', TAtlasCommitHook.ReadPrefix(TTrackerTestEnvironment.Files, FDir),
+    'ohne Zeilenende, Leerzeichen bleibt');
   Assert.AreEqual(Integer(Length('ATL-123 ')), Integer(Length(TFile.ReadAllBytes(TAtlasCommitPrefix.FileOf(FDir)))),
     'ohne BOM');
   TFile.WriteAllText(TAtlasCommitPrefix.FileOf(FDir), 'ATL-7 ', TEncoding.UTF8);
-  Assert.AreNotEqual('ATL-7 ', TAtlasCommitHook.ReadPrefix(FDir), 'BOM eines Editors zählt mit: neu schreiben');
-  Assert.IsTrue(TAtlasCommitHook.WritePrefix(FDir, 'ATL-7 '));
-  Assert.AreEqual('ATL-7 ', TAtlasCommitHook.ReadPrefix(FDir), 'neu geschrieben ohne BOM');
-  Assert.IsTrue(TAtlasCommitHook.WritePrefix(FDir, ''));
+  Assert.AreNotEqual('ATL-7 ', TAtlasCommitHook.ReadPrefix(TTrackerTestEnvironment.Files, FDir),
+    'BOM eines Editors zählt mit: neu schreiben');
+  Assert.IsTrue(TAtlasCommitHook.WritePrefix(TTrackerTestEnvironment.Files, FDir, 'ATL-7 '));
+  Assert.AreEqual('ATL-7 ', TAtlasCommitHook.ReadPrefix(TTrackerTestEnvironment.Files, FDir),
+    'neu geschrieben ohne BOM');
+  Assert.IsTrue(TAtlasCommitHook.WritePrefix(TTrackerTestEnvironment.Files, FDir, ''));
   Assert.IsFalse(FileExists(TAtlasCommitPrefix.FileOf(FDir)));
-  Assert.IsTrue(TAtlasCommitHook.WritePrefix(FDir, ''), 'ohne Datei ebenso');
-  Assert.IsFalse(TAtlasCommitHook.WritePrefix('', 'x'));
+  Assert.IsTrue(TAtlasCommitHook.WritePrefix(TTrackerTestEnvironment.Files, FDir, ''), 'ohne Datei ebenso');
+  Assert.IsFalse(TAtlasCommitHook.WritePrefix(TTrackerTestEnvironment.Files, '', 'x'));
 end;
 
 { TAtlasTrackerDetailsTests }

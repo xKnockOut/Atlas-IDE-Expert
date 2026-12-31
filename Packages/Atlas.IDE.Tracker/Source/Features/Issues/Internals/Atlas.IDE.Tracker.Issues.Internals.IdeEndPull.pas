@@ -18,7 +18,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Internals.EndSteps,
   Atlas.IDE.Tracker.Issues.Internals.Workflow,
-  Atlas.IDE.Tracker.Issues.Contract.Workflow;
+  Atlas.IDE.Tracker.Issues.Contract.Workflow,
+  Atlas.IDE.Tracker.Issues.Internals.Vcs;
 
 type
   TAtlasIdeEndPull = class
@@ -34,7 +35,8 @@ type
       const AValues: TAtlasTrackerPlaceholders): TAtlasEndPullOffer; static;
     /// <summary>Im Hintergrund: Schritt „Pull Request“ für AKey in der Arbeitskopie AFolder über ATransport.
     /// </summary>
-    class function Runner(const AProvider: IAtlasTrackerProvider; const ATarget: TAtlasTrackerTarget;
+    class function Runner(const AVcs: TAtlasTrackerVcs; const AProvider: IAtlasTrackerProvider;
+      const ATarget: TAtlasTrackerTarget;
       const ATransport: IAtlasCiTransport; const AFolder, AKey: string): TAtlasTrackerPullRun; static;
   end;
 
@@ -43,7 +45,6 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.Internals.EndPull,
-  Atlas.IDE.Tracker.Issues.Internals.Vcs,
   Atlas.IDE.Tracker.Issues.Internals.PathSuggestions;
 
 { TAtlasIdeEndPull }
@@ -75,14 +76,17 @@ begin
   Result.Repository := ATarget.Project;
 end;
 
-class function TAtlasIdeEndPull.Runner(const AProvider: IAtlasTrackerProvider; const ATarget: TAtlasTrackerTarget;
+class function TAtlasIdeEndPull.Runner(const AVcs: TAtlasTrackerVcs; const AProvider: IAtlasTrackerProvider;
+  const ATarget: TAtlasTrackerTarget;
   const ATransport: IAtlasCiTransport; const AFolder, AKey: string): TAtlasTrackerPullRun;
 var
   mPulls: IAtlasTrackerPullRequests;
   mTarget: TAtlasTrackerTarget;
   mTransport: IAtlasCiTransport;
   mFolder, mKey: string;
+  mAccess: TAtlasTrackerVcs;
 begin
+  mAccess := AVcs;
   // Eigene Routine: Die Methodenreferenz hält nur diese Werte.
   if not Supports(AProvider, IAtlasTrackerPullRequests, mPulls) then
   begin
@@ -98,7 +102,7 @@ begin
       mRequest: TAtlasEndPullRequest;
     begin
       mRequest := Default(TAtlasEndPullRequest);
-      mRequest.Vcs := TAtlasTrackerVcs.ForFolderAtLeast(mFolder, cVcsTimeoutMs);
+      mRequest.Vcs := mAccess.ForFolderAtLeast(mFolder, cVcsTimeoutMs);
       mRequest.Pulls := mPulls;
       mRequest.Call := TAtlasTrackerCall.Create(mTarget, mTransport, cTrackerTimeoutMs);
       mRequest.Key := mKey;

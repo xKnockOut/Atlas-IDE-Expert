@@ -27,7 +27,8 @@ uses
   Atlas.IDE.Base.Foundation.AiText,
   Atlas.IDE.Tracker.Issues.Internals.IssueContext,
   Atlas.IDE.Tracker.Issues.Contract.Preview,
-  Atlas.IDE.Tracker.Issues.Contract.IssueView;
+  Atlas.IDE.Tracker.Issues.Contract.IssueView,
+  Atlas.IDE.Tracker.Issues.Contract.Environment;
 
 type
   TAtlasIdeIssueSummary = class
@@ -62,7 +63,7 @@ type
     destructor Destroy; override;
     /// <summary>Text vom KI-Anbieter, wenn das Modul KI-Assistenten läuft und einer eingerichtet ist; sonst nil.
     /// </summary>
-    class function AiText: IAtlasAiText; static;
+    class function AiText(const AViews: IAtlasTrackerViews): IAtlasAiText; static;
     /// <summary>Zusammenfassen und Unit öffnen in AEvents eintragen.</summary>
     procedure AddEvents(const AKeep: IInterface; var AEvents: TAtlasIssueViewEvents);
     /// <summary>Nach ShowDetails: Knopf, Menüeintrag und Karte aus dem Zwischenspeicher.</summary>
@@ -85,7 +86,6 @@ uses
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Tracker.Issues.Internals.Settings,
   Atlas.IDE.Tracker.Issues.Internals.Texts,
-  Atlas.IDE.Tracker.Issues.Internals.Views,
   Atlas.IDE.Tracker.Issues.Contract.Services;
 
 const
@@ -113,12 +113,12 @@ begin
   inherited Destroy;
 end;
 
-class function TAtlasIdeIssueSummary.AiText: IAtlasAiText;
+class function TAtlasIdeIssueSummary.AiText(const AViews: IAtlasTrackerViews): IAtlasAiText;
 var
   mServices: TAtlasTrackerServices;
 begin
   Result := nil;
-  mServices := TAtlasTrackerViews.Services;
+  mServices := AViews.Services;
   if Assigned(mServices.AiText) then
   begin
     Result := mServices.AiText();
@@ -126,12 +126,12 @@ begin
 end;
 
 /// <summary>Dateien der Projektgruppe; leer ohne Dienst.</summary>
-function GroupFiles: TArray<string>;
+function GroupFiles(const AViews: IAtlasTrackerViews): TArray<string>;
 var
   mServices: TAtlasTrackerServices;
 begin
   Result := nil;
-  mServices := TAtlasTrackerViews.Services;
+  mServices := AViews.Services;
   if Assigned(mServices.GroupFiles) then
   begin
     Result := mServices.GroupFiles();
@@ -222,7 +222,7 @@ begin
     Result.Summary, Result.Stale) then
   begin
     Result.Kind := TAtlasIssueSummaryKind.Ready;
-    Result.Units := TAtlasIssueSummaries.KnownUnits(Result.Summary.Units, GroupFiles);
+    Result.Units := TAtlasIssueSummaries.KnownUnits(Result.Summary.Units, GroupFiles(FContext.Environment.Views));
   end;
 end;
 
@@ -231,7 +231,8 @@ var
   mCan: Boolean;
   mShown: TAtlasIssueSummaryShown;
 begin
-  mCan := TAtlasTrackerIssuesSettings.Current.IssuesAiSummary and FContext.HasCurrent and (AiText <> nil);
+  mCan := TAtlasTrackerIssuesSettings.Current.IssuesAiSummary and FContext.HasCurrent and
+    (AiText(FContext.Environment.Views) <> nil);
   AView.SetFlag(TAtlasIssueFlag.CanSummarize, mCan);
   AView.SetFlag(TAtlasIssueFlag.SummaryButton, mCan and TAtlasIssueSummaries.ShowButton(Length(ADetails.Comments),
     TAtlasTrackerIssuesSettings.Current.IssuesAiSummaryMinComments));
@@ -256,7 +257,7 @@ begin
   begin
     Exit;
   end;
-  Result := TAtlasTrackerViews.Prompts.Confirm(TAtlasIssueMessages.Fmt(TAtlasIssueMessageId.IssueSummaryConsent,
+  Result := FContext.Environment.Views.Prompts.Confirm(TAtlasIssueMessages.Fmt(TAtlasIssueMessageId.IssueSummaryConsent,
     [AProvider, sLineBreak + sLineBreak]));
   if Result then
   begin
@@ -285,7 +286,7 @@ var
   mDetails: TAtlasTrackerDetails;
 begin
   mView := FContext.View;
-  mAi := AiText;
+  mAi := AiText(FContext.Environment.Views);
   if (mView = nil) or not mView.State.HasDetails or not FContext.HasCurrent or (mAi = nil) or
     not TAtlasTrackerIssuesSettings.Current.IssuesAiSummary then
   begin
@@ -335,7 +336,7 @@ begin
           Save;
           mShown.Kind := TAtlasIssueSummaryKind.Ready;
           mShown.Units := TAtlasIssueSummaries.KnownUnits(mShown.Summary.Units,
-            GroupFiles);
+            GroupFiles(FContext.Environment.Views));
         end
         else
         begin

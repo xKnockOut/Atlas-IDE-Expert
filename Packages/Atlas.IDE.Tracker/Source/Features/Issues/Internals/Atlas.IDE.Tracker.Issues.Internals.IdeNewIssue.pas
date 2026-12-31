@@ -42,11 +42,11 @@
 /// - Rechte (#2437): Fehlt „Issue anlegen“ im gewählten Projekt, sperrt der
 ///   Dialog „Anlegen“ (Setup.LockOf); RightsRead meldet ihm neu gelesene.
 /// Anbieter, Transport und „Beginnen“ kommen von TAtlasIdeIssues (Start).
-/// Dialog und Editor über TAtlasTrackerViews (IAtlasNewIssueDialogs,
+/// Dialog und Editor über IAtlasTrackerViews (IAtlasNewIssueDialogs,
 /// IAtlasNewIssueEditor; in der IDE Atlas.IDE.Tracker.Issues.Hosting.NewIssueDialog
 /// und …Hosting.NewIssuePlace), Rückfrage und Zwischenablage über
-/// TAtlasTrackerViews.Prompts, aktives Projekt und .atlas über
-/// TAtlasTrackerViews.Services (Shell). Base erreicht „Issue anlegen“ über
+/// Environment.Views.Prompts, aktives Projekt und .atlas über
+/// Environment.Views.Services (Shell). Base erreicht „Issue anlegen“ über
 /// IAtlasIssueCreation (Atlas.IDE.Tracker.Adapters.NewIssue an IAtlasNewIssueEntry,
 /// bereitgestellt von der Komposition des Moduls, #1455).</remarks>
 unit Atlas.IDE.Tracker.Issues.Internals.IdeNewIssue;
@@ -115,7 +115,6 @@ uses
   System.Classes,
   System.Generics.Collections,
   Atlas.IDE.Tracker.Issues.Internals.BugDraft,
-  Atlas.IDE.Tracker.Issues.Internals.Files,
   Atlas.IDE.Tracker.Issues.Contract.IssueForms,
   Atlas.IDE.Tracker.Issues.Internals.IdeNewIssueHead,
   Atlas.IDE.Tracker.Issues.Internals.IdeNewIssueSimilar,
@@ -135,8 +134,9 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Tracker.Issues.Internals.IssuesContext,
   Atlas.IDE.Tracker.Issues.Internals.Settings,
-  Atlas.IDE.Tracker.Issues.Internals.Views,
-  Atlas.IDE.Tracker.Issues.Internals.Texts;
+  Atlas.IDE.Tracker.Issues.Internals.Texts,
+  Atlas.IDE.Tracker.Issues.Contract.Environment,
+  Atlas.IDE.Tracker.Issues.Internals.Vcs;
 
 const
   cOutcomeKeys: array[TAtlasNewIssueOutcome] of string = ('created', 'noToken', 'notConfigured', 'rejected',
@@ -154,6 +154,9 @@ const
 var
   Issues: TAtlasIdeIssues;
   IssuesRef: IInterface;
+  /// <summary>Umgebung von Issues. Bleibt nach Stop stehen: Ein noch offener Dialog und die Meldung „Issue angelegt“
+  /// fragen sie weiter, sie ist dann still.</summary>
+  Environment: IAtlasTrackerEnvironment;
   /// <summary>Ähnliche Issues für alle Dialoge; ein Objekt, damit die Minutengrenze über sie hinweg gilt.</summary>
   Similar: TAtlasIdeNewIssueSimilar;
   SimilarRef: IAtlasNewIssueSimilar;
@@ -237,7 +240,7 @@ var
   mChoice: TAtlasNewIssueChoice;
 begin
   Result := nil;
-  mResolved := TAtlasIdeIssuesTargets.TrackerOf(AProject, mConnection);
+  mResolved := TAtlasIdeIssuesTargets.TrackerOf(Environment.Views, AProject, mConnection);
   for mChoice in TAtlasNewIssuePlan.ChoicesFor(mResolved, mConnection,
     TAtlasTrackerIssuesSettings.Current.IssuesConnections,
     AIndex) do
@@ -250,7 +253,7 @@ procedure OpenPage(const APage: string);
 begin
   if TAtlasNewIssuePlan.Opens(APage) then
   begin
-    TAtlasTrackerFiles.Shell.Open(APage);
+    Environment.Shell.Open(APage);
   end;
 end;
 
@@ -262,7 +265,7 @@ var
   mLine, mNew: string;
   mTodo: TAtlasTodoComment;
 begin
-  mEditor := TAtlasTrackerViews.NewIssueEditor;
+  mEditor := Environment.Views.NewIssueEditor;
   if not APlace.Valid or not mEditor.LineAt(APlace, mLine) or (mLine <> APlace.LineText) then
   begin
     Exit;
@@ -276,7 +279,7 @@ begin
     end;
     Exit;
   end;
-  if TAtlasTrackerViews.Prompts.Confirm(TAtlasNewIssueMessages.Fmt(TAtlasNewIssueMessageId.InsertComment,
+  if Environment.Views.Prompts.Confirm(TAtlasNewIssueMessages.Fmt(TAtlasNewIssueMessageId.InsertComment,
     [TAtlasNewIssues.KeyComment(AKey)])) then
   begin
     mEditor.WriteLine(APlace, TAtlasNewIssues.WithKeyComment(mLine, AKey));
@@ -290,7 +293,7 @@ var
   mIssue: TAtlasTrackerIssue;
 begin
   Mark(APlace, AResult.Key);
-  if not TAtlasTrackerViews.Prompts.CopyText(AResult.Key) then
+  if not Environment.Views.Prompts.CopyText(AResult.Key) then
   begin
     // Zwischenablage gerade von einem anderen Programm belegt: die Meldung nennt die Kennung trotzdem.
     TAtlasGuard.Log(cLogClipboard);
@@ -328,7 +331,8 @@ begin
   Result := '';
   if TAtlasNewIssuePlan.TemplatesPossible(DialogProject <> '',
     TAtlasTrackerIssuesSettings.Current.IssuesCreateTemplates,
-    ATarget) and TAtlasNewIssuePlan.SameTracker(TAtlasIdeIssuesTargets.TrackerOf(DialogProject, mConnection),
+    ATarget) and TAtlasNewIssuePlan.SameTracker(TAtlasIdeIssuesTargets.TrackerOf(Environment.Views, DialogProject,
+      mConnection),
     ATarget) then
   begin
     Result := ExtractFileDir(DialogProject);
@@ -363,7 +367,7 @@ begin
       mLocal := nil;
       if mStart <> '' then
       begin
-        mLocal := TAtlasGitHubNewIssue.LocalFiles(TAtlasTrackerFiles.Files, mStart);
+        mLocal := TAtlasGitHubNewIssue.LocalFiles(Environment.Files, mStart);
       end;
       mLoaded := TAtlasNewIssues.LoadFields(mProvider, mTarget, Issues.Context.TransportOf(mProvider, mTarget),
         TAtlasGitHubMetaRequest.Create(mTemplates, mLocal), mFields);
@@ -416,7 +420,7 @@ var
   mResult: TAtlasNewIssueResult;
   mStartNow: Boolean;
 begin
-  if TAtlasTrackerViews.NewIssue.Execute(ASetup, LoadFields, Send, mResult, mStartNow) then
+  if Environment.Views.NewIssue.Execute(ASetup, LoadFields, Send, mResult, mStartNow) then
   begin
     Created(mResult, ASetup.Title, APlace, mStartNow);
   end;
@@ -431,7 +435,7 @@ var
 begin
   // Aus einem Fall ändert Atlas den Code nicht.
   mPlace := TAtlasNewIssuePlace.None;
-  if not TAtlasTrackerViews.NewIssue.Execute(ASetup, LoadFields, Send, mResult, mStartNow) then
+  if not Environment.Views.NewIssue.Execute(ASetup, LoadFields, Send, mResult, mStartNow) then
   begin
     Exit;
   end;
@@ -446,18 +450,18 @@ end;
 function IdeProject: string;
 begin
   Result := '';
-  if Assigned(TAtlasTrackerViews.Services.ActiveProjectFile) then
+  if Assigned(Environment.Views.Services.ActiveProjectFile) then
   begin
-    Result := TAtlasTrackerViews.Services.ActiveProjectFile();
+    Result := Environment.Views.Services.ActiveProjectFile();
   end;
 end;
 
 function TeamFields(const AProject: string): TAtlasIssueFormMappings;
 begin
   Result := nil;
-  if Assigned(TAtlasTrackerViews.Services.TeamTemplateFields) then
+  if Assigned(Environment.Views.Services.TeamTemplateFields) then
   begin
-    Result := TAtlasTrackerViews.Services.TeamTemplateFields(AProject);
+    Result := Environment.Views.Services.TeamTemplateFields(AProject);
   end;
 end;
 
@@ -467,9 +471,9 @@ function VersionOf(const AProject: string): string;
 begin
   Result := '';
   if (AProject <> '') and SameText(AProject, IdeProject) and
-    Assigned(TAtlasTrackerViews.Services.ProjectVersion) then
+    Assigned(Environment.Views.Services.ProjectVersion) then
   begin
-    Result := TAtlasTrackerViews.Services.ProjectVersion();
+    Result := Environment.Views.Services.ProjectVersion();
   end;
 end;
 
@@ -547,7 +551,7 @@ var
   mShow: TProc<TAtlasBugDraftHead>;
 begin
   mShow := AShow;
-  TAtlasIdeNewIssueHead.Read(AFolder,
+  TAtlasIdeNewIssueHead.Read(TAtlasTrackerVcs.Create(Environment.Views), AFolder,
     procedure(AHead: TAtlasBugDraftHead)
     var
       mHead: TAtlasBugDraftHead;
@@ -567,6 +571,7 @@ class procedure TAtlasIdeNewIssue.Start(AIssues: TAtlasIdeIssues; const AMessage
 begin
   Issues := AIssues;
   IssuesRef := AIssues;
+  Environment := AIssues.Context.Environment;
   Similar := TAtlasIdeNewIssueSimilar.Create(AIssues);
   SimilarRef := Similar;
   Report := AMessage;
@@ -624,7 +629,7 @@ begin
   begin
     Exit;
   end;
-  if not TAtlasTrackerViews.NewIssueEditor.Capture(mPlace, mContext) then
+  if not Environment.Views.NewIssueEditor.Capture(mPlace, mContext) then
   begin
     Say(TAtlasNewIssueMessages.Text(TAtlasNewIssueMessageId.NoEditor));
     Exit;
@@ -737,6 +742,11 @@ var
   mCompose: TAtlasNewIssueCompose;
   mDone: TProc<Boolean>;
 begin
+  if Environment = nil then
+  begin
+    ADone(False);
+    Exit;
+  end;
   mProject := AProject;
   mPlace := APlace;
   mCompose := ACompose;
@@ -760,7 +770,7 @@ begin
           begin
             mSetup := NewSetup(mProject, mHead.Root);
             mCompose(mHead.Branch, mHead.Commit, mSetup.Title, mSetup.Description);
-            if TAtlasTrackerViews.NewIssue.Execute(mSetup, LoadFields, Send, mResult, mStartNow) then
+            if Environment.Views.NewIssue.Execute(mSetup, LoadFields, Send, mResult, mStartNow) then
             begin
               mCreated := True;
               Created(mResult, mSetup.Title, mPlace, mStartNow);

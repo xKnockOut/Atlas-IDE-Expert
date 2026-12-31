@@ -52,7 +52,8 @@ uses
   Atlas.IDE.Tracker.Shell.IssueTile,
   Atlas.IDE.Tracker.Shell.Mentions,
   Atlas.IDE.Tracker.Issues.Contract.MentionHooks,
-  Atlas.IDE.Tracker.Issues.Contract.Session;
+  Atlas.IDE.Tracker.Issues.Contract.Session,
+  Atlas.IDE.Tracker.Shell.Environment;
 
 const
   /// <summary>So lange wartet Stop höchstens auf laufende Arbeit.</summary>
@@ -196,7 +197,7 @@ begin
     GElements := nil;
   end;
   GJobs := TAtlasBackgroundJobs.Create(HInstance, TAtlasFeature.IssueCounts);
-  GCounts := TAtlasIdeUnitCounts.Create(ServiceHooks);
+  GCounts := TAtlasIdeUnitCounts.Create(ServiceHooks, TAtlasTrackerShellEnvironment.Current);
   GCountsRef := GCounts;
   GIssues := TAtlasIdeUnitIssues.Create(IssueHooks, cAtlasUnitCountLists);
   TAtlasTrackerIssueLists.Use(TAtlasIssueListOwner.UnitCounts, IssueOpen, nil);
