@@ -15,6 +15,9 @@ type
     /// <summary>Die Fabrik liefert je Aufruf einen neuen Abschnitt der Klasse.</summary>
     [Test]
     procedure FactoryCreatesNewSection;
+    /// <summary>Die Quelle fragt je Optionsseite die übergebene Routine.</summary>
+    [Test]
+    procedure SourceAsksItsRoutine;
     /// <summary>Ein Abschnitt baut seine Zeilen einmal; nach Close baut er nicht mehr.</summary>
     [Test]
     procedure BuildsOnceAndNotAfterClose;
@@ -133,6 +136,25 @@ begin
   mSecond := mProvider.CreateSection;
   Assert.AreNotSame(mFirst, mSecond, 'je Seite ein neuer Abschnitt');
   Assert.AreEqual('Editor', mFirst.AreaId);
+end;
+
+procedure TAtlasSettingsSectionTests.SourceAsksItsRoutine;
+var
+  mProvider: IAtlasSettingsSectionProvider;
+  mFirst, mSecond: IAtlasSettingsSection;
+  mCalls: Integer;
+begin
+  mCalls := 0;
+  mProvider := TAtlasSettingsSectionSource.Create(
+    function: IAtlasSettingsSection
+    begin
+      Inc(mCalls);
+      Result := TTestSection.Create;
+    end);
+  mFirst := mProvider.CreateSection;
+  mSecond := mProvider.CreateSection;
+  Assert.AreEqual(2, mCalls);
+  Assert.AreNotSame(mFirst, mSecond, 'je Seite ein neuer Abschnitt');
 end;
 
 procedure TAtlasSettingsSectionTests.BuildsOnceAndNotAfterClose;

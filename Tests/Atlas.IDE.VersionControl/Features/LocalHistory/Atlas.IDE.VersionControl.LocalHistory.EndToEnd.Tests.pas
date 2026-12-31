@@ -13,7 +13,8 @@ uses
   Atlas.IDE.VersionControl.LocalHistory.Hosting.Actions,
   Atlas.IDE.VersionControl.LocalHistory.Hosting.Reader,
   Atlas.IDE.VersionControl.LocalHistory.Hosting.Services,
-  Atlas.IDE.VersionControl.LocalHistory.Recorder,
+  Atlas.IDE.VersionControl.LocalHistory.Contract.Recorder,
+  Atlas.IDE.VersionControl.LocalHistory.Providers.Recorder,
   Atlas.Tests.LocalHistoryEditor,
   Atlas.Tests.LocalHistoryFolder;
 
@@ -144,7 +145,7 @@ var
   mServices: TAtlasLocalHistoryServices;
   mPlace: TAtlasLocalHistoryPlace;
 begin
-  mServices := TAtlasLocalHistoryServices.Standard;
+  mServices := TAtlasLocalHistoryRecorder.StandardServices;
   mServices.UtcNow :=
     function: TDateTime
     begin

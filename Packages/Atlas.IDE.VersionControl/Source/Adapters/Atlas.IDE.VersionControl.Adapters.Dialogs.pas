@@ -2,21 +2,31 @@
 /// „Arbeitskopien“.</summary>
 /// <remarks>
 /// Dialoge der Versionsverwaltung für Base (#1891): TAtlasVcsDialogsAdapter erfüllt IAtlasVcsDialogs
-/// (Atlas.IDE.Base.Foundation.VersionControl) über TAtlasIdeBranching (Branch anlegen) und TAtlasIdeWorkingCopies
-/// (Arbeitskopien). Die Composition setzt ihn bei TAtlasIdeVcs ein, solange der Teil „Vcs“ läuft.</remarks>
-unit Atlas.IDE.VersionControl.Shell.Dialogs;
+/// (Atlas.IDE.Base.Foundation.VersionControl) über IAtlasVcsBranchingDialogs (Branch anlegen) und den Dialog
+/// „Arbeitskopien“, den die Shell hereinreicht. Die Composition setzt ihn bei TAtlasIdeVcs ein, solange der Teil „Vcs“
+/// läuft.</remarks>
+unit Atlas.IDE.VersionControl.Adapters.Dialogs;
 
 interface
 
 uses
   System.SysUtils,
   Atlas.VersionControl.Repository.Contract,
-  Atlas.IDE.Base.Foundation.VersionControl;
+  Atlas.IDE.Base.Foundation.VersionControl,
+  Atlas.IDE.VersionControl.Branching.Contract;
 
 type
-  /// <summary>IAtlasVcsDialogs über TAtlasIdeBranching und TAtlasIdeWorkingCopies.</summary>
+  /// <summary>Zeigt den Dialog „Arbeitskopien“ für AProject; ADone nach Änderungen.</summary>
+  TAtlasVcsShowWorkingCopies = reference to procedure(const AProject: string; const ADone: TProc);
+
+  /// <summary>IAtlasVcsDialogs über die Dialoge der Features Branching und WorkingCopies.</summary>
   TAtlasVcsDialogsAdapter = class(TInterfacedObject, IAtlasVcsDialogs)
+  private
+    FBranching: IAtlasVcsBranchingDialogs;
+    FWorkingCopies: TAtlasVcsShowWorkingCopies;
   public
+    /// <summary>ABranching: Dialoge zu „Branch anlegen“, AWorkingCopies: Dialog „Arbeitskopien“.</summary>
+    constructor Create(const ABranching: IAtlasVcsBranchingDialogs; const AWorkingCopies: TAtlasVcsShowWorkingCopies);
     /// <inheritdoc/>
     procedure CreateBranchFor(const AProject: string; const ADone: TProc);
     /// <inheritdoc/>
@@ -55,91 +65,93 @@ type
 
 implementation
 
-uses
-  Atlas.IDE.VersionControl.Branching.Hosting.Captions,
-  Atlas.IDE.VersionControl.Branching.Hosting.Flow,
-  Atlas.IDE.VersionControl.WorkingCopies.Hosting.Flow;
-
 { TAtlasVcsDialogsAdapter }
+
+constructor TAtlasVcsDialogsAdapter.Create(const ABranching: IAtlasVcsBranchingDialogs;
+  const AWorkingCopies: TAtlasVcsShowWorkingCopies);
+begin
+  inherited Create;
+  FBranching := ABranching;
+  FWorkingCopies := AWorkingCopies;
+end;
 
 procedure TAtlasVcsDialogsAdapter.CreateBranchFor(const AProject: string; const ADone: TProc);
 begin
-  TAtlasIdeBranching.CreateFor(AProject, ADone);
+  FBranching.CreateBranchFor(AProject, ADone);
 end;
 
 procedure TAtlasVcsDialogsAdapter.ShowWorkingCopies(const AProject: string; const ADone: TProc);
 begin
-  TAtlasIdeWorkingCopies.ShowFor(AProject, ADone);
+  FWorkingCopies(AProject, ADone);
 end;
 
 function TAtlasVcsDialogsAdapter.AskBranch(const AAsk: TAtlasVcsBranchAsk; out ARequest: TAtlasVcsBranchRequest;
   out ANeverAsk: Boolean): Boolean;
 begin
-  Result := TAtlasIdeBranching.Ask(AAsk.Folder, AAsk.Facts, TAtlasIdeBranching.Setup(AAsk.Name, AAsk.Message,
-    AAsk.Key, AAsk.Svn, AAsk.OfferNeverAsk), ARequest, ANeverAsk);
+  Result := FBranching.AskBranch(AAsk, ARequest, ANeverAsk);
 end;
 
 function TAtlasVcsDialogsAdapter.SvnOptions(const AProject: string): TAtlasVcsSvnBranchOptions;
 begin
-  Result := TAtlasIdeBranching.SvnOptions(AProject);
+  Result := FBranching.SvnOptions(AProject);
 end;
 
 function TAtlasVcsDialogsAdapter.GitOptions: TAtlasVcsGitBranchOptions;
 begin
-  Result := TAtlasIdeBranching.GitOptions;
+  Result := FBranching.GitOptions;
 end;
 
 procedure TAtlasVcsDialogsAdapter.OfferOpen(const AProject, ARoot, AFolder: string);
 begin
-  TAtlasIdeBranching.OfferOpen(AProject, ARoot, AFolder);
+  FBranching.OfferOpen(AProject, ARoot, AFolder);
 end;
 
 function TAtlasVcsDialogsAdapter.ServerState(AOutcome: TAtlasVcsOutcome): string;
 begin
-  Result := TAtlasVcsBranchingCaptions.ServerState(AOutcome);
+  Result := FBranching.ServerState(AOutcome);
 end;
 
 function TAtlasVcsDialogsAdapter.AskLocal(const AFacts: TAtlasVcsBranchFacts; const ARequest: TAtlasVcsBranchRequest;
   const ASteps: TArray<TAtlasVcsBranchStep>; const ARun: TAtlasVcsBranchRun;
   out AFallback: TAtlasVcsBranchRequest): Boolean;
 begin
-  Result := TAtlasIdeBranching.AskLocal(AFacts, ARequest, ASteps, ARun, AFallback);
+  Result := FBranching.AskLocal(AFacts, ARequest, ASteps, ARun, AFallback);
 end;
 
 function TAtlasVcsDialogsAdapter.AskUncommitted(AChanges: Integer; const AName: string; out AStash: Boolean): Boolean;
 begin
-  Result := TAtlasIdeBranching.AskUncommitted(AChanges, AName, AStash);
+  Result := FBranching.AskUncommitted(AChanges, AName, AStash);
 end;
 
 function TAtlasVcsDialogsAdapter.WorktreeProject(const AProject, ARoot, AFolder: string): string;
 begin
-  Result := TAtlasIdeBranching.WorktreeProject(AProject, ARoot, AFolder);
+  Result := FBranching.WorktreeProject(AProject, ARoot, AFolder);
 end;
 
 function TAtlasVcsDialogsAdapter.OfferWorktree(const AName, AFolder, ATarget: string): Boolean;
 begin
-  Result := TAtlasIdeBranching.OfferWorktree(AName, AFolder, ATarget);
+  Result := FBranching.OfferWorktree(AName, AFolder, ATarget);
 end;
 
 procedure TAtlasVcsDialogsAdapter.StopAsking;
 begin
-  TAtlasIdeBranching.StopAsking;
+  FBranching.StopAsking;
 end;
 
 procedure TAtlasVcsDialogsAdapter.RebuildIndex;
 begin
-  TAtlasIdeBranching.RebuildIndex;
+  FBranching.RebuildIndex;
 end;
 
 function TAtlasVcsDialogsAdapter.Progress(AKind: TAtlasVcsKind): TAtlasVcsBranchProgress;
 begin
-  Result := TAtlasIdeBranching.Progress(AKind);
+  Result := FBranching.Progress(AKind);
 end;
 
 function TAtlasVcsDialogsAdapter.FailureText(AKind: TAtlasVcsKind; const ASteps: TArray<TAtlasVcsBranchStep>;
   const ARun: TAtlasVcsBranchRun): string;
 begin
-  Result := TAtlasVcsBranchingCaptions.FailureText(AKind, ASteps, ARun);
+  Result := FBranching.FailureText(AKind, ASteps, ARun);
 end;
 
 end.

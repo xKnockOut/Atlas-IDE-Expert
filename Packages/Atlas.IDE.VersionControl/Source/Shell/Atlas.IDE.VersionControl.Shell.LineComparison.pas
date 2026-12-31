@@ -42,15 +42,17 @@ uses
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Base.Core.LineChanges,
   Atlas.IDE.Base.Core.Settings,
+  Atlas.IDE.VersionControl.LineChanges.Contract,
   Atlas.IDE.VersionControl.LineChanges.Contract.Comparison,
   Atlas.IDE.VersionControl.LineChanges.Providers.Comparison,
   Atlas.IDE.VersionControl.LineChanges.Hosting.BaseCommand,
   Atlas.IDE.VersionControl.LineChanges.Hosting.Data,
   Atlas.IDE.VersionControl.LineChanges.Hosting.Markers,
+  Atlas.IDE.VersionControl.LineChanges.Hosting.Marks,
   Atlas.IDE.VersionControl.Shell.Branches,
   Atlas.IDE.VersionControl.Shell.FeatureServices,
   Atlas.IDE.VersionControl.Shell.Ide,
-  Atlas.IDE.VersionControl.Shell.LineChanges,
+  Atlas.IDE.VersionControl.Adapters.LineChanges,
   Atlas.IDE.VersionControl.Shell.UnitCompare;
 
 function StoreFile: string;
@@ -130,7 +132,7 @@ begin
   mServices.UnitCompare := TAtlasVcsShellUnitCompare.ForLines;
   TAtlasIdeLineChanges.Install(mServices);
   TAtlasIdeLineChanges.SetBlameHooks(TAtlasLineChangeMarks.BlameHooks);
-  TAtlasLineChangeMarks.Bind(TAtlasLineChangesAdapter.Create);
+  TAtlasLineChangeMarks.Bind(TAtlasLineChangesAdapter.Create(TAtlasLineMarks.Create as IAtlasLineMarks));
   TAtlasIdeLineBase.Install(BaseServices(AVcs, mComparison));
 end;
 

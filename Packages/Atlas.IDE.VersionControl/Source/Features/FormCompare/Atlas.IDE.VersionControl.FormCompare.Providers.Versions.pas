@@ -4,7 +4,7 @@
 /// und liefert den Inhalt. Gibt es ihn nicht, sagt die Fassung, woran es liegt: Stand unbekannt (Branch gelöscht,
 /// Revision vertippt), Formular fehlt in diesem Stand oder die Versionsverwaltung konnte nicht lesen. Startet
 /// Prozesse, nur im Hintergrund.</remarks>
-unit Atlas.IDE.VersionControl.FormCompare.Versions;
+unit Atlas.IDE.VersionControl.FormCompare.Providers.Versions;
 
 interface
 
@@ -15,11 +15,11 @@ uses
 
 type
   /// <summary>Liest Fassungen eines Formulars aus der Versionsverwaltung.</summary>
-  TAtlasFormVersions = class
+  TAtlasFormVersions = class(TInterfacedObject, IAtlasFormVersions)
   public
-    /// <summary>AFormFile im Stand ABase; Outcome NoWorkingCopy, wenn AVcs keinen Vergleich bietet.</summary>
-    class function Read(const AVcs: IAtlasVersionControl; const AFormFile: string;
-      const ABase: TAtlasVcsBase): TAtlasFormVersion; static;
+    /// <inheritdoc/>
+    function Read(const AVcs: IAtlasVersionControl; const AFormFile: string;
+      const ABase: TAtlasVcsBase): TAtlasFormVersion;
   end;
 
 implementation
@@ -29,7 +29,7 @@ uses
 
 { TAtlasFormVersions }
 
-class function TAtlasFormVersions.Read(const AVcs: IAtlasVersionControl; const AFormFile: string;
+function TAtlasFormVersions.Read(const AVcs: IAtlasVersionControl; const AFormFile: string;
   const ABase: TAtlasVcsBase): TAtlasFormVersion;
 var
   mComparison: IAtlasVcsComparison;

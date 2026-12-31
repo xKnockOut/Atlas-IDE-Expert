@@ -9,7 +9,9 @@ unit Atlas.IDE.VersionControl.LineChanges.Contract;
 interface
 
 uses
-  Atlas.VersionControl.Repository.Contract;
+  Atlas.VersionControl.Repository.Contract,
+  Atlas.Plugin.Editor.Contract,
+  Atlas.IDE.Base.Foundation.LineChanges;
 
 {$SCOPEDENUMS ON}
 
@@ -68,6 +70,26 @@ type
     /// <summary>Hover des Commits: Maus über Anzeige oder Fenster (AInside), Fenster sichtbar (ATipShown),
     /// überfahren seit ASince.</summary>
     function BlameHoverStep(AInside, ATipShown: Boolean; ASince, ANowMs: UInt64): TAtlasBlameHoverStep;
+  end;
+
+  /// <summary>Marken und Zeilenhistorie im Editor, wie sie andere über IAtlasLineChanges von Base erreichen. Nur im
+  /// Hauptthread.</summary>
+  IAtlasLineMarks = interface
+    ['{67D1E8A3-0F5C-4B94-8D27-B3C6A90E5F18}']
+    /// <summary>Sind die Änderungsmarken eingeschaltet (für Palette und Tastenkürzel)?</summary>
+    function Enabled: Boolean;
+    /// <summary>Cursor auf die erste Zeile der nächsten (AForward) bzw. vorigen Änderung, reihum.</summary>
+    procedure GoToChange(AForward: Boolean);
+    /// <summary>Letzter Vergleich für AFileName (Übersichtsleiste #519); False ohne.</summary>
+    function Snapshot(const AFileName: string; out AChanges: TAtlasLineChangeList; out ALineCount: Integer): Boolean;
+    /// <summary>Commit der Randanzeige unter X, Y (Fensterkoordinaten von AWnd); False ohne.</summary>
+    function BlameAt(AWnd: THandle; AX, AY: Integer; out ACommit: TAtlasBlameCommit): Boolean;
+    /// <summary>Hover der Zeilenhistorie neu aufbauen, falls er offen ist.</summary>
+    procedure RefreshBlameTip;
+    /// <summary>Schließt den Hover der Zeilenhistorie, falls er offen ist.</summary>
+    procedure HideBlameTip;
+    /// <summary>Ergänzungen der Zeilenhistorie (#1275) setzen bzw. mit Default(TAtlasBlameHooks) entfernen.</summary>
+    procedure SetBlameHooks(const AHooks: TAtlasBlameHooks);
   end;
 
 implementation

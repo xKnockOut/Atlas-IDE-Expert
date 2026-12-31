@@ -7,7 +7,8 @@
 /// „Atlas-Branches“ (#2586) und „Atlas-Commits aufteilen“ (#2589) und die Merge-Konflikte (#1892) nachziehen, solange
 /// der Teil „Vcs“ der Feature-Tabelle läuft. Über IAtlasFollowsEditorView bleibt die Leiste der Merge-Risiken (#3637)
 /// nach einem anderen Reiter bedienbar und erscheint in neuen Editorfenstern. Nach dem Speichern einer Datei
-/// (IAtlasFollowsSaves) gilt das Ergebnis von „Änderungen prüfen“ (#2585) nicht mehr. Ob der Teil läuft und was dabei
+/// (IAtlasFollowsSaves) gilt das Ergebnis von „Änderungen prüfen“ (#2585) nicht mehr. Die Befehle und Menüeinträge des
+/// Moduls gibt sie weiter (IAtlasCommandSource, IAtlasMenuSource). Ob der Teil läuft und was dabei
 /// geschieht, reicht ihr die Composition
 /// (Atlas.IDE.VersionControl.Shell.Composition) als Methodenreferenzen.</remarks>
 unit Atlas.IDE.VersionControl.Adapters.Module;
@@ -33,10 +34,14 @@ type
     FeaturesViewChanged: TProc;
     /// <summary>Datei gespeichert (nur bei laufendem Teil).</summary>
     FileSaved: TProc<string>;
+    /// <summary>Befehle für die Palette.</summary>
+    Commands: TFunc<TArray<TAtlasModuleCommand>>;
+    /// <summary>Einträge der Menüs.</summary>
+    MenuEntries: TFunc<TArray<TAtlasMenuEntry>>;
   end;
 
   TAtlasVcsModule = class(TInterfacedObject, IAtlasModule, IAtlasAppliesSettings, IAtlasFollowsTheme,
-    IAtlasFollowsEditorView, IAtlasFollowsSaves)
+    IAtlasFollowsEditorView, IAtlasFollowsSaves, IAtlasCommandSource, IAtlasMenuSource)
   public const
     cModuleId = 'atlas.vcs';
     cSwitch = 'vcs';
@@ -64,6 +69,10 @@ type
     procedure EditorViewActivated;
     /// <inheritdoc/>
     procedure FileSaved(const AFileName: string);
+    /// <inheritdoc/>
+    function Commands: TArray<TAtlasModuleCommand>;
+    /// <inheritdoc/>
+    function MenuEntries: TArray<TAtlasMenuEntry>;
   end;
 
 implementation
@@ -136,6 +145,16 @@ begin
   begin
     FHooks.FileSaved(AFileName);
   end;
+end;
+
+function TAtlasVcsModule.Commands: TArray<TAtlasModuleCommand>;
+begin
+  Result := FHooks.Commands();
+end;
+
+function TAtlasVcsModule.MenuEntries: TArray<TAtlasMenuEntry>;
+begin
+  Result := FHooks.MenuEntries();
 end;
 
 end.

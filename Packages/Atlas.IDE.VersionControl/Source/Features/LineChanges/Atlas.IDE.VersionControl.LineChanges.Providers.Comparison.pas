@@ -12,7 +12,7 @@ uses
   Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.Contract.Comparison,
   Atlas.IDE.VersionControl.LineChanges.Contract.Comparison,
-  Atlas.IDE.VersionControl.LineChanges.Comparison;
+  Atlas.IDE.VersionControl.LineChanges.Internals.Comparison;
 
 type
   /// <summary>Was die Vergleichsbasis von der IDE braucht (Hauptthread).</summary>

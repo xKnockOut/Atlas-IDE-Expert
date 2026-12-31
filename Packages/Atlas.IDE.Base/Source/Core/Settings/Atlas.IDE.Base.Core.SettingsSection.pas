@@ -12,6 +12,7 @@ unit Atlas.IDE.Base.Core.SettingsSection;
 interface
 
 uses
+  System.SysUtils,
   Vcl.StdCtrls,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.Plugin.Settings.Contract.Store,
@@ -89,6 +90,18 @@ type
   public
     /// <summary>Fabrik, die Abschnitte der Klasse ASectionClass anlegt.</summary>
     constructor Create(ASectionClass: TAtlasSettingsSectionClass);
+    /// <inheritdoc/>
+    function CreateSection: IAtlasSettingsSection;
+  end;
+
+  /// <summary>Anbieter für GScope.Provide(IAtlasSettingsSectionProvider, …), wenn das Modul seinen Abschnitt selbst
+  /// zusammensetzt: je Optionsseite ein Aufruf der übergebenen Routine.</summary>
+  TAtlasSettingsSectionSource = class(TInterfacedObject, IAtlasSettingsSectionProvider)
+  private
+    FNewSection: TFunc<IAtlasSettingsSection>;
+  public
+    /// <summary>ANewSection legt den Abschnitt einer Optionsseite an.</summary>
+    constructor Create(const ANewSection: TFunc<IAtlasSettingsSection>);
     /// <inheritdoc/>
     function CreateSection: IAtlasSettingsSection;
   end;
@@ -213,6 +226,19 @@ end;
 function TAtlasSettingsSectionFactory.CreateSection: IAtlasSettingsSection;
 begin
   Result := FSectionClass.Create;
+end;
+
+{ TAtlasSettingsSectionSource }
+
+constructor TAtlasSettingsSectionSource.Create(const ANewSection: TFunc<IAtlasSettingsSection>);
+begin
+  inherited Create;
+  FNewSection := ANewSection;
+end;
+
+function TAtlasSettingsSectionSource.CreateSection: IAtlasSettingsSection;
+begin
+  Result := FNewSection();
 end;
 
 end.

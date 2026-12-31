@@ -11,7 +11,7 @@ interface
 uses
   Atlas.Plugin.LocalHistory.Contract,
   Atlas.IDE.Base.Foundation.VersionControl,
-  Atlas.IDE.VersionControl.LocalHistory.Recorder;
+  Atlas.IDE.VersionControl.LocalHistory.Contract.Recorder;
 
 type
   /// <summary>Auskünfte der IDE für den lokalen Verlauf.</summary>
@@ -38,7 +38,8 @@ uses
   Atlas.ToolsApi.Files.Service,
   Atlas.VersionControl.Repository.Contract,
   Atlas.ToolsApi.Projects.Context,
-  Atlas.IDE.VersionControl.LocalHistory.Places,
+  Atlas.IDE.VersionControl.LocalHistory.Contract.Places,
+  Atlas.IDE.VersionControl.LocalHistory.Providers.Places,
   Atlas.IDE.VersionControl.Shell.Settings;
 
 const
@@ -51,6 +52,12 @@ var
   /// <summary>Projektdatei, die es beim letzten Blick gab; so fragt der Takt den Datenträger nur einmal je Projekt.
   /// </summary>
   GSavedProject: string;
+
+/// <summary>Rechnung zum Ort des Verlaufs.</summary>
+function Places: IAtlasLocalHistoryPlaces;
+begin
+  Result := TAtlasLocalHistoryPlaces.Create;
+end;
 
 /// <summary>Gespeicherte Projektdatei des aktiven Projekts; '' ohne: Ein neues Projekt hat schon einen Namen, aber
 /// noch keine Datei.</summary>
@@ -157,11 +164,11 @@ begin
   mProject := SavedProject;
   if mProject <> '' then
   begin
-    Result.Root := TAtlasLocalHistoryPlaces.RootOf(mProject, TAtlasIdeFiles.GroupOfProject(mProject),
+    Result.Root := Places.RootOf(mProject, TAtlasIdeFiles.GroupOfProject(mProject),
       WorkingCopyOf(AVcs, mProject));
-    Result.Rules.OutputFolders := TAtlasLocalHistoryPlaces.OutputFolders(OpenProjects);
+    Result.Rules.OutputFolders := Places.OutputFolders(OpenProjects);
   end;
-  Result.Rules.Exclude := TAtlasLocalHistoryPlaces.Masks(mSettings.VcsLocalHistoryExclude);
+  Result.Rules.Exclude := Places.Masks(mSettings.VcsLocalHistoryExclude);
   Result.Rules.Days := mSettings.VcsLocalHistoryDays;
   Result.Rules.MaxBytes := mSettings.VcsLocalHistoryMaxMB * cBytesPerMB;
 end;
@@ -169,11 +176,13 @@ end;
 class function TAtlasVcsShellLocalHistoryPlace.Buffers(const ARoot: string;
   AOnlyUnsaved: Boolean): TArray<TAtlasLocalHistoryBuffer>;
 var
+  mPlaces: IAtlasLocalHistoryPlaces;
   mOpen: TArray<IOTAEditBuffer>;
   mBuffer: IOTAEditBuffer;
   mText: TAtlasLocalHistoryBuffer;
 begin
   Result := nil;
+  mPlaces := Places();
   if AOnlyUnsaved then
   begin
     mOpen := TAtlasIdeFiles.ModifiedBuffers;
@@ -184,7 +193,7 @@ begin
   end;
   for mBuffer in mOpen do
   begin
-    if TAtlasLocalHistoryPlaces.Contains(ARoot, mBuffer.FileName) then
+    if mPlaces.Contains(ARoot, mBuffer.FileName) then
     begin
       mText.FileName := mBuffer.FileName;
       mText.Text := TAtlasEditorBuffer.Text(mBuffer);
@@ -195,7 +204,7 @@ end;
 
 class function TAtlasVcsShellLocalHistoryPlace.ProjectFiles: TArray<string>;
 begin
-  Result := TAtlasLocalHistoryPlaces.ProjectFiles(TAtlasIdeFiles.GroupOfProject(TAtlasIdeFiles.ActiveProjectFile),
+  Result := Places.ProjectFiles(TAtlasIdeFiles.GroupOfProject(TAtlasIdeFiles.ActiveProjectFile),
     TAtlasIdeFiles.GroupProjectFiles);
 end;
 

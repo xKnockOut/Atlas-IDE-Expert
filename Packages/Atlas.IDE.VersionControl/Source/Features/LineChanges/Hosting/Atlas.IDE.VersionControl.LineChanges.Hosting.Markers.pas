@@ -41,7 +41,7 @@
 ///   steht (Strg+Klick und Rechtsklick fängt der Tracker ab). Beim Zeichnen
 ///   fragt niemand den Tracker.
 /// Seit #1905 im Modul Versionsverwaltung: Der Teil des Moduls installiert die Marken und meldet sie über
-/// TAtlasLineChangesAdapter (Atlas.IDE.VersionControl.Shell.LineChanges) bei TAtlasLineChangeMarks
+/// TAtlasLineChangesAdapter (Atlas.IDE.VersionControl.Adapters.LineChanges) bei TAtlasLineChangeMarks
 /// (Atlas.IDE.Base.Foundation.LineChanges) an; die Haken des Trackers liegen dort und kommen über BlameHooksChanged.
 /// Gezeichnet wird weiter hier (Balken am Rand der Rinne, Dreieck, Text hinter dem Zeilenende): IAtlasGutterLayer
 /// zeichnet nur Marken in der Rinne je Zeile.

@@ -30,7 +30,7 @@
 /// (Atlas.MergeMainBranch) prüft damit vorher. „Marke setzen …“ (Atlas.LocalHistoryMark, #4005) setzt eine eigene Marke
 /// im lokalen Verlauf, sichtbar mit vcs.localHistory; auch im Atlas-Menü.
 /// Base fragt Befehle und Einträge bei jedem Öffnen der Palette bzw. des Menüs (IAtlasCommandSource,
-/// IAtlasMenuSource); nach dem Abmelden des Moduls erreicht sie nichts mehr (Regel 3).
+/// IAtlasMenuSource der Modulklasse); nach dem Abmelden des Moduls erreicht sie nichts mehr (Regel 3).
 /// </remarks>
 unit Atlas.IDE.VersionControl.Shell.Commands;
 
@@ -42,7 +42,7 @@ uses
 
 type
   /// <summary>Befehle und Menüeinträge des Moduls Versionsverwaltung.</summary>
-  TAtlasVcsCommands = class(TInterfacedObject, IAtlasCommandSource, IAtlasMenuSource)
+  TAtlasVcsCommands = class
   public const
     cCreateBranch = 'Atlas.CreateBranch';
     cWorkingCopies = 'Atlas.WorkingCopies';
@@ -76,10 +76,10 @@ type
     /// <summary>Kennung des Befehls „Marke setzen …“.</summary>
     cLocalHistoryMark = 'Atlas.LocalHistoryMark';
   public
-    /// <inheritdoc/>
-    function Commands: TArray<TAtlasModuleCommand>;
-    /// <inheritdoc/>
-    function MenuEntries: TArray<TAtlasMenuEntry>;
+    /// <summary>Befehle für die Palette.</summary>
+    class function Commands: TArray<TAtlasModuleCommand>; static;
+    /// <summary>Einträge der Menüs.</summary>
+    class function MenuEntries: TArray<TAtlasMenuEntry>; static;
   end;
 
 implementation
@@ -365,7 +365,7 @@ end;
 
 { TAtlasVcsCommands }
 
-function TAtlasVcsCommands.Commands: TArray<TAtlasModuleCommand>;
+class function TAtlasVcsCommands.Commands: TArray<TAtlasModuleCommand>;
 begin
   Result := TArray<TAtlasModuleCommand>.Create(
     Command(cCreateBranch, TAtlasVcsShellTextId.VcsBranchCommand, Guarded(CreateBranch), nil),
@@ -459,7 +459,7 @@ begin
   Result.Caption := TAtlasVcsShellTexts.Text(ACaption);
 end;
 
-function TAtlasVcsCommands.MenuEntries: TArray<TAtlasMenuEntry>;
+class function TAtlasVcsCommands.MenuEntries: TArray<TAtlasMenuEntry>;
 begin
   Result := TArray<TAtlasMenuEntry>.Create(AtlasEntry(cBranches), AtlasEntry(cCheckChanges),
     AtlasEntry(cCommitMessage), AtlasEntry(cCommitRefine), AtlasEntry(cCommitSplit), AtlasEntry(cCompareUnit),

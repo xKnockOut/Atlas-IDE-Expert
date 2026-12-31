@@ -41,6 +41,15 @@ type
       const AMainBranch: string): TAtlasLineStand;
   end;
 
+  /// <summary>Kennung des Stands einer Vergleichsbasis. Startet Prozesse, nur im Hintergrund.</summary>
+  IAtlasLineRevisions = interface
+    ['{93E7D0B5-4A1C-4F82-8B36-E5F20C7A9D14}']
+    /// <summary>Kurze Kennung des Stands zu ABase ("1a2b3c4", "r42"); '' wenn es ihn nicht gibt oder SVN nur „neuester
+    /// Stand“ sagt. Startet Prozesse, nur im Hintergrund aufrufen.</summary>
+    function RevisionOf(const AVcs: IAtlasVersionControl; const ABase: TAtlasVcsBase;
+      const AMainBranch: string): string;
+  end;
+
 implementation
 
 end.

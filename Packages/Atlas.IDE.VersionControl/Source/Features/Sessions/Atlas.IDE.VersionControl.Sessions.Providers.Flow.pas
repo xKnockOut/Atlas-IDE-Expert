@@ -19,39 +19,17 @@
 /// - Wiederhergestellt wird erst, wenn die IDE Ruhe hat: Der Ablauf bittet darum (AwaitQuiet) und wartet auf
 ///   OpenWaiting. So lange gilt kein Stand als bestätigt.
 /// Nur im Hauptthread.</remarks>
-unit Atlas.IDE.VersionControl.Sessions.Flow;
+unit Atlas.IDE.VersionControl.Sessions.Providers.Flow;
 
 interface
 
 uses
-  System.SysUtils,
   Atlas.IDE.VersionControl.Sessions.Contract,
-  Atlas.IDE.VersionControl.Sessions.Plan;
+  Atlas.IDE.VersionControl.Sessions.Contract.Flow;
 
 type
-  /// <summary>Was der Ablauf von außen braucht.</summary>
-  TAtlasBranchSessionServices = record
-    /// <summary>Ablage der Sitzungen.</summary>
-    Store: IAtlasBranchSessionStore;
-    /// <summary>Jetziger Wert von vcs.sessionPerBranch.</summary>
-    Mode: TFunc<TAtlasBranchSessionMode>;
-    /// <summary>Offene Dateien und die aktive; Projektgruppe und Branch trägt der Ablauf ein.</summary>
-    Capture: TFunc<TAtlasBranchSession>;
-    /// <summary>Wie Capture nach einem Branch-Wechsel: Dateien, die er entfernt hat, gehören nicht mehr
-    /// dazu.</summary>
-    Arrived: TFunc<TAtlasBranchSession>;
-    /// <summary>Bittet darum, OpenWaiting aufzurufen, sobald die IDE Ruhe hat.</summary>
-    AwaitQuiet: TProc;
-    /// <summary>Öffnet die Dateien der Sitzung im Editor; liefert, wie viele offen sind.</summary>
-    Restore: TFunc<TAtlasBranchSession, Integer>;
-    /// <summary>Lässt sich die Datei öffnen?</summary>
-    Exists: TAtlasBranchSessionFileExists;
-    /// <summary>Nachricht an den Benutzer.</summary>
-    Tell: TProc<TAtlasBranchSessionNews>;
-  end;
-
   /// <summary>Zustand der Arbeitssitzung der geöffneten Projektgruppe.</summary>
-  TAtlasBranchSessionFlow = class
+  TAtlasBranchSessionFlow = class(TInterfacedObject, IAtlasBranchSessionFlow)
   private
     FServices: TAtlasBranchSessionServices;
     FGroup: string;
@@ -96,30 +74,28 @@ type
   public
     /// <summary>Ablauf mit den Zugängen AServices; noch ohne Projektgruppe.</summary>
     constructor Create(const AServices: TAtlasBranchSessionServices);
-    /// <summary>Vor der Frage nach dem Branch: nimmt den Stand des Editors auf. Eine andere Projektgruppe AGroup
-    /// speichert zuerst die Sitzung der bisherigen; '' heißt kein Projekt.</summary>
+    /// <inheritdoc/>
     procedure Look(const AGroup: string);
-    /// <summary>Antwort zur Projektgruppe AGroup: der Branch ABranch, '' bei losgelöstem HEAD oder ohne Arbeitskopie
-    /// (AHasRepository = False). Antworten zu einer anderen Projektgruppe zählen nicht.</summary>
+    /// <inheritdoc/>
     procedure Found(const AGroup: string; AHasRepository: Boolean; const ABranch: string);
-    /// <summary>Projekt geschlossen oder Funktion angehalten: speichert den bestätigten Stand und vergisst
-    /// alles.</summary>
+    /// <inheritdoc/>
     procedure Leave;
-    /// <summary>Befehl „Sitzung speichern“: speichert den jetzigen Stand für den jetzigen Branch.</summary>
+    /// <inheritdoc/>
     procedure SaveNow;
-    /// <summary>Befehl „Sitzung wiederherstellen“ und Ja auf das Angebot: merkt die Sitzung des jetzigen Branchs zum
-    /// Öffnen vor.</summary>
+    /// <inheritdoc/>
     procedure RestoreNow;
-    /// <summary>Die IDE hat Ruhe: öffnet die vorgemerkte Sitzung und sagt es; ohne eine passiert nichts.</summary>
+    /// <inheritdoc/>
     procedure OpenWaiting;
-    /// <summary>Jetziger Branch; '' ohne.</summary>
-    property Branch: string read FBranch;
+    /// <inheritdoc/>
+    function Branch: string;
   end;
 
 implementation
 
 uses
-  Atlas.Text.PathKeys;
+  System.SysUtils,
+  Atlas.Text.PathKeys,
+  Atlas.IDE.VersionControl.Sessions.Internals.Plan;
 
 /// <summary>Sind in A und B dieselben Dateien in derselben Reihenfolge offen?</summary>
 function SameFiles(const A, B: TAtlasBranchSessionFiles): Boolean;
@@ -171,6 +147,11 @@ constructor TAtlasBranchSessionFlow.Create(const AServices: TAtlasBranchSessionS
 begin
   inherited Create;
   FServices := AServices;
+end;
+
+function TAtlasBranchSessionFlow.Branch: string;
+begin
+  Result := FBranch;
 end;
 
 procedure TAtlasBranchSessionFlow.Look(const AGroup: string);

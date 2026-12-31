@@ -3,7 +3,7 @@
 /// Dienst der Versionsverwaltung für Base und andere Module (#1891): TAtlasVcsServiceAdapter erfüllt IAtlasVcsService
 /// (Atlas.IDE.Base.Foundation.VersionControl) über TAtlasIdeVcsCore. Die Composition setzt ihn bei TAtlasIdeVcs ein und
 /// stellt ihn über den Scope des Moduls bereit.</remarks>
-unit Atlas.IDE.VersionControl.Shell.Service;
+unit Atlas.IDE.VersionControl.Repository.Adapters.Service;
 
 interface
 
@@ -50,7 +50,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.VersionControl.Repository.Service;
+  Atlas.IDE.VersionControl.Repository.Internals.Service;
 
 { TAtlasVcsServiceAdapter }
 

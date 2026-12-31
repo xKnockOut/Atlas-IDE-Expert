@@ -18,6 +18,7 @@ implementation
 
 uses
   Atlas.IDE.Base.Foundation.SettingsSections,
+  Atlas.IDE.Base.Core.SettingsSection,
   Atlas.IDE.VersionControl.Branching.Hosting.Settings,
   Atlas.IDE.VersionControl.Conflicts.Hosting.Settings,
   Atlas.IDE.VersionControl.Shell.Settings,
@@ -28,7 +29,11 @@ begin
   AScope.Own(TAtlasConflictsSettings.AddRule);
   AScope.Own(TAtlasBranchingSettings.AddRule);
   AScope.Own(TAtlasVersionControlShellSettings.AddRule);
-  AScope.Provide(IAtlasSettingsSectionProvider, TAtlasIdeVcsSettings.Create as IAtlasSettingsSectionProvider);
+  AScope.Provide(IAtlasSettingsSectionProvider, TAtlasSettingsSectionSource.Create(
+    function: IAtlasSettingsSection
+    begin
+      Result := TAtlasVcsOptions.NewSection;
+    end) as IAtlasSettingsSectionProvider);
 end;
 
 end.

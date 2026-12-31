@@ -48,7 +48,8 @@ uses
   Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Base.Foundation.CodeEdits,
-  Atlas.IDE.VersionControl.LineChanges.Comparison,
+  Atlas.IDE.VersionControl.LineChanges.Contract.Comparison,
+  Atlas.IDE.VersionControl.LineChanges.Providers.Revisions,
   Atlas.IDE.VersionControl.LineChanges.Hosting.Captions,
   Atlas.IDE.VersionControl.LineChanges.Hosting.Markers,
   Atlas.IDE.VersionControl.Shelf.Contract,
@@ -101,8 +102,10 @@ procedure LoadRevision(AFileName, ABase: string; ADone: TProc<string>);
 var
   mVcs: IAtlasVersionControl;
   mBase: TAtlasVcsBase;
+  mRevisions: IAtlasLineRevisions;
   mMainBranch, mRevision: string;
 begin
+  mRevisions := TAtlasLineRevisions.Create;
   mVcs := GVcs.ForFolder(ExtractFileDir(AFileName), 0);
   mBase := TAtlasVcsBase.FromText(ABase);
   mMainBranch := TAtlasVcsShellIde.MainBranch(GVcs);
@@ -114,7 +117,7 @@ begin
   GVcs.Run(
     procedure
     begin
-      mRevision := TAtlasLineStands.RevisionOf(mVcs, mBase, mMainBranch);
+      mRevision := mRevisions.RevisionOf(mVcs, mBase, mMainBranch);
     end,
     procedure
     begin

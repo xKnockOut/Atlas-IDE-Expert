@@ -6,26 +6,18 @@
 /// erfragen oder wiederherstellen, im neuen Branch fehlende Dateien überspringen.
 /// - Ohne Repository oder mit off ist die Funktion aus: nichts wird gespeichert oder wiederhergestellt.
 /// - Losgelöster HEAD (Branch leer): nichts speichern, nichts wiederherstellen.</remarks>
-unit Atlas.IDE.VersionControl.Sessions.Plan;
+unit Atlas.IDE.VersionControl.Sessions.Internals.Plan;
 
 interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.VersionControl.Sessions.Contract;
+  Atlas.IDE.VersionControl.Sessions.Contract,
+  Atlas.IDE.VersionControl.Sessions.Contract.Flow;
 
 {$SCOPEDENUMS ON}
 
 type
-  /// <summary>Wert von vcs.sessionPerBranch.</summary>
-  TAtlasBranchSessionMode = (
-    /// <summary>Aus: Atlas verhält sich wie ohne die Funktion.</summary>
-    Off,
-    /// <summary>Beim Wechsel fragen, ob die Sitzung wiederhergestellt wird (Vorgabe).</summary>
-    Ask,
-    /// <summary>Beim Wechsel ohne Rückfrage wiederherstellen.</summary>
-    Auto);
-
   /// <summary>Was nach einem Branch-Wechsel mit der Sitzung des neuen Branchs geschieht.</summary>
   TAtlasBranchSessionAction = (
     None,
@@ -36,9 +28,7 @@ type
 
 {$SCOPEDENUMS OFF}
 
-  /// <summary>Gibt es AFileName (im neuen Branch)?</summary>
-  TAtlasBranchSessionFileExists = reference to function(const AFileName: string): Boolean;
-
+  /// <summary>Entscheidungen der Arbeitssitzung; ohne Zustand.</summary>
   TAtlasBranchSessionPlan = class
   public
     /// <summary>off, ask, auto (ohne Groß-/Kleinschreibung, Leerraum außen egal); sonst Ask.</summary>

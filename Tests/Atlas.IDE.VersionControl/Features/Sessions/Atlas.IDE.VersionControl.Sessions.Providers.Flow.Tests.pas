@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.VersionControl.Sessions.Flow.Tests;
+﻿unit Atlas.IDE.VersionControl.Sessions.Providers.Flow.Tests;
 
 // Ablauf der Arbeitssitzung je Branch (#513): bestätigten Stand beim Wechsel speichern, Sitzung des neuen Branchs
 // anbieten oder herstellen, losgelöster HEAD, andere Projektgruppe und die beiden Befehle. Editor und Ablage sind
@@ -10,8 +10,8 @@ uses
   System.Generics.Collections,
   DUnitX.TestFramework,
   Atlas.IDE.VersionControl.Sessions.Contract,
-  Atlas.IDE.VersionControl.Sessions.Plan,
-  Atlas.IDE.VersionControl.Sessions.Flow;
+  Atlas.IDE.VersionControl.Sessions.Contract.Flow,
+  Atlas.IDE.VersionControl.Sessions.Providers.Flow;
 
 type
   /// <summary>Ablage im Speicher; FailSave lässt das Speichern scheitern.</summary>
@@ -38,7 +38,7 @@ type
   private
     FStore: TMemorySessionStore;
     FStoreRef: IAtlasBranchSessionStore;
-    FFlow: TAtlasBranchSessionFlow;
+    FFlow: IAtlasBranchSessionFlow;
     FMode: TAtlasBranchSessionMode;
     FOpen: string;
     FGone: string;
@@ -316,7 +316,7 @@ end;
 
 procedure TAtlasBranchSessionFlowTests.TearDown;
 begin
-  FFlow.Free;
+  FFlow := nil;
   FStoreRef := nil;
   FNews := nil;
   FOpen := '';

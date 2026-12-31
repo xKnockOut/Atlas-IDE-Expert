@@ -7,7 +7,8 @@
 /// - Die Anmeldung gehört dem Scope des Moduls (Regel 4); abgeschaltet mit vcs.structureView oder beim Entladen
 ///   verschwindet der Betrachter aus der Auswahl der IDE.
 /// - Die IDE wartet nicht: Ihr Aufruf übernimmt nur beide Texte, alles Weitere läuft im Hintergrund.
-/// - Andere Units derselben Änderung kommen über IAtlasVcsService (Atlas.IDE.VersionControl.StructureView.Units).
+/// - Andere Units derselben Änderung kommen über IAtlasVcsService
+///   (Atlas.IDE.VersionControl.StructureView.Providers.Units).
 /// Nur im Hauptthread.</remarks>
 unit Atlas.IDE.VersionControl.Shell.StructureView;
 
@@ -46,7 +47,7 @@ uses
   Atlas.IDE.VersionControl.Shell.Ide,
   Atlas.IDE.VersionControl.Shell.Settings,
   Atlas.IDE.VersionControl.StructureView.Contract,
-  Atlas.IDE.VersionControl.StructureView.Units,
+  Atlas.IDE.VersionControl.StructureView.Providers.Units,
   Atlas.IDE.VersionControl.StructureView.Hosting.Texts,
   Atlas.IDE.VersionControl.StructureView.Hosting.Service;
 
@@ -74,19 +75,21 @@ var
   mVersions: TAtlasStructureVersions;
   mDone: TAtlasStructureUnitsDone;
   mVcs: IAtlasVersionControl;
+  mReader: IAtlasStructureUnits;
   mUnits: TArray<TAtlasStructureUnit>;
   mText: string;
 begin
   mVersions := AVersions;
   mDone := ADone;
   mVcs := GVcs.ForFolder(ExtractFileDir(AVersions.New.FileName), 0);
+  mReader := TAtlasStructureUnits.Create;
   mUnits := nil;
   // Der Editor gehört dem Hauptthread: vor dem Hintergrundlauf lesen.
   TAtlasIdeFiles.SourceText(AVersions.New.FileName, mText);
   Result := GVcs.Run(
     procedure
     begin
-      mUnits := TAtlasStructureUnits.Read(mVcs, mVersions, mText);
+      mUnits := mReader.Read(mVcs, mVersions, mText);
     end,
     procedure
     begin

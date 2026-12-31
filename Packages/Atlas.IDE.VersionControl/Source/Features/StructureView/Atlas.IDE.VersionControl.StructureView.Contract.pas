@@ -10,7 +10,8 @@ unit Atlas.IDE.VersionControl.StructureView.Contract;
 interface
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.VersionControl.Repository.Contract;
 
 type
 {$SCOPEDENUMS ON}
@@ -98,6 +99,16 @@ type
     OldText: string;
     NewText: string;
   end;
+  /// <summary>Andere geänderte Units der Arbeitskopie für den Strukturvergleich. Startet Prozesse, nur im
+  /// Hintergrund.</summary>
+  IAtlasStructureUnits = interface
+    ['{D2A85E17-90C3-4B6E-A7F4-1C3B68E05D9A}']
+    /// <summary>Die anderen Units der Änderung, zu der AVersions in der Arbeitskopie AVcs gehört; leer beim Vergleich
+    /// älterer Stände. ABufferText: Text der Datei im Editor, '' wenn sie nicht offen ist.</summary>
+    function Read(const AVcs: IAtlasVersionControl; const AVersions: TAtlasStructureVersions;
+      const ABufferText: string): TArray<TAtlasStructureUnit>;
+  end;
+
   /// <summary>Nimmt die anderen Units im Hauptthread entgegen.</summary>
   TAtlasStructureUnitsDone = reference to procedure(const AUnits: TArray<TAtlasStructureUnit>);
 

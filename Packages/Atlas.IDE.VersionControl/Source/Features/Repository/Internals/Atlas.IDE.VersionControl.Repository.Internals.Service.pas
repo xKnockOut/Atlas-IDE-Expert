@@ -33,7 +33,7 @@
 ///     Versionsangaben weiter
 /// Start und Stop ruft die Komposition beim Laden bzw. Entladen; sie setzt
 /// dabei auch die Umsetzung des Kerns ein (TAtlasIdeVcsBackend).</remarks>
-unit Atlas.IDE.VersionControl.Repository.Service;
+unit Atlas.IDE.VersionControl.Repository.Internals.Service;
 
 interface
 
@@ -41,30 +41,11 @@ uses
   System.SysUtils,
   Atlas.VersionControl.Repository.Contract,
   Atlas.Plugin.Projects.Contract.VersionControl,
-  Atlas.Plugin.Projects.VersionControl;
+  Atlas.Plugin.Projects.VersionControl,
+  Atlas.IDE.VersionControl.Repository.Contract;
 
 type
-  TAtlasIdeVcsMessage = TProc<string>;
-  /// <summary>Umsetzung für AFolder; ATimeoutMs = 0: Vorgabe-Zeitlimit.</summary>
-  TAtlasIdeVcsOpen = reference to function(const AFolder: string; AProvider: TAtlasVcsProvider;
-    const ARunner: IAtlasVcsRunner; ATimeoutMs: Cardinal): IAtlasVersionControl;
-  /// <summary>Beobachtet den Prozess AProcess (Handle gehört danach dem Beobachter) und ruft AClosed im Hauptthread,
-  /// sobald er endet.</summary>
-  TAtlasIdeVcsWatchLogin = reference to procedure(AProcess: THandle; const AClosed: TProc);
-
-  /// <summary>Was die Kompositionswurzel aus dem Kern einsetzt (Prozessläufer, Auswahl, Meldung).</summary>
-  TAtlasIdeVcsBackend = record
-    /// <summary>Neuer Prozessläufer; ACancelled = nil: ohne Abbruch.</summary>
-    NewRunner: TFunc<TFunc<Boolean>, IAtlasVcsRunner>;
-    Open: TAtlasIdeVcsOpen;
-    /// <summary>Setzt (oder mit nil löscht) die Meldung „git bzw. svn fehlt“.</summary>
-    SetToolMissing: TProc<TProc<TAtlasVcsKind>>;
-    /// <summary>Gilt die .atlas des Projekts (Einstellung TeamFile)? Nur im Hauptthread.</summary>
-    TeamFileWanted: TFunc<Boolean>;
-    /// <summary>Offene Konsole von „Anmelden …“ beobachten (#1287).</summary>
-    WatchLogin: TAtlasIdeVcsWatchLogin;
-  end;
-
+  /// <summary>Zustand und Abläufe hinter IAtlasVcsService und IAtlasVcsEngine, einmal je IDE.</summary>
   TAtlasIdeVcsCore = class
   public
     /// <summary>Beim Laden: AMessage zeigt eine Zeile in der Meldungsansicht (Hauptthread).</summary>

@@ -1,7 +1,7 @@
 ﻿/// <summary>Setzt zusammen, was die Features der Versionsverwaltung von außen bekommen.</summary>
 /// <remarks>
 /// Modul Versionsverwaltung (#3093): setzt zusammen, was die Features von außen bekommen. Für den Dienst der IDE
-/// (TAtlasIdeVcsCore) den Prozessläufer (vor ändernden Befehlen mit Marke im lokalen Verlauf, #4005), die Auswahl der
+/// (IAtlasVcsEngine) den Prozessläufer (vor ändernden Befehlen mit Marke im lokalen Verlauf, #4005), die Auswahl der
 /// Umsetzung für Git und SVN, den Schalter der Teamdatei und das Beobachten der Anmeldekonsole; für Branch anlegen,
 /// Branch-Übersicht, Arbeitskopien, Änderungsmarken und die Leiste über erzeugten Dateien die Entscheidungen
 /// (Providers) und die Dienste von Base (Versionsverwaltung, Editor-Elemente, Code-Änderungen aus der Registry,
@@ -16,7 +16,7 @@ uses
   System.SysUtils,
   Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Base.Foundation.VersionControl,
-  Atlas.IDE.VersionControl.Repository.Service,
+  Atlas.IDE.VersionControl.Repository.Contract,
   Atlas.IDE.VersionControl.Repository.Hosting.LoginWatch,
   Atlas.IDE.VersionControl.Branching.Contract,
   Atlas.IDE.VersionControl.BranchOverview.Hosting.Flow,
@@ -36,7 +36,9 @@ type
     class function SummaryProject: string; static;
     /// <summary>Liest die Zusammenfassung eines Projekts neu (Branch, Änderungen).</summary>
     class function RefreshSummary: TProc<string>; static;
-    /// <summary>Prozessläufer, Auswahl der Umsetzung, Teamdatei und Anmeldekonsole für TAtlasIdeVcsCore.</summary>
+    /// <summary>Beginn, Ende und Zeitlimits des Dienstes der Versionsverwaltung.</summary>
+    class function Engine: IAtlasVcsEngine; static;
+    /// <summary>Prozessläufer, Auswahl der Umsetzung, Teamdatei und Anmeldekonsole für IAtlasVcsEngine.</summary>
     class function Backend: TAtlasIdeVcsBackend; static;
     /// <summary>Beobachtete Anmeldekonsolen loslassen (beim Anhalten des Moduls).</summary>
     class procedure ReleaseLogins; static;
@@ -61,6 +63,7 @@ type
 implementation
 
 uses
+  Atlas.IDE.VersionControl.Repository.Providers.Engine,
   Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.Tools,
   Atlas.VersionControl.Repository.Composition,
@@ -86,7 +89,7 @@ begin
   Result :=
     function(AMinimumMs: Cardinal): Cardinal
     begin
-      Result := TAtlasIdeVcsCore.AtLeast(AMinimumMs);
+      Result := TAtlasVcsFeatureServices.Engine.AtLeast(AMinimumMs);
     end;
 end;
 
@@ -148,6 +151,11 @@ begin
         TAtlasIdeProjectSummaries.Current.Refresh(AProject);
       end;
     end;
+end;
+
+class function TAtlasVcsFeatureServices.Engine: IAtlasVcsEngine;
+begin
+  Result := TAtlasVcsEngine.Create;
 end;
 
 class function TAtlasVcsFeatureServices.Backend: TAtlasIdeVcsBackend;

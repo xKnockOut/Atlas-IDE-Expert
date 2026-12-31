@@ -10,7 +10,8 @@ uses
   Atlas.Plugin.Build.Contract,
   Atlas.Plugin.Undo.Contract,
   Atlas.Tests.LocalHistoryDouble,
-  Atlas.IDE.VersionControl.LocalHistory.Recorder,
+  Atlas.IDE.VersionControl.LocalHistory.Contract.Recorder,
+  Atlas.IDE.VersionControl.LocalHistory.Providers.Recorder,
   Atlas.IDE.VersionControl.LocalHistory.Adapters.Events;
 
 type
@@ -74,7 +75,7 @@ var
   mPlace: TAtlasLocalHistoryPlace;
 begin
   FCalls := TLocalHistoryCalls.Create;
-  mServices := TAtlasLocalHistoryServices.Standard;
+  mServices := TAtlasLocalHistoryRecorder.StandardServices;
   mServices.Open :=
     function(ARoot: string): IAtlasLocalHistory
     begin

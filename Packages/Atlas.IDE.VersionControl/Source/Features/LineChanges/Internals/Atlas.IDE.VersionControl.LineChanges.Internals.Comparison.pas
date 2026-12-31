@@ -9,7 +9,7 @@
 ///   der Server nicht, gilt der letzte Stand der Arbeitskopie (Fallback). Fehlt nur die Datei in der Basis, ist sie
 ///   dort neu: leerer Stand, alle Zeilen gelten als hinzugefügt, sofern sie überhaupt versioniert ist.
 /// </remarks>
-unit Atlas.IDE.VersionControl.LineChanges.Comparison;
+unit Atlas.IDE.VersionControl.LineChanges.Internals.Comparison;
 
 interface
 

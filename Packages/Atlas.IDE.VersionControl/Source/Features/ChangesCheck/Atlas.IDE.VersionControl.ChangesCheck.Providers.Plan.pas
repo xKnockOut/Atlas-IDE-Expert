@@ -14,6 +14,8 @@ type
   TAtlasChangesCheckPlan = class(TInterfacedObject, IAtlasChangesCheckPlan)
   private
     /// <inheritdoc/>
+    function Command: string;
+    /// <inheritdoc/>
     function Arguments(const ARequest: TAtlasChangesCheckRequest): string;
     /// <inheritdoc/>
     function Read(const AJson: string): TAtlasChangesCheckAnswer;
@@ -46,7 +48,7 @@ uses
   Atlas.Text.PathKeys,
   Atlas.Plugin.Editor.SourceFiles,
   Atlas.Plugin.Projects.Summary.Json,
-  Atlas.IDE.VersionControl.ChangesCheck.Protocol;
+  Atlas.IDE.VersionControl.ChangesCheck.Internals.Protocol;
 
 /// <summary>Größe und Schreibzeit von AFileName; „-“ ohne die Datei.</summary>
 function FileStamp(const AFileName: string): string;
@@ -87,6 +89,11 @@ begin
 end;
 
 { TAtlasChangesCheckPlan }
+
+function TAtlasChangesCheckPlan.Command: string;
+begin
+  Result := TAtlasChangesCheckProtocol.cCommand;
+end;
 
 function TAtlasChangesCheckPlan.Arguments(const ARequest: TAtlasChangesCheckRequest): string;
 begin

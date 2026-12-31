@@ -54,8 +54,9 @@ uses
   Atlas.Vcl.Compile.Progress,
   Atlas.ToolsApi.Files.DirtyExport,
   Atlas.IDE.VersionControl.LocalHistory.Contract,
-  Atlas.IDE.VersionControl.LocalHistory.OwnMark,
-  Atlas.IDE.VersionControl.LocalHistory.Recorder,
+  Atlas.IDE.VersionControl.LocalHistory.Contract.Recorder,
+  Atlas.IDE.VersionControl.LocalHistory.Providers.OwnMark,
+  Atlas.IDE.VersionControl.LocalHistory.Providers.Recorder,
   Atlas.IDE.VersionControl.Shell.LocalHistoryEvents,
   Atlas.IDE.VersionControl.Shell.LocalHistoryMarker,
   Atlas.IDE.VersionControl.Shell.LocalHistoryPlace,
@@ -107,7 +108,7 @@ end;
 /// <summary>Zugänge des Aufzeichners.</summary>
 function RecorderServices: TAtlasLocalHistoryServices;
 begin
-  Result := TAtlasLocalHistoryServices.Standard;
+  Result := TAtlasLocalHistoryRecorder.StandardServices;
   Result.Module := HInstance;
   Result.Open := OpenHistory;
   Result.Buffers :=
@@ -206,7 +207,8 @@ end;
 /// False, wenn der Benutzer abbricht oder es keinen Verlauf gibt.</summary>
 function AskOwnMark(ADone: TProc<string, TAtlasLocalHistoryOutcome>): Boolean;
 begin
-  Result := (GRunning <> nil) and TAtlasLocalHistoryOwnMark.Ask(GRunning.Recorder, AskMarkName, ADone);
+  Result := (GRunning <> nil) and (TAtlasLocalHistoryOwnMark.Create as IAtlasLocalHistoryOwnMark).Ask(
+    GRunning.Recorder, AskMarkName, ADone);
 end;
 
 { TAtlasVcsShellLocalHistory }
