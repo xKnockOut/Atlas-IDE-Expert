@@ -7,7 +7,7 @@
 /// - Der Takt läuft nur mit vcs.checkChanges.beforeCommit und solange eine Prüfung läuft oder ihr Ergebnis gilt. Den
 ///   Commit-Dialog der IDE erkennt eine eigene TAtlasCommitDialogWatch, damit ihn die Commit-Nachricht (#2587) daneben
 ///   auch einmal genannt bekommt.
-/// Nur Shell.Commits ruft sie. Nur im Hauptthread.</remarks>
+/// Nur Shell.Commits und der Befehl in Shell.Commands rufen sie. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.VersionControl.Shell.ChangesCheck;
 
 interface
@@ -24,6 +24,13 @@ type
     class procedure Start(const AScope: IAtlasModuleScope; const AVcs: IAtlasVcsService); static;
     /// <summary>Hält Ablauf, Takt und Hinweis an.</summary>
     class procedure Stop; static;
+    /// <summary>Befehl „Änderungen prüfen“ für die Arbeitskopie des Projekts AProject; nichts, solange der Teil
+    /// steht.</summary>
+    class procedure Check(const AProject: string); static;
+    /// <summary>Übernimmt vcs.checkChanges.beforeCommit.</summary>
+    class procedure ApplySettings; static;
+    /// <summary>Die IDE hat AFileName gespeichert.</summary>
+    class procedure FileSaved(const AFileName: string); static;
   end;
 
 implementation
@@ -50,8 +57,10 @@ uses
   Atlas.IDE.Base.Foundation.Results,
   Atlas.ToolsApi.Files.DirtyExport,
   Atlas.IDE.VersionControl.ChangesCheck.Contract,
+  Atlas.IDE.VersionControl.ChangesCheck.Contract.Flow,
+  Atlas.IDE.VersionControl.ChangesCheck.Providers.Flow,
   Atlas.IDE.VersionControl.ChangesCheck.Providers.Plan,
-  Atlas.IDE.VersionControl.ChangesCheck.Hosting.Flow,
+  Atlas.IDE.VersionControl.ChangesCheck.Hosting.Display,
   Atlas.IDE.VersionControl.ChangesCheck.Hosting.Notice,
   Atlas.IDE.VersionControl.Shell.FeatureServices,
   Atlas.IDE.VersionControl.Core.ServerAsk,
@@ -72,6 +81,8 @@ type
     FTimer: TTimer;
     FNotice: TAtlasChangesCheckNotice;
     FDialogs: TAtlasCommitDialogWatch;
+    /// <summary>nil vor dem Start und nach dem Anhalten.</summary>
+    FFlow: IAtlasChangesCheckFlow;
     /// <summary>Zugänge des Hinweises.</summary>
     function NoticeServices: TAtlasChangesCheckNoticeServices;
     /// <summary>Projekt, ungespeicherte Puffer und Commit-Dialog der IDE in AServices.</summary>
@@ -84,11 +95,15 @@ type
     procedure TimerTick(Sender: TObject);
     /// <summary>Ein Takt des Ablaufs; danach erscheint ein Hinweis, der auf die IDE gewartet hat.</summary>
     procedure Tick;
+    /// <summary>Hält den Ablauf an; danach erreicht ihn nichts mehr.</summary>
+    procedure CloseFlow;
   public
     /// <summary>Startet den Ablauf über den Dienst AVcs mit Antworten, solange AScope offen ist.</summary>
     constructor Create(const AScope: IAtlasModuleScope; const AVcs: IAtlasVcsService);
     /// <inheritdoc/>
     destructor Destroy; override;
+    /// <summary>Laufender Ablauf.</summary>
+    property Flow: IAtlasChangesCheckFlow read FFlow;
   end;
 
 var
@@ -187,17 +202,27 @@ begin
   AddIde(mServices);
   AddWork(mServices);
   AddOutput(mServices);
-  TAtlasIdeChangesCheck.Install(mServices);
+  FFlow := TAtlasChangesCheckFlow.Create(mServices);
+  FFlow.ApplySettings;
 end;
 
 destructor TRunningChangesCheck.Destroy;
 begin
   // Zuerst Ablauf und Takt: Danach erreicht keine Antwort mehr Hinweis und Fenster (Regel 3).
-  TAtlasIdeChangesCheck.Uninstall;
+  CloseFlow;
   FTimer.Free;
   FNotice.Free;
   FDialogs.Free;
   inherited Destroy;
+end;
+
+procedure TRunningChangesCheck.CloseFlow;
+begin
+  if FFlow <> nil then
+  begin
+    FFlow.Close;
+    FFlow := nil;
+  end;
 end;
 
 function TRunningChangesCheck.NoticeServices: TAtlasChangesCheckNoticeServices;
@@ -215,7 +240,10 @@ begin
   Result.Show :=
     procedure
     begin
-      TAtlasIdeChangesCheck.ShowResults;
+      if FFlow <> nil then
+      begin
+        FFlow.ShowResults;
+      end;
     end;
 end;
 
@@ -293,7 +321,7 @@ end;
 
 procedure TRunningChangesCheck.AddOutput(var AServices: TAtlasChangesCheckServices);
 begin
-  AServices.Status := TAtlasStatusRegistry.Default;
+  AServices.Display := TAtlasChangesCheckDisplay.Create(TAtlasStatusRegistry.Default);
   AServices.Results :=
     function: IAtlasResultsItems
     begin
@@ -328,7 +356,7 @@ end;
 
 procedure TRunningChangesCheck.Tick;
 begin
-  TAtlasIdeChangesCheck.Tick;
+  FFlow.Tick;
   FNotice.ShowWaiting;
 end;
 
@@ -345,6 +373,30 @@ end;
 class procedure TAtlasVcsShellChangesCheck.Stop;
 begin
   FreeAndNil(GRunning);
+end;
+
+class procedure TAtlasVcsShellChangesCheck.Check(const AProject: string);
+begin
+  if GRunning <> nil then
+  begin
+    GRunning.Flow.Check(AProject);
+  end;
+end;
+
+class procedure TAtlasVcsShellChangesCheck.ApplySettings;
+begin
+  if GRunning <> nil then
+  begin
+    GRunning.Flow.ApplySettings;
+  end;
+end;
+
+class procedure TAtlasVcsShellChangesCheck.FileSaved(const AFileName: string);
+begin
+  if GRunning <> nil then
+  begin
+    GRunning.Flow.FileSaved(AFileName);
+  end;
 end;
 
 end.

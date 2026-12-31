@@ -90,13 +90,13 @@ uses
   Atlas.Plugin.Editor.LineChanges,
   Atlas.Plugin.Localization.Strings,
   Atlas.VersionControl.Repository.Contract,
+  Atlas.IDE.VersionControl.Shell.ChangesCheck,
   Atlas.IDE.VersionControl.Shell.LocalHistory,
   Atlas.IDE.VersionControl.Shell.Sessions,
   Atlas.IDE.VersionControl.Shell.Settings,
   Atlas.IDE.VersionControl.Shell.Texts,
   Atlas.IDE.VersionControl.Branching.Hosting.Texts,
   Atlas.IDE.VersionControl.BranchOverview.Hosting.Flow,
-  Atlas.IDE.VersionControl.ChangesCheck.Hosting.Flow,
   Atlas.IDE.VersionControl.CommitMessage.Hosting.Flow,
   Atlas.IDE.VersionControl.CommitSplit.Hosting.Flow,
   Atlas.IDE.VersionControl.LocalHistory.Hosting.Flow,
@@ -181,7 +181,7 @@ begin
   begin
     mProject := TAtlasIdeFiles.ActiveProjectFile;
   end;
-  TAtlasIdeChangesCheck.Check(TAtlasIdeProjectSummaries.ProjectFileOf(mProject));
+  TAtlasVcsShellChangesCheck.Check(TAtlasIdeProjectSummaries.ProjectFileOf(mProject));
 end;
 
 procedure SuggestCommitMessage;

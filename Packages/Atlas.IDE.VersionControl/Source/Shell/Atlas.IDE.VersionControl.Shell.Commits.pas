@@ -40,7 +40,6 @@ uses
   Atlas.VersionControl.Repository.Contract.CommitSplit,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.ToolsApi.Files.DirtyExport,
-  Atlas.IDE.VersionControl.ChangesCheck.Hosting.Flow,
   Atlas.IDE.VersionControl.CommitMessage.Hosting.Flow,
   Atlas.IDE.VersionControl.CommitSplit.Hosting.Flow,
   Atlas.IDE.VersionControl.CommitSplit.Hosting.Session,
@@ -195,7 +194,7 @@ class procedure TAtlasVcsShellCommits.ApplySettings;
 begin
   TAtlasIdeCommitMessage.ApplySettings;
   TAtlasIdeCommitSplit.ApplySettings;
-  TAtlasIdeChangesCheck.ApplySettings;
+  TAtlasVcsShellChangesCheck.ApplySettings;
   TAtlasVcsShellLocalHistory.ApplySettings;
 end;
 
@@ -207,7 +206,7 @@ end;
 
 class procedure TAtlasVcsShellCommits.FileSaved(const AFileName: string);
 begin
-  TAtlasIdeChangesCheck.FileSaved(AFileName);
+  TAtlasVcsShellChangesCheck.FileSaved(AFileName);
 end;
 
 end.

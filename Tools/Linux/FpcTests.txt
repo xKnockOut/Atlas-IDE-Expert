@@ -2437,10 +2437,11 @@ Atlas.IDE.VersionControl.BranchOverview.Hosting.Cells.Tests
 Atlas.IDE.VersionControl.BranchOverview.Providers.RestoreFile.Tests
 Atlas.IDE.VersionControl.ChangesCheck.Internals.Protocol.Tests
 Atlas.IDE.VersionControl.ChangesCheck.Providers.Plan.Tests
+Atlas.IDE.VersionControl.ChangesCheck.Providers.Flow.Tests
 Atlas.IDE.VersionControl.ChangesCheck.Hosting.Texts.Tests
 Atlas.IDE.VersionControl.ChangesCheck.Hosting.Captions.Tests
 Atlas.IDE.VersionControl.ChangesCheck.Hosting.StatusLine.Tests
-Atlas.IDE.VersionControl.ChangesCheck.Hosting.Flow.Tests
+Atlas.IDE.VersionControl.ChangesCheck.Hosting.Display.Tests
 Atlas.IDE.VersionControl.LocalHistory.Internals.Plan.Tests
 Atlas.IDE.VersionControl.LocalHistory.Internals.Restore.Tests
 Atlas.IDE.VersionControl.LocalHistory.Hosting.Texts.Tests

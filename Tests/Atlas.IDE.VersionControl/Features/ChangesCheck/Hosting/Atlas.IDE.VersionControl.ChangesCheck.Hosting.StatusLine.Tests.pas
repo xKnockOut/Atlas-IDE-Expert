@@ -8,7 +8,7 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Status.Contract,
   Atlas.IDE.VersionControl.ChangesCheck.Contract,
-  Atlas.IDE.VersionControl.ChangesCheck.Hosting.StatusLine;
+  Atlas.IDE.VersionControl.ChangesCheck.Contract.Flow;
 
 type
   /// <summary>TAtlasChangesCheckStatusLine in einer eigenen Registry.</summary>
@@ -19,7 +19,7 @@ type
     /// <summary>Sprache vor dem Test.</summary>
     FLanguage: TAtlasLanguage;
     FRegistry: IAtlasStatusRegistry;
-    FLine: TAtlasChangesCheckStatusLine;
+    FLine: IAtlasChangesCheckStatusLine;
     FClicks: Integer;
     /// <summary>Zeigt den Stand AState und liefert die Zeile; nil ohne.</summary>
     function Shown(AState: TAtlasChangesCheckState; APosition, ATotal, AFindings: Integer;
@@ -54,8 +54,8 @@ type
 implementation
 
 uses
-  System.SysUtils,
-  Atlas.Plugin.Status.Registry;
+  Atlas.Plugin.Status.Registry,
+  Atlas.IDE.VersionControl.ChangesCheck.Hosting.StatusLine;
 
 { TAtlasChangesCheckStatusLineTests }
 
@@ -74,7 +74,7 @@ end;
 
 procedure TAtlasChangesCheckStatusLineTests.TearDown;
 begin
-  FreeAndNil(FLine);
+  FLine := nil;
   FRegistry := nil;
   TAtlasStrings.Language := FLanguage;
 end;
@@ -145,7 +145,7 @@ begin
   Assert.IsNotNull(Shown(TAtlasChangesCheckState.Clean, 1, 1, 0, False), 'Zeile');
   Assert.IsNull(Shown(TAtlasChangesCheckState.Idle, 0, 0, 0, False), 'zurückgesetzt');
   Assert.IsNotNull(Shown(TAtlasChangesCheckState.Clean, 1, 1, 0, False), 'wieder da');
-  FreeAndNil(FLine);
+  FLine := nil;
   Assert.IsNull(FRegistry.Find('atlas.vcs.changes'), 'freigegeben');
 end;
 
