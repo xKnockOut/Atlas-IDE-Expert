@@ -45,6 +45,8 @@ type
     FDirectives: TAtlasDirectives;
     /// <summary>Offener Kommentar bzw. offene Direktive: '{', '(' für (* *), #0 = keiner.</summary>
     FComment: Char;
+    /// <summary>Hochkommas des offenen mehrzeiligen Strings; 0 = keiner.</summary>
+    FQuotes: Integer;
     FInDirective: Boolean;
     FText: string;
     FCurrent: TAtlasDirective;
@@ -53,6 +55,9 @@ type
     procedure InComment(const ALine: string; ALineIndex: Integer; var APos: Integer);
     /// <summary>Code an APos: öffnet Kommentar, Direktive oder String; False bei //.</summary>
     function InCode(const ALine: string; ALineIndex: Integer; var APos: Integer): Boolean;
+    /// <summary>String ab APos überlesen: bis zum Hochkomma, spätestens bis zum Zeilenende; ein mehrzeiliger bleibt
+    /// offen (FQuotes).</summary>
+    procedure SkipString(const ALine: string; var APos: Integer);
     procedure ScanLine(const ALine: string; ALineIndex: Integer);
   public
     function Run(const ALines: TArray<string>): TAtlasDirectives;
@@ -110,6 +115,21 @@ begin
   end;
 end;
 
+procedure TScanner.SkipString(const ALine: string; var APos: Integer);
+begin
+  FQuotes := TTextChars.MultiLineQuotes(ALine, APos);
+  if FQuotes > 0 then
+  begin
+    APos := Length(ALine);
+    Exit;
+  end;
+  Inc(APos);
+  while (APos <= Length(ALine)) and (ALine[APos] <> '''') do
+  begin
+    Inc(APos);
+  end;
+end;
+
 function TScanner.InCode(const ALine: string; ALineIndex: Integer; var APos: Integer): Boolean;
 var
   mStart: Integer;
@@ -118,14 +138,7 @@ begin
   mStart := APos;
   case ALine[APos] of
     '''':
-      begin
-        // Strings enden spätestens am Zeilenende.
-        Inc(APos);
-        while (APos <= Length(ALine)) and (ALine[APos] <> '''') do
-        begin
-          Inc(APos);
-        end;
-      end;
+      SkipString(ALine, APos);
     '{':
       FComment := '{';
     '(':
@@ -153,6 +166,15 @@ var
   mPos: Integer;
 begin
   mPos := 1;
+  if FQuotes > 0 then
+  begin
+    mPos := TTextChars.MultiLineEnd(ALine, 1, FQuotes);
+    if mPos = 0 then
+    begin
+      Exit;
+    end;
+    FQuotes := 0;
+  end;
   while mPos <= Length(ALine) do
   begin
     if FComment <> #0 then
@@ -177,6 +199,7 @@ var
 begin
   FDirectives := nil;
   FComment := #0;
+  FQuotes := 0;
   FInDirective := False;
   for mIndex := 0 to High(ALines) do
   begin

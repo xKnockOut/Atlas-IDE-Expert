@@ -23,6 +23,12 @@ type
     procedure PathShowsSectionAndBlock;
     [Test]
     procedure NoBlockInRoutinesAndWithoutSetting;
+    /// <summary>Schlüsselwörter in Parameterlisten und anonymen Records teilen keinen Block (#4580).</summary>
+    [Test]
+    procedure ParametersAndRecordsDoNotEndABlock;
+    /// <summary>Wörter in mehrzeiligen Strings beginnen keinen Block (#4581).</summary>
+    [Test]
+    procedure MultiLineStringsAreNoBlocks;
   end;
 
 implementation
@@ -199,6 +205,31 @@ begin
   Assert.AreEqual('cRabatt', Path(11, 4, []));
   Assert.AreEqual('TKunde › private › FName', Path(8, 9, [TAtlasCrumbPart.Visibility, TAtlasCrumbPart.MemberBlocks,
     TAtlasCrumbPart.VisibilityMark]));
+end;
+
+procedure TAtlasDeclarationBlocksTests.ParametersAndRecordsDoNotEndABlock;
+const
+  cVars = 'unit U;'#13#10'interface'#13#10'var'#13#10'  gProc: procedure(const A: string; var B: Integer);'#13#10 +
+    '  gRec: record'#13#10'    X: Integer;'#13#10'  end;'#13#10'  gLast: Integer;'#13#10'implementation'#13#10'end.';
+var
+  mBlocks: TAtlasDeclarationBlocks;
+begin
+  mBlocks := TAtlasDeclarationBlockFinder.BlocksOf(TOutlineTest.NodesOf(cVars), cVars.Split([#13#10]));
+  Assert.AreEqual(1, Integer(Length(mBlocks)));
+  Assert.AreEqual('var', mBlocks[0].Keyword);
+  Assert.AreEqual(8, mBlocks[0].EndLine);
+end;
+
+procedure TAtlasDeclarationBlocksTests.MultiLineStringsAreNoBlocks;
+const
+  cText = 'unit U;'#13#10'interface'#13#10'const'#13#10'  cSql = '#39#39#39#13#10'    type it'#39's'#13#10 +
+    '    var'#13#10'    '#39#39#39';'#13#10'  cLast = 1;'#13#10'implementation'#13#10'end.';
+var
+  mBlocks: TAtlasDeclarationBlocks;
+begin
+  mBlocks := TAtlasDeclarationBlockFinder.BlocksOf(TOutlineTest.NodesOf(cText), cText.Split([#13#10]));
+  Assert.AreEqual(1, Integer(Length(mBlocks)));
+  Assert.AreEqual(8, mBlocks[0].EndLine);
 end;
 
 initialization

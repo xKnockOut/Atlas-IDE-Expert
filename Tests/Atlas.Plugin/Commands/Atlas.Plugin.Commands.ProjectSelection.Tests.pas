@@ -45,6 +45,9 @@ type
     [Test]
     [Category('Benchmark')]
     procedure LargeProjectResolvesQuickly;
+    /// <summary>Ein Ordner mit Punkt im Namen ist ein Ordner, wenn Projektdateien darunter liegen (#4586).</summary>
+    [Test]
+    procedure FolderWithDotTakesUnitsBelow;
   end;
 
 implementation
@@ -234,6 +237,19 @@ begin
   Assert.IsTrue(mWatch.ElapsedMilliseconds < 500, Format('%d ms', [mWatch.ElapsedMilliseconds]));
   mFiles := nil;
   mSelection := Default(TAtlasProjectSelection);
+end;
+
+procedure TAtlasProjectSelectionTests.FolderWithDotTakesUnitsBelow;
+var
+  mSelection: TAtlasProjectSelection;
+begin
+  mSelection := TAtlasProjectSelection.Resolve(['C:\P\v1.2'], 'C:\P\App.dproj', ['C:\P\Main.pas',
+    'C:\P\v1.2\Alt.pas']);
+  Assert.AreEqual(1, Integer(Length(mSelection.Units)));
+  Assert.AreEqual('C:\P\v1.2\Alt.pas', mSelection.Units[0]);
+  Assert.IsTrue(mSelection.Kinds = [TAtlasProjectNodeKind.Folder]);
+  mSelection := TAtlasProjectSelection.Resolve(['C:\P\App.res'], 'C:\P\App.dproj', ProjectFiles);
+  Assert.IsTrue(mSelection.Kinds = [TAtlasProjectNodeKind.OtherFile], 'eine Datei bleibt eine Datei');
 end;
 
 initialization

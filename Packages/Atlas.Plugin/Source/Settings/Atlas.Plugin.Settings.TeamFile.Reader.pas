@@ -37,6 +37,9 @@ type
     procedure ReadNamingKey(const AKey, APath: string; AValue: TJSONValue);
     /// <summary>Abschnitt "naming" lesen.</summary>
     procedure ReadNaming(AValue: TJSONValue);
+    /// <summary>Ganze Zahl aus AValue; False und Meldung, wenn AValue keine Zahl ist, Nachkommastellen hat oder nicht
+    /// in Integer passt (ANumber bleibt dann).</summary>
+    function ReadInteger(AValue: TJSONValue; const APath: string; var ANumber: Integer): Boolean;
     /// <summary>Index einer Formatfunktion aus AValue lesen; False und Meldung bei ungültigem Wert.</summary>
     function ReadFormatIndex(AValue: TJSONValue; const APath: string; var AIndex: Integer): Boolean;
     /// <summary>Eine Formatfunktion aus AEntry lesen; False und Meldung bei ungültigem Eintrag.</summary>
@@ -122,6 +125,7 @@ uses
   System.StrUtils,
   System.Generics.Collections, // Inline TJSONObject.GetPair, TJSONArray.GetValue (H2443)
   Atlas.Text.Checkin,
+  Atlas.Text.Json,
   Atlas.Text.Jsonc,
   Atlas.Text.DebugDisplay,
   Atlas.Plugin.CiBuild.Contract;
@@ -387,17 +391,30 @@ begin
   end;
 end;
 
-function TTeamReader.ReadFormatIndex(AValue: TJSONValue; const APath: string; var AIndex: Integer): Boolean;
+function TTeamReader.ReadInteger(AValue: TJSONValue; const APath: string; var ANumber: Integer): Boolean;
+var
+  mNumber: Int64;
 begin
-  Result := AValue is TJSONNumber;
+  if not (AValue is TJSONNumber) then
+  begin
+    Report(TAtlasTeamIssueKind.WrongType, APath);
+    Exit(False);
+  end;
+  Result := TJsonRead.TryInt64Of(AValue, mNumber) and (mNumber >= Low(Integer)) and (mNumber <= High(Integer)) and
+    (Frac(TJSONNumber(AValue).AsDouble) = 0);
   if Result then
   begin
-    AIndex := TJSONNumber(AValue).AsInt;
+    ANumber := Integer(mNumber);
   end
   else
   begin
-    Report(TAtlasTeamIssueKind.WrongType, APath);
+    Report(TAtlasTeamIssueKind.InvalidValue, APath);
   end;
+end;
+
+function TTeamReader.ReadFormatIndex(AValue: TJSONValue; const APath: string; var AIndex: Integer): Boolean;
+begin
+  Result := ReadInteger(AValue, APath, AIndex);
 end;
 
 function TTeamReader.ReadFormatFunction(AEntry: TJSONObject; const APath: string;
@@ -1086,12 +1103,11 @@ procedure TTeamReader.ReadVersion(AValue: TJSONValue);
 var
   mVersion: Integer;
 begin
-  if not (AValue is TJSONNumber) then
+  mVersion := 0;
+  if not ReadInteger(AValue, 'version', mVersion) then
   begin
-    Report(TAtlasTeamIssueKind.WrongType, 'version');
     Exit;
   end;
-  mVersion := TJSONNumber(AValue).AsInt;
   if mVersion < 1 then
   begin
     Report(TAtlasTeamIssueKind.InvalidValue, 'version');

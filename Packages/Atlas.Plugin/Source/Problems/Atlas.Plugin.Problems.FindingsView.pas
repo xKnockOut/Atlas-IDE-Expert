@@ -230,6 +230,10 @@ uses
   Atlas.Plugin.Problems.Places,
   Atlas.Plugin.Problems.IdeErrors;
 
+const
+  /// <summary>Anfang des Auswahlschlüssels einer Unterzeile (RelatedSelectionKey).</summary>
+  cRelatedPrefix = 'related:';
+
 { TAtlasFindingsSource }
 
 constructor TAtlasFindingsSource.Create;
@@ -1290,7 +1294,7 @@ end;
 
 class function TAtlasFindingsView.RelatedSelectionKey(const AFindingKey: string; ARelated: Integer): string;
 begin
-  Result := 'related:' + AFindingKey + ':' + IntToStr(ARelated);
+  Result := cRelatedPrefix + AFindingKey + ':' + IntToStr(ARelated);
 end;
 
 procedure TAtlasFindingsView.Select(ARow: Integer);
@@ -1342,6 +1346,17 @@ begin
   Result := False;
 end;
 
+/// <summary>Schlüssel des Befunds, zu dem die Auswahl AKey gehört: bei einer Unterzeile (RelatedSelectionKey) der
+/// ihres Befunds, sonst AKey.</summary>
+function FindingKeyOf(const AKey: string): string;
+begin
+  Result := AKey;
+  if AKey.StartsWith(cRelatedPrefix) then
+  begin
+    Result := Copy(AKey, Length(cRelatedPrefix) + 1, AKey.LastIndexOf(':') - Length(cRelatedPrefix));
+  end;
+end;
+
 function TAtlasFindingsView.Step(AForward: Boolean; out AFinding: TAtlasFinding): Boolean;
 var
   mCurrent, mIndex, mTarget: Integer;
@@ -1352,10 +1367,11 @@ begin
   begin
     Exit(False);
   end;
+  mKey := FindingKeyOf(FSelectedKey);
   mCurrent := -1;
   for mIndex := 0 to High(FVisible) do
   begin
-    if FFindings[FVisible[mIndex]].Key = FSelectedKey then
+    if FFindings[FVisible[mIndex]].Key = mKey then
     begin
       mCurrent := mIndex;
     end;
