@@ -48,8 +48,8 @@ uses
   Atlas.IDE.Base.Foundation.FormLocate,
   Atlas.ToolsApi.Forms.FormDesigner,
   Atlas.IDE.VersionControl.FormCompare.Contract,
+  Atlas.IDE.VersionControl.FormCompare.Providers.Comparison,
   Atlas.IDE.VersionControl.FormCompare.Providers.Versions,
-  Atlas.IDE.VersionControl.FormCompare.Hosting.View,
   Atlas.IDE.VersionControl.FormCompare.Hosting.Service,
   Atlas.IDE.VersionControl.Core.Branches,
   Atlas.IDE.VersionControl.Core.ServerAsk;
@@ -159,10 +159,9 @@ begin
     mLocate.ShowFormHit(AFormFile, AComponent, AProperty);
 end;
 
-procedure CompareText(const ATitle: string; const AOld, ANew: TBytes);
+procedure CompareText(const ATitle, AOldText, ANewText: string);
 begin
-  TAtlasUndoDiffView.Execute(ATitle, TAtlasTextDiff.Blocks(TAtlasFormCompareView.VersionText(AOld),
-    TAtlasFormCompareView.VersionText(ANew)));
+  TAtlasUndoDiffView.Execute(ATitle, TAtlasTextDiff.Blocks(AOldText, ANewText));
 end;
 
 { TAtlasVcsShellFormCompare }
@@ -174,6 +173,7 @@ begin
   GScope := AScope;
   GVcs := AVcs;
   mServices := Default(TAtlasFormCompareServices);
+  mServices.Comparison := TAtlasFormComparison.Create;
   mServices.Run := RunCommand;
   mServices.CurrentForm := CurrentForm;
   mServices.CurrentContent := CurrentContent;

@@ -98,6 +98,7 @@ contains
   Atlas.IDE.VersionControl.WorkingCopies.Hosting.Texts in 'Source\Features\WorkingCopies\Hosting\Atlas.IDE.VersionControl.WorkingCopies.Hosting.Texts.pas',
   Atlas.IDE.VersionControl.WorkingCopies.Hosting.Cells in 'Source\Features\WorkingCopies\Hosting\Atlas.IDE.VersionControl.WorkingCopies.Hosting.Cells.pas',
   Atlas.IDE.VersionControl.FormCompare.Contract in 'Source\Features\FormCompare\Atlas.IDE.VersionControl.FormCompare.Contract.pas',
+  Atlas.IDE.VersionControl.FormCompare.Providers.Comparison in 'Source\Features\FormCompare\Atlas.IDE.VersionControl.FormCompare.Providers.Comparison.pas',
   Atlas.IDE.VersionControl.FormCompare.Providers.Versions in 'Source\Features\FormCompare\Atlas.IDE.VersionControl.FormCompare.Providers.Versions.pas',
   Atlas.IDE.VersionControl.FormCompare.Hosting.Texts in 'Source\Features\FormCompare\Hosting\Atlas.IDE.VersionControl.FormCompare.Hosting.Texts.pas',
   Atlas.IDE.VersionControl.FormCompare.Hosting.View in 'Source\Features\FormCompare\Hosting\Atlas.IDE.VersionControl.FormCompare.Hosting.View.pas',

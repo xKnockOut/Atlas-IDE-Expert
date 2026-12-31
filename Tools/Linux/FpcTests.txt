@@ -2453,6 +2453,7 @@ Atlas.IDE.VersionControl.LineChanges.Hosting.Settings.Tests
 Atlas.IDE.VersionControl.LineChanges.Hosting.Texts.Tests
 Atlas.IDE.VersionControl.FormCompare.Hosting.Texts.Tests
 Atlas.IDE.VersionControl.FormCompare.Hosting.View.Tests
+Atlas.IDE.VersionControl.FormCompare.Providers.Comparison.Tests
 Atlas.IDE.VersionControl.FormCompare.Providers.Versions.Tests
 Atlas.IDE.VersionControl.LineChanges.Providers.Revisions.Tests
 Atlas.IDE.VersionControl.StructureView.Hosting.View.Tests
