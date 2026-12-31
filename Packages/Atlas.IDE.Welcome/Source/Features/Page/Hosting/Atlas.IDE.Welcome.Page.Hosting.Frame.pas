@@ -168,6 +168,7 @@ type
   private
     FFactories: TDictionary<string, TAtlasWelcomeViewFactory>;
   public
+    /// <summary>Leeres Verzeichnis; Kennungen gelten ohne Groß- und Kleinschreibung.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <inheritdoc/>
