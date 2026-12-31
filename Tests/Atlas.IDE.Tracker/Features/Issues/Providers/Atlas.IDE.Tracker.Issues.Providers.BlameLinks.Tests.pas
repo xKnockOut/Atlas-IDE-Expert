@@ -75,7 +75,8 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.BlamePlan,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract.CodeLinks,
-  Atlas.IDE.Tracker.Issues.Contract.Blame;
+  Atlas.IDE.Tracker.Issues.Contract.Blame,
+  Atlas.IDE.Tracker.Issues.Environment.TestSupport;
 
 function YouTrack: TAtlasIssueKeyPattern;
 begin
@@ -403,7 +404,7 @@ var
   mFirst, mLast: Integer;
   mName: string;
 begin
-  mRules := TAtlasBlameRules.Create;
+  mRules := TAtlasBlameRules.Create(TTrackerTestEnvironment.Views);
   Assert.AreEqual('ATL-97|ATL-98', KeyList(mRules.Keys(YouTrack, 'ATL-97 und ATL-98')));
   Assert.AreEqual(' · ATL-97', mRules.CaptionSuffix(mRules.Keys(YouTrack, 'ATL-97 x')));
   mList := mRules.Group(YouTrack, TArray<TAtlasVcsLineCommit>.Create(Commit('2', 'ATL-2 b', 6),
@@ -432,7 +433,7 @@ var
   mRules: IAtlasBlameRules;
   mTag: Integer;
 begin
-  mRules := TAtlasBlameRules.Create;
+  mRules := TAtlasBlameRules.Create(TTrackerTestEnvironment.Views);
   Assert.AreEqual(mRules.StateKey('youtrack|ATL', 'ATL-97'), mRules.StateKey('youtrack|ATL', 'atl-97'));
   Assert.AreNotEqual(mRules.StateKey('a', 'ATL-97'), mRules.StateKey('b', 'ATL-97'));
   Assert.AreEqual('U.pas'#1'10'#1'20'#1'TA.Run'#1'abc'#1'p', mRules.CountKey('U.pas', 10, 20, 'TA.Run', 'abc', 'p'));

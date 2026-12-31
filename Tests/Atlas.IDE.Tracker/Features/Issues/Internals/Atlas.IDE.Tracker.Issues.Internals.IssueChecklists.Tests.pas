@@ -108,8 +108,8 @@ uses
   Atlas.IDE.Tracker.Issues.IssueView.TestSupport,
   Atlas.IDE.Tracker.Issues.Providers.GitHub,
   Atlas.IDE.Tracker.Issues.Providers.YouTrack,
-  Atlas.IDE.Tracker.Issues.Internals.Views,
-  Atlas.IDE.Tracker.Issues.Contract.Environment;
+  Atlas.IDE.Tracker.Issues.Contract.Environment,
+  Atlas.IDE.Tracker.Issues.Environment.TestSupport;
 
 const
   /// <summary>Beschreibung jedes Issues, wie aus derselben Vorlage.</summary>
@@ -211,7 +211,7 @@ begin
   mWindows := Default(TAtlasTrackerWindows);
   mWindows.Issue := TFakeIssueWindow.Create(FView);
   mWindows.Prompts := TFakePrompts.Create(Self);
-  TAtlasTrackerViews.Use(mWindows);
+  TTrackerTestEnvironment.Use(mWindows);
   mOwner := TInterfacedObject.Create;
   FOwner := mOwner;
   FContext := TAtlasIdeIssueContext.Create(mOwner,
@@ -230,7 +230,7 @@ begin
     begin
       FWrites := FWrites + ATarget.Project + '|';
       Result := FTransport;
-    end, '');
+    end, '', TTrackerTestEnvironment.Current);
   FContext.Start;
   FChecklists := TAtlasIdeIssueChecklists.Create(FContext,
     procedure(AEntry: TAtlasIssueHistoryEntry)
@@ -255,7 +255,7 @@ begin
   FEnded := '';
   FReloaded := '';
   FWrites := '';
-  TAtlasTrackerViews.Use(Default(TAtlasTrackerWindows));
+  TTrackerTestEnvironment.Use(Default(TAtlasTrackerWindows));
 end;
 
 procedure TAtlasIdeIssueChecklistsTests.ShowIssue(const AKey: string);

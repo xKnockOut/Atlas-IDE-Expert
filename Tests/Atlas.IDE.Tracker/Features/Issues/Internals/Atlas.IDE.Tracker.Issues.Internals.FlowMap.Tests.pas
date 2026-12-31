@@ -79,12 +79,12 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Internals.Files,
   Atlas.IDE.Tracker.Issues.Providers.LocalFiles,
   Atlas.IDE.Tracker.Issues.Internals.FlowMap,
   Atlas.IDE.Tracker.Issues.Internals.YouTrackFlow,
   Atlas.IDE.Tracker.Issues.Contract.Flow,
-  Atlas.Tests.Files;
+  Atlas.Tests.Files,
+  Atlas.IDE.Tracker.Issues.Environment.TestSupport;
 
 const
   cDelta = 0.001;
@@ -584,13 +584,13 @@ begin
   mFolder := TPath.Combine(TPath.GetTempPath, 'AtlasFlowTests' + IntToStr(Random(1000000)));
   ForceDirectories(mFolder);
   // Dateizugriff wie im Modul (Composition): ohne Adapter schreibt und liest der Zwischenspeicher nichts.
-  TAtlasTrackerFiles.Install(TAtlasTrackerLocalFiles.Create, nil);
+  TTrackerTestEnvironment.Install(TAtlasTrackerLocalFiles.Create, nil);
   try
-    TAtlasTrackerFlow.Save(mFolder, Target, mData);
-    Assert.IsTrue(TAtlasTrackerFlow.Load(mFolder, Target, mLoaded), 'laden');
+    TAtlasTrackerFlow.Save(TTrackerTestEnvironment.Files, mFolder, Target, mData);
+    Assert.IsTrue(TAtlasTrackerFlow.Load(TTrackerTestEnvironment.Files, mFolder, Target, mLoaded), 'laden');
     Assert.AreEqual(Integer(Length(mData.Changes)), Integer(Length(mLoaded.Changes)));
   finally
-    TAtlasTrackerFiles.Uninstall;
+    TTrackerTestEnvironment.Uninstall;
     TDirectory.Delete(mFolder, True);
   end;
 end;

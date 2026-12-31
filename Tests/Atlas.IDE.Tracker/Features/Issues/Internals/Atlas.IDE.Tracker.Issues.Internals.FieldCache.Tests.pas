@@ -73,11 +73,11 @@ uses
   System.JSON,
   Atlas.Text.Json,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Internals.Files,
   Atlas.IDE.Tracker.Issues.Internals.IssueCache,
   Atlas.IDE.Tracker.Issues.Providers.LocalFiles,
   Atlas.IDE.Tracker.Issues.Contract.Fields,
-  Atlas.IDE.Tracker.Issues.Contract.Transitions;
+  Atlas.IDE.Tracker.Issues.Contract.Transitions,
+  Atlas.IDE.Tracker.Issues.Environment.TestSupport;
 
 /// <summary>Tracker der Tests.</summary>
 function Target: TAtlasTrackerTarget;
@@ -257,13 +257,13 @@ var
 begin
   FCache.Save(Target, Sheet('ATL-1'));
   Assert.IsTrue(TFile.Exists(FileOf('ATL-1.fields')));
-  TAtlasTrackerFiles.Install(FFiles, nil);
-  mPreview := TAtlasTrackerIssueCache.Create(FFolder);
+  TTrackerTestEnvironment.Install(FFiles, nil);
+  mPreview := TAtlasTrackerIssueCache.Create(FFolder, TTrackerTestEnvironment.Files);
   try
     mPreview.Prune(Now + cOneYear);
   finally
     mPreview.Free;
-    TAtlasTrackerFiles.Uninstall;
+    TTrackerTestEnvironment.Uninstall;
   end;
   Assert.IsTrue(Known('ATL-1'));
 end;

@@ -80,10 +80,10 @@ uses
   Atlas.Plugin.Settings.TestSupport,
   Atlas.Plugin.Settings.Values,
   Atlas.Tests.FixedSettings,
-  Atlas.IDE.Tracker.Issues.Internals.Views,
   Atlas.IDE.Tracker.Issues.Contract.Preview,
   Atlas.IDE.Tracker.Issues.Contract.Environment,
-  Atlas.IDE.Tracker.Issues.Contract;
+  Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Environment.TestSupport;
 
 const
   cDescription = '- [ ] Zeitgrenze einstellbar' + #10 + '- [ ] Ergebnis bleibt';
@@ -299,8 +299,8 @@ begin
   FViewRef := FView;
   mWindows := Default(TAtlasTrackerWindows);
   mWindows.Issue := TFakeIssueWindow.Create(FViewRef);
-  TAtlasTrackerViews.Use(mWindows);
-  FContext := TAtlasIdeIssueContext.Create(nil, nil, nil, '');
+  TTrackerTestEnvironment.Use(mWindows);
+  FContext := TAtlasIdeIssueContext.Create(nil, nil, nil, '', TTrackerTestEnvironment.Current);
   FContext.Start;
   FChecklists := TAtlasIdeIssueChecklists.Create(FContext, nil);
   FTests := TAtlasIdeIssueTests.Create(FContext, FChecklists, Hooks);
@@ -311,7 +311,7 @@ begin
   FreeAndNil(FTests);
   FreeAndNil(FChecklists);
   FreeAndNil(FContext);
-  TAtlasTrackerViews.Use(Default(TAtlasTrackerWindows));
+  TTrackerTestEnvironment.Use(Default(TAtlasTrackerWindows));
   TAtlasSettings.Use(FSettings);
   FSettings := Default(TAtlasSettingsSource);
   TAtlasStrings.Language := FLanguage;
@@ -409,7 +409,7 @@ end;
 procedure TAtlasIdeIssueTestsTests.NothingAfterStop;
 begin
   ShowIssue('#812');
-  TAtlasTrackerViews.Use(Default(TAtlasTrackerWindows));
+  TTrackerTestEnvironment.Use(Default(TAtlasTrackerWindows));
   FTests.Refresh;
   Assert.AreEqual(1, Integer(Length(FShown)), 'ohne Fenster');
   FContext.Stop;

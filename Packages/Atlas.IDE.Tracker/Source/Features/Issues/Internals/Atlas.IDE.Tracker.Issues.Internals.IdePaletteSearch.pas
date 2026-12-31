@@ -42,7 +42,8 @@ uses
   Atlas.Plugin.Commands.Contract,
   Atlas.IDE.Tracker.Issues.Contract.PaletteSearch,
   Atlas.IDE.Tracker.Issues.Contract.QueryAssist,
-  Atlas.IDE.Tracker.Issues.Contract.Access;
+  Atlas.IDE.Tracker.Issues.Contract.Access,
+  Atlas.IDE.Tracker.Issues.Contract.Environment;
 
 type
   /// <summary>Tracker des aktiven Projekts; nil ohne Anbieter bzw. Server.</summary>
@@ -76,6 +77,8 @@ type
   TAtlasIdeIssueSearch = class(TInterfacedObject, IAtlasIssuePaletteSearch)
   private
     FHooks: TAtlasIssueSearchHooks;
+    /// <summary>Fenster, Dateizugriff und Shell.</summary>
+    FEnvironment: IAtlasTrackerEnvironment;
     FMessage: TAtlasMessageSink;
     FStarted: Boolean;
     FShow: TProc<TAtlasPaletteGroup>;
@@ -119,8 +122,8 @@ type
     /// <summary>Issue AKey im Browser öffnen.</summary>
     procedure Browse(const AKey: string);
   public
-    /// <summary>Quelle mit den Haken AHooks.</summary>
-    constructor Create(const AHooks: TAtlasIssueSearchHooks);
+    /// <summary>Quelle mit den Haken AHooks. AEnvironment: Fenster, Dateizugriff und Shell.</summary>
+    constructor Create(const AHooks: TAtlasIssueSearchHooks; const AEnvironment: IAtlasTrackerEnvironment);
     destructor Destroy; override;
     /// <summary>Abbrechen, kurz auf Anfragen warten, Hooks lösen; danach wirkungslos.</summary>
     procedure Stop;
@@ -144,16 +147,17 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.Preview,
   Atlas.IDE.Tracker.Issues.Internals.PaletteSearch,
   Atlas.IDE.Tracker.Issues.Internals.Settings,
-  Atlas.IDE.Tracker.Issues.Internals.Texts,
-  Atlas.IDE.Tracker.Issues.Internals.Views;
+  Atlas.IDE.Tracker.Issues.Internals.Texts;
 
 { TAtlasIdeIssueSearch }
 
-constructor TAtlasIdeIssueSearch.Create(const AHooks: TAtlasIssueSearchHooks);
+constructor TAtlasIdeIssueSearch.Create(const AHooks: TAtlasIssueSearchHooks;
+  const AEnvironment: IAtlasTrackerEnvironment);
 var
   mOwner: TAtlasIdeIssueSearch;
 begin
   inherited Create;
+  FEnvironment := AEnvironment;
   FHooks := AHooks;
   FMessage := TAtlasMessageSink.Create(FHooks.Report);
   FStarted := True;
@@ -164,7 +168,7 @@ begin
       const AIssues: TArray<TAtlasTrackerIssue>; AError: TAtlasCiFetchError)
     begin
       mOwner.Answered(AQuery, AAnswer, AIssues, AError);
-    end, TAtlasIssueSearchUse.Palette);
+    end, TAtlasIssueSearchUse.Palette, AEnvironment);
   FFetchRef := FFetch;
   CreateAssist;
 end;
@@ -355,7 +359,7 @@ begin
   end;
   // Nur die Seite aus der eingetragenen Adresse; nie eine Adresse aus der Antwort.
   mUrl := FFetch.Provider.IssuePage(FFetch.Target, AKey);
-  TAtlasIssuePreview.Browse(mUrl);
+  TAtlasIssuePreview.Browse(FEnvironment.Shell, mUrl);
 end;
 
 procedure TAtlasIdeIssueSearch.Stop;
@@ -479,7 +483,7 @@ begin
         TAtlasPaletteAction.Browse:
           Browse(mIssue.Key);
         TAtlasPaletteAction.Copy:
-          TAtlasTrackerViews.Prompts.CopyText(mIssue.Key);
+          FEnvironment.Views.Prompts.CopyText(mIssue.Key);
         TAtlasPaletteAction.Toggle:
           begin
             // Schalten gibt es nur für Einstellungen (#1884); Alt+Enter auf einem Issue tut nichts.

@@ -17,7 +17,8 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Tracker.Issues.Contract.Time;
+  Atlas.IDE.Tracker.Issues.Contract.Time,
+  Atlas.IDE.Tracker.Issues.Contract.Files;
 
 type
 
@@ -85,10 +86,11 @@ type
     /// <summary>%LOCALAPPDATA%\Atlas\time.json; ohne die Variable absolut wie TAppData.Local.</summary>
     class function DefaultPath: string; static;
     /// <summary>Datei lesen; eine fehlende Datei ist leer. False ohne Sperre oder bei unlesbarer Datei.</summary>
-    class function Read(const APath: string; out ALog: TAtlasTimeLog): Boolean; static;
+    class function Read(const AFiles: IAtlasTrackerFiles; const APath: string; out ALog: TAtlasTimeLog): Boolean;
+      static;
     /// <summary>Lesen, AChange anwenden, schreiben, alles unter der Sperre; ALog ist der neue Stand. False ohne
     /// Sperre, bei unlesbarer Datei (bleibt unangetastet) oder wenn das Schreiben scheitert.</summary>
-    class function Update(const APath: string; const AChange: TAtlasTimeLogChange;
+    class function Update(const AFiles: IAtlasTrackerFiles; const APath: string; const AChange: TAtlasTimeLogChange;
       out ALog: TAtlasTimeLog): Boolean; static;
   end;
 
@@ -186,7 +188,8 @@ begin
   AEntry.Issue := TAtlasTimeIssue.Create(TJsonRead.Text(mObject, 'provider'), TJsonRead.Text(mObject, 'url'),
     TJsonRead.Text(mObject, 'project'), TJsonRead.Text(mObject, 'key'));
   mSeconds := mObject.Values['seconds'];
-  if AEntry.Issue.IsEmpty or not (mSeconds is TJSONNumber) or not ParseDay(TJsonRead.Text(mObject, 'date'), AEntry.Day) then
+  if AEntry.Issue.IsEmpty or not (mSeconds is TJSONNumber) or not ParseDay(TJsonRead.Text(mObject, 'date'),
+    AEntry.Day) then
   begin
     Exit;
   end;
@@ -522,54 +525,56 @@ begin
   Result := TAtlasTrackerFiles.Join(TAtlasTrackerFiles.Join(TAppData.Local, cAtlasFolder), cFileName);
 end;
 
-function TakeLock(const APath: string): IInterface;
+function TakeLock(const AFiles: IAtlasTrackerFiles; const APath: string): IInterface;
 begin
-  Result := TAtlasTrackerFiles.Files.Lock(APath + TAtlasTimeFile.cLockExtension, TAtlasTimeFile.cLockWaitMs);
+  Result := AFiles.Lock(APath + TAtlasTimeFile.cLockExtension, TAtlasTimeFile.cLockWaitMs);
 end;
 
-function ReadLocked(const APath: string; out ALog: TAtlasTimeLog): Boolean;
+function ReadLocked(const AFiles: IAtlasTrackerFiles; const APath: string; out ALog: TAtlasTimeLog): Boolean;
 var
   mText: string;
 begin
   ALog := TAtlasTimeLog.Empty;
-  if not TAtlasTrackerFiles.Files.FileExists(APath) then
+  if not AFiles.FileExists(APath) then
   begin
     Exit(True);
   end;
-  Result := TAtlasTrackerFiles.Files.ReadText(APath, mText) and TAtlasTimeLog.Parse(mText, ALog);
+  Result := AFiles.ReadText(APath, mText) and TAtlasTimeLog.Parse(mText, ALog);
 end;
 
-class function TAtlasTimeFile.Read(const APath: string; out ALog: TAtlasTimeLog): Boolean;
-var
-  mLock: IInterface;
-begin
-  ALog := TAtlasTimeLog.Empty;
-  mLock := TakeLock(APath);
-  if mLock = nil then
-  begin
-    Exit(False);
-  end;
-  Result := ReadLocked(APath, ALog);
-end;
-
-class function TAtlasTimeFile.Update(const APath: string; const AChange: TAtlasTimeLogChange;
+class function TAtlasTimeFile.Read(const AFiles: IAtlasTrackerFiles; const APath: string;
   out ALog: TAtlasTimeLog): Boolean;
 var
   mLock: IInterface;
 begin
   ALog := TAtlasTimeLog.Empty;
-  mLock := TakeLock(APath);
+  mLock := TakeLock(AFiles, APath);
   if mLock = nil then
   begin
     Exit(False);
   end;
-  Result := ReadLocked(APath, ALog);
+  Result := ReadLocked(AFiles, APath, ALog);
+end;
+
+class function TAtlasTimeFile.Update(const AFiles: IAtlasTrackerFiles; const APath: string;
+  const AChange: TAtlasTimeLogChange;
+  out ALog: TAtlasTimeLog): Boolean;
+var
+  mLock: IInterface;
+begin
+  ALog := TAtlasTimeLog.Empty;
+  mLock := TakeLock(AFiles, APath);
+  if mLock = nil then
+  begin
+    Exit(False);
+  end;
+  Result := ReadLocked(AFiles, APath, ALog);
   if not Result then
   begin
     Exit;
   end;
   AChange(ALog);
-  Result := TAtlasTrackerFiles.Files.WriteText(APath, ALog.ToJson);
+  Result := AFiles.WriteText(APath, ALog.ToJson);
 end;
 
 end.

@@ -91,10 +91,10 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Internals.Notify,
   Atlas.IDE.Tracker.Issues.Internals.NoticeText,
-  Atlas.IDE.Tracker.Issues.Internals.Files,
   Atlas.IDE.Tracker.Issues.Providers.LocalFiles,
   Atlas.IDE.Tracker.Issues.Internals.Settings,
-  Atlas.Tests.TempFolder;
+  Atlas.Tests.TempFolder,
+  Atlas.IDE.Tracker.Issues.Environment.TestSupport;
 
 function At(AMinute: Integer): TDateTime;
 begin
@@ -128,13 +128,13 @@ end;
 
 procedure TAtlasTrackerNotifyTests.Setup;
 begin
-  TAtlasTrackerFiles.Install(TAtlasTrackerLocalFiles.Create, nil);
+  TTrackerTestEnvironment.Install(TAtlasTrackerLocalFiles.Create, nil);
   FDir := TPath.Combine(TPath.GetTempPath, 'AtlasNotifyTests' + IntToStr(Random(1000000)));
 end;
 
 procedure TAtlasTrackerNotifyTests.TearDown;
 begin
-  TAtlasTrackerFiles.Uninstall;
+  TTrackerTestEnvironment.Uninstall;
   TTestTempFolder.Remove(FDir);
 end;
 
@@ -609,21 +609,21 @@ procedure TAtlasTrackerNotifyTests.LoadAndSave;
 var
   mFile, mRead: TAtlasTrackerNotifyFile;
 begin
-  mRead := TAtlasTrackerNotify.Load(FDir);
+  mRead := TAtlasTrackerNotify.Load(TTrackerTestEnvironment.Files, FDir);
   Assert.IsFalse(mRead.Enabled, 'ohne Datei');
   Assert.AreEqual(Integer(0), Integer(Length(mRead.Connections)));
   mFile := TAtlasTrackerNotifyFile.Empty;
   mFile.Enabled := True;
   mFile.Put(TAtlasTrackerNotify.Fresh('github|https://github.com', At(4)));
-  Assert.IsTrue(TAtlasTrackerNotify.Save(FDir, mFile), 'legt den Ordner an');
+  Assert.IsTrue(TAtlasTrackerNotify.Save(TTrackerTestEnvironment.Files, FDir, mFile), 'legt den Ordner an');
   Assert.IsFalse(TFile.Exists(TPath.Combine(FDir, TAtlasTrackerNotify.cFileName + '.tmp')), 'keine Zwischendatei');
-  mRead := TAtlasTrackerNotify.Load(FDir);
+  mRead := TAtlasTrackerNotify.Load(TTrackerTestEnvironment.Files, FDir);
   Assert.IsTrue(mRead.Enabled);
   Assert.AreEqual(Integer(1), Integer(Length(mRead.Connections)));
-  Assert.IsTrue(TAtlasTrackerNotify.Save(FDir, mRead), 'überschreibt');
+  Assert.IsTrue(TAtlasTrackerNotify.Save(TTrackerTestEnvironment.Files, FDir, mRead), 'überschreibt');
   TFile.WriteAllText(TPath.Combine(FDir, TAtlasTrackerNotify.cFileName), 'kaputt');
-  Assert.IsFalse(TAtlasTrackerNotify.Load(FDir).Enabled, 'kaputt: wie ohne Datei');
-  Assert.IsFalse(TAtlasTrackerNotify.Save('', mFile));
+  Assert.IsFalse(TAtlasTrackerNotify.Load(TTrackerTestEnvironment.Files, FDir).Enabled, 'kaputt: wie ohne Datei');
+  Assert.IsFalse(TAtlasTrackerNotify.Save(TTrackerTestEnvironment.Files, '', mFile));
 end;
 
 initialization

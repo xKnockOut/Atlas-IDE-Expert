@@ -29,7 +29,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Access,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.Plugin.Diagnostics.BackgroundJobs,
-  Atlas.IDE.Tracker.Issues.Contract.Flow;
+  Atlas.IDE.Tracker.Issues.Contract.Flow,
+  Atlas.IDE.Tracker.Issues.Contract.Environment;
 
 type
   TAtlasFlowMapHooks = record
@@ -46,6 +47,8 @@ type
   TAtlasIdeFlowMap = class(TInterfacedObject)
   private
     FHooks: TAtlasFlowMapHooks;
+    /// <summary>Fenster, Dateizugriff und Shell.</summary>
+    FEnvironment: IAtlasTrackerEnvironment;
     FCacheFolder: string;
     FStarted: Boolean;
     FWorker: TAtlasBackgroundJobs;
@@ -77,8 +80,10 @@ type
     /// <summary>Jetzt in UTC.</summary>
     class function NowUtc: TDateTime; static;
   public
-    /// <summary>ACacheFolder: Ordner des Zwischenspeichers ('' = keiner).</summary>
-    constructor Create(const AHooks: TAtlasFlowMapHooks; const ACacheFolder: string);
+    /// <summary>ACacheFolder: Ordner des Zwischenspeichers ('' = keiner). AEnvironment: Fenster, Dateizugriff und
+    /// Shell.</summary>
+    constructor Create(const AHooks: TAtlasFlowMapHooks; const ACacheFolder: string;
+      const AEnvironment: IAtlasTrackerEnvironment);
     destructor Destroy; override;
     /// <summary>Fenster bei der IDE anmelden (Desktop, #879).</summary>
     procedure Start;
@@ -102,7 +107,6 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.Internals.Settings,
   Atlas.IDE.Tracker.Issues.Internals.Texts,
-  Atlas.IDE.Tracker.Issues.Internals.Views,
   Atlas.IDE.Tracker.Issues.Internals.FlowMap,
   Atlas.IDE.Tracker.Issues.Internals.FlowReport,
   Atlas.IDE.Tracker.Issues.Internals.CiCancels;
@@ -113,9 +117,11 @@ const
 
 { TAtlasIdeFlowMap }
 
-constructor TAtlasIdeFlowMap.Create(const AHooks: TAtlasFlowMapHooks; const ACacheFolder: string);
+constructor TAtlasIdeFlowMap.Create(const AHooks: TAtlasFlowMapHooks; const ACacheFolder: string;
+  const AEnvironment: IAtlasTrackerEnvironment);
 begin
   inherited Create;
+  FEnvironment := AEnvironment;
   FHooks := AHooks;
   FCacheFolder := ACacheFolder;
   FWorker := TAtlasBackgroundJobs.Create(HInstance, TAtlasFeature.Tracker);
@@ -129,7 +135,7 @@ end;
 
 function TAtlasIdeFlowMap.Frame: IAtlasFlowView;
 begin
-  Result := TAtlasTrackerViews.FlowView;
+  Result := FEnvironment.Views.FlowView;
 end;
 
 procedure TAtlasIdeFlowMap.Loaded(AGeneration: Integer; ASucceeded: Boolean; const AData: TAtlasFlowData;
@@ -153,7 +159,7 @@ begin
   end;
   mFrame.SetLoading(False);
   TAtlasGuard.Log('Atlas flow map: ' + FTarget.Provider + ', ' + TAtlasCiBuild.ErrorKey(AError));
-  mHasCache := TAtlasTrackerFlow.Load(FCacheFolder, FTarget, mCached);
+  mHasCache := TAtlasTrackerFlow.Load(FEnvironment.Files, FCacheFolder, FTarget, mCached);
   if ASucceeded then
   begin
     mNow := NowUtc;
@@ -163,7 +169,7 @@ begin
     // Nachgeladen ab dem letzten Stand: mit ihm zusammenführen; sonst ersetzt der neue Stand ihn.
     mData := TAtlasTrackerFlow.Merge(mCached, mData, mHasCache and (ASince > TAtlasTrackerFlow.WindowStart(mNow,
       mData.Days)), mNow);
-    TAtlasTrackerFlow.Save(FCacheFolder, FTarget, mData);
+    TAtlasTrackerFlow.Save(FEnvironment.Files, FCacheFolder, FTarget, mData);
     Present(mFrame, mData, '');
     Exit;
   end;
@@ -197,7 +203,7 @@ begin
   begin
     Exit;
   end;
-  mFrame.SetStatus(TAtlasFlowMessages.CopyStatus(FMapStatus, TAtlasTrackerViews.Prompts.CopyText(
+  mFrame.SetStatus(TAtlasFlowMessages.CopyStatus(FMapStatus, FEnvironment.Views.Prompts.CopyText(
     TAtlasFlowReport.Text(AFormat, FMap, FTarget.Project, FMapStuckDays))));
 end;
 
@@ -271,7 +277,7 @@ begin
     Exit;
   end;
   FStarted := True;
-  FWindow := TAtlasTrackerViews.Flow;
+  FWindow := FEnvironment.Views.Flow;
   if FWindow = nil then
   begin
     Exit;
@@ -379,7 +385,7 @@ begin
     mField := AOwner.FHooks.StateField(AOwner.FTarget);
   end;
   mDays := TAtlasTrackerIssuesSettings.Current.IssuesFlowMapDays;
-  mHasCache := TAtlasTrackerFlow.Load(AOwner.FCacheFolder, AOwner.FTarget, mCached);
+  mHasCache := TAtlasTrackerFlow.Load(AOwner.FEnvironment.Files, AOwner.FCacheFolder, AOwner.FTarget, mCached);
   // Sofort der letzte Stand; frisch geladen ersetzt ihn.
   if mHasCache and not AFrame.HasMap then
   begin

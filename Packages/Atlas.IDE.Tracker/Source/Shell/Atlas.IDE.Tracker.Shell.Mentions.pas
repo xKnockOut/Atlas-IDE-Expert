@@ -58,7 +58,8 @@ uses
   Atlas.IDE.Tracker.Shell.IssueLists,
   Atlas.IDE.Tracker.Shell.IssuesLink,
   Atlas.IDE.Tracker.Issues.Contract.MentionHooks,
-  Atlas.IDE.Tracker.Issues.Contract.Session;
+  Atlas.IDE.Tracker.Issues.Contract.Session,
+  Atlas.IDE.Tracker.Shell.Environment;
 
 const
   /// <summary>Ordner der gemerkten Issues unter %LOCALAPPDATA%\Atlas.</summary>
@@ -116,7 +117,7 @@ end;
 /// <summary>Leser für alte Stände der Dateien in der Arbeitskopie von AProject.</summary>
 function FilesOf(AProject: string): TAtlasMentionFileAt;
 begin
-  Result := TAtlasIdeIssueMentions.FilesOf(AProject);
+  Result := TAtlasIdeIssueMentions.FilesOf(TAtlasTrackerShellEnvironment.Current.Views, AProject);
 end;
 
 /// <summary>Projektdatei des aktiven Projekts; '' ohne.</summary>
@@ -249,7 +250,7 @@ begin
   GScope := AScope;
   GJobs := TAtlasBackgroundJobs.Create(HInstance, TAtlasFeature.IssueMentions);
   GMentions := TAtlasIdeIssueMentions.Create(ServiceHooks,
-    TPath.Combine(TPath.Combine(TPath.GetCachePath, 'Atlas'), cFolder));
+    TPath.Combine(TPath.Combine(TPath.GetCachePath, 'Atlas'), cFolder), TAtlasTrackerShellEnvironment.Current);
   GMentionsRef := GMentions;
   GList := TAtlasIdeMentionList.Create(ListHooks);
   TAtlasTrackerIssueLists.Use(TAtlasIssueListOwner.Mentions, IssueOpen, PlaceOpen);

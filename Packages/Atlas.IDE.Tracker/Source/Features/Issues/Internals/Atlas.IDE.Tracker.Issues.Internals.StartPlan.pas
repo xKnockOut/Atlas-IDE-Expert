@@ -16,7 +16,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Internals.MyIssues,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
-  Atlas.VersionControl.Repository.Contract;
+  Atlas.VersionControl.Repository.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.Files;
 
 type
   /// <summary>Was ein Lauf von „Beginnen“ über Plan, Arbeitskopie und Wahl im Dialog weiß.</summary>
@@ -83,6 +84,18 @@ type
   TAtlasStartNotice = (Worktree, Created, Switched, RememberedPrefix, Remembered);
 {$SCOPEDENUMS OFF}
 
+  /// <summary>Wo die zuletzt gelesenen Stände von Sprint-Kachel und Board liegen.</summary>
+  TAtlasSprintCachePlace = record
+    /// <summary>Dateizugriff.</summary>
+    Files: IAtlasTrackerFiles;
+    /// <summary>Ordner der Zwischenspeicher.</summary>
+    Folder: string;
+    /// <summary>Name des Stands der Sprint-Kachel.</summary>
+    SprintName: string;
+    /// <summary>Stände in AFolder über AFiles; ASprintName ist der der Sprint-Kachel.</summary>
+    constructor Create(const AFiles: IAtlasTrackerFiles; const AFolder, ASprintName: string);
+  end;
+
   TAtlasIssueStartFlow = class
   public
     /// <summary>AMode (issues.sprintOnStart) nimmt Issues beim Start überhaupt in den Sprint auf.</summary>
@@ -90,9 +103,9 @@ type
     /// <summary>issues.sprintOnStart AMode mit nachgeführtem Tracker (AWrites) und einem laufenden Sprint ohne
     /// das Issue (AFound).</summary>
     class function SprintOnStart(const AMode: string; AWrites, AFound: Boolean): TAtlasSprintOnStart; static;
-    /// <summary>Laufender Sprint, in dem AKey fehlt, ohne Netz aus dem zuletzt gelesenen Stand in AFolder: erst
-    /// der der Sprint-Kachel (ASprintCache, laufender Sprint), sonst der des Boards (gewählter Sprint).</summary>
-    class function CachedSprint(const AFolder, ASprintCache: string; const ATarget: TAtlasTrackerTarget;
+    /// <summary>Laufender Sprint, in dem AKey fehlt, ohne Netz aus dem zuletzt gelesenen Stand in ACache: erst
+    /// der der Sprint-Kachel (laufender Sprint), sonst der des Boards (gewählter Sprint).</summary>
+    class function CachedSprint(const ACache: TAtlasSprintCachePlace; const ATarget: TAtlasTrackerTarget;
       const AKey: string; ANowUtc: TDateTime; out ASprint: TAtlasTrackerSprintRef): Boolean; static;
     /// <summary>„Nicht mehr fragen“: aufgenommen = always, ohne Sprint = never.</summary>
     class function RememberedSprintMode(ATaken: Boolean): string; static;
@@ -189,6 +202,15 @@ begin
   end;
 end;
 
+{ TAtlasSprintCachePlace }
+
+constructor TAtlasSprintCachePlace.Create(const AFiles: IAtlasTrackerFiles; const AFolder, ASprintName: string);
+begin
+  Files := AFiles;
+  Folder := AFolder;
+  SprintName := ASprintName;
+end;
+
 { TAtlasIssueStartFlow }
 
 class function TAtlasIssueStartFlow.TakesSprint(const AMode: string): Boolean;
@@ -209,18 +231,19 @@ begin
   Result := TAtlasSprintOnStart.Ask;
 end;
 
-class function TAtlasIssueStartFlow.CachedSprint(const AFolder, ASprintCache: string;
+class function TAtlasIssueStartFlow.CachedSprint(const ACache: TAtlasSprintCachePlace;
   const ATarget: TAtlasTrackerTarget; const AKey: string; ANowUtc: TDateTime;
   out ASprint: TAtlasTrackerSprintRef): Boolean;
 var
   mSnapshot: TAtlasBoardSnapshot;
 begin
   ASprint := TAtlasTrackerSprintRef.None;
-  Result := TAtlasTrackerBoard.Load(AFolder, ATarget, ASprintCache, mSnapshot) and
+  Result := TAtlasTrackerBoard.Load(ACache.Files, ACache.Folder, ATarget, ACache.SprintName, mSnapshot) and
     TAtlasSprintStart.Running(mSnapshot, ANowUtc);
   if not Result then
   begin
-    Result := TAtlasTrackerBoard.Load(AFolder, ATarget, mSnapshot) and TAtlasSprintStart.Running(mSnapshot, ANowUtc);
+    Result := TAtlasTrackerBoard.Load(ACache.Files, ACache.Folder, ATarget, mSnapshot) and
+      TAtlasSprintStart.Running(mSnapshot, ANowUtc);
   end;
   Result := Result and TAtlasSprintStart.Missing(mSnapshot, AKey, ANowUtc, ASprint);
 end;

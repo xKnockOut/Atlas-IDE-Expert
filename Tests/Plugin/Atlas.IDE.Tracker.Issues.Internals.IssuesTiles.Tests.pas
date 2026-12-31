@@ -181,18 +181,17 @@ uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.Contract.SprintView,
   Atlas.IDE.Tracker.Issues.Contract.Versions,
-  Atlas.IDE.Tracker.Issues.Internals.Files,
   Atlas.IDE.Tracker.Issues.Internals.Files.TestSupport,
   Atlas.IDE.Tracker.Issues.Providers.YouTrack,
   Atlas.IDE.Tracker.Issues.Internals.Texts,
   Atlas.IDE.Tracker.Issues.Internals.VersionsLoad,
-  Atlas.IDE.Tracker.Issues.Internals.Views,
   Atlas.Tests.FixedSettings,
   Atlas.Tests.TempFolder,
   Atlas.Tests.Wait,
   Atlas.Plugin.Settings.TestSupport,
   Atlas.IDE.Tracker.Issues.Contract.Environment,
-  Atlas.IDE.Tracker.Issues.Internals.VersionsAccess;
+  Atlas.IDE.Tracker.Issues.Internals.VersionsAccess,
+  Atlas.IDE.Tracker.Issues.Environment.TestSupport;
 
 const
   cProject = 'C:\Kasse\Kasse.dproj';
@@ -428,11 +427,11 @@ begin
   FBoardRef := FBoard;
   FNet := TFakeTilesNet.Create;
   FNetRef := FNet;
-  TAtlasTrackerFiles.Install(TAtlasTrackerTestFiles.Create, FNetRef);
+  TTrackerTestEnvironment.Install(TAtlasTrackerTestFiles.Create, FNetRef);
   mWindows := Default(TAtlasTrackerWindows);
   mWindows.Board := FBoardRef;
   mWindows.Services.TeamTracker := TeamTracker;
-  TAtlasTrackerViews.Use(mWindows);
+  TTrackerTestEnvironment.Use(mWindows);
   FTransports := 0;
   FBoards := 0;
   FUpdates := 0;
@@ -440,7 +439,7 @@ begin
   FWelcomeRef := FWelcome;
   FActions := TFakeTilesActions.Create;
   FActionsRef := FActions;
-  FContext := TAtlasIdeIssuesContext.Create(FWelcomeRef, nil);
+  FContext := TAtlasIdeIssuesContext.Create(FWelcomeRef, nil, TTrackerTestEnvironment.Current);
   FContext.Hooks := CountingHooks;
   FContext.Actions := FActionsRef;
   FContext.Started := True;
@@ -457,8 +456,8 @@ begin
   FreeAndNil(FContext);
   FActionsRef := nil;
   FWelcomeRef := nil;
-  TAtlasTrackerViews.Use(Default(TAtlasTrackerWindows));
-  TAtlasTrackerFiles.Uninstall;
+  TTrackerTestEnvironment.Use(Default(TAtlasTrackerWindows));
+  TTrackerTestEnvironment.Uninstall;
   FTransport := nil;
   FNetRef := nil;
   FBoardRef := nil;
@@ -536,7 +535,7 @@ begin
   mSnapshot.Versions[0].Name := 'v2';
   mSnapshot.Versions[0].Page := cPage;
   mSnapshot.Versions[0].Counts := TAtlasTrackerVersionCounts.Unknown;
-  TAtlasTrackerVersionLoad.Save(FFolder, TeamTracker(cProject), mSnapshot);
+  TAtlasTrackerVersionLoad.Save(TTrackerTestEnvironment.Files, FFolder, TeamTracker(cProject), mSnapshot);
 end;
 
 procedure TIssuesTilesTests.WithoutStartNothingHappens;

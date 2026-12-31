@@ -24,7 +24,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Mentions,
   Atlas.IDE.Tracker.Issues.Internals.MentionLoad,
   Atlas.IDE.Tracker.Issues.Internals.MentionProgress,
-  Atlas.IDE.Tracker.Issues.Contract.MentionHooks;
+  Atlas.IDE.Tracker.Issues.Contract.MentionHooks,
+  Atlas.IDE.Tracker.Issues.Contract.Environment;
 
 type
 
@@ -35,6 +36,8 @@ type
     cTickMs = 1000;
   private
     FHooks: TAtlasMentionHooks;
+    /// <summary>Fenster, Dateizugriff und Shell.</summary>
+    FEnvironment: IAtlasTrackerEnvironment;
     /// <summary>Ordner des Zwischenspeichers.</summary>
     FFolder: string;
     FStarted: Boolean;
@@ -55,8 +58,6 @@ type
     FStamp: Integer;
     /// <summary>issues.mentions.minimumKind.</summary>
     FMinimum: TAtlasMentionPrecision;
-    /// <summary>Takt des Zeitgebers: Tick unter dem Wächter.</summary>
-    procedure Beat;
     /// <summary>Alles vergessen und laufende Arbeit verwerfen, ohne Meldung an den Zuhörer; False, wenn es nichts zu
     /// vergessen gab.</summary>
     function Forget: Boolean;
@@ -84,8 +85,10 @@ type
     /// <summary>Neuer Stempel und Meldung an den Zuhörer.</summary>
     procedure Touch;
   public
-    /// <summary>AFolder: Ordner des Zwischenspeichers ('' = keiner).</summary>
-    constructor Create(const AHooks: TAtlasMentionHooks; const AFolder: string);
+    /// <summary>AFolder: Ordner des Zwischenspeichers ('' = keiner). AEnvironment: Fenster, Dateizugriff und
+    /// Shell.</summary>
+    constructor Create(const AHooks: TAtlasMentionHooks; const AFolder: string;
+      const AEnvironment: IAtlasTrackerEnvironment);
     /// <summary>Beginnt den Takt.</summary>
     procedure Start;
     /// <summary>Hält den Takt an und löst die Hooks; danach wirkungslos.</summary>
@@ -95,7 +98,7 @@ type
     /// <summary>issues.mentions an und Atlas eingeschaltet?</summary>
     class function Enabled: Boolean; static;
     /// <summary>Leser für den Stand eines Commits in der Arbeitskopie von AProject; läuft im Hintergrund.</summary>
-    class function FilesOf(const AProject: string): TAtlasMentionFileAt; static;
+    class function FilesOf(const AViews: IAtlasTrackerViews; const AProject: string): TAtlasMentionFileAt; static;
     { IAtlasIssueMentions }
     /// <inheritdoc/>
     function Stamp: Integer;
@@ -123,7 +126,6 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.Internals.Settings,
-  Atlas.IDE.Tracker.Issues.Internals.Views,
   Atlas.IDE.Tracker.Issues.Internals.Texts,
   Atlas.IDE.Tracker.Issues.Internals.MentionNames,
   Atlas.IDE.Tracker.Issues.Internals.MentionStore,
@@ -132,7 +134,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Settings,
   Atlas.VersionControl.Repository.Contract,
   Atlas.Plugin.Files.TextFile,
-  Atlas.IDE.Tracker.Issues.Internals.Vcs;
+  Atlas.IDE.Tracker.Issues.Internals.Vcs,
+  Atlas.IDE.Tracker.Issues.Contract.Files;
 
 const
   /// <summary>Antwort des Servers, wenn kein Issue einen Namen nennt.</summary>
@@ -157,11 +160,12 @@ begin
 end;
 
 /// <summary>Im Hintergrund: Stand zu ATarget aus dem Ordner AFolder.</summary>
-function Stored(const AFolder: string; const ATarget: TAtlasTrackerTarget): TAtlasMentionFetch;
+function Stored(const AFiles: IAtlasTrackerFiles; const AFolder: string;
+  const ATarget: TAtlasTrackerTarget): TAtlasMentionFetch;
 var
   mStore: TAtlasMentionStore;
 begin
-  mStore := TAtlasMentionStore.Create(AFolder);
+  mStore := TAtlasMentionStore.Create(AFolder, AFiles);
   try
     Result := TAtlasMentionFetch.FromIssues(mStore.Load(ATarget));
   finally
@@ -170,7 +174,8 @@ begin
 end;
 
 /// <summary>Im Hintergrund: gelungene Abfrage AResult für ATarget im Ordner AFolder merken.</summary>
-procedure Remember(const AFolder: string; const ATarget: TAtlasTrackerTarget; const AResult: TAtlasMentionFetch);
+procedure Remember(const AFiles: IAtlasTrackerFiles; const AFolder: string; const ATarget: TAtlasTrackerTarget;
+  const AResult: TAtlasMentionFetch);
 var
   mStore: TAtlasMentionStore;
 begin
@@ -178,7 +183,7 @@ begin
   begin
     Exit;
   end;
-  mStore := TAtlasMentionStore.Create(AFolder);
+  mStore := TAtlasMentionStore.Create(AFolder, AFiles);
   try
     mStore.Save(ATarget, AResult.Issues);
   finally
@@ -195,9 +200,11 @@ end;
 
 { TAtlasIdeIssueMentions }
 
-constructor TAtlasIdeIssueMentions.Create(const AHooks: TAtlasMentionHooks; const AFolder: string);
+constructor TAtlasIdeIssueMentions.Create(const AHooks: TAtlasMentionHooks; const AFolder: string;
+  const AEnvironment: IAtlasTrackerEnvironment);
 begin
   inherited Create;
+  FEnvironment := AEnvironment;
   FHooks := AHooks;
   FFolder := AFolder;
   FMinimum := TAtlasMentionPrecision.Symbol;
@@ -212,16 +219,15 @@ begin
   FStarted := True;
   // Kein Halten von Self: Stop gibt den Takt frei, bevor der Dienst geht.
   mOwner := Self;
-  FTicker := TAtlasTrackerViews.Host.StartTicker(cTickMs,
+  FTicker := FEnvironment.Views.Host.StartTicker(cTickMs,
     procedure
     begin
-      mOwner.Beat;
+      TAtlasGuard.Run(TAtlasFeature.IssueMentions,
+        procedure
+        begin
+          mOwner.Tick;
+        end);
     end);
-end;
-
-procedure TAtlasIdeIssueMentions.Beat;
-begin
-  TAtlasGuard.Run(TAtlasFeature.IssueMentions, Tick);
 end;
 
 procedure TAtlasIdeIssueMentions.Stop;
@@ -379,14 +385,16 @@ var
   mFolder: string;
   mTarget: TAtlasTrackerTarget;
   mResult: TAtlasMentionFetch;
+  mFiles: IAtlasTrackerFiles;
 begin
+  mFiles := FEnvironment.Files;
   mFolder := FFolder;
   mTarget := FTarget;
   mResult := TAtlasMentionFetch.Failed(TAtlasCiFetchError.None);
   Work(
     procedure
     begin
-      mResult := Stored(mFolder, mTarget);
+      mResult := Stored(mFiles, mFolder, mTarget);
     end,
     procedure
     begin
@@ -404,7 +412,9 @@ var
   mComments: Boolean;
   mNow: TDateTime;
   mResult: TAtlasMentionFetch;
+  mFiles: IAtlasTrackerFiles;
 begin
+  mFiles := FEnvironment.Files;
   mProvider := FHooks.Provider(FTarget.Provider);
   mTransport := FHooks.Transport;
   mTarget := FTarget;
@@ -417,7 +427,7 @@ begin
     begin
       mResult := TAtlasMentionLoad.Fetch(mProvider, TAtlasTrackerCall.Create(mTarget, mTransport(mProvider, mTarget),
         TAtlasMentionLoad.cTimeoutMs), mComments, mNow);
-      Remember(mFolder, mTarget, mResult);
+      Remember(mFiles, mFolder, mTarget, mResult);
     end,
     procedure
     begin
@@ -494,11 +504,12 @@ begin
     not TAtlasGuard.Disabled(TAtlasFeature.IssueMentions);
 end;
 
-class function TAtlasIdeIssueMentions.FilesOf(const AProject: string): TAtlasMentionFileAt;
+class function TAtlasIdeIssueMentions.FilesOf(const AViews: IAtlasTrackerViews;
+  const AProject: string): TAtlasMentionFileAt;
 var
   mVcs: IAtlasVersionControl;
 begin
-  mVcs := TAtlasTrackerVcs.ForFolder(ExtractFileDir(AProject));
+  mVcs := TAtlasTrackerVcs.Create(AViews).ForFolder(ExtractFileDir(AProject));
   Result :=
     function(const AFileName, ACommit: string; out AText: string): Boolean
     var

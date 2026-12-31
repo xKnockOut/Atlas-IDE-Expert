@@ -45,7 +45,8 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Tracker.Issues.TestSupport;
+  Atlas.IDE.Tracker.Issues.TestSupport,
+  Atlas.IDE.Tracker.Issues.Environment.TestSupport;
 
 { TAtlasIdeIssueContextTests }
 
@@ -63,7 +64,7 @@ procedure TAtlasIdeIssueContextTests.Setup;
 var
   mDetails: TAtlasTrackerDetails;
 begin
-  FContext := TAtlasIdeIssueContext.Create(nil, nil, nil, '');
+  FContext := TAtlasIdeIssueContext.Create(nil, nil, nil, '', TTrackerTestEnvironment.Current);
   mDetails := Read(6, True);
   mDetails.Votes.Own := True;
   SetLength(mDetails.Comments, 1);

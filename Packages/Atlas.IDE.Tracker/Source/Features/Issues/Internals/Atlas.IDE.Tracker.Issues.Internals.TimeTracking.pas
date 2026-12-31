@@ -16,7 +16,7 @@
 ///   Atlas.IDE.Tracker.Issues.Internals.IssueState zusammen mit dem Zustand (#2124).
 /// - Buchen anbieten: beim Beenden (Ended) und beim Wechsel auf ein anderes
 ///   Issue (beim nächsten Takt); den Dialog zeigt Atlas.IDE.Tracker.Issues.Internals.TimeBooking.
-/// - Takt, Zustand der IDE und Rückfragen über TAtlasTrackerViews (Host, Prompts).
+/// - Takt, Zustand der IDE und Rückfragen über IAtlasTrackerViews (Host, Prompts).
 /// - {time} für den Beenden-Dialog (#1266) über TimeText, die Zeit im Dialog
 ///   selbst (#2123) über Seconds und Booked.
 /// Protokoll anonym: nie Kennung, Adresse oder Beschreibung.</remarks>
@@ -35,7 +35,8 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.TimeClock,
   Atlas.IDE.Tracker.Issues.Internals.TimeStore,
   Atlas.IDE.Tracker.Issues.Internals.TimeBooking,
-  Atlas.IDE.Tracker.Issues.Internals.IdeWorkflow;
+  Atlas.IDE.Tracker.Issues.Internals.IdeWorkflow,
+  Atlas.IDE.Tracker.Issues.Contract.Environment;
 
 type
 
@@ -59,6 +60,8 @@ type
     cTickMs = 5000;
   private
     FReport: TProc<string>;
+    /// <summary>Fenster, Dateizugriff und Shell.</summary>
+    FEnvironment: IAtlasTrackerEnvironment;
     FStatus: TAtlasIdeTimeChanged;
     FClock: TAtlasTimeClock;
     FStore: TAtlasTimeStore;
@@ -92,9 +95,11 @@ type
     procedure FileFailed;
   public
     /// <summary>ASync: Buchen im Hintergrund; AProvider: Anbieter zum Namen; ARights: Rechte im Tracker (darf nil
-    /// sein); AReport: Zeile in die Meldungsansicht; APath: time.json.</summary>
+    /// sein); AReport: Zeile in die Meldungsansicht; APath: time.json. AEnvironment: Fenster, Dateizugriff und
+    /// Shell.</summary>
     constructor Create(ASync: TAtlasIdeTrackerSync; const AProvider: TAtlasTrackerProviderHook;
-      const ARights: IAtlasTrackerRights; const AReport: TProc<string>; const APath: string);
+      const ARights: IAtlasTrackerRights; const AReport: TProc<string>; const APath: string;
+      const AEnvironment: IAtlasTrackerEnvironment);
     destructor Destroy; override;
     /// <summary>Takt anmelden.</summary>
     procedure Start;
@@ -131,7 +136,6 @@ implementation
 uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Tracker.Issues.Internals.Settings,
-  Atlas.IDE.Tracker.Issues.Internals.Views,
   Atlas.IDE.Tracker.Issues.Internals.TimePlan,
   Atlas.Plugin.Diagnostics.UserIdle,
   Atlas.IDE.Tracker.Issues.Internals.Texts,
@@ -146,11 +150,14 @@ type
 { TAtlasIdeTrackerTime }
 
 constructor TAtlasIdeTrackerTime.Create(ASync: TAtlasIdeTrackerSync; const AProvider: TAtlasTrackerProviderHook;
-  const ARights: IAtlasTrackerRights; const AReport: TProc<string>; const APath: string);
+  const ARights: IAtlasTrackerRights; const AReport: TProc<string>; const APath: string;
+  const AEnvironment: IAtlasTrackerEnvironment);
 var
   mOwner: TAtlasIdeTrackerTime;
+  mHooks: TAtlasTimeBookingHooks;
 begin
   inherited Create;
+  FEnvironment := AEnvironment;
   FReport := AReport;
   FOfferNext := TAtlasTimeIssue.None;
   FClock := TAtlasTimeClock.Create(
@@ -164,12 +171,16 @@ begin
     procedure
     begin
       mOwner.FileFailed;
-    end);
-  FBooking := TAtlasIdeTimeBooking.Create(ASync, AProvider, ARights, AReport, FStore,
+    end, AEnvironment.Files);
+  mHooks.Provider := AProvider;
+  mHooks.Rights := ARights;
+  mHooks.Report := AReport;
+  mHooks.Settled :=
     procedure
     begin
       mOwner.UpdateStatus;
-    end);
+    end;
+  FBooking := TAtlasIdeTimeBooking.Create(ASync, mHooks, FStore, AEnvironment);
   FBookingRef := FBooking;
 end;
 
@@ -246,13 +257,13 @@ begin
     Exit;
   end;
   // Debugger-Lauf zählt als aktiv, auch wenn das Programm vorn ist.
-  if TAtlasTrackerViews.Host.DebuggerRunning then
+  if FEnvironment.Views.Host.DebuggerRunning then
   begin
     FClock.Activity;
   end;
   // Nur Eingaben in der IDE: Sie muss vorn sein.
   mKnown := TAtlasUserIdle.LastInput(mInput);
-  mStep := TAtlasTimePlan.InputOf(mKnown, mInput, FLastInput, TAtlasTrackerViews.Host.AppActive);
+  mStep := TAtlasTimePlan.InputOf(mKnown, mInput, FLastInput, FEnvironment.Views.Host.AppActive);
   if mStep = TAtlasTimeInput.Same then
   begin
     Exit;
@@ -392,7 +403,7 @@ begin
   mIssue := FClock.Issue;
   FStore.Flush;
   mTotal := FStore.CurrentTotal;
-  if not TAtlasTrackerViews.Prompts.Confirm(TAtlasTimeMessages.Fmt(TAtlasTimeMessageId.TimeResetConfirm,
+  if not FEnvironment.Views.Prompts.Confirm(TAtlasTimeMessages.Fmt(TAtlasTimeMessageId.TimeResetConfirm,
     [mIssue.Key, TTextDurations.DurationText(TTextDurations.Minutes(mTotal, 1))])) then
   begin
     Exit;
@@ -416,7 +427,7 @@ begin
   mIssue := FClock.Issue;
   FStore.Flush;
   mText := TTextDurations.ClockText(FStore.CurrentTotal);
-  if not TAtlasTrackerViews.Prompts.AskText(TAtlasTimeMessages.Text(TAtlasTimeMessageId.TimeCorrectCaption),
+  if not FEnvironment.Views.Prompts.AskText(TAtlasTimeMessages.Text(TAtlasTimeMessageId.TimeCorrectCaption),
     TAtlasTimeMessages.Fmt(TAtlasTimeMessageId.TimeCorrectPrompt, [mIssue.Key]), mText) then
   begin
     Exit;
@@ -424,7 +435,7 @@ begin
   // 0 ist erlaubt (wie Zurücksetzen ohne Rückfrage); sonst muss die Dauer lesbar sein.
   if not TAtlasTimePlan.CorrectedMinutes(mText, mMinutes) then
   begin
-    TAtlasTrackerViews.Prompts.Warn(TAtlasTimeMessages.Fmt(TAtlasTimeMessageId.TimeCorrectInvalid, [mText]));
+    FEnvironment.Views.Prompts.Warn(TAtlasTimeMessages.Fmt(TAtlasTimeMessageId.TimeCorrectInvalid, [mText]));
     Exit;
   end;
   FClock.Discard;
@@ -449,7 +460,7 @@ begin
   end;
   // Eigene Variable: Der Takt hält nur das Objekt; Stop gibt ihn frei.
   mOwner := Self;
-  FTicker := TAtlasTrackerViews.Host.StartTicker(cTickMs,
+  FTicker := FEnvironment.Views.Host.StartTicker(cTickMs,
     procedure
     begin
       mOwner.Tick;

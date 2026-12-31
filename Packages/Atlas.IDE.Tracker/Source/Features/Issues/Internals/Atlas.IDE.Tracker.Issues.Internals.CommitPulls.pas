@@ -19,7 +19,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.IDE.Tracker.Issues.Contract.CommitPulls,
   Atlas.IDE.Tracker.Issues.Internals.CommitPullCache,
-  Atlas.IDE.Tracker.Issues.Contract.Connections;
+  Atlas.IDE.Tracker.Issues.Contract.Connections,
+  Atlas.IDE.Tracker.Issues.Contract.Files;
 
 type
   /// <summary>Womit der Hintergrund fragt.</summary>
@@ -82,6 +83,8 @@ type
     end;
   private
     FHooks: TAtlasCommitPullHooks;
+    /// <summary>Dateizugriff.</summary>
+    FFiles: IAtlasTrackerFiles;
     FFolder: string;
     FCache: TAtlasCommitPullCache;
     FRunning: TList<string>;
@@ -98,8 +101,8 @@ type
     /// <summary>Abfrage zu AAsk im Repository ATarget anstoßen, wenn sie fällig ist und nicht schon läuft.</summary>
     procedure Ask(const AAsk: TAtlasCommitPullAsk; const ATarget: TAtlasTrackerTarget; const AChanged: TProc);
   public
-    /// <summary>AFolder: Ordner des Zwischenspeichers; '' = nur im Speicher.</summary>
-    constructor Create(const AHooks: TAtlasCommitPullHooks; const AFolder: string);
+    /// <summary>AFolder: Ordner des Zwischenspeichers; '' = nur im Speicher. AFiles: Dateizugriff.</summary>
+    constructor Create(const AHooks: TAtlasCommitPullHooks; const AFolder: string; const AFiles: IAtlasTrackerFiles);
     destructor Destroy; override;
     /// <inheritdoc/>
     function View(const AAsk: TAtlasCommitPullAsk; const AChanged: TProc): TAtlasCommitPullView;
@@ -137,12 +140,14 @@ end;
 
 { TAtlasIdeCommitPulls }
 
-constructor TAtlasIdeCommitPulls.Create(const AHooks: TAtlasCommitPullHooks; const AFolder: string);
+constructor TAtlasIdeCommitPulls.Create(const AHooks: TAtlasCommitPullHooks; const AFolder: string;
+  const AFiles: IAtlasTrackerFiles);
 begin
   inherited Create;
+  FFiles := AFiles;
   FHooks := AHooks;
   FFolder := AFolder;
-  FCache := TAtlasCommitPullCache.Create(AFolder);
+  FCache := TAtlasCommitPullCache.Create(AFolder, AFiles);
   FRunning := TList<string>.Create;
 end;
 
@@ -193,7 +198,9 @@ var
   mAnswer: TAnswer;
   mPrune: string;
   mNow: TDateTime;
+  mFiles: IAtlasTrackerFiles;
 begin
+  mFiles := FFiles;
   // Der Hintergrund hält das Objekt; nach dem Anhalten kommt nur die Meldung nicht mehr.
   mKeep := Self;
   mJob := AJob;
@@ -210,7 +217,7 @@ begin
   Result := FHooks.Run(
     procedure
     begin
-      TAtlasCommitPullCache.Prune(mPrune, mNow);
+      TAtlasCommitPullCache.Prune(mFiles, mPrune, mNow);
       mAnswer.Ok := Fetch(mSource, mJob.Target, mJob.Commit, mAnswer.Pulls, mAnswer.Error);
     end,
     procedure

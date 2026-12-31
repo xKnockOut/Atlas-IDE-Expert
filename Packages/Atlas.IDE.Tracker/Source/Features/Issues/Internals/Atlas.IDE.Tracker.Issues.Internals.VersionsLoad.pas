@@ -18,7 +18,8 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Versions,
-  Atlas.IDE.Tracker.Issues.Internals.VersionsAccess;
+  Atlas.IDE.Tracker.Issues.Internals.VersionsAccess,
+  Atlas.IDE.Tracker.Issues.Contract.Files;
 
 type
   /// <summary>Ergebnis einer Abfrage im Hintergrund.</summary>
@@ -60,10 +61,12 @@ type
     Error: TAtlasCiFetchError;
     /// <summary>Neu beginnen mit dem Stand aus der Datei von ATarget; verworfen, wenn er mit einem anderen
     /// Versionsfeld als ASetting geladen wurde.</summary>
-    procedure Restore(const AFolder: string; const ATarget: TAtlasTrackerTarget; const ASetting: string);
+    procedure Restore(const AFiles: IAtlasTrackerFiles; const AFolder: string; const ATarget: TAtlasTrackerTarget;
+      const ASetting: string);
     /// <summary>Stand der Datei übernehmen, wenn er neuer ist als dieser (die andere Ansicht hat gefragt); True, wenn
     /// übernommen.</summary>
-    function Renew(const AFolder: string; const ATarget: TAtlasTrackerTarget; const ASetting: string): Boolean;
+    function Renew(const AFiles: IAtlasTrackerFiles; const AFolder: string; const ATarget: TAtlasTrackerTarget;
+      const ASetting: string): Boolean;
     /// <summary>Antwort ohne Erfolg: letzter Stand bleibt mit Grund AError.</summary>
     procedure Fail(AError: TAtlasCiFetchError);
     /// <summary>Antwort AResult übernehmen, abgerufen ANow (UTC).</summary>
@@ -104,14 +107,15 @@ type
     /// unbekannt.</summary>
     class function FromJson(const AJson: string; out ASnapshot: TAtlasTrackerVersionSnapshot): Boolean; static;
     /// <summary>ASnapshot als letzten Stand von ATarget merken; Fehler beim Schreiben werden übergangen.</summary>
-    class procedure Save(const AFolder: string; const ATarget: TAtlasTrackerTarget;
+    class procedure Save(const AFiles: IAtlasTrackerFiles; const AFolder: string; const ATarget: TAtlasTrackerTarget;
       const ASnapshot: TAtlasTrackerVersionSnapshot); static;
     /// <summary>Letzter Stand von ATarget; False ohne lesbare Datei.</summary>
-    class function Load(const AFolder: string; const ATarget: TAtlasTrackerTarget;
+    class function Load(const AFiles: IAtlasTrackerFiles; const AFolder: string; const ATarget: TAtlasTrackerTarget;
       out ASnapshot: TAtlasTrackerVersionSnapshot): Boolean; static;
     /// <summary>Die Datei von ATarget ist nach eigenem Schreiben überholt: ihren Stand ohne die Version AId ('' =
     /// keine) als alt merken, damit die nächste Abfrage nicht auf ihn wartet.</summary>
-    class procedure Outdate(const AFolder: string; const ATarget: TAtlasTrackerTarget; const AId: string); static;
+    class procedure Outdate(const AFiles: IAtlasTrackerFiles; const AFolder: string;
+      const ATarget: TAtlasTrackerTarget; const AId: string); static;
   end;
 
 implementation
@@ -227,19 +231,21 @@ end;
 
 { TAtlasTrackerVersionState }
 
-procedure TAtlasTrackerVersionState.Restore(const AFolder: string; const ATarget: TAtlasTrackerTarget;
+procedure TAtlasTrackerVersionState.Restore(const AFiles: IAtlasTrackerFiles; const AFolder: string;
+  const ATarget: TAtlasTrackerTarget;
   const ASetting: string);
 begin
   Self := Default(TAtlasTrackerVersionState);
-  Renew(AFolder, ATarget, ASetting);
+  Renew(AFiles, AFolder, ATarget, ASetting);
 end;
 
-function TAtlasTrackerVersionState.Renew(const AFolder: string; const ATarget: TAtlasTrackerTarget;
+function TAtlasTrackerVersionState.Renew(const AFiles: IAtlasTrackerFiles; const AFolder: string;
+  const ATarget: TAtlasTrackerTarget;
   const ASetting: string): Boolean;
 var
   mFile: TAtlasTrackerVersionSnapshot;
 begin
-  Result := TAtlasTrackerVersionLoad.Load(AFolder, ATarget, mFile) and SameText(mFile.Setting, ASetting) and
+  Result := TAtlasTrackerVersionLoad.Load(AFiles, AFolder, ATarget, mFile) and SameText(mFile.Setting, ASetting) and
     (not HasSnapshot or (CompareDateTime(mFile.Fetched, Snapshot.Fetched) > 0));
   if Result then
   begin
@@ -394,33 +400,36 @@ begin
   end;
 end;
 
-class procedure TAtlasTrackerVersionLoad.Save(const AFolder: string; const ATarget: TAtlasTrackerTarget;
+class procedure TAtlasTrackerVersionLoad.Save(const AFiles: IAtlasTrackerFiles; const AFolder: string;
+  const ATarget: TAtlasTrackerTarget;
   const ASnapshot: TAtlasTrackerVersionSnapshot);
 begin
-  TAtlasTrackerBoard.WriteText(TAtlasTrackerBoard.CacheFile(AFolder, ATarget, cCacheName), ToJson(ASnapshot));
+  TAtlasTrackerBoard.WriteText(AFiles, TAtlasTrackerBoard.CacheFile(AFolder, ATarget, cCacheName), ToJson(ASnapshot));
 end;
 
-class function TAtlasTrackerVersionLoad.Load(const AFolder: string; const ATarget: TAtlasTrackerTarget;
+class function TAtlasTrackerVersionLoad.Load(const AFiles: IAtlasTrackerFiles; const AFolder: string;
+  const ATarget: TAtlasTrackerTarget;
   out ASnapshot: TAtlasTrackerVersionSnapshot): Boolean;
 var
   mText: string;
 begin
   ASnapshot := Default(TAtlasTrackerVersionSnapshot);
-  Result := TAtlasTrackerBoard.ReadText(TAtlasTrackerBoard.CacheFile(AFolder, ATarget, cCacheName), mText) and
+  Result := TAtlasTrackerBoard.ReadText(AFiles, TAtlasTrackerBoard.CacheFile(AFolder, ATarget, cCacheName), mText) and
     FromJson(mText, ASnapshot);
 end;
 
-class procedure TAtlasTrackerVersionLoad.Outdate(const AFolder: string; const ATarget: TAtlasTrackerTarget;
+class procedure TAtlasTrackerVersionLoad.Outdate(const AFiles: IAtlasTrackerFiles; const AFolder: string;
+  const ATarget: TAtlasTrackerTarget;
   const AId: string);
 var
   mState: TAtlasTrackerVersionState;
 begin
   mState := Default(TAtlasTrackerVersionState);
-  if Load(AFolder, ATarget, mState.Snapshot) then
+  if Load(AFiles, AFolder, ATarget, mState.Snapshot) then
   begin
     mState.Remove(AId);
     mState.Snapshot.Fetched := 0;
-    Save(AFolder, ATarget, mState.Snapshot);
+    Save(AFiles, AFolder, ATarget, mState.Snapshot);
   end;
 end;
 

@@ -30,7 +30,8 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Attach,
-  Atlas.IDE.Tracker.Issues.Contract.Visibility;
+  Atlas.IDE.Tracker.Issues.Contract.Visibility,
+  Atlas.IDE.Tracker.Issues.Contract.Files;
 
 type
   TAtlasAttachMultipart = record
@@ -60,14 +61,16 @@ type
     /// <summary>Ende von AFileName: höchstens AMaxBytes von hinten (die angeschnittene erste Zeile entfällt),
     /// davon die letzten ALines Zeilen (&lt;= 0 = alle). Liest auch Dateien, in die gerade geschrieben wird.
     /// False, wenn die Datei fehlt oder nicht lesbar ist.</summary>
-    class function ReadTail(const AFileName: string; ALines, AMaxBytes: Integer; out AText: string): Boolean;
+    class function ReadTail(const AFiles: IAtlasTrackerFiles; const AFileName: string; ALines, AMaxBytes: Integer;
+      out AText: string): Boolean;
       static;
     /// <summary>$(ProjectDir) (ohne „\“ am Ende), $(ProjectName) und Umgebungsvariablen $(NAME) einsetzen;
     /// unbekannte bleiben stehen.</summary>
-    class function Expand(const APattern, AProjectFile: string): string; static;
+    class function Expand(const AFiles: IAtlasTrackerFiles; const APattern, AProjectFile: string): string; static;
     /// <summary>Einträge aus issues.attach.logFiles (getrennt durch „;“ oder Zeilenumbruch): eingesetzt, relativ
     /// zum Projektordner, mit * und ? die neueste passende Datei; nur vorhandene Dateien, ohne Doppelte.</summary>
-    class function Candidates(const AList, AProjectFile: string): TArray<string>; static;
+    class function Candidates(const AFiles: IAtlasTrackerFiles; const AList, AProjectFile: string): TArray<string>;
+      static;
   end;
 
   TAtlasAttachComment = record
@@ -136,12 +139,14 @@ type
   private
     FRoot: string;
     FFolder: string;
+    /// <summary>Dateizugriff.</summary>
+    FFiles: IAtlasTrackerFiles;
   public
-    /// <summary>ARoot: Ordner aller Läufe (DefaultRoot).</summary>
-    constructor Create(const ARoot: string);
+    /// <summary>ARoot: Ordner aller Läufe (DefaultRoot); AFiles: Dateizugriff.</summary>
+    constructor Create(const ARoot: string; const AFiles: IAtlasTrackerFiles);
     destructor Destroy; override;
     /// <summary>%TEMP%\Atlas\attach.</summary>
-    class function DefaultRoot: string; static;
+    class function DefaultRoot(const AFiles: IAtlasTrackerFiles): string; static;
     /// <inheritdoc/>
     function Folder: string;
     /// <inheritdoc/>
@@ -149,7 +154,8 @@ type
     /// <inheritdoc/>
     procedure Cleanup;
     /// <summary>Ordner unter ARoot löschen, die älter als AMaxAgeHours sind (gemessen an ANow).</summary>
-    class procedure PruneStale(const ARoot: string; ANow: TDateTime; AMaxAgeHours: Integer); static;
+    class procedure PruneStale(const AFiles: IAtlasTrackerFiles; const ARoot: string; ANow: TDateTime;
+      AMaxAgeHours: Integer); static;
   end;
 
 implementation
@@ -165,7 +171,6 @@ uses
   Atlas.Text.Anonymize,
   Atlas.Text.PathKeys,
   Atlas.IDE.Tracker.Issues.Contract.CommentGroups,
-  Atlas.IDE.Tracker.Issues.Contract.Files,
   Atlas.IDE.Tracker.Issues.Internals.Files;
 
 const
@@ -304,7 +309,8 @@ begin
   Result := Copy(ABytes, mCut, Length(ABytes) - mCut);
 end;
 
-class function TAtlasAttachLog.ReadTail(const AFileName: string; ALines, AMaxBytes: Integer;
+class function TAtlasAttachLog.ReadTail(const AFiles: IAtlasTrackerFiles; const AFileName: string; ALines,
+  AMaxBytes: Integer;
   out AText: string): Boolean;
 var
   mBytes: TBytes;
@@ -312,7 +318,7 @@ var
 begin
   AText := '';
   // Das laufende Programm hält die Datei oft offen und schreibt hinein.
-  Result := TAtlasTrackerFiles.Files.ReadTail(AFileName, AMaxBytes, mBytes, mCut);
+  Result := AFiles.ReadTail(AFileName, AMaxBytes, mBytes, mCut);
   if not Result then
   begin
     Exit;
@@ -335,7 +341,7 @@ begin
 end;
 
 /// <summary>Wert des Platzhalters AName; '' ohne Wert.</summary>
-function PlaceholderValue(const AName, AProjectFile: string): string;
+function PlaceholderValue(const AFiles: IAtlasTrackerFiles; const AName, AProjectFile: string): string;
 begin
   if SameText(AName, 'ProjectDir') then
   begin
@@ -347,11 +353,11 @@ begin
   end
   else
   begin
-    Result := TAtlasTrackerFiles.Files.Environment(AName);
+    Result := AFiles.Environment(AName);
   end;
 end;
 
-class function TAtlasAttachLog.Expand(const APattern, AProjectFile: string): string;
+class function TAtlasAttachLog.Expand(const AFiles: IAtlasTrackerFiles; const APattern, AProjectFile: string): string;
 var
   mStart, mEnd: Integer;
   mValue: string;
@@ -363,7 +369,7 @@ begin
     mEnd := PlaceholderEnd(APattern, mStart);
     if mEnd > 0 then
     begin
-      mValue := PlaceholderValue(Copy(APattern, mStart + 2, mEnd - mStart - 2), AProjectFile);
+      mValue := PlaceholderValue(AFiles, Copy(APattern, mStart + 2, mEnd - mStart - 2), AProjectFile);
       // Ohne Wert bleibt der Platzhalter stehen: Die Datei gibt es dann nicht, statt eines falschen Pfads.
       if mValue = '' then
       begin
@@ -381,9 +387,8 @@ begin
 end;
 
 /// <summary>Neueste Datei zu einer Maske mit * oder ?; '' ohne Treffer.</summary>
-function NewestMatch(const APath: string): string;
+function NewestMatch(const AFiles: IAtlasTrackerFiles; const APath: string): string;
 var
-  mFiles: IAtlasTrackerFiles;
   mFolder, mMask, mFile: string;
   mBest: TDateTime;
   mTime: TDateTime;
@@ -391,15 +396,14 @@ begin
   Result := '';
   mFolder := ExtractFileDir(APath);
   mMask := ExtractFileName(APath);
-  mFiles := TAtlasTrackerFiles.Files;
-  if (mFolder = '') or (mMask = '') or not mFiles.FolderExists(mFolder) then
+  if (mFolder = '') or (mMask = '') or not AFiles.FolderExists(mFolder) then
   begin
     Exit;
   end;
   mBest := 0;
-  for mFile in mFiles.Files(mFolder, mMask) do
+  for mFile in AFiles.Files(mFolder, mMask) do
   begin
-    mTime := mFiles.WriteTime(mFile);
+    mTime := AFiles.WriteTime(mFile);
     // Bei gleicher Zeit gewinnt der Name (stabil).
     if (Result = '') or (mTime > mBest) or ((mTime = mBest) and (CompareText(mFile, Result) < 0)) then
     begin
@@ -425,20 +429,21 @@ begin
 end;
 
 /// <summary>Vorhandene Datei zu APath; mit * und ? die neueste passende; '' ohne.</summary>
-function ExistingFile(const APath: string): string;
+function ExistingFile(const AFiles: IAtlasTrackerFiles; const APath: string): string;
 begin
   Result := APath;
   if (Pos('*', APath) > 0) or (Pos('?', APath) > 0) then
   begin
-    Result := NewestMatch(APath);
+    Result := NewestMatch(AFiles, APath);
   end
-  else if not TAtlasTrackerFiles.Files.FileExists(APath) then
+  else if not AFiles.FileExists(APath) then
   begin
     Result := '';
   end;
 end;
 
-class function TAtlasAttachLog.Candidates(const AList, AProjectFile: string): TArray<string>;
+class function TAtlasAttachLog.Candidates(const AFiles: IAtlasTrackerFiles; const AList,
+  AProjectFile: string): TArray<string>;
 var
   mEntry, mPath, mFolder: string;
   mSeen: TDictionary<string, Boolean>;
@@ -449,14 +454,14 @@ begin
   try
     for mEntry in TTextLines.NormalizeLineBreaks(AList, ';').Split([';']) do
     begin
-      mPath := Trim(Expand(Trim(mEntry), AProjectFile));
+      mPath := Trim(Expand(AFiles, Trim(mEntry), AProjectFile));
       if mPath <> '' then
       begin
         mPath := RootedPath(mPath, mFolder);
       end;
       if mPath <> '' then
       begin
-        mPath := ExistingFile(mPath);
+        mPath := ExistingFile(AFiles, mPath);
       end;
       if (mPath <> '') and not mSeen.ContainsKey(TPathKeys.KeyOf(mPath)) then
       begin
@@ -785,10 +790,11 @@ end;
 
 { TAtlasAttachTemp }
 
-constructor TAtlasAttachTemp.Create(const ARoot: string);
+constructor TAtlasAttachTemp.Create(const ARoot: string; const AFiles: IAtlasTrackerFiles);
 begin
   inherited Create;
   FRoot := ARoot;
+  FFiles := AFiles;
 end;
 
 destructor TAtlasAttachTemp.Destroy;
@@ -797,9 +803,9 @@ begin
   inherited;
 end;
 
-class function TAtlasAttachTemp.DefaultRoot: string;
+class function TAtlasAttachTemp.DefaultRoot(const AFiles: IAtlasTrackerFiles): string;
 begin
-  Result := TAtlasTrackerFiles.Join(TAtlasTrackerFiles.Join(TAtlasTrackerFiles.Files.TempFolder, cAtlasFolder),
+  Result := TAtlasTrackerFiles.Join(TAtlasTrackerFiles.Join(AFiles.TempFolder, cAtlasFolder),
     cAttachFolder);
 end;
 
@@ -812,7 +818,7 @@ begin
     CreateGUID(mGuid);
     FFolder := TAtlasTrackerFiles.Join(FRoot, FormatDateTime(cRunStamp, Now, TFormatSettings.Invariant) + '-' +
       Copy(GUIDToString(mGuid), cGuidStart, cGuidLength));
-    TAtlasTrackerFiles.Files.ForceFolder(FFolder);
+    FFiles.ForceFolder(FFolder);
   end;
   Result := FFolder;
 end;
@@ -821,7 +827,7 @@ function TAtlasAttachTemp.Write(const AFile: TAtlasAttachFile): string;
 begin
   Result := TAtlasTrackerFiles.Join(Folder, TAtlasAttachFile.SafeName(AFile.Name));
   // Kein Platz, keine Rechte: Die Datei geht trotzdem an den Tracker, nur Doppelklick öffnet nichts.
-  if not TAtlasTrackerFiles.Files.WriteBytes(Result, AFile.Data) then
+  if not FFiles.WriteBytes(Result, AFile.Data) then
   begin
     Result := '';
   end;
@@ -834,26 +840,25 @@ begin
     Exit;
   end;
   // Eine Datei ist noch offen (z. B. im Bildbetrachter): PruneStale räumt beim nächsten Start auf.
-  TAtlasTrackerFiles.Files.DeleteFolder(FFolder);
+  FFiles.DeleteFolder(FFolder);
   FFolder := '';
 end;
 
-class procedure TAtlasAttachTemp.PruneStale(const ARoot: string; ANow: TDateTime; AMaxAgeHours: Integer);
+class procedure TAtlasAttachTemp.PruneStale(const AFiles: IAtlasTrackerFiles; const ARoot: string; ANow: TDateTime;
+  AMaxAgeHours: Integer);
 var
-  mFiles: IAtlasTrackerFiles;
   mFolder: string;
 begin
-  mFiles := TAtlasTrackerFiles.Files;
-  if (ARoot = '') or not mFiles.FolderExists(ARoot) then
+  if (ARoot = '') or not AFiles.FolderExists(ARoot) then
   begin
     Exit;
   end;
   // Gesperrte Ordner bleiben bis zum nächsten Start.
-  for mFolder in mFiles.Folders(ARoot) do
+  for mFolder in AFiles.Folders(ARoot) do
   begin
-    if HoursBetween(ANow, mFiles.WriteTime(mFolder)) >= AMaxAgeHours then
+    if HoursBetween(ANow, AFiles.WriteTime(mFolder)) >= AMaxAgeHours then
     begin
-      mFiles.DeleteFolder(mFolder);
+      AFiles.DeleteFolder(mFolder);
     end;
   end;
 end;

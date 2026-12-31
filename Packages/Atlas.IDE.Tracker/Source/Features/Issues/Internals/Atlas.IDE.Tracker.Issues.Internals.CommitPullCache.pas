@@ -20,7 +20,8 @@ uses
   System.Generics.Collections,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Contract.CommitPulls;
+  Atlas.IDE.Tracker.Issues.Contract.CommitPulls,
+  Atlas.IDE.Tracker.Issues.Contract.Files;
 
 type
   /// <summary>Pull Requests je Commit mit der Entscheidung, wann erneut gefragt wird.</summary>
@@ -53,6 +54,8 @@ type
     end;
   private
     FFolder: string;
+    /// <summary>Dateizugriff.</summary>
+    FFiles: IAtlasTrackerFiles;
     FEntries: TDictionary<string, TEntry>;
     FPauses: TDictionary<string, TDateTime>;
     /// <summary>Stand zu ACommit aus dem Speicher, sonst von der Platte; False ohne.</summary>
@@ -60,8 +63,8 @@ type
     /// <summary>Ruht AKey (Repository oder Commit) noch?</summary>
     function Paused(const AKey: string; ANow: TDateTime): Boolean;
   public
-    /// <summary>AFolder: Ordner auf der Platte; '' = nur im Speicher.</summary>
-    constructor Create(const AFolder: string);
+    /// <summary>AFolder: Ordner auf der Platte; '' = nur im Speicher. AFiles: Dateizugriff.</summary>
+    constructor Create(const AFolder: string; const AFiles: IAtlasTrackerFiles);
     destructor Destroy; override;
     /// <summary>Bekannte Pull Requests zu ACommit; True auch bei „keine“.</summary>
     function Get(const ATarget: TAtlasTrackerTarget; const ACommit: string;
@@ -76,7 +79,7 @@ type
     procedure Failed(const ATarget: TAtlasTrackerTarget; const ACommit: string; AError: TAtlasCiFetchError;
       ANow: TDateTime);
     /// <summary>Dateien unter AFolder löschen, die älter als cMaxAgeDays sind.</summary>
-    class procedure Prune(const AFolder: string; ANow: TDateTime); static;
+    class procedure Prune(const AFiles: IAtlasTrackerFiles; const AFolder: string; ANow: TDateTime); static;
   end;
 
 implementation
@@ -85,7 +88,6 @@ uses
   System.SysUtils,
   System.StrUtils,
   System.JSON,
-  Atlas.IDE.Tracker.Issues.Contract.Files,
   Atlas.IDE.Tracker.Issues.Internals.Files,
   Atlas.IDE.Tracker.Issues.Internals.IssueCache,
   Atlas.IDE.Tracker.Issues.Internals.GitHubApi,
@@ -199,9 +201,10 @@ end;
 
 { TAtlasCommitPullCache }
 
-constructor TAtlasCommitPullCache.Create(const AFolder: string);
+constructor TAtlasCommitPullCache.Create(const AFolder: string; const AFiles: IAtlasTrackerFiles);
 begin
   inherited Create;
+  FFiles := AFiles;
   FFolder := AFolder;
   FEntries := TDictionary<string, TEntry>.Create;
   FPauses := TDictionary<string, TDateTime>.Create;
@@ -226,7 +229,7 @@ begin
   end;
   AEntry := Default(TEntry);
   mFile := FileOf(FFolder, ATarget, ACommit);
-  if (mFile = '') or not TAtlasTrackerFiles.Files.ReadText(mFile, mText) then
+  if (mFile = '') or not FFiles.ReadText(mFile, mText) then
   begin
     Exit(False);
   end;
@@ -305,7 +308,7 @@ begin
   TJsonBuild.AddNumber(mRoot, 'waitDays', mEntry.WaitDays);
   mRoot.AddPair('pulls', PullsJson(APulls));
   // Nicht schreibbar: Der Stand gilt dann nur bis zum Ende der IDE.
-  TAtlasTrackerFiles.Files.WriteText(mFile, TJsonBuild.TextAndFree(mRoot));
+  FFiles.WriteText(mFile, TJsonBuild.TextAndFree(mRoot));
 end;
 
 procedure TAtlasCommitPullCache.Failed(const ATarget: TAtlasTrackerTarget; const ACommit: string;
@@ -321,12 +324,12 @@ begin
   end;
 end;
 
-class procedure TAtlasCommitPullCache.Prune(const AFolder: string; ANow: TDateTime);
+class procedure TAtlasCommitPullCache.Prune(const AFiles: IAtlasTrackerFiles; const AFolder: string; ANow: TDateTime);
 var
   mFiles: IAtlasTrackerFiles;
   mTracker, mFile: string;
 begin
-  mFiles := TAtlasTrackerFiles.Files;
+  mFiles := AFiles;
   if (AFolder = '') or not mFiles.FolderExists(AFolder) then
   begin
     Exit;

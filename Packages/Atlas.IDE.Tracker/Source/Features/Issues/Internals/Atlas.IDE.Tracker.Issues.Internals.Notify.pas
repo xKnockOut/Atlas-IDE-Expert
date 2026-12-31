@@ -37,7 +37,8 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Tracker.Issues.Contract;
+  Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.Files;
 
 type
   /// <summary>Eine Meldung: alle neuen Änderungen an einem Issue.</summary>
@@ -236,9 +237,10 @@ type
     /// <summary>False bei ungültigem JSON oder anderer Version (dann gilt Empty).</summary>
     class function FromJson(const AJson: string; out AFile: TAtlasTrackerNotifyFile): Boolean; static;
     /// <summary>notify.json in AFolder lesen; Empty ohne Datei oder bei ungültigem Inhalt.</summary>
-    class function Load(const AFolder: string): TAtlasTrackerNotifyFile; static;
+    class function Load(const AFiles: IAtlasTrackerFiles; const AFolder: string): TAtlasTrackerNotifyFile; static;
     /// <summary>notify.json in AFolder schreiben (Ordner wird angelegt); False bei Fehler.</summary>
-    class function Save(const AFolder: string; const AFile: TAtlasTrackerNotifyFile): Boolean; static;
+    class function Save(const AFiles: IAtlasTrackerFiles; const AFolder: string;
+      const AFile: TAtlasTrackerNotifyFile): Boolean; static;
   end;
 
 implementation
@@ -1068,7 +1070,8 @@ begin
   end;
 end;
 
-class function TAtlasTrackerNotify.Load(const AFolder: string): TAtlasTrackerNotifyFile;
+class function TAtlasTrackerNotify.Load(const AFiles: IAtlasTrackerFiles;
+  const AFolder: string): TAtlasTrackerNotifyFile;
 var
   mText: string;
 begin
@@ -1078,14 +1081,15 @@ begin
     Exit;
   end;
   // Fehlt, gesperrt oder kaputt: wie ohne Datei, also „jetzt“.
-  if TAtlasTrackerFiles.Files.ReadText(TAtlasTrackerFiles.Join(AFolder, cFileName), mText) and
+  if AFiles.ReadText(TAtlasTrackerFiles.Join(AFolder, cFileName), mText) and
     not FromJson(mText, Result) then
   begin
     Result := TAtlasTrackerNotifyFile.Empty;
   end;
 end;
 
-class function TAtlasTrackerNotify.Save(const AFolder: string; const AFile: TAtlasTrackerNotifyFile): Boolean;
+class function TAtlasTrackerNotify.Save(const AFiles: IAtlasTrackerFiles; const AFolder: string;
+  const AFile: TAtlasTrackerNotifyFile): Boolean;
 begin
   Result := False;
   if AFolder = '' then
@@ -1094,7 +1098,7 @@ begin
   end;
   // Erst daneben schreiben, dann ersetzen: Ein Abbruch lässt nie eine halbe Datei zurück. Kein Platz, keine
   // Rechte: Der Stand bleibt im Speicher und wird beim nächsten Mal wieder geschrieben.
-  Result := TAtlasTrackerFiles.Files.ReplaceText(TAtlasTrackerFiles.Join(AFolder, cFileName), ToJson(AFile));
+  Result := AFiles.ReplaceText(TAtlasTrackerFiles.Join(AFolder, cFileName), ToJson(AFile));
 end;
 
 end.

@@ -94,7 +94,6 @@ uses
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.Shutdown,
   Atlas.IDE.Tracker.Issues.Internals.Settings,
-  Atlas.IDE.Tracker.Issues.Internals.Views,
   Atlas.Plugin.Notifications.MessageSink,
   Atlas.IDE.Tracker.Issues.Internals.Files,
   Atlas.IDE.Tracker.Issues.Internals.IdeWorkflow,
@@ -201,7 +200,7 @@ begin
   end;
   FCache.Finished(AKey, AErrors);
   TAtlasGuard.Log(Format('Bekannte Fehler: %d Treffer', [Length(AErrors)])); // german-ok: Protokoll
-  TAtlasTrackerViews.KnownErrorsChanged;
+  FContext.Environment.Views.KnownErrorsChanged;
 end;
 
 procedure TAtlasTrackerKnownErrors.Search(const AKey: string; const AQueries: TArray<string>;
@@ -293,7 +292,7 @@ begin
   begin
     mGitDir := FContext.StateOf(AProject).GitDir;
   end;
-  if (mGitDir <> '') and TAtlasTrackerFiles.Files.ReadText(TAtlasTrackerFiles.Join(mGitDir, 'HEAD'), mHead) then
+  if (mGitDir <> '') and FContext.Environment.Files.ReadText(TAtlasTrackerFiles.Join(mGitDir, 'HEAD'), mHead) then
   begin
     Result := TAtlasKnownErrorSearch.BranchOfHead(mHead);
   end;

@@ -23,7 +23,9 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.QueryChoice,
   Atlas.Plugin.Notifications.MessageSink,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
-  Atlas.IDE.Tracker.Issues.Contract.Session;
+  Atlas.IDE.Tracker.Issues.Contract.Session,
+  Atlas.IDE.Tracker.Issues.Contract.Environment,
+  Atlas.IDE.Tracker.Issues.Contract.Files;
 
 type
 
@@ -80,10 +82,11 @@ type
   public
     /// <summary>Tracker für AProject: .atlas, sonst persönliche Zuordnung, mit den passenden Abfragen (#1262);
     /// ohne Wahl der Abfrage (Target.Query leer, QueryIndex -1).</summary>
-    class function Resolve(const AProject: string): TAtlasIssuesCachedTarget; static;
+    class function Resolve(const AViews: IAtlasTrackerViews; const AProject: string): TAtlasIssuesCachedTarget; static;
     /// <summary>Tracker des Projekts AProject mit dem Namen der Verbindung in AConnection ('' ohne bzw. aus der
     /// .atlas); für „Issue anlegen …“ (#1268). Ohne Netz.</summary>
-    class function TrackerOf(const AProject: string; out AConnection: string): TAtlasTrackerTarget; static;
+    class function TrackerOf(const AViews: IAtlasTrackerViews; const AProject: string;
+      out AConnection: string): TAtlasTrackerTarget; static;
     /// <summary>Jetzt in UTC.</summary>
     class function NowUtc: TDateTime; static;
     /// <summary>%LOCALAPPDATA%\Atlas\issues: Zwischenspeicher der Vorschau, des Boards, Entwürfe der Kommentare
@@ -92,7 +95,7 @@ type
     /// <summary>welcomePage.issues an?</summary>
     class function Active: Boolean; static;
     /// <summary>AUrl im Browser, nur Web-Adressen (http, https).</summary>
-    class procedure OpenPage(const AUrl: string); static;
+    class procedure OpenPage(const AShell: IAtlasTrackerShell; const AUrl: string); static;
     /// <summary>Optionen für „Meine Issues“ aus den Einstellungen (issues.start, Branch-Muster, Basis,
     /// Commit-Präfix, issues.tags); Vorschau nur mit issues.preview und APreviewAvailable.</summary>
     class function IssuesOptions(APreviewAvailable: Boolean): TAtlasIssuesOptions; static;
@@ -128,6 +131,8 @@ type
     function CurrentProject: string;
     /// <summary>Das in „Projekte“ gewählte, sonst das aktive der IDE, sonst das oberste der Liste; '' ohne.</summary>
     function AutomaticProject: string;
+    /// <summary>Anzeigename des Projekts AProject; '' ohne Willkommensseite.</summary>
+    function ProjectName(const AProject: string): string;
     /// <summary>Einträge der Klappliste „Tracker-Projekt“ (#1927) aus issues.projects.</summary>
     class function Choices: TArray<TAtlasTrackerChoice>; static;
     /// <summary>Geltende Wahl: '' = automatisch (auch mit issues.projectPicker aus oder wenn es die Zeile nicht
@@ -164,6 +169,8 @@ type
     function FocusOn(const ATarget: TAtlasTrackerTarget): Boolean;
     /// <summary>Kennung des aktuellen Issues von AProject; '' ohne.</summary>
     function ActiveKeyOf(const AProject: string): string;
+    /// <summary>Kennung des aktuellen Issues im Projekt des Bereichs; '' ohne.</summary>
+    function ActiveKey: string;
     /// <summary>Art der Versionsverwaltung für AProject: in eigenen Arbeitskopien (#1926) deren, sonst aus der
     /// Projekt-Zusammenfassung.</summary>
     function VcsKindOf(const AProject: string): TAtlasVcsKind;
@@ -192,17 +199,10 @@ type
   end;
 
   TAtlasIdeIssuesContext = class
-  public const
-    /// <summary>Kennung der Kachel; dieselbe wie früher als Bereich der Willkommensseite (Layouts bleiben).
-    /// </summary>
-    cTileId = TAtlasTrackerTileIds.cIssues;
-    /// <summary>Reihenfolge außerhalb des Atlas-Layouts: nach „Testergebnisse“ (rechte Spalte, im
-    /// Atlas-Layout ohne festen Platz).</summary>
-    cOrder = TAtlasTrackerTileIds.cIssuesOrder;
-    /// <summary>So lange gilt der gelesene Tracker aus .atlas, bevor er neu gelesen wird.</summary>
-    cTargetCacheMs = 5000;
   private
     FWelcome: IAtlasTrackerWelcome;
+    /// <summary>Fenster, Dateizugriff und Shell.</summary>
+    FEnvironment: IAtlasTrackerEnvironment;
     FMessage: TAtlasMessageSink;
     FStarted: Boolean;
     // Normierter Pfad → Abschnitt "issues" (nicht bei jedem Zeichnen die Datei lesen).
@@ -216,17 +216,16 @@ type
     FActions: IAtlasIdeIssuesActions;
     FSelection: TAtlasIdeIssuesSelection;
   public
-    /// <summary>AWelcome: Projekte der Willkommensseite und Meldungen an ihre Kacheln (gehört dem Aufrufer).
-    /// AMessage: Zeile in die Meldungsansicht.</summary>
-    constructor Create(AWelcome: IAtlasTrackerWelcome; const AMessage: TProc<string>);
+    /// <summary>AWelcome: Projekte der Willkommensseite und Meldungen an ihre Kacheln (gehört dem Aufrufer). AMessage:
+    /// Zeile in die Meldungsansicht. AEnvironment: Fenster, Dateizugriff und Shell.</summary>
+    constructor Create(AWelcome: IAtlasTrackerWelcome; const AMessage: TProc<string>;
+      const AEnvironment: IAtlasTrackerEnvironment);
     destructor Destroy; override;
     /// <summary>Inhalt der Kachel geändert: der Willkommensseite melden.</summary>
     procedure Changed;
-    /// <summary>Anzeigename des Projekts AProject; '' ohne Willkommensseite.</summary>
-    function ProjectName(const AProject: string): string;
     /// <summary>Tracker des Projekts AProject.</summary>
     function TargetOf(const AProject: string): TAtlasTrackerTarget;
-    /// <summary>Ziel und Verbindung für AProject (#1261), cTargetCacheMs zwischengespeichert.</summary>
+    /// <summary>Ziel und Verbindung für AProject (#1261), einige Sekunden zwischengespeichert.</summary>
     function CachedTargetOf(const AProject: string): TAtlasIssuesCachedTarget;
     /// <summary>Alle Ziele neu lesen (Einstellungen, Zuordnung oder Abfragen geändert).</summary>
     procedure ForgetTargets;
@@ -244,8 +243,6 @@ type
     procedure SaveState(const AProject: string; const AState: TAtlasIssuesState);
     /// <summary>Branch des Projekts AProject; '' ohne Versionsverwaltung.</summary>
     function BranchOf(const AProject: string): string;
-    /// <summary>Kennung des aktuellen Issues im Projekt des Bereichs; '' ohne.</summary>
-    function ActiveKey: string;
     /// <summary>Tracker des aktiven Projekts der IDE, sonst des Bereichs; nil ohne Tracker.</summary>
     function ActiveTarget(out ATarget: TAtlasTrackerTarget): IAtlasTrackerProvider;
     /// <summary>„Beginnen“ gerade möglich (Bereich an, kein Beginnen läuft, Projekt vorhanden)?</summary>
@@ -254,6 +251,8 @@ type
     function CanEnterCredentials: Boolean;
     /// <summary>Kann der Benutzer dem Projekt einen Tracker zuordnen?</summary>
     function CanAssign: Boolean;
+    /// <summary>Fenster, Dateizugriff und Shell.</summary>
+    property Environment: IAtlasTrackerEnvironment read FEnvironment;
     /// <summary>Gehört dem Aufrufer; Stop setzt nil.</summary>
     property Welcome: IAtlasTrackerWelcome read FWelcome write FWelcome;
     /// <summary>Ist „Meine Issues“ gestartet?</summary>
@@ -282,7 +281,6 @@ uses
   Winapi.Windows,
   System.DateUtils,
   System.IOUtils,
-  Atlas.IDE.Tracker.Issues.Internals.Files,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Projects.Contract.Summary,
   Atlas.Plugin.Projects.Summary.Json,
@@ -292,15 +290,17 @@ uses
   Atlas.ToolsApi.Files.Service,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.Internals.Settings,
-  Atlas.IDE.Tracker.Issues.Internals.Views,
   Atlas.IDE.Tracker.Issues.Internals.Projects,
   Atlas.IDE.Tracker.Issues.Internals.MyIssuesPlan,
-  Atlas.IDE.Tracker.Issues.Contract.Access;
+  Atlas.IDE.Tracker.Issues.Contract.Access,
+  Atlas.IDE.Tracker.Issues.Internals.Vcs;
 
 const
   cAppFolder = 'Atlas';
   cIssuesFolder = 'issues';
   cLocalAppData = 'LOCALAPPDATA';
+  /// <summary>So lange gilt der gelesene Tracker aus .atlas, bevor er neu gelesen wird.</summary>
+  cTargetCacheMs = 5000;
 
 { TAtlasIssuesCachedTarget }
 
@@ -323,7 +323,8 @@ end;
 
 { TAtlasIdeIssuesTargets }
 
-class function TAtlasIdeIssuesTargets.Resolve(const AProject: string): TAtlasIssuesCachedTarget;
+class function TAtlasIdeIssuesTargets.Resolve(const AViews: IAtlasTrackerViews;
+  const AProject: string): TAtlasIssuesCachedTarget;
 var
   mTeam: TAtlasTrackerTarget;
   mSettings: TAtlasTrackerIssuesValues;
@@ -336,9 +337,9 @@ begin
   end;
   try
     mTeam := TAtlasTrackerTarget.Create('', '', '', '');
-    if Assigned(TAtlasTrackerViews.Services.TeamTracker) then
+    if Assigned(AViews.Services.TeamTracker) then
     begin
-      mTeam := TAtlasTrackerViews.Services.TeamTracker(AProject);
+      mTeam := AViews.Services.TeamTracker(AProject);
     end;
     mSettings := TAtlasTrackerIssuesSettings.Current;
     // .atlas vor der persönlichen Zuordnung (.dproj, geöffnete .groupproj, längster Ordner).
@@ -362,12 +363,12 @@ begin
   end;
 end;
 
-class function TAtlasIdeIssuesTargets.TrackerOf(const AProject: string; out AConnection: string):
-  TAtlasTrackerTarget;
+class function TAtlasIdeIssuesTargets.TrackerOf(const AViews: IAtlasTrackerViews; const AProject: string;
+  out AConnection: string): TAtlasTrackerTarget;
 var
   mCached: TAtlasIssuesCachedTarget;
 begin
-  mCached := Resolve(AProject);
+  mCached := Resolve(AViews, AProject);
   AConnection := mCached.Connection;
   Result := mCached.Target;
   // Die Abfrage gehört zu „Meine Issues“, nicht zum Anlegen.
@@ -389,12 +390,12 @@ begin
   Result := TAtlasSettings.Current.WelcomePageIssues;
 end;
 
-class procedure TAtlasIdeIssuesTargets.OpenPage(const AUrl: string);
+class procedure TAtlasIdeIssuesTargets.OpenPage(const AShell: IAtlasTrackerShell; const AUrl: string);
 begin
   // Nur Web-Adressen aus der eingetragenen Adresse, nie etwas aus der Antwort des Trackers.
   if TAtlasTrackerProjectPick.IsWebPage(AUrl) then
   begin
-    TAtlasTrackerFiles.Shell.Open(AUrl);
+    AShell.Open(AUrl);
   end;
 end;
 
@@ -428,7 +429,7 @@ begin
 end;
 
 /// <summary>Aktives Projekt der IDE als Projektdatei; '' ohne bzw. wenn es nicht lesbar ist.</summary>
-function IdeProject: string;
+function IdeProject(const AViews: IAtlasTrackerViews): string;
 begin
   Result := '';
   try
@@ -439,9 +440,9 @@ begin
       TAtlasGuard.Report(TAtlasFeature.Tracker, E);
     end;
   end;
-  if (Result <> '') and Assigned(TAtlasTrackerViews.Services.ProjectFileOf) then
+  if (Result <> '') and Assigned(AViews.Services.ProjectFileOf) then
   begin
-    Result := TAtlasTrackerViews.Services.ProjectFileOf(Result);
+    Result := AViews.Services.ProjectFileOf(Result);
   end;
 end;
 
@@ -457,12 +458,12 @@ begin
   FFilter := TAtlasMergeFilter.None;
   FFilter.OpenOnly := True;
   mOwner := AOwner;
-  FHeads := TAtlasIdeTrackerWorkingCopies.CreateHeads(
+  FHeads := TAtlasIdeTrackerWorkingCopies.CreateHeads(TAtlasTrackerVcs.Create(AOwner.Environment.Views),
     procedure
     begin
       mOwner.Changed;
     end);
-  FChoice := TAtlasQueryChoice.Create(TAtlasIdeIssuesTargets.IssuesFolder);
+  FChoice := TAtlasQueryChoice.Create(TAtlasIdeIssuesTargets.IssuesFolder, AOwner.Environment.Files);
 end;
 
 destructor TAtlasIdeIssuesSelection.Destroy;
@@ -513,7 +514,7 @@ begin
     Exit;
   end;
   mProjects := FOwner.Welcome.Projects;
-  mActive := IdeProject;
+  mActive := IdeProject(FOwner.Environment.Views);
   Result := mActive;
   for mProject in mProjects do
   begin
@@ -660,7 +661,8 @@ var
   mProjects: TArray<string>;
 begin
   // Aus einer Notiz kann der Dialog zu einem Projekt offen sein, das der Bereich nicht zeigt.
-  mProjects := TArray<string>.Create(CurrentProject, IdeProject, AutomaticProject) + Projects +
+  mProjects := TArray<string>.Create(CurrentProject, IdeProject(FOwner.Environment.Views),
+    AutomaticProject) + Projects +
     TArray<string>.Create(ADialogProject);
   Result := TAtlasMyIssuesPlan.StartProject(mProjects, TargetsOf(mProjects), ATarget, ADialogProject);
 end;
@@ -696,6 +698,11 @@ begin
   end;
 end;
 
+function TAtlasIdeIssuesSelection.ActiveKey: string;
+begin
+  Result := ActiveKeyOf(CurrentProject);
+end;
+
 function TAtlasIdeIssuesSelection.VcsKindOf(const AProject: string): TAtlasVcsKind;
 var
   mHead: TAtlasTrackerWorkingHead;
@@ -729,6 +736,15 @@ begin
   Result := (FHeads <> nil) and FHeads.HeadOf(TAtlasIdeTrackerWorkingCopies.FolderOf(AProject), AHead);
 end;
 
+function TAtlasIdeIssuesSelection.ProjectName(const AProject: string): string;
+begin
+  Result := '';
+  if FOwner.Welcome <> nil then
+  begin
+    Result := FOwner.Welcome.NameOf(AProject);
+  end;
+end;
+
 procedure TAtlasIdeIssuesSelection.AddChoices(var AView: TAtlasIssuesView);
 var
   mChoices: TArray<TAtlasTrackerChoice>;
@@ -739,7 +755,7 @@ begin
   mChoices := Choices;
   AView.ProjectChoices := mChoices;
   AView.ProjectKey := ChosenKey;
-  AView.AutomaticName := FOwner.ProjectName(AutomaticProject);
+  AView.AutomaticName := ProjectName(AutomaticProject);
   // Fest gewählt: Titel „Meine Issues · <Verbindung · Projekt>“ (die Kachel fragt dasselbe, TAtlasIdeIssuesTitle).
   AView.ProjectName := TAtlasMyIssuesPlan.ChosenName(mChoices, AView.ProjectKey, AView.ProjectName);
 end;
@@ -776,9 +792,11 @@ end;
 
 { TAtlasIdeIssuesContext }
 
-constructor TAtlasIdeIssuesContext.Create(AWelcome: IAtlasTrackerWelcome; const AMessage: TProc<string>);
+constructor TAtlasIdeIssuesContext.Create(AWelcome: IAtlasTrackerWelcome; const AMessage: TProc<string>;
+  const AEnvironment: IAtlasTrackerEnvironment);
 begin
   inherited Create;
+  FEnvironment := AEnvironment;
   FWelcome := AWelcome;
   FMessage := TAtlasMessageSink.Create(AMessage);
   FStates := TDictionary<string, TAtlasIssuesState>.Create;
@@ -798,16 +816,7 @@ procedure TAtlasIdeIssuesContext.Changed;
 begin
   if FStarted and (FWelcome <> nil) then
   begin
-    FWelcome.TileChanged(cTileId);
-  end;
-end;
-
-function TAtlasIdeIssuesContext.ProjectName(const AProject: string): string;
-begin
-  Result := '';
-  if FWelcome <> nil then
-  begin
-    Result := FWelcome.NameOf(AProject);
+    FWelcome.TileChanged(TAtlasTrackerTileIds.cIssues);
   end;
 end;
 
@@ -831,7 +840,7 @@ begin
   begin
     Exit;
   end;
-  Result := TAtlasIdeIssuesTargets.Resolve(AProject);
+  Result := TAtlasIdeIssuesTargets.Resolve(FEnvironment.Views, AProject);
   FSelection.Complete(AProject, StateOf(AProject), Result);
   Result.Tick := GetTickCount64;
   FTargets.AddOrSetValue(mKey, Result);
@@ -932,11 +941,6 @@ begin
   end;
 end;
 
-function TAtlasIdeIssuesContext.ActiveKey: string;
-begin
-  Result := FSelection.ActiveKeyOf(FSelection.CurrentProject);
-end;
-
 function TAtlasIdeIssuesContext.ActiveTarget(out ATarget: TAtlasTrackerTarget): IAtlasTrackerProvider;
 var
   mProject: string;
@@ -947,7 +951,7 @@ begin
   begin
     mProject := FSelection.CurrentProject;
   end;
-  ATarget := TAtlasIdeIssuesTargets.Resolve(mProject).Target;
+  ATarget := TAtlasIdeIssuesTargets.Resolve(FEnvironment.Views, mProject).Target;
   Result := ProviderOf(ATarget.Provider);
   if ATarget.Server = '' then
   begin

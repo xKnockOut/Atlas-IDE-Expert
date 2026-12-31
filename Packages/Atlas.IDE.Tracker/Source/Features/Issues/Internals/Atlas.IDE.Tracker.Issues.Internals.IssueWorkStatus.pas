@@ -25,6 +25,7 @@ uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Base.Foundation.IssueWork,
+  Atlas.IDE.Tracker.Issues.Contract.Environment,
   Atlas.IDE.Tracker.Issues.Contract.IssueWork,
   Atlas.IDE.Tracker.Issues.Internals.IssuesContext,
   Atlas.IDE.Tracker.Issues.Internals.IssuesServices;
@@ -36,6 +37,8 @@ type
     cMaxLookups = 10;
   private
     FContext: TAtlasIdeIssuesContext;
+    /// <summary>Zugriffe auf Fenster und Dienste der IDE; bleiben auch nach Detach.</summary>
+    FViews: IAtlasTrackerViews;
     FServices: TAtlasIdeIssuesServices;
     /// <summary>Issue AKey im Hintergrund kurz abfragen, damit der Zustand bekannt wird.</summary>
     procedure LookUp(const ATarget: TAtlasTrackerTarget; const AKey: string);
@@ -85,18 +88,23 @@ constructor TAtlasTrackerIssueWork.Create(AContext: TAtlasIdeIssuesContext; ASer
 begin
   inherited Create;
   FContext := AContext;
+  FViews := AContext.Environment.Views;
   FServices := AServices;
 end;
 
 procedure TAtlasTrackerIssueWork.LookUp(const ATarget: TAtlasTrackerTarget; const AKey: string);
+var
+  mLink: TAtlasTrackerIssueWorkLink;
 begin
+  // Eigene Variable: Die Antwort kann nach Detach kommen und darf das Objekt nicht brauchen.
+  mLink := TAtlasTrackerIssueWorkLink.Create(FViews);
   FServices.Preview.Parts.Lookups.Lookup(ATarget, AKey,
     procedure(ASucceeded: Boolean; const ADetails: TAtlasTrackerDetails; AError: TAtlasCiFetchError)
     var
       mWork: IAtlasIssueWork;
     begin
       // Nur ein neuer Stand zeichnet neu; ein Fehlschlag fragt erst nach TAtlasIdeIssueLookups.cMissingMs wieder.
-      if ASucceeded and TAtlasTrackerIssueWorkLink.Work(mWork) then
+      if ASucceeded and mLink.Work(mWork) then
       begin
         mWork.StatusesChanged;
       end;

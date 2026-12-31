@@ -191,15 +191,14 @@ uses
   System.IOUtils,
   DUnitX.TestFramework,
   Atlas.IDE.Tracker.Issues.TestSupport,
-  Atlas.IDE.Tracker.Issues.Internals.Files,
   Atlas.IDE.Tracker.Issues.Hosting.BoardLayout.TestSupport,
   Atlas.IDE.Tracker.Issues.Providers.LocalFiles,
-  Atlas.IDE.Tracker.Issues.Internals.Views,
   Atlas.Tests.FixedSettings,
   Atlas.Tests.TempFolder,
   Atlas.Tests.Wait,
   Atlas.IDE.Tracker.Issues.Contract.Environment,
-  Atlas.IDE.Tracker.Issues.Contract.Files;
+  Atlas.IDE.Tracker.Issues.Contract.Files,
+  Atlas.IDE.Tracker.Issues.Environment.TestSupport;
 
 type
   /// <summary>Browser, der Adressen nur in der Prüfbank notiert.</summary>
@@ -430,7 +429,7 @@ begin
   FSource := TAtlasSettings.Source;
   Configure(TAtlasPluginSettings.Defaults);
   FFolder := TPath.Combine(TPath.GetTempPath, 'AtlasBoardBench-' + TGUID.NewGuid.ToString);
-  TAtlasTrackerFiles.Install(TAtlasTrackerLocalFiles.Create, TBoardShell.Create(Self));
+  TTrackerTestEnvironment.Install(TAtlasTrackerLocalFiles.Create, TBoardShell.Create(Self));
   FTracker := TScriptedTracker.Create;
   FTracker.Board := SampleBoard;
   FProvider := FTracker;
@@ -461,8 +460,8 @@ begin
   FWindowRef := nil;
   FProvider := nil;
   Transport := nil;
-  TAtlasTrackerViews.Use(Default(TAtlasTrackerWindows));
-  TAtlasTrackerFiles.Uninstall;
+  TTrackerTestEnvironment.Use(Default(TAtlasTrackerWindows));
+  TTrackerTestEnvironment.Uninstall;
   TTestTempFolder.Remove(FFolder);
   TAtlasSettings.Use(FSource);
   TAtlasStrings.Language := FLanguage;
@@ -530,7 +529,7 @@ begin
   begin
     FBoard.Stop;
   end;
-  FBoard := TAtlasIdeBoard.Create(Hooks, FFolder);
+  FBoard := TAtlasIdeBoard.Create(Hooks, FFolder, TTrackerTestEnvironment.Current);
   FBoardRef := FBoard;
   FBoard.Start;
 end;
@@ -544,7 +543,7 @@ begin
   begin
     mWindows.Board := FWindowRef;
   end;
-  TAtlasTrackerViews.Use(mWindows);
+  TTrackerTestEnvironment.Use(mWindows);
 end;
 
 procedure TBoardBench.Settle;

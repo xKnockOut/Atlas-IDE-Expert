@@ -25,7 +25,8 @@ uses
   Atlas.Plugin.Diagnostics.BackgroundJobs,
   Atlas.IDE.Tracker.Issues.Contract.AudienceChoice,
   Atlas.IDE.Tracker.Issues.Contract.Board,
-  Atlas.IDE.Tracker.Issues.Contract.VersionsView;
+  Atlas.IDE.Tracker.Issues.Contract.VersionsView,
+  Atlas.IDE.Tracker.Issues.Contract.Environment;
 
 type
   /// <summary>AKey mir zuweisen (#1266); ADone im Hauptthread, genau einmal.</summary>
@@ -77,6 +78,8 @@ type
       end;
   private
     FHooks: TAtlasBoardHooks;
+    /// <summary>Fenster, Dateizugriff und Shell.</summary>
+    FEnvironment: IAtlasTrackerEnvironment;
     FCacheFolder: string;
     FWorker: TAtlasBackgroundJobs;
     FStopped: Boolean;
@@ -111,8 +114,10 @@ type
     /// <summary>Jetzt in UTC.</summary>
     class function NowUtc: TDateTime; static;
   public
-    /// <summary>ACacheFolder: Ordner des Zwischenspeichers ('' = keiner); AWorker gehört dem Board.</summary>
-    constructor Create(const AHooks: TAtlasBoardHooks; const ACacheFolder: string; AWorker: TAtlasBackgroundJobs);
+    /// <summary>ACacheFolder: Ordner des Zwischenspeichers ('' = keiner); AWorker gehört dem Board. AEnvironment:
+    /// Fenster, Dateizugriff und Shell.</summary>
+    constructor Create(const AHooks: TAtlasBoardHooks; const ACacheFolder: string; AWorker: TAtlasBackgroundJobs;
+      const AEnvironment: IAtlasTrackerEnvironment);
     /// <summary>Board ABoardId mit Sprint ASprintId laden ('' = Vorgabe des Trackers), wenn das Fenster da
     /// ist.</summary>
     procedure Load(const ABoardId, ASprintId: string);
@@ -157,16 +162,16 @@ uses
   System.DateUtils,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Tracker.Issues.Internals.Texts,
-  Atlas.IDE.Tracker.Issues.Internals.Views,
   Atlas.IDE.Tracker.Issues.Internals.Board,
   Atlas.IDE.Tracker.Issues.Internals.CiCancels;
 
 { TAtlasIdeBoardLoad }
 
 constructor TAtlasIdeBoardLoad.Create(const AHooks: TAtlasBoardHooks; const ACacheFolder: string;
-  AWorker: TAtlasBackgroundJobs);
+  AWorker: TAtlasBackgroundJobs; const AEnvironment: IAtlasTrackerEnvironment);
 begin
   inherited Create;
+  FEnvironment := AEnvironment;
   FHooks := AHooks;
   FCacheFolder := ACacheFolder;
   FWorker := AWorker;
@@ -252,7 +257,7 @@ procedure TAtlasIdeBoardLoad.UpdateRights;
 var
   mFrame: IAtlasBoardView;
 begin
-  mFrame := TAtlasTrackerViews.BoardView;
+  mFrame := FEnvironment.Views.BoardView;
   if not FStopped and (mFrame <> nil) then
   begin
     mFrame.SetLocks(TAtlasBoardPlan.CardLocks(LockSource, mFrame.Snapshot.Cards));
@@ -271,7 +276,7 @@ procedure TAtlasIdeBoardLoad.UpdateActive;
 var
   mFrame: IAtlasBoardView;
 begin
-  mFrame := TAtlasTrackerViews.BoardView;
+  mFrame := FEnvironment.Views.BoardView;
   if (mFrame <> nil) and Assigned(FHooks.ActiveKey) then
   begin
     mFrame.SetActiveKey(FHooks.ActiveKey());
@@ -301,7 +306,7 @@ begin
   // Ohne Antwort: der letzte Stand mit Grund, Ziehen gesperrt.
   FOnline := False;
   AFrame.SetCanDrag(False);
-  mHasCache := TAtlasTrackerBoard.Load(FCacheFolder, ATarget, mCached);
+  mHasCache := TAtlasTrackerBoard.Load(FEnvironment.Files, FCacheFolder, ATarget, mCached);
   case TAtlasBoardPlan.LoadView(False, False, mHasCache, AError) of
     TAtlasBoardLoadView.Cached:
       begin
@@ -330,7 +335,7 @@ begin
     Exit;
   end;
   FCancel := nil;
-  mFrame := TAtlasTrackerViews.BoardView;
+  mFrame := FEnvironment.Views.BoardView;
   if FStopped or (mFrame = nil) then
   begin
     Exit;
@@ -344,7 +349,7 @@ begin
   end;
   mSnapshot := ASnapshot;
   mSnapshot.Fetched := NowUtc;
-  TAtlasTrackerBoard.Save(FCacheFolder, ATarget, mSnapshot);
+  TAtlasTrackerBoard.Save(FEnvironment.Files, FCacheFolder, ATarget, mSnapshot);
   FBoardId := mSnapshot.Board.Id;
   FSprintId := mSnapshot.Sprint.Id;
   FOnline := True;
@@ -410,7 +415,7 @@ begin
   else
   begin
     // Sofort der letzte Stand; frisch geladen ersetzt ihn.
-    if not AFrame.HasSnapshot and TAtlasTrackerBoard.Load(FCacheFolder, AJob.Target, mCached) then
+    if not AFrame.HasSnapshot and TAtlasTrackerBoard.Load(FEnvironment.Files, FCacheFolder, AJob.Target, mCached) then
     begin
       ShowSnapshot(AFrame, mCached, '');
     end;
@@ -485,7 +490,7 @@ var
   mFrame: IAtlasBoardView;
   mJob: TLoadJob;
 begin
-  mFrame := TAtlasTrackerViews.BoardView;
+  mFrame := FEnvironment.Views.BoardView;
   if not FStopped and (mFrame <> nil) then
   begin
     CancelLoad;

@@ -24,7 +24,8 @@ interface
 uses
   System.SysUtils,
   System.Generics.Collections,
-  Atlas.IDE.Tracker.Issues.Contract;
+  Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.Files;
 
 type
   TAtlasTrackerIssueCache = class
@@ -41,6 +42,8 @@ type
     end;
   private
     FFolder: string;
+    /// <summary>Dateizugriff.</summary>
+    FFiles: IAtlasTrackerFiles;
     FEntries: TDictionary<string, TEntry>;
     FClock: Int64;
     /// <summary>Datei für das Issue AKey von ATarget; '' ohne Ordner oder mit ungültigem Namen.</summary>
@@ -48,8 +51,8 @@ type
     /// <summary>Älteste Einträge entfernen, bis höchstens cMaxMemory im Speicher sind.</summary>
     procedure Shrink;
   public
-    /// <summary>AFolder: Ordner auf der Platte; '' = nur im Speicher.</summary>
-    constructor Create(const AFolder: string);
+    /// <summary>AFolder: Ordner auf der Platte; '' = nur im Speicher. AFiles: Dateizugriff.</summary>
+    constructor Create(const AFolder: string; const AFiles: IAtlasTrackerFiles);
     destructor Destroy; override;
     /// <summary>Merkt ADetails (im Speicher und auf der Platte).</summary>
     procedure Put(const ATarget: TAtlasTrackerTarget; const ADetails: TAtlasTrackerDetails);
@@ -76,7 +79,6 @@ implementation
 
 uses
   System.JSON,
-  Atlas.IDE.Tracker.Issues.Contract.Files,
   Atlas.IDE.Tracker.Issues.Contract.Visibility,
   Atlas.IDE.Tracker.Issues.Internals.Files,
   Atlas.IDE.Tracker.Issues.Internals.StarJson,
@@ -420,9 +422,10 @@ end;
 
 { TAtlasTrackerIssueCache }
 
-constructor TAtlasTrackerIssueCache.Create(const AFolder: string);
+constructor TAtlasTrackerIssueCache.Create(const AFolder: string; const AFiles: IAtlasTrackerFiles);
 begin
   inherited Create;
+  FFiles := AFiles;
   FFolder := ExcludeTrailingPathDelimiter(AFolder);
   FEntries := TDictionary<string, TEntry>.Create;
 end;
@@ -488,7 +491,7 @@ begin
     Exit;
   end;
   // Kein Platz, keine Rechte: dann eben nur im Speicher.
-  TAtlasTrackerFiles.Files.WriteText(mFile, ToJson(ADetails));
+  FFiles.WriteText(mFile, ToJson(ADetails));
 end;
 
 function TAtlasTrackerIssueCache.Get(const ATarget: TAtlasTrackerTarget; const AKey: string; ANow: TDateTime;
@@ -508,7 +511,7 @@ begin
     Exit(True);
   end;
   mFile := FileOf(ATarget, AKey);
-  Result := (mFile <> '') and TAtlasTrackerFiles.Files.ReadText(mFile, mText) and FromJson(mText, ADetails);
+  Result := (mFile <> '') and FFiles.ReadText(mFile, mText) and FromJson(mText, ADetails);
   if Result and ((ADetails.Fetched <= 0) or (ANow - ADetails.Fetched > cMaxAgeDays)) then
   begin
     Result := False;
@@ -618,7 +621,7 @@ var
   mFiles: IAtlasTrackerFiles;
   mFolder, mFile: string;
 begin
-  mFiles := TAtlasTrackerFiles.Files;
+  mFiles := FFiles;
   if (FFolder = '') or not mFiles.FolderExists(FFolder) then
   begin
     Exit;

@@ -68,7 +68,8 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.Board,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Board,
-  Atlas.IDE.Tracker.Issues.Hosting.BoardLayout.TestSupport;
+  Atlas.IDE.Tracker.Issues.Hosting.BoardLayout.TestSupport,
+  Atlas.IDE.Tracker.Issues.Environment.TestSupport;
 
 { TAtlasIdeBoardLoadTests }
 
@@ -199,7 +200,7 @@ begin
   FBench.Tracker.TakeLog;
   FBench.Target := TAtlasTrackerTarget.Create(TAtlasTrackerTarget.cYouTrack, 'https://tracker.example', 'NEU', '');
   // Der letzte Stand des neuen Trackers steht schon da, während die Abfrage läuft.
-  TAtlasTrackerBoard.Save(FBench.Folder, FBench.Target, SampleBoard);
+  TAtlasTrackerBoard.Save(TTrackerTestEnvironment.Files, FBench.Folder, FBench.Target, SampleBoard);
   FBench.View.Events.Refresh();
   Assert.IsTrue(FBench.View.GetHasSnapshot, 'letzter Stand');
   Assert.IsTrue(FBench.View.Loading, 'Abfrage läuft');

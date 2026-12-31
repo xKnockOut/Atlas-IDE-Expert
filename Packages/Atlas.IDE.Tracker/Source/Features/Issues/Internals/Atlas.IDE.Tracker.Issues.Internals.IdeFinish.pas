@@ -4,8 +4,8 @@
 /// kennt weder IDE noch Tracker; von hier bekommt er
 /// - die Einstellungen issues.finishCheck*,
 /// - die Quellen: Beschreibung über die Vorschau, Testliste aus dem Kontext (TAtlasIdeIssuesHooks), Anfragen an den
-///   Server (TAtlasTrackerViews.Services) und den Takt der IDE,
-/// - den Dialog (TAtlasTrackerViews.Finish) und den Sprung zur Stelle,
+///   Server (FContext.Environment.Views.Services) und den Takt der IDE,
+/// - den Dialog (FContext.Environment.Views.Finish) und den Sprung zur Stelle,
 /// - für die Einschätzung den KI-Anbieter (Vertrag IAtlasAiText), nur mit assistants.finishCheck und wenn einer bereit
 ///   ist; die geänderten Dateien liest ein Auftrag im Hintergrund.
 /// Geprüft wird die Haupt-Arbeitskopie des Issues; liegt das aktive Projekt woanders, bleiben Tests und Befunde
@@ -42,7 +42,7 @@ type
     /// <summary>Einstellungen issues.finishCheck*.</summary>
     class function Options: TAtlasFinishOptions; static;
     /// <summary>Issue AKey in der Arbeitskopie von AProject.</summary>
-    class function SubjectOf(const AProject, AKey: string): TAtlasFinishSubject; static;
+    function SubjectOf(const AProject, AKey: string): TAtlasFinishSubject;
     /// <summary>Beschreibung von AKey im Tracker von AProject.</summary>
     function Describer(const AProject, AKey: string): TProc<TProc<Boolean, string>>;
     /// <summary>KI-Anbieter und Dateien für die Einschätzung; leer, wenn sie abgeschaltet ist oder kein Anbieter
@@ -51,7 +51,7 @@ type
     /// <summary>Quellen, Dialog und Befehle für ASubject in AProject.</summary>
     function Hooks(const AProject: string; const ASubject: TAtlasFinishSubject): TAtlasIssueFinishHooks;
     /// <summary>Zweige, von denen der Branch des Issues in AProject abgezweigt sein kann.</summary>
-    class function BasesOf(const AProject: string): TArray<string>; static;
+    function BasesOf(const AProject: string): TArray<string>;
   public
     /// <summary>AContext lebt bis Stop; ADescribe holt die Beschreibung.</summary>
     constructor Create(AContext: TAtlasIdeIssuesContext; const ADescribe: TAtlasFinishDescribe);
@@ -80,8 +80,8 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.Review,
   Atlas.IDE.Tracker.Issues.Internals.Settings,
   Atlas.IDE.Tracker.Issues.Internals.Vcs,
-  Atlas.IDE.Tracker.Issues.Internals.Views,
-  Atlas.IDE.Tracker.Issues.Internals.WorkingCopies;
+  Atlas.IDE.Tracker.Issues.Internals.WorkingCopies,
+  Atlas.IDE.Tracker.Issues.Contract.Environment;
 
 const
   /// <summary>vcs.branch.git.base: Neue Branches zweigen vom Stand auf dem Server ab.</summary>
@@ -114,14 +114,14 @@ begin
   Result.TimeoutSeconds := TAtlasTrackerIssuesSettings.Current.IssuesFinishCheckTimeoutSeconds;
 end;
 
-class function TAtlasIdeIssueFinish.BasesOf(const AProject: string): TArray<string>;
+function TAtlasIdeIssueFinish.BasesOf(const AProject: string): TArray<string>;
 begin
   Result := TAtlasFinishSubject.BasesOf(TAtlasSettings.Current.IssuesBranchBase,
-    TAtlasTrackerVcs.MainBranchOf(AProject, TAtlasIdeFiles.GroupOfProject(AProject)),
+    TAtlasTrackerVcs.Create(FContext.Environment.Views).MainBranchOf(AProject, TAtlasIdeFiles.GroupOfProject(AProject)),
     TAtlasSettings.Current.VcsBranchGitBase = cBaseRemote);
 end;
 
-class function TAtlasIdeIssueFinish.SubjectOf(const AProject, AKey: string): TAtlasFinishSubject;
+function TAtlasIdeIssueFinish.SubjectOf(const AProject, AKey: string): TAtlasFinishSubject;
 var
   mBuilt: string;
 begin
@@ -177,10 +177,14 @@ begin
   end;
 end;
 
-/// <summary>Der bereite KI-Anbieter von jetzt; nil ohne.</summary>
-function ReadyAi: IAtlasAiText;
+/// <summary>Fragt AViews nach dem bereiten KI-Anbieter von jetzt; nil ohne.</summary>
+function ReadyAi(const AViews: IAtlasTrackerViews): TFunc<IAtlasAiText>;
 begin
-  Result := TAtlasIdeIssueSummary.AiText;
+  Result :=
+    function: IAtlasAiText
+    begin
+      Result := TAtlasIdeIssueSummary.AiText(AViews);
+    end;
 end;
 
 function TAtlasIdeIssueFinish.GuessSources(const AProjectFile: string): TAtlasFinishGuessSources;
@@ -188,11 +192,12 @@ var
   mJobs: TAtlasBackgroundJobs;
 begin
   Result := Default(TAtlasFinishGuessSources);
-  if not TAtlasTrackerIssuesSettings.Current.AssistantsFinishCheck or (ReadyAi() = nil) then
+  if not TAtlasTrackerIssuesSettings.Current.AssistantsFinishCheck or
+    (TAtlasIdeIssueSummary.AiText(FContext.Environment.Views) = nil) then
   begin
     Exit;
   end;
-  Result.Ai := ReadyAi;
+  Result.Ai := ReadyAi(FContext.Environment.Views);
   Result.Load := TextOf;
   Result.Project := AProjectFile;
   mJobs := FJobs;
@@ -207,18 +212,18 @@ function TAtlasIdeIssueFinish.Hooks(const AProject: string;
   const ASubject: TAtlasFinishSubject): TAtlasIssueFinishHooks;
 begin
   Result := Default(TAtlasIssueFinishHooks);
-  Result.Sources.Request := TAtlasTrackerViews.Services.ServerRequest;
+  Result.Sources.Request := FContext.Environment.Views.Services.ServerRequest;
   Result.Sources.Tests.Catalog := FContext.Hooks.TestCatalog;
   Result.Sources.Tests.SavedUtc := SavedUtc;
   Result.Sources.Guess := GuessSources(ASubject.ProjectFile);
   Result.Sources.Describe := Describer(AProject, ASubject.Key);
-  Result.Sources.Unsaved := TAtlasTrackerViews.Services.UnsavedFiles;
+  Result.Sources.Unsaved := FContext.Environment.Views.Services.UnsavedFiles;
   Result.Sources.StartTicker :=
     function(AIntervalMs: Integer; ATick: TProc): IInterface
     begin
-      Result := TAtlasTrackerViews.Host.StartTicker(AIntervalMs, ATick);
+      Result := FContext.Environment.Views.Host.StartTicker(AIntervalMs, ATick);
     end;
-  Result.Dialogs := TAtlasTrackerViews.Finish;
+  Result.Dialogs := FContext.Environment.Views.Finish;
   Result.Notice :=
     procedure(AText: string)
     begin

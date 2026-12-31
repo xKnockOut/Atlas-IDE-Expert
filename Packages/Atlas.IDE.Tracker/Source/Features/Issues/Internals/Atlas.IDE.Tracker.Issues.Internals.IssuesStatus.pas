@@ -125,6 +125,7 @@ type
 implementation
 
 uses
+  Atlas.IDE.Tracker.Issues.Contract.Session,
   Atlas.IDE.Base.Foundation.IssueWork,
   Atlas.ToolsApi.Files.Service,
   Atlas.Plugin.Diagnostics.Guard,
@@ -139,7 +140,6 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.IssuePreview,
   Atlas.IDE.Tracker.Issues.Internals.IdeAttach,
   Atlas.IDE.Tracker.Issues.Internals.Settings,
-  Atlas.IDE.Tracker.Issues.Internals.Views,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
   Atlas.Plugin.Markdown.Contract,
   Atlas.IDE.Tracker.Issues.Internals.Texts;
@@ -355,7 +355,8 @@ var
 begin
   Result := FPrefix;
   mProject := TAtlasIdeFiles.ActiveProjectFile;
-  if (mProject <> '') and TAtlasTrackerIssueWorkLink.ActiveOf(FContext, mProject, mIssue) then
+  if (mProject <> '') and TAtlasTrackerIssueWorkLink.Create(FContext.Environment.Views).ActiveOf(FContext, mProject,
+    mIssue) then
   begin
     Result := TAtlasTrackerCommitIssue.Make(mIssue, FServices.Options.CommitPattern).Prefix;
   end;
@@ -374,7 +375,7 @@ begin
     begin
       Result := TAtlasTrackerNaming.Prefixed(AText, DialogPrefix);
     end;
-  if TAtlasTrackerViews.Host.EditCommitMessage(mEdit) then
+  if FContext.Environment.Views.Host.EditCommitMessage(mEdit) then
   begin
     TAtlasGuard.Log(cLogPrefixAdded);
   end;
@@ -400,8 +401,8 @@ begin
   begin
     FPrefixDirs.Add(mState.GitDir);
   end;
-  if (TAtlasCommitHook.ReadPrefix(mState.GitDir) <> mPrefix) and
-    not TAtlasCommitHook.WritePrefix(mState.GitDir, mPrefix) then
+  if (TAtlasCommitHook.ReadPrefix(FContext.Environment.Files, mState.GitDir) <> mPrefix) and
+    not TAtlasCommitHook.WritePrefix(FContext.Environment.Files, mState.GitDir, mPrefix) then
   begin
     TAtlasGuard.Log(cLogPrefixNotWritten);
   end;
@@ -414,7 +415,7 @@ begin
   // Bereich abgeschaltet: Ohne aktuelles Issue soll der Hook auch außerhalb der IDE nichts mehr voranstellen.
   for mDir in FPrefixDirs do
   begin
-    if not TAtlasCommitHook.WritePrefix(mDir, '') then
+    if not TAtlasCommitHook.WritePrefix(FContext.Environment.Files, mDir, '') then
     begin
       TAtlasGuard.Log(cLogPrefixNotCleared);
     end;
@@ -429,7 +430,7 @@ begin
     Exit;
   end;
   FWatching := True;
-  FWatch := TAtlasTrackerViews.Host.StartTicker(cWatchMs, WatchTick);
+  FWatch := FContext.Environment.Views.Host.StartTicker(cWatchMs, WatchTick);
 end;
 
 procedure TAtlasIdeIssuesStatus.Stop;
@@ -503,7 +504,7 @@ begin
   begin
     mSelection := FContext.Selection;
     Result := TAtlasMyIssuesPlan.Title(mSelection.Choices, mSelection.ChosenKey,
-      FContext.ProjectName(mSelection.CurrentProject), mSelection.Projects,
+      mSelection.ProjectName(mSelection.CurrentProject), mSelection.Projects,
       function(const AProject: string): TArray<string>
       begin
         Result := FServices.UnseenOf(FContext.TargetOf(AProject));
@@ -527,7 +528,7 @@ begin
     FActive := TAtlasIdeIssuesTargets.Active;
     if FContext.Welcome <> nil then
     begin
-      FContext.Welcome.TileInfoChanged(TAtlasIdeIssuesContext.cTileId);
+      FContext.Welcome.TileInfoChanged(TAtlasTrackerTileIds.cIssues);
     end;
   end;
 end;

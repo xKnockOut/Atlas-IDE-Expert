@@ -101,7 +101,6 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.Settings,
   Atlas.IDE.Tracker.Issues.Internals.TextFields,
   Atlas.IDE.Tracker.Issues.Internals.Texts,
-  Atlas.IDE.Tracker.Issues.Internals.Views,
   Atlas.Plugin.Markdown.Checklist,
   Atlas.IDE.Tracker.Issues.Internals.Preview;
 
@@ -445,7 +444,8 @@ begin
   end;
   mEntry := AOwner.FContext.Current;
   mText := '';
-  if not TAtlasTrackerViews.Prompts.AskText(TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssueChecklistAddTitle),
+  if not AOwner.FContext.Environment.Views.Prompts.AskText(
+    TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssueChecklistAddTitle),
     TAtlasIssueMessages.Text(TAtlasIssueMessageId.IssueChecklistAddPrompt), mText) or (Trim(mText) = '') then
   begin
     Exit;

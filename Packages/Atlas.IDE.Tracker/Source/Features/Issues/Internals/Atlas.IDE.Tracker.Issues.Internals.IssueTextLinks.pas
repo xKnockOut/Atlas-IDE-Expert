@@ -19,7 +19,8 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.IssueContext,
   Atlas.IDE.Tracker.Issues.Internals.IssueLookups,
   Atlas.IDE.Tracker.Issues.Internals.TextLinks,
-  Atlas.IDE.Tracker.Issues.Internals.TextStates;
+  Atlas.IDE.Tracker.Issues.Internals.TextStates,
+  Atlas.IDE.Tracker.Issues.Contract.Environment;
 
 type
   /// <summary>Kennungen im Text des gezeigten Issues.</summary>
@@ -32,9 +33,10 @@ type
     /// <summary>issues.preview.issueLinks beim letzten Select.</summary>
     FEnabled: Boolean;
   public
-    /// <summary>Zustände über ALookups; ATargets: Tracker-Projekte und Verbindungen aus den Einstellungen.
-    /// </summary>
-    constructor Create(ALookups: TAtlasIdeIssueLookups; const ATargets: TFunc<TArray<TAtlasTrackerTarget>>);
+    /// <summary>Zustände über ALookups; ATargets: Tracker-Projekte und Verbindungen aus den Einstellungen. AViews:
+    /// Fenster der IDE.</summary>
+    constructor Create(ALookups: TAtlasIdeIssueLookups; const ATargets: TFunc<TArray<TAtlasTrackerTarget>>;
+      const AViews: IAtlasTrackerViews);
     destructor Destroy; override;
     /// <summary>Der Text zu AEntry wird gezeigt: Schalter und Tracker lesen, Wartendes des vorigen verwerfen.
     /// </summary>
@@ -66,12 +68,12 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.IssueView,
   Atlas.IDE.Tracker.Issues.Internals.Settings;
 
-/// <summary>Gezeigtes Issue mit den neuen Zuständen setzen; der Bildlauf bleibt.</summary>
-procedure ShowStates;
+/// <summary>Das in AViews gezeigte Issue mit den neuen Zuständen setzen; der Bildlauf bleibt.</summary>
+procedure ShowStates(const AViews: IAtlasTrackerViews);
 var
   mView: IAtlasIssueView;
 begin
-  mView := TAtlasIdeIssueContext.View;
+  mView := AViews.IssueView;
   if (mView <> nil) and mView.State.HasDetails then
   begin
     mView.ReplaceText('', mView.State.Details.Description);
@@ -81,7 +83,7 @@ end;
 { TAtlasIdeIssueTextLinks }
 
 constructor TAtlasIdeIssueTextLinks.Create(ALookups: TAtlasIdeIssueLookups;
-  const ATargets: TFunc<TArray<TAtlasTrackerTarget>>);
+  const ATargets: TFunc<TArray<TAtlasTrackerTarget>>; const AViews: IAtlasTrackerViews);
 var
   mLookups: IAtlasIssueLookups;
 begin
@@ -91,7 +93,7 @@ begin
   FStates := TAtlasIssueTextStates.Create(mLookups,
     procedure
     begin
-      ShowStates;
+      ShowStates(AViews);
     end);
 end;
 

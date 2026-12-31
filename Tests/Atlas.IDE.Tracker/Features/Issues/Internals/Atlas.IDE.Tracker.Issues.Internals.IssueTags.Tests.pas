@@ -134,10 +134,10 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Providers.YouTrack,
   Atlas.IDE.Tracker.Issues.Internals.Texts,
-  Atlas.IDE.Tracker.Issues.Internals.Views,
   Atlas.IDE.Tracker.Issues.Contract.Environment,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Contract.TagDialog;
+  Atlas.IDE.Tracker.Issues.Contract.TagDialog,
+  Atlas.IDE.Tracker.Issues.Environment.TestSupport;
 
 const
   /// <summary>Gezeigtes Issue.</summary>
@@ -307,7 +307,7 @@ begin
   mWindows := Default(TAtlasTrackerWindows);
   mWindows.Issue := TFakeIssueWindow.Create(FViewRef);
   mWindows.Tags := TFakeTagDialogs.Create(Self);
-  TAtlasTrackerViews.Use(mWindows);
+  TTrackerTestEnvironment.Use(mWindows);
   FContext := TAtlasIdeIssueContext.Create(nil,
     function(const AName: string): IAtlasTrackerProvider
     begin
@@ -316,7 +316,7 @@ begin
     function(const AProvider: IAtlasTrackerProvider; const ATarget: TAtlasTrackerTarget): IAtlasCiTransport
     begin
       Result := FTransport;
-    end, '');
+    end, '', TTrackerTestEnvironment.Current);
   FContext.Start;
   FTags := TAtlasIdeIssueTags.Create(FContext, Hooks);
   ShowIssue(cKey, TArray<TAtlasIssueTag>.Create(Star));
@@ -326,7 +326,7 @@ procedure TAtlasIdeIssueTagsTests.TearDown;
 begin
   FreeAndNil(FTags);
   FreeAndNil(FContext);
-  TAtlasTrackerViews.Use(Default(TAtlasTrackerWindows));
+  TTrackerTestEnvironment.Use(Default(TAtlasTrackerWindows));
   TAtlasSettings.Use(FSettings);
   FSettings := Default(TAtlasSettingsSource);
   TAtlasStrings.Language := FLanguage;

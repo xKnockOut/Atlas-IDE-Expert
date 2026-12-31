@@ -17,7 +17,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Internals.LinkedStart,
   Atlas.IDE.Tracker.Issues.Internals.IssuesContext,
-  Atlas.IDE.Tracker.Issues.Contract.Access;
+  Atlas.IDE.Tracker.Issues.Contract.Access,
+  Atlas.IDE.Tracker.Issues.Internals.Vcs;
 
 type
   /// <summary>Ergebnis von Run; hier benannt, damit „Beginnen“ nur diese Unit braucht.</summary>
@@ -25,6 +26,8 @@ type
 
   /// <summary>Was „Beginnen“ für den verknüpften Branch braucht; Linker nil = aus.</summary>
   TAtlasIdeLinkSetup = record
+    /// <summary>Versionsverwaltung, auch für den Hintergrund.</summary>
+    Vcs: TAtlasTrackerVcs;
     Linker: IAtlasTrackerBranchLinker;
     Provider: IAtlasTrackerProvider;
     Target: TAtlasTrackerTarget;
@@ -56,7 +59,6 @@ uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.VersionControl.Repository.Contract,
-  Atlas.IDE.Tracker.Issues.Internals.Vcs,
   Atlas.IDE.Tracker.Issues.Internals.IdeWorkflow,
   Atlas.IDE.Tracker.Issues.Internals.Texts,
   Atlas.IDE.Tracker.Issues.Internals.PathSuggestions;
@@ -74,6 +76,7 @@ class function TAtlasIdeLinkedStart.Setup(AContext: TAtlasIdeIssuesContext;
   const AProject: string): TAtlasIdeLinkSetup;
 begin
   Result := Default(TAtlasIdeLinkSetup);
+  Result.Vcs := TAtlasTrackerVcs.Create(AContext.Environment.Views);
   Result.Target := AContext.TargetOf(AProject);
   if not Result.Target.Configured or not TAtlasIdeTrackerSync.Options(Result.Target).GitHub.LinkBranch then
   begin
@@ -98,7 +101,7 @@ begin
     mTransport := ASetup.Transports(ASetup.Provider, ASetup.Target);
   end;
   mRequest := Default(TAtlasLinkedStartRequest);
-  mRequest.Vcs := TAtlasTrackerVcs.ForFolderAtLeast(AFolder, cVcsTimeoutMs);
+  mRequest.Vcs := ASetup.Vcs.ForFolderAtLeast(AFolder, cVcsTimeoutMs);
   mRequest.Linker := ASetup.Linker;
   mRequest.Call := TAtlasTrackerCall.Create(ASetup.Target, mTransport, cTrackerTimeoutMs);
   mRequest.Key := AKey;

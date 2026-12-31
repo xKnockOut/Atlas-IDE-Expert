@@ -67,7 +67,6 @@ uses
   Atlas.Plugin.Diagnostics.Shutdown,
   Atlas.IDE.Tracker.Issues.Internals.Preview,
   Atlas.IDE.Tracker.Issues.Internals.Texts,
-  Atlas.IDE.Tracker.Issues.Internals.Views,
   Atlas.IDE.Tracker.Issues.Contract.Preview,
   Atlas.IDE.Tracker.Issues.Contract.IssueView,
   Atlas.IDE.Tracker.Issues.Internals.Keys;
@@ -314,7 +313,7 @@ begin
   begin
     mProject := ProjectOfKey(mParent);
   end;
-  if not TAtlasTrackerViews.Links.Subtask(mParent, mProject, mTitle, mDescription) then
+  if not FContext.Environment.Views.Links.Subtask(mParent, mProject, mTitle, mDescription) then
   begin
     Exit;
   end;
@@ -348,7 +347,7 @@ begin
   begin
     Exit;
   end;
-  if not TAtlasTrackerViews.Links.LinkIssue(mKey, TAtlasTrackerKeys.Form(mTarget.Provider), mKind, mOther) then
+  if not FContext.Environment.Views.Links.LinkIssue(mKey, TAtlasTrackerKeys.Form(mTarget.Provider), mKind, mOther) then
   begin
     Exit;
   end;

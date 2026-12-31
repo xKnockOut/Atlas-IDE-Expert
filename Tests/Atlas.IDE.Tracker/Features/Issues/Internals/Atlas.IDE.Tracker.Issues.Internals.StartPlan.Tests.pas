@@ -58,7 +58,8 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.StartPlan,
   Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
-  Atlas.IDE.Tracker.Issues.Contract.Settings;
+  Atlas.IDE.Tracker.Issues.Contract.Settings,
+  Atlas.IDE.Tracker.Issues.Environment.TestSupport;
 
 /// <summary>Gültiger Plan für einen neuen Branch, Stand gelesen, ohne Änderungen.</summary>
 function BranchState: TAtlasIssueStartState;
@@ -231,8 +232,8 @@ var
   mSprint: TAtlasTrackerSprintRef;
 begin
   // Ohne angemeldeten Dateizugriff gibt es keinen gelesenen Stand: nichts aufnehmen.
-  Assert.IsFalse(TAtlasIssueStartFlow.CachedSprint('C:\Atlas\issues', 'sprint', Default(TAtlasTrackerTarget),
-    'ATL-7', 46000, mSprint));
+  Assert.IsFalse(TAtlasIssueStartFlow.CachedSprint(TAtlasSprintCachePlace.Create(TTrackerTestEnvironment.Files,
+    'C:\Atlas\issues', 'sprint'), Default(TAtlasTrackerTarget), 'ATL-7', 46000, mSprint));
   Assert.IsFalse(mSprint.IsSet);
 end;
 

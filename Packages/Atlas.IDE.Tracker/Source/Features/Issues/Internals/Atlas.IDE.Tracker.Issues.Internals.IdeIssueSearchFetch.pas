@@ -32,7 +32,8 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.SearchRun,
   Atlas.Plugin.Diagnostics.Contract,
   Atlas.Plugin.Diagnostics.WorkerSlot,
-  Atlas.IDE.Tracker.Issues.Contract.Access;
+  Atlas.IDE.Tracker.Issues.Contract.Access,
+  Atlas.IDE.Tracker.Issues.Contract.Environment;
 
 type
   /// <summary>Wofür gesucht wird: Grenzen, Bereich der Sicherung, Name im Protokoll.</summary>
@@ -69,6 +70,8 @@ type
     end;
   private
     FUse: TAtlasIssueSearchUse;
+    /// <summary>Fenster, Dateizugriff und Shell.</summary>
+    FEnvironment: IAtlasTrackerEnvironment;
     FTransport: TAtlasTrackerTransportHook;
     FAnswered: TAtlasIssueSearchAnswered;
     /// <summary>Siehe OnDue.</summary>
@@ -106,9 +109,10 @@ type
     class function NowMs: UInt64; static;
   public
     /// <summary>ATransport: Transport mit dem Token aus dem Anmeldespeicher, ohne Dialog; AAnswered bekommt die
-    /// Antworten im Hauptthread; AUse: Grenzen, Sicherung und Name des Benutzers.</summary>
+    /// Antworten im Hauptthread; AUse: Grenzen, Sicherung und Name des Benutzers. AEnvironment: Fenster, Dateizugriff
+    /// und Shell.</summary>
     constructor Create(const ATransport: TAtlasTrackerTransportHook; const AAnswered: TAtlasIssueSearchAnswered;
-      const AUse: TAtlasIssueSearchUse);
+      const AUse: TAtlasIssueSearchUse; const AEnvironment: IAtlasTrackerEnvironment);
     destructor Destroy; override;
     /// <summary>Oberfläche geöffnet: Tracker AProvider (nil = keiner) bei ATarget; vergisst die letzte Antwort.
     /// </summary>
@@ -138,8 +142,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.Shutdown,
-  Atlas.IDE.Tracker.Issues.Internals.RequestCancel,
-  Atlas.IDE.Tracker.Issues.Internals.Views;
+  Atlas.IDE.Tracker.Issues.Internals.RequestCancel;
 
 const
   cLogPalette = 'Palettensuche'; // german-ok: Diagnoseprotokoll
@@ -164,9 +167,11 @@ end;
 { TAtlasIdeIssueSearchFetch }
 
 constructor TAtlasIdeIssueSearchFetch.Create(const ATransport: TAtlasTrackerTransportHook;
-  const AAnswered: TAtlasIssueSearchAnswered; const AUse: TAtlasIssueSearchUse);
+  const AAnswered: TAtlasIssueSearchAnswered; const AUse: TAtlasIssueSearchUse;
+  const AEnvironment: IAtlasTrackerEnvironment);
 begin
   inherited Create;
+  FEnvironment := AEnvironment;
   FUse := AUse;
   FTransport := ATransport;
   FAnswered := AAnswered;
@@ -225,7 +230,7 @@ begin
   end;
   // Eigene Variable: Der Takt hält nur das Objekt; Close und Stop geben ihn frei.
   mOwner := Self;
-  FTicker := TAtlasTrackerViews.Host.StartTicker(cPollMs,
+  FTicker := FEnvironment.Views.Host.StartTicker(cPollMs,
     procedure
     begin
       mOwner.Tick;

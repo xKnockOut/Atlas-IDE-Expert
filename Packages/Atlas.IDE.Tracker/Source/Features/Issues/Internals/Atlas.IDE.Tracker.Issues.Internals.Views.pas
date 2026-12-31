@@ -1,13 +1,15 @@
 ﻿/// <summary>Fenster des Trackers für die Steuerung; ohne sie gelten meist stille Fassungen.</summary>
 /// <remarks>
 /// Fenster des Trackers für die Steuerung (#3093): Die Shell legt sie in Hosting an und setzt sie beim Anmelden
-/// über IAtlasTrackerEnvironment.UseWindows, beim Abmelden leert sie sie wieder. Ohne Fenster (Tests) liefern Board,
+/// über IAtlasTrackerSetup.UseWindows, beim Abmelden leert sie sie wieder. Die Steuerung bekommt IAtlasTrackerViews
+/// über ihren Konstruktor und fragt erst beim Gebrauch nach dem Fenster. Ohne Fenster (Tests) liefern Board,
 /// BoardView, Flow, FlowView und IssueView nil, die übrigen Fenster und Dialoge eine stille Fassung.</remarks>
 unit Atlas.IDE.Tracker.Issues.Internals.Views;
 
 interface
 
 uses
+  System.SyncObjs,
   Atlas.IDE.Tracker.Issues.Contract.Board,
   Atlas.IDE.Tracker.Issues.Contract.BulkDialog,
   Atlas.IDE.Tracker.Issues.Contract.Flow,
@@ -28,62 +30,65 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Environment;
 
 type
-
-  TAtlasTrackerViews = class
-  private class var
+  /// <summary>Fenster, Dialoge und Dienste des Moduls; ein Objekt von der Anmeldung bis nach dem Abmelden.</summary>
+  TAtlasTrackerViews = class(TInterfacedObject, IAtlasTrackerViews)
+  strict private
+    /// <summary>Schützt FWindows: Die Versionsverwaltung wird auch im Hintergrund gefragt.</summary>
+    FLock: TCriticalSection;
+    /// <summary>Gesetzte Fenster und Dienste.</summary>
     FWindows: TAtlasTrackerWindows;
   public
+    /// <summary>Ohne Fenster; Use setzt sie.</summary>
+    constructor Create;
+    destructor Destroy; override;
     /// <summary>Fenster setzen (Shell beim Anmelden) bzw. mit Default(TAtlasTrackerWindows) leeren.</summary>
-    class procedure Use(const AWindows: TAtlasTrackerWindows); static;
-    /// <summary>Fenster „Atlas-Board“; nil ohne.</summary>
-    class function Board: IAtlasBoardWindow; static;
-    /// <summary>Inhalt des Fensters „Atlas-Board“, falls es existiert; nil ohne Fenster.</summary>
-    class function BoardView: IAtlasBoardView; static;
-    /// <summary>Fenster „Atlas-Ablauf“; nil ohne.</summary>
-    class function Flow: IAtlasFlowWindow; static;
-    /// <summary>Inhalt des Fensters „Atlas-Ablauf“, falls es existiert; nil ohne Fenster.</summary>
-    class function FlowView: IAtlasFlowView; static;
-    /// <summary>Rückfragen und Zwischenablage; ohne Fenster die stille Fassung (nie nil).</summary>
-    class function Prompts: IAtlasTrackerPrompts; static;
-    /// <summary>Alle unter AIID in der Registry von Base bereitgestellten Objekte; leer ohne Registry.</summary>
-    class function Registered(const AIID: TGUID): TArray<IInterface>; static;
-    /// <summary>Treffer oder Rechte der bekannten Fehler (#2460) sind neu: allen Ansichten (Debugger) melden.</summary>
-    class procedure KnownErrorsChanged; static;
-    /// <summary>Takt, Zustand der IDE und Kontextmenüs; ohne IDE die stille Fassung (nie nil).</summary>
-    class function Host: IAtlasTrackerHost; static;
-    /// <summary>Dialoge der Zeiterfassung; ohne Fenster die stille Fassung (nie nil).</summary>
-    class function Time: IAtlasTimeDialogs; static;
-    /// <summary>Dialoge von Beginnen und Beenden; ohne Fenster die stille Fassung (nie nil).</summary>
-    class function Workflow: IAtlasWorkflowDialogs; static;
-    /// <summary>Dialoge zu Verknüpfungen, Unteraufgaben und Sprint; ohne Fenster die stille Fassung (nie nil).
-    /// </summary>
-    class function Links: IAtlasLinkDialogs; static;
-    /// <summary>Dialog „Tag setzen“; ohne Fenster die stille Fassung (nie nil).</summary>
-    class function Tags: IAtlasTagDialogs; static;
-    /// <summary>Dialog „An Issue anhängen …“; ohne Fenster die stille Fassung (nie nil).</summary>
-    class function Attach: IAtlasAttachDialogs; static;
-    /// <summary>Dialog „Prüfen“; ohne Fenster die stille Fassung (nie nil, Open liefert nil).</summary>
-    class function Review: IAtlasReviewDialogs; static;
-    /// <summary>Dialog der Prüfung beim Beenden; ohne Fenster die stille Fassung (nie nil, Open liefert nil).
-    /// </summary>
-    class function Finish: IAtlasFinishDialogs; static;
-    /// <summary>Dialog „Befehl auf mehrere Issues“; ohne Fenster die stille Fassung (nie nil, alles bleibt
-    /// ausgewählt).</summary>
-    class function Bulk: IAtlasBulkDialogs; static;
-    /// <summary>Dialog „Issue anlegen“; ohne Fenster die stille Fassung (nie nil).</summary>
-    class function NewIssue: IAtlasNewIssueDialogs; static;
-    /// <summary>Editor für „Issue anlegen“; ohne IDE die stille Fassung (nie nil).</summary>
-    class function NewIssueEditor: IAtlasNewIssueEditor; static;
-    /// <summary>Fenster „Atlas-Issue“; ohne IDE die stille Fassung (nie nil).</summary>
-    class function Issue: IAtlasIssueWindow; static;
-    /// <summary>Inhalt des Fensters „Atlas-Issue“, falls es existiert; nil ohne Fenster.</summary>
-    class function IssueView: IAtlasIssueView; static;
-    /// <summary>Dienste von Base; ohne Anmeldung leer.</summary>
-    class function Services: TAtlasTrackerServices; static;
-    /// <summary>Einblendung der Issue-Meldungen; ohne IDE die stille Fassung (nie nil).</summary>
-    class function Notice: IAtlasNoticeView; static;
-    /// <summary>Dialog „Offene Issues verschieben“; ohne Fenster die stille Fassung (nie nil).</summary>
-    class function Versions: IAtlasTrackerVersionDialogs; static;
+    procedure Use(const AWindows: TAtlasTrackerWindows);
+    /// <inheritdoc/>
+    function Board: IAtlasBoardWindow;
+    /// <inheritdoc/>
+    function BoardView: IAtlasBoardView;
+    /// <inheritdoc/>
+    function Flow: IAtlasFlowWindow;
+    /// <inheritdoc/>
+    function FlowView: IAtlasFlowView;
+    /// <inheritdoc/>
+    function Prompts: IAtlasTrackerPrompts;
+    /// <inheritdoc/>
+    function Registered(const AIID: TGUID): TArray<IInterface>;
+    /// <inheritdoc/>
+    procedure KnownErrorsChanged;
+    /// <inheritdoc/>
+    function Host: IAtlasTrackerHost;
+    /// <inheritdoc/>
+    function Time: IAtlasTimeDialogs;
+    /// <inheritdoc/>
+    function Workflow: IAtlasWorkflowDialogs;
+    /// <inheritdoc/>
+    function Links: IAtlasLinkDialogs;
+    /// <inheritdoc/>
+    function Tags: IAtlasTagDialogs;
+    /// <inheritdoc/>
+    function Attach: IAtlasAttachDialogs;
+    /// <inheritdoc/>
+    function Review: IAtlasReviewDialogs;
+    /// <inheritdoc/>
+    function Finish: IAtlasFinishDialogs;
+    /// <inheritdoc/>
+    function Bulk: IAtlasBulkDialogs;
+    /// <inheritdoc/>
+    function NewIssue: IAtlasNewIssueDialogs;
+    /// <inheritdoc/>
+    function NewIssueEditor: IAtlasNewIssueEditor;
+    /// <inheritdoc/>
+    function Issue: IAtlasIssueWindow;
+    /// <inheritdoc/>
+    function IssueView: IAtlasIssueView;
+    /// <inheritdoc/>
+    function Services: TAtlasTrackerServices;
+    /// <inheritdoc/>
+    function Notice: IAtlasNoticeView;
+    /// <inheritdoc/>
+    function Versions: IAtlasTrackerVersionDialogs;
   end;
 
 implementation
@@ -516,17 +521,34 @@ end;
 
 { TAtlasTrackerViews }
 
-class procedure TAtlasTrackerViews.Use(const AWindows: TAtlasTrackerWindows);
+constructor TAtlasTrackerViews.Create;
 begin
-  FWindows := AWindows;
+  inherited Create;
+  FLock := TCriticalSection.Create;
 end;
 
-class function TAtlasTrackerViews.Board: IAtlasBoardWindow;
+destructor TAtlasTrackerViews.Destroy;
+begin
+  FLock.Free;
+  inherited;
+end;
+
+procedure TAtlasTrackerViews.Use(const AWindows: TAtlasTrackerWindows);
+begin
+  FLock.Enter;
+  try
+    FWindows := AWindows;
+  finally
+    FLock.Leave;
+  end;
+end;
+
+function TAtlasTrackerViews.Board: IAtlasBoardWindow;
 begin
   Result := FWindows.Board;
 end;
 
-class function TAtlasTrackerViews.BoardView: IAtlasBoardView;
+function TAtlasTrackerViews.BoardView: IAtlasBoardView;
 begin
   Result := nil;
   if FWindows.Board <> nil then
@@ -535,12 +557,12 @@ begin
   end;
 end;
 
-class function TAtlasTrackerViews.Flow: IAtlasFlowWindow;
+function TAtlasTrackerViews.Flow: IAtlasFlowWindow;
 begin
   Result := FWindows.Flow;
 end;
 
-class function TAtlasTrackerViews.FlowView: IAtlasFlowView;
+function TAtlasTrackerViews.FlowView: IAtlasFlowView;
 begin
   Result := nil;
   if FWindows.Flow <> nil then
@@ -549,7 +571,7 @@ begin
   end;
 end;
 
-class function TAtlasTrackerViews.Prompts: IAtlasTrackerPrompts;
+function TAtlasTrackerViews.Prompts: IAtlasTrackerPrompts;
 begin
   Result := FWindows.Prompts;
   if Result = nil then
@@ -558,7 +580,7 @@ begin
   end;
 end;
 
-class function TAtlasTrackerViews.Host: IAtlasTrackerHost;
+function TAtlasTrackerViews.Host: IAtlasTrackerHost;
 begin
   Result := FWindows.Host;
   if Result = nil then
@@ -567,7 +589,7 @@ begin
   end;
 end;
 
-class function TAtlasTrackerViews.Time: IAtlasTimeDialogs;
+function TAtlasTrackerViews.Time: IAtlasTimeDialogs;
 begin
   Result := FWindows.Time;
   if Result = nil then
@@ -576,7 +598,7 @@ begin
   end;
 end;
 
-class function TAtlasTrackerViews.Workflow: IAtlasWorkflowDialogs;
+function TAtlasTrackerViews.Workflow: IAtlasWorkflowDialogs;
 begin
   Result := FWindows.Workflow;
   if Result = nil then
@@ -585,7 +607,7 @@ begin
   end;
 end;
 
-class function TAtlasTrackerViews.Links: IAtlasLinkDialogs;
+function TAtlasTrackerViews.Links: IAtlasLinkDialogs;
 begin
   Result := FWindows.Links;
   if Result = nil then
@@ -594,7 +616,7 @@ begin
   end;
 end;
 
-class function TAtlasTrackerViews.Tags: IAtlasTagDialogs;
+function TAtlasTrackerViews.Tags: IAtlasTagDialogs;
 begin
   Result := FWindows.Tags;
   if Result = nil then
@@ -603,7 +625,7 @@ begin
   end;
 end;
 
-class function TAtlasTrackerViews.Attach: IAtlasAttachDialogs;
+function TAtlasTrackerViews.Attach: IAtlasAttachDialogs;
 begin
   Result := FWindows.Attach;
   if Result = nil then
@@ -612,7 +634,7 @@ begin
   end;
 end;
 
-class function TAtlasTrackerViews.Review: IAtlasReviewDialogs;
+function TAtlasTrackerViews.Review: IAtlasReviewDialogs;
 begin
   Result := FWindows.Review;
   if Result = nil then
@@ -621,7 +643,7 @@ begin
   end;
 end;
 
-class function TAtlasTrackerViews.Finish: IAtlasFinishDialogs;
+function TAtlasTrackerViews.Finish: IAtlasFinishDialogs;
 begin
   Result := FWindows.Finish;
   if Result = nil then
@@ -630,7 +652,7 @@ begin
   end;
 end;
 
-class function TAtlasTrackerViews.Bulk: IAtlasBulkDialogs;
+function TAtlasTrackerViews.Bulk: IAtlasBulkDialogs;
 begin
   Result := FWindows.Bulk;
   if Result = nil then
@@ -639,7 +661,7 @@ begin
   end;
 end;
 
-class function TAtlasTrackerViews.NewIssue: IAtlasNewIssueDialogs;
+function TAtlasTrackerViews.NewIssue: IAtlasNewIssueDialogs;
 begin
   Result := FWindows.NewIssue;
   if Result = nil then
@@ -648,7 +670,7 @@ begin
   end;
 end;
 
-class function TAtlasTrackerViews.NewIssueEditor: IAtlasNewIssueEditor;
+function TAtlasTrackerViews.NewIssueEditor: IAtlasNewIssueEditor;
 begin
   Result := FWindows.NewIssueEditor;
   if Result = nil then
@@ -657,7 +679,7 @@ begin
   end;
 end;
 
-class function TAtlasTrackerViews.Issue: IAtlasIssueWindow;
+function TAtlasTrackerViews.Issue: IAtlasIssueWindow;
 begin
   Result := FWindows.Issue;
   if Result = nil then
@@ -666,20 +688,22 @@ begin
   end;
 end;
 
-class function TAtlasTrackerViews.IssueView: IAtlasIssueView;
+function TAtlasTrackerViews.IssueView: IAtlasIssueView;
 begin
   Result := Issue.Existing;
 end;
 
-class function TAtlasTrackerViews.Registered(const AIID: TGUID): TArray<IInterface>;
+function TAtlasTrackerViews.Registered(const AIID: TGUID): TArray<IInterface>;
 var
   mRegistry: IAtlasModuleRegistry;
+  mServices: TAtlasTrackerServices;
 begin
   Result := nil;
   mRegistry := nil;
-  if Assigned(FWindows.Services.Registry) then
+  mServices := Services;
+  if Assigned(mServices.Registry) then
   begin
-    mRegistry := FWindows.Services.Registry();
+    mRegistry := mServices.Registry();
   end;
   if mRegistry <> nil then
   begin
@@ -687,7 +711,7 @@ begin
   end;
 end;
 
-class procedure TAtlasTrackerViews.KnownErrorsChanged;
+procedure TAtlasTrackerViews.KnownErrorsChanged;
 var
   mItem: IInterface;
   mView: IAtlasKnownErrorsView;
@@ -701,12 +725,17 @@ begin
   end;
 end;
 
-class function TAtlasTrackerViews.Services: TAtlasTrackerServices;
+function TAtlasTrackerViews.Services: TAtlasTrackerServices;
 begin
-  Result := FWindows.Services;
+  FLock.Enter;
+  try
+    Result := FWindows.Services;
+  finally
+    FLock.Leave;
+  end;
 end;
 
-class function TAtlasTrackerViews.Notice: IAtlasNoticeView;
+function TAtlasTrackerViews.Notice: IAtlasNoticeView;
 begin
   Result := FWindows.Notice;
   if Result = nil then
@@ -715,7 +744,7 @@ begin
   end;
 end;
 
-class function TAtlasTrackerViews.Versions: IAtlasTrackerVersionDialogs;
+function TAtlasTrackerViews.Versions: IAtlasTrackerVersionDialogs;
 begin
   Result := FWindows.Versions;
   if Result = nil then

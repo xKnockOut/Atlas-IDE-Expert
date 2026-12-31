@@ -48,11 +48,11 @@ uses
   System.SysUtils,
   System.IOUtils,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Internals.Files,
   Atlas.IDE.Tracker.Issues.Internals.Files.TestSupport,
   Atlas.VersionControl.GitDir.CurrentIssue,
   Atlas.IDE.Tracker.Issues.Internals.CurrentIssuePlan,
-  Atlas.Tests.TempFolder;
+  Atlas.Tests.TempFolder,
+  Atlas.IDE.Tracker.Issues.Environment.TestSupport;
 
 const
   cNow = 46000.5;
@@ -90,14 +90,14 @@ end;
 
 procedure TAtlasCurrentIssuePlanTests.Setup;
 begin
-  TAtlasTrackerFiles.Install(TAtlasTrackerTestFiles.Create, nil);
+  TTrackerTestEnvironment.Install(TAtlasTrackerTestFiles.Create, nil);
   FDir := TPath.Combine(TPath.GetTempPath, 'atlas-current-' + IntToStr(Random(1000000)));
   ForceDirectories(FDir);
 end;
 
 procedure TAtlasCurrentIssuePlanTests.TearDown;
 begin
-  TAtlasTrackerFiles.Uninstall;
+  TTrackerTestEnvironment.Uninstall;
   TTestTempFolder.Remove(FDir);
 end;
 
@@ -218,9 +218,10 @@ begin
   ForceDirectories(TPath.Combine(FDir, '.git'));
   mSub := TPath.Combine(TPath.Combine(FDir, 'Src'), 'Tief');
   ForceDirectories(mSub);
-  Assert.AreEqual(TPath.Combine(FDir, '.git'), TAtlasCurrentIssuePlan.GitDirOf(FDir));
-  Assert.AreEqual(TPath.Combine(FDir, '.git'), TAtlasCurrentIssuePlan.GitDirOf(mSub), 'aus einem Unterordner');
-  Assert.AreEqual('', TAtlasCurrentIssuePlan.GitDirOf(''));
+  Assert.AreEqual(TPath.Combine(FDir, '.git'), TAtlasCurrentIssuePlan.GitDirOf(TTrackerTestEnvironment.Files, FDir));
+  Assert.AreEqual(TPath.Combine(FDir, '.git'), TAtlasCurrentIssuePlan.GitDirOf(TTrackerTestEnvironment.Files, mSub),
+    'aus einem Unterordner');
+  Assert.AreEqual('', TAtlasCurrentIssuePlan.GitDirOf(TTrackerTestEnvironment.Files, ''));
 end;
 
 procedure TAtlasCurrentIssuePlanTests.GitDirOfWorktree;
@@ -234,7 +235,8 @@ begin
   ForceDirectories(mGitDir);
   // Relativ zum Worktree: WorktreeGitDir rechnet in Windows-Pfaden, so geht der Test auch unter FPC/Linux.
   TFile.WriteAllText(TPath.Combine(mTree, '.git'), 'gitdir: ../main/.git/worktrees/wt' + #10);
-  Assert.AreEqual(mGitDir.Replace('\', '/'), TAtlasCurrentIssuePlan.GitDirOf(mTree).Replace('\', '/'),
+  Assert.AreEqual(mGitDir.Replace('\', '/'),
+    TAtlasCurrentIssuePlan.GitDirOf(TTrackerTestEnvironment.Files, mTree).Replace('\', '/'),
     'eigener Ordner des Worktrees');
 end;
 
@@ -245,17 +247,18 @@ var
 begin
   mIssue := TAtlasCurrentIssuePlan.Build(Source);
   Assert.AreEqual<TAtlasCurrentIssueSync>(TAtlasCurrentIssueSync.Written,
-    TAtlasCurrentIssuePlan.Sync(FDir, True, True, mIssue));
-  Assert.IsTrue(TAtlasTrackerFiles.Files.ReadText(TAtlasCurrentIssue.FileOf(FDir), mText));
+    TAtlasCurrentIssuePlan.Sync(TTrackerTestEnvironment.Files, FDir, True, True, mIssue));
+  Assert.IsTrue(TTrackerTestEnvironment.Files.ReadText(TAtlasCurrentIssue.FileOf(FDir), mText));
   Assert.IsTrue(TAtlasCurrentIssue.FromJson(mText, mRead));
   Assert.AreEqual('ATL-12', mRead.Key);
   Assert.AreEqual<TAtlasCurrentIssueSync>(TAtlasCurrentIssueSync.Unchanged,
-    TAtlasCurrentIssuePlan.Sync(FDir, True, True, mIssue), 'gleicher Inhalt: nichts schreiben');
+    TAtlasCurrentIssuePlan.Sync(TTrackerTestEnvironment.Files, FDir, True, True, mIssue),
+      'gleicher Inhalt: nichts schreiben');
   mIssue.Checklist[1].Done := True;
   Assert.AreEqual<TAtlasCurrentIssueSync>(TAtlasCurrentIssueSync.Written,
-    TAtlasCurrentIssuePlan.Sync(FDir, True, True, mIssue), 'im Tracker abgehakt');
+    TAtlasCurrentIssuePlan.Sync(TTrackerTestEnvironment.Files, FDir, True, True, mIssue), 'im Tracker abgehakt');
   Assert.AreEqual<TAtlasCurrentIssueSync>(TAtlasCurrentIssueSync.Unchanged,
-    TAtlasCurrentIssuePlan.Sync('', True, True, mIssue), 'ohne Git-Ordner nichts');
+    TAtlasCurrentIssuePlan.Sync(TTrackerTestEnvironment.Files, '', True, True, mIssue), 'ohne Git-Ordner nichts');
 end;
 
 procedure TAtlasCurrentIssuePlanTests.SyncRemovesWithoutIssueOrSharing;
@@ -263,15 +266,15 @@ var
   mIssue: TAtlasCurrentIssue;
 begin
   mIssue := TAtlasCurrentIssuePlan.Build(Source);
-  TAtlasCurrentIssuePlan.Sync(FDir, True, True, mIssue);
+  TAtlasCurrentIssuePlan.Sync(TTrackerTestEnvironment.Files, FDir, True, True, mIssue);
   Assert.AreEqual<TAtlasCurrentIssueSync>(TAtlasCurrentIssueSync.Removed,
-    TAtlasCurrentIssuePlan.Sync(FDir, False, True, mIssue), 'Einstellung aus');
+    TAtlasCurrentIssuePlan.Sync(TTrackerTestEnvironment.Files, FDir, False, True, mIssue), 'Einstellung aus');
   Assert.IsFalse(FileExists(TAtlasCurrentIssue.FileOf(FDir)));
   Assert.AreEqual<TAtlasCurrentIssueSync>(TAtlasCurrentIssueSync.Unchanged,
-    TAtlasCurrentIssuePlan.Sync(FDir, False, True, mIssue), 'schon weg');
-  TAtlasCurrentIssuePlan.Sync(FDir, True, True, mIssue);
+    TAtlasCurrentIssuePlan.Sync(TTrackerTestEnvironment.Files, FDir, False, True, mIssue), 'schon weg');
+  TAtlasCurrentIssuePlan.Sync(TTrackerTestEnvironment.Files, FDir, True, True, mIssue);
   Assert.AreEqual<TAtlasCurrentIssueSync>(TAtlasCurrentIssueSync.Removed,
-    TAtlasCurrentIssuePlan.Sync(FDir, True, False, mIssue), 'beendet');
+    TAtlasCurrentIssuePlan.Sync(TTrackerTestEnvironment.Files, FDir, True, False, mIssue), 'beendet');
   Assert.IsFalse(FileExists(TAtlasCurrentIssue.FileOf(FDir)));
 end;
 

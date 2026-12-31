@@ -73,11 +73,11 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Files,
-  Atlas.IDE.Tracker.Issues.Internals.Files,
   Atlas.IDE.Tracker.Issues.Internals.Preview,
   Atlas.IDE.Tracker.Issues.Internals.Keys,
   Atlas.IDE.Tracker.Issues.Contract.Attach,
-  Atlas.IDE.Tracker.Issues.Contract.Preview;
+  Atlas.IDE.Tracker.Issues.Contract.Preview,
+  Atlas.IDE.Tracker.Issues.Environment.TestSupport;
 
 type
   /// <summary>Shell, die nur mitschreibt.</summary>
@@ -375,17 +375,18 @@ var
 begin
   mShell := TAtlasPreviewShell.Create;
   mRef := mShell;
-  TAtlasTrackerFiles.Install(nil, mRef);
+  TTrackerTestEnvironment.Install(nil, mRef);
   try
-    Assert.IsTrue(TAtlasIssuePreview.Browse('https://github.com/a/b/issues/1'));
-    Assert.IsFalse(TAtlasIssuePreview.Browse('file:///C:/Windows/notepad.exe'));
-    Assert.IsFalse(TAtlasIssuePreview.Browse('https://user:pass@h.de/'));
-    Assert.IsFalse(TAtlasIssuePreview.BrowseIssue(nil, Entry('#1').Target, '#1'), 'ohne Anbieter');
+    Assert.IsTrue(TAtlasIssuePreview.Browse(TTrackerTestEnvironment.Shell, 'https://github.com/a/b/issues/1'));
+    Assert.IsFalse(TAtlasIssuePreview.Browse(TTrackerTestEnvironment.Shell, 'file:///C:/Windows/notepad.exe'));
+    Assert.IsFalse(TAtlasIssuePreview.Browse(TTrackerTestEnvironment.Shell, 'https://user:pass@h.de/'));
+    Assert.IsFalse(TAtlasIssuePreview.BrowseIssue(TTrackerTestEnvironment.Shell, nil, Entry('#1').Target, '#1'),
+      'ohne Anbieter');
     Assert.AreEqual('open:https://github.com/a/b/issues/1;', mShell.Calls);
   finally
-    TAtlasTrackerFiles.Uninstall;
+    TTrackerTestEnvironment.Uninstall;
   end;
-  Assert.IsFalse(TAtlasIssuePreview.Browse('https://github.com/a/b/issues/1'), 'ohne Shell');
+  Assert.IsFalse(TAtlasIssuePreview.Browse(TTrackerTestEnvironment.Shell, 'https://github.com/a/b/issues/1'), 'ohne Shell');
 end;
 
 procedure TAtlasIssuePreviewTests.OpenDownloadedRevealsRisky;
@@ -398,13 +399,13 @@ begin
   Assert.IsFalse(TAtlasIssuePreview.IsRisky('bild.png'));
   mShell := TAtlasPreviewShell.Create;
   mRef := mShell;
-  TAtlasTrackerFiles.Install(nil, mRef);
+  TTrackerTestEnvironment.Install(nil, mRef);
   try
-    TAtlasIssuePreview.OpenDownloaded('a.cmd');
-    TAtlasIssuePreview.OpenDownloaded('b.pdf');
+    TAtlasIssuePreview.OpenDownloaded(TTrackerTestEnvironment.Shell, 'a.cmd');
+    TAtlasIssuePreview.OpenDownloaded(TTrackerTestEnvironment.Shell, 'b.pdf');
     Assert.AreEqual('reveal:a.cmd;file:b.pdf;', mShell.Calls);
   finally
-    TAtlasTrackerFiles.Uninstall;
+    TTrackerTestEnvironment.Uninstall;
   end;
 end;
 

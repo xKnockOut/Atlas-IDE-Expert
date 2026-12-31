@@ -92,9 +92,9 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.Capture,
   Atlas.IDE.Tracker.Issues.Hosting.AttachDialog,
   Atlas.IDE.Tracker.Issues.Hosting.AttachSources,
-  Atlas.IDE.Tracker.Issues.Internals.Files,
   Atlas.IDE.Tracker.Issues.Providers.LocalFiles,
-  Atlas.IDE.Tracker.Issues.Contract.Attach;
+  Atlas.IDE.Tracker.Issues.Contract.Attach,
+  Atlas.IDE.Tracker.Issues.Environment.TestSupport;
 
 function Input: TAtlasAttachDialogInput;
 begin
@@ -115,7 +115,8 @@ begin
   Result.Sources.ReadLog :=
     function(const AFileName: string; ALines: Integer; out AText: string): Boolean
     begin
-      Result := TAtlasAttachLog.ReadTail(AFileName, ALines, TAtlasAttachLog.cMaxBytes, AText);
+      Result := TAtlasAttachLog.ReadTail(TTrackerTestEnvironment.Files, AFileName, ALines, TAtlasAttachLog.cMaxBytes,
+        AText);
     end;
 end;
 
@@ -183,7 +184,7 @@ begin
   inherited Create;
   FLocks.Files := AFiles;
   FLocks.Comment := AComment;
-  FTemp := TAtlasAttachTemp.Create(ADir);
+  FTemp := TAtlasAttachTemp.Create(ADir, TTrackerTestEnvironment.Files);
   mInput := Input;
   mInput.Sources.DebugNote := '# Debug-Notiz' + #13#10;
   mInput.Sources.DebugNoteName := 'debug-notiz.md';
@@ -251,7 +252,7 @@ end;
 
 procedure TAtlasAttachDialogTests.Setup;
 begin
-  TAtlasTrackerFiles.Install(TAtlasTrackerLocalFiles.Create, nil);
+  TTrackerTestEnvironment.Install(TAtlasTrackerLocalFiles.Create, nil);
   FLanguage := TAtlasStrings.Language;
   TAtlasStrings.Language := TAtlasLanguage.German;
   FDir := TPath.Combine(TPath.GetTempPath, 'AtlasAttachDialogTests-' + TGUID.NewGuid.ToString);
@@ -259,7 +260,7 @@ end;
 
 procedure TAtlasAttachDialogTests.TearDown;
 begin
-  TAtlasTrackerFiles.Uninstall;
+  TTrackerTestEnvironment.Uninstall;
   TAtlasStrings.Language := FLanguage;
   if TDirectory.Exists(FDir) then
   begin
@@ -273,7 +274,7 @@ var
   mTemp: IAtlasAttachTemp;
   mDialog: TAtlasAttachDialog;
 begin
-  mTemp := TAtlasAttachTemp.Create(FDir);
+  mTemp := TAtlasAttachTemp.Create(FDir, TTrackerTestEnvironment.Files);
   try
     mDialog := TAtlasAttachDialog.CreateFor(nil, Input, mTemp);
     try
@@ -316,7 +317,7 @@ begin
   mInput.Sources.DebugNoteName := 'debug-notiz-2026-10-28-1405.md';
   mInput.Sources.ExceptionsText := 'EConvertError: x' + #13#10;
   mInput.Sources.ExceptionCount := 3;
-  mTemp := TAtlasAttachTemp.Create(FDir);
+  mTemp := TAtlasAttachTemp.Create(FDir, TTrackerTestEnvironment.Files);
   try
     mDialog := TAtlasAttachDialog.CreateFor(nil, mInput, mTemp);
     try
@@ -360,7 +361,7 @@ var
 begin
   mForm := Bitmap(1000, 500);
   mShot := Bitmap(640, 100);
-  mTemp := TAtlasAttachTemp.Create(FDir);
+  mTemp := TAtlasAttachTemp.Create(FDir, TTrackerTestEnvironment.Files);
   try
     mInput := Input;
     mInput.Sources.FormImage := mForm;
@@ -420,7 +421,7 @@ begin
   end;
   mInput := Input;
   mInput.Sources.LogFiles := TArray<string>.Create(mLog);
-  mTemp := TAtlasAttachTemp.Create(TPath.Combine(FDir, 'runs'));
+  mTemp := TAtlasAttachTemp.Create(TPath.Combine(FDir, 'runs'), TTrackerTestEnvironment.Files);
   try
     mDialog := TAtlasAttachDialog.CreateFor(nil, mInput, mTemp);
     try
@@ -455,7 +456,7 @@ var
 begin
   mInput := Input;
   mInput.Sources.LogFiles := TArray<string>.Create(TPath.Combine(FDir, 'fehlt.log'));
-  mTemp := TAtlasAttachTemp.Create(FDir);
+  mTemp := TAtlasAttachTemp.Create(FDir, TTrackerTestEnvironment.Files);
   try
     mDialog := TAtlasAttachDialog.CreateFor(nil, mInput, mTemp);
     try
@@ -479,7 +480,7 @@ var
 begin
   mInput := Input;
   mInput.Issues := TArray<string>.Create('ATL-1 Erstes Issue', 'ATL-2 Zweites Issue');
-  mTemp := TAtlasAttachTemp.Create(FDir);
+  mTemp := TAtlasAttachTemp.Create(FDir, TTrackerTestEnvironment.Files);
   try
     mDialog := TAtlasAttachDialog.CreateFor(nil, mInput, mTemp);
     try
@@ -515,7 +516,7 @@ var
   mLog: string;
 begin
   mLog := TPath.Combine(FDir, 'app.log');
-  mTemp := TAtlasAttachTemp.Create(FDir);
+  mTemp := TAtlasAttachTemp.Create(FDir, TTrackerTestEnvironment.Files);
   try
     mDialog := TAtlasAttachDialog.CreateFor(nil, Input, mTemp);
     try

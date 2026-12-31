@@ -110,8 +110,8 @@ implementation
 
 uses
   Atlas.IDE.Tracker.Issues.Contract.Avatars,
-  Atlas.IDE.Tracker.Issues.Internals.Files,
-  Atlas.IDE.Tracker.Issues.Providers.AvatarStore;
+  Atlas.IDE.Tracker.Issues.Providers.AvatarStore,
+  Atlas.IDE.Tracker.Issues.Environment.TestSupport;
 
 const
   cYouTrack = 'https://firma.youtrack.cloud';
@@ -351,7 +351,7 @@ var
   mStore: IAtlasAvatars;
   mData: TBytes;
 begin
-  mStore := TAtlasAvatarStore.Create(FLoader.Hooks(FixedNow), '', TAtlasTrackerFiles.Files);
+  mStore := TAtlasAvatarStore.Create(FLoader.Hooks(FixedNow), '', TTrackerTestEnvironment.Files);
   FLoader := nil;
   FLoaderRef := nil;
   Assert.IsFalse(mStore.TryGet(cOcto, mData), 'erst im Hintergrund');

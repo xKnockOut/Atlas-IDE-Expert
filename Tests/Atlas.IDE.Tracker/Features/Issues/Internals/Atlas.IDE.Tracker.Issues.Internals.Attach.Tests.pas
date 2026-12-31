@@ -82,11 +82,11 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.Attach,
   Atlas.IDE.Tracker.Issues.Providers.GitHub,
   Atlas.IDE.Tracker.Issues.Providers.YouTrack,
-  Atlas.IDE.Tracker.Issues.Internals.Files,
   Atlas.IDE.Tracker.Issues.Providers.LocalFiles,
   Atlas.Tests.TempFolder,
   Atlas.IDE.Tracker.Issues.TestSupport,
-  Atlas.IDE.Tracker.Issues.Contract.Attach;
+  Atlas.IDE.Tracker.Issues.Contract.Attach,
+  Atlas.IDE.Tracker.Issues.Environment.TestSupport;
 
 type
   /// <summary>Transport mit festen Antworten auf POST; merkt sich Adressen, Inhaltstypen und Rümpfe.</summary>
@@ -179,14 +179,14 @@ end;
 
 procedure TAtlasAttachTests.Setup;
 begin
-  TAtlasTrackerFiles.Install(TAtlasTrackerLocalFiles.Create, nil);
+  TTrackerTestEnvironment.Install(TAtlasTrackerLocalFiles.Create, nil);
   FDir := TPath.Combine(TPath.GetTempPath, 'AtlasAttachTests-' + IntToStr(Random(MaxInt)));
   ForceDirectories(FDir);
 end;
 
 procedure TAtlasAttachTests.TearDown;
 begin
-  TAtlasTrackerFiles.Uninstall;
+  TTrackerTestEnvironment.Uninstall;
   TTestTempFolder.Remove(FDir);
 end;
 
@@ -195,7 +195,8 @@ var
   mFiles: TAtlasAttachFiles;
   mBody: string;
 begin
-  mFiles := [LogFile('app.log', 'a'#13#10'b'), TAtlasAttachFile.CreateText(TAtlasAttachKind.DebugNote, 'notiz.md', '# N')];
+  mFiles := [LogFile('app.log', 'a'#13#10'b'),
+    TAtlasAttachFile.CreateText(TAtlasAttachKind.DebugNote, 'notiz.md', '# N')];
   mBody := TEncoding.UTF8.GetString(TAtlasAttachMultipart.Build('XYZ', mFiles));
   Assert.AreEqual(
     '--XYZ'#13#10 +
@@ -237,7 +238,8 @@ begin
   Assert.AreEqual('app.log', TAtlasAttachFile.SafeName('C:\Logs\app.log'));
   Assert.AreEqual('mein-log_1_.txt', TAtlasAttachFile.SafeName('mein log(1).txt'));
   Assert.AreEqual('a_b.png', TAtlasAttachFile.SafeName('a"b.png'));
-  mFiles := TAtlasAttachFile.UniqueNames([Png('bild.png'), Png('Bild.png'), LogFile('bild.png', 'x'), LogFile('x.log', '')]);
+  mFiles := TAtlasAttachFile.UniqueNames([Png('bild.png'), Png('Bild.png'), LogFile('bild.png', 'x'),
+    LogFile('x.log', '')]);
   Assert.AreEqual('bild.png', mFiles[0].Name);
   Assert.AreEqual('Bild-2.png', mFiles[1].Name);
   Assert.AreEqual('bild-3.png', mFiles[2].Name);
@@ -264,15 +266,16 @@ begin
   mFileName := TPath.Combine(FDir, 'app.log');
   TFile.WriteAllText(mFileName, NumberedLines(1, 100), TEncoding.ASCII);
   // Alles lesen: letzte 10 Zeilen.
-  Assert.IsTrue(TAtlasAttachLog.ReadTail(mFileName, 10, 0, mText));
+  Assert.IsTrue(TAtlasAttachLog.ReadTail(TTrackerTestEnvironment.Files, mFileName, 10, 0, mText));
   Assert.AreEqual(NumberedLines(91, 100).TrimRight, mText);
   // Nur 30 Bytes von hinten: die angeschnittene Zeile entfällt.
   mBytes := TFile.ReadAllBytes(mFileName);
-  Assert.IsTrue(TAtlasAttachLog.ReadTail(mFileName, 0, 30, mText));
+  Assert.IsTrue(TAtlasAttachLog.ReadTail(TTrackerTestEnvironment.Files, mFileName, 0, 30, mText));
   Assert.AreEqual('Zeile 99'#13#10'Zeile 100', mText);
   Assert.IsTrue(Length(mBytes) > 30);
   // Fehlt die Datei: False und kein Text, keine Ausnahme.
-  Assert.IsFalse(TAtlasAttachLog.ReadTail(TPath.Combine(FDir, 'fehlt.log'), 10, 0, mText));
+  Assert.IsFalse(TAtlasAttachLog.ReadTail(TTrackerTestEnvironment.Files, TPath.Combine(FDir, 'fehlt.log'), 10, 0,
+    mText));
   Assert.AreEqual('', mText);
 end;
 
@@ -291,12 +294,16 @@ var
 begin
   mProject := TPath.Combine(TPath.Combine(FDir, 'Kasse'), 'Kasse.dproj');
   Assert.AreEqual(TPath.Combine(FDir, 'Kasse') + PathDelim + 'logs' + PathDelim + 'Kasse.log',
-    TAtlasAttachLog.Expand('$(ProjectDir)' + PathDelim + 'logs' + PathDelim + '$(ProjectName).log', mProject));
-  Assert.AreEqual(TPath.Combine(FDir, 'Kasse'), TAtlasAttachLog.Expand('$(projectdir)', mProject));
+    TAtlasAttachLog.Expand(TTrackerTestEnvironment.Files,
+      '$(ProjectDir)' + PathDelim + 'logs' + PathDelim + '$(ProjectName).log', mProject));
+  Assert.AreEqual(TPath.Combine(FDir, 'Kasse'),
+    TAtlasAttachLog.Expand(TTrackerTestEnvironment.Files, '$(projectdir)', mProject));
   // Umgebungsvariablen; unbekannte und unvollständige bleiben stehen.
-  Assert.AreEqual(GetEnvironmentVariable('PATH'), TAtlasAttachLog.Expand('$(PATH)', mProject));
-  Assert.AreEqual('$(GibtEsNichtAtlas1276)\a', TAtlasAttachLog.Expand('$(GibtEsNichtAtlas1276)\a', mProject));
-  Assert.AreEqual('$(ProjectDir', TAtlasAttachLog.Expand('$(ProjectDir', mProject));
+  Assert.AreEqual(GetEnvironmentVariable('PATH'),
+    TAtlasAttachLog.Expand(TTrackerTestEnvironment.Files, '$(PATH)', mProject));
+  Assert.AreEqual('$(GibtEsNichtAtlas1276)\a',
+    TAtlasAttachLog.Expand(TTrackerTestEnvironment.Files, '$(GibtEsNichtAtlas1276)\a', mProject));
+  Assert.AreEqual('$(ProjectDir', TAtlasAttachLog.Expand(TTrackerTestEnvironment.Files, '$(ProjectDir', mProject));
 end;
 
 procedure TAtlasAttachTests.CandidatesResolveMasksAndRelativePaths;
@@ -315,12 +322,13 @@ begin
   TFile.WriteAllText(mFixed, 'fest');
   TFile.SetLastWriteTime(mOld, Now - 1);
   TFile.SetLastWriteTime(mNew, Now);
-  mList := TAtlasAttachLog.Candidates('$(ProjectDir)' + PathDelim + 'logs' + PathDelim + 'app-*.log; fest.txt' +
+  mList := TAtlasAttachLog.Candidates(TTrackerTestEnvironment.Files,
+    '$(ProjectDir)' + PathDelim + 'logs' + PathDelim + 'app-*.log; fest.txt' +
     #13#10'fehlt.log;;' + mFixed, mProject);
   Assert.AreEqual(2, Integer(Length(mList)));
   Assert.AreEqual(mNew, mList[0], 'Maske: neueste Datei');
   Assert.AreEqual(mFixed, mList[1], 'relativ zum Projekt, doppelt nur einmal, fehlende entfallen');
-  Assert.AreEqual(0, Integer(Length(TAtlasAttachLog.Candidates('', mProject))));
+  Assert.AreEqual(0, Integer(Length(TAtlasAttachLog.Candidates(TTrackerTestEnvironment.Files, '', mProject))));
 end;
 
 procedure TAtlasAttachTests.CommentReferencesAttachments;
@@ -501,7 +509,7 @@ var
   mTemp: TAtlasAttachTemp;
   mPath, mFolder: string;
 begin
-  mTemp := TAtlasAttachTemp.Create(FDir);
+  mTemp := TAtlasAttachTemp.Create(FDir, TTrackerTestEnvironment.Files);
   try
     mPath := mTemp.Write(LogFile('Pfad\app.log', 'x'));
     mFolder := mTemp.Folder;
@@ -517,7 +525,7 @@ begin
     mTemp.Free;
   end;
   Assert.IsFalse(TDirectory.Exists(mFolder));
-  Assert.IsTrue(TAtlasAttachTemp.DefaultRoot.EndsWith(TPath.Combine('Atlas', 'attach')));
+  Assert.IsTrue(TAtlasAttachTemp.DefaultRoot(TTrackerTestEnvironment.Files).EndsWith(TPath.Combine('Atlas', 'attach')));
 end;
 
 procedure TAtlasAttachTests.PruneStaleRemovesOldRuns;
@@ -527,12 +535,12 @@ begin
   mRun := TPath.Combine(FDir, 'alt');
   ForceDirectories(mRun);
   TFile.WriteAllText(TPath.Combine(mRun, 'a.png'), 'x');
-  TAtlasAttachTemp.PruneStale(FDir, Now, TAtlasAttachTemp.cStaleHours);
+  TAtlasAttachTemp.PruneStale(TTrackerTestEnvironment.Files, FDir, Now, TAtlasAttachTemp.cStaleHours);
   Assert.IsTrue(TDirectory.Exists(mRun), 'frisch: bleibt');
-  TAtlasAttachTemp.PruneStale(FDir, Now + 2, TAtlasAttachTemp.cStaleHours);
+  TAtlasAttachTemp.PruneStale(TTrackerTestEnvironment.Files, FDir, Now + 2, TAtlasAttachTemp.cStaleHours);
   Assert.IsFalse(TDirectory.Exists(mRun), 'älter als StaleHours: weg');
   // Fehlender Ordner: nichts zu tun.
-  TAtlasAttachTemp.PruneStale(TPath.Combine(FDir, 'fehlt'), Now, 1);
+  TAtlasAttachTemp.PruneStale(TTrackerTestEnvironment.Files, TPath.Combine(FDir, 'fehlt'), Now, 1);
 end;
 
 initialization

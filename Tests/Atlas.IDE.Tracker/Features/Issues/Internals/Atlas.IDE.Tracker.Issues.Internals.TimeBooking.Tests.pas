@@ -104,15 +104,14 @@ uses
   Atlas.Plugin.Settings.TestSupport,
   Atlas.Plugin.Settings.Values,
   Atlas.IDE.Tracker.Issues.Contract.Time,
-  Atlas.IDE.Tracker.Issues.Internals.Files,
   Atlas.IDE.Tracker.Issues.TestSupport,
   Atlas.IDE.Tracker.Issues.Providers.LocalFiles,
   Atlas.IDE.Tracker.Issues.Internals.TimeWeek,
-  Atlas.IDE.Tracker.Issues.Internals.Views,
   Atlas.IDE.Tracker.Issues.Internals.YouTrackWorkItems,
   Atlas.Tests.FixedSettings,
   Atlas.Tests.Wait,
-  Atlas.IDE.Tracker.Issues.Contract.Environment;
+  Atlas.IDE.Tracker.Issues.Contract.Environment,
+  Atlas.IDE.Tracker.Issues.Environment.TestSupport;
 
 const
   /// <summary>Server der Tests.</summary>
@@ -193,12 +192,14 @@ end;
 { TAtlasTimeBookingWeekTests }
 
 procedure TAtlasTimeBookingWeekTests.SetUp;
+var
+  mHooks: TAtlasTimeBookingHooks;
 begin
   FLanguage := TAtlasStrings.Language;
   TAtlasStrings.Language := TAtlasLanguage.German;
   FSettings := TAtlasSettings.Source;
   UseSettings(True);
-  TAtlasTrackerFiles.Install(TAtlasTrackerLocalFiles.Create, nil);
+  TTrackerTestEnvironment.Install(TAtlasTrackerLocalFiles.Create, nil);
   FFolder := TPath.Combine(TPath.GetTempPath, 'atlas-timebooking-' + TGUID.NewGuid.ToString);
   ForceDirectories(FFolder);
   FClock := TAtlasTimeClock.Create(
@@ -206,7 +207,7 @@ begin
     begin
       Result := Now;
     end, 10);
-  FStore := TAtlasTimeStore.Create(TPath.Combine(FFolder, 'time.json'), FClock, nil);
+  FStore := TAtlasTimeStore.Create(TPath.Combine(FFolder, 'time.json'), FClock, nil, TTrackerTestEnvironment.Files);
   FPages := TTrackerPages.Create;
   FTransport := FPages;
   FHasToken := True;
@@ -218,12 +219,14 @@ begin
       begin
         Result := FTransport;
       end;
-    end, nil);
-  FBooking := TAtlasIdeTimeBooking.Create(FSync,
+    end, nil, TTrackerTestEnvironment.Current);
+  mHooks := Default(TAtlasTimeBookingHooks);
+  mHooks.Provider :=
     function(const AName: string): IAtlasTrackerProvider
     begin
       Result := ProviderNamed(AName);
-    end, nil, nil, FStore, nil);
+    end;
+  FBooking := TAtlasIdeTimeBooking.Create(FSync, mHooks, FStore, TTrackerTestEnvironment.Current);
   FBookingRef := FBooking;
   FSpy := TWeekSpy.Create;
   FView := FSpy;
@@ -241,8 +244,8 @@ begin
   FView := nil;
   FPages := nil;
   FTransport := nil;
-  TAtlasTrackerViews.Use(Default(TAtlasTrackerWindows));
-  TAtlasTrackerFiles.Uninstall;
+  TTrackerTestEnvironment.Use(Default(TAtlasTrackerWindows));
+  TTrackerTestEnvironment.Uninstall;
   TDirectory.Delete(FFolder, True);
   FFolder := '';
   TAtlasSettings.Use(FSettings);
@@ -341,7 +344,7 @@ begin
   mDialogs := TTimeDialogsSpy.Create;
   mWindows := Default(TAtlasTrackerWindows);
   mWindows.Time := mDialogs;
-  TAtlasTrackerViews.Use(mWindows);
+  TTrackerTestEnvironment.Use(mWindows);
   FBooking.ShowOpen(TargetAt(TAtlasTrackerTarget.cYouTrack));
   Assert.IsTrue(mDialogs.WithWeek, 'YouTrack');
   FBooking.ShowOpen(TargetAt(TAtlasTrackerTarget.cGitHub));

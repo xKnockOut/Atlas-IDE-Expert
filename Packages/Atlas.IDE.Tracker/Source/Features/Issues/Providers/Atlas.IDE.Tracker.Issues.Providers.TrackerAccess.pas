@@ -2,7 +2,7 @@
 /// <remarks>
 /// Zugang des Moduls Tracker zum Issue-Tracker (#765, #1260): TAtlasTrackerAccess erfüllt IAtlasTrackerAccess aus
 /// Atlas.IDE.Tracker.Issues.Contract mit Anbietern, Token und Transport für „Meine Issues“ und den Abschnitt
-/// Issue-Tracker; der Dialog kommt über TAtlasTrackerViews.Prompts. Token im Anmeldespeicher (Ziel
+/// Issue-Tracker; der Dialog kommt über TAtlasAccessParts.Prompts. Token im Anmeldespeicher (Ziel
 /// "Atlas:tracker:&lt;Server&gt;", Benutzer = Anbieter), verdeckter Dialog, „Authorization: Bearer“ nur über https an
 /// die API des Trackers. Meldungen anonym, ohne Server und Token. Anlegen nur in Atlas.IDE.Tracker.Shell.Composition.
 /// </remarks>
@@ -51,7 +51,6 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Tracker.Issues.Internals.Views,
   Atlas.IDE.Tracker.Issues.Internals.Texts,
   Atlas.IDE.Tracker.Issues.Internals.TokenWipe;
 
@@ -126,7 +125,7 @@ begin
     Exit;
   end;
   mToken := '';
-  if (FParts.Credentials = nil) or not TAtlasTrackerViews.Prompts.AskToken(
+  if (FParts.Credentials = nil) or not FParts.Prompts().AskToken(
     TAtlasMyIssuesMessages.Fmt(TAtlasMyIssuesMessageId.TrackerLoginTitle, [AProvider.Caption, ATarget.Server]),
     TAtlasMyIssuesMessages.Text(TAtlasMyIssuesMessageId.TrackerLoginToken), mToken) then
   begin

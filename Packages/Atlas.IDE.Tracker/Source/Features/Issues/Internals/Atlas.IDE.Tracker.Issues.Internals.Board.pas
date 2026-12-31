@@ -21,7 +21,8 @@ interface
 uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Contract.Board;
+  Atlas.IDE.Tracker.Issues.Contract.Board,
+  Atlas.IDE.Tracker.Issues.Contract.Files;
 
 type
   TAtlasTrackerBoard = class
@@ -65,22 +66,24 @@ type
     class function CacheFile(const AFolder: string; const ATarget: TAtlasTrackerTarget;
       const AName: string): string; overload; static;
     /// <summary>ASnapshot als letzten Stand von ATarget merken; Fehler beim Schreiben werden übergangen.</summary>
-    class procedure Save(const AFolder: string; const ATarget: TAtlasTrackerTarget;
+    class procedure Save(const AFiles: IAtlasTrackerFiles; const AFolder: string; const ATarget: TAtlasTrackerTarget;
       const ASnapshot: TAtlasBoardSnapshot); overload; static;
     /// <summary>ASnapshot als letzten Stand von ATarget unter dem Namen AName merken.</summary>
-    class procedure Save(const AFolder: string; const ATarget: TAtlasTrackerTarget; const AName: string;
+    class procedure Save(const AFiles: IAtlasTrackerFiles; const AFolder: string; const ATarget: TAtlasTrackerTarget;
+      const AName: string;
       const ASnapshot: TAtlasBoardSnapshot); overload; static;
     /// <summary>Letzter Stand von ATarget; False ohne (lesbare) Datei.</summary>
-    class function Load(const AFolder: string; const ATarget: TAtlasTrackerTarget;
+    class function Load(const AFiles: IAtlasTrackerFiles; const AFolder: string; const ATarget: TAtlasTrackerTarget;
       out ASnapshot: TAtlasBoardSnapshot): Boolean; overload; static;
     /// <summary>Letzter Stand von ATarget unter dem Namen AName; False ohne (lesbare) Datei.</summary>
-    class function Load(const AFolder: string; const ATarget: TAtlasTrackerTarget; const AName: string;
+    class function Load(const AFiles: IAtlasTrackerFiles; const AFolder: string; const ATarget: TAtlasTrackerTarget;
+      const AName: string;
       out ASnapshot: TAtlasBoardSnapshot): Boolean; overload; static;
     /// <summary>Text in AFile schreiben bzw. lesen, Fehler übergangen ('' bzw. False); für die Sprint-Kachel.
     /// </summary>
-    class procedure WriteText(const AFile, AText: string); static;
+    class procedure WriteText(const AFiles: IAtlasTrackerFiles; const AFile, AText: string); static;
     /// <summary>Text aus AFile lesen; False bei fehlender, gesperrter oder kaputter Datei.</summary>
-    class function ReadText(const AFile: string; out AText: string): Boolean; static;
+    class function ReadText(const AFiles: IAtlasTrackerFiles; const AFile: string; out AText: string): Boolean; static;
     /// <summary>Zeit als ISO 8601 (UTC) bzw. zurück; '' bzw. 0 ohne.</summary>
     class function TimeText(AValue: TDateTime): string; static;
     /// <summary>Zeit aus ISO 8601 (UTC); 0 bei leerem oder ungültigem Text.</summary>
@@ -545,7 +548,8 @@ begin
       if mItem is TJSONObject then
       begin
         mObject := TJSONObject(mItem);
-        Result := Result + [TAtlasBoardColumn.Create(TJsonRead.Text(mObject, 'name'), TJsonRead.Strings(mObject, 'values'),
+        Result := Result + [TAtlasBoardColumn.Create(TJsonRead.Text(mObject, 'name'),
+          TJsonRead.Strings(mObject, 'values'),
           TJsonRead.Text(mObject, 'optionId'), TJsonRead.Flag(mObject, 'resolved'))];
       end;
     end;
@@ -676,47 +680,52 @@ end;
 
 { Zwischenspeicher }
 
-class procedure TAtlasTrackerBoard.Save(const AFolder: string; const ATarget: TAtlasTrackerTarget;
+class procedure TAtlasTrackerBoard.Save(const AFiles: IAtlasTrackerFiles; const AFolder: string;
+  const ATarget: TAtlasTrackerTarget;
   const ASnapshot: TAtlasBoardSnapshot);
 begin
-  Save(AFolder, ATarget, 'board', ASnapshot);
+  Save(AFiles, AFolder, ATarget, 'board', ASnapshot);
 end;
 
-class procedure TAtlasTrackerBoard.Save(const AFolder: string; const ATarget: TAtlasTrackerTarget;
+class procedure TAtlasTrackerBoard.Save(const AFiles: IAtlasTrackerFiles; const AFolder: string;
+  const ATarget: TAtlasTrackerTarget;
   const AName: string; const ASnapshot: TAtlasBoardSnapshot);
 begin
-  WriteText(CacheFile(AFolder, ATarget, AName), ToJson(ASnapshot));
+  WriteText(AFiles, CacheFile(AFolder, ATarget, AName), ToJson(ASnapshot));
 end;
 
-class function TAtlasTrackerBoard.Load(const AFolder: string; const ATarget: TAtlasTrackerTarget;
+class function TAtlasTrackerBoard.Load(const AFiles: IAtlasTrackerFiles; const AFolder: string;
+  const ATarget: TAtlasTrackerTarget;
   out ASnapshot: TAtlasBoardSnapshot): Boolean;
 begin
-  Result := Load(AFolder, ATarget, 'board', ASnapshot);
+  Result := Load(AFiles, AFolder, ATarget, 'board', ASnapshot);
 end;
 
-class function TAtlasTrackerBoard.Load(const AFolder: string; const ATarget: TAtlasTrackerTarget;
+class function TAtlasTrackerBoard.Load(const AFiles: IAtlasTrackerFiles; const AFolder: string;
+  const ATarget: TAtlasTrackerTarget;
   const AName: string; out ASnapshot: TAtlasBoardSnapshot): Boolean;
 var
   mText: string;
 begin
   ASnapshot := TAtlasBoardSnapshot.Empty;
-  Result := ReadText(CacheFile(AFolder, ATarget, AName), mText) and FromJson(mText, ASnapshot);
+  Result := ReadText(AFiles, CacheFile(AFolder, ATarget, AName), mText) and FromJson(mText, ASnapshot);
 end;
 
-class procedure TAtlasTrackerBoard.WriteText(const AFile, AText: string);
+class procedure TAtlasTrackerBoard.WriteText(const AFiles: IAtlasTrackerFiles; const AFile, AText: string);
 begin
   if AFile = '' then
   begin
     Exit;
   end;
   // Kein Platz, keine Rechte: Ohne Netz fehlt dann eben der letzte Stand.
-  TAtlasTrackerFiles.Files.WriteText(AFile, AText);
+  AFiles.WriteText(AFile, AText);
 end;
 
-class function TAtlasTrackerBoard.ReadText(const AFile: string; out AText: string): Boolean;
+class function TAtlasTrackerBoard.ReadText(const AFiles: IAtlasTrackerFiles; const AFile: string;
+  out AText: string): Boolean;
 begin
   // Fehlende, gesperrte oder kaputte Datei: als fehlend werten.
-  Result := (AFile <> '') and TAtlasTrackerFiles.Files.ReadText(AFile, AText);
+  Result := (AFile <> '') and AFiles.ReadText(AFile, AText);
   if not Result then
   begin
     AText := '';

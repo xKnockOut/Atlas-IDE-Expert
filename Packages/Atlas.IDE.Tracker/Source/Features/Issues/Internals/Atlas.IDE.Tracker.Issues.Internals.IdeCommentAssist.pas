@@ -39,7 +39,8 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.CommentEditor,
   Atlas.Plugin.Diagnostics.WorkerSlot,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
-  Atlas.IDE.Tracker.Issues.Contract.Visibility;
+  Atlas.IDE.Tracker.Issues.Contract.Visibility,
+  Atlas.IDE.Tracker.Issues.Contract.Environment;
 
 type
   TAtlasIdeCommentAssist = class;
@@ -72,6 +73,8 @@ type
     end;
   private
     FHooks: TAtlasCommentAssistHooks;
+    /// <summary>Fenster, Dateizugriff und Shell.</summary>
+    FEnvironment: IAtlasTrackerEnvironment;
     FStarted: Boolean;
     FFolder: string;
     FDrafts: TAtlasCommentDrafts;
@@ -104,8 +107,10 @@ type
     /// <summary>Millisekunden seit dem Systemstart.</summary>
     class function NowMs: UInt64; static;
   public
-    /// <summary>ACacheFolder: Ordner der Entwurfsdatei ('' = nur im Speicher).</summary>
-    constructor Create(const AHooks: TAtlasCommentAssistHooks; const ACacheFolder: string);
+    /// <summary>ACacheFolder: Ordner der Entwurfsdatei ('' = nur im Speicher). AEnvironment: Fenster, Dateizugriff und
+    /// Shell.</summary>
+    constructor Create(const AHooks: TAtlasCommentAssistHooks; const ACacheFolder: string;
+      const AEnvironment: IAtlasTrackerEnvironment);
     destructor Destroy; override;
     /// <summary>Abbrechen, kurz auf die Threads warten, Hooks lösen; danach liefert Assist nil.</summary>
     procedure Stop;
@@ -193,14 +198,15 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Tracker.Issues.Contract.Services,
   Atlas.IDE.Tracker.Issues.Internals.Settings,
-  Atlas.IDE.Tracker.Issues.Internals.Vcs,
-  Atlas.IDE.Tracker.Issues.Internals.Views;
+  Atlas.IDE.Tracker.Issues.Internals.Vcs;
 
 { TAtlasIdeCommentService }
 
-constructor TAtlasIdeCommentService.Create(const AHooks: TAtlasCommentAssistHooks; const ACacheFolder: string);
+constructor TAtlasIdeCommentService.Create(const AHooks: TAtlasCommentAssistHooks; const ACacheFolder: string;
+  const AEnvironment: IAtlasTrackerEnvironment);
 begin
   inherited Create;
+  FEnvironment := AEnvironment;
   FHooks := AHooks;
   FFolder := ACacheFolder;
   FStarted := True;
@@ -552,7 +558,7 @@ var
 begin
   // Version des aktiven Projekts in der aktiven Konfiguration und Plattform; '' ohne Versionsinformationen.
   Result := '';
-  mServices := TAtlasTrackerViews.Services;
+  mServices := FService.FEnvironment.Views.Services;
   if Assigned(mServices.ProjectVersion) then
   begin
     Result := mServices.ProjectVersion();
@@ -733,7 +739,9 @@ var
   mGeneration: Integer;
   mKeep: IInterface;
   mOwner: TAtlasIdeCommentAssist;
+  mAccess: TAtlasTrackerVcs;
 begin
+  mAccess := TAtlasTrackerVcs.Create(FService.FEnvironment.Views);
   Inc(FValueGeneration);
   mGeneration := FValueGeneration;
   if not Alive then
@@ -745,13 +753,13 @@ begin
   mFolder := FService.ProjectFolder;
   mKeep := Self;
   mOwner := Self;
-  if (mFolder = '') or not TAtlasTrackerVcs.Run(
+  if (mFolder = '') or not mAccess.Run(
     procedure
     var
       mVcs: IAtlasVersionControl;
       mHead: TAtlasVcsHead;
     begin
-      mVcs := TAtlasTrackerVcs.ForFolder(mFolder, TAtlasIdeCommentService.cVcsTimeoutMs);
+      mVcs := mAccess.ForFolder(mFolder, TAtlasIdeCommentService.cVcsTimeoutMs);
       if (mVcs <> nil) and (mVcs.Head(mHead) = TAtlasVcsOutcome.Ok) then
       begin
         mValues := TAtlasCommentValues.Create(mValues.Issue, mHead.Branch, mHead.ShortRevision(mVcs.Kind),

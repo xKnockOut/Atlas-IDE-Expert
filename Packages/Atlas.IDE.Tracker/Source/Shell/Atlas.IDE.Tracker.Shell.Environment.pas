@@ -1,20 +1,27 @@
 ﻿/// <summary>Umgebung des Moduls von der Anmeldung bis zum Ende des Abmeldens: Platte, Shell und Fenster.</summary>
 /// <remarks>
-/// Umgebung des Moduls (IAtlasTrackerEnvironment), Rolle Shell: Die Komposition setzt hier Dateizugriff und Shell des
-/// Systems, Atlas.IDE.Tracker.Shell.Windows die Fenster. Die Dienste des Trackers lesen sie von überall.</remarks>
+/// Umgebung des Moduls (IAtlasTrackerSetup), Rolle Shell: Die Komposition setzt hier Dateizugriff und Shell des
+/// Systems, Atlas.IDE.Tracker.Shell.Windows die Fenster. Die übrigen Units der Shell
+/// reichen Current an die Konstruktoren der Dienste.</remarks>
 unit Atlas.IDE.Tracker.Shell.Environment;
 
 interface
 
 uses
-  Atlas.IDE.Tracker.Issues.Contract.Environment;
+  System.SysUtils,
+  Atlas.IDE.Tracker.Issues.Contract.Environment,
+  Atlas.IDE.Tracker.Issues.Contract.Prompts;
 
 type
   TAtlasTrackerShellEnvironment = class
   strict private
     /// <summary>Umgebung zwischen Install und Uninstall; sonst nil.</summary>
-    class var FEnvironment: IAtlasTrackerEnvironment;
+    class var FEnvironment: IAtlasTrackerSetup;
   public
+    /// <summary>Umgebung für die Teile; nil vor Install und nach Uninstall.</summary>
+    class function Current: IAtlasTrackerEnvironment; static;
+    /// <summary>Rückfragen von Current, bei jedem Aufruf neu gefragt; nur nach Install.</summary>
+    class function Prompts: TFunc<IAtlasTrackerPrompts>; static;
     /// <summary>Dateizugriff und Shell des Systems setzen; vor allen Teilen.</summary>
     class procedure Install; static;
     /// <summary>Zuletzt beim Abmelden: Danach erreicht nichts mehr Platte oder Shell im Namen des Moduls.</summary>
@@ -31,6 +38,23 @@ uses
   Atlas.IDE.Tracker.Issues.Providers.Shell;
 
 { TAtlasTrackerShellEnvironment }
+
+class function TAtlasTrackerShellEnvironment.Current: IAtlasTrackerEnvironment;
+begin
+  Result := FEnvironment;
+end;
+
+class function TAtlasTrackerShellEnvironment.Prompts: TFunc<IAtlasTrackerPrompts>;
+var
+  mViews: IAtlasTrackerViews;
+begin
+  mViews := FEnvironment.Views;
+  Result :=
+    function: IAtlasTrackerPrompts
+    begin
+      Result := mViews.Prompts;
+    end;
+end;
 
 class procedure TAtlasTrackerShellEnvironment.Install;
 begin

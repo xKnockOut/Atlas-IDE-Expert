@@ -25,7 +25,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Counts,
   Atlas.IDE.Tracker.Issues.Contract.UnitCounts,
   Atlas.IDE.Tracker.Issues.Internals.UnitCounts,
-  Atlas.IDE.Tracker.Issues.Contract.MentionHooks;
+  Atlas.IDE.Tracker.Issues.Contract.MentionHooks,
+  Atlas.IDE.Tracker.Issues.Contract.Environment;
 
 type
 
@@ -47,6 +48,8 @@ type
   private
     /// <summary>Was Editor und „Meine Issues“ liefern.</summary>
     FHooks: TAtlasUnitCountHooks;
+    /// <summary>Fenster, Dateizugriff und Shell.</summary>
+    FEnvironment: IAtlasTrackerEnvironment;
     /// <summary>Zwischen Start und Stop.</summary>
     FStarted: Boolean;
     /// <summary>Hält den Takt; nil ohne.</summary>
@@ -90,8 +93,8 @@ type
     class function Count(const AProvider: IAtlasTrackerProvider; const ATransport: TAtlasTrackerTransportHook;
       const ATarget: TAtlasTrackerTarget; const AUnit: string): TAnswer; static;
   public
-    /// <summary>Dienst mit AHooks; Start beginnt den Takt.</summary>
-    constructor Create(const AHooks: TAtlasUnitCountHooks);
+    /// <summary>Dienst mit AHooks; Start beginnt den Takt. AEnvironment: Fenster, Dateizugriff und Shell.</summary>
+    constructor Create(const AHooks: TAtlasUnitCountHooks; const AEnvironment: IAtlasTrackerEnvironment);
     /// <summary>Gibt die Ablage frei.</summary>
     destructor Destroy; override;
     /// <summary>Beginnt den Takt.</summary>
@@ -118,7 +121,6 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.Internals.Settings,
-  Atlas.IDE.Tracker.Issues.Internals.Views,
   Atlas.IDE.Tracker.Issues.Internals.MentionBook,
   Atlas.IDE.Tracker.Issues.Internals.MentionHeads;
 
@@ -128,9 +130,11 @@ const
 
 { TAtlasIdeUnitCounts }
 
-constructor TAtlasIdeUnitCounts.Create(const AHooks: TAtlasUnitCountHooks);
+constructor TAtlasIdeUnitCounts.Create(const AHooks: TAtlasUnitCountHooks;
+  const AEnvironment: IAtlasTrackerEnvironment);
 begin
   inherited Create;
+  FEnvironment := AEnvironment;
   FHooks := AHooks;
   FCounts := TAtlasUnitCounts.Create;
   FTarget := TAtlasTrackerTarget.Create('', '', '', '');
@@ -149,7 +153,7 @@ begin
   FStarted := True;
   // Kein Halten von Self: Stop gibt den Takt frei, bevor der Dienst geht.
   mOwner := Self;
-  FTicker := TAtlasTrackerViews.Host.StartTicker(cTickMs,
+  FTicker := FEnvironment.Views.Host.StartTicker(cTickMs,
     procedure
     begin
       mOwner.Beat;
@@ -205,7 +209,7 @@ begin
     Publish(FSeenFile);
     Exit;
   end;
-  if not TAtlasTrackerViews.Host.AppActive then
+  if not FEnvironment.Views.Host.AppActive then
   begin
     FCounts.Rest;
     Exit;

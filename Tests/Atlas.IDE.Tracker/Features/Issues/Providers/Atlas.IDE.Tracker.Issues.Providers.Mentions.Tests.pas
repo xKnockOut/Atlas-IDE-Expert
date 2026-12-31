@@ -152,9 +152,9 @@ uses
   Atlas.Tests.FixedSettings,
   Atlas.Plugin.Settings.TestSupport,
   Atlas.Plugin.Settings.Values,
-  Atlas.IDE.Tracker.Issues.Internals.Files,
   Atlas.IDE.Tracker.Issues.Providers.GitHub,
-  Atlas.IDE.Tracker.Issues.Providers.LocalFiles;
+  Atlas.IDE.Tracker.Issues.Providers.LocalFiles,
+  Atlas.IDE.Tracker.Issues.Environment.TestSupport;
 
 const
   /// <summary>Erste Seite der offenen Issues von beispiel/Shop.</summary>
@@ -199,7 +199,7 @@ end;
 procedure TAtlasIdeIssueMentionsTests.Setup;
 begin
   FSource := TAtlasSettings.Source;
-  TAtlasTrackerFiles.Install(TAtlasTrackerLocalFiles.Create, nil);
+  TTrackerTestEnvironment.Install(TAtlasTrackerLocalFiles.Create, nil);
   FFolder := TPath.Combine(TPath.GetTempPath, 'AtlasIdeMentions-' + TGUID.NewGuid.ToString);
   ForceDirectories(FFolder);
   FPages := TTrackerPages.Create;
@@ -216,7 +216,7 @@ begin
   FQuery := '';
   FSeen := '';
   Switch(True, 'symbol');
-  FMentions := TAtlasIdeIssueMentions.Create(Hooks, FFolder);
+  FMentions := TAtlasIdeIssueMentions.Create(Hooks, FFolder, TTrackerTestEnvironment.Current);
   FHold := FMentions;
   FMentions.Start;
 end;
@@ -237,7 +237,7 @@ begin
   FSeen := '';
   TAtlasSettings.Use(FSource);
   FSource := Default(TAtlasSettingsSource);
-  TAtlasTrackerFiles.Install(nil, nil);
+  TTrackerTestEnvironment.Install(nil, nil);
   TTestTempFolder.Remove(FFolder);
 end;
 
@@ -389,7 +389,7 @@ begin
   Ticks(3);
   Assert.AreEqual(cPage, FPages.Calls);
   FMentions.Stop;
-  FMentions := TAtlasIdeIssueMentions.Create(Hooks, FFolder);
+  FMentions := TAtlasIdeIssueMentions.Create(Hooks, FFolder, TTrackerTestEnvironment.Current);
   FHold := FMentions;
   FMentions.Start;
   Ticks(2);
@@ -545,14 +545,14 @@ var
 begin
   mBefore := TWatchedMentions.Freed;
   FMentions.Stop;
-  FMentions := TWatchedMentions.Create(Hooks, FFolder);
+  FMentions := TWatchedMentions.Create(Hooks, FFolder, TTrackerTestEnvironment.Current);
   FHold := FMentions;
   FMentions.Start;
   Ticks(3);
   Assert.AreEqual(1, FAsked);
   FMentions.Stop;
   // Der nächste Dienst löst den letzten Halter.
-  FMentions := TAtlasIdeIssueMentions.Create(Hooks, FFolder);
+  FMentions := TAtlasIdeIssueMentions.Create(Hooks, FFolder, TTrackerTestEnvironment.Current);
   FHold := FMentions;
   Assert.AreEqual(mBefore + 1, TWatchedMentions.Freed);
 end;

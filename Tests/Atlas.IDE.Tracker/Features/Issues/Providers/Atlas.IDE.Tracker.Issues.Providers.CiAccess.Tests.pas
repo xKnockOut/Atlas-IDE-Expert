@@ -66,7 +66,6 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Prompts,
-  Atlas.IDE.Tracker.Issues.Internals.Views,
   Atlas.IDE.Tracker.Issues.Providers.CiAccess,
   Atlas.IDE.Tracker.Issues.Providers.TrackerAccess,
   Atlas.IDE.Tracker.Issues.Providers.GitHub,
@@ -74,7 +73,8 @@ uses
   Atlas.IDE.Tracker.Issues.TestSupport,
   Atlas.IDE.Tracker.Issues.Contract.Access,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
-  Atlas.IDE.Tracker.Issues.Contract.Environment;
+  Atlas.IDE.Tracker.Issues.Contract.Environment,
+  Atlas.IDE.Tracker.Issues.Environment.TestSupport;
 
 const
   cJenkinsServer = 'https://ci.firma.de';
@@ -291,11 +291,12 @@ begin
   Result.Prompts := TFakePrompts.Create;
   Result.Prompts.Accept := True;
   mParts := Default(TAtlasAccessParts);
+  mParts.Prompts := TTrackerTestEnvironment.Prompts();
   mParts.Credentials := Result.Credentials;
   mParts.Transports := Result.Transports;
   mWindows := Default(TAtlasTrackerWindows);
   mWindows.Prompts := Result.Prompts;
-  TAtlasTrackerViews.Use(mWindows);
+  TTrackerTestEnvironment.Use(mWindows);
   mFactory := function(const AName: string): IAtlasCiProvider
     begin
       Result := TAtlasCiProviders.ByName(AName);
@@ -320,7 +321,7 @@ end;
 
 procedure TAtlasCiAccessTests.TearDown;
 begin
-  TAtlasTrackerViews.Use(Default(TAtlasTrackerWindows));
+  TTrackerTestEnvironment.Use(Default(TAtlasTrackerWindows));
 end;
 
 procedure TAtlasCiAccessTests.JenkinsSendsUserAndToken;
@@ -476,6 +477,7 @@ begin
   mCase := TAccessCase.Create;
   mSaved := 0;
   mParts := Default(TAtlasAccessParts);
+  mParts.Prompts := TTrackerTestEnvironment.Prompts();
   mParts.Credentials := mCase.Credentials;
   mParts.TokenSaved :=
     procedure
@@ -507,6 +509,7 @@ var
 begin
   mCredentials := TFakeCredentials.Create;
   mParts := Default(TAtlasAccessParts);
+  mParts.Prompts := TTrackerTestEnvironment.Prompts();
   mParts.Credentials := mCredentials;
   mParts.Transports := TFakeTransports.Create;
   mAccess := TAtlasTrackerAccess.Create(nil, mParts);

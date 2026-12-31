@@ -22,7 +22,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Internals.BoardPlan,
   Atlas.IDE.Tracker.Issues.Internals.VersionsLoad,
-  Atlas.IDE.Tracker.Issues.Internals.VersionsAccess;
+  Atlas.IDE.Tracker.Issues.Internals.VersionsAccess,
+  Atlas.IDE.Tracker.Issues.Contract.Files;
 
 type
   /// <summary>Tracker des Projekts der Ansicht; False ohne Projekt, ATarget.Server '' ohne Tracker.</summary>
@@ -57,6 +58,8 @@ type
     cForcedMinutes = 1;
   private
     FHooks: TAtlasTrackerVersionQueryHooks;
+    /// <summary>Dateizugriff für den Zwischenspeicher.</summary>
+    FFiles: IAtlasTrackerFiles;
     FCacheFolder: string;
     FWorker: TAtlasBackgroundJobs;
     FStopped: Boolean;
@@ -92,9 +95,10 @@ type
     procedure Loaded(AGeneration: Integer; const ATarget: TAtlasTrackerTarget;
       const AResult: TAtlasTrackerVersionResult);
   public
-    /// <summary>ACacheFolder: Ordner des Zwischenspeichers ('' = keiner); AWorker gehört dem Besitzer.</summary>
+    /// <summary>ACacheFolder: Ordner des Zwischenspeichers ('' = keiner); AWorker gehört dem Besitzer. AFiles:
+    /// Dateizugriff.</summary>
     constructor Create(const AHooks: TAtlasTrackerVersionQueryHooks; const ACacheFolder: string;
-      AWorker: TAtlasBackgroundJobs);
+      AWorker: TAtlasBackgroundJobs; const AFiles: IAtlasTrackerFiles);
     /// <summary>Abbrechen und die Haken lösen; danach wirkungslos. Auf den Hintergrund wartet der Besitzer.</summary>
     procedure Stop;
     /// <summary>Die Ansicht wird gezeigt: laden, wenn fällig.</summary>
@@ -194,9 +198,10 @@ end;
 { TAtlasIdeVersionQuery }
 
 constructor TAtlasIdeVersionQuery.Create(const AHooks: TAtlasTrackerVersionQueryHooks; const ACacheFolder: string;
-  AWorker: TAtlasBackgroundJobs);
+  AWorker: TAtlasBackgroundJobs; const AFiles: IAtlasTrackerFiles);
 begin
   inherited Create;
+  FFiles := AFiles;
   FHooks := WithDefaults(AHooks);
   FCacheFolder := ACacheFolder;
   FWorker := AWorker;
@@ -236,7 +241,7 @@ begin
   FTriedTick := 0;
   FAskedTick := 0;
   FOutdated := False;
-  FState.Restore(FCacheFolder, ATarget, mSetting);
+  FState.Restore(FFiles, FCacheFolder, ATarget, mSetting);
 end;
 
 function TAtlasIdeVersionQuery.Current(out ATarget: TAtlasTrackerTarget): Boolean;
@@ -306,7 +311,7 @@ begin
     Exit;
   end;
   Result := Due;
-  if Result and FState.Renew(FCacheFolder, ATarget, FSetting) then
+  if Result and FState.Renew(FFiles, FCacheFolder, ATarget, FSetting) then
   begin
     FOutdated := False;
     TAtlasCalls.Call(FHooks.Changed);
@@ -420,7 +425,7 @@ begin
   if AResult.Succeeded then
   begin
     FState.Take(AResult, TAtlasSprintLoad.NowUtc);
-    TAtlasTrackerVersionLoad.Save(FCacheFolder, ATarget, FState.Snapshot);
+    TAtlasTrackerVersionLoad.Save(FFiles, FCacheFolder, ATarget, FState.Snapshot);
   end
   else
   begin
@@ -469,7 +474,7 @@ begin
   begin
     Exit;
   end;
-  TAtlasTrackerVersionLoad.Outdate(FCacheFolder, ATarget, AId);
+  TAtlasTrackerVersionLoad.Outdate(FFiles, FCacheFolder, ATarget, AId);
   // Nummern von Meilensteinen gibt es in jedem Repository: nur im Stand desselben Projekts entfernen.
   if Current(mTarget) and (mTarget.Key = ATarget.Key) then
   begin

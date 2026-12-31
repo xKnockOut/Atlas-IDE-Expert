@@ -136,7 +136,8 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.IssuesQuery,
   Atlas.IDE.Tracker.Issues.Internals.IssueStart,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
-  Atlas.IDE.Tracker.Issues.Contract.MyIssuesView;
+  Atlas.IDE.Tracker.Issues.Contract.MyIssuesView,
+  Atlas.IDE.Tracker.Issues.Contract.Environment;
 
 type
   TAtlasIdeIssues = class(TInterfacedObject, IAtlasIdeIssuesActions, IAtlasIssuesSource)
@@ -149,9 +150,10 @@ type
     FStarter: TAtlasIdeIssueStart;
     FTitle: TAtlasIdeIssuesTitle;
   public
-    /// <summary>AWelcome: Projekte der Willkommensseite und Meldungen an ihre Kacheln (gehört dem Aufrufer, lebt
-    /// bis nach Stop). AMessage: Zeile in die Meldungsansicht.</summary>
-    constructor Create(AWelcome: IAtlasTrackerWelcome; const AMessage: TProc<string>);
+    /// <summary>AWelcome: Projekte der Willkommensseite und Meldungen an ihre Kacheln (gehört dem Aufrufer, lebt bis
+    /// nach Stop). AMessage: Zeile in die Meldungsansicht. AEnvironment: Fenster, Dateizugriff und Shell.</summary>
+    constructor Create(AWelcome: IAtlasTrackerWelcome; const AMessage: TProc<string>;
+      const AEnvironment: IAtlasTrackerEnvironment);
     destructor Destroy; override;
     /// <summary>Dienste, Statuszeile und Takt anmelden; die Hooks (Context.Hooks) vorher setzen.</summary>
     procedure Start; overload;
@@ -265,10 +267,11 @@ end;
 
 { TAtlasIdeIssues }
 
-constructor TAtlasIdeIssues.Create(AWelcome: IAtlasTrackerWelcome; const AMessage: TProc<string>);
+constructor TAtlasIdeIssues.Create(AWelcome: IAtlasTrackerWelcome; const AMessage: TProc<string>;
+  const AEnvironment: IAtlasTrackerEnvironment);
 begin
   inherited Create;
-  FContext := TAtlasIdeIssuesContext.Create(AWelcome, AMessage);
+  FContext := TAtlasIdeIssuesContext.Create(AWelcome, AMessage, AEnvironment);
   FServices := TAtlasIdeIssuesServices.Create(FContext);
   FCommands := TAtlasIdeIssueCommands.Create(FContext, FServices);
   FStatus := TAtlasIdeIssuesStatus.Create(FContext, FServices, FCommands);
@@ -472,7 +475,7 @@ begin
   mTarget := mCached.Target;
   Result := TAtlasMyIssues.View(FContext.StateOf(AProject), mTarget, FContext.BranchOf(AProject));
   Result.Project := AProject;
-  Result.ProjectName := FContext.ProjectName(AProject);
+  Result.ProjectName := FContext.Selection.ProjectName(AProject);
   Result.Connection := mCached.Connection;
   Result.CanAssign := FContext.CanAssign;
   mProvider := FContext.ProviderOf(mTarget.Provider);
@@ -490,7 +493,8 @@ begin
     Result.NoticeFailed := FContext.Notice.Failed;
   end;
   Result.Options := FServices.Options;
-  Result.Options.MainBranch := TAtlasTrackerVcs.MainBranchOf(AProject, TAtlasIdeFiles.GroupOfProject(AProject));
+  Result.Options.MainBranch := TAtlasTrackerVcs.Create(FContext.Environment.Views).MainBranchOf(AProject,
+    TAtlasIdeFiles.GroupOfProject(AProject));
   Result.VcsKind := FContext.Selection.VcsKindOf(AProject);
   Result.Unseen := FServices.UnseenOf(mTarget);
   // Wieder geöffnete Issues (#2127).

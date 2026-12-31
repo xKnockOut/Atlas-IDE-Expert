@@ -118,10 +118,10 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Providers.YouTrack,
   Atlas.Text.AppData,
-  Atlas.IDE.Tracker.Issues.Internals.Files,
   Atlas.IDE.Tracker.Issues.Providers.LocalFiles,
   Atlas.IDE.Tracker.Issues.Internals.YouTrackApi,
-  Atlas.IDE.Tracker.Issues.TestSupport;
+  Atlas.IDE.Tracker.Issues.TestSupport,
+  Atlas.IDE.Tracker.Issues.Environment.TestSupport;
 
 function YouTrackIssue(const AKey: string): TAtlasTimeIssue;
 begin
@@ -307,12 +307,12 @@ end;
 
 procedure TAtlasTimeLogTests.Setup;
 begin
-  TAtlasTrackerFiles.Install(TAtlasTrackerLocalFiles.Create, nil);
+  TTrackerTestEnvironment.Install(TAtlasTrackerLocalFiles.Create, nil);
 end;
 
 procedure TAtlasTimeLogTests.TearDown;
 begin
-  TAtlasTrackerFiles.Uninstall;
+  TTrackerTestEnvironment.Uninstall;
   if (FFolder <> '') and TDirectory.Exists(FFolder) then
   begin
     TDirectory.Delete(FFolder, True);
@@ -443,8 +443,8 @@ end;
 
 procedure TAtlasTimeLogTests.DefaultPathIsAbsolute;
 begin
-  // Ohne Ablage liefert TAtlasTrackerFiles.Files.Environment immer ''.
-  TAtlasTrackerFiles.Uninstall;
+  // Ohne Ablage liefert TTrackerTestEnvironment.Files.Environment immer ''.
+  TTrackerTestEnvironment.Uninstall;
   Assert.AreEqual(IncludeTrailingPathDelimiter(TAppData.Local) + 'Atlas' + PathDelim + TAtlasTimeFile.cFileName,
     TAtlasTimeFile.DefaultPath);
 end;
@@ -458,18 +458,18 @@ begin
   FFolder := TPath.Combine(TPath.GetTempPath, 'atlas-time-' + TGUID.NewGuid.ToString);
   mPath := TPath.Combine(FFolder, TAtlasTimeFile.cFileName);
   mIssue := YouTrackIssue('ATL-1');
-  Assert.IsTrue(TAtlasTimeFile.Read(mPath, mLog), 'fehlende Datei = leer');
+  Assert.IsTrue(TAtlasTimeFile.Read(TTrackerTestEnvironment.Files, mPath, mLog), 'fehlende Datei = leer');
   Assert.AreEqual(0, Integer(Length(mLog.Entries)));
-  Assert.IsTrue(TAtlasTimeFile.Update(mPath,
+  Assert.IsTrue(TAtlasTimeFile.Update(TTrackerTestEnvironment.Files, mPath,
     procedure(var ALog: TAtlasTimeLog)
     begin
       ALog.Add(TAtlasTimeSpan.Create(mIssue, At(10, 0), At(10, 30)));
     end, mLog));
   Assert.AreEqual(30 * 60, Integer(mLog.Total(mIssue)));
   // Nach einem Neustart (neu gelesen) ist die Zeit des Tages noch da.
-  Assert.IsTrue(TAtlasTimeFile.Read(mPath, mLog));
+  Assert.IsTrue(TAtlasTimeFile.Read(TTrackerTestEnvironment.Files, mPath, mLog));
   Assert.AreEqual(30 * 60, Integer(mLog.Total(mIssue)));
-  Assert.IsTrue(TAtlasTimeFile.Update(mPath,
+  Assert.IsTrue(TAtlasTimeFile.Update(TTrackerTestEnvironment.Files, mPath,
     procedure(var ALog: TAtlasTimeLog)
     begin
       ALog.Add(TAtlasTimeSpan.Create(mIssue, At(10, 20), At(10, 45)));
@@ -488,8 +488,8 @@ begin
   ForceDirectories(FFolder);
   mPath := TPath.Combine(FFolder, TAtlasTimeFile.cFileName);
   TFile.WriteAllText(mPath, '{kaputt');
-  Assert.IsFalse(TAtlasTimeFile.Read(mPath, mLog));
-  Assert.IsFalse(TAtlasTimeFile.Update(mPath,
+  Assert.IsFalse(TAtlasTimeFile.Read(TTrackerTestEnvironment.Files, mPath, mLog));
+  Assert.IsFalse(TAtlasTimeFile.Update(TTrackerTestEnvironment.Files, mPath,
     procedure(var ALog: TAtlasTimeLog)
     begin
       ALog.Add(TAtlasTimeSpan.Create(YouTrackIssue('ATL-1'), At(10, 0), At(10, 30)));
@@ -508,7 +508,7 @@ begin
   mPath := TPath.Combine(FFolder, TAtlasTimeFile.cFileName);
   mLock := TFileStream.Create(mPath + TAtlasTimeFile.cLockExtension, fmCreate or fmShareExclusive);
   try
-    Assert.IsFalse(TAtlasTimeFile.Update(mPath,
+    Assert.IsFalse(TAtlasTimeFile.Update(TTrackerTestEnvironment.Files, mPath,
       procedure(var ALog: TAtlasTimeLog)
       begin
         ALog.Add(TAtlasTimeSpan.Create(YouTrackIssue('ATL-1'), At(10, 0), At(10, 30)));
@@ -517,7 +517,7 @@ begin
     mLock.Free;
   end;
   Assert.IsFalse(FileExists(mPath), 'nichts geschrieben');
-  Assert.IsTrue(TAtlasTimeFile.Read(mPath, mLog), 'nach dem Freigeben wieder lesbar');
+  Assert.IsTrue(TAtlasTimeFile.Read(TTrackerTestEnvironment.Files, mPath, mLog), 'nach dem Freigeben wieder lesbar');
 end;
 
 { TAtlasTrackerTimeWriterTests }

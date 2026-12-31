@@ -18,12 +18,15 @@ uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.Internals.TimeLog,
   Atlas.IDE.Tracker.Issues.Internals.TimeClock,
-  Atlas.IDE.Tracker.Issues.Contract.Time;
+  Atlas.IDE.Tracker.Issues.Contract.Time,
+  Atlas.IDE.Tracker.Issues.Contract.Files;
 
 type
   TAtlasTimeStore = class
   private
     FPath: string;
+    /// <summary>Dateizugriff.</summary>
+    FFiles: IAtlasTrackerFiles;
     FClock: TAtlasTimeClock;
     FFailed: TProc;
     // Zuletzt gelesener oder geschriebener Stand der Datei und Änderungen, die noch nicht dort stehen (älteste zuerst).
@@ -38,8 +41,9 @@ type
     function Expected: TAtlasTimeLog;
   public
     /// <summary>APath: time.json; AClock: Uhr, deren Spannen hier landen (gehört dem Aufrufer); AFailed: erster
-    /// Fehlschlag beim Schreiben nach einem Erfolg.</summary>
-    constructor Create(const APath: string; AClock: TAtlasTimeClock; const AFailed: TProc);
+    /// Fehlschlag beim Schreiben nach einem Erfolg. AFiles: Dateizugriff.</summary>
+    constructor Create(const APath: string; AClock: TAtlasTimeClock; const AFailed: TProc;
+      const AFiles: IAtlasTrackerFiles);
     /// <summary>Spannen der Uhr schreiben und AChange (nil = nichts weiter) anwenden; False, wenn die Datei nicht
     /// geschrieben wurde (Spannen und AChange bleiben dann im Speicher).</summary>
     function Change(const AChange: TAtlasTimeLogChange): Boolean;
@@ -91,9 +95,11 @@ end;
 
 { TAtlasTimeStore }
 
-constructor TAtlasTimeStore.Create(const APath: string; AClock: TAtlasTimeClock; const AFailed: TProc);
+constructor TAtlasTimeStore.Create(const APath: string; AClock: TAtlasTimeClock; const AFailed: TProc;
+  const AFiles: IAtlasTrackerFiles);
 begin
   inherited Create;
+  FFiles := AFiles;
   FPath := APath;
   FKnown := TAtlasTimeLog.Empty;
   FClock := AClock;
@@ -134,7 +140,7 @@ begin
   // Erst die Arbeit bis hierher, dann die Änderung; beides nach dem, was noch aussteht.
   Enqueue(AddsSpans(FClock.Take));
   Enqueue(AChange);
-  Result := TAtlasTimeFile.Update(FPath,
+  Result := TAtlasTimeFile.Update(FFiles, FPath,
     procedure(var ALog: TAtlasTimeLog)
     begin
       ApplyPending(ALog);
@@ -182,7 +188,7 @@ var
   mLog: TAtlasTimeLog;
 begin
   // Unlesbar: Der bekannte Stand gilt weiter.
-  if not AIssue.IsEmpty and TAtlasTimeFile.Read(FPath, mLog) then
+  if not AIssue.IsEmpty and TAtlasTimeFile.Read(FFiles, FPath, mLog) then
   begin
     FKnown := mLog;
   end;
@@ -208,7 +214,7 @@ end;
 
 function TAtlasTimeStore.Read(out ALog: TAtlasTimeLog): Boolean;
 begin
-  Result := TAtlasTimeFile.Read(FPath, ALog);
+  Result := TAtlasTimeFile.Read(FFiles, FPath, ALog);
   if Result then
   begin
     ApplyPending(ALog);
