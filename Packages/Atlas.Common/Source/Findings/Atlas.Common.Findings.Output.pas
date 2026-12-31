@@ -31,8 +31,7 @@ uses
   System.SysUtils,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Findings.Contract.Baseline,
-  Atlas.Common.Severity.Contract,
-  Atlas.Common.Severity.Names;
+  Atlas.Common.Severity.Contract;
 
 type
   /// <summary>Treffer einer geprüften Datei.</summary>
@@ -117,6 +116,7 @@ type
 implementation
 
 uses
+  Atlas.Common.Severity.Names,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Product.Version,
   Atlas.Text.Json,

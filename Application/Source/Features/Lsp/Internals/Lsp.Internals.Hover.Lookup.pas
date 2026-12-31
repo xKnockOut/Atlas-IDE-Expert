@@ -62,7 +62,6 @@ uses
   Atlas.Common.Pascal.TokenCursor,
   Atlas.Common.Pascal.SyntaxNodes,
   Atlas.Common.Semantics.Rationale,
-  Atlas.Common.Rationale.Contract,
   Atlas.Common.Diagnostics.RequestScope,
   Atlas.Text.Lines,
   Atlas.Text.PathKeys,

@@ -9,7 +9,6 @@ interface
 
 uses
   Atlas.Common.Logging.Contract,
-  Atlas.Common.Logging.Providers.RecentSink,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.Scheduler,

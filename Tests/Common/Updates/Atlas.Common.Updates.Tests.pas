@@ -66,7 +66,6 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   Atlas.Text.UpdateRun,
-  Atlas.Common.DelphiVersions.BdsVersions,
   Atlas.Common.Updates.Contract,
   Atlas.Common.Updates.Ides,
   Atlas.Common.Updates.KnownPackages,

@@ -17,7 +17,6 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Common.DelphiVersions.BdsVersions,
   Atlas.Common.Updates.Contract;
 
 type

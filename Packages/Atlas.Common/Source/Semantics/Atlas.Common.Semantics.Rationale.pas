@@ -79,7 +79,6 @@ uses
   System.SysUtils,
   System.IOUtils,
   Atlas.Common.Rationale.References,
-  Atlas.Common.Todos.Contract,
   Atlas.Common.Todos.Keywords,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Rationale.Entries,

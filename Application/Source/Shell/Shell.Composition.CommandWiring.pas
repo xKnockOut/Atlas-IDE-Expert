@@ -29,7 +29,6 @@ implementation
 
 uses
   Atlas.Common.JsonRpc.Providers.TracingTransport,
-  Atlas.Common.Logging.Providers.RecentSink,
   Atlas.Common.Diagnostics.Anonymizer,
   Atlas.Common.Diagnostics.CheckProfile,
   Atlas.Common.Compiler.Contract,

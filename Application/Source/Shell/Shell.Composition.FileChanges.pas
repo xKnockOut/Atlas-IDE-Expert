@@ -81,7 +81,6 @@ implementation
 
 uses
   System.StrUtils,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Configuration.Files,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Text.LogMarks,

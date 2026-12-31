@@ -87,7 +87,6 @@ uses
   System.Math,
   Atlas.Common.Documents.AtomicFile,
   Atlas.Common.Product.Version,
-  Atlas.Common.Logging.Providers.RecentSink,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.Scheduler,

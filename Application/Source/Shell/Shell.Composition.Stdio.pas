@@ -11,7 +11,6 @@ uses
   System.Classes,
   Atlas.Common.Logging.Contract,
   Atlas.Common.Logging.Providers.Logger,
-  Atlas.Common.Logging.Providers.RecentSink,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.JsonRpc.Providers.TracingTransport,
   Atlas.Common.Diagnostics.Anonymizer,
@@ -57,6 +56,7 @@ type
 implementation
 
 uses
+  Atlas.Common.Logging.Providers.RecentSink,
   System.SysUtils,
   System.IOUtils,
   Atlas.Common.Logging.Providers.StreamSink,
