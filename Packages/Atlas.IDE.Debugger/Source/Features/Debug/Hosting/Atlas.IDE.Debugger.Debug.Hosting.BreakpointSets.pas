@@ -534,7 +534,7 @@ begin
   begin
     Exit;
   end;
-  if not TAtlasDebugBreakpointSetsSlot.Get.NewStore(mFolder).Delete(mSets[mIndex].Name, mError) then
+  if not TAtlasDebugBreakpointSetsSlot.Get.NewStore(mFolder).Delete(mSets[mIndex], mError) then
   begin
     FMessage.Say(TAtlasBreakpointsStrings.Fmt(TAtlasBreakpointsTextId.BreakpointSetNotSaved, [mSets[mIndex].Name,
       mError]));

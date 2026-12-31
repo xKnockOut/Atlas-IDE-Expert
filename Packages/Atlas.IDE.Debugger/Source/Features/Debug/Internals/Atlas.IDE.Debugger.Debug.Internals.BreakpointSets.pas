@@ -45,7 +45,7 @@ type
     class function ValidName(const AName: string): Boolean; static;
     /// <summary>Satz als JSON-Text; Dateien relativ zu AProjectFolder.</summary>
     class function ToJson(const ASet: TAtlasBreakpointSet; const AProjectFolder: string): string; static;
-    /// <summary>Liest Format 1; Name aus ADefaultName, wenn die Datei keinen nennt. False bei anderem Format oder
+    /// <summary>Liest Format 1; Name aus ADefaultName, wenn die Datei keinen brauchbaren (ValidName) nennt. False bei anderem Format oder
     /// kaputtem JSON.</summary>
     class function Parse(const AJson, AProjectFolder, ADefaultName: string; out ASet: TAtlasBreakpointSet): Boolean;
       static;
@@ -270,7 +270,7 @@ begin
       Exit;
     end;
     ASet.Name := TJsonRead.TrimmedText(mRoot, 'name');
-    if ASet.Name = '' then
+    if not ValidName(ASet.Name) then
     begin
       ASet.Name := ADefaultName;
     end;

@@ -63,7 +63,9 @@ type
     FConfiguration: string;
     FPlatform: string;
     FBox: TAtlasLeakCapture;
+    /// <summary>Gezeigter Bericht und sein Projekt; FProject gehört schon zur nächsten Sitzung.</summary>
     FCapture: TAtlasLeakCapture;
+    FCaptureProject: string;
     FEntries: TArray<TAtlasLeakEntry>;
     FPlaces: TArray<TAtlasLeakPlace>;
     FHistory: TAtlasLeakHistory;
@@ -76,7 +78,7 @@ type
     class procedure ScanWindows; static;
     /// <summary>Bericht aus der Protokolldatei der EXE, wenn sie in dieser Sitzung geschrieben wurde.</summary>
     class function ReadLogFile: TAtlasLeakCapture; static;
-    /// <summary>Datei des Verlaufs für Projekt, Konfiguration und Plattform.</summary>
+    /// <summary>Datei des Verlaufs für Projekt, Konfiguration und Plattform der endenden Sitzung.</summary>
     class function HistoryFile: string; static;
     /// <summary>Vergleicht den Bericht mit dem letzten Lauf, speichert den Verlauf und zeigt das Fenster.</summary>
     class procedure Present; static;
@@ -194,6 +196,7 @@ begin
     Exit;
   end;
   FCapture := mCapture;
+  FCaptureProject := FProject;
   Present;
 end;
 
@@ -250,7 +253,7 @@ class procedure TAtlasIdeDebugLeaks.RequestCandidates;
 var
   mDone: TProc<string>;
 begin
-  if FProject = '' then
+  if FCaptureProject = '' then
   begin
     Exit;
   end;
@@ -264,7 +267,7 @@ begin
   FStatus := TAtlasDebugLeaksSlot.Get.StatusWith(TAtlasLeakTexts.Summary(FCapture),
     TAtlasLeaksStrings.Text(TAtlasLeaksTextId.LeaksSearching));
   if not TAtlasDebugHostSlot.Get.StartSession() or not TAtlasDebugHostSlot.Get.RunServerCommand(FScope,
-    cAtlasLeakCandidatesCommand, TAtlasDebugLeaksSlot.Get.CandidateArguments(FProject, FCapture.Text), cTimeoutMs,
+    cAtlasLeakCandidatesCommand, TAtlasDebugLeaksSlot.Get.CandidateArguments(FCaptureProject, FCapture.Text), cTimeoutMs,
     mDone) then
   begin
     FStatus := TAtlasDebugLeaksSlot.Get.StatusWith(TAtlasLeakTexts.Summary(FCapture),
@@ -309,7 +312,7 @@ begin
   mFile := mFrame.FileName;
   if not FileExists(mFile) then
   begin
-    mFile := ProjectFileNamed(FProject, mFrame.FileName);
+    mFile := ProjectFileNamed(FCaptureProject, mFrame.FileName);
   end;
   if mFile <> '' then
   begin
@@ -325,7 +328,7 @@ begin
   FHistory := TAtlasDebugLeaksSlot.Get.Compared(mPrevious, TAtlasDebuggerSettings.Current.DebugLeakReportCompare);
   FEntries := TAtlasDebugLeaksSlot.Get.Compare(FCapture.Report, FHistory);
   FHistory := TAtlasDebugLeaksSlot.Get.NextHistory(FCapture.Report, mPrevious);
-  TAtlasDebugLeaksSlot.Get.WriteHistory(HistoryFile, FHistory);
+  TAtlasDebugLeaksSlot.Get.WriteHistory(FHistory);
   FPlaces := nil;
   FStatus := TAtlasLeakTexts.Summary(FCapture);
   if Assigned(FMessage) then
@@ -340,7 +343,7 @@ begin
   if FCapture.Report.HasStacks then
   begin
     // Mit Stapeln markiert der Server die Erzeugungsstellen im Editor (#74); Kandidaten braucht es nicht.
-    TAtlasIdeRuntimeReport.Mark(FScope, FProject, FCapture.Text);
+    TAtlasIdeRuntimeReport.Mark(FScope, FCaptureProject, FCapture.Text);
   end
   else
   begin
@@ -351,7 +354,7 @@ end;
 class procedure TAtlasIdeDebugLeaks.ToggleKnown(const AName: string);
 begin
   FHistory := TAtlasDebugLeaksSlot.Get.MarkKnown(FHistory, AName, not FHistory.IsKnown(AName));
-  TAtlasDebugLeaksSlot.Get.WriteHistory(HistoryFile, FHistory);
+  TAtlasDebugLeaksSlot.Get.WriteHistory(FHistory);
   TAtlasDebugLeaksSlot.Get.ApplyKnown(FEntries, FHistory);
   Refresh;
 end;
@@ -414,6 +417,7 @@ begin
   FMessage := nil;
   FBox := Default(TAtlasLeakCapture);
   FCapture := Default(TAtlasLeakCapture);
+  FCaptureProject := '';
   FEntries := nil;
   FPlaces := nil;
   FHistory := Default(TAtlasLeakHistory);

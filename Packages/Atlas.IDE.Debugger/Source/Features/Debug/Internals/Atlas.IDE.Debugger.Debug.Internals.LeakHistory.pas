@@ -13,11 +13,12 @@ type
   /// <summary>Datei mit dem Stand des letzten Laufs.</summary>
   TAtlasLeakHistoryFile = record
   public
-    /// <summary>Stand aus AFileName; leer, wenn die Datei fehlt oder sich nicht lesen lässt.</summary>
+    /// <summary>Stand aus AFileName; leer, wenn die Datei fehlt oder sich nicht lesen lässt; AFileName ist in
+    /// jedem Fall seine Datei.</summary>
     class function Read(const AFileName: string): TAtlasLeakHistory; static;
-    /// <summary>Schreibt AHistory nach AFileName und legt den Ordner an; ohne Dateiname oder Schreibrecht geschieht
+    /// <summary>Schreibt AHistory in seine Datei (FileName) und legt den Ordner an; ohne Dateiname oder Schreibrecht geschieht
     /// nichts.</summary>
-    class procedure Write(const AFileName: string; const AHistory: TAtlasLeakHistory); static;
+    class procedure Write(const AHistory: TAtlasLeakHistory); static;
   end;
 
 implementation
@@ -48,17 +49,18 @@ begin
       end;
     end;
   end;
+  Result.FileName := AFileName;
 end;
 
-class procedure TAtlasLeakHistoryFile.Write(const AFileName: string; const AHistory: TAtlasLeakHistory);
+class procedure TAtlasLeakHistoryFile.Write(const AHistory: TAtlasLeakHistory);
 begin
-  if AFileName = '' then
+  if AHistory.FileName = '' then
   begin
     Exit;
   end;
   try
-    ForceDirectories(ExtractFileDir(AFileName));
-    TFile.WriteAllText(AFileName, TAtlasLeakCaptures.HistoryToText(AHistory), TEncoding.UTF8);
+    ForceDirectories(ExtractFileDir(AHistory.FileName));
+    TFile.WriteAllText(AHistory.FileName, TAtlasLeakCaptures.HistoryToText(AHistory), TEncoding.UTF8);
   except
     // Ohne schreibbaren Ordner gibt es keinen Vergleich; der Bericht bleibt sichtbar.
     on EInOutError do

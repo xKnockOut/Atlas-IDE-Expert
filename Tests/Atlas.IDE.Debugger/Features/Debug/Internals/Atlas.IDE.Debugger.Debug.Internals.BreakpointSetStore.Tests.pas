@@ -17,6 +17,8 @@ type
     FStore: IAtlasBreakpointSetStore;
     /// <summary>Speichert einen Satz ohne Einträge.</summary>
     procedure SaveNamed(const AName, ABranch: string);
+    /// <summary>Pfad der Satzdatei AFileName im Testordner.</summary>
+    function SetFile(const AFileName: string): string;
   public
     [Setup]
     procedure Setup;
@@ -32,6 +34,10 @@ type
     procedure UnusableFilesAreNamed;
     [Test]
     procedure DeleteRemovesFile;
+    [Test]
+    procedure DeleteTouchesOnlyTheReadFile;
+    [Test]
+    procedure DeleteFindsRenamedFile;
     [Test]
     procedure SaveReportsReason;
   end;
@@ -70,6 +76,11 @@ begin
   mSet.Branch := ABranch;
   Assert.IsTrue(FStore.Save(mSet, mError), mError);
   Assert.AreEqual('', mError);
+end;
+
+function TAtlasBreakpointSetStoreTests.SetFile(const AFileName: string): string;
+begin
+  Result := TPath.Combine(FFolder, '.atlas' + PathDelim + 'breakpoints' + PathDelim + AFileName);
 end;
 
 procedure TAtlasBreakpointSetStoreTests.LoadWithoutFolderIsEmpty;
@@ -129,12 +140,47 @@ end;
 
 procedure TAtlasBreakpointSetStoreTests.DeleteRemovesFile;
 var
+  mSets: TAtlasBreakpointSetList;
   mUnusable: TArray<string>;
   mError: string;
 begin
   SaveNamed('Import', '');
-  Assert.IsTrue(FStore.Delete('Import', mError), mError);
+  mSets := FStore.Load(mUnusable);
+  Assert.IsTrue(FStore.Delete(mSets[0], mError), mError);
   Assert.AreEqual(0, Integer(Length(FStore.Load(mUnusable))));
+end;
+
+procedure TAtlasBreakpointSetStoreTests.DeleteTouchesOnlyTheReadFile;
+var
+  mSets: TAtlasBreakpointSetList;
+  mUnusable: TArray<string>;
+  mForeign, mError: string;
+begin
+  mForeign := TPath.Combine(FFolder, 'package.json');
+  TFile.WriteAllText(mForeign, '{}');
+  SaveNamed('Import', '');
+  TFile.WriteAllText(SetFile('Fremd.json'), '{"format": 1, "name": "../../package"}');
+  mSets := FStore.Load(mUnusable);
+  Assert.AreEqual(2, Integer(Length(mSets)));
+  Assert.AreEqual('Fremd', mSets[0].Name, 'untauglicher Name: Name der Datei');
+  Assert.IsTrue(FStore.Delete(mSets[0], mError), mError);
+  Assert.IsTrue(TFile.Exists(mForeign), 'Datei außerhalb des Ordners bleibt');
+  Assert.IsFalse(TFile.Exists(SetFile('Fremd.json')));
+  Assert.IsTrue(TFile.Exists(SetFile('Import.json')));
+end;
+
+procedure TAtlasBreakpointSetStoreTests.DeleteFindsRenamedFile;
+var
+  mSets: TAtlasBreakpointSetList;
+  mUnusable: TArray<string>;
+  mError: string;
+begin
+  SaveNamed('Import', '');
+  TFile.Move(SetFile('Import.json'), SetFile('Umbenannt.json'));
+  mSets := FStore.Load(mUnusable);
+  Assert.AreEqual('Import', mSets[0].Name);
+  Assert.IsTrue(FStore.Delete(mSets[0], mError), mError);
+  Assert.IsFalse(TFile.Exists(SetFile('Umbenannt.json')));
 end;
 
 procedure TAtlasBreakpointSetStoreTests.SaveReportsReason;

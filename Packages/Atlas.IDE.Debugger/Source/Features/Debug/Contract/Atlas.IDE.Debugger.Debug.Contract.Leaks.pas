@@ -37,6 +37,8 @@ type
 
   /// <summary>Stand des letzten Laufs: Zahl je Name und als bekannt markierte Namen.</summary>
   TAtlasLeakHistory = record
+    /// <summary>Datei, zu der der Stand gehört; '' ohne Projekt. Geschrieben wird nur dorthin.</summary>
+    FileName: string;
     Names: TArray<string>;
     Counts: TArray<Integer>;
     Known: TArray<string>;
@@ -131,8 +133,8 @@ type
     /// <summary>Stand des letzten Laufs aus AFileName; leer, wenn die Datei fehlt oder sich nicht lesen lässt.
     /// </summary>
     function ReadHistory(const AFileName: string): TAtlasLeakHistory;
-    /// <summary>Schreibt den Stand nach AFileName; ohne Dateiname oder Schreibrecht geschieht nichts.</summary>
-    procedure WriteHistory(const AFileName: string; const AHistory: TAtlasLeakHistory);
+    /// <summary>Schreibt den Stand in seine Datei (FileName); ohne Dateiname oder Schreibrecht geschieht nichts.</summary>
+    procedure WriteHistory(const AHistory: TAtlasLeakHistory);
   end;
 
 implementation

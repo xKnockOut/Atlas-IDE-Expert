@@ -32,12 +32,15 @@ type
     procedure RulesJsonOldAndNew;
     [Test]
     procedure LoadAndSave;
+    [Test]
+    procedure UnreadableFileIsNotOverwritten;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  System.Classes,
   System.IOUtils,
   Atlas.IDE.Debugger.Debug.Internals.ExceptionRules,
   Atlas.IDE.Debugger.Debug.Internals.IgnoreList,
@@ -180,6 +183,35 @@ begin
   Assert.AreEqual('EAbort', mLoaded.Classes[0]);
   Assert.IsFalse(TAtlasDebugIgnoreList.Save('', mList));
   Assert.AreEqual(0, Integer(Length(TAtlasDebugIgnoreList.Load('').Classes)));
+end;
+
+procedure TAtlasDebugIgnoreListTests.UnreadableFileIsNotOverwritten;
+var
+  mList: TAtlasDebugIgnoreList;
+  mLock: TFileStream;
+begin
+  FFolder := TPath.Combine(TPath.GetTempPath, 'AtlasDebugIgnore' + IntToStr(Random(1000000)));
+  TDirectory.CreateDirectory(FFolder);
+  Assert.IsFalse(TAtlasDebugIgnoreList.Load(FFolder).Kept, 'ohne Datei wird geschrieben');
+  mList := TAtlasDebugIgnoreList.Empty;
+  mList.AddClass('EAbort');
+  Assert.IsTrue(TAtlasDebugIgnoreList.Save(FFolder, mList));
+  Assert.IsFalse(TAtlasDebugIgnoreList.Load(FFolder).Kept, 'gelesen');
+  // Ein anderes Programm hält die Datei beim Laden fest, danach nicht mehr.
+  mLock := TFileStream.Create(TPath.Combine(FFolder, TAtlasDebugIgnoreList.cFileName),
+    fmOpenReadWrite or fmShareExclusive);
+  try
+    mList := TAtlasDebugIgnoreList.Load(FFolder);
+  finally
+    mLock.Free;
+  end;
+  Assert.IsTrue(mList.Kept, 'gesperrt');
+  Assert.AreEqual(0, Integer(Length(mList.Classes)));
+  mList.AddClass('EConvertError');
+  Assert.IsFalse(TAtlasDebugIgnoreList.Save(FFolder, mList), 'nach einem Lesefehler nicht schreiben');
+  mList := TAtlasDebugIgnoreList.Load(FFolder);
+  Assert.AreEqual(1, Integer(Length(mList.Classes)));
+  Assert.AreEqual('EAbort', mList.Classes[0]);
 end;
 
 initialization
