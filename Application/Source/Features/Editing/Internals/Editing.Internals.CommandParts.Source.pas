@@ -142,19 +142,11 @@ var
   mPart: TEditingSourceCommands;
 begin
   mPart := Self;
-  Result := TGitUser.NameFor(ExtractFileDir(TDocumentUris.ToPath(AUri)), TGitUser.HomeFolder,
+  Result := TGitUser.NameOrLogin(ExtractFileDir(TDocumentUris.ToPath(AUri)),
     function(const AFileName: string; out AText: string): Boolean
     begin
       Result := mPart.ReadText(AFileName, AText);
     end);
-  if Result = '' then
-  begin
-    Result := GetEnvironmentVariable('USERNAME');
-  end;
-  if Result = '' then
-  begin
-    Result := GetEnvironmentVariable('USER');
-  end;
 end;
 
 function TEditingSourceCommands.TemplateContext(const AArguments: TJSONArray): TJSONValue;

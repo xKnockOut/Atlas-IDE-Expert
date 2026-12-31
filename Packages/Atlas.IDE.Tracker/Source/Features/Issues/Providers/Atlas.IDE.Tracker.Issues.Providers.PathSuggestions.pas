@@ -1,12 +1,14 @@
-﻿/// <summary>Vorschläge für Arbeitskopien einer Projektzuordnung aus Gruppen, Repositorys und origin.</summary>
+﻿/// <summary>„Prüfen“ und „Vorschlagen …“ für die Arbeitskopien einer Projektzuordnung.</summary>
 /// <remarks>
-/// Setzt IAtlasTrackerPathSuggestions um (#1926); Lesen und Vergleichen liegen im Rechenkern.</remarks>
+/// Setzt IAtlasTrackerPathSuggestions um (#1926, #1929) über die Suche (Atlas.IDE.Tracker.Issues.Internals.PathSearch)
+/// und das Auswerten von Texten (Atlas.IDE.Tracker.Issues.Internals.PathSuggestions).</remarks>
 unit Atlas.IDE.Tracker.Issues.Providers.PathSuggestions;
 
 interface
 
 uses
-  Atlas.IDE.Tracker.Issues.Contract.Paths;
+  Atlas.IDE.Tracker.Issues.Contract.Paths,
+  Atlas.IDE.Tracker.Issues.Contract.Projects;
 
 type
   /// <summary>Setzt IAtlasTrackerPathSuggestions um.</summary>
@@ -17,19 +19,16 @@ type
     /// <inheritdoc/>
     function RecentProjectOf(const AValue: string): string;
     /// <inheritdoc/>
-    function GroupProjects(const AGroupFile, AText: string): TArray<string>;
+    function Check(const AFolder: string; const AVcs: TAtlasTrackerVcsLookup): TAtlasTrackerPathState;
     /// <inheritdoc/>
-    procedure Add(var AList: TArray<TAtlasTrackerPathSuggestion>; const AFolder, AKind: string;
-      AReason: TAtlasTrackerPathReason; const ADetail: string; const AKnown: TArray<string>);
-    /// <inheritdoc/>
-    procedure AddOrigin(var AList: TArray<TAtlasTrackerPathSuggestion>; const AProject, AOwnerRepo, AKind: string;
-      const AKnown: TArray<string>);
+    procedure Search(const AMapping: TAtlasTrackerProjectMapping; const ARecent: TArray<string>;
+      const AVcs: TAtlasTrackerVcsLookup; var AFound: TArray<TAtlasTrackerPathSuggestion>);
   end;
 
 implementation
 
 uses
-  System.SysUtils,
+  Atlas.IDE.Tracker.Issues.Internals.PathSearch,
   Atlas.IDE.Tracker.Issues.Internals.PathSuggestions;
 
 { TAtlasTrackerPathSuggester }
@@ -44,42 +43,31 @@ begin
   Result := TAtlasTrackerPathSuggestions.RecentProjectOf(AValue);
 end;
 
-function TAtlasTrackerPathSuggester.GroupProjects(const AGroupFile, AText: string): TArray<string>;
-begin
-  Result := TAtlasTrackerPathSuggestions.GroupProjects(AGroupFile, AText);
-end;
-
-procedure TAtlasTrackerPathSuggester.Add(var AList: TArray<TAtlasTrackerPathSuggestion>; const AFolder, AKind: string;
-  AReason: TAtlasTrackerPathReason; const ADetail: string; const AKnown: TArray<string>);
-begin
-  TAtlasTrackerPathSuggestions.Add(AList, TAtlasTrackerPathSuggestions.Suggestion(AFolder, AKind, AReason, ADetail),
-    AKnown);
-end;
-
-procedure TAtlasTrackerPathSuggester.AddOrigin(var AList: TArray<TAtlasTrackerPathSuggestion>;
-  const AProject, AOwnerRepo, AKind: string;
-  const AKnown: TArray<string>);
+function TAtlasTrackerPathSuggester.Check(const AFolder: string;
+  const AVcs: TAtlasTrackerVcsLookup): TAtlasTrackerPathState;
 var
-  mRoot, mUrl: string;
-  mWorktree: Boolean;
-  mReason: TAtlasTrackerPathReason;
+  mSearch: TAtlasTrackerPathSearch;
 begin
-  mRoot := TAtlasTrackerPathSuggestions.GitRootOf(ExtractFileDir(AProject));
-  if mRoot = '' then
-  begin
-    Exit;
+  mSearch := TAtlasTrackerPathSearch.Create(AVcs, nil);
+  try
+    Result := mSearch.Check(AFolder);
+  finally
+    mSearch.Free;
   end;
-  mUrl := TAtlasTrackerPathSuggestions.OriginOf(mRoot, mWorktree);
-  if not SameText(TAtlasTrackerPathSuggestions.OwnerRepo(mUrl), AOwnerRepo) then
-  begin
-    Exit;
+end;
+
+procedure TAtlasTrackerPathSuggester.Search(const AMapping: TAtlasTrackerProjectMapping;
+  const ARecent: TArray<string>; const AVcs: TAtlasTrackerVcsLookup;
+  var AFound: TArray<TAtlasTrackerPathSuggestion>);
+var
+  mSearch: TAtlasTrackerPathSearch;
+begin
+  mSearch := TAtlasTrackerPathSearch.Create(AVcs, AMapping.Paths);
+  try
+    mSearch.Run(AMapping, ARecent, AFound);
+  finally
+    mSearch.Free;
   end;
-  mReason := TAtlasTrackerPathReason.Remote;
-  if mWorktree then
-  begin
-    mReason := TAtlasTrackerPathReason.Worktree;
-  end;
-  Add(AList, mRoot, AKind, mReason, mUrl, AKnown);
 end;
 
 end.

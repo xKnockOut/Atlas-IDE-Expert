@@ -2,7 +2,7 @@
 /// <remarks>
 /// Namen für „Typ-Alias einführen“ (#681): Vorschlag aus dem Zusammenhang (Feld FGroups mit TList&lt;TKunde&gt; -&gt;
 /// TKundeGroups, Element-, Array-, Mengen- und Methodenreferenz-Namen) und welche Knoten Typausdrücke sind.
-/// Einführen und Auflösen stehen in Editing.Internals.TypeAlias.</remarks>
+/// Einführen und Auflösen stehen in Editing.Internals.TypeAlias.Introduction und .Inlining.</remarks>
 unit Editing.Internals.TypeAlias.Names;
 
 interface

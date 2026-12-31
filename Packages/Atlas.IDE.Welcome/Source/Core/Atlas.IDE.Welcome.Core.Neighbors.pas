@@ -29,23 +29,12 @@ type
 implementation
 
 uses
-  System.SysUtils,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions;
 
 function SavedSource(out ASource: IAtlasSavedPlacesSource): Boolean;
-var
-  mItem: IInterface;
 begin
-  ASource := nil;
-  Result := False;
-  for mItem in TAtlasModuleContributions.Active(AtlasModuleRegistry, IAtlasSavedPlacesSource) do
-  begin
-    if not Result then
-    begin
-      Result := Supports(mItem, IAtlasSavedPlacesSource, ASource);
-    end;
-  end;
+  Result := TAtlasModuleContributions.First(AtlasModuleRegistry, IAtlasSavedPlacesSource, ASource);
 end;
 
 { TAtlasWelcomeWorkNeighbors }
@@ -69,18 +58,8 @@ begin
 end;
 
 class function TAtlasWelcomeWorkNeighbors.IssueWorkSource(out ASource: IAtlasIssueWorkSource): Boolean;
-var
-  mItem: IInterface;
 begin
-  ASource := nil;
-  Result := False;
-  for mItem in TAtlasModuleContributions.Active(AtlasModuleRegistry, IAtlasIssueWorkSource) do
-  begin
-    if not Result then
-    begin
-      Result := Supports(mItem, IAtlasIssueWorkSource, ASource);
-    end;
-  end;
+  Result := TAtlasModuleContributions.First(AtlasModuleRegistry, IAtlasIssueWorkSource, ASource);
 end;
 
 end.

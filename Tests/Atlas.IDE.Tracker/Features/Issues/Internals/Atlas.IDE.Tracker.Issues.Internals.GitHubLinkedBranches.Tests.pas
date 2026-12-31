@@ -34,6 +34,12 @@ type
     procedure SameRepositoryForHttpsSshAndScp;
     [Test]
     procedure OtherRepositoryOrServerIsForeign;
+    /// <summary>#4594: Der Rechnername zählt ganz, nicht als Teil eines anderen oder des Pfads.</summary>
+    [Test]
+    procedure SimilarHostIsForeign;
+    /// <summary>Andere Schreibweisen desselben Rechners bleiben erkannt: Port 443, SSH-Alias, Benutzer.</summary>
+    [Test]
+    procedure OtherSpellingsOfTheHost;
     [Test]
     procedure ProviderOffersBranchLinker;
   end;
@@ -295,6 +301,25 @@ begin
   mProvider := TAtlasGitHubTracker.Create;
   Assert.IsTrue(Supports(mProvider, IAtlasTrackerBranchLinker, mLinker));
   Assert.IsTrue(mLinker.SameRepository(GitHubTarget, 'git@github.com:beispiel/atlas.git'));
+end;
+
+procedure TAtlasGitHubLinkedBranchesTests.SimilarHostIsForeign;
+begin
+  Assert.IsFalse(TAtlasGitHubLinkedBranches.SameRepository(GitHubTarget, 'https://github.company.com/beispiel/atlas'));
+  Assert.IsFalse(TAtlasGitHubLinkedBranches.SameRepository(GitHubTarget, 'git@github.com.firma.de:beispiel/atlas.git'));
+  Assert.IsFalse(TAtlasGitHubLinkedBranches.SameRepository(GitHubTarget, 'https://mygithub.com/beispiel/atlas'));
+  Assert.IsFalse(TAtlasGitHubLinkedBranches.SameRepository(GitHubTarget,
+    'https://spiegel.local/github.com/beispiel/atlas'));
+end;
+
+procedure TAtlasGitHubLinkedBranchesTests.OtherSpellingsOfTheHost;
+begin
+  Assert.IsTrue(TAtlasGitHubLinkedBranches.SameRepository(GitHubTarget,
+    'ssh://git@ssh.github.com:443/beispiel/atlas'));
+  Assert.IsTrue(TAtlasGitHubLinkedBranches.SameRepository(GitHubTarget, 'git@github.com-arbeit:beispiel/atlas.git'));
+  Assert.IsTrue(TAtlasGitHubLinkedBranches.SameRepository(GitHubTarget,
+    'https://anna@www.github.com/beispiel/atlas'));
+  Assert.IsFalse(TAtlasGitHubLinkedBranches.SameRepository(GitHubTarget, 'https://github.com-x.de/beispiel/atlas'));
 end;
 
 initialization

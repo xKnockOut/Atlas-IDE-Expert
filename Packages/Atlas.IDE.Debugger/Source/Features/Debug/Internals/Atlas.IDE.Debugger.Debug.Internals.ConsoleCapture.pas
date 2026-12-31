@@ -10,9 +10,6 @@
 ///   AMaxLines Zeilen, ältere fallen weg (Dropped zählt sie).
 /// - TAtlasConsoleImage: Konsolen- oder Fensterprogramm aus dem PE-Kopf der EXE
 ///   (Subsystem 3 bzw. 2), unabhängig von {$APPTYPE} im Quelltext.
-/// - TAtlasConsoleLocations: Fundstelle „Datei.pas(12)“, „Datei.pas(12,5)“,
-///   „Datei.pas:12“ oder „Datei.pas:12:5“ in einer Zeile, damit das Fenster sie
-///   anklickbar macht.
 /// - TAtlasConsoleLaunch: Entscheidung vor dem Start, ob Atlas den Start
 ///   übernimmt (Einstellung an, Windows-Plattform, Konsolenprogramm, keine
 ///   Host-Anwendung, kein anderer Lauf im Fenster) oder die IDE startet.
@@ -35,8 +32,6 @@ uses
 
 type
   TAtlasConsoleBuffer = class(TInterfacedObject, IAtlasConsoleBuffer)
-  public const
-    cDefaultMaxLines = cAtlasConsoleMaxLines;
   private
     FOutput: TAtlasOutputLines;
     FError: TAtlasOutputLines;
@@ -90,12 +85,6 @@ type
     class function KindOfFile(const AFileName: string): TAtlasImageKind; static;
   end;
 
-  TAtlasConsoleLocations = record
-  public
-    /// <summary>Erste Fundstelle in AText; False ohne.</summary>
-    class function Find(const AText: string; out ALocation: TAtlasConsoleLocation): Boolean; static;
-  end;
-
   TAtlasConsoleLaunch = record
   public
     /// <summary>Ob Atlas das Programm selbst mit umgeleiteter Konsole startet oder die IDE: nur lokale
@@ -130,7 +119,6 @@ uses
 const
   cMinLines = 100;
   cFirstNtStatus = Cardinal($80000000);
-  cMaxExtension = 8;
   cHexDigits = 8;
   // Farben je Strom auf dunklem und hellem Grund ($00BBGGRR).
   cErrorOnDark: TAtlasColor = $007878FF;
@@ -353,153 +341,6 @@ begin
       Exit;
   end;
   Result := KindOf(mHeader);
-end;
-
-{ TAtlasConsoleLocations }
-
-function IsDigit(AChar: Char): Boolean;
-begin
-  Result := CharInSet(AChar, ['0'..'9']);
-end;
-
-function IsLetter(AChar: Char): Boolean;
-begin
-  Result := CharInSet(AChar, ['a'..'z', 'A'..'Z']);
-end;
-
-/// <summary>Zeichen, die einen Dateinamen in einer Zeile begrenzen.</summary>
-function IsPathStop(AChar: Char): Boolean;
-begin
-  Result := CharInSet(AChar, [' ', #9, '"', '''', '<', '>', '|', '(', ')', '[', ']', ',', ';', '=']);
-end;
-
-/// <summary>Doppelpunkt bei AColon gehört zu einem Laufwerk: ein Buchstabe davor am Anfang eines Worts, danach
-/// „\“ oder „/“.</summary>
-function IsDriveColon(const AText: string; AColon: Integer): Boolean;
-begin
-  Result := (AColon >= 2) and (AColon < Length(AText)) and IsLetter(AText[AColon - 1]) and
-    ((AColon = 2) or IsPathStop(AText[AColon - 2])) and CharInSet(AText[AColon + 1], ['\', '/']);
-end;
-
-/// <summary>Ziffern ab AIndex; AValue ihr Wert, Ergebnis der Index dahinter (AIndex, wenn keine).</summary>
-function ReadNumber(const AText: string; AIndex: Integer; out AValue: Integer): Integer;
-begin
-  AValue := 0;
-  Result := AIndex;
-  while (Result <= Length(AText)) and IsDigit(AText[Result]) and (AValue < MaxInt div 10) do
-  begin
-    AValue := AValue * 10 + Ord(AText[Result]) - Ord('0');
-    Inc(Result);
-  end;
-end;
-
-/// <summary>Anfang des Dateinamens, der bei AEnd endet; 0, wenn davor keine Endung „.abc“ steht.</summary>
-function PathStart(const AText: string; AEnd: Integer): Integer;
-var
-  mDot: Integer;
-begin
-  Result := 0;
-  mDot := AEnd;
-  while (mDot > 0) and IsLetter(AText[mDot]) and (AEnd - mDot < cMaxExtension) do
-  begin
-    Dec(mDot);
-  end;
-  if (mDot = AEnd) or (mDot < 2) or (AText[mDot] <> '.') then
-  begin
-    Exit;
-  end;
-  Result := mDot;
-  // Doppelpunkt nur als Laufwerk („C:\“), sonst trennt er wie ein Leerzeichen.
-  while (Result > 1) and not IsPathStop(AText[Result - 1]) and
-    ((AText[Result - 1] <> ':') or IsDriveColon(AText, Result - 1)) do
-  begin
-    Dec(Result);
-  end;
-  // Kein Name vor der Endung, oder eine Adresse („http://host.de:8080“): keine Datei.
-  if (Result = mDot) or ((Result > 1) and (AText[Result - 1] = ':')) then
-  begin
-    Result := 0;
-  end;
-end;
-
-/// <summary>„(12)“, „(12,5)“ bzw. „(12:5)“ ab AIndex (auf der Klammer); Ende hinter der Klammer, 0 ohne.</summary>
-function ReadParenthesized(const AText: string; AIndex: Integer; var ALocation: TAtlasConsoleLocation): Integer;
-var
-  mNext: Integer;
-begin
-  Result := 0;
-  mNext := ReadNumber(AText, AIndex + 1, ALocation.Line);
-  if mNext = AIndex + 1 then
-  begin
-    Exit;
-  end;
-  if (mNext <= Length(AText)) and CharInSet(AText[mNext], [',', ':']) then
-  begin
-    mNext := ReadNumber(AText, mNext + 1, ALocation.Column);
-  end;
-  if (mNext <= Length(AText)) and (AText[mNext] = ')') then
-  begin
-    Result := mNext + 1;
-  end;
-end;
-
-/// <summary>„:12“ bzw. „:12:5“ ab AIndex (auf dem Doppelpunkt); Ende dahinter, 0 ohne.</summary>
-function ReadColon(const AText: string; AIndex: Integer; var ALocation: TAtlasConsoleLocation): Integer;
-var
-  mNext, mColumnEnd: Integer;
-begin
-  Result := 0;
-  mNext := ReadNumber(AText, AIndex + 1, ALocation.Line);
-  if mNext = AIndex + 1 then
-  begin
-    Exit;
-  end;
-  if (mNext < Length(AText)) and (AText[mNext] = ':') then
-  begin
-    mColumnEnd := ReadNumber(AText, mNext + 1, ALocation.Column);
-    if mColumnEnd > mNext + 1 then
-    begin
-      mNext := mColumnEnd;
-    end;
-  end;
-  Result := mNext;
-end;
-
-class function TAtlasConsoleLocations.Find(const AText: string; out ALocation: TAtlasConsoleLocation): Boolean;
-var
-  mIndex, mStart, mEnd: Integer;
-begin
-  for mIndex := 2 to Length(AText) - 1 do
-  begin
-    if not CharInSet(AText[mIndex], ['(', ':']) or not IsDigit(AText[mIndex + 1]) then
-    begin
-      Continue;
-    end;
-    mStart := PathStart(AText, mIndex - 1);
-    if mStart = 0 then
-    begin
-      Continue;
-    end;
-    ALocation := Default(TAtlasConsoleLocation);
-    if AText[mIndex] = '(' then
-    begin
-      mEnd := ReadParenthesized(AText, mIndex, ALocation);
-    end
-    else
-    begin
-      mEnd := ReadColon(AText, mIndex, ALocation);
-    end;
-    if (mEnd = 0) or (ALocation.Line < 1) then
-    begin
-      Continue;
-    end;
-    ALocation.FileName := Copy(AText, mStart, mIndex - mStart);
-    ALocation.Start := mStart;
-    ALocation.Length := mEnd - mStart;
-    Exit(True);
-  end;
-  ALocation := Default(TAtlasConsoleLocation);
-  Result := False;
 end;
 
 { TAtlasConsoleLaunch }

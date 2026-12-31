@@ -275,6 +275,7 @@ begin
     mFound[0].Message);
   Assert.AreEqual('Ordner Extra in den Suchpfad aufnehmen', mFound[0].Fixes[0].Title);
   Assert.AreEqual('C:\P\App.dproj', mFound[0].Fixes[0].FileName);
+  Assert.AreEqual(cDproj, mFound[0].Fixes[0].FileBaseText);
   // Nur die Zeile mit DCC_UnitSearchPath ändert sich.
   mEdit := mFound[0].Fixes[0].Edits[0];
   Assert.AreEqual(2, mEdit.Range.StartPos.Line);

@@ -33,9 +33,6 @@ type
     /// <summary>IAtlasNewIssueRules (Dialog) antwortet wie Vorlagen, Beschreibung und Issue-Felder.</summary>
     [Test]
     procedure RulesAnswerForDialog;
-    /// <summary>OwnText (#3805): Version und IDE aus der Vorbelegung fallen weg, Befund und Code bleiben.</summary>
-    [Test]
-    procedure RulesKeepFindingInOwnText;
     /// <summary>Vorwahl „Fehler“ des Dialogs (#2643): Typ und Vorlage nach Namen, sonst nichts.</summary>
     [Test]
     procedure RulesFindBugTypeAndForm;
@@ -71,7 +68,9 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.IssueForms,
   Atlas.IDE.Tracker.Issues.Internals.Texts,
   Atlas.IDE.Tracker.Issues.Internals.NewIssuePlan,
-  Atlas.IDE.Tracker.Issues.Contract.Connections;
+  Atlas.IDE.Tracker.Issues.Contract.Connections,
+  Atlas.IDE.Tracker.Issues.Internals.NewIssueGitHub,
+  Atlas.IDE.Tracker.Issues.Internals.NewIssue;
 
 function Connection(const AName, AProvider, AUrl: string): TAtlasTrackerConnection;
 begin
@@ -226,48 +225,27 @@ var
 begin
   mRules := TAtlasNewIssueRules.Create;
   Assert.IsTrue(TAtlasIssueForms.Parse(TAtlasIssueFormFile.Create('w.md', '## Was fehlt?'), mForm));
-  Assert.AreEqual('## Was fehlt?', mRules.Body(mForm, nil));
+  Assert.AreEqual('## Was fehlt?', TAtlasIssueForms.Body(mForm, nil));
   Assert.AreEqual('Absturz', mRules.TitleOf(TAtlasIssueForm.Empty, 'Absturz'));
   Assert.AreEqual(0, Integer(Length(mRules.Missing(mForm, nil))));
   Assert.AreEqual(0, Integer(Length(mRules.Prefill(mForm, nil, Default(TAtlasIssueFormFacts)))));
-  Assert.AreEqual(0, Integer(Length(mRules.LinkFields(mForm, nil))));
+  Assert.AreEqual(0, Integer(Length(TAtlasIssueForms.LinkFields(mForm, nil))));
   mLink := TAtlasIssueFormLink.Empty;
   mLink.Repository := 'https://github.com/beispiel/atlas';
-  Assert.AreEqual('https://github.com/beispiel/atlas/issues/new', mRules.BrowserUrl(mLink));
-  Assert.IsTrue(mRules.RepositoryPage(TAtlasTrackerTarget.Create(TAtlasTrackerTarget.cGitHub, 'https://github.com',
+  Assert.AreEqual('https://github.com/beispiel/atlas/issues/new', TAtlasIssueForms.BrowserUrl(mLink));
+  Assert.IsTrue(TAtlasGitHubNewIssue.RepositoryPage(TAtlasTrackerTarget.Create(TAtlasTrackerTarget.cGitHub, 'https://github.com',
     'beispiel/atlas', '')).StartsWith('https://github.com/beispiel'));
-  Assert.AreEqual('', mRules.RepositoryPage(TAtlasTrackerTarget.Create(TAtlasTrackerTarget.cGitHub,
+  Assert.AreEqual('', TAtlasGitHubNewIssue.RepositoryPage(TAtlasTrackerTarget.Create(TAtlasTrackerTarget.cGitHub,
     'https://github.com', 'atlas', '')), 'ohne Besitzer keine Seite');
-  Assert.AreEqual('Beschreibung', mRules.Compose('Beschreibung', 'x := 1;', False));
-  Assert.IsTrue(mRules.Compose('Beschreibung', 'x := 1;', True).StartsWith('Beschreibung' + #10#10));
-  Assert.IsTrue(Pos('x := 1;', mRules.Compose('Beschreibung', 'x := 1;', True)) > 0);
+  Assert.AreEqual('Beschreibung', TAtlasNewIssues.Compose('Beschreibung', 'x := 1;', False));
+  Assert.IsTrue(TAtlasNewIssues.Compose('Beschreibung', 'x := 1;', True).StartsWith('Beschreibung' + #10#10));
+  Assert.IsTrue(Pos('x := 1;', TAtlasNewIssues.Compose('Beschreibung', 'x := 1;', True)) > 0);
   mField := Default(TAtlasGitHubIssueField);
   mField.Kind := TAtlasIssueFieldKind.Number;
   Assert.IsTrue(mRules.ValidValue(mField, '12'));
   Assert.IsFalse(mRules.ValidValue(mField, 'zwölf'));
   Assert.AreEqual(TAtlasNewIssueMessages.Text(TAtlasNewIssueMessageId.Unreadable),
     mRules.ResultText(TAtlasNewIssueResult.Create(TAtlasNewIssueOutcome.Unreadable), '', ''));
-end;
-
-procedure TAtlasNewIssuePlanTests.RulesKeepFindingInOwnText;
-var
-  mRules: IAtlasNewIssueRules;
-  mForm: TAtlasIssueForm;
-  mFacts: TAtlasIssueFormFacts;
-  mMappings: TAtlasIssueFormMappings;
-begin
-  mRules := TAtlasNewIssueRules.Create;
-  Assert.IsTrue(TAtlasIssueForms.Parse(TAtlasIssueFormFile.Create('f.yml', 'name: Fehler'#10'body:'#10 +
-    '  - type: textarea'#10'    id: umgebung'#10'    attributes:'#10'      label: Umgebung'#10 +
-    '  - type: textarea'#10'    id: log'#10'    attributes:'#10'      label: Log'#10), mForm));
-  mFacts := Default(TAtlasIssueFormFacts);
-  mFacts.Version := '2.6.0';
-  mFacts.Ide := 'Delphi 13 (64-Bit-IDE)';
-  mFacts.Finding := 'Rabatt ist falsch';
-  mFacts.Code := 'X := 1;';
-  mMappings := TAtlasIssueForms.ParseMapping('umgebung=Atlas {version}, {ide}; log={log}');
-  Assert.AreEqual('### Umgebung'#10#10'_No response_'#10#10'### Log'#10#10'Rabatt ist falsch'#10#10'```pascal'#10 +
-    'X := 1;'#10'```', mRules.OwnText(mForm, '', mRules.Prefill(mForm, mMappings, mFacts), mMappings, mFacts));
 end;
 
 procedure TAtlasNewIssuePlanTests.RulesFindBugTypeAndForm;

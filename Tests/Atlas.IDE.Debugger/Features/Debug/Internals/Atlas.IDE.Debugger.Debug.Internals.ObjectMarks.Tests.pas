@@ -28,8 +28,6 @@ type
     [Test]
     procedure SeenUpdatesLastPlace;
     [Test]
-    procedure LabelsWithoutFreed;
-    [Test]
     procedure RemoveAndClear;
     [Test]
     procedure SuggestFromClassAndName;
@@ -52,7 +50,6 @@ implementation
 uses
   System.SysUtils,
   System.Generics.Collections,
-  Atlas.IDE.Debugger.Debug.Internals.InstanceBreakpoint,
   Atlas.IDE.Debugger.Debug.Contract.ObjectMarks,
   Atlas.IDE.Debugger.Debug.Internals.ObjectMarks;
 
@@ -272,25 +269,6 @@ begin
     mMarks.Find($100, mMark);
     Assert.AreEqual('Ziel', mMark.LastExpression);
     Assert.AreEqual('Haupt.pas:14', mMark.LastPlace);
-  finally
-    mMarks.Free;
-  end;
-end;
-
-procedure TAtlasObjectMarksTests.LabelsWithoutFreed;
-var
-  mMarks: TAtlasObjectMarks;
-  mLabels: TArray<TAtlasObjectLabel>;
-begin
-  mMarks := TAtlasObjectMarks.Create;
-  try
-    mMarks.Mark($100, 'A', 'TA', 'X', '');
-    mMarks.Mark($200, 'B', 'TB', 'Y', '');
-    mMarks.Check($100, 'TC');
-    mLabels := mMarks.Labels;
-    Assert.AreEqual(1, Integer(Length(mLabels)));
-    Assert.AreEqual('B', mLabels[0].Caption);
-    Assert.AreEqual('B', TAtlasInstanceBreakpoint.ObjectCaption($200, mLabels));
   finally
     mMarks.Free;
   end;

@@ -54,7 +54,7 @@ type
     /// </summary>
     class function UnitMatches(const AFileName, AFilter: string): Boolean; static;
     /// <summary>Projekt-Units (ohne Bibliotheken) von AIndex, deren Dateiname zu AFilter passt, nach Dateiname
-    /// (find_value, find_output_source).</summary>
+    /// (find_value).</summary>
     class function ProjectFiles(const AIndex: ISymbolIndex; const AFilter: string): TArray<string>; static;
   end;
 
@@ -67,7 +67,7 @@ uses
   System.Generics.Defaults,
   Atlas.Common.Localization.Texts,
   Mcp.Contract.Errors,
-  Mcp.Internals.Server;
+  Mcp.Internals.Arguments;
 
 {$SCOPEDENUMS ON}
 

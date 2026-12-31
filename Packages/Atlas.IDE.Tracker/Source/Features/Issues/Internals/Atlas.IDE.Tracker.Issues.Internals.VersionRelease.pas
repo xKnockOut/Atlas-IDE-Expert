@@ -1,9 +1,9 @@
 ﻿/// <summary>Schreibablauf der Versionen: als veröffentlicht markieren und offene Issues verschieben, mit
 /// Rückfragen.</summary>
 /// <remarks>
-/// Der einzige Ort, der Versionen und die Version von Issues ändert. Vor jedem Schreiben fragt er nach
-/// (TAtlasTrackerViews.Prompts bzw. Versions); ohne Zustimmung geht nichts an den Tracker, und nichts wird von selbst
-/// wiederholt:
+/// Der einzige Ort, der Versionen als veröffentlicht markiert und ihre offenen Issues gesammelt verschiebt. Vor jedem
+/// Schreiben fragt er nach (TAtlasTrackerViews.Prompts bzw. Versions); ohne Zustimmung geht nichts an den Tracker, und
+/// nichts wird von selbst wiederholt:
 /// - Release: fragen, markieren; danach fragt MoveOpen nach dem Ziel der offenen Issues.
 /// - MoveOpen: offene Issues lesen, Liste und Ziel bestätigen lassen, in Blöcken verschieben. Abbrechen hält nach
 ///   dem laufenden Issue an, ebenso ein Block, zu dem eine Antwort fehlt; Verschobenes bleibt verschoben. Die Meldung
@@ -24,7 +24,8 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Rights,
-  Atlas.IDE.Tracker.Issues.Contract.Versions;
+  Atlas.IDE.Tracker.Issues.Contract.Versions,
+  Atlas.IDE.Tracker.Issues.Internals.VersionsAccess;
 
 type
   /// <summary>Ein Auftrag, beim Klick festgehalten.</summary>
@@ -137,7 +138,7 @@ type
     procedure Release(const AStep: TAtlasTrackerVersionStep);
     /// <summary>Offene Issues von AStep.Version nach Liste und Rückfrage verschieben.</summary>
     procedure MoveOpen(const AStep: TAtlasTrackerVersionStep);
-    /// <summary>Laufendes Verschieben nach dem aktuellen Block anhalten.</summary>
+    /// <summary>Verschieben nach dem laufenden Issue anhalten.</summary>
     procedure Cancel;
     /// <summary>Anhalten und die Wege lösen; danach keine Meldung und kein Dialog mehr.</summary>
     procedure Stop;
@@ -157,7 +158,8 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.Rights,
   Atlas.IDE.Tracker.Issues.Internals.Texts,
   Atlas.IDE.Tracker.Issues.Internals.VersionsPlan,
-  Atlas.IDE.Tracker.Issues.Internals.Views;
+  Atlas.IDE.Tracker.Issues.Internals.Views,
+  Atlas.IDE.Tracker.Issues.Internals.CiCancels;
 
 const
   /// <summary>So viele Issues nennt eine Meldung einzeln; die übrigen als Zahl.</summary>

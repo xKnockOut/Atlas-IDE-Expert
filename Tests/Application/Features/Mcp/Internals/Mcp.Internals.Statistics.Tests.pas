@@ -43,6 +43,7 @@ uses
   Atlas.Text.LogMarks,
   Atlas.Text.McpStatistics,
   Atlas.Common.JsonRpc.Dispatcher,
+  Mcp.Internals.Arguments,
   Mcp.Internals.Server,
   Mcp.Internals.Statistics;
 

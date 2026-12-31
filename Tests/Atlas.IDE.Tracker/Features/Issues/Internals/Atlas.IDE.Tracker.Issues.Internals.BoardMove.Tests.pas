@@ -71,7 +71,8 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.ScriptedTracker.TestSupport,
-  Atlas.IDE.Tracker.Issues.Internals.Settings;
+  Atlas.IDE.Tracker.Issues.Internals.Settings,
+  Atlas.IDE.Tracker.Issues.Contract.Transitions;
 
 const
   /// <summary>Spalten in SampleBoard.</summary>

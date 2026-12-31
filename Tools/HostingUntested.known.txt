@@ -127,7 +127,7 @@ Atlas.IDE.Debugger.Debug.Hosting.CallStackWindow
 Atlas.IDE.Debugger.Debug.Hosting.ConditionBreakdown
 Atlas.IDE.Debugger.Debug.Hosting.ConsoleCapture
 Atlas.IDE.Debugger.Debug.Hosting.ConsoleFrame
-Atlas.IDE.Debugger.Debug.Hosting.ConsoleProcess
+Atlas.IDE.Debugger.Debug.Hosting.CurrentProject
 Atlas.IDE.Debugger.Debug.Hosting.CursorExpression
 Atlas.IDE.Debugger.Debug.Hosting.DataBreak
 Atlas.IDE.Debugger.Debug.Hosting.DataBreakpoint
@@ -136,14 +136,12 @@ Atlas.IDE.Debugger.Debug.Hosting.DataSetTable
 Atlas.IDE.Debugger.Debug.Hosting.DataSetTableTexts
 Atlas.IDE.Debugger.Debug.Hosting.Deadlocks
 Atlas.IDE.Debugger.Debug.Hosting.DialogCompletion
-Atlas.IDE.Debugger.Debug.Hosting.DialogHistory
 Atlas.IDE.Debugger.Debug.Hosting.DisplayRules
 Atlas.IDE.Debugger.Debug.Hosting.DockPanel
 Atlas.IDE.Debugger.Debug.Hosting.EditValue
 Atlas.IDE.Debugger.Debug.Hosting.Elapsed
 Atlas.IDE.Debugger.Debug.Hosting.Evaluate
 Atlas.IDE.Debugger.Debug.Hosting.EvaluateHook
-Atlas.IDE.Debugger.Debug.Hosting.EvaluateStore
 Atlas.IDE.Debugger.Debug.Hosting.EvaluateTreeView
 Atlas.IDE.Debugger.Debug.Hosting.EvaluateWindow
 Atlas.IDE.Debugger.Debug.Hosting.Evaluator
@@ -171,7 +169,6 @@ Atlas.IDE.Debugger.Debug.Hosting.InstanceBreakpoint
 Atlas.IDE.Debugger.Debug.Hosting.KnownErrors
 Atlas.IDE.Debugger.Debug.Hosting.LaunchActive
 Atlas.IDE.Debugger.Debug.Hosting.LaunchGroups
-Atlas.IDE.Debugger.Debug.Hosting.LaunchProbe
 Atlas.IDE.Debugger.Debug.Hosting.Leaks
 Atlas.IDE.Debugger.Debug.Hosting.LeaksWindow
 Atlas.IDE.Debugger.Debug.Hosting.LineEnd
@@ -182,7 +179,6 @@ Atlas.IDE.Debugger.Debug.Hosting.LogpointValues
 Atlas.IDE.Debugger.Debug.Hosting.LogpointValuesFrame
 Atlas.IDE.Debugger.Debug.Hosting.LogpointValuesWindow
 Atlas.IDE.Debugger.Debug.Hosting.MemoryChart
-Atlas.IDE.Debugger.Debug.Hosting.MemoryCounters
 Atlas.IDE.Debugger.Debug.Hosting.MemoryTimeline
 Atlas.IDE.Debugger.Debug.Hosting.MemoryWindow
 Atlas.IDE.Debugger.Debug.Hosting.MethodBreakpoints
@@ -205,8 +201,6 @@ Atlas.IDE.Debugger.Debug.Hosting.ParallelStacksWindow
 Atlas.IDE.Debugger.Debug.Hosting.ParallelWatch
 Atlas.IDE.Debugger.Debug.Hosting.ParallelWatchFrame
 Atlas.IDE.Debugger.Debug.Hosting.Pins
-Atlas.IDE.Debugger.Debug.Hosting.Processes
-Atlas.IDE.Debugger.Debug.Hosting.ProcessMemoryAdapter
 Atlas.IDE.Debugger.Debug.Hosting.Profiler
 Atlas.IDE.Debugger.Debug.Hosting.ProfileWindow
 Atlas.IDE.Debugger.Debug.Hosting.Reattach
@@ -232,8 +226,6 @@ Atlas.IDE.Debugger.Debug.Hosting.StopColumn
 Atlas.IDE.Debugger.Debug.Hosting.StopAccess
 Atlas.IDE.Debugger.Debug.Hosting.StopView
 Atlas.IDE.Debugger.Debug.Hosting.ThreadEvaluator
-Atlas.IDE.Debugger.Debug.Hosting.ThreadEvaluatorAdapter
-Atlas.IDE.Debugger.Debug.Hosting.ThreadFreeze
 Atlas.IDE.Debugger.Debug.Hosting.Threads
 Atlas.IDE.Debugger.Debug.Hosting.ThreadsInSource
 Atlas.IDE.Debugger.Debug.Hosting.TimeChart

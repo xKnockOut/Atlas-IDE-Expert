@@ -26,7 +26,7 @@ uses
   System.SysUtils,
   System.JSON,
   Mcp.Contract.Errors,
-  Mcp.Internals.Server,
+  Mcp.Internals.Arguments,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.Coverage,
   Atlas.Common.Index.Coverage.Report,

@@ -21,13 +21,14 @@ type
 implementation
 
 uses
+  System.SysUtils,
   Atlas.IDE.Debugger.Debug.Internals.Restart;
 
 { TAtlasDebugRestartLogic }
 
 function TAtlasDebugRestartLogic.NewRun(ARunning, AChanged: Boolean): IAtlasRestartRun;
 begin
-  Result := TAtlasRestartRun.Create(ARunning, AChanged);
+  Result := TAtlasRestartRun.Create(ARunning, AChanged, FormatSettings);
 end;
 
 function TAtlasDebugRestartLogic.KeyOf(const AFileName: string; ALine: Integer): string;

@@ -56,7 +56,7 @@ type
       const AHooks: TAtlasIssueFieldsHooks; const ACacheFolder: string): TAtlasIdeIssueFields; static;
     /// <summary>Reiter „Verlauf“.</summary>
     class function History(AContext: TAtlasIdeIssueContext): TAtlasIdeIssueHistory; static;
-    /// <summary>Stimmen und Reaktionen; AHooks bringt Me und Reload mit, den Rest setzt die Routine.</summary>
+    /// <summary>Stimmen und Reaktionen; AHooks bringt Me, Votes und Reload mit, den Rest setzt die Routine.</summary>
     class function Reactions(AContext: TAtlasIdeIssueContext; ALocks: TAtlasIdeIssueLocks;
       const AHooks: TAtlasIssueReactionsHooks): TAtlasIdeIssueReactions; static;
     /// <summary>Tags (#3803); AHooks bringt alles außer Run mit.</summary>

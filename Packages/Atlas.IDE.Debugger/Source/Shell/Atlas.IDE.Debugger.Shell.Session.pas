@@ -1,15 +1,15 @@
 ﻿/// <summary>Modul Debugger, Teil der Komposition: die Teile, die der Debug-Sitzung zuhören.</summary>
 /// <remarks>
 /// Modul Debugger (#1455), Teil der Komposition: die Teile der Feature-Tabelle, die der Debug-Sitzung zuhören, in
-/// zwei Gruppen nach ihrer Stelle in der Startreihenfolge:
+/// drei Gruppen nach ihrer Stelle in der Startreihenfolge:
 ///   - DebugExceptionParts: Exception-Verlauf (#517), nur eigener Code (#578) und Exception-Leiste (#783).
-///   - DebugThreadParts: Threads beim Halt: „Was wartet worauf?“ (#587), „Parallele Aufrufstapel“ (#837) und
-///     „Threads im Quelltext“ (#852) samt Schicht der Rinne (ProvideDebugThreadLayers) und die Herkunft eingereihter
-///     Methoden (#859, experimentell), dazu das Fenster „Atlas-Aufrufstapel“ (#843) aus
-///     Atlas.IDE.Debugger.Shell.CallStack.
+///   - DebugThreadParts: Threads beim Halt: „Was wartet worauf?“ (#587), „Parallele Aufrufstapel“ (#837),
+///     „Parallel auswerten“ (#866) und „Threads im Quelltext“ (#852) samt Schicht der Rinne
+///     (ProvideDebugThreadLayers) und die Herkunft eingereihter Methoden (#859, experimentell), dazu das Fenster
+///     „Atlas-Aufrufstapel“ (#843) aus Atlas.IDE.Debugger.Shell.CallStack.
 ///   - DebugLeakParts: Leckbericht am Ende der Debug-Sitzung und Fenster „Atlas-Lecks“ (#1875); Serverantworten
 ///     über den Scope des Moduls.
-/// Dazu die Befehle beider, die Atlas.IDE.Debugger.Shell.Composition in seine Befehle aufnimmt, das Fenster
+/// Dazu die Befehle der Gruppen, die Atlas.IDE.Debugger.Shell.Composition in seine Befehle aufnimmt, das Fenster
 /// „Exception-Regeln“ (#838) und das Thema des Fensters. Atlas.IDE.Debugger.Shell.Composition stellt die Teile über den
 /// Scope des Moduls bereit.</remarks>
 unit Atlas.IDE.Debugger.Shell.Session;
@@ -21,6 +21,8 @@ uses
 
 /// <summary>Exception-Verlauf, nur eigener Code und Exception-Leiste.</summary>
 function DebugExceptionParts: TArray<IAtlasFeaturePart>;
+/// <summary>Zeigt Atlas die Exception-Leiste? (debug.exceptionHistory und debug.exceptionBanner)</summary>
+function DebugExceptionBarVisible: Boolean;
 /// <summary>Befehl Atlas.DebugExceptionRules: Fenster „Exception-Regeln“ (#838).</summary>
 procedure ShowDebugExceptionRules;
 /// <summary>Befehl „Exception-Regeln“ zeigen? (mit dem Verlauf und einer der beiden Regelarten)</summary>
@@ -77,22 +79,17 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.ParallelWatch,
   Atlas.ToolsApi.Editor.Contract.GutterLayer,
   Atlas.IDE.Debugger.Debug.Hosting.Settings,
+  Atlas.IDE.Debugger.Debug.Hosting.ThreadsGutter,
   Atlas.IDE.Debugger.Debug.Hosting.ThreadsInSource,
   Atlas.IDE.Debugger.Shell.Settings,
-  Atlas.IDE.Debugger.Shell.ThreadsGutter,
+  Atlas.IDE.Debugger.Shell.Entries,
+  Atlas.IDE.Debugger.Adapters.Module,
   Atlas.IDE.Debugger.Debug.Hosting.AsyncOrigin,
   Atlas.IDE.Debugger.Debug.Hosting.Leaks,
   Atlas.IDE.Debugger.Shell.CallStack,
   Atlas.IDE.Debugger.Debug.Hosting.LeaksTexts,
   Atlas.IDE.Debugger.Debug.Hosting.ParallelWatchTexts,
   Atlas.IDE.Debugger.Debug.Hosting.CommandsTexts;
-
-{ Dienste von Base }
-
-function NotMinimal(ALevel: TAtlasSafeLevel): Boolean;
-begin
-  Result := ALevel <> TAtlasSafeLevel.Minimal;
-end;
 
 function DebugExceptionBarVisible: Boolean;
 begin
@@ -202,7 +199,7 @@ end;
 
 function DebugThreadsInSourceVisible: Boolean;
 begin
-  Result := TAtlasDebuggerShellSettings.Current.DebugThreadsInSource and TAtlasIdeDebugThreadsInSource.Started;
+  Result := TAtlasDebuggerSettings.Current.DebugThreadsInSource and TAtlasIdeDebugThreadsInSource.Started;
 end;
 
 function DebugThreadFreezeVisible: Boolean;
@@ -231,15 +228,7 @@ end;
 function ThreadCommand(const AId: string; ACaption: TAtlasDebugCommandsTextId; const ARun: TProc;
   const AVisible: TFunc<Boolean>): TAtlasModuleCommand;
 begin
-  Result := Default(TAtlasModuleCommand);
-  Result.Id := AId;
-  Result.Caption := TAtlasDebugCommandsStrings.Text(ACaption);
-  Result.Run :=
-    procedure
-    begin
-      TAtlasGuard.Run(TAtlasFeature.Debugger, ARun);
-    end;
-  Result.Visible := AVisible;
+  Result := TAtlasDebugModule.Command(AId, TAtlasDebugCommandsStrings.Text(ACaption), ARun, AVisible);
 end;
 
 function DebugThreadCommands: TArray<TAtlasModuleCommand>;
@@ -337,7 +326,7 @@ begin
     TAtlasFeaturePart.When('DebugThreadsInSource',
       function(ALevel: TAtlasSafeLevel): Boolean
       begin
-        Result := NotMinimal(ALevel) and TAtlasDebuggerShellSettings.Current.DebugThreadsInSource;
+        Result := NotMinimal(ALevel) and TAtlasDebuggerSettings.Current.DebugThreadsInSource;
       end,
       function: Boolean
       begin

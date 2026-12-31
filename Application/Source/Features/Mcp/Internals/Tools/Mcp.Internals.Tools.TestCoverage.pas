@@ -29,6 +29,7 @@ uses
   System.JSON,
   Atlas.Text.Json,
   Mcp.Contract.Errors,
+  Mcp.Internals.Arguments,
   Mcp.Internals.Server,
   Mcp.Contract.CoverageMeasure,
   Atlas.Common.Index.Contract,

@@ -231,6 +231,7 @@ begin
   mRules[1].Descendants := True;
   mJson := TAtlasExceptionRules.ToJson(mRules);
   try
+    Assert.AreEqual('continue', mJson.Items[1].GetValue<string>('action'));
     mRead := TAtlasExceptionRules.Parse(mJson);
   finally
     mJson.Free;
@@ -247,7 +248,6 @@ begin
   Assert.IsFalse(mRead[1].Enabled);
   Assert.IsTrue(mRead[1].Descendants);
   Assert.IsFalse(mRead[0].Descendants);
-  Assert.AreEqual('continue', TAtlasExceptionRules.ActionName(TAtlasExceptionAction.Continue));
 end;
 
 procedure TAtlasExceptionRulesTests.ParseDropsBrokenRules;

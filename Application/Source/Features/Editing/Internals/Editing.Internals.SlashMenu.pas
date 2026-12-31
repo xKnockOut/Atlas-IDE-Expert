@@ -107,7 +107,7 @@ type
     /// /uses und /open Units; Typen hinter dem ":" von /var, /field, /prop, /list, /future und als Argument von
     /// /helper; Interfaces bei /intf, Ausnahmeklassen bei /raise und /exception; überschreibbare Methoden bei
     /// /override; Regelkennungen aus ARuleIds bei /ignore. Gefiltert nach dem angefangenen Wort, höchstens
-    /// MaxChoices.</summary>
+    /// cMaxChoices.</summary>
     class function ArgumentChoices(const AText: string; ALine: Integer; const AName, AArguments: string;
       const AIndex: ISymbolIndex; const ARuleIds: TArray<string>): TArray<string>; overload; static;
     /// <summary>Wie oben, ohne Regelkennungen.</summary>
@@ -138,7 +138,6 @@ uses
   System.Generics.Collections,
   System.Generics.Defaults,
   Atlas.Common.Pascal.CommandLines,
-  Editing.Contract,
   Atlas.Text.Lines,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.Lexer,
@@ -146,6 +145,7 @@ uses
   Editing.Internals.ClassCommands,
   Editing.Internals.CollectionCommands,
   Editing.Internals.RecordCommands,
+  Editing.Internals.SlashContext,
   Atlas.Common.Localization.Texts;
 
 {$SCOPEDENUMS ON}

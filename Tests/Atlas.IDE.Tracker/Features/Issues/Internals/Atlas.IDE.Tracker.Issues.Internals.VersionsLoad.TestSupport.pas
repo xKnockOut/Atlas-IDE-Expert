@@ -14,6 +14,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Versions,
   Atlas.IDE.Tracker.Issues.Internals.VersionsQuery,
+  Atlas.IDE.Tracker.Issues.Internals.VersionsAccess,
   Atlas.Tests.TrackerPages;
 
 type

@@ -4,7 +4,7 @@
 /// Gezielt hineinspringen (#836) als Vertrag für Logik und Hosting (#3093): Antwort des Servers, Aufrufe, Ziele,
 /// Zeilen der Liste, der laufende Sprung und die Logik IAtlasDebugStepIntoLogic. Gerechnet wird in
 /// Atlas.IDE.Debugger.Debug.Internals.StepInto und .StepIntoJump; das Hosting erreicht sie über TAtlasDebugStepIntoSlot
-/// (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+/// (Atlas.IDE.Debugger.Debug.Hosting.RunLogic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.StepInto;
 
 interface
@@ -93,10 +93,6 @@ type
     /// <summary>Folgeanweisung (ab 0) in der Datei des Starts; -1 ohne.</summary>
     FollowLine: Integer;
   end;
-
-  /// <summary>Nächste wählbare Zeile ab AFrom in Richtung ADelta; -1 ohne.</summary>
-  TAtlasStepNextAvailable = reference to function(const ARows: TArray<TAtlasStepRow>; AFrom, ADelta: Integer):
-    Integer;
 
   /// <summary>Logik von „Gezielt hineinspringen“ für das Hosting.</summary>
   IAtlasDebugStepIntoLogic = interface

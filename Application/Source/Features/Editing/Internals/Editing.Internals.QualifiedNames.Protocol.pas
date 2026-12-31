@@ -26,6 +26,7 @@ type
 implementation
 
 uses
+  System.Generics.Collections,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.JsonRpc.Positions,
   Atlas.Common.Documents.Uris,

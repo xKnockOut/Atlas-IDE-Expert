@@ -69,7 +69,8 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.Texts,
   Atlas.IDE.Tracker.Issues.Internals.Views,
   Atlas.IDE.Tracker.Issues.Contract.Preview,
-  Atlas.IDE.Tracker.Issues.Contract.IssueView;
+  Atlas.IDE.Tracker.Issues.Contract.IssueView,
+  Atlas.IDE.Tracker.Issues.Internals.Keys;
 
 /// <summary>Projekt einer YouTrack-Kennung ("ATL-12" → "ATL"); '' ohne Bindestrich.</summary>
 function ProjectOfKey(const AKey: string): string;
@@ -347,7 +348,7 @@ begin
   begin
     Exit;
   end;
-  if not TAtlasTrackerViews.Links.LinkIssue(mKey, mTarget.Provider, mKind, mOther) then
+  if not TAtlasTrackerViews.Links.LinkIssue(mKey, TAtlasTrackerKeys.Form(mTarget.Provider), mKind, mOther) then
   begin
     Exit;
   end;

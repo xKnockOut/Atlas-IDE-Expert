@@ -430,7 +430,7 @@ end;
 
 function TAtlasIdeProjects.Selectable: Boolean;
 begin
-  // Ohne Projektverlauf und „Meine Issues“ (#765) hat eine Auswahl keinen Zweck: Klick öffnet wie bisher (#592).
+  // Ohne Projektverlauf und „Meine Issues“ (#765) hat eine Auswahl keinen Zweck: Klick öffnet (#592).
   Result := not FStopped and (TrendsOn or TAtlasSettings.Current.WelcomePageIssues);
 end;
 

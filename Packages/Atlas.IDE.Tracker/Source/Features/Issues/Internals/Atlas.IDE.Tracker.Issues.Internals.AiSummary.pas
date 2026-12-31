@@ -58,7 +58,7 @@ type
       Summary: TAtlasIssueSummary;
     end;
   public const
-    /// <summary>Höchstens so viele Issues; das älteste Eintragen fällt heraus.</summary>
+    /// <summary>Höchstens so viele Issues; der älteste Eintrag fällt heraus.</summary>
     cMaxEntries = 200;
   private
     FEntries: TDictionary<string, TEntry>;

@@ -27,6 +27,11 @@ type
     procedure ColumnOfState;
     /// <summary>„Nur meine“ nach Anmeldenamen; ohne bekannten Namen filtert es nicht.</summary>
     [Test]
+    procedure PriorityFromName;
+    /// <summary>Was das Fenster über IAtlasBoardRules fragt.</summary>
+    [Test]
+    procedure RulesForWindow;
+    [Test]
     procedure VisibleFiltersMineAndSearch;
     /// <summary>tag:"…" zeigt nur Karten mit genau diesem Tag, ein Wort auch solche mit passendem Tag-Namen; Kennung,
     /// Titel und Zuständig findet es wie zuvor (#3803).</summary>
@@ -161,7 +166,6 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Internals.Board,
-  Atlas.IDE.Tracker.Issues.Internals.Sprint,
   Atlas.IDE.Tracker.Issues.Providers.YouTrack,
   Atlas.IDE.Tracker.Issues.Internals.YouTrackApi,
   Atlas.IDE.Tracker.Issues.Providers.GitHub,
@@ -174,7 +178,9 @@ uses
   Atlas.Plugin.Markdown.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Tags,
   Atlas.IDE.Tracker.Issues.Contract.Board,
-  Atlas.IDE.Tracker.Issues.Hosting.BoardCards;
+  Atlas.IDE.Tracker.Issues.Hosting.BoardCards,
+  Atlas.IDE.Tracker.Issues.Contract.Sprint,
+  Atlas.IDE.Tracker.Issues.Contract.Transitions;
 
 type
   /// <summary>Transport mit festen Antworten je Adressanfang (GET) bzw. Adressanfang und Textstück im Inhalt
@@ -327,6 +333,26 @@ begin
   Assert.AreEqual(-1, mSnapshot.CardColumn(7));
   Assert.AreEqual(1, mSnapshot.CardIndex('atl-2'));
   Assert.AreEqual(-1, mSnapshot.CardIndex('ATL-9'));
+end;
+
+procedure TAtlasTrackerBoardTests.PriorityFromName;
+begin
+  Assert.AreEqual<TAtlasBoardPriority>(TAtlasBoardPriority.Critical, TAtlasTrackerBoard.PriorityOf('Kritisch'));
+  Assert.AreEqual<TAtlasBoardPriority>(TAtlasBoardPriority.Critical, TAtlasTrackerBoard.PriorityOf('Show-stopper'));
+  Assert.AreEqual<TAtlasBoardPriority>(TAtlasBoardPriority.High, TAtlasTrackerBoard.PriorityOf('major'));
+  Assert.AreEqual<TAtlasBoardPriority>(TAtlasBoardPriority.High, TAtlasTrackerBoard.PriorityOf('priority:high'));
+  Assert.AreEqual<TAtlasBoardPriority>(TAtlasBoardPriority.Normal, TAtlasTrackerBoard.PriorityOf('P2'));
+  Assert.AreEqual<TAtlasBoardPriority>(TAtlasBoardPriority.Low, TAtlasTrackerBoard.PriorityOf('Niedrig'));
+  Assert.AreEqual<TAtlasBoardPriority>(TAtlasBoardPriority.Unknown, TAtlasTrackerBoard.PriorityOf('Irgendwas'));
+end;
+
+procedure TAtlasTrackerBoardTests.RulesForWindow;
+var
+  mRules: IAtlasBoardRules;
+begin
+  mRules := TAtlasBoardRules.Create;
+  Assert.AreEqual('tag:"Needs review"', mRules.TagTerm('Needs review'));
+  Assert.AreEqual<TAtlasBoardPriority>(TAtlasBoardPriority.Normal, mRules.PriorityOf('Medium'));
 end;
 
 procedure TAtlasTrackerBoardTests.VisibleFiltersMineAndSearch;

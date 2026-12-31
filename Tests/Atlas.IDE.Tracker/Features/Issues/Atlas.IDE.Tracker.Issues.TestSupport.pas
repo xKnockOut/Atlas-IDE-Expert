@@ -12,7 +12,8 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
-  Atlas.IDE.Tracker.Issues.Contract.Rights;
+  Atlas.IDE.Tracker.Issues.Contract.Rights,
+  Atlas.IDE.Tracker.Issues.Contract.Transitions;
 
 type
   /// <summary>Transport ohne Inhalte: jede Leseanfrage endet mit Status 404.</summary>

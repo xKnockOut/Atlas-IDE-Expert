@@ -18,8 +18,8 @@ type
 
   /// <summary>Dateien, die der Debugger während einer Sitzung geöffnet hat.</summary>
   IAtlasOpenedFiles = interface
-    /// <summary>Läuft eine Sitzung (zwischen BeginSession und EndSession)?</summary>
     ['{C1E84B37-5D2A-4F96-9B03-E7A6F15D82C4}']
+    /// <summary>Läuft eine Sitzung (zwischen BeginSession und EndSession)?</summary>
     function GetActive: Boolean;
     /// <summary>Neue Sitzung; AOpenFiles waren schon offen.</summary>
     procedure BeginSession(const AOpenFiles: TArray<string>);

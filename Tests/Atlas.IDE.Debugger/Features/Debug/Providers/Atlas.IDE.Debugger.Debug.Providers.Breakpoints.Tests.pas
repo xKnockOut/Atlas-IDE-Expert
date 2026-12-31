@@ -13,16 +13,16 @@ type
   [Category('Atlas.IDE.Debugger')]
   TAtlasDebugProvidersBreakpointsTests = class
   public
-    /// <summary>Haltepunktsätze: Datei, JSON, Erfassen, Zweig, Auflösen, Plan wie TAtlasBreakpointSets.</summary>
+    /// <summary>Haltepunktsätze: Ablage, Erfassen, Zweig, Auflösen, Plan wie TAtlasBreakpointSets.</summary>
     [Test]
     procedure SetsFollowInternals;
     /// <summary>Ablauf der Sätze (Zweig behalten, andere Sätze, Orte, Alter) wie TAtlasBreakpointSetFlow.</summary>
     [Test]
     procedure SetFlowFollowsInternals;
-    /// <summary>Anker: externe Änderung, Reihenfolge, JSON und Ablauf wie die Internals.</summary>
+    /// <summary>Anker: Ablage im übergebenen Ordner, Reihenfolge, Speichern und Verwaiste wie die Internals.</summary>
     [Test]
     procedure AnchorsFollowInternals;
-    /// <summary>Regeln: Entscheiden, Scharfschalten, JSON, Suchen, Setzen, Verschieben wie die Internals.</summary>
+    /// <summary>Regeln: Ablage im übergebenen Ordner und Auslöser wie die Internals.</summary>
     [Test]
     procedure RulesFollowInternals;
     /// <summary>Prüfung: Abfrage, Antwort, nicht im Projekt, Sortierung wie TAtlasBreakpointCheck.</summary>
@@ -39,6 +39,7 @@ uses
   System.SysUtils,
   System.Classes,
   System.JSON,
+  System.IOUtils,
   Atlas.Text.Json,
   Atlas.Text.Anchors.Contract,
   Atlas.IDE.Debugger.Debug.Contract.BreakpointSets,
@@ -58,7 +59,8 @@ uses
   Atlas.IDE.Debugger.Debug.Providers.BreakpointAnchors,
   Atlas.IDE.Debugger.Debug.Providers.BreakpointRules,
   Atlas.IDE.Debugger.Debug.Providers.BreakpointCheck,
-  Atlas.IDE.Debugger.Debug.Providers.MethodBreakpoints;
+  Atlas.IDE.Debugger.Debug.Providers.MethodBreakpoints,
+  Atlas.Tests.TempFolder;
 
 const
   cSource = 'unit Kunden;'#13#10'implementation'#13#10'procedure Lies;'#13#10'begin'#13#10'  X := 1;'#13#10 +
@@ -73,21 +75,28 @@ end;
 procedure TAtlasDebugProvidersBreakpointsTests.SetsFollowInternals;
 var
   mLogic: IAtlasBreakpointSetsLogic;
-  mSet, mRead: TAtlasBreakpointSet;
+  mSet: TAtlasBreakpointSet;
+  mRead: TAtlasBreakpointSetList;
+  mUnusable: TArray<string>;
+  mFolder, mError: string;
   mResolved: TAtlasResolvedBreakpoints;
 begin
   mLogic := TAtlasBreakpointSetsLogic.Create;
-  Assert.AreEqual(TAtlasBreakpointSets.FileFor('C:\P', 'Import'), mLogic.FileFor('C:\P', 'Import'));
   mSet := Default(TAtlasBreakpointSet);
   mSet.Name := 'Import';
   mSet.Branch := 'main';
   mSet.Entries := [mLogic.Capture('C:\P\Kunden.pas', cSource, 5, TAtlasBreakpointProps.Default)];
   Assert.AreEqual('C:\P\Kunden.pas', mSet.Entries[0].FileName);
-  Assert.AreEqual(TAtlasBreakpointSets.ToJson(mSet, 'C:\P'), mLogic.ToJson(mSet, 'C:\P'));
-  Assert.IsTrue(mLogic.Parse(mLogic.ToJson(mSet, 'C:\P'), 'C:\P', 'Standard', mRead));
-  Assert.AreEqual('Import', mRead.Name);
-  Assert.AreEqual(1, Integer(Length(mRead.Entries)));
-  Assert.IsFalse(mLogic.Parse('kein JSON', 'C:\P', 'Standard', mRead));
+  mFolder := TPath.Combine(TPath.GetTempPath, 'AtlasSetsLogic' + IntToStr(Random(MaxInt)));
+  try
+    Assert.IsTrue(mLogic.NewStore(mFolder).Save(mSet, mError), mError);
+    mRead := mLogic.NewStore(mFolder).Load(mUnusable);
+    Assert.AreEqual(1, Integer(Length(mRead)));
+    Assert.AreEqual('Import', mRead[0].Name);
+    Assert.AreEqual(1, Integer(Length(mRead[0].Entries)));
+  finally
+    TTestTempFolder.Remove(mFolder);
+  end;
   Assert.AreEqual(TAtlasBreakpointSets.ForBranch([mSet], 'main'), mLogic.ForBranch([mSet], 'main'));
   Assert.AreEqual(-1, mLogic.ForBranch([mSet], 'fremd'));
   mResolved := mLogic.Resolve(mSet.Entries, SourceText);
@@ -133,35 +142,29 @@ end;
 procedure TAtlasDebugProvidersBreakpointsTests.AnchorsFollowInternals;
 var
   mLogic: IAtlasBreakpointAnchorsLogic;
+  mStore: IAtlasBreakpointAnchorStore;
   mMoves: TAtlasAnchorMoves;
-  mItems, mRead: TAtlasAnchoredBreakpoints;
-  mSeen: TAtlasAnchorFileSeen;
   mOrphan: TAtlasAnchorOrphan;
+  mFolder, mError: string;
 begin
   mLogic := TAtlasBreakpointAnchorsLogic.Create;
-  Assert.AreEqual(TAtlasBreakpointAnchors.IsExternal(True, True, 10, 12), mLogic.IsExternal(True, True, 10, 12));
-  Assert.IsTrue(mLogic.IsExternal(False, False, 10, 10));
-  Assert.IsFalse(mLogic.IsExternal(True, False, 10, 11));
   mMoves := [TAtlasAnchorMove.Create('A.pas', 3, 9), TAtlasAnchorMove.Create('A.pas', 7, 8)];
   Assert.AreEqual(TAtlasBreakpointAnchors.Ordered(mMoves)[0].FromLine, mLogic.Ordered(mMoves)[0].FromLine);
   Assert.AreEqual(TAtlasBreakpointAnchors.Reversed(mMoves)[0].FromLine, mLogic.Reversed(mMoves)[0].FromLine);
   Assert.AreNotEqual(mLogic.Ordered(mMoves)[0].FromLine, mLogic.Reversed(mMoves)[0].FromLine);
-  mItems := [TAtlasAnchoredBreakpoint.Create('C:\P\Kunden.pas', 5, Default(TAtlasMethodAnchor))];
-  Assert.AreEqual(TAtlasBreakpointAnchors.ToJson(mItems), mLogic.ToJson(mItems));
-  Assert.IsTrue(mLogic.Parse(mLogic.ToJson(mItems), mRead));
-  Assert.AreEqual(5, mRead[0].Line);
-  mSeen := Default(TAtlasAnchorFileSeen);
-  mSeen.Hash := 7;
-  Assert.AreEqual(TAtlasBreakpointAnchorFlow.Changed(True, mSeen, 8), mLogic.Changed(True, mSeen, 8));
-  Assert.AreEqual(TAtlasBreakpointAnchorFlow.Changed(True, mSeen, 7), mLogic.Changed(True, mSeen, 7));
-  Assert.IsTrue(mLogic.CaseOf(True, False, True) = TAtlasBreakpointAnchorFlow.CaseOf(True, False, True));
-  Assert.IsTrue(mLogic.CaseOf(False, True, False) = TAtlasBreakpointAnchorFlow.CaseOf(False, True, False));
-  Assert.IsTrue(mLogic.OutcomeOf(TAtlasAnchorStep.Orphan, True, True) =
-    TAtlasBreakpointAnchorFlow.OutcomeOf(TAtlasAnchorStep.Orphan, True, True));
+  mFolder := TPath.Combine(TPath.GetTempPath, 'AtlasAnchorsLogic' + IntToStr(Random(MaxInt)));
+  try
+    mStore := mLogic.NewStore(mFolder);
+    mStore.Anchor('C:\P\Kunden.pas', 4, cSource);
+    Assert.IsTrue(mStore.Save(mError), mError);
+    Assert.AreEqual(1, Integer(Length(TDirectory.GetFiles(mFolder))));
+  finally
+    TTestTempFolder.Remove(mFolder);
+  end;
   Assert.IsTrue(mLogic.SaveDue(True, 5000, 0, 1000));
   Assert.IsFalse(mLogic.SaveDue(False, 5000, 0, 1000));
   mOrphan := Default(TAtlasAnchorOrphan);
-  mOrphan.Item := mItems[0];
+  mOrphan.Item := TAtlasAnchoredBreakpoint.Create('C:\P\Kunden.pas', 5, Default(TAtlasMethodAnchor));
   Assert.AreEqual(TAtlasBreakpointAnchorFlow.KeepsOrphan(mOrphan, [mOrphan]), mLogic.KeepsOrphan(mOrphan, [mOrphan]));
   Assert.AreEqual(TAtlasBreakpointAnchorFlow.KeepsOrphan(mOrphan, nil), mLogic.KeepsOrphan(mOrphan, nil));
 end;
@@ -169,31 +172,31 @@ end;
 procedure TAtlasDebugProvidersBreakpointsTests.RulesFollowInternals;
 var
   mLogic: IAtlasBreakpointRulesLogic;
+  mSession: IAtlasBreakpointRuleSession;
   mRule: TAtlasBreakpointRule;
-  mState: TAtlasRuleState;
-  mRules, mRead: TAtlasBreakpointRuleList;
+  mFolder, mError: string;
 begin
   mLogic := TAtlasBreakpointRulesLogic.Create;
   mRule := Default(TAtlasBreakpointRule);
   mRule.FileName := 'C:\P\Kunden.pas';
   mRule.Line := 5;
-  mRule.Hit := TAtlasHitMode.AtLeast;
-  mRule.HitCount := 2;
-  mState := TAtlasRuleState.Start(mRule);
-  Assert.IsTrue(mLogic.Decide(mRule, mState, TAtlasStopThread.Create('Main', 1, 1)) = TAtlasRuleDecision.Continue);
-  Assert.IsTrue(mLogic.Decide(mRule, mState, TAtlasStopThread.Create('Main', 1, 1)) = TAtlasRuleDecision.Stop);
-  Assert.AreEqual(TAtlasBreakpointRules.Arm(mRule, mState), mLogic.Arm(mRule, mState));
-  Assert.AreEqual(TAtlasBreakpointRules.ShouldBeEnabled(mRule, mState), mLogic.ShouldBeEnabled(mRule, mState));
-  mRules := nil;
-  mLogic.Put(mRules, mRule);
-  Assert.AreEqual(1, Integer(Length(mRules)));
-  Assert.AreEqual(0, mLogic.IndexOf(mRules, 'C:\P\Kunden.pas', 5));
-  mLogic.Moved(mRules, 'C:\P\Kunden.pas', 5, 9);
-  Assert.AreEqual(9, mRules[0].Line);
-  Assert.AreEqual(-1, mLogic.IndexOf(mRules, 'C:\P\Kunden.pas', 5));
-  Assert.AreEqual(TAtlasBreakpointRules.ToJson(mRules), mLogic.ToJson(mRules));
-  Assert.IsTrue(mLogic.Parse(mLogic.ToJson(mRules), mRead));
-  Assert.AreEqual(2, mRead[0].HitCount);
+  mRule.Depend := TAtlasDependMode.Once;
+  mRule.TriggerFile := 'C:\P\Kunden.pas';
+  mRule.TriggerLine := 2;
+  Assert.IsTrue(mLogic.TriggeredBy(mRule, 'C:\P\Kunden.pas', 2));
+  Assert.AreEqual(TAtlasBreakpointRules.TriggeredBy(mRule, 'C:\P\Kunden.pas', 5),
+    mLogic.TriggeredBy(mRule, 'C:\P\Kunden.pas', 5));
+  mFolder := TPath.Combine(TPath.GetTempPath, 'AtlasRulesLogic' + IntToStr(Random(MaxInt)));
+  try
+    mSession := mLogic.NewSession(mFolder);
+    mSession.Put(mRule);
+    Assert.IsTrue(mSession.Save(mError), mError);
+    mSession := mLogic.NewSession(mFolder);
+    mSession.Load;
+    Assert.AreEqual(1, Integer(Length(mSession.Rules)));
+  finally
+    TTestTempFolder.Remove(mFolder);
+  end;
 end;
 
 procedure TAtlasDebugProvidersBreakpointsTests.CheckFollowsInternals;

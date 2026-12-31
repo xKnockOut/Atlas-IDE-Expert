@@ -14,11 +14,16 @@ type
     /// <inheritdoc/>
     function ResolveModule(const AMessage: string; const AFrames: TAtlasDebugFrames;
       const AModules: TAtlasDebugModuleList; const AEnvironment: TAtlasDebugModuleEnvironment): TAtlasDebugFaultModule;
+    /// <inheritdoc/>
+    function LoadedModules(AProcessId: Cardinal): TAtlasDebugModuleList;
   end;
 
 implementation
 
 uses
+{$IFDEF MSWINDOWS}
+  Atlas.IDE.Debugger.Debug.Internals.ModuleSnapshot,
+{$ENDIF}
   Atlas.IDE.Debugger.Debug.Internals.Modules;
 
 { TAtlasDebugModulesLogic }
@@ -27,6 +32,15 @@ function TAtlasDebugModulesLogic.ResolveModule(const AMessage: string; const AFr
   const AModules: TAtlasDebugModuleList; const AEnvironment: TAtlasDebugModuleEnvironment): TAtlasDebugFaultModule;
 begin
   Result := TAtlasDebugModuleMap.Resolve(AMessage, AFrames, AModules, AEnvironment);
+end;
+
+function TAtlasDebugModulesLogic.LoadedModules(AProcessId: Cardinal): TAtlasDebugModuleList;
+begin
+{$IFDEF MSWINDOWS}
+  Result := TAtlasModuleSnapshot.Read(AProcessId);
+{$ELSE}
+  Result := nil;
+{$ENDIF}
 end;
 
 end.

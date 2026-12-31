@@ -157,6 +157,22 @@ begin
   Result := TrimRight(Result);
 end;
 
+/// <summary>Beginnt an der Stelle AIndex ein Kommentar? Nur ein „#“ am Anfang oder hinter Leerraum zählt.</summary>
+function IsComment(const AText: string; AIndex: Integer): Boolean;
+begin
+  Result := (AText[AIndex] = '#') and ((AIndex = 1) or CharInSet(AText[AIndex - 1], [' ', #9, #10]));
+end;
+
+/// <summary>Stelle des nächsten Umbruchs ab AStart bzw. hinter dem Ende von AText.</summary>
+function LineEnd(const AText: string; AStart: Integer): Integer;
+begin
+  Result := AStart;
+  while (Result <= Length(AText)) and (AText[Result] <> #10) do
+  begin
+    Inc(Result);
+  end;
+end;
+
 /// <summary>Anfang, den der Leser ablehnt (Anker, Verweise, Typen, „? “-Schlüssel).</summary>
 procedure RejectSpecial(const AText: string);
 begin
@@ -270,9 +286,20 @@ end;
 
 procedure TYamlFlow.SkipSpaces;
 begin
-  while (FPos <= Length(FText)) and CharInSet(FText[FPos], [' ', #9, #10]) do
+  while FPos <= Length(FText) do
   begin
-    Inc(FPos);
+    if IsComment(FText, FPos) then
+    begin
+      FPos := LineEnd(FText, FPos);
+    end
+    else if CharInSet(FText[FPos], [' ', #9, #10]) then
+    begin
+      Inc(FPos);
+    end
+    else
+    begin
+      Break;
+    end;
   end;
 end;
 
@@ -385,7 +412,7 @@ var
   mStart: Integer;
 begin
   mStart := FPos;
-  while (FPos <= Length(FText)) and not CharInSet(FText[FPos], AStops) do
+  while (FPos <= Length(FText)) and not CharInSet(FText[FPos], AStops) and not IsComment(FText, FPos) do
   begin
     // ": " beendet einen Schlüssel, ":" in einer Adresse nicht.
     if (FText[FPos] = ':') and CharInSet('}', AStops) and ((FPos = Length(FText)) or
@@ -715,39 +742,62 @@ begin
   end;
 end;
 
-/// <summary>True, wenn in AText eine Klammer oder ein Anführungszeichen offen bleibt.</summary>
+/// <summary>Beginnt hinter dem Zeichen AIndex ein neuer Wert? ABefore gilt für Leerraum weiter, AQuoted heißt: davor
+/// steht ein Text in Anführungszeichen („"a":'b'“ braucht kein Leerzeichen).</summary>
+function ValueFollows(const AText: string; AIndex: Integer; ABefore, AQuoted: Boolean): Boolean;
+begin
+  case AText[AIndex] of
+    ' ', #9, #10:
+      Result := ABefore;
+    '[', '{', ',':
+      Result := True;
+    ':':
+      Result := AQuoted or (AIndex = Length(AText)) or CharInSet(AText[AIndex + 1], [' ', #9, #10]);
+  else
+    Result := False;
+  end;
+end;
+
+/// <summary>True, wenn in AText eine Klammer oder ein Anführungszeichen offen bleibt. Ein Anführungszeichen zählt nur
+/// am Anfang eines Werts („won't fix“ ist einfacher Text), in Kommentaren zählt nichts.</summary>
 function FlowOpen(const AText: string): Boolean;
 var
   mDepth, mIndex: Integer;
-  mQuote: Char;
+  mStart, mQuoted: Boolean;
 begin
   mDepth := 0;
-  mQuote := #0;
+  mStart := True;
+  mQuoted := False;
   mIndex := 1;
   while mIndex <= Length(AText) do
   begin
-    if mQuote = #0 then
+    if IsComment(AText, mIndex) then
     begin
-      case AText[mIndex] of
-        '"', '''':
-          mQuote := AText[mIndex];
-        '[', '{':
-          Inc(mDepth);
-        ']', '}':
-          Dec(mDepth);
-      end;
-    end
-    else if (mQuote = '"') and (AText[mIndex] = '\') then
-    begin
-      Inc(mIndex);
-    end
-    else if AText[mIndex] = mQuote then
-    begin
-      mQuote := #0;
+      mIndex := LineEnd(AText, mIndex);
+      Continue;
     end;
+    if mStart and CharInSet(AText[mIndex], ['"', '''']) then
+    begin
+      mIndex := QuoteEnd(AText, mIndex);
+      if mIndex = 0 then
+      begin
+        Exit(True);
+      end;
+      mStart := False;
+      mQuoted := True;
+      Continue;
+    end;
+    case AText[mIndex] of
+      '[', '{':
+        Inc(mDepth);
+      ']', '}':
+        Dec(mDepth);
+    end;
+    mStart := ValueFollows(AText, mIndex, mStart, mQuoted);
+    mQuoted := mQuoted and CharInSet(AText[mIndex], [' ', #9, #10]);
     Inc(mIndex);
   end;
-  Result := (mDepth > 0) or (mQuote <> #0);
+  Result := mDepth > 0;
 end;
 
 function TYamlReader.ParsePlain(const AText: string; AOwnerIndent: Integer): TJSONValue;

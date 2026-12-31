@@ -2,9 +2,8 @@
 
 // Tests der angedockten Konsolenausgabe (#581) ohne IDE: Zeilen aus stdout
 // und stderr, Frage und Eingabe auf einer Zeile, Obergrenze der Zeilen,
-// Konsolen- oder Fensterprogramm aus dem PE-Kopf, Fundstellen in Zeilen,
-// Entscheidung vor dem Start, Exit-Code als Text und der Schritt nach dem
-// Anhängen des Debuggers.
+// Konsolen- oder Fensterprogramm aus dem PE-Kopf, Entscheidung vor dem
+// Start, Exit-Code als Text und der Schritt nach dem Anhängen des Debuggers.
 
 interface
 
@@ -30,10 +29,6 @@ type
     procedure ImageKindFromPeHeader;
     [Test]
     procedure ImageKindOfMissingFile;
-    [Test]
-    procedure LocationsInLines;
-    [Test]
-    procedure NoLocationInPlainText;
     [Test]
     procedure LaunchChoice;
     [Test]
@@ -247,50 +242,6 @@ begin
   Assert.AreEqual<TAtlasImageKind>(TAtlasImageKind.Unknown, TAtlasConsoleImage.KindOfFile(''));
   Assert.AreEqual<TAtlasImageKind>(TAtlasImageKind.Unknown,
     TAtlasConsoleImage.KindOfFile(IncludeTrailingPathDelimiter(GetCurrentDir) + 'fehlt-581.exe'));
-end;
-
-procedure TAtlasConsoleCaptureTests.LocationsInLines;
-var
-  mLocation: TAtlasConsoleLocation;
-begin
-  Assert.IsTrue(TAtlasConsoleLocations.Find('Fehler in Main.pas(12): x', mLocation));
-  Assert.AreEqual('Main.pas', mLocation.FileName);
-  Assert.AreEqual(12, mLocation.Line);
-  Assert.AreEqual(0, mLocation.Column);
-  Assert.AreEqual(11, mLocation.Start);
-  Assert.AreEqual(12, mLocation.Length);
-  Assert.IsTrue(TAtlasConsoleLocations.Find('C:\Projekt\Src\Unit1.pas(7,3) Hinweis', mLocation));
-  Assert.AreEqual('C:\Projekt\Src\Unit1.pas', mLocation.FileName);
-  Assert.AreEqual(7, mLocation.Line);
-  Assert.AreEqual(3, mLocation.Column);
-  Assert.AreEqual(1, mLocation.Start);
-  Assert.IsTrue(TAtlasConsoleLocations.Find('at D:\a\b.dpr:40:2', mLocation));
-  Assert.AreEqual('D:\a\b.dpr', mLocation.FileName);
-  Assert.AreEqual(40, mLocation.Line);
-  Assert.AreEqual(2, mLocation.Column);
-  Assert.AreEqual(4, mLocation.Start);
-  Assert.IsTrue(TAtlasConsoleLocations.Find('src/util.inc:9: Warnung', mLocation));
-  Assert.AreEqual('src/util.inc', mLocation.FileName);
-  Assert.AreEqual(9, mLocation.Line);
-  Assert.AreEqual(0, mLocation.Column);
-  Assert.AreEqual(14, mLocation.Length);
-  Assert.IsFalse(TAtlasConsoleLocations.Find('"Test.pas"(5)', mLocation), 'Anführungszeichen trennen');
-  Assert.IsTrue(TAtlasConsoleLocations.Find('Test.pas(5:8)', mLocation));
-  Assert.AreEqual(8, mLocation.Column);
-end;
-
-procedure TAtlasConsoleCaptureTests.NoLocationInPlainText;
-var
-  mLocation: TAtlasConsoleLocation;
-begin
-  Assert.IsFalse(TAtlasConsoleLocations.Find('', mLocation));
-  Assert.IsFalse(TAtlasConsoleLocations.Find('Uhrzeit 12:30', mLocation));
-  Assert.IsFalse(TAtlasConsoleLocations.Find('Version 1.2:3', mLocation), 'Endung braucht Buchstaben');
-  Assert.IsFalse(TAtlasConsoleLocations.Find('Main.pas(x)', mLocation));
-  Assert.IsFalse(TAtlasConsoleLocations.Find('Main.pas(12', mLocation), 'Klammer fehlt');
-  Assert.IsFalse(TAtlasConsoleLocations.Find('http://example.com:8080/', mLocation));
-  Assert.IsFalse(TAtlasConsoleLocations.Find('Main.pas(0)', mLocation), 'Zeile 0 gibt es nicht');
-  Assert.AreEqual('', mLocation.FileName);
 end;
 
 procedure TAtlasConsoleCaptureTests.LaunchChoice;

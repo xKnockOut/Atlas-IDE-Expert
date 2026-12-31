@@ -17,17 +17,14 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.Diagnostics.Deadline,
+  Atlas.IDE.Tracker.Issues.Contract.Access,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.IDE.Tracker.Issues.Internals.QueryInfo,
   Atlas.IDE.Tracker.Issues.Internals.SavedQueryBook;
 
 type
   /// <summary>Tracker und eigene Abfragen von AProject in APlan; False ohne Tracker.</summary>
   TAtlasQueryInfoPlanHook = reference to function(const AProject: string; out APlan: TAtlasQueryInfoPlan): Boolean;
-  /// <summary>Transport zu ATarget mit dem Token aus dem Anmeldespeicher; nil ohne. Läuft im Hintergrund.</summary>
-  TAtlasQueryInfoTransportHook = reference to function(const AProvider: IAtlasTrackerProvider;
-    const ATarget: TAtlasTrackerTarget): IAtlasCiTransport;
   /// <summary>AWork im Hintergrund, danach ADone im Hauptthread; False = nicht gestartet.</summary>
   TAtlasQueryInfoRunHook = reference to function(const AWork, ADone: TProc): Boolean;
 
@@ -40,7 +37,7 @@ type
     /// <summary>Anbieter zum Namen; nil ohne.</summary>
     Provider: TFunc<string, IAtlasTrackerProvider>;
     /// <summary>Transport mit Token (im Hintergrund).</summary>
-    Transport: TAtlasQueryInfoTransportHook;
+    Transport: TAtlasTrackerTransportHook;
     /// <summary>Hintergrundarbeit.</summary>
     Run: TAtlasQueryInfoRunHook;
     /// <summary>Neue Trefferzahlen zum Projekt.</summary>
@@ -93,6 +90,7 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.Shutdown,
+  Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
   Atlas.IDE.Tracker.Issues.Contract.SavedQueries,
   Atlas.IDE.Tracker.Issues.Internals.Queries,
@@ -115,7 +113,7 @@ end;
 
 /// <summary>Im Hintergrund: APlan bei AProvider; Fehler werden zu Netzfehlern, ohne Token kein Netz.</summary>
 function AnswerTo(const APlan: TAtlasQueryInfoPlan; const AProvider: IAtlasTrackerProvider;
-  const ATransport: TAtlasQueryInfoTransportHook): TAtlasQueryInfo;
+  const ATransport: TAtlasTrackerTransportHook): TAtlasQueryInfo;
 var
   mTransport: IAtlasCiTransport;
 begin
@@ -191,7 +189,7 @@ var
   mProject: string;
   mPlan: TAtlasQueryInfoPlan;
   mProvider: IAtlasTrackerProvider;
-  mTransport: TAtlasQueryInfoTransportHook;
+  mTransport: TAtlasTrackerTransportHook;
   mInfo: TAtlasQueryInfo;
   mNumber: Integer;
 begin

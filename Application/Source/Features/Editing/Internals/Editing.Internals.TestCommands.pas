@@ -18,7 +18,7 @@ unit Editing.Internals.TestCommands;
 interface
 
 uses
-  Editing.Contract;
+  Editing.Internals.SlashContext;
 
 /// <summary>Trägt /mock, /testcase, /dump und /assert über ARegister ein.</summary>
 procedure RegisterTestCommands(const ARegister: TSlashRegister);

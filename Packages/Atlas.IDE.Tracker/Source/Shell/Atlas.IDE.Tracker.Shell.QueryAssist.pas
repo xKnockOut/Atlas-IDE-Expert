@@ -11,12 +11,10 @@ interface
 
 uses
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Contract.MyIssues,
-  Atlas.IDE.Tracker.Issues.Contract.QueryAssist,
-  Atlas.IDE.Tracker.Issues.Contract.Connections;
+  Atlas.IDE.Tracker.Issues.Contract.QueryAssist;
 
 type
-  /// <summary>Liefert den Eingabefeldern die Hilfe und das Ziel der Fragen.</summary>
+  /// <summary>Liefert den Eingabefeldern die Hilfe.</summary>
   TAtlasTrackerShellQueryAssist = class
   private
     /// <summary>Gemeinsame Hilfe; nil ohne Zugang.</summary>
@@ -29,10 +27,6 @@ type
     class procedure UseAccess(const AAccess: IAtlasTrackerAccess); static;
     /// <summary>Hilfe für ein Eingabefeld; nil mit issues.queryAssist aus oder ohne Zugang.</summary>
     class function Current: IAtlasQueryAssist; static;
-    /// <summary>Tracker, bei dem zu AQuery gefragt wird: der ihrer Verbindung, ohne Angabe der ersten in
-    /// AConnections; False ohne passende Verbindung.</summary>
-    class function TargetOf(const AConnections: TArray<TAtlasTrackerConnection>; const AQuery: TAtlasTrackerQuery;
-      out ATarget: TAtlasTrackerTarget): Boolean; static;
   end;
 
 implementation
@@ -81,23 +75,6 @@ begin
   if FAssist <> nil then
   begin
     Result := FAssist.Offered;
-  end;
-end;
-
-class function TAtlasTrackerShellQueryAssist.TargetOf(const AConnections: TArray<TAtlasTrackerConnection>;
-  const AQuery: TAtlasTrackerQuery; out ATarget: TAtlasTrackerTarget): Boolean;
-var
-  mConnection: TAtlasTrackerConnection;
-begin
-  Result := False;
-  for mConnection in AConnections do
-  begin
-    if (AQuery.Connection = '') or SameText(mConnection.Name, AQuery.Connection) then
-    begin
-      ATarget := TAtlasTrackerTarget.Create(mConnection.Provider, mConnection.Url, AQuery.Project, AQuery.Query);
-      ATarget.Language := mConnection.Language;
-      Exit(True);
-    end;
   end;
 end;
 

@@ -68,7 +68,7 @@ uses
   Atlas.Common.Pascal.Contract,
   Atlas.Tests.Files,
   Mcp.Internals.CodeTools,
-  Mcp.Contract,
+  Mcp.Internals.RuleScope,
   Mcp.Contract.TextChecks,
   Mcp.Contract.MergeRisks,
   Mcp.Internals.MergeRiskCheck;

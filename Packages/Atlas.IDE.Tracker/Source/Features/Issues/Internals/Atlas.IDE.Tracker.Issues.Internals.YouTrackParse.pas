@@ -17,7 +17,8 @@ uses
 type
   TAtlasYouTrackParse = class
   public
-    /// <summary>Ein Eintrag von /api/issues mit den Feldern aus Fields; False ohne Kennung.</summary>
+    /// <summary>Ein Eintrag von /api/issues mit den Feldern aus TAtlasYouTrackApi.cFields; False ohne
+    /// Kennung.</summary>
     class function IssueOf(AItem: TJSONObject; const AServer: string; out AIssue: TAtlasTrackerIssue): Boolean;
       static;
     /// <summary>Antwort von /api/issues; False bei ungültigem JSON.</summary>
@@ -188,7 +189,7 @@ end;
 
 { TAtlasYouTrackParse }
 
-/// <summary>Ein Eintrag von /api/issues mit den Feldern aus Fields; False ohne Kennung.</summary>
+/// <summary>Ein Eintrag von /api/issues mit den Feldern aus TAtlasYouTrackApi.cFields; False ohne Kennung.</summary>
 class function TAtlasYouTrackParse.IssueOf(AItem: TJSONObject; const AServer: string;
   out AIssue: TAtlasTrackerIssue): Boolean;
 var
@@ -379,7 +380,7 @@ begin
   Result := (AAttachment.Name <> '') and (mUrl <> '');
 end;
 
-/// <summary>Anhänge ohne entfernte, höchstens MaxAttachments.</summary>
+/// <summary>Anhänge ohne entfernte, höchstens cMaxAttachments.</summary>
 function AttachmentsOf(AItems: TJSONValue; const AServer: string): TArray<TAtlasTrackerAttachment>;
 var
   mItem: TJSONValue;
@@ -437,7 +438,7 @@ begin
   Result.Local := TAtlasYouTrackJson.ValidKey(Result.Key);
 end;
 
-/// <summary>Die Issues einer Linkgruppe ({"direction", "linkType", "issues"}) an ALinks, bis MaxLinks.</summary>
+/// <summary>Die Issues einer Linkgruppe ({"direction", "linkType", "issues"}) an ALinks, bis cMaxLinks.</summary>
 procedure AddLinkGroup(AGroup: TJSONObject; var ALinks: TArray<TAtlasTrackerLink>);
 var
   mIssue: TJSONValue;
@@ -505,7 +506,7 @@ begin
   Result.Reactions := TAtlasYouTrackReactions.ReactionsOf(AObject, AMe);
 end;
 
-/// <summary>Kommentare ohne gelöschte, nur die neuesten MaxComments; AServer und AMe wie CommentOf.</summary>
+/// <summary>Kommentare ohne gelöschte, nur die neuesten cMaxComments; AServer und AMe wie CommentOf.</summary>
 function CommentsOf(AItems: TJSONValue; const AServer, AMe: string): TArray<TAtlasTrackerComment>;
 var
   mItem: TJSONValue;

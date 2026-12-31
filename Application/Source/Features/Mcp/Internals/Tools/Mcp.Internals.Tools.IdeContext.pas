@@ -1,7 +1,8 @@
 ﻿/// <summary>MCP-Werkzeug get_ide_context.</summary>
 /// <remarks>
 /// Hosted-Feature Mcp: MCP-Modus (--mcp, #48), Zustand der laufenden IDE für KI-Assistenten (get_ide_context, #2050):
-/// wo der Entwickler gerade ist. Die Dateien liest Mcp.Internals.Tools.Ide, Auswahl und Ausgabe Mcp.Internals.IdeContext.</remarks>
+/// wo der Entwickler gerade ist. Die Dateien liest Mcp.Internals.IdeConnection, Auswahl und Ausgabe
+/// Mcp.Internals.IdeContext.</remarks>
 unit Mcp.Internals.Tools.IdeContext;
 
 interface
@@ -23,7 +24,7 @@ uses
   Atlas.Text.IdeContext.Contract,
   Atlas.Common.Localization.Texts,
   Atlas.Text.Timestamps,
-  Mcp.Internals.Tools.Ide;
+  Mcp.Internals.IdeConnection;
 
 type
 {$SCOPEDENUMS ON}

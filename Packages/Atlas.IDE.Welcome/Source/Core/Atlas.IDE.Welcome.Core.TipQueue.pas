@@ -1,8 +1,9 @@
-﻿/// <summary>Karte „Atlas entdecken“: Auswahl des nächsten Tipps, Zeitangabe und Zustand der Karte.</summary>
+﻿/// <summary>Karte „Atlas entdecken“: Auswahl des nächsten Tipps, Schritte und Zustand der Karte.</summary>
 /// <remarks>
 /// Karte „Atlas entdecken“ der Willkommensseite (#757), Teil ohne VCL und Open
 /// Tools API: welcher Tipp aus tips.json (Atlas.Plugin.Commands.Tips) als
-/// Nächstes kommt, „Zuletzt vor 3 Wochen“ und der Zustand der Karte.
+/// Nächstes kommt, was „Ausprobieren“ tut, und der Zustand der Karte. Die Zeitangabe („Zuletzt vor 3 Wochen“) bildet
+/// Atlas.IDE.Welcome.Page.Internals.Discover.
 /// - Auswahl (Order): nur Tipps, deren Funktion eingeschaltet ist (AAllowed:
 ///   Einstellung an, Befehl vorhanden) und die nicht gesperrt sind. Mit
 ///   Nutzungszählung (tips.usageTracking) zuerst die noch nie benutzten, in

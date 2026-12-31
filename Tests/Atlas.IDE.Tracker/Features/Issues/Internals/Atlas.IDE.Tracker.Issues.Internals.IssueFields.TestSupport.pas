@@ -249,7 +249,8 @@ uses
   Atlas.Tests.FixedSettings,
   Atlas.IDE.Tracker.Issues.Contract.Files,
   Atlas.IDE.Tracker.Issues.IssueView.TestSupport,
-  Atlas.IDE.Tracker.Issues.Providers.LocalFiles;
+  Atlas.IDE.Tracker.Issues.Providers.LocalFiles,
+  Atlas.IDE.Tracker.Issues.Contract.Transitions;
 
 function TakeLog(ALog: TStrings): string;
 var

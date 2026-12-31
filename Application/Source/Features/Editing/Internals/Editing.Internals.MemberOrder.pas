@@ -60,29 +60,6 @@ const
   cIgnoredKinds = [TSyntaxKind.Visibility, TSyntaxKind.Attribute, TSyntaxKind.TypeReference,
     TSyntaxKind.GenericParams];
 
-function SplitText(const AText: string): TArray<string>;
-var
-  mIndex, mStart: Integer;
-begin
-  Result := nil;
-  mStart := 1;
-  for mIndex := 1 to Length(AText) + 1 do
-  begin
-    if (mIndex > Length(AText)) or (AText[mIndex] = #10) then
-    begin
-      Result := Result + [Copy(AText, mStart, mIndex - mStart)];
-      mStart := mIndex + 1;
-    end;
-  end;
-  for mIndex := 0 to High(Result) do
-  begin
-    if EndsStr(#13, Result[mIndex]) then
-    begin
-      Result[mIndex] := Copy(Result[mIndex], 1, Length(Result[mIndex]) - 1);
-    end;
-  end;
-end;
-
 function NormalizedWords(const ALine: string): string;
 begin
   Result := LowerCase(Trim(ALine));
@@ -564,7 +541,7 @@ begin
   begin
     Exit;
   end;
-  mLines := SplitText(AText);
+  mLines := TTextLines.SplitLines(AText);
   mHeader := mClassNode.StartPos.Line;
   mStop := mClassNode.EndPos.Line;
   if (mStop - mHeader < 2) or (mStop > High(mLines)) or ContainsText(mLines[mHeader], 'packed') or

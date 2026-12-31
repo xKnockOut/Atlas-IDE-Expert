@@ -1,7 +1,8 @@
 ﻿/// <summary>Umsetzung der Verträge für „Weiterarbeiten“, Arbeitsstände je Issue und gemerkte Stellen.</summary>
 /// <remarks>
-/// Reicht die Aufrufe der Shell (Atlas.IDE.Welcome.Page.Contract.Work) an die Logik des Features weiter. Ohne
-/// eigenen Zustand; die Aufrufe dürfen aus jedem Thread kommen, soweit der Vertrag nichts anderes sagt.</remarks>
+/// Reicht die Aufrufe des Vertrags (Atlas.IDE.Welcome.Page.Contract.Work) an die Logik des Features weiter. Ohne
+/// eigenen Zustand außer den Favoriten von TAtlasSavedList; die Aufrufe dürfen aus
+/// jedem Thread kommen, soweit der Vertrag nichts anderes sagt.</remarks>
 unit Atlas.IDE.Welcome.Page.Providers.WorkRules;
 
 interface

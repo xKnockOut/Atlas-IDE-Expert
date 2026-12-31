@@ -5,7 +5,8 @@
 /// für den Hover (#1265), Issue-Kennungen im Text (#2645), Checklisten (#1273) und Tests zu ihren Punkten
 /// (#2644), Tags (#3803), Verknüpfungen (#1279), Bilder und Anhänge, Kommentare (#1278), Sperren mangels Recht
 /// (#2437), Stern (#2435), der Reiter „Entwicklung“ (#1269), „Zusammenfassen“ mit KI (#2462), die Feldleiste
-/// (#2434), der Reiter „Verlauf“ (#2451), Stimmen und Reaktionen (#2457).
+/// (#2434), der Reiter „Verlauf“ (#2451), Stimmen und Reaktionen (#2457); dazu für die Zeilenhistorie die Pull Requests
+/// zu einem Commit (#2588).
 /// Legt sie an und gibt sie frei; die Vorschau (Atlas.IDE.Tracker.Issues.Internals.IssuePreview)
 /// und das Laden (Atlas.IDE.Tracker.Issues.Internals.IssueLoad) arbeiten mit ihnen.</remarks>
 unit Atlas.IDE.Tracker.Issues.Internals.IssueParts;

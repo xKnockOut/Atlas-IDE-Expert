@@ -36,6 +36,13 @@ uses
   Atlas.IDE.Debugger.Debug.Internals.Restart,
   Atlas.IDE.Debugger.Debug.Contract.Restart;
 
+/// <summary>Zahlenformat mit Dezimalkomma.</summary>
+function CommaFormat: TFormatSettings;
+begin
+  Result := TFormatSettings.Create;
+  Result.DecimalSeparator := ',';
+end;
+
 function Captions: TAtlasRestartCaptions;
 begin
   Result[TAtlasRestartStep.Stop] := 'Beenden';
@@ -51,7 +58,7 @@ var
   mRun: TAtlasRestartRun;
   mStep: TAtlasRestartStep;
 begin
-  mRun := TAtlasRestartRun.Create(True, True);
+  mRun := TAtlasRestartRun.Create(True, True, CommaFormat);
   try
     Assert.AreEqual(Integer(4), Integer(Length(mRun.Steps)));
     Assert.IsTrue(mRun.Advance(0, mStep));
@@ -76,10 +83,11 @@ var
   mRun: TAtlasRestartRun;
   mStep: TAtlasRestartStep;
 begin
-  mRun := TAtlasRestartRun.Create(False, False);
+  mRun := TAtlasRestartRun.Create(False, False, CommaFormat);
   try
-    Assert.IsFalse(mRun.Has(TAtlasRestartStep.Stop));
-    Assert.IsFalse(mRun.Has(TAtlasRestartStep.Build));
+    Assert.AreEqual(Integer(2), Integer(Length(mRun.Steps)));
+    Assert.AreEqual(Ord(TAtlasRestartStep.Start), Ord(mRun.Steps[0].Step));
+    Assert.AreEqual(Ord(TAtlasRestartStep.Return), Ord(mRun.Steps[1].Step));
     Assert.IsTrue(mRun.Advance(0, mStep));
     Assert.AreEqual(Ord(TAtlasRestartStep.Start), Ord(mStep));
     Assert.AreEqual(Ord(TAtlasRestartStep.Start), Ord(mRun.Current));
@@ -93,7 +101,7 @@ var
   mRun: TAtlasRestartRun;
   mStep: TAtlasRestartStep;
 begin
-  mRun := TAtlasRestartRun.Create(False, True);
+  mRun := TAtlasRestartRun.Create(False, True, CommaFormat);
   try
     mRun.Advance(0, mStep);
     Assert.AreEqual(Ord(TAtlasRestartStep.Build), Ord(mStep));
@@ -111,14 +119,10 @@ procedure TAtlasRestartTests.WritesText;
 var
   mRun: TAtlasRestartRun;
   mStep: TAtlasRestartStep;
-  mFormat: TFormatSettings;
 begin
-  mFormat := TFormatSettings.Create;
-  mFormat.DecimalSeparator := ',';
-  Assert.AreEqual('2,1 s', TAtlasRestartRun.SecondsText(2150, mFormat));
-  mRun := TAtlasRestartRun.Create(True, True);
+  Assert.AreEqual('2,1 s', TAtlasRestartRun.SecondsText(2150, CommaFormat));
+  mRun := TAtlasRestartRun.Create(True, True, CommaFormat);
   try
-    mRun.NumberFormat := mFormat;
     mRun.Advance(1000, mStep);
     mRun.Advance(1300, mStep);
     mRun.Finish(False, 3400);
@@ -126,7 +130,7 @@ begin
   finally
     mRun.Free;
   end;
-  mRun := TAtlasRestartRun.Create(False, False);
+  mRun := TAtlasRestartRun.Create(False, False, CommaFormat);
   try
     mRun.Advance(0, mStep);
     Assert.AreEqual('Starten …', mRun.Text(Captions, 'OK', 'X'));

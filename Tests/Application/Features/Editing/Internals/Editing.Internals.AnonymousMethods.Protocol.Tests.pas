@@ -53,6 +53,7 @@ uses
   Atlas.Common.Semantics.NameResolver,
   Editing.Internals.AnonymousMethods,
   Editing.Internals.AnonymousMethods.Protocol,
+  Editing.Internals.AnonymousMethods.Shared,
   Atlas.Common.JsonRpc.TestSupport;
 
 const
@@ -239,7 +240,7 @@ begin
   mActions := ActionsAt(FIndex, 28, 18);
   try
     Assert.AreEqual(1, Integer(Length(mActions)));
-    Assert.AreEqual(TAnonymousMethods.EmbedTitle, mActions[0].GetValue<string>('title'));
+    Assert.AreEqual(EmbedTitle, mActions[0].GetValue<string>('title'));
     Assert.AreNotEqual('', mActions[0].GetValue<string>('data.preview'), mActions[0].ToJSON);
     Assert.IsTrue(Pos('procedure(const AWert: Integer)', mActions[0].ToJSON) > 0, mActions[0].ToJSON);
   finally

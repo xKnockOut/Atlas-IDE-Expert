@@ -1,7 +1,8 @@
 ﻿/// <summary>MCP-Werkzeuge über das ganze Projekt.</summary>
 /// <remarks>
-/// Hosted-Feature Mcp: MCP-Modus (--mcp, #48), Werkzeuge über das ganze Projekt: Status (#1356), Code-Abfragen
-/// (#1351), toter Code, betroffene Tests (#1353), Hotspots (#1354) siehe Mcp.Internals.Tools.Change.</remarks>
+/// Hosted-Feature Mcp: MCP-Modus (--mcp, #48), Werkzeuge über das ganze Projekt: Status (#1356) samt der
+/// Ressource atlas://stats, Code-Abfragen (#1351), toter Code, Unit-Abhängigkeiten und Doku-Abdeckung. Betroffene Tests
+/// (#1353) und Hotspots (#1354) siehe Mcp.Internals.Tools.Change.</remarks>
 unit Mcp.Internals.Tools.Project;
 
 interface
@@ -25,13 +26,15 @@ implementation
 uses
   System.SysUtils,
   Mcp.Contract.Errors,
+  Mcp.Internals.Arguments,
+  Mcp.Internals.DependencyTools,
   Mcp.Internals.Server,
   Atlas.Common.Index.Contract,
   System.DateUtils,
   System.JSON,
   Atlas.Common.Product.Version,
   Atlas.Common.Configuration.Contract,
-  Mcp.Contract,
+  Mcp.Internals.RuleScope,
   Mcp.Internals.DeadCodeTools,
   Atlas.Common.Architecture.UsesGraph,
   Atlas.Common.Index.CacheDirectory,
@@ -403,7 +406,7 @@ begin
   begin
     mUnitName := AContext.Guard.Resolve(mUnitName);
   end;
-  if not TMcpDeadCodeTools.ParseDirection(TMcpArgs.OptionalString(AArguments, 'direction'), mDirection) then
+  if not TMcpDependencyTools.ParseDirection(TMcpArgs.OptionalString(AArguments, 'direction'), mDirection) then
   begin
     raise EMcpToolError.Create(TRequestTexts.Choice('direction', ['uses', 'usedBy', 'both']));
   end;
@@ -420,7 +423,7 @@ begin
   AContext.UsesGraph.Read(
     procedure(const AUses: TUsesGraph)
     begin
-      mText := TMcpDeadCodeTools.UnitDependencies(AUses, mUnitName, AContext.Root, mDirection, mTransitive,
+      mText := TMcpDependencyTools.UnitDependencies(AUses, mUnitName, AContext.Root, mDirection, mTransitive,
         SameText(mFormat, 'json'));
     end);
   Result := mText;

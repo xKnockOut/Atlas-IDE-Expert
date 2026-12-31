@@ -152,6 +152,7 @@ begin
     [TTextEdit.Create(TTextRange.Create(mLines.PositionAt(mEdit.Offset),
       mLines.PositionAt(mEdit.Offset + mEdit.Removed)), mEdit.NewText)]);
   AFix.FileName := mFile;
+  AFix.FileBaseText := mText;
 end;
 
 procedure ReportLibrary(const AContext: TRuleContext; const AReport: IRuleReport; const ASource: TPackageSource;

@@ -84,9 +84,9 @@ uses
   System.SysUtils,
   System.UITypes,
   Vcl.Controls,
-  Atlas.IDE.Welcome.Page.Hosting.OwnTileInput,
   Atlas.IDE.Welcome.Page.Hosting.OwnTileLinksPage,
   Atlas.IDE.Welcome.Page.Hosting.OwnTileTexts,
+  Atlas.IDE.Welcome.Page.Hosting.Rules,
   Atlas.Plugin.Style.Signal,
   Atlas.Vcl.Forms.Strings;
 
@@ -102,7 +102,7 @@ const
 constructor TAtlasOwnTileDialog.CreateFor(const ATile: TAtlasOwnTile; const AChoices: IAtlasOwnTileChoices);
 begin
   inherited CreateDialog(nil, TAtlasOwnTileEditTexts.Text(TAtlasOwnTileEditTextId.DialogTitle), cWidth);
-  FTile := TAtlasOwnTileInput.ForDialog(ATile);
+  FTile := TAtlasWelcomeRules.OwnTiles.ForDialog(ATile);
   FReadOnly := ATile.Source = TAtlasOwnTileSource.Team;
   BuildHead;
   BuildPages(AChoices);
@@ -245,7 +245,7 @@ end;
 
 function TAtlasOwnTileDialog.GetOwnTile: TAtlasOwnTile;
 begin
-  Result := TAtlasOwnTileInput.Clean(Entered);
+  Result := TAtlasWelcomeRules.OwnTiles.Clean(Entered);
 end;
 
 procedure TAtlasOwnTileDialog.UpdateState;
@@ -264,9 +264,9 @@ begin
     Exit;
   end;
   mTile := Entered;
-  mMissing := TAtlasOwnTileInput.Missing(mTile);
+  mMissing := TAtlasWelcomeRules.OwnTiles.Missing(mTile);
   FOk.Enabled := mMissing = TAtlasOwnTileMissing.None;
-  FNote.ShowNote(TAtlasOwnTileInput.Hint(mMissing), TAtlasSignalKind.Info);
+  FNote.ShowNote(TAtlasOwnTileEditTexts.Missing(mMissing), TAtlasSignalKind.Info);
   FTitle.TextHint := '';
   if mTile.Kind = TAtlasOwnTileKind.Query then
   begin

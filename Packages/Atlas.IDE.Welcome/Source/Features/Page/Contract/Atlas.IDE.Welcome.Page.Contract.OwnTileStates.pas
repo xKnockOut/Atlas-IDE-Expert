@@ -92,7 +92,7 @@ type
     function CanEdit: Boolean;
     /// <summary>„Bearbeiten …“: Dialog der Kachel.</summary>
     procedure Edit;
-    /// <summary>„Erneut versuchen“ bzw. „Aktualisieren“: jetzt laden.</summary>
+    /// <summary>„Wiederholen“ bzw. „Aktualisieren“: jetzt laden.</summary>
     procedure Refresh;
     /// <summary>Vorschau des Treffers AKey zeigen.</summary>
     procedure OpenIssue(const AKey: string);

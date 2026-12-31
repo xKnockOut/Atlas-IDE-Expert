@@ -31,6 +31,12 @@ type
     /// nächsten Abfrage noch einmal.</summary>
     [Test]
     procedure YouTrackLaterActivityMovesStand;
+    /// <summary>Mehr geänderte Issues, als Einzelheiten bekommen: Die übrigen melden sich ohne (#4534).</summary>
+    [Test]
+    procedure YouTrackManyIssuesAllReported;
+    /// <summary>Wie YouTrackManyIssuesAllReported für GitHub.</summary>
+    [Test]
+    procedure GitHubManyThreadsAllReported;
     [Test]
     procedure GitHubNotificationsOnlyIssues;
     [Test]
@@ -299,6 +305,94 @@ begin
   Assert.AreEqual<TAtlasCiFetchError>(TAtlasCiFetchError.Server, mError);
   Assert.AreEqual(Integer(503), mPoll.FailedStatus);
   Assert.AreEqual(Integer(1), Integer(Length(mTransport.Calls)));
+end;
+
+const
+  /// <summary>Mehr als die 20 Issues, deren Einzelheiten eine Abfrage liest.</summary>
+  cManyIssues = 25;
+
+/// <summary>Wie viele der Kennungen APrefix1 bis APrefix25 in AChanges vorkommen.</summary>
+function KeyCount(const AChanges: TArray<TAtlasTrackerChange>; const APrefix: string): Integer;
+var
+  mNumber: Integer;
+  mChange: TAtlasTrackerChange;
+begin
+  Result := 0;
+  for mNumber := 1 to cManyIssues do
+  begin
+    for mChange in AChanges do
+    begin
+      if mChange.Key = APrefix + IntToStr(mNumber) then
+      begin
+        Inc(Result);
+        Break;
+      end;
+    end;
+  end;
+end;
+
+procedure TAtlasTrackerChangesTests.YouTrackManyIssuesAllReported;
+var
+  mTransport: TFakeTransport;
+  mTransportRef: IAtlasCiTransport;
+  mProvider: IAtlasTrackerProvider;
+  mPoll: TAtlasTrackerPoll;
+  mChanges: TArray<TAtlasTrackerChange>;
+  mError: TAtlasCiFetchError;
+  mItems: string;
+  mNumber: Integer;
+begin
+  mItems := '';
+  for mNumber := 1 to cManyIssues do
+  begin
+    // Eine Minute auseinander, ab 01.01.2026 00:00 UTC.
+    mItems := mItems + Format(',{"idReadable":"ATL-%d","summary":"Titel","updated":%d}',
+      [mNumber, Int64(1767225600000) + Int64(mNumber) * 60000]);
+  end;
+  mProvider := TAtlasYouTrackTracker.Create;
+  mTransport := TFakeTransport.Create;
+  mTransportRef := mTransport;
+  mTransport.Answer('https://beispiel.youtrack.cloud/api/issues?', 200, '[' + Copy(mItems, 2) + ']');
+  mTransport.Answer('https://beispiel.youtrack.cloud/api/issues/', 200, '[{"id":"1-1","timestamp":1767225600000,' +
+    '"author":{"login":"anna"},"category":{"id":"CommentsCategory"},"added":[{"id":"4-1","text":"x"}],"removed":[]}]');
+  mPoll := TAtlasTrackerPoll.Create(Since, 'marco', [TAtlasTrackerNotifyPart.Assigned]);
+  Assert.IsTrue(mProvider.Changes(YouTrackTarget, mTransportRef, 5000, mPoll, mChanges, mError));
+  Assert.AreEqual(cManyIssues, KeyCount(mChanges, 'ATL-'), 'kein Issue geht verloren');
+  Assert.AreEqual<TAtlasTrackerChangeKind>(TAtlasTrackerChangeKind.Comment, mChanges[0].Kind);
+  Assert.AreEqual<TAtlasTrackerChangeKind>(TAtlasTrackerChangeKind.Other, mChanges[High(mChanges)].Kind);
+  Assert.AreEqual(Integer(21), Integer(Length(mTransport.Calls)), 'Liste und 20 Issues mit Einzelheiten');
+  Assert.AreEqual(EncodeDateTime(2026, 1, 1, 0, 25, 0, 0), mPoll.Latest, 1 / MSecsPerDay);
+end;
+
+procedure TAtlasTrackerChangesTests.GitHubManyThreadsAllReported;
+var
+  mTransport: TFakeTransport;
+  mTransportRef: IAtlasCiTransport;
+  mProvider: IAtlasTrackerProvider;
+  mPoll: TAtlasTrackerPoll;
+  mChanges: TArray<TAtlasTrackerChange>;
+  mError: TAtlasCiFetchError;
+  mItems: string;
+  mNumber: Integer;
+begin
+  mItems := '';
+  for mNumber := 1 to cManyIssues do
+  begin
+    mItems := mItems + Format(',{"reason":"assign","updated_at":"2026-01-01T00:%.2d:00Z","subject":{"title":"Titel",' +
+      '"type":"Issue","url":"https://api.github.com/repos/beispiel/atlas/issues/%d"}}', [mNumber, mNumber]);
+  end;
+  // Außerhalb des Umfangs: nicht melden.
+  mItems := mItems + ',{"reason":"subscribed","updated_at":"2026-01-01T00:30:00Z","subject":{"title":"Titel",' +
+    '"type":"Issue","url":"https://api.github.com/repos/beispiel/atlas/issues/99"}}';
+  mProvider := TAtlasGitHubTracker.Create;
+  mTransport := TFakeTransport.Create;
+  mTransportRef := mTransport;
+  mTransport.Answer('https://api.github.com/notifications', 200, '[' + Copy(mItems, 2) + ']');
+  mPoll := TAtlasTrackerPoll.Create(Since, 'marco', cAssignedOrCreated);
+  Assert.IsTrue(mProvider.Changes(GitHubTarget, mTransportRef, 5000, mPoll, mChanges, mError));
+  Assert.AreEqual(cManyIssues, KeyCount(mChanges, '#'), 'kein Issue geht verloren');
+  Assert.AreEqual(cManyIssues, Integer(Length(mChanges)));
+  Assert.AreEqual(Integer(41), Integer(Length(mTransport.Calls)), 'Liste und 20 Issues mit je zwei Abfragen');
 end;
 
 procedure TAtlasTrackerChangesTests.GitHubNotificationsOnlyIssues;

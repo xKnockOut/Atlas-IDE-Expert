@@ -219,6 +219,12 @@ begin
   end;
 end;
 
+const
+  /// <summary>Knoten, unter denen mehrere Anweisungen nebeneinander stehen dürfen.</summary>
+  cStatementLists = [TSyntaxKind.Block, TSyntaxKind.RepeatStatement, TSyntaxKind.CaseElse, TSyntaxKind.TryStatement,
+    TSyntaxKind.FinallyBlock, TSyntaxKind.ExceptBlock, TSyntaxKind.InitializationSection,
+    TSyntaxKind.FinalizationSection];
+
 type
   /// <summary>Teile der Umstellung einer for- auf eine while-Schleife.</summary>
   TWhileParts = record
@@ -302,7 +308,37 @@ begin
     AParts.Step + '(' + ALoop.Name + ');' + AParts.LineBreak + AParts.Indent + 'end')];
 end;
 
-// Korrektur: for I := A to B do S wird I := A; while I <= B do begin S; Inc(I); end.
+/// <summary>Macht aus den Änderungen AEdits, die aus der Schleife zwei Anweisungen machen, wieder eine: begin davor,
+/// end dahinter. AOuterIndent ist die Einrückung der umgebenden Anweisung.</summary>
+procedure EncloseInBlock(const AText: string; ALoop: TSyntaxNode; const AParts: TWhileParts;
+  const AOuterIndent: string; var AEdits: TArray<TTextEdit>);
+var
+  mStart: TTextPosition;
+  mOpen, mClose: string;
+begin
+  // Beginnt die Schleife ihre Zeile, rückt begin mit nach außen; sonst steht es hinter then, else oder do.
+  mStart := ALoop.StartPos;
+  mOpen := 'begin' + AParts.LineBreak + AParts.Indent;
+  if Trim(Copy(AText, ALoop.StartOffset - mStart.Character + 1, mStart.Character)) = '' then
+  begin
+    mStart.Character := 0;
+    mOpen := AOuterIndent + mOpen;
+  end;
+  AEdits[0] := TTextEdit.Create(TTextRange.Create(mStart, AEdits[0].Range.EndPos), mOpen + AEdits[0].NewText);
+  mClose := AParts.LineBreak + AOuterIndent + 'end';
+  if AEdits[High(AEdits)].Range.StartPos = ALoop.EndPos then
+  begin
+    // Zwei Änderungen an derselben Stelle hätten keine sichere Reihenfolge.
+    AEdits[High(AEdits)].NewText := AEdits[High(AEdits)].NewText + mClose;
+  end
+  else
+  begin
+    AEdits := AEdits + [TTextEdit.Create(TTextRange.Create(ALoop.EndPos, ALoop.EndPos), mClose)];
+  end;
+end;
+
+// Korrektur: for I := A to B do S wird I := A; while I <= B do begin S; Inc(I); end. Steht die Schleife nicht in einer
+// Folge von Anweisungen (if B then for …), kommt begin … end darum.
 function WhileLoopFix(const AText: string; const ATokens: TArray<TPascalToken>; ALoop: TSyntaxNode;
   AInline: Boolean): TArray<TRuleFix>;
 var
@@ -310,6 +346,8 @@ var
   mCompare: string;
   mParts: TWhileParts;
   mEdits: TArray<TTextEdit>;
+  mOuterIndent: string;
+  mEnclose: Boolean;
 begin
   Result := nil;
   if (ALoop.ChildCount < 3) or HasOwnContinue(ALoop[ALoop.ChildCount - 1]) then
@@ -332,6 +370,17 @@ begin
     Exit;
   end;
   mParts.Indent := IndentAt(AText, ALoop.StartOffset, ALoop.StartPos.Character);
+  mOuterIndent := mParts.Indent;
+  mEnclose := (ALoop.Parent = nil) or not (ALoop.Parent.Kind in cStatementLists);
+  if mEnclose and (Length(mParts.Indent) = ALoop.StartPos.Character) then
+  begin
+    // Eigene Zeile: Die umgebende Anweisung beginnt in einer früheren.
+    mOuterIndent := IndentAt(AText, ALoop.Parent.StartOffset, ALoop.Parent.StartPos.Character);
+  end
+  else if mEnclose then
+  begin
+    mParts.Indent := mParts.Indent + '  ';
+  end;
   mParts.Head := LoopStart(AText, ALoop, mStartExpr, AInline) + mParts.LineBreak + mParts.Indent + 'while ' +
     ALoop.Name + ' ' + mCompare + ' ' + SourceOf(AText, mStopExpr) + ' do';
   if mBody.Kind <> TSyntaxKind.Block then
@@ -341,6 +390,10 @@ begin
   else if not BlockLoopEdits(AText, ATokens, ALoop, mBody, mParts, mEdits) then
   begin
     Exit;
+  end;
+  if mEnclose then
+  begin
+    EncloseInBlock(AText, ALoop, mParts, mOuterIndent, mEdits);
   end;
   Result := [TRuleFix.Create(cTexts[TLoopsText.ToWhile].Text, mEdits)];
 end;

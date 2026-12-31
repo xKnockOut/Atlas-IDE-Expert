@@ -19,8 +19,8 @@
 ///   der Vorlage, ohne sie ändern zu wollen; Codeblöcke unter einer Überschrift
 ///   mit dem Wort aus cMockupHeading zeigen Entwürfe mit erfundenen Dateien und
 ///   Zeilen. Beide würden sonst an vielen Units dauerhaft Hinweise erzeugen.
-/// - Je Issue wird jede Nennung nur einmal geliefert. ForUnit und IssueKeys
-///   ordnen die Nennungen einer Unit zu; Marken an Klassen und Methoden bildet
+/// - Je Issue wird jede Nennung nur einmal geliefert. IssueKeys nennt ihre
+///   Issues ohne Doppelte; die Zuordnung zu Units, Klassen und Methoden bildet
 ///   Atlas.IDE.Tracker.Issues.Internals.MentionBook.
 /// - Extract kürzt ein Issue auf die Namen darin: Nur dieser Auszug bleibt im
 ///   Speicher und auf der Platte, der Text des Issues nicht.</remarks>

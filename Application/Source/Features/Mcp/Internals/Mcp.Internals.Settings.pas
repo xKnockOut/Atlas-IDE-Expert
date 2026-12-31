@@ -1,6 +1,6 @@
 ﻿/// <summary>Einstellungen des MCP-Servers: Abschnitt mcp von atlas.json mit Vorgaben, Leser und Schichtung.</summary>
 /// <remarks>
-/// Rolle Root: abgeschaltete Werkzeuge, globale Einstellungen, Prompts, ihre Sprache und eigene Prompts
+/// Rolle Internals: abgeschaltete Werkzeuge, globale Einstellungen, Prompts, ihre Sprache und eigene Prompts
 /// (customPrompts), Befunde nach schreibenden Werkzeugen (reportFindingsAfterEdit, #2603). Die Unit meldet den
 /// Abschnitt bei TConfigurationSections an; die Konfiguration kennt ihn sonst nicht.
 /// mcp ist ein gemischtes Objekt (global und Projekt): Die Schichtung übernimmt nur die Glieder, die die Datei nennt

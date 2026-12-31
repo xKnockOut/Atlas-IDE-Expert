@@ -26,19 +26,15 @@ uses
   System.Classes,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.Plugin.CiBuild.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.Access,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.Plugin.Diagnostics.BackgroundJobs,
   Atlas.IDE.Tracker.Issues.Contract.Flow;
 
 type
-  TAtlasFlowMapProviderHook = reference to function(const AName: string): IAtlasTrackerProvider;
-  /// <summary>Transport mit dem Token aus dem Anmeldespeicher; nil ohne Token.</summary>
-  TAtlasFlowMapTransportHook = reference to function(const AProvider: IAtlasTrackerProvider;
-    const ATarget: TAtlasTrackerTarget): IAtlasCiTransport;
-
   TAtlasFlowMapHooks = record
-    Provider: TAtlasFlowMapProviderHook;
-    Transport: TAtlasFlowMapTransportHook;
+    Provider: TAtlasTrackerProviderHook;
+    Transport: TAtlasTrackerTransportHook;
     /// <summary>Tracker des aktiven Projekts; Server '' ohne.</summary>
     Target: TFunc<TAtlasTrackerTarget>;
     /// <summary>Name des Zustandsfeldes für ATarget ('' = erkennen).</summary>
@@ -108,7 +104,8 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.Texts,
   Atlas.IDE.Tracker.Issues.Internals.Views,
   Atlas.IDE.Tracker.Issues.Internals.FlowMap,
-  Atlas.IDE.Tracker.Issues.Internals.FlowReport;
+  Atlas.IDE.Tracker.Issues.Internals.FlowReport,
+  Atlas.IDE.Tracker.Issues.Internals.CiCancels;
 
 const
   // So lange wartet das Beenden auf einen laufenden Abruf.

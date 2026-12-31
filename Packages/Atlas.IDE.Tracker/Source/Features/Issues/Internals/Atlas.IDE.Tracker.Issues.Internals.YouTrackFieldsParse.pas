@@ -1,13 +1,12 @@
 ﻿/// <summary>Antworten von YouTrack zu den Feldern eines Issues lesen, ohne Netz.</summary>
 /// <remarks>
-/// Felder eines Issues mit Art und Wert, erlaubte Werte, Boards mit Sprints und Projekte (#2434), ohne Netz und daher
-/// testbar; Adressen und Schreiben stehen in Atlas.IDE.Tracker.Issues.Internals.YouTrackFields.
+/// Felder eines Issues mit Art und Wert, erlaubte Werte, Boards mit Sprints, Projekte und Gruppen (#2434), ohne Netz
+/// und daher testbar; Adressen und Schreiben stehen in Atlas.IDE.Tracker.Issues.Internals.YouTrackFields.
 /// - Art: „fieldType“ des Projektfelds ("enum[1]", "version[*]", "date and time"), Mehrfachwahl bei "[*]"; ohne
 ///   bekannten Feldtyp entscheidet „$type“ des Felds am Issue. Eine Zustandsmaschine verrät nur „$type“.
 /// - Zeiträume tragen Minuten, wenn YouTrack sie nennt (die Länge von Tag und Woche ist dort eingestellt), sonst seine
 ///   Schreibweise.
-/// - Personen bringen ihr Bild mit (#2455); welche Adresse gilt, prüft
-/// Atlas.IDE.Tracker.Issues.Internals.YouTrackPeople.
+/// - Personen bringen ihr Bild mit (#2455); welche Adresse gilt, prüft YouTrackPeople.
 /// - Ein Board ohne Sprints führt YouTrack in der API als Board mit einem einzigen Sprint: Als Wert steht dann der Name
 ///   des Boards ohne Gruppe.</remarks>
 unit Atlas.IDE.Tracker.Issues.Internals.YouTrackFieldsParse;
@@ -18,7 +17,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Fields;
 
 type
-  /// <summary>Liest die Antworten zu Feldern, Werten, Boards und Projekten.</summary>
+  /// <summary>Liest die Antworten zu Feldern, Werten, Boards, Projekten und Gruppen.</summary>
   TAtlasYouTrackFieldsParse = class
   public
     /// <summary>Art zum Feldtyp AFieldType ("user[*]") bzw. zum $type ATypeName; AMulti: mehrere Werte.</summary>
@@ -52,10 +51,10 @@ uses
   System.JSON,
   System.SysUtils,
   Atlas.Text.Json,
-  Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Internals.YouTrackApi,
   Atlas.IDE.Tracker.Issues.Internals.YouTrackPeople,
-  Atlas.IDE.Tracker.Issues.Internals.YouTrackJson;
+  Atlas.IDE.Tracker.Issues.Internals.YouTrackJson,
+  Atlas.IDE.Tracker.Issues.Contract.Transitions;
 
 type
   /// <summary>Eine Feldart in den beiden Schreibweisen von YouTrack.</summary>

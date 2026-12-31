@@ -8,7 +8,7 @@ interface
 
 type
 {$SCOPEDENUMS ON}
-  /// <summary>Art einer Vorlage; der Name kommt aus Atlas.Plugin.Localization.Strings.</summary>
+  /// <summary>Art einer Vorlage; den Namen liefert die Oberfläche.</summary>
   TAtlasTrackerTemplateKind = (AssignedToMe, CurrentSprint, CreatedByMe, RecentlyChanged, Watched,
     Mentioned);
 {$SCOPEDENUMS OFF}

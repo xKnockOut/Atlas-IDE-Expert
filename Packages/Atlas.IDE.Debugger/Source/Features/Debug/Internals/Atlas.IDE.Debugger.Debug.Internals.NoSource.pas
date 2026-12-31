@@ -46,7 +46,7 @@ type
     /// <summary>Grund, warum der Quelltext fehlt (Systemcode, ohne Debug-Infos, Datei nicht gefunden …).</summary>
     class function Decide(const AFacts: TAtlasNoSourceFacts): TAtlasNoSourceReason; static;
     /// <summary>Auswege zu AReason; AHasOwnFrame: weiter unten im Stapel steht eigener Code; ADebugConfiguration:
-    /// das Projekt hat eine Konfiguration „Debug“.</summary>
+    /// das Programm lief mit der Konfiguration „Debug“ an.</summary>
     class function Ways(AReason: TAtlasNoSourceReason; AHasOwnFrame, ADebugConfiguration: Boolean): TAtlasNoSourceWays;
       static;
     /// <summary>Schaltet der Quelltext die Debug-Informationen ab ({$D-}, {$DEBUGINFO OFF}, auch in einer Liste

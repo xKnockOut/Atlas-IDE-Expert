@@ -1,7 +1,7 @@
 ﻿/// <summary>Menüs der Tafel: Rechtsklick auf einen Bereich sowie „Layout“ und „Bereich hinzufügen“ der
 /// Leiste.</summary>
 /// <remarks>
-/// Menüs der Tafel (#767, #3096 aus Board gelöst): Rechtsklick auf einen Bereich
+/// Menüs der Tafel (#767, #3096): Rechtsklick auf einen Bereich
 /// („Ausblenden“ wie #628, „Einstellungen dazu …“, „Seite anpassen“) und die
 /// Menüs „Layout“ und „Bereich hinzufügen“ der Leiste. Eigene Kacheln (#3807)
 /// haben dazu „Bearbeiten …“ und „Aktualisieren“, wenn die Quelle der Tafel sie

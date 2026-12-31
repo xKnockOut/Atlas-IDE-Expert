@@ -78,7 +78,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Rights,
   Atlas.IDE.Tracker.Issues.Contract.Visibility,
-  Atlas.IDE.Tracker.Issues.Internals.StatusState;
+  Atlas.IDE.Tracker.Issues.Internals.StatusState,
+  Atlas.IDE.Tracker.Issues.Contract.Transitions;
 
 /// <summary>Sperren am Issue AKey, wenn AMissing in ATL fehlen.</summary>
 function LocksWithout(AMissing: TAtlasTrackerRightSet; const AKey: string): TAtlasIssueStateLocks;
