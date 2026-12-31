@@ -1,5 +1,5 @@
 {
-  "description": "Fallliste der Rollenmatrix (docs/Architektur.md). Beide Umsetzungen prüfen sie: TArchitectureMatrix (Atlas.Common.Rules.Builtin.Architecture, Test MatrixCasesFromFile) und Tools/Check-PackageDependencies.ps1 -SelfTest. Atlas.IDE.Base, Atlas.IDE.Modul und Atlas.IDE.Andere sind umgestellte Fachcode-Packages (Host-Matrix, Hosted-Feature-Matrix, Modul nach Base, Frameworks).",
+  "description": "Fallliste der Rollenmatrix (docs/Architektur.md). Beide Umsetzungen prüfen sie: TArchitectureMatrix (Rules.Builtin.Architecture, Test MatrixCasesFromFile) und Tools/Check-PackageDependencies.ps1 -SelfTest. Atlas.IDE.Base, Atlas.IDE.Modul und Atlas.IDE.Andere sind umgestellte Fachcode-Packages (Host-Matrix, Hosted-Feature-Matrix, Modul nach Base, Frameworks).",
   "prefixes": [
     "Atlas.Text",
     "Atlas.WinBase",
@@ -28,8 +28,7 @@
     "Foundation",
     "Core",
     "Shell",
-    "Adapters",
-    "Platform"
+    "Adapters"
   ],
   "hostedFeatures": [
     "Gamma",
@@ -474,7 +473,7 @@
     {
       "from": "Atlas.Common.Alpha.Composition.Sache",
       "to": "Atlas.Common.Alpha.Hosting.Sache",
-      "allowed": true
+      "allowed": false
     },
     {
       "from": "Atlas.Common.Alpha.Composition.Sache",
@@ -549,7 +548,7 @@
     {
       "from": "Atlas.Common.Alpha.Hosting.Sache",
       "to": "Atlas.Common.Alpha.Hosting.Sache",
-      "allowed": true
+      "allowed": false
     },
     {
       "from": "Atlas.Common.Alpha.Hosting.Sache",
@@ -594,7 +593,7 @@
     {
       "from": "Shell.Sache",
       "to": "Atlas.Common.Beta.Hosting.Sache",
-      "allowed": true
+      "allowed": false
     },
     {
       "from": "Shell.Sache",
@@ -906,13 +905,13 @@
       "from": "Core.Sache",
       "to": "Atlas.Common.Beta.Sache",
       "allowed": true,
-      "note": "Host-Core importiert Platform-Root"
+      "note": "Host-Core importiert Framework-Root"
     },
     {
       "from": "Core.Sache",
       "to": "Atlas.Common.Beta.Contract.Sache",
       "allowed": true,
-      "note": "Host-Core importiert Platform-Contract"
+      "note": "Host-Core importiert Framework-Contract"
     },
     {
       "from": "Core.Sache",
@@ -936,7 +935,7 @@
       "from": "Core.Sache",
       "to": "Platform.Sache",
       "allowed": true,
-      "note": "Host-Core importiert Host-Platform"
+      "note": "Host-Core importiert Host-Framework"
     },
     {
       "from": "Core.Sache",
@@ -954,13 +953,13 @@
       "from": "Foundation.Sache",
       "to": "Atlas.Common.Beta.Contract.Sache",
       "allowed": true,
-      "note": "Foundation importiert Platform-Contract"
+      "note": "Foundation importiert Framework-Contract"
     },
     {
       "from": "Foundation.Sache",
       "to": "Atlas.Common.Beta.Sache",
       "allowed": false,
-      "note": "Foundation importiert kein Platform-Root"
+      "note": "Foundation importiert kein Framework-Root"
     },
     {
       "from": "Foundation.Sache",
@@ -972,7 +971,7 @@
       "from": "Adapters.Sache",
       "to": "Atlas.Common.Beta.Sache",
       "allowed": true,
-      "note": "Host-Adapters importieren Platform-Root"
+      "note": "Host-Adapters importieren Framework-Root"
     },
     {
       "from": "Adapters.Sache",
@@ -996,13 +995,13 @@
       "from": "Platform.Sache",
       "to": "Atlas.Common.Beta.Sache",
       "allowed": true,
-      "note": "Host-Platform importiert Platform-Root"
+      "note": "Host-Framework importiert Framework-Root"
     },
     {
       "from": "Platform.Sache",
       "to": "Core.Sache",
       "allowed": false,
-      "note": "Host-Platform importiert nicht Host-Core"
+      "note": "Host-Framework importiert nicht Host-Core"
     },
     {
       "from": "Shell.Sache",
@@ -1042,8 +1041,8 @@
     {
       "from": "Shell.Sache",
       "to": "Gamma.Sache",
-      "allowed": true,
-      "note": "Shell importiert Root eines Hosted-Features"
+      "allowed": false,
+      "note": "8.1: Shell sieht den Root eines Hosted-Features nicht"
     },
     {
       "from": "Shell.Sache",
@@ -1084,8 +1083,8 @@
     {
       "from": "Adapters.Sache",
       "to": "Gamma.Sache",
-      "allowed": false,
-      "note": "Host-Adapters importieren kein Root eines Hosted-Features"
+      "allowed": true,
+      "note": "8.1: Host-Adapters erzeugen öffentliche Newables aus dem Root"
     },
     {
       "from": "Core.Sache",
@@ -1109,7 +1108,7 @@
       "from": "Platform.Sache",
       "to": "Gamma.Contract.Sache",
       "allowed": false,
-      "note": "Host-Platform importiert kein Hosted-Feature"
+      "note": "Host-Framework importiert kein Hosted-Feature"
     },
     {
       "from": "Gamma.Sache",
@@ -1144,38 +1143,38 @@
     {
       "from": "Gamma.Sache",
       "to": "Platform.Sache",
-      "allowed": false,
-      "note": "Hosted-Feature importiert nicht Host-Platform"
+      "allowed": true,
+      "note": "8.2: Framework-Feature des Hosts (früherer Name Platform): Contract und Root"
     },
     {
       "from": "Gamma.Sache",
       "to": "Atlas.Common.Beta.Sache",
       "allowed": true,
-      "note": "Hosted-Feature importiert Platform-Root"
+      "note": "Hosted-Feature importiert Framework-Root"
     },
     {
       "from": "Gamma.Sache",
       "to": "Atlas.Common.Beta.Contract.Sache",
       "allowed": true,
-      "note": "Hosted-Feature importiert Platform-Contract"
+      "note": "Hosted-Feature importiert Framework-Contract"
     },
     {
       "from": "Gamma.Sache",
       "to": "Atlas.Common.Beta.Providers.Sache",
       "allowed": false,
-      "note": "Hosted-Feature importiert keine Platform-Providers"
+      "note": "Hosted-Feature importiert keine Framework-Providers"
     },
     {
       "from": "Gamma.Contract.Sache",
       "to": "Atlas.Common.Beta.Sache",
       "allowed": false,
-      "note": "Contract eines Hosted-Features importiert kein Platform-Root"
+      "note": "Contract eines Hosted-Features importiert kein Framework-Root"
     },
     {
       "from": "Gamma.Composition.Sache",
       "to": "Atlas.Common.Beta.Sache",
       "allowed": true,
-      "note": "Composition eines Hosted-Features importiert Platform-Root"
+      "note": "Composition eines Hosted-Features importiert Framework-Root"
     },
     {
       "from": "Gamma.Sache",
@@ -1229,13 +1228,13 @@
       "from": "Atlas.Common.Beta.Sache",
       "to": "Gamma.Contract.Sache",
       "allowed": false,
-      "note": "Platform-Features importieren keine Hosted-Features"
+      "note": "Framework-Features importieren keine Hosted-Features"
     },
     {
       "from": "Atlas.Common.Beta.Composition.Sache",
       "to": "Gamma.Sache",
       "allowed": false,
-      "note": "auch keine Platform-Composition"
+      "note": "auch keine Framework-Composition"
     },
     {
       "from": "Epsilon.Sache",
@@ -1270,7 +1269,7 @@
       "from": "Atlas.ToolsApi.EditorBars.Host",
       "to": "Atlas.ToolsApi.Editor.Buffer",
       "allowed": true,
-      "note": "Platform-Features eines Artefakts nutzen ihre Wurzeln"
+      "note": "Framework-Features eines Artefakts nutzen ihre Wurzeln"
     },
     {
       "from": "Atlas.Plugin.Editor.Sache",
@@ -1743,8 +1742,8 @@
     {
       "from": "Atlas.IDE.Modul.Shell.Sache",
       "to": "Atlas.IDE.Modul.Gamma.Sache",
-      "allowed": true,
-      "note": "8.1: Host-Rolle sieht Hosted-Features nach ihrer Zeile"
+      "allowed": false,
+      "note": "8.1: Shell sieht den Root eines Hosted-Features nicht"
     },
     {
       "from": "Atlas.IDE.Modul.Shell.Sache",
@@ -1803,8 +1802,8 @@
     {
       "from": "Atlas.IDE.Modul.Shell.Sache",
       "to": "Atlas.IDE.Base.Delta.Sache",
-      "allowed": true,
-      "note": "8.1: Hosted-Feature von Base wie ein eigenes"
+      "allowed": false,
+      "note": "8.1: Shell sieht den Root eines Hosted-Features nicht"
     },
     {
       "from": "Atlas.IDE.Modul.Shell.Sache",
@@ -1821,8 +1820,8 @@
     {
       "from": "Atlas.IDE.Modul.Adapters.Sache",
       "to": "Atlas.IDE.Modul.Gamma.Sache",
-      "allowed": false,
-      "note": "8.1: Host-Rolle sieht Hosted-Features nach ihrer Zeile"
+      "allowed": true,
+      "note": "8.1: Host-Adapters erzeugen öffentliche Newables aus dem Root"
     },
     {
       "from": "Atlas.IDE.Modul.Adapters.Sache",
@@ -1881,8 +1880,8 @@
     {
       "from": "Atlas.IDE.Modul.Adapters.Sache",
       "to": "Atlas.IDE.Base.Delta.Sache",
-      "allowed": false,
-      "note": "8.1: Hosted-Feature von Base wie ein eigenes"
+      "allowed": true,
+      "note": "8.1: Host-Adapters erzeugen öffentliche Newables aus dem Root"
     },
     {
       "from": "Atlas.IDE.Modul.Adapters.Sache",
@@ -1972,301 +1971,301 @@
       "from": "Atlas.IDE.Modul.Foundation.Sache",
       "to": "Atlas.Plugin.Beta.Contract.Sache",
       "allowed": true,
-      "note": "8.1: Host-Rolle sieht Platform-Features nach ihrer Spalte"
+      "note": "8.1: Host-Rolle sieht Framework-Features nach ihrer Spalte"
     },
     {
       "from": "Atlas.IDE.Modul.Foundation.Sache",
       "to": "Atlas.Plugin.Beta.Sache",
       "allowed": false,
-      "note": "8.1: Host-Rolle sieht Platform-Features nach ihrer Spalte"
+      "note": "8.1: Host-Rolle sieht Framework-Features nach ihrer Spalte"
     },
     {
       "from": "Atlas.IDE.Modul.Foundation.Sache",
       "to": "Atlas.Plugin.Beta.Internals.Sache",
       "allowed": false,
-      "note": "8.1: Host-Rolle sieht Platform-Features nach ihrer Spalte"
+      "note": "8.1: Host-Rolle sieht Framework-Features nach ihrer Spalte"
     },
     {
       "from": "Atlas.IDE.Modul.Foundation.Sache",
       "to": "Atlas.Plugin.Beta.Providers.Sache",
       "allowed": false,
-      "note": "8.1: Host-Rolle sieht Platform-Features nach ihrer Spalte"
+      "note": "8.1: Host-Rolle sieht Framework-Features nach ihrer Spalte"
     },
     {
       "from": "Atlas.IDE.Modul.Foundation.Sache",
       "to": "Atlas.Plugin.Beta.Adapters.Sache",
       "allowed": false,
-      "note": "8.1: Host-Rolle sieht Platform-Features nach ihrer Spalte"
+      "note": "8.1: Host-Rolle sieht Framework-Features nach ihrer Spalte"
     },
     {
       "from": "Atlas.IDE.Modul.Foundation.Sache",
       "to": "Atlas.Plugin.Beta.Composition.Sache",
       "allowed": false,
-      "note": "8.1: Host-Rolle sieht Platform-Features nach ihrer Spalte"
+      "note": "8.1: Host-Rolle sieht Framework-Features nach ihrer Spalte"
     },
     {
       "from": "Atlas.IDE.Modul.Foundation.Sache",
       "to": "Atlas.Plugin.Beta.Hosting.Sache",
       "allowed": false,
-      "note": "8.1: Host-Rolle sieht Platform-Features nach ihrer Spalte"
+      "note": "8.1: Host-Rolle sieht Framework-Features nach ihrer Spalte"
     },
     {
       "from": "Atlas.IDE.Modul.Foundation.Sache",
       "to": "Atlas.Plugin.Beta.Providers.Cache.Contract.Sache",
       "allowed": false,
-      "note": "8.1: Host-Rolle sieht Platform-Features nach ihrer Spalte"
+      "note": "8.1: Host-Rolle sieht Framework-Features nach ihrer Spalte"
     },
     {
       "from": "Atlas.IDE.Modul.Foundation.Sache",
       "to": "Atlas.Plugin.Beta.Providers.Cache.Adapters.Sache",
       "allowed": false,
-      "note": "8.1: Host-Rolle sieht Platform-Features nach ihrer Spalte"
+      "note": "8.1: Host-Rolle sieht Framework-Features nach ihrer Spalte"
     },
     {
       "from": "Atlas.IDE.Modul.Foundation.Sache",
       "to": "Atlas.Plugin.Beta.Providers.Cache.Internals.Sache",
       "allowed": false,
-      "note": "8.1: Host-Rolle sieht Platform-Features nach ihrer Spalte"
+      "note": "8.1: Host-Rolle sieht Framework-Features nach ihrer Spalte"
     },
     {
       "from": "Atlas.IDE.Modul.Core.Sache",
       "to": "Atlas.Plugin.Beta.Contract.Sache",
       "allowed": true,
-      "note": "8.1: Host-Rolle sieht Platform-Features nach ihrer Spalte"
+      "note": "8.1: Host-Rolle sieht Framework-Features nach ihrer Spalte"
     },
     {
       "from": "Atlas.IDE.Modul.Core.Sache",
       "to": "Atlas.Plugin.Beta.Sache",
       "allowed": true,
-      "note": "8.1: Host-Rolle sieht Platform-Features nach ihrer Spalte"
+      "note": "8.1: Host-Rolle sieht Framework-Features nach ihrer Spalte"
     },
     {
       "from": "Atlas.IDE.Modul.Core.Sache",
       "to": "Atlas.Plugin.Beta.Internals.Sache",
       "allowed": false,
-      "note": "8.1: Host-Rolle sieht Platform-Features nach ihrer Spalte"
+      "note": "8.1: Host-Rolle sieht Framework-Features nach ihrer Spalte"
     },
     {
       "from": "Atlas.IDE.Modul.Core.Sache",
       "to": "Atlas.Plugin.Beta.Providers.Sache",
       "allowed": false,
-      "note": "8.1: Host-Rolle sieht Platform-Features nach ihrer Spalte"
+      "note": "8.1: Host-Rolle sieht Framework-Features nach ihrer Spalte"
     },
     {
       "from": "Atlas.IDE.Modul.Core.Sache",
       "to": "Atlas.Plugin.Beta.Adapters.Sache",
       "allowed": false,
-      "note": "8.1: Host-Rolle sieht Platform-Features nach ihrer Spalte"
+      "note": "8.1: Host-Rolle sieht Framework-Features nach ihrer Spalte"
     },
     {
       "from": "Atlas.IDE.Modul.Core.Sache",
       "to": "Atlas.Plugin.Beta.Composition.Sache",
       "allowed": false,
-      "note": "8.1: Host-Rolle sieht Platform-Features nach ihrer Spalte"
+      "note": "8.1: Host-Rolle sieht Framework-Features nach ihrer Spalte"
     },
     {
       "from": "Atlas.IDE.Modul.Core.Sache",
       "to": "Atlas.Plugin.Beta.Hosting.Sache",
       "allowed": false,
-      "note": "8.1: Host-Rolle sieht Platform-Features nach ihrer Spalte"
+      "note": "8.1: Host-Rolle sieht Framework-Features nach ihrer Spalte"
     },
     {
       "from": "Atlas.IDE.Modul.Core.Sache",
       "to": "Atlas.Plugin.Beta.Providers.Cache.Contract.Sache",
       "allowed": false,
-      "note": "8.1: Host-Rolle sieht Platform-Features nach ihrer Spalte"
+      "note": "8.1: Host-Rolle sieht Framework-Features nach ihrer Spalte"
     },
     {
       "from": "Atlas.IDE.Modul.Core.Sache",
       "to": "Atlas.Plugin.Beta.Providers.Cache.Adapters.Sache",
       "allowed": false,
-      "note": "8.1: Host-Rolle sieht Platform-Features nach ihrer Spalte"
+      "note": "8.1: Host-Rolle sieht Framework-Features nach ihrer Spalte"
     },
     {
       "from": "Atlas.IDE.Modul.Core.Sache",
       "to": "Atlas.Plugin.Beta.Providers.Cache.Internals.Sache",
       "allowed": false,
-      "note": "8.1: Host-Rolle sieht Platform-Features nach ihrer Spalte"
+      "note": "8.1: Host-Rolle sieht Framework-Features nach ihrer Spalte"
     },
     {
       "from": "Atlas.IDE.Modul.Shell.Sache",
       "to": "Atlas.Plugin.Beta.Contract.Sache",
       "allowed": true,
-      "note": "8.1: Host-Rolle sieht Platform-Features nach ihrer Spalte"
+      "note": "8.1: Host-Rolle sieht Framework-Features nach ihrer Spalte"
     },
     {
       "from": "Atlas.IDE.Modul.Shell.Sache",
       "to": "Atlas.Plugin.Beta.Sache",
       "allowed": true,
-      "note": "8.1: Host-Rolle sieht Platform-Features nach ihrer Spalte"
+      "note": "8.1: Host-Rolle sieht Framework-Features nach ihrer Spalte"
     },
     {
       "from": "Atlas.IDE.Modul.Shell.Sache",
       "to": "Atlas.Plugin.Beta.Internals.Sache",
       "allowed": false,
-      "note": "8.1: Host-Rolle sieht Platform-Features nach ihrer Spalte"
+      "note": "8.1: Host-Rolle sieht Framework-Features nach ihrer Spalte"
     },
     {
       "from": "Atlas.IDE.Modul.Shell.Sache",
       "to": "Atlas.Plugin.Beta.Providers.Sache",
       "allowed": true,
-      "note": "8.1: Host-Rolle sieht Platform-Features nach ihrer Spalte"
+      "note": "8.1: Host-Rolle sieht Framework-Features nach ihrer Spalte"
     },
     {
       "from": "Atlas.IDE.Modul.Shell.Sache",
       "to": "Atlas.Plugin.Beta.Adapters.Sache",
       "allowed": true,
-      "note": "8.1: Host-Rolle sieht Platform-Features nach ihrer Spalte"
+      "note": "8.1: Host-Rolle sieht Framework-Features nach ihrer Spalte"
     },
     {
       "from": "Atlas.IDE.Modul.Shell.Sache",
       "to": "Atlas.Plugin.Beta.Composition.Sache",
       "allowed": true,
-      "note": "8.1: Host-Rolle sieht Platform-Features nach ihrer Spalte"
+      "note": "8.1: Host-Rolle sieht Framework-Features nach ihrer Spalte"
     },
     {
       "from": "Atlas.IDE.Modul.Shell.Sache",
       "to": "Atlas.Plugin.Beta.Hosting.Sache",
-      "allowed": true,
-      "note": "8.1: Host-Rolle sieht Platform-Features nach ihrer Spalte"
+      "allowed": false,
+      "note": "Framework-Features haben keine Rolle Hosting"
     },
     {
       "from": "Atlas.IDE.Modul.Shell.Sache",
       "to": "Atlas.Plugin.Beta.Providers.Cache.Contract.Sache",
       "allowed": true,
-      "note": "8.1: Host-Rolle sieht Platform-Features nach ihrer Spalte"
+      "note": "8.1: Host-Rolle sieht Framework-Features nach ihrer Spalte"
     },
     {
       "from": "Atlas.IDE.Modul.Shell.Sache",
       "to": "Atlas.Plugin.Beta.Providers.Cache.Adapters.Sache",
       "allowed": true,
-      "note": "8.1: Host-Rolle sieht Platform-Features nach ihrer Spalte"
+      "note": "8.1: Host-Rolle sieht Framework-Features nach ihrer Spalte"
     },
     {
       "from": "Atlas.IDE.Modul.Shell.Sache",
       "to": "Atlas.Plugin.Beta.Providers.Cache.Internals.Sache",
       "allowed": false,
-      "note": "8.1: Host-Rolle sieht Platform-Features nach ihrer Spalte"
+      "note": "8.1: Host-Rolle sieht Framework-Features nach ihrer Spalte"
     },
     {
       "from": "Atlas.IDE.Modul.Adapters.Sache",
       "to": "Atlas.Plugin.Beta.Contract.Sache",
       "allowed": true,
-      "note": "8.1: Host-Rolle sieht Platform-Features nach ihrer Spalte"
+      "note": "8.1: Host-Rolle sieht Framework-Features nach ihrer Spalte"
     },
     {
       "from": "Atlas.IDE.Modul.Adapters.Sache",
       "to": "Atlas.Plugin.Beta.Sache",
       "allowed": true,
-      "note": "8.1: Host-Rolle sieht Platform-Features nach ihrer Spalte"
+      "note": "8.1: Host-Rolle sieht Framework-Features nach ihrer Spalte"
     },
     {
       "from": "Atlas.IDE.Modul.Adapters.Sache",
       "to": "Atlas.Plugin.Beta.Internals.Sache",
       "allowed": false,
-      "note": "8.1: Host-Rolle sieht Platform-Features nach ihrer Spalte"
+      "note": "8.1: Host-Rolle sieht Framework-Features nach ihrer Spalte"
     },
     {
       "from": "Atlas.IDE.Modul.Adapters.Sache",
       "to": "Atlas.Plugin.Beta.Providers.Sache",
       "allowed": false,
-      "note": "8.1: Host-Rolle sieht Platform-Features nach ihrer Spalte"
+      "note": "8.1: Host-Rolle sieht Framework-Features nach ihrer Spalte"
     },
     {
       "from": "Atlas.IDE.Modul.Adapters.Sache",
       "to": "Atlas.Plugin.Beta.Adapters.Sache",
       "allowed": false,
-      "note": "8.1: Host-Rolle sieht Platform-Features nach ihrer Spalte"
+      "note": "8.1: Host-Rolle sieht Framework-Features nach ihrer Spalte"
     },
     {
       "from": "Atlas.IDE.Modul.Adapters.Sache",
       "to": "Atlas.Plugin.Beta.Composition.Sache",
       "allowed": false,
-      "note": "8.1: Host-Rolle sieht Platform-Features nach ihrer Spalte"
+      "note": "8.1: Host-Rolle sieht Framework-Features nach ihrer Spalte"
     },
     {
       "from": "Atlas.IDE.Modul.Adapters.Sache",
       "to": "Atlas.Plugin.Beta.Hosting.Sache",
       "allowed": false,
-      "note": "8.1: Host-Rolle sieht Platform-Features nach ihrer Spalte"
+      "note": "8.1: Host-Rolle sieht Framework-Features nach ihrer Spalte"
     },
     {
       "from": "Atlas.IDE.Modul.Adapters.Sache",
       "to": "Atlas.Plugin.Beta.Providers.Cache.Contract.Sache",
       "allowed": true,
-      "note": "8.1: Host-Rolle sieht Platform-Features nach ihrer Spalte"
+      "note": "8.1: Host-Rolle sieht Framework-Features nach ihrer Spalte"
     },
     {
       "from": "Atlas.IDE.Modul.Adapters.Sache",
       "to": "Atlas.Plugin.Beta.Providers.Cache.Adapters.Sache",
       "allowed": false,
-      "note": "8.1: Host-Rolle sieht Platform-Features nach ihrer Spalte"
+      "note": "8.1: Host-Rolle sieht Framework-Features nach ihrer Spalte"
     },
     {
       "from": "Atlas.IDE.Modul.Adapters.Sache",
       "to": "Atlas.Plugin.Beta.Providers.Cache.Internals.Sache",
       "allowed": false,
-      "note": "8.1: Host-Rolle sieht Platform-Features nach ihrer Spalte"
+      "note": "8.1: Host-Rolle sieht Framework-Features nach ihrer Spalte"
     },
     {
       "from": "Atlas.IDE.Modul.Platform.Sache",
       "to": "Atlas.Plugin.Beta.Contract.Sache",
       "allowed": true,
-      "note": "8.1: Host-Rolle sieht Platform-Features nach ihrer Spalte"
+      "note": "8.1: Host-Rolle sieht Framework-Features nach ihrer Spalte"
     },
     {
       "from": "Atlas.IDE.Modul.Platform.Sache",
       "to": "Atlas.Plugin.Beta.Sache",
       "allowed": true,
-      "note": "8.1: Host-Rolle sieht Platform-Features nach ihrer Spalte"
+      "note": "8.1: Host-Rolle sieht Framework-Features nach ihrer Spalte"
     },
     {
       "from": "Atlas.IDE.Modul.Platform.Sache",
       "to": "Atlas.Plugin.Beta.Internals.Sache",
       "allowed": false,
-      "note": "8.1: Host-Rolle sieht Platform-Features nach ihrer Spalte"
+      "note": "8.1: Host-Rolle sieht Framework-Features nach ihrer Spalte"
     },
     {
       "from": "Atlas.IDE.Modul.Platform.Sache",
       "to": "Atlas.Plugin.Beta.Providers.Sache",
       "allowed": false,
-      "note": "8.1: Host-Rolle sieht Platform-Features nach ihrer Spalte"
+      "note": "8.1: Host-Rolle sieht Framework-Features nach ihrer Spalte"
     },
     {
       "from": "Atlas.IDE.Modul.Platform.Sache",
       "to": "Atlas.Plugin.Beta.Adapters.Sache",
       "allowed": false,
-      "note": "8.1: Host-Rolle sieht Platform-Features nach ihrer Spalte"
+      "note": "8.1: Host-Rolle sieht Framework-Features nach ihrer Spalte"
     },
     {
       "from": "Atlas.IDE.Modul.Platform.Sache",
       "to": "Atlas.Plugin.Beta.Composition.Sache",
       "allowed": false,
-      "note": "8.1: Host-Rolle sieht Platform-Features nach ihrer Spalte"
+      "note": "8.1: Host-Rolle sieht Framework-Features nach ihrer Spalte"
     },
     {
       "from": "Atlas.IDE.Modul.Platform.Sache",
       "to": "Atlas.Plugin.Beta.Hosting.Sache",
       "allowed": false,
-      "note": "8.1: Host-Rolle sieht Platform-Features nach ihrer Spalte"
+      "note": "8.1: Host-Rolle sieht Framework-Features nach ihrer Spalte"
     },
     {
       "from": "Atlas.IDE.Modul.Platform.Sache",
       "to": "Atlas.Plugin.Beta.Providers.Cache.Contract.Sache",
       "allowed": false,
-      "note": "8.1: Host-Rolle sieht Platform-Features nach ihrer Spalte"
+      "note": "8.1: Host-Rolle sieht Framework-Features nach ihrer Spalte"
     },
     {
       "from": "Atlas.IDE.Modul.Platform.Sache",
       "to": "Atlas.Plugin.Beta.Providers.Cache.Adapters.Sache",
       "allowed": false,
-      "note": "8.1: Host-Rolle sieht Platform-Features nach ihrer Spalte"
+      "note": "8.1: Host-Rolle sieht Framework-Features nach ihrer Spalte"
     },
     {
       "from": "Atlas.IDE.Modul.Platform.Sache",
       "to": "Atlas.Plugin.Beta.Providers.Cache.Internals.Sache",
       "allowed": false,
-      "note": "8.1: Host-Rolle sieht Platform-Features nach ihrer Spalte"
+      "note": "8.1: Host-Rolle sieht Framework-Features nach ihrer Spalte"
     },
     {
       "from": "Atlas.IDE.Modul.Gamma.Contract.Sache",
@@ -2644,31 +2643,31 @@
       "from": "Atlas.IDE.Modul.Gamma.Contract.Sache",
       "to": "Atlas.Plugin.Beta.Contract.Sache",
       "allowed": true,
-      "note": "8.2: Platform-Features nur Contract und Root, der Contract nur Contracts"
+      "note": "8.2: Framework-Features nur Contract und Root, der Contract nur Contracts"
     },
     {
       "from": "Atlas.IDE.Modul.Gamma.Contract.Sache",
       "to": "Atlas.Plugin.Beta.Sache",
       "allowed": false,
-      "note": "8.2: Platform-Features nur Contract und Root, der Contract nur Contracts"
+      "note": "8.2: Framework-Features nur Contract und Root, der Contract nur Contracts"
     },
     {
       "from": "Atlas.IDE.Modul.Gamma.Contract.Sache",
       "to": "Atlas.Plugin.Beta.Internals.Sache",
       "allowed": false,
-      "note": "8.2: Platform-Features nur Contract und Root, der Contract nur Contracts"
+      "note": "8.2: Framework-Features nur Contract und Root, der Contract nur Contracts"
     },
     {
       "from": "Atlas.IDE.Modul.Gamma.Contract.Sache",
       "to": "Atlas.Plugin.Beta.Providers.Sache",
       "allowed": false,
-      "note": "8.2: Platform-Features nur Contract und Root, der Contract nur Contracts"
+      "note": "8.2: Framework-Features nur Contract und Root, der Contract nur Contracts"
     },
     {
       "from": "Atlas.IDE.Modul.Gamma.Contract.Sache",
       "to": "Atlas.Plugin.Beta.Hosting.Sache",
       "allowed": false,
-      "note": "8.2: Platform-Features nur Contract und Root, der Contract nur Contracts"
+      "note": "8.2: Framework-Features nur Contract und Root, der Contract nur Contracts"
     },
     {
       "from": "Atlas.IDE.Modul.Gamma.Contract.Sache",
@@ -2745,44 +2744,44 @@
     {
       "from": "Atlas.IDE.Modul.Gamma.Sache",
       "to": "Atlas.IDE.Modul.Platform.Sache",
-      "allowed": false,
-      "note": "8.2: Hosted-Feature sieht vom Host nur Foundation"
+      "allowed": true,
+      "note": "8.2: Framework-Feature des Hosts (früherer Name Platform): Contract und Root"
     },
     {
       "from": "Atlas.IDE.Modul.Gamma.Sache",
       "to": "Atlas.IDE.Base.Platform.Sache",
-      "allowed": false,
-      "note": "8.2: von Base nur Foundation"
+      "allowed": true,
+      "note": "8.2: Framework-Feature des Hosts (früherer Name Platform): Contract und Root"
     },
     {
       "from": "Atlas.IDE.Modul.Gamma.Sache",
       "to": "Atlas.Plugin.Beta.Contract.Sache",
       "allowed": true,
-      "note": "8.2: Platform-Features nur Contract und Root, der Contract nur Contracts"
+      "note": "8.2: Framework-Features nur Contract und Root, der Contract nur Contracts"
     },
     {
       "from": "Atlas.IDE.Modul.Gamma.Sache",
       "to": "Atlas.Plugin.Beta.Sache",
       "allowed": true,
-      "note": "8.2: Platform-Features nur Contract und Root, der Contract nur Contracts"
+      "note": "8.2: Framework-Features nur Contract und Root, der Contract nur Contracts"
     },
     {
       "from": "Atlas.IDE.Modul.Gamma.Sache",
       "to": "Atlas.Plugin.Beta.Internals.Sache",
       "allowed": false,
-      "note": "8.2: Platform-Features nur Contract und Root, der Contract nur Contracts"
+      "note": "8.2: Framework-Features nur Contract und Root, der Contract nur Contracts"
     },
     {
       "from": "Atlas.IDE.Modul.Gamma.Sache",
       "to": "Atlas.Plugin.Beta.Providers.Sache",
       "allowed": false,
-      "note": "8.2: Platform-Features nur Contract und Root, der Contract nur Contracts"
+      "note": "8.2: Framework-Features nur Contract und Root, der Contract nur Contracts"
     },
     {
       "from": "Atlas.IDE.Modul.Gamma.Sache",
       "to": "Atlas.Plugin.Beta.Hosting.Sache",
       "allowed": false,
-      "note": "8.2: Platform-Features nur Contract und Root, der Contract nur Contracts"
+      "note": "8.2: Framework-Features nur Contract und Root, der Contract nur Contracts"
     },
     {
       "from": "Atlas.IDE.Modul.Gamma.Sache",
@@ -2859,44 +2858,44 @@
     {
       "from": "Atlas.IDE.Modul.Gamma.Internals.Sache",
       "to": "Atlas.IDE.Modul.Platform.Sache",
-      "allowed": false,
-      "note": "8.2: Hosted-Feature sieht vom Host nur Foundation"
+      "allowed": true,
+      "note": "8.2: Framework-Feature des Hosts (früherer Name Platform): Contract und Root"
     },
     {
       "from": "Atlas.IDE.Modul.Gamma.Internals.Sache",
       "to": "Atlas.IDE.Base.Platform.Sache",
-      "allowed": false,
-      "note": "8.2: von Base nur Foundation"
+      "allowed": true,
+      "note": "8.2: Framework-Feature des Hosts (früherer Name Platform): Contract und Root"
     },
     {
       "from": "Atlas.IDE.Modul.Gamma.Internals.Sache",
       "to": "Atlas.Plugin.Beta.Contract.Sache",
       "allowed": true,
-      "note": "8.2: Platform-Features nur Contract und Root, der Contract nur Contracts"
+      "note": "8.2: Framework-Features nur Contract und Root, der Contract nur Contracts"
     },
     {
       "from": "Atlas.IDE.Modul.Gamma.Internals.Sache",
       "to": "Atlas.Plugin.Beta.Sache",
       "allowed": true,
-      "note": "8.2: Platform-Features nur Contract und Root, der Contract nur Contracts"
+      "note": "8.2: Framework-Features nur Contract und Root, der Contract nur Contracts"
     },
     {
       "from": "Atlas.IDE.Modul.Gamma.Internals.Sache",
       "to": "Atlas.Plugin.Beta.Internals.Sache",
       "allowed": false,
-      "note": "8.2: Platform-Features nur Contract und Root, der Contract nur Contracts"
+      "note": "8.2: Framework-Features nur Contract und Root, der Contract nur Contracts"
     },
     {
       "from": "Atlas.IDE.Modul.Gamma.Internals.Sache",
       "to": "Atlas.Plugin.Beta.Providers.Sache",
       "allowed": false,
-      "note": "8.2: Platform-Features nur Contract und Root, der Contract nur Contracts"
+      "note": "8.2: Framework-Features nur Contract und Root, der Contract nur Contracts"
     },
     {
       "from": "Atlas.IDE.Modul.Gamma.Internals.Sache",
       "to": "Atlas.Plugin.Beta.Hosting.Sache",
       "allowed": false,
-      "note": "8.2: Platform-Features nur Contract und Root, der Contract nur Contracts"
+      "note": "8.2: Framework-Features nur Contract und Root, der Contract nur Contracts"
     },
     {
       "from": "Atlas.IDE.Modul.Gamma.Internals.Sache",
@@ -2973,44 +2972,44 @@
     {
       "from": "Atlas.IDE.Modul.Gamma.Providers.Sache",
       "to": "Atlas.IDE.Modul.Platform.Sache",
-      "allowed": false,
-      "note": "8.2: Hosted-Feature sieht vom Host nur Foundation"
+      "allowed": true,
+      "note": "8.2: Framework-Feature des Hosts (früherer Name Platform): Contract und Root"
     },
     {
       "from": "Atlas.IDE.Modul.Gamma.Providers.Sache",
       "to": "Atlas.IDE.Base.Platform.Sache",
-      "allowed": false,
-      "note": "8.2: von Base nur Foundation"
+      "allowed": true,
+      "note": "8.2: Framework-Feature des Hosts (früherer Name Platform): Contract und Root"
     },
     {
       "from": "Atlas.IDE.Modul.Gamma.Providers.Sache",
       "to": "Atlas.Plugin.Beta.Contract.Sache",
       "allowed": true,
-      "note": "8.2: Platform-Features nur Contract und Root, der Contract nur Contracts"
+      "note": "8.2: Framework-Features nur Contract und Root, der Contract nur Contracts"
     },
     {
       "from": "Atlas.IDE.Modul.Gamma.Providers.Sache",
       "to": "Atlas.Plugin.Beta.Sache",
       "allowed": true,
-      "note": "8.2: Platform-Features nur Contract und Root, der Contract nur Contracts"
+      "note": "8.2: Framework-Features nur Contract und Root, der Contract nur Contracts"
     },
     {
       "from": "Atlas.IDE.Modul.Gamma.Providers.Sache",
       "to": "Atlas.Plugin.Beta.Internals.Sache",
       "allowed": false,
-      "note": "8.2: Platform-Features nur Contract und Root, der Contract nur Contracts"
+      "note": "8.2: Framework-Features nur Contract und Root, der Contract nur Contracts"
     },
     {
       "from": "Atlas.IDE.Modul.Gamma.Providers.Sache",
       "to": "Atlas.Plugin.Beta.Providers.Sache",
       "allowed": false,
-      "note": "8.2: Platform-Features nur Contract und Root, der Contract nur Contracts"
+      "note": "8.2: Framework-Features nur Contract und Root, der Contract nur Contracts"
     },
     {
       "from": "Atlas.IDE.Modul.Gamma.Providers.Sache",
       "to": "Atlas.Plugin.Beta.Hosting.Sache",
       "allowed": false,
-      "note": "8.2: Platform-Features nur Contract und Root, der Contract nur Contracts"
+      "note": "8.2: Framework-Features nur Contract und Root, der Contract nur Contracts"
     },
     {
       "from": "Atlas.IDE.Modul.Gamma.Providers.Sache",
@@ -3087,44 +3086,44 @@
     {
       "from": "Atlas.IDE.Modul.Gamma.Adapters.Sache",
       "to": "Atlas.IDE.Modul.Platform.Sache",
-      "allowed": false,
-      "note": "8.2: Hosted-Feature sieht vom Host nur Foundation"
+      "allowed": true,
+      "note": "8.2: Framework-Feature des Hosts (früherer Name Platform): Contract und Root"
     },
     {
       "from": "Atlas.IDE.Modul.Gamma.Adapters.Sache",
       "to": "Atlas.IDE.Base.Platform.Sache",
-      "allowed": false,
-      "note": "8.2: von Base nur Foundation"
+      "allowed": true,
+      "note": "8.2: Framework-Feature des Hosts (früherer Name Platform): Contract und Root"
     },
     {
       "from": "Atlas.IDE.Modul.Gamma.Adapters.Sache",
       "to": "Atlas.Plugin.Beta.Contract.Sache",
       "allowed": true,
-      "note": "8.2: Platform-Features nur Contract und Root, der Contract nur Contracts"
+      "note": "8.2: Framework-Features nur Contract und Root, der Contract nur Contracts"
     },
     {
       "from": "Atlas.IDE.Modul.Gamma.Adapters.Sache",
       "to": "Atlas.Plugin.Beta.Sache",
       "allowed": true,
-      "note": "8.2: Platform-Features nur Contract und Root, der Contract nur Contracts"
+      "note": "8.2: Framework-Features nur Contract und Root, der Contract nur Contracts"
     },
     {
       "from": "Atlas.IDE.Modul.Gamma.Adapters.Sache",
       "to": "Atlas.Plugin.Beta.Internals.Sache",
       "allowed": false,
-      "note": "8.2: Platform-Features nur Contract und Root, der Contract nur Contracts"
+      "note": "8.2: Framework-Features nur Contract und Root, der Contract nur Contracts"
     },
     {
       "from": "Atlas.IDE.Modul.Gamma.Adapters.Sache",
       "to": "Atlas.Plugin.Beta.Providers.Sache",
       "allowed": false,
-      "note": "8.2: Platform-Features nur Contract und Root, der Contract nur Contracts"
+      "note": "8.2: Framework-Features nur Contract und Root, der Contract nur Contracts"
     },
     {
       "from": "Atlas.IDE.Modul.Gamma.Adapters.Sache",
       "to": "Atlas.Plugin.Beta.Hosting.Sache",
       "allowed": false,
-      "note": "8.2: Platform-Features nur Contract und Root, der Contract nur Contracts"
+      "note": "8.2: Framework-Features nur Contract und Root, der Contract nur Contracts"
     },
     {
       "from": "Atlas.IDE.Modul.Gamma.Adapters.Sache",
@@ -3201,44 +3200,44 @@
     {
       "from": "Atlas.IDE.Modul.Gamma.Composition.Sache",
       "to": "Atlas.IDE.Modul.Platform.Sache",
-      "allowed": false,
-      "note": "8.2: Hosted-Feature sieht vom Host nur Foundation"
+      "allowed": true,
+      "note": "8.2: Framework-Feature des Hosts (früherer Name Platform): Contract und Root"
     },
     {
       "from": "Atlas.IDE.Modul.Gamma.Composition.Sache",
       "to": "Atlas.IDE.Base.Platform.Sache",
-      "allowed": false,
-      "note": "8.2: von Base nur Foundation"
+      "allowed": true,
+      "note": "8.2: Framework-Feature des Hosts (früherer Name Platform): Contract und Root"
     },
     {
       "from": "Atlas.IDE.Modul.Gamma.Composition.Sache",
       "to": "Atlas.Plugin.Beta.Contract.Sache",
       "allowed": true,
-      "note": "8.2: Platform-Features nur Contract und Root, der Contract nur Contracts"
+      "note": "8.2: Framework-Features nur Contract und Root, der Contract nur Contracts"
     },
     {
       "from": "Atlas.IDE.Modul.Gamma.Composition.Sache",
       "to": "Atlas.Plugin.Beta.Sache",
       "allowed": true,
-      "note": "8.2: Platform-Features nur Contract und Root, der Contract nur Contracts"
+      "note": "8.2: Framework-Features nur Contract und Root, der Contract nur Contracts"
     },
     {
       "from": "Atlas.IDE.Modul.Gamma.Composition.Sache",
       "to": "Atlas.Plugin.Beta.Internals.Sache",
       "allowed": false,
-      "note": "8.2: Platform-Features nur Contract und Root, der Contract nur Contracts"
+      "note": "8.2: Framework-Features nur Contract und Root, der Contract nur Contracts"
     },
     {
       "from": "Atlas.IDE.Modul.Gamma.Composition.Sache",
       "to": "Atlas.Plugin.Beta.Providers.Sache",
       "allowed": false,
-      "note": "8.2: Platform-Features nur Contract und Root, der Contract nur Contracts"
+      "note": "8.2: Framework-Features nur Contract und Root, der Contract nur Contracts"
     },
     {
       "from": "Atlas.IDE.Modul.Gamma.Composition.Sache",
       "to": "Atlas.Plugin.Beta.Hosting.Sache",
       "allowed": false,
-      "note": "8.2: Platform-Features nur Contract und Root, der Contract nur Contracts"
+      "note": "8.2: Framework-Features nur Contract und Root, der Contract nur Contracts"
     },
     {
       "from": "Atlas.IDE.Modul.Gamma.Composition.Sache",
@@ -3315,44 +3314,44 @@
     {
       "from": "Atlas.IDE.Modul.Gamma.Hosting.Sache",
       "to": "Atlas.IDE.Modul.Platform.Sache",
-      "allowed": false,
-      "note": "8.2: Hosted-Feature sieht vom Host nur Foundation"
+      "allowed": true,
+      "note": "8.2: Framework-Feature des Hosts (früherer Name Platform): Contract und Root"
     },
     {
       "from": "Atlas.IDE.Modul.Gamma.Hosting.Sache",
       "to": "Atlas.IDE.Base.Platform.Sache",
-      "allowed": false,
-      "note": "8.2: von Base nur Foundation"
+      "allowed": true,
+      "note": "8.2: Framework-Feature des Hosts (früherer Name Platform): Contract und Root"
     },
     {
       "from": "Atlas.IDE.Modul.Gamma.Hosting.Sache",
       "to": "Atlas.Plugin.Beta.Contract.Sache",
       "allowed": true,
-      "note": "8.2: Platform-Features nur Contract und Root, der Contract nur Contracts"
+      "note": "8.2: Framework-Features nur Contract und Root, der Contract nur Contracts"
     },
     {
       "from": "Atlas.IDE.Modul.Gamma.Hosting.Sache",
       "to": "Atlas.Plugin.Beta.Sache",
       "allowed": true,
-      "note": "8.2: Platform-Features nur Contract und Root, der Contract nur Contracts"
+      "note": "8.2: Framework-Features nur Contract und Root, der Contract nur Contracts"
     },
     {
       "from": "Atlas.IDE.Modul.Gamma.Hosting.Sache",
       "to": "Atlas.Plugin.Beta.Internals.Sache",
       "allowed": false,
-      "note": "8.2: Platform-Features nur Contract und Root, der Contract nur Contracts"
+      "note": "8.2: Framework-Features nur Contract und Root, der Contract nur Contracts"
     },
     {
       "from": "Atlas.IDE.Modul.Gamma.Hosting.Sache",
       "to": "Atlas.Plugin.Beta.Providers.Sache",
       "allowed": false,
-      "note": "8.2: Platform-Features nur Contract und Root, der Contract nur Contracts"
+      "note": "8.2: Framework-Features nur Contract und Root, der Contract nur Contracts"
     },
     {
       "from": "Atlas.IDE.Modul.Gamma.Hosting.Sache",
       "to": "Atlas.Plugin.Beta.Hosting.Sache",
       "allowed": false,
-      "note": "8.2: Platform-Features nur Contract und Root, der Contract nur Contracts"
+      "note": "8.2: Framework-Features nur Contract und Root, der Contract nur Contracts"
     },
     {
       "from": "Atlas.IDE.Modul.Gamma.Hosting.Sache",
@@ -3405,8 +3404,8 @@
     {
       "from": "Atlas.IDE.Modul.Shell.Sache",
       "to": "Atlas.IDE.Base.Delta.Sache",
-      "allowed": true,
-      "note": "Hosted-Feature von Base aus einem Fachcode-Package"
+      "allowed": false,
+      "note": "8.1: Shell sieht den Root eines Hosted-Features nicht"
     },
     {
       "from": "Atlas.IDE.Modul.Shell.Sache",
@@ -3423,8 +3422,8 @@
     {
       "from": "Atlas.IDE.Modul.Adapters.Sache",
       "to": "Atlas.IDE.Base.Delta.Sache",
-      "allowed": false,
-      "note": "Hosted-Feature von Base aus einem Fachcode-Package"
+      "allowed": true,
+      "note": "8.1: Host-Adapters erzeugen öffentliche Newables aus dem Root"
     },
     {
       "from": "Atlas.IDE.Modul.Adapters.Sache",
@@ -3490,13 +3489,13 @@
       "from": "Atlas.Plugin.Beta.Sache",
       "to": "Atlas.IDE.Base.Foundation.Sache",
       "allowed": false,
-      "note": "Platform-Features importieren kein Fachcode-Package"
+      "note": "Framework-Features importieren kein Fachcode-Package"
     },
     {
       "from": "Atlas.Plugin.Beta.Sache",
       "to": "Atlas.IDE.Modul.Gamma.Contract.Sache",
       "allowed": false,
-      "note": "Platform-Features importieren kein Fachcode-Package"
+      "note": "Framework-Features importieren kein Fachcode-Package"
     },
     {
       "from": "Shell.Sache",
@@ -3598,7 +3597,7 @@
       "from": "Atlas.Vcl.Beta.Sache",
       "to": "Vcl.Forms",
       "allowed": true,
-      "note": "Platform-Packages prüft das Skript nach Package"
+      "note": "Framework-Packages prüft das Skript nach Package"
     },
     {
       "from": "Atlas.IDE.Modul.Foundation.Sache",
@@ -3627,8 +3626,8 @@
     {
       "from": "Atlas.IDE.Modul.Platform.Sache",
       "to": "Vcl.Forms",
-      "allowed": true,
-      "note": "6.1: Host-Rollen dürfen Frameworks einbinden"
+      "allowed": false,
+      "note": "6.1: Kapselung eines Frameworks des Hosts nur in eigenen Packages"
     },
     {
       "from": "Atlas.VersionControl.Repository.Providers.Git",
@@ -3640,13 +3639,751 @@
       "from": "Atlas.Plugin.VersionControl.Plan",
       "to": "Atlas.VersionControl.Repository.Contract",
       "allowed": true,
-      "note": "Contract eines Platform-Features"
+      "note": "Contract eines Framework-Features"
     },
     {
       "from": "Atlas.Plugin.VersionControl.Plan",
       "to": "Atlas.VersionControl.Repository.Internals.Text",
       "allowed": false,
-      "note": "Internals eines fremden Platform-Features"
+      "note": "Internals eines fremden Framework-Features"
+    },
+    {
+      "from": "Core.Sache",
+      "to": "Framework.Druck.Contract",
+      "allowed": true,
+      "note": "8.1: Core, Framework-Feature im Sammelordner des Hosts"
+    },
+    {
+      "from": "Adapters.Sache",
+      "to": "Framework.Druck.Contract",
+      "allowed": true,
+      "note": "8.1: Adapters, Framework-Feature im Sammelordner des Hosts"
+    },
+    {
+      "from": "Shell.Sache",
+      "to": "Framework.Druck.Contract",
+      "allowed": true,
+      "note": "8.1: Shell, Framework-Feature im Sammelordner des Hosts"
+    },
+    {
+      "from": "Foundation.Sache",
+      "to": "Framework.Druck.Contract",
+      "allowed": true,
+      "note": "8.1: Foundation, Framework-Feature im Sammelordner des Hosts"
+    },
+    {
+      "from": "Gamma.Providers.Sache",
+      "to": "Framework.Druck.Contract",
+      "allowed": true,
+      "note": "8.2: Hosted-Feature, Framework-Feature im Sammelordner des Hosts"
+    },
+    {
+      "from": "Gamma.Contract.Sache",
+      "to": "Framework.Druck.Contract",
+      "allowed": true,
+      "note": "8.2: Contract, Framework-Feature im Sammelordner des Hosts"
+    },
+    {
+      "from": "Framework.Mail.Sache",
+      "to": "Framework.Druck.Contract",
+      "allowed": true,
+      "note": "8.3: fremdes Framework-Feature"
+    },
+    {
+      "from": "Atlas.Common.Alpha.Sache",
+      "to": "Framework.Druck.Contract",
+      "allowed": false,
+      "note": "Ein Framework-Package importiert keinen Host"
+    },
+    {
+      "from": "Core.Sache",
+      "to": "Framework.Druck.Sache",
+      "allowed": true,
+      "note": "8.1: Core, Framework-Feature im Sammelordner des Hosts"
+    },
+    {
+      "from": "Adapters.Sache",
+      "to": "Framework.Druck.Sache",
+      "allowed": true,
+      "note": "8.1: Adapters, Framework-Feature im Sammelordner des Hosts"
+    },
+    {
+      "from": "Shell.Sache",
+      "to": "Framework.Druck.Sache",
+      "allowed": true,
+      "note": "8.1: Shell, Framework-Feature im Sammelordner des Hosts"
+    },
+    {
+      "from": "Foundation.Sache",
+      "to": "Framework.Druck.Sache",
+      "allowed": false,
+      "note": "8.1: Foundation, Framework-Feature im Sammelordner des Hosts"
+    },
+    {
+      "from": "Gamma.Providers.Sache",
+      "to": "Framework.Druck.Sache",
+      "allowed": true,
+      "note": "8.2: Hosted-Feature, Framework-Feature im Sammelordner des Hosts"
+    },
+    {
+      "from": "Gamma.Contract.Sache",
+      "to": "Framework.Druck.Sache",
+      "allowed": false,
+      "note": "8.2: Contract, Framework-Feature im Sammelordner des Hosts"
+    },
+    {
+      "from": "Framework.Mail.Sache",
+      "to": "Framework.Druck.Sache",
+      "allowed": true,
+      "note": "8.3: fremdes Framework-Feature"
+    },
+    {
+      "from": "Atlas.Common.Alpha.Sache",
+      "to": "Framework.Druck.Sache",
+      "allowed": false,
+      "note": "Ein Framework-Package importiert keinen Host"
+    },
+    {
+      "from": "Core.Sache",
+      "to": "Framework.Druck.Providers.Sache",
+      "allowed": false,
+      "note": "8.1: Core, Framework-Feature im Sammelordner des Hosts"
+    },
+    {
+      "from": "Adapters.Sache",
+      "to": "Framework.Druck.Providers.Sache",
+      "allowed": false,
+      "note": "8.1: Adapters, Framework-Feature im Sammelordner des Hosts"
+    },
+    {
+      "from": "Shell.Sache",
+      "to": "Framework.Druck.Providers.Sache",
+      "allowed": true,
+      "note": "8.1: Shell, Framework-Feature im Sammelordner des Hosts"
+    },
+    {
+      "from": "Foundation.Sache",
+      "to": "Framework.Druck.Providers.Sache",
+      "allowed": false,
+      "note": "8.1: Foundation, Framework-Feature im Sammelordner des Hosts"
+    },
+    {
+      "from": "Gamma.Providers.Sache",
+      "to": "Framework.Druck.Providers.Sache",
+      "allowed": false,
+      "note": "8.2: Hosted-Feature, Framework-Feature im Sammelordner des Hosts"
+    },
+    {
+      "from": "Gamma.Contract.Sache",
+      "to": "Framework.Druck.Providers.Sache",
+      "allowed": false,
+      "note": "8.2: Contract, Framework-Feature im Sammelordner des Hosts"
+    },
+    {
+      "from": "Framework.Mail.Sache",
+      "to": "Framework.Druck.Providers.Sache",
+      "allowed": false,
+      "note": "8.3: fremdes Framework-Feature"
+    },
+    {
+      "from": "Atlas.Common.Alpha.Sache",
+      "to": "Framework.Druck.Providers.Sache",
+      "allowed": false,
+      "note": "Ein Framework-Package importiert keinen Host"
+    },
+    {
+      "from": "Core.Sache",
+      "to": "Framework.Druck.Adapters.Sache",
+      "allowed": false,
+      "note": "8.1: Core, Framework-Feature im Sammelordner des Hosts"
+    },
+    {
+      "from": "Adapters.Sache",
+      "to": "Framework.Druck.Adapters.Sache",
+      "allowed": false,
+      "note": "8.1: Adapters, Framework-Feature im Sammelordner des Hosts"
+    },
+    {
+      "from": "Shell.Sache",
+      "to": "Framework.Druck.Adapters.Sache",
+      "allowed": true,
+      "note": "8.1: Shell, Framework-Feature im Sammelordner des Hosts"
+    },
+    {
+      "from": "Foundation.Sache",
+      "to": "Framework.Druck.Adapters.Sache",
+      "allowed": false,
+      "note": "8.1: Foundation, Framework-Feature im Sammelordner des Hosts"
+    },
+    {
+      "from": "Gamma.Providers.Sache",
+      "to": "Framework.Druck.Adapters.Sache",
+      "allowed": false,
+      "note": "8.2: Hosted-Feature, Framework-Feature im Sammelordner des Hosts"
+    },
+    {
+      "from": "Gamma.Contract.Sache",
+      "to": "Framework.Druck.Adapters.Sache",
+      "allowed": false,
+      "note": "8.2: Contract, Framework-Feature im Sammelordner des Hosts"
+    },
+    {
+      "from": "Framework.Mail.Sache",
+      "to": "Framework.Druck.Adapters.Sache",
+      "allowed": false,
+      "note": "8.3: fremdes Framework-Feature"
+    },
+    {
+      "from": "Atlas.Common.Alpha.Sache",
+      "to": "Framework.Druck.Adapters.Sache",
+      "allowed": false,
+      "note": "Ein Framework-Package importiert keinen Host"
+    },
+    {
+      "from": "Core.Sache",
+      "to": "Framework.Druck.Internals.Sache",
+      "allowed": false,
+      "note": "8.1: Core, Framework-Feature im Sammelordner des Hosts"
+    },
+    {
+      "from": "Adapters.Sache",
+      "to": "Framework.Druck.Internals.Sache",
+      "allowed": false,
+      "note": "8.1: Adapters, Framework-Feature im Sammelordner des Hosts"
+    },
+    {
+      "from": "Shell.Sache",
+      "to": "Framework.Druck.Internals.Sache",
+      "allowed": false,
+      "note": "8.1: Shell, Framework-Feature im Sammelordner des Hosts"
+    },
+    {
+      "from": "Foundation.Sache",
+      "to": "Framework.Druck.Internals.Sache",
+      "allowed": false,
+      "note": "8.1: Foundation, Framework-Feature im Sammelordner des Hosts"
+    },
+    {
+      "from": "Gamma.Providers.Sache",
+      "to": "Framework.Druck.Internals.Sache",
+      "allowed": false,
+      "note": "8.2: Hosted-Feature, Framework-Feature im Sammelordner des Hosts"
+    },
+    {
+      "from": "Gamma.Contract.Sache",
+      "to": "Framework.Druck.Internals.Sache",
+      "allowed": false,
+      "note": "8.2: Contract, Framework-Feature im Sammelordner des Hosts"
+    },
+    {
+      "from": "Framework.Mail.Sache",
+      "to": "Framework.Druck.Internals.Sache",
+      "allowed": false,
+      "note": "8.3: fremdes Framework-Feature"
+    },
+    {
+      "from": "Atlas.Common.Alpha.Sache",
+      "to": "Framework.Druck.Internals.Sache",
+      "allowed": false,
+      "note": "Ein Framework-Package importiert keinen Host"
+    },
+    {
+      "from": "Core.Sache",
+      "to": "Framework.Druck.Composition",
+      "allowed": false,
+      "note": "8.1: Core, Framework-Feature im Sammelordner des Hosts"
+    },
+    {
+      "from": "Adapters.Sache",
+      "to": "Framework.Druck.Composition",
+      "allowed": false,
+      "note": "8.1: Adapters, Framework-Feature im Sammelordner des Hosts"
+    },
+    {
+      "from": "Shell.Sache",
+      "to": "Framework.Druck.Composition",
+      "allowed": true,
+      "note": "8.1: Shell, Framework-Feature im Sammelordner des Hosts"
+    },
+    {
+      "from": "Foundation.Sache",
+      "to": "Framework.Druck.Composition",
+      "allowed": false,
+      "note": "8.1: Foundation, Framework-Feature im Sammelordner des Hosts"
+    },
+    {
+      "from": "Gamma.Providers.Sache",
+      "to": "Framework.Druck.Composition",
+      "allowed": false,
+      "note": "8.2: Hosted-Feature, Framework-Feature im Sammelordner des Hosts"
+    },
+    {
+      "from": "Gamma.Contract.Sache",
+      "to": "Framework.Druck.Composition",
+      "allowed": false,
+      "note": "8.2: Contract, Framework-Feature im Sammelordner des Hosts"
+    },
+    {
+      "from": "Framework.Mail.Sache",
+      "to": "Framework.Druck.Composition",
+      "allowed": false,
+      "note": "8.3: fremdes Framework-Feature"
+    },
+    {
+      "from": "Atlas.Common.Alpha.Sache",
+      "to": "Framework.Druck.Composition",
+      "allowed": false,
+      "note": "Ein Framework-Package importiert keinen Host"
+    },
+    {
+      "from": "Framework.Druck.Providers.Sache",
+      "to": "Framework.Druck.Internals.Sache",
+      "allowed": true,
+      "note": "8.3: eigenes Feature"
+    },
+    {
+      "from": "Framework.Druck.Composition",
+      "to": "Framework.Druck.Providers.Sache",
+      "allowed": true,
+      "note": "8.3: eigenes Feature"
+    },
+    {
+      "from": "Framework.Druck.Contract",
+      "to": "Framework.Druck.Sache",
+      "allowed": false,
+      "note": "8.3: eigenes Feature"
+    },
+    {
+      "from": "Framework.Druck.Sache",
+      "to": "Foundation.Sache",
+      "allowed": false,
+      "note": "8.3: Framework-Feature importiert keine Host-Rolle"
+    },
+    {
+      "from": "Framework.Druck.Sache",
+      "to": "Core.Sache",
+      "allowed": false,
+      "note": "8.3: Framework-Feature importiert keine Host-Rolle"
+    },
+    {
+      "from": "Framework.Druck.Sache",
+      "to": "Shell.Sache",
+      "allowed": false,
+      "note": "8.3: Framework-Feature importiert keine Host-Rolle"
+    },
+    {
+      "from": "Framework.Druck.Sache",
+      "to": "Adapters.Sache",
+      "allowed": false,
+      "note": "8.3: Framework-Feature importiert keine Host-Rolle"
+    },
+    {
+      "from": "Framework.Druck.Sache",
+      "to": "Gamma.Contract.Sache",
+      "allowed": false,
+      "note": "8.3: Framework-Feature importiert kein Hosted-Feature"
+    },
+    {
+      "from": "Framework.Druck.Sache",
+      "to": "Atlas.Common.Beta.Contract.Sache",
+      "allowed": true,
+      "note": "8.3: fremder Contract"
+    },
+    {
+      "from": "Framework.Druck.Sache",
+      "to": "Vcl.Forms",
+      "allowed": false,
+      "note": "6.1: Kapselung eines Frameworks des Hosts nur in eigenen Packages"
+    },
+    {
+      "from": "Atlas.IDE.Modul.Core.Sache",
+      "to": "Atlas.IDE.Modul.Framework.Druck.Contract",
+      "allowed": true,
+      "note": "8.1: Core, Framework-Feature im Sammelordner des Hosts"
+    },
+    {
+      "from": "Atlas.IDE.Modul.Adapters.Sache",
+      "to": "Atlas.IDE.Modul.Framework.Druck.Contract",
+      "allowed": true,
+      "note": "8.1: Adapters, Framework-Feature im Sammelordner des Hosts"
+    },
+    {
+      "from": "Atlas.IDE.Modul.Shell.Sache",
+      "to": "Atlas.IDE.Modul.Framework.Druck.Contract",
+      "allowed": true,
+      "note": "8.1: Shell, Framework-Feature im Sammelordner des Hosts"
+    },
+    {
+      "from": "Atlas.IDE.Modul.Foundation.Sache",
+      "to": "Atlas.IDE.Modul.Framework.Druck.Contract",
+      "allowed": true,
+      "note": "8.1: Foundation, Framework-Feature im Sammelordner des Hosts"
+    },
+    {
+      "from": "Atlas.IDE.Modul.Gamma.Providers.Sache",
+      "to": "Atlas.IDE.Modul.Framework.Druck.Contract",
+      "allowed": true,
+      "note": "8.2: Hosted-Feature, Framework-Feature im Sammelordner des Hosts"
+    },
+    {
+      "from": "Atlas.IDE.Modul.Gamma.Contract.Sache",
+      "to": "Atlas.IDE.Modul.Framework.Druck.Contract",
+      "allowed": true,
+      "note": "8.2: Contract, Framework-Feature im Sammelordner des Hosts"
+    },
+    {
+      "from": "Atlas.IDE.Modul.Framework.Mail.Sache",
+      "to": "Atlas.IDE.Modul.Framework.Druck.Contract",
+      "allowed": true,
+      "note": "8.3: fremdes Framework-Feature"
+    },
+    {
+      "from": "Atlas.Common.Alpha.Sache",
+      "to": "Atlas.IDE.Modul.Framework.Druck.Contract",
+      "allowed": false,
+      "note": "Ein Framework-Package importiert keinen Host"
+    },
+    {
+      "from": "Atlas.IDE.Modul.Core.Sache",
+      "to": "Atlas.IDE.Modul.Framework.Druck.Sache",
+      "allowed": true,
+      "note": "8.1: Core, Framework-Feature im Sammelordner des Hosts"
+    },
+    {
+      "from": "Atlas.IDE.Modul.Adapters.Sache",
+      "to": "Atlas.IDE.Modul.Framework.Druck.Sache",
+      "allowed": true,
+      "note": "8.1: Adapters, Framework-Feature im Sammelordner des Hosts"
+    },
+    {
+      "from": "Atlas.IDE.Modul.Shell.Sache",
+      "to": "Atlas.IDE.Modul.Framework.Druck.Sache",
+      "allowed": true,
+      "note": "8.1: Shell, Framework-Feature im Sammelordner des Hosts"
+    },
+    {
+      "from": "Atlas.IDE.Modul.Foundation.Sache",
+      "to": "Atlas.IDE.Modul.Framework.Druck.Sache",
+      "allowed": false,
+      "note": "8.1: Foundation, Framework-Feature im Sammelordner des Hosts"
+    },
+    {
+      "from": "Atlas.IDE.Modul.Gamma.Providers.Sache",
+      "to": "Atlas.IDE.Modul.Framework.Druck.Sache",
+      "allowed": true,
+      "note": "8.2: Hosted-Feature, Framework-Feature im Sammelordner des Hosts"
+    },
+    {
+      "from": "Atlas.IDE.Modul.Gamma.Contract.Sache",
+      "to": "Atlas.IDE.Modul.Framework.Druck.Sache",
+      "allowed": false,
+      "note": "8.2: Contract, Framework-Feature im Sammelordner des Hosts"
+    },
+    {
+      "from": "Atlas.IDE.Modul.Framework.Mail.Sache",
+      "to": "Atlas.IDE.Modul.Framework.Druck.Sache",
+      "allowed": true,
+      "note": "8.3: fremdes Framework-Feature"
+    },
+    {
+      "from": "Atlas.Common.Alpha.Sache",
+      "to": "Atlas.IDE.Modul.Framework.Druck.Sache",
+      "allowed": false,
+      "note": "Ein Framework-Package importiert keinen Host"
+    },
+    {
+      "from": "Atlas.IDE.Modul.Core.Sache",
+      "to": "Atlas.IDE.Modul.Framework.Druck.Providers.Sache",
+      "allowed": false,
+      "note": "8.1: Core, Framework-Feature im Sammelordner des Hosts"
+    },
+    {
+      "from": "Atlas.IDE.Modul.Adapters.Sache",
+      "to": "Atlas.IDE.Modul.Framework.Druck.Providers.Sache",
+      "allowed": false,
+      "note": "8.1: Adapters, Framework-Feature im Sammelordner des Hosts"
+    },
+    {
+      "from": "Atlas.IDE.Modul.Shell.Sache",
+      "to": "Atlas.IDE.Modul.Framework.Druck.Providers.Sache",
+      "allowed": true,
+      "note": "8.1: Shell, Framework-Feature im Sammelordner des Hosts"
+    },
+    {
+      "from": "Atlas.IDE.Modul.Foundation.Sache",
+      "to": "Atlas.IDE.Modul.Framework.Druck.Providers.Sache",
+      "allowed": false,
+      "note": "8.1: Foundation, Framework-Feature im Sammelordner des Hosts"
+    },
+    {
+      "from": "Atlas.IDE.Modul.Gamma.Providers.Sache",
+      "to": "Atlas.IDE.Modul.Framework.Druck.Providers.Sache",
+      "allowed": false,
+      "note": "8.2: Hosted-Feature, Framework-Feature im Sammelordner des Hosts"
+    },
+    {
+      "from": "Atlas.IDE.Modul.Gamma.Contract.Sache",
+      "to": "Atlas.IDE.Modul.Framework.Druck.Providers.Sache",
+      "allowed": false,
+      "note": "8.2: Contract, Framework-Feature im Sammelordner des Hosts"
+    },
+    {
+      "from": "Atlas.IDE.Modul.Framework.Mail.Sache",
+      "to": "Atlas.IDE.Modul.Framework.Druck.Providers.Sache",
+      "allowed": false,
+      "note": "8.3: fremdes Framework-Feature"
+    },
+    {
+      "from": "Atlas.Common.Alpha.Sache",
+      "to": "Atlas.IDE.Modul.Framework.Druck.Providers.Sache",
+      "allowed": false,
+      "note": "Ein Framework-Package importiert keinen Host"
+    },
+    {
+      "from": "Atlas.IDE.Modul.Core.Sache",
+      "to": "Atlas.IDE.Modul.Framework.Druck.Adapters.Sache",
+      "allowed": false,
+      "note": "8.1: Core, Framework-Feature im Sammelordner des Hosts"
+    },
+    {
+      "from": "Atlas.IDE.Modul.Adapters.Sache",
+      "to": "Atlas.IDE.Modul.Framework.Druck.Adapters.Sache",
+      "allowed": false,
+      "note": "8.1: Adapters, Framework-Feature im Sammelordner des Hosts"
+    },
+    {
+      "from": "Atlas.IDE.Modul.Shell.Sache",
+      "to": "Atlas.IDE.Modul.Framework.Druck.Adapters.Sache",
+      "allowed": true,
+      "note": "8.1: Shell, Framework-Feature im Sammelordner des Hosts"
+    },
+    {
+      "from": "Atlas.IDE.Modul.Foundation.Sache",
+      "to": "Atlas.IDE.Modul.Framework.Druck.Adapters.Sache",
+      "allowed": false,
+      "note": "8.1: Foundation, Framework-Feature im Sammelordner des Hosts"
+    },
+    {
+      "from": "Atlas.IDE.Modul.Gamma.Providers.Sache",
+      "to": "Atlas.IDE.Modul.Framework.Druck.Adapters.Sache",
+      "allowed": false,
+      "note": "8.2: Hosted-Feature, Framework-Feature im Sammelordner des Hosts"
+    },
+    {
+      "from": "Atlas.IDE.Modul.Gamma.Contract.Sache",
+      "to": "Atlas.IDE.Modul.Framework.Druck.Adapters.Sache",
+      "allowed": false,
+      "note": "8.2: Contract, Framework-Feature im Sammelordner des Hosts"
+    },
+    {
+      "from": "Atlas.IDE.Modul.Framework.Mail.Sache",
+      "to": "Atlas.IDE.Modul.Framework.Druck.Adapters.Sache",
+      "allowed": false,
+      "note": "8.3: fremdes Framework-Feature"
+    },
+    {
+      "from": "Atlas.Common.Alpha.Sache",
+      "to": "Atlas.IDE.Modul.Framework.Druck.Adapters.Sache",
+      "allowed": false,
+      "note": "Ein Framework-Package importiert keinen Host"
+    },
+    {
+      "from": "Atlas.IDE.Modul.Core.Sache",
+      "to": "Atlas.IDE.Modul.Framework.Druck.Internals.Sache",
+      "allowed": false,
+      "note": "8.1: Core, Framework-Feature im Sammelordner des Hosts"
+    },
+    {
+      "from": "Atlas.IDE.Modul.Adapters.Sache",
+      "to": "Atlas.IDE.Modul.Framework.Druck.Internals.Sache",
+      "allowed": false,
+      "note": "8.1: Adapters, Framework-Feature im Sammelordner des Hosts"
+    },
+    {
+      "from": "Atlas.IDE.Modul.Shell.Sache",
+      "to": "Atlas.IDE.Modul.Framework.Druck.Internals.Sache",
+      "allowed": false,
+      "note": "8.1: Shell, Framework-Feature im Sammelordner des Hosts"
+    },
+    {
+      "from": "Atlas.IDE.Modul.Foundation.Sache",
+      "to": "Atlas.IDE.Modul.Framework.Druck.Internals.Sache",
+      "allowed": false,
+      "note": "8.1: Foundation, Framework-Feature im Sammelordner des Hosts"
+    },
+    {
+      "from": "Atlas.IDE.Modul.Gamma.Providers.Sache",
+      "to": "Atlas.IDE.Modul.Framework.Druck.Internals.Sache",
+      "allowed": false,
+      "note": "8.2: Hosted-Feature, Framework-Feature im Sammelordner des Hosts"
+    },
+    {
+      "from": "Atlas.IDE.Modul.Gamma.Contract.Sache",
+      "to": "Atlas.IDE.Modul.Framework.Druck.Internals.Sache",
+      "allowed": false,
+      "note": "8.2: Contract, Framework-Feature im Sammelordner des Hosts"
+    },
+    {
+      "from": "Atlas.IDE.Modul.Framework.Mail.Sache",
+      "to": "Atlas.IDE.Modul.Framework.Druck.Internals.Sache",
+      "allowed": false,
+      "note": "8.3: fremdes Framework-Feature"
+    },
+    {
+      "from": "Atlas.Common.Alpha.Sache",
+      "to": "Atlas.IDE.Modul.Framework.Druck.Internals.Sache",
+      "allowed": false,
+      "note": "Ein Framework-Package importiert keinen Host"
+    },
+    {
+      "from": "Atlas.IDE.Modul.Core.Sache",
+      "to": "Atlas.IDE.Modul.Framework.Druck.Composition",
+      "allowed": false,
+      "note": "8.1: Core, Framework-Feature im Sammelordner des Hosts"
+    },
+    {
+      "from": "Atlas.IDE.Modul.Adapters.Sache",
+      "to": "Atlas.IDE.Modul.Framework.Druck.Composition",
+      "allowed": false,
+      "note": "8.1: Adapters, Framework-Feature im Sammelordner des Hosts"
+    },
+    {
+      "from": "Atlas.IDE.Modul.Shell.Sache",
+      "to": "Atlas.IDE.Modul.Framework.Druck.Composition",
+      "allowed": true,
+      "note": "8.1: Shell, Framework-Feature im Sammelordner des Hosts"
+    },
+    {
+      "from": "Atlas.IDE.Modul.Foundation.Sache",
+      "to": "Atlas.IDE.Modul.Framework.Druck.Composition",
+      "allowed": false,
+      "note": "8.1: Foundation, Framework-Feature im Sammelordner des Hosts"
+    },
+    {
+      "from": "Atlas.IDE.Modul.Gamma.Providers.Sache",
+      "to": "Atlas.IDE.Modul.Framework.Druck.Composition",
+      "allowed": false,
+      "note": "8.2: Hosted-Feature, Framework-Feature im Sammelordner des Hosts"
+    },
+    {
+      "from": "Atlas.IDE.Modul.Gamma.Contract.Sache",
+      "to": "Atlas.IDE.Modul.Framework.Druck.Composition",
+      "allowed": false,
+      "note": "8.2: Contract, Framework-Feature im Sammelordner des Hosts"
+    },
+    {
+      "from": "Atlas.IDE.Modul.Framework.Mail.Sache",
+      "to": "Atlas.IDE.Modul.Framework.Druck.Composition",
+      "allowed": false,
+      "note": "8.3: fremdes Framework-Feature"
+    },
+    {
+      "from": "Atlas.Common.Alpha.Sache",
+      "to": "Atlas.IDE.Modul.Framework.Druck.Composition",
+      "allowed": false,
+      "note": "Ein Framework-Package importiert keinen Host"
+    },
+    {
+      "from": "Atlas.IDE.Modul.Framework.Druck.Providers.Sache",
+      "to": "Atlas.IDE.Modul.Framework.Druck.Internals.Sache",
+      "allowed": true,
+      "note": "8.3: eigenes Feature"
+    },
+    {
+      "from": "Atlas.IDE.Modul.Framework.Druck.Composition",
+      "to": "Atlas.IDE.Modul.Framework.Druck.Providers.Sache",
+      "allowed": true,
+      "note": "8.3: eigenes Feature"
+    },
+    {
+      "from": "Atlas.IDE.Modul.Framework.Druck.Contract",
+      "to": "Atlas.IDE.Modul.Framework.Druck.Sache",
+      "allowed": false,
+      "note": "8.3: eigenes Feature"
+    },
+    {
+      "from": "Atlas.IDE.Modul.Framework.Druck.Sache",
+      "to": "Atlas.IDE.Modul.Foundation.Sache",
+      "allowed": false,
+      "note": "8.3: Framework-Feature importiert keine Host-Rolle"
+    },
+    {
+      "from": "Atlas.IDE.Modul.Framework.Druck.Sache",
+      "to": "Atlas.IDE.Modul.Core.Sache",
+      "allowed": false,
+      "note": "8.3: Framework-Feature importiert keine Host-Rolle"
+    },
+    {
+      "from": "Atlas.IDE.Modul.Framework.Druck.Sache",
+      "to": "Atlas.IDE.Modul.Shell.Sache",
+      "allowed": false,
+      "note": "8.3: Framework-Feature importiert keine Host-Rolle"
+    },
+    {
+      "from": "Atlas.IDE.Modul.Framework.Druck.Sache",
+      "to": "Atlas.IDE.Modul.Adapters.Sache",
+      "allowed": false,
+      "note": "8.3: Framework-Feature importiert keine Host-Rolle"
+    },
+    {
+      "from": "Atlas.IDE.Modul.Framework.Druck.Sache",
+      "to": "Atlas.IDE.Modul.Gamma.Contract.Sache",
+      "allowed": false,
+      "note": "8.3: Framework-Feature importiert kein Hosted-Feature"
+    },
+    {
+      "from": "Atlas.IDE.Modul.Framework.Druck.Sache",
+      "to": "Atlas.Common.Beta.Contract.Sache",
+      "allowed": true,
+      "note": "8.3: fremder Contract"
+    },
+    {
+      "from": "Atlas.IDE.Modul.Framework.Druck.Sache",
+      "to": "Vcl.Forms",
+      "allowed": false,
+      "note": "6.1: Kapselung eines Frameworks des Hosts nur in eigenen Packages"
+    },
+    {
+      "from": "Atlas.IDE.Modul.Core.Sache",
+      "to": "Atlas.IDE.Base.Framework.Druck.Sache",
+      "allowed": true,
+      "note": "Framework-Feature von Base zählt für ein Modul zum Host"
+    },
+    {
+      "from": "Atlas.IDE.Modul.Gamma.Sache",
+      "to": "Atlas.IDE.Base.Framework.Druck.Contract",
+      "allowed": true,
+      "note": "Framework-Feature von Base zählt für ein Modul zum Host"
+    },
+    {
+      "from": "Atlas.IDE.Base.Framework.Druck.Sache",
+      "to": "Atlas.IDE.Modul.Framework.Mail.Sache",
+      "allowed": false,
+      "note": "Base importiert kein Modul"
+    },
+    {
+      "from": "Atlas.IDE.Andere.Core.Sache",
+      "to": "Atlas.IDE.Modul.Framework.Druck.Sache",
+      "allowed": false,
+      "note": "fremdes Fachcode-Package"
+    },
+    {
+      "from": "Gamma.Sache",
+      "to": "Vcl.Forms",
+      "allowed": false,
+      "note": "6.1: Framework des Hosts im Feature der Anwendung nur in Hosting"
+    },
+    {
+      "from": "Gamma.Contract.Sache",
+      "to": "Vcl.Forms",
+      "allowed": false,
+      "note": "6.1: nie im Contract eines Hosted-Features"
+    },
+    {
+      "from": "Gamma.Hosting.Sache",
+      "to": "Vcl.Forms",
+      "allowed": true,
+      "note": "6.1: Hosting immer"
     }
   ]
 }

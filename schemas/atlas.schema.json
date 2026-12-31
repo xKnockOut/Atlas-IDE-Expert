@@ -194,16 +194,16 @@
                 "items": {
                   "type": "string"
                 },
-                "description": "Nur architecture-role-import: erste Namenssegmente der Host-Units ohne Präfix. Vorgabe: Foundation, Core, Shell, Adapters, Platform.",
-                "x-description-en": "Only architecture-role-import: first name segments of host units without prefix. Default: Foundation, Core, Shell, Adapters, Platform."
+                "description": "Nur architecture-role-import: erste Namenssegmente der Host-Units ohne Präfix. Vorgabe: Foundation, Core, Shell, Adapters.",
+                "x-description-en": "Only architecture-role-import: first name segments of host units without prefix. Default: Foundation, Core, Shell, Adapters."
               },
               "hostedFeatures": {
                 "type": "array",
                 "items": {
                   "type": "string"
                 },
-                "description": "Nur architecture-role-import und architecture-contract-content: Hosted-Features der Anwendung, erstes Namenssegment ohne Präfix (Feature.Rolle.Sache). Sie importieren nur Foundation und Platform-Features, nie einander. Vorgabe: keine.",
-                "x-description-en": "Only architecture-role-import and architecture-contract-content: hosted features of the application, first name segment without prefix (Feature.Role.Thing). They import only Foundation and platform features, never each other. Default: none."
+                "description": "Nur architecture-role-import und architecture-contract-content: Hosted-Features der Anwendung, erstes Namenssegment ohne Präfix (Feature.Rolle.Sache). Sie importieren nur Foundation und Framework-Features, nie einander. Vorgabe: keine.",
+                "x-description-en": "Only architecture-role-import and architecture-contract-content: hosted features of the application, first name segment without prefix (Feature.Role.Thing). They import only Foundation and framework features, never each other. Default: none."
               },
               "domainPackages": {
                 "type": "array",

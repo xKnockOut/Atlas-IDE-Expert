@@ -18,7 +18,7 @@
 /// Rollenkonzept (beide architecture-*-Regeln, experimentell, nur mit Optionen aktiv):
 ///   "rules": { "architecture-role-import": { "severity": "warning",
 ///     "prefixes": ["Atlas.Common", "Atlas.Windows"],
-///     "hostRoles": ["Foundation", "Core", "Shell", "Adapters", "Platform"],
+///     "hostRoles": ["Foundation", "Core", "Shell", "Adapters"],
 ///     "hostedFeatures": ["Replay"],
 ///     "allow": ["Atlas.Common.Documents.Contract -> Atlas.Text.Lines"] } }
 /// Units heißen Ausgabeartefakt.Feature.Rolle.Sache; "prefixes"
@@ -29,14 +29,15 @@
 /// Präfix, deren erstes Segment in "hostRoles" steht, gehören zum Host der
 /// Anwendung, die mit einem Namen aus "hostedFeatures" zu dessen Hosted-Features
 /// (Feature.Rolle.Sache ohne Präfix, docs/Architektur.md, „Importregeln“); alle anderen (RTL,
-/// VCL, Drittanbieter) prüft die Regel nicht.
+/// VCL, Drittanbieter) prüft die Regel nicht. "Framework" (früherer Name "Platform") an erster Stelle ist keine Rolle,
+/// sondern der Sammelordner der Framework-Features eines Hosts: Framework.&lt;Feature>.&lt;Rolle>.
 /// Fachcode-Packages (docs/Architektur.md, „Fachcode-Packages des Plugins“): "domainPackages" nennt Präfixe, deren
 /// Units wie eine Anwendung gegliedert sind: &lt;Package>.&lt;Host-Rolle>.Sache (Host-Rollen im Package) und
 /// &lt;Package>.&lt;Feature>.&lt;Rolle>.Sache (Hosted-Features). "basePackage" ist das Package, das die
 /// anderen aufnimmt: Beim Import aus einem anderen Fachcode-Package gilt es als Teil des Hosts, sonst
 /// importieren sich Fachcode-Packages nie.
 /// "frameworks" nennt host-spezifische Frameworks (Name oder Namensanfang vor einem Punkt, z. B.
-/// "Vcl", "ToolsAPI"); in Fachcode-Packages binden sie nur Host-Rollen und die Rolle Hosting ein.
+/// "Vcl", "ToolsAPI"); sie binden nur Host-Rollen, die Rolle Hosting und eigene Framework-Packages ein.
 /// "allow" sind genehmigte Ausnahmen: bei architecture-role-import
 /// "Quelle -> Ziel" (beide Globs), bei architecture-contract-content
 /// "Unit.Typ" als Glob. Dieselbe Matrix prüft Tools/Check-PackageDependencies.ps1;
@@ -104,6 +105,8 @@ type
     Package: string;
     /// <summary>Bei Package &lt;&gt; '': "basePackage", das für Package zum Host gehört.</summary>
     BasePackage: string;
+    /// <summary>Framework-Feature im Sammelordner "Framework" einer Anwendung oder eines Fachcode-Packages.</summary>
+    InHost: Boolean;
     /// <summary>Unit eines host-spezifischen Frameworks aus "frameworks"; Role = None.</summary>
     Framework: Boolean;
     /// <summary>Role &lt;&gt; None.</summary>
@@ -116,6 +119,9 @@ type
     /// „Importregeln“).
     /// </summary>
     function IsFoundation: Boolean;
+    /// <summary>True für jeden Teil einer Anwendung oder eines Fachcode-Packages (Host-Rolle, Hosted-Feature,
+    /// Framework-Feature im Sammelordner), False für ein Feature eines Framework-Packages.</summary>
+    function InsideHost: Boolean;
   end;
 
   {$SCOPEDENUMS ON}
@@ -125,7 +131,7 @@ type
   TArchitectureViewKind = (Plain, SubContract, Nested, NestedInternals);
   /// <summary>Host-Rollen nach docs/Architektur.md, „Importregeln“; unbekannte Namen aus "hostRoles" gelten als
   /// Shell.</summary>
-  TArchitectureHostRole = (Foundation, Core, Shell, Adapters, Platform);
+  TArchitectureHostRole = (Foundation, Core, Shell, Adapters);
   {$SCOPEDENUMS OFF}
   TArchitectureHostRoles = set of TArchitectureHostRole;
 
@@ -172,7 +178,11 @@ type
     class function LevelRoles(const AUnit: TArchitectureUnit; ALength: Integer): TArray<TArchitectureRole>; static;
     /// <summary>Host-Rolle der Unit AUnit; Shell, wenn ihr Feature keine Host-Rolle nennt.</summary>
     class function HostRole(const AUnit: TArchitectureUnit): TArchitectureHostRole; static;
-    /// <summary>Darf eine Unit der Host-Rolle von ASource die Sicht AView importieren?</summary>
+    /// <summary>Zerlegt ein Framework-Feature im Sammelordner des Hosts APackage ('' = Anwendung); Role = None, wenn
+    /// AUnitName keines ist.</summary>
+    class function ClassifyInHost(const AUnitName, APackage: string): TArchitectureUnit; static;
+    /// <summary>Darf eine Unit der Host-Rolle von ASource die Sicht AView eines Framework-Features
+    /// importieren?</summary>
     class function HostAllows(const ASource: TArchitectureUnit; const AView: TArchitectureView): Boolean; static;
     /// <summary>Darf eine Unit des Hosts ASource die Sicht AView eines aufgenommenen Features importieren?</summary>
     class function HostToHostedAllows(const ASource: TArchitectureUnit; const AView: TArchitectureView): Boolean;
@@ -188,13 +198,14 @@ type
       const AOptions: TRoleImportOptions): TArchitectureUnit; static;
     /// <summary>Ist AUnitName eine der Units aus AFrameworks oder liegt darunter?</summary>
     class function IsFramework(const AUnitName: string; const AFrameworks: TArray<string>): Boolean; static;
-    /// <summary>Darf ASource ein Framework des Hosts einbinden? Nur außerhalb von Packages, Hosting und
-    /// Host-Rollen.</summary>
+    /// <summary>Darf ASource ein Framework des Hosts einbinden? Nur Host-Rollen, Hosting und
+    /// Framework-Packages.</summary>
     class function FrameworkAllowed(const ASource: TArchitectureUnit): Boolean; static;
-    /// <summary>Gehört ATarget zum Host von ASource, also zu seinem Package oder dessen Basis?</summary>
+    /// <summary>Gehört ATarget zum Host von ASource, also zur selben Anwendung, zu seinem Package oder dessen
+    /// Basis?</summary>
     class function SameHost(const ASource, ATarget: TArchitectureUnit): Boolean; static;
-    /// <summary>Darf ASource das Fachcode-Package von ATarget importieren?</summary>
-    class function DomainAllows(const ASource, ATarget: TArchitectureUnit): Boolean; static;
+    /// <summary>Darf ASource die Host-Unit ATarget desselben Hosts importieren?</summary>
+    class function HostUnitAllows(const ASource, ATarget: TArchitectureUnit): Boolean; static;
     /// <summary>Name der Rolle von AUnit für die Meldung, bei Host-Units mit Host-Rolle.</summary>
     class function RoleName(const AUnit: TArchitectureUnit): string; static;
   public
@@ -219,7 +230,7 @@ type
     class function IsInternals(const AUnit: TArchitectureUnit): Boolean; static;
     /// <summary>Kurztext für die Meldung, z. B. "fremde Adapters aus Root".</summary>
     class function Describe(const ASource, ATarget: TArchitectureUnit): string; static;
-    /// <summary>Vorgabe für "hostRoles": Foundation, Core, Shell, Adapters, Platform.</summary>
+    /// <summary>Vorgabe für "hostRoles": Foundation, Core, Shell, Adapters.</summary>
     class function DefaultHostRoles: TArray<string>; static;
   end;
 
@@ -292,8 +303,8 @@ const
     (De: 'Internals einer Struktur'; En: 'internals of a nested structure'),
     (De: 'Fachcode-Package %s aus %s'; En: 'domain package %s from %s'),
     (De: 'fremdes Hosted-Feature %s aus %s'; En: 'foreign hosted feature %s from %s'),
-    (De: 'Framework aus %s; nur Hosting und Host-Rollen binden es ein';
-     En: 'framework from %s; only hosting and host roles use it'));
+    (De: 'Framework aus %s; nur Hosting, Host-Rollen und Framework-Packages binden es ein';
+     En: 'framework from %s; only hosting, host roles and framework packages use it'));
 
 {$SCOPEDENUMS OFF}
 
@@ -316,24 +327,31 @@ const
      TArchitectureRole.Root, TArchitectureRole.Composition, TArchitectureRole.Hosting],
     [TArchitectureRole.Contract, TArchitectureRole.Hosting],
     []);
-  // Host-Rollen nach docs/Architektur.md, „Importregeln“: erlaubte Rollen der Features (ohne Verschachtelung) und
-  // erlaubte Host-Rollen. Muss $HostAllowed und $HostHostAllowed in Tools/Check-PackageDependencies.ps1 entsprechen.
+  // Host-Rollen nach docs/Architektur.md, „Importregeln“: erlaubte Rollen der Framework-Features und der
+  // Hosted-Features (ohne Verschachtelung) und erlaubte Host-Rollen. Den Root eines Hosted-Features sehen nur die
+  // Host-Adapters. Muss $HostAllowed, $HostedAllowed und $HostHostAllowed in Tools/Check-PackageDependencies.ps1
+  // entsprechen.
   cHostAllowed: array[TArchitectureHostRole] of TArchitectureRoles = (
     [TArchitectureRole.Contract],
     [TArchitectureRole.Contract, TArchitectureRole.Root],
     [TArchitectureRole.Contract, TArchitectureRole.Root, TArchitectureRole.Providers, TArchitectureRole.Adapters,
+     TArchitectureRole.Composition],
+    [TArchitectureRole.Contract, TArchitectureRole.Root]);
+  cHostedAllowed: array[TArchitectureHostRole] of TArchitectureRoles = (
+    [],
+    [],
+    [TArchitectureRole.Contract, TArchitectureRole.Providers, TArchitectureRole.Adapters,
      TArchitectureRole.Composition, TArchitectureRole.Hosting],
-    [TArchitectureRole.Contract, TArchitectureRole.Root],
     [TArchitectureRole.Contract, TArchitectureRole.Root]);
   cHostHostAllowed: array[TArchitectureHostRole] of TArchitectureHostRoles = (
     [TArchitectureHostRole.Foundation],
-    [TArchitectureHostRole.Foundation, TArchitectureHostRole.Core, TArchitectureHostRole.Platform],
+    [TArchitectureHostRole.Foundation, TArchitectureHostRole.Core],
     [TArchitectureHostRole.Foundation, TArchitectureHostRole.Core, TArchitectureHostRole.Shell,
-     TArchitectureHostRole.Adapters, TArchitectureHostRole.Platform],
-    [TArchitectureHostRole.Foundation, TArchitectureHostRole.Core, TArchitectureHostRole.Adapters,
-     TArchitectureHostRole.Platform],
-    [TArchitectureHostRole.Platform]);
-  cHostRoleNames: array[TArchitectureHostRole] of string = ('Foundation', 'Core', 'Shell', 'Adapters', 'Platform');
+     TArchitectureHostRole.Adapters],
+    [TArchitectureHostRole.Foundation, TArchitectureHostRole.Core, TArchitectureHostRole.Adapters]);
+  cHostRoleNames: array[TArchitectureHostRole] of string = ('Foundation', 'Core', 'Shell', 'Adapters');
+  // Sammelordner der Framework-Features eines Hosts; Platform ist der frühere Name.
+  cFrameworkFolders: array[0..1] of string = ('Framework', 'Platform');
 
 function MatchesAny(const APatterns: TArray<string>; const AName: string): Boolean;
 var
@@ -470,6 +488,11 @@ begin
   Result := (Role = TArchitectureRole.Host) and SameText(Feature, 'Foundation');
 end;
 
+function TArchitectureUnit.InsideHost: Boolean;
+begin
+  Result := Hosted or InHost or (Role = TArchitectureRole.Host);
+end;
+
 { TArchitectureMatrix }
 
 class function TArchitectureMatrix.LongestPrefix(const AUnitName: string;
@@ -543,6 +566,26 @@ begin
   end;
 end;
 
+class function TArchitectureMatrix.ClassifyInHost(const AUnitName, APackage: string): TArchitectureUnit;
+var
+  mFolder, mPrefix: string;
+begin
+  Result := Default(TArchitectureUnit);
+  for mFolder in cFrameworkFolders do
+  begin
+    mPrefix := mFolder;
+    if APackage <> '' then
+    begin
+      mPrefix := APackage + '.' + mFolder;
+    end;
+    if StartsText(mPrefix + '.', AUnitName) then
+    begin
+      Result := ClassifyFeature(AUnitName, mPrefix);
+      Result.InHost := True;
+    end;
+  end;
+end;
+
 class function TArchitectureMatrix.ClassifyHost(const AUnitName: string;
   const AHostRoles, AHostedFeatures: TArray<string>): TArchitectureUnit;
 var
@@ -563,6 +606,11 @@ begin
       Result.Hosted := True;
       Exit;
     end;
+  end;
+  Result := ClassifyInHost(AUnitName, '');
+  if Result.Known then
+  begin
+    Exit;
   end;
   for mPrefix in AHostRoles do
   begin
@@ -599,7 +647,15 @@ begin
   begin
     Exit;
   end;
-  // Host-Rollen im Package (docs/Architektur.md, „Importregeln“), sonst ein Hosted-Feature des Packages.
+  // Framework-Feature im Sammelordner, Host-Rolle im Package (docs/Architektur.md, „Importregeln“), sonst ein
+  // Hosted-Feature des Packages.
+  Result := ClassifyInHost(AUnitName, APackage);
+  if Result.Known then
+  begin
+    Result.Package := APackage;
+    Result.BasePackage := AOptions.BasePackage;
+    Exit;
+  end;
   for mRole in AOptions.HostRoles do
   begin
     if SameText(mRole, mRest[0]) then
@@ -824,16 +880,15 @@ end;
 class function TArchitectureMatrix.HostToHostedAllows(const ASource: TArchitectureUnit;
   const AView: TArchitectureView): Boolean;
 begin
-  // docs/Architektur.md, „Importregeln“: die Shell alles außer Internals, Host-Adapters nur den Contract (und
-  // Sub-Contracts zum Implementieren); Foundation, Core und Platform nichts.
-  case HostRole(ASource) of
-    TArchitectureHostRole.Shell:
-      Result := HostAllows(ASource, AView);
-    TArchitectureHostRole.Adapters:
-      Result := (AView.Kind = TArchitectureViewKind.SubContract) or
-        ((AView.Kind = TArchitectureViewKind.Plain) and (AView.Role = TArchitectureRole.Contract));
+  // docs/Architektur.md, „Importregeln“: die Shell alles außer Root und Internals, Host-Adapters Contract und Root
+  // (und Sub-Contracts zum Implementieren), Foundation und Core nichts.
+  if AView.Kind = TArchitectureViewKind.Plain then
+  begin
+    Result := AView.Role in cHostedAllowed[HostRole(ASource)];
+  end
   else
-    Result := False;
+  begin
+    Result := HostAllows(ASource, AView);
   end;
 end;
 
@@ -869,7 +924,9 @@ begin
     TArchitectureViewKind.NestedInternals:
       Result := False;
   else
-    Result := mView.Role in cOwnAllowed[mRights];
+    // Framework-Features haben keine Rolle Hosting.
+    Result := (mView.Role in cOwnAllowed[mRights]) and
+      (ASource.Hosted or (mView.Role <> TArchitectureRole.Hosting));
   end;
 end;
 
@@ -877,57 +934,37 @@ class function TArchitectureMatrix.FrameworkAllowed(const ASource: TArchitecture
 var
   mRole: TArchitectureRole;
 begin
-  // docs/Architektur.md, „Fachcode-Packages des Plugins“: In einem Fachcode-Package binden nur Hosting und die
-  // Host-Rollen ein Framework des Hosts ein.
-  Result := (ASource.Package = '') or (ASource.Role = TArchitectureRole.Host);
-  for mRole in ASource.Roles do
+  // Ein Framework des Hosts binden Host-Rollen und Hosting ein, gekapselt wird es nur in einem eigenen
+  // Framework-Package (docs/bibliotheken.md).
+  Result := not (ASource.Hosted or ASource.InHost);
+  if ASource.Hosted then
   begin
-    Result := Result or (mRole = TArchitectureRole.Hosting);
+    for mRole in ASource.Roles do
+    begin
+      Result := Result or (mRole = TArchitectureRole.Hosting);
+    end;
   end;
 end;
 
 class function TArchitectureMatrix.SameHost(const ASource, ATarget: TArchitectureUnit): Boolean;
 begin
   // docs/Architektur.md, „Importregeln“: Der Inhalt eines Packages zählt zum Host, der es aufnimmt; Base also zum Host
-  // jedes Moduls.
-  Result := (ATarget.Package <> '') and (SameText(ATarget.Package, ASource.Package) or
-    SameText(ATarget.Package, ASource.BasePackage));
+  // jedes Moduls. Ohne Package liegen beide in der Anwendung.
+  Result := SameText(ATarget.Package, ASource.Package) or
+    ((ATarget.Package <> '') and SameText(ATarget.Package, ASource.BasePackage));
 end;
 
-class function TArchitectureMatrix.DomainAllows(const ASource, ATarget: TArchitectureUnit): Boolean;
+class function TArchitectureMatrix.HostUnitAllows(const ASource, ATarget: TArchitectureUnit): Boolean;
 begin
-  // Platform-Features und die Anwendung importieren kein Fachcode-Package, Fachcode-Packages einander nicht.
-  if (ASource.Package = '') or ((ATarget.Package <> '') and not SameHost(ASource, ATarget)) then
-  begin
-    Exit(False);
-  end;
-  if ATarget.Package = '' then
-  begin
-    // Platform-Feature; Host und Hosted-Features der Anwendung sind ein anderer Host.
-    if (ATarget.Role = TArchitectureRole.Host) or ATarget.Hosted then
-    begin
-      Exit(False);
-    end;
-    if ASource.Role = TArchitectureRole.Host then
-    begin
-      Exit(HostAllows(ASource, TargetView(ATarget, 1)));
-    end;
-    Exit(ForeignAllows(SourceRights(ASource, 1), TargetView(ATarget, 1)));
-  end;
-  if ATarget.Role = TArchitectureRole.Host then
-  begin
-    if ASource.Hosted then
-    begin
-      Exit(HostRole(ATarget) = TArchitectureHostRole.Foundation);
-    end;
-    Exit(HostRole(ATarget) in cHostHostAllowed[HostRole(ASource)]);
-  end;
+  // Hosted-Features sehen vom Host nur die Foundation, Framework-Features nichts.
   if ASource.Role = TArchitectureRole.Host then
   begin
-    Exit(HostToHostedAllows(ASource, TargetView(ATarget, 1)));
+    Result := HostRole(ATarget) in cHostHostAllowed[HostRole(ASource)];
+  end
+  else
+  begin
+    Result := ASource.Hosted and (HostRole(ATarget) = TArchitectureHostRole.Foundation);
   end;
-  // Hosted-Features importieren einander nie, innen gilt die Matrix des Features.
-  Result := ASource.SameFeature(ATarget) and OwnAllows(ASource, ATarget);
 end;
 
 class function TArchitectureMatrix.Allowed(const ASource, ATarget: TArchitectureUnit): Boolean;
@@ -940,38 +977,32 @@ begin
   begin
     Exit(True);
   end;
-  if (ASource.Package <> '') or (ATarget.Package <> '') then
-  begin
-    Exit(DomainAllows(ASource, ATarget));
-  end;
-  // Platform-Features importieren nie den Host, Hosted-Features nur die Foundation; Host-Rollen
-  // untereinander nach der Host-Matrix.
-  if ATarget.Role = TArchitectureRole.Host then
-  begin
-    if ASource.Hosted then
-    begin
-      Exit(HostRole(ATarget) = TArchitectureHostRole.Foundation);
-    end;
-    Exit((ASource.Role = TArchitectureRole.Host) and (HostRole(ATarget) in cHostHostAllowed[HostRole(ASource)]));
-  end;
-  if ASource.Role = TArchitectureRole.Host then
-  begin
-    if ATarget.Hosted then
-    begin
-      Exit(HostToHostedAllows(ASource, TargetView(ATarget, 1)));
-    end;
-    Exit(HostAllows(ASource, TargetView(ATarget, 1)));
-  end;
-  // Platform-Features importieren keine Hosted-Features, Hosted-Features einander nie.
-  if ATarget.Hosted and not ASource.SameFeature(ATarget) then
+  // Framework-Packages importieren keinen Host, Fachcode-Packages und die Anwendung einander nicht.
+  if ATarget.InsideHost and not (ASource.InsideHost and SameHost(ASource, ATarget)) then
   begin
     Exit(False);
   end;
-  if not ASource.SameFeature(ATarget) then
+  if ATarget.Role = TArchitectureRole.Host then
   begin
-    Exit(ForeignAllows(SourceRights(ASource, 1), TargetView(ATarget, 1)));
+    Result := HostUnitAllows(ASource, ATarget);
+  end
+  else if (ASource.Role = TArchitectureRole.Host) and ATarget.Hosted then
+  begin
+    Result := HostToHostedAllows(ASource, TargetView(ATarget, 1));
+  end
+  else if ASource.Role = TArchitectureRole.Host then
+  begin
+    Result := HostAllows(ASource, TargetView(ATarget, 1));
+  end
+  else if ASource.SameFeature(ATarget) then
+  begin
+    Result := OwnAllows(ASource, ATarget);
+  end
+  else
+  begin
+    // Hosted-Features importiert kein anderes Feature.
+    Result := not ATarget.Hosted and ForeignAllows(SourceRights(ASource, 1), TargetView(ATarget, 1));
   end;
-  Result := OwnAllows(ASource, ATarget);
 end;
 
 class function TArchitectureMatrix.IsInternals(const AUnit: TArchitectureUnit): Boolean;
@@ -1058,7 +1089,7 @@ end;
 
 class function TArchitectureMatrix.DefaultHostRoles: TArray<string>;
 begin
-  Result := ['Foundation', 'Core', 'Shell', 'Adapters', 'Platform'];
+  Result := ['Foundation', 'Core', 'Shell', 'Adapters'];
 end;
 
 { TRoleImportRule }

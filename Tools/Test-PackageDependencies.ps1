@@ -40,7 +40,7 @@ $CaseNumber = 0
 if ($Shard -gt $Shards) { throw "Shard $Shard gibt es bei $Shards Teilen nicht." }
 
 $CopyRoot = Join-Path ([IO.Path]::GetTempPath()) ('atlas-modules-' + [Guid]::NewGuid().ToString('N'))
-foreach ($Item in 'Packages', 'Application', 'Tests/Atlas.Tests.dpr', 'Tests/Data/Architecture', 'Tools/AdapterRoles.known.txt', 'Tools/UnusedUnits.known.txt', 'atlas.json') {
+foreach ($Item in 'Packages', 'Application', 'Tests/Atlas.Tests.dpr', 'Tests/Data/Architecture', 'Tools/AdapterRoles.known.txt', 'Tools/RoleImports.known.txt', 'Tools/UnusedUnits.known.txt', 'atlas.json') {
     $From = Join-Path $Root $Item
     if (-not (Test-Path $From)) { continue }
     $To = Join-Path $CopyRoot $Item
@@ -113,6 +113,13 @@ function Clear-Package([string] $Package) {
     foreach ($File in Get-ChildItem -Path (Join-Path $CopyRoot "Packages/$Package/Source") -Recurse -File -Filter '*.pas') {
         Remove-CopyFile ($File.FullName.Substring($CopyRoot.Length + 1))
     }
+    # Mit den Units fällt auch ihr Bestand der Rollenmatrix weg, samt Übergangseintrag des Linters.
+    $Known = [IO.File]::ReadAllText((Join-Path $CopyRoot 'Tools/RoleImports.known.txt'))
+    Set-CopyText 'Tools/RoleImports.known.txt' ($Known -replace "(?m)^$([regex]::Escape($Package))\..*\n", '')
+    $Json = Get-Content -Raw -Encoding UTF8 (Join-Path $CopyRoot 'atlas.json') | ConvertFrom-Json
+    $Json.rules.'architecture-role-import'.allow = @($Json.rules.'architecture-role-import'.allow |
+        Where-Object { $_ -notlike "$Package.*" })
+    Set-CopyText 'atlas.json' ($Json | ConvertTo-Json -Depth 20)
 }
 
 function Add-HelpUnit([string] $Folder, [string] $Name, [string[]] $Uses) {
@@ -270,8 +277,9 @@ try {
     Test-Passes 'Modul nach Host-Rollen und Hosted-Features' {
         # AtCaret bindet nur dieses Modul ein; ohne Verwender meldete die Prüfung die Unit.
         Clear-Package 'Atlas.IDE.Help'
-        Add-HelpUnit 'Shell' 'Atlas.IDE.Help.Shell.Composition' @('Atlas.IDE.Help.Topics.Links',
+        Add-HelpUnit 'Shell' 'Atlas.IDE.Help.Shell.Composition' @('Atlas.IDE.Help.Topics.Composition',
             'Atlas.IDE.Help.Topics.Hosting.Pages', 'Atlas.IDE.Base.Foundation.Help')
+        Add-HelpUnit 'Topics' 'Atlas.IDE.Help.Topics.Composition' @('Atlas.IDE.Help.Topics.Links')
         Add-HelpUnit 'Topics' 'Atlas.IDE.Help.Topics.Contract' @()
         Add-HelpUnit 'Topics' 'Atlas.IDE.Help.Topics.Links' @('Atlas.IDE.Help.Topics.Contract', 'Atlas.IDE.Help.Foundation.Texts',
             'Atlas.IDE.Base.Foundation.Help', 'Atlas.Plugin.Files.Watcher',
@@ -319,6 +327,28 @@ try {
     Test-Fails 'Behobener Altfall der Adapter-Rollen bleibt stehen' 'adapter-name Atlas.IDE.Undo.Gone TGone IAtlasUndoTarget kommt nicht mehr vor' {
         $Known = [IO.File]::ReadAllText((Join-Path $CopyRoot 'Tools/AdapterRoles.known.txt'))
         Set-CopyText 'Tools/AdapterRoles.known.txt' ($Known + "adapter-name Atlas.IDE.Undo.Gone TGone IAtlasUndoTarget`r`n")
+    }
+
+    Test-Fails 'Shell importiert den Root eines Hosted-Features' 'Rollenmatrix: fremde Root aus Host-Shell' {
+        Clear-Package 'Atlas.IDE.Help'
+        Add-HelpUnit 'Topics' 'Atlas.IDE.Help.Topics.Links' @()
+        Add-HelpUnit 'Shell' 'Atlas.IDE.Help.Shell.Composition' @('Atlas.IDE.Help.Topics.Links')
+    }
+
+    Test-Fails 'Framework-Feature im Host bindet VCL ein' 'Rollenmatrix: Framework aus Root' {
+        Clear-Package 'Atlas.IDE.Help'
+        Add-HelpUnit 'Framework' 'Atlas.IDE.Help.Framework.Topics.Links' @('Vcl.Forms')
+    }
+
+    Test-Fails 'Behobener Altfall der Rollenmatrix bleibt stehen' 'Shell.Probe -> Rules.Gone kommt nicht mehr vor' {
+        $Known = [IO.File]::ReadAllText((Join-Path $CopyRoot 'Tools/RoleImports.known.txt'))
+        Set-CopyText 'Tools/RoleImports.known.txt' ($Known + "Shell.Probe -> Rules.Gone`n")
+    }
+
+    Test-Fails 'Übergangseintrag ohne Bestand' '"Core.Shell.* -> Rules.*" gehört zu keiner Zeile' {
+        $Json = [IO.File]::ReadAllText((Join-Path $CopyRoot 'atlas.json'))
+        Set-CopyText 'atlas.json' ($Json.Replace('"Atlas.Plugin.Lsp.Contract -> Atlas.Text.Json"',
+            '"Atlas.Plugin.Lsp.Contract -> Atlas.Text.Json", "Core.Shell.* -> Rules.*"'))
     }
 
     Test-Fails 'Unit im Package ohne Verwender' 'Atlas.IDE.Base.Settings.Probe hat keinen Verwender im Produktivcode' {
