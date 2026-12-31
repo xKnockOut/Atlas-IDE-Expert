@@ -1268,6 +1268,7 @@ Atlas.IDE.Debugger.Debug.Adapters.ValueDetails.Tests
 Atlas.IDE.Debugger.Debug.Adapters.KnownErrorsView.Tests
 Atlas.IDE.Debugger.Debug.Internals.BreakpointAnchors.Tests
 Atlas.IDE.Debugger.Debug.Internals.BreakpointRules.Tests
+Atlas.IDE.Debugger.Debug.Internals.BreakpointRuleSession.Tests
 Atlas.IDE.Debugger.Debug.Internals.RoutinePattern.Tests
 Atlas.IDE.Debugger.Debug.Internals.ExceptionRules.Tests
 Lsp.Internals.CompactJson.Tests

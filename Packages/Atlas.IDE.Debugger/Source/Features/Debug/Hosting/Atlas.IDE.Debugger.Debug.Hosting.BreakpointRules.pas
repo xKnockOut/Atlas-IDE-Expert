@@ -10,17 +10,18 @@
 ///   der abhängige normal an (Zeile in den Meldungen).
 /// - Halt: Steht der Prozess an einem Auslöser, schaltet Atlas die abhängigen
 ///   ein. Steht er an einem Haltepunkt mit Regel, entscheidet
-///   TAtlasBreakpointRules.Decide; „weiter“ setzt sofort fort (ormRun), „nur
+///   IAtlasBreakpointRuleSession.Decide; „weiter“ setzt sofort fort (ormRun), „nur
 ///   einmal“ schaltet den Haltepunkt nach dem Halt wieder aus.
 /// - Aufrufer (#2548): Nennt die Regel einen Aufrufer, liest Atlas beim Halt
 ///   den Aufrufstapel (TAtlasIdeDebugSession.ReadStack). Ist er nicht lesbar,
-///   hält Atlas lieber an, als einen Halt zu verschlucken. Nach cCallerSkipWarn
+///   hält Atlas lieber an, als einen Halt zu verschlucken. Nach cAtlasCallerSkipWarn
 ///   übergangenen Halten in einer Sitzung steht einmal ein Hinweis auf die
 ///   Laufzeit in den Meldungen.
 /// - Ende der Sitzung: abhängige Haltepunkte wieder an, wie der Benutzer sie
 ///   gesetzt hat.
 /// - Regeln liegen in %LOCALAPPDATA%\Atlas\breakpoint-rules.json und ziehen
-///   mit, wenn #841 einen Haltepunkt verschiebt (Moved).
+///   mit, wenn #841 einen Haltepunkt verschiebt (Moved). Bestand, Zählung und
+///   Scharfschaltung führt IAtlasBreakpointRuleSession.
 /// Ein Teil der Feature-Tabelle. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Debugger.Debug.Hosting.BreakpointRules;
 
@@ -28,7 +29,6 @@ interface
 
 uses
   System.SysUtils,
-  System.Generics.Collections,
   ToolsAPI,
   Atlas.IDE.Debugger.Debug.Contract.BreakpointRules,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
@@ -46,25 +46,14 @@ type
       procedure DebugEnded; override;
     end;
   private const
-    cStateFile = 'breakpoint-rules.json';
-    cCallerSkipWarn = 1000;
+    cAtlasFolder = 'Atlas';
   private class var
-    /// <summary>Halte der Sitzung, die eine Aufrufer-Bedingung übergangen hat.</summary>
-    FCallerSkips: Integer;
     FListener: IAtlasDebugListener;
     FMessage: TAtlasMessageSink;
-    FRules: TAtlasBreakpointRuleList;
-    FStates: TDictionary<string, TAtlasRuleState>;
-    /// <summary>Datei der Regeln unter %LOCALAPPDATA%\Atlas.</summary>
-    class function StateFile: string; static;
-    /// <summary>Liest die gespeicherten Regeln; ohne lesbare Datei keine.</summary>
-    class procedure Load; static;
-    /// <summary>Schreibt die Regeln in die Datei.</summary>
+    /// <summary>Regeln und ihr Zustand; nil, solange der Teil nicht gestartet ist.</summary>
+    FRules: IAtlasBreakpointRuleSession;
+    /// <summary>Schreibt die Regeln; meldet, warum es nicht ging.</summary>
     class procedure Save; static;
-    /// <summary>Zustand der Regel ARule in dieser Sitzung; ohne Eintrag der Anfangszustand.</summary>
-    class function StateOf(const ARule: TAtlasBreakpointRule): TAtlasRuleState; static;
-    /// <summary>Merkt den Zustand AState der Regel ARule.</summary>
-    class procedure SetState(const ARule: TAtlasBreakpointRule; const AState: TAtlasRuleState); static;
     /// <summary>Schaltet den Haltepunkt der Regel ARule ein oder aus, wenn er besteht.</summary>
     class procedure SetEnabled(const ARule: TAtlasBreakpointRule; AEnabled: Boolean); static;
     /// <summary>Ort „Datei:Zeile“ zum Haltepunkt in AFileName, Zeile ALine (0-basiert).</summary>
@@ -83,9 +72,6 @@ type
     /// <summary>Routinen des Stapels von AThread (die des Halts zuerst); False, wenn er nicht lesbar ist.
     /// </summary>
     class function ReadRoutines(const AThread: IOTAThread; out ARoutines: TArray<string>): Boolean; static;
-    /// <summary>Zählt übersprungene Halte wegen der Aufrufer-Bedingung von ARule und warnt einmal, wenn es viele
-    /// werden.</summary>
-    class procedure CountCallerSkip(const ARule: TAtlasBreakpointRule); static;
     /// <summary>Sitzung zu Ende: abhängige Haltepunkte wieder einschalten, Zustände vergessen.</summary>
     class procedure SessionEnded; static;
   public
@@ -114,7 +100,6 @@ implementation
 
 uses
   System.IOUtils,
-  Atlas.Plugin.Files.DataFile,
   Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Refresh,
@@ -152,44 +137,14 @@ end;
 
 { TAtlasIdeBreakpointRules }
 
-class function TAtlasIdeBreakpointRules.StateFile: string;
-begin
-  Result := TPath.Combine(TPath.Combine(TAppData.Local, 'Atlas'), cStateFile);
-end;
-
-class procedure TAtlasIdeBreakpointRules.Load;
-var
-  mText: string;
-begin
-  if not (TAtlasDataFile.TryRead(StateFile, mText) and TAtlasDebugBreakpointRulesSlot.Get.Parse(mText, FRules)) then
-  begin
-    FRules := nil;
-  end;
-end;
-
 class procedure TAtlasIdeBreakpointRules.Save;
+var
+  mError: string;
 begin
-  try
-    ForceDirectories(ExtractFileDir(StateFile));
-    TAtlasDataFile.Write(StateFile, TAtlasDebugBreakpointRulesSlot.Get.ToJson(FRules));
-  except
-    // Ohne Datei gelten die Regeln nur bis zum Neustart.
-    on E: Exception do
-      FMessage.Say(E.Message);
-  end;
-end;
-
-class function TAtlasIdeBreakpointRules.StateOf(const ARule: TAtlasBreakpointRule): TAtlasRuleState;
-begin
-  if not FStates.TryGetValue(TAtlasDebugBreakpointRulesSlot.Get.Key(ARule.FileName, ARule.Line), Result) then
+  if not FRules.Save(mError) then
   begin
-    Result := TAtlasRuleState.Start(ARule);
+    FMessage.Say(mError);
   end;
-end;
-
-class procedure TAtlasIdeBreakpointRules.SetState(const ARule: TAtlasBreakpointRule; const AState: TAtlasRuleState);
-begin
-  FStates.AddOrSetValue(TAtlasDebugBreakpointRulesSlot.Get.Key(ARule.FileName, ARule.Line), AState);
 end;
 
 class procedure TAtlasIdeBreakpointRules.SetEnabled(const ARule: TAtlasBreakpointRule; AEnabled: Boolean);
@@ -225,25 +180,24 @@ end;
 class procedure TAtlasIdeBreakpointRules.SessionStarted;
 var
   mRule: TAtlasBreakpointRule;
-  mState: TAtlasRuleState;
+  mTriggerMissing: Boolean;
 begin
-  FStates.Clear;
-  FCallerSkips := 0;
+  FRules.BeginSession;
   if not Enabled then
   begin
     Exit;
   end;
-  for mRule in FRules do
+  for mRule in FRules.Rules do
   begin
-    mState := TAtlasRuleState.Start(mRule);
-    if mRule.HasTrigger and (TAtlasIdeBreakpoints.Find(mRule.TriggerFile, mRule.TriggerLine) = nil) then
+    mTriggerMissing := mRule.HasTrigger and
+      (TAtlasIdeBreakpoints.Find(mRule.TriggerFile, mRule.TriggerLine) = nil);
+    if mTriggerMissing then
     begin
       FMessage.Say(TAtlasBreakpointsStrings.Fmt(TAtlasBreakpointsTextId.BreakpointRulesTriggerMissing,
         [PlaceText(mRule.FileName, mRule.Line), PlaceText(mRule.TriggerFile, mRule.TriggerLine)]));
-      mState.Armed := True;
     end;
-    SetState(mRule, mState);
-    SetEnabled(mRule, TAtlasDebugBreakpointRulesSlot.Get.ShouldBeEnabled(mRule, mState));
+    FRules.StartRule(mRule, mTriggerMissing);
+    SetEnabled(mRule, FRules.ShouldBeEnabled(mRule));
   end;
 end;
 
@@ -256,7 +210,7 @@ var
 begin
   mProcess := TAtlasIdeDebugSession.Process;
   mThread := TAtlasIdeDebugSession.StoppedThread;
-  if not Enabled or (FRules = nil) or (mProcess = nil) or
+  if not Enabled or FRules.IsEmpty or (mProcess = nil) or
     not TAtlasIdeBreakpoints.Position(mThread, mFileName, mLine) then
   begin
     Exit;
@@ -274,21 +228,14 @@ end;
 class procedure TAtlasIdeBreakpointRules.ArmTriggered(const AFileName: string; ALine: Integer);
 var
   mRule: TAtlasBreakpointRule;
-  mState: TAtlasRuleState;
 begin
-  for mRule in FRules do
+  for mRule in FRules.TriggeredBy(AFileName, ALine) do
   begin
-    if not TAtlasDebugBreakpointRulesSlot.Get.TriggeredBy(mRule, AFileName, ALine) then
-    begin
-      Continue;
-    end;
-    mState := StateOf(mRule);
-    if TAtlasDebugBreakpointRulesSlot.Get.Arm(mRule, mState) then
+    if FRules.Arm(mRule) then
     begin
       FMessage.Say(TAtlasBreakpointsStrings.Fmt(TAtlasBreakpointsTextId.BreakpointRulesArmed,
         [PlaceText(mRule.FileName, mRule.Line), PlaceText(AFileName, ALine)]));
     end;
-    SetState(mRule, mState);
     SetEnabled(mRule, True);
   end;
 end;
@@ -308,43 +255,31 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeBreakpointRules.CountCallerSkip(const ARule: TAtlasBreakpointRule);
-begin
-  Inc(FCallerSkips);
-  if FCallerSkips = cCallerSkipWarn then
-  begin
-    FMessage.Say(TAtlasBreakpointsStrings.Fmt(TAtlasBreakpointsTextId.BreakpointRulesCallerSlow,
-      [PlaceText(ARule.FileName, ARule.Line), cCallerSkipWarn]));
-  end;
-end;
-
 class function TAtlasIdeBreakpointRules.DecideHere(const AFileName: string; ALine: Integer;
   const AProcess: IOTAProcess; const AThread: IOTAThread): TAtlasRuleDecision;
 var
-  mIndex: Integer;
-  mState: TAtlasRuleState;
+  mRule: TAtlasBreakpointRule;
   mStop: TAtlasStopThread;
+  mSkipWarn: Boolean;
 begin
   Result := TAtlasRuleDecision.Stop;
-  mIndex := TAtlasDebugBreakpointRulesSlot.Get.IndexOf(FRules, AFileName, ALine);
-  if mIndex < 0 then
+  if not FRules.RuleAt(AFileName, ALine, mRule) then
   begin
     Exit;
   end;
   mStop := StopThread(AProcess, AThread);
   // Stapel nicht lesbar: lieber halten als einen Halt verschlucken.
-  if FRules[mIndex].HasCaller and not ReadRoutines(AThread, mStop.Routines) then
+  if mRule.HasCaller and not ReadRoutines(AThread, mStop.Routines) then
   begin
     Exit;
   end;
-  mState := StateOf(FRules[mIndex]);
-  Result := TAtlasDebugBreakpointRulesSlot.Get.Decide(FRules[mIndex], mState, mStop);
-  if FRules[mIndex].HasCaller and (Result = TAtlasRuleDecision.Continue) then
+  Result := FRules.Decide(mRule, mStop, mSkipWarn);
+  if mSkipWarn then
   begin
-    CountCallerSkip(FRules[mIndex]);
+    FMessage.Say(TAtlasBreakpointsStrings.Fmt(TAtlasBreakpointsTextId.BreakpointRulesCallerSlow,
+      [PlaceText(mRule.FileName, mRule.Line), cAtlasCallerSkipWarn]));
   end;
-  SetState(FRules[mIndex], mState);
-  SetEnabled(FRules[mIndex], TAtlasDebugBreakpointRulesSlot.Get.ShouldBeEnabled(FRules[mIndex], mState));
+  SetEnabled(mRule, FRules.ShouldBeEnabled(mRule));
 end;
 
 class procedure TAtlasIdeBreakpointRules.SessionEnded;
@@ -352,17 +287,14 @@ var
   mRule: TAtlasBreakpointRule;
 begin
   // Abhängige wieder an, wie gesetzt; die Zählung gilt nur je Sitzung.
-  for mRule in FRules do
+  for mRule in FRules.Rules do
   begin
     if mRule.HasTrigger then
     begin
       SetEnabled(mRule, True);
     end;
   end;
-  if FStates <> nil then
-  begin
-    FStates.Clear;
-  end;
+  FRules.EndSession;
 end;
 
 class procedure TAtlasIdeBreakpointRules.Start(const AMessage: TProc<string>);
@@ -370,8 +302,8 @@ begin
   FMessage := TAtlasMessageSink.Create(AMessage);
   if FListener = nil then
   begin
-    FStates := TDictionary<string, TAtlasRuleState>.Create;
-    Load;
+    FRules := TAtlasDebugBreakpointRulesSlot.Get.NewSession(TPath.Combine(TAppData.Local, cAtlasFolder));
+    FRules.Load;
     FListener := TListener.Create;
     TAtlasIdeDebugSession.AddListener(FListener);
     TAtlasIdeDebugSession.Start;
@@ -389,7 +321,6 @@ begin
   FListener := nil;
   FMessage.Clear;
   FRules := nil;
-  FreeAndNil(FStates);
 end;
 
 class function TAtlasIdeBreakpointRules.Started: Boolean;
@@ -466,9 +397,13 @@ end;
 class procedure TAtlasIdeBreakpointRules.Edit;
 var
   mFileName: string;
-  mLine, mIndex: Integer;
+  mLine: Integer;
   mRule, mChosen: TAtlasBreakpointRule;
 begin
+  if not Started then
+  begin
+    Exit;
+  end;
   if not TargetLine(mFileName, mLine) then
   begin
     FMessage.Say(TAtlasBreakpointsStrings.Text(TAtlasBreakpointsTextId.BreakpointRulesNoEditor));
@@ -479,19 +414,16 @@ begin
     FMessage.Say(TAtlasBreakpointsStrings.Fmt(TAtlasBreakpointsTextId.BreakpointRulesNoBreakpoint, [mLine + 1]));
     Exit;
   end;
-  mIndex := TAtlasDebugBreakpointRulesSlot.Get.IndexOf(FRules, mFileName, mLine);
-  mRule := Default(TAtlasBreakpointRule);
-  mRule.FileName := mFileName;
-  mRule.Line := mLine;
-  if mIndex >= 0 then
+  if not FRules.RuleAt(mFileName, mLine, mRule) then
   begin
-    mRule := FRules[mIndex];
+    mRule.FileName := mFileName;
+    mRule.Line := mLine;
   end;
   if not TAtlasBreakpointRuleDialog.Execute(mRule, Triggers(mFileName, mLine), CallerChoices, mChosen) then
   begin
     Exit;
   end;
-  TAtlasDebugBreakpointRulesSlot.Get.Put(FRules, mChosen);
+  FRules.Put(mChosen);
   Save;
   TAtlasIdeEditorRefresh.RepaintTop;
   if mChosen.IsEmpty then
@@ -507,42 +439,23 @@ end;
 
 class procedure TAtlasIdeBreakpointRules.Moved(const AFileName: string; AFromLine, AToLine: Integer);
 begin
-  if Started and (FRules <> nil) then
+  if Started and not FRules.IsEmpty then
   begin
-    TAtlasDebugBreakpointRulesSlot.Get.Moved(FRules, AFileName, AFromLine, AToLine);
+    FRules.Move(AFileName, AFromLine, AToLine);
     Save;
   end;
 end;
 
 class function TAtlasIdeBreakpointRules.RuleAt(const AFileName: string; ALine: Integer;
   out ARule: TAtlasBreakpointRule): Boolean;
-var
-  mIndex: Integer;
 begin
-  mIndex := TAtlasDebugBreakpointRulesSlot.Get.IndexOf(FRules, AFileName, ALine);
-  Result := mIndex >= 0;
-  if Result then
-  begin
-    ARule := FRules[mIndex];
-  end
-  else
-  begin
-    ARule := Default(TAtlasBreakpointRule);
-  end;
+  ARule := Default(TAtlasBreakpointRule);
+  Result := (FRules <> nil) and FRules.RuleAt(AFileName, ALine, ARule);
 end;
 
 class function TAtlasIdeBreakpointRules.HasCallers(const AFileName: string): Boolean;
-var
-  mRule: TAtlasBreakpointRule;
 begin
-  for mRule in FRules do
-  begin
-    if mRule.HasCaller and TPathKeys.Same(mRule.FileName, AFileName) then
-    begin
-      Exit(True);
-    end;
-  end;
-  Result := False;
+  Result := (FRules <> nil) and FRules.HasCallers(AFileName);
 end;
 
 end.

@@ -95,7 +95,6 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.Logic,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic,
   Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic,
-  Atlas.IDE.Debugger.Debug.Internals.BreakpointRules,
   Atlas.IDE.Debugger.Debug.Internals.MethodBreakpoints,
   Atlas.IDE.Debugger.Debug.Internals.MethodGroupFlow,
   Atlas.IDE.Debugger.Debug.Internals.CodeBlocks,
@@ -165,7 +164,7 @@ begin
   mProblems[1].Line := 3;
   mProblems[1].NextLine := 5;
   Assert.AreEqual(1, TAtlasDebugBreakpointCheckSlot.Get.Movable(mProblems));
-  Assert.AreEqual(TAtlasBreakpointRules.Key('Unit1.pas', 7), TAtlasDebugBreakpointRulesSlot.Get.Key('Unit1.pas', 7));
+  Assert.IsTrue(TAtlasDebugBreakpointRulesSlot.Get.NewSession('fehlt').IsEmpty);
   mTags := TAtlasDebugBreakpointTagsSlot.Get.Load(IncludeTrailingPathDelimiter(GetCurrentDir) + 'fehlt-' +
     IntToStr(Random(MaxInt)));
   try
