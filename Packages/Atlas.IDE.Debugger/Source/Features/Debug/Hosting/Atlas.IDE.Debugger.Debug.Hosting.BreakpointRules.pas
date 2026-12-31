@@ -108,6 +108,7 @@ uses
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Refresh,
   Atlas.IDE.Debugger.Debug.Hosting.Breakpoints,
+  Atlas.IDE.Debugger.Debug.Hosting.BreakpointAnchors,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointRulesView,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointsTexts,
   Atlas.ToolsApi.Debugger.Services,
@@ -196,6 +197,8 @@ var
   mRule: TAtlasBreakpointRule;
   mTriggerMissing: Boolean;
 begin
+  // Gerade noch Zeilen eingefügt: Regeln erst an die neuen Zeilen, dann anwenden.
+  TAtlasIdeBreakpointAnchors.FollowNow;
   FRules.BeginSession;
   if not Enabled then
   begin

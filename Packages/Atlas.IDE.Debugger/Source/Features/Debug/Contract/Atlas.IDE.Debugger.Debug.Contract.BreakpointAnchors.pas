@@ -68,6 +68,9 @@ type
     /// <summary>Übernimmt die Anker des Durchlaufs und nennt, was zu verschieben ist und was verwaist ist. Anker nicht
     /// genannter Haltepunkte entfallen.</summary>
     procedure FinishPass(out AMoves: TAtlasAnchorMoves; out AOrphans: TAtlasAnchorOrphans);
+    /// <summary>Haltepunkte, die die IDE beim Bearbeiten selbst mitgenommen hat, im zuletzt beendeten Durchlauf
+    /// erkannt. Zu verschieben ist nichts, aber was an der Zeile hängt (Regeln, Etiketten), zieht mit.</summary>
+    function Carried: TAtlasAnchorMoves;
     /// <summary>Haltepunkt gelöscht oder verschoben: Anker an ALine vergessen.</summary>
     procedure Forget(const AFileName: string; ALine: Integer);
     /// <summary>Anker der Zeile ALine aus dem Text ASource neu nehmen.</summary>

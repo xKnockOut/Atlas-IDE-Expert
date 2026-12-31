@@ -13,6 +13,8 @@
 ///   mit Quelltext-Haltepunkt zählt eins dazu.
 /// - Löschen merkt sich Ort, Eigenschaften und Etiketten; „Rückgängig“ legt die
 ///   zuletzt gelöschten Haltepunkte wieder an, solange das Modul läuft.
+/// - Zieht ein Haltepunkt um (TAtlasIdeBreakpoints.SetMoveHandler), ziehen
+///   seine Etiketten mit.
 /// Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Debugger.Debug.Hosting.BreakpointList;
 
@@ -78,6 +80,7 @@ uses
 const
   cRefreshMs = 150;
   cAtlasFolder = 'Atlas';
+  cMoveHandler = 'BreakpointTags';
 
 type
   /// <summary>Gelöschter Haltepunkt für „Rückgängig“.</summary>
@@ -157,6 +160,16 @@ begin
     GTimer.Enabled := False;
     GTimer.Enabled := True;
   end;
+end;
+
+/// <summary>Haltepunkt in AFileName umgezogen (Zeilen ab 0): Etiketten ziehen mit.</summary>
+procedure MoveTags(const AFileName: string; AFromLine, AToLine: Integer);
+begin
+  if (GTags <> nil) and GTags.Move(ProjectOf(AFileName), AFileName, AFromLine + 1, AToLine + 1) then
+  begin
+    SaveTags;
+  end;
+  ScheduleRefresh;
 end;
 
 { Lesen }
@@ -546,6 +559,7 @@ begin
   GTimer.Interval := cRefreshMs;
   GTimer.OnTimer := GTicker.Tick;
   GListener := TListener.Create;
+  TAtlasIdeBreakpoints.SetMoveHandler(cMoveHandler, MoveTags);
   TAtlasIdeDebugSession.AddListener(GListener);
   TAtlasIdeDebugSession.Start;
   ScheduleRefresh;
@@ -555,6 +569,7 @@ class procedure TAtlasIdeDebugBreakpointList.Release;
 begin
   if GListener <> nil then
   begin
+    TAtlasIdeBreakpoints.SetMoveHandler(cMoveHandler, nil);
     TAtlasIdeDebugSession.RemoveListener(GListener);
   end;
   GListener := nil;
