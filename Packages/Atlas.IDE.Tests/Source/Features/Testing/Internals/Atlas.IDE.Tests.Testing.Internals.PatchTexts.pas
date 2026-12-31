@@ -1,6 +1,6 @@
 ﻿/// <summary>Texte der Abdeckung des geänderten Codes (#2405) auf Deutsch und Englisch.</summary>
 /// <remarks>
-/// Befehl, Zeilen der Meldungsansicht, Hinweise und Beschriftungen der Einstellungen. Die Sprache bestimmt Base
+/// Zeilen der Meldungsansicht und Hinweise. Die Sprache bestimmt Base
 /// (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
 unit Atlas.IDE.Tests.Testing.Internals.PatchTexts;
 
@@ -13,8 +13,6 @@ uses
 
 type
   TAtlasPatchTextId = (
-    // Befehl „Geänderter Code ohne Test“ und sein Hinweis in der Palette.
-    CommandCaption, CommandHint,
     // Überschrift je Basis: Abzweig (Hauptzweig), nicht übertragen, letzte Tage.
     TitleBranch, TitleUncommitted, TitleDays,
     // Zeile je Unit: ganz abgedeckt bzw. mit nicht abgedeckten Zeilen; Datei, die der Bericht nicht kennt; „…“ bei
@@ -23,9 +21,7 @@ type
     // Nichts zu messen; Hinweis ohne Bericht, veralteter Bericht, SVN ohne Abzweig.
     Nothing, NoReport, Stale, SvnNoBranch,
     // Meldungen ohne Antwort: keine Datei, kein Server, läuft, keine Antwort.
-    NoFile, NoServer, Running, Failed,
-    // Beschriftungen der Einstellungen problems.newCode.base (Feld und Werte) und problems.newCode.days.
-    SettingsBase, SettingsBaseBranch, SettingsBaseUncommitted, SettingsBaseDays, SettingsDays);
+    NoFile, NoServer, Running, Failed);
 
   TAtlasPatchStrings = class
   public const
@@ -52,9 +48,7 @@ uses
 
 const
   cTexts: array[TAtlasLanguage, TAtlasPatchTextId] of string = (
-    ('Geänderter Code ohne Test',
-     'Zeigt, ob Tests die Zeilen ausgeführt haben, die du geändert hast (Abdeckung nur des geänderten Codes).',
-     'Geänderter Code gegenüber %s: %d Zeilen in %d Units, %d abgedeckt (%d %%)',
+    ('Geänderter Code gegenüber %s: %d Zeilen in %d Units, %d abgedeckt (%d %%)',
      'Geänderter Code (nicht übertragen): %d Zeilen in %d Units, %d abgedeckt (%d %%)',
      'Geänderter Code der letzten %d Tage: %d Zeilen in %d Units, %d abgedeckt (%d %%)',
      '  %s   %d/%d',
@@ -72,15 +66,8 @@ const
      'Der Atlas-Server läuft nicht.',
      'Geänderter Code wird ermittelt …',
      'Der geänderte Code konnte nicht ermittelt werden (keine Antwort des Servers, Versionsverwaltung ' +
-       'eingerichtet?).',
-     'Neuer Code gegenüber',
-     'Abzweig vom Hauptzweig',
-     'Nicht übertragen',
-     'Letzte Tage',
-     'Tage für „Letzte Tage“'),
-    ('Changed code without a test',
-     'Shows whether tests ran the lines you changed (coverage of the changed code only).',
-     'Changed code against %s: %d lines in %d units, %d covered (%d %%)',
+       'eingerichtet?).'),
+    ('Changed code against %s: %d lines in %d units, %d covered (%d %%)',
      'Changed code (uncommitted): %d lines in %d units, %d covered (%d %%)',
      'Changed code of the last %d days: %d lines in %d units, %d covered (%d %%)',
      '  %s   %d/%d',
@@ -95,12 +82,7 @@ const
      'No file of the project in the top editor.',
      'The Atlas server is not running.',
      'Working out the changed code …',
-     'The changed code could not be determined (no answer from the server, version control set up?).',
-     'New code compared with',
-     'Branch point from the main branch',
-     'Uncommitted',
-     'Last days',
-     'Days for "Last days"'));
+     'The changed code could not be determined (no answer from the server, version control set up?).'));
 
 { TAtlasPatchStrings }
 

@@ -101,7 +101,7 @@ end;
 
 function TAtlasIdeTestCaseTable.Ask(const AArgumentsJson: string; const ADone: TProc<string>): Boolean;
 begin
-  Result := (TAtlasTestsHost.ActiveSession <> nil) and TAtlasTestsHost.RunServerCommandAsync(FScope,
+  Result := TAtlasTestsHost.ServerReady and TAtlasTestsHost.RunServerCommandAsync(FScope,
     TAtlasFeature.Build, TAtlasTestCaseTables.cCommand, AArgumentsJson, cTimeoutMs, ADone);
 end;
 

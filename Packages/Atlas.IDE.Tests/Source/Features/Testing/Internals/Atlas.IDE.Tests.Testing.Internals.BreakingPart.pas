@@ -1,13 +1,13 @@
 ﻿/// <summary>Suchen nach dem verursachenden Commit und Block: Lebensdauer, Dienste der IDE und Befehle.</summary>
 /// <remarks>
-/// „Verursachenden Commit suchen“ (#3932) und „Ursache unter meinen Änderungen suchen“ (#4003); Atlas.IDE.Tests.Shell.
-/// Measuring startet und stoppt sie mit den Serien:
+/// „Verursachenden Commit suchen“ (#3932) und „Ursache unter meinen Änderungen suchen“ (#4003);
+/// Testing.Internals.MeasuringPart startet und stoppt sie mit den Serien:
 /// - verbindet Testing.Internals.BreakingRun mit Läufer, Debugger-Teil (Test am Cursor), gemerkten Läufen,
 ///   Serverwerkzeugen von Base, Statusleiste, Fenster „Atlas-Tests“ und den Dialogen,
-/// - zeigt den gefundenen Commit in „Atlas-Ergebnisse“ und seine Unterschiede (Atlas.IDE.Tests.Testing.
-///   BreakingCommit),
+/// - zeigt den gefundenen Commit in „Atlas-Ergebnisse“ und seine Unterschiede
+///   (Testing.Internals.BreakingCommit),
 /// - die Befehle für den Test am Cursor mit ihrer Sichtbarkeit.</remarks>
-unit Atlas.IDE.Tests.Shell.Breaking;
+unit Atlas.IDE.Tests.Testing.Internals.BreakingPart;
 
 interface
 
@@ -54,9 +54,8 @@ uses
   Atlas.IDE.Tests.Testing.Contract.Ide,
   Atlas.IDE.Tests.Testing.Internals.BreakingCommit,
   Atlas.IDE.Tests.Testing.Internals.BreakingResult,
-  Atlas.IDE.Tests.Testing.Hosting.BreakingWindows,
-  Atlas.IDE.Tests.Shell.Explorer,
-  Atlas.IDE.Tests.Shell.Results;
+  Atlas.IDE.Tests.Testing.Internals.ExplorerPart,
+  Atlas.IDE.Tests.Testing.Internals.ResultsPart;
 
 var
   GScope: IAtlasModuleScope;
@@ -196,7 +195,7 @@ begin
   GScope := AScope;
   GTests := ATests;
   GDebugger := ADebugger;
-  GWindows := TAtlasTestsBreakingWindows.Create;
+  GWindows := TAtlasTestsHost.BreakingWindows;
   GCommit := TAtlasIdeBreakingCommit.Create(CommitHooks);
   GSearch := TAtlasIdeBreakingSearch.Create(SearchHooks);
 end;

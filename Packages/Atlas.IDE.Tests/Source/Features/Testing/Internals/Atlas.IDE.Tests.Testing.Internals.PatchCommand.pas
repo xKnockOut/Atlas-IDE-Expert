@@ -42,6 +42,7 @@ uses
   Atlas.Plugin.Problems.NewCode,
   Atlas.IDE.Tests.Testing.Internals.CoverageMarks,
   Atlas.IDE.Tests.Testing.Internals.PatchTexts,
+  Atlas.IDE.Tests.Testing.Contract.Host,
   Atlas.IDE.Tests.Testing.Internals.Host,
   Atlas.Plugin.Settings.Access;
 

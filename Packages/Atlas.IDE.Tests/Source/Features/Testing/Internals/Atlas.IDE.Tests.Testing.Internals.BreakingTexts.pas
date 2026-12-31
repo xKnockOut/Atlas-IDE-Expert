@@ -2,7 +2,7 @@
 /// </summary>
 /// <remarks>
 /// Texte der Suchen „Verursachenden Commit suchen“ (#3932) und „Ursache unter meinen Änderungen suchen“ (#4003) auf
-/// Deutsch und Englisch: Einstellungen, Meldungen, Statusfeld und Fenster. Die Sprache bestimmt Base
+/// Deutsch und Englisch: Meldungen, Statusfeld und Fenster. Die Sprache bestimmt Base
 /// (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
 unit Atlas.IDE.Tests.Testing.Internals.BreakingTexts;
 
@@ -13,8 +13,6 @@ interface
 type
   /// <summary>Kennungen der Texte.</summary>
   TAtlasBreakingTextId = (
-    // Einstellungen tests.breakingCommit und tests.breakingChange.
-    SettingCommit, SettingChange,
     // Titel des Fensters je Suche; er steht auch im Hinweis des Statusfelds.
     TitleCommit, TitleChange,
     // Meldungen: Beginn je Suche (%s Test), Schritt (%d Lauf, %d geschätzte Läufe), Zeile mit dem Ergebnis (%s Titel,
@@ -71,9 +69,7 @@ uses
 
 const
   cTexts: array[TAtlasLanguage, TAtlasBreakingTextId] of string = (
-    ('Verursachenden Commit eines roten Tests suchen',
-     'Ursache unter den eigenen Änderungen suchen',
-     'Atlas: Verursachenden Commit suchen',
+    ('Atlas: Verursachenden Commit suchen',
      'Atlas: Ursache unter meinen Änderungen suchen',
      'Tests: Verursachenden Commit suchen für %s. Gebaut wird in einer eigenen Arbeitskopie; abbrechen im ' +
        'Kontextmenü des Statusfelds oder des Fensters „Atlas-Tests“.',
@@ -140,9 +136,7 @@ const
      'Tests: Commit %s lässt sich nicht lesen: %s',
      'Commit %s',
      '… und %d weitere Dateien'),
-    ('Find the commit that broke a test',
-     'Find the cause among your own changes',
-     'Atlas: Find the breaking commit',
+    ('Atlas: Find the breaking commit',
      'Atlas: Find the cause among my changes',
      'Tests: Searching for the commit that broke %s. Atlas builds in a working copy of its own; cancel in the ' +
        'context menu of the status field or of the "Atlas Tests" window.',

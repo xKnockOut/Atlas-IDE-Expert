@@ -20,9 +20,7 @@ type
     // Die Seite je Art der Verzweigung.
     SideThen, SideElse, SideElseImplicit, SideCase, SideCaseElse, SideBody,
     // Hinweis: aus dem Zeilenbericht abgeleitet.
-    TipDerived,
-    // Beschriftung des Kontrollkästchens tests.coverage.branches.
-    SettingsBranches);
+    TipDerived);
 
   TAtlasBranchStrings = class
   public
@@ -49,8 +47,7 @@ const
      'Zweig des case: nie erreicht',
      'else-Zweig des case: nie erreicht',
      'Rumpf der Schleife: nie erreicht',
-     'Aus dem Zeilenbericht abgeleitet; Ziele in derselben Zeile wie die Bedingung bleiben ohne Marke.',
-     'Zweigabdeckung zeigen (halb gefüllte Marke, wenn eine Seite einer Bedingung nie lief)'),
+     'Aus dem Zeilenbericht abgeleitet; Ziele in derselben Zeile wie die Bedingung bleiben ohne Marke.'),
     ('Branch never reached in tests',
      'case branch never reached in tests',
      'then branch of the if: never reached',
@@ -59,8 +56,7 @@ const
      'branch of the case: never reached',
      'else branch of the case: never reached',
      'loop body: never reached',
-     'Derived from the line report; targets on the same line as the condition get no mark.',
-     'Show branch coverage (half-filled mark when one side of a condition never ran)'));
+     'Derived from the line report; targets on the same line as the condition get no mark.'));
 
 { TAtlasBranchStrings }
 

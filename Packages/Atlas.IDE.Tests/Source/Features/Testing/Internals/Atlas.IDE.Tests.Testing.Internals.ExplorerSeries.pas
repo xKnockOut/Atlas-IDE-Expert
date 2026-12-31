@@ -14,7 +14,7 @@
 /// - „Verursachenden Commit suchen“ (#3932) und „Ursache unter meinen Änderungen suchen“ (#4003,
 ///   Testing.Internals.BreakingRun); beim Abbrechen kommen sie nach „Verursacher suchen“ und vor der Serie.
 /// Die Auswahl im Baum liefert das Fenster über TAtlasTestSelectionSource; Serien, Benchmark und Spuren gehören dem
-/// Aufrufer (Atlas.IDE.Tests.Shell.Measuring) und leben länger als die Einträge.
+/// Aufrufer (Atlas.IDE.Tests.Testing.Internals.MeasuringPart) und leben länger als die Einträge.
 /// Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Tests.Testing.Internals.ExplorerSeries;
 

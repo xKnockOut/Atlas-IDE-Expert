@@ -152,6 +152,7 @@ uses
   Atlas.IDE.Tests.Testing.Internals.GutterTarget,
   Atlas.IDE.Tests.Testing.Internals.Settings,
   Atlas.IDE.Tests.Testing.Internals.Texts,
+  Atlas.IDE.Tests.Testing.Contract.Host,
   Atlas.IDE.Tests.Testing.Internals.Host,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Tests.Testing.Internals.Projects;
@@ -606,7 +607,7 @@ begin
     FOutput.Say(TAtlasTestsStrings.Text(TAtlasTestsTextId.MutationBusy));
     Exit;
   end;
-  if TAtlasTestsHost.ActiveSession = nil then
+  if not TAtlasTestsHost.ServerReady then
   begin
     FOutput.Say(TAtlasTestsStrings.Text(TAtlasTestsTextId.MutationNoServer));
     Exit;

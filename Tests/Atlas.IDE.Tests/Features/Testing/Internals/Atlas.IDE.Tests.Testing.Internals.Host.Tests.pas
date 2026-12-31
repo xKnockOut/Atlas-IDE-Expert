@@ -6,6 +6,7 @@ interface
 
 uses
   DUnitX.TestFramework,
+  Atlas.IDE.Tests.Testing.Contract.Host,
   Atlas.IDE.Tests.Testing.Internals.Host;
 
 type
@@ -36,6 +37,16 @@ type
     /// <summary>Auskünfte zu Projekt und Datei kommen unverändert zurück.</summary>
     [Test]
     procedure AnswersComeFromBase;
+    /// <summary>Server, Build und Prozessläufer des Hosts sind mit ihren Antworten zu sehen.</summary>
+    [Test]
+    procedure ServerAndBuildAnswer;
+    /// <summary>Ohne Dienste: kein Scope, keine Abfrage, keine Fabrik, keine Quelle, kein Fenster, keine Marken.
+    /// </summary>
+    [Test]
+    procedure PartsAreMissingWithoutServices;
+    /// <summary>Marken und das Ergebnis eines Laufs erreichen Base.</summary>
+    [Test]
+    procedure LensesAndResultsReachBase;
     /// <summary>Serverbefehl und Anfrage gehen mit Befehl, Parametern und Zeitgrenze hinaus.</summary>
     [Test]
     procedure ServerCallsCarryTheirValues;
@@ -77,6 +88,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.Plugin.Lsp.WorkspaceEdits,
+  Atlas.Plugin.Projects.Contract.Summary,
   Atlas.Plugin.Status.Contract,
   Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.Base.Foundation.CodeEdits,
@@ -131,6 +143,16 @@ begin
   SetLength(Result, 2);
   Result[0] := TInterfacedObject.Create;
   Result[1] := TTestContribution.Create;
+end;
+
+/// <summary>Auskunft, die immer Ja sagt.</summary>
+function Yes: TFunc<Boolean>;
+begin
+  Result :=
+    function: Boolean
+    begin
+      Result := True;
+    end;
 end;
 
 { TAtlasTestsHostTests }
@@ -357,6 +379,65 @@ begin
   Assert.AreEqual('Änderung Umbenennen;Titel/Hinweis/Los;Start Demo.dproj alt neu;Ende Demo.dproj;', FLog);
 end;
 
+procedure TAtlasTestsHostTests.ServerAndBuildAnswer;
+var
+  mServices: TAtlasTestsHostServices;
+begin
+  mServices := Default(TAtlasTestsHostServices);
+  mServices.ServerReady := Yes();
+  mServices.Compiling := Yes();
+  mServices.ServerPath :=
+    function: string
+    begin
+      Result := 'AtlasServer.exe';
+    end;
+  TAtlasTestsHost.Use(mServices);
+  Assert.IsTrue(TAtlasTestsHost.ServerReady);
+  Assert.IsTrue(TAtlasTestsHost.Compiling);
+  Assert.AreEqual('AtlasServer.exe', TAtlasTestsHost.ServerPath);
+end;
+
+procedure TAtlasTestsHostTests.PartsAreMissingWithoutServices;
+var
+  mFactory: TAtlasTestsRunnerFactory;
+begin
+  TearDown;
+  mFactory := TAtlasTestsHost.RunnerFactory();
+  Assert.IsFalse(Assigned(mFactory));
+  Assert.IsNull(TAtlasTestsHost.Scope);
+  Assert.IsNull(TAtlasTestsHost.AffectedTests);
+  Assert.IsNull(TAtlasTestsHost.NewRegistryTraces);
+  Assert.IsNull(TAtlasTestsHost.BreakingWindows);
+  Assert.AreEqual(0, Integer(Length(TAtlasTestsHost.Contributions(ITestContribution))));
+end;
+
+procedure TAtlasTestsHostTests.LensesAndResultsReachBase;
+var
+  mServices: TAtlasTestsHostServices;
+begin
+  mServices := Default(TAtlasTestsHostServices);
+  mServices.ShowLenses :=
+    procedure(AModels: TAtlasTestsLensModels)
+    begin
+      Note('Marken');
+    end;
+  mServices.HideLenses :=
+    procedure
+    begin
+      Note('keine Marken');
+    end;
+  mServices.RecordTests :=
+    procedure(const AProject: string; const ATests: TAtlasProjectTests)
+    begin
+      Note(Format('%s %d', [AProject, ATests.Passed]));
+    end;
+  TAtlasTestsHost.Use(mServices);
+  TAtlasTestsHost.ShowLenses(Default(TAtlasTestsLensModels));
+  TAtlasTestsHost.RecordTests(cProject, Default(TAtlasProjectTests));
+  TAtlasTestsHost.HideLenses;
+  Assert.AreEqual('Marken;Demo.dproj 0;keine Marken;', FLog);
+end;
+
 procedure TAtlasTestsHostTests.FirstMatchingContributionWins;
 var
   mFound: ITestContribution;
@@ -380,8 +461,9 @@ begin
   TAtlasTestsHost.SetStatusItem(Default(TAtlasStatusExtra));
   TAtlasTestsHost.InvalidateGutter;
   Assert.AreEqual('', FLog);
-  Assert.IsTrue(TAtlasTestsHost.ActiveSession = nil);
-  Assert.IsTrue(TAtlasTestsHost.CompileEvents = nil);
+  Assert.IsFalse(TAtlasTestsHost.ServerReady);
+  Assert.IsFalse(TAtlasTestsHost.Compiling);
+  Assert.AreEqual('', TAtlasTestsHost.ServerPath);
   Assert.IsTrue(TAtlasTestsHost.VcsForFolder('Ordner') = nil);
   Assert.IsTrue(TAtlasTestsHost.PopupArea.IsEmpty);
   Assert.AreEqual('', TAtlasTestsHost.SummaryFolder);

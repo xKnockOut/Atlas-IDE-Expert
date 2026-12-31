@@ -101,7 +101,6 @@
         "Atlas.IDE.Editor.Shell.* -> Atlas.IDE.Editor.*",
         "Atlas.IDE.Rules.Shell.* -> Atlas.IDE.Rules.*",
         "Atlas.IDE.Search.Shell.* -> Atlas.IDE.Search.*",
-        "Atlas.IDE.Tests.Shell.* -> Atlas.IDE.Tests.*",
         "Atlas.IDE.Tracker.Shell.* -> Atlas.IDE.Tracker.*",
         "Atlas.IDE.VersionControl.Shell.* -> Atlas.IDE.VersionControl.*",
         "Atlas.IDE.Welcome.Shell.* -> Atlas.IDE.Welcome.*",

@@ -1,6 +1,6 @@
 ﻿/// <summary>Texte von „Test für überlebende Mutante vorschlagen“ (#2406) auf Deutsch und Englisch.</summary>
 /// <remarks>
-/// Befehl, Einstellung, Meldungen und Titel des Fensters. Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder
+/// Meldungen und Titel des Fensters. Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder
 /// Aufruf liest sie neu.</remarks>
 unit Atlas.IDE.Tests.Testing.Internals.MutantSuggestTexts;
 
@@ -10,8 +10,6 @@ interface
 
 type
   TAtlasMutantSuggestTextId = (
-    // Befehl: Name und Hinweis; Einstellung tests.mutation.suggest.
-    CommandCaption, CommandHint, SettingSuggest,
     // Meldungen: keine überlebende Mutante in der Zeile, kein Server, die Stelle gibt es nicht mehr.
     NoMutant, NoServer, Gone,
     // Titel des Fensters; nach dem Anlegen: erneute Prüfung läuft, läuft nicht (Lauf aktiv), Unit nicht gespeichert.
@@ -33,11 +31,7 @@ uses
 
 const
   cTexts: array[TAtlasLanguage, TAtlasMutantSuggestTextId] of string = (
-    ('Test für überlebende Mutante vorschlagen …',
-     'Bestimmt zur überlebenden Mutante der Zeile die Werte, bei denen Original und Mutante verschieden ' +
-       'entscheiden, und legt sie als [TestCase] in der Testunit an.',
-     'Tests zu überlebenden Mutanten vorschlagen',
-     'Mutation: In Zeile %d hat keine Mutante überlebt. Erst „Mutationen der Methode prüfen“, dann die Zeile mit ' +
+    ('Mutation: In Zeile %d hat keine Mutante überlebt. Erst „Mutationen der Methode prüfen“, dann die Zeile mit ' +
        'dem roten Symbol wählen.',
      'Mutation: Der Atlas-Server antwortet nicht; kein Testvorschlag.',
      'Mutation: Zur Mutante in Zeile %d findet Atlas keine Stelle mehr. Die Unit hat sich seit dem Lauf geändert; ' +
@@ -48,11 +42,7 @@ const
        '„Mutationen der Methode prüfen“ wählen.',
      'Mutation: Test eingefügt, aber %s ließ sich nicht speichern; nach dem Speichern „Mutationen der Methode ' +
        'prüfen“ wählen.'),
-    ('Suggest a test for the surviving mutant …',
-     'Determines the values for which the original and the mutant on the line decide differently and adds them ' +
-       'as a [TestCase] to the test unit.',
-     'Suggest tests for surviving mutants',
-     'Mutation: No mutant survived on line %d. First run "Check mutations of the method", then choose the line ' +
+    ('Mutation: No mutant survived on line %d. First run "Check mutations of the method", then choose the line ' +
        'with the red mark.',
      'Mutation: The Atlas server does not answer; no test suggestion.',
      'Mutation: Atlas finds no place for the mutant on line %d any more. The unit has changed since the run; ' +

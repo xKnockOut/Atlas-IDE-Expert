@@ -72,6 +72,7 @@ implementation
 uses
   System.Types,
   Atlas.Plugin.Status.Contract,
+  Atlas.IDE.Tests.Testing.Contract.Host,
   Atlas.IDE.Tests.Testing.Internals.Host;
 
 type

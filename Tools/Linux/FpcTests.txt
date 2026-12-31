@@ -280,6 +280,7 @@ Atlas.IDE.Search.UnitSearch.Internals.Model.Tests
 Atlas.IDE.Search.UnitSearch.Internals.Sections.Tests
 Atlas.IDE.Search.UnitSearch.Internals.UseUnit.Tests
 # Atlas.IDE.Tests
+Atlas.IDE.Tests.Testing.Internals.Actions.Tests
 Atlas.IDE.Tests.Testing.Internals.AffectedHook.Tests
 Atlas.IDE.Tests.Testing.Internals.CoveredBy.Tests
 Atlas.IDE.Tests.Testing.Internals.Debug.Tests

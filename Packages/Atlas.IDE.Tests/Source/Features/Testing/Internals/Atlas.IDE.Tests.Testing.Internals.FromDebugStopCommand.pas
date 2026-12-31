@@ -246,7 +246,7 @@ begin
     TAtlasTestsHost.Warning(TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsFromDebugNotStopped));
     Exit;
   end;
-  if TAtlasTestsHost.ActiveSession = nil then
+  if not TAtlasTestsHost.ServerReady then
   begin
     Fail(NoAnswer);
     Exit;

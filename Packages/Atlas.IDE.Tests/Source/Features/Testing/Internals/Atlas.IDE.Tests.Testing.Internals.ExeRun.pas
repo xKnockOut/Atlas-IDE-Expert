@@ -24,12 +24,13 @@ interface
 uses
   System.SysUtils,
   Atlas.VersionControl.Repository.Contract,
+  Atlas.IDE.Tests.Testing.Contract.Host,
   Atlas.IDE.Tests.Testing.Internals.Run,
   Atlas.IDE.Tests.Testing.Internals.Hang;
 
 type
   /// <summary>Neuer Prozessläufer; ACancelled bricht ab.</summary>
-  TAtlasTestsRunnerFactory = reference to function(ACancelled: TFunc<Boolean>): IAtlasVcsRunner;
+  TAtlasTestsRunnerFactory = Atlas.IDE.Tests.Testing.Contract.Host.TAtlasTestsRunnerFactory;
   /// <summary>Was die Test-EXE hinterlässt: Bericht, letzte Zeilen der Ausgabe, Leckbericht am Programmende ('' ohne)
   /// und für das Protokoll je Test (#2168) die ganze Ausgabe und die Seitendatei des Atlas-Loggers. Hung: Ein Test
   /// überschritt die Zeitgrenze je Test, Atlas beendete die EXE (#2397); HungTest nennt ihn.</summary>

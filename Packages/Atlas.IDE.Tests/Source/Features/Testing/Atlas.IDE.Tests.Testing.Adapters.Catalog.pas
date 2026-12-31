@@ -29,7 +29,6 @@ type
   /// <summary>Testliste über die offenen Testprojekte.</summary>
   TAtlasIdeTestCatalog = class(TInterfacedObject, IAtlasTestCatalog)
   private
-    FTests: TFunc<TAtlasIdeTests>;
     FStates: TAtlasNamedTestStates;
     /// <summary>Abgelegte letzte Läufe.</summary>
     FStored: TAtlasStoredTestRuns;
@@ -55,9 +54,9 @@ type
     /// <summary>Läufer, der jetzt Tests starten kann; sonst nil mit Grund.</summary>
     function Ready(out AReason: string): TAtlasIdeTests;
   public
-    /// <summary>ATests liefert den Läufer; nil, solange „Tests ausführen“ aus ist. AScans: gelesene Units, mit dem
-    /// Läufer und dem Fenster „Atlas-Tests“ geteilt.</summary>
-    constructor Create(const ATests: TFunc<TAtlasIdeTests>; const AScans: IAtlasTestUnitScans);
+    /// <summary>Testliste über den Läufer und die gelesenen Units des angemeldeten Moduls; den Stand der Units teilt
+    /// sie mit Läufer und Fenster „Atlas-Tests“.</summary>
+    constructor Create;
     destructor Destroy; override;
     /// <inheritdoc/>
     function StatesOf(const ANames: TArray<string>): TArray<TAtlasNamedTestState>;
@@ -100,6 +99,7 @@ uses
   Atlas.IDE.Tests.Testing.Internals.Host,
   Atlas.IDE.Tests.Testing.Internals.LastRunStore,
   Atlas.IDE.Tests.Testing.Internals.Projects,
+  Atlas.IDE.Tests.Testing.Internals.Session,
   Atlas.IDE.Tests.Testing.Internals.TestNavigation,
   Atlas.IDE.Tests.Testing.Internals.Texts;
 
@@ -163,14 +163,13 @@ end;
 
 { TAtlasIdeTestCatalog }
 
-constructor TAtlasIdeTestCatalog.Create(const ATests: TFunc<TAtlasIdeTests>; const AScans: IAtlasTestUnitScans);
+constructor TAtlasIdeTestCatalog.Create;
 begin
   inherited Create;
-  FTests := ATests;
   FStates := TAtlasNamedTestStates.Create;
-  FScans := AScans;
+  FScans := CurrentScans;
   FJobs := TAtlasBackgroundJobs.Create(HInstance, TAtlasFeature.Build);
-  FReading := TAtlasTestUnitReading.Create(AScans, ReadingHooks(FJobs));
+  FReading := TAtlasTestUnitReading.Create(FScans, ReadingHooks(FJobs));
   FStored := TAtlasStoredTestRuns.Create(FStates,
     function(const AFileName: string; out AText: string): Boolean
     begin
@@ -189,7 +188,6 @@ begin
   FReading.Free;
   FStored.Free;
   FStates.Free;
-  FTests := nil;
   inherited Destroy;
 end;
 
@@ -205,7 +203,7 @@ begin
   begin
     FStored.Take(TAtlasIdeTestLastRun.FileOf(mProject));
   end;
-  mTests := FTests();
+  mTests := CurrentTests;
   if mTests <> nil then
   begin
     FStates.Take(mTests.Report.Cases,
@@ -237,7 +235,7 @@ var
   mCases: TArray<TTestCaseResult>;
 begin
   mCases := nil;
-  mTests := FTests();
+  mTests := CurrentTests;
   if mTests <> nil then
   begin
     mCases := mTests.Report.LastRun;
@@ -443,7 +441,7 @@ end;
 function TAtlasIdeTestCatalog.Ready(out AReason: string): TAtlasIdeTests;
 begin
   AReason := '';
-  Result := FTests();
+  Result := CurrentTests;
   if Result = nil then
   begin
     AReason := TAtlasTestsStrings.Text(TAtlasTestsTextId.WelcomeQuickReasonTestsOff);

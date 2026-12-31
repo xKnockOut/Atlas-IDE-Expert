@@ -1,14 +1,13 @@
 ﻿/// <summary>Auswertungen nach einem Testlauf als Kette und die Befehle zu veralteten, langsamsten und verglichenen
 /// Tests.</summary>
 /// <remarks>
-/// Auswertungen nach einem Testlauf, aus Atlas.IDE.Tests.Shell.Composition gelöst. Jeder Lauf geht durch eine Kette:
+/// Testing.Internals.Session startet und stoppt sie mit dem Läufer. Jeder Lauf geht durch eine Kette:
 /// Reihenfolge für die Suche nach dem Verursacher (#2400) → langsamste Tests (#1772) → Erwartet und erhalten (#1779) →
 /// letzter Testlauf für KI-Assistenten (#2409) → Stände der veralteten Ergebnisse (#1770). Dazu die Befehle „Veraltete
 /// Tests ausführen“, „Erwartet und erhalten vergleichen“, „Langsamste Tests zeigen“ und „Liegengebliebene
 /// .received-Dateien löschen“ (#1881), die Suche nach dem Verursacher selbst (#2400, über die gemerkte Reihenfolge)
-/// sowie die Werte für „Vergleichen“ im Befund-Hover und an der Testmarke (ValuesHooks für
-/// Atlas.IDE.Tests.Adapters.Values).</remarks>
-unit Atlas.IDE.Tests.Shell.Results;
+/// sowie die Werte für „Vergleichen“ im Befund-Hover und an der Testmarke (ComparisonOfRun).</remarks>
+unit Atlas.IDE.Tests.Testing.Internals.ResultsPart;
 
 interface
 
@@ -19,7 +18,7 @@ uses
   Atlas.IDE.Tests.Testing.Internals.Debugger,
   Atlas.IDE.Tests.Testing.Internals.Output,
   Atlas.IDE.Tests.Testing.Internals.SeriesRun,
-  Atlas.IDE.Base.Foundation.Modules,
+  Atlas.IDE.Tests.Testing.Internals.CompareCommand,
   Atlas.IDE.Tests.Testing.Internals.Runner;
 
 /// <summary>Kette der Auswertungen für ATests anlegen (ATests lebt länger); nach den wackelnden Tests, deren
@@ -66,9 +65,9 @@ procedure ShowSlowest;
 function ApprovalFilesVisible: Boolean;
 /// <summary>Befehl „Liegengebliebene .received-Dateien löschen“ der Vergleichsdateien.</summary>
 procedure CleanApprovalFiles;
-/// <summary>Erwartet und erhalten der Fehlschläge (#1779) als IAtlasTestValues in AScope; ohne Kette keine Werte.
+/// <summary>Vergleich des letzten Laufs für den Befund-Hover und die Kachel „Testergebnisse“ (#1779); nil ohne Kette.
 /// </summary>
-procedure ProvideValues(const AScope: IAtlasModuleScope);
+function ComparisonOfRun: TAtlasIdeTestCompare;
 
 implementation
 
@@ -82,10 +81,7 @@ uses
   Atlas.IDE.Tests.Testing.Internals.StaleTracker,
   Atlas.IDE.Tests.Testing.Internals.LastRunStore,
   Atlas.IDE.Tests.Testing.Internals.Slowest,
-  Atlas.IDE.Tests.Shell.Explorer,
-  Atlas.IDE.Tests.Testing.Internals.CompareCommand,
-  Atlas.IDE.Base.Foundation.Tests,
-  Atlas.IDE.Tests.Adapters.Values;
+  Atlas.IDE.Tests.Testing.Internals.ExplorerPart;
 
 var
   GStale: TAtlasIdeStaleTests;
@@ -259,41 +255,9 @@ begin
   end;
 end;
 
-function ValuesHooks: TAtlasTestsValuesHooks;
+function ComparisonOfRun: TAtlasIdeTestCompare;
 begin
-  // GCompare erst beim Aufruf lesen: Die Kette entsteht und vergeht mit dem Teil Tests.
-  Result := Default(TAtlasTestsValuesHooks);
-  Result.HasValuesAt :=
-    function(ALine: Integer): Boolean
-    begin
-      Result := (GCompare <> nil) and GCompare.HasValuesAt(ALine);
-    end;
-  Result.CompareAt :=
-    procedure(ALine: Integer)
-    begin
-      if GCompare <> nil then
-      begin
-        GCompare.CompareAt(ALine);
-      end;
-    end;
-  Result.HasValues :=
-    function(const AFullName: string): Boolean
-    begin
-      Result := (GCompare <> nil) and GCompare.HasValues(AFullName);
-    end;
-  Result.Compare :=
-    procedure(const AFullName: string)
-    begin
-      if GCompare <> nil then
-      begin
-        GCompare.CompareTest(AFullName);
-      end;
-    end;
-end;
-
-procedure ProvideValues(const AScope: IAtlasModuleScope);
-begin
-  AScope.Provide(IAtlasTestValues, TAtlasTestsValues.Create(ValuesHooks) as IAtlasTestValues);
+  Result := GCompare;
 end;
 
 end.

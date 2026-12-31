@@ -36,6 +36,7 @@ uses
   Atlas.Plugin.Lsp.Session.Json,
   Atlas.IDE.Tests.Testing.Internals.Settings,
   Atlas.IDE.Tests.Testing.Internals.Texts,
+  Atlas.IDE.Tests.Testing.Contract.Host,
   Atlas.IDE.Tests.Testing.Internals.Host;
 
 const

@@ -128,7 +128,7 @@ end;
 
 function TAtlasIdeBoundaryCases.Ask(const ACommand, AArgumentsJson: string; const ADone: TProc<string>): Boolean;
 begin
-  Result := (TAtlasTestsHost.ActiveSession <> nil) and TAtlasTestsHost.RunServerCommandAsync(FScope,
+  Result := TAtlasTestsHost.ServerReady and TAtlasTestsHost.RunServerCommandAsync(FScope,
     TAtlasFeature.Build, ACommand, AArgumentsJson, cTimeoutMs, ADone);
 end;
 

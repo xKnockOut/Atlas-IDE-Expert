@@ -184,6 +184,7 @@ uses
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Tests.Testing.Internals.Settings,
   Atlas.IDE.Tests.Testing.Internals.Untested,
+  Atlas.IDE.Tests.Testing.Contract.Host,
   Atlas.IDE.Tests.Testing.Internals.Host,
   Atlas.IDE.Tests.Testing.Internals.Texts;
 

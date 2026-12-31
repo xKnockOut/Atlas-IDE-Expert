@@ -158,6 +158,7 @@ uses
   Atlas.Text.Lines,
   Atlas.IDE.Tests.Testing.Internals.BreakingResult,
   Atlas.IDE.Tests.Testing.Contract.BreakingSearch,
+  Atlas.IDE.Tests.Testing.Contract.Host,
   Atlas.IDE.Tests.Testing.Internals.Host,
   Atlas.Plugin.Settings.TestSupport;
 

@@ -83,8 +83,8 @@ end;
 procedure TAtlasMutantSuggestStringsTests.EnglishTexts;
 begin
   TAtlasStrings.Language := TAtlasLanguage.English;
-  Assert.AreEqual('Suggest a test for the surviving mutant …',
-    TAtlasMutantSuggestStrings.Text(TAtlasMutantSuggestTextId.CommandCaption));
+  Assert.AreEqual('Mutation: The Atlas server does not answer; no test suggestion.',
+    TAtlasMutantSuggestStrings.Text(TAtlasMutantSuggestTextId.NoServer));
   Assert.AreEqual('Test for the surviving mutant: line 6',
     TAtlasMutantSuggestStrings.Fmt(TAtlasMutantSuggestTextId.DialogTitle, ['line 6']));
 end;

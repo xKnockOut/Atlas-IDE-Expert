@@ -88,7 +88,7 @@ end;
 /// <summary>Läuft ein Build des Benutzers oder auf Auftrag?</summary>
 function Building: Boolean;
 begin
-  Result := (TAtlasTestsHost.CompileEvents <> nil) and TAtlasTestsHost.CompileEvents.Compiling;
+  Result := TAtlasTestsHost.Compiling;
 end;
 
 /// <summary>Kurzer Name der ersten Datei für Meldungen.</summary>

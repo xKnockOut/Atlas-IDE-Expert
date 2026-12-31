@@ -1,28 +1,26 @@
-﻿/// <summary>Testabdeckung und Mutationslauf: Feature-Teil „TestCoverage“, Befehle und Lebensdauer des
-/// Mutationslaufs.</summary>
+﻿/// <summary>Testabdeckung und Mutationslauf: Befehle, Lebensdauer des Mutationslaufs und Marken der Rinne.</summary>
 /// <remarks>
-/// Testabdeckung (#275) und Mutationslauf (#1460), aus Atlas.IDE.Tests.Shell.Composition gelöst:
-/// - Teil „TestCoverage“ der Feature-Tabelle (liest nur einen Bericht, baut und startet nichts; unabhängig von
-///   tests.run) mit den Befehlen „Testabdeckung laden …“ und „Testabdeckung ausblenden“;
-/// - Mutationslauf (tests.mutation): Die Composition legt ihn mit dem Läufer an und gibt ihn vor ihm frei; Befehle
-///   für Methode, Unit, geänderte Methoden und Abbruch;
-/// - Balken der Testabdeckung und Ergebnisse des Mutationslaufs in der Rinne.</remarks>
-unit Atlas.IDE.Tests.Shell.Coverage;
+/// Testabdeckung (#275) und Mutationslauf (#1460):
+/// - Befehle „Testabdeckung laden …“ und „Testabdeckung ausblenden“; sie liest nur einen Bericht, baut und startet
+///   nichts und ist unabhängig von tests.run;
+/// - Mutationslauf (tests.mutation): Testing.Internals.Session legt ihn mit dem Läufer an und gibt ihn vor ihm frei;
+///   Befehle für Methode, Unit, geänderte Methoden und Abbruch;
+/// - Marken der Testabdeckung, der Zweigabdeckung und des Mutationslaufs für die Rinne.</remarks>
+unit Atlas.IDE.Tests.Testing.Internals.MutationPart;
 
 interface
 
 uses
   Atlas.IDE.Base.Foundation.Modules,
+  Atlas.IDE.Tests.Testing.Contract.Marks,
+  Atlas.IDE.Tests.Testing.Contract.Service,
   Atlas.IDE.Tests.Testing.Internals.BranchMarks,
   Atlas.IDE.Tests.Testing.Internals.Output,
   Atlas.IDE.Tests.Testing.Internals.Runner;
 
-/// <summary>Teil „TestCoverage“ der Feature-Tabelle: nur im normalen Start und mit tests.coverage.</summary>
-function CoveragePart: IAtlasFeaturePart;
-/// <summary>Balken der Testabdeckung, Zweigmarken (#2617) und Ergebnisse des Mutationslaufs in der Rinne von AScope;
-/// AScopeOf liefert den Scope des Moduls für die Anfragen der Zweigmarken (nil, solange es nicht angemeldet ist).
-/// </summary>
-procedure ProvideGutterMarks(const AScope: IAtlasModuleScope; const AScopeOf: TAtlasBranchScopeFunc);
+/// <summary>Neue Marken der Art AKind für die Rinne. Die Zweigmarken (#2617) fragen den Server mit dem Scope aus
+/// AScopeOf (nil, solange das Modul nicht angemeldet ist).</summary>
+function NewGutterMarks(AKind: TAtlasTestsMarkKind; const AScopeOf: TAtlasBranchScopeFunc): IAtlasTestsMarks;
 /// <summary>„Testabdeckung laden …“ sichtbar: tests.coverage und Teil gestartet.</summary>
 function CoverageVisible: Boolean;
 /// <summary>„Testabdeckung ausblenden“ sichtbar: zusätzlich ein geladener Bericht.</summary>
@@ -56,17 +54,13 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Base.Core.Modules.FeatureParts,
   Atlas.IDE.Tests.Testing.Internals.MutationPlan,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Tests.Shell.Hooks,
-  Atlas.Plugin.Editor.Elements,
-  Atlas.IDE.Tests.Testing.Contract.Marks,
+  Atlas.IDE.Tests.Testing.Internals.RunHooks,
   Atlas.IDE.Tests.Testing.Internals.CoverageMarks,
   Atlas.IDE.Tests.Testing.Contract,
   Atlas.IDE.Tests.Testing.Internals.MutationRun,
   Atlas.IDE.Tests.Testing.Internals.MutationMarks,
-  Atlas.IDE.Tests.Shell.GutterMarks,
   Atlas.IDE.Tests.Testing.Internals.Settings,
   Atlas.IDE.Tests.Testing.Internals.ShadowProjectState,
   Atlas.IDE.Tests.Testing.Internals.ShadowProject;
@@ -76,29 +70,22 @@ var
 
 { Testabdeckung (#275) }
 
-function CoveragePart: IAtlasFeaturePart;
-begin
-  Result := TAtlasFeaturePart.When('TestCoverage',
-    function(ALevel: TAtlasSafeLevel): Boolean
-    begin
-      Result := (ALevel = TAtlasSafeLevel.Normal) and TAtlasSettings.Current.TestCoverage;
-    end, TAtlasTestsCoverageMarks.Started, TAtlasTestsCoverageMarks.Start, TAtlasTestsCoverageMarks.Stop);
-end;
-
-procedure ProvideGutterMarks(const AScope: IAtlasModuleScope; const AScopeOf: TAtlasBranchScopeFunc);
+function NewGutterMarks(AKind: TAtlasTestsMarkKind; const AScopeOf: TAtlasBranchScopeFunc): IAtlasTestsMarks;
 var
-  mCoverage, mBranches, mMutation: IAtlasTestsMarks;
-  mBranchMarks: IAtlasTestsBranchMarks;
+  mBranches: IAtlasTestsBranchMarks;
 begin
-  // Erst in Variablen: ein Objekt direkt am const-Parameter würde nie freigegeben.
-  mCoverage := TAtlasTestsCoverageMarks.Create;
-  mBranchMarks := TAtlasTestsBranchMarks.Create(AScopeOf);
-  mBranches := mBranchMarks;
-  mMutation := TAtlasTestsMutationMarks.Create;
-  TAtlasTestsGutterLayer.ProvideIn(AScope, mCoverage, TAtlasDrawnElement.TestCoverage, TAtlasTestsMarkShape.Bar);
-  // Die Zweigmarke teilt das Element der Testabdeckung: Ausblenden am Element gilt für beide.
-  TAtlasTestsGutterLayer.ProvideIn(AScope, mBranches, TAtlasDrawnElement.TestCoverage, TAtlasTestsMarkShape.Branch);
-  TAtlasTestsGutterLayer.ProvideIn(AScope, mMutation, TAtlasDrawnElement.MutationResults, TAtlasTestsMarkShape.Dot);
+  case AKind of
+    TAtlasTestsMarkKind.Coverage:
+      Result := TAtlasTestsCoverageMarks.Create;
+    TAtlasTestsMarkKind.Branches:
+      begin
+        // Die Klasse nennt nur das abgeleitete Interface: erst in dessen Variable.
+        mBranches := TAtlasTestsBranchMarks.Create(AScopeOf);
+        Result := mBranches;
+      end;
+  else
+    Result := TAtlasTestsMutationMarks.Create;
+  end;
 end;
 
 function CoverageVisible: Boolean;

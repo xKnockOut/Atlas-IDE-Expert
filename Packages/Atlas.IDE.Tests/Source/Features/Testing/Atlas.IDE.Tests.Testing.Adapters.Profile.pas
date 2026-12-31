@@ -1,16 +1,17 @@
 ﻿/// <summary>Abschnitt „Tests“ des Reiters „Atlas“ als IAtlasUnitProfileSection: Stand je Methode und Lauf der
 /// Unit.</summary>
 /// <remarks>
-/// Abschnitt „Tests“ des Reiters „Atlas“ (#2654) als IAtlasUnitProfileSection: fragt atlas/coveredBy über Ask (die
-/// Shell reicht den Text des Editors und TAtlasTestsHost.RunRequestAsync mit dem Scope des Moduls herein: Antwort im
-/// Hauptthread, nach dem Abmelden keine mehr), zählt den Stand je Methode über TallyOf und führt mit dem Knopf alle
-/// Tests der zuletzt gezeigten Unit über Run aus. Ohne Server antwortet der Abschnitt sofort mit Hinweis.</remarks>
+/// Abschnitt „Tests“ des Reiters „Atlas“ (#2654) als IAtlasUnitProfileSection: fragt atlas/coveredBy über Ask
+/// (OverRuns: mit dem Text des Editors aus IAtlasCodeEdits, sonst liest der Server die Datei; Antwort im Hauptthread),
+/// zählt den Stand je Methode über TallyOf und führt mit dem Knopf alle Tests der zuletzt gezeigten Unit über Run aus.
+/// Ohne Server antwortet der Abschnitt sofort mit Hinweis.</remarks>
 unit Atlas.IDE.Tests.Testing.Adapters.Profile;
 
 interface
 
 uses
   System.SysUtils,
+  Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Foundation.UnitProfile,
   Atlas.IDE.Tests.Testing.Internals.CoveredBy;
 
@@ -38,8 +39,11 @@ type
     /// leerer.</summary>
     procedure Answered(const AFileName, AJson: string; const ADone: TAtlasUnitProfileDone);
   public
-    /// <summary>Abschnitt mit den Teilen AParts der Shell anlegen.</summary>
+    /// <summary>Abschnitt mit den Teilen AParts anlegen.</summary>
     constructor Create(const AParts: TAtlasTestsProfileParts);
+    /// <summary>Abschnitt über Server und Testlauf des Moduls; Anfragen laufen mit AScope (nach dem Abmelden keine
+    /// Antwort mehr, Regel 3).</summary>
+    class function OverRuns(const AScope: IAtlasModuleScope): IAtlasUnitProfileSection; static;
     /// <inheritdoc/>
     function Info: TAtlasUnitProfileSectionInfo;
     /// <inheritdoc/>
@@ -52,8 +56,103 @@ implementation
 
 uses
   Atlas.Text.PathKeys,
+  Atlas.Plugin.Diagnostics.Contract,
+  Atlas.Plugin.Lsp.Session.Json,
+  Atlas.Plugin.Settings.Access,
+  Atlas.Plugin.Settings.Values,
+  Atlas.IDE.Base.Foundation.CodeEdits,
+  Atlas.IDE.Tests.Testing.Contract.Host,
   Atlas.IDE.Tests.Testing.Internals.Run,
-  Atlas.IDE.Tests.Testing.Internals.Profile;
+  Atlas.IDE.Tests.Testing.Internals.Profile,
+  Atlas.IDE.Tests.Testing.Internals.Host,
+  Atlas.IDE.Tests.Testing.Internals.Runner,
+  Atlas.IDE.Tests.Testing.Internals.Session,
+  Atlas.IDE.Tests.Testing.Internals.Settings;
+
+const
+  /// <summary>Zeitgrenze von atlas/coveredBy.</summary>
+  cTimeoutMs = 8000;
+
+/// <summary>URI AUri des Servers als Pfad.</summary>
+function UriToPath(AUri: string): string;
+begin
+  Result := TLspSessionJson.UriToPath(AUri);
+end;
+
+/// <summary>Text der Datei im Editor; '' ohne Änderungen von Base (der Server liest dann die Datei).</summary>
+function EditorText(const AFileName: string): string;
+var
+  mEdits: IAtlasCodeEdits;
+begin
+  Result := '';
+  if TAtlasTestsHost.FirstContribution(IAtlasCodeEdits, mEdits) then
+  begin
+    Result := mEdits.CurrentText(AFileName);
+  end;
+end;
+
+/// <summary>Die Anfrage bricht niemand ab.</summary>
+function NotCancelled: Boolean;
+begin
+  Result := False;
+end;
+
+/// <summary>atlas/coveredBy mit dem Text des Editors; nur mit tests.run und Läufer.</summary>
+function AskOf(const AScope: IAtlasModuleScope): TAtlasTestsProfileAsk;
+var
+  mTesting: TAtlasTestingValues;
+begin
+  Result :=
+    function(const AFileName: string; const ADone: TProc<string>): Boolean
+    var
+      mSettings: TAtlasPluginSettings;
+    begin
+      mSettings := TAtlasSettings.Current;
+      mTesting := TAtlasTestingSettings.From(mSettings);
+      Result := mSettings.TestRun and (CurrentTests <> nil) and TAtlasTestsHost.RunRequestAsync(AScope,
+        TAtlasFeature.UnitProfile, TAtlasTestsServerRequest.Create(TAtlasCoveredBy.cMethod,
+        TAtlasCoveredBy.Params(TLspSessionJson.PathToUri(AFileName), EditorText(AFileName),
+        mTesting.TestsCoveredByDepth, mTesting.TestsCoveredByPrivate), cTimeoutMs, NotCancelled), ADone);
+    end;
+end;
+
+/// <summary>Stand eines Tests aus dem laufenden Testlauf; leer ohne.</summary>
+function TallyOfTests: TAtlasCoveredTallyFunc;
+begin
+  Result :=
+    function(const AUnitName, AFixture, AMethod: string): TAtlasTestTally
+    var
+      mTests: TAtlasIdeTests;
+      mKey: TAtlasTestKey;
+    begin
+      Result := Default(TAtlasTestTally);
+      mTests := CurrentTests;
+      if mTests = nil then
+      begin
+        Exit;
+      end;
+      mKey := Default(TAtlasTestKey);
+      mKey.Method := AMethod;
+      Result := mTests.Report.TallyOf(AUnitName, AFixture, TArray<TAtlasTestKey>.Create(mKey),
+        TAtlasTestRun.StaleOf(nil, AUnitName, AFixture));
+    end;
+end;
+
+/// <summary>Tests über den Läufer ausführen; nichts ohne.</summary>
+function RunOfTests: TAtlasTestsProfileRun;
+begin
+  Result :=
+    procedure(const AFileName: string; const ANames: TArray<string>)
+    var
+      mTests: TAtlasIdeTests;
+    begin
+      mTests := CurrentTests;
+      if mTests <> nil then
+      begin
+        mTests.RunTests(AFileName, ANames, False);
+      end;
+    end;
+end;
 
 { TAtlasTestsProfileSection }
 
@@ -61,6 +160,18 @@ constructor TAtlasTestsProfileSection.Create(const AParts: TAtlasTestsProfilePar
 begin
   inherited Create;
   FParts := AParts;
+end;
+
+class function TAtlasTestsProfileSection.OverRuns(const AScope: IAtlasModuleScope): IAtlasUnitProfileSection;
+var
+  mParts: TAtlasTestsProfileParts;
+begin
+  mParts := Default(TAtlasTestsProfileParts);
+  mParts.Ask := AskOf(AScope);
+  mParts.UriToPath := UriToPath;
+  mParts.TallyOf := TallyOfTests();
+  mParts.Run := RunOfTests();
+  Result := TAtlasTestsProfileSection.Create(mParts);
 end;
 
 function TAtlasTestsProfileSection.Info: TAtlasUnitProfileSectionInfo;

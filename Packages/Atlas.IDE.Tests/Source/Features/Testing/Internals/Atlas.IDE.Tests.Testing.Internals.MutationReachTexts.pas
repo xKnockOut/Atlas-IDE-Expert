@@ -1,7 +1,7 @@
 ﻿/// <summary>Texte des Mutationslaufs mit ausgewählten Tests (#2399) auf Deutsch und Englisch.</summary>
 /// <remarks>
-/// Zeilen der Meldungsansicht je Mutant (mit der Zahl der gelaufenen Tests), „ohne Abdeckung“, die Schlusszeilen mit
-/// der gesparten Zeit und die Beschriftungen der Einstellung tests.mutation.tests. Die Sprache bestimmt Base
+/// Zeilen der Meldungsansicht je Mutant (mit der Zahl der gelaufenen Tests), „ohne Abdeckung“ und die Schlusszeilen
+/// mit der gesparten Zeit. Die Sprache bestimmt Base
 /// (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
 unit Atlas.IDE.Tests.Testing.Internals.MutationReachTexts;
 
@@ -23,9 +23,7 @@ type
     // Zuordnung der Tests: läuft, keine Antwort (alle Tests laufen).
     Mapping, MappingFailed,
     // Tooltip der Rinne mit Mutanten ohne Abdeckung.
-    TipTitleUncovered,
-    // Beschriftungen der Einstellung tests.mutation.tests (Feld und Werte).
-    SettingTests, SettingReaching, SettingAll);
+    TipTitleUncovered);
 
   TAtlasMutationReachStrings = class
   public
@@ -73,10 +71,7 @@ const
      'Mutation: Tests den Routinen zuordnen …',
      'Mutation: Die Zuordnung der Tests zu den Routinen ist nicht möglich (keine Antwort des Servers); es laufen ' +
        'alle Tests.',
-     'Mutationslauf: %d erkannt, %d überlebt, %d ohne Abdeckung',
-     'Tests je Mutant',
-     'Nur die erreichenden Tests',
-     'Alle Tests'),
+     'Mutationslauf: %d erkannt, %d überlebt, %d ohne Abdeckung'),
     ('no coverage',
      'Mutation %d/%d: %s, line %d: %s → %s – %d tests (%d fixtures) – %s',
      'Mutation %d/%d: %s, line %d: %s → %s – %d tests – %s',
@@ -89,10 +84,7 @@ const
      'Mutation: No test reaches these mutants, nothing is built.',
      'Mutation: assigning tests to the routines …',
      'Mutation: The tests cannot be assigned to the routines (no answer from the server); all tests run.',
-     'Mutation run: %d killed, %d survived, %d without coverage',
-     'Tests per mutant',
-     'Only the reaching tests',
-     'All tests'));
+     'Mutation run: %d killed, %d survived, %d without coverage'));
 
 { TAtlasMutationReachStrings }
 

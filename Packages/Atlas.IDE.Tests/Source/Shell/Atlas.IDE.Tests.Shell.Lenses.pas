@@ -1,46 +1,28 @@
 ﻿/// <summary>Marken im Editor (#3093): Code Lens „Test ausführen“ (#69, #585), „getestet von“ (#1778) und „n von m
 /// Methoden getestet“ (#1783).</summary>
 /// <remarks>
-/// Die Shell legt je Art den Ablauf (Root) und seine Ansicht (Hosting) an und reicht der Ansicht die gezeichneten
-/// Elemente von Base (IAtlasEditorElements) und den Neuzeichner des Editors.</remarks>
+/// Die Modelle liefert das Feature Testing, solange der Testläufer läuft; die Shell legt je Modell eine Ansicht
+/// (Hosting) an und reicht ihr die gezeichneten Elemente von Base (IAtlasEditorElements).</remarks>
 unit Atlas.IDE.Tests.Shell.Lenses;
 
 interface
 
 uses
-  System.SysUtils,
-  Atlas.IDE.Tests.Testing.Internals.Debug,
-  Atlas.IDE.Tests.Testing.Internals.Run,
-  Atlas.IDE.Tests.Testing.Internals.Runner,
-  Atlas.IDE.Tests.Testing.Internals.Debugger,
-  Atlas.IDE.Tests.Testing.Internals.LensMarks,
-  Atlas.IDE.Tests.Testing.Internals.CoveredByMarks;
+  Atlas.IDE.Tests.Testing.Contract.Host;
 
-type
-  /// <summary>Was die Marken aus der Composition brauchen: Queries, Compare und OnTable für die Test-Lens, ScopeOf
-  /// und StaleKeys für „getestet von“.</summary>
-  TAtlasTestsLensParts = record
-    Queries: TAtlasTestStateQueries;
-    Compare: TAtlasTestCompareHooks;
-    OnTable: TAtlasTestsLensTableProc;
-    ScopeOf: TAtlasCoveredByScopeFunc;
-    StaleKeys: TAtlasTestStaleKeys;
-  end;
-
-/// <summary>Marken anlegen; ATests und ADebugger leben länger.</summary>
-procedure StartLenses(ATests: TAtlasIdeTests; ADebugger: TAtlasIdeTestDebugger; const AParts: TAtlasTestsLensParts);
-/// <summary>Abläufe und Ansichten der drei Marken freigeben.</summary>
-procedure StopLenses;
+/// <summary>Ansichten für die drei Modelle AModels anlegen.</summary>
+procedure ShowLenses(const AModels: TAtlasTestsLensModels);
+/// <summary>Ansichten freigeben und die Modelle loslassen.</summary>
+procedure HideLenses;
 
 implementation
 
 uses
+  System.SysUtils,
   Atlas.Plugin.Editor.Elements,
   Atlas.IDE.Base.Foundation.EditorElements,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,
-  Atlas.ToolsApi.Editor.Refresh,
-  Atlas.IDE.Tests.Testing.Contract.Lens,
   Atlas.IDE.Tests.Testing.Hosting.Lens;
 
 var
@@ -57,36 +39,18 @@ begin
   end;
 end;
 
-/// <summary>Den oberen Editor neu zeichnen lassen.</summary>
-function Repainter: TProc;
-begin
-  Result :=
-    procedure
-    begin
-      TAtlasIdeEditorRefresh.RepaintTop;
-    end;
-end;
-
-procedure StartLenses(ATests: TAtlasIdeTests; ADebugger: TAtlasIdeTestDebugger; const AParts: TAtlasTestsLensParts);
+procedure ShowLenses(const AModels: TAtlasTestsLensModels);
 var
   mElements: IAtlasEditorElements;
-  mLens: IAtlasTestsLensModel;
-  mCoveredBy: TAtlasTestsCoveredByMarks;
-  mCoveredByModel, mUntested: IAtlasTestsLensModel;
 begin
   mElements := EditorElements;
-  mLens := TAtlasTestsLensMarks.Create(ATests, ADebugger, AParts.Queries, AParts.Compare, AParts.OnTable,
-    Repainter());
-  GLens := TAtlasIdeTestsLens.Create(mLens, mElements, TAtlasDrawnElement.CodeLensTests);
+  GLens := TAtlasIdeTestsLens.Create(AModels.Tests, mElements, TAtlasDrawnElement.CodeLensTests);
   // „getestet von“ (#1778) und „n von m“ (#1783) aus derselben Antwort.
-  mCoveredBy := TAtlasTestsCoveredByMarks.Create(ATests, AParts.ScopeOf, AParts.StaleKeys, Repainter());
-  mCoveredByModel := mCoveredBy;
-  mUntested := mCoveredBy.UntestedModel;
-  GCoveredBy := TAtlasIdeTestsLens.Create(mCoveredByModel, mElements, TAtlasDrawnElement.CodeLensCoveredBy);
-  GUntested := TAtlasIdeTestsLens.Create(mUntested, mElements, TAtlasDrawnElement.CodeLensUntested);
+  GCoveredBy := TAtlasIdeTestsLens.Create(AModels.CoveredBy, mElements, TAtlasDrawnElement.CodeLensCoveredBy);
+  GUntested := TAtlasIdeTestsLens.Create(AModels.Untested, mElements, TAtlasDrawnElement.CodeLensUntested);
 end;
 
-procedure StopLenses;
+procedure HideLenses;
 begin
   FreeAndNil(GUntested);
   FreeAndNil(GCoveredBy);

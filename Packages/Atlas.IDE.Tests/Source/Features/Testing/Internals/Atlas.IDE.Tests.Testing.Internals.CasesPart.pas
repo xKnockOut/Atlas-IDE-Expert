@@ -1,15 +1,14 @@
 ﻿/// <summary>Testfälle bearbeiten und anlegen: TestCase-Tabelle, Grenzfälle, Eigenschaftsfälle und „Test aus dem
 /// Debug-Halt“.</summary>
 /// <remarks>
-/// Testfälle bearbeiten und anlegen, aus Atlas.IDE.Tests.Shell.Composition gelöst; die Composition startet und stoppt
-/// sie mit dem Läufer:
+/// Testing.Internals.Session startet und stoppt sie mit dem Läufer:
 /// - TestCase-Tabelle (#1879): Befehl „TestCase-Tabelle bearbeiten …“ und Marke „Tabelle“ der Testlinse;
 /// - Grenzfälle als Testfälle (#2173): Befehl „Grenzfälle vorschlagen …“; sein Haken Remember steht vorn in
 ///   OnReported des Läufers und reicht jeden Lauf an den bisherigen Haken weiter;
 /// - Test für eine überlebende Mutante vorschlagen (#2406): nutzt dasselbe Fenster und Anlegen wie die Grenzfälle;
 /// - Ungetestete Methoden des Projekts (#1783), Test aus dem Debug-Halt (#1873) und Steckbrief eines Tests (#2627);
 /// - Testunits zu Units der Projektgruppe: anlegen (#1821) und aus der Projektverwaltung ausführen (#1817).</remarks>
-unit Atlas.IDE.Tests.Shell.Cases;
+unit Atlas.IDE.Tests.Testing.Internals.CasesPart;
 
 interface
 
@@ -39,13 +38,17 @@ procedure SuggestBoundaryCases;
 /// <summary>Befehl „Ungetestete Methoden des Projekts“ (#1783).</summary>
 procedure ListUntested;
 /// <summary>Befehl „Was läuft durch diesen Test?“ (#2627): Steckbrief der Testmethode an der Schreibmarke.</summary>
-function TestProfileCommand: TAtlasModuleCommand;
+procedure ShowTestProfile;
+/// <summary>Ist „Was läuft durch diesen Test?“ sichtbar?</summary>
+function TestProfileWanted: Boolean;
 /// <summary>Befehl „Geänderter Code ohne Test“ (#2405): Abdeckung nur der geänderten Zeilen.</summary>
-function PatchCommand: TAtlasModuleCommand;
+procedure ShowPatchCoverage;
+/// <summary>Ist „Geänderter Code ohne Test“ sichtbar (Testabdeckung an)?</summary>
+function PatchWanted: Boolean;
 /// <summary>Befehl „Test für überlebende Mutante vorschlagen …“ (#2406).</summary>
-function MutantSuggestCommand: TAtlasModuleCommand;
-/// <summary>Kennung, Sichtbarkeit und Aktion von „Test aus dem Debug-Halt anlegen …“ (#1873).</summary>
-function TestFromDebugCommand: string;
+procedure SuggestMutantTest;
+/// <summary>Ist „Test für überlebende Mutante vorschlagen …“ sichtbar?</summary>
+function MutantSuggestWanted: Boolean;
 /// <summary>Ist „Test aus dem Debug-Halt anlegen …“ sichtbar (Debugger hält an einer Stelle)?</summary>
 function TestFromDebugVisible: Boolean;
 /// <summary>„Test aus dem Debug-Halt anlegen …“ mit dem Scope AScope des Moduls ausführen.</summary>
@@ -61,19 +64,15 @@ procedure NewTestUnitFor;
 implementation
 
 uses
-  Atlas.IDE.Base.Core.Modules.Contributions,
   System.SysUtils,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tests.Testing.Internals.PatchCommand,
-  Atlas.IDE.Tests.Testing.Internals.PatchTexts,
-  Atlas.IDE.Tests.Shell.Coverage,
+  Atlas.IDE.Tests.Testing.Internals.MutationPart,
   Atlas.IDE.Tests.Testing.Internals.TestProfileCommand,
-  Atlas.IDE.Tests.Testing.Internals.TestProfileTexts,
   Atlas.IDE.Tests.Testing.Internals.CaseTableCommand,
   Atlas.IDE.Tests.Testing.Internals.BoundaryCasesCommand,
   Atlas.IDE.Tests.Testing.Internals.MutantSuggestCommand,
-  Atlas.IDE.Tests.Testing.Internals.MutantSuggestTexts,
   Atlas.IDE.Tests.Testing.Internals.UntestedProject,
   Atlas.IDE.Tests.Testing.Internals.FromDebugStopCommand,
   Atlas.IDE.Tests.Testing.Internals.UnitCommands;
@@ -146,7 +145,6 @@ begin
   end;
 end;
 
-
 procedure ListUntested;
 begin
   if GUntested <> nil then
@@ -168,13 +166,6 @@ begin
   Result := (GProfile <> nil) and TAtlasIdeTestProfile.Wanted(TAtlasSettings.Current);
 end;
 
-function TestProfileCommand: TAtlasModuleCommand;
-begin
-  Result := TAtlasModuleContributions.NewCommand('Atlas.ShowTestProfile',
-    TAtlasTestProfileStrings.Text(TAtlasTestProfileTextId.CommandCaption), ShowTestProfile, TestProfileWanted);
-  Result.Description := TAtlasTestProfileStrings.Text(TAtlasTestProfileTextId.CommandHint);
-end;
-
 procedure ShowPatchCoverage;
 begin
   if GPatch <> nil then
@@ -188,13 +179,6 @@ begin
   Result := (GPatch <> nil) and TAtlasIdePatchCoverage.Wanted(TAtlasSettings.Current) and CoverageVisible;
 end;
 
-function PatchCommand: TAtlasModuleCommand;
-begin
-  Result := TAtlasModuleContributions.NewCommand('Atlas.ShowPatchCoverage',
-    TAtlasPatchStrings.Text(TAtlasPatchTextId.CommandCaption), ShowPatchCoverage, PatchWanted);
-  Result.Description := TAtlasPatchStrings.Text(TAtlasPatchTextId.CommandHint);
-end;
-
 procedure SuggestMutantTest;
 begin
   if GMutantSuggest <> nil then
@@ -206,19 +190,6 @@ end;
 function MutantSuggestWanted: Boolean;
 begin
   Result := (GMutantSuggest <> nil) and TAtlasIdeMutantSuggest.Wanted(TAtlasSettings.Current);
-end;
-
-function MutantSuggestCommand: TAtlasModuleCommand;
-begin
-  Result := TAtlasModuleContributions.NewCommand('Atlas.SuggestMutantTest',
-    TAtlasMutantSuggestStrings.Text(TAtlasMutantSuggestTextId.CommandCaption), SuggestMutantTest,
-    MutantSuggestWanted);
-  Result.Description := TAtlasMutantSuggestStrings.Text(TAtlasMutantSuggestTextId.CommandHint);
-end;
-
-function TestFromDebugCommand: string;
-begin
-  Result := TAtlasIdeTestFromDebug.cCommand;
 end;
 
 function TestFromDebugVisible: Boolean;

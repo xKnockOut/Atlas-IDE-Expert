@@ -96,13 +96,13 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.Shutdown,
-  Atlas.Plugin.Lsp.Session,
   Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.Tests.Testing.Internals.AffectedHook,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Tests.Testing.Internals.Settings,
   Atlas.IDE.Tests.Testing.Internals.Texts,
   Atlas.Plugin.Settings.Access,
+  Atlas.IDE.Tests.Testing.Contract.Host,
   Atlas.IDE.Tests.Testing.Internals.Host,
   Atlas.ToolsApi.Files.Service;
 
@@ -212,7 +212,7 @@ end;
 
 class procedure TAtlasIdeAffectedTests.Run;
 var
-  mSession: TLspSession;
+  mQuery: IAtlasTestsAffectedQuery;
   mRequest: Integer;
   mFileName: string;
 begin
@@ -221,8 +221,8 @@ begin
     TAtlasTestsHost.Warning(TAtlasTestsStrings.Text(TAtlasTestsTextId.TestsAffectedOff));
     Exit;
   end;
-  mSession := TAtlasTestsHost.ActiveSession;
-  if mSession = nil then
+  mQuery := TAtlasTestsHost.AffectedTests;
+  if mQuery = nil then
   begin
     TAtlasTestsHost.Warning(TAtlasStrings.Text(TAtlasTextId.MenuIndexNoServer));
     Exit;
@@ -247,7 +247,7 @@ begin
       mFound := Default(TAtlasAffectedTests);
       mError := '';
       try
-        mFound := mSession.AffectedTests(mFileName, '');
+        mFound := mQuery.OfWorkspace(mFileName);
       except
         on E: Exception do
           mError := E.Message;
@@ -264,13 +264,13 @@ end;
 class function TAtlasIdeAffectedTests.Determine(const AFiles: TArray<string>;
   const ADone: TAtlasAffectedDone): Boolean;
 var
-  mSession: TLspSession;
+  mQuery: IAtlasTestsAffectedQuery;
   mGeneration: Integer;
   mFiles: TArray<string>;
   mDone: TAtlasAffectedDone;
 begin
-  mSession := TAtlasTestsHost.ActiveSession;
-  Result := (mSession <> nil) and (Length(AFiles) > 0);
+  mQuery := TAtlasTestsHost.AffectedTests;
+  Result := (mQuery <> nil) and (Length(AFiles) > 0);
   if not Result then
   begin
     Exit;
@@ -287,7 +287,7 @@ begin
       mFound := Default(TAtlasAffectedTests);
       mError := '';
       try
-        mFound := mSession.AffectedTestsOf(mFiles);
+        mFound := mQuery.OfFiles(mFiles);
       except
         on E: Exception do
           mError := E.Message;

@@ -234,7 +234,7 @@ begin
     Report(TAtlasTestsTextId.LeakSetupNoProject, []);
     Exit;
   end;
-  if (TAtlasTestsHost.ActiveSession = nil) or not TAtlasTestsHost.RunServerCommandAsync(AScope, TAtlasFeature.Build,
+  if not TAtlasTestsHost.ServerReady or not TAtlasTestsHost.RunServerCommandAsync(AScope, TAtlasFeature.Build,
     TAtlasLeakSetup.cCommand, TAtlasLeakSetup.ArgumentsJson(mProject, False, TAtlasLeakChoice.Simple, False),
     cTimeoutMs, StateAnswer(AScope)) then
   begin

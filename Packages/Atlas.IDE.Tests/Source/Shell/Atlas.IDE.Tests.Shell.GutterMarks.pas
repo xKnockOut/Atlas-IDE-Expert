@@ -19,6 +19,7 @@ uses
   Atlas.Plugin.Editor.Elements,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Tests.Testing.Contract.Marks,
+  Atlas.IDE.Tests.Testing.Contract.Service,
   Atlas.ToolsApi.Editor.GutterMarks;
 
 {$SCOPEDENUMS ON}
@@ -75,6 +76,9 @@ type
     class procedure ProvideIn(const AScope: IAtlasModuleScope; const AMarks: IAtlasTestsMarks;
       AElement: TAtlasDrawnElement; AShape: TAtlasTestsMarkShape); static;
   end;
+
+/// <summary>Die drei Schichten des Moduls mit den Marken aus AMarks über AScope bereitstellen.</summary>
+procedure ProvideGutterMarks(const AScope: IAtlasModuleScope; const AMarks: IAtlasTestsMarksSource);
 
 implementation
 
@@ -206,6 +210,17 @@ var
 begin
   mLayer := TAtlasTestsGutterLayer.Create(AMarks, AElement, AShape);
   AScope.Provide(IAtlasGutterLayer, mLayer);
+end;
+
+procedure ProvideGutterMarks(const AScope: IAtlasModuleScope; const AMarks: IAtlasTestsMarksSource);
+begin
+  TAtlasTestsGutterLayer.ProvideIn(AScope, AMarks.NewMarks(TAtlasTestsMarkKind.Coverage),
+    TAtlasDrawnElement.TestCoverage, TAtlasTestsMarkShape.Bar);
+  // Die Zweigmarke teilt das Element der Testabdeckung: Ausblenden am Element gilt für beide.
+  TAtlasTestsGutterLayer.ProvideIn(AScope, AMarks.NewMarks(TAtlasTestsMarkKind.Branches),
+    TAtlasDrawnElement.TestCoverage, TAtlasTestsMarkShape.Branch);
+  TAtlasTestsGutterLayer.ProvideIn(AScope, AMarks.NewMarks(TAtlasTestsMarkKind.Mutation),
+    TAtlasDrawnElement.MutationResults, TAtlasTestsMarkShape.Dot);
 end;
 
 end.

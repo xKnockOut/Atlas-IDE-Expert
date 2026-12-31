@@ -126,7 +126,7 @@ begin
   mSelf := Self;
   mAlive := FAlive;
   mAliveRef := FAliveRef;
-  mAsked := (TAtlasTestsHost.ActiveSession <> nil) and TAtlasTestsHost.RunServerCommandAsync(FScope,
+  mAsked := TAtlasTestsHost.ServerReady and TAtlasTestsHost.RunServerCommandAsync(FScope,
     TAtlasFeature.Build, TAtlasPropertyCases.cCommand,
     TAtlasPropertyCases.ApplyJson(TLspUris.FromPath(FFileName), FLine, FCase), TAtlasPropertyCases.cTimeoutMs,
     procedure(AAnswer: string)

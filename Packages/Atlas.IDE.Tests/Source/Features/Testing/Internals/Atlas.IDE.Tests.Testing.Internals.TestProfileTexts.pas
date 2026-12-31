@@ -1,6 +1,6 @@
 ﻿/// <summary>Texte des Steckbriefs eines Tests (#2627) auf Deutsch und Englisch.</summary>
 /// <remarks>
-/// Befehl, Zeilen der Meldungsansicht und Hinweise. Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf
+/// Zeilen der Meldungsansicht und Hinweise. Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf
 /// liest sie neu.</remarks>
 unit Atlas.IDE.Tests.Testing.Internals.TestProfileTexts;
 
@@ -13,17 +13,13 @@ uses
 
 type
   TAtlasTestProfileTextId = (
-    // Befehl „Was läuft durch diesen Test?“ und sein Hinweis in der Palette.
-    CommandCaption, CommandHint,
     // Überschrift (Test, Tiefe), Zeile je Unit (eine bzw. mehrere Methoden), Zeile je Methode (direkt bzw. über
     // andere Ebene), „… weitere“, Summe, Marke „breit“, leerer Steckbrief.
     Title, UnitOne, UnitMany, MethodDeep, More, Summary, Wide, Empty,
     // Hinweise: statisch ermittelt, Grenze erreicht.
     StaticHint, Limits,
     // Meldungen ohne Antwort: keine Datei, kein Server, läuft, keine Methode, keine Antwort.
-    NoFile, NoServer, Running, NotFound, Failed,
-    // Beschriftung der Zahl tests.profile.wideUnits.
-    SettingsWideUnits);
+    NoFile, NoServer, Running, NotFound, Failed);
 
   TAtlasTestProfileStrings = class
   public
@@ -45,9 +41,7 @@ uses
 
 const
   cTexts: array[TAtlasLanguage, TAtlasTestProfileTextId] of string = (
-    ('Was läuft durch diesen Test?',
-     'Zeigt, welche Units und Methoden die Testmethode an der Schreibmarke erreicht (statisch, ohne Lauf).',
-     'Was läuft durch %s? (statisch, Tiefe %d)',
+    ('Was läuft durch %s? (statisch, Tiefe %d)',
      '%s: 1 Methode',
      '%s: %d Methoden',
      '  %s (Ebene %d)',
@@ -62,11 +56,8 @@ const
      'Der Atlas-Server läuft nicht.',
      'Steckbrief des Tests wird ermittelt …',
      'An der Schreibmarke steht keine Methode mit Rumpf.',
-     'Der Steckbrief des Tests konnte nicht ermittelt werden (keine Antwort des Servers).',
-     'Test gilt als breit ab Units'),
-    ('What runs through this test?',
-     'Shows which units and methods the test method at the caret reaches (static, without a run).',
-     'What runs through %s? (static, depth %d)',
+     'Der Steckbrief des Tests konnte nicht ermittelt werden (keine Antwort des Servers).'),
+    ('What runs through %s? (static, depth %d)',
      '%s: 1 method',
      '%s: %d methods',
      '  %s (level %d)',
@@ -81,8 +72,7 @@ const
      'The Atlas server is not running.',
      'Working out the test profile …',
      'There is no method with a body at the caret.',
-     'The test profile could not be determined (no answer from the server).',
-     'Test counts as wide from units'));
+     'The test profile could not be determined (no answer from the server).'));
 
 { TAtlasTestProfileStrings }
 

@@ -1,20 +1,19 @@
 ﻿/// <summary>Haken des Testläufers: Build vor den Tests, Problemfenster, Zusammenfassung und Hörer nach dem
 /// Lauf.</summary>
 /// <remarks>
-/// Haken des Testläufers, aus Atlas.IDE.Tests.Shell.Composition gelöst; die
-/// Composition setzt sie in StartTests:
+/// Testing.Internals.Session setzt sie in StartTests:
 /// - OnBuild: vor den Tests bauen über IAtlasBuildJobs der Build-Pipeline
 ///   (Atlas.IDE.Base.Foundation.BuildPipeline, ohne Modul nicht),
 /// - OnProblems: Fehlschläge ins Problemfenster von Base,
-/// - OnFinished: Projekt-Zusammenfassung (TAtlasIdeProjectSummaries, #69) und
+/// - OnFinished: Projekt-Zusammenfassung (Dienst RecordTests, #69) und
 ///   jeder IAtlasTestsListener (Schnellaktionen der Willkommensseite),
-/// - Ziel und Pfad des Servers der betroffenen Tests, Probleme leeren, Meldung ohne Läufer,
+/// - Ziel der betroffenen Tests, Probleme leeren, Meldung ohne Läufer,
 ///   Leckprüfung einrichten, Sichtbarkeit von „Test debuggen“;
 /// - OnLastFailed: fehlgeschlagene Tests des letzten Laufs aus den
 ///   Projektdateien (TAtlasProjectSummaries), auch ohne Willkommensseite.
 /// - Mutationslauf (#1460): Schattenprojekt vollständig bauen, mit
 ///   Konfiguration und Plattform des Testprojekts, Auftraggeber "mutation".</remarks>
-unit Atlas.IDE.Tests.Shell.Hooks;
+unit Atlas.IDE.Tests.Testing.Internals.RunHooks;
 
 interface
 
@@ -45,8 +44,6 @@ procedure ResolveTestTarget(ATests: TAtlasIdeTests; const AThen: TAtlasAffectedT
 procedure WarnTestsOff;
 /// <summary>Leckprüfung des aktiven Projekts einrichten (#1880, Testing.Internals.LeakSetupCommand).</summary>
 procedure SetUpLeakCheck(const AScope: IAtlasModuleScope);
-/// <summary>Pfad des Atlas-Servers (Betroffene Tests, #1353).</summary>
-function ServerPath: string;
 /// <summary>„Test debuggen“ nach den Einstellungen gewünscht.</summary>
 function DebugWanted: Boolean;
 /// <summary>Ende eines Laufs in die Projekt-Zusammenfassung und an jeden IAtlasTestsListener.</summary>
@@ -59,23 +56,19 @@ implementation
 
 uses
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.Base.Core.Modules.Registry,
-  Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Tests.Testing.Internals.Debug,
-  Atlas.IDE.Base.Core.Host,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Base.Core.Session.Paths,
   Atlas.IDE.Base.Foundation.Tests,
   Atlas.IDE.Base.Foundation.BuildPipeline,
   Atlas.ToolsApi.Problems.Controller,
+  Atlas.IDE.Tests.Testing.Internals.Host,
   Atlas.IDE.Tests.Testing.Internals.LeakSetupCommand,
-  Atlas.IDE.Base.Core.Projects.Summaries,
   Atlas.Plugin.Localization.Strings;
 
 /// <summary>Builds auf Auftrag des Moduls Build-Pipeline (Vertrag); False ohne laufendes Modul.</summary>
 function BuildJobs(out AJobs: IAtlasBuildJobs): Boolean;
 begin
-  Result := TAtlasModuleContributions.First(AtlasModuleRegistry, IAtlasBuildJobs, AJobs);
+  Result := TAtlasTestsHost.FirstContribution(IAtlasBuildJobs, AJobs);
 end;
 
 /// <summary>Vor den Tests bauen: über die Builds auf Auftrag (#261) der Build-Pipeline, Auftraggeber "tests".
@@ -161,19 +154,12 @@ end;
 
 procedure WarnTestsOff;
 begin
-  TAtlasIdeHost.Warning(TAtlasStrings.Text(TAtlasTextId.TestsRunOff));
+  TAtlasTestsHost.Warning(TAtlasStrings.Text(TAtlasTextId.TestsRunOff));
 end;
 
 procedure SetUpLeakCheck(const AScope: IAtlasModuleScope);
 begin
   TAtlasIdeLeakSetup.Run(AScope);
-end;
-
-function ServerPath: string;
-var
-  mArguments: string;
-begin
-  Result := TAtlasCodeInsightPaths.ServerPath(mArguments);
 end;
 
 function DebugWanted: Boolean;
@@ -189,17 +175,14 @@ var
   mListener: IAtlasTestsListener;
   mPassed, mFailed: Integer;
 begin
-  if TAtlasIdeProjectSummaries.Current <> nil then
-  begin
-    TAtlasGuard.Run(TAtlasFeature.Build,
-      procedure
-      begin
-        TAtlasIdeProjectSummaries.Current.RecordTests(AProject, ATests);
-      end);
-  end;
+  TAtlasGuard.Run(TAtlasFeature.Build,
+    procedure
+    begin
+      TAtlasTestsHost.RecordTests(AProject, ATests);
+    end);
   mPassed := ATests.Passed;
   mFailed := ATests.Failed + ATests.Errors;
-  for mItem in TAtlasModuleContributions.Active(AtlasModuleRegistry, IAtlasTestsListener) do
+  for mItem in TAtlasTestsHost.Contributions(IAtlasTestsListener) do
   begin
     if Supports(mItem, IAtlasTestsListener, mListener) then
     begin

@@ -13,101 +13,21 @@ uses
   System.SysUtils,
   System.Types,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Build.Events,
-  Atlas.Plugin.Lsp.Session,
+  Atlas.Plugin.Projects.Contract.Summary,
   Atlas.Plugin.Status.Contract,
   Atlas.VersionControl.Repository.Contract,
   Atlas.Plugin.Lsp.WorkspaceEdits,
   Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Foundation.CodeEdits,
+  Atlas.IDE.Tests.Testing.Contract.Host,
+  Atlas.IDE.Tests.Testing.Contract.Traces,
+  Atlas.IDE.Tests.Testing.Contract.BreakingSearch,
   Atlas.IDE.Tests.Testing.Contract.Ide,
   Atlas.IDE.Tests.Testing.Contract.Dialogs,
   Atlas.IDE.Tests.Testing.Contract.Explorer;
 
 type
-  /// <summary>Befehl im Hintergrund an den laufenden Server; ADone im Hauptthread, solange AScope offen ist.</summary>
-  TAtlasTestsServerCommandFunc = reference to function(const AScope: IAtlasModuleScope; AFeature: TAtlasFeature;
-    const ACommand, AArgumentsJson: string; ATimeoutMs: Cardinal; const ADone: TProc<string>): Boolean;
-
-  /// <summary>Anfrage an den laufenden Server: Methode, Parameter (JSON), Zeitlimit, Abbruch.</summary>
-  TAtlasTestsServerRequest = record
-    Method: string;
-    ParamsJson: string;
-    TimeoutMs: Cardinal;
-    Cancelled: TFunc<Boolean>;
-    /// <summary>Anfrage AMethod mit AParamsJson, Zeitgrenze ATimeoutMs und Abbruchfrage ACancelled.</summary>
-    class function Create(const AMethod, AParamsJson: string; ATimeoutMs: Cardinal;
-      const ACancelled: TFunc<Boolean>): TAtlasTestsServerRequest; static;
-  end;
-
-  /// <summary>Anfrage ARequest im Hintergrund an den laufenden Server, abbrechbar über ARequest.Cancelled.</summary>
-  TAtlasTestsServerRequestFunc = reference to function(const AScope: IAtlasModuleScope; AFeature: TAtlasFeature;
-    const ARequest: TAtlasTestsServerRequest; const ADone: TProc<string>): Boolean;
-
-  /// <summary>Übernimmt AEdit als Aktion AAction; APolicy für nicht geöffnete Dateien.</summary>
-  TAtlasTestsApplyEditFunc = reference to function(const AEdit: TLspWorkspaceEdit; APolicy: TAtlasUnopenedPolicy;
-    const AAction: string): TAtlasWorkspaceEditResult;
-  /// <summary>Vorschau von AEdit; True, wenn der Benutzer übernimmt.</summary>
-  TAtlasTestsConfirmEditFunc = reference to function(const ATitle, AHint, AApply: string;
-    const AEdit: TLspWorkspaceEdit): Boolean;
-
-  /// <summary>Startparameter von AProject vorübergehend über AParameters setzen und „Start“ (mit ADebugger im
-  /// Debugger) auslösen; False mit Grund.</summary>
-  TAtlasTestsRunTemporaryFunc = reference to function(const AProject: string; const AParameters: TFunc<string, string>;
-    ADebugger: Boolean; out AReason: string): Boolean;
-  /// <summary>Vorübergehende Startparameter zurückstellen; AChanged: während des Laufs geändert, sie bleiben.
-  /// </summary>
-  TAtlasTestsEndTemporaryFunc = reference to function(const AProject: string; out AChanged: Boolean): Boolean;
-
-  /// <summary>Zuletzt rechts geklickte Zeile (ab 0) der Rinne in AFileName; einmal lesbar, False ohne.</summary>
-  TAtlasTestsTakeLineFunc = reference to function(const AFileName: string; out ALine: Integer): Boolean;
-
-  /// <summary>Dienste von Base; die Shell setzt sie.</summary>
-  TAtlasTestsHostServices = record
-    Message: TProc<string>;
-    Warning: TProc<string>;
-    ShowMessages: TProc;
-    ActiveSession: TFunc<TLspSession>;
-    RunServerCommand: TAtlasTestsServerCommandFunc;
-    RunRequest: TAtlasTestsServerRequestFunc;
-    CompileEvents: TFunc<TAtlasCompileEvents>;
-    PopupArea: TFunc<TRect>;
-    ExecuteCommand: TProc<string>;
-    SetStatusItem: TProc<TAtlasStatusExtra>;
-    /// <summary>Ordner der Projekt-Zusammenfassungen von Base.</summary>
-    SummaryFolder: TFunc<string>;
-    /// <summary>Schlüssel eines Projekts (Dateiname ohne Endung) wie in der Projekt-Zusammenfassung.</summary>
-    ProjectKey: TFunc<string, string>;
-    /// <summary>Versionsverwaltung des Ordners (Einstellungen von Base); nil ohne.</summary>
-    VcsForFolder: TFunc<string, IAtlasVersionControl>;
-    ApplyEdit: TAtlasTestsApplyEditFunc;
-    ConfirmEdit: TAtlasTestsConfirmEditFunc;
-    /// <summary>Text der Datei: Puffer der IDE, sonst Platte.</summary>
-    CurrentText: TFunc<string, string>;
-    /// <summary>Beiträge laufender Module unter einer Interface-Kennung.</summary>
-    Contributions: TFunc<TGUID, TArray<IInterface>>;
-    /// <summary>Projekt des Kontextmenüs der Projektverwaltung; '' ohne.</summary>
-    SelectedProject: TFunc<string>;
-    /// <summary>Gewählte Units im Kontextmenü der Projektverwaltung; nil ohne.</summary>
-    SelectedUnits: TFunc<TArray<string>>;
-    /// <summary>Dateien aller Projekte der Projektgruppe.</summary>
-    GroupFiles: TFunc<TArray<string>>;
-    /// <summary>Zeilen einer Datei von der Platte; nil, wenn sie fehlt oder sich nicht lesen lässt.</summary>
-    DiskLines: TFunc<string, TArray<string>>;
-    /// <summary>Die IDE (Projekte, Editor, Rückfragen, Meldungsansicht, Debugger).</summary>
-    Ide: IAtlasTestsIde;
-    RunTemporary: TAtlasTestsRunTemporaryFunc;
-    EndTemporary: TAtlasTestsEndTemporaryFunc;
-    TakeGutterLine: TAtlasTestsTakeLineFunc;
-    /// <summary>Rinne des Editors neu zeichnen.</summary>
-    InvalidateGutter: TProc;
-    /// <summary>Dialoge des Features.</summary>
-    Dialogs: IAtlasTestsDialogs;
-    /// <summary>Andockfenster „Atlas-Tests“.</summary>
-    ExplorerWindow: IAtlasTestsExplorerWindow;
-  end;
-
   TAtlasTestsHost = class
   private const
     /// <summary>Fehler einer Änderung ohne Dienste (Modul abgemeldet).</summary>
@@ -128,16 +48,22 @@ type
     class procedure Warning(const AText: string); static;
     /// <summary>Meldungsansicht zeigen.</summary>
     class procedure ShowMessages; static;
-    /// <summary>Laufende Sitzung des Servers; nil ohne.</summary>
-    class function ActiveSession: TLspSession; static;
+    /// <summary>Scope des Moduls; nil, solange es nicht angemeldet ist.</summary>
+    class function Scope: IAtlasModuleScope; static;
+    /// <summary>Läuft eine Sitzung des Servers?</summary>
+    class function ServerReady: Boolean; static;
+    /// <summary>Betroffene Tests aus der laufenden Sitzung; nil ohne Server oder Dienste.</summary>
+    class function AffectedTests: IAtlasTestsAffectedQuery; static;
+    /// <summary>Pfad des Atlas-Servers; '' ohne Dienste.</summary>
+    class function ServerPath: string; static;
     /// <summary>Befehl im Hintergrund an den laufenden Server; False = nicht gestartet.</summary>
     class function RunServerCommandAsync(const AScope: IAtlasModuleScope; AFeature: TAtlasFeature;
       const ACommand, AArgumentsJson: string; ATimeoutMs: Cardinal; const ADone: TProc<string>): Boolean; static;
     /// <summary>Anfrage im Hintergrund an den laufenden Server; False = nicht gestartet.</summary>
     class function RunRequestAsync(const AScope: IAtlasModuleScope; AFeature: TAtlasFeature;
       const ARequest: TAtlasTestsServerRequest; const ADone: TProc<string>): Boolean; static;
-    /// <summary>Compile-Ereignisse von Base; nil ohne.</summary>
-    class function CompileEvents: TAtlasCompileEvents; static;
+    /// <summary>Läuft ein Build des Benutzers oder auf Auftrag?</summary>
+    class function Compiling: Boolean; static;
     /// <summary>Fläche für Popups (Bildschirm); leer ohne Dienste.</summary>
     class function PopupArea: TRect; static;
     /// <summary>Befehl AId der Palette ausführen.</summary>
@@ -146,6 +72,8 @@ type
     class procedure SetStatusItem(const AExtra: TAtlasStatusExtra); static;
     /// <summary>Ordner der Projekt-Zusammenfassungen; '' ohne Dienste.</summary>
     class function SummaryFolder: string; static;
+    /// <summary>Ergebnis ATests eines Laufs von AProject in die Projekt-Zusammenfassung schreiben.</summary>
+    class procedure RecordTests(const AProject: string; const ATests: TAtlasProjectTests); static;
     /// <summary>Schlüssel des Projekts AProject wie in der Projekt-Zusammenfassung; '' ohne Dienste.</summary>
     class function ProjectKey(const AProject: string): string; static;
     /// <summary>Versionsverwaltung des Ordners AFolder; nil ohne Dienste oder Versionsverwaltung.</summary>
@@ -158,6 +86,8 @@ type
       static;
     /// <summary>Text der Datei AFileName (Puffer der IDE, sonst Platte); '' ohne Dienste.</summary>
     class function CurrentText(const AFileName: string): string; static;
+    /// <summary>Beiträge aller laufenden Module unter AIID; nil ohne.</summary>
+    class function Contributions(const AIID: TGUID): TArray<IInterface>; static;
     /// <summary>Erster Beitrag eines laufenden Moduls unter AIID als Interface AIID in AItem; False ohne.</summary>
     class function FirstContribution(const AIID: TGUID; out AItem): Boolean; static;
     /// <summary>Projekt des Kontextmenüs der Projektverwaltung; '' ohne.</summary>
@@ -184,6 +114,16 @@ type
     class function Dialogs: IAtlasTestsDialogs; static;
     /// <summary>Fenster „Atlas-Tests“; ohne Dienste eins, das nie da ist.</summary>
     class function ExplorerWindow: IAtlasTestsExplorerWindow; static;
+    /// <summary>Fenster der Suchen nach Commit und Block; nil ohne Dienste.</summary>
+    class function BreakingWindows: IAtlasBreakingWindows; static;
+    /// <summary>Marken AModels hinter dem Zeilenende zeichnen.</summary>
+    class procedure ShowLenses(const AModels: TAtlasTestsLensModels); static;
+    /// <summary>Marken hinter dem Zeilenende wegnehmen.</summary>
+    class procedure HideLenses; static;
+    /// <summary>Fabrik für den Prozessläufer; nil ohne Dienste.</summary>
+    class function RunnerFactory: TAtlasTestsRunnerFactory; static;
+    /// <summary>Neue Quelle für Spuren in der Registry; nil ohne Dienste.</summary>
+    class function NewRegistryTraces: IAtlasTraceSource; static;
   end;
 
 implementation
@@ -191,7 +131,6 @@ implementation
 uses
   Atlas.Plugin.Calls.Optional,
   Atlas.IDE.Tests.Testing.Contract.Benchmark,
-  Atlas.IDE.Tests.Testing.Contract.Traces,
   Atlas.IDE.Tests.Testing.Contract.Bisect,
   Atlas.IDE.Tests.Testing.Contract.BoundaryCases,
   Atlas.IDE.Tests.Testing.Contract.CaseTable,
@@ -555,16 +494,6 @@ end;
 
 { TAtlasTestsServerRequest }
 
-class function TAtlasTestsServerRequest.Create(const AMethod, AParamsJson: string; ATimeoutMs: Cardinal;
-  const ACancelled: TFunc<Boolean>): TAtlasTestsServerRequest;
-begin
-  Result := Default(TAtlasTestsServerRequest);
-  Result.Method := AMethod;
-  Result.ParamsJson := AParamsJson;
-  Result.TimeoutMs := ATimeoutMs;
-  Result.Cancelled := ACancelled;
-end;
-
 { TAtlasTestsHost }
 
 class function TAtlasTestsHost.Ask<T>(const AFunc: TFunc<T>; const ADefault: T): T;
@@ -605,9 +534,24 @@ begin
   TAtlasCalls.Call(FServices.ShowMessages);
 end;
 
-class function TAtlasTestsHost.ActiveSession: TLspSession;
+class function TAtlasTestsHost.Scope: IAtlasModuleScope;
 begin
-  Result := Ask<TLspSession>(FServices.ActiveSession, nil);
+  Result := Ask<IAtlasModuleScope>(FServices.ScopeOf, nil);
+end;
+
+class function TAtlasTestsHost.ServerReady: Boolean;
+begin
+  Result := Ask<Boolean>(FServices.ServerReady, False);
+end;
+
+class function TAtlasTestsHost.AffectedTests: IAtlasTestsAffectedQuery;
+begin
+  Result := Ask<IAtlasTestsAffectedQuery>(FServices.AffectedTests, nil);
+end;
+
+class function TAtlasTestsHost.ServerPath: string;
+begin
+  Result := Ask<string>(FServices.ServerPath, '');
 end;
 
 class function TAtlasTestsHost.RunServerCommandAsync(const AScope: IAtlasModuleScope; AFeature: TAtlasFeature;
@@ -623,9 +567,9 @@ begin
   Result := Assigned(FServices.RunRequest) and FServices.RunRequest(AScope, AFeature, ARequest, ADone);
 end;
 
-class function TAtlasTestsHost.CompileEvents: TAtlasCompileEvents;
+class function TAtlasTestsHost.Compiling: Boolean;
 begin
-  Result := Ask<TAtlasCompileEvents>(FServices.CompileEvents, nil);
+  Result := Ask<Boolean>(FServices.Compiling, False);
 end;
 
 class function TAtlasTestsHost.PopupArea: TRect;
@@ -649,6 +593,14 @@ end;
 class function TAtlasTestsHost.SummaryFolder: string;
 begin
   Result := Ask<string>(FServices.SummaryFolder, '');
+end;
+
+class procedure TAtlasTestsHost.RecordTests(const AProject: string; const ATests: TAtlasProjectTests);
+begin
+  if Assigned(FServices.RecordTests) then
+  begin
+    FServices.RecordTests(AProject, ATests);
+  end;
 end;
 
 class function TAtlasTestsHost.ProjectKey(const AProject: string): string;
@@ -684,19 +636,25 @@ begin
   Result := AskWith<string>(FServices.CurrentText, AFileName, '');
 end;
 
+class function TAtlasTestsHost.Contributions(const AIID: TGUID): TArray<IInterface>;
+begin
+  Result := nil;
+  if Assigned(FServices.Contributions) then
+  begin
+    Result := FServices.Contributions(AIID);
+  end;
+end;
+
 class function TAtlasTestsHost.FirstContribution(const AIID: TGUID; out AItem): Boolean;
 var
   mItem: IInterface;
 begin
   IInterface(AItem) := nil;
-  if Assigned(FServices.Contributions) then
+  for mItem in Contributions(AIID) do
   begin
-    for mItem in FServices.Contributions(AIID) do
+    if Supports(mItem, AIID, AItem) then
     begin
-      if Supports(mItem, AIID, AItem) then
-      begin
-        Exit(True);
-      end;
+      Exit(True);
     end;
   end;
   Result := False;
@@ -788,6 +746,37 @@ begin
   begin
     Result := TAtlasTestsNoExplorerWindow.Create;
   end;
+end;
+
+class function TAtlasTestsHost.BreakingWindows: IAtlasBreakingWindows;
+begin
+  Result := FServices.BreakingWindows;
+end;
+
+class procedure TAtlasTestsHost.ShowLenses(const AModels: TAtlasTestsLensModels);
+begin
+  if Assigned(FServices.ShowLenses) then
+  begin
+    FServices.ShowLenses(AModels);
+  end;
+end;
+
+class procedure TAtlasTestsHost.HideLenses;
+begin
+  if Assigned(FServices.HideLenses) then
+  begin
+    FServices.HideLenses();
+  end;
+end;
+
+class function TAtlasTestsHost.RunnerFactory: TAtlasTestsRunnerFactory;
+begin
+  Result := FServices.NewRunner;
+end;
+
+class function TAtlasTestsHost.NewRegistryTraces: IAtlasTraceSource;
+begin
+  Result := Ask<IAtlasTraceSource>(FServices.NewRegistryTraces, nil);
 end;
 
 end.

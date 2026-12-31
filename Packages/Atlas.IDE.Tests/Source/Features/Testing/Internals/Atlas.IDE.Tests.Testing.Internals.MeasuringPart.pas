@@ -1,16 +1,16 @@
 ﻿/// <summary>Serien, Benchmarks und Spuren der Tests: Lebensdauer, Kontextmenü des Testfensters und Befehle.</summary>
 /// <remarks>
-/// Serien (#1782), Benchmarks (#2622) und Spuren der Tests (#2625), aus Atlas.IDE.Tests.Shell.Composition gelöst; die
-/// Composition startet und stoppt sie mit dem Läufer:
+/// Serien (#1782), Benchmarks (#2622) und Spuren der Tests (#2625); Testing.Internals.Session startet und stoppt sie
+/// mit dem Läufer:
 /// - der Abbruchwunsch der Serien, den der Prozessläufer liest, und die Serien, Messungen und Spuren selbst,
 /// - ihre Einträge im Kontextmenü des Fensters „Atlas-Tests“ (Atlas.IDE.Tests.Testing.Internals.ExplorerSeries),
 /// - die Befehle „Test am Cursor N-mal ausführen“, „Tests der Klasse in zufälliger Reihenfolge ausführen“, „Mit dieser
 ///   Reihenfolge erneut ausführen“, „Testserie abbrechen“, „Benchmark messen“, „Tests mit Spurensuche ausführen“ und
 ///   „Verursacher des Fehlschlags suchen“ (#2400) mit ihrer Sichtbarkeit; die Suche selbst legt
-///   Atlas.IDE.Tests.Shell.Results an, die nach dem verursachenden Commit und Block (#3932, #4003)
-///   Atlas.IDE.Tests.Shell.Breaking,
+///   Atlas.IDE.Tests.Testing.Internals.ResultsPart an, die nach dem verursachenden Commit und Block (#3932, #4003)
+///   Atlas.IDE.Tests.Testing.Internals.BreakingPart,
 /// - ihre Ergebnisse an der Testmarke der Lens (MeasuringCompareHooks).</remarks>
-unit Atlas.IDE.Tests.Shell.Measuring;
+unit Atlas.IDE.Tests.Testing.Internals.MeasuringPart;
 
 interface
 
@@ -23,7 +23,7 @@ uses
   Atlas.IDE.Tests.Testing.Internals.SeriesRun,
   Atlas.IDE.Tests.Testing.Internals.ExplorerSeries;
 
-/// <summary>Abbruchwunsch der Serien für den Prozessläufer (TAtlasTestsShellRuns.Process); beim ersten Aufruf
+/// <summary>Abbruchwunsch der Serien für den Prozessläufer (Testing.Internals.Session); beim ersten Aufruf
 /// angelegt, vor StartMeasuring. Der Läufer hält ihn, solange er lebt.</summary>
 function MeasuringStop: TAtlasIdeTestStop;
 /// <summary>Serien, Benchmarks, Spuren, die Suchen nach Verursacher (#2400), Commit (#3932) und Block (#4003) und ihre
@@ -72,12 +72,12 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tests.Testing.Internals.BenchmarkRun,
   Atlas.IDE.Tests.Testing.Contract.Traces,
-  Atlas.IDE.Tests.Testing.Providers.TraceRegistry,
+  Atlas.IDE.Tests.Testing.Internals.Host,
   Atlas.IDE.Tests.Testing.Internals.Settings,
   Atlas.IDE.Tests.Testing.Internals.Traces,
   Atlas.IDE.Tests.Testing.Internals.TracesRun,
-  Atlas.IDE.Tests.Shell.Breaking,
-  Atlas.IDE.Tests.Shell.Results;
+  Atlas.IDE.Tests.Testing.Internals.BreakingPart,
+  Atlas.IDE.Tests.Testing.Internals.ResultsPart;
 
 var
   /// <summary>Serien und ihr Abbruchwunsch, den der Prozessläufer liest; GStopRef hält ihn.</summary>
@@ -111,7 +111,7 @@ begin
   GBenchmark := TAtlasIdeTestBenchmark.Create(ATests, GSeries);
   // Spuren (#2625): Dateien und Registry vor und nach jedem Test; die Registry-Quelle gibt es nur unter Windows.
   GTraces := TAtlasIdeTestTraces.Create(ATests, GSeries,
-    TArray<IAtlasTraceSource>.Create(TAtlasTraceFiles.Create, TAtlasTraceRegistry.Create));
+    TArray<IAtlasTraceSource>.Create(TAtlasTraceFiles.Create, TAtlasTestsHost.NewRegistryTraces));
   // Verursacher eines reihenfolgeabhängigen Fehlschlags suchen (#2400): stille Läufe mit demselben Abbruchwunsch.
   StartBisect(ATests, AOutput, MeasuringStop, ADebugger);
   // Verursachenden Commit (#3932) und Block unter den eigenen Änderungen (#4003) suchen: in einem Serverprozess.
