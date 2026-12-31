@@ -117,7 +117,9 @@ uses
   Atlas.IDE.Tracker.Issues.YouTrackApi,
   Atlas.IDE.Tracker.Issues.YouTrackParse,
   Atlas.IDE.Tracker.Issues.Contract.Time,
-  Atlas.IDE.Tracker.Issues.Contract.Workflow;
+  Atlas.IDE.Tracker.Issues.Contract.Workflow,
+  Atlas.IDE.Tracker.Issues.Contract.Connections,
+  Atlas.IDE.Tracker.Issues.Contract.ValueSet;
 
 type
   /// <summary>Nur GET, kein IAtlasCiSend.</summary>
@@ -266,7 +268,7 @@ begin
   Assert.AreEqual('Zur Prüfung', mItems[0]);
   Assert.AreEqual('Erledigt', mItems[1]);
   Assert.AreEqual('Fertig', mItems[2]);
-  Assert.AreEqual('Zur Prüfung, Erledigt, Fertig', TAtlasTrackerWorkflow.ListText(mItems));
+  Assert.AreEqual('Zur Prüfung, Erledigt, Fertig', TAtlasTrackerSyncOptions.ListText(mItems));
   Assert.AreEqual(0, Integer(Length(TAtlasTrackerSyncOptions.ParseList(' , ; '))));
 end;
 
@@ -467,10 +469,10 @@ end;
 
 procedure TAtlasTrackerWorkflowTests.UsesFieldsOnlyWithoutGitHub;
 begin
-  Assert.IsTrue(TAtlasTrackerWorkflow.UsesFields(TAtlasTrackerTarget.cYouTrack), 'YouTrack');
-  Assert.IsFalse(TAtlasTrackerWorkflow.UsesFields(TAtlasTrackerTarget.cGitHub), 'GitHub');
-  Assert.IsFalse(TAtlasTrackerWorkflow.UsesFields(' GitHub '), 'Schreibweise und Leerraum');
-  Assert.IsTrue(TAtlasTrackerWorkflow.UsesFields(''), 'ohne Anbieter');
+  Assert.IsTrue(TAtlasTrackerConnection.Create('', TAtlasTrackerTarget.cYouTrack, '').UsesFields, 'YouTrack');
+  Assert.IsFalse(TAtlasTrackerConnection.Create('', TAtlasTrackerTarget.cGitHub, '').UsesFields, 'GitHub');
+  Assert.IsFalse(TAtlasTrackerConnection.Create('', ' GitHub ', '').UsesFields, 'Schreibweise und Leerraum');
+  Assert.IsTrue(TAtlasTrackerConnection.Create('', '', '').UsesFields, 'ohne Anbieter');
 end;
 
 procedure TAtlasTrackerWorkflowTests.CloseHelpers;

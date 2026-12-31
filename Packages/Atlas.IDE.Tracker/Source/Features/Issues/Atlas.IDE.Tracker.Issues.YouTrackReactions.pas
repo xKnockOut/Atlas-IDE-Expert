@@ -67,9 +67,9 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.Text.Json,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
-  Atlas.IDE.Tracker.Issues.Templates,
   Atlas.IDE.Tracker.Issues.Internals.YouTrackJson,
-  Atlas.IDE.Tracker.Issues.YouTrackApi;
+  Atlas.IDE.Tracker.Issues.YouTrackApi,
+  Atlas.IDE.Tracker.Issues.Contract.Templates;
 
 { TAtlasYouTrackReactions }
 
@@ -198,7 +198,7 @@ const
   cEnglish: array[Boolean] of string = ('unvote', 'vote');
   cGerman: array[Boolean] of string = ('Stimme zurücknehmen', 'Stimme abgeben'); // german-ok: Befehl
 begin
-  if ALanguage = TAtlasTrackerTemplates.cGerman then
+  if ALanguage = TAtlasTrackerTemplate.cGerman then
   begin
     Result := cGerman[AOn];
   end

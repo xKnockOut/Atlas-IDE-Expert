@@ -85,7 +85,10 @@ uses
   Atlas.IDE.Tracker.Issues.Connections,
   Atlas.IDE.Tracker.Issues.Projects,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
-  Atlas.IDE.Tracker.Issues.MyIssues;
+  Atlas.IDE.Tracker.Issues.MyIssues,
+  Atlas.IDE.Tracker.Issues.Contract.Connections,
+  Atlas.IDE.Tracker.Issues.Contract.Projects,
+  Atlas.Text.ProjectMatching;
 
 const
   cKassePath = 'C:\Projekte\Kasse';
@@ -148,16 +151,22 @@ begin
   mItems := nil;
 end;
 
+/// <summary>Art der Zuordnung mit „Gilt für“ AMatch.</summary>
+function KindOf(const AMatch: string): TAtlasTrackerMatch;
+begin
+  Result := TAtlasProjectMatching.KindOf(TAtlasTrackerProjectMapping.Create(AMatch, 'Firma', '').Match);
+end;
+
 procedure TAtlasTrackerProjectsTests.KindFollowsExtension;
 begin
   Assert.AreEqual<TAtlasTrackerMatch>(TAtlasTrackerMatch.Project,
-    TAtlasTrackerProjectMapping.Create(cKasseProject, 'Firma', '').Kind);
+    KindOf(cKasseProject));
   Assert.AreEqual<TAtlasTrackerMatch>(TAtlasTrackerMatch.Group,
-    TAtlasTrackerProjectMapping.Create('C:\Projekte\Kasse\KASSE.GROUPPROJ', 'Firma', '').Kind);
+    KindOf('C:\Projekte\Kasse\KASSE.GROUPPROJ'));
   Assert.AreEqual<TAtlasTrackerMatch>(TAtlasTrackerMatch.Folder,
-    TAtlasTrackerProjectMapping.Create(cKassePath + '\', 'Firma', '').Kind);
+    KindOf(cKassePath + '\'));
   Assert.AreEqual<TAtlasTrackerMatch>(TAtlasTrackerMatch.None,
-    TAtlasTrackerProjectMapping.Create('  ', 'Firma', '').Kind);
+    KindOf('  '));
 end;
 
 procedure TAtlasTrackerProjectsTests.PathsCompareCaseInsensitiveWithUnc;

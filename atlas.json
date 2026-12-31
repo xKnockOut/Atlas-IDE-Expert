@@ -129,7 +129,6 @@
         "Atlas.IDE.Assistants.Shell.* -> Atlas.IDE.Assistants.*",
         "Atlas.IDE.Bookmarks.Shell.* -> Atlas.IDE.Bookmarks.*",
         "Atlas.IDE.Build.Shell.* -> Atlas.IDE.Build.*",
-        "Atlas.IDE.BuildPipeline.Shell.* -> Atlas.IDE.BuildPipeline.*",
         "Atlas.IDE.Editor.Shell.* -> Atlas.IDE.Editor.*",
         "Atlas.IDE.Rules.Shell.* -> Atlas.IDE.Rules.*",
         "Atlas.IDE.Tests.Shell.* -> Atlas.IDE.Tests.*",

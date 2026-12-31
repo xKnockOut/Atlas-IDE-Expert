@@ -19,6 +19,7 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.Plugin.Build.Contract.Gate,
   Atlas.Plugin.Build.PipelineSettings;
 
 type
@@ -30,16 +31,7 @@ type
 
   TAtlasGateBranchRules = TArray<TAtlasGateBranchRule>;
 
-  /// <summary>Geltende Stufe für einen Lauf und woher sie kommt.</summary>
-  TAtlasGateLevel = record
-    Gate: TAtlasBuildGate;
-    /// <summary>Branch, für den eine Zeile der Zuordnung gegriffen hat; '' = es gilt build.gate.</summary>
-    Branch: string;
-    /// <summary>Muster der Zeile, die gegriffen hat; '' ohne.</summary>
-    Pattern: string;
-    /// <summary>Stammt die Stufe aus der Zuordnung nach Branch?</summary>
-    function ByBranch: Boolean;
-  end;
+  TAtlasGateLevel = Atlas.Plugin.Build.Contract.Gate.TAtlasGateLevel;
 
   TAtlasGateBranches = class
   public
@@ -97,13 +89,6 @@ begin
       Exit(True);
     end;
   end;
-end;
-
-{ TAtlasGateLevel }
-
-function TAtlasGateLevel.ByBranch: Boolean;
-begin
-  Result := Branch <> '';
 end;
 
 { TAtlasGateBranches }

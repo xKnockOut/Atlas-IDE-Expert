@@ -182,6 +182,8 @@ type
     /// <summary>Liste aus Text (Komma, Semikolon oder Zeilenumbruch); leere und doppelte Einträge entfallen.
     /// </summary>
     class function ParseList(const AText: string): TArray<string>; static;
+    /// <summary>AItems als Text für ein Eingabefeld, mit Komma getrennt.</summary>
+    class function ListText(const AItems: TArray<string>): string; static;
     /// <summary>issues.github.stateTarget (#2134): alles außer "label" führt den Zustand im Projektfeld.</summary>
     class function StateInProject(const AStateTarget: string): Boolean; static;
   end;
@@ -754,6 +756,11 @@ begin
       Result := Result + [Trim(mPart)];
     end;
   end;
+end;
+
+class function TAtlasTrackerSyncOptions.ListText(const AItems: TArray<string>): string;
+begin
+  Result := string.Join(', ', AItems);
 end;
 
 class function TAtlasTrackerSyncOptions.StateInProject(const AStateTarget: string): Boolean;

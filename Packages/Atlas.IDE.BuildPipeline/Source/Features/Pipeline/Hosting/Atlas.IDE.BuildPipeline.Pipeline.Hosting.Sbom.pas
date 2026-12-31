@@ -1,7 +1,7 @@
 ﻿/// <summary>Abfrage der Stückliste beim Server für den Release-Build.</summary>
 /// <remarks>
 /// Abfrage der Stückliste beim Server für den Release-Build (#3617); die Entscheidung über Befunde trifft
-/// Atlas.IDE.BuildPipeline.Pipeline.ReleaseGuard (Prüfung sbom).
+/// Atlas.IDE.BuildPipeline.Pipeline.Internals.ReleaseGuard (Prüfung sbom).
 /// - Serverbefehl atlas.server.sbom über die laufende Sitzung. Argument: [{"project", "config", "platform", "format",
 ///   "write"}]. Antwort: {"format", "components", "file", "written", "problems": [{"kind", "component", "license",
 ///   "pattern", "detail", "file", "line"}]} (Lsp.ProjectSbom).

@@ -66,12 +66,12 @@ uses
   Atlas.IDE.Tracker.Issues.TestSupport,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Rights,
-  Atlas.IDE.Tracker.Issues.Connections,
   Atlas.IDE.Tracker.Issues.Contract.NewIssue,
   Atlas.IDE.Tracker.Issues.Contract.IssueForms,
   Atlas.IDE.Tracker.Issues.Internals.IssueForms,
   Atlas.IDE.Tracker.Issues.Texts,
-  Atlas.IDE.Tracker.Issues.NewIssuePlan;
+  Atlas.IDE.Tracker.Issues.NewIssuePlan,
+  Atlas.IDE.Tracker.Issues.Contract.Connections;
 
 function Connection(const AName, AProvider, AUrl: string): TAtlasTrackerConnection;
 begin

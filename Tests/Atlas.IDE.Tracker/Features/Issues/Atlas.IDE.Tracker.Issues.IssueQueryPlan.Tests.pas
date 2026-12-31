@@ -104,12 +104,13 @@ uses
   System.SysUtils,
   System.TypInfo,
   Atlas.Plugin.CiBuild.Contract,
-  Atlas.IDE.Tracker.Issues.Connections,
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
   Atlas.IDE.Tracker.Issues.Contract.SavedQueries,
   Atlas.IDE.Tracker.Issues.Providers.YouTrack,
   Atlas.IDE.Tracker.Issues.QueryTest,
-  Atlas.IDE.Tracker.Issues.TestSupport;
+  Atlas.IDE.Tracker.Issues.TestSupport,
+  Atlas.IDE.Tracker.Issues.Contract.Connections,
+  Atlas.IDE.Tracker.Issues.Contract.QueryTest;
 
 /// <summary>Benannte Abfrage AName über AConnection.</summary>
 function Ref(const AConnection, AName: string): TAtlasIssueQueryRef;

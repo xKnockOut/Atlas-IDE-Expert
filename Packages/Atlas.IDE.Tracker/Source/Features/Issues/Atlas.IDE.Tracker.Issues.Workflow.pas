@@ -31,9 +31,10 @@ uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Connections,
   Atlas.VersionControl.Repository.Contract,
-  Atlas.IDE.Tracker.Issues.Contract.Workflow;
+  Atlas.IDE.Tracker.Issues.Contract.Workflow,
+  Atlas.IDE.Tracker.Issues.Contract.Connections,
+  Atlas.IDE.Tracker.Issues.Contract.ValueSet;
 
 type
 
@@ -51,24 +52,6 @@ type
     class function Create(const AKey, ABranch: string): TAtlasTrackerPlaceholders; static;
   end;
 
-  /// <summary>Werte vom Tracker für die Klapplisten der Seite Issue-Tracker.</summary>
-  TAtlasTrackerValueSet = record
-    /// <summary>Felder für den Zustand (YouTrack: Typ state); GitHub leer.</summary>
-    StateFields: TArray<string>;
-    /// <summary>Felder für die Zuständigkeit (YouTrack: Typ user); GitHub leer.</summary>
-    UserFields: TArray<string>;
-    /// <summary>Werte des Zustandsfeldes (GitHub: Labels).</summary>
-    States: TArray<string>;
-    /// <summary>GitHub (#2134): Projekte des Repositorys („owner/nummer“) und Optionen des Statusfeldes.
-    /// </summary>
-    Projects: TArray<string>;
-    ProjectStates: TArray<string>;
-    /// <summary>Felder für die Version (YouTrack: Typ version); GitHub leer.</summary>
-    VersionFields: TArray<string>;
-    /// <summary>Ergebnis der ersten fehlgeschlagenen Abfrage, sonst Ok.</summary>
-    Outcome: TAtlasTrackerWriteResult;
-  end;
-
   TAtlasTrackerWorkflow = class
   public const
     /// <summary>Vorgabe von issues.endComment (wie im Schema) und ihre englische Fassung (#1458).</summary>
@@ -84,11 +67,6 @@ type
     /// <summary>Höchstens so viele Commits werden je Branch gelesen.</summary>
     cMaxLog = 200;
   public
-    /// <summary>Umkehrung von ParseList mit ", ".</summary>
-    class function ListText(const AItems: TArray<string>): string; static;
-    /// <summary>Der Anbieter führt Zustand und Zuständigkeit in benannten Feldern (YouTrack), so dass Zustandsfeld
-    /// und Benutzerfeld etwas bedeuten. GitHub hat keine: Zustände sind Labels, zuständig sind Benutzer.</summary>
-    class function UsesFields(const AProvider: string): Boolean; static;
     /// <summary>issues.endComment für die Oberfläche in AEnglish: Die unveränderte Vorgabe einer Sprache folgt der
     /// Sprache der IDE, jeder andere Text bleibt, wie er ist.</summary>
     class function EndCommentFor(const AStored: string; AEnglish: Boolean): string; static;
@@ -174,16 +152,6 @@ begin
 end;
 
 { TAtlasTrackerWorkflow }
-
-class function TAtlasTrackerWorkflow.ListText(const AItems: TArray<string>): string;
-begin
-  Result := string.Join(', ', AItems);
-end;
-
-class function TAtlasTrackerWorkflow.UsesFields(const AProvider: string): Boolean;
-begin
-  Result := not SameText(Trim(AProvider), TAtlasTrackerTarget.cGitHub);
-end;
 
 class function TAtlasTrackerWorkflow.EndCommentFor(const AStored: string; AEnglish: Boolean): string;
 begin

@@ -2,7 +2,7 @@
 /// Compile-Ereignissen zusammen.</summary>
 /// <remarks>
 /// Include-Datei mit dem Quelltextstand (#2628, #532) des Moduls Build-Pipeline: setzt den Teilnehmer an den
-/// Compile-Ereignissen aus der Root (Atlas.IDE.BuildPipeline.Pipeline.SourceInfo) und dem Hosting
+/// Compile-Ereignissen aus den Adaptern (Atlas.IDE.BuildPipeline.Pipeline.Adapters.SourceInfo) und dem Hosting
 /// (….Pipeline.Hosting.SourceInfo) zusammen und reicht hinein, was nur Base kennt: Einstellungen und die
 /// zwischengespeicherte Projekt-Zusammenfassung mit Branch, Commit bzw. Revision und Änderungsstand (nie eine Abfrage
 /// der Versionsverwaltung im Hauptthread). Dazu der Befehl „BuildInfo.inc anlegen“. Nur im Hauptthread.</remarks>
@@ -43,7 +43,9 @@ uses
   Atlas.ToolsApi.Windows.Messages,
   Atlas.ToolsApi.Projects.StartOptions,
   Atlas.ToolsApi.Projects.Context,
-  Atlas.IDE.BuildPipeline.Pipeline.SourceInfo,
+  Atlas.IDE.BuildPipeline.Pipeline.Contract.SourceInfo,
+  Atlas.IDE.BuildPipeline.Pipeline.Providers.SourceInfo,
+  Atlas.IDE.BuildPipeline.Pipeline.Adapters.SourceInfo,
   Atlas.IDE.BuildPipeline.Pipeline.Hosting.SourceInfo,
   Atlas.IDE.BuildPipeline.Shell.GateLevel,
   Atlas.IDE.BuildPipeline.Shell.Settings,
@@ -194,6 +196,7 @@ var
   mCompile: TAtlasCompileProject;
   mValues: TAtlasSourceInfoValues;
   mFileName: string;
+  mFile: IAtlasSourceInfoFile;
 begin
   mProject := GetActiveProject;
   if mProject = nil then
@@ -206,9 +209,10 @@ begin
   mCompile.Configuration := mProject.CurrentConfiguration;
   mCompile.Platform := mProject.CurrentPlatform;
   ValuesOf(mCompile, mValues);
-  mFileName := TAtlasSourceInfo.FileNameFor(mProject.FileName, Settings(mProject.FileName).FileName);
+  mFile := TAtlasSourceInfoFile.Create;
+  mFileName := mFile.FileNameFor(mProject.FileName, Settings(mProject.FileName).FileName);
   try
-    TAtlasIdeSourceInfo.WriteFile(mFileName, TAtlasSourceInfo.Text(mValues));
+    TAtlasIdeSourceInfo.WriteFile(mFileName, mFile.Text(mValues));
     TAtlasIdeMessages.Add(TAtlasBuildPipelineShellTexts.Fmt(TAtlasBuildPipelineShellTextId.SourceInfoCreated,
       [mFileName, ExtractFileName(mFileName)]));
   except

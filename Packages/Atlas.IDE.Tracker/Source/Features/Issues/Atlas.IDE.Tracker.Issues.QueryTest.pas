@@ -25,45 +25,10 @@ interface
 uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
-  Atlas.Plugin.CiBuild.Contract,
-  Atlas.IDE.Tracker.Issues.Contract;
+  Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.QueryTest;
 
 type
-{$SCOPEDENUMS ON}
-  TAtlasTrackerQueryOutcome = (Found, Empty, NoToken, NotConfigured, Rejected, ProjectUnknown, QueryRejected,
-    Unreadable, ServerError, Unreachable);
-{$SCOPEDENUMS OFF}
-
-  TAtlasTrackerQueryTestResult = record
-    Outcome: TAtlasTrackerQueryOutcome;
-    /// <summary>Gelesene Issues (höchstens TAtlasTrackerQueryTest.cMaxIssues).</summary>
-    Count: Integer;
-    /// <summary>Es gibt mehr als Count.</summary>
-    More: Boolean;
-    /// <summary>Die ersten Kennungen ("ATL-12", "#753").</summary>
-    Keys: TArray<string>;
-    /// <summary>Die gelesenen Issues selbst, Count Stück (#3807: Treffer einer eigenen Kachel).</summary>
-    Issues: TArray<TAtlasTrackerIssue>;
-    /// <summary>Meldung des Trackers bei 400/422 (einzeilig, gekürzt); '' ohne.</summary>
-    TrackerMessage: string;
-    /// <summary>HTTP-Status; 0 ohne Antwort.</summary>
-    HttpStatus: Integer;
-    ElapsedMs: Int64;
-    /// <summary>Abfrage, wie sie an den Tracker ging (ohne Token).</summary>
-    SentQuery: string;
-    /// <summary>Erkannte Sprache der Oberfläche ("de", "en"); '' unbekannt oder nicht gefragt.</summary>
-    Language: string;
-    /// <summary>Vorschlag bei leerer Liste: die Vorlage „Mir zugewiesen“ in der Sprache der Oberfläche; '' ohne.
-    /// </summary>
-    SuggestedQuery: string;
-    /// <summary>Ergebnis AOutcome mit der gesendeten Abfrage ASentQuery.</summary>
-    class function Create(AOutcome: TAtlasTrackerQueryOutcome; const ASentQuery: string): TAtlasTrackerQueryTestResult;
-      static;
-  end;
-
-  /// <summary>Ergebnis von „Testen“ (#1263), im Hauptthread.</summary>
-  TAtlasQueryTestDone = reference to procedure(const AResult: TAtlasTrackerQueryTestResult);
-
   TAtlasTrackerQueryTest = class
   public const
     cTimeoutMs = 5000;
@@ -90,25 +55,15 @@ type
 implementation
 
 uses
+  Atlas.Plugin.CiBuild.Contract,
   System.Generics.Collections,
   System.JSON,
   System.Math,
   System.Diagnostics,
   Atlas.IDE.Tracker.Issues.Templates,
   Atlas.Text.Json,
-  Atlas.Plugin.Diagnostics.Deadline;
-
-{ TAtlasTrackerQueryTestResult }
-
-class function TAtlasTrackerQueryTestResult.Create(AOutcome: TAtlasTrackerQueryOutcome;
-  const ASentQuery: string): TAtlasTrackerQueryTestResult;
-begin
-  Result := Default(TAtlasTrackerQueryTestResult);
-  Result.Keys := nil;
-  Result.Issues := nil;
-  Result.Outcome := AOutcome;
-  Result.SentQuery := ASentQuery;
-end;
+  Atlas.Plugin.Diagnostics.Deadline,
+  Atlas.IDE.Tracker.Issues.Contract.Templates;
 
 { TAtlasTrackerQueryTest }
 
@@ -332,25 +287,25 @@ begin
   end;
   // Ohne Recht auf die globalen Einstellungen: Die Vorlage in der Sprache der Oberfläche findet etwas, die andere
   // nichts (bzw. wird abgelehnt).
-  mGerman := Probe(AProvider, ATarget, ATransport, TAtlasTrackerTemplates.cGerman,
+  mGerman := Probe(AProvider, ATarget, ATransport, TAtlasTrackerTemplate.cGerman,
     TAtlasTicks.LeftOf(mWatch, ATimeoutMs));
-  mEnglish := Probe(AProvider, ATarget, ATransport, TAtlasTrackerTemplates.cEnglish,
+  mEnglish := Probe(AProvider, ATarget, ATransport, TAtlasTrackerTemplate.cEnglish,
     TAtlasTicks.LeftOf(mWatch, ATimeoutMs));
   if (mGerman > 0) and (mEnglish <= 0) then
   begin
-    Result := TAtlasTrackerTemplates.cGerman;
+    Result := TAtlasTrackerTemplate.cGerman;
   end
   else if (mEnglish > 0) and (mGerman <= 0) then
   begin
-    Result := TAtlasTrackerTemplates.cEnglish;
+    Result := TAtlasTrackerTemplate.cEnglish;
   end
   else if (mGerman = 0) and (mEnglish < 0) then
   begin
-    Result := TAtlasTrackerTemplates.cGerman;
+    Result := TAtlasTrackerTemplate.cGerman;
   end
   else if (mEnglish = 0) and (mGerman < 0) then
   begin
-    Result := TAtlasTrackerTemplates.cEnglish;
+    Result := TAtlasTrackerTemplate.cEnglish;
   end;
 end;
 
@@ -403,7 +358,7 @@ begin
     mSent := TAtlasTrackerTemplates.DefaultQuery(AProvider.Name, ATarget.Language);
   end;
   mSuggested := TAtlasTrackerTemplates.DefaultQuery(AProvider.Name, Result.Language);
-  if (Result.Language = TAtlasTrackerTemplates.cGerman) and not SameText(mSuggested, mSent) then
+  if (Result.Language = TAtlasTrackerTemplate.cGerman) and not SameText(mSuggested, mSent) then
   begin
     Result.SuggestedQuery := mSuggested;
   end;

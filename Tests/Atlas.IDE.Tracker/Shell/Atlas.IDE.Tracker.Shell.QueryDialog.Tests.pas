@@ -46,16 +46,16 @@ uses
   System.SysUtils,
   Vcl.StdCtrls,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Connections,
   Atlas.IDE.Tracker.Issues.Contract.QueryAssist,
   Atlas.IDE.Tracker.Issues.Hosting.QueryEdit,
   Atlas.IDE.Tracker.Issues.Hosting.QueryEdit.TestSupport,
-  Atlas.IDE.Tracker.Issues.QueryTest,
-  Atlas.IDE.Tracker.Issues.Templates,
   Atlas.IDE.Tracker.Shell.Texts,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.IDE.Tracker.Shell.QueryDialog,
-  Atlas.IDE.Tracker.Issues.Contract.MyIssues;
+  Atlas.IDE.Tracker.Issues.Contract.MyIssues,
+  Atlas.IDE.Tracker.Issues.Contract.Connections,
+  Atlas.IDE.Tracker.Issues.Contract.Templates,
+  Atlas.IDE.Tracker.Issues.Contract.QueryTest;
 
 function Connections: TArray<TAtlasTrackerConnection>;
 var

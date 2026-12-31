@@ -115,8 +115,6 @@ type
   TAtlasCommentSnippets = class
   public const
     cMaxSnippets = 50;
-    cMaxName = 80;
-    cMaxText = 4000;
   public
     /// <summary>Vorgaben von issues.commentSnippets in der Sprache der Oberfläche: deutsch wie im Schema, mit
     /// AEnglish englisch (#1458).</summary>
@@ -523,8 +521,8 @@ begin
       mText := '';
       TJSONObject(mItem).TryGetValue<string>('name', mName);
       TJSONObject(mItem).TryGetValue<string>('text', mText);
-      mName := Copy(Trim(mName), 1, cMaxName);
-      mText := Copy(mText, 1, cMaxText);
+      mName := Copy(Trim(mName), 1, TAtlasCommentSnippet.cMaxName);
+      mText := Copy(mText, 1, TAtlasCommentSnippet.cMaxText);
       if (mName = '') or (Trim(mText) = '') then
       begin
         Continue;

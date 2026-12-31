@@ -167,7 +167,8 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.MentionNames,
   Atlas.IDE.Tracker.Issues.MentionStore,
   Atlas.IDE.Tracker.Issues.Internals.MentionBook,
-  Atlas.IDE.Tracker.Issues.MentionList;
+  Atlas.IDE.Tracker.Issues.MentionList,
+  Atlas.IDE.Tracker.Issues.Contract.Settings;
 
 const
   /// <summary>Antwort des Servers, wenn kein Issue einen Namen nennt.</summary>
@@ -177,11 +178,11 @@ const
 /// <summary>issues.mentions.minimumKind als Genauigkeit.</summary>
 function PrecisionOf(const AKind: string): TAtlasMentionPrecision;
 begin
-  if AKind = TAtlasTrackerIssuesSettings.cIssuesMentionUnit then
+  if AKind = TAtlasIssuesOptionNames.cIssuesMentionUnit then
   begin
     Result := TAtlasMentionPrecision.UnitName;
   end
-  else if AKind = TAtlasTrackerIssuesSettings.cIssuesMentionLine then
+  else if AKind = TAtlasIssuesOptionNames.cIssuesMentionLine then
   begin
     Result := TAtlasMentionPrecision.Line;
   end

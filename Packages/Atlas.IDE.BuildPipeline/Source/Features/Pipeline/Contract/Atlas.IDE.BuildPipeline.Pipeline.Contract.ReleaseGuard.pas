@@ -1,12 +1,19 @@
-﻿/// <summary>Daten des Release-Build-Wächters, die Root und Hosting teilen: Projektoptionen, Verstöße und
+﻿/// <summary>Daten des Release-Build-Wächters, die Logik und Hosting teilen: Projektoptionen, Verstöße und
 /// Ergebnis.</summary>
 /// <remarks>
-/// Daten des Release-Build-Wächters (#533), die Root (Atlas.IDE.BuildPipeline.Pipeline.ReleaseGuard) und Hosting
-/// (Atlas.IDE.BuildPipeline.Pipeline.Hosting.ReleaseGuard) teilen: Projektoptionen aus der IDE, Verstöße und Ergebnis
-/// einer Prüfung.</remarks>
+/// Daten des Release-Build-Wächters (#533), die Logik (Atlas.IDE.BuildPipeline.Pipeline.Internals.ReleaseGuard) und
+/// Hosting (Atlas.IDE.BuildPipeline.Pipeline.Hosting.ReleaseGuard) teilen: Projektoptionen aus der IDE, Verstöße und
+/// Ergebnis einer Prüfung.</remarks>
 unit Atlas.IDE.BuildPipeline.Pipeline.Contract.ReleaseGuard;
 
 interface
+
+uses
+  Atlas.Plugin.Build.Contract,
+  Atlas.Plugin.Build.Contract.Steps,
+  Atlas.Plugin.Build.Contract.Gate,
+  Atlas.Plugin.Projects.Contract.Summary;
+
 
 type
 {$SCOPEDENUMS ON}
@@ -197,6 +204,66 @@ type
     Name: string;
     /// <summary>ConstantFailed: Text des Servers; NoNumber: der Wert ohne Versionsnummer.</summary>
     Detail: string;
+  end;
+
+  /// <summary>Einstellungen des Release-Wächters, wie die Shell sie aus den Plugin-Einstellungen liest; die Listen
+  /// stehen in ihrer Textform.</summary>
+  TAtlasReleaseConfig = record
+    /// <summary>build.releaseGuard: aus = keine Prüfung, kein Befehl.</summary>
+    Enabled: Boolean;
+    /// <summary>Geltende Stufe und woher sie kommt: build.gate oder die Zuordnung nach Branch (#2634).</summary>
+    Level: TAtlasGateLevel;
+    /// <summary>build.releaseConfigs: Konfigurationen, die zusätzlich zu „Release“ als Release gelten.</summary>
+    Configurations: string;
+    /// <summary>build.releaseChecks.</summary>
+    Checks: string;
+    /// <summary>build.releaseDebugUnits (#2301).</summary>
+    DebugUnits: string;
+    /// <summary>build.gateOverride (#2639).</summary>
+    OverrideOffered: Boolean;
+  end;
+
+  /// <summary>Einstellungen für AProject: Die Stufe hängt vom Branch seiner Arbeitskopie ab (#2634).</summary>
+  TAtlasReleaseConfigFunc = reference to function(const AProject: TAtlasCompileProject): TAtlasReleaseConfig;
+  /// <summary>Schritt des Wächters für die Schrittübersicht (#2302); ARan = False: ein Teilnehmer davor hat
+  /// abgebrochen, der Wächter lief nicht.</summary>
+  TAtlasReleaseStepFunc = reference to function(const AInfo: TAtlasReleaseRunInfo; const ALevel: TAtlasGateLevel;
+    ARan: Boolean): TAtlasBuildStep;
+  /// <summary>Optionen des Projekts aus der IDE; False, wenn das Projekt nicht lesbar ist (dann keine Prüfung).
+  /// </summary>
+  TAtlasReleaseReadFunc = reference to function(const AProject: TAtlasCompileProject;
+    out AOptions: TAtlasReleaseOptions): Boolean;
+  /// <summary>Meldet das Ergebnis (Meldungsfenster, Projekt-Zusammenfassung); liefert bei Blocked den Grund für
+  /// den Abbruch. ALevel = geltende Stufe und ihre Herkunft (Branch), AAsking = Atlas fragt nach dem Abbruch (#2639),
+  /// die Meldung nennt dann nicht das Übergehen binnen 10 s.</summary>
+  TAtlasReleaseReportFunc = reference to function(const AOptions: TAtlasReleaseOptions;
+    const AFindings: TAtlasReleaseFindings; AOutcome: TAtlasReleaseOutcome; const ALevel: TAtlasGateLevel;
+    AAsking: Boolean): string;
+  /// <summary>Erfolgreicher Release-Build mit AVersion (Grundlage von „unveränderte Version“).</summary>
+  TAtlasReleaseRememberProc = reference to procedure(const AOptions: TAtlasReleaseOptions; const AVersion: string);
+
+  /// <summary>Entscheidungen des Release-Wächters ohne laufenden Build: für den Befehl „Release-Build prüfen“ und die
+  /// Seite „Auslieferung“.</summary>
+  IAtlasReleaseGuard = interface
+    ['{ED733CEE-9556-4BEA-839C-22319C5E361F}']
+    /// <summary>Gilt AConfiguration mit den Einstellungen AConfig als Release?</summary>
+    function IsRelease(const AConfig: TAtlasReleaseConfig; const AConfiguration: string): Boolean;
+    /// <summary>Alle Verstöße der in AConfig eingeschalteten Prüfungen.</summary>
+    function Evaluate(const AConfig: TAtlasReleaseConfig; const AOptions: TAtlasReleaseOptions):
+      TAtlasReleaseFindings;
+    /// <summary>Ausgabeordner mit eingesetztem $(Platform) und $(Config), ohne „.\“ vorn und „\“ hinten; "." für den
+    /// Projektordner.</summary>
+    function ResolveFolder(const AFolder, AConfiguration, APlatform: string): string;
+  end;
+
+  /// <summary>Bestimmt die Version, die das Programm laut build.releaseVersionSource führt (#2642).</summary>
+  IAtlasReleaseVersions = interface
+    ['{F16F783D-166C-4B59-A453-38D4C44C2689}']
+    /// <summary>Löst ASource (build.releaseVersionSource) mit ALookups auf; leer = NoSource.</summary>
+    function Resolve(const ASource: string; const ALookups: TAtlasVersionLookups): TAtlasResolvedVersion;
+    /// <summary>Tag am Stand AVcs der Versionsverwaltung: bei Git der beste der Tags am HEAD (PickTag), bei SVN der Tag
+    /// im Pfad der Arbeitskopie (SvnTag); '' ohne Arbeitskopie oder Tag.</summary>
+    function TagOf(const AVcs: TAtlasProjectVcs): string;
   end;
 
 implementation

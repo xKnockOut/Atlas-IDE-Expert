@@ -21,7 +21,8 @@ unit Atlas.Plugin.Build.PipelineSettings;
 interface
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.Plugin.Build.Contract.Gate;
 
 type
 {$SCOPEDENUMS ON}
@@ -29,9 +30,10 @@ type
   TAtlasReleaseCheck = (DebugDefine, DebugInfo, StackFrames, Assertions, RangeChecks, OverflowChecks, Optimization,
     DebugDcus, RuntimePackages, MemoryLeaks, DebugUnits, VersionInfo, VersionMatches, OutputFolder, DpiAware, MapFile,
     Sbom, BuildEvents);
-  /// <summary>build.gate (#529): off und warn melden nur, block bricht den Build ab.</summary>
-  TAtlasBuildGate = (Off, Warn, Block);
 {$SCOPEDENUMS OFF}
+
+  /// <summary>build.gate (#529), aus dem Vertrag.</summary>
+  TAtlasBuildGate = Atlas.Plugin.Build.Contract.Gate.TAtlasBuildGate;
 
   TAtlasReleaseCheckSetting = record
     Enabled: Boolean;

@@ -62,11 +62,6 @@ uses
   Atlas.Plugin.Settings.TeamFile,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.QueryAssist,
-  Atlas.IDE.Tracker.Issues.Connections,
-  Atlas.IDE.Tracker.Issues.Projects,
-  Atlas.IDE.Tracker.Issues.QueryTest,
-  Atlas.IDE.Tracker.Issues.SettingsPlan,
-  Atlas.IDE.Tracker.Issues.Workflow,
   Atlas.ToolsApi.Files.Service,
   Atlas.ToolsApi.Projects.TeamFile,
   Atlas.IDE.Tracker.Shell.MyIssues,
@@ -76,7 +71,12 @@ uses
   Atlas.IDE.Tracker.Shell.SettingsBranches,
   Atlas.IDE.Tracker.Shell.SettingsSection,
   Atlas.IDE.Tracker.Shell.Texts,
-  Atlas.IDE.Tracker.Issues.Texts;
+  Atlas.IDE.Tracker.Issues.Contract.Connections,
+  Atlas.IDE.Tracker.Issues.Contract.QueryTest,
+  Atlas.IDE.Tracker.Issues.Contract.Projects,
+  Atlas.IDE.Tracker.Issues.Contract.ValueSet,
+  Atlas.IDE.Tracker.Issues.Contract.SettingsPlan,
+  Atlas.IDE.Tracker.Issues.Providers.SettingsPlan;
 
 const
   // Protokoll: anonym, nur Anbieter, Zustand und Anzahl.
@@ -148,6 +148,12 @@ type
     class procedure WireChecks(ASection: TAtlasTrackerSettingsSection; const AAccess: IAtlasTrackerAccess); static;
   end;
 
+/// <summary>Regeln der Prüfungen; ohne eigenen Zustand, daher auch im Hintergrund.</summary>
+function Plan: IAtlasTrackerSettingsPlan;
+begin
+  Result := TAtlasTrackerSettingsPlan.Create;
+end;
+
 { TAtlasTrackerChecks }
 
 class procedure TAtlasTrackerChecks.Launch(const AWork: TAtlasTrackerWork);
@@ -199,7 +205,7 @@ class function TAtlasTrackerChecks.CheckStatus(const AAccess: IAtlasTrackerAcces
 begin
   try
     // Token aus dem Anmeldespeicher ohne Dialog; ohne Token kein Netz („fehlt“).
-    Result := TAtlasTrackerConnections.Check(AProvider, ATarget, AAccess.Transport(AProvider, ATarget), Now);
+    Result := Plan.CheckConnection(AProvider, ATarget, AAccess.Transport(AProvider, ATarget), Now);
   except
     on E: Exception do
     begin
@@ -230,7 +236,7 @@ begin
     Exit;
   end;
   try
-    Result := TAtlasTrackerWorkflow.LoadValues(mWriter, ATarget, mTransport, AStateField, AProject);
+    Result := Plan.LoadValues(mWriter, ATarget, mTransport, AStateField, AProject);
   except
     on E: Exception do
     begin
@@ -246,7 +252,7 @@ class function TAtlasTrackerChecks.QueryResult(const AAccess: IAtlasTrackerAcces
 begin
   try
     // Token aus dem Anmeldespeicher ohne Dialog; ohne Token „kein Token“ und kein Netz.
-    Result := TAtlasTrackerQueryTest.Run(AProvider, ATarget, AAccess.Transport(AProvider, ATarget));
+    Result := Plan.TestQuery(AProvider, ATarget, AAccess.Transport(AProvider, ATarget));
   except
     on E: Exception do
     begin
@@ -263,7 +269,7 @@ begin
     FStates := TDictionary<string, TAtlasTrackerTokenStatus>.Create;
   end;
   FStates.AddOrSetValue(AKey, AStatus);
-  TAtlasGuard.Log(TAtlasTrackerSettingsPlan.CheckedLog(AStatus.State));
+  TAtlasGuard.Log(Plan.CheckedLog(AStatus.State));
 end;
 
 class function TAtlasTrackerChecks.CheckedDone(const AKey: string; const AStatus: TAtlasTrackerTokenStatus;
@@ -295,8 +301,8 @@ begin
   Result :=
     procedure
     begin
-      TAtlasGuard.Log(TAtlasTrackerSettingsPlan.ValuesLog(mValues.Outcome.Error, Length(mValues.States)));
-      mDone(mValues, TAtlasWorkflowMessages.WriteError('', mValues.Outcome));
+      TAtlasGuard.Log(Plan.ValuesLog(mValues.Outcome.Error, Length(mValues.States)));
+      mDone(mValues, Plan.ErrorText(mValues.Outcome));
     end;
 end;
 
@@ -313,7 +319,7 @@ begin
   Result :=
     procedure
     begin
-      TAtlasGuard.Log(TAtlasTrackerSettingsPlan.QueryLog(mProviderName, mResult.Outcome));
+      TAtlasGuard.Log(Plan.QueryLog(mProviderName, mResult.Outcome));
       mDone(mResult);
     end;
 end;
@@ -328,16 +334,16 @@ begin
   mTarget := AConnection.Target;
   mHasToken := (AAccess <> nil) and AAccess.HasToken(mTarget);
   mKnownStatus := Default(TAtlasTrackerTokenStatus);
-  mKnown := mHasToken and (FStates <> nil) and FStates.TryGetValue(TAtlasTrackerSettingsPlan.StateKey(mTarget),
+  mKnown := mHasToken and (FStates <> nil) and FStates.TryGetValue(Plan.StateKey(mTarget),
     mKnownStatus);
-  Result := TAtlasTrackerSettingsPlan.StateOf(mHasToken, mKnown, mKnownStatus);
+  Result := Plan.StateOf(mHasToken, mKnown, mKnownStatus);
 end;
 
 class procedure TAtlasTrackerChecks.Forget(const AConnection: TAtlasTrackerConnection);
 begin
   if FStates <> nil then
   begin
-    FStates.Remove(TAtlasTrackerSettingsPlan.StateKey(AConnection.Target));
+    FStates.Remove(Plan.StateKey(AConnection.Target));
   end;
 end;
 
@@ -353,7 +359,7 @@ begin
   mAccess := AAccess;
   mTarget := AConnection.Target;
   mProvider := AAccess.Provider(AConnection.Provider);
-  mKey := TAtlasTrackerSettingsPlan.StateKey(mTarget);
+  mKey := Plan.StateKey(mTarget);
   mDone := ADone;
   Launch(
     procedure(AThread: TThread)
@@ -446,7 +452,7 @@ var
   mConfigured: Boolean;
 begin
   mConfigured := TeamTracker(mProject, mTeamTarget);
-  Result := TAtlasTrackerSettingsPlan.ValuesTarget(AConnection.Target, mConfigured, mTeamTarget);
+  Result := Plan.ValuesTarget(AConnection.Target, mConfigured, mTeamTarget);
 end;
 
 /// <summary>Verbindung aus dem Abschnitt tracker der .atlas des aktiven Projekts (#486); leer ohne.</summary>
@@ -459,7 +465,7 @@ begin
   if TeamTracker(mProject, mTarget) then
   begin
     Result := TArray<TAtlasTrackerConnection>.Create(
-      TAtlasTrackerConnection.FromTeamFile(TAtlasTrackerSettingsPlan.TeamName(mProject), mTarget));
+      TAtlasTrackerConnection.FromTeamFile(Plan.TeamName(mProject), mTarget));
   end;
 end;
 

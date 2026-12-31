@@ -16,9 +16,9 @@ uses
   System.Classes,
   Vcl.Controls,
   Vcl.StdCtrls,
-  Atlas.IDE.Tracker.Issues.Projects,
   Atlas.IDE.Tracker.Shell.SettingsRows,
-  Atlas.IDE.Tracker.Issues.Hosting.SuggestDialog;
+  Atlas.IDE.Tracker.Issues.Hosting.SuggestDialog,
+  Atlas.IDE.Tracker.Issues.Contract.Projects;
 
 type
   /// <summary>Ordner aus „Hinzufügen …“ wählen; False bei Abbruch.</summary>
@@ -79,7 +79,9 @@ type
 implementation
 
 uses
-  Atlas.IDE.Tracker.Shell.Texts;
+  Atlas.IDE.Tracker.Shell.Texts,
+  Atlas.IDE.Tracker.Issues.Contract.SettingsTexts,
+  Atlas.IDE.Tracker.Issues.Providers.SettingsTexts;
 
 const
   cLineBreak = #13#10;
@@ -255,7 +257,7 @@ end;
 
 class function TAtlasTrackerPathsPart.PathsOf(const AText: string): TArray<string>;
 begin
-  Result := TAtlasTrackerProjects.SplitPaths(AText);
+  Result := (TAtlasTrackerSettingsTexts.Create as IAtlasTrackerSettingsTexts).SplitPaths(AText);
 end;
 
 end.
