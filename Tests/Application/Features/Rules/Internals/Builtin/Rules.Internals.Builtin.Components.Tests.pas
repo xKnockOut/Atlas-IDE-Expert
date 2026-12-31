@@ -162,6 +162,10 @@ type
     procedure AncestorsAndSilentCases;
     [Test]
     procedure FixNeedsEqualsBodyWithFields;
+    /// <summary>Vergleicht Equals den Inhalt eines Objekts, passt ein Hashwert seiner Adresse nicht (#4587).
+    /// </summary>
+    [Test]
+    procedure NoFixForFieldsComparedByContent;
     [Test]
     procedure RecordKeys;
     [Test]
@@ -1301,6 +1305,29 @@ begin
     'Obj = Self', []));
   Assert.AreEqual(1, Integer(Length(mFindings)));
   Assert.AreEqual(0, Integer(Length(mFindings[0].Fixes)));
+end;
+
+procedure TEqualsWithoutGetHashCodeTests.NoFixForFieldsComparedByContent;
+
+  /// <summary>Zahl der Korrekturen, wenn FNummer den Typ AType hat und Equals ihn mit ACompare vergleicht.</summary>
+  function FixCount(const AType, ACompare: string): Integer;
+  var
+    mFindings: TArray<TRuleFinding>;
+  begin
+    mFindings := HashFindings(KundenNr('', '', '').Replace('FNummer: Integer', 'FNummer: ' + AType)
+      .Replace('(TKundenNr(Obj).FNummer = FNummer)', ACompare));
+    Assert.AreEqual(1, Integer(Length(mFindings)), ACompare);
+    Result := Length(mFindings[0].Fixes);
+  end;
+
+begin
+  Assert.AreEqual(0, FixCount('TKunde', 'FNummer.Equals(TKundenNr(Obj).FNummer)'));
+  Assert.AreEqual(0, FixCount('TKunde', '(FNummer <> nil) and FNummer.Equals(TKundenNr(Obj).FNummer)'));
+  Assert.AreEqual(0, FixCount('TBytes', 'SameBytes(FNummer, TKundenNr(Obj).FNummer)'));
+  Assert.AreEqual(0, FixCount('Variant', '(TKundenNr(Obj).FNummer = FNummer)'));
+  // Dieselbe Referenz bzw. derselbe Wert: Die Bytes des Felds entscheiden wie in Equals.
+  Assert.AreEqual(1, FixCount('TKunde', '(TKundenNr(Obj).FNummer = FNummer)'));
+  Assert.AreEqual(1, FixCount('Integer', 'SameNumber(FNummer, TKundenNr(Obj).FNummer)'));
 end;
 
 /// <summary>Record TSchluessel mit AFields und class operator Equal (AOperator = False: ohne), Schlüssel in

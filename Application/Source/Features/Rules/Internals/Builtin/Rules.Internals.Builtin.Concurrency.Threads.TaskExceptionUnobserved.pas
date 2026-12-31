@@ -202,7 +202,7 @@ var
   mEdits: TArray<TTextEdit>;
   mIndent, mStep, mDialogs, mText: string;
   mLine: Integer;
-  mUsed: TArray<string>;
+  mUsed, mMissing: TArray<string>;
   mUsesEdit: TTextEdit;
   mUsedUnit: string;
 begin
@@ -240,13 +240,17 @@ begin
       mDialogs := 'FMX.Dialogs';
     end;
   end;
-  if not TPascalUses.IsUsed(mUsed, mDialogs, FContext.Namespaces) and
-    TPascalUsesEdits.AddUnit(FContext.Tree.Tokens, ABody.StartOffset, mDialogs, FLineBreak, mUsesEdit) then
+  // Beide in einem Edit: Fehlt die uses-Klausel, legt jedes Edit eine eigene an.
+  mMissing := nil;
+  for mUsedUnit in TArray<string>.Create('System.SysUtils', mDialogs) do
   begin
-    mEdits := [mUsesEdit] + mEdits;
+    if not TPascalUses.IsUsed(mUsed, mUsedUnit, FContext.Namespaces) then
+    begin
+      mMissing := mMissing + [mUsedUnit];
+    end;
   end;
-  if not TPascalUses.IsUsed(mUsed, 'System.SysUtils', FContext.Namespaces) and
-    TPascalUsesEdits.AddUnit(FContext.Tree.Tokens, ABody.StartOffset, 'System.SysUtils', FLineBreak, mUsesEdit) then
+  if (mMissing <> nil) and TPascalUsesEdits.AddUnit(FContext.Tree.Tokens, ABody.StartOffset,
+    string.Join(', ', mMissing), FLineBreak, mUsesEdit) then
   begin
     mEdits := [mUsesEdit] + mEdits;
   end;
