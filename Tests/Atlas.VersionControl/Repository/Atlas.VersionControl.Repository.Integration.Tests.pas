@@ -54,8 +54,7 @@ uses
   Atlas.IDE.Welcome.Page.Internals.Unsaved,
   Atlas.IDE.Welcome.Page.Internals.Continue,
   Atlas.IDE.Welcome.Page.Contract,
-  Atlas.IDE.Welcome.Page.Contract.Unsaved,
-  Atlas.IDE.Welcome.Page.Contract.Views;
+  Atlas.IDE.Welcome.Page.Contract.Unsaved;
 
 /// <summary>Führt ein Programm für den Aufbau der Fixture aus; Ausgabe als Text, Ausnahme bei Fehler.</summary>
 function Exec(const ARunner: IAtlasVcsRunner; const AExecutable: string; const AArguments: TArray<string>;
