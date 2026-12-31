@@ -1140,6 +1140,11 @@ procedure TAtlasEvalList.SetResult(const ANode: IAtlasEvalNode; AOk: Boolean; co
 var
   mPrevious: string;
 begin
+  if ANode.FromParts and (not AOk or (ANode.Value <> AText)) then
+  begin
+    // Vor dem Wert aufgeklappt (LLDB): Die Teile gehören zum alten Wert (#4573).
+    ANode.ClearChildren;
+  end;
   ANode.Value := AText;
   if AOk then
   begin
