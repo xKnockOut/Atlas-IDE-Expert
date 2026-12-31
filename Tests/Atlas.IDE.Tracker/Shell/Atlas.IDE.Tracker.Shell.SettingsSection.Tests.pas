@@ -973,25 +973,27 @@ begin
 end;
 
 
-/// <summary>Schalter der Abfragen (#2438, #2439, #2440), der Tags (#3803) und des Sammelbefehls (#3804) auf AValue
-/// stellen.</summary>
+/// <summary>Schalter der Abfragen (#2438, #2439, #2440), der Vorschläge für Arbeitskopien (#1929), der Tags (#3803) und
+/// des Sammelbefehls (#3804) auf AValue stellen.</summary>
 procedure CheckQueryOptions(ASection: TAtlasTrackerSettingsSection; AValue: Boolean);
 begin
   ASection.Queries.View.SavedQueries.Checked := AValue;
   ASection.Queries.View.CountsQueries.Checked := AValue;
   ASection.Queries.View.QueryAssist.Checked := AValue;
+  ASection.Queries.View.SuggestPaths.Checked := AValue;
   ASection.General.View.CountsEditor.Checked := AValue;
   ASection.General.View.Tags.Checked := AValue;
   ASection.General.View.BulkCommands.Checked := AValue;
 end;
 
-/// <summary>Schalter der Abfragen (#2438, #2439, #2440), der Tags (#3803) und des Sammelbefehls (#3804) stehen auf
-/// AExpected.</summary>
+/// <summary>Schalter der Abfragen (#2438, #2439, #2440), der Vorschläge für Arbeitskopien (#1929), der Tags (#3803) und
+/// des Sammelbefehls (#3804) stehen auf AExpected.</summary>
 procedure AssertQueryOptions(ASection: TAtlasTrackerSettingsSection; AExpected: Boolean);
 begin
   Assert.AreEqual(AExpected, ASection.Queries.View.SavedQueries.Checked, 'issues.savedQueries');
   Assert.AreEqual(AExpected, ASection.Queries.View.CountsQueries.Checked, 'issues.counts.queries');
   Assert.AreEqual(AExpected, ASection.Queries.View.QueryAssist.Checked, 'issues.queryAssist');
+  Assert.AreEqual(AExpected, ASection.Queries.View.SuggestPaths.Checked, 'issues.suggestPaths');
   Assert.AreEqual(AExpected, ASection.General.View.CountsEditor.Checked, 'issues.counts.editor');
   Assert.AreEqual(AExpected, ASection.General.View.Tags.Checked, 'issues.tags');
   Assert.AreEqual(AExpected, ASection.General.View.BulkCommands.Checked, 'issues.bulkCommands');
