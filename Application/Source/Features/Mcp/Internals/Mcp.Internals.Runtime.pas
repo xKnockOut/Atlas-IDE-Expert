@@ -55,7 +55,9 @@ type
     function NewContext(AUsesGraph: TUsesGraphService): TMcpToolContext;
     /// <summary>Hinweis an den Client, Statistik, Rückrufe und eingeschränkter Modus.</summary>
     procedure PrepareServer;
+    /// <summary>Meldet die Werkzeuge am Server an.</summary>
     procedure RegisterTools;
+    /// <summary>Meldet die Prompts am Server an.</summary>
     procedure RegisterPrompts;
   public
     /// <summary>Server über AHost; AUsesGraph (gehört dem Aufrufer) ist der Uses-Graph der Projekte, AImpactOptions die
@@ -82,7 +84,6 @@ uses
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
   System.JSON,
   Atlas.Common.Architecture.Contract,
-  Atlas.Common.Architecture.UsesGraph,
   Atlas.Common.Index.Contract,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.JsonRpc.Contract,
