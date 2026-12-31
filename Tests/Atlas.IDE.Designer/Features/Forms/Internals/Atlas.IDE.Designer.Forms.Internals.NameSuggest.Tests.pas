@@ -39,6 +39,10 @@ type
     procedure PlacesSkipStringsAndComments;
     [Test]
     procedure SuggestsForHosting;
+    [Test]
+    procedure UmlautsFromSetting;
+    [Test]
+    procedure RenamePairs;
   end;
 
 implementation
@@ -228,6 +232,33 @@ begin
   Assert.AreEqual(2, Integer(Length(mPlaces)));
   Assert.AreEqual(1, mPlaces[1].Line);
   Assert.AreEqual(2, mPlaces[1].Character);
+end;
+
+procedure TAtlasNameSuggestTests.UmlautsFromSetting;
+begin
+  Assert.AreEqual(Ord(TAtlasUmlautRule.Remove), Ord(NameSuggestLogic.ParseUmlauts('Remove')));
+  Assert.AreEqual(Ord(TAtlasUmlautRule.Replace), Ord(NameSuggestLogic.ParseUmlauts('replace')));
+  Assert.AreEqual(Ord(TAtlasUmlautRule.Replace), Ord(NameSuggestLogic.ParseUmlauts('')), 'Vorgabe');
+end;
+
+procedure TAtlasNameSuggestTests.RenamePairs;
+var
+  mPairs: TArray<TAtlasNamePair>;
+begin
+  Assert.IsTrue(NameSuggestLogic.CanRename('Button1', 'btnOk'));
+  Assert.IsFalse(NameSuggestLogic.CanRename('Button1', 'BUTTON1'), 'derselbe Name');
+  Assert.IsFalse(NameSuggestLogic.CanRename('Button1', '1btn'), 'kein Bezeichner');
+  Assert.IsFalse(NameSuggestLogic.CanRename('Button1', ''), 'leer');
+  SetLength(mPairs, 2);
+  mPairs[0].OldName := 'Button1';
+  mPairs[0].NewName := 'btnOk';
+  mPairs[1].OldName := 'Edit1';
+  mPairs[1].NewName := 'edtName';
+  mPairs := NameSuggestLogic.Reversed(mPairs);
+  Assert.AreEqual(2, Integer(Length(mPairs)));
+  Assert.AreEqual('btnOk', mPairs[0].OldName);
+  Assert.AreEqual('Button1', mPairs[0].NewName);
+  Assert.AreEqual('edtName', mPairs[1].OldName);
 end;
 
 initialization

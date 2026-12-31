@@ -1,10 +1,7 @@
 ﻿/// <summary>Vertrag zu Atlas.IDE.Designer.Forms.Internals.Layout: Datentypen und die Schnittstelle der Logik, über die
-/// das Hosting rechnet.</summary>
-/// <remarks>
-/// Vertrag zu Atlas.IDE.Designer.Forms.Internals.Layout (#3093): Datentypen und die Schnittstelle der Logik, über die
-/// das Hosting des Features rechnet. Die Logik selbst steht in Internals; die Shell reicht sie über die Zugänge
-/// TAtlasLayoutLogic, TAtlasToolLogic, TAtlasModelLogic und TAtlasStateLogic (Atlas.IDE.Designer.Forms.Hosting.*Logic)
-/// an das Hosting.</remarks>
+/// das Hosting rechnet (#3093).</summary>
+/// <remarks>Die Shell reicht die Logik über TAtlasLayoutLogic (Atlas.IDE.Designer.Forms.Hosting.LayoutLogic) an das
+/// Hosting.</remarks>
 unit Atlas.IDE.Designer.Forms.Contract.Layout;
 
 interface
@@ -64,9 +61,9 @@ type
 
   /// <summary>Logik von TAtlasFormLayout für das Hosting.</summary>
   IAtlasFormLayout = interface
+    ['{4B4328DC-DFC7-43F5-A650-EF01EB87F311}']
     /// <summary>Neue Lagen aller Knoten, wenn der Client des Formulars von AOldClient auf ANewClient
     /// wechselt.</summary>
-    ['{4B4328DC-DFC7-43F5-A650-EF01EB87F311}']
     function Arrange(const ANodes: TArray<TAtlasLayoutNode>; const AOldClient, ANewClient: TSize): TArray<TRect>;
     /// <summary>Befunde in den neuen Lagen ANew (aus Arrange); Bezug für Überlappung sind die Lagen der
     /// Knoten.</summary>
@@ -83,11 +80,6 @@ type
   end;
 
 implementation
-
-uses
-  System.SysUtils,
-  System.Math;
-
 
 { TAtlasLayoutNode }
 

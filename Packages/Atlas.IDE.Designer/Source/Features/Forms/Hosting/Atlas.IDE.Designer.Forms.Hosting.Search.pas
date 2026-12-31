@@ -235,8 +235,7 @@ type
     destructor Destroy; override;
     /// <summary>Zeigen: gemerkte Lage oder über AArea (Arbeitsfläche des Monitors).</summary>
     procedure ShowOver(const AArea: TRect);
-    /// <summary>Suchwort setzen wie getippt (Tests).</summary>
-    [TestSeam]
+    /// <summary>Suchwort setzen wie getippt (auch für Tests).</summary>
     procedure SetPattern(const APattern: string);
     /// <summary>Setzt die Art AKind und sucht neu.</summary>
     procedure SetKind(AKind: TAtlasDesignerKind);

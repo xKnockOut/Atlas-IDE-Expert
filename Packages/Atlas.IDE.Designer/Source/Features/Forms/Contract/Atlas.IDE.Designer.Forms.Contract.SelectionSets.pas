@@ -1,17 +1,13 @@
 ﻿/// <summary>Vertrag zu Atlas.IDE.Designer.Forms.Internals.SelectionSets: Datentypen und die Schnittstelle der Logik,
-/// über die das Hosting rechnet.</summary>
-/// <remarks>
-/// Vertrag zu Atlas.IDE.Designer.Forms.Internals.SelectionSets (#3093): Datentypen und die Schnittstelle der Logik,
-/// über die das Hosting des Features rechnet. Die Logik selbst steht in Internals; die Shell reicht sie über die
-/// Zugänge TAtlasLayoutLogic, TAtlasToolLogic, TAtlasModelLogic und TAtlasStateLogic
-/// (Atlas.IDE.Designer.Forms.Hosting.*Logic) an das Hosting.</remarks>
+/// über die das Hosting rechnet (#3093).</summary>
+/// <remarks>Die Shell reicht die Logik über TAtlasStateLogic (Atlas.IDE.Designer.Forms.Hosting.StateLogic) an das
+/// Hosting.</remarks>
 unit Atlas.IDE.Designer.Forms.Contract.SelectionSets;
 
 interface
 
 uses
-  System.Classes,
-  System.Generics.Collections;
+  System.Classes;
 
 type
 {$SCOPEDENUMS ON}
@@ -35,8 +31,8 @@ type
 
   /// <summary>Logik von TAtlasSetMenu für das Hosting.</summary>
   IAtlasSetMenu = interface
-    /// <summary>Tag eines Eintrags: Index · Zahl der Aktionen + Aktion.</summary>
     ['{4D2347B7-B96E-4556-9BA2-2152818F501E}']
+    /// <summary>Tag eines Eintrags: Index · Zahl der Aktionen + Aktion.</summary>
     function TagOf(AIndex: Integer; AAction: TAtlasSetAction): Integer;
     /// <summary>Satz und Aktion aus einem Tag; False für cSaveTag und Unbekanntes.</summary>
     function TryDecode(ATag: Integer; out AIndex: Integer; out AAction: TAtlasSetAction): Boolean;
@@ -56,8 +52,8 @@ type
 
   /// <summary>Auswahlsätze je Formular mit Speicherform als JSON.</summary>
   IAtlasSelectionSets = interface
-    /// <summary>Auswahlsätze des Formulars AForm.</summary>
     ['{213B56F5-300A-40B8-AB06-6EDFF7D205A6}']
+    /// <summary>Auswahlsätze des Formulars AForm.</summary>
     function SetsOf(const AForm: string): TArray<TAtlasSelectionSet>;
     /// <summary>Neuer Satz am Ende; gibt es den Namen schon, ersetzt er dessen Mitglieder. Ergebnis: Index.</summary>
     function Add(const AForm, AName: string; const AMembers: TArray<string>): Integer;
@@ -89,8 +85,8 @@ type
 
   /// <summary>Legt Speicher für Auswahlsätze an und rechnet ohne Zustand.</summary>
   IAtlasSelectionSetStores = interface
-    /// <summary>Neue, leere Ablage der Auswahlsätze.</summary>
     ['{719859E1-D76B-47FC-962B-B90D4897C70D}']
+    /// <summary>Neue, leere Ablage der Auswahlsätze.</summary>
     function New: IAtlasSelectionSets;
     /// <summary>Taste 1…9 des Satzes AIndex; 0 ohne.</summary>
     function ShortcutOf(AIndex: Integer): Integer;
@@ -106,12 +102,6 @@ type
   end;
 
 implementation
-
-uses
-  System.SysUtils,
-  System.IOUtils,
-  System.JSON;
-
 
 { TAtlasSelectionSet }
 

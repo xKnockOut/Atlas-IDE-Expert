@@ -1,16 +1,12 @@
 ﻿/// <summary>Vertrag zu Atlas.IDE.Designer.Forms.Internals.InlineCaption: Datentypen und die Schnittstelle der Logik,
-/// über die das Hosting rechnet.</summary>
-/// <remarks>
-/// Vertrag zu Atlas.IDE.Designer.Forms.Internals.InlineCaption (#3093): Datentypen und die Schnittstelle der Logik,
-/// über die das Hosting des Features rechnet. Die Logik selbst steht in Internals; die Shell reicht sie über die
-/// Zugänge TAtlasLayoutLogic, TAtlasToolLogic, TAtlasModelLogic und TAtlasStateLogic
-/// (Atlas.IDE.Designer.Forms.Hosting.*Logic) an das Hosting.</remarks>
+/// über die das Hosting rechnet (#3093).</summary>
+/// <remarks>Die Shell reicht die Logik über TAtlasToolLogic (Atlas.IDE.Designer.Forms.Hosting.ToolLogic) an das
+/// Hosting.</remarks>
 unit Atlas.IDE.Designer.Forms.Contract.InlineCaption;
 
 interface
 
 uses
-  System.SysUtils,
   System.Types;
 
 type
@@ -55,8 +51,8 @@ type
 
   /// <summary>Logik von TAtlasCaptionLayout für das Hosting.</summary>
   IAtlasCaptionLayout = interface
-    /// <summary>Bearbeitet APath einen Spaltentitel (Columns[…])?</summary>
     ['{D5A819FB-4019-486E-B040-26D9D73FC502}']
+    /// <summary>Bearbeitet APath einen Spaltentitel (Columns[…])?</summary>
     function IsColumn(const APath: string): Boolean;
     /// <summary>Linke Kante der Spalte AIndex; AStart: Breite des Indikators, ALine: Breite der Linien.</summary>
     function ColumnLeft(const AWidths: TArray<Integer>; AStart, ALine, AIndex: Integer): Integer;
@@ -71,12 +67,12 @@ type
 
   /// <summary>Logik von TAtlasInlineCaption für das Hosting.</summary>
   IAtlasInlineCaption = interface
+    ['{74DB5482-6474-4F6C-B23A-7561E03FC4FC}']
     /// <summary>Eigenschaft für eine Komponente mit der Klassenkette AClassChain (eigene Klasse zuerst); AHasCaption:
     /// sie hat eine veröffentlichte Caption. Leer: keine Bearbeitung.</summary>
-    ['{74DB5482-6474-4F6C-B23A-7561E03FC4FC}']
     function PropertyFor(const AClassChain: TArray<string>; AHasCaption: Boolean;
       const AMap: string): string;
-    /// <summary>Spaltentitel AIndex aus cColumnTitle.</summary>
+    /// <summary>Pfad zum Titel der Spalte AIndex („Columns[2].Title.Caption“).</summary>
     function ColumnPath(AIndex: Integer): string;
     /// <summary>Text und TextHint tauschen (Strg+H); andere Pfade bleiben.</summary>
     function Toggled(const APath: string): string;
@@ -97,10 +93,6 @@ type
   end;
 
 implementation
-
-uses
-  System.Math;
-
 
 { TAtlasCaptionStop }
 

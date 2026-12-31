@@ -1,7 +1,6 @@
 ﻿/// <summary>Rückgängig im Formular-Designer in der IDE.</summary>
 /// <remarks>
-/// Rückgängig im Formular-Designer (#1887, designer.undo, experimentell) in
-/// der IDE. Den Ablauf (Erfassen, Verlauf je Formular, Zurückladen) hält
+/// Experimentell, Einstellung designer.undo (#1887). Den Ablauf (Erfassen, Verlauf je Formular, Zurückladen) hält
 /// TAtlasDesignerUndoFlow über IAtlasDesignSurface; hier stehen nur die
 /// Anbindung an die Benachrichtigungen des Designers, das Einreihen in den
 /// Hauptthread, Tasten, Menü und Knopf.

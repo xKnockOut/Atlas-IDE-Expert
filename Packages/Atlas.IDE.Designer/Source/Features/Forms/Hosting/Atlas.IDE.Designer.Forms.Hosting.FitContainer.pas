@@ -265,15 +265,9 @@ begin
 end;
 
 function OptionsFor(AMode: TAtlasFitMode; ARoot: TComponent; const ASettings: TAtlasDesignerValues): TAtlasFitOptions;
-var
-  mPpi: Integer;
 begin
-  mPpi := cDefaultPpi;
-  if (ARoot is TCustomForm) and (TCustomForm(ARoot).PixelsPerInch > 0) then
-  begin
-    mPpi := TCustomForm(ARoot).PixelsPerInch;
-  end;
-  Result := TAtlasFitOptions.Create(AMode, MulDiv(ASettings.DesignerFitContainerPadding, mPpi, cDefaultPpi),
+  Result := TAtlasFitOptions.Create(AMode,
+    MulDiv(ASettings.DesignerFitContainerPadding, TAtlasDesignerAccess.PpiOf(ARoot), cDefaultPpi),
     ASettings.DesignerFitContainerAlignTopLeft);
 end;
 

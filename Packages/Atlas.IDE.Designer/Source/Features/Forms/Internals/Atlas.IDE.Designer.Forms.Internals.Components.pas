@@ -37,19 +37,12 @@ type
   public
     /// <summary>Wie gut passt AText zu APattern (ohne Groß-/Kleinschreibung)? Leeres Suchwort: None. Fuzzy nur
     /// mit AFuzzy und ab zwei Zeichen.</summary>
-    class function MatchOf(const AText, APattern: string; AFuzzy: Boolean): TAtlasDesignerMatch; overload; static;
-    /// <summary>MatchOf ohne unscharfe Treffer.</summary>
-    class function MatchOf(const AText, APattern: string): TAtlasDesignerMatch; overload; static;
+    class function MatchOf(const AText, APattern: string; AFuzzy: Boolean): TAtlasDesignerMatch; static;
     /// <summary>Gehört AItem zur Art AKind?</summary>
     class function OfKind(const AItem: TAtlasDesignerItem; AKind: TAtlasDesignerKind): Boolean; static;
     /// <inheritdoc/>
     function Find(const AItems: TArray<TAtlasDesignerItem>; const APattern: string;
-      AFields: TAtlasDesignerFields; AKind: TAtlasDesignerKind; AFuzzy: Boolean): TArray<Integer>; overload;
-    /// <inheritdoc/>
-    function Find(const AItems: TArray<TAtlasDesignerItem>; const APattern: string;
-      AFields: TAtlasDesignerFields; AKind: TAtlasDesignerKind): TArray<Integer>; overload;
-    /// <summary>Nächster Index von AIndex aus um ADelta, am Rand stehen bleiben; -1 ohne Zeilen.</summary>
-    class function Step(AIndex, ACount, ADelta: Integer): Integer; static;
+      AFields: TAtlasDesignerFields; AKind: TAtlasDesignerKind; AFuzzy: Boolean): TArray<Integer>;
     /// <inheritdoc/>
     function EventMethod(const AEvents: TArray<string>): string;
   end;
@@ -191,11 +184,6 @@ begin
   end;
 end;
 
-class function TAtlasDesignerSearch.MatchOf(const AText, APattern: string): TAtlasDesignerMatch;
-begin
-  Result := MatchOf(AText, APattern, False);
-end;
-
 function FieldText(const AItem: TAtlasDesignerItem; AField: TAtlasDesignerField): string;
 begin
   case AField of
@@ -308,21 +296,6 @@ begin
   finally
     mHits.Free;
   end;
-end;
-
-function TAtlasDesignerSearch.Find(const AItems: TArray<TAtlasDesignerItem>; const APattern: string;
-  AFields: TAtlasDesignerFields; AKind: TAtlasDesignerKind): TArray<Integer>;
-begin
-  Result := Find(AItems, APattern, AFields, AKind, False);
-end;
-
-class function TAtlasDesignerSearch.Step(AIndex, ACount, ADelta: Integer): Integer;
-begin
-  if ACount <= 0 then
-  begin
-    Exit(-1);
-  end;
-  Result := EnsureRange(AIndex + ADelta, 0, ACount - 1);
 end;
 
 function TAtlasDesignerSearch.EventMethod(const AEvents: TArray<string>): string;

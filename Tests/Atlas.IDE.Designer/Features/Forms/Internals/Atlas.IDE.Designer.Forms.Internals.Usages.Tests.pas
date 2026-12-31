@@ -40,6 +40,12 @@ type
     procedure FindsCodeForHosting;
     [Test]
     procedure NamesPartsForHosting;
+    [Test]
+    procedure UsageKnowsItsMethodAndPreview;
+    [Test]
+    procedure GroupsPerMethod;
+    [Test]
+    procedure CountsInWords;
   end;
 
 implementation
@@ -234,7 +240,7 @@ begin
   mUsages[2].Component := 'edtRabatt';
   mUsages[2].FileName := 'a.pas';
   mUsages[2].Line := 5;
-  mUsages := DesignerUsagesLogic.Sorted(mUsages);
+  mUsages := TAtlasDesignerUsages.Sorted(mUsages);
   Assert.AreEqual('edtNr', mUsages[0].Component);
   Assert.AreEqual('a.pas', mUsages[1].FileName);
   Assert.AreEqual(1, mUsages[2].Line);
@@ -301,15 +307,12 @@ begin
   mUsage.Component := 'edtRabatt';
   mUsage.FileName := 'Main.pas';
   mUsage.Method := 'TfrmAuftrag.FormShow';
-  Assert.AreEqual('edtRabatt · Main.pas · TfrmAuftrag.FormShow', DesignerUsagesLogic.GroupCaption(mUsage, '-'));
+  Assert.AreEqual('edtRabatt · Main.pas · TfrmAuftrag.FormShow', TAtlasDesignerUsages.GroupCaption(mUsage, '-'));
   mUsage.Method := '';
-  Assert.AreEqual('edtRabatt · Main.pas · außerhalb', DesignerUsagesLogic.GroupCaption(mUsage, 'außerhalb'));
+  Assert.AreEqual('edtRabatt · Main.pas · außerhalb', TAtlasDesignerUsages.GroupCaption(mUsage, 'außerhalb'));
   Assert.AreEqual('RabattGeaendert', DesignerUsagesLogic.HandlerOf('OnChange = RabattGeaendert'));
   Assert.AreEqual('Panel1', DesignerUsagesLogic.BindingOwner('Panel1.PopupMenu'));
   Assert.AreEqual('', DesignerUsagesLogic.BindingOwner('PopupMenu'));
-  Assert.AreEqual(Ord(TAtlasUsageForm.None), Ord(DesignerUsagesLogic.FormOf(0)));
-  Assert.AreEqual(Ord(TAtlasUsageForm.One), Ord(DesignerUsagesLogic.FormOf(1)));
-  Assert.AreEqual(Ord(TAtlasUsageForm.Many), Ord(DesignerUsagesLogic.FormOf(2)));
 end;
 
 procedure TAtlasDesignerUsagesTests.WatchDebouncesOnce;
@@ -344,7 +347,7 @@ procedure TAtlasDesignerUsagesTests.SortsTiesByLineAndCharacter;
 var
   mUsages: TArray<TAtlasUsage>;
 begin
-  mUsages := DesignerUsagesLogic.Sorted([UsageAt(7, 9), UsageAt(3, 4), UsageAt(7, 2)]);
+  mUsages := TAtlasDesignerUsages.Sorted([UsageAt(7, 9), UsageAt(3, 4), UsageAt(7, 2)]);
   Assert.AreEqual(3, mUsages[0].Line);
   Assert.AreEqual(2, mUsages[1].Character, 'gleiche Zeile: weiter links zuerst');
   Assert.AreEqual(9, mUsages[2].Character);
@@ -354,7 +357,6 @@ procedure TAtlasDesignerUsagesTests.FindsCodeForHosting;
 var
   mUsages: IAtlasDesignerUsages;
   mCharacter: Integer;
-  mSorted: TArray<TAtlasUsage>;
 begin
   mUsages := TAtlasDesignerUsages.Create;
   Assert.AreEqual(Ord(TAtlasUsageKind.Reads), Ord(mUsages.KindAt('  edtRabatt.SetFocus;', 2)));
@@ -362,8 +364,6 @@ begin
   Assert.AreEqual(4, mCharacter);
   Assert.AreEqual(16, mUsages.HandlerLine(UnitLines, 'TfrmAuftrag', 'edtRabattChange'));
   Assert.IsFalse(mUsages.InScope(TAtlasUsageScope.UnitOnly, 'C:\P\Lager.pas', 'C:\P\Auftrag.pas', nil));
-  mSorted := mUsages.Sorted([UsageAt(7, 1), UsageAt(3, 1)]);
-  Assert.AreEqual(3, mSorted[0].Line);
   Assert.AreEqual(1, mUsages.CountInScope(TAtlasUsageScope.UnitOnly, ['C:\P\Main.pas', 'C:\P\X.pas'],
     'C:\P\Main.pas', nil));
 end;
@@ -385,10 +385,62 @@ begin
     mRoot.Free;
   end;
   Assert.AreEqual(Ord(TAtlasUsageScope.UnitOnly), Ord(mUsages.ScopeOf('unit', 'unit', 'projectGroup')));
-  Assert.AreEqual('edtRabatt · Main.pas · -', mUsages.GroupCaption(UsageAt(1, 1), '-'));
   Assert.AreEqual('Klick', mUsages.HandlerOf('OnClick = Klick'));
   Assert.AreEqual('Grid1', mUsages.BindingOwner('Grid1.PopupMenu'));
-  Assert.AreEqual(Ord(TAtlasUsageForm.Many), Ord(mUsages.FormOf(5)));
+end;
+
+procedure TAtlasDesignerUsagesTests.UsageKnowsItsMethodAndPreview;
+var
+  mLines: TArray<string>;
+  mUsage: TAtlasUsage;
+begin
+  mLines := TArray<string>.Create('procedure TfrmMain.FormShow(Sender: TObject);', 'begin', '  edtNr.Text := ''1'';',
+    'end;');
+  mUsage := DesignerUsagesLogic.UsageAt('edtNr', 'Main.pas', mLines, 2, 2);
+  Assert.AreEqual('edtNr', mUsage.Component);
+  Assert.AreEqual('Main.pas', mUsage.FileName);
+  Assert.AreEqual(2, mUsage.Line);
+  Assert.AreEqual(2, mUsage.Character);
+  Assert.AreEqual(Ord(TAtlasUsageKind.Writes), Ord(mUsage.Kind));
+  Assert.AreEqual('FormShow', mUsage.Method);
+  Assert.AreEqual('edtNr.Text := ''1'';', mUsage.Preview);
+  Assert.AreEqual('', DesignerUsagesLogic.UsageAt('edtNr', 'Main.pas', nil, 2, 2).Preview, 'Zeile fehlt');
+end;
+
+procedure TAtlasDesignerUsagesTests.GroupsPerMethod;
+var
+  mUsages: TArray<TAtlasUsage>;
+  mGroups: TArray<TAtlasUsageGroup>;
+begin
+  mUsages := [UsageAt(9, 1), UsageAt(3, 1), UsageAt(20, 1)];
+  mUsages[0].Method := 'TfrmMain.FormShow';
+  mUsages[1].Method := 'TfrmMain.FormShow';
+  mGroups := DesignerUsagesLogic.Groups(mUsages, 'außerhalb');
+  Assert.AreEqual(2, Integer(Length(mGroups)));
+  Assert.AreEqual('edtRabatt · Main.pas · TfrmMain.FormShow', mGroups[0].Caption);
+  Assert.AreEqual('Main.pas', mGroups[0].FileName);
+  Assert.AreEqual(2, Integer(Length(mGroups[0].Usages)));
+  Assert.AreEqual(3, mGroups[0].Usages[0].Line, 'nach Zeilen geordnet');
+  Assert.AreEqual('edtRabatt · Main.pas · außerhalb', mGroups[1].Caption);
+  Assert.AreEqual(0, Integer(Length(DesignerUsagesLogic.Groups(nil, '-'))));
+end;
+
+procedure TAtlasDesignerUsagesTests.CountsInWords;
+var
+  mWords: TAtlasUsageWords;
+begin
+  mWords.Nothing := 'nichts';
+  mWords.UsageOne := '1 V';
+  mWords.UsageMany := '%d V';
+  mWords.EventOne := '1 E';
+  mWords.EventMany := '%d E';
+  mWords.BindingOne := '1 B';
+  mWords.BindingMany := '%d B';
+  Assert.AreEqual('nichts', DesignerUsagesLogic.CountText(0, 0, 0, mWords));
+  Assert.AreEqual('1 V', DesignerUsagesLogic.CountText(1, 0, 0, mWords));
+  Assert.AreEqual('0 V, 1 E', DesignerUsagesLogic.CountText(0, 1, 0, mWords));
+  Assert.AreEqual('3 V, 2 E, 1 B', DesignerUsagesLogic.CountText(3, 2, 1, mWords));
+  Assert.AreEqual('1 V, 4 B', DesignerUsagesLogic.CountText(1, 0, 4, mWords));
 end;
 
 initialization

@@ -1,7 +1,7 @@
 ﻿/// <summary>Werkzeuge mit eigenem Knopf in der Designer-Leiste.</summary>
 /// <remarks>
-/// Werkzeuge mit eigenem Knopf in der Designer-Leiste (#734 ff.), an einer
-/// Stelle für die Befehle der Leiste (TAtlasIdeDesignerCommands): Ein Klick
+/// An einer Stelle für die Befehle der Leiste (TAtlasIdeDesignerCommands,
+/// #734 ff.): Ein Klick
 /// auf das Symbol schaltet das Werkzeug ein und aus (gedrückt = an), der Pfeil
 /// öffnet sein Menü. Der Takt der Leiste lässt die Werkzeuge der Auswahl im
 /// Designer folgen.
