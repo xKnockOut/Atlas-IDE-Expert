@@ -76,8 +76,9 @@ uses
   Atlas.Vcl.Controls.ListView,
   Atlas.IDE.Search.Query.Hosting.Parts,
   Atlas.IDE.Search.Query.Hosting.Texts,
-  Atlas.IDE.Search.Query.Model,
-  Atlas.IDE.Search.Query.Model.Tests;
+  Atlas.IDE.Search.Query.Internals.Model,
+  Atlas.IDE.Search.Query.Internals.Model.Tests,
+  Atlas.IDE.Search.Query.Providers.Model;
 
 type
   /// <summary>Zugriff auf die Maus- und Tastenmethoden der Ergebnisliste.</summary>

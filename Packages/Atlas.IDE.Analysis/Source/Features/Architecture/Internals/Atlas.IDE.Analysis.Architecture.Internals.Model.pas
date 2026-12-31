@@ -21,7 +21,7 @@
 ///   geänderten Kanten für die Karte (neue als Nummern in Edges, entfernte
 ///   zwischen Units, die es noch gibt).
 /// - Feinheit der Teilsysteme (#1366): Resolution aus "grouping" der Daten;
-///   Regler und settings.json in Atlas.IDE.Analysis.Architecture.Grouping. Die
+///   Regler und settings.json in Atlas.IDE.Analysis.Architecture.Providers.Grouping. Die
 ///   Befehle (Atlas.IDE.Analysis.Architecture.Internals.Commands) nehmen "resolution" mit.
 /// - Zuordnung (#1368): je Unit "assignment" (Kanten je Teilsystem) und
 ///   "close" (knapp, fehlende Kanten), dazu "explanation"; fehlen mit

@@ -40,7 +40,7 @@ uses
   Vcl.Forms,
   Atlas.IDE.Search.Find.Internals.Matching,
   Atlas.IDE.Search.Find.Internals.Files,
-  Atlas.IDE.Search.Find.Logic,
+  Atlas.IDE.Search.Find.Providers.Logic,
   Atlas.IDE.Search.Find.Hosting.ReplaceFrame,
   Atlas.IDE.Search.Find.Contract;
 

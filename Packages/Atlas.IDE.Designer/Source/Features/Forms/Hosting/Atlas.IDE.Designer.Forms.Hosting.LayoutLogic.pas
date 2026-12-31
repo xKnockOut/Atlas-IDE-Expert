@@ -2,7 +2,7 @@
 /// <remarks>
 /// Zugang des Hostings zur Logik des Features, Gruppe Layout (Anordnung und Maße; #3093): Die Shell setzt sie mit Use
 /// beim Anmelden des Moduls und nimmt sie beim Abmelden zurück (Modulregel 3). Das Hosting ruft die Logik nur über
-/// diese Schnittstellen auf, nie die Root-Units direkt. Nur im Hauptthread.</remarks>
+/// diese Schnittstellen auf, nie die Internals direkt. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Designer.Forms.Hosting.LayoutLogic;
 
 interface

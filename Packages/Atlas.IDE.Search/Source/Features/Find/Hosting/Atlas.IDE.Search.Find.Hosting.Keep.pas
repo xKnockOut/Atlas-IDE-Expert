@@ -6,7 +6,7 @@
 /// älteste fällt weg. „Festgehaltene Trefferlisten …“ (Befehl Atlas.SearchKeptResults) zeigt ein Menü: je Liste
 /// „Neu suchen“ (mit Text, Optionen, Bereich und Masken der Liste; ersetzt nur diese Gruppe), „In die Suchleiste“
 /// und „Schließen“, dazu „Alle schließen“. Festgehaltene Listen gelten bis zum Entladen des Moduls; Uninstall
-/// entfernt ihre Gruppen (Regel 3). Verwaltung in FindKeptLists (Atlas.IDE.Search.Find.KeptLists). Nur im
+/// entfernt ihre Gruppen (Regel 3). Verwaltung in FindKeptLists (Atlas.IDE.Search.Find.Providers.KeptLists). Nur im
 /// Hauptthread.</remarks>
 unit Atlas.IDE.Search.Find.Hosting.Keep;
 

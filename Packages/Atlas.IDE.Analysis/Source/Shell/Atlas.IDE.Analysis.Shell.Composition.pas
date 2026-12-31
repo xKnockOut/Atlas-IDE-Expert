@@ -59,7 +59,8 @@ uses
   Atlas.Plugin.SymbolPath.Model,
   Atlas.ToolsApi.Results.Window,
   Atlas.IDE.Base.Core.Settings,
-  Atlas.IDE.Analysis.Architecture.Grouping,
+  Atlas.IDE.Analysis.Architecture.Contract,
+  Atlas.IDE.Analysis.Architecture.Providers.Grouping,
   Atlas.IDE.Analysis.Architecture.Hosting.Service,
   Atlas.IDE.Analysis.Architecture.Providers.Protocol,
   Atlas.IDE.Analysis.UnitRelations.Hosting.Service,
@@ -107,18 +108,23 @@ begin
   TAtlasIdeUnitRelations.ShowFor(AFileName);
 end;
 
+/// <summary>Lesen und Schreiben von architecture.grouping (#1366).</summary>
+function ArchitectureGrouping: IAtlasArchitectureGrouping;
+begin
+  Result := TAtlasArchitectureGroupingSettings.Create;
+end;
+
 /// <summary>architecture.grouping aus settings.json (#1366).</summary>
 procedure ReadArchitectureGrouping(out AResolution: Double; out AShowSlider: Boolean);
 begin
-  TAtlasArchitectureGroupingSettings.Read(TAtlasIdeSettings.GlobalText, AResolution, AShowSlider);
+  ArchitectureGrouping.Read(TAtlasIdeSettings.GlobalText, AResolution, AShowSlider);
 end;
 
 /// <summary>Feinheit wie der Server in settings.json: Bericht, --architecture und get_architecture nehmen denselben
 /// Wert.</summary>
 procedure SaveArchitectureResolution(AValue: Double);
 begin
-  TAtlasIdeSettings.SaveGlobalText(TAtlasArchitectureGroupingSettings.WithResolution(TAtlasIdeSettings.GlobalText,
-    AValue));
+  TAtlasIdeSettings.SaveGlobalText(ArchitectureGrouping.WithResolution(TAtlasIdeSettings.GlobalText, AValue));
 end;
 
 procedure StartArchitecture;

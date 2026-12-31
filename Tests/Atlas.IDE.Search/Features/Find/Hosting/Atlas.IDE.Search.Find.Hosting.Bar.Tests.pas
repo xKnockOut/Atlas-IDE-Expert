@@ -120,8 +120,8 @@ uses
   Atlas.IDE.Search.Find.Hosting.Bar,
   Atlas.IDE.Search.Find.Hosting.BarParts,
   Atlas.IDE.Search.Find.Contract,
-  Atlas.IDE.Search.Find.Logic,
-  Atlas.IDE.Search.Find.RegexSnippets,
+  Atlas.IDE.Search.Find.Providers.Logic,
+  Atlas.IDE.Search.Find.Providers.RegexSnippets,
   Atlas.IDE.Search.Find.Hosting.SnippetMenu,
   Atlas.IDE.Search.Find.Hosting.BarSnippets,
   Atlas.IDE.Search.Find.Hosting.Services;
