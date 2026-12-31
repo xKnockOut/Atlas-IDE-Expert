@@ -3321,3 +3321,5 @@ Lsp.Adapters.WatchedFiles.Tests
 Lsp.Adapters.CoveredBy.Tests
 Lsp.Adapters.EnumTableCommands.Tests
 Lsp.Providers.MissingUnitActions.Tests
+Lsp.Internals.CompilerMessages.Tests
+Lsp.Internals.OverriddenRoutine.Tests
