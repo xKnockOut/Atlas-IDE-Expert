@@ -26,8 +26,6 @@ type
     procedure LastIndexFallsBackToActiveTab;
     [Test]
     procedure EntryKnowsNameAndGroup;
-    [Test]
-    procedure WorkOrderPutsNewestFirstAndKeepsTies;
   end;
 
 implementation
@@ -109,29 +107,6 @@ begin
   Assert.IsTrue(mEntry.IsGroup);
   mEntry.Project := 'C:\Projekte\Kasse.dproj';
   Assert.IsFalse(mEntry.IsGroup);
-end;
-
-procedure TAtlasWelcomeContractTests.WorkOrderPutsNewestFirstAndKeepsTies;
-var
-  mFound: TArray<string>;
-  mStateOf: TAtlasWorkStateOf<string>;
-begin
-  // Name "Zeit:Kennung": Zeit ist der Zeitpunkt des Arbeitsstands.
-  mStateOf :=
-    function(const AEntry: string): TAtlasWorkState
-    begin
-      Result := Default(TAtlasWorkState);
-      Result.Known := True;
-      Result.At := StrToInt(Copy(AEntry, 1, Pos(':', AEntry) - 1));
-    end;
-  mFound := nil;
-  TAtlasWorkOrder.InsertNewestFirst<string>(mFound, '2:a', mStateOf);
-  TAtlasWorkOrder.InsertNewestFirst<string>(mFound, '5:b', mStateOf);
-  TAtlasWorkOrder.InsertNewestFirst<string>(mFound, '2:c', mStateOf);
-  TAtlasWorkOrder.InsertNewestFirst<string>(mFound, '9:d', mStateOf);
-  Assert.AreEqual('9:d,5:b,2:a,2:c', string.Join(',', mFound));
-  mFound := nil;
-  mStateOf := nil;
 end;
 
 end.

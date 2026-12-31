@@ -3,9 +3,7 @@
 /// Eigene Kacheln der Willkommensseite (#3807). „OK“ ist erst frei, wenn TAtlasOwnTileInput.Missing nichts mehr
 /// nennt. Ziele der Knöpfe sind nur Webadressen mit http(s) und Atlas-Befehle: Atlas startet über eine Kachel nie
 /// ein Programm.</remarks>
-unit Atlas.IDE.Welcome.Page.Hosting.OwnTileInput;
-
-{$SCOPEDENUMS ON}
+unit Atlas.IDE.Welcome.Page.Internals.OwnTileInput;
 
 interface
 
@@ -14,16 +12,11 @@ uses
   Atlas.Plugin.OwnTiles.Contract;
 
 type
-  /// <summary>Was für „OK“ noch fehlt oder nicht stimmt; None = nichts.</summary>
-  TAtlasOwnTileMissing = (None, Title, Query, Rows, Text, Links);
-
   /// <summary>Prüft die Angaben einer Kachel und bereitet sie für die Ablage auf.</summary>
   TAtlasOwnTileInput = class
   public
     /// <summary>Die erste Angabe von ATile, die fehlt oder nicht stimmt, in der Reihenfolge des Dialogs.</summary>
     class function Missing(const ATile: TAtlasOwnTile): TAtlasOwnTileMissing; static;
-    /// <summary>Hinweis zu AMissing; '' bei None.</summary>
-    class function Hint(AMissing: TAtlasOwnTileMissing): string; static;
     /// <summary>ATile für den Dialog: Zeilen und Takt mit den Vorgaben, wenn die Kachel keine hat. Sie gelten, sobald
     /// der Benutzer eine Abfrage daraus macht. Der Titel ist leer, wenn die Kachel wie ihre Abfrage heißt.</summary>
     class function ForDialog(const ATile: TAtlasOwnTile): TAtlasOwnTile; static;
@@ -34,38 +27,35 @@ type
     class function RefreshMinutes(ACurrent: Integer): TArray<Integer>; static;
   end;
 
-  /// <summary>Knöpfe einer Links-Kachel mit Auswahl.</summary>
-  TAtlasOwnTileLinkList = class
+  /// <inheritdoc/>
+  TAtlasOwnTileLinkList = class(TInterfacedObject, IAtlasOwnTileLinkList)
   private
     FLinks: TArray<TAtlasOwnTileLink>;
     FCommands: TArray<TAtlasOwnTileCommand>;
     FSelected: Integer;
-    /// <summary>Schreibzugriff von Selected; begrenzt auf die vorhandenen Knöpfe.</summary>
-    procedure SetSelected(AValue: Integer);
     /// <summary>ALink anhängen und wählen.</summary>
     procedure Add(const ALink: TAtlasOwnTileLink);
   public
     /// <summary>Liste mit den Knöpfen ALinks; ACommands sind die Befehle zur Auswahl.</summary>
     constructor Create(const ALinks: TArray<TAtlasOwnTileLink>; const ACommands: TArray<TAtlasOwnTileCommand>);
-    /// <summary>Beschriftung des Befehls AId; '', wenn es ihn gerade nicht gibt.</summary>
+    /// <inheritdoc/>
     function CommandCaption(const AId: string): string;
-    /// <summary>Weblink anhängen; False, wenn AAddress keine Webadresse mit http(s) ist.</summary>
+    /// <inheritdoc/>
     function AddUrl(const ACaption, AAddress: string): Boolean;
-    /// <summary>Befehl ACommand (Index in der Auswahl) anhängen; außerhalb der Auswahl nichts.</summary>
+    /// <inheritdoc/>
     procedure AddCommand(ACommand: Integer);
-    /// <summary>Gewählten Knopf ändern; bei einem Befehl nur die Beschriftung. False ohne Auswahl oder ohne
-    /// gültige Webadresse.</summary>
+    /// <inheritdoc/>
     function Change(const ACaption, AAddress: string): Boolean;
-    /// <summary>Gewählten Knopf entfernen; gewählt ist danach der nächste.</summary>
+    /// <inheritdoc/>
     procedure Remove;
-    /// <summary>Beschriftung des Knopfs AIndex, ohne eigene die Adresse bzw. der Befehl.</summary>
+    /// <inheritdoc/>
     function Caption(AIndex: Integer): string;
-    /// <summary>Ziel des Knopfs AIndex zum Lesen.</summary>
-    function Target(AIndex: Integer): string;
-    /// <summary>Die Knöpfe in ihrer Reihenfolge.</summary>
-    property Links: TArray<TAtlasOwnTileLink> read FLinks;
-    /// <summary>Gewählter Knopf, -1 ohne.</summary>
-    property Selected: Integer read FSelected write SetSelected;
+    /// <inheritdoc/>
+    function GetLinks: TArray<TAtlasOwnTileLink>;
+    /// <inheritdoc/>
+    function GetSelected: Integer;
+    /// <inheritdoc/>
+    procedure SetSelected(AValue: Integer);
   end;
 
 implementation
@@ -73,7 +63,6 @@ implementation
 uses
   System.Math,
   System.SysUtils,
-  Atlas.IDE.Welcome.Page.Hosting.OwnTileTexts,
   Atlas.Plugin.OwnTiles.Store,
   Atlas.Text.WebAddress;
 
@@ -113,25 +102,6 @@ begin
     TAtlasOwnTileKind.Numbers:
       // Zahlen brauchen nur den Titel.
       Result := TAtlasOwnTileMissing.None;
-  end;
-end;
-
-class function TAtlasOwnTileInput.Hint(AMissing: TAtlasOwnTileMissing): string;
-begin
-  case AMissing of
-    TAtlasOwnTileMissing.Title:
-      Result := TAtlasOwnTileEditTexts.Text(TAtlasOwnTileEditTextId.MissingTitle);
-    TAtlasOwnTileMissing.Query:
-      Result := TAtlasOwnTileEditTexts.Text(TAtlasOwnTileEditTextId.MissingQuery);
-    TAtlasOwnTileMissing.Rows:
-      Result := TAtlasOwnTileEditTexts.Fmt(TAtlasOwnTileEditTextId.MissingRows,
-        [TAtlasOwnTiles.cMinRows, TAtlasOwnTiles.cMaxRows]);
-    TAtlasOwnTileMissing.Text:
-      Result := TAtlasOwnTileEditTexts.Text(TAtlasOwnTileEditTextId.MissingText);
-    TAtlasOwnTileMissing.Links:
-      Result := TAtlasOwnTileEditTexts.Text(TAtlasOwnTileEditTextId.MissingLinks);
-  else
-    Result := '';
   end;
 end;
 
@@ -220,6 +190,16 @@ begin
   SetSelected(0);
 end;
 
+function TAtlasOwnTileLinkList.GetLinks: TArray<TAtlasOwnTileLink>;
+begin
+  Result := FLinks;
+end;
+
+function TAtlasOwnTileLinkList.GetSelected: Integer;
+begin
+  Result := FSelected;
+end;
+
 procedure TAtlasOwnTileLinkList.SetSelected(AValue: Integer);
 begin
   FSelected := EnsureRange(AValue, -1, Integer(Length(FLinks)) - 1);
@@ -299,11 +279,6 @@ begin
   begin
     Result := FLinks[AIndex].Target;
   end;
-end;
-
-function TAtlasOwnTileLinkList.Target(AIndex: Integer): string;
-begin
-  Result := TAtlasOwnTileEditTexts.LinkTarget(FLinks[AIndex], CommandCaption(FLinks[AIndex].Target));
 end;
 
 end.

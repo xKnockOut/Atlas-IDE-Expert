@@ -4,7 +4,7 @@
 /// Layout der Willkommensseite der IDE (#753, #761, #1114) für die Steuerung
 /// (Atlas.IDE.Welcome.Shell.Commands):
 /// - Place sichert den Registry-Schlüssel WelcomePage der IDE nach
-///   %LOCALAPPDATA%\Atlas\welcomepage-layout-backup.json (nur, wenn noch keine
+///   welcomepage-layout-backup.json im Atlas-Ordner (nur, wenn noch keine
 ///   Sicherung existiert) und setzt „Atlas“ oben über alle Spalten.
 ///   Unplace schreibt die Sicherung exakt zurück.
 /// - Retire nimmt Atlas von der Willkommensseite der IDE: Gibt es die
@@ -12,37 +12,50 @@
 ///   Kennungen aus dem Schlüssel.
 /// - Hält die IDE ihr Layout im Speicher und schreibt es beim Beenden zurück,
 ///   wiederholt CheckPending beim nächsten Start den gewünschten Stand (Marke
-///   …-pending: "atlas" oder der Schlüssel als JSON).
-/// Abgeteilt aus Atlas.IDE.Welcome.Shell.Commands (Atlas-Befunde).</remarks>
-unit Atlas.IDE.Welcome.Shell.IdeLayout;
+///   …-pending: "atlas" oder der Schlüssel als JSON).</remarks>
+unit Atlas.IDE.Welcome.Core.IdeLayout;
 
 interface
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Settings.Values,
+  Atlas.Plugin.Notifications.MessageSink,
   Atlas.IDE.Welcome.Foundation.Registry;
 
 type
+  /// <summary>Was das Layout der IDE von seiner Umgebung braucht; füllt die Shell.</summary>
+  TAtlasIdeLayoutHost = record
+    /// <summary>Registry der IDE.</summary>
+    Registry: IAtlasRegistryAccess;
+    /// <summary>Basisschlüssel der laufenden IDE (z. B. Software\Embarcadero\BDS\37.0).</summary>
+    BaseKey: string;
+    /// <summary>Ordner für Sicherung und Marke (%LOCALAPPDATA%\Atlas).</summary>
+    Folder: string;
+    /// <summary>Hat die IDE eine Willkommensseite?</summary>
+    Available: TFunc<Boolean>;
+    /// <summary>Soll nach den Einstellungen „Atlas“ oben auf der Willkommensseite der IDE stehen?</summary>
+    AtlasWanted: TFunc<Boolean>;
+    /// <summary>Zeile in die Meldungsansicht; leer = ohne.</summary>
+    Message: TAtlasMessageSink;
+  end;
+
   TAtlasIdeWelcomeIdeLayout = class
   private
-    FAccess: IAtlasRegistryAccess;
-    FMessage: TProc<string>;
+    FHost: TAtlasIdeLayoutHost;
     /// <summary>Registry-Schlüssel WelcomePage der IDE.</summary>
-    class function WelcomeKey: string; static;
+    function WelcomeKey: string;
+    /// <summary>Datei mit dem Stand, der nach dem nächsten Start gelten soll.</summary>
+    function PendingFile: string;
+    /// <summary>Datei mit dem Layout vor Atlas.</summary>
+    function BackupFile: string;
     /// <summary>Steht der Bereich „Atlas“ oben über alle Spalten?</summary>
     function BoardPlaced: Boolean;
     /// <summary>Setzt den Bereich „Atlas“ oben über alle Spalten; ohne Raster ausgehend von der Vorgabe der
     /// IDE.</summary>
     function PlaceBoard: Boolean;
   public
-    /// <summary>AAccess: Registry der IDE (aus der Composition); AMessage: Zeile in die Meldungsansicht.</summary>
-    constructor Create(const AAccess: IAtlasRegistryAccess; const AMessage: TProc<string>);
-    /// <summary>Basisschlüssel der laufenden IDE ohne führenden Backslash (z. B. Software\Embarcadero\BDS\37.0).
-    /// </summary>
-    class function IdeBaseKey: string; static;
-    /// <summary>Sollen nach den Einstellungen Atlas-Bereiche auf der Willkommensseite der IDE stehen?</summary>
-    class function Wanted(const ASettings: TAtlasPluginSettings): Boolean; static;
+    /// <summary>AHost: Registry, Ordner, Abfragen der Einstellungen und Meldungen.</summary>
+    constructor Create(const AHost: TAtlasIdeLayoutHost);
     /// <summary>Gewünschten Stand aus der Marke wiederholen, falls die IDE ihn beim Beenden überschrieben hat.
     /// </summary>
     procedure CheckPending;
@@ -56,8 +69,6 @@ type
     function Place(AReport: Boolean): Boolean;
     /// <summary>Gesicherten Stand zurückschreiben; False ohne Sicherung (mit AReport gemeldet).</summary>
     function Unplace(AReport: Boolean): Boolean;
-    /// <summary>Wird für Tests ersetzt.</summary>
-    property Access: IAtlasRegistryAccess read FAccess write FAccess;
   end;
 
 implementation
@@ -67,25 +78,14 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Files.DataFile,
   Atlas.IDE.Welcome.Core.HostLayout,
-  Atlas.IDE.Welcome.Shell.Settings,
-  Atlas.IDE.Welcome.Core.Texts,
-  Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Welcome.Page.Hosting.IdePage,
-  ToolsAPI,
-  Atlas.Text.AppData,
   Atlas.IDE.Welcome.Core.IdePlugins,
-  Atlas.IDE.Welcome.Foundation.Ids,
-  Atlas.IDE.Welcome.Core.RegistryBackup;
+  Atlas.IDE.Welcome.Core.RegistryBackup,
+  Atlas.IDE.Welcome.Core.Texts,
+  Atlas.IDE.Welcome.Foundation.Ids;
 
-function AtlasFolder: string;
-begin
-  Result := TPath.Combine(TAppData.Local, 'Atlas');
-end;
-
-function PendingFile: string;
-begin
-  Result := TPath.Combine(AtlasFolder, 'welcomepage-layout-pending');
-end;
+const
+  /// <summary>Inhalt der Marke, wenn „Atlas“ oben stehen soll.</summary>
+  cPendingAtlas = 'atlas';
 
 /// <summary>Textdatei lesen, mit oder ohne Byte-Order-Mark (frühere Fassungen schrieben eines); teilt Löschen,
 /// damit es das atomare Ersetzen nicht blockiert. EInOutError, wenn sie nicht lesbar ist.</summary>
@@ -106,31 +106,25 @@ end;
 
 { TAtlasIdeWelcomeIdeLayout }
 
-constructor TAtlasIdeWelcomeIdeLayout.Create(const AAccess: IAtlasRegistryAccess; const AMessage: TProc<string>);
+constructor TAtlasIdeWelcomeIdeLayout.Create(const AHost: TAtlasIdeLayoutHost);
 begin
   inherited Create;
-  FMessage := AMessage;
-  FAccess := AAccess;
+  FHost := AHost;
 end;
 
-class function TAtlasIdeWelcomeIdeLayout.IdeBaseKey: string;
-var
-  mServices: IOTAServices;
+function TAtlasIdeWelcomeIdeLayout.WelcomeKey: string;
 begin
-  Result := '';
-  if Supports(BorlandIDEServices, IOTAServices, mServices) then
-  begin
-    Result := mServices.GetBaseRegistryKey;
-  end;
-  while (Result <> '') and (Result[1] = '\') do
-  begin
-    Delete(Result, 1, 1);
-  end;
+  Result := TAtlasWelcomeBackup.WelcomeKey(FHost.BaseKey);
 end;
 
-class function TAtlasIdeWelcomeIdeLayout.WelcomeKey: string;
+function TAtlasIdeWelcomeIdeLayout.PendingFile: string;
 begin
-  Result := TAtlasWelcomeBackup.WelcomeKey(IdeBaseKey);
+  Result := TPath.Combine(FHost.Folder, 'welcomepage-layout-pending');
+end;
+
+function TAtlasIdeWelcomeIdeLayout.BackupFile: string;
+begin
+  Result := TAtlasWelcomeBackup.BackupFile(FHost.Folder);
 end;
 
 function TAtlasIdeWelcomeIdeLayout.BoardPlaced: Boolean;
@@ -138,7 +132,7 @@ var
   mKey: TAtlasRegKey;
   mLayout: TAtlasHostLayout;
 begin
-  mKey := TAtlasRegistryKeys.Read(FAccess, WelcomeKey);
+  mKey := TAtlasRegistryKeys.Read(FHost.Registry, WelcomeKey);
   try
     Result := (mKey <> nil) and TAtlasHostLayout.Read(mKey, mLayout) and
       mLayout.HasAtlasOnTop(BoardId, TAtlasWelcomeIds.cPluginPrefix);
@@ -152,7 +146,7 @@ var
   mKey: TAtlasRegKey;
   mLayout: TAtlasHostLayout;
 begin
-  mKey := TAtlasRegistryKeys.Read(FAccess, WelcomeKey);
+  mKey := TAtlasRegistryKeys.Read(FHost.Registry, WelcomeKey);
   try
     if mKey = nil then
     begin
@@ -167,16 +161,11 @@ begin
     if Result then
     begin
       mLayout.WithAtlasOnTop(BoardId, TAtlasWelcomeIds.cPluginPrefix).WriteTo(mKey);
-      TAtlasRegistryKeys.Replace(FAccess, WelcomeKey, mKey);
+      TAtlasRegistryKeys.Replace(FHost.Registry, WelcomeKey, mKey);
     end;
   finally
     mKey.Free;
   end;
-end;
-
-class function TAtlasIdeWelcomeIdeLayout.Wanted(const ASettings: TAtlasPluginSettings): Boolean;
-begin
-  Result := ASettings.WelcomePage and TAtlasWelcomeSettings.From(ASettings).WelcomePageIdePage;
 end;
 
 procedure TAtlasIdeWelcomeIdeLayout.CheckPending;
@@ -188,7 +177,6 @@ begin
     procedure
     var
       mWanted: string;
-      mCurrent: TAtlasPluginSettings;
       mDone: Boolean;
     begin
       if not FileExists(PendingFile) then
@@ -196,11 +184,9 @@ begin
         Exit;
       end;
       mWanted := Trim(ReadText(PendingFile));
-      mCurrent := TAtlasSettings.Current;
-      if mWanted = 'atlas' then
+      if mWanted = cPendingAtlas then
       begin
-        mDone := not Wanted(mCurrent) or
-          not SameText(TAtlasWelcomeSettings.From(mCurrent).WelcomePageLayout, 'atlas') or BoardPlaced;
+        mDone := not FHost.AtlasWanted() or BoardPlaced;
         if not mDone then
         begin
           PlaceBoard;
@@ -208,7 +194,8 @@ begin
       end
       else
       begin
-        mDone := TAtlasWelcomeBackup.Matches(FAccess, mWanted) or not TAtlasWelcomeBackup.Restore(FAccess, mWanted);
+        mDone := TAtlasWelcomeBackup.Matches(FHost.Registry, mWanted) or
+          not TAtlasWelcomeBackup.Restore(FHost.Registry, mWanted);
       end;
       if mDone then
       begin
@@ -226,33 +213,31 @@ begin
       mBackup, mSaved, mSnapshot: string;
       mOutcome: TAtlasRetireResult;
     begin
-      mBackup := TAtlasWelcomeBackup.BackupFile(AtlasFolder);
+      mBackup := BackupFile;
       mSaved := '';
       if FileExists(mBackup) then
       begin
         mSaved := ReadText(mBackup);
       end;
-      mOutcome := TAtlasWelcomeRetire.Run(FAccess, WelcomeKey, mSaved, TAtlasWelcomeIds.cPluginPrefix, mSnapshot);
+      mOutcome := TAtlasWelcomeRetire.Run(FHost.Registry, WelcomeKey, mSaved, TAtlasWelcomeIds.cPluginPrefix,
+        mSnapshot);
       // Die Sicherung hat ausgedient, auch wenn sie nicht mehr lesbar war.
       if FileExists(mBackup) then
       begin
-        System.SysUtils.DeleteFile(mBackup);
+        DeleteFile(mBackup);
       end;
       if mOutcome = TAtlasRetireResult.Nothing then
       begin
         Exit;
       end;
       TAtlasDataFile.Write(PendingFile, mSnapshot);
-      if Assigned(FMessage) then
-      begin
-        FMessage(TAtlasWelcomeHostStrings.Text(TAtlasWelcomeHostTextId.WelcomeRetired));
-      end;
+      FHost.Message.Say(TAtlasWelcomeHostStrings.Text(TAtlasWelcomeHostTextId.WelcomeRetired));
     end);
 end;
 
 procedure TAtlasIdeWelcomeIdeLayout.ClearPending;
 begin
-  System.SysUtils.DeleteFile(PendingFile);
+  DeleteFile(PendingFile);
 end;
 
 function TAtlasIdeWelcomeIdeLayout.Place(AReport: Boolean): Boolean;
@@ -260,34 +245,31 @@ var
   mBackup: string;
 begin
   Result := False;
-  if not TAtlasIdeWelcomePage.Available then
+  if not FHost.Available() then
   begin
     Exit;
   end;
-  mBackup := TAtlasWelcomeBackup.BackupFile(AtlasFolder);
+  mBackup := BackupFile;
   // Nur die erste Sicherung zählt: Sie hält das Layout vor Atlas.
   if not FileExists(mBackup) then
   begin
     try
       // Atomar: Eine halb geschriebene Sicherung verlöre das Layout vor Atlas für immer.
-      TAtlasDataFile.Write(mBackup, TAtlasWelcomeBackup.Snapshot(FAccess, WelcomeKey));
+      TAtlasDataFile.Write(mBackup, TAtlasWelcomeBackup.Snapshot(FHost.Registry, WelcomeKey));
     except
       on E: Exception do
       begin
-        if Assigned(FMessage) then
-        begin
-          FMessage(TAtlasWelcomeHostStrings.Fmt(TAtlasWelcomeHostTextId.WelcomeBackupFailed, [E.Message]));
-        end;
+        FHost.Message.Say(TAtlasWelcomeHostStrings.Fmt(TAtlasWelcomeHostTextId.WelcomeBackupFailed, [E.Message]));
         Exit;
       end;
     end;
   end;
   PlaceBoard;
-  TAtlasDataFile.Write(PendingFile, 'atlas');
+  TAtlasDataFile.Write(PendingFile, cPendingAtlas);
   Result := True;
-  if AReport and Assigned(FMessage) then
+  if AReport then
   begin
-    FMessage(TAtlasWelcomeHostStrings.Text(TAtlasWelcomeHostTextId.WelcomeApplied));
+    FHost.Message.Say(TAtlasWelcomeHostStrings.Text(TAtlasWelcomeHostTextId.WelcomeApplied));
   end;
 end;
 
@@ -297,26 +279,26 @@ var
 begin
   Result := False;
   mSnapshot := '';
-  mBackup := TAtlasWelcomeBackup.BackupFile(AtlasFolder);
+  mBackup := BackupFile;
   if FileExists(mBackup) then
   begin
     mSnapshot := ReadText(mBackup);
-    Result := TAtlasWelcomeBackup.Restore(FAccess, mSnapshot);
+    Result := TAtlasWelcomeBackup.Restore(FHost.Registry, mSnapshot);
   end;
   if not Result then
   begin
-    if AReport and Assigned(FMessage) then
+    if AReport then
     begin
-      FMessage(TAtlasWelcomeHostStrings.Text(TAtlasWelcomeHostTextId.WelcomeNoBackup));
+      FHost.Message.Say(TAtlasWelcomeHostStrings.Text(TAtlasWelcomeHostTextId.WelcomeNoBackup));
     end;
     Exit;
   end;
   // Bis die IDE den Stand übernommen hat, gilt die Sicherung als gewünschter Stand (CheckPending).
   TAtlasDataFile.Write(PendingFile, mSnapshot);
-  System.SysUtils.DeleteFile(mBackup);
-  if AReport and Assigned(FMessage) then
+  DeleteFile(mBackup);
+  if AReport then
   begin
-    FMessage(TAtlasWelcomeHostStrings.Text(TAtlasWelcomeHostTextId.WelcomeResetDone));
+    FHost.Message.Say(TAtlasWelcomeHostStrings.Text(TAtlasWelcomeHostTextId.WelcomeResetDone));
   end;
 end;
 

@@ -131,6 +131,5 @@ Atlas.IDE.Welcome.Page.Hosting.Arrange TAtlasWelcomeGrip.HandleKey 11
 Atlas.IDE.Welcome.Page.Hosting.Continue TAtlasContinueRecentView.HitTest 12
 Atlas.IDE.Welcome.Page.Hosting.Discover TAtlasDiscoverTexts.AgeText 11
 Atlas.IDE.Welcome.Page.Hosting.Header TAtlasWelcomeHeaderFrame.ShowSearch 12
-Atlas.IDE.Welcome.Page.Hosting.OwnTileInput TAtlasOwnTileInput.Missing 11
 Atlas.IDE.Welcome.Page.Hosting.Setup TAtlasSetupTexts.FindingCaption 12
 Atlas.IDE.Welcome.Page.Hosting.Trends TAtlasWelcomeTrendsFrame.PointInfo 12

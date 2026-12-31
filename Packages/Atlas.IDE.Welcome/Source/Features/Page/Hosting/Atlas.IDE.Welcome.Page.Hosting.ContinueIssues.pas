@@ -291,7 +291,7 @@ begin
   begin
     PaintLine(Rect(mLeft, mTop + Scaled(2), mLimit, mTop + Scaled(2) + mLine), Colors.Text, mRow.Entry.Title);
   end;
-  // Zweite und dritte Zeile eingerückt wie im Entwurf, bis vor „Fortsetzen“.
+  // Zweite und dritte Zeile eingerückt, damit die Schlüssel links frei stehen; bis vor „Fortsetzen“.
   mLeft := Scaled(TAtlasContinueIssuesView.cDetailIndent);
   PaintLine(Rect(mLeft, mTop + Scaled(2) + mLine, mLimit, mTop + Scaled(2) + 2 * mLine), Colors.Muted,
     TAtlasContinueIssueTexts.DetailText(mRow, Stamp));

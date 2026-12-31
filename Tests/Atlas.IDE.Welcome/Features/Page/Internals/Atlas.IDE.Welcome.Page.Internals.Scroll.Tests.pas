@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Welcome.Page.Hosting.Scroll.Tests;
+﻿unit Atlas.IDE.Welcome.Page.Internals.Scroll.Tests;
 
 // Tests der Scrollschritte der Willkommensseite ohne VCL (#1440): Grenzen,
 // Mausrad in Pixeln und Zeilen (auch feine Räder und Seitenmodus), Tasten und
@@ -35,7 +35,8 @@ type
 implementation
 
 uses
-  Atlas.IDE.Welcome.Page.Hosting.Scroll;
+  Atlas.IDE.Welcome.Page.Contract.Rules,
+  Atlas.IDE.Welcome.Page.Internals.Scroll;
 
 { TAtlasWelcomeScrollTests }
 
