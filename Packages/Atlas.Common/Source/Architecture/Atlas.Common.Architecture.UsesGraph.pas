@@ -216,7 +216,6 @@ uses
   System.StrUtils,
   System.Generics.Defaults,
   Atlas.Text.Glob,
-  Atlas.Common.Configuration.Contract,
   Atlas.Text.Arrays,
   Atlas.Text.PathKeys;
 

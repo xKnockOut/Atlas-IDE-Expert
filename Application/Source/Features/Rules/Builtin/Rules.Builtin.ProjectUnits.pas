@@ -88,7 +88,6 @@ uses
   Atlas.Text.Glob,
   Atlas.Text.PathKeys,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Projects.Contract,
   Atlas.Common.Projects.Paths,
   Atlas.Common.Projects.ProjectFileEdits,

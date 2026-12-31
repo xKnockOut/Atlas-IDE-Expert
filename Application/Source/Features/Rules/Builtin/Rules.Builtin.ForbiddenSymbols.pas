@@ -108,7 +108,6 @@ implementation
 
 uses
   Atlas.Text.Glob,
-  Atlas.Common.Configuration.Contract,
   System.SysUtils,
   System.StrUtils,
   System.Math,

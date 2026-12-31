@@ -31,8 +31,7 @@ type
 implementation
 
 uses
-  Atlas.Text.Glob,
-  Atlas.Common.Configuration.Contract;
+  Atlas.Text.Glob;
 
 { TFindingFilter }
 

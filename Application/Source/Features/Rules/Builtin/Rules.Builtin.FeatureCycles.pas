@@ -47,7 +47,6 @@ uses
   Atlas.Text.Glob,
   Atlas.Text.PathKeys,
   Atlas.Common.Architecture.FeatureCycles,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.UsesClauses,
   Atlas.Common.Projects.Contract.Group,

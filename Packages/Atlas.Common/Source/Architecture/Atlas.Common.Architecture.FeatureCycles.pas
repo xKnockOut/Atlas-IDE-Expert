@@ -103,7 +103,6 @@ implementation
 uses
   System.JSON,
   Atlas.Text.Glob,
-  Atlas.Common.Configuration.Contract,
   Atlas.Text.Arrays,
   Atlas.Text.Json;
 

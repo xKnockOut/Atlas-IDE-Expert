@@ -34,8 +34,7 @@ implementation
 
 uses
   Atlas.Text.Glob,
-  Atlas.Text.PathKeys,
-  Atlas.Common.Configuration.Contract;
+  Atlas.Text.PathKeys;
 
 function IsProjectFile(const AProjectFiles: TArray<string>; const AFileName: string): Boolean;
 var

@@ -267,7 +267,6 @@ uses
   System.StrUtils,
   Atlas.Text.Glob,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.UsesClauses,
   Atlas.Common.Localization.Texts,

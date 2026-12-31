@@ -48,7 +48,6 @@ implementation
 
 uses
   Atlas.Text.Glob,
-  Atlas.Common.Configuration.Contract,
   System.SysUtils,
   Atlas.Common.Sbom.PackageUrl;
 

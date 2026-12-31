@@ -61,7 +61,6 @@ implementation
 
 uses
   Atlas.Text.Glob,
-  Atlas.Common.Configuration.Contract,
   System.Generics.Collections,
   System.Generics.Defaults,
   Atlas.Text.PathKeys,
