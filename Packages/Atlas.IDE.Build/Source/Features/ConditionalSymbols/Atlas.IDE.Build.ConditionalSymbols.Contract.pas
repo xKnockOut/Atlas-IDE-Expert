@@ -45,6 +45,9 @@ type
     ProjectColumns: TArray<string>;
     QueryPlaces: TArray<TAtlasConditionalPlace>;
     DefinitionPlaces: TArray<TAtlasConditionalPlace>;
+    /// <summary>Wohin ein Doppelklick springt: die erste Abfrage, sonst die erste Definition. False, wenn der Bericht
+    /// keine Stelle nennt (etwa ein Symbol nur aus den Projektoptionen).</summary>
+    function JumpTarget(out APlace: TAtlasConditionalPlace): Boolean;
   end;
 
   TAtlasConditionalReport = record
@@ -58,19 +61,10 @@ type
     /// <summary>Eine Include-Datei war nicht lesbar: Der Bericht ist unsicher.</summary>
     Uncertain: Boolean;
     Symbols: TArray<TAtlasConditionalSymbol>;
-  end;
-
-  TAtlasConditionalRows = record
-  public
     /// <summary>Indizes der Symbole, die das Fenster zeigt: die mit Befund, mit AShowAll alle.</summary>
-    class function Build(const AReport: TAtlasConditionalReport; AShowAll: Boolean): TArray<Integer>; static;
-    /// <summary>Wohin ein Doppelklick springt: die erste Abfrage, sonst die erste Definition. False, wenn der Bericht
-    /// keine Stelle nennt (etwa ein Symbol nur aus den Projektoptionen).</summary>
-    class function JumpTarget(const ASymbol: TAtlasConditionalSymbol; out APlace: TAtlasConditionalPlace): Boolean;
-      static;
-    /// <summary>Sind die Projektoptionen in allen Konfigurationen und Plattformen gesetzt?</summary>
-    class function InAllColumns(const AReport: TAtlasConditionalReport;
-      const ASymbol: TAtlasConditionalSymbol): Boolean; static;
+    function Shown(AShowAll: Boolean): TArray<Integer>;
+    /// <summary>Ist ASymbol in allen Konfigurationen und Plattformen der Projektoptionen gesetzt?</summary>
+    function InAllColumns(const ASymbol: TAtlasConditionalSymbol): Boolean;
   end;
 
   /// <summary>Befehl im Hintergrund an den laufenden Server; ADone läuft im Hauptthread. False = nicht gestartet.
@@ -105,35 +99,19 @@ type
 
 implementation
 
-{ TAtlasConditionalRows }
+{ TAtlasConditionalSymbol }
 
-class function TAtlasConditionalRows.Build(const AReport: TAtlasConditionalReport; AShowAll: Boolean):
-  TArray<Integer>;
-var
-  mIndex: Integer;
-begin
-  Result := nil;
-  for mIndex := 0 to High(AReport.Symbols) do
-  begin
-    if AShowAll or (AReport.Symbols[mIndex].Status <> TAtlasConditionalStatus.Ok) then
-    begin
-      Result := Result + [mIndex];
-    end;
-  end;
-end;
-
-class function TAtlasConditionalRows.JumpTarget(const ASymbol: TAtlasConditionalSymbol;
-  out APlace: TAtlasConditionalPlace): Boolean;
+function TAtlasConditionalSymbol.JumpTarget(out APlace: TAtlasConditionalPlace): Boolean;
 begin
   APlace := Default(TAtlasConditionalPlace);
   Result := True;
-  if Length(ASymbol.QueryPlaces) > 0 then
+  if Length(QueryPlaces) > 0 then
   begin
-    APlace := ASymbol.QueryPlaces[0];
+    APlace := QueryPlaces[0];
   end
-  else if Length(ASymbol.DefinitionPlaces) > 0 then
+  else if Length(DefinitionPlaces) > 0 then
   begin
-    APlace := ASymbol.DefinitionPlaces[0];
+    APlace := DefinitionPlaces[0];
   end
   else
   begin
@@ -141,10 +119,25 @@ begin
   end;
 end;
 
-class function TAtlasConditionalRows.InAllColumns(const AReport: TAtlasConditionalReport;
-  const ASymbol: TAtlasConditionalSymbol): Boolean;
+{ TAtlasConditionalReport }
+
+function TAtlasConditionalReport.Shown(AShowAll: Boolean): TArray<Integer>;
+var
+  mIndex: Integer;
 begin
-  Result := (Length(ASymbol.ProjectColumns) > 0) and (Length(ASymbol.ProjectColumns) >= Length(AReport.Columns));
+  Result := nil;
+  for mIndex := 0 to High(Symbols) do
+  begin
+    if AShowAll or (Symbols[mIndex].Status <> TAtlasConditionalStatus.Ok) then
+    begin
+      Result := Result + [mIndex];
+    end;
+  end;
+end;
+
+function TAtlasConditionalReport.InAllColumns(const ASymbol: TAtlasConditionalSymbol): Boolean;
+begin
+  Result := (Length(ASymbol.ProjectColumns) > 0) and (Length(ASymbol.ProjectColumns) >= Length(Columns));
 end;
 
 end.

@@ -13,8 +13,8 @@
 /// - Package (.bpl): Ist die BPL in einem anderen Prozess geladen, nennt ein Hinweis
 ///   den Prozess; beendet wird nie.
 /// - Syntaxprüfung und Bereinigen schreiben keine Ausgabe: nichts.
-/// Die Prozessliste kommt von außen (IDE-Schicht: Toolhelp), damit die Tests ohne IDE
-/// mit gefälschten Listen laufen.</remarks>
+/// Die Prozessliste kommt von außen (Atlas.IDE.Build.RunningProgram.Providers.Processes),
+/// damit die Tests ohne IDE mit gefälschten Listen laufen.</remarks>
 unit Atlas.IDE.Build.RunningProgram.Internals.Plan;
 
 interface

@@ -67,6 +67,7 @@ type
 implementation
 
 uses
+  Atlas.IDE.Build.GroupOrder.Providers.View,
   Atlas.IDE.Build.GroupOrder.Hosting.Service;
 
 const
@@ -112,6 +113,7 @@ var
 begin
   mTest := Self;
   Result := Default(TAtlasGroupOrderServices);
+  Result.Logic := TAtlasGroupOrderReader.Create;
   Result.GroupFile :=
     function: string
     begin

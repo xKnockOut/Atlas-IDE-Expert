@@ -1,6 +1,6 @@
-﻿/// <summary>Adapter zu Windows für das laufende Programm: Prozesse mit Pfad, geladene Module und Beenden.</summary>
+﻿/// <summary>Prozesse über die Windows-API für das laufende Programm: Pfade, geladene Module und Beenden.</summary>
 /// <remarks>
-/// Laufendes Programm vor dem Build beenden (#551), Adapter zu Windows:
+/// Laufendes Programm vor dem Build beenden (#551), Prozesse über die Windows-API:
 /// - Programs: alle laufenden Prozesse mit vollständigem Pfad (Toolhelp und
 ///   QueryFullProcessImageName; Prozesse ohne Zugriff fehlen).
 /// - LoadingModule: Prozesse, die eine Datei (BPL) geladen haben (Modulliste,

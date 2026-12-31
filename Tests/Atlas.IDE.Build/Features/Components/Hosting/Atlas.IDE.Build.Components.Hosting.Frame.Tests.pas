@@ -85,7 +85,7 @@ uses
   Vcl.Controls,
   Vcl.Menus,
   Atlas.IDE.Build.Components.Contract,
-  Atlas.IDE.Build.Components.Hosting.View;
+  Atlas.IDE.Build.Components.Providers.View;
 
 const
   cAnswer =
@@ -98,8 +98,11 @@ const
     '{"name":"Vcl","version":"13.0","license":"Embarcadero","origin":"installation","usedBy":[],"missing":[]}]}';
 
 function Sample: TAtlasComponentsSet;
+var
+  mLogic: IAtlasComponentsLogic;
 begin
-  Assert.IsTrue(TAtlasComponentsView.ParseSetText(cAnswer, Result), 'Antwort lesbar');
+  mLogic := TAtlasComponentsReader.Create;
+  Assert.IsTrue(mLogic.ParseSetText(cAnswer, Result), 'Antwort lesbar');
 end;
 
 /// <summary>Strg+AKey auf dem echten Weg an AControl: Die VCL prüft mit CN_KEYDOWN zuerst die Kontextmenüs des
@@ -186,6 +189,7 @@ begin
   FExported := 0;
   FSaved := 0;
   FWindowSaved := 0;
+  FFrame.Logic := TAtlasComponentsReader.Create;
   FFrame.OnComplete := DoComplete;
   FFrame.OnExportCsv := DoExport;
   FFrame.OnRefresh := DoRefresh;

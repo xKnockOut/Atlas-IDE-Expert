@@ -13,7 +13,7 @@ interface
 uses
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Foundation.VersionControl,
-  Atlas.IDE.VersionControl.LineChanges.Hosting.Data;
+  Atlas.IDE.VersionControl.LineChanges.Hosting.Services;
 
 type
   /// <summary>Teil des Moduls zum Vergleich nach Klassen und Methoden.</summary>
@@ -46,8 +46,9 @@ uses
   Atlas.ToolsApi.Files.DiffViewer,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Base.Foundation.LineChanges,
+  Atlas.IDE.VersionControl.Shell.Engine,
   Atlas.IDE.VersionControl.Shell.FeatureServices,
-  Atlas.IDE.VersionControl.Shell.ServerAsk,
+  Atlas.IDE.VersionControl.Core.ServerAsk,
   Atlas.IDE.VersionControl.UnitCompare.Contract,
   Atlas.IDE.VersionControl.UnitCompare.Hosting.Flow,
   Atlas.IDE.VersionControl.UnitCompare.Hosting.Session,
@@ -84,7 +85,7 @@ begin
     end,
     function(AMinimumMs: Cardinal): Cardinal
     begin
-      Result := TAtlasVcsFeatureServices.Engine.AtLeast(AMinimumMs);
+      Result := TAtlasVcsShellEngine.Engine.AtLeast(AMinimumMs);
     end, cReadMs);
 end;
 

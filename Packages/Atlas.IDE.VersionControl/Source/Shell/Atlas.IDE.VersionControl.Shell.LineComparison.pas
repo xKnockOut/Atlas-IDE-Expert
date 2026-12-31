@@ -46,10 +46,10 @@ uses
   Atlas.IDE.VersionControl.LineChanges.Contract.Comparison,
   Atlas.IDE.VersionControl.LineChanges.Providers.Comparison,
   Atlas.IDE.VersionControl.LineChanges.Hosting.BaseCommand,
-  Atlas.IDE.VersionControl.LineChanges.Hosting.Data,
+  Atlas.IDE.VersionControl.LineChanges.Hosting.Services,
   Atlas.IDE.VersionControl.LineChanges.Hosting.Markers,
   Atlas.IDE.VersionControl.LineChanges.Hosting.Marks,
-  Atlas.IDE.VersionControl.Shell.Branches,
+  Atlas.IDE.VersionControl.Core.Branches,
   Atlas.IDE.VersionControl.Shell.FeatureServices,
   Atlas.IDE.VersionControl.Shell.Ide,
   Atlas.IDE.VersionControl.Adapters.LineChanges,
@@ -111,7 +111,7 @@ begin
   Result.LoadBranches :=
     function(ADone: TProc<TArray<string>>): Boolean
     begin
-      Result := TAtlasVcsShellBranches.Load(mVcs, CurrentFolder, ADone);
+      Result := TAtlasVcsBranchNames.Load(mVcs, CurrentFolder, ADone);
     end;
   Result.Changed :=
     procedure

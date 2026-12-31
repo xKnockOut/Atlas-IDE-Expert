@@ -64,7 +64,7 @@ uses
   Atlas.Plugin.Style.Color,
   Atlas.Vcl.Theme.Service,
   Atlas.IDE.Build.UnitSources.Contract,
-  Atlas.IDE.Build.UnitSources.Providers.View,
+  Atlas.IDE.Build.UnitSources.Providers.Logic,
   Atlas.IDE.Build.UnitSources.Hosting.Dialog,
   Atlas.Vcl.Controls.ListView,
   Atlas.Tests.DialogSmoke;

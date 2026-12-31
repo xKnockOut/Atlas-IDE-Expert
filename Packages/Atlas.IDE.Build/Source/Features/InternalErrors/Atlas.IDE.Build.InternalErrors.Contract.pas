@@ -1,9 +1,10 @@
-﻿/// <summary>Vertrag der Hilfe bei internen Compilerfehlern: die Dienste der Shell als Methodenreferenzen.</summary>
+﻿/// <summary>Vertrag der Hilfe bei internen Compilerfehlern: die Dienste der Shell als Methodenreferenzen und
+/// Interfaces.</summary>
 /// <remarks>
 /// Vertrag der Hilfe bei internen Compilerfehlern (#566): die Dienste, die die Shell dem Hosting reicht. Das Hosting
 /// kennt weder den Server noch die Build-Pipeline noch die Open Tools API; alles, was die IDE betrifft, kommt über
-/// diese Methodenreferenzen herein (abhängige Units, .dcu-Dateien, Löschen, Neubau, Neustart, Bericht, Gedächtnis,
-/// Einstellung). Nur Werte und benannte Methodenreferenzen, keine Klassen.</remarks>
+/// diesen Vertrag herein: abhängige Units, .dcu-Dateien, Löschen, Neubau, Neustart und Einstellung als
+/// Methodenreferenzen, Bericht und Gedächtnis als IAtlasInternalFiles. Keine Klassen.</remarks>
 unit Atlas.IDE.Build.InternalErrors.Contract;
 
 interface
@@ -49,13 +50,34 @@ type
   TAtlasInternalRebuild = reference to function(const AProject: TAtlasCompileProject; AClean: Boolean;
     out AReason: string): Boolean;
 
+  /// <summary>Geöffnete Dateien der IDE für den Neustart.</summary>
+  TAtlasInternalOpenFiles = record
+    /// <summary>Hat eine geöffnete Datei ungespeicherte Änderungen?</summary>
+    AnyModified: TFunc<Boolean>;
+    /// <summary>Speichert alle geöffneten Dateien.</summary>
+    SaveAll: TProc;
+    /// <summary>Datei der geöffneten Projektgruppe; '' ohne.</summary>
+    GroupFile: TFunc<string>;
+  end;
+
   /// <summary>Speichert ungespeicherte Dateien (nach Rückfrage) und startet die IDE mit AProject neu; False, wenn der
   /// Benutzer abbricht oder der Neustart nicht möglich ist.</summary>
   TAtlasInternalRestart = reference to function(const AProject: string): Boolean;
 
-  /// <summary>Legt den Ordner AFolderName für den Fehlerbericht an (Text AReport, Projektdatei AProjectFile), öffnet
-  /// ihn und gibt seinen Pfad zurück; '' bei einem Fehler.</summary>
-  TAtlasInternalReportMaker = reference to function(const AFolderName, AReport, AProjectFile: string): string;
+  /// <summary>Zeigt den Ordner AFolder dem Benutzer (in der IDE im Explorer).</summary>
+  TAtlasInternalFolderOpener = reference to procedure(const AFolder: string);
+
+  /// <summary>Dateien der Hilfe: Ordner für den Fehlerbericht und Gedächtnis der Schritte.</summary>
+  IAtlasInternalFiles = interface
+    ['{B71E4C58-2D96-4F0A-93C7-6A8E05D1F2B4}']
+    /// <summary>Legt den Ordner AFolderName für den Fehlerbericht an (Text AReport, Projektdatei AProjectFile),
+    /// öffnet ihn und gibt seinen Pfad zurück; '' bei einem Fehler.</summary>
+    function MakeReport(const AFolderName, AReport, AProjectFile: string): string;
+    /// <summary>Gespeicherter Text des Gedächtnisses (Schritte je Projekt); '' ohne.</summary>
+    function LoadMemory: string;
+    /// <summary>Speichert den Text des Gedächtnisses; ein Schreibfehler steht nur im Protokoll.</summary>
+    procedure SaveMemory(const AText: string);
+  end;
 
   /// <summary>Was der Benutzer im Dialog gewählt hat: einen Schritt (HasStep), den Fehlerbericht (Report) oder nichts.
   /// </summary>
@@ -76,15 +98,12 @@ type
     DeleteFile: TAtlasInternalDelete;
     Rebuild: TAtlasInternalRebuild;
     Restart: TAtlasInternalRestart;
-    MakeReport: TAtlasInternalReportMaker;
+    /// <summary>Fehlerbericht und Gedächtnis; nil = beides entfällt.</summary>
+    Files: IAtlasInternalFiles;
     /// <summary>Compiler und IDE als Text für den Fehlerbericht.</summary>
     CompilerVersion: TFunc<string>;
     /// <summary>Einstellung build.internalErrorHelp.</summary>
     Enabled: TFunc<Boolean>;
-    /// <summary>Gespeicherter Text des Gedächtnisses (Schritte je Projekt); '' ohne.</summary>
-    LoadMemory: TFunc<string>;
-    /// <summary>Gedächtnis speichern.</summary>
-    SaveMemory: TProc<string>;
     /// <summary>Meldung in der Meldungsansicht der IDE.</summary>
     Message: TProc<string>;
     /// <summary>Nil = der eingebaute Dialog; sonst ersetzt dieser Dienst ihn.</summary>

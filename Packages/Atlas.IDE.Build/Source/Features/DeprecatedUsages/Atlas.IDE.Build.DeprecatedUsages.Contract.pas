@@ -2,9 +2,10 @@
 /// Dienste.</summary>
 /// <remarks>
 /// Fenster „Veraltete Aufrufe“ (#568): Vertrag zwischen dem Kern (Atlas.IDE.Build.DeprecatedUsages.Providers.View:
-/// Antwort lesen, Argumente bauen) und der IDE-Seite (Hosting). Gruppen, Zahl der Verwendungen, Ersatz und die Änderung
-/// zum Ersetzen kommen fertig vom Server (atlas.server.deprecatedUsages); das Plugin wertet weder den Quelltext noch
-/// den deprecated-Text selbst aus.</remarks>
+/// Antwort lesen, Argumente bauen; …Providers.BuildMemory: Meldungen des letzten Builds) und der IDE-Seite (Hosting).
+/// Gruppen, Zahl der Verwendungen, Ersatz und die Änderung zum Ersetzen kommen fertig vom Server
+/// (atlas.server.deprecatedUsages); das Plugin wertet weder den Quelltext noch den deprecated-Text selbst
+/// aus.</remarks>
 unit Atlas.IDE.Build.DeprecatedUsages.Contract;
 
 interface
@@ -84,6 +85,16 @@ type
     function Arguments(const AFiles: TArray<string>; const AMessages: TArray<TAtlasCompilerMessage>): string;
     /// <summary>Ist ACode eine Meldung zu veralteten Symbolen oder Units (W1000, W1001, W1006)?</summary>
     function IsDeprecatedCode(const ACode: string): Boolean;
+  end;
+
+  /// <summary>Gedächtnis der Builds: die Meldungen zu veralteten Symbolen des letzten Builds je Projekt.</summary>
+  IAtlasDeprecatedBuildMemory = interface
+    ['{D0B7A3F6-5E12-4C89-A64D-3F81E9C2570B}']
+    /// <summary>Merkt die Meldungen zu veralteten Symbolen aus AMessages; ein neuer Build ersetzt die des Projekts,
+    /// eine Hintergrundprüfung zählt nicht.</summary>
+    procedure Remember(const AMessages: TArray<TAtlasCompilerMessage>; const AProject: TAtlasCompileProject);
+    /// <summary>Gemerkte Meldungen des Projekts AProjectFile (Schreibweise des Pfads zählt nicht); leer ohne.</summary>
+    function MessagesOf(const AProjectFile: string): TArray<TAtlasCompilerMessage>;
   end;
 
   /// <summary>Was die IDE-Seite von der Shell braucht; setzt die Shell.</summary>

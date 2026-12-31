@@ -7,12 +7,19 @@ uses
   System.SysUtils,
   Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.Base.Foundation.VersionControl,
-  Atlas.IDE.VersionControl.Branching.Contract;
+  Atlas.IDE.VersionControl.Branching.Contract,
+  Atlas.IDE.VersionControl.Branching.Hosting.Flow;
 
 type
-  /// <summary>IAtlasVcsBranchingDialogs über TAtlasIdeBranching; ohne Zustand.</summary>
+  /// <summary>IAtlasVcsBranchingDialogs über ein eigenes TAtlasIdeBranching.</summary>
   TAtlasVcsBranchingDialogs = class(TInterfacedObject, IAtlasVcsBranchingDialogs)
+  private
+    FBranching: TAtlasIdeBranching;
+    /// <summary>Hält FBranching.</summary>
+    FKeep: IInterface;
   public
+    /// <summary>Dialoge mit den Diensten AServices aus der Shell.</summary>
+    constructor Create(const AServices: TAtlasVcsBranchingServices);
     /// <inheritdoc/>
     procedure CreateBranchFor(const AProject: string; const ADone: TProc);
     /// <inheritdoc/>
@@ -50,20 +57,26 @@ type
 implementation
 
 uses
-  Atlas.IDE.VersionControl.Branching.Hosting.Captions,
-  Atlas.IDE.VersionControl.Branching.Hosting.Flow;
+  Atlas.IDE.VersionControl.Branching.Hosting.Captions;
 
 { TAtlasVcsBranchingDialogs }
 
+constructor TAtlasVcsBranchingDialogs.Create(const AServices: TAtlasVcsBranchingServices);
+begin
+  inherited Create;
+  FBranching := TAtlasIdeBranching.Create(AServices);
+  FKeep := FBranching;
+end;
+
 procedure TAtlasVcsBranchingDialogs.CreateBranchFor(const AProject: string; const ADone: TProc);
 begin
-  TAtlasIdeBranching.CreateFor(AProject, ADone);
+  FBranching.CreateFor(AProject, ADone);
 end;
 
 function TAtlasVcsBranchingDialogs.AskBranch(const AAsk: TAtlasVcsBranchAsk; out ARequest: TAtlasVcsBranchRequest;
   out ANeverAsk: Boolean): Boolean;
 begin
-  Result := TAtlasIdeBranching.Ask(AAsk.Folder, AAsk.Facts, TAtlasIdeBranching.Setup(AAsk.Name, AAsk.Message,
+  Result := FBranching.Ask(AAsk.Folder, AAsk.Facts, TAtlasIdeBranching.Setup(AAsk.Name, AAsk.Message,
     AAsk.Key, AAsk.Svn, AAsk.OfferNeverAsk), ARequest, ANeverAsk);
 end;
 
@@ -79,7 +92,7 @@ end;
 
 procedure TAtlasVcsBranchingDialogs.OfferOpen(const AProject, ARoot, AFolder: string);
 begin
-  TAtlasIdeBranching.OfferOpen(AProject, ARoot, AFolder);
+  FBranching.OfferOpen(AProject, ARoot, AFolder);
 end;
 
 function TAtlasVcsBranchingDialogs.ServerState(AOutcome: TAtlasVcsOutcome): string;
@@ -116,12 +129,12 @@ end;
 
 procedure TAtlasVcsBranchingDialogs.RebuildIndex;
 begin
-  TAtlasIdeBranching.RebuildIndex;
+  FBranching.RebuildIndex;
 end;
 
 function TAtlasVcsBranchingDialogs.Progress(AKind: TAtlasVcsKind): TAtlasVcsBranchProgress;
 begin
-  Result := TAtlasIdeBranching.Progress(AKind);
+  Result := FBranching.Progress(AKind);
 end;
 
 function TAtlasVcsBranchingDialogs.FailureText(AKind: TAtlasVcsKind; const ASteps: TArray<TAtlasVcsBranchStep>;

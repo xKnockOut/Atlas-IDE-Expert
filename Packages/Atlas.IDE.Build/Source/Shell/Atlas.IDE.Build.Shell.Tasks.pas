@@ -47,6 +47,7 @@ uses
   Atlas.Plugin.Diagnostics.Contract,
   Atlas.Plugin.Problems.Store,
   Atlas.IDE.Build.Tasks.Contract,
+  Atlas.IDE.Build.Tasks.Contract.Launcher,
   Atlas.IDE.Build.Tasks.Contract.Trust,
   Atlas.IDE.Build.Tasks.Adapters.Participant,
   Atlas.IDE.Build.Tasks.Providers.Launcher,
@@ -164,14 +165,27 @@ begin
     end;
 end;
 
-function RunnerHost: TAtlasTaskRunnerHost;
+/// <summary>Erzeuger der Starter für den Läufer; alle nutzen denselben Prozessanbieter.</summary>
+function NewLauncher: TAtlasTaskLauncherFactory;
 var
   mProcess: IAtlasTaskProcess;
+  mHost: TAtlasTaskLauncherHost;
+begin
+  mProcess := TAtlasTaskProcess.Create;
+  mHost := TAtlasBuildShellTaskLauncher.Host;
+  Result :=
+    function(const AOutput: IAtlasTaskOutput; const AOnEnded: TAtlasTaskRunEnded;
+      const AAlive: TFunc<Boolean>): IAtlasTaskLauncher
+    begin
+      Result := TAtlasTaskThreadLauncher.Create(mProcess, mHost, AOutput, AOnEnded, AAlive);
+    end;
+end;
+
+function RunnerHost: TAtlasTaskRunnerHost;
 begin
   Result := Default(TAtlasTaskRunnerHost);
   Result.Output := TAtlasIdeTaskOutput.Create(TAtlasBuildShellTasks.Texts.Output);
-  mProcess := TAtlasTaskProcess.Create;
-  Result.NewLauncher := TAtlasTaskThreadLauncher.Factory(mProcess, TAtlasBuildShellTaskLauncher.Host);
+  Result.NewLauncher := NewLauncher();
   Result.BindKey := BindKey;
   Result.ShowPalette :=
     procedure(const ACommands: TArray<TAtlasCommand>; const APrompt: string; const APick: TProc<string>)
@@ -219,7 +233,7 @@ var
   mEvents: TAtlasCompileEvents;
   mRunner: TAtlasTaskRunner;
 begin
-  GTrust := TAtlasTaskTrust.ForUser(AskTrust());
+  GTrust := TAtlasTaskTrust.Create(AskTrust());
   mRunner := TAtlasTaskRunner.Create(RunnerHost);
   mRunner.OnRebuild := TAtlasBuildShellTaskModules.Rebuild;
   mRunner.OnFinished := TaskEnded;

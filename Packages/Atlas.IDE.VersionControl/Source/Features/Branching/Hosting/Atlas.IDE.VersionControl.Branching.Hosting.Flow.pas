@@ -31,7 +31,8 @@
 ///   Revision, Vorschlag „mitverzweigen“, Regeln). Hat der Branch Externals
 ///   festgeschrieben bzw. mitverzweigt und wurde umgeschaltet, holt svn die
 ///   Externals des Branchs; RebuildIndex schickt dann atlas.server.rebuildIndex
-///   über den Befehlsweg, den die Shell in Services.RebuildIndex setzt.
+///   über den Befehlsweg, den die Shell in den Diensten (RebuildIndex) mitgibt.
+/// Die Dienste kommen im Konstruktor aus der Shell.
 /// Protokoll anonym: nur Art und Ergebnis, nie Name, Basis oder Pfad.</remarks>
 unit Atlas.IDE.VersionControl.Branching.Hosting.Flow;
 
@@ -45,31 +46,32 @@ uses
   Atlas.IDE.VersionControl.Branching.Hosting.Dialog;
 
 type
-  TAtlasIdeBranching = class
+  /// <summary>„Branch anlegen“ mit den Diensten aus der Shell. Läufe im Hintergrund halten die Instanz fest.</summary>
+  TAtlasIdeBranching = class(TInterfacedObject)
   private
+    FServices: TAtlasVcsBranchingServices;
+    /// <summary>AText in die Meldungsansicht.</summary>
+    procedure Report(const AText: string);
     /// <summary>Anfrage im Hintergrund ausführen und melden (#1288); AOfferLocal: nach gescheitertem Abruf
     /// „Vom lokalen Stand abzweigen?“ (#1289).</summary>
-    class procedure RunCreate(const AProject: string; const AFacts: TAtlasVcsBranchFacts;
+    procedure RunCreate(const AProject: string; const AFacts: TAtlasVcsBranchFacts;
       const ARequest: TAtlasVcsBranchRequest; const ASvn: TAtlasVcsSvnBranchOptions; AOfferLocal: Boolean;
-      const ADone: TProc); static;
+      const ADone: TProc);
   public const
     /// <summary>Zeitlimit je Aufruf beim Anlegen (wie „Beginnen“, #765); vcs.timeoutSeconds, wenn größer.</summary>
     cTimeoutMs = 30000;
-  private
-    class var FServices: TAtlasVcsBranchingServices;
   public
-    /// <summary>Entscheidungen und Dienste aus der Shell (#1291: Index neu aufbauen über den Server); beim Entladen
-    /// leer.</summary>
-    class property Services: TAtlasVcsBranchingServices read FServices write FServices;
+    /// <summary>Mit Entscheidungen und Diensten AServices aus der Shell (#1291: Index neu aufbauen über den
+    /// Server).</summary>
+    constructor Create(const AServices: TAtlasVcsBranchingServices);
     /// <summary>Nach einem Branch mit geänderten Externals (#1291, Hauptthread): Index neu aufbauen und das in
     /// der Meldungsansicht sagen; ohne Server nichts.</summary>
-    class procedure RebuildIndex; static;
+    procedure RebuildIndex;
     /// <summary>Dialog zeigen (Hauptthread) mit den Vorgaben aus ASetup (Git meist aus GitOptions, SVN aus
     /// SvnOptions). True mit ARequest bei „Anlegen“; ANeverAsk, wenn „Nicht mehr fragen“ gesetzt war (nur mit
     /// ASetup.OfferNeverAsk).</summary>
-    class function Ask(const AFolder: string; const AFacts: TAtlasVcsBranchFacts;
+    function Ask(const AFolder: string; const AFacts: TAtlasVcsBranchFacts;
       const ASetup: TAtlasBranchDialogSetup; out ARequest: TAtlasVcsBranchRequest; out ANeverAsk: Boolean): Boolean;
-      static;
     /// <summary>Vorgaben für Ask: Git aus GitOptions, SVN aus ASvn.</summary>
     class function Setup(const AName, AMessage, AKey: string; const ASvn: TAtlasVcsSvnBranchOptions;
       AOfferNeverAsk: Boolean): TAtlasBranchDialogSetup; static;
@@ -78,7 +80,7 @@ type
     class function SvnOptions(const AProject: string): TAtlasVcsSvnBranchOptions; static;
     /// <summary>Nach „frisch auschecken“ (#1290, Hauptthread): fragen, ob dieselbe Gruppe (bzw. AProject) im
     /// neuen Ordner AFolder geöffnet werden soll; ARoot ist die Wurzel der bisherigen Arbeitskopie.</summary>
-    class procedure OfferOpen(const AProject, ARoot, AFolder: string); static;
+    procedure OfferOpen(const AProject, ARoot, AFolder: string);
     /// <summary>Git-Vorgaben aus vcs.branch.git.* (#1289).</summary>
     class function GitOptions: TAtlasVcsGitBranchOptions; static;
     /// <summary>Nach gescheitertem Abruf (FetchFailed, Hauptthread): „Vom lokalen Stand abzweigen?“; True mit
@@ -100,13 +102,10 @@ type
     class procedure StopAsking; static;
     /// <summary>Befehl „Branch anlegen …“ für AProject (.dproj bzw. .groupproj); ADone im Hauptthread nach
     /// erfolgreichem Anlegen (z. B. „Projekte“ neu abfragen).</summary>
-    class procedure CreateFor(const AProject: string; const ADone: TProc); static;
-    /// <summary>Kandidaten für den Hauptbranch wie bei „Beginnen“: issues.branchBase, sonst Hauptbranch des
-    /// Projekts (#1286), sonst geraten.</summary>
-    class function Candidates(AKind: TAtlasVcsKind; const AProject: string): TArray<string>; static;
+    procedure CreateFor(const AProject: string; const ADone: TProc);
     /// <summary>Fortschritt für TAtlasVcsBranchPlan.Execute: je Schritt TAtlasVcsBranchingCaptions.ProgressText in
     /// die Meldungsansicht.</summary>
-    class function Progress(AKind: TAtlasVcsKind): TAtlasVcsBranchProgress; static;
+    function Progress(AKind: TAtlasVcsKind): TAtlasVcsBranchProgress;
   end;
 
 implementation
@@ -132,46 +131,38 @@ uses
   Atlas.ToolsApi.Files.Service,
   Atlas.VersionControl.Repository.BranchPlan;
 
-/// <summary>Arbeitskopie, Meldungen und Arbeit im Hintergrund aus der Shell.</summary>
-function BranchVcs: IAtlasVcsService;
-begin
-  Result := TAtlasIdeBranching.Services.Vcs;
-end;
-
-/// <summary>Zeitlimit für Aufrufe, die länger dauern dürfen: mindestens AMinimumMs (#765).</summary>
-function BranchTimeout(AMinimumMs: Cardinal): Cardinal;
-begin
-  Result := AMinimumMs;
-  if Assigned(TAtlasIdeBranching.Services.AtLeast) then
-  begin
-    Result := TAtlasIdeBranching.Services.AtLeast(AMinimumMs);
-  end;
-end;
-
-function BranchPlan: IAtlasVcsBranchingPlan;
-begin
-  Result := TAtlasIdeBranching.Services.Plan;
-end;
-
 { TAtlasIdeBranching }
 
-class procedure TAtlasIdeBranching.RebuildIndex;
+constructor TAtlasIdeBranching.Create(const AServices: TAtlasVcsBranchingServices);
+begin
+  inherited Create;
+  FServices := AServices;
+end;
+
+procedure TAtlasIdeBranching.Report(const AText: string);
+begin
+  FServices.Vcs.Report(AText);
+end;
+
+procedure TAtlasIdeBranching.RebuildIndex;
 begin
   if not Assigned(FServices.RebuildIndex) or not FServices.RebuildIndex() then
   begin
     Exit;
   end;
   TAtlasGuard.Log('Branch anlegen: Externals geändert, Index wird neu aufgebaut');
-  BranchVcs.Report(TAtlasVcsBranchingTexts.Text(TAtlasVcsBranchingTextId.VcsBranchIndexRebuild));
+  Report(TAtlasVcsBranchingTexts.Text(TAtlasVcsBranchingTextId.VcsBranchIndexRebuild));
 end;
 
-class function TAtlasIdeBranching.Ask(const AFolder: string; const AFacts: TAtlasVcsBranchFacts;
+function TAtlasIdeBranching.Ask(const AFolder: string; const AFacts: TAtlasVcsBranchFacts;
   const ASetup: TAtlasBranchDialogSetup; out ARequest: TAtlasVcsBranchRequest; out ANeverAsk: Boolean): Boolean;
 var
   mDialog: TAtlasBranchDialog;
   mFacts: TAtlasVcsBranchFacts;
   mFolder: string;
   mOpen: Boolean;
+  mVcs: IAtlasVcsService;
+  mTimeout: Cardinal;
 begin
   ARequest := Default(TAtlasVcsBranchRequest);
   ANeverAsk := False;
@@ -183,13 +174,14 @@ begin
     begin
       mFacts := AFacts;
       mFolder := AFolder;
+      mVcs := FServices.Vcs;
+      mTimeout := FServices.AtLeast(cTimeoutMs);
       // Arbeit und Ergebnis teilen sich mFacts; das Ergebnis kommt erst nach der Arbeit, nach dem Schließen nie
       // an den Dialog.
-      if not BranchVcs.Run(
+      if not mVcs.Run(
         procedure
         begin
-          TAtlasVcsBranchPlan.InspectServer(
-            BranchVcs.ForFolder(mFolder, BranchTimeout(cTimeoutMs)), mFacts);
+          TAtlasVcsBranchPlan.InspectServer(mVcs.ForFolder(mFolder, mTimeout), mFacts);
         end,
         procedure
         begin
@@ -252,7 +244,7 @@ begin
   Result.Project := ChangeFileExt(ExtractFileName(mGroup), '');
 end;
 
-class procedure TAtlasIdeBranching.OfferOpen(const AProject, ARoot, AFolder: string);
+procedure TAtlasIdeBranching.OfferOpen(const AProject, ARoot, AFolder: string);
 var
   mFile, mTarget: string;
   mActions: IOTAActionServices;
@@ -269,7 +261,7 @@ begin
   mTarget := TAtlasVcsBranchPlan.CheckoutTarget(ARoot, AFolder, mFile);
   if (mTarget = '') or not FileExists(mTarget) then
   begin
-    BranchVcs.Report(TAtlasVcsBranchingTexts.Fmt(TAtlasVcsBranchingTextId.VcsBranchCheckedOut, [AFolder]));
+    Report(TAtlasVcsBranchingTexts.Fmt(TAtlasVcsBranchingTextId.VcsBranchCheckedOut, [AFolder]));
     Exit;
   end;
   if MessageDlg(TAtlasVcsBranchingTexts.Fmt(TAtlasVcsBranchingTextId.VcsBranchOpenCheckout, [ExtractFileName(mTarget),
@@ -406,13 +398,40 @@ begin
   TAtlasGuard.Log('Branch anlegen: Dialog abgeschaltet (vcs.branch.confirm)');
 end;
 
-class procedure TAtlasIdeBranching.CreateFor(const AProject: string; const ADone: TProc);
+/// <summary>Stand der Arbeitskopie von AProject (Gruppe AGroup) für den Dialog; ABaseText ist issues.branchBase. Läuft
+/// im Hintergrund.</summary>
+function InspectWorkingCopy(const AService: IAtlasVcsService; const AProject, AGroup, ABaseText: string;
+  ATimeoutMs: Cardinal): TAtlasVcsBranchFacts;
+var
+  mVcs: IAtlasVersionControl;
+  mKind: TAtlasVcsKind;
+  mItems: TArray<TAtlasVcsChange>;
+begin
+  mVcs := AService.ForFolder(ExtractFileDir(AProject), ATimeoutMs);
+  mKind := TAtlasVcsKind.None;
+  if mVcs <> nil then
+  begin
+    mKind := mVcs.Kind;
+  end;
+  Result := TAtlasVcsBranchPlan.Inspect(mVcs, TAtlasVcsBranchNames.Bases(mKind = TAtlasVcsKind.Svn, ABaseText,
+    AService.MainBranchOf(AProject, AGroup)));
+  // Geänderte Dateien für die Zeile „Offene Änderungen“ im Dialog (#1289).
+  if (Result.Outcome = TAtlasVcsOutcome.Ok) and (mVcs.Changes(mItems) = TAtlasVcsOutcome.Ok) then
+  begin
+    Result.LocalChanges := TAtlasVcsBranchPlan.LocalChanges(mItems);
+  end;
+end;
+
+procedure TAtlasIdeBranching.CreateFor(const AProject: string; const ADone: TProc);
 var
   mProject, mGroup, mFolder: string;
   mFacts: TAtlasVcsBranchFacts;
   mBaseText: string;
   mDone: TProc;
   mSvn: TAtlasVcsSvnBranchOptions;
+  mService: IAtlasVcsService;
+  mTimeout: Cardinal;
+  mKeep: IInterface;
 begin
   mProject := AProject;
   mFolder := ExtractFileDir(AProject);
@@ -425,36 +444,27 @@ begin
   mBaseText := TAtlasSettings.Current.IssuesBranchBase;
   mSvn := SvnOptions(AProject);
   mGroup := TAtlasIdeFiles.GroupOfProject(mProject); // Open Tools API: nur im Hauptthread
-  // Stand der Arbeitskopie im Hintergrund, dann der Dialog im Hauptthread.
-  if not BranchVcs.Run(
+  mService := FServices.Vcs;
+  mTimeout := FServices.AtLeast(cTimeoutMs);
+  mKeep := Self;
+  // Stand der Arbeitskopie im Hintergrund, dann der Dialog im Hauptthread; bis dahin hält mKeep die Instanz.
+  if not mService.Run(
     procedure
-    var
-      mVcs: IAtlasVersionControl;
-      mKind: TAtlasVcsKind;
-      mItems: TArray<TAtlasVcsChange>;
     begin
-      mVcs := BranchVcs.ForFolder(mFolder, BranchTimeout(cTimeoutMs));
-      mKind := TAtlasVcsKind.None;
-      if mVcs <> nil then
-      begin
-        mKind := mVcs.Kind;
-      end;
-      mFacts := TAtlasVcsBranchPlan.Inspect(mVcs, TAtlasVcsBranchNames.Bases(mKind = TAtlasVcsKind.Svn, mBaseText,
-        BranchVcs.MainBranchOf(mProject, mGroup)));
-      // Geänderte Dateien für die Zeile „Offene Änderungen“ im Dialog (#1289).
-      if (mFacts.Outcome = TAtlasVcsOutcome.Ok) and (mVcs.Changes(mItems) = TAtlasVcsOutcome.Ok) then
-      begin
-        mFacts.LocalChanges := TAtlasVcsBranchPlan.LocalChanges(mItems);
-      end;
+      mFacts := InspectWorkingCopy(mService, mProject, mGroup, mBaseText, mTimeout);
     end,
     procedure
     var
       mRequest: TAtlasVcsBranchRequest;
       mNever: Boolean;
     begin
+      if mKeep = nil then
+      begin
+        Exit;
+      end;
       if (mFacts.Kind <> TAtlasVcsKind.Git) and (mFacts.Kind <> TAtlasVcsKind.Svn) then
       begin
-        BranchVcs.Report(TAtlasVcsBranchingTexts.Text(TAtlasVcsBranchingTextId.VcsBranchNoVcs));
+        Report(TAtlasVcsBranchingTexts.Text(TAtlasVcsBranchingTextId.VcsBranchNoVcs));
         Exit;
       end;
       if Ask(mFolder, mFacts, Setup('', '', '', mSvn, False), mRequest, mNever) then
@@ -463,23 +473,20 @@ begin
       end;
     end) then
   begin
-    BranchVcs.Report(TAtlasVcsBranchingTexts.Text(TAtlasVcsBranchingTextId.VcsBranchNoVcs));
+    Report(TAtlasVcsBranchingTexts.Text(TAtlasVcsBranchingTextId.VcsBranchNoVcs));
   end;
 end;
 
-class function TAtlasIdeBranching.Candidates(AKind: TAtlasVcsKind; const AProject: string): TArray<string>;
+function TAtlasIdeBranching.Progress(AKind: TAtlasVcsKind): TAtlasVcsBranchProgress;
+var
+  mVcs: IAtlasVcsService;
 begin
-  Result := TAtlasVcsBranchNames.Bases(AKind = TAtlasVcsKind.Svn, TAtlasSettings.Current.IssuesBranchBase,
-    BranchVcs.MainBranchOf(AProject, TAtlasIdeFiles.GroupOfProject(AProject)));
-end;
-
-class function TAtlasIdeBranching.Progress(AKind: TAtlasVcsKind): TAtlasVcsBranchProgress;
-begin
-  // Eigene Routine: Die Methodenreferenz fängt nur AKind ein.
+  // Eigene Routine: Die Methodenreferenz fängt nur AKind und den Dienst ein.
+  mVcs := FServices.Vcs;
   Result :=
     procedure(AIndex, ACount: Integer; const AStep: TAtlasVcsBranchStep)
     begin
-      BranchVcs.Report(TAtlasVcsBranchingCaptions.ProgressText(AKind, AIndex, ACount, AStep));
+      mVcs.Report(TAtlasVcsBranchingCaptions.ProgressText(AKind, AIndex, ACount, AStep));
     end;
 end;
 
@@ -488,6 +495,9 @@ type
   /// die Meldung kommt erst nach der Arbeit.</summary>
   TBranchCreation = class(TInterfacedObject)
   private
+    FBranching: TAtlasIdeBranching;
+    /// <summary>Hält FBranching bis zum Ende des Laufs.</summary>
+    FKeep: IInterface;
     FProject: string;
     FFolder: string;
     FSvn: TAtlasVcsSvnBranchOptions;
@@ -504,16 +514,25 @@ type
     procedure ReportCreated;
     procedure AfterCreated;
   public
+    /// <summary>Lauf für ABranching.</summary>
+    constructor Create(ABranching: TAtlasIdeBranching);
     procedure Work;
     procedure Finish;
   end;
 
 { TBranchCreation }
 
+constructor TBranchCreation.Create(ABranching: TAtlasIdeBranching);
+begin
+  inherited Create;
+  FBranching := ABranching;
+  FKeep := ABranching;
+end;
+
 function TBranchCreation.SearchOptions: TAtlasVcsSvnBranchOptions;
 begin
   Result := FSvn;
-  Result.Location := BranchPlan.SearchLocation(FRequest.Location, FSvn.Location);
+  Result.Location := FBranching.FServices.Plan.SearchLocation(FRequest.Location, FSvn.Location);
 end;
 
 procedure TBranchCreation.ReportCreated;
@@ -523,17 +542,17 @@ begin
   mBase := TAtlasVcsBranchPlan.BaseName(FRequest.Kind, FRequest.Base);
   if FRequest.WorktreeFolder <> '' then
   begin
-    BranchVcs.Report(TAtlasStrings.Fmt(TAtlasTextId.VcsBranchWorktreeCreated, [FRequest.Name, mBase,
+    FBranching.Report(TAtlasStrings.Fmt(TAtlasTextId.VcsBranchWorktreeCreated, [FRequest.Name, mBase,
       FRequest.WorktreeFolder]));
   end
   else
   begin
-    BranchVcs.Report(TAtlasVcsBranchingTexts.Fmt(TAtlasVcsBranchingTextId.VcsBranchCreated, [FRequest.Name, mBase]));
+    FBranching.Report(TAtlasVcsBranchingTexts.Fmt(TAtlasVcsBranchingTextId.VcsBranchCreated, [FRequest.Name, mBase]));
   end;
   // Nur der Push scheiterte: der lokale Branch bleibt.
   if not FRun.Succeeded then
   begin
-    BranchVcs.Report(TAtlasStrings.Fmt(TAtlasTextId.VcsBranchPushFailed, [FRequest.Name,
+    FBranching.Report(TAtlasStrings.Fmt(TAtlasTextId.VcsBranchPushFailed, [FRequest.Name,
       TAtlasVcsBranchingCaptions.ServerState(FRun.Outcome)]));
   end;
 end;
@@ -548,11 +567,11 @@ begin
   end;
   if TAtlasVcsBranchPlan.ChangesExternals(FRequest) then
   begin
-    TAtlasIdeBranching.RebuildIndex;
+    FBranching.RebuildIndex;
   end;
   if (FRequest.Kind = TAtlasVcsKind.Svn) and (FRequest.After = TAtlasVcsSvnAfter.Checkout) then
   begin
-    TAtlasIdeBranching.OfferOpen(FProject, FFacts.Root, FRequest.CheckoutFolder);
+    FBranching.OfferOpen(FProject, FFacts.Root, FRequest.CheckoutFolder);
   end;
   if FRequest.WorktreeFolder <> '' then
   begin
@@ -569,7 +588,8 @@ var
   mVcs: IAtlasVersionControl;
   mBranching: IAtlasVcsBranching;
 begin
-  mVcs := BranchVcs.ForFolder(FFolder, BranchTimeout(TAtlasIdeBranching.cTimeoutMs));
+  mVcs := FBranching.FServices.Vcs.ForFolder(FFolder,
+    FBranching.FServices.AtLeast(TAtlasIdeBranching.cTimeoutMs));
   if (mVcs = nil) or not Supports(mVcs, IAtlasVcsBranching, mBranching) then
   begin
     FRun.Outcome := TAtlasVcsOutcome.NoWorkingCopy;
@@ -585,7 +605,7 @@ begin
   FTaken := (FRequest.WorktreeFolder <> '') and DirectoryExists(FRequest.WorktreeFolder);
   if not FTaken then
   begin
-    FRun := TAtlasVcsBranchPlan.Execute(mBranching, FRequest, FSteps, TAtlasIdeBranching.Progress(FRequest.Kind));
+    FRun := TAtlasVcsBranchPlan.Execute(mBranching, FRequest, FSteps, FBranching.Progress(FRequest.Kind));
   end;
 end;
 
@@ -595,12 +615,13 @@ var
 begin
   TAtlasGuard.Log(Format('Branch anlegen (Befehl): %s, %s', [AtlasVcsKindName(FRequest.Kind),
     AtlasVcsOutcomeName(FRun.Outcome)]));
-  case BranchPlan.BranchFinish(FExists, FTaken, FRun.Succeeded or TAtlasVcsBranchPlan.OnlyPushFailed(FSteps, FRun),
-    FOfferLocal, TAtlasVcsBranchPlan.FetchFailed(FSteps, FRun)) of
+  case FBranching.FServices.Plan.BranchFinish(FExists, FTaken,
+    FRun.Succeeded or TAtlasVcsBranchPlan.OnlyPushFailed(FSteps, FRun), FOfferLocal,
+    TAtlasVcsBranchPlan.FetchFailed(FSteps, FRun)) of
     TAtlasVcsBranchFinish.Exists:
-      BranchVcs.Report(TAtlasVcsBranchingTexts.Fmt(TAtlasVcsBranchingTextId.VcsBranchExists, [FRequest.Name]));
+      FBranching.Report(TAtlasVcsBranchingTexts.Fmt(TAtlasVcsBranchingTextId.VcsBranchExists, [FRequest.Name]));
     TAtlasVcsBranchFinish.FolderTaken:
-      BranchVcs.Report(TAtlasStrings.Fmt(TAtlasTextId.VcsBranchFolderTaken, [FRequest.WorktreeFolder]));
+      FBranching.Report(TAtlasStrings.Fmt(TAtlasTextId.VcsBranchFolderTaken, [FRequest.WorktreeFolder]));
     TAtlasVcsBranchFinish.Created:
       begin
         ReportCreated;
@@ -610,25 +631,25 @@ begin
     TAtlasVcsBranchFinish.OfferLocal:
       if TAtlasIdeBranching.AskLocal(FFacts, FRequest, FSteps, FRun, mFallback) then
       begin
-        TAtlasIdeBranching.RunCreate(FProject, FFacts, mFallback, FSvn, False, FDone);
+        FBranching.RunCreate(FProject, FFacts, mFallback, FSvn, False, FDone);
       end
       else
       begin
-        BranchVcs.Report(TAtlasVcsBranchingCaptions.FailureText(FRequest.Kind, FSteps, FRun));
+        FBranching.Report(TAtlasVcsBranchingCaptions.FailureText(FRequest.Kind, FSteps, FRun));
       end;
   else
-    BranchVcs.Report(TAtlasVcsBranchingCaptions.FailureText(FRequest.Kind, FSteps, FRun));
+    FBranching.Report(TAtlasVcsBranchingCaptions.FailureText(FRequest.Kind, FSteps, FRun));
   end;
 end;
 
-class procedure TAtlasIdeBranching.RunCreate(const AProject: string; const AFacts: TAtlasVcsBranchFacts;
+procedure TAtlasIdeBranching.RunCreate(const AProject: string; const AFacts: TAtlasVcsBranchFacts;
   const ARequest: TAtlasVcsBranchRequest; const ASvn: TAtlasVcsSvnBranchOptions; AOfferLocal: Boolean;
   const ADone: TProc);
 var
   mCreation: TBranchCreation;
   mKeep: IInterface;
 begin
-  mCreation := TBranchCreation.Create;
+  mCreation := TBranchCreation.Create(Self);
   mKeep := mCreation;
   mCreation.FProject := AProject;
   mCreation.FFolder := ExtractFileDir(AProject);
@@ -640,7 +661,7 @@ begin
   mCreation.FSteps := TAtlasVcsBranchPlan.Steps(ARequest);
   mCreation.FRun := Default(TAtlasVcsBranchRun);
   mCreation.FRun.Failed := -1;
-  if not BranchVcs.Run(
+  if not FServices.Vcs.Run(
     procedure
     begin
       mCreation.Work;
@@ -652,7 +673,7 @@ begin
       mKeep := nil;
     end) then
   begin
-    BranchVcs.Report(TAtlasVcsBranchingTexts.Fmt(TAtlasVcsBranchingTextId.VcsBranchFailed,
+    Report(TAtlasVcsBranchingTexts.Fmt(TAtlasVcsBranchingTextId.VcsBranchFailed,
       [AtlasVcsOutcomeName(TAtlasVcsOutcome.Failed)]));
   end;
 end;

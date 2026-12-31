@@ -6,7 +6,7 @@
 /// Build blockiert wurde und die IDE den Abbruch hinter sich hat. Die Shell reiht die Frage hinter das laufende
 /// Ereignis ein (nie ein Dialog im Compile-Ereignis), zeigt den Dialog (Atlas.IDE.BuildPipeline.Pipeline.Hosting.
 /// GateOverrideDialog) und führt die Antwort aus:
-/// - „Einmal trotzdem bauen“: Erlaubnis für dieses Projekt (geteilt von beiden Teilnehmern), Vermerk im Meldungsfenster
+/// - „Einmal trotzdem bauen“: Erlaubnis für dieses Projekt (geteilt von allen Teilnehmern), Vermerk im Meldungsfenster
 ///   mit Grund, in der Projekt-Zusammenfassung (Abschnitt gate: Zeit, Branch, Commit, Befundarten, Grund) und im
 ///   Protokoll ohne Grund, dann derselbe Build noch einmal als Auftrag des Benutzers. Kommt der Build nicht zustande,
 ///   fällt die Erlaubnis sofort weg.
@@ -22,7 +22,7 @@ uses
 type
   TAtlasPipelineGateOverride = class
   public
-    /// <summary>Erlaubnisse anlegen; beide Teilnehmer teilen sie.</summary>
+    /// <summary>Erlaubnisse anlegen; alle Teilnehmer teilen sie.</summary>
     class procedure Start; static;
     /// <summary>Erlaubnisse loslassen.</summary>
     class procedure Stop; static;

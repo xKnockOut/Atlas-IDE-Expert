@@ -1,12 +1,14 @@
 ﻿/// <summary>Abschnitte des Moduls Build-Pipeline im Optionsdialog: Seite „Compiler“ und Reiter „Release-Build“
 /// (#1456).</summary>
 /// <remarks>
-/// - „Compiler“: Modulschalter, Build für KI-Assistenten (MCP) (#261), Schranke für Hinweise und Warnungen (#530) und
-///   Prüfung vor dem Compile (#529). Warnungen als Fehler bindet die Seite; der Abschnitt bringt sie beim Speichern in
-///   die einheitliche Form. Die Grenzen des Zeitlimits setzt TAtlasPluginSettings.Normalize.
+/// - „Compiler“: Modulschalter, Schranke für Hinweise und Warnungen (#530), Prüfung vor dem Compile (#529), SDK,
+///   Bereitstellung und Auslieferung (#2659, #2661) und Quelltextstand (#2628). Builds für KI-Assistenten (#261) stehen
+///   auf der Seite des Moduls KI-Assistenten. Warnungen als Fehler bindet die Seite; der Abschnitt bringt sie beim
+///   Speichern in die einheitliche Form. Die Grenzen des Zeitlimits setzt TAtlasPipelineShellSettings.Normalize.
 /// - „Release-Build“: Release-Build-Wächter (#533) mit je Prüfung einem Haken (ohne Sollwert) bzw. einer Auswahl „nicht
 ///   prüfen / Soll aus / Soll an“, bei den Laufzeit-Packages mit „Soll wie Debug“ vor Soll aus (#2301); alle Prüfungen
-///   stehen in build.releaseChecks, die Masken der Entwickler-Units in build.releaseDebugUnits.</remarks>
+///   stehen in build.releaseChecks, die Masken der Entwickler-Units in build.releaseDebugUnits. Dazu Versionsquelle
+///   (#2642) und Stückliste (#3617).</remarks>
 unit Atlas.IDE.BuildPipeline.Shell.SettingsSection;
 
 interface

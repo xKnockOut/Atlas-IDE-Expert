@@ -26,6 +26,8 @@ type
     FProject: string;
     FServer: Boolean;
     FRecycleWorks: Boolean;
+    /// <summary>Installationsordner, den der Papierkorb zuletzt bekam.</summary>
+    FInstallFolder: string;
     FRebuilt: Integer;
     FRebuildWorks: Boolean;
     FEnabled: Boolean;
@@ -77,12 +79,6 @@ type
     [Test]
     procedure ArgumentsCarryTheFoldersOfTheProject;
     [Test]
-    procedure TriggerFindsF2051F2063AndF2084;
-    [Test]
-    procedure TriggerIgnoresOtherMessages;
-    [Test]
-    procedure UnitOfMessageReadsBothLanguages;
-    [Test]
     procedure FailedCompileWithF2051ChecksTheNamedUnit;
     [Test]
     procedure SuccessfulCompileChecksNothing;
@@ -95,7 +91,18 @@ type
 implementation
 
 uses
-  Atlas.IDE.Build.DcuCheck.Hosting.Service;
+  Atlas.IDE.Build.DcuCheck.Hosting.Service,
+  Atlas.IDE.Build.DcuCheck.Providers.View;
+
+type
+  /// <summary>Papierkorb im Speicher: merkt die Dateien der Testklasse.</summary>
+  TTestRecycleBin = class(TInterfacedObject, IAtlasDcuRecycleBin)
+  private
+    FOwner: TAtlasDcuCheckServiceTests;
+  public
+    constructor Create(AOwner: TAtlasDcuCheckServiceTests);
+    function Recycle(const AFile, AInstallFolder: string): Boolean;
+  end;
 
 const
   cProject = 'C:\Work\App\App.dproj';
@@ -121,6 +128,26 @@ const
     '{"file":"C:\\Libs\\A\\Foo.dcu","name":"Foo.dcu","date":"d","role":"search","removable":true}],' +
     '"source":"C:\\Libs\\A\\Foo.pas","sourceDate":"d2"}]}';
 
+{ TTestRecycleBin }
+
+constructor TTestRecycleBin.Create(AOwner: TAtlasDcuCheckServiceTests);
+begin
+  inherited Create;
+  FOwner := AOwner;
+end;
+
+function TTestRecycleBin.Recycle(const AFile, AInstallFolder: string): Boolean;
+begin
+  FOwner.FInstallFolder := AInstallFolder;
+  Result := FOwner.FRecycleWorks;
+  if Result then
+  begin
+    FOwner.FRecycled.Add(AFile);
+  end;
+end;
+
+{ TAtlasDcuCheckServiceTests }
+
 procedure TAtlasDcuCheckServiceTests.SetUp;
 begin
   FMessages := TList<string>.Create;
@@ -144,6 +171,7 @@ begin
   FreeAndNil(FMessages);
   FAnswer := '';
   FProject := '';
+  FInstallFolder := '';
 end;
 
 procedure TAtlasDcuCheckServiceTests.FakeProject(var AServices: TAtlasDcuServices);
@@ -189,15 +217,7 @@ var
   mTest: TAtlasDcuCheckServiceTests;
 begin
   mTest := Self;
-  AServices.Recycle :=
-    function(AFile: string): Boolean
-    begin
-      Result := mTest.FRecycleWorks;
-      if Result then
-      begin
-        mTest.FRecycled.Add(AFile);
-      end;
-    end;
+  AServices.RecycleBin := TTestRecycleBin.Create(Self);
   AServices.Rebuild :=
     function(const AContext: TAtlasDcuContext; out AReason: string): Boolean
     begin
@@ -233,6 +253,7 @@ end;
 function TAtlasDcuCheckServiceTests.Services: TAtlasDcuServices;
 begin
   Result := Default(TAtlasDcuServices);
+  Result.Logic := TAtlasDcuCheckReader.Create;
   FakeProject(Result);
   FakeActions(Result);
   FakeDialogs(Result);
@@ -346,6 +367,7 @@ begin
   Assert.AreEqual(1, FAsked);
   Assert.AreEqual(1, Integer(FRecycled.Count));
   Assert.AreEqual('C:\Libs\A\Foo.dcu', FRecycled[0]);
+  Assert.AreEqual('C:\Delphi', FInstallFolder);
   Assert.AreEqual(1, FRebuilt);
 end;
 
@@ -432,39 +454,6 @@ begin
   Assert.IsTrue(Pos('"searchPaths":["C:\\Libs\\A", "C:\\Libs\\B"]', FRequests[0]) > 0);
   Assert.IsTrue(Pos('"installFolder":"C:\\Delphi"', FRequests[0]) > 0);
   Assert.IsTrue(Pos('"units":[]', FRequests[0]) > 0);
-end;
-
-procedure TAtlasDcuCheckServiceTests.TriggerFindsF2051F2063AndF2084;
-var
-  mUnits: TArray<string>;
-begin
-  Assert.IsTrue(TAtlasDcuCheckService.Trigger([Msg('F2051', 'Unit Vcl.Forms was compiled with a different version ' +
-    'of System.Classes.TComponent'), Msg('F2051', 'Unit Vcl.Forms was compiled with a different version of X'),
-    Msg('F2063', 'Could not compile used unit ''Data.DB''')], mUnits));
-  Assert.AreEqual(2, Integer(Length(mUnits)), 'ohne Doppelte');
-  Assert.AreEqual('Vcl.Forms', mUnits[0]);
-  Assert.AreEqual('Data.DB', mUnits[1]);
-  Assert.IsTrue(TAtlasDcuCheckService.Trigger([Msg('F2084', 'Internal Error: AV004')], mUnits));
-  Assert.AreEqual(0, Integer(Length(mUnits)), 'F2084 nennt keine Unit: das ganze Projekt');
-end;
-
-procedure TAtlasDcuCheckServiceTests.TriggerIgnoresOtherMessages;
-var
-  mUnits: TArray<string>;
-begin
-  Assert.IsFalse(TAtlasDcuCheckService.Trigger([Msg('E2003', 'Undeclared identifier'), Msg('W1000', 'x')], mUnits));
-  Assert.IsFalse(TAtlasDcuCheckService.Trigger(nil, mUnits));
-end;
-
-procedure TAtlasDcuCheckServiceTests.UnitOfMessageReadsBothLanguages;
-begin
-  Assert.AreEqual('Foo', TAtlasDcuCheckService.UnitOfMessage('F2051',
-    'Unit Foo wurde mit einer anderen Version von Bar kompiliert'));
-  Assert.AreEqual('Data.DB', TAtlasDcuCheckService.UnitOfMessage('F2063',
-    'Verwendete Unit ''Data.DB'' kann nicht kompiliert werden'));
-  Assert.AreEqual('', TAtlasDcuCheckService.UnitOfMessage('F2051', 'ohne Namen'));
-  Assert.AreEqual('', TAtlasDcuCheckService.UnitOfMessage('F2063', 'ohne Anführungszeichen'));
-  Assert.AreEqual('', TAtlasDcuCheckService.UnitOfMessage('E2003', 'Unit Foo'));
 end;
 
 procedure TAtlasDcuCheckServiceTests.FailedCompileWithF2051ChecksTheNamedUnit;

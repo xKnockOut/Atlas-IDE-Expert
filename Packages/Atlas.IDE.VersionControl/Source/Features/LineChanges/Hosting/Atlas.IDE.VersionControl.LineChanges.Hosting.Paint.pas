@@ -1,10 +1,9 @@
-﻿/// <summary>Zeichenhilfen der Änderungsmarken ohne eigenen Zustand: Balken, Dreieck, Spalte hinter dem Zeilenende und
+﻿/// <summary>Zeichenhilfen der Änderungsmarken: Balken, Dreieck, Zeilenhistorie hinter dem Zeilenende und
 /// Neuzeichnen.</summary>
 /// <remarks>
-/// Hilfen der Änderungsmarken (#507) im Editor ohne eigenen Zustand: Balken
-/// und Dreieck in der Rinne, Spalte hinter dem Zeilenende, alter Stand einer
-/// Änderung für das Fenster, Neuzeichnen des oberen Editors und Sprung zur
-/// Zeile einer Änderung. Nur im Hauptthread.</remarks>
+/// Hilfen der Änderungsmarken (#507) im Editor: Balken und Dreieck in der Rinne, Spalte hinter dem Zeilenende, alter
+/// Stand einer Änderung für das Fenster, Neuzeichnen des oberen Editors und Sprung zur Zeile einer Änderung, alles ohne
+/// eigenen Zustand; die Zeilenhistorie hält nur ihre Schrift. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.VersionControl.LineChanges.Hosting.Paint;
 
 interface
@@ -12,8 +11,10 @@ interface
 uses
   Winapi.Windows,
   System.Types,
+  ToolsAPI.Editor,
   Atlas.Plugin.Style.Color,
-  Atlas.Plugin.Editor.LineChanges;
+  Atlas.Plugin.Editor.LineChanges,
+  Atlas.Vcl.Theme.EditorFont;
 
 type
   /// <summary>Was TAtlasLineChangesPaint.PaintMarks in einer Rinnenzeile zeichnet.</summary>
@@ -56,19 +57,38 @@ type
     class procedure GoToLine(const AFileName: string; ALine, ALineCount: Integer); static;
   end;
 
+  /// <summary>Schreibt die Zeilenhistorie gedimmt hinter das Zeilenende, kursiv in der Schrift des Editors. Den Platz
+  /// dort teilt sie mit Inlay-Hints, Blockende-Beschriftungen und Fehlertext (TAtlasLineTail).</summary>
+  TAtlasBlamePaint = class
+  private
+    FFont: TAtlasEditorFont;
+  public
+    /// <summary>Legt die kursive Schrift an.</summary>
+    constructor Create;
+    /// <inheritdoc/>
+    destructor Destroy; override;
+    /// <summary>ACaption hinter das Zeilenende von ALineText schreiben; liefert die belegte Fläche.</summary>
+    function Paint(const ARect: TRect; const AContext: INTACodeEditorPaintContext;
+      const ACaption, ALineText: string): TRect;
+  end;
+
 implementation
 
 uses
   System.Math,
   Vcl.Graphics,
   ToolsAPI,
-  ToolsAPI.Editor,
   Atlas.Plugin.Style.Palette,
   Atlas.IDE.VersionControl.LineChanges.Hosting.Captions,
+  Atlas.Plugin.EditorLines.Tail,
+  Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Refresh,
+  Atlas.ToolsApi.Theme.Style,
   Atlas.ToolsApi.Editor.Navigation;
 
 const
+  /// <summary>Abstand der Randanzeige hinter dem Zeilenende, in Spalten.</summary>
+  cColumnGap = 3;
   /// <summary>Lücke im Balken einer gestagten Zeile, in Prozent der Zeilenhöhe.</summary>
   cStagedGapPercent = 40;
   cFullPercent = 100;
@@ -202,6 +222,46 @@ end;
 class procedure TAtlasLineChangesPaint.GoToLine(const AFileName: string; ALine, ALineCount: Integer);
 begin
   TAtlasIdeNavigation.GoToLocation(AFileName, Min(ALine, Max(0, ALineCount - 1)), 0);
+end;
+
+{ TAtlasBlamePaint }
+
+constructor TAtlasBlamePaint.Create;
+begin
+  inherited Create;
+  FFont := TAtlasEditorFont.Create([fsItalic]);
+end;
+
+destructor TAtlasBlamePaint.Destroy;
+begin
+  FFont.Free;
+  inherited Destroy;
+end;
+
+function TAtlasBlamePaint.Paint(const ARect: TRect; const AContext: INTACodeEditorPaintContext;
+  const ACaption, ALineText: string): TRect;
+var
+  mCell: TRect;
+  mKey: string;
+  mX: Integer;
+  mClip: TAtlasEditorCodeClip;
+begin
+  mCell := AContext.EditorState.GetCharacterPosPx(
+    TAtlasLineChangesPaint.EndColumn(ALineText, TAtlasEditorBuffer.TabWidth(AContext.EditView.Buffer)) + cColumnGap,
+    AContext.EditorLineNum);
+  mKey := TAtlasLineTail.KeyOf(AContext.FileName, AContext.LogicalLineNum, AContext.EditorLineNum, ARect.Top);
+  mX := TAtlasLineTail.Start(Self, mKey, mCell.Left);
+  FFont.Follow(AContext.Canvas.Font);
+  // Nach waagrechtem Bildlauf nicht über Zeilennummern und Rinnenspalten.
+  mClip := TAtlasEditorCodeClip.Enter(AContext, ARect);
+  try
+    // Hintergrund des Editor-Farbschemas am rechten Rand (dort steht nichts).
+    Result := TAtlasLineChangesPaint.PaintCaption(AContext.Canvas.Handle, ARect, mX, ACaption, FFont.Font.Handle,
+      TAtlasIdeStyle.SampleBack(AContext.Canvas, ARect.Right - 2, ARect.Top + 1));
+  finally
+    mClip.Leave;
+  end;
+  TAtlasLineTail.Finish(Self, mKey, Result.Right);
 end;
 
 end.

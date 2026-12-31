@@ -2,8 +2,9 @@
 /// Punkt.</summary>
 /// <remarks>
 /// Seite „Auslieferung“ (#2661) ohne IDE: fasst Release-Wächter (#533, #2301, #2642), Bereitstellung (#2659), Symbol
-/// und Ressourcen zu einer Ampel je Punkt zusammen. Was die IDE liefert (Optionen, Dateien), reicht das Hosting herein;
-/// hier liegen nur die Entscheidungen, testbar ohne IDE.
+/// und Ressourcen zu einer Ampel je Punkt zusammen. Was die IDE liefert (Optionen, Befunde), reicht die Shell herein;
+/// Symbol und Ressourcenskripte liest die Unit nach der .dproj von der Platte (Atlas.IDE.BuildPipeline.Pipeline.
+/// Internals.DeliveryPageProject). Testbar ohne IDE.
 /// - Release, Version und Manifest teilen sich die Verstöße des Release-Wächters; die Version prüft versionMatches
 ///   (Fehlt, Unverändert, Abweichung), das Manifest die DPI-Einstellung.
 /// - Symbol: Die .ico soll 16, 32, 48 und 256 Pixel enthalten; fehlt eine Größe, ist der Punkt gelb, ist die Datei
@@ -16,6 +17,8 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.Plugin.Build.Contract,
+  Atlas.IDE.BuildPipeline.Pipeline.Contract.ReleaseGuard,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.DeliveryPage;
 
 type
@@ -34,6 +37,10 @@ type
     /// <inheritdoc/>
     function ParseChecks(const AText: string): TAtlasDeliveryPoints;
     /// <inheritdoc/>
+    function CompileProject(const AOptions: TAtlasReleaseOptions): TAtlasCompileProject;
+    /// <inheritdoc/>
+    procedure ReadResources(const AProjectFile: string; var AInput: TAtlasDeliveryPageInput);
+    /// <inheritdoc/>
     function Evaluate(const AInput: TAtlasDeliveryPageInput): TAtlasDeliveryRows;
     /// <inheritdoc/>
     function Overall(const ARows: TAtlasDeliveryRows): TAtlasDeliveryLight;
@@ -43,9 +50,12 @@ implementation
 
 uses
   System.StrUtils,
+  System.IOUtils,
   System.Generics.Collections,
-  Atlas.IDE.BuildPipeline.Pipeline.Contract.ReleaseGuard,
-  Atlas.IDE.BuildPipeline.Pipeline.Contract.Delivery;
+  Atlas.Plugin.Files.TextFile,
+  Atlas.IDE.BuildPipeline.Pipeline.Contract.Delivery,
+  Atlas.IDE.BuildPipeline.Pipeline.Internals.ReleaseGuard,
+  Atlas.IDE.BuildPipeline.Pipeline.Internals.DeliveryPageProject;
 
 const
   cIcoHeader = 6;
@@ -209,6 +219,70 @@ begin
     Result := [Low(TAtlasDeliveryPoint)..High(TAtlasDeliveryPoint)];
   end;
   Result := Result - mOff;
+end;
+
+/// <summary>Text der Datei AFileName; False, wenn sie sich nicht lesen lässt.</summary>
+function ReadText(const AFileName: string; out AText: string): Boolean;
+var
+  mBytes: TBytes;
+begin
+  AText := '';
+  Result := TAtlasTextFile.TryReadAllBytes(AFileName, mBytes);
+  if Result then
+  begin
+    AText := TAtlasTextFile.Decode(mBytes).Text;
+  end;
+end;
+
+/// <summary>Pfad einer Datei der .dproj: relativ zum Projektordner, sonst wie angegeben.</summary>
+function ProjectPath(const AProjectFile, AName: string): string;
+begin
+  Result := StringReplace(AName, '/', PathDelim, [rfReplaceAll]);
+  if not TPath.IsPathRooted(Result) then
+  begin
+    Result := ExtractFilePath(AProjectFile) + Result;
+  end;
+end;
+
+function TAtlasDeliveryPage.CompileProject(const AOptions: TAtlasReleaseOptions): TAtlasCompileProject;
+var
+  mFolder: string;
+begin
+  Result := Default(TAtlasCompileProject);
+  Result.FileName := AOptions.Project;
+  Result.Configuration := AOptions.Configuration;
+  Result.Platform := AOptions.Platform;
+  if AOptions.OutputFolder <> '' then
+  begin
+    mFolder := TAtlasReleaseGuard.ResolveFolder(AOptions.OutputFolder, AOptions.Configuration, AOptions.Platform);
+    Result.OutputFile := ProjectPath(AOptions.Project, mFolder) + PathDelim +
+      ChangeFileExt(ExtractFileName(AOptions.Project), '.exe');
+  end;
+end;
+
+procedure TAtlasDeliveryPage.ReadResources(const AProjectFile: string; var AInput: TAtlasDeliveryPageInput);
+var
+  mDproj, mIcon, mScript: string;
+  mFile: TAtlasResourceFile;
+begin
+  if not ReadText(AProjectFile, mDproj) then
+  begin
+    Exit;
+  end;
+  mIcon := TAtlasDeliveryPageProject.IconFile(mDproj);
+  if mIcon <> '' then
+  begin
+    AInput.IconKnown := TAtlasTextFile.TryReadAllBytes(ProjectPath(AProjectFile, mIcon), AInput.IconBytes);
+  end;
+  AInput.ResourcesKnown := True;
+  for mScript in TAtlasDeliveryPageProject.ResourceScripts(mDproj) do
+  begin
+    mFile.FileName := ExtractFileName(mScript);
+    if ReadText(ProjectPath(AProjectFile, mScript), mFile.Text) then
+    begin
+      AInput.Resources := AInput.Resources + [mFile];
+    end;
+  end;
 end;
 
 function Row(APoint: TAtlasDeliveryPoint; ALight: TAtlasDeliveryLight; ACount: Integer;

@@ -57,6 +57,9 @@ type
   /// <summary>Aktives Projekt mit Konfiguration und Plattform; Project = '' ohne.</summary>
   TAtlasRuntimeFilesTarget = reference to procedure(out AProject, AConfig, APlatform: string);
 
+  /// <summary>Meldet nach einem erfolgreichen Release-Build, welche Laufzeitdateien fehlen.</summary>
+  TAtlasRuntimeFilesAfterRelease = reference to procedure(const AProject, AConfig, APlatform: string);
+
   /// <summary>Was die IDE-Seite vom Kern bekommt; setzt die Shell.</summary>
   IAtlasRuntimeFilesLogic = interface
     ['{E5FA573E-8596-4974-8EE2-5ECE9DD96EBF}']

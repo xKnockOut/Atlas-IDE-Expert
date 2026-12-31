@@ -1,7 +1,7 @@
 ﻿/// <summary>Entscheidungen der Versionsverwaltung in der IDE ohne VCL und Open Tools API: Zeitlimits und
 /// Projektzustand ohne Prozess (#571).</summary>
 /// <remarks>
-/// Atlas.IDE.VersionControl.Repository.Internals.Service fragt hier: Zeitlimit für Aufrufe, die länger dauern dürfen,
+/// Atlas.IDE.VersionControl.Repository.Providers.Engine fragt hier: Zeitlimit für Aufrufe, die länger dauern dürfen,
 /// und der Zustand eines Projekts ohne Prozess (aus, keine Arbeitskopie, Programm fehlt, bereit). Was „Branch anlegen“
 /// entscheidet, steht in Atlas.IDE.VersionControl.Branching.Internals.Plan.</remarks>
 unit Atlas.IDE.VersionControl.Repository.Internals.Plan;

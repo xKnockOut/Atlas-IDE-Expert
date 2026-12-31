@@ -11,10 +11,8 @@
 ///   eine Reihe zählt ihn wie einen Lauf, dessen Prozess nicht startete.
 /// - Ist eine Reihe vor dem Build fertig, entscheidet TAtlasTaskGate über
 ///   Abbruch; bestandene block-Läufe melden Passed (neu bauen).
-/// - Prozess, Thread und Ausgabe übernimmt IAtlasTaskLauncher (Atlas.Core.Tasks.
-///   Contract): in der IDE ein
-///   Thread je Lauf, in den Tests eine Fälschung. Das Ende eines Laufs meldet
-///   der Aufrufer mit Finished im Hauptthread.
+/// - Prozess, Thread und Ausgabe übernimmt IAtlasTaskLauncher (Atlas.IDE.Build.Tasks.Contract): in der IDE ein Thread
+///   je Lauf, in den Tests eine Fälschung. Das Ende eines Laufs meldet der Aufrufer mit Finished im Hauptthread.
 /// - Ausgelöste Läufe (#2299, nach dem Speichern): Läuft dieselbe Aufgabe schon, bricht der Ablauf sie ab und startet
 ///   sie nach dem Ende des abgebrochenen Laufs genau einmal neu (nie gestapelt; mehrere Auslöser davor ergeben einen
 ///   Neustart mit dem letzten). Gehört der laufende Lauf zu einer Reihe (Alle Prüfungen, vor dem Build), bleibt er

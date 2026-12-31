@@ -1,7 +1,7 @@
 ﻿unit Atlas.IDE.VersionControl.Shelf.Hosting.View.Tests;
 
-// Zeilen und Texte der Liste „Beiseitegelegt“ (#898): Überschrift, Suche, Zellen, Einzelheiten und der Vergleich bei
-// einem Konflikt, auf Deutsch und Englisch.
+// Zeilen und Texte der Liste „Beiseitegelegt“ (#898): Überschrift, Suche, Zellen, Einzelheiten und Hinweise,
+// auf Deutsch und Englisch.
 
 interface
 
@@ -32,14 +32,9 @@ type
     procedure DetailsShowOriginAndLines;
     [Test]
     procedure SummaryCounts;
+    /// <summary>Jeder Hinweis hat seine Worte; nur None bleibt leer.</summary>
     [Test]
-    procedure ConflictShowsBothSides;
-    [Test]
-    procedure ConflictStaysInAShortFile;
-    /// <summary>Darüber kamen 50 Zeilen dazu: Der Vergleich zeigt die Stelle, an der die Umgebung jetzt steht, nicht
-    /// die alte Zeilennummer.</summary>
-    [Test]
-    procedure ConflictFollowsTheMovedPlace;
+    procedure NoticesHaveTheirWords;
     [Test]
     procedure TextsInBothLanguages;
   end;
@@ -49,6 +44,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.VersionControl.Shelf.Contract,
+  Atlas.IDE.VersionControl.Shelf.Contract.Flow,
   Atlas.IDE.VersionControl.Shelf.Hosting.View,
   Atlas.IDE.VersionControl.Shelf.Hosting.Texts;
 
@@ -134,48 +130,26 @@ begin
   Assert.AreEqual('3 Blöcke', TAtlasShelfView.Summary(3));
 end;
 
-procedure TAtlasShelfViewTests.ConflictShowsBothSides;
+procedure TAtlasShelfViewTests.NoticesHaveTheirWords;
 var
-  mLines: TArray<string>;
-  mSides: TAtlasShelfSides;
+  mNotice: TAtlasShelfNotice;
+  mKind: TAtlasShelfNoticeKind;
 begin
-  mLines := nil;
-  SetLength(mLines, 20);
-  mLines[10] := 'begin';
-  mLines[11] := '  Anders;';
-  mLines[12] := 'end;';
-  mSides := TAtlasShelfView.Conflict(Sample('', ''), mLines);
-  Assert.AreEqual('begin|  Anders;|end;', string.Join('|', mSides.Current));
-  Assert.AreEqual('begin|  Neu;|  Mehr;|end;', string.Join('|', mSides.Shelved));
-end;
-
-procedure TAtlasShelfViewTests.ConflictStaysInAShortFile;
-begin
-  Assert.AreEqual('b|c|d', string.Join('|', TAtlasShelfView.Conflict(Sample('', ''), ['a', 'b', 'c', 'd']).Current));
-  Assert.AreEqual('a', string.Join('|', TAtlasShelfView.Conflict(Sample('', ''), ['a']).Current));
-end;
-
-procedure TAtlasShelfViewTests.ConflictFollowsTheMovedPlace;
-const
-  cCount = 100;
-  cMoved = 60;
-var
-  mLines: TArray<string>;
-  mIndex: Integer;
-begin
-  mLines := nil;
-  SetLength(mLines, cCount);
-  for mIndex := 0 to High(mLines) do
+  mNotice := Default(TAtlasShelfNotice);
+  mNotice.Entry := Sample('TKasse.Buchen', '');
+  mNotice.Line := 7;
+  mNotice.Error := 'schreibgeschützt';
+  Assert.AreEqual('', TAtlasShelfView.NoticeText(mNotice), 'None');
+  for mKind := Succ(TAtlasShelfNoticeKind.None) to High(TAtlasShelfNoticeKind) do
   begin
-    mLines[mIndex] := 'x' + IntToStr(mIndex);
+    mNotice.Kind := mKind;
+    Assert.AreNotEqual('', TAtlasShelfView.NoticeText(mNotice));
   end;
-  mLines[cMoved] := 'begin';
-  mLines[cMoved + 1] := '  Anders;';
-  mLines[cMoved + 2] := 'end;';
-  Assert.AreEqual('begin|  Anders;|end;', string.Join('|', TAtlasShelfView.Conflict(Sample('', ''), mLines).Current));
-  // Eine einzelne gleiche Zeile an der alten Stelle zählt weniger als zwei an der neuen.
-  mLines[10] := 'begin';
-  Assert.AreEqual('begin|  Anders;|end;', string.Join('|', TAtlasShelfView.Conflict(Sample('', ''), mLines).Current));
+  mNotice.Kind := TAtlasShelfNoticeKind.EditFailed;
+  Assert.AreEqual('schreibgeschützt', TAtlasShelfView.NoticeText(mNotice));
+  mNotice.Kind := TAtlasShelfNoticeKind.Applied;
+  Assert.AreEqual('Wieder angewendet: Kasse.pas, Zeile 7. „Zurückholen“ legt den Block erneut in die Liste.',
+    TAtlasShelfView.NoticeText(mNotice));
 end;
 
 procedure TAtlasShelfViewTests.TextsInBothLanguages;

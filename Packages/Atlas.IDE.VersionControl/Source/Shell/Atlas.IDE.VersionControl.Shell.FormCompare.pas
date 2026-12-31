@@ -43,16 +43,16 @@ uses
   Atlas.ToolsApi.Files.Service,
   Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.Contract.Comparison,
-  Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Foundation.FormLocate,
   Atlas.ToolsApi.Forms.FormDesigner,
   Atlas.IDE.VersionControl.FormCompare.Contract,
+  Atlas.IDE.VersionControl.FormCompare.Providers.Comparison,
   Atlas.IDE.VersionControl.FormCompare.Providers.Versions,
-  Atlas.IDE.VersionControl.FormCompare.Hosting.View,
   Atlas.IDE.VersionControl.FormCompare.Hosting.Service,
-  Atlas.IDE.VersionControl.Shell.Branches;
+  Atlas.IDE.VersionControl.Core.Branches,
+  Atlas.IDE.VersionControl.Core.ServerAsk;
 
 var
   GScope: IAtlasModuleScope;
@@ -138,7 +138,7 @@ end;
 
 function LoadBranches(const AFormFile: string; const ADone: TProc<TArray<string>>): Boolean;
 begin
-  Result := TAtlasVcsShellBranches.Load(GVcs, ExtractFileDir(AFormFile), ADone);
+  Result := TAtlasVcsBranchNames.Load(GVcs, ExtractFileDir(AFormFile), ADone);
 end;
 
 { Server, Designer und Textvergleich }
@@ -146,8 +146,7 @@ end;
 /// <summary>Nebenläufig zu anderen Befehlen; startet den Server bei Bedarf.</summary>
 function RunCommand(const ACommand, AArgumentsJson: string; ATimeoutMs: Cardinal; const ADone: TProc<string>): Boolean;
 begin
-  Result := (TAtlasIdeHost.ActiveSession <> nil) and
-    TAtlasIdeHost.RunServerCommandAsync(GScope, TAtlasFeature.Files, ACommand, AArgumentsJson, ATimeoutMs, ADone);
+  Result := TAtlasVcsServerAsk.Run(GScope, TAtlasFeature.Files, ACommand, AArgumentsJson, ATimeoutMs, ADone);
 end;
 
 /// <summary>Zeigt die Komponente über das Modul Designer; jedes Mal gefragt, Module kommen und gehen (Regel 2).
@@ -160,10 +159,9 @@ begin
     mLocate.ShowFormHit(AFormFile, AComponent, AProperty);
 end;
 
-procedure CompareText(const ATitle: string; const AOld, ANew: TBytes);
+procedure CompareText(const ATitle, AOldText, ANewText: string);
 begin
-  TAtlasUndoDiffView.Execute(ATitle, TAtlasTextDiff.Blocks(TAtlasFormCompareView.VersionText(AOld),
-    TAtlasFormCompareView.VersionText(ANew)));
+  TAtlasUndoDiffView.Execute(ATitle, TAtlasTextDiff.Blocks(AOldText, ANewText));
 end;
 
 { TAtlasVcsShellFormCompare }
@@ -175,6 +173,7 @@ begin
   GScope := AScope;
   GVcs := AVcs;
   mServices := Default(TAtlasFormCompareServices);
+  mServices.Comparison := TAtlasFormComparison.Create;
   mServices.Run := RunCommand;
   mServices.CurrentForm := CurrentForm;
   mServices.CurrentContent := CurrentContent;

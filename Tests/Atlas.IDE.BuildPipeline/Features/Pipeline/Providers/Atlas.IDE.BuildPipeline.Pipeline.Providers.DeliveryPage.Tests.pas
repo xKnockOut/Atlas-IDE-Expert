@@ -5,13 +5,22 @@
 interface
 
 uses
-  DUnitX.TestFramework;
+  DUnitX.TestFramework,
+  Atlas.IDE.BuildPipeline.Pipeline.Contract.DeliveryPage;
 
 type
   [TestFixture]
   [Category('Atlas.IDE.BuildPipeline')]
   TAtlasDeliveryPageTests = class
+  private
+    FFolder: string;
+    /// <summary>Liest die .dproj mit dem Text ADproj aus dem Testordner.</summary>
+    function ResourcesOf(const ADproj: string): TAtlasDeliveryPageInput;
   public
+    [Setup]
+    procedure Setup;
+    [TearDown]
+    procedure TearDown;
     [Test]
     procedure IcoSizesReadsTheDirectory;
     [Test]
@@ -56,15 +65,28 @@ type
     procedure MinusSwitchesAPointOff;
     [Test]
     procedure UnknownNamesAreIgnored;
+    /// <summary>Die Ausgabedatei liegt im aufgelösten Ausgabeordner relativ zum Projekt; ohne Ordner fehlt sie.
+    /// </summary>
+    [Test]
+    procedure OutputFileFollowsTheOutputFolder;
+    /// <summary>Symbol und Ressourcenskripte liest die Seite relativ zur .dproj; ein fehlendes Skript entfällt.
+    /// </summary>
+    [Test]
+    procedure IconAndScriptsAreReadNextToTheProject;
+    /// <summary>Ohne lesbare .dproj bleibt beides unbekannt, ohne eigenes Symbol nur das Symbol.</summary>
+    [Test]
+    procedure UnreadableFilesStayUnknown;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  System.IOUtils,
+  Atlas.Tests.TempFolder,
+  Atlas.Plugin.Build.Contract,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.ReleaseGuard,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.Delivery,
-  Atlas.IDE.BuildPipeline.Pipeline.Contract.DeliveryPage,
   Atlas.IDE.BuildPipeline.Pipeline.Providers.DeliveryPage;
 
 /// <summary>Der geprüfte Provider hinter seinem Vertrag.</summary>
@@ -109,6 +131,27 @@ end;
 function RowOf(const ARows: TAtlasDeliveryRows; APoint: TAtlasDeliveryPoint): TAtlasDeliveryRow;
 begin
   Result := ARows[Ord(APoint)];
+end;
+
+procedure TAtlasDeliveryPageTests.Setup;
+begin
+  FFolder := TPath.Combine(TPath.GetTempPath, 'AtlasDeliveryPage' + TGUID.NewGuid.ToString);
+  TDirectory.CreateDirectory(FFolder);
+end;
+
+procedure TAtlasDeliveryPageTests.TearDown;
+begin
+  TTestTempFolder.Remove(FFolder);
+end;
+
+function TAtlasDeliveryPageTests.ResourcesOf(const ADproj: string): TAtlasDeliveryPageInput;
+var
+  mProject: string;
+begin
+  mProject := TPath.Combine(FFolder, 'Kasse.dproj');
+  TFile.WriteAllText(mProject, ADproj, TEncoding.UTF8);
+  Result := Default(TAtlasDeliveryPageInput);
+  Page.ReadResources(mProject, Result);
 end;
 
 procedure TAtlasDeliveryPageTests.IcoSizesReadsTheDirectory;
@@ -341,5 +384,57 @@ begin
   Assert.IsTrue(Page.ParseChecks('foo,-bar') =
     [Low(TAtlasDeliveryPoint)..High(TAtlasDeliveryPoint)]);
 end;
+
+procedure TAtlasDeliveryPageTests.OutputFileFollowsTheOutputFolder;
+var
+  mOptions: TAtlasReleaseOptions;
+  mProject: TAtlasCompileProject;
+begin
+  mOptions := Default(TAtlasReleaseOptions);
+  mOptions.Project := TPath.Combine(FFolder, 'Kasse.dproj');
+  mOptions.Configuration := 'Release';
+  mOptions.Platform := 'Win64';
+  mProject := Page.CompileProject(mOptions);
+  Assert.AreEqual(mOptions.Project, mProject.FileName);
+  Assert.AreEqual('Release', mProject.Configuration);
+  Assert.AreEqual('Win64', mProject.Platform);
+  Assert.AreEqual('', mProject.OutputFile);
+  mOptions.OutputFolder := 'Out_$(Platform)';
+  Assert.AreEqual(TPath.Combine(TPath.Combine(FFolder, 'Out_Win64'), 'Kasse.exe'),
+    Page.CompileProject(mOptions).OutputFile);
+end;
+
+procedure TAtlasDeliveryPageTests.IconAndScriptsAreReadNextToTheProject;
+var
+  mInput: TAtlasDeliveryPageInput;
+begin
+  TFile.WriteAllBytes(TPath.Combine(FFolder, 'Kasse.ico'), IcoOf([16]));
+  TDirectory.CreateDirectory(TPath.Combine(FFolder, 'Res'));
+  TFile.WriteAllText(TPath.Combine(TPath.Combine(FFolder, 'Res'), 'App.rc'), 'LOGO BITMAP "a.bmp"', TEncoding.UTF8);
+  mInput := ResourcesOf('<Icon_MainIcon>Kasse.ico</Icon_MainIcon><RcCompile Include="Res/App.rc"/>' +
+    '<RcCompile Include="fehlt.rc"/>');
+  Assert.IsTrue(mInput.IconKnown);
+  Assert.AreEqual(22, Integer(Length(mInput.IconBytes)));
+  Assert.IsTrue(mInput.ResourcesKnown);
+  Assert.AreEqual(1, Integer(Length(mInput.Resources)));
+  Assert.AreEqual('App.rc', ExtractFileName(mInput.Resources[0].FileName));
+  Assert.AreEqual('LOGO BITMAP "a.bmp"', mInput.Resources[0].Text);
+end;
+
+procedure TAtlasDeliveryPageTests.UnreadableFilesStayUnknown;
+var
+  mInput: TAtlasDeliveryPageInput;
+begin
+  mInput := Default(TAtlasDeliveryPageInput);
+  Page.ReadResources(TPath.Combine(FFolder, 'fehlt.dproj'), mInput);
+  Assert.IsFalse(mInput.IconKnown);
+  Assert.IsFalse(mInput.ResourcesKnown);
+  mInput := ResourcesOf('<Project/>');
+  Assert.IsFalse(mInput.IconKnown, 'kein eigenes Symbol');
+  Assert.IsTrue(mInput.ResourcesKnown);
+end;
+
+initialization
+  TDUnitX.RegisterTestFixture(TAtlasDeliveryPageTests);
 
 end.

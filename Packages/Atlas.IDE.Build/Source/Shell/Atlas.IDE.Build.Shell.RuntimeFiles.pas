@@ -4,9 +4,9 @@
 /// Laufzeitdateien ermitteln (#573) in der IDE: setzt die Dienste des Fensters „Laufzeitdateien“
 /// (Atlas.IDE.Build.RuntimeFiles.Hosting.Service) mit allem zusammen, was nur die IDE kann: den Serverbefehl im
 /// Hintergrund (gebunden an den Scope des Moduls), das aktive Projekt mit Konfiguration und Plattform, das Kopieren
-/// einer Datei und die Meldungsansicht. Dazu ein Teilnehmer an den Compile-Ereignissen: Nach einem erfolgreichen
-/// Release-Build des Benutzers (build.runtimeFilesAfterRelease) meldet er in einer Zeile, was fehlt. Nur im
-/// Hauptthread.</remarks>
+/// einer Datei und die Meldungsansicht. Dazu der Teilnehmer an den Compile-Ereignissen
+/// (Atlas.IDE.Build.RuntimeFiles.Adapters.Participant), der nach einem Release-Build des Benutzers meldet, was fehlt.
+/// Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Build.Shell.RuntimeFiles;
 
 interface
@@ -34,29 +34,20 @@ uses
   System.SysUtils,
   Winapi.Windows,
   Atlas.Plugin.Diagnostics.Guard,
+  Atlas.Plugin.Build.Contract.Participants,
   Atlas.Plugin.Build.Events,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Build.Shell.ProjectTarget,
   Atlas.IDE.Build.RuntimeFiles.Contract,
+  Atlas.IDE.Build.RuntimeFiles.Adapters.Participant,
   Atlas.IDE.Build.RuntimeFiles.Providers.View,
   Atlas.IDE.Build.RuntimeFiles.Hosting.Service,
   Atlas.IDE.Build.Shell.Settings;
 
-const
-  cReleaseConfig = 'Release';
-
-type
-  /// <summary>Nach einem erfolgreichen Release-Build des Benutzers die Laufzeitdateien melden.</summary>
-  TReleaseParticipant = class(TAtlasCompileParticipant)
-  public
-    procedure ProjectFinished(const AProject: TAtlasCompileProject; ASucceeded: Boolean; ADurationMs: Int64);
-      override;
-  end;
-
 var
   GScope: IAtlasModuleScope;
   GStarted: Boolean;
-  GParticipant: TReleaseParticipant;
+  GParticipant: IAtlasCompileParticipant;
 
 /// <summary>Nebenläufig zu einem Hintergrundbefehl; startet den Server bei Bedarf.</summary>
 function RunCommand(const ACommand, AArgumentsJson: string; ATimeoutMs: Cardinal; const ADone: TProc<string>): Boolean;
@@ -76,23 +67,10 @@ begin
   Result := Winapi.Windows.CopyFile(PChar(ASource), PChar(ADestination), True);
 end;
 
-/// <summary>Ein Release-Build des Benutzers (kein Hintergrundlauf, kein Auftrag)?</summary>
-function IsUserRelease(const AProject: TAtlasCompileProject): Boolean;
+/// <summary>Einstellung build.runtimeFilesAfterRelease.</summary>
+function AfterReleaseWanted: Boolean;
 begin
-  Result := not AProject.Background and (AProject.RequestedBy = '') and
-    (AProject.Kind in [TAtlasCompileKind.Make, TAtlasCompileKind.Build]) and
-    SameText(AProject.Configuration, cReleaseConfig);
-end;
-
-{ TReleaseParticipant }
-
-procedure TReleaseParticipant.ProjectFinished(const AProject: TAtlasCompileProject; ASucceeded: Boolean;
-  ADurationMs: Int64);
-begin
-  if ASucceeded and TAtlasBuildShellSettings.Current.BuildRuntimeFilesAfterRelease and IsUserRelease(AProject) then
-  begin
-    TAtlasIdeRuntimeFiles.AfterRelease(AProject.FileName, AProject.Configuration, AProject.Platform);
-  end;
+  Result := TAtlasBuildShellSettings.Current.BuildRuntimeFilesAfterRelease;
 end;
 
 { TAtlasBuildShellRuntimeFiles }
@@ -118,7 +96,7 @@ begin
   mEvents := TAtlasIdeHost.CompileEvents;
   if mEvents <> nil then
   begin
-    GParticipant := TReleaseParticipant.Create;
+    GParticipant := TAtlasRuntimeFilesParticipant.Create(AfterReleaseWanted, TAtlasIdeRuntimeFiles.AfterRelease);
     mEvents.Add(GParticipant);
   end;
   GStarted := True;

@@ -1,5 +1,5 @@
-﻿/// <summary>TAtlasUnitComparePlan: Antwort des Servers lesen, Baum, Zählung und Zeilenvergleich des Atlas-Vergleichs
-/// (#2055).</summary>
+﻿/// <summary>TAtlasUnitComparePlan: Antwort des Servers lesen, Baum, Zählung, Zeilenvergleich und Datei des
+/// Atlas-Vergleichs (#2055).</summary>
 /// <remarks>Reine Rechnung hinter IAtlasUnitComparePlan; ohne Zustand. Eine Antwort, die sich nicht ganz verstehen
 /// lässt, gilt als keine: Dann bleibt der Zeilenvergleich, statt Einträge zu verschweigen.</remarks>
 unit Atlas.IDE.VersionControl.UnitCompare.Providers.Plan;
@@ -34,6 +34,8 @@ type
     function PlaceOf(const AUnit: TAtlasCompareUnit; const ARow: TAtlasCompareRow): Integer;
     /// <inheritdoc/>
     function PlaceIn(const AUnit: TAtlasCompareUnit; const AEditorText: string; ALine: Integer): Integer;
+    /// <inheritdoc/>
+    function FileNameOf(const ANew, AOld: string): string;
   end;
 
 implementation
@@ -47,6 +49,7 @@ uses
   Atlas.Text.Diff,
   Atlas.Text.Json,
   Atlas.Text.Lines,
+  Atlas.Text.Names,
   Atlas.Plugin.Editor.LineChanges,
   Atlas.IDE.VersionControl.UnitCompare.Internals.Lines,
   Atlas.IDE.VersionControl.UnitCompare.Internals.Rows;
@@ -59,6 +62,9 @@ const
   /// <summary>Namen der Arten.</summary>
   cKinds: array[TAtlasCompareKind] of string = ('uses', 'type', 'field', 'routine', 'property', 'value', 'section',
     'rest');
+  /// <summary>Anfang und Ende des Zusatzes, den die IDE an Sicherungen hängt (Kasse.pas.~2~).</summary>
+  cBackupStart = '.~';
+  cBackupEnd = '~';
 
 /// <summary>AText als UTF-8 in Base64, eine Zeile.</summary>
 function Encoded(const AText: string): string;
@@ -421,6 +427,33 @@ begin
   begin
     Result := LineIn(TTextLines.SplitLines(AEditorText), TTextLines.SplitLines(AUnit.NewText), ALine);
   end;
+end;
+
+/// <summary>AFileName ohne den Zusatz einer Sicherung: Kasse.pas.~2~ wird Kasse.pas.</summary>
+function WithoutBackup(const AFileName: string): string;
+var
+  mStart: Integer;
+begin
+  Result := AFileName;
+  mStart := AFileName.LastIndexOf(cBackupStart);
+  if (mStart > 0) and AFileName.EndsWith(cBackupEnd) then
+  begin
+    Result := AFileName.Substring(0, mStart);
+  end;
+end;
+
+function TAtlasUnitComparePlan.FileNameOf(const ANew, AOld: string): string;
+begin
+  Result := ANew;
+  if TTextNames.IsPascalFile(ANew) then
+  begin
+    Exit;
+  end;
+  if (ANew = '') or TTextNames.IsPascalFile(AOld) then
+  begin
+    Result := AOld;
+  end;
+  Result := WithoutBackup(Result);
 end;
 
 end.

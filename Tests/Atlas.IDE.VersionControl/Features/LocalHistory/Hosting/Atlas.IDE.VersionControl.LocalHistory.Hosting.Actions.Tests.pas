@@ -14,6 +14,7 @@ uses
   Atlas.Plugin.Lsp.Contract.WorkspaceEdits,
   Atlas.IDE.VersionControl.LocalHistory.Contract,
   Atlas.IDE.VersionControl.LocalHistory.Contract.Plan,
+  Atlas.IDE.VersionControl.LocalHistory.Contract.Restore,
   Atlas.IDE.VersionControl.LocalHistory.Hosting.Actions,
   Atlas.IDE.VersionControl.LocalHistory.Hosting.Reader,
   Atlas.IDE.VersionControl.LocalHistory.Hosting.Services,
@@ -64,7 +65,9 @@ type
     FInsideEdit: Boolean;
     /// <summary>Dienste für Leser und Befehle.</summary>
     function Services: TAtlasLocalHistoryWindowServices;
-    /// <summary>Trägt in AServices ein, was der Benutzer antwortet und was der Editor tut.</summary>
+    /// <summary>Dienste für den Ablauf der Rücknahme.</summary>
+    function RestoreServices: TAtlasLocalHistoryRestoreServices;
+    /// <summary>Trägt in AServices ein, was der Benutzer antwortet.</summary>
     procedure AddAnswers(var AServices: TAtlasLocalHistoryWindowServices);
     /// <summary>Hängt ALine an FLog.</summary>
     procedure Log(const ALine: string);
@@ -179,7 +182,8 @@ uses
   System.IOUtils,
   Atlas.IDE.VersionControl.LocalHistory.Providers.OwnMark,
   Atlas.IDE.VersionControl.LocalHistory.Hosting.View,
-  Atlas.IDE.VersionControl.LocalHistory.Providers.Plan;
+  Atlas.IDE.VersionControl.LocalHistory.Providers.Plan,
+  Atlas.IDE.VersionControl.LocalHistory.Providers.Restore;
 
 { TAtlasLocalHistoryActionsTests }
 
@@ -233,6 +237,16 @@ begin
     begin
       Result := EncodeDate(2031, 5, 1);
     end;
+  Result.Restore := TAtlasLocalHistoryRestoreFlow.Create(RestoreServices);
+  FEditor.AddTo(Result);
+  AddAnswers(Result);
+end;
+
+function TAtlasLocalHistoryActionsTests.RestoreServices: TAtlasLocalHistoryRestoreServices;
+begin
+  Result := Default(TAtlasLocalHistoryRestoreServices);
+  Result.Access := FAccess;
+  Result.Plan := TAtlasLocalHistoryPlanProvider.Create;
   Result.InDesigner :=
     function(AFileName: string): Boolean
     begin
@@ -249,23 +263,7 @@ begin
       Result := FJournal;
     end;
   FEditor.AddTo(Result);
-  AddAnswers(Result);
-end;
-
-procedure TAtlasLocalHistoryActionsTests.AddAnswers(var AServices: TAtlasLocalHistoryWindowServices);
-begin
-  AServices.Confirm :=
-    function(const ATitle, AHint, AApply: string; const AEdit: TLspWorkspaceEdit): Boolean
-    begin
-      Log('Vorschau ' + ATitle);
-      FHint := AHint;
-      if Assigned(FDuringConfirm) then
-      begin
-        FDuringConfirm();
-      end;
-      Result := FConfirmed;
-    end;
-  AServices.Apply :=
+  Result.Apply :=
     function(const AEdit: TLspWorkspaceEdit; APolicy: TAtlasUnopenedPolicy;
       const AAction: string): TAtlasWorkspaceEditResult
     var
@@ -285,6 +283,21 @@ begin
         raise EInvalidOpException.Create('Puffer weg');
       end;
       Result.Error := FApplyError;
+    end;
+end;
+
+procedure TAtlasLocalHistoryActionsTests.AddAnswers(var AServices: TAtlasLocalHistoryWindowServices);
+begin
+  AServices.Confirm :=
+    function(const ATitle, AHint, AApply: string; const AEdit: TLspWorkspaceEdit): Boolean
+    begin
+      Log('Vorschau ' + ATitle);
+      FHint := AHint;
+      if Assigned(FDuringConfirm) then
+      begin
+        FDuringConfirm();
+      end;
+      Result := FConfirmed;
     end;
   AServices.Compare :=
     procedure(const ATitle, AOld, ANew: string)

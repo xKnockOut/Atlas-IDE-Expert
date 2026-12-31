@@ -5,8 +5,8 @@
 /// (Atlas.IDE.Build.Components.Hosting.Service) mit allem zusammen, was nur die IDE kann: den Serverbefehl im
 /// Hintergrund (nebenläufig zu anderen Befehlen, gebunden an den Scope des Moduls), das aktive Projekt mit
 /// Konfiguration und Plattform, das Format der Stückliste (build.sbomFormat), die Einstellungsdateien (atlas.json des
-/// Projekts, globale Datei) mit Lesen und atomarem Schreiben (BOM bleibt), das Schreiben der CSV-Datei und ihr
-/// Trennzeichen (build.componentsCsvSeparator, #3886), den Explorer und die Meldungsansicht.
+/// Projekts, globale Datei) und die CSV-Datei (Atlas.IDE.Build.Components.Providers.Files), ihr Trennzeichen
+/// (build.componentsCsvSeparator, #3886), den Explorer und die Meldungsansicht.
 /// Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Build.Shell.Components;
 
@@ -34,12 +34,9 @@ implementation
 
 uses
   System.SysUtils,
-  System.IOUtils,
   Winapi.Windows,
   Winapi.ShellAPI,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Settings.Layers,
-  Atlas.Plugin.Files.TextFile,
   Atlas.Plugin.Build.Target,
   Atlas.Plugin.Build.PipelineSettings,
   Atlas.IDE.Base.Core.Host,
@@ -48,6 +45,8 @@ uses
   Atlas.ToolsApi.Build.Target,
   Atlas.IDE.Build.Components.Contract,
   Atlas.IDE.Build.Components.Hosting.Service,
+  Atlas.IDE.Build.Components.Providers.Files,
+  Atlas.IDE.Build.Components.Providers.View,
   Atlas.IDE.Build.Shell.Settings,
   Atlas.Text.AppData;
 
@@ -83,89 +82,6 @@ begin
   end;
 end;
 
-function SettingsFileOf(const AProject: string; AGlobal: Boolean): string;
-begin
-  if AGlobal then
-  begin
-    Result := TAtlasSettingsFiles.GlobalFile(TAppData.Roaming);
-  end
-  else
-  begin
-    Result := TAtlasSettingsFiles.ProjectFile(AProject);
-  end;
-end;
-
-function ReadText(const AFileName: string): string;
-var
-  mBom: Boolean;
-begin
-  Result := '';
-  try
-    Result := TAtlasTextFile.LoadIfExists(AFileName, mBom);
-  except
-    on E: Exception do
-    begin
-      if not TAtlasTextFile.IsReadError(E) then
-      begin
-        raise;
-      end;
-    end;
-  end;
-end;
-
-/// <summary>Schreibt UTF-8; eine Datei, die schon mit BOM gespeichert ist, behält es. Legt den Ordner an.</summary>
-function WriteText(const AFileName, AText: string): Boolean;
-var
-  mBom: Boolean;
-  mBytes: TBytes;
-begin
-  Result := False;
-  if AFileName = '' then
-  begin
-    Exit;
-  end;
-  try
-    TAtlasTextFile.LoadIfExists(AFileName, mBom);
-    mBytes := TEncoding.UTF8.GetBytes(AText);
-    if mBom then
-    begin
-      mBytes := TEncoding.UTF8.GetPreamble + mBytes;
-    end;
-    TDirectory.CreateDirectory(ExtractFilePath(AFileName));
-    TAtlasTextFile.Replace(AFileName, mBytes);
-    Result := True;
-  except
-    on E: Exception do
-    begin
-      if not TAtlasTextFile.IsReadError(E) then
-      begin
-        raise;
-      end;
-    end;
-  end;
-end;
-
-/// <summary>Schreibt die Datei des CSV-Exports atomar; ein Dateifehler kommt als Grund zurück, nicht als Ausnahme.
-/// </summary>
-function WriteFile(const AFileName: string; const ABytes: TBytes; out AError: string): Boolean;
-begin
-  Result := False;
-  AError := '';
-  try
-    TAtlasTextFile.Replace(AFileName, ABytes);
-    Result := True;
-  except
-    on E: Exception do
-    begin
-      if not TAtlasTextFile.IsReadError(E) then
-      begin
-        raise;
-      end;
-      AError := E.Message;
-    end;
-  end;
-end;
-
 procedure OpenFolder(AFolder: string);
 begin
   ShellExecute(0, 'open', PChar(AFolder), nil, nil, SW_SHOWNORMAL);
@@ -179,6 +95,7 @@ var
 begin
   GScope := AScope;
   mServices := Default(TAtlasComponentsServices);
+  mServices.Logic := TAtlasComponentsReader.Create;
   mServices.Run := RunCommand;
   mServices.Project :=
     function: string
@@ -200,10 +117,7 @@ begin
     begin
       Result := TAtlasBuildPipelineSettings.NormalizedSbomFormat(TAtlasIdeSettings.Current.ReleaseSbomFormat);
     end;
-  mServices.SettingsFile := SettingsFileOf;
-  mServices.ReadText := ReadText;
-  mServices.WriteText := WriteText;
-  mServices.WriteFile := WriteFile;
+  mServices.Files := TAtlasComponentsFiles.Create(TAppData.Roaming);
   mServices.CsvSeparator :=
     function: string
     begin

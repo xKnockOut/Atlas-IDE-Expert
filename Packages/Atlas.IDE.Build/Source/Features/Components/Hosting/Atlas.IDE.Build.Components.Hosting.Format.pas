@@ -33,13 +33,14 @@ type
     /// <summary>Statuszeile: Zahlen, Ziel (Programm, Konfiguration, Plattform) und Stand der Map-Datei. AShown ist
     /// die Zahl der gezeigten Zeilen; sie erscheint nur, wenn sie von der Gesamtzahl abweicht.</summary>
     class function Status(const ASet: TAtlasComponentsSet; AShown: Integer): string; static;
+    /// <summary>Datei in Kurzform: nur der Dateiname, auch bei „/“ im Pfad.</summary>
+    class function ShortName(const APath: string): string; static;
   end;
 
 implementation
 
 uses
   System.DateUtils,
-  Atlas.IDE.Build.Components.Hosting.View,
   Atlas.IDE.Build.Components.Hosting.Texts;
 
 const
@@ -149,7 +150,7 @@ var
   mLocal: TDateTime;
 begin
   Result := '';
-  mName := TAtlasComponentsView.ShortName(ASet.MapFile);
+  mName := TAtlasComponentsFormat.ShortName(ASet.MapFile);
   mTime := '';
   if ASet.MapStamp > 0 then
   begin
@@ -174,7 +175,7 @@ var
   mMap: string;
 begin
   Result := TAtlasComponentsStrings.Fmt(TAtlasComponentsTextId.StatusCounts, [Length(ASet.Rows),
-    TAtlasComponentsView.MissingCount(ASet.Rows)]);
+    ASet.MissingCount]);
   if AShown <> Length(ASet.Rows) then
   begin
     Result := Result + cSeparator + TAtlasComponentsStrings.Fmt(TAtlasComponentsTextId.StatusShown,
@@ -190,6 +191,11 @@ begin
   begin
     Result := Result + cSeparator + mMap;
   end;
+end;
+
+class function TAtlasComponentsFormat.ShortName(const APath: string): string;
+begin
+  Result := ExtractFileName(StringReplace(APath, '/', PathDelim, [rfReplaceAll]));
 end;
 
 end.

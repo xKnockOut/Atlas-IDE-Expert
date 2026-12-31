@@ -3,7 +3,8 @@
 /// <remarks>
 /// Spalte der schnellen Lesezeichen (#1104) direkt links der Zeilennummern:
 /// eine eigene Spalte der Rinne über INTACodeEditorServices280.RequestGutterColumn
-/// (gclBeforeLineNumbers, wie die Atlas-Spalte #768 rechts der Zahlen).
+/// (gclAfterBreakPoint: hinter den Haltepunkten, also links der Zahlen; die Atlas-Spalte
+/// #768 steht rechts davon).
 /// Haltepunkte, Faltung und Änderungsbalken bleiben in den Spalten der IDE.
 /// - Marker: Band in der Warnfarbe wie bei #622, bei nummerierten mit der
 ///   Ziffer; mehrere an einer Zeile: kleinste Nummer vorn (ColumnMarks), eine
@@ -14,7 +15,8 @@
 /// - Linksklick (bookmarks.quick.gutterClick): Die Nachricht wird vor dem
 ///   Editor abgefangen (TApplicationEvents.OnMessage), die IDE bekommt den
 ///   Klick also nicht und setzt keinen Haltepunkt; freier Platz setzt ein
-///   unnummeriertes Lesezeichen, ein Marker entfernt die Marker der Zeile.
+///   Lesezeichen mit der kleinsten freien Nummer (ohne Nummer, wenn alle neun
+///   vergeben sind), ein Marker entfernt die Marker der Zeile.
 ///   Getroffen wird über den Bildschirmpunkt der Nachricht im Fenster der
 ///   Spalte, nicht über hwnd und lParam (#1281: die Nachricht kann an ein
 ///   anderes Fenster gehen als das, in dem die IDE die Rinne zeichnet).
@@ -27,11 +29,11 @@
 ///   Erreicht die Nachricht Atlas nicht (ein anderer Experte setzt
 ///   Application.OnMessage selbst), nimmt das Mausereignis des Editors den
 ///   Klick (wie die Atlas-Spalte #768); das Protokoll meldet das einmal.
-/// - Überfahren: gestrichelter Umriss auf freiem Platz, nach HoverMs ein
+/// - Überfahren: gestrichelter Umriss auf freiem Platz, nach cHoverMs ein
 ///   Tooltip mit Nummer, Name bzw. Methode und Sprungtaste aller Marker.
 /// - Rechtsklick: Menü „Nummer vergeben ›“ (belegte Nummern mit Ziel),
 ///   „Namen geben …“, „Lesezeichen entfernen“, „Alle Lesezeichen der Datei
-///   entfernen“, „Fenster ‚Lesezeichen‘ öffnen“.
+///   entfernen“, „Gehe zu Zeile …“, „Fenster ‚Lesezeichen‘ öffnen“.
 /// - Der Zeitgeber führt außerdem die Liste der Datei im oberen Editor nach
 ///   (Wiederfinden nach einer Tipp-Pause, auch ohne benannte Lesezeichen),
 ///   übernimmt beim ersten Öffnen die IDE-Lesezeichen 1–9 (ImportIde) und
@@ -39,7 +41,7 @@
 /// - Die Spalte meldet dem Dienst, ob die IDE sie wirklich zeichnet (#1281):
 ///   Erst dann übernimmt Atlas die IDE-Lesezeichen und überlässt ihr die
 ///   nummerierten benannten. Anfordern, Fehlen der Schnittstelle und eine
-///   Spalte, die nach PaintWaitMs noch nie gezeichnet wurde, stehen im
+///   Spalte, die nach cPaintWaitMs noch nie gezeichnet wurde, stehen im
 ///   Protokoll.
 /// Abschaltbar über bookmarks.quick und bookmarks.quick.gutter, ausblendbar am
 /// Element (#628). Sicherung über TAtlasFeature.QuickBookmarks (#493). Nur im

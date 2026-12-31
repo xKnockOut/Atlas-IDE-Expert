@@ -111,7 +111,7 @@
   "Packages/Atlas.IDE.Tracker/Source/Features/Issues/Providers/Atlas.IDE.Tracker.Issues.Providers.SettingsChecks.pas": 3,
   "Packages/Atlas.IDE.Tracker/Source/Features/Issues/Providers/Atlas.IDE.Tracker.Issues.Providers.TestResults.pas": 2,
   "Packages/Atlas.IDE.VersionControl/Source/Features/Branching/Hosting/Atlas.IDE.VersionControl.Branching.Hosting.Flow.pas": 1,
-  "Packages/Atlas.IDE.VersionControl/Source/Features/Repository/Internals/Atlas.IDE.VersionControl.Repository.Internals.Service.pas": 1,
+  "Packages/Atlas.IDE.VersionControl/Source/Features/Repository/Atlas.IDE.VersionControl.Repository.Providers.Engine.pas": 1,
   "Packages/Atlas.IDE.Welcome/Source/Adapters/Atlas.IDE.Welcome.Adapters.Help.pas": 1,
   "Packages/Atlas.IDE.Welcome/Source/Adapters/Atlas.IDE.Welcome.Adapters.Registry.pas": 1,
   "Packages/Atlas.IDE.Welcome/Source/Adapters/Atlas.IDE.Welcome.Adapters.Setup.Internals.Paths.pas": 1,

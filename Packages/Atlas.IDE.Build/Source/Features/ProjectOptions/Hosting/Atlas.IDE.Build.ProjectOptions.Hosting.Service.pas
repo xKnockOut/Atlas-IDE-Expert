@@ -18,8 +18,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Build.ProjectOptions.Contract,
-  Atlas.IDE.Build.ProjectOptions.Hosting.Edit;
+  Atlas.IDE.Build.ProjectOptions.Contract;
 
 type
   TAtlasIdeProjectOptions = class
@@ -33,7 +32,7 @@ type
     /// <summary>Der offene Dialog oder nil.</summary>
     FDialog: TObject;
     /// <summary>Bearbeitungssitzung des offenen Dialogs oder nil (ohne Schreibvertrag).</summary>
-    FSession: TAtlasProjectOptionsSession;
+    FSession: IAtlasProjectOptionsSession;
   private
     /// <summary>Gibt AText als Meldung aus.</summary>
     class procedure Message(const AText: string); static;
@@ -101,7 +100,7 @@ begin
   begin
     TAtlasProjectOptionsDialog(FDialog).DetachSession;
   end;
-  FreeAndNil(FSession);
+  FSession := nil;
   FDialog := nil;
   FBusy := False;
 end;
@@ -194,17 +193,17 @@ var
   mDialog: TAtlasProjectOptionsDialog;
   mLoad: TAtlasProjectOptionsLoad;
 begin
-  FreeAndNil(FSession);
+  FSession := nil;
   // Ohne Schreibvertrag bleibt das Fenster nur lesend.
-  if FServices.Store.Assigned then
+  if FServices.Store.Assigned and (FServices.Editing <> nil) then
   begin
-    FSession := TAtlasProjectOptionsSession.Create(FServices.Store);
+    FSession := FServices.Editing.NewSession(FServices.Store);
   end;
   // Die Sitzung fällt auch weg, wenn schon das Anlegen des Dialogs scheitert.
   try
-    mDialog := TAtlasProjectOptionsDialog.CreateDialog(nil, AProjects, AView, FSession);
+    mDialog := TAtlasProjectOptionsDialog.CreateDialog(nil, AProjects, AView, FServices.Editing, FSession);
   except
-    FreeAndNil(FSession);
+    FSession := nil;
     raise;
   end;
   mLoad := Load;
@@ -220,7 +219,7 @@ begin
   Inc(FRequest);
   ADialog.Free;
   // Ungespeicherte Änderungen bleiben in der IDE (Projekt geändert); nur das Journal fällt weg.
-  FreeAndNil(FSession);
+  FSession := nil;
 end;
 
 class procedure TAtlasIdeProjectOptions.ShowDialog(const AProjects: TArray<string>;

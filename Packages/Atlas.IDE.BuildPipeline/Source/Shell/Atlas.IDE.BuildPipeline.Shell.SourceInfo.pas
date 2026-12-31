@@ -2,8 +2,8 @@
 /// Compile-Ereignissen zusammen.</summary>
 /// <remarks>
 /// Include-Datei mit dem Quelltextstand (#2628, #532) des Moduls Build-Pipeline: setzt den Teilnehmer an den
-/// Compile-Ereignissen aus den Adaptern (Atlas.IDE.BuildPipeline.Pipeline.Adapters.SourceInfo) und dem Hosting
-/// (….Pipeline.Hosting.SourceInfo) zusammen und reicht hinein, was nur Base kennt: Einstellungen und die
+/// Compile-Ereignissen aus den Adaptern (Atlas.IDE.BuildPipeline.Pipeline.Adapters.SourceInfo) und der Platte
+/// (….Pipeline.Providers.SourceInfoDisk) zusammen und reicht hinein, was nur Base kennt: Einstellungen und die
 /// zwischengespeicherte Projekt-Zusammenfassung mit Branch, Commit bzw. Revision und Änderungsstand (nie eine Abfrage
 /// der Versionsverwaltung im Hauptthread). Dazu der Befehl „BuildInfo.inc anlegen“. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.BuildPipeline.Shell.SourceInfo;
@@ -46,7 +46,7 @@ uses
   Atlas.IDE.BuildPipeline.Pipeline.Contract.SourceInfo,
   Atlas.IDE.BuildPipeline.Pipeline.Providers.SourceInfo,
   Atlas.IDE.BuildPipeline.Pipeline.Adapters.SourceInfo,
-  Atlas.IDE.BuildPipeline.Pipeline.Hosting.SourceInfo,
+  Atlas.IDE.BuildPipeline.Pipeline.Providers.SourceInfoDisk,
   Atlas.IDE.BuildPipeline.Shell.GateLevel,
   Atlas.IDE.BuildPipeline.Shell.Settings,
   Atlas.IDE.BuildPipeline.Shell.Texts;
@@ -144,12 +144,23 @@ begin
   end;
 end;
 
-/// <summary>Platte (Hosting) und Projektoptionen (diese Unit) für den Teilnehmer.</summary>
+/// <summary>Platte (Provider) und Projektoptionen (diese Unit) für den Teilnehmer.</summary>
 function Io: TAtlasSourceInfoIo;
+var
+  mDisk: IAtlasSourceInfoDisk;
 begin
+  mDisk := TAtlasSourceInfoDisk.Create;
   Result := Default(TAtlasSourceInfoIo);
-  Result.ReadFile := TAtlasIdeSourceInfo.ReadFile;
-  Result.WriteFile := TAtlasIdeSourceInfo.WriteFile;
+  Result.ReadFile :=
+    function(const AFileName: string): string
+    begin
+      Result := mDisk.ReadFile(AFileName);
+    end;
+  Result.WriteFile :=
+    procedure(const AFileName, AText: string)
+    begin
+      mDisk.WriteFile(AFileName, AText);
+    end;
   Result.ReadOption := ReadOption;
   Result.WriteOption := WriteOption;
 end;
@@ -197,6 +208,7 @@ var
   mValues: TAtlasSourceInfoValues;
   mFileName: string;
   mFile: IAtlasSourceInfoFile;
+  mDisk: IAtlasSourceInfoDisk;
 begin
   mProject := GetActiveProject;
   if mProject = nil then
@@ -210,9 +222,10 @@ begin
   mCompile.Platform := mProject.CurrentPlatform;
   ValuesOf(mCompile, mValues);
   mFile := TAtlasSourceInfoFile.Create;
+  mDisk := TAtlasSourceInfoDisk.Create;
   mFileName := mFile.FileNameFor(mProject.FileName, Settings(mProject.FileName).FileName);
   try
-    TAtlasIdeSourceInfo.WriteFile(mFileName, mFile.Text(mValues));
+    mDisk.WriteFile(mFileName, mFile.Text(mValues));
     TAtlasIdeMessages.Add(TAtlasBuildPipelineShellTexts.Fmt(TAtlasBuildPipelineShellTextId.SourceInfoCreated,
       [mFileName, ExtractFileName(mFileName)]));
   except

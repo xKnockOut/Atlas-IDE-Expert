@@ -1,7 +1,13 @@
 ﻿/// <summary>Teilnehmer der Prüfung von SDK und Bereitstellung (#2659) an den Compile-Ereignissen.</summary>
 /// <remarks>Ein Teilnehmer je Schritt: prüft vor dem Bauen bzw. die Dateien neben der EXE danach. Die Entscheidungen
 /// liegen in Atlas.IDE.BuildPipeline.Pipeline.Internals.Delivery; Angaben, Meldung und Einstellungen reicht die Shell
-/// herein. Nur im Hauptthread.</remarks>
+/// herein.
+/// - Wie der Release-Wächter (#533): Mit block bricht ein Befund den Build ab; einmal übersteuern (#2639) über
+///   Erlaubnis (Grants) und Frage nach dem Abbruch (OnBlocked, Quelle Delivery), ohne build.gateOverride läuft ein
+///   zweiter Build mit denselben Befunden binnen 10 s (TAtlasGateRepeat). Aufträge ohne Benutzer werden blockiert, ohne
+///   dass gefragt wird.
+/// - Läuft nie für Hintergrundprüfungen (#548), Syntaxprüfung und Clean.
+/// Nur im Hauptthread.</remarks>
 unit Atlas.IDE.BuildPipeline.Pipeline.Adapters.Delivery;
 
 interface

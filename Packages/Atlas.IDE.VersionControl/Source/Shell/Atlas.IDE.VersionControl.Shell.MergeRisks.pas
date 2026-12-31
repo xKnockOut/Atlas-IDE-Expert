@@ -1,10 +1,11 @@
 ﻿/// <summary>Merge-Risiken (#3637) in der Shell: Dienste setzen, Leiste nachziehen und der Vertrag für andere
 /// Module.</summary>
 /// <remarks>
-/// Neben Atlas.IDE.VersionControl.Shell.FeatureServices eine eigene Unit, weil die Merge-Risiken als einziges Feature
-/// des Moduls die Datei des Servers, ungespeicherte Dateien und das Ergebnisfenster brauchen.
-/// TAtlasMergeRisksAdapter erfüllt IAtlasMergeRisks (Atlas.IDE.Base.Foundation.MergeRisks) über TAtlasIdeMergeRisks;
-/// solange der Teil „Vcs“ nicht läuft, tut er nichts. Nur die Komposition ruft sie. Nur im Hauptthread.</remarks>
+/// Neben Atlas.IDE.VersionControl.Shell.FeatureServices eine eigene Unit, weil sie auch den Ablauf hält und einen
+/// Vertrag für andere Module erfüllt.
+/// TAtlasMergeRisksAdapter erfüllt IAtlasMergeRisks (Atlas.IDE.Base.Foundation.MergeRisks) über
+/// IAtlasMergeRisksFlow; solange der Teil „Vcs“ nicht läuft, tut er nichts. Nur Komposition und Befehle rufen sie. Nur
+/// im Hauptthread.</remarks>
 unit Atlas.IDE.VersionControl.Shell.MergeRisks;
 
 interface
@@ -24,6 +25,12 @@ type
     class procedure Start(const AVcs: IAtlasVcsService); static;
     /// <summary>Nimmt die Dienste zurück: Laufende Aufträge enden ohne Ergebnis, die Leiste verschwindet.</summary>
     class procedure Stop; static;
+    /// <summary>„Merge-Risiken prüfen“ für AProject und ABranch ('' = ausgecheckter); ohne Start wirkungslos.
+    /// </summary>
+    class procedure Check(const AProject, ABranch: string); static;
+    /// <summary>„Hauptbranch zusammenführen“ in den ausgecheckten Branch von AProject; ohne Start wirkungslos.
+    /// </summary>
+    class procedure Merge(const AProject: string); static;
     /// <summary>Leiste nach einem anderen Reiter, in neuen Editorfenstern und nach einem Themenwechsel neu einordnen.
     /// </summary>
     class procedure RefreshBar; static;
@@ -46,13 +53,19 @@ uses
   Atlas.IDE.Base.Foundation.Results,
   Atlas.ToolsApi.Files.DirtyExport,
   Atlas.IDE.Base.Settings.Hosting.ServerActions,
-  Atlas.IDE.VersionControl.MergeRisks.Contract,
+  Atlas.IDE.VersionControl.MergeRisks.Contract.Flow,
+  Atlas.IDE.VersionControl.MergeRisks.Providers.Flow,
   Atlas.IDE.VersionControl.MergeRisks.Providers.Plan,
   Atlas.IDE.VersionControl.MergeRisks.Hosting.Bar,
-  Atlas.IDE.VersionControl.MergeRisks.Hosting.Flow,
+  Atlas.IDE.VersionControl.MergeRisks.Hosting.BarView,
+  Atlas.IDE.VersionControl.MergeRisks.Hosting.Display,
   Atlas.IDE.VersionControl.Adapters.MergeRisks,
-  Atlas.IDE.VersionControl.Shell.FeatureServices,
+  Atlas.IDE.VersionControl.Shell.Engine,
   Atlas.IDE.VersionControl.Shell.Settings;
+
+var
+  /// <summary>Ablauf, solange das Feature läuft; sonst nil.</summary>
+  GFlow: IAtlasMergeRisksFlow;
 
 /// <summary>Pfad der AtlasServer.exe nach den Einstellungen; '' ohne die Datei.</summary>
 function ServerFile: string;
@@ -101,11 +114,27 @@ begin
     end;
 end;
 
-/// <summary>Dienste der Merge-Risiken über AVcs: Prüflauf mit AtlasServer.exe, Leiste, Ergebnisfenster und Auskünfte
-/// der IDE.</summary>
-function MergeRisksServices(const AVcs: IAtlasVcsService): TAtlasMergeRisksServices;
+/// <summary>Anzeige mit Leiste und Ergebnisfenster; Meldungen gehen über AVcs.</summary>
+function NewDisplay(const AVcs: IAtlasVcsService): IAtlasMergeRisksDisplay;
 var
   mResults: IAtlasResultsItems;
+  mBar: IAtlasMergeRisksBar;
+begin
+  mBar := TAtlasIdeMergeRisksBar.Create;
+  if not TAtlasModuleContributions.First(AtlasModuleRegistry, IAtlasResultsItems, mResults) then
+  begin
+    mResults := nil;
+  end;
+  Result := TAtlasMergeRisksDisplay.Create(
+    procedure(AText: string)
+    begin
+      AVcs.Report(AText);
+    end, mBar, mResults);
+end;
+
+/// <summary>Dienste der Merge-Risiken über AVcs: Prüflauf mit AtlasServer.exe, Anzeige und Auskünfte der
+/// IDE.</summary>
+function MergeRisksServices(const AVcs: IAtlasVcsService): TAtlasMergeRisksServices;
 begin
   Result := Default(TAtlasMergeRisksServices);
   Result.Plan := TAtlasMergeRisksPlanProvider.Create;
@@ -119,15 +148,11 @@ begin
           Result := TAtlasShutdown.Signalled or ACancelled();
         end);
     end;
-  if TAtlasModuleContributions.First(AtlasModuleRegistry, IAtlasResultsItems, mResults) then
-  begin
-    Result.Results := mResults;
-  end;
-  Result.Bar := TAtlasIdeMergeRisksBar.Create;
+  Result.Display := NewDisplay(AVcs);
   Result.AtLeast :=
     function(AMinimumMs: Cardinal): Cardinal
     begin
-      Result := TAtlasVcsFeatureServices.Engine.AtLeast(AMinimumMs);
+      Result := TAtlasVcsShellEngine.Engine.AtLeast(AMinimumMs);
     end;
   AddIdeAnswers(Result);
 end;
@@ -139,28 +164,58 @@ begin
   AScope.Provide(IAtlasMergeRisks, TAtlasMergeRisksAdapter.Create(
     procedure(AProject: string)
     begin
-      TAtlasIdeMergeRisks.IssueEnded(AProject);
+      if GFlow <> nil then
+      begin
+        GFlow.IssueEnded(AProject);
+      end;
     end) as IAtlasMergeRisks);
 end;
 
 class procedure TAtlasVcsMergeRisksPart.Start(const AVcs: IAtlasVcsService);
 begin
-  TAtlasIdeMergeRisks.Services := MergeRisksServices(AVcs);
+  Stop;
+  GFlow := TAtlasMergeRisksFlow.Create(MergeRisksServices(AVcs));
 end;
 
 class procedure TAtlasVcsMergeRisksPart.Stop;
 begin
-  TAtlasIdeMergeRisks.Services := Default(TAtlasMergeRisksServices);
+  if GFlow <> nil then
+  begin
+    GFlow.Stop;
+    GFlow := nil;
+  end;
+end;
+
+class procedure TAtlasVcsMergeRisksPart.Check(const AProject, ABranch: string);
+begin
+  if GFlow <> nil then
+  begin
+    GFlow.Check(AProject, ABranch);
+  end;
+end;
+
+class procedure TAtlasVcsMergeRisksPart.Merge(const AProject: string);
+begin
+  if GFlow <> nil then
+  begin
+    GFlow.Merge(AProject);
+  end;
 end;
 
 class procedure TAtlasVcsMergeRisksPart.RefreshBar;
 begin
-  TAtlasIdeMergeRisks.RefreshBar;
+  if GFlow <> nil then
+  begin
+    GFlow.RefreshBar;
+  end;
 end;
 
 class procedure TAtlasVcsMergeRisksPart.ApplySettings;
 begin
-  TAtlasIdeMergeRisks.ApplySettings;
+  if GFlow <> nil then
+  begin
+    GFlow.ApplySettings;
+  end;
 end;
 
 end.

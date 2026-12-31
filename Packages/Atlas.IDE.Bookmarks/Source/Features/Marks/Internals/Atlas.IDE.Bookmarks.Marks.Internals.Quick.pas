@@ -5,9 +5,10 @@
 /// - Spalte links der Zeilennummern: Dort stehen die schnellen Lesezeichen
 ///   (Art Quick) und jedes nummerierte (InColumn). Mehrere an einer Zeile:
 ///   die kleinste Nummer vorn, unnummerierte dahinter (ColumnMarks).
-/// - Klick in die Spalte (Click): freier Platz setzt ein unnummeriertes
-///   Lesezeichen, ein Marker entfernt die Marker der Zeile (schnelle ganz,
-///   benannte verlieren nur ihre Nummer).
+/// - Klick in die Spalte (Click): freier Platz setzt ein Lesezeichen
+///   mit der kleinsten freien Nummer (ohne Nummer nur, wenn alle neun vergeben
+///   sind), ein Marker entfernt die Marker der Zeile (schnelle ganz, benannte
+///   verlieren nur ihre Nummer).
 /// - Strg+Umschalt+N (SetNumber): Nummer N in der Zeile; steht N schon dort,
 ///   wird es entfernt, steht N woanders (auch in einer anderen Datei), zieht
 ///   es hierher um. Jede Nummer gibt es je Liste höchstens einmal.

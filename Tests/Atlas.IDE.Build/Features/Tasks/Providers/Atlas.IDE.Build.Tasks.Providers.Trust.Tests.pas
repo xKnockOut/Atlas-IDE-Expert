@@ -81,6 +81,10 @@ type
     /// Zustimmung erneut. Der Name der Aufgabe gehört dazu.</summary>
     [Test]
     procedure FingerprintFormatIsPinned;
+    /// <summary>Ohne genannte Ablage gilt die des Benutzers: Ein unbekanntes Projekt fragt, außer im unbeaufsichtigten
+    /// Lauf.</summary>
+    [Test]
+    procedure UsersTrustAsksUnlessUnattended;
   end;
 
 implementation
@@ -419,6 +423,28 @@ begin
   mRenamed.Name := 'Lint2';
   Assert.AreNotEqual(TAtlasTaskTrust.Fingerprint(TTaskSamples.Lint('lint.exe'), TAtlasTaskTrustKind.Save),
     TAtlasTaskTrust.Fingerprint(mRenamed, TAtlasTaskTrustKind.Save), 'anderer Name');
+end;
+
+procedure TAtlasTaskTrustTests.UsersTrustAsksUnlessUnattended;
+var
+  mTrust: TAtlasTaskTrust;
+  mAsks: Integer;
+begin
+  mAsks := 0;
+  mTrust := TAtlasTaskTrust.Create(
+    function(const ATask: TAtlasTaskDefinition; AKind: TAtlasTaskTrustKind): TAtlasTaskTrustAnswer
+    begin
+      Inc(mAsks);
+      Result := TAtlasTaskTrustAnswer.NotNow;
+    end);
+  try
+    Assert.IsTrue(mTrust.Unattended = TAtlasTaskTrust.UnattendedFromEnvironment);
+    Assert.IsTrue(mTrust.Check(FProject, TTaskSamples.Lint('lint.exe'), TAtlasTaskTrustKind.Save) =
+      mTrust.Unattended);
+    Assert.AreEqual(Ord(not mTrust.Unattended), mAsks);
+  finally
+    mTrust.Free;
+  end;
 end;
 
 initialization
