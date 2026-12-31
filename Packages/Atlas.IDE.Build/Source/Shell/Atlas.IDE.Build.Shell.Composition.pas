@@ -1,32 +1,24 @@
 ﻿/// <summary>Modul Build-Werkzeuge: meldet das Modul „atlas.build“ bei der Registry an und stellt über seinen Scope
 /// Teile und Beiträge bereit.</summary>
 /// <remarks>
-/// Modul Build-Werkzeuge (#1455): einzige Unit, die „Beim Öffnen
-/// bauen“ (#764), die Projektaufgaben (#900), die Startprofile (#575) und die
-/// wirksamen Compiler-Schalter (#558) erzeugt. Sie meldet in ihrer
-/// Initialisierung das Modul „atlas.build“ (Modulschalter buildTools, #1454)
-/// bei der Registry von Base an und stellt über dessen Scope bereit:
-/// - die Teile der Feature-Tabelle (OpenBuild, Tasks, StartProfiles,
-///   CompilerSwitches),
-/// - Befehle (Palette), Einträge im Atlas-Menü (Untermenü „Build“ mit
-///   „Compiler-Schalter“ und einem Eintrag je Aufgabe),
-/// - Hörer für Einstellungen und Thema,
-/// - für andere Module Startprofile und Projektaufgaben
-///   (IAtlasBuildToolsSource, Atlas.IDE.Base.Foundation.BuildTools); das Ende einer Aufgabe
-///   geht an jeden IAtlasTaskListener.
-/// Dazu der Teilnehmer „Laufendes Programm vor dem Build beenden“ (#551,
-/// build.stopRunningProgram) an den Compile-Ereignissen.
-/// Die Build-Pipeline selbst (Läufer der Builds auf Auftrag, Prüfung vor dem
-/// Kompilieren, Release-Wächter, Bewertung) ist ein eigenes Modul
-/// (atlas.buildpipeline); dieses Modul erreicht die Builds auf Auftrag über
-/// den Vertrag IAtlasBuildJobs, die Compile-Ereignisse über TAtlasIdeHost. Seine
-/// Teilnehmer an den Compile-Ereignissen meldet es beim Stoppen ab.
-/// Abmelden in der Finalisierung, solange Base läuft (Regel 5); passt die
-/// Vertragsversion von Base nicht, meldet sich das Modul nicht an (Regel 7).
-/// Die Modulklasse steht in Atlas.IDE.Build.Adapters.Module, Befehle und Menüeinträge in
-/// Atlas.IDE.Build.Shell.Commands, die IDE-Seite der Projektaufgaben in Atlas.IDE.Build.Shell.Tasks, der
-/// Startprofile in Atlas.IDE.Build.Shell.StartProfiles und der Compiler-Schalter in
-/// Atlas.IDE.Build.Shell.CompilerSwitches.</remarks>
+/// Kompositionswurzel des Moduls Build-Werkzeuge (#1455). Sie meldet in ihrer Initialisierung das Modul „atlas.build“
+/// (Modulschalter buildTools, #1454) bei der Registry von Base an und stellt über dessen Scope bereit:
+/// - die Teile der Feature-Tabelle. Selbst erzeugt sie „Beim Öffnen bauen“ (OpenBuild, #764) und den Teilnehmer
+///   „Laufendes Programm vor dem Build beenden“ (StopRunningProgram, #551, build.stopRunningProgram). Projektaufgaben
+///   (Tasks, #900), Startprofile (StartProfiles, #575), Compiler-Schalter (CompilerSwitches, #558) und
+///   Compilermeldungen (Messages, #518) erzeugen ihre Shell-Units, Kompilierreihenfolge und .dcu-Prüfung kommen aus
+///   Atlas.IDE.Build.Shell.Commands, die übrigen Teile aus Atlas.IDE.Build.Shell.BuildParts und
+///   Atlas.IDE.Build.Shell.ProjectParts,
+/// - Befehle (Palette) und Einträge im Atlas-Menü (Untermenü „Build“), gebaut in Atlas.IDE.Build.Shell.Commands,
+/// - Hörer für Einstellungen, Thema und gespeicherte Dateien,
+/// - für andere Module Startprofile und Projektaufgaben (IAtlasBuildToolsSource,
+///   Atlas.IDE.Base.Foundation.BuildTools); das Ende einer Aufgabe geht an jeden IAtlasTaskListener.
+/// Die Build-Pipeline selbst (Läufer der Builds auf Auftrag, Prüfung vor dem Kompilieren, Release-Wächter, Bewertung)
+/// ist ein eigenes Modul (atlas.buildpipeline); dieses Modul erreicht die Builds auf Auftrag über den Vertrag
+/// IAtlasBuildJobs, die Compile-Ereignisse über TAtlasIdeHost. Seine Teilnehmer an den Compile-Ereignissen meldet es
+/// beim Stoppen ab. Abmelden in der Finalisierung, solange Base läuft (Regel 5); passt die Vertragsversion von Base
+/// nicht, meldet sich das Modul nicht an (Regel 7). Die Modulklasse steht in Atlas.IDE.Build.Adapters.Module.
+/// </remarks>
 unit Atlas.IDE.Build.Shell.Composition;
 
 interface
@@ -58,7 +50,7 @@ uses
   Atlas.IDE.Build.RunningProgram.Providers.Processes,
   Atlas.IDE.Build.Shell.Commands,
   Atlas.IDE.Build.Shell.CompilerSwitches,
-  Atlas.IDE.Build.Shell.Parts,
+  Atlas.IDE.Build.Shell.BuildParts,
   Atlas.IDE.Build.Shell.ProjectParts,
   Atlas.IDE.Build.Shell.Messages,
   Atlas.IDE.Build.Shell.StartProfiles,
@@ -70,8 +62,6 @@ var
   GOpenBuild: TAtlasIdeOpenBuild;
   /// <summary>Teilnehmer „Laufendes Programm vor dem Build beenden“ (#551).</summary>
   GRunningParticipant: IAtlasCompileParticipant;
-
-{ Sichtbarkeit }
 
 { Beim Öffnen bauen (#764) }
 
@@ -266,11 +256,7 @@ begin
     // Compilermeldungen gruppieren und vergleichen (#518): Befehl auf Abruf; der Teil hält über den Hörer auf bewertete
     // Builds den Verlauf der letzten Builds, solange er läuft.
     TAtlasFeaturePart.When('Messages', NotMinimal, TAtlasBuildShellMessages.Started, StartMessages, StopMessages)];
-  Result := Result + TAtlasBuildShellParts.PostBuild(
-    function: IAtlasModuleScope
-    begin
-      Result := GScope;
-    end);
+  Result := Result + TAtlasBuildShellBuildParts.Parts(GScope);
   // Kompilierreihenfolge der Projektgruppe (#557).
   Result := Result + [TAtlasBuildShellCommands.GroupOrderPart(GScope)];
   // Veraltete und fremde .dcu (#552).
