@@ -128,8 +128,6 @@ type
     function NextPending(out ARef: TAtlasWhyHereRef): Boolean;
     /// <summary>Wert eines Teils; AOk = False: Auswertung gescheitert.</summary>
     procedure Put(const ARef: TAtlasWhyHereRef; const AValue: string; AOk: Boolean);
-    /// <summary>Index des Zweigs, der drankommt, oder cUnknown bzw. cNone.</summary>
-    function Taken(ABlock: Integer): Integer;
     /// <summary>Text am Ende der Zeile ALine (ab 0); '' ohne Vorhersage dort.</summary>
     function LineText(const AFileName: string; ALine: Integer; const ATexts: TAtlasForecastTexts): string;
     /// <summary>Liegt ALine nur in Zweigen, die nach der Vorhersage übersprungen werden?</summary>
@@ -149,7 +147,8 @@ type
     function NewForecast: IAtlasForecast;
     /// <summary>Argumente des Befehls als JSON: [uri, line, depth].</summary>
     function WhyHereArguments(const AUri: string; ALine, ADepth: Integer): string;
-    /// <summary>Wie ReadAnswer, aus dem JSON-Text der Antwort; False bei leerem oder kaputtem Text.</summary>
+    /// <summary>JSON-Text der Antwort des Servers lesen; False ohne format 1 bzw. bei leerem oder kaputtem Text.
+    /// </summary>
     function WhyHereReadAnswerText(const AText: string; out ABlocks: TAtlasWhyHereBlocks): Boolean;
     /// <summary>Argumente des Befehls als JSON: [uri, line, lines].</summary>
     function ForecastArguments(const AUri: string; ALine, ALines: Integer): string;

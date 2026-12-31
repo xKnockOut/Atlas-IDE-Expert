@@ -51,6 +51,8 @@ uses
   Atlas.Plugin.Settings.DataBreakClasses;
 
 const
+  /// <summary>Klassen der Vorgabe von debug.dataBreaks.classes.</summary>
+  cDefaultCount = 18;
   cAnswer =
     '{"format": 1, "unresolved": 2, "sites": [' +
     '{"file": "C:\\P\\Kunde.pas", "line": 42, "character": 11, "breakLine": 42, "class": "TFDQuery", ' +
@@ -80,9 +82,11 @@ end;
 
 procedure TAtlasDataBreakTests.Setup;
 var
+  mSkipped: TArray<string>;
   mJson: TJSONValue;
 begin
-  FClasses := TAtlasDataBreak.KnownClasses;
+  FClasses := TAtlasDataBreak.Classes(TAtlasDataBreakSettings.Entries(TAtlasDataBreakSettings.cDefaultClasses),
+    mSkipped);
   mJson := TJSONObject.ParseJSONValue(cAnswer);
   try
     Assert.IsTrue(TAtlasDataBreak.ReadAnswer(mJson, FAnswer));
@@ -105,7 +109,7 @@ begin
   // Die Vorgabe kennt der Kern vollständig.
   mClasses := TAtlasDataBreak.Classes(TAtlasDataBreakSettings.Entries(TAtlasDataBreakSettings.cDefaultClasses),
     mSkipped);
-  Assert.AreEqual(Integer(Length(TAtlasDataBreak.KnownClasses)), Integer(Length(mClasses)));
+  Assert.AreEqual(cDefaultCount, Integer(Length(mClasses)));
   Assert.AreEqual(0, Integer(Length(mSkipped)));
   mClasses := TAtlasDataBreak.Classes(TAtlasDataBreakSettings.Entries('tidhttp, TMeineAbfrage=sql, TUnbekannt, ' +
     'TMeinClient=http'), mSkipped);

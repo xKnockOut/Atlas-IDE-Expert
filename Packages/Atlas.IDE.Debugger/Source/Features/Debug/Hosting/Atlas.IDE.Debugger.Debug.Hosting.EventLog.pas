@@ -109,8 +109,7 @@ type
     class procedure Start(const AServices: TAtlasEventLogServices); static;
     /// <summary>Meldet ab, beendet das Mitlesen und gibt das Fenster frei.</summary>
     class procedure Release; static;
-    /// <summary>Halt im Prozess AProcess: entfernt die Halte und zeigt die Leiste, wenn er an einer der Stellen
-    /// steht.</summary>
+    /// <summary>Läuft das Protokoll?</summary>
     class function Started: Boolean; static;
     /// <summary>Wendet die Einstellungen an; abgeschaltet, verbirgt es das Fenster und liest keine Logdateien mehr.
     /// </summary>

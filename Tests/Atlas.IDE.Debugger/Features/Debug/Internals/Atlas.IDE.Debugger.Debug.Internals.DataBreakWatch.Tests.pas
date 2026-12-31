@@ -45,15 +45,19 @@ type
 implementation
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.Plugin.Settings.DataBreakClasses;
 
 { TAtlasDataBreakWatchTests }
 
 procedure TAtlasDataBreakWatchTests.Setup;
+var
+  mSkipped: TArray<string>;
 begin
   FPairs := nil;
   FCalls := 0;
-  FClasses := TAtlasDataBreak.KnownClasses;
+  FClasses := TAtlasDataBreak.Classes(TAtlasDataBreakSettings.Entries(TAtlasDataBreakSettings.cDefaultClasses),
+    mSkipped);
 end;
 
 procedure TAtlasDataBreakWatchTests.TearDown;
