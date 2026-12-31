@@ -28,7 +28,7 @@ uses
   System.SyncObjs,
   System.JSON,
   Atlas.Common.JsonRpc.Contract,
-  Atlas.Common.JsonRpc.PendingRequests,
+  Atlas.Tests.CancelAfter,
   Atlas.Common.Logging.Contract,
   Atlas.Common.Logging.Providers.Logger,
   Core.BackgroundLoading,
@@ -44,16 +44,6 @@ begin
     begin
       AGate.WaitFor(10000);
     end;
-end;
-
-/// <summary>Token einer Anfrage, deren Client nicht mehr da ist.</summary>
-function OrphanedToken: IJsonRpcCancellationToken;
-var
-  mSource: TJsonRpcCancellation;
-begin
-  mSource := TJsonRpcCancellation.Create;
-  Result := mSource;
-  mSource.Orphan;
 end;
 
 function NewLogger: ILogger;

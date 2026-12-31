@@ -7,21 +7,15 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Core.Workspace,
-  Core.Workspace.Registry,
-  Core.Workspace.Settings,
-  Core.Workspace.Sources,
+  Atlas.Tests.WorkspaceSources,
   Shell.Composition.Sources;
 
 type
   [TestFixture]
   TShellSourcesTests = class
   private
-    FRegistry: TCoreWorkspaceRegistry;
-    FSettings: TCoreWorkspaceSettings;
+    FBench: TWorkspaceSourcesBench;
     FSources: TShellSources;
-    FRoot: string;
-    procedure AddWorkspace;
   public
     [Setup]
     procedure Setup;
@@ -43,11 +37,7 @@ implementation
 
 uses
   System.SysUtils,
-  System.Classes,
-  System.IOUtils,
   Atlas.Common.Configuration.Contract,
-  Atlas.Common.Index.Contract,
-  Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Metrics.Contract,
   Atlas.Common.Hotspots.Contract,
   Atlas.Common.Hotspots.Service,
@@ -55,83 +45,20 @@ uses
   Atlas.Common.Query.Contract,
   Lsp.Contract.Metrics,
   Atlas.Common.Semantics.Rationale,
-  Atlas.Common.Documents.Providers.DocumentStore,
-  Atlas.Common.Logging.Providers.Logger,
-  Atlas.Common.JsonRpc.Providers.StreamTransport,
-  Atlas.Common.Architecture.Contract,
-  Core.Workspace.Setup,
-  Shell.Composition.Platform;
-
-function NoText(const AFileName: string; out AText: string): Boolean;
-begin
-  AText := '';
-  Result := False;
-end;
-
-function NoSelection(const AOrigin: string): string;
-begin
-  Result := '';
-end;
-
-function NoActive: string;
-begin
-  Result := '';
-end;
-
-function NoLanguageLevel(const AUri: string): string;
-begin
-  Result := '';
-end;
-
-function NoUnit(const AUnitName: string): Boolean;
-begin
-  Result := False;
-end;
+  Atlas.Common.Architecture.Contract;
 
 { TShellSourcesTests }
 
-procedure TShellSourcesTests.AddWorkspace;
-begin
-  FRegistry.Add(TCoreWorkspace.Create(FRoot, 'Ordner', TCoreWorkspaceServices.Create(TDocumentStore.Create,
-    TJsonRpcStreamTransport.Create(nil, TBytesStream.Create, True), TLogger.Create, TSymbolIndex.Create,
-    'atlas-test-index', TShellPlatformAdapters.WorkspaceFactories)));
-end;
-
 procedure TShellSourcesTests.Setup;
-var
-  mRegistry: TCoreWorkspaceRegistryServices;
-  mServices: TCoreSourcesServices;
-  mIndex: ISymbolIndex;
 begin
-  mRegistry := Default(TCoreWorkspaceRegistryServices);
-  mRegistry.Logger := TLogger.Create;
-  mRegistry.SelectedProject := NoSelection;
-  mRegistry.ActiveProject := NoActive;
-  mRegistry.ReadText := NoText;
-  FRegistry := TCoreWorkspaceRegistry.Create(mRegistry);
-  FSettings := TCoreWorkspaceSettings.Create(FRegistry, NoLanguageLevel);
-  mIndex := TSymbolIndex.Create;
-  mServices := Default(TCoreSourcesServices);
-  mServices.Workspaces := FRegistry;
-  mServices.Settings := FSettings;
-  mServices.Index :=
-    function: ISymbolIndex
-    begin
-      Result := mIndex;
-    end;
-  mServices.EnsureUnit := NoUnit;
-  mServices.ReadText := NoText;
-  mServices.ActiveProject := NoActive;
-  FSources := TShellSources.Create(mServices);
-  FRoot := TPath.Combine(TPath.GetTempPath, 'AtlasSources');
+  FBench := TWorkspaceSourcesBench.Create;
+  FSources := TShellSources.Create(FBench.Services);
 end;
 
 procedure TShellSourcesTests.TearDown;
 begin
   FreeAndNil(FSources);
-  FreeAndNil(FSettings);
-  FreeAndNil(FRegistry);
-  FRoot := '';
+  FreeAndNil(FBench);
 end;
 
 procedure TShellSourcesTests.NoWorkspaceNoSource;
@@ -166,12 +93,12 @@ var
   mSettings: TServerSettings;
   mRoot: string;
 begin
-  AddWorkspace;
+  FBench.AddWorkspace;
   Assert.IsTrue(FSources.MetricsSource()('', False, mMetrics));
-  Assert.AreEqual(FRoot, mMetrics.Root);
+  Assert.AreEqual(FBench.Root, mMetrics.Root);
   Assert.AreEqual('Ordner', mMetrics.Title);
   Assert.IsTrue(FSources.QuerySettings()('', mSettings, mRoot));
-  Assert.AreEqual(FRoot, mRoot);
+  Assert.AreEqual(FBench.Root, mRoot);
 end;
 
 procedure TShellSourcesTests.DefaultsWithoutWorkspace;
@@ -179,7 +106,7 @@ var
   mRationale: TRationaleOptions;
 begin
   mRationale := FSources.RationaleOptions()('file:///C:/A.pas');
-  Assert.AreEqual(TRationaleOptions.FromSettings(FSettings.Loose, '').Enabled, mRationale.Enabled);
+  Assert.AreEqual(TRationaleOptions.FromSettings(FBench.Settings.Loose, '').Enabled, mRationale.Enabled);
   Assert.AreEqual('', mRationale.AdrFolder);
 end;
 
