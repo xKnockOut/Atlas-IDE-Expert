@@ -28,7 +28,6 @@ uses
   Atlas.Plugin.Diagnostics.Contract,
   Atlas.IDE.Editor.Shell.Composition.Templates,
   Atlas.IDE.Base.Core.Modules.FeatureParts,
-  Atlas.IDE.Editor.Outline.Hosting.Service,
   Atlas.IDE.Editor.Outline.Contract,
   Atlas.IDE.Editor.Outline.Composition,
   Atlas.IDE.Editor.Shell.Commands.FeatureActions,
@@ -172,7 +171,7 @@ begin
   InstallNavigation;
   // Gliederungsfenster (#537) aus dem gemeinsamen Stand der Gliederung; Rümpfe anlegen (#2577) über die
   // Code-Änderungen des Moduls und die Sitzung von Base.
-  TAtlasIdeOutline.Install(OutlineServices(AScope), OutlineSession());
+  TAtlasOutlineComposition.Install(OutlineServices(AScope), OutlineSession());
   TAtlasEditorFeatureActions.Outline := TAtlasOutlineComposition.Actions;
   // Dieselbe Gliederung in der Strukturansicht der IDE (#2655), Zahlen aus den Befunden.
   TAtlasOutlineComposition.StartStructureView(TAtlasEditorProblems.Proxy);
@@ -199,7 +198,7 @@ begin
   UninstallEditing;
   TAtlasEditorFeatureActions.Outline := Default(TAtlasOutlineActions);
   TAtlasOutlineComposition.StopStructureView;
-  TAtlasIdeOutline.Uninstall;
+  TAtlasOutlineComposition.Uninstall;
   UninstallNavigation;
   ToolsInstalled := False;
 end;

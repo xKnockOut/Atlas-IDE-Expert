@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Editor.Outline.Hosting.CallPlan.Tests;
+﻿unit Atlas.IDE.Editor.Outline.Internals.CallPlan.Tests;
 
 // Ordnung „Aufrufe“ der Gliederung (#2580): Einstiege oben, gerufene Methoden eingerückt in Aufrufreihenfolge,
 // Mehrfachaufruf und Rekursion als Verweis, Methoden ohne Aufrufer, Daten-Block, Filter und Antwort des Servers.
@@ -28,6 +28,11 @@ type
     [Test]
     procedure ReadsServerAnswer;
     [Test]
+    procedure UnreadableAnswerHasNoCalls;
+    /// <summary>Die Kopfzeile „Daten“ gehört zum Typ und steht für keinen Eintrag.</summary>
+    [Test]
+    procedure DataHeadingNamesItsType;
+    [Test]
     procedure NestedTypeKeepsOwnOrder;
   end;
 
@@ -40,7 +45,8 @@ uses
   Atlas.Common.Pascal.TreeCache,
   Lsp.Adapters.Recursion,
   Atlas.Plugin.Outline.Model,
-  Atlas.IDE.Editor.Outline.Hosting.CallPlan,
+  Atlas.IDE.Editor.Outline.Contract.Calls,
+  Atlas.IDE.Editor.Outline.Internals.CallPlan,
   Atlas.Plugin.Outline.TestSupport;
 
 const
@@ -73,6 +79,12 @@ const
     'procedure TRun.ReadReport;'#13#10'begin'#13#10'end;'#13#10 +
     'end.';
 
+/// <summary>Der geprüfte Plan über seinen Vertrag.</summary>
+function Plan: IAtlasOutlineCallPlan;
+begin
+  Result := TAtlasOutlineCallPlan.Create;
+end;
+
 /// <summary>Aufrufe wie vom Server für ACode.</summary>
 function CallsOf(const ACode: string): TAtlasOutlineCalls;
 var
@@ -83,7 +95,7 @@ begin
   try
     mJson := TLspRecursion.UnitCallsJson(mTree);
     try
-      Result := TAtlasOutlineCallPlan.FromJson(mJson);
+      Result := Plan.FromJson(mJson.ToJSON);
     finally
       mJson.Free;
     end;
@@ -92,25 +104,42 @@ begin
   end;
 end;
 
-/// <summary>Zeilen als Text: Einrückung je Tiefe, Verweise mit "^", Daten-Kopf als "[Daten]".</summary>
+/// <summary>Einträge der Gliederung nach AFilter in Quelltextreihenfolge.</summary>
+function SourceOf(const ANodes: TAtlasOutlineNodes; const AFilter: TAtlasOutlineFilter):
+  TArray<TAtlasOutlineCallSource>;
+var
+  mRow: TAtlasOutlineRow;
+  mItem: TAtlasOutlineCallSource;
+begin
+  Result := nil;
+  for mRow in TAtlasOutline.Rows(ANodes, AFilter, TAtlasOutlineSort.Source) do
+  begin
+    mItem.Node := mRow.Node;
+    mItem.Depth := mRow.Depth;
+    Result := Result + [mItem];
+  end;
+end;
+
+/// <summary>Ordnung als Text: Einrückung je Tiefe, Verweise mit "^", Daten-Kopf als "[Daten]".</summary>
 function RowsText(const ACode: string; const AFilter: TAtlasOutlineFilter): string;
 var
   mNodes: TAtlasOutlineNodes;
-  mRow: TAtlasOutlineRow;
+  mSource: TArray<TAtlasOutlineCallSource>;
+  mEntry: TAtlasOutlineCallEntry;
 begin
   mNodes := TOutlineTest.NodesOf(ACode);
+  mSource := SourceOf(mNodes, AFilter);
   Result := '';
-  for mRow in TAtlasOutlineCallPlan.Rows(mNodes, TAtlasOutline.Rows(mNodes, AFilter, TAtlasOutlineSort.Source),
-    CallsOf(ACode)) do
+  for mEntry in Plan.Order(mNodes, mSource, CallsOf(ACode)) do
   begin
-    Result := Result + StringOfChar(' ', mRow.Depth);
-    case mRow.Kind of
-      TAtlasOutlineRowKind.Reference:
-        Result := Result + '^' + mNodes[mRow.Node].Name;
-      TAtlasOutlineRowKind.Data:
+    Result := Result + StringOfChar(' ', mEntry.Depth);
+    case mEntry.Kind of
+      TAtlasOutlineCallKind.Reference:
+        Result := Result + '^' + mNodes[mSource[mEntry.Source].Node].Name;
+      TAtlasOutlineCallKind.Data:
         Result := Result + '[Daten]';
     else
-      Result := Result + mNodes[mRow.Node].Name;
+      Result := Result + mNodes[mSource[mEntry.Source].Node].Name;
     end;
     Result := Result + '|';
   end;
@@ -175,21 +204,42 @@ end;
 
 procedure TAtlasOutlineCallPlanTests.ReadsServerAnswer;
 var
-  mValue: TJSONValue;
   mCalls: TAtlasOutlineCalls;
 begin
-  mValue := TJSONObject.ParseJSONValue('{"methods":[{"owner":"TFoo","name":"Run","line":3,"character":15,' +
+  mCalls := Plan.FromJson('{"methods":[{"owner":"TFoo","name":"Run","line":3,"character":15,' +
     '"calls":["A","B"]},{"owner":"TFoo","name":"A"},7]}');
-  try
-    mCalls := TAtlasOutlineCallPlan.FromJson(mValue);
-  finally
-    mValue.Free;
-  end;
   Assert.AreEqual(2, Integer(Length(mCalls)));
   Assert.AreEqual('TFoo', mCalls[0].Owner);
   Assert.AreEqual('B', mCalls[0].Callees[1]);
   Assert.AreEqual(0, Integer(Length(mCalls[1].Callees)));
-  Assert.AreEqual(0, Integer(Length(TAtlasOutlineCallPlan.FromJson(nil))));
+end;
+
+procedure TAtlasOutlineCallPlanTests.UnreadableAnswerHasNoCalls;
+begin
+  Assert.AreEqual(0, Integer(Length(Plan.FromJson(''))), 'leer');
+  Assert.AreEqual(0, Integer(Length(Plan.FromJson('{'))), 'kein JSON');
+  Assert.AreEqual(0, Integer(Length(Plan.FromJson('[1]'))), 'kein Objekt');
+  Assert.AreEqual(0, Integer(Length(Plan.FromJson('{"other":[]}'))), 'ohne Methoden');
+end;
+
+procedure TAtlasOutlineCallPlanTests.DataHeadingNamesItsType;
+var
+  mNodes: TAtlasOutlineNodes;
+  mEntry: TAtlasOutlineCallEntry;
+  mFound: Integer;
+begin
+  mNodes := TOutlineTest.NodesOf(cCode);
+  mFound := 0;
+  for mEntry in Plan.Order(mNodes, SourceOf(mNodes, TAtlasOutlineFilter.All), CallsOf(cCode)) do
+  begin
+    if mEntry.Kind = TAtlasOutlineCallKind.Data then
+    begin
+      Inc(mFound);
+      Assert.AreEqual(-1, mEntry.Source);
+      Assert.AreEqual('TRun', mNodes[mEntry.Node].Name);
+    end;
+  end;
+  Assert.AreEqual(1, mFound);
 end;
 
 procedure TAtlasOutlineCallPlanTests.NestedTypeKeepsOwnOrder;

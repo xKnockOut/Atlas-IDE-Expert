@@ -15,10 +15,12 @@ uses
   System.SysUtils,
   Atlas.Plugin.Outline.Model,
   Atlas.IDE.Base.Foundation.LineChanges,
-  Atlas.IDE.Editor.Outline.Hosting.CallPlan,
-  Atlas.IDE.Editor.Outline.Hosting.ChangePlan,
+  Atlas.IDE.Editor.Outline.Contract.Calls,
+  Atlas.IDE.Editor.Outline.Contract.Changes,
+  Atlas.IDE.Editor.Outline.Contract.Ancestors,
+  Atlas.IDE.Editor.Outline.Contract.Plans,
+  Atlas.IDE.Editor.Outline.Hosting.ChangeFollower,
   Atlas.IDE.Editor.Outline.Hosting.ExtraRows,
-  Atlas.IDE.Editor.Outline.Hosting.InheritedPlan,
   Atlas.IDE.Editor.Outline.Hosting.Frame.Rows;
 
 type
@@ -26,6 +28,7 @@ type
   /// (#2576).</summary>
   TAtlasOutlineFramePlans = class(TAtlasOutlineFrameRows)
   private
+    FPlans: IAtlasOutlinePlans;
     /// <summary>Aufrufe je Methode für die Ordnung „Aufrufe“ (#2580).</summary>
     FCalls: TAtlasOutlineCalls;
     FInherited: TAtlasOutlineInheritedSet;
@@ -76,6 +79,8 @@ type
     /// <summary>Gewählte Zeile ist geerbt: ihre Deklaration im Vorfahr öffnen (OnOpenLocation). False sonst.
     /// </summary>
     function OpenExtra: Boolean;
+    /// <summary>Rechnungen der Gliederung; gleich nach dem Anlegen setzen, vor Knoten und Schaltern.</summary>
+    property Plans: IAtlasOutlinePlans read FPlans write FPlans;
     /// <summary>Geerbte Mitglieder unter den Typen zeigen (#2581).</summary>
     property ShowInherited: Boolean read FShowInherited write SetShowInherited;
     /// <summary>Punkte vor geänderten Einträgen zeigen (outline.changeMarks, #2576); gilt ab dem nächsten Takt.
@@ -90,6 +95,11 @@ type
   end;
 
 implementation
+
+uses
+  Atlas.IDE.Editor.Outline.Hosting.CallRows,
+  Atlas.IDE.Editor.Outline.Hosting.ChangeRows,
+  Atlas.IDE.Editor.Outline.Hosting.InheritedRows;
 
 procedure TAtlasOutlineFramePlans.SetCalls(const ACalls: TAtlasOutlineCalls);
 begin
@@ -125,21 +135,22 @@ begin
   Result := ARows;
   if FSort = TAtlasOutlineSort.Calls then
   begin
-    Result := TAtlasOutlineCallPlan.Rows(FNodes, Result, FCalls);
+    Result := TAtlasOutlineCallRows.Build(FPlans.Calls, FNodes, Result, FCalls);
   end;
   // Mit Suchtext und „Nur geänderte“ nur die eigenen Treffer.
   if FShowInherited and not FFilter.Narrows then
   begin
-    Result := TAtlasOutlineInheritedPlan.Rows(FNodes, Result, FInherited, FExtras);
+    Result := TAtlasOutlineInheritedRows.Build(FNodes, Result, FPlans.Inheritance.TypesOf(FNodes), FInherited,
+      FExtras);
   end;
   // „Zeilen gelöscht“ ist kein Treffer der Suche.
   if FFilter.Text = '' then
   begin
-    Result := TAtlasOutlineChangePlan.Rows(Result, FChangeSet, FExtras);
+    Result := TAtlasOutlineChangeRows.Build(Result, FChangeSet, FExtras);
   end
   else
   begin
-    TAtlasOutlineChangePlan.Mark(Result, FChangeSet);
+    TAtlasOutlineChangeRows.Mark(Result, FChangeSet);
   end;
 end;
 
@@ -148,7 +159,7 @@ var
   mFiltered: Boolean;
 begin
   mFiltered := FFilter.Only <> nil;
-  FChangeSet := TAtlasOutlineChangePlan.Build(FNodes, FFollower.Changes);
+  FChangeSet := FPlans.Changes.Build(FNodes, FFollower.Changes);
   FFilter.Only := nil;
   if FOnlyChanged and FFollower.Known then
   begin
@@ -178,11 +189,11 @@ function TAtlasOutlineFramePlans.UpdateFollower(const ASource: IAtlasLineChanges
 begin
   if FShowChanges then
   begin
-    Result := FFollower.Follow(ASource, AFileName, AText);
+    Result := FFollower.Follow(FPlans.Changes, ASource, AFileName, AText);
   end
   else
   begin
-    Result := FFollower.Follow(nil, AFileName, AText);
+    Result := FFollower.Follow(FPlans.Changes, nil, AFileName, AText);
   end;
 end;
 
@@ -205,9 +216,9 @@ begin
   mBefore := FChangeSet;
   mFiltered := FFilter.Only <> nil;
   ApplyChanges;
-  if (mFiltered = (FFilter.Only <> nil)) and TAtlasOutlineChangePlan.SameRows(mBefore, FChangeSet, mFiltered) then
+  if (mFiltered = (FFilter.Only <> nil)) and TAtlasOutlineChangeRows.SameRows(mBefore, FChangeSet, mFiltered) then
   begin
-    TAtlasOutlineChangePlan.Mark(FRows, FChangeSet);
+    TAtlasOutlineChangeRows.Mark(FRows, FChangeSet);
     FList.Invalidate;
   end
   else

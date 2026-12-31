@@ -5,8 +5,8 @@
 /// TAtlasOutlineFrame, IDE-Thema, Atlas-Symbol (#751) im Fenstertitel.
 /// Form, Frame, Wächter und Abbau verwaltet TAtlasIdeDockWindow wie bei allen
 /// Atlas-Fenstern (#1248; Tools/Check-WindowHosts.ps1 prüft das).
-/// OnFrame meldet einen neuen Frame, damit TAtlasIdeOutline ihn verdrahtet
-/// und füllt.</remarks>
+/// Prepare nimmt den Empfänger neuer Frames, damit TAtlasIdeOutline sie
+/// verdrahtet und füllt.</remarks>
 unit Atlas.IDE.Editor.Outline.Hosting.Window;
 
 interface
@@ -20,9 +20,6 @@ uses
 
 type
   TAtlasIdeOutlineWindow = class
-  public class var
-    /// <summary>Ein neuer Frame ist entstanden; setzt TAtlasIdeOutline.</summary>
-    OnFrame: TProc<TAtlasOutlineFrame>;
   public
     /// <summary>Fenster zeigen (bei Bedarf anlegen); nil, wenn die IDE keine andockbaren Fenster anbietet.</summary>
     class function Show: TAtlasOutlineFrame; static;
@@ -37,8 +34,8 @@ type
     /// <summary>Thema der IDE auf das Fenster und sein Symbol anwenden.</summary>
     class procedure ApplyTheme; static;
     /// <summary>Früh (Start der Gliederung): bei der IDE anmelden, damit der Desktop das Fenster samt Andockplatz
-    /// speichert und beim Laden wiederherstellt (#879).</summary>
-    class procedure Prepare; static;
+    /// speichert und beim Laden wiederherstellt (#879). AOnFrame bekommt jeden neuen Frame, bis Release.</summary>
+    class procedure Prepare(const AOnFrame: TProc<TAtlasOutlineFrame>); static;
     /// <summary>Fenster abmelden und freigeben, falls die IDE es nicht schon zerstört hat.</summary>
     class procedure Release; static;
   end;
@@ -80,6 +77,8 @@ type
 var
   // Verwaltet Form, Frame und Anmeldung bei der IDE (#879).
   Host: TAtlasIdeDockWindow;
+  // Empfänger neuer Frames (Prepare).
+  FrameReady: TProc<TAtlasOutlineFrame>;
 
 procedure Theme(AFrame: TCustomFrame);
 begin
@@ -115,9 +114,9 @@ begin
   end;
   TAtlasIdeDockWindow.UpdateIcon(Host);
   Theme(AFrame);
-  if Assigned(TAtlasIdeOutlineWindow.OnFrame) then
+  if Assigned(FrameReady) then
   begin
-    TAtlasIdeOutlineWindow.OnFrame(TAtlasOutlineFrame(AFrame));
+    FrameReady(TAtlasOutlineFrame(AFrame));
   end;
 end;
 
@@ -220,14 +219,15 @@ begin
   TAtlasIdeDockWindow.UpdateIcon(Host);
 end;
 
-class procedure TAtlasIdeOutlineWindow.Prepare;
+class procedure TAtlasIdeOutlineWindow.Prepare(const AOnFrame: TProc<TAtlasOutlineFrame>);
 begin
+  FrameReady := AOnFrame;
   EnsureHost;
 end;
 
 class procedure TAtlasIdeOutlineWindow.Release;
 begin
-  OnFrame := nil;
+  FrameReady := nil;
   // Meldet ab und gibt die Form nur frei, wenn die IDE sie nicht schon zerstört hat.
   FreeAndNil(Host);
 end;

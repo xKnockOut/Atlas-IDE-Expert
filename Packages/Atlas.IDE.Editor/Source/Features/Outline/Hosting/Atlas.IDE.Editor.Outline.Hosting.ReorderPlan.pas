@@ -17,7 +17,8 @@ unit Atlas.IDE.Editor.Outline.Hosting.ReorderPlan;
 interface
 
 uses
-  Atlas.Plugin.Outline.Model;
+  Atlas.Plugin.Outline.Model,
+  Atlas.IDE.Editor.Outline.Contract.Members;
 
 type
   /// <summary>Mitglied Source vor bzw. hinter Target (Knoten); DeclarationOnly: der Rumpf bleibt stehen.</summary>
@@ -37,16 +38,19 @@ type
   public
     /// <summary>Darf in der Ordnung ASort mit Suchtext AFilterText gezogen werden?</summary>
     class function CanDrag(ASort: TAtlasOutlineSort; const AFilterText: string): Boolean; static;
-    /// <summary>Lässt sich der Knoten ANode ziehen (Mitglied einer Klasse)?</summary>
-    class function CanStart(const ANodes: TAtlasOutlineNodes; ANode: Integer): Boolean; static;
+    /// <summary>Lässt sich der Knoten ANode ziehen (nach APlan Mitglied einer Klasse)?</summary>
+    class function CanStart(const APlan: IAtlasOutlineMemberPlan; const ANodes: TAtlasOutlineNodes; ANode: Integer):
+      Boolean; static;
     /// <summary>Ablage von ASource auf der gezeigten Zeile ARow (DeclarationOnly bleibt aus); False, wenn dort kein
     /// anderes Mitglied einer Klasse steht.</summary>
-    class function Drop(const ANodes: TAtlasOutlineNodes; const ARows: TArray<TAtlasOutlineRow>;
-      ASource, ARow: Integer; AAfter: Boolean; out AReorder: TAtlasOutlineReorder): Boolean; static;
+    class function Drop(const APlan: IAtlasOutlineMemberPlan; const ANodes: TAtlasOutlineNodes;
+      const ARows: TArray<TAtlasOutlineRow>; ASource, ARow: Integer; AAfter: Boolean;
+      out AReorder: TAtlasOutlineReorder): Boolean; static;
     /// <summary>Strg+Alt+↑ bzw. ↓ (ADown) auf der gezeigten Zeile ARow: vor den vorigen bzw. hinter den nächsten
     /// Nachbarn derselben Klasse. False ohne Nachbarn.</summary>
-    class function Step(const ANodes: TAtlasOutlineNodes; const ARows: TArray<TAtlasOutlineRow>; ARow: Integer;
-      ADown: Boolean; out AReorder: TAtlasOutlineReorder): Boolean; static;
+    class function Step(const APlan: IAtlasOutlineMemberPlan; const ANodes: TAtlasOutlineNodes;
+      const ARows: TArray<TAtlasOutlineRow>; ARow: Integer; ADown: Boolean; out AReorder: TAtlasOutlineReorder):
+      Boolean; static;
     /// <summary>Hinweis während des Ziehens.</summary>
     class function HintOf(const ANodes: TAtlasOutlineNodes; const AReorder: TAtlasOutlineReorder): string; static;
     /// <summary>Argumente von atlas.server.reorderMember für die Datei AUri.</summary>
@@ -62,12 +66,7 @@ uses
   System.SysUtils,
   System.JSON,
   System.Generics.Collections,
-  Atlas.IDE.Editor.Outline.Hosting.MemberPlan,
   Atlas.IDE.Editor.Outline.Hosting.Texts;
-
-const
-  cVisibilityNames: array[TAtlasOutlineVisibility] of string = ('', 'strict private', 'private', 'strict protected',
-    'protected', 'public', 'published');
 
 { TAtlasOutlineReorderPlan }
 
@@ -76,9 +75,10 @@ begin
   Result := (ASort = TAtlasOutlineSort.Source) and (Trim(AFilterText) = '');
 end;
 
-class function TAtlasOutlineReorderPlan.CanStart(const ANodes: TAtlasOutlineNodes; ANode: Integer): Boolean;
+class function TAtlasOutlineReorderPlan.CanStart(const APlan: IAtlasOutlineMemberPlan;
+  const ANodes: TAtlasOutlineNodes; ANode: Integer): Boolean;
 begin
-  Result := TAtlasOutlineMemberPlan.OwnerOf(ANodes, ANode) >= 0;
+  Result := APlan.OwnerOf(ANodes, ANode) >= 0;
 end;
 
 /// <summary>Knoten der gezeigten Zeile ARow, wenn sie einen Eintrag (keinen Verweis, keine Kopfzeile) zeigt; -1
@@ -92,14 +92,15 @@ begin
   end;
 end;
 
-class function TAtlasOutlineReorderPlan.Drop(const ANodes: TAtlasOutlineNodes; const ARows: TArray<TAtlasOutlineRow>;
-  ASource, ARow: Integer; AAfter: Boolean; out AReorder: TAtlasOutlineReorder): Boolean;
+class function TAtlasOutlineReorderPlan.Drop(const APlan: IAtlasOutlineMemberPlan; const ANodes: TAtlasOutlineNodes;
+  const ARows: TArray<TAtlasOutlineRow>; ASource, ARow: Integer; AAfter: Boolean;
+  out AReorder: TAtlasOutlineReorder): Boolean;
 var
   mTarget: Integer;
 begin
   AReorder := Default(TAtlasOutlineReorder);
   mTarget := NodeOfRow(ARows, ARow);
-  Result := CanStart(ANodes, ASource) and CanStart(ANodes, mTarget) and (mTarget <> ASource);
+  Result := CanStart(APlan, ANodes, ASource) and CanStart(APlan, ANodes, mTarget) and (mTarget <> ASource);
   if Result then
   begin
     AReorder.Source := ASource;
@@ -108,15 +109,16 @@ begin
   end;
 end;
 
-class function TAtlasOutlineReorderPlan.Step(const ANodes: TAtlasOutlineNodes; const ARows: TArray<TAtlasOutlineRow>;
-  ARow: Integer; ADown: Boolean; out AReorder: TAtlasOutlineReorder): Boolean;
+class function TAtlasOutlineReorderPlan.Step(const APlan: IAtlasOutlineMemberPlan; const ANodes: TAtlasOutlineNodes;
+  const ARows: TArray<TAtlasOutlineRow>; ARow: Integer; ADown: Boolean;
+  out AReorder: TAtlasOutlineReorder): Boolean;
 var
   mSource, mOwner, mRow, mDelta, mNode: Integer;
 begin
   AReorder := Default(TAtlasOutlineReorder);
   Result := False;
   mSource := NodeOfRow(ARows, ARow);
-  mOwner := TAtlasOutlineMemberPlan.OwnerOf(ANodes, mSource);
+  mOwner := APlan.OwnerOf(ANodes, mSource);
   if mOwner < 0 then
   begin
     Exit;
@@ -134,7 +136,7 @@ begin
     begin
       Exit;
     end;
-    if TAtlasOutlineMemberPlan.OwnerOf(ANodes, mNode) = mOwner then
+    if APlan.OwnerOf(ANodes, mNode) = mOwner then
     begin
       AReorder.Source := mSource;
       AReorder.Target := mNode;
@@ -213,7 +215,7 @@ end;
 
 class function TAtlasOutlineReorderPlan.VisibilityName(AVisibility: TAtlasOutlineVisibility): string;
 begin
-  Result := cVisibilityNames[AVisibility];
+  Result := TAtlasOutline.cVisibilityNames[AVisibility];
 end;
 
 end.

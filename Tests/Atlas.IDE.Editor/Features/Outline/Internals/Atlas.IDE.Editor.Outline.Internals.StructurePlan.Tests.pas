@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Editor.Outline.Hosting.StructurePlan.Tests;
+﻿unit Atlas.IDE.Editor.Outline.Internals.StructurePlan.Tests;
 
 // Atlas-Gliederung in der Strukturansicht der IDE (#2655): Abbildung der Gliederung samt uses und Regionen auf
 // Strukturknoten, Befundzahlen je Routine, Auswahl nach Zeile und die Entscheidung nach outline.structureView.
@@ -42,7 +42,8 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.Lsp.Contract,
-  Atlas.IDE.Editor.Outline.Hosting.StructurePlan,
+  Atlas.IDE.Editor.Outline.Contract.Structure,
+  Atlas.IDE.Editor.Outline.Internals.StructurePlan,
   Atlas.Plugin.Outline.TestSupport;
 
 const
@@ -119,6 +120,12 @@ begin
   end;
 end;
 
+/// <summary>Der geprüfte Plan über seinen Vertrag.</summary>
+function Plan: IAtlasStructurePlan;
+begin
+  Result := TAtlasStructurePlan.Create;
+end;
+
 { TAtlasStructurePlanTests }
 
 procedure TAtlasStructurePlanTests.MapsOutlineUsesAndRegions;
@@ -126,7 +133,7 @@ var
   mTree: TAtlasStructureTree;
   mInterface, mImplementation, mRegion: Integer;
 begin
-  mTree := TAtlasStructurePlan.Build(InputOf(nil, True));
+  mTree := Plan.Build(InputOf(nil, True));
   Assert.AreEqual('interface, implementation', CaptionsOf(mTree, mTree.Roots));
   mInterface := mTree.Roots[0];
   mImplementation := mTree.Roots[1];
@@ -146,12 +153,12 @@ var
   mTree: TAtlasStructureTree;
   mParse: TAtlasStructureItem;
 begin
-  mTree := TAtlasStructurePlan.Build(InputOf([Problem(20, TAtlasProblemSeverity.Hint),
+  mTree := Plan.Build(InputOf([Problem(20, TAtlasProblemSeverity.Hint),
     Problem(10, TAtlasProblemSeverity.Warning), Problem(8, TAtlasProblemSeverity.Error)], True));
   mParse := mTree.Items[ItemNamed(mTree, 'Parse')];
   Assert.AreEqual(2, mParse.Findings);
   Assert.AreEqual(Integer(Ord(TAtlasProblemSeverity.Warning)), Integer(Ord(mParse.Worst)));
-  Assert.AreEqual(TAtlasStructurePlan.cBadge + '2', TAtlasStructurePlan.Badge(mParse));
+  Assert.AreEqual(TAtlasStructurePlan.cBadge + '2', Plan.Badge(mParse));
   Assert.AreEqual(0, mTree.Items[ItemNamed(mTree, 'Helper')].Findings);
   Assert.AreEqual(0, mTree.Items[ItemNamed(mTree, 'FTokens')].Findings);
 end;
@@ -160,37 +167,37 @@ procedure TAtlasStructurePlanTests.FindingsOffLeavesCountsEmpty;
 var
   mTree: TAtlasStructureTree;
 begin
-  mTree := TAtlasStructurePlan.Build(InputOf([Problem(20, TAtlasProblemSeverity.Error)], False));
+  mTree := Plan.Build(InputOf([Problem(20, TAtlasProblemSeverity.Error)], False));
   Assert.AreEqual(0, mTree.Items[ItemNamed(mTree, 'Parse')].Findings);
-  Assert.AreEqual('', TAtlasStructurePlan.Badge(mTree.Items[ItemNamed(mTree, 'Parse')]));
+  Assert.AreEqual('', Plan.Badge(mTree.Items[ItemNamed(mTree, 'Parse')]));
 end;
 
 procedure TAtlasStructurePlanTests.SelectsInnermostItemByLine;
 var
   mTree: TAtlasStructureTree;
 begin
-  mTree := TAtlasStructurePlan.Build(InputOf(nil, True));
-  Assert.AreEqual(ItemNamed(mTree, 'Parse'), TAtlasStructurePlan.ItemAt(mTree, 20, 2));
-  Assert.AreEqual(ItemNamed(mTree, 'Helper'), TAtlasStructurePlan.ItemAt(mTree, 15, 0));
-  Assert.AreEqual(ItemNamed(mTree, 'FTokens'), TAtlasStructurePlan.ItemAt(mTree, 8, 6));
-  Assert.AreEqual(ItemNamed(mTree, 'System.SysUtils'), TAtlasStructurePlan.ItemAt(mTree, 3, 4));
-  Assert.AreEqual(-1, TAtlasStructurePlan.ItemAt(mTree, 0, 0));
+  mTree := Plan.Build(InputOf(nil, True));
+  Assert.AreEqual(ItemNamed(mTree, 'Parse'), Plan.ItemAt(mTree, 20, 2));
+  Assert.AreEqual(ItemNamed(mTree, 'Helper'), Plan.ItemAt(mTree, 15, 0));
+  Assert.AreEqual(ItemNamed(mTree, 'FTokens'), Plan.ItemAt(mTree, 8, 6));
+  Assert.AreEqual(ItemNamed(mTree, 'System.SysUtils'), Plan.ItemAt(mTree, 3, 4));
+  Assert.AreEqual(-1, Plan.ItemAt(mTree, 0, 0));
 end;
 
 procedure TAtlasStructurePlanTests.ModeDecidesWhetherAtlasProvides;
 const
   cWaited = TAtlasStructurePlan.cFallbackWaitMs;
 begin
-  Assert.AreEqual(Integer(Ord(TAtlasStructureMode.Replace)), Integer(Ord(TAtlasStructurePlan.ModeOf('replace'))));
-  Assert.AreEqual(Integer(Ord(TAtlasStructureMode.Off)), Integer(Ord(TAtlasStructurePlan.ModeOf('OFF'))));
-  Assert.AreEqual(Integer(Ord(TAtlasStructureMode.Fallback)), Integer(Ord(TAtlasStructurePlan.ModeOf(''))));
-  Assert.IsTrue(TAtlasStructurePlan.Provide(TAtlasStructureMode.Replace, True, 5, 0));
-  Assert.IsFalse(TAtlasStructurePlan.Provide(TAtlasStructureMode.Replace, False, 0, cWaited));
-  Assert.IsTrue(TAtlasStructurePlan.Provide(TAtlasStructureMode.Fallback, True, 0, cWaited));
+  Assert.AreEqual(Integer(Ord(TAtlasStructureMode.Replace)), Integer(Ord(Plan.ModeOf('replace'))));
+  Assert.AreEqual(Integer(Ord(TAtlasStructureMode.Off)), Integer(Ord(Plan.ModeOf('OFF'))));
+  Assert.AreEqual(Integer(Ord(TAtlasStructureMode.Fallback)), Integer(Ord(Plan.ModeOf(''))));
+  Assert.IsTrue(Plan.Provide(TAtlasStructureMode.Replace, True, 5, 0));
+  Assert.IsFalse(Plan.Provide(TAtlasStructureMode.Replace, False, 0, cWaited));
+  Assert.IsTrue(Plan.Provide(TAtlasStructureMode.Fallback, True, 0, cWaited));
   // DelphiLSP füllt die Struktur nach dem Öffnen erst nach und nach: kurz leer reicht nicht.
-  Assert.IsFalse(TAtlasStructurePlan.Provide(TAtlasStructureMode.Fallback, True, 0, 0));
-  Assert.IsFalse(TAtlasStructurePlan.Provide(TAtlasStructureMode.Fallback, True, 3, cWaited));
-  Assert.IsFalse(TAtlasStructurePlan.Provide(TAtlasStructureMode.Off, True, 0, cWaited));
+  Assert.IsFalse(Plan.Provide(TAtlasStructureMode.Fallback, True, 0, 0));
+  Assert.IsFalse(Plan.Provide(TAtlasStructureMode.Fallback, True, 3, cWaited));
+  Assert.IsFalse(Plan.Provide(TAtlasStructureMode.Off, True, 0, cWaited));
 end;
 
 function TreeOf(const ALines: array of string): TAtlasStructureTree;
@@ -205,7 +212,7 @@ begin
     mInput.Lines[mIndex] := ALines[mIndex];
   end;
   mInput.Nodes := TOutlineTest.NodesOf(string.Join(#13#10, mInput.Lines));
-  Result := TAtlasStructurePlan.Build(mInput);
+  Result := Plan.Build(mInput);
 end;
 
 procedure TAtlasStructurePlanTests.UsesUnitsSkipCommentsAndStrings;

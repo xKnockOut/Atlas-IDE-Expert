@@ -21,6 +21,7 @@ uses
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
   Atlas.Plugin.Outline.Model,
+  Atlas.IDE.Editor.Outline.Contract.Members,
   Atlas.IDE.Editor.Outline.Hosting.ReorderPlan;
 
 type
@@ -29,6 +30,8 @@ type
     Nodes: TAtlasOutlineNodes;
     /// <summary>Gezeigte Zeilen, Index wie in der Liste.</summary>
     Rows: TArray<TAtlasOutlineRow>;
+    /// <summary>Sagt, was ein Mitglied einer Klasse ist.</summary>
+    Members: IAtlasOutlineMemberPlan;
     /// <summary>Einstellung, Empfänger, Ordnung und Suchtext erlauben das Umordnen.</summary>
     CanReorder: Boolean;
   end;
@@ -91,7 +94,7 @@ procedure TAtlasOutlineDragGesture.Start(const AState: TAtlasOutlineDragState; A
 begin
   Stop;
   if (ARow < 0) or (ARow > High(AState.Rows)) or (AState.Rows[ARow].Kind <> TAtlasOutlineRowKind.Node) or
-    not TAtlasOutlineReorderPlan.CanStart(AState.Nodes, AState.Rows[ARow].Node) then
+    not TAtlasOutlineReorderPlan.CanStart(AState.Members, AState.Nodes, AState.Rows[ARow].Node) then
   begin
     Exit;
   end;
@@ -181,7 +184,8 @@ begin
   begin
     ALineY := mRect.Bottom;
   end;
-  Result := TAtlasOutlineReorderPlan.Drop(AState.Nodes, AState.Rows, FNode, mRow, mAfter, AReorder);
+  Result := TAtlasOutlineReorderPlan.Drop(AState.Members, AState.Nodes, AState.Rows, FNode, mRow, mAfter,
+    AReorder);
   AReorder.DeclarationOnly := ADeclarationOnly;
 end;
 

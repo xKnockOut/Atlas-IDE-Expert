@@ -16,7 +16,7 @@ procedure ApplyEditorSettings;
 implementation
 
 uses
-  Atlas.IDE.Editor.Outline.Hosting.Service,
+  Atlas.IDE.Editor.Outline.Composition,
   Atlas.IDE.Editor.Structure.Composition,
   Atlas.IDE.Editor.Toolbar.Composition,
   Atlas.IDE.Editor.Shell.Commands.Editor,
@@ -25,7 +25,7 @@ uses
 
 procedure EditorThemeChanged;
 begin
-  TAtlasIdeOutline.ThemeChanged;
+  TAtlasOutlineComposition.ThemeChanged;
   TAtlasStructureComposition.ThemeChanged;
   TAtlasToolbarComposition.ThemeChanged;
   TAtlasOverviewComposition.ThemeChanged;
@@ -33,7 +33,7 @@ end;
 
 procedure ApplyEditorSettings;
 begin
-  TAtlasIdeOutline.ApplySettings;
+  TAtlasOutlineComposition.ApplySettings;
   // navigation.symbolPath (#1117): Kontextmenü „Weg von hier nach …“.
   TAtlasIdeEditorCommands.ApplySettings;
   TAtlasToolbarComposition.ApplySettings;

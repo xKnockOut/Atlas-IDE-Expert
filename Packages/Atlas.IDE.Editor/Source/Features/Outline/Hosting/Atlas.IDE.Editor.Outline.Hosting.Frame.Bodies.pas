@@ -7,7 +7,7 @@ interface
 uses
   System.SysUtils,
   System.Classes,
-  Atlas.IDE.Editor.Outline.Hosting.BodyPlan,
+  Atlas.IDE.Editor.Outline.Contract.Bodies,
   Atlas.IDE.Editor.Outline.Hosting.Frame.Plans;
 
 type
@@ -64,7 +64,7 @@ end;
 
 function TAtlasOutlineFrameBodies.CursorBodies: TAtlasOutlineBodyRequest;
 begin
-  Result := TAtlasOutlineBodyPlan.ForType(FNodes, FCursorNode);
+  Result := Plans.Bodies.ForType(FNodes, FCursorNode);
 end;
 
 procedure TAtlasOutlineFrameBodies.UpdateBodiesButton;
@@ -90,8 +90,8 @@ procedure TAtlasOutlineFrameBodies.UpdateBodyItems(ANode: Integer);
 var
   mAll: TAtlasOutlineBodyRequest;
 begin
-  FBodyItem.Visible := FCanCreateBodies and not TAtlasOutlineBodyPlan.ForMember(FNodes, ANode).IsEmpty;
-  mAll := TAtlasOutlineBodyPlan.ForType(FNodes, ANode);
+  FBodyItem.Visible := FCanCreateBodies and not Plans.Bodies.ForMember(FNodes, ANode).IsEmpty;
+  mAll := Plans.Bodies.ForType(FNodes, ANode);
   // Fehlt nur dieser eine Rumpf, genügt „Rumpf anlegen“.
   FAllBodiesItem.Visible := FCanCreateBodies and not mAll.IsEmpty and not (FBodyItem.Visible and
     (Length(mAll.Nodes) = 1));

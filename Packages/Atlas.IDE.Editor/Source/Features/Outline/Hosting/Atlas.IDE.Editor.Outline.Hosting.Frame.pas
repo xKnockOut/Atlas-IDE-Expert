@@ -14,12 +14,12 @@
 /// Rumpf, „Alle fehlenden Rümpfe anlegen (n)“ am Typ bzw. an seinen
 /// Mitgliedern; unter der Liste der Knopf „Alle fehlenden anlegen (n)“ für den
 /// Typ am Cursor (CursorAt). Beides meldet OnCreateBodies mit der Anfrage aus
-/// TAtlasOutlineBodyPlan; ohne CanCreateBodies fehlen Einträge und Knopf.
-/// Ordnung „Aufrufe“ (#2580): Zeilen aus TAtlasOutlineCallPlan mit den Aufrufen
+/// IAtlasOutlineBodyPlan; ohne CanCreateBodies fehlen Einträge und Knopf.
+/// Ordnung „Aufrufe“ (#2580): Zeilen aus TAtlasOutlineCallRows mit den Aufrufen
 /// aus SetCalls; Verweise „↗ Name (oben)“ wählen bei Klick den Eintrag, auf den
 /// sie zeigen; die Kopfzeile „Daten“ lässt sich zuklappen.
 /// Mehrfachauswahl (#2578): Strg+Klick, Umschalt+Klick und Umschalt+↑/↓ wählen
-/// mehrere Mitglieder derselben Klasse (TAtlasOutlineMemberPlan.Restrict); das
+/// mehrere Mitglieder derselben Klasse (IAtlasOutlineMemberPlan.Restrict); das
 /// Kontextmenü zeigt dann „n Mitglieder ausgewählt“ und die Umbauten, die der
 /// Server für sie anbietet (OnMemberActions), ein Klick meldet OnRefactor. Neu
 /// aufgebaute Zeilen (Filter, Zuklappen, neuer Stand) beginnen mit einer Auswahl.
@@ -45,7 +45,7 @@
 /// abgeleitete Frames eine Ressource verlangt; aufgebaut wird im Code.
 /// Die Kette der Vorfahren liegt je Stufe in eigenen Units (#3096):
 /// Frame.Parts (Steuerelemente), Frame.Rows (Zeilen und Zeichnen),
-/// Frame.Plans (Aufrufe, Geerbtes, Änderungen), Frame.Bodies (RÃ¼mpfe), Frame.Members
+/// Frame.Plans (Aufrufe, Geerbtes, Änderungen), Frame.Bodies (Rümpfe), Frame.Members
 /// (Mehrfachauswahl, Umordnen); hier Aufbau und Bedienung.</remarks>
 unit Atlas.IDE.Editor.Outline.Hosting.Frame;
 
@@ -61,7 +61,7 @@ uses
   Vcl.ExtCtrls,
   Vcl.Menus,
   Atlas.Plugin.Outline.Model,
-  Atlas.IDE.Editor.Outline.Hosting.BodyPlan,
+  Atlas.IDE.Editor.Outline.Contract.Bodies,
   Atlas.IDE.Editor.Outline.Hosting.Frame.Members;
 
 type
@@ -151,13 +151,12 @@ uses
   Atlas.Vcl.Controls.WrapLabel,
   Atlas.Vcl.Theme.Service,
   Atlas.IDE.Editor.Outline.Hosting.Bar,
-  Atlas.Vcl.Controls.Menus,
-  Atlas.IDE.Editor.Outline.Hosting.InheritedPlan;
+  Atlas.Vcl.Controls.Menus;
 
 {$R *.dfm}
 
 const
-  /// <summary>Feste Breite des Suchfelds bei 96 dpi; in der fließenden Leiste bricht es um.</summary>
+  /// <summary>Feste Breite der Knöpfe für Sichtbarkeit und Arten bei 96 dpi.</summary>
   cButtonWidth = 92;
   cSortButtonWidth = 150;
   cRowPx = 20;
@@ -632,12 +631,12 @@ end;
 
 procedure TAtlasOutlineFrame.BodyClick(Sender: TObject);
 begin
-  FireCreateBodies(TAtlasOutlineBodyPlan.ForMember(FNodes, SelectedNode));
+  FireCreateBodies(Plans.Bodies.ForMember(FNodes, SelectedNode));
 end;
 
 procedure TAtlasOutlineFrame.AllBodiesClick(Sender: TObject);
 begin
-  FireCreateBodies(TAtlasOutlineBodyPlan.ForType(FNodes, SelectedNode));
+  FireCreateBodies(Plans.Bodies.ForType(FNodes, SelectedNode));
 end;
 
 procedure TAtlasOutlineFrame.BodiesButtonClick(Sender: TObject);

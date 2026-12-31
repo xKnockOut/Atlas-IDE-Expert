@@ -1,56 +1,34 @@
 ﻿/// <summary>Fehlende Rümpfe aus der Gliederung anlegen: welche Einträge, welcher Bereich und wo danach der Cursor
 /// steht.</summary>
 /// <remarks>
-/// Fehlende Rümpfe aus der Gliederung anlegen (#2577), ohne VCL und Open Tools API: Welche Einträge ein Rumpf
+/// Fehlende Rümpfe aus der Gliederung anlegen (#2577), ohne VCL und Open Tools API: Welchen Einträgen ein Rumpf
 /// fehlt, welcher Bereich die Code-Aktion „Methodenrümpfe erzeugen“ des Servers (Tag class.bodies) genau für sie
 /// auslöst, und wo danach der Cursor im ersten neuen Rumpf steht.
 /// - Ein Mitglied: der Name der Deklaration (der Server legt nur ihren Rumpf an, Überladungen je Zeile).
 /// - Ein Typ: der Name des Typs (der Server legt alle fehlenden Rümpfe des Typs an).
 /// Abstrakte Methoden, Methoden von Interfaces und externe Routinen meldet der Server nie als nicht implementiert.
 /// </remarks>
-unit Atlas.IDE.Editor.Outline.Hosting.BodyPlan;
+unit Atlas.IDE.Editor.Outline.Internals.BodyPlan;
 
 interface
 
 uses
-  Atlas.Plugin.Outline.Contract;
+  Atlas.Plugin.Outline.Contract,
+  Atlas.IDE.Editor.Outline.Contract.Bodies;
 
 type
-  /// <summary>Anfrage für die Code-Aktion: Knoten, deren Rumpf entsteht, und der Bereich (0-basiert).</summary>
-  TAtlasOutlineBodyRequest = record
-    Nodes: TArray<Integer>;
-    StartLine: Integer;
-    StartCharacter: Integer;
-    EndLine: Integer;
-    EndCharacter: Integer;
-    /// <summary>Typ, dem die Rümpfe gehören; -1 ohne.</summary>
-    TypeNode: Integer;
-    /// <summary>Ohne Einträge, also nichts anzulegen?</summary>
-    function IsEmpty: Boolean;
-  end;
-
-  TAtlasOutlineBodyPlan = class
+  /// <summary>Rechnung der fehlenden Rümpfe; ohne Zustand.</summary>
+  TAtlasOutlineBodyPlan = class(TInterfacedObject, IAtlasOutlineBodyPlan)
   public
-    /// <summary>Fehlt dem Knoten ANode der Rumpf (Methode oder Routine, vom Server als nicht implementiert
-    /// gemeldet)?</summary>
-    class function Missing(const ANodes: TAtlasOutlineNodes; ANode: Integer): Boolean; static;
-    /// <summary>Typ von ANode: der Knoten selbst, wenn er ein Typ ist, sonst sein Elterntyp; -1 ohne.</summary>
-    class function TypeOf(const ANodes: TAtlasOutlineNodes; ANode: Integer): Integer; static;
-    /// <summary>Mitglieder von AType ohne Rumpf in Quelltextreihenfolge; leer ohne Typ.</summary>
-    class function MissingOfType(const ANodes: TAtlasOutlineNodes; AType: Integer): TArray<Integer>; static;
-    /// <summary>Nur der Rumpf von ANode; leer, wenn ihm keiner fehlt.</summary>
-    class function ForMember(const ANodes: TAtlasOutlineNodes; ANode: Integer): TAtlasOutlineBodyRequest; static;
-    /// <summary>Alle fehlenden Rümpfe des Typs von ANode; leer, wenn keiner fehlt.</summary>
-    class function ForType(const ANodes: TAtlasOutlineNodes; ANode: Integer): TAtlasOutlineBodyRequest; static;
-    /// <summary>Stelle im ersten neuen Rumpf: Zeile nach dem ersten „begin“ in ANewText, eingefügt ab Zeile
-    /// AStartLine (0-basiert); Zeichen: Einzug dieser Zeile, leer der von „begin“ plus zwei. False ohne begin.
-    /// </summary>
-    class function BodyCursor(AStartLine: Integer; const ANewText: string; out ALine, ACharacter: Integer): Boolean;
-      static;
-    /// <summary>Stelle im Rumpf von AQualified (TTyp.Name) in ALines: Zeile nach dem „begin“, das dem Kopf folgt;
-    /// mit AFromLine ab dieser Zeile gesucht. False ohne Treffer.</summary>
-    class function FindBody(const ALines: TArray<string>; const AQualified: string; AFromLine: Integer;
-      out ALine, ACharacter: Integer): Boolean; static;
+    /// <inheritdoc/>
+    function ForMember(const ANodes: TAtlasOutlineNodes; ANode: Integer): TAtlasOutlineBodyRequest;
+    /// <inheritdoc/>
+    function ForType(const ANodes: TAtlasOutlineNodes; ANode: Integer): TAtlasOutlineBodyRequest;
+    /// <inheritdoc/>
+    function BodyCursor(AStartLine: Integer; const ANewText: string; out ALine, ACharacter: Integer): Boolean;
+    /// <inheritdoc/>
+    function FindBody(const ALines: TArray<string>; const AQualified: string; AFromLine: Integer;
+      out ALine, ACharacter: Integer): Boolean;
   end;
 
 implementation
@@ -65,13 +43,6 @@ const
   /// <summary>Einzug im Rumpf, wenn die Zeile nach begin leer ist.</summary>
   cBodyIndent = 2;
 
-{ TAtlasOutlineBodyRequest }
-
-function TAtlasOutlineBodyRequest.IsEmpty: Boolean;
-begin
-  Result := Nodes = nil;
-end;
-
 /// <summary>Leere Anfrage.</summary>
 function NoRequest: TAtlasOutlineBodyRequest;
 begin
@@ -79,16 +50,17 @@ begin
   Result.TypeNode := -1;
 end;
 
-{ TAtlasOutlineBodyPlan }
-
-class function TAtlasOutlineBodyPlan.Missing(const ANodes: TAtlasOutlineNodes; ANode: Integer): Boolean;
+/// <summary>Fehlt dem Knoten ANode der Rumpf (Methode oder Routine, vom Server als nicht implementiert
+/// gemeldet)?</summary>
+function Missing(const ANodes: TAtlasOutlineNodes; ANode: Integer): Boolean;
 begin
   Result := (ANode >= 0) and (ANode <= High(ANodes)) and ANodes[ANode].Unimplemented and not ANodes[ANode].Hidden and
     not ANodes[ANode].IsAbstract and (ANodes[ANode].Category in [TAtlasOutlineCategory.Method,
     TAtlasOutlineCategory.Routine]);
 end;
 
-class function TAtlasOutlineBodyPlan.TypeOf(const ANodes: TAtlasOutlineNodes; ANode: Integer): Integer;
+/// <summary>Typ von ANode: der Knoten selbst, wenn er ein Typ ist, sonst sein Elterntyp; -1 ohne.</summary>
+function TypeOf(const ANodes: TAtlasOutlineNodes; ANode: Integer): Integer;
 begin
   Result := -1;
   if (ANode < 0) or (ANode > High(ANodes)) then
@@ -105,7 +77,8 @@ begin
   end;
 end;
 
-class function TAtlasOutlineBodyPlan.MissingOfType(const ANodes: TAtlasOutlineNodes; AType: Integer):
+/// <summary>Mitglieder von AType ohne Rumpf in Quelltextreihenfolge; leer ohne Typ.</summary>
+function MissingOfType(const ANodes: TAtlasOutlineNodes; AType: Integer):
   TArray<Integer>;
 var
   mIndex: Integer;
@@ -124,7 +97,9 @@ begin
   end;
 end;
 
-class function TAtlasOutlineBodyPlan.ForMember(const ANodes: TAtlasOutlineNodes; ANode: Integer):
+{ TAtlasOutlineBodyPlan }
+
+function TAtlasOutlineBodyPlan.ForMember(const ANodes: TAtlasOutlineNodes; ANode: Integer):
   TAtlasOutlineBodyRequest;
 begin
   Result := NoRequest;
@@ -140,7 +115,7 @@ begin
   Result.TypeNode := TypeOf(ANodes, ANode);
 end;
 
-class function TAtlasOutlineBodyPlan.ForType(const ANodes: TAtlasOutlineNodes; ANode: Integer):
+function TAtlasOutlineBodyPlan.ForType(const ANodes: TAtlasOutlineNodes; ANode: Integer):
   TAtlasOutlineBodyRequest;
 var
   mType: Integer;
@@ -171,13 +146,7 @@ begin
   end;
 end;
 
-/// <summary>Zeilen von AText; CRLF, CR und LF trennen.</summary>
-function LinesOf(const AText: string): TArray<string>;
-begin
-  Result := AText.Replace(#13#10, #10).Replace(#13, #10).Split([#10]);
-end;
-
-class function TAtlasOutlineBodyPlan.BodyCursor(AStartLine: Integer; const ANewText: string;
+function TAtlasOutlineBodyPlan.BodyCursor(AStartLine: Integer; const ANewText: string;
   out ALine, ACharacter: Integer): Boolean;
 var
   mLines: TArray<string>;
@@ -185,7 +154,7 @@ var
 begin
   ALine := -1;
   ACharacter := 0;
-  mLines := LinesOf(ANewText);
+  mLines := TTextLines.SplitLines(ANewText);
   for mIndex := 0 to High(mLines) do
   begin
     if SameText(Trim(mLines[mIndex]), 'begin') then
@@ -237,7 +206,7 @@ begin
   Result := (mRest = '') or CharInSet(mRest[1], ['(', ';', ':']);
 end;
 
-class function TAtlasOutlineBodyPlan.FindBody(const ALines: TArray<string>; const AQualified: string;
+function TAtlasOutlineBodyPlan.FindBody(const ALines: TArray<string>; const AQualified: string;
   AFromLine: Integer; out ALine, ACharacter: Integer): Boolean;
 var
   mIndex, mBegin: Integer;

@@ -3,48 +3,42 @@
 /// Ordnung „Aufrufe“ der Gliederung (#2580), ohne VCL und Open Tools API:
 /// - FromJson liest die Antwort von atlas.server.unitCalls (je implementierter Methode die gerufenen Methoden
 ///   derselben Klasse in der Reihenfolge des ersten Aufrufs).
-/// - Rows ordnet die Zeilen der Quelltextreihenfolge je Typ um: oben die Einstiege (öffentliche und veröffentlichte
+/// - Order ordnet die Einträge der Quelltextreihenfolge je Typ um: oben die Einstiege (öffentliche und veröffentlichte
 ///   Methoden, override und Methoden, die in der Klasse niemand ruft) in Quelltextreihenfolge, darunter eingerückt
 ///   die gerufenen Methoden in Aufrufreihenfolge, rekursiv. Wer schon steht, erscheint an weiteren Stellen nur als
 ///   Verweis (Kind Reference); so endet auch Rekursion. Danach verschachtelte Typen und übrige Einträge, ganz
 ///   unten unter der Kopfzeile „Daten“ (Kind Data) Felder, Properties, Konstanten und Variablen.
-/// - Was die Zeilen aus der Quelltextreihenfolge nicht enthalten (Filter), erscheint auch nicht als Verweis.</remarks>
-unit Atlas.IDE.Editor.Outline.Hosting.CallPlan;
+/// - Was die Einträge der Quelltextreihenfolge nicht enthalten (Filter), erscheint auch nicht als Verweis.</remarks>
+unit Atlas.IDE.Editor.Outline.Internals.CallPlan;
 
 interface
 
 uses
-  System.JSON,
   Atlas.Plugin.Outline.Contract,
-  Atlas.Plugin.Outline.Model;
+  Atlas.IDE.Editor.Outline.Contract.Calls;
 
 type
-  /// <summary>Implementierte Methode Owner.Name und die Methoden derselben Klasse, die sie ruft.</summary>
-  TAtlasOutlineMethodCalls = record
-    Owner: string;
-    Name: string;
-    Callees: TArray<string>;
-  end;
-
-  TAtlasOutlineCalls = TArray<TAtlasOutlineMethodCalls>;
-
-  TAtlasOutlineCallPlan = class
+  /// <summary>Rechnung der Ordnung „Aufrufe“; ohne Zustand.</summary>
+  TAtlasOutlineCallPlan = class(TInterfacedObject, IAtlasOutlineCallPlan)
   public
-    /// <summary>Antwort von atlas.server.unitCalls; leer bei nil oder unbekanntem Format.</summary>
-    class function FromJson(AValue: TJSONValue): TAtlasOutlineCalls; static;
-    /// <summary>Zeilen ASourceRows (Quelltextreihenfolge, gefiltert) in der Ordnung „Aufrufe“.</summary>
-    class function Rows(const ANodes: TAtlasOutlineNodes; const ASourceRows: TArray<TAtlasOutlineRow>;
-      const ACalls: TAtlasOutlineCalls): TArray<TAtlasOutlineRow>; static;
-    /// <summary>Name des Typs ANode ohne Typparameter, z. B. "TList" für "TList&lt;T&gt;".</summary>
-    class function TypeName(const ANodes: TAtlasOutlineNodes; ANode: Integer): string; static;
+    /// <inheritdoc/>
+    function FromJson(const AText: string): TAtlasOutlineCalls;
+    /// <inheritdoc/>
+    function Order(const ANodes: TAtlasOutlineNodes; const ASource: TArray<TAtlasOutlineCallSource>;
+      const ACalls: TAtlasOutlineCalls): TArray<TAtlasOutlineCallEntry>;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  System.JSON,
   System.Generics.Collections,
   Atlas.Text.Names;
+
+const
+  /// <summary>Source der Kopfzeile „Daten“: kein Eintrag.</summary>
+  cNoSource = -1;
 
 type
   /// <summary>Direktes Mitglied eines Typs: Zeile und Ende seines Teilbaums (exklusiv) in den Quellzeilen.</summary>
@@ -56,9 +50,9 @@ type
   TCallOrderBuilder = class
   private
     FNodes: TAtlasOutlineNodes;
-    FSource: TArray<TAtlasOutlineRow>;
+    FSource: TArray<TAtlasOutlineCallSource>;
     FCalls: TAtlasOutlineCalls;
-    FOutput: TList<TAtlasOutlineRow>;
+    FOutput: TList<TAtlasOutlineCallEntry>;
     /// <summary>Ende des Teilbaums der Quellzeile AIndex (exklusiv).</summary>
     function StopOf(AIndex: Integer): Integer;
     /// <summary>Zeilen AFrom bis vor ATo übernehmen, Tiefe um AShift verschoben; Typen darin umordnen. AOwner:
@@ -66,12 +60,13 @@ type
     procedure Copy(AFrom, ATo, AShift: Integer; const AOwner: string);
     /// <summary>Mitglieder des Typs in Zeile ATypeRow (bis vor AStop) in der Ordnung „Aufrufe“.</summary>
     procedure EmitType(ATypeRow, AStop, AShift: Integer; const AOwner: string);
-    procedure Add(const ARow: TAtlasOutlineRow; AShift: Integer);
+    /// <summary>Eintrag AIndex aus FSource übernehmen, Tiefe um AShift verschoben.</summary>
+    procedure Add(AIndex, AShift: Integer);
   public
-    constructor Create(const ANodes: TAtlasOutlineNodes; const ASource: TArray<TAtlasOutlineRow>;
+    constructor Create(const ANodes: TAtlasOutlineNodes; const ASource: TArray<TAtlasOutlineCallSource>;
       const ACalls: TAtlasOutlineCalls);
     destructor Destroy; override;
-    function Build: TArray<TAtlasOutlineRow>;
+    function Build: TArray<TAtlasOutlineCallEntry>;
   end;
 
   /// <summary>Mitglieder eines Typs: Methoden nach Namen, Einstiege und was schon steht.</summary>
@@ -100,13 +95,20 @@ type
     procedure Emit(ATypeNode: Integer);
   end;
 
+/// <summary>Stelle der Ordnung aus ihren Teilen.</summary>
+function EntryOf(AKind: TAtlasOutlineCallKind; ASource, ANode, ADepth: Integer): TAtlasOutlineCallEntry;
+begin
+  Result.Kind := AKind;
+  Result.Source := ASource;
+  Result.Node := ANode;
+  Result.Depth := ADepth;
+end;
+
 function IsData(ACategory: TAtlasOutlineCategory): Boolean;
 begin
   Result := ACategory in [TAtlasOutlineCategory.Field, TAtlasOutlineCategory.PropertyDecl,
     TAtlasOutlineCategory.Constant, TAtlasOutlineCategory.Variable];
 end;
-
-{ TAtlasOutlineCallPlan }
 
 function CallsOf(AItem: TJSONObject): TAtlasOutlineMethodCalls;
 var
@@ -130,7 +132,8 @@ begin
   end;
 end;
 
-class function TAtlasOutlineCallPlan.FromJson(AValue: TJSONValue): TAtlasOutlineCalls;
+/// <summary>Aufrufe aus der gelesenen Antwort AValue; leer bei nil oder unbekanntem Format.</summary>
+function AllCallsOf(AValue: TJSONValue): TAtlasOutlineCalls;
 var
   mMethods: TJSONArray;
   mIndex: Integer;
@@ -154,17 +157,26 @@ begin
   end;
 end;
 
-class function TAtlasOutlineCallPlan.TypeName(const ANodes: TAtlasOutlineNodes; ANode: Integer): string;
+{ TAtlasOutlineCallPlan }
+
+function TAtlasOutlineCallPlan.FromJson(const AText: string): TAtlasOutlineCalls;
+var
+  mValue: TJSONValue;
 begin
-  Result := TTextNames.WithoutGenerics(ANodes[ANode].Name);
+  mValue := TJSONObject.ParseJSONValue(AText);
+  try
+    Result := AllCallsOf(mValue);
+  finally
+    mValue.Free;
+  end;
 end;
 
-class function TAtlasOutlineCallPlan.Rows(const ANodes: TAtlasOutlineNodes;
-  const ASourceRows: TArray<TAtlasOutlineRow>; const ACalls: TAtlasOutlineCalls): TArray<TAtlasOutlineRow>;
+function TAtlasOutlineCallPlan.Order(const ANodes: TAtlasOutlineNodes;
+  const ASource: TArray<TAtlasOutlineCallSource>; const ACalls: TAtlasOutlineCalls): TArray<TAtlasOutlineCallEntry>;
 var
   mBuilder: TCallOrderBuilder;
 begin
-  mBuilder := TCallOrderBuilder.Create(ANodes, ASourceRows, ACalls);
+  mBuilder := TCallOrderBuilder.Create(ANodes, ASource, ACalls);
   try
     Result := mBuilder.Build;
   finally
@@ -174,14 +186,14 @@ end;
 
 { TCallOrderBuilder }
 
-constructor TCallOrderBuilder.Create(const ANodes: TAtlasOutlineNodes; const ASource: TArray<TAtlasOutlineRow>;
-  const ACalls: TAtlasOutlineCalls);
+constructor TCallOrderBuilder.Create(const ANodes: TAtlasOutlineNodes;
+  const ASource: TArray<TAtlasOutlineCallSource>; const ACalls: TAtlasOutlineCalls);
 begin
   inherited Create;
   FNodes := ANodes;
   FSource := ASource;
   FCalls := ACalls;
-  FOutput := TList<TAtlasOutlineRow>.Create;
+  FOutput := TList<TAtlasOutlineCallEntry>.Create;
 end;
 
 destructor TCallOrderBuilder.Destroy;
@@ -190,7 +202,7 @@ begin
   inherited Destroy;
 end;
 
-function TCallOrderBuilder.Build: TArray<TAtlasOutlineRow>;
+function TCallOrderBuilder.Build: TArray<TAtlasOutlineCallEntry>;
 begin
   FOutput.Clear;
   Copy(0, Length(FSource), 0, '');
@@ -206,13 +218,9 @@ begin
   end;
 end;
 
-procedure TCallOrderBuilder.Add(const ARow: TAtlasOutlineRow; AShift: Integer);
-var
-  mRow: TAtlasOutlineRow;
+procedure TCallOrderBuilder.Add(AIndex, AShift: Integer);
 begin
-  mRow := ARow;
-  mRow.Depth := ARow.Depth + AShift;
-  FOutput.Add(mRow);
+  FOutput.Add(EntryOf(TAtlasOutlineCallKind.Entry, AIndex, FSource[AIndex].Node, FSource[AIndex].Depth + AShift));
 end;
 
 procedure TCallOrderBuilder.Copy(AFrom, ATo, AShift: Integer; const AOwner: string);
@@ -229,7 +237,7 @@ begin
       mIndex := mStop;
       Continue;
     end;
-    Add(FSource[mIndex], AShift);
+    Add(mIndex, AShift);
     Inc(mIndex);
   end;
 end;
@@ -242,8 +250,8 @@ var
   mIndex: Integer;
   mOrder: TTypeOrder;
 begin
-  Add(FSource[ATypeRow], AShift);
-  mOwner := TAtlasOutlineCallPlan.TypeName(FNodes, FSource[ATypeRow].Node);
+  Add(ATypeRow, AShift);
+  mOwner := TTextNames.WithoutGenerics(FNodes[FSource[ATypeRow].Node].Name);
   if AOwner <> '' then
   begin
     mOwner := AOwner + '.' + mOwner;
@@ -358,19 +366,17 @@ begin
     FBuilder.Copy(FMembers[AMember].Row, FMembers[AMember].Stop, mShift, FOwner);
     Exit;
   end;
-  FBuilder.Add(FBuilder.FSource[FMembers[AMember].Row], mShift);
+  FBuilder.Add(FMembers[AMember].Row, mShift);
   // Lokale Routinen bzw. Inhalt verschachtelter Typen darunter.
   FBuilder.Copy(FMembers[AMember].Row + 1, FMembers[AMember].Stop, mShift, FOwner);
 end;
 
 procedure TTypeOrder.EmitReference(const AKey: string; ADepth: Integer);
 var
-  mRow: TAtlasOutlineRow;
+  mRow: Integer;
 begin
-  mRow := FBuilder.FSource[FMembers[FMethods[AKey][0]].Row];
-  mRow.Depth := ADepth;
-  mRow.Kind := TAtlasOutlineRowKind.Reference;
-  FBuilder.FOutput.Add(mRow);
+  mRow := FMembers[FMethods[AKey][0]].Row;
+  FBuilder.FOutput.Add(EntryOf(TAtlasOutlineCallKind.Reference, mRow, FBuilder.FSource[mRow].Node, ADepth));
 end;
 
 procedure TTypeOrder.EmitMethod(const AKey: string; ADepth: Integer);
@@ -442,7 +448,6 @@ end;
 procedure TTypeOrder.EmitData(ATypeNode: Integer);
 var
   mIndex: Integer;
-  mHeading: TAtlasOutlineRow;
   mHasData: Boolean;
 begin
   // Datenfelder und Eigenschaften gesammelt unter einer Überschrift am Ende des Typs.
@@ -455,11 +460,7 @@ begin
   begin
     Exit;
   end;
-  mHeading := Default(TAtlasOutlineRow);
-  mHeading.Node := ATypeNode;
-  mHeading.Depth := FDepth;
-  mHeading.Kind := TAtlasOutlineRowKind.Data;
-  FBuilder.FOutput.Add(mHeading);
+  FBuilder.FOutput.Add(EntryOf(TAtlasOutlineCallKind.Data, cNoSource, ATypeNode, FDepth));
   for mIndex := 0 to High(FMembers) do
   begin
     if IsData(NodeOf(mIndex).Category) then
