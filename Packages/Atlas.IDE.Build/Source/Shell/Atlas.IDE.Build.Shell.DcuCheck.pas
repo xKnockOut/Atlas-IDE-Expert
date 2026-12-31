@@ -58,7 +58,8 @@ uses
   Atlas.ToolsApi.Projects.Context,
   Atlas.IDE.Build.DcuCheck.Contract,
   Atlas.IDE.Build.DcuCheck.Hosting.Service,
-  Atlas.IDE.Build.Shell.InternalActions,
+  Atlas.IDE.Build.InternalErrors.Contract,
+  Atlas.IDE.Build.Shell.BuildJobs,
   Atlas.IDE.Build.Shell.Settings;
 
 const
@@ -188,7 +189,7 @@ begin
   mProject.FileName := AContext.Project;
   mProject.Configuration := AContext.Configuration;
   mProject.Platform := AContext.Platform;
-  Result := TAtlasBuildShellInternalActions.Rebuild(mProject, False, AReason);
+  Result := TAtlasBuildShellJobs.Rebuild(mProject, False, cAtlasInternalFixRequestedBy, AReason);
 end;
 
 function Ask(AQuestion: string): Boolean;

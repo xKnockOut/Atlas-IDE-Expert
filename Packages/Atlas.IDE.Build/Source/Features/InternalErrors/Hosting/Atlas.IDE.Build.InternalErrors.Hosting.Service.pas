@@ -124,9 +124,9 @@ begin
   if FMemory = nil then
   begin
     FMemory := TAtlasInternalFixMemory.Create;
-    if Assigned(FServices.LoadMemory) then
+    if FServices.Files <> nil then
     begin
-      FMemory.Load(FServices.LoadMemory());
+      FMemory.Load(FServices.Files.LoadMemory);
     end;
   end;
   Result := FMemory;
@@ -134,9 +134,9 @@ end;
 
 class procedure TAtlasIdeInternalErrors.SaveMemory;
 begin
-  if Assigned(FServices.SaveMemory) then
+  if FServices.Files <> nil then
   begin
-    FServices.SaveMemory(Memory.Text);
+    FServices.Files.SaveMemory(Memory.Text);
   end;
 end;
 
@@ -410,7 +410,7 @@ class procedure TAtlasIdeInternalErrors.MakeReport;
 var
   mCompiler, mFolder: string;
 begin
-  if not Assigned(FServices.MakeReport) then
+  if FServices.Files = nil then
   begin
     Exit;
   end;
@@ -419,7 +419,7 @@ begin
   begin
     mCompiler := FServices.CompilerVersion();
   end;
-  mFolder := FServices.MakeReport(
+  mFolder := FServices.Files.MakeReport(
     TAtlasInternalErrors.ReportFolder(FError.UnitName, Now),
     TAtlasInternalErrors.Report(FError, mCompiler, FProject.FileName, FProject.Configuration, FProject.Platform),
     FProject.FileName);

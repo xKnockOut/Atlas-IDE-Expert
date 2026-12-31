@@ -301,6 +301,8 @@
         <DCCReference Include="Source\Features\ErrorInsight\Hosting\Atlas.IDE.Build.ErrorInsight.Hosting.Service.pas"/>
         <DCCReference Include="Source\Features\ChangeCost\Atlas.IDE.Build.ChangeCost.Contract.pas"/>
         <DCCReference Include="Source\Features\ChangeCost\Providers\Atlas.IDE.Build.ChangeCost.Providers.Tracking.pas"/>
+        <DCCReference Include="Source\Features\ChangeCost\Providers\Atlas.IDE.Build.ChangeCost.Providers.Runs.pas"/>
+        <DCCReference Include="Source\Features\ChangeCost\Providers\Atlas.IDE.Build.ChangeCost.Providers.MeasureFile.pas"/>
         <DCCReference Include="Source\Features\ChangeCost\Hosting\Atlas.IDE.Build.ChangeCost.Hosting.Texts.pas"/>
         <DCCReference Include="Source\Features\Matrix\Atlas.IDE.Build.Matrix.Contract.pas"/>
         <DCCReference Include="Source\Features\Matrix\Hosting\Atlas.IDE.Build.Matrix.Hosting.Texts.pas"/>
@@ -328,10 +330,13 @@
         <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.Parts.pas"/>
         <DCCReference Include="Source\Features\InternalErrors\Atlas.IDE.Build.InternalErrors.Contract.pas"/>
         <DCCReference Include="Source\Features\InternalErrors\Providers\Atlas.IDE.Build.InternalErrors.Providers.Dependents.pas"/>
+        <DCCReference Include="Source\Features\InternalErrors\Providers\Atlas.IDE.Build.InternalErrors.Providers.Files.pas"/>
         <DCCReference Include="Source\Features\InternalErrors\Hosting\Atlas.IDE.Build.InternalErrors.Hosting.Texts.pas"/>
         <DCCReference Include="Source\Features\InternalErrors\Hosting\Atlas.IDE.Build.InternalErrors.Hosting.Dialog.pas"/>
         <DCCReference Include="Source\Features\InternalErrors\Hosting\Atlas.IDE.Build.InternalErrors.Hosting.Service.pas"/>
-        <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.InternalActions.pas"/>
+        <DCCReference Include="Source\Features\InternalErrors\Hosting\Atlas.IDE.Build.InternalErrors.Hosting.Restart.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.DcuFiles.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.BuildJobs.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.InternalErrors.pas"/>
         <DCCReference Include="Source\Features\TabMarkers\Atlas.IDE.Build.TabMarkers.Contract.pas"/>
         <DCCReference Include="Source\Features\TabMarkers\Hosting\Atlas.IDE.Build.TabMarkers.Hosting.Texts.pas"/>

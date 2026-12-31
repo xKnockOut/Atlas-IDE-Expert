@@ -2130,10 +2130,13 @@ Atlas.IDE.Build.Messages.Adapters.Listener.Tests
 Atlas.IDE.Build.Messages.Hosting.Texts.Tests
 Atlas.IDE.Build.ErrorInsight.Hosting.Texts.Tests
 Atlas.IDE.Build.ChangeCost.Providers.Tracking.Tests
+Atlas.IDE.Build.ChangeCost.Providers.Runs.Tests
+Atlas.IDE.Build.ChangeCost.Providers.MeasureFile.Tests
 Atlas.IDE.Build.ChangeCost.Hosting.Texts.Tests
 Atlas.IDE.Build.Matrix.Hosting.Texts.Tests
 Atlas.IDE.Build.Matrix.Hosting.Service.Tests
 Atlas.IDE.Build.InternalErrors.Providers.Dependents.Tests
+Atlas.IDE.Build.InternalErrors.Providers.Files.Tests
 Atlas.IDE.Build.InternalErrors.Hosting.Texts.Tests
 Atlas.IDE.Build.TabMarkers.Hosting.Texts.Tests
 Atlas.Plugin.Build.LastMessages.Tests

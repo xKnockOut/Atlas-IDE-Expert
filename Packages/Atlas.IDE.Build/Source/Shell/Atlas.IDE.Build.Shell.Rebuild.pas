@@ -50,7 +50,9 @@ uses
   Atlas.IDE.Base.Core.Problems.IdeErrors,
   Atlas.IDE.Build.Rebuild.Contract,
   Atlas.IDE.Build.Rebuild.Hosting.Service,
-  Atlas.IDE.Build.Shell.InternalActions,
+  Atlas.IDE.Build.InternalErrors.Contract,
+  Atlas.IDE.Build.Shell.BuildJobs,
+  Atlas.IDE.Build.Shell.DcuFiles,
   Atlas.IDE.Build.Shell.Settings;
 
 type
@@ -109,12 +111,12 @@ end;
 
 function ListDcus(const AProject: TAtlasCompileProject): TArray<string>;
 begin
-  Result := TAtlasBuildShellInternalActions.ListDcus(AProject, '');
+  Result := TAtlasBuildShellDcuFiles.ListDcus(AProject, '');
 end;
 
 function StartMake(const AProject: TAtlasCompileProject; out AReason: string): Boolean;
 begin
-  Result := TAtlasBuildShellInternalActions.Rebuild(AProject, False, AReason);
+  Result := TAtlasBuildShellJobs.Rebuild(AProject, False, cAtlasInternalFixRequestedBy, AReason);
 end;
 
 function Confirm(AQuestion: string): Boolean;
@@ -134,7 +136,7 @@ begin
   Result.Compiler := TAtlasBuildShellRebuild.CompilerVersion;
   Result.Run := ServerRun;
   Result.ListDcus := ListDcus;
-  Result.DeleteFile := TAtlasBuildShellInternalActions.RemoveFile;
+  Result.DeleteFile := TAtlasBuildShellDcuFiles.RemoveFile;
   Result.Start := StartMake;
   Result.Confirm := Confirm;
   Result.Message := HostMessage;
