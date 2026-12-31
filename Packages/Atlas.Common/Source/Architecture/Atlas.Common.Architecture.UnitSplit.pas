@@ -147,7 +147,7 @@ type
     Declaration: Boolean;
   end;
 
-  /// <summary>Ein Lauf von Propose.</summary>
+  /// <summary>Ein Lauf von Propose oder Evaluate.</summary>
   TSplitRun = class
   private const
     cResolutions: array[0..3] of Double = (1.0, 1.5, 2.0, 3.0);

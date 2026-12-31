@@ -5,7 +5,8 @@
 /// (Regel architecture-feature-cycle, Tools/Check-PackageDependencies.ps1).
 ///
 /// - Feature einer Unit: das erste Segment nach dem längsten passenden Präfix
-///   (Atlas.Core.Lsp.Session → Präfix Atlas.Core, Feature Lsp). Units ohne
+///   (Atlas.Common.Semantics.References → Präfix Atlas.Common, Feature
+///   Semantics). Units ohne
 ///   Präfix zählen nicht.
 /// - Gezählt wird jeder uses-Eintrag zwischen zwei Features desselben Präfixes,
 ///   interface und implementation, auch auf Contract-Units. Einträge, deren
@@ -13,7 +14,7 @@
 ///   Konfiguration wie "Tests/**" oder auf den Unit-Namen), zählen nicht.
 /// - Zyklus: starke Zusammenhangskomponente des Feature-Graphen mit mehr als
 ///   einem Feature. "known" führt bestehende Zyklen als schrumpfende Liste
-///   ("Atlas.Core: Lsp, Problems"): Eine Komponente innerhalb eines Eintrags
+///   ("Atlas.Common: Index, Semantics"): Eine Komponente innerhalb eines Eintrags
 ///   ist bekannt; ein Eintrag, dem keine Komponente genau entspricht, ist
 ///   veraltet und muss auf den neuen Stand gekürzt werden.
 /// - Richtungen: "Präfix: A &lt; B &lt; C" – B und C dürfen A verwenden, aber nicht
@@ -63,7 +64,7 @@ type
   IFeatureCycles = interface
     ['{17478D00-F9B1-4781-B444-EF82C14FC280}']
     /// <summary>Befund zum uses-Eintrag ASourceUnit → ATargetUnit. ADetail nennt beim Zyklus die Komponente
-    /// ("Atlas.Core: Lsp, Problems"), bei der Richtung den Eintrag aus "directions".</summary>
+    /// ("Atlas.Common: Index, Semantics"), bei der Richtung den Eintrag aus "directions".</summary>
     function Verdict(const ASourceUnit, ATargetUnit: string; out ADetail: string): TFeatureVerdict;
     /// <summary>Alle Befunde als Schlüssel (siehe Kopfkommentar), sortiert.</summary>
     function Findings: TArray<string>;

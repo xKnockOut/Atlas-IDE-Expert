@@ -82,6 +82,7 @@ uses
   Atlas.Common.Todos.Contract,
   Atlas.Common.Todos.Keywords,
   Atlas.Common.Localization.Texts,
+  Atlas.Common.Rationale.Entries,
   Atlas.Text.Arrays,
   Atlas.Text.PathKeys;
 
@@ -105,7 +106,7 @@ class function TRationaleOptions.Default: TRationaleOptions;
 begin
   Result.Enabled := True;
   Result.Markers := TRationale.DefaultMarkers;
-  Result.Excluded := TTodos.DefaultKeywords;
+  Result.Excluded := TTodoKeywords.DefaultKeywords;
   Result.AdrFolder := '';
 end;
 

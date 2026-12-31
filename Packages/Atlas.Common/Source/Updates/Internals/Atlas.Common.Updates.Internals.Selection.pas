@@ -1,9 +1,9 @@
 ﻿/// <summary>Entscheidet, welche Packages ein Update installiert (#1519): Kern immer, bisherige Module, neue Module nach
 /// updates.newModules.</summary>
 /// <remarks>
-/// Framework-Feature "Updates" (#1519), Root: welche Packages ein Update
+/// Framework-Feature "Updates" (#1519): welche Packages ein Update
 /// installiert.
-/// - Kern und Verträge immer; bisher eingetragene Module bleiben gewählt.
+/// - Kern immer; bisher eingetragene Module bleiben gewählt.
 /// - Neue Module (in der installierten Version nicht vorhanden) nach
 ///   updates.newModules: install wählt sie, skip nicht, ask fragt. Ein früher
 ///   abgelehntes neues Modul wird nicht erneut vorgeschlagen.

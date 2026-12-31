@@ -45,6 +45,7 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Compiler.Contract,
   Atlas.Common.Compiler.Results,
+  Atlas.Common.Configuration.Files,
   Framework.Server,
   Shell.Composition.Platform,
   Core.ProjectFindings,

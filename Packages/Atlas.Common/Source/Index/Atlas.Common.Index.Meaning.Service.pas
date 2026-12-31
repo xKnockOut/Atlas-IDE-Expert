@@ -1,8 +1,7 @@
-﻿/// <summary>Suche nach Bedeutung (#2294) über die Projekt-Units des Symbolindex für das MCP-Werkzeug
-/// search_meaning.</summary>
+﻿/// <summary>Suche nach Bedeutung (#2294) über die Projekt-Units des Symbolindex.</summary>
 /// <remarks>
-/// Suche nach Bedeutung (#2294, Stufe 1 ohne KI) über die Projekt-Units des Symbolindex, für das MCP-Werkzeug
-/// search_meaning.
+/// Suche nach Bedeutung (#2294, Stufe 1 ohne KI) über die Projekt-Units des Symbolindex, für
+/// das MCP-Werkzeug search_meaning und die Suche in der IDE.
 ///
 /// - Vor jeder Frage gleicht Refresh den Index der Bedeutung mit dem Symbolindex ab: Units, deren Stand
 ///   (TUnitIndex.Stamp) sich geändert hat, werden neu gelesen und zerlegt, verschwundene entfernt, alle anderen

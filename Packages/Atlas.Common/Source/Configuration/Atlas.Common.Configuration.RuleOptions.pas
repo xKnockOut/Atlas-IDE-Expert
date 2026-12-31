@@ -138,7 +138,7 @@ begin
   Result := ADefault;
   mValue := Member(AOptions, AName);
   try
-    // TJSONNumber erbt von TJSONString.
+    // TJSONNumber erbt bis Delphi 12 und unter FPC von TJSONString.
     if (mValue is TJSONString) and not (mValue is TJSONNumber) and (Trim(mValue.Value) <> '') then
     begin
       Result := Trim(mValue.Value);

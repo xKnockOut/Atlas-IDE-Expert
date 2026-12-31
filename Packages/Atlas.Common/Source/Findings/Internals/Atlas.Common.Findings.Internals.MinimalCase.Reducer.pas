@@ -21,7 +21,6 @@ type
     /// ACheck bestehen, sonst bleibt er unverändert.</summary>
     class function Reduce(const AText: string; const ACheck: TMinimalCaseCheck; const AOptions: TMinimalCaseOptions;
       out AComplete: Boolean; var AChecks: Integer): string; static;
-    /// <summary>Zahl der Syntaxfehler von AText.</summary>
   end;
 
 implementation

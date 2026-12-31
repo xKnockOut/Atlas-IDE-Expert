@@ -1,6 +1,6 @@
 ﻿/// <summary>Einstellungen der Begleitänderungen: Abschnitt coChange von atlas.json (#3921).</summary>
 /// <remarks>
-/// Rolle Root. Eine Regel nennt mit "when" ein Muster (Glob relativ
+/// Eine Regel nennt mit "when" ein Muster (Glob relativ
 /// zum Ordner von atlas.json) und mit "then" ein Muster oder eine Liste von Mustern der Dateien, die mitgeändert werden
 /// müssen; "match" "any" (Vorgabe: eine genügt) oder "all" (zu jedem Muster eine), "why" Grund oder nächster Schritt.
 /// Eine Regel ohne "when" oder ohne "then" ist ein Fehler und entfällt; unbekannte Angaben sind Warnungen. Geprüft wird

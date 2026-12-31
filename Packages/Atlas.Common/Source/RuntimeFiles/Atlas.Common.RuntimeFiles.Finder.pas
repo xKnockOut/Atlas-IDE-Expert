@@ -33,8 +33,8 @@ type
     /// Suchpfad statt des Ausgabeordners liefert).</summary>
     class procedure Describe(const AFiles: IRuntimeFileSystem; const AFileName: string; var AFile: TRuntimeFile);
       static;
-    /// <summary>Datei des Packages APackage in AFolder: Name mit Ziffern vor ".bpl" (vcl290.bpl), sonst der Name
-    /// selbst (MyPackage.bpl); '' ohne.</summary>
+    /// <summary>Datei des Packages APackage in AFolder: der Name selbst (MyPackage.bpl) oder mit Ziffern vor ".bpl"
+    /// (vcl290.bpl), der erste nach Namen; '' ohne.</summary>
     class function PackageFile(const AFiles: IRuntimeFileSystem; const AFolder, APackage: string): string; static;
   end;
 

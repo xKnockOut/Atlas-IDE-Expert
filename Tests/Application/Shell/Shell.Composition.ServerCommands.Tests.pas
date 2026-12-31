@@ -73,7 +73,7 @@ uses
   Atlas.Text.Json,
   Atlas.Common.Documents.Providers.DocumentStore,
   Atlas.Common.Index.SymbolIndex,
-  Atlas.Common.JsonRpc.StreamTransport,
+  Atlas.Common.JsonRpc.Providers.StreamTransport,
   Atlas.Common.Logging.Providers.Logger,
   Atlas.Common.Projects.Contract,
   Core.Workspace.Setup,

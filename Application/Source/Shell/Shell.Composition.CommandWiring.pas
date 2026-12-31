@@ -28,13 +28,14 @@ type
 implementation
 
 uses
-  Atlas.Common.JsonRpc.TracingTransport,
+  Atlas.Common.JsonRpc.Providers.TracingTransport,
   Atlas.Common.Logging.Providers.RecentSink,
   Atlas.Common.Diagnostics.Anonymizer,
   Atlas.Common.Diagnostics.CheckProfile,
   Atlas.Common.Compiler.Contract,
   Atlas.Common.Compiler.Backend,
   Atlas.Common.JsonRpc.ServerStatus,
+  Atlas.Common.Logging.Contract,
   Shell.Composition.CommandArea,
   Atlas.Common.Semantics.Contract,
   Lsp.Contract.Diagnostics;

@@ -34,7 +34,7 @@
 /// Die Suchreihenfolge (Ordner, Namespaces, Aliase) liegt in Atlas.Common.Projects.UnitSearchOrder; dieselbe
 /// Schleife liefert dem Suchpfad-Doktor (#2624, IUnitHits) alle Fundorte einer Unit, der erste ist der, den Find
 /// findet.</remarks>
-unit Atlas.Common.Projects.UnitLookup;
+unit Atlas.Common.Projects.Providers.UnitLookup;
 
 interface
 

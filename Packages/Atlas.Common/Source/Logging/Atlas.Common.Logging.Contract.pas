@@ -44,6 +44,13 @@ type
     procedure Write(const AEntry: TLogEntry);
   end;
 
+  /// <summary>Die letzten Logzeilen für den Fehlerbericht (#108). Threadsicher.</summary>
+  IRecentLogLines = interface
+    ['{2F8D6A41-7C3E-4B19-8E50-1A9C4D7B3E62}']
+    /// <summary>Gemerkte Zeilen, älteste zuerst, je Eintrag wie TLogEntry.ToText.</summary>
+    function Lines: TArray<string>;
+  end;
+
   /// <summary>Zentraler Zugang zum Logging (API). Threadsicher.</summary>
   ILogger = interface
     ['{7C2D4E91-3B5A-4F68-A1C0-2E9D8B7F6A13}']

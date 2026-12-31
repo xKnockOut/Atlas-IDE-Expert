@@ -28,8 +28,7 @@
 ///   Bibliotheks-Unit) gilt die Fassung mit dem ordinal kleinsten
 ///   Defines-Schlüssel (TUnitIndex.DefinesKey), unabhängig von Reihenfolge und
 ///   Threads der Aufbauten. Größere Schlüssel lesen eine aktuelle Fassung nicht
-///   neu, kleinere ersetzen sie (Supersedes). Vorher galt für Projektdateien
-///   die zuletzt, für über uses erreichte Units die zuerst gelesene Fassung.
+///   neu, kleinere ersetzen sie (Supersedes).
 ///   Das gilt nur zwischen Schlüsseln, die gerade ein Projekt mit dieser Unit
 ///   benutzt (IIndexActiveProjects): Nach einem Wechsel von Konfiguration,
 ///   Plattform oder Defines ersetzt der Aufbau die alte Fassung immer, und was

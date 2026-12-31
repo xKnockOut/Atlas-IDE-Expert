@@ -61,6 +61,7 @@ implementation
 uses
   Atlas.Common.Licenses.Policy,
   Atlas.Common.Localization.Texts,
+  Atlas.Common.Sbom.LicenseNotes,
   Atlas.Common.Sbom.Vulnerabilities,
   Core.Sbom.Vulnerabilities,
   Atlas.Common.Sbom.Settings;
@@ -100,7 +101,7 @@ begin
   Result.UnitCount := AComponent.UnitCount;
   Result.Version := AComponent.Version;
   Result.License := AComponent.LicenseId;
-  Result.LicenseFile := TSbomNotes.LicenseFileOf(AComponent.Notes);
+  Result.LicenseFile := TSbomLicenseNotes.LicenseFileOf(AComponent.Notes);
   Result.Verdict := TLicensePolicy.Decide(AComponent.LicenseId, ADeny, AReview);
 end;
 

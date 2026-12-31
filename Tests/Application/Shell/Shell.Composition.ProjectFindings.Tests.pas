@@ -123,7 +123,7 @@ uses
   Atlas.Common.Documents.Providers.DocumentStore,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Index.SymbolIndex,
-  Atlas.Common.JsonRpc.StreamTransport,
+  Atlas.Common.JsonRpc.Providers.StreamTransport,
   Atlas.Common.Logging.Providers.Logger,
   Core.Workspace.Listings,
   Core.Workspace.Setup,

@@ -2,7 +2,7 @@
 /// #276).</summary>
 /// <remarks>
 /// Auswahl der zu prüfenden Dateien für --changed und --diff (#157). Die Unit
-/// wertet nur Text aus; Git bzw. SVN (#276) startet die Shell.
+/// wertet nur Text aus; Git bzw. SVN (#276) startet Core.
 ///   ParseNameStatus  Ausgabe von "git diff --name-status": umbenannte Dateien
 ///                    unter neuem Namen, gelöschte werden ignoriert.
 ///   ParseChanges     dieselbe Ausgabe je Datei mit Art und altem Namen, gelöschte

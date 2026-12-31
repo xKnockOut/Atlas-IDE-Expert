@@ -92,6 +92,7 @@ uses
   Atlas.Text.Uris,
   Atlas.VersionControl.Repository.Detection,
   Atlas.Common.Hotspots.History,
+  Atlas.Common.Hotspots.Keys,
   Atlas.Common.Localization.Texts;
 
 type

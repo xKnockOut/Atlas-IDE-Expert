@@ -47,7 +47,7 @@ uses
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Index.SymbolIndex,
-  Atlas.Common.Projects.UnitLookup,
+  Atlas.Common.Projects.Providers.UnitLookup,
   Lsp.Adapters.UnitSources;
 
 { TLspUnitSourcesTests }

@@ -37,7 +37,7 @@ Atlas.Common.Documents.FileEncoding.Tests
 Atlas.Common.Documents.Uris.Tests
 # Atlas.Common.Findings
 Atlas.Common.Findings.Contract.Scopes.Tests
-Atlas.Common.Findings.Memo.Tests
+Atlas.Common.Findings.Providers.Memo.Tests
 # Atlas.Common.Hotspots
 Atlas.Common.Hotspots.Service.Tests
 Atlas.Common.Hotspots.Settings.Tests
@@ -61,7 +61,7 @@ Atlas.Common.Index.TypeMembers.Tests
 Atlas.Common.Index.Usages.Tests
 Atlas.Common.Index.WorkDoneProgress.Tests
 # Atlas.Common.JsonRpc
-Atlas.Common.JsonRpc.LineTransport.Tests
+Atlas.Common.JsonRpc.Providers.LineTransport.Tests
 Atlas.Common.JsonRpc.RecentMessages.Tests
 Atlas.Common.JsonRpc.Watchdog.Tests
 # Atlas.Common.Logging
@@ -85,7 +85,7 @@ Atlas.Common.Projects.Tests
 Atlas.Common.Projects.UnitAliases.Tests
 Atlas.Common.Projects.UnitFileCatalog.Tests
 Atlas.Common.Projects.UnitFileLoader.Tests
-Atlas.Common.Projects.UnitLookup.Tests
+Atlas.Common.Projects.Providers.UnitLookup.Tests
 # Atlas.Common.Query
 Atlas.Common.Query.Output.Tests
 Atlas.Common.Query.Requests.Tests
@@ -1233,8 +1233,8 @@ Atlas.Common.JsonRpc.CustomCancellation.Tests
 Atlas.Common.JsonRpc.Messages.Tests
 Atlas.Common.JsonRpc.PendingRequests.Tests
 Atlas.Common.JsonRpc.Outgoing.Tests
-Atlas.Common.JsonRpc.StreamTransport.Tests
-Atlas.Common.JsonRpc.TracingTransport.Tests
+Atlas.Common.JsonRpc.Providers.StreamTransport.Tests
+Atlas.Common.JsonRpc.Providers.TracingTransport.Tests
 Atlas.Common.JsonRpc.Internals.WorkerPool.Tests
 Atlas.Common.Leaks.Setup.Tests
 Atlas.Common.Leaks.Candidates.Tests
@@ -3333,3 +3333,17 @@ Lsp.Adapters.EnumTableCommands.Tests
 Lsp.Providers.MissingUnitActions.Tests
 Lsp.Internals.CompilerMessages.Tests
 Lsp.Internals.OverriddenRoutine.Tests
+Atlas.Common.Severity.Names.Tests
+Atlas.Common.DelphiVersions.BdsVersions.Tests
+Atlas.Common.Configuration.RuleAliases.Tests
+Atlas.Common.Configuration.Files.Tests
+Atlas.Common.Index.Visibility.Tests
+Atlas.Common.Index.UnitNames.Tests
+Atlas.Common.Metrics.Keys.Tests
+Atlas.Common.Hotspots.Keys.Tests
+Atlas.Common.Mutation.Operators.Tests
+Atlas.Common.Query.Messages.Tests
+Atlas.Common.Rationale.Entries.Tests
+Atlas.Common.Sbom.LicenseNotes.Tests
+Atlas.Common.History.Internals.Keys.Tests
+Atlas.Common.JsonRpc.Internals.BufferedTransport.Tests

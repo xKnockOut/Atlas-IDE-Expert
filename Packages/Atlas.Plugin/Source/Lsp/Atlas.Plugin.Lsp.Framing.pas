@@ -22,7 +22,7 @@ type
 
   TLspFrameReader = class
   public const
-    /// <summary>Obergrenzen der Rahmung wie im Server (Atlas.Common.JsonRpc.StreamTransport): Kopf 8 KB,
+    /// <summary>Obergrenzen der Rahmung wie im Server (Atlas.Common.JsonRpc.Providers.StreamTransport): Kopf 8 KB,
     /// Inhalt 256 MB. Darüber gilt die Verbindung als kaputt.</summary>
     cMaxHeaderLength = 8 * 1024;
     cMaxContentLength = 256 * 1024 * 1024;

@@ -1,5 +1,5 @@
 ﻿/// <summary>Ermittelt Version, Lizenz und weitere Angaben der Bibliotheken einer Stückliste (#3614) aus atlas.json,
-/// Lizenzdateien und Paketbeschreibungen.</summary>
+/// Lizenzdateien, README und Versionsverwaltung.</summary>
 /// <remarks>Je Bibliothekswurzel gilt, erster Treffer gewinnt:
 ///
 ///   1. Eintrag aus sbom.components in atlas.json, dessen Maske auf den Ordner passt (Projekt vor global; was der

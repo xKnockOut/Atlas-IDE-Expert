@@ -4,9 +4,11 @@
 /// Contract des Features Symbolgeschichte (#2641): Geschichte einer Routine oder eines Typs über die Commits, die
 /// ihre Zeilen geändert haben, und über Umbenennen und Verschieben hinweg.
 ///
-/// ISymbolHistoryVcs ist die Sicht des Features auf die Versionsverwaltung; der Host (Core.Hotspots) setzt sie mit
+/// ISymbolHistoryVcs ist die Sicht des Features auf die Versionsverwaltung; der Host setzt sie mit
 /// git bzw. svn um, das Feature startet selbst keine Prozesse. Pfade sind relativ zur Wurzel der Arbeitskopie mit
-/// "/", Zeitpunkte in UTC. Mit SVN gibt es nur die Zeilengeschichte im heutigen Stand.</remarks>
+/// "/", Zeitpunkte in UTC. Mit SVN gibt es nur die Zeilengeschichte im heutigen Stand.
+/// ITextHistoryVcs und die Typen TTextHistory… beschreiben die Geschichte eines Textbereichs auf dieselbe
+/// Weise.</remarks>
 unit Atlas.Common.History.Contract;
 
 interface
@@ -248,16 +250,6 @@ type
     function TextLog(const AQuery: TTextHistoryQuery; out AResult: TTextHistoryResult): Boolean;
   end;
 
-  TSymbolHistory = record
-  public
-    /// <summary>"changed", "introduced", "renamed", "moved".</summary>
-    class function EventKey(AKind: TSymbolEventKind): string; static;
-    /// <summary>"", "limit", "timeLimit", "cancelled", "hops", "noHistory", "failed".</summary>
-    class function StopKey(AStop: TSymbolHistoryStop): string; overload; static;
-    /// <summary>"", "limit", "timeLimit", "cancelled", "failed".</summary>
-    class function StopKey(AStop: TTextHistoryStop): string; overload; static;
-  end;
-
 implementation
 
 { TTextHistoryCommit }
@@ -277,59 +269,6 @@ begin
     begin
       Exit(True);
     end;
-  end;
-end;
-
-{ TSymbolHistory }
-
-class function TSymbolHistory.EventKey(AKind: TSymbolEventKind): string;
-begin
-  case AKind of
-    TSymbolEventKind.Introduced:
-      Result := 'introduced';
-    TSymbolEventKind.Renamed:
-      Result := 'renamed';
-    TSymbolEventKind.Moved:
-      Result := 'moved';
-  else
-    Result := 'changed';
-  end;
-end;
-
-class function TSymbolHistory.StopKey(AStop: TSymbolHistoryStop): string;
-begin
-  case AStop of
-    TSymbolHistoryStop.Limit:
-      Result := 'limit';
-    TSymbolHistoryStop.TimeLimit:
-      Result := 'timeLimit';
-    TSymbolHistoryStop.Cancelled:
-      Result := 'cancelled';
-    TSymbolHistoryStop.Hops:
-      Result := 'hops';
-    TSymbolHistoryStop.NoHistory:
-      Result := 'noHistory';
-    TSymbolHistoryStop.Failed:
-      Result := 'failed';
-  else
-    Result := '';
-  end;
-end;
-
-class function TSymbolHistory.StopKey(AStop: TTextHistoryStop): string;
-begin
-  Result := '';
-  case AStop of
-    TTextHistoryStop.None:
-      ;
-    TTextHistoryStop.Limit:
-      Result := StopKey(TSymbolHistoryStop.Limit);
-    TTextHistoryStop.TimeLimit:
-      Result := StopKey(TSymbolHistoryStop.TimeLimit);
-    TTextHistoryStop.Cancelled:
-      Result := StopKey(TSymbolHistoryStop.Cancelled);
-    TTextHistoryStop.Failed:
-      Result := StopKey(TSymbolHistoryStop.Failed);
   end;
 end;
 

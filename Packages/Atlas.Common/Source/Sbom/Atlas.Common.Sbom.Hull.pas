@@ -7,8 +7,8 @@
 /// gewählten Konfiguration und Plattform. Der Fundort jeder Unit (Installation, Bibliothek, andere Projekte der
 /// Projektgruppe, eigenes Projekt) bestimmt später die Komponente. Das geht ohne Build und ohne Compiler.
 ///
-/// Units, die sich nicht finden lassen (keine Installation, nur DCU), ordnet der Name der Installation zu, wo er
-/// zu einer Bibliotheksgruppe passt (Vcl.Forms, SysUtils); sonst bleiben sie "Unknown".</remarks>
+/// Units, die sich nicht finden lassen (keine Installation, weder Quelle noch .dcu), ordnet der Name der Installation
+/// zu, wo er zu einer Bibliotheksgruppe passt (Vcl.Forms, SysUtils); sonst bleiben sie "Unknown".</remarks>
 unit Atlas.Common.Sbom.Hull;
 
 interface

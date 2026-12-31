@@ -22,7 +22,8 @@ type
   public
     /// <summary>Eine Meldung aus message oder text, code (sonst aus dem Text), file, line und column (ab 1).</summary>
     class function MessageOf(const AObject: TJSONObject): TCompilerExplainMessage; static;
-    /// <summary>Meldungen aus messages (Array) oder aus den Feldern von AArguments selbst; nil ohne Code.</summary>
+    /// <summary>Meldungen aus messages (Array) oder die eine aus den Feldern von AArguments selbst; diese nur mit
+    /// Code, sonst nil.</summary>
     class function MessagesOf(const AArguments: TJSONObject): TArray<TCompilerExplainMessage>; static;
     /// <summary>Eine Erklärung als Objekt; der Aufrufer übernimmt es.</summary>
     class function Explanation(const AExplanation: TCompilerExplanation; AWithEdit: Boolean): TJSONObject; static;

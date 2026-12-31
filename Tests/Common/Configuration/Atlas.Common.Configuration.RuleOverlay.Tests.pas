@@ -35,6 +35,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Common.Configuration.Contract,
+  Atlas.Common.Configuration.RuleAliases,
   Atlas.Common.Configuration.RuleOptions,
   Atlas.Common.Configuration.RuleOverlay,
   Atlas.Common.Configuration.TestSupport,

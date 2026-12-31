@@ -39,8 +39,8 @@ type
     /// <summary>Kopiert die vorhandene Zieldatei APath (relativ) in den Sicherungsordner; False, wenn es sie noch nicht
     /// gibt (neue Datei).</summary>
     function Backup(const APath: string): Boolean;
-    /// <summary>Name, unter den eine gesperrte Zieldatei beiseitegelegt wird: ATarget mit Endung .old; ist dieser Name
-    /// belegt und nicht löschbar (läuft noch, #3164), der erste freie Name ATarget.n.old.</summary>
+    /// <summary>Name, unter den eine gesperrte Zieldatei beiseitegelegt wird: ATarget mit Endung .atlas-old; ist
+    /// dieser Name belegt und nicht löschbar (läuft noch, #3164), der erste freie Name ATarget.n.atlas-old.</summary>
     function AsideName(const ATarget: string): string;
     /// <summary>Kopiert ASource nach ATarget; ist das Ziel gesperrt (laufende EXE), wird es erst beiseite umbenannt und
     /// dann neu geschrieben.</summary>

@@ -188,8 +188,8 @@ begin
   end;
 end;
 
-/// <summary>Auswahl der Dateien (--units, --changed/--diff, --include-uncommitted, --changed-lines), die alle
-/// Befehle über ein Ziel kennen.</summary>
+/// <summary>Auswahl der Dateien (--units, --changed/--diff, --include-uncommitted, --changed-lines) für die Befehle,
+/// die über ein Ziel laufen und sie kennen.</summary>
 procedure AddSelection(var AArgs: TArgs; const AOptions: TMonitorOptions);
 begin
   AArgs.Value('--units', AOptions.Units);
@@ -268,7 +268,7 @@ begin
   end;
 end;
 
-/// <summary>Betroffene Tests: gegen AffectedBase bzw. den letzten Commit, auf Wunsch mit ungespeicherten
+/// <summary>Betroffene Tests: gegen AffectedBase bzw. den letzten Commit, auf Wunsch mit nicht eingecheckten
 /// Änderungen.</summary>
 procedure AddAffectedTests(var AArgs: TArgs; const AOptions: TMonitorOptions; const AOutputFile: string);
 begin

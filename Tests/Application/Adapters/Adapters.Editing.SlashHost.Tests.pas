@@ -80,7 +80,7 @@ uses
   Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Logging.Providers.Logger,
-  Atlas.Common.JsonRpc.StreamTransport,
+  Atlas.Common.JsonRpc.Providers.StreamTransport,
   Atlas.Common.Projects.Contract,
   Atlas.Common.Semantics.Contract,
   Core.Workspace;

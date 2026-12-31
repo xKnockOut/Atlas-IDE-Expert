@@ -17,16 +17,16 @@
 ///   Lauf am selben Text, statt die Regeln daneben noch einmal zu rechnen; bei großen Units liefen sonst je
 ///   Cursorbewegung weitere volle Läufe parallel (Speicher, CPU, Zeitlimit).
 ///   Wartende schlafen auf der Sperre (TMonitor.Wait); das Ende eines Laufs weckt
-///   sie sofort (PulseAll), den Abbruch prüfen sie im Takt WaitSliceMs.
+///   sie sofort (PulseAll), den Abbruch prüfen sie im Takt cWaitSliceMs.
 /// - Await: nur abgelegte Treffer oder die eines laufenden Laufs am selben Text, nie ein eigener Lauf. Die
 ///   Glühbirne fragt so (ein eigener Lauf aller Regeln dauert in einer Unit mit 27.000
 ///   Zeilen rund 9 s); den Lauf übernimmt die Diagnose, die bei jeder Änderung ohnehin prüft.
-/// - Höchstens MaxEntries Dateien; der am längsten nicht benutzte Eintrag fällt heraus, zuerst einer nicht
+/// - Höchstens cMaxEntries Dateien; der am längsten nicht benutzte Eintrag fällt heraus, zuerst einer nicht
 ///   geöffneten Datei (CreateForOpenFiles). Die Projektprüfung legt die Treffer vieler ungeöffneter Units ab; sie
 ///   verdrängten sonst die geöffnete Datei, deren Befunde der Editor weiter zeigt, und die Korrektur aus dem
 ///   Befund-Hover fand danach nichts mehr (Glühbirne und Hover rechnen nicht selbst).
 /// - Threadsicher; Treffer gehen als Kopie hinein und heraus.</remarks>
-unit Atlas.Common.Findings.Memo;
+unit Atlas.Common.Findings.Providers.Memo;
 
 interface
 

@@ -469,7 +469,7 @@ const
     '  function assignmentInfo(u, box) {',
     '    var x = U[u], head = el(''div'', { ''class'': ''muted'' }, ''Subsystem '');',
     '    var sw = el(''span'', { ''class'': ''sw'' }); sw.style.background = color(x.subsystem); head.appendChild(sw);',
-    '    // If another subsystem already has as many edges (close 0), Louvain decided over the whole subsystem.',
+    '    // If another subsystem already has more edges (close 0), Louvain decided over the whole subsystem.',
     '    head.appendChild(document.createTextNode(S[x.subsystem].name + (x.close === 0 ? '', edges per subsystem'' : '', because most edges go there'') + '' (interface counts 2, implementation 1):''));',
     '    box.appendChild(head);',
     '    var t = el(''table'', { ''class'': ''assign'' });',

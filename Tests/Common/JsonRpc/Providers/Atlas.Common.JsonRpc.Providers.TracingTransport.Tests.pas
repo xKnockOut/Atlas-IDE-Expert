@@ -1,4 +1,4 @@
-﻿unit Atlas.Common.JsonRpc.TracingTransport.Tests;
+﻿unit Atlas.Common.JsonRpc.Providers.TracingTransport.Tests;
 
 interface
 
@@ -31,8 +31,8 @@ uses
   System.Generics.Collections,
   System.JSON,
   Atlas.Common.JsonRpc.Contract,
-  Atlas.Common.JsonRpc.StreamTransport,
-  Atlas.Common.JsonRpc.TracingTransport,
+  Atlas.Common.JsonRpc.Providers.StreamTransport,
+  Atlas.Common.JsonRpc.Providers.TracingTransport,
   Atlas.Common.JsonRpc.TestSupport;
 
 type

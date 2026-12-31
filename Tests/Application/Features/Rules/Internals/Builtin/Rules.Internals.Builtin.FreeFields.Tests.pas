@@ -67,6 +67,7 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Configuration.Parser,
+  Atlas.Common.Configuration.RuleAliases,
   Atlas.Common.Documents.TextChanges,
   Atlas.Common.Semantics.OwnedFields,
   Rules.Internals.Builtin.FreeFields,

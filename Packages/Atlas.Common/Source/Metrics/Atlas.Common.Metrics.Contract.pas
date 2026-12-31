@@ -25,8 +25,9 @@
 /// Kennzahlen des Aufbaus (#939):
 ///   - Klassengröße: Member einer Klasse (auch object): Feldnamen, Methoden,
 ///     Properties mit eigenem Typ und class var; Hochstufungen wie
-///     "property Align;" und geschachtelte Typen zählen nicht.
-///   - Unit-Länge: Zeilen bis zum letzten Token (end.).
+///     "property Align;" und geschachtelte Typen zählen nicht. Dazu kommen
+///     freie Routinen der Unit, die auf nicht öffentliche Member zugreifen.
+///   - Unit-Länge: Codezeilen (ohne Leer- und Kommentarzeilen).
 ///   - uses-Anzahl: Units in allen uses-Klauseln (interface und
 ///     implementation).
 ///   - Vererbungstiefe (#980): Vorfahren einer Klasse, die nicht aus RTL,
@@ -133,16 +134,6 @@ type
     constructor Create(const APath: string; const ARoutines: TArray<TRoutineMetrics>);
   end;
 
-  // Record statt Klasse: ein Contract enthält nur Werttypen und Interfaces.
-  TMetrics = record
-  public
-    /// <summary>Kennung in JSON und Bericht: length, nesting, cyclomatic, cognitive, parameters, operands, locals,
-    /// exits.</summary>
-    class function Key(AKind: TMetricKind): string; static;
-    /// <summary>Kennzahl zur Kennung aus Key; False bei unbekannter Kennung.</summary>
-    class function TryKindOf(const AKey: string; out AKind: TMetricKind): Boolean; static;
-  end;
-
 implementation
 
 uses
@@ -196,46 +187,6 @@ constructor TFileMetrics.Create(const APath: string; const ARoutines: TArray<TRo
 begin
   Path := APath;
   Routines := ARoutines;
-end;
-
-{ TMetrics }
-
-class function TMetrics.Key(AKind: TMetricKind): string;
-begin
-  case AKind of
-    TMetricKind.MethodLength:
-      Result := 'length';
-    TMetricKind.NestingDepth:
-      Result := 'nesting';
-    TMetricKind.Cyclomatic:
-      Result := 'cyclomatic';
-    TMetricKind.Cognitive:
-      Result := 'cognitive';
-    TMetricKind.ParameterCount:
-      Result := 'parameters';
-    TMetricKind.BooleanOperands:
-      Result := 'operands';
-    TMetricKind.LocalCount:
-      Result := 'locals';
-  else
-    Result := 'exits';
-  end;
-end;
-
-class function TMetrics.TryKindOf(const AKey: string; out AKind: TMetricKind): Boolean;
-var
-  mKind: TMetricKind;
-begin
-  for mKind := Low(TMetricKind) to High(TMetricKind) do
-  begin
-    if SameText(Key(mKind), Trim(AKey)) then
-    begin
-      AKind := mKind;
-      Exit(True);
-    end;
-  end;
-  AKind := TMetricKind.MethodLength;
-  Result := False;
 end;
 
 end.

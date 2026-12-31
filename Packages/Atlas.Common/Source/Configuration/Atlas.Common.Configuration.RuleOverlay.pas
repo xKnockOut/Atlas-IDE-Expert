@@ -30,6 +30,7 @@ uses
   System.SysUtils,
   System.JSON,
   Atlas.Common.Configuration.Parser,
+  Atlas.Common.Configuration.RuleAliases,
   Atlas.Common.Localization.Texts;
 
 {$SCOPEDENUMS ON}

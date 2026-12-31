@@ -1,4 +1,4 @@
-﻿unit Atlas.Common.JsonRpc.StreamTransport.Tests;
+﻿unit Atlas.Common.JsonRpc.Providers.StreamTransport.Tests;
 
 interface
 
@@ -52,7 +52,7 @@ uses
   System.Generics.Collections,
   System.JSON,
   Atlas.Common.JsonRpc.Contract,
-  Atlas.Common.JsonRpc.StreamTransport,
+  Atlas.Common.JsonRpc.Providers.StreamTransport,
   Atlas.Common.JsonRpc.TestSupport;
 
 function TransportOn(AInput: TStream): IJsonRpcTransport;

@@ -2,21 +2,19 @@
 /// Protokolltests).</summary>
 /// <remarks>
 /// Transport-Dekorator, der jede gelesene und geschriebene Nachricht in einen
-/// Mitschnitt-Stream schreibt. Dient der Fehlersuche und als Quelle für
-/// Protokolltests (Spezifikation, Abschnitte 8 und 10).
+/// Mitschnitt-Stream schreibt. Dient der Fehlersuche und als Quelle für Protokolltests.
 ///
 /// Format je Zeile: &lt;Zeitstempel&gt; &lt;Richtung&gt; &lt;JSON&gt;
 ///   --&gt;  vom Client empfangen
 ///   &lt;--  an den Client gesendet
 ///
 /// Nach dem ersten Schreibfehler (z. B. Datenträger entfernt) schreibt der
-/// Transport keinen Mitschnitt mehr und meldet das einmal über OnFailed
-/// .
+/// Transport keinen Mitschnitt mehr und meldet das einmal über OnFailed.
 ///
-/// Die letzten Zeilen (höchstens RecentMinutes alt und RecentMaxBytes groß)
+/// Die letzten Zeilen (höchstens cRecentMinutes alt und cRecentMaxChars Zeichen)
 /// hält er zusätzlich im Speicher (#1356): Das Diagnosepaket nimmt den Trace
 /// der letzten Minuten mit, ohne die (rotierende, offene) Datei zu lesen.</remarks>
-unit Atlas.Common.JsonRpc.TracingTransport;
+unit Atlas.Common.JsonRpc.Providers.TracingTransport;
 
 interface
 
@@ -76,7 +74,7 @@ type
     function ReadMessage: TJSONObject;
     /// <inheritdoc/>
     procedure WriteMessage(const AMessage: TJSONObject);
-    /// <summary>Zeilen der letzten AMinutes vor ANow (höchstens RecentMinutes), älteste zuerst, im Format der Datei
+    /// <summary>Zeilen der letzten AMinutes vor ANow (höchstens cRecentMinutes), älteste zuerst, im Format der Datei
     /// ohne Zeilenende.</summary>
     function RecentLines(AMinutes: Integer; ANow: TDateTime): TArray<string>;
     /// <summary>Höchstens einmal aufgerufen, außerhalb der Sperre, im schreibenden Thread.</summary>

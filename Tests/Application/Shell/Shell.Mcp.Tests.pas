@@ -33,7 +33,7 @@ uses
   System.IOUtils,
   System.SysUtils,
   Atlas.Common.JsonRpc.Contract,
-  Atlas.Common.JsonRpc.LineTransport,
+  Atlas.Common.JsonRpc.Providers.LineTransport,
   Atlas.Common.JsonRpc.TestSupport,
   Atlas.Common.Logging.Contract,
   Atlas.Common.Logging.Providers.Logger,

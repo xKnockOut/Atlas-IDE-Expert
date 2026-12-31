@@ -189,7 +189,7 @@ begin
   end;
 end;
 
-/// <summary>Anteil der Stichproben von AEntry in ASet, in Hundertsteln gemessen als Zahl der Treffer.</summary>
+/// <summary>Zahl der Stichproben von AEntry, die in ASet stehen.</summary>
 function HitsOf(const AEntry: TLicenseSample; ASet: TDictionary<Cardinal, Boolean>): Integer;
 var
   mIndex: Integer;

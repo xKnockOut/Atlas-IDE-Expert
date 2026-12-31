@@ -45,6 +45,7 @@ uses
   Atlas.Common.Query.Contract,
   Atlas.Common.Query.Output,
   Atlas.Common.Localization.Texts,
+  Atlas.Common.Query.Messages,
   Atlas.Common.Query.Settings;
 
 {$SCOPEDENUMS ON}
@@ -91,7 +92,7 @@ begin
   end;
   mRequest := TQueryRequest.Create(FQuery.Query, 0);
   // Felder der Meldung als Spalten, damit {methods} auch ohne Bedingung auf methods einen Wert hat.
-  mRequest.Fields := TQueryResult.Placeholders(FQuery.Message);
+  mRequest.Fields := TQueryMessages.Placeholders(FQuery.Message);
   mResult := AContext.Queries.Execute(mRequest);
   // Eine fehlerhafte Abfrage meldet die Konfiguration (atlas.json) mit Spalte, nicht jede Datei.
   if mResult.Failed then
@@ -102,7 +103,7 @@ begin
   begin
     if TPathKeys.Same(mRow.FileName, AContext.FileName) then
     begin
-      AReport.Add(mRow.Range, mResult.Message(TQueryOutput.MessageTemplate(FQuery.Message), mRow));
+      AReport.Add(mRow.Range, TQueryMessages.Message(mResult, TQueryOutput.MessageTemplate(FQuery.Message), mRow));
     end;
   end;
 end;

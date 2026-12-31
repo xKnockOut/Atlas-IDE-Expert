@@ -71,7 +71,7 @@ Die Kanten von heute stehen als schrumpfende Liste unter `knownEdges` der Regel 
 | `Lsp` | `Rules`, `Editing` | nein | ohne Kante: Die Protokollseiten der Refactorings liegen in Editing (Befehle in `Editing.Adapters.RefactoringCommands`), die Komposition meldet ihre Befehle und Vervollständigungsquellen an; Gemeinsames liegt tiefer (`Semantics.EnumTypes`, `Pascal.TreeCache.TParsedFile`) |
 | `Mcp` | `Lsp`, `Editing` | nein | ohne Kante |
 | `Rules` | `Editing` | nein | ohne Kante: Korrekturen erreichen Editing nur über den Host-Adapter (`Adapters.Checks.Refactorings`) |
-| `Editing`, `Rules` | ein Hosted-Feature weiter oben | nein | schon heute ohne Kante: gemeinsame Wertetypen liegen tiefer (`TTextEdit` in `Documents.Contract`, `TDeclaredTypes` in `Pascal.DeclaredTypes`), Links ins Wiki im Index (`Index.DocWiki`), die Unit-Suche bei den Projekten (`Atlas.Common.Projects.UnitLookup`) |
+| `Editing`, `Rules` | ein Hosted-Feature weiter oben | nein | schon heute ohne Kante: gemeinsame Wertetypen liegen tiefer (`TTextEdit` in `Documents.Contract`, `TDeclaredTypes` in `Pascal.DeclaredTypes`), Links ins Wiki im Index (`Index.DocWiki`), die Unit-Suche bei den Projekten (`Atlas.Common.Projects.Providers.UnitLookup`) |
 | `Lsp`, `Rules`, `Editing`, `Mcp` | `Semantics` | ja | Namensauflösung und Datenfluss sind Framework |
 | `Semantics` | `Lsp`, `Rules`, `Editing`, `Mcp` | nein | ohne Kante |
 

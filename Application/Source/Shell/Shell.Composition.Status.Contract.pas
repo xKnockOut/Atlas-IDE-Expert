@@ -14,7 +14,7 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.Scheduler,
   Atlas.Common.JsonRpc.Statistics,
-  Atlas.Common.JsonRpc.TracingTransport,
+  Atlas.Common.JsonRpc.Providers.TracingTransport,
   Atlas.Common.Diagnostics.Anonymizer,
   Atlas.Common.JsonRpc.ServerStatus,
   Core.Workspace,

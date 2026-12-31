@@ -5,9 +5,8 @@
 /// TDiagnosticFilter prüfen und gibt sie an den IDiagnosticWriter.
 ///
 /// Bis Configure aufgerufen wird (die Einstellungen kommen erst mit dem
-/// Arbeitsbereich), sammelt das Log die Zeilen im Speicher, höchstens
-/// PendingLimit. Configure(True) schreibt sie, Configure(False) verwirft sie;
-/// mit diagnostics.log = false wird so nichts geschrieben.
+/// Arbeitsbereich), sammelt das Log die Zeilen im Speicher, höchstens cPendingLimit. Configure(True) schreibt sie,
+/// Configure(False) verwirft sie; mit diagnostics.log = false wird so nichts geschrieben.
 ///
 /// Beispiel einer Zeile:
 ///   12:01:03.120 textDocument/completion 84 ms queue 3 ms ok:37 doc#4 v17 len 12840 crc 9A3F01C2
@@ -45,10 +44,10 @@ type
     procedure LogRequest(const ARequest: TDiagnosticRequest);
     /// <inheritdoc/>
     procedure LogStart(const AVersion: string; const AProcess: TDiagnosticProcess);
-    /// <summary>const AException, AStack: string); overload; &lt;inheritdoc/&gt;</summary>
+    /// <inheritdoc/>
     procedure LogEnd(AReason: TDiagnosticEndReason; AExitCode: Integer; const AProcess: TDiagnosticProcess;
       const AException, AStack: string); overload;
-    /// <summary>const AException: string); overload; &lt;inheritdoc/&gt;</summary>
+    /// <inheritdoc/>
     procedure LogEnd(AReason: TDiagnosticEndReason; AExitCode: Integer; const AProcess: TDiagnosticProcess;
       const AException: string); overload;
     /// <inheritdoc/>

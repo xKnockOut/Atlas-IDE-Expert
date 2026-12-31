@@ -221,7 +221,9 @@ uses
   Atlas.Common.Index.Builder,
   Atlas.Common.Index.Service,
   Atlas.Common.Index.Scheduler,
-  Atlas.Common.Index.ProjectFiles;
+  Atlas.Common.Index.ProjectFiles,
+  Atlas.Common.Index.Visibility,
+  Atlas.Common.Rationale.Entries;
 
 function Extract(const AText: string; const ADefines: TArray<string>): TUnitIndex; overload;
 begin

@@ -31,7 +31,8 @@ uses
   System.SysUtils,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Findings.Contract.Baseline,
-  Atlas.Common.Severity.Contract;
+  Atlas.Common.Severity.Contract,
+  Atlas.Common.Severity.Names;
 
 type
   /// <summary>Treffer einer geprüften Datei.</summary>
@@ -951,7 +952,7 @@ end;
 
 class function TFindingsOutput.SeverityName(ASeverity: TRuleSeverity): string;
 begin
-  Result := Atlas.Common.Findings.Contract.SeverityName(ASeverity);
+  Result := Atlas.Common.Severity.Names.SeverityName(ASeverity);
 end;
 
 class function TFindingsOutput.ConfidenceText(AConfidence: TRuleConfidence): string;

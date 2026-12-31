@@ -87,8 +87,10 @@ uses
   Atlas.Common.Configuration.Exclusions,
   Atlas.Text.Glob,
   Atlas.Common.Configuration.Contract,
+  Atlas.Common.Configuration.Files,
   Atlas.Common.Configuration.Parser,
   Atlas.Common.Configuration.TestSupport,
+  Atlas.Common.DelphiVersions.BdsVersions,
   Atlas.Common.Severity.Contract;
 
 { TConfigurationParserTests }

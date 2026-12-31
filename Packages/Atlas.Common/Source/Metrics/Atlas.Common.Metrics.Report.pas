@@ -19,7 +19,8 @@
 /// Kennzahlen des Aufbaus einer Datei (#939) als StructureJson:
 ///   [{"kind": "classSize", "name": "TFoo", "line": 5, "character": 3, "value": 87, "limit": 40}, …]
 /// kind ist classSize, unitLength, usesCount oder inheritanceDepth (#980, nur mit Index über
-/// TMetricRules.InheritanceDepths); "atLeast": true, wenn value nur eine Untergrenze ist.</remarks>
+/// TMetricRules.InheritanceDepths); "atLeast": true, wenn value nur eine Untergrenze ist; "unitRoutines" (nur bei
+/// classSize) zählt die mitgezählten freien Routinen der Unit.</remarks>
 unit Atlas.Common.Metrics.Report;
 
 interface
@@ -103,7 +104,8 @@ uses
   System.Generics.Defaults,
   System.Math,
   Atlas.Text.Json,
-  Atlas.Common.Localization.Texts;
+  Atlas.Common.Localization.Texts,
+  Atlas.Common.Metrics.Keys;
 
 {$SCOPEDENUMS ON}
 

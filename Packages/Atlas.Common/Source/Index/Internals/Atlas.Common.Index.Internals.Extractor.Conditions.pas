@@ -2,8 +2,7 @@
 /// Unavailable erfassen (#476).</summary>
 /// <remarks>
 /// Bedingte Kompilierung für den Symbolindex: inaktive Zweige durch Leerzeichen ersetzen (Zeilen und Spalten
-/// bleiben) und Deklarationen aus nicht geltenden Zweigen als Unavailable erfassen (#476). Ausgelagert aus
-/// Atlas.Common.Index.Extractor.</remarks>
+/// bleiben) und Deklarationen aus nicht geltenden Zweigen als Unavailable erfassen (#476).</remarks>
 unit Atlas.Common.Index.Internals.Extractor.Conditions;
 
 interface

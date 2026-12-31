@@ -48,6 +48,8 @@ type
     Entries: TArray<TTodoEntry>;
     /// <summary>Einträge AEntries der Datei APath; der Unit-Name wird aus dem Pfad abgeleitet.</summary>
     constructor Create(const APath: string; const AEntries: TArray<TTodoEntry>);
+    /// <summary>Dateiname ohne Ordner und Endung; Pfade mit „/“ oder „\“.</summary>
+    class function UnitNameOf(const APath: string): string; static;
   end;
 
   /// <summary>Auswahl für Liste, Bericht und MCP; leere Felder schränken nicht ein.</summary>
@@ -68,18 +70,6 @@ type
     class function All: TTodoFilter; static;
   end;
 
-  // Record statt Klasse: ein Contract enthält nur Werttypen und Interfaces.
-  TTodos = record
-  public const
-    /// <summary>Marke erledigter Einträge (IDE-Format).</summary>
-    cDoneKeyword = 'DONE';
-  public
-    /// <summary>TODO und FIXME.</summary>
-    class function DefaultKeywords: TArray<string>; static;
-    /// <summary>Dateiname ohne Ordner und Endung; Pfade mit „/“ oder „\“.</summary>
-    class function UnitNameOf(const APath: string): string; static;
-  end;
-
 implementation
 
 uses
@@ -90,35 +80,11 @@ uses
 constructor TFileTodos.Create(const APath: string; const AEntries: TArray<TTodoEntry>);
 begin
   Path := APath;
-  UnitName := TTodos.UnitNameOf(APath);
+  UnitName := UnitNameOf(APath);
   Entries := AEntries;
 end;
 
-{ TTodoFilter }
-
-class function TTodoFilter.Default: TTodoFilter;
-begin
-  Result.Category := '';
-  Result.Owner := '';
-  Result.UnitName := '';
-  Result.Keyword := '';
-  Result.IncludeDone := False;
-end;
-
-class function TTodoFilter.All: TTodoFilter;
-begin
-  Result := Default;
-  Result.IncludeDone := True;
-end;
-
-{ TTodos }
-
-class function TTodos.DefaultKeywords: TArray<string>;
-begin
-  Result := ['TODO', 'FIXME'];
-end;
-
-class function TTodos.UnitNameOf(const APath: string): string;
+class function TFileTodos.UnitNameOf(const APath: string): string;
 var
   mIndex: Integer;
 begin
@@ -136,6 +102,23 @@ begin
   begin
     Result := Copy(Result, 1, mIndex - 1);
   end;
+end;
+
+{ TTodoFilter }
+
+class function TTodoFilter.Default: TTodoFilter;
+begin
+  Result.Category := '';
+  Result.Owner := '';
+  Result.UnitName := '';
+  Result.Keyword := '';
+  Result.IncludeDone := False;
+end;
+
+class function TTodoFilter.All: TTodoFilter;
+begin
+  Result := Default;
+  Result.IncludeDone := True;
 end;
 
 end.

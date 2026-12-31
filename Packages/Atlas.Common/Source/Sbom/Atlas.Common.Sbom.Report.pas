@@ -24,7 +24,7 @@ type
     class function WithoutLicense(const ADocument: TSbomDocument): Integer; static;
     /// <summary>Zahl der Einträge in ADocument.Components mit leerer Version.</summary>
     class function WithoutVersion(const ADocument: TSbomDocument): Integer; static;
-    /// <summary>Drei bis vier Zeilen für den Menschen; AFileName '' bei dryRun.</summary>
+    /// <summary>Bis zu sechs Zeilen für den Menschen; AFileName '' bei dryRun.</summary>
     class function Summary(const ADocument: TSbomDocument; AFormat: TSbomFormat; const AFileName: string;
       AWritten: Boolean): string; static;
     /// <summary>Dieselben Angaben als JSON (Format 1), nach einem Abgleich (AVulnerabilities.Done) mit dem Objekt

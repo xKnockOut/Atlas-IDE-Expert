@@ -4,7 +4,7 @@
 /// JSON-RPC-Transport mit Zeilenrahmung, wie ihn das Model Context Protocol
 /// über stdio verwendet (#48): je Nachricht eine Zeile UTF-8-JSON, abgeschlossen
 /// mit LF. Ein CR vor dem LF wird toleriert, Leerzeilen werden übersprungen.</remarks>
-unit Atlas.Common.JsonRpc.LineTransport;
+unit Atlas.Common.JsonRpc.Providers.LineTransport;
 
 interface
 
@@ -13,7 +13,7 @@ uses
   System.Classes,
   System.JSON,
   Atlas.Common.JsonRpc.Contract,
-  Atlas.Common.JsonRpc.StreamTransport;
+  Atlas.Common.JsonRpc.Internals.BufferedTransport;
 
 type
   TJsonRpcLineTransport = class(TJsonRpcBufferedTransport, IJsonRpcTransport)
@@ -124,6 +124,6 @@ begin
 end;
 
 initialization
-  TAtlasTextTables.Add('Atlas.Common.JsonRpc.LineTransport', cTexts);
+  TAtlasTextTables.Add('Atlas.Common.JsonRpc.Providers.LineTransport', cTexts);
 
 end.

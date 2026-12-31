@@ -55,7 +55,8 @@ implementation
 uses
   System.SysUtils,
   Atlas.Text.Lines,
-  Atlas.Common.Pascal.TokenCursor;
+  Atlas.Common.Pascal.TokenCursor,
+  Atlas.Common.Rationale.Entries;
 
 const
   cMaxMarkerLength = 20;

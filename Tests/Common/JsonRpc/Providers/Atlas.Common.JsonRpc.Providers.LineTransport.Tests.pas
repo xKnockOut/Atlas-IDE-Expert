@@ -1,4 +1,4 @@
-﻿unit Atlas.Common.JsonRpc.LineTransport.Tests;
+﻿unit Atlas.Common.JsonRpc.Providers.LineTransport.Tests;
 
 interface
 
@@ -31,7 +31,7 @@ uses
   System.Classes,
   System.JSON,
   Atlas.Common.JsonRpc.Contract,
-  Atlas.Common.JsonRpc.LineTransport,
+  Atlas.Common.JsonRpc.Providers.LineTransport,
   Atlas.Common.JsonRpc.TestSupport;
 
 function TransportOn(const AText: string): IJsonRpcTransport;

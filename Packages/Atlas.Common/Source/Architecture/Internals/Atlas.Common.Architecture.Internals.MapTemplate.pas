@@ -469,7 +469,7 @@ const
     '  function assignmentInfo(u, box) {',
     '    var x = U[u], head = el(''div'', { ''class'': ''muted'' }, ''Teilsystem '');',
     '    var sw = el(''span'', { ''class'': ''sw'' }); sw.style.background = color(x.subsystem); head.appendChild(sw);',
-    '    // Hat ein anderes Teilsystem schon gleich viele Kanten (close 0), entschied Louvain über das ganze Teilsystem.',
+    '    // Hat ein anderes Teilsystem schon mehr Kanten (close 0), entschied Louvain über das ganze Teilsystem.',
     '    head.appendChild(document.createTextNode(S[x.subsystem].name + (x.close === 0 ? '', Kanten je Teilsystem'' : '', weil die meisten Kanten dorthin gehen'') + '' (interface zählt 2, implementation 1)' +
       ':''));',
     '    box.appendChild(head);',

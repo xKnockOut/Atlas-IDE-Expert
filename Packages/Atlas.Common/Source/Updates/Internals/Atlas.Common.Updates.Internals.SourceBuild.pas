@@ -1,10 +1,10 @@
 ﻿/// <summary>Baut die Plugin-Packages aus dem Quelltext, wenn das Release kein Paket für die eigene IDE enthält
 /// (#1519).</summary>
 /// <remarks>
-/// Framework-Feature "Updates" (#1519), Root: Plugin-Packages aus dem
+/// Framework-Feature "Updates" (#1519): Plugin-Packages aus dem
 /// Quelltext bauen, wenn das Release kein Paket für die eigene IDE hat
 /// (Delphi 12: das Release baut nur für Delphi 13).
-/// - Reihenfolge wie im Release-Workflow: Kern und Verträge zuerst, dann jedes
+/// - Reihenfolge wie im Release-Workflow: Kern zuerst, dann jedes
 ///   Modul unter Packages\Atlas.IDE.* (Ordner mit gleichnamigem .dpk/.dproj).
 /// - Die BPLs landen unter Output\&lt;Plattform&gt;\Release\Bpl des Quelltexts und
 ///   ersetzen die BPLs des Release-Pakets in files\&lt;Plattform&gt;; deren Map-
@@ -82,7 +82,7 @@ begin
         mRest.Add('Packages\' + mName + '\' + mName + '.dproj');
       end;
     end;
-    // Kern und Verträge (nach Namen) vor den Modulen, die gegen ihre .dcp übersetzen.
+    // Kern (und das frühere Atlas.IDE.Contracts) vor den Modulen, die gegen ihre .dcp übersetzen.
     mFirst.Sort;
     mRest.Sort;
     Result := mFirst.ToArray + mRest.ToArray;

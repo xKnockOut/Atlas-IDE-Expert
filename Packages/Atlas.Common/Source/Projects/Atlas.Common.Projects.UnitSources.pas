@@ -45,7 +45,8 @@ begin
   Result := (AHit.Origin = TUnitHitOrigin.DcuOutput) and AHit.Compiled.Exists and not AHit.Source.Exists;
 end;
 
-/// <summary>Zahl der Fundorte, die für „mehrfach gefunden“ zählen, und ob unter ihnen eine .pas ist.</summary>
+/// <summary>Zahl der Fundorte, die für „mehrfach gefunden“ zählen; ALibraryCompiledOnly: Alle sind .dcu ohne .pas in
+/// Bibliothekspfaden.</summary>
 procedure CountRelevant(const AHits: TUnitHits; out ACount: Integer; out ALibraryCompiledOnly: Boolean);
 var
   mHit: TUnitHit;

@@ -40,6 +40,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Common.Todos.Contract,
+  Atlas.Common.Todos.Keywords,
   Atlas.Common.Todos.Scanner;
 
 const
@@ -120,29 +121,29 @@ procedure TTodoScannerTests.ParsesOptionsWithSpacesAndQuotes;
 var
   mEntry: TTodoEntry;
 begin
-  Assert.IsTrue(TTodoScanner.ParseBody(' TODO 3 -oMarco Bähring -cOberfläche : Text ', TTodos.DefaultKeywords,
+  Assert.IsTrue(TTodoScanner.ParseBody(' TODO 3 -oMarco Bähring -cOberfläche : Text ', TTodoKeywords.DefaultKeywords,
     mEntry));
   Assert.AreEqual(3, mEntry.Priority);
   Assert.AreEqual('Marco Bähring', mEntry.Owner);
   Assert.AreEqual('Oberfläche', mEntry.Category);
   Assert.AreEqual('Text', mEntry.Text);
-  Assert.IsTrue(TTodoScanner.ParseBody('TODO -c''Daten bank'' -o"A B": x', TTodos.DefaultKeywords, mEntry));
+  Assert.IsTrue(TTodoScanner.ParseBody('TODO -c''Daten bank'' -o"A B": x', TTodoKeywords.DefaultKeywords, mEntry));
   Assert.AreEqual(0, mEntry.Priority);
   Assert.AreEqual('Daten bank', mEntry.Category);
   Assert.AreEqual('A B', mEntry.Owner);
   Assert.AreEqual('x', mEntry.Text);
   // Zeilenkommentar im IDE-Format (#474)
-  Assert.IsTrue(TTodoScanner.ParseBody(' TODO 1 -oMarco -cGUI : Fokus', TTodos.DefaultKeywords, mEntry));
+  Assert.IsTrue(TTodoScanner.ParseBody(' TODO 1 -oMarco -cGUI : Fokus', TTodoKeywords.DefaultKeywords, mEntry));
   Assert.AreEqual('Marco', mEntry.Owner);
   Assert.AreEqual('GUI', mEntry.Category);
   // Ohne Text
-  Assert.IsTrue(TTodoScanner.ParseBody('TODO', TTodos.DefaultKeywords, mEntry));
+  Assert.IsTrue(TTodoScanner.ParseBody('TODO', TTodoKeywords.DefaultKeywords, mEntry));
   Assert.AreEqual('', mEntry.Text);
   // Ein Bindestrich ohne o/c ist Text.
-  Assert.IsTrue(TTodoScanner.ParseBody('TODO - später', TTodos.DefaultKeywords, mEntry));
+  Assert.IsTrue(TTodoScanner.ParseBody('TODO - später', TTodoKeywords.DefaultKeywords, mEntry));
   Assert.AreEqual('- später', mEntry.Text);
-  Assert.IsFalse(TTodoScanner.ParseBody('', TTodos.DefaultKeywords, mEntry));
-  Assert.IsFalse(TTodoScanner.ParseBody('  : TODO', TTodos.DefaultKeywords, mEntry));
+  Assert.IsFalse(TTodoScanner.ParseBody('', TTodoKeywords.DefaultKeywords, mEntry));
+  Assert.IsFalse(TTodoScanner.ParseBody('  : TODO', TTodoKeywords.DefaultKeywords, mEntry));
 end;
 
 procedure TTodoScannerTests.BlockCommentsOverLines;
@@ -203,7 +204,7 @@ begin
       begin
         AText := cSample;
       end;
-    end, TTodos.DefaultKeywords);
+    end, TTodoKeywords.DefaultKeywords);
   Assert.AreEqual(2, Integer(Length(mFiles)));
   Assert.AreEqual('Kasse.pas', mFiles[0].Path);
   Assert.AreEqual('Kasse', mFiles[0].UnitName);
@@ -251,10 +252,10 @@ end;
 
 procedure TTodoScannerTests.UnitNameOfPath;
 begin
-  Assert.AreEqual('Kasse', TTodos.UnitNameOf('Kasse.pas'));
-  Assert.AreEqual('Atlas.Common.Todos.Contract', TTodos.UnitNameOf('Source/Atlas.Common.Todos.Contract.pas'));
-  Assert.AreEqual('App', TTodos.UnitNameOf('C:\P\App.dpr'));
-  Assert.AreEqual('Ohne', TTodos.UnitNameOf('Ohne'));
+  Assert.AreEqual('Kasse', TFileTodos.UnitNameOf('Kasse.pas'));
+  Assert.AreEqual('Atlas.Common.Todos.Contract', TFileTodos.UnitNameOf('Source/Atlas.Common.Todos.Contract.pas'));
+  Assert.AreEqual('App', TFileTodos.UnitNameOf('C:\P\App.dpr'));
+  Assert.AreEqual('Ohne', TFileTodos.UnitNameOf('Ohne'));
 end;
 
 initialization

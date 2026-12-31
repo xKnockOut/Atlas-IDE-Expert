@@ -249,7 +249,8 @@ uses
   System.StrUtils,
   Atlas.Text.PathKeys,
   Atlas.Common.Projects.UnitAliases,
-  Atlas.Common.Index.NameIndex;
+  Atlas.Common.Index.NameIndex,
+  Atlas.Common.Index.UnitNames;
 
 var
   // Jeder Index beginnt mit eigener Generation, damit ein neuer Index an derselben Adresse
@@ -318,7 +319,7 @@ begin
   // Jede abgelegte Fassung bekommt ihre eigene Namenstabelle; FindUnit und
   // FindFile geben sie mit, die Namensauflösung sucht darüber statt linear.
   mStored := AUnit;
-  mStored.PrepareNames;
+  TUnitNames.Prepare(mStored);
   FFiles.Add(AKey, mStored);
   FUnitsSnapshot := nil;
   if Length(AUnit.Unavailable) > 0 then

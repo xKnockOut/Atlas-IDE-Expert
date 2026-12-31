@@ -90,9 +90,9 @@
         <DCCReference Include="Source\JsonRpc\Atlas.Common.JsonRpc.Contract.pas"/>
         <DCCReference Include="Source\JsonRpc\Atlas.Common.JsonRpc.Contract.Commands.pas"/>
         <DCCReference Include="Source\JsonRpc\Atlas.Common.JsonRpc.Messages.pas"/>
-        <DCCReference Include="Source\JsonRpc\Atlas.Common.JsonRpc.StreamTransport.pas"/>
-        <DCCReference Include="Source\JsonRpc\Atlas.Common.JsonRpc.LineTransport.pas"/>
-        <DCCReference Include="Source\JsonRpc\Atlas.Common.JsonRpc.TracingTransport.pas"/>
+        <DCCReference Include="Source\JsonRpc\Providers\Atlas.Common.JsonRpc.Providers.StreamTransport.pas"/>
+        <DCCReference Include="Source\JsonRpc\Providers\Atlas.Common.JsonRpc.Providers.LineTransport.pas"/>
+        <DCCReference Include="Source\JsonRpc\Providers\Atlas.Common.JsonRpc.Providers.TracingTransport.pas"/>
         <DCCReference Include="Source\JsonRpc\Atlas.Common.JsonRpc.PendingRequests.pas"/>
         <DCCReference Include="Source\JsonRpc\Atlas.Common.JsonRpc.Outgoing.pas"/>
         <DCCReference Include="Source\JsonRpc\Atlas.Common.JsonRpc.Watchdog.pas"/>
@@ -104,6 +104,7 @@
         <DCCReference Include="Source\JsonRpc\Atlas.Common.JsonRpc.Connection.pas"/>
         <DCCReference Include="Source\Documents\Atlas.Common.Documents.Contract.pas"/>
         <DCCReference Include="Source\Severity\Atlas.Common.Severity.Contract.pas"/>
+        <DCCReference Include="Source\Severity\Atlas.Common.Severity.Names.pas"/>
         <DCCReference Include="Source\Documents\Atlas.Common.Documents.FileBatch.pas"/>
         <DCCReference Include="Source\Documents\Atlas.Common.Documents.TextDocument.pas"/>
         <DCCReference Include="Source\Documents\Atlas.Common.Documents.FileEncoding.pas"/>
@@ -135,7 +136,7 @@
         <DCCReference Include="Source\Projects\Atlas.Common.Projects.DprojEditor.pas"/>
         <DCCReference Include="Source\Projects\Atlas.Common.Projects.UnitResolver.pas"/>
         <DCCReference Include="Source\Projects\Atlas.Common.Projects.UnitAliases.pas"/>
-        <DCCReference Include="Source\Projects\Atlas.Common.Projects.UnitLookup.pas"/>
+        <DCCReference Include="Source\Projects\Providers\Atlas.Common.Projects.Providers.UnitLookup.pas"/>
         <DCCReference Include="Source\Projects\Atlas.Common.Projects.UnitListings.pas"/>
         <DCCReference Include="Source\Projects\Atlas.Common.Projects.UnitFileCatalog.pas"/>
         <DCCReference Include="Source\Projects\Atlas.Common.Projects.UnitFileLoader.pas"/>
@@ -310,6 +311,7 @@
         <DCCReference Include="Source\Query\Internals\Atlas.Common.Query.Internals.Engine.Usages.pas"/>
         <DCCReference Include="Source\Query\Internals\Atlas.Common.Query.Internals.Engine.Grouping.pas"/>
         <DCCReference Include="Source\Query\Atlas.Common.Query.Engine.Plan.pas"/>
+        <DCCReference Include="Source\Query\Atlas.Common.Query.Messages.pas"/>
         <DCCReference Include="Source\Query\Atlas.Common.Query.Service.pas"/>
         <DCCReference Include="Source\Query\Atlas.Common.Query.Output.pas"/>
         <DCCReference Include="Source\Metrics\Atlas.Common.Metrics.Collector.pas"/>
@@ -317,6 +319,7 @@
         <DCCReference Include="Source\Metrics\Atlas.Common.Metrics.DuplicateShapes.pas"/>
         <DCCReference Include="Source\Metrics\Atlas.Common.Metrics.DuplicateBaseline.pas"/>
         <DCCReference Include="Source\Metrics\Atlas.Common.Metrics.DuplicateCatalog.pas"/>
+        <DCCReference Include="Source\Metrics\Atlas.Common.Metrics.Keys.pas"/>
         <DCCReference Include="Source\Todos\Atlas.Common.Todos.Contract.pas"/>
         <DCCReference Include="Source\Todos\Atlas.Common.Todos.Scanner.pas"/>
         <DCCReference Include="Source\Todos\Atlas.Common.Todos.Report.pas"/>
@@ -381,14 +384,17 @@
         <DCCReference Include="Source\Sbom\Internals\Atlas.Common.Sbom.Internals.PackageUrl.pas"/>
         <DCCReference Include="Source\Sbom\Internals\Atlas.Common.Sbom.Internals.KnownLibraries.pas"/>
         <DCCReference Include="Source\Sbom\Internals\Atlas.Common.Sbom.Internals.Osv.pas"/>
+        <DCCReference Include="Source\Sbom\Atlas.Common.Sbom.LicenseNotes.pas"/>
         <DCCReference Include="Source\Sbom\Atlas.Common.Sbom.Vulnerabilities.pas"/>
         <DCCReference Include="Source\Sbom\Atlas.Common.Sbom.VulnerabilityCache.pas"/>
         <DCCReference Include="Source\Sbom\Atlas.Common.Sbom.Usage.pas"/>
         <DCCReference Include="Source\Sbom\Atlas.Common.Sbom.Root.pas"/>
         <DCCReference Include="Source\Mutation\Atlas.Common.Mutation.Contract.pas"/>
         <DCCReference Include="Source\Mutation\Atlas.Common.Mutation.Generator.pas"/>
+        <DCCReference Include="Source\Mutation\Atlas.Common.Mutation.Operators.pas"/>
         <DCCReference Include="Source\Mutation\Atlas.Common.Mutation.Report.pas"/>
         <DCCReference Include="Source\Rationale\Atlas.Common.Rationale.Contract.pas"/>
+        <DCCReference Include="Source\Rationale\Atlas.Common.Rationale.Entries.pas"/>
         <DCCReference Include="Source\Rationale\Atlas.Common.Rationale.References.pas"/>
         <DCCReference Include="Source\Rationale\Atlas.Common.Rationale.Scanner.pas"/>
         <DCCReference Include="Source\Architecture\Atlas.Common.Architecture.UsesGraph.pas"/>
@@ -430,6 +436,7 @@
         <DCCReference Include="Source\Hotspots\Atlas.Common.Hotspots.Contract.pas"/>
         <DCCReference Include="Source\Hotspots\Atlas.Common.Hotspots.History.pas"/>
         <DCCReference Include="Source\Hotspots\Atlas.Common.Hotspots.Analysis.pas"/>
+        <DCCReference Include="Source\Hotspots\Atlas.Common.Hotspots.Keys.pas"/>
         <DCCReference Include="Source\Hotspots\Atlas.Common.Hotspots.Service.pas"/>
         <DCCReference Include="Source\Hotspots\Atlas.Common.Hotspots.Report.pas"/>
         <DCCReference Include="Source\History\Atlas.Common.History.Contract.pas"/>
@@ -461,6 +468,7 @@
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.BodySpacing.pas"/>
         <DCCReference Include="Source\Projects\Atlas.Common.Projects.MissingUnit.pas"/>
         <DCCReference Include="Source\JsonRpc\Atlas.Common.JsonRpc.ApplyEdit.pas"/>
+        <DCCReference Include="Source\JsonRpc\Internals\Atlas.Common.JsonRpc.Internals.BufferedTransport.pas"/>
         <DCCReference Include="Source\JsonRpc\Atlas.Common.JsonRpc.ServerStatus.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.QualifiedNames.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.SignatureChanges.pas"/>
@@ -657,6 +665,8 @@
         <DCCReference Include="Source\Index\Atlas.Common.Index.Coverage.pas"/>
         <DCCReference Include="Source\Index\Atlas.Common.Index.Coverage.Report.pas"/>
         <DCCReference Include="Source\Index\Atlas.Common.Index.ProcessFiles.pas"/>
+        <DCCReference Include="Source\Index\Atlas.Common.Index.UnitNames.pas"/>
+        <DCCReference Include="Source\Index\Atlas.Common.Index.Visibility.pas"/>
         <DCCReference Include="Source\Index\Atlas.Common.Index.WorkDoneProgress.pas"/>
         <DCCReference Include="Source\Configuration\Atlas.Common.Configuration.Contract.pas"/>
         <DCCReference Include="Source\Configuration\Atlas.Common.Configuration.JsonTree.pas"/>
@@ -664,8 +674,10 @@
         <DCCReference Include="Source\Configuration\Atlas.Common.Configuration.RuleOverlay.pas"/>
         <DCCReference Include="Source\Configuration\Internals\Atlas.Common.Configuration.Internals.ScopeData.pas"/>
         <DCCReference Include="Source\Configuration\Atlas.Common.Configuration.Exclusions.pas"/>
+        <DCCReference Include="Source\Configuration\Atlas.Common.Configuration.Files.pas"/>
         <DCCReference Include="Source\Configuration\Atlas.Common.Configuration.Forbidden.pas"/>
         <DCCReference Include="Source\Configuration\Atlas.Common.Configuration.Reader.pas"/>
+        <DCCReference Include="Source\Configuration\Atlas.Common.Configuration.RuleAliases.pas"/>
         <DCCReference Include="Source\Configuration\Atlas.Common.Configuration.Sections.pas"/>
         <DCCReference Include="Source\Query\Atlas.Common.Query.SavedQueries.Settings.pas"/>
         <DCCReference Include="Source\Projects\Atlas.Common.Projects.Conditionals.Settings.pas"/>
@@ -683,6 +695,7 @@
         <DCCReference Include="Source\Sbom\Atlas.Common.Sbom.Settings.pas"/>
         <DCCReference Include="Source\Sbom\Atlas.Common.Sbom.SettingsEdits.pas"/>
         <DCCReference Include="Source\History\Internals\Atlas.Common.History.Internals.CoChange.Settings.pas"/>
+        <DCCReference Include="Source\History\Internals\Atlas.Common.History.Internals.Keys.pas"/>
         <DCCReference Include="Source\Completion\Atlas.Common.Completion.Settings.pas"/>
         <DCCReference Include="Source\Configuration\Sections\Atlas.Common.Configuration.Sections.General.pas"/>
         <DCCReference Include="Source\Configuration\Sections\Atlas.Common.Configuration.Sections.Rules.pas"/>
@@ -696,11 +709,12 @@
         <DCCReference Include="Source\Documents\Atlas.Common.Documents.Uris.pas"/>
         <DCCReference Include="Source\Documents\Atlas.Common.Documents.ChangeTracker.pas"/>
         <DCCReference Include="Source\Documents\Providers\Atlas.Common.Documents.Providers.DocumentStore.pas"/>
+        <DCCReference Include="Source\Documents\Atlas.Common.Documents.Reads.pas"/>
         <DCCReference Include="Source\JsonRpc\Atlas.Common.JsonRpc.Positions.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.RequestCancellation.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.Feature.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.Namespaces.pas"/>
-        <DCCReference Include="Source\Findings\Atlas.Common.Findings.Memo.pas"/>
+        <DCCReference Include="Source\Findings\Providers\Atlas.Common.Findings.Providers.Memo.pas"/>
         <DCCReference Include="Source\Diagnostics\Atlas.Common.Diagnostics.StatusFile.pas"/>
         <DCCReference Include="Source\Diagnostics\Atlas.Common.Diagnostics.ServerActivity.pas"/>
         <DCCReference Include="Source\Findings\Internals\Atlas.Common.Findings.Internals.MinimalCase.Candidates.pas"/>
@@ -732,6 +746,7 @@
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.IncludeFiles.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.ConditionalScanner.pas"/>
         <DCCReference Include="Source\DelphiVersions\Atlas.Common.DelphiVersions.Supported.pas"/>
+        <DCCReference Include="Source\DelphiVersions\Atlas.Common.DelphiVersions.BdsVersions.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.VersionBranches.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.LanguageFeatures.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.Preprocessor.pas"/>

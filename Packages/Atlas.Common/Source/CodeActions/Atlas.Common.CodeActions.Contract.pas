@@ -26,7 +26,7 @@ const
   /// <summary>Client-Befehl, der den Cursor im Dokument der Aktion auf Zeile (erstes Argument) und Zeichen
   /// (zweites Argument, beide 0-basiert) setzt (#915).</summary>
   cGoToPositionCommand = 'atlas.goToPosition';
-  /// <summary>Wie GoToPositionCommand; danach öffnet der Client den Parameter-Hint an der Stelle (#1007).</summary>
+  /// <summary>Wie cGoToPositionCommand; danach öffnet der Client den Parameter-Hint an der Stelle (#1007).</summary>
   cShowSignatureHelpCommand = 'atlas.showSignatureHelp';
   /// <summary>Client-Befehl, der die Unit-Beziehungen (#593) der Datei der Aktion zeigt, z. B. „Graph zeigen“ an
   /// einem Unit-Zyklus (#896).</summary>
@@ -77,7 +77,7 @@ type
     /// <summary>Befehl statt oder nach den Edits, z. B. für Dateiumwandlungen; '' ohne.</summary>
     Command: string;
     CommandArguments: TArray<string>;
-    /// <summary>Kennung für Clients, die eine bestimmte Aktion suchen (UsesRemoveTag, #621); '' ohne.</summary>
+    /// <summary>Kennung für Clients, die eine bestimmte Aktion suchen (cUsesRemoveTag, #621); '' ohne.</summary>
     Tag: string;
     /// <summary>Text, den der Client vor dem Übernehmen als Vorschau zeigt (neue Signatur, #663); '' ohne.</summary>
     Preview: string;

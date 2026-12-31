@@ -120,6 +120,7 @@ uses
   Atlas.Common.Documents.Uris,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Localization.Texts,
+  Atlas.Common.Sbom.LicenseNotes,
   Atlas.Common.Sbom.Usage,
   Atlas.Text.Locked,
   Lsp.Internals.ProjectSbom;
@@ -303,7 +304,7 @@ begin
   begin
     Exit;
   end;
-  Result := TSbomNotes.LicenseFileOf(AComponent.Notes);
+  Result := TSbomLicenseNotes.LicenseFileOf(AComponent.Notes);
   if (Result = '') and HasNote(AComponent, TSbomNotes.cFromSettings) then
   begin
     Result := 'settings';

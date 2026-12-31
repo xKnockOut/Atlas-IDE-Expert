@@ -15,7 +15,7 @@
 /// JSON (Format 1, Zeilen ab 1):
 ///   {"format": 1, "stacks": 12, "gapCount": 1, "unmatchedStacks": 4, "unmatchedBytes": 220,
 ///    "omittedStacks": 0, "omittedBytes": 0,
-///    "sites": [{"state": "gap", "file": "Atlas.Core.Tracker.Export.pas", "line": 212, "routine": "…",
+///    "sites": [{"state": "gap", "file": "Core.Tracker.Export.pas", "line": 212, "routine": "…",
 ///               "bytes": 96, "blocks": 2, "grown": false, "rules": []}]}</remarks>
 unit Atlas.Common.Leaks.Gaps;
 

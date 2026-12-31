@@ -1,4 +1,4 @@
-﻿unit Atlas.Common.Findings.Memo.Tests;
+﻿unit Atlas.Common.Findings.Providers.Memo.Tests;
 
 // Treffer der Prüfregeln je Datei und Text (2.0-stable): Die Diagnose legt ab, die Code-Aktion liest am selben Text
 // und rechnet die Regeln nicht noch einmal; ohne abgelegte Treffer rechnet sie nur für source.fixAll selbst.
@@ -86,7 +86,7 @@ uses
   Lsp.Adapters.CodeActions,
   Atlas.Tests.LspRules,
   Atlas.Common.Findings.Contract.Memo,
-  Atlas.Common.Findings.Memo,
+  Atlas.Common.Findings.Providers.Memo,
   Atlas.Common.Findings.Contract;
 
 const

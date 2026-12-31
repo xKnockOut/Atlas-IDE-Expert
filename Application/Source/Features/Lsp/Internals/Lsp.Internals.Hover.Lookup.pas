@@ -66,7 +66,8 @@ uses
   Atlas.Common.Diagnostics.RequestScope,
   Atlas.Text.Lines,
   Atlas.Text.PathKeys,
-  Atlas.Common.Localization.Texts;
+  Atlas.Common.Localization.Texts,
+  Atlas.Common.Rationale.Entries;
 
 {$SCOPEDENUMS ON}
 
