@@ -317,7 +317,7 @@ procedure GoTo_(const ATarget: TAtlasNavPlace);
 var
   mView: IOTAEditView;
 begin
-  TAtlasIdeNavigation.GoToLocation(ATarget.FileName, Max(0, ATarget.Line - 1), Max(0, ATarget.Column - 1));
+  TAtlasIdeNavigation.GoToEditorPlace(ATarget.FileName, ATarget.Line, ATarget.Column);
   // Der eigene Sprung ist kein neuer Eintrag: Ausgangspunkt für den nächsten Tick ist das Ziel.
   if State <> nil then
   begin

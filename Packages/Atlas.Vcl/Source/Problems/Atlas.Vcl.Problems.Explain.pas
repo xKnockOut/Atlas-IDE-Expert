@@ -110,6 +110,8 @@ type
     FClose: TButton;
     FFitting: Boolean;
     FLocation: TAtlasExplainLocation;
+    /// <summary>Bruchteil einer Raste des Mausrads, der noch nicht gerollt ist (Touchpad).</summary>
+    FWheelRest: Integer;
     /// <summary>Überschrift AHeading in AColor und darunter das Beispiel AText.</summary>
     function AddExample(const AHeading: string; AColor: TColor; const AText: string; out AHeadingLabel: TLabel): TMemo;
     /// <summary>Leiste am unteren Rand: „Schließen“ rechts, „Im DocWiki öffnen“ links (#54, nur mit AUrl); die
@@ -174,6 +176,7 @@ uses
   System.Math,
   Vcl.Graphics,
   Atlas.Vcl.Controls.WrapLabel,
+  Atlas.Plugin.Diagnostics.GridLayout,
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Problems.Texts;
 
@@ -438,16 +441,14 @@ begin
 end;
 
 function TAtlasRuleExplainDialog.DoMouseWheel(Shift: TShiftState; WheelDelta: Integer; MousePos: TPoint): Boolean;
-var
-  mStep: Integer;
 begin
   Result := inherited DoMouseWheel(Shift, WheelDelta, MousePos);
   if Result or (FContent = nil) then
   begin
     Exit;
   end;
-  mStep := Canvas.TextHeight('Wg') * cWheelLines;
-  FContent.VertScrollBar.Position := FContent.VertScrollBar.Position - (WheelDelta div WHEEL_DELTA) * mStep;
+  FContent.VertScrollBar.Position := FContent.VertScrollBar.Position + TAtlasGridLayout.WheelPixels(FWheelRest,
+    WheelDelta, cWheelLines, Canvas.TextHeight('Wg'), FContent.Height);
   Result := True;
 end;
 
