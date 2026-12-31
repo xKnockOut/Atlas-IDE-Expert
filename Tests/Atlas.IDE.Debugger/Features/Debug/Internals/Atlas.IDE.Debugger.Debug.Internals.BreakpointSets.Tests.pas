@@ -47,6 +47,10 @@ type
     procedure SwitchDisablesOtherSetsOnly;
     [Test]
     procedure AddKeepsOtherSets;
+    /// <summary>Ohne Thread-Bedingung bleibt die Datei wie bisher; eine ohne das Feld gilt für alle Threads
+    /// (#4570).</summary>
+    [Test]
+    procedure ThreadConditionIsOptional;
   end;
 
 implementation
@@ -132,6 +136,7 @@ begin
   mSet.Entries[0].Props.DoBreak := False;
   mSet.Entries[0].Props.LogMessage := 'gespeichert';
   mSet.Entries[0].Props.StackFrames := 5;
+  mSet.Entries[0].Props.ThreadCondition := '''Import''';
   mJson := TAtlasBreakpointSets.ToJson(mSet, FFolder);
   Assert.IsTrue(mJson.Contains('"file":"Src/Kunden.pas"'), mJson);
   Assert.IsTrue(TAtlasBreakpointSets.Parse(mJson, FFolder, 'Datei', mRead));
@@ -149,6 +154,7 @@ begin
   Assert.AreEqual('gespeichert', mRead.Entries[0].Props.LogMessage);
   Assert.IsTrue(mRead.Entries[0].Props.LogResult);
   Assert.AreEqual(5, mRead.Entries[0].Props.StackFrames);
+  Assert.AreEqual('''Import''', mRead.Entries[0].Props.ThreadCondition);
 end;
 
 procedure TAtlasBreakpointSetsTests.FileBesideTheFolderKeepsItsPath;
@@ -257,6 +263,20 @@ begin
   Assert.AreEqual(2, Integer(Length(mActions)));
   Assert.AreEqual(Ord(TAtlasBreakpointSetActionKind.Create), Ord(mActions[0].Kind));
   Assert.AreEqual(Ord(TAtlasBreakpointSetActionKind.Missing), Ord(mActions[1].Kind));
+end;
+
+procedure TAtlasBreakpointSetsTests.ThreadConditionIsOptional;
+var
+  mSet, mRead: TAtlasBreakpointSet;
+  mJson: string;
+begin
+  mSet := Default(TAtlasBreakpointSet);
+  mSet.Name := 'Import';
+  mSet.Entries := [Entry(7)];
+  mJson := TAtlasBreakpointSets.ToJson(mSet, FFolder);
+  Assert.IsFalse(mJson.Contains('threadCondition'), mJson);
+  Assert.IsTrue(TAtlasBreakpointSets.Parse(mJson, FFolder, 'Datei', mRead));
+  Assert.AreEqual('', mRead.Entries[0].Props.ThreadCondition);
 end;
 
 end.

@@ -156,6 +156,7 @@ begin
   Result.HandleExceptions := ABreakpoint.DoHandleExceptions;
   Result.IgnoreExceptions := ABreakpoint.DoIgnoreExceptions;
   Result.StackFrames := ABreakpoint.StackFramesToLog;
+  Result.ThreadCondition := ABreakpoint.ThreadCondition;
 end;
 
 procedure ApplyProps(const ABreakpoint: IOTABreakpoint; const AProps: TAtlasBreakpointProps);
@@ -172,6 +173,7 @@ begin
   ABreakpoint.DoHandleExceptions := AProps.HandleExceptions;
   ABreakpoint.DoIgnoreExceptions := AProps.IgnoreExceptions;
   ABreakpoint.StackFramesToLog := AProps.StackFrames;
+  ABreakpoint.ThreadCondition := AProps.ThreadCondition;
   ABreakpoint.Enabled := AProps.Enabled;
 end;
 

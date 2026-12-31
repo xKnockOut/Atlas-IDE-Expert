@@ -31,6 +31,8 @@ type
     HandleExceptions: Boolean;
     IgnoreExceptions: Boolean;
     StackFrames: Integer;
+    /// <summary>Thread-Bedingung der IDE; '' = jeder Thread.</summary>
+    ThreadCondition: string;
     /// <summary>Vorgabe der IDE: an, hält, Ergebnis protokollieren.</summary>
     class function Default: TAtlasBreakpointProps; static;
   end;

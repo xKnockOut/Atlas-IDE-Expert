@@ -193,6 +193,7 @@ begin
   begin
     Result.AddPair('stackFrames', TJSONNumber.Create(AEntry.Props.StackFrames));
   end;
+  TJsonBuild.AddText(Result, 'threadCondition', AEntry.Props.ThreadCondition);
 end;
 
 function EntryOf(AObject: TJSONObject; const AFolder: string; out AEntry: TAtlasBreakpointSetEntry): Boolean;
@@ -220,6 +221,7 @@ begin
   AEntry.Props.HandleExceptions := TJsonRead.Flag(AObject, 'handleExceptions');
   AEntry.Props.IgnoreExceptions := TJsonRead.Flag(AObject, 'ignoreExceptions');
   AEntry.Props.StackFrames := TJsonRead.IntOr(AObject, 'stackFrames', 0);
+  AEntry.Props.ThreadCondition := TJsonRead.Text(AObject, 'threadCondition');
 end;
 
 class function TAtlasBreakpointSets.ToJson(const ASet: TAtlasBreakpointSet; const AProjectFolder: string): string;
