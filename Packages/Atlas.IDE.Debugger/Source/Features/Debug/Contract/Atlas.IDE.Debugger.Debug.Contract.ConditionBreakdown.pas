@@ -3,7 +3,8 @@
 /// <remarks>
 /// Vertrag der Zerlegung einer Bedingung am Halt (#3927) für das Hosting: die Bedingung mit ihren Teilen aus der
 /// Antwort des Servers, die fertigen Zeilen für das Fenster, die Texte, IAtlasConditionBreakdown (umgesetzt in
-/// TAtlasConditionBreakdown), IAtlasBuiltSources (TAtlasBuiltSources) und die Logik IAtlasDebugConditionLogic.</remarks>
+/// TAtlasConditionBreakdown), IAtlasBuiltSources (TAtlasBuiltSources) und die Logik
+/// IAtlasDebugConditionLogic.</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.ConditionBreakdown;
 
 interface

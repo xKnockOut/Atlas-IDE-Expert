@@ -437,6 +437,8 @@ contains
   Atlas.IDE.Debugger.Debug.Internals.BreakpointRules in 'Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.BreakpointRules.pas',
   Atlas.IDE.Debugger.Debug.Internals.RoutinePattern in 'Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.RoutinePattern.pas',
   Atlas.IDE.Debugger.Debug.Internals.ExceptionRules in 'Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.ExceptionRules.pas',
+  Atlas.IDE.Debugger.Debug.Internals.ExceptionAncestors in 'Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.ExceptionAncestors.pas',
+  Atlas.IDE.Debugger.Debug.Internals.ExceptionRuleBook in 'Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.ExceptionRuleBook.pas',
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointRulesView in 'Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.BreakpointRulesView.pas',
   Atlas.IDE.Debugger.Debug.Hosting.ExceptionMessageRule in 'Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.ExceptionMessageRule.pas',
   Atlas.IDE.Debugger.Debug.Hosting.ExceptionRuleEdit in 'Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.ExceptionRuleEdit.pas',

@@ -11,17 +11,18 @@
 /// - Ersatztext und Ansicht rechnet der Kern (TAtlasVisualizers) mit den
 ///   Rückrufen von TAtlasIdeDebugEvaluator; der Ersatztext hat
 ///   debug.visualizers.timeoutMs für alle Auswertungen zusammen, das
-///   Ansichtsfenster ViewBudgetFactor-mal so viel. Gelingt nichts, bleibt der
+///   Ansichtsfenster cViewBudgetFactor-mal so viel. Gelingt nichts, bleibt der
 ///   Text der IDE.
-/// - ApplySettings meldet neu an, wenn sich Schalter, Arten oder Grenzen
-///   ändern; Stop meldet alles ab und schließt offene Ansichtsfenster.
+/// - ApplySettings meldet neu an, wenn sich Schalter oder Arten ändern (die
+///   übrigen Einstellungen liest Atlas je Wert); Stop meldet alles ab und
+///   schließt offene Ansichtsfenster.
 /// - Das Ansichtsfenster (TAtlasIdeViewerUpdater) holt seinen Inhalt über eine
 ///   Quelle (TAtlasViewSource); die eigenen Wertdarstellungen (#854) nutzen es
 ///   mit ihrer Tabelle. Jedes Fenster gehört einer Gruppe, damit Stop nur die
 ///   eigenen schließt.
 /// - Visualisierer der Open Tools API laufen laut Embarcadero nur mit dem
-///   32-Bit-Debugger ohne LLDB. Für Win64 und Hover bereitet HoverText den Wert
-///   im Atlas-Tooltip auf (Art aus Typ und Vorfahren laut Server).
+///   32-Bit-Debugger ohne LLDB. Für Win64 und Hover holt HoverText den Text
+///   für den Atlas-Tooltip aus dem Kern (Art aus Typ und Vorfahren laut Server).
 /// Nur im Hauptthread verwenden.</remarks>
 unit Atlas.IDE.Debugger.Debug.Hosting.Visualizers;
 
@@ -499,9 +500,7 @@ class function TAtlasIdeVisualizers.HoverText(const AExpression: string; const A
   const AEvalResult: string; ACalls: Boolean): string;
 var
   mWanted: TAtlasVisualizerOptions;
-  mKind: TAtlasVisualizerKind;
-  mTypeName, mClassName: string;
-  mContext: TAtlasVisualizerContext;
+  mTypeName: string;
   mChain: TArray<string>;
 begin
   Result := '';
@@ -510,39 +509,14 @@ begin
     Exit;
   end;
   mWanted := Options;
-  if ACalls then
-  begin
-    mWanted.Evaluation := TAtlasVisualizerEvaluation.Calls;
-  end;
   mChain := nil;
   for mTypeName in ATypeChain do
   begin
     mChain := mChain + [mTypeName];
   end;
   try
-    mContext := TAtlasIdeDebugEvaluator.Context(TAtlasDebuggerSettings.Current.DebugVisualizerTimeoutMs);
-    // Typ unbekannt (Fenster „Auswerten“): mit erlaubten Aufrufen fragt Atlas das Objekt selbst (#3110).
-    if (Length(mChain) = 0) and ACalls and TAtlasDebugVisualizersSlot.Get.IsStructured(AEvalResult) and
-      mContext.Eval('(' + AExpression + ').ClassName', TAtlasVisualizerEvaluation.Calls, mClassName) then
-    begin
-      mChain := [TAtlasDebugVisualizersSlot.Get.Unquote(mClassName)];
-    end;
-    mTypeName := '';
-    if Length(mChain) > 0 then
-    begin
-      mTypeName := mChain[0];
-    end;
-    if (Length(mChain) > 0) and TAtlasDebugVisualizersSlot.Get.KindOfChain(mChain, mKind) then
-    begin
-      if TAtlasDebugVisualizersSlot.Get.Wants(True, mKind, mWanted.Kinds) then
-      begin
-        Result := TAtlasDebugVisualizersSlot.Get.Replacement(mKind, AExpression, mTypeName, AEvalResult, mWanted,
-          mContext);
-      end;
-      Exit;
-    end;
-    // Objekt ohne Art: Klassenname und Name statt des ersten Felds (#3110).
-    Result := TAtlasDebugVisualizersSlot.Get.ObjectSummary(AExpression, mTypeName, AEvalResult, mWanted, mContext);
+    Result := TAtlasDebugVisualizersSlot.Get.HoverText(AExpression, mChain, AEvalResult, ACalls, mWanted,
+      TAtlasIdeDebugEvaluator.Context(TAtlasDebuggerSettings.Current.DebugVisualizerTimeoutMs));
   except
     on E: Exception do
     begin

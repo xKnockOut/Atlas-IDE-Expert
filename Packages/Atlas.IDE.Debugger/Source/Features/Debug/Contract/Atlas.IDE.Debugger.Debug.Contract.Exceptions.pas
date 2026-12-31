@@ -4,17 +4,18 @@
 /// Exceptions eines Debug-Halts als Datentypen für Logik und Hosting (#3093): Einträge des Verlaufs, Exception-Dialog
 /// der IDE, Regeln und Ignorier-Liste, Inhalt der Exception-Leiste, Zustand beim Erfassen. Was Atlas daraus ableitet,
 /// rechnen Atlas.IDE.Debugger.Debug.Internals.Exceptions, .ExceptionDialog(Flow), .ExceptionRules, .IgnoreList,
-/// .ExceptionBanner, .ExceptionBarFlow, .ExceptionCapture und .KnownErrors; das Hosting erreicht diese Logik über
-/// IAtlasDebugExceptionsLogic, IAtlasDebugExceptionRulesLogic und IAtlasDebugExceptionBarLogic
-/// (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+/// .ExceptionRuleBook, .ExceptionAncestors, .ExceptionBanner, .ExceptionBarFlow, .ExceptionCapture und .KnownErrors;
+/// das Hosting erreicht diese Logik über IAtlasDebugExceptionsLogic, IAtlasDebugExceptionRulesLogic und
+/// IAtlasDebugExceptionBarLogic (Slots in Atlas.IDE.Debugger.Debug.Hosting.StopsLogic). Was die geltenden Regeln
+/// (IAtlasExceptionRuleBook) von der IDE brauchen, reicht das Hosting als IAtlasExceptionRuleHost hinein.</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.Exceptions;
 
 interface
 
 uses
   System.SysUtils,
-  System.JSON,
   Atlas.Plugin.KnownErrors.Contract,
+  Atlas.Plugin.Lsp.Contract,
   Atlas.IDE.Debugger.Debug.Contract.CallStack;
 
 {$SCOPEDENUMS ON}
@@ -251,8 +252,8 @@ type
 
   /// <summary>Verlauf der Exceptions einer Sitzung (#578), höchstens cMaxEntries Einträge.</summary>
   IAtlasDebugExceptionHistory = interface
-    /// <summary>Lesezugriff für Count.</summary>
     ['{8B6F0D3E-4A27-4C9B-9E15-7D2C3A81F604}']
+    /// <summary>Lesezugriff für Count.</summary>
     function GetCount: Integer;
     /// <summary>Lesezugriff für Items.</summary>
     function GetItem(AIndex: Integer): TAtlasDebugException;
@@ -280,6 +281,83 @@ type
     property Items[AIndex: Integer]: TAtlasDebugException read GetItem; default;
     /// <summary>Zähler der Debug-Sitzungen; StartSession zählt weiter.</summary>
     property Session: Integer read GetSession;
+  end;
+
+  /// <summary>Was Atlas nach einer Änderung an den Regeln meldet; in Klammern die Werte für die Platzhalter.</summary>
+  TAtlasExceptionRuleSaid = (
+    /// <summary>Regel mit Meldung angelegt (Klasse, Muster).</summary>
+    MessageRule,
+    /// <summary>Regel nach Ort angelegt (Klasse, Ort).</summary>
+    PlaceRule,
+    /// <summary>Regeln mit Meldung entfernt (Klasse).</summary>
+    MessageRulesRemoved,
+    /// <summary>Die Projektdatei ist abgeschaltet oder es gibt keinen Ort für sie.</summary>
+    ProjectOff,
+    /// <summary>Die Projektdatei ließ sich nicht schreiben (Grund).</summary>
+    ProjectFailed,
+    /// <summary>Regeln des Projekts geschrieben (Datei, Anzahl).</summary>
+    ProjectSaved);
+
+  /// <summary>Fragen nach Klassen an den Server, alle an dieselbe Sitzung.</summary>
+  IAtlasExceptionClassQuery = interface
+    ['{198FDDC8-ADCC-4036-9B81-C256917EF6A1}']
+    /// <summary>Symbole zum Namen AClass; leer nach ATimeoutMs.</summary>
+    function Symbols(const AClass: string; ATimeoutMs: Cardinal): TArray<TAtlasSymbol>;
+    /// <summary>Einträge der Typhierarchie am Fundort von ASymbol.</summary>
+    function Entries(const ASymbol: TAtlasSymbol): TArray<TAtlasHierarchyItem>;
+    /// <summary>Direkte Obertypen von AItem.</summary>
+    function Supertypes(const AItem: TAtlasHierarchyItem): TArray<TAtlasHierarchyItem>;
+  end;
+
+  /// <summary>Was die geltenden Regeln von der IDE brauchen; umgesetzt im Hosting.</summary>
+  IAtlasExceptionRuleHost = interface
+    ['{CC4BE04F-9574-4440-B9B4-306F3703192C}']
+    /// <summary>Persönliche Regeln; leer ohne Ablage.</summary>
+    function Personal: TAtlasExceptionRuleList;
+    /// <summary>Speichert die persönlichen Regeln ARules und meldet ASaid ('' = still).</summary>
+    procedure SavePersonal(const ARules: TAtlasExceptionRuleList; const ASaid: string);
+    /// <summary>"exceptionRules" aus der Projektdatei .atlas als JSON-Text; '' ohne.</summary>
+    function ProjectText: string;
+    /// <summary>Projektdatei, in die Atlas schreibt; '' wenn abgeschaltet oder ohne Projekt.</summary>
+    function ProjectFile: string;
+    /// <summary>Liest die Projektdatei neu.</summary>
+    procedure RefreshProject;
+    /// <summary>debug.exceptionMessageRules.</summary>
+    function MessageRulesOn: Boolean;
+    /// <summary>debug.exceptionRules.</summary>
+    function PlaceRulesOn: Boolean;
+    /// <summary>Fragen an die laufende Sitzung des Servers; nil ohne.</summary>
+    function ClassQuery: IAtlasExceptionClassQuery;
+    /// <summary>Meldung ASaid mit den Werten AArgs in der Sprache der IDE.</summary>
+    function Said(ASaid: TAtlasExceptionRuleSaid; const AArgs: array of const): string;
+  end;
+
+  /// <summary>Die geltenden Exception-Regeln: persönliche vor denen des Projekts, mit Treffern je Sitzung. Nur im
+  /// Hauptthread.</summary>
+  IAtlasExceptionRuleBook = interface
+    ['{875769DD-65BD-49A7-8AFF-1C677DE9854D}']
+    /// <summary>Regeln aus der Projektdatei .atlas; ohne Datei keine.</summary>
+    function ProjectRules: TAtlasExceptionRuleList;
+    /// <summary>Alle Regeln in der Reihenfolge, in der sie gelten.</summary>
+    function All: TAtlasExceptionRuleList;
+    /// <summary>Treffer je Regel in der laufenden Sitzung.</summary>
+    function Hits: TAtlasExceptionRuleHits;
+    /// <summary>Erste passende Regel aus APersonal und denen des Projekts nach den Schaltern; zählt ihren Treffer.
+    /// </summary>
+    function Decide(const APersonal: TAtlasExceptionRuleList; const AFacts: TAtlasExceptionFacts;
+      out AAction: TAtlasExceptionAction): Boolean;
+    /// <summary>Neue Debug-Sitzung: Treffer zurück auf 0, Vorfahren neu fragen.</summary>
+    procedure SessionStarted;
+    /// <summary>Persönliche Regel speichern (#2549); False, wenn sie schon so galt oder unbrauchbar ist.</summary>
+    function AddRule(const ARule: TAtlasExceptionRule): Boolean;
+    /// <summary>Persönliche Regeln mit Meldung für AClass entfernen (#2549).</summary>
+    procedure RemoveMessageRules(const AClass: string);
+    /// <summary>„Nur an dieser Stelle ignorieren“ als Regel (#838): Klasse in der ersten eigenen Methode nur
+    /// vermerken. False ohne debug.exceptionRules oder ohne eigene Methode (dann gilt der gemerkte Ort).</summary>
+    function IgnoreHere(const AClass: string; const AFrames: TAtlasDebugFrames): Boolean;
+    /// <summary>Schreibt ARules in die Projektdatei .atlas; Kommentare und übrige Schlüssel bleiben. Das Ergebnis
+    /// meldet Atlas über SavePersonal des Hosts, mit den dort gespeicherten persönlichen Regeln.</summary>
+    procedure SaveProject(const ARules: TAtlasExceptionRuleList);
   end;
 
   /// <summary>Logik der Exceptions (Verlauf, Dialog, Erfassen) für das Hosting.</summary>
@@ -344,36 +422,20 @@ type
   /// <summary>Logik der Exception-Regeln und der Ignorier-Liste für das Hosting.</summary>
   IAtlasDebugExceptionRulesLogic = interface
     ['{E47C5F7A-41FA-4ABA-8C0B-79F6BDD4B4C8}']
+    /// <summary>Die geltenden Regeln (TAtlasExceptionRuleBook) mit AHost für IDE, Server und Projektdatei.</summary>
+    function NewRuleBook(const AHost: IAtlasExceptionRuleHost): IAtlasExceptionRuleBook;
     /// <summary>Vorschlag aus einer Meldung: Zahlen, Adressen und Texte in Hochkommas werden zu *.</summary>
     function SuggestPattern(const AMessage: string): string;
     /// <summary>Ist das Muster brauchbar? AError nennt bei einem ungültigen Ausdruck den Grund.</summary>
     function ValidPattern(const APattern: string; ARegex: Boolean; out AError: string): Boolean;
     /// <summary>Regel AIndex um ADelta Plätze verschieben (Reihenfolge = Vorrang); False außerhalb.</summary>
     function MoveRule(var ARules: TAtlasExceptionRuleList; AIndex, ADelta: Integer): Boolean;
-    /// <summary>Persönliche Regeln vor denen des Projekts, mit gesetzter Herkunft.</summary>
-    function Combined(const APersonal, AProject: TAtlasExceptionRuleList): TAtlasExceptionRuleList;
-    /// <summary>Index der ersten eingeschalteten Regel einer der Arten AKinds, die passt; -1 ohne.</summary>
-    function FirstMatch(const ARules: TAtlasExceptionRuleList; const AFacts: TAtlasExceptionFacts;
-      AKinds: TAtlasExceptionRuleKinds): Integer;
-    /// <summary>Arten nach den Schaltern debug.exceptionMessageRules und debug.exceptionRules.</summary>
-    function Kinds(AMessages, APlaces: Boolean): TAtlasExceptionRuleKinds;
-    /// <summary>Braucht eine eingeschaltete Regel der Arten AKinds die Vorfahren von AClass (mit Nachfahren und
-    /// anderer Klasse)?</summary>
-    function NeedsAncestors(const ARules: TAtlasExceptionRuleList; const AClass: string;
-      AKinds: TAtlasExceptionRuleKinds): Boolean;
     /// <summary>Routine des ersten eigenen Rahmens, Ort der Regeln (auch ohne debug.justMyCode); '' ohne.</summary>
     function OwnRoutine(const AFrames: TAtlasDebugFrames): string;
     /// <summary>Unit des ersten eigenen Rahmens („Kunden.Import“); '' ohne.</summary>
     function OwnUnit(const AFrames: TAtlasDebugFrames): string;
     /// <summary>Gleiche Regeln in gleicher Reihenfolge (Inhalt wie in der Datei, ohne Herkunft)?</summary>
     function SameRules(const ALeft, ARight: TAtlasExceptionRuleList): Boolean;
-    /// <summary>Text der Projektdatei mit ARules unter "exceptionRules"; Kommentare und übrige Schlüssel bleiben.
-    /// Ein leerer Text beginnt mit ASkeleton.</summary>
-    function WithProjectRules(const AText, ASkeleton: string; const ARules: TAtlasExceptionRuleList): string;
-    /// <summary>Regeln aus dem Feld "rules"; unbrauchbare (ohne Klasse, ungültiges Muster) entfallen.</summary>
-    function ParseRules(AValue: TJSONValue): TAtlasExceptionRuleList;
-    /// <summary>Regel hinzufügen; eine mit gleichen Bedingungen wird ersetzt. True bei einer Änderung.</summary>
-    function PutRule(var ARules: TAtlasExceptionRuleList; const ARule: TAtlasExceptionRule): Boolean;
     /// <summary>Hat die Regel ein Muster für die Meldung?</summary>
     function RuleHasMessage(const ARule: TAtlasExceptionRule): Boolean;
     /// <summary>Schlüssel für die Treffer der Sitzung: Herkunft und Bedingungen.</summary>
@@ -398,8 +460,6 @@ type
     /// <summary>Nimmt die Stelle auf; False, wenn sie unvollständig ist oder schon ignoriert wird.</summary>
     function AddIgnoredLocation(var AList: TAtlasDebugIgnoreList; const AProject, AClass, AFileName: string;
       ALine: Integer): Boolean;
-    /// <summary>Regeln mit Meldung für AClass entfernen; Zahl der entfernten.</summary>
-    function RemoveMessageRules(var AList: TAtlasDebugIgnoreList; const AClass: string): Integer;
   end;
 
   /// <summary>Aus der Antwort des Trackers; Off und Busy ergeben eine leere Leiste.</summary>

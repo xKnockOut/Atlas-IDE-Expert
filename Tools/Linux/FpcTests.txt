@@ -1269,6 +1269,8 @@ Atlas.IDE.Debugger.Debug.Internals.BreakpointAnchors.Tests
 Atlas.IDE.Debugger.Debug.Internals.BreakpointRules.Tests
 Atlas.IDE.Debugger.Debug.Internals.RoutinePattern.Tests
 Atlas.IDE.Debugger.Debug.Internals.ExceptionRules.Tests
+Atlas.IDE.Debugger.Debug.Internals.ExceptionAncestors.Tests
+Atlas.IDE.Debugger.Debug.Internals.ExceptionRuleBook.Tests
 Lsp.Internals.CompactJson.Tests
 Lsp.Internals.Completion.HiddenMembers.Tests
 Atlas.Common.Pascal.TypeConversions.Tests
