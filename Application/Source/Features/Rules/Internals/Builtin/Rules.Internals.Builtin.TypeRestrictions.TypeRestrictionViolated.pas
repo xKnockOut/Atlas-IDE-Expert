@@ -33,7 +33,7 @@
 ///                                 aus. Korrekturen: Direktive entfernen bzw.
 ///                                 static ergänzen.
 /// </remarks>
-unit Rules.Internals.Builtin.TypeRestrictions.Records;
+unit Rules.Internals.Builtin.TypeRestrictions.TypeRestrictionViolated;
 
 interface
 
@@ -67,6 +67,7 @@ uses
   Rules.Internals.Derived,
   Atlas.Common.Configuration.RuleOptions,
   Atlas.Common.Semantics.Ancestry,
+  Rules.Internals.Builtin.TypeRestrictions.FileTypes,
   Rules.Internals.Builtin.TypeRestrictions.Heads,
   Rules.Internals.Builtin.TypeRestrictions.Symbols,
   Atlas.Common.Localization.Texts,
@@ -1219,6 +1220,6 @@ begin
 end;
 
 initialization
-  TAtlasTextTables.Add('Rules.Internals.Builtin.TypeRestrictions.Records', cTexts);
+  TAtlasTextTables.Add('Rules.Internals.Builtin.TypeRestrictions.TypeRestrictionViolated', cTexts);
 
 end.

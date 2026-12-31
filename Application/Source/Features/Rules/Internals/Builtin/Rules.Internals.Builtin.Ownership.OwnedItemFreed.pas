@@ -9,7 +9,6 @@ interface
 uses
   System.SysUtils,
   Rules.Contract,
-  Rules.Internals.Registry,
   Atlas.Common.Index.Contract;
 
 type

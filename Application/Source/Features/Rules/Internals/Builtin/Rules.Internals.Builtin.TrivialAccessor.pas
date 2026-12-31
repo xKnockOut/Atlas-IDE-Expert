@@ -11,7 +11,7 @@
 ///                     erst die Code-Aktion „Zugriffsmethode durch Feld
 ///                     ersetzen“ an derselben Stelle über die Referenzsuche.
 ///
-/// Erkennung liefert TInlineAccessor (Editing).
+/// Erkennung liefert TInlineAccessor (Atlas.Common.Semantics.InlineAccessor).
 /// </remarks>
 unit Rules.Internals.Builtin.TrivialAccessor;
 

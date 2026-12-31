@@ -1,17 +1,14 @@
 ﻿/// <summary>Regel redundant-begin-end: begin und end um eine einzelne Anweisung.</summary>
 /// <remarks>
-/// Regel redundant-begin-end aus Rules.Internals.Builtin.Style (#3096); angemeldet wird sie dort.
+/// begin/end um eine einzelne Anweisung (Standard aus).
+/// Gehört zu Rules.Internals.Builtin.Style; angemeldet wird sie dort in RegisterStyleRules.
 /// </remarks>
 unit Rules.Internals.Builtin.Style.RedundantBeginEnd;
 
 interface
 
 uses
-  Rules.Contract,
-  Rules.Internals.Builtin.Style.LineLength,
-  Rules.Internals.Builtin.Style.Declarations,
-  Rules.Internals.Builtin.Style.BeginEnd,
-  Rules.Internals.Builtin.Style.MethodOrder;
+  Rules.Contract;
 
 type
   TRedundantBeginEndRule = class(TInterfacedObject, IRule)
@@ -25,9 +22,7 @@ type
 implementation
 
 uses
-  Rules.Internals.Registry,
   System.SysUtils,
-  System.Math,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.SyntaxTree,

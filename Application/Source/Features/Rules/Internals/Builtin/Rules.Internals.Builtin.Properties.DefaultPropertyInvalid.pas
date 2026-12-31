@@ -25,7 +25,7 @@ type
 implementation
 
 uses
-  Rules.Internals.Registry,
+  System.StrUtils,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Severity.Contract,
   Atlas.Common.Index.Contract,
@@ -38,6 +38,36 @@ uses
   Atlas.Common.Semantics.Ancestry,
   Rules.Internals.Trees,
   Rules.Internals.Builtin.Properties.Shared;
+
+/// <summary>Property mit default-Angabe in einem Typ, aktiv?</summary>
+function IsDefaultProperty(const ASymbol: TIndexSymbol): Boolean;
+begin
+  Result := (ASymbol.Kind = TIndexSymbolKind.Property_) and ASymbol.IsDefault and (ASymbol.Container <> '') and
+    not ASymbol.Unavailable;
+end;
+
+/// <summary>Zwei default-Properties desselben Typs mit Typ und ohne Bedingung: vergleichbar?</summary>
+function Comparable(const AEarlier, ASymbol: TIndexSymbol): Boolean;
+begin
+  Result := SameText(AEarlier.Container, ASymbol.Container) and (ASymbol.TypeName <> '') and
+    (AEarlier.TypeName <> '') and (AEarlier.Condition = '') and (ASymbol.Condition = '');
+end;
+
+/// <summary>Nennt die Signatur des Helpers AHelper einen Typ der Kette AChain?</summary>
+function HelperNames(const AHelper: TIndexSymbol; const AChain: TArray<TSymbolLocation>): Boolean;
+var
+  mLocation: TSymbolLocation;
+begin
+  for mLocation in AChain do
+  begin
+    if ContainsText(' ' + AHelper.Signature + ' ', ' ' + mLocation.Symbol.Name + ' ') or
+      ContainsText(AHelper.Signature, ' ' + mLocation.Symbol.Name + ')') then
+    begin
+      Exit(True);
+    end;
+  end;
+  Result := False;
+end;
 
 type
   /// <summary>Ein Lauf von default-property-invalid über eine Datei.</summary>

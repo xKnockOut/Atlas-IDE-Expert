@@ -397,4 +397,7 @@ begin
   ARegistry.Register(TTextConcatWithoutSpaceRule.Create);
 end;
 
+initialization
+  TAtlasTextTables.Add('Rules.Internals.Builtin.Texts.Concat', cTexts);
+
 end.

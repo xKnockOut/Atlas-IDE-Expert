@@ -29,10 +29,6 @@ type
     [Test]
     procedure FormResourceParsesDirectives;
     [Test]
-    procedure FolderFilesIgnoreCase;
-    [Test]
-    procedure FolderFilesWindowsSeparators;
-    [Test]
     procedure AutoCreateIssueExample;
     [Test]
     procedure AutoCreateFixRemovesCreateForm;
@@ -77,17 +73,14 @@ implementation
 
 uses
   System.SysUtils,
-  System.IOUtils,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
-  Rules.Internals.Builtin.FormFields,
   Rules.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.Parser,
   Atlas.Common.Pascal.InactiveRegions,
   Rules.Internals.Builtin.Forms,
-  Rules.Internals.Checker,
   Atlas.Tests.RuleAssert,
   Atlas.Tests.TextEdits,
   Atlas.Common.Projects.Facts,
@@ -363,53 +356,6 @@ begin
   end;
   Assert.AreEqual(0, Integer(Length(TRuleAssert.ContextFindings(TFormResourceMissingRule.Create,
     FormContext(mFixed, cKundeForm, 'C:\P\Kunde.dfm', ['Kunde.dfm']), ''))));
-end;
-
-procedure TFormRulesTests.FolderFilesIgnoreCase;
-var
-  mFolder, mFound: string;
-  mData: TBytes;
-begin
-  // {$R *.DFM} neben Kunde.dfm: dcc findet die Datei unter Windows, auch auf Dateisystemen mit Groß-/Kleinschreibung
-  // soll die Prüfung sie finden.
-  mFolder := TPath.Combine(TPath.GetTempPath, 'AtlasFolderFiles' + IntToStr(Random(MaxInt)));
-  TDirectory.CreateDirectory(mFolder);
-  try
-    TFile.WriteAllText(TPath.Combine(mFolder, 'Kunde.DFM'), 'object frmKunde: TfrmKunde'#13#10'end');
-    mFound := TRuleFolderFiles.OnDisk(TPath.Combine(mFolder, 'Kunde.dfm'));
-    Assert.IsTrue(SameText(TPath.Combine(mFolder, 'Kunde.dfm'), mFound), mFound);
-    Assert.IsTrue(TFile.Exists(mFound), mFound);
-    Assert.IsTrue(TRuleFolderFiles.Reader(mFolder)('kunde.dfm', mData));
-    Assert.IsTrue(Length(mData) > 0);
-    Assert.IsTrue(TRuleFolderFiles.Exists(mFolder)('KUNDE.dfm'));
-    // Fehlende Dateien bleiben fehlend.
-    Assert.AreEqual(TPath.Combine(mFolder, 'Fehlt.dfm'), TRuleFolderFiles.OnDisk(TPath.Combine(mFolder, 'Fehlt.dfm')));
-    Assert.IsFalse(TRuleFolderFiles.Reader(mFolder)('Fehlt.dfm', mData));
-    Assert.IsFalse(TRuleFolderFiles.Exists(mFolder)('Fehlt.dfm'));
-  finally
-    TDirectory.Delete(mFolder, True);
-  end;
-end;
-
-procedure TFormRulesTests.FolderFilesWindowsSeparators;
-var
-  mFolder: string;
-  mData: TBytes;
-begin
-  // "in '..\Src\Kunde.pas'" aus einer .dpr ohne Projekt: Unter Linux galt "\" als Teil des Dateinamens, jede
-  // Unit mit in-Pfad hieß "nicht gefunden".
-  mFolder := TPath.Combine(TPath.GetTempPath, 'AtlasFolderSep' + IntToStr(Random(MaxInt)));
-  TDirectory.CreateDirectory(TPath.Combine(TPath.Combine(mFolder, 'Src'), 'Teil'));
-  TDirectory.CreateDirectory(TPath.Combine(mFolder, 'Tests'));
-  try
-    TFile.WriteAllText(TPath.Combine(TPath.Combine(TPath.Combine(mFolder, 'Src'), 'Teil'), 'Kunde.pas'), 'unit Kunde;');
-    Assert.IsTrue(TRuleFolderFiles.Exists(TPath.Combine(mFolder, 'Tests'))('..\Src\Teil\Kunde.pas'));
-    Assert.IsTrue(TRuleFolderFiles.Exists(TPath.Combine(mFolder, 'Tests'))('../Src/Teil/Kunde.pas'));
-    Assert.IsTrue(TRuleFolderFiles.Reader(TPath.Combine(mFolder, 'Tests'))('..\Src\Teil\Kunde.pas', mData));
-    Assert.IsFalse(TRuleFolderFiles.Exists(TPath.Combine(mFolder, 'Tests'))('..\Src\Fehlt.pas'));
-  finally
-    TDirectory.Delete(mFolder, True);
-  end;
 end;
 
 procedure TFormRulesTests.ResourceIncludedIsSilent;

@@ -1782,8 +1782,11 @@ Rules.Internals.Builtin.TypeMismatch.Check.Tests
 Rules.Internals.Builtin.TypeMismatch.ProcShapes.Tests
 Rules.Internals.Builtin.TypeRestrictions.Symbols.Tests
 Rules.Internals.Builtin.TypeRestrictions.Tests
+Rules.Internals.Builtin.Unicode.Runs.Tests
 Rules.Internals.Builtin.Unicode.Tests
 Rules.Internals.Builtin.Units.Tests
+Rules.Internals.Builtin.TypedExpressions.Shared.Tests
+Rules.Internals.Builtin.Unresolved.Shared.Tests
 Rules.Internals.Builtin.Unresolved.Tests
 Rules.Internals.Builtin.Unused.Tests
 Rules.Internals.Builtin.UsesOnlyInImplementation.Tests
@@ -1794,6 +1797,12 @@ Rules.Internals.CodeActions.Tests
 Atlas.Common.Rules.Confidence.Tests
 Atlas.Common.Findings.Contract.Tests
 Rules.Contract.Tests
+Rules.Internals.IncludeConfidence.Tests
+Rules.Internals.ProjectKinds.Tests
+Rules.Internals.BoundProvider.Tests
+Rules.Internals.DocumentActions.Tests
+Rules.Internals.DocumentCheck.Tests
+Rules.Internals.FolderFiles.Tests
 Rules.Internals.DeadCode.Settings.Tests
 Rules.Internals.Derived.Tests
 Rules.Internals.Trees.Tests

@@ -1,6 +1,6 @@
 ﻿/// <summary>Texte der Regeln zu Typdeklarationen in beiden Sprachen (#1458).</summary>
-/// <remarks>Eigene Unit, damit Rules.Internals.Builtin.TypeDeclarations unter der Grenze von metric-unit-length bleibt.
-/// </remarks>
+/// <remarks>Gemeinsam für die Regeln in Rules.Internals.Builtin.TypeDeclarations.* (CallingConventionRequired,
+/// DispinterfaceInvalid, Interfaces, MessageMethodInvalid).</remarks>
 unit Rules.Internals.Builtin.TypeDeclarations.Texts;
 
 interface
@@ -11,7 +11,7 @@ uses
 {$SCOPEDENUMS ON}
 
 type
-  /// <summary>Texte von Rules.Internals.Builtin.TypeDeclarations in beiden Sprachen (#1458).</summary>
+  /// <summary>Texte der Regeln zu Typdeklarationen in beiden Sprachen (#1458).</summary>
   TTypeDeclarationsText = (MessageTitle, PassAsVar, InsertSignature, MessageParam, MessageNumber, MessageHandled,
     InterfaceTitle, RecordKind, EnumKind, ClassKind, NotInterface, AlreadyListed, ClauseNotAllowed,
     PropertyRedeclared, NoFields, DirectiveNotAllowed, ImplementsTitle, ImplementsType, GetterRegister, GetterNot,

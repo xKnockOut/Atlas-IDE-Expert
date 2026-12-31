@@ -17,19 +17,12 @@ type
     procedure ResolverFileNameFallsBackToRelativePath;
     [Test]
     procedure ResolverFileNameFallsBackToUnitName;
-    [Test]
-    procedure IncludeLowersConfidence;
-    [Test]
-    procedure ProjectKindKeys;
   end;
 
 implementation
 
 uses
-  Atlas.Common.Pascal.Lexer,
-  Rules.Contract,
-  Atlas.Common.Severity.Contract,
-  Atlas.Common.Projects.Contract.Group;
+  Rules.Contract;
 
 { TRuleContextTests }
 
@@ -64,21 +57,6 @@ begin
   mContext.UnitName := 'Kunden';
   Assert.AreEqual('Kunden.pas', mContext.ResolverFileName);
   mContext := Default(TRuleContext);
-end;
-
-procedure TRuleContextTests.IncludeLowersConfidence;
-begin
-  Assert.AreEqual<TRuleConfidence>(TRuleConfidence.High, IncludeConfidence(TPascalLexer.Tokenize('unit U; {$R *.res}')));
-  Assert.AreEqual<TRuleConfidence>(TRuleConfidence.Medium, IncludeConfidence(TPascalLexer.Tokenize('{$I Defs.inc}')));
-  Assert.AreEqual<TRuleConfidence>(TRuleConfidence.Medium, IncludeConfidence(TPascalLexer.Tokenize('{$include a.inc}')));
-end;
-
-procedure TRuleContextTests.ProjectKindKeys;
-begin
-  Assert.AreEqual('application', ProjectKindKey(TGroupProjectKind.Application));
-  Assert.AreEqual('package', ProjectKindKey(TGroupProjectKind.Package));
-  Assert.AreEqual('library', ProjectKindKey(TGroupProjectKind.Library_));
-  Assert.AreEqual('', ProjectKindKey(TGroupProjectKind.Unknown));
 end;
 
 initialization

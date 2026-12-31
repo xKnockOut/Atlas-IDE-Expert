@@ -1,6 +1,7 @@
 ﻿/// <summary>Gemeinsame Teile der Regeln für nicht auflösbare Bezeichner.</summary>
 /// <remarks>
-/// Gemeinsame Teile der Regeln aus Rules.Internals.Builtin.Unresolved (#3096).
+/// Gemeinsame Teile der Regeln aus Rules.Internals.Builtin.Unresolved: Texte, Sicht auf Units und Typen der IDE,
+/// Korrekturen für uses und Zeilen in bedingten Blöcken (#3096).
 /// </remarks>
 unit Rules.Internals.Builtin.Unresolved.Shared;
 
@@ -13,8 +14,7 @@ uses
   System.Generics.Collections,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Checks.Contract,
-  Atlas.Common.Findings.Contract,
-  Atlas.Common.Projects.Contract.UnitLookup;
+  Atlas.Common.Findings.Contract;
 
 {$SCOPEDENUMS ON}
 
@@ -71,28 +71,12 @@ const
 
 {$SCOPEDENUMS OFF}
 
-type
-  TUnresolvedIdentifierRule = class(TInterfacedObject, IRule, IRuleIndexDependency)
-  public
-    /// <inheritdoc/>
-    function Descriptor: TRuleDescriptor;
-    /// <inheritdoc/>
-    procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
-    /// <inheritdoc/>
-    function IndexDependency: TRuleIndexDependency;
-  end;
-
 /// <summary>Kennt die IDE den Typ ANames (Name, ggf. mit Unit davor) in einer Unit, die sichtbar ist: die vor dem
 /// Punkt bzw. eine aus AUsed?</summary>
 function IdeDeclares(const AIdeTypes: ICheckIdeTypes; const ANames, AUsed, ANamespaces: TArray<string>): Boolean;
 
 /// <summary>Sind Index und alle verwendeten Units bekannt, sodass ein fehlender Name sicher fehlt?</summary>
 function NamesCheckable(const AContext: TRuleContext): Boolean;
-
-/// <summary>Beginnt der Quelltext mit "package"? contains und requires gibt es nur dort. In einer Unit sind es
-/// Bezeichner, etwa Felder eines Records ("Requires: TArray&lt;TPackageEntry&gt;;" nach einem Semikolon).
-/// </summary>
-function IsPackageSource(const ATokens: TArray<TPascalToken>): Boolean;
 
 /// <summary>"A", "A, B", "A, B oder C".</summary>
 function Alternatives(const AItems: TArray<string>): string;
@@ -114,35 +98,17 @@ function InCondition(const ALines: TArray<Boolean>; ALine: Integer): Boolean;
 /// (Fassade vor Quelle); sortiert.</summary>
 function WithoutForwarders(const AIndex: ISymbolIndex; ACandidates: TList<string>): TArray<string>;
 
-/// <summary>Quelle der Suche aus der Option searchPaths: project (Vorgabe), atlas oder both.</summary>
-function SourcesOf(const AOptions: string): TUnitSources;
-
 implementation
 
 uses
   Atlas.Common.Documents.Contract,
-  Rules.Internals.Registry,
-  Atlas.Common.Pascal.TokenCursor,
-  Rules.Internals.Derived,
   System.SysUtils,
   System.StrUtils,
-  Atlas.Text.Lines,
-  Atlas.Common.Configuration.RuleOptions,
   Atlas.Common.Pascal.UsesEdits,
   Atlas.Common.Pascal.UsesClauses,
-  Atlas.Common.Semantics.NameResolver,
-  Atlas.Common.Semantics.SystemIntrinsics,
   Atlas.Common.Semantics.UnresolvedNames,
-  Atlas.Common.Semantics.FreeRoutineMembers,
   Rules.Internals.Trees,
   Atlas.Common.Severity.Contract;
-
-{ TUnresolvedIdentifierRule }
-function TUnresolvedIdentifierRule.Descriptor: TRuleDescriptor;
-begin
-  Result := TRuleDescriptor.Create('unresolved-identifier', TRuleSeverity.Warning,
-    cTexts[TUnresolvedText.Title].Text);
-end;
 
 /// <summary>Meint der uses-Eintrag AUsed die Unit AUnit, auch über einen Namespace des Projekts?</summary>
 function UsesNames(const AUsed, AUnit: string; const ANamespaces: TArray<string>): Boolean;
@@ -201,129 +167,6 @@ begin
   Result := (AContext.Tree <> nil) and (AContext.Tree.Root <> nil) and TUnresolvedNames.Available(AContext.Index);
   Result := Result and TUnresolvedNames.UsesKnown(AContext.Index, TPascalUses.UsedUnits(AContext.Tree.Tokens),
     AContext.Namespaces, AContext.EnsureUnit);
-end;
-
-/// <summary>Befund zu einem Mitglied ohne Objekt in einer freien Routine (#2309); Korrektur mit dem Parameter vom
-/// Typ der Klasse.</summary>
-procedure ReportMember(const AReport: IRuleReport; const AMember: TFreeRoutineMember; ACertain: Boolean);
-var
-  mMessage, mMeant: string;
-  mFixes: TArray<TRuleFix>;
-  mConfidence: TRuleConfidence;
-begin
-  mMessage := cTexts[TUnresolvedText.MemberWithoutObject].Fmt([AMember.Name, AMember.Name, AMember.Owner,
-    AMember.Routine]);
-  mFixes := nil;
-  if AMember.Parameter <> '' then
-  begin
-    mMeant := AMember.Parameter + '.' + AMember.Name;
-    mMessage := mMessage + cTexts[TUnresolvedText.MemberMeant].Fmt([mMeant]);
-    mFixes := TArray<TRuleFix>.Create(TRuleFix.Create(cTexts[TUnresolvedText.PrefixObject].Fmt([mMeant]),
-      [TTextEdit.Create(TTextRange.Create(AMember.Range.StartPos, AMember.Range.StartPos), AMember.Parameter + '.')]));
-  end;
-  mConfidence := TRuleConfidence.Medium;
-  if ACertain then
-  begin
-    mConfidence := TRuleConfidence.High;
-  end;
-  AReport.Add(AMember.Range, mMessage, mConfidence, mFixes);
-end;
-
-function TUnresolvedIdentifierRule.IndexDependency: TRuleIndexDependency;
-begin
-  Result := TRuleIndexDependency.Partial;
-end;
-
-procedure TUnresolvedIdentifierRule.Check(const AContext: TRuleContext; const AReport: IRuleReport);
-var
-  mResolver: TNameResolver;
-  mCache: IRuleDerivedCache;
-  mName: TUnresolvedName;
-  mUsed: TArray<string>;
-  mMember: TFreeRoutineMember;
-  mComplete: Boolean;
-  mReported: TArray<TTextPosition>;
-
-  function Reported(const APosition: TTextPosition): Boolean;
-  var
-    mPosition: TTextPosition;
-  begin
-    for mPosition in mReported do
-    begin
-      if (mPosition.Line = APosition.Line) and (mPosition.Character = APosition.Character) then
-      begin
-        Exit(True);
-      end;
-    end;
-    Result := False;
-  end;
-
-begin
-  if (AContext.Tree = nil) or (AContext.Index = nil) then
-  begin
-    Exit;
-  end;
-  // Resolver des Laufs (TRuleDerived.Resolver); gehört dem Cache.
-  mCache := TRuleDerived.Open(AContext);
-  mResolver := TRuleDerived.Resolver(mCache, AContext);
-  mUsed := TPascalUses.UsedUnits(AContext.Tree.Tokens);
-  mComplete := TUnresolvedNames.Available(AContext.Index) and TUnresolvedNames.UsesKnown(AContext.Index, mUsed,
-    AContext.Namespaces, AContext.EnsureUnit);
-  mReported := nil;
-  for mMember in TFreeRoutineMembers.Find(mResolver, AContext.Tree, AContext.RelativePath, mComplete) do
-  begin
-    ReportMember(AReport, mMember, mComplete);
-    mReported := mReported + [mMember.Range.StartPos];
-  end;
-  // Wie unresolved-type: Fehlt eine Unit aus uses im Index (Basis-Package beim Prüfen eines Moduls ohne seine
-  // Quelle), kann jeder Name aus ihr stammen; sonst Hunderte Fehlalarme, unter denen echte Fehler untergehen (#2309).
-  if not mComplete then
-  begin
-    Exit;
-  end;
-  for mName in TUnresolvedNames.Find(mResolver, AContext.Tree, AContext.RelativePath) do
-  begin
-    if Reported(mName.Range.StartPos) then
-    begin
-      Continue;
-    end;
-    // Typ aus einem Package der IDE, dessen Unit im uses steht (TFoo.Create).
-    if (mName.Code = '') and IdeDeclares(AContext.IdeTypes, TArray<string>.Create(mName.Name), mUsed,
-      AContext.Namespaces) then
-    begin
-      Continue;
-    end;
-    if mName.Code <> '' then
-    begin
-      AReport.Add(mName.Range, TUnresolvedNames.Describe(mName), TRuleConfidence.Medium);
-    end
-    else if mName.Suggestion <> '' then
-    begin
-      AReport.Add(mName.Range, cTexts[TUnresolvedText.UndeclaredMeant].Fmt(
-        [mName.Name, mName.Suggestion]), TRuleConfidence.Medium);
-    end
-    else
-    begin
-      AReport.Add(mName.Range, cTexts[TUnresolvedText.Undeclared].Fmt([mName.Name]), TRuleConfidence.Medium);
-    end;
-  end;
-end;
-
-/// <summary>Beginnt der Quelltext mit "package"? contains und requires gibt es nur dort. In einer Unit sind es
-/// Bezeichner, etwa Felder eines Records ("Requires: TArray&lt;TPackageEntry&gt;;" nach einem Semikolon).
-/// </summary>
-function IsPackageSource(const ATokens: TArray<TPascalToken>): Boolean;
-var
-  mToken: TPascalToken;
-begin
-  for mToken in ATokens do
-  begin
-    if IsCode(mToken) then
-    begin
-      Exit(SameText(mToken.Text, 'package'));
-    end;
-  end;
-  Result := False;
 end;
 
 /// <summary>"A", "A, B", "A, B oder C".</summary>
@@ -481,26 +324,6 @@ begin
     end;
   end;
   TArray.Sort<string>(Result);
-end;
-
-/// <summary>Quelle der Suche aus der Option searchPaths: project (Vorgabe), atlas oder both.</summary>
-function SourcesOf(const AOptions: string): TUnitSources;
-var
-  mValue: string;
-begin
-  mValue := TRuleOptions.Text(AOptions, 'searchPaths', 'project');
-  if SameText(mValue, 'atlas') then
-  begin
-    Result := [TUnitSource.Atlas];
-  end
-  else if SameText(mValue, 'both') then
-  begin
-    Result := [TUnitSource.Project, TUnitSource.Atlas];
-  end
-  else
-  begin
-    Result := [TUnitSource.Project];
-  end;
 end;
 
 end.

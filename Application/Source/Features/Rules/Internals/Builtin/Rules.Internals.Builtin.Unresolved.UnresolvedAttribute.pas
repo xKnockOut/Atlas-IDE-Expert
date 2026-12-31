@@ -27,9 +27,9 @@ type
 implementation
 
 uses
+  Rules.Internals.IncludeConfidence,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.Contract,
-  Rules.Internals.Registry,
   Atlas.Common.Pascal.TokenCursor,
   Rules.Internals.Derived,
   System.SysUtils,

@@ -140,7 +140,7 @@ const
     (Id: 'ota-notifier-not-removed'; Reason: 'bindet die Hilfs-Units nur zur Anmeldung ein'));
 
   /// <summary>Projektweite Regeln mit einem Zugriff aus cBodyReads, die keine fremden Rümpfe lesen.</summary>
-  cNoBodies: array[0..67] of TScopeReason = (
+  cNoBodies: array[0..66] of TScopeReason = (
     (Id: 'license-not-allowed'; Reason: 'Projektdateien, LICENSE- und README-Dateien der Komponenten'),
     (Id: 'license-review'; Reason: 'Projektdateien, LICENSE- und README-Dateien der Komponenten'),
     (Id: 'sbom-component-incomplete'; Reason: 'Projektdateien, LICENSE- und README-Dateien der Komponenten'),
@@ -209,7 +209,6 @@ const
     (Id: 'string-concat-in-loop'; Reason: 'nur gemeinsame Hilfen; die Rümpfe liest eine andere Regel der Hilfs-Unit'),
     (Id: 'loop-invariant-call'; Reason: 'nur gemeinsame Hilfen; die Rümpfe liest eine andere Regel der Hilfs-Unit'),
     (Id: 'missing-begin-update'; Reason: 'nur gemeinsame Hilfen; die Rümpfe liest eine andere Regel der Hilfs-Unit'),
-    (Id: 'setlength-in-loop'; Reason: 'nur gemeinsame Hilfen; die Rümpfe liest eine andere Regel der Hilfs-Unit'),
     (Id: 'self-assignment'; Reason: 'Randomize sucht in derselben Unit nur random-without-randomize'),
     (Id: 'ifthen-side-effect'; Reason: 'Randomize sucht in derselben Unit nur random-without-randomize'),
     (Id: 'assert-side-effect'; Reason: 'Randomize sucht in derselben Unit nur random-without-randomize'),

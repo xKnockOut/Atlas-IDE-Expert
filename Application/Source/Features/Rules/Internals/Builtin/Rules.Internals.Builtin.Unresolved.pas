@@ -1,6 +1,6 @@
 ﻿/// <summary>Regeln für nicht auflösbare Bezeichner beim Tippen, wie E2003 ohne Compiler.</summary>
 /// <remarks>
-/// Nicht auflösbare Bezeichner beim Tippen (#178), wie Compilerfehler E2003,
+/// unresolved-identifier (#178): nicht auflösbare Bezeichner beim Tippen, wie Compilerfehler E2003,
 /// aber ohne Compiler (Community Edition, Prüfung in der IDE aus). Nutzt die
 /// vorsichtige Prüfung aus TUnresolvedNames: nur der erste Name einer Kette in
 /// Anweisungen, with/asm/anonyme Methoden übersprungen, ohne Unit System im
@@ -69,6 +69,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Common.Localization.Texts,
+  Rules.Internals.Builtin.Unresolved.UnresolvedIdentifier,
   Rules.Internals.Builtin.Unresolved.UnresolvedAttribute,
   Rules.Internals.Builtin.Unresolved.UsesUnitNotFound,
   Rules.Internals.Builtin.Unresolved.UnresolvedType,

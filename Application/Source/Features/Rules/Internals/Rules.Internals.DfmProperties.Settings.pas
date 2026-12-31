@@ -1,7 +1,7 @@
 ﻿/// <summary>Einstellungen der Eigenschaftsregeln für Formulardateien: Abschnitt dfmPropertyRules von
 /// atlas.json (#309).</summary>
 /// <remarks>
-/// Rolle Root: Werte, Leser und Schichtung des Abschnitts; die Regel selbst steht im Vertrag. Die Unit meldet ihn bei
+/// Rolle Internals: Werte, Leser und Schichtung des Abschnitts; die Regel selbst steht im Vertrag. Die Unit meldet ihn bei
 /// TConfigurationSections an; die Konfiguration kennt ihn sonst nicht.</remarks>
 unit Rules.Internals.DfmProperties.Settings;
 
