@@ -798,6 +798,13 @@ begin
   Result[0].Text := AText;
 end;
 
+/// <summary>AThread, den der Test selbst freigibt.</summary>
+function Kept(AThread: TThread): TThread;
+begin
+  Result := AThread;
+  Result.FreeOnTerminate := False;
+end;
+
 procedure TLspSessionLockTests.OpenDocumentsAndReopenWaitForSync;
 const
   cShortMs = 100;
@@ -829,22 +836,18 @@ begin
         mEarly := (mDone[0].WaitFor(cShortMs) = wrSignaled) or (mDone[1].WaitFor(cShortMs) = wrSignaled);
       end);
     mSession := TLspSession.Create(mClient);
-    mThreads[0] := TThread.CreateAnonymousThread(
+    mThreads[0] := Kept(TThread.CreateAnonymousThread(
       procedure
       begin
         mFound := Length(mSession.OpenDocuments);
         mDone[0].SetEvent;
-      end);
-    mThreads[1] := TThread.CreateAnonymousThread(
+      end));
+    mThreads[1] := Kept(TThread.CreateAnonymousThread(
       procedure
       begin
         mSession.Reopen(OneDocument('C:\P\A.pas', 'unit A;'));
         mDone[1].SetEvent;
-      end);
-    for mIndex := 0 to 1 do
-    begin
-      mThreads[mIndex].FreeOnTerminate := False;
-    end;
+      end));
     mSession.Sync('C:\P\A.pas', 'unit A;');
     for mIndex := 0 to 1 do
     begin

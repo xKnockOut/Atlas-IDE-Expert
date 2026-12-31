@@ -23,17 +23,13 @@ implementation
 uses
   System.SysUtils,
   System.IOUtils,
+  Atlas.Text.Encoding,
   Atlas.Plugin.Files.TextFile;
 
-function Hex(const ABytes: TBytes): string;
-var
-  mByte: Byte;
+/// <summary>Bytes der Datei AFileName, jedes als Zeichen der Codepage 1252.</summary>
+function AnsiText(const AFileName: string): string;
 begin
-  Result := '';
-  for mByte in ABytes do
-  begin
-    Result := Result + IntToHex(mByte, 2);
-  end;
+  Result := TTextEncodingProbe.DecodeCp1252(TFile.ReadAllBytes(AFileName), 0);
 end;
 
 { TAtlasTextFileCodePageTests }
@@ -41,12 +37,10 @@ end;
 procedure TAtlasTextFileCodePageTests.RefusesTextOutsideAnsiCodePage;
 var
   mFileName: string;
-  mSource: TBytes;
   mContent: TAtlasTextFileContent;
 begin
   mFileName := TPath.GetTempFileName;
-  mSource := TBytes.Create($E4, $0D, $0A);
-  TFile.WriteAllBytes(mFileName, mSource);
+  TFile.WriteAllBytes(mFileName, TBytes.Create($E4, $0D, $0A));
   try
     mContent := TAtlasTextFile.Load(mFileName, 1252);
     mContent.Text := mContent.Text + #$4E2D;
@@ -55,11 +49,11 @@ begin
       begin
         TAtlasTextFile.Save(mFileName, mContent);
       end, EAtlasTextFileError);
-    Assert.AreEqual(Hex(mSource), Hex(TFile.ReadAllBytes(mFileName)));
+    Assert.AreEqual(#$00E4#13#10, AnsiText(mFileName));
     // Was die Codepage kennt, geht weiter; UTF-8 kennt alles.
     mContent.Text := #$00E4#$20AC;
     TAtlasTextFile.Save(mFileName, mContent);
-    Assert.AreEqual(Hex(TBytes.Create($E4, $80)), Hex(TFile.ReadAllBytes(mFileName)));
+    Assert.AreEqual(#$00E4#$20AC, AnsiText(mFileName));
     mContent.Encoding := TAtlasTextEncoding.Utf8;
     mContent.Text := #$4E2D;
     TAtlasTextFile.Save(mFileName, mContent);
