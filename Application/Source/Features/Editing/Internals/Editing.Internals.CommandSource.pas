@@ -128,6 +128,7 @@ procedure AddUses(ASource: TCommandSource; const AContext: TSlashContext; ALine:
 implementation
 
 uses
+  System.Classes,
   System.SysUtils,
   System.StrUtils,
   Atlas.Common.Pascal.Contract,
@@ -185,7 +186,15 @@ begin
   Result := (FHost <> nil) and FHost.ReadFile(AFileName, AText);
   if not Result then
   begin
-    Result := TFileEncoding.TryLoadText(AFileName, AText);
+    try
+      Result := TFileEncoding.TryLoadText(AFileName, AText);
+    except
+      // Gesperrt (EFOpenError) bzw. Lesefehler.
+      on EStreamError do
+        Result := False;
+      on EInOutError do
+        Result := False;
+    end;
   end;
 end;
 

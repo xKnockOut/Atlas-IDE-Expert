@@ -473,8 +473,16 @@ begin
   mText := AText;
   if not TPathKeys.Same(ALocation.FileName, AFileName) then
   begin
-    Result := (Assigned(AReadText) and AReadText(ALocation.FileName, mText)) or
-      TFileEncoding.TryLoadText(ALocation.FileName, mText);
+    try
+      Result := (Assigned(AReadText) and AReadText(ALocation.FileName, mText)) or
+        TFileEncoding.TryLoadText(ALocation.FileName, mText);
+    except
+      // Gesperrt (EFOpenError) bzw. Lesefehler.
+      on EStreamError do
+        Result := False;
+      on EInOutError do
+        Result := False;
+    end;
   end;
   if Result then
   begin

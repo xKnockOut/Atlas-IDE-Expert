@@ -441,13 +441,19 @@ begin
   end;
 end;
 
-/// <summary>Ein Wert, den AHits nicht enthält: "x", "xx" … bzw. bei einem Zeichentyp der erste freie Buchstabe ab x.
-/// </summary>
+/// <summary>Ein Wert, den AHits nicht enthält: "x", "xx" … bzw. bei einem Zeichentyp der erste freie Buchstabe ab x;
+/// sind alle Buchstaben vergeben, x.</summary>
 function NoMatchValue(const AHits: TArray<string>; AIsChar: Boolean): string;
+const
+  cLetters = 26;
+var
+  mTries: Integer;
 begin
   Result := cNoMatch;
-  while MatchText(Result, AHits) do
+  mTries := 0;
+  while MatchText(Result, AHits) and (not AIsChar or (mTries < cLetters)) do
   begin
+    Inc(mTries);
     if not AIsChar then
     begin
       Result := Result + cNoMatch;
