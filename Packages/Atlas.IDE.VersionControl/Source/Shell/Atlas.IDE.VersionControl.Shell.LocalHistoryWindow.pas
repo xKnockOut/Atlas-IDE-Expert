@@ -12,15 +12,16 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.LocalHistory.Contract,
-  Atlas.IDE.VersionControl.LocalHistory.Contract;
+  Atlas.IDE.VersionControl.LocalHistory.Contract,
+  Atlas.IDE.VersionControl.LocalHistory.Contract.Places;
 
 type
   /// <summary>Fenster des lokalen Verlaufs: starten, anhalten und Thema.</summary>
   TAtlasVcsShellLocalHistoryWindow = class
   public
-    /// <summary>Meldet das Fenster mit dem Verlauf AAccess an. ASetOwnMark: „Marke setzen …“, derselbe Weg wie der
-    /// Befehl.</summary>
-    class procedure Start(const AAccess: IAtlasLocalHistoryAccess;
+    /// <summary>Meldet das Fenster mit dem Verlauf AAccess an; offene Puffer kommen aus AEnvironment. ASetOwnMark:
+    /// „Marke setzen …“, derselbe Weg wie der Befehl.</summary>
+    class procedure Start(const AAccess: IAtlasLocalHistoryAccess; const AEnvironment: IAtlasLocalHistoryEnvironment;
       const ASetOwnMark: TFunc<TProc<string, TAtlasLocalHistoryOutcome>, Boolean>); static;
     /// <summary>Gibt das Fenster frei, solange der Verlauf noch antwortet.</summary>
     class procedure Stop; static;
@@ -40,21 +41,28 @@ uses
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Base.Core.Settings,
   Atlas.ToolsApi.Forms.FormDesigner,
+  Atlas.IDE.VersionControl.LocalHistory.Contract.Plan,
+  Atlas.IDE.VersionControl.LocalHistory.Contract.Restore,
   Atlas.IDE.VersionControl.LocalHistory.Hosting.Flow,
   Atlas.IDE.VersionControl.LocalHistory.Hosting.Services,
   Atlas.IDE.VersionControl.LocalHistory.Providers.Plan,
+  Atlas.IDE.VersionControl.LocalHistory.Providers.Restore,
   Atlas.IDE.VersionControl.Shell.FeatureServices,
-  Atlas.IDE.VersionControl.Shell.Ide,
-  Atlas.IDE.VersionControl.Shell.LocalHistoryPlace;
+  Atlas.IDE.VersionControl.Shell.Ide;
 
 function UtcNow: TDateTime;
 begin
   Result := TTimeZone.Local.ToUniversalTime(Now);
 end;
 
-function Buffers(const ARoot: string; AOnlyUnsaved: Boolean): TArray<TAtlasLocalHistoryBuffer>;
+/// <summary>Texte offener Puffer aus AEnvironment als Methodenreferenz.</summary>
+function BuffersOf(AEnvironment: IAtlasLocalHistoryEnvironment): TAtlasLocalHistoryBuffersOf;
 begin
-  Result := TAtlasVcsShellLocalHistoryPlace.Buffers(ARoot, AOnlyUnsaved);
+  Result :=
+    function(const ARoot: string; AOnlyUnsaved: Boolean): TArray<TAtlasLocalHistoryBuffer>
+    begin
+      Result := AEnvironment.Buffers(ARoot, AOnlyUnsaved);
+    end;
 end;
 
 function CurrentText(AFileName: string): string;
@@ -109,9 +117,28 @@ begin
     TMsgDlgBtn.mbNo) = mrYes;
 end;
 
+/// <summary>Ablauf der Rücknahmen mit der Rechnung APlan im Verlauf AAccess.</summary>
+function NewRestore(const AAccess: IAtlasLocalHistoryAccess;
+  const APlan: IAtlasLocalHistoryPlan): IAtlasLocalHistoryRestoreFlow;
+var
+  mServices: TAtlasLocalHistoryRestoreServices;
+begin
+  mServices := Default(TAtlasLocalHistoryRestoreServices);
+  mServices.Access := AAccess;
+  mServices.Plan := APlan;
+  mServices.CurrentText := CurrentText;
+  mServices.InDesigner := InDesigner;
+  mServices.InEditor := InEditor;
+  mServices.Unopened := Unopened;
+  mServices.Journal := Journal;
+  mServices.Apply := Apply;
+  Result := TAtlasLocalHistoryRestoreFlow.Create(mServices);
+end;
+
 { TAtlasVcsShellLocalHistoryWindow }
 
 class procedure TAtlasVcsShellLocalHistoryWindow.Start(const AAccess: IAtlasLocalHistoryAccess;
+  const AEnvironment: IAtlasLocalHistoryEnvironment;
   const ASetOwnMark: TFunc<TProc<string, TAtlasLocalHistoryOutcome>, Boolean>);
 var
   mServices: TAtlasLocalHistoryWindowServices;
@@ -120,14 +147,10 @@ begin
   mServices.Access := AAccess;
   mServices.Plan := TAtlasLocalHistoryPlanProvider.Create;
   mServices.UtcNow := UtcNow;
-  mServices.Buffers := Buffers;
+  mServices.Buffers := BuffersOf(AEnvironment);
   mServices.CurrentText := CurrentText;
-  mServices.InDesigner := InDesigner;
-  mServices.InEditor := InEditor;
-  mServices.Unopened := Unopened;
-  mServices.Journal := Journal;
+  mServices.Restore := NewRestore(AAccess, mServices.Plan);
   mServices.Confirm := Confirm;
-  mServices.Apply := Apply;
   mServices.Compare := Compare;
   mServices.SetOwnMark := ASetOwnMark;
   mServices.Ask := Ask;

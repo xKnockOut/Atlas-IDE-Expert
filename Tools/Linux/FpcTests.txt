@@ -2448,8 +2448,9 @@ Atlas.IDE.VersionControl.WorkingCopies.Hosting.Texts.Tests
 Atlas.IDE.VersionControl.WorkingCopies.Hosting.Cells.Tests
 Atlas.IDE.VersionControl.MergeRisks.Hosting.Texts.Tests
 Atlas.IDE.VersionControl.MergeRisks.Hosting.Captions.Tests
-Atlas.IDE.VersionControl.MergeRisks.Hosting.Flow.Tests
+Atlas.IDE.VersionControl.MergeRisks.Providers.Flow.Tests
 Atlas.IDE.VersionControl.MergeRisks.Internals.Plan.Tests
+Atlas.IDE.VersionControl.Repository.Providers.SettingsTables.Tests
 Atlas.IDE.VersionControl.BranchOverview.Internals.Plan.Tests
 Atlas.IDE.VersionControl.BranchOverview.Hosting.Settings.Tests
 Atlas.IDE.VersionControl.BranchOverview.Hosting.Texts.Tests
@@ -2486,15 +2487,17 @@ Atlas.IDE.VersionControl.LocalHistory.Internals.Watch.Tests
 Atlas.IDE.VersionControl.LocalHistory.Internals.Marks.Tests
 Atlas.IDE.VersionControl.LocalHistory.Providers.OwnMark.Tests
 Atlas.IDE.VersionControl.LocalHistory.Providers.Recorder.Tests
+Atlas.IDE.VersionControl.LocalHistory.Providers.Restore.Tests
 Atlas.IDE.VersionControl.LocalHistory.Internals.VcsCommands.Tests
 Atlas.IDE.VersionControl.LocalHistory.Adapters.Events.Tests
 Atlas.IDE.VersionControl.LocalHistory.Adapters.MarkingRunner.Tests
 Atlas.IDE.VersionControl.LocalHistory.Providers.Places.Tests
 Atlas.IDE.VersionControl.LocalHistory.EndToEnd.Tests
 Atlas.IDE.VersionControl.Shelf.Internals.Patches.Tests
+Atlas.IDE.VersionControl.Shelf.Internals.Conflict.Tests
 Atlas.IDE.VersionControl.Shelf.Store.Tests
 Atlas.IDE.VersionControl.Shelf.Hosting.View.Tests
-Atlas.IDE.VersionControl.Shelf.Hosting.Flow.Tests
+Atlas.IDE.VersionControl.Shelf.Providers.Flow.Tests
 Atlas.IDE.VersionControl.StructureView.Hosting.Texts.Tests
 Atlas.IDE.VersionControl.GeneratedFiles.Hosting.Settings.Tests
 Atlas.IDE.VersionControl.GeneratedFiles.Hosting.Texts.Tests
@@ -2794,6 +2797,8 @@ Atlas.IDE.VersionControl.Conflicts.Hosting.Settings.Tests
 Atlas.IDE.VersionControl.Conflicts.Hosting.Texts.Tests
 Atlas.IDE.VersionControl.Conflicts.Hosting.Captions.Tests
 Atlas.IDE.VersionControl.Repository.Internals.Plan.Tests
+Atlas.IDE.VersionControl.Repository.Internals.SettingsCache.Tests
+Atlas.IDE.VersionControl.Repository.Providers.Engine.Tests
 Atlas.IDE.VersionControl.Branching.Internals.Plan.Tests
 Atlas.IDE.VersionControl.Sessions.Internals.Model.Tests
 Atlas.IDE.VersionControl.Sessions.Internals.Plan.Tests
@@ -2803,7 +2808,7 @@ Atlas.IDE.VersionControl.Sessions.Store.Tests
 Atlas.IDE.VersionControl.Sessions.Hosting.Folds.Tests
 Atlas.IDE.VersionControl.Sessions.Hosting.SavedFiles.Tests
 Atlas.IDE.VersionControl.Sessions.Hosting.Texts.Tests
-Atlas.IDE.VersionControl.Sessions.Hosting.BranchWatch.Tests
+Atlas.IDE.VersionControl.Sessions.Providers.BranchWatch.Tests
 Atlas.IDE.Analysis.UnitRelations.Internals.Plan.Tests
 Atlas.IDE.Analysis.UnitRelations.Internals.InterfaceCost.Tests
 Atlas.IDE.Analysis.UnitRelations.Internals.Model.Tests

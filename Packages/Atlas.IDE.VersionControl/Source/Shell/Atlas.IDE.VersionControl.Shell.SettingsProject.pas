@@ -1,9 +1,9 @@
 ﻿/// <summary>Teil „Zeitlimit und aktuelles Projekt“ der Seite Versionsverwaltung, abgefragt erst beim Zeigen.</summary>
 /// <remarks>
-/// Versionsverwaltung: Zeitlimit (vcs.timeoutSeconds) und aktuelles Projekt (#1285). Das Projekt
-/// wird erst abgefragt, wenn sein Reiter gewählt und die Zeile sichtbar ist (einmal je Öffnen; ein Zeitgeber fragt
-/// CheckShown): Jeder Knoten des Optionsdialogs baut die ganze Seite, ein Prozess soll nur für die gezeigte
-/// starten.</remarks>
+/// Versionsverwaltung: Zeitlimit (vcs.timeoutSeconds), Schalter vcs.structureView (#3954) und aktuelles Projekt
+/// (#1285). Das Projekt wird erst abgefragt, wenn sein Reiter gewählt und die Zeile sichtbar ist (einmal je
+/// Öffnen; ein Zeitgeber fragt CheckShown): Jeder Knoten des Optionsdialogs baut die ganze Seite, ein Prozess soll nur
+/// für die gezeigte starten.</remarks>
 unit Atlas.IDE.VersionControl.Shell.SettingsProject;
 
 interface
@@ -68,7 +68,7 @@ uses
 const
   /// <summary>Höhe der Angaben zum aktuellen Projekt (bis zu vier Zeilen).</summary>
   cProjectInfoHeight = 70;
-  /// <summary>Wie oft (ms) die Seite nachsieht, ob sich das aktuelle Projekt geändert hat.</summary>
+  /// <summary>Wie oft (ms) der Teil nachsieht, ob die Zeile „Aktuelles Projekt“ gezeigt wird.</summary>
   cWatchInterval = 250;
 
 /// <summary>Woher die Art der Versionsverwaltung kommt, mit dem Hauptbranch, wenn bekannt.</summary>

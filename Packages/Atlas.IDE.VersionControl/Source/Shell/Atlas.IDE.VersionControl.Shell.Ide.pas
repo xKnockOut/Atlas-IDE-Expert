@@ -1,8 +1,9 @@
 ﻿/// <summary>Zugänge zur IDE, die mehrere Features des Moduls brauchen: Projektgruppe, Hauptbranch, Stelle im
 /// Editor, Zeilenvergleich.</summary>
 /// <remarks>
-/// Kleine Dienste der Shell für Vergleichsbasis und Beiseitelegen (#898) sowie den Strukturvergleich (#3954); die
-/// Features bekommen sie als Methodenreferenzen. Nur im Hauptthread.</remarks>
+/// Kleine Dienste der Shell für Vergleichsbasis und Beiseitelegen (#898), Strukturvergleich (#3954), Sitzungen je
+/// Branch (#513) und lokalen Verlauf (#4005); die Features bekommen sie als Methodenreferenzen. Nur im
+/// Hauptthread.</remarks>
 unit Atlas.IDE.VersionControl.Shell.Ide;
 
 interface

@@ -1,6 +1,7 @@
 ﻿/// <summary>Einstellungen der Versionsverwaltung, die nur dieses Modul liest.</summary>
 /// <remarks>
-/// Felder, Grenzen und Registry-Namen an einer Stelle; die Vorgaben stehen im Schema.
+/// Felder, Grenzen und Registry-Namen an einer Stelle. Die Vorgaben stehen im Schema; Tage und Megabyte des lokalen
+/// Verlaufs außerhalb der Grenzen setzt Normalize auf die Vorgaben von hier.
 /// </remarks>
 unit Atlas.IDE.VersionControl.Shell.Settings;
 

@@ -72,6 +72,8 @@ type
     ['{F07A3D58-1E92-4BC6-95D4-6B8C20E1A973}']
     /// <summary>off, ask, auto (ohne Groß-/Kleinschreibung, Leerraum außen egal); sonst Ask.</summary>
     function ModeOf(const AText: string): TAtlasBranchSessionMode;
+    /// <summary>Wert von vcs.sessionPerBranch zu AMode; Umkehrung von ModeOf.</summary>
+    function TextOf(AMode: TAtlasBranchSessionMode): string;
     /// <summary>Dateien aus AOpen, die das Wiederherstellen von ASession schließt: nicht in der Sitzung, und nichts
     /// spricht dagegen (TAtlasBranchOpenFile.State). Sonst sammelten sich die Reiter aller Branches.</summary>
     function Obsolete(const AOpen: TArray<TAtlasBranchOpenFile>;

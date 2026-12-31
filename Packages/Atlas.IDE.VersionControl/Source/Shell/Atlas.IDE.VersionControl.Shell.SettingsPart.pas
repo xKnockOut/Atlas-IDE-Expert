@@ -2,9 +2,10 @@
 /// Besitzer.</summary>
 /// <remarks>
 /// Bausteine der Seite „Versionsverwaltung“ im Optionsdialog (#1905):
-/// - TAtlasVcsSettingsPart: ein Teil der Seite (Art, Programme, Projekt, Projekte, Server, Branches). Die Bausteine
-///   AddTitle, AddPanel, AddFieldRow … legen Zeilen über IAtlasSettingsSectionHost an; gebundene Felder lädt und
-///   speichert Base, eigene Zeilen liest und schreibt der Teil über IAtlasSettingsValues.
+/// - TAtlasVcsSettingsPart: ein Teil der Seite (Art, Commits, Programme, Projekt, Projekte, Server, Branches,
+///   Merge-Konflikte, Lokaler Verlauf). Die Bausteine AddTitle, AddPanel, AddFieldRow … legen Zeilen
+///   über IAtlasSettingsSectionHost an; gebundene Felder lädt und speichert Base, eigene Zeilen liest und
+///   schreibt der Teil über IAtlasSettingsValues.
 /// - TAtlasVcsSettingsOwner: Besitzer der eigenen Steuerelemente eines Abschnitts (freigegeben in Close) und Zugang
 ///   zu den anderen Teilen (Part&lt;T&gt;) und zur Seite (Host).</remarks>
 unit Atlas.IDE.VersionControl.Shell.SettingsPart;
@@ -68,7 +69,7 @@ type
     function Host: IAtlasSettingsSectionHost;
     /// <summary>Überschrift mit dem Text AId.</summary>
     procedure AddTitle(AId: TAtlasVcsShellTextId);
-    /// <summary>Eigene Zeile; AKeys: Schlüssel, die der Teil darin selbst liest und schreibt.</summary>
+    /// <summary>Eigene Zeile der Höhe AHeight ohne Schlüssel.</summary>
     function AddPanel(AHeight: Integer): TWinControl; overload;
     /// <summary>Eigene Zeile der Höhe AHeight; AKeys: Schlüssel, die der Teil darin selbst liest und
     /// schreibt.</summary>

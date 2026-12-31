@@ -11,88 +11,109 @@
 ///   nichts zu prüfen gibt.
 /// Es läuft immer nur ein Auftrag; ein Befehl löst eine Prüfung ab, die von selbst begann. Stehen Branch oder
 /// Hauptbranch beim Zusammenführen woanders als bei der Prüfung, beginnt Atlas neu, aber nur für denselben Branch:
-/// Eine ältere Leiste führt nie in einen anderen zusammen. Setzen von Services beendet alles: Ergebnisse, die danach
+/// Eine ältere Leiste führt nie in einen anderen zusammen. Stop beendet alles: Ergebnisse, die danach
 /// kommen, verfallen (Regel 3), und der AtlasServer.exe einer laufenden oder abgelösten Prüfung endet.
+/// Meldungen und Leiste zeigt IAtlasMergeRisksDisplay in der Sprache des Benutzers.
 /// Protokoll anonym: Zustand und Anzahl, nie Branch oder Pfad.</remarks>
-unit Atlas.IDE.VersionControl.MergeRisks.Hosting.Flow;
+unit Atlas.IDE.VersionControl.MergeRisks.Providers.Flow;
 
 interface
 
 uses
   System.SysUtils,
   Atlas.VersionControl.Repository.Contract,
-  Atlas.IDE.VersionControl.MergeRisks.Contract;
+  Atlas.IDE.VersionControl.MergeRisks.Contract,
+  Atlas.IDE.VersionControl.MergeRisks.Contract.Flow;
 
 type
-  /// <summary>Ein Auftrag vom Auslöser bis zum Ergebnis.</summary>
-  TAtlasMergeRisksJob = record
-    /// <summary>Was ihn ausgelöst hat.</summary>
-    Trigger: TAtlasMergeRiskTrigger;
-    /// <summary>Projektdatei; ihr Ordner bestimmt die Arbeitskopie.</summary>
-    Project: string;
-    /// <summary>Projektgruppe des Projekts; '' ohne.</summary>
-    Group: string;
-    /// <summary>Gewünschter Branch; '' = der ausgecheckte.</summary>
-    Branch: string;
-    /// <summary>Ziel, sobald bestimmt.</summary>
-    Target: TAtlasVcsMergeTarget;
-    /// <summary>Ergebnis der Prüfung.</summary>
-    Report: TAtlasMergeRiskReport;
-  end;
-
   /// <summary>Merge-Risiken prüfen und den Hauptbranch zusammenführen.</summary>
-  TAtlasIdeMergeRisks = class
+  TAtlasMergeRisksFlow = class(TInterfacedObject, IAtlasMergeRisksFlow)
   public const
     /// <summary>Mindest-Zeitlimit für Aufrufe von Git beim Bestimmen des Ziels (mit Abruf vom Server).</summary>
     cTargetTimeoutMs = 60000;
     /// <summary>Mindest-Zeitlimit für Aufrufe von Git beim Zusammenführen.</summary>
     cMergeTimeoutMs = 600000;
+  private type
+    /// <summary>Ein Auftrag vom Auslöser bis zum Ergebnis.</summary>
+    TJob = record
+      /// <summary>Was ihn ausgelöst hat.</summary>
+      Trigger: TAtlasMergeRiskTrigger;
+      /// <summary>Projektdatei; ihr Ordner bestimmt die Arbeitskopie.</summary>
+      Project: string;
+      /// <summary>Projektgruppe des Projekts; '' ohne.</summary>
+      Group: string;
+      /// <summary>Gewünschter Branch; '' = der ausgecheckte.</summary>
+      Branch: string;
+      /// <summary>Ziel, sobald bestimmt.</summary>
+      Target: TAtlasVcsMergeTarget;
+      /// <summary>Ergebnis der Prüfung.</summary>
+      Report: TAtlasMergeRiskReport;
+    end;
+    /// <summary>Nummer des laufenden Auftrags; Arbeiten im Hintergrund halten sie über den Ablauf hinaus fest.
+    /// </summary>
+    TRuns = class(TInterfacedObject)
+    private
+      FCurrent: Integer;
+    public
+      /// <summary>Wechselt mit jedem Auftrag und beim Beenden.</summary>
+      property Current: Integer read FCurrent write FCurrent;
+    end;
   private
-    class var FServices: TAtlasMergeRisksServices;
-    class var FBusy: Boolean;
-    class var FRun: Integer;
+    FServices: TAtlasMergeRisksServices;
+    FBusy: Boolean;
+    FRuns: TRuns;
+    /// <summary>Hält FRuns am Leben.</summary>
+    FRunsRef: IInterface;
     /// <summary>Was den laufenden Auftrag ausgelöst hat; gilt nur mit FBusy.</summary>
-    class var FTrigger: TAtlasMergeRiskTrigger;
-    /// <summary>Setzt die Dienste; laufende Aufträge enden ohne Ergebnis, die Leiste verschwindet.</summary>
-    class procedure SetServices(const AValue: TAtlasMergeRisksServices); static;
-    /// <summary>Meldung in die Meldungsansicht.</summary>
-    class procedure Say(const AText: string); static;
+    FTrigger: TAtlasMergeRiskTrigger;
+    /// <summary>Ist vcs.mergeRisks an?</summary>
+    function CheckWanted: Boolean;
+    /// <summary>Zeitlimit für Git: mindestens AMinimumMs (#765).</summary>
+    function TimeoutOf(AMinimumMs: Cardinal): Cardinal;
+    /// <summary>Neuer Auftrag; das Ziel gilt bis zum Ergebnis als nicht lesbar.</summary>
+    function NewJob(ATrigger: TAtlasMergeRiskTrigger; const AProject, ABranch: string): TJob;
+    /// <summary>Anfrage an den Server zu AJob.</summary>
+    function RequestOf(const AJob: TJob): TAtlasMergeRiskRequest;
+    /// <summary>Gibt es im Editor ungespeicherte Dateien unter ARoot? Git würde sie auf der Platte ändern.</summary>
+    function UnsavedIn(const ARoot: string): Boolean;
     /// <summary>Entfernt die Leiste, falls es eine gibt.</summary>
-    class procedure HideBar; static;
-    /// <summary>AWork im Hintergrund, danach ADone, sofern die Dienste noch dieselben sind.</summary>
-    class procedure Launch(const AWork, ADone: TProc); static;
+    procedure HideBar;
+    /// <summary>AWork im Hintergrund, danach ADone, sofern der Auftrag noch der laufende ist.</summary>
+    procedure Launch(const AWork, ADone: TProc);
     /// <summary>Läuft ein Auftrag, den ATrigger nicht ablösen darf?</summary>
-    class function Occupied(ATrigger: TAtlasMergeRiskTrigger): Boolean; static;
+    function Occupied(ATrigger: TAtlasMergeRiskTrigger): Boolean;
     /// <summary>Beginnt einen Auftrag: Ziel bestimmen.</summary>
-    class procedure Start(ATrigger: TAtlasMergeRiskTrigger; const AProject, ABranch: string); static;
+    procedure Start(ATrigger: TAtlasMergeRiskTrigger; const AProject, ABranch: string);
     /// <summary>Das Ziel steht fest: prüfen, mit vcs.mergeRisks aus gleich zusammenführen oder sagen, was fehlt.
     /// </summary>
-    class procedure Found(const AJob: TAtlasMergeRisksJob); static;
+    procedure Found(const AJob: TJob);
     /// <summary>Startet die Prüfung auf dem Server.</summary>
-    class procedure StartCheck(const AJob: TAtlasMergeRisksJob); static;
+    procedure StartCheck(const AJob: TJob);
     /// <summary>Die Prüfung ist fertig: melden, Leiste oder zusammenführen.</summary>
-    class procedure Checked(const AJob: TAtlasMergeRisksJob); static;
+    procedure Checked(const AJob: TJob);
     /// <summary>Startet das Zusammenführen.</summary>
-    class procedure StartMerge(const AJob: TAtlasMergeRisksJob); static;
+    procedure StartMerge(const AJob: TJob);
     /// <summary>Zusammengeführt oder nicht: melden und bei bewegten Branches neu beginnen.</summary>
-    class procedure Finished(const AJob: TAtlasMergeRisksJob; AOutcome: TAtlasVcsMergeOutcome); static;
+    procedure Finished(const AJob: TJob; AOutcome: TAtlasVcsMergeOutcome);
     /// <summary>Klick auf AButton der Leiste zu AJob.</summary>
-    class procedure Pressed(const AJob: TAtlasMergeRisksJob; AButton: TAtlasMergeRiskButton); static;
+    procedure Pressed(const AJob: TJob; AButton: TAtlasMergeRiskButton);
   public
-    /// <summary>Prüft den ausgecheckten Branch von AProject bzw. ABranch gegen den Hauptbranch und meldet das
-    /// Ergebnis.</summary>
-    class procedure Check(const AProject, ABranch: string); static;
-    /// <summary>Prüft den ausgecheckten Branch von AProject und führt den Hauptbranch zusammen, wenn alles
-    /// passt.</summary>
-    class procedure Merge(const AProject: string); static;
-    /// <summary>Ein Issue in AProject wurde beendet: von selbst prüfen (nur mit vcs.mergeRisks).</summary>
-    class procedure IssueEnded(const AProject: string); static;
-    /// <summary>Der Editor zeigt eine andere Ansicht oder das Thema hat gewechselt: Leiste neu einordnen.</summary>
-    class procedure RefreshBar; static;
-    /// <summary>Die Einstellungen haben sich geändert: Mit vcs.mergeRisks aus verschwindet die Leiste.</summary>
-    class procedure ApplySettings; static;
-    /// <summary>Dienste aus der Shell; leer (Default), solange das Feature nicht läuft.</summary>
-    class property Services: TAtlasMergeRisksServices read FServices write SetServices;
+    /// <summary>Ablauf mit den Diensten AServices.</summary>
+    constructor Create(const AServices: TAtlasMergeRisksServices);
+    /// <summary>Beendet den Ablauf wie Stop.</summary>
+    destructor Destroy; override;
+    /// <inheritdoc/>
+    procedure Check(const AProject, ABranch: string);
+    /// <inheritdoc/>
+    procedure Merge(const AProject: string);
+    /// <inheritdoc/>
+    procedure IssueEnded(const AProject: string);
+    /// <inheritdoc/>
+    procedure RefreshBar;
+    /// <inheritdoc/>
+    procedure ApplySettings;
+    /// <inheritdoc/>
+    procedure Stop;
   end;
 
 implementation
@@ -101,48 +122,67 @@ uses
   System.TypInfo,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Localization.Language,
-  Atlas.VersionControl.Repository.BranchPlan,
-  Atlas.IDE.VersionControl.MergeRisks.Hosting.Texts,
-  Atlas.IDE.VersionControl.MergeRisks.Hosting.Captions;
+  Atlas.VersionControl.Repository.BranchPlan;
 
-/// <summary>Ist vcs.mergeRisks an?</summary>
-function CheckWanted: Boolean;
+{ TAtlasMergeRisksFlow }
+
+constructor TAtlasMergeRisksFlow.Create(const AServices: TAtlasMergeRisksServices);
 begin
-  Result := Assigned(TAtlasIdeMergeRisks.Services.Enabled) and TAtlasIdeMergeRisks.Services.Enabled();
+  inherited Create;
+  FRuns := TRuns.Create;
+  FRunsRef := FRuns;
+  FServices := AServices;
 end;
 
-/// <summary>Zeitlimit für Git: mindestens AMinimumMs (#765).</summary>
-function TimeoutOf(AMinimumMs: Cardinal): Cardinal;
+destructor TAtlasMergeRisksFlow.Destroy;
+begin
+  Stop;
+  inherited Destroy;
+end;
+
+procedure TAtlasMergeRisksFlow.Stop;
+begin
+  HideBar;
+  FRuns.Current := FRuns.Current + 1;
+  FBusy := False;
+  FServices := Default(TAtlasMergeRisksServices);
+end;
+
+function TAtlasMergeRisksFlow.CheckWanted: Boolean;
+begin
+  Result := Assigned(FServices.Enabled) and FServices.Enabled();
+end;
+
+function TAtlasMergeRisksFlow.TimeoutOf(AMinimumMs: Cardinal): Cardinal;
 begin
   Result := AMinimumMs;
-  if Assigned(TAtlasIdeMergeRisks.Services.AtLeast) then
+  if Assigned(FServices.AtLeast) then
   begin
-    Result := TAtlasIdeMergeRisks.Services.AtLeast(AMinimumMs);
+    Result := FServices.AtLeast(AMinimumMs);
   end;
 end;
 
-/// <summary>Neuer Auftrag; das Ziel gilt bis zum Ergebnis als nicht lesbar.</summary>
-function NewJob(ATrigger: TAtlasMergeRiskTrigger; const AProject, ABranch: string): TAtlasMergeRisksJob;
+function TAtlasMergeRisksFlow.NewJob(ATrigger: TAtlasMergeRiskTrigger; const AProject,
+  ABranch: string): TJob;
 begin
-  Result := Default(TAtlasMergeRisksJob);
+  Result := Default(TJob);
   Result.Trigger := ATrigger;
   Result.Project := AProject;
   Result.Branch := ABranch;
-  if Assigned(TAtlasIdeMergeRisks.Services.GroupOf) then
+  if Assigned(FServices.GroupOf) then
   begin
-    Result.Group := TAtlasIdeMergeRisks.Services.GroupOf(AProject);
+    Result.Group := FServices.GroupOf(AProject);
   end;
   Result.Target := TAtlasVcsMergeTarget.Empty;
   Result.Target.State := TAtlasVcsMergeState.Failed;
 end;
 
-/// <summary>Anfrage an den Server zu AJob.</summary>
-function RequestOf(const AJob: TAtlasMergeRisksJob): TAtlasMergeRiskRequest;
+function TAtlasMergeRisksFlow.RequestOf(const AJob: TJob): TAtlasMergeRiskRequest;
 begin
   Result := Default(TAtlasMergeRiskRequest);
-  if Assigned(TAtlasIdeMergeRisks.Services.ServerFile) then
+  if Assigned(FServices.ServerFile) then
   begin
-    Result.Server := TAtlasIdeMergeRisks.Services.ServerFile();
+    Result.Server := FServices.ServerFile();
   end;
   Result.Project := AJob.Project;
   Result.Group := AJob.Group;
@@ -150,48 +190,37 @@ begin
   Result.Target := AJob.Target;
 end;
 
-/// <summary>Gibt es im Editor ungespeicherte Dateien unter ARoot? Git würde sie auf der Platte ändern.</summary>
-function UnsavedIn(const ARoot: string): Boolean;
+function TAtlasMergeRisksFlow.UnsavedIn(const ARoot: string): Boolean;
 begin
-  Result := Assigned(TAtlasIdeMergeRisks.Services.UnsavedFiles) and
-    TAtlasVcsBranchPlan.AnyInFolder(TAtlasIdeMergeRisks.Services.UnsavedFiles(), ARoot);
+  Result := Assigned(FServices.UnsavedFiles) and
+    TAtlasVcsBranchPlan.AnyInFolder(FServices.UnsavedFiles(), ARoot);
 end;
 
-{ TAtlasIdeMergeRisks }
-
-class procedure TAtlasIdeMergeRisks.SetServices(const AValue: TAtlasMergeRisksServices);
+procedure TAtlasMergeRisksFlow.HideBar;
 begin
-  HideBar;
-  Inc(FRun);
-  FBusy := False;
-  FServices := AValue;
-end;
-
-class procedure TAtlasIdeMergeRisks.Say(const AText: string);
-begin
-  FServices.Vcs.Report(AText);
-end;
-
-class procedure TAtlasIdeMergeRisks.HideBar;
-begin
-  if FServices.Bar <> nil then
+  if FServices.Display <> nil then
   begin
-    FServices.Bar.Hide;
+    FServices.Display.HideBar;
   end;
 end;
 
-class procedure TAtlasIdeMergeRisks.Launch(const AWork, ADone: TProc);
+procedure TAtlasMergeRisksFlow.Launch(const AWork, ADone: TProc);
 var
   mRun: Integer;
+  mRuns: TRuns;
+  mRunsRef: IInterface;
   mDone: TProc;
 begin
-  mRun := FRun;
+  mRuns := FRuns;
+  mRunsRef := FRunsRef;
+  mRun := mRuns.Current;
   mDone := ADone;
   FBusy := True;
   if not FServices.Vcs.Run(AWork,
     procedure
     begin
-      if mRun = FRun then
+      // mRunsRef hält die Nummer, auch wenn der Ablauf inzwischen freigegeben ist.
+      if (mRunsRef <> nil) and (mRun = mRuns.Current) then
       begin
         FBusy := False;
         mDone();
@@ -202,17 +231,17 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeMergeRisks.Check(const AProject, ABranch: string);
+procedure TAtlasMergeRisksFlow.Check(const AProject, ABranch: string);
 begin
   Start(TAtlasMergeRiskTrigger.Check, AProject, ABranch);
 end;
 
-class procedure TAtlasIdeMergeRisks.Merge(const AProject: string);
+procedure TAtlasMergeRisksFlow.Merge(const AProject: string);
 begin
   Start(TAtlasMergeRiskTrigger.Merge, AProject, '');
 end;
 
-class procedure TAtlasIdeMergeRisks.IssueEnded(const AProject: string);
+procedure TAtlasMergeRisksFlow.IssueEnded(const AProject: string);
 begin
   if not FBusy and CheckWanted then
   begin
@@ -220,15 +249,15 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeMergeRisks.RefreshBar;
+procedure TAtlasMergeRisksFlow.RefreshBar;
 begin
-  if FServices.Bar <> nil then
+  if FServices.Display <> nil then
   begin
-    FServices.Bar.Refresh;
+    FServices.Display.RefreshBar;
   end;
 end;
 
-class procedure TAtlasIdeMergeRisks.ApplySettings;
+procedure TAtlasMergeRisksFlow.ApplySettings;
 begin
   if not CheckWanted then
   begin
@@ -236,15 +265,15 @@ begin
   end;
 end;
 
-class function TAtlasIdeMergeRisks.Occupied(ATrigger: TAtlasMergeRiskTrigger): Boolean;
+function TAtlasMergeRisksFlow.Occupied(ATrigger: TAtlasMergeRiskTrigger): Boolean;
 begin
   Result := FBusy and ((FTrigger <> TAtlasMergeRiskTrigger.IssueEnded) or
     (ATrigger = TAtlasMergeRiskTrigger.IssueEnded));
 end;
 
-class procedure TAtlasIdeMergeRisks.Start(ATrigger: TAtlasMergeRiskTrigger; const AProject, ABranch: string);
+procedure TAtlasMergeRisksFlow.Start(ATrigger: TAtlasMergeRiskTrigger; const AProject, ABranch: string);
 var
-  mJob: TAtlasMergeRisksJob;
+  mJob: TJob;
   mServices: TAtlasMergeRisksServices;
   mMainBranch: string;
   mTimeoutMs: Cardinal;
@@ -255,12 +284,12 @@ begin
   end;
   if Occupied(ATrigger) then
   begin
-    Say(TAtlasMergeRisksTexts.Text(TAtlasMergeRisksTextId.Busy));
+    FServices.Display.TellBusy;
     Exit;
   end;
   HideBar;
   // Das Ergebnis eines abgelösten Auftrags verfällt.
-  Inc(FRun);
+  FRuns.Current := FRuns.Current + 1;
   FTrigger := ATrigger;
   mJob := NewJob(ATrigger, AProject, ABranch);
   mServices := FServices;
@@ -278,19 +307,19 @@ begin
     end);
 end;
 
-class procedure TAtlasIdeMergeRisks.Found(const AJob: TAtlasMergeRisksJob);
+procedure TAtlasMergeRisksFlow.Found(const AJob: TJob);
 begin
   if (AJob.Trigger = TAtlasMergeRiskTrigger.Merge) and (AJob.Target.Branch <> '') and not AJob.Target.CheckedOut then
   begin
     // Vor dem Zustand: Gibt es den Branch gar nicht mehr, ist sein Commit nicht lesbar.
-    Say(TAtlasMergeRisksTexts.Fmt(TAtlasMergeRisksTextId.OtherBranch, [AJob.Target.Branch]));
+    FServices.Display.TellOtherBranch(AJob.Target);
   end
   else if AJob.Target.State <> TAtlasVcsMergeState.Ready then
   begin
     if AJob.Trigger <> TAtlasMergeRiskTrigger.IssueEnded then
     begin
       TAtlasGuard.Log('Merge risks: no target, ' + AtlasVcsOutcomeName(AJob.Target.Reason));
-      Say(TAtlasMergeRisksCaptions.NoTarget(AJob.Target));
+      FServices.Display.TellNoTarget(AJob.Target);
     end;
   end
   else if (AJob.Trigger = TAtlasMergeRiskTrigger.Merge) and not CheckWanted then
@@ -303,22 +332,26 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeMergeRisks.StartCheck(const AJob: TAtlasMergeRisksJob);
+procedure TAtlasMergeRisksFlow.StartCheck(const AJob: TJob);
 var
-  mJob: TAtlasMergeRisksJob;
+  mJob: TJob;
   mServices: TAtlasMergeRisksServices;
   mRequest: TAtlasMergeRiskRequest;
   mRun: Integer;
+  mRuns: TRuns;
+  mRunsRef: IInterface;
 begin
   if AJob.Trigger <> TAtlasMergeRiskTrigger.IssueEnded then
   begin
-    Say(TAtlasMergeRisksTexts.Fmt(TAtlasMergeRisksTextId.Running, [AJob.Target.MainBranch]));
+    FServices.Display.TellRunning(AJob.Target);
   end;
   mJob := AJob;
   mJob.Report := TAtlasMergeRiskReport.Failure(TAtlasMergeRiskState.Failed, '');
   mServices := FServices;
   mRequest := RequestOf(AJob);
-  mRun := FRun;
+  mRuns := FRuns;
+  mRunsRef := FRunsRef;
+  mRun := mRuns.Current;
   Launch(
     procedure
     begin
@@ -326,7 +359,7 @@ begin
       mJob.Report := mServices.Plan.Check(mServices.NewRunner(
         function: Boolean
         begin
-          Result := mRun <> FRun;
+          Result := (mRunsRef <> nil) and (mRun <> mRuns.Current);
         end), mRequest);
     end,
     procedure
@@ -335,26 +368,22 @@ begin
     end);
 end;
 
-class procedure TAtlasIdeMergeRisks.Checked(const AJob: TAtlasMergeRisksJob);
+procedure TAtlasMergeRisksFlow.Checked(const AJob: TJob);
 var
-  mJob: TAtlasMergeRisksJob;
-  mView: TAtlasMergeRiskBarView;
+  mJob: TJob;
 begin
   TAtlasGuard.Log(Format('Merge risks: %s, conflicts %d, findings %d, units %d',
     [GetEnumName(TypeInfo(TAtlasMergeRiskState), Ord(AJob.Report.State)), Length(AJob.Report.Conflicts),
     Length(AJob.Report.Findings), AJob.Report.CheckedUnits]));
   case FServices.Plan.Next(AJob.Trigger, AJob.Target, AJob.Report) of
     TAtlasMergeRiskNext.Report:
-      Say(TAtlasMergeRisksCaptions.Report(AJob.Target, AJob.Report));
+      FServices.Display.TellReport(AJob.Target, AJob.Report);
     TAtlasMergeRiskNext.Merge:
       StartMerge(AJob);
     TAtlasMergeRiskNext.Bar:
       begin
         mJob := AJob;
-        mView := TAtlasMergeRisksCaptions.Bar(AJob.Target, AJob.Report);
-        // Die Leiste braucht einen offenen Code-Editor, die Meldungsansicht nicht.
-        Say(mView.Text);
-        FServices.Bar.Show(mView,
+        FServices.Display.ShowBar(AJob.Target, AJob.Report,
           procedure(AButton: TAtlasMergeRiskButton)
           begin
             Pressed(mJob, AButton);
@@ -363,14 +392,11 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeMergeRisks.Pressed(const AJob: TAtlasMergeRisksJob; AButton: TAtlasMergeRiskButton);
+procedure TAtlasMergeRisksFlow.Pressed(const AJob: TJob; AButton: TAtlasMergeRiskButton);
 begin
   case AButton of
     TAtlasMergeRiskButton.Show:
-      if FServices.Results <> nil then
-      begin
-        FServices.Results.ShowItems(TAtlasMergeRisksCaptions.Results(AJob.Target, AJob.Report));
-      end;
+      FServices.Display.ShowResults(AJob.Target, AJob.Report);
     TAtlasMergeRiskButton.Merge:
       StartMerge(AJob);
     TAtlasMergeRiskButton.Close:
@@ -378,9 +404,9 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeMergeRisks.StartMerge(const AJob: TAtlasMergeRisksJob);
+procedure TAtlasMergeRisksFlow.StartMerge(const AJob: TJob);
 var
-  mJob: TAtlasMergeRisksJob;
+  mJob: TJob;
   mServices: TAtlasMergeRisksServices;
   mTimeoutMs: Cardinal;
   mOutcome: TAtlasVcsMergeOutcome;
@@ -388,7 +414,7 @@ begin
   if UnsavedIn(AJob.Target.Root) then
   begin
     // Die Leiste bleibt stehen: nach dem Speichern noch einmal drücken.
-    Say(TAtlasMergeRisksTexts.Text(TAtlasMergeRisksTextId.Unsaved));
+    FServices.Display.TellUnsaved;
     Exit;
   end;
   // AJob kann der Leiste gehören, die Hide freigibt.
@@ -396,7 +422,7 @@ begin
   // Auch aus der Leiste einer Prüfung von selbst: Ein laufendes Zusammenführen löst nichts ab.
   FTrigger := TAtlasMergeRiskTrigger.Merge;
   HideBar;
-  Say(TAtlasMergeRisksTexts.Fmt(TAtlasMergeRisksTextId.Merging, [mJob.Target.Name, mJob.Target.Branch]));
+  FServices.Display.TellMerging(mJob.Target);
   mServices := FServices;
   mTimeoutMs := TimeoutOf(cMergeTimeoutMs);
   mOutcome := TAtlasVcsMergeOutcome.Failed;
@@ -411,10 +437,10 @@ begin
     end);
 end;
 
-class procedure TAtlasIdeMergeRisks.Finished(const AJob: TAtlasMergeRisksJob; AOutcome: TAtlasVcsMergeOutcome);
+procedure TAtlasMergeRisksFlow.Finished(const AJob: TJob; AOutcome: TAtlasVcsMergeOutcome);
 begin
   TAtlasGuard.Log('Merge main branch: ' + GetEnumName(TypeInfo(TAtlasVcsMergeOutcome), Ord(AOutcome)));
-  Say(TAtlasMergeRisksCaptions.Outcome(AJob.Target, AOutcome));
+  FServices.Display.TellOutcome(AJob.Target, AOutcome);
   if (AOutcome = TAtlasVcsMergeOutcome.Merged) and Assigned(FServices.Merged) then
   begin
     FServices.Merged(AJob.Project);
