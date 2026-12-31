@@ -34,6 +34,9 @@ type
     /// <inheritdoc/>
     function EventSkipFromWindow(AWatching: Boolean; AKind: TAtlasEventKind): Boolean;
     /// <inheritdoc/>
+    function EventFirstNew(AKnown: Integer; const ATail: TArray<string>; ACount: Integer;
+      const ALineAt: TAtlasEventLineAt): Integer;
+    /// <inheritdoc/>
     function EventFindSymbol(const ACandidates: TArray<TAtlasSymbol>; const ASymbol: string;
       out AFound: TAtlasSymbol): Boolean;
     /// <inheritdoc/>
@@ -126,6 +129,12 @@ end;
 function TAtlasDebugEventLogLogic.EventSkipFromWindow(AWatching: Boolean; AKind: TAtlasEventKind): Boolean;
 begin
   Result := TAtlasEventLogFlow.SkipFromWindow(AWatching, AKind);
+end;
+
+function TAtlasDebugEventLogLogic.EventFirstNew(AKnown: Integer; const ATail: TArray<string>; ACount: Integer;
+  const ALineAt: TAtlasEventLineAt): Integer;
+begin
+  Result := TAtlasEventLogFlow.FirstNew(AKnown, ATail, ACount, ALineAt);
 end;
 
 function TAtlasDebugEventLogLogic.EventFindSymbol(const ACandidates: TArray<TAtlasSymbol>; const ASymbol: string;

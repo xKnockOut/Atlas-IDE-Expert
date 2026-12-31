@@ -28,6 +28,11 @@ type
     /// ihren Wert. Bei Merged steht der Logpunkt in AOutput.</summary>
     class function LogpointStep(const AMerger: IAtlasLogpointMerger; AKind: TAtlasEventKind; const AText: string;
       out AOutput: string): TAtlasLogpointStep; static;
+    /// <summary>Index der ersten neuen Zeile im Fenster der IDE mit ACount Zeilen, wenn zuletzt AKnown gelesen waren
+    /// und ATail die letzten davon sind: hinter ATail, auch wenn vorn Zeilen weggefallen sind (Längengrenze der
+    /// IDE); 0 nach dem Leeren. ALineAt liefert eine Zeile.</summary>
+    class function FirstNew(AKnown: Integer; const ATail: TArray<string>; ACount: Integer;
+      const ALineAt: TAtlasEventLineAt): Integer; static;
     /// <summary>Symbol zu ASymbol ("Unit.Routine", "Klasse.Methode") unter ACandidates: gleicher Name mit Datei;
     /// passt der ganze Name am Ende, gewinnt der letzte solche, sonst der erste.</summary>
     class function FindSymbol(const ACandidates: TArray<TAtlasSymbol>; const ASymbol: string;
@@ -81,6 +86,40 @@ begin
   else if mIsLogpoint then
   begin
     Result := TAtlasLogpointStep.Drop;
+  end;
+end;
+
+/// <summary>Enden die ersten AEnd Zeilen mit ATail?</summary>
+function EndsWithTail(const ATail: TArray<string>; AEnd: Integer; const ALineAt: TAtlasEventLineAt): Boolean;
+var
+  mIndex: Integer;
+begin
+  Result := AEnd >= Length(ATail);
+  mIndex := Length(ATail);
+  while Result and (mIndex > 0) do
+  begin
+    Dec(mIndex);
+    Result := ALineAt(AEnd - Length(ATail) + mIndex) = ATail[mIndex];
+  end;
+end;
+
+class function TAtlasEventLogFlow.FirstNew(AKnown: Integer; const ATail: TArray<string>; ACount: Integer;
+  const ALineAt: TAtlasEventLineAt): Integer;
+begin
+  Result := AKnown;
+  if Result > ACount then
+  begin
+    Result := ACount;
+  end;
+  // Vorn weggefallene Zeilen schieben die gelesenen nach oben: das Ende der gelesenen suchen.
+  while (Result > 0) and not EndsWithTail(ATail, Result, ALineAt) do
+  begin
+    Dec(Result);
+  end;
+  // Gewachsen, aber das Gelesene steht nirgends: Die IDE hat eine Zeile ergänzt; nichts doppelt melden.
+  if (Result = 0) and (ACount > AKnown) then
+  begin
+    Result := AKnown;
   end;
 end;
 
