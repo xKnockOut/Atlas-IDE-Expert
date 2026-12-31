@@ -19,14 +19,8 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.Profiler;
 
 type
-  /// <summary>Was der Server über den Lauf wissen soll (für die Kopfdaten der Datei).</summary>
+  /// <summary>Argumente und Antworten der Serverbefehle des Profilers.</summary>
   TAtlasProfilerProtocol = record
-  public const
-    cStartCommand = 'atlas.server.profilerStart';
-    cStatusCommand = 'atlas.server.profilerStatus';
-    cStopCommand = 'atlas.server.profilerStop';
-    /// <summary>Argumente von Status und Stop: ein leeres Objekt.</summary>
-    cEmptyArguments = '[{}]';
   public
     /// <summary>Argumente von atlas.server.profilerStart: [{processId, intervalMs, program?, project?,
     /// platform?}].</summary>
@@ -39,7 +33,7 @@ type
     class function ReadStop(const AJson: string; out AAnswer: TAtlasProfilerStopAnswer): Boolean; static;
   end;
 
-  /// <summary>Eine Zeile der Tabelle: Zellen in Spaltenfolge und wohin ein Doppelklick führt.</summary>
+  /// <summary>Zeilen und Texte der Tabelle im Fenster „Atlas: Profil“.</summary>
   TAtlasProfileTable = record
   public
     /// <summary>„12.3 %“ bzw. mit AFormat „12,3 %“.</summary>

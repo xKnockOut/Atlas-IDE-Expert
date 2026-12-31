@@ -20,24 +20,25 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.Restart;
 
 type
-  /// <summary>Texte der Schritte (von der UI-Schicht in der Sprache der IDE).</summary>
+  /// <summary>Ein Neustart: geplante Schritte, ihr Stand und die Zeile für die Leiste.</summary>
   TAtlasRestartRun = class(TInterfacedObject, IAtlasRestartRun)
   private
+    /// <summary>Geplante Schritte in ihrer Reihenfolge.</summary>
     FSteps: TArray<TAtlasRestartStepInfo>;
+    /// <summary>Index des laufenden bzw. letzten Schritts; -1 vor dem ersten.</summary>
     FCurrent: Integer;
+    /// <summary>Ein Schritt ist gescheitert.</summary>
     FFailed: Boolean;
+    /// <summary>Zahlenformat für Text.</summary>
     FFormat: TFormatSettings;
-    /// <summary>Index des Schritts AStep im Plan; -1, wenn er nicht vorkommt.</summary>
-    function IndexOf(AStep: TAtlasRestartStep): Integer;
   public
-    /// <summary>Schritte für ARunning (Programm läuft) und AChanged (seit dem letzten Build geändert).</summary>
-    constructor Create(ARunning, AChanged: Boolean);
+    /// <summary>Schritte für ARunning (Programm läuft) und AChanged (seit dem letzten Build geändert);
+    /// AFormat gilt für die Dauern in Text.</summary>
+    constructor Create(ARunning, AChanged: Boolean; const AFormat: TFormatSettings);
     /// <inheritdoc/>
     function Advance(ANowMs: UInt64; out AStep: TAtlasRestartStep): Boolean;
     /// <inheritdoc/>
     procedure Finish(AOk: Boolean; ANowMs: UInt64);
-    /// <inheritdoc/>
-    function Has(AStep: TAtlasRestartStep): Boolean;
     /// <inheritdoc/>
     function Current: TAtlasRestartStep;
     /// <inheritdoc/>
@@ -52,10 +53,9 @@ type
     function Text(const ACaptions: TAtlasRestartCaptions; const ADone, AFailed: string): string;
     /// <summary>Dauer als "0,3 s" (Dezimaltrenner aus AFormat).</summary>
     class function SecondsText(AMs: UInt64; const AFormat: TFormatSettings): string; static;
-    /// <summary>Zahlenformat für Text; Vorgabe die Einstellungen der Anwendung beim Anlegen.</summary>
-    property NumberFormat: TFormatSettings read FFormat write FFormat;
   end;
 
+  /// <summary>Haltepunkte, die nach dem Neustart wieder einzuschalten sind.</summary>
   TAtlasRestartBreakpoints = record
     /// <summary>Schlüssel eines Haltepunkts: Datei (groß) und Zeile.</summary>
     class function KeyOf(const AFileName: string; ALine: Integer): string; static;
@@ -77,14 +77,14 @@ const
 
 { TAtlasRestartRun }
 
-constructor TAtlasRestartRun.Create(ARunning, AChanged: Boolean);
+constructor TAtlasRestartRun.Create(ARunning, AChanged: Boolean; const AFormat: TFormatSettings);
 var
   mStep: TAtlasRestartStep;
   mInfo: TAtlasRestartStepInfo;
 begin
   inherited Create;
   FCurrent := -1;
-  FFormat := FormatSettings;
+  FFormat := AFormat;
   for mStep := Low(TAtlasRestartStep) to High(TAtlasRestartStep) do
   begin
     if ((mStep = TAtlasRestartStep.Stop) and not ARunning) or ((mStep = TAtlasRestartStep.Build) and not AChanged) then
@@ -95,20 +95,6 @@ begin
     mInfo.Step := mStep;
     FSteps := FSteps + [mInfo];
   end;
-end;
-
-function TAtlasRestartRun.IndexOf(AStep: TAtlasRestartStep): Integer;
-var
-  mIndex: Integer;
-begin
-  for mIndex := 0 to High(FSteps) do
-  begin
-    if FSteps[mIndex].Step = AStep then
-    begin
-      Exit(mIndex);
-    end;
-  end;
-  Result := -1;
 end;
 
 function TAtlasRestartRun.Advance(ANowMs: UInt64; out AStep: TAtlasRestartStep): Boolean;
@@ -149,11 +135,6 @@ begin
   begin
     FSteps[mIndex].State := TAtlasRestartState.Skipped;
   end;
-end;
-
-function TAtlasRestartRun.Has(AStep: TAtlasRestartStep): Boolean;
-begin
-  Result := IndexOf(AStep) >= 0;
 end;
 
 function TAtlasRestartRun.Current: TAtlasRestartStep;
