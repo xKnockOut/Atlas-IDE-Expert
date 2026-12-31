@@ -7,7 +7,7 @@
 /// (TVirtualImageList über einer TImageCollection, damit die IDE je
 /// Skalierung die passende Größe wählt) und Meldung bei einem Themenwechsel
 /// (INTAIDEThemingServicesNotifier). Die Variante richtet sich nach dem
-/// IDE-Thema (TAtlasIdeStyle); OnThemeChanged lässt Menü und Statusfeld
+/// IDE-Thema (TAtlasIdeStyle); der Rückruf aus Register lässt Menü und Statusfeld
 /// umschalten. Der Startbildschirm ist in RAD Studio 12 und 13 dunkel und
 /// bekommt immer die dunkle Variante.</remarks>
 unit Atlas.ToolsApi.Theme.Symbol;
@@ -20,17 +20,15 @@ uses
 
 type
   TAtlasIdeSymbol = class
-  public class var
-    /// <summary>Nach einem Themenwechsel der IDE; setzt die Composition.</summary>
-    OnThemeChanged: TProc;
   public
     /// <summary>Variante zum aktiven IDE-Thema.</summary>
     class function Current: TAtlasSymbolVariant; static;
     /// <summary>Bildindex des Symbols in der Bildliste der IDE für das aktive Thema; -1 ohne Bildliste.</summary>
     class function MenuImage: Integer; static;
     /// <summary>Startbildschirm, Info-Dialog, Bildliste und Themen-Notifier anmelden. ATitle: Name mit Version für
-    /// Startbildschirm und Info-Dialog, ADescription: Beschreibung im Info-Dialog (Texte des Aufrufers).</summary>
-    class procedure Register(const ATitle, ADescription: string); static;
+    /// Startbildschirm und Info-Dialog, ADescription: Beschreibung im Info-Dialog (Texte des Aufrufers),
+    /// AOnThemeChanged: nach einem Themenwechsel der IDE, bis Unregister.</summary>
+    class procedure Register(const ATitle, ADescription: string; const AOnThemeChanged: TProc); static;
     /// <summary>Meldet Themen-Notifier und Info-Dialog ab und gibt die Bilder frei. Die Bilder in der Bildliste der IDE
     /// lassen sich nicht entfernen und bleiben; MenuImage liefert danach -1.</summary>
     class procedure Unregister; static;
@@ -77,6 +75,8 @@ var
   SplashDone: Boolean;
   Title: string;
   Description: string;
+  // Aufrufer von Register nach einem Themenwechsel.
+  OnThemeChanged: TProc;
 
 /// <summary>Ein Durchlauf AMs nach der Meldung; die Zeile im Protokoll zeigt, welches Thema die IDE da liefert.
 /// </summary>
@@ -93,9 +93,9 @@ begin
     end;
     TAtlasGuard.Log(Format('Themenwechsel +%d ms: %s, Hintergrund %s', [AMs, mName,
       TAtlasColorMath.ToHex(TAtlasIdeStyle.Colors.Surface)]));
-    if Assigned(TAtlasIdeSymbol.OnThemeChanged) then
+    if Assigned(OnThemeChanged) then
     begin
-      TAtlasIdeSymbol.OnThemeChanged();
+      OnThemeChanged();
     end;
   except
     on E: Exception do
@@ -214,10 +214,11 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeSymbol.Register(const ATitle, ADescription: string);
+class procedure TAtlasIdeSymbol.Register(const ATitle, ADescription: string; const AOnThemeChanged: TProc);
 begin
   Title := ATitle;
   Description := ADescription;
+  OnThemeChanged := AOnThemeChanged;
   // Jeder Teil für sich: ein fehlender Dienst verhindert die übrigen nicht.
   try
     AddSplash;

@@ -839,7 +839,6 @@ contains
   Atlas.Vcl.Diagnostics.Internals.ModulePage in '..\Atlas.Vcl\Source\Diagnostics\Internals\Atlas.Vcl.Diagnostics.Internals.ModulePage.pas',
   Atlas.Vcl.Diagnostics.PluginFrame in '..\Atlas.Vcl\Source\Diagnostics\Atlas.Vcl.Diagnostics.PluginFrame.pas' {AtlasDiagnosticsFrame: TFrame},
   Atlas.Vcl.Status.ServerFrame in '..\Atlas.Vcl\Source\Status\Atlas.Vcl.Status.ServerFrame.pas' {AtlasServerFrame: TFrame},
-  Atlas.ToolsApi.Diagnostics.TimingWindow in '..\Atlas.ToolsApi\Source\Diagnostics\Atlas.ToolsApi.Diagnostics.TimingWindow.pas',
   Atlas.IDE.Base.Core.Diagnostics.Timing in 'Source\Core\Diagnostics\Atlas.IDE.Base.Core.Diagnostics.Timing.pas',
   Atlas.Vcl.Diagnostics.PluginTimings in '..\Atlas.Vcl\Source\Diagnostics\Atlas.Vcl.Diagnostics.PluginTimings.pas',
   Atlas.Plugin.Setup.Checklist in '..\Atlas.Plugin\Source\Setup\Atlas.Plugin.Setup.Checklist.pas',

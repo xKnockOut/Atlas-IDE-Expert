@@ -410,7 +410,7 @@ begin
       // Im Hintergrund (#874): Der Server antwortet auch während des Indexierens sofort, das Plugin wartet nicht.
       RunServerCommand(ACommand, AArgumentsJson, cCommandTimeoutMs, ADone);
     end,
-    Warnings());
+    TAtlasIdeSettings.ActiveExperimental, Warnings());
 end;
 
 /// <summary>„Issue anlegen“ des Moduls Tracker (#1268, #1455); False ohne laufendes Modul.</summary>

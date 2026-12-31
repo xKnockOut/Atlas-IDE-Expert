@@ -7,14 +7,15 @@ unit Atlas.IDE.Base.Shell.Composition.Settings;
 
 interface
 
-/// <summary>Optionsseiten, Befehle des Einstellungsdialogs und die Reaktion auf geänderte Einstellungen und
-/// Themen anmelden.</summary>
+/// <summary>Optionsseiten, Befehle des Einstellungsdialogs und die Reaktion auf geänderte Einstellungen
+/// anmelden.</summary>
 procedure InstallSettings;
 /// <summary>Reaktion auf geänderte Einstellungen lösen (vor dem Abbau der Teile).</summary>
 procedure DetachSettings;
 /// <summary>Optionsseiten abmelden.</summary>
 procedure UnregisterOptions;
-/// <summary>Atlas-Symbol (#751) mit Titel und Beschreibung aus den Texten des Plugins anmelden.</summary>
+/// <summary>Atlas-Symbol (#751) mit Titel und Beschreibung aus den Texten des Plugins und die Reaktion auf einen
+/// Themenwechsel anmelden.</summary>
 procedure RegisterSymbol;
 /// <summary>Atlas-Symbol (#751) abmelden; nach den Optionsseiten und Fenstern, die es zeigen.</summary>
 procedure UnregisterSymbol;
@@ -169,7 +170,7 @@ end;
 procedure RegisterSymbol;
 begin
   TAtlasIdeSymbol.Register(TAtlasFoundationStrings.Fmt(TAtlasFoundationTextId.SymbolTitle,
-    [TAtlasPluginVersion.cVersion]), TAtlasFoundationStrings.Text(TAtlasFoundationTextId.SymbolDescription));
+    [TAtlasPluginVersion.cVersion]), TAtlasFoundationStrings.Text(TAtlasFoundationTextId.SymbolDescription), ThemeChanged);
 end;
 
 procedure UnregisterSymbol;
@@ -179,7 +180,6 @@ end;
 
 procedure InstallSettings;
 begin
-  TAtlasIdeSymbol.OnThemeChanged := ThemeChanged;
   InstallUiTheme;
   TAtlasIdeSettings.OnChanged := SettingsChanged;
   TAtlasProjectSettings.Command := ProjectSettingsCommand;

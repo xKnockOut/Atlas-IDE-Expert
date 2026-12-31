@@ -54,7 +54,7 @@ type
   /// <summary>Taste des Diagnosemodus neu belegen (Taste, Vorrang vor der IDE, Beschriftung für Konflikte).</summary>
   TAtlasDiagnosticKeyRebind = reference to procedure(AKey: Word; APriority: Boolean; const AWhat: string);
 
-  /// <summary>Das andockbare Fenster „Atlas-Diagnose“ (TAtlasIdeTimingWindow); setzt die Shell. Nicht zugewiesene
+  /// <summary>Das andockbare Fenster „Atlas-Diagnose“; setzt die Shell. Nicht zugewiesene
   /// Teile tun nichts bzw. liefern nil.</summary>
   TAtlasDiagnosticWindow = record
     /// <summary>Früh bei der IDE anmelden (Andockplatz im Desktop); der Parameter bekommt jeden neuen Frame.

@@ -13,6 +13,7 @@ uses
   System.SysUtils,
   System.Types,
   Atlas.Plugin.Diagnostics.Guard,
+  Atlas.Plugin.Problems.InlineHints,
   Atlas.Plugin.Status.Contract,
   Atlas.Plugin.Status.FieldFlow,
   Atlas.ToolsApi.Status.Lines,
@@ -27,9 +28,9 @@ function StatusLines: TAtlasIdeStatusLines;
 function Notifications: TAtlasIdeNotifications;
 /// <summary>Schnellschalter; nil vor StartQuickToggles.</summary>
 function QuickToggles: TAtlasIdeQuickToggles;
-/// <summary>Statusfeld, Zeilen, Fenster „Atlas-Server“ und Fehlerzähler anmelden.</summary>
+/// <summary>Statusfeld, Zeilen und Fenster „Atlas-Server“ anmelden.</summary>
 procedure RegisterStatusField;
-/// <summary>Fenster „Atlas-Server“, Fehlerzähler, Statusfeld und Zeilen abbauen.</summary>
+/// <summary>Fenster „Atlas-Server“, Statusfeld und Zeilen abbauen.</summary>
 procedure UnregisterStatusField;
 /// <summary>Benachrichtigungszentrale (#601): immer, auch abgesichert; an oder aus nach notifications.enabled.
 /// </summary>
@@ -46,6 +47,8 @@ procedure RequestStatusRefresh;
 procedure SetStatusExtra(const AId, AText, AHint: string; const AOnClick: TProc<TPoint>);
 /// <summary>Zusatzfeld mit Zustand und Rechtsklick setzen (#1777); ohne Feld nichts.</summary>
 procedure SetStatusItem(const AExtra: TAtlasStatusExtra);
+/// <summary>Fehlerzähler (#509) als Zusatzfeld zeigen, bei AShow False entfernen; ohne Feld nichts.</summary>
+procedure ShowProblemCounts(AShow: Boolean; const ACounts: TAtlasProblemCounts);
 /// <summary>Letzte Antwort von atlas.server.status; '' ohne Zeilen.</summary>
 function StatusJson: string;
 /// <summary>Fenster „Atlas-Server“ (#1356) zeigen; abgeschaltet nichts.</summary>
@@ -78,11 +81,10 @@ uses
   Atlas.Plugin.Notifications.Contract,
   Atlas.Plugin.Notifications.Center,
   Atlas.Plugin.Notifications.Sources,
-  Atlas.Plugin.Problems.InlineHints,
   Atlas.IDE.Base.Core.Problems.RuleActions,
+  Atlas.IDE.Base.Core.Settings,
   Atlas.ToolsApi.Status.ServerWindow,
   Atlas.ToolsApi.StatusBar.Service,
-  Atlas.ToolsApi.Problems.Controller,
   Atlas.ToolsApi.Problems.Service,
   Atlas.ToolsApi.Problems.MessageList,
   Atlas.ToolsApi.Diagnostics.ServerPackage,
@@ -177,7 +179,7 @@ begin
     begin
       RunServerCommand(ACommand, AArgumentsJson, cCommandTimeoutMs, ADone);
     end,
-    Warnings());
+    TAtlasIdeSettings.ActiveExperimental, Warnings());
 end;
 
 /// <summary>„Index neu aufbauen“ im Fenster „Atlas-Server“; ohne Manager nichts.</summary>
@@ -352,14 +354,11 @@ begin
   CreateStatusLines;
   InstallServerWindow;
   CreateStatusField;
-  // Fehlerzähler (#509) als Zusatzfeld; ein Klick öffnet die Liste „Atlas-Probleme“.
-  TAtlasProblemsController.OnCounts := ShowProblemCounts;
 end;
 
 procedure UnregisterStatusField;
 begin
   TAtlasIdeServerWindow.Release;
-  TAtlasProblemsController.OnCounts := nil;
   if Manager <> nil then
   begin
     Manager.OnServerChanged := nil;

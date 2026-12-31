@@ -36,6 +36,7 @@ uses
   Atlas.ToolsApi.Problems.Controller,
   Atlas.ToolsApi.Projects.Context,
   Atlas.ToolsApi.EditorLines.MetricsSource,
+  Atlas.IDE.Base.Shell.Composition.ProblemsAdapters,
   Atlas.IDE.Base.Shell.Composition.HostAdapters;
 
 /// <summary>Probleme des Managers (#398) über TAtlasProblemsController; ihren Takt bremst die Hänger-Sicherung (#4009)
@@ -53,7 +54,7 @@ begin
   mDiagnose := ADiagnose;
   mThrottle := TAtlasTickThrottle.Create(TAtlasFeature.Problems, TAtlasProblemsController.cTickMs);
   mProvided := AtlasModuleRegistry.Provide(IAtlasThrottle, mThrottle);
-  mController := TAtlasProblemsController.Create(
+  mController := TAtlasProblemsController.Create(ProblemsServices(),
     function(AStart: Boolean): TLspSession
     begin
       Result := mSession(AStart);

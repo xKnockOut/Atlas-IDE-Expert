@@ -924,7 +924,6 @@
             <FormType>dfm</FormType>
             <DesignClass>TFrame</DesignClass>
         </DCCReference>
-        <DCCReference Include="..\Atlas.ToolsApi\Source\Diagnostics\Atlas.ToolsApi.Diagnostics.TimingWindow.pas"/>
         <DCCReference Include="Source\Core\Diagnostics\Atlas.IDE.Base.Core.Diagnostics.Timing.pas"/>
         <DCCReference Include="..\Atlas.Vcl\Source\Diagnostics\Atlas.Vcl.Diagnostics.PluginTimings.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Setup\Atlas.Plugin.Setup.Checklist.pas"/>

@@ -2,7 +2,7 @@
 /// <remarks>Einstellungsspeicher in der Registry, aktiver Editor und offene Puffer, Sicht des Planers, Puffer der
 /// Editoransicht, Palette als Befehlsziel, Assistenten der Objektgalerie und Statuszeilen des Atlas-Felds. Nur
 /// diese Unit erzeugt sie; die Features bekommen sie über Fabriken an ihrer Wurzel, über TAtlasIdeHost oder als
-/// Parameter. Server und IDE für den Ablauf der Probleme setzt Atlas.IDE.Base.Shell.Composition.ProblemsAdapters ein;
+/// Parameter. Server und IDE für den Ablauf der Probleme erzeugt Atlas.IDE.Base.Shell.Composition.ProblemsAdapters;
 /// die Adapter der Editor-Funktionen Atlas.IDE.Editor.Shell.Composition.EditorAdapters, die der Einrichtung
 /// Atlas.IDE.Base.Shell.Composition.SetupAdapters.</remarks>
 unit Atlas.IDE.Base.Shell.Composition.IdeAdapters;
@@ -20,9 +20,8 @@ uses
 /// <summary>Fabriken der IDE-Adapter einsetzen: Einstellungsspeicher in der Registry, Sicht des Planers, Puffer
 /// der Editoransicht, die Verträge von Base für die Editor-Funktionen (ProvideBaseContracts, #2929), die
 /// Werkzeuge des Servers für Module (ProvideServerTools, #3932), die
-/// Dienste der Optionsseiten (ProvideSettingsServices, #3093), dazu die Adapter der Probleme
-/// (InstallProblemsAdapters, InstallProblemsHelp). Ab der Unit-Initialisierung, vor dem ersten Lesen der
-/// Einstellungen.</summary>
+/// Dienste der Optionsseiten (ProvideSettingsServices, #3093), dazu F1 im Fenster „Atlas-Prüfung“
+/// (InstallProblemsHelp). Ab der Unit-Initialisierung, vor dem ersten Lesen der Einstellungen.</summary>
 procedure InstallIdeAdapters;
 /// <summary>Die Verträge von Base für die Editor-Funktionen (#2929) und die Dienste der Optionsseiten zurücknehmen;
 /// nach deren Abbau.</summary>
@@ -81,7 +80,6 @@ begin
   ProvideBaseContracts;
   ProvideServerTools;
   ProvideSettingsServices;
-  InstallProblemsAdapters;
   InstallProblemsHelp;
 end;
 

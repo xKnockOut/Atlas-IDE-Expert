@@ -29,17 +29,18 @@ type
   private class var
     /// <summary>Ein Bericht wartet auf den Server.</summary>
     FBusy: Boolean;
-    FExperimental: TFunc<TArray<string>>;
   private
     /// <summary>Bericht bauen, Vorschau zeigen, nach Bestätigung schreiben (Hauptthread).</summary>
     class procedure Finish(const AInput: TAtlasBugReportInput; const AAnswer: TJSONValue;
       const AMessage: TProc<string>); static;
   public
     /// <summary>Fragt den Server über AServer nach dem Bericht; Meldungen gehen an AMessage. Läuft schon einer,
-    /// nichts.</summary>
-    class procedure Execute(const AServer: TAtlasServerCommandWithArguments; const AMessage: TProc<string>); static;
-    /// <summary>Eingaben des Berichts ohne den Teil des Servers (auch für das Diagnosepaket, #1356).</summary>
-    class function Collect: TAtlasBugReportInput; static;
+    /// nichts. AExperimental: Schlüssel der eingeschalteten experimentellen Funktionen.</summary>
+    class procedure Execute(const AServer: TAtlasServerCommandWithArguments; const AExperimental: TArray<string>;
+      const AMessage: TProc<string>); static;
+    /// <summary>Eingaben des Berichts ohne den Teil des Servers (auch für das Diagnosepaket, #1356).
+    /// AExperimental: Schlüssel der eingeschalteten experimentellen Funktionen.</summary>
+    class function Collect(const AExperimental: TArray<string>): TAtlasBugReportInput; static;
     /// <summary>Bericht aus AInput und der Antwort von atlas.server.bugReport (nil = Server fehlt).</summary>
     class function ReportText(const AInput: TAtlasBugReportInput; const AAnswer: TJSONValue): string; static;
     /// <summary>Ordner der Projekte der geöffneten Projektgruppe (für &lt;ws&gt;); auch für „Problem melden“
@@ -49,9 +50,6 @@ type
     class function SettingsJson: string; static;
     /// <summary>Benutzer-, Rechner- und Domänenname, die anonymisiert werden.</summary>
     class function Identity: TArray<string>; static;
-    /// <summary>Schlüssel der eingeschalteten experimentellen Funktionen; setzt die Shell (Einstellungen), ohne
-    /// Zuweisung keine.</summary>
-    class property Experimental: TFunc<TArray<string>> read FExperimental write FExperimental;
   end;
 
 implementation
@@ -99,7 +97,7 @@ begin
 end;
 
 class procedure TAtlasIdeBugReport.Execute(const AServer: TAtlasServerCommandWithArguments;
-  const AMessage: TProc<string>);
+  const AExperimental: TArray<string>; const AMessage: TProc<string>);
 var
   mInput: TAtlasBugReportInput;
   mMessage: TProc<string>;
@@ -109,7 +107,7 @@ begin
     Exit;
   end;
   mMessage := AMessage;
-  mInput := Collect;
+  mInput := Collect(AExperimental);
   if not Assigned(AServer) then
   begin
     Finish(mInput, nil, mMessage);
@@ -134,7 +132,7 @@ begin
   end;
 end;
 
-class function TAtlasIdeBugReport.Collect: TAtlasBugReportInput;
+class function TAtlasIdeBugReport.Collect(const AExperimental: TArray<string>): TAtlasBugReportInput;
 begin
   Result := Default(TAtlasBugReportInput);
   Result.PluginVersion := TAtlasPluginVersion.cVersion;
@@ -150,10 +148,7 @@ begin
   Result.Roots := ProjectRoots;
   Result.Identity := Identity;
   Result.Settings := SettingsJson;
-  if Assigned(FExperimental) then
-  begin
-    Result.Experimental := FExperimental();
-  end;
+  Result.Experimental := AExperimental;
   Result.PluginLog := TAtlasBugReport.Tail(TPath.Combine(TAtlasRotatingLog.DefaultFolder, 'atlas.log'),
     TAtlasBugReport.cLogLines);
   Result.ServerErrorOutput := TAtlasBugReport.Tail(TAtlasServerExits.StderrFileName(TAtlasRotatingLog.DefaultFolder),
