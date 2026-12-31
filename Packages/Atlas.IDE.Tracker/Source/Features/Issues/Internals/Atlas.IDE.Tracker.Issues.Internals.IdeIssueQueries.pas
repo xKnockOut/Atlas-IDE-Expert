@@ -2,9 +2,9 @@
 /// <remarks>
 /// Abfragen für eigene Kacheln der Willkommensseite (#3807), Anbindung an die IDE: TAtlasIdeIssueQuerySource gibt
 /// Atlas.IDE.Tracker.Issues.Internals.IssueQueries die Einstellungen, den Tracker des Delphi-Projekts (derselbe Stand
-/// wie
-/// „Meine Issues“, TAtlasIdeIssuesContext), Anbieter und Netz, den Hintergrund (TAtlasBackgroundJobs) und die Vorschau
-/// „Atlas-Issue“. Hier steht keine Entscheidung; die treffen IssueQueryPlan und IssueQueryRuns. Hauptthread.</remarks>
+/// wie „Meine Issues“, TAtlasIdeIssuesContext), Anbieter und Netz, den Hintergrund (TAtlasBackgroundJobs) und die
+/// Vorschau „Atlas-Issue“. Hier steht keine Entscheidung; die treffen IssueQueryPlan und IssueQueryRuns.
+/// Hauptthread.</remarks>
 unit Atlas.IDE.Tracker.Issues.Internals.IdeIssueQueries;
 
 interface

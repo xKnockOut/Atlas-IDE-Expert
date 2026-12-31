@@ -1,7 +1,7 @@
 ﻿/// <summary>Was der Vertrag Bekannte Fehler (Base, Exception-Halt) vom Tracker braucht.</summary>
 /// <remarks>
 /// Bekannte Fehler beim Exception-Halt (#2460): was der Vertrag Atlas.IDE.Base.Foundation.KnownErrors vom Tracker
-/// braucht. Umgesetzt in Atlas.IDE.Tracker.Issues.Internals.KnownErrorSearch, für den Debugger erfüllt von
+/// braucht. Umgesetzt in Atlas.IDE.Tracker.Issues.Internals.IdeKnownErrors, für den Debugger erfüllt von
 /// Atlas.IDE.Tracker.Adapters.KnownErrors.</remarks>
 unit Atlas.IDE.Tracker.Issues.Contract.KnownErrors;
 

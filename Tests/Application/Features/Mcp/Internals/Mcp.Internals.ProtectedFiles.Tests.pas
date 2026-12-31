@@ -47,7 +47,7 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Configuration.Contract,
   Mcp.Contract.Errors,
-  Mcp.Contract,
+  Mcp.Internals.RuleScope,
   Mcp.Internals.EditTools,
   Mcp.Internals.ProtectedFiles;
 

@@ -51,18 +51,12 @@ type
     function IgnoresLocation(const AProject, AClass, AFileName: string; ALine: Integer): Boolean;
     /// <summary>Nimmt die Stelle auf; False, wenn sie unvollständig ist oder schon ignoriert wird.</summary>
     function AddLocation(const AProject, AClass, AFileName: string; ALine: Integer): Boolean;
-    /// <summary>Entfernt die Stelle; False, wenn sie nicht ignoriert wurde.</summary>
-    function RemoveLocation(const AProject, AClass, AFileName: string; ALine: Integer): Boolean;
-    /// <summary>Wird die Exception still fortgesetzt (Klasse oder Ort)?</summary>
-    function Ignores(const AProject, AClass, AFileName: string; ALine: Integer): Boolean;
     /// <summary>Regel eintragen (gleiche Bedingungen werden ersetzt); True bei einer Änderung.</summary>
     function AddRule(const ARule: TAtlasExceptionRule): Boolean;
     /// <summary>Regeln mit Meldung für AClass entfernen; Zahl der entfernten.</summary>
     function RemoveMessageRules(const AClass: string): Integer;
     /// <summary>Gibt es Regeln mit Meldung für AClass?</summary>
     function HasMessageRules(const AClass: string): Boolean;
-    /// <summary>Orte eines Projekts.</summary>
-    function LocationsOf(const AProject: string): TArray<TAtlasDebugIgnoredLocation>;
     /// <summary>Liste als JSON-Text mit Formatnummer.</summary>
     function ToJson: string;
     /// <summary>Liest das Format; AValid False bei unbrauchbarem Text. Unbrauchbare Einträge entfallen.</summary>
@@ -161,26 +155,6 @@ begin
   end;
 end;
 
-function TAtlasDebugIgnoreListHelper.RemoveLocation(const AProject, AClass, AFileName: string; ALine: Integer): Boolean;
-var
-  mIndex: Integer;
-begin
-  for mIndex := High(Locations) downto 0 do
-  begin
-    if Locations[mIndex].Matches(AProject, AClass, AFileName, ALine) then
-    begin
-      Delete(Locations, mIndex, 1);
-      Exit(True);
-    end;
-  end;
-  Result := False;
-end;
-
-function TAtlasDebugIgnoreListHelper.Ignores(const AProject, AClass, AFileName: string; ALine: Integer): Boolean;
-begin
-  Result := IgnoresClass(AClass) or IgnoresLocation(AProject, AClass, AFileName, ALine);
-end;
-
 function TAtlasDebugIgnoreListHelper.AddRule(const ARule: TAtlasExceptionRule): Boolean;
 begin
   Result := TAtlasExceptionRules.Put(Rules, ARule);
@@ -220,20 +194,6 @@ begin
     end;
   end;
   Result := False;
-end;
-
-function TAtlasDebugIgnoreListHelper.LocationsOf(const AProject: string): TArray<TAtlasDebugIgnoredLocation>;
-var
-  mLocation: TAtlasDebugIgnoredLocation;
-begin
-  Result := nil;
-  for mLocation in Locations do
-  begin
-    if TPathKeys.Same(mLocation.Project, AProject) then
-    begin
-      Result := Result + [mLocation];
-    end;
-  end;
 end;
 
 function TAtlasDebugIgnoreListHelper.ToJson: string;

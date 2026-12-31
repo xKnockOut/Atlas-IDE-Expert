@@ -207,7 +207,7 @@ begin
   Result.GoToLine := GoToLine;
 end;
 
-/// <summary>Doppelklick im Ergebnisfenster auf das Issue AId der Liste AList.</summary>
+/// <summary>Klick im Ergebnisfenster auf das Issue AId der Liste AList.</summary>
 procedure IssueOpen(AList, AId: Integer);
 begin
   TAtlasGuard.Run(TAtlasFeature.IssueMentions,

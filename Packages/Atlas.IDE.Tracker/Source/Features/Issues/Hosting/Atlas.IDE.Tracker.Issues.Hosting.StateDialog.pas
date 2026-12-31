@@ -1,4 +1,4 @@
-﻿/// <summary>„Mit Kommentar …“ am Statusfeld: Übergang wählen und kommentieren, reine VCL.</summary>
+﻿/// <summary>„Mit Kommentar …“ am Statusfeld (#2124): Übergang wählen und kommentieren, reine VCL.</summary>
 /// <remarks>
 /// „Mit Kommentar …“ am Statusfeld (#2124), reine VCL:
 ///   ATL-2052: Zustand ändern
@@ -6,9 +6,8 @@
 ///   Kommentar:
 ///   [ Kommentar-Editor (#1278)                    ]
 ///                                 [Senden] [Abbrechen]
-/// Die Liste bringt die erlaubten Übergänge bzw. die Werte des Zustandsfeldes
-/// in der Reihenfolge des Menüs; davor „Zustand behalten“. Strg+Enter sendet,
-/// Esc bricht ab. Geschrieben wird in der IDE-Schicht.
+/// Die Liste bringt die erlaubten Übergänge bzw. die Werte des Zustandsfeldes in der Reihenfolge des Menüs; davor
+/// „Zustand behalten“. Strg+Enter sendet, Esc bricht ab. Geschrieben wird beim Aufrufer.
 /// Zu einem Feld der Feldleiste (#2434) entfällt die Zeile „Übergang“
 /// (CreateComment): Die Änderung steht da schon fest.</remarks>
 unit Atlas.IDE.Tracker.Issues.Hosting.StateDialog;

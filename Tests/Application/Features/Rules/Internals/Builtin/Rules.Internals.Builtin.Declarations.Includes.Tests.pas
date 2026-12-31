@@ -60,6 +60,7 @@ procedure TDeclarationIncludesTests.ReadsIncludeName;
 begin
   Assert.AreEqual('a.inc', TDeclarationIncludes.IncludeName('{$I a.inc}'));
   Assert.AreEqual('b c.inc', TDeclarationIncludes.IncludeName('{$INCLUDE ''b c.inc''}'));
+  Assert.AreEqual('d.inc', TDeclarationIncludes.IncludeName('(*$I d.inc*)'));
   Assert.AreEqual('', TDeclarationIncludes.IncludeName('{$I+}'));
   Assert.AreEqual('', TDeclarationIncludes.IncludeName('{$IFDEF X}'));
 end;

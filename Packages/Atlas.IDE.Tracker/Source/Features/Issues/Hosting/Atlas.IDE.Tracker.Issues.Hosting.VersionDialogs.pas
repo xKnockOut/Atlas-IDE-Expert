@@ -1,4 +1,5 @@
-﻿/// <summary>Dialog „Offene Issues verschieben“ und sein Vertrag für den Ablauf, reine VCL.</summary>
+﻿/// <summary>Dialog „Offene Issues verschieben“ und seine Umsetzung von IAtlasTrackerVersionDialogs, reine
+/// VCL.</summary>
 /// <remarks>
 /// Dialog „Offene Issues verschieben“, reine VCL:
 ///   12 Issues von v2.2.0 sind noch offen. Wählen Sie, welche verschoben werden.

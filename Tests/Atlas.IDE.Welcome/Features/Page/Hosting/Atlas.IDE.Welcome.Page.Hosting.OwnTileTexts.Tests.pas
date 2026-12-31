@@ -39,6 +39,8 @@ type
     [Test]
     procedure CommandTargetShowsItsCaption;
     [Test]
+    procedure EveryMissingValueHasAHint;
+    [Test]
     procedure PreviewShowsCountAndFirstHit;
     [Test]
     procedure PreviewTellsWhyNothingCame;
@@ -53,6 +55,7 @@ uses
   Atlas.IDE.Base.Foundation.IssueQueries,
   Atlas.Plugin.Localization.Strings.Tests,
   Atlas.Plugin.OwnTiles.Contract,
+  Atlas.IDE.Welcome.Page.Contract.OwnTiles,
   Atlas.IDE.Welcome.Page.Hosting.OwnTileTexts;
 
 /// <summary>Kachel der Art AKind ohne weitere Angaben.</summary>
@@ -197,6 +200,18 @@ begin
     'den Befehl gibt es gerade nicht');
   Assert.AreEqual('https://wiki.example.com', TAtlasOwnTileEditTexts.LinkTarget(
     TAtlasOwnTileLink.Create(TAtlasOwnTileLinkKind.Url, 'Wiki', 'https://wiki.example.com'), ''));
+end;
+
+procedure TAtlasOwnTileEditTextsTests.EveryMissingValueHasAHint;
+var
+  mMissing: TAtlasOwnTileMissing;
+begin
+  for mMissing := Low(TAtlasOwnTileMissing) to High(TAtlasOwnTileMissing) do
+  begin
+    Assert.AreEqual(mMissing = TAtlasOwnTileMissing.None, TAtlasOwnTileEditTexts.Missing(mMissing) = '',
+      IntToStr(Ord(mMissing)));
+  end;
+  Assert.AreEqual('Rows shown: 1 to 20.', TAtlasOwnTileEditTexts.Missing(TAtlasOwnTileMissing.Rows));
 end;
 
 procedure TAtlasOwnTileEditTextsTests.PreviewShowsCountAndFirstHit;

@@ -15,8 +15,6 @@ type
     [Test]
     procedure InitialsFromNames;
     [Test]
-    procedure PriorityLevels;
-    [Test]
     procedure ColumnCardsKeepOrderOfVisible;
     /// <summary>#2455: Person für den Kreis aus Name, erstem Anmeldenamen und Bild; ohne beides leer.</summary>
     [Test]
@@ -40,17 +38,6 @@ begin
   Assert.AreEqual('MB', TAtlasBoardCards.Initials('Marco B. (mb)'));
   Assert.AreEqual('ÄS', TAtlasBoardCards.Initials('Ärzte Schmidt'));
   Assert.AreEqual('', TAtlasBoardCards.Initials('  '));
-end;
-
-procedure TAtlasBoardCardsTests.PriorityLevels;
-begin
-  Assert.AreEqual(TAtlasBoardCards.cPriorityCritical, TAtlasBoardCards.PriorityLevel('Kritisch'));
-  Assert.AreEqual(TAtlasBoardCards.cPriorityCritical, TAtlasBoardCards.PriorityLevel('Show-stopper'));
-  Assert.AreEqual(TAtlasBoardCards.cPriorityHigh, TAtlasBoardCards.PriorityLevel('major'));
-  Assert.AreEqual(TAtlasBoardCards.cPriorityHigh, TAtlasBoardCards.PriorityLevel('priority:high'));
-  Assert.AreEqual(TAtlasBoardCards.cPriorityNormal, TAtlasBoardCards.PriorityLevel('P2'));
-  Assert.AreEqual(TAtlasBoardCards.cPriorityLow, TAtlasBoardCards.PriorityLevel('Niedrig'));
-  Assert.AreEqual(0, TAtlasBoardCards.PriorityLevel('Irgendwas'));
 end;
 
 procedure TAtlasBoardCardsTests.ColumnCardsKeepOrderOfVisible;

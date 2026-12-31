@@ -9,10 +9,11 @@
 ///   persönliche Zuordnung (#1261, issues.projects): Verbindung und
 ///   Tracker-Projekt der passenden Zeile.
 /// - Abfrage (#1262): die je Projekt gewählte aus issues.queries
-///   (TAtlasTrackerQueries); gemerkt wird ihr Name ("selected") und je Name
-///   die Trefferzahl der letzten Abfrage ("counts") für die Klappliste.
-/// - Abfrage beim Anzeigen, höchstens alle DueMinutes Minuten, Zeitlimit
-///   FetchTimeoutMs; ohne Netz bleibt der letzte Stand („Stand vom …“).
+///   (TAtlasTrackerQueries); gemerkt wird ihre Kennung ("selected",
+///   TAtlasTrackerQuery.Key) und je Kennung die Trefferzahl der letzten
+///   Abfrage ("counts") für die Klappliste.
+/// - Abfrage beim Anzeigen, höchstens alle cDueMinutes Minuten, Zeitlimit
+///   cFetchTimeoutMs; ohne Netz bleibt der letzte Stand („Stand vom …“).
 /// - Aktives Issue: mit „Beginnen“ gemerkt (Branch oder nur gemerkt); sonst
 ///   aus dem Namen des aktuellen Branchs (Branch → Ticket). Ein mit Branch
 ///   begonnenes Issue gilt nur auf diesem Branch. „Beenden“ merkt den Branch,
@@ -48,7 +49,7 @@
 ///   Datei bleibt unverändert (Format 1). Nie Zugangsdaten.
 /// - Tracker-Projekt wählen (#1927) und „Alle Tracker-Projekte“ (#1928): Die
 ///   IDE legt die Wahl in die Ansicht (ProjectChoices, ProjectKey); bei „Alle“
-///   hängt AddGroup je Tracker-Projekt höchstens PerGroup Zeilen an Items und
+///   hängt AddGroup je Tracker-Projekt höchstens APerGroup Zeilen an Items und
 ///   merkt Kopf, Trefferzahl und Zustand der Gruppe in Groups.</remarks>
 unit Atlas.IDE.Tracker.Issues.Internals.MyIssues;
 
@@ -274,7 +275,7 @@ type
     /// Anbieter und Adresse der Verbindung mit dem Tracker-Projekt der Zuordnung; ohne Treffer leer.</summary>
     class function TargetFor(const AResolution: TAtlasTrackerResolution; const ASettingTracker,
       ASettingQuery: string): TAtlasTrackerTarget; overload; static;
-    /// <summary>Abfrage fällig: anderes Ziel, noch keine oder letzte vor mindestens DueMinutes; AForce immer.
+    /// <summary>Abfrage fällig: anderes Ziel, noch keine oder letzte vor mindestens cDueMinutes; AForce immer.
     /// </summary>
     class function Due(const AState: TAtlasIssuesState; const ATarget: TAtlasTrackerTarget; ANowUtc: TDateTime;
       AForce: Boolean): Boolean; static;

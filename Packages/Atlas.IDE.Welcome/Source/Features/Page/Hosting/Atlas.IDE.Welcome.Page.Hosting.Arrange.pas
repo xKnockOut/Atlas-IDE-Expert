@@ -1,11 +1,6 @@
 ﻿/// <summary>Bausteine für „Seite anpassen“: gezeichnete Leisten, Griffe und Werkzeuge der Bereiche.</summary>
 /// <remarks>
 /// Bausteine für „Seite anpassen“ (#767), ohne Open Tools API:
-/// - IAtlasWelcomeArrangeSource: was die IDE-Schicht anbietet (Layouts,
-///   Katalog der Bereiche, Ein- und Ausblenden über die Einstellungen,
-///   Speichern). Die Tafel ruft sie über die Nachrichtenschleife, weil ein
-///   Aufruf die Tafel neu aufbaut und damit das klickende Element freigeben
-///   kann.
 /// - TAtlasArrangeStrip: gezeichnete Leiste aus Knöpfen und Chips mit Hover,
 ///   Klick und Ziehen; daraus die Leiste im Kopf (Stift „Seite anpassen“,
 ///   Layout-Umschalter, Spalten, „Bereich hinzufügen“, „Zurücksetzen“) und die

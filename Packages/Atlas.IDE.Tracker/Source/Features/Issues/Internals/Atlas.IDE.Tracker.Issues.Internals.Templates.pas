@@ -4,9 +4,8 @@
 /// "assignee: me #Unresolved" nichts, "assignee: meine #Ungelöst" dagegen die eigenen Issues. Deshalb gibt es die
 /// Vorlagen für YouTrack auf Deutsch und Englisch; die Vorgabe „Mir zugewiesen“ richtet sich nach der erkannten
 /// Sprache der Verbindung (TAtlasTrackerTarget.Language, erkannt in Atlas.IDE.Tracker.Issues.Internals.QueryTest).
-/// GitHub kennt
-/// nur die englischen Suchbegriffe, keinen Sprint und keine Suche nach beobachteten Issues (#2435). Die Anzeigenamen
-/// der Vorlagen liefert die Oberfläche zu Kind.</remarks>
+/// GitHub kennt nur die englischen Suchbegriffe, keinen Sprint und keine Suche nach beobachteten Issues (#2435). Die
+/// Anzeigenamen der Vorlagen liefert die Oberfläche zu Kind.</remarks>
 unit Atlas.IDE.Tracker.Issues.Internals.Templates;
 
 interface

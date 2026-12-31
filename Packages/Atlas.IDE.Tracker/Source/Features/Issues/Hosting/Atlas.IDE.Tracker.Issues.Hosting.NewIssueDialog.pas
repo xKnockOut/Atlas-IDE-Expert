@@ -320,6 +320,36 @@ type
     property Instead: TAtlasNewIssueInstead read FInstead;
   end;
 
+  /// <summary>Vorlagen, Meilensteine und Felder zum gewählten Projekt: laden, verwerfen und bis dahin „Anlegen“
+  /// zurückhalten.</summary>
+  TAtlasNewIssueListFlow = class
+  private
+    FDialog: TAtlasNewIssueDialog;
+    /// <summary>Zählt Ladevorgänge; ein älteres Ergebnis nach einem Wechsel des Trackers verfällt.</summary>
+    FTicket: Integer;
+    /// <summary>Wert von Project.</summary>
+    FProject: string;
+    /// <summary>Wert von Waiting.</summary>
+    FWaiting: Boolean;
+  public
+    /// <summary>Listen von ADialog; ihm gehört auch dieses Objekt.</summary>
+    constructor Create(ADialog: TAtlasNewIssueDialog);
+    /// <summary>Listen für den gewählten Tracker und sein Projekt laden.</summary>
+    procedure Load;
+    /// <summary>Die geladenen Listen sind da.</summary>
+    procedure Arrived;
+    /// <summary>Vorlagen und Felder des vorigen Trackers bzw. Projekts verwerfen; selbst Geschriebenes bleibt.
+    /// </summary>
+    procedure Drop;
+    /// <summary>Feld „Projekt“ verlassen bzw. vor dem Anlegen: nach dem Recht fragen; bei einem anderen Projekt gelten
+    /// die bisherigen Listen nicht mehr, seine werden geladen.</summary>
+    procedure ProjectLeft(Sender: TObject);
+    /// <summary>Projekt, zu dem die Listen gehören bzw. gerade geladen werden.</summary>
+    property Project: string read FProject write FProject;
+    /// <summary>Listen des vorigen Projekts sind verworfen, die des neuen laden noch: „Anlegen“ wartet.</summary>
+    property Waiting: Boolean read FWaiting;
+  end;
+
   TAtlasNewIssueDialog = class(TAtlasDialog)
   private
     FParts: TAtlasNewIssueParts;
@@ -333,8 +363,7 @@ type
     FLink: TAtlasNewIssueLink;
     FLinkRef: IInterface;
     FSending: Boolean;
-    /// <summary>Zählt Ladevorgänge; ein älteres Ergebnis nach einem Wechsel des Trackers verfällt.</summary>
-    FLoadTicket: Integer;
+    FLists: TAtlasNewIssueListFlow;
     /// <summary>Gewählte Vorlage (Index in FFields.GitHub.Forms); -1 = leeres Issue bzw. keine.</summary>
     FFormIndex: Integer;
     /// <summary>Vorbelegung aus FSetup in die Felder und Ereignisse verbinden.</summary>
@@ -985,6 +1014,25 @@ begin
   end;
 end;
 
+/// <summary>Was in ADialog vor dem Senden noch fehlt oder nicht stimmt, als Meldung; '' = nichts. Setzt den Fokus in
+/// das betroffene Feld der Vorlage.</summary>
+function InputProblem(ADialog: TAtlasNewIssueDialog; const ARules: IAtlasNewIssueRules): string;
+var
+  mFocus: string;
+begin
+  if Trim(ADialog.Parts.TitleEdit.Text) = '' then
+  begin
+    Exit(TAtlasNewIssueStrings.Text(TAtlasNewIssueTextId.NewIssueNoTitle));
+  end;
+  // Pflichtfelder der Vorlage und Werte der Issue-Felder vor dem Senden (#2137).
+  Result := TAtlasNewIssueCheck.Problem(ARules, InputOf(ADialog),
+    ADialog.Parts.FieldRows.InvalidField(ARules), mFocus);
+  if mFocus <> '' then
+  begin
+    ADialog.Parts.Content.FormPanel.FocusCaption(mFocus);
+  end;
+end;
+
 { TAtlasNewIssueSimilarFlow }
 
 constructor TAtlasNewIssueSimilarFlow.Create(ADialog: TAtlasNewIssueDialog);
@@ -1027,8 +1075,8 @@ end;
 
 function TAtlasNewIssueSimilarFlow.Input: TAtlasNewIssueSimilarInput;
 begin
-  Result := InputOf(FDialog).SimilarInput(FDialog.FSetup, FDialog.FFields,
-    GoalOf(FDialog.Parts, FDialog.FSetup.Trackers));
+  Result := FDialog.FSetup.Rules.SimilarInput(InputOf(FDialog), FDialog.FFields,
+    GoalOf(FDialog.Parts, FDialog.FSetup.Trackers).Target, FDialog.FSetup.Mappings, FDialog.FSetup.Facts);
 end;
 
 procedure TAtlasNewIssueSimilarFlow.Restart;
@@ -1083,8 +1131,9 @@ begin
   FDialog.ModalResult := mrCancel;
 end;
 
-/// <summary>„Anlegen“ von ADialog folgt dem Recht im gewählten Projekt (#2437): jetzt, beim Verlassen des Felds
-/// „Projekt“ und nach jedem Lesen der Rechte. ALockOf und AWatch wie in TAtlasNewIssueSetup.</summary>
+/// <summary>„Anlegen“ von ADialog folgt dem Recht im gewählten Projekt (#2437): jetzt und nach jedem Lesen der
+/// Rechte; beim Verlassen des Felds „Projekt“ fragt TAtlasNewIssueListFlow. ALockOf und AWatch wie in
+/// TAtlasNewIssueSetup.</summary>
 procedure FollowRights(ADialog: TAtlasNewIssueDialog; const ALockOf: TFunc<TAtlasTrackerTarget, string>;
   const AWatch: TProc<TProc>);
 var
@@ -1102,7 +1151,6 @@ begin
         Result := ALockOf(mTarget);
       end;
     end;
-  ADialog.Parts.ProjectEdit.OnExit := mButtons.AskLock;
   if Assigned(AWatch) then
   begin
     AWatch(
@@ -1112,6 +1160,81 @@ begin
       end);
   end;
   mButtons.AskLock(nil);
+end;
+
+{ TAtlasNewIssueListFlow }
+
+constructor TAtlasNewIssueListFlow.Create(ADialog: TAtlasNewIssueDialog);
+begin
+  inherited Create;
+  FDialog := ADialog;
+end;
+
+procedure TAtlasNewIssueListFlow.Arrived;
+begin
+  FWaiting := False;
+end;
+
+procedure TAtlasNewIssueListFlow.Drop;
+begin
+  // Zuerst Präfix und Text der gewählten Vorlage zurücknehmen, solange es sie noch gibt; selbst Geschriebenes bleibt.
+  FDialog.FParts.Content.TakeTyped(FDialog.FSetup);
+  FDialog.ApplyTemplate(-1);
+  FDialog.FFields.GitHub := TAtlasNewIssueFields.Empty.GitHub;
+  FDialog.ShowGitHub;
+  // Erst danach: ShowGitHub schlägt aus der bisherigen Liste noch einmal vor.
+  FDialog.FParts.TypeBox.DropSuggestion;
+  // Was noch lädt, gehört zum vorigen Stand: Seine Antwort verfällt und räumt den Text nicht mehr auf.
+  if not FDialog.FSending then
+  begin
+    FDialog.FParts.StatusLabel.Caption := '';
+  end;
+end;
+
+procedure TAtlasNewIssueListFlow.ProjectLeft(Sender: TObject);
+var
+  mGitHub: TAtlasGitHubIssueMeta;
+begin
+  if not FDialog.FSending and not SameText(Trim(FDialog.FParts.ProjectEdit.Text), FProject) then
+  begin
+    // Meilensteine und Felder tragen Nummern des Repositorys: Ohne die neuen Listen darf nichts hinaus.
+    mGitHub := FDialog.FFields.GitHub;
+    FWaiting := FWaiting or (Length(mGitHub.Forms) > 0) or (Length(mGitHub.Milestones) > 0) or
+      (Length(mGitHub.IssueTypes) > 0) or (Length(mGitHub.Fields) > 0);
+    Drop;
+    Load;
+    FDialog.Changed(nil);
+  end;
+  FDialog.FParts.Buttons.AskLock(Sender);
+end;
+
+procedure TAtlasNewIssueListFlow.Load;
+var
+  mTarget: TAtlasTrackerTarget;
+  mLinkRef: IInterface;
+  mLink: TAtlasNewIssueLink;
+  mTicket: Integer;
+begin
+  // Auch ohne neues Laden: Antworten zum vorigen Tracker verfallen.
+  Inc(FTicket);
+  FProject := Trim(FDialog.FParts.ProjectEdit.Text);
+  if not FDialog.Target(mTarget) or not mTarget.Configured or not Assigned(FDialog.FOnLoad) then
+  begin
+    FWaiting := False;
+    Exit;
+  end;
+  mTicket := FTicket;
+  mLinkRef := FDialog.FLinkRef;
+  mLink := FDialog.FLink;
+  FDialog.FParts.StatusLabel.Caption := TAtlasNewIssueStrings.Text(TAtlasNewIssueTextId.NewIssueLoading);
+  FDialog.FOnLoad(mTarget,
+    procedure(const AFields: TAtlasNewIssueFields; ALoaded: Boolean)
+    begin
+      if (mLinkRef <> nil) and (mLink.Dialog <> nil) and (mLink.Dialog.FLists.FTicket = mTicket) then
+      begin
+        mLink.Dialog.ShowFields(AFields, ALoaded);
+      end;
+    end);
 end;
 
 { TAtlasNewIssueDialog }
@@ -1135,6 +1258,7 @@ begin
   OnCloseQuery := FormCloseQuery;
   FParts := TAtlasNewIssueParts.Create(Self);
   FHints := TAtlasNewIssueHintFlow.Create(Self);
+  FLists := TAtlasNewIssueListFlow.Create(Self);
   FSimilar := TAtlasNewIssueSimilarFlow.Create(Self);
   FParts.Buttons.CancelButton.OnClick := CancelClick;
   FParts.Buttons.CreateButton.OnClick := CreateClick;
@@ -1162,6 +1286,11 @@ begin
   FFields := TAtlasNewIssueFields.Empty;
   FResult := TAtlasNewIssueResult.Create(TAtlasNewIssueOutcome.NotConfigured);
   // Die Steuerelemente gehören dem Formular; hier geht nur die Hülle.
+  if FParts <> nil then
+  begin
+    FParts.ProjectEdit.OnExit := nil;
+  end;
+  FreeAndNil(FLists);
   FreeAndNil(FHints);
   FreeAndNil(FParts);
   inherited Destroy;
@@ -1198,6 +1327,7 @@ begin
   begin
     FParts.ProjectEdit.Text := FSetup.Trackers[FParts.TrackerBox.Choice].Target.Project;
   end;
+  FLists.Project := Trim(FParts.ProjectEdit.Text);
   FParts.TitleEdit.Text := FSetup.Title;
   FParts.Content.ShowText(FSetup.Description);
   FParts.Content.CodeMemo.Text := MemoText(FSetup.Code);
@@ -1209,6 +1339,7 @@ begin
   FParts.TemplateBox.OnChange := TemplateChange;
   FParts.TitleEdit.OnChange := Changed;
   FParts.ProjectEdit.OnChange := Changed;
+  FParts.ProjectEdit.OnExit := FLists.ProjectLeft;
   FParts.TypeBox.OnChange := Changed;
   FParts.Content.DescriptionMemo.OnChange := Changed;
   FParts.Content.FormPanel.OnInput := Changed;
@@ -1233,8 +1364,8 @@ begin
   begin
     FParts.Buttons.ForgetLock;
   end;
-  FParts.Buttons.EnableCreate(not FSending and mPlace.Ready and (Trim(FParts.TitleEdit.Text) <> '') and
-    Assigned(FOnSend));
+  FParts.Buttons.EnableCreate(not FSending and not FLists.Waiting and mPlace.Ready and
+    (Trim(FParts.TitleEdit.Text) <> '') and Assigned(FOnSend));
   FParts.Buttons.CancelButton.Enabled := not FSending;
   FParts.Buttons.BrowseButton.Enabled := not FSending and mPlace.Ready and mPlace.IsGitHub and
     Assigned(FSetup.OnBrowse);
@@ -1257,19 +1388,7 @@ begin
   begin
     FParts.ProjectEdit.Text := FSetup.Trackers[mIndex].Target.Project;
   end;
-  // Zuerst Präfix und Text der gewählten Vorlage zurücknehmen, solange es sie noch gibt; selbst Geschriebenes bleibt.
-  FParts.Content.TakeTyped(FSetup);
-  ApplyTemplate(-1);
-  // Vorlagen und Felder des vorigen Trackers gelten nicht mehr.
-  FFields.GitHub := TAtlasNewIssueFields.Empty.GitHub;
-  ShowGitHub;
-  // Erst danach: ShowGitHub schlägt aus der Liste des vorigen Trackers noch einmal vor.
-  FParts.TypeBox.DropSuggestion;
-  // Was noch lädt, gehört zum vorigen Tracker: Seine Antwort verfällt und räumt den Stand nicht mehr auf.
-  if not FSending then
-  begin
-    FParts.StatusLabel.Caption := '';
-  end;
+  FLists.Drop;
   FParts.Buttons.AskLock(Sender);
   Changed(Sender);
   LoadFields;
@@ -1286,25 +1405,16 @@ var
   mTarget: TAtlasTrackerTarget;
   mLinkRef: IInterface;
   mLink: TAtlasNewIssueLink;
-  mProblem, mFocus: string;
+  mProblem: string;
 begin
   // Das Projekt kann noch ungefragt sein (Klick ohne Verlassen des Felds).
-  FParts.Buttons.AskLock(Sender);
-  if FSending or not Assigned(FOnSend) or not Target(mTarget) or FParts.Buttons.RightMissing then
+  FLists.ProjectLeft(Sender);
+  if FSending or FLists.Waiting or not Assigned(FOnSend) or not Target(mTarget) or
+    FParts.Buttons.RightMissing then
   begin
     Exit;
   end;
-  if Trim(FParts.TitleEdit.Text) = '' then
-  begin
-    FParts.StatusLabel.Caption := TAtlasNewIssueStrings.Text(TAtlasNewIssueTextId.NewIssueNoTitle);
-    Exit;
-  end;
-  // Pflichtfelder der Vorlage und Werte der Issue-Felder vor dem Senden (#2137).
-  mProblem := InputOf(Self).Problem(FSetup.Rules, FParts.FieldRows.InvalidField(FSetup.Rules), mFocus);
-  if mFocus <> '' then
-  begin
-    FParts.Content.FormPanel.FocusCaption(mFocus);
-  end;
+  mProblem := InputProblem(Self, FSetup.Rules);
   if mProblem <> '' then
   begin
     FParts.StatusLabel.Caption := mProblem;
@@ -1422,7 +1532,7 @@ begin
   CurrentForm(mForm);
   // Titel: Präfix der vorigen Vorlage weg, das der neuen davor (Eingetipptes bleibt).
   FParts.TitleEdit.Text := FSetup.Rules.TitleOf(mForm,
-    TAtlasNewIssueTemplateText.WithoutPrefix(mOld, FParts.TitleEdit.Text));
+    mOld.WithoutPrefix(FParts.TitleEdit.Text));
   if (mForm.IssueType <> '') and (Length(FFields.GitHub.IssueTypes) > 0) then
   begin
     FParts.TypeBox.Suggest(mForm.IssueType);
@@ -1461,43 +1571,22 @@ end;
 
 function TAtlasNewIssueDialog.Draft: TAtlasNewIssueDraft;
 begin
-  Result := InputOf(Self).Draft(FSetup.Rules, FFields);
+  Result := FSetup.Rules.Draft(InputOf(Self), FFields);
 end;
 
 function TAtlasNewIssueDialog.BrowserUrl: string;
 begin
-  Result := InputOf(Self).BrowserUrl(FSetup.Rules, FFields, GoalOf(FParts, FSetup.Trackers));
+  Result := FSetup.Rules.BrowserUrl(InputOf(Self), FFields, GoalOf(FParts, FSetup.Trackers).Target);
 end;
 
 procedure TAtlasNewIssueDialog.LoadFields;
-var
-  mTarget: TAtlasTrackerTarget;
-  mLinkRef: IInterface;
-  mLink: TAtlasNewIssueLink;
-  mTicket: Integer;
 begin
-  // Auch ohne neues Laden: Antworten zum vorigen Tracker verfallen.
-  Inc(FLoadTicket);
-  if not Target(mTarget) or not mTarget.Configured or not Assigned(FOnLoad) then
-  begin
-    Exit;
-  end;
-  mTicket := FLoadTicket;
-  mLinkRef := FLinkRef;
-  mLink := FLink;
-  FParts.StatusLabel.Caption := TAtlasNewIssueStrings.Text(TAtlasNewIssueTextId.NewIssueLoading);
-  FOnLoad(mTarget,
-    procedure(const AFields: TAtlasNewIssueFields; ALoaded: Boolean)
-    begin
-      if (mLinkRef <> nil) and (mLink.Dialog <> nil) and (mLink.Dialog.FLoadTicket = mTicket) then
-      begin
-        mLink.Dialog.ShowFields(AFields, ALoaded);
-      end;
-    end);
+  FLists.Load;
 end;
 
 procedure TAtlasNewIssueDialog.ShowFields(const AFields: TAtlasNewIssueFields; ALoaded: Boolean);
 begin
+  FLists.Arrived;
   FFields := AFields;
   FParts.TypeBox.SetValues(AFields.Types);
   FParts.PriorityBox.SetValues(AFields.Priorities);

@@ -13,26 +13,21 @@ interface
 uses
   System.SysUtils,
   System.Generics.Collections,
+  Atlas.IDE.Tracker.Issues.Contract.Access,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.IDE.Tracker.Issues.Contract.Rights,
   Atlas.IDE.Tracker.Issues.Internals.Rights;
 
 type
-  /// <summary>Anbieter zum Namen; nil ohne.</summary>
-  TAtlasRightsProviderHook = reference to function(const AName: string): IAtlasTrackerProvider;
-  /// <summary>Transport mit Token (im Hintergrund); nil ohne Token.</summary>
-  TAtlasRightsTransportHook = reference to function(const AProvider: IAtlasTrackerProvider;
-    const ATarget: TAtlasTrackerTarget): IAtlasCiTransport;
   /// <summary>AWork im Hintergrund, danach ADone im Hauptthread; False, wenn nichts gestartet wurde.</summary>
   TAtlasRightsRunHook = reference to function(const AWork, ADone: TProc): Boolean;
 
   /// <summary>Was der Dienst von „Meine Issues“ braucht.</summary>
   TAtlasTrackerRightsHooks = record
     /// <summary>Anbieter zum Namen.</summary>
-    Provider: TAtlasRightsProviderHook;
+    Provider: TAtlasTrackerProviderHook;
     /// <summary>Transport mit Token.</summary>
-    Transport: TAtlasRightsTransportHook;
+    Transport: TAtlasTrackerTransportHook;
     /// <summary>Hintergrundarbeit.</summary>
     Run: TAtlasRightsRunHook;
     /// <summary>issues.rights.</summary>
@@ -90,6 +85,7 @@ implementation
 uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.Plugin.Diagnostics.Guard,
+  Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.IDE.Tracker.Issues.Internals.NotifyPlan;
 
 const
@@ -186,7 +182,7 @@ var
   mKeep: IAtlasTrackerRights;
   mOwner: TAtlasIdeTrackerRights;
   mProvider: IAtlasTrackerProvider;
-  mTransport: TAtlasRightsTransportHook;
+  mTransport: TAtlasTrackerTransportHook;
   mTarget: TAtlasTrackerTarget;
   mId: string;
   mAccess: Integer;

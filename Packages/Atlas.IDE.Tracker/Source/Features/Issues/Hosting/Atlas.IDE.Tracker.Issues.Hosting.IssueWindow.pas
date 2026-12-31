@@ -1,12 +1,10 @@
 ﻿/// <summary>Andockbares Fenster „Atlas-Issue“ in der IDE.</summary>
 /// <remarks>
-/// Andockbares Fenster „Atlas-Issue“ (#1264): verankerbar wie „Lesezeichen“
-/// (#622) über INTAServices.CreateDockableForm, Inhalt TAtlasIssueFrame,
-/// IDE-Thema, Atlas-Symbol (#751) im Fenstertitel; die IDE speichert es im
-/// Desktop (#879). OnFrame meldet einen neuen Frame, damit
-/// TAtlasIdeIssuePreview ihn verdrahtet und füllt. Schließen (die Dockform
-/// selbst ist versteckt, nicht nur ihr Reiter verdeckt) kommt als Ereignis
-/// Closed des Frames (#2436).</remarks>
+/// Verankerbar wie „Lesezeichen“ (#622, #1264) über INTAServices.CreateDockableForm, Inhalt TAtlasIssueFrame,
+/// IDE-Thema, Atlas-Symbol (#751) im Fenstertitel; die IDE speichert es im Desktop (#879). TAtlasIssueWindowView
+/// (IAtlasIssueWindow) reicht einen neuen Frame an die Steuerung, die ihn verdrahtet und füllt, und meldet Maustasten.
+/// Schließen (die Dockform selbst ist versteckt, nicht nur ihr Reiter verdeckt) kommt als Ereignis Closed des Frames
+/// (#2436).</remarks>
 unit Atlas.IDE.Tracker.Issues.Hosting.IssueWindow;
 
 interface
@@ -22,17 +20,13 @@ uses
 type
   TAtlasIdeIssueWindow = class
   public class var
-    /// <summary>Ein neuer Frame ist entstanden; setzt TAtlasIdeIssuePreview.</summary>
+    /// <summary>Ein neuer Frame ist entstanden; setzt TAtlasIssueWindowView.Prepare.</summary>
     OnFrame: TProc<TAtlasIssueFrame>;
   public
     /// <summary>Fenster zeigen (bei Bedarf anlegen); nil, wenn die IDE keine andockbaren Fenster anbietet.</summary>
     class function Show: TAtlasIssueFrame; static;
     /// <summary>Frame, falls das Fenster existiert; legt nichts an.</summary>
     class function ExistingFrame: TAtlasIssueFrame; static;
-    /// <summary>Ist das Fenster sichtbar?</summary>
-    class function Visible: Boolean; static;
-    /// <summary>Fenster ausblenden, sofern vorhanden.</summary>
-    class procedure Hide; static;
     /// <summary>Thema der IDE auf den Inhalt anwenden.</summary>
     class procedure ApplyTheme; static;
     /// <summary>Früh (Register): bei der IDE anmelden, damit der Desktop das Fenster speichert und wiederherstellt
@@ -241,16 +235,6 @@ begin
   begin
     Result := TAtlasIssueFrame(Host.Frame);
   end;
-end;
-
-class function TAtlasIdeIssueWindow.Visible: Boolean;
-begin
-  Result := TAtlasIdeDockWindow.IsShown(Host);
-end;
-
-class procedure TAtlasIdeIssueWindow.Hide;
-begin
-  TAtlasIdeDockWindow.HideIfAny(Host);
 end;
 
 class procedure TAtlasIdeIssueWindow.ApplyTheme;

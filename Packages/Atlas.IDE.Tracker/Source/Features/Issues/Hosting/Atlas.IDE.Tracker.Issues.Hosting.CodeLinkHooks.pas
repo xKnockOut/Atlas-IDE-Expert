@@ -33,8 +33,8 @@ type
   /// <summary>Klick und Doppelklick der Issue-Liste anmelden; nil löst.</summary>
   TAtlasCodeLinksIssueActions = reference to procedure(const AOpen, ACommit: TAtlasCodeLinksListAction);
 
-  /// <summary>Was die Kennungen von „Meine Issues“ brauchen; die Komposition setzt es (kein Zyklus
-  /// Tracker ↔ Welcome).</summary>
+  /// <summary>Was Kennungen im Editor und Zeilenhistorie von „Meine Issues“ brauchen; die Shell
+  /// füllt es.</summary>
   TAtlasCodeLinksHooks = record
     Target: TAtlasCodeLinksTargetHook;
     /// <summary>issues.commitPattern.</summary>

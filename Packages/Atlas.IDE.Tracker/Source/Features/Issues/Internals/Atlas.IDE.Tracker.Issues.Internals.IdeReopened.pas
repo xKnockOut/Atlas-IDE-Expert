@@ -14,9 +14,9 @@
 ///   gezeigten Projekt dieses Trackers; die Meldung nennt dann den Grund.
 /// - Grund: der neueste Kommentar seit dem Beenden aus der Meldung, sonst aus
 ///   dem Zwischenspeicher der Vorschau (#1264, ohne eigene Abfrage).
-/// - „Gelesen“ (Dismiss) entfernt die Marke, „Weiterarbeiten“ beginnt das
-///   Issue auf dem alten Branch (TAtlasIdeIssueStart.Resume); beides nimmt die
-///   Marke weg (TAtlasMyIssues.Started).
+/// - „Gelesen“ (Dismiss) entfernt die Marke; „Weiterarbeiten“ beginnt das
+///   Issue auf dem alten Branch (TAtlasIdeIssueStart.Resume) und nimmt sie
+///   dabei weg (TAtlasMyIssues.Started).
 /// Ohne issues.reopened: nichts gemerkt, keine Marke, Meldungen wie bisher.
 /// Hauptthread. Protokoll ohne Kennung, Titel oder Text.</remarks>
 unit Atlas.IDE.Tracker.Issues.Internals.IdeReopened;

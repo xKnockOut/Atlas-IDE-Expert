@@ -8,7 +8,8 @@ interface
 uses
   DUnitX.TestFramework,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Contract.Versions;
+  Atlas.IDE.Tracker.Issues.Contract.Versions,
+  Atlas.IDE.Tracker.Issues.Internals.VersionsAccess;
 
 type
   [TestFixture]

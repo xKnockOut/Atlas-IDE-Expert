@@ -38,7 +38,8 @@ uses
   Atlas.Vcl.Forms.Dialog,
   Atlas.IDE.Tracker.Issues.Contract.CommentRules,
   Atlas.IDE.Tracker.Issues.Contract.Review,
-  Atlas.IDE.Tracker.Issues.Contract.Workflow;
+  Atlas.IDE.Tracker.Issues.Contract.Workflow,
+  Atlas.IDE.Tracker.Issues.Contract.Transitions;
 
 type
   TAtlasReviewLocks = class;
@@ -225,7 +226,6 @@ implementation
 
 uses
   Atlas.Plugin.Style.Signal,
-  Atlas.IDE.Tracker.Issues.Contract.Transitions,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.Vcl.Theme.Scaling;
 
@@ -631,7 +631,7 @@ begin
   begin
     for mTransition in ARules.Transitions do
     begin
-      Result := Result + [TAtlasTrackerTransitions.ChoiceText(mTransition, AStates)];
+      Result := Result + [mTransition.ChoiceText(AStates)];
     end;
     Exit;
   end;

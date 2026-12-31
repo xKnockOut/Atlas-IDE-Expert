@@ -1,7 +1,8 @@
 ﻿/// <summary>Austausch des MCP-Servers mit dem IDE-Plugin über einen Auftragsordner.</summary>
 /// <remarks>
 /// Austausch des MCP-Servers mit dem IDE-Plugin über einen Auftragsordner, gemeinsam für Builds
-/// (Mcp.Internals.IdeBuilds, #261) und Debuggen (Mcp.Internals.IdeDebug, #1874):
+/// (Mcp.Internals.IdeBuilds, #261), Debuggen (Mcp.Internals.IdeDebug, #1874) und Rückfragen
+/// (Mcp.Internals.IdeQuestions, #2620):
 ///   &lt;Eingang&gt;\&lt;id&gt;.json          Auftrag (erst als .tmp geschrieben, dann umbenannt)
 ///   &lt;id&gt;.taken                   das Plugin hat übernommen (Umbenennen ist der Zuschlag)
 ///   &lt;id&gt;.result.json             Antwort des Plugins

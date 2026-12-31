@@ -46,7 +46,7 @@ uses
   Atlas.Common.Semantics.References.Settings,
   Mcp.Internals.SourceFiles,
   Mcp.Internals.Tools.Context,
-  Mcp.Internals.Tools.Ide;
+  Mcp.Internals.IdeConnection;
 
 function AllFilesOf(const AWorkspace: IMcpWorkspace): TReferenceFilesProvider;
 var

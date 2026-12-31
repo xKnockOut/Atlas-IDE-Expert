@@ -1,8 +1,8 @@
 ﻿/// <summary>Issue je Branch aus der Kennung im Namen, ohne VCL (#2586, Branch-Übersicht der Versionsverwaltung).
 /// </summary>
 /// <remarks>Die Kennung liest TAtlasTrackerNaming.KeyOfBranch wie beim aktiven Issue; Titel und Zustand liefert der
-/// Aufrufer (Liste „Meine Issues“, Zwischenspeicher der Vorschau). Umgesetzt für Base in
-/// Atlas.IDE.Tracker.Issues.Internals.IssueWorkStatus.</remarks>
+/// Aufrufer Atlas.IDE.Tracker.Issues.Internals.IssueWorkStatus (Liste „Meine Issues“, Zwischenspeicher der Vorschau).
+/// Den Vertrag von Base erfüllt Atlas.IDE.Tracker.Adapters.IssueWork.</remarks>
 unit Atlas.IDE.Tracker.Issues.Internals.BranchIssues;
 
 interface

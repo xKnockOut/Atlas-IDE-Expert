@@ -1,12 +1,10 @@
 ﻿/// <summary>Quellen des Dialogs „An Issue anhängen …“, die aus der IDE kommen: Bericht des Debuggers und
 /// Startprojekt.</summary>
 /// <remarks>
-/// Quellen des Dialogs „An Issue anhängen …“ (#1276), die aus der IDE kommen (das Bild des Formulars im Designer
-/// liefert Atlas.IDE.Tracker.Issues.Hosting.DesignerImage):
-/// - aus dem Bericht des Debuggers (#1455, von der Shell aus der Registry der Module): der
-///   debuggte Prozess, das gestartete Projekt, die Debug-Notiz (#582) und der
-///   Exception-Verlauf (#517).
-/// Ohne Modul, das eine Debug-Sitzung kennt, liefern die Abfragen leere Werte.</remarks>
+/// Aus dem Bericht des Debuggers (#1276, #1455; die Shell holt ihn aus der Registry der Module): der debuggte Prozess,
+/// das gestartete Projekt, die Debug-Notiz (#582) und der Exception-Verlauf (#517). Ohne Modul, das eine Debug-Sitzung
+/// kennt, liefern die Abfragen leere Werte. Das Bild des Formulars im Designer liefert
+/// Atlas.IDE.Tracker.Issues.Hosting.DesignerImage.</remarks>
 unit Atlas.IDE.Tracker.Issues.Hosting.Attach.Sources;
 
 interface

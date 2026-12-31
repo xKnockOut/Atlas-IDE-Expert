@@ -3,7 +3,7 @@
 /// Kurzabfrage für den Hover über Kennungen im Editor (#1265): Peek liest nur
 /// den Zwischenspeicher (kein Netz), Lookup fragt im Hintergrund ohne
 /// Kommentare; gleiche Wünsche laufen einmal, nicht gefundene Kennungen fragt
-/// Atlas MissingMs lang nicht erneut. Vorhandene Kommentare im
+/// Atlas cMissingMs lang nicht erneut. Vorhandene Kommentare im
 /// Zwischenspeicher bleiben erhalten. Protokoll anonym (nie Kennung oder Titel).</remarks>
 unit Atlas.IDE.Tracker.Issues.Internals.IssueLookups;
 
@@ -38,7 +38,7 @@ type
     destructor Destroy; override;
     /// <summary>Letzter Stand von AKey aus dem Zwischenspeicher (#1265); ohne Netz.</summary>
     function Peek(const ATarget: TAtlasTrackerTarget; const AKey: string; out ADetails: TAtlasTrackerDetails): Boolean;
-    /// <summary>Stand jünger als FreshMs?</summary>
+    /// <summary>Stand jünger als cFreshMs?</summary>
     class function Fresh(const ADetails: TAtlasTrackerDetails): Boolean; static;
     /// <summary>AKey im Hintergrund ohne Kommentare abfragen und in den Zwischenspeicher legen (#1265); ADone im
     /// Hauptthread, auch sofort (kein Anbieter, kein Token, kürzlich nicht gefunden). Nach Stop wirkungslos.
@@ -49,7 +49,8 @@ type
   end;
 
   /// <summary>Kurzabfrage für den Editor (IAtlasIssueLookups) über ALookups; besitzt sie nicht. Nur so lange halten,
-  /// wie ALookups lebt (die Shell legt sie je Aufruf an).</summary>
+  /// wie ALookups lebt (Atlas.IDE.Tracker.Issues.Providers.Session legt sie je Aufruf an, IssueTextLinks hält eine für
+  /// die Lebensdauer der Teile).</summary>
   TAtlasIssueLookupsAccess = class(TInterfacedObject, IAtlasIssueLookups)
   private
     FLookups: TAtlasIdeIssueLookups;

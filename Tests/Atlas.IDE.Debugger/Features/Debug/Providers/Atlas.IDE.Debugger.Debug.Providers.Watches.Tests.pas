@@ -101,8 +101,8 @@ begin
     mLogic.FieldCondition('Name', '''Meier'''));
   Assert.AreEqual(TAtlasInstanceBreakpoint.Combine('A > 1', 'B < 2'), mLogic.Combine('A > 1', 'B < 2'));
   Assert.AreNotEqual(mLogic.FieldCondition('A', 'B'), mLogic.Combine('A', 'B'));
-  mCondition := mLogic.RestrictToObject('A > 1', $1000, TAtlasInstanceStyle.Pointer);
-  Assert.AreEqual(TAtlasInstanceBreakpoint.RestrictToObject('A > 1', $1000, TAtlasInstanceStyle.Pointer), mCondition);
+  mCondition := mLogic.RestrictToObject('A > 1', $1000);
+  Assert.AreEqual(TAtlasInstanceBreakpoint.RestrictToObject('A > 1', $1000), mCondition);
   Assert.IsTrue(mLogic.HasAddressCondition(mCondition));
   Assert.IsFalse(mLogic.HasAddressCondition('A > 1'));
   Assert.AreEqual(TAtlasInstanceBreakpoint.WithoutAddress(mCondition), mLogic.WithoutAddress(mCondition));

@@ -3,7 +3,7 @@
 /// Eigene Kacheln der Willkommensseite (#3807). Der Dialog zeigt unter Titel und Art genau eine dieser Seiten; die
 /// Seite der Links steht in Atlas.IDE.Welcome.Page.Hosting.OwnTileLinksPage.
 /// - Beschriftungen stehen links bei 0, Felder ab cFieldLeft, so auch in den Zeilen des Dialogs (TAtlasOwnTileFields).
-/// - Enter kommt, wenn die Seite sichtbar wird und der Dialog ein Fenster hat: Erst dann füllen sich Listen und
+/// - Activate kommt, wenn die Seite sichtbar wird und der Dialog ein Fenster hat: Erst dann füllen sich Listen und
 ///   fragt die Abfrage den Tracker. Solange eine andere Art gewählt ist, gibt es keinen Netzzugriff.
 /// - Eine Seite meldet jede Eingabe über OnEdited; geprüft wird im Dialog.</remarks>
 unit Atlas.IDE.Welcome.Page.Hosting.OwnTilePages;
@@ -151,7 +151,7 @@ uses
   System.Math,
   System.UITypes,
   Vcl.Graphics,
-  Atlas.IDE.Welcome.Page.Hosting.OwnTileInput,
+  Atlas.IDE.Welcome.Page.Hosting.Rules,
   Atlas.IDE.Welcome.Page.Hosting.OwnTileTexts,
   Atlas.Vcl.Controls.WrapLabel,
   Atlas.Vcl.Theme.Service;
@@ -318,7 +318,7 @@ var
   mCaptions: TArray<string>;
   mIndex, mChoice: Integer;
 begin
-  FMinutes := TAtlasOwnTileInput.RefreshMinutes(ATile.RefreshMinutes);
+  FMinutes := TAtlasWelcomeRules.OwnTiles.RefreshMinutes(ATile.RefreshMinutes);
   mCaptions := nil;
   SetLength(mCaptions, Length(FMinutes));
   mChoice := 0;

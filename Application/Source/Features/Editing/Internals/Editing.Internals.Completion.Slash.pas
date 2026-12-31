@@ -39,6 +39,7 @@ uses
   Atlas.Common.Semantics.NameResolver,
   Editing.Internals.Completion.TypeImports,
   Editing.Internals.SlashCommands,
+  Editing.Internals.SlashContext,
   Editing.Internals.SlashMenu,
   Atlas.Text.Lines;
 

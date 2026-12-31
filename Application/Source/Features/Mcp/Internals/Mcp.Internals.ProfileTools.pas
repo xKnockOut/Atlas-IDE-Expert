@@ -3,7 +3,8 @@
 /// Stichproben-Profiler für KI-Assistenten (MCP-Werkzeug get_profile, #2057). Liest die gespeicherten Läufe
 /// (Atlas.Text.Profile, neueste zuerst) und liefert die teuersten Methoden mit Datei und heißester
 /// Zeile, auf Wunsch gefiltert nach Unit und verglichen mit einem zweiten Lauf, als Text oder JSON. Die Dateien
-/// liest die Shell; hier nur Auswahl, Auswertung und Ausgabe, damit es ohne Dateisystem testbar bleibt.</remarks>
+/// liest Mcp.Internals.Tools.Build; hier nur Auswahl, Auswertung und Ausgabe, damit es ohne
+/// Dateisystem testbar bleibt.</remarks>
 unit Mcp.Internals.ProfileTools;
 
 interface
@@ -54,7 +55,7 @@ uses
   System.StrUtils,
   System.DateUtils,
   Mcp.Contract.Errors,
-  Mcp.Internals.Server,
+  Mcp.Internals.Arguments,
   Atlas.Text.Profile.Report,
   Atlas.Common.Localization.Texts;
 

@@ -21,7 +21,7 @@ type
     procedure Setup;
     [TearDown]
     procedure TearDown;
-    /// <summary>Muster, Reihenfolge, Treffer und Projektregeln rechnen wie TAtlasExceptionRules.</summary>
+    /// <summary>Muster, Reihenfolge, Ort und Vergleich der Regeln rechnen wie TAtlasExceptionRules.</summary>
     [Test]
     procedure RulesFollowInternals;
     /// <summary>Einzelne Regel (Meldung, Schlüssel, Treffer) wie die Internals.</summary>
@@ -90,7 +90,6 @@ var
   mLogic: IAtlasDebugExceptionRulesLogic;
   mRules, mProject: TAtlasExceptionRuleList;
   mError: string;
-  mFacts: TAtlasExceptionFacts;
 begin
   mLogic := TAtlasDebugExceptionRulesLogic.Create;
   Assert.AreEqual(TAtlasExceptionRules.SuggestPattern('Datei C:\a.txt fehlt'),
@@ -106,36 +105,22 @@ begin
   Assert.IsFalse(mLogic.MoveRule(mRules, 0, -1));
   mProject := [TAtlasExceptionRule.Create('EInOutError', '', TAtlasMessageMatch.Matches,
     TAtlasExceptionAction.Stop)];
-  Assert.AreEqual(Integer(Length(TAtlasExceptionRules.Combined(mRules, mProject))),
-    Integer(Length(mLogic.Combined(mRules, mProject))));
-  mFacts := TAtlasExceptionFacts.Create('EConvertError', '''x'' ist kein Integer', 'TImport.Lies');
-  Assert.AreEqual(1, mLogic.FirstMatch(mRules, mFacts, [TAtlasExceptionRuleKind.Message,
-    TAtlasExceptionRuleKind.Place]));
-  Assert.IsTrue(mLogic.Kinds(True, False) = TAtlasExceptionRules.Kinds(True, False));
-  Assert.IsTrue(mLogic.Kinds(False, True) = TAtlasExceptionRules.Kinds(False, True));
-  Assert.AreEqual(TAtlasExceptionRules.NeedsAncestors(mRules, 'EMeins', [TAtlasExceptionRuleKind.Message]),
-    mLogic.NeedsAncestors(mRules, 'EMeins', [TAtlasExceptionRuleKind.Message]));
   Assert.AreEqual(TAtlasExceptionRules.OwnRoutine(FException.Frames), mLogic.OwnRoutine(FException.Frames));
   Assert.AreEqual(TAtlasExceptionRules.OwnUnit(FException.Frames), mLogic.OwnUnit(FException.Frames));
   Assert.IsTrue(mLogic.SameRules(mRules, Copy(mRules)));
   Assert.IsFalse(mLogic.SameRules(mRules, mProject));
-  Assert.AreEqual(TAtlasExceptionRules.WithProjectRules('{}', '{}', mProject),
-    mLogic.WithProjectRules('{}', '{}', mProject));
-  Assert.AreEqual(0, Integer(Length(mLogic.ParseRules(nil))));
+  // Neue Regeln haben noch keine Treffer; was sie tun, prüfen die Tests von TAtlasExceptionRuleBook.
+  Assert.AreEqual(0, Integer(Length(mLogic.NewRuleBook(nil).Hits.Keys)));
 end;
 
 procedure TAtlasDebugProvidersExceptionsTests.RuleFollowsInternals;
 var
   mLogic: IAtlasDebugExceptionRulesLogic;
-  mRules: TAtlasExceptionRuleList;
   mRule: TAtlasExceptionRule;
 begin
   mLogic := TAtlasDebugExceptionRulesLogic.Create;
   mRule := TAtlasExceptionRule.Create('EConvertError', 'kein', TAtlasMessageMatch.Matches,
     TAtlasExceptionAction.Continue);
-  mRules := nil;
-  Assert.IsTrue(mLogic.PutRule(mRules, mRule));
-  Assert.AreEqual(1, Integer(Length(mRules)));
   Assert.IsTrue(mLogic.RuleHasMessage(mRule));
   Assert.IsFalse(mLogic.RuleHasMessage(TAtlasExceptionRule.Create('EAbort', '', TAtlasMessageMatch.Matches,
     TAtlasExceptionAction.Log)));
@@ -165,7 +150,7 @@ begin
   Assert.IsTrue(mLogic.SaveIgnoreList(FFolder, mList));
   mList := mLogic.LoadIgnoreList(FFolder);
   Assert.IsTrue(mLogic.IgnoresClass(mList, 'EAbort'));
-  Assert.AreEqual(1, mLogic.RemoveMessageRules(mList, 'EConvertError'));
+  Assert.AreEqual(1, mList.RemoveMessageRules('EConvertError'));
   Assert.IsFalse(mLogic.HasMessageRules(mList, 'EConvertError'));
   Assert.IsTrue(mLogic.RemoveIgnoredClass(mList, 'EAbort'));
   Assert.IsFalse(mLogic.RemoveIgnoredClass(mList, 'EAbort'));

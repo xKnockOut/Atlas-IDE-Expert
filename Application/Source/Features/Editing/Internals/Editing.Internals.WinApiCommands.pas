@@ -13,7 +13,7 @@ unit Editing.Internals.WinApiCommands;
 interface
 
 uses
-  Editing.Contract;
+  Editing.Internals.SlashContext;
 
 /// <summary>Trägt /external, /exports, /oscheck und /olecheck über ARegister ein.</summary>
 procedure RegisterWinApiCommands(const ARegister: TSlashRegister);

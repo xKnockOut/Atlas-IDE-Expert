@@ -22,6 +22,9 @@ type
     procedure EmptyNameIsNotReported;
     [Test]
     procedure NothingReportedAfterFree;
+    /// <summary>Lokale Konten haben oft keinen Anzeigenamen; Speicherreste oder Leerraum kommen nie zurück.</summary>
+    [Test]
+    procedure WindowsLookupGivesACleanName;
   end;
 
 implementation
@@ -213,6 +216,17 @@ begin
     mProbe.Value := '';
     mProbe.Free;
   end;
+end;
+
+procedure TAtlasWelcomeAccountNameTests.WindowsLookupGivesACleanName;
+var
+  mLookup: TFunc<string>;
+  mName: string;
+begin
+  mLookup := TAtlasWelcomeAccountName.WindowsLookup();
+  mName := mLookup();
+  Assert.AreEqual(Trim(mName), mName);
+  Assert.AreEqual(0, Pos(#0, mName));
 end;
 
 initialization

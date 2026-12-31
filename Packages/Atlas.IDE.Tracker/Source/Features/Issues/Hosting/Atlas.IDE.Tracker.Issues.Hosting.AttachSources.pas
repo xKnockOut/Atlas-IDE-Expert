@@ -36,7 +36,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Attach;
 
 type
-  /// <summary>Was die Gruppe anbieten kann; die IDE-Schicht füllt es.</summary>
+  /// <summary>Was die Gruppe anbieten kann; TAtlasAttachDialogs füllt es.</summary>
   TAtlasAttachSourcesInput = record
     /// <summary>Debuggter Prozess; 0 = keiner (nur „Per Klick wählen“).</summary>
     ProcessId: DWORD;

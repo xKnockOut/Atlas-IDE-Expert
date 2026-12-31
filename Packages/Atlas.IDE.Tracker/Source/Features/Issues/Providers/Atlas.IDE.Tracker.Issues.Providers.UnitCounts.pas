@@ -20,6 +20,7 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.CiBuild.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.Access,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Counts,
   Atlas.IDE.Tracker.Issues.Contract.UnitCounts,
@@ -86,7 +87,7 @@ type
     /// </summary>
     function WhileValid(const ADone: TProc): TProc;
     /// <summary>Im Hintergrund: Zahl und Kennungen zu AUnit.</summary>
-    class function Count(const AProvider: IAtlasTrackerProvider; const ATransport: TAtlasMentionTransportHook;
+    class function Count(const AProvider: IAtlasTrackerProvider; const ATransport: TAtlasTrackerTransportHook;
       const ATarget: TAtlasTrackerTarget; const AUnit: string): TAnswer; static;
   public
     /// <summary>Dienst mit AHooks; Start beginnt den Takt.</summary>
@@ -226,7 +227,7 @@ end;
 procedure TAtlasIdeUnitCounts.Ask(const AUnit: string);
 var
   mProvider: IAtlasTrackerProvider;
-  mTransport: TAtlasMentionTransportHook;
+  mTransport: TAtlasTrackerTransportHook;
   mTarget: TAtlasTrackerTarget;
   mUnit: string;
   mAnswer: TAnswer;
@@ -258,7 +259,7 @@ begin
 end;
 
 class function TAtlasIdeUnitCounts.Count(const AProvider: IAtlasTrackerProvider;
-  const ATransport: TAtlasMentionTransportHook; const ATarget: TAtlasTrackerTarget; const AUnit: string): TAnswer;
+  const ATransport: TAtlasTrackerTransportHook; const ATarget: TAtlasTrackerTarget; const AUnit: string): TAnswer;
 var
   mCounts: IAtlasTrackerIssueCounts;
 begin

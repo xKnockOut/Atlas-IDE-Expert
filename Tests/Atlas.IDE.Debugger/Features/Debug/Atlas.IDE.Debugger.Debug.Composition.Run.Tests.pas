@@ -28,6 +28,8 @@ type
 implementation
 
 uses
+  System.SysUtils,
+  System.IOUtils,
   Atlas.IDE.Debugger.Debug.Contract.Leaks,
   Atlas.IDE.Debugger.Debug.Hosting.RunLogic,
   Atlas.IDE.Debugger.Debug.Composition;
@@ -83,11 +85,20 @@ procedure TAtlasDebugCompositionRunTests.LeaksHistoryRoundTrip;
 var
   mLogic: IAtlasDebugLeaksLogic;
   mHistory: TAtlasLeakHistory;
+  mFolder, mFile: string;
 begin
   UseDebugLogic;
   mLogic := TAtlasDebugLeaksSlot.Get;
-  mHistory := mLogic.MarkKnown(mLogic.HistoryFromText('count:TKunde=3'), 'TKunde', True);
-  mHistory := mLogic.HistoryFromText(mLogic.HistoryToText(mHistory));
+  mFolder := TPath.Combine(TPath.GetTempPath, TGUID.NewGuid.ToString);
+  mFile := TPath.Combine(mFolder, 'leaks.txt');
+  TDirectory.CreateDirectory(mFolder);
+  try
+    TFile.WriteAllText(mFile, 'count:TKunde=3', TEncoding.UTF8);
+    mLogic.WriteHistory(mFile, mLogic.MarkKnown(mLogic.ReadHistory(mFile), 'TKunde', True));
+    mHistory := mLogic.ReadHistory(mFile);
+  finally
+    TDirectory.Delete(mFolder, True);
+  end;
   Assert.AreEqual(3, mHistory.CountOf('TKunde'));
   Assert.IsTrue(mHistory.IsKnown('TKunde'));
 end;

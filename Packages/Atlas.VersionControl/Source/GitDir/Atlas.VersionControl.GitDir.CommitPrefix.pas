@@ -2,7 +2,7 @@
 /// Plattenzugriff.</summary>
 /// <remarks>
 /// Das Plugin (Modul Tracker, Atlas.IDE.Tracker.Issues.Internals.CommitHook) legt den Hook an und schreibt den Präfix,
-/// der Server liest ihn für prepare_commit (Mcp.Internals.Tools.Changes):
+/// der Server liest ihn für prepare_commit (Mcp.Internals.PromptSources):
 /// - Den Präfix des aktiven Issues enthält &lt;gitdir&gt;/atlas-commit-prefix (UTF-8 ohne BOM, ohne Zeilenende); ohne
 ///   aktives Issue fehlt die Datei, und der Hook tut nichts. Bei Worktrees ist &lt;gitdir&gt; der eigene Ordner des
 ///   Worktrees.

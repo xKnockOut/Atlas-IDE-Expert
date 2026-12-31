@@ -36,8 +36,6 @@ type
     /// <summary>Ordnerliste aus debug.ownCodeFolders: durch „;“ oder Zeilen getrennt, ohne leere und doppelte
     /// (Groß/klein egal), ohne abschließenden Trenner.</summary>
     class function ParseFolders(const AText: string): TArray<string>; static;
-    /// <summary>Liste wieder als Text („;“ getrennt).</summary>
-    class function FoldersText(const AFolders: TArray<string>): string; static;
     /// <summary>Ordner dazunehmen (Projektordner); doppelte entfallen.</summary>
     procedure AddFolder(const AFolder: string);
     /// <summary>Liegt APath (vollständiger Pfad) unter einem der Ordner? '' ist nie eigener Code.</summary>
@@ -99,11 +97,6 @@ end;
 class function TAtlasDebugOwnCodeHelper.ParseFolders(const AText: string): TArray<string>;
 begin
   Result := TAtlasFolderList.Parse(AText);
-end;
-
-class function TAtlasDebugOwnCodeHelper.FoldersText(const AFolders: TArray<string>): string;
-begin
-  Result := string.Join(';', ParseFolders(string.Join(';', AFolders)));
 end;
 
 procedure TAtlasDebugOwnCodeHelper.AddFolder(const AFolder: string);

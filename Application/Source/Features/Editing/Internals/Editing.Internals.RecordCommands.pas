@@ -11,7 +11,7 @@ unit Editing.Internals.RecordCommands;
 interface
 
 uses
-  Editing.Contract;
+  Editing.Internals.SlashContext;
 
 /// <summary>Trägt /record, /operator, /equals und /clone über ARegister ein.</summary>
 procedure RegisterRecordCommands(const ARegister: TSlashRegister);

@@ -1,8 +1,9 @@
 ﻿/// <summary>Texte, die die Logik des Trackers selbst meldet, auf Deutsch und Englisch.</summary>
 /// <remarks>
-/// Texte, die die Logik des Trackers selbst meldet (Board, Ablauf-Karte, Issue, Workflow, Meine Issues,
-/// Testergebnisse), auf Deutsch und Englisch (#1455). Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder
-/// Aufruf liest sie neu. Texte der Fenster stehen in Atlas.IDE.Tracker.Issues.Hosting.Texts.</remarks>
+/// Texte, die die Logik des Trackers selbst meldet, auf Deutsch und Englisch (#1455), je Teilbereich eine Klasse (etwa
+/// Board, Issue, Workflow, Versionen, Zeit, GitHub, Felder, Rechte). Die Sprache bestimmt Base
+/// (`TAtlasStrings.Language`); jeder Aufruf liest sie neu. Texte der Fenster stehen in
+/// Atlas.IDE.Tracker.Issues.Hosting.Texts.</remarks>
 unit Atlas.IDE.Tracker.Issues.Internals.Texts;
 
 interface
@@ -349,7 +350,7 @@ uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Tracker.Issues.Contract.Time,
+  Atlas.Text.Durations,
   System.Math;
 
 const
@@ -869,7 +870,7 @@ const
      'Tracker-Einstellungen …',
      'Meine Issues',
      'Meine Issues · %s',
-     '%s · %d offen',
+     '%s · %s offen',
      'Issue: %s',
      'Klick beendet das aktuelle Issue',
      'Issue-Tracker: Zugang im Anmeldespeicher von Windows gespeichert.',
@@ -944,7 +945,7 @@ const
      'Tracker settings…',
      'My issues',
      'My issues · %s',
-     '%s · %d open',
+     '%s · %s open',
      'Issue: %s',
      'Click ends the current issue',
      'Issue tracker: access stored in the Windows Credential Manager.',
@@ -1013,7 +1014,7 @@ begin
   begin
     mHead := Text(TAtlasMyIssuesMessageId.WelcomeIssuesTitle);
   end;
-  Result := Fmt(TAtlasMyIssuesMessageId.WelcomeIssuesStatusTile, [mHead, AView.OpenCount]);
+  Result := Fmt(TAtlasMyIssuesMessageId.WelcomeIssuesStatusTile, [mHead, AView.OpenText]);
 end;
 
 const
@@ -1534,7 +1535,7 @@ begin
   if AProgress.TimeBooked and (APlan.Time.Minutes > 0) then
   begin
     mParts := mParts + [TAtlasWorkflowMessages.Fmt(TAtlasWorkflowMessageId.TrackerPartTime,
-      [TAtlasTimeRounding.DurationText(APlan.Time.Minutes)])];
+      [TTextDurations.DurationText(APlan.Time.Minutes)])];
   end;
   mNames := nil;
   for mField in APlan.Fields do

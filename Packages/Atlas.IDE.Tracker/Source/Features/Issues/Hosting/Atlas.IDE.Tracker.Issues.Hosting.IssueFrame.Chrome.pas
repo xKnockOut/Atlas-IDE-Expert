@@ -47,6 +47,8 @@ type
     Star: TAtlasTrackerStarState;
     /// <summary>Sperrt Knöpfe mit Schloss und Grund.</summary>
     Controls: TAtlasControlLocks;
+    /// <summary>Das erste Laden endete ohne Inhalt, z. B. abgebrochen: „Aktualisieren“ lädt noch einmal.</summary>
+    Reload: Boolean;
   end;
 
   /// <summary>Werkzeugleiste, Statuszeile, Kommentarfeld und Reiter des Fensters „Atlas-Issue“; sie und die
@@ -99,7 +101,8 @@ type
     procedure ShowError(const AText: string; AFix: TAtlasIssueFix);
     /// <summary>Statuszeile ausblenden.</summary>
     procedure HideStatus;
-    /// <summary>Laden beginnt bzw. endet; ohne bisherigen Inhalt (AHasDetails) steht „Wird geladen …“ da.</summary>
+    /// <summary>Laden beginnt bzw. endet; ohne bisherigen Inhalt (AHasDetails) steht „Wird geladen …“ da. Endet es
+    /// so, verschwindet der Text, und „Aktualisieren“ bleibt bedienbar.</summary>
     procedure LoadingChanged(AValue, AHasDetails: Boolean);
     /// <summary>Zurückschreiben der Checkliste läuft (#1273): „Wird gespeichert …“.</summary>
     procedure BusyChanged(AValue: Boolean);
@@ -569,7 +572,7 @@ begin
   FParts.AttachItem.Caption := TAtlasControlLocks.MenuCaption(
     TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewAttachMenu), FBarState.Locks.Attach);
   FParts.SummarizeItem.Visible := AHasDetails and (TAtlasIssueFlag.CanSummarize in AFlags);
-  FParts.Refresh.Enabled := AHasDetails or mLoading;
+  FParts.Refresh.Enabled := AHasDetails or mLoading or FBarState.Reload;
   FParts.Refresh.Caption := TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewRefresh);
   if mLoading then
   begin
@@ -619,15 +622,25 @@ end;
 
 procedure TAtlasIssueChrome.HideStatus;
 begin
+  FBarState.Reload := False;
   FParts.Status.Visible := False;
 end;
 
 procedure TAtlasIssueChrome.LoadingChanged(AValue, AHasDetails: Boolean);
+var
+  mLoading: string;
 begin
+  mLoading := TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewLoading);
   FParts.Progress.Visible := AValue;
+  FBarState.Reload := not AValue and not AHasDetails and FParts.Status.Visible and
+    (FParts.StatusLabel.Caption = mLoading);
   if AValue then
   begin
-    ShowStatusLine(TAtlasIssueStrings.Text(TAtlasIssueTextId.IssuePreviewLoading), not AHasDetails);
+    ShowStatusLine(mLoading, not AHasDetails);
+  end
+  else if FBarState.Reload then
+  begin
+    FParts.Status.Visible := False;
   end;
 end;
 

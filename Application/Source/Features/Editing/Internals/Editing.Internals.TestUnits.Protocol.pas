@@ -336,24 +336,14 @@ end;
 
 function DocumentEdit(const AUri: string; const AEdits: TArray<TTextEdit>): TJSONObject;
 var
-  mDocument, mItem: TJSONObject;
-  mEdits: TJSONArray;
-  mEdit: TTextEdit;
+  mDocument: TJSONObject;
 begin
   mDocument := TJSONObject.Create;
   mDocument.AddPair('uri', AUri);
   mDocument.AddPair('version', TJSONNull.Create);
-  mEdits := TJSONArray.Create;
-  for mEdit in AEdits do
-  begin
-    mItem := TJSONObject.Create;
-    mItem.AddPair('range', TLspPositions.RangeToJson(mEdit.Range));
-    mItem.AddPair('newText', mEdit.NewText);
-    mEdits.AddElement(mItem);
-  end;
   Result := TJSONObject.Create;
   Result.AddPair('textDocument', mDocument);
-  Result.AddPair('edits', mEdits);
+  Result.AddPair('edits', TLspPositions.EditsToJson(AEdits));
 end;
 
 class function TTestUnitsProtocol.Resolve(const AFileName, AText: string; ALine: Integer;

@@ -282,9 +282,11 @@ begin
     Assert.AreEqual(2, Integer(Length(mFound[0].Fixes[0].OtherFiles)));
     mOther := mFound[0].Fixes[0].OtherFiles[0];
     Assert.AreEqual(Base + 'Tests.dpr', mOther.FileName);
+    Assert.AreEqual(mDpr, mOther.BaseText);
     Assert.AreEqual(StringReplace(mDpr, '''Alt.Tests.pas''', '''Alt.Tests.pas'','#10 +
       '  Fall.Tests in ''Src\Fall.Tests.pas''', []), TTextChanges.Apply(mDpr, mOther.Edits));
     mOther := mFound[0].Fixes[0].OtherFiles[1];
+    Assert.AreEqual(mDproj, mOther.BaseText);
     Assert.AreEqual(StringReplace(mDproj, '"Alt.Tests.pas"/>'#10, '"Alt.Tests.pas"/>'#10 +
       '        <DCCReference Include="Src\Fall.Tests.pas"/>'#10, []), TTextChanges.Apply(mDproj,
       mOther.Edits));

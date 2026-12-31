@@ -46,6 +46,7 @@ uses
   System.JSON,
   Atlas.Common.Projects.Contract,
   Mcp.Internals.TestTools,
+  Atlas.Common.Projects.Paths,
   Atlas.Text.TestResults;
 
 const
@@ -186,10 +187,10 @@ begin
   mInfo.MainSource := 'C:\Projekt\Rechner.Tests.dpr';
   mInfo.Properties := [TPair<string, string>.Create('DCC_ExeOutput', '.\Win32\Debug'),
     TPair<string, string>.Create('DCC_ExeOutput', '.\Win64\Debug')];
-  Assert.AreEqual('.\Win64\Debug', TMcpTestTools.PropertyOf(mInfo, 'dcc_exeoutput'), 'letzte Zuweisung');
-  Assert.AreEqual('C:\Projekt\Win64\Debug\Rechner.Tests.exe', TMcpTestTools.ExecutableOf(mInfo));
+  Assert.AreEqual('.\Win64\Debug', TProjectPaths.PropertyOf(mInfo, 'dcc_exeoutput'), 'letzte Zuweisung');
+  Assert.AreEqual('C:\Projekt\Win64\Debug\Rechner.Tests.exe', TProjectPaths.ExecutableOf(mInfo));
   mInfo.Properties := nil;
-  Assert.AreEqual('C:\Projekt\Rechner.Tests.exe', TMcpTestTools.ExecutableOf(mInfo), 'ohne Ausgabeordner');
+  Assert.AreEqual('C:\Projekt\Rechner.Tests.exe', TProjectPaths.ExecutableOf(mInfo), 'ohne Ausgabeordner');
 end;
 
 procedure TMcpTestToolsTests.TestsFromListOrText;

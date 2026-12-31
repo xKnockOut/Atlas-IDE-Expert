@@ -1,8 +1,7 @@
-﻿/// <summary>Typen der Issue-Vorschau: Verlauf, Abzeichen, Zeitabstand, Behebung, Ladeschritt und verknüpfte
-/// Issues.</summary>
-/// <remarks>
-/// Typen der Issue-Vorschau (#1264), die Fenster und Ablauf teilen: Verlaufseintrag, Abzeichen,
-/// Zeitabstand, angebotene Behebung eines Fehlers, Ladeschritt und Öffnen eines verknüpften Issues.</remarks>
+﻿/// <summary>Typen der Issue-Vorschau (#1264): Verlauf, Abzeichen, Zeitabstand, Behebung eines Fehlers, Ladeschritt und
+/// verknüpfte Issues.</summary>
+/// <remarks>Abzeichen, Zeitabstand und Behebung teilen Fenster und Ablauf; Verlaufseintrag, Ladeschritt und Öffnen
+/// eines verknüpften Issues braucht nur der Ablauf.</remarks>
 unit Atlas.IDE.Tracker.Issues.Contract.Preview;
 
 interface

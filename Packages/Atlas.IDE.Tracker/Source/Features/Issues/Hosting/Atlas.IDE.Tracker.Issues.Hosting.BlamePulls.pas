@@ -1,9 +1,7 @@
-﻿/// <summary>Links zum Pull Request eines Commits im Hover der Zeilenhistorie, ohne Fenster.</summary>
+﻿/// <summary>Links zum Pull Request eines Commits im Hover der Zeilenhistorie (#2588), ohne Fenster.</summary>
 /// <remarks>
-/// Links zum Pull Request eines Commits im Hover der Zeilenhistorie (#2588):
-/// je Pull Request eine Zeile mit Titel und Zustand (öffnet ihn im Browser)
-/// und, wenn er einen Text hat, „Begründung anzeigen …“ (öffnet ihn in der
-/// Issue-Vorschau; GitHub führt Pull Requests auch als Issues).</remarks>
+/// Je Pull Request eine Zeile mit Titel und Zustand (öffnet ihn im Browser) und, wenn er einen Text hat, „Begründung
+/// anzeigen …“ (öffnet ihn in der Issue-Vorschau; GitHub führt Pull Requests auch als Issues).</remarks>
 unit Atlas.IDE.Tracker.Issues.Hosting.BlamePulls;
 
 interface

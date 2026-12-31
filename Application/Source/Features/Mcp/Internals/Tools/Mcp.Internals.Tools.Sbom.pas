@@ -19,6 +19,7 @@ uses
   System.SysUtils,
   System.JSON,
   Mcp.Contract.Errors,
+  Mcp.Internals.Arguments,
   Mcp.Internals.Server,
   Mcp.Contract.Sbom,
   Atlas.Common.Localization.Texts;

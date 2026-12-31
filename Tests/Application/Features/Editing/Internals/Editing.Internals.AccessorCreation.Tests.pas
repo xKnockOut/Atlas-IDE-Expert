@@ -51,10 +51,10 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.Extractor,
   Atlas.Common.Index.SymbolIndex,
-  Editing.Contract,
   Editing.Internals.CommandSource,
   Atlas.Common.ClassActions.Contract,
   Editing.Internals.AccessorCreation,
+  Editing.Internals.SlashContext,
   Atlas.Tests.TextEdits,
   Atlas.Tests.SourceText;
 

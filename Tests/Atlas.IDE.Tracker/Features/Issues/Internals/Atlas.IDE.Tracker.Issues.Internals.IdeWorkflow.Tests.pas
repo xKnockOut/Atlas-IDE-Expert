@@ -11,7 +11,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.AudienceChoice,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
   Atlas.IDE.Tracker.Issues.Contract.Workflow,
-  Atlas.IDE.Tracker.Issues.SyncBench.TestSupport;
+  Atlas.IDE.Tracker.Issues.SyncBench.TestSupport,
+  Atlas.IDE.Tracker.Issues.Contract.Transitions;
 
 type
   /// <summary>Beenden-Dialog ohne Fenster: wartet auf die nachgeladenen Werte, sendet Plan und schließt.</summary>

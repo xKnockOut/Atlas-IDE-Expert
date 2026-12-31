@@ -2,11 +2,11 @@
 /// <remarks>
 /// Delphi-Projekte einem Tracker-Projekt zuordnen (#1261), ohne VCL und Open
 /// Tools API.
-/// - TAtlasTrackerProjectMapping: „Gilt für“ (Pfad einer .dproj, einer
+/// - TAtlasTrackerProjectMapping (Contract.Projects): „Gilt für“ (Pfad einer .dproj, einer
 ///   .groupproj oder eines Ordners), Verbindung (Name aus issues.connections,
 ///   #1260) und Tracker-Projekt (YouTrack "KASSE", GitHub "owner/repo").
 ///   Persönliche Zeilen stehen in %APPDATA%\Atlas\settings.json unter
-///   issues.projects (TAtlasPluginSettings.IssuesProjects, JSON-Text); die
+///   issues.projects (TAtlasTrackerIssuesValues.IssuesProjects, JSON-Text); die
 ///   Zeile aus dem Abschnitt tracker der .atlas (#486) kommt schreibgeschützt
 ///   dazu.
 /// - Resolve: welcher Tracker für ein Projekt gilt (Auflösung gemeinsam mit

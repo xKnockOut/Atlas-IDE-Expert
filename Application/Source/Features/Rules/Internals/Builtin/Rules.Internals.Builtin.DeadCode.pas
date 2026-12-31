@@ -161,7 +161,6 @@ uses
   Atlas.Common.Pascal.RoutineSignatures,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TreeCache,
-  Atlas.Common.Pascal.DirectiveNames,
   Atlas.Common.Pascal.Lexer,
   Atlas.Common.Pascal.UsesEdits,
   Atlas.Common.Pascal.UsesClauses,
@@ -173,6 +172,7 @@ uses
   Rules.Internals.Derived,
   Atlas.Common.Configuration.RuleOptions,
   Atlas.Common.Semantics.ConsideredUsed,
+  Rules.Internals.Builtin.Declarations.Includes,
   Rules.Internals.Builtin.Units,
   Atlas.Text.Lines,
   Atlas.Common.Localization.Texts,
@@ -234,25 +234,6 @@ const
 function SamePosition(const A, B: TTextPosition): Boolean;
 begin
   Result := (A.Line = B.Line) and (A.Character = B.Character);
-end;
-
-function HasIncludes(const ATree: TSyntaxTree): Boolean;
-var
-  mToken: TPascalToken;
-  mName: string;
-begin
-  for mToken in ATree.Tokens do
-  begin
-    if mToken.Kind = TPascalTokenKind.Directive then
-    begin
-      mName := TDirectiveNames.LeadingName(TDirectiveNames.Body(mToken.Text));
-      if SameText(mName, 'I') or SameText(mName, 'INCLUDE') then
-      begin
-        Exit(True);
-      end;
-    end;
-  end;
-  Result := False;
 end;
 
 /// <summary>Trägt die Unit das Attribut [TestFixture]? DUnitX findet solche Klassen per RTTI, ohne dass eine
@@ -1054,7 +1035,8 @@ procedure TUnusedDeclarationRule.Check(const AContext: TRuleContext; const ARepo
 var
   mCheck: TUnusedDeclarationCheck;
 begin
-  if (AContext.Tree = nil) or (AContext.Tree.Root = nil) or HasIncludes(AContext.Tree) then
+  if (AContext.Tree = nil) or (AContext.Tree.Root = nil) or
+    TDeclarationIncludes.HasIncludes(AContext) then
   begin
     Exit;
   end;
