@@ -94,10 +94,6 @@ Atlas.IDE.Editor.Overview.Hosting.MinimapModel TAtlasMinimap.MethodAt 11
 Atlas.IDE.Editor.Overview.Hosting.MinimapModel TAtlasMinimap.NormalizeFolds 11
 Atlas.IDE.Editor.Selection.Hosting.Occurrences TAtlasIdeSelectionMatches.PaintLine 11
 Atlas.IDE.Editor.Signature.Hosting.FormatMarks TAtlasIdeFormatMarks.PaintLine 14
-Atlas.IDE.Editor.Structure.Hosting.Pairs TAtlasEditorPairs.ColorPairs 12
-Atlas.IDE.Editor.Structure.Hosting.Pairs TAtlasEditorPairs.ColorRun 11
-Atlas.IDE.Editor.Structure.Hosting.Pairs TAtlasEditorPairs.GuidesLine 11
-Atlas.IDE.Editor.Structure.Hosting.Pairs TAtlasEditorPairs.PaintBand 11
 Atlas.IDE.Editor.Structure.Hosting.StickyScroll TStickyState.EditorMouseDown 11
 Atlas.IDE.Editor.Structure.Hosting.StickyScroll TStickyState.PaintLine 14
 Atlas.IDE.Editor.Templates.Hosting.Scripts TAtlasIdeTemplateScripts.InsertChosen 13
