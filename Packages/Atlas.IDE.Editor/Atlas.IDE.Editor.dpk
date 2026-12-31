@@ -208,6 +208,7 @@ contains
   Atlas.IDE.Editor.Outline.Hosting.CallPlan in 'Source\Features\Outline\Hosting\Atlas.IDE.Editor.Outline.Hosting.CallPlan.pas',
   Atlas.IDE.Editor.Outline.Hosting.ChangePlan in 'Source\Features\Outline\Hosting\Atlas.IDE.Editor.Outline.Hosting.ChangePlan.pas',
   Atlas.IDE.Editor.Outline.Hosting.InheritedPlan in 'Source\Features\Outline\Hosting\Atlas.IDE.Editor.Outline.Hosting.InheritedPlan.pas',
+  Atlas.IDE.Editor.Outline.Hosting.ExtraRows in 'Source\Features\Outline\Hosting\Atlas.IDE.Editor.Outline.Hosting.ExtraRows.pas',
   Atlas.IDE.Editor.Outline.Hosting.MemberPlan in 'Source\Features\Outline\Hosting\Atlas.IDE.Editor.Outline.Hosting.MemberPlan.pas',
   Atlas.IDE.Editor.Outline.Hosting.ReorderPlan in 'Source\Features\Outline\Hosting\Atlas.IDE.Editor.Outline.Hosting.ReorderPlan.pas',
   Atlas.IDE.Editor.Outline.Hosting.StructurePlan in 'Source\Features\Outline\Hosting\Atlas.IDE.Editor.Outline.Hosting.StructurePlan.pas',

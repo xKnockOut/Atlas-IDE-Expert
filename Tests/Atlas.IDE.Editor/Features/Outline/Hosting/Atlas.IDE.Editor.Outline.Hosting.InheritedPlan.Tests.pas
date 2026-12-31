@@ -38,6 +38,7 @@ uses
   System.SysUtils,
   Atlas.Plugin.Outline.Model,
   Atlas.Plugin.Lsp.WorkspaceEdits,
+  Atlas.IDE.Editor.Outline.Hosting.ExtraRows,
   Atlas.IDE.Editor.Outline.Hosting.InheritedPlan,
   Atlas.IDE.Editor.Outline.Hosting.Texts,
   Atlas.Plugin.Outline.TestSupport;

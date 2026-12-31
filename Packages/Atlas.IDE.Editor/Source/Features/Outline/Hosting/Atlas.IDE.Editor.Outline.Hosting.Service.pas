@@ -87,6 +87,7 @@ uses
   Atlas.ToolsApi.Outline.Cache,
   Atlas.IDE.Editor.Outline.Hosting.BodyPlan,
   Atlas.IDE.Editor.Outline.Hosting.CallPlan,
+  Atlas.IDE.Editor.Outline.Hosting.ExtraRows,
   Atlas.IDE.Editor.Outline.Hosting.InheritedPlan,
   Atlas.IDE.Editor.Outline.Hosting.MemberPlan,
   Atlas.IDE.Editor.Outline.Hosting.ReorderPlan,

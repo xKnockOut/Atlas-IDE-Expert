@@ -129,6 +129,7 @@ uses
   Atlas.Text.Lines,
   Atlas.Plugin.Editor.LineChanges,
   Atlas.Plugin.Outline.Model,
+  Atlas.IDE.Editor.Outline.Hosting.ExtraRows,
   Atlas.IDE.Editor.Outline.Hosting.InheritedPlan,
   Atlas.IDE.Editor.Outline.Hosting.Texts,
   Atlas.Plugin.Outline.TestSupport;

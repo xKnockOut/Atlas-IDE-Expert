@@ -17,6 +17,7 @@ uses
   Atlas.IDE.Base.Foundation.LineChanges,
   Atlas.IDE.Editor.Outline.Hosting.CallPlan,
   Atlas.IDE.Editor.Outline.Hosting.ChangePlan,
+  Atlas.IDE.Editor.Outline.Hosting.ExtraRows,
   Atlas.IDE.Editor.Outline.Hosting.InheritedPlan,
   Atlas.IDE.Editor.Outline.Hosting.Frame.Rows;
 

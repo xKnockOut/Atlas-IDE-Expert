@@ -17,7 +17,8 @@ interface
 
 uses
   Atlas.Plugin.Outline.Model,
-  Atlas.Plugin.Lsp.WorkspaceEdits;
+  Atlas.Plugin.Lsp.WorkspaceEdits,
+  Atlas.IDE.Editor.Outline.Hosting.ExtraRows;
 
 type
   TAtlasOutlineInheritedMember = record
@@ -52,36 +53,6 @@ type
   end;
 
   TAtlasOutlineInheritedSet = TArray<TAtlasOutlineInherited>;
-
-{$SCOPEDENUMS ON}
-  /// <summary>Group: „geerbt von …“; Member: geerbtes Mitglied; Open: abstrakt und nicht überschrieben;
-  /// Overridden: hier überschrieben; Missing: Vorfahr nicht gefunden; Deleted: „Zeilen gelöscht“ (#2576).</summary>
-  TAtlasOutlineExtraStyle = (Group, Member, Open, Overridden, Missing, Deleted);
-{$SCOPEDENUMS OFF}
-
-  /// <summary>Beschreibung einer Zeile ohne eigenen Knoten (Art Extra).</summary>
-  TAtlasOutlineExtraRow = record
-    Style: TAtlasOutlineExtraStyle;
-    /// <summary>Hauptteil: Zeichen der Sichtbarkeit und Name bzw. Kopfzeile.</summary>
-    Text: string;
-    /// <summary>Gedämpft dahinter (Unit, „überschrieben“ …).</summary>
-    Detail: string;
-    /// <summary>Schlüssel zum Auf- und Zuklappen; leer bei Zeilen ohne Kinder.</summary>
-    Path: string;
-    /// <summary>Ohne Eingriff zugeklappt (Vorfahren aus Bibliotheken).</summary>
-    StartsCollapsed: Boolean;
-    /// <summary>Deklaration im Vorfahr; FileName leer ohne Ziel.</summary>
-    FileName: string;
-    Line: Integer;
-    Character: Integer;
-    /// <summary>Für „Überschreiben“: Kopf und Sichtbarkeit im Vorfahr.</summary>
-    Signature: string;
-    Visibility: string;
-    /// <summary>Typ der Gliederung, unter dem die Zeile steht.</summary>
-    TypeNode: Integer;
-  end;
-
-  TAtlasOutlineExtraRows = TArray<TAtlasOutlineExtraRow>;
 
   TAtlasOutlineInheritedPlan = class
   public

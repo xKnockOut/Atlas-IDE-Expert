@@ -26,7 +26,7 @@ uses
   Atlas.Plugin.Editor.Contract,
   Atlas.Plugin.Outline.Model,
   Atlas.IDE.Base.Foundation.LineChanges,
-  Atlas.IDE.Editor.Outline.Hosting.InheritedPlan;
+  Atlas.IDE.Editor.Outline.Hosting.ExtraRows;
 
 type
   /// <summary>Änderungen einer Gliederung, je Knoten; alle Felder leer ohne Vergleichsstand.</summary>
