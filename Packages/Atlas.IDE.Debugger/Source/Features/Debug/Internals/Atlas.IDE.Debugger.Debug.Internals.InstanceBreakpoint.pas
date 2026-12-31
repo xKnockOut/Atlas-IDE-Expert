@@ -277,12 +277,40 @@ begin
   ARest := Copy(AText, Length(APrefix) + 1, MaxInt);
 end;
 
+/// <summary>Name einer Routine am Anfang von AText, ohne Typparameter (TListe.Add bei TListe&lt;T&gt;.Add).</summary>
+function RoutineName(const AText: string): string;
+var
+  mChar: Char;
+  mDepth: Integer;
+begin
+  Result := '';
+  mDepth := 0;
+  for mChar in AText do
+  begin
+    if mChar = '<' then
+    begin
+      Inc(mDepth);
+    end
+    else if mDepth > 0 then
+    begin
+      mDepth := mDepth - Ord(mChar = '>');
+    end
+    else if TTextChars.IsIdentChar(mChar) or (mChar = '.') then
+    begin
+      Result := Result + mChar;
+    end
+    else
+    begin
+      Break;
+    end;
+  end;
+end;
+
 /// <summary>Kopf einer Routine auf oberster Ebene: Zeile beginnt (ohne Einrückung) mit einem Routinenwort,
 /// davor höchstens „class“. AName ist der Name samt Qualifizierung.</summary>
 function RoutineHeader(const ALine: string; out AName: string; out AClassMethod: Boolean): Boolean;
 var
   mText, mWord: string;
-  mEnd: Integer;
 begin
   Result := False;
   if (ALine = '') or not TTextChars.IsIdentStart(ALine[1]) then
@@ -299,13 +327,7 @@ begin
   begin
     if WordAt(mText, 1, mWord) then
     begin
-      mText := TrimLeft(Copy(mText, Length(mWord) + 1, MaxInt));
-      mEnd := 1;
-      while (mEnd <= Length(mText)) and (TTextChars.IsIdentChar(mText[mEnd]) or (mText[mEnd] = '.')) do
-      begin
-        Inc(mEnd);
-      end;
-      AName := Copy(mText, 1, mEnd - 1);
+      AName := RoutineName(TrimLeft(Copy(mText, Length(mWord) + 1, MaxInt)));
       Exit(AName <> '');
     end;
   end;

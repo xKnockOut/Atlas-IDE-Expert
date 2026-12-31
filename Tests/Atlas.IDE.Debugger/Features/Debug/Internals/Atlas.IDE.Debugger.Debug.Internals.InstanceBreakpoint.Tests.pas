@@ -38,6 +38,9 @@ type
     procedure FieldChoicesSkipPointersAndObjects;
     [Test]
     procedure RoutineHasSelfOnlyInMethods;
+    /// <summary>Methoden generischer Klassen und generische Methoden haben Self (#4574).</summary>
+    [Test]
+    procedure GenericMethodsHaveSelf;
   end;
 
 implementation
@@ -219,6 +222,18 @@ begin
   Assert.IsFalse(TAtlasInstanceBreakpoint.RoutineHasSelf(mLines, 24), 'außerhalb einer Routine');
   Assert.IsFalse(TAtlasInstanceBreakpoint.RoutineHasSelf(mLines, 0));
   Assert.IsFalse(TAtlasInstanceBreakpoint.RoutineHasSelf(mLines, 99));
+end;
+
+procedure TCoreDebugInstanceBreakpointTests.GenericMethodsHaveSelf;
+begin
+  Assert.IsTrue(TAtlasInstanceBreakpoint.RoutineHasSelf(TArray<string>.Create(
+    'procedure TListe<T>.Add(const AItem: T);', 'begin', '  Inc(FCount);', 'end;'), 2), 'generische Klasse');
+  Assert.IsTrue(TAtlasInstanceBreakpoint.RoutineHasSelf(TArray<string>.Create(
+    'function TDict<K, V: class>.TEnum.Get: V;', 'begin', '  Result := nil;', 'end;'), 2), 'innere Klasse');
+  Assert.IsTrue(TAtlasInstanceBreakpoint.RoutineHasSelf(TArray<string>.Create(
+    'procedure TListe<TPaar<K, V>>.Leere<U>;', 'begin', '  Inc(FCount);', 'end;'), 2), 'verschachtelt');
+  Assert.IsFalse(TAtlasInstanceBreakpoint.RoutineHasSelf(TArray<string>.Create(
+    'class function TListe<T>.Neu: Integer;', 'begin', '  Result := 0;', 'end;'), 2), 'Klassenmethode');
 end;
 
 end.
