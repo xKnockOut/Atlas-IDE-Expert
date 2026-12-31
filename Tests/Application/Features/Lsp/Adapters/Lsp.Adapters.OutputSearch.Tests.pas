@@ -1,4 +1,4 @@
-﻿unit Lsp.OutputSearch.Tests;
+﻿unit Lsp.Adapters.OutputSearch.Tests;
 
 // Tests des Befehls atlas.server.findOutputSource (#2613): Zeilen und Grenze aus den Argumenten, Antwort je Zeile
 // mit Muster, Stelle, Werten und anderer Sprache, Dienst erst beim ersten Aufruf; mit outputRoutines nur
@@ -10,7 +10,7 @@ uses
   System.Generics.Collections,
   DUnitX.TestFramework,
   Atlas.Common.Index.Contract,
-  Lsp.OutputSearch;
+  Lsp.Adapters.OutputSearch;
 
 type
   [TestFixture]

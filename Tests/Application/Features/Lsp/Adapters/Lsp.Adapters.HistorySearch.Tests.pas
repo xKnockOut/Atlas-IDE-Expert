@@ -1,4 +1,4 @@
-﻿unit Lsp.HistorySearch.Tests;
+﻿unit Lsp.Adapters.HistorySearch.Tests;
 
 // Tests der Befehle atlas.server.searchHistory und atlas.server.historyChange (#2289): Anfrage aus den Argumenten,
 // Umfang (Unit oder ganzes Repository), Fortsetzen in Zeitscheiben, Antwort ohne Git und ohne Versionsverwaltung,
@@ -10,7 +10,7 @@ uses
   DUnitX.TestFramework,
   Atlas.Common.Hotspots.Contract,
   Atlas.Common.History.Contract,
-  Lsp.HistorySearch;
+  Lsp.Adapters.HistorySearch;
 
 type
   /// <summary>Versionsverwaltung der Tests: merkt die Anfrage und gibt feste Commits und Texte zurück.</summary>

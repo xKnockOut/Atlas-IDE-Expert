@@ -20,7 +20,7 @@ uses
   Atlas.Common.Projects.MissingUnit,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Semantics.NameResolver,
-  Lsp.Commands,
+  Lsp.Adapters.Commands,
   Lsp.CompilerExplain,
   Lsp.CodeActions,
   Editing.Refactorings,

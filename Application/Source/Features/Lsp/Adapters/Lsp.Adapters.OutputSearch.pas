@@ -14,7 +14,7 @@
 /// zählen nur Muster, die OutputDebugString oder einer dieser Routinen übergeben werden
 /// (TOutputSources.FindSites); "call" ist der Aufruf, "routine" die Routine um die Stelle, "exact" ein gleicher
 /// Text ohne Lücke. Gleiche stehen vorn.</remarks>
-unit Lsp.OutputSearch;
+unit Lsp.Adapters.OutputSearch;
 
 interface
 
@@ -23,7 +23,9 @@ uses
   System.JSON,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
-  Atlas.Common.Semantics.OutputSource;
+  Atlas.Common.Semantics.OutputSource,
+  Atlas.Common.JsonRpc.Contract.Commands,
+  Lsp.Contract.Search;
 
 type
   /// <summary>Argument von atlas.server.findOutputSource.</summary>
@@ -40,11 +42,8 @@ type
     class function From(const AArguments: TJSONArray): TLspOutputRequest; static;
   end;
 
-  /// <summary>True, solange der Index eines Projekts entsteht.</summary>
-  TLspOutputIndexing = reference to function: Boolean;
-
   /// <summary>Befehl atlas.server.findOutputSource.</summary>
-  TLspOutputSearch = class
+  TLspOutputSearch = class(TInterfacedObject, IServerCommandFeature)
   public const
     cCommand = 'atlas.server.findOutputSource';
     cDefaultLimit = 5;
@@ -65,6 +64,8 @@ type
     constructor Create(const AIndex: ISymbolIndex; const AReadText: TDocumentReadText;
       const AIndexing: TLspOutputIndexing);
     destructor Destroy; override;
+    /// <summary>Meldet den Befehl nebenläufig an; er liest nur.</summary>
+    procedure RegisterCommands(const ARegistrar: IServerCommandRegistrar);
     /// <summary>Führt den Befehl aus; das Ergebnis gehört dem Aufrufer.</summary>
     function Execute(const AArguments: TJSONArray): TJSONValue;
     /// <summary>Antwort für ALines mit den Treffern AMatches (parallel), höchstens ALimit je Zeile.</summary>
@@ -133,6 +134,11 @@ begin
   FreeAndNil(FService);
   FreeAndNil(FLock);
   inherited;
+end;
+
+procedure TLspOutputSearch.RegisterCommands(const ARegistrar: IServerCommandRegistrar);
+begin
+  ARegistrar.RegisterConcurrent(cCommand, Execute);
 end;
 
 function TLspOutputSearch.Service: TOutputSourceService;

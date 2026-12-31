@@ -20,7 +20,7 @@ uses
   Lsp.SyntaxDiagnostics,
   Rules.CheckContext,
   Lsp.CodeActions,
-  Lsp.Commands,
+  Lsp.Adapters.Commands,
   Lsp.Completion.Hooks,
   Lsp.UnitSummary,
   Editing.DocumentLinks.Protocol,

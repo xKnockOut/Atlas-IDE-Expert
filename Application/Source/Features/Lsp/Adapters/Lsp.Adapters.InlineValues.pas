@@ -16,7 +16,7 @@
 /// Antwort: InlineValueVariableLookup (range, variableName,
 /// caseSensitiveLookup = false), sortiert nach Position; dazu "atlasType" mit
 /// dem deklarierten Typ, damit der Client etwa TDateTime als Datum zeigt.</remarks>
-unit Lsp.InlineValues;
+unit Lsp.Adapters.InlineValues;
 
 interface
 
@@ -24,12 +24,12 @@ uses
   System.SysUtils,
   System.JSON,
   Atlas.Common.JsonRpc.Contract,
-  Atlas.Common.JsonRpc.Dispatcher,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Index.Contract,
   Atlas.Common.Semantics.NameResolver,
-  Atlas.Common.Semantics.Feature;
+  Atlas.Common.Semantics.Feature,
+  Atlas.Common.Semantics.Contract;
 
 type
   {$SCOPEDENUMS ON}
@@ -46,7 +46,7 @@ type
     TypeName: string;
   end;
 
-  TLspInlineValues = class(TIndexFeature)
+  TLspInlineValues = class(TIndexFeature, INamespaceFeature)
   public const
     cMethod = 'textDocument/inlineValue';
     cMaxValues = 500;
@@ -65,7 +65,7 @@ type
     /// <summary>Anfrage über AStore und AIndex; AEnsureUnit lädt fehlende Units nach.</summary>
     constructor Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex; const AEnsureUnit: TEnsureUnitFunc);
     /// <summary>Registriert textDocument/inlineValue als nebenläufige Anfrage.</summary>
-    procedure Attach(ADispatcher: TJsonRpcDispatcher);
+    procedure Attach(const ARegistrar: IJsonRpcRegistrar);
     /// <summary>Bezeichner mit Wert in ARange (Zeilen) für einen Halt in Zeile AStoppedLine (0-basiert); leer
     /// außerhalb einer Routine.</summary>
     class function Collect(AResolver: TNameResolver; ATree: TSyntaxTree; const AFileName: string;
@@ -379,9 +379,9 @@ begin
   end;
 end;
 
-procedure TLspInlineValues.Attach(ADispatcher: TJsonRpcDispatcher);
+procedure TLspInlineValues.Attach(const ARegistrar: IJsonRpcRegistrar);
 begin
-  ADispatcher.RegisterConcurrentRequest(cMethod, Handle);
+  ARegistrar.RegisterConcurrentRequest(cMethod, Handle);
 end;
 
 class function TLspInlineValues.Collect(AResolver: TNameResolver; ATree: TSyntaxTree; const AFileName: string;
@@ -436,6 +436,6 @@ begin
 end;
 
 initialization
-  TAtlasTextTables.Add('Lsp.InlineValues', cTexts);
+  TAtlasTextTables.Add('Lsp.Adapters.InlineValues', cTexts);
 
 end.

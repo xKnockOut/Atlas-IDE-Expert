@@ -45,7 +45,7 @@ uses
   System.SysUtils,
   System.IOUtils,
   System.JSON,
-  Lsp.Commands,
+  Lsp.Adapters.Commands,
   Lsp.Metrics,
   Lsp.Baseline,
   Lsp.BulkFix,

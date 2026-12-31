@@ -13,7 +13,7 @@ uses
   Atlas.Common.JsonRpc.Dispatcher,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
-  Lsp.Commands,
+  Lsp.Adapters.Commands,
   Atlas.Common.Semantics.References,
   Lsp.SignatureHelp,
   Lsp.Documentation,

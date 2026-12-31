@@ -13,7 +13,7 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Logging.Contract,
   Core.CommitSplit.Source,
-  Lsp.Commands,
+  Lsp.Adapters.Commands,
   Lsp.CommitMessage,
   Shell.Composition.Settings;
 

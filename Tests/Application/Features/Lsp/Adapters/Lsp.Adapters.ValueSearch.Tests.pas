@@ -1,4 +1,4 @@
-﻿unit Lsp.ValueSearch.Tests;
+﻿unit Lsp.Adapters.ValueSearch.Tests;
 
 // Tests des Befehls atlas.server.findValue (#2607): Fundstellen in einem mitgeschickten Text, Konstanten aus dem
 // Index, Datei über uri, nur Prüfen der Eingabe und Fehler bei nicht lesbarer Eingabe.
@@ -45,7 +45,7 @@ uses
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
   Atlas.Text.Json,
-  Lsp.ValueSearch;
+  Lsp.Adapters.ValueSearch;
 
 const
   cBasis =

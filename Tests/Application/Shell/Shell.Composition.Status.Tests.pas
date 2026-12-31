@@ -86,7 +86,7 @@ uses
   Atlas.Common.Product.Version,
   Atlas.Common.Logging.Providers.Logger,
   Atlas.Common.JsonRpc.StreamTransport,
-  Lsp.Commands,
+  Lsp.Adapters.Commands,
   Core.Workspace.Setup,
   Core.Workspace.State,
   Shell.Composition.Platform;

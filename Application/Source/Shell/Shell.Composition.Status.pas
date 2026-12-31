@@ -12,7 +12,7 @@ interface
 uses
   System.JSON,
   System.Diagnostics,
-  Lsp.Commands,
+  Lsp.Adapters.Commands,
   Atlas.Common.JsonRpc.ServerStatus,
   Atlas.Common.Diagnostics.ServerActivity,
   Atlas.Text.LogMarks,

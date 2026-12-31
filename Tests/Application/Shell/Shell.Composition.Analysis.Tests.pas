@@ -30,7 +30,7 @@ implementation
 uses
   System.SysUtils,
   System.JSON,
-  Lsp.Commands,
+  Lsp.Adapters.Commands,
   Lsp.Metrics,
   Lsp.Todos;
 

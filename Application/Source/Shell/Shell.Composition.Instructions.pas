@@ -11,7 +11,7 @@ uses
   System.SysUtils,
   Atlas.Common.Logging.Contract,
   Atlas.Common.Configuration.Contract,
-  Lsp.Commands,
+  Lsp.Adapters.Commands,
   Rules.InstructionFiles,
   Shell.Composition.Workspaces;
 

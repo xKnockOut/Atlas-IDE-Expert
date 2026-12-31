@@ -15,7 +15,7 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.CompilerSwitches,
   Atlas.Common.Pascal.SyntaxTree,
-  Lsp.Commands,
+  Lsp.Adapters.Commands,
   Lsp.EnclosingConditions,
   Shell.Composition.Refactorings.Services;
 

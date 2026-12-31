@@ -82,7 +82,7 @@ uses
   Atlas.Common.Logging.Contract,
   Atlas.Common.Documents.Uris,
   Atlas.Common.JsonRpc.Contract,
-  Lsp.Commands,
+  Lsp.Adapters.Commands,
   Atlas.Common.JsonRpc.ServerStatus,
   Lsp.Processes,
   Lsp.SettingsCommands,

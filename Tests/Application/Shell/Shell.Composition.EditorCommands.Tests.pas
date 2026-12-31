@@ -44,7 +44,7 @@ uses
   System.JSON,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Documents.Providers.DocumentStore,
-  Lsp.Commands,
+  Lsp.Adapters.Commands,
   Lsp.ExitPoints,
   Lsp.Reassigned,
   Lsp.ExpressionType,

@@ -88,6 +88,7 @@
         <DCCReference Include="Source\Logging\Providers\Atlas.Common.Logging.Providers.TransformSink.pas"/>
         <DCCReference Include="Source\Logging\Providers\Atlas.Common.Logging.Providers.RecentSink.pas"/>
         <DCCReference Include="Source\JsonRpc\Atlas.Common.JsonRpc.Contract.pas"/>
+        <DCCReference Include="Source\JsonRpc\Atlas.Common.JsonRpc.Contract.Commands.pas"/>
         <DCCReference Include="Source\JsonRpc\Atlas.Common.JsonRpc.Messages.pas"/>
         <DCCReference Include="Source\JsonRpc\Atlas.Common.JsonRpc.StreamTransport.pas"/>
         <DCCReference Include="Source\JsonRpc\Atlas.Common.JsonRpc.LineTransport.pas"/>

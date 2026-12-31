@@ -15,7 +15,7 @@ uses
   Atlas.Common.Logging.Contract,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Compiler.RuleGapScan,
-  Lsp.Commands,
+  Lsp.Adapters.Commands,
   Lsp.CompilerExplain,
   Shell.Composition.Baselines;
 

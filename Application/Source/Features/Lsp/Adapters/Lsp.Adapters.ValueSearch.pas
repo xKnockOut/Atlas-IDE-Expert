@@ -10,7 +10,7 @@
 /// "endCharacter", "form", "text"}]} mit Zeilen und Zeichen ab 0; bei nicht lesbarer Eingabe {"error": "…"}.
 /// Die Konstanten des Index werden je Stand des Index (Generation) einmal gesammelt: Die Leiste fragt bei jedem
 /// Tastendruck.</remarks>
-unit Lsp.ValueSearch;
+unit Lsp.Adapters.ValueSearch;
 
 interface
 
@@ -18,7 +18,8 @@ uses
   System.JSON,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
-  Atlas.Common.Semantics.ValueSearch;
+  Atlas.Common.Semantics.ValueSearch,
+  Atlas.Common.JsonRpc.Contract.Commands;
 
 type
   /// <summary>Argument von atlas.server.findValue.</summary>
@@ -32,7 +33,7 @@ type
     class function From(const AArguments: TJSONArray): TLspValueRequest; static;
   end;
 
-  TLspValueSearch = class
+  TLspValueSearch = class(TInterfacedObject, IServerCommandFeature)
   public const
     cCommand = 'atlas.server.findValue';
   private
@@ -47,6 +48,8 @@ type
     /// <summary>AIndex darf nil sein (dann keine Konstanten); AReadText liest eine Datei für uri.</summary>
     constructor Create(const AIndex: ISymbolIndex; const AReadText: TDocumentReadText);
     destructor Destroy; override;
+    /// <summary>Meldet den Befehl nebenläufig an; er liest nur.</summary>
+    procedure RegisterCommands(const ARegistrar: IServerCommandRegistrar);
     /// <summary>Führt den Befehl aus; das Ergebnis gehört dem Aufrufer.</summary>
     function Execute(const AArguments: TJSONArray): TJSONValue;
     /// <summary>Antwort auf ARequest als JSON-Objekt (gehört dem Aufrufer).</summary>
@@ -111,6 +114,11 @@ begin
   FreeAndNil(FConstants);
   FreeAndNil(FLock);
   inherited;
+end;
+
+procedure TLspValueSearch.RegisterCommands(const ARegistrar: IServerCommandRegistrar);
+begin
+  ARegistrar.RegisterConcurrent(cCommand, Execute);
 end;
 
 function TLspValueSearch.Constants: TValueConstants;

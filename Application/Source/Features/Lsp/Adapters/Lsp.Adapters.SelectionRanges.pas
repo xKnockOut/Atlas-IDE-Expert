@@ -4,7 +4,7 @@
 /// Intelligente Auswahl für textDocument/selectionRange: Zu jeder Position
 /// die Kette der umgebenden Bereiche von innen nach außen, z. B. Bezeichner →
 /// Ausdruck → Anweisung → begin/end-Block → Methode → Klasse → Abschnitt → Datei.</remarks>
-unit Lsp.SelectionRanges;
+unit Lsp.Adapters.SelectionRanges;
 
 interface
 
@@ -12,12 +12,11 @@ uses
   System.SysUtils,
   System.JSON,
   Atlas.Common.JsonRpc.Contract,
-  Atlas.Common.JsonRpc.Dispatcher,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.SyntaxTree;
 
 type
-  TLspSelectionRanges = class
+  TLspSelectionRanges = class(TInterfacedObject, IJsonRpcFeature)
   public const
     cMethod = 'textDocument/selectionRange';
   private
@@ -30,7 +29,7 @@ type
     /// <summary>Anfrage über die geöffneten Dokumente in AStore.</summary>
     constructor Create(const AStore: IDocumentStore);
     /// <summary>Registriert die Anfrage am Dispatcher.</summary>
-    procedure Attach(ADispatcher: TJsonRpcDispatcher);
+    procedure Attach(const ARegistrar: IJsonRpcRegistrar);
     /// <summary>Bereiche um AOffset, der innerste zuerst, ohne Doppelte.</summary>
     class function RangesAt(ATree: TSyntaxTree; AOffset: Integer): TArray<TTextRange>; static;
     /// <summary>SelectionRange des LSP mit parent-Kette. Der Aufrufer übernimmt das Objekt.</summary>
@@ -193,10 +192,10 @@ begin
   end;
 end;
 
-procedure TLspSelectionRanges.Attach(ADispatcher: TJsonRpcDispatcher);
+procedure TLspSelectionRanges.Attach(const ARegistrar: IJsonRpcRegistrar);
 begin
   // Nebenläufig: Parsen großer Dateien blockiert die Nachrichtenschleife nicht.
-  ADispatcher.RegisterConcurrentRequest(cMethod, HandleSelectionRange);
+  ARegistrar.RegisterConcurrentRequest(cMethod, HandleSelectionRange);
 end;
 
 class function TLspSelectionRanges.RangesAt(ATree: TSyntaxTree; AOffset: Integer): TArray<TTextRange>;
@@ -249,6 +248,6 @@ begin
 end;
 
 initialization
-  TAtlasTextTables.Add('Lsp.SelectionRanges', cTexts);
+  TAtlasTextTables.Add('Lsp.Adapters.SelectionRanges', cTexts);
 
 end.

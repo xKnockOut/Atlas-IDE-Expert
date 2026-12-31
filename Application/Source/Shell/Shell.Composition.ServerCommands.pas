@@ -17,7 +17,7 @@ uses
   Atlas.Common.Compiler.Backend,
   Atlas.Common.Index.Contract,
   Atlas.Common.Projects.Contract.UnitLookup,
-  Lsp.Commands,
+  Lsp.Adapters.Commands,
   Lsp.Processes,
   Adapters.Lsp.Sbom,
   Lsp.ProjectOptions,

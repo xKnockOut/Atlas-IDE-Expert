@@ -10,7 +10,8 @@
 /// - TCodeActionSite ist die Stelle einer Anfrage nach Code-Aktionen, die der
 ///   Sprachserver an die Aktionen aus Editing gibt (#42).
 /// - TUnmatchedMethod, TSignatureShape und TSignaturePair beschreiben Methoden ohne
-///   Gegenstück und ihre Köpfe (#124, #996) für Atlas.Common.Semantics.ClassCompletion.</remarks>
+///   Gegenstück und ihre Köpfe (#124, #996) für Atlas.Common.Semantics.ClassCompletion.
+/// - INamespaceFeature ist die Protokollseite eines Features, das Namen im Projekt auflöst.</remarks>
 unit Atlas.Common.Semantics.Contract;
 
 interface
@@ -18,10 +19,22 @@ interface
 uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
+  Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Configuration.Contract;
 
 type
+  /// <summary>Protokollseite eines Features, das Namen in den Units des Projekts auflöst.</summary>
+  INamespaceFeature = interface(IJsonRpcFeature)
+    ['{D8F3B1A6-72C4-4E0D-95AB-36E1C07F5D29}']
+    /// <summary>Unit-Namespaces des Projekts (DCC_Namespace).</summary>
+    function GetNamespaces: TArray<string>;
+    /// <summary>Ersetzt die Namespaces; laufende Anfragen behalten ihren gelesenen Stand.</summary>
+    procedure SetNamespaces(const AValue: TArray<string>);
+    /// <summary>Unit-Namespaces des Projekts (DCC_Namespace) für die Namensauflösung; threadsicher.</summary>
+    property Namespaces: TArray<string> read GetNamespaces write SetNamespaces;
+  end;
+
   /// <summary>Gemeinsame Einstellungen für Code, den Atlas erzeugt (#50, #188).</summary>
   TRefactoringSettings = record
     /// <summary>Inline-Variablen (var X := …) erzeugen, wenn die Sprachversion sie kennt; sonst Eintrag im

@@ -66,7 +66,7 @@ uses
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.JsonRpc.Dispatcher,
   Atlas.Common.JsonRpc.Statistics,
-  Lsp.Commands,
+  Lsp.Adapters.Commands,
   Atlas.Common.JsonRpc.ServerStatus,
   Atlas.Text.LogMarks,
   Atlas.Common.Diagnostics.CheckProfile;

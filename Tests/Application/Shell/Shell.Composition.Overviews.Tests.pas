@@ -40,7 +40,7 @@ uses
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
   System.SysUtils,
   System.JSON,
-  Lsp.Commands,
+  Lsp.Adapters.Commands,
   Lsp.Architecture,
   Atlas.Common.Query.Requests,
   Lsp.Hotspots,

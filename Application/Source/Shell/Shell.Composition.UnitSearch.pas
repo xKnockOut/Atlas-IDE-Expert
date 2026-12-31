@@ -13,7 +13,7 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Compiler.Contract,
-  Lsp.Commands,
+  Lsp.Adapters.Commands,
   Lsp.SyntaxDiagnostics,
   Lsp.UnitSearch,
   Shell.Composition.Contract,

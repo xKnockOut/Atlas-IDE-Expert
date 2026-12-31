@@ -56,7 +56,7 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.Parser,
   Atlas.Common.Configuration.Contract,
-  Lsp.FoldingRanges,
+  Lsp.Adapters.FoldingRanges,
   Rules.Builtin,
   Rules.Checker,
   Atlas.Tests.SmallStack,

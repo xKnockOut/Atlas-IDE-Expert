@@ -1,4 +1,4 @@
-﻿unit Lsp.BlockFolds.Tests;
+﻿unit Lsp.Adapters.BlockFolds.Tests;
 
 interface
 
@@ -33,7 +33,7 @@ uses
   Atlas.Text.Lines,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TreeCache,
-  Lsp.BlockFolds;
+  Lsp.Adapters.BlockFolds;
 
 function Lines(const ALines: array of string): string;
 begin

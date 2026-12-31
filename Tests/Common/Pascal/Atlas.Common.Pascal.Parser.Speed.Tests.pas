@@ -32,7 +32,7 @@ uses
   Atlas.Common.Pascal.Parser,
   Atlas.Tests.LspRules,
   Lsp.DocumentSymbols,
-  Lsp.FoldingRanges,
+  Lsp.Adapters.FoldingRanges,
   Lsp.SyntaxDiagnostics;
 
 /// <summary>Unit mit AClasses kleinen Klassen, je etwa 14 Zeilen.</summary>

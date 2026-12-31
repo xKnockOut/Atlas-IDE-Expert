@@ -5,7 +5,7 @@
 /// Typen, Routinen, begin/end- und andere Anweisungsblöcke, Deklarations-
 /// abschnitte, uses-Klauseln, {$REGION}/{$ENDREGION} und Kommentarblöcke.
 /// Nur Bereiche über mehrere Zeilen; je Startzeile höchstens einer.</remarks>
-unit Lsp.FoldingRanges;
+unit Lsp.Adapters.FoldingRanges;
 
 interface
 
@@ -13,7 +13,6 @@ uses
   System.SysUtils,
   System.JSON,
   Atlas.Common.JsonRpc.Contract,
-  Atlas.Common.JsonRpc.Dispatcher,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.SyntaxTree;
 
@@ -28,7 +27,7 @@ type
     constructor Create(AStartLine, AEndLine: Integer; const AKind: string);
   end;
 
-  TLspFoldingRanges = class
+  TLspFoldingRanges = class(TInterfacedObject, IJsonRpcFeature)
   public const
     cMethod = 'textDocument/foldingRange';
   private
@@ -40,7 +39,7 @@ type
     /// <summary>Anfrage über die geöffneten Dokumente in AStore.</summary>
     constructor Create(const AStore: IDocumentStore);
     /// <summary>Registriert die Anfrage am Dispatcher.</summary>
-    procedure Attach(ADispatcher: TJsonRpcDispatcher);
+    procedure Attach(const ARegistrar: IJsonRpcRegistrar);
     /// <summary>Faltbereiche des Baums, nach Startzeile sortiert.</summary>
     class function Collect(ATree: TSyntaxTree): TArray<TFoldingRange>; static;
     /// <summary>Antwort im Format des LSP. Der Aufrufer übernimmt das Array.</summary>
@@ -297,10 +296,10 @@ begin
   Result := ToJson(Collect(mTree));
 end;
 
-procedure TLspFoldingRanges.Attach(ADispatcher: TJsonRpcDispatcher);
+procedure TLspFoldingRanges.Attach(const ARegistrar: IJsonRpcRegistrar);
 begin
   // Nebenläufig: Parsen großer Dateien blockiert die Nachrichtenschleife nicht.
-  ADispatcher.RegisterConcurrentRequest(cMethod, HandleFoldingRange);
+  ARegistrar.RegisterConcurrentRequest(cMethod, HandleFoldingRange);
 end;
 
 class function TLspFoldingRanges.Collect(ATree: TSyntaxTree): TArray<TFoldingRange>;
@@ -358,6 +357,6 @@ begin
 end;
 
 initialization
-  TAtlasTextTables.Add('Lsp.FoldingRanges', cTexts);
+  TAtlasTextTables.Add('Lsp.Adapters.FoldingRanges', cTexts);
 
 end.

@@ -1,4 +1,4 @@
-﻿unit Lsp.InlineValues.Tests;
+﻿unit Lsp.Adapters.InlineValues.Tests;
 
 // Werte beim Debuggen am Zeilenende (#508): nur die Routine mit dem Halt bis
 // zu seiner Zeile, lokale Variablen, Parameter, Schleifenvariablen und Felder
@@ -53,7 +53,7 @@ uses
   Atlas.Common.Documents.Uris,
   Atlas.Common.Documents.Providers.DocumentStore,
   Atlas.Common.JsonRpc.Dispatcher,
-  Lsp.InlineValues;
+  Lsp.Adapters.InlineValues;
 
 const
   cUnitText =

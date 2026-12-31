@@ -67,7 +67,7 @@ uses
   Atlas.Common.Documents.Providers.DocumentStore,
   Atlas.Common.Logging.Contract,
   Atlas.Common.Logging.Providers.Logger,
-  Lsp.Commands,
+  Lsp.Adapters.Commands,
   Lsp.Metrics,
   Core.Workspace,
   Core.Workspace.Setup,

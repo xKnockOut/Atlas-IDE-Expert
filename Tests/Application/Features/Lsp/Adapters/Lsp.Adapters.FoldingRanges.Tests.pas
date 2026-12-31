@@ -1,4 +1,4 @@
-﻿unit Lsp.FoldingRanges.Tests;
+﻿unit Lsp.Adapters.FoldingRanges.Tests;
 
 interface
 
@@ -33,7 +33,7 @@ uses
   System.Generics.Collections,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.Parser,
-  Lsp.FoldingRanges;
+  Lsp.Adapters.FoldingRanges;
 
 function Lines(const ALines: array of string): string;
 begin

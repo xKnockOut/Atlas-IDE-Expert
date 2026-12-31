@@ -15,14 +15,10 @@ interface
 uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
-  Lsp.Commands,
-  Lsp.ValueSearch,
-  Lsp.MeaningSearch,
-  Lsp.OutputSearch,
-  Lsp.ConstantValue,
-  Lsp.LoadedLibraries,
+  Atlas.Common.JsonRpc.Contract.Commands,
+  Lsp.Adapters.Commands,
   Lsp.CoChange,
-  Lsp.HistorySearch;
+  Lsp.Contract.Search;
 
 type
   /// <summary>Was die Befehle der Suche von der Komposition brauchen.</summary>
@@ -45,16 +41,10 @@ type
 
   TShellSearchCommands = class
   private
-    FValues: TLspValueSearch;
-    FMeaning: TLspMeaningSearch;
-    FOutput: TLspOutputSearch;
-    FConstant: TLspConstantValue;
-    FLibraries: TLspLoadedLibraries;
+    /// <summary>Befehle der Suche in der Reihenfolge ihrer Anmeldung.</summary>
+    FFeatures: TArray<IServerCommandFeature>;
     /// <summary>Befehl atlas.server.coChange.</summary>
     FCoChange: TLspCoChange;
-    FHistory: TLspHistorySearch;
-    /// <summary>Befehle der Suche im Verlauf (#2289): git läuft im Arbeitsthread, der Editor wartet nicht.</summary>
-    procedure RegisterHistory(ACommands: TLspCommands);
   public
     /// <summary>Suchbefehle mit den Diensten AServices.</summary>
     constructor Create(const AServices: TShellSearchServices);
@@ -68,97 +58,50 @@ implementation
 
 uses
   System.SysUtils,
-  System.JSON;
+  System.JSON,
+  Lsp.Adapters.ValueSearch,
+  Lsp.Adapters.MeaningSearch,
+  Lsp.Adapters.OutputSearch,
+  Lsp.Adapters.ConstantValue,
+  Lsp.Adapters.LoadedLibraries,
+  Lsp.Adapters.HistorySearch;
 
 { TShellSearchCommands }
 
 constructor TShellSearchCommands.Create(const AServices: TShellSearchServices);
 begin
   inherited Create;
-  FValues := TLspValueSearch.Create(AServices.Index, AServices.ReadText);
-  FMeaning := TLspMeaningSearch.Create(AServices.Index, AServices.ReadText, AServices.MeaningSynonyms);
-  FOutput := TLspOutputSearch.Create(AServices.Index, AServices.ReadText, AServices.Indexing);
-  FConstant := TLspConstantValue.Create(AServices.Index);
-  FLibraries := TLspLoadedLibraries.Create(AServices.ReadText, AServices.RequiredFiles);
+  FFeatures := TArray<IServerCommandFeature>.Create(
+    TLspValueSearch.Create(AServices.Index, AServices.ReadText),
+    TLspMeaningSearch.Create(AServices.Index, AServices.ReadText, AServices.MeaningSynonyms),
+    TLspOutputSearch.Create(AServices.Index, AServices.ReadText, AServices.Indexing),
+    TLspConstantValue.Create(AServices.Index),
+    TLspLoadedLibraries.Create(AServices.ReadText, AServices.RequiredFiles),
+    TLspHistorySearch.Create(AServices.HistorySource, AServices.RequestTimeout));
   FCoChange := TLspCoChange.Create(AServices.CoChange);
-  FHistory := TLspHistorySearch.Create(AServices.HistorySource, AServices.RequestTimeout);
 end;
 
 destructor TShellSearchCommands.Destroy;
 begin
-  FreeAndNil(FValues);
-  FreeAndNil(FMeaning);
-  FreeAndNil(FOutput);
-  FreeAndNil(FConstant);
-  FreeAndNil(FLibraries);
   FreeAndNil(FCoChange);
-  FreeAndNil(FHistory);
   inherited;
-end;
-
-procedure TShellSearchCommands.RegisterHistory(ACommands: TLspCommands);
-var
-  mHistory: TLspHistorySearch;
-begin
-  mHistory := FHistory;
-  ACommands.RegisterConcurrent(TLspHistorySearch.cCommand,
-    function(const AArguments: TJSONArray): TJSONValue
-    begin
-      Result := mHistory.Execute(AArguments);
-    end);
-  ACommands.RegisterConcurrent(TLspHistorySearch.cChangeCommand,
-    function(const AArguments: TJSONArray): TJSONValue
-    begin
-      Result := mHistory.Change(AArguments);
-    end);
 end;
 
 procedure TShellSearchCommands.RegisterCommands(ACommands: TLspCommands);
 var
-  mValues: TLspValueSearch;
-  mMeaning: TLspMeaningSearch;
-  mOutput: TLspOutputSearch;
-  mConstant: TLspConstantValue;
-  mLibraries: TLspLoadedLibraries;
+  mFeature: IServerCommandFeature;
   mCoChange: TLspCoChange;
 begin
-  mValues := FValues;
-  mMeaning := FMeaning;
-  mOutput := FOutput;
-  mConstant := FConstant;
-  mLibraries := FLibraries;
+  for mFeature in FFeatures do
+  begin
+    mFeature.RegisterCommands(ACommands);
+  end;
   mCoChange := FCoChange;
-  ACommands.RegisterConcurrent(TLspValueSearch.cCommand,
-    function(const AArguments: TJSONArray): TJSONValue
-    begin
-      Result := mValues.Execute(AArguments);
-    end);
-  ACommands.RegisterConcurrent(TLspMeaningSearch.cCommand,
-    function(const AArguments: TJSONArray): TJSONValue
-    begin
-      Result := mMeaning.Execute(AArguments);
-    end);
-  ACommands.RegisterConcurrent(TLspOutputSearch.cCommand,
-    function(const AArguments: TJSONArray): TJSONValue
-    begin
-      Result := mOutput.Execute(AArguments);
-    end);
-  ACommands.RegisterConcurrent(TLspConstantValue.cCommand,
-    function(const AArguments: TJSONArray): TJSONValue
-    begin
-      Result := mConstant.Execute(AArguments);
-    end);
-  ACommands.RegisterConcurrent(TLspLoadedLibraries.cCommand,
-    function(const AArguments: TJSONArray): TJSONValue
-    begin
-      Result := mLibraries.Execute(AArguments);
-    end);
   ACommands.RegisterConcurrent(TLspCoChange.cCommand,
     function(const AArguments: TJSONArray): TJSONValue
     begin
       Result := mCoChange.Execute(AArguments);
     end);
-  RegisterHistory(ACommands);
 end;
 
 end.

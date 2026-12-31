@@ -30,7 +30,7 @@ uses
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
   Atlas.Common.JsonRpc.Contract,
   Lsp.Contract,
-  Lsp.Commands,
+  Lsp.Adapters.Commands,
   Lsp.Ownership,
   Atlas.Text.Json;
 

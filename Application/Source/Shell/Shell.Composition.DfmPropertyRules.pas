@@ -12,7 +12,7 @@ uses
   System.JSON,
   Atlas.Common.Logging.Contract,
   Rules.Contract,
-  Lsp.Commands,
+  Lsp.Adapters.Commands,
   Shell.Composition.Workspaces,
   Shell.Composition.RuleContext,
   Atlas.Common.Semantics.References,

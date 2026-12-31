@@ -42,14 +42,14 @@ uses
   Atlas.Common.Findings.Output,
   Atlas.Text.Json,
   Atlas.Tests.Files,
-  Lsp.Commands,
-  Lsp.ValueSearch,
-  Lsp.MeaningSearch,
-  Lsp.OutputSearch,
-  Lsp.ConstantValue,
-  Lsp.LoadedLibraries,
+  Lsp.Adapters.Commands,
+  Lsp.Adapters.ValueSearch,
+  Lsp.Adapters.MeaningSearch,
+  Lsp.Adapters.OutputSearch,
+  Lsp.Adapters.ConstantValue,
+  Lsp.Adapters.LoadedLibraries,
   Lsp.CoChange,
-  Lsp.HistorySearch;
+  Lsp.Adapters.HistorySearch;
 
 { TShellSearchCommandsTests }
 

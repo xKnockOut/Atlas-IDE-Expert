@@ -9,7 +9,7 @@ interface
 
 uses
   Atlas.Common.Logging.Contract,
-  Lsp.Commands,
+  Lsp.Adapters.Commands,
   Shell.Composition.Workspaces;
 
 type

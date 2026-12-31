@@ -20,7 +20,7 @@ uses
   Atlas.Common.Query.Contract,
   Atlas.Common.Query.Service,
   Atlas.Common.Hotspots.Service,
-  Lsp.Commands,
+  Lsp.Adapters.Commands,
   Lsp.Metrics,
   Lsp.SyntaxDiagnostics,
   Lsp.Architecture,

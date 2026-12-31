@@ -16,7 +16,7 @@ uses
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
-  Lsp.Commands,
+  Lsp.Adapters.Commands,
   Lsp.DocumentHighlights,
   Lsp.Documentation,
   Lsp.ResourceStringCommands,

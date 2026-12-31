@@ -14,7 +14,7 @@ uses
   Atlas.Common.Logging.Contract,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
-  Lsp.Commands,
+  Lsp.Adapters.Commands,
   Editing.TestUnits.Protocol,
   Editing.TestFromDebug.Protocol,
   Core.Workspace,

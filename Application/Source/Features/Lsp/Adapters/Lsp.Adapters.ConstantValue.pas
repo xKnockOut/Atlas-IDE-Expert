@@ -9,16 +9,17 @@
 /// nicht textlicher Konstante. Gelesen werden Textliterale, #-Zeichen und "+" (wie im Hover,
 /// THoverValues.StringValue); eine Konstante, die auf andere Konstanten verweist, hat keinen Textwert. Nur
 /// gleichnamige Konstanten mit demselben Wert sind nicht mehrdeutig.</remarks>
-unit Lsp.ConstantValue;
+unit Lsp.Adapters.ConstantValue;
 
 interface
 
 uses
   System.JSON,
-  Atlas.Common.Index.Contract;
+  Atlas.Common.Index.Contract,
+  Atlas.Common.JsonRpc.Contract.Commands;
 
 type
-  TLspConstantValue = class
+  TLspConstantValue = class(TInterfacedObject, IServerCommandFeature)
   public const
     cCommand = 'atlas.server.constantValue';
     /// <summary>So viele Treffer nennt die Meldung bei einem mehrdeutigen Pfad.</summary>
@@ -40,6 +41,8 @@ type
   public
     /// <summary>Befehl über den Symbolindex AIndex.</summary>
     constructor Create(const AIndex: ISymbolIndex);
+    /// <summary>Meldet den Befehl nebenläufig an; er liest nur.</summary>
+    procedure RegisterCommands(const ARegistrar: IServerCommandRegistrar);
     /// <summary>Textwert der Konstanten APath; False mit AError, wenn sie sich nicht bestimmen lässt.</summary>
     function Resolve(const APath: string; out AValue, AConstant, AError: string): Boolean;
     /// <summary>Der Befehl; das Ergebnis gehört dem Aufrufer.</summary>
@@ -78,6 +81,11 @@ constructor TLspConstantValue.Create(const AIndex: ISymbolIndex);
 begin
   inherited Create;
   FIndex := AIndex;
+end;
+
+procedure TLspConstantValue.RegisterCommands(const ARegistrar: IServerCommandRegistrar);
+begin
+  ARegistrar.RegisterConcurrent(cCommand, Execute);
 end;
 
 class function TLspConstantValue.FullName(const ALocation: TSymbolLocation): string;
@@ -234,6 +242,6 @@ begin
 end;
 
 initialization
-  TAtlasTextTables.Add('Lsp.ConstantValue', cTexts);
+  TAtlasTextTables.Add('Lsp.Adapters.ConstantValue', cTexts);
 
 end.
