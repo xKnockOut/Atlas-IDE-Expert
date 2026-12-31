@@ -85,6 +85,8 @@ type
 
   TAtlasIssueStartFlow = class
   public
+    /// <summary>AMode (issues.sprintOnStart) nimmt Issues beim Start überhaupt in den Sprint auf.</summary>
+    class function TakesSprint(const AMode: string): Boolean; static;
     /// <summary>issues.sprintOnStart AMode mit nachgeführtem Tracker (AWrites) und einem laufenden Sprint ohne
     /// das Issue (AFound).</summary>
     class function SprintOnStart(const AMode: string; AWrites, AFound: Boolean): TAtlasSprintOnStart; static;
@@ -189,9 +191,14 @@ end;
 
 { TAtlasIssueStartFlow }
 
+class function TAtlasIssueStartFlow.TakesSprint(const AMode: string): Boolean;
+begin
+  Result := AMode <> TAtlasIssuesOptionNames.cIssuesSprintNever;
+end;
+
 class function TAtlasIssueStartFlow.SprintOnStart(const AMode: string; AWrites, AFound: Boolean): TAtlasSprintOnStart;
 begin
-  if (AMode = TAtlasIssuesOptionNames.cIssuesSprintNever) or not AWrites or not AFound then
+  if not TakesSprint(AMode) or not AWrites or not AFound then
   begin
     Exit(TAtlasSprintOnStart.Skip);
   end;

@@ -1,6 +1,7 @@
 ﻿/// <summary>Vertrag der Texte auf der Seite Issue-Tracker: Kommentarvorlagen, Pfadlisten und Abfragevorlagen.</summary>
 /// <remarks>
-/// Umrechnungen zwischen gespeicherten Werten und Eingabefeldern (#1263, #1266, #1926), ohne VCL und Open Tools API.</remarks>
+/// Umrechnungen zwischen gespeicherten Werten und Eingabefeldern (#1263, #1266, #1926),
+/// ohne VCL und Open Tools API.</remarks>
 unit Atlas.IDE.Tracker.Issues.Contract.SettingsTexts;
 
 interface

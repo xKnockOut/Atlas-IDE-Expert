@@ -1,6 +1,7 @@
 ﻿/// <summary>Prüfungen der Seite Issue-Tracker: Verbindung, Werte vom Tracker und Testabfrage.</summary>
 /// <remarks>
-/// Setzt IAtlasTrackerSettingsPlan um; das Rechnen liegt in Verbindungen, Ablauf und Testabfrage des Features.</remarks>
+/// Setzt IAtlasTrackerSettingsPlan um; das Rechnen liegt in Verbindungen, Ablauf und
+/// Testabfrage des Features.</remarks>
 unit Atlas.IDE.Tracker.Issues.Providers.SettingsPlan;
 
 interface

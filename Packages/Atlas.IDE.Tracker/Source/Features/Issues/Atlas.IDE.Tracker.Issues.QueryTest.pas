@@ -25,7 +25,6 @@ interface
 uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
-  Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.QueryTest;
 
@@ -56,6 +55,7 @@ type
 implementation
 
 uses
+  Atlas.Plugin.CiBuild.Contract,
   System.Generics.Collections,
   System.JSON,
   System.Math,

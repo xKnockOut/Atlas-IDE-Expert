@@ -151,8 +151,7 @@ uses
   Atlas.IDE.Tracker.Issues.PathSuggestions,
   Atlas.IDE.Tracker.Issues.Preview,
   Atlas.IDE.Tracker.Issues.Contract.IssueView,
-  Atlas.IDE.Tracker.Issues.Settings,
-  Atlas.IDE.Tracker.Issues.Contract.Connections;
+  Atlas.IDE.Tracker.Issues.Settings;
 
 /// <summary>Was die Feldleiste von AHooks braucht; den Rest verdrahtet TAtlasIssueWiring.</summary>
 function FieldHooks(const AHooks: TAtlasIssuePartsHooks): TAtlasIssueFieldsHooks;
@@ -275,10 +274,11 @@ begin
       Result := TAtlasIdeIssueContext.NowUtc;
     end;
   mHooks.Connections :=
-    function: TArray<TAtlasTrackerConnection>
+    TAtlasTrackerConnections.Reader(
+    function: string
     begin
-      Result := TAtlasTrackerConnections.Read(TAtlasTrackerIssuesSettings.Current.IssuesConnections);
-    end;
+      Result := TAtlasTrackerIssuesSettings.Current.IssuesConnections;
+    end);
   mHooks.Origin :=
     function(AFolder: string): string
     begin

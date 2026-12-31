@@ -32,7 +32,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.SettingsTables;
 
 type
-  /// <summary>Verbindungen der Seite: persönliche (gespeichert) und die aus der .atlas.</summary>
+  /// <inheritdoc/>
   TAtlasTrackerConnectionTable = class(TInterfacedObject, IAtlasTrackerConnectionTable)
   private
     FItems: TArray<TAtlasTrackerConnection>;
@@ -44,11 +44,11 @@ type
     FChecking: TArray<string>;
     /// <summary>Auswahl auf die letzte Zeile begrenzen.</summary>
     procedure Clamp;
-    /// <summary>Liefert Items.</summary>
+    /// <inheritdoc/>
     function GetItems: TArray<TAtlasTrackerConnection>;
     /// <summary>Liefert Selected.</summary>
     function GetSelected: Integer;
-    /// <summary>Liefert ProviderCaptions.</summary>
+    /// <inheritdoc/>
     function GetProviderCaptions: TArray<string>;
   public
     /// <summary>Leere Tabelle ohne Auswahl.</summary>
@@ -103,15 +103,15 @@ type
     procedure CheckDone(const AConnection: TAtlasTrackerConnection; const ALanguage: string);
     /// <inheritdoc/>
     function ValuesConnection(out AConnection: TAtlasTrackerConnection): Boolean;
-    /// <summary>Eigene Verbindungen.</summary>
+    /// <inheritdoc/>
     property Items: TArray<TAtlasTrackerConnection> read FItems;
-    /// <summary>Index der gewählten Zeile.</summary>
+    /// <inheritdoc/>
     property Selected: Integer read FSelected;
-    /// <summary>Anzeigenamen der Anbieter.</summary>
+    /// <inheritdoc/>
     property ProviderCaptions: TArray<string> read FProviderCaptions;
   end;
 
-  /// <summary>Zuordnung Delphi-Projekt → Tracker-Projekt (#1261).</summary>
+  /// <inheritdoc/>
   TAtlasTrackerProjectTable = class(TInterfacedObject, IAtlasTrackerProjectTable)
   private
     FItems: TArray<TAtlasTrackerProjectMapping>;
@@ -120,11 +120,11 @@ type
     FSelected: Integer;
     /// <summary>Auswahl auf die letzte Zeile begrenzen.</summary>
     procedure Clamp;
-    /// <summary>Liefert Items.</summary>
+    /// <inheritdoc/>
     function GetItems: TArray<TAtlasTrackerProjectMapping>;
-    /// <summary>Liefert Context.</summary>
+    /// <inheritdoc/>
     function GetContext: TAtlasTrackerProjectContext;
-    /// <summary>Liefert Choices.</summary>
+    /// <inheritdoc/>
     function GetChoices: TArray<string>;
     /// <summary>Liefert Selected.</summary>
     function GetSelected: Integer;
@@ -177,17 +177,17 @@ type
     procedure RenameConnection(const AOld, ANew: string);
     /// <inheritdoc/>
     function CurrentMatch: string;
-    /// <summary>Eigene Zuordnungen.</summary>
+    /// <inheritdoc/>
     property Items: TArray<TAtlasTrackerProjectMapping> read FItems;
-    /// <summary>Aktueller Projektkontext.</summary>
+    /// <inheritdoc/>
     property Context: TAtlasTrackerProjectContext read FContext;
-    /// <summary>Namen der wählbaren Verbindungen.</summary>
+    /// <inheritdoc/>
     property Choices: TArray<string> read FChoices;
-    /// <summary>Index der gewählten Zeile.</summary>
+    /// <inheritdoc/>
     property Selected: Integer read FSelected;
   end;
 
-  /// <summary>Benannte Abfragen (#1262). Auswahl der Verbindung: 0 = „(alle)“, dann die Namen.</summary>
+  /// <inheritdoc/>
   TAtlasTrackerQueryTable = class(TInterfacedObject, IAtlasTrackerQueryTable)
   private
     FItems: TArray<TAtlasTrackerQuery>;
@@ -195,9 +195,9 @@ type
     FSelected: Integer;
     /// <summary>Auswahl auf die letzte Zeile begrenzen.</summary>
     procedure Clamp;
-    /// <summary>Liefert Items.</summary>
+    /// <inheritdoc/>
     function GetItems: TArray<TAtlasTrackerQuery>;
-    /// <summary>Liefert Choices.</summary>
+    /// <inheritdoc/>
     function GetChoices: TArray<string>;
     /// <summary>Liefert Selected.</summary>
     function GetSelected: Integer;
@@ -238,11 +238,11 @@ type
     function Taken: TArray<string>;
     /// <inheritdoc/>
     procedure RenameConnection(const AOld, ANew: string);
-    /// <summary>Abfragen.</summary>
+    /// <inheritdoc/>
     property Items: TArray<TAtlasTrackerQuery> read FItems;
-    /// <summary>Namen der wählbaren Verbindungen.</summary>
+    /// <inheritdoc/>
     property Choices: TArray<string> read FChoices;
-    /// <summary>Index der gewählten Zeile.</summary>
+    /// <inheritdoc/>
     property Selected: Integer read FSelected;
   end;
 
@@ -255,13 +255,13 @@ type
     FEnglish: Boolean;
     /// <summary>Auswahl auf die letzte Zeile begrenzen.</summary>
     procedure Clamp;
-    /// <summary>Liefert Items.</summary>
+    /// <inheritdoc/>
     function GetItems: TArray<TAtlasCommentSnippet>;
     /// <summary>Liefert Selected.</summary>
     function GetSelected: Integer;
-    /// <summary>Liefert English.</summary>
+    /// <inheritdoc/>
     function GetEnglish: Boolean;
-    /// <summary>Setzt English.</summary>
+    /// <inheritdoc/>
     procedure SetEnglish(AValue: Boolean);
   public
     /// <summary>Leere Tabelle ohne Auswahl.</summary>
@@ -288,11 +288,11 @@ type
     procedure SetText(const AText: string);
     /// <inheritdoc/>
     function Line(const AText: string): string;
-    /// <summary>Bausteine.</summary>
+    /// <inheritdoc/>
     property Items: TArray<TAtlasCommentSnippet> read FItems;
-    /// <summary>Index der gewählten Zeile.</summary>
+    /// <inheritdoc/>
     property Selected: Integer read FSelected;
-    /// <summary>Vorgaben auf Englisch statt Deutsch.</summary>
+    /// <inheritdoc/>
     property English: Boolean read FEnglish write FEnglish;
   end;
 implementation
@@ -304,8 +304,6 @@ uses
   Atlas.IDE.Tracker.Issues.Queries,
   Atlas.IDE.Tracker.Issues.Contract.Workflow,
   Atlas.IDE.Tracker.Issues.CommentEditor,
-  Atlas.Plugin.OwnTiles.Contract,
-  Atlas.Plugin.OwnTiles.Store,
   Atlas.IDE.Tracker.Issues.Connections,
   Atlas.IDE.Tracker.Issues.Projects;
 

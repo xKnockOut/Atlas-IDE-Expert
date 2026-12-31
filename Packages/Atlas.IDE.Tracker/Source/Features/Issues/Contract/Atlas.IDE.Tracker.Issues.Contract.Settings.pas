@@ -1,6 +1,7 @@
 ﻿/// <summary>Vertrag der Einstellungen für Issues und Tracker, soweit die Oberfläche sie braucht.</summary>
 /// <remarks>
-/// Welche Befehle und Fenster angeboten werden und welche Namen die Auswahlfelder speichern; ohne VCL und Open Tools API.</remarks>
+/// Welche Befehle und Fenster angeboten werden und welche Namen die Auswahlfelder speichern;
+/// ohne VCL und Open Tools API.</remarks>
 unit Atlas.IDE.Tracker.Issues.Contract.Settings;
 
 interface

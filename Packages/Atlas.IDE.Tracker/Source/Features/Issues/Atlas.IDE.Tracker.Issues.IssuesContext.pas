@@ -333,8 +333,7 @@ uses
   Atlas.IDE.Tracker.Issues.Settings,
   Atlas.IDE.Tracker.Issues.Views,
   Atlas.IDE.Tracker.Issues.Projects,
-  Atlas.IDE.Tracker.Issues.MyIssuesPlan,
-  Atlas.IDE.Tracker.Issues.Contract.Connections;
+  Atlas.IDE.Tracker.Issues.MyIssuesPlan;
 
 const
   cAppFolder = 'Atlas';
@@ -367,7 +366,6 @@ var
   mTeam: TAtlasTrackerTarget;
   mSettings: TAtlasTrackerIssuesValues;
   mResolution: TAtlasTrackerResolution;
-  mConnections: TArray<TAtlasTrackerConnection>;
 begin
   Result := TAtlasIssuesCachedTarget.Empty;
   if AProject = '' then
@@ -381,13 +379,13 @@ begin
       mTeam := TAtlasTrackerViews.Services.TeamTracker(AProject);
     end;
     mSettings := TAtlasTrackerIssuesSettings.Current;
-    mConnections := TAtlasTrackerConnections.Read(mSettings.IssuesConnections);
     // .atlas vor der persönlichen Zuordnung (.dproj, geöffnete .groupproj, längster Ordner).
     mResolution := TAtlasTrackerProjects.Resolve(mTeam, TAtlasTrackerProjects.Read(mSettings.IssuesProjects),
-      mConnections, AProject, TAtlasIdeFiles.GroupOfProject(AProject));
+      TAtlasTrackerConnections.Read(mSettings.IssuesConnections), AProject, TAtlasIdeFiles.GroupOfProject(AProject));
     Result.Target := TAtlasMyIssues.TargetFor(mResolution, mSettings.IssuesTracker, '');
     // Sprache der Oberfläche (#1263): Vorgabe „Mir zugewiesen“ in der Sprache, die „Prüfen“ erkannt hat.
-    Result.Target.Language := TAtlasTrackerConnections.LanguageOf(mConnections, Result.Target);
+    Result.Target.Language := TAtlasTrackerConnections.LanguageOf(
+      TAtlasTrackerConnections.Read(mSettings.IssuesConnections), Result.Target);
     if mResolution.Found then
     begin
       Result.Connection := mResolution.Connection.Name;

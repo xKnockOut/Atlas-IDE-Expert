@@ -28,7 +28,6 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.MyIssues,
   Atlas.IDE.Tracker.Issues.Contract.Connections,
   Atlas.IDE.Tracker.Issues.Contract.Projects,
-  Atlas.IDE.Tracker.Issues.Providers.SettingsTables,
   Atlas.IDE.Tracker.Issues.Contract.SettingsTables;
 
 type

@@ -69,7 +69,6 @@ uses
   Atlas.Text.PathKeys,
   Atlas.Text.ProjectMatching,
   Atlas.Plugin.Files.TextFile,
-  Atlas.IDE.Tracker.Issues.Projects,
   Atlas.IDE.Tracker.Issues.Contract.Projects;
 
 const

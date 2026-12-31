@@ -22,7 +22,6 @@ uses
   Atlas.IDE.Tracker.Shell.SettingsRows,
   Atlas.IDE.Tracker.Issues.Contract.Projects,
   Atlas.IDE.Tracker.Issues.Contract.ValueSet,
-  Atlas.IDE.Tracker.Issues.Providers.SettingsTables,
   Atlas.IDE.Tracker.Issues.Contract.SettingsTables;
 
 type

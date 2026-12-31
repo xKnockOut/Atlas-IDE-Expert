@@ -20,6 +20,9 @@ type
     procedure ReadAndWriteRoundTrip;
     [Test]
     procedure ReadSkipsIncompleteAndDuplicateEntries;
+    /// <summary>Der Leser fragt den Wert bei jedem Aufruf neu ab, nicht nur beim Anlegen.</summary>
+    [Test]
+    procedure ReaderAsksForTheValueEachTime;
     /// <summary>Abnahme: http und Adressen mit Benutzer werden abgewiesen.</summary>
     [Test]
     procedure CheckUrlAcceptsOnlyHttpsWithoutUser;
@@ -129,6 +132,22 @@ begin
   Assert.AreEqual(0, Integer(Length(TAtlasTrackerConnections.Read('{"name": "A"}'))));
   Assert.AreEqual(0, Integer(Length(TAtlasTrackerConnections.Read('[{"name": '))));
   mItems := nil;
+end;
+
+procedure TAtlasTrackerConnectionsTests.ReaderAsksForTheValueEachTime;
+var
+  mJson: string;
+  mReader: TFunc<TArray<TAtlasTrackerConnection>>;
+begin
+  mJson := '';
+  mReader := TAtlasTrackerConnections.Reader(
+    function: string
+    begin
+      Result := mJson;
+    end);
+  Assert.AreEqual(0, Integer(Length(mReader())));
+  mJson := '[{"name": "A", "provider": "github", "url": "https://github.com"}]';
+  Assert.AreEqual('A', mReader()[0].Name);
 end;
 
 procedure TAtlasTrackerConnectionsTests.CheckUrlAcceptsOnlyHttpsWithoutUser;

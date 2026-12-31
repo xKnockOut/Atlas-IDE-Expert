@@ -230,7 +230,8 @@ begin
   FView.Project.Value := AValues.ReadString(cProjectKey);
   // Die unveränderte Vorgabe in der Sprache der Oberfläche (#1458); die Seite hat den gespeicherten Text geladen.
   FView.EndComment.Text := mTexts.EndComment(AValues.ReadString(cEndCommentKey), TAtlasWorkflowStrings.English);
-  FView.ReviewComment.Text := mTexts.ReviewComment(AValues.ReadString(cReviewCommentKey), TAtlasWorkflowStrings.English);
+  FView.ReviewComment.Text := mTexts.ReviewComment(AValues.ReadString(cReviewCommentKey),
+    TAtlasWorkflowStrings.English);
 end;
 
 procedure TAtlasTrackerWorkflowPart.Save(const AValues: IAtlasSettingsValues);

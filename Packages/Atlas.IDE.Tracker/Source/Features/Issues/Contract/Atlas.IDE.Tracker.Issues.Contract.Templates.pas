@@ -1,6 +1,7 @@
 ﻿/// <summary>Vertrag der Vorlagen für Abfragen des Issue-Trackers: Art und Vorlage.</summary>
 /// <remarks>
-/// Vorlagen für Abfragen (#1263), ohne VCL und Open Tools API. Den Anzeigenamen einer Art liefert die Oberfläche.</remarks>
+/// Vorlagen für Abfragen (#1263), ohne VCL und Open Tools API.
+/// Den Anzeigenamen einer Art liefert die Oberfläche.</remarks>
 unit Atlas.IDE.Tracker.Issues.Contract.Templates;
 
 interface

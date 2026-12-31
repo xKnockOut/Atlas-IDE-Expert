@@ -6,7 +6,6 @@ unit Atlas.IDE.Tracker.Issues.Providers.SettingsTables;
 interface
 
 uses
-  Atlas.IDE.Tracker.Issues.Contract.Connections,
   Atlas.IDE.Tracker.Issues.Contract.SettingsTables;
 
 type
@@ -18,7 +17,7 @@ type
     Now: string;
   end;
 
-  /// <summary>Die vier Tabellen der Seite; Load und Save über die Schlüssel der Einstellungen.</summary>
+  /// <inheritdoc/>
   TAtlasTrackerSettingsTables = class(TInterfacedObject, IAtlasTrackerSettingsTables)
   private
     FConnections: IAtlasTrackerConnectionTable;
@@ -31,13 +30,13 @@ type
     procedure NoteRename(const AOld, ANew: string);
     /// <summary>Jetziger Name der Verbindung, die beim Laden AName hieß.</summary>
     function CurrentName(const AName: string): string;
-    /// <summary>Liefert Connections.</summary>
+    /// <inheritdoc/>
     function GetConnections: IAtlasTrackerConnectionTable;
-    /// <summary>Liefert Projects.</summary>
+    /// <inheritdoc/>
     function GetProjects: IAtlasTrackerProjectTable;
-    /// <summary>Liefert Queries.</summary>
+    /// <inheritdoc/>
     function GetQueries: IAtlasTrackerQueryTable;
-    /// <summary>Liefert Snippets.</summary>
+    /// <inheritdoc/>
     function GetSnippets: IAtlasTrackerSnippetTable;
   public
     /// <summary>Alle vier Tabellen anlegen.</summary>
@@ -52,13 +51,13 @@ type
     procedure ShareNames;
     /// <inheritdoc/>
     procedure ConnectionRenamed(const AOld, ANew: string);
-    /// <summary>Verbindungen.</summary>
+    /// <inheritdoc/>
     property Connections: IAtlasTrackerConnectionTable read FConnections;
-    /// <summary>Zuordnungen der Projekte.</summary>
+    /// <inheritdoc/>
     property Projects: IAtlasTrackerProjectTable read FProjects;
-    /// <summary>Abfragen.</summary>
+    /// <inheritdoc/>
     property Queries: IAtlasTrackerQueryTable read FQueries;
-    /// <summary>Textbausteine für Kommentare.</summary>
+    /// <inheritdoc/>
     property Snippets: IAtlasTrackerSnippetTable read FSnippets;
   end;
 

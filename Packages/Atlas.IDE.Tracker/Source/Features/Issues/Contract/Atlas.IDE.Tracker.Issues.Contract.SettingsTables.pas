@@ -1,4 +1,4 @@
-﻿/// <summary>Vertrag der Tabellen auf der Seite Issue-Tracker: Verbindungen, Projekte, Abfragen und Textbausteine.</summary>
+﻿/// <summary>Tabellen der Seite Issue-Tracker: Verbindungen, Projekte, Abfragen und Textbausteine.</summary>
 /// <remarks>
 /// Zeilen, Auswahl und Regeln der vier Tabellen (#1260 bis #1263, #1278), ohne VCL und Open Tools API: Die Oberfläche
 /// zeigt an, was die Tabellen melden, und reicht Eingaben hinein.</remarks>

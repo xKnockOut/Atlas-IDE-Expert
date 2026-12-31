@@ -1,7 +1,8 @@
 ﻿/// <summary>Vertrag der Zuordnung von Delphi-Projekten zu Tracker-Projekten: Zeile und Kontext.</summary>
 /// <remarks>
 /// Zuordnung (#1261), ohne VCL und Open Tools API: „Gilt für“, Verbindung und Tracker-Projekt mit den Arbeitskopien
-/// (#1926), dazu was die Seite Issue-Tracker vom aktiven Projekt weiß. Auflösen, Lesen und Schreiben liegen im Feature.</remarks>
+/// (#1926), dazu was die Seite Issue-Tracker vom aktiven Projekt weiß.
+/// Auflösen, Lesen und Schreiben liegen im Feature.</remarks>
 unit Atlas.IDE.Tracker.Issues.Contract.Projects;
 
 interface

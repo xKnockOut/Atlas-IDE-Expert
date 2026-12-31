@@ -13,6 +13,8 @@ type
   /// <summary>Setzt IAtlasIssuesSettings um.</summary>
   TAtlasIssuesSettingsAccess = class(TInterfacedObject, IAtlasIssuesSettings)
   public
+    /// <summary>Einstellungen des Moduls; jeder Aufruf liest den aktuellen Stand.</summary>
+    class function Settings: IAtlasIssuesSettings; static;
     /// <inheritdoc/>
     function AddRule: IAtlasRegistration;
     /// <inheritdoc/>
@@ -41,6 +43,11 @@ uses
   Atlas.IDE.Tracker.Issues.Settings;
 
 { TAtlasIssuesSettingsAccess }
+
+class function TAtlasIssuesSettingsAccess.Settings: IAtlasIssuesSettings;
+begin
+  Result := TAtlasIssuesSettingsAccess.Create;
+end;
 
 function TAtlasIssuesSettingsAccess.AddRule: IAtlasRegistration;
 begin

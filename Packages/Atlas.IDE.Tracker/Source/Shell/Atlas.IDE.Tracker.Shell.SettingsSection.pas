@@ -29,7 +29,6 @@ uses
   Atlas.IDE.Tracker.Shell.SettingsGeneral,
   Atlas.IDE.Tracker.Issues.Contract.Connections,
   Atlas.IDE.Tracker.Issues.Contract.ValueSet,
-  Atlas.IDE.Tracker.Issues.Providers.SettingsTables,
   Atlas.IDE.Tracker.Issues.Contract.SettingsTables;
 
 type
@@ -98,6 +97,7 @@ type
 implementation
 
 uses
+  Atlas.IDE.Tracker.Issues.Providers.SettingsTables,
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.Hosting.Texts;
 

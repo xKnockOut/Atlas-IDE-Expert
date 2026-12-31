@@ -27,6 +27,8 @@ type
     [Test]
     procedure SprintFollowsSetting;
     [Test]
+    procedure OnlyNeverTakesNoSprint;
+    [Test]
     procedure SprintNeedsCachedRunningSprint;
     [Test]
     procedure HookAskedOncePerProject;
@@ -216,6 +218,13 @@ begin
     TAtlasIssuesOptionNames.cIssuesSprintAsk, True, False))), 'kein laufender Sprint ohne das Issue');
   Assert.AreEqual(TAtlasIssuesOptionNames.cIssuesSprintAlways, TAtlasIssueStartFlow.RememberedSprintMode(True));
   Assert.AreEqual(TAtlasIssuesOptionNames.cIssuesSprintNever, TAtlasIssueStartFlow.RememberedSprintMode(False));
+end;
+
+procedure TAtlasIssueStartPlanTests.OnlyNeverTakesNoSprint;
+begin
+  Assert.IsFalse(TAtlasIssueStartFlow.TakesSprint(TAtlasIssuesOptionNames.cIssuesSprintNever));
+  Assert.IsTrue(TAtlasIssueStartFlow.TakesSprint(TAtlasIssuesOptionNames.cIssuesSprintAsk));
+  Assert.IsTrue(TAtlasIssueStartFlow.TakesSprint(TAtlasIssuesOptionNames.cIssuesSprintAlways));
 end;
 
 procedure TAtlasIssueStartPlanTests.SprintNeedsCachedRunningSprint;

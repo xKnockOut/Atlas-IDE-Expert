@@ -15,7 +15,6 @@ uses
   Vcl.StdCtrls,
   Vcl.ComCtrls,
   Atlas.IDE.Tracker.Shell.SettingsRows,
-  Atlas.IDE.Tracker.Issues.Providers.SettingsTables,
   Atlas.IDE.Tracker.Issues.Contract.SettingsTables;
 
 type
@@ -91,7 +90,8 @@ type
 
 { TAtlasTrackerSnippetsPart }
 
-constructor TAtlasTrackerSnippetsPart.Create(ARows: TAtlasTrackerSettingsRows; const ATables: IAtlasTrackerSettingsTables);
+constructor TAtlasTrackerSnippetsPart.Create(ARows: TAtlasTrackerSettingsRows;
+  const ATables: IAtlasTrackerSettingsTables);
 begin
   inherited Create(ARows, nil, ATables);
 end;

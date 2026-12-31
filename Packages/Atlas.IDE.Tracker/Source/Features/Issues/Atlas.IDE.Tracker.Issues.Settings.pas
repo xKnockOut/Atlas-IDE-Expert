@@ -587,7 +587,8 @@ end;
 class procedure TAtlasTrackerIssuesSettings.NormalizeConnections(var AValues: TAtlasTrackerIssuesValues);
 begin
   AValues.IssuesTracker := Choice(AValues.IssuesTracker, ['', 'github', 'youtrack']);
-  AValues.IssuesStart := Choice(AValues.IssuesStart, [TAtlasIssuesOptionNames.cIssuesStartBranch, TAtlasIssuesOptionNames.cIssuesStartRemember]);
+  AValues.IssuesStart := Choice(AValues.IssuesStart, [TAtlasIssuesOptionNames.cIssuesStartBranch,
+    TAtlasIssuesOptionNames.cIssuesStartRemember]);
   AValues.IssuesBranchPattern := NormalizedIssuesText(AValues.IssuesBranchPattern, True);
   // Leerraum am Ende gehört zum Muster ("{kennung} ").
   AValues.IssuesCommitPattern := NormalizedIssuesText(AValues.IssuesCommitPattern, False);
@@ -659,11 +660,12 @@ begin
   AValues.IssuesAiSummaryMinComments := EnsureRange(AValues.IssuesAiSummaryMinComments, cMinIssuesAiSummaryComments,
     cMaxIssuesAiSummaryComments);
   AValues.IssuesNotifyScope := TAtlasIssueNotifyNames.Normalize(AValues.IssuesNotifyScope);
-  AValues.IssuesSprintOnStart := Choice(AValues.IssuesSprintOnStart, [TAtlasIssuesOptionNames.cIssuesSprintAsk, TAtlasIssuesOptionNames.cIssuesSprintAlways,
-    TAtlasIssuesOptionNames.cIssuesSprintNever]);
+  AValues.IssuesSprintOnStart := Choice(AValues.IssuesSprintOnStart, [TAtlasIssuesOptionNames.cIssuesSprintAsk,
+    TAtlasIssuesOptionNames.cIssuesSprintAlways, TAtlasIssuesOptionNames.cIssuesSprintNever]);
   AValues.IssuesFinishCheckTimeoutSeconds := EnsureRange(AValues.IssuesFinishCheckTimeoutSeconds,
     cMinIssuesFinishCheckSeconds, cMaxIssuesFinishCheckSeconds);
-  AValues.IssuesMentionsMinimumKind := Choice(AValues.IssuesMentionsMinimumKind, [TAtlasIssuesOptionNames.cIssuesMentionSymbol,
+  AValues.IssuesMentionsMinimumKind := Choice(AValues.IssuesMentionsMinimumKind,
+    [TAtlasIssuesOptionNames.cIssuesMentionSymbol,
     TAtlasIssuesOptionNames.cIssuesMentionUnit,
     TAtlasIssuesOptionNames.cIssuesMentionLine]);
   AValues.IssuesFlowMapDays := EnsureRange(AValues.IssuesFlowMapDays, cMinIssuesFlowMapDays, cMaxIssuesFlowMapDays);

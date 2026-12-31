@@ -216,8 +216,7 @@ uses
   Atlas.IDE.Tracker.Issues.IdeWorkflow,
   Atlas.IDE.Tracker.Issues.WorkingCopies,
   Atlas.IDE.Tracker.Issues.Contract.Links,
-  Atlas.IDE.Tracker.Issues.Texts,
-  Atlas.IDE.Tracker.Issues.Contract.Settings;
+  Atlas.IDE.Tracker.Issues.Texts;
 
 const
   /// <summary>Zeitlimit je Aufruf der Versionsverwaltung bei „Beginnen“.</summary>
@@ -542,7 +541,7 @@ begin
   mMode := TAtlasTrackerIssuesSettings.Current.IssuesSprintOnStart;
   mTarget := FContext.TargetOf(AProject);
   // Den Zwischenspeicher nur lesen, wenn überhaupt aufgenommen werden kann.
-  mWrites := (mMode <> TAtlasIssuesOptionNames.cIssuesSprintNever) and (FServices.Tracking.Sync <> nil) and
+  mWrites := TAtlasIssueStartFlow.TakesSprint(mMode) and (FServices.Tracking.Sync <> nil) and
     FServices.Tracking.Sync.Enabled(FContext.ProviderOf(mTarget.Provider), mTarget);
   mStep := TAtlasIssueStartFlow.SprintOnStart(mMode, mWrites, mWrites and CachedSprint(mTarget, AIssue.Key, mFound));
   if mStep = TAtlasSprintOnStart.Skip then

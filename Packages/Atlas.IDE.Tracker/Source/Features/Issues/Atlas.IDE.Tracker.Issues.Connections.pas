@@ -33,7 +33,6 @@ interface
 uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
-  Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Connections;
 
@@ -46,6 +45,8 @@ type
     /// <summary>Persönliche Verbindungen aus dem JSON-Text der Liste; Einträge ohne Name, Anbieter oder Adresse und
     /// doppelte Namen entfallen (der Server meldet sie in settings.json).</summary>
     class function Read(const AJson: string): TArray<TAtlasTrackerConnection>; static;
+    /// <summary>Liest bei jedem Aufruf die Verbindungen aus dem Wert, den AJson dann liefert.</summary>
+    class function Reader(const AJson: TFunc<string>): TFunc<TArray<TAtlasTrackerConnection>>; static;
     /// <summary>Persönliche Verbindungen als JSON-Liste; Verbindungen aus der .atlas entfallen.</summary>
     class function ToJson(const AItems: TArray<TAtlasTrackerConnection>): string; static;
     /// <summary>Prüft die Adresse AUrl einer Verbindung: nicht leer, nur https, ohne Benutzer in der Adresse.</summary>
@@ -74,6 +75,7 @@ type
 implementation
 
 uses
+  Atlas.Plugin.CiBuild.Contract,
   System.Generics.Collections,
   System.JSON,
   System.Diagnostics,
@@ -207,6 +209,15 @@ begin
   finally
     mRoot.Free;
   end;
+end;
+
+class function TAtlasTrackerConnections.Reader(const AJson: TFunc<string>): TFunc<TArray<TAtlasTrackerConnection>>;
+begin
+  Result :=
+    function: TArray<TAtlasTrackerConnection>
+    begin
+      Result := TAtlasTrackerConnections.Read(AJson());
+    end;
 end;
 
 class function TAtlasTrackerConnections.ToJson(const AItems: TArray<TAtlasTrackerConnection>): string;
