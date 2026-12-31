@@ -2,10 +2,11 @@
 /// Compilerläufe an.</summary>
 /// <remarks>
 /// „Was hat den Build kaputt gemacht?“ (#555) in der IDE: setzt den Ablauf
-/// (Atlas.IDE.Build.Snapshots.Providers.Service) mit allem zusammen, was nur die IDE kann: Ziel des aktiven Projekts (Konfiguration und Plattform aus der IDE), den
-/// Serverbefehl im Hintergrund, die Auswahl im Dialog, den jetzigen Text aus dem Editorpuffer und die Anzeige des
-/// Unterschieds. Dazu meldet der Teil einen Hörer auf beendete Compilerläufe über den Scope des Moduls an; mit dem
-/// Teil wird er wieder gelöst (Regel 4). Nur im Hauptthread.</remarks>
+/// (Atlas.IDE.Build.Snapshots.Providers.Service) mit allem zusammen, was nur die IDE kann: Ziel des aktiven Projekts
+/// (Konfiguration und Plattform aus der IDE), den Serverbefehl im Hintergrund, die Auswahl im Dialog, den jetzigen
+/// Text aus dem Editorpuffer und die Anzeige des Unterschieds. Dazu meldet der Teil einen Hörer auf beendete
+/// Compilerläufe über den Scope des Moduls an; mit dem Teil wird er wieder gelöst (Regel 4). Nur im Hauptthread.
+/// </remarks>
 unit Atlas.IDE.Build.Shell.Snapshots;
 
 interface

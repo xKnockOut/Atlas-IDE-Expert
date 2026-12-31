@@ -5,7 +5,7 @@
 /// - TAtlasUnitSourcesReader liest die Antwort von atlas.server.unitSources in den Bericht und baut die Argumente.
 /// - ApplyPath baut die Liste des Suchpfads um (Ordner nehmen oder nach vorn oder hinten schieben), ohne
 ///   etwas zu schreiben; die Shell schreibt über die Projektoptionen der IDE.</remarks>
-unit Atlas.IDE.Build.UnitSources.Providers.View;
+unit Atlas.IDE.Build.UnitSources.Providers.Logic;
 
 interface
 

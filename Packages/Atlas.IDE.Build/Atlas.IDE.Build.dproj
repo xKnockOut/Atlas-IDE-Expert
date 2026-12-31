@@ -385,8 +385,9 @@
         <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.ConditionalSymbols.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.ObsoleteBranches.pas"/>
         <DCCReference Include="Source\Features\UnitSources\Atlas.IDE.Build.UnitSources.Contract.pas"/>
-        <DCCReference Include="Source\Features\UnitSources\Providers\Atlas.IDE.Build.UnitSources.Providers.View.pas"/>
+        <DCCReference Include="Source\Features\UnitSources\Providers\Atlas.IDE.Build.UnitSources.Providers.Logic.pas"/>
         <DCCReference Include="Source\Features\UnitSources\Hosting\Atlas.IDE.Build.UnitSources.Hosting.Texts.pas"/>
+        <DCCReference Include="Source\Features\UnitSources\Hosting\Atlas.IDE.Build.UnitSources.Hosting.Rows.pas"/>
         <DCCReference Include="Source\Features\UnitSources\Hosting\Atlas.IDE.Build.UnitSources.Hosting.Dialog.pas"/>
         <DCCReference Include="Source\Features\UnitSources\Hosting\Atlas.IDE.Build.UnitSources.Hosting.Service.pas"/>
         <DCCReference Include="Source\Features\ProjectOptionSearch\Hosting\Atlas.IDE.Build.ProjectOptionSearch.Hosting.Service.pas"/>
