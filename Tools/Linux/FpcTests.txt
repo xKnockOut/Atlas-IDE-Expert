@@ -2057,6 +2057,7 @@ Atlas.IDE.Editor.MultiCursor.Internals.CaretSteps.Tests
 Atlas.ToolsApi.Editor.TabOrder.Tests
 Atlas.ToolsApi.Editor.CloseRules.Tests
 Atlas.IDE.Editor.LinkedEditing.Internals.Keys.Tests
+Atlas.IDE.Editor.LinkedEditing.Providers.Query.Tests
 Atlas.IDE.Editor.LinkedEditing.Internals.Session.Tests
 Atlas.IDE.Editor.MultiCursor.Internals.Session.Tests
 Atlas.IDE.Editor.MultiCursor.Adapters.MultiCarets.Tests

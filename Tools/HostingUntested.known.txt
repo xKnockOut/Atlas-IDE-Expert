@@ -355,7 +355,6 @@ Atlas.IDE.Editor.Hover.Hosting.TipMeasure
 Atlas.IDE.Editor.InlayHints.Hosting.Editor
 Atlas.IDE.Editor.LineMove.Hosting.Editor
 Atlas.IDE.Editor.LinkedEditing.Hosting.Editor
-Atlas.IDE.Editor.LinkedEditing.Hosting.Query
 Atlas.IDE.Editor.MultiCursor.Hosting.Box
 Atlas.IDE.Editor.MultiCursor.Hosting.Editor
 Atlas.IDE.Editor.MultiCursor.Hosting.Sequence
