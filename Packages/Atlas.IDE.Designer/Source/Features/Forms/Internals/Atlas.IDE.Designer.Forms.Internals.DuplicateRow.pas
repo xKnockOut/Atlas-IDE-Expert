@@ -20,7 +20,7 @@
 /// - Kopieren: welche Eigenschaften nicht übernommen werden, Reihenfolge der
 ///   fokussierbaren Originale, Abstand ohne Nachbarn nach Bildschirmdichte,
 ///   Text der Vorschau.</remarks>
-unit Atlas.IDE.Designer.Forms.DuplicateRow;
+unit Atlas.IDE.Designer.Forms.Internals.DuplicateRow;
 
 interface
 
@@ -78,9 +78,8 @@ type
     function EntryOf(const AEntries: TArray<string>; AIndex: Integer): string;
     /// <inheritdoc/>
     function PreviewText(const ANames: TArray<TArray<string>>): string;
-    /// <summary>Hängt AComponent in AParent, wenn der Designer sie anderswo (z. B. auf dem Formular) angelegt hat.
-    /// Nur Komponenten mit Elternelement (Steuerelemente); AParent = nil und nil bleiben unberührt.</summary>
-    class procedure PlaceIn(AComponent, AParent: TComponent); static;
+    /// <inheritdoc/>
+    procedure PlaceIn(AComponent, AParent: TComponent);
   end;
 
 implementation
@@ -586,7 +585,7 @@ begin
   end;
 end;
 
-class procedure TAtlasDuplicateRow.PlaceIn(AComponent, AParent: TComponent);
+procedure TAtlasDuplicateRow.PlaceIn(AComponent, AParent: TComponent);
 begin
   if (AComponent <> nil) and (AParent <> nil) and AComponent.HasParent and
     (AComponent.GetParentComponent <> AParent) then

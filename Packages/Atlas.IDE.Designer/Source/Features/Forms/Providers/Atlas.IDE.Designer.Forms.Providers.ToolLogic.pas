@@ -1,8 +1,8 @@
 ﻿/// <summary>Logik des Features Forms für das Hosting, Gruppe Tool (#3093).</summary>
 /// <remarks>
-/// Erzeugt je Bereich die Schnittstelle über die Root-Units. Die Shell übergibt das Ergebnis an TAtlasToolLogic.
+/// Erzeugt je Bereich die Schnittstelle über die Internals. Die Shell übergibt das Ergebnis an TAtlasToolLogic.
 /// </remarks>
-unit Atlas.IDE.Designer.Forms.ToolLogic;
+unit Atlas.IDE.Designer.Forms.Providers.ToolLogic;
 
 interface
 
@@ -10,16 +10,16 @@ uses
   Atlas.IDE.Designer.Forms.Contract.ToolLogic;
 
 type
-  TAtlasDesignerToolLogics = class
+  TAtlasDesignerToolLogics = class(TInterfacedObject, IAtlasDesignerToolLogics)
   public
-    /// <summary>Schnittstellen der Gruppe Tool über die Root-Units.</summary>
-    class function New: TAtlasDesignerToolLogic; static;
+    /// <inheritdoc/>
+    function New: TAtlasDesignerToolLogic;
   end;
 
 implementation
 
 uses
-  Atlas.IDE.Designer.Forms.DuplicateRow,
+  Atlas.IDE.Designer.Forms.Internals.DuplicateRow,
   Atlas.IDE.Designer.Forms.Internals.IconAlpha,
   Atlas.IDE.Designer.Forms.Internals.InlineCaption,
   Atlas.IDE.Designer.Forms.Internals.LabelPairs,
@@ -32,7 +32,7 @@ uses
   Atlas.IDE.Designer.Forms.Internals.TabOrder,
   Atlas.IDE.Designer.Forms.Internals.Wrap;
 
-class function TAtlasDesignerToolLogics.New: TAtlasDesignerToolLogic;
+function TAtlasDesignerToolLogics.New: TAtlasDesignerToolLogic;
 begin
   Result := Default(TAtlasDesignerToolLogic);
   Result.BarItems := TAtlasBarItems.Create;

@@ -1,8 +1,8 @@
 ﻿/// <summary>Logik des Features Forms für das Hosting, Gruppe State (#3093).</summary>
 /// <remarks>
-/// Erzeugt je Bereich die Schnittstelle über die Root-Units. Die Shell übergibt das Ergebnis an TAtlasStateLogic.
+/// Erzeugt je Bereich die Schnittstelle über die Internals. Die Shell übergibt das Ergebnis an TAtlasStateLogic.
 /// </remarks>
-unit Atlas.IDE.Designer.Forms.StateLogic;
+unit Atlas.IDE.Designer.Forms.Providers.StateLogic;
 
 interface
 
@@ -10,22 +10,22 @@ uses
   Atlas.IDE.Designer.Forms.Contract.StateLogic;
 
 type
-  TAtlasDesignerStateLogics = class
+  TAtlasDesignerStateLogics = class(TInterfacedObject, IAtlasDesignerStateLogics)
   public
-    /// <summary>Schnittstellen der Gruppe State über die Root-Units.</summary>
-    class function New: TAtlasDesignerStateLogic; static;
+    /// <inheritdoc/>
+    function New: TAtlasDesignerStateLogic;
   end;
 
 implementation
 
 uses
-  Atlas.IDE.Designer.Forms.DesktopSwitch,
+  Atlas.IDE.Designer.Forms.Internals.DesktopSwitch,
   Atlas.IDE.Designer.Forms.Internals.Groups,
   Atlas.IDE.Designer.Forms.Internals.SelectionSets,
   Atlas.IDE.Designer.Forms.Internals.StoredButtons,
   Atlas.IDE.Designer.Forms.Internals.UndoFlow;
 
-class function TAtlasDesignerStateLogics.New: TAtlasDesignerStateLogic;
+function TAtlasDesignerStateLogics.New: TAtlasDesignerStateLogic;
 begin
   Result := Default(TAtlasDesignerStateLogic);
   Result.StoredButtons := TAtlasIdeDesignerButtonStates.Create;

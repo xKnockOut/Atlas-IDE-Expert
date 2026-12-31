@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Designer.Forms.DuplicateRow.Tests;
+﻿unit Atlas.IDE.Designer.Forms.Internals.DuplicateRow.Tests;
 
 // Tests für „In Reihe duplizieren“ (#736): Lage in beiden Richtungen,
 // erkannter Abstand, Namen aus Liste und Zähler, Captions, TabOrder,
@@ -70,7 +70,7 @@ uses
   System.Classes,
   System.SysUtils,
   System.Types,
-  Atlas.IDE.Designer.Forms.DuplicateRow,
+  Atlas.IDE.Designer.Forms.Internals.DuplicateRow,
   Atlas.IDE.Designer.Forms.Contract.DuplicateRow;
 
 /// <summary>Prüfling als IAtlasDuplicateRow.</summary>
@@ -330,7 +330,7 @@ begin
     mPanel := TAtlasPlaceChild.Create(mRoot);
     mCopy := TAtlasPlaceChild.Create(mRoot);
     mCopy.SetParentComponent(mRoot);
-    TAtlasDuplicateRow.PlaceIn(mCopy, mPanel);
+    DuplicateRowLogic.PlaceIn(mCopy, mPanel);
     Assert.AreSame(mPanel, mCopy.GetParentComponent);
   finally
     mRoot.Free;
@@ -347,7 +347,7 @@ begin
     mPanel := TAtlasPlaceChild.Create(mRoot);
     mCopy := TAtlasPlaceChild.Create(mRoot);
     mCopy.SetParentComponent(mPanel);
-    TAtlasDuplicateRow.PlaceIn(mCopy, mPanel);
+    DuplicateRowLogic.PlaceIn(mCopy, mPanel);
     Assert.AreSame(mPanel, mCopy.GetParentComponent);
   finally
     mRoot.Free;
@@ -363,8 +363,8 @@ begin
   try
     mCopy := TAtlasPlaceChild.Create(mRoot);
     mCopy.SetParentComponent(mRoot);
-    TAtlasDuplicateRow.PlaceIn(mCopy, nil);
-    TAtlasDuplicateRow.PlaceIn(nil, mRoot);
+    DuplicateRowLogic.PlaceIn(mCopy, nil);
+    DuplicateRowLogic.PlaceIn(nil, mRoot);
     Assert.AreSame(mRoot, mCopy.GetParentComponent);
   finally
     mRoot.Free;
@@ -380,7 +380,7 @@ begin
   try
     mPanel := TAtlasPlaceChild.Create(mRoot);
     mPlain := TComponent.Create(mRoot);
-    TAtlasDuplicateRow.PlaceIn(mPlain, mPanel);
+    DuplicateRowLogic.PlaceIn(mPlain, mPanel);
     Assert.IsFalse(mPlain.HasParent, 'nichtvisuelle Komponenten haben kein Elternelement');
   finally
     mRoot.Free;

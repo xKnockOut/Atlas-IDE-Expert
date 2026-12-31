@@ -1,12 +1,13 @@
 ﻿/// <summary>Vertrag des Fensters „Atlas-Architektur“: Daten der Antwort, Feinheit, Optionen und
-/// IAtlasArchitectureProtocol.</summary>
+/// IAtlasArchitectureProtocol und IAtlasArchitectureGrouping.</summary>
 /// <remarks>
 /// Vertrag des Fensters „Atlas-Architektur“ (#1118, #3093): die Daten der Antwort von atlas.architecture (Units,
 /// Kanten, Teilsysteme, Ausreißer, Zyklen, Zuordnung, Vergleich), die Feinheit der Teilsysteme als Wert (#1366),
-/// die Optionen der Befehle und IAtlasArchitectureProtocol, das Argumente baut und Antworten liest. Das Fenster
-/// sieht nur diese Unit; IAtlasArchitectureProtocol stellt die Shell bereit
-/// (Atlas.IDE.Analysis.Architecture.Providers.Protocol). Abfragen für die Ansicht (Sortieren, Filtern, Wege,
-/// Farben) stehen in Atlas.IDE.Analysis.Architecture.Hosting.ModelView.</remarks>
+/// die Optionen der Befehle, IAtlasArchitectureProtocol, das Argumente baut und Antworten liest, und
+/// IAtlasArchitectureGrouping für die Feinheit in settings.json. Das Fenster sieht nur diese Unit; beide Interfaces
+/// stellt die Shell bereit (Atlas.IDE.Analysis.Architecture.Providers.Protocol und …Providers.Grouping). Abfragen für
+/// die Ansicht (Sortieren, Filtern, Wege, Farben) stehen in
+/// Atlas.IDE.Analysis.Architecture.Hosting.ModelView.</remarks>
 unit Atlas.IDE.Analysis.Architecture.Contract;
 
 interface
@@ -275,6 +276,15 @@ type
     function SaveArguments(const AProjectUri, AFileName: string; const AOptions: TAtlasArchitectureOptions): string;
     /// <summary>Gespeicherte Datei aus der Antwort von saveReport; '' bei Fehler.</summary>
     function SavedFile(const AAnswer: string): string;
+  end;
+
+  /// <summary>architecture.grouping in settings.json (#1366): der Server liest denselben Wert.</summary>
+  IAtlasArchitectureGrouping = interface
+    ['{4E0B7C52-93D1-4A6F-8C27-1D5E9A60F3B8}']
+    /// <summary>Werte aus dem Text von settings.json; fehlende oder ungültige: 1 bzw. True.</summary>
+    procedure Read(const AGlobalText: string; out AResolution: Double; out AShowSlider: Boolean);
+    /// <summary>Text von settings.json mit neuer Feinheit; übriger Text bleibt.</summary>
+    function WithResolution(const AGlobalText: string; AValue: Double): string;
   end;
 
 implementation

@@ -10,23 +10,27 @@ implementation
 
 uses
   Atlas.IDE.Designer.Forms.Contract.LayoutLogic,
-  Atlas.IDE.Designer.Forms.LayoutLogic,
+  Atlas.IDE.Designer.Forms.Contract.LayoutLogic,
+  Atlas.IDE.Designer.Forms.Providers.LayoutLogic,
   Atlas.IDE.Designer.Forms.Hosting.LayoutLogic,
   Atlas.IDE.Designer.Forms.Contract.ToolLogic,
-  Atlas.IDE.Designer.Forms.ToolLogic,
+  Atlas.IDE.Designer.Forms.Contract.ToolLogic,
+  Atlas.IDE.Designer.Forms.Providers.ToolLogic,
   Atlas.IDE.Designer.Forms.Hosting.ToolLogic,
   Atlas.IDE.Designer.Forms.Contract.ModelLogic,
-  Atlas.IDE.Designer.Forms.ModelLogic,
+  Atlas.IDE.Designer.Forms.Contract.ModelLogic,
+  Atlas.IDE.Designer.Forms.Providers.ModelLogic,
   Atlas.IDE.Designer.Forms.Hosting.ModelLogic,
   Atlas.IDE.Designer.Forms.Contract.StateLogic,
-  Atlas.IDE.Designer.Forms.StateLogic,
+  Atlas.IDE.Designer.Forms.Contract.StateLogic,
+  Atlas.IDE.Designer.Forms.Providers.StateLogic,
   Atlas.IDE.Designer.Forms.Hosting.StateLogic;
 
 initialization
-  TAtlasLayoutLogic.Use(TAtlasDesignerLayoutLogics.New);
-  TAtlasToolLogic.Use(TAtlasDesignerToolLogics.New);
-  TAtlasModelLogic.Use(TAtlasDesignerModelLogics.New);
-  TAtlasStateLogic.Use(TAtlasDesignerStateLogics.New);
+  TAtlasLayoutLogic.Use((TAtlasDesignerLayoutLogics.Create as IAtlasDesignerLayoutLogics).New);
+  TAtlasToolLogic.Use((TAtlasDesignerToolLogics.Create as IAtlasDesignerToolLogics).New);
+  TAtlasModelLogic.Use((TAtlasDesignerModelLogics.Create as IAtlasDesignerModelLogics).New);
+  TAtlasStateLogic.Use((TAtlasDesignerStateLogics.Create as IAtlasDesignerStateLogics).New);
 
 finalization
   TAtlasLayoutLogic.Use(Default(TAtlasDesignerLayoutLogic));

@@ -1,7 +1,5 @@
 # Bestand der Rollenmatrix (docs/Architektur.md, Abschnitt Bestand der Rollenmatrix), geschrieben von
 # pwsh Tools/Check-PackageDependencies.ps1 -UpdateRoleImports. Die Liste darf nur kürzer werden.
-Atlas.IDE.Analysis.Shell.Composition -> Atlas.IDE.Analysis.Architecture.Grouping
-Atlas.IDE.Analysis.Shell.EditorServices -> Atlas.IDE.Analysis.MetricsLens.Caption
 Atlas.IDE.Assistants.Shell.AiKeys -> Atlas.IDE.Assistants.Ai.Probe
 Atlas.IDE.Assistants.Shell.Composition -> Atlas.IDE.Assistants.Access.Activity
 Atlas.IDE.Assistants.Shell.Composition -> Atlas.IDE.Assistants.Access.Log
@@ -120,12 +118,6 @@ Atlas.IDE.BuildPipeline.Shell.ReleaseVersion -> Atlas.IDE.BuildPipeline.Pipeline
 Atlas.IDE.BuildPipeline.Shell.SourceInfo -> Atlas.IDE.BuildPipeline.Pipeline.SourceInfo
 Atlas.IDE.Debugger.Shell.SettingsParts -> Atlas.IDE.Debugger.Debug.Settings
 Atlas.IDE.Debugger.Shell.SettingsSection -> Atlas.IDE.Debugger.Debug.EventLog
-Atlas.IDE.Designer.Shell.Services -> Atlas.IDE.Designer.Forms.LayoutLogic
-Atlas.IDE.Designer.Shell.Services -> Atlas.IDE.Designer.Forms.ModelLogic
-Atlas.IDE.Designer.Shell.Services -> Atlas.IDE.Designer.Forms.StateLogic
-Atlas.IDE.Designer.Shell.Services -> Atlas.IDE.Designer.Forms.ToolLogic
-Atlas.IDE.Designer.Shell.SettingsSection -> Atlas.IDE.Designer.Forms.DesktopSwitch
-Atlas.IDE.Designer.Shell.Surfaces -> Atlas.IDE.Designer.Forms.DuplicateRow
 Atlas.IDE.Editor.Shell.Commands.BlockFolds -> Atlas.IDE.Editor.Folds.Blocks
 Atlas.IDE.Editor.Shell.Commands.BlockFolds -> Atlas.IDE.Editor.Folds.Texts
 Atlas.IDE.Editor.Shell.Commands.ClientCommands -> Atlas.IDE.Editor.Refactoring.AnonymousMethodAction

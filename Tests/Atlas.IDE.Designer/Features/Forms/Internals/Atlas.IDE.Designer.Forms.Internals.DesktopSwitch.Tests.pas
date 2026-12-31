@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Designer.Forms.DesktopSwitch.Tests;
+﻿unit Atlas.IDE.Designer.Forms.Internals.DesktopSwitch.Tests;
 
 // Tests für das eigene Desktop-Layout im Designer (#2079): Entprellen,
 // Wechsel in den Designer und zurück (vorheriges bzw. Standard-Layout),
@@ -11,7 +11,7 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Atlas.IDE.Designer.Forms.DesktopSwitch,
+  Atlas.IDE.Designer.Forms.Internals.DesktopSwitch,
   Atlas.IDE.Designer.Forms.Contract.DesktopSwitch;
 
 type
@@ -382,11 +382,11 @@ var
   mLayouts: TArray<string>;
 begin
   mLayouts := TArray<string>.Create('Debug-Layout', 'Designer', 'Standard-Layout');
-  Assert.AreEqual(1, TAtlasDesktopLayouts.IndexOf(mLayouts, 'Designer'));
-  Assert.AreEqual(2, TAtlasDesktopLayouts.IndexOf(mLayouts, '  standard-layout '));
-  Assert.AreEqual(-1, TAtlasDesktopLayouts.IndexOf(mLayouts, 'Fehlt'));
-  Assert.AreEqual(-1, TAtlasDesktopLayouts.IndexOf(mLayouts, ''));
-  Assert.AreEqual(-1, TAtlasDesktopLayouts.IndexOf(nil, 'Designer'));
+  Assert.AreEqual(1, DesktopLayoutsLogic.IndexOf(mLayouts, 'Designer'));
+  Assert.AreEqual(2, DesktopLayoutsLogic.IndexOf(mLayouts, '  standard-layout '));
+  Assert.AreEqual(-1, DesktopLayoutsLogic.IndexOf(mLayouts, 'Fehlt'));
+  Assert.AreEqual(-1, DesktopLayoutsLogic.IndexOf(mLayouts, ''));
+  Assert.AreEqual(-1, DesktopLayoutsLogic.IndexOf(nil, 'Designer'));
 end;
 
 procedure TAtlasDesktopSwitchTests.StoredSwitchServesHosting;

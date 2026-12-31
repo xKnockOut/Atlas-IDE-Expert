@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Designer.Forms.LayoutLogic.Tests;
+﻿unit Atlas.IDE.Designer.Forms.Providers.LayoutLogic.Tests;
 
 // Tests für die Logik der Gruppe Layout hinter den Contract-Schnittstellen (TAtlasDesignerLayoutLogics, #3093): Jeder
 // Bereich ist belegt.
@@ -21,13 +21,13 @@ implementation
 
 uses
   Atlas.IDE.Designer.Forms.Contract.LayoutLogic,
-  Atlas.IDE.Designer.Forms.LayoutLogic;
+  Atlas.IDE.Designer.Forms.Providers.LayoutLogic;
 
 procedure TAtlasDesignerLayoutLogicsTests.NewFillsEveryArea;
 var
   mLogic: TAtlasDesignerLayoutLogic;
 begin
-  mLogic := TAtlasDesignerLayoutLogics.New;
+  mLogic := (TAtlasDesignerLayoutLogics.Create as IAtlasDesignerLayoutLogics).New;
   Assert.IsTrue(mLogic.AnchorSuggest <> nil, 'AnchorSuggest');
   Assert.IsTrue(mLogic.ButtonBar <> nil, 'ButtonBar');
   Assert.IsTrue(mLogic.DefaultSizes <> nil, 'DefaultSizes');

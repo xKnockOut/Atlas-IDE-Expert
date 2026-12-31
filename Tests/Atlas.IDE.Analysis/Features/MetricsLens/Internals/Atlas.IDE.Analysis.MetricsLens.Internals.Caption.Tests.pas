@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Analysis.MetricsLens.Caption.Tests;
+﻿unit Atlas.IDE.Analysis.MetricsLens.Internals.Caption.Tests;
 
 // Tests der Beschriftung der Code Lens mit Code-Metriken (#66) im Modul Analyse (#1756): Beschriftung mit
 // Grenzwert, Kennzahlen des Aufbaus (#939) mit Vererbungstiefe neben den Membern (#980), Überschreitung und Zeile
@@ -33,7 +33,7 @@ implementation
 uses
   System.JSON,
   Atlas.Plugin.Metrics.Values,
-  Atlas.IDE.Analysis.MetricsLens.Caption,
+  Atlas.IDE.Analysis.MetricsLens.Internals.Caption,
   Atlas.Plugin.Metrics.Values.TestSupport;
 
 const

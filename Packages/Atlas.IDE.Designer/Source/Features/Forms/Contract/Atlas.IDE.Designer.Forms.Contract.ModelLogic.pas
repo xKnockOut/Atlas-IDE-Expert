@@ -1,9 +1,9 @@
 ﻿/// <summary>Vertrag der Logik des Features Forms für das Hosting, Gruppe Model: je Bereich die Schnittstelle.</summary>
 /// <remarks>
 /// Logik des Features Forms für das Hosting, Gruppe Model (Formularmodell, Namen, Code und Suche; #3093): je Bereich
-/// die Schnittstelle aus dem Contract. Root füllt den Record (Atlas.IDE.Designer.Forms.ModelLogic), die Shell reicht
-/// ihn beim Anmelden an TAtlasModelLogic (Atlas.IDE.Designer.Forms.Hosting.ModelLogic) und nimmt ihn beim Abmelden
-/// zurück.</remarks>
+/// die Schnittstelle aus dem Contract. Ein Provider füllt den Record (Atlas.IDE.Designer.Forms.Providers.ModelLogic),
+/// die Shell reicht ihn beim Anmelden an TAtlasModelLogic (Atlas.IDE.Designer.Forms.Hosting.ModelLogic) und nimmt ihn
+/// beim Abmelden zurück.</remarks>
 unit Atlas.IDE.Designer.Forms.Contract.ModelLogic;
 
 interface
@@ -42,6 +42,13 @@ type
     Structure: IAtlasStructure;
     StructureHide: IAtlasStructureHide;
     StructureModel: IAtlasStructureModel;
+  end;
+
+  /// <summary>Stellt die Logik der Gruppe Model zusammen.</summary>
+  IAtlasDesignerModelLogics = interface
+    ['{E36B905D-71FA-4C82-8D4E-29A7C5F01B38}']
+    /// <summary>Neue Schnittstellen aller Bereiche der Gruppe.</summary>
+    function New: TAtlasDesignerModelLogic;
   end;
 
 implementation

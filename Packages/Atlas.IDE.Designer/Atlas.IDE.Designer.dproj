@@ -107,7 +107,7 @@
         <DCCReference Include="Source\Features\Forms\Internals\Atlas.IDE.Designer.Forms.Internals.Settings.pas"/>
         <DCCReference Include="Source\Features\Forms\Internals\Atlas.IDE.Designer.Forms.Internals.TabOrder.pas"/>
         <DCCReference Include="Source\Features\Forms\Contract\Atlas.IDE.Designer.Forms.Contract.DesktopSwitch.pas"/>
-        <DCCReference Include="Source\Features\Forms\Atlas.IDE.Designer.Forms.DesktopSwitch.pas"/>
+        <DCCReference Include="Source\Features\Forms\Internals\Atlas.IDE.Designer.Forms.Internals.DesktopSwitch.pas"/>
         <DCCReference Include="Source\Features\Forms\Internals\Atlas.IDE.Designer.Forms.Internals.ButtonStates.pas"/>
         <DCCReference Include="Source\Features\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.ChangePoll.pas"/>
         <DCCReference Include="Source\Features\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.ClassProps.pas"/>
@@ -128,7 +128,7 @@
         <DCCReference Include="Source\Features\Forms\Contract\Atlas.IDE.Designer.Forms.Contract.UndoFlow.pas"/>
         <DCCReference Include="Source\Features\Forms\Internals\Atlas.IDE.Designer.Forms.Internals.UndoFlow.pas"/>
         <DCCReference Include="Source\Features\Forms\Contract\Atlas.IDE.Designer.Forms.Contract.DuplicateRow.pas"/>
-        <DCCReference Include="Source\Features\Forms\Atlas.IDE.Designer.Forms.DuplicateRow.pas"/>
+        <DCCReference Include="Source\Features\Forms\Internals\Atlas.IDE.Designer.Forms.Internals.DuplicateRow.pas"/>
         <DCCReference Include="Source\Features\Forms\Contract\Atlas.IDE.Designer.Forms.Contract.FitContainer.pas"/>
         <DCCReference Include="Source\Features\Forms\Internals\Atlas.IDE.Designer.Forms.Internals.FitContainer.pas"/>
         <DCCReference Include="Source\Features\Forms\Contract\Atlas.IDE.Designer.Forms.Contract.NearAlign.pas"/>
@@ -144,10 +144,10 @@
         <DCCReference Include="Source\Features\Forms\Contract\Atlas.IDE.Designer.Forms.Contract.ToolLogic.pas"/>
         <DCCReference Include="Source\Features\Forms\Contract\Atlas.IDE.Designer.Forms.Contract.ModelLogic.pas"/>
         <DCCReference Include="Source\Features\Forms\Contract\Atlas.IDE.Designer.Forms.Contract.StateLogic.pas"/>
-        <DCCReference Include="Source\Features\Forms\Atlas.IDE.Designer.Forms.LayoutLogic.pas"/>
-        <DCCReference Include="Source\Features\Forms\Atlas.IDE.Designer.Forms.ToolLogic.pas"/>
-        <DCCReference Include="Source\Features\Forms\Atlas.IDE.Designer.Forms.ModelLogic.pas"/>
-        <DCCReference Include="Source\Features\Forms\Atlas.IDE.Designer.Forms.StateLogic.pas"/>
+        <DCCReference Include="Source\Features\Forms\Providers\Atlas.IDE.Designer.Forms.Providers.LayoutLogic.pas"/>
+        <DCCReference Include="Source\Features\Forms\Providers\Atlas.IDE.Designer.Forms.Providers.ToolLogic.pas"/>
+        <DCCReference Include="Source\Features\Forms\Providers\Atlas.IDE.Designer.Forms.Providers.ModelLogic.pas"/>
+        <DCCReference Include="Source\Features\Forms\Providers\Atlas.IDE.Designer.Forms.Providers.StateLogic.pas"/>
         <DCCReference Include="Source\Features\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.LayoutLogic.pas"/>
         <DCCReference Include="Source\Features\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.Settings.pas"/>
         <DCCReference Include="Source\Features\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.ToolLogic.pas"/>
@@ -265,6 +265,7 @@
         <DCCReference Include="Source\Features\Forms\Contract\Atlas.IDE.Designer.Forms.Contract.StoredButtons.pas"/>
         <DCCReference Include="Source\Features\Forms\Internals\Atlas.IDE.Designer.Forms.Internals.StoredButtons.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.Designer.Adapters.Surface.pas"/>
+        <DCCReference Include="Source\Adapters\Atlas.IDE.Designer.Adapters.IdleGate.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.Designer.Adapters.FormLocate.pas"/>
         <DCCReference Include="Source\Features\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.Surface.pas"/>
         <DCCReference Include="Source\Features\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.Undo.pas"/>
