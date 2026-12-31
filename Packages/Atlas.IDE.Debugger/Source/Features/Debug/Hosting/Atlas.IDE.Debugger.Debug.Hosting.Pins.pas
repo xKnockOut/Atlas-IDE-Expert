@@ -14,7 +14,8 @@
 ///     cDeferredTimeoutMs.
 ///   - Zeichnen: gerahmtes Feld „Ausdruck = Wert ✕“ am Ende der Zeile, hinter
 ///     den Werten im Editor (TAtlasDebugLineEnd); seit dem vorigen Halt geänderte
-///     Werte in der Warnfarbe. Klick auf ✕ löst den Eintrag dauerhaft.
+///     Werte in der Warnfarbe. Klick auf ✕ löst den Eintrag dauerhaft, aber nur,
+///     wenn der Editor noch dieselbe Stelle zeigt wie beim Zeichnen.
 ///   - Fortsetzen lässt die Felder mit den alten Werten stehen; das Ende der
 ///     Sitzung blendet sie aus und vergisst die Werte, nicht die Einträge.
 /// Ohne debug.pinnedValues ist nichts angemeldet. Nur im Hauptthread verwenden.</remarks>
@@ -85,8 +86,13 @@ type
       var AllowDefaultPainting: Boolean; const Context: INTACodeEditorPaintContext);
     /// <summary>Klick auf einen angehefteten Wert im Editor.</summary>
     procedure EditorMouseDown(const Editor: TWinControl; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
-    /// <summary>Merkt die Fläche von APin für Klicks.</summary>
-    procedure RememberHit(const APin: TAtlasDebugPin; const ARect: TRect);
+    /// <summary>Merkt die Fläche ARect von APin im Editor von AContext für Klicks.</summary>
+    procedure RememberHit(const APin: TAtlasDebugPin; const ARect: TRect;
+      const AContext: INTACodeEditorPaintContext);
+    /// <summary>Verwirft Flächen, die AEditor gerade mit der Zeile ARect überzeichnet.</summary>
+    procedure DropOverpainted(const AEditor: TWinControl; const ARect: TRect);
+    /// <summary>Angehefteter Wert, dessen Kreuz in AEditor bei APoint zu sehen ist; False ohne.</summary>
+    function HitUnder(const AEditor: TWinControl; const APoint: TPoint; out APin: TAtlasDebugPin): Boolean;
     /// <summary>Darf in AContext gezeichnet werden?</summary>
     function CanPaint(const AContext: INTACodeEditorPaintContext): Boolean;
   protected
@@ -147,6 +153,15 @@ function StoreFile: string;
 begin
   Result := TPath.Combine(TPath.Combine(TAppData.Local, 'Atlas'),
     cFileName);
+end;
+
+/// <summary>Was AEditor mit der Ansicht AView gerade von AFileName zeigt.</summary>
+function PlaceOf(const AEditor: TWinControl; const AView: IOTAEditView; const AFileName: string): TAtlasPinPlace;
+begin
+  Result.Editor := Pointer(AEditor);
+  Result.FileName := AFileName;
+  Result.TopRow := AView.TopRow;
+  Result.LeftColumn := AView.LeftColumn;
 end;
 
 { TAtlasIdeDebugPins.TEvents }
@@ -416,6 +431,7 @@ begin
   begin
     Exit;
   end;
+  DropOverpainted(Context.EditControl, Rect);
   // Unter dem mitlaufenden Kopf nicht: Er deckt die Zeile ab, und wer nach ihm zeichnet, läge darüber.
   if TAtlasDebugLineEnd.Covered(Rect, Context) then
   begin
@@ -437,7 +453,7 @@ begin
       finally
         mClip.Leave;
       end;
-      RememberHit(mPin, mClose);
+      RememberHit(mPin, mClose, Context);
     end;
     if mX >= 0 then
     begin
@@ -459,7 +475,7 @@ begin
   begin
     Exit;
   end;
-  if not TAtlasDebugPinsSlot.Get.HitAt(FHits.ToArray, Point(X, Y), mPin) then
+  if not HitUnder(Editor, Point(X, Y), mPin) then
   begin
     Exit;
   end;
@@ -481,20 +497,61 @@ begin
     end);
 end;
 
-procedure TAtlasIdeDebugPins.RememberHit(const APin: TAtlasDebugPin; const ARect: TRect);
+function TAtlasIdeDebugPins.HitUnder(const AEditor: TWinControl; const APoint: TPoint;
+  out APin: TAtlasDebugPin): Boolean;
 var
-  mHit: TAtlasPinHit;
+  mServices: INTACodeEditorServices;
+  mState: INTACodeEditorState;
+begin
+  APin := Default(TAtlasDebugPin);
+  Result := False;
+  if (FHits.Count = 0) or not Supports(BorlandIDEServices, INTACodeEditorServices, mServices) then
+  begin
+    Exit;
+  end;
+  mState := mServices.EditorState[AEditor];
+  if (mState = nil) or (mState.View = nil) or (mState.View.Buffer = nil) then
+  begin
+    Exit;
+  end;
+  Result := TAtlasDebugPinsSlot.Get.HitAt(FHits.ToArray, PlaceOf(AEditor, mState.View, mState.View.Buffer.FileName),
+    APoint, APin);
+end;
+
+procedure TAtlasIdeDebugPins.DropOverpainted(const AEditor: TWinControl; const ARect: TRect);
+var
   mIndex: Integer;
 begin
   for mIndex := FHits.Count - 1 downto 0 do
   begin
-    if TAtlasDebugPinsSlot.Get.Same(FHits[mIndex].Pin, APin) then
+    if TAtlasDebugPinsSlot.Get.Overpainted(FHits[mIndex], Pointer(AEditor), ARect) then
     begin
       FHits.Delete(mIndex);
     end;
   end;
+end;
+
+procedure TAtlasIdeDebugPins.RememberHit(const APin: TAtlasDebugPin; const ARect: TRect;
+  const AContext: INTACodeEditorPaintContext);
+var
+  mHit: TAtlasPinHit;
+  mIndex: Integer;
+begin
+  if AContext.EditView = nil then
+  begin
+    Exit;
+  end;
   mHit.Pin := APin;
+  mHit.Place := PlaceOf(AContext.EditControl, AContext.EditView, AContext.FileName);
   mHit.Rect := ARect;
+  for mIndex := FHits.Count - 1 downto 0 do
+  begin
+    if (FHits[mIndex].Place.Editor = mHit.Place.Editor) and
+      TAtlasDebugPinsSlot.Get.Same(FHits[mIndex].Pin, APin) then
+    begin
+      FHits.Delete(mIndex);
+    end;
+  end;
   FHits.Add(mHit);
 end;
 

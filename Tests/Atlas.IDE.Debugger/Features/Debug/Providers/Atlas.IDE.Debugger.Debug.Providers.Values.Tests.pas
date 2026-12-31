@@ -262,7 +262,7 @@ begin
   Assert.AreEqual(0, Integer(Length(mPins.OnLine(nil, 3))));
   Assert.AreEqual(TAtlasPinsFlow.WantsClick(True, True, True), mPins.WantsClick(True, True, True));
   Assert.IsFalse(mPins.WantsClick(True, True, False));
-  Assert.IsFalse(mPins.HitAt(nil, Point(1, 1), mPin));
+  Assert.IsFalse(mPins.HitAt(nil, Default(TAtlasPinPlace), Point(1, 1), mPin));
 end;
 
 procedure TAtlasDebugProvidersValuesTests.SmallValueAreasFollowInternals;
