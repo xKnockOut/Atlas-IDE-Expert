@@ -683,6 +683,11 @@ var
   mSelected, mRow, mTop, mTotal: Integer;
   mShow: Boolean;
 begin
+  // Die leere Liste ist ausgeblendet und bekommt nach dem Andocken von selbst kein neues Fenster (#4571).
+  if HandleAllocated then
+  begin
+    FList.HandleNeeded;
+  end;
   // Items.Count der virtuellen Liste braucht ein Fenster (CreateWnd ruft erneut).
   if not FList.HandleAllocated then
   begin
