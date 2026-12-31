@@ -1,8 +1,8 @@
 ﻿/// <summary>Teilnehmer der Versionsinfo an den Compile-Ereignissen: nach einem Build die Buildnummer.</summary>
 /// <remarks>
-/// Meldet jeden Build, den der Benutzer oder ein KI-Assistent verlangt hat, an den Rückruf (#790); ob und wie die
-/// Buildnummer steigt, entscheidet erst der Kern nach der Einstellung dialogs.versionInfo.autoIncrement. Nur im
-/// Hauptthread.</remarks>
+/// Meldet jeden fertigen Make und Build an den Rückruf (#790), außer der Hintergrundprüfung und dem Bauen beim Öffnen;
+/// ob und wie die Buildnummer steigt, entscheidet erst der Kern nach der Einstellung dialogs.versionInfo.autoIncrement.
+/// Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Build.VersionInfo.Adapters.Participant;
 
 interface
