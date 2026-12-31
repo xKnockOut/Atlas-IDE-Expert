@@ -469,7 +469,7 @@ begin
   // Unter der Zeile mit der Schreibmarke: Die IDE setzt sie beim Halt auf den Ausführungspunkt.
   mPoint := TAtlasIdeCaret.BelowLine;
   FBar.Colors := TAtlasIdeStyle.Colors;
-  FBar.SetScaling(TAtlasPopupWindow.MonitorPPI(mPoint), 1, '', 10);
+  FBar.SetScaling(TAtlasAreaMonitor.PPIAt(mPoint), 1, '', 10);
   FBar.ShowFor(ACaption, mPoint);
 end;
 

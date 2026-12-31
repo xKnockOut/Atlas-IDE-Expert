@@ -131,12 +131,8 @@ type
     /// <summary>True, wenn das Fenster besteht und sichtbar ist.</summary>
     function IsShown: Boolean;
     /// <summary>Zeigt das Fenster in der Größe ASize unter APoint (Bildschirm) mit AGap logischen Pixeln Abstand, wie
-    /// PlaceBelow auf dem Monitor von APoint.</summary>
+    /// TAtlasAreaMonitor.PlaceBelow auf dem Monitor von APoint.</summary>
     procedure ShowBelow(const APoint: TPoint; const ASize: TSize; AGap: Integer);
-    /// <summary>Lage für AWidth × AHeight unter APoint; ist darunter kein Platz, darüber, sonst nach links und oben
-    /// in AWorkArea geschoben.</summary>
-    class function PlaceBelow(const APoint: TPoint; AWidth, AHeight, AGap: Integer;
-      const AWorkArea: TRect): TRect; static;
     /// <summary>Arbeitsbereich des Monitors, auf dem APoint liegt.</summary>
     class function WorkAreaAt(const APoint: TPoint): TRect; static;
     /// <summary>Farben des Fensters; gesetzt bleiben sie fest, ungesetzt folgen sie beim Zeigen dem
@@ -146,8 +142,6 @@ type
     property BorderColor: TAtlasColor read FLook.Border write SetBorderColor;
     /// <summary>Wirksame Pixel je Zoll: Monitor-DPI mal Zoom; Schriften in AFontName/AFontSize (Punkt).</summary>
     procedure SetScaling(AMonitorPPI: Integer; AZoom: Double; const AFontName: string; AFontSize: Integer);
-    /// <summary>Pixel je Zoll des Monitors, auf dem APoint liegt.</summary>
-    class function MonitorPPI(const APoint: TPoint): Integer; static;
     /// <summary>Wirksame Pixel je Zoll (Monitor-DPI mal Zoom).</summary>
     property PPI: Integer read FPPI;
     /// <summary>Schrift für Beschriftungen, folgt Font in der Größe.</summary>
@@ -156,14 +150,21 @@ type
     property Font;
   end;
 
-  /// <summary>Monitor, auf dem ein Bereich überwiegend liegt. Nicht über eine Ecke fragen: Die rechte untere liegt
-  /// schon außerhalb, bei einem maximierten Fenster auf dem Monitor daneben.</summary>
+  /// <summary>Monitor, auf dem ein Bereich überwiegend bzw. ein Punkt liegt, und Lage eines
+  /// Fensters darauf. Nicht über eine Ecke fragen: Die rechte untere liegt schon außerhalb, bei einem maximierten
+  /// Fenster auf dem Monitor daneben.</summary>
   TAtlasAreaMonitor = class
   public
     /// <summary>Arbeitsbereich des Monitors von AArea.</summary>
     class function WorkArea(const AArea: TRect): TRect; static;
     /// <summary>Pixel je Zoll des Monitors von AArea.</summary>
     class function PPI(const AArea: TRect): Integer; static;
+    /// <summary>Pixel je Zoll des Monitors, auf dem APoint liegt.</summary>
+    class function PPIAt(const APoint: TPoint): Integer; static;
+    /// <summary>Lage für AWidth × AHeight unter APoint; ist darunter kein Platz, darüber, sonst nach links und oben
+    /// in AWorkArea geschoben.</summary>
+    class function PlaceBelow(const APoint: TPoint; AWidth, AHeight, AGap: Integer;
+      const AWorkArea: TRect): TRect; static;
   end;
 
   /// <summary>Popup, das seinen Inhalt in Layout misst und zeichnet: Paint füllt die Fläche in Colors.Surface,
@@ -546,23 +547,7 @@ end;
 
 procedure TAtlasPopupWindow.ShowBelow(const APoint: TPoint; const ASize: TSize; AGap: Integer);
 begin
-  ShowAt(PlaceBelow(APoint, ASize.cx, ASize.cy, Scale(AGap), WorkAreaAt(APoint)));
-end;
-
-class function TAtlasPopupWindow.PlaceBelow(const APoint: TPoint; AWidth, AHeight, AGap: Integer;
-  const AWorkArea: TRect): TRect;
-var
-  mLeft, mTop: Integer;
-begin
-  mLeft := Max(Min(APoint.X, AWorkArea.Right - AWidth), AWorkArea.Left);
-  mTop := APoint.Y + AGap;
-  // Unten kein Platz: über die Stelle.
-  if mTop + AHeight > AWorkArea.Bottom then
-  begin
-    mTop := APoint.Y - AGap - AHeight;
-  end;
-  mTop := Max(mTop, AWorkArea.Top);
-  Result := Rect(mLeft, mTop, mLeft + AWidth, mTop + AHeight);
+  ShowAt(TAtlasAreaMonitor.PlaceBelow(APoint, ASize.cx, ASize.cy, Scale(AGap), WorkAreaAt(APoint)));
 end;
 
 class function TAtlasPopupWindow.WorkAreaAt(const APoint: TPoint): TRect;
@@ -597,11 +582,6 @@ begin
   end;
 end;
 
-class function TAtlasPopupWindow.MonitorPPI(const APoint: TPoint): Integer;
-begin
-  Result := PixelsOf(Screen.MonitorFromPoint(APoint, mdNearest));
-end;
-
 { TAtlasAreaMonitor }
 
 class function TAtlasAreaMonitor.WorkArea(const AArea: TRect): TRect;
@@ -612,6 +592,27 @@ end;
 class function TAtlasAreaMonitor.PPI(const AArea: TRect): Integer;
 begin
   Result := PixelsOf(Screen.MonitorFromRect(AArea, mdNearest));
+end;
+
+class function TAtlasAreaMonitor.PPIAt(const APoint: TPoint): Integer;
+begin
+  Result := PixelsOf(Screen.MonitorFromPoint(APoint, mdNearest));
+end;
+
+class function TAtlasAreaMonitor.PlaceBelow(const APoint: TPoint; AWidth, AHeight, AGap: Integer;
+  const AWorkArea: TRect): TRect;
+var
+  mLeft, mTop: Integer;
+begin
+  mLeft := Max(Min(APoint.X, AWorkArea.Right - AWidth), AWorkArea.Left);
+  mTop := APoint.Y + AGap;
+  // Unten kein Platz: über die Stelle.
+  if mTop + AHeight > AWorkArea.Bottom then
+  begin
+    mTop := APoint.Y - AGap - AHeight;
+  end;
+  mTop := Max(mTop, AWorkArea.Top);
+  Result := Rect(mLeft, mTop, mLeft + AWidth, mTop + AHeight);
 end;
 
 { TAtlasLayoutPopupWindow }

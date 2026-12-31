@@ -204,7 +204,8 @@ var
   mHand, mText: string;
 begin
   // Von Hand geschrieben, auch in derselben Zeile wie eine Marke von Atlas (#4532).
-  mHand := '(*$REGION ''Felder''*)'#13#10 + cIfElse.Replace('  if X then begin', '  (*$REGION ''A''*) if X then begin') +
+  mHand := '(*$REGION ''Felder''*)'#13#10 +
+    cIfElse.Replace('  if X then begin', '  (*$REGION ''A''*) if X then begin') +
     #13#10'(*$ENDREGION*)'#13#10'(*$ENDREGION*)';
   Assert.AreEqual(0, Integer(Length(TAtlasBlockFolds.Markers(mHand))));
   mText := Applied(mHand, TAtlasBlockFolds.FoldEdits(mHand, [Fold('if', 'if X then', 3, 33, 5, 5)]));

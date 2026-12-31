@@ -244,7 +244,7 @@ begin
   end;
   mPoint := TAtlasStepsBar.ActiveCorner;
   FBar.Colors := TAtlasIdeStyle.Colors;
-  FBar.SetScaling(TAtlasPopupWindow.MonitorPPI(mPoint), 1, '', 10);
+  FBar.SetScaling(TAtlasAreaMonitor.PPIAt(mPoint), 1, '', 10);
   FBar.ShowSteps(TAtlasSessionStrings.Text(TAtlasSessionTextId.RestartTitle), FRun.Text(mCaptions, cDoneMark,
     cFailedMark), mPoint);
 end;

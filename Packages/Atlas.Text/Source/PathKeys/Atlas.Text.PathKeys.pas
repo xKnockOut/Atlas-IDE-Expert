@@ -15,7 +15,7 @@ type
     /// (außer bei „\“ und „C:\“) und ohne Leerraum am Rand, Groß-/Kleinschreibung aller Buchstaben (auch Umlaute)
     /// angeglichen. Nicht zum Anzeigen oder Öffnen gedacht.</summary>
     class function KeyOf(const APath: string): string; static;
-    /// <summary>Schlüssel der Zeile ALine in der Datei APath (KeyOf, „|“, Zeilennummer), etwa für Haltepunkte.</summary>
+    /// <summary>Schlüssel der Zeile ALine in der Datei APath (KeyOf, „|“, Nummer), etwa für Haltepunkte.</summary>
     class function LineKey(const APath: string; ALine: Integer): string; static;
     /// <summary>Meinen ALeft und ARight dieselbe Datei oder denselben Ordner?</summary>
     class function Same(const ALeft, ARight: string): Boolean; static;

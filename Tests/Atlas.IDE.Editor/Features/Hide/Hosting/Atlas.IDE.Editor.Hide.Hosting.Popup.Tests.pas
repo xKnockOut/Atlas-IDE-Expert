@@ -56,6 +56,7 @@ uses
   Vcl.ComCtrls,
   Vcl.StdCtrls,
   Vcl.Graphics,
+  Atlas.Vcl.Popup.Window,
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Editor.Elements,
   Atlas.Plugin.Editor.Hide,
@@ -251,12 +252,12 @@ procedure TAtlasHideUiTests.NoticeSitsBelowElementInsideWorkArea;
 var
   mBounds: TRect;
 begin
-  mBounds := TAtlasHideNoticeWindow.PlaceBelow(Point(100, 200), 180, 40, 4, Rect(0, 0, 1000, 800));
+  mBounds := TAtlasAreaMonitor.PlaceBelow(Point(100, 200), 180, 40, 4, Rect(0, 0, 1000, 800));
   Assert.AreEqual(100, mBounds.Left);
   Assert.AreEqual(204, mBounds.Top);
   Assert.AreEqual(180, mBounds.Width);
   // Unten kein Platz: darüber; rechts kein Platz: nach links.
-  mBounds := TAtlasHideNoticeWindow.PlaceBelow(Point(950, 790), 180, 40, 4, Rect(0, 0, 1000, 800));
+  mBounds := TAtlasAreaMonitor.PlaceBelow(Point(950, 790), 180, 40, 4, Rect(0, 0, 1000, 800));
   Assert.AreEqual(746, mBounds.Top);
   Assert.AreEqual(820, mBounds.Left);
 end;

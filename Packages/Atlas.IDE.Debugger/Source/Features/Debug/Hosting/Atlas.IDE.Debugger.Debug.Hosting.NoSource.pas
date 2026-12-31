@@ -330,7 +330,7 @@ begin
   end;
   mPoint := TAtlasStepsBar.ActiveCorner;
   FPopup.Colors := TAtlasIdeStyle.Colors;
-  FPopup.SetScaling(TAtlasPopupWindow.MonitorPPI(mPoint), 1, '', 10);
+  FPopup.SetScaling(TAtlasAreaMonitor.PPIAt(mPoint), 1, '', 10);
   FPopup.ShowFor(TAtlasSteppingStrings.Fmt(TAtlasSteppingTextId.NoSourceTitle, [AFacts.Place.Routine]),
     PlaceText(AFacts),
     TAtlasNoSourcePopup.ReasonText(mReason), TAtlasDebugNoSourceSlot.Get.WaysFor(mReason, AHasOwnFrame,

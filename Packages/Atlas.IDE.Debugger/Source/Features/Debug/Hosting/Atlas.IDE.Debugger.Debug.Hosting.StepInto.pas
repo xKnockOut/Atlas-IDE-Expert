@@ -326,7 +326,7 @@ begin
   end;
   mPoint := TAtlasIdeCaret.BelowLine;
   FWindow.Colors := TAtlasIdeStyle.Colors;
-  FWindow.SetScaling(TAtlasPopupWindow.MonitorPPI(mPoint), 1, '', 10);
+  FWindow.SetScaling(TAtlasAreaMonitor.PPIAt(mPoint), 1, '', 10);
   FWindow.ShowFor(FRows, mPoint);
 end;
 

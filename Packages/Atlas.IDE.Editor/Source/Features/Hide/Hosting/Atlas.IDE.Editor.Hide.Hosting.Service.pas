@@ -285,7 +285,7 @@ begin
     mFontSize := mEditors.EditOptions.FontSize;
   end;
   FNotice.Colors := TAtlasIdeStyle.Colors;
-  FNotice.SetScaling(TAtlasPopupWindow.MonitorPPI(FWhere), 1, mFontName, mFontSize);
+  FNotice.SetScaling(TAtlasAreaMonitor.PPIAt(FWhere), 1, mFontName, mFontSize);
   FNotice.ShowNotice(ATitle, ADetail, ACanUndo, FWhere);
 end;
 

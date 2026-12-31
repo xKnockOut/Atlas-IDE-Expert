@@ -386,7 +386,8 @@ begin
   finally
     TTrackerTestEnvironment.Uninstall;
   end;
-  Assert.IsFalse(TAtlasIssuePreview.Browse(TTrackerTestEnvironment.Shell, 'https://github.com/a/b/issues/1'), 'ohne Shell');
+  Assert.IsFalse(TAtlasIssuePreview.Browse(TTrackerTestEnvironment.Shell, 'https://github.com/a/b/issues/1'),
+    'ohne Shell');
 end;
 
 procedure TAtlasIssuePreviewTests.OpenDownloadedRevealsRisky;
