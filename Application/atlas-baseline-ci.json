@@ -29,7 +29,7 @@
       "reason": "Liste bleibt klein (Einträge einer Unit bzw. Datei) und ihre Reihenfolge wird gebraucht; noch nicht einzeln auf THashSet umgestellt (#119)"
     },
     {
-      "path": "Source/Features/Mcp/Mcp.IndexTools.pas",
+      "path": "Source/Features/Mcp/Internals/Mcp.Internals.IndexTools.pas",
       "rule": "linear-lookup-in-loop",
       "fingerprint": "59054fa3",
       "count": 1,

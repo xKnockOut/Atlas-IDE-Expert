@@ -11,7 +11,8 @@ uses
   Rules.Contract.Checks,
   Rules.Contract.Instructions,
   Rules.Contract.Linter,
-  Rules.Contract.Settings;
+  Rules.Contract.Settings,
+  Atlas.Common.Compiler.Explain;
 
 type
   /// <summary>Anbieter der Prüfregeln für die Komposition.</summary>
@@ -27,6 +28,8 @@ type
     class function Settings: IRuleSettings; static;
     /// <summary>Regelkatalog für Anzeigen.</summary>
     class function Catalog: IRuleCatalogInfo; static;
+    /// <summary>Prüfregeln zu einer Compilermeldung für TCompilerExplainer.</summary>
+    class function CompilerRules: TCompilerExplainRules; static;
     /// <summary>Prüfungen für --check und --fix mit eigenen Instanzen der Regeln.</summary>
     class function LinterChecks: IRuleLinterChecks; static;
     /// <summary>Anweisungsdateien, gelesen über ARead und geschrieben über AWrite.</summary>
@@ -43,7 +46,10 @@ uses
   Rules.Providers.InstructionFiles,
   Rules.Providers.LinterChecks,
   Rules.Providers.RuleSelection,
-  Rules.Providers.Settings;
+  Rules.Providers.Settings,
+  Atlas.Common.Findings.Contract,
+  Rules.Providers.RuleDocs,
+  Atlas.Common.Findings.CompilerRules;
 
 { TShellRules }
 
@@ -70,6 +76,18 @@ end;
 class function TShellRules.Catalog: IRuleCatalogInfo;
 begin
   Result := TRuleCatalogInfo.Create;
+end;
+
+class function TShellRules.CompilerRules: TCompilerExplainRules;
+var
+  mDocs: IRuleDocs;
+begin
+  mDocs := TRuleDocsProvider.Create;
+  Result := TFindingCompilerRules.RulesOf(
+    function(const ALanguage: string): TArray<TFindingRuleInfo>
+    begin
+      Result := mDocs.Rules(ALanguage);
+    end);
 end;
 
 class function TShellRules.LinterChecks: IRuleLinterChecks;

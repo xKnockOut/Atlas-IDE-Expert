@@ -38,7 +38,7 @@ type
 implementation
 
 uses
-  Mcp.Settings,
+  Mcp.Internals.Settings,
   Atlas.Tests.Files,
   System.SysUtils,
   System.IOUtils,

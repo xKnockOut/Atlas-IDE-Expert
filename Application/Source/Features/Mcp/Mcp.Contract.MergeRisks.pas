@@ -4,7 +4,7 @@
 /// Was get_merge_risks (#3637) vom Host braucht: Fehler finden, die erst beim Zusammenführen zweier Branches
 /// entstehen, ohne Textkonflikt. Der Host führt probeweise mit Git zusammen und liest die Units je Stand
 /// (Adapters.Mcp.MergeRisks, Core.MergeRisks); geprüft werden sie über TMcpMergeRiskCheck aus dem Feature Mcp
-/// (Mcp.MergeRiskCheck). Die MCP-Werkzeuge kennen nur diese Unit.</remarks>
+/// (Mcp.Internals.MergeRiskCheck). Die MCP-Werkzeuge kennen nur diese Unit.</remarks>
 unit Mcp.Contract.MergeRisks;
 
 interface
@@ -67,6 +67,14 @@ type
     /// <summary>Bericht der Prüfung mit ACheck je Stand; AFailed bei einem Fehler des Laufs (kein Repository,
     /// unbekannter Stand).</summary>
     function Run(const AQuery: TMcpMergeRiskQuery; const ACheck: TMcpMergeRiskCheck; out AFailed: Boolean): string;
+  end;
+
+  /// <summary>Prüfung eines Stands, wie get_merge_risks sie nutzt, für den Lauf auf der Kommandozeile
+  /// (--merge-risks).</summary>
+  IMcpMergeRiskChecks = interface
+    ['{E1C0A3A6-0B57-4D3A-8D0B-6E8E5E0F1B27}']
+    /// <summary>Prüfung über den Index des Arbeitsbereichs; gilt, solange der Anbieter lebt.</summary>
+    function Check: TMcpMergeRiskCheck;
   end;
 
 implementation

@@ -43,8 +43,8 @@ uses
   Atlas.Common.JsonRpc.PendingRequests,
   Atlas.Common.Logging.Contract,
   Atlas.Common.Logging.Providers.Logger,
-  Mcp.Progress,
-  Mcp.Server,
+  Mcp.Contract.Errors,
+  Mcp.Internals.Server,
   Shell.Mcp.Loading;
 
 type
@@ -165,23 +165,6 @@ begin
   mSource.Orphan;
 end;
 
-/// <summary>ALoading.EnsureFor für das Werkzeug AName in einem Aufruf, dessen Client Fortschritt hören will.</summary>
-procedure EnsureWithProgress(ALoading: TMcpLoading; const AName: string; const AToken: IJsonRpcCancellationToken);
-var
-  mParams: TJSONValue;
-begin
-  mParams := TJSONObject.ParseJSONValue('{"_meta":{"progressToken":1}}');
-  try
-    TMcpProgress.During(mParams,
-      procedure
-      begin
-        ALoading.EnsureFor(AName, AToken);
-      end);
-  finally
-    mParams.Free;
-  end;
-end;
-
 procedure TMcpLoadingTests.PatientToolsWaitUntilCancelled;
 var
   mProbe: TLoadProbe;
@@ -198,12 +181,12 @@ begin
       Assert.WillRaise(
         procedure
         begin
-          EnsureWithProgress(mLoading, 'find_breaking_change', mToken);
+          mLoading.EnsureFor('find_breaking_change', True, mToken);
         end, EJsonRpcRequestCancelled);
       Assert.WillRaise(
         procedure
         begin
-          EnsureWithProgress(mLoading, 'find_breaking_change', mGone);
+          mLoading.EnsureFor('find_breaking_change', True, mGone);
         end, EJsonRpcRequestCancelled, 'Client weg');
       Assert.WillRaise(
         procedure
@@ -213,8 +196,8 @@ begin
       mProbe.Gate.SetEvent;
       mLoading.EnsurePatiently(nil, 5000);
       Assert.IsTrue(mLoading.WaitLoaded(0));
-      EnsureWithProgress(mLoading, 'find_breaking_commit', mToken);
-      mLoading.EnsureFor('suche', nil);
+      mLoading.EnsureFor('find_breaking_commit', True, mToken);
+      mLoading.EnsureFor('suche', False, nil);
     finally
       mProbe.Gate.SetEvent;
       mLoading.Free;

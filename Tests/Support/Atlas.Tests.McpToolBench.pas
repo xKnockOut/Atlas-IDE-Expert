@@ -12,8 +12,8 @@ uses
   Atlas.Tests.McpWorkspace,
   Mcp.Contract.Process,
   Mcp.Contract.Workspace,
-  Mcp.Server,
-  Mcp.Tools.Context;
+  Mcp.Internals.Server,
+  Mcp.Internals.Tools.Context;
 
 type
   /// <summary>Aufruf eines Werkzeugs mit Argumenten als JSON.</summary>

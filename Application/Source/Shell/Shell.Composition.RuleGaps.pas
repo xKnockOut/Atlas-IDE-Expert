@@ -61,9 +61,7 @@ uses
   Atlas.Common.Pascal.TreeCache,
   Rules.Contract.CheckContext,
   Rules.Contract.Checks,
-  Mcp.CompilerMessageTools,
   Lsp.RuleGaps,
-  Shell.Composition.Mcp,
   Shell.Composition.Rules;
 
 {$SCOPEDENUMS ON}
@@ -98,7 +96,7 @@ begin
   Result := Default(TLspRuleGapServices);
   Result.ReadText := AServices.ReadText;
   Result.Findings := FindingsOf(AServices);
-  Result.Rules := TMcpCompilerMessageTools.RulesPort(TMcpComposition.RuleDocs);
+  Result.Rules := TShellRules.CompilerRules();
   Result.TrapsFor := AServices.TrapsFor;
   Result.Files := BaselineFiles;
   Result.StoreFile := AServices.StoreFile;

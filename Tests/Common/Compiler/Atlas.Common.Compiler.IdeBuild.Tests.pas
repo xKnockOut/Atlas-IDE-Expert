@@ -31,6 +31,7 @@ uses
   System.Generics.Collections,
   Atlas.Common.Compiler.Contract,
   Atlas.Common.JsonRpc.Dispatcher,
+  Atlas.Common.Compiler.Contract.IdeBuild,
   Atlas.Common.Compiler.IdeBuild,
   Atlas.Common.JsonRpc.TestSupport;
 

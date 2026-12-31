@@ -84,10 +84,10 @@ uses
   Atlas.Common.Configuration.Contract,
   Rules.Internals.Builtin,
   Rules.Providers.TextChecks,
-  Mcp.CodeTools,
+  Mcp.Internals.CodeTools,
   Mcp.Contract,
   Mcp.Contract.MergeRisks,
-  Mcp.MergeRiskCheck,
+  Mcp.Internals.MergeRiskCheck,
   Adapters.Mcp.TextChecks,
   Adapters.Mcp.MergeRisks;
 

@@ -18,46 +18,10 @@ uses
   System.JSON,
   System.Generics.Collections,
   Atlas.Common.JsonRpc.Dispatcher,
-  Atlas.Common.Compiler.Contract;
+  Atlas.Common.Compiler.Contract,
+  Atlas.Common.Compiler.Contract.IdeBuild;
 
 type
-  /// <summary>Ein Schritt im Ablauf eines Builds (#2302); Result: passed, finding, cancelled, skipped.</summary>
-  TIdeBuildStep = record
-    Id: string;
-    Name: string;
-    Result: string;
-    Text: string;
-    /// <summary>Zusatz hinter dem Namen, z. B. die Stufe „block“; '' ohne.</summary>
-    Detail: string;
-    /// <summary>Dauer in ms; -1 = nicht gemessen.</summary>
-    DurationMs: Int64;
-    /// <summary>Erste Fundstelle, Zeile und Spalte 1-basiert; '' und 0 ohne.</summary>
-    FileName: string;
-    Line: Integer;
-    Column: Integer;
-    /// <summary>Schritt mit Kennung, Name, Ergebnis und Text; DurationMs -1 (Dauer unbekannt).</summary>
-    class function Make(const AId, AName, AResult, AText: string): TIdeBuildStep; static;
-  end;
-
-  TIdeBuild = record
-    Known: Boolean;
-    Project: string;
-    Kind: string;
-    Configuration: string;
-    Platform: string;
-    Success: Boolean;
-    DurationMs: Int64;
-    FinishedAt: TDateTime;
-    Messages: TArray<TCompilerMessage>;
-    /// <summary>Wer den Build angestoßen hat: '' = Benutzer, "mcp" = ein KI-Assistent über build_project
-    /// (#261).</summary>
-    RequestedBy: string;
-    /// <summary>Ein Teilnehmer vor dem Compile hat den Build abgebrochen (#2302); Reason nennt den Grund.</summary>
-    Cancelled: Boolean;
-    Reason: string;
-    Steps: TArray<TIdeBuildStep>;
-  end;
-
   TIdeBuildMessagesEvent = reference to procedure(const AMessages: TArray<TCompilerMessage>);
   TIdeBuildChangedEvent = reference to procedure(const ABuild: TIdeBuild);
   TIdeBuildCompilingEvent = reference to procedure(ARunning: Boolean);
@@ -112,18 +76,6 @@ type
   end;
 
 implementation
-
-{ TIdeBuildStep }
-
-class function TIdeBuildStep.Make(const AId, AName, AResult, AText: string): TIdeBuildStep;
-begin
-  Result := Default(TIdeBuildStep);
-  Result.Id := AId;
-  Result.Name := AName;
-  Result.Result := AResult;
-  Result.Text := AText;
-  Result.DurationMs := -1;
-end;
 
 { TIdeBuildTracker }
 

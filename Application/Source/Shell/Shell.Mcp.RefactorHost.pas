@@ -2,8 +2,8 @@
 /// <remarks>
 /// Host-Rolle Shell: MCP-Modus (--mcp, #48), Quelle des Werkzeugs refactor (#2150). Legt dieselben Code-Aktionen
 /// (TLspCodeActions) und Refactorings des Servers (TShellRefactorings samt ihrer Befehle) wie die Komposition an,
-/// aber über den Diensten des MCP-Laufs und mit eigenem Dokumentspeicher: Run öffnet die Datei für einen Aufruf
-/// und schließt sie danach wieder. Regelkorrekturen bleiben bei apply_code_action (ohne Regelkontext).</remarks>
+/// aber über den Diensten des MCP-Laufs und mit eigenem Dokumentspeicher: Der MCP-Dienst öffnet die Datei für einen
+/// Aufruf und schließt sie danach wieder. Regelkorrekturen bleiben bei apply_code_action (ohne Regelkontext).</remarks>
 unit Shell.Mcp.RefactorHost;
 
 interface
@@ -17,25 +17,16 @@ uses
   Lsp.Adapters.Commands,
   Lsp.CodeActions,
   Editing.Contract.CodeActions,
-  Mcp.EditTools,
-  Mcp.RefactorTools,
   Shell.Composition.Refactorings.Services,
   Shell.Composition.Refactorings,
   Atlas.Common.Semantics.References,
-  Atlas.Common.Semantics.Contract;
+  Atlas.Common.Semantics.Contract,
+  System.JSON,
+  Mcp.Contract.Refactor;
 
 type
   /// <summary>Einstellungen der Datei (atlas.json ihres Arbeitsbereichs).</summary>
   TMcpRefactorSettingsFunc = reference to function(const AFileName: string): TServerSettings;
-
-  /// <summary>refactor über den Code-Aktionen des Servers; lebt so lange wie die Werkzeuge, die es halten.</summary>
-  IMcpRefactorHost = interface
-    ['{2BD0AEF6-9A39-4A3E-8966-B708304A4EA2}']
-    /// <summary>refactor für ARequest; ARequest.FileName ist mit seinem Text für den Aufruf geöffnet. Liest die Datei
-    /// über AEdit.ReadText; EMcpToolError, wenn sie nicht lesbar ist oder (mit ARequest.Kind) noch Merge-Konflikte
-    /// enthält.</summary>
-    function Run(AEdit: TMcpEditTools; const ARequest: TMcpRefactorRequest): string;
-  end;
 
   /// <summary>Was refactor vom MCP-Lauf braucht.</summary>
   TMcpRefactorHostServices = record
@@ -53,6 +44,7 @@ type
     ProjectFor: TShellProjectFunc;
   end;
 
+  /// <summary>refactor über den Code-Aktionen des Servers; lebt so lange wie die Werkzeuge, die es halten.</summary>
   TMcpRefactorHost = class(TInterfacedObject, IMcpRefactorHost)
   private
     FServices: TMcpRefactorHostServices;
@@ -73,14 +65,18 @@ type
     function SourceActionSettings: TEditingCodeActionSettings;
     /// <summary>Setzt die Rückfragen der Code-Aktionen.</summary>
     procedure ConfigureCodeActions;
-    /// <summary>Quelle für das Werkzeug refactor.</summary>
-    function Source: TMcpRefactorSource;
   public
     /// <summary>Quelle mit den Diensten AServices und eigenem Dokumentspeicher.</summary>
     constructor Create(const AServices: TMcpRefactorHostServices);
     destructor Destroy; override;
     /// <inheritdoc/>
-    function Run(AEdit: TMcpEditTools; const ARequest: TMcpRefactorRequest): string;
+    procedure Open(const AFileName, AText: string);
+    /// <inheritdoc/>
+    procedure Close(const AFileName: string);
+    /// <inheritdoc/>
+    function Actions(const AFileName: string; const ARange: TTextRange): TJSONArray;
+    /// <inheritdoc/>
+    function Execute(const ACommand: string; const AArguments: TJSONArray): TJSONValue;
   end;
 
 implementation
@@ -88,10 +84,8 @@ implementation
 uses
   Atlas.Common.Metrics.Contract,
   Atlas.Common.Metrics.Limits,
-  System.JSON,
   Adapters.Lsp.CompanionFiles,
   Atlas.Common.Compiler.Contract,
-  Atlas.Common.Documents.ConflictGuard,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Documents.Providers.DocumentStore,
   Atlas.Common.Pascal.LanguageFeatures,
@@ -100,19 +94,8 @@ uses
   Adapters.Lsp.RuleActions,
   Adapters.Lsp.SourceActions,
   Editing.Composition,
-  Mcp.Server,
-  Atlas.Common.Localization.Texts,
   Atlas.Common.Semantics.Refactoring.Settings,
   Atlas.Common.Semantics.ClassCompletion.Settings;
-
-type
-{$SCOPEDENUMS ON}
-  TRefactorHostText = (IsNotReadable);
-{$SCOPEDENUMS OFF}
-
-const
-  cTexts: array[TRefactorHostText] of TAtlasText = (
-    (De: '%s ist nicht lesbar'; En: '%s is not readable'));
 
 { TMcpRefactorHost }
 
@@ -251,46 +234,24 @@ begin
     end;
 end;
 
-function TMcpRefactorHost.Source: TMcpRefactorSource;
+procedure TMcpRefactorHost.Open(const AFileName, AText: string);
 begin
-  Result := Default(TMcpRefactorSource);
-  Result.Actions :=
-    function(const AFileName: string; const ARange: TTextRange): TJSONArray
-    begin
-      Result := FCodeActions.ActionsAt(TDocumentUris.FromPath(AFileName), ARange);
-    end;
-  Result.Execute :=
-    function(const ACommand: string; const AArguments: TJSONArray): TJSONValue
-    begin
-      Result := FCommands.Execute(ACommand, AArguments);
-    end;
+  FDocuments.Open(TDocumentUris.FromPath(AFileName), 'pascal', 1, AText);
 end;
 
-function TMcpRefactorHost.Run(AEdit: TMcpEditTools; const ARequest: TMcpRefactorRequest): string;
-var
-  mRead: TReferenceReadText;
-  mText, mUri, mReason: string;
+procedure TMcpRefactorHost.Close(const AFileName: string);
 begin
-  mRead := AEdit.ReadText;
-  if not mRead(ARequest.FileName, mText) then
-  begin
-    raise EMcpToolError.CreateFmt(cTexts[TRefactorHostText.IsNotReadable].Text, [ARequest.FileName]);
-  end;
-  // Vor der Suche: Am Konflikt fehlen die Umbauten, sonst hieße die Meldung „Kein Umbau an dieser Stelle“.
-  if (ARequest.Kind <> '') and TConflictGuard.Blocks(mText, mReason) then
-  begin
-    raise EMcpToolError.Create(mReason);
-  end;
-  mUri := TDocumentUris.FromPath(ARequest.FileName);
-  FDocuments.Open(mUri, 'pascal', 1, mText);
-  try
-    Result := TMcpRefactorTools.Run(AEdit, Source, ARequest);
-  finally
-    FDocuments.Close(mUri);
-  end;
+  FDocuments.Close(TDocumentUris.FromPath(AFileName));
 end;
 
-initialization
-  TAtlasTextTables.Add('Shell.Mcp.RefactorHost', cTexts);
+function TMcpRefactorHost.Actions(const AFileName: string; const ARange: TTextRange): TJSONArray;
+begin
+  Result := FCodeActions.ActionsAt(TDocumentUris.FromPath(AFileName), ARange);
+end;
+
+function TMcpRefactorHost.Execute(const ACommand: string; const AArguments: TJSONArray): TJSONValue;
+begin
+  Result := FCommands.Execute(ACommand, AArguments);
+end;
 
 end.

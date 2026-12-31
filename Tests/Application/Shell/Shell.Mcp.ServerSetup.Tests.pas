@@ -1,8 +1,8 @@
 ﻿unit Shell.Mcp.ServerSetup.Tests;
 
 // Einrichtung des MCP-Servers: abgeschaltete Werkzeuge aus mcp.disabledTools und abgeschalteten Funktionen (#227);
-// ConfigureServer an einem kleinen Projekt (Atlas.Tests.McpProject): abgeschaltete Werkzeuge, --restricted, batch,
-// Nachladen geänderter Dateien vor jedem Aufruf und die Prompts (NewPrompts).
+// ServerHost an einem kleinen Projekt (Atlas.Tests.McpProject): abgeschaltete Werkzeuge, --restricted, batch,
+// Nachladen geänderter Dateien vor jedem Aufruf und die Prompts.
 
 interface
 
@@ -39,21 +39,20 @@ type
     /// Laden beginnt erst nach dem Start.</summary>
     [Test]
     procedure StatusSettingsApplyAfterLoading;
-    /// <summary>NewPrompts meldet die Prompts am Server an.</summary>
+    /// <summary>Der eingerichtete Server bietet die Prompts an.</summary>
     [Test]
-    procedure NewPromptsRegistersPrompts;
+    procedure ConfiguredServerOffersPrompts;
   end;
 
 implementation
 
 uses
-  Mcp.Settings,
+  Mcp.Internals.Settings,
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
   System.SysUtils,
   System.JSON,
   System.IOUtils,
   Atlas.Common.Configuration.Contract,
-  Mcp.Prompts,
   Atlas.Common.Diagnostics.ServerActivity,
   Atlas.Common.Http.Contract,
   Atlas.Common.Logging.Providers.Logger,
@@ -223,25 +222,19 @@ begin
   end;
 end;
 
-procedure TMcpServerSetupTests.NewPromptsRegistersPrompts;
+procedure TMcpServerSetupTests.ConfiguredServerOffersPrompts;
 var
   mProject: TTestMcpProject;
-  mPrompts: TMcpPrompts;
   mListed: TJSONObject;
 begin
   mProject := TTestMcpProject.Create;
   try
     mProject.Start;
-    mPrompts := NewPrompts(mProject.Server, mProject.Services);
+    mListed := mProject.Server.ListPrompts;
     try
-      mListed := mProject.Server.ListPrompts;
-      try
-        Assert.IsTrue(mListed.GetValue<TJSONArray>('prompts').Count > 0, mListed.ToJSON);
-      finally
-        mListed.Free;
-      end;
+      Assert.IsTrue(mListed.GetValue<TJSONArray>('prompts').Count > 0, mListed.ToJSON);
     finally
-      mPrompts.Free;
+      mListed.Free;
     end;
   finally
     mProject.Free;

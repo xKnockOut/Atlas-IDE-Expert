@@ -1,9 +1,8 @@
 ﻿/// <summary>MCP-Modus: Dienste hinter den Werkzeugen.</summary>
 /// <remarks>
-/// Host-Rolle Shell: MCP-Modus (--mcp, #48), die Dienste hinter den Werkzeugen: Symbolindex der Projektgruppe,
-/// Index-, Code- und Bearbeitungswerkzeuge, Pfadregeln (#99), Architektur (#1118), Hotspots (#1354), Suche nach
-/// Bedeutung (#2294) und der Uses-Graph für find_path (#1117). Jeder Baustein in eigener Routine, damit die
-/// anonymen Methoden nur ihre Parameter einfangen.</remarks>
+/// Host-Rolle Shell: MCP-Modus (--mcp, #48), was der MCP-Dienst vom Server braucht: Projektgruppe mit Symbolindex,
+/// Arbeitsbereich und Adapter der Werkzeuge. Jeder Baustein in eigener Routine, damit die anonymen Methoden nur ihre
+/// Parameter einfangen; die Werkzeuge selbst legt Mcp an (Mcp.Providers.Service).</remarks>
 unit Shell.Mcp.Services;
 
 interface
@@ -13,21 +12,11 @@ uses
   Atlas.Common.Logging.Contract,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
-  Mcp.Server,
-  Mcp.IndexTools,
-  Mcp.CodeTools,
-  Mcp.Paths,
-  Mcp.EditTools,
-  Atlas.Common.Architecture.Service,
-  Atlas.Common.Architecture.UsesService,
-  Atlas.Common.Architecture.UsesLocator,
-  Atlas.Common.Hotspots.Service,
-  Atlas.Common.Index.Meaning.Service,
-  Atlas.Common.Semantics.OutputSource,
   Core.Workspace,
   Core.WorkspaceGroup,
   Mcp.Contract.Workspace,
-  Mcp.Tools.Context;
+  Mcp.Contract.Host,
+  Atlas.Common.Semantics.Impact;
 
 type
   /// <summary>Alle Dienste eines MCP-Laufs; Free gibt sie in umgekehrter Reihenfolge frei.</summary>
@@ -40,16 +29,6 @@ type
     Group: TCoreWorkspaceGroup;
     /// <summary>Group für die MCP-Werkzeuge (Adapters.Mcp.Workspace).</summary>
     McpWorkspace: IMcpWorkspace;
-    Tools: TMcpIndexTools;
-    Code: TMcpCodeTools;
-    Guard: TMcpPathGuard;
-    Edit: TMcpEditTools;
-    Architecture: TArchitectureService;
-    Hotspots: THotspotService;
-    Meaning: TMeaningSearchService;
-    OutputSources: TOutputSourceService;
-    PathGraphs: TUsesGraphService;
-    PathLocator: TUsesLocator;
     /// <summary>Legt Index, Gruppe und Dienste für den Ordner ARoot an; noch ohne Laden.</summary>
     class function Create(const ARoot: string; const ALogger: ILogger): TMcpServices; static;
     /// <summary>Gibt die Werkzeuge und Dienste frei.</summary>
@@ -58,14 +37,17 @@ type
     function Workspace: TCoreWorkspace;
     /// <summary>Alle Dateien der Gruppe (für Werkzeuge, die erst beim Aufruf lesen).</summary>
     function AllFiles: TFunc<TArray<string>>;
-    /// <summary>Kontext der Werkzeuge mit AServer.</summary>
-    function ToolContext(AServer: TMcpServer): TMcpToolContext;
+    /// <summary>Optionen der Auswirkungsanalyse (#1120) je Datei nach den Einstellungen des Hauptprojekts.</summary>
+    function ImpactOptions: TImpactOptionsProvider;
+    /// <summary>Umgebung des MCP-Dienstes mit allen Adaptern, ohne Rückrufe und refactor (Shell.Mcp.ServerSetup).
+    /// </summary>
+    function Host: TMcpHost;
     /// <summary>Adapter der Werkzeuge: Prozesse, Versionsverwaltung, Git-Verzeichnis; ohne Prüfung von Texten.
     /// </summary>
     class function HostAdapters: TMcpHostAdapters; static;
-    /// <summary>Codewerkzeuge über den Index von AGroup für den Ordner ARoot, wie Code, für einen Lauf ohne die
-    /// übrigen Dienste (--merge-risks, #3637); gehört dem Aufrufer.</summary>
-    class function CodeTools(AGroup: TCoreWorkspaceGroup; const ARoot: string): TMcpCodeTools; static;
+    /// <summary>Wie ImpactOptions für einen Lauf ohne die übrigen Dienste (--merge-risks, #3637): AGroup mit dem
+    /// Ordner ARoot.</summary>
+    class function ImpactOptionsFor(AGroup: TCoreWorkspaceGroup; const ARoot: string): TImpactOptionsProvider; static;
     /// <summary>Wie HostAdapters mit der Prüfung von Texten und find_unused_code über Projekt, Symbole und Index
     /// aus AGroup.</summary>
     class function GroupAdapters(AGroup: TCoreWorkspaceGroup): TMcpHostAdapters; static;
@@ -74,7 +56,6 @@ type
 implementation
 
 uses
-  System.IOUtils,
   Shell.Composition.Mcp,
   Shell.Composition.ProjectFindings,
   Core.ProjectFindings,
@@ -83,20 +64,11 @@ uses
   Atlas.Common.Index.Processes,
   Atlas.Common.Documents.Providers.DocumentStore,
   Atlas.Common.Configuration.Contract,
-  Atlas.Common.Semantics.Rationale,
-  Atlas.Common.Semantics.Impact,
-  Atlas.Common.Semantics.References,
-  Atlas.Common.Projects.Contract,
-  Atlas.Common.Architecture.UsesGraph,
   Framework.Server,
-  Atlas.Text.AssistantOrigin.Contract,
-  Mcp.Tools.Ide,
-  Mcp.Tools.Architecture,
   Atlas.Common.Compiler.Contract,
   Atlas.VersionControl.Repository.Providers.Git,
   Core.VersionControlChanges,
   Shell.Composition.Platform,
-  Core.Bootstrap,
   Shell.Composition.CheckRefactorings,
   Adapters.Mcp.Workspace,
   Adapters.Mcp.Process,
@@ -123,8 +95,19 @@ uses
   Atlas.Common.Checks.Contract,
   Atlas.Common.Semantics.References.Settings,
   Atlas.Common.Semantics.Navigation.Settings,
-  Atlas.Common.Semantics.Hints.Settings,
-  Atlas.Common.Testing.TestUnits.Settings;
+  Atlas.Common.Testing.TestUnits.Settings,
+  Atlas.Common.Documents.FileEncoding,
+  Atlas.Common.Pascal.Contract,
+  Atlas.Common.Product.Version,
+  Atlas.Common.Testing.TestProjects,
+  Core.Bootstrap;
+
+/// <summary>TCoreBootstrap.ReadSourceText als einfache Routine: Gruppe und Befund-Cache haben je einen eigenen
+/// Methodenreferenztyp.</summary>
+function ReadSource(const AFileName: string; out AText: string): Boolean;
+begin
+  Result := TCoreBootstrap.ReadSourceText(AFileName, AText);
+end;
 
 function NewProcess: ICompilerProcess;
 begin
@@ -171,127 +154,6 @@ begin
     end;
 end;
 
-function EnsureUnitOf(AGroup: TCoreWorkspaceGroup): TFunc<string, Boolean>;
-begin
-  Result :=
-    function(AUnitName: string): Boolean
-    begin
-      Result := AGroup.EnsureUnit(AUnitName);
-    end;
-end;
-
-function ReferenceFilesOf(AGroup: TCoreWorkspaceGroup): TReferenceFilesProvider;
-begin
-  Result :=
-    function: TArray<string>
-    begin
-      Result := AGroup.AllFiles;
-    end;
-end;
-
-/// <summary>Defines des Projekts, zu dem die Datei gehört (Projektgruppe, #1112).</summary>
-function DefinesOf(AGroup: TCoreWorkspaceGroup): TUsesDefinesFunc;
-begin
-  Result :=
-    function(const AFileName: string): TArray<string>
-    begin
-      if not AGroup.WorkspaceOf(AFileName).State.Defines(Result) then
-      begin
-        Result := nil;
-      end;
-    end;
-end;
-
-/// <summary>Package einer Unit: .dpk unter ARoot, deren contains sie führt; '' ohne.</summary>
-function PackageOfUnit(const ARoot, AUnitName: string): string;
-var
-  mDpk, mText: string;
-begin
-  Result := '';
-  for mDpk in TDirectory.GetFiles(ARoot, '*.dpk', TSearchOption.soAllDirectories) do
-  begin
-    if ReadSourceText(mDpk, mText) and TMcpIndexTools.PackageContains(mText, AUnitName) then
-    begin
-      Exit(ChangeFileExt(ExtractFileName(mDpk), ''));
-    end;
-  end;
-end;
-
-function NewIndexTools(const AIndex: ISymbolIndex; AWorkspace: TCoreWorkspace; const ARoot: string):
-  TMcpIndexTools;
-var
-  mRoot: string;
-begin
-  mRoot := ARoot;
-  Result := TMcpIndexTools.Create(AIndex, ReadSourceText);
-  // Begründungen (#1123): Einstellungen und ADR-Ordner des Arbeitsbereichs.
-  Result.RationaleOptionsFunc :=
-    function: TRationaleOptions
-    begin
-      Result := TRationaleOptions.FromSettings(AWorkspace.Configuration.Settings, mRoot);
-    end;
-  // Doku am Rumpf (#2426): hints.xmlDocAtBody des Arbeitsbereichs.
-  Result.XmlDocAtBodyFunc :=
-    function: Boolean
-    begin
-      Result := THintSettings.From(AWorkspace.Configuration.Settings).XmlDocAtBody;
-    end;
-  // Wirkungen unter Routinen (#3928): hints.effects des Arbeitsbereichs.
-  Result.EffectsFunc :=
-    function: Boolean
-    begin
-      Result := THintSettings.From(AWorkspace.Configuration.Settings).Effects;
-    end;
-  Result.PackageOf :=
-    function(const AUnitName: string): string
-    begin
-      Result := PackageOfUnit(mRoot, AUnitName);
-    end;
-end;
-
-/// <summary>Programmtext des Testprojekts (testUnits.project, sonst das erste DUnitX-Projekt unter ARoot); ''
-/// ohne.</summary>
-function TestProgramText(const ASettings: TServerSettings; const ARoot: string): string;
-var
-  mProject, mCandidate: string;
-  mInfo: TProjectInfo;
-begin
-  Result := '';
-  mProject := TTestUnitSettings.From(ASettings).Project;
-  if (mProject <> '') and not TPath.IsPathRooted(mProject) then
-  begin
-    mProject := TPath.Combine(ARoot, mProject);
-  end;
-  if mProject = '' then
-  begin
-    for mCandidate in ProjectFilesUnder(ARoot) do
-    begin
-      if IsTestProject(mCandidate) then
-      begin
-        mProject := mCandidate;
-        Break;
-      end;
-    end;
-  end;
-  if mProject = '' then
-  begin
-    Exit;
-  end;
-  if FileExists(ChangeFileExt(mProject, '.dproj')) and LoadProject(ChangeFileExt(mProject, '.dproj'), '', '', mInfo)
-    and (mInfo.MainSource <> '') then
-  begin
-    mProject := mInfo.MainSource;
-  end
-  else
-  begin
-    mProject := ChangeFileExt(mProject, '.dpr');
-  end;
-  if not ReadSourceText(mProject, Result) then
-  begin
-    Result := '';
-  end;
-end;
-
 /// <summary>Auswirkungsanalyse (#1120): Tiefe aus navigation, Testunits aus testUnits und dem Testprogramm.
 /// </summary>
 function ImpactOptionsOf(AWorkspace: TCoreWorkspace; const ARoot: string): TImpactOptionsProvider;
@@ -311,58 +173,43 @@ begin
       // Kein Watchdog wie im LSP: großzügig, die Antwort meldet das erreichte Limit.
       Result.TimeoutMs := 60000;
       Result.Tests :=
-        TImpactTestScope.FromProgram(TTestUnitSettings.From(mSettings).Pattern, TestProgramText(mSettings, mRoot));
+        TImpactTestScope.FromProgram(TTestUnitSettings.From(mSettings).Pattern, TTestProjects.ProgramText(TTestUnitSettings.From(mSettings).Project, mRoot));
     end;
 end;
 
-/// <summary>Treffersicherheit wie im Editor (#1119).</summary>
-function ReferenceSettingsOf(AWorkspace: TCoreWorkspace): TReferenceSettingsProvider;
-begin
-  Result :=
-    function(const AUri: string): TReferenceSettings
-    begin
-      Result := TReferenceSettings.From(AWorkspace.Configuration.Settings);
-    end;
-end;
-
-function NewCodeTools(const AIndex: ISymbolIndex; AGroup: TCoreWorkspaceGroup; const ARoot: string):
-  TMcpCodeTools;
-begin
-  Result := TMcpCodeTools.Create(AIndex, ReadSourceText, ReferenceFilesOf(AGroup), AGroup.UnitLoader());
-  // Nicht auflösbare Bezeichner mit den Symbolen und Include-Dateien des Projekts (#860).
-  Result.CheckSource := CheckSourceOf(TMcpWorkspaceAdapter.ForGroup(AGroup));
-  Result.SettingsFor := ReferenceSettingsOf(AGroup.Main);
-  Result.ImpactOptionsFor := ImpactOptionsOf(AGroup.Main, ARoot);
-end;
-
-/// <summary>Pfadregeln (#99): Arbeitsordner und Include-Pfade, Verknüpfungen aufgelöst.</summary>
-function NewGuard(AWorkspace: TCoreWorkspace; const ARoot: string): TMcpPathGuard;
-begin
-  Result := TMcpPathGuard.Create(ARoot,
-    function: TArray<string>
-    begin
-      Result := AWorkspace.State.IncludePaths;
-    end,
-    function(APath: string): string
-    begin
-      Result := TServerPlatform.CanonicalizePath(APath);
-    end);
-end;
-
-function AuditOf(const ALogger: ILogger): TMcpAudit;
+/// <summary>Protokoll der schreibenden Werkzeuge (#99).</summary>
+function AuditOf(const ALogger: ILogger): TProc<string>;
 var
   mLogger: ILogger;
 begin
   mLogger := ALogger;
   Result :=
-    procedure(const AText: string)
+    procedure(AText: string)
     begin
       mLogger.Info(AText);
     end;
 end;
 
+function Canonicalized(APath: string): string;
+begin
+  Result := TServerPlatform.CanonicalizePath(APath);
+end;
+
+/// <summary>Symbole und Include-Dateien je Datei (#860) aus dem Projekt in AGroup, zu dem sie gehört.</summary>
+function SourceOf(AGroup: TCoreWorkspaceGroup): TPascalSourceFunc;
+var
+  mWorkspace: IMcpWorkspace;
+begin
+  mWorkspace := TMcpWorkspaceAdapter.ForGroup(AGroup);
+  Result :=
+    function(const AFileName: string): TPascalSource
+    begin
+      Result := mWorkspace.CheckSource(AFileName);
+    end;
+end;
+
 /// <summary>AGroup.RuleProject als Methodenreferenz (#1112): Die Prüfregeln bekommen Symbolindex und
-/// Projektdienste wie im Server. In eigener Routine, aus denselben Gründen wie CheckSourceOf.</summary>
+/// Projektdienste wie im Server. In eigener Routine, aus denselben Gründen wie SourceOf.</summary>
 function CheckProjectOf(AGroup: TCoreWorkspaceGroup): TCheckProjectFunc;
 begin
   Result :=
@@ -386,7 +233,7 @@ begin
     begin
       Result := AGroup.Index;
     end;
-  mServices.ReadText := ReadSourceText;
+  mServices.ReadText := ReadSource;
   Result := TShellProjectFindings.NewStore(mServices);
 end;
 
@@ -428,79 +275,18 @@ begin
   Result.LockFile := TProjectBuilds.DefaultLockFile;
 end;
 
-/// <summary>Schreiben über die IDE, wenn die Datei dort offen ist (#397), sonst auf die Platte.</summary>
-function WriteTextOf(const AIde: TMcpIde): TMcpWriteText;
-begin
-  Result :=
-    procedure(const AFileName, AText: string)
-    begin
-      AIde.WriteSourceText(AFileName, AText);
-    end;
-end;
-
-/// <summary>Im Editor der IDE ungespeichert geänderte Dateien.</summary>
-function DirtyFilesOf(const AIde: TMcpIde): TMcpDirtyFiles;
-begin
-  Result :=
-    function: TArray<string>
-    begin
-      Result := AIde.EditorDirtyFiles;
-    end;
-end;
-
-/// <summary>Änderung an einer ungespeicherten Datei in der IDE zurückhalten (#2605).</summary>
-function HoldTextOf(const AIde: TMcpIde): TMcpHoldText;
-begin
-  Result :=
-    function(const AFileName, AExpected, AText: string; out AReason: string): TMcpHoldResult
-    begin
-      Result := AIde.HoldSourceText(AFileName, AExpected, AText, AReason);
-    end;
-end;
-
-/// <summary>Herkunft der Änderungen an die IDE (#2616): Client und Sitzung von AGroup beim Aufruf (den Namen trägt
-/// initialize erst nach).</summary>
-function OriginOf(AGroup: TCoreWorkspaceGroup): TMcpIdeOriginFunc;
-begin
-  Result :=
-    function: TAtlasAssistantOrigin
-    begin
-      Result := TAtlasAssistantOrigin.Make(AGroup.ProcessIdentity.Client, AGroup.ProcessIdentity.Session);
-    end;
-end;
-
-function NewEditTools(const AIndex: ISymbolIndex; AGroup: TCoreWorkspaceGroup; ACode: TMcpCodeTools;
-  const ALogger: ILogger): TMcpEditTools;
-var
-  mIde: TMcpIde;
-begin
-  mIde := TMcpIde.Create(TMcpProcessAdapter.New, OriginOf(AGroup));
-  Result := TMcpEditTools.Create(AIndex, ReadSourceText, WriteTextOf(mIde), AllFilesOf(AGroup),
-    AGroup.UnitLoader());
-  Result.DirtyFiles := DirtyFilesOf(mIde);
-  // Ungespeicherte Dateien hält die IDE zurück, statt abzulehnen (#2605).
-  Result.HoldText := HoldTextOf(mIde);
-  Result.CheckSource := ACode.CheckSource;
-  Result.SettingsFor := ACode.SettingsFor;
-  Result.Extract := TMcpComposition.Extract;
-  Result.Formatting := TMcpComposition.Formatting;
-  Result.BulkFix := TMcpComposition.BulkFix(CheckProjectOf(AGroup), ACode.CheckSource);
-  Result.Audit := AuditOf(ALogger);
-end;
-
 { TMcpServices }
 
 class function TMcpServices.Create(const ARoot: string; const ALogger: ILogger): TMcpServices;
 var
   mIdentity: TIndexProcessInfo;
-  mPathOptions: TUsesGraphOptions;
 begin
   Result := Default(TMcpServices);
   Result.Root := ARoot;
   Result.Index := TSymbolIndex.Create;
   Result.Store := NewStore;
   Result.Group := TCoreWorkspaceGroup.Create(ARoot, Result.Store, ALogger, Result.Index, 'atlas-mcp-index',
-    TShellPlatformAdapters.WorkspaceFactories, ReadSourceText);
+    TShellPlatformAdapters.WorkspaceFactories, ReadSource);
   // Anmeldung am Index-Cache für „Prozesse am Projekt“ (#62); den Namen des MCP-Clients trägt initialize nach (#1883).
   mIdentity := Default(TIndexProcessInfo);
   mIdentity.Pid := TServerPlatform.CurrentProcessId;
@@ -512,36 +298,10 @@ begin
   Result.Group.ProcessIdentity := mIdentity;
   Result.Group.Refactorings := TShellCheckRefactorings.Create;
   Result.McpWorkspace := TMcpWorkspaceAdapter.ForGroup(Result.Group);
-  Result.Tools := NewIndexTools(Result.Index, Result.Group.Main, ARoot);
-  Result.Code := NewCodeTools(Result.Index, Result.Group, ARoot);
-  Result.Guard := NewGuard(Result.Group.Main, ARoot);
-  Result.Edit := NewEditTools(Result.Index, Result.Group, Result.Code, ALogger);
-  // Architekturübersicht (#1118) und Hotspots (#1354): dieselben Dienste wie im LSP-Server und auf der
-  // Kommandozeile.
-  Result.Architecture := TArchitectureService.Create(Result.Index, TCoreBootstrap.SourceReader(),
-    DefinesOf(Result.Group));
-  Result.Hotspots := THotspotService.Create(Result.Index, TCoreBootstrap.SourceReader());
-  Result.Meaning := TMeaningSearchService.Create(Result.Index, TCoreBootstrap.SourceReader());
-  Result.OutputSources := TOutputSourceService.Create(Result.Index, TCoreBootstrap.SourceReader());
-  // Weg zwischen Symbolen (#1117): eigener Uses-Graph samt Bibliotheks-Units (Start oder Ziel).
-  mPathOptions := TUsesGraphOptions.Default;
-  mPathOptions.IncludeLibrary := True;
-  Result.PathGraphs := TUsesGraphService.Create(Result.Index, mPathOptions);
-  Result.PathLocator := TUsesLocator.Create(TCoreBootstrap.SourceReader(), DefinesOf(Result.Group));
 end;
 
 procedure TMcpServices.Free;
 begin
-  Guard.Free;
-  Edit.Free;
-  Code.Free;
-  Tools.Free;
-  Architecture.Free;
-  OutputSources.Free;
-  Meaning.Free;
-  Hotspots.Free;
-  PathLocator.Free;
-  PathGraphs.Free;
   McpWorkspace := nil;
   Group.Free;
 end;
@@ -556,34 +316,41 @@ begin
   Result := AllFilesOf(Group);
 end;
 
-function TMcpServices.ToolContext(AServer: TMcpServer): TMcpToolContext;
+function TMcpServices.ImpactOptions: TImpactOptionsProvider;
 begin
-  Result := Default(TMcpToolContext);
-  Result.Server := AServer;
-  Result.Tools := Tools;
-  Result.Code := Code;
-  Result.Workspace := McpWorkspace;
-  Result.UsesGraph := Group.UsesGraph;
+  Result := ImpactOptionsFor(Group, Root);
+end;
+
+/// <summary>GroupAdapters mit den Werkzeugen, die Arbeitsbereich und Auswirkungsanalyse brauchen.</summary>
+function WorkspaceAdapters(const AServices: TMcpServices): TMcpHostAdapters;
+var
+  mGit: TGitCall;
+  mImpact: TImpactOptionsProvider;
+  mWorkspace: IMcpWorkspace;
+begin
+  mWorkspace := AServices.McpWorkspace;
+  mImpact := AServices.ImpactOptions();
+  mGit := TLinterShell.GitCall(TCheckCi.cGitTimeoutMs);
+  Result := TMcpServices.GroupAdapters(AServices.Group);
+  Result.AffectedTests := TMcpAffectedTestsAdapter.New(mWorkspace, VcsAccess, mImpact, AServices.Group.UsesGraph);
+  Result.BreakingCommits := TMcpBreakingCommitAdapter.New(TMcpBreakingCommitAdapter.WorkspaceHost(mGit, mWorkspace,
+    mImpact));
+  Result.BreakingChanges := TMcpBreakingChangeAdapter.New(TMcpBreakingChangeAdapter.WorkspaceHost(mGit, mWorkspace,
+    mImpact));
+  Result.CommitMessage := TMcpCommitMessageAdapter.New(mWorkspace, VcsAccess, AServices.Group.Logger);
+  Result.Sbom := TMcpSbomAdapter.New(mWorkspace, TShellPlatformAdapters.SbomSession());
+end;
+
+function TMcpServices.Host: TMcpHost;
+begin
+  Result := Default(TMcpHost);
+  Result.Name := TProductVersion.cName;
+  Result.Version := TProductVersion.cVersion;
   Result.Root := Root;
-  Result.Guard := Guard;
-  Result.Edit := Edit;
-  Result.Architecture := ArchitectureOf(McpWorkspace, Architecture, AllFiles(), Root);
-  Result.FindPath := FindPathOf(Index, PathGraphs, PathLocator, McpWorkspace, EnsureUnitOf(Group), Root);
-  Result.Index := Index;
-  Result.Hotspots := Hotspots;
-  Result.Meaning := Meaning;
-  Result.OutputSources := OutputSources;
-  Result.ImpactOptionsFor := Code.ImpactOptionsFor;
-  Result.Adapters := GroupAdapters(Group);
-  Result.Adapters.AffectedTests := TMcpAffectedTestsAdapter.New(McpWorkspace, VcsAccess, Code.ImpactOptionsFor,
-    Group.UsesGraph);
-  Result.Adapters.BreakingCommits := TMcpBreakingCommitAdapter.New(TMcpBreakingCommitAdapter.WorkspaceHost(
-    TLinterShell.GitCall(TCheckCi.cGitTimeoutMs), McpWorkspace, Code.ImpactOptionsFor));
-  Result.Adapters.BreakingChanges := TMcpBreakingChangeAdapter.New(TMcpBreakingChangeAdapter.WorkspaceHost(
-    TLinterShell.GitCall(TCheckCi.cGitTimeoutMs), McpWorkspace, Code.ImpactOptionsFor));
-  Result.Adapters.CommitMessage := TMcpCommitMessageAdapter.New(McpWorkspace, VcsAccess, Group.Logger);
-  Result.Adapters.Sbom := TMcpSbomAdapter.New(McpWorkspace, TShellPlatformAdapters.SbomSession());
-  Result.Started := Now;
+  Result.Workspace := McpWorkspace;
+  Result.Adapters := WorkspaceAdapters(Self);
+  Result.Canonicalize := Canonicalized;
+  Result.Audit := AuditOf(Group.Logger);
 end;
 
 class function TMcpServices.HostAdapters: TMcpHostAdapters;
@@ -610,20 +377,21 @@ begin
   Result.CoverageMeasure := TMcpCoverageMeasureAdapter.New(TCoverageMeasure.ProcessHost(NewProcess));
 end;
 
-class function TMcpServices.CodeTools(AGroup: TCoreWorkspaceGroup; const ARoot: string): TMcpCodeTools;
+class function TMcpServices.ImpactOptionsFor(AGroup: TCoreWorkspaceGroup; const ARoot: string):
+  TImpactOptionsProvider;
 begin
-  Result := NewCodeTools(AGroup.Index, AGroup, ARoot);
-  // Ohne Arbeitsbereich setzt sie sonst niemand; die MCP-Werkzeuge nehmen sie je Aufruf aus dem Arbeitsbereich.
-  Result.Namespaces := AGroup.Main.State.Namespaces;
+  Result := ImpactOptionsOf(AGroup.Main, ARoot);
 end;
 
 class function TMcpServices.GroupAdapters(AGroup: TCoreWorkspaceGroup): TMcpHostAdapters;
 begin
   Result := HostAdapters;
-  Result.TextChecks := TMcpComposition.TextChecks(CheckProjectOf(AGroup),
-    CheckSourceOf(TMcpWorkspaceAdapter.ForGroup(AGroup)), FindingsOf(AGroup));
+  Result.TextChecks := TMcpComposition.TextChecks(CheckProjectOf(AGroup), SourceOf(AGroup), FindingsOf(AGroup));
   Result.DeadCode := DeadCodeOf(AGroup);
   Result.CommandLineBuilds := TMcpCommandLineBuildAdapter.New(ProjectBuildHostOf(AGroup));
+  Result.Extract := TMcpComposition.Extract;
+  Result.Formatting := TMcpComposition.Formatting;
+  Result.BulkFix := TMcpComposition.BulkFix(CheckProjectOf(AGroup), SourceOf(AGroup));
 end;
 
 end.

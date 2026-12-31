@@ -2,7 +2,7 @@
 /// </summary>
 /// <remarks>
 /// Je Stand eine Arbeitskopie (Worktree oder Kopie) bauen und nur die gewählten Tests laufen lassen: Probe für
-/// find_breaking_commit (#3932). Die Probe selbst liefert Mcp.TestStates; den Bau über die Kommandozeile stellt der
+/// find_breaking_commit (#3932). Die Probe selbst liefert Mcp.Internals.TestStates; den Bau über die Kommandozeile stellt der
 /// Host (Adapters.Mcp.CommandLineBuild), ohne nutzbaren Kommandozeilen-Compiler baut die laufende IDE.</remarks>
 unit Mcp.Contract.TestStates;
 

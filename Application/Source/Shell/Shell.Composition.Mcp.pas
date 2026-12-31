@@ -21,7 +21,9 @@ uses
   Atlas.Common.Checks.Contract,
   Atlas.Common.Projects.Contract.Group,
   Atlas.Common.Pascal.Contract,
-  Core.ProjectFindings;
+  Core.ProjectFindings,
+  Mcp.Contract.BuildFile,
+  Mcp.Contract.Settings;
 
 type
   TMcpComposition = record
@@ -57,6 +59,10 @@ type
     /// <summary>Die eingebauten Regeln, die bei fehlenden uses-Units schweigen oder nur teilweise prüfen (#2993).
     /// </summary>
     class function IndexRules: TArray<TIndexDependentRule>; static;
+    /// <summary>Werte des Abschnitts mcp, die der Server selbst braucht.</summary>
+    class function Settings: IMcpSettings; static;
+    /// <summary>Text der Datei mit dem letzten Build der IDE (#556).</summary>
+    class function BuildFile: IMcpBuildFile; static;
   end;
 
 implementation
@@ -79,7 +85,9 @@ uses
   Adapters.Mcp.Extract,
   Adapters.Mcp.Formatting,
   Adapters.Mcp.RuleDocs,
-  Adapters.Mcp.TextChecks;
+  Adapters.Mcp.TextChecks,
+  Mcp.Providers.BuildFile,
+  Mcp.Providers.Settings;
 
 { TMcpComposition }
 
@@ -163,6 +171,16 @@ end;
 class function TMcpComposition.IndexRules: TArray<TIndexDependentRule>;
 begin
   Result := TShellRules.Selection.IndexDependent;
+end;
+
+class function TMcpComposition.Settings: IMcpSettings;
+begin
+  Result := TMcpSettingsProvider.Create;
+end;
+
+class function TMcpComposition.BuildFile: IMcpBuildFile;
+begin
+  Result := TMcpBuildFileProvider.Create;
 end;
 
 end.

@@ -2,7 +2,7 @@
 # Stand 22.12.2026 (#3990), je Testunit übersetzt und ausgeführt (Test-Fpc.sh mit einer Teilliste, das Testprogramm mit dem
 # Unit-Namen als Argument). Einziger Grund ist die Laufzeit. Windows-Pfade in Testdaten schreibt TTestData.Native in der Form
 # des Systems; Tests mit Zeitgrenze stehen in einer eigenen Unit, damit die übrigen Tests ihres Themas hier laufen.
-# Units wie Core.AffectedTests oder Mcp.LastTests sind keine Testunits (ohne [TestFixture]) und gehören in keine Liste.
+# Units wie Core.AffectedTests oder Mcp.Internals.LastTests sind keine Testunits (ohne [TestFixture]) und gehören in keine Liste.
 # Eine Unit kommt nach FpcTests.txt, sobald sie unter FPC grün ist; diese Liste prüft kein Werkzeug.
 
 Atlas.Common.Pascal.Parser.Speed.Tests	Laufzeit	OutlineAndFoldingWithin100Ms: Zeitgrenze 100 ms; unter FPC (-O1, Bereichsprüfung) 86 bis 104 ms, davon BuildSymbols allein etwa 80 ms (System.JSON-Ersatz); die Grenze bleibt, der Test läuft unter Delphi

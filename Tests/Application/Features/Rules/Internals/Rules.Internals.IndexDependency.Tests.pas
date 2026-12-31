@@ -87,7 +87,7 @@ begin
   end;
 end;
 
-/// <summary>Ordner der eingebauten Regeln unter dem Quellbaum (Rules/Builtin und Rules/Internals/Builtin).</summary>
+/// <summary>Ordner der eingebauten Regeln unter dem Quellbaum (Rules/Internals/Builtin).</summary>
 function BuiltinFolders: TArray<string>;
 var
   mRules: string;
@@ -95,8 +95,7 @@ begin
   mRules := TTestData.Path(TPath.Combine('..', TPath.Combine('Application', TPath.Combine('Source',
     TPath.Combine('Features', 'Rules')))));
   Assert.AreNotEqual('', mRules, 'Quelltexte der Regeln nicht gefunden');
-  Result := TArray<string>.Create(TPath.Combine(mRules, 'Builtin'),
-    TPath.Combine(TPath.Combine(mRules, 'Internals'), 'Builtin'));
+  Result := TArray<string>.Create(TPath.Combine(TPath.Combine(mRules, 'Internals'), 'Builtin'));
 end;
 
 { TRuleIndexDependencyTests }

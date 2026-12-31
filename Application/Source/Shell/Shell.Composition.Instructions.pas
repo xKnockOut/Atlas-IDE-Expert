@@ -30,15 +30,14 @@ type
 implementation
 
 uses
-  Mcp.Settings,
   System.JSON,
   System.IOUtils,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.Providers.DiskFileSystem,
-  Atlas.Common.Localization.Texts,
   Shell.Composition.Rules,
-  Core.Workspace;
+  Core.Workspace,
+  Shell.Composition.Mcp;
 
 function ReadInstructions(const AFileName: string; out ABytes: TBytes): Boolean;
 begin
@@ -93,8 +92,7 @@ end;
 class function TShellInstructions.Run(const ARoot: string; const ASettings: TServerSettings;
   AWrite: Boolean): TArray<TInstructionsFile>;
 begin
-  Result := InstructionFiles.Run(ARoot, ASettings, TAtlasLocale.Code(TMcpSettings.From(ASettings).TextLanguage),
-    AWrite);
+  Result := InstructionFiles.Run(ARoot, ASettings, TMcpComposition.Settings.PromptLanguage(ASettings), AWrite);
 end;
 
 class procedure TShellInstructions.Attach(ACommands: TLspCommands; AWorkspaces: TShellWorkspaceRegistry;

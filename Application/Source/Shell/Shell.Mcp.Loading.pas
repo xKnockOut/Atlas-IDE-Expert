@@ -71,8 +71,8 @@ type
     /// versuchen.</summary>
     procedure Ensure(ATimeoutMs: Cardinal); overload;
     /// <summary>Vor dem Werkzeug AName: Die Suchen nach dem Verursacher eines roten Tests warten geduldig, wenn der
-    /// Client Fortschritt hören will (TMcpProgress.Wanted); alle anderen Aufrufe wie Ensure.</summary>
-    procedure EnsureFor(const AName: string; const AToken: IJsonRpcCancellationToken);
+    /// Client Fortschritt hören will (AWantsProgress); alle anderen Aufrufe wie Ensure.</summary>
+    procedure EnsureFor(const AName: string; AWantsProgress: Boolean; const AToken: IJsonRpcCancellationToken);
     /// <summary>Wie Ensure mit ATimeoutMs, endet aber auch, sobald AToken (darf nil sein) abgebrochen ist oder
     /// der Client weg ist.</summary>
     procedure EnsurePatiently(const AToken: IJsonRpcCancellationToken; ATimeoutMs: Cardinal);
@@ -93,8 +93,7 @@ implementation
 uses
   System.Diagnostics,
   System.StrUtils,
-  Mcp.Progress,
-  Mcp.Server,
+  Mcp.Contract.Errors,
   Atlas.Common.JsonRpc.PendingRequests,
   Atlas.Common.Localization.Texts;
 
@@ -242,9 +241,10 @@ begin
   end;
 end;
 
-procedure TMcpLoading.EnsureFor(const AName: string; const AToken: IJsonRpcCancellationToken);
+procedure TMcpLoading.EnsureFor(const AName: string; AWantsProgress: Boolean;
+  const AToken: IJsonRpcCancellationToken);
 begin
-  if MatchText(AName, cPatientTools) and TMcpProgress.Wanted then
+  if AWantsProgress and MatchText(AName, cPatientTools) then
   begin
     EnsurePatiently(AToken, cPatientWaitMs);
   end
