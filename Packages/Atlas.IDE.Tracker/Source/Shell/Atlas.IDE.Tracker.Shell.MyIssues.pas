@@ -47,7 +47,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Settings.Hosting.Options,
-  Atlas.IDE.Tracker.Shell.WelcomeLink,
+  Atlas.IDE.Tracker.Adapters.WelcomeLink,
   Atlas.IDE.Tracker.Shell.HostAdapters,
   Atlas.IDE.Tracker.Shell.Mentions,
   Atlas.IDE.Tracker.Shell.IssueCounts,

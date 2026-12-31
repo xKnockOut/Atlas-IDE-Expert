@@ -98,7 +98,7 @@ uses
   Atlas.Common.Documents.AtomicFile,
   Atlas.Common.Localization.Texts,
   Atlas.Text.Json,
-  Shell.Composition.CommandLog,
+  Adapters.JsonRpc.CommandLog,
   Shell.Composition.Rules,
   Lsp.Providers.Baseline,
   Lsp.Adapters.BulkFix,
@@ -351,9 +351,9 @@ end;
 
 procedure TShellBaselines.RegisterCommands(ACommands: TLspCommands);
 var
-  mLog: TShellCommandLog;
+  mLog: TServerCommandLog;
 begin
-  mLog := TShellCommandLog.Create(ACommands, FServices.Logger);
+  mLog := TServerCommandLog.Create(ACommands, FServices.Logger);
   try
     mLog.Describe(TLspBaseline.cCommand, BaselineLine);
     mLog.Describe(TLspBulkFix.cCommand, BulkFixLine);

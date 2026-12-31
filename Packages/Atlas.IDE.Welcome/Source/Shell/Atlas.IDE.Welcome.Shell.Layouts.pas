@@ -22,7 +22,7 @@
 ///   Sitzung.
 /// Rechtsklick „Ausblenden“ und „Einstellungen dazu …“ kommen als Hooks aus
 /// der Komposition (TAtlasIdeHide), damit Welcome nicht vom Editor abhängt.
-/// Den Tafeln gibt Atlas.IDE.Welcome.Shell.Layouts.Arrange das als IAtlasWelcomeArrangeSource weiter.</remarks>
+/// Den Tafeln gibt Atlas.IDE.Welcome.Adapters.Arrange das als IAtlasWelcomeArrangeSource weiter.</remarks>
 unit Atlas.IDE.Welcome.Shell.Layouts;
 
 interface
@@ -31,13 +31,13 @@ uses
   System.SysUtils,
   System.Types,
   Atlas.Plugin.Settings.Values,
-  Atlas.IDE.Welcome.Page.Contract.OwnTileStates,
   Atlas.IDE.Welcome.Page.Contract.Sources,
   Atlas.IDE.Welcome.Adapters.Module,
-  Atlas.IDE.Welcome.Page.Contract;
+  Atlas.IDE.Welcome.Page.Contract,
+  Atlas.IDE.Welcome.Adapters.Arrange;
 
 type
-  TAtlasIdeWelcomeLayouts = class(TInterfacedObject)
+  TAtlasIdeWelcomeLayouts = class(TAtlasWelcomeArrangeTarget)
   public const
     /// <summary>Befehl der Befehlspalette: Bearbeitungsmodus an/aus.</summary>
     cCommandId = TAtlasWelcomeModule.cCustomizeId;
@@ -48,7 +48,6 @@ type
     FOnHideSetting: TFunc<string, TPoint, Boolean>;
     FOnShowSetting: TProc<string>;
     FOnNotice: TProc<string>;
-    FOwnTiles: IAtlasOwnTileMenu;
     FAdopting: Boolean;
     /// <summary>Speichert ASettings; die Komposition füllt die Tafeln daraufhin neu.</summary>
     procedure Save(const ASettings: TAtlasPluginSettings);
@@ -70,42 +69,39 @@ type
     class function Description(const AId: string): string; static;
     /// <summary>Eintrag „Neuer Bereich“ für die Karte „Neu in Atlas“ (#767).</summary>
     class function NewsItemOf(const ASection: TAtlasWelcomeSection): TAtlasWhatsNewItem; static;
-    { Für „Seite anpassen“; die Tafeln erreichen sie über Atlas.IDE.Welcome.Shell.Layouts.Arrange }
-    /// <summary>Willkommensseite an und eigenes Layout erlaubt?</summary>
-    function CanCustomize: Boolean;
-    /// <summary>Bearbeitungsmodus an?</summary>
-    function Editing: Boolean;
-    /// <summary>Schaltet den Bearbeitungsmodus ein oder aus und lässt die Tafeln neu füllen.</summary>
-    procedure SetEditing(AOn: Boolean);
-    /// <summary>Namen aller gespeicherten Layouts.</summary>
-    function LayoutNames: TArray<string>;
-    /// <summary>Name des aktiven Layouts.</summary>
-    function ActiveLayout: string;
-    /// <summary>Angemeldete Bereiche des Katalogs und eigene Kacheln mit Titel, Beschreibung und Einstellung.</summary>
-    function Catalog: TArray<TAtlasWelcomeCatalogEntry>;
-    /// <summary>Speichert Plätze, Breiten oder Spalten des aktiven Layouts, wenn sie sich geändert haben.</summary>
-    procedure Arrange(const ALayout: TAtlasWelcomeLayout);
-    /// <summary>Schaltet den Bereich AId ein und setzt ihn in Spalte AColumn vor ABefore. Eine eigene Kachel über der
-    /// Höchstzahl bleibt aus, OnNotice sagt es.</summary>
-    procedure ShowSection(const AId: string; AColumn: Integer; const ABefore: string);
-    /// <summary>Schaltet den Bereich AId aus.</summary>
-    procedure HideSection(const AId: string);
-    /// <summary>Blendet AId wie am Element aus (mit „Rückgängig“ an APoint), sonst und bei eigenen Kacheln wie das
-    /// Auge.</summary>
-    procedure HideSectionAt(const AId: string; const APoint: TPoint);
-    /// <summary>Öffnet die Optionsseite mit der Einstellung des Bereichs AId, bei eigenen Kacheln mit deren Liste.
-    /// </summary>
-    procedure ShowSectionSettings(const AId: string);
-    /// <summary>Macht das Layout AName zum aktiven.</summary>
-    procedure SwitchLayout(const AName: string);
-    /// <summary>Legt eine Kopie des aktiven Layouts unter AName an; False bei leerem oder vergebenem Namen.</summary>
-    function AddLayout(const AName: string): Boolean;
-    /// <summary>Benennt das aktive Layout in AName um; False bei leerem oder vergebenem Namen.</summary>
-    function RenameLayout(const AName: string): Boolean;
-    /// <summary>Löscht das aktive Layout; False beim letzten.</summary>
-    function DeleteLayout: Boolean;
-    /// <summary>Setzt die Layouts auf die Vorgabe zurück.</summary>
-    procedure ResetLayout;
+    { Für „Seite anpassen“; die Tafeln erreichen sie über Atlas.IDE.Welcome.Adapters.Arrange }
+    /// <inheritdoc/>
+    function CanCustomize: Boolean; override;
+    /// <inheritdoc/>
+    function Editing: Boolean; override;
+    /// <inheritdoc/>
+    procedure SetEditing(AOn: Boolean); override;
+    /// <inheritdoc/>
+    function LayoutNames: TArray<string>; override;
+    /// <inheritdoc/>
+    function ActiveLayout: string; override;
+    /// <inheritdoc/>
+    function Catalog: TArray<TAtlasWelcomeCatalogEntry>; override;
+    /// <inheritdoc/>
+    procedure Arrange(const ALayout: TAtlasWelcomeLayout); override;
+    /// <inheritdoc/>
+    procedure ShowSection(const AId: string; AColumn: Integer; const ABefore: string); override;
+    /// <inheritdoc/>
+    procedure HideSection(const AId: string); override;
+    /// <inheritdoc/>
+    procedure HideSectionAt(const AId: string; const APoint: TPoint); override;
+    /// <inheritdoc/>
+    procedure ShowSectionSettings(const AId: string); override;
+    /// <inheritdoc/>
+    procedure SwitchLayout(const AName: string); override;
+    /// <inheritdoc/>
+    function AddLayout(const AName: string): Boolean; override;
+    /// <inheritdoc/>
+    function RenameLayout(const AName: string): Boolean; override;
+    /// <inheritdoc/>
+    function DeleteLayout: Boolean; override;
+    /// <inheritdoc/>
+    procedure ResetLayout; override;
     /// <summary>Neue Bereiche (Kennungen), nachdem sie in das gespeicherte Layout aufgenommen wurden.</summary>
     property OnAnnounce: TProc<TArray<string>> read FOnAnnounce write FOnAnnounce;
     /// <summary>Einstellung (Registry-Name) mit „Rückgängig“ an der Bildschirmstelle ausschalten.</summary>
@@ -114,9 +110,6 @@ type
     property OnShowSetting: TProc<string> read FOnShowSetting write FOnShowSetting;
     /// <summary>Hinweis an den Benutzer zeigen (Höchstzahl eigener Kacheln erreicht).</summary>
     property OnNotice: TProc<string> read FOnNotice write FOnNotice;
-    /// <summary>„Bearbeiten …“ und „Aktualisieren“ eigener Kacheln (#3807); nil, solange es keine Verwaltung gibt.
-    /// </summary>
-    property OwnTiles: IAtlasOwnTileMenu read FOwnTiles write FOwnTiles;
   end;
 
 implementation
@@ -126,13 +119,14 @@ uses
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.IDE.Welcome.Page.Hosting.OwnTileTexts,
   Atlas.IDE.Welcome.Shell.Settings,
-  Atlas.IDE.Welcome.Shell.Texts,
+  Atlas.IDE.Welcome.Core.Texts,
   Atlas.Plugin.OwnTiles.Store,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Welcome.Foundation.Ids,
   Atlas.IDE.Welcome.Page.Contract.Layouts,
   Atlas.IDE.Welcome.Shell.LayoutSettings,
-  Atlas.IDE.Welcome.Shell.PageAccess;
+  Atlas.IDE.Welcome.Shell.PageAccess,
+  Atlas.IDE.Welcome.Foundation.Settings;
 
 const
   /// <summary>Einstellung „Eigene Kacheln“ (Registry-Name); auf ihrer Seite steht die Liste der Kacheln.</summary>
@@ -272,55 +266,55 @@ class function TAtlasIdeWelcomeLayouts.Description(const AId: string): string;
 begin
   if SameText(AId, TAtlasWelcomeIds.cContinue) then
   begin
-    Result := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeArrangeDescContinue);
+    Result := TAtlasWelcomeHostStrings.Text(TAtlasWelcomeHostTextId.WelcomeArrangeDescContinue);
   end
   else if SameText(AId, TAtlasWelcomeIds.cProjects) then
   begin
-    Result := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeArrangeDescProjects);
+    Result := TAtlasWelcomeHostStrings.Text(TAtlasWelcomeHostTextId.WelcomeArrangeDescProjects);
   end
   else if SameText(AId, TAtlasWelcomeIds.cHistory) then
   begin
-    Result := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeArrangeDescHistory);
+    Result := TAtlasWelcomeHostStrings.Text(TAtlasWelcomeHostTextId.WelcomeArrangeDescHistory);
   end
   else if SameText(AId, TAtlasWelcomeIds.cTests) then
   begin
-    Result := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeArrangeDescTests);
+    Result := TAtlasWelcomeHostStrings.Text(TAtlasWelcomeHostTextId.WelcomeArrangeDescTests);
   end
   else if SameText(AId, TAtlasWelcomeIds.cState) then
   begin
-    Result := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeArrangeDescState);
+    Result := TAtlasWelcomeHostStrings.Text(TAtlasWelcomeHostTextId.WelcomeArrangeDescState);
   end
   else if SameText(AId, TAtlasWelcomeIds.cUnsaved) then
   begin
-    Result := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeArrangeDescUnsaved);
+    Result := TAtlasWelcomeHostStrings.Text(TAtlasWelcomeHostTextId.WelcomeArrangeDescUnsaved);
   end
   else if SameText(AId, TAtlasWelcomeIds.cNews) then
   begin
-    Result := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeArrangeDescNews);
+    Result := TAtlasWelcomeHostStrings.Text(TAtlasWelcomeHostTextId.WelcomeArrangeDescNews);
   end
   else if SameText(AId, TAtlasWelcomeIds.cDiscover) then
   begin
-    Result := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeArrangeDescDiscover);
+    Result := TAtlasWelcomeHostStrings.Text(TAtlasWelcomeHostTextId.WelcomeArrangeDescDiscover);
   end
   else if SameText(AId, TAtlasWelcomeIds.cSetup) then
   begin
-    Result := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeArrangeDescSetup);
+    Result := TAtlasWelcomeHostStrings.Text(TAtlasWelcomeHostTextId.WelcomeArrangeDescSetup);
   end
   else if SameText(AId, TAtlasWelcomeIds.cIssues) then
   begin
-    Result := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeArrangeDescIssues);
+    Result := TAtlasWelcomeHostStrings.Text(TAtlasWelcomeHostTextId.WelcomeArrangeDescIssues);
   end
   else if SameText(AId, TAtlasWelcomeIds.cSprint) then
   begin
-    Result := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeArrangeDescSprint);
+    Result := TAtlasWelcomeHostStrings.Text(TAtlasWelcomeHostTextId.WelcomeArrangeDescSprint);
   end
   else if SameText(AId, TAtlasWelcomeIds.cVersions) then
   begin
-    Result := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeArrangeDescVersions);
+    Result := TAtlasWelcomeHostStrings.Text(TAtlasWelcomeHostTextId.WelcomeArrangeDescVersions);
   end
   else if SameText(AId, TAtlasWelcomeIds.cHelp) then
   begin
-    Result := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeArrangeDescHelp);
+    Result := TAtlasWelcomeHostStrings.Text(TAtlasWelcomeHostTextId.WelcomeArrangeDescHelp);
   end
   else
   begin
@@ -331,8 +325,8 @@ end;
 class function TAtlasIdeWelcomeLayouts.NewsItemOf(const ASection: TAtlasWelcomeSection): TAtlasWhatsNewItem;
 begin
   Result := Default(TAtlasWhatsNewItem);
-  Result.Title := TAtlasWelcomeShellStrings.Fmt(TAtlasWelcomeShellTextId.WelcomeArrangeNewSection, [ASection.Title]);
-  Result.Text := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeArrangeNewSectionText);
+  Result.Title := TAtlasWelcomeHostStrings.Fmt(TAtlasWelcomeHostTextId.WelcomeArrangeNewSection, [ASection.Title]);
+  Result.Text := TAtlasWelcomeHostStrings.Text(TAtlasWelcomeHostTextId.WelcomeArrangeNewSectionText);
   Result.Setting := TAtlasWelcomeCustomizing.SettingOf(ASection.Id);
   Result.Command := cCommandId;
 end;

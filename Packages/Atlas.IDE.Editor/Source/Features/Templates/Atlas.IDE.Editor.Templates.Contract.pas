@@ -3,8 +3,9 @@
 /// Vertrag der Code-Vorlagen mit Atlas-Platzhaltern (#2656): Die IDE führt Skripte mit language="atlas" über die
 /// Engine von Base aus; das Modul Editor wertet sie aus. Gerechnet wird ohne Fenster und Open Tools API in
 /// Atlas.IDE.Editor.Templates.Internals.Expressions (Ausdrücke), .Answer (Abfrage beim Server) und .Builtins
-/// (mitgelieferte Vorlagen); Atlas.IDE.Editor.Templates.Providers.Rules stellt das als IAtlasTemplateRules für den
-/// Editorteil (Atlas.IDE.Editor.Templates.Hosting.Scripts) bereit.</remarks>
+/// (mitgelieferte Vorlagen); Atlas.IDE.Editor.Templates.Providers.Rules stellt das als IAtlasTemplateRules bereit.
+/// Die Skripte führt Atlas.IDE.Editor.Templates.Adapters.Scripts aus, den Ort der Schreibmarke
+/// (IAtlasTemplatePlace) und die Vorlagen der IDE liefert das Hosting.</remarks>
 unit Atlas.IDE.Editor.Templates.Contract;
 
 interface
@@ -79,6 +80,14 @@ type
     function Builtins(const ALanguage: string): TArray<TAtlasTemplateFile>;
     /// <summary>Gehört die Vorlage mit Skriptsprachen AScriptLanguages zur Liste „Atlas-Vorlage einfügen“?</summary>
     function UsesAtlas(const AScriptLanguages: TArray<string>): Boolean;
+  end;
+
+  /// <summary>Ort der Schreibmarke im oberen Editor. Nur im Hauptthread.</summary>
+  IAtlasTemplatePlace = interface
+    ['{91D6B3E8-4F0C-4A75-8E2B-C7A15F60D924}']
+    /// <summary>Trägt Unit, Klasse, Methode, Präfixe und Benutzer in AValues ein; was sich nicht ermitteln lässt,
+    /// bleibt leer.</summary>
+    procedure Read(var AValues: TAtlasTemplateValues);
   end;
 
   /// <summary>Begonnenes Issue des aktiven Projekts: Kennung (wie im Tracker) und Titel; False ohne.</summary>

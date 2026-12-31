@@ -57,7 +57,7 @@ uses
   Atlas.IDE.SelfTest.Adapters.Environment,
   Atlas.IDE.SelfTest.Adapters.IdeHost,
   Atlas.IDE.SelfTest.Adapters.Module,
-  Atlas.IDE.SelfTest.Adapters.Probes;
+  Atlas.IDE.SelfTest.Core.Probes;
 
 var
   GRegistry: IAtlasModuleRegistry;

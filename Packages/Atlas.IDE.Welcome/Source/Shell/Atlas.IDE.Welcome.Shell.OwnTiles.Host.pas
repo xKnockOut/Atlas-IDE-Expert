@@ -2,7 +2,8 @@
 /// <remarks>
 /// Anbindung der eigenen Kacheln (#3807) an die IDE; was daran zu entscheiden ist, steht in
 /// Atlas.IDE.Welcome.Shell.OwnTiles, was nicht jedes Mal neu gelesen wird, in Atlas.IDE.Welcome.Shell.OwnTiles.Sources,
-/// die einzelnen Fragen an die IDE in Atlas.IDE.Welcome.Shell.OwnTiles.Services.
+/// Beschriftungen der Befehle in Atlas.IDE.Welcome.Core.CommandCaptions, die einzelnen Fragen an die IDE in
+/// Atlas.IDE.Welcome.Shell.OwnTiles.Services.
 /// Anlässe für einen Abgleich bzw. eine Meldung:
 /// - Einstellungen: Der Aufbau der Seite ruft Sync bei jeder Änderung.
 /// - Aktives Projekt: TAtlasIdeSetupProjectEvents.
@@ -21,46 +22,25 @@ uses
   Vcl.ExtCtrls,
   Atlas.IDE.Base.Core.Modules.Watch,
   Atlas.IDE.Base.Foundation.Modules,
-  Atlas.IDE.Base.Foundation.Projects,
   Atlas.IDE.Welcome.Page.Contract.OwnTiles,
   Atlas.IDE.Welcome.Page.Contract.OwnTileStates,
   Atlas.IDE.Welcome.Shell.OwnTiles,
   Atlas.IDE.Welcome.Shell.OwnTiles.Sources,
-  Atlas.IDE.Welcome.Shell.Setup.ProjectEvents,
-  Atlas.Plugin.Registration.Contract;
+  Atlas.IDE.Welcome.Core.ProjectEvents,
+  Atlas.Plugin.Registration.Contract,
+  Atlas.IDE.Welcome.Adapters.OwnTiles.Link,
+  Atlas.IDE.Welcome.Core.CommandCaptions;
 
 type
   /// <summary>Eigene Kacheln der laufenden Willkommensseite.</summary>
   TAtlasIdeOwnTilesHost = class
-  private type
-    /// <summary>Was andere von den Kacheln halten: Kontextmenü und Meldungen der Zusammenfassungen. Nach Cut
-    /// wirkungslos.</summary>
-    TLink = class(TInterfacedObject, IAtlasOwnTileMenu, IAtlasProjectSummaryListener)
-    private
-      FTiles: TAtlasIdeOwnTiles;
-    public
-      /// <summary>Verbindung zu ATiles.</summary>
-      constructor Create(ATiles: TAtlasIdeOwnTiles);
-      /// <summary>Verwaltung vergessen.</summary>
-      procedure Cut;
-      { IAtlasOwnTileMenu }
-      /// <inheritdoc/>
-      function ActionsOf(const AId: string): TAtlasOwnTileActions;
-      /// <inheritdoc/>
-      procedure EditTile(const AId: string);
-      /// <inheritdoc/>
-      procedure RefreshTile(const AId: string);
-      { IAtlasProjectSummaryListener }
-      /// <inheritdoc/>
-      procedure SummaryChanged(const AProject: string);
-    end;
   private
     FScope: IAtlasModuleScope;
     FTestProject: TFunc<string, string>;
     FTiles: TAtlasIdeOwnTiles;
     FCaptions: TAtlasOwnTileCommandCaptions;
     FTeam: TAtlasOwnTileTeamText;
-    FLink: TLink;
+    FLink: TAtlasOwnTileMenuLink;
     FMenu: IAtlasOwnTileMenu;
     FTracker: TAtlasProvidedWatch;
     FEvents: TAtlasIdeSetupProjectEvents;
@@ -74,6 +54,8 @@ type
     procedure FillReading(var AAccess: TAtlasOwnTilesAccess);
     /// <summary>Zugänge zum Handeln: anmelden, melden, speichern, ausführen, öffnen.</summary>
     procedure FillActing(var AAccess: TAtlasOwnTilesAccess);
+    /// <summary>Verwaltung für Kontextmenü und Zusammenfassungen; gilt bis zum Cut der Verbindung.</summary>
+    function LinkHooks: TAtlasOwnTileMenuHooks;
     /// <summary>Auf Projekt, Tracker und Zusammenfassungen hören.</summary>
     procedure Listen;
     /// <summary>Die Verwaltung braucht den Takt (AOn) bzw. nicht mehr.</summary>
@@ -108,14 +90,16 @@ uses
   Atlas.ToolsApi.Projects.TeamFile,
   Atlas.IDE.Welcome.Page.Hosting.OwnTiles.View,
   Atlas.IDE.Welcome.Shell.Settings,
-  Atlas.IDE.Welcome.Shell.Discover,
+  Atlas.IDE.Welcome.Adapters.Discover,
   Atlas.IDE.Welcome.Shell.OwnTiles.Services,
   Atlas.Plugin.Commands.Contract,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Settings.Access,
   Atlas.Plugin.Settings.Values,
   Atlas.Text.AppData,
-  Atlas.ToolsApi.Files.Service;
+  Atlas.ToolsApi.Files.Service,
+  Atlas.IDE.Welcome.Adapters.OwnTiles.View,
+  Atlas.IDE.Base.Foundation.Projects;
 
 const
   /// <summary>Takt des Zeitgebers, so oft wie Base die .atlas prüft.</summary>
@@ -123,51 +107,20 @@ const
   /// <summary>So viele Takte liegen zwischen zwei Fragen nach Fälligkeit und Alter (30 Sekunden).</summary>
   cBeatsPerTick = 15;
 
-{ TAtlasIdeOwnTilesHost.TLink }
-
-constructor TAtlasIdeOwnTilesHost.TLink.Create(ATiles: TAtlasIdeOwnTiles);
+/// <summary>Höhe an die Seite melden; eigene Routine, damit die Methodenreferenz nur AHost hält.</summary>
+function HeightToHost(const AHost: IAtlasWelcomeTileHost): TProc;
+var
+  mHost: IAtlasWelcomeTileHost;
 begin
-  inherited Create;
-  FTiles := ATiles;
-end;
-
-procedure TAtlasIdeOwnTilesHost.TLink.Cut;
-begin
-  FTiles := nil;
-end;
-
-function TAtlasIdeOwnTilesHost.TLink.ActionsOf(const AId: string): TAtlasOwnTileActions;
-begin
-  Result := [];
-  if FTiles <> nil then
-  begin
-    Result := FTiles.ActionsOf(AId);
-  end;
-end;
-
-procedure TAtlasIdeOwnTilesHost.TLink.EditTile(const AId: string);
-begin
-  if FTiles <> nil then
-  begin
-    FTiles.EditTile(AId);
-  end;
-end;
-
-procedure TAtlasIdeOwnTilesHost.TLink.RefreshTile(const AId: string);
-begin
-  if FTiles <> nil then
-  begin
-    FTiles.RefreshTile(AId);
-  end;
-end;
-
-procedure TAtlasIdeOwnTilesHost.TLink.SummaryChanged(const AProject: string);
-begin
-  // Ohne Vergleich mit AProject: Auch die Gruppe und das Testprojekt zählen mit, gezählt wird erst bei Bedarf.
-  if FTiles <> nil then
-  begin
-    FTiles.NumbersChanged;
-  end;
+  mHost := AHost;
+  Result :=
+    procedure
+    begin
+      if mHost <> nil then
+      begin
+        mHost.HeightChanged;
+      end;
+    end;
 end;
 
 { TAtlasIdeOwnTilesHost }
@@ -200,7 +153,7 @@ begin
   FTimer.Interval := cBeatMs;
   FTimer.OnTimer := Beat;
   FTiles := TAtlasIdeOwnTiles.Create(Access);
-  FLink := TLink.Create(FTiles);
+  FLink := TAtlasOwnTileMenuLink.Create(LinkHooks);
   FMenu := FLink;
   Listen;
 end;
@@ -226,6 +179,31 @@ begin
   FreeAndNil(FTeam);
   FreeAndNil(FCaptions);
   inherited Destroy;
+end;
+
+function TAtlasIdeOwnTilesHost.LinkHooks: TAtlasOwnTileMenuHooks;
+begin
+  Result := Default(TAtlasOwnTileMenuHooks);
+  Result.ActionsOf :=
+    function(AId: string): TAtlasOwnTileActions
+    begin
+      Result := FTiles.ActionsOf(AId);
+    end;
+  Result.EditTile :=
+    procedure(AId: string)
+    begin
+      FTiles.EditTile(AId);
+    end;
+  Result.RefreshTile :=
+    procedure(AId: string)
+    begin
+      FTiles.RefreshTile(AId);
+    end;
+  Result.NumbersChanged :=
+    procedure
+    begin
+      FTiles.NumbersChanged;
+    end;
 end;
 
 procedure TAtlasIdeOwnTilesHost.Listen;
@@ -369,7 +347,7 @@ begin
   AAccess.NewView :=
     function(ASource: IAtlasOwnTileSource; AHost: IAtlasWelcomeTileHost): IAtlasWelcomeTileView
     begin
-      Result := TAtlasOwnTileViewLink.Create(ASource, AHost);
+      Result := TAtlasOwnTileViewLink.Create(TAtlasOwnTileContent.Create(ASource, HeightToHost(AHost)));
     end;
 end;
 

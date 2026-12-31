@@ -33,8 +33,8 @@ uses
   Atlas.IDE.Base.Foundation.FaultInjection,
   Atlas.IDE.Base.Foundation.ModuleCycle,
   Atlas.IDE.SelfTest.Adapters.Disruption,
-  Atlas.IDE.SelfTest.Adapters.PackageSwitch,
-  Atlas.IDE.SelfTest.Adapters.TimerWatch;
+  Atlas.IDE.SelfTest.Core.PackageSwitch,
+  Atlas.IDE.SelfTest.Core.TimerWatch;
 
 /// <summary>Zugriff auf die Packages dieses Prozesses; HMODULE eines Moduls aus ARegistry.</summary>
 function PackageSystem(const ARegistry: IAtlasModuleRegistry): TAtlasPackageSystem;

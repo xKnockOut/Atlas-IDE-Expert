@@ -203,7 +203,7 @@ uses
   Atlas.IDE.Welcome.Core.HostLayout,
   Atlas.IDE.Welcome.Page.Hosting.Texts,
   Atlas.IDE.Welcome.Shell.Settings,
-  Atlas.IDE.Welcome.Shell.Texts,
+  Atlas.IDE.Welcome.Core.Texts,
   Atlas.IDE.Welcome.Page.Hosting.Header,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Welcome.Page.Hosting.Window,
@@ -245,7 +245,7 @@ begin
   end
   else if SameText(mId, TAtlasWelcomeIds.cBoard) then
   begin
-    Result := TAtlasWelcomeShellStrings.Text(TAtlasWelcomeShellTextId.WelcomeBoardTitle);
+    Result := TAtlasWelcomeHostStrings.Text(TAtlasWelcomeHostTextId.WelcomeBoardTitle);
   end
   else if TAtlasWelcomeSections.Default.Find(mId, mSection) then
   begin
@@ -283,11 +283,9 @@ end;
 /// je sichtbarem Bereich eins.</summary>
 function WantedPlugins(const ACurrent: TAtlasPluginSettings; AIdePage: Boolean): TArray<string>;
 var
-  mWelcome: TAtlasWelcomeValues;
   mSection: TAtlasWelcomeSection;
   mSections: TArray<string>;
 begin
-  mWelcome := TAtlasWelcomeSettings.From(ACurrent);
   mSections := nil;
   for mSection in TAtlasWelcomeSections.Default.Visible do
   begin
@@ -296,8 +294,9 @@ begin
       mSections := mSections + [mSection.Id];
     end;
   end;
-  Result := TAtlasWelcomePlugins.Wanted(AIdePage, mWelcome.WelcomePageLayout = 'atlas',
-    mWelcome.WelcomePageHeader, mSections);
+  Result := TAtlasWelcomePlugins.Wanted(AIdePage,
+    TAtlasWelcomeSettings.From(ACurrent).WelcomePageLayout = 'atlas',
+    TAtlasWelcomeSettings.From(ACurrent).WelcomePageHeader, mSections);
 end;
 
 /// <summary>Plugins der Willkommensseite der IDE auf AWanted bringen; gebliebene neu füllen, umbenannte eigene
@@ -689,21 +688,12 @@ begin
 end;
 
 procedure TAtlasIdeWelcome.SetLayout(const AValue: string);
-var
-  mWelcome: TAtlasWelcomeValues;
-  mNext: TAtlasPluginSettings;
 begin
-  mNext := TAtlasSettings.Stored;
-  mWelcome := TAtlasWelcomeSettings.From(mNext);
-  if SameText(mWelcome.WelcomePageLayout, AValue) then
+  // Eine Änderung meldet OnChanged; die Komposition ruft daraufhin Sync.
+  if not TAtlasWelcomeSettings.ChangeLayout(AValue) then
   begin
     Sync;
-    Exit;
   end;
-  mWelcome.WelcomePageLayout := AValue;
-  TAtlasWelcomeSettings.StoreIn(mWelcome, mNext);
-  // Update meldet OnChanged; die Komposition ruft daraufhin Sync.
-  TAtlasSettings.Update(mNext);
 end;
 
 procedure TAtlasIdeWelcome.BeginStop;

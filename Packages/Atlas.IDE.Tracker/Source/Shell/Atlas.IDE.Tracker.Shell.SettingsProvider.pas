@@ -1,11 +1,10 @@
-﻿/// <summary>Abschnitt „Issue-Tracker“ und Unterpunkt „Versionsverwaltung“ im Optionsdialog über
-/// IAtlasSettingsSectionProvider.</summary>
+﻿/// <summary>Abschnitt „Issue-Tracker“ und Unterpunkt „Versionsverwaltung“ im Optionsdialog mit ihren Haken zur
+/// IDE.</summary>
 /// <remarks>
 /// Abschnitt „Issue-Tracker“ im Optionsdialog, IDE-Teil des Moduls Tracker
-/// (#1455), Rolle Adapters für IAtlasSettingsSectionProvider aus
-/// Atlas.IDE.Base.Foundation.SettingsSections. TAtlasIdeTrackerSettings meldet die Composition
-/// des Moduls über seinen Scope an: Für jede Optionsseite entsteht ein
-/// TAtlasTrackerSettingsSection mit den Haken dazu (Hooks).
+/// (#1455). Atlas.IDE.Tracker.Shell.SettingsParts meldet beide über TAtlasSettingsSectionSource
+/// (IAtlasSettingsSectionProvider) und den Scope des Moduls an: Für jede Optionsseite legt
+/// TAtlasIdeTrackerSettings ein TAtlasTrackerSettingsSection mit den Haken dazu (Hooks) an.
 /// TAtlasIdeTrackerBranchSettings legt den Unterpunkt „Versionsverwaltung“
 /// (TAtlasTrackerBranchSection, #1903) nur an, solange es sie gibt.
 /// - Anbieter, Token und Transport kommen über IAtlasTrackerAccess aus der
@@ -30,20 +29,20 @@ uses
   Atlas.IDE.Base.Foundation.SettingsSections;
 
 type
-  TAtlasIdeTrackerSettings = class(TInterfacedObject, IAtlasSettingsSectionProvider)
+  TAtlasIdeTrackerSettings = class
   public
-    /// <inheritdoc/>
-    function CreateSection: IAtlasSettingsSection;
+    /// <summary>Neuer Abschnitt „Issue-Tracker“ mit seinen Haken.</summary>
+    class function NewSection: IAtlasSettingsSection; static;
     /// <summary>Beim Abmelden des Moduls: auf laufende Prüfungen warten, Ergebnisse freigeben.</summary>
     class procedure Release; static;
   end;
 
   /// <summary>Unterpunkt „Versionsverwaltung“ (#1903): ein neuer Abschnitt je Seite, nil ohne
   /// Versionsverwaltung (TAtlasTrackerBranchSection.Available).</summary>
-  TAtlasIdeTrackerBranchSettings = class(TInterfacedObject, IAtlasSettingsSectionProvider)
+  TAtlasIdeTrackerBranchSettings = class
   public
-    /// <inheritdoc/>
-    function CreateSection: IAtlasSettingsSection;
+    /// <summary>Neuer Unterpunkt „Versionsverwaltung“; nil ohne sie.</summary>
+    class function NewSection: IAtlasSettingsSection; static;
   end;
 
 implementation
@@ -657,7 +656,7 @@ end;
 
 { TAtlasIdeTrackerSettings }
 
-function TAtlasIdeTrackerSettings.CreateSection: IAtlasSettingsSection;
+class function TAtlasIdeTrackerSettings.NewSection: IAtlasSettingsSection;
 var
   mSection: TAtlasTrackerSettingsSection;
   mAccess: IAtlasTrackerAccess;
@@ -683,7 +682,7 @@ end;
 
 { TAtlasIdeTrackerBranchSettings }
 
-function TAtlasIdeTrackerBranchSettings.CreateSection: IAtlasSettingsSection;
+class function TAtlasIdeTrackerBranchSettings.NewSection: IAtlasSettingsSection;
 begin
   Result := nil;
   if TAtlasTrackerBranchSection.IsAvailable then

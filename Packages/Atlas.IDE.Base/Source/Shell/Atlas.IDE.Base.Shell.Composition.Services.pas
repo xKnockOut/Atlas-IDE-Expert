@@ -31,7 +31,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.ToolsApi.Windows.Messages,
   Atlas.ToolsApi.Environment.Registry,
-  Atlas.IDE.Base.Adapters.HostIde,
+  Atlas.IDE.Base.Core.Host.Files,
   Atlas.Vcl.Diagnostics.Edition,
   Atlas.IDE.Base.Core.Host,
   Atlas.ToolsApi.Projects.TeamFile,
@@ -212,13 +212,13 @@ begin
     begin
       Result := TAtlasIdeRegistry.BaseKey;
     end;
-  mIde.ProjectGroup := TAtlasIdeHostAdapter.ProjectGroup;
-  mIde.WatchFiles := TAtlasIdeHostAdapter.WatchFiles;
+  mIde.ProjectGroup := TAtlasIdeHostFiles.ProjectGroup;
+  mIde.WatchFiles := TAtlasIdeHostFiles.WatchFiles;
   TAtlasHostIdeAccess.Use(mIde);
   TAtlasIdeEdition.UseRootDirectory(
     function: string
     begin
-      Result := TAtlasIdeHostAdapter.RootDirectory;
+      Result := TAtlasIdeHostFiles.RootDirectory;
     end);
 end;
 

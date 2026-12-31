@@ -1,7 +1,7 @@
 ﻿/// <summary>Verdrahtet den Befund-Cache für Läufe über das ganze Projekt mit Arbeitsbereichen, Index und Typen der
 /// IDE.</summary>
 /// <remarks>
-/// Internals-Rolle Shell: Rückrufe für Core.ProjectFindings (#3957). Was die Befunde einer Datei außer Units und
+/// Internals-Rolle Shell: Rückrufe für Adapters.Checks.ProjectFindings (#3957). Was die Befunde einer Datei außer Units und
 /// Dateien der Ordner bestimmt, steht hier im Laufschlüssel: je Arbeitsbereich Einstellungen (Benutzer, Editor,
 /// atlas.json), Projektdatei mit allen ausgewerteten Eigenschaften, Defines, Namespaces, Suchpfade, Delphi-Version und
 /// Namenskonvention, dazu die Typen der IDE. Den fertigen Index verlangt schon der Regelkontext: Ohne ihn schweigen
@@ -19,7 +19,7 @@ uses
   Atlas.Common.Logging.Contract,
   Atlas.Common.Index.Contract,
   Core.Linter.FindingsKeys,
-  Core.ProjectFindings,
+  Adapters.Checks.ProjectFindings,
   Core.WorkspaceGroup,
   Shell.Composition.Contract,
   Shell.Composition.Workspaces;
@@ -64,7 +64,7 @@ type
   TShellProjectFindings = class
   public
     /// <summary>Befund-Cache über AServices; gilt, solange deren Arbeitsbereiche leben.</summary>
-    class function NewStore(const AServices: TShellProjectFindingsServices): ICoreProjectFindings; static;
+    class function NewStore(const AServices: TShellProjectFindingsServices): IProjectFindingsCache; static;
   end;
 
 implementation
@@ -304,7 +304,7 @@ begin
 end;
 
 /// <summary>Bildet den Stand über AServices. Die Dateistände bleiben im Speicher und liegen neben der Cache-Datei: Nur
-/// geänderte Dateien liest der nächste Aufbau. Aufrufe laufen nacheinander (TCoreProjectFindings).</summary>
+/// geänderte Dateien liest der nächste Aufbau. Aufrufe laufen nacheinander (TProjectFindingsCache).</summary>
 function BuildOf(const AServices: TShellProjectFindingsServices): TProjectFindingsBuild;
 var
   mServices: TShellProjectFindingsServices;
@@ -416,7 +416,7 @@ end;
 
 { TShellProjectFindings }
 
-class function TShellProjectFindings.NewStore(const AServices: TShellProjectFindingsServices): ICoreProjectFindings;
+class function TShellProjectFindings.NewStore(const AServices: TShellProjectFindingsServices): IProjectFindingsCache;
 var
   mServices: TShellProjectFindingsServices;
   mHooks: TProjectFindingsHooks;
@@ -454,7 +454,7 @@ begin
     begin
       mServices.Logger.Warning(AMessage);
     end;
-  Result := TCoreProjectFindings.Create(mHooks);
+  Result := TProjectFindingsCache.Create(mHooks);
 end;
 
 end.

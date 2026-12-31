@@ -39,7 +39,7 @@ uses
   Adapters.Sbom.Files,
   Adapters.Sbom.Http,
   Adapters.Sbom.Repository,
-  Core.Sbom.Outage;
+  Adapters.Sbom.Outage;
 
 /// <summary>Dateizugriff der Stückliste auf die Platte.</summary>
 function SbomDiskFiles: ISbomFiles;

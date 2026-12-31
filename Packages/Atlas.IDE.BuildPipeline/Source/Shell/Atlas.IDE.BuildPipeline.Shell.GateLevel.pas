@@ -14,8 +14,7 @@ interface
 uses
   Atlas.Plugin.Build.PipelineSettings,
   Atlas.Plugin.Build.GateBranches,
-  Atlas.Plugin.Projects.Contract.Summary,
-  Atlas.IDE.Base.Core.Projects.Summaries;
+  Atlas.Plugin.Projects.Contract.Summary;
 
 type
   TAtlasPipelineGateLevel = class
@@ -36,8 +35,6 @@ type
     /// <summary>Statusfeld für das aktive Projekt nachführen: mit Zuordnung „Gate: block (main)“, sonst keine
     /// Zeile.</summary>
     class procedure UpdateStatus; static;
-    /// <summary>Beobachter der Projekt-Zusammenfassungen (Branch geändert): führt das Statusfeld nach.</summary>
-    class function Listener: IAtlasProjectSummaryListener; static;
   end;
 
 implementation
@@ -54,6 +51,7 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.Plugin.Settings.Layers,
   Atlas.IDE.Base.Core.Host,
+  Atlas.IDE.Base.Core.Projects.Summaries,
   Atlas.IDE.BuildPipeline.Shell.Settings,
   Atlas.IDE.BuildPipeline.Shell.Texts;
 
@@ -62,11 +60,6 @@ type
   TMappingEntry = record
     Stamp: string;
     Mapping: string;
-  end;
-
-  TGateLevelListener = class(TInterfacedObject, IAtlasProjectSummaryListener)
-  public
-    procedure SummaryChanged(const AProject: string);
   end;
 
 var
@@ -207,22 +200,6 @@ begin
     procedure(APoint: TPoint)
     begin
       TAtlasIdeHost.OpenOptions;
-    end);
-end;
-
-class function TAtlasPipelineGateLevel.Listener: IAtlasProjectSummaryListener;
-begin
-  Result := TGateLevelListener.Create;
-end;
-
-{ TGateLevelListener }
-
-procedure TGateLevelListener.SummaryChanged(const AProject: string);
-begin
-  TAtlasGuard.Run(TAtlasFeature.Build,
-    procedure
-    begin
-      TAtlasPipelineGateLevel.UpdateStatus;
     end);
 end;
 

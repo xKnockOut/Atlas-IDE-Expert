@@ -59,7 +59,7 @@ uses
   Rules.Contract.CheckContext,
   Rules.Contract.Checks,
   Lsp.Adapters.RuleGaps,
-  Shell.Composition.CommandLog,
+  Adapters.JsonRpc.CommandLog,
   Shell.Composition.Rules;
 
 {$SCOPEDENUMS ON}
@@ -136,7 +136,7 @@ end;
 
 class function TShellRuleGaps.NewFeature(const AServices: TShellRuleGapServices): IServerCommandFeature;
 begin
-  Result := TShellLoggedFeature.Create(TLspRuleGaps.Create(CommandServices(AServices)), TLspRuleGaps.cCommand,
+  Result := TLoggedServerFeature.Create(TLspRuleGaps.Create(CommandServices(AServices)), TLspRuleGaps.cCommand,
     AServices.Logger, CollectedLine);
 end;
 

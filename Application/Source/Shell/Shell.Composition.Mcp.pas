@@ -21,7 +21,7 @@ uses
   Atlas.Common.Checks.Contract,
   Atlas.Common.Projects.Contract.Group,
   Atlas.Common.Pascal.Contract,
-  Core.ProjectFindings,
+  Adapters.Checks.ProjectFindings,
   Mcp.Contract.BuildFile,
   Mcp.Contract.Settings;
 
@@ -42,10 +42,10 @@ type
     /// Index bzw. Vordefinitionen), AFindings der Befund-Cache für Läufe über das ganze Projekt (#3957, nil = keiner).
     /// </summary>
     class function TextChecks(const AProject: TCheckProjectFunc; const ASource: TPascalSourceFunc;
-      const AFindings: ICoreProjectFindings = nil): IMcpTextChecks; static;
+      const AFindings: IProjectFindingsCache = nil): IMcpTextChecks; static;
     /// <summary>Wie TextChecks mit den Regeln ARules.</summary>
     class function TextChecksWith(const ARules: TArray<IRule>; const AProject: TCheckProjectFunc;
-      const ASource: TPascalSourceFunc; const AFindings: ICoreProjectFindings = nil): IMcpTextChecks; static;
+      const ASource: TPascalSourceFunc; const AFindings: IProjectFindingsCache = nil): IMcpTextChecks; static;
     /// <summary>Regeln für ungenutzten Code aus Rules mit den eingebauten Regeln, dem Index AIndex, den Projekten
     /// AProjectFiles (nil = keine Datei lesbar) und den Namensräumen ANamespaces.</summary>
     class function DeadCode(const AIndex: ISymbolIndex; const AProjectFiles: IProjectGroupFiles;
@@ -121,13 +121,13 @@ begin
 end;
 
 class function TMcpComposition.TextChecks(const AProject: TCheckProjectFunc; const ASource: TPascalSourceFunc;
-  const AFindings: ICoreProjectFindings): IMcpTextChecks;
+  const AFindings: IProjectFindingsCache): IMcpTextChecks;
 begin
   Result := TextChecksWith(TShellRules.Selection.Builtin, AProject, ASource, AFindings);
 end;
 
 class function TMcpComposition.TextChecksWith(const ARules: TArray<IRule>; const AProject: TCheckProjectFunc;
-  const ASource: TPascalSourceFunc; const AFindings: ICoreProjectFindings): IMcpTextChecks;
+  const ASource: TPascalSourceFunc; const AFindings: IProjectFindingsCache): IMcpTextChecks;
 var
   mChecks: IRuleTextChecks;
 begin

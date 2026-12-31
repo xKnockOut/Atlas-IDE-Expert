@@ -14,17 +14,16 @@ uses
   Atlas.Common.Logging.Contract,
   Atlas.Common.Leaks.Setup,
   Atlas.Common.JsonRpc.Contract.Commands,
+  Adapters.Lsp.LeakSetupFiles,
   Shell.Composition.Workspaces;
 
 type
-  TShellLeakSetupReadText = reference to function(const AFileName: string; out AText: string): Boolean;
-
   /// <summary>Was der Befehl von der Komposition braucht.</summary>
   TShellLeakSetupServices = record
     Logger: ILogger;
     Workspaces: TShellWorkspaceRegistry;
     /// <summary>Geöffnete Dokumente vor der Platte.</summary>
-    ReadText: TShellLeakSetupReadText;
+    ReadText: TLeakFilesReadText;
   end;
 
   TShellLeakSetup = class
@@ -72,35 +71,6 @@ const
 
 {$SCOPEDENUMS OFF}
 
-type
-  /// <summary>Dateien für die Erkennung: Dokumente vor der Platte.</summary>
-  TShellLeakSetupFiles = class(TInterfacedObject, ILeakSetupFiles)
-  private
-    FReadText: TShellLeakSetupReadText;
-  public
-    constructor Create(const AReadText: TShellLeakSetupReadText);
-    function FileExists(const AFileName: string): Boolean;
-    function ReadText(const AFileName: string; out AText: string): Boolean;
-  end;
-
-{ TShellLeakSetupFiles }
-
-constructor TShellLeakSetupFiles.Create(const AReadText: TShellLeakSetupReadText);
-begin
-  inherited Create;
-  FReadText := AReadText;
-end;
-
-function TShellLeakSetupFiles.FileExists(const AFileName: string): Boolean;
-begin
-  Result := System.SysUtils.FileExists(AFileName);
-end;
-
-function TShellLeakSetupFiles.ReadText(const AFileName: string; out AText: string): Boolean;
-begin
-  Result := FReadText(AFileName, AText);
-end;
-
 { TShellLeakSetup }
 
 class function TShellLeakSetup.NewFeature(const AServices: TShellLeakSetupServices): IServerCommandFeature;
@@ -110,7 +80,7 @@ var
 begin
   mServices := AServices;
   // Erst in eine Interface-Variable: direkt an den const-Parameter übergeben zählt die Referenz nicht.
-  mFiles := TShellLeakSetupFiles.Create(AServices.ReadText);
+  mFiles := TLeakSetupFilesAdapter.Create(AServices.ReadText);
   Result := TLspLeakSetup.Create(
     function(const AUri: string; out AInput: TLeakSetupInput; out AReason: string): Boolean
     begin
