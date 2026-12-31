@@ -145,7 +145,7 @@ type
 implementation
 
 uses
-  Replay.Player,
+  Replay.Contract,
   Shell.ReplayServer.Tests;
 
 const

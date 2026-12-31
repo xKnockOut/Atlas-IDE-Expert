@@ -52,7 +52,7 @@ implementation
 
 uses
   System.Classes,
-  Replay.Player,
+  Replay.Internals.Player,
   Atlas.Common.JsonRpc.Contract;
 
 { TReplayTransport }

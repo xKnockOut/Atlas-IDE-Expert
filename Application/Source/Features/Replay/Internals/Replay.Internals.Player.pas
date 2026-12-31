@@ -23,7 +23,7 @@
 /// wegen des Zeitlimits), sonst „nicht reproduziert“. Der Server sichert beim
 /// Nachstellen keine eigenen Fälle und überspringt nichts.
 /// Ausgabe nur über den Logger (stderr, Shell.ReplayServer), nie auf stdout.</remarks>
-unit Replay.Player;
+unit Replay.Internals.Player;
 
 interface
 
@@ -31,31 +31,11 @@ uses
   System.SysUtils,
   System.JSON,
   Atlas.Common.Logging.Contract,
-  Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Diagnostics.CrashCase,
   Replay.Contract;
 
 type
-{$SCOPEDENUMS ON}
-  TReplayOutcome = (Reproduced, NotReproduced, Unreadable);
-  TReplayPlace = (Automatic, Isolated);
-{$SCOPEDENUMS OFF}
-
-  /// <summary>Lässt einen Server gegen ATransport laufen, bis die Eingabe endet; settings.json aus ASettingsFile,
-  /// ohne eigene Absturzfälle.</summary>
-  TReplayServer = reference to procedure(const ATransport: IJsonRpcTransport; const ALogger: ILogger;
-    const ASettingsFile: string);
-
-  TReplayResult = record
-    Outcome: TReplayOutcome;
-    /// <summary>Antwort des Servers bzw. Grund, kurz.</summary>
-    Detail: string;
-    /// <summary>Lief der Fall mit der Uri und den Projekten des Absturzes?</summary>
-    Original: Boolean;
-    /// <summary>„reproduziert: …“ bzw. „nicht reproduziert: …“.</summary>
-    function Text: string;
-  end;
-
+  /// <summary>Spielt einen gelesenen Fall gegen einen Server ein und bewertet dessen Antwort.</summary>
   TReplayPlayer = class
   public const
     cSettleQuietMs = 1500;
@@ -70,10 +50,9 @@ type
   public
     /// <summary>Spielt ACase mit AServer nach; ALogger bekommt die Meldungen des Servers.</summary>
     class function Run(const ACase: TCrashCase; APlace: TReplayPlace; const ALogger: ILogger;
-      const AServer: TReplayServer; const ANewTransport: TReplayTransportFactory): TReplayResult; overload; static;
-    /// <summary>Liest anfrage.json und spielt den Fall nach.</summary>
-    class function Run(const AFileName: string; const ALogger: ILogger; const AServer: TReplayServer;
-      const ANewTransport: TReplayTransportFactory): TReplayResult; overload; static;
+      const AServer: TReplayServer; const ANewTransport: TReplayTransportFactory): TReplayResult; static;
+    /// <summary>„reproduziert (…): …“ bzw. „nicht reproduziert (…): …“ zu AResult.</summary>
+    class function TextOf(const AResult: TReplayResult): string; static;
     /// <summary>Exit-Code der Kommandozeile zum Ergebnis.</summary>
     class function ExitCodeOf(const AResult: TReplayResult): Integer; static;
     /// <summary>Ist AResponse die Antwort, die den Absturz von ACase wiederholt?</summary>
@@ -90,6 +69,7 @@ uses
   System.StrUtils,
   System.Generics.Collections,
   Atlas.Common.Documents.AtomicFile,
+  Atlas.Common.JsonRpc.Contract,
   Atlas.Common.JsonRpc.Messages,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Localization.Texts,
@@ -116,32 +96,6 @@ const
   cRequestId = TReplayPlayer.cRequestId;
   cInitializeId = 'atlas-replay-initialize';
   cShutdownId = 'atlas-replay-shutdown';
-
-{ TReplayResult }
-
-function TReplayResult.Text: string;
-var
-  mPlace: string;
-begin
-  if Original then
-  begin
-    mPlace := cTexts[TReplayText.Original].Text;
-  end
-  else
-  begin
-    mPlace := cTexts[TReplayText.Isolated].Text;
-  end;
-  case Outcome of
-    TReplayOutcome.Reproduced:
-      Result := cTexts[TReplayText.Reproduced].Fmt([mPlace, Detail]);
-    TReplayOutcome.NotReproduced:
-      Result := cTexts[TReplayText.NotReproduced].Fmt([mPlace, Detail]);
-  else
-    Result := cTexts[TReplayText.Unreadable].Fmt([Detail]);
-  end;
-end;
-
-{ TReplayPlayer }
 
 function NewMessage(const AId: string; const AMethod: string; AParams: TJSONValue): TJSONObject;
 begin
@@ -234,20 +188,26 @@ end;
 
 { TReplayPlayer }
 
-class function TReplayPlayer.Run(const AFileName: string; const ALogger: ILogger;
-  const AServer: TReplayServer; const ANewTransport: TReplayTransportFactory): TReplayResult;
+class function TReplayPlayer.TextOf(const AResult: TReplayResult): string;
 var
-  mCase: TCrashCase;
-  mError: string;
+  mPlace: string;
 begin
-  if not TCrashCases.Load(AFileName, mCase, mError) then
+  if AResult.Original then
   begin
-    Result := Default(TReplayResult);
-    Result.Outcome := TReplayOutcome.Unreadable;
-    Result.Detail := mError;
-    Exit;
+    mPlace := cTexts[TReplayText.Original].Text;
+  end
+  else
+  begin
+    mPlace := cTexts[TReplayText.Isolated].Text;
   end;
-  Result := Run(mCase, TReplayPlace.Automatic, ALogger, AServer, ANewTransport);
+  case AResult.Outcome of
+    TReplayOutcome.Reproduced:
+      Result := cTexts[TReplayText.Reproduced].Fmt([mPlace, AResult.Detail]);
+    TReplayOutcome.NotReproduced:
+      Result := cTexts[TReplayText.NotReproduced].Fmt([mPlace, AResult.Detail]);
+  else
+    Result := cTexts[TReplayText.Unreadable].Fmt([AResult.Detail]);
+  end;
 end;
 
 type
@@ -489,6 +449,6 @@ begin
 end;
 
 initialization
-  TAtlasTextTables.Add('Replay.Player', cTexts);
+  TAtlasTextTables.Add('Replay.Internals.Player', cTexts);
 
 end.

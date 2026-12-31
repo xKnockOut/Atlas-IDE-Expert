@@ -9,7 +9,7 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Replay.Player;
+  Replay.Contract;
 
 type
   /// <summary>Datei eines eingebetteten Falls: Name im Ordner und Inhalt.</summary>
@@ -60,9 +60,8 @@ end;
 
 class function TCrashReplayTest.Replay(const ARequest: string; const AFiles: TArray<TCrashReplayFile>): TReplayResult;
 var
-  mFolder, mError: string;
+  mFolder: string;
   mFile: TCrashReplayFile;
-  mCase: TCrashCase;
   mLoggerImpl: TLogger;
   mLogger: ILogger;
   mSink: TRecentLogSink;
@@ -77,19 +76,12 @@ begin
     begin
       TFile.WriteAllText(TPath.Combine(mFolder, mFile.Name), mFile.Text, TEncoding.UTF8);
     end;
-    if not TCrashCases.Load(TPath.Combine(mFolder, TCrashCases.cRequestName), mCase, mError) then
-    begin
-      Result := Default(TReplayResult);
-      Result.Outcome := TReplayOutcome.Unreadable;
-      Result.Detail := mError;
-      Exit;
-    end;
     mLoggerImpl := TLogger.Create;
     mLogger := mLoggerImpl;
     mSink := TRecentLogSink.Create;
     mSinkRef := mSink;
     mLoggerImpl.AddSink(mSinkRef, TLogLevel.Debug);
-    Result := TShellReplayServer.Run(mCase, TReplayPlace.Isolated, mLogger);
+    Result := TShellReplayServer.Run(TPath.Combine(mFolder, TCrashCases.cRequestName), TReplayPlace.Isolated, mLogger);
     LastLog := mSink.Lines;
   finally
     TDirectory.Delete(mFolder, True);
@@ -116,7 +108,7 @@ begin
   mResult := TCrashReplayTest.Replay(cHoverRequest, TArray<TCrashReplayFile>.Create(
     TCrashReplayFile.Create('Demo.pas', cDemoUnit)));
   Assert.AreEqual<TReplayOutcome>(TReplayOutcome.NotReproduced, mResult.Outcome, mResult.Text);
-  Assert.AreEqual(TReplayPlayer.cExitNotReproduced, TReplayPlayer.ExitCodeOf(mResult));
+  Assert.AreEqual(0, mResult.ExitCode);
   // Sauber beendet: Liefen beim Ende noch Anfragen, gibt die Komposition ihre Objekte absichtlich nicht frei.
   Assert.IsFalse(string.Join(#10, TCrashReplayTest.LastLog).Contains('liefen noch Anfragen'),
     string.Join(#10, TCrashReplayTest.LastLog));

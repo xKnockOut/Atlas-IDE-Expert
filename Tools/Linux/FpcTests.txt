@@ -771,8 +771,14 @@ Mcp.StatusTools.Tests
 Mcp.Tools.Conventions.Tests
 # Platform
 Framework.Server.Tests
-# Replay.Player
-Replay.Player.Tests
+# Replay.Internals.Player
+Replay.Internals.Player.Tests
+
+# Replay.Providers.Player
+Replay.Providers.Player.Tests
+
+# Update.Providers.Installer
+Update.Providers.Installer.Tests
 # Rules
 Rules.Internals.Builtin.Automation.Tests
 Rules.Internals.Builtin.Casts.Tests
