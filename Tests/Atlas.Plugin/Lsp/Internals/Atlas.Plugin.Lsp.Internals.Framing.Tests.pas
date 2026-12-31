@@ -27,6 +27,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Plugin.Lsp.Contract,
   Atlas.Plugin.Lsp.Internals.Framing;
 
 /// <summary>Hängt AText (UTF-8) an den Leser.</summary>

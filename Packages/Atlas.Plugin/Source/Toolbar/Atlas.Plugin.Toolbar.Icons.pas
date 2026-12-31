@@ -1,7 +1,6 @@
 ﻿/// <summary>Symbole der Atlas-Leisten in Editor (#1101) und Formular-Designer (#1442), ohne VCL und OTA.</summary>
 /// <remarks>
-/// Symbole der Atlas-Leisten in Editor (#1101) und Formular-Designer (#1442),
-/// ohne VCL und OTA. Für die Editorleiste ordnet IconOf bekannten Befehlen der
+/// Für die Editorleiste ordnet IconOf bekannten Befehlen der
 /// Befehlspalette ein Symbol zu; unbekannte zeigen den ersten
 /// Buchstaben ihrer Beschriftung (Letter). Die Formen stehen in Atlas.Plugin.Toolbar.Glyphs.
 /// </remarks>
