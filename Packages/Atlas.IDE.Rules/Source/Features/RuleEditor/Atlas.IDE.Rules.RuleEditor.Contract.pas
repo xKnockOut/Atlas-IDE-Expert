@@ -2,7 +2,7 @@
 /// <remarks>
 /// Vertrag des Regel-Editors (#909, #1755): Zeilen der Regeltabelle (Katalog des Servers und Wert von "rules") und
 /// IAtlasRuleTable, über die der Regel-Editor, der Dialog der Einstellungsdateien und die Regel-Aktionen am Befund
-/// die Logik der Tabelle (Atlas.IDE.Rules.RuleEditor.Table) erreichen. Die Shell des Moduls erzeugt die
+/// die Logik der Tabelle (Atlas.IDE.Rules.RuleEditor.Internals.Table) erreichen. Die Shell des Moduls erzeugt die
 /// Implementierung (Atlas.IDE.Rules.RuleEditor.Providers.Table) und reicht sie hinein.</remarks>
 unit Atlas.IDE.Rules.RuleEditor.Contract;
 
@@ -105,8 +105,24 @@ type
   /// <summary>Widerspruch der Regel ARuleId mit einer Einstellung; ohne Widerspruch ist Present False.</summary>
   TAtlasRuleConflictFinder = reference to function(const ARuleId: string): TAtlasRuleConflict;
 
-  /// <summary>Logik der Regeltabelle (Atlas.IDE.Rules.RuleEditor.Table) für die Oberfläche; Werte von "rules" als
-  /// JSON-Text.</summary>
+  /// <summary>Liest die Einstellung AKey ("editor.methodPlacement") als Text; False ohne Wert.</summary>
+  TAtlasRuleSettingReader = reference to function(const AKey: string; out AValue: string): Boolean;
+
+  /// <summary>Widersprüche von Regeloptionen mit Einstellungen des Plugins und die je Einstellungsdatei ignorierten
+  /// (#2612).</summary>
+  IAtlasRuleConflicts = interface
+    ['{B3F1A6D2-5C84-4E19-9A70-6D2E8C4F0B17}']
+    /// <summary>Widerspruch der eingeschalteten Regel ARow mit einer Einstellung in der bearbeiteten Datei
+    /// AConfigFile; ohne Widerspruch oder wenn er für die Datei ignoriert ist, ist Present False.</summary>
+    function Find(const ARow: TAtlasRuleRow; const AConfigFile: string;
+      const AReader: TAtlasRuleSettingReader): TAtlasRuleConflict;
+    /// <summary>AConflict gilt für die bearbeitete Datei AConfigFile nicht mehr; False, wenn es sich nicht merken
+    /// lässt.</summary>
+    function Ignore(const AConflict: TAtlasRuleConflict; const AConfigFile: string): Boolean;
+  end;
+
+  /// <summary>Logik der Regeltabelle (Atlas.IDE.Rules.RuleEditor.Internals.Table) für die Oberfläche; Werte von "rules"
+  /// als JSON-Text.</summary>
   IAtlasRuleTable = interface
     ['{6D0C9E1B-4F27-4B8A-9C3E-2A7F5D1B8E40}']
     /// <summary>Zeilen aus ACatalog (atlas.server.settingsCatalog, darf nil sein), ARulesJson und dem Wert der

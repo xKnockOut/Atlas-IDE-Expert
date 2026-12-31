@@ -166,6 +166,56 @@ type
   /// </summary>
   TAtlasBaselineViewShow = reference to procedure(const ASession: TAtlasBaselineSession);
 
+  /// <summary>Die Baseline des Projekts AProject beim Server bewerten (dauert, wenn das Projekt groß ist); AAnswer ist
+  /// der JSON-Text, das Ergebnis die Fehlermeldung oder ''.</summary>
+  TAtlasBaselineViewFetch = reference to function(const AProject: string; out AAnswer: string): string;
+  /// <summary>Eine Änderung der Baseline von AProject über den Server (Bereinigen, Anlegen); Fehlermeldung oder ''.
+  /// </summary>
+  TAtlasBaselineViewChange = reference to function(const AProject: string): string;
+  /// <summary>Sammelkorrektur der Regeln ARules in den Dateien AFiles (vollständige Pfade) mit den Treffern der
+  /// Baseline; ADone läuft nach der Vorschau mit den Dateien, die wirklich geändert wurden (leer: nichts geändert).
+  /// False = nicht gestartet.</summary>
+  TAtlasBaselineViewFix = reference to function(const ARules, AFiles: TArray<string>;
+    const ADone: TProc<TArray<string>>): Boolean;
+
+  /// <summary>Was der Läufer braucht; die Shell des Moduls setzt es.</summary>
+  TAtlasBaselineViewServices = record
+    /// <summary>ruleChecks.baselineView.</summary>
+    Enabled: TFunc<Boolean>;
+    /// <summary>Projektdatei des aktiven Projekts; '' ohne.</summary>
+    ActiveProject: TFunc<string>;
+    /// <summary>Projekte der Projektgruppe (nur das aktive: keine Auswahl).</summary>
+    Projects: TFunc<TArray<string>>;
+    /// <summary>Gibt es zu AProject eine Baseline-Datei?</summary>
+    HasBaseline: TFunc<string, Boolean>;
+    Fetch: TAtlasBaselineViewFetch;
+    Prune: TAtlasBaselineViewChange;
+    /// <summary>Baseline anlegen (--update-baseline).</summary>
+    Make: TAtlasBaselineViewChange;
+    Fix: TAtlasBaselineViewFix;
+    /// <summary>Geänderte Dateien im Editor speichern (vollständige Pfade), damit der Server den neuen Stand liest.
+    /// </summary>
+    Save: TProc<TArray<string>>;
+    /// <summary>Messpunkte des Projektverlaufs mit der Größe der Baseline von AProject, älteste zuerst.</summary>
+    History: TFunc<string, TArray<TAtlasBaselineHistoryPoint>>;
+    /// <summary>Vollständiger Pfad zu einem Pfad der Baseline von AProject.</summary>
+    Resolve: TFunc<string, string, string>;
+    Open: TProc<string, Integer>;
+    CopyText: TProc<string>;
+    Message: TProc<string>;
+    Show: TAtlasBaselineViewShow;
+  end;
+
+  /// <summary>Läufer der Ansicht „Baseline“: lässt den Server bewerten und führt die Aktionen des Fensters aus.
+  /// </summary>
+  IAtlasBaselineViewRunner = interface
+    ['{54601EF4-ECFD-435D-8C89-9E373E1D1030}']
+    /// <summary>Die Funktion ist eingeschaltet, und die nötigen Dienste sind gesetzt.</summary>
+    function CanRun(const AServices: TAtlasBaselineViewServices): Boolean;
+    /// <summary>Das Fenster für das aktive Projekt zeigen und auswerten.</summary>
+    procedure Open(const AServices: TAtlasBaselineViewServices);
+  end;
+
 implementation
 
 end.

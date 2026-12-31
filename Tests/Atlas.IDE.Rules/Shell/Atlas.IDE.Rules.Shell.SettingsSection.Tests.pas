@@ -51,7 +51,7 @@ uses
   Atlas.IDE.Base.Foundation.SettingsSections,
   Atlas.IDE.Base.Settings.Hosting.Page,
   Atlas.IDE.Base.Settings.Hosting.Page.TestSupport,
-  Atlas.IDE.Rules.Baseline.Texts,
+  Atlas.IDE.Rules.Shell.BaselineTexts,
   Atlas.IDE.Rules.BulkFix.Internals.Settings,
   Atlas.IDE.Rules.Ownership.Hosting.Settings,
   Atlas.IDE.Rules.RuleEditor.Hosting.Settings,

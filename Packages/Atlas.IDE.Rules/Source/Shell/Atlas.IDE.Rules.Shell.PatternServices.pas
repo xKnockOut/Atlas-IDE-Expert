@@ -10,7 +10,7 @@ interface
 
 uses
   Atlas.IDE.Rules.FalseAlarm.Adapters.Reporter,
-  Atlas.IDE.Rules.Patterns.Runner;
+  Atlas.IDE.Rules.Patterns.Contract;
 
 type
   TAtlasRulesPatternServices = class
@@ -27,14 +27,10 @@ uses
   System.Generics.Collections,
   Vcl.Clipbrd,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Rules.Baseline.Maintenance,
   Atlas.IDE.Rules.FalseAlarm.Contract,
-  Atlas.IDE.Rules.FalseAlarm.Report,
   Atlas.IDE.Rules.RuleEditor.Contract,
   Atlas.IDE.Rules.RuleEditor.Providers.Table,
-  Atlas.IDE.Rules.Patterns.Contract,
-  Atlas.IDE.Rules.Patterns.Report,
-  Atlas.IDE.Rules.Patterns.Apply,
+  Atlas.IDE.Rules.Patterns.Providers.Apply,
   Atlas.IDE.Rules.Patterns.Hosting.Dialog,
   Atlas.IDE.Rules.Shell.Services,
   Atlas.IDE.Rules.Shell.Settings;
@@ -46,7 +42,7 @@ end;
 
 function PatternsFetch(out AAnswer: string): string;
 begin
-  Result := TAtlasIdeRulesMaintenance.Patterns(AAnswer);
+  Result := TAtlasRulesServices.Maintenance.Patterns(AAnswer);
 end;
 
 procedure PatternsMessage(AText: string);
@@ -85,7 +81,8 @@ end;
 
 /// <summary>„Muster als Fehlalarm melden“: der Dialog aus #2604 ohne Fall, mit den Merkmalen der Gruppe als Grund.
 /// </summary>
-procedure ReportPattern(const AFalseAlarm: TAtlasFalseAlarmServices; const AGroup: TAtlasPatternGroup);
+procedure ReportPattern(const AFalseAlarm: TAtlasFalseAlarmServices; const AText: IAtlasPatternText;
+  const AGroup: TAtlasPatternGroup);
 var
   mSession: TAtlasFalseAlarmSession;
 begin
@@ -93,9 +90,9 @@ begin
   mSession.Rule := AGroup.Rule;
   mSession.Version := AFalseAlarm.Version();
   mSession.ReportUrl := AFalseAlarm.ReportUrl();
-  mSession.Text := TAtlasFalseAlarmReportText.Create;
+  mSession.Text := AFalseAlarm.Text;
   mSession.Pattern := True;
-  mSession.Reason := TAtlasPatternReport.ReasonText(AGroup);
+  mSession.Reason := AText.ReasonText(AGroup);
   AFalseAlarm.Show(mSession);
 end;
 
@@ -104,10 +101,14 @@ procedure ShowPatterns(const AFalseAlarm: TAtlasFalseAlarmServices; const ASessi
 var
   mActions: TAtlasPatternActions;
   mFalseAlarm: TAtlasFalseAlarmServices;
+  mApplier: IAtlasPatternApplier;
+  mText: IAtlasPatternText;
 begin
   mFalseAlarm := AFalseAlarm;
+  mApplier := TAtlasPatternApplier.Create;
+  mText := ASession.Text;
   mActions := Default(TAtlasPatternActions);
-  mActions.Apply := TAtlasIdePatternApply.Action(ApplyServices);
+  mActions.Apply := mApplier.Action(ApplyServices);
   mActions.CopyText := PatternsCopy;
   // „Muster als Fehlalarm melden“ gibt es nur, wo auch „Fehlalarm melden …“ eingeschaltet ist.
   if Assigned(mFalseAlarm.Enabled) and mFalseAlarm.Enabled() and Assigned(mFalseAlarm.Show) and
@@ -116,7 +117,7 @@ begin
     mActions.ReportFalseAlarm :=
       procedure(AGroup: TAtlasPatternGroup)
       begin
-        ReportPattern(mFalseAlarm, AGroup);
+        ReportPattern(mFalseAlarm, mText, AGroup);
       end;
   end;
   TAtlasPatternDialog.Execute(ASession, mActions);

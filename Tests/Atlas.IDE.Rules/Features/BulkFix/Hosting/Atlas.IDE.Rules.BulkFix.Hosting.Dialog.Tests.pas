@@ -22,8 +22,7 @@ implementation
 
 uses
   Atlas.IDE.Rules.BulkFix.Contract,
-  Atlas.IDE.Rules.BulkFix.Preview,
-  Atlas.IDE.Rules.BulkFix.Providers.Preview,
+  Atlas.IDE.Rules.BulkFix.Internals.Preview,
   Atlas.IDE.Rules.BulkFix.Hosting.Dialog, // Unit heißt seit dem Modul Rules so (F2613)
   Atlas.Tests.DialogSmoke;
 
@@ -31,23 +30,16 @@ uses
 
 procedure TAtlasRulesDialogSmokeTests.BulkFix;
 var
-  mPreview: TAtlasBulkFixPreview;
-  mModel: IAtlasBulkFixPreview;
+  mPreview: IAtlasBulkFixPreview;
   mDialog: TAtlasBulkFixDialog;
 begin
   mPreview := TAtlasBulkFixPreview.Create('unused-uses', nil);
+  mDialog := TAtlasBulkFixDialog.CreateDialog(nil, mPreview);
   try
-    mModel := TAtlasBulkFixPreviewProvider.Create(mPreview);
-    mDialog := TAtlasBulkFixDialog.CreateDialog(nil, mModel);
-    try
-      Assert.IsTrue(TAtlasDialogSmoke.Realize(mDialog) > 1);
-      Assert.AreEqual(0, Integer(mDialog.FileList.Items.Count));
-    finally
-      mDialog.Free;
-    end;
-    mModel := nil;
+    Assert.IsTrue(TAtlasDialogSmoke.Realize(mDialog) > 1);
+    Assert.AreEqual(0, Integer(mDialog.FileList.Items.Count));
   finally
-    mPreview.Free;
+    mDialog.Free;
   end;
 end;
 

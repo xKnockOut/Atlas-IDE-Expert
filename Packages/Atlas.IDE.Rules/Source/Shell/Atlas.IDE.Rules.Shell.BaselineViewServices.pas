@@ -10,7 +10,7 @@ interface
 
 uses
   Atlas.IDE.Base.Foundation.Modules,
-  Atlas.IDE.Rules.BaselineView.Runner;
+  Atlas.IDE.Rules.BaselineView.Contract;
 
 type
   TAtlasRulesBaselineViewServices = class
@@ -40,11 +40,11 @@ uses
   Atlas.ToolsApi.Files.Service,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Rules.Baseline.Maintenance,
-  Atlas.IDE.Rules.BaselineView.Contract,
+  Atlas.IDE.Rules.BaselineView.Providers.Runner,
   Atlas.IDE.Rules.BaselineView.Hosting.Window,
   Atlas.IDE.Rules.BulkFix.Adapters.Fixer,
   Atlas.IDE.Rules.Shell.ServerServices,
+  Atlas.IDE.Rules.Shell.Services,
   Atlas.IDE.Rules.Shell.Settings;
 
 const
@@ -74,23 +74,23 @@ function HasBaseline(AProject: string): Boolean;
 var
   mFile: string;
 begin
-  mFile := TAtlasIdeRulesMaintenance.BaselineFileOf(AProject);
+  mFile := TAtlasRulesServices.Maintenance.BaselineFileOf(AProject);
   Result := (mFile <> '') and FileExists(mFile);
 end;
 
 function Fetch(const AProject: string; out AAnswer: string): string;
 begin
-  Result := TAtlasIdeRulesMaintenance.BaselineReport(AProject, AAnswer);
+  Result := TAtlasRulesServices.Maintenance.BaselineReport(AProject, AAnswer);
 end;
 
 function Prune(const AProject: string): string;
 begin
-  Result := TAtlasIdeRulesMaintenance.PruneBaseline(AProject);
+  Result := TAtlasRulesServices.Maintenance.PruneBaseline(AProject);
 end;
 
 function Make(const AProject: string): string;
 begin
-  Result := TAtlasIdeRulesMaintenance.CreateBaseline(AProject);
+  Result := TAtlasRulesServices.Maintenance.CreateBaseline(AProject);
 end;
 
 /// <summary>Geänderte Dateien speichern, damit der Server den neuen Stand von der Platte liest; Dateien, die in der IDE
@@ -155,7 +155,7 @@ begin
   begin
     Exit;
   end;
-  mFolder := ExtractFileDir(TAtlasIdeRulesMaintenance.BaselineFileOf(AProject));
+  mFolder := ExtractFileDir(TAtlasRulesServices.Maintenance.BaselineFileOf(AProject));
   if mFolder = '' then
   begin
     mFolder := ExtractFileDir(AProject);
@@ -214,8 +214,11 @@ begin
 end;
 
 class procedure TAtlasRulesBaselineViewServices.Open(const AScope: IAtlasModuleScope);
+var
+  mRunner: IAtlasBaselineViewRunner;
 begin
-  TAtlasIdeBaselineView.Open(Services(AScope));
+  mRunner := TAtlasBaselineViewRunner.Create;
+  mRunner.Open(Services(AScope));
 end;
 
 class procedure TAtlasRulesBaselineViewServices.Prepare;

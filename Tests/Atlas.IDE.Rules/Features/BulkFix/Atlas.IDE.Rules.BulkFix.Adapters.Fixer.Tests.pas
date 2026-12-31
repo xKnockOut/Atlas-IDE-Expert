@@ -95,7 +95,8 @@ uses
   Atlas.Plugin.Lsp.WorkspaceEdits,
   Atlas.Plugin.Problems.Contract,
   Atlas.Plugin.Problems.CompilerFixes,
-  Atlas.IDE.Rules.BulkFix.Preview,
+  Atlas.IDE.Rules.BulkFix.Contract,
+  Atlas.IDE.Rules.BulkFix.Internals.Preview,
   Atlas.Plugin.Settings.TestSupport;
 
 const
@@ -197,7 +198,7 @@ begin
       FMessages := FMessages + [AText];
     end;
   Result.Confirm :=
-    function(APreview: TAtlasBulkFixPreview): Boolean
+    function(const APreview: IAtlasBulkFixPreview): Boolean
     begin
       if FUncheck >= 0 then
       begin

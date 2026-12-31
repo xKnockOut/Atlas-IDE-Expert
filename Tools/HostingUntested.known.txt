@@ -425,9 +425,7 @@ Atlas.IDE.Rules.BaselineView.Hosting.Texts
 Atlas.IDE.Rules.BaselineView.Hosting.Window
 Atlas.IDE.Rules.DfmRules.Hosting.Apply
 Atlas.IDE.Rules.FalseAlarm.Hosting.Actions
-Atlas.IDE.Rules.IdeErrors.Hosting.Reader
 Atlas.IDE.Rules.Ownership.Hosting.Hints
-Atlas.IDE.Rules.RuleEditor.Hosting.FindingActions
 Atlas.IDE.Rules.RuleFromExample.Hosting.Probe
 Atlas.IDE.Search.Find.Hosting.AcrossFiles
 Atlas.IDE.Search.Find.Hosting.BarArrange

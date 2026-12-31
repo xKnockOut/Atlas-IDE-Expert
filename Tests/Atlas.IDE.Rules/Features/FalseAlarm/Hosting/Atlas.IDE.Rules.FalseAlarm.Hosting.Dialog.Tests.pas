@@ -64,9 +64,10 @@ type
 implementation
 
 uses
+  Atlas.IDE.Rules.FalseAlarm.Providers.Text,
   Vcl.Forms,
   Atlas.Tests.DialogSmoke,
-  Atlas.IDE.Rules.FalseAlarm.Report,
+  Atlas.IDE.Rules.FalseAlarm.Internals.Report,
   Atlas.IDE.Rules.FalseAlarm.Hosting.Dialog;
 
 const

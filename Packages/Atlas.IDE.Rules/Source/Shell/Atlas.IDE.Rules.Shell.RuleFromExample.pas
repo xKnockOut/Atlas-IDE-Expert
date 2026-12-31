@@ -1,9 +1,9 @@
 ﻿/// <summary>„Regel daraus …“: Verbindung zwischen den Befehlen des Moduls und dem Ablauf.</summary>
 /// <remarks>
 /// „Regel daraus …“ (#2609) im Kontextmenü des Editors und in der Befehlspalette, Verbindung zwischen den Befehlen des
-/// Moduls (Atlas.IDE.Rules.Shell.Commands) und dem Ablauf (Atlas.IDE.Rules.RuleFromExample.Command): Die Composition
-/// des Moduls setzt die Dienste beim Anmelden (Server, Editor, Projektdatei, Dialog) und nimmt sie beim Abmelden
-/// zurück. Ohne Dienste oder mit abgeschaltetem rules.fromExample zeigt das Modul den Befehl nicht.</remarks>
+/// Moduls (Atlas.IDE.Rules.Shell.Commands) und dem Ablauf (Atlas.IDE.Rules.RuleFromExample.Providers.Command): Die
+/// Composition des Moduls setzt die Dienste beim Anmelden (Server, Editor, Projektdatei, Dialog) und nimmt sie beim
+/// Abmelden zurück. Ohne Dienste oder mit abgeschaltetem rules.fromExample zeigt das Modul den Befehl nicht.</remarks>
 unit Atlas.IDE.Rules.Shell.RuleFromExample;
 
 interface
@@ -27,7 +27,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.Rules.RuleFromExample.Command,
+  Atlas.IDE.Rules.RuleFromExample.Providers.Command,
   Atlas.IDE.Rules.Shell.Settings;
 
 { TAtlasRuleFromExampleHost }
@@ -43,10 +43,13 @@ begin
 end;
 
 class procedure TAtlasRuleFromExampleHost.Run;
+var
+  mCommand: IAtlasRuleFromExampleCommand;
 begin
   if Available then
   begin
-    TAtlasRuleFromExampleCommand.Run(FServices);
+    mCommand := TAtlasRuleFromExampleCommand.Create;
+    mCommand.Run(FServices);
   end;
 end;
 

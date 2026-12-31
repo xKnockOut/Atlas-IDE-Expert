@@ -124,7 +124,7 @@ uses
   Vcl.Graphics,
   Atlas.Vcl.Forms.Dialog,
   Atlas.Vcl.Controls.ListBox,
-  Atlas.IDE.Rules.Baseline.Texts,
+  Atlas.IDE.Rules.Shell.BaselineTexts,
   Atlas.IDE.Rules.Shell.Texts,
   Atlas.Vcl.Theme.Scaling;
 

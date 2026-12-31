@@ -1,7 +1,8 @@
-﻿/// <summary>IAtlasRuleTable über die Regeltabelle Atlas.IDE.Rules.RuleEditor.Table.</summary>
+﻿/// <summary>IAtlasRuleTable über die Regeltabelle Atlas.IDE.Rules.RuleEditor.Internals.Table.</summary>
 /// <remarks>
-/// IAtlasRuleTable (Atlas.IDE.Rules.RuleEditor.Contract) über die Regeltabelle Atlas.IDE.Rules.RuleEditor.Table. Die
-/// Shell des Moduls erzeugt sie und reicht sie dem Regel-Editor, dem Dialog und den Regel-Aktionen am Befund.</remarks>
+/// IAtlasRuleTable (Atlas.IDE.Rules.RuleEditor.Contract) über die Regeltabelle
+/// Atlas.IDE.Rules.RuleEditor.Internals.Table. Die Shell des Moduls erzeugt sie und reicht sie dem Regel-Editor, dem
+/// Dialog und den Regel-Aktionen am Befund.</remarks>
 unit Atlas.IDE.Rules.RuleEditor.Providers.Table;
 
 interface
@@ -57,7 +58,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.Rules.RuleEditor.Table;
+  Atlas.IDE.Rules.RuleEditor.Internals.Table;
 
 { TAtlasRuleTableProvider }
 
