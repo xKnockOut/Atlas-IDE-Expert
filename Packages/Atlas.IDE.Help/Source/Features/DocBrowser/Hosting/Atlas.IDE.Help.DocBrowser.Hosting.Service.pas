@@ -282,8 +282,8 @@ begin
   TAtlasIdeNavigation.GoToLocation(AbsoluteFile(AFileName), ALine - 1, 0);
 end;
 
-/// <summary>Units in den Baum von AFrame (nil = keiner), in einer Projektgruppe unter ihren Projekten, in der Ordneransicht (#3885) unter
-/// ihren Ordnern; nicht, solange eine Suche läuft.</summary>
+/// <summary>Units in den Baum von AFrame (nil = keiner), in einer Projektgruppe unter ihren Projekten, in der
+/// Ordneransicht (#3885) unter ihren Ordnern; nicht, solange eine Suche läuft.</summary>
 procedure FillUnits(AFrame: TAtlasDocBrowserFrame; const AOutline: IAtlasDocOutline);
 begin
   if (AFrame = nil) or (AFrame.SearchText <> '') then
@@ -303,7 +303,8 @@ begin
   end;
 end;
 
-/// <summary>Baum von AFrame (nil = keiner) aus den geladenen Seiten neu füllen (Filter geändert, Suche geleert).</summary>
+/// <summary>Baum von AFrame (nil = keiner) aus den geladenen Seiten neu füllen (Filter geändert, Suche geleert).
+/// </summary>
 procedure RefreshChildren(AFrame: TAtlasDocBrowserFrame; const AOutline: IAtlasDocOutline);
 var
   mAddress: TAtlasDocAddress;

@@ -276,7 +276,8 @@ begin
 end;
 
 constructor TAtlasProblemsController.Create(const AServices: TAtlasProblemsServices;
-  const ASession: TAtlasProblemsSessionFunc; const ALog: TAtlasProblemsLogProc; const AStretched: TFunc<Integer, Integer>);
+  const ASession: TAtlasProblemsSessionFunc; const ALog: TAtlasProblemsLogProc;
+  const AStretched: TFunc<Integer, Integer>);
 begin
   inherited Create;
   if not (Assigned(AServices.Server) and Assigned(AServices.Editors)) then

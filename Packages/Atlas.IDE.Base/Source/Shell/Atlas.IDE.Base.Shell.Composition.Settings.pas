@@ -170,7 +170,8 @@ end;
 procedure RegisterSymbol;
 begin
   TAtlasIdeSymbol.Register(TAtlasFoundationStrings.Fmt(TAtlasFoundationTextId.SymbolTitle,
-    [TAtlasPluginVersion.cVersion]), TAtlasFoundationStrings.Text(TAtlasFoundationTextId.SymbolDescription), ThemeChanged);
+    [TAtlasPluginVersion.cVersion]), TAtlasFoundationStrings.Text(TAtlasFoundationTextId.SymbolDescription),
+    ThemeChanged);
 end;
 
 procedure UnregisterSymbol;
