@@ -31,6 +31,7 @@ uses
   Atlas.IDE.Assistants.Access.Internals.Activity,
   Atlas.IDE.Assistants.Access.Contract.Services,
   Atlas.IDE.Assistants.Access.Contract.Link,
+  Atlas.IDE.Assistants.Access.Internals.LinkIde,
   Atlas.IDE.Assistants.Access.Internals.LinkProtocol,
   Atlas.IDE.Assistants.Access.Internals.LinkState,
   Atlas.IDE.Assistants.Access.Internals.LinkServer;
@@ -205,7 +206,7 @@ type
     /// nicht zeigen lässt.</summary>
     function OpenFile(const ARequest: TAtlasLinkOpenRequest): TAtlasLinkOpenResult;
   public
-    /// <summary>AActivity gehört der Composition und lebt länger als die Kopplung (Pause, Anzeige „KI-Assistent
+    /// <summary>AActivity gehört TAtlasAccessParts und lebt länger als die Kopplung (Pause, Anzeige „KI-Assistent
     /// aktiv“); AServices: Dienste der IDE; AHost: Editor, Vergleichsfenster und Menü.</summary>
     constructor Create(AActivity: TAtlasAssistantsActivity; const AServices: TAtlasAccessServices;
       const AHost: TAtlasLinkHost);
@@ -240,7 +241,6 @@ uses
   Atlas.IDE.Assistants.Access.Internals.EditPlan,
   Atlas.IDE.Assistants.Access.Internals.LinkLock,
   Atlas.Text.Product.Version,
-  Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Assistants.Access.Internals.Settings,
   Atlas.IDE.Assistants.Access.Internals.Texts;
 
@@ -994,7 +994,7 @@ begin
   FDiffs.Decide(AId, True, FHost.Editor.CurrentText(mTarget));
   if ADecision = TAtlasLinkDecision.Edit then
   begin
-    TAtlasIdeNavigation.ShowFile(mTarget);
+    FHost.Editor.ShowFile(mTarget);
   end;
   FServices.Say(TAtlasAssistantsStrings.Fmt(TAtlasAssistantsTextId.LinkDiffAccepted,
     [ExtractFileName(mTarget)]));

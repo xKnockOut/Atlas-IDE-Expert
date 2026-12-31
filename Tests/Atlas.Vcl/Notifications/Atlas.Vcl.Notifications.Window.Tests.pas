@@ -100,7 +100,7 @@ uses
   Vcl.Graphics,
   Atlas.Vcl.Theme.Service,
   Atlas.Plugin.Notifications.Strings,
-  Atlas.Vcl.Notifications.ReadFilter,
+  Atlas.Vcl.Notifications.Internals.ReadFilter,
   Atlas.Vcl.Notifications.Window;
 
 type

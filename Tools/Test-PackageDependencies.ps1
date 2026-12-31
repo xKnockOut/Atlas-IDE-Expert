@@ -260,6 +260,14 @@ try {
         Add-Unit 'Undo' 'Atlas.IDE.Base.Undo.Adapters.Probe' @()
     }
 
+    Test-Passes 'Internals eines Adapters brauchen kein Interface' {
+        Add-ProbeContract 'Foundation' 'Atlas.IDE.Base.Foundation.Probe'
+        Add-Implementer 'Atlas.IDE.Base' 'Undo' 'Atlas.IDE.Base.Undo.Adapters.Probe' 'Atlas.IDE.Base.Foundation.Probe' 'IAtlasProbeTarget'
+        Add-Unit 'Undo' 'Atlas.IDE.Base.Undo.Adapters.Probe.Internals.Calls' @()
+        Add-KnownUnused 'Atlas.IDE.Base.Undo.Adapters.Probe'
+        Add-KnownUnused 'Atlas.IDE.Base.Undo.Adapters.Probe.Internals.Calls'
+    }
+
     Test-Fails 'Contract bindet ein Framework ein' 'ein Contract bindet kein Framework ein' {
         Add-Unit 'Probe' 'Atlas.IDE.Base.Probe.Contract' @('Vcl.Controls')
     }

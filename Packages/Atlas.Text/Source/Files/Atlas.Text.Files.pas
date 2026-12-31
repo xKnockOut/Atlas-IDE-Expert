@@ -1,9 +1,8 @@
-﻿/// <summary>Kleine, ausnahmefreie Dateiaktionen für Austausch-, Status- und Sperrdateien, die ein anderer Prozess
-/// gerade löschen oder offen halten kann.</summary>
+﻿/// <summary>Dateiaktionen für Dateien, die ein anderer Prozess gerade löschen oder offen halten kann: löschen,
+/// sperren, atomar schreiben, Reste aufräumen.</summary>
 /// <remarks>
-/// Kleine Dateiaktionen (gemeinsam für Server und Plugin) für Austausch-,
-/// Status- und Sperrdateien, die ein anderer Prozess schon gelöscht oder
-/// gerade offen haben kann:
+/// Gemeinsam für Server und Plugin. Fehler liefern die Methoden als Ergebnis;
+/// nur WriteReplacing und WriteInPlace geben Dateifehler als Ausnahme weiter:
 /// - DeleteQuietly löscht ohne Fehlermeldung.
 /// - OpenExclusive öffnet bzw. legt eine Datei so an, dass kein anderer sie
 ///   zugleich offen hat. Ohne Ausnahme: Das Ergebnis unterscheidet „ein anderer

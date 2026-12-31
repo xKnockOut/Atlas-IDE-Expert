@@ -53,7 +53,7 @@ implementation
 uses
   Atlas.Text.Encoding,
   Atlas.Text.Updates,
-  Atlas.Text.ZipRead,
+  Atlas.Text.Zip.Reader,
   Atlas.Text.HangReport.Log;
 
 const

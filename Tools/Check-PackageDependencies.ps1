@@ -1854,6 +1854,8 @@ function Get-AdapterRoleFindings([string] $BaseDir) {
     }
     foreach ($unit in $sources | Where-Object { $_.Role.Role -in @('Adapters', 'Providers') }) {
         if ($fitting.ContainsKey($unit.Name) -and $fitting[$unit.Name] -gt 0) { continue }
+        # Internals und Contract einer Verschachtelung sind Newables bzw. Verträge ihres Trägers, keine Umsetzungen.
+        if ($unit.Role.Roles[-1] -in @('Internals', 'Contract')) { continue }
         $kind = 'einem fremden Contract'
         if ($unit.Role.Role -eq 'Providers') { $kind = 'dem eigenen Contract' }
         $findings += [pscustomobject]@{ Key = "empty $($unit.Name)"

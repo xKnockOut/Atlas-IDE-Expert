@@ -1,17 +1,16 @@
 ﻿/// <summary>Modul Hilfe: meldet „atlas.help“ bei Base an und stellt F1, Fenster „Atlas-Doku“ und Einstellungen
 /// bereit.</summary>
 /// <remarks>
-/// Modul Hilfe (#1886): einzige Unit, die F1 zu Atlas-Elementen beantwortet. Sie meldet in ihrer
-/// Initialisierung das Modul „atlas.help“ (Modulschalter help) bei der Registry von Base an und stellt über dessen
-/// Scope die Modulklasse (Atlas.IDE.Help.Adapters.Module) als IAtlasHelpProvider und IAtlasKeySource bereit,
-/// dazu den Abschnitt „Allgemein“ im Optionsdialog (help.enabled, help.source, help.docBrowser*).
+/// Die Unit (#1886) meldet in ihrer Initialisierung das Modul „atlas.help“ (Modulschalter help) bei der Registry von
+/// Base an und stellt über dessen Scope die Modulklasse (Atlas.IDE.Help.Adapters.Module) als IAtlasHelpProvider und
+/// IAtlasKeySource bereit, dazu den Abschnitt „Allgemein“ im Optionsdialog (help.enabled, help.source,
+/// help.docBrowser*) und den Abschnitt „Doku“ des Reiters „Atlas“ unter dem Editor (#2654,
+/// Atlas.IDE.Help.Shell.Profile).
 /// Das Fenster „Atlas-Doku“ (#2430) ist der Teil DocBrowser der Feature-Tabelle: Befehle Atlas.DocBrowser und
 /// Atlas.DocBrowserHere (Palette, Ansicht › Atlas, Kontextmenü des Editors), Einstellungen, Thema und gespeicherte
 /// Dateien gehen über die Modulklasse an den Dienst (Atlas.IDE.Help.DocBrowser.Hosting.Service). Anfragen an den Server
 /// laufen über TAtlasIdeHost und erreichen das Modul nur, solange es angemeldet ist (Regel 3); „Doku anlegen“ fügt
-/// über IAtlasCodeEdits von Base ein.
-/// dazu den Abschnitt „Allgemein“ im Optionsdialog (help.enabled, help.source) und den Abschnitt „Doku“ des Reiters
-/// „Atlas“ unter dem Editor (#2654, Atlas.IDE.Help.Shell.Profile).
+/// über IAtlasCodeEdits von Base ein (Atlas.IDE.Help.Core.DocInsert).
 /// Ist das Modul aus, liefert Base die Beiträge nicht mehr; F1 verhält sich dann wie ohne Atlas. Abmelden in der
 /// Finalisierung, solange Base läuft (Regel 5); passt die Vertragsversion von Base nicht, meldet sich das Modul nicht
 /// an (Regel 7).</remarks>
@@ -25,26 +24,23 @@ uses
   System.SysUtils,
   Atlas.Text.Product.Version,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Lsp.Contract,
-  Atlas.Plugin.Lsp.Contract.WorkspaceEdits,
-  Atlas.Plugin.Editor.Contract,
-  Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.FeatureParts,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Core.ModuleHost,
-  Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Base.Foundation.Help,
   Atlas.IDE.Base.Core.Host,
   Atlas.Plugin.Files.Contract,
   Atlas.Plugin.Problems.AtCaret,
   Atlas.ToolsApi.Problems.Controller,
   Atlas.IDE.Help.DocBrowser.Hosting.Settings,
+  Atlas.IDE.Help.Core.DocInsert,
   Atlas.IDE.Help.Shell.Settings,
   Atlas.IDE.Help.Topics.Adapters.Pages,
   Atlas.IDE.Help.Shell.Texts,
   Atlas.IDE.Help.Shell.SettingsSection,
   Atlas.IDE.Help.DocBrowser.Providers.Protocol,
+  Atlas.IDE.Help.DocBrowser.Providers.Outline,
   Atlas.IDE.Help.DocBrowser.Hosting.Texts,
   Atlas.IDE.Help.DocBrowser.Hosting.Service,
   Atlas.IDE.Help.Shell.Profile,
@@ -99,10 +95,17 @@ begin
   Result := SameText(TAtlasHelpShellSettings.Current.HelpSource, TAtlasHelpShellSettings.cHelpSourceLocal);
 end;
 
+/// <summary>Ordner des Plugins (Package Base, nicht dieses Modul).</summary>
+function InstallFolder: string;
+begin
+  Result := TAtlasIdeHost.InstallFolder;
+end;
+
 /// <summary>Dienste von Base für die Seiten.</summary>
 function PageServices: TAtlasHelpPageServices;
 begin
   Result.LocalSource := LocalSource;
+  Result.InstallFolder := InstallFolder;
   Result.Message := TAtlasIdeHost.Messages();
 end;
 
@@ -137,29 +140,15 @@ end;
 /// </summary>
 function DocBrowserInsert(const AFileName: string; ALine: Integer; const ALines: TArray<string>;
   out AError: string): Boolean;
-var
-  mEdits: IAtlasCodeEdits;
-  mEdit: TLspWorkspaceEdit;
-  mResult: TAtlasWorkspaceEditResult;
 begin
-  AError := '';
-  mEdits := nil;
-  if not TAtlasModuleContributions.First(AtlasModuleRegistry, IAtlasCodeEdits, mEdits) or (mEdits = nil) then
-  begin
-    AError := 'IAtlasCodeEdits';
-    Exit(False);
-  end;
-  mEdit := Default(TLspWorkspaceEdit);
-  SetLength(mEdit.Files, 1);
-  mEdit.Files[0].FileName := AFileName;
-  SetLength(mEdit.Files[0].Edits, 1);
-  mEdit.Files[0].Edits[0].StartPos := TLspTextPosition.Create(ALine - 1, 0);
-  mEdit.Files[0].Edits[0].EndPos := TLspTextPosition.Create(ALine - 1, 0);
-  mEdit.Files[0].Edits[0].NewText := string.Join(#13#10, ALines) + #13#10;
-  mResult := mEdits.Apply(mEdit, TAtlasUnopenedPolicy.OpenInEditor,
-    TAtlasDocBrowserStrings.Text(TAtlasDocBrowserTextId.CreateDoc));
-  AError := mResult.Error;
-  Result := AError = '';
+  Result := TAtlasHelpDocInsert.Insert(AFileName, ALine, ALines,
+    TAtlasDocBrowserStrings.Text(TAtlasDocBrowserTextId.CreateDoc), AError);
+end;
+
+/// <summary>Beschriftung für Units ohne Ordner in der Ordneransicht.</summary>
+function NoFolderText: string;
+begin
+  Result := TAtlasDocBrowserStrings.Text(TAtlasDocBrowserTextId.NoFolder);
 end;
 
 procedure StartDocBrowser;
@@ -169,6 +158,7 @@ begin
   mServices := Default(TAtlasDocBrowserServices);
   mServices.Request := DocBrowserRequest;
   mServices.Protocol := TAtlasDocBrowserProtocol.Create;
+  mServices.Outline := TAtlasDocOutline.Create(NoFolderText);
   mServices.Caret := DocBrowserCaret;
   mServices.Insert := DocBrowserInsert;
   TAtlasIdeDocBrowser.Install(mServices);

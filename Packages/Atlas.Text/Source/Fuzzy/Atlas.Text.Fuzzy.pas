@@ -1,8 +1,7 @@
-﻿/// <summary>Unscharfe Namensprädikate der Vervollständigung: ob ein Name zur Eingabe passt, gleich für Server und
-/// Plugin.</summary>
+﻿/// <summary>Unscharfer Namensvergleich, gleich für Server und Plugin: ob ein Name zur Eingabe der Vervollständigung
+/// passt und welcher Name bei einem Tippfehler gemeint war (EditDistance, Closest).</summary>
 /// <remarks>
-/// Unscharfe Namensprädikate für die Vervollständigung (gemeinsam für Server
-/// und Plugin). Die Punktzahlen bleiben je Seite (Server: Tausende
+/// Die Punktzahlen der Vervollständigung bleiben je Seite (Server: Tausende
 /// Symbole, Plugin: Stufen mit Quell-Rang); geteilt werden die Regeln, ob ein
 /// Name überhaupt passt. Nur deren Abweichung lässt Einträge beim Weitertippen
 /// verschwinden.</remarks>
@@ -42,7 +41,7 @@ uses
   System.Character;
 
 const
-  /// <summary>Größter Abstand, bei dem Closest einen Namen noch vorschlägt.</summary>
+  /// <summary>Kleinster Abstand, bei dem Closest einen Namen nicht mehr vorschlägt.</summary>
   cMaxCloseDistance = 3;
 
 { TTextFuzzy }

@@ -13,7 +13,8 @@ interface
 uses
   System.SysUtils,
   System.Generics.Collections,
-  Atlas.Common.Projects.Contract;
+  Atlas.Common.Projects.Contract,
+  Atlas.Text.TestSeam;
 
 type
   TDelphiInstallation = class(TInterfacedObject, ILibraryPathProvider)
@@ -22,7 +23,8 @@ type
   public
     /// <summary>Installierte Delphi-Versionen: unter Linux keine.</summary>
     class function Versions: TArray<string>; static;
-    /// <summary>Neueste Installation: unter Linux nil.</summary>
+    /// <summary>Neueste Installation: unter Linux nil (für Tests).</summary>
+    [TestSeam]
     class function Latest: ILibraryPathProvider; static;
     /// <summary>Löst EProjectError aus: Unter Linux ist keine Version installiert.</summary>
     constructor Create(const AVersion: string);

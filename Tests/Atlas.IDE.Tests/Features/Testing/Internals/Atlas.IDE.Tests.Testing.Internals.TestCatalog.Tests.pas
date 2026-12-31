@@ -141,7 +141,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Text.DUnitX,
-  Atlas.Text.TestRunFile,
+  Atlas.Text.TestResults.RunFile,
   Atlas.IDE.Tests.Testing.Internals.CaseMatch,
   Atlas.IDE.Tests.Testing.Internals.Hang;
 

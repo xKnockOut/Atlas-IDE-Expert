@@ -16,9 +16,10 @@ uses
 
 type
   /// <summary>Dienste von Base für die Seiten: Ist die installierte Doku die Quelle (help.source)? Zeile in der
-  /// Meldungsansicht.</summary>
+  /// Meldungsansicht. InstallFolder: Ordner des Plugins mit Pfadtrenner am Ende, neben dem Doku liegt.</summary>
   TAtlasHelpPageServices = record
     LocalSource: TFunc<Boolean>;
+    InstallFolder: TFunc<string>;
     Message: TProc<string>;
   end;
 
@@ -27,6 +28,8 @@ type
     FServices: TAtlasHelpPageServices;
     /// <summary>Die Meldung zur fehlenden lokalen Doku steht schon in der Meldungsansicht.</summary>
     FMissingSaid: Boolean;
+    /// <summary>Ordner des Plugins aus FServices; '' ohne.</summary>
+    function InstallFolder: string;
   public
     /// <summary>Seiten mit den Diensten AServices von Base.</summary>
     constructor Create(const AServices: TAtlasHelpPageServices);
@@ -53,17 +56,13 @@ begin
   ShellExecute(0, 'open', PChar(ATarget), nil, nil, SW_SHOWNORMAL);
 end;
 
-function PluginDir: string;
-begin
-  Result := ExtractFilePath(GetModuleName(HInstance));
-end;
-
-/// <summary>Lokale Seite über die Weiterleitung öffnen; False, wenn Ordner oder Seite fehlen.</summary>
-function OpenLocal(const ATarget: TAtlasHelpTarget): Boolean;
+/// <summary>Lokale Seite aus der Doku neben AInstallFolder über die Weiterleitung öffnen; False, wenn Ordner oder Seite
+/// fehlen.</summary>
+function OpenLocal(const AInstallFolder: string; const ATarget: TAtlasHelpTarget): Boolean;
 var
   mFolder, mPage, mRedirect: string;
 begin
-  mFolder := TAtlasHelpLinks.LocalFolder(PluginDir,
+  mFolder := TAtlasHelpLinks.LocalFolder(AInstallFolder,
     function(AFileName: string): Boolean
     begin
       Result := FileExists(AFileName);
@@ -105,6 +104,15 @@ begin
   FServices := AServices;
 end;
 
+function TAtlasHelpPages.InstallFolder: string;
+begin
+  Result := '';
+  if Assigned(FServices.InstallFolder) then
+  begin
+    Result := FServices.InstallFolder();
+  end;
+end;
+
 function TAtlasHelpPages.HasHelp(const ATopic: TAtlasHelpTopic): Boolean;
 var
   mTarget: TAtlasHelpTarget;
@@ -124,7 +132,7 @@ begin
   if Assigned(FServices.LocalSource) and FServices.LocalSource() then
   begin
     try
-      if OpenLocal(mTarget) then
+      if OpenLocal(InstallFolder, mTarget) then
       begin
         Exit;
       end;
@@ -139,7 +147,7 @@ begin
       FMissingSaid := True;
       if Assigned(FServices.Message) then
       begin
-        FServices.Message(TAtlasHelpTopicStrings.Fmt(TAtlasHelpTopicTextId.LocalDocsMissing, [PluginDir]));
+        FServices.Message(TAtlasHelpTopicStrings.Fmt(TAtlasHelpTopicTextId.LocalDocsMissing, [InstallFolder]));
       end;
     end;
   end;

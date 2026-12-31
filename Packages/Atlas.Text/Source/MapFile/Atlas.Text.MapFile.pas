@@ -12,7 +12,7 @@
 /// Absolute Adressen (Absturzberichte, #74) gehen über die Basisadresse des
 /// Moduls; Kopf und Einsprungpunkt („Program entry point at …“) liefern
 /// Vorzugsbasis, Länge des Codes und Einsprungpunkt für den Vergleich mit der
-/// EXE (Atlas.Text.PeImage).
+/// EXE (Atlas.Text.MapFile.PeImage).
 /// Aus einer Datei liest CreateFromFile zeilenweise: Eine Map kann 60 MB groß sein, und als ganzer Text,
 /// bereinigt und in Zeilen zerlegt belegte sie ein Vielfaches davon. In der 32-Bit-IDE fehlte dieser
 /// Adressraum danach dem Compiler (interne Fehler F2084).

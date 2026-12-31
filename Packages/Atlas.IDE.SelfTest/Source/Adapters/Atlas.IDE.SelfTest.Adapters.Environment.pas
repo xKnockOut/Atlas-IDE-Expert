@@ -70,7 +70,7 @@ uses
   Vcl.Forms,
   Vcl.Dialogs,
   Atlas.Text.Product.Version,
-  Atlas.Text.SelfTestFile,
+  Atlas.Text.SelfTest.ResultFile,
   Atlas.Plugin.Files.DataFile,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Base.Core.Host,

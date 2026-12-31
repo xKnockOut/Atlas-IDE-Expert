@@ -1,8 +1,8 @@
-﻿/// <summary>Zustand der IDE für KI-Assistenten ohne Open Tools API: wann geschrieben wird und wie Auswahl und letzter
-/// Build ins Format kommen.</summary>
+﻿/// <summary>Zustand der IDE für KI-Assistenten ohne Open Tools API: wann geschrieben wird und wie der letzte Build
+/// ins Format kommt.</summary>
 /// <remarks>
-/// Zustand der IDE für KI-Assistenten (#2050) ohne Open Tools API: Wann das Modul schreibt (TAtlasContextPace) und
-/// wie Auswahl und letzter Build in das Format von Atlas.Text.IdeContext kommen. Geschrieben wird erst, wenn ein
+/// Zu #2050. TAtlasContextPace sagt, wann das Modul schreibt, TAtlasAssistantContext bringt den Build in das Format von
+/// Atlas.Text.IdeContext. Geschrieben wird erst, wenn ein
 /// neuer Stand (TIdeContexts.ChangeKey) cQuietMs lang gleich bleibt; Tippen in derselben Methode ändert den
 /// Schlüssel nicht und schreibt deshalb nicht.</remarks>
 unit Atlas.IDE.Assistants.Access.Internals.ContextState;

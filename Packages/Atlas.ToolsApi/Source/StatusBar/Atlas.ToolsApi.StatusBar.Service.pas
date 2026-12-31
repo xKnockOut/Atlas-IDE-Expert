@@ -53,7 +53,7 @@ uses
   System.SysUtils,
   System.Types,
   Atlas.Plugin.Status.FieldFlow,
-  Atlas.ToolsApi.StatusBar.View,
+  Atlas.ToolsApi.StatusBar.Internals.View,
   Atlas.ToolsApi.EditorBars.Host;
 
 type

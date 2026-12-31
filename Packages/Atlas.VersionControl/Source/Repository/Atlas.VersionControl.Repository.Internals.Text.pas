@@ -18,6 +18,9 @@ type
   TAtlasVcsXmlNode = (StartTag, EndTag, Text);
 {$SCOPEDENUMS OFF}
 
+  /// <summary>Fehler beim Lesen einer Ausgabe; die Umsetzungen machen daraus Outcome Failed.</summary>
+  EAtlasVcsParse = class(Exception);
+
   /// <summary>Liest XML Knoten für Knoten. Ein leeres Element (&lt;a/&gt;) liefert StartTag mit
   /// EmptyElement = True und kein EndTag.</summary>
   TAtlasVcsXmlReader = class

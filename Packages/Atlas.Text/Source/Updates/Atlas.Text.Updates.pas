@@ -14,13 +14,15 @@
 ///   IDE kein Paket da ist (#1519). Ältere Plugins lesen nur version und
 ///   changes. Nur https-Adressen und SHA-256 aus 64 Hexziffern gelten.
 /// - Namen der Packages: Datei „Atlas.IDE.Debugger370.bpl“ heißt
-///   „Atlas.IDE.Debugger“; Kern und Verträge sind Pflicht.</remarks>
+///   „Atlas.IDE.Debugger“; Atlas.IDE.Base ist Pflicht, bei Installationen vor
+///   2.0 auch Atlas.IDE.Contracts.</remarks>
 unit Atlas.Text.Updates;
 
 interface
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.Text.TestSeam;
 
 type
   /// <summary>Eine Datei zum Herunterladen mit ihrer Prüfsumme.</summary>
@@ -52,8 +54,9 @@ type
 
   TUpdateVersions = class
   public const
-    /// <summary>Kern und Verträge: immer installiert, nie abwählbar.</summary>
+    /// <summary>Kern samt Verträgen: immer installiert, nie abwählbar.</summary>
     cBasePackage = 'Atlas.IDE.Base';
+    /// <summary>Verträge als eigenes Package; gibt es nur in Installationen vor 2.0.</summary>
     cContractsPackage = 'Atlas.IDE.Contracts';
     cPackagePrefix = 'Atlas.IDE.';
   public
@@ -71,7 +74,7 @@ type
     /// <summary>Name eines Packages aus Dateiname oder Pfad: ohne Ordner, Endung und Versionsendung
     /// (LIBSUFFIX AUTO, z. B. 370).</summary>
     class function PackageName(const AFileName: string): string; static;
-    /// <summary>Muss das Package immer installiert sein (Atlas.IDE.Base und Atlas.IDE.Contracts)? Name ohne
+    /// <summary>Muss das Package immer installiert sein (Atlas.IDE.Base, vor 2.0 auch Atlas.IDE.Contracts)? Name ohne
     /// Versionsendung, Groß-/Kleinschreibung egal.</summary>
     class function IsRequiredPackage(const AName: string): Boolean; static;
   end;
@@ -119,8 +122,9 @@ type
     /// <summary>False, wenn AJson keine Versionsdatei mit gültiger Version ist. Ungültige Pakete und Quellen
     /// werden übergangen; ohne https-Adresse der Änderungen gilt die Release-Seite (AReleasesUrl/tag/v…).</summary>
     class function TryParse(const AJson, AReleasesUrl: string; out AManifest: TUpdateManifest): Boolean; static;
-    /// <summary>Versionsdatei als JSON (version, changes, packages je IDE, source nur mit Adresse); Gegenstück zum
-    /// Lesen der Versionsdatei.</summary>
+    /// <summary>Versionsdatei als JSON (version, changes, packages je IDE, source nur mit Adresse; für Tests);
+    /// Gegenstück zum Lesen der Versionsdatei.</summary>
+    [TestSeam]
     class function ToJson(const AManifest: TUpdateManifest): string; static;
   end;
 

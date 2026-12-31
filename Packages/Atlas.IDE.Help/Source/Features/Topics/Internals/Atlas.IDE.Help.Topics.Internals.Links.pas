@@ -15,7 +15,8 @@ unit Atlas.IDE.Help.Topics.Internals.Links;
 interface
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.Text.TestSeam;
 
 type
   /// <summary>Atlas-Fenster und seine Funktionsseite (Dateiname ohne .md in docs/features/de bzw. en).</summary>
@@ -38,7 +39,9 @@ type
     cSettingAnchor = 'setting-';
     cOptionsWindow = 'AtlasOptions';
   public
-    /// <summary>Alle Atlas-Fenster mit Funktionsseite (Tests, Tools/Check-HelpAnchors.ps1).</summary>
+    /// <summary>Alle Atlas-Fenster mit Funktionsseite (für Tests); Tools/Check-HelpAnchors.ps1 liest die Tabelle als
+    /// Text.</summary>
+    [TestSeam]
     class function Windows: TArray<TAtlasHelpWindow>; static;
     /// <summary>Seite der Regel ARule; False ohne Regel oder für Meldungen des Compilers (E2003, W1000 …).</summary>
     class function Rule(const ARule: string; AEnglish: Boolean; out ATarget: TAtlasHelpTarget): Boolean; static;

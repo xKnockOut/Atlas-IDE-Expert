@@ -1,6 +1,7 @@
 ﻿/// <summary>Übertragbare Pfade: Wurzeln wie $(BDS) einsetzen und auflösen, lange Pfade in der Mitte kürzen.</summary>
 /// <remarks>
-/// Gemeinsam für Server und Plugin (#3337), rein auf Zeichenketten, ohne Dateisystem und ohne Windows:
+/// Gemeinsam für Server und Plugin (#3337), rein auf Zeichenketten, ohne Dateisystem und ohne Windows; nur
+/// FromEnvironment liest die Umgebungsvariablen des Prozesses:
 /// - Collapse ersetzt die längste passende Wurzel aus einer Liste von Variablen (etwa BDS =
 ///   C:\Program Files (x86)\Embarcadero\Studio\37.0) durch $(Name). Verglichen wird ohne Rücksicht auf
 ///   Groß- und Kleinschreibung, "/" und "\" gelten gleich, und nur ganze Ordner zählen.

@@ -44,7 +44,7 @@
 /// auf einmal zurück. Die Aktion beschreibt AAction.
 /// Zwischen Prüfen und Anwenden meldet Atlas den Umbau über BeforeApply (#4005): Dort sind alle Dateien mit Stand
 /// vorher und nachher bekannt, geändert ist noch keine. Ein Fehler dabei hält den Umbau nicht auf.
-/// Geplant wird ohne IDE in Atlas.Plugin.Editor.WorkspacePlan (S-03b); hier bleiben Puffer,
+/// Geplant wird ohne IDE in Atlas.Plugin.Editor.WorkspacePlan; hier bleiben Puffer,
 /// Designer, Projekte und das Schreiben. Dateihelfer stehen in Atlas.ToolsApi.Files.Service.
 /// Nur im Hauptthread aufrufen.</remarks>
 unit Atlas.ToolsApi.CodeEdits.WorkspaceEdit;

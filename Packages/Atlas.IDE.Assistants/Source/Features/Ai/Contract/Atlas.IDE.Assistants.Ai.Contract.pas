@@ -12,7 +12,7 @@
 /// - Schlüssel liest ein Anbieter erst beim Senden aus dem Anmeldespeicher von
 ///   Windows (TAtlasAiKeys.Target); sie stehen nie in Einstellungen, Dateien
 ///   oder Protokollen, auch nicht in Fehlermeldungen.
-/// Nur Records und Interfaces.</remarks>
+/// Nur Records, Interfaces, Aufzählungen und Methodenreferenzen.</remarks>
 unit Atlas.IDE.Assistants.Ai.Contract;
 
 interface
@@ -41,7 +41,7 @@ type
     Error: TAtlasAiError;
     /// <summary>HTTP-Status; 0 ohne Antwort.</summary>
     Status: Integer;
-    /// <summary>Meldung des Anbieters ohne Schlüssel, höchstens cMaxDetail Zeichen.</summary>
+    /// <summary>Meldung des Anbieters ohne Schlüssel, höchstens cMaxAiDetail Zeichen.</summary>
     Detail: string;
     /// <summary>Ohne Fehler?</summary>
     function Ok: Boolean;

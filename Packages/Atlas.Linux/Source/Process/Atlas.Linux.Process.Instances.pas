@@ -7,13 +7,15 @@ unit Atlas.Linux.Process.Instances;
 interface
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.Text.TestSeam;
 
 type
   TProcessInstances = class
   public
-    /// <summary>Nummern aller laufenden Prozesse mit dem Programmnamen AExeName (Groß- und
-    /// Kleinschreibung egal).</summary>
+    /// <summary>Nummern aller laufenden Prozesse mit dem Programmnamen AExeName (Groß- und Kleinschreibung egal) (für
+    /// Tests).</summary>
+    [TestSeam]
     class function IdsOf(const AExeName: string): TArray<Cardinal>; static;
     /// <summary>True, solange der Prozess APid läuft.</summary>
     class function Running(APid: Cardinal): Boolean; static;

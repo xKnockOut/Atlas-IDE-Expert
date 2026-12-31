@@ -23,7 +23,7 @@
 /// TAtlasIdeHost und nimmt es beim Stoppen zurück. Befehle an den Server
 /// gehen über TAtlasIdeHost: Antworten erreichen das Modul nur, solange es
 /// angemeldet ist (Regel 3). Die Darstellung eines Wegs im Ergebnisfenster
-/// (Atlas.Vcl.Results.PathChain) liegt in Base, weil das Ergebnisfenster sie
+/// (Atlas.Vcl.Results.Internals.PathChain) liegt in Base, weil das Ergebnisfenster sie
 /// zeigt; das Modell dazu im Framework (Atlas.Plugin.SymbolPath.Model). Die Werte der Metrik-Lens holt Base
 /// (Atlas.ToolsApi.EditorLines.MetricsSource), weil die Atlas-Statusleiste sie ebenfalls
 /// liest. „Graph zeigen“ an einem Unit-Zyklus (#896) ruft

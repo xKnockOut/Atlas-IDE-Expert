@@ -47,9 +47,9 @@ uses
   Atlas.IDE.Base.Settings.Hosting.Texts,
   Atlas.IDE.Base.Settings.Hosting.Page,
   Atlas.IDE.Base.Settings.Hosting.Page.TestSupport,
-  Atlas.Vcl.Updates.Consent,
+  Atlas.Vcl.Updates.Internals.Consent,
   Atlas.Plugin.Updates.Strings,
-  Atlas.Vcl.Updates.Selection,
+  Atlas.Vcl.Updates.Internals.Selection,
   Atlas.Plugin.Updates.Texts,
   Atlas.Text.UpdateRun,
   Atlas.IDE.Base.Settings.Hosting.Page.Startup;

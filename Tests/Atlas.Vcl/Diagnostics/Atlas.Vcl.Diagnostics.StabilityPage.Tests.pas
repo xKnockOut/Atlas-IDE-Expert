@@ -74,8 +74,8 @@ uses
   Atlas.Plugin.Diagnostics.StabilityView,
   Atlas.Text.Stability.Contract,
   Atlas.Vcl.Controls.Helpers,
-  Atlas.Vcl.Diagnostics.StabilityFilter,
-  Atlas.Vcl.Diagnostics.StabilityPanes,
+  Atlas.Vcl.Diagnostics.Internals.StabilityFilter,
+  Atlas.Vcl.Diagnostics.Internals.StabilityPanes,
   Atlas.Tests.StabilitySample;
 
 const

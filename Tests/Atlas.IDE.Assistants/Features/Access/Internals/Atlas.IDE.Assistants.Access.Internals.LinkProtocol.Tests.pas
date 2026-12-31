@@ -11,6 +11,7 @@ uses
   System.JSON,
   DUnitX.TestFramework,
   Atlas.IDE.Assistants.Access.Contract.Link,
+  Atlas.IDE.Assistants.Access.Internals.LinkIde,
   Atlas.IDE.Assistants.Access.Internals.LinkProtocol;
 
 type

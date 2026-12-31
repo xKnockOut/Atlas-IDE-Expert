@@ -4,11 +4,10 @@
 /// Zeigt das vorderste Editorfenster gerade Code? Im Designer und auf der
 /// Willkommensseite der IDE ist der Code nicht zu sehen; Anfragen an den
 /// Server, die nur ihm dienen (Inlay-Hints, Code Lens, Gliederung,
-/// Diagnosen der offenen Datei, Interface-Kosten), ruhen dann. Vorher fragten
-/// sie im Takt weiter, und im Diagnoselog standen im Designer hover,
-/// inlayHint und documentSymbol. Eigene Unit, weil die Prüfung den Leisten-Host
-/// (oberster Editor) und die Designer-Ansicht braucht, die sich gegenseitig
-/// kennen. Nur im Hauptthread.</remarks>
+/// Diagnosen der offenen Datei, Interface-Kosten), ruhen dann; sonst liefen
+/// sie auch im Designer im Takt weiter. Eigene Unit, weil die Prüfung
+/// Editorfenster (Editor.Windows) und Designer-Ansicht (Designer.View)
+/// verbindet, die einander nicht kennen. Nur im Hauptthread.</remarks>
 unit Atlas.ToolsApi.Editor.CodeView;
 
 interface

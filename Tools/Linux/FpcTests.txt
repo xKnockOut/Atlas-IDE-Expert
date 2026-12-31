@@ -620,15 +620,15 @@ Atlas.Plugin.Undo.Journal.Tests
 # Atlas.Plugin.Updates
 Atlas.Plugin.Updates.Install.Tests
 # Atlas.ToolsApi.Windows
-Atlas.ToolsApi.Windows.DockPlan.Tests
+Atlas.ToolsApi.Windows.Internals.DockPlan.Tests
 # Atlas.VersionControl.Repository
 Atlas.VersionControl.Repository.BranchNames.Tests
 Atlas.VersionControl.Repository.BranchCleanup.Tests
 Atlas.VersionControl.Repository.CommitSplit.Tests
-Atlas.VersionControl.Repository.Providers.Svn.CommitSplit.Tests
-Atlas.VersionControl.Repository.Providers.Git.CommitSplit.Tests
+Atlas.VersionControl.Repository.Providers.Svn.Internals.CommitSplit.Tests
+Atlas.VersionControl.Repository.Providers.Git.Internals.CommitSplit.Tests
 Atlas.VersionControl.Repository.Contents.Tests
-Atlas.VersionControl.Repository.Providers.Git.Contents.Tests
+Atlas.VersionControl.Repository.Providers.Git.Internals.Contents.Tests
 Atlas.VersionControl.Repository.LineOrigin.Tests
 Atlas.VersionControl.Repository.Providers.Interrupted.Tests
 Atlas.VersionControl.Repository.Providers.RealGit.Tests
@@ -941,14 +941,14 @@ Atlas.Text.Jsonc.Tests
 Atlas.Text.LogMarks.Tests
 Atlas.Text.ConflictMarkers.Tests
 Atlas.Text.MapFile.Tests
-Atlas.Text.PeImage.Tests
+Atlas.Text.MapFile.PeImage.Tests
 Atlas.Text.LeakReport.Tests
 Atlas.Text.LeakReport.Contract.Tests
 Atlas.Text.CrashReport.Tests
 Atlas.Text.IssueDraft.Tests
 Atlas.Text.Notes.Handoff.Tests
 Atlas.Text.IssueDraft.BugCheck.Tests
-Atlas.Text.ZipRead.Tests
+Atlas.Text.Zip.Reader.Tests
 Atlas.Text.HangReport.Log.Tests
 Atlas.Text.HangReport.Known.Tests
 Atlas.Text.HangReport.Analysis.Tests
@@ -966,8 +966,8 @@ Atlas.Text.LibraryNames.Tests
 Atlas.Text.GeneratedFiles.Tests
 Atlas.Text.TestResults.Tests
 Atlas.Text.McpStatistics.Tests
-Atlas.Text.TestRunFile.Tests
-Atlas.Text.SelfTestFile.Tests
+Atlas.Text.TestResults.RunFile.Tests
+Atlas.Text.SelfTest.ResultFile.Tests
 Atlas.Text.IdeContext.Tests
 Atlas.Text.AssistantOrigin.Contract.Tests
 Atlas.Text.ProjectMatching.Tests
@@ -1529,7 +1529,7 @@ Atlas.Common.Monitor.StatusPage.Tests
 Atlas.Common.Monitor.Assistants.Tests
 Atlas.Text.Profile.Tests
 Atlas.Text.Profile.Contract.Tests
-Atlas.Text.ProfileReport.Tests
+Atlas.Text.Profile.Report.Tests
 Atlas.Common.Profiling.Sampling.Tests
 Atlas.Common.Monitor.Settings.Tests
 Atlas.Common.Monitor.Texts.Tests
@@ -1988,7 +1988,7 @@ Atlas.Plugin.Problems.Flow.Tests
 Atlas.Plugin.Problems.TypingHold.Tests
 Atlas.Plugin.Outline.HoldRoutine.Tests
 Atlas.Plugin.Problems.Marks.Tests
-Atlas.ToolsApi.EditorLines.Follower.Tests
+Atlas.ToolsApi.EditorLines.Internals.Follower.Tests
 Atlas.Plugin.Editor.LineTracking.Tests
 Atlas.Plugin.Editor.CodeSnippet.Tests
 Atlas.Plugin.Status.Tests
@@ -2374,7 +2374,7 @@ Atlas.Plugin.Generate.Texts.Tests
 Atlas.Plugin.Files.Texts.Tests
 Atlas.IDE.Help.Shell.Texts.Tests
 Atlas.IDE.Help.DocBrowser.Internals.Answers.Tests
-Atlas.IDE.Help.DocBrowser.Hosting.Outline.Tests
+Atlas.IDE.Help.DocBrowser.Providers.Outline.Tests
 Atlas.IDE.Help.DocBrowser.Hosting.Settings.Tests
 Atlas.IDE.Help.DocBrowser.Hosting.TreeWait.Tests
 Atlas.IDE.Editor.Hover.Hosting.Texts.Tests

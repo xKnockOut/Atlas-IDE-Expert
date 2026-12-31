@@ -4,13 +4,14 @@
 /// Rückfragen von KI-Assistenten an den Menschen in der IDE (#2620, MCP-Werkzeug ask_user), ohne Windows und VCL.
 /// Der MCP-Server legt je Frage einen Auftrag in den Eingang des Plugins:
 ///   %LOCALAPPDATA%\Atlas\ide-questions\&lt;pid&gt;\&lt;id&gt;.json
-///   {"question": Text, "options": [Antworten], "allowText": true|false, "timeoutSeconds": n, "client": Name}
+///   {"question": Text, "options": [Antworten], "allowText": true|false, "timeoutSeconds": n, "client": Name,
+///    "session": Kennung des MCP-Prozesses}
 /// Das Plugin übernimmt ihn durch Umbenennen in &lt;id&gt;.taken (TAtlasFileInbox) und antwortet mit
 /// &lt;id&gt;.result.json:
 ///   {"status": "answered", "answer": "…"}  bzw.  {"status": "declined"}  bzw.  {"status": "timeout"}
 /// Gegenstück im MCP-Server: Mcp.Internals.IdeQuestions.
 /// TAtlasQuestionQueue hält die offenen Fragen in der Reihenfolge ihres Eingangs: Das Fenster zeigt immer nur eine
-/// (Current, die älteste nicht zurückgestellte), weitere warten. „Später“ stellt eine Frage zurück; sind nur noch
+/// (TryCurrent, die älteste nicht zurückgestellte), weitere warten. „Später“ stellt eine Frage zurück; sind nur noch
 /// zurückgestellte offen, zeigt das Fenster keine, bis der Mensch sie über das Statusfeld wieder holt. Abgelaufene
 /// Fragen (der MCP-Server wartet nicht länger) liefert TakeExpired; ihr Zeitpunkt kommt vom Aufrufer (Tickzähler in
 /// Millisekunden).</remarks>
