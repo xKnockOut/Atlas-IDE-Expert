@@ -105,6 +105,7 @@ contains
   Atlas.IDE.VersionControl.FormCompare.Hosting.Frame in 'Source\Features\FormCompare\Hosting\Atlas.IDE.VersionControl.FormCompare.Hosting.Frame.pas',
   Atlas.IDE.VersionControl.FormCompare.Hosting.Service in 'Source\Features\FormCompare\Hosting\Atlas.IDE.VersionControl.FormCompare.Hosting.Service.pas',
   Atlas.IDE.VersionControl.StructureView.Contract in 'Source\Features\StructureView\Atlas.IDE.VersionControl.StructureView.Contract.pas',
+  Atlas.IDE.VersionControl.StructureView.Providers.Comparison in 'Source\Features\StructureView\Atlas.IDE.VersionControl.StructureView.Providers.Comparison.pas',
   Atlas.IDE.VersionControl.StructureView.Providers.Units in 'Source\Features\StructureView\Atlas.IDE.VersionControl.StructureView.Providers.Units.pas',
   Atlas.IDE.VersionControl.StructureView.Hosting.Texts in 'Source\Features\StructureView\Hosting\Atlas.IDE.VersionControl.StructureView.Hosting.Texts.pas',
   Atlas.IDE.VersionControl.StructureView.Hosting.View in 'Source\Features\StructureView\Hosting\Atlas.IDE.VersionControl.StructureView.Hosting.View.pas',

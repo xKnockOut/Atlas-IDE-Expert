@@ -2457,6 +2457,7 @@ Atlas.IDE.VersionControl.FormCompare.Providers.Comparison.Tests
 Atlas.IDE.VersionControl.FormCompare.Providers.Versions.Tests
 Atlas.IDE.VersionControl.LineChanges.Providers.Revisions.Tests
 Atlas.IDE.VersionControl.StructureView.Hosting.View.Tests
+Atlas.IDE.VersionControl.StructureView.Providers.Comparison.Tests
 Atlas.IDE.VersionControl.StructureView.Providers.Units.Tests
 Atlas.IDE.VersionControl.LocalHistory.Internals.News.Tests
 Atlas.IDE.VersionControl.LocalHistory.Internals.Queue.Tests

@@ -47,6 +47,7 @@ uses
   Atlas.IDE.VersionControl.Shell.Ide,
   Atlas.IDE.VersionControl.Shell.Settings,
   Atlas.IDE.VersionControl.StructureView.Contract,
+  Atlas.IDE.VersionControl.StructureView.Providers.Comparison,
   Atlas.IDE.VersionControl.StructureView.Providers.Units,
   Atlas.IDE.VersionControl.StructureView.Hosting.Texts,
   Atlas.IDE.VersionControl.StructureView.Hosting.Service;
@@ -154,6 +155,7 @@ begin
   GScope := AScope;
   GVcs := AVcs;
   mServices := Default(TAtlasStructureServices);
+  mServices.Comparison := TAtlasStructureComparison.Create;
   mServices.Run := RunCommand;
   mServices.LoadUnits := LoadUnits;
   mServices.ShowPlace := TAtlasVcsShellIde.ShowPlace;

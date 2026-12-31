@@ -161,6 +161,7 @@
         <DCCReference Include="Source\Features\FormCompare\Hosting\Atlas.IDE.VersionControl.FormCompare.Hosting.Frame.pas"/>
         <DCCReference Include="Source\Features\FormCompare\Hosting\Atlas.IDE.VersionControl.FormCompare.Hosting.Service.pas"/>
         <DCCReference Include="Source\Features\StructureView\Atlas.IDE.VersionControl.StructureView.Contract.pas"/>
+        <DCCReference Include="Source\Features\StructureView\Atlas.IDE.VersionControl.StructureView.Providers.Comparison.pas"/>
         <DCCReference Include="Source\Features\StructureView\Atlas.IDE.VersionControl.StructureView.Providers.Units.pas"/>
         <DCCReference Include="Source\Features\StructureView\Hosting\Atlas.IDE.VersionControl.StructureView.Hosting.Texts.pas"/>
         <DCCReference Include="Source\Features\StructureView\Hosting\Atlas.IDE.VersionControl.StructureView.Hosting.View.pas"/>
