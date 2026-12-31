@@ -10,6 +10,7 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Foundation.VersionControl;
 
 type
@@ -17,7 +18,8 @@ type
   TAtlasVcsShellEditorFeatures = class
   public
     /// <summary>Startet alle Teile über den Dienst AVcs; AMessage schreibt eine Zeile in die Meldungsansicht.</summary>
-    class procedure Start(const AVcs: IAtlasVcsService; const AMessage: TProc<string>); static;
+    class procedure Start(const AScope: IAtlasModuleScope; const AVcs: IAtlasVcsService;
+      const AMessage: TProc<string>); static;
     /// <summary>Hält alle Teile an; danach zeichnet keiner mehr.</summary>
     class procedure Stop; static;
     /// <summary>Die Einstellungen haben sich geändert.</summary>
@@ -44,9 +46,10 @@ end;
 
 { TAtlasVcsShellEditorFeatures }
 
-class procedure TAtlasVcsShellEditorFeatures.Start(const AVcs: IAtlasVcsService; const AMessage: TProc<string>);
+class procedure TAtlasVcsShellEditorFeatures.Start(const AScope: IAtlasModuleScope; const AVcs: IAtlasVcsService;
+  const AMessage: TProc<string>);
 begin
-  TAtlasVcsShellLineComparison.Start(AVcs, AMessage);
+  TAtlasVcsShellLineComparison.Start(AScope, AVcs, AMessage);
   TAtlasIdeGeneratedFiles.Install(GeneratedFiles(AVcs));
   TAtlasIdeConflicts.Install(ConflictServices(AVcs, AMessage));
 end;

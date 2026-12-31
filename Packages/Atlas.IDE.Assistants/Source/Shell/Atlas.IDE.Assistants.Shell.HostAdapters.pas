@@ -11,11 +11,12 @@ unit Atlas.IDE.Assistants.Shell.HostAdapters;
 interface
 
 uses
+  Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Foundation.AiText,
   Atlas.IDE.Assistants.Ai.Contract.Services;
 
-/// <summary>Teil „AiGhostText“ (#1922): Schattentext-Anbieter anlegen und bei Base anmelden.</summary>
-procedure StartAiGhost;
+/// <summary>Teil „AiGhostText“ (#1922): Schattentext-Anbieter anlegen und über AScope bei Base anmelden.</summary>
+procedure StartAiGhost(const AScope: IAtlasModuleScope);
 /// <summary>Bricht die laufende Anfrage ab und meldet den Anbieter bei Base ab (Regel 3).</summary>
 procedure StopAiGhost;
 /// <summary>Teil „AiGhostText“ läuft.</summary>
@@ -42,6 +43,7 @@ implementation
 uses
   System.SysUtils,
   System.Classes,
+  Atlas.Plugin.Registration.Contract,
   Atlas.IDE.Assistants.Ai.Contract,
   Atlas.IDE.Assistants.Ai.Providers.Http,
   Atlas.Plugin.Lsp.Session,
@@ -70,6 +72,8 @@ var
   /// <summary>Dienste des Features von StartAiText bis StopAiText.</summary>
   GAi: IAtlasAiServices;
   GAiGhost: TAtlasIdeAiGhost;
+  /// <summary>Anmeldung des Schattentext-Anbieters bei Base.</summary>
+  GAiGhostHook: IAtlasRegistration;
   /// <summary>GAiTextRef hält den Dienst, GAiText stoppt ihn.</summary>
   GAiText: TAtlasIdeAiText;
   GAiTextRef: IAtlasAiText;
@@ -84,7 +88,7 @@ var
   /// <summary>Eintrag „Atlas (…)“ bei Smart CodeInsight (#2745).</summary>
   GIdePlugin: TAtlasIdeAiPluginHost;
 
-procedure StartAiGhost;
+procedure StartAiGhost(const AScope: IAtlasModuleScope);
 begin
   GAiGhost := TAtlasIdeAiGhost.Create(
     function: TLspSession
@@ -92,7 +96,7 @@ begin
       Result := TAtlasIdeHost.RunningSession;
     end, TAtlasAiHttpClient.Create, ReadAiKey,
     TAtlasIdeHost.Warnings());
-  TAtlasGhostProviders.Add(GAiGhost.Provider);
+  GAiGhostHook := TAtlasGhostProviders.Provide(AScope, GAiGhost.Provider);
 end;
 
 procedure StopAiGhost;
@@ -101,7 +105,8 @@ begin
   begin
     // Erst die laufende Anfrage abbrechen, dann abmelden: Base wartet die Arbeit ab (Regel 3).
     GAiGhost.Cancel;
-    TAtlasGhostProviders.Remove(GAiGhost.Provider);
+    GAiGhostHook.Revoke;
+    GAiGhostHook := nil;
   end;
   FreeAndNil(GAiGhost);
 end;

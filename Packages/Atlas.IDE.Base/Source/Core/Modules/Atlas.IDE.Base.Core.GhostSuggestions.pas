@@ -2,8 +2,8 @@
 /// erreicht.</summary>
 /// <remarks>
 /// Angemeldete Anbieter von Schattentext-Vorschlägen nach Enter (#1890), Vertrag
-/// in Atlas.IDE.Base.Foundation.GhostSuggestions: Ein Anbieter meldet sich mit
-/// Add an und beim Stoppen mit Remove ab. Remove ist das Ende des Anbieters
+/// in Atlas.IDE.Base.Foundation.GhostSuggestions: Ein Modul meldet seinen Anbieter mit
+/// Provide über seinen Scope an und löst die Anmeldung beim Stoppen. Das ist das Ende des Anbieters
 /// (Regel 3, #1922): Base verwirft seinen sichtbaren Vorschlag und wartet, bis
 /// keine seiner Arbeiten mehr läuft; danach hält Base keinen Verweis mehr auf ihn
 /// oder seine Arbeit. Alles im Hauptthread.</remarks>
@@ -12,6 +12,8 @@ unit Atlas.IDE.Base.Core.GhostSuggestions;
 interface
 
 uses
+  Atlas.Plugin.Registration.Contract,
+  Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Foundation.GhostSuggestions;
 
 type
@@ -23,6 +25,9 @@ type
   public
     /// <summary>Vergisst alle Anbieter beim Entladen.</summary>
     class destructor Destroy;
+    /// <summary>Meldet AProvider an; die Anmeldung gehört AScope, Lösen meldet ihn mit Remove ab.</summary>
+    class function Provide(const AScope: IAtlasModuleScope;
+      const AProvider: IAtlasGhostProvider): IAtlasRegistration; static;
     /// <summary>Meldet AProvider an; ein schon angemeldeter Anbieter bleibt an seiner Stelle.</summary>
     class procedure Add(const AProvider: IAtlasGhostProvider); static;
     /// <summary>Meldet AProvider ab; kehrt erst zurück, wenn Base ihn nicht mehr erreicht (siehe oben).</summary>
@@ -39,12 +44,29 @@ type
 
 implementation
 
+uses
+  Atlas.IDE.Base.Core.Modules.Hook;
+
 { TAtlasGhostProviders }
 
 class destructor TAtlasGhostProviders.Destroy;
 begin
   FProviders := nil;
   FRemoving := nil;
+end;
+
+class function TAtlasGhostProviders.Provide(const AScope: IAtlasModuleScope;
+  const AProvider: IAtlasGhostProvider): IAtlasRegistration;
+var
+  mProvider: IAtlasGhostProvider;
+begin
+  mProvider := AProvider;
+  Add(mProvider);
+  Result := TAtlasModuleHook.Own(AScope,
+    procedure
+    begin
+      Remove(mProvider);
+    end);
 end;
 
 class procedure TAtlasGhostProviders.Add(const AProvider: IAtlasGhostProvider);

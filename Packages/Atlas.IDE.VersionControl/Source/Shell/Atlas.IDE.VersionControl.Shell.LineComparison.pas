@@ -15,15 +15,17 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Foundation.VersionControl;
 
 type
   /// <summary>Startet und beendet die Änderungsmarken mit ihrer Vergleichsbasis.</summary>
   TAtlasVcsShellLineComparison = class
   public
-    /// <summary>Startet Marken und Befehl über den Dienst AVcs, mit den Haken, die der Tracker schon abgelegt hat;
-    /// AMessage schreibt eine Zeile in die Meldungsansicht.</summary>
-    class procedure Start(const AVcs: IAtlasVcsService; const AMessage: TProc<string>); static;
+    /// <summary>Startet Marken und Befehl über den Dienst AVcs, mit den Haken, die der Tracker schon abgelegt hat,
+    /// und meldet die Marken über AScope an; AMessage schreibt eine Zeile in die Meldungsansicht.</summary>
+    class procedure Start(const AScope: IAtlasModuleScope; const AVcs: IAtlasVcsService;
+      const AMessage: TProc<string>); static;
     /// <summary>Meldet die Marken bei Base ab und hält beides an.</summary>
     class procedure Stop; static;
     /// <summary>Die Einstellungen der Marken haben sich geändert.</summary>
@@ -40,6 +42,8 @@ uses
   Atlas.VersionControl.Repository.Contract,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Files.Service,
+  Atlas.Plugin.Registration.Contract,
+  Atlas.IDE.Base.Foundation.LineChanges,
   Atlas.IDE.Base.Core.LineChanges,
   Atlas.IDE.Base.Core.Settings,
   Atlas.IDE.VersionControl.LineChanges.Contract,
@@ -54,6 +58,10 @@ uses
   Atlas.IDE.VersionControl.Shell.Ide,
   Atlas.IDE.VersionControl.Adapters.LineChanges,
   Atlas.IDE.VersionControl.Shell.UnitCompare;
+
+var
+  /// <summary>Anmeldung der Marken bei Base.</summary>
+  GMarks: IAtlasRegistration;
 
 function StoreFile: string;
 begin
@@ -122,7 +130,8 @@ end;
 
 { TAtlasVcsShellLineComparison }
 
-class procedure TAtlasVcsShellLineComparison.Start(const AVcs: IAtlasVcsService; const AMessage: TProc<string>);
+class procedure TAtlasVcsShellLineComparison.Start(const AScope: IAtlasModuleScope; const AVcs: IAtlasVcsService;
+  const AMessage: TProc<string>);
 var
   mComparison: IAtlasLineComparison;
   mServices: TAtlasLineChangesServices;
@@ -132,13 +141,18 @@ begin
   mServices.UnitCompare := TAtlasVcsShellUnitCompare.ForLines;
   TAtlasIdeLineChanges.Install(mServices);
   TAtlasIdeLineChanges.SetBlameHooks(TAtlasLineChangeMarks.BlameHooks);
-  TAtlasLineChangeMarks.Bind(TAtlasLineChangesAdapter.Create(TAtlasLineMarks.Create as IAtlasLineMarks));
+  GMarks := TAtlasLineChangeMarks.Provide(AScope,
+    TAtlasLineChangesAdapter.Create(TAtlasLineMarks.Create as IAtlasLineMarks) as IAtlasLineChanges);
   TAtlasIdeLineBase.Install(BaseServices(AVcs, mComparison));
 end;
 
 class procedure TAtlasVcsShellLineComparison.Stop;
 begin
-  TAtlasLineChangeMarks.Bind(nil);
+  if GMarks <> nil then
+  begin
+    GMarks.Revoke;
+    GMarks := nil;
+  end;
   TAtlasIdeLineBase.Uninstall;
   TAtlasIdeLineChanges.Uninstall;
 end;

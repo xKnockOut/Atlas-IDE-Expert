@@ -708,6 +708,7 @@ contains
   Atlas.IDE.Base.Core.Modules.Contributions in 'Source\Core\Modules\Atlas.IDE.Base.Core.Modules.Contributions.pas',
   Atlas.IDE.Base.Core.Modules.Watch in 'Source\Core\Modules\Atlas.IDE.Base.Core.Modules.Watch.pas',
   Atlas.IDE.Base.Core.Modules.Answer in 'Source\Core\Modules\Atlas.IDE.Base.Core.Modules.Answer.pas',
+  Atlas.IDE.Base.Core.Modules.Hook in 'Source\Core\Modules\Atlas.IDE.Base.Core.Modules.Hook.pas',
   Atlas.IDE.Base.Foundation.DebugReport in 'Source\Foundation\Atlas.IDE.Base.Foundation.DebugReport.pas',
   Atlas.IDE.Base.Foundation.DebugStop in 'Source\Foundation\Atlas.IDE.Base.Foundation.DebugStop.pas',
   Atlas.IDE.Base.Foundation.DebugValues in 'Source\Foundation\Atlas.IDE.Base.Foundation.DebugValues.pas',
@@ -958,7 +959,7 @@ contains
   Atlas.Plugin.Build.Target in '..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.Target.pas',
   Atlas.ToolsApi.Build.Target in '..\Atlas.ToolsApi\Source\Build\Atlas.ToolsApi.Build.Target.pas',
   Atlas.ToolsApi.Build.Events in '..\Atlas.ToolsApi\Source\Build\Atlas.ToolsApi.Build.Events.pas',
-  Atlas.IDE.Base.Core.Compile.CheckOnSave in 'Source\Core\Compile\Atlas.IDE.Base.Core.Compile.CheckOnSave.pas',
+  Atlas.IDE.Base.Adapters.CheckOnSave in 'Source\Adapters\Atlas.IDE.Base.Adapters.CheckOnSave.pas',
   Atlas.Vcl.Compile.Progress in '..\Atlas.Vcl\Source\Compile\Atlas.Vcl.Compile.Progress.pas',
   Atlas.Plugin.Build.Verdict in '..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.Verdict.pas',
   Atlas.Plugin.Build.OpenBuildSettings in '..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.OpenBuildSettings.pas',
@@ -1181,6 +1182,7 @@ contains
   Atlas.IDE.Base.Adapters.HostServices in 'Source\Adapters\Atlas.IDE.Base.Adapters.HostServices.pas',
   Atlas.IDE.Base.Adapters.RecentFiles in 'Source\Adapters\Atlas.IDE.Base.Adapters.RecentFiles.pas',
   Atlas.IDE.Base.Foundation.Navigation in 'Source\Foundation\Atlas.IDE.Base.Foundation.Navigation.pas',
-  Atlas.IDE.Base.Core.SettingsSection in 'Source\Core\Settings\Atlas.IDE.Base.Core.SettingsSection.pas';
+  Atlas.IDE.Base.Core.SettingsSection in 'Source\Core\Settings\Atlas.IDE.Base.Core.SettingsSection.pas',
+  Atlas.IDE.Base.Core.Language in 'Source\Core\Settings\Atlas.IDE.Base.Core.Language.pas';
 
 end.

@@ -66,10 +66,10 @@ implementation
 uses
   System.Types,
   Atlas.Plugin.Diagnostics.Guard,
+  Atlas.Plugin.Registration.Contract,
   Atlas.IDE.Base.Core.Modules.FeatureParts,
   Atlas.IDE.Base.Core.Modules.ActivityItem,
   Atlas.IDE.Tracker.Issues.Hosting.BoardWindow,
-  Atlas.IDE.Base.Foundation.LineChanges,
   Atlas.IDE.Base.Core.LineChanges,
   Atlas.IDE.Tracker.Issues.Hosting.CodeLinks,
   Atlas.IDE.Tracker.Issues.Hosting.BlameLinks,
@@ -92,6 +92,8 @@ var
   GScope: IAtlasModuleScope;
   GIssueLinks: TAtlasIdeCodeLinks;
   GBlameIssues: TAtlasIdeBlameLinks;
+  /// <summary>Haken der Zeilenhistorie bei Base.</summary>
+  GBlameHook: IAtlasRegistration;
   /// <summary>Zugang zum Build-Server für „Testergebnisse“.</summary>
   GCiAccess: IAtlasCiAccess;
 
@@ -162,13 +164,17 @@ procedure StartBlameIssues;
 begin
   // Dieselben Haken wie die Kennungen im Code; die Zeilenhistorie bekommt ihre Ergänzungen (kein Zyklus).
   GBlameIssues := TAtlasIdeBlameLinks.Create(TAtlasTrackerCodeLinkHooks.Hooks(IssuesSession()));
-  TAtlasLineChangeMarks.SetBlameHooks(GBlameIssues.LineHooks);
+  GBlameHook := TAtlasLineChangeMarks.ProvideBlameHooks(GScope, GBlameIssues.LineHooks);
 end;
 
 procedure StopBlameIssues;
 begin
   // Base hält danach keinen Haken des Moduls mehr (Regel 3).
-  TAtlasLineChangeMarks.SetBlameHooks(Default(TAtlasBlameHooks));
+  if GBlameHook <> nil then
+  begin
+    GBlameHook.Revoke;
+    GBlameHook := nil;
+  end;
   FreeAndNil(GBlameIssues);
 end;
 

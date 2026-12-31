@@ -10,7 +10,7 @@ interface
 
 uses
   Atlas.ToolsApi.Compile.Notifier,
-  Atlas.IDE.Base.Core.Compile.CheckOnSave;
+  Atlas.IDE.Base.Adapters.CheckOnSave;
 
 /// <summary>Compile-Ereignisse; nil, solange sie nicht angemeldet sind.</summary>
 function Compile: TAtlasIdeCompileEvents;

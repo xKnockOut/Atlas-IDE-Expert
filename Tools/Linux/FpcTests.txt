@@ -151,6 +151,7 @@ Atlas.IDE.Base.Core.BuildPipeline.Tests
 Atlas.IDE.Base.Core.FeatureTable.Tests
 Atlas.IDE.Base.Core.Generate.Gallery.Tests
 Atlas.IDE.Base.Core.Generate.GalleryItems.Tests
+Atlas.IDE.Base.Core.Modules.Hook.Tests
 Atlas.IDE.Base.Core.GhostSuggestions.Tests
 Atlas.IDE.Base.Core.LineChanges.Tests
 Atlas.IDE.Base.Core.ModuleHosting.Tests

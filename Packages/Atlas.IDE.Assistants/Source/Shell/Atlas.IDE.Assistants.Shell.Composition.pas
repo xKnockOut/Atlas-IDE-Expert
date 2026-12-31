@@ -131,7 +131,7 @@ begin
   GScope.Provide(IAtlasBuildVerdictListener, mModule as IAtlasBuildVerdictListener);
   // Vor den Teilen: „AiIdePlugin“ fragt beim Bereitstellen, ob ein eigener Anbieter eingerichtet ist (#3926).
   mAiText := StartAiText(GAi);
-  for mPart in Parts do
+  for mPart in Parts(GScope) do
   begin
     GScope.Provide(IAtlasFeaturePart, mPart);
   end;

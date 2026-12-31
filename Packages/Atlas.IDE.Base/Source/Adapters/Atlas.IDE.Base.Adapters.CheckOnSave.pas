@@ -11,7 +11,7 @@
 /// ~0,9 s. Schlägt sie fehl, wartet der Fortschrittsdialog der IDE auf OK; nur während der eigenen Prüfung drückt
 /// Atlas dort OK (nie Abbrechen, nie fremde Dialoge). Strg+Alt+F9 prüft von Hand, auch wenn die Automatik abgeschaltet
 /// ist.</remarks>
-unit Atlas.IDE.Base.Core.Compile.CheckOnSave;
+unit Atlas.IDE.Base.Adapters.CheckOnSave;
 
 interface
 
@@ -429,6 +429,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.IDE.Base.Core.Compile.CheckOnSave', cTexts);
+  TAtlasTextLanguage.AddTable('Atlas.IDE.Base.Adapters.CheckOnSave', cTexts);
 
 end.

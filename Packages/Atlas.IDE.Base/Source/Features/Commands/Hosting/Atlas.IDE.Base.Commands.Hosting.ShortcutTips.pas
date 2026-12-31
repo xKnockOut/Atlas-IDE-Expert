@@ -33,7 +33,7 @@
 /// Zählung je Befehl in %LOCALAPPDATA%\Atlas\usage.json und Merker der Tipps
 /// in %LOCALAPPDATA%\Atlas\shortcut-tips.json über die gemeinsame Zählung
 /// TAtlasIdeCommandUsage (#757, nur lokal), gespeichert dort
-/// TAtlasIdeCommandUsage.cSaveDelayMs nach
+/// cSaveDelayMs (TAtlasIdeCommandUsage) nach
 /// der letzten Änderung und beim Entladen; die Tastenkürzel-Übersicht (#520)
 /// und „Atlas entdecken“ (#757) lesen dieselbe Zählung. Mit tips.usageTracking
 /// aus zählt sie nichts. Ohne shortcutTips.enabled beobachtet Atlas nichts

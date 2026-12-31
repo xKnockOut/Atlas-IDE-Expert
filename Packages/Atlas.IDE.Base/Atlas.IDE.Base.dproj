@@ -781,6 +781,7 @@
         <DCCReference Include="Source\Core\Modules\Atlas.IDE.Base.Core.Modules.Contributions.pas"/>
         <DCCReference Include="Source\Core\Modules\Atlas.IDE.Base.Core.Modules.Watch.pas"/>
         <DCCReference Include="Source\Core\Modules\Atlas.IDE.Base.Core.Modules.Answer.pas"/>
+        <DCCReference Include="Source\Core\Modules\Atlas.IDE.Base.Core.Modules.Hook.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.DebugReport.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.DebugStop.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.DebugValues.pas"/>
@@ -1050,7 +1051,7 @@
         <DCCReference Include="..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.Target.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\Build\Atlas.ToolsApi.Build.Target.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\Build\Atlas.ToolsApi.Build.Events.pas"/>
-        <DCCReference Include="Source\Core\Compile\Atlas.IDE.Base.Core.Compile.CheckOnSave.pas"/>
+        <DCCReference Include="Source\Adapters\Atlas.IDE.Base.Adapters.CheckOnSave.pas"/>
         <DCCReference Include="..\Atlas.Vcl\Source\Compile\Atlas.Vcl.Compile.Progress.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.Verdict.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Build\Atlas.Plugin.Build.OpenBuildSettings.pas"/>
@@ -1271,6 +1272,7 @@
         </DCCReference>
         <DCCReference Include="Source\Features\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.Page.Search.pas"/>
         <DCCReference Include="Source\Core\Settings\Atlas.IDE.Base.Core.SettingsSection.pas"/>
+        <DCCReference Include="Source\Core\Settings\Atlas.IDE.Base.Core.Language.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.Undo.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.Results.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.Base.Adapters.ResultsItems.pas"/>

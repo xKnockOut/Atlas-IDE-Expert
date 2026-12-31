@@ -24,6 +24,7 @@ type
 implementation
 
 uses
+  Atlas.Plugin.Registration.Contract,
   Atlas.IDE.Base.Foundation.MouseHistory,
   Atlas.ToolsApi.Debugger.Services,
   Atlas.IDE.Base.Core.MouseHistory,
@@ -53,18 +54,14 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Environment,
   Atlas.IDE.Tracker.Shell.Environment;
 
-/// <summary>Maustasten Zurück/Vor über dem Fenster „Atlas-Issue“ (#1889) über Base.</summary>
-function IssueMouse: TAtlasIssueMouseHooks;
+/// <summary>Maustasten Zurück/Vor über dem Fenster „Atlas-Issue“ (#1889) über Base; die Anmeldung gehört AScope.
+/// </summary>
+function IssueMouse(const AScope: IAtlasModuleScope): TAtlasIssueMouseRegister;
 begin
-  Result.Register :=
-    function(AHandler: TAtlasMouseHistoryHandler): Integer
+  Result :=
+    function(AHandler: TAtlasMouseHistoryHandler): IAtlasRegistration
     begin
-      Result := TAtlasMouseHistory.Register(AHandler);
-    end;
-  Result.Unregister :=
-    procedure(AId: Integer)
-    begin
-      TAtlasMouseHistory.Unregister(AId);
+      Result := TAtlasMouseHistory.Provide(AScope, AHandler);
     end;
 end;
 
@@ -91,7 +88,7 @@ begin
   Result.Versions := TAtlasTrackerVersionDialogs.Create;
   Result.NewIssue := TAtlasNewIssueDialogs.Create;
   Result.NewIssueEditor := TAtlasNewIssueEditor.Create;
-  Result.Issue := TAtlasIssueWindowView.Create(IssueMouse);
+  Result.Issue := TAtlasIssueWindowView.Create(IssueMouse(AScope));
   Result.Services := TAtlasTrackerShellServices.Services;
   Result.Services.ServerRequest := TAtlasTrackerIssueServices.Requester(AScope);
   Result.Services.UnsavedFiles :=

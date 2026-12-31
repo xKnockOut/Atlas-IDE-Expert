@@ -15,6 +15,7 @@ uses
   System.SysUtils,
   System.Classes,
   Vcl.Forms,
+  Atlas.Plugin.Registration.Contract,
   Atlas.IDE.Base.Foundation.MouseHistory,
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame,
   Atlas.IDE.Tracker.Issues.Contract.IssueView;
@@ -42,24 +43,21 @@ type
     class procedure Release; static;
   end;
 
-  /// <summary>Maustasten Zurück/Vor (#1889): Anmelden liefert die Nummer fürs Abmelden; die Shell reicht die
+  /// <summary>Maustasten Zurück/Vor (#1889) anmelden; Lösen des Ergebnisses meldet sie ab. Die Shell reicht die
   /// Fassung von Base herein.</summary>
-  TAtlasIssueMouseHooks = record
-    Register: TFunc<TAtlasMouseHistoryHandler, Integer>;
-    Unregister: TProc<Integer>;
-  end;
+  TAtlasIssueMouseRegister = TFunc<TAtlasMouseHistoryHandler, IAtlasRegistration>;
 
   /// <summary>Das Fenster als IAtlasIssueWindow: setzt Farben und Editorschrift jedes neuen Inhalts und meldet die
   /// Maustasten Zurück/Vor über dem Fenster als Events.Back bzw. Events.Forward.</summary>
   TAtlasIssueWindowView = class(TInterfacedObject, IAtlasIssueWindow)
   private
-    FMouse: TAtlasIssueMouseHooks;
-    FMouseId: Integer;
+    FRegisterMouse: TAtlasIssueMouseRegister;
+    FMouse: IAtlasRegistration;
     /// <summary>Zurück bzw. mit AForward vor, wenn AWindow im Fenster liegt.</summary>
     function MouseStep(AWindow: THandle; AForward: Boolean): Boolean;
   public
-    /// <summary>Ansicht mit den Maus-Hooks AMouse für Zurück und Vor.</summary>
-    constructor Create(const AMouse: TAtlasIssueMouseHooks);
+    /// <summary>Ansicht, die Zurück und Vor der Maus über ARegisterMouse anmeldet.</summary>
+    constructor Create(const ARegisterMouse: TAtlasIssueMouseRegister);
     destructor Destroy; override;
     /// <inheritdoc/>
     procedure Prepare(const AOnView: TProc<IAtlasIssueView>);
@@ -316,11 +314,10 @@ end;
 
 { TAtlasIssueWindowView }
 
-constructor TAtlasIssueWindowView.Create(const AMouse: TAtlasIssueMouseHooks);
+constructor TAtlasIssueWindowView.Create(const ARegisterMouse: TAtlasIssueMouseRegister);
 begin
   inherited Create;
-  FMouse := AMouse;
-  FMouseId := -1;
+  FRegisterMouse := ARegisterMouse;
 end;
 
 destructor TAtlasIssueWindowView.Destroy;
@@ -360,9 +357,9 @@ begin
   TAtlasIdeIssueWindow.OnFrame := FrameHandler(AOnView);
   // Früh anmelden: Die IDE speichert das Fenster im Desktop und legt es beim Laden selbst an (#879).
   TAtlasIdeIssueWindow.Prepare;
-  if (FMouseId < 0) and Assigned(FMouse.Register) then
+  if (FMouse = nil) and Assigned(FRegisterMouse) then
   begin
-    FMouseId := FMouse.Register(
+    FMouse := FRegisterMouse(
       function(AWindow: THandle; AForward: Boolean): Boolean
       begin
         Result := mOwner.MouseStep(AWindow, AForward);
@@ -372,11 +369,11 @@ end;
 
 procedure TAtlasIssueWindowView.Release;
 begin
-  if (FMouseId >= 0) and Assigned(FMouse.Unregister) then
+  if FMouse <> nil then
   begin
-    FMouse.Unregister(FMouseId);
+    FMouse.Revoke;
+    FMouse := nil;
   end;
-  FMouseId := -1;
   TAtlasIdeIssueWindow.Release;
 end;
 
