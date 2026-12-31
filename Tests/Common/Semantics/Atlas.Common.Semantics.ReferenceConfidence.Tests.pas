@@ -107,6 +107,8 @@ uses
   Mcp.Internals.Confirm,
   Mcp.Internals.EditTools,
   Atlas.Tests.SourceText,
+  Lsp.Adapters.Hierarchies,
+  Lsp.Adapters.Rename,
   Lsp.Adapters.References;
 
 const
@@ -471,7 +473,7 @@ procedure TReferenceConfidenceTests.LspResponses;
 var
   mStore: IDocumentStore;
   mReferences: TLspReferences;
-  mRename: TRenames;
+  mRename: TLspRename;
   mDispatcher: TJsonRpcDispatcher;
   mUri, mPosition: string;
   mFiles: TReferenceFilesProvider;
@@ -495,7 +497,7 @@ begin
   mDispatcher := nil;
   try
     mReferences := TLspReferences.Create(mStore, FIndex, ReadText, mFiles);
-    mRename := TRenames.Create(mStore, FIndex, ReadText, mFiles);
+    mRename := TLspRename.Create(mStore, FIndex, ReadText, mFiles);
     mDispatcher := TJsonRpcDispatcher.Create;
     mReferences.SettingsFor := mProvider;
     mRename.SettingsFor := mProvider;
@@ -573,7 +575,7 @@ begin
   end;
   Assert.AreEqual('sure/ inferred/interface inferred/virtual inferred/unresolved inferred/inactiveBranch',
     Trim(mKinds));
-  mJson := THierarchies.CallsToJson(mCalls, 'from');
+  mJson := TLspHierarchies.CallsToJson(mCalls, 'from');
   try
     Assert.AreEqual('interface', (mJson.Items[1] as TJSONObject).GetValue<string>('atlasConfidence.reason'));
     Assert.AreEqual('sure', (mJson.Items[0] as TJSONObject).GetValue<string>('atlasConfidence.level'));

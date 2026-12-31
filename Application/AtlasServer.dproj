@@ -1,4 +1,4 @@
-﻿<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
     <PropertyGroup>
         <ProjectGuid>{245B5B1B-6501-48A8-BA20-4AB55B628B74}</ProjectGuid>
         <MainSource>AtlasServer.dpr</MainSource>
@@ -1035,6 +1035,9 @@
         <DCCReference Include="Source\Features\Lsp\Contract\Lsp.Contract.pas"/>
         <DCCReference Include="Source\Features\Lsp\Adapters\Lsp.Adapters.Lifecycle.pas"/>
         <DCCReference Include="Source\Features\Lsp\Adapters\Lsp.Adapters.LogMessageSink.pas"/>
+        <DCCReference Include="Source\Features\Lsp\Adapters\Lsp.Adapters.Hierarchies.pas"/>
+        <DCCReference Include="Source\Features\Lsp\Adapters\Lsp.Adapters.Impact.pas"/>
+        <DCCReference Include="Source\Features\Lsp\Adapters\Lsp.Adapters.Rename.pas"/>
         <DCCReference Include="Source\Features\Lsp\Adapters\Lsp.Adapters.References.pas"/>
         <DCCReference Include="Source\Features\Lsp\Adapters\Lsp.Adapters.Completion.pas"/>
         <DCCReference Include="Source\Features\Lsp\Internals\Lsp.Internals.Completion.Context.pas"/>

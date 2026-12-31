@@ -23,7 +23,7 @@ uses
   System.Generics.Collections,
   Lsp.Adapters.TextDocumentSync,
   Editing.Adapters.Formatting,
-  Atlas.Common.Semantics.Renames,
+  Lsp.Adapters.Rename,
   Lsp.Adapters.Completion,
   Lsp.Adapters.SignatureHelp,
   Lsp.Adapters.CodeLens,
@@ -91,7 +91,7 @@ begin
   Result.AddPair('workspaceSymbolProvider', TJSONBool.Create(True));
   Result.AddPair('documentHighlightProvider', TJSONBool.Create(True));
   Result.AddPair('referencesProvider', TJSONBool.Create(True));
-  Result.AddPair('renameProvider', TRenames.Capability);
+  Result.AddPair('renameProvider', TLspRename.Capability);
   Result.AddPair('completionProvider', TLspCompletion.Capability);
   Result.AddPair('signatureHelpProvider', TLspSignatureHelp.Capability);
   Result.AddPair('typeHierarchyProvider', TJSONBool.Create(True));

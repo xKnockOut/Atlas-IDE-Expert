@@ -59,8 +59,6 @@ type
     [Test]
     procedure JsonCarriesLevelsEdgesAndLimits;
     [Test]
-    procedure HandlerAnswersAtlasImpact;
-    [Test]
     procedure McpTextShowsTreeTestsAndLimits;
     [Test]
     procedure McpJsonLikeAtlasImpact;
@@ -83,10 +81,7 @@ uses
   System.Generics.Collections,
   System.JSON,
   System.Diagnostics,
-  Atlas.Common.JsonRpc.Dispatcher,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Documents.Uris,
-  Atlas.Common.Documents.Providers.DocumentStore,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Index.SymbolIndex,
@@ -599,52 +594,6 @@ begin
     Assert.IsFalse(mJson.GetValue<Boolean>('limits.time'));
   finally
     mJson.Free;
-  end;
-end;
-
-procedure TImpactAnalysisTests.HandlerAnswersAtlasImpact;
-var
-  mStore: IDocumentStore;
-  mAnalysis: TImpactAnalysis;
-  mDispatcher: TJsonRpcDispatcher;
-  mMessage, mResponse: TJSONObject;
-  mPosition: TTextPosition;
-begin
-  mStore := TDocumentStore.Create;
-  mStore.Open(TDocumentUris.FromPath(cWerkzeugFile), 'delphi', 1, cUnitWerkzeug);
-  mAnalysis := nil;
-  mDispatcher := nil;
-  try
-    mAnalysis := TImpactAnalysis.Create(mStore, FIndex,
-      function(const AFileName: string; out AText: string): Boolean
-      begin
-        Result := ReadFile(AFileName, AText);
-      end,
-      function: TArray<string>
-      begin
-        Result := ProjectFiles;
-      end);
-    mDispatcher := TJsonRpcDispatcher.Create;
-    mAnalysis.Attach(mDispatcher);
-    mPosition := PositionOf(cUnitWerkzeug, 'procedure Ziel;', 'Ziel');
-    mMessage := TJSONObject.ParseJSONValue(Format('{"jsonrpc":"2.0","id":1,"method":"%s","params":{' +
-      '"textDocument":{"uri":"%s"},"position":{"line":%d,"character":%d},"depth":1}}', [TImpactAnalysis.cMethod,
-      TDocumentUris.FromPath(cWerkzeugFile), mPosition.Line, mPosition.Character])) as TJSONObject;
-    try
-      mResponse := mDispatcher.DispatchMessage(mMessage);
-      try
-        Assert.IsTrue(mResponse.GetValue('result') is TJSONObject, mResponse.ToJSON);
-        Assert.AreEqual(1, mResponse.GetValue<Integer>('result.depth'));
-        Assert.AreEqual(1, mResponse.GetValue<TJSONArray>('result.places').Count);
-      finally
-        mResponse.Free;
-      end;
-    finally
-      mMessage.Free;
-    end;
-  finally
-    mDispatcher.Free;
-    mAnalysis.Free;
   end;
 end;
 

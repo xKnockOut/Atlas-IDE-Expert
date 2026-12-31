@@ -16,7 +16,6 @@ uses
   Lsp.Adapters.Commands,
   Atlas.Common.Semantics.References,
   Lsp.Adapters.SignatureHelp,
-  Atlas.Common.Semantics.Hierarchies,
   Atlas.Common.Semantics.Impact,
   Atlas.Common.JsonRpc.Contract.Commands,
   Atlas.Common.Semantics.Contract,
@@ -50,9 +49,7 @@ type
   TShellAnalysis = class
   private
     FServices: TShellAnalysisServices;
-    FHierarchies: THierarchies;
-    FImpact: TImpactAnalysis;
-    /// <summary>Analysen, die Namen auflösen: Datenfluss (#690), Zugriffsketten (#865), Implementierungen,
+    /// <summary>Analysen, die Namen auflösen: Hierarchien, Auswirkungen (#1120), Datenfluss (#690), Zugriffsketten (#865), Implementierungen,
     /// Inlay-Hinweise und semantische Farben.</summary>
     FViews: TArray<INamespaceFeature>;
     /// <summary>Code-Metriken (#66) und TODO-Übersicht (#68).</summary>
@@ -88,6 +85,8 @@ uses
   Lsp.Contract,
   Lsp.Adapters.DataFlow,
   Lsp.Adapters.AccessChains,
+  Lsp.Adapters.Hierarchies,
+  Lsp.Adapters.Impact,
   Lsp.Adapters.Implementations,
   Lsp.Adapters.Todos,
   Lsp.Adapters.SemanticTokens,
@@ -128,14 +127,12 @@ destructor TShellAnalysis.Destroy;
 begin
   FViews := nil;
   FReports := nil;
-  FreeAndNil(FImpact);
-  FreeAndNil(FHierarchies);
   inherited Destroy;
 end;
 
 function TShellAnalysis.GetNamespaces: TArray<string>;
 begin
-  Result := FImpact.Namespaces;
+  Result := FViews[0].Namespaces;
 end;
 
 function TShellAnalysis.ReadText(const AFileName: string; out AText: string): Boolean;
@@ -146,18 +143,20 @@ end;
 procedure TShellAnalysis.CreateReferenceViews;
 var
   mSignatureHelp: TLspSignatureHelp;
+  mHierarchies: TLspHierarchies;
+  mImpact: TLspImpact;
 begin
   mSignatureHelp := TLspSignatureHelp.Create(FServices.Documents, FServices.EditorIndex, ReadText,
     FServices.EnsureUnit);
   mSignatureHelp.FormatRoutinesFor := FServices.FormatRoutinesFor;
   mSignatureHelp.SettingsFor := FServices.SettingsFor;
-  FHierarchies := THierarchies.Create(FServices.Documents, FServices.Index, ReadText, FServices.ProjectFiles,
+  mHierarchies := TLspHierarchies.Create(FServices.Documents, FServices.Index, ReadText, FServices.ProjectFiles,
     FServices.EnsureUnit);
-  FHierarchies.SettingsFor := FServices.ReferenceSettingsFor;
-  FImpact := TImpactAnalysis.Create(FServices.Documents, FServices.Index, ReadText, FServices.ProjectFiles,
+  mHierarchies.SettingsFor := FServices.ReferenceSettingsFor;
+  mImpact := TLspImpact.Create(FServices.Documents, FServices.Index, ReadText, FServices.ProjectFiles,
     FServices.EnsureUnit);
-  FImpact.OptionsFor := FServices.ImpactOptionsFor;
-  FViews := TArray<INamespaceFeature>.Create(mSignatureHelp,
+  mImpact.OptionsFor := FServices.ImpactOptionsFor;
+  FViews := TArray<INamespaceFeature>.Create(mHierarchies, mImpact, mSignatureHelp,
     TLspDataFlow.Create(FServices.Documents, FServices.Index, ReadText, FServices.ProjectFiles, FServices.EnsureUnit),
     TLspAccessChains.Create(FServices.Documents, FServices.Index, ReadText, FServices.EnsureUnit),
     TLspImplementations.Create(FServices.Documents, FServices.Index, FServices.EnsureUnit));
@@ -197,8 +196,6 @@ procedure TShellAnalysis.Attach(ADispatcher: TJsonRpcDispatcher);
 var
   mView: INamespaceFeature;
 begin
-  FHierarchies.Attach(ADispatcher);
-  FImpact.Attach(ADispatcher);
   for mView in FViews do
   begin
     mView.Attach(ADispatcher);
@@ -219,8 +216,6 @@ procedure TShellAnalysis.SetNamespaces(const ANamespaces: TArray<string>);
 var
   mView: INamespaceFeature;
 begin
-  FHierarchies.Namespaces := ANamespaces;
-  FImpact.Namespaces := ANamespaces;
   for mView in FViews do
   begin
     mView.Namespaces := ANamespaces;

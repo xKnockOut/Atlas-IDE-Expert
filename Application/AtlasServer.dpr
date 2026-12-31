@@ -1,4 +1,4 @@
-﻿program AtlasServer;
+program AtlasServer;
 
 {$R *.res}
 {$APPTYPE CONSOLE}
@@ -990,6 +990,9 @@ uses
   Lsp.Contract in 'Source\Features\Lsp\Contract\Lsp.Contract.pas',
   Lsp.Adapters.Lifecycle in 'Source\Features\Lsp\Adapters\Lsp.Adapters.Lifecycle.pas',
   Lsp.Adapters.LogMessageSink in 'Source\Features\Lsp\Adapters\Lsp.Adapters.LogMessageSink.pas',
+  Lsp.Adapters.Hierarchies in 'Source\Features\Lsp\Adapters\Lsp.Adapters.Hierarchies.pas',
+  Lsp.Adapters.Impact in 'Source\Features\Lsp\Adapters\Lsp.Adapters.Impact.pas',
+  Lsp.Adapters.Rename in 'Source\Features\Lsp\Adapters\Lsp.Adapters.Rename.pas',
   Lsp.Adapters.References in 'Source\Features\Lsp\Adapters\Lsp.Adapters.References.pas',
   Lsp.Adapters.Completion in 'Source\Features\Lsp\Adapters\Lsp.Adapters.Completion.pas',
   Lsp.Internals.Completion.Context in 'Source\Features\Lsp\Internals\Lsp.Internals.Completion.Context.pas',

@@ -1,7 +1,7 @@
 ﻿/// <summary>Umbenennen im ganzen Projekt auf Grundlage der Referenzsuche.</summary>
 /// <remarks>
-/// Umbenennen im ganzen Projekt (textDocument/prepareRename und
-/// textDocument/rename, #30). Grundlage ist die Referenzsuche samt .dfm.
+/// Grundlage ist die Referenzsuche samt .dfm (#30); die Anfragen
+/// textDocument/prepareRename und textDocument/rename beantwortet Lsp.Adapters.Rename.
 /// Umbenannt werden nur Symbole, die im Projekt oder in geöffneten Dokumenten
 /// deklariert sind; RTL, VCL und andere Bibliotheken bleiben unangetastet.
 /// Bei Komponenten eines Formulars werden automatisch benannte Ereignis-Handler
@@ -10,7 +10,7 @@
 /// Die Positionen stammen aus der umgewandelten Textform und passen nicht zur Datei.
 /// Geändert werden nur sichere Stellen (#1119) und solche in inaktiven Zweigen,
 /// die eindeutig auf das Symbol auflösen. Die übrigen erschlossenen Stellen
-/// nennt die Antwort im Feld atlasUnchanged, damit der Editor sie zum Prüfen zeigt.
+/// kommen gesondert zurück, damit der Editor sie zum Prüfen zeigen kann.
 /// Beim Umbenennen eines Typs wandert der Typkommentar über seinen Rümpfen
 /// ({ TKunde }, // TKunde, {$REGION 'TKunde'}) mit (#1838).
 /// Ein Parameter wird in beiden Köpfen seiner Routine und im Rumpf umbenannt,
@@ -56,7 +56,7 @@ type
     Cancellation: IJsonRpcCancellationToken;
     /// <summary>Handler wie Button1Click beim Umbenennen von Button1 anpassen.</summary>
     RenameHandlers: Boolean;
-    /// <summary>Welche erschlossenen Stellen mit geändert werden (#1119).</summary>
+    /// <summary>Welche erschlossenen Stellen als nicht geändert gemeldet werden (#1119).</summary>
     Settings: TReferenceSettings;
     /// <summary>Typkommentare über den Rümpfen mit umbenennen (#1838; aus mit classCompletion.typeComment = off).
     /// </summary>
@@ -69,52 +69,9 @@ type
       const ACancellation: IJsonRpcCancellationToken): TRenameRequest; overload; static;
   end;
 
-  /// <summary>Typkommentare beim Umbenennen anpassen (#1838) je Datei.</summary>
-  TRenameTypeCommentsFunc = reference to function(const AUri: string): Boolean;
-
+  /// <summary>Umbenennen eines Symbols; die Anfragen des LSP beantwortet Lsp.Adapters.Rename.</summary>
   TRenames = class
-  public const
-    cPrepareMethod = 'textDocument/prepareRename';
-    cRenameMethod = 'textDocument/rename';
-  private
-    FStore: IDocumentStore;
-    FIndex: ISymbolIndex;
-    FEnsureUnit: TEnsureUnitFunc;
-    FReadText: TReferenceReadText;
-    FFiles: TReferenceFilesProvider;
-    FNamespaces: TArray<string>;
-    FRenameHandlers: Boolean;
-    FSettingsFor: TReferenceSettingsProvider;
-    FTypeCommentsFor: TRenameTypeCommentsFunc;
-    /// <summary>Projektdateien vom Anbieter; leer ohne Anbieter.</summary>
-    function ProjectFiles: TArray<string>;
-    /// <summary>textDocument/prepareRename: Bereich und Platzhalter des Namens an der Stelle; null bei unbekanntem
-    /// Dokument. Ist er nicht umbenennbar, EJsonRpcError mit dem Grund für den Editor.</summary>
-    function HandlePrepare(const AParams: TJSONValue; const ACancellation: IJsonRpcCancellationToken): TJSONValue;
-    /// <summary>textDocument/rename: WorkspaceEdit (changes) mit allen Stellen, dazu atlasUnchanged mit erschlossenen,
-    /// nicht geänderten Stellen; null bei unbekanntem Dokument.</summary>
-    function HandleRename(const AParams: TJSONValue; const ACancellation: IJsonRpcCancellationToken): TJSONValue;
-    /// <summary>Einstellungen references.* für AUri (SettingsFor oder Vorgaben).</summary>
-    function SettingsOf(const AUri: string): TReferenceSettings;
-  private
-    /// <summary>Unter TSharedNamespaces gelesen und ersetzt: Die Komposition setzt sie
-    /// beim Laden eines Projekts, Anfragen lesen sie in Worker-Threads.</summary>
-    function GetNamespaces: TArray<string>;
-    /// <summary>Ersetzt die Namespaces unter TSharedNamespaces; threadsicher.</summary>
-    procedure SetNamespaces(const AValue: TArray<string>);
   public
-    /// <summary>Dienst über Dokumentspeicher, Index, Leser und Projektdateien; AEnsureUnit lädt fehlende Units nach
-    /// (nil: nur der Index). Handler werden mit umbenannt.</summary>
-    constructor Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex; const AReadText: TReferenceReadText;
-      const AFiles: TReferenceFilesProvider; const AEnsureUnit: TEnsureUnitFunc); overload;
-    /// <summary>Wie oben mit AEnsureUnit = nil.</summary>
-    constructor Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex; const AReadText: TReferenceReadText;
-      const AFiles: TReferenceFilesProvider); overload;
-    /// <summary>Meldet prepareRename und rename als nebenläufige Anfragen an ADispatcher an.</summary>
-    procedure Attach(ADispatcher: TJsonRpcDispatcher);
-    /// <summary>renameProvider für die Server-Fähigkeiten: {"prepareProvider": true}; der Aufrufer übernimmt das
-    /// Objekt.</summary>
-    class function Capability: TJSONObject; static;
     /// <summary>Prüft, ob das Symbol an APosition umbenannt werden darf; AFiles sind die eigenen Dateien.</summary>
     class function Check(AResolver: TNameResolver; const AIndex: ISymbolIndex; ATree: TSyntaxTree;
       const AFileName: string; const APosition: TTextPosition; const AFiles: TArray<string>): TRenameCheck; static;
@@ -137,12 +94,6 @@ type
     /// <summary>Wie oben mit TRenameRequest.Create(ANewName).</summary>
     class function Edits(AResolver: TNameResolver; const AIndex: ISymbolIndex; ATree: TSyntaxTree;
       const ASearch: TReferenceSearch; const ANewName: string): TArray<TRenameEdit>; overload; static;
-    /// <summary>Unit-Namespaces des Projekts für die Namensauflösung; threadsicher gelesen und ersetzt.</summary>
-    property Namespaces: TArray<string> read GetNamespaces write SetNamespaces;
-    /// <summary>Einstellungen references.* je Datei; nicht gesetzt: Vorgaben.</summary>
-    property SettingsFor: TReferenceSettingsProvider read FSettingsFor write FSettingsFor;
-    /// <summary>Typkommentare mit umbenennen (#1838); nicht gesetzt: ja.</summary>
-    property TypeCommentsFor: TRenameTypeCommentsFunc read FTypeCommentsFor write FTypeCommentsFor;
   end;
 
 implementation
@@ -177,8 +128,7 @@ uses
 type
   /// <summary>Texte der Unit in beiden Sprachen (#1458).</summary>
   TRenameText = (ThereIsNoIdentifierHere, IsNotKnown, IsDeclaredOutsideTheProject, UnitsAreRenamedViaThe,
-    RenamingToWouldChangeThe, IsAFormStoredAs, IsNotAValidIdentifier, FieldsTextDocumentUriAndPosition,
-    FieldsTextDocumentUriPositionAnd, TypeParameterNameTaken);
+    RenamingToWouldChangeThe, IsAFormStoredAs, IsNotAValidIdentifier, TypeParameterNameTaken);
 
 const
   cTexts: array[TRenameText] of TAtlasText = (
@@ -193,119 +143,12 @@ const
     (De: '%s ist ein binär gespeichertes Formular. Bitte zuerst in Textform umwandeln, dann erneut umbenennen.';
      En: '%s is a form stored as binary. Please convert it to text form first, then rename again.'),
     (De: '"%s" ist kein gültiger Bezeichner.'; En: '"%s" is not a valid identifier.'),
-    (De: 'Felder "textDocument.uri" und "position" fehlen in ';
-     En: 'Fields "textDocument.uri" and "position" missing in '),
-    (De: 'Felder "textDocument.uri", "position" und "newName" fehlen in ';
-     En: 'Fields "textDocument.uri", "position" and "newName" missing in '),
     (De: 'Umbenennen in "%s" würde die Bedeutung ändern: Der Name kommt in %s schon vor.';
      En: 'Renaming to "%s" would change the meaning: the name already occurs in %s.'));
 
 {$SCOPEDENUMS OFF}
 
 { TRenames }
-
-constructor TRenames.Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex;
-  const AReadText: TReferenceReadText; const AFiles: TReferenceFilesProvider; const AEnsureUnit: TEnsureUnitFunc);
-begin
-  inherited Create;
-  FStore := AStore;
-  FIndex := AIndex;
-  FReadText := AReadText;
-  FFiles := AFiles;
-  FEnsureUnit := AEnsureUnit;
-  FRenameHandlers := True;
-end;
-
-constructor TRenames.Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex;
-  const AReadText: TReferenceReadText; const AFiles: TReferenceFilesProvider);
-begin
-  Create(AStore, AIndex, AReadText, AFiles, nil);
-end;
-
-function TRenames.GetNamespaces: TArray<string>;
-begin
-  Result := TSharedNamespaces.Read(FNamespaces);
-end;
-
-procedure TRenames.SetNamespaces(const AValue: TArray<string>);
-begin
-  TSharedNamespaces.Write(FNamespaces, AValue);
-end;
-
-function TRenames.ProjectFiles: TArray<string>;
-begin
-  if Assigned(FFiles) then
-  begin
-    Result := FFiles();
-  end
-  else
-  begin
-    Result := nil;
-  end;
-end;
-
-function TRenames.HandlePrepare(const AParams: TJSONValue;
-  const ACancellation: IJsonRpcCancellationToken): TJSONValue;
-var
-  mCancellation: IPascalCancellation;
-  mUri: string;
-  mPositionValue: TJSONValue;
-  mDocument: ITextDocument;
-  mTree: TSyntaxTree;
-  mShared: ISharedSyntaxTree;
-  mResolver: TNameResolver;
-  mChecked: TRenameCheck;
-  mFiles: TArray<string>;
-begin
-  if not ((AParams is TJSONObject) and TJSONObject(AParams).TryGetValue<string>('textDocument.uri', mUri) and
-    TJSONObject(AParams).TryGetValue<TJSONValue>('position', mPositionValue)) then
-  begin
-    raise EJsonRpcError.Create(TJsonRpcErrorCode.cInvalidParams,
-      cTexts[TRenameText.FieldsTextDocumentUriAndPosition].Text + cPrepareMethod);
-  end;
-  if not FStore.TryGet(mUri, mDocument) then
-  begin
-    Exit(TJSONNull.Create);
-  end;
-  mFiles := ProjectFiles;
-  mCancellation := TRequestCancellation.Create(ACancellation);
-  mShared := TSyntaxTreeCache.Get(mDocument, mCancellation);
-  mTree := mShared.Tree;
-  mResolver := TNameResolver.Create(FIndex, FEnsureUnit);
-  try
-    mResolver.Namespaces := Namespaces;
-    mChecked := Check(mResolver, FIndex, mTree, TDocumentUris.ToPath(mUri), TLspPositions.ReadPosition(mPositionValue),
-      mFiles);
-  finally
-    mResolver.Free;
-  end;
-  // Der Editor zeigt die Fehlermeldung an.
-  if mChecked.Error <> '' then
-  begin
-    raise EJsonRpcError.Create(TJsonRpcErrorCode.cRequestFailed, mChecked.Error);
-  end;
-  Result := TJSONObject.Create;
-  TJSONObject(Result).AddPair('range', TLspPositions.RangeToJson(mChecked.Range));
-  TJSONObject(Result).AddPair('placeholder', mChecked.Name);
-end;
-
-function TRenames.SettingsOf(const AUri: string): TReferenceSettings;
-begin
-  if Assigned(FSettingsFor) then
-  begin
-    Result := FSettingsFor(AUri);
-  end
-  else
-  begin
-    Result := TReferenceSettings.Default;
-  end;
-end;
-
-procedure TRenames.Attach(ADispatcher: TJsonRpcDispatcher);
-begin
-  ADispatcher.RegisterConcurrentRequest(cPrepareMethod, HandlePrepare);
-  ADispatcher.RegisterConcurrentRequest(cRenameMethod, HandleRename);
-end;
 
 /// <summary>Gültigkeitsbereich eines unqualifiziert aufgelösten Namens: 1 lokal oder Parameter,
 /// 2 Mitglied (Self oder with), 3 global; 0 = nicht aufgelöst.</summary>
@@ -490,12 +333,6 @@ begin
       Result := AResolver.Resolve(ATree, ASearch.FileName, mLocation.Range.StartPos);
     end;
   end;
-end;
-
-class function TRenames.Capability: TJSONObject;
-begin
-  Result := TJSONObject.Create;
-  Result.AddPair('prepareProvider', TJSONBool.Create(True));
 end;
 
 function HasHandler(const ARenames: TArray<THandlerRename>; const AOldName: string): Boolean;
@@ -966,99 +803,6 @@ var
   mUnchanged: TArray<TReferenceLocation>;
 begin
   Result := Edits(AResolver, AIndex, ATree, ASearch, ARequest, mUnchanged);
-end;
-
-/// <summary>Ersetzungen je Datei als "changes" einer WorkspaceEdit.</summary>
-function ChangesJson(const AEdits: TArray<TRenameEdit>): TJSONObject;
-var
-  mEdit: TRenameEdit;
-  mUri: string;
-  mList: TJSONArray;
-  mItem: TJSONObject;
-begin
-  Result := TJSONObject.Create;
-  try
-    for mEdit in AEdits do
-    begin
-      mUri := TDocumentUris.FromPath(mEdit.FileName);
-      mList := Result.GetValue(mUri) as TJSONArray;
-      if mList = nil then
-      begin
-        mList := TJSONArray.Create;
-        Result.AddPair(mUri, mList);
-      end;
-      mItem := TJSONObject.Create;
-      mItem.AddPair('range', TLspPositions.RangeToJson(mEdit.Range));
-      mItem.AddPair('newText', mEdit.NewText);
-      mList.AddElement(mItem);
-    end;
-  except
-    Result.Free;
-    raise;
-  end;
-end;
-
-/// <summary>Erschlossene Stellen, die nicht geändert werden (Erweiterung atlasUnchanged, #1119).</summary>
-function UnchangedJson(const AUnchanged: TArray<TReferenceLocation>): TJSONArray;
-var
-  mLocation: TReferenceLocation;
-  mItem: TJSONObject;
-begin
-  Result := TJSONArray.Create;
-  for mLocation in AUnchanged do
-  begin
-    mItem := TJSONObject.Create;
-    Result.AddElement(mItem);
-    mItem.AddPair('uri', TDocumentUris.FromPath(mLocation.FileName));
-    mItem.AddPair('range', TLspPositions.RangeToJson(mLocation.Range));
-    mItem.AddPair('atlasConfidence', mLocation.Confidence.ToJson);
-  end;
-end;
-
-function TRenames.HandleRename(const AParams: TJSONValue;
-  const ACancellation: IJsonRpcCancellationToken): TJSONValue;
-var
-  mUri, mNewName: string;
-  mPosition: TJSONValue;
-  mDocument: ITextDocument;
-  mCancellation: IPascalCancellation;
-  mShared: ISharedSyntaxTree;
-  mResolver: TNameResolver;
-  mFound: TArray<TRenameEdit>;
-  mUnchanged: TArray<TReferenceLocation>;
-  mRequest: TRenameRequest;
-begin
-  if not ((AParams is TJSONObject) and TJSONObject(AParams).TryGetValue<string>('textDocument.uri', mUri) and
-    TJSONObject(AParams).TryGetValue<TJSONValue>('position', mPosition) and
-    TJSONObject(AParams).TryGetValue<string>('newName', mNewName)) then
-  begin
-    raise EJsonRpcError.Create(TJsonRpcErrorCode.cInvalidParams,
-      cTexts[TRenameText.FieldsTextDocumentUriPositionAnd].Text + cRenameMethod);
-  end;
-  if not FStore.TryGet(mUri, mDocument) then
-  begin
-    Exit(TJSONNull.Create);
-  end;
-  // In einer Variablen: Als const-Argument würde das Objekt nie gezählt und bliebe liegen.
-  mCancellation := TRequestCancellation.Create(ACancellation);
-  mShared := TSyntaxTreeCache.Get(mDocument, mCancellation);
-  mResolver := TNameResolver.Create(FIndex, FEnsureUnit);
-  try
-    mResolver.Namespaces := Namespaces;
-    mRequest := TRenameRequest.Create(Trim(mNewName), FRenameHandlers, SettingsOf(mUri), ACancellation);
-    mRequest.TypeComments := not Assigned(FTypeCommentsFor) or FTypeCommentsFor(mUri);
-    mFound := Edits(mResolver, FIndex, mShared.Tree, TReferenceSearch.Create(TDocumentUris.ToPath(mUri),
-      TLspPositions.ReadPosition(mPosition), True, ProjectFiles, FReadText), mRequest, mUnchanged);
-  finally
-    mResolver.Free;
-  end;
-  Result := TJSONObject.Create;
-  TJSONObject(Result).AddPair('changes', ChangesJson(mFound));
-  // Editoren ohne Kenntnis der Erweiterung übergehen atlasUnchanged.
-  if Length(mUnchanged) > 0 then
-  begin
-    TJSONObject(Result).AddPair('atlasUnchanged', UnchangedJson(mUnchanged));
-  end;
 end;
 
 class function TRenames.Edits(AResolver: TNameResolver; const AIndex: ISymbolIndex; ATree: TSyntaxTree;
