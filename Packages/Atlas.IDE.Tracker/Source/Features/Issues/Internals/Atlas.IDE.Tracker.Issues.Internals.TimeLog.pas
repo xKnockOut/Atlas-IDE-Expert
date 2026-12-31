@@ -11,9 +11,6 @@
 ///   liest und ändert sie nur unter der Sperrdatei time.json.lock (exklusiv
 ///   geöffnet, bis LockWaitMs wiederholt). Eine unlesbare Datei wird nie
 ///   überschrieben.
-/// - TAtlasTimeRounding: Rundung der vorgeschlagenen Dauer, Anzeige "1:25",
-///   Dauer für YouTrack ("1h 25m") und Eingabe der Dauer ("1:25", "85",
-///   "1 h 25 min", "1,5 h").
 /// Zeiten sind lokale Zeit der IDE; ein Tag ist Trunc(Zeit).</remarks>
 unit Atlas.IDE.Tracker.Issues.Internals.TimeLog;
 
