@@ -22,9 +22,13 @@ interface
 
 uses
   System.SysUtils,
-  ToolsAPI;
+  ToolsAPI,
+  Atlas.IDE.Debugger.Debug.Contract.BreakpointSets;
 
 type
+  /// <summary>Eigenschaften eines Haltepunkts für PropsOf und ApplyProps.</summary>
+  TAtlasBreakpointProps = Atlas.IDE.Debugger.Debug.Contract.BreakpointSets.TAtlasBreakpointProps;
+
   /// <summary>Haltepunkt in AFileName von AFromLine nach AToLine gezogen (Zeilen ab 0).</summary>
   TAtlasBreakpointMoved = reference to procedure(const AFileName: string; AFromLine, AToLine: Integer);
 
@@ -71,6 +75,10 @@ type
     /// <summary>Meldet den Umzug eines Haltepunkts in AFileName von AFromLine nach AToLine (ab 0) an alle Empfänger.
     /// </summary>
     class procedure NotifyMoved(const AFileName: string; AFromLine, AToLine: Integer); static;
+    /// <summary>Alle Eigenschaften von ABreakpoint außer Datei und Zeile.</summary>
+    class function PropsOf(const ABreakpoint: IOTABreakpoint): TAtlasBreakpointProps; static;
+    /// <summary>Setzt die Eigenschaften AProps an ABreakpoint, den Aktiv-Zustand zuletzt.</summary>
+    class procedure ApplyProps(const ABreakpoint: IOTABreakpoint; const AProps: TAtlasBreakpointProps); static;
     /// <summary>Eigenschaften außer Datei und Zeile von ASource nach ATarget.</summary>
     class procedure CopyProperties(const ASource, ATarget: IOTABreakpoint); static;
     /// <summary>Entfernt die Haltepunkte in ABreakpoints und leert die Liste.</summary>
@@ -326,22 +334,46 @@ begin
   end;
 end;
 
+class function TAtlasIdeBreakpoints.PropsOf(const ABreakpoint: IOTABreakpoint): TAtlasBreakpointProps;
+begin
+  Result := TAtlasBreakpointProps.Default;
+  Result.Enabled := ABreakpoint.Enabled;
+  Result.Condition := ABreakpoint.Expression;
+  Result.PassCount := ABreakpoint.PassCount;
+  Result.Group := ABreakpoint.GroupName;
+  Result.DoBreak := ABreakpoint.DoBreak;
+  Result.LogMessage := ABreakpoint.LogMessage;
+  Result.EvalExpression := ABreakpoint.EvalExpression;
+  Result.LogResult := ABreakpoint.LogResult;
+  Result.EnableGroup := ABreakpoint.EnableGroup;
+  Result.DisableGroup := ABreakpoint.DisableGroup;
+  Result.HandleExceptions := ABreakpoint.DoHandleExceptions;
+  Result.IgnoreExceptions := ABreakpoint.DoIgnoreExceptions;
+  Result.StackFrames := ABreakpoint.StackFramesToLog;
+  Result.ThreadCondition := ABreakpoint.ThreadCondition;
+end;
+
+class procedure TAtlasIdeBreakpoints.ApplyProps(const ABreakpoint: IOTABreakpoint; const AProps: TAtlasBreakpointProps);
+begin
+  ABreakpoint.Expression := AProps.Condition;
+  ABreakpoint.PassCount := AProps.PassCount;
+  ABreakpoint.GroupName := AProps.Group;
+  ABreakpoint.DoBreak := AProps.DoBreak;
+  ABreakpoint.LogMessage := AProps.LogMessage;
+  ABreakpoint.EvalExpression := AProps.EvalExpression;
+  ABreakpoint.LogResult := AProps.LogResult;
+  ABreakpoint.EnableGroup := AProps.EnableGroup;
+  ABreakpoint.DisableGroup := AProps.DisableGroup;
+  ABreakpoint.DoHandleExceptions := AProps.HandleExceptions;
+  ABreakpoint.DoIgnoreExceptions := AProps.IgnoreExceptions;
+  ABreakpoint.StackFramesToLog := AProps.StackFrames;
+  ABreakpoint.ThreadCondition := AProps.ThreadCondition;
+  ABreakpoint.Enabled := AProps.Enabled;
+end;
+
 class procedure TAtlasIdeBreakpoints.CopyProperties(const ASource, ATarget: IOTABreakpoint);
 begin
-  ATarget.Expression := ASource.Expression;
-  ATarget.PassCount := ASource.PassCount;
-  ATarget.GroupName := ASource.GroupName;
-  ATarget.DoBreak := ASource.DoBreak;
-  ATarget.LogMessage := ASource.LogMessage;
-  ATarget.EvalExpression := ASource.EvalExpression;
-  ATarget.LogResult := ASource.LogResult;
-  ATarget.EnableGroup := ASource.EnableGroup;
-  ATarget.DisableGroup := ASource.DisableGroup;
-  ATarget.DoHandleExceptions := ASource.DoHandleExceptions;
-  ATarget.DoIgnoreExceptions := ASource.DoIgnoreExceptions;
-  ATarget.StackFramesToLog := ASource.StackFramesToLog;
-  ATarget.ThreadCondition := ASource.ThreadCondition;
-  ATarget.Enabled := ASource.Enabled;
+  ApplyProps(ATarget, PropsOf(ASource));
 end;
 
 /// <summary>ABreakpoint entfernen; schon vom Benutzer gelöscht ist kein Fehler.</summary>

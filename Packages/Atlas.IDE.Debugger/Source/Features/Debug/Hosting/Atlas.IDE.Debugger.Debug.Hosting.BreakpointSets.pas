@@ -140,43 +140,6 @@ end;
 
 { Haltepunkte der IDE }
 
-function PropsOf(const ABreakpoint: IOTABreakpoint): TAtlasBreakpointProps;
-begin
-  Result := TAtlasBreakpointProps.Default;
-  Result.Enabled := ABreakpoint.Enabled;
-  Result.Condition := ABreakpoint.Expression;
-  Result.PassCount := ABreakpoint.PassCount;
-  Result.Group := ABreakpoint.GroupName;
-  Result.DoBreak := ABreakpoint.DoBreak;
-  Result.LogMessage := ABreakpoint.LogMessage;
-  Result.EvalExpression := ABreakpoint.EvalExpression;
-  Result.LogResult := ABreakpoint.LogResult;
-  Result.EnableGroup := ABreakpoint.EnableGroup;
-  Result.DisableGroup := ABreakpoint.DisableGroup;
-  Result.HandleExceptions := ABreakpoint.DoHandleExceptions;
-  Result.IgnoreExceptions := ABreakpoint.DoIgnoreExceptions;
-  Result.StackFrames := ABreakpoint.StackFramesToLog;
-  Result.ThreadCondition := ABreakpoint.ThreadCondition;
-end;
-
-procedure ApplyProps(const ABreakpoint: IOTABreakpoint; const AProps: TAtlasBreakpointProps);
-begin
-  ABreakpoint.Expression := AProps.Condition;
-  ABreakpoint.PassCount := AProps.PassCount;
-  ABreakpoint.GroupName := AProps.Group;
-  ABreakpoint.DoBreak := AProps.DoBreak;
-  ABreakpoint.LogMessage := AProps.LogMessage;
-  ABreakpoint.EvalExpression := AProps.EvalExpression;
-  ABreakpoint.LogResult := AProps.LogResult;
-  ABreakpoint.EnableGroup := AProps.EnableGroup;
-  ABreakpoint.DisableGroup := AProps.DisableGroup;
-  ABreakpoint.DoHandleExceptions := AProps.HandleExceptions;
-  ABreakpoint.DoIgnoreExceptions := AProps.IgnoreExceptions;
-  ABreakpoint.StackFramesToLog := AProps.StackFrames;
-  ABreakpoint.ThreadCondition := AProps.ThreadCondition;
-  ABreakpoint.Enabled := AProps.Enabled;
-end;
-
 /// <summary>Quelltext-Haltepunkte der IDE und ihre Lage für den Plan.</summary>
 function SourceBreakpoints(out APlaces: TAtlasBreakpointPlaces): TArray<IOTABreakpoint>;
 var
@@ -272,7 +235,7 @@ begin
     end;
     AEntries := AEntries + [TAtlasDebugBreakpointSetsSlot.Get.Capture(mPlaces[mIndex].FileName, mText,
       mPlaces[mIndex].Line,
-      PropsOf(mBreakpoints[mIndex]))];
+      TAtlasIdeBreakpoints.PropsOf(mBreakpoints[mIndex]))];
   end;
   Result := AEntries <> nil;
 end;
@@ -340,7 +303,7 @@ begin
         mNew := TAtlasIdeBreakpoints.Add(AAction.Entry.FileName, AAction.Line);
         if mNew <> nil then
         begin
-          ApplyProps(mNew, AAction.Entry.Props);
+          TAtlasIdeBreakpoints.ApplyProps(mNew, AAction.Entry.Props);
           Inc(ACounts.Created);
         end;
       end;
