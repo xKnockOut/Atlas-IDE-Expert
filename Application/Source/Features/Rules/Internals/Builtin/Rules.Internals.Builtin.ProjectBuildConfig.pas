@@ -413,6 +413,7 @@ begin
   Result := TRuleFix.Create(cTexts[TBuildConfigText.OutputFix].Fmt([mSuffix, AList, ExtractFileName(ProjectFile)]),
     [TUsesUnitNotFoundRule.DiffEdit(ProjectText, mNewText)]);
   Result.FileName := ProjectFile;
+  Result.FileBaseText := ProjectText;
 end;
 
 procedure TOutputSharedCheck.Run(const AContext: TRuleContext; const AReport: IRuleReport;
@@ -563,6 +564,7 @@ begin
   Result := TRuleFix.Create(cTexts[TBuildConfigText.ReleaseFix].Fmt([AConfig, ExtractFileName(AProjectFile)]),
     [TUsesUnitNotFoundRule.DiffEdit(AProjectText, mText)]);
   Result.FileName := AProjectFile;
+  Result.FileBaseText := AProjectText;
 end;
 
 { TReleaseConfigDebugRule }

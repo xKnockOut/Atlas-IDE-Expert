@@ -10,7 +10,7 @@ uses
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.FlowSignatures,
-  Editing.Internals.NestedRoutines,
+  Editing.Internals.NestedRoutines.Shared,
   Editing.Internals.PromoteVariable,
   Editing.Internals.RoutineParts;
 

@@ -10,18 +10,14 @@ implementation
 
 uses
   Atlas.IDE.Designer.Forms.Contract.LayoutLogic,
-  Atlas.IDE.Designer.Forms.Contract.LayoutLogic,
   Atlas.IDE.Designer.Forms.Providers.LayoutLogic,
   Atlas.IDE.Designer.Forms.Hosting.LayoutLogic,
-  Atlas.IDE.Designer.Forms.Contract.ToolLogic,
   Atlas.IDE.Designer.Forms.Contract.ToolLogic,
   Atlas.IDE.Designer.Forms.Providers.ToolLogic,
   Atlas.IDE.Designer.Forms.Hosting.ToolLogic,
   Atlas.IDE.Designer.Forms.Contract.ModelLogic,
-  Atlas.IDE.Designer.Forms.Contract.ModelLogic,
   Atlas.IDE.Designer.Forms.Providers.ModelLogic,
   Atlas.IDE.Designer.Forms.Hosting.ModelLogic,
-  Atlas.IDE.Designer.Forms.Contract.StateLogic,
   Atlas.IDE.Designer.Forms.Contract.StateLogic,
   Atlas.IDE.Designer.Forms.Providers.StateLogic,
   Atlas.IDE.Designer.Forms.Hosting.StateLogic;

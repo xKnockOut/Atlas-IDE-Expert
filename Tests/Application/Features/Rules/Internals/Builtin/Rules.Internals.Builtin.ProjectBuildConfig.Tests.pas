@@ -142,6 +142,7 @@ begin
   mFix := mFindings[0].Fixes[0];
   Assert.AreEqual('\$(Platform)\$(Config) an DCC_DcuOutput in Kasse.dproj anhängen', mFix.Title);
   Assert.AreEqual('C:\P\Kasse.dproj', mFix.FileName);
+  Assert.AreEqual(Project(cSharedDcu, '', '', True), mFix.FileBaseText);
   mFix := Default(TRuleFix);
   mFindings := nil;
 end;
@@ -211,13 +212,14 @@ end;
 
 procedure TProjectBuildConfigTests.ReleaseWithDebugSettings;
 var
+  mProject: string;
   mFindings: TArray<TRuleFinding>;
   mFix: TRuleFix;
 begin
   // Assertions geerbt aus der Basis, Optimierung in Release.
-  mFindings := Run(TReleaseConfigDebugRule.Create, Project(
-    '        <DCC_AssertionsAtRuntime>true</DCC_AssertionsAtRuntime>'#13#10, '',
-    '        <DCC_Optimize>false</DCC_Optimize>'#13#10, True), '');
+  mProject := Project('        <DCC_AssertionsAtRuntime>true</DCC_AssertionsAtRuntime>'#13#10, '',
+    '        <DCC_Optimize>false</DCC_Optimize>'#13#10, True);
+  mFindings := Run(TReleaseConfigDebugRule.Create, mProject, '');
   Assert.AreEqual(1, Integer(Length(mFindings)), TRuleAssert.LineMessages(mFindings));
   Assert.AreEqual(cReleaseConfigDebugRuleId, mFindings[0].RuleId);
   Assert.AreEqual(Ord(TRuleSeverity.Hint), Ord(mFindings[0].Severity));
@@ -225,6 +227,7 @@ begin
   mFix := mFindings[0].Fixes[0];
   Assert.AreEqual('Release-Werte für Release in Kasse.dproj setzen', mFix.Title);
   Assert.AreEqual('C:\P\Kasse.dproj', mFix.FileName);
+  Assert.AreEqual(mProject, mFix.FileBaseText);
   mFix := Default(TRuleFix);
   mFindings := nil;
 end;

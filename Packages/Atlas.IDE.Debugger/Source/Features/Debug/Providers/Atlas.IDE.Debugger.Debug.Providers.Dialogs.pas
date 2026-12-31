@@ -39,13 +39,19 @@ type
       AHistoryMode: Boolean): TAtlasDialogCommit;
     /// <inheritdoc/>
     function NewHistory(ALimit: Integer): IAtlasExpressionHistory;
+    /// <inheritdoc/>
+    function NewUserFile(const AFileName: string): IAtlasDebugUserFile;
+    /// <inheritdoc/>
+    function NewStore(const AFileName, AWhat: string; ALimit: Integer): IAtlasExpressionStore;
   end;
 
 implementation
 
 uses
   Atlas.IDE.Debugger.Debug.Internals.DialogCompletion,
-  Atlas.IDE.Debugger.Debug.Internals.DialogInput;
+  Atlas.IDE.Debugger.Debug.Internals.DialogInput,
+  Atlas.IDE.Debugger.Debug.Internals.ExpressionStore,
+  Atlas.IDE.Debugger.Debug.Internals.UserFile;
 
 { TAtlasDebugDialogsLogic }
 
@@ -114,6 +120,16 @@ end;
 function TAtlasDebugDialogsLogic.NewHistory(ALimit: Integer): IAtlasExpressionHistory;
 begin
   Result := TAtlasExpressionHistory.Create(ALimit);
+end;
+
+function TAtlasDebugDialogsLogic.NewUserFile(const AFileName: string): IAtlasDebugUserFile;
+begin
+  Result := TAtlasDebugUserFile.Create(TAtlasDebugUserFile.UserFolder, AFileName);
+end;
+
+function TAtlasDebugDialogsLogic.NewStore(const AFileName, AWhat: string; ALimit: Integer): IAtlasExpressionStore;
+begin
+  Result := TAtlasExpressionStore.Create(NewUserFile(AFileName), AWhat, ALimit);
 end;
 
 end.

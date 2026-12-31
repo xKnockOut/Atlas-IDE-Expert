@@ -52,7 +52,7 @@ uses
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.Preprocessor,
   Mcp.Contract.Errors,
-  Mcp.Contract,
+  Mcp.Internals.RuleScope,
   Shell.Composition.Mcp,
   Mcp.Internals.CodeTools,
   Mcp.Internals.ReferenceReport,

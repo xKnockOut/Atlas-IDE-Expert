@@ -182,8 +182,7 @@ type
     Arguments: TJSONArray;
   end;
 
-  /// <summary>Ergebnis eines Befehls: Änderungen, Hinweise, Vorschautext und die Vorbereitung (für den Bericht).
-  /// </summary>
+  /// <summary>Ergebnis eines Befehls: Änderungen, Hinweise und Vorschautext.</summary>
   TRefactorOutcome = record
     Changes: TMcpFileChanges;
     Notes: TArray<string>;

@@ -191,7 +191,8 @@ uses
   Atlas.Tests.TempFolder,
   Atlas.Tests.Wait,
   Atlas.Plugin.Settings.TestSupport,
-  Atlas.IDE.Tracker.Issues.Contract.Environment;
+  Atlas.IDE.Tracker.Issues.Contract.Environment,
+  Atlas.IDE.Tracker.Issues.Internals.VersionsAccess;
 
 const
   cProject = 'C:\Kasse\Kasse.dproj';

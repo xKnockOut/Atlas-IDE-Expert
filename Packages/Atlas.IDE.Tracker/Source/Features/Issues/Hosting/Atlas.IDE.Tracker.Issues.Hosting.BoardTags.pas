@@ -58,9 +58,9 @@ type
     /// <summary>Kennung des Suchfelds in „Leiste anpassen“.</summary>
     cSearchItem = 'search';
   public
-    /// <summary>Suche ASearch auf das Tag AName setzen. Ein über ABars ausgeblendetes Suchfeld kommt zurück: Einen
-    /// unsichtbaren Filter könnte niemand lösen.</summary>
-    class procedure Apply(ASearch: TEdit; ABars: TAtlasBarCustomizer; const AName: string); static;
+    /// <summary>Suche ASearch auf den Suchtext ATerm eines Tags setzen (IAtlasBoardRules.TagTerm). Ein über
+    /// ABars ausgeblendetes Suchfeld kommt zurück: Einen unsichtbaren Filter könnte niemand lösen.</summary>
+    class procedure Apply(ASearch: TEdit; ABars: TAtlasBarCustomizer; const ATerm: string); static;
   end;
 
 implementation
@@ -70,7 +70,6 @@ uses
   Winapi.Windows,
   Vcl.Forms,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Tracker.Issues.Contract.BoardSearch,
   Atlas.IDE.Tracker.Issues.Contract.Tags,
   Atlas.IDE.Tracker.Issues.Hosting.BoardCards,
   Atlas.IDE.Tracker.Issues.Hosting.TagChips,
@@ -230,7 +229,7 @@ end;
 
 { TAtlasBoardTagFilter }
 
-class procedure TAtlasBoardTagFilter.Apply(ASearch: TEdit; ABars: TAtlasBarCustomizer; const AName: string);
+class procedure TAtlasBoardTagFilter.Apply(ASearch: TEdit; ABars: TAtlasBarCustomizer; const ATerm: string);
 var
   mHidden: TArray<string>;
   mItem: string;
@@ -247,7 +246,7 @@ begin
     end;
     ABars.SetHidden(mHidden);
   end;
-  ASearch.Text := TAtlasBoardSearch.TagTerm(AName);
+  ASearch.Text := ATerm;
 end;
 
 end.

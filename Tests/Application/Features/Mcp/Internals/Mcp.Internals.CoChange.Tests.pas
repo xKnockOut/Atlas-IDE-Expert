@@ -62,7 +62,7 @@ uses
   Core.VersionControl.TestSupport,
   Core.VersionControlChanges,
   Mcp.Internals.Server,
-  Mcp.Internals.Tools.Changes,
+  Mcp.Internals.PromptSources,
   Shell.Composition.Platform,
   Shell.Mcp.Services,
   Core.Workspace.Listings,

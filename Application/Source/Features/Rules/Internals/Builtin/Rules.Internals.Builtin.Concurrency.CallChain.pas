@@ -516,7 +516,6 @@ begin
   begin
     Exit;
   end;
-  FSeen.Add(ItemKey(ACall.Item), True);
   mFacts := FactsOf(ACall.Item.FileName);
   if mFacts = nil then
   begin
@@ -528,6 +527,9 @@ begin
   begin
     Exit;
   end;
+  // Erst jetzt gilt der Aufrufer als besucht: Zählt dieser Aufruf nicht (etwa in einem Task), kann er die Routine über
+  // eine andere weiter im Hauptthread erreichen.
+  FSeen.Add(ItemKey(ACall.Item), True);
   // Ein Einstiegspunkt beendet den Weg: Wer ihn aufruft, ist für die Kette ohne Belang. Er zählt auch über der
   // Obergrenze, weitere Zwischenschritte nicht.
   mEntry := mFacts.Entries.IsEntry(mBody);

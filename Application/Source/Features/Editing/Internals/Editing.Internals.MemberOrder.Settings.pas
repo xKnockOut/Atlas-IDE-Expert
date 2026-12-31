@@ -1,6 +1,6 @@
 ﻿/// <summary>Einstellungen für das Ordnen der Klassenmitglieder: Abschnitt memberOrder von atlas.json.</summary>
 /// <remarks>
-/// Rolle Root: Leser und Schichtung des Abschnitts; Typ und Vorgaben stehen im Vertrag. Die Unit meldet ihn bei
+/// Rolle Internals: Leser und Schichtung des Abschnitts; Typ und Vorgaben stehen im Vertrag. Die Unit meldet ihn bei
 /// TConfigurationSections an; die Konfiguration kennt ihn sonst nicht.</remarks>
 unit Editing.Internals.MemberOrder.Settings;
 

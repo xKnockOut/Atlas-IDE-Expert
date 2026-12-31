@@ -3,7 +3,7 @@
 /// <remarks>
 /// Werteverlauf aus Logpunkten (#2552) als Vertrag zwischen Logik und Hosting (#3093): Treffer, Kennzahlen,
 /// IAtlasValueSeries und IAtlasValueSeriesSet. Umgesetzt in Atlas.IDE.Debugger.Debug.Internals.ValueSeries; das Hosting
-/// erreicht diese Logik über IAtlasDebugValueSeriesLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+/// erreicht diese Logik über IAtlasDebugValueSeriesLogic (Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.ValueSeries;
 
 interface
@@ -37,8 +37,8 @@ type
 
   /// <summary>Treffer eines Logpunkts, höchstens Limit (die ältesten fallen heraus).</summary>
   IAtlasValueSeries = interface
-    /// <summary>Hängt einen Treffer an; über Limit fällt der älteste weg.</summary>
     ['{CB799F27-6EDF-4D76-A034-A73828862955}']
+    /// <summary>Hängt einen Treffer an; über Limit fällt der älteste weg.</summary>
     procedure Add(const APoint: TAtlasValuePoint);
     /// <summary>Höchstzahl ändern; bei weniger fallen die ältesten heraus.</summary>
     procedure SetLimit(ALimit: Integer);
@@ -76,8 +76,8 @@ type
 
   /// <summary>Reihen der Sitzung je Ort.</summary>
   IAtlasValueSeriesSet = interface
-    /// <summary>Vergisst alle Reihen.</summary>
     ['{26104EE6-8841-44C8-A3C7-BD8566E30B09}']
+    /// <summary>Vergisst alle Reihen.</summary>
     procedure Clear;
     /// <summary>Reihe zu APlace; nil ohne.</summary>
     function Find(const APlace: string): IAtlasValueSeries;

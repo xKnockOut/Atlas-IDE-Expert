@@ -2,11 +2,12 @@
 /// <remarks>
 /// Ein Panel, das die Seite in die Inhaltsfläche ihres Bereichsrahmens legt. Titelzeile, Griff und Spalte gehören der
 /// Seite; die Kachel zeichnet nur ihren Inhalt, nennt ihre Höhe (BodyHeight) und meldet Änderungen der Höhe über
-/// OnHeightChanged. Den Vertrag Atlas.IDE.Base.Foundation.WelcomeTiles setzt die Shell des Moduls darauf um
-/// (Atlas.IDE.Tracker.Adapters.Tiles). Ohne Fenster misst sie keinen Text und holt UpdateContent in CreateWnd nach.
+/// OnHeightChanged. Den Vertrag der Kachel (Atlas.IDE.Base.Foundation.WelcomeTiles) erfüllt
+/// Atlas.IDE.Tracker.Adapters.Tiles, den ihrer Ansicht setzt Atlas.IDE.Tracker.Shell.Tiles auf diese Klasse um. Ohne
+/// Fenster misst sie keinen Text und holt UpdateContent in CreateWnd nach.
 /// Die Seite hängt die Kachel nur über ParentWindow ein (#3091), einen Parent hat sie nie. Breiten deshalb über
-/// ContentWidth: ClientWidth fragt in Delphi das Fenster ab und legt ohne Fenster eins an, was ohne Parent mit
-/// „Element … hat kein übergeordnetes Fenster“ scheitert.</remarks>
+/// ContentWidth: ClientWidth fragt in Delphi das Fenster ab und legt ohne Fenster eins an, was ohne Parent mit „Element
+/// … hat kein übergeordnetes Fenster“ scheitert.</remarks>
 unit Atlas.IDE.Tracker.Issues.Hosting.TileView;
 
 interface
@@ -19,6 +20,7 @@ uses
   Atlas.Plugin.Calls.Contract;
 
 type
+  /// <summary>Kachel ohne Rahmen; Nachfahren zeichnen den Inhalt und nennen seine Höhe.</summary>
   TAtlasTrackerTileView = class(TCustomPanel)
   public const
     /// <summary>Höhe ohne eigene Angabe (logische Pixel).</summary>

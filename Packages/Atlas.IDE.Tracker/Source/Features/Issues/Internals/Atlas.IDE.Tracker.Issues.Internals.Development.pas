@@ -26,7 +26,7 @@
 ///   Zeile; die „erste geänderte Unit“ eines Commits ist die erste Pascal-Datei
 ///   (.pas, .dpr, .dpk, .inc), sonst die erste Datei, die noch existiert.
 /// - Zwischenspeicher je Tracker und Kennung im Speicher (zuletzt benutzte
-///   MaxEntries); „Aktualisieren“ fragt neu.
+///   cMaxEntries); „Aktualisieren“ fragt neu.
 /// Kein Netz und kein Prozess hier außer über die übergebene Versionsverwaltung;
 /// Collect nur aus einem Hintergrund-Thread aufrufen.</remarks>
 unit Atlas.IDE.Tracker.Issues.Internals.Development;

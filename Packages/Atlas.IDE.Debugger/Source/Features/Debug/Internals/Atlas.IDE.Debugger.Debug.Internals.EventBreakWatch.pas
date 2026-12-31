@@ -24,7 +24,7 @@ type
     /// <summary>Halt an AFileName/ALine ist neu: Das Programm lief seit AWatch.Start oder steht woanders.</summary>
     class function StoppedAnew(const AWatch: TAtlasEventWatch; const AFileName: string; ALine: Integer): Boolean;
       static;
-    /// <summary>Bedeutung der Zahl der Stellen: keine, eine oder mehrere.</summary>
+    /// <summary>Bedeutung der Zahl der Stellen: keine, ungewöhnlich viele (Hinweis auf die Dauer), normal.</summary>
     class function ArmCount(ACount: Integer): TAtlasEventArmCount; static;
     /// <summary>Zähler im Dialog: Sichtbare Formulare kennt Atlas erst beim Setzen, zählt also wie alle.</summary>
     class function CountChoice(const AChoice: TAtlasEventChoice): TAtlasEventChoice; static;

@@ -6,11 +6,10 @@
 ///   [x] D:\SVN\Basis\Packages\trunk svn  svn:externals in D:\SVN\Kasse\trunk
 ///   [ ] D:\Kunden\Kasse\Fremd\Lib   git  Projekt der Gruppe: Kasse.groupproj
 ///                                      [Übernehmen] [Abbrechen]
-/// Basis TAtlasDialog (Thema, Schrift, Knopfleiste). Die Suche startet die
-/// IDE-Schicht im Hintergrund; ihr Ergebnis kommt über Fill, solange der
-/// Dialog offen ist (IAtlasTrackerPathsAlive). Ohne Fund
-/// steht dort „Nichts gefunden – Ordner selbst wählen …“; der Knopf schließt
-/// mit Browse, „Ordner hinzufügen …“ übernimmt dann.</remarks>
+/// Basis TAtlasDialog (Thema, Schrift, Knopfleiste). Die Suche startet die Shell
+/// (Atlas.IDE.Tracker.Shell.PathSuggestions) im Hintergrund; ihr Ergebnis kommt über Fill, solange der Dialog offen ist
+/// (IAtlasTrackerPathsAlive). Ohne Fund steht dort „Nichts gefunden – Ordner selbst wählen …“; der Knopf schließt mit
+/// Browse, „Ordner hinzufügen …“ übernimmt dann.</remarks>
 unit Atlas.IDE.Tracker.Issues.Hosting.SuggestDialog;
 
 interface
@@ -28,8 +27,8 @@ uses
 type
   /// <summary>Lebt der Empfänger noch? Eine Arbeit im Hintergrund hält die Marke, nicht den Empfänger.</summary>
   IAtlasTrackerPathsAlive = interface
-    /// <summary>Besteht der Dialog noch?</summary>
     ['{5B7D2E91-0C4A-4F38-9E6B-A12C3D4E5F60}']
+    /// <summary>Besteht der Dialog bzw. die Einstellungsseite noch?</summary>
     function Alive: Boolean;
     /// <summary>Als beendet markieren: Alive liefert danach False.</summary>
     procedure Release;
@@ -92,7 +91,7 @@ type
     property List: TListView read FList;
     /// <summary>Hinweis.</summary>
     property Note: TLabel read FNote;
-    /// <summary>Schalter Im Browser.</summary>
+    /// <summary>Knopf „Nichts gefunden – Ordner selbst wählen …“.</summary>
     property BrowseButton: TButton read FBrowse;
     /// <summary>Schalter Übernehmen.</summary>
     property ApplyButton: TButton read FApply;

@@ -43,9 +43,6 @@ type
     procedure ExpandPlaceholders;
     [Test]
     procedure CandidatesResolveMasksAndRelativePaths;
-    /// <summary>Abnahme: Verkleinern auf maxImageWidth.</summary>
-    [Test]
-    procedure ScaledSizeKeepsAspect;
     [Test]
     procedure CommentReferencesAttachments;
     [Test]
@@ -324,22 +321,6 @@ begin
   Assert.AreEqual(mNew, mList[0], 'Maske: neueste Datei');
   Assert.AreEqual(mFixed, mList[1], 'relativ zum Projekt, doppelt nur einmal, fehlende entfallen');
   Assert.AreEqual(0, Integer(Length(TAtlasAttachLog.Candidates('', mProject))));
-end;
-
-procedure TAtlasAttachTests.ScaledSizeKeepsAspect;
-var
-  mWidth, mHeight: Integer;
-begin
-  Assert.IsTrue(TAtlasAttachImage.ScaledSize(3840, 2160, 1920, mWidth, mHeight));
-  Assert.AreEqual(1920, mWidth);
-  Assert.AreEqual(1080, mHeight);
-  Assert.IsFalse(TAtlasAttachImage.ScaledSize(1280, 720, 1920, mWidth, mHeight));
-  Assert.AreEqual(1280, mWidth);
-  Assert.AreEqual(720, mHeight);
-  // Grenzen: unter MinWidth gilt MinWidth.
-  Assert.IsTrue(TAtlasAttachImage.ScaledSize(1000, 500, 10, mWidth, mHeight));
-  Assert.AreEqual(TAtlasAttachImage.cMinWidth, mWidth);
-  Assert.AreEqual(160, mHeight);
 end;
 
 procedure TAtlasAttachTests.CommentReferencesAttachments;

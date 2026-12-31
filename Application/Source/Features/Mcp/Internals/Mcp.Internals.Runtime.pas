@@ -91,12 +91,13 @@ uses
   Atlas.Common.Localization.Texts,
   Mcp.Contract.Workspace,
   Mcp.Internals.BatchTool,
+  Mcp.Internals.IdeConnection,
   Mcp.Internals.Paths,
   Mcp.Internals.Progress,
   Mcp.Internals.Settings,
   Mcp.Internals.Tools,
   Mcp.Internals.Tools.Architecture,
-  Mcp.Internals.Tools.Changes,
+  Mcp.Internals.PromptSources,
   Mcp.Internals.Tools.Conventions;
 
 type
@@ -308,6 +309,7 @@ begin
   Result.OutputSources := FServices.OutputSources;
   Result.ImpactOptionsFor := FTools.Code.ImpactOptionsFor;
   Result.Adapters := FHost.Adapters;
+  Result.DebugSession := TMcpIdeDebugSession.Create;
   Result.Started := Now;
 end;
 

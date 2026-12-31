@@ -25,6 +25,7 @@ implementation
 
 uses
   Mcp.Contract.Errors,
+  Mcp.Internals.Arguments,
   Mcp.Internals.Server,
   Mcp.Contract.AffectedTests,
   Mcp.Contract.CommitMessage,

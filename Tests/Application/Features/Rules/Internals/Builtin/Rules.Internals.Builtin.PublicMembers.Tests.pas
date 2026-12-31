@@ -35,6 +35,9 @@ type
     procedure PackagesOnlyWithOption;
     [Test]
     procedure SilentWithIncludeOrUnknownAncestor;
+    /// <summary>#4588: {$I-} und {$I+} schalten die E/A-Prüfung um und binden nichts ein.</summary>
+    [Test]
+    procedure IoSwitchIsNoInclude;
     [Test]
     procedure UnitLevelRoutinesAndConstants;
     [Test]
@@ -486,6 +489,18 @@ begin
   mData.Put(cServiceFile, StringReplace(cServiceText, 'TKundenService = class'#10, 'TKundenService = class(TUnbekannt)'#10,
     []));
   Assert.AreEqual('', Messages(Run(mData, cServiceFile)));
+end;
+
+procedure TUnusedPublicMemberTests.IoSwitchIsNoInclude;
+var
+  mData: TScenario;
+  mExpected: Integer;
+begin
+  mData := Scenario('');
+  mExpected := Length(Run(mData, cServiceFile));
+  Assert.IsTrue(mExpected > 0);
+  mData.Put(cServiceFile, StringReplace(cServiceText, 'implementation'#10, 'implementation'#10'{$I-}{$I+}'#10, []));
+  Assert.AreEqual(mExpected, Integer(Length(Run(mData, cServiceFile))));
 end;
 
 procedure TUnusedPublicMemberTests.UnitLevelRoutinesAndConstants;

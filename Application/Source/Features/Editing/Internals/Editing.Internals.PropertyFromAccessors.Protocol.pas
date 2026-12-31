@@ -54,8 +54,9 @@ type
     class function Actions(ATree: TSyntaxTree; const AText, AUri: string;
       const APosition: TTextPosition; const AOptions: TPropertyFromAccessorsOptions;
       AReplaceCalls: TReplaceCalls): TArray<TJSONObject>; static;
-    /// <summary>{"edit": WorkspaceEdit, "warnings": [...], "properties": n, "calls": n}; EJsonRpcError, wenn an
-    /// APosition keine Property fehlt oder das Ergebnis nicht parst. Der Aufrufer übernimmt das Objekt.</summary>
+    /// <summary>{"edit": WorkspaceEdit, "warnings": [...], "properties": n, "calls": n, "edits": n}; EJsonRpcError,
+    /// wenn an APosition keine Property fehlt oder das Ergebnis nicht parst. Der Aufrufer übernimmt das
+    /// Objekt.</summary>
     class function Execute(AResolver: TNameResolver; ATree: TSyntaxTree; const AFileName, AText: string;
       const APosition: TTextPosition; const AContext: TPropertyFromAccessorsContext): TJSONObject; static;
   end;

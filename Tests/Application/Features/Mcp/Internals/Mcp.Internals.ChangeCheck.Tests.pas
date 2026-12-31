@@ -126,7 +126,7 @@ uses
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
   Mcp.Contract.Errors,
-  Mcp.Contract,
+  Mcp.Internals.RuleScope,
   Shell.Composition.Mcp,
   Mcp.Internals.CodeTools,
   Mcp.Internals.ChangeCheck;

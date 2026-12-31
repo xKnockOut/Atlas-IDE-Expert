@@ -192,7 +192,9 @@ Atlas.IDE.Build.Tasks.Providers.SaveRuns.Tests
 Atlas.IDE.Build.Tasks.Providers.Texts.Tests
 # Atlas.IDE.Debugger
 Atlas.IDE.Debugger.Debug.Internals.BreakpointSets.Tests
+Atlas.IDE.Debugger.Debug.Internals.BreakpointSetStore.Tests
 Atlas.IDE.Debugger.Debug.Internals.BreakpointTags.Tests
+Atlas.IDE.Debugger.Debug.Internals.BreakpointList.Tests
 Atlas.IDE.Debugger.Debug.Internals.CallStack.Tests
 Atlas.IDE.Debugger.Debug.Internals.EventBreak.Tests
 Atlas.IDE.Debugger.Debug.Internals.ExceptionBanner.Tests
@@ -308,6 +310,7 @@ Atlas.IDE.Tests.Testing.Internals.Settings.Tests
 Atlas.IDE.Tests.Testing.Internals.UnitMatch.Tests
 # Atlas.IDE.Tracker
 Atlas.IDE.Tracker.Issues.Internals.Attach.Tests
+Atlas.IDE.Tracker.Issues.Hosting.AttachSize.Tests
 Atlas.IDE.Tracker.Issues.Internals.Board.Tests
 Atlas.Plugin.Markdown.Checklist.Tests
 Atlas.IDE.Tracker.Issues.Internals.ChecklistTestLinks.Tests
@@ -378,6 +381,7 @@ Atlas.IDE.Tracker.Issues.Internals.PaletteAssistTexts.Tests
 Atlas.IDE.Tracker.Issues.Internals.PaletteAssistPlan.Tests
 Atlas.IDE.Tracker.Issues.Internals.IdePaletteAssist.Tests
 Atlas.IDE.Tracker.Issues.Internals.IdePaletteSearch.Tests
+Atlas.IDE.Tracker.Issues.Internals.PathSearch.Tests
 Atlas.IDE.Tracker.Issues.Internals.PathSuggestions.Tests
 Atlas.IDE.Tracker.Issues.Internals.Projects.Tests
 Atlas.IDE.Tracker.Issues.Providers.Changes.Tests
@@ -751,7 +755,9 @@ Lsp.Internals.PullDiagnostics.Cache.Tests
 Lsp.Internals.SignatureFormat.Tests
 # Mcp
 Mcp.Internals.CheckTools.Tests
+Mcp.Internals.Arguments.Tests
 Mcp.Internals.DeadCodeTools.Tests
+Mcp.Internals.DependencyTools.Tests
 Mcp.Internals.EditTools.Tests
 Mcp.Internals.StatusTools.Tests
 Mcp.Internals.Tools.Conventions.Tests
@@ -933,6 +939,8 @@ Atlas.Text.Fuzzy.Tests
 Atlas.Text.Glob.Tests
 Atlas.Text.DocFolders.Tests
 Atlas.Text.Csv.Tests
+Atlas.Text.Durations.Tests
+Atlas.Text.Lists.Tests
 Atlas.Text.Files.Tests
 Atlas.Text.Locked.Tests
 Atlas.Text.Reporting.Tests
@@ -1155,6 +1163,7 @@ Atlas.Common.Pascal.RoutineLocals.Tests
 Editing.Internals.RoutineParts.Tests
 Editing.Internals.SafeDelete.Tests
 Editing.Internals.SlashCommands.Settings.Tests
+Editing.Internals.SafeDelete.Plan.Tests
 Editing.Internals.SafeDelete.Protocol.Tests
 Editing.Internals.SmartIndent.Tests
 Editing.Internals.SmartIndent.Settings.Tests
@@ -1261,6 +1270,7 @@ Rules.Internals.InstructionFiles.Tests
 Rules.Internals.Instructions.Tests
 Atlas.IDE.Debugger.Debug.Internals.BreakpointCheck.Tests
 Atlas.IDE.Debugger.Debug.Internals.MethodBreakpoints.Tests
+Atlas.IDE.Debugger.Debug.Internals.CodeBlocks.Tests
 Atlas.IDE.Debugger.Debug.Internals.RunTo.Tests
 Atlas.IDE.Debugger.Debug.Internals.AssistantControl.Tests
 Atlas.IDE.Debugger.Debug.Internals.AssistantTexts.Tests
@@ -1271,9 +1281,13 @@ Atlas.IDE.Debugger.Debug.Adapters.ValueSource.Tests
 Atlas.IDE.Debugger.Debug.Adapters.ValueDetails.Tests
 Atlas.IDE.Debugger.Debug.Adapters.KnownErrorsView.Tests
 Atlas.IDE.Debugger.Debug.Internals.BreakpointAnchors.Tests
+Atlas.IDE.Debugger.Debug.Internals.BreakpointAnchorStore.Tests
 Atlas.IDE.Debugger.Debug.Internals.BreakpointRules.Tests
+Atlas.IDE.Debugger.Debug.Internals.BreakpointRuleSession.Tests
 Atlas.IDE.Debugger.Debug.Internals.RoutinePattern.Tests
 Atlas.IDE.Debugger.Debug.Internals.ExceptionRules.Tests
+Atlas.IDE.Debugger.Debug.Internals.ExceptionAncestors.Tests
+Atlas.IDE.Debugger.Debug.Internals.ExceptionRuleBook.Tests
 Lsp.Internals.CompactJson.Tests
 Lsp.Internals.Completion.HiddenMembers.Tests
 Atlas.Common.Pascal.TypeConversions.Tests
@@ -1430,7 +1444,7 @@ Core.ChangesCheck.Files.Tests
 Core.ChangesCheck.Run.Tests
 Core.Workspace.Parts.Tests
 Mcp.Internals.Tools.History.Tests
-Mcp.Internals.Tools.Ide.Tests
+Mcp.Internals.IdeConnection.Tests
 Mcp.Internals.Tools.CheckCi.Tests
 Mcp.Internals.Tools.Sbom.Tests
 Mcp.Internals.Tools.SelfTest.Tests
@@ -2249,17 +2263,21 @@ Atlas.IDE.Debugger.Debug.Hosting.AsyncOriginView.Tests
 Atlas.IDE.Debugger.Debug.Hosting.AccessViolationView.Tests
 Atlas.IDE.Debugger.Debug.Internals.EventLog.Tests
 Atlas.IDE.Debugger.Debug.Internals.LeakCapture.Tests
+Atlas.IDE.Debugger.Debug.Internals.LeakHistory.Tests
 Atlas.IDE.Debugger.Debug.Internals.LeakView.Tests
 Atlas.IDE.Debugger.Debug.Internals.Note.Tests
 Atlas.IDE.Debugger.Debug.Internals.OpenedFiles.Tests
 Atlas.IDE.Debugger.Debug.Hosting.TimeChartScale.Tests
 Atlas.IDE.Debugger.Debug.Internals.ValueSeries.Tests
 Atlas.IDE.Debugger.Debug.Internals.Logpoint.Tests
+Atlas.IDE.Debugger.Debug.Internals.LogpointInputs.Tests
 Atlas.IDE.Debugger.Debug.Internals.NoSource.Tests
+Atlas.IDE.Debugger.Debug.Internals.NoSourceFiles.Tests
 Atlas.IDE.Debugger.Debug.Internals.Restart.Tests
 Atlas.IDE.Debugger.Debug.Internals.Reattach.Tests
 Atlas.IDE.Debugger.Debug.Internals.LaunchGroups.Tests
 Atlas.IDE.Debugger.Debug.Internals.ConsoleCapture.Tests
+Atlas.IDE.Debugger.Debug.Internals.ConsoleLocations.Tests
 Atlas.IDE.Build.RunningProgram.Internals.Plan.Tests
 Atlas.IDE.Build.RunningProgram.Internals.Settings.Tests
 Atlas.IDE.Build.RunningProgram.Internals.Texts.Tests
@@ -2365,7 +2383,7 @@ Atlas.IDE.Base.Commands.Hosting.Texts.Tests
 Atlas.IDE.Debugger.Debug.Hosting.Texts.Tests
 Atlas.IDE.Debugger.Debug.Hosting.ConditionBreakdownTexts.Tests
 Atlas.IDE.Debugger.Debug.Hosting.ConditionBreakdownPlan.Tests
-Atlas.IDE.Debugger.Debug.Hosting.BuiltSources.Tests
+Atlas.IDE.Debugger.Debug.Internals.BuiltSources.Tests
 Atlas.IDE.Debugger.Debug.Hosting.MemoryTexts.Tests
 Atlas.IDE.Debugger.Debug.Hosting.ProfileTexts.Tests
 Atlas.IDE.Debugger.Debug.Hosting.ConsoleTexts.Tests
@@ -2569,7 +2587,8 @@ Atlas.IDE.Tracker.Issues.Hosting.MyIssues.SelectionTexts.Tests
 Atlas.IDE.Tracker.Issues.Hosting.QueryEdit.Texts.Tests
 Atlas.IDE.Tracker.Issues.Internals.GitHubCounts.Tests
 Atlas.IDE.Tracker.Issues.Contract.Tags.Tests
-Atlas.IDE.Tracker.Issues.Contract.BoardSearch.Tests
+Atlas.IDE.Tracker.Issues.Internals.BoardSearch.Tests
+Atlas.IDE.Tracker.Issues.Internals.CiCancels.Tests
 Atlas.IDE.Tracker.Issues.Internals.TagJson.Tests
 Atlas.IDE.Tracker.Issues.Internals.YouTrackTags.Tests
 Atlas.IDE.Tracker.Issues.Internals.GitHubTags.Tests
@@ -2599,8 +2618,10 @@ Atlas.IDE.Tracker.Issues.Internals.BulkProgress.Tests
 Atlas.IDE.Tracker.Issues.Internals.EndPull.Tests
 Atlas.IDE.Tracker.Issues.Internals.StatusState.Tests
 Atlas.IDE.Tracker.Issues.Internals.SprintStart.Tests
+Atlas.IDE.Tracker.Issues.Providers.SettingsChecks.Tests
 Atlas.IDE.Tracker.Issues.Providers.SettingsPlan.Tests
 Atlas.IDE.Tracker.Issues.Internals.NewIssuePlan.Tests
+Atlas.IDE.Tracker.Issues.Internals.NewIssueDraft.Tests
 Atlas.IDE.Tracker.Issues.Internals.NewIssueHints.Tests
 Atlas.IDE.Tracker.Issues.Internals.NewIssueSimilar.Tests
 Atlas.IDE.Tracker.Issues.Internals.AttachPlan.Tests
@@ -2610,6 +2631,7 @@ Atlas.IDE.Tracker.Issues.Internals.SprintLoad.Tests
 Atlas.IDE.Tracker.Issues.Internals.SprintTile.Tests
 Atlas.IDE.Tracker.Issues.Internals.SprintReport.Tests
 Atlas.IDE.Tracker.Issues.Internals.VersionsPlan.Tests
+Atlas.IDE.Tracker.Issues.Hosting.VersionShares.Tests
 Atlas.IDE.Tracker.Issues.Internals.VersionsLoad.Tests
 Atlas.IDE.Tracker.Issues.Internals.VersionsQuery.Tests
 Atlas.IDE.Tracker.Issues.Internals.IdeVersions.Tests
@@ -2668,7 +2690,7 @@ Atlas.IDE.Tracker.Issues.Hosting.Settings.Tests
 Atlas.IDE.Tracker.Issues.Hosting.UnitCountTexts.Tests
 Atlas.Plugin.Diagnostics.AsyncWait.Tests
 Atlas.Plugin.Diagnostics.BoundedStream.Tests
-Atlas.IDE.Debugger.Debug.Hosting.BreakpointListModel.Tests
+Atlas.IDE.Debugger.Debug.Hosting.BreakpointColumns.Tests
 Atlas.IDE.Tests.Testing.Internals.Coverage.Tests
 Atlas.IDE.Tests.Testing.Internals.Branches.Tests
 Atlas.IDE.Tests.Testing.Internals.BranchTexts.Tests
@@ -2821,6 +2843,7 @@ Atlas.IDE.Debugger.Debug.Internals.BreakLocations.Tests
 Atlas.IDE.Debugger.Debug.Internals.EventBreakWatch.Tests
 Atlas.IDE.Debugger.Debug.Internals.DataBreak.Tests
 Atlas.IDE.Debugger.Debug.Internals.DataBreakPatterns.Tests
+Atlas.IDE.Debugger.Debug.Internals.DebuggerText.Tests
 Atlas.IDE.Debugger.Debug.Internals.DataBreakWatch.Tests
 Atlas.IDE.Search.Find.Internals.BarPlan.Tests
 Atlas.IDE.Search.Find.Internals.BarLayout.Tests
@@ -2909,7 +2932,7 @@ Atlas.IDE.Debugger.Debug.Internals.MethodGroupFlow.Tests
 Atlas.IDE.Debugger.Debug.Internals.EventLogFlow.Tests
 Atlas.IDE.Debugger.Debug.Internals.EventSites.Tests
 Atlas.IDE.Debugger.Debug.Internals.LogTail.Tests
-Atlas.IDE.Debugger.Debug.Hosting.LogReader.Tests
+Atlas.IDE.Debugger.Debug.Internals.LogReader.Tests
 Atlas.IDE.Debugger.Debug.Internals.PinsFlow.Tests
 Atlas.IDE.Debugger.Debug.Internals.EditValueFlow.Tests
 Atlas.IDE.Debugger.Debug.Internals.CallStackFlow.Tests
@@ -2919,7 +2942,7 @@ Atlas.IDE.Debugger.Debug.Internals.NoSourceFlow.Tests
 Atlas.IDE.Debugger.Debug.Internals.LeakFlow.Tests
 Atlas.IDE.Debugger.Debug.Internals.BreakpointAnchorFlow.Tests
 Atlas.IDE.Debugger.Debug.Internals.ThreadsInSourceFlow.Tests
-Atlas.IDE.Debugger.Debug.Hosting.RunToColumnModel.Tests
+Atlas.IDE.Debugger.Debug.Hosting.StopColumnModel.Tests
 Atlas.IDE.Debugger.Debug.Internals.ReturnValues.Tests
 Atlas.IDE.Debugger.Debug.Internals.ReturnFlow.Tests
 Atlas.IDE.Debugger.Debug.Internals.ExceptionDialogFlow.Tests
@@ -3013,6 +3036,9 @@ Atlas.IDE.Editor.Adapters.Workbench.Tests
 Atlas.Plugin.Problems.Store.Tests
 Atlas.IDE.Debugger.Debug.Internals.Evaluate.Tests
 Atlas.IDE.Debugger.Debug.Internals.DialogCompletion.Tests
+Atlas.IDE.Debugger.Debug.Internals.UserFile.Tests
+Atlas.IDE.Debugger.Debug.Internals.ExpressionStore.Tests
+Atlas.IDE.Debugger.Debug.Internals.EvaluateStore.Tests
 Atlas.IDE.Debugger.Debug.Internals.DisplayRules.Tests
 Atlas.IDE.Debugger.Shell.Settings.Tests
 Atlas.Plugin.Settings.VisualizerKinds.Tests

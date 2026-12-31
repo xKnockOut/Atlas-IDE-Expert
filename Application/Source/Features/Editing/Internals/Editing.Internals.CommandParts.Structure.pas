@@ -102,6 +102,7 @@ uses
   Editing.Internals.MoveClass.Protocol,
   Editing.Internals.PropertyFromAccessors.Protocol,
   Editing.Internals.InlineAccessor.Protocol,
+  Editing.Internals.SafeDelete.Plan,
   Editing.Internals.SafeDelete.Protocol,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Semantics.References,

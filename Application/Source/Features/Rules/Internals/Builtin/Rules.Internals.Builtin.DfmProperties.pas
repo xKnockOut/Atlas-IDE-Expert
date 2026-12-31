@@ -70,6 +70,7 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Dfm.Contract,
   Atlas.Common.Dfm.FormModel,
+  Atlas.Common.Pascal.FormatStrings,
   Atlas.Common.Documents.FileEncoding,
   Rules.Internals.Derived,
   Atlas.Text.Lines,
@@ -533,6 +534,16 @@ begin
   end;
 end;
 
+/// <summary>Text des Werts AValue aus der Formulardatei: Zeichencodes und Fortsetzungen aufgelöst ('M'#252'nchen');
+/// andere Werte unverändert.</summary>
+function PlainText(const AValue: string): string;
+begin
+  if not TFormatString.ExpressionValue(Trim(AValue), Result) then
+  begin
+    Result := Unquote(AValue);
+  end;
+end;
+
 function IsSet(const AValue: string): Boolean;
 begin
   Result := StartsStr('[', Trim(AValue)) and EndsStr(']', Trim(AValue));
@@ -556,7 +567,7 @@ end;
 
 function IsEmptyValue(const AValue: string): Boolean;
 begin
-  Result := (Trim(AValue) = '') or (Unquote(AValue) = '') or (IsSet(AValue) and (Length(SetElements(AValue)) = 0));
+  Result := (Trim(AValue) = '') or (PlainText(AValue) = '') or (IsSet(AValue) and (Length(SetElements(AValue)) = 0));
 end;
 
 function SameValue(const AActual, AExpected: string): Boolean;
@@ -581,7 +592,7 @@ begin
     end;
     Exit(True);
   end;
-  Result := SameText(Unquote(AActual), Unquote(AExpected));
+  Result := SameText(PlainText(AActual), Unquote(AExpected));
 end;
 
 function ContainsValue(const AActual, AExpected: string): Boolean;
@@ -592,7 +603,7 @@ begin
   end
   else
   begin
-    Result := ContainsText(Unquote(AActual), Unquote(AExpected));
+    Result := ContainsText(PlainText(AActual), Unquote(AExpected));
   end;
 end;
 

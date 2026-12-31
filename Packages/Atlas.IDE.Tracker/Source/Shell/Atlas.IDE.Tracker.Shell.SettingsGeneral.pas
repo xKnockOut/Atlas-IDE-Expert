@@ -1,12 +1,12 @@
 ﻿/// <summary>Übrige Schalter der Seite Issue-Tracker (Anbieter, Vorschau, Checklisten, Board, Meldungen, Anhänge und
 /// weitere).</summary>
 /// <remarks>
-/// Übrige Schalter der Seite Issue-Tracker: Anbieter, „Beginnen“, Muster für
-/// Branch und Commit, Vorschau, Verweise im Code, Zeiterfassung (#1267),
-/// Checklisten, Board, Sprint, Meldungen und Anhänge. Alle hängen an ihrem
-/// Schlüssel; die Seite liest und schreibt sie selbst. Nur das Muster des
-/// Commits schreibt Save ungekürzt nach (das Leerzeichen am Ende trennt
-/// Kennung und Nachricht).</remarks>
+/// Übrige Schalter der Seite Issue-Tracker: Anbieter, Zugang und Rechte,
+/// Vorschau, Verweise im Code, Zeiterfassung (#1267), Checklisten, Board,
+/// Sprint, Meldungen und Anhänge. Alle hängen an ihrem Schlüssel; die Seite
+/// liest und schreibt sie selbst. Nur die Arten der Meldungen
+/// (issues.notify.scope) lesen und schreiben Load und Save. „Beginnen“ und die
+/// Muster stehen in Atlas.IDE.Tracker.Shell.SettingsBranches.</remarks>
 unit Atlas.IDE.Tracker.Shell.SettingsGeneral;
 
 interface
@@ -177,7 +177,7 @@ end;
 procedure TAtlasTrackerGeneralPart.BuildTracker;
 begin
   // Anbieter (Vorgabe aus der .atlas). „Beginnen“ und die Muster stehen als Beitrag bei der Versionsverwaltung
-  // (#1903, Atlas.IDE.Tracker.SettingsBranches).
+  // (#1903, Atlas.IDE.Tracker.Shell.SettingsBranches).
   FView.Tracker := FRows.AddChoice('issues.tracker',
     TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesTracker),
     TArray<string>.Create(TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesTrackerTeam), cGitHubCaption,

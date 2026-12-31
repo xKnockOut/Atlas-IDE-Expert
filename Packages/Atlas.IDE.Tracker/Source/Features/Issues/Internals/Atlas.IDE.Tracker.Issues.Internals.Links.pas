@@ -12,8 +12,8 @@
 ///   Ziel; Typen mit vertauschten Beschriftungen werden umgedreht.
 /// - Groups: der Baum der Vorschau in fester Reihenfolge (hängt ab von,
 ///   blockiert, Unteraufgaben, übergeordnet, Duplikat von, dupliziert durch,
-///   bezieht sich auf, erwähnt in, Pull Requests, sonstige); Duplikate,
-///   „bezieht sich auf“ und Erwähnungen eingeklappt.
+///   bezieht sich auf, erwähnt in, Pull Requests, sonstige); alle außer den
+///   ersten vier eingeklappt.
 /// - Progress: erledigte und alle Unteraufgaben („2/3“).
 /// - OpenBlockers, WarnOnStart: offene „hängt ab von“-Issues; Grundlage der
 ///   Warnung beim Beginnen (issues.warnBlocked) und des Schlosses auf der
@@ -60,7 +60,7 @@ type
     /// <summary>Symbol der Zeile.</summary>
     class function Mark(const ALink: TAtlasTrackerLink): TAtlasTrackerLinkMark; static;
     /// <summary>Nummern abhängiger Issues aus dem Text (siehe Kopf der Unit), ohne Doppelte, höchstens
-    /// MaxTextDependencies.</summary>
+    /// cMaxTextDependencies.</summary>
     class function TextDependencies(const AText: string): TArray<Integer>; static;
   end;
 

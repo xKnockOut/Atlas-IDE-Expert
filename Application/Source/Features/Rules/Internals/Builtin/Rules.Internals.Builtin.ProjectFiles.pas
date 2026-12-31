@@ -656,6 +656,7 @@ begin
     Result := TRuleFix.Create(cTexts[TProjectFilesText.RemovePath].Fmt([AFinding.Path,
       TProjectPaths.BaseName(FProjectFile) + '.dproj']), mEdits);
     Result.FileName := FProjectFile;
+    Result.FileBaseText := FProjectText;
   end;
 end;
 

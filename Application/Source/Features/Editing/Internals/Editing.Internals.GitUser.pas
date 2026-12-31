@@ -20,6 +20,8 @@ type
     /// <summary>user.name für AFolder: erst .git/config in AFolder und darüber (höchstens 32 Ebenen), dann
     /// .gitconfig in AHome ('' = überspringen); '' ohne.</summary>
     class function NameFor(const AFolder, AHome: string; const AReadFile: TGitReadFile): string; static;
+    /// <summary>Wie NameFor mit dem Benutzerordner; ohne Eintrag der Anmeldename (USERNAME, USER), '' ohne.</summary>
+    class function NameOrLogin(const AFolder: string; const AReadFile: TGitReadFile): string; static;
     /// <summary>Benutzerordner aus USERPROFILE bzw. HOME; '' ohne.</summary>
     class function HomeFolder: string; static;
   end;
@@ -175,6 +177,19 @@ begin
   if (AHome <> '') and AReadFile(Join(AHome, '.gitconfig'), mText) then
   begin
     Result := NameIn(mText);
+  end;
+end;
+
+class function TGitUser.NameOrLogin(const AFolder: string; const AReadFile: TGitReadFile): string;
+begin
+  Result := NameFor(AFolder, HomeFolder, AReadFile);
+  if Result = '' then
+  begin
+    Result := GetEnvironmentVariable('USERNAME');
+  end;
+  if Result = '' then
+  begin
+    Result := GetEnvironmentVariable('USER');
   end;
 end;
 

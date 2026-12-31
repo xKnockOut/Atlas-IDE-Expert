@@ -372,6 +372,13 @@ const
   // Feldtypen, bei denen der Standard-Comparer für Records (Byte für Byte) nicht zu Equal passt.
   cBinaryUnsafeTypes: array[0..12] of string = ('string', 'UnicodeString', 'AnsiString', 'WideString',
     'RawByteString', 'UTF8String', 'ShortString', 'Variant', 'OleVariant', 'Double', 'Single', 'Extended', 'Real');
+  // Ganzzahlen und Verwandte: Gleiche Werte haben gleiche Bytes.
+  cOrdinalTypes: array[0..23] of string = ('Integer', 'Cardinal', 'Int64', 'UInt64', 'NativeInt', 'NativeUInt', 'Byte',
+    'Word', 'ShortInt', 'SmallInt', 'LongInt', 'LongWord', 'Int8', 'UInt8', 'Int16', 'UInt16', 'Int32', 'UInt32',
+    'FixedInt', 'FixedUInt', 'Char', 'AnsiChar', 'WideChar', 'Boolean');
+  // Texte: GetHashValue bildet den Hashwert aus ihrem Inhalt.
+  cHashedTexts: array[0..5] of string = ('string', 'UnicodeString', 'AnsiString', 'WideString', 'RawByteString',
+    'UTF8String');
   // Generische Sammlungen, deren erster Typparameter der Schlüssel ist.
   cHashedCollections: array[0..3] of string = ('TDictionary', 'TObjectDictionary', 'THashSet', 'TMultiMap');
 
@@ -436,7 +443,7 @@ class function TEqualsWithoutGetHashCodeRule.HashExpression(const AField, ATypeN
 var
   mValue: string;
 begin
-  if MatchText(ATypeName, ['string', 'UnicodeString', 'AnsiString', 'WideString', 'RawByteString', 'UTF8String']) then
+  if MatchText(ATypeName, cHashedTexts) then
   begin
     // Vergleicht Equals ohne Groß-/Kleinschreibung, muss der Hashwert es ebenso tun.
     mValue := AField;
@@ -454,6 +461,39 @@ begin
   begin
     Result := Format('THashBobJenkins.GetHashValue(%s, SizeOf(%s), %s)', [AField, AField, AInitial]);
   end;
+end;
+
+/// <summary>Steht ANode als Seite eines Vergleichs mit = oder &lt;&gt;?</summary>
+function IsComparedDirectly(ANode: TSyntaxNode): Boolean;
+begin
+  Result := (ANode.Parent <> nil) and (ANode.Parent.Kind = TSyntaxKind.BinaryExpr) and
+    MatchText(ANode.Parent.Name, ['=', '<>']);
+end;
+
+/// <summary>Darf ein Hashwert aus den Bytes des Felds AField vom Typ ATypeName kommen? Bei Ganzzahlen immer, bei
+/// anderen Typen nur, wenn Equals (Rumpf ABlock) das Feld allein mit = oder &lt;&gt; vergleicht: Vergleicht es den
+/// Inhalt eines Objekts oder Arrays, hätten gleiche Objekte verschiedene Hashwerte. Nie bei Variant und ShortString.
+/// </summary>
+function IsHashedByBytes(ABlock: TSyntaxNode; const AField, ATypeName: string): Boolean;
+var
+  mResult: Boolean;
+begin
+  if MatchText(ATypeName, cOrdinalTypes) then
+  begin
+    Exit(True);
+  end;
+  mResult := not MatchText(ATypeName, ['Variant', 'OleVariant', 'ShortString']);
+  ABlock.Walk(
+    function(ANode: TSyntaxNode): Boolean
+    begin
+      if (ANode.Kind in [TSyntaxKind.Identifier, TSyntaxKind.MemberAccess]) and SameText(ANode.Name, AField) and
+        not IsComparedDirectly(ANode) then
+      begin
+        mResult := False;
+      end;
+      Result := mResult;
+    end);
+  Result := mResult;
 end;
 
 /// <summary>Letzte Implementierung AClassName.AMethodName der Datei; False ohne.</summary>
@@ -658,13 +698,14 @@ begin
   end;
 end;
 
-// Korrektur: GetHashCode hinter Equals deklarieren und hinter dem Rumpf von Equals umsetzen.
+// Korrektur: GetHashCode hinter Equals deklarieren und hinter dem Rumpf von Equals umsetzen. False, wenn sich zu einem
+// Feld kein Hashwert bilden lässt, der zu Equals passt.
 function TEqualsWithoutGetHashCodeScan.HashFix(const AInfo: TClassInfo; AHeader: TSyntaxNode;
   out AFix: TRuleFix): Boolean;
 var
   mEquals_: TMethodImpl;
   mNames, mCompares: TArray<string>;
-  mBody: string;
+  mBody, mName, mTypeName: string;
   mEdit, mUsesEdit: TTextEdit;
   mEdits: TArray<TTextEdit>;
   mPosition: TTextPosition;
@@ -680,6 +721,14 @@ begin
   if mNames = nil then
   begin
     Exit;
+  end;
+  for mName in mNames do
+  begin
+    mTypeName := FieldTypeName(AInfo.Body, mName);
+    if not MatchText(mTypeName, cHashedTexts) and not IsHashedByBytes(mEquals_.Block, mName, mTypeName) then
+    begin
+      Exit;
+    end;
   end;
   mBody := HashBody(AInfo, mNames, mCompares, FModel.LineBreak);
   // Edits in Textreihenfolge: Deklaration, uses der Implementierung, Rumpf.

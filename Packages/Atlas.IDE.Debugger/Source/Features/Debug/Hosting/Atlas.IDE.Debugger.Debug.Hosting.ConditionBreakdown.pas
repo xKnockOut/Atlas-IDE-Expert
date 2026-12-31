@@ -5,7 +5,7 @@
 ///   - Auslöser: Halt der Debug-Sitzung. Atlas liest den obersten Rahmen
 ///     (LLDB liefert ihn verzögert) und fragt den Server im Hintergrund mit
 ///     atlas.server.conditionBreakdown. Startet keinen Server.
-///   - Datei seit dem Start der Sitzung geändert (TAtlasBuiltSources) oder
+///   - Datei seit dem Start der Sitzung geändert (IAtlasBuiltSources) oder
 ///     Halt ohne Quelltext: kein Fenster.
 ///   - Werte: IOTAThread.Evaluate über TAtlasIdeDebugValueRequest im
 ///     Hauptthread in Zeitscheiben. Von selbst nur, was der Server sicher
@@ -39,7 +39,6 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.StopView,
   Atlas.IDE.Debugger.Debug.Hosting.ValueRequest,
   Atlas.IDE.Debugger.Debug.Hosting.WhyHere,
-  Atlas.IDE.Debugger.Debug.Hosting.BuiltSources,
   Atlas.IDE.Debugger.Debug.Hosting.ConditionBreakdownPopup,
   Atlas.IDE.Debugger.Debug.Hosting.ConditionBreakdownView;
 
@@ -68,7 +67,7 @@ type
     FSession: TAtlasWhyHereSessionFunc;
     FRun: TAtlasWhyHereRunner;
     FBreakdown: IAtlasConditionBreakdown;
-    FBuilt: TAtlasBuiltSources;
+    FBuilt: IAtlasBuiltSources;
     /// <summary>Auswertungen ohne Nebenwirkungen.</summary>
     FValues: TAtlasIdeDebugValueRequest;
     /// <summary>Freigegebene Aufrufe; sie dürfen länger dauern.</summary>
@@ -186,7 +185,7 @@ begin
   FSession := ASession;
   FRun := ARun;
   FBreakdown := TAtlasDebugConditionSlot.Get.NewBreakdown();
-  FBuilt := TAtlasBuiltSources.Create;
+  FBuilt := TAtlasDebugConditionSlot.Get.NewBuiltSources;
   // Mitten in einer Sitzung eingeschaltet: Was jetzt ungespeichert ist, gilt als geändert.
   FBuilt.Start(Now);
   FValues := TAtlasIdeDebugValueRequest.Create(cDeferredTimeoutMs);
@@ -205,7 +204,7 @@ begin
   FreeAndNil(FPopup);
   FreeAndNil(FCalls);
   FreeAndNil(FValues);
-  FreeAndNil(FBuilt);
+  FBuilt := nil;
   FBreakdown := nil;
   inherited Destroy;
 end;

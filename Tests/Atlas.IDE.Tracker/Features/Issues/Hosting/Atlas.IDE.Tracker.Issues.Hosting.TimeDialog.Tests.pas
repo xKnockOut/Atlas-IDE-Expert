@@ -74,6 +74,9 @@ type
     /// die Fehlerzeile stehen.</summary>
     [Test]
     procedure RightsLeaveSendingLocked;
+    /// <summary>#4594: Rechte und Arbeitstypen kommen auch nach dem Schließen.</summary>
+    [Test]
+    procedure ViewSurvivesTheDialog;
   end;
 
 implementation
@@ -651,6 +654,37 @@ begin
     mDialog.Free;
     mBooker.Free;
   end;
+end;
+
+procedure TAtlasTrackerTimeDialogTests.ViewSurvivesTheDialog;
+var
+  mBooker: TBooker;
+  mDialog: TAtlasTrackerTimeDialog;
+  mView: TAtlasTimeBookDialogView;
+  mHold: IAtlasTimeBookView;
+begin
+  mBooker := TBooker.Create;
+  try
+    mDialog := mBooker.Open(TAtlasTimeBookMode.WorkItem);
+    try
+      mView := TAtlasTimeBookDialogView.Create(mDialog);
+      mHold := mView;
+      mHold.SetLock(cReason);
+      Assert.IsFalse(mDialog.Parts.Book.Enabled, 'solange er offen ist, geht alles durch');
+      mView.Forget;
+    finally
+      mDialog.Free;
+    end;
+    mHold.SetLock('');
+    mHold.SetWorkTypes(nil);
+    mHold.SetTrackingOff;
+    mHold.SetOffCheck(nil);
+    mHold := nil;
+  finally
+    mBooker.Free;
+  end;
+  Assert.IsTrue(TAtlasTrackerTimeDialog.GetInterfaceEntry(IAtlasTimeBookView) = nil,
+    'nie das Formular selbst herausgeben');
 end;
 
 end.

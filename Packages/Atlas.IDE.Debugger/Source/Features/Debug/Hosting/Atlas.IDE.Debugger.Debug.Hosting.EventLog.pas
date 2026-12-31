@@ -109,8 +109,7 @@ type
     class procedure Start(const AServices: TAtlasEventLogServices); static;
     /// <summary>Meldet ab, beendet das Mitlesen und gibt das Fenster frei.</summary>
     class procedure Release; static;
-    /// <summary>Halt im Prozess AProcess: entfernt die Halte und zeigt die Leiste, wenn er an einer der Stellen
-    /// steht.</summary>
+    /// <summary>Läuft das Protokoll?</summary>
     class function Started: Boolean; static;
     /// <summary>Wendet die Einstellungen an; abgeschaltet, verbirgt es das Fenster und liest keine Logdateien mehr.
     /// </summary>
@@ -148,7 +147,7 @@ uses
   Atlas.Plugin.Lsp.Client,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.ToolsApi.Editor.Navigation,
-  Atlas.IDE.Debugger.Debug.Hosting.EvaluateStore,
+  Atlas.IDE.Debugger.Debug.Hosting.CurrentProject,
   Atlas.IDE.Debugger.Debug.Hosting.EventLogFilters,
   Atlas.IDE.Debugger.Debug.Hosting.EventLogMirror,
   Atlas.IDE.Debugger.Debug.Hosting.EventLogWindow,
@@ -442,7 +441,7 @@ begin
   try
     mDialog.Filter := TAtlasEventLogStrings.Text(TAtlasEventLogTextId.DebugEventLogFileTypes);
     mDialog.DefaultExt := 'txt';
-    mDialog.FileName := TAtlasDebugEventLogSlot.Get.EventSaveName(TAtlasIdeEvaluateStore.CurrentProject);
+    mDialog.FileName := TAtlasDebugEventLogSlot.Get.EventSaveName(TAtlasIdeDebugCurrentProject.FileName);
     mDialog.Options := mDialog.Options + [ofOverwritePrompt];
     if not mDialog.Execute then
     begin

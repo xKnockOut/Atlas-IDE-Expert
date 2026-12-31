@@ -13,11 +13,12 @@
 ///   Ein neuer Wunsch bricht die laufende ab und folgt ihr.
 /// - Aus einer Meldung zu meinen Issues (#1271) öffnet Show mit Anker am
 ///   ersten neuen Kommentar.
-/// - Links aus dem Text öffnen nur im Browser (http/https ohne Benutzer).
+/// - Links aus dem Text: Issue-Kennungen (#2645) öffnen im Fenster, ohne Zugang
+///   zu ihrem Tracker im Browser; andere Adressen nur im Browser (http/https
+///   ohne Benutzer).
 /// - issues.preview.comments aus: Kommentare werden nicht abgefragt.
 /// - Teile (Atlas.IDE.Tracker.Issues.Internals.IssueParts): gemeinsamer Stand TAtlasIdeIssueContext, Kurzabfrage für
-/// den Hover
-///   TAtlasIdeIssueLookups (Lookups, #1265), Checklisten und Statusfeld
+///   den Hover TAtlasIdeIssueLookups (Lookups, #1265), Checklisten und Statusfeld
 ///   TAtlasIdeIssueChecklists (Checklists, #1273), Tests zu ihren Punkten
 ///   TAtlasIdeIssueTests (Tests, #2644), Verknüpfungen
 ///   TAtlasIdeIssueLinkWrites (LinkWrites, #1279), Bilder und Anhänge
@@ -62,13 +63,10 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Access;
 
 type
-  TAtlasIssuePreviewCredentialsHook = reference to function(const AProvider: IAtlasTrackerProvider;
-    const ATarget: TAtlasTrackerTarget): Boolean;
-
   TAtlasIssuePreviewHooks = record
     Provider: TAtlasTrackerProviderHook;
     Transport: TAtlasTrackerTransportHook;
-    Credentials: TAtlasIssuePreviewCredentialsHook;
+    Credentials: TAtlasTrackerCredentialsHook;
     /// <summary>„Beginnen“ wie in „Meine Issues“, im Projekt mit dem Tracker des Issues.</summary>
     Start: TProc<TAtlasTrackerTarget, TAtlasTrackerIssue>;
     /// <summary>„Beginnen“ möglich (Projekt mit Versionsverwaltung bzw. „nur merken“); nicht bei Issues aus einem

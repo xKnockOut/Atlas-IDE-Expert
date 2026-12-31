@@ -41,6 +41,7 @@ uses
   Atlas.Common.Semantics.Contract,
   Atlas.Common.Semantics.NameResolver,
   Lsp.Internals.EnumTables,
+  System.Generics.Collections,
   System.SysUtils;
 
 type

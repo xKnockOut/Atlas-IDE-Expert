@@ -1,8 +1,7 @@
 ﻿/// <summary>Entscheidungen des Reiters „Entwicklung“, ohne IDE prüfbar.</summary>
 /// <remarks>
-/// Entscheidungen des Reiters „Entwicklung“ (#1269) ohne IDE prüfbar (#1967); die IDE
-/// (Atlas.IDE.Tracker.Issues.Internals.IssueDevelopment) ruft nur noch Ansicht, Versionsverwaltung, Tracker und
-/// Navigation:
+/// Ohne IDE prüfbar (#1269, #1967); die IDE (Atlas.IDE.Tracker.Issues.Internals.IssueDevelopment) ruft nur noch
+/// Ansicht, Versionsverwaltung, Tracker und Navigation:
 /// - Ob ein anderes Issue gewählt ist, welche Basis-Branches verglichen werden und was der Tracker meldet, wenn er
 ///   nicht abgefragt werden kann oder nicht geantwortet hat.
 /// - Antwort des Trackers: Adressen von Pull Requests daraus bleiben nur auf bekannte Server ein Link

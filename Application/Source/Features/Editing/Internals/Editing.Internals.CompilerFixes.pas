@@ -46,8 +46,6 @@ type
 
   TCompilerFixes = class
   public
-    /// <summary>Nummern mit Korrektur.</summary>
-    class function Codes: TArray<string>; static;
     /// <summary>Hat ACode eine Korrektur, die FixAll für die ganze Datei anwenden kann?</summary>
     class function CanFixAll(const ACode: string): Boolean; static;
     /// <summary>Units in der Reihenfolge, in der E2003 sie anbietet.</summary>
@@ -102,7 +100,6 @@ const
     (De: 'reintroduce ergänzen (%s)'; En: 'Add reintroduce (%s)'));
 
 const
-  cFixCodes: array[0..7] of string = ('H2443', 'E2003', 'H2077', 'W1035', 'W1057', 'W1058', 'W1010', 'E2018');
   cFixAllCodes: array[0..4] of string = ('H2443', 'H2077', 'W1035', 'W1057', 'W1058');
   // Mitglieder, bei denen H2443 die Unit auch ohne Namen in der Meldung kennt (#2631): Mitglied, Unit.
   cInlineUnits: array[0..5, 0..1] of string = (
@@ -172,17 +169,6 @@ begin
 end;
 
 { TCompilerFixes }
-
-class function TCompilerFixes.Codes: TArray<string>;
-var
-  mIndex: Integer;
-begin
-  SetLength(Result, Length(cFixCodes));
-  for mIndex := 0 to High(cFixCodes) do
-  begin
-    Result[mIndex] := cFixCodes[mIndex];
-  end;
-end;
 
 class function TCompilerFixes.CanFixAll(const ACode: string): Boolean;
 begin

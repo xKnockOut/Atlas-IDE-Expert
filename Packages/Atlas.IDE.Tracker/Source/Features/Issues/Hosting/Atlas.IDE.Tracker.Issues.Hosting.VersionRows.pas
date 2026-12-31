@@ -255,7 +255,8 @@ uses
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Vcl.Theme.Service,
   Atlas.Vcl.Controls.Helpers,
-  Atlas.IDE.Tracker.Issues.Hosting.Texts;
+  Atlas.IDE.Tracker.Issues.Hosting.Texts,
+  Atlas.IDE.Tracker.Issues.Hosting.VersionShares;
 
 const
   cPercent = 100;
@@ -337,7 +338,7 @@ begin
   mColors[0] := AColors.Add;
   mColors[1] := AColors.Accent;
   mColors[2] := AColors.Error;
-  mShares := ACounts.Shares(ARect.Width);
+  mShares := TAtlasVersionShares.Widths(ACounts, ARect.Width);
   mLeft := ARect.Left;
   for mIndex := 0 to High(mShares) do
   begin

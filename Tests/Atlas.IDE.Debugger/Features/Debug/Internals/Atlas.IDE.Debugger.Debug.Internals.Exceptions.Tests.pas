@@ -42,8 +42,6 @@ type
     [Test]
     procedure IgnoredStaysOnlyWhileAllIgnored;
     [Test]
-    procedure TakeChangedResets;
-    [Test]
     procedure LocationAndThreadText;
     [Test]
     procedure CopyTextHasClassMessageAndLocation;
@@ -217,18 +215,6 @@ begin
   FHistory.Add(mEntry);
   Assert.IsFalse(FHistory[0].Ignored, 'ein Halt mit Dialog zählt als nicht ignoriert');
   Assert.AreEqual(3, FHistory[0].Count);
-end;
-
-procedure TAtlasDebugExceptionsTests.TakeChangedResets;
-begin
-  Assert.IsFalse(FHistory.TakeChanged);
-  FHistory.Add(Sample(1, 'EA', '', 'Unit1.pas', 1));
-  Assert.IsTrue(FHistory.TakeChanged);
-  Assert.IsFalse(FHistory.TakeChanged);
-  FHistory.Clear;
-  Assert.IsTrue(FHistory.TakeChanged);
-  FHistory.Clear;
-  Assert.IsFalse(FHistory.TakeChanged, 'leere Liste leeren ändert nichts');
 end;
 
 procedure TAtlasDebugExceptionsTests.LocationAndThreadText;

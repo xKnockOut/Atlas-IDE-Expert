@@ -16,7 +16,7 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Index.Contract,
   Atlas.Common.Completion.Request,
-  Editing.Contract;
+  Editing.Internals.SlashContext;
 
 type
   /// <summary>Text, Zeilen und Baum ohne die Befehlszeile.</summary>
@@ -132,7 +132,8 @@ uses
   Atlas.Common.Pascal.UsesClauses,
   Atlas.Text.Lines,
   Atlas.Common.Localization.Texts,
-  Atlas.Common.Pascal.RoutineLocals;
+  Atlas.Common.Pascal.RoutineLocals,
+  Editing.Contract;
 
 {$SCOPEDENUMS ON}
 

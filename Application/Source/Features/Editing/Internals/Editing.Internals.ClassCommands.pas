@@ -20,10 +20,10 @@ unit Editing.Internals.ClassCommands;
 interface
 
 uses
-  Atlas.Common.Documents.Contract,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Semantics.ClassBodies,
-  Editing.Contract;
+  Editing.Contract,
+  Editing.Internals.SlashContext;
 
 /// <summary>Trägt die Klassenbefehle über ARegister ein.</summary>
 procedure RegisterClassCommands(const ARegister: TSlashRegister);
@@ -37,8 +37,6 @@ function MessageRecord(const AMessage: string): string;
 function RoutineSignature(const ADeclaration: string): string;
 /// <summary>Parameternamen aus dem Kopf, kommagetrennt.</summary>
 function ParameterNames(const ASignature: string): string;
-/// <summary>Text in ARange aus ALines, Zeilen mit Leerzeichen verbunden.</summary>
-function RangeText(const ALines: TArray<string>; const ARange: TTextRange): string;
 /// <summary>Liest AFileName in ihrer Kodierung; False, wenn die Datei fehlt oder sich nicht öffnen lässt.</summary>
 function LoadText(const AFileName: string; out AText: string): Boolean;
 /// <summary>Felder der Klasse um die Befehlszeile, die /ctor als Parameter nimmt (#719); leer außerhalb.</summary>
@@ -59,6 +57,7 @@ uses
   System.SysUtils,
   System.StrUtils,
   System.Classes,
+  Atlas.Common.Documents.Contract,
   Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.Contract,
@@ -726,11 +725,6 @@ begin
   end;
 end;
 
-function RangeText(const ALines: TArray<string>; const ARange: TTextRange): string;
-begin
-  Result := ARange.TextIn(ALines);
-end;
-
 /// <summary>Unit der Klasse AClassName aus einer anderen Unit über den Index; False ohne.</summary>
 function FindClassUnit(const AIndex: ISymbolIndex; const AClassName: string; out AUnit: TUnitIndex): Boolean;
 var
@@ -759,7 +753,7 @@ type
 
 function HeaderOf(const ALines: TArray<string>; const AMethod: TIndexSymbol): TVirtualHeader;
 begin
-  Result.Signature := RoutineSignature(RangeText(ALines, AMethod.Range));
+  Result.Signature := RoutineSignature(AMethod.Range.TextIn(ALines));
   Result.Visibility := AMethod.Visibility;
 end;
 

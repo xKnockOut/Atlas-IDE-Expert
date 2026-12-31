@@ -20,7 +20,7 @@ interface
 
 uses
   Atlas.Common.Documents.Contract,
-  Editing.Contract;
+  Editing.Internals.SlashContext;
 
 type
   TContextSnippet = record
@@ -207,9 +207,9 @@ begin
   mField := '';
   for mProp in Members(ASource, AClass, [TIndexSymbolKind.Property_]) do
   begin
-    if SameText(Accessor(RangeText(ASource.Lines, mProp.Range), 'write'), AMethod) then
+    if SameText(Accessor(mProp.Range.TextIn(ASource.Lines), 'write'), AMethod) then
     begin
-      mField := Accessor(RangeText(ASource.Lines, mProp.Range), 'read');
+      mField := Accessor(mProp.Range.TextIn(ASource.Lines), 'read');
       Break;
     end;
   end;

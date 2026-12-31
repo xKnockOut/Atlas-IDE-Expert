@@ -16,14 +16,20 @@ type
     function Build(const ATemplate: TAtlasLogpointTemplate; const APrefix, APlace, ACondition: string;
       APassCount: Integer): TAtlasLogpointPlan;
     /// <inheritdoc/>
+    function PlaceOf(const AFileName: string; ALine: Integer): string;
+    /// <inheritdoc/>
+    function TemplateOf(const AMessage, AExpression, APrefix: string): string;
+    /// <inheritdoc/>
+    function NewInputs: IAtlasLogpointInputs;
+    /// <inheritdoc/>
     function NewMerger(AValue: string): IAtlasLogpointMerger;
   end;
 
 implementation
 
 uses
-  System.SysUtils,
-  Atlas.IDE.Debugger.Debug.Internals.Logpoint;
+  Atlas.IDE.Debugger.Debug.Internals.Logpoint,
+  Atlas.IDE.Debugger.Debug.Internals.LogpointInputs;
 
 { TAtlasLogpointLogic }
 
@@ -36,6 +42,21 @@ function TAtlasLogpointLogic.Build(const ATemplate: TAtlasLogpointTemplate; cons
   APassCount: Integer): TAtlasLogpointPlan;
 begin
   Result := TAtlasLogpoints.Build(ATemplate, APrefix, APlace, ACondition, APassCount);
+end;
+
+function TAtlasLogpointLogic.PlaceOf(const AFileName: string; ALine: Integer): string;
+begin
+  Result := TAtlasLogpoints.PlaceOf(AFileName, ALine);
+end;
+
+function TAtlasLogpointLogic.TemplateOf(const AMessage, AExpression, APrefix: string): string;
+begin
+  Result := TAtlasLogpoints.TemplateOf(AMessage, AExpression, APrefix);
+end;
+
+function TAtlasLogpointLogic.NewInputs: IAtlasLogpointInputs;
+begin
+  Result := TAtlasLogpointInputs.Create;
 end;
 
 function TAtlasLogpointLogic.NewMerger(AValue: string): IAtlasLogpointMerger;

@@ -58,7 +58,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Tracker.Issues.Contract.Ci,
+  Atlas.IDE.Tracker.Issues.Contract.Access,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Internals.SyncPlan,
   Atlas.Plugin.Diagnostics.BackgroundJobs,
@@ -66,12 +66,10 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.AudienceChoice,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
   Atlas.IDE.Tracker.Issues.Contract.TimeWeek,
-  Atlas.IDE.Tracker.Issues.Contract.Workflow;
+  Atlas.IDE.Tracker.Issues.Contract.Workflow,
+  Atlas.IDE.Tracker.Issues.Contract.Transitions;
 
 type
-  /// <summary>Transport mit dem Token aus dem Anmeldespeicher; nil ohne Token. Läuft im Hintergrund.</summary>
-  TAtlasIdeTrackerTransport = reference to function(const AProvider: IAtlasTrackerProvider;
-    const ATarget: TAtlasTrackerTarget): IAtlasCiTransport;
   /// <summary>{time} für AKey (#1267); '' ohne Zeiterfassung.</summary>
   TAtlasIdeTrackerTimeText = reference to function(const AKey: string): string;
   /// <summary>Erfasste Zeit des aktuellen Issues AKey in Sekunden (#2123); 0 ohne.</summary>
@@ -161,7 +159,7 @@ type
     cVcsTimeoutMs = 10000;
   private
     FWorker: TAtlasBackgroundJobs;
-    FTransport: TAtlasIdeTrackerTransport;
+    FTransport: TAtlasTrackerTransportHook;
     FMessage: TAtlasMessageSink;
     FTime: TAtlasIdeTrackerTimeHooks;
     FComments: TAtlasIdeTrackerComments;
@@ -206,7 +204,7 @@ type
     procedure ReportStart(const AKey: string; const AStarted: TAtlasTrackerStarted);
   public
     /// <summary>AReport: Zeile in die Meldungsansicht.</summary>
-    constructor Create(const ATransport: TAtlasIdeTrackerTransport; const AReport: TProc<string>);
+    constructor Create(const ATransport: TAtlasTrackerTransportHook; const AReport: TProc<string>);
     destructor Destroy; override;
     /// <summary>Keine Ergebnisse mehr; kurz auf laufende Zugriffe warten (beim Entladen).</summary>
     procedure Stop;
@@ -267,6 +265,7 @@ type
 implementation
 
 uses
+  Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.IDE.Tracker.Issues.Contract.Rights,
   System.Math,
   Atlas.Plugin.CiBuild.Contract,
@@ -411,7 +410,7 @@ end;
 
 { TAtlasIdeTrackerSync }
 
-constructor TAtlasIdeTrackerSync.Create(const ATransport: TAtlasIdeTrackerTransport; const AReport: TProc<string>);
+constructor TAtlasIdeTrackerSync.Create(const ATransport: TAtlasTrackerTransportHook; const AReport: TProc<string>);
 begin
   inherited Create;
   FTransport := ATransport;
@@ -637,7 +636,7 @@ procedure TAtlasIdeTrackerSync.LoadEndValues(const AProvider: IAtlasTrackerProvi
   const ATarget: TAtlasTrackerTarget; const AKey, AStateField: string; const ASession: IInterface);
 var
   mProvider: IAtlasTrackerProvider;
-  mTransports: TAtlasIdeTrackerTransport;
+  mTransports: TAtlasTrackerTransportHook;
   mCall: TAtlasTrackerIssueCall;
   mSession: IAtlasTrackerEndSession;
   mValues: TAtlasTrackerEndValues;
@@ -685,7 +684,7 @@ var
   mWritten: TProc;
   mOwner: TAtlasIdeTrackerSync;
   mProvider: IAtlasTrackerProvider;
-  mTransports: TAtlasIdeTrackerTransport;
+  mTransports: TAtlasTrackerTransportHook;
   mCall: TAtlasTrackerIssueCall;
   mStarted: TAtlasTrackerStarted;
 begin
@@ -792,7 +791,7 @@ procedure TAtlasIdeTrackerSync.RunEnd(const AScope: TAtlasIdeEndScope; const APl
   const AProgress: TAtlasTrackerEndProgress; const ADone: TAtlasTrackerEndDone);
 var
   mProvider: IAtlasTrackerProvider;
-  mTransports: TAtlasIdeTrackerTransport;
+  mTransports: TAtlasTrackerTransportHook;
   mCall: TAtlasTrackerEndCall;
   mPlan: TAtlasTrackerEndPlan;
   mProgress: TAtlasTrackerEndProgress;
@@ -983,7 +982,7 @@ procedure TAtlasIdeTrackerSync.Apply(const AProvider: IAtlasTrackerProvider; con
 var
   mWriter: IAtlasTrackerWriter;
   mProvider: IAtlasTrackerProvider;
-  mTransports: TAtlasIdeTrackerTransport;
+  mTransports: TAtlasTrackerTransportHook;
   mTarget: TAtlasTrackerTarget;
   mKey: string;
   mChange: TAtlasTrackerWrite;
@@ -1040,7 +1039,7 @@ procedure TAtlasIdeTrackerSync.ReadStates(const AProvider: IAtlasTrackerProvider
   const ATarget: TAtlasTrackerTarget; const AKey: string; const ADone: TAtlasIdeTrackerStatesDone);
 var
   mProvider: IAtlasTrackerProvider;
-  mTransports: TAtlasIdeTrackerTransport;
+  mTransports: TAtlasTrackerTransportHook;
   mCall: TAtlasTrackerIssueCall;
   mValues: TAtlasTrackerEndValues;
   mDone: TAtlasIdeTrackerStatesDone;
@@ -1118,7 +1117,7 @@ procedure TAtlasIdeTrackerSync.BookTime(const AProvider: IAtlasTrackerProvider; 
 var
   mWriter: IAtlasTrackerTimeWriter;
   mProvider: IAtlasTrackerProvider;
-  mTransports: TAtlasIdeTrackerTransport;
+  mTransports: TAtlasTrackerTransportHook;
   mTarget: TAtlasTrackerTarget;
   mKey: string;
   mItem: TAtlasTrackerWorkItem;
@@ -1177,7 +1176,7 @@ procedure TAtlasIdeTrackerSync.TimeSettings(const AProvider: IAtlasTrackerProvid
 var
   mWriter: IAtlasTrackerTimeWriter;
   mProvider: IAtlasTrackerProvider;
-  mTransports: TAtlasIdeTrackerTransport;
+  mTransports: TAtlasTrackerTransportHook;
   mTarget: TAtlasTrackerTarget;
   mKey: string;
   mDone: TProc<TAtlasTrackerTimeSettings, TAtlasTrackerWriteResult>;
@@ -1231,7 +1230,7 @@ procedure TAtlasIdeTrackerSync.ReadTime(const AProvider: IAtlasTrackerProvider; 
 var
   mReader: IAtlasTrackerTimeReader;
   mProvider: IAtlasTrackerProvider;
-  mTransports: TAtlasIdeTrackerTransport;
+  mTransports: TAtlasTrackerTransportHook;
   mTarget: TAtlasTrackerTarget;
   mDone: TAtlasIdeTimeReadDone;
   mRead: TAtlasTrackerTimeRead;

@@ -3,7 +3,7 @@
 /// Phasen der Debug-Sitzung als Vertrag für das Hosting (#3093): Atlas.IDE.Debugger.Debug.Hosting.Session übersetzt
 /// den Notifier der IDE in die Ereignisse von IAtlasDebugPhases; umgesetzt sind sie ohne Open Tools API in
 /// TAtlasDebugPhases (Atlas.IDE.Debugger.Debug.Internals.Phases). Das Hosting erhält sie über IAtlasDebugSessionLogic
-/// (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+/// (Atlas.IDE.Debugger.Debug.Hosting.StopsLogic).</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.Session;
 
 interface
@@ -18,8 +18,8 @@ type
 
   /// <summary>Phasen einer Debug-Sitzung: Prozesse zählen, Halt, Weiterlaufen, Ende, Filter, Zuhörer.</summary>
   IAtlasDebugPhases = interface
-    /// <summary>Lesezugriff für Clock.</summary>
     ['{5C0E7B2D-93A1-4F6E-B8D4-21E6A0F37C95}']
+    /// <summary>Lesezugriff für Clock.</summary>
     function GetClock: TAtlasDebugClock;
     /// <summary>Schreibzugriff für Clock.</summary>
     procedure SetClock(const AClock: TAtlasDebugClock);

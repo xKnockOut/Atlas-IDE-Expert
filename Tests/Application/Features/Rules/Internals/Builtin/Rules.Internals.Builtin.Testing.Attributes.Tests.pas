@@ -23,6 +23,9 @@ type
     procedure DuplicateAttribute;
     [Test]
     procedure RemoveDuplicate;
+    /// <summary>#4588: Das doppelte Attribut steht vorn in seiner Klammer.</summary>
+    [Test]
+    procedure RemoveDuplicateAtStartOfBracket;
     [Test]
     procedure SilentOutsideTests;
     [Test]
@@ -138,6 +141,12 @@ begin
   Assert.AreEqual(Fixture('    [Test, Ignore(''x'')]'#10'    procedure A;'#10),
     Fixed(Fixture('    [Test, Ignore(''x''), Test]'#10'    procedure A;'#10)));
   Assert.AreEqual(Fixture('    [Test] procedure A;'#10), Fixed(Fixture('    [Test] [Test] procedure A;'#10)));
+end;
+
+procedure TDUnitXAttributeRulesTests.RemoveDuplicateAtStartOfBracket;
+begin
+  Assert.AreEqual(Fixture('    [Test]'#10'    [Category(''x'')]'#10'    procedure A;'#10),
+    Fixed(Fixture('    [Test]'#10'    [Test, Category(''x'')]'#10'    procedure A;'#10)));
 end;
 
 procedure TDUnitXAttributeRulesTests.SilentOutsideTests;

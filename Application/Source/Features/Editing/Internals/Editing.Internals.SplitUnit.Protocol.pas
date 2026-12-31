@@ -311,7 +311,7 @@ begin
   end;
 end;
 
-/// <summary>Die Testunit der Ausgangsunit bindet alle neuen Units ein.</summary>
+/// <summary>Hinweis, dass die neuen Units die uses der Ausgangsunit übernehmen.</summary>
 procedure WarnInheritedUses(AChanges: TWorkspaceChanges; const ANewUris: TArray<string>);
 begin
   if Length(ANewUris) > 0 then
@@ -320,6 +320,7 @@ begin
   end;
 end;
 
+/// <summary>Die Testunit der Ausgangsunit bindet alle neuen Units ein.</summary>
 procedure AddTestUnitEdits(AChanges: TWorkspaceChanges; const AContext: TSplitUnitContext; const AUnitName: string;
   const AFiles: TArray<TUnitSplitFile>);
 var

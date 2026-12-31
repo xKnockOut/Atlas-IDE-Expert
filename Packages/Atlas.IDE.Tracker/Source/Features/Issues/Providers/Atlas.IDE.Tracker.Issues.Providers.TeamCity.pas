@@ -6,12 +6,12 @@
 /// IAtlasCiTransport von außen, damit alles hier ohne Server testbar ist.
 /// - Job: Kennung der Build-Konfiguration ("Atlas_Tests").
 /// - Build: &lt;url&gt;/app/rest/builds?locator=buildType:(id:&lt;Job&gt;),state:finished,
-///   count:1, bei Multibranch dazu branch:(name:&lt;Branch&gt;) (sonst der
-///   Standard-Branch), mit fields nur für Kennung, Status, Zeiten, Abbruch und
+///   canceled:any,failedToStart:any,count:1, bei Multibranch dazu
+///   branch:(name:&lt;Branch&gt;) (sonst der Standard-Branch), mit fields nur für Kennung, Status, Zeiten, Abbruch und
 ///   die Zähler aus testOccurrences. Nummer = Kennung des Builds (die
 ///   Build-Nummer von TeamCity ist Text, z. B. "2.6.0.482"). SUCCESS = Erfolg,
 ///   FAILURE und ERROR = Fehlschlag, abgebrochen = Aborted. Kein Build =
-///   NotFound.
+///   NoBuild.
 /// - Fehlschläge: nur wenn der Build welche zählt, über
 ///   /app/rest/testOccurrences?locator=build:(id:&lt;n&gt;),status:FAILURE; der Name
 ///   ohne die Suite davor ("Suite: Klasse.Methode"). Fehlt die Antwort, bleiben
@@ -42,7 +42,7 @@ type
     /// <summary>Zeitpunkt von TeamCity ("yyyymmddThhnnss" mit "+hhmm", "-hhmm" oder "Z") in UTC; 0 bei
     /// ungültigem Text.</summary>
     class function ParseTime(const AText: string): TDateTime; static;
-    /// <summary>Antwort von /app/rest/builds lesen. False mit NotFound ohne Build, mit Invalid bei ungültiger
+    /// <summary>Antwort von /app/rest/builds lesen. False mit NoBuild ohne Build, mit Invalid bei ungültiger
     /// Antwort.</summary>
     class function ParseBuilds(const AJson: string; out ABuild: TAtlasCiBuild; out AError: TAtlasCiFetchError):
       Boolean; static;

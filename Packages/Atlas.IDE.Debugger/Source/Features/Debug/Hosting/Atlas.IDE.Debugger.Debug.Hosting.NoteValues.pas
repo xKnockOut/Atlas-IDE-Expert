@@ -76,7 +76,7 @@ uses
   Atlas.Plugin.Lsp.Session,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
-  Atlas.IDE.Debugger.Debug.Hosting.EvaluateStore,
+  Atlas.IDE.Debugger.Debug.Hosting.CurrentProject,
   Atlas.IDE.Debugger.Debug.Hosting.Report,
   Atlas.IDE.Debugger.Debug.Contract.StopProgress,
   Atlas.IDE.Debugger.Debug.Contract.Variables,
@@ -158,7 +158,7 @@ begin
   FLists[TAtlasVariablesTab.Autos].Replace(nil);
   FLists[TAtlasVariablesTab.Locals].Replace(nil);
   // Nur das Projekt; ob es gewechselt hat, braucht die Notiz nicht (eigener Store, jede Sammlung liest neu).
-  mProject := TAtlasIdeEvaluateStore.CurrentProject;
+  mProject := TAtlasIdeDebugCurrentProject.FileName;
   FLists[TAtlasVariablesTab.Watch].Replace(ExpressionsOf(FStore.Items(mProject)));
   if not StillAtStop then
   begin

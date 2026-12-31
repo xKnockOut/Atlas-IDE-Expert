@@ -36,6 +36,9 @@ type
     procedure CycleSilentWithoutProjectsOrWhileIndexing;
     [Test]
     procedure UnusedDeclarations;
+    /// <summary>{$I-} schaltet die E/A-Prüfung und bindet keine Datei ein (#4588).</summary>
+    [Test]
+    procedure UnusedDeclarationsWithIoSwitch;
     [Test]
     procedure UsedDeclarationsAreSilent;
     [Test]
@@ -433,6 +436,27 @@ begin
   Assert.AreEqual('  // lsp-ignore: unused-declaration'#10, mFound[0].Fixes[0].Edits[0].NewText);
   mData.Config := '{"rules": {"unused-declaration": "off"}}';
   Assert.AreEqual('', Messages(Run(mData, FileOf('Werkzeug')), cUnusedDeclarationRuleId));
+end;
+
+procedure TDeadCodeTests.UnusedDeclarationsWithIoSwitch;
+
+  /// <summary>Zahl der Meldungen, wenn ADirective vor dem ersten Typabschnitt steht.</summary>
+  function CountWith(const ADirective: string): Integer;
+  var
+    mData: TScenario;
+  begin
+    mData := Default(TScenario);
+    mData.NoProjects := True;
+    mData.Put(FileOf('Werkzeug'), StringReplace(cDeclarationsText, 'type'#10, ADirective + #10'type'#10, []));
+    Result := Length(Run(mData, FileOf('Werkzeug')));
+  end;
+
+begin
+  Assert.IsTrue(CountWith('') > 0, 'ohne Direktive');
+  Assert.AreEqual(CountWith(''), CountWith('{$I-}'));
+  Assert.AreEqual(CountWith(''), CountWith('{$I+}'));
+  Assert.AreEqual(0, CountWith('{$I Weitere.inc}'));
+  Assert.AreEqual(0, CountWith('(*$INCLUDE Weitere.inc*)'));
 end;
 
 procedure TDeadCodeTests.UsedDeclarationsAreSilent;

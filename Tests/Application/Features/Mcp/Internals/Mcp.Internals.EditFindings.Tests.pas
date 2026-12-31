@@ -47,7 +47,7 @@ uses
   System.Generics.Collections,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Configuration.Contract,
-  Mcp.Contract,
+  Mcp.Internals.RuleScope,
   Mcp.Internals.EditTools,
   Mcp.Internals.EditFindings,
   Atlas.Common.Findings.Contract;
