@@ -191,6 +191,11 @@ begin
     mLogic.EventSkipFromWindow(True, TAtlasEventKind.Output));
   Assert.AreEqual(TAtlasEventLogFlow.SkipFromWindow(False, TAtlasEventKind.Output),
     mLogic.EventSkipFromWindow(False, TAtlasEventKind.Output));
+  Assert.AreEqual(1, mLogic.EventFirstNew(2, ['b'], 2,
+    function(AIndex: Integer): string
+    begin
+      Result := Chr(Ord('b') + AIndex);
+    end));
   Assert.IsFalse(mLogic.EventFindSymbol(nil, 'TKunde.Lies', mFound));
   Assert.AreEqual(TAtlasEventLogFlow.SymbolName('Kunden.TKunde.Lies'), mLogic.EventSymbolName('Kunden.TKunde.Lies'));
   Assert.AreEqual(Int64(500), mLogic.EventElapsed(1000, 1500));
