@@ -371,6 +371,7 @@ contains
   Atlas.IDE.Base.Shell.Session.Commands in 'Source\Shell\Session\Atlas.IDE.Base.Shell.Session.Commands.pas',
   Atlas.IDE.Base.Shell.Session.Crashes in 'Source\Shell\Session\Atlas.IDE.Base.Shell.Session.Crashes.pas',
   Atlas.IDE.Base.Core.Session.Queries in 'Source\Core\Session\Atlas.IDE.Base.Core.Session.Queries.pas',
+  Atlas.IDE.Base.Core.Session.WorkSignal in 'Source\Core\Session\Atlas.IDE.Base.Core.Session.WorkSignal.pas',
   Atlas.IDE.Base.Shell.Session.Manager in 'Source\Shell\Session\Atlas.IDE.Base.Shell.Session.Manager.pas',
   Atlas.IDE.Base.Shell.Composition in 'Source\Shell\Atlas.IDE.Base.Shell.Composition.pas',
   Atlas.IDE.Base.Shell.Composition.HostAdapters in 'Source\Shell\Atlas.IDE.Base.Shell.Composition.HostAdapters.pas',

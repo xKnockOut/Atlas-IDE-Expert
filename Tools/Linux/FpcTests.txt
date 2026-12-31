@@ -3404,3 +3404,4 @@ Atlas.Common.History.Internals.Keys.Tests
 Atlas.Common.JsonRpc.Internals.BufferedTransport.Tests
 Lsp.Internals.SymbolPathJson.Tests
 Mcp.Internals.SymbolPathText.Tests
+Atlas.IDE.Base.Core.Session.WorkSignal.Tests

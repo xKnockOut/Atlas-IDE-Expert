@@ -421,6 +421,7 @@
         <DCCReference Include="Source\Shell\Session\Atlas.IDE.Base.Shell.Session.Commands.pas"/>
         <DCCReference Include="Source\Shell\Session\Atlas.IDE.Base.Shell.Session.Crashes.pas"/>
         <DCCReference Include="Source\Core\Session\Atlas.IDE.Base.Core.Session.Queries.pas"/>
+        <DCCReference Include="Source\Core\Session\Atlas.IDE.Base.Core.Session.WorkSignal.pas"/>
         <DCCReference Include="Source\Shell\Session\Atlas.IDE.Base.Shell.Session.Manager.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Base.Shell.Composition.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Base.Shell.Composition.HostAdapters.pas"/>
