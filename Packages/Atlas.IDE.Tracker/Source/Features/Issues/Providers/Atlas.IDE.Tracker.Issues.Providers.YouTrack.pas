@@ -127,13 +127,14 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Internals.YouTrackApi,
   Atlas.IDE.Tracker.Issues.Internals.YouTrackReads,
-  Atlas.IDE.Tracker.Issues.Internals.Sprint,
   Atlas.IDE.Tracker.Issues.Internals.Attach,
   Atlas.IDE.Tracker.Issues.Contract.Board,
   Atlas.IDE.Tracker.Issues.Contract.Flow,
   Atlas.IDE.Tracker.Issues.Contract.Attach,
   Atlas.IDE.Tracker.Issues.Contract.Mentions,
-  Atlas.IDE.Tracker.Issues.Contract.Visibility;
+  Atlas.IDE.Tracker.Issues.Contract.Visibility,
+  Atlas.IDE.Tracker.Issues.Contract.Transitions,
+  Atlas.IDE.Tracker.Issues.Contract.Sprint;
 
 type
   TAtlasYouTrackTracker = class(TAtlasYouTrackReads, IAtlasTrackerProvider, IAtlasTrackerWriter,

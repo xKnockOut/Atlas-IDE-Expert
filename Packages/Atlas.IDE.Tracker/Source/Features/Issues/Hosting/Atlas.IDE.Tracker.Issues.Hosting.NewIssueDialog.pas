@@ -1027,8 +1027,8 @@ end;
 
 function TAtlasNewIssueSimilarFlow.Input: TAtlasNewIssueSimilarInput;
 begin
-  Result := InputOf(FDialog).SimilarInput(FDialog.FSetup, FDialog.FFields,
-    GoalOf(FDialog.Parts, FDialog.FSetup.Trackers));
+  Result := FDialog.FSetup.Rules.SimilarInput(InputOf(FDialog), FDialog.FFields,
+    GoalOf(FDialog.Parts, FDialog.FSetup.Trackers).Target, FDialog.FSetup.Mappings, FDialog.FSetup.Facts);
 end;
 
 procedure TAtlasNewIssueSimilarFlow.Restart;
@@ -1300,7 +1300,7 @@ begin
     Exit;
   end;
   // Pflichtfelder der Vorlage und Werte der Issue-Felder vor dem Senden (#2137).
-  mProblem := InputOf(Self).Problem(FSetup.Rules, FParts.FieldRows.InvalidField(FSetup.Rules), mFocus);
+  mProblem := TAtlasNewIssueCheck.Problem(FSetup.Rules, InputOf(Self), FParts.FieldRows.InvalidField(FSetup.Rules), mFocus);
   if mFocus <> '' then
   begin
     FParts.Content.FormPanel.FocusCaption(mFocus);
@@ -1422,7 +1422,7 @@ begin
   CurrentForm(mForm);
   // Titel: Präfix der vorigen Vorlage weg, das der neuen davor (Eingetipptes bleibt).
   FParts.TitleEdit.Text := FSetup.Rules.TitleOf(mForm,
-    TAtlasNewIssueTemplateText.WithoutPrefix(mOld, FParts.TitleEdit.Text));
+    mOld.WithoutPrefix(FParts.TitleEdit.Text));
   if (mForm.IssueType <> '') and (Length(FFields.GitHub.IssueTypes) > 0) then
   begin
     FParts.TypeBox.Suggest(mForm.IssueType);
@@ -1461,12 +1461,12 @@ end;
 
 function TAtlasNewIssueDialog.Draft: TAtlasNewIssueDraft;
 begin
-  Result := InputOf(Self).Draft(FSetup.Rules, FFields);
+  Result := FSetup.Rules.Draft(InputOf(Self), FFields);
 end;
 
 function TAtlasNewIssueDialog.BrowserUrl: string;
 begin
-  Result := InputOf(Self).BrowserUrl(FSetup.Rules, FFields, GoalOf(FParts, FSetup.Trackers));
+  Result := FSetup.Rules.BrowserUrl(InputOf(Self), FFields, GoalOf(FParts, FSetup.Trackers).Target);
 end;
 
 procedure TAtlasNewIssueDialog.LoadFields;

@@ -90,7 +90,8 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.Reactions,
   Atlas.IDE.Tracker.Issues.Internals.AiSummary,
   Atlas.IDE.Tracker.Issues.Internals.TextLinks,
-  Atlas.IDE.Tracker.Issues.Internals.CommentRules;
+  Atlas.IDE.Tracker.Issues.Internals.CommentRules,
+  Atlas.Text.Lists;
 
 constructor TAtlasIssueViewRules.Create;
 begin
@@ -149,8 +150,8 @@ begin
   begin
     Result := TAtlasIssueTextFields.Progress(TAtlasIssueTextFields.Acceptance(
       TAtlasIssueTextFields.Visible(ADetails.TextFields,
-      TAtlasTrackerSyncOptions.ParseList(mSettings.IssuesPreviewHiddenTextFields)),
-      TAtlasTrackerSyncOptions.ParseList(mSettings.IssuesAcceptanceFields)));
+      TTextLists.Parse(mSettings.IssuesPreviewHiddenTextFields)),
+      TTextLists.Parse(mSettings.IssuesAcceptanceFields)));
   end;
 end;
 
@@ -165,9 +166,9 @@ begin
   begin
     Exit;
   end;
-  mAcceptance := TAtlasTrackerSyncOptions.ParseList(TAtlasTrackerIssuesSettings.Current.IssuesAcceptanceFields);
+  mAcceptance := TTextLists.Parse(TAtlasTrackerIssuesSettings.Current.IssuesAcceptanceFields);
   for mField in TAtlasIssueTextFields.Visible(ADetails.TextFields,
-    TAtlasTrackerSyncOptions.ParseList(TAtlasTrackerIssuesSettings.Current.IssuesPreviewHiddenTextFields)) do
+    TTextLists.Parse(TAtlasTrackerIssuesSettings.Current.IssuesPreviewHiddenTextFields)) do
   begin
     mSection.Name := mField.Name;
     mSection.Text := mField.Text;

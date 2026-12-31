@@ -8,10 +8,10 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Internals.Sprint,
   Atlas.IDE.Tracker.Issues.Internals.YouTrackApi,
   Atlas.IDE.Tracker.Issues.Internals.YouTrackWorkflow,
-  Atlas.IDE.Tracker.Issues.Contract.Board;
+  Atlas.IDE.Tracker.Issues.Contract.Board,
+  Atlas.IDE.Tracker.Issues.Contract.Sprint;
 
 type
   // Agile Boards von YouTrack (#1272), ohne VCL und Open Tools API.

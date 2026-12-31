@@ -15,7 +15,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Versions,
   Atlas.IDE.Tracker.Issues.Contract.VersionsView,
   Atlas.IDE.Tracker.Issues.Internals.VersionRelease,
-  Atlas.IDE.Tracker.Issues.TestSupport;
+  Atlas.IDE.Tracker.Issues.TestSupport,
+  Atlas.IDE.Tracker.Issues.Internals.VersionsAccess;
 
 type
   /// <summary>Tracker ohne Netz: zählt die Aufrufe und antwortet fest.</summary>

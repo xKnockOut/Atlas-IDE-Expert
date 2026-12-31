@@ -108,7 +108,8 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.Texts,
   Atlas.IDE.Tracker.Issues.Internals.Views,
   Atlas.IDE.Tracker.Issues.Internals.FlowMap,
-  Atlas.IDE.Tracker.Issues.Internals.FlowReport;
+  Atlas.IDE.Tracker.Issues.Internals.FlowReport,
+  Atlas.IDE.Tracker.Issues.Internals.CiCancels;
 
 const
   // So lange wartet das Beenden auf einen laufenden Abruf.

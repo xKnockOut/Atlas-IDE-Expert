@@ -55,7 +55,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Internals.YouTrackApi,
   Atlas.IDE.Tracker.Issues.Internals.YouTrackPeople,
-  Atlas.IDE.Tracker.Issues.Internals.YouTrackJson;
+  Atlas.IDE.Tracker.Issues.Internals.YouTrackJson,
+  Atlas.IDE.Tracker.Issues.Contract.Transitions;
 
 type
   /// <summary>Eine Feldart in den beiden Schreibweisen von YouTrack.</summary>

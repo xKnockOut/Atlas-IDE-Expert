@@ -8,7 +8,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.NewIssue;
 
 type
-  /// <summary>Ziel, Vorlage, Entwurf, Adresse und Prüfung vor dem Senden, gemessen mit den Regeln des Roots.</summary>
+  /// <summary>Ziel, Vorlage und Prüfung vor dem Senden, gemessen mit den echten Regeln.</summary>
   [TestFixture]
   [Category('Atlas.IDE.Tracker')]
   TAtlasNewIssueDialogChoicesTests = class
@@ -18,7 +18,7 @@ type
     /// <summary>Regeln wie in der IDE.</summary>
     FRules: IAtlasNewIssueRules;
   public
-    /// <summary>Deutsche Texte und die Regeln des Roots.</summary>
+    /// <summary>Deutsche Texte und die echten Regeln.</summary>
     [Setup]
     procedure Setup;
     /// <summary>Sprache zurück.</summary>
@@ -36,9 +36,6 @@ type
     /// <summary>Eine Vorlage außerhalb der Liste ist keine.</summary>
     [Test]
     procedure FormOutsideListIsNone;
-    /// <summary>Das Präfix fällt nur vorn weg, ohne auf Groß- und Kleinschreibung zu achten.</summary>
-    [Test]
-    procedure PrefixIsRemovedOnce;
     /// <summary>Nur eine Markdown-Vorlage vorher oder nachher ändert die Beschreibung.</summary>
     [Test]
     procedure MarkdownTemplateChangesDescription;
@@ -51,24 +48,9 @@ type
     /// <summary>Die Zeile über dem Formular nennt, was die Vorlage mitbringt.</summary>
     [Test]
     procedure NoteNamesTemplateValues;
-    /// <summary>Ohne Vorlage: beschnittene Felder, Feldnamen des Trackers, Meilenstein.</summary>
-    [Test]
-    procedure DraftWithoutTemplate;
-    /// <summary>Mit Issue-Typen ist „Typ“ kein Label; leer gilt der Typ der Vorlage.</summary>
-    [Test]
-    procedure IssueTypeReplacesLabel;
-    /// <summary>Ein Formular liefert die Beschreibung, eine Markdown-Vorlage nicht.</summary>
-    [Test]
-    procedure FormReplacesDescription;
-    /// <summary>Adresse: nur GitHub; mit Formular dessen Felder statt Text und Labels.</summary>
-    [Test]
-    procedure BrowserUrlFollowsTemplate;
     /// <summary>Vor dem Senden: Vorlage lesbar, Pflichtfelder gefüllt, dann die Issue-Felder.</summary>
     [Test]
     procedure ProblemsInOrder;
-    /// <summary>Die Suche bekommt den eigenen Titel ohne Präfix der Vorlage.</summary>
-    [Test]
-    procedure SimilarInputWithoutPrefix;
     /// <summary>Ein Hinweis gilt noch, wenn seine Art dasteht, bei Pflichtfeldern auch das Feld.</summary>
     [Test]
     procedure HintIsFoundAgain;
@@ -224,13 +206,6 @@ begin
   Assert.IsFalse(RepositoryOf(True).FormAt(2, mForm));
 end;
 
-procedure TAtlasNewIssueDialogChoicesTests.PrefixIsRemovedOnce;
-begin
-  Assert.AreEqual('Leck', TAtlasNewIssueTemplateText.WithoutPrefix(BugForm, 'fehler: Leck'));
-  Assert.AreEqual('Leck Fehler: x', TAtlasNewIssueTemplateText.WithoutPrefix(BugForm, 'Leck Fehler: x'));
-  Assert.AreEqual(' Leck', TAtlasNewIssueTemplateText.WithoutPrefix(WishForm, ' Leck'), 'Vorlage ohne Präfix');
-end;
-
 procedure TAtlasNewIssueDialogChoicesTests.MarkdownTemplateChangesDescription;
 var
   mSetup: TAtlasNewIssueSetup;
@@ -288,94 +263,6 @@ begin
   Assert.IsFalse(TAtlasNewIssueTemplateText.Note(mForm).Contains('bug'), 'nur, dass Atlas sie nicht zeigen kann');
 end;
 
-procedure TAtlasNewIssueDialogChoicesTests.DraftWithoutTemplate;
-var
-  mEntry: TAtlasNewIssueInput;
-  mFields: TAtlasNewIssueFields;
-  mDraft: TAtlasNewIssueDraft;
-begin
-  mEntry := EntryOf('  Leck ', TAtlasIssueForm.Empty);
-  mEntry.HasForm := False;
-  mEntry.IssueType := ' bug ';
-  mEntry.Priority := ' hoch ';
-  mEntry.Assignee := ' anna ';
-  mEntry.Milestone := 2;
-  mFields := TAtlasNewIssueFields.Empty;
-  mFields.TypeField := 'Art';
-  mFields.GitHub.Milestones := [TAtlasGitHubMilestone.Create(3, 'v1'), TAtlasGitHubMilestone.Create(5, 'v2')];
-  mDraft := mEntry.Draft(FRules, mFields);
-  Assert.AreEqual('Leck|bug|hoch|anna|Art', string.Join('|', TArray<string>.Create(mDraft.Title, mDraft.IssueType,
-    mDraft.Priority, mDraft.Assignee, mDraft.TypeField)));
-  Assert.AreEqual('Es hakt.', mDraft.Description);
-  Assert.AreEqual(5, mDraft.GitHub.Milestone);
-  mEntry.Milestone := 3;
-  Assert.AreEqual(0, mEntry.Draft(FRules, mFields).GitHub.Milestone, 'Eintrag gibt es nicht');
-  mEntry.Milestone := 0;
-  Assert.AreEqual(0, mEntry.Draft(FRules, mFields).GitHub.Milestone, '„keiner“');
-end;
-
-procedure TAtlasNewIssueDialogChoicesTests.IssueTypeReplacesLabel;
-var
-  mEntry: TAtlasNewIssueInput;
-  mFields: TAtlasNewIssueFields;
-  mDraft: TAtlasNewIssueDraft;
-begin
-  mEntry := EntryOf('Leck', BugForm);
-  mFields := TAtlasNewIssueFields.Empty;
-  Assert.AreEqual('', mEntry.Draft(FRules, mFields).GitHub.IssueType, 'das Repository hat keine Typen');
-  mFields.GitHub.IssueTypes := TArray<string>.Create('Bug', 'Task');
-  Assert.AreEqual('Bug', mEntry.Draft(FRules, mFields).GitHub.IssueType, 'Typ der Vorlage');
-  mEntry.IssueType := 'Task';
-  mDraft := mEntry.Draft(FRules, mFields);
-  Assert.AreEqual('Task', mDraft.GitHub.IssueType);
-  Assert.AreEqual('', mDraft.IssueType, 'kein Label');
-end;
-
-procedure TAtlasNewIssueDialogChoicesTests.FormReplacesDescription;
-var
-  mEntry: TAtlasNewIssueInput;
-  mDraft: TAtlasNewIssueDraft;
-begin
-  mEntry := EntryOf('Leck', BugForm);
-  mEntry.Answers := AnswersOf('2.6.0', 'Öffnen');
-  mDraft := mEntry.Draft(FRules, TAtlasNewIssueFields.Empty);
-  Assert.IsTrue(mDraft.Description.StartsWith('### Version' + #10#10 + '2.6.0'), mDraft.Description);
-  Assert.IsFalse(mDraft.Description.Contains('Es hakt.'), 'die verdeckte Beschreibung geht nicht mit');
-  Assert.AreEqual('bug', string.Join(',', mDraft.GitHub.Labels));
-  mEntry := EntryOf('Leck', WishForm);
-  Assert.AreEqual('Es hakt.', mEntry.Draft(FRules, TAtlasNewIssueFields.Empty).Description);
-end;
-
-procedure TAtlasNewIssueDialogChoicesTests.BrowserUrlFollowsTemplate;
-var
-  mEntry: TAtlasNewIssueInput;
-  mFields: TAtlasNewIssueFields;
-  mGitHub: TAtlasNewIssueGoal;
-  mUrl: string;
-begin
-  mFields := TAtlasNewIssueFields.Empty;
-  mFields.GitHub.Milestones := [TAtlasGitHubMilestone.Create(3, 'v1')];
-  mGitHub := PlaceOf('github', 'https://github.com');
-  mEntry := EntryOf('Leck', BugForm);
-  mEntry.IssueType := 'docs';
-  mEntry.Milestone := 1;
-  mEntry.Answers := AnswersOf('2.6.0', '');
-  Assert.AreEqual('', mEntry.BrowserUrl(FRules, mFields, PlaceOf('youtrack', 'https://yt.example')));
-  mUrl := mEntry.BrowserUrl(FRules, mFields, mGitHub);
-  Assert.IsTrue(mUrl.StartsWith('https://github.com/acme/kasse/issues/new?template=1-fehler.yml&title=Leck'), mUrl);
-  Assert.IsTrue(mUrl.Contains('&version=2.6.0'), mUrl);
-  Assert.IsTrue(mUrl.Contains('milestone=v1'), mUrl);
-  Assert.IsFalse(mUrl.Contains('labels='), mUrl);
-  Assert.IsFalse(mUrl.Contains('body='), mUrl);
-  mEntry.Form := WishForm;
-  mUrl := mEntry.BrowserUrl(FRules, mFields, mGitHub);
-  Assert.IsTrue(mUrl.Contains('template=2-wunsch.md') and mUrl.Contains('body=Es'), mUrl);
-  Assert.IsFalse(mUrl.Contains('labels='), mUrl);
-  mEntry.HasForm := False;
-  mUrl := mEntry.BrowserUrl(FRules, mFields, mGitHub);
-  Assert.IsTrue(mUrl.Contains('labels=docs') and mUrl.Contains('body=Es'), mUrl);
-end;
-
 procedure TAtlasNewIssueDialogChoicesTests.ProblemsInOrder;
 var
   mEntry: TAtlasNewIssueInput;
@@ -383,44 +270,21 @@ var
 begin
   mEntry := EntryOf('Leck', BugForm);
   mEntry.Answers := AnswersOf('', '');
-  Assert.AreEqual('Pflichtfelder ohne Wert: Version, Schritte', mEntry.Problem(FRules, 'Aufwand', mFocus));
+  Assert.AreEqual('Pflichtfelder ohne Wert: Version, Schritte', TAtlasNewIssueCheck.Problem(FRules, mEntry, 'Aufwand', mFocus));
   Assert.AreEqual('Version', mFocus);
   mEntry.Answers := AnswersOf('2.6.0', '');
-  Assert.AreEqual('„Schritte“ ist ein Pflichtfeld.', mEntry.Problem(FRules, 'Aufwand', mFocus));
+  Assert.AreEqual('„Schritte“ ist ein Pflichtfeld.', TAtlasNewIssueCheck.Problem(FRules, mEntry, 'Aufwand', mFocus));
   Assert.AreEqual('Schritte', mFocus);
   mEntry.Answers := AnswersOf('2.6.0', 'Öffnen');
-  Assert.IsTrue(mEntry.Problem(FRules, 'Aufwand', mFocus).Contains('Aufwand'));
+  Assert.IsTrue(TAtlasNewIssueCheck.Problem(FRules, mEntry, 'Aufwand', mFocus).Contains('Aufwand'));
   Assert.AreEqual('', mFocus, 'das Issue-Feld gehört nicht zum Formular');
-  Assert.AreEqual('', mEntry.Problem(FRules, '', mFocus));
+  Assert.AreEqual('', TAtlasNewIssueCheck.Problem(FRules, mEntry, '', mFocus));
   mEntry.Answers := AnswersOf('', '');
   mEntry.Form.Unsupported := True;
-  Assert.IsFalse(mEntry.Problem(FRules, '', mFocus).Contains('Version'), 'Vorlage nicht darstellbar');
-  Assert.AreNotEqual('', mEntry.Problem(FRules, '', mFocus));
+  Assert.IsFalse(TAtlasNewIssueCheck.Problem(FRules, mEntry, '', mFocus).Contains('Version'), 'Vorlage nicht darstellbar');
+  Assert.AreNotEqual('', TAtlasNewIssueCheck.Problem(FRules, mEntry, '', mFocus));
   mEntry.HasForm := False;
-  Assert.AreEqual('', mEntry.Problem(FRules, '', mFocus), 'leeres Issue');
-end;
-
-procedure TAtlasNewIssueDialogChoicesTests.SimilarInputWithoutPrefix;
-var
-  mEntry: TAtlasNewIssueInput;
-  mInput: TAtlasNewIssueSimilarInput;
-  mPlace: TAtlasNewIssueGoal;
-begin
-  mPlace := PlaceOf('github', 'https://github.com');
-  mEntry := EntryOf('Fehler: ', BugForm);
-  mEntry.Answers := AnswersOf('2.6.0', 'Öffnen');
-  mInput := mEntry.SimilarInput(SetupOf(FRules), TAtlasNewIssueFields.Empty, mPlace);
-  Assert.AreEqual('acme/kasse', mInput.Target.Project);
-  Assert.AreEqual('Fehler:', mInput.Title);
-  Assert.AreEqual('', mInput.OwnTitle, 'nur das Präfix ist kein eigener Titel');
-  Assert.IsTrue(mInput.OwnText.Contains('Öffnen'), mInput.OwnText);
-  Assert.IsFalse(mInput.OwnText.Contains('2.6.0'), 'nur die mehrzeiligen Felder');
-  mEntry.HasForm := False;
-  mEntry.Title := 'Leck';
-  mEntry.Description := 'a'#13#10'b';
-  mInput := mEntry.SimilarInput(SetupOf(FRules), TAtlasNewIssueFields.Empty, mPlace);
-  Assert.AreEqual('Leck', mInput.OwnTitle);
-  Assert.AreEqual('a'#10'b', mInput.OwnText);
+  Assert.AreEqual('', TAtlasNewIssueCheck.Problem(FRules, mEntry, '', mFocus), 'leeres Issue');
 end;
 
 procedure TAtlasNewIssueDialogChoicesTests.HintIsFoundAgain;

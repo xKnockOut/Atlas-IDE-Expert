@@ -136,7 +136,8 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.Views,
   Atlas.IDE.Tracker.Issues.Internals.TimePlan,
   Atlas.Plugin.Diagnostics.UserIdle,
-  Atlas.IDE.Tracker.Issues.Internals.Texts;
+  Atlas.IDE.Tracker.Issues.Internals.Texts,
+  Atlas.Text.Durations;
 
 type
 {$SCOPEDENUMS ON}
@@ -280,13 +281,13 @@ begin
   mTotal := FStore.CurrentTotal;
   mField := TAtlasIdeTimeField.None;
   mField.Key := FClock.Issue.Key;
-  mField.Clock := TAtlasTimeRounding.ClockText(mTotal);
+  mField.Clock := TTextDurations.ClockText(mTotal);
   if FClock.Paused then
   begin
     mField.Clock := TAtlasTimeMessages.Fmt(TAtlasTimeMessageId.TimeStatusPaused, [mField.Clock]);
   end;
   mField.Hint := TAtlasTimeMessages.Fmt(TAtlasTimeMessageId.TimeStatusHint, [FClock.Issue.Key,
-    TAtlasTimeRounding.DurationText(TAtlasTimeRounding.Minutes(mTotal, 1))]);
+    TTextDurations.DurationText(TTextDurations.Minutes(mTotal, 1))]);
   mOwner := Self;
   mField.Menu :=
     function: TAtlasTrackerMenuEntries
@@ -394,7 +395,7 @@ begin
   FStore.Flush;
   mTotal := FStore.CurrentTotal;
   if not TAtlasTrackerViews.Prompts.Confirm(TAtlasTimeMessages.Fmt(TAtlasTimeMessageId.TimeResetConfirm,
-    [mIssue.Key, TAtlasTimeRounding.DurationText(TAtlasTimeRounding.Minutes(mTotal, 1))])) then
+    [mIssue.Key, TTextDurations.DurationText(TTextDurations.Minutes(mTotal, 1))])) then
   begin
     Exit;
   end;
@@ -416,7 +417,7 @@ begin
   end;
   mIssue := FClock.Issue;
   FStore.Flush;
-  mText := TAtlasTimeRounding.ClockText(FStore.CurrentTotal);
+  mText := TTextDurations.ClockText(FStore.CurrentTotal);
   if not TAtlasTrackerViews.Prompts.AskText(TAtlasTimeMessages.Text(TAtlasTimeMessageId.TimeCorrectCaption),
     TAtlasTimeMessages.Fmt(TAtlasTimeMessageId.TimeCorrectPrompt, [mIssue.Key]), mText) then
   begin
@@ -550,7 +551,7 @@ end;
 
 function TAtlasIdeTrackerTime.TimeText(const AKey: string): string;
 begin
-  Result := TAtlasTimeRounding.DurationText(TAtlasTimeRounding.Minutes(Seconds(AKey),
+  Result := TTextDurations.DurationText(TTextDurations.Minutes(Seconds(AKey),
     TAtlasTrackerIssuesSettings.Current.IssuesTimeRounding));
 end;
 

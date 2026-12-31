@@ -307,6 +307,7 @@ Atlas.IDE.Tests.Testing.Internals.Settings.Tests
 Atlas.IDE.Tests.Testing.Internals.UnitMatch.Tests
 # Atlas.IDE.Tracker
 Atlas.IDE.Tracker.Issues.Internals.Attach.Tests
+Atlas.IDE.Tracker.Issues.Hosting.AttachSize.Tests
 Atlas.IDE.Tracker.Issues.Internals.Board.Tests
 Atlas.Plugin.Markdown.Checklist.Tests
 Atlas.IDE.Tracker.Issues.Internals.ChecklistTestLinks.Tests
@@ -928,6 +929,8 @@ Atlas.Text.Fuzzy.Tests
 Atlas.Text.Glob.Tests
 Atlas.Text.DocFolders.Tests
 Atlas.Text.Csv.Tests
+Atlas.Text.Durations.Tests
+Atlas.Text.Lists.Tests
 Atlas.Text.Files.Tests
 Atlas.Text.Locked.Tests
 Atlas.Text.Reporting.Tests
@@ -2552,7 +2555,8 @@ Atlas.IDE.Tracker.Issues.Hosting.MyIssues.SelectionTexts.Tests
 Atlas.IDE.Tracker.Issues.Hosting.QueryEdit.Texts.Tests
 Atlas.IDE.Tracker.Issues.Internals.GitHubCounts.Tests
 Atlas.IDE.Tracker.Issues.Contract.Tags.Tests
-Atlas.IDE.Tracker.Issues.Contract.BoardSearch.Tests
+Atlas.IDE.Tracker.Issues.Internals.BoardSearch.Tests
+Atlas.IDE.Tracker.Issues.Internals.CiCancels.Tests
 Atlas.IDE.Tracker.Issues.Internals.TagJson.Tests
 Atlas.IDE.Tracker.Issues.Internals.YouTrackTags.Tests
 Atlas.IDE.Tracker.Issues.Internals.GitHubTags.Tests
@@ -2584,6 +2588,7 @@ Atlas.IDE.Tracker.Issues.Internals.StatusState.Tests
 Atlas.IDE.Tracker.Issues.Internals.SprintStart.Tests
 Atlas.IDE.Tracker.Issues.Providers.SettingsPlan.Tests
 Atlas.IDE.Tracker.Issues.Internals.NewIssuePlan.Tests
+Atlas.IDE.Tracker.Issues.Internals.NewIssueDraft.Tests
 Atlas.IDE.Tracker.Issues.Internals.NewIssueHints.Tests
 Atlas.IDE.Tracker.Issues.Internals.NewIssueSimilar.Tests
 Atlas.IDE.Tracker.Issues.Internals.AttachPlan.Tests
@@ -2593,6 +2598,7 @@ Atlas.IDE.Tracker.Issues.Internals.SprintLoad.Tests
 Atlas.IDE.Tracker.Issues.Internals.SprintTile.Tests
 Atlas.IDE.Tracker.Issues.Internals.SprintReport.Tests
 Atlas.IDE.Tracker.Issues.Internals.VersionsPlan.Tests
+Atlas.IDE.Tracker.Issues.Hosting.VersionShares.Tests
 Atlas.IDE.Tracker.Issues.Internals.VersionsLoad.Tests
 Atlas.IDE.Tracker.Issues.Internals.VersionsQuery.Tests
 Atlas.IDE.Tracker.Issues.Internals.IdeVersions.Tests

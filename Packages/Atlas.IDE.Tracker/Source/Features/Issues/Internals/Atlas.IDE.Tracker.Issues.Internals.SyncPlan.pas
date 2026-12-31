@@ -20,7 +20,8 @@ uses
   Atlas.Plugin.Settings.Values,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Rights,
-  Atlas.IDE.Tracker.Issues.Contract.Workflow;
+  Atlas.IDE.Tracker.Issues.Contract.Workflow,
+  Atlas.IDE.Tracker.Issues.Contract.Transitions;
 
 type
   /// <summary>Zugriff auf ein Issue im Hintergrund: Schreiben, Regeln, Felder, Zeitbuchung (nil, wenn der Anbieter
@@ -196,7 +197,6 @@ uses
   System.SysUtils,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Internals.Connections,
-  Atlas.IDE.Tracker.Issues.Contract.Transitions,
   Atlas.IDE.Tracker.Issues.Internals.Rights,
   Atlas.IDE.Tracker.Issues.Internals.Settings,
   Atlas.IDE.Tracker.Issues.Internals.Workflow;
@@ -433,7 +433,7 @@ begin
   end;
   // Kein Übergang führt nach issues.startState: der Zustand bleibt, die Zeile nennt die erlaubten.
   Result.Current := AStarted.Rules.Current;
-  Result.Transitions := TAtlasTrackerTransitions.Captions(AStarted.Rules);
+  Result.Transitions := AStarted.Rules.Captions;
   Result.Block := TAtlasTrackerStartBlock.NoTransitions;
   if Length(Result.Transitions) > 0 then
   begin

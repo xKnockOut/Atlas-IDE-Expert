@@ -9,7 +9,8 @@ interface
 
 uses
   Atlas.Plugin.Settings.Exchange,
-  Atlas.Plugin.Settings.ModuleSettings;
+  Atlas.Plugin.Settings.ModuleSettings,
+  Atlas.Text.Durations;
 
 type
   /// <summary>Einstellungen: Issues und Tracker.</summary>
@@ -355,7 +356,7 @@ type
     cIssuesGitHubStateProject = 'project';
     cIssuesGitHubStateLabel = 'label';
     /// <summary>Grenzen und Vorgaben der Zeiterfassung (#1267, issues.idleMinutes, issues.timeRounding); wie
-    /// TAtlasTimeClock bzw. TAtlasTimeRounding.</summary>
+    /// TAtlasTimeClock bzw. TTextDurations.</summary>
     cMinIssuesIdleMinutes = 1;
     /// <summary>Höchstwert für issues.timeRounding.</summary>
     cMaxIssuesTimeRounding = 60;

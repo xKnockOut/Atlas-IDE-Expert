@@ -14,7 +14,7 @@
 /// Schmal tragen die Kopfzeilen einen Pfeil zum Auf- und Zuklappen; mit
 /// Swimlanes steht links je Zeile ihr Name, die eigene Zeile ist in
 /// Akzentfarbe markiert. Beim Ziehen ist die Zielspalte hervorgehoben, wenn der
-/// Workflow sie zulässt (TAtlasBoardTransitions), die Karte bleibt gepunktet an
+/// Workflow sie zulässt (IAtlasBoardRules.Allowed), die Karte bleibt gepunktet an
 /// ihrem Platz und folgt der Maus.</remarks>
 unit Atlas.IDE.Tracker.Issues.Hosting.BoardPainter;
 
@@ -51,6 +51,8 @@ type
     /// <summary>Beschriftung einer Spalte (Board-Nummer, -1 = ohne Spalte); nil = leer.</summary>
     ColumnName: TFunc<Integer, string>;
     Drag: TAtlasBoardPaintDrag;
+    /// <summary>Stufe der Priorität für den Farbbalken; nil = unbekannt.</summary>
+    Rules: IAtlasBoardRules;
     /// <summary>Pixel je Zoll der Zeichenfläche und Abstand zwischen den Spalten (schon skaliert).</summary>
     PixelsPerInch: Integer;
     Gap: Integer;
@@ -147,20 +149,29 @@ begin
   end;
 end;
 
-function PriorityColor(const ACard: TAtlasBoardCard; const AColors: TAtlasColors): TColor;
+/// <summary>Farbe des Balkens von ACard: die des Trackers, sonst nach der Stufe aus ARules (nil = unbekannt).</summary>
+function PriorityColor(const ACard: TAtlasBoardCard; const AColors: TAtlasColors;
+  const ARules: IAtlasBoardRules): TColor;
+var
+  mPriority: TAtlasBoardPriority;
 begin
   if TryWebColor(ACard.PriorityColor, Result) then
   begin
     Exit;
   end;
-  case TAtlasBoardCards.PriorityLevel(ACard.Priority) of
-    TAtlasBoardCards.cPriorityCritical:
+  mPriority := TAtlasBoardPriority.Unknown;
+  if ARules <> nil then
+  begin
+    mPriority := ARules.PriorityOf(ACard.Priority);
+  end;
+  case mPriority of
+    TAtlasBoardPriority.Critical:
       Result := ToColor(AColors.Error);
-    TAtlasBoardCards.cPriorityHigh:
+    TAtlasBoardPriority.High:
       Result := ToColor(AColors.Warn);
-    TAtlasBoardCards.cPriorityNormal:
+    TAtlasBoardPriority.Normal:
       Result := ToColor(AColors.Accent);
-    TAtlasBoardCards.cPriorityLow:
+    TAtlasBoardPriority.Low:
       Result := ToColor(AColors.Muted);
   else
     Result := ToColor(AColors.Line);
@@ -294,7 +305,7 @@ begin
   mCard := FInput.Snapshot.Cards[APlace.Card];
   mLine := FCanvas.TextHeight('Ag');
   PaintCardFrame(FCanvas, FInput.Colors, ABounds, SameText(mCard.Key, FInput.ActiveKey), AGhost,
-    PriorityColor(mCard, FInput.Colors));
+    PriorityColor(mCard, FInput.Colors, FInput.Rules));
   // Kopfzeile: Kennung links; rechts Zuständiger, Checkliste, Schloss.
   mRight := PaintMarks(FCanvas, FInput.Colors, mCard, ABounds, mLine);
   FCanvas.Font.Style := [fsBold];

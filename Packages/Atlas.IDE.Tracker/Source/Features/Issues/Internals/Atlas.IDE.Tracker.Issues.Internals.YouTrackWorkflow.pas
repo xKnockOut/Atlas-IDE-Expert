@@ -32,7 +32,8 @@ uses
   System.JSON,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Contract.Board;
+  Atlas.IDE.Tracker.Issues.Contract.Board,
+  Atlas.IDE.Tracker.Issues.Contract.Transitions;
 
 type
   TAtlasYouTrackWorkflow = class

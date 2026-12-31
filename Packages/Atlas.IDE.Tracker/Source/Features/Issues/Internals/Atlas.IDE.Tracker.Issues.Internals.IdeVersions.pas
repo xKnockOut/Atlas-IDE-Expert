@@ -182,7 +182,9 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.VersionMover,
   Atlas.IDE.Tracker.Issues.Internals.VersionsLoad,
   Atlas.IDE.Tracker.Issues.Internals.VersionsPlan,
-  Atlas.IDE.Tracker.Issues.Internals.Views;
+  Atlas.IDE.Tracker.Issues.Internals.Views,
+  Atlas.IDE.Tracker.Issues.Internals.CiCancels,
+  Atlas.IDE.Tracker.Issues.Internals.VersionsAccess;
 
 type
 {$SCOPEDENUMS ON}

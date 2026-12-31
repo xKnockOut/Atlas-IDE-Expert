@@ -124,7 +124,8 @@ uses
   System.SysUtils,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Tracker.Shell.Texts,
-  Atlas.IDE.Tracker.Issues.Contract.Workflow;
+  Atlas.IDE.Tracker.Issues.Contract.Workflow,
+  Atlas.Text.Lists;
 
 const
   cNameColumn = 110;
@@ -342,9 +343,9 @@ begin
   FView.StateField.Value := AConnection.StateField;
   FView.AssigneeField.Value := AConnection.AssigneeField;
   FView.StartState.Value := AConnection.StartState;
-  FView.EndStates.Text := TAtlasTrackerSyncOptions.ListText(AConnection.EndStates);
-  FView.EndFields.Text := TAtlasTrackerSyncOptions.ListText(AConnection.EndFields);
-  FView.ReviewStates.Text := TAtlasTrackerSyncOptions.ListText(AConnection.ReviewStates);
+  FView.EndStates.Text := TTextLists.Join(AConnection.EndStates);
+  FView.EndFields.Text := TTextLists.Join(AConnection.EndFields);
+  FView.ReviewStates.Text := TTextLists.Join(AConnection.ReviewStates);
 end;
 
 procedure TAtlasTrackerConnectionsPart.AllowFields;

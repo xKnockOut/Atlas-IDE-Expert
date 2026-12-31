@@ -107,7 +107,8 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.Workflow,
   Atlas.IDE.Tracker.Issues.Internals.Texts,
   Atlas.IDE.Tracker.Issues.Contract.Workflow,
-  Atlas.IDE.Tracker.Issues.Contract.Connections;
+  Atlas.IDE.Tracker.Issues.Contract.Connections,
+  Atlas.IDE.Tracker.Issues.Contract.Transitions;
 
 type
   /// <summary>Anbieter, der jeden Schreibzugriff als Zeile mitschreibt; scheitert beim Aufruf FailOn (Text des

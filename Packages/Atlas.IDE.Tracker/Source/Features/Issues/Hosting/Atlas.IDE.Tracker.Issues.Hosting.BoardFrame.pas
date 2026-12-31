@@ -650,6 +650,7 @@ begin
   mInput.Folds := FFolds;
   mInput.ColumnName := FEvents.ColumnName;
   mInput.Drag := FDrag;
+  mInput.Rules := FRules;
   mInput.PixelsPerInch := CurrentPPI;
   mInput.Gap := Metrics.Gap;
   mPainter := TAtlasBoardPainter.Create(Canvas, mInput);
@@ -1054,7 +1055,11 @@ begin
   Result.Tag :=
     procedure(AName: string)
     begin
-      TAtlasBoardTagFilter.Apply(mFrame.FParts.Search, mFrame.FChoices.FBars, AName);
+      if mFrame.FParts.View.Rules <> nil then
+      begin
+        TAtlasBoardTagFilter.Apply(mFrame.FParts.Search, mFrame.FChoices.FBars,
+          mFrame.FParts.View.Rules.TagTerm(AName));
+      end;
     end;
 end;
 

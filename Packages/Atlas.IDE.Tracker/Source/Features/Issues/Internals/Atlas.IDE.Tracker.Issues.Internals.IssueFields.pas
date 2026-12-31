@@ -217,7 +217,9 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.FieldRows,
   Atlas.IDE.Tracker.Issues.Internals.FieldText,
   Atlas.IDE.Tracker.Issues.Internals.Settings,
-  Atlas.IDE.Tracker.Issues.Internals.Texts;
+  Atlas.IDE.Tracker.Issues.Internals.Texts,
+  Atlas.IDE.Tracker.Issues.Internals.CiCancels,
+  Atlas.Text.Lists;
 
 /// <summary>Grund, warum die Felder von AKey nicht gelesen sind: die Meldung des Trackers, sonst ein Text zum Fehler.
 /// </summary>
@@ -522,7 +524,7 @@ begin
   end;
   if FState.HasSheet then
   begin
-    ABar.ShowRows(FState.Rows(TAtlasTrackerSyncOptions.ParseList(
+    ABar.ShowRows(FState.Rows(TTextLists.Parse(
       TAtlasTrackerIssuesSettings.Current.IssuesPreviewHiddenFields),
       FHooks.LockReason));
   end

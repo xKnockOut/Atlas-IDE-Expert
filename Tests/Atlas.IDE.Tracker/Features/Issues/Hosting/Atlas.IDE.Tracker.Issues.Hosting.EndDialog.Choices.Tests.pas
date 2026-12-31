@@ -98,7 +98,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Internals.EndSteps,
   Atlas.IDE.Tracker.Issues.Hosting.EndDialog.Choices,
-  Atlas.IDE.Tracker.Issues.TestSupport;
+  Atlas.IDE.Tracker.Issues.TestSupport,
+  Atlas.IDE.Tracker.Issues.Contract.Transitions;
 
 /// <summary>Zielzustand mit den Zielen AEndStates.</summary>
 function StateOf(const AEndStates: string): TAtlasEndStateChoice;

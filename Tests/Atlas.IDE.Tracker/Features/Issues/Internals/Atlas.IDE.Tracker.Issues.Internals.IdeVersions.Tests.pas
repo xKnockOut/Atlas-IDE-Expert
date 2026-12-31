@@ -174,7 +174,8 @@ uses
   Atlas.Tests.Wait,
   Atlas.IDE.Tracker.Issues.Contract.Environment,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Contract.VersionsView;
+  Atlas.IDE.Tracker.Issues.Contract.VersionsView,
+  Atlas.IDE.Tracker.Issues.Internals.VersionsAccess;
 
 type
   /// <summary>Browser, der nur mitschreibt.</summary>

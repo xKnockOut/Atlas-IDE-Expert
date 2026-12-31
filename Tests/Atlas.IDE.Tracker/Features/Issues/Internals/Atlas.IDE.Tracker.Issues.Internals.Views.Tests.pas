@@ -329,7 +329,7 @@ begin
   Assert.AreEqual('', mTitle);
   Assert.AreEqual('', mDescription);
   mOther := 'z';
-  Assert.IsFalse(TAtlasTrackerViews.Links.LinkIssue('ATL-1', 'YouTrack', mKind, mOther));
+  Assert.IsFalse(TAtlasTrackerViews.Links.LinkIssue('ATL-1', Default(TAtlasLinkKeyForm), mKind, mOther));
   Assert.AreEqual('', mOther);
   Assert.AreEqual<TAtlasBlockedChoice>(TAtlasBlockedChoice.Cancel, TAtlasTrackerViews.Links.AskBlocked(nil));
   mDontAsk := True;

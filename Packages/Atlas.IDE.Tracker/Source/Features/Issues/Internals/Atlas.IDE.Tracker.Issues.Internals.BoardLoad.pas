@@ -161,7 +161,8 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Tracker.Issues.Internals.Texts,
   Atlas.IDE.Tracker.Issues.Internals.Views,
-  Atlas.IDE.Tracker.Issues.Internals.Board;
+  Atlas.IDE.Tracker.Issues.Internals.Board,
+  Atlas.IDE.Tracker.Issues.Internals.CiCancels;
 
 { TAtlasIdeBoardLoad }
 

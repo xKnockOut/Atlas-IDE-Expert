@@ -105,7 +105,8 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.Vcs,
   Atlas.IDE.Tracker.Issues.Internals.Texts,
   Atlas.IDE.Tracker.Issues.Internals.Views,
-  Atlas.IDE.Tracker.Issues.Internals.TimeLog;
+  Atlas.IDE.Tracker.Issues.Internals.TimeLog,
+  Atlas.Text.Durations;
 
 type
   /// <summary>Der offene Buchungsdialog für nachgeladene Werte; nil, sobald er geschlossen ist.</summary>
@@ -253,7 +254,7 @@ begin
       end;
       // GitHub: Aufwand als Kommentar, die Beschreibung darunter.
       mComment := TAtlasTimePlan.BookComment(TAtlasTimeMessages.Fmt(TAtlasTimeMessageId.TimeBookComment,
-        [TAtlasTimeRounding.DurationText(AItem.Minutes)]), AItem.Text);
+        [TTextDurations.DurationText(AItem.Minutes)]), AItem.Text);
       mOwner.FSync.Apply(mProvider, mTarget, mKey, TAtlasTrackerWrite.CommentOnly(mComment), ADone);
     end;
 end;
@@ -396,7 +397,7 @@ begin
   if Active and TAtlasTimePlan.Offers(mTotal) and Assigned(FReport) then
   begin
     FReport(TAtlasTimeMessages.Fmt(TAtlasTimeMessageId.TimeBookLocked,
-      [TAtlasTimeRounding.DurationText(TAtlasTimeRounding.Minutes(mTotal, 1)), AIssue.Key, mLock]));
+      [TTextDurations.DurationText(TTextDurations.Minutes(mTotal, 1)), AIssue.Key, mLock]));
   end;
 end;
 
@@ -463,7 +464,7 @@ begin
         if Assigned(FReport) then
         begin
           FReport(TAtlasTimeMessages.Fmt(TAtlasTimeMessageId.TimeBookDone,
-            [TAtlasTimeRounding.DurationText(mItem.Minutes), AIssue.Key]));
+            [TTextDurations.DurationText(mItem.Minutes), AIssue.Key]));
         end;
       end;
     TAtlasTimeDecision.Discarded:
@@ -535,7 +536,7 @@ begin
     TAtlasTimeListAction.Discard:
       if TAtlasTrackerViews.Prompts.Confirm(TAtlasTimeMessages.Fmt(TAtlasTimeMessageId.TimeResetConfirm,
         [mItems[mIndex].Issue.Key,
-        TAtlasTimeRounding.DurationText(TAtlasTimeRounding.Minutes(mItems[mIndex].Seconds, 1))])) then
+        TTextDurations.DurationText(TTextDurations.Minutes(mItems[mIndex].Seconds, 1))])) then
       begin
         Settle(mItems[mIndex].Issue, mItems[mIndex].Seconds);
       end;

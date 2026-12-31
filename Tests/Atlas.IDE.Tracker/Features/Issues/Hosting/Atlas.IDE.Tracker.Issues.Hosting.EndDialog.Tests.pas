@@ -160,6 +160,7 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.Texts,
   Atlas.IDE.Tracker.Issues.Contract.Workflow,
   Atlas.IDE.Tracker.Issues.TestSupport,
+  Atlas.IDE.Tracker.Issues.Contract.Transitions,
   Atlas.Tests.CommentDraftFake;
 
 function Options(const AEndStates: string): TAtlasTrackerSyncOptions;

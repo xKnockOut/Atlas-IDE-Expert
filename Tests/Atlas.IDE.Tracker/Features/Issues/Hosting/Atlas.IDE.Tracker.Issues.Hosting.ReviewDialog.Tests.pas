@@ -87,7 +87,8 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.Review,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Tracker.Issues.Hosting.ReviewDialog,
-  Atlas.IDE.Tracker.Issues.Contract.Workflow;
+  Atlas.IDE.Tracker.Issues.Contract.Workflow,
+  Atlas.IDE.Tracker.Issues.Contract.Transitions;
 
 function Options: TAtlasTrackerSyncOptions;
 begin

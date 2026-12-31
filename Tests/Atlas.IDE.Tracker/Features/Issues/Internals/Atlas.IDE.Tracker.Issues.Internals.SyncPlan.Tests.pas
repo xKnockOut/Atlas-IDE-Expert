@@ -83,7 +83,8 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.Settings,
   Atlas.IDE.Tracker.Issues.Internals.SyncPlan,
   Atlas.IDE.Tracker.Issues.Internals.Workflow,
-  Atlas.IDE.Tracker.Issues.Contract.Workflow;
+  Atlas.IDE.Tracker.Issues.Contract.Workflow,
+  Atlas.IDE.Tracker.Issues.Contract.Transitions;
 
 type
   /// <summary>Anbieter, der jeden Zugriff als Zeile mitschreibt. Regeln: aktueller Zustand Open, Übergang „Start“

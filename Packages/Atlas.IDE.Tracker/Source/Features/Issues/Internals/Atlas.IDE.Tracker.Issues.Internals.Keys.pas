@@ -1,14 +1,16 @@
 ﻿/// <summary>Kennungen von Issues aus Eingaben („ATL-12“, „#753“, „753“, Adresse), ohne VCL und Netz (#1279,
 /// #2135).</summary>
-unit Atlas.IDE.Tracker.Issues.Contract.Keys;
+unit Atlas.IDE.Tracker.Issues.Internals.Keys;
 
 interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Tracker.Issues.Contract;
+  Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.Links;
 
 type
+  /// <summary>Kennungen aus Eingaben, je Tracker.</summary>
   TAtlasTrackerKeys = record
   public
     /// <summary>Kennung aus einer Eingabe ("ATL-12", "#753", "753", Adresse eines Issues); '' ungültig.
@@ -16,6 +18,8 @@ type
     class function KeyOf(const AProvider, AInput: string): string; static;
     /// <summary>Beispiel für die Eingabe: GitHub "#753", sonst "ATL-123".</summary>
     class function KeyExample(const AProvider: string): string; static;
+    /// <summary>Beispiel und Lesen der Kennung für den Dialog „verknüpfen“.</summary>
+    class function Form(const AProvider: string): TAtlasLinkKeyForm; static;
   end;
 
 implementation
@@ -101,6 +105,19 @@ begin
   begin
     Result := 'ATL-123';
   end;
+end;
+
+class function TAtlasTrackerKeys.Form(const AProvider: string): TAtlasLinkKeyForm;
+var
+  mProvider: string;
+begin
+  mProvider := AProvider;
+  Result.Example := KeyExample(mProvider);
+  Result.KeyOf :=
+    function(AInput: string): string
+    begin
+      Result := TAtlasTrackerKeys.KeyOf(mProvider, AInput);
+    end;
 end;
 
 class function TAtlasTrackerKeys.KeyOf(const AProvider, AInput: string): string;

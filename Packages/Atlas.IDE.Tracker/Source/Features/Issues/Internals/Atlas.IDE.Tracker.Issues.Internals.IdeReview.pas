@@ -155,7 +155,8 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.WorkingCopies,
   Atlas.IDE.Tracker.Issues.Internals.Review,
   Atlas.IDE.Tracker.Issues.Internals.Views,
-  Atlas.IDE.Tracker.Issues.Internals.Texts;
+  Atlas.IDE.Tracker.Issues.Internals.Texts,
+  Atlas.IDE.Tracker.Issues.Contract.Transitions;
 
 const
   /// <summary>Zeitlimit je Aufruf der Versionsverwaltung.</summary>

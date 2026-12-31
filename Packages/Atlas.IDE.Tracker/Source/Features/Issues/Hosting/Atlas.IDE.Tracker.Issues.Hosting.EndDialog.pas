@@ -82,7 +82,8 @@ uses
   Atlas.Vcl.Forms.Dialog,
   Atlas.Vcl.Controls.ControlLocks,
   Atlas.Vcl.Controls.WrapLabel,
-  Atlas.IDE.Tracker.Issues.Contract.Workflow;
+  Atlas.IDE.Tracker.Issues.Contract.Workflow,
+  Atlas.IDE.Tracker.Issues.Contract.Transitions;
 
 type
 
@@ -439,7 +440,7 @@ uses
   Atlas.Plugin.Style.Signal,
   Atlas.Vcl.Theme.Service,
   Atlas.Vcl.Theme.Scaling,
-  Atlas.IDE.Tracker.Issues.Contract.Time;
+  Atlas.Text.Durations;
 
 const
   cGap = 8;
@@ -536,7 +537,7 @@ begin
   mDialog.FParts.Duration.Left := mDialog.ScaleValue(cFieldLeft);
   mDialog.FParts.Duration.Top := 0;
   mDialog.FParts.Duration.Width := mDialog.ScaleValue(cDurationWidth);
-  mDialog.FParts.Duration.Text := TAtlasTimeRounding.ClockText(Int64(TAtlasTimeRounding.Minutes(FTime.Seconds,
+  mDialog.FParts.Duration.Text := TTextDurations.ClockText(Int64(TTextDurations.Minutes(FTime.Seconds,
     FTime.Rounding)) * SecsPerMin);
   mDialog.FParts.WorkType := TAtlasValueBox.Create(mDialog);
   mDialog.FParts.WorkType.Parent := mRow;
@@ -673,7 +674,7 @@ begin
   end
   else if (mParts.BookTime <> nil) and mParts.BookTime.Checked and mParts.BookTime.Enabled then
   begin
-    Result := TAtlasTimeRounding.ParseDuration(mParts.Duration.Text, mMinutes) and (mMinutes > 0);
+    Result := TTextDurations.ParseDuration(mParts.Duration.Text, mMinutes) and (mMinutes > 0);
     APlan.Time := TAtlasTrackerWorkItem.Create(mMinutes, FTime.Date, mParts.WorkType.Value, FTime.Text);
   end;
   for mRow in mParts.Fields do

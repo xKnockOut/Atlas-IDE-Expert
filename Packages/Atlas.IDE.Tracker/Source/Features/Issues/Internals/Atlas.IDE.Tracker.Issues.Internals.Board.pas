@@ -8,8 +8,8 @@
 ///   Kleinschreibung); Karten ohne passende Spalte stehen unter -1.
 /// - Filter „Nur meine“ und Suche (Kennung, Titel, Zuständig, Tags; lokal), mit
 ///   tag:"Name" nach genau einem Tag (TAtlasBoardSearch, #3803).
-/// - Kürzel der Zuständigen ("Marco Bähring" → "MB"), Stufe der Priorität für
-///   den Farbbalken, wenn der Tracker keine Farbe liefert.
+/// - Stufe der Priorität für den Farbbalken, wenn der Tracker keine Farbe
+///   liefert.
 /// - Zwischenspeicher als JSON („Stand vom …“ ohne Netz): eine Datei je Tracker
 ///   im Ordner der Issue-Vorschau; die Sprint-Kachel (#1277) legt mit eigenem
 ///   Namen daneben ab.
@@ -49,6 +49,9 @@ type
       const ASearch: string): TArray<Integer>; static;
     /// <summary>Karte ACard darf nach AColumn: andere Spalte mit einem Wert bzw. einer Option.</summary>
     class function CanMove(const ASnapshot: TAtlasBoardSnapshot; ACard, AColumn: Integer): Boolean; static;
+    /// <summary>Stufe der Priorität aus dem Namen APriority (deutsche und englische Werte von YouTrack und GitHub);
+    /// Unknown bei jedem anderen.</summary>
+    class function PriorityOf(const APriority: string): TAtlasBoardPriority; static;
     /// <summary>Sprint, der ANow (UTC) enthält; sonst der nächste künftige; sonst der letzte; -1 ohne Sprints.
     /// </summary>
     class function CurrentSprint(const ASprints: TArray<TAtlasBoardSprint>; ANow: TDateTime): Integer; static;
@@ -117,6 +120,10 @@ type
     function CanMove(const ASnapshot: TAtlasBoardSnapshot; ACard, AColumn: Integer): Boolean;
     /// <inheritdoc/>
     function Allowed(const ASnapshot: TAtlasBoardSnapshot; ACard, AColumn: Integer): Boolean;
+    /// <inheritdoc/>
+    function PriorityOf(const APriority: string): TAtlasBoardPriority;
+    /// <inheritdoc/>
+    function TagTerm(const AName: string): string;
   end;
 
 implementation
@@ -129,7 +136,7 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.Files,
   Atlas.IDE.Tracker.Issues.Internals.IssueCache,
   Atlas.IDE.Tracker.Issues.Internals.TagJson,
-  Atlas.IDE.Tracker.Issues.Contract.BoardSearch,
+  Atlas.IDE.Tracker.Issues.Internals.BoardSearch,
   Atlas.IDE.Tracker.Issues.Internals.UserJson,
   Atlas.IDE.Tracker.Issues.Contract.Transitions,
   Atlas.Text.Json,
@@ -199,7 +206,37 @@ begin
   end;
 end;
 
-{ TAtlasBoardTransitions }
+class function TAtlasTrackerBoard.PriorityOf(const APriority: string): TAtlasBoardPriority;
+var
+  mName: string;
+begin
+  mName := Trim(APriority);
+  // GitHub-Projekte: "P0" … "P3"; Labels "priority:high".
+  if Pos(':', mName) > 0 then
+  begin
+    mName := Trim(Copy(mName, Pos(':', mName) + 1, MaxInt));
+  end;
+  if MatchText(mName, ['Show-stopper', 'Critical', 'Kritisch', 'Blocker', 'Urgent', 'Dringend', 'P0']) then
+  begin
+    Result := TAtlasBoardPriority.Critical;
+  end
+  else if MatchText(mName, ['Major', 'High', 'Hoch', 'Wichtig', 'P1']) then
+  begin
+    Result := TAtlasBoardPriority.High;
+  end
+  else if MatchText(mName, ['Normal', 'Medium', 'Mittel', 'P2']) then
+  begin
+    Result := TAtlasBoardPriority.Normal;
+  end
+  else if MatchText(mName, ['Minor', 'Low', 'Niedrig', 'Gering', 'Trivial', 'P3', 'P4']) then
+  begin
+    Result := TAtlasBoardPriority.Low;
+  end
+  else
+  begin
+    Result := TAtlasBoardPriority.Unknown;
+  end;
+end;
 
 /// <summary>Werte und Beschriftung von AColumn: ein Übergang mit einem dieser Namen führt in die Spalte.</summary>
 function ColumnValues(const AColumn: TAtlasBoardColumn): TArray<string>;
@@ -211,7 +248,7 @@ end;
 
 class function TAtlasBoardTransitions.Into(const ACard: TAtlasBoardCard; const AColumn: TAtlasBoardColumn): Integer;
 begin
-  Result := TAtlasTrackerTransitions.Into(ACard.Workflow, ColumnValues(AColumn));
+  Result := ACard.Workflow.Into(ColumnValues(AColumn));
 end;
 
 /// <summary>ATransition führt in irgendeine Spalte von ASnapshot.</summary>
@@ -222,7 +259,7 @@ begin
   Result := False;
   for mColumn in ASnapshot.Columns do
   begin
-    Result := Result or TAtlasTrackerTransitions.LeadsTo(ATransition, ColumnValues(mColumn));
+    Result := Result or ATransition.LeadsTo(ColumnValues(mColumn));
   end;
 end;
 
@@ -252,7 +289,7 @@ end;
 
 class function TAtlasBoardTransitions.Names(const ACard: TAtlasBoardCard): string;
 begin
-  Result := TAtlasTrackerTransitions.Names(ACard.Workflow);
+  Result := ACard.Workflow.Names;
 end;
 
 class function TAtlasTrackerBoard.CurrentSprint(const ASprints: TArray<TAtlasBoardSprint>; ANow: TDateTime): Integer;
@@ -719,6 +756,16 @@ end;
 function TAtlasBoardRules.Allowed(const ASnapshot: TAtlasBoardSnapshot; ACard, AColumn: Integer): Boolean;
 begin
   Result := TAtlasBoardTransitions.Allowed(ASnapshot, ACard, AColumn);
+end;
+
+function TAtlasBoardRules.PriorityOf(const APriority: string): TAtlasBoardPriority;
+begin
+  Result := TAtlasTrackerBoard.PriorityOf(APriority);
+end;
+
+function TAtlasBoardRules.TagTerm(const AName: string): string;
+begin
+  Result := TAtlasBoardSearch.TagTerm(AName);
 end;
 
 end.

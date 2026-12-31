@@ -158,7 +158,8 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.SprintReport,
   Atlas.IDE.Tracker.Issues.Internals.IdeBoard,
   Atlas.IDE.Tracker.Issues.Internals.RequestCancel,
-  Atlas.IDE.Tracker.Issues.Internals.Texts;
+  Atlas.IDE.Tracker.Issues.Internals.Texts,
+  Atlas.IDE.Tracker.Issues.Contract.Sprint;
 
 const
   cStopWaitMs = 1000;

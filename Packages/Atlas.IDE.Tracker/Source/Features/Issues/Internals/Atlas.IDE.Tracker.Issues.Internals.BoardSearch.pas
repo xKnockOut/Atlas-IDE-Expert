@@ -4,8 +4,8 @@
 /// alles muss passen, Groß- und Kleinschreibung zählen nicht. Ein Anführungszeichen im Namen steht doppelt. Fehlt das
 /// schließende, tippt der Benutzer noch: Dann genügt ein Teil des Namens. „tag:“ ohne Namen schränkt nichts ein.
 /// Der Klick auf einen Chip schreibt den Text (TagTerm), den die Suche liest (Parse); deshalb steht beides hier.
-/// </remarks>
-unit Atlas.IDE.Tracker.Issues.Contract.BoardSearch;
+/// Das Fenster bekommt ihn über IAtlasBoardRules.</remarks>
+unit Atlas.IDE.Tracker.Issues.Internals.BoardSearch;
 
 interface
 
