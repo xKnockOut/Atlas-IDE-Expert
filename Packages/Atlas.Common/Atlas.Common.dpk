@@ -662,6 +662,6 @@ contains
   Atlas.Common.Updates.Ides in 'Source\Updates\Atlas.Common.Updates.Ides.pas',
   Atlas.Common.Updates.ManifestSignature in 'Source\Updates\Atlas.Common.Updates.ManifestSignature.pas',
   Atlas.Common.Monitor.Servers in 'Source\Monitor\Atlas.Common.Monitor.Servers.pas',
-  Atlas.Common.Monitor.StatusPage in 'Source\Monitor\Atlas.Common.Monitor.StatusPage.pas',
+  Atlas.Common.Monitor.StatusPage in 'Source\Monitor\Atlas.Common.Monitor.StatusPage.pas';
 
 end.
