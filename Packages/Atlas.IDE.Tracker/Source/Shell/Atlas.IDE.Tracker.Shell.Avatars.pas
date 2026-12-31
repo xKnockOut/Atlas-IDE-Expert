@@ -1,7 +1,8 @@
 ﻿/// <summary>Teil „Bilder der Personen“ des Moduls Tracker: Speicher, Netz, Hintergrund und Einstellung.</summary>
 /// <remarks>
-/// Teil Avatars (#2455) des Moduls Tracker, Rolle Shell: legt den Speicher (Atlas.IDE.Tracker.Issues.AvatarStore) mit
-/// Lader (Atlas.IDE.Tracker.Issues.AvatarLoad) und Hintergrund an und gibt ihn dem Zeichner
+/// Teil Avatars (#2455) des Moduls Tracker, Rolle Shell: legt den Speicher
+/// (Atlas.IDE.Tracker.Issues.Providers.AvatarStore) mit
+/// Lader (Atlas.IDE.Tracker.Issues.Providers.AvatarLoad) und Hintergrund an und gibt ihn dem Zeichner
 /// (Atlas.IDE.Tracker.Issues.Hosting.Avatars), den alle Fenster nutzen.
 /// - issues.avatars wirkt sofort: ApplySettings legt den Speicher an bzw. gibt ihn frei. Aus heißt, der Zeichner hat
 ///   keine Quelle; dann lädt nichts, und die Fenster lassen die Fläche weg.
@@ -44,12 +45,13 @@ uses
   Atlas.Plugin.Diagnostics.BackgroundJobs,
   Atlas.Vcl.Theme.Service,
   Atlas.IDE.Tracker.Issues.Contract.Avatars,
-  Atlas.IDE.Tracker.Issues.AvatarStore,
-  Atlas.IDE.Tracker.Issues.AvatarLoad,
-  Atlas.IDE.Tracker.Issues.Files,
-  Atlas.IDE.Tracker.Issues.IssueContext,
+  Atlas.IDE.Tracker.Issues.Providers.AvatarStore,
+  Atlas.IDE.Tracker.Issues.Providers.AvatarLoad,
   Atlas.IDE.Tracker.Issues.Hosting.Avatars,
-  Atlas.IDE.Tracker.Shell.Settings;
+  Atlas.IDE.Tracker.Shell.Settings,
+  System.DateUtils,
+  Atlas.IDE.Tracker.Issues.Contract.Environment,
+  Atlas.IDE.Tracker.Issues.Providers.Environment;
 
 type
   /// <summary>Was nur bei eingeschalteten Bildern lebt; Freigeben schaltet sie aus.</summary>
@@ -57,10 +59,8 @@ type
   private
     /// <summary>Hintergrund des Speichers.</summary>
     FJobs: TAtlasBackgroundJobs;
-    /// <summary>Netzseite des Speichers; gehört FLoaderRef.</summary>
-    FLoader: TAtlasAvatarLoader;
-    /// <summary>Hält FLoader.</summary>
-    FLoaderRef: IInterface;
+    /// <summary>Netzseite des Speichers.</summary>
+    FLoader: IAtlasAvatarLoader;
     /// <summary>Speicher; gehört FStoreRef.</summary>
     FStore: TAtlasAvatarStore;
     /// <summary>Hält FStore, auch wenn der Zeichner ihn nicht mehr hat.</summary>
@@ -103,25 +103,27 @@ begin
   TAtlasAvatarPainter.Forget;
 end;
 
+/// <summary>Dateizugriff des Moduls.</summary>
+function Environment: IAtlasTrackerEnvironment;
+begin
+  Result := TAtlasTrackerEnvironment.Create;
+end;
+
 /// <summary>Jetzt in UTC.</summary>
 function UtcNow: TDateTime;
 begin
-  Result := TAtlasIdeIssueContext.NowUtc;
+  Result := TTimeZone.Local.ToUniversalTime(Now);
 end;
 
 { TAvatarService }
 
 constructor TAvatarService.Create(const AAccess: IAtlasTrackerAccess;
   const ATargets: TFunc<TArray<TAtlasTrackerTarget>>; const AFolder: string);
-var
-  mLoader: TAtlasAvatarLoader;
 begin
   inherited Create;
   FJobs := TAtlasBackgroundJobs.Create(HInstance, TAtlasFeature.Tracker);
-  mLoader := TAtlasAvatarLoader.Create(AAccess, ATargets, RunOn(FJobs));
-  FLoaderRef := mLoader as IInterface;
-  FLoader := mLoader;
-  FStore := TAtlasAvatarStore.Create(mLoader.Hooks(UtcNow), AFolder, TAtlasTrackerFiles.Files);
+  FLoader := TAtlasAvatarLoader.Create(AAccess, ATargets, RunOn(FJobs));
+  FStore := TAtlasAvatarStore.Create(FLoader.Hooks(UtcNow), AFolder, Environment.Files);
   FStoreRef := FStore;
   TAtlasUiTheme.Subscribe(Self, ForgetImages);
   TAtlasAvatarPainter.Source := FStoreRef;

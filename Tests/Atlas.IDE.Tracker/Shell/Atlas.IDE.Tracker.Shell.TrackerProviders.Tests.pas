@@ -24,9 +24,9 @@ type
 implementation
 
 uses
-  Atlas.IDE.Tracker.Issues.Access,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Shell.TrackerProviders;
+  Atlas.IDE.Tracker.Shell.TrackerProviders,
+  Atlas.IDE.Tracker.Issues.Contract.Access;
 
 { TAtlasTrackerProvidersTests }
 

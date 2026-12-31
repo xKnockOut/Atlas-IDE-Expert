@@ -1,7 +1,7 @@
 ﻿/// <summary>Entscheidungen des Fensters „Atlas-Board“ ohne Fenster: Drücken und Loslassen der Maus, Hinweise,
 /// Auswahlen, Statuszeile und Kontextmenü.</summary>
 /// <remarks>Der Frame (Hosting.BoardFrame) nimmt Maus und Eingaben entgegen, fragt hier und zeigt die Antwort (#4382).
-/// Welche Karten zu sehen sind und wohin sie dürfen, entscheidet weiter der Root über IAtlasBoardRules.</remarks>
+/// Welche Karten zu sehen sind und wohin sie dürfen, entscheidet weiter das Feature über IAtlasBoardRules.</remarks>
 unit Atlas.IDE.Tracker.Issues.Hosting.BoardFrame.Choices;
 
 interface

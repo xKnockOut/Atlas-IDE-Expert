@@ -13,7 +13,7 @@ uses
   System.SysUtils,
   Atlas.IDE.Base.Foundation.Tests,
   Atlas.IDE.Base.Foundation.Modules,
-  Atlas.IDE.Tracker.Issues.IssueTests;
+  Atlas.IDE.Tracker.Issues.Contract.Session;
 
 type
   /// <summary>Anmeldung der Tests zur Checkliste.</summary>
@@ -21,10 +21,8 @@ type
   public
     /// <summary>Tests der Projektgruppe aus dem Modul Tests; nil ohne das Modul.</summary>
     class function Catalog: IAtlasTestCatalog; static;
-    /// <summary>ATests hört auf das Ende der Testläufe und auf das Modul Tests, AFinished auf das Ende der Testläufe,
-    /// beide bis Stop.</summary>
-    class procedure Start(const AScope: IAtlasModuleScope; ATests: TAtlasIdeIssueTests; const AFinished: TProc);
-      static;
+    /// <summary>ATests erfährt bis Stop vom Ende der Testläufe und vom Kommen und Gehen des Moduls Tests.</summary>
+    class procedure Start(const AScope: IAtlasModuleScope; const ATests: IAtlasIssuesTests); static;
     /// <summary>Anmeldungen lösen; vor dem Ende von „Meine Issues“.</summary>
     class procedure Stop; static;
   end;
@@ -54,15 +52,26 @@ begin
   end;
 end;
 
-class procedure TAtlasTrackerShellIssueTests.Start(const AScope: IAtlasModuleScope; ATests: TAtlasIdeIssueTests;
-  const AFinished: TProc);
+class procedure TAtlasTrackerShellIssueTests.Start(const AScope: IAtlasModuleScope; const ATests: IAtlasIssuesTests);
 begin
   Stop;
   GListeners := TArray<IAtlasRegistration>.Create(
-    AScope.Provide(IAtlasTestsListener, TAtlasIssueTestsListener.Create(ATests.TestsFinished) as IAtlasTestsListener),
-    AScope.Provide(IAtlasTestsListener, TAtlasIssueTestsListener.Create(AFinished) as IAtlasTestsListener));
+    AScope.Provide(IAtlasTestsListener, TAtlasIssueTestsListener.Create(
+      procedure
+      begin
+        ATests.ChecklistFinished;
+      end) as IAtlasTestsListener),
+    AScope.Provide(IAtlasTestsListener, TAtlasIssueTestsListener.Create(
+      procedure
+      begin
+        ATests.FinishCheckFinished;
+      end) as IAtlasTestsListener));
   GWatch := TAtlasProvidedWatch.Create(AtlasModuleRegistry, IAtlasTestCatalog);
-  GWatch.OnChanged := ATests.Refresh;
+  GWatch.OnChanged :=
+    procedure
+    begin
+      ATests.Refresh;
+    end;
 end;
 
 class procedure TAtlasTrackerShellIssueTests.Stop;

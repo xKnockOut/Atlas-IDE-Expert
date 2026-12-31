@@ -6,7 +6,7 @@ interface
 
 uses
   Atlas.Plugin.CiBuild.Contract,
-  Atlas.IDE.Tracker.Issues.TestResults,
+  Atlas.IDE.Tracker.Issues.Internals.TestResults,
   Atlas.IDE.Tracker.Issues.Contract.TestResults,
   Atlas.IDE.Tracker.Issues.Contract.TestResultsView;
 

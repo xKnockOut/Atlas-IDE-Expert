@@ -2,8 +2,10 @@
 /// <remarks>
 /// Vertrag des Bereichs „Meine Issues“ (#765, #1443): was die Kachel zeigt
 /// (TAtlasIssuesView mit aktivem Issue, Abfragen, Gruppen, wieder geöffneten
-/// Issues und Sperren je Zeile, #2437) und die Optionen von „Beginnen“. Berechnet in Atlas.IDE.Tracker.Issues.MyIssues
-/// und Atlas.IDE.Tracker.Issues.IdeMyIssues, gezeigt über Atlas.IDE.Tracker.Issues.Contract.MyIssuesView.</remarks>
+/// Issues und Sperren je Zeile, #2437) und die Optionen von „Beginnen“. Berechnet in
+/// Atlas.IDE.Tracker.Issues.Internals.MyIssues
+/// und Atlas.IDE.Tracker.Issues.Internals.IdeMyIssues, gezeigt über
+/// Atlas.IDE.Tracker.Issues.Contract.MyIssuesView.</remarks>
 unit Atlas.IDE.Tracker.Issues.Contract.MyIssues;
 
 interface

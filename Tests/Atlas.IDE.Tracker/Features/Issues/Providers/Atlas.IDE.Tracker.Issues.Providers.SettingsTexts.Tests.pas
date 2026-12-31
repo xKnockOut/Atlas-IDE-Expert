@@ -30,8 +30,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.SettingsTexts,
   Atlas.IDE.Tracker.Issues.Contract.Templates,
   Atlas.IDE.Tracker.Issues.Providers.SettingsTexts,
-  Atlas.IDE.Tracker.Issues.Review,
-  Atlas.IDE.Tracker.Issues.Workflow;
+  Atlas.IDE.Tracker.Issues.Internals.Review,
+  Atlas.IDE.Tracker.Issues.Internals.Workflow;
 
 /// <summary>Texte über den Vertrag, wie die Seite sie nutzt.</summary>
 function Texts: IAtlasTrackerSettingsTexts;

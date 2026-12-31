@@ -60,7 +60,7 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Files,
-  Atlas.IDE.Tracker.Issues.Files.TestSupport,
+  Atlas.IDE.Tracker.Issues.Internals.Files.TestSupport,
   Atlas.IDE.Tracker.Issues.Contract.IssueForms,
   Atlas.IDE.Tracker.Issues.Internals.IssueForms,
   Atlas.IDE.Tracker.Issues.Internals.NewIssueGitHub,

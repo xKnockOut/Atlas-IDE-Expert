@@ -164,7 +164,7 @@ const
     // Dateien des Schattenprojekts in dessen eigenem Ordner.
     'Atlas.IDE.Tests.Testing.Internals.ShadowProject.pas',
     // Heruntergeladene Bilder eines Issues.
-    'Atlas.IDE.Tracker.Issues.IssueMedia.pas',
+    'Atlas.IDE.Tracker.Issues.Internals.IssueMedia.pas',
     // Bestand: Issue-Dateien des lokalen Trackers; Kandidat für den atomaren Weg.
     'Atlas.IDE.Tracker.Issues.Providers.LocalFiles.pas',
     // Kopie des Arbeitsstands im eigenen Ordner; was unvollständig blieb, schreibt der nächste Abgleich neu.

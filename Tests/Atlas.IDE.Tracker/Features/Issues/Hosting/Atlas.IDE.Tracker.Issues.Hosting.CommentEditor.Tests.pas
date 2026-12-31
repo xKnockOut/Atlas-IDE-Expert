@@ -101,13 +101,12 @@ uses
   Vcl.Forms,
   Atlas.IDE.Tracker.Issues.TestSupport,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.EndSteps,
-  Atlas.IDE.Tracker.Issues.CommentEditor,
-  Atlas.IDE.Tracker.Issues.AudienceChoice,
+  Atlas.IDE.Tracker.Issues.Internals.EndSteps,
+  Atlas.IDE.Tracker.Issues.Internals.AudienceChoice,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame,
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.TestSupport,
-  Atlas.IDE.Tracker.Issues.IssueViewRules,
+  Atlas.IDE.Tracker.Issues.Internals.IssueViewRules,
   Atlas.IDE.Tracker.Issues.Hosting.EndDialog,
   Atlas.IDE.Tracker.Issues.Hosting.Avatars,
   Atlas.IDE.Tracker.Issues.Hosting.Avatars.Tests,
@@ -117,7 +116,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.AudienceChoice,
   Atlas.IDE.Tracker.Issues.Contract.Workflow,
   Atlas.IDE.Tracker.Issues.Contract.CommentRules,
-  Atlas.IDE.Tracker.Issues.Contract.Visibility;
+  Atlas.IDE.Tracker.Issues.Contract.Visibility,
+  Atlas.IDE.Tracker.Issues.Internals.CommentRules;
 
 type
   /// <summary>Assist mit festen Antworten, sofort im selben Aufruf.</summary>

@@ -52,7 +52,7 @@ uses
   System.Classes,
   System.Types,
   System.DateUtils,
-  Atlas.IDE.Tracker.Issues.FlowMap,
+  Atlas.IDE.Tracker.Issues.Internals.FlowMap,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Tracker.Issues.Hosting.FlowFrame,
   Atlas.IDE.Tracker.Issues.Contract.Flow;

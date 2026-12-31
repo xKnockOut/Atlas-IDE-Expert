@@ -6,8 +6,6 @@
 interface
 
 uses
-  Atlas.IDE.Tracker.Issues.Board,
-  Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Board,
   Atlas.IDE.Tracker.Issues.Contract.Rights;
 
@@ -21,6 +19,9 @@ function SampleCard(const AKey, AState, ALogin: string): TAtlasBoardCard;
 function SampleBoard: TAtlasBoardSnapshot;
 
 implementation
+
+uses
+  Atlas.IDE.Tracker.Issues.Contract;
 
 function ReadOnlyRights: TAtlasTrackerRights;
 begin

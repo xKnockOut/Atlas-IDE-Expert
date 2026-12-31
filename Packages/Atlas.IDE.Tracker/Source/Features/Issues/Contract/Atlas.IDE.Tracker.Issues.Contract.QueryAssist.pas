@@ -12,7 +12,8 @@ interface
 
 uses
   Atlas.Plugin.CiBuild.Contract,
-  Atlas.IDE.Tracker.Issues.Contract;
+  Atlas.IDE.Tracker.Issues.Contract,
+  Atlas.IDE.Tracker.Issues.Contract.Access;
 
 type
   /// <summary>Stelle im Text einer Abfrage.</summary>
@@ -89,6 +90,28 @@ type
       const ADone: TAtlasQueryAnswerProc);
     /// <summary>Verwirft die laufende Anfrage; ihre Antwort kommt nicht mehr an.</summary>
     procedure Cancel;
+  end;
+
+  /// <summary>Führt AWork aus.</summary>
+  TAtlasQueryAssistStart = reference to procedure(const AWork: TProc);
+
+  /// <summary>Was die Hilfe von außen braucht; die Shell setzt es.</summary>
+  TAtlasQueryAssistHooks = record
+    /// <summary>Anbieter zum Namen ("youtrack"); nil bei fremden.</summary>
+    Provider: TAtlasTrackerProviderHook;
+    /// <summary>Neuer Transport mit dem Token aus dem Anmeldespeicher, ohne Dialog; nil ohne Token.</summary>
+    Transport: TAtlasTrackerTransportHook;
+    /// <summary>Startet eine Anfrage; nil = im Hintergrundthread (Tests: ohne Thread).</summary>
+    Start: TAtlasQueryAssistStart;
+  end;
+
+  /// <summary>Gemeinsame Hilfe der Eingabefelder für Abfragen. Nur im Hauptthread.</summary>
+  IAtlasQueryAssistSource = interface
+    ['{3E70B9D4-8C1F-4A56-92E3-D5F6A10B7C48}']
+    /// <summary>Hilfe für ein Eingabefeld; nil mit issues.queryAssist aus.</summary>
+    function Offered: IAtlasQueryAssist;
+    /// <summary>Laufende Fragen abbrechen; danach antwortet die Hilfe nicht mehr.</summary>
+    procedure Stop;
   end;
 
 implementation

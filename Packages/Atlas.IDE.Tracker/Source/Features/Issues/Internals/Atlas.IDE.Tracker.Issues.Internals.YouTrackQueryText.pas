@@ -11,7 +11,7 @@
 /// Gleiche Felder verbindet YouTrack ohne Operator mit „oder“ (tag: a tag: b);
 /// ein ergänzter Filter wird deshalb mit „and“ verbunden.
 /// Schlüsselwörter gibt es je Oberflächensprache; erkannt werden Englisch und
-/// Deutsch, wie bei den Vorlagen (Atlas.IDE.Tracker.Issues.Templates).</remarks>
+/// Deutsch, wie bei den Vorlagen (Atlas.IDE.Tracker.Issues.Internals.Templates).</remarks>
 unit Atlas.IDE.Tracker.Issues.Internals.YouTrackQueryText;
 
 interface

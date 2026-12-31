@@ -26,10 +26,10 @@ type
 implementation
 
 uses
-  Atlas.IDE.Tracker.Issues.Projects,
-  Atlas.IDE.Tracker.Issues.Review,
-  Atlas.IDE.Tracker.Issues.Templates,
-  Atlas.IDE.Tracker.Issues.Workflow;
+  Atlas.IDE.Tracker.Issues.Internals.Projects,
+  Atlas.IDE.Tracker.Issues.Internals.Review,
+  Atlas.IDE.Tracker.Issues.Internals.Templates,
+  Atlas.IDE.Tracker.Issues.Internals.Workflow;
 
 { TAtlasTrackerSettingsTexts }
 

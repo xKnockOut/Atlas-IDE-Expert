@@ -13,7 +13,7 @@ uses
   Atlas.IDE.Base.Foundation.VersionControl,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
-  Atlas.IDE.Tracker.Issues.IdeWorkflow,
+  Atlas.IDE.Tracker.Issues.Internals.IdeWorkflow,
   Atlas.IDE.Tracker.Issues.ScriptedTracker.TestSupport,
   Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.Null;

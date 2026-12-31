@@ -2,8 +2,8 @@
 /// Editor.</summary>
 /// <remarks>
 /// Issues in der Zeilenhistorie (#1275): Typen, die Editor und Auswertung teilen, und die Regeln der Auswertung für
-/// den Editor (IAtlasBlameRules). Die Auswertung (Atlas.IDE.Tracker.Issues.BlameLinks,
-/// Atlas.IDE.Tracker.Issues.BlamePlan) setzt die Regeln um, die Shell reicht sie dem Editor.</remarks>
+/// den Editor (IAtlasBlameRules). Die Auswertung (Atlas.IDE.Tracker.Issues.Providers.BlameLinks,
+/// Atlas.IDE.Tracker.Issues.Internals.BlamePlan) setzt die Regeln um, die Shell reicht sie dem Editor.</remarks>
 unit Atlas.IDE.Tracker.Issues.Contract.Blame;
 
 interface

@@ -74,7 +74,7 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.TestSupport,
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Types,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
-  Atlas.IDE.Tracker.Issues.IssueViewRules;
+  Atlas.IDE.Tracker.Issues.Internals.IssueViewRules;
 
 const
   cAcceptance = 'Akzeptanzkriterien';

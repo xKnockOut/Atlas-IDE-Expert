@@ -1,7 +1,7 @@
 ﻿/// <summary>Vertrag der Sprint-Kachel: was die Kachel vom Sprint zeigt.</summary>
 /// <remarks>
 /// Vertrag der Sprint-Kachel (#1277, #1443): TAtlasSprintView, was die Kachel
-/// vom Sprint zeigt. Berechnet in Atlas.IDE.Tracker.Issues.Sprint, gezeigt über
+/// vom Sprint zeigt. Berechnet in Atlas.IDE.Tracker.Issues.Internals.Sprint, gezeigt über
 /// Atlas.IDE.Tracker.Issues.Contract.SprintView.</remarks>
 unit Atlas.IDE.Tracker.Issues.Contract.Sprint;
 

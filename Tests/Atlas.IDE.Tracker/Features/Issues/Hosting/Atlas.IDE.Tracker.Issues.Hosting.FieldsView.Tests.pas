@@ -121,7 +121,6 @@ uses
   System.Types,
   System.NetEncoding,
   Vcl.Controls,
-  Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Palette,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Avatars,
@@ -129,7 +128,7 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.AvatarLook,
   Atlas.IDE.Tracker.Issues.Hosting.Avatars.Tests,
   Atlas.IDE.Tracker.Issues.Hosting.FieldPopup,
-  Atlas.IDE.Tracker.Issues.IssueFields.TestSupport;
+  Atlas.IDE.Tracker.Issues.Internals.IssueFields.TestSupport;
 
 type
   /// <summary>Zugriff auf Tasten und Maus der Steuerelemente.</summary>

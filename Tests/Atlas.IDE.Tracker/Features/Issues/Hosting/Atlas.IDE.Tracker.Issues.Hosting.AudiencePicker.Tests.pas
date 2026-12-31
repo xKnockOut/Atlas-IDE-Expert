@@ -6,9 +6,8 @@ interface
 uses
   Vcl.Forms,
   DUnitX.TestFramework,
-  Atlas.IDE.Tracker.Issues.AudienceChoice,
+  Atlas.IDE.Tracker.Issues.Internals.AudienceChoice,
   Atlas.IDE.Tracker.Issues.Contract.AudienceChoice,
-  Atlas.IDE.Tracker.Issues.Contract.Visibility,
   Atlas.IDE.Tracker.Issues.Hosting.AudiencePicker;
 
 type
@@ -71,7 +70,8 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.TestSupport,
-  Atlas.IDE.Tracker.Issues.Hosting.Texts;
+  Atlas.IDE.Tracker.Issues.Hosting.Texts,
+  Atlas.IDE.Tracker.Issues.Contract.Visibility;
 
 { TAtlasAudiencePickerTests }
 

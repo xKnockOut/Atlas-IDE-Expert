@@ -1,9 +1,9 @@
 ﻿/// <summary>Teil „Issue-Hinweis an der unit-Zeile“ des Moduls Tracker: Dienst, Zeichner, Klick und Hooks.</summary>
 /// <remarks>
 /// Teil IssueCounts (#2440) des Moduls Tracker, Rolle Shell: baut den Dienst
-/// (Atlas.IDE.Tracker.Issues.IdeUnitCounts) über „Meine Issues“ (Tracker und
+/// (Atlas.IDE.Tracker.Issues.Providers.UnitCounts) über „Meine Issues“ (Tracker und
 /// Anbieter) und den vordersten Editor, dazu den Zeichner und den Klick
-/// (Atlas.IDE.Tracker.Issues.IdeUnitIssues). Die Einstellung issues.counts.editor
+/// (Atlas.IDE.Tracker.Issues.Providers.UnitIssues). Die Einstellung issues.counts.editor
 /// prüft der Dienst je Takt, ein Umschalten wirkt ohne Neustart. Zeigt die Leiste
 /// des Teils IssueMentions (#2139) etwas zur Datei oder ist der Hinweis dort
 /// ausgeblendet (#628), bleibt er weg. Stop wartet auf laufende Arbeit; danach
@@ -44,14 +44,15 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Mentions,
   Atlas.IDE.Tracker.Issues.Contract.UnitCounts,
-  Atlas.IDE.Tracker.Issues.IdeUnitCounts,
-  Atlas.IDE.Tracker.Issues.IdeMyIssues,
-  Atlas.IDE.Tracker.Issues.IdeUnitIssues,
+  Atlas.IDE.Tracker.Issues.Providers.UnitCounts,
+  Atlas.IDE.Tracker.Issues.Providers.UnitIssues,
   Atlas.IDE.Tracker.Issues.Hosting.UnitCountLens,
   Atlas.IDE.Tracker.Shell.IssueLists,
   Atlas.IDE.Tracker.Shell.IssuesLink,
   Atlas.IDE.Tracker.Shell.IssueTile,
-  Atlas.IDE.Tracker.Shell.Mentions;
+  Atlas.IDE.Tracker.Shell.Mentions,
+  Atlas.IDE.Tracker.Issues.Contract.MentionHooks,
+  Atlas.IDE.Tracker.Issues.Contract.Session;
 
 const
   /// <summary>So lange wartet Stop höchstens auf laufende Arbeit.</summary>
@@ -67,7 +68,7 @@ var
   /// <summary>Hält GCounts.</summary>
   GCountsRef: IAtlasUnitCounts;
   /// <summary>Klick auf den Hinweis.</summary>
-  GIssues: TAtlasIdeUnitIssues;
+  GIssues: IAtlasUnitIssues;
   /// <summary>Zeichner.</summary>
   GLens: TAtlasUnitCountLens;
 
@@ -132,7 +133,7 @@ end;
 /// <summary>Was „Meine Issues“ gerade zeigt.</summary>
 function PlaceNow: TAtlasUnitIssuesPlace;
 var
-  mSession: TAtlasIdeIssues;
+  mSession: IAtlasIssuesSession;
 begin
   Result.Combined := False;
   Result.Target := TAtlasTrackerTarget.Create('', '', '', '');
@@ -140,8 +141,8 @@ begin
   Result.Shown := TAtlasTrackerShellIssueTile.Shown;
   if Result.Shown then
   begin
-    Result.Combined := mSession.Context.Selection.AllMode;
-    Result.Target := mSession.Context.TargetOf(mSession.Context.Selection.CurrentProject);
+    Result.Combined := mSession.ShowsAll;
+    Result.Target := mSession.ShownTarget;
   end;
 end;
 
@@ -216,7 +217,7 @@ begin
   end;
   FreeAndNil(GLens);
   TAtlasTrackerIssueLists.Use(TAtlasIssueListOwner.UnitCounts, nil, nil);
-  FreeAndNil(GIssues);
+  GIssues := nil;
   GCounts := nil;
   GCountsRef := nil;
   FreeAndNil(GJobs);

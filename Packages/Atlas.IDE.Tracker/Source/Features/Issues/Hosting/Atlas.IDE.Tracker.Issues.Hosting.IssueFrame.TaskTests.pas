@@ -8,7 +8,8 @@
 /// Kästchen in Textfeldern mit Akzeptanzkriterien (#3640) bereitet PrepareField vor: ohne Marken und Menü.
 /// SetLock macht die Kästchen nur lesend, weil der Tracker abgelehnt hat oder das Recht fehlt (#2437), und gibt sie
 /// wieder frei, ohne neu zu bauen.
-/// Alles wird nur als Wunsch gemeldet; der Ablauf liegt in Atlas.IDE.Tracker.Issues.ChecklistTestFlow.</remarks>
+/// Alles wird nur als Wunsch gemeldet; der Ablauf liegt in
+/// Atlas.IDE.Tracker.Issues.Internals.ChecklistTestFlow.</remarks>
 unit Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.TaskTests;
 
 interface

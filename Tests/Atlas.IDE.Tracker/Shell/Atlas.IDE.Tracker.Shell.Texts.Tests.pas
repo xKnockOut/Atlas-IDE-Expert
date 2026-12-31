@@ -35,7 +35,7 @@ uses
   Atlas.Plugin.Localization.Strings.Tests,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.IDE.Tracker.Shell.Texts,
-  Atlas.IDE.Tracker.Issues.Texts;
+  Atlas.IDE.Tracker.Issues.Internals.Texts;
 
 /// <summary>Texttabellen der Issue-Ansichten (Issue bis Anhänge).</summary>
 function IssueTables: TArray<TAtlasTextTable>;
@@ -124,7 +124,8 @@ begin
     end);
 end;
 
-/// <summary>Meldungstabellen der Logik (Board, Ablauf-Karte, Issue, Workflow, Meine Issues, Testergebnisse, Zeit, GitHub,
+/// <summary>Meldungstabellen der Logik (Board, Ablauf-Karte, Issue, Workflow, Meine Issues, Testergebnisse, Zeit,
+/// GitHub,
 /// Reaktionen, Versionen).</summary>
 function MessageTables: TArray<TAtlasTextTable>;
 begin

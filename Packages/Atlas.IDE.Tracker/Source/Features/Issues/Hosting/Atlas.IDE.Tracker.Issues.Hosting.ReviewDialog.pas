@@ -1,5 +1,5 @@
 ﻿/// <summary>Dialog „ATL-2052 prüfen“ (#2126), ohne Open Tools API und nicht modal.</summary>
-/// <remarks>Der Ablauf (Atlas.IDE.Tracker.Issues.IdeReview) öffnet ihn über IAtlasReviewDialogs
+/// <remarks>Der Ablauf (Atlas.IDE.Tracker.Issues.Internals.IdeReview) öffnet ihn über IAtlasReviewDialogs
 /// (Atlas.IDE.Tracker.Issues.Contract.Review), wechselt den Branch, baut und testet im Hintergrund, der Dialog zeigt
 /// die Schritte mit ✓/✗ und lässt die IDE frei.
 /// - Branch: Trägt genau ein Branch die Kennung, wechselt der Ablauf von selbst;

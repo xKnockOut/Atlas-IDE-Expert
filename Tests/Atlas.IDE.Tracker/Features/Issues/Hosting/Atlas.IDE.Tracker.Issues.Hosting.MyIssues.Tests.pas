@@ -231,11 +231,11 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Tags,
-  Atlas.IDE.Tracker.Issues.Queries,
+  Atlas.IDE.Tracker.Issues.Internals.Queries,
   Atlas.VersionControl.Repository.Contract,
-  Atlas.IDE.Tracker.Issues.MyIssues,
-  Atlas.IDE.Tracker.Issues.Connections,
-  Atlas.IDE.Tracker.Issues.Projects,
+  Atlas.IDE.Tracker.Issues.Internals.MyIssues,
+  Atlas.IDE.Tracker.Issues.Internals.Connections,
+  Atlas.IDE.Tracker.Issues.Internals.Projects,
   Atlas.Plugin.Localization.Strings,
   Atlas.Vcl.Theme.Service,
   Atlas.IDE.Tracker.Issues.Hosting.Avatars,
@@ -252,7 +252,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.QueryAssist,
   Atlas.IDE.Tracker.Issues.Contract.SavedQueries,
   Atlas.IDE.Tracker.Issues.TestSupport,
-  Atlas.IDE.Tracker.Issues.MyIssuesRules;
+  Atlas.IDE.Tracker.Issues.Internals.MyIssuesRules;
 
 type
   /// <summary>Quelle des Bereichs für die Tests; merkt sich die Aufrufe.</summary>

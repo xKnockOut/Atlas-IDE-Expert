@@ -227,14 +227,14 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.Links,
   Atlas.IDE.Tracker.Issues.Providers.GitHub,
   Atlas.IDE.Tracker.Issues.Providers.YouTrack,
-  Atlas.IDE.Tracker.Issues.CommitHook,
+  Atlas.IDE.Tracker.Issues.Internals.CommitHook,
   Atlas.VersionControl.GitDir.CommitPrefix,
-  Atlas.IDE.Tracker.Issues.Files,
+  Atlas.IDE.Tracker.Issues.Internals.Files,
   Atlas.IDE.Tracker.Issues.Providers.LocalFiles,
   Atlas.IDE.Tracker.Issues.Internals.GitHubApi,
   Atlas.IDE.Tracker.Issues.Internals.GitHubParse,
-  Atlas.IDE.Tracker.Issues.YouTrackApi,
-  Atlas.IDE.Tracker.Issues.YouTrackParse,
+  Atlas.IDE.Tracker.Issues.Internals.YouTrackApi,
+  Atlas.IDE.Tracker.Issues.Internals.YouTrackParse,
   Atlas.IDE.Tracker.Issues.TestSupport,
   Atlas.Tests.TempFolder;
 

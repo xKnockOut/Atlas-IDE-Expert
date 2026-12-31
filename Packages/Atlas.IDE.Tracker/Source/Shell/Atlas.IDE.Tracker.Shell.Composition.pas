@@ -14,11 +14,11 @@
 /// HTTP-Transporte (TAtlasCiHttpTransports) und die Anbieter (über
 /// TAtlasTrackerProviders YouTrack und GitHub, über TAtlasCiProviders Jenkins,
 /// GitHub Actions, GitLab CI, TeamCity) entstehen nur in dieser Unit und gehen als Schnittstellen an
-/// TAtlasTrackerAccess (Atlas.IDE.Tracker.Issues.TrackerAccess) und TAtlasCiAccess
-/// (Atlas.IDE.Tracker.Issues.Access).
+/// TAtlasTrackerAccess (Atlas.IDE.Tracker.Issues.Providers.TrackerAccess) und TAtlasCiAccess
+/// (Atlas.IDE.Tracker.Issues.Providers.CiAccess).
 /// Ebenso Platte und Shell (#1455 Paket 2d): TAtlasTrackerLocalFiles und
 /// TAtlasTrackerShellExecute meldet RegisterModule vor allen Teilen bei
-/// Atlas.IDE.Tracker.Issues.Files an, UnregisterModule meldet sie zuletzt ab.
+/// Atlas.IDE.Tracker.Issues.Internals.Files an, UnregisterModule meldet sie zuletzt ab.
 /// Abmelden in der Finalisierung, solange Base läuft (Regel 5); passt die
 /// Vertragsversion von Base nicht, meldet sich das Modul nicht an (Regel 7).</remarks>
 unit Atlas.IDE.Tracker.Shell.Composition;
@@ -44,19 +44,18 @@ uses
   Atlas.IDE.Tracker.Shell.SettingsParts,
   Atlas.IDE.Tracker.Shell.TrackerProviders,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Files,
-  Atlas.IDE.Tracker.Issues.Providers.LocalFiles,
-  Atlas.IDE.Tracker.Issues.Providers.Shell,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Tracker.Issues.Access,
+  Atlas.IDE.Tracker.Issues.Providers.CiAccess,
   Atlas.IDE.Tracker.Shell.Avatars,
   Atlas.IDE.Tracker.Shell.Parts,
   Atlas.IDE.Tracker.Shell.SettingsProvider,
   Atlas.IDE.Tracker.Shell.SettingsBranches,
   Atlas.IDE.Base.Foundation.VersionControl,
-  Atlas.IDE.Tracker.Issues.TrackerAccess,
+  Atlas.IDE.Tracker.Issues.Providers.TrackerAccess,
   Atlas.IDE.Tracker.Adapters.Module,
-  Atlas.IDE.Tracker.Shell.Texts;
+  Atlas.IDE.Tracker.Shell.Texts,
+  Atlas.IDE.Tracker.Issues.Contract.Access,
+  Atlas.IDE.Tracker.Shell.Environment;
 
 var
   GScope: IAtlasModuleScope;
@@ -163,7 +162,7 @@ begin
   mModule := TAtlasTrackerModule.Create(TAtlasCommandsStrings.Text(TAtlasCommandsTextId.ModuleName), ModuleSources);
   mRef := mModule as IAtlasModule;
   // Platte und Shell vor allen Teilen: Sie lesen schon beim Start (Meldungen, Zeiterfassung, Board).
-  TAtlasTrackerFiles.Install(TAtlasTrackerLocalFiles.Create, TAtlasTrackerShellExecute.Create);
+  TAtlasTrackerShellEnvironment.Install;
   GScope := mRegistry.RegisterModule(mModule);
   // Ab der Anmeldung: Der Abschnitt Issue-Tracker braucht den Zugang auch bei ausgeschaltetem Modul.
   mAccess := TAtlasTrackerAccess.Create(TAtlasTrackerProviders.Factory(), TrackerAccessParts);
@@ -194,7 +193,7 @@ begin
   // Erst jetzt: Die Teile sind gestoppt, kein Hintergrund-Thread liest den Zugang mehr.
   TAtlasTrackerParts.Uninstall;
   // Zuletzt: Danach erreicht nichts mehr Platte oder Shell im Namen des Moduls (Regel 3).
-  TAtlasTrackerFiles.Uninstall;
+  TAtlasTrackerShellEnvironment.Uninstall;
 end;
 
 procedure UnregisterModule;

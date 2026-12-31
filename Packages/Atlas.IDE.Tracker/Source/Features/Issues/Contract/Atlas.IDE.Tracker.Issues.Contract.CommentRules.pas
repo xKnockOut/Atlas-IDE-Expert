@@ -2,7 +2,8 @@
 /// Bearbeiten).</summary>
 /// <remarks>
 /// Kommentarfeld von Atlas (#1278, #3093): Werttypen und die Regeln, die das Feld in Hosting über
-/// IAtlasCommentRules aus Root bekommt (Vorschläge, Textbausteine, Markdown-Vorschau, Tasten, Bearbeiten).</remarks>
+/// IAtlasCommentRules aus dem Feature bekommt (Vorschläge, Textbausteine, Markdown-Vorschau, Tasten,
+/// Bearbeiten).</remarks>
 unit Atlas.IDE.Tracker.Issues.Contract.CommentRules;
 
 interface
@@ -52,7 +53,7 @@ type
     cItalicMarker = '_';
   end;
 
-  /// <summary>Entscheidungen des Kommentarfelds (Root); wer das Feld anlegt, setzt sie.</summary>
+  /// <summary>Entscheidungen des Kommentarfelds (Internals); wer das Feld anlegt, setzt sie.</summary>
   IAtlasCommentRules = interface
     ['{B5DE8193-8F06-44A7-A930-4A9C961DAF51}']
     /// <summary>Auslöser an der Schreibmarke ACaret für den Tracker ATarget.</summary>

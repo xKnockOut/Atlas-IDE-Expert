@@ -50,7 +50,8 @@ type
     /// <summary>Ohne vorherigen Klick wählt Umschalt+Klick nur diese Zeile.</summary>
     [Test]
     procedure RangeWithoutAnchor;
-    /// <summary>Neue Zeilen derselben Abfrage lassen die Auswahl stehen, auch wenn Issues nach unten rutschen.</summary>
+    /// <summary>Neue Zeilen derselben Abfrage lassen die Auswahl stehen, auch wenn Issues nach unten
+    /// rutschen.</summary>
     [Test]
     procedure RefreshKeepsTheSelection;
     /// <summary>Eine andere Abfrage beginnt mit leerer Auswahl; das Auswählen bleibt an.</summary>

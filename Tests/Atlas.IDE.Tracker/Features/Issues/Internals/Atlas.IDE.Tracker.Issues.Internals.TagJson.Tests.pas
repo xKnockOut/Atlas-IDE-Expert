@@ -49,14 +49,14 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Board,
   Atlas.IDE.Tracker.Issues.Contract.Tags,
-  Atlas.IDE.Tracker.Issues.Board,
-  Atlas.IDE.Tracker.Issues.GitHubBoards,
+  Atlas.IDE.Tracker.Issues.Internals.Board,
+  Atlas.IDE.Tracker.Issues.Internals.GitHubBoards,
   Atlas.IDE.Tracker.Issues.Internals.GitHubParse,
-  Atlas.IDE.Tracker.Issues.IssueCache,
-  Atlas.IDE.Tracker.Issues.MyIssues,
+  Atlas.IDE.Tracker.Issues.Internals.IssueCache,
+  Atlas.IDE.Tracker.Issues.Internals.MyIssues,
   Atlas.IDE.Tracker.Issues.Internals.TagJson,
-  Atlas.IDE.Tracker.Issues.YouTrackBoards,
-  Atlas.IDE.Tracker.Issues.YouTrackParse;
+  Atlas.IDE.Tracker.Issues.Internals.YouTrackBoards,
+  Atlas.IDE.Tracker.Issues.Internals.YouTrackParse;
 
 /// <summary>Tags als eine Zeile: Kennung, Name und beide Farben.</summary>
 /// <param name="ATags">Die Tags.</param>

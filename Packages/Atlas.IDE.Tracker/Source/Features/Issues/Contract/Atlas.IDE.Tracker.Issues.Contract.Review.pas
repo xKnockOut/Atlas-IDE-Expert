@@ -1,7 +1,8 @@
 ﻿/// <summary>Vertrag von „Prüfen“ ohne VCL: Schritte, Stand, Ereignisse und Regeln des Dialogs, Dialog und Ende der
 /// Tests.</summary>
 /// <remarks>
-/// „Prüfen“ (#2126) zwischen Steuerung (Atlas.IDE.Tracker.Issues.IdeReview) und Dialog, ohne VCL: Schritte und
+/// „Prüfen“ (#2126) zwischen Steuerung (Atlas.IDE.Tracker.Issues.Internals.IdeReview) und Dialog, ohne VCL: Schritte
+/// und
 /// Stand einer Prüfung, Ereignisse und Regeln des Dialogs, der Dialog selbst (in der IDE aus
 /// Atlas.IDE.Tracker.Issues.Hosting.ReviewDialog, ohne Fenster still) und das Ende der Testläufe (Modul Tests über
 /// Atlas.IDE.Tracker.Adapters.Review).</remarks>

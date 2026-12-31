@@ -11,14 +11,14 @@ uses
   Atlas.Plugin.Registration.Contract,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Tracker.Issues.Contract.TestResultsView,
-  Atlas.IDE.Tracker.Issues.IdeMyIssues;
+  Atlas.IDE.Tracker.Issues.Contract.Session;
 
 type
   TAtlasTrackerShellTiles = class
   public
-    /// <summary>Kacheln „Meine Issues“, „Sprint“ und „Versionen“ von AIssues über AScope; die Registrierungen gibt der
+    /// <summary>Kacheln „Meine Issues“, „Sprint“ und „Versionen“ aus ATiles über AScope; die Registrierungen gibt der
     /// Aufrufer rückwärts frei.</summary>
-    class function Issues(const AScope: IAtlasModuleScope; AIssues: TAtlasIdeIssues): TArray<IAtlasRegistration>;
+    class function Issues(const AScope: IAtlasModuleScope; const ATiles: IAtlasIssuesTiles): TArray<IAtlasRegistration>;
       static;
     /// <summary>Kachel „Testergebnisse“ mit den Zahlen aus ASource.</summary>
     class function Tests(const AScope: IAtlasModuleScope; const ASource: IAtlasTestResultsSource):
@@ -31,14 +31,10 @@ uses
   System.SysUtils,
   System.Types,
   Atlas.IDE.Base.Foundation.WelcomeTiles,
-  Atlas.IDE.Tracker.Issues.IssuesContext,
-  Atlas.IDE.Tracker.Issues.Contract.MyIssuesView,
   Atlas.IDE.Tracker.Issues.Contract.SprintView,
   Atlas.IDE.Tracker.Issues.Contract.Versions,
   Atlas.IDE.Tracker.Issues.Contract.VersionsView,
-  Atlas.IDE.Tracker.Issues.SprintTile,
-  Atlas.IDE.Tracker.Issues.IdeVersions,
-  Atlas.IDE.Tracker.Issues.IdeTestResults,
+  Atlas.IDE.Tracker.Issues.Providers.TestResults,
   Atlas.IDE.Tracker.Issues.Hosting.TileView,
   Atlas.IDE.Tracker.Issues.Hosting.MyIssues,
   Atlas.IDE.Tracker.Issues.Hosting.SprintTile,
@@ -157,36 +153,20 @@ begin
   Result.SettingsKey := ASettings;
 end;
 
-/// <summary>Quelle der Sprint-Kachel, solange die Sprint-Steuerung von AIssues läuft; sonst nil. Eigene Routine:
-/// Die anonyme Methode hält nur AIssues.</summary>
-function SprintSourceOf(AIssues: TAtlasIdeIssues): TFunc<IAtlasSprintSource>;
-begin
-  Result :=
-    function: IAtlasSprintSource
-    begin
-      Result := nil;
-      if AIssues.Services.Tiles.Sprint <> nil then
-      begin
-        Result := AIssues.Services.Tiles.Sprint;
-      end;
-    end;
-end;
-
-/// <summary>Kachel „Meine Issues“: Titel von AIssues, die Ansicht zeigt ASource (hält AIssues am Leben).
-/// </summary>
-function IssuesTile(AIssues: TAtlasIdeIssues; const ASource: IAtlasIssuesSource): TAtlasTrackerTileParts;
+/// <summary>Kachel „Meine Issues“: Titel und Quelle aus ATiles.</summary>
+function IssuesTile(const ATiles: IAtlasIssuesTiles): TAtlasTrackerTileParts;
 begin
   Result := Default(TAtlasTrackerTileParts);
   Result.Info :=
     function: TAtlasWelcomeTileInfo
     begin
-      Result := RightTile(TAtlasIdeIssuesContext.cTileId, AIssues.TileTitle, TAtlasIdeIssuesContext.cOrder,
+      Result := RightTile(TAtlasTrackerTileIds.cIssues, ATiles.Title, TAtlasTrackerTileIds.cIssuesOrder,
         cIssuesSwitch, cTrackerSettings);
     end;
   Result.Enabled :=
     function: Boolean
     begin
-      Result := TAtlasIdeIssuesTargets.Active;
+      Result := ATiles.IssuesActive;
     end;
   Result.CreateView :=
     function(AHost: IAtlasWelcomeTileHost): IAtlasWelcomeTileView
@@ -195,26 +175,24 @@ begin
     begin
       mView := TAtlasTrackerIssuesView.Create(nil);
       Result := TAtlasTrackerTileViewLink.Create(mView, AHost);
-      mView.Source := ASource;
+      mView.Source := ATiles.Issues;
     end;
 end;
 
-/// <summary>Kachel „Sprint“: ASource liefert die Quelle zur Sprint-Steuerung von AIssues (nil vor Start bzw. nach
-/// Stop); AKeep hält AIssues.</summary>
-function SprintTile(AIssues: TAtlasIdeIssues; const AKeep: IInterface;
-  const ASource: TFunc<IAtlasSprintSource>): TAtlasTrackerTileParts;
+/// <summary>Kachel „Sprint“; ihre Quelle gibt es nur, solange die Sprint-Steuerung läuft.</summary>
+function SprintTile(const ATiles: IAtlasIssuesTiles): TAtlasTrackerTileParts;
 begin
   Result := Default(TAtlasTrackerTileParts);
   Result.Info :=
     function: TAtlasWelcomeTileInfo
     begin
-      Result := RightTile(TAtlasIdeSprint.cTileId, TAtlasTrackerSprintView.TitleText, TAtlasIdeSprint.cOrder,
-        cSprintSwitch, '');
+      Result := RightTile(TAtlasTrackerTileIds.cSprint, TAtlasTrackerSprintView.TitleText,
+        TAtlasTrackerTileIds.cSprintOrder, cSprintSwitch, '');
     end;
   Result.Enabled :=
     function: Boolean
     begin
-      Result := (AKeep <> nil) and TAtlasIdeSprint.Active and (AIssues.Services.Tiles.Sprint <> nil);
+      Result := ATiles.SprintActive;
     end;
   Result.CreateView :=
     function(AHost: IAtlasWelcomeTileHost): IAtlasWelcomeTileView
@@ -223,7 +201,7 @@ begin
       mSource: IAtlasSprintSource;
     begin
       Result := nil;
-      mSource := ASource();
+      mSource := ATiles.Sprint;
       if mSource = nil then
       begin
         Exit;
@@ -234,21 +212,8 @@ begin
     end;
 end;
 
-/// <summary>Quelle der Kachel „Versionen“, solange sie läuft; sonst nil. Eigene Routine: Die anonyme Methode hält nur
-/// AIssues.</summary>
-function VersionsSourceOf(AIssues: TAtlasIdeIssues): TFunc<IAtlasTrackerVersionsSource>;
-begin
-  Result :=
-    function: IAtlasTrackerVersionsSource
-    begin
-      Result := AIssues.Services.Tiles.Versions;
-    end;
-end;
-
-/// <summary>Kachel „Versionen“ bzw. „Meilensteine“: ASource liefert die Quelle (nil vor Start bzw. nach Stop); AKeep
-/// hält deren Besitzer.</summary>
-function VersionsTile(const AKeep: IInterface; const ASource: TFunc<IAtlasTrackerVersionsSource>):
-  TAtlasTrackerTileParts;
+/// <summary>Kachel „Versionen“ bzw. „Meilensteine“; ihre Quelle gibt es nur zwischen Start und Stop.</summary>
+function VersionsTile(const ATiles: IAtlasIssuesTiles): TAtlasTrackerTileParts;
 begin
   Result := Default(TAtlasTrackerTileParts);
   Result.Info :=
@@ -258,18 +223,18 @@ begin
       mKind: TAtlasTrackerVersionKind;
     begin
       mKind := TAtlasTrackerVersionKind.Version;
-      mSource := ASource();
+      mSource := ATiles.Versions;
       if mSource <> nil then
       begin
         mKind := mSource.View.Kind;
       end;
-      Result := RightTile(TAtlasIdeVersions.cTileId, TAtlasTrackerVersionsTileView.TitleText(mKind),
-        TAtlasIdeVersions.cOrder, cVersionsSwitch, cTrackerSettings);
+      Result := RightTile(TAtlasTrackerTileIds.cVersions, TAtlasTrackerVersionsTileView.TitleText(mKind),
+        TAtlasTrackerTileIds.cVersionsOrder, cVersionsSwitch, cTrackerSettings);
     end;
   Result.Enabled :=
     function: Boolean
     begin
-      Result := (AKeep <> nil) and TAtlasIdeVersions.Active and (ASource() <> nil);
+      Result := ATiles.VersionsActive;
     end;
   Result.CreateView :=
     function(AHost: IAtlasWelcomeTileHost): IAtlasWelcomeTileView
@@ -278,7 +243,7 @@ begin
       mSource: IAtlasTrackerVersionsSource;
     begin
       Result := nil;
-      mSource := ASource();
+      mSource := ATiles.Versions;
       if mSource <> nil then
       begin
         mView := TAtlasTrackerVersionsTileView.Create(nil);
@@ -319,18 +284,12 @@ end;
 
 { TAtlasTrackerShellTiles }
 
-class function TAtlasTrackerShellTiles.Issues(const AScope: IAtlasModuleScope; AIssues: TAtlasIdeIssues):
+class function TAtlasTrackerShellTiles.Issues(const AScope: IAtlasModuleScope; const ATiles: IAtlasIssuesTiles):
   TArray<IAtlasRegistration>;
-var
-  mSource: IAtlasIssuesSource;
 begin
-  mSource := AIssues;
-  Result := [AScope.Provide(IAtlasWelcomeTile, TAtlasTrackerTile.Create(IssuesTile(AIssues, mSource)) as
-    IAtlasWelcomeTile),
-    AScope.Provide(IAtlasWelcomeTile, TAtlasTrackerTile.Create(SprintTile(AIssues, mSource,
-    SprintSourceOf(AIssues))) as IAtlasWelcomeTile),
-    AScope.Provide(IAtlasWelcomeTile, TAtlasTrackerTile.Create(VersionsTile(mSource, VersionsSourceOf(AIssues))) as
-    IAtlasWelcomeTile)];
+  Result := [AScope.Provide(IAtlasWelcomeTile, TAtlasTrackerTile.Create(IssuesTile(ATiles)) as IAtlasWelcomeTile),
+    AScope.Provide(IAtlasWelcomeTile, TAtlasTrackerTile.Create(SprintTile(ATiles)) as IAtlasWelcomeTile),
+    AScope.Provide(IAtlasWelcomeTile, TAtlasTrackerTile.Create(VersionsTile(ATiles)) as IAtlasWelcomeTile)];
 end;
 
 class function TAtlasTrackerShellTiles.Tests(const AScope: IAtlasModuleScope;

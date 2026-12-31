@@ -17,10 +17,10 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.CiBuild.Contract,
-  Atlas.IDE.Tracker.Issues.Access,
   Atlas.IDE.Tracker.Shell.WelcomeLink,
   Atlas.Plugin.Notifications.MessageSink,
-  Atlas.IDE.Tracker.Issues.Contract.TestResults;
+  Atlas.IDE.Tracker.Issues.Contract.TestResults,
+  Atlas.IDE.Tracker.Issues.Contract.Access;
 
 type
   /// <summary>Aktionen der Kachel: Projekt öffnen, Test öffnen, ausführen und debuggen, Seite des Builds.</summary>
@@ -79,10 +79,7 @@ uses
   Winapi.Windows,
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.Tracker.Issues.Files,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
-  Atlas.IDE.Tracker.Issues.TestFetch,
-  Atlas.IDE.Tracker.Issues.TestResults,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Base.Core.Modules.Registry,
@@ -91,8 +88,10 @@ uses
   Atlas.ToolsApi.Results.Commands,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
-  Atlas.IDE.Tracker.Issues.Contract.Settings,
-  Atlas.IDE.Tracker.Issues.Providers.Settings;
+  Atlas.IDE.Tracker.Issues.Providers.Settings,
+  Atlas.IDE.Tracker.Issues.Contract.Environment,
+  Atlas.IDE.Tracker.Issues.Providers.Environment,
+  Atlas.IDE.Tracker.Issues.Providers.TestResults;
 
 const
   cHttps = 'https://';
@@ -168,7 +167,7 @@ begin
   end;
   if mMissing and TAtlasModuleContributions.First(AtlasModuleRegistry, IAtlasTestCatalog, mCatalog) then
   begin
-    Result := TAtlasTestResults.FullNames(ATests, mCatalog.AllMethods);
+    Result := TAtlasIdeTestResults.FullNames(ATests, mCatalog.AllMethods);
   end;
 end;
 
@@ -317,6 +316,7 @@ procedure TAtlasTestResultsActions.OpenBuildPage(const AJob: TAtlasCiJob; const 
 var
   mProvider: IAtlasCiProvider;
   mUrl: string;
+  mEnvironment: IAtlasTrackerEnvironment;
 begin
   mProvider := nil;
   if FAccess <> nil then
@@ -331,14 +331,15 @@ begin
   // Nur Web-Adressen aus der eingetragenen Adresse, nie etwas aus der Antwort des Servers.
   if mUrl.StartsWith(cHttps, True) or mUrl.StartsWith(cHttp, True) then
   begin
-    TAtlasTrackerFiles.Shell.Open(mUrl);
+    mEnvironment := TAtlasTrackerEnvironment.Create;
+    mEnvironment.OpenPage(mUrl);
   end;
 end;
 
 function TAtlasTestResultsActions.JobOfProject(const AProject: string): TAtlasCiJob;
 begin
-  Result := TAtlasTestFetchPlan.JobOfProject(TAtlasIdeTeamFile.ForProject(AProject).Ci,
-    (TAtlasIssuesSettingsAccess.Create as IAtlasIssuesSettings).CiProvider, '', AProject);
+  Result := TAtlasIdeTestResults.JobOfProject(TAtlasIdeTeamFile.ForProject(AProject).Ci,
+    TAtlasIssuesSettingsAccess.Settings.CiProvider, AProject);
 end;
 
 end.

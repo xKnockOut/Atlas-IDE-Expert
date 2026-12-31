@@ -1,7 +1,7 @@
 ﻿/// <summary>Vertrag der Kachel „Testergebnisse“: Zeilen, Fehlschläge, Ansicht und Aktionen der Kachel.</summary>
 /// <remarks>
 /// Vertrag der Kachel „Testergebnisse“ (#763, #1443): Zeilen, Fehlschläge und
-/// Ansicht, die Atlas.IDE.Tracker.Issues.TestResults berechnet, die IDE-Seite liefert
+/// Ansicht, die Atlas.IDE.Tracker.Issues.Internals.TestResults berechnet, die IDE-Seite liefert
 /// und Atlas.IDE.Tracker.Issues.Hosting.TestResults zeichnet; dazu die Aktionen
 /// der Kachel (IAtlasTestResultsActions, umgesetzt in der Shell).</remarks>
 unit Atlas.IDE.Tracker.Issues.Contract.TestResults;

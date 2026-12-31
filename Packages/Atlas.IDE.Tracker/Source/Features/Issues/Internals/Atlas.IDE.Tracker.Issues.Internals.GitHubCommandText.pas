@@ -8,7 +8,7 @@
 /// - -milestone:"v2.6.0": Meilenstein entfernen, wenn es dieser ist;
 ///   -milestone: entfernt jeden
 /// Leerraum trennt die Teile, Anführungszeichen halten Werte zusammen. Ohne
-/// Netz; ob es ein Label gibt, prüft Atlas.IDE.Tracker.Issues.GitHubCommandCheck.
+/// Netz; ob es ein Label gibt, prüft Atlas.IDE.Tracker.Issues.Internals.GitHubCommandCheck.
 /// </remarks>
 unit Atlas.IDE.Tracker.Issues.Internals.GitHubCommandText;
 

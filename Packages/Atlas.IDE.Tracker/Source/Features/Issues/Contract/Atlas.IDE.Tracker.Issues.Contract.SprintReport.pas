@@ -2,7 +2,8 @@
 /// <remarks>
 /// Ein Tracker, der zu seinen Sprints einen Bericht führt (YouTrack), bietet ihn über IAtlasTrackerSprintReports an.
 /// Er kennt den Verlauf: Sein Rest sinkt auch, wenn Issues aus dem Sprint genommen oder Schätzungen kleiner werden. Die
-/// eigene Rechnung (Atlas.IDE.Tracker.Issues.Sprint) kennt nur die heutigen Karten und ist der Ersatz, wenn es keinen
+/// eigene Rechnung (Atlas.IDE.Tracker.Issues.Internals.Sprint) kennt nur die heutigen Karten und ist der Ersatz, wenn
+/// es keinen
 /// lesbaren Bericht gibt. Den Grund dafür nennt der Vertrag nicht, denn der Aufrufer meldet nichts. Er sagt nur, ob
 /// ein früherer Bericht weiter gilt.</remarks>
 unit Atlas.IDE.Tracker.Issues.Contract.SprintReport;

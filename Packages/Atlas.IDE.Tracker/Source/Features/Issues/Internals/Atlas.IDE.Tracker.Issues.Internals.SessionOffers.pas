@@ -1,0 +1,115 @@
+﻿/// <summary>Dienste der laufenden Sitzung für andere Module hinter IAtlasIssuesOffers.</summary>
+/// <remarks>
+/// Legt Arbeitsstand (#2052), Notizen (#3336), Abfragen (#3807) und bekannte Fehler (#2460) an. Die Registry kann sie
+/// noch
+/// halten, wenn die Sitzung endet: Nach Detach antworten sie leer.</remarks>
+unit Atlas.IDE.Tracker.Issues.Internals.SessionOffers;
+
+interface
+
+uses
+  Atlas.IDE.Tracker.Issues.Contract.Session,
+  Atlas.IDE.Tracker.Issues.Contract.IssueHandoff,
+  Atlas.IDE.Tracker.Issues.Contract.IssueQueries,
+  Atlas.IDE.Tracker.Issues.Contract.IssueWork,
+  Atlas.IDE.Tracker.Issues.Contract.KnownErrors,
+  Atlas.IDE.Tracker.Issues.Contract.NewIssue,
+  Atlas.IDE.Tracker.Issues.Internals.IdeMyIssues,
+  Atlas.IDE.Tracker.Issues.Internals.IssueWorkStatus,
+  Atlas.IDE.Tracker.Issues.Internals.IssueHandoff,
+  Atlas.IDE.Tracker.Issues.Internals.IssueQueries,
+  Atlas.IDE.Tracker.Issues.Internals.KnownErrorSearch;
+
+type
+  /// <summary>Dienste für andere Module; lösen sich mit Detach von der Sitzung.</summary>
+  TAtlasIssuesSessionOffers = class(TInterfacedObject, IAtlasIssuesOffers)
+  private
+    FWork: TAtlasTrackerIssueWork;
+    /// <summary>Hält FWork.</summary>
+    FWorkRef: IAtlasTrackerIssueWork;
+    FHandoff: TAtlasTrackerIssueHandoff;
+    /// <summary>Hält FHandoff.</summary>
+    FHandoffRef: IAtlasTrackerIssueHandoff;
+    FQueries: TAtlasTrackerIssueQueries;
+    /// <summary>Hält FQueries.</summary>
+    FQueriesRef: IAtlasTrackerIssueQueries;
+    FKnownErrors: TAtlasTrackerKnownErrors;
+    /// <summary>Hält FKnownErrors.</summary>
+    FKnownErrorsRef: IAtlasTrackerKnownErrors;
+  public
+    /// <summary>Teil der Sitzung AIssues.</summary>
+    constructor Create(AIssues: TAtlasIdeIssues);
+    /// <inheritdoc/>
+    function Work: IAtlasTrackerIssueWork;
+    /// <inheritdoc/>
+    function Handoff: IAtlasTrackerIssueHandoff;
+    /// <inheritdoc/>
+    function Queries: IAtlasTrackerIssueQueries;
+    /// <inheritdoc/>
+    function KnownErrors: IAtlasTrackerKnownErrors;
+    /// <inheritdoc/>
+    function NewIssue: IAtlasNewIssueEntry;
+    /// <inheritdoc/>
+    procedure Detach;
+  end;
+
+implementation
+
+uses
+  Atlas.IDE.Tracker.Issues.Internals.IdeIssueQueries,
+  Atlas.IDE.Tracker.Issues.Internals.IdeNewIssue;
+
+{ TAtlasIssuesSessionOffers }
+
+constructor TAtlasIssuesSessionOffers.Create(AIssues: TAtlasIdeIssues);
+var
+  mSource: IAtlasIssueQuerySource;
+  mNewIssue: IAtlasNewIssueEntry;
+begin
+  inherited Create;
+  FWork := TAtlasTrackerIssueWork.Create(AIssues.Context, AIssues.Services);
+  FWorkRef := FWork;
+  FHandoff := TAtlasTrackerIssueHandoff.Create(AIssues.Context, AIssues.Services);
+  FHandoffRef := FHandoff;
+  mSource := TAtlasIdeIssueQuerySource.Create(AIssues.Context, AIssues.Commands);
+  FQueries := TAtlasTrackerIssueQueries.Create(mSource);
+  FQueriesRef := FQueries;
+  mNewIssue := TAtlasNewIssueEntry.Create;
+  FKnownErrors := TAtlasTrackerKnownErrors.Create(AIssues.Context, AIssues.Services, mNewIssue);
+  FKnownErrorsRef := FKnownErrors;
+end;
+
+function TAtlasIssuesSessionOffers.Work: IAtlasTrackerIssueWork;
+begin
+  Result := FWorkRef;
+end;
+
+function TAtlasIssuesSessionOffers.Handoff: IAtlasTrackerIssueHandoff;
+begin
+  Result := FHandoffRef;
+end;
+
+function TAtlasIssuesSessionOffers.Queries: IAtlasTrackerIssueQueries;
+begin
+  Result := FQueriesRef;
+end;
+
+function TAtlasIssuesSessionOffers.KnownErrors: IAtlasTrackerKnownErrors;
+begin
+  Result := FKnownErrorsRef;
+end;
+
+function TAtlasIssuesSessionOffers.NewIssue: IAtlasNewIssueEntry;
+begin
+  Result := TAtlasNewIssueEntry.Create;
+end;
+
+procedure TAtlasIssuesSessionOffers.Detach;
+begin
+  FWork.Detach;
+  FHandoff.Detach;
+  FQueries.Detach;
+  FKnownErrors.Detach;
+end;
+
+end.

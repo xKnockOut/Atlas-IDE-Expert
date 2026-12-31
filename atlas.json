@@ -128,7 +128,6 @@
       "allow": [
         "Atlas.IDE.Build.Shell.* -> Atlas.IDE.Build.*",
         "Atlas.IDE.Rules.Shell.* -> Atlas.IDE.Rules.*",
-        "Atlas.IDE.Tracker.Shell.* -> Atlas.IDE.Tracker.*",
         "Atlas.IDE.VersionControl.Shell.* -> Atlas.IDE.VersionControl.*",
         "Shell.* -> Editing.*",
         "Shell.* -> Lsp.*",
