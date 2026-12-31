@@ -3009,7 +3009,7 @@ Atlas.IDE.Rules.Patterns.Internals.Report.Tests
 Atlas.IDE.Rules.BaselineView.Internals.Report.Tests
 Atlas.IDE.Rules.BaselineView.Providers.Runner.Tests
 Atlas.Plugin.Setup.Extensions.Tests
-Atlas.Plugin.Settings.Values.Editor.StickyScroll.Tests
+Atlas.Plugin.Settings.Values.Editor.Breadcrumbs.Tests
 Atlas.Plugin.Settings.Values.Editor.UnitSearch.Tests
 Atlas.Common.Index.Gaps.Tests
 Atlas.Common.Index.ActiveProjects.Tests

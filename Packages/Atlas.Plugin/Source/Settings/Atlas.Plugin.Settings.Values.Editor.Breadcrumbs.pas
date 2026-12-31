@@ -3,7 +3,7 @@
 /// Einstellungen des IDE-Plugins, Bereich Brotkrumen (editor.breadcrumbs*, #590): Felder, Vorgaben, Lesen und
 /// Schreiben. TAtlasPluginSettings (Atlas.Plugin.Settings.Values) reicht die Felder als Eigenschaften durch.
 /// </remarks>
-unit Atlas.Plugin.Settings.Values.Editor.StickyScroll;
+unit Atlas.Plugin.Settings.Values.Editor.Breadcrumbs;
 
 interface
 
@@ -12,7 +12,7 @@ uses
 
 type
   /// <summary>Plugin-Einstellungen: Brotkrumen.</summary>
-  TAtlasPluginStickyScrollSettings = record
+  TAtlasPluginBreadcrumbsSettings = record
     /// <summary>Brotkrumenleiste über dem Editor (#590, editor.breadcrumbs).</summary>
     Breadcrumbs: Boolean;
     /// <summary>Unit-Namen als erstes Glied (#590, editor.breadcrumbsShowUnit).</summary>
@@ -56,16 +56,16 @@ type
     /// Brotkrumenleiste an ist (editor.breadcrumbsHideIdeToolbar).</summary>
     BreadcrumbsHideIdeToolbar: Boolean;
     /// <summary>Vorgaben.</summary>
-    class function Defaults: TAtlasPluginStickyScrollSettings; static;
+    class function Defaults: TAtlasPluginBreadcrumbsSettings; static;
     /// <summary>Werte über AIo lesen bzw. schreiben, jeden unter seinem Namen.</summary>
     procedure Exchange(const AIo: TAtlasSettingsExchange);
   end;
 
 implementation
 
-{ TAtlasPluginStickyScrollSettings }
+{ TAtlasPluginBreadcrumbsSettings }
 
-class function TAtlasPluginStickyScrollSettings.Defaults: TAtlasPluginStickyScrollSettings;
+class function TAtlasPluginBreadcrumbsSettings.Defaults: TAtlasPluginBreadcrumbsSettings;
 begin
   Result.Breadcrumbs := True;
   Result.BreadcrumbsShowUnit := False;
@@ -87,7 +87,7 @@ begin
   Result.BreadcrumbsHideIdeToolbar := True;
 end;
 
-procedure TAtlasPluginStickyScrollSettings.Exchange(const AIo: TAtlasSettingsExchange);
+procedure TAtlasPluginBreadcrumbsSettings.Exchange(const AIo: TAtlasSettingsExchange);
 begin
   AIo.Flag('Breadcrumbs', Breadcrumbs);
   AIo.Flag('BreadcrumbsShowUnit', BreadcrumbsShowUnit);

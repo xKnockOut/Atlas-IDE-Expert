@@ -25,7 +25,7 @@ uses
   Atlas.Plugin.Settings.Values.Completion,
   Atlas.Plugin.Settings.Values.Debug,
   Atlas.Plugin.Settings.Values.Editor,
-  Atlas.Plugin.Settings.Values.Editor.StickyScroll,
+  Atlas.Plugin.Settings.Values.Editor.Breadcrumbs,
   Atlas.Plugin.Settings.Values.Editor.UnitSearch,
   Atlas.Plugin.Settings.Values.General,
   Atlas.Plugin.Settings.Values.Highlighting,
@@ -65,7 +65,7 @@ type
     FSnippets: TAtlasPluginSnippetsSettings;
     FGeneral: TAtlasPluginGeneralSettings;
     FUnitSearch: TAtlasPluginUnitSearchSettings;
-    FStickyScroll: TAtlasPluginStickyScrollSettings;
+    FBreadcrumbs: TAtlasPluginBreadcrumbsSettings;
     FEditorView: TAtlasPluginEditorViewSettings;
     FIssues: TAtlasPluginIssuesSettings;
     FWelcome: TAtlasPluginWelcomeSettings;
@@ -915,63 +915,63 @@ type
     property OutlineStructureView: string read FEditorNavigation.OutlineStructureView
       write FEditorNavigation.OutlineStructureView;
     /// <summary>Brotkrumenleiste über dem Editor (#590, editor.breadcrumbs).</summary>
-    property Breadcrumbs: Boolean read FStickyScroll.Breadcrumbs write FStickyScroll.Breadcrumbs;
+    property Breadcrumbs: Boolean read FBreadcrumbs.Breadcrumbs write FBreadcrumbs.Breadcrumbs;
     /// <summary>Unit-Namen als erstes Glied (#590, editor.breadcrumbsShowUnit).</summary>
-    property BreadcrumbsShowUnit: Boolean read FStickyScroll.BreadcrumbsShowUnit
-      write FStickyScroll.BreadcrumbsShowUnit;
+    property BreadcrumbsShowUnit: Boolean read FBreadcrumbs.BreadcrumbsShowUnit
+      write FBreadcrumbs.BreadcrumbsShowUnit;
     /// <summary>Sichtbarkeitsabschnitt als Glied hinter dem Typ (#1759, editor.breadcrumbsVisibility).</summary>
-    property BreadcrumbsVisibility: Boolean read FStickyScroll.BreadcrumbsVisibility
-      write FStickyScroll.BreadcrumbsVisibility;
+    property BreadcrumbsVisibility: Boolean read FBreadcrumbs.BreadcrumbsVisibility
+      write FBreadcrumbs.BreadcrumbsVisibility;
     /// <summary>Unterblock (const, type, class var) als Glied (#1767, editor.breadcrumbsMemberBlocks).</summary>
-    property BreadcrumbsMemberBlocks: Boolean read FStickyScroll.BreadcrumbsMemberBlocks
-      write FStickyScroll.BreadcrumbsMemberBlocks;
+    property BreadcrumbsMemberBlocks: Boolean read FBreadcrumbs.BreadcrumbsMemberBlocks
+      write FBreadcrumbs.BreadcrumbsMemberBlocks;
     /// <summary>Sichtbarkeitsmarke am Methodenglied im implementation-Teil (#1765,
     /// editor.breadcrumbsVisibilityMark).</summary>
-    property BreadcrumbsVisibilityMark: Boolean read FStickyScroll.BreadcrumbsVisibilityMark
-      write FStickyScroll.BreadcrumbsVisibilityMark;
+    property BreadcrumbsVisibilityMark: Boolean read FBreadcrumbs.BreadcrumbsVisibilityMark
+      write FBreadcrumbs.BreadcrumbsVisibilityMark;
     /// <summary>Deklarationsblock der Unit als Glied (#1766, editor.breadcrumbsDeclarationBlocks).</summary>
-    property BreadcrumbsDeclarationBlocks: Boolean read FStickyScroll.BreadcrumbsDeclarationBlocks
-      write FStickyScroll.BreadcrumbsDeclarationBlocks;
+    property BreadcrumbsDeclarationBlocks: Boolean read FBreadcrumbs.BreadcrumbsDeclarationBlocks
+      write FBreadcrumbs.BreadcrumbsDeclarationBlocks;
     /// <summary>Bedingungszweig ({$IFDEF …}) als Glied (#1763, editor.breadcrumbsConditionals).</summary>
-    property BreadcrumbsConditionals: Boolean read FStickyScroll.BreadcrumbsConditionals
-      write FStickyScroll.BreadcrumbsConditionals;
+    property BreadcrumbsConditionals: Boolean read FBreadcrumbs.BreadcrumbsConditionals
+      write FBreadcrumbs.BreadcrumbsConditionals;
     /// <summary>Region ({$REGION}) als Glied (#1764, editor.breadcrumbsRegions).</summary>
-    property BreadcrumbsRegions: Boolean read FStickyScroll.BreadcrumbsRegions write FStickyScroll.BreadcrumbsRegions;
+    property BreadcrumbsRegions: Boolean read FBreadcrumbs.BreadcrumbsRegions write FBreadcrumbs.BreadcrumbsRegions;
     /// <summary>try/except/finally und case-Zweig als Glied (#1769, editor.breadcrumbsStatements).</summary>
-    property BreadcrumbsStatements: Boolean read FStickyScroll.BreadcrumbsStatements
-      write FStickyScroll.BreadcrumbsStatements;
+    property BreadcrumbsStatements: Boolean read FBreadcrumbs.BreadcrumbsStatements
+      write FBreadcrumbs.BreadcrumbsStatements;
     /// <summary>Mitgliederzahl je Abschnitt im Menü des Sichtbarkeitsglieds (#1768,
     /// editor.breadcrumbsSectionCounts).</summary>
-    property BreadcrumbsSectionCounts: Boolean read FStickyScroll.BreadcrumbsSectionCounts
-      write FStickyScroll.BreadcrumbsSectionCounts;
+    property BreadcrumbsSectionCounts: Boolean read FBreadcrumbs.BreadcrumbsSectionCounts
+      write FBreadcrumbs.BreadcrumbsSectionCounts;
     /// <summary>Einträge „Neue Zeile am Ende von …“ im Menü des Sichtbarkeitsglieds (#1768,
     /// editor.breadcrumbsSectionAppend); auch Befehl und Taste keys.sectionAppend.</summary>
-    property BreadcrumbsSectionAppend: Boolean read FStickyScroll.BreadcrumbsSectionAppend
-      write FStickyScroll.BreadcrumbsSectionAppend;
+    property BreadcrumbsSectionAppend: Boolean read FBreadcrumbs.BreadcrumbsSectionAppend
+      write FBreadcrumbs.BreadcrumbsSectionAppend;
     /// <summary>Einträge „Abschnitt anlegen: …“ für fehlende Abschnitte (#1768,
     /// editor.breadcrumbsSectionCreate).</summary>
-    property BreadcrumbsSectionCreate: Boolean read FStickyScroll.BreadcrumbsSectionCreate
-      write FStickyScroll.BreadcrumbsSectionCreate;
+    property BreadcrumbsSectionCreate: Boolean read FBreadcrumbs.BreadcrumbsSectionCreate
+      write FBreadcrumbs.BreadcrumbsSectionCreate;
     /// <summary>Rechtsklick-Menü an den Gliedern der Leiste (#1786, editor.breadcrumbsContextMenu).</summary>
-    property BreadcrumbsContextMenu: Boolean read FStickyScroll.BreadcrumbsContextMenu
-      write FStickyScroll.BreadcrumbsContextMenu;
+    property BreadcrumbsContextMenu: Boolean read FBreadcrumbs.BreadcrumbsContextMenu
+      write FBreadcrumbs.BreadcrumbsContextMenu;
     /// <summary>Zähler und Parameter bei Überladungen (#1784, editor.breadcrumbsOverloads).</summary>
-    property BreadcrumbsOverloads: Boolean read FStickyScroll.BreadcrumbsOverloads
-      write FStickyScroll.BreadcrumbsOverloads;
+    property BreadcrumbsOverloads: Boolean read FBreadcrumbs.BreadcrumbsOverloads
+      write FBreadcrumbs.BreadcrumbsOverloads;
     /// <summary>Interface-Marke an Methodengliedern (#1785, editor.breadcrumbsInterfaces).</summary>
-    property BreadcrumbsInterfaces: Boolean read FStickyScroll.BreadcrumbsInterfaces
-      write FStickyScroll.BreadcrumbsInterfaces;
+    property BreadcrumbsInterfaces: Boolean read FBreadcrumbs.BreadcrumbsInterfaces
+      write FBreadcrumbs.BreadcrumbsInterfaces;
     /// <summary>Kennzahlen-Karte an Methoden- und Typgliedern (#1787, editor.breadcrumbsMetrics).</summary>
-    property BreadcrumbsMetrics: Boolean read FStickyScroll.BreadcrumbsMetrics
-      write FStickyScroll.BreadcrumbsMetrics;
+    property BreadcrumbsMetrics: Boolean read FBreadcrumbs.BreadcrumbsMetrics
+      write FBreadcrumbs.BreadcrumbsMetrics;
     /// <summary>Brotkrumenleiste in den Farben der IDE-Werkzeugleisten statt der Atlas-Palette
     /// (editor.breadcrumbsIdeColors).</summary>
-    property BreadcrumbsIdeColors: Boolean read FStickyScroll.BreadcrumbsIdeColors
-      write FStickyScroll.BreadcrumbsIdeColors;
+    property BreadcrumbsIdeColors: Boolean read FBreadcrumbs.BreadcrumbsIdeColors
+      write FBreadcrumbs.BreadcrumbsIdeColors;
     /// <summary>Navigationsleiste der IDE („Typ suchen“/„Methode suchen“) ausblenden, solange die
     /// Brotkrumenleiste an ist (editor.breadcrumbsHideIdeToolbar).</summary>
-    property BreadcrumbsHideIdeToolbar: Boolean read FStickyScroll.BreadcrumbsHideIdeToolbar
-      write FStickyScroll.BreadcrumbsHideIdeToolbar;
+    property BreadcrumbsHideIdeToolbar: Boolean read FBreadcrumbs.BreadcrumbsHideIdeToolbar
+      write FBreadcrumbs.BreadcrumbsHideIdeToolbar;
     /// <summary>Atlas-Statusleiste unten am Editor (#1155, editor.statusBar); Hauptschalter. Mit dem Element status
     /// zieht das Atlas-Feld aus der Statuszeile der IDE in die Leiste.</summary>
     property EditorStatusBar: Boolean read FEditorView.EditorStatusBar write FEditorView.EditorStatusBar;
@@ -1496,7 +1496,7 @@ begin
   FSnippets.Exchange(AIo);
   FGeneral.Exchange(AIo);
   FUnitSearch.Exchange(AIo);
-  FStickyScroll.Exchange(AIo);
+  FBreadcrumbs.Exchange(AIo);
   FEditorView.Exchange(AIo);
   FIssues.Exchange(AIo);
   FWelcome.Exchange(AIo);
@@ -1535,7 +1535,7 @@ begin
   Result.FSnippets := TAtlasPluginSnippetsSettings.Defaults;
   Result.FGeneral := TAtlasPluginGeneralSettings.Defaults;
   Result.FUnitSearch := TAtlasPluginUnitSearchSettings.Defaults;
-  Result.FStickyScroll := TAtlasPluginStickyScrollSettings.Defaults;
+  Result.FBreadcrumbs := TAtlasPluginBreadcrumbsSettings.Defaults;
   Result.FEditorView := TAtlasPluginEditorViewSettings.Defaults;
   Result.FIssues := TAtlasPluginIssuesSettings.Defaults;
   Result.FWelcome := TAtlasPluginWelcomeSettings.Defaults;
