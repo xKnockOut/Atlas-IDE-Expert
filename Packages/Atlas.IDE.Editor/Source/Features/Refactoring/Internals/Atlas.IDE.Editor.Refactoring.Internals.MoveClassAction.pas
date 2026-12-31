@@ -1,15 +1,10 @@
 ﻿/// <summary>Code-Aktion „Klasse in eigene Unit verschieben …“: Unit-Namen abfragen und die Änderung
 /// übernehmen.</summary>
 /// <remarks>
-/// Code-Aktion „Klasse in eigene Unit verschieben …“ (#103 Teil B): Der Server
-/// bietet sie als Client-Befehl atlas.moveClass mit URI, Position und dem
-/// vorgeschlagenen Unit-Namen an. Atlas schickt die offenen Puffer, fragt den
-/// Namen ab (Vorschlag: Klassenname ohne T), holt das WorkspaceEdit
-/// (atlas.server.moveClass), zeigt die Vorschau wie beim Umbenennen mit den
-/// Hinweisen des Servers, übernimmt erst nach Bestätigung und öffnet danach
-/// die neue Unit. Abbrüche (Datei vorhanden, Zugriff auf implementation-lokale
-/// Namen) meldet der Server als Fehler. Abschaltbar über refactoring.moveClass:
-/// Dann bietet der Server die Aktion nicht an. Nur im Hauptthread.</remarks>
+/// Client-Befehl atlas.moveClass (#103 Teil B) mit URI, Position und vorgeschlagenem Unit-Namen (Klassenname ohne T).
+/// Atlas fragt den Namen ab, holt das WorkspaceEdit (atlas.server.moveClass), übernimmt es nach der Vorschau und öffnet
+/// die neue Unit. Abbrüche (Datei vorhanden, Zugriff auf implementation-lokale Namen) meldet der Server als Fehler; mit
+/// refactoring.moveClass = false bietet er die Aktion nicht an. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Editor.Refactoring.Internals.MoveClassAction;
 
 interface
@@ -39,7 +34,6 @@ uses
   Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Editor.Refactoring.Internals.ServerEdit,
   Atlas.Plugin.Lsp.ServerEdits,
-  Atlas.ToolsApi.Editor.Navigation,
   Atlas.Text.Json;
 
 const
@@ -74,6 +68,10 @@ begin
     procedure(const AReply: TJSONObject)
     begin
       mNewFile := TJsonRead.Text(AReply, 'file');
+      if mNewFile <> '' then
+      begin
+        mNewFile := TLspSession.UriToPath(mNewFile);
+      end;
     end, AMessage, mReply) then
   begin
     Exit;
@@ -95,10 +93,7 @@ begin
     AMessage(TAtlasRefactoringStrings.Fmt(TAtlasRefactoringTextId.MoveClassDone, [mName, mOutcome.Edits,
       mOutcome.Files]));
     TAtlasIdeServerEdit.ReportAfter(mReply, mOutcome, TAtlasRefactoringTextId.MoveClassWarning, AMessage);
-    if mNewFile <> '' then
-    begin
-      TAtlasIdeNavigation.GoToLocation(TLspSession.UriToPath(mNewFile), 0, 0);
-    end;
+    TAtlasIdeServerEdit.GoToTarget(mNewFile, 0);
   end;
 end;
 

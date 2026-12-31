@@ -3008,6 +3008,7 @@ Atlas.IDE.Tracker.Issues.Internals.TextLinks.Tests
 Atlas.IDE.Tracker.Issues.Internals.TextStates.Tests
 Atlas.IDE.Editor.Refactoring.Internals.ChangeSignature.Tests
 Atlas.IDE.Editor.Refactoring.Internals.ClassExtraction.Tests
+Atlas.IDE.Editor.Refactoring.Internals.ClassExtractionAction.Tests
 Atlas.IDE.Editor.Refactoring.Internals.TypeChange.Tests
 Atlas.IDE.Editor.Refactoring.Internals.DisableWarning.Tests
 Atlas.IDE.Editor.Refactoring.Internals.MethodPlacement.Tests

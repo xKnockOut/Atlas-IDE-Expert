@@ -1,14 +1,11 @@
 ﻿/// <summary>Gemeinsamer Ablauf der Code-Aktionen, die eine Änderung vom Server holen, zeigen und übernehmen.</summary>
 /// <remarks>
-/// Gemeinsamer Ablauf der Code-Aktionen, die ein WorkspaceEdit vom Server
-/// holen (Umwandlungen, Verschieben, Extrahieren, Zugriffsmethoden …): offene
-/// Puffer schicken, Server-Befehl ausführen und {"edit", "warnings", …} lesen,
-/// Vorschau wie beim Umbenennen, nach Bestätigung übernehmen (je Datei ein
-/// Rückgängig-Schritt) und das Ergebnis melden, einmal für alle Aktionen; die Aktionen
-/// behalten nur ihre Texte und die Werte, die nur sie lesen. Puffer, Vorschau und Übernehmen über
-/// IAtlasCodeEdits, die Frage nach dem Namen über IAtlasRefactoringDialogs (beide aus TAtlasRefactoringHost),
-/// Befehl und Antwort über TAtlasServerEdits (Atlas.Plugin). Ohne Dienste geschieht nichts. Nur im Hauptthread.
-/// </remarks>
+/// Für alle Code-Aktionen, die ein WorkspaceEdit holen: offene Puffer schicken, Befehl ausführen und {"edit",
+/// "warnings", …} lesen, Vorschau wie beim Umbenennen, nach Bestätigung übernehmen (je Datei ein Rückgängig-Schritt),
+/// melden und zum Ziel springen. Die Aktionen behalten ihre Texte und die Werte, die nur sie lesen. Puffer, Vorschau
+/// und Übernehmen laufen über IAtlasCodeEdits, Frage nach dem Namen und Sprung über IAtlasRefactoringDialogs und
+/// IAtlasRefactoringEditor (alle aus TAtlasRefactoringHost), Befehl und Antwort über TAtlasServerEdits. Ohne Dienste
+/// geschieht nichts. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Editor.Refactoring.Internals.ServerEdit;
 
 interface
@@ -66,6 +63,8 @@ type
     /// </summary>
     class procedure ReportAfter(const AReply: TAtlasServerEditReply; const AOutcome: TAtlasWorkspaceEditResult;
       AWarning: TAtlasRefactoringTextId; const AMessage: TProc<string>); static;
+    /// <summary>Zeigt AFileName ab ALine (0-basiert); ohne Datei oder Dienst geschieht nichts.</summary>
+    class procedure GoToTarget(const AFileName: string; ALine: Integer); static;
   end;
 
 implementation
@@ -73,6 +72,7 @@ implementation
 uses
   System.JSON,
   Atlas.Plugin.Notifications.RenameReport,
+  Atlas.IDE.Editor.Refactoring.Contract,
   Atlas.IDE.Editor.Refactoring.Internals.Services;
 
 { TAtlasServerEditCommand }
@@ -208,6 +208,17 @@ begin
   if AOutcome.Written > 0 then
   begin
     AMessage(TAtlasStrings.Fmt(TAtlasTextId.EditWritten, [AOutcome.Written]));
+  end;
+end;
+
+class procedure TAtlasIdeServerEdit.GoToTarget(const AFileName: string; ALine: Integer);
+var
+  mEditor: IAtlasRefactoringEditor;
+begin
+  mEditor := TAtlasRefactoringHost.Services.Editor;
+  if (AFileName <> '') and (mEditor <> nil) then
+  begin
+    mEditor.GoToLocation(AFileName, ALine, 0);
   end;
 end;
 

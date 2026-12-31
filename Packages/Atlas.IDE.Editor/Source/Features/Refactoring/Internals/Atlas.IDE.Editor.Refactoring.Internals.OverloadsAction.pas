@@ -19,14 +19,10 @@ uses
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Completion.SnippetFormat,
   Atlas.Plugin.Completion.Snippets,
-  Atlas.Plugin.Editor.WorkspacePlan;
+  Atlas.Plugin.Editor.WorkspacePlan,
+  Atlas.IDE.Editor.Refactoring.Contract.Commands;
 
 type
-  /// <summary>Platzhalter-Modus in der aktiven Ansicht der Datei AFileName starten: ABefore = Puffertext vor der
-  /// Änderung, AOffset = 0, Offsets der Vorlage im ganzen Text.</summary>
-  TAtlasOverloadPlaceholdersProc = reference to procedure(const AFileName, ABefore: string; AOffset: Integer;
-    const AExpansion: TAtlasSnippetExpansion);
-
   TAtlasIdeOverloads = class
   public const
     cClientCommand = 'atlas.createOverload';
@@ -34,7 +30,7 @@ type
     /// <summary>AArgumentsJson: Argumente der Code-Aktion ([uri, position, art]); ASession: laufende Sitzung oder
     /// nil; AMessage: Zeile für die Meldungsansicht; APlaceholders: Platzhalter-Modus (nil = nur Cursor).</summary>
     class procedure Execute(ASession: TLspSession; const AArgumentsJson: string; APolicy: TAtlasUnopenedPolicy;
-      const AMessage: TProc<string>; const APlaceholders: TAtlasOverloadPlaceholdersProc); static;
+      const AMessage: TProc<string>; const APlaceholders: TAtlasRefactoringPlaceholdersProc); static;
   end;
 
 implementation
@@ -60,7 +56,7 @@ const
 /// <summary>Startet den Platzhalter-Modus, wenn AEdit nur die Datei AFileName der aktiven Ansicht geändert hat.
 /// </summary>
 procedure StartPlaceholders(const AFileName, ABefore: string; const AEdit: TLspWorkspaceEdit;
-  APlaceholders: TJSONValue; const AProc: TAtlasOverloadPlaceholdersProc);
+  APlaceholders: TJSONValue; const AProc: TAtlasRefactoringPlaceholdersProc);
 var
   mEditor: IAtlasRefactoringEditor;
   mFileName, mText: string;
@@ -86,7 +82,7 @@ end;
 { TAtlasIdeOverloads }
 
 class procedure TAtlasIdeOverloads.Execute(ASession: TLspSession; const AArgumentsJson: string;
-  APolicy: TAtlasUnopenedPolicy; const AMessage: TProc<string>; const APlaceholders: TAtlasOverloadPlaceholdersProc);
+  APolicy: TAtlasUnopenedPolicy; const AMessage: TProc<string>; const APlaceholders: TAtlasRefactoringPlaceholdersProc);
 var
   mEditor: IAtlasRefactoringEditor;
   mFileName, mBefore, mWarning: string;

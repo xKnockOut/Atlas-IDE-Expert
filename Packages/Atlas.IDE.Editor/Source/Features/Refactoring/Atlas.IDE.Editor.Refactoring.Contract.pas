@@ -82,12 +82,12 @@ type
     procedure AddFile(const AProject, AFileName: string);
   end;
 
-  /// <summary>Aktive Ansicht des Editors, wenn sie eine Pascal-Datei zeigt.</summary>
+  /// <summary>Aktive Ansicht des Editors, wenn sie eine Pascal-Datei zeigt, und der Sprung zu einer Stelle.</summary>
   IAtlasRefactoringEditor = interface
     ['{DE07F04C-E464-4A74-AE22-BCD75EDAFCC9}']
     /// <summary>Datei und Text der aktiven Pascal-Ansicht; False ohne.</summary>
     function ActiveText(out AFileName, AText: string): Boolean;
-    /// <summary>Letzten Schritt im Puffer zurücknehmen bzw. wiederholen; False, wenn nichts geschah.</summary>
+    /// <summary>Letzten Schritt im Puffer zurücknehmen; False, wenn nichts geschah.</summary>
     function Undo: Boolean;
     /// <summary>Zurückgenommenen Schritt im Puffer wiederholen.</summary>
     procedure Redo;
@@ -101,6 +101,9 @@ type
     procedure MoveCaret(ALine: Integer);
     /// <summary>Aktive Ansicht neu zeichnen.</summary>
     procedure Paint;
+    /// <summary>Zeigt AFileName (öffnet die Datei bei Bedarf) und setzt die Schreibmarke auf ALine/ACharacter
+    /// (0-basiert).</summary>
+    procedure GoToLocation(const AFileName: string; ALine, ACharacter: Integer);
   end;
 
   /// <summary>Zeitgeber, der nach einer Pause einmal tickt.</summary>

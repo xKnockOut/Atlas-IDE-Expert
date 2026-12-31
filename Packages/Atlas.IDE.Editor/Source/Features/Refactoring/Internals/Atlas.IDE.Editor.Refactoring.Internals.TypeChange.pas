@@ -17,20 +17,15 @@ uses
   System.JSON;
 
 type
-  /// <summary>Deklaration, deren Typ sich mit ändert; Zeile und Spalte 0-basiert.</summary>
+  /// <summary>Deklaration, deren Typ sich mit ändert; Zeile 0-basiert.</summary>
   TAtlasTypeChangeCandidate = record
     Id: Integer;
     Name: string;
-    Kind: string;
     Uri: string;
     Line: Integer;
-    Character: Integer;
     /// <summary>Zeile der Deklaration zur Anzeige.</summary>
     Text: string;
-    Checked: Boolean;
     Enabled: Boolean;
-    /// <summary>Bei nicht wählbaren: welcher Deklaration sie folgen; '' sonst.</summary>
-    Reason: string;
   end;
 
   /// <summary>Stelle, die nicht geändert wird und geprüft werden sollte (Ziel mit festem Typ, Compilerregel).
@@ -76,14 +71,10 @@ begin
   Result := Default(TAtlasTypeChangeCandidate);
   Result.Id := TJsonRead.IntOr(AItem, 'id', -1);
   Result.Name := TJsonRead.Text(AItem, 'name');
-  Result.Kind := TJsonRead.Text(AItem, 'kind');
   Result.Uri := TJsonRead.Text(AItem, 'uri');
   Result.Line := TJsonRead.Int(AItem, 'line');
-  Result.Character := TJsonRead.Int(AItem, 'character');
   Result.Text := Trim(TJsonRead.Text(AItem, 'text'));
   Result.Enabled := TJsonRead.FlagOr(AItem, 'enabled', True);
-  Result.Checked := TJsonRead.FlagOr(AItem, 'checked', True);
-  Result.Reason := TJsonRead.Text(AItem, 'reason');
 end;
 
 function IssueOf(AItem: TJSONObject): TAtlasTypeChangeIssue;

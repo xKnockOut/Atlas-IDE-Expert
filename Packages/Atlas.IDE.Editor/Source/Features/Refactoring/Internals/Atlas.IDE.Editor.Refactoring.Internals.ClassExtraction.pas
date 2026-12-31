@@ -181,31 +181,13 @@ begin
   Result.WithField := (APrepared <> nil) and (APrepared.GetValue('field') <> nil);
 end;
 
-/// <summary>Einträge der Liste AKey, die Objekte sind.</summary>
-function ObjectsOf(APrepared: TJSONObject; const AKey: string): TArray<TJSONObject>;
-var
-  mItem: TJSONValue;
-begin
-  Result := nil;
-  if (APrepared <> nil) and (APrepared.GetValue(AKey) is TJSONArray) then
-  begin
-    for mItem in TJSONArray(APrepared.GetValue(AKey)) do
-    begin
-      if mItem is TJSONObject then
-      begin
-        Result := Result + [TJSONObject(mItem)];
-      end;
-    end;
-  end;
-end;
-
 function ReadTargets(APrepared: TJSONObject): TArray<TAtlasExtractionTarget>;
 var
   mEntry: TJSONObject;
   mTarget: TAtlasExtractionTarget;
 begin
   Result := nil;
-  for mEntry in ObjectsOf(APrepared, 'targets') do
+  for mEntry in TJsonRead.Objects(APrepared, 'targets') do
   begin
     mTarget := Default(TAtlasExtractionTarget);
     mTarget.Name := StringOf(mEntry, 'name');
@@ -240,7 +222,7 @@ var
   mEntry: TJSONObject;
 begin
   Result := nil;
-  for mEntry in ObjectsOf(APrepared, 'candidates') do
+  for mEntry in TJsonRead.Objects(APrepared, 'candidates') do
   begin
     Result := Result + [ReadMember(mEntry)];
   end;

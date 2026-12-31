@@ -1,7 +1,7 @@
 ﻿/// <summary>Vertrag der Eingabemaske „Signatur ändern“: Zeilen, Fehlerarten und das Modell.</summary>
 /// <remarks>
-/// Vertrag der Eingabemaske „Signatur ändern“ (#100): Zeilen, Fehlerarten und das Modell als Interface. Der Dialog
-/// (Hosting) arbeitet nur über IAtlasSignatureModel; die Umsetzung ohne VCL ist TAtlasSignatureModel (Root).</remarks>
+/// Der Dialog (#100, Hosting) arbeitet nur über IAtlasSignatureModel; umgesetzt ist es ohne VCL in
+/// TAtlasSignatureModel (Internals).</remarks>
 unit Atlas.IDE.Editor.Refactoring.Contract.Signature;
 
 interface
@@ -28,8 +28,8 @@ type
 
   /// <summary>Neue Parameterliste einer Routine, wie sie der Dialog bearbeitet. Nur im Hauptthread.</summary>
   IAtlasSignatureModel = interface
-    /// <summary>Name der Routine.</summary>
     ['{6E0B4C1F-3A52-4F8B-9C61-2D7E5A8B0F14}']
+    /// <summary>Name der Routine.</summary>
     function GetName: string;
     /// <summary>Zeile AIndex der neuen Parameterliste.</summary>
     function GetRow(AIndex: Integer): TAtlasSignatureRow;
