@@ -31,7 +31,6 @@ uses
   System.SysUtils,
   System.JSON,
   Atlas.Common.Logging.Contract,
-  Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Diagnostics.CrashCase,
   Replay.Contract;
 
@@ -70,6 +69,7 @@ uses
   System.StrUtils,
   System.Generics.Collections,
   Atlas.Common.Documents.AtomicFile,
+  Atlas.Common.JsonRpc.Contract,
   Atlas.Common.JsonRpc.Messages,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Localization.Texts,
