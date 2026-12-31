@@ -11,7 +11,7 @@
 ///   Zuletzt benutztes Projekt zuerst, höchstens cMaxProjects; ein höheres
 ///   Format bleibt unangetastet. Die Listen liest und schreibt
 ///   TAtlasTestListModel (Parse, ToJson); Lesen und Schreiben der Datei macht
-///   die IDE-Schicht über TAtlasDataFile (Atlas.IDE.Tests.Testing.ListCommands).</remarks>
+///   die IDE-Schicht über TAtlasDataFile (Atlas.IDE.Tests.Testing.Internals.ListCommands).</remarks>
 unit Atlas.IDE.Tests.Testing.Internals.ListFile;
 
 interface

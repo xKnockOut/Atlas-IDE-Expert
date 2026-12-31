@@ -18,7 +18,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Tests.Testing.FromDebugStopCommand,
+  Atlas.IDE.Base.Foundation.DebugStop,
   Atlas.IDE.Tests.Shell.Texts;
 
 function MenuEntry(const ACommandId: string; APlace: TAtlasMenuPlace): TAtlasMenuEntry;
@@ -114,7 +114,7 @@ begin
     // Verursachenden Commit (#3932) und Block unter den eigenen Änderungen (#4003) suchen.
     ContextEntry('Atlas.FindBreakingCommit'),
     ContextEntry('Atlas.FindBreakingChange'),
-    DebugContextEntry(TAtlasIdeTestFromDebug.cCommand),
+    DebugContextEntry(cAtlasTestFromDebugStopCommand),
     ContextEntry('Atlas.CompareTestValues'),
     ContextEntry('Atlas.EditTestCases'),
     // Grenzfälle (#2173) an Routinen normaler Units.

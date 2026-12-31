@@ -92,7 +92,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Text.TestResults,
-  Atlas.IDE.Tests.Testing.Run,
+  Atlas.IDE.Tests.Testing.Internals.Run,
   Atlas.IDE.Tests.Testing.Internals.Hang;
 
 const

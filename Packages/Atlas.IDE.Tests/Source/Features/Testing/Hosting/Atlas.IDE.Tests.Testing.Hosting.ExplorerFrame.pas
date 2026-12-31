@@ -20,7 +20,7 @@
 /// werden die Punktbilder neu gezeichnet.
 /// Unter den Leisten die Testlisten (#2167, Atlas.IDE.Tests.Testing.Hosting.ListBar).
 /// Tasten im Baum: Enter springt zum Test, Strg+R führt die Auswahl aus,
-/// Strg+D debuggt sie. Die IDE-Schicht (Atlas.IDE.Tests.Testing.ExplorerController) setzt die
+/// Strg+D debuggt sie. Die IDE-Schicht (Atlas.IDE.Tests.Testing.Internals.ExplorerController) setzt die
 /// Zeilen und die Ereignisse (SetHandlers). Die DFM ist leer; aufgebaut wird
 /// im Code, gefüllt erst mit Fenster (CreateWnd).</remarks>
 unit Atlas.IDE.Tests.Testing.Hosting.ExplorerFrame;

@@ -61,7 +61,20 @@ type
     // Langsamer gewordene Tests (#2398).
     SettingsTestsSlowdown, SettingsTestsSlowdownFactor, SettingsTestsSlowdownMinMs,
     // Verursacher eines reihenfolgeabhängigen Fehlschlags suchen (#2400).
-    SettingsTestsBisect, SettingsTestsBisectRepeats);
+    SettingsTestsBisect, SettingsTestsBisectRepeats,
+    // Verursachenden Commit (#3932) und Block unter den eigenen Änderungen (#4003) suchen.
+    SettingsBreakingCommit, SettingsBreakingChange,
+    // Zweigabdeckung (#2617).
+    SettingsBranches,
+    // Steckbrief eines Tests (#2627).
+    TestProfileCommand, TestProfileHint, SettingsTestProfileWideUnits,
+    // Tests je Mutant (#2399).
+    SettingsMutationTests, SettingsMutationTestsReaching, SettingsMutationTestsAll,
+    // Test für eine überlebende Mutante (#2406).
+    MutantSuggestCommand, MutantSuggestHint, SettingsMutantSuggest,
+    // Geänderter Code ohne Test (#2405).
+    PatchCommand, PatchHint, SettingsNewCodeBase, SettingsNewCodeBaseBranch, SettingsNewCodeBaseUncommitted,
+    SettingsNewCodeBaseDays, SettingsNewCodeDays);
 
   TAtlasTestsShellTexts = class
   public
@@ -173,7 +186,27 @@ const
      'Faktor gegen den Median',
      'Mindestens länger um (ms)',
      'Verursacher eines reihenfolgeabhängigen Fehlschlags suchen',
-     'Läufe je Schritt'),
+     'Läufe je Schritt',
+     'Verursachenden Commit eines roten Tests suchen',
+     'Ursache unter den eigenen Änderungen suchen',
+     'Zweigabdeckung zeigen (halb gefüllte Marke, wenn eine Seite einer Bedingung nie lief)',
+     'Was läuft durch diesen Test?',
+     'Zeigt, welche Units und Methoden die Testmethode an der Schreibmarke erreicht (statisch, ohne Lauf).',
+     'Test gilt als breit ab Units',
+     'Tests je Mutant',
+     'Nur die erreichenden Tests',
+     'Alle Tests',
+     'Test für überlebende Mutante vorschlagen …',
+     'Bestimmt zur überlebenden Mutante der Zeile die Werte, bei denen Original und Mutante verschieden ' +
+       'entscheiden, und legt sie als [TestCase] in der Testunit an.',
+     'Tests zu überlebenden Mutanten vorschlagen',
+     'Geänderter Code ohne Test',
+     'Zeigt, ob Tests die Zeilen ausgeführt haben, die du geändert hast (Abdeckung nur des geänderten Codes).',
+     'Neuer Code gegenüber',
+     'Abzweig vom Hauptzweig',
+     'Nicht übertragen',
+     'Letzte Tage',
+     'Tage für „Letzte Tage“'),
     ('Run tests',
      'Re-run failed tests',
      'Debug test at cursor',
@@ -268,7 +301,27 @@ const
      'Factor against the median',
      'At least longer by (ms)',
      'Find the cause of an order-dependent failure',
-     'Runs per step'));
+     'Runs per step',
+     'Find the commit that broke a test',
+     'Find the cause among your own changes',
+     'Show branch coverage (half-filled mark when one side of a condition never ran)',
+     'What runs through this test?',
+     'Shows which units and methods the test method at the caret reaches (static, without a run).',
+     'Test counts as wide from units',
+     'Tests per mutant',
+     'Only the reaching tests',
+     'All tests',
+     'Suggest a test for the surviving mutant …',
+     'Determines the values for which the original and the mutant on the line decide differently and adds them ' +
+       'as a [TestCase] to the test unit.',
+     'Suggest tests for surviving mutants',
+     'Changed code without a test',
+     'Shows whether tests ran the lines you changed (coverage of the changed code only).',
+     'New code compared with',
+     'Branch point from the main branch',
+     'Uncommitted',
+     'Last days',
+     'Days for "Last days"'));
 
 { TAtlasTestsShellTexts }
 

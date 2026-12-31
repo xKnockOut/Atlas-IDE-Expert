@@ -46,12 +46,6 @@ const
 implementation
 
 uses
-  Atlas.IDE.Tests.Testing.BreakingTexts,
-  Atlas.IDE.Tests.Testing.PatchTexts,
-  Atlas.IDE.Tests.Testing.BranchTexts,
-  Atlas.IDE.Tests.Testing.TestProfileTexts,
-  Atlas.IDE.Tests.Testing.MutationReachTexts,
-  Atlas.IDE.Tests.Testing.MutantSuggestTexts,
   Atlas.IDE.Tests.Shell.Texts;
 
 { TAtlasTestsCompilerSection }
@@ -90,8 +84,8 @@ begin
   Switch('tests.bisect', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestsBisect));
   Number('tests.bisect.repeats', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestsBisectRepeats));
   // Verursachenden Commit (#3932) und Block unter den eigenen Änderungen (#4003) suchen.
-  Switch('tests.breakingCommit', TAtlasBreakingStrings.Text(TAtlasBreakingTextId.SettingCommit));
-  Switch('tests.breakingChange', TAtlasBreakingStrings.Text(TAtlasBreakingTextId.SettingChange));
+  Switch('tests.breakingCommit', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsBreakingCommit));
+  Switch('tests.breakingChange', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsBreakingChange));
   // Testlisten im Fenster „Atlas-Tests“ (#2167).
   Switch('tests.lists', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestsLists));
   Key('tests.lists.runKey', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestsListsRunKey));
@@ -102,18 +96,18 @@ begin
   Switch('tests.boundaryCases', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestsBoundaryCases));
   Number('tests.boundaryCases.maxCases', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestsBoundaryMax));
   Switch('tests.leakSetup', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsLeakSetup));
-  Number('tests.profile.wideUnits', TAtlasTestProfileStrings.Text(TAtlasTestProfileTextId.SettingsWideUnits));
+  Number('tests.profile.wideUnits', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestProfileWideUnits));
   Number('tests.repeat.count', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestsRepeatCount));
   Number('tests.benchmark.runs', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestsBenchmarkRuns));
   Switch('tests.mutation', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestsMutation));
   Switch('tests.mutation.marks', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestsMutationMarks));
-  Switch('tests.mutation.suggest', TAtlasMutantSuggestStrings.Text(TAtlasMutantSuggestTextId.SettingSuggest));
+  Switch('tests.mutation.suggest', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsMutantSuggest));
   Number('tests.mutation.timeoutSec', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestsMutationTimeout));
   Line('tests.mutation.operators', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestsMutationOperators));
   // Tests je Mutant (#2399); Reihenfolge wie die Werte (reaching, all).
-  Choice('tests.mutation.tests', TAtlasMutationReachStrings.Text(TAtlasMutationReachTextId.SettingTests),
-    [TAtlasMutationReachStrings.Text(TAtlasMutationReachTextId.SettingReaching),
-    TAtlasMutationReachStrings.Text(TAtlasMutationReachTextId.SettingAll)], ['reaching', 'all']);
+  Choice('tests.mutation.tests', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsMutationTests),
+    [TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsMutationTestsReaching),
+    TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsMutationTestsAll)], ['reaching', 'all']);
 end;
 
 function TAtlasTestsCompilerSection.OwnerId: string;
@@ -165,13 +159,13 @@ begin
   Number('tests.untested.warnPercent',
     TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestsUntestedWarnPercent));
   Switch('tests.coverage', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsTestCoverage));
-  Switch('tests.coverage.branches', TAtlasBranchStrings.Text(TAtlasBranchTextId.SettingsBranches));
+  Switch('tests.coverage.branches', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsBranches));
   // Basis für „Geänderter Code ohne Test“ (#2405); Reihenfolge wie die Werte (branch, uncommitted, days).
-  Choice('problems.newCode.base', TAtlasPatchStrings.Text(TAtlasPatchTextId.SettingsBase),
-    [TAtlasPatchStrings.Text(TAtlasPatchTextId.SettingsBaseBranch),
-    TAtlasPatchStrings.Text(TAtlasPatchTextId.SettingsBaseUncommitted),
-    TAtlasPatchStrings.Text(TAtlasPatchTextId.SettingsBaseDays)], ['branch', 'uncommitted', 'days']);
-  Number('problems.newCode.days', TAtlasPatchStrings.Text(TAtlasPatchTextId.SettingsDays));
+  Choice('problems.newCode.base', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsNewCodeBase),
+    [TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsNewCodeBaseBranch),
+    TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsNewCodeBaseUncommitted),
+    TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsNewCodeBaseDays)], ['branch', 'uncommitted', 'days']);
+  Number('problems.newCode.days', TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.SettingsNewCodeDays));
 end;
 
 function TAtlasTestsEditorSection.OwnerId: string;

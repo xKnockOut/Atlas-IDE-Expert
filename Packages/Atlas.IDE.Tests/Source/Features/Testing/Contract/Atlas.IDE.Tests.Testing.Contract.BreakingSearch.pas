@@ -2,7 +2,7 @@
 /// </summary>
 /// <remarks>
 /// Ergebnis der Suche nach dem Commit (#3932) bzw. dem Änderungsblock (#4003), der einen Test rot macht, für das
-/// Fenster; Texte, Zeilen und Knöpfe bereitet der Ablauf vor (Atlas.IDE.Tests.Testing.BreakingReport), das Fenster
+/// Fenster; Texte, Zeilen und Knöpfe bereitet der Ablauf vor (Testing.Internals.BreakingReport), das Fenster
 /// zeigt sie nur.</remarks>
 unit Atlas.IDE.Tests.Testing.Contract.BreakingSearch;
 

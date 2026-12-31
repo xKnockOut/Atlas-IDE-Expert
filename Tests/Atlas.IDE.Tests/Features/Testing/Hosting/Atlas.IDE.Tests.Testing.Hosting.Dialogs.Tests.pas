@@ -60,7 +60,7 @@ uses
   Atlas.IDE.Tests.Testing.Internals.CaseTable,
   Atlas.IDE.Tests.Testing.Internals.Lists,
   Atlas.IDE.Tests.Testing.Hosting.ListText,
-  Atlas.IDE.Tests.Testing.Durations,
+  Atlas.IDE.Tests.Testing.Internals.Durations,
   Atlas.IDE.Tests.Testing.Internals.Compare,
   Atlas.IDE.Tests.Testing.Contract.Compare,
   Atlas.IDE.Tests.Testing.Hosting.FromDebugStopDialog,

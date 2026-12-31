@@ -1,9 +1,9 @@
 ﻿/// <summary>Verträge des Features Tests, die andere Teile erfüllen: das Schattenprojekt des Mutationslaufs.</summary>
 /// <remarks>
 /// Verträge des Features Tests, die andere Teile erfüllen: das Schattenprojekt
-/// des Mutationslaufs (#1460), wie der Ablauf (Atlas.IDE.Tests.Testing.MutationFlow)
+/// des Mutationslaufs (#1460), wie der Ablauf (Atlas.IDE.Tests.Testing.Internals.MutationFlow)
 /// es braucht. In der IDE steht dahinter das echte Schattenprojekt
-/// (Atlas.IDE.Tests.Testing.ShadowProject), in den Tests eine
+/// (Atlas.IDE.Tests.Testing.Internals.ShadowProject), in den Tests eine
 /// Fälschung.</remarks>
 unit Atlas.IDE.Tests.Testing.Contract;
 

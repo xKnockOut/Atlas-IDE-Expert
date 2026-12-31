@@ -35,7 +35,7 @@ uses
   System.Generics.Collections,
   System.Generics.Defaults,
   System.Win.Registry,
-  Atlas.IDE.Tests.Testing.Traces;
+  Atlas.IDE.Tests.Testing.Internals.Traces;
 
 const
   cSeparator = '\';
