@@ -69,15 +69,6 @@ begin
   Result := Copy(AExpression, mStart, mIndex - mStart);
 end;
 
-/// <summary>Liegt AOffset im Rumpf der with-Anweisung AStatement?</summary>
-function InBody(ATree: TSyntaxTree; AStatement: TSyntaxNode; AOffset: Integer): Boolean;
-var
-  mBody: TSyntaxNode;
-begin
-  mBody := TWithResolution.BodyOf(ATree, AStatement);
-  Result := (mBody <> nil) and (AOffset >= mBody.StartOffset) and (AOffset < mBody.EndOffset);
-end;
-
 class function TWithQualify.Qualify(ATree: TSyntaxTree; const AText, AExpression: string; AOffset: Integer;
   const AMember: TWithMemberFunc): string;
 var
@@ -104,11 +95,17 @@ begin
     else
       // Element: weiter unten.
     end;
-    if (mStatement = nil) or not InBody(ATree, mStatement, mOffset) then
+    if mStatement = nil then
     begin
       Break;
     end;
     mElements := TWithResolution.Elements(ATree, mStatement);
+    // Ein Element gilt hinter sich: in den späteren Elementen und im Rumpf (#4591).
+    if (mElement >= 0) and (mElement <= High(mElements)) and ((mOffset < mElements[mElement].EndOffset) or
+      (mOffset >= mStatement.EndOffset)) then
+    begin
+      Break;
+    end;
     if (mElement < 0) or (mElement > High(mElements)) or not TWithResolution.IsChain(mElements[mElement]) then
     begin
       Exit;

@@ -36,6 +36,9 @@ type
     procedure ReportsFailuresWithFileAndLine;
     [Test]
     procedure ReportsMissingXmlReport;
+    /// <summary>Ein Punkt im Projektnamen ist keine Endung: Atlas.Tests meint nicht Atlas (#4585).</summary>
+    [Test]
+    procedure PickKeepsDottedProjectName;
   end;
 
 implementation
@@ -358,6 +361,19 @@ begin
   finally
     mJson.Free;
   end;
+end;
+
+procedure TMcpTestToolsTests.PickKeepsDottedProjectName;
+var
+  mProject, mReason: string;
+begin
+  Assert.IsTrue(TMcpTestTools.PickProject(['C:\P\Atlas.dproj', 'C:\P\Atlas.Tests.dproj'], 'Atlas.Tests', nil,
+    mProject, mReason), mReason);
+  Assert.AreEqual('C:\P\Atlas.Tests.dproj', mProject);
+  // Mit einer Projektendung zählt der Name davor.
+  Assert.IsTrue(TMcpTestTools.PickProject(['C:\P\Atlas.dproj', 'C:\P\Atlas.Tests.dproj'], 'Atlas.Tests.dpr', nil,
+    mProject, mReason), mReason);
+  Assert.AreEqual('C:\P\Atlas.Tests.dproj', mProject);
 end;
 
 initialization

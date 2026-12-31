@@ -132,7 +132,7 @@ function SameProject(const AFileName, AWanted: string): Boolean;
 begin
   Result := TPathKeys.Same(AFileName, AWanted) or SameText(TProjectPaths.BaseName(AFileName) +
     TProjectPaths.Extension(AFileName), AWanted) or SameText(TProjectPaths.BaseName(AFileName), AWanted) or
-    SameText(TProjectPaths.BaseName(AFileName), TProjectPaths.BaseName(AWanted));
+    SameText(TProjectPaths.BaseName(AFileName), TProjectPaths.ProjectName(AWanted));
 end;
 
 { TMcpTestTools }

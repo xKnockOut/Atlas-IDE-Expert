@@ -16,7 +16,8 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Index.Contract,
   Atlas.Common.Completion.Request,
-  Editing.Internals.SlashContext;
+  Editing.Internals.SlashContext,
+  Editing.Contract;
 
 type
   /// <summary>Text, Zeilen und Baum ohne die Befehlszeile.</summary>
@@ -29,6 +30,7 @@ type
     FIndexed: Boolean;
     FCommandIndent: string;
     FWrapUntil: Integer;
+    FHost: ISlashHost;
     /// <summary>Lesezugriff von UnitIndex: erzeugt den Index beim ersten Aufruf und merkt ihn sich.</summary>
     function GetUnitIndex: TUnitIndex;
   public
@@ -64,6 +66,10 @@ type
     function LastMethodEnd(const AClassName: string): Integer;
     /// <summary>Rumpf hinter die letzte Methode von AClassName bzw. ans Ende der implementation.</summary>
     function AddBody(const AClassName, ABody: string): TTextEdit;
+    /// <summary>Text einer anderen Datei, wie er im Editor steht, ohne Host von der Platte; False, wenn sie sich nicht
+    /// lesen lässt. Der Index kennt keine Parameterlisten, und seine Stellen gelten für den Stand im Editor (#4590).
+    /// </summary>
+    function ReadFile(const AFileName: string; out AText: string): Boolean;
     /// <summary>Text mit der Befehlszeile als Leerzeichen.</summary>
     function Text: string;
     /// <summary>Zeichenoffset des Anfangs von Zeile ALine.</summary>
@@ -133,7 +139,7 @@ uses
   Atlas.Text.Lines,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.RoutineLocals,
-  Editing.Contract;
+  Atlas.Common.Documents.FileEncoding;
 
 {$SCOPEDENUMS ON}
 
@@ -159,6 +165,7 @@ begin
   inherited Create;
   Line := AContext.Line;
   FWrapUntil := AContext.WrapUntil;
+  FHost := AContext.Host;
   FLineBreak := TTextLines.LineBreakOf(AContext.Text);
   FLines := AContext.Text.Split([FLineBreak]);
   FCommandIndent := Indent(Line);
@@ -171,6 +178,15 @@ destructor TCommandSource.Destroy;
 begin
   FTree.Free;
   inherited;
+end;
+
+function TCommandSource.ReadFile(const AFileName: string; out AText: string): Boolean;
+begin
+  Result := (FHost <> nil) and FHost.ReadFile(AFileName, AText);
+  if not Result then
+  begin
+    Result := TFileEncoding.TryLoadText(AFileName, AText);
+  end;
 end;
 
 function TCommandSource.GetUnitIndex: TUnitIndex;

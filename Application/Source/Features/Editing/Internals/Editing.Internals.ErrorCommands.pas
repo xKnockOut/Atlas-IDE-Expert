@@ -35,7 +35,9 @@ uses
   Atlas.Common.Pascal.UsesClauses,
   Editing.Internals.ClassCommands,
   Editing.Internals.CommandSource,
-  Atlas.Common.Localization.Texts;
+  Atlas.Common.Localization.Texts,
+  Atlas.Common.Pascal.Contract,
+  Atlas.Common.Pascal.Lexer;
 
 {$SCOPEDENUMS ON}
 
@@ -175,15 +177,24 @@ begin
   end;
 end;
 
-/// <summary>Rumpf ABlock in Kleinbuchstaben ohne Leerzeichen, für die Suche nach vorhandenen Prüfungen.</summary>
+/// <summary>Rumpf ABlock in Kleinbuchstaben für die Suche nach vorhandenen Prüfungen: je Token genau ein Leerzeichen
+/// dazwischen, nur um den Punkt keins (" if self.owner = nil then "); Kommentare fehlen.</summary>
 function CompactBody(ASource: TCommandSource; ABlock: TSyntaxNode): string;
 var
-  mIndex: Integer;
+  mToken: TPascalToken;
 begin
-  Result := '';
-  for mIndex := ABlock.StartPos.Line to ABlock.EndPos.Line do
+  Result := ' ';
+  for mToken in TPascalLexer.CodeTokens(Copy(ASource.Text, ABlock.StartOffset + 1,
+    ABlock.EndOffset - ABlock.StartOffset)) do
   begin
-    Result := Result + ' ' + LowerCase(StringReplace(ASource.Lines[mIndex], ' ', '', [rfReplaceAll]));
+    if mToken.IsSymbol('.') then
+    begin
+      Result := TrimRight(Result) + '.';
+    end
+    else
+    begin
+      Result := Result + LowerCase(mToken.Text) + ' ';
+    end;
   end;
 end;
 
@@ -196,8 +207,8 @@ var
 begin
   mName := LowerCase(AParameter.Name);
   Result := ((AContext.Arguments = '') or SameText(AParameter.Name, AContext.Arguments)) and
-    IsNilable(ASource, AContext.Index, AParameter.TypeName) and (Pos('assigned(' + mName + ')', ABody) = 0) and
-    (Pos(mName + '=nil', ABody) = 0);
+    IsNilable(ASource, AContext.Index, AParameter.TypeName) and (Pos(' assigned ( ' + mName + ' ) ', ABody) = 0) and
+    (Pos(' ' + mName + ' = nil ', ABody) = 0);
 end;
 
 /// <summary>Prüfzeilen für alle Parameter der Routine, die eine brauchen; '' ohne.</summary>

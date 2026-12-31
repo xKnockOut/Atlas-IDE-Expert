@@ -53,12 +53,12 @@ type
       out AEdits: TArray<TTextEdit>): Boolean; static;
     /// <summary>Prüfung über den Index (#17): True, wenn alle Properties mit dem letzten Namen
     /// aus AExpression ohne write deklariert sind. Die Datei AFileName liest sie aus AText,
-    /// andere von der Platte.</summary>
-    class function ReadOnlyByIndex(const AIndex: ISymbolIndex; const AFileName, AText,
-      AExpression: string): Boolean; static;
+    /// andere über AReadText (Stand im Editor), ohne AReadText von der Platte.</summary>
+    class function ReadOnlyByIndex(const AIndex: ISymbolIndex; const AFileName, AText, AExpression: string;
+      const AReadText: TDocumentReadText = nil): Boolean; static;
     /// <summary>ReadOnlyByIndex als Prüfung für Swap; ohne Index nil.</summary>
-    class function ReadOnlyCheckOf(const AIndex: ISymbolIndex; const AFileName, AText: string): TReadOnlyCheck;
-      static;
+    class function ReadOnlyCheckOf(const AIndex: ISymbolIndex; const AFileName, AText: string;
+      const AReadText: TDocumentReadText = nil): TReadOnlyCheck; static;
   end;
 
 implementation
@@ -461,10 +461,10 @@ begin
   Result := False;
 end;
 
-/// <summary>Deklarationstext der Eigenschaft an ALocation; die Datei AFileName aus AText, andere von der Platte.
-/// False, wenn die Datei fehlt, gesperrt ist oder sich nicht lesen lässt.</summary>
+/// <summary>Deklarationstext der Eigenschaft an ALocation; die Datei AFileName aus AText, andere über AReadText,
+/// sonst von der Platte. False, wenn die Datei fehlt, gesperrt ist oder sich nicht lesen lässt.</summary>
 function PropertyDeclaration(const ALocation: TSymbolLocation; const AFileName, AText: string;
-  out ADeclaration: string): Boolean;
+  const AReadText: TDocumentReadText; out ADeclaration: string): Boolean;
 var
   mText: string;
 begin
@@ -473,15 +473,8 @@ begin
   mText := AText;
   if not TPathKeys.Same(ALocation.FileName, AFileName) then
   begin
-    try
-      mText := TFileEncoding.LoadText(ALocation.FileName);
-    except
-      // Fehlt oder gesperrt (EFOpenError) bzw. Lesefehler.
-      on EStreamError do
-        Result := False;
-      on EInOutError do
-        Result := False;
-    end;
+    Result := (Assigned(AReadText) and AReadText(ALocation.FileName, mText)) or
+      TFileEncoding.TryLoadText(ALocation.FileName, mText);
   end;
   if Result then
   begin
@@ -489,8 +482,8 @@ begin
   end;
 end;
 
-class function TAssignmentSwap.ReadOnlyByIndex(const AIndex: ISymbolIndex; const AFileName, AText,
-  AExpression: string): Boolean;
+class function TAssignmentSwap.ReadOnlyByIndex(const AIndex: ISymbolIndex; const AFileName, AText, AExpression: string;
+  const AReadText: TDocumentReadText): Boolean;
 var
   mLocation: TSymbolLocation;
   mDeclaration: string;
@@ -503,7 +496,7 @@ begin
   for mLocation in AIndex.FindSymbols(LastName(AExpression)) do
   begin
     if (mLocation.Symbol.Kind = TIndexSymbolKind.Property_) and
-      PropertyDeclaration(mLocation, AFileName, AText, mDeclaration) then
+      PropertyDeclaration(mLocation, AFileName, AText, AReadText, mDeclaration) then
     begin
       if HasWord(mDeclaration, 'write') then
       begin
@@ -515,8 +508,8 @@ begin
   end;
 end;
 
-class function TAssignmentSwap.ReadOnlyCheckOf(const AIndex: ISymbolIndex; const AFileName,
-  AText: string): TReadOnlyCheck;
+class function TAssignmentSwap.ReadOnlyCheckOf(const AIndex: ISymbolIndex; const AFileName, AText: string;
+  const AReadText: TDocumentReadText): TReadOnlyCheck;
 begin
   if AIndex = nil then
   begin
@@ -525,7 +518,7 @@ begin
   Result :=
     function(const AExpression: string): Boolean
     begin
-      Result := ReadOnlyByIndex(AIndex, AFileName, AText, AExpression);
+      Result := ReadOnlyByIndex(AIndex, AFileName, AText, AExpression, AReadText);
     end;
 end;
 

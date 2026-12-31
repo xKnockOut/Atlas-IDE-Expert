@@ -27,6 +27,9 @@ type
     /// <summary>At trifft nur auf dem Namen der Variablen.</summary>
     [Test]
     procedure AtMatchesOnlyTheName;
+    /// <summary>Eine Zahl über High(Integer) bekommt den Typ, den Delphi ihr gibt (#4590).</summary>
+    [Test]
+    procedure LargeNumbersGetTheirType;
   end;
 
 implementation
@@ -101,6 +104,23 @@ begin
     // Hinter dem Namen und bei Typangabe nichts.
     Assert.IsFalse(TInferredTypes.At(FResolver, mTree, cNutzerFile, TTextPosition.Create(9, 12), mFound));
     Assert.IsFalse(TInferredTypes.At(FResolver, mTree, cNutzerFile, TTextPosition.Create(17, 10), mFound));
+  finally
+    mTree.Free;
+  end;
+end;
+
+procedure TInferredTypesTests.LargeNumbersGetTheirType;
+const
+  cSource =
+    'unit Zahlen;'#10'interface'#10'implementation'#10'procedure P;'#10'begin'#10 +
+    '  var A := 3000000000;'#10'  var B := 5000000000;'#10'  var C := $7FFFFFFF;'#10'end;'#10'end.';
+var
+  mTree: TSyntaxTree;
+begin
+  mTree := TSyntaxTreeCache.Parse(cSource);
+  try
+    Assert.AreEqual('5:7 A: Cardinal|6:7 B: Int64|7:7 C: Integer|',
+      Describe(TInferredTypes.Find(FResolver, mTree, 'C:\P\Zahlen.pas', TTextRange.Create(0, 0, 100, 0))));
   finally
     mTree.Free;
   end;

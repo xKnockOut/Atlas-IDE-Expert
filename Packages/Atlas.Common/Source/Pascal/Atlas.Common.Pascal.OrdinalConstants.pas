@@ -51,6 +51,9 @@ type
       out ASize: Integer): Boolean; static;
     /// <summary>Wert eines Zahl-Tokens (dezimal, $, %, &amp;); False bei Gleitkomma.</summary>
     class function TryNumber(const AText: string; out AValue: Int64): Boolean; static;
+    /// <summary>Typ eines Zahl-Tokens nach Delphi: der erste aus Integer, Cardinal, Int64 und UInt64, in den der Wert
+    /// passt, bei Gleitkomma Extended. Mit ANegative steht ein Minus davor (#4590).</summary>
+    class function NumberType(const AText: string; ANegative: Boolean = False): string; static;
     /// <summary>Zahl der Werte von ALow..AHigh, höchstens ACap (ACap &gt;= 0); 0, wenn AHigh &lt; ALow. Ohne
     /// Überlauf auch über mehr als High(Int64) Werte wie Low(Int64)..High(Int64) (#4083).</summary>
     class function RangeCount(ALow, AHigh, ACap: Int64): Int64; static;
@@ -993,6 +996,42 @@ begin
   if Result then
   begin
     AValue := Int64(mValue);
+  end;
+end;
+
+class function TOrdinalConstants.NumberType(const AText: string; ANegative: Boolean): string;
+var
+  mText: string;
+  mBase: Integer;
+  mValue: UInt64;
+begin
+  mText := StringReplace(AText, '_', '', [rfReplaceAll]);
+  mBase := NumberBase(mText);
+  if not DigitsValue(mText, mBase, mValue) then
+  begin
+    if (mBase = 10) and ((Pos('.', mText) > 0) or (Pos('e', LowerCase(mText)) > 0)) then
+    begin
+      Exit('Extended');
+    end;
+    // Unvollständige Zahl wie "$" beim Tippen
+    if mText = '' then
+    begin
+      Exit('Integer');
+    end;
+    // Über High(Int64)
+    Exit(IfThen(ANegative, 'Int64', 'UInt64'));
+  end;
+  if (mValue <= UInt64(High(Integer))) or (ANegative and (mValue = UInt64(High(Integer)) + 1)) then
+  begin
+    Result := 'Integer';
+  end
+  else if not ANegative and (mValue <= UInt64(High(Cardinal))) then
+  begin
+    Result := 'Cardinal';
+  end
+  else
+  begin
+    Result := 'Int64';
   end;
 end;
 

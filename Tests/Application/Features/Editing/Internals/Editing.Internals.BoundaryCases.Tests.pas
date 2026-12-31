@@ -30,6 +30,12 @@ type
     procedure OtherParametersStayNeutral;
     [Test]
     procedure MaxCasesTruncates;
+    /// <summary>Der Punkt in „c in [.]“ ist ein Zeichen, kein Trenner eines Namens (#4593).</summary>
+    [Test]
+    procedure PointInSetStays;
+    /// <summary>Werte für einen Char-Parameter sind genau ein Zeichen lang, auch der neutrale (#4593).</summary>
+    [Test]
+    procedure CharGetsSingleCharacters;
   end;
 
 implementation
@@ -82,6 +88,14 @@ const
     'function Mix(AWert: Double; AZahl: Integer; AFlag: Boolean): Boolean;' + sLineBreak +
     'begin' + sLineBreak +
     '  Result := (AWert > 0.5) and (AZahl in [1, 3..5]) and not AFlag and (AZahl <> cGrenze);' + sLineBreak +
+    'end;' + sLineBreak +
+    'function Trenner(AChar: Char): Boolean;' + sLineBreak +
+    'begin' + sLineBreak +
+    '  Result := AChar in [''.'', ''-''];' + sLineBreak +
+    'end;' + sLineBreak +
+    'function Marke(AChar: Char; AZahl: Integer): Boolean;' + sLineBreak +
+    'begin' + sLineBreak +
+    '  Result := (AChar = ''a'') or (AChar = ''x'') or (AZahl = 1);' + sLineBreak +
     'end;' + sLineBreak +
     'end.';
 
@@ -210,6 +224,25 @@ begin
   Assert.AreEqual(2, Integer(Length(mResult.Cases)));
   Assert.IsTrue(mResult.Truncated);
   Assert.IsFalse(CasesOf('Rabatt').Truncated);
+end;
+
+procedure TBoundaryCasesTests.PointInSetStays;
+begin
+  Assert.AreEqual('.|-|', ValuesOf(CasesOf('Trenner'), 0));
+end;
+
+procedure TBoundaryCasesTests.CharGetsSingleCharacters;
+var
+  mResult: TBoundaryResult;
+  mCase: TBoundaryCase;
+begin
+  mResult := CasesOf('Marke');
+  Assert.AreEqual('a|x|A|b|y|', ValuesOf(mResult, 0));
+  for mCase in mResult.Cases do
+  begin
+    Assert.IsTrue((mCase.Parameter <> 0) or (Length(mCase.Value) = 1), mCase.Value);
+  end;
+  Assert.AreEqual(1, Integer(Length(mResult.Parameters[0].Neutral)));
 end;
 
 end.

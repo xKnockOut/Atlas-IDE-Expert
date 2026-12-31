@@ -207,6 +207,11 @@ end;
 { /inc }
 
 
+const
+  // Typen ohne Inc und Dec.
+  cNotOrdinal: array[0..12] of string = ('string', 'UnicodeString', 'AnsiString', 'WideString', 'UTF8String',
+    'RawByteString', 'Double', 'Single', 'Extended', 'Real', 'Currency', 'TDateTime', 'Variant');
+
 type
   /// <summary>Zerlegung von X := X + N bzw. X := X - N für /inc.</summary>
   TIncStatement = record
@@ -221,6 +226,11 @@ type
     function SidesMatch: Boolean;
     /// <summary>Grund, warum der Summand nicht zu Inc/Dec passt; '' wenn er passt.</summary>
     function AmountProblem: string;
+    /// <summary>Grund, wenn Ziel oder Summand sicher keinen ordinalen Typ und keinen Zeigertyp hat (string,
+    /// Gleitkomma, Menge); '' sonst, auch bei unbekanntem Typ. APosition ist die Stelle der Anweisung.</summary>
+    function TypeProblem(ATypes: TDeclaredTypes; const APosition: TTextPosition): string;
+    /// <summary>Hat der Operand, der an AIndex beginnt, sicher keinen solchen Typ?</summary>
+    function RefusesOperand(ATypes: TDeclaredTypes; const APosition: TTextPosition; AIndex: Integer): Boolean;
     function Replacement: string;
   end;
 
@@ -289,6 +299,54 @@ begin
   end;
 end;
 
+function TIncStatement.RefusesOperand(ATypes: TDeclaredTypes; const APosition: TTextPosition;
+  AIndex: Integer): Boolean;
+var
+  mLast: Integer;
+begin
+  Result := Tokens[AIndex].Kind in [TPascalTokenKind.StringLiteral, TPascalTokenKind.CharLiteral];
+  if Tokens[AIndex].Kind <> TPascalTokenKind.Identifier then
+  begin
+    Exit;
+  end;
+  mLast := AIndex;
+  while (mLast + 2 <= High(Tokens)) and Tokens[mLast + 1].IsSymbol('.') do
+  begin
+    Inc(mLast, 2);
+  end;
+  // Aufruf, Index und Dereferenzierung haben einen anderen Typ als der Name.
+  if (mLast < High(Tokens)) and (Opens(Tokens[mLast + 1]) or Tokens[mLast + 1].IsSymbol('^')) then
+  begin
+    Exit;
+  end;
+  Result := MatchText(ATypes.ChainType(Slice(Text, Tokens, AIndex, mLast), APosition), cNotOrdinal);
+end;
+
+function TIncStatement.TypeProblem(ATypes: TDeclaredTypes; const APosition: TTextPosition): string;
+var
+  mIndex, mDepth: Integer;
+  mRefused, mInChain: Boolean;
+begin
+  Result := '';
+  // "Menge + [x]"
+  mRefused := RefusesOperand(ATypes, APosition, 0) or Tokens[Operator_ + 1].IsSymbol('[');
+  mDepth := 0;
+  mIndex := Operator_ + 1;
+  while not mRefused and (mIndex <= Stop) do
+  begin
+    mInChain := Tokens[mIndex - 1].IsSymbol('.');
+    if not StepDepth(Tokens[mIndex], mDepth) and (mDepth = 0) and not mInChain then
+    begin
+      mRefused := RefusesOperand(ATypes, APosition, mIndex);
+    end;
+    Inc(mIndex);
+  end;
+  if mRefused then
+  begin
+    Result := cTexts[TExpressionCommandsText.IncAndDecOnlyApply].Text;
+  end;
+end;
+
 function TIncStatement.Replacement: string;
 var
   mAmount: string;
@@ -306,6 +364,7 @@ function ExecuteInc(const AContext: TSlashContext; out AEdits: TArray<TTextEdit>
 var
   mSource: TCommandSource;
   mStatement: TIncStatement;
+  mTypes: TDeclaredTypes;
   mLast: Integer;
 begin
   AEdits := nil;
@@ -317,6 +376,15 @@ begin
       Exit(Fail(cTexts[TExpressionCommandsText.BelowIncThereIsNo].Text, AReason));
     end;
     AReason := mStatement.Parse;
+    if AReason = '' then
+    begin
+      mTypes := TDeclaredTypes.Create(mSource.Tree, mSource.Text);
+      try
+        AReason := mStatement.TypeProblem(mTypes, TTextPosition.Create(mSource.Line, 0));
+      finally
+        mTypes.Free;
+      end;
+    end;
     Result := AReason = '';
     if Result then
     begin
