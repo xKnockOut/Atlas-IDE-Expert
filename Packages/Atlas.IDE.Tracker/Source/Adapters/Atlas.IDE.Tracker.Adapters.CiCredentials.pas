@@ -10,7 +10,7 @@
 /// Der Issue-Tracker (#765) legt seinen Zugang ebenso ab: Ziel
 /// "Atlas:tracker:https://github.com" (TAtlasTrackerTarget.CredentialTarget),
 /// Benutzer = Name des Trackers, Inhalt = Token, Kommentar „Atlas: Issue-Tracker“.</remarks>
-unit Atlas.IDE.Tracker.Shell.CiCredentials;
+unit Atlas.IDE.Tracker.Adapters.CiCredentials;
 
 interface
 

@@ -11,7 +11,7 @@
 /// kommen aus den Projekt-Zusammenfassungen von Base, auch ohne
 /// Willkommensseite; dort liest und schreibt die Verbindung auch die
 /// Zusammenfassung eines Projekts. Alles im Hauptthread.</remarks>
-unit Atlas.IDE.Tracker.Shell.WelcomeLink;
+unit Atlas.IDE.Tracker.Adapters.WelcomeLink;
 
 interface
 

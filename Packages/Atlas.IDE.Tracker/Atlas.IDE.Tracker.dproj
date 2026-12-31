@@ -128,7 +128,7 @@
         <DCCReference Include="Source\Features\Issues\Providers\Atlas.IDE.Tracker.Issues.Providers.SettingsPlan.pas"/>
         <DCCReference Include="Source\Features\Issues\Providers\Atlas.IDE.Tracker.Issues.Providers.SettingsTables.pas"/>
         <DCCReference Include="Source\Features\Issues\Providers\Atlas.IDE.Tracker.Issues.Providers.SettingsTexts.pas"/>
-        <DCCReference Include="Source\Shell\Atlas.IDE.Tracker.Shell.CiCredentials.pas"/>
+        <DCCReference Include="Source\Adapters\Atlas.IDE.Tracker.Adapters.CiCredentials.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Tracker.Shell.CodeLinkHooks.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Tracker.Shell.IssueLists.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Tracker.Shell.IssuesLink.pas"/>
@@ -567,13 +567,16 @@
         <DCCReference Include="Source\Shell\Atlas.IDE.Tracker.Shell.SettingsBranches.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Tracker.Shell.SettingsProvider.pas"/>
         <DCCReference Include="Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.SprintTile.pas"/>
-        <DCCReference Include="Source\Shell\Atlas.IDE.Tracker.Shell.TestActions.pas"/>
+        <DCCReference Include="Source\Adapters\Atlas.IDE.Tracker.Adapters.TestActions.pas"/>
         <DCCReference Include="Source\Features\Issues\Providers\Atlas.IDE.Tracker.Issues.Providers.TestResults.pas"/>
         <DCCReference Include="Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.TestResultsData.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.Tracker.Adapters.Tiles.pas"/>
+        <DCCReference Include="Source\Adapters\Atlas.IDE.Tracker.Adapters.TileView.pas"/>
+        <DCCReference Include="Source\Adapters\Atlas.IDE.Tracker.Adapters.TestSummaries.pas"/>
+        <DCCReference Include="Source\Core\Atlas.IDE.Tracker.Core.Texts.pas"/>
         <DCCReference Include="Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.TimeTracking.pas"/>
         <DCCReference Include="Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.TimeBooking.pas"/>
-        <DCCReference Include="Source\Shell\Atlas.IDE.Tracker.Shell.WelcomeLink.pas"/>
+        <DCCReference Include="Source\Adapters\Atlas.IDE.Tracker.Adapters.WelcomeLink.pas"/>
         <DCCReference Include="Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.IdeWorkflow.pas"/>
         <DCCReference Include="Source\Features\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.AttachDialog.pas"/>
         <DCCReference Include="Source\Features\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.BoardPainter.pas"/>

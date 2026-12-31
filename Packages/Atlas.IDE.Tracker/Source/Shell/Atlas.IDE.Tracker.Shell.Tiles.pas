@@ -1,8 +1,8 @@
 ﻿/// <summary>Meldet die Kacheln des Moduls Tracker für die Willkommensseite über den Scope des Moduls an.</summary>
 /// <remarks>
 /// Kacheln „Meine Issues“ (#765), „Sprint“ (#1277), „Versionen“ und „Testergebnisse“ (#763) für die Willkommensseite
-/// (aus Atlas.IDE.Tracker.Shell.HostAdapters gelöst): Beschreibung, Schalter und Ansicht je Kachel, dazu die
-/// Verbindung einer Ansicht mit der Seite (Größe, Schriftgrad, IDE-Thema). Hauptthread.</remarks>
+/// (aus Atlas.IDE.Tracker.Shell.HostAdapters gelöst): Beschreibung, Schalter und Ansicht je Kachel. Die Ansicht
+/// verbindet Atlas.IDE.Tracker.Adapters.TileView mit der Seite. Hauptthread.</remarks>
 unit Atlas.IDE.Tracker.Shell.Tiles;
 
 interface
@@ -29,7 +29,6 @@ implementation
 
 uses
   System.SysUtils,
-  System.Types,
   Atlas.IDE.Base.Foundation.WelcomeTiles,
   Atlas.IDE.Tracker.Issues.Contract.SprintView,
   Atlas.IDE.Tracker.Issues.Contract.Versions,
@@ -41,8 +40,7 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.VersionsTile,
   Atlas.IDE.Tracker.Issues.Hosting.TestResults,
   Atlas.IDE.Tracker.Adapters.Tiles,
-  Atlas.ToolsApi.Windows.DockWindow,
-  Atlas.Vcl.Theme.Service;
+  Atlas.IDE.Tracker.Adapters.TileView;
 
 const
   // Schalter und Weg zu den Tracker-Einstellungen im Optionsdialog der Willkommensseite (#1903).
@@ -50,22 +48,6 @@ const
   cSprintSwitch = 'welcomePage.sprint';
   cVersionsSwitch = 'welcomePage.versions';
   cTrackerSettings = 'issues.tracker';
-
-type
-  /// <summary>Ansicht einer Kachel für die Seite; reicht an das Steuerelement weiter und gibt es mit der letzten
-  /// Referenz frei.</summary>
-  TAtlasTrackerTileViewLink = class(TInterfacedObject, IAtlasWelcomeTileView)
-  private
-    FView: TAtlasTrackerTileView;
-    /// <summary>Neues IDE-Thema auf die Kachel, solange sie an der Seite hängt.</summary>
-    procedure ThemeChanged;
-  public
-    constructor Create(AView: TAtlasTrackerTileView; const AHost: IAtlasWelcomeTileHost);
-    destructor Destroy; override;
-    procedure Place(AParent: THandle; const ABounds: TRect; APixelsPerInch: Integer);
-    function BodyHeight: Integer;
-    procedure UpdateContent;
-  end;
 
 /// <summary>Höhe an die Seite melden; eigene Routine, damit die Methodenreferenz nur den Host hält.</summary>
 function HeightToHost(const AHost: IAtlasWelcomeTileHost): TProc;
@@ -80,63 +62,23 @@ begin
     end;
 end;
 
-{ TAtlasTrackerTileViewLink }
-
-constructor TAtlasTrackerTileViewLink.Create(AView: TAtlasTrackerTileView; const AHost: IAtlasWelcomeTileHost);
+/// <summary>Ansicht AView für die Seite AHost; mit der letzten Referenz ist sie frei.</summary>
+function LinkOf(AView: TAtlasTrackerTileView; const AHost: IAtlasWelcomeTileHost): IAtlasWelcomeTileView;
+var
+  mBody: TAtlasTrackerTileBody;
 begin
-  inherited Create;
-  FView := AView;
-  FView.OnHeightChanged := HeightToHost(AHost);
-  TAtlasUiTheme.Subscribe(Self, ThemeChanged);
-end;
-
-destructor TAtlasTrackerTileViewLink.Destroy;
-begin
-  TAtlasUiTheme.Unsubscribe(Self);
-  FView.Free;
-  inherited Destroy;
-end;
-
-procedure TAtlasTrackerTileViewLink.Place(AParent: THandle; const ABounds: TRect; APixelsPerInch: Integer);
-begin
-  if AParent = 0 then
-  begin
-    FView.Visible := False;
-    FView.ParentWindow := 0;
-    Exit;
-  end;
-  if (APixelsPerInch > 0) and (APixelsPerInch <> FView.CurrentPPI) then
-  begin
-    FView.ScaleForPPI(APixelsPerInch);
-  end;
-  if FView.ParentWindow <> AParent then
-  begin
-    FView.ParentWindow := AParent;
-    // Ohne Parent (#3091) erbt die Kachel keinen StyleName und zeichnete im Systemstil: im dunklen Thema weiß
-    // (Sprint, Meine Issues). Den Stil der IDE ausdrücklich an die Wurzel der Kachel setzen.
-    TAtlasIdeDockWindow.ApplyIdeTheme(FView);
-  end;
-  FView.BoundsRect := ABounds;
-  FView.Visible := True;
-end;
-
-procedure TAtlasTrackerTileViewLink.ThemeChanged;
-begin
-  if FView.ParentWindow <> 0 then
-  begin
-    TAtlasIdeDockWindow.ApplyIdeTheme(FView);
-    FView.Invalidate;
-  end;
-end;
-
-function TAtlasTrackerTileViewLink.BodyHeight: Integer;
-begin
-  Result := FView.BodyHeight;
-end;
-
-procedure TAtlasTrackerTileViewLink.UpdateContent;
-begin
-  FView.UpdateContent;
+  AView.OnHeightChanged := HeightToHost(AHost);
+  mBody.Height :=
+    function: Integer
+    begin
+      Result := AView.BodyHeight;
+    end;
+  mBody.Update :=
+    procedure
+    begin
+      AView.UpdateContent;
+    end;
+  Result := TAtlasTrackerTileViewLink.Create(AView, mBody);
 end;
 
 /// <summary>Beschreibung einer Kachel der rechten Spalte mit dem Schalter ASwitch; ASettings ist die Einstellung,
@@ -174,7 +116,7 @@ begin
       mView: TAtlasTrackerIssuesView;
     begin
       mView := TAtlasTrackerIssuesView.Create(nil);
-      Result := TAtlasTrackerTileViewLink.Create(mView, AHost);
+      Result := LinkOf(mView, AHost);
       mView.Source := ATiles.Issues;
     end;
 end;
@@ -207,7 +149,7 @@ begin
         Exit;
       end;
       mView := TAtlasTrackerSprintView.Create(nil);
-      Result := TAtlasTrackerTileViewLink.Create(mView, AHost);
+      Result := LinkOf(mView, AHost);
       mView.Source := mSource;
     end;
 end;
@@ -247,7 +189,7 @@ begin
       if mSource <> nil then
       begin
         mView := TAtlasTrackerVersionsTileView.Create(nil);
-        Result := TAtlasTrackerTileViewLink.Create(mView, AHost);
+        Result := LinkOf(mView, AHost);
         mView.Source := mSource;
       end;
     end;
@@ -277,7 +219,7 @@ begin
       mView: TAtlasTrackerTestResultsView;
     begin
       mView := TAtlasTrackerTestResultsView.Create(nil);
-      Result := TAtlasTrackerTileViewLink.Create(mView, AHost);
+      Result := LinkOf(mView, AHost);
       mView.Source := ASource;
     end;
 end;
