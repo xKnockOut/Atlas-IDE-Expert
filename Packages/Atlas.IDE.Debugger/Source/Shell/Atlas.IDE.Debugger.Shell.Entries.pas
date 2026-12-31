@@ -2,7 +2,8 @@
 /// <remarks>
 /// Was mehrere Teile der Komposition brauchen (Atlas.IDE.Debugger.Shell.Breakpoints, .CallStack, .Commands,
 /// .Composition, .Launch, .Profiler, .Run, .Session und .Values): Menüeinträge, Einträge im Kontextmenü des Editors,
-/// Tastenkürzel, die Bedingung „läuft eine Debug-Sitzung“ und die Stufe des abgesicherten Starts, ab der ein Teil läuft.</remarks>
+/// Tastenkürzel, die Bedingung „läuft eine Debug-Sitzung“ und die Stufe des abgesicherten Starts, ab der ein Teil
+/// läuft.</remarks>
 unit Atlas.IDE.Debugger.Shell.Entries;
 
 interface

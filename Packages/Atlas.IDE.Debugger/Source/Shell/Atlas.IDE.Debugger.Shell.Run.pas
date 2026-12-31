@@ -214,6 +214,22 @@ begin
     end);
 end;
 
+/// <summary>Angedockte Konsolenausgabe.</summary>
+function ConsoleParts: TArray<IAtlasFeaturePart>;
+begin
+  Result := [
+    // Konsolenausgabe andocken (#581): Prüfung vor dem Start, Fenster, Eintrag im Menü Start.
+    TAtlasFeaturePart.When('DebugCaptureConsole',
+      function(ALevel: TAtlasSafeLevel): Boolean
+      begin
+        Result := NotMinimal(ALevel) and ConsoleVisible;
+      end,
+      function: Boolean
+      begin
+        Result := TAtlasIdeConsoleCapture.Started;
+      end, StartConsoleCapture, TAtlasIdeConsoleCapture.Release)];
+end;
+
 function RunParts(const AScope: TFunc<IAtlasModuleScope>): TArray<IAtlasFeaturePart>;
 begin
   Result := [
@@ -257,17 +273,7 @@ begin
       begin
         Result := TAtlasIdeDebugNoSource.Started;
       end, StartNoSource, TAtlasIdeDebugNoSource.Release)];
-  Result := Result + LaunchParts + [
-    // Konsolenausgabe andocken (#581): Prüfung vor dem Start, Fenster, Eintrag im Menü Start.
-    TAtlasFeaturePart.When('DebugCaptureConsole',
-      function(ALevel: TAtlasSafeLevel): Boolean
-      begin
-        Result := NotMinimal(ALevel) and ConsoleVisible;
-      end,
-      function: Boolean
-      begin
-        Result := TAtlasIdeConsoleCapture.Started;
-      end, StartConsoleCapture, TAtlasIdeConsoleCapture.Release),
+  Result := Result + LaunchParts + ConsoleParts + [
     // Debug-Zustand festhalten (#582): Befehl; die Werte des Halts sammelt er selbst.
     TAtlasFeaturePart.When('DebugNote',
       function(ALevel: TAtlasSafeLevel): Boolean
