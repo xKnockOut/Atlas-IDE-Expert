@@ -262,7 +262,7 @@ var
   mCommand: string;
 begin
   mVcs := FVcs;
-  mCommand := FPlan.Command;
+  mCommand := AServices.Plan.Command;
   AServices.Marker :=
     function(AProject: string): string
     begin
