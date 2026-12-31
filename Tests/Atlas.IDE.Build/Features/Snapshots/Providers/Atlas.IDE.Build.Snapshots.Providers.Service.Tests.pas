@@ -34,7 +34,6 @@ type
     function Services: TAtlasSnapshotServices;
     procedure FillListeners(var AServices: TAtlasSnapshotServices);
     function Project(AKind: TAtlasCompileKind): TAtlasCompileProject;
-    function Failure(const AFile: string): TArray<TAtlasCompilerMessage>;
   public
     [Setup]
     procedure SetUp;
@@ -72,7 +71,8 @@ implementation
 
 uses
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Build.Snapshots.Providers.Service;
+  Atlas.IDE.Build.Snapshots.Providers.Service,
+  Atlas.Tests.CompileSamples;
 
 const
   cProject = 'C:\P\App.dproj';
@@ -201,17 +201,6 @@ begin
   Result.Platform := 'Win32';
 end;
 
-function TAtlasSnapshotServiceTests.Failure(const AFile: string): TArray<TAtlasCompilerMessage>;
-begin
-  SetLength(Result, 2);
-  Result[0] := Default(TAtlasCompilerMessage);
-  Result[0].FileName := AFile;
-  Result[0].Severity := TAtlasCompilerSeverity.Error;
-  Result[1] := Default(TAtlasCompilerMessage);
-  Result[1].FileName := 'C:\P\Other.pas';
-  Result[1].Severity := TAtlasCompilerSeverity.Warning;
-end;
-
 { Tests }
 
 procedure TAtlasSnapshotServiceTests.SuccessfulBuildStoresTheState;
@@ -275,7 +264,7 @@ begin
   FKeep := 0;
   mService := TAtlasSnapshotService.Create(Services);
   mService.CompileFinished(nil, Project(TAtlasCompileKind.Make), True);
-  mService.CompileFinished(Failure('C:\P\Core.pas'), Project(TAtlasCompileKind.Make), False);
+  mService.CompileFinished(TCompileSamples.Failure('C:\P\Core.pas'), Project(TAtlasCompileKind.Make), False);
   Assert.AreEqual(0, Integer(FRequests.Count));
   Assert.AreEqual(0, Integer(FMessages.Count));
 end;
@@ -286,7 +275,7 @@ var
 begin
   mService := TAtlasSnapshotService.Create(Services);
   // Der Fehler steht in Main.pas, auch mit anderer Schreibweise und / im Pfad.
-  mService.CompileFinished(Failure('c:/p/MAIN.pas'), Project(TAtlasCompileKind.Build), False);
+  mService.CompileFinished(TCompileSamples.Failure('c:/p/MAIN.pas'), Project(TAtlasCompileKind.Build), False);
   Assert.AreEqual(1, Integer(FMessages.Count));
   Assert.AreEqual('Atlas: Seit dem letzten erfolgreichen Build geändert (2): Main.pas (Fehler), Core.pas; ' +
     'Befehl „Was hat den Build kaputt gemacht?“', FMessages[0]);
@@ -298,10 +287,10 @@ var
 begin
   FAnswers.AddOrSetValue('changes', '{"known":false,"pending":false,"changes":[]}');
   mService := TAtlasSnapshotService.Create(Services);
-  mService.CompileFinished(Failure('C:\P\Core.pas'), Project(TAtlasCompileKind.Make), False);
+  mService.CompileFinished(TCompileSamples.Failure('C:\P\Core.pas'), Project(TAtlasCompileKind.Make), False);
   Assert.AreEqual(0, Integer(FMessages.Count));
   FAnswers.AddOrSetValue('changes', '{"known":true,"pending":true,"changes":[]}');
-  mService.CompileFinished(Failure('C:\P\Core.pas'), Project(TAtlasCompileKind.Make), False);
+  mService.CompileFinished(TCompileSamples.Failure('C:\P\Core.pas'), Project(TAtlasCompileKind.Make), False);
   Assert.AreEqual(0, Integer(FMessages.Count));
 end;
 
@@ -311,7 +300,7 @@ var
 begin
   FAnswers.AddOrSetValue('changes', '{"known":true,"number":3,"pending":false,"changes":[]}');
   mService := TAtlasSnapshotService.Create(Services);
-  mService.CompileFinished(Failure('C:\P\Core.pas'), Project(TAtlasCompileKind.Make), False);
+  mService.CompileFinished(TCompileSamples.Failure('C:\P\Core.pas'), Project(TAtlasCompileKind.Make), False);
   Assert.AreEqual(1, Integer(FMessages.Count));
   Assert.IsTrue(Pos('keine Datei', FMessages[0]) > 0);
 end;
@@ -322,7 +311,7 @@ var
 begin
   FChoose := 'C:\P\Main.pas';
   mService := TAtlasSnapshotService.Create(Services);
-  mService.CompileFinished(Failure('C:\P\Main.pas'), Project(TAtlasCompileKind.Make), False);
+  mService.CompileFinished(TCompileSamples.Failure('C:\P\Main.pas'), Project(TAtlasCompileKind.Make), False);
   mService.Show;
   Assert.AreEqual(2, Integer(Length(FOffered)));
   Assert.AreEqual('C:\P\Main.pas', FOffered[0].FileName);
@@ -385,7 +374,7 @@ begin
   FServer := False;
   mService := TAtlasSnapshotService.Create(Services);
   mService.Show;
-  mService.CompileFinished(Failure('C:\P\Core.pas'), Project(TAtlasCompileKind.Make), False);
+  mService.CompileFinished(TCompileSamples.Failure('C:\P\Core.pas'), Project(TAtlasCompileKind.Make), False);
   Assert.AreEqual(1, Integer(FMessages.Count), 'nur der Befehl meldet es, der Hörer bleibt still');
   Assert.IsTrue(Pos('nicht erreichbar', FMessages[0]) > 0);
 end;

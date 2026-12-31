@@ -33,7 +33,8 @@ uses
   System.SysUtils,
   System.IOUtils,
   Atlas.IDE.Build.DcuCheck.Contract,
-  Atlas.IDE.Build.DcuCheck.Providers.RecycleBin;
+  Atlas.IDE.Build.DcuCheck.Providers.RecycleBin,
+  Atlas.Tests.TempFolder;
 
 { TAtlasDcuRecycleBinTests }
 
@@ -45,11 +46,7 @@ end;
 
 procedure TAtlasDcuRecycleBinTests.TearDown;
 begin
-  if DirectoryExists(FFolder) then
-  begin
-    TDirectory.Delete(FFolder, True);
-  end;
-  FFolder := '';
+  TTestTempFolder.Remove(FFolder);
 end;
 
 function TAtlasDcuRecycleBinTests.AddFile(const AName: string): string;

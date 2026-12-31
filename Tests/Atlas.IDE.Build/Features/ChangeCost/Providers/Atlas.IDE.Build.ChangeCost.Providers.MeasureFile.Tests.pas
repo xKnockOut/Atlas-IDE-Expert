@@ -35,7 +35,8 @@ implementation
 uses
   System.SysUtils,
   System.IOUtils,
-  Atlas.IDE.Build.ChangeCost.Providers.MeasureFile;
+  Atlas.IDE.Build.ChangeCost.Providers.MeasureFile,
+  Atlas.Tests.TempFolder;
 
 { TAtlasChangeCostMeasureFileTests }
 
@@ -52,11 +53,7 @@ end;
 
 procedure TAtlasChangeCostMeasureFileTests.TearDown;
 begin
-  if DirectoryExists(FFolder) then
-  begin
-    TDirectory.Delete(FFolder, True);
-  end;
-  FFolder := '';
+  TTestTempFolder.Remove(FFolder);
 end;
 
 procedure TAtlasChangeCostMeasureFileTests.MissingFileReadsNothing;

@@ -60,7 +60,8 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Build.Components.Providers.View;
+  Atlas.IDE.Build.Components.Providers.View,
+  Atlas.Tests.ComponentsAnswer;
 
 const
   cAnswer =
@@ -74,14 +75,6 @@ const
     '"missing":[]},' +
     '{"name":"libeay32.dll","version":"1.0","license":"","file":"C:\\P\\libeay32.dll","origin":"runtimeFile",' +
     '"missing":["license"]}]}';
-
-function Sample: TAtlasComponentsSet;
-var
-  mLogic: IAtlasComponentsLogic;
-begin
-  mLogic := TAtlasComponentsReader.Create;
-  Assert.IsTrue(mLogic.ParseSetText(cAnswer, Result), 'Antwort lesbar');
-end;
 
 function NoFilter: TAtlasComponentFilter;
 begin
@@ -104,7 +97,7 @@ procedure TAtlasComponentsReaderTests.ReadsTargetAndRows;
 var
   mSet: TAtlasComponentsSet;
 begin
-  mSet := Sample;
+  mSet := TTestComponentsAnswer.Parse(cAnswer);
   Assert.AreEqual('Kasse', mSet.Root);
   Assert.AreEqual('Release', mSet.Configuration);
   Assert.AreEqual('Win64', mSet.Platform);
@@ -121,7 +114,7 @@ procedure TAtlasComponentsReaderTests.ReadsMissingFlagsAndUsedBy;
 var
   mSet: TAtlasComponentsSet;
 begin
-  mSet := Sample;
+  mSet := TTestComponentsAnswer.Parse(cAnswer);
   Assert.AreEqual(2, mSet.Rows[0].UsedBy);
   Assert.IsFalse(mSet.Rows[0].MissingVersion);
   Assert.IsTrue(mSet.Rows[1].MissingVersion);
@@ -160,7 +153,7 @@ var
   mSet: TAtlasComponentsSet;
   mShown: TArray<Integer>;
 begin
-  mSet := Sample;
+  mSet := TTestComponentsAnswer.Parse(cAnswer);
   mShown := FLogic.Shown(mSet.Rows, NoFilter);
   Assert.AreEqual(4, Integer(Length(mShown)));
   // Installation (Vcl), Bibliotheken (Spring4D, Zeos), Laufzeitdateien (libeay32.dll).
@@ -175,7 +168,7 @@ var
   mSet: TAtlasComponentsSet;
   mFilter: TAtlasComponentFilter;
 begin
-  mSet := Sample;
+  mSet := TTestComponentsAnswer.Parse(cAnswer);
   mFilter := NoFilter;
   mFilter.HasOrigin := True;
   mFilter.Origin := TAtlasComponentOrigin.ThirdParty;
@@ -196,7 +189,7 @@ var
   mSet: TAtlasComponentsSet;
   mShown: TArray<Integer>;
 begin
-  mSet := Sample;
+  mSet := TTestComponentsAnswer.Parse(cAnswer);
   mShown := FLogic.Shown(mSet.Rows, NoFilter);
   Assert.AreEqual(2, FLogic.CountIn(mSet.Rows, mShown, TAtlasComponentOrigin.ThirdParty));
   Assert.AreEqual(1, FLogic.CountIn(mSet.Rows, mShown, TAtlasComponentOrigin.Installation));
@@ -208,7 +201,7 @@ procedure TAtlasComponentsReaderTests.OnlyLibrariesWithFolderCanBeCompleted;
 var
   mSet: TAtlasComponentsSet;
 begin
-  mSet := Sample;
+  mSet := TTestComponentsAnswer.Parse(cAnswer);
   Assert.IsTrue(mSet.Rows[1].CanComplete);
   Assert.IsFalse(mSet.Rows[2].CanComplete);
   Assert.IsFalse(mSet.Rows[3].CanComplete);

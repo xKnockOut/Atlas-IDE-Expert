@@ -85,7 +85,8 @@ uses
   Vcl.Controls,
   Vcl.Menus,
   Atlas.IDE.Build.Components.Contract,
-  Atlas.IDE.Build.Components.Providers.View;
+  Atlas.IDE.Build.Components.Providers.View,
+  Atlas.Tests.ComponentsAnswer;
 
 const
   cAnswer =
@@ -96,14 +97,6 @@ const
     '{"name":"Zeos","version":"","license":"","folder":"C:\\Lib\\Zeos","origin":"library","usedBy":[],' +
     '"missing":["version","license"]},' +
     '{"name":"Vcl","version":"13.0","license":"Embarcadero","origin":"installation","usedBy":[],"missing":[]}]}';
-
-function Sample: TAtlasComponentsSet;
-var
-  mLogic: IAtlasComponentsLogic;
-begin
-  mLogic := TAtlasComponentsReader.Create;
-  Assert.IsTrue(mLogic.ParseSetText(cAnswer, Result), 'Antwort lesbar');
-end;
 
 /// <summary>Strg+AKey auf dem echten Weg an AControl: Die VCL prüft mit CN_KEYDOWN zuerst die Kontextmenüs des
 /// Steuerelements und seiner Eltern, dann die Kürzel des Fensters; OnKeyDown käme erst danach.</summary>
@@ -194,7 +187,7 @@ begin
   FFrame.OnExportCsv := DoExport;
   FFrame.OnRefresh := DoRefresh;
   FFrame.OnSave := DoSave;
-  FFrame.SetData(Sample);
+  FFrame.SetData(TTestComponentsAnswer.Parse(cAnswer));
   // Ohne Application.Handle (Konsolenprogramm) prüft die VCL die Tasten des Menüs nur mit einem Fenster.
   FFrame.List.PopupMenu.WindowHandle := FForm.Handle;
 end;
@@ -285,7 +278,7 @@ var
   mRow: TAtlasComponentRow;
 begin
   FFrame.List.Selected := FFrame.List.Items[2];
-  FFrame.SetData(Sample);
+  FFrame.SetData(TTestComponentsAnswer.Parse(cAnswer));
   Assert.IsTrue(FFrame.SelectedRow(mRow));
   Assert.AreEqual('Zeos', mRow.Name);
 end;
@@ -390,7 +383,7 @@ begin
   Assert.IsTrue(string(FFrame.Status.Caption).Contains('Kasse-komponenten.csv'), FFrame.Status.Caption);
   FFrame.List.Selected := FFrame.List.Items[1];
   Assert.IsTrue(string(FFrame.Status.Caption).Contains('Kasse-komponenten.csv'), 'bleibt bei neuer Auswahl');
-  FFrame.SetData(Sample);
+  FFrame.SetData(TTestComponentsAnswer.Parse(cAnswer));
   Assert.IsFalse(string(FFrame.Status.Caption).Contains('Kasse-komponenten.csv'), 'neue Daten, neuer Stand');
 end;
 

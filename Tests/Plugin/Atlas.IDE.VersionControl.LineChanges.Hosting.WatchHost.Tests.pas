@@ -30,19 +30,10 @@ uses
   Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.Base.Foundation.LineChanges,
   Atlas.IDE.VersionControl.LineChanges.Contract.Watch,
-  Atlas.IDE.VersionControl.LineChanges.Hosting.WatchHost;
+  Atlas.IDE.VersionControl.LineChanges.Hosting.WatchHost,
+  Atlas.Tests.Wait;
 
-/// <summary>Sagt immer ja. Eigene Routine, damit der Rahmen des Tests sich nicht selbst hält.</summary>
-function Always: TFunc<Boolean>;
-begin
-  Result :=
-    function: Boolean
-    begin
-      Result := True;
-    end;
-end;
-
-/// <summary>Liefert zwei leere Nachrichten; eigene Routine wie Always.</summary>
+/// <summary>Liefert zwei leere Nachrichten; eigene Routine, damit der Testrahmen sich nicht selbst hält.</summary>
 function TwoMessages: TAtlasBlameMessagesHook;
 begin
   Result :=
@@ -95,7 +86,7 @@ begin
     end);
   Assert.IsFalse(mHooks.Wanted(), 'kein Tracker');
   Assert.AreEqual(0, Integer(Length(mHooks.Loader()(nil, 'A.pas', nil))));
-  mBlame.Wanted := Always();
+  mBlame.Wanted := TTestCondition.Always();
   Assert.IsFalse(mHooks.Wanted(), 'niemand lädt');
   mBlame.Messages := TwoMessages();
   Assert.IsTrue(mHooks.Wanted());

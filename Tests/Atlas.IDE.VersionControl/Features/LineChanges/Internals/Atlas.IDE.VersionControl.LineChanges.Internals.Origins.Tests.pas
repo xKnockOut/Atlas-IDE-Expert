@@ -57,7 +57,9 @@ uses
   System.DateUtils,
   Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.Null,
-  Atlas.IDE.VersionControl.LineChanges.Internals.Origins;
+  Atlas.IDE.VersionControl.LineChanges.Internals.Origins,
+  Atlas.Tests.BackgroundFake,
+  Atlas.Tests.BlameSamples;
 
 type
   /// <summary>Versionsverwaltung, die nur den Ursprung kennt.</summary>
@@ -74,19 +76,11 @@ type
       out AOrigin: TAtlasVcsLineOrigin): TAtlasVcsOutcome;
   end;
 
-  /// <summary>Hintergrund von Hand: Der Test bestimmt, wann die Arbeit läuft.</summary>
-  TFakeRun = class
+  /// <summary>Hintergrund von Hand, der Fragen stellt und Neuaufbauten zählt.</summary>
+  TFakeRun = class(TFakeBackground)
   public
-    /// <summary>Wartende Arbeit und ihr Ende im Hauptthread.</summary>
-    Work, Done: TArray<TProc>;
-    /// <summary>Startet nichts.</summary>
-    Refuse: Boolean;
     /// <summary>So oft wurde der Hover neu aufgebaut.</summary>
     Changed: Integer;
-    /// <summary>Reiht AWork und ADone ein.</summary>
-    function Run(const AWork, ADone: TProc): Boolean;
-    /// <summary>Führt die älteste Arbeit samt Ende aus.</summary>
-    procedure Step;
     /// <summary>Fragen über diesen Hintergrund.</summary>
     function Origins: IAtlasLineOrigins;
     /// <summary>Zählt den Neuaufbau.</summary>
@@ -104,33 +98,6 @@ begin
 end;
 
 { TFakeRun }
-
-function TFakeRun.Run(const AWork, ADone: TProc): Boolean;
-var
-  mCount: Integer;
-begin
-  Result := not Refuse;
-  if Result then
-  begin
-    mCount := Length(Work);
-    SetLength(Work, mCount + 1);
-    SetLength(Done, mCount + 1);
-    Work[mCount] := AWork;
-    Done[mCount] := ADone;
-  end;
-end;
-
-procedure TFakeRun.Step;
-var
-  mWork, mDone: TProc;
-begin
-  mWork := Work[0];
-  mDone := Done[0];
-  Delete(Work, 0, 1);
-  Delete(Done, 0, 1);
-  mWork();
-  mDone();
-end;
 
 function TFakeRun.Origins: IAtlasLineOrigins;
 begin
@@ -169,17 +136,6 @@ begin
   Result.FileName := 'A.pas';
   Result.Line := ALine;
   Result.Revision := '90';
-end;
-
-/// <summary>Eintrag von blame zu Revision abc1234.</summary>
-function BlameEntry(const AAuthor, ASummary: string; ADate: TDateTime): TAtlasVcsBlameLine;
-begin
-  Result := Default(TAtlasVcsBlameLine);
-  Result.Line := 1;
-  Result.Revision := 'abc1234';
-  Result.Author := AAuthor;
-  Result.Summary := ASummary;
-  Result.Date := ADate;
 end;
 
 { TAtlasLineOriginsTests }
@@ -432,7 +388,7 @@ begin
   mOrigin.Message := #10'  Beleg: Kopie je Drucker '#13#10#13#10'Closes #412';
   mOrigin.Merge := '48302';
   mOrigin.Path := '/branches/beleg/src/Druck.pas';
-  mEntry := TAtlasLineOrigins.EntryOf(BlameEntry('bert', '', EncodeDateTime(2026, 12, 21, 8, 0, 0, 0)),
+  mEntry := TAtlasLineOrigins.EntryOf(TBlameSamples.Entry('bert', '', EncodeDateTime(2026, 12, 21, 8, 0, 0, 0)),
     mOrigin);
   Assert.AreEqual('48291', mEntry.Revision);
   Assert.AreEqual('/branches/beleg/src/Druck.pas', mEntry.RepositoryPath);
@@ -449,7 +405,7 @@ var
 begin
   mOrigin := Default(TAtlasVcsLineOrigin);
   mOrigin.Merge := '66dfddce01';
-  mEntry := TAtlasLineOrigins.EntryOf(BlameEntry('bert', 'Betreff', EncodeDate(2026, 12, 21)), mOrigin);
+  mEntry := TAtlasLineOrigins.EntryOf(TBlameSamples.Entry('bert', 'Betreff', EncodeDate(2026, 12, 21)), mOrigin);
   Assert.AreEqual('abc1234', mEntry.Revision);
   Assert.AreEqual('bert', mEntry.Author);
   Assert.AreEqual('Betreff', mEntry.Summary);

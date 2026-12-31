@@ -48,7 +48,8 @@ implementation
 
 uses
   Atlas.Plugin.Build.Contract.Participants,
-  Atlas.IDE.Build.ExeSize.Adapters.Participant;
+  Atlas.IDE.Build.ExeSize.Adapters.Participant,
+  Atlas.Tests.CompileSamples;
 
 procedure TAtlasExeSizeParticipantTests.Setup;
 begin
@@ -113,25 +114,15 @@ begin
 end;
 
 procedure TAtlasExeSizeParticipantTests.BackgroundAndRequestsAreIgnored;
-var
-  mProject: TAtlasCompileProject;
 begin
-  mProject := UserBuild;
-  mProject.Background := True;
-  Finish(mProject, True);
-  mProject := UserBuild;
-  mProject.RequestedBy := 'mcp';
-  Finish(mProject, True);
+  Finish(TCompileSamples.InBackground(UserBuild), True);
+  Finish(TCompileSamples.Requested(UserBuild), True);
   Assert.AreEqual('', FReported);
 end;
 
 procedure TAtlasExeSizeParticipantTests.SyntaxCheckIsIgnored;
-var
-  mProject: TAtlasCompileProject;
 begin
-  mProject := UserBuild;
-  mProject.Kind := TAtlasCompileKind.Check;
-  Finish(mProject, True);
+  Finish(TCompileSamples.SyntaxCheck(UserBuild), True);
   Assert.AreEqual('', FReported);
 end;
 
