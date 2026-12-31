@@ -94,7 +94,6 @@ uses
   Atlas.Common.Diagnostics.BugReport,
   Atlas.Common.Diagnostics.ServerPackage,
   Atlas.Common.Index.CacheDirectory,
-  Atlas.Common.Logging.Contract,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Projects.PackageLocator,
   Atlas.Text.Anonymize,

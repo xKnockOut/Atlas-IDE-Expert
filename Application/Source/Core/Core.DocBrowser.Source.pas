@@ -25,6 +25,7 @@ type
     Workspaces: TCoreWorkspaceRegistry;
     Settings: TCoreWorkspaceSettings;
     Index: ISymbolIndex;
+    /// <summary>Dateien der Projekte; nil = ohne.</summary>
     ProjectFiles: TDocumentNamesFunc;
     /// <summary>Text mit ungespeicherten Puffern des Editors.</summary>
     ReadText: TReferenceReadText;
@@ -67,7 +68,10 @@ var
 begin
   mInput := Default(TDocBrowserInput);
   mInput.Index := Index;
-  mInput.Files := ProjectFiles();
+  if Assigned(ProjectFiles) then
+  begin
+    mInput.Files := ProjectFiles();
+  end;
   mInput.ReadText := ReadText;
   mInput.BodyDocs := BodyDocs(AParams);
   mInput.ShowPrivate := SameText(Field(AParams, 'visibility'), 'all');

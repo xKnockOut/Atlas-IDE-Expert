@@ -34,7 +34,6 @@ uses
   Atlas.Common.Compiler.Contract,
   Atlas.Common.Compiler.Backend,
   Atlas.Common.JsonRpc.ServerStatus,
-  Atlas.Common.Logging.Contract,
   Shell.Composition.CommandArea,
   Atlas.Common.Semantics.Contract,
   Lsp.Contract.Diagnostics;
