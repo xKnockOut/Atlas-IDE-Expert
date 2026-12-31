@@ -301,12 +301,13 @@ begin
   begin
     Exit;
   end;
+  // Geändert nur durch ein Leerzeichen: Mit einem Kommentar in der Anweisung meldet die Regel ohne Korrektur (#4524).
   WriteFile('Weg.pas', StringReplace(cTwoFixes, 'procedure Los(AList: TStringList);'#10'begin'#10 +
-    '  if Assigned(AList) then', 'procedure Los(AList: TStringList);'#10'begin'#10'  if Assigned(AList) then // neu',
+    '  if Assigned(AList) then', 'procedure Los(AList: TStringList);'#10'begin'#10'  if  Assigned(AList) then',
     []));
   Assert.AreEqual(0, RunChanged(['--changed-lines', '--fix', 'redundant-assigned-free', '--fix-dry-run']));
   mText := TTestData.TextOrEmpty(FOutput).Replace(#13#10, #10);
-  Assert.Contains(mText, '-  if Assigned(AList) then // neu');
+  Assert.Contains(mText, '-  if  Assigned(AList) then');
   // Die unveränderte Stelle in Frei bleibt.
   Assert.DoesNotContain(mText, #10'-  if Assigned(AList) then'#10);
   // Ohne --changed-lines korrigiert die Sammelkorrektur beide Stellen.
