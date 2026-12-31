@@ -165,27 +165,6 @@ begin
   Result := mFound;
 end;
 
-/// <summary>Liegt A vor B?</summary>
-function PositionBefore(const A, B: TTextPosition): Boolean;
-begin
-  Result := (A.Line < B.Line) or (A.Line = B.Line) and (A.Character < B.Character);
-end;
-
-/// <summary>Steht APos in einem der inaktiven Zweige AInactive?</summary>
-function InInactive(const APos: TTextPosition; const AInactive: TArray<TTextRange>): Boolean;
-var
-  mRange: TTextRange;
-begin
-  Result := False;
-  for mRange in AInactive do
-  begin
-    if not PositionBefore(APos, mRange.StartPos) and PositionBefore(APos, mRange.EndPos) then
-    begin
-      Exit(True);
-    end;
-  end;
-end;
-
 /// <summary>Indizes der ersten Tokens je Name aus ANames, ohne Punkt davor, außerhalb der uses-Listen und der
 /// inaktiven Zweige AInactive (GetTickCount64 unter {$IFDEF FPC} sieht dcc nicht).</summary>
 function FirstMentions(const ATokens: TArray<TPascalToken>; const ANames: array of string;
@@ -203,7 +182,7 @@ begin
     if (ATokens[mIndex].Kind = TPascalTokenKind.Identifier) and MatchText(ATokens[mIndex].Text, ANames) and
       not MatchText(ATokens[mIndex].Text, mSeen) and not AfterDot(ATokens, mIndex) and
       not TPascalUses.InClause(ATokens, mClauses, ATokens[mIndex].Offset) and
-      not InInactive(ATokens[mIndex].StartPos, AInactive) then
+      not TTextRange.AnyContains(AInactive, ATokens[mIndex].StartPos) then
     begin
       mSeen := mSeen + [ATokens[mIndex].Text];
       Result := Result + [mIndex];
@@ -331,7 +310,7 @@ begin
   begin
     if (mTokens[mIndex].Kind = TPascalTokenKind.Identifier) and MatchText(mTokens[mIndex].Text, cFpcOnlyUnits) and
       not AfterDot(mTokens, mIndex) and TPascalUses.InClause(mTokens, mClauses, mTokens[mIndex].Offset) and
-      not InInactive(mTokens[mIndex].StartPos, AContext.InactiveRanges) then
+      not TTextRange.AnyContains(AContext.InactiveRanges, mTokens[mIndex].StartPos) then
     begin
       Exit(True);
     end;

@@ -34,7 +34,6 @@ uses
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.TokenCursor,
   Rules.Internals.Derived,
-  Rules.Internals.Builtin.Naming,
   Atlas.Common.Semantics.Ancestry,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Findings.Contract,

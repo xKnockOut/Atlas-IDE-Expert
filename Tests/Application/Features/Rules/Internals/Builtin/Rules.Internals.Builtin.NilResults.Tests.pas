@@ -1,4 +1,4 @@
-﻿unit Rules.Internals.Builtin.Flow.NilResults.Tests;
+﻿unit Rules.Internals.Builtin.NilResults.Tests;
 
 // Tests der Regel nil-result-dereferenced (#3397): Beispiele aus dem Issue, jede Quelle der Vorgabe direkt und über
 // eine Variable, die Gegenbeispiele (TryGetValue, Prüfung, GetValue<T>, eigene Methoden gleichen Namens, Free, try mit
@@ -58,7 +58,7 @@ implementation
 uses
   System.SysUtils,
   Rules.Internals.Builtin,
-  Rules.Internals.Builtin.Flow.NilResults,
+  Rules.Internals.Builtin.NilResults,
   Atlas.Common.Documents.TextChanges,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.Extractor,

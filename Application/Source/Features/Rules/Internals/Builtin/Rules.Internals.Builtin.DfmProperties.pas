@@ -896,7 +896,7 @@ type
     TypeName: string;
   end;
 
-  /// <summary>Ein Lauf von dfm-property-check über eine Unit samt Formulardatei.</summary>
+  /// <summary>Ein Lauf von dfm-property über eine Unit samt Formulardatei.</summary>
   TDfmPropertyRun = class
   private
     FContext: TRuleContext;

@@ -62,6 +62,7 @@
         </DelphiCompile>
         <DCCReference Include="Source\Features\Rules\Internals\Builtin\Rules.Internals.Builtin.pas"/>
         <DCCReference Include="Source\Features\Rules\Internals\Builtin\Rules.Internals.Builtin.Architecture.pas"/>
+        <DCCReference Include="Source\Features\Rules\Internals\Builtin\Rules.Internals.Builtin.Architecture.Matrix.pas"/>
         <DCCReference Include="Source\Features\Rules\Internals\Builtin\Rules.Internals.Builtin.Assembler.pas"/>
         <DCCReference Include="Source\Features\Rules\Internals\Builtin\Rules.Internals.Builtin.Automation.pas"/>
         <DCCReference Include="Source\Features\Rules\Internals\Builtin\Rules.Internals.Builtin.Calls.pas"/>
@@ -73,6 +74,7 @@
         <DCCReference Include="Source\Features\Rules\Internals\Builtin\Rules.Internals.Builtin.CompilerTraps.MethodRefs.pas"/>
         <DCCReference Include="Source\Features\Rules\Internals\Builtin\Rules.Internals.Builtin.CompilerTraps.Rtl.pas"/>
         <DCCReference Include="Source\Features\Rules\Internals\Builtin\Rules.Internals.Builtin.CompilerTraps.Scopes.pas"/>
+        <DCCReference Include="Source\Features\Rules\Internals\Builtin\Rules.Internals.Builtin.CompilerTraps.Shared.pas"/>
         <DCCReference Include="Source\Features\Rules\Internals\Builtin\Rules.Internals.Builtin.Components.pas"/>
         <DCCReference Include="Source\Features\Rules\Internals\Builtin\Rules.Internals.Builtin.Components.InheritedCalls.pas"/>
         <DCCReference Include="Source\Features\Rules\Internals\Builtin\Rules.Internals.Builtin.Components.Members.pas"/>
@@ -87,7 +89,6 @@
         <DCCReference Include="Source\Features\Rules\Internals\Builtin\Rules.Internals.Builtin.Concurrency.FieldLock.pas"/>
         <DCCReference Include="Source\Features\Rules\Internals\Builtin\Rules.Internals.Builtin.Concurrency.Syntax.pas"/>
         <DCCReference Include="Source\Features\Rules\Internals\Builtin\Rules.Internals.Builtin.Concurrency.ThreadExecute.pas"/>
-        <DCCReference Include="Source\Features\Rules\Internals\Builtin\Rules.Internals.Builtin.Concurrency.Threads.pas"/>
         <DCCReference Include="Source\Features\Rules\Internals\Builtin\Rules.Internals.Builtin.Concurrency.Threads.ThreadUseAfterFreeOnTerminate.pas"/>
         <DCCReference Include="Source\Features\Rules\Internals\Builtin\Rules.Internals.Builtin.Concurrency.Threads.ThreadFreeWithFreeOnTerminate.pas"/>
         <DCCReference Include="Source\Features\Rules\Internals\Builtin\Rules.Internals.Builtin.Concurrency.Threads.SynchronizeInDestructor.pas"/>
@@ -171,7 +172,7 @@
         <DCCReference Include="Source\Features\Rules\Internals\Builtin\Rules.Internals.Builtin.Expressions.Shared.pas"/>
         <DCCReference Include="Source\Features\Rules\Internals\Builtin\Rules.Internals.Builtin.Expressions.DuplicateConditions.pas"/>
         <DCCReference Include="Source\Features\Rules\Internals\Builtin\Rules.Internals.Builtin.Expressions.Tokens.pas"/>
-        <DCCReference Include="Source\Features\Rules\Internals\Builtin\Rules.Internals.Builtin.FeatureCycles.pas"/>
+        <DCCReference Include="Source\Features\Rules\Internals\Builtin\Rules.Internals.Builtin.Architecture.FeatureCycles.pas"/>
         <DCCReference Include="Source\Features\Rules\Internals\Builtin\Rules.Internals.Builtin.Files.pas"/>
         <DCCReference Include="Source\Features\Rules\Internals\Builtin\Rules.Internals.Builtin.Flow.pas"/>
         <DCCReference Include="Source\Features\Rules\Internals\Builtin\Rules.Internals.Builtin.Flow.DerefBeforeNilCheck.pas"/>
@@ -181,7 +182,7 @@
         <DCCReference Include="Source\Features\Rules\Internals\Builtin\Rules.Internals.Builtin.Flow.FieldOverwrittenWithoutFree.pas"/>
         <DCCReference Include="Source\Features\Rules\Internals\Builtin\Rules.Internals.Builtin.Flow.HandleLeak.pas"/>
         <DCCReference Include="Source\Features\Rules\Internals\Builtin\Rules.Internals.Builtin.Flow.HandleLeak.Handles.pas"/>
-        <DCCReference Include="Source\Features\Rules\Internals\Builtin\Rules.Internals.Builtin.Flow.NilResults.pas"/>
+        <DCCReference Include="Source\Features\Rules\Internals\Builtin\Rules.Internals.Builtin.NilResults.pas"/>
         <DCCReference Include="Source\Features\Rules\Internals\Builtin\Rules.Internals.Builtin.Flow.OutParamRead.pas"/>
         <DCCReference Include="Source\Features\Rules\Internals\Builtin\Rules.Internals.Builtin.Fixes.Shared.pas"/>
         <DCCReference Include="Source\Features\Rules\Internals\Builtin\Rules.Internals.Builtin.Flow.Shared.pas"/>
@@ -259,6 +260,7 @@
         <DCCReference Include="Source\Features\Rules\Internals\Builtin\Rules.Internals.Builtin.Ownership.CreateResult.pas"/>
         <DCCReference Include="Source\Features\Rules\Internals\Builtin\Rules.Internals.Builtin.Ownership.StreamWrappers.pas"/>
         <DCCReference Include="Source\Features\Rules\Internals\Builtin\Rules.Internals.Builtin.Ownership.LocalObjects.pas"/>
+        <DCCReference Include="Source\Features\Rules\Internals\Builtin\Rules.Internals.Builtin.Ownership.NewObjects.pas"/>
         <DCCReference Include="Source\Features\Rules\Internals\Builtin\Rules.Internals.Builtin.Ownership.MethodReferences.pas"/>
         <DCCReference Include="Source\Features\Rules\Internals\Builtin\Rules.Internals.Builtin.Ownership.RawMemory.pas"/>
         <DCCReference Include="Source\Features\Rules\Internals\Builtin\Rules.Internals.Builtin.Ownership.StringListObjects.pas"/>

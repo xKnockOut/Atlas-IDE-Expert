@@ -94,7 +94,7 @@ uses
   Atlas.Common.Semantics.ExpressionTypes.Contract,
   Atlas.Common.Index.Contract,
   Rules.Internals.TypedScope,
-  Rules.Internals.Builtin.CompilerTraps,
+  Rules.Internals.Builtin.CompilerTraps.Shared,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.SyntaxNodes,
   Atlas.Common.Findings.Contract,

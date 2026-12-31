@@ -14,9 +14,10 @@
 ///   Verfolgung: Parent kann dort gesetzt werden.
 ///   Fall 2: Im Konstruktor einer Ableitung von TWinControl (Rahmen, Panel; kein Formular) fehlt der Parent des
 ///   Steuerelements selbst noch; der Zugriff auf eigene Mitglieder, auf Kinder der Formulardatei und auf Kinder, die
-///   der Konstruktor mit Parent := Self einhängt, scheitert dort (Konstruktoren.pas).
-///   Still bei FMX-Units, wenn der Typ nicht sicher von TWinControl erbt (Kette unbekannt) und bei Formularen, die
-///   kein WS_CHILD haben. Keine Korrektur.
+///   der Konstruktor mit Parent := Self einhängt, scheitert dort
+///   (Rules.Internals.Builtin.ControlWithoutParent.Constructors).
+///   Still bei FMX-Units, wenn der Typ nicht sicher von TWinControl erbt (Kette unbekannt), bei Klassen ohne
+///   WS_CHILD (Formulare) und in Konstruktoren von Klassen, die CreateParams überschreiben. Keine Korrektur.
 /// </remarks>
 unit Rules.Internals.Builtin.ControlWithoutParent;
 

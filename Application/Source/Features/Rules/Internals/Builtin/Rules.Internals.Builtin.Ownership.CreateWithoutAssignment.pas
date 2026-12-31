@@ -26,7 +26,6 @@ type
 implementation
 
 uses
-  Rules.Internals.Registry,
   System.StrUtils,
   System.Generics.Collections,
   Atlas.Text.Glob,

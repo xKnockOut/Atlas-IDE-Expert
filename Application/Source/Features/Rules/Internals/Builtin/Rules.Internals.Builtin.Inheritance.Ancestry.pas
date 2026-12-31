@@ -57,7 +57,6 @@ uses
   System.Generics.Collections,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Documents.Contract,
-  Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.TokenCursor,
   Atlas.Text.Names,
   Rules.Internals.Trees;
@@ -289,13 +288,6 @@ begin
   Result.Directives := DirectivesOf(AHeader);
 end;
 
-/// <summary>Symbol der Methode AHeader der Klasse ATypeName im Index der Datei; False ohne.</summary>
-function MethodSymbol(AAncestry: TAncestry; const ATypeName: string; AHeader: TSyntaxNode;
-  out ASymbol: TIndexSymbol): Boolean;
-begin
-  Result := AAncestry.LocalMethodAt(ATypeName, AHeader.StartPos, ASymbol);
-end;
-
 /// <summary>Methodendeklarationen aller Klassen der Datei.</summary>
 function ClassMethods(const AContext: TRuleContext; AAncestry: TAncestry): TArray<TMethodDecl>;
 const
@@ -331,7 +323,7 @@ var
       mMethod := NewMethod(AContext, ATypeDecl, mHeader);
       // class procedure/static: keine virtuellen Instanzmethoden.
       if (mMethod.Keyword <> 'class') and not mMethod.Has('static') and not mMethod.Has('message') and
-        MethodSymbol(AAncestry, ATypeDecl.Name, mHeader, mMethod.Symbol) then
+        AAncestry.LocalMethodAt(ATypeDecl.Name, mHeader.StartPos, mMethod.Symbol) then
       begin
         mMethods.Add(mMethod);
       end;

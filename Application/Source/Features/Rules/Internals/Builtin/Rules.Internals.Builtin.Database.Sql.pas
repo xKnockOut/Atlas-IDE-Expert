@@ -10,7 +10,6 @@ interface
 uses
   System.SysUtils,
   Rules.Contract,
-  Rules.Internals.Registry,
   System.Generics.Collections,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.Contract,

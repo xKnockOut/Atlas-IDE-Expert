@@ -7,8 +7,7 @@ unit Rules.Internals.Builtin.Exceptions.InheritedConstructorAfterTry;
 interface
 
 uses
-  Rules.Contract,
-  Rules.Internals.Builtin.Concurrency.ThreadExecute;
+  Rules.Contract;
 
 type
   TInheritedConstructorAfterTryRule = class(TInterfacedObject, IRule)
@@ -22,7 +21,6 @@ type
 implementation
 
 uses
-  Rules.Internals.Registry,
   System.SysUtils,
   System.StrUtils,
   Atlas.Common.Localization.Texts,

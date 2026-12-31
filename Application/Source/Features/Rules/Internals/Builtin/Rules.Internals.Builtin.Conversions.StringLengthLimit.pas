@@ -1,4 +1,5 @@
-﻿/// <summary>Regel string-length-limit: String-Literal, das an einem Ziel vom Typ string[N] gekürzt wird.</summary>
+﻿/// <summary>Regel string-length-limit: Literal zu lang für sein Ziel string[N], für Delphi vor 12 oder als
+/// resourcestring.</summary>
 /// <remarks>
 /// Regel string-length-limit aus Rules.Internals.Builtin.Conversions (#3096); angemeldet wird sie dort.
 /// </remarks>
@@ -36,7 +37,6 @@ implementation
 
 uses
   Atlas.Text.PathKeys,
-  Rules.Internals.Registry,
   Atlas.Common.Index.NameFacts,
   System.StrUtils,
   System.Generics.Collections,
@@ -45,7 +45,6 @@ uses
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.SyntaxTree,
-  Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Semantics.NameResolver,
   Rules.Internals.Builtin.Constants.Types,
   Atlas.Common.Findings.Contract,

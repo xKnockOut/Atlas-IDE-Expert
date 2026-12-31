@@ -59,9 +59,6 @@ procedure PushPostOrder(APending: TStack<TSyntaxPostOrderEntry>; ANode: TSyntaxN
 
 implementation
 
-uses
-  Rules.Internals.Registry;
-
 /// <summary>Legt ANode für die Nachordnung zurück und, wenn AWithOperands, davor seine Operanden.</summary>
 procedure PushPostOrder(APending: TStack<TSyntaxPostOrderEntry>; ANode: TSyntaxNode; AWithOperands: Boolean);
 var

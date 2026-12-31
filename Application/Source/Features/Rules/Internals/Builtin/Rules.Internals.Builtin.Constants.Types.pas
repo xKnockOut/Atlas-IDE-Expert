@@ -1,8 +1,8 @@
 ﻿/// <summary>Bausteine der Regeln für Konstanten und Zahlen: Wertebereiche, Typnamen und Art eines Operanden.</summary>
 /// <remarks>
-/// Gemeinsame Bausteine der Regeln für Konstanten und Zahlen (Rules.Internals.Builtin.Constants und ihre
-/// Teil-Units): Wertebereiche ganzzahliger Typen, einheitliche Typnamen, Namen bestimmter Typen in einer Datei und
-/// Art eines Operanden.
+/// Gemeinsame Bausteine der Regeln für Konstanten und Zahlen (Rules.Internals.Builtin.Constants, .Conversions und
+/// .Declarations.Overloads): Wertebereiche ganzzahliger Typen, einheitliche Typnamen, Namen bestimmter Typen in einer
+/// Datei und Art eines Operanden.
 /// </remarks>
 unit Rules.Internals.Builtin.Constants.Types;
 
@@ -88,8 +88,6 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
-  Atlas.Common.Pascal.Lexer,
-  Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Semantics.OrdinalConstants,
   Rules.Internals.Trees;
 
