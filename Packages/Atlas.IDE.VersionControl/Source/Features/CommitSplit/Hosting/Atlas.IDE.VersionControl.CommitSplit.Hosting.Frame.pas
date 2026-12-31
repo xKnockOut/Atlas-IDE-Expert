@@ -3,7 +3,7 @@
 /// <remarks>
 /// Verschoben wird mit der Maus, über „Verschieben nach“ oder mit Strg+M, umbenannt mit F2 in der Nachricht. Die Tasten
 /// stehen als Kürzel im Kontextmenü des Baums, weil die IDE sonst ihre eigenen vorzieht. Was gilt, entscheidet der
-/// Ablauf (Hosting.Flow) über die Rückrufe und zeigt den neuen Stand mit ShowView. Wird das Fenster niedrig, gibt
+/// Ablauf (Hosting.Session) über die Rückrufe und zeigt den neuen Stand mit ShowView. Wird das Fenster niedrig, gibt
 /// zuerst die Nachricht Höhe ab. Die DFM ist leer, weil TCustomFrame.Create für abgeleitete Frames eine Ressource
 /// verlangt. Der Baum hält seine Knoten im Fenster: gefüllt wird erst mit Fenster (CreateWnd).</remarks>
 unit Atlas.IDE.VersionControl.CommitSplit.Hosting.Frame;

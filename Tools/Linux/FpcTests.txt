@@ -2440,7 +2440,7 @@ Atlas.IDE.Tracker.Issues.Internals.Texts.Tests
 Atlas.IDE.Tracker.Issues.Internals.TestResults.Tests
 Atlas.Plugin.Undo.Strings.Tests
 Atlas.IDE.VersionControl.Shell.Texts.Tests
-Atlas.IDE.VersionControl.Shell.ServerJob.Tests
+Atlas.IDE.VersionControl.Core.ServerJob.Tests
 Atlas.IDE.VersionControl.Branching.Hosting.Settings.Tests
 Atlas.IDE.VersionControl.Branching.Hosting.Texts.Tests
 Atlas.IDE.VersionControl.Branching.Hosting.Captions.Tests
@@ -2454,13 +2454,14 @@ Atlas.IDE.VersionControl.BranchOverview.Internals.Plan.Tests
 Atlas.IDE.VersionControl.BranchOverview.Hosting.Settings.Tests
 Atlas.IDE.VersionControl.BranchOverview.Hosting.Texts.Tests
 Atlas.IDE.VersionControl.BranchOverview.Hosting.Cells.Tests
-Atlas.IDE.VersionControl.BranchOverview.Hosting.RestoreFile.Tests
+Atlas.IDE.VersionControl.BranchOverview.Providers.RestoreFile.Tests
 Atlas.IDE.VersionControl.ChangesCheck.Internals.Protocol.Tests
 Atlas.IDE.VersionControl.ChangesCheck.Providers.Plan.Tests
+Atlas.IDE.VersionControl.ChangesCheck.Providers.Flow.Tests
 Atlas.IDE.VersionControl.ChangesCheck.Hosting.Texts.Tests
 Atlas.IDE.VersionControl.ChangesCheck.Hosting.Captions.Tests
 Atlas.IDE.VersionControl.ChangesCheck.Hosting.StatusLine.Tests
-Atlas.IDE.VersionControl.ChangesCheck.Hosting.Flow.Tests
+Atlas.IDE.VersionControl.ChangesCheck.Hosting.Display.Tests
 Atlas.IDE.VersionControl.LocalHistory.Internals.Plan.Tests
 Atlas.IDE.VersionControl.LocalHistory.Internals.Restore.Tests
 Atlas.IDE.VersionControl.LocalHistory.Hosting.Texts.Tests
@@ -2473,9 +2474,11 @@ Atlas.IDE.VersionControl.LineChanges.Hosting.Settings.Tests
 Atlas.IDE.VersionControl.LineChanges.Hosting.Texts.Tests
 Atlas.IDE.VersionControl.FormCompare.Hosting.Texts.Tests
 Atlas.IDE.VersionControl.FormCompare.Hosting.View.Tests
+Atlas.IDE.VersionControl.FormCompare.Providers.Comparison.Tests
 Atlas.IDE.VersionControl.FormCompare.Providers.Versions.Tests
 Atlas.IDE.VersionControl.LineChanges.Providers.Revisions.Tests
 Atlas.IDE.VersionControl.StructureView.Hosting.View.Tests
+Atlas.IDE.VersionControl.StructureView.Providers.Comparison.Tests
 Atlas.IDE.VersionControl.StructureView.Providers.Units.Tests
 Atlas.IDE.VersionControl.LocalHistory.Internals.News.Tests
 Atlas.IDE.VersionControl.LocalHistory.Internals.Queue.Tests

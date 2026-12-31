@@ -41,8 +41,7 @@ type
     function BranchFinish(AExists, ATaken, ACreated, AOfferLocal, AFetchFailed: Boolean): TAtlasVcsBranchFinish;
   end;
 
-  /// <summary>Was das Hosting von „Branch anlegen“ von außen bekommt; leer (Default), solange das Feature nicht
-  /// läuft.</summary>
+  /// <summary>Was das Hosting von „Branch anlegen“ von außen bekommt (aus der Shell).</summary>
   TAtlasVcsBranchingServices = record
     Plan: IAtlasVcsBranchingPlan;
     /// <summary>Arbeitskopie je Ordner, Meldungen und Arbeit im Hintergrund (#571).</summary>

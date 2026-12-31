@@ -10,11 +10,12 @@ uses
   System.SysUtils,
   Atlas.Plugin.Status.Contract,
   Atlas.Plugin.Status.Registry,
-  Atlas.IDE.VersionControl.ChangesCheck.Contract;
+  Atlas.IDE.VersionControl.ChangesCheck.Contract,
+  Atlas.IDE.VersionControl.ChangesCheck.Contract.Flow;
 
 type
   /// <summary>Statuszeile „Änderungen“.</summary>
-  TAtlasChangesCheckStatusLine = class
+  TAtlasChangesCheckStatusLine = class(TInterfacedObject, IAtlasChangesCheckStatusLine)
   public const
     /// <summary>Kennung der Zeile, für statusField.hidden.</summary>
     cStatusId = 'atlas.vcs.changes';
@@ -27,7 +28,7 @@ type
     constructor Create(const ARegistry: IAtlasStatusRegistry; const AAction: TProc);
     /// <summary>Meldet die Zeile ab.</summary>
     destructor Destroy; override;
-    /// <summary>Zeigt AStatus; Idle nimmt die Zeile weg.</summary>
+    /// <inheritdoc/>
     procedure Show(const AStatus: TAtlasChangesCheckStatus);
   end;
 

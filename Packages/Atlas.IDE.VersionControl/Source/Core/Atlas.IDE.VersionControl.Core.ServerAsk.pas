@@ -2,7 +2,7 @@
 /// <remarks>
 /// Der Befehl läuft nebenläufig zu anderen; die Antwort kommt im Hauptthread und nur, solange der Scope des Moduls
 /// offen ist. Nur die Shell ruft sie. Nur im Hauptthread.</remarks>
-unit Atlas.IDE.VersionControl.Shell.ServerAsk;
+unit Atlas.IDE.VersionControl.Core.ServerAsk;
 
 interface
 

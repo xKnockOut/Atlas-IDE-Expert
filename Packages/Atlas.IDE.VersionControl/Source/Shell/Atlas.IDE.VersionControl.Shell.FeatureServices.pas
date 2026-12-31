@@ -74,6 +74,7 @@ uses
   Atlas.IDE.VersionControl.Branching.Hosting.Flow,
   Atlas.IDE.VersionControl.Branching.Providers.Plan,
   Atlas.IDE.VersionControl.BranchOverview.Providers.Plan,
+  Atlas.IDE.VersionControl.BranchOverview.Providers.RestoreFile,
   Atlas.IDE.VersionControl.LineChanges.Providers.Plan,
   Atlas.IDE.VersionControl.LineChanges.Providers.Staging,
   Atlas.IDE.VersionControl.Shelf.Hosting.Service,
@@ -216,6 +217,7 @@ class function TAtlasVcsFeatureServices.BranchOverview(const AVcs: IAtlasVcsServ
 begin
   Result := Default(TAtlasBranchOverviewServices);
   Result.Plan := TAtlasBranchOverviewPlanProvider.Create;
+  Result.Restore := TAtlasBranchRestoreFile.Create(TAtlasBranchRestoreFile.DefaultFile);
   Result.Vcs := AVcs;
   Result.AtLeast := AtLeast();
   Result.SvnOptions :=

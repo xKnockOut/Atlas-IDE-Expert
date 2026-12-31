@@ -1,6 +1,6 @@
 ﻿/// <summary>Ablauf der Prüfung der Änderungen (#2585) mit Attrappen für Server, Uhr, Hintergrund und Editor: Scheiben,
 /// Warten, Abbruch, Commit-Dialog und Zurücksetzen.</summary>
-unit Atlas.IDE.VersionControl.ChangesCheck.Hosting.Flow.Tests;
+unit Atlas.IDE.VersionControl.ChangesCheck.Providers.Flow.Tests;
 
 interface
 
@@ -11,7 +11,7 @@ uses
   Atlas.Plugin.Status.Contract,
   Atlas.IDE.Base.Foundation.Results,
   Atlas.IDE.VersionControl.ChangesCheck.Contract,
-  Atlas.IDE.VersionControl.ChangesCheck.Hosting.Flow;
+  Atlas.IDE.VersionControl.ChangesCheck.Contract.Flow;
 
 type
   /// <summary>Ergebnisfenster, das nur mitschreibt.</summary>
@@ -62,6 +62,7 @@ type
     FBeat: Boolean;
     FTicks: UInt64;
     FUtc: TDateTime;
+    FFlow: IAtlasChangesCheckFlow;
     /// <summary>Einstellungen, Projekt, Puffer und Commit-Dialog in AServices.</summary>
     procedure AddIde(var AServices: TAtlasChangesCheckServices);
     /// <summary>Server, Hintergrund und Ausgaben in AServices.</summary>
@@ -81,6 +82,8 @@ type
     procedure TickAfter(AMs: Cardinal);
     /// <summary>Klickt auf die Statuszeile.</summary>
     procedure ClickStatus;
+    /// <summary>Der geprüfte Ablauf.</summary>
+    property Flow: IAtlasChangesCheckFlow read FFlow;
     /// <summary>Läuft der Server?</summary>
     property Server: Boolean read FServer write FServer;
     /// <summary>Argumente aller Anfragen, die älteste zuerst.</summary>
@@ -118,7 +121,7 @@ type
   /// <summary>Lauf der Prüfung: Anfrage, Scheiben, Warten, Fehler, Abbruch und Commit-Dialog.</summary>
   [TestFixture]
   [Category('Atlas.IDE.VersionControl')]
-  TAtlasIdeChangesCheckTests = class
+  TAtlasChangesCheckFlowTests = class
   private
     FIde: TChangesCheckIde;
     /// <summary>Prüft bis zur Antwort AJson.</summary>
@@ -191,7 +194,7 @@ type
   /// <summary>Wann ein Ergebnis nicht mehr gilt.</summary>
   [TestFixture]
   [Category('Atlas.IDE.VersionControl')]
-  TAtlasIdeChangesCheckResetTests = class
+  TAtlasChangesCheckFlowResetTests = class
   private
     FIde: TChangesCheckIde;
     /// <summary>Arbeitskopie auf der Platte mit einer geänderten Datei.</summary>
@@ -241,7 +244,7 @@ type
     procedure OtherWorkingCopyEndsCheck;
     /// <summary>Nach dem Anhalten erreicht keine Antwort mehr den Ablauf.</summary>
     [Test]
-    procedure UninstallDropsAnswers;
+    procedure CloseDropsAnswers;
   end;
 
 implementation
@@ -253,6 +256,8 @@ uses
   Atlas.Tests.TempFolder,
   Atlas.Text.Json,
   Atlas.Plugin.Status.Registry,
+  Atlas.IDE.VersionControl.ChangesCheck.Hosting.Display,
+  Atlas.IDE.VersionControl.ChangesCheck.Providers.Flow,
   Atlas.IDE.VersionControl.ChangesCheck.Providers.Plan;
 
 const
@@ -363,15 +368,17 @@ begin
   FUtc := EncodeDateTime(2026, 12, 22, 10, 0, 0, 0);
   mServices := Default(TAtlasChangesCheckServices);
   mServices.Plan := TAtlasChangesCheckPlan.Create;
-  mServices.Status := FStatus;
+  mServices.Display := TAtlasChangesCheckDisplay.Create(FStatus);
   AddIde(mServices);
   AddOutside(mServices);
-  TAtlasIdeChangesCheck.Install(mServices);
+  FFlow := TAtlasChangesCheckFlow.Create(mServices);
+  FFlow.ApplySettings;
 end;
 
 destructor TChangesCheckIde.Destroy;
 begin
-  TAtlasIdeChangesCheck.Uninstall;
+  FFlow.Close;
+  FFlow := nil;
   TAtlasStrings.Language := FLanguage;
   inherited Destroy;
 end;
@@ -513,7 +520,7 @@ end;
 procedure TChangesCheckIde.TickAfter(AMs: Cardinal);
 begin
   Inc(FTicks, AMs);
-  TAtlasIdeChangesCheck.Tick;
+  FFlow.Tick;
 end;
 
 procedure TChangesCheckIde.ClickStatus;
@@ -525,25 +532,25 @@ begin
   mItem.Execute;
 end;
 
-{ TAtlasIdeChangesCheckTests }
+{ TAtlasChangesCheckFlowTests }
 
-procedure TAtlasIdeChangesCheckTests.Setup;
+procedure TAtlasChangesCheckFlowTests.Setup;
 begin
   FIde := TChangesCheckIde.Create;
 end;
 
-procedure TAtlasIdeChangesCheckTests.TearDown;
+procedure TAtlasChangesCheckFlowTests.TearDown;
 begin
   FreeAndNil(FIde);
 end;
 
-procedure TAtlasIdeChangesCheckTests.CheckAnswered(const AJson: string);
+procedure TAtlasChangesCheckFlowTests.CheckAnswered(const AJson: string);
 begin
-  TAtlasIdeChangesCheck.Check(KasseProject);
+  FIde.Flow.Check(KasseProject);
   FIde.Answer(AJson);
 end;
 
-procedure TAtlasIdeChangesCheckTests.CheckAsksForFirstSlice;
+procedure TAtlasChangesCheckFlowTests.CheckAsksForFirstSlice;
 var
   mTexts: TArray<TAtlasChangesCheckText>;
 begin
@@ -552,7 +559,7 @@ begin
   mTexts[0].Text := 'unit Beleg;';
   FIde.Texts := mTexts;
   FIde.ChangedLines := True;
-  TAtlasIdeChangesCheck.Check(KasseProject);
+  FIde.Flow.Check(KasseProject);
   Assert.AreEqual(1, Integer(Length(FIde.Requests)), 'eine Anfrage');
   Assert.AreEqual(TJsonText.Quote(KasseProject).Trim(['"']).Replace('\/', '/'),
     ValueOf(FIde.Requests[0], 'folder').Replace('\/', '/'));
@@ -562,7 +569,7 @@ begin
   Assert.AreEqual('Änderungen werden geprüft …', FIde.StatusLine);
 end;
 
-procedure TAtlasIdeChangesCheckTests.SlicesFollowUntilDone;
+procedure TAtlasChangesCheckFlowTests.SlicesFollowUntilDone;
 begin
   CheckAnswered(SliceJson('C:\Kasse', 2, 3, FileJson('C:\Kasse\A.pas', '') + ',' + FileJson('C:\Kasse\B.pas', '')));
   Assert.AreEqual('Änderungen werden geprüft: 2 von 3', FIde.StatusLine);
@@ -578,7 +585,7 @@ begin
   Assert.AreEqual('', FIde.Notice, 'kein Hinweis nach dem Befehl');
 end;
 
-procedure TAtlasIdeChangesCheckTests.ManyFilesArriveCompletely;
+procedure TAtlasChangesCheckFlowTests.ManyFilesArriveCompletely;
 const
   cSlices = 20;
   cPerSlice = 25;
@@ -586,7 +593,7 @@ var
   mSlice, mIndex: Integer;
   mFiles: TArray<string>;
 begin
-  TAtlasIdeChangesCheck.Check(KasseProject);
+  FIde.Flow.Check(KasseProject);
   for mSlice := 0 to cSlices - 1 do
   begin
     mFiles := nil;
@@ -602,7 +609,7 @@ begin
   Assert.AreEqual(cSlices, Integer(Length(FIde.Requests)), 'Anfragen');
 end;
 
-procedure TAtlasIdeChangesCheckTests.ClickShowsFindingsAgain;
+procedure TAtlasChangesCheckFlowTests.ClickShowsFindingsAgain;
 begin
   CheckAnswered(OneFileJson(FindingJson('error') + ',' + FindingJson('hint')));
   Assert.AreEqual('2 Befunde in Änderungen', FIde.StatusLine);
@@ -614,9 +621,9 @@ begin
   Assert.AreEqual(1, Integer(Length(FIde.Requests)), 'keine neue Prüfung');
 end;
 
-procedure TAtlasIdeChangesCheckTests.ClickCancelsRunningCheck;
+procedure TAtlasChangesCheckFlowTests.ClickCancelsRunningCheck;
 begin
-  TAtlasIdeChangesCheck.Check(KasseProject);
+  FIde.Flow.Check(KasseProject);
   FIde.ClickStatus;
   Assert.AreEqual('', FIde.StatusLine);
   Assert.AreEqual('Atlas: Prüfung der Änderungen abgebrochen.', FIde.Report);
@@ -625,13 +632,13 @@ begin
   Assert.AreEqual(0, FIde.Window.Shown, 'kein Fenster');
 end;
 
-procedure TAtlasIdeChangesCheckTests.NewCheckReplacesRunningOne;
+procedure TAtlasChangesCheckFlowTests.NewCheckReplacesRunningOne;
 var
   mFirst: TProc<string>;
 begin
   CheckAnswered(SliceJson('C:\Kasse', 1, 2, FileJson('C:\Kasse\A.pas', '')));
   mFirst := FIde.FDone;
-  TAtlasIdeChangesCheck.Check(KasseProject);
+  FIde.Flow.Check(KasseProject);
   Assert.AreEqual(3, Integer(Length(FIde.Requests)), 'neue Anfrage');
   Assert.AreEqual('0', ValueOf(FIde.Requests[2], 'from'), 'von vorn');
   Assert.AreEqual('r1', ValueOf(FIde.Requests[2], 'run'), 'ersetzt den alten Lauf');
@@ -639,25 +646,25 @@ begin
   Assert.AreEqual(0, FIde.Window.Shown, 'Antwort des alten Laufs');
   FIde.Answer(OneFileJson(''));
   Assert.AreEqual(1, Integer(Length(FIde.Window.List.Groups)), 'nur Dateien des neuen Laufs');
-  TAtlasIdeChangesCheck.Check(KasseProject);
+  FIde.Flow.Check(KasseProject);
   Assert.AreEqual('', ValueOf(FIde.Requests[3], 'run'), 'fertige Läufe hat der Server schon freigegeben');
 end;
 
-procedure TAtlasIdeChangesCheckTests.CheckNeedsProject;
+procedure TAtlasChangesCheckFlowTests.CheckNeedsProject;
 begin
-  TAtlasIdeChangesCheck.Check('');
+  FIde.Flow.Check('');
   Assert.AreEqual(0, Integer(Length(FIde.Requests)));
   Assert.AreEqual('Atlas: Änderungen nicht geprüft, weil das Projekt in keiner Arbeitskopie von Git oder SVN liegt.',
     FIde.Report);
   Assert.AreEqual('', FIde.StatusLine);
 end;
 
-procedure TAtlasIdeChangesCheckTests.WaitsForServer;
+procedure TAtlasChangesCheckFlowTests.WaitsForServer;
 var
   mTexts: TArray<TAtlasChangesCheckText>;
 begin
   FIde.Server := False;
-  TAtlasIdeChangesCheck.Check(KasseProject);
+  FIde.Flow.Check(KasseProject);
   Assert.AreEqual('Änderungen prüfen: wartet auf den Atlas-Server', FIde.StatusLine);
   FIde.TickAfter(1);
   FIde.Server := True;
@@ -673,13 +680,13 @@ begin
   FIde.Answer(OneFileJson(''));
   Assert.AreEqual('✓ Änderungen sauber', FIde.StatusLine);
   FIde.Server := False;
-  TAtlasIdeChangesCheck.Check(KasseProject);
+  FIde.Flow.Check(KasseProject);
   FIde.TickAfter(cTooLateMs);
   Assert.AreEqual('', FIde.StatusLine, 'aufgegeben');
   Assert.AreEqual('Atlas: Änderungen nicht geprüft, weil der Atlas-Server nicht läuft.', FIde.Report);
 end;
 
-procedure TAtlasIdeChangesCheckTests.WaitsForIndex;
+procedure TAtlasChangesCheckFlowTests.WaitsForIndex;
 const
   cLoading = '{"error":"indexLoading","message":"lädt"}';
 begin
@@ -697,7 +704,7 @@ begin
   Assert.AreEqual('Atlas: Änderungen nicht geprüft, weil der Index noch lädt.', FIde.Report);
 end;
 
-procedure TAtlasIdeChangesCheckTests.IndexReloadKeepsPosition;
+procedure TAtlasChangesCheckFlowTests.IndexReloadKeepsPosition;
 begin
   CheckAnswered(SliceJson('C:\Kasse', 1, 2, FileJson('C:\Kasse\A.pas', '')));
   FIde.Answer('{"error":"indexLoading"}');
@@ -709,7 +716,7 @@ begin
   Assert.AreEqual(2, Integer(Length(FIde.Window.List.Groups)), 'beide Dateien');
 end;
 
-procedure TAtlasIdeChangesCheckTests.ExpiredRunStartsOverOnce;
+procedure TAtlasChangesCheckFlowTests.ExpiredRunStartsOverOnce;
 const
   cExpired = '{"error":"expired","message":"Der Prüflauf ist abgelaufen"}';
 begin
@@ -724,7 +731,7 @@ begin
   Assert.AreEqual('Atlas: Änderungen nicht geprüft: Der Prüflauf ist abgelaufen', FIde.Report);
 end;
 
-procedure TAtlasIdeChangesCheckTests.FailuresAreReported;
+procedure TAtlasChangesCheckFlowTests.FailuresAreReported;
 const
   cAnswers: array[0..3] of string = ('{"error":"toolMissing","message":"git fehlt"}', '{"error":"noWorkingCopy"}',
     '', '{"run":"r1","root":"/Kasse","total":3,"next":0,"done":false}');
@@ -745,7 +752,7 @@ begin
   Assert.AreEqual(0, FIde.Window.Shown, 'kein Fenster');
 end;
 
-procedure TAtlasIdeChangesCheckTests.NoChangesOpenNoWindow;
+procedure TAtlasChangesCheckFlowTests.NoChangesOpenNoWindow;
 begin
   CheckAnswered(SliceJson('C:\Kasse', 0, 0, ''));
   Assert.AreEqual('Atlas: Es gibt keine Änderungen zu prüfen.', FIde.Report);
@@ -753,7 +760,7 @@ begin
   Assert.AreEqual('', FIde.StatusLine);
 end;
 
-procedure TAtlasIdeChangesCheckTests.OnlyUncheckedFilesAreNotClean;
+procedure TAtlasChangesCheckFlowTests.OnlyUncheckedFilesAreNotClean;
 begin
   CheckAnswered(SliceJson('C:\Kasse', 1, 1, '{"file":' +
     TJsonText.Quote(TTestData.Native('C:\Kasse\LIESMICH.md')) + ',"kind":"modified","checked":false}'));
@@ -762,7 +769,7 @@ begin
   Assert.AreEqual('', FIde.StatusLine);
 end;
 
-procedure TAtlasIdeChangesCheckTests.CommitDialogStartsCheck;
+procedure TAtlasChangesCheckFlowTests.CommitDialogStartsCheck;
 begin
   FIde.Dialog := True;
   FIde.TickAfter(1);
@@ -778,11 +785,11 @@ begin
   Assert.AreEqual('1 Befund in Änderungen', FIde.StatusLine);
   Assert.AreEqual(0, FIde.Window.Shown, 'kein Fenster über dem Dialog');
   Assert.AreEqual(1, FIde.Window.Refreshed, 'eine schon gezeigte Liste folgt');
-  TAtlasIdeChangesCheck.ShowResults;
+  FIde.Flow.ShowResults;
   Assert.AreEqual(1, FIde.Window.Shown, '„Anzeigen“');
 end;
 
-procedure TAtlasIdeChangesCheckTests.CommitDialogStaysQuiet;
+procedure TAtlasChangesCheckFlowTests.CommitDialogStaysQuiet;
 begin
   FIde.BeforeCommit := True;
   FIde.Dialog := True;
@@ -804,10 +811,10 @@ begin
   Assert.AreEqual('', FIde.Report, 'ohne Projekt keine Meldung');
 end;
 
-procedure TAtlasIdeChangesCheckTests.CommitDialogJoinsRunningCheck;
+procedure TAtlasChangesCheckFlowTests.CommitDialogJoinsRunningCheck;
 begin
   FIde.BeforeCommit := True;
-  TAtlasIdeChangesCheck.Check(KasseProject);
+  FIde.Flow.Check(KasseProject);
   FIde.Dialog := True;
   FIde.TickAfter(1);
   Assert.AreEqual(1, Integer(Length(FIde.Requests)), 'keine zweite Prüfung');
@@ -817,25 +824,25 @@ begin
   Assert.AreEqual(1, FIde.Window.Shown, 'der Befehl zeigt sein Ergebnis');
 end;
 
-procedure TAtlasIdeChangesCheckTests.BeatRunsOnlyWhenNeeded;
+procedure TAtlasChangesCheckFlowTests.BeatRunsOnlyWhenNeeded;
 begin
-  TAtlasIdeChangesCheck.ApplySettings;
+  FIde.Flow.ApplySettings;
   Assert.IsFalse(FIde.Beat, 'nichts zu verfolgen');
-  TAtlasIdeChangesCheck.Check(KasseProject);
+  FIde.Flow.Check(KasseProject);
   Assert.IsTrue(FIde.Beat, 'Prüfung läuft');
   FIde.ClickStatus;
   Assert.IsFalse(FIde.Beat, 'abgebrochen');
   FIde.BeforeCommit := True;
-  TAtlasIdeChangesCheck.ApplySettings;
+  FIde.Flow.ApplySettings;
   Assert.IsTrue(FIde.Beat, 'wartet auf den Commit-Dialog');
   FIde.BeforeCommit := False;
-  TAtlasIdeChangesCheck.ApplySettings;
+  FIde.Flow.ApplySettings;
   Assert.IsFalse(FIde.Beat, 'Einstellung aus');
 end;
 
-{ TAtlasIdeChangesCheckResetTests }
+{ TAtlasChangesCheckFlowResetTests }
 
-procedure TAtlasIdeChangesCheckResetTests.Setup;
+procedure TAtlasChangesCheckFlowResetTests.Setup;
 begin
   FIde := TChangesCheckIde.Create;
   FFolder := TPath.Combine(TPath.GetTempPath, 'atlas-changesflow-' + TGUID.NewGuid.ToString);
@@ -846,21 +853,21 @@ begin
   FIde.Project := TPath.Combine(FFolder, 'Kasse.dproj');
 end;
 
-procedure TAtlasIdeChangesCheckResetTests.TearDown;
+procedure TAtlasChangesCheckFlowResetTests.TearDown;
 begin
   FreeAndNil(FIde);
   TTestTempFolder.Remove(FFolder);
   FFile := '';
 end;
 
-procedure TAtlasIdeChangesCheckResetTests.TouchFile(const AUtc: TDateTime);
+procedure TAtlasChangesCheckFlowResetTests.TouchFile(const AUtc: TDateTime);
 begin
   TFile.SetLastWriteTime(FFile, TTimeZone.Local.ToLocalTime(AUtc));
 end;
 
-procedure TAtlasIdeChangesCheckResetTests.CheckClean;
+procedure TAtlasChangesCheckFlowResetTests.CheckClean;
 begin
-  TAtlasIdeChangesCheck.Check(FIde.Project);
+  FIde.Flow.Check(FIde.Project);
   FIde.RunWork;
   FIde.Answer(SliceJson(FFolder, 1, 1, FileJson(FFile, '')));
   FIde.TickAfter(1);
@@ -868,7 +875,7 @@ begin
   Assert.AreEqual('✓ Änderungen sauber', FIde.StatusLine, 'geprüft');
 end;
 
-procedure TAtlasIdeChangesCheckResetTests.ResultStaysWithoutChange;
+procedure TAtlasChangesCheckFlowResetTests.ResultStaysWithoutChange;
 var
   mIndex: Integer;
 begin
@@ -881,7 +888,7 @@ begin
   Assert.AreEqual('✓ Änderungen sauber', FIde.StatusLine);
 end;
 
-procedure TAtlasIdeChangesCheckResetTests.EditedBufferResets;
+procedure TAtlasChangesCheckFlowResetTests.EditedBufferResets;
 begin
   CheckClean;
   FIde.Edits := 'Beleg.pas#2';
@@ -889,31 +896,31 @@ begin
   Assert.AreEqual('', FIde.StatusLine);
 end;
 
-procedure TAtlasIdeChangesCheckResetTests.SavedFileResets;
+procedure TAtlasChangesCheckFlowResetTests.SavedFileResets;
 var
   mOther: string;
 begin
   CheckClean;
   mOther := TPath.GetTempFileName;
   try
-    TAtlasIdeChangesCheck.FileSaved(mOther);
+    FIde.Flow.FileSaved(mOther);
     Assert.AreEqual('✓ Änderungen sauber', FIde.StatusLine, 'andere Arbeitskopie');
   finally
     TFile.Delete(mOther);
   end;
   TouchFile(IncSecond(FIde.Utc, 5));
-  TAtlasIdeChangesCheck.FileSaved(FFile);
+  FIde.Flow.FileSaved(FFile);
   Assert.AreEqual('', FIde.StatusLine);
 end;
 
-procedure TAtlasIdeChangesCheckResetTests.LateSaveNoticeKeepsResult;
+procedure TAtlasChangesCheckFlowResetTests.LateSaveNoticeKeepsResult;
 begin
   CheckClean;
-  TAtlasIdeChangesCheck.FileSaved(FFile);
+  FIde.Flow.FileSaved(FFile);
   Assert.AreEqual('✓ Änderungen sauber', FIde.StatusLine);
 end;
 
-procedure TAtlasIdeChangesCheckResetTests.CommitResets;
+procedure TAtlasChangesCheckFlowResetTests.CommitResets;
 begin
   CheckClean;
   FIde.Marker := 'HEAD 2';
@@ -922,7 +929,7 @@ begin
   Assert.AreEqual('', FIde.StatusLine);
 end;
 
-procedure TAtlasIdeChangesCheckResetTests.FileChangedOutsideResets;
+procedure TAtlasChangesCheckFlowResetTests.FileChangedOutsideResets;
 begin
   CheckClean;
   TouchFile(IncMinute(FIde.Utc, -10));
@@ -931,9 +938,9 @@ begin
   Assert.AreEqual('', FIde.StatusLine);
 end;
 
-procedure TAtlasIdeChangesCheckResetTests.FileWrittenDuringCheckResets;
+procedure TAtlasChangesCheckFlowResetTests.FileWrittenDuringCheckResets;
 begin
-  TAtlasIdeChangesCheck.Check(FIde.Project);
+  FIde.Flow.Check(FIde.Project);
   FIde.RunWork;
   TouchFile(IncSecond(FIde.Utc, 2));
   FIde.Answer(SliceJson(FFolder, 1, 1, FileJson(FFile, '')));
@@ -942,9 +949,9 @@ begin
   Assert.AreEqual('', FIde.StatusLine);
 end;
 
-procedure TAtlasIdeChangesCheckResetTests.EditDuringCheckIsReported;
+procedure TAtlasChangesCheckFlowResetTests.EditDuringCheckIsReported;
 begin
-  TAtlasIdeChangesCheck.Check(FIde.Project);
+  FIde.Flow.Check(FIde.Project);
   FIde.Edits := 'Beleg.pas#2';
   FIde.Answer(SliceJson(FFolder, 1, 1, FileJson(FFile, FindingJson('hint'))));
   Assert.AreEqual(1, FIde.Window.Shown, 'Ergebnis');
@@ -953,9 +960,9 @@ begin
   Assert.AreEqual('', FIde.StatusLine);
 end;
 
-procedure TAtlasIdeChangesCheckResetTests.CommitDuringCheckResets;
+procedure TAtlasChangesCheckFlowResetTests.CommitDuringCheckResets;
 begin
-  TAtlasIdeChangesCheck.Check(FIde.Project);
+  FIde.Flow.Check(FIde.Project);
   FIde.RunWork;
   FIde.Marker := 'HEAD 2';
   FIde.Answer(SliceJson(FFolder, 1, 1, FileJson(FFile, '')));
@@ -964,7 +971,7 @@ begin
   Assert.AreEqual('', FIde.StatusLine);
 end;
 
-procedure TAtlasIdeChangesCheckResetTests.OtherWorkingCopyEndsCheck;
+procedure TAtlasChangesCheckFlowResetTests.OtherWorkingCopyEndsCheck;
 begin
   CheckClean;
   FIde.Project := TPath.Combine(TPath.Combine(FFolder, 'Druck'), 'Druck.dproj');
@@ -973,7 +980,7 @@ begin
   FIde.Project := '/Lager/Lager.dproj';
   FIde.TickAfter(cLaterMs);
   Assert.AreEqual('', FIde.StatusLine, 'andere Arbeitskopie');
-  TAtlasIdeChangesCheck.Check(FIde.Project);
+  FIde.Flow.Check(FIde.Project);
   FIde.TickAfter(cLaterMs);
   Assert.AreEqual('Änderungen werden geprüft …', FIde.StatusLine, 'neue Prüfung');
   FIde.Project := '';
@@ -983,23 +990,23 @@ begin
   Assert.AreEqual('', FIde.StatusLine, 'späte Antwort');
 end;
 
-procedure TAtlasIdeChangesCheckResetTests.UninstallDropsAnswers;
+procedure TAtlasChangesCheckFlowResetTests.CloseDropsAnswers;
 begin
-  TAtlasIdeChangesCheck.Check(FIde.Project);
-  TAtlasIdeChangesCheck.Uninstall;
+  FIde.Flow.Check(FIde.Project);
+  FIde.Flow.Close;
   Assert.AreEqual('', FIde.StatusLine, 'Statuszeile');
   FIde.RunWork;
   FIde.Answer(SliceJson(FFolder, 1, 1, FileJson(FFile, FindingJson('error'))));
   FIde.TickAfter(cLaterMs);
-  TAtlasIdeChangesCheck.FileSaved(FFile);
-  TAtlasIdeChangesCheck.ShowResults;
+  FIde.Flow.FileSaved(FFile);
+  FIde.Flow.ShowResults;
   Assert.AreEqual('', FIde.StatusLine, 'nach der Antwort');
   Assert.AreEqual('', FIde.Notice, 'Hinweis');
   Assert.AreEqual(0, FIde.Window.Shown, 'Fenster');
 end;
 
 initialization
-  TDUnitX.RegisterTestFixture(TAtlasIdeChangesCheckTests);
-  TDUnitX.RegisterTestFixture(TAtlasIdeChangesCheckResetTests);
+  TDUnitX.RegisterTestFixture(TAtlasChangesCheckFlowTests);
+  TDUnitX.RegisterTestFixture(TAtlasChangesCheckFlowResetTests);
 
 end.

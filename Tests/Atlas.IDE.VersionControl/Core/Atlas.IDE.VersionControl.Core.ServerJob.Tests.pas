@@ -1,12 +1,12 @@
 ﻿/// <summary>Tests der Befehle, die im Server als Auftrag mit Fortschritt laufen (#2587, #2589).</summary>
-unit Atlas.IDE.VersionControl.Shell.ServerJob.Tests;
+unit Atlas.IDE.VersionControl.Core.ServerJob.Tests;
 
 interface
 
 uses
   System.SysUtils,
   DUnitX.TestFramework,
-  Atlas.IDE.VersionControl.Shell.ServerJob;
+  Atlas.IDE.VersionControl.Core.ServerJob;
 
 type
   /// <summary>Antwort ohne Umweg, Nachfragen, Abbruch und Ausfall des Servers.</summary>

@@ -99,6 +99,10 @@ type
     /// <summary>Lässt sich die Unit nicht noch einmal lesen, bleibt ihr Ergebnis.</summary>
     [Test]
     procedure UnreadableTextIsLost;
+    /// <summary>Zwei Fassungen aus dem Verlauf: der Name mit Pascal-Endung, sonst der neue ohne den Zusatz der
+    /// Sicherung, sonst der alte.</summary>
+    [Test]
+    procedure FileNameOfTexts;
   end;
 
 implementation
@@ -524,6 +528,16 @@ begin
   Assert.AreEqual<TAtlasCompareProgress>(TAtlasCompareProgress.Ready, mUnit.Progress);
   Assert.AreEqual('', Diff(mUnit, nil));
   Assert.AreEqual<TAtlasCompareTexts>(TAtlasCompareTexts.Released, FPlan.Release(mUnit).Texts, 'neuer Versuch');
+end;
+
+procedure TAtlasUnitComparePlanTests.FileNameOfTexts;
+begin
+  Assert.AreEqual('C:\k\U3.pas', FPlan.FileNameOf('C:\k\U3.pas', 'C:\k\__history\U3.pas.~2~'));
+  Assert.AreEqual('C:\k\U3.pas', FPlan.FileNameOf('C:\k\__history\U3.pas.~2~', 'C:\k\U3.pas'));
+  Assert.AreEqual('C:\k\U3.pas', FPlan.FileNameOf('', 'C:\k\U3.pas'));
+  Assert.AreEqual('C:\h\U3.pas', FPlan.FileNameOf('C:\h\U3.pas.~4~', 'C:\h\U3.pas.~2~'));
+  Assert.AreEqual('C:\k\U3.dfm', FPlan.FileNameOf('C:\k\U3.dfm', 'C:\h\U3.dfm.~2~'));
+  Assert.AreEqual('U3.dfm', FPlan.FileNameOf('', 'U3.dfm.~2~'));
 end;
 
 initialization

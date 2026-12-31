@@ -3,7 +3,8 @@
 /// <remarks>
 /// Vertrag des Strukturvergleichs (#3954): die beiden Stände, die die IDE dem Betrachter „Atlas (Struktur)“ übergibt,
 /// die Änderungen, die der Server dazwischen findet (atlas.server.compareUnits), und die Dienste, die die Shell
-/// hereinreicht (Serverbefehl, andere Units derselben Änderung, Stelle im Editor, Zeilenvergleich der ganzen Datei).
+/// hereinreicht (Austausch mit dem Server, Serverbefehl, andere Units derselben Änderung, Stelle im Editor,
+/// Zeilenvergleich der ganzen Datei).
 /// </remarks>
 unit Atlas.IDE.VersionControl.StructureView.Contract;
 
@@ -109,6 +110,17 @@ type
       const ABufferText: string): TArray<TAtlasStructureUnit>;
   end;
 
+  /// <summary>Austausch mit atlas.server.compareUnits; reine Rechnung ohne IDE.</summary>
+  IAtlasStructureComparison = interface
+    ['{8B04E6C9-72FD-4A35-93B1-0C6E5A9D28F7}']
+    /// <summary>Serverbefehl für den Vergleich.</summary>
+    function Command: string;
+    /// <summary>Argumente des Befehls als JSON-Text; AUnits: andere Units derselben Änderung.</summary>
+    function Arguments(const AVersions: TAtlasStructureVersions; const AUnits: TArray<TAtlasStructureUnit>): string;
+    /// <summary>Liest die Antwort; False bei unlesbarer Antwort oder Fehler.</summary>
+    function Parse(const AText: string; out AAnswer: TAtlasStructureAnswer): Boolean;
+  end;
+
   /// <summary>Nimmt die anderen Units im Hauptthread entgegen.</summary>
   TAtlasStructureUnitsDone = reference to procedure(const AUnits: TArray<TAtlasStructureUnit>);
 
@@ -128,6 +140,8 @@ type
   /// <summary>Dienste der IDE für das Fenster; die Shell reicht sie herein und nimmt sie beim Abmelden zurück.
   /// </summary>
   TAtlasStructureServices = record
+    /// <summary>Argumente und Antwort des Servers.</summary>
+    Comparison: IAtlasStructureComparison;
     Run: TAtlasStructureRun;
     LoadUnits: TAtlasStructureUnitsLoad;
     ShowPlace: TAtlasStructureShowPlace;
