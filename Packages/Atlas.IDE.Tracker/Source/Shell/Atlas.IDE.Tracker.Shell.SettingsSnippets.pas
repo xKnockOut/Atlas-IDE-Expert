@@ -14,8 +14,9 @@ uses
   Vcl.Controls,
   Vcl.StdCtrls,
   Vcl.ComCtrls,
-  Atlas.IDE.Tracker.Issues.SettingsTables,
-  Atlas.IDE.Tracker.Shell.SettingsRows;
+  Atlas.IDE.Tracker.Shell.SettingsRows,
+  Atlas.IDE.Tracker.Issues.Providers.SettingsTables,
+  Atlas.IDE.Tracker.Issues.Contract.SettingsTables;
 
 type
   /// <summary>Steuerelemente der Textbausteine.</summary>
@@ -33,7 +34,7 @@ type
     FView: TAtlasTrackerSnippetsView;
     FAnchor: TWinControl;
     /// <summary>Zeilen und Grenzen der Textbausteine.</summary>
-    function Table: TAtlasTrackerSnippetTable;
+    function Table: IAtlasTrackerSnippetTable;
     /// <summary>Überschrift und Liste der Textbausteine anlegen.</summary>
     procedure BuildList;
     /// <summary>Felder Name und Text anlegen.</summary>
@@ -60,7 +61,7 @@ type
     procedure DefaultsClick(Sender: TObject);
   public
     /// <summary>Teil über die Zeilen und Tabellen.</summary>
-    constructor Create(ARows: TAtlasTrackerSettingsRows; ATables: TAtlasTrackerSettingsTables);
+    constructor Create(ARows: TAtlasTrackerSettingsRows; const ATables: IAtlasTrackerSettingsTables);
     /// <summary>Liste, Felder und Knöpfe anlegen.</summary>
     procedure Build;
     /// <summary>Tabelle (mit Fenster) und Felder neu.</summary>
@@ -75,7 +76,6 @@ uses
   Atlas.Vcl.Controls.ListView,
   Atlas.Vcl.Controls.ListView.Rows,
   System.SysUtils,
-  Atlas.IDE.Tracker.Issues.CommentEditor,
   Atlas.IDE.Tracker.Shell.Texts,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist;
 
@@ -91,12 +91,12 @@ type
 
 { TAtlasTrackerSnippetsPart }
 
-constructor TAtlasTrackerSnippetsPart.Create(ARows: TAtlasTrackerSettingsRows; ATables: TAtlasTrackerSettingsTables);
+constructor TAtlasTrackerSnippetsPart.Create(ARows: TAtlasTrackerSettingsRows; const ATables: IAtlasTrackerSettingsTables);
 begin
   inherited Create(ARows, nil, ATables);
 end;
 
-function TAtlasTrackerSnippetsPart.Table: TAtlasTrackerSnippetTable;
+function TAtlasTrackerSnippetsPart.Table: IAtlasTrackerSnippetTable;
 begin
   Result := FTables.Snippets;
 end;
@@ -104,7 +104,7 @@ end;
 procedure TAtlasTrackerSnippetsPart.BuildList;
 begin
   FRows.AddTitle(TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesSnippetsTitle));
-  FAnchor := FRows.AddKeyedPanel(cSnippetsRow, TAtlasTrackerSettingsTables.cSnippetsKey);
+  FAnchor := FRows.AddKeyedPanel(cSnippetsRow, TAtlasTrackerSettingsKeys.cSnippetsKey);
   // Die Zeilen brauchen ein Fenster: Refresh füllt sie (auch aus WindowReady).
   FView.List := FRows.AddList(FAnchor, SelectItem);
   FRows.AddColumn(FView.List, TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesSnippetName), cNameColumn);
@@ -114,11 +114,11 @@ end;
 procedure TAtlasTrackerSnippetsPart.BuildFields;
 begin
   FView.Name := FRows.NewEdit(NameChange);
-  FView.Name.MaxLength := TAtlasCommentSnippets.cMaxName;
+  FView.Name.MaxLength := TAtlasCommentSnippet.cMaxName;
   FRows.Attach(FRows.AddTallLabelled(TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesSnippetName),
     FView.Name, TRows.cRowHeight), FAnchor);
   FView.Text := TMemo.Create(FRows.Owner);
-  FView.Text.MaxLength := TAtlasCommentSnippets.cMaxText;
+  FView.Text.MaxLength := TAtlasCommentSnippet.cMaxText;
   FView.Text.ScrollBars := ssVertical;
   FView.Text.WantReturns := True;
   FView.Text.OnChange := TextChange;
@@ -158,7 +158,7 @@ begin
     begin
       mItem := FView.List.Items.Add;
       mItem.Caption := mSnippet.Name;
-      mItem.SubItems.Add(TAtlasTrackerSnippetTable.Line(mSnippet.Text));
+      mItem.SubItems.Add(Table.Line(mSnippet.Text));
     end;
     if Table.Selected >= 0 then
     begin
@@ -202,7 +202,7 @@ end;
 
 procedure TAtlasTrackerSnippetsPart.SelectItem(Sender: TObject; Item: TListItem; Selected: Boolean);
 begin
-  TakeSelection(Item, Selected, Table.Select, FillFields);
+  TakeSelection(Item, Selected, Table, FillFields);
 end;
 
 procedure TAtlasTrackerSnippetsPart.NameChange(Sender: TObject);
@@ -232,7 +232,7 @@ begin
     mItem := TAtlasListRows.FindRow(FView.List, Table.Selected);
     if (mItem <> nil) and (mItem.SubItems.Count > cTextSubItem) then
     begin
-      mItem.SubItems[cTextSubItem] := TAtlasTrackerSnippetTable.Line(Table.Items[Table.Selected].Text);
+      mItem.SubItems[cTextSubItem] := Table.Line(Table.Items[Table.Selected].Text);
     end;
   end;
 end;
@@ -251,7 +251,7 @@ end;
 
 procedure TAtlasTrackerSnippetsPart.RemoveClick(Sender: TObject);
 begin
-  RemoveSelected(Table.Editable, Table.Remove, Refresh);
+  RemoveSelected(Table, Refresh);
 end;
 
 procedure TAtlasTrackerSnippetsPart.DefaultsClick(Sender: TObject);

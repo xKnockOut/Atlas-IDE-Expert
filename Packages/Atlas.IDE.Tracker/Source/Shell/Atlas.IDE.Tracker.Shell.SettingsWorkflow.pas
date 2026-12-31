@@ -23,10 +23,10 @@ uses
   Vcl.Controls,
   Vcl.StdCtrls,
   Atlas.Plugin.Settings.Contract.Store,
-  Atlas.IDE.Tracker.Issues.Workflow,
   Atlas.Vcl.Options.ChoiceBox,
   Atlas.IDE.Tracker.Issues.Hosting.ValueBox,
-  Atlas.IDE.Tracker.Shell.SettingsRows;
+  Atlas.IDE.Tracker.Shell.SettingsRows,
+  Atlas.IDE.Tracker.Issues.Contract.ValueSet;
 
 type
   /// <summary>Steuerelemente des Zustands im Tracker.</summary>
@@ -99,13 +99,14 @@ implementation
 
 uses
   System.SysUtils, // Trim
-  Atlas.IDE.Tracker.Issues.Connections,
-  Atlas.IDE.Tracker.Issues.Review,
   Vcl.Graphics,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.IDE.Tracker.Shell.Texts,
   Atlas.Vcl.Theme.Service,
-  Atlas.IDE.Tracker.Issues.Contract.Workflow;
+  Atlas.IDE.Tracker.Issues.Contract.Workflow,
+  Atlas.IDE.Tracker.Issues.Contract.Connections,
+  Atlas.IDE.Tracker.Issues.Contract.SettingsTexts,
+  Atlas.IDE.Tracker.Issues.Providers.SettingsTexts;
 
 const
   cValueLeft = 280;
@@ -219,16 +220,17 @@ begin
 end;
 
 procedure TAtlasTrackerWorkflowPart.Load(const AValues: IAtlasSettingsValues);
+var
+  mTexts: IAtlasTrackerSettingsTexts;
 begin
+  mTexts := TAtlasTrackerSettingsTexts.Create;
   FView.StateField.Value := AValues.ReadString(cStateFieldKey);
   FView.AssigneeField.Value := AValues.ReadString(cAssigneeFieldKey);
   FView.StartState.Value := AValues.ReadString(cStartStateKey);
   FView.Project.Value := AValues.ReadString(cProjectKey);
   // Die unveränderte Vorgabe in der Sprache der Oberfläche (#1458); die Seite hat den gespeicherten Text geladen.
-  FView.EndComment.Text := TAtlasTrackerWorkflow.EndCommentFor(AValues.ReadString(cEndCommentKey),
-    TAtlasWorkflowStrings.English);
-  FView.ReviewComment.Text := TAtlasTrackerReview.CommentFor(AValues.ReadString(cReviewCommentKey),
-    TAtlasWorkflowStrings.English);
+  FView.EndComment.Text := mTexts.EndComment(AValues.ReadString(cEndCommentKey), TAtlasWorkflowStrings.English);
+  FView.ReviewComment.Text := mTexts.ReviewComment(AValues.ReadString(cReviewCommentKey), TAtlasWorkflowStrings.English);
 end;
 
 procedure TAtlasTrackerWorkflowPart.Save(const AValues: IAtlasSettingsValues);
@@ -240,11 +242,11 @@ begin
   AValues.WriteString(cPrBodyKey, FView.PrBody.Text);
   AValues.WriteString(cPrBaseKey, Trim(FView.PrBase.Text));
   AValues.WriteString(cEndStatesKey,
-    TAtlasTrackerWorkflow.ListText(TAtlasTrackerSyncOptions.ParseList(FView.EndStates.Text)));
+    TAtlasTrackerSyncOptions.ListText(TAtlasTrackerSyncOptions.ParseList(FView.EndStates.Text)));
   AValues.WriteString(cEndFieldsKey,
-    TAtlasTrackerWorkflow.ListText(TAtlasTrackerSyncOptions.ParseList(FView.EndFields.Text)));
+    TAtlasTrackerSyncOptions.ListText(TAtlasTrackerSyncOptions.ParseList(FView.EndFields.Text)));
   AValues.WriteString(cReviewStatesKey,
-    TAtlasTrackerWorkflow.ListText(TAtlasTrackerSyncOptions.ParseList(FView.ReviewStates.Text)));
+    TAtlasTrackerSyncOptions.ListText(TAtlasTrackerSyncOptions.ParseList(FView.ReviewStates.Text)));
   AValues.WriteString(cStateFieldKey, FView.StateField.Value);
   AValues.WriteString(cAssigneeFieldKey, FView.AssigneeField.Value);
   AValues.WriteString(cStartStateKey, FView.StartState.Value);

@@ -16,13 +16,14 @@ uses
   Vcl.StdCtrls,
   Vcl.ComCtrls,
   Vcl.Menus,
-  Atlas.IDE.Tracker.Issues.Projects,
-  Atlas.IDE.Tracker.Issues.SettingsTables,
-  Atlas.IDE.Tracker.Issues.Workflow,
   Atlas.IDE.Tracker.Issues.Hosting.ValueBox,
   Atlas.Vcl.Options.ChoiceBox,
   Atlas.IDE.Tracker.Shell.SettingsPaths,
-  Atlas.IDE.Tracker.Shell.SettingsRows;
+  Atlas.IDE.Tracker.Shell.SettingsRows,
+  Atlas.IDE.Tracker.Issues.Contract.Projects,
+  Atlas.IDE.Tracker.Issues.Contract.ValueSet,
+  Atlas.IDE.Tracker.Issues.Providers.SettingsTables,
+  Atlas.IDE.Tracker.Issues.Contract.SettingsTables;
 
 type
   /// <summary>Steuerelemente der Tabelle Projekte.</summary>
@@ -48,7 +49,7 @@ type
     FOnChanged: TAtlasTrackerTableChanged;
     FPaths: TAtlasTrackerPathsPart;
     /// <summary>Zeilen und Prüfungen der Projekte.</summary>
-    function Table: TAtlasTrackerProjectTable;
+    function Table: IAtlasTrackerProjectTable;
     /// <summary>Neue Arbeitskopien APaths in die gewählte Zeile und ihre Zelle übernehmen.</summary>
     procedure PathsChanged(APaths: TArray<string>);
     /// <summary>Überschrift und Liste der Projekte anlegen.</summary>
@@ -99,7 +100,7 @@ type
   public
     /// <summary>Teil über Zeilen, Haken und Tabellen; AOnChanged meldet jede Änderung der Projekte.</summary>
     constructor Create(ARows: TAtlasTrackerSettingsRows; AHooks: TAtlasTrackerSettingsHooks;
-      ATables: TAtlasTrackerSettingsTables; AOnChanged: TAtlasTrackerTableChanged);
+      const ATables: IAtlasTrackerSettingsTables; AOnChanged: TAtlasTrackerTableChanged);
     destructor Destroy; override;
     /// <summary>Liste, Felder und Knöpfe anlegen.</summary>
     procedure Build;
@@ -126,7 +127,6 @@ uses
   Vcl.Dialogs,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Tracker.Shell.Texts,
-  Atlas.IDE.Tracker.Issues.Connections,
   Atlas.Vcl.Theme.Service,
   Atlas.IDE.Tracker.Issues.Hosting.Texts;
 
@@ -149,7 +149,7 @@ type
 { TAtlasTrackerProjectsPart }
 
 constructor TAtlasTrackerProjectsPart.Create(ARows: TAtlasTrackerSettingsRows; AHooks: TAtlasTrackerSettingsHooks;
-  ATables: TAtlasTrackerSettingsTables; AOnChanged: TAtlasTrackerTableChanged);
+  const ATables: IAtlasTrackerSettingsTables; AOnChanged: TAtlasTrackerTableChanged);
 begin
   inherited Create(ARows, AHooks, ATables);
   FOnChanged := AOnChanged;
@@ -161,7 +161,7 @@ begin
   inherited Destroy;
 end;
 
-function TAtlasTrackerProjectsPart.Table: TAtlasTrackerProjectTable;
+function TAtlasTrackerProjectsPart.Table: IAtlasTrackerProjectTable;
 begin
   Result := FTables.Projects;
 end;
@@ -179,7 +179,7 @@ end;
 procedure TAtlasTrackerProjectsPart.BuildList;
 begin
   FRows.AddTitle(TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesProjects));
-  FAnchor := FRows.AddKeyedPanel(TRows.cListRow, TAtlasTrackerSettingsTables.cProjectsKey);
+  FAnchor := FRows.AddKeyedPanel(TRows.cListRow, TAtlasTrackerSettingsKeys.cProjectsKey);
   // Wie die Verbindungen: die Zeilen erst mit Fenster (Refresh, auch aus WindowReady).
   FView.List := FRows.AddList(FAnchor, SelectItem);
   FView.List.OnCustomDrawItem := DrawItem;
@@ -388,7 +388,7 @@ end;
 
 procedure TAtlasTrackerProjectsPart.SelectItem(Sender: TObject; Item: TListItem; Selected: Boolean);
 begin
-  TakeSelection(Item, Selected, Table.Select, FillFields);
+  TakeSelection(Item, Selected, Table, FillFields);
 end;
 
 procedure TAtlasTrackerProjectsPart.DrawItem(Sender: TCustomListView; Item: TListItem; State: TCustomDrawState;
@@ -475,14 +475,9 @@ end;
 
 procedure TAtlasTrackerProjectsPart.AllowYouTrackFields;
 var
-  mConnections: TArray<TAtlasTrackerConnection>;
-  mIndex: Integer;
   mAllowed: Boolean;
 begin
-  mConnections := FTables.Connections.Items;
-  mIndex := TAtlasTrackerConnections.IndexOfName(mConnections, Table.SelectedRow.Connection);
-  mAllowed := Table.Editable and
-    ((mIndex < 0) or TAtlasTrackerWorkflow.UsesFields(mConnections[mIndex].Provider));
+  mAllowed := Table.Editable and FTables.Connections.UsesFields(Table.SelectedRow.Connection);
   FRows.Allow(FView.Comments, mAllowed);
   FRows.Allow(FView.VersionField, mAllowed);
 end;
@@ -527,7 +522,7 @@ end;
 
 procedure TAtlasTrackerProjectsPart.RemoveClick(Sender: TObject);
 begin
-  RemoveSelected(Table.Editable, Table.Remove, Refresh);
+  RemoveSelected(Table, Refresh);
 end;
 
 procedure TAtlasTrackerProjectsPart.Build;

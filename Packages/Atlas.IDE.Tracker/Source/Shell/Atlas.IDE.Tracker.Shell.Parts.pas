@@ -76,7 +76,6 @@ uses
   Atlas.IDE.Tracker.Issues.IdeMyIssues,
   Atlas.IDE.Tracker.Issues.IdeNewIssue,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Tracker.Issues.Settings,
   Atlas.IDE.Tracker.Shell.Texts,
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Tracker.Shell.HostAdapters,
@@ -87,7 +86,9 @@ uses
   Atlas.IDE.Tracker.Shell.Avatars,
   Atlas.IDE.Tracker.Shell.IssueCounts,
   Atlas.IDE.Tracker.Shell.TestResults,
-  Atlas.IDE.Tracker.Shell.MyIssues;
+  Atlas.IDE.Tracker.Shell.MyIssues,
+  Atlas.IDE.Tracker.Issues.Contract.Settings,
+  Atlas.IDE.Tracker.Issues.Providers.Settings;
 
 var
   GScope: IAtlasModuleScope;
@@ -200,6 +201,12 @@ begin
   Result := TAtlasModuleContributions.NewCommand(AId, ACaption, ARun, AVisible);
 end;
 
+/// <summary>Einstellungen des Moduls; jeder Aufruf liest den aktuellen Stand.</summary>
+function IssuesSettings: IAtlasIssuesSettings;
+begin
+  Result := TAtlasIssuesSettingsAccess.Create;
+end;
+
 procedure EnterCredentials;
 begin
   if SessionAvailable then
@@ -210,7 +217,7 @@ end;
 
 function TrackerLoginVisible: Boolean;
 begin
-  Result := TAtlasTrackerIssuesSettings.Current.TrackerLogin and SessionAvailable;
+  Result := IssuesSettings.LoginOffered and SessionAvailable;
 end;
 
 procedure CreateIssueNow;
@@ -234,7 +241,7 @@ end;
 
 function CreateIssueKey: Integer;
 begin
-  Result := TAtlasTrackerIssuesSettings.Shared.CreateIssueKey;
+  Result := IssuesSettings.CreateIssueKey;
 end;
 
 procedure ShowPreviewPrompt;
@@ -247,7 +254,7 @@ end;
 
 function PreviewVisible: Boolean;
 begin
-  Result := TAtlasTrackerIssuesSettings.Current.IssuesPreview and SessionAvailable;
+  Result := IssuesSettings.PreviewOffered and SessionAvailable;
 end;
 
 procedure ShowBlameScope;
@@ -273,7 +280,7 @@ end;
 
 function TimeVisible: Boolean;
 begin
-  Result := TAtlasTrackerIssuesSettings.Current.IssuesTimeTracking and SessionAvailable;
+  Result := IssuesSettings.TimeTrackingOffered and SessionAvailable;
 end;
 
 procedure ShowBoard;
@@ -286,7 +293,7 @@ end;
 
 function BoardVisible: Boolean;
 begin
-  Result := TAtlasTrackerIssuesSettings.Current.IssuesBoard and SessionAvailable;
+  Result := IssuesSettings.BoardOffered and SessionAvailable;
 end;
 
 procedure ShowFlowMap;
@@ -299,7 +306,7 @@ end;
 
 function FlowMapVisible: Boolean;
 begin
-  Result := TAtlasTrackerIssuesSettings.Current.IssuesFlowMap and SessionAvailable;
+  Result := IssuesSettings.FlowMapOffered and SessionAvailable;
 end;
 
 procedure AttachPrompt;
@@ -318,7 +325,7 @@ end;
 
 function AttachVisible: Boolean;
 begin
-  Result := TAtlasTrackerIssuesSettings.Current.IssuesAttach and SessionAvailable;
+  Result := IssuesSettings.AttachOffered and SessionAvailable;
 end;
 
 { TAtlasTrackerParts }
@@ -407,14 +414,14 @@ var
 begin
   Result := nil;
   // Issue anlegen (#1268): frei belegbar, ohne Vorgabe.
-  if TAtlasTrackerIssuesSettings.Shared.CreateIssueKey = 0 then
+  if IssuesSettings.CreateIssueKey = 0 then
   begin
     Exit;
   end;
   mKey := Default(TAtlasModuleKey);
   mKey.Id := 'Atlas.CreateIssue';
   mKey.Caption := TAtlasStrings.Text(TAtlasTextId.CreateIssueCommand);
-  mKey.Key := TAtlasTrackerIssuesSettings.Shared.CreateIssueKey;
+  mKey.Key := IssuesSettings.CreateIssueKey;
   mKey.Priority := TAtlasKeyPriority.Shared;
   mKey.Run := CreateIssue;
   Result := [mKey];

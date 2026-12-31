@@ -21,14 +21,15 @@ uses
   Vcl.ComCtrls,
   Atlas.Text.TestSeam,
   Atlas.IDE.Base.Foundation.SettingsSections,
-  Atlas.IDE.Tracker.Issues.Connections,
   Atlas.IDE.Tracker.Issues.Contract.QueryAssist,
-  Atlas.IDE.Tracker.Issues.Projects,
-  Atlas.IDE.Tracker.Issues.SettingsTables,
   Atlas.Vcl.Options.ChoiceBox,
   Atlas.IDE.Tracker.Issues.Hosting.ValueBox,
   Atlas.IDE.Tracker.Shell.QueryDialog,
-  Atlas.IDE.Tracker.Issues.Contract.MyIssues;
+  Atlas.IDE.Tracker.Issues.Contract.MyIssues,
+  Atlas.IDE.Tracker.Issues.Contract.Connections,
+  Atlas.IDE.Tracker.Issues.Contract.Projects,
+  Atlas.IDE.Tracker.Issues.Providers.SettingsTables,
+  Atlas.IDE.Tracker.Issues.Contract.SettingsTables;
 
 type
   /// <summary>Zustand des Tokens einer Tracker-Verbindung (#1260), ohne Netz.</summary>
@@ -189,18 +190,19 @@ type
   protected
     FRows: TAtlasTrackerSettingsRows;
     FHooks: TAtlasTrackerSettingsHooks;
-    FTables: TAtlasTrackerSettingsTables;
+    FTables: IAtlasTrackerSettingsTables;
     FFilling: Boolean;
-    /// <summary>In der Liste gewählte Zeile AItem übernehmen: ASelect(Index), dann AFill. Nicht beim Füllen und
-    /// nicht beim Abwählen.</summary>
-    procedure TakeSelection(AItem: TListItem; ASelected: Boolean; const ASelect: TProc<Integer>;
+    /// <summary>In der Liste gewählte Zeile AItem in ATable wählen, dann AFill. Nicht beim Füllen und nicht
+    /// beim Abwählen.</summary>
+    procedure TakeSelection(AItem: TListItem; ASelected: Boolean; const ATable: IAtlasTrackerSettingsTable;
       const AFill: TProc);
-    /// <summary>Gewählte Zeile entfernen (ARemove) und die Seite neu zeigen (ARefresh), wenn AEditable.</summary>
-    class procedure RemoveSelected(AEditable: Boolean; const ARemove, ARefresh: TProc); static;
+    /// <summary>Gewählte Zeile aus ATable entfernen und die Seite neu zeigen (ARefresh), wenn sie änderbar ist.
+    /// </summary>
+    class procedure RemoveSelected(const ATable: IAtlasTrackerRowTable; const ARefresh: TProc); static;
   public
     /// <summary>Teil über Zeilen, Haken und Tabellen.</summary>
     constructor Create(ARows: TAtlasTrackerSettingsRows; AHooks: TAtlasTrackerSettingsHooks;
-      ATables: TAtlasTrackerSettingsTables);
+      const ATables: IAtlasTrackerSettingsTables);
   end;
 
 implementation
@@ -431,7 +433,7 @@ end;
 { TAtlasTrackerSettingsPart }
 
 constructor TAtlasTrackerSettingsPart.Create(ARows: TAtlasTrackerSettingsRows; AHooks: TAtlasTrackerSettingsHooks;
-  ATables: TAtlasTrackerSettingsTables);
+  const ATables: IAtlasTrackerSettingsTables);
 begin
   inherited Create;
   FRows := ARows;
@@ -440,21 +442,21 @@ begin
 end;
 
 procedure TAtlasTrackerSettingsPart.TakeSelection(AItem: TListItem; ASelected: Boolean;
-  const ASelect: TProc<Integer>; const AFill: TProc);
+  const ATable: IAtlasTrackerSettingsTable; const AFill: TProc);
 begin
   if FFilling or not ASelected or (AItem = nil) then
   begin
     Exit;
   end;
-  ASelect(TAtlasListRows.RowIndexOf(AItem));
+  ATable.Select(TAtlasListRows.RowIndexOf(AItem));
   AFill();
 end;
 
-class procedure TAtlasTrackerSettingsPart.RemoveSelected(AEditable: Boolean; const ARemove, ARefresh: TProc);
+class procedure TAtlasTrackerSettingsPart.RemoveSelected(const ATable: IAtlasTrackerRowTable; const ARefresh: TProc);
 begin
-  if AEditable then
+  if ATable.Editable then
   begin
-    ARemove();
+    ATable.Remove;
     ARefresh();
   end;
 end;

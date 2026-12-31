@@ -333,7 +333,8 @@ uses
   Atlas.IDE.Tracker.Issues.Settings,
   Atlas.IDE.Tracker.Issues.Views,
   Atlas.IDE.Tracker.Issues.Projects,
-  Atlas.IDE.Tracker.Issues.MyIssuesPlan;
+  Atlas.IDE.Tracker.Issues.MyIssuesPlan,
+  Atlas.IDE.Tracker.Issues.Contract.Connections;
 
 const
   cAppFolder = 'Atlas';

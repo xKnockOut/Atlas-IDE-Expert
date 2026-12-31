@@ -67,7 +67,9 @@ uses
   Atlas.IDE.Tracker.Issues.Projects,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Tracker.Issues.Settings,
-  Atlas.IDE.Tracker.Issues.Vcs;
+  Atlas.IDE.Tracker.Issues.Vcs,
+  Atlas.IDE.Tracker.Issues.Contract.Connections,
+  Atlas.IDE.Tracker.Issues.Contract.Projects;
 
 type
   TAtlasTrackerWorkingHeads = class(TInterfacedObject, IAtlasTrackerWorkingHeads)

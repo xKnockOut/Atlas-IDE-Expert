@@ -51,7 +51,8 @@ uses
   Atlas.IDE.Tracker.Issues.Connections,
   Atlas.IDE.Tracker.Issues.Providers.GitHub,
   Atlas.IDE.Tracker.Issues.Providers.YouTrack,
-  Atlas.Tests.Files;
+  Atlas.Tests.Files,
+  Atlas.IDE.Tracker.Issues.Contract.Connections;
 
 type
   /// <summary>Transport mit einer festen Antwort; merkt Adressen und Zeitgrenzen.</summary>

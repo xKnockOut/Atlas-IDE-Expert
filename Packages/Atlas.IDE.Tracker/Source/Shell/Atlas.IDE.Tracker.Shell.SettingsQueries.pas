@@ -18,10 +18,10 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.QueryAssist,
   Atlas.IDE.Tracker.Issues.Hosting.QueryEdit,
-  Atlas.IDE.Tracker.Issues.SettingsTables,
   Atlas.Vcl.Options.ChoiceBox,
   Atlas.IDE.Tracker.Shell.SettingsRows,
-  Atlas.IDE.Tracker.Issues.Contract.MyIssues;
+  Atlas.IDE.Tracker.Issues.Contract.MyIssues,
+  Atlas.IDE.Tracker.Issues.Contract.SettingsTables;
 
 type
   /// <summary>Steuerelemente der Tabelle Abfragen und der Schalter darunter.</summary>
@@ -66,7 +66,7 @@ type
     FView: TAtlasTrackerQueriesView;
     FAnchor: TWinControl;
     /// <summary>Zeilen und Prüfungen der Abfragen.</summary>
-    function Table: TAtlasTrackerQueryTable;
+    function Table: IAtlasTrackerQueryTable;
     /// <summary>Hilfe beim Tippen; nil ohne Haken oder ausgeschaltet.</summary>
     function Assist: IAtlasQueryAssist;
     /// <summary>Tracker der gewählten Abfrage; False ohne Verbindung.</summary>
@@ -146,7 +146,7 @@ type
 
 { TAtlasTrackerQueriesPart }
 
-function TAtlasTrackerQueriesPart.Table: TAtlasTrackerQueryTable;
+function TAtlasTrackerQueriesPart.Table: IAtlasTrackerQueryTable;
 begin
   Result := FTables.Queries;
 end;
@@ -175,7 +175,7 @@ end;
 procedure TAtlasTrackerQueriesPart.BuildList;
 begin
   FRows.AddTitle(TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesQueries));
-  FAnchor := FRows.AddKeyedPanel(cQueriesRow, TAtlasTrackerSettingsTables.cQueriesKey);
+  FAnchor := FRows.AddKeyedPanel(cQueriesRow, TAtlasTrackerSettingsKeys.cQueriesKey);
   // Wie die Verbindungen: die Zeilen erst mit Fenster (Refresh, auch aus WindowReady).
   FView.List := FRows.AddList(FAnchor, SelectItem);
   FRows.AddColumn(FView.List, TAtlasOptionsStrings.Text(TAtlasOptionsTextId.SettingsIssuesQueryName), cNameColumn);
@@ -373,7 +373,7 @@ end;
 
 procedure TAtlasTrackerQueriesPart.SelectItem(Sender: TObject; Item: TListItem; Selected: Boolean);
 begin
-  TakeSelection(Item, Selected, Table.Select, FillFields);
+  TakeSelection(Item, Selected, Table, FillFields);
 end;
 
 procedure TAtlasTrackerQueriesPart.NameChange(Sender: TObject);
@@ -430,7 +430,7 @@ end;
 
 procedure TAtlasTrackerQueriesPart.RemoveClick(Sender: TObject);
 begin
-  RemoveSelected(Table.Editable, Table.Remove, Refresh);
+  RemoveSelected(Table, Refresh);
 end;
 
 procedure TAtlasTrackerQueriesPart.EditClick(Sender: TObject);

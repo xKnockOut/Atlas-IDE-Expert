@@ -43,47 +43,14 @@ uses
   System.SysUtils,
   Atlas.Text.ProjectMatching,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Connections,
-  Atlas.IDE.Tracker.Issues.Contract.MyIssues;
+  Atlas.IDE.Tracker.Issues.Contract.MyIssues,
+  Atlas.IDE.Tracker.Issues.Contract.Connections,
+  Atlas.IDE.Tracker.Issues.Contract.Projects;
 
 type
   /// <summary>Wodurch ein Tracker für ein Projekt gilt; zugleich die Art einer Zeile (Project, Group, Folder).
   /// Dieselbe Aufzählung wie bei der Versionsverwaltung je Projekt (#1286).</summary>
   TAtlasTrackerMatch = TAtlasProjectMatch;
-
-  TAtlasTrackerProjectMapping = record
-    /// <summary>Pfad einer .dproj, einer .groupproj oder eines Ordners, wie eingegeben.</summary>
-    Match: string;
-    /// <summary>Name der Verbindung aus issues.connections.</summary>
-    Connection: string;
-    /// <summary>YouTrack-Projekt-ID ("KASSE"), GitHub "owner/repo".</summary>
-    Project: string;
-    /// <summary>Arbeitskopien (#1926), wie eingegeben; die erste ist die Haupt-Arbeitskopie. Leer = Ordner aus
-    /// „Gilt für“.</summary>
-    Paths: TArray<string>;
-    /// <summary>Gruppe, für die neue Kommentare geschrieben werden, wenn nichts gewählt ist (#2436, YouTrack); '' =
-    /// für alle.</summary>
-    CommentVisibility: string;
-    /// <summary>Versionsfeld des Tracker-Projekts (YouTrack, „Fix versions“); '' = automatisch.</summary>
-    VersionField: string;
-    Source: TAtlasTrackerConnectionSource;
-    /// <summary>Zuordnung ohne Leerraum am Rand.</summary>
-    class function Create(const AMatch, AConnection, AProject: string): TAtlasTrackerProjectMapping; static;
-    /// <summary>Zeile aus dem Abschnitt tracker der .atlas des Projekts AProjectFile (schreibgeschützt).</summary>
-    class function FromTeamFile(const AProjectFile, AConnection, AProject: string): TAtlasTrackerProjectMapping;
-      static;
-    /// <summary>Project bei .dproj, Group bei .groupproj, sonst Folder; None ohne Pfad.</summary>
-    function Kind: TAtlasTrackerMatch;
-    /// <summary>Stammt die Zuordnung aus der Teamdatei (nicht änderbar)?</summary>
-    function ReadOnly: Boolean;
-    /// <summary>Ordner aus „Gilt für“: bei .dproj und .groupproj deren Ordner, sonst der Pfad selbst (wie
-    /// eingegeben, ohne „\“ am Ende).</summary>
-    function MatchFolder: string;
-    /// <summary>Haupt-Arbeitskopie: erster Eintrag aus Paths, sonst MatchFolder.</summary>
-    function MainFolder: string;
-    /// <summary>Alle Arbeitskopien: Paths, sonst nur MatchFolder.</summary>
-    function Folders: TArray<string>;
-  end;
 
   /// <summary>Welche Zeile bzw. welcher Tracker für ein Projekt gilt.</summary>
   TAtlasTrackerResolution = record
@@ -98,19 +65,6 @@ type
     function Found: Boolean;
     /// <summary>Ziel mit Anbieter und Adresse der Verbindung; leer ohne Treffer.</summary>
     function Target(const AQuery: string): TAtlasTrackerTarget;
-  end;
-
-  /// <summary>Was die Seite Issue-Tracker zur Tabelle Projekte braucht: aktives Projekt, geöffnete .groupproj
-  /// (wenn das Projekt darin ist) und die Zeile aus dessen .atlas.</summary>
-  TAtlasTrackerProjectContext = record
-    ProjectFile: string;
-    GroupFile: string;
-    /// <summary>Zeilen aus der .atlas (schreibgeschützt); leer ohne tracker.</summary>
-    Team: TArray<TAtlasTrackerProjectMapping>;
-    /// <summary>Leerer Kontext ohne Teamdatei.</summary>
-    class function Empty: TAtlasTrackerProjectContext; static;
-    /// <summary>Gibt es Zuordnungen aus der Teamdatei?</summary>
-    function HasTeam: Boolean;
   end;
 
   TAtlasTrackerProjects = class
@@ -153,8 +107,6 @@ type
     /// <summary>Pfade aus AText, eine je Zeile bzw. getrennt durch „;“: getrimmt, ohne leere und ohne doppelte
     /// (NormalizedPath).</summary>
     class function SplitPaths(const AText: string): TArray<string>; static;
-    /// <summary>APath getrimmt und ohne Trenner am Ende (außer bei „C:\“ und „\\“).</summary>
-    class function WithoutTrailingDelimiter(const APath: string): string; static;
     /// <summary>Haupt-Arbeitskopie für AProjectFile (#1926): erster Pfad der geltenden persönlichen Zeile, sonst
     /// deren Ordner bzw. der Ordner von AProjectFile (bei einem Ordner dieser selbst).</summary>
     class function WorkingFolder(const AMappings: TArray<TAtlasTrackerProjectMapping>;
@@ -218,109 +170,18 @@ implementation
 uses
   System.Generics.Collections,
   System.JSON,
-  Atlas.Text.Json;
+  Atlas.Text.Json,
+  Atlas.IDE.Tracker.Issues.Connections;
 
 const
   cHttps = 'https://';
   cHttp = 'http://';
-  // Länge der kürzesten Wurzel mit Trenner („C:\“).
-  cRootLength = 3;
   cKeyMatch = 'match';
   cKeyConnection = 'connection';
   cKeyProject = 'project';
   cKeyPaths = 'paths';
   cKeyCommentVisibility = 'commentVisibility';
   cKeyVersionField = 'versionField';
-
-{ TAtlasTrackerProjectMapping }
-
-class function TAtlasTrackerProjectMapping.Create(const AMatch, AConnection,
-  AProject: string): TAtlasTrackerProjectMapping;
-begin
-  Result.Match := Trim(AMatch);
-  Result.Connection := Trim(AConnection);
-  Result.Project := Trim(AProject);
-  Result.Paths := nil;
-  Result.CommentVisibility := '';
-  Result.VersionField := '';
-  Result.Source := TAtlasTrackerConnectionSource.Personal;
-end;
-
-class function TAtlasTrackerProjectMapping.FromTeamFile(const AProjectFile, AConnection,
-  AProject: string): TAtlasTrackerProjectMapping;
-begin
-  Result := Create(AProjectFile, AConnection, AProject);
-  Result.Source := TAtlasTrackerConnectionSource.TeamFile;
-end;
-
-function TAtlasTrackerProjectMapping.Kind: TAtlasTrackerMatch;
-begin
-  Result := TAtlasProjectMatching.KindOf(Match);
-end;
-
-function TAtlasTrackerProjectMapping.ReadOnly: Boolean;
-begin
-  Result := Source = TAtlasTrackerConnectionSource.TeamFile;
-end;
-
-/// <summary>Ordner von AFile; Trenner „\“ und „/“ (ExtractFileDir kennt unter Linux nur „/“).</summary>
-function FolderOfFile(const AFile: string): string;
-begin
-  Result := TAtlasTrackerProjects.WithoutTrailingDelimiter(Copy(AFile, 1, LastDelimiter('\/', AFile) - 1));
-end;
-
-function TAtlasTrackerProjectMapping.MatchFolder: string;
-begin
-  if Kind in [TAtlasTrackerMatch.Project, TAtlasTrackerMatch.Group] then
-  begin
-    Result := FolderOfFile(Match);
-  end
-  else
-  begin
-    Result := TAtlasTrackerProjects.WithoutTrailingDelimiter(Match);
-  end;
-end;
-
-function TAtlasTrackerProjectMapping.MainFolder: string;
-begin
-  if Length(Paths) > 0 then
-  begin
-    Result := TAtlasTrackerProjects.WithoutTrailingDelimiter(Paths[0]);
-  end
-  else
-  begin
-    Result := MatchFolder;
-  end;
-end;
-
-function TAtlasTrackerProjectMapping.Folders: TArray<string>;
-var
-  mIndex: Integer;
-begin
-  if Length(Paths) = 0 then
-  begin
-    Result := [MatchFolder];
-    Exit;
-  end;
-  SetLength(Result, Length(Paths));
-  for mIndex := 0 to High(Paths) do
-  begin
-    Result[mIndex] := TAtlasTrackerProjects.WithoutTrailingDelimiter(Paths[mIndex]);
-  end;
-end;
-
-{ TAtlasTrackerProjectContext }
-
-class function TAtlasTrackerProjectContext.Empty: TAtlasTrackerProjectContext;
-begin
-  Result := Default(TAtlasTrackerProjectContext);
-  Result.Team := nil;
-end;
-
-function TAtlasTrackerProjectContext.HasTeam: Boolean;
-begin
-  Result := Length(Team) > 0;
-end;
 
 { TAtlasTrackerResolution }
 
@@ -493,7 +354,7 @@ begin
   if Result.Match = TAtlasTrackerMatch.None then
   begin
     // Gleicher Pfad wie „Gilt für“ (.groupproj oder Ordner als gewähltes Tracker-Projekt).
-    Result.Match := AMappings[mIndex].Kind;
+    Result.Match := TAtlasProjectMatching.KindOf(AMappings[mIndex].Match);
   end;
   Result.Index := mIndex;
   Result.Connection := AConnections[TAtlasTrackerConnections.IndexOfName(AConnections, AMappings[mIndex].Connection)];
@@ -535,22 +396,13 @@ begin
   mSeen := nil;
   for mPart in AText.Replace(#13, #10).Split([#10, ';']) do
   begin
-    mPath := TAtlasTrackerProjects.WithoutTrailingDelimiter(mPart);
+    mPath := TAtlasTrackerProjectMapping.WithoutTrailingDelimiter(mPart);
     if (mPath = '') or (TAtlasProjectMatching.IndexOfMatch(mSeen, mPath) >= 0) then
     begin
       Continue;
     end;
     mSeen := mSeen + [mPath];
     Result := Result + [mPath];
-  end;
-end;
-
-class function TAtlasTrackerProjects.WithoutTrailingDelimiter(const APath: string): string;
-begin
-  Result := Trim(APath);
-  while (Length(Result) > cRootLength) and CharInSet(Result[Length(Result)], ['\', '/']) do
-  begin
-    Delete(Result, Length(Result), 1);
   end;
 end;
 
@@ -571,14 +423,7 @@ begin
   begin
     Exit(AMappings[mResolution.Index].MainFolder);
   end;
-  if TAtlasProjectMatching.KindOf(AProjectFile) = TAtlasTrackerMatch.Folder then
-  begin
-    Result := TAtlasTrackerProjects.WithoutTrailingDelimiter(AProjectFile);
-  end
-  else
-  begin
-    Result := FolderOfFile(AProjectFile);
-  end;
+  Result := TAtlasTrackerProjectMapping.Create(AProjectFile, '', '').MatchFolder;
 end;
 
 /// <summary>Verbindung AConnection führt zum Server von ATarget, mit demselben Anbieter.</summary>
