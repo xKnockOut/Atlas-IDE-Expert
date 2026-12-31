@@ -26,8 +26,7 @@ type
 implementation
 
 uses
-  Winapi.Windows,
-  System.SysUtils;
+  Winapi.Windows;
 
 const
   cMb = 1024 * 1024;
