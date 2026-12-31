@@ -51,6 +51,7 @@ uses
   Atlas.IDE.VersionControl.MergeRisks.Hosting.Bar,
   Atlas.IDE.VersionControl.MergeRisks.Hosting.Flow,
   Atlas.IDE.VersionControl.Adapters.MergeRisks,
+  Atlas.IDE.VersionControl.Shell.FeatureServices,
   Atlas.IDE.VersionControl.Shell.Settings;
 
 /// <summary>Pfad der AtlasServer.exe nach den Einstellungen; '' ohne die Datei.</summary>

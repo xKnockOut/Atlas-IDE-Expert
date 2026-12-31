@@ -5,7 +5,7 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Atlas.ToolsApi.Windows.DockSession;
+  Atlas.ToolsApi.Windows.Contract.DockSession;
 
 type
   /// <summary>Ablauf, der seine Aufrufe zählt.</summary>
