@@ -2,7 +2,7 @@
 /// <remarks>
 /// Unterer Teil des Fensters „Atlas-Tests“ (#1776, #2168), reine VCL: Reiter
 /// „Einzelheiten“ (Meldung, erwartet, erhalten, Stacktrace) und „Protokoll (n)“
-/// (Zeilen des Tests aus Atlas.IDE.Tests.Testing.Log) über einer Liste. Zeilen mit
+/// (Zeilen des Tests aus Atlas.IDE.Tests.Testing.Internals.Log) über einer Liste. Zeilen mit
 /// Fundstelle öffnen sich per Doppelklick bzw. Enter; „Kopieren“ und Strg+C
 /// legen das ganze Protokoll in die Zwischenablage. Ohne tests.log gibt es den
 /// Reiter „Protokoll“ nicht. Die Reiter brauchen ein Fenster: gefüllt wird mit

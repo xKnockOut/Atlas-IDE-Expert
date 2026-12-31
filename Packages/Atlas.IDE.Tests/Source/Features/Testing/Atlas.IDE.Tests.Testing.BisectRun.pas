@@ -6,7 +6,8 @@
 ///   die gewählten Tests; tests.bisect). Zieltest ist der erste der Tests, der in einem gemerkten Lauf dieser Sitzung
 ///   rot war (Atlas.IDE.Tests.Testing.BisectRuns); seine Vorgänger sind die Tests vor ihm in diesem Lauf.
 /// - Ablauf: Testprojekt wie beim Ausführen (ResolveProject, fragt bei mehreren einmal), dann die Läufe der Suche
-///   (Atlas.IDE.Tests.Testing.Bisect) nacheinander im Hintergrund ohne Spuren (TAtlasIdeTests.RunSilent): Ein Lauf mit
+///   (Atlas.IDE.Tests.Testing.Internals.Bisect) nacheinander im Hintergrund ohne Spuren (TAtlasIdeTests.RunSilent): Ein
+/// Lauf mit
 ///   Teilmenge der Tests verfälscht weder Ergebnisse, Verlauf noch Probleme. Nur der erste Lauf baut, die übrigen
 /// nehmen
 ///   dieselbe EXE. Je Lauf eine Zeile in der Meldungsansicht (Atlas.IDE.Tests.Testing.BisectTexts).
@@ -21,7 +22,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Tests.Testing.Bisect,
+  Atlas.IDE.Tests.Testing.Internals.Bisect,
   Atlas.IDE.Tests.Testing.BisectRuns,
   Atlas.IDE.Tests.Testing.Contract.Bisect,
   Atlas.IDE.Tests.Testing.Debugger,

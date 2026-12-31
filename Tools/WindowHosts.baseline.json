@@ -5,7 +5,7 @@
   "Packages/Atlas.IDE.Debugger/Source/Features/Debug/Atlas.IDE.Debugger.Debug.Visualizers.Format.pas": {
     "cl-red": 1
   },
-  "Packages/Atlas.IDE.Designer/Source/Features/Forms/Atlas.IDE.Designer.Forms.Magnifier.pas": {
+  "Packages/Atlas.IDE.Designer/Source/Features/Forms/Internals/Atlas.IDE.Designer.Forms.Internals.Magnifier.pas": {
     "cl-red": 1
   },
   "Packages/Atlas.IDE.Rules/Source/Features/RuleEditor/Hosting/Atlas.IDE.Rules.RuleEditor.Hosting.Editor.pas": {

@@ -35,7 +35,7 @@
     "count": 1,
     "reason": "Blieb der Pfad beim Kürzen unverändert? Kein Vergleich zweier Dateien"
   },
-  "Atlas.IDE.Tests.Testing.AssertLine": {
+  "Atlas.IDE.Tests.Testing.Internals.AssertLine": {
     "count": 1,
     "reason": "Suche des Dateinamens in einer Zeile des Aufrufstapels"
   },
@@ -83,11 +83,11 @@
     "count": 1,
     "reason": "Ende eines Ordners („Src/“ laut git), nicht der Anfang"
   },
-  "Rules.Builtin.Flow.DerefBeforeNilCheck": {
+  "Rules.Internals.Builtin.Flow.DerefBeforeNilCheck": {
     "count": 1,
     "reason": "Ausdruck im Syntaxbaum (A.B.C), keine Datei"
   },
-  "Rules.Builtin.ProjectSourceLayout": {
+  "Rules.Internals.Builtin.ProjectSourceLayout": {
     "count": 1,
     "reason": "Unit-Name gegen Dateinamen ohne Ordner"
   }

@@ -61,9 +61,9 @@ type
 implementation
 
 uses
-  Atlas.IDE.Analysis.UnitRelations.Model,
-  Atlas.IDE.Analysis.UnitRelations.InterfaceCost,
-  Atlas.IDE.Analysis.UnitRelations.Plan;
+  Atlas.IDE.Analysis.UnitRelations.Internals.Model,
+  Atlas.IDE.Analysis.UnitRelations.Internals.InterfaceCost,
+  Atlas.IDE.Analysis.UnitRelations.Internals.Plan;
 
 type
   TCache = class(TInterfacedObject, IAtlasUnitRelationsCache)

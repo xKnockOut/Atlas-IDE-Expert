@@ -19,7 +19,7 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.Diagnostics.WorkerSlot,
-  Atlas.IDE.Tests.Testing.Series,
+  Atlas.IDE.Tests.Testing.Internals.Series,
   Atlas.IDE.Tests.Testing.SeriesRun,
   Atlas.IDE.Tests.Testing.Contract.Traces,
   Atlas.IDE.Tests.Testing.Runner;
@@ -103,7 +103,7 @@ uses
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.Shutdown,
   Atlas.ToolsApi.Editor.Navigation,
-  Atlas.IDE.Tests.Testing.Approval,
+  Atlas.IDE.Tests.Testing.Internals.Approval,
   Atlas.IDE.Tests.Testing.Host,
   Atlas.IDE.Tests.Testing.Traces,
   Atlas.IDE.Tests.Testing.Texts;

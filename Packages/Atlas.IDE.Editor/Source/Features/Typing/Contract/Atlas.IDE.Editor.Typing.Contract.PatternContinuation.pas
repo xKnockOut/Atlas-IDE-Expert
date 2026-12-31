@@ -2,8 +2,8 @@
 /// <remarks>
 /// Vertrag von „Muster fortsetzen“ (#671): die Typen und Rechnungen, die der Editorteil
 /// (Atlas.IDE.Editor.Typing.Hosting.PatternContinuation) braucht. Gerechnet wird in
-/// Atlas.IDE.Editor.Typing.PatternContinuation; Atlas.IDE.Editor.Typing.Providers.PatternContinuation stellt das als
-/// IAtlasPatternContinuationRules bereit.</remarks>
+/// Atlas.IDE.Editor.Typing.Internals.PatternContinuation; Atlas.IDE.Editor.Typing.Providers.PatternContinuation stellt
+/// das als IAtlasPatternContinuationRules bereit.</remarks>
 unit Atlas.IDE.Editor.Typing.Contract.PatternContinuation;
 
 interface

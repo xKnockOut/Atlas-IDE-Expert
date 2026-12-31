@@ -159,7 +159,7 @@ type
   end;
 
   /// <summary>Eine Taste: Code ist der Code der virtuellen Taste von Windows (VK_…), dazu die gehaltenen
-  /// Umschalttasten. Den Text („Ctrl+Space“) liest Atlas.IDE.SelfTest.Scenarios.Keys.</summary>
+  /// Umschalttasten. Den Text („Ctrl+Space“) liest Atlas.IDE.SelfTest.Scenarios.Internals.Keys.</summary>
   TAtlasScenarioKey = record
     Code: Word;
     Ctrl: Boolean;

@@ -33,17 +33,17 @@ uses
   Atlas.Plugin.Localization.Strings.Tests,
   Atlas.IDE.Rules.Shell.Texts,
   Atlas.IDE.Rules.Baseline.Texts,
-  Atlas.IDE.Rules.BulkFix.Texts,
+  Atlas.IDE.Rules.BulkFix.Internals.Texts,
   Atlas.IDE.Rules.BulkFix.Hosting.Texts,
-  Atlas.IDE.Rules.CustomRule.Texts,
+  Atlas.IDE.Rules.CustomRule.Internals.Texts,
   Atlas.IDE.Rules.DfmRules.Hosting.Texts,
   Atlas.IDE.Rules.FalseAlarm.Hosting.Texts,
   Atlas.IDE.Rules.Ownership.Hosting.Texts,
-  Atlas.IDE.Rules.RulePreview.Texts,
+  Atlas.IDE.Rules.RulePreview.Internals.Texts,
   Atlas.IDE.Rules.RulePreview.Hosting.Texts,
-  Atlas.IDE.Rules.RuleFromExample.Texts,
+  Atlas.IDE.Rules.RuleFromExample.Internals.Texts,
   Atlas.IDE.Rules.RuleFromExample.Hosting.Texts,
-  Atlas.IDE.Rules.RuleEditor.Texts,
+  Atlas.IDE.Rules.RuleEditor.Internals.Texts,
   Atlas.IDE.Rules.RuleEditor.Hosting.Texts;
 
 /// <summary>Texttabellen von Shell, Baseline, Sammelkorrektur und Vorschau.</summary>

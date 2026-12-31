@@ -150,10 +150,10 @@ uses
   Atlas.Common.Index.Extractor,
   Lsp.Completion.Lists,
   Lsp.Completion.Cases,
-  Lsp.Completion.Declarations,
+  Lsp.Internals.Completion.Declarations,
   Lsp.Completion.Forms,
   Lsp.Completion.Methods,
-  Lsp.Completion.Guard;
+  Lsp.Internals.Completion.Guard;
 
 function TestNamespaces: TArray<string>;
 var

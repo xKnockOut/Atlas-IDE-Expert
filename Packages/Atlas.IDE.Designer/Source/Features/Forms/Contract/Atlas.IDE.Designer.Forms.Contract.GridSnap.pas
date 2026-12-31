@@ -1,8 +1,8 @@
-﻿/// <summary>Vertrag zu Atlas.IDE.Designer.Forms.GridSnap: Datentypen und die Schnittstelle der Logik, über die das
-/// Hosting rechnet.</summary>
+﻿/// <summary>Vertrag zu Atlas.IDE.Designer.Forms.Internals.GridSnap: Datentypen und die Schnittstelle der Logik, über
+/// die das Hosting rechnet.</summary>
 /// <remarks>
-/// Vertrag zu Atlas.IDE.Designer.Forms.GridSnap (#3093): Datentypen und die Schnittstelle der Logik, über die das
-/// Hosting des Features rechnet. Die Logik selbst steht in Root; die Shell reicht sie über die Zugänge
+/// Vertrag zu Atlas.IDE.Designer.Forms.Internals.GridSnap (#3093): Datentypen und die Schnittstelle der Logik, über die
+/// das Hosting des Features rechnet. Die Logik selbst steht in Root; die Shell reicht sie über die Zugänge
 /// TAtlasLayoutLogic, TAtlasToolLogic, TAtlasModelLogic und TAtlasStateLogic (Atlas.IDE.Designer.Forms.Hosting.*Logic)
 /// an das Hosting.</remarks>
 unit Atlas.IDE.Designer.Forms.Contract.GridSnap;

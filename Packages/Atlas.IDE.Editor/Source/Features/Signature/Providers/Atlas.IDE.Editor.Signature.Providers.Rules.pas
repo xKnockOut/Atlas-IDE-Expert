@@ -55,11 +55,11 @@ type
 implementation
 
 uses
-  Atlas.IDE.Editor.Signature.CallScanner,
-  Atlas.IDE.Editor.Signature.Controller,
-  Atlas.IDE.Editor.Signature.EditorPlan,
-  Atlas.IDE.Editor.Signature.Format,
-  Atlas.IDE.Editor.Signature.ValueLine;
+  Atlas.IDE.Editor.Signature.Internals.CallScanner,
+  Atlas.IDE.Editor.Signature.Internals.Controller,
+  Atlas.IDE.Editor.Signature.Internals.EditorPlan,
+  Atlas.IDE.Editor.Signature.Internals.Format,
+  Atlas.IDE.Editor.Signature.Internals.ValueLine;
 
 { TAtlasSignatureRules }
 

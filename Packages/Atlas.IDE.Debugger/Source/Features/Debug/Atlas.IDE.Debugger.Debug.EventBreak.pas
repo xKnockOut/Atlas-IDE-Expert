@@ -81,7 +81,7 @@ uses
   System.StrUtils,
   System.Generics.Collections,
   System.Generics.Defaults,
-  Atlas.IDE.Debugger.Debug.BreakLocations;
+  Atlas.IDE.Debugger.Debug.Internals.BreakLocations;
 
 const
   cMouseEvents: array[0..19] of string = ('OnClick', 'OnDblClick', 'OnMouseDown', 'OnMouseUp', 'OnMouseMove',

@@ -55,7 +55,7 @@ uses
   Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Pascal.Lexer,
   Atlas.Common.Pascal.Preprocessor,
-  Editing.Formatter,
+  Editing.Internals.Formatter,
   Atlas.Common.Formatting.Outcome,
   Editing.FormatCheck,
   Atlas.Tests.Files;

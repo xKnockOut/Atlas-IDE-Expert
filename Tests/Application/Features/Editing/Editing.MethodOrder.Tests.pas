@@ -73,7 +73,7 @@ uses
   Atlas.Common.Pascal.TypeComments,
   Editing.MethodOrder,
   Atlas.Tests.SourceText,
-  Editing.MethodOrder.Types;
+  Editing.Internals.MethodOrder.Types;
 
 const
   cKopf =

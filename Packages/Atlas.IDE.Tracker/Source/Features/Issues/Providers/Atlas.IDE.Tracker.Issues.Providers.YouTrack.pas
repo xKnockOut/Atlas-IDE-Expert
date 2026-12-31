@@ -100,13 +100,13 @@
 /// - Vom Vorfahren TAtlasYouTrackReads: der Bericht zum Sprint (#2441,
 ///   IAtlasTrackerSprintReports), siehe Atlas.IDE.Tracker.Issues.YouTrackReports,
 ///   die eigenen Zeitbuchungen (IAtlasTrackerTimeReader), siehe
-///   Atlas.IDE.Tracker.Issues.YouTrackWorkItems, die Textfelder (#3640,
+///   Atlas.IDE.Tracker.Issues.Internals.YouTrackWorkItems, die Textfelder (#3640,
 ///   IAtlasTrackerTextFields), siehe
 ///   Atlas.IDE.Tracker.Issues.YouTrackTextFields, und von dessen Vorfahren die
 ///   Rechte (#2437, IAtlasTrackerRightsReader) aus dem Hub, siehe
 ///   Atlas.IDE.Tracker.Issues.YouTrackRights.
 /// - Bilder von Personen (#2455, avatarUrl): siehe
-///   Atlas.IDE.Tracker.Issues.YouTrackPeople.
+///   Atlas.IDE.Tracker.Issues.Internals.YouTrackPeople.
 /// - Stimmen und Reaktionen (#2457, IAtlasTrackerReactions): siehe
 ///   Atlas.IDE.Tracker.Issues.YouTrackReactions. Einzelheiten mit
 ///   TAtlasTrackerCall.Own fragen dafür zusätzlich nach dem eigenen

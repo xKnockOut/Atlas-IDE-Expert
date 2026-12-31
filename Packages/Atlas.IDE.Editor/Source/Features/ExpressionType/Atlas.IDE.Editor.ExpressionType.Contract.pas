@@ -3,8 +3,8 @@
 /// <remarks>
 /// Vertrag von „Typ des markierten Ausdrucks“ (#689): Daten der Antwort, Zeilen und Texte des Tooltips, gezeigter
 /// Stand und die Rechnungen, die der Editorteil (Atlas.IDE.Editor.ExpressionType.Hosting.Command) braucht.
-/// Gerechnet wird in Atlas.IDE.Editor.ExpressionType.Answer; Atlas.IDE.Editor.ExpressionType.Providers.Answer stellt
-/// das als IAtlasExpressionTypeAnswers bereit.</remarks>
+/// Gerechnet wird in Atlas.IDE.Editor.ExpressionType.Internals.Answer; Atlas.IDE.Editor.ExpressionType.Providers.Answer
+/// stellt das als IAtlasExpressionTypeAnswers bereit.</remarks>
 unit Atlas.IDE.Editor.ExpressionType.Contract;
 
 interface

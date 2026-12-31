@@ -125,7 +125,7 @@ uses
   Atlas.Common.Pascal.UsesClauses,
   Atlas.Common.Semantics.UsesActions,
   Atlas.Common.CodeActions.Contract,
-  Editing.CodeActions,
+  Editing.Internals.CodeActions,
   Atlas.Common.Pascal.InactiveRegions,
   Atlas.Tests.TextEdits,
   Atlas.Common.Semantics.Contract;

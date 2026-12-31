@@ -29,7 +29,7 @@ implementation
 
 uses
   Atlas.IDE.SelfTest.Scenarios.Contract,
-  Atlas.IDE.SelfTest.Scenarios.Keys,
+  Atlas.IDE.SelfTest.Scenarios.Internals.Keys,
   Atlas.IDE.SelfTest.Adapters.KeyEvents;
 
 /// <summary>Taste zum Text AText („Ctrl+Space“).</summary>

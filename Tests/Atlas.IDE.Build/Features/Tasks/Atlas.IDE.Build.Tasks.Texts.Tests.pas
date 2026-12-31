@@ -60,7 +60,7 @@ uses
   System.DateUtils,
   Atlas.IDE.Build.Tasks.Contract,
   Atlas.IDE.Build.Tasks.Definitions,
-  Atlas.IDE.Build.Tasks.Matchers,
+  Atlas.IDE.Build.Tasks.Internals.Matchers,
   Atlas.IDE.Build.Tasks.Runs,
   Atlas.Plugin.Localization.Strings.Tests,
   Atlas.IDE.Build.Tasks.Texts;

@@ -55,7 +55,7 @@ uses
   Atlas.Tests.FakeTestProject,
   Atlas.Tests.TempFolder,
   Mcp.TestRuns,
-  Mcp.TestTools;
+  Mcp.Internals.TestTools;
 
 procedure TMcpTestRunsTests.Setup;
 begin

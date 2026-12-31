@@ -54,7 +54,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Tracker.Issues.CiRepository,
+  Atlas.IDE.Tracker.Issues.Internals.CiRepository,
   Atlas.IDE.Tracker.Issues.PathSuggestions;
 
 class function TAtlasTestFetchPlan.Fetches(AStarted, ATests, ACi, AHasAccess: Boolean): Boolean;

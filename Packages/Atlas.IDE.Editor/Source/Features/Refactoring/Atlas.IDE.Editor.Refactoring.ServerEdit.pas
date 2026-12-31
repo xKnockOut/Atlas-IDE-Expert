@@ -16,7 +16,7 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Editor.Refactoring.Texts,
+  Atlas.IDE.Editor.Refactoring.Internals.Texts,
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Lsp.WorkspaceEdits,
   Atlas.Plugin.Lsp.ServerEdits,

@@ -47,7 +47,7 @@ uses
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Semantics.ExpectedTypes,
   Atlas.Common.Semantics.TypeImports,
-  Editing.CommandSource,
+  Editing.Internals.CommandSource,
   Atlas.Common.Localization.Texts;
 
 type
@@ -259,7 +259,7 @@ begin
   mItem.Preview := mItem.Detail + ';';
   mItem.PreviewPlace := cTexts[TDeclareText.InVarSection].Fmt([FRoutine.Name]);
   mItem.TextEdit := TTextEdit.Create(FSlot.NameRange, TDeclareUnknown.WithCaret(FSlot.Name, FSlot.CursorOffset));
-  mItem.AdditionalEdits := [Editing.CommandSource.AddLocal(FSource, FRoutine, TSyntaxKind.VarSection,
+  mItem.AdditionalEdits := [Editing.Internals.CommandSource.AddLocal(FSource, FRoutine, TSyntaxKind.VarSection,
     'var', mItem.Preview)] + TypeEdits(FRoutine.StartOffset);
   Items := Items + [mItem];
   // Inline-Variable an der Stelle (ab Delphi 10.3): Den Typ leitet der Compiler ab.

@@ -38,8 +38,8 @@ type
 implementation
 
 uses
-  Atlas.IDE.VersionControl.LocalHistory.Plan,
-  Atlas.IDE.VersionControl.LocalHistory.Restore;
+  Atlas.IDE.VersionControl.LocalHistory.Internals.Plan,
+  Atlas.IDE.VersionControl.LocalHistory.Internals.Restore;
 
 { TAtlasLocalHistoryPlanProvider }
 

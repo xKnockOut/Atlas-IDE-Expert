@@ -39,7 +39,7 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Editor.Refactoring.Contract.Extraction,
-  Atlas.IDE.Editor.Refactoring.Texts,
+  Atlas.IDE.Editor.Refactoring.Internals.Texts,
   Atlas.IDE.Editor.Refactoring.ServerEdit,
   Atlas.IDE.Editor.Refactoring.ClassExtractionAction,
   Atlas.Plugin.Lsp.ServerEdits,

@@ -231,10 +231,10 @@
         <DCCReference Include="Source\Features\Debug\Atlas.IDE.Debugger.Debug.EvaluateRows.pas"/>
         <DCCReference Include="Source\Features\Debug\Atlas.IDE.Debugger.Debug.EvalSlices.pas"/>
         <DCCReference Include="Source\Features\Debug\Atlas.IDE.Debugger.Debug.EventBreak.pas"/>
-        <DCCReference Include="Source\Features\Debug\Atlas.IDE.Debugger.Debug.BreakLocations.pas"/>
+        <DCCReference Include="Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.BreakLocations.pas"/>
         <DCCReference Include="Source\Features\Debug\Atlas.IDE.Debugger.Debug.EventBreakWatch.pas"/>
         <DCCReference Include="Source\Features\Debug\Atlas.IDE.Debugger.Debug.DataBreak.pas"/>
-        <DCCReference Include="Source\Features\Debug\Atlas.IDE.Debugger.Debug.DataBreakPatterns.pas"/>
+        <DCCReference Include="Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.DataBreakPatterns.pas"/>
         <DCCReference Include="Source\Features\Debug\Atlas.IDE.Debugger.Debug.DataBreakWatch.pas"/>
         <DCCReference Include="Source\Features\Debug\Atlas.IDE.Debugger.Debug.InstanceBreakpoint.pas"/>
         <DCCReference Include="Source\Features\Debug\Atlas.IDE.Debugger.Debug.DataBreakpoint.pas"/>
@@ -343,7 +343,7 @@
         <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.ExceptionsWindow.pas"/>
         <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.InlineValues.pas"/>
         <DCCReference Include="Source\Features\Debug\Atlas.IDE.Debugger.Debug.WhyHere.pas"/>
-        <DCCReference Include="Source\Features\Debug\Atlas.IDE.Debugger.Debug.ConditionLogic.pas"/>
+        <DCCReference Include="Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.ConditionLogic.pas"/>
         <DCCReference Include="Source\Features\Debug\Atlas.IDE.Debugger.Debug.ConditionBreakdown.pas"/>
         <DCCReference Include="Source\Features\Debug\Atlas.IDE.Debugger.Debug.WhyHereFlow.pas"/>
         <DCCReference Include="Source\Features\Debug\Atlas.IDE.Debugger.Debug.Elapsed.pas"/>
@@ -413,7 +413,7 @@
         <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.BreakpointAnchorsView.pas"/>
         <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.BreakpointAnchors.pas"/>
         <DCCReference Include="Source\Features\Debug\Atlas.IDE.Debugger.Debug.BreakpointRules.pas"/>
-        <DCCReference Include="Source\Features\Debug\Atlas.IDE.Debugger.Debug.RoutinePattern.pas"/>
+        <DCCReference Include="Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.RoutinePattern.pas"/>
         <DCCReference Include="Source\Features\Debug\Atlas.IDE.Debugger.Debug.ExceptionRules.pas"/>
         <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.ExceptionMessageRule.pas"/>
         <DCCReference Include="Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.ExceptionRuleEdit.pas"/>

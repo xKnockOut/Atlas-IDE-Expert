@@ -38,7 +38,7 @@ implementation
 uses
   System.JSON,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Editor.Refactoring.Texts,
+  Atlas.IDE.Editor.Refactoring.Internals.Texts,
   Atlas.Plugin.Lsp.Client,
   Atlas.IDE.Editor.Refactoring.SafeDelete,
   Atlas.IDE.Base.Foundation.CodeEdits,

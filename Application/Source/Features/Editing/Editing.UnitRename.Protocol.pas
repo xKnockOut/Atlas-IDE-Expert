@@ -7,7 +7,7 @@
 /// Dateien des gewählten Bereichs (Projekt oder Projektgruppe). Antwort:
 /// {"enabled": false}, wenn refactoring.unitRenameFollowUp "off" ist, sonst
 /// {"enabled": true, "old", "new", "count": Zahl der Dateien, "edit":
-/// WorkspaceEdit}. Die Logik je Datei liegt in Editing.UnitRename.
+/// WorkspaceEdit}. Die Logik je Datei liegt in Editing.Internals.UnitRename.
 /// Enthält eine Datei, die den alten Namen als ganzen Namen nennt, noch Merge-Konflikte, lehnt der Befehl alles ab: Im
 /// Baum fehlt die andere Fassung, sie behielte den alten Namen still.</remarks>
 unit Editing.UnitRename.Protocol;
@@ -42,7 +42,7 @@ uses
   Atlas.Common.Documents.Uris,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TreeCache,
-  Editing.UnitRename,
+  Editing.Internals.UnitRename,
   Atlas.Common.JsonRpc.Positions;
 
 /// <summary>Änderungen einer Datei als TextDocumentEdit.</summary>

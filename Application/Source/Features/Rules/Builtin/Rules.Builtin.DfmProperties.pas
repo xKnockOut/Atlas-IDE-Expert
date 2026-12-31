@@ -34,7 +34,7 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Index.Contract,
   Rules.Contract,
-  Rules.Registry,
+  Rules.Internals.Registry,
   Rules.Contract.DfmProperties;
 
 type
@@ -71,12 +71,12 @@ uses
   Atlas.Common.Dfm.Contract,
   Atlas.Common.Dfm.FormModel,
   Atlas.Common.Documents.FileEncoding,
-  Rules.Derived,
+  Rules.Internals.Derived,
   Atlas.Text.Lines,
   Atlas.Text.PathKeys,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Findings.Contract,
-  Rules.Trees,
+  Rules.Internals.Trees,
   Atlas.Common.Severity.Contract;
 
 {$SCOPEDENUMS ON}

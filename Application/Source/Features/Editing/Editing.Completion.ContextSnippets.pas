@@ -1,7 +1,7 @@
 ﻿/// <summary>Quelle der Vervollständigung für kontextabhängige Code-Vorlagen am Zeilenanfang (#51).</summary>
 /// <remarks>
-/// Angeboten werden prop, changed, create und free aus Editing.ContextSnippets, passend zum getippten Wort. Mit
-/// Snippet-Unterstützung des Clients als LSP-Snippet, sonst als Klartext ohne Platzhalter. Läuft an
+/// Angeboten werden prop, changed, create und free aus Editing.Internals.ContextSnippets, passend zum getippten Wort.
+/// Mit Snippet-Unterstützung des Clients als LSP-Snippet, sonst als Klartext ohne Platzhalter. Läuft an
 /// TCompletionSlot.ContextSnippets und hängt die Einträge ans Ende der Liste.</remarks>
 unit Editing.Completion.ContextSnippets;
 
@@ -29,7 +29,7 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Completion.FuzzyMatch,
   Editing.Contract,
-  Editing.ContextSnippets;
+  Editing.Internals.ContextSnippets;
 
 /// <summary>Getipptes Wort vor dem Cursor in ALineText; AStart ist die Spalte davor.</summary>
 function WordBefore(const ALineText: string; ACharacter: Integer; out AStart: Integer): string;

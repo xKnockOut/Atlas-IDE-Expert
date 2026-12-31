@@ -1,7 +1,7 @@
 ﻿/// <summary>Blendet das Help-Insight-Fenster der IDE aus, solange Atlas den Tooltip selbst zeigt.</summary>
 /// <remarks>
 /// Blendet das Help-Insight-Fenster der IDE aus, solange Atlas den Tooltip
-/// selbst zeigt (Entscheidung in Atlas.IDE.Editor.Hover.IdeHelpInsight). Ein
+/// selbst zeigt (Entscheidung in Atlas.IDE.Editor.Hover.Internals.IdeHelpInsight). Ein
 /// WinEvent-Haken nur für diesen Prozess meldet jedes Fenster, das sichtbar
 /// wird; ist es THelpInsightWindowImpl, wird es wieder versteckt. Die IDE
 /// zeigt es beim nächsten Hinweis erneut, der Haken versteckt es dann wieder.

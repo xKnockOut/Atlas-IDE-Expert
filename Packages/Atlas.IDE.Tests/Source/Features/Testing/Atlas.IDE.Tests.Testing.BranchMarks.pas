@@ -7,7 +7,8 @@
 ///   im Hintergrund nach den Zweigzielen der Unit (atlas.server.branches), nur wenn tests.coverage.branches an ist,
 ///   ein Bericht geladen ist und er die Datei kennt. Ohne laufenden Server versucht sie es später erneut.
 /// - Ableiten: Aus den Zweigzielen und den Zeilen des geladenen Berichts (Atlas.IDE.Tests.Testing.CoverageMarks)
-///   bestimmt Atlas.IDE.Tests.Testing.Branches, welche Seite einer Bedingung nie lief; ein neuer Bericht (Version) oder
+///   bestimmt Atlas.IDE.Tests.Testing.Internals.Branches, welche Seite einer Bedingung nie lief; ein neuer Bericht
+/// (Version) oder
 ///   eine neue Antwort rechnet neu und zeichnet die Rinne neu.
 /// - Tooltip: Seite der Bedingung, die nie lief, Hinweis auf den Zeilenbericht und wie bei der Zeilenabdeckung die
 ///   Warnung, wenn die Quelle nach dem Bericht gespeichert wurde.
@@ -21,7 +22,7 @@ interface
 uses
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Tests.Testing.Contract.Marks,
-  Atlas.IDE.Tests.Testing.Branches;
+  Atlas.IDE.Tests.Testing.Internals.Branches;
 
 type
   /// <summary>Scope des Moduls für Serveranfragen; nil, solange es nicht angemeldet ist.</summary>

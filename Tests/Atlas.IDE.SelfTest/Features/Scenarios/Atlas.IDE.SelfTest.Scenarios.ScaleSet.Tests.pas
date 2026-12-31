@@ -48,7 +48,7 @@ uses
   Atlas.Tests.Files,
   Atlas.IDE.Base.Adapters.SelfTestWindows,
   Atlas.IDE.SelfTest.Scenarios.Contract,
-  Atlas.IDE.SelfTest.Scenarios.HangMeter,
+  Atlas.IDE.SelfTest.Scenarios.Internals.HangMeter,
   Atlas.IDE.SelfTest.Scenarios.TestSets;
 
 const

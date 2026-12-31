@@ -56,7 +56,7 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.GitHubApi,
   Atlas.IDE.Tracker.Issues.Providers.GitHub,
   Atlas.IDE.Tracker.Issues.Providers.YouTrack,
-  Atlas.IDE.Tracker.Issues.NewIssueGitHub,
+  Atlas.IDE.Tracker.Issues.Internals.NewIssueGitHub,
   Atlas.IDE.Tracker.Issues.NewIssue,
   Atlas.IDE.Tracker.Issues.TestSupport;
 

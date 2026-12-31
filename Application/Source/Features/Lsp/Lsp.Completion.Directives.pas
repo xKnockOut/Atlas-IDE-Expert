@@ -27,7 +27,7 @@ implementation
 
 uses
   System.SysUtils,
-  Lsp.CompilerDirectives,
+  Lsp.Internals.CompilerDirectives,
   Atlas.Common.Localization.Texts;
 
 type

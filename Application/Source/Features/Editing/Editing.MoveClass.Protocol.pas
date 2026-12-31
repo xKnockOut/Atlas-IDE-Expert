@@ -13,7 +13,7 @@
 ///     und als DCCReference in die .dproj eintragen, und alle Units, die die
 ///     Klasse verwenden (Referenzsuche, #29), erhalten die neue Unit im uses.
 /// Die Namensauflösung bestimmt, aus welcher Unit jeder benötigte Name stammt;
-/// die Logik liegt in Editing.MoveClass.</remarks>
+/// die Logik liegt in Editing.Internals.MoveClass.</remarks>
 unit Editing.MoveClass.Protocol;
 
 interface
@@ -26,7 +26,7 @@ uses
   Atlas.Common.Projects.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Semantics.NameResolver,
-  Editing.MoveClass,
+  Editing.Internals.MoveClass,
   Atlas.Common.Semantics.References;
 
 type

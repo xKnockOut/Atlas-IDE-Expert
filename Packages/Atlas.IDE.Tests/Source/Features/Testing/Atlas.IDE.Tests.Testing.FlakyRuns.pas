@@ -4,7 +4,7 @@
 /// - Nach jedem gemeldeten Lauf (Haken OnReported des Läufers) hängt das Modul
 ///   je Test das Ergebnis mit der Prüfsumme des Rumpfs aus dem Text der
 ///   Testunit (Puffer der IDE, sonst Platte) an den Verlauf des Testprojekts
-///   (Atlas.IDE.Tests.Testing.Flaky) und schreibt ihn in
+///   (Atlas.IDE.Tests.Testing.Internals.Flaky) und schreibt ihn in
 ///   %LOCALAPPDATA%\Atlas\projects\tests-history\&lt;Schlüssel&gt;.json (Schlüssel
 ///   wie die Projekt-Zusammenfassung, TAtlasTestsHost.ProjectKey). Den Lauf
 ///   reicht es danach an ANext weiter.
@@ -15,12 +15,13 @@
 ///   einer Unit wackeln. Die Verläufe der Testprojekte der Projektgruppe lädt
 ///   das Modul beim ersten Bedarf, damit sie einen Neustart überstehen.
 /// - Vergleich zum letzten Lauf (#2404, tests.runChanges): Vor dem Merken teilt das Modul die Tests des Laufs ein (neu
-///   rot, wieder grün … , Atlas.IDE.Tests.Testing.RunChanges) und behält die Einteilung je Testprojekt für Fenster,
+///   rot, wieder grün … , Atlas.IDE.Tests.Testing.Internals.RunChanges) und behält die Einteilung je Testprojekt für
+/// Fenster,
 ///   Testlinse und Statusleiste (ChangesIn). Das gilt auch mit tests.flaky aus; der Verlauf wird mit einer der beiden
 ///   Einstellungen geschrieben.
 /// - Langsamer gewordene Tests (#2398, tests.slowdown): Der Verlauf hält auch die Dauer und die Konfiguration je Lauf;
 ///   Testlinse, Fenster und die Liste „Langsamste Tests“ fragen den Vergleich mit den Läufen davor (SlowdownsIn,
-///   TrendOf, Atlas.IDE.Tests.Testing.Slowdown). Das gilt auch mit tests.flaky und tests.runChanges aus.
+///   TrendOf, Atlas.IDE.Tests.Testing.Internals.Slowdown). Das gilt auch mit tests.flaky und tests.runChanges aus.
 /// Mit tests.flaky, tests.runChanges und tests.slowdown aus wird nichts geschrieben und nichts gemeldet.
 /// Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Tests.Testing.FlakyRuns;
@@ -32,10 +33,10 @@ uses
   Atlas.Text.DUnitX,
   Atlas.Text.TestResults,
   Atlas.IDE.Tests.Testing.Run,
-  Atlas.IDE.Tests.Testing.Flaky,
+  Atlas.IDE.Tests.Testing.Internals.Flaky,
   Atlas.IDE.Tests.Testing.Contract.Changes,
   Atlas.IDE.Tests.Testing.Contract.Slowdown,
-  Atlas.IDE.Tests.Testing.RunChanges,
+  Atlas.IDE.Tests.Testing.Internals.RunChanges,
   Atlas.IDE.Tests.Testing.Runner;
 
 type
@@ -113,8 +114,8 @@ uses
   Atlas.Plugin.Files.DataFile,
   Atlas.IDE.Tests.Testing.Host,
   Atlas.IDE.Tests.Testing.Settings,
-  Atlas.IDE.Tests.Testing.Stale,
-  Atlas.IDE.Tests.Testing.Slowdown,
+  Atlas.IDE.Tests.Testing.Internals.Stale,
+  Atlas.IDE.Tests.Testing.Internals.Slowdown,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Tests.Testing.Projects,
   Atlas.IDE.Tests.Testing.Texts;

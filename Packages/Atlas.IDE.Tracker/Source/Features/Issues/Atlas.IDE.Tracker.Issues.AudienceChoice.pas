@@ -136,7 +136,7 @@ implementation
 
 uses
   System.Generics.Defaults,
-  Atlas.IDE.Tracker.Issues.PaletteSearch,
+  Atlas.IDE.Tracker.Issues.Internals.PaletteSearch,
   Atlas.IDE.Tracker.Issues.YouTrackApi;
 
 /// <summary>Ordnung der Gruppen: nach Namen, bei Gleichstand nach Kennung.</summary>

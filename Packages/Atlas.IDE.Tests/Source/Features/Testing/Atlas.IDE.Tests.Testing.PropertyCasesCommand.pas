@@ -1,7 +1,8 @@
 ﻿/// <summary>Verkleinerten Fall einer Eigenschaftsprüfung als festen Test übernehmen (#2629).</summary>
 /// <remarks>
 /// - Schlägt ein Test mit der Vorlage Atlas.Testing.Properties fehl, endet seine Meldung mit der Zeile
-///   „##atlas-property …“ (Atlas.IDE.Tests.Testing.PropertyCases). Wählt der Benutzer im Fenster „Atlas-Tests“ einen
+///   „##atlas-property …“ (Atlas.IDE.Tests.Testing.Internals.PropertyCases). Wählt der Benutzer im Fenster
+/// „Atlas-Tests“ einen
 ///   solchen Test, bietet das Fenster „Als [TestCase] übernehmen“ an (Offer); ein Fall, den TProperty.Pin schon
 ///   festhält, ist kein neuer.
 /// - Übernehmen (Pin): atlas.server.propertyCase [uri, zeile, typ, fall] legt neben der Testmethode der Eigenschaft
@@ -19,7 +20,7 @@ uses
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Tests.Testing.Runner,
   Atlas.IDE.Tests.Testing.Explorer,
-  Atlas.IDE.Tests.Testing.PropertyCases;
+  Atlas.IDE.Tests.Testing.Internals.PropertyCases;
 
 type
   TAtlasIdePropertyCases = class

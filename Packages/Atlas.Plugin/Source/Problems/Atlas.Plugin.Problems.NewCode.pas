@@ -3,7 +3,7 @@
 /// <remarks>
 /// - TAtlasChangedLines: Anfrage und Antwort des Serverbefehls atlas/changedLines (#2405): geänderte Zeilen je
 ///   Quelltext gegenüber der Basis aus problems.newCode.base (uncommitted, branch, days). Dieselbe Antwort nutzt
-///   „Geänderter Code ohne Test“ (Atlas.IDE.Tests.Testing.PatchCoverage).
+///   „Geänderter Code ohne Test“ (Atlas.IDE.Tests.Testing.Internals.PatchCoverage).
 /// - TAtlasNewCodeLines: die geänderten Bereiche zum Nachschlagen für den Filter (TAtlasFindingFilter.NewCode). Ein
 ///   Befund ist neu, wenn eine seiner Zeilen (StartLine bis EndLine) in einem geänderten Bereich liegt; Befunde ganz
 ///   neuer Dateien sind alle neu. Pfade gelten ohne Rücksicht auf Groß-/Kleinschreibung, "/" wie "\".

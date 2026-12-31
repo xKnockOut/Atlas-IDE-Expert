@@ -115,7 +115,7 @@ uses
   Atlas.Common.Findings.Scopes,
   Rules.Engine,
   Rules.Scopes,
-  Rules.Trees;
+  Rules.Internals.Trees;
 
 { TRuleCheckContext }
 

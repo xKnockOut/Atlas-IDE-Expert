@@ -25,7 +25,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.IDE.Tracker.Issues.Contract.IssueQueries,
   Atlas.IDE.Tracker.Issues.IssueQueryPlan,
-  Atlas.IDE.Tracker.Issues.IssueQueryRuns;
+  Atlas.IDE.Tracker.Issues.Internals.IssueQueryRuns;
 
 type
   /// <summary>Was die Abfragen von der Sitzung „Meine Issues“ brauchen.</summary>

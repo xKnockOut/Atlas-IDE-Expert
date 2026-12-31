@@ -168,7 +168,7 @@ uses
   System.Math,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.Shutdown,
-  Atlas.IDE.Tracker.Issues.Avatars,
+  Atlas.IDE.Tracker.Issues.Internals.Avatars,
   Atlas.IDE.Tracker.Issues.Files;
 
 const

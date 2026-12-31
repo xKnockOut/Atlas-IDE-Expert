@@ -7,7 +7,7 @@ unit Atlas.IDE.Tests.Testing.TestProfileTexts;
 interface
 
 uses
-  Atlas.IDE.Tests.Testing.TestProfile;
+  Atlas.IDE.Tests.Testing.Internals.TestProfile;
 
 {$SCOPEDENUMS ON}
 

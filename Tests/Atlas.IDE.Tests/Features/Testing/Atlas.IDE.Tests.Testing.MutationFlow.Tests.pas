@@ -15,7 +15,7 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Atlas.IDE.Tests.Testing.MutationResults,
+  Atlas.IDE.Tests.Testing.Internals.MutationResults,
   Atlas.IDE.Tests.Testing.MutationPlan,
   Atlas.IDE.Tests.Testing.Contract,
   Atlas.IDE.Tests.Testing.MutationFlow,

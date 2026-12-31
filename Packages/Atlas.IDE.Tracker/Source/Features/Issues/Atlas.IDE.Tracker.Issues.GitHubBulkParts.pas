@@ -1,7 +1,7 @@
 ﻿/// <summary>Befehle auf mehrere Issues am Anbieter GitHub (#3804).</summary>
 /// <remarks>
 /// Vorfahr von TAtlasGitHubTracker (Atlas.IDE.Tracker.Issues.Providers.GitHub)
-/// wie Atlas.IDE.Tracker.Issues.GitHubQueryParts: Supports findet die
+/// wie Atlas.IDE.Tracker.Issues.Internals.GitHubQueryParts: Supports findet die
 /// Schnittstelle am Anbieter, ohne dass dessen Klasse weiterwächst. Die Arbeit
 /// machen TAtlasGitHubCommandCheck und TAtlasGitHubCommandRun.</remarks>
 unit Atlas.IDE.Tracker.Issues.GitHubBulkParts;
@@ -12,7 +12,7 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.BulkCommands,
-  Atlas.IDE.Tracker.Issues.GitHubQueryParts;
+  Atlas.IDE.Tracker.Issues.Internals.GitHubQueryParts;
 
 type
   /// <summary>Abfragen und Befehle bei GitHub; zustandslos.</summary>

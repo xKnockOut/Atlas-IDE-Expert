@@ -45,9 +45,9 @@ type
 implementation
 
 uses
-  Atlas.IDE.Editor.Refactoring.ClassExtraction,
+  Atlas.IDE.Editor.Refactoring.Internals.ClassExtraction,
   System.JSON,
-  Atlas.IDE.Editor.Refactoring.Texts,
+  Atlas.IDE.Editor.Refactoring.Internals.Texts,
   Atlas.Plugin.Lsp.Client,
   Atlas.Plugin.Lsp.ServerEdits,
   Atlas.IDE.Editor.Refactoring.Contract,

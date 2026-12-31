@@ -38,8 +38,8 @@ type
 implementation
 
 uses
-  Atlas.IDE.Help.DocBrowser.Answers,
-  Atlas.IDE.Help.DocBrowser.EditorPlace;
+  Atlas.IDE.Help.DocBrowser.Internals.Answers,
+  Atlas.IDE.Help.DocBrowser.Internals.EditorPlace;
 
 { TAtlasDocBrowserProtocol }
 

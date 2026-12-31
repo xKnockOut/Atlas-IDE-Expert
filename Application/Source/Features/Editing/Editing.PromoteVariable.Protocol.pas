@@ -21,7 +21,7 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Semantics.NameResolver,
-  Editing.PromoteVariable,
+  Editing.Internals.PromoteVariable,
   Atlas.Common.Semantics.References;
 
 type
@@ -58,7 +58,7 @@ uses
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Pascal.RoutineLocals,
   Atlas.Common.JsonRpc.Positions,
-  Editing.FormMentions,
+  Editing.Internals.FormMentions,
   Atlas.Common.Localization.Texts,
   Atlas.Common.CodeActions.Json,
   Atlas.Common.Semantics.InferredTypes;

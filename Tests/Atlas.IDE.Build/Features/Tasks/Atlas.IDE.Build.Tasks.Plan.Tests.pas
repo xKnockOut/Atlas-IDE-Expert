@@ -40,7 +40,7 @@ uses
   System.SysUtils,
   Atlas.Plugin.Status.Contract,
   Atlas.IDE.Build.Tasks.Contract,
-  Atlas.IDE.Build.Tasks.PreBuild,
+  Atlas.IDE.Build.Tasks.Internals.PreBuild,
   Atlas.IDE.Build.Tasks.Plan,
   Atlas.IDE.Build.Tasks.Runs;
 

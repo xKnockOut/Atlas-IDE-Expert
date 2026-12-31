@@ -59,10 +59,10 @@ uses
   Atlas.Common.Pascal.RoutineBody,
   Rules.Builtin.Inheritance,
   Atlas.Text.Fuzzy,
-  Rules.Builtin.TypeRestrictions.Heads,
+  Rules.Internals.Builtin.TypeRestrictions.Heads,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Findings.Contract,
-  Rules.Trees,
+  Rules.Internals.Trees,
   Atlas.Common.Severity.Contract;
 
 {$SCOPEDENUMS ON}

@@ -87,7 +87,7 @@ uses
   System.Generics.Collections,
   Atlas.Text.Json,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Rules.RulePreview.Texts;
+  Atlas.IDE.Rules.RulePreview.Internals.Texts;
 
 const
   /// <summary>Stellen, die der Dialog zeigt.</summary>

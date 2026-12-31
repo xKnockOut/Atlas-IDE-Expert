@@ -68,7 +68,7 @@ uses
   Atlas.IDE.Base.Foundation.IssueWork,
   Atlas.IDE.VersionControl.BranchOverview.Contract,
   Atlas.IDE.VersionControl.BranchOverview.Providers.Plan,
-  Atlas.IDE.VersionControl.BranchOverview.Plan.Tests;
+  Atlas.IDE.VersionControl.BranchOverview.Internals.Plan.Tests;
 
 const
   /// <summary>Unterspalten „Stand“ und „Issue“ (SubItems zählt ohne die erste Spalte).</summary>

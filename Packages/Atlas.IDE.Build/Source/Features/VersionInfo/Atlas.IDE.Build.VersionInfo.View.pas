@@ -73,7 +73,7 @@ implementation
 
 uses
   System.StrUtils,
-  Atlas.IDE.Build.VersionInfo.Keys;
+  Atlas.IDE.Build.VersionInfo.Internals.Keys;
 
 const
   cNumberOptions: array[0..3] of string = (TAtlasVersionInfoView.cMajor, TAtlasVersionInfoView.cMinor,

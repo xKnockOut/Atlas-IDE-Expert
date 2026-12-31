@@ -2,7 +2,7 @@
 /// beantwortet den Zeichner aus der Ablage.</summary>
 /// <remarks>
 /// issues.counts.editor (#2440). Ein Takt (cTickMs) sieht nach, welche Unit vorn
-/// ist; wann gefragt wird, entscheidet Atlas.IDE.Tracker.Issues.UnitCounts
+/// ist; wann gefragt wird, entscheidet Atlas.IDE.Tracker.Issues.Internals.UnitCounts
 /// (Ruhezeit, Fristen, Fehlerpause). Es läuft höchstens eine Abfrage zugleich,
 /// nur für die Unit im vordersten Editor und nur, solange die IDE vorn ist. Zeigt
 /// die Leiste aus issues.mentions (#2139) etwas zur Datei oder ist der Hinweis
@@ -24,7 +24,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Counts,
   Atlas.IDE.Tracker.Issues.Contract.UnitCounts,
   Atlas.IDE.Tracker.Issues.IdeMentions,
-  Atlas.IDE.Tracker.Issues.UnitCounts;
+  Atlas.IDE.Tracker.Issues.Internals.UnitCounts;
 
 type
   /// <summary>Was der Dienst von „Meine Issues“ und dem Editor braucht; die Shell setzt alles.</summary>
@@ -138,8 +138,8 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tracker.Issues.Settings,
   Atlas.IDE.Tracker.Issues.Views,
-  Atlas.IDE.Tracker.Issues.MentionBook,
-  Atlas.IDE.Tracker.Issues.MentionHeads;
+  Atlas.IDE.Tracker.Issues.Internals.MentionBook,
+  Atlas.IDE.Tracker.Issues.Internals.MentionHeads;
 
 const
   /// <summary>Protokollzeile einer gescheiterten Abfrage: Anbieter, Fehlerart.</summary>

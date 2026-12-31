@@ -4,7 +4,7 @@
 /// Ein Projekt ist ein Testprojekt, wenn seine Hauptdatei DUnitX.TestFramework
 /// verwendet. Bei mehreren Kandidaten fragt Atlas einmal in einem
 /// Palettenfenster und merkt sich die Wahl für genau diese Kandidaten
-/// (Atlas.IDE.Tests.Testing.ProjectChoice). Aus Atlas.IDE.Tests.Testing.Runner gelöst; der
+/// (Atlas.IDE.Tests.Testing.Internals.ProjectChoice). Aus Atlas.IDE.Tests.Testing.Runner gelöst; der
 /// Läufer hält nur den Zustand der Läufe. Nur im Hauptthread verwenden.</remarks>
 unit Atlas.IDE.Tests.Testing.Projects;
 
@@ -53,7 +53,7 @@ implementation
 uses
   System.IOUtils,
   Atlas.Plugin.Files.DataFile,
-  Atlas.IDE.Tests.Testing.ProjectChoice,
+  Atlas.IDE.Tests.Testing.Internals.ProjectChoice,
   Atlas.IDE.Tests.Testing.Texts,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Tests.Testing.Contract.Ide,

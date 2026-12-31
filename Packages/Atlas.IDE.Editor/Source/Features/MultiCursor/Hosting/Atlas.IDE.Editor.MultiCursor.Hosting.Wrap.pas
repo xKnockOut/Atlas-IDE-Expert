@@ -1,6 +1,6 @@
 ﻿/// <summary>Markierung beim Tippen umschließen im Editor: Taste, Puffer und Markierung (#672).</summary>
-/// <remarks>Was mit dem Text geschieht, rechnet Atlas.IDE.Editor.MultiCursor.Wrap aus; hier bleiben Taste, Puffer und
-/// Markierung.
+/// <remarks>Was mit dem Text geschieht, rechnet Atlas.IDE.Editor.MultiCursor.Internals.Wrap aus; hier bleiben Taste,
+/// Puffer und Markierung.
 /// - Application.OnMessage fängt im Editor ein Zeichen (WM_CHAR, also auch
 ///   AltGr wie { und [) nur ab, wenn Text markiert ist und das Zeichen nach
 ///   editor.wrapSelection.chars umschließt; sonst tippt die IDE wie immer.

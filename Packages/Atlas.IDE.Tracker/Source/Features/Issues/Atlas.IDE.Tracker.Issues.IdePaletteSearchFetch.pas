@@ -3,7 +3,7 @@
 /// <remarks>
 /// Abfrage einer Issue-Suche, die dem Tippen folgt: Befehlspalette (#1270, Anzeige in
 /// Atlas.IDE.Tracker.Issues.IdePaletteSearch) und ähnliche Issues beim Anlegen (#3805). Was die beiden unterscheidet,
-/// steht in TAtlasIssueSearchUse; die Anfragen selbst stellt Atlas.IDE.Tracker.Issues.SearchRun.
+/// steht in TAtlasIssueSearchUse; die Anfragen selbst stellt Atlas.IDE.Tracker.Issues.Internals.SearchRun.
 /// - Entprellt um Limits.DelayMs (TAtlasIssueSearchDebounce); ein Takt der IDE (IAtlasTrackerHost)
 ///   fragt, solange die Oberfläche offen ist, alle 50 ms, ob die Suche fällig ist.
 /// - Ist die Minutengrenze erreicht (TAtlasIssueSearchBudget), wartet die Suche; es bleibt die letzte Eingabe.
@@ -26,9 +26,9 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.PaletteSearch,
-  Atlas.IDE.Tracker.Issues.PaletteSearchPlan,
-  Atlas.IDE.Tracker.Issues.SearchRun,
+  Atlas.IDE.Tracker.Issues.Internals.PaletteSearch,
+  Atlas.IDE.Tracker.Issues.Internals.PaletteSearchPlan,
+  Atlas.IDE.Tracker.Issues.Internals.SearchRun,
   Atlas.IDE.Tracker.Issues.IssueContext,
   Atlas.Plugin.Diagnostics.Contract,
   Atlas.Plugin.Diagnostics.WorkerSlot;
@@ -137,7 +137,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.Shutdown,
-  Atlas.IDE.Tracker.Issues.RequestCancel,
+  Atlas.IDE.Tracker.Issues.Internals.RequestCancel,
   Atlas.IDE.Tracker.Issues.Views;
 
 const

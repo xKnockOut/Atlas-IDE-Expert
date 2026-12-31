@@ -99,7 +99,7 @@ uses
   Atlas.IDE.Tracker.Issues.IssueCache,
   Atlas.IDE.Tracker.Issues.IssueViewRules,
   Atlas.IDE.Tracker.Issues.Settings,
-  Atlas.IDE.Tracker.Issues.TextFields,
+  Atlas.IDE.Tracker.Issues.Internals.TextFields,
   Atlas.IDE.Tracker.Issues.Texts,
   Atlas.IDE.Tracker.Issues.Views,
   Atlas.Plugin.Markdown.Checklist,

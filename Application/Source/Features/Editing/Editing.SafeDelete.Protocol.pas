@@ -36,7 +36,7 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Semantics.NameResolver,
-  Editing.SafeDelete,
+  Editing.Internals.SafeDelete,
   Atlas.Common.Semantics.References,
   Atlas.Common.Semantics.Contract;
 

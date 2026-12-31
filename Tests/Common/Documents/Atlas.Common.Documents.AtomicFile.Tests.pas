@@ -126,7 +126,7 @@ const
     // Leere Markierungsdatei; ihr Inhalt zählt nicht.
     'Atlas.Common.Index.CacheDirectory.pas',
     // Bestand: Antwortdatei; die Umstellung ändert die Ausnahmeklasse für fünf Aufrufer, eigener Schritt.
-    'Atlas.IDE.Assistants.Access.Inbox.pas',
+    'Atlas.IDE.Assistants.Access.Internals.Inbox.pas',
     // Diagnosedatei, jederzeit neu erzeugbar.
     'Atlas.IDE.Base.Core.Diagnostics.Timing.pas',
     // Eigener Ersetzweg über TFile.Replace; TAtlasDataFile wäre ein Feature-Zyklus (siehe WriteFileSafely).

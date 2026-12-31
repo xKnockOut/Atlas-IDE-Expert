@@ -1,8 +1,8 @@
 ﻿/// <summary>Umschließung entfernen im Editor: Server fragen, Liste an der Schreibmarke, Vorschau und Änderung
 /// (#657).</summary>
 /// <remarks>Die Konstrukte und ihre Edits rechnet der Server (atlas.server.unwrap), die Antwort liest
-/// Atlas.IDE.Editor.Unwrap.Answer, die Liste zeichnet Atlas.IDE.Editor.Unwrap.Hosting.Window; hier bleiben Anfrage,
-/// Tasten, Vorschau und das Übernehmen.
+/// Atlas.IDE.Editor.Unwrap.Internals.Answer, die Liste zeichnet Atlas.IDE.Editor.Unwrap.Hosting.Window; hier bleiben
+/// Anfrage, Tasten, Vorschau und das Übernehmen.
 /// - Strg+Umschalt+Entf (keys.unwrap.key) schickt den Puffer und die Stelle
 ///   der Schreibmarke an den Server und zeigt die Liste an der Schreibmarke.
 ///   Bei nur einem Konstrukt entfällt die Liste, die Vorschau steht gleich da.

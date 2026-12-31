@@ -21,7 +21,7 @@
 ///     Mitglied eine erschlossene Stelle (#1119) oder einen Verweis außerhalb
 ///     von Pascal-Quelltext, bleibt es Weiterleitung, und eine Warnung nennt die
 ///     Stelle.
-/// Die Logik liegt in Editing.ExtractClass.</remarks>
+/// Die Logik liegt in Editing.Internals.ExtractClass.</remarks>
 unit Editing.ExtractClass.Protocol;
 
 interface
@@ -98,9 +98,9 @@ uses
   Atlas.Common.Localization.Texts,
   Atlas.Text.Json,
   Atlas.Text.PathKeys,
-  Editing.ExtractClass,
+  Editing.Internals.ExtractClass,
   Editing.ExtractSuperclass.Protocol,
-  Editing.MoveClass,
+  Editing.Internals.MoveClass,
   Editing.MoveClass.Protocol,
   Editing.WorkspaceChanges,
   Atlas.Common.Semantics.References.Settings;

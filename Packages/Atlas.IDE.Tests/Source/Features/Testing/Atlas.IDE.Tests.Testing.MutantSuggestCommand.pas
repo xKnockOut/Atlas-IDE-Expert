@@ -17,7 +17,7 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.Settings.Values,
-  Atlas.IDE.Tests.Testing.MutationResults,
+  Atlas.IDE.Tests.Testing.Internals.MutationResults,
   Atlas.IDE.Tests.Testing.BoundaryCasesCommand;
 
 type

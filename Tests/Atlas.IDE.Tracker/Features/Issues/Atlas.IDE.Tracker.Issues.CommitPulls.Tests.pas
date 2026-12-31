@@ -110,7 +110,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.Tracker.Issues.CodeLinks,
+  Atlas.IDE.Tracker.Issues.Internals.CodeLinks,
   Atlas.IDE.Tracker.Issues.Contract.CodeLinks,
   Atlas.IDE.Tracker.Issues.Connections,
   Atlas.IDE.Tracker.Issues.TestSupport;

@@ -42,9 +42,9 @@ uses
   Winapi.Windows,
   System.Classes,
   Atlas.WinBase.Process,
-  Atlas.IDE.Build.Tasks.Matchers,
+  Atlas.IDE.Build.Tasks.Internals.Matchers,
   Atlas.Plugin.Processes.OutputLines,
-  Atlas.IDE.Build.Tasks.Commands,
+  Atlas.IDE.Build.Tasks.Internals.Commands,
   Atlas.IDE.Build.Tasks.Texts;
 
 type

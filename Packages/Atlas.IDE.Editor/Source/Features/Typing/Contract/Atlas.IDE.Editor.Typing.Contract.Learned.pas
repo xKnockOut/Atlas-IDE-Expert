@@ -3,7 +3,7 @@
 /// <remarks>
 /// Vertrag der gelernten Vorschläge (#1890): Muster, Vorschlag und Anfrage an den Server, die Lernzähler und die
 /// Rechnungen, die der Editorteil (Atlas.IDE.Editor.Typing.Hosting.LearnedSuggestions, .Hosting.LearnedList)
-/// braucht. Gerechnet wird in Atlas.IDE.Editor.Typing.LearnedSuggestions und .LearnedUsage;
+/// braucht. Gerechnet wird in Atlas.IDE.Editor.Typing.Internals.LearnedSuggestions und .LearnedUsage;
 /// Atlas.IDE.Editor.Typing.Providers.Learned stellt das als IAtlasLearnedRules bereit.</remarks>
 unit Atlas.IDE.Editor.Typing.Contract.Learned;
 
@@ -69,7 +69,7 @@ type
     Adjust: TArray<TAtlasLearnedAdjust>;
   end;
 
-  /// <summary>Lernzähler je Projektgruppe und Muster (Atlas.IDE.Editor.Typing.LearnedUsage).</summary>
+  /// <summary>Lernzähler je Projektgruppe und Muster (Atlas.IDE.Editor.Typing.Internals.LearnedUsage).</summary>
   IAtlasLearnedUsage = interface
     ['{FF84761C-85D8-41FD-BBB5-EFE21E41DDBB}']
     /// <summary>Projektgruppe, für die die folgenden Zähler gelten.</summary>

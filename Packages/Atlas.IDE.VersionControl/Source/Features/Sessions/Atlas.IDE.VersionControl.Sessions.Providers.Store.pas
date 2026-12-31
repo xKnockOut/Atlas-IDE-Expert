@@ -35,7 +35,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.Files.DataFile,
-  Atlas.IDE.VersionControl.Sessions.Model;
+  Atlas.IDE.VersionControl.Sessions.Internals.Model;
 
 const
   /// <summary>Name der Ablage im Protokoll.</summary>

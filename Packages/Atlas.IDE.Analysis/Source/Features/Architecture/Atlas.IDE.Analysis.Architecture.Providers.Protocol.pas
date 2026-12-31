@@ -30,8 +30,8 @@ type
 implementation
 
 uses
-  Atlas.IDE.Analysis.Architecture.Model,
-  Atlas.IDE.Analysis.Architecture.Commands;
+  Atlas.IDE.Analysis.Architecture.Internals.Model,
+  Atlas.IDE.Analysis.Architecture.Internals.Commands;
 
 { TAtlasArchitectureProtocol }
 

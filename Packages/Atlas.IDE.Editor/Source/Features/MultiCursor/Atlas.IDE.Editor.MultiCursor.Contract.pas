@@ -4,7 +4,7 @@
 /// Vertrag mehrerer Einfügemarken (#589) und des Umschließens der Markierung (#672): Marken, Tasten, das Ergebnis des
 /// Umschließens und die Sitzung, wie sie der Editorteil (Atlas.IDE.Editor.MultiCursor.Hosting.Editor, .Hosting.Wrap)
 /// braucht, den Rahmen mit Alt+Ziehen (#2290) und fortlaufende Werte (#2559). Gerechnet wird in
-/// Atlas.IDE.Editor.MultiCursor.Carets, .Keys, .Wrap, .Box, .Sequence und .Session;
+/// Atlas.IDE.Editor.MultiCursor.Internals.Carets, .Keys, .Wrap, .Box, .Sequence und .Session;
 /// Atlas.IDE.Editor.MultiCursor.Providers.Rules stellt das als IAtlasMultiCursorRules bereit.</remarks>
 unit Atlas.IDE.Editor.MultiCursor.Contract;
 
@@ -89,13 +89,14 @@ type
     Count: Integer;
     Start: Int64;
     Step: Int64;
-    /// <summary>0, 00, $0, A, a oder ein Muster mit # (Atlas.IDE.Editor.MultiCursor.Sequence).</summary>
+    /// <summary>0, 00, $0, A, a oder ein Muster mit # (Atlas.IDE.Editor.MultiCursor.Internals.Sequence).</summary>
     Format: string;
     /// <summary>Vom letzten Wert zum ersten.</summary>
     Reverse: Boolean;
   end;
 
-  /// <summary>Laufende Marken über einem Editorpuffer (Atlas.IDE.Editor.MultiCursor.Session). Nur im Hauptthread.
+  /// <summary>Laufende Marken über einem Editorpuffer (Atlas.IDE.Editor.MultiCursor.Internals.Session). Nur im
+  /// Hauptthread.
   /// </summary>
   IAtlasMultiCursorSession = interface
     ['{D6CC6C00-7A4C-46C4-A0E5-5F5474219C25}']

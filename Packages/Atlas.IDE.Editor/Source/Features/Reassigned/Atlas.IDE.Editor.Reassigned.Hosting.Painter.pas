@@ -2,7 +2,7 @@
 /// (#712).</summary>
 /// <remarks>
 /// Welche Namen zählen, rechnet der Server (atlas.server.reassigned, Atlas.Common.Semantics.Reassigned); Antwort lesen
-/// und Linien rechnen Atlas.IDE.Editor.Reassigned.Marks. Hier bleiben Zeitgeber, Anfrage und Zeichnen.
+/// und Linien rechnen Atlas.IDE.Editor.Reassigned.Internals.Marks. Hier bleiben Zeitgeber, Anfrage und Zeichnen.
 /// - Ein Zeitgeber (250 ms) liest die Ansicht vorn. Ruht der Text 700 ms, fragt
 ///   Atlas den laufenden Server im Hintergrund nach den Stellen im sichtbaren
 ///   Teil mit einer Bildschirmhöhe Rand (Arten aus

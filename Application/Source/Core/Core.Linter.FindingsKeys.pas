@@ -218,8 +218,9 @@ end;
 
 type
   /// <summary>Namen der Routinen mit der Direktive noreturn. Ein Aufruf eines solchen Namens beendet für die Regeln den
-  /// Ablauf, wenn keine Routine gleichen Namens sie nicht trägt (Rules.Derived, TNoReturnMemo); gefragt wird der ganze
-  /// Index, nicht nur die uses-Hülle. Welche Units zählen, entscheidet TLinterFindingsKeys.CountedUnits.</summary>
+  /// Ablauf, wenn keine Routine gleichen Namens sie nicht trägt (Rules.Internals.Derived, TNoReturnMemo); gefragt wird
+  /// der ganze Index, nicht nur die uses-Hülle. Welche Units zählen, entscheidet
+  /// TLinterFindingsKeys.CountedUnits.</summary>
   TNoReturnNames = class
   private
     /// <summary>Name (klein) → True, solange jede Routine dieses Namens die Direktive trägt.</summary>

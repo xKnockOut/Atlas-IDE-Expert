@@ -28,10 +28,10 @@ uses
   Atlas.Common.Pascal.TokenCursor,
   Atlas.Common.Pascal.EventAssignments,
   Atlas.Common.Semantics.NameResolver,
-  Editing.MethodWithoutSelf,
-  Editing.MethodWithoutSelf.Types,
-  Editing.MethodWithoutSelf.Lookup,
-  Editing.PromoteVariable;
+  Editing.Internals.MethodWithoutSelf,
+  Editing.Internals.MethodWithoutSelf.Types,
+  Editing.Internals.MethodWithoutSelf.Lookup,
+  Editing.Internals.PromoteVariable;
 
 /// <summary>Steht AName als ganzes Wort (ohne Groß-/Kleinschreibung) in AText?</summary>
 function MentionsWord(const AText, AName: string): Boolean;

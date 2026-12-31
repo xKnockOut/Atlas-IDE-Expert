@@ -37,7 +37,7 @@ uses
   Atlas.Text.Json,
   Atlas.Tests.Files,
   Atlas.IDE.SelfTest.Scenarios.Contract,
-  Atlas.IDE.SelfTest.Scenarios.Conditions,
+  Atlas.IDE.SelfTest.Scenarios.Internals.Conditions,
   Atlas.IDE.SelfTest.Scenarios.Reader;
 
 /// <summary>Das Schema als JSON-Objekt; der Aufrufer gibt es frei.</summary>

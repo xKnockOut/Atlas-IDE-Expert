@@ -45,7 +45,7 @@ uses
   System.Generics.Collections,
   Atlas.Plugin.Completion.Contract,
   Atlas.IDE.Editor.Completion.Contract,
-  Atlas.IDE.Editor.Completion.Controller,
+  Atlas.IDE.Editor.Completion.Internals.Controller,
   Atlas.Plugin.Completion.Ranking,
   Atlas.Plugin.Completion.Sets,
   Atlas.Plugin.Completion.Presentation,

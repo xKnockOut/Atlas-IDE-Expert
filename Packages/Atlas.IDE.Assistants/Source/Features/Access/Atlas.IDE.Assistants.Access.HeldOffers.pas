@@ -2,8 +2,8 @@
 /// Menschen.</summary>
 /// <remarks>
 /// Zurückgehaltene Änderungen von KI-Assistenten in der IDE (#2605, Liste und Plan in
-/// Atlas.IDE.Assistants.Access.HeldEdits): Der Bearbeitungseingang legt eine Änderung an einer ungespeichert geänderten
-/// Datei hier ab, statt sie abzulehnen. Der Mensch sieht
+/// Atlas.IDE.Assistants.Access.Internals.HeldEdits): Der Bearbeitungseingang legt eine Änderung an einer ungespeichert
+/// geänderten Datei hier ab, statt sie abzulehnen. Der Mensch sieht
 /// - einen Eintrag in der Benachrichtigungszentrale (nur Text, Quelle „assistants“),
 /// - im Verhalten „einblenden“ einen Hinweis unten rechts mit „Speichern und übernehmen“, „Als Vergleich öffnen“ und
 ///   „Verwerfen“,
@@ -23,8 +23,8 @@ uses
   System.SysUtils,
   System.Types,
   Atlas.Plugin.Files.Contract,
-  Atlas.IDE.Assistants.Access.EditInbox,
-  Atlas.IDE.Assistants.Access.HeldEdits,
+  Atlas.IDE.Assistants.Access.Internals.EditInbox,
+  Atlas.IDE.Assistants.Access.Internals.HeldEdits,
   Atlas.IDE.Assistants.Access.Log,
   Atlas.IDE.Assistants.Access.EditMarks,
   Atlas.IDE.Assistants.Access.Services,
@@ -93,7 +93,7 @@ uses
   Atlas.Plugin.Notifications.Contract,
   Atlas.Plugin.Files.TextDiff,
   Atlas.Plugin.Editor.WorkspacePlan,
-  Atlas.IDE.Assistants.Access.EditPlan,
+  Atlas.IDE.Assistants.Access.Internals.EditPlan,
   Atlas.ToolsApi.Theme.Style,
   Atlas.IDE.Assistants.Access.LogEntries,
   Atlas.Vcl.Popup.Window,

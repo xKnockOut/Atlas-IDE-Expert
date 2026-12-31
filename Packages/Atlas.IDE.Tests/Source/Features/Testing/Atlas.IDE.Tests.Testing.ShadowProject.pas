@@ -26,7 +26,7 @@ uses
   Atlas.Plugin.Diagnostics.WorkerSlot,
   Atlas.Plugin.Files.TextFile,
   Atlas.IDE.Tests.Testing.Run,
-  Atlas.IDE.Tests.Testing.MutationShadow,
+  Atlas.IDE.Tests.Testing.Internals.MutationShadow,
   Atlas.IDE.Tests.Testing.Contract,
   Atlas.IDE.Tests.Testing.ShadowProjectState;
 

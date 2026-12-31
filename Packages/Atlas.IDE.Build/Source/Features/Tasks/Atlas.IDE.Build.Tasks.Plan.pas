@@ -23,7 +23,7 @@ interface
 uses
   Atlas.Plugin.Status.Contract,
   Atlas.IDE.Build.Tasks.Contract,
-  Atlas.IDE.Build.Tasks.PreBuild,
+  Atlas.IDE.Build.Tasks.Internals.PreBuild,
   Atlas.IDE.Build.Tasks.Runs;
 
 type

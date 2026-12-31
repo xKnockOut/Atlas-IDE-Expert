@@ -73,7 +73,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Text.TestResults,
-  Atlas.IDE.Tests.Testing.Hang,
+  Atlas.IDE.Tests.Testing.Internals.Hang,
   Atlas.IDE.Tests.Testing.Run;
 
 const

@@ -21,7 +21,7 @@ uses
   System.SysUtils,
   System.Classes,
   Atlas.Plugin.Diagnostics.WorkerSlot,
-  Atlas.IDE.Tracker.Issues.BulkProgress,
+  Atlas.IDE.Tracker.Issues.Internals.BulkProgress,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.BulkCommands,
   Atlas.IDE.Tracker.Issues.Contract.BulkDialog,
@@ -137,9 +137,9 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.Shutdown,
-  Atlas.IDE.Tracker.Issues.BulkRun,
+  Atlas.IDE.Tracker.Issues.Internals.BulkRun,
   Atlas.IDE.Tracker.Issues.BulkTexts,
-  Atlas.IDE.Tracker.Issues.RequestCancel,
+  Atlas.IDE.Tracker.Issues.Internals.RequestCancel,
   Atlas.IDE.Tracker.Issues.Settings,
   Atlas.IDE.Tracker.Issues.Workflow;
 

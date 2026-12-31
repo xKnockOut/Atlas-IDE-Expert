@@ -79,7 +79,7 @@ uses
   System.SysUtils,
   System.StrUtils,
   Atlas.IDE.Welcome.Page.QuickActions,
-  Atlas.IDE.Tracker.Issues.Naming,
+  Atlas.IDE.Tracker.Issues.Internals.Naming,
   Atlas.IDE.Tracker.Issues.MyIssues,
   Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Settings.Scopes,

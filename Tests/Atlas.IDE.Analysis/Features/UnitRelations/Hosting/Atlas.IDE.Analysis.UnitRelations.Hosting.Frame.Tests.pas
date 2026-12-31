@@ -58,12 +58,12 @@ implementation
 
 uses
   Atlas.IDE.Analysis.UnitRelations.Contract,
-  Atlas.IDE.Analysis.UnitRelations.Model,
+  Atlas.IDE.Analysis.UnitRelations.Internals.Model,
   Vcl.Controls,
   System.SysUtils,
   Vcl.ComCtrls,
   Atlas.IDE.Analysis.UnitRelations.Hosting.Texts,
-  Atlas.IDE.Analysis.UnitRelations.Model.Tests;
+  Atlas.IDE.Analysis.UnitRelations.Internals.Model.Tests;
 
 { TAtlasUnitRelationsFrameTests }
 

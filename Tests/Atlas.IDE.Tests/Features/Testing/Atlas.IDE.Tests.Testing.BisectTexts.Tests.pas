@@ -46,8 +46,8 @@ uses
   System.SysUtils,
   Atlas.Plugin.Localization.Strings,
   Atlas.Tests.Lists,
-  Atlas.IDE.Tests.Testing.Bisect,
-  Atlas.IDE.Tests.Testing.BisectGroup,
+  Atlas.IDE.Tests.Testing.Internals.Bisect,
+  Atlas.IDE.Tests.Testing.Internals.BisectGroup,
   Atlas.IDE.Tests.Testing.Contract.Bisect,
   Atlas.IDE.Tests.Testing.BisectTexts;
 

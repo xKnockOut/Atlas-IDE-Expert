@@ -32,7 +32,7 @@ uses
   System.Types,
   Atlas.Plugin.Style.Palette,
   Atlas.IDE.Editor.ExpressionType.Contract,
-  Atlas.IDE.Editor.ExpressionType.Answer,
+  Atlas.IDE.Editor.ExpressionType.Internals.Answer,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Editor.ExpressionType.Hosting.Tip;
 

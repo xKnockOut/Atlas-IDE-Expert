@@ -19,21 +19,21 @@ type
 implementation
 
 uses
-  Atlas.IDE.Designer.Forms.Anchors,
-  Atlas.IDE.Designer.Forms.ButtonBar,
-  Atlas.IDE.Designer.Forms.Components,
-  Atlas.IDE.Designer.Forms.DefaultSizes,
-  Atlas.IDE.Designer.Forms.FitContainer,
-  Atlas.IDE.Designer.Forms.FitText,
-  Atlas.IDE.Designer.Forms.FormGrid,
-  Atlas.IDE.Designer.Forms.Gaps,
-  Atlas.IDE.Designer.Forms.GridSnap,
-  Atlas.IDE.Designer.Forms.InsertSpace,
-  Atlas.IDE.Designer.Forms.Layout,
-  Atlas.IDE.Designer.Forms.MultiResize,
-  Atlas.IDE.Designer.Forms.Neighbours,
-  Atlas.IDE.Designer.Forms.Reparent,
-  Atlas.IDE.Designer.Forms.Scale;
+  Atlas.IDE.Designer.Forms.Internals.Anchors,
+  Atlas.IDE.Designer.Forms.Internals.ButtonBar,
+  Atlas.IDE.Designer.Forms.Internals.Components,
+  Atlas.IDE.Designer.Forms.Internals.DefaultSizes,
+  Atlas.IDE.Designer.Forms.Internals.FitContainer,
+  Atlas.IDE.Designer.Forms.Internals.FitText,
+  Atlas.IDE.Designer.Forms.Internals.FormGrid,
+  Atlas.IDE.Designer.Forms.Internals.Gaps,
+  Atlas.IDE.Designer.Forms.Internals.GridSnap,
+  Atlas.IDE.Designer.Forms.Internals.InsertSpace,
+  Atlas.IDE.Designer.Forms.Internals.Layout,
+  Atlas.IDE.Designer.Forms.Internals.MultiResize,
+  Atlas.IDE.Designer.Forms.Internals.Neighbours,
+  Atlas.IDE.Designer.Forms.Internals.Reparent,
+  Atlas.IDE.Designer.Forms.Internals.Scale;
 
 class function TAtlasDesignerLayoutLogics.New: TAtlasDesignerLayoutLogic;
 begin

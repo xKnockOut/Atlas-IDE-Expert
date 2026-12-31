@@ -133,7 +133,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.Shutdown,
-  Atlas.IDE.Tracker.Issues.RequestCancel,
+  Atlas.IDE.Tracker.Issues.Internals.RequestCancel,
   Atlas.IDE.Tracker.Issues.Settings;
 
 /// <summary>Schlüssel der Ablage: Tracker, Projekt, Einfügemarke und Text.</summary>

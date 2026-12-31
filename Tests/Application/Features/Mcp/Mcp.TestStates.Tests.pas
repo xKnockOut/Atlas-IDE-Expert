@@ -11,7 +11,7 @@ uses
   Atlas.Common.Compiler.IdeBuild,
   Mcp.Contract.TestStates,
   Mcp.TestStates,
-  Mcp.TestTools;
+  Mcp.Internals.TestTools;
 
 type
   /// <summary>Tests der Klasse TMcpTestStates.</summary>

@@ -125,11 +125,11 @@ type
 implementation
 
 uses
-  Atlas.IDE.Search.UnitSearch.Model,
-  Atlas.IDE.Search.UnitSearch.Sections,
-  Atlas.IDE.Search.UnitSearch.UseUnit,
-  Atlas.IDE.Search.UnitSearch.Plan,
-  Atlas.IDE.Search.UnitSearch.State;
+  Atlas.IDE.Search.UnitSearch.Internals.Model,
+  Atlas.IDE.Search.UnitSearch.Internals.Sections,
+  Atlas.IDE.Search.UnitSearch.Internals.UseUnit,
+  Atlas.IDE.Search.UnitSearch.Internals.Plan,
+  Atlas.IDE.Search.UnitSearch.Internals.State;
 
 type
   /// <summary>IAtlasUnitSearchState über einen eigenen TAtlasUnitSearchState.</summary>

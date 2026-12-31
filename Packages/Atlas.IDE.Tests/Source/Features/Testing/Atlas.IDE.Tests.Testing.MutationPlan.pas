@@ -20,8 +20,8 @@ unit Atlas.IDE.Tests.Testing.MutationPlan;
 interface
 
 uses
-  Atlas.IDE.Tests.Testing.Mutants,
-  Atlas.IDE.Tests.Testing.MutationResults;
+  Atlas.IDE.Tests.Testing.Internals.Mutants,
+  Atlas.IDE.Tests.Testing.Internals.MutationResults;
 
 type
 {$SCOPEDENUMS ON}

@@ -3,7 +3,8 @@
 /// <remarks>
 /// Vertrag des Features Struktur (mitlaufender Kopf #506, Anweisungsblöcke #1230, Blocklinien und Paare #514,
 /// #653): Typen des Kopfs und die Entscheidungen als Interface für das Hosting (IAtlasStickyPlan). Die Rechnung steht
-/// in Atlas.IDE.Editor.Structure.StickyBlocks und .StickyPlan; die Composition des Features reicht sie dem Hosting.
+/// in Atlas.IDE.Editor.Structure.Internals.StickyBlocks und .StickyPlan; die Composition des Features reicht sie dem
+/// Hosting.
 /// </remarks>
 unit Atlas.IDE.Editor.Structure.Contract;
 

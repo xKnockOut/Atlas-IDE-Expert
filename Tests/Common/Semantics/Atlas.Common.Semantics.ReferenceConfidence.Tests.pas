@@ -104,7 +104,7 @@ uses
   Atlas.Common.Semantics.Hierarchies,
   Atlas.Common.Semantics.Renames,
   Mcp.CodeTools,
-  Mcp.Confirm,
+  Mcp.Internals.Confirm,
   Mcp.EditTools,
   Atlas.Tests.SourceText,
   Lsp.References;

@@ -32,7 +32,7 @@ implementation
 uses
   Atlas.Plugin.Diagnostics.Contract,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.VersionControl.LocalHistory.VcsCommands;
+  Atlas.IDE.VersionControl.LocalHistory.Internals.VcsCommands;
 
 { TAtlasLocalHistoryMarkingRunner }
 

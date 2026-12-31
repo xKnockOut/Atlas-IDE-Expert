@@ -34,7 +34,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.Plugin.Lsp.WorkspaceEdits,
-  Atlas.IDE.Tests.Testing.LeakSetup,
+  Atlas.IDE.Tests.Testing.Internals.LeakSetup,
   Atlas.IDE.Tests.Testing.Contract.Ide,
   Atlas.IDE.Tests.Testing.Host,
   Atlas.ToolsApi.Files.Service,

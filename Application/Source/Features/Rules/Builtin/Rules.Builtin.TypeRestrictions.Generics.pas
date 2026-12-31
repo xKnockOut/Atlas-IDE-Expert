@@ -64,16 +64,16 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.RoutineBody,
-  Rules.Derived,
+  Rules.Internals.Derived,
   Rules.Builtin.Inheritance,
   Atlas.Common.Semantics.NameResolver,
-  Rules.Builtin.TypeRestrictions.Heads,
-  Rules.Builtin.TypeRestrictions.Symbols,
+  Rules.Internals.Builtin.TypeRestrictions.Heads,
+  Rules.Internals.Builtin.TypeRestrictions.Symbols,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.TokenCursor,
   Atlas.Common.Pascal.SyntaxNodes,
   Atlas.Common.Findings.Contract,
-  Rules.Trees,
+  Rules.Internals.Trees,
   Atlas.Common.Severity.Contract;
 
 {$SCOPEDENUMS ON}

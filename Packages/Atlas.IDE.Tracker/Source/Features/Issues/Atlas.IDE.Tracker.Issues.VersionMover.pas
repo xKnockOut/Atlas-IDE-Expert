@@ -24,7 +24,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.CiBuild.Contract,
-  Atlas.IDE.Tracker.Issues.BulkRun,
+  Atlas.IDE.Tracker.Issues.Internals.BulkRun,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.BulkCommands,
   Atlas.IDE.Tracker.Issues.Contract.Ci,

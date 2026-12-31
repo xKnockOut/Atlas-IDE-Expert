@@ -25,7 +25,7 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Semantics.NameResolver,
-  Editing.Overloads;
+  Editing.Internals.Overloads;
 
 type
   TOverloadsProtocol = class

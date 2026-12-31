@@ -67,7 +67,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.IDE.Tracker.Issues.Contract.QueryAssist,
   Atlas.IDE.Tracker.Issues.GitHubCommandCheck,
-  Atlas.IDE.Tracker.Issues.GitHubCommandText,
+  Atlas.IDE.Tracker.Issues.Internals.GitHubCommandText,
   Atlas.IDE.Tracker.Issues.TestSupport;
 
 const

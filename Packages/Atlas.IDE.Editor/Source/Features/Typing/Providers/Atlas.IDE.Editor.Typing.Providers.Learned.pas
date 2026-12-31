@@ -1,8 +1,8 @@
 ﻿/// <summary>Stellt die Rechnungen und Lernzähler der gelernten Vorschläge als IAtlasLearnedRules bereit.</summary>
 /// <remarks>
-/// Stellt die Rechnungen von Atlas.IDE.Editor.Typing.LearnedSuggestions und die Lernzähler aus
-/// Atlas.IDE.Editor.Typing.LearnedUsage als IAtlasLearnedRules für den Editorteil bereit (#1890); die Composition
-/// reicht sie beim Anmelden an Atlas.IDE.Editor.Typing.Hosting.LearnedSuggestions.</remarks>
+/// Stellt die Rechnungen von Atlas.IDE.Editor.Typing.Internals.LearnedSuggestions und die Lernzähler aus
+/// Atlas.IDE.Editor.Typing.Internals.LearnedUsage als IAtlasLearnedRules für den Editorteil bereit (#1890); die
+/// Composition reicht sie beim Anmelden an Atlas.IDE.Editor.Typing.Hosting.LearnedSuggestions.</remarks>
 unit Atlas.IDE.Editor.Typing.Providers.Learned;
 
 interface
@@ -27,8 +27,8 @@ type
 implementation
 
 uses
-  Atlas.IDE.Editor.Typing.LearnedSuggestions,
-  Atlas.IDE.Editor.Typing.LearnedUsage;
+  Atlas.IDE.Editor.Typing.Internals.LearnedSuggestions,
+  Atlas.IDE.Editor.Typing.Internals.LearnedUsage;
 
 type
   /// <summary>Lernzähler als Vertrag; gibt sie mit dem letzten Verweis frei.</summary>

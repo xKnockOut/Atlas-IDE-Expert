@@ -7,7 +7,7 @@
 ///     "added": [eingetragene], "toImplementation": [wegen Kreisverweis ins
 ///     implementation-uses verlegte]}.
 /// Das Plugin schickt vorher den Puffer; die Logik liegt in
-/// Editing.SmartPaste.</remarks>
+/// Editing.Internals.SmartPaste.</remarks>
 unit Editing.SmartPaste.Protocol;
 
 interface
@@ -16,7 +16,7 @@ uses
   System.SysUtils,
   System.JSON,
   Atlas.Common.Pascal.SyntaxTree,
-  Editing.SmartPaste,
+  Editing.Internals.SmartPaste,
   Atlas.Common.Semantics.Contract;
 
 type

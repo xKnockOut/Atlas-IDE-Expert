@@ -43,9 +43,9 @@ uses
   Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Editor.Refactoring.Contract,
   Atlas.IDE.Editor.Refactoring.Services,
-  Atlas.IDE.Editor.Refactoring.Texts,
+  Atlas.IDE.Editor.Refactoring.Internals.Texts,
   Atlas.IDE.Editor.Refactoring.ServerEdit,
-  Atlas.IDE.Editor.Refactoring.TypeChange,
+  Atlas.IDE.Editor.Refactoring.Internals.TypeChange,
   Atlas.Plugin.Lsp.ServerEdits,
   Atlas.Text.Json;
 

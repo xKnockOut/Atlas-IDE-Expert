@@ -96,7 +96,7 @@ uses
   Atlas.Plugin.Files.TextFile,
   Atlas.IDE.Tests.Testing.Debug,
   Atlas.IDE.Tests.Testing.Debugger,
-  Atlas.IDE.Tests.Testing.Hang,
+  Atlas.IDE.Tests.Testing.Internals.Hang,
   Atlas.IDE.Tests.Testing.Host,
   Atlas.IDE.Tests.Testing.LastRunStore,
   Atlas.IDE.Tests.Testing.Projects,

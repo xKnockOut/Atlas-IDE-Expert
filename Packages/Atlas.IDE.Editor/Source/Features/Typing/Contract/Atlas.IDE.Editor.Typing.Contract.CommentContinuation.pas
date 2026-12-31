@@ -3,8 +3,8 @@
 /// <remarks>
 /// Vertrag von „Kommentar beim Enter fortsetzen“ (#696): die Typen und Rechnungen, die der Editorteil
 /// (Atlas.IDE.Editor.Typing.Hosting.CommentContinuation) braucht. Gerechnet wird in
-/// Atlas.IDE.Editor.Typing.CommentContinuation; Atlas.IDE.Editor.Typing.Providers.CommentContinuation stellt das als
-/// IAtlasCommentContinuationRules bereit.</remarks>
+/// Atlas.IDE.Editor.Typing.Internals.CommentContinuation; Atlas.IDE.Editor.Typing.Providers.CommentContinuation stellt
+/// das als IAtlasCommentContinuationRules bereit.</remarks>
 unit Atlas.IDE.Editor.Typing.Contract.CommentContinuation;
 
 interface

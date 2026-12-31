@@ -29,7 +29,7 @@ uses
   Atlas.Common.Compiler.Contract,
   Atlas.Common.Compiler.IdeBuild,
   Mcp.Contract.TestStates,
-  Mcp.TestTools;
+  Mcp.Internals.TestTools;
 
 type
   /// <summary>Was an jedem Stand gleich bleibt.</summary>

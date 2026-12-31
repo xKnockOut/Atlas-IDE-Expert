@@ -156,7 +156,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.VersionsView,
   Atlas.IDE.Tracker.Issues.Rights,
   Atlas.IDE.Tracker.Issues.Texts,
-  Atlas.IDE.Tracker.Issues.VersionsPlan,
+  Atlas.IDE.Tracker.Issues.Internals.VersionsPlan,
   Atlas.IDE.Tracker.Issues.Views;
 
 const

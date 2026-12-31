@@ -69,7 +69,7 @@ unit Rules.Builtin.TypeDeclarations;
 interface
 
 uses
-  Rules.Registry;
+  Rules.Internals.Registry;
 
 /// <summary>Trägt die 5 Regeln dieses Bereichs in ARegistry ein.</summary>
 procedure RegisterTypeDeclarationRules(const ARegistry: TRuleRegistry);

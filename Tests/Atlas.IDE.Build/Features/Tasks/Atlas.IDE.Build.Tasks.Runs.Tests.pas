@@ -31,7 +31,7 @@ uses
   System.SysUtils,
   System.DateUtils,
   Atlas.IDE.Build.Tasks.Contract,
-  Atlas.IDE.Build.Tasks.Matchers,
+  Atlas.IDE.Build.Tasks.Internals.Matchers,
   Atlas.IDE.Build.Tasks.Runs;
 
 function Run(const AName: string; AExitCode, AErrors, AWarnings: Integer): TAtlasTaskRun;

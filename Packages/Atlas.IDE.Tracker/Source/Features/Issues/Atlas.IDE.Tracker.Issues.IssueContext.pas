@@ -17,7 +17,7 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.IssueCache,
-  Atlas.IDE.Tracker.Issues.PaletteSearch,
+  Atlas.IDE.Tracker.Issues.Internals.PaletteSearch,
   Atlas.Plugin.Diagnostics.Contract,
   Atlas.Plugin.Diagnostics.WorkerSlot,
   Atlas.IDE.Tracker.Issues.Contract.Preview,

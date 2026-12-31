@@ -14,7 +14,7 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Completion.Request,
-  Lsp.CompletionAnonymous,
+  Lsp.Internals.CompletionAnonymous,
   Lsp.Completion.Names,
   Atlas.Common.Completion.Contract;
 

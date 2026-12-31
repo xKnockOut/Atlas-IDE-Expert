@@ -444,7 +444,7 @@ uses
   Atlas.Common.Diagnostics.StackGuard,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Documents.TextDocument,
-  Lsp.CompactJson,
+  Lsp.Internals.CompactJson,
   Atlas.Common.JsonRpc.CustomCancellation,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Checks.OrderedRun;

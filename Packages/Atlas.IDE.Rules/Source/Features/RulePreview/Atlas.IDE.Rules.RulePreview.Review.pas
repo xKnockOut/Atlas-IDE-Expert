@@ -32,7 +32,7 @@ implementation
 uses
   System.JSON,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Rules.RulePreview.Texts,
+  Atlas.IDE.Rules.RulePreview.Internals.Texts,
   Atlas.IDE.Rules.RulePreview.Run;
 
 procedure Say(const AServices: TAtlasRulePreviewServices; const AText: string);

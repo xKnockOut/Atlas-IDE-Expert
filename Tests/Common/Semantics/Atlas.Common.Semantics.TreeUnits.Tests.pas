@@ -59,7 +59,7 @@ uses
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
   Rules.Contract,
-  Rules.Trees,
+  Rules.Internals.Trees,
   Rules.Engine,
   Atlas.Common.Semantics.Contract,
   Atlas.Common.Semantics.NameResolver,

@@ -1,8 +1,8 @@
 ﻿/// <summary>Dialog „#1926 beenden“: Ergebnis der Prüfung vor dem Beenden eines Issues, nicht modal.</summary>
 /// <remarks>
 /// Dialog der Prüfung beim Beenden (#2053), ohne Open Tools API und nicht modal: Der Ablauf
-/// (Atlas.IDE.Tracker.Issues.IssueFinish) öffnet ihn über IAtlasFinishDialogs und schickt jeden neuen Stand mit
-/// ShowResult; bewertet ist er schon (Atlas.IDE.Tracker.Issues.Contract.FinishCheck).
+/// (Atlas.IDE.Tracker.Issues.Internals.IssueFinish) öffnet ihn über IAtlasFinishDialogs und schickt jeden neuen Stand
+/// mit ShowResult; bewertet ist er schon (Atlas.IDE.Tracker.Issues.Contract.FinishCheck).
 /// - Je Abschnitt eine Zeile mit Zeichen, Überschrift und Stand; offene Punkte der Checkliste und Befunde stehen
 ///   darunter in einer Liste. Doppelklick oder Enter springt zum Befund, der Dialog bleibt offen.
 /// - Die Einschätzung des KI-Anbieters steht zuletzt und mit „?“: Sie ist eine Vermutung, ändert weder Urteil noch

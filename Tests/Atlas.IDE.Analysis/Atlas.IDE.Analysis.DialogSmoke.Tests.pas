@@ -29,7 +29,7 @@ uses
   Atlas.IDE.Analysis.UnitSplit.Contract,
   Atlas.IDE.Analysis.UnitSplit.Providers.Protocol,
   Atlas.IDE.Analysis.UnitSplit.Hosting.Dialog,
-  Atlas.IDE.Analysis.UnitSplit.Model.Tests,
+  Atlas.IDE.Analysis.UnitSplit.Internals.Model.Tests,
   Atlas.Tests.DialogSmoke;
 
 { TAtlasAnalysisDialogSmokeTests }

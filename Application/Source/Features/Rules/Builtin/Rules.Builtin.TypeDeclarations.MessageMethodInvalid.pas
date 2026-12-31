@@ -25,10 +25,10 @@ type
 implementation
 
 uses
-  Rules.Registry,
+  Rules.Internals.Registry,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.TokenCursor,
-  Rules.Derived,
+  Rules.Internals.Derived,
   System.SysUtils,
   System.Generics.Collections,
   Atlas.Common.Documents.Contract,
@@ -39,10 +39,10 @@ uses
   Atlas.Common.Semantics.NameResolver,
   Atlas.Text.Lines,
   Rules.Builtin.TypeDeclarations.Scan,
-  Rules.Builtin.TypeDeclarations.Texts,
+  Rules.Internals.Builtin.TypeDeclarations.Texts,
   Atlas.Common.Findings.Contract,
-  Rules.Trees,
-  Rules.Builtin.TypeDeclarations.Shared,
+  Rules.Internals.Trees,
+  Rules.Internals.Builtin.TypeDeclarations.Shared,
   Atlas.Common.Semantics.ConstantValues,
   Atlas.Common.Severity.Contract;
 

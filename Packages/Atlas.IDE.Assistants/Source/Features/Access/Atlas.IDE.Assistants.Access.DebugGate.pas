@@ -18,7 +18,7 @@ interface
 
 uses
   Atlas.Plugin.DebugControl.Contract,
-  Atlas.IDE.Assistants.Access.DebugInbox;
+  Atlas.IDE.Assistants.Access.Internals.DebugInbox;
 
 type
   /// <summary>Warum ein Auftrag abgelehnt wird; None = annehmen.</summary>

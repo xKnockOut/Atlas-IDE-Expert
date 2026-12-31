@@ -35,20 +35,20 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Index.Contract,
-  Lsp.DataFlow.Types,
+  Lsp.Internals.DataFlow.Types,
   Atlas.Common.Semantics.Feature,
   Atlas.Common.Semantics.References;
 
 type
-  TDataFlowDirection = Lsp.DataFlow.Types.TDataFlowDirection;
-  TDataFlowKind = Lsp.DataFlow.Types.TDataFlowKind;
-  TDataFlowLeaf = Lsp.DataFlow.Types.TDataFlowLeaf;
-  TDataFlowSymbol = Lsp.DataFlow.Types.TDataFlowSymbol;
-  TDataFlowPlace = Lsp.DataFlow.Types.TDataFlowPlace;
-  TDataFlowNode = Lsp.DataFlow.Types.TDataFlowNode;
-  TDataFlowOptions = Lsp.DataFlow.Types.TDataFlowOptions;
-  TDataFlowResult = Lsp.DataFlow.Types.TDataFlowResult;
-  TDataFlowRequest = Lsp.DataFlow.Types.TDataFlowRequest;
+  TDataFlowDirection = Lsp.Internals.DataFlow.Types.TDataFlowDirection;
+  TDataFlowKind = Lsp.Internals.DataFlow.Types.TDataFlowKind;
+  TDataFlowLeaf = Lsp.Internals.DataFlow.Types.TDataFlowLeaf;
+  TDataFlowSymbol = Lsp.Internals.DataFlow.Types.TDataFlowSymbol;
+  TDataFlowPlace = Lsp.Internals.DataFlow.Types.TDataFlowPlace;
+  TDataFlowNode = Lsp.Internals.DataFlow.Types.TDataFlowNode;
+  TDataFlowOptions = Lsp.Internals.DataFlow.Types.TDataFlowOptions;
+  TDataFlowResult = Lsp.Internals.DataFlow.Types.TDataFlowResult;
+  TDataFlowRequest = Lsp.Internals.DataFlow.Types.TDataFlowRequest;
 
   TLspDataFlow = class(TProjectFeature)
   public const
@@ -101,7 +101,7 @@ uses
   Atlas.Common.JsonRpc.Positions,
   Atlas.Common.Semantics.Namespaces,
   Atlas.Common.Semantics.RequestCancellation,
-  Lsp.DataFlow.Targets,
+  Lsp.Internals.DataFlow.Targets,
   Atlas.Common.Localization.Texts;
 
 {$SCOPEDENUMS ON}

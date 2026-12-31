@@ -47,7 +47,7 @@ uses
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
   Atlas.Common.Semantics.NameResolver,
-  Editing.Overloads,
+  Editing.Internals.Overloads,
   Editing.Overloads.Protocol,
   Atlas.Common.JsonRpc.TestSupport;
 

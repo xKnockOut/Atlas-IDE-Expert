@@ -4,7 +4,7 @@
 /// Marke „Wer gibt das frei?“ (#1877) am Ende jeder Zeile mit T.Create(…) im
 /// Modul Prüfregeln: grün „frei in Destroy, Z. 48“, gelb „weitergegeben an
 /// Registry.Add“, rot „nie freigegeben“. Lesen, Ton und Texte stehen in
-/// Atlas.IDE.Rules.Ownership.Marks und .Plan, erreichbar über IAtlasOwnershipLogic;
+/// Atlas.IDE.Rules.Ownership.Internals.Marks und .Plan, erreichbar über IAtlasOwnershipLogic;
 /// hier bleiben Abruf, Zeichnen, Klick und Tooltip. Was die Marke von Base braucht
 /// (Server, letzte Prüfung, Debuggen, Ausblenden am Element), reicht die Shell des
 /// Moduls als TAtlasOwnershipServices herein.

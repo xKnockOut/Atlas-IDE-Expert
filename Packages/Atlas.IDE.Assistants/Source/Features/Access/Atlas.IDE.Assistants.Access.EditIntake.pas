@@ -2,14 +2,14 @@
 /// Änderungen zurück.</summary>
 /// <remarks>
 /// Eingang für schreibende MCP-Werkzeuge (#397, Protokoll in
-/// Atlas.IDE.Assistants.Access.EditInbox): Das Plugin übernimmt wartende Aufträge,
+/// Atlas.IDE.Assistants.Access.Internals.EditInbox): Das Plugin übernimmt wartende Aufträge,
 /// sobald der Ordner sich ändert (Signal bei jedem Takt der Shell alle 100 ms abgefragt, aufgelistet nur
 /// nach einem Signal oder alle zwei Sekunden, #1984), ändert den Puffer der
 /// offenen Datei als einen Rückgängig-Schritt (nur der geänderte Bereich) und
 /// speichert sie, wenn sie vorher gespeichert war. So erscheint die Änderung
 /// sofort im Editor, und die Platte stimmt für den MCP-Server wieder. Ob
 /// angewendet, abgelehnt oder vom MCP-Server selbst geschrieben wird, und den
-/// ganzen Ablauf eines Auftrags führt Atlas.IDE.Assistants.Access.EditPlan.Run aus
+/// ganzen Ablauf eines Auftrags führt Atlas.IDE.Assistants.Access.Internals.EditPlan.Run aus
 /// (getestet); diese Unit stellt nur den Takt, das Anwenden über die Dienste der Shell und die Antwort.
 /// Ist die Datei ungespeichert geändert, bittet der MCP-Server um Zurückhalten und ist
 /// assistants.editHoldModified an (#2605), wartet die Änderung in TAtlasIdeHeldEdits
@@ -24,10 +24,10 @@ uses
   System.SysUtils,
   Atlas.Plugin.Files.Contract,
   Atlas.IDE.Assistants.Access.Activity,
-  Atlas.IDE.Assistants.Access.InboxPace,
+  Atlas.IDE.Assistants.Access.Internals.InboxPace,
   Atlas.IDE.Assistants.Access.Log,
   Atlas.IDE.Assistants.Access.EditMarks,
-  Atlas.IDE.Assistants.Access.FolderSignal,
+  Atlas.IDE.Assistants.Access.Internals.FolderSignal,
   Atlas.IDE.Assistants.Access.Services,
   Atlas.IDE.Assistants.Access.HeldOffers;
 
@@ -85,11 +85,11 @@ uses
   Atlas.Text.Files,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Lsp.WorkspaceEdits,
-  Atlas.IDE.Assistants.Access.Settings,
+  Atlas.IDE.Assistants.Access.Internals.Settings,
   Atlas.IDE.Assistants.Access.Texts,
-  Atlas.IDE.Assistants.Access.EditInbox,
-  Atlas.IDE.Assistants.Access.Inbox,
-  Atlas.IDE.Assistants.Access.EditPlan,
+  Atlas.IDE.Assistants.Access.Internals.EditInbox,
+  Atlas.IDE.Assistants.Access.Internals.Inbox,
+  Atlas.IDE.Assistants.Access.Internals.EditPlan,
   Atlas.IDE.Assistants.Access.LogEntries,
   Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.IDE.Assistants.Access.Contract.Log,

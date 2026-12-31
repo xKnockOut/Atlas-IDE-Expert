@@ -83,7 +83,7 @@
 /// - Pull Request beim Beenden (#2136, IAtlasTrackerPullRequests): siehe
 ///   Atlas.IDE.Tracker.Issues.Internals.GitHubPulls.
 /// - Pull Requests zu einem Commit (#2588, IAtlasTrackerCommitPulls):
-///   Atlas.IDE.Tracker.Issues.GitHubCommitPulls.
+///   Atlas.IDE.Tracker.Issues.Internals.GitHubCommitPulls.
 /// - Offene Issues mit Beschreibung (#2139, IAtlasTrackerOpenIssues): siehe
 ///   Atlas.IDE.Tracker.Issues.Internals.GitHubOpenIssues.
 /// - Feldleiste (#2434, IAtlasTrackerIssueFields), Verlauf (#2451,
@@ -246,18 +246,18 @@ type
 implementation
 
 uses
-  Atlas.IDE.Tracker.Issues.GitHubParse,
-  Atlas.IDE.Tracker.Issues.GitHubMentions,
+  Atlas.IDE.Tracker.Issues.Internals.GitHubParse,
+  Atlas.IDE.Tracker.Issues.Internals.GitHubMentions,
   Atlas.IDE.Tracker.Issues.GitHubReads,
   System.Generics.Collections,
   System.JSON,
   Atlas.Text.Uris,
-  Atlas.IDE.Tracker.Issues.Links,
+  Atlas.IDE.Tracker.Issues.Internals.Links,
   Atlas.IDE.Tracker.Issues.Internals.GitHubJson,
   Atlas.IDE.Tracker.Issues.Internals.GitHubProjects,
   Atlas.IDE.Tracker.Issues.Internals.GitHubLinkedBranches,
   Atlas.IDE.Tracker.Issues.Internals.GitHubPulls,
-  Atlas.IDE.Tracker.Issues.GitHubCommitPulls,
+  Atlas.IDE.Tracker.Issues.Internals.GitHubCommitPulls,
   Atlas.IDE.Tracker.Issues.Internals.GitHubOpenIssues,
   Atlas.IDE.Tracker.Issues.Internals.GitHubReactions,
   Atlas.IDE.Tracker.Issues.GitHubBoards,

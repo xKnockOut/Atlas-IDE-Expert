@@ -1,8 +1,8 @@
 ﻿/// <summary>Mehrere Einfügemarken im Editor: Tasten, Maus, Zwischenablage, Zeichnen und Statusfeld.</summary>
 /// <remarks>
 /// Mehrere Einfügemarken (#589, experimentell) im Editor. Was sich an den
-/// Marken ändert, rechnet Atlas.IDE.Editor.MultiCursor.Carets aus; den Ablauf im
-/// Puffer führt Atlas.IDE.Editor.MultiCursor.Session über
+/// Marken ändert, rechnet Atlas.IDE.Editor.MultiCursor.Internals.Carets aus; den Ablauf im
+/// Puffer führt Atlas.IDE.Editor.MultiCursor.Internals.Session über
 /// Atlas.ToolsApi.Editor.Surfaces. Hier bleiben Tasten, Maus, Zwischenablage,
 /// Takt, Zeichnen und Statusfeld.
 /// - Marken setzen: Strg+D, Alt+Umschalt+I und Strg+Alt+↑/↓ sind Editorbefehle
@@ -20,7 +20,7 @@
 ///   Rückgängig-Schritt. Derselbe Weg in Delphi 12 und 13, denn EditorKeyDown
 ///   (nur Delphi 13) liefert keine Zeichen.
 /// - Ein öffnendes Zeichen bei Markierungen umschließt sie an allen Marken
-///   (#672, Atlas.IDE.Editor.MultiCursor.Wrap), solange editor.wrapSelection an
+///   (#672, Atlas.IDE.Editor.MultiCursor.Internals.Wrap), solange editor.wrapSelection an
 ///   ist; Marken ohne Markierung bekommen das Zeichen.
 /// - Andere Änderungen an der Hauptmarke (Übernahme eines Vorschlags, Tab,
 ///   Vorlagen der IDE) laufen in der IDE; danach führt Mirror sie an den

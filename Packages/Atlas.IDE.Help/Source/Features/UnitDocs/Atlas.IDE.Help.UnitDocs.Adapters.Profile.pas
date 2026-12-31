@@ -33,7 +33,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.Help.UnitDocs.Profile;
+  Atlas.IDE.Help.UnitDocs.Internals.Profile;
 
 { TAtlasHelpDocsProfileSection }
 

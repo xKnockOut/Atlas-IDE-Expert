@@ -41,9 +41,9 @@ uses
   System.SysUtils,
   Atlas.IDE.Analysis.Architecture.Contract,
   Atlas.IDE.Analysis.Architecture.Hosting.ModelView,
-  Atlas.IDE.Analysis.Architecture.Model,
+  Atlas.IDE.Analysis.Architecture.Internals.Model,
   Atlas.IDE.Analysis.Architecture.Hosting.MapState,
-  Atlas.IDE.Analysis.Architecture.Model.Tests;
+  Atlas.IDE.Analysis.Architecture.Internals.Model.Tests;
 
 type
   /// <summary>Zählt die Meldungen eines Zustands.</summary>

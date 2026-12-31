@@ -51,7 +51,7 @@ interface
 uses
   System.SysUtils,
   Rules.Contract,
-  Rules.Registry;
+  Rules.Internals.Registry;
 
 type
   TComponentMissingInheritedRule = class(TInterfacedObject, IRule)
@@ -123,17 +123,17 @@ uses
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Index.Contract,
-  Rules.Derived,
-  Rules.TypedScope,
+  Rules.Internals.Derived,
+  Rules.Internals.TypedScope,
   Atlas.Common.Semantics.NameResolver,
   Rules.Builtin.Inheritance,
-  Rules.Builtin.Components.Model,
+  Rules.Internals.Builtin.Components.Model,
   Rules.Builtin.Components.InheritedCalls,
   Rules.Builtin.Components.Members,
   Atlas.Common.Pascal.UsesClauses,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Findings.Contract,
-  Rules.Trees,
+  Rules.Internals.Trees,
   Atlas.Common.Severity.Contract;
 
 {$SCOPEDENUMS ON}

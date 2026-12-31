@@ -54,7 +54,7 @@ uses
   Atlas.Text.TestRunFile,
   Atlas.Plugin.Files.DataFile,
   Atlas.IDE.Tests.Testing.Host,
-  Atlas.IDE.Tests.Testing.Log,
+  Atlas.IDE.Tests.Testing.Internals.Log,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Tests.Testing.Projects,
   Atlas.IDE.Tests.Testing.Settings;

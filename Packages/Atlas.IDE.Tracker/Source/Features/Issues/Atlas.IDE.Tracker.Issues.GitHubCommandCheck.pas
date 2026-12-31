@@ -13,7 +13,7 @@ uses
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.BulkCommands,
-  Atlas.IDE.Tracker.Issues.GitHubCommandText;
+  Atlas.IDE.Tracker.Issues.Internals.GitHubCommandText;
 
 type
   /// <summary>Werte des Repositorys je Art; Unknown bleibt leer.</summary>

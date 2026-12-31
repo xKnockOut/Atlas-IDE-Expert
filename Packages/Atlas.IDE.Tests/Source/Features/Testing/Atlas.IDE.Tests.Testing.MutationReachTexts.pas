@@ -53,7 +53,7 @@ uses
   System.SysUtils,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Tests.Testing.MutationReach,
-  Atlas.IDE.Tests.Testing.MutationResults;
+  Atlas.IDE.Tests.Testing.Internals.MutationResults;
 
 const
   cMsPerSecond = 1000;

@@ -3,7 +3,8 @@
 /// <remarks>
 /// Aufgaben nach dem Speichern (#2299), Teil ohne VCL und Open Tools API: Welche Aufgaben mit runOn "save" nach
 /// dem Speichern welcher Dateien starten, und wann.
-/// - Saved merkt zu jeder gespeicherten Datei die Aufgaben vor, deren Masken (Atlas.IDE.Build.Tasks.Masks, relativ
+/// - Saved merkt zu jeder gespeicherten Datei die Aufgaben vor, deren Masken (Atlas.IDE.Build.Tasks.Internals.Masks,
+/// relativ
 ///   zum Ordner der Datei, aus der die Aufgabe stammt) auf sie passen. Dieselbe Aufgabe steht nur einmal da, mit
 ///   allen passenden Dateien: „Alle speichern“ startet jede Aufgabe einmal.
 /// - Take liefert die Vorgemerkten, wenn seit dem letzten Speichern cDebounceMs vergangen sind (entprellt: jedes
@@ -108,7 +109,7 @@ implementation
 
 uses
   Atlas.Text.PathKeys,
-  Atlas.IDE.Build.Tasks.Masks;
+  Atlas.IDE.Build.Tasks.Internals.Masks;
 
 { TAtlasTaskSaveTrigger }
 

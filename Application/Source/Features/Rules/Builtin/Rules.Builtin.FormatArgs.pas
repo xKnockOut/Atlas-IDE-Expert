@@ -29,7 +29,7 @@ interface
 
 uses
   Rules.Contract,
-  Rules.Registry;
+  Rules.Internals.Registry;
 
 const
   cFormatArgsRuleId = 'format-args';
@@ -61,10 +61,10 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Configuration.RuleOptions,
-  Rules.TypedScope,
+  Rules.Internals.TypedScope,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.SyntaxNodes,
-  Rules.Trees;
+  Rules.Internals.Trees;
 
 {$SCOPEDENUMS ON}
 

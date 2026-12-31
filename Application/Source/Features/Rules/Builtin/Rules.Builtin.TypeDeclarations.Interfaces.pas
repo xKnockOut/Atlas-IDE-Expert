@@ -34,7 +34,7 @@ type
 implementation
 
 uses
-  Rules.Registry,
+  Rules.Internals.Registry,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.TokenCursor,
   System.SysUtils,
@@ -47,9 +47,9 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Semantics.NameResolver,
   Rules.Builtin.TypeDeclarations.Scan,
-  Rules.Builtin.TypeDeclarations.Texts,
-  Rules.Trees,
-  Rules.Builtin.TypeDeclarations.Shared;
+  Rules.Internals.Builtin.TypeDeclarations.Texts,
+  Rules.Internals.Trees,
+  Rules.Internals.Builtin.TypeDeclarations.Shared;
 
 const
   // Direktiven, die an Methoden eines Interfaces nicht erlaubt sind (E2210).

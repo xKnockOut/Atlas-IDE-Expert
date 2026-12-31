@@ -13,7 +13,7 @@ interface
 
 uses
   Atlas.Plugin.Settings.Values,
-  Atlas.IDE.Tests.Testing.PatchCoverage,
+  Atlas.IDE.Tests.Testing.Internals.PatchCoverage,
   Atlas.IDE.Tests.Testing.OutputCommand;
 
 type

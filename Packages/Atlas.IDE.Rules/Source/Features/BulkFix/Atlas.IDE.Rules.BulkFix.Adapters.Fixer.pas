@@ -80,8 +80,8 @@ uses
   Atlas.Plugin.Problems.CompilerFixes,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Rules.BulkFix.Settings,
-  Atlas.IDE.Rules.BulkFix.Texts;
+  Atlas.IDE.Rules.BulkFix.Internals.Settings,
+  Atlas.IDE.Rules.BulkFix.Internals.Texts;
 
 const
   /// <summary>Der Server prüft alle Dateien der Regel; das dauert länger als ein Befehl sonst.</summary>

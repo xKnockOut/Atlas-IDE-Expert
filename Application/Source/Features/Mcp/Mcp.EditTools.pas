@@ -13,7 +13,7 @@
 ///                      Projekts formatieren (#1358), ganz oder einen Zeilenbereich
 /// Dateien mit ungelösten Merge-Konflikten lehnen alle Werkzeuge ab, auch in der Vorschau: Umbauten und Formatierer
 /// kennen nur die eigene Fassung. Ausgenommen sind die Korrekturen der Regeln, die einen Konflikt auflösen oder nicht
-/// anfassen (Rules.Conflicts).
+/// anfassen (Rules.Internals.Conflicts).
 /// ApplyChanges nimmt außer Edits auch neue und zu löschende Dateien an (refactor,
 /// #2150): Neue Dateien entstehen vor den Edits und verschwinden wieder, wenn das
 /// Schreiben scheitert; gelöscht wird zuletzt, ein Fehler dabei steht im Bericht.
@@ -32,9 +32,9 @@
 /// und mit Symbolindex und Projektdiensten (#1112) wie der Server.
 /// rename_symbol ändert nur sichere Stellen (#1119); erschlossene nennt der
 /// Bericht unter „Nicht geändert, bitte prüfen“.
-/// Rückfragen (#2620, mcp.confirm, Weg über TMcpConfirm): Mit dryRun=false fragt rename_symbol bei erschlossenen
-/// Stellen, ob auch sie umbenannt werden sollen, und fix_findings vor dem Schreiben in cConfirmFiles oder mehr
-/// Dateien. Ohne Weg zum Menschen wie bisher; ohne Antwort der vorsichtige Ausgang (nur sichere Stellen bzw. nur
+/// Rückfragen (#2620, mcp.confirm, Weg über TMcpConfirm): Mit dryRun=false fragt rename_symbol bei
+/// erschlossenen Stellen, ob auch sie umbenannt werden sollen, und fix_findings vor dem Schreiben in cConfirmFiles oder
+/// mehr Dateien. Ohne Weg zum Menschen wie bisher; ohne Antwort der vorsichtige Ausgang (nur sichere Stellen bzw. nur
 /// Vorschau).
 /// format_code schreibt über denselben Weg (offene Dateien über das Plugin als
 /// ein Rückgängig-Schritt, #397); mit Text statt Datei liefert es nur den
@@ -60,7 +60,7 @@ uses
   Mcp.Contract.BulkFix,
   Mcp.Contract.Extract,
   Mcp.Contract.Formatting,
-  Mcp.Confirm,
+  Mcp.Internals.Confirm,
   Atlas.Common.Semantics.References;
 
 type
@@ -87,8 +87,8 @@ type
     Edits: TArray<TMcpFileEdit>;
     Created: TArray<TMcpNewFile>;
     Deleted: TArray<string>;
-    /// <summary>Korrektur einer Prüfregel: Sie löst einen Merge-Konflikt auf oder fasst ihn nicht an (Rules.Conflicts)
-    /// und darf deshalb in Dateien mit Konfliktmarken schreiben.</summary>
+    /// <summary>Korrektur einer Prüfregel: Sie löst einen Merge-Konflikt auf oder fasst ihn nicht an
+    /// (Rules.Internals.Conflicts) und darf deshalb in Dateien mit Konfliktmarken schreiben.</summary>
     RuleFix: Boolean;
     /// <summary>Zahl der Änderungen: Edits, neue und gelöschte Dateien.</summary>
     function Count: Integer;

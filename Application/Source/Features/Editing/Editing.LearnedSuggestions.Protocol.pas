@@ -18,7 +18,7 @@
 ///     Vorschlags (#1922) wie bei den gelernten: keine neuen Syntaxfehler, jeder
 ///     Bezeichner steht in der Datei oder im Index. Antwort {"valid": bool}.
 /// Die Logik liegt in Editing.LearnedSuggestions und
-/// Editing.SuggestionContext.</remarks>
+/// Editing.Internals.SuggestionContext.</remarks>
 unit Editing.LearnedSuggestions.Protocol;
 
 interface
@@ -66,7 +66,7 @@ uses
   System.Math,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Pascal.TreeCache,
-  Editing.SuggestionContext,
+  Editing.Internals.SuggestionContext,
   Atlas.Common.JsonRpc.Positions,
   Atlas.Common.Localization.Texts;
 

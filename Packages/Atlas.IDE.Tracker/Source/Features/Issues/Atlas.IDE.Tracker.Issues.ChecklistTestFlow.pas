@@ -120,7 +120,7 @@ implementation
 uses
   System.Math,
   Atlas.Plugin.Markdown.Checklist,
-  Atlas.IDE.Tracker.Issues.ChecklistTestLinks,
+  Atlas.IDE.Tracker.Issues.Internals.ChecklistTestLinks,
   Atlas.IDE.Tracker.Issues.Texts;
 
 const

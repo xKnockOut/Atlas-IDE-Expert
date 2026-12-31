@@ -2,7 +2,7 @@
 /// lassen.</summary>
 /// <remarks>
 /// Vertrag des Mausrads im Editor (#3412): Umschalt+Mausrad scrollt waagerecht, Mausrad bei gedrückter linker
-/// Maustaste scrollt und lässt die Markierung mitwachsen. Gerechnet wird in Atlas.IDE.Editor.Wheel.Steps;
+/// Maustaste scrollt und lässt die Markierung mitwachsen. Gerechnet wird in Atlas.IDE.Editor.Wheel.Internals.Steps;
 /// Atlas.IDE.Editor.Wheel.Providers.Rules stellt das als IAtlasWheelRules für den Editorteil
 /// (Atlas.IDE.Editor.Wheel.Hosting.Editor) bereit.</remarks>
 unit Atlas.IDE.Editor.Wheel.Contract;

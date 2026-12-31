@@ -110,7 +110,7 @@ implementation
 uses
   Atlas.Text.PathKeys,
   Atlas.IDE.Tracker.Issues.CommitPullPlan,
-  Atlas.IDE.Tracker.Issues.GitHubCommitPulls;
+  Atlas.IDE.Tracker.Issues.Internals.GitHubCommitPulls;
 
 const
   cSecondsPerDay = 24 * 60 * 60;

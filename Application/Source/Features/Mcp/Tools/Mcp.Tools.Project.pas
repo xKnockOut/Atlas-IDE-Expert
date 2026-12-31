@@ -31,7 +31,7 @@ uses
   Atlas.Common.Product.Version,
   Atlas.Common.Configuration.Contract,
   Mcp.Contract,
-  Mcp.DeadCodeTools,
+  Mcp.Internals.DeadCodeTools,
   Atlas.Common.Architecture.UsesGraph,
   Atlas.Common.Index.CacheDirectory,
   Atlas.Common.JsonRpc.ServerStatus,

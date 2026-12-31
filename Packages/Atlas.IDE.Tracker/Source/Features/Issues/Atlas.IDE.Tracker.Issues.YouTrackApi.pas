@@ -74,7 +74,7 @@ type
     cStatusOkLast = 299;
   public
     /// <summary>Abfrage, wie sie an YouTrack geht: mit "project: …" davor, wenn sie selbst kein Projekt nennt
-    /// (Atlas.IDE.Tracker.Issues.YouTrackQueryText).</summary>
+    /// (Atlas.IDE.Tracker.Issues.Internals.YouTrackQueryText).</summary>
     class function FullQuery(const ATarget: TAtlasTrackerTarget): string; static;
     /// <summary>Adresse der Issue-Abfrage mit höchstens AMax Treffern; '' ohne Server.</summary>
     class function IssuesUrl(const ATarget: TAtlasTrackerTarget; AMax: Integer): string; static;
@@ -220,7 +220,7 @@ uses
   Atlas.Text.Uris,
   Atlas.IDE.Tracker.Issues.Notify,
   Atlas.IDE.Tracker.Issues.Templates,
-  Atlas.IDE.Tracker.Issues.YouTrackQueryText,
+  Atlas.IDE.Tracker.Issues.Internals.YouTrackQueryText,
   Atlas.IDE.Tracker.Issues.Internals.YouTrackJson,
   Atlas.Text.Json,
   Atlas.Plugin.Diagnostics.Deadline,

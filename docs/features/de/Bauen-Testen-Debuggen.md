@@ -304,7 +304,7 @@ Wer ein installiertes Design-Package baut, muss die IDE sonst neu starten, damit
   - Nicht bei Atlas' eigenen Hintergrundprüfungen, bei Code Insight und beim „Bauen beim Öffnen“
   - Zählt die IDE selbst (`VerInfo_AutoGenVersion`), erhöht Atlas nicht zusätzlich und sagt das einmal je Projekt
 - Befehl `Atlas.VersionInfo` (Atlas-Menü › Build › Versionsinfo (Atlas) …); ist `dialogs.versionInfo` aus, sind Fenster und Erhöhung abgeschaltet; die IDE-Seite in den Projektoptionen bleibt unverändert
-- Kern ohne VCL und IDE: `Atlas.IDE.Build.VersionInfo.View` (Tabelle, Vererbung, Pläne für Bearbeiten, Für alle setzen, Entfernen, Erhöhen) und `Atlas.IDE.Build.VersionInfo.Keys` (`VerInfo_Keys` zerlegen und zusammensetzen)
+- Kern ohne VCL und IDE: `Atlas.IDE.Build.VersionInfo.View` (Tabelle, Vererbung, Pläne für Bearbeiten, Für alle setzen, Entfernen, Erhöhen) und `Atlas.IDE.Build.VersionInfo.Internals.Keys` (`VerInfo_Keys` zerlegen und zusammensetzen)
 
 <a id="window-atlascompilermessages"></a>
 ### Compilermeldungen gruppieren und vergleichen (#518)

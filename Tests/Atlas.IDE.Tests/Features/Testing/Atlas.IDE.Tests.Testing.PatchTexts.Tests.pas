@@ -31,7 +31,7 @@ uses
   System.SysUtils,
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Localization.Strings.Tests,
-  Atlas.IDE.Tests.Testing.PatchCoverage,
+  Atlas.IDE.Tests.Testing.Internals.PatchCoverage,
   Atlas.IDE.Tests.Testing.PatchTexts;
 
 function Span(AFirst, ALast: Integer): TAtlasPatchSpan;

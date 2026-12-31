@@ -26,7 +26,7 @@ uses
   System.JSON,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.Parser,
-  Editing.SmartPaste,
+  Editing.Internals.SmartPaste,
   Editing.SmartPaste.Protocol,
   Atlas.Common.Semantics.Contract;
 

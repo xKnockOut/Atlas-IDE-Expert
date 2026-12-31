@@ -43,7 +43,7 @@ uses
   Atlas.Text.Json,
   Atlas.Text.Lines,
   Atlas.Text.Uris,
-  Atlas.IDE.Tracker.Issues.TagJson,
+  Atlas.IDE.Tracker.Issues.Internals.TagJson,
   Atlas.IDE.Tracker.Issues.YouTrackApi;
 
 const

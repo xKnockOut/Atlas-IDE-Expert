@@ -212,7 +212,7 @@ implementation
 uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Tracker.Issues.Settings,
-  Atlas.IDE.Tracker.Issues.TextLinks,
+  Atlas.IDE.Tracker.Issues.Internals.TextLinks,
   Atlas.IDE.Tracker.Issues.IssueTextLinks,
   Atlas.Plugin.Markdown.Contract,
   Atlas.IDE.Tracker.Issues.IssueViewRules,

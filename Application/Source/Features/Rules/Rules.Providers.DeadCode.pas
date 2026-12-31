@@ -51,10 +51,10 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TreeCache,
   Rules.Engine,
-  Rules.Builtin.Visibility,
-  Rules.Builtin.PublicMembers,
+  Rules.Internals.Builtin.Visibility,
+  Rules.Internals.Builtin.PublicMembers,
   Rules.Builtin.DeadCode,
-  Rules.Trees;
+  Rules.Internals.Trees;
 
 const
   cDeadCodeIds: array[0..3] of string = (cUnusedPrivateMemberRuleId, cUnusedPublicMemberRuleId,

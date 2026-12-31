@@ -4,7 +4,7 @@
 /// Marken nach dem Start der IDE ohne Abruf da sind:
 ///   {"version": 1, "fetched": "…", "comments": false,
 ///    "issues": [{"key": "#2139", "title": "…", "names": "…"}]}
-/// names ist der Auszug aus Atlas.IDE.Tracker.Issues.Mentions (nur Namen, je
+/// names ist der Auszug aus Atlas.IDE.Tracker.Issues.Internals.Mentions (nur Namen, je
 /// Zeile einer), nie der Text des Issues. Ein eigener Ordner, weil der
 /// Zwischenspeicher der Vorschau (Atlas.IDE.Tracker.Issues.IssueCache) in seinem
 /// fremde Dateien aufräumt. Der Dateiname ist sein Prüfwert aus Server und

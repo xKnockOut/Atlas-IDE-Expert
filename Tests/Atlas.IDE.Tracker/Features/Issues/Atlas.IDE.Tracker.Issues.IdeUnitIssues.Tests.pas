@@ -100,7 +100,7 @@ uses
   Atlas.Plugin.Results.Model,
   Atlas.IDE.Tracker.Issues.Internals.GitHubApi,
   Atlas.IDE.Tracker.Issues.Providers.GitHub,
-  Atlas.IDE.Tracker.Issues.UnitIssueTexts;
+  Atlas.IDE.Tracker.Issues.Internals.UnitIssueTexts;
 
 const
   /// <summary>Zwei offene Issues.</summary>

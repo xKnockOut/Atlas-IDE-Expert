@@ -20,7 +20,7 @@
 ///     die neue ein, Eintrag ins Projekt; Kreisverweise und Zugriffe auf
 ///     implementation-lokale Namen brechen dort mit Grund ab. Gehobene
 ///     Sichtbarkeit nach refactoring.extractSuperclassRaiseVisibility.
-/// Die Logik liegt in Editing.ExtractSuperclass.</remarks>
+/// Die Logik liegt in Editing.Internals.ExtractSuperclass.</remarks>
 unit Editing.ExtractSuperclass.Protocol;
 
 interface
@@ -34,7 +34,7 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Semantics.References,
-  Editing.ExtractInterface;
+  Editing.Internals.ExtractInterface;
 
 type
   /// <summary>Gibt es die Datei (auf der Platte oder als offenes Dokument)?</summary>
@@ -93,8 +93,8 @@ uses
   Atlas.Common.Pascal.UsesClauses,
   Atlas.Common.Documents.TextChanges,
   Atlas.Common.Pascal.MemberTransfer,
-  Editing.ExtractSuperclass,
-  Editing.MoveClass,
+  Editing.Internals.ExtractSuperclass,
+  Editing.Internals.MoveClass,
   Atlas.Common.JsonRpc.Positions,
   Editing.MoveClass.Protocol,
   Editing.WorkspaceChanges,

@@ -61,7 +61,7 @@ uses
   Atlas.Text.Glob,
   Atlas.Common.Pascal.UsesClauses,
   Rules.Catalog,
-  Rules.Catalog.Data,
+  Rules.Internals.Catalog.Data,
   System.StrUtils;
 
 var

@@ -28,7 +28,7 @@ implementation
 uses
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Localization.Strings.Tests,
-  Atlas.IDE.Tests.Testing.TestProfile,
+  Atlas.IDE.Tests.Testing.Internals.TestProfile,
   Atlas.IDE.Tests.Testing.TestProfileTexts;
 
 { TAtlasTestProfileStringsTests }

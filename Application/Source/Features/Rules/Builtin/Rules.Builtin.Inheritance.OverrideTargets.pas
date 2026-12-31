@@ -30,15 +30,15 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.Contract,
-  Rules.Derived,
+  Rules.Internals.Derived,
   Rules.Builtin.Naming,
   Atlas.Text.Fuzzy,
-  Rules.Builtin.Inheritance.Ancestry,
+  Rules.Internals.Builtin.Inheritance.Ancestry,
   Atlas.Common.Semantics.Ancestry,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.RoutineSignatures,
   Atlas.Common.Findings.Contract,
-  Rules.Trees,
+  Rules.Internals.Trees,
   Atlas.Common.Severity.Contract;
 
 {$SCOPEDENUMS ON}

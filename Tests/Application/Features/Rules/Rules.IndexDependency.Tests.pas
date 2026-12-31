@@ -36,6 +36,7 @@ implementation
 uses
   System.Classes,
   System.IOUtils,
+  Atlas.Tests.Files,
   Atlas.Common.Severity.Contract,
   Rules.Builtin,
   Rules.IndexDependency;
@@ -86,30 +87,16 @@ begin
   end;
 end;
 
-/// <summary>Ordner unter dem Quellbaum, in dem die eingebauten Regeln liegen; '' ohne.</summary>
-function BuiltinFolder: string;
+/// <summary>Ordner der eingebauten Regeln unter dem Quellbaum (Rules/Builtin und Rules/Internals/Builtin).</summary>
+function BuiltinFolders: TArray<string>;
 var
-  mDirectory: string;
+  mRules: string;
 begin
-  Result := '';
-  mDirectory := ExtractFileDir(ParamStr(0));
-  while (mDirectory <> '') and (Result = '') do
-  begin
-    if TDirectory.Exists(TPath.Combine(mDirectory, 'Application' + PathDelim + 'Source' + PathDelim + 'Features' +
-      PathDelim + 'Rules' + PathDelim + 'Builtin')) then
-    begin
-      Result := TPath.Combine(mDirectory, 'Application' + PathDelim + 'Source' + PathDelim + 'Features' + PathDelim +
-        'Rules' + PathDelim + 'Builtin');
-    end
-    else if ExtractFileDir(mDirectory) = mDirectory then
-    begin
-      mDirectory := '';
-    end
-    else
-    begin
-      mDirectory := ExtractFileDir(mDirectory);
-    end;
-  end;
+  mRules := TTestData.Path(TPath.Combine('..', TPath.Combine('Application', TPath.Combine('Source',
+    TPath.Combine('Features', 'Rules')))));
+  Assert.AreNotEqual('', mRules, 'Quelltexte der Regeln nicht gefunden');
+  Result := TArray<string>.Create(TPath.Combine(mRules, 'Builtin'),
+    TPath.Combine(TPath.Combine(mRules, 'Internals'), 'Builtin'));
 end;
 
 { TRuleIndexDependencyTests }
@@ -163,9 +150,8 @@ procedure TRuleIndexDependencyTests.FilesGatingOnUsesKnownDeclareTheDependency;
 var
   mFolder, mFileName, mText, mOffenders: string;
 begin
-  mFolder := BuiltinFolder;
   mOffenders := '';
-  if mFolder <> '' then
+  for mFolder in BuiltinFolders do
   begin
     for mFileName in TDirectory.GetFiles(mFolder, '*.pas') do
     begin

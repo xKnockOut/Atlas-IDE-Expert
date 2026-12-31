@@ -54,7 +54,7 @@ uses
   Rules.Conventions,
   Atlas.Common.Metrics.Limits,
   Rules.Builtin.Naming,
-  Rules.Builtin.ForbiddenSymbols,
+  Rules.Internals.Builtin.ForbiddenSymbols,
   Atlas.Common.Projects.Contract.Group,
   Atlas.Common.Severity.Contract;
 

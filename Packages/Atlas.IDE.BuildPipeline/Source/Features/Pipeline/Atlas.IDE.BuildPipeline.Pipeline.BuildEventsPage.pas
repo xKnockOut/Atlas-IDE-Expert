@@ -32,7 +32,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.ReleaseGuard,
-  Atlas.IDE.BuildPipeline.Pipeline.ReleaseBuildEvents;
+  Atlas.IDE.BuildPipeline.Pipeline.Internals.ReleaseBuildEvents;
 
 /// <summary>Was die Anzeige zeigt: Befehl und Fehlerverhalten der IDE, ohne Befehl der IDE die Projektoption.
 /// </summary>

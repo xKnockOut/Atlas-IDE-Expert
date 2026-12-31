@@ -1,7 +1,7 @@
 ﻿/// <summary>Gemeinsame Liste der Standardroutinen ohne Seiteneffekte, je RTL-Unit.</summary>
 /// <remarks>
 /// Standardroutinen ohne Seiteneffekte (#1109): Sie ändern weder Parameter noch Zustand und greifen auf kein
-/// Objekt zu. Eine gemeinsame Liste für Inline-Variable (Editing.Inlining), doppelte Bedingungen
+/// Objekt zu. Eine gemeinsame Liste für Inline-Variable (Editing.Internals.Inlining), doppelte Bedingungen
 /// (duplicate-condition), IfThen mit Aufrufen in den Zweigen (ifthen-side-effect) und verworfene Ergebnisse
 /// (ignored-result, #624), damit keine Stelle eine eigene, unvollständige Liste führt. Die Namen stehen je
 /// RTL-Unit, damit der Regelkatalog sie so zeigen und ignored-result eine eigene Routine gleichen Namens von der

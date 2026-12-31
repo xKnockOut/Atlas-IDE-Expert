@@ -57,7 +57,7 @@ uses
   System.JSON,
   Atlas.Text.Json,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.ChecklistTestLinks,
+  Atlas.IDE.Tracker.Issues.Internals.ChecklistTestLinks,
   Atlas.IDE.Tracker.Issues.MyIssues;
 
 class function TAtlasChecklistTestStoreTests.Links(const AItem, ATest: string): TArray<TAtlasChecklistTestLink>;

@@ -146,16 +146,16 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Localization.Texts,
   Rules.Catalog,
-  Rules.Conflicts,
+  Rules.Internals.Conflicts,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.LanguageFeatures,
   Rules.Builtin.SavedQueries,
-  Rules.Derived,
+  Rules.Internals.Derived,
   Rules.Profiles,
   Atlas.Common.Findings.Suppressions,
   Atlas.Common.Semantics.Contract,
   Atlas.Common.Semantics.TreeUnits,
-  Rules.Trees,
+  Rules.Internals.Trees,
   System.Generics.Collections,
   Atlas.Common.Completion.Settings,
   Rules.DfmProperties.Settings,
@@ -163,7 +163,7 @@ uses
   Atlas.Common.Semantics.ClassCompletion.Settings,
   Atlas.Common.Semantics.Hints.Settings,
   Atlas.Common.Semantics.Refactoring.Settings,
-  Rules.DeadCode.Settings,
+  Rules.Internals.DeadCode.Settings,
   Atlas.Common.Projects.Conditionals.Settings;
 
 {$SCOPEDENUMS ON}

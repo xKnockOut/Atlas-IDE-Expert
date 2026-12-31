@@ -142,8 +142,8 @@ uses
   System.SysUtils,
   Atlas.Text.DUnitX,
   Atlas.Text.TestRunFile,
-  Atlas.IDE.Tests.Testing.CaseMatch,
-  Atlas.IDE.Tests.Testing.Hang;
+  Atlas.IDE.Tests.Testing.Internals.CaseMatch,
+  Atlas.IDE.Tests.Testing.Internals.Hang;
 
 const
   /// <summary>Beginn eines Laufs.</summary>

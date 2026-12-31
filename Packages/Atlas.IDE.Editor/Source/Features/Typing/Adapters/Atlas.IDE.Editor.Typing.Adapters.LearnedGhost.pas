@@ -59,7 +59,7 @@ uses
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Lsp.Client,
   Atlas.Plugin.Lsp.Uris,
-  Atlas.IDE.Editor.Typing.LearnedSuggestions,
+  Atlas.IDE.Editor.Typing.Internals.LearnedSuggestions,
   Atlas.IDE.Editor.Typing.Settings,
   Atlas.Plugin.Editor.Settings;
 

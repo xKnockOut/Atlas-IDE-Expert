@@ -9,7 +9,7 @@
 ///   („Ctrl+Alt+1“, auch Strg/Umschalt), timeoutSec (Vorgabe 600, 0 = ohne
 ///   Zeitlimit), beforeBuild (off, warn, block; überschreibt
 ///   tasks.beforeBuild für diese Aufgabe), runOn (manual, save; Vorgabe manual) und files (Masken für runOn
-///   "save", #2299; Atlas.IDE.Build.Tasks.Masks).
+///   "save", #2299; Atlas.IDE.Build.Tasks.Internals.Masks).
 /// - Projekt, Gruppe und global (#2297): Merge nimmt erst die Aufgaben des Projekts, dann die der Gruppe (atlas.json
 ///   neben der .groupproj der geöffneten Projektgruppe), dann die globalen, deren Name (Groß-/Kleinschreibung egal)
 ///   in einer näheren Quelle nicht vorkommt; die Herkunft bleibt an der Aufgabe (Origin). Doppelte Namen innerhalb

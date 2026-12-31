@@ -137,9 +137,9 @@ uses
   Atlas.Plugin.Diagnostics.Contract,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Tracker.Issues.Contract.Counts,
-  Atlas.IDE.Tracker.Issues.GitHubCounts,
+  Atlas.IDE.Tracker.Issues.Internals.GitHubCounts,
   Atlas.IDE.Tracker.Issues.Providers.GitHub,
-  Atlas.IDE.Tracker.Issues.UnitCounts,
+  Atlas.IDE.Tracker.Issues.Internals.UnitCounts,
   Atlas.IDE.Tracker.Issues.Views;
 
 const

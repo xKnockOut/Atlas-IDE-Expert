@@ -5,7 +5,7 @@
 /// Projekts (✓/✗ je Punkt), darunter die Varianten Einfach, FastMM4 und
 /// FastMM5 (nur wählbar, was geht; fehlt FastMM, steht die Bezugsquelle da),
 /// „Bericht als Datei“ und die Knöpfe „Einrichten …“ und „Schließen“. Daten
-/// und Regeln in Atlas.IDE.Tests.Testing.LeakSetup.</remarks>
+/// und Regeln in Atlas.IDE.Tests.Testing.Internals.LeakSetup.</remarks>
 unit Atlas.IDE.Tests.Testing.Hosting.LeakSetupDialog;
 
 interface

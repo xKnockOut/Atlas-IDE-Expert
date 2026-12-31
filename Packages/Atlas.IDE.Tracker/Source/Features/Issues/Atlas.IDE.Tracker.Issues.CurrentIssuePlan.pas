@@ -61,7 +61,7 @@ implementation
 uses
   System.StrUtils,
   Atlas.Plugin.Markdown.Checklist,
-  Atlas.IDE.Tracker.Issues.TextFields,
+  Atlas.IDE.Tracker.Issues.Internals.TextFields,
   Atlas.IDE.Tracker.Issues.Files,
   Atlas.IDE.Tracker.Issues.PathSuggestions,
   Atlas.Text.Chars,

@@ -1,7 +1,7 @@
 ﻿/// <summary>Stellt die Rechnungen zum Typ des Ausdrucks als IAtlasExpressionTypeAnswers für den Editorteil
 /// bereit.</summary>
 /// <remarks>
-/// Stellt die Rechnungen von Atlas.IDE.Editor.ExpressionType.Answer als IAtlasExpressionTypeAnswers für den
+/// Stellt die Rechnungen von Atlas.IDE.Editor.ExpressionType.Internals.Answer als IAtlasExpressionTypeAnswers für den
 /// Editorteil bereit (#689); die Composition reicht sie beim Anmelden an
 /// Atlas.IDE.Editor.ExpressionType.Hosting.Command.</remarks>
 unit Atlas.IDE.Editor.ExpressionType.Providers.Answer;
@@ -40,7 +40,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.Editor.ExpressionType.Answer;
+  Atlas.IDE.Editor.ExpressionType.Internals.Answer;
 
 { TAtlasExpressionTypeAnswers }
 

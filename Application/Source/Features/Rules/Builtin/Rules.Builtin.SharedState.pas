@@ -22,7 +22,7 @@ interface
 uses
   System.SysUtils,
   Rules.Contract,
-  Rules.Registry;
+  Rules.Internals.Registry;
 
 type
   TParallelForSharedWriteRule = class(TInterfacedObject, IRule)
@@ -58,13 +58,13 @@ uses
   Atlas.Common.Pascal.UsesClauses,
   Rules.Builtin.Concurrency,
   Atlas.Common.Semantics.Ancestry,
-  Rules.Derived,
+  Rules.Internals.Derived,
   Atlas.Common.Configuration.RuleOptions,
   Atlas.Text.Lines,
   Atlas.Common.Localization.Texts,
   Atlas.Text.Names,
   Atlas.Common.Findings.Contract,
-  Rules.Trees,
+  Rules.Internals.Trees,
   Atlas.Common.Severity.Contract;
 
 {$SCOPEDENUMS ON}

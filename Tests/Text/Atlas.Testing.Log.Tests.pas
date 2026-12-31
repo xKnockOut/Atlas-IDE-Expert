@@ -1,7 +1,7 @@
 ﻿unit Atlas.Testing.Log.Tests;
 
 // Test der mitgelieferten Unit Atlas.Testing.Log (#2168): Zeilen der
-// Seitendatei, wie sie der Logger schreibt, liest Atlas.IDE.Tests.Testing.Log genau so
+// Seitendatei, wie sie der Logger schreibt, liest Atlas.IDE.Tests.Testing.Internals.Log genau so
 // zurück; Seitendatei und Konsolenmarken stimmen auf beiden Seiten überein.
 
 interface
@@ -38,8 +38,8 @@ implementation
 uses
   System.SysUtils,
   Atlas.Testing.Log,
-  Atlas.IDE.Tests.Testing.Log,
-  Atlas.IDE.Tests.Testing.Hang,
+  Atlas.IDE.Tests.Testing.Internals.Log,
+  Atlas.IDE.Tests.Testing.Internals.Hang,
   Atlas.Text.TestResults,
   Atlas.Tests.SourceText;
 

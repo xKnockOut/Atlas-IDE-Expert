@@ -1,7 +1,7 @@
 ﻿/// <summary>Tooltip zum Typ des markierten Ausdrucks unter der Schreibmarke, mit anklickbaren Zeilen.</summary>
 /// <remarks>
 /// Typ des markierten Ausdrucks (#689), Fensterteil (nur VCL): kleiner Tooltip
-/// unter der Schreibmarke mit den Zeilen aus Atlas.IDE.Editor.ExpressionType.Answer.
+/// unter der Schreibmarke mit den Zeilen aus Atlas.IDE.Editor.ExpressionType.Internals.Answer.
 ///   Price * Count + Shipping                     (Editorschrift, gedämpft)
 ///   TPreis = Currency                            (Editorschrift, fett, Akzent)
 ///   = 48 · $30 · %0011_0000                      (je Schreibweise anklickbar: kopieren; #2561)

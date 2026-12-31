@@ -2,7 +2,7 @@
 /// <remarks>
 /// Neue Zeile ober- oder unterhalb (#700) im Editor: Umschalt+Enter darunter,
 /// Strg+Alt+Enter darüber, ohne die Cursorzeile zu teilen. Zeile und Einzug
-/// berechnet Atlas.IDE.Editor.Typing.NewLine (über IAtlasNewLineRules); hier bleiben Puffer und Cursor.
+/// berechnet Atlas.IDE.Editor.Typing.Internals.NewLine (über IAtlasNewLineRules); hier bleiben Puffer und Cursor.
 /// - Eine Änderung ist ein Schreiber der IDE (CreateUndoableWriter), also ein
 ///   Rückgängig-Schritt; die Cursorzeile bleibt Byte für Byte gleich.
 /// - Einzugsebene: Blockeinzug der IDE. Kommentare setzt Atlas fort, solange

@@ -51,7 +51,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Tests.Testing.Slowdown;
+  Atlas.IDE.Tests.Testing.Internals.Slowdown;
 
 { TAtlasTestDurations }
 

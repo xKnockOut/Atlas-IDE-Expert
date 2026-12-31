@@ -37,7 +37,7 @@ type
     /// <summary>#1094: Kurze Ketten und nicht assoziative Operatoren bleiben linkslastig wie bisher.</summary>
     [Test]
     procedure ShortChainsStayLeftDeep;
-    /// <summary>#1094: Eine Verkettung wie in Rules.Catalog.Data.pas läuft mit allen eingebauten Regeln in
+    /// <summary>#1094: Eine Verkettung wie in Rules.Internals.Catalog.Data.pas läuft mit allen eingebauten Regeln in
     /// 512 KB Stapel. Vorher lief hier der Stapel über und der Server startete neu.</summary>
     [Test]
     procedure LongConcatenationPassesAllRulesInSmallStack;
@@ -399,7 +399,7 @@ var
   mFindings: TArray<TRuleFinding>;
   mFinding: TRuleFinding;
 begin
-  // Wie Rules.Catalog.Data.pas: eine Klasse und eine Funktion mit sehr langer String-Verkettung.
+  // Wie Rules.Internals.Catalog.Data.pas: eine Klasse und eine Funktion mit sehr langer String-Verkettung.
   mBuilder := TStringBuilder.Create;
   try
     mBuilder.Append('unit Katalog;'#13#10'interface'#13#10'type'#13#10 +

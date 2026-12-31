@@ -17,7 +17,7 @@
 ///     Klasse (und kommt ins Projekt). Die Unit der Klasse erhält die Ziel-Unit
 ///     in ihr uses. Braucht das Interface einen Typ aus der Unit der Klasse,
 ///     die es selbst im interface einbindet, bricht Atlas ab (Kreisverweis).
-/// Die Logik liegt in Editing.ExtractInterface.</remarks>
+/// Die Logik liegt in Editing.Internals.ExtractInterface.</remarks>
 unit Editing.ExtractInterface.Protocol;
 
 interface
@@ -30,7 +30,7 @@ uses
   Atlas.Common.Projects.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Semantics.NameResolver,
-  Editing.ExtractInterface,
+  Editing.Internals.ExtractInterface,
   Atlas.Common.Semantics.References;
 
 type
@@ -87,7 +87,7 @@ uses
   Atlas.Common.Pascal.UsesEdits,
   Atlas.Common.Pascal.UsesClauses,
   Atlas.Common.Documents.TextChanges,
-  Editing.MoveClass,
+  Editing.Internals.MoveClass,
   Atlas.Common.JsonRpc.Positions,
   Editing.MoveClass.Protocol,
   Editing.WorkspaceChanges,

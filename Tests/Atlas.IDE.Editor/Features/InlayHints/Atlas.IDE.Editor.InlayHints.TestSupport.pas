@@ -5,7 +5,7 @@
 interface
 
 uses
-  Atlas.IDE.Editor.InlayHints.Store;
+  Atlas.IDE.Editor.InlayHints.Internals.Store;
 
 /// <summary>Hinweis AName an Zeile ALine, Zeichen ACharacter.</summary>
 function H(ALine, ACharacter: Integer; const AName: string): TAtlasInlayHint;

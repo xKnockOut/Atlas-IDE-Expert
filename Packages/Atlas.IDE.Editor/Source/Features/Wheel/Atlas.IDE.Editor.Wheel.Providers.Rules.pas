@@ -1,7 +1,7 @@
-﻿/// <summary>Stellt die Rechnungen von Atlas.IDE.Editor.Wheel.Steps als IAtlasWheelRules bereit.</summary>
+﻿/// <summary>Stellt die Rechnungen von Atlas.IDE.Editor.Wheel.Internals.Steps als IAtlasWheelRules bereit.</summary>
 /// <remarks>
-/// Stellt die Rechnungen von Atlas.IDE.Editor.Wheel.Steps als IAtlasWheelRules für den Editorteil bereit (#3412); die
-/// Composition reicht sie beim Anmelden an Atlas.IDE.Editor.Wheel.Hosting.Editor.</remarks>
+/// Stellt die Rechnungen von Atlas.IDE.Editor.Wheel.Internals.Steps als IAtlasWheelRules für den Editorteil bereit
+/// (#3412); die Composition reicht sie beim Anmelden an Atlas.IDE.Editor.Wheel.Hosting.Editor.</remarks>
 unit Atlas.IDE.Editor.Wheel.Providers.Rules;
 
 interface
@@ -31,7 +31,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.Editor.Wheel.Steps;
+  Atlas.IDE.Editor.Wheel.Internals.Steps;
 
 { TAtlasWheelRules }
 

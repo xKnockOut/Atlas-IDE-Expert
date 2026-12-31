@@ -118,9 +118,9 @@ uses
   Atlas.Plugin.Commands.Palette,
   Atlas.Plugin.Settings.TeamFile,
   Atlas.Plugin.Settings.TeamFile.Reader,
-  Atlas.IDE.Build.StartProfiles.Flow,
-  Atlas.IDE.Build.StartProfiles.Picker,
-  Atlas.IDE.Build.StartProfiles.Texts,
+  Atlas.IDE.Build.StartProfiles.Internals.Flow,
+  Atlas.IDE.Build.StartProfiles.Internals.Picker,
+  Atlas.IDE.Build.StartProfiles.Internals.Texts,
   Atlas.Tests.TempFolder;
 
 const

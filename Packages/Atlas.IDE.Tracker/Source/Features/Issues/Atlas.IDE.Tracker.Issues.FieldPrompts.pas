@@ -24,7 +24,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Fields,
   Atlas.IDE.Tracker.Issues.Contract.FieldsView,
   Atlas.IDE.Tracker.Issues.CommitPulls,
-  Atlas.IDE.Tracker.Issues.FieldChoices,
+  Atlas.IDE.Tracker.Issues.Internals.FieldChoices,
   Atlas.IDE.Tracker.Issues.FieldRows;
 
 type

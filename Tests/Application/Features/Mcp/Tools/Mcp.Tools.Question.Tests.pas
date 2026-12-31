@@ -17,8 +17,8 @@ type
   private
     FBench: TMcpToolBench;
     FEdit: TMcpEditTools;
-    /// <summary>Server mit AConfirm (mcp.confirm) und AOpenProjects (mcp.openProjects); FEdit bekommt den Weg für
-    /// Rückfragen.</summary>
+    /// <summary>Server mit AConfirm (mcp.confirm) und AOpenProjects (mcp.openProjects); FEdit bekommt den Weg
+    /// für Rückfragen.</summary>
     procedure Prepare(AConfirm: Boolean; const AOpenProjects: string);
     /// <summary>Der Client meldet elicitation und antwortet auf jede Frage mit AAnswer.</summary>
     procedure ClientAnswers(const AAnswer: string);
@@ -55,7 +55,7 @@ uses
   Atlas.Common.JsonRpc.Outgoing,
   Atlas.Tests.OutgoingFake,
   Atlas.Tests.TempFolder,
-  Mcp.Confirm,
+  Mcp.Internals.Confirm,
   Mcp.Tools.Context,
   Mcp.Tools.Question;
 

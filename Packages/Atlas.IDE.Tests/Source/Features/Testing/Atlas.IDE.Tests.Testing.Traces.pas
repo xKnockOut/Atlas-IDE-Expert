@@ -168,8 +168,8 @@ uses
   System.JSON,
   System.Generics.Defaults,
   Atlas.Text.Json,
-  Atlas.IDE.Tests.Testing.SettingsFile,
-  Atlas.IDE.Tests.Testing.Lists;
+  Atlas.IDE.Tests.Testing.Internals.SettingsFile,
+  Atlas.IDE.Tests.Testing.Internals.Lists;
 
 const
   /// <summary>FILE_ATTRIBUTE_REPARSE_POINT: Verknüpfung (Junction, Symlink) unter Windows.</summary>

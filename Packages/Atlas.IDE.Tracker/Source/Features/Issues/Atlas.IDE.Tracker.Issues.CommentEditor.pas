@@ -209,10 +209,10 @@ uses
   System.JSON,
   System.Math,
   System.StrUtils,
-  Atlas.IDE.Tracker.Issues.PaletteSearch,
-  Atlas.IDE.Tracker.Issues.HandoffPlan,
+  Atlas.IDE.Tracker.Issues.Internals.PaletteSearch,
+  Atlas.IDE.Tracker.Issues.Internals.HandoffPlan,
   Atlas.Plugin.Markdown.Doc,
-  Atlas.IDE.Tracker.Issues.CommentKeyPlan;
+  Atlas.IDE.Tracker.Issues.Internals.CommentKeyPlan;
 
 const
   cMention = '@';

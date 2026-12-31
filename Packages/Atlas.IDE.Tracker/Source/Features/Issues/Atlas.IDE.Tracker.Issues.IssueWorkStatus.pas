@@ -8,10 +8,10 @@
 ///   „Meine Issues“ läuft: aktives Issue eines Projekts (gemerkt oder aus dem
 ///   Branch erkannt; bei einer Projektgruppe ersatzweise das des aktiven
 ///   Projekts) und Zustand der Issues aus Liste und Zwischenspeicher der
-///   Vorschau (Atlas.IDE.Tracker.Issues.IssueWork). Ohne frischen Stand fragt es im
+///   Vorschau (Atlas.IDE.Tracker.Issues.Internals.IssueWork). Ohne frischen Stand fragt es im
 ///   Hintergrund ohne Kommentare nach (TAtlasIdeIssueLookups) und meldet
 ///   danach IAtlasIssueWork.StatusesChanged. Dasselbe je Branch (Kennung im
-///   Namen, Atlas.IDE.Tracker.Issues.BranchIssues) für die Branch-Übersicht
+///   Namen, Atlas.IDE.Tracker.Issues.Internals.BranchIssues) für die Branch-Übersicht
 ///   (#2586, IAtlasBranchIssues).
 /// Die Meldungen von „Beginnen“, „Beenden“ und „Prüfen“ an die
 /// Willkommensseite stehen in Atlas.IDE.Tracker.Issues.IssueWorkLink.
@@ -57,9 +57,9 @@ implementation
 
 uses
   Atlas.Plugin.CiBuild.Contract,
-  Atlas.IDE.Tracker.Issues.BranchIssues,
+  Atlas.IDE.Tracker.Issues.Internals.BranchIssues,
   Atlas.IDE.Tracker.Issues.CommitIssue,
-  Atlas.IDE.Tracker.Issues.IssueWork,
+  Atlas.IDE.Tracker.Issues.Internals.IssueWork,
   Atlas.IDE.Tracker.Issues.MyIssues,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Tracker.Issues.IssueLookups,

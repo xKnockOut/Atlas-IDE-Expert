@@ -1,8 +1,8 @@
 ﻿/// <summary>Vertrag der Verknüpfung von Checklisten-Punkten mit Tests: Verknüpfung, Zustand und Bericht.</summary>
 /// <remarks>
 /// Typen der Verknüpfung von Akzeptanzkriterien (Punkten der Checkliste) mit
-/// Tests (#2644), gemeinsam für die Logik (Atlas.IDE.Tracker.Issues.ChecklistTestLinks,
-/// Atlas.IDE.Tracker.Issues.ChecklistTestChips), den Ablauf (Atlas.IDE.Tracker.Issues.ChecklistTestFlow)
+/// Tests (#2644), gemeinsam für die Logik (Atlas.IDE.Tracker.Issues.Internals.ChecklistTestLinks,
+/// Atlas.IDE.Tracker.Issues.Internals.ChecklistTestChips), den Ablauf (Atlas.IDE.Tracker.Issues.ChecklistTestFlow)
 /// und das Fenster „Atlas-Issue“.</remarks>
 unit Atlas.IDE.Tracker.Issues.Contract.ChecklistTestLinks;
 

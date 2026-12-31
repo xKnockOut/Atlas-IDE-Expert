@@ -148,7 +148,7 @@ uses
   Atlas.IDE.BuildPipeline.Pipeline.Contract.ReleaseGuard,
   Atlas.IDE.BuildPipeline.Pipeline.Contract.GateOverride,
   Atlas.IDE.BuildPipeline.Pipeline.GateOverride,
-  Atlas.IDE.BuildPipeline.Pipeline.ReleaseSource,
+  Atlas.IDE.BuildPipeline.Pipeline.Internals.ReleaseSource,
   Atlas.IDE.BuildPipeline.Pipeline.ReleaseGuard;
 
 const

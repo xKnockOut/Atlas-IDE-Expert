@@ -7,7 +7,7 @@
 ///   Gruppe ${groupDir}, sonst der Projektordner.
 /// - Offered: Die Schnellaktion der Willkommensseite erscheint, wenn es Kandidaten und noch keine Aufgabe gibt.
 /// - Apply: nur Aufgaben, deren Name es (in der Datei oder in einer anderen Quelle des Projekts) noch nicht gibt;
-///   der Rest der Datei bleibt erhalten (Atlas.IDE.Build.Tasks.Setup.Json).
+///   der Rest der Datei bleibt erhalten (Atlas.IDE.Build.Tasks.Internals.Setup.Json).
 /// - Preview: der JSON-Text der Einträge, die Apply schreiben würde.</remarks>
 unit Atlas.IDE.Build.Tasks.Setup.Flow;
 
@@ -17,7 +17,7 @@ uses
   System.SysUtils,
   Atlas.IDE.Build.Tasks.Contract,
   Atlas.IDE.Build.Tasks.Setup.Contract,
-  Atlas.IDE.Build.Tasks.Setup.Json;
+  Atlas.IDE.Build.Tasks.Internals.Setup.Json;
 
 type
   TAtlasTaskSetupTarget = record

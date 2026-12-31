@@ -129,17 +129,17 @@ type
 implementation
 
 uses
-  Atlas.IDE.Search.Find.Matching,
-  Atlas.IDE.Search.Find.FileMasks,
-  Atlas.IDE.Search.Find.Files,
-  Atlas.IDE.Search.Find.Replace,
-  Atlas.IDE.Search.Find.ReplaceList,
-  Atlas.IDE.Search.Find.Results,
-  Atlas.IDE.Search.Find.RoutineGroups,
-  Atlas.IDE.Search.Find.Scopes,
-  Atlas.IDE.Search.Find.BarPlan,
-  Atlas.IDE.Search.Find.BarLayout,
-  Atlas.IDE.Search.Find.SelectAll;
+  Atlas.IDE.Search.Find.Internals.Matching,
+  Atlas.IDE.Search.Find.Internals.FileMasks,
+  Atlas.IDE.Search.Find.Internals.Files,
+  Atlas.IDE.Search.Find.Internals.Replace,
+  Atlas.IDE.Search.Find.Internals.ReplaceList,
+  Atlas.IDE.Search.Find.Internals.Results,
+  Atlas.IDE.Search.Find.Internals.RoutineGroups,
+  Atlas.IDE.Search.Find.Internals.Scopes,
+  Atlas.IDE.Search.Find.Internals.BarPlan,
+  Atlas.IDE.Search.Find.Internals.BarLayout,
+  Atlas.IDE.Search.Find.Internals.SelectAll;
 
 type
   /// <summary>IAtlasReplaceList über TAtlasReplaceList; merkt sich den letzten Plan für Apply.</summary>

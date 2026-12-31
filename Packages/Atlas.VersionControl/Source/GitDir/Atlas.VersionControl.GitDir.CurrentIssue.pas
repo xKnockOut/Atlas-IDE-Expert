@@ -17,7 +17,7 @@
 ///   des Trackers, die keins haben; Anhänge und ihre (signierten) Adressen
 ///   kommen nicht hinein.
 /// - Der MCP-Server liest die Datei für get_current_issue und gibt sie als Text
-///   oder JSON aus (Mcp.Tools.IssueText). Das Format liegt deshalb hier im
+///   oder JSON aus (Mcp.Internals.Tools.IssueText). Das Format liegt deshalb hier im
 ///   Framework-Package und nicht im Modul.</remarks>
 unit Atlas.VersionControl.GitDir.CurrentIssue;
 

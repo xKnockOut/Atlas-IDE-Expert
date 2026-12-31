@@ -3,7 +3,7 @@
 /// Issues in der Befehlspalette suchen (#1270, issues.paletteSearch): Quelle
 /// der Palette für den Tracker des aktiven Projekts (IAtlasIssuePaletteSearch, für die Palette über
 /// Atlas.IDE.Tracker.Adapters.PaletteSearch).
-/// - Auslöser und Anfrage aus Atlas.IDE.Tracker.Issues.PaletteSearch: "#Text",
+/// - Auslöser und Anfrage aus Atlas.IDE.Tracker.Issues.Internals.PaletteSearch: "#Text",
 ///   "#42", bei YouTrack "ATL-12" und "ATL-Text"; andere Eingaben bleiben
 ///   bei den Befehlen, ohne Netz.
 /// - Die Abfrage beim Tracker (entprellt, eine Anfrage zur Zeit, Zeitgrenze
@@ -34,7 +34,7 @@ uses
   System.SysUtils,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.PaletteSearchPlan,
+  Atlas.IDE.Tracker.Issues.Internals.PaletteSearchPlan,
   Atlas.IDE.Tracker.Issues.IssueContext,
   Atlas.IDE.Tracker.Issues.IdePaletteAssist,
   Atlas.IDE.Tracker.Issues.IdePaletteSearchFetch,
@@ -142,7 +142,7 @@ implementation
 uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Tracker.Issues.Preview,
-  Atlas.IDE.Tracker.Issues.PaletteSearch,
+  Atlas.IDE.Tracker.Issues.Internals.PaletteSearch,
   Atlas.IDE.Tracker.Issues.Settings,
   Atlas.IDE.Tracker.Issues.Texts,
   Atlas.IDE.Tracker.Issues.Views;

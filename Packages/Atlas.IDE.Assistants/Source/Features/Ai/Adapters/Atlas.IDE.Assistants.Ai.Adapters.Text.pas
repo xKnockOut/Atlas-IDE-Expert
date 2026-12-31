@@ -72,7 +72,7 @@ uses
   System.Classes,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
-  Atlas.IDE.Assistants.Ai.OpenAiCompatible,
+  Atlas.IDE.Assistants.Ai.Internals.OpenAiCompatible,
   Atlas.IDE.Assistants.Ai.Errors,
   Atlas.IDE.Assistants.Ai.Settings,
   Atlas.IDE.Assistants.Ai.Texts;

@@ -36,7 +36,7 @@ uses
   System.SysUtils,
   System.JSON,
   System.Generics.Collections,
-  Atlas.IDE.Search.Find.Matching;
+  Atlas.IDE.Search.Find.Internals.Matching;
 
 type
   TBuiltinRow = record

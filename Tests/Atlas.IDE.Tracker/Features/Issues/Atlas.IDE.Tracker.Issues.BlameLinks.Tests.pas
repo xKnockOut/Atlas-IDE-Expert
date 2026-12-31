@@ -67,7 +67,7 @@ uses
   Atlas.VersionControl.Repository.Providers.Svn,
   Atlas.VersionControl.Repository.Providers.Git,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.CodeLinks,
+  Atlas.IDE.Tracker.Issues.Internals.CodeLinks,
   Atlas.IDE.Tracker.Issues.BlameLinks,
   Atlas.IDE.Tracker.Issues.BlamePlan,
   Atlas.Plugin.CiBuild.Contract,

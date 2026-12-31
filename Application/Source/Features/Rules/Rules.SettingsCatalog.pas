@@ -30,7 +30,7 @@ implementation
 
 uses
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
-  Rules.Catalog.Data,
+  Rules.Internals.Catalog.Data,
   Atlas.Common.Findings.Output,
   Atlas.Common.Product.Version,
   Atlas.Text.Json;

@@ -78,7 +78,7 @@ uses
   System.StrUtils,
   System.Generics.Collections,
   Atlas.Text.Json,
-  Atlas.IDE.Rules.Patterns.Texts;
+  Atlas.IDE.Rules.Patterns.Internals.Texts;
 
 { TAtlasPatternReport }
 

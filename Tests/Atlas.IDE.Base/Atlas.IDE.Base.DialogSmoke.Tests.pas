@@ -30,8 +30,8 @@ type
 implementation
 
 uses
-  Atlas.IDE.Editor.Refactoring.ChangeSignature,
-  Atlas.IDE.Editor.Refactoring.ClassExtraction,
+  Atlas.IDE.Editor.Refactoring.Internals.ChangeSignature,
+  Atlas.IDE.Editor.Refactoring.Internals.ClassExtraction,
   Atlas.IDE.Editor.Refactoring.Contract.Signature,
   Atlas.IDE.Editor.Refactoring.Contract.Extraction,
   Atlas.IDE.Editor.Refactoring.Hosting.ActionChoices,

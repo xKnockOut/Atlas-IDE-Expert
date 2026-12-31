@@ -19,11 +19,11 @@
 ///   {"ok": false, "reason": "…"}
 /// "build" hat das Format der build-*.json des Servers (get_last_build);
 /// Zeilen und Spalten sind 1-basiert, Info-Meldungen bleiben weg.
-/// Gegenstück im MCP-Server: Mcp.IdeBuilds. Die Gründe einer
+/// Gegenstück im MCP-Server: Mcp.Internals.IdeBuilds. Die Gründe einer
 /// Ablehnung kommen in der Sprache der Oberfläche als TAtlasBuildInboxTexts
 /// herein (#1458; Core kennt die Texttabellen nicht).
 /// Finden, Übernehmen und Antworten teilt er mit dem anderen Eingang
-/// (TAtlasFileInbox in Atlas.IDE.Assistants.Access.Inbox).</remarks>
+/// (TAtlasFileInbox in Atlas.IDE.Assistants.Access.Internals.Inbox).</remarks>
 unit Atlas.IDE.Assistants.Access.BuildInbox;
 
 interface
@@ -86,7 +86,7 @@ uses
   System.IOUtils,
   System.DateUtils,
   System.Generics.Collections,
-  Atlas.IDE.Assistants.Access.Inbox;
+  Atlas.IDE.Assistants.Access.Internals.Inbox;
 
 { TAtlasBuildInbox }
 

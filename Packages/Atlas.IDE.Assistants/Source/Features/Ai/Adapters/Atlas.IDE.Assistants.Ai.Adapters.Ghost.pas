@@ -85,7 +85,7 @@ uses
   Atlas.IDE.Assistants.Ai.DailyCount,
   Atlas.IDE.Assistants.Ai.Settings,
   Atlas.IDE.Assistants.Ai.Texts,
-  Atlas.IDE.Assistants.Ai.Ghost;
+  Atlas.IDE.Assistants.Ai.Internals.Ghost;
 
 const
   cContextCommand = 'atlas.server.suggestionContext';

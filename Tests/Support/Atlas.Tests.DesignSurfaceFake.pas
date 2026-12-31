@@ -19,7 +19,7 @@ uses
   System.TypInfo,
   System.Generics.Collections,
   Atlas.IDE.Designer.Forms.Contract,
-  Atlas.IDE.Designer.Forms.Surface;
+  Atlas.IDE.Designer.Forms.Internals.Surface;
 
 type
   /// <summary>Gewollter Fehler der Fälschung (FailModified).</summary>

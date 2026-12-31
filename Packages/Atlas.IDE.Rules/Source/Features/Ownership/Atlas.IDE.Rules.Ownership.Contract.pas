@@ -3,7 +3,7 @@
 /// <remarks>
 /// Vertrag der Marke „Wer gibt das frei?“ (#1877): Stellen der Antwort von atlas.server.ownership, Texte, Stand des
 /// Abrufs und IAtlasOwnershipLogic, über die die Marke im Editor (Atlas.IDE.Rules.Ownership.Hosting.Hints) Lesen,
-/// Ton, Texte und Entscheidungen (Atlas.IDE.Rules.Ownership.Marks, .Plan) erreicht.</remarks>
+/// Ton, Texte und Entscheidungen (Atlas.IDE.Rules.Ownership.Internals.Marks, .Plan) erreicht.</remarks>
 unit Atlas.IDE.Rules.Ownership.Contract;
 
 interface
@@ -88,7 +88,7 @@ type
 
 {$SCOPEDENUMS OFF}
 
-  /// <summary>Logik der Marke für die Oberfläche (Atlas.IDE.Rules.Ownership.Marks und .Plan).</summary>
+  /// <summary>Logik der Marke für die Oberfläche (Atlas.IDE.Rules.Ownership.Internals.Marks und .Plan).</summary>
   IAtlasOwnershipLogic = interface
     ['{2B8E5C71-9A4D-4F36-8E1B-7C3D5A9F0E62}']
     /// <summary>Argumente des Befehls cAtlasOwnershipCommand für die Datei mit der URI AUri.</summary>

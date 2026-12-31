@@ -57,8 +57,8 @@ uses
   Lsp.Edits.TestSupport,
   Editing.InvertBoolean.Protocol.Places,
   Editing.InvertBoolean.Protocol.Plan,
-  Editing.InvertBoolean.Protocol.Shared,
-  Editing.InvertBoolean.Protocol.Target;
+  Editing.Internals.InvertBoolean.Protocol.Shared,
+  Editing.Internals.InvertBoolean.Protocol.Target;
 
 const
   cPanelsFile = 'C:\P\Panels.pas';

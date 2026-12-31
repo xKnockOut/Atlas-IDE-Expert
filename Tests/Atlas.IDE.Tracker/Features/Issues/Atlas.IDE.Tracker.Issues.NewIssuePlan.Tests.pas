@@ -69,7 +69,7 @@ uses
   Atlas.IDE.Tracker.Issues.Connections,
   Atlas.IDE.Tracker.Issues.Contract.NewIssue,
   Atlas.IDE.Tracker.Issues.Contract.IssueForms,
-  Atlas.IDE.Tracker.Issues.IssueForms,
+  Atlas.IDE.Tracker.Issues.Internals.IssueForms,
   Atlas.IDE.Tracker.Issues.Texts,
   Atlas.IDE.Tracker.Issues.NewIssuePlan;
 

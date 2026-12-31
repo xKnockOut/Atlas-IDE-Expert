@@ -29,9 +29,9 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.Contract,
-  Rules.Derived,
+  Rules.Internals.Derived,
   Atlas.Common.Configuration.RuleOptions,
-  Rules.Builtin.Unused.Shared,
+  Rules.Internals.Builtin.Unused.Shared,
   Rules.Builtin.Naming,
   Atlas.Common.Index.LibraryUnits,
   Atlas.Common.Semantics.Ancestry,
@@ -39,7 +39,7 @@ uses
   Atlas.Text.Names,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Projects.Contract.Group,
-  Rules.Trees,
+  Rules.Internals.Trees,
   Atlas.Common.Severity.Contract;
 
 {$SCOPEDENUMS ON}

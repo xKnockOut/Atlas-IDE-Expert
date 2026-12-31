@@ -26,7 +26,7 @@ uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.AudienceChoice,
-  Atlas.IDE.Tracker.Issues.HandoffPlan,
+  Atlas.IDE.Tracker.Issues.Internals.HandoffPlan,
   Atlas.IDE.Tracker.Issues.IssueContext,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
   Atlas.IDE.Tracker.Issues.Contract.Preview,

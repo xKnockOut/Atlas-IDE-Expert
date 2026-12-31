@@ -15,11 +15,11 @@ function BuiltinRules: TArray<IRule>;
 implementation
 
 uses
-  Rules.Registry,
+  Rules.Internals.Registry,
   Rules.Builtin.Registration.Declarations,
   Rules.Builtin.Registration.Statements,
   Rules.Builtin.Registration.Types,
-  Rules.Builtin.Registration.Compiler,
+  Rules.Internals.Builtin.Registration.Compiler,
   Rules.Builtin.Registration.Frameworks,
   Rules.Builtin.Registration.Ownership;
 

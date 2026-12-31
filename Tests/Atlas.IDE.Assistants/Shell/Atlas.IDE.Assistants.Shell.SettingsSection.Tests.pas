@@ -62,12 +62,12 @@ uses
   Atlas.IDE.Base.Foundation.SettingsSections,
   Atlas.IDE.Base.Settings.Hosting.Page,
   Atlas.IDE.Base.Settings.Hosting.Page.TestSupport,
-  Atlas.IDE.Assistants.Access.Settings,
+  Atlas.IDE.Assistants.Access.Internals.Settings,
   Atlas.IDE.Assistants.Ai.Contract.IdeAi,
   Atlas.IDE.Assistants.Ai.Hosting.IdePluginView,
   Atlas.IDE.Assistants.Ai.Hosting.IdePluginFrame,
   Atlas.IDE.Assistants.Ai.Settings,
-  Atlas.IDE.Assistants.Instructions.Settings,
+  Atlas.IDE.Assistants.Instructions.Internals.Settings,
   Atlas.IDE.Assistants.Shell.Settings,
   Atlas.IDE.Assistants.Shell.SettingsSection;
 

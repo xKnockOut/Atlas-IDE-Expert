@@ -81,7 +81,7 @@ uses
   Atlas.Common.Index.Extractor,
   Atlas.Common.Pascal.InterfaceStubs,
   Atlas.Common.Semantics.AssignFields,
-  Lsp.CompletionCollector,
+  Lsp.Internals.CompletionCollector,
   Lsp.Completion.Details,
   Atlas.Common.Completion.Contract,
   Atlas.Common.Pascal.Contract;

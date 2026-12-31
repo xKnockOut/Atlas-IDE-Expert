@@ -2,7 +2,7 @@
 
 // Befehle beim Bearbeiten, wie sie nach der Anmeldung laufen: Umschließung entfernen, Umfeld der Code-Vorlagen,
 // Einfügen mit uses-Ergänzung und Nachziehen nach dem Umbenennen einer Unit. Die Regeln selbst prüfen die Tests der
-// Features (Editing.Unwrap, Editing.SmartPaste, …).
+// Features (Editing.Internals.Unwrap, Editing.Internals.SmartPaste, …).
 
 interface
 

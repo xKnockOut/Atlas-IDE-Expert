@@ -101,7 +101,7 @@ uses
   System.Generics.Collections,
   System.Generics.Defaults,
   Atlas.Plugin.Build.Contract,
-  Atlas.IDE.Tracker.Issues.Development,
+  Atlas.IDE.Tracker.Issues.Internals.Development,
   Atlas.IDE.Tracker.Issues.MyIssues,
   Atlas.IDE.Tracker.Issues.Texts,
   Atlas.IDE.Tracker.Issues.Workflow;

@@ -5,7 +5,7 @@
 /// - Plan: Was Atlas für ein rotes Ergebnis startet. Die Auswahl (Atlas.IDE.Tests.Testing.Debug) enthält nur den
 ///   betroffenen Test bzw. Fall (--run mit seinem Namen), den einmaligen Haltepunkt (BreakLine, BreakFile) und
 ///   BreakForced: Der Benutzer hat „bis zum Fehlschlag“ gewählt, debug.testBreakAtStart gilt dafür nicht.
-/// - Zielzeile: bei einem Fehlschlag die Assert-Zeile (Atlas.IDE.Tests.Testing.AssertLine, #1771), bei einer
+/// - Zielzeile: bei einem Fehlschlag die Assert-Zeile (Atlas.IDE.Tests.Testing.Internals.AssertLine, #1771), bei einer
 ///   Ausnahme die oberste Stapelzeile in einer Unit des Testprojekts, auch außerhalb der Testunit (BreakFile).
 ///   Läuft die Zeile mehrmals (Schleife), hält der Haltepunkt beim ersten Mal.
 /// - Rückfall an die erste Anweisung der Methode: Ist das Ergebnis veraltet (der Test wurde seit dem Lauf geändert,
@@ -79,7 +79,7 @@ uses
   Atlas.Text.PathKeys,
   Atlas.IDE.Tests.Testing.Texts,
   Atlas.IDE.Tests.Testing.Run,
-  Atlas.IDE.Tests.Testing.AssertLine,
+  Atlas.IDE.Tests.Testing.Internals.AssertLine,
   Atlas.IDE.Tests.Testing.Contract.Explorer;
 
 /// <summary>Kein Plan.</summary>
@@ -98,7 +98,8 @@ begin
 end;
 
 /// <summary>Zeile des Fehlschlags ACase und ihre Datei AFile: bei einer Ausnahme die oberste Stapelzeile in den
-/// Units AOwn, sonst bzw. ohne Fund die Zeile in der Testunit AUnit (Atlas.IDE.Tests.Testing.AssertLine); -1 ohne.
+/// Units AOwn, sonst bzw. ohne Fund die Zeile in der Testunit AUnit (Atlas.IDE.Tests.Testing.Internals.AssertLine); -1
+/// ohne.
 /// </summary>
 function FailureLine(const ACase: TTestCaseResult; const AUnit: TAtlasTestUnitInput; const AOwn: TAtlasTestOwnUnits;
   out AFile: string): Integer;

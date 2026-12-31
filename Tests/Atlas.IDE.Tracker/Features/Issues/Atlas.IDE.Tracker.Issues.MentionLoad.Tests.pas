@@ -60,7 +60,7 @@ uses
   System.Diagnostics,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Mentions,
-  Atlas.IDE.Tracker.Issues.Mentions,
+  Atlas.IDE.Tracker.Issues.Internals.Mentions,
   Atlas.IDE.Tracker.Issues.MentionLoad,
   Atlas.IDE.Tracker.Issues.MentionList,
   Atlas.IDE.Tracker.Issues.MentionStore,

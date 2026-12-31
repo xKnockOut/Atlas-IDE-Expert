@@ -34,7 +34,7 @@ uses
   System.Generics.Collections,
   Atlas.Text.PathKeys,
   Atlas.Plugin.Metrics.Values,
-  Atlas.IDE.Analysis.MetricsLens.Profile;
+  Atlas.IDE.Analysis.MetricsLens.Internals.Profile;
 
 type
   /// <summary>Antwort auf atlas.server.metrics: Werte und ob eine kam.</summary>

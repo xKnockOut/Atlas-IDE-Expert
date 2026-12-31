@@ -1,6 +1,7 @@
 ﻿/// <summary>Anweisung vervollständigen im Editor (Strg+Umschalt+Enter): Puffer, Server und Cursor (#697).</summary>
 /// <remarks>
-/// Was fehlt, rechnet Atlas.IDE.Editor.Typing.StatementCompletion aus; hier bleiben Puffer, Server und Cursor.
+/// Was fehlt, rechnet Atlas.IDE.Editor.Typing.Internals.StatementCompletion aus; hier bleiben Puffer, Server und
+/// Cursor.
 /// - Methodenrumpf und case-Zweige kommen vom Server (Code-Aktionen mit den
 ///   Kennungen class.bodies bzw. case.complete). Atlas schickt ihm dafür den
 ///   ergänzten Text, holt die Aktion, wendet ihre Änderungen auf diesen Text an
@@ -66,7 +67,7 @@ uses
   Atlas.IDE.Editor.Typing.Hosting.Settings;
 
 const
-  // Wie ClassBodiesTag und CaseCompleteTag des Servers (Editing.CodeActions).
+  // Wie ClassBodiesTag und CaseCompleteTag des Servers (Editing.Internals.CodeActions).
   cClassBodiesTag = 'class.bodies';
   cCaseCompleteTag = 'case.complete';
 

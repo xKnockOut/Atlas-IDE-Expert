@@ -1,7 +1,7 @@
 ﻿unit Rules.Builtin.PropertyRedeclaration.Tests;
 
 // Tests der Regel property-redeclaration-invalid (#1074) aus
-// Rules.Builtin.Properties: property Caption; ohne Property im Vorfahren
+// Rules.Internals.Builtin.Properties: property Caption; ohne Property im Vorfahren
 // (E2147) samt Korrektur auf den ähnlichsten Namen, nicht erreichbare
 // Property (E2233), Vorfahren aus dem Index und Einstellungen.
 
@@ -35,8 +35,8 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
-  Rules.Builtin.Properties,
-  Rules.Builtin.Properties.PropertyRedeclarationInvalid,
+  Rules.Internals.Builtin.Properties,
+  Rules.Internals.Builtin.Properties.PropertyRedeclarationInvalid,
   Atlas.Tests.RuleAssert,
   Atlas.Tests.TextEdits,
   Atlas.Common.Findings.Contract,

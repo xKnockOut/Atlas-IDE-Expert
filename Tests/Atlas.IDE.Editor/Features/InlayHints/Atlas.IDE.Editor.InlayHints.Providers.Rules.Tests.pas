@@ -46,7 +46,7 @@ uses
   System.Classes,
   System.Types,
   Atlas.IDE.Editor.InlayHints.Contract,
-  Atlas.IDE.Editor.InlayHints.Store,
+  Atlas.IDE.Editor.InlayHints.Internals.Store,
   Atlas.IDE.Editor.InlayHints.Providers.Rules,
   Atlas.IDE.Editor.InlayHints.TestSupport;
 

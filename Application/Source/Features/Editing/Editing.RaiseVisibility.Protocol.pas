@@ -7,7 +7,7 @@
 ///     als Code-Aktionen mit WorkspaceEdit für die Datei der Deklaration; zuerst
 ///     „Eigenschaft anlegen“ (nur bei Feldern), dann „Sichtbarkeit anheben“. Die
 ///     Datei muss nicht im Editor geöffnet sein.
-/// Die Änderungen selbst liefert Editing.RaiseVisibility.</remarks>
+/// Die Änderungen selbst liefert Editing.Internals.RaiseVisibility.</remarks>
 unit Editing.RaiseVisibility.Protocol;
 
 interface
@@ -41,7 +41,7 @@ uses
   Atlas.Common.Documents.Uris,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.CodeActions.Contract,
-  Editing.RaiseVisibility,
+  Editing.Internals.RaiseVisibility,
   Atlas.Common.CodeActions.Json;
 
 { TRaiseVisibilityProtocol }

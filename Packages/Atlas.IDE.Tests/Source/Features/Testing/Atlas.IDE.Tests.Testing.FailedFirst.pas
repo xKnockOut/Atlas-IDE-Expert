@@ -6,7 +6,8 @@
 /// die Ergebnisse beider Läufe zu einem Stand zusammen.
 /// - Wanted fragt billig, ob der Umweg überhaupt lohnt (Funktion an, rote Tests, gemessene Dauer).
 /// - Plan bildet die Namen für --run beider Läufe: Der Rest trifft jeden anderen Test und keinen der ersten
-///   (Atlas.IDE.Tests.Testing.RestRun). Es bleibt bei einem einzigen Lauf, wenn Wanted nein sagt, keiner der roten
+///   (Atlas.IDE.Tests.Testing.Internals.RestRun). Es bleibt bei einem einzigen Lauf, wenn Wanted nein sagt, keiner der
+/// roten
 ///   Tests mehr existiert, alle Tests rot waren (für den Rest bliebe nichts) oder die Namen der roten Tests nicht in
 ///   die Befehlszeile passen (DUnitX liefe sonst ohne --run alle Tests).
 /// - Combine macht aus beiden Läufen einen Bericht für die Zusammenfassung des Testprojekts (Zahlen, Dauer).</remarks>
@@ -97,8 +98,8 @@ uses
   System.SysUtils,
   System.StrUtils,
   Atlas.Text.DUnitX.CommandLine,
-  Atlas.IDE.Tests.Testing.Hang,
-  Atlas.IDE.Tests.Testing.RestRun;
+  Atlas.IDE.Tests.Testing.Internals.Hang,
+  Atlas.IDE.Tests.Testing.Internals.RestRun;
 
 /// <summary>Namen aller einzeln laufenden Tests von AUnits (bei [TestCase] je Fall), wie --run sie kennt.</summary>
 function KnownNames(const AUnits: TArray<TDUnitXUnit>): TArray<string>;
@@ -133,8 +134,8 @@ begin
   end;
 end;
 
-/// <summary>Die Tests ANames als „hängende“ Tests im Sinne von Atlas.IDE.Tests.Testing.RestRun: Der Rest lässt sie
-/// aus.</summary>
+/// <summary>Die Tests ANames als „hängende“ Tests im Sinne von Atlas.IDE.Tests.Testing.Internals.RestRun: Der Rest
+/// lässt sie aus.</summary>
 function AsExcluded(const ANames: TArray<string>): TArray<TAtlasTestRunning>;
 var
   mName: string;

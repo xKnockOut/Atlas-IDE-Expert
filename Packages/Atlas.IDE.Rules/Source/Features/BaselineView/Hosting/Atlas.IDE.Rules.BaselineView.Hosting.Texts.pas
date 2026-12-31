@@ -3,8 +3,8 @@
 /// <remarks>
 /// Oberflächentexte des Moduls Prüfregeln auf Deutsch und Englisch (#1455): das Fenster „Atlas-Baseline“ (#2606),
 /// Beschriftungen, Spalten und Kontextmenü; die Zeilen der Tabelle und die Meldungen stehen in
-/// `Atlas.IDE.Rules.BaselineView.Texts`. Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie
-/// neu. Kerntexte bleiben in `Atlas.Plugin.Localization.Strings`.</remarks>
+/// `Atlas.IDE.Rules.BaselineView.Internals.Texts`. Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf
+/// liest sie neu. Kerntexte bleiben in `Atlas.Plugin.Localization.Strings`.</remarks>
 unit Atlas.IDE.Rules.BaselineView.Hosting.Texts;
 
 interface

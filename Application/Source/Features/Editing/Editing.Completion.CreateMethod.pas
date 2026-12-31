@@ -1,8 +1,8 @@
 ﻿/// <summary>Quelle der Vervollständigung für „Methode aus Aufruf anlegen“ (#472).</summary>
 /// <remarks>
 /// Nach "(" (Auslöser des Plugins) gibt es nur dieses Angebot oder nichts, mit Strg+Leer auf dem Namen eines Aufrufs
-/// steht es oben in der Liste. Die Stelle des Aufrufs erkennt Editing.CreateMethod; Kopf und Änderungen liefert die
-/// Komposition (sie kennt den Kontext der Refactorings). Läuft an TCompletionSlot.CreateMethod.</remarks>
+/// steht es oben in der Liste. Die Stelle des Aufrufs erkennt Editing.Internals.CreateMethod; Kopf und Änderungen
+/// liefert die Komposition (sie kennt den Kontext der Refactorings). Läuft an TCompletionSlot.CreateMethod.</remarks>
 unit Editing.Completion.CreateMethod;
 
 interface
@@ -28,7 +28,7 @@ implementation
 
 uses
   Atlas.Common.Completion.Contract,
-  Editing.CreateMethod;
+  Editing.Internals.CreateMethod;
 
 /// <summary>Der Eintrag: Nach dem Auslöser "(" bleibt der Text an der Aufrufstelle, mit Strg+Leer auf dem Namen
 /// ersetzt der Eintrag ihn durch sich selbst. Die Deklaration kommt als Zusatzänderung.</summary>

@@ -4,7 +4,7 @@
 /// Vertrag des Features „Merge-Risiken“ (#3637): Fehler, die erst beim Zusammenführen eines Branches mit dem
 /// Hauptbranch entstehen. Geprüft wird mit AtlasServer --merge-risks als eigenem Prozess, damit weder das Zeitlimit
 /// einer Serveranfrage gilt noch der Server der IDE wartet. Lauf und Entscheidungen stehen in
-/// Atlas.IDE.VersionControl.MergeRisks.Plan (bereitgestellt von Providers.Plan); das Zusammenführen selbst in
+/// Atlas.IDE.VersionControl.MergeRisks.Internals.Plan (bereitgestellt von Providers.Plan); das Zusammenführen selbst in
 /// Atlas.VersionControl.Repository.Merge. Leiste, Dienste von Base und Auskünfte der IDE setzt die Shell beim Start
 /// ein, damit der Ablauf (Hosting.Flow) ohne IDE prüfbar bleibt.</remarks>
 unit Atlas.IDE.VersionControl.MergeRisks.Contract;

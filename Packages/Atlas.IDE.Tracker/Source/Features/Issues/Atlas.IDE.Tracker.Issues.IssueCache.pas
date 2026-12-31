@@ -80,8 +80,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Visibility,
   Atlas.IDE.Tracker.Issues.Files,
   Atlas.IDE.Tracker.Issues.Internals.StarJson,
-  Atlas.IDE.Tracker.Issues.UserJson,
-  Atlas.IDE.Tracker.Issues.TagJson,
+  Atlas.IDE.Tracker.Issues.Internals.UserJson,
+  Atlas.IDE.Tracker.Issues.Internals.TagJson,
   Atlas.Text.Json;
 
 const

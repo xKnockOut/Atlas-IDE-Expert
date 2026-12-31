@@ -18,7 +18,7 @@ uses
   System.JSON,
   Atlas.Common.Compiler.IdeBuild,
   Mcp.Contract.TestStates,
-  Mcp.IdeBuilds,
+  Mcp.Internals.IdeBuilds,
   Mcp.Tools.Context;
 
 type
@@ -74,7 +74,7 @@ uses
   Mcp.Server,
   Mcp.TestRuns,
   Mcp.TestStates,
-  Mcp.TestTools,
+  Mcp.Internals.TestTools,
   Mcp.Tools.Ide,
   Mcp.Tools.Question;
 

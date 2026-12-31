@@ -57,10 +57,10 @@ uses
   Atlas.Common.Pascal.Parser,
   Atlas.Common.Documents.TextChanges,
   Editing.TypeAlias,
-  Editing.TypeAlias.Texts,
-  Editing.TypeAlias.Inlining,
-  Editing.TypeAlias.Introduction,
-  Editing.TypeAlias.Shared;
+  Editing.Internals.TypeAlias.Texts,
+  Editing.Internals.TypeAlias.Inlining,
+  Editing.Internals.TypeAlias.Introduction,
+  Editing.Internals.TypeAlias.Shared;
 
 const
   cUnitKunden =

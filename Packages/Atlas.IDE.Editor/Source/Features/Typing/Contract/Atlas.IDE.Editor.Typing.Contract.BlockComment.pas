@@ -2,8 +2,9 @@
 /// Editorteil.</summary>
 /// <remarks>
 /// Vertrag von „Blockkommentar umschalten“ (#703): Einstellungen, Ergebnis und die Rechnungen, die der Editorteil
-/// (Atlas.IDE.Editor.Typing.Hosting.BlockComment) braucht. Gerechnet wird in Atlas.IDE.Editor.Typing.BlockComment;
-/// Atlas.IDE.Editor.Typing.Providers.BlockComment stellt das als IAtlasBlockCommentRules bereit.</remarks>
+/// (Atlas.IDE.Editor.Typing.Hosting.BlockComment) braucht. Gerechnet wird in
+/// Atlas.IDE.Editor.Typing.Internals.BlockComment; Atlas.IDE.Editor.Typing.Providers.BlockComment stellt das als
+/// IAtlasBlockCommentRules bereit.</remarks>
 unit Atlas.IDE.Editor.Typing.Contract.BlockComment;
 
 interface

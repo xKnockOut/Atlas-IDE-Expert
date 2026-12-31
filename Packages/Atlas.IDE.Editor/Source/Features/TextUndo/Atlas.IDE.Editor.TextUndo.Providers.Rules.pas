@@ -1,7 +1,7 @@
-﻿/// <summary>Stellt die Rechnung von Atlas.IDE.Editor.TextUndo.Steps als IAtlasTextUndoRules bereit.</summary>
+﻿/// <summary>Stellt die Rechnung von Atlas.IDE.Editor.TextUndo.Internals.Steps als IAtlasTextUndoRules bereit.</summary>
 /// <remarks>
-/// Stellt die Rechnung von Atlas.IDE.Editor.TextUndo.Steps als IAtlasTextUndoRules für den Editorteil bereit (#3412);
-/// die Composition reicht sie beim Anmelden an Atlas.IDE.Editor.TextUndo.Hosting.Editor.</remarks>
+/// Stellt die Rechnung von Atlas.IDE.Editor.TextUndo.Internals.Steps als IAtlasTextUndoRules für den Editorteil bereit
+/// (#3412); die Composition reicht sie beim Anmelden an Atlas.IDE.Editor.TextUndo.Hosting.Editor.</remarks>
 unit Atlas.IDE.Editor.TextUndo.Providers.Rules;
 
 interface
@@ -21,7 +21,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.Editor.TextUndo.Steps;
+  Atlas.IDE.Editor.TextUndo.Internals.Steps;
 
 { TAtlasTextUndoRules }
 

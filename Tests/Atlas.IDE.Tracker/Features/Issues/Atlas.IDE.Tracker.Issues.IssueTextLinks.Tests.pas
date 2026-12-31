@@ -92,7 +92,7 @@ uses
   Atlas.Plugin.Markdown.Doc,
   Atlas.IDE.Tracker.Issues.NoticeText,
   Atlas.IDE.Tracker.Issues.Providers.GitHub,
-  Atlas.IDE.Tracker.Issues.TextLinks,
+  Atlas.IDE.Tracker.Issues.Internals.TextLinks,
   Atlas.IDE.Tracker.Issues.Views;
 
 const

@@ -90,7 +90,7 @@ uses
   System.Generics.Collections,
   Atlas.Text.Json,
   Atlas.Text.PathKeys,
-  Atlas.IDE.Debugger.Debug.RoutinePattern;
+  Atlas.IDE.Debugger.Debug.Internals.RoutinePattern;
 
 const
   cHitNames: array[TAtlasHitMode] of string = ('any', 'exactly', 'atLeast', 'everyNth');

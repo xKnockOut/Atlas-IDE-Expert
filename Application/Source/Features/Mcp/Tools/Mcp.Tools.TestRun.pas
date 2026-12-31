@@ -25,7 +25,7 @@ uses
   Mcp.Server,
   Mcp.BuildTools,
   Mcp.TestRuns,
-  Mcp.TestTools,
+  Mcp.Internals.TestTools,
   Mcp.ProfileTools,
   Mcp.LastTests,
   Atlas.Text.TestRunFile,

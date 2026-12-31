@@ -77,7 +77,7 @@ uses
   Atlas.Text.Files,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Files.DataFile,
-  Atlas.IDE.VersionControl.Shelf.Patches;
+  Atlas.IDE.VersionControl.Shelf.Internals.Patches;
 
 const
   cExtension = '.patch';

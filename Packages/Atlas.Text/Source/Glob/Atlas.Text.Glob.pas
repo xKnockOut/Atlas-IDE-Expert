@@ -7,7 +7,7 @@
 /// Muster ohne Platzhalter schließen alles darunter ein ("Packages/" und "Packages" passen auf
 /// "Packages/A/B.pas"). Der Server nimmt es für exclude und die Optionen der Regeln
 /// (Atlas.Common.Configuration.Exclusions), das Plugin für die Masken der Projektaufgaben
-/// (Atlas.IDE.Build.Tasks.Masks).</remarks>
+/// (Atlas.IDE.Build.Tasks.Internals.Masks).</remarks>
 unit Atlas.Text.Glob;
 
 interface

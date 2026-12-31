@@ -145,10 +145,10 @@ uses
   Atlas.Common.Projects.Paths,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Pascal.LanguageFeatures,
-  Rules.Conflicts,
+  Rules.Internals.Conflicts,
   Rules.Engine,
   Atlas.Common.Localization.Texts,
-  Rules.Trees,
+  Rules.Internals.Trees,
   Atlas.Common.Pascal.Preprocessor,
   Atlas.Common.Severity.Contract;
 

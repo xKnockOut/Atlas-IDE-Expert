@@ -4,7 +4,7 @@
 /// - Listen des gewählten Testprojekts: „im Projekt“ aus atlas.json neben der
 ///   .dproj (Schlüssel testLists, für das Team unter Versionsverwaltung) und
 ///   „nur für mich“ aus %LOCALAPPDATA%\Atlas\test-lists.json
-///   (Atlas.IDE.Tests.Testing.ListFile), dort auch die zuletzt ausgeführte Liste.
+///   (Atlas.IDE.Tests.Testing.Internals.ListFile), dort auch die zuletzt ausgeführte Liste.
 ///   atlas.json wird gezielt geändert (TAtlasJsonText): Kommentare, Reihenfolge
 ///   und Kodierung bleiben.
 /// - Reiter, Kopfzeile und Menüs (IAtlasTestsExplorerView des Fensters); im Reiter einer
@@ -133,11 +133,11 @@ uses
   Atlas.IDE.Tests.Testing.Host,
   Atlas.Plugin.Settings.JsonText,
   Atlas.Plugin.Settings.Layers,
-  Atlas.IDE.Tests.Testing.ListFile,
+  Atlas.IDE.Tests.Testing.Internals.ListFile,
   Atlas.IDE.Tests.Testing.ListView,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Tests.Testing.Texts,
-  Atlas.IDE.Tests.Testing.Lists,
+  Atlas.IDE.Tests.Testing.Internals.Lists,
   Atlas.Text.AppData;
 
 const

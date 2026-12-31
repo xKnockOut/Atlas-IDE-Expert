@@ -2,13 +2,13 @@
 /// <remarks>
 /// Protokoll je Test im Fenster „Atlas-Tests“ (#2168, tests.log): merkt sich
 /// je Testprojekt das Protokoll der Läufe dieser Sitzung (Seitendatei des
-/// Atlas-Loggers und Konsolenausgabe, gelesen mit Atlas.IDE.Tests.Testing.Log; ein
+/// Atlas-Loggers und Konsolenausgabe, gelesen mit Atlas.IDE.Tests.Testing.Internals.Log; ein
 /// neuer Lauf ersetzt die Einträge der Tests, die er enthält) und liefert die
 /// Zeilen zum gewählten Knoten mit Sprungzielen. Ein Verweis „Unit.Klasse.
 /// Methode“ ohne Zeile springt an den Methodenkopf (Puffer der IDE, sonst
 /// Platte). Aus derselben Seitendatei kommen die Zeiten von Setup, Test und TearDown (#2619,
-/// Atlas.IDE.Tests.Testing.Phases): PhaseLines liefert die Zeilen der Einzelheiten zu einer Fixture bzw. einem Test.
-/// Nur im Hauptthread.</remarks>
+/// Atlas.IDE.Tests.Testing.Internals.Phases): PhaseLines liefert die Zeilen der Einzelheiten zu einer Fixture bzw.
+/// einem Test. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Tests.Testing.ExplorerLog;
 
 interface
@@ -17,8 +17,8 @@ uses
   System.Generics.Collections,
   Atlas.Text.TestResults,
   Atlas.IDE.Tests.Testing.Explorer,
-  Atlas.IDE.Tests.Testing.Log,
-  Atlas.IDE.Tests.Testing.Phases,
+  Atlas.IDE.Tests.Testing.Internals.Log,
+  Atlas.IDE.Tests.Testing.Internals.Phases,
   Atlas.IDE.Tests.Testing.Contract.Explorer;
 
 type

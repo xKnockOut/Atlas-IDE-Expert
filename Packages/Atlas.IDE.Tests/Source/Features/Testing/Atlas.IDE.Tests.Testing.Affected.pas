@@ -10,7 +10,7 @@
 /// nötig (Projektdatei geändert, Analyse unvollständig), laufen alle.
 /// Die Anfrage geht in einen eigenen Thread; nur die jüngste kommt an.
 /// tests.affectedBeforeCommit: Atlas legt für das Repository des Testprojekts
-/// den Git-Hook pre-commit an (Atlas.IDE.Tests.Testing.AffectedHook) bzw. entfernt ihn,
+/// den Git-Hook pre-commit an (Atlas.IDE.Tests.Testing.Internals.AffectedHook) bzw. entfernt ihn,
 /// wenn die Einstellung aus ist. git läuft dabei im Arbeiter-Thread.
 /// Determine (#1775, Tests beim Speichern): betroffene Tests nur gespeicherter
 /// Dateien seit dem letzten Commit im selben Arbeiter-Thread ermitteln.
@@ -98,7 +98,7 @@ uses
   Atlas.Plugin.Diagnostics.Shutdown,
   Atlas.Plugin.Lsp.Session,
   Atlas.VersionControl.Repository.Contract,
-  Atlas.IDE.Tests.Testing.AffectedHook,
+  Atlas.IDE.Tests.Testing.Internals.AffectedHook,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Tests.Testing.Settings,
   Atlas.IDE.Tests.Testing.Texts,

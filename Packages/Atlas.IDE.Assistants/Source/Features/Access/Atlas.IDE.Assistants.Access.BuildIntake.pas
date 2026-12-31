@@ -31,11 +31,11 @@ uses
   Atlas.Plugin.Build.Messages,
   Atlas.Text.AssistantOrigin,
   Atlas.IDE.Assistants.Access.Activity,
-  Atlas.IDE.Assistants.Access.InboxPace,
+  Atlas.IDE.Assistants.Access.Internals.InboxPace,
   Atlas.IDE.Assistants.Access.Log,
   Atlas.IDE.Base.Foundation.BuildRequests,
   Atlas.IDE.Assistants.Access.Services,
-  Atlas.IDE.Assistants.Access.FolderSignal;
+  Atlas.IDE.Assistants.Access.Internals.FolderSignal;
 
 type
   // Alias statt eigenem Typ: Delphi hält gleich aufgebaute Methodenreferenzen für verschieden (E2010 mit
@@ -92,7 +92,7 @@ uses
   Atlas.Text.Files,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Assistants.Access.BuildInbox,
-  Atlas.IDE.Assistants.Access.Inbox,
+  Atlas.IDE.Assistants.Access.Internals.Inbox,
   Atlas.IDE.Assistants.Access.Texts,
   Atlas.IDE.Assistants.Access.Contract.Log,
   Atlas.Text.AppData;

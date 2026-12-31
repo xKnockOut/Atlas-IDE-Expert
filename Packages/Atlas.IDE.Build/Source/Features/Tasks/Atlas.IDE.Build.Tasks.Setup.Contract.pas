@@ -3,8 +3,8 @@
 /// <remarks>
 /// Projektaufgaben einrichten (#2298), Teil ohne VCL und Open Tools API: der Vorschlag (Kandidat) und der
 /// Dateizugriff, den der Kern braucht. Atlas.IDE.Build.Tasks.Setup.Candidates sucht die Kandidaten,
-/// Atlas.IDE.Build.Tasks.Setup.Json fügt sie in die atlas.json ein, Atlas.IDE.Build.Tasks.Setup.Flow verbindet beides.
-/// In den Tests ist der Dateizugriff eine Fälschung (TAtlasTaskSetupFiles).</remarks>
+/// Atlas.IDE.Build.Tasks.Internals.Setup.Json fügt sie in die atlas.json ein, Atlas.IDE.Build.Tasks.Setup.Flow
+/// verbindet beides. In den Tests ist der Dateizugriff eine Fälschung (TAtlasTaskSetupFiles).</remarks>
 unit Atlas.IDE.Build.Tasks.Setup.Contract;
 
 interface

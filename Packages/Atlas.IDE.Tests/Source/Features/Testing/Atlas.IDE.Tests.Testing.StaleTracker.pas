@@ -5,7 +5,7 @@
 ///   Modul je Test den Stand des Rumpfs aus dem Text der Testunit (Puffer der
 ///   IDE, sonst Platte), mit tests.stale.units auch die Prüfsummen der Units,
 ///   die die Testunit verwendet und die das Testprojekt kennt
-///   (Atlas.IDE.Tests.Testing.Stale).
+///   (Atlas.IDE.Tests.Testing.Internals.Stale).
 /// - Die Code Lens fragt nach jedem Lesen ihrer Unit, welche Tests veraltet
 ///   sind (StaleIn).
 /// - „Veraltete Tests ausführen“ (Run) führt die Tests aus, deren Stand
@@ -18,7 +18,7 @@ uses
   Atlas.Text.DUnitX,
   Atlas.Text.TestResults,
   Atlas.IDE.Tests.Testing.Run,
-  Atlas.IDE.Tests.Testing.Stale,
+  Atlas.IDE.Tests.Testing.Internals.Stale,
   Atlas.IDE.Tests.Testing.Runner;
 
 type

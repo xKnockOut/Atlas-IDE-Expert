@@ -1,6 +1,6 @@
 ﻿/// <summary>Regel raw-memory-leak: GetMem oder New ohne Freigabe.</summary>
 /// <remarks>
-/// Regel von Rules.Builtin.Ownership in eigener Unit (Länge der Unit):
+/// Regel von Rules.Internals.Builtin.Ownership in eigener Unit (Länge der Unit):
 ///   raw-memory-leak   lokaler Zeiger aus GetMem, AllocMem, ReallocMem, GetMemory, New, StrAlloc oder StrNew, den
 ///                     die Routine nie freigibt und der sie nicht verlässt (#1047): Jedes Vorkommen wird im
 ///                     Syntaxbaum nach oben eingeordnet (Belegung, Freigabe, Zugriff, Weitergabe als Ergebnis,
@@ -16,7 +16,7 @@ interface
 uses
   System.SysUtils,
   Rules.Contract,
-  Rules.Registry;
+  Rules.Internals.Registry;
 
 type
   TRawMemoryLeakRule = class(TInterfacedObject, IRule)
@@ -43,12 +43,12 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Index.Contract,
   Rules.Builtin.Inheritance,
-  Rules.Builtin.Ownership.TryFinally,
+  Rules.Internals.Builtin.Ownership.TryFinally,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.SyntaxNodes,
   Atlas.Text.Arrays,
   Atlas.Common.Findings.Contract,
-  Rules.Trees,
+  Rules.Internals.Trees,
   Atlas.Common.Severity.Contract;
 
 {$SCOPEDENUMS ON}

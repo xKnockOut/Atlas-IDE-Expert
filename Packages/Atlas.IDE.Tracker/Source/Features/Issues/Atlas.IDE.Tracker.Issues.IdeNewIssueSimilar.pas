@@ -21,7 +21,7 @@ uses
   Atlas.IDE.Tracker.Issues.IdeMyIssues,
   Atlas.IDE.Tracker.Issues.IdePaletteSearchFetch,
   Atlas.IDE.Tracker.Issues.NewIssueSimilar,
-  Atlas.IDE.Tracker.Issues.PaletteSearchPlan;
+  Atlas.IDE.Tracker.Issues.Internals.PaletteSearchPlan;
 
 type
   /// <summary>IAtlasNewIssueSimilar über „Meine Issues“.</summary>

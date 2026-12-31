@@ -40,7 +40,7 @@ implementation
 
 uses
   Atlas.IDE.Rules.Patterns.Report,
-  Atlas.IDE.Rules.Patterns.Texts;
+  Atlas.IDE.Rules.Patterns.Internals.Texts;
 
 { TAtlasIdePatterns }
 

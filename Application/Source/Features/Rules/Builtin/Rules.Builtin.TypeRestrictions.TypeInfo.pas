@@ -45,13 +45,13 @@ uses
   Atlas.Common.Pascal.RoutineBody,
   Atlas.Common.Pascal.ConditionalBranches,
   Rules.Builtin.Inheritance,
-  Rules.Builtin.TypeRestrictions.Heads,
-  Rules.Builtin.TypeRestrictions.Symbols,
+  Rules.Internals.Builtin.TypeRestrictions.Heads,
+  Rules.Internals.Builtin.TypeRestrictions.Symbols,
   Atlas.Common.Localization.Texts,
   Atlas.Text.Names,
   Atlas.Common.Findings.Contract,
   Atlas.Common.Documents.Contract,
-  Rules.Trees,
+  Rules.Internals.Trees,
   Atlas.Common.Severity.Contract;
 
 {$SCOPEDENUMS ON}

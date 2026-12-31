@@ -20,7 +20,7 @@
 ///   tests.slowMs, steht „· langsam“ dahinter und die Marke ist gelb, auch wenn
 ///   er bestand (fehlgeschlagen bleibt rot, veraltet grau).
 ///   Bestanden mit Leck (tests.leaks, #1774): „· Leck: 40 Bytes“ und gelb wie
-///   langsam (Atlas.IDE.Tests.Testing.Leaks).
+///   langsam (Atlas.IDE.Tests.Testing.Internals.Leaks).
 ///   Nach „N-mal ausführen“ bzw. „In zufälliger Reihenfolge ausführen“
 ///   (#1782, Atlas.IDE.Tests.Testing.SeriesRun) steht an der Marke der Serie ihr Ergebnis
 ///   („20× ausgeführt · 18 bestanden, 2 rot“, gemischt gelb), während der Serie
@@ -67,7 +67,7 @@ uses
   Atlas.IDE.Tests.Testing.FailureBreak,
   Atlas.IDE.Tests.Testing.Run,
   Atlas.IDE.Tests.Testing.Lens,
-  Atlas.IDE.Tests.Testing.Flaky,
+  Atlas.IDE.Tests.Testing.Internals.Flaky,
   Atlas.IDE.Tests.Testing.Runner,
   Atlas.IDE.Tests.Testing.Debugger;
 
@@ -168,13 +168,13 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.Text.Lines,
   Atlas.Text.PathKeys,
-  Atlas.IDE.Tests.Testing.Benchmark,
+  Atlas.IDE.Tests.Testing.Internals.Benchmark,
   Atlas.IDE.Tests.Testing.Contract.Durations,
   Atlas.IDE.Tests.Testing.Contract.Changes,
   Atlas.IDE.Tests.Testing.Contract.Slowdown,
   Atlas.IDE.Tests.Testing.Settings,
-  Atlas.IDE.Tests.Testing.Slowdown,
-  Atlas.IDE.Tests.Testing.RunChanges,
+  Atlas.IDE.Tests.Testing.Internals.Slowdown,
+  Atlas.IDE.Tests.Testing.Internals.RunChanges,
   Atlas.IDE.Tests.Testing.Explorer,
   Atlas.IDE.Tests.Testing.ExplorerChanges,
   Atlas.IDE.Tests.Testing.FailureDebug,

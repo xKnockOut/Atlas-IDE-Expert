@@ -88,7 +88,7 @@ implementation
 uses
   System.SysUtils,
   System.Math,
-  Atlas.IDE.Designer.Forms.Names;
+  Atlas.IDE.Designer.Forms.Internals.Names;
 
 type
   /// <summary>Zugriff auf das geschützte SetParentComponent (E2362).</summary>

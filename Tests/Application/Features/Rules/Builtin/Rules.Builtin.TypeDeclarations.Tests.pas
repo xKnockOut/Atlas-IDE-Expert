@@ -127,12 +127,12 @@ uses
   Rules.Builtin.TypeDeclarations.Interfaces,
   Rules.Builtin.TypeDeclarations.DispinterfaceInvalid,
   Rules.Builtin.TypeDeclarations.CallingConventionRequired,
-  Rules.Builtin.TypeDeclarations.Texts,
+  Rules.Internals.Builtin.TypeDeclarations.Texts,
   Atlas.Common.Localization.Texts,
   Atlas.Tests.RuleAssert,
   Atlas.Tests.TextEdits,
   Atlas.Common.Findings.Contract,
-  Rules.Builtin.TypeDeclarations.Shared,
+  Rules.Internals.Builtin.TypeDeclarations.Shared,
   Atlas.Common.Severity.Contract;
 
 /// <summary>Unit Messages mit einigen Nachrichtennummern und TMessage.</summary>

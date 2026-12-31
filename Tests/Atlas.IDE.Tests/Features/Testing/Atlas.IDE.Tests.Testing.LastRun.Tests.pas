@@ -30,7 +30,7 @@ uses
   System.DateUtils,
   Atlas.Text.TestResults,
   Atlas.Text.TestRunFile,
-  Atlas.IDE.Tests.Testing.Log,
+  Atlas.IDE.Tests.Testing.Internals.Log,
   Atlas.IDE.Tests.Testing.LastRun;
 
 const

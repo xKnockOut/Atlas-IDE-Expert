@@ -18,7 +18,7 @@ uses
   System.Generics.Collections,
   Atlas.IDE.Build.Tasks.Contract,
   Atlas.IDE.Build.Tasks.Definitions,
-  Atlas.IDE.Build.Tasks.Matchers;
+  Atlas.IDE.Build.Tasks.Internals.Matchers;
 
 type
   /// <summary>Dateien des geladenen Projekts AProject und sein Suchpfad.</summary>

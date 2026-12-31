@@ -3,7 +3,7 @@
 /// <remarks>
 /// Befehl „Liegengebliebene .received-Dateien löschen“ (#1881,
 /// tests.approvalFiles): Ordner der Vergleichsdateien des Testprojekts
-/// (Atlas.IDE.Tests.Testing.Approval.FolderOf, tests.approvalFolder aus atlas.json),
+/// (Atlas.IDE.Tests.Testing.Internals.Approval.FolderOf, tests.approvalFolder aus atlas.json),
 /// nach Rückfrage alle received-Dateien darin löschen. Fehlt in der nächsten
 /// .gitignore eine Zeile für sie, fragt Atlas, ob es *.received.* eintragen
 /// soll. Ergebnis als Zeile in der Meldungsansicht.</remarks>
@@ -30,7 +30,7 @@ implementation
 uses
   System.SysUtils,
   System.IOUtils,
-  Atlas.IDE.Tests.Testing.Approval,
+  Atlas.IDE.Tests.Testing.Internals.Approval,
   Atlas.IDE.Tests.Testing.Host,
   Atlas.IDE.Tests.Testing.Texts,
   Atlas.ToolsApi.Files.Service;

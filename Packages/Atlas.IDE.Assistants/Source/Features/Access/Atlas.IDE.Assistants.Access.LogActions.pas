@@ -57,8 +57,8 @@ uses
   Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.Text.AssistantOrigin,
   Atlas.ToolsApi.Editor.Navigation,
-  Atlas.IDE.Assistants.Access.EditChange,
-  Atlas.IDE.Assistants.Access.EditPlan,
+  Atlas.IDE.Assistants.Access.Internals.EditChange,
+  Atlas.IDE.Assistants.Access.Internals.EditPlan,
   Atlas.IDE.Assistants.Access.LogEntries;
 
 { TAtlasAssistantsLogActions }

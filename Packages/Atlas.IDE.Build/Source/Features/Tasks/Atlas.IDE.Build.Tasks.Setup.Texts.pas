@@ -49,7 +49,7 @@ implementation
 uses
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Build.Tasks.Contract,
-  Atlas.IDE.Build.Tasks.Setup.Json;
+  Atlas.IDE.Build.Tasks.Internals.Setup.Json;
 
 const
   cTexts: array[TAtlasLanguage, TAtlasTaskSetupTextId] of string = (

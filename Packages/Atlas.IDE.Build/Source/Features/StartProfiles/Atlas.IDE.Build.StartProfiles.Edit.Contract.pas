@@ -1,10 +1,10 @@
 ﻿/// <summary>Stand und Texte des Dialogs „Startprofile bearbeiten“ ohne VCL und Open Tools API.</summary>
 /// <remarks>
 /// Startprofile bearbeiten (#2300), Teil ohne VCL und Open Tools API: der Stand des Dialogs und die Texte, die er
-/// braucht. Atlas.IDE.Build.StartProfiles.Edit.Model führt den Stand, Atlas.IDE.Build.StartProfiles.Edit.Texts
-/// liefert die Texte, Atlas.IDE.Build.StartProfiles.Hosting.EditDialog zeigt ihn an (Hosting kennt nur Contract).
-/// Gezählt wird ab 0; die Zeilen stehen in der Reihenfolge der Auswahl: erst die gemeinsamen Profile aus der .atlas
-/// (nur lesbar), dann die persönlichen.</remarks>
+/// braucht. Atlas.IDE.Build.StartProfiles.Internals.Edit.Model führt den Stand,
+/// Atlas.IDE.Build.StartProfiles.Edit.Texts liefert die Texte, Atlas.IDE.Build.StartProfiles.Hosting.EditDialog zeigt
+/// ihn an (Hosting kennt nur Contract). Gezählt wird ab 0; die Zeilen stehen in der Reihenfolge der Auswahl: erst die
+/// gemeinsamen Profile aus der .atlas (nur lesbar), dann die persönlichen.</remarks>
 unit Atlas.IDE.Build.StartProfiles.Edit.Contract;
 
 interface

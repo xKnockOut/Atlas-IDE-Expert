@@ -1,10 +1,10 @@
 ﻿/// <summary>Vertrag der Branch-Übersicht (#2586): gezeigte Daten, Filter, Auswahl zum Löschen und die Entscheidungen
 /// als IAtlasBranchOverviewPlan.</summary>
 /// <remarks>
-/// Die Rechnung steht in Atlas.IDE.VersionControl.BranchOverview.Plan und wird über Providers.Plan bereitgestellt;
-/// die Shell setzt sie beim Start zusammen mit den Diensten von Base ein. Git und SVN liefern die Branches über
-/// IAtlasVcsBranchOverview (Atlas.VersionControl.Repository.Contract.Branches), die Issues dazu der Tracker über
-/// IAtlasBranchIssues (Atlas.IDE.Base.Foundation.IssueWork).</remarks>
+/// Die Rechnung steht in Atlas.IDE.VersionControl.BranchOverview.Internals.Plan und wird über Providers.Plan
+/// bereitgestellt; die Shell setzt sie beim Start zusammen mit den Diensten von Base ein. Git und SVN liefern die
+/// Branches über IAtlasVcsBranchOverview (Atlas.VersionControl.Repository.Contract.Branches), die Issues dazu der
+/// Tracker über IAtlasBranchIssues (Atlas.IDE.Base.Foundation.IssueWork).</remarks>
 unit Atlas.IDE.VersionControl.BranchOverview.Contract;
 
 interface

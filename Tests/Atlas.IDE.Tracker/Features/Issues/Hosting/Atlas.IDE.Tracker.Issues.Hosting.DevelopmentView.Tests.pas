@@ -83,7 +83,7 @@ uses
   System.SysUtils,
   System.Classes,
   Vcl.StdCtrls,
-  Atlas.IDE.Tracker.Issues.Development,
+  Atlas.IDE.Tracker.Issues.Internals.Development,
   Atlas.VersionControl.Repository.Contract,
   Atlas.Tests.Files,
   Atlas.IDE.Tracker.Issues.Contract.Development,

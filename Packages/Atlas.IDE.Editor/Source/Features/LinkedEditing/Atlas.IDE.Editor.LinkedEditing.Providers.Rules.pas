@@ -1,8 +1,9 @@
 ﻿/// <summary>Rechnungen und Sitzung von „Bezeichner live mitziehen“ als IAtlasLinkedEditingRules.</summary>
 /// <remarks>
-/// Stellt die Rechnungen von Atlas.IDE.Editor.LinkedEditing.Ranges und .Keys und die Sitzung
-/// (Atlas.IDE.Editor.LinkedEditing.Session) als IAtlasLinkedEditingRules bzw. IAtlasLinkedSession für den Editorteil
-/// bereit (#658); die Composition reicht sie beim Anmelden an Atlas.IDE.Editor.LinkedEditing.Hosting.Editor.</remarks>
+/// Stellt die Rechnungen von Atlas.IDE.Editor.LinkedEditing.Internals.Ranges und .Keys und die Sitzung
+/// (Atlas.IDE.Editor.LinkedEditing.Internals.Session) als IAtlasLinkedEditingRules bzw. IAtlasLinkedSession für den
+/// Editorteil bereit (#658); die Composition reicht sie beim Anmelden an
+/// Atlas.IDE.Editor.LinkedEditing.Hosting.Editor.</remarks>
 unit Atlas.IDE.Editor.LinkedEditing.Providers.Rules;
 
 interface
@@ -33,9 +34,9 @@ type
 implementation
 
 uses
-  Atlas.IDE.Editor.LinkedEditing.Ranges,
-  Atlas.IDE.Editor.LinkedEditing.Keys,
-  Atlas.IDE.Editor.LinkedEditing.Session,
+  Atlas.IDE.Editor.LinkedEditing.Internals.Ranges,
+  Atlas.IDE.Editor.LinkedEditing.Internals.Keys,
+  Atlas.IDE.Editor.LinkedEditing.Internals.Session,
   Atlas.Plugin.Editor.Contract;
 
 type

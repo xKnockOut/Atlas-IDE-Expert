@@ -2,8 +2,9 @@
 /// <remarks>
 /// Vertrag von „neu zugewiesene Variablen unterstreichen“ (#712): Daten der Antwort von atlas.server.reassigned,
 /// gefragter Bereich, Strecken der Linie und die Rechnungen, die der Editorteil
-/// (Atlas.IDE.Editor.Reassigned.Hosting.Painter) braucht. Gerechnet wird in Atlas.IDE.Editor.Reassigned.Marks;
-/// Atlas.IDE.Editor.Reassigned.Providers.Marks stellt das als IAtlasReassignedMarks bereit.</remarks>
+/// (Atlas.IDE.Editor.Reassigned.Hosting.Painter) braucht. Gerechnet wird in
+/// Atlas.IDE.Editor.Reassigned.Internals.Marks; Atlas.IDE.Editor.Reassigned.Providers.Marks stellt das als
+/// IAtlasReassignedMarks bereit.</remarks>
 unit Atlas.IDE.Editor.Reassigned.Contract;
 
 interface

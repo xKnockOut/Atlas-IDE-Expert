@@ -190,7 +190,7 @@ uses
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.Shutdown,
   Atlas.Plugin.Files.DataFile,
-  Atlas.IDE.Tracker.Issues.CommentPlan,
+  Atlas.IDE.Tracker.Issues.Internals.CommentPlan,
   Atlas.VersionControl.Repository.Contract,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Tracker.Issues.Contract.Services,

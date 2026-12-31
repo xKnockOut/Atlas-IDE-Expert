@@ -32,7 +32,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.Analysis.Hotspots.Model;
+  Atlas.IDE.Analysis.Hotspots.Internals.Model;
 
 { TAtlasHotspotsProtocol }
 

@@ -73,7 +73,7 @@ uses
   System.SysUtils,
   System.StrUtils,
   Atlas.Text.PathKeys,
-  Atlas.IDE.Tracker.Issues.CodeLinks;
+  Atlas.IDE.Tracker.Issues.Internals.CodeLinks;
 
 class function TAtlasCodeLinkPlan.PatternKey(const ATarget: TAtlasTrackerTarget; const ACommit: string): string;
 begin

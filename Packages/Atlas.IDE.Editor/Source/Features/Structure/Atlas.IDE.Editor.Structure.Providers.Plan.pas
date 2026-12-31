@@ -1,8 +1,8 @@
 ﻿/// <summary>Stellt die Rechnungen des mitlaufenden Kopfs als IAtlasStickyPlan bereit.</summary>
 /// <remarks>
-/// IAtlasStickyPlan über Atlas.IDE.Editor.Structure.StickyBlocks (Köpfe, Hervorhebung, Blocklinien) und
-/// Atlas.IDE.Editor.Structure.StickyPlan (Arten, Mauspunkt, Bildlauf, Klick); die Composition des Features reicht die
-/// Instanz dem Hosting.</remarks>
+/// IAtlasStickyPlan über Atlas.IDE.Editor.Structure.Internals.StickyBlocks (Köpfe, Hervorhebung, Blocklinien) und
+/// Atlas.IDE.Editor.Structure.Internals.StickyPlan (Arten, Mauspunkt, Bildlauf, Klick); die Composition des Features
+/// reicht die Instanz dem Hosting.</remarks>
 unit Atlas.IDE.Editor.Structure.Providers.Plan;
 
 interface
@@ -57,8 +57,8 @@ implementation
 
 uses
   Atlas.Plugin.Editor.Settings,
-  Atlas.IDE.Editor.Structure.StickyBlocks,
-  Atlas.IDE.Editor.Structure.StickyPlan;
+  Atlas.IDE.Editor.Structure.Internals.StickyBlocks,
+  Atlas.IDE.Editor.Structure.Internals.StickyPlan;
 
 { TAtlasStickyPlanProvider }
 

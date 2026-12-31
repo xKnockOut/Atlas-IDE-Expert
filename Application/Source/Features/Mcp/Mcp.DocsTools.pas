@@ -2,7 +2,7 @@
 /// Tastenkürzel.</summary>
 /// <remarks>
 /// MCP-Werkzeug search_atlas_docs (#2376): durchsucht Regeln, Einstellungen, Fenster, Abschnitte der Funktionsseiten
-/// und Tastenkürzel von Atlas, auch ohne Repository (Index eingebettet, Mcp.DocsIndex). Je Treffer die
+/// und Tastenkürzel von Atlas, auch ohne Repository (Index eingebettet, Mcp.Internals.DocsIndex). Je Treffer die
 /// Beschreibung; bei Regeln der wirksame Schweregrad im Projekt mit Herkunft, bei Einstellungen des Servers der Wert
 /// aus atlas.json bzw. settings.json mit Herkunft. Eine genaue Kennung kommt zuerst und mit dem ganzen Abschnitt.
 /// </remarks>
@@ -16,7 +16,7 @@ uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Localization.Texts,
   Mcp.Contract.RuleDocs,
-  Mcp.DocsIndex;
+  Mcp.Internals.DocsIndex;
 
 type
   TMcpDocsRequest = record
@@ -57,7 +57,7 @@ uses
   Atlas.Text.Json,
   Atlas.Common.Findings.Contract,
   Mcp.Server,
-  Mcp.DocsIndexData,
+  Mcp.Internals.DocsIndexData,
   Atlas.Common.Severity.Contract;
 
 type

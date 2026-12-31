@@ -52,7 +52,7 @@ implementation
 
 uses
   Atlas.Plugin.DebugControl.Contract,
-  Atlas.IDE.Assistants.Access.DebugInbox;
+  Atlas.IDE.Assistants.Access.Internals.DebugInbox;
 
 function Request(ACommand: TAtlasDebugCommand): TAtlasDebugRequest;
 begin

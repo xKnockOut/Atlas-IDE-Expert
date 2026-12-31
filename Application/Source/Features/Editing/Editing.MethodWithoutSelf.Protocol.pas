@@ -27,7 +27,7 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Semantics.NameResolver,
-  Editing.MethodWithoutSelf.Lookup,
+  Editing.Internals.MethodWithoutSelf.Lookup,
   Atlas.Common.Semantics.References;
 
 type
@@ -72,15 +72,15 @@ type
 implementation
 
 uses
-  Editing.MethodWithoutSelf,
-  Editing.MethodWithoutSelf.Types,
+  Editing.Internals.MethodWithoutSelf,
+  Editing.Internals.MethodWithoutSelf.Types,
   System.Generics.Collections,
   System.StrUtils,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.JsonRpc.Positions,
-  Editing.FormMentions,
+  Editing.Internals.FormMentions,
   Atlas.Text.Lines,
   Atlas.Text.PathKeys,
   Atlas.Common.Localization.Texts;

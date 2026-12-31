@@ -85,7 +85,7 @@ uses
   Atlas.Common.Findings.Contract,
   Atlas.Tests.SourceText,
   Rules.Contract,
-  Rules.Trees,
+  Rules.Internals.Trees,
   Rules.Engine,
   Rules.Checker,
   Rules.Catalog,

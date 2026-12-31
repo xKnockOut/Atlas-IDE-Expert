@@ -20,17 +20,17 @@ implementation
 
 uses
   Atlas.IDE.Designer.Forms.DuplicateRow,
-  Atlas.IDE.Designer.Forms.IconAlpha,
-  Atlas.IDE.Designer.Forms.InlineCaption,
-  Atlas.IDE.Designer.Forms.LabelPairs,
-  Atlas.IDE.Designer.Forms.Layers,
-  Atlas.IDE.Designer.Forms.Magnifier,
-  Atlas.IDE.Designer.Forms.Measure,
-  Atlas.IDE.Designer.Forms.NearAlign,
-  Atlas.IDE.Designer.Forms.PropertyPainter,
-  Atlas.IDE.Designer.Forms.SelectionBar,
-  Atlas.IDE.Designer.Forms.TabOrder,
-  Atlas.IDE.Designer.Forms.Wrap;
+  Atlas.IDE.Designer.Forms.Internals.IconAlpha,
+  Atlas.IDE.Designer.Forms.Internals.InlineCaption,
+  Atlas.IDE.Designer.Forms.Internals.LabelPairs,
+  Atlas.IDE.Designer.Forms.Internals.Layers,
+  Atlas.IDE.Designer.Forms.Internals.Magnifier,
+  Atlas.IDE.Designer.Forms.Internals.Measure,
+  Atlas.IDE.Designer.Forms.Internals.NearAlign,
+  Atlas.IDE.Designer.Forms.Internals.PropertyPainter,
+  Atlas.IDE.Designer.Forms.Internals.SelectionBar,
+  Atlas.IDE.Designer.Forms.Internals.TabOrder,
+  Atlas.IDE.Designer.Forms.Internals.Wrap;
 
 class function TAtlasDesignerToolLogics.New: TAtlasDesignerToolLogic;
 begin

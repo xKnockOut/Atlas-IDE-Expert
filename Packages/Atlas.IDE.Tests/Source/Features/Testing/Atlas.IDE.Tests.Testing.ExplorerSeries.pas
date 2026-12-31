@@ -64,8 +64,8 @@ type
 implementation
 
 uses
-  Atlas.IDE.Tests.Testing.Series,
-  Atlas.IDE.Tests.Testing.Benchmark,
+  Atlas.IDE.Tests.Testing.Internals.Series,
+  Atlas.IDE.Tests.Testing.Internals.Benchmark,
   Atlas.IDE.Tests.Testing.Contract.BreakingSearch,
   Atlas.IDE.Tests.Testing.Contract.Traces,
   Atlas.IDE.Tests.Testing.Settings;

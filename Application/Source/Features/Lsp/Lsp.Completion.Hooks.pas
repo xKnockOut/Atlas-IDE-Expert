@@ -21,7 +21,7 @@ uses
   Lsp.ConditionalSymbols,
   Atlas.Common.Completion.Request,
   Lsp.Completion.Names,
-  Lsp.Completion.Postfix,
+  Lsp.Internals.Completion.Postfix,
   Atlas.Common.Completion.Contract,
   Atlas.Common.Completion.Settings;
 

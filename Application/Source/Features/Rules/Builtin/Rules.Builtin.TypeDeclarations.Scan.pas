@@ -83,7 +83,7 @@ uses
   System.StrUtils,
   Atlas.Common.Pascal.ConditionalBranches,
   Rules.Builtin.General,
-  Rules.Trees;
+  Rules.Internals.Trees;
 
 const
   // Spezifizierer einer Property nach Name und Typ.

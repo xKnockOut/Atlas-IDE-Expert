@@ -134,11 +134,12 @@ jobs:
           # Pull Request: erster Elter des Merge-Commits ist der Stand von main-merging (Packages nach Änderung).
           fetch-depth: ${{ github.event_name == 'pull_request' && 2 || 1 }}
 
-      - name: Unit-Listen der Testprojekte erzeugen (Pull Requests nach und Pushes auf Prepare/**)
-        # Pull Requests tragen neue Testunits dort nicht selbst ein (#4385); unit-without-test liest die Testprojekte.
+      - name: Erzeugte Dateien erzeugen (Prüfjob; Pull Requests nach und Pushes auf Prepare/**)
+        # Pull Requests tragen neue Testunits nicht selbst ein (#4385; unit-without-test liest die Testprojekte) und
+        # bringen umbenannte erzeugte Units nicht mit; ohne sie fänden die Prüfungen deren Namen nicht.
         if: (github.event_name == 'pull_request' && startsWith(github.base_ref, 'Prepare/')) || (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/Prepare/'))
         shell: pwsh
-        run: ./Tools/Update-TestProjects.ps1
+        run: ./Tools/Update-Generated.ps1
 
       - name: Laufzeitbibliothek
         run: |

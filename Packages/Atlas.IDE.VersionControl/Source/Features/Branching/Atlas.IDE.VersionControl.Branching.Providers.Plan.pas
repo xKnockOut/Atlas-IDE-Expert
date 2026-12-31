@@ -1,6 +1,6 @@
 ﻿/// <summary>Stellt die Entscheidungen von „Branch anlegen“ als IAtlasVcsBranchingPlan für das Hosting bereit.</summary>
 /// <remarks>
-/// Stellt die Entscheidungen von „Branch anlegen“ (Atlas.IDE.VersionControl.Branching.Plan) als
+/// Stellt die Entscheidungen von „Branch anlegen“ (Atlas.IDE.VersionControl.Branching.Internals.Plan) als
 /// IAtlasVcsBranchingPlan für das Hosting bereit; reicht nur weiter.</remarks>
 unit Atlas.IDE.VersionControl.Branching.Providers.Plan;
 
@@ -21,7 +21,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.VersionControl.Branching.Plan;
+  Atlas.IDE.VersionControl.Branching.Internals.Plan;
 
 { TAtlasVcsBranchingPlanProvider }
 

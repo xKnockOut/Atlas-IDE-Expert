@@ -1,7 +1,7 @@
 ﻿/// <summary>Stellt die Rechnungen von „Neue Zeile ober- oder unterhalb“ als IAtlasNewLineRules bereit.</summary>
 /// <remarks>
-/// Stellt die Rechnungen von Atlas.IDE.Editor.Typing.NewLine als IAtlasNewLineRules für den Editorteil bereit (#700);
-/// die Composition reicht sie beim Anmelden an Atlas.IDE.Editor.Typing.Hosting.NewLine.</remarks>
+/// Stellt die Rechnungen von Atlas.IDE.Editor.Typing.Internals.NewLine als IAtlasNewLineRules für den Editorteil bereit
+/// (#700); die Composition reicht sie beim Anmelden an Atlas.IDE.Editor.Typing.Hosting.NewLine.</remarks>
 unit Atlas.IDE.Editor.Typing.Providers.NewLine;
 
 interface
@@ -23,7 +23,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.Editor.Typing.NewLine;
+  Atlas.IDE.Editor.Typing.Internals.NewLine;
 
 { TAtlasNewLineRules }
 

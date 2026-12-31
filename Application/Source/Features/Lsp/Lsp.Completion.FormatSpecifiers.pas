@@ -8,7 +8,7 @@
 ///   String-Literal hinter "%" und dem bisher Getippten
 ///   (Index, "-", Breite, Genauigkeit). "%%" ist ein Prozentzeichen und bekommt nichts.
 /// - Ob der Aufruf eine Formatroutine ist und welche Argumente in [...] stehen, liefert der Parameter-Hint
-///   (Lsp.SignatureHelp, Lsp.SignatureFormat). Fehlt das schließende Hochkomma noch, gilt der Text mit einem
+///   (Lsp.SignatureHelp, Lsp.Internals.SignatureFormat). Fehlt das schließende Hochkomma noch, gilt der Text mit einem
 ///   Hochkomma am Cursor.
 /// - Welches Argument der Platzhalter bekommt, zählt Pascal.FormatStrings wie FormatBuf ("%0:s", "*") über den
 ///   Text des Literals vor dem "%". Verkettete Literale ('a' + 'b') zählen nur ab dem Literal am Cursor.

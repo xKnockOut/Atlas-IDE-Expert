@@ -41,8 +41,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.IDE.Tracker.Issues.Contract.NewIssue,
   Atlas.IDE.Tracker.Issues.GitHubCommandCheck,
-  Atlas.IDE.Tracker.Issues.GitHubCommandText,
-  Atlas.IDE.Tracker.Issues.GitHubParse,
+  Atlas.IDE.Tracker.Issues.Internals.GitHubCommandText,
+  Atlas.IDE.Tracker.Issues.Internals.GitHubParse,
   Atlas.IDE.Tracker.Issues.GitHubReads,
   Atlas.IDE.Tracker.Issues.Internals.GitHubApi;
 

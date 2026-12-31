@@ -67,7 +67,7 @@ uses
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Semantics.NameResolver,
   Lsp.Completion.Context,
-  Lsp.Completion.Postfix,
+  Lsp.Internals.Completion.Postfix,
   Lsp.Completion.Lists,
   Atlas.Text.Names;
 

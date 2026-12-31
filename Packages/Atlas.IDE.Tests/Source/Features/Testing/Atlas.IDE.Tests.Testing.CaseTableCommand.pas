@@ -86,7 +86,7 @@ uses
   Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Tests.Testing.Settings,
   Atlas.IDE.Tests.Testing.Texts,
-  Atlas.IDE.Tests.Testing.CaseTable;
+  Atlas.IDE.Tests.Testing.Internals.CaseTable;
 
 { TAtlasIdeTestCaseTable }
 

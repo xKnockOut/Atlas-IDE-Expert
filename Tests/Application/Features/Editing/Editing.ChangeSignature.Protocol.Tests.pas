@@ -13,7 +13,7 @@ uses
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Pascal.SignatureChanges,
   Editing.ChangeSignature.Protocol,
-  Editing.ChangeSignature.Collector;
+  Editing.Internals.ChangeSignature.Collector;
 
 type
   [TestFixture]

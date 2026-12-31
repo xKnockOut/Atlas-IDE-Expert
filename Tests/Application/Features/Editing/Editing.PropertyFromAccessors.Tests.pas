@@ -44,7 +44,7 @@ type
     procedure RewritesCalls;
     [Test]
     procedure PluralNames;
-    /// <summary>Abschnittsnamen aus Editing.PropertyFromAccessors.Shared (#3901).</summary>
+    /// <summary>Abschnittsnamen aus Editing.Internals.PropertyFromAccessors.Shared (#3901).</summary>
     [Test]
     procedure SectionNames;
     /// <summary>At liest nur die Klasse, die die Zeile enthält: Treffer in der zweiten Klasse, nichts außerhalb.
@@ -63,10 +63,10 @@ uses
   Atlas.Common.Documents.TextChanges,
   Editing.PropertyFromAccessors,
   Atlas.Tests.SourceText,
-  Editing.PropertyFromAccessors.Calls,
-  Editing.PropertyFromAccessors.Reader,
-  Editing.PropertyFromAccessors.Writer,
-  Editing.PropertyFromAccessors.Shared;
+  Editing.Internals.PropertyFromAccessors.Calls,
+  Editing.Internals.PropertyFromAccessors.Reader,
+  Editing.Internals.PropertyFromAccessors.Writer,
+  Editing.Internals.PropertyFromAccessors.Shared;
 
 const
   cPanel =

@@ -40,10 +40,10 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Semantics.NameResolver,
-  Editing.InvertBoolean.Protocol.Shared;
+  Editing.Internals.InvertBoolean.Protocol.Shared;
 
 type
-  TInvertBooleanContext = Editing.InvertBoolean.Protocol.Shared.TInvertBooleanContext;
+  TInvertBooleanContext = Editing.Internals.InvertBoolean.Protocol.Shared.TInvertBooleanContext;
 
   TInvertBooleanProtocol = class
   public const
@@ -75,10 +75,10 @@ uses
   Atlas.Text.PathKeys,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.JsonRpc.Positions,
-  Editing.InvertBoolean,
+  Editing.Internals.InvertBoolean,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Pascal.Lexer,
-  Editing.InvertBoolean.Protocol.Target,
+  Editing.Internals.InvertBoolean.Protocol.Target,
   Editing.InvertBoolean.Protocol.Plan;
 
 { TInvertBooleanProtocol }

@@ -1,6 +1,6 @@
 ﻿/// <summary>Stellt die Entscheidungen der Änderungsmarken als IAtlasLineChangesPlan für das Hosting bereit.</summary>
 /// <remarks>
-/// Stellt die Entscheidungen der Änderungsmarken (Atlas.IDE.VersionControl.LineChanges.Plan) als
+/// Stellt die Entscheidungen der Änderungsmarken (Atlas.IDE.VersionControl.LineChanges.Internals.Plan) als
 /// IAtlasLineChangesPlan für das Hosting bereit; reicht nur weiter.</remarks>
 unit Atlas.IDE.VersionControl.LineChanges.Providers.Plan;
 
@@ -45,7 +45,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.VersionControl.LineChanges.Plan;
+  Atlas.IDE.VersionControl.LineChanges.Internals.Plan;
 
 { TAtlasLineChangesPlanProvider }
 

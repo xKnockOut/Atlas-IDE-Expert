@@ -87,7 +87,7 @@ uses
   System.SysUtils,
   Atlas.Plugin.Build.Events,
   Atlas.IDE.Build.Tasks.Runs,
-  Atlas.IDE.Build.Tasks.PreBuild;
+  Atlas.IDE.Build.Tasks.Internals.PreBuild;
 
 const
   cProject = 'C:\p\A.dproj';

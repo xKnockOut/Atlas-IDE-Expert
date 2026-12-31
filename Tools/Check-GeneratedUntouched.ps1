@@ -3,8 +3,8 @@
     Prüft, dass ein Pull Request erzeugte Dateien nicht ändert (Pull Requests nach Prepare/**).
 
 .DESCRIPTION
-    Parallele Pull Requests kollidierten bei fast jedem Merge an erzeugten Dateien (Mcp.DocsIndexData,
-    Rules.Catalog.Data*, *SchemaData, Einstellungs- und Regeldoku). Darum erzeugt sie auf Prepare/** die CI
+    Parallele Pull Requests kollidierten bei fast jedem Merge an erzeugten Dateien (Mcp.Internals.DocsIndexData,
+    Rules.Internals.Catalog.Data*, *SchemaData, Einstellungs- und Regeldoku). Darum erzeugt sie auf Prepare/** die CI
     (Tools/Update-Generated.ps1) und schreibt sie nach jedem Merge zurück (Workflow erzeugte-dateien.yml);
     ein Pull Request ändert sie nicht. Lokal vor dem Test neu erzeugen, vor dem Commit zurücksetzen:
     git checkout <Ziel> -- (pwsh Tools/Check-GeneratedUntouched.ps1 -ListFiles)

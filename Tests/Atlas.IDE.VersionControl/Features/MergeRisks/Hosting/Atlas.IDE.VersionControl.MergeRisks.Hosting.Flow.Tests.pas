@@ -152,7 +152,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.VersionControl.MergeRisks.Plan,
+  Atlas.IDE.VersionControl.MergeRisks.Internals.Plan,
   Atlas.IDE.VersionControl.MergeRisks.Hosting.Flow;
 
 const

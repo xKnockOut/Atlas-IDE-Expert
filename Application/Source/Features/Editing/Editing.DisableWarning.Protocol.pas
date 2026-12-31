@@ -12,7 +12,7 @@
 ///     fragt nach und trägt den Bezeichner in die Projektoptionen ein.
 ///   - Befehl atlas.server.disableWarning [uri, Zeile, Nummer, Bereich,
 ///     Begründung]: WorkspaceEdit mit den Schaltern ({"edit", "allWarnings"}).
-/// Den Text erzeugt Editing.DisableWarning.</remarks>
+/// Den Text erzeugt Editing.Internals.DisableWarning.</remarks>
 unit Editing.DisableWarning.Protocol;
 
 interface
@@ -22,7 +22,7 @@ uses
   System.JSON,
   Atlas.Common.Compiler.Contract,
   Atlas.Common.Pascal.SyntaxTree,
-  Editing.DisableWarning;
+  Editing.Internals.DisableWarning;
 
 type
   TDisableWarningOptions = record

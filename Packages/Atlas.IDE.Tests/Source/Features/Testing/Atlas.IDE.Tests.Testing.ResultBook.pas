@@ -6,7 +6,8 @@
 ///   Probleme: Ein Lauf einzelner Tests lässt die übrigen stehen, ein neues Ergebnis ersetzt das alte. Lief eine
 ///   Methode ganz, fallen ihre übrigen alten Fälle weg (umbenannte [TestCase]).
 /// - Der Stand des Codes im Testprogramm, aus dem ein Ergebnis stammt (#2053): Spätere Änderungen kennt es nicht.
-/// - Die hängenden Tests je Testprojekt (Atlas.IDE.Tests.Testing.Hang): Ein Test hängt, bis er ein Ergebnis hat; ein
+/// - Die hängenden Tests je Testprojekt (Atlas.IDE.Tests.Testing.Internals.Hang): Ein Test hängt, bis er ein Ergebnis
+/// hat; ein
 ///   Lauf ohne ihn (Rest-Lauf) lässt die Marke stehen.
 /// - Die zuletzt fehlgeschlagenen Tests je Testprojekt für „Fehlgeschlagene erneut ausführen“.
 /// - Die Dauer des letzten Laufs aller Tests je Testprojekt: Daran misst „Zuletzt rote zuerst“ (#2401), ob sich ein
@@ -21,7 +22,7 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   Atlas.Text.TestResults,
-  Atlas.IDE.Tests.Testing.Hang,
+  Atlas.IDE.Tests.Testing.Internals.Hang,
   Atlas.IDE.Tests.Testing.Run;
 
 type
@@ -82,7 +83,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.Tests.Testing.CaseMatch;
+  Atlas.IDE.Tests.Testing.Internals.CaseMatch;
 
 /// <summary>Schlüssel des Testprojekts AName: Die Schreibweise zählt nicht.</summary>
 function KeyOf(const AName: string): string;

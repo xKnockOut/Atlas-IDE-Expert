@@ -19,7 +19,7 @@ interface
 
 uses
   Atlas.IDE.Tests.Testing.Contract.Marks,
-  Atlas.IDE.Tests.Testing.MutationResults;
+  Atlas.IDE.Tests.Testing.Internals.MutationResults;
 
 type
   TAtlasTestsMutationMarks = class(TInterfacedObject, IAtlasTestsMarks)

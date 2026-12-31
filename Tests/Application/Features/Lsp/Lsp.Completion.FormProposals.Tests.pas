@@ -63,7 +63,7 @@ uses
   Atlas.Common.Pascal.Parser,
   Atlas.Common.Index.Extractor,
   Atlas.Common.Completion.FuzzyMatch,
-  Lsp.CompletionCollector,
+  Lsp.Internals.CompletionCollector,
   Atlas.Common.Completion.Contract;
 
 { TLspCompletionFormProposalTests }

@@ -38,7 +38,7 @@ uses
   System.JSON,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TreeCache,
-  Editing.TypeCommands,
+  Editing.Internals.TypeCommands,
   Editing.PasteAsTypes.Json,
   Editing.PasteAsTypes.Tables;
 

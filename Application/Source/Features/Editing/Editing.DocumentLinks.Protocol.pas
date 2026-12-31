@@ -2,7 +2,7 @@
 /// <remarks>
 /// Anklickbare Verweise (textDocument/documentLink, #25): Include- und
 /// Ressourcendateien, URLs und Dateinamen in Strings. Die Suche liegt in
-/// Editing.DocumentLinks; hier nur Protokoll und Umwandlung in URIs.</remarks>
+/// Editing.Internals.DocumentLinks; hier nur Protokoll und Umwandlung in URIs.</remarks>
 unit Editing.DocumentLinks.Protocol;
 
 interface
@@ -13,7 +13,7 @@ uses
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.JsonRpc.Dispatcher,
   Atlas.Common.Documents.Contract,
-  Editing.DocumentLinks;
+  Editing.Internals.DocumentLinks;
 
 type
   /// <summary>Zusätzliche Suchpfade für Include-Dateien des Dokuments AUri. Hintergrund-Thread.</summary>

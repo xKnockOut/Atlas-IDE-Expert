@@ -37,7 +37,7 @@ uses
   System.JSON,
   Atlas.Plugin.Lsp.Client,
   Atlas.Plugin.Editor.Settings,
-  Atlas.IDE.Editor.Typing.GuardGhost,
+  Atlas.IDE.Editor.Typing.Internals.GuardGhost,
   Atlas.IDE.Editor.Typing.Settings;
 
 const

@@ -58,7 +58,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.Tracker.Issues.PaletteSearch;
+  Atlas.IDE.Tracker.Issues.Internals.PaletteSearch;
 
 { TAtlasIdePaletteAssistTests }
 

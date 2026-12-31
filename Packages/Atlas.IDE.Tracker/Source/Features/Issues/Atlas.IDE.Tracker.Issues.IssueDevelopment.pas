@@ -27,7 +27,7 @@ uses
   System.Classes,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.IDE.Tracker.Issues.Contract,
-  Atlas.IDE.Tracker.Issues.Development,
+  Atlas.IDE.Tracker.Issues.Internals.Development,
   Atlas.VersionControl.Repository.Contract,
   Atlas.Plugin.Diagnostics.WorkerSlot,
   Atlas.IDE.Tracker.Issues.Contract.Development,
@@ -134,8 +134,8 @@ implementation
 
 uses
   Atlas.Plugin.CiBuild.Contract,
-  Atlas.IDE.Tracker.Issues.DevelopmentPlan,
-  Atlas.IDE.Tracker.Issues.PullLinks,
+  Atlas.IDE.Tracker.Issues.Internals.DevelopmentPlan,
+  Atlas.IDE.Tracker.Issues.Internals.PullLinks,
   System.DateUtils,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,

@@ -156,7 +156,7 @@ uses
   Atlas.IDE.Tracker.Issues.Sprint,
   Atlas.IDE.Tracker.Issues.SprintReport,
   Atlas.IDE.Tracker.Issues.IdeBoard,
-  Atlas.IDE.Tracker.Issues.RequestCancel,
+  Atlas.IDE.Tracker.Issues.Internals.RequestCancel,
   Atlas.IDE.Tracker.Issues.Texts;
 
 const

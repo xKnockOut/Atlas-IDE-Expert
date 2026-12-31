@@ -58,7 +58,7 @@ uses
   System.Generics.Defaults,
   Atlas.Text.PathKeys,
   Atlas.Common.Documents.Contract,
-  Rules.Catalog.Data,
+  Rules.Internals.Catalog.Data,
   Atlas.Common.Findings.Output,
   Atlas.Common.Localization.Texts;
 

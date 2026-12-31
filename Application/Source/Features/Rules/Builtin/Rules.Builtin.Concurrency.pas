@@ -52,7 +52,7 @@ uses
   System.SysUtils,
   Atlas.Common.Pascal.SyntaxTree,
   Rules.Contract,
-  Rules.Registry;
+  Rules.Internals.Registry;
 
 type
   TLockPair = record
@@ -115,26 +115,26 @@ uses
   System.Generics.Collections,
   Atlas.Common.Documents.Contract,
   Rules.Builtin.Inheritance,
-  Rules.Builtin.Migration.Shared,
-  Rules.Builtin.RtlTypePatterns,
-  Rules.Builtin.Concurrency.Syntax,
-  Rules.Builtin.Concurrency.Threads,
-  Rules.Builtin.Concurrency.Threads.ThreadUseAfterFreeOnTerminate,
-  Rules.Builtin.Concurrency.Threads.ThreadResumeSuspend,
-  Rules.Builtin.Concurrency.Threads.ThreadLoopWithoutTerminated,
-  Rules.Builtin.Concurrency.Threads.ThreadFreeWithFreeOnTerminate,
-  Rules.Builtin.Concurrency.Threads.TaskExceptionUnobserved,
-  Rules.Builtin.Concurrency.Threads.SynchronizeInDestructor,
-  Rules.Builtin.Concurrency.Threads.AnonymousThreadNotStarted,
-  Rules.Builtin.Concurrency.ThreadExecute,
-  Rules.Builtin.Concurrency.Polling,
-  Rules.Builtin.Concurrency.QueueRemove,
-  Rules.Builtin.Concurrency.FieldLock,
-  Rules.Builtin.Concurrency.MainThread,
+  Rules.Internals.Builtin.Migration.Shared,
+  Rules.Internals.Builtin.RtlTypePatterns,
+  Rules.Internals.Builtin.Concurrency.Syntax,
+  Rules.Internals.Builtin.Concurrency.Threads,
+  Rules.Internals.Builtin.Concurrency.Threads.ThreadUseAfterFreeOnTerminate,
+  Rules.Internals.Builtin.Concurrency.Threads.ThreadResumeSuspend,
+  Rules.Internals.Builtin.Concurrency.Threads.ThreadLoopWithoutTerminated,
+  Rules.Internals.Builtin.Concurrency.Threads.ThreadFreeWithFreeOnTerminate,
+  Rules.Internals.Builtin.Concurrency.Threads.TaskExceptionUnobserved,
+  Rules.Internals.Builtin.Concurrency.Threads.SynchronizeInDestructor,
+  Rules.Internals.Builtin.Concurrency.Threads.AnonymousThreadNotStarted,
+  Rules.Internals.Builtin.Concurrency.ThreadExecute,
+  Rules.Internals.Builtin.Concurrency.Polling,
+  Rules.Internals.Builtin.Concurrency.QueueRemove,
+  Rules.Internals.Builtin.Concurrency.FieldLock,
+  Rules.Internals.Builtin.Concurrency.MainThread,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Findings.Contract,
-  Rules.Trees,
-  Rules.TypedScope,
+  Rules.Internals.Trees,
+  Rules.Internals.TypedScope,
   Atlas.Common.Severity.Contract;
 
 {$SCOPEDENUMS ON}
@@ -1367,7 +1367,7 @@ end;
 
 function ThreadClasses(ARoot: TSyntaxNode): TArray<string>;
 begin
-  Result := Rules.Builtin.Concurrency.Syntax.ThreadClasses(ARoot);
+  Result := Rules.Internals.Builtin.Concurrency.Syntax.ThreadClasses(ARoot);
 end;
 
 procedure RegisterConcurrencyRules(const ARegistry: TRuleRegistry);

@@ -8,8 +8,8 @@
 ///     letzter Commit 3fa81c2 | 2,41 s | ±0,08    | 2,30 … 2,52 | 7     |
 ///   Ausreißer verworfen: Lauf 3 (4,10 s)
 ///   Streuung ist die mittlere Abweichung vom Median. …                                      [Schließen]
-/// Die Zeilen und Hinweise kommen fertig aus Atlas.IDE.Tests.Testing.Benchmark (TAtlasBenchmarkView); das Fenster
-/// zeigt sie nur. Die Zeile des früheren Stands steht eingerückt unter ihrem Test; die Liste lässt sich nicht
+/// Die Zeilen und Hinweise kommen fertig aus Atlas.IDE.Tests.Testing.Internals.Benchmark (TAtlasBenchmarkView); das
+/// Fenster zeigt sie nur. Die Zeile des früheren Stands steht eingerückt unter ihrem Test; die Liste lässt sich nicht
 /// umsortieren, sonst verlöre sie ihren Platz.</remarks>
 unit Atlas.IDE.Tests.Testing.Hosting.BenchmarkDialog;
 

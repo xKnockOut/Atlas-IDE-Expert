@@ -9,8 +9,8 @@
 ///   der erste Start baut, die übrigen nehmen dieselbe EXE; „Testserie abbrechen“ gilt auch hier).
 /// - Vorher bestimmt ein Arbeiter den Stand der Arbeitskopie (Git-Hash bzw. SVN-Revision, mit „*“ bei
 ///   ungespeicherten Änderungen; ohne Versionsverwaltung ''): git und svn starten Prozesse.
-/// - Danach wertet Atlas.IDE.Tests.Testing.BenchmarkEval die Dauern aus dem Bericht aus
-///   (Atlas.IDE.Tests.Testing.Benchmark) und hängt die Messung an den Speicher des Testprojekts. Der liegt in
+/// - Danach wertet Atlas.IDE.Tests.Testing.Internals.BenchmarkEval die Dauern aus dem Bericht aus
+///   (Atlas.IDE.Tests.Testing.Internals.Benchmark) und hängt die Messung an den Speicher des Testprojekts. Der liegt in
 ///   %LOCALAPPDATA%\Atlas\projects\tests-benchmarks\&lt;Schlüssel&gt;.json (Schlüssel wie die Projekt-Zusammenfassung,
 ///   TAtlasTestsHost.ProjectKey) und bleibt auf diesem Rechner.
 /// - Ergebnis: eine Zeile in der Meldungsansicht, das Fenster „Benchmark“ und an der Marke „Median 2,12 s ±0,05“
@@ -25,9 +25,9 @@ uses
   System.Generics.Collections,
   Atlas.Plugin.Diagnostics.WorkerSlot,
   Atlas.IDE.Tests.Testing.Debug,
-  Atlas.IDE.Tests.Testing.Series,
+  Atlas.IDE.Tests.Testing.Internals.Series,
   Atlas.IDE.Tests.Testing.SeriesRun,
-  Atlas.IDE.Tests.Testing.Benchmark,
+  Atlas.IDE.Tests.Testing.Internals.Benchmark,
   Atlas.IDE.Tests.Testing.Contract.Benchmark,
   Atlas.IDE.Tests.Testing.Runner;
 
@@ -119,7 +119,7 @@ uses
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.Shutdown,
   Atlas.Plugin.Files.DataFile,
-  Atlas.IDE.Tests.Testing.BenchmarkEval,
+  Atlas.IDE.Tests.Testing.Internals.BenchmarkEval,
   Atlas.IDE.Tests.Testing.Host,
   Atlas.IDE.Tests.Testing.Settings,
   Atlas.IDE.Tests.Testing.Texts;

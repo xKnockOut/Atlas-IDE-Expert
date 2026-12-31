@@ -44,8 +44,8 @@ implementation
 
 uses
   System.Types,
-  Atlas.IDE.Editor.InlayHints.Plan,
-  Atlas.IDE.Editor.InlayHints.Store;
+  Atlas.IDE.Editor.InlayHints.Internals.Plan,
+  Atlas.IDE.Editor.InlayHints.Internals.Store;
 
 type
   /// <summary>Speicher der Marken hinter dem Vertrag; besitzt den TAtlasInlayHintStore.</summary>

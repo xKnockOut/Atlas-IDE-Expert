@@ -148,7 +148,7 @@ uses
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Index.Extractor,
-  Lsp.MessageHandlers,
+  Lsp.Internals.MessageHandlers,
   Atlas.Common.Semantics.RequestCancellation,
   Atlas.Common.Metrics.Calculator,
   Atlas.Common.Metrics.Report,

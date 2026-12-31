@@ -3,8 +3,8 @@
 /// <remarks>
 /// Vertrag des Features Faltungen (#1814, editor.regionFolds): Typen der Regionen, die Rechnung als Interface für
 /// das Hosting (IAtlasRegionFolds) und die Befehle als Methodenreferenzen für Menü und Befehle
-/// (TAtlasRegionFoldActions). Die Rechnung steht in Atlas.IDE.Editor.Folds.Regions, die Composition des Features
-/// reicht sie dem Hosting.</remarks>
+/// (TAtlasRegionFoldActions). Die Rechnung steht in Atlas.IDE.Editor.Folds.Internals.Regions, die Composition des
+/// Features reicht sie dem Hosting.</remarks>
 unit Atlas.IDE.Editor.Folds.Contract;
 
 interface

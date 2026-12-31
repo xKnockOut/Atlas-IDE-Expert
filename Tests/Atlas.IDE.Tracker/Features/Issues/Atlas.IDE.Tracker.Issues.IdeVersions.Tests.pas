@@ -170,7 +170,7 @@ uses
   Atlas.IDE.Tracker.Issues.Files.TestSupport,
   Atlas.IDE.Tracker.Issues.Providers.YouTrack,
   Atlas.IDE.Tracker.Issues.VersionRelease,
-  Atlas.IDE.Tracker.Issues.VersionsPlan,
+  Atlas.IDE.Tracker.Issues.Internals.VersionsPlan,
   Atlas.IDE.Tracker.Issues.Views,
   Atlas.Tests.TrackerPages,
   Atlas.Tests.Wait;

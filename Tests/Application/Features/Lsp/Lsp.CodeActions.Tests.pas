@@ -87,7 +87,7 @@ uses
   Atlas.Common.Findings.Memo,
   Rules.Contract,
   Rules.CheckContext,
-  Rules.Builtin.MergeConflicts,
+  Rules.Internals.Builtin.MergeConflicts,
   Lsp.Contract,
   Editing.Composition,
   Adapters.Lsp.SourceActions,

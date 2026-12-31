@@ -37,15 +37,15 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.SyntaxTree,
-  Editing.PropertyFromAccessors.Shared;
+  Editing.Internals.PropertyFromAccessors.Shared;
 
 type
-  TAccessorHiding = Editing.PropertyFromAccessors.Shared.TAccessorHiding;
-  TReplaceCalls = Editing.PropertyFromAccessors.Shared.TReplaceCalls;
-  TAccessorUse = Editing.PropertyFromAccessors.Shared.TAccessorUse;
-  TPropertyFromAccessorsOptions = Editing.PropertyFromAccessors.Shared.TPropertyFromAccessorsOptions;
-  TAccessorMethod = Editing.PropertyFromAccessors.Shared.TAccessorMethod;
-  TAccessorProperty = Editing.PropertyFromAccessors.Shared.TAccessorProperty;
+  TAccessorHiding = Editing.Internals.PropertyFromAccessors.Shared.TAccessorHiding;
+  TReplaceCalls = Editing.Internals.PropertyFromAccessors.Shared.TReplaceCalls;
+  TAccessorUse = Editing.Internals.PropertyFromAccessors.Shared.TAccessorUse;
+  TPropertyFromAccessorsOptions = Editing.Internals.PropertyFromAccessors.Shared.TPropertyFromAccessorsOptions;
+  TAccessorMethod = Editing.Internals.PropertyFromAccessors.Shared.TAccessorMethod;
+  TAccessorProperty = Editing.Internals.PropertyFromAccessors.Shared.TAccessorProperty;
 
   TPropertyFromAccessors = class
   public
@@ -86,9 +86,9 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
-  Editing.PropertyFromAccessors.Calls,
-  Editing.PropertyFromAccessors.Reader,
-  Editing.PropertyFromAccessors.Writer;
+  Editing.Internals.PropertyFromAccessors.Calls,
+  Editing.Internals.PropertyFromAccessors.Reader,
+  Editing.Internals.PropertyFromAccessors.Writer;
 
 { TPropertyFromAccessors }
 
@@ -147,7 +147,7 @@ end;
 
 class function TPropertyFromAccessors.Plural(const AName: string): string;
 begin
-  Result := Editing.PropertyFromAccessors.Shared.Plural(AName);
+  Result := Editing.Internals.PropertyFromAccessors.Shared.Plural(AName);
 end;
 
 class function TPropertyFromAccessors.UseOf(const ATokens: TArray<TPascalToken>; ANameToken: Integer;

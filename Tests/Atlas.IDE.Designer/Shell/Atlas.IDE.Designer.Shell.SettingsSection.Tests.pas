@@ -100,7 +100,7 @@ uses
   Atlas.IDE.Base.Settings.Hosting.Page,
   Atlas.IDE.Base.Settings.Hosting.Page.TestSupport,
   Atlas.IDE.Designer.Forms.Hosting.Settings,
-  Atlas.IDE.Designer.Forms.SelectionBar,
+  Atlas.IDE.Designer.Forms.Internals.SelectionBar,
   Atlas.IDE.Designer.Shell.SettingsSection;
 
 { TDesignerSettingsSectionTests }

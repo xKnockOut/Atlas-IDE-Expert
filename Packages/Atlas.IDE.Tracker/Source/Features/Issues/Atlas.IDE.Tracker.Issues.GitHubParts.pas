@@ -42,7 +42,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.Tracker.Issues.GitHubParse;
+  Atlas.IDE.Tracker.Issues.Internals.GitHubParse;
 
 { TAtlasGitHubParts }
 

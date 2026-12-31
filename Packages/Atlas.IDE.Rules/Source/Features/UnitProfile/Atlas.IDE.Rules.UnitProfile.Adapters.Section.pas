@@ -32,7 +32,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.Rules.UnitProfile.Findings;
+  Atlas.IDE.Rules.UnitProfile.Internals.Findings;
 
 { TAtlasRulesFindingsSection }
 

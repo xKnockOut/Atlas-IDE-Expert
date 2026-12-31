@@ -59,16 +59,16 @@ uses
   System.SysUtils,
   Atlas.Common.Index.Contract,
   Rules.Contract,
-  Rules.Registry,
-  Rules.Builtin.Inheritance.Ancestry,
+  Rules.Internals.Registry,
+  Rules.Internals.Builtin.Inheritance.Ancestry,
   Rules.Builtin.Inheritance.Shadowing,
   Rules.Builtin.Inheritance.OverrideTargets,
   Rules.Builtin.Inheritance.OverrideCase,
   Rules.Builtin.Inheritance.InheritedCalls,
-  Rules.Builtin.Inheritance.Abstract,
-  Rules.Builtin.Inheritance.ClassReferences,
-  Rules.Builtin.Inheritance.MemberHides,
-  Rules.Builtin.Inheritance.Constructors;
+  Rules.Internals.Builtin.Inheritance.Abstract,
+  Rules.Internals.Builtin.Inheritance.ClassReferences,
+  Rules.Internals.Builtin.Inheritance.MemberHides,
+  Rules.Internals.Builtin.Inheritance.Constructors;
 
 type
   TDestroyWithoutOverrideRule = class(TInterfacedObject, IRule)
@@ -109,18 +109,18 @@ type
   /// <summary>Liegt in Rules.Builtin.Inheritance.OverrideTargets.</summary>
   TOverrideTargetMissingRule = Rules.Builtin.Inheritance.OverrideTargets.TOverrideTargetMissingRule;
 
-  /// <summary>Liegt in Rules.Builtin.Inheritance.Abstract.</summary>
-  TAbstractClassInstantiatedRule = Rules.Builtin.Inheritance.Abstract.TAbstractClassInstantiatedRule;
+  /// <summary>Liegt in Rules.Internals.Builtin.Inheritance.Abstract.</summary>
+  TAbstractClassInstantiatedRule = Rules.Internals.Builtin.Inheritance.Abstract.TAbstractClassInstantiatedRule;
 
-  /// <summary>Liegt in Rules.Builtin.Inheritance.Abstract.</summary>
-  TInheritedAbstractCallRule = Rules.Builtin.Inheritance.Abstract.TInheritedAbstractCallRule;
+  /// <summary>Liegt in Rules.Internals.Builtin.Inheritance.Abstract.</summary>
+  TInheritedAbstractCallRule = Rules.Internals.Builtin.Inheritance.Abstract.TInheritedAbstractCallRule;
 
-  /// <summary>Liegt in Rules.Builtin.Inheritance.ClassReferences.</summary>
+  /// <summary>Liegt in Rules.Internals.Builtin.Inheritance.ClassReferences.</summary>
   TClassReferenceNonvirtualConstructorRule =
-    Rules.Builtin.Inheritance.ClassReferences.TClassReferenceNonvirtualConstructorRule;
+    Rules.Internals.Builtin.Inheritance.ClassReferences.TClassReferenceNonvirtualConstructorRule;
 
-  /// <summary>Liegt in Rules.Builtin.Inheritance.MemberHides.</summary>
-  TMemberHidesAncestorRule = Rules.Builtin.Inheritance.MemberHides.TMemberHidesAncestorRule;
+  /// <summary>Liegt in Rules.Internals.Builtin.Inheritance.MemberHides.</summary>
+  TMemberHidesAncestorRule = Rules.Internals.Builtin.Inheritance.MemberHides.TMemberHidesAncestorRule;
 
   /// <summary>Liegt in Rules.Builtin.Inheritance.OverrideCase.</summary>
   TOverrideCaseMismatchRule = Rules.Builtin.Inheritance.OverrideCase.TOverrideCaseMismatchRule;
@@ -131,8 +131,8 @@ type
   /// <summary>Liegt in Rules.Builtin.Inheritance.InheritedCalls.</summary>
   TInheritedWithoutAncestorRule = Rules.Builtin.Inheritance.InheritedCalls.TInheritedWithoutAncestorRule;
 
-  /// <summary>Liegt in Rules.Builtin.Inheritance.Constructors.</summary>
-  TVirtualCallInConstructorRule = Rules.Builtin.Inheritance.Constructors.TVirtualCallInConstructorRule;
+  /// <summary>Liegt in Rules.Internals.Builtin.Inheritance.Constructors.</summary>
+  TVirtualCallInConstructorRule = Rules.Internals.Builtin.Inheritance.Constructors.TVirtualCallInConstructorRule;
 
 /// <summary>Trägt die 14 Regeln dieses Bereichs in ARegistry ein.</summary>
 procedure RegisterInheritanceRules(const ARegistry: TRuleRegistry);
@@ -148,7 +148,7 @@ uses
   Atlas.Common.Localization.Texts,
   Atlas.Common.Semantics.Ancestry,
   Atlas.Common.Findings.Contract,
-  Rules.Related,
+  Rules.Internals.Related,
   Atlas.Common.Severity.Contract;
 
 {$SCOPEDENUMS ON}

@@ -35,7 +35,7 @@ uses
   System.SysUtils,
   Atlas.IDE.Tracker.Issues.Templates,
   Atlas.IDE.Tracker.Issues.YouTrackApi,
-  Atlas.IDE.Tracker.Issues.YouTrackQueryText;
+  Atlas.IDE.Tracker.Issues.Internals.YouTrackQueryText;
 
 const
   /// <summary>Beispiel in der Suchsprache von YouTrack.</summary>
