@@ -37,6 +37,9 @@ type
     procedure GroupKnowsAllHitsAndOptions;
     [Test]
     procedure SwitchSearchesAgain;
+    /// <summary>#4572: Text nach der Suche geändert, die Treffer kommen in die Gruppe des gesuchten Musters.</summary>
+    [Test]
+    procedure GroupKeepsSearchedPattern;
     [Test]
     procedure ServerErrorShowsNote;
     /// <summary>#4572: Ohne Antwort des Servers steht der Grund da, nicht „nichts gefunden“.</summary>
@@ -214,6 +217,27 @@ begin
     Assert.AreEqual(2, FQueries);
     Assert.IsFalse(FLastQuery.Overrides);
     Assert.IsTrue(FLastQuery.Overloads);
+  finally
+    mDialog.Free;
+  end;
+end;
+
+procedure TAtlasMethodBreakpointsDialogTests.GroupKeepsSearchedPattern;
+var
+  mGroup: TAtlasMethodGroup;
+  mDialog: TAtlasMethodBreakpointsDialog;
+begin
+  mGroup := Default(TAtlasMethodGroup);
+  mGroup.Pattern := 'TKunde.*';
+  mDialog := TAtlasMethodBreakpointsDialog.CreateDialog(nil, mGroup, SearchOk());
+  try
+    mDialog.HandleNeeded;
+    mDialog.HitList.HandleNeeded;
+    mDialog.RunSearch;
+    mDialog.PatternEdit.Text := 'TLager.*';
+    Assert.AreEqual('TKunde.*', mDialog.Group.Pattern);
+    mDialog.RunSearch;
+    Assert.AreEqual('TLager.*', mDialog.Group.Pattern);
   finally
     mDialog.Free;
   end;

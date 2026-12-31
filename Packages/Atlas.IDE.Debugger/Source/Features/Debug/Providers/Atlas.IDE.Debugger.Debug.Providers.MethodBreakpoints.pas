@@ -31,6 +31,8 @@ type
     /// <inheritdoc/>
     function StartGroup(const ALast: TAtlasMethodGroup; const AStart: string): TAtlasMethodGroup;
     /// <inheritdoc/>
+    function SearchedGroup(const AGroup: TAtlasMethodGroup; const AQuery: TAtlasMethodQuery): TAtlasMethodGroup;
+    /// <inheritdoc/>
     procedure MergeKnown(var AGroup: TAtlasMethodGroup; const AKnown: TArray<string>);
     /// <inheritdoc/>
     function ToggleTo(const AEnabled: TArray<Boolean>): Boolean;
@@ -93,6 +95,12 @@ function TAtlasMethodBreakpointsLogic.StartGroup(const ALast: TAtlasMethodGroup;
   const AStart: string): TAtlasMethodGroup;
 begin
   Result := TAtlasMethodGroupFlow.StartGroup(ALast, AStart);
+end;
+
+function TAtlasMethodBreakpointsLogic.SearchedGroup(const AGroup: TAtlasMethodGroup;
+  const AQuery: TAtlasMethodQuery): TAtlasMethodGroup;
+begin
+  Result := TAtlasMethodGroupFlow.SearchedGroup(AGroup, AQuery);
 end;
 
 procedure TAtlasMethodBreakpointsLogic.MergeKnown(var AGroup: TAtlasMethodGroup; const AKnown: TArray<string>);

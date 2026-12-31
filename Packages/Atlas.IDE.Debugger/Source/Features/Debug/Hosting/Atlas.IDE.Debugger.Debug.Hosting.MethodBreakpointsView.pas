@@ -51,6 +51,8 @@ type
   TAtlasMethodBreakpointsDialog = class(TAtlasDialog)
   private
     FSearch: TAtlasMethodSearch;
+    /// <summary>Vorgabe; Muster und Schalter ab der ersten Suche aus der letzten, zu der FAnswer gehört. Der Text im
+    /// Feld kann schon ein anderer sein.</summary>
     FInitial: TAtlasMethodGroup;
     FPattern: TEdit;
     FOverrides: TCheckBox;
@@ -94,7 +96,7 @@ type
     constructor CreateDialog(AOwner: TComponent; const AGroup: TAtlasMethodGroup; const ASearch: TAtlasMethodSearch);
     /// <summary>Server fragen und die Liste neu füllen; braucht ein Fenster.</summary>
     procedure RunSearch;
-    /// <summary>Muster, Schalter, Bedingung und alle gesehenen Treffer als Gruppe.</summary>
+    /// <summary>Muster und Schalter der letzten Suche, Bedingung und alle gesehenen Treffer als Gruppe.</summary>
     function Group: TAtlasMethodGroup;
     /// <summary>Angehakte Treffer mit Quelltext.</summary>
     function Selected: TAtlasMethodHits;
@@ -445,6 +447,7 @@ end;
 
 procedure TAtlasMethodBreakpointsDialog.RunSearch;
 var
+  mQuery: TAtlasMethodQuery;
   mAnswer: TAtlasMethodAnswer;
   mError: string;
   mIndex: Integer;
@@ -453,8 +456,9 @@ begin
   FAnswer := Default(TAtlasMethodAnswer);
   FList.Items.Clear;
   ShowSelected(FSet, 0);
-  if not Assigned(FSearch) or not FSearch(TAtlasMethodQuery.Create(Trim(FPattern.Text), FOverrides.Checked,
-    FOverloads.Checked), mAnswer, mError) then
+  mQuery := TAtlasMethodQuery.Create(Trim(FPattern.Text), FOverrides.Checked, FOverloads.Checked);
+  FInitial := TAtlasDebugMethodBreakpointsSlot.Get.SearchedGroup(FInitial, mQuery);
+  if not Assigned(FSearch) or not FSearch(mQuery, mAnswer, mError) then
   begin
     FNote.ShowNote(TAtlasMethodBreakpointsStrings.Fmt(TAtlasMethodBreakpointsTextId.MethodBreakpointsNoServer,
       [mError]),
@@ -483,10 +487,8 @@ end;
 
 function TAtlasMethodBreakpointsDialog.Group: TAtlasMethodGroup;
 begin
+  // Muster und Schalter der Suche, zu der die Treffer gehören, nicht die jetzigen Eingaben.
   Result := FInitial;
-  Result.Pattern := Trim(FPattern.Text);
-  Result.Overrides := FOverrides.Checked;
-  Result.Overloads := FOverloads.Checked;
   Result.Grow := FGrow.Checked;
   Result.Condition := Trim(FCondition.Text);
   Result.LogOnly := FLogOnly.Checked;
