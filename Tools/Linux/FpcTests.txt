@@ -2428,7 +2428,7 @@ Atlas.IDE.VersionControl.WorkingCopies.Hosting.Texts.Tests
 Atlas.IDE.VersionControl.WorkingCopies.Hosting.Cells.Tests
 Atlas.IDE.VersionControl.MergeRisks.Hosting.Texts.Tests
 Atlas.IDE.VersionControl.MergeRisks.Hosting.Captions.Tests
-Atlas.IDE.VersionControl.MergeRisks.Hosting.Flow.Tests
+Atlas.IDE.VersionControl.MergeRisks.Providers.Flow.Tests
 Atlas.IDE.VersionControl.MergeRisks.Internals.Plan.Tests
 Atlas.IDE.VersionControl.BranchOverview.Internals.Plan.Tests
 Atlas.IDE.VersionControl.BranchOverview.Hosting.Settings.Tests

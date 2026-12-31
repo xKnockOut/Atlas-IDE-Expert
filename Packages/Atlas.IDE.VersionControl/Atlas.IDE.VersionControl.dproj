@@ -219,9 +219,12 @@
         <DCCReference Include="Source\Features\MergeRisks\Atlas.IDE.VersionControl.MergeRisks.Contract.pas"/>
         <DCCReference Include="Source\Features\MergeRisks\Internals\Atlas.IDE.VersionControl.MergeRisks.Internals.Plan.pas"/>
         <DCCReference Include="Source\Features\MergeRisks\Atlas.IDE.VersionControl.MergeRisks.Providers.Plan.pas"/>
+        <DCCReference Include="Source\Features\MergeRisks\Atlas.IDE.VersionControl.MergeRisks.Contract.Flow.pas"/>
         <DCCReference Include="Source\Features\MergeRisks\Hosting\Atlas.IDE.VersionControl.MergeRisks.Hosting.Texts.pas"/>
         <DCCReference Include="Source\Features\MergeRisks\Hosting\Atlas.IDE.VersionControl.MergeRisks.Hosting.Captions.pas"/>
-        <DCCReference Include="Source\Features\MergeRisks\Hosting\Atlas.IDE.VersionControl.MergeRisks.Hosting.Flow.pas"/>
+        <DCCReference Include="Source\Features\MergeRisks\Hosting\Atlas.IDE.VersionControl.MergeRisks.Hosting.Display.pas"/>
+        <DCCReference Include="Source\Features\MergeRisks\Atlas.IDE.VersionControl.MergeRisks.Providers.Flow.pas"/>
+        <DCCReference Include="Source\Features\MergeRisks\Hosting\Atlas.IDE.VersionControl.MergeRisks.Hosting.BarView.pas"/>
         <DCCReference Include="Source\Features\MergeRisks\Hosting\Atlas.IDE.VersionControl.MergeRisks.Hosting.Bar.pas"/>
         <DCCReference Include="Source\Features\BranchOverview\Atlas.IDE.VersionControl.BranchOverview.Contract.pas"/>
         <DCCReference Include="Source\Features\BranchOverview\Internals\Atlas.IDE.VersionControl.BranchOverview.Internals.Plan.pas"/>

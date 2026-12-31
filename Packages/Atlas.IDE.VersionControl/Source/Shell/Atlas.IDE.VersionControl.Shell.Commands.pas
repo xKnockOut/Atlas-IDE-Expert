@@ -91,6 +91,7 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.VersionControl.Shell.LocalHistory,
+  Atlas.IDE.VersionControl.Shell.MergeRisks,
   Atlas.IDE.VersionControl.Shell.Sessions,
   Atlas.IDE.VersionControl.Shell.Settings,
   Atlas.IDE.VersionControl.Shell.Texts,
@@ -103,7 +104,6 @@ uses
   Atlas.IDE.VersionControl.UnitCompare.Hosting.Flow,
   Atlas.IDE.VersionControl.WorkingCopies.Hosting.Texts,
   Atlas.IDE.VersionControl.MergeRisks.Hosting.Texts,
-  Atlas.IDE.VersionControl.MergeRisks.Hosting.Flow,
   Atlas.IDE.VersionControl.Conflicts.Hosting.Markers,
   Atlas.IDE.VersionControl.FormCompare.Hosting.Service,
   Atlas.IDE.VersionControl.LineChanges.Hosting.BaseCommand,
@@ -249,13 +249,13 @@ end;
 /// <summary>„Merge-Risiken prüfen“ für den ausgecheckten Branch.</summary>
 procedure CheckMergeRisks;
 begin
-  TAtlasIdeMergeRisks.Check(MergeRisksProject, '');
+  TAtlasVcsMergeRisksPart.Check(MergeRisksProject, '');
 end;
 
 /// <summary>„Hauptbranch zusammenführen“ in den ausgecheckten Branch.</summary>
 procedure MergeMainBranch;
 begin
-  TAtlasIdeMergeRisks.Merge(MergeRisksProject);
+  TAtlasVcsMergeRisksPart.Merge(MergeRisksProject);
 end;
 
 /// <summary>AProc unter TAtlasGuard: Eine Ausnahme landet im Protokoll statt in der IDE.</summary>

@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.VersionControl.MergeRisks.Hosting.Flow.Tests;
+﻿unit Atlas.IDE.VersionControl.MergeRisks.Providers.Flow.Tests;
 
 // Ablauf der Merge-Risiken (#3637) mit Attrappen für Versionsverwaltung, Prüflauf und Leiste: Meldungen je Auslöser,
 // Leiste und ihre Knöpfe, Zusammenführen, ein Auftrag zur Zeit und kein Ergebnis nach dem Stoppen.
@@ -12,7 +12,9 @@ uses
   Atlas.Plugin.Projects.Contract.VersionControl,
   Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.Base.Foundation.VersionControl,
-  Atlas.IDE.VersionControl.MergeRisks.Contract;
+  Atlas.IDE.VersionControl.MergeRisks.Contract,
+  Atlas.IDE.VersionControl.MergeRisks.Contract.Flow,
+  Atlas.IDE.VersionControl.MergeRisks.Hosting.BarView;
 
 type
   /// <summary>Versionsverwaltung: Arbeit läuft sofort, das Ergebnis erst mit Deliver.</summary>
@@ -24,7 +26,7 @@ type
 
   [TestFixture]
   [Category('Atlas.IDE.VersionControl')]
-  TAtlasIdeMergeRisksTests = class
+  TAtlasMergeRisksFlowTests = class
   private
     FSaved: TAtlasLanguage;
     FVcs: TMergeRisksFakeVcs;
@@ -33,12 +35,13 @@ type
     FPlanRef: IAtlasMergeRisksPlan;
     FBar: TMergeRisksFakeBar;
     FBarRef: IAtlasMergeRisksBar;
+    FFlow: IAtlasMergeRisksFlow;
     FEnabled: Boolean;
     FUnsaved: TArray<string>;
     FMerged: string;
     /// <summary>Abbruch, den der letzte Prüflauf bekommen hat.</summary>
     FCancelled: TFunc<Boolean>;
-    /// <summary>Dienste mit den Attrappen einsetzen.</summary>
+    /// <summary>Ablauf mit den Attrappen beginnen.</summary>
     procedure Install;
     /// <summary>Alle Ergebnisse zustellen, bis keins mehr aussteht.</summary>
     procedure DeliverAll;
@@ -89,6 +92,9 @@ type
     procedure RunningMergeIsNeverReplaced;
     [Test]
     procedure NothingArrivesAfterStop;
+    /// <summary>Ohne Stop freigegeben: Das ausstehende Ergebnis erreicht nichts mehr.</summary>
+    [Test]
+    procedure NothingArrivesAfterFree;
     /// <summary>vcs.mergeRisks aus: Die Leiste verschwindet sofort; mit an bleibt sie stehen.</summary>
     [Test]
     procedure SwitchedOffHidesTheBar;
@@ -153,7 +159,8 @@ implementation
 
 uses
   Atlas.IDE.VersionControl.MergeRisks.Internals.Plan,
-  Atlas.IDE.VersionControl.MergeRisks.Hosting.Flow;
+  Atlas.IDE.VersionControl.MergeRisks.Providers.Flow,
+  Atlas.IDE.VersionControl.MergeRisks.Hosting.Display;
 
 const
   cProject = 'Repo' + PathDelim + 'Kasse.dproj';
@@ -326,9 +333,9 @@ begin
   Inc(FRefreshed);
 end;
 
-{ TAtlasIdeMergeRisksTests }
+{ TAtlasMergeRisksFlowTests }
 
-procedure TAtlasIdeMergeRisksTests.Setup;
+procedure TAtlasMergeRisksFlowTests.Setup;
 begin
   FSaved := TAtlasStrings.Language;
   TAtlasStrings.Language := TAtlasLanguage.German;
@@ -352,9 +359,9 @@ begin
   Install;
 end;
 
-procedure TAtlasIdeMergeRisksTests.TearDown;
+procedure TAtlasMergeRisksFlowTests.TearDown;
 begin
-  TAtlasIdeMergeRisks.Services := Default(TAtlasMergeRisksServices);
+  FFlow := nil;
   // Ein nicht zugestelltes Ergebnis hält die Dienste und damit FVcs selbst fest.
   FVcs.FPending := nil;
   FVcsRef := nil;
@@ -366,14 +373,18 @@ begin
   TAtlasStrings.Language := FSaved;
 end;
 
-procedure TAtlasIdeMergeRisksTests.Install;
+procedure TAtlasMergeRisksFlowTests.Install;
 var
   mServices: TAtlasMergeRisksServices;
 begin
   mServices := Default(TAtlasMergeRisksServices);
   mServices.Plan := FPlanRef;
   mServices.Vcs := FVcsRef;
-  mServices.Bar := FBarRef;
+  mServices.Display := TAtlasMergeRisksDisplay.Create(
+    procedure(AText: string)
+    begin
+      FVcs.Report(AText);
+    end, FBarRef, nil);
   mServices.NewRunner :=
     function(ACancelled: TFunc<Boolean>): IAtlasVcsRunner
     begin
@@ -400,10 +411,10 @@ begin
     begin
       FMerged := FMerged + AProject;
     end;
-  TAtlasIdeMergeRisks.Services := mServices;
+  FFlow := TAtlasMergeRisksFlow.Create(mServices);
 end;
 
-procedure TAtlasIdeMergeRisksTests.DeliverAll;
+procedure TAtlasMergeRisksFlowTests.DeliverAll;
 begin
   while FVcs.Deliver do
   begin
@@ -411,9 +422,9 @@ begin
   end;
 end;
 
-procedure TAtlasIdeMergeRisksTests.CheckReportsCleanBranch;
+procedure TAtlasMergeRisksFlowTests.CheckReportsCleanBranch;
 begin
-  TAtlasIdeMergeRisks.Check(cProject, '');
+  FFlow.Check(cProject, '');
   DeliverAll;
   Assert.AreEqual('Ziel mit Abruf;Prüfen;', FPlan.FCalls);
   Assert.AreEqual('Merge-Risiken mit main werden geprüft …|feature/x passt zu main (9 Units geprüft).',
@@ -424,18 +435,18 @@ begin
   Assert.IsFalse(Assigned(FBar.FOnButton), 'keine Leiste ohne Risiken');
 end;
 
-procedure TAtlasIdeMergeRisksTests.CheckOfOtherBranchPassesItOn;
+procedure TAtlasMergeRisksFlowTests.CheckOfOtherBranchPassesItOn;
 begin
-  TAtlasIdeMergeRisks.Check(cProject, 'feature/y');
+  FFlow.Check(cProject, 'feature/y');
   DeliverAll;
   Assert.AreEqual('feature/y', FPlan.FRequest.Target.Branch);
   Assert.IsFalse(FPlan.FRequest.Target.CheckedOut);
 end;
 
-procedure TAtlasIdeMergeRisksTests.RisksOpenBar;
+procedure TAtlasMergeRisksFlowTests.RisksOpenBar;
 begin
   SetLength(FPlan.FReport.Findings, 2);
-  TAtlasIdeMergeRisks.Check(cProject, '');
+  FFlow.Check(cProject, '');
   DeliverAll;
   Assert.AreEqual('Nach dem Zusammenführen mit main passen 2 Stellen nicht mehr.', FBar.FView.Text);
   Assert.AreEqual(FBar.FView.Text, FVcs.LastReport, 'auch ohne offenen Editor zu lesen');
@@ -446,27 +457,27 @@ begin
   Assert.AreEqual('Ziel mit Abruf;Prüfen;', FPlan.FCalls, 'nichts zusammengeführt');
 end;
 
-procedure TAtlasIdeMergeRisksTests.CleanBranchIsMergedAtOnce;
+procedure TAtlasMergeRisksFlowTests.CleanBranchIsMergedAtOnce;
 begin
-  TAtlasIdeMergeRisks.Merge(cProject);
+  FFlow.Merge(cProject);
   DeliverAll;
   Assert.AreEqual('Ziel mit Abruf;Prüfen;Zusammenführen;', FPlan.FCalls);
   Assert.AreEqual('origin/main in feature/x zusammengeführt.', FVcs.LastReport);
   Assert.AreEqual(cProject, FMerged, 'Zusammenfassung des Projekts neu lesen');
 end;
 
-procedure TAtlasIdeMergeRisksTests.WithoutCheckMergesAtOnce;
+procedure TAtlasMergeRisksFlowTests.WithoutCheckMergesAtOnce;
 begin
   FEnabled := False;
-  TAtlasIdeMergeRisks.Merge(cProject);
+  FFlow.Merge(cProject);
   DeliverAll;
   Assert.AreEqual('Ziel mit Abruf;Zusammenführen;', FPlan.FCalls);
 end;
 
-procedure TAtlasIdeMergeRisksTests.BarMergesAnyway;
+procedure TAtlasMergeRisksFlowTests.BarMergesAnyway;
 begin
   SetLength(FPlan.FReport.Findings, 1);
-  TAtlasIdeMergeRisks.Merge(cProject);
+  FFlow.Merge(cProject);
   DeliverAll;
   Assert.AreEqual('Ziel mit Abruf;Prüfen;', FPlan.FCalls, 'mit Risiken nie ungefragt');
   FBar.Press(TAtlasMergeRiskButton.Merge);
@@ -476,10 +487,10 @@ begin
   Assert.AreEqual('origin/main in feature/x zusammengeführt.', FVcs.LastReport);
 end;
 
-procedure TAtlasIdeMergeRisksTests.UnsavedFilesStopMerge;
+procedure TAtlasMergeRisksFlowTests.UnsavedFilesStopMerge;
 begin
   SetLength(FPlan.FReport.Findings, 1);
-  TAtlasIdeMergeRisks.Merge(cProject);
+  FFlow.Merge(cProject);
   DeliverAll;
   FUnsaved := TArray<string>.Create('Repo' + PathDelim + 'Bon.pas');
   FBar.Press(TAtlasMergeRiskButton.Merge);
@@ -491,19 +502,19 @@ begin
   Assert.EndsWith('Zusammenführen;', FPlan.FCalls);
 end;
 
-procedure TAtlasIdeMergeRisksTests.MovedBranchIsCheckedAgain;
+procedure TAtlasMergeRisksFlowTests.MovedBranchIsCheckedAgain;
 begin
   FPlan.FOutcomes := TArray<TAtlasVcsMergeOutcome>.Create(TAtlasVcsMergeOutcome.Moved, TAtlasVcsMergeOutcome.Merged);
-  TAtlasIdeMergeRisks.Merge(cProject);
+  FFlow.Merge(cProject);
   DeliverAll;
   Assert.AreEqual('Ziel mit Abruf;Prüfen;Zusammenführen;Ziel mit Abruf;Prüfen;Zusammenführen;', FPlan.FCalls);
   Assert.AreEqual(cProject, FMerged);
 end;
 
-procedure TAtlasIdeMergeRisksTests.OldBarNeverMergesIntoOtherBranch;
+procedure TAtlasMergeRisksFlowTests.OldBarNeverMergesIntoOtherBranch;
 begin
   SetLength(FPlan.FReport.Findings, 1);
-  TAtlasIdeMergeRisks.Merge(cProject);
+  FFlow.Merge(cProject);
   DeliverAll;
   // Die Leiste zu feature/x steht noch, ausgecheckt ist inzwischen feature/y und dort passt alles.
   FPlan.FReport.Findings := nil;
@@ -517,11 +528,11 @@ begin
   Assert.AreEqual('', FMerged);
 end;
 
-procedure TAtlasIdeMergeRisksTests.OtherBranchStopsMergeWithoutCheck;
+procedure TAtlasMergeRisksFlowTests.OtherBranchStopsMergeWithoutCheck;
 begin
   FEnabled := False;
   FPlan.FOutcomes := TArray<TAtlasVcsMergeOutcome>.Create(TAtlasVcsMergeOutcome.Moved, TAtlasVcsMergeOutcome.Merged);
-  TAtlasIdeMergeRisks.Merge(cProject);
+  FFlow.Merge(cProject);
   Assert.IsTrue(FVcs.Deliver, 'Ziel');
   FPlan.FTarget.Branch := 'feature/y';
   DeliverAll;
@@ -529,10 +540,10 @@ begin
   Assert.AreEqual('', FMerged);
 end;
 
-procedure TAtlasIdeMergeRisksTests.DeletedBranchOfOldBarIsNamed;
+procedure TAtlasMergeRisksFlowTests.DeletedBranchOfOldBarIsNamed;
 begin
   SetLength(FPlan.FReport.Findings, 1);
-  TAtlasIdeMergeRisks.Merge(cProject);
+  FFlow.Merge(cProject);
   DeliverAll;
   // feature/x gibt es nicht mehr: Sein Commit ist nicht zu finden, das Ziel gilt als nicht lesbar.
   FPlan.FTarget.Branch := 'feature/y';
@@ -543,76 +554,76 @@ begin
   Assert.AreEqual('Nicht zusammengeführt: feature/x ist nicht mehr ausgecheckt.', FVcs.LastReport);
 end;
 
-procedure TAtlasIdeMergeRisksTests.IncompleteCheckAsksBeforeMerge;
+procedure TAtlasMergeRisksFlowTests.IncompleteCheckAsksBeforeMerge;
 begin
   FPlan.FReport.State := TAtlasMergeRiskState.Partial;
-  TAtlasIdeMergeRisks.Merge(cProject);
+  FFlow.Merge(cProject);
   DeliverAll;
   Assert.AreEqual('Ziel mit Abruf;Prüfen;', FPlan.FCalls, 'nie ungefragt, solange Units ungeprüft sind');
   Assert.IsTrue(FBar.FView.CanMerge);
 end;
 
-procedure TAtlasIdeMergeRisksTests.BarIsRefreshedOnlyWhileRunning;
+procedure TAtlasMergeRisksFlowTests.BarIsRefreshedOnlyWhileRunning;
 begin
-  TAtlasIdeMergeRisks.RefreshBar;
+  FFlow.RefreshBar;
   Assert.AreEqual(1, FBar.FRefreshed);
-  TAtlasIdeMergeRisks.Services := Default(TAtlasMergeRisksServices);
-  TAtlasIdeMergeRisks.RefreshBar;
+  FFlow.Stop;
+  FFlow.RefreshBar;
   Assert.AreEqual(1, FBar.FRefreshed, 'ohne Dienste nichts');
 end;
 
-procedure TAtlasIdeMergeRisksTests.EndedIssueIsCheckedQuietly;
+procedure TAtlasMergeRisksFlowTests.EndedIssueIsCheckedQuietly;
 begin
-  TAtlasIdeMergeRisks.IssueEnded(cProject);
+  FFlow.IssueEnded(cProject);
   DeliverAll;
   Assert.AreEqual('Ziel;Prüfen;', FPlan.FCalls, 'ohne Abruf vom Server');
   Assert.AreEqual('feature/x passt zu main (9 Units geprüft).', string.Join('|', FVcs.FReports));
   FVcs.FReports := nil;
   FPlan.FReport := TAtlasMergeRiskReport.Failure(TAtlasMergeRiskState.OldGit, '');
-  TAtlasIdeMergeRisks.IssueEnded(cProject);
+  FFlow.IssueEnded(cProject);
   DeliverAll;
   FPlan.FTarget.State := TAtlasVcsMergeState.OnMainBranch;
-  TAtlasIdeMergeRisks.IssueEnded(cProject);
+  FFlow.IssueEnded(cProject);
   DeliverAll;
   Assert.AreEqual(0, Integer(Length(FVcs.FReports)), 'nichts zu prüfen: keine Meldung');
 end;
 
-procedure TAtlasIdeMergeRisksTests.EndedIssueIsIgnoredWhenOff;
+procedure TAtlasMergeRisksFlowTests.EndedIssueIsIgnoredWhenOff;
 begin
   FEnabled := False;
-  TAtlasIdeMergeRisks.IssueEnded(cProject);
+  FFlow.IssueEnded(cProject);
   DeliverAll;
   Assert.AreEqual('', FPlan.FCalls);
 end;
 
-procedure TAtlasIdeMergeRisksTests.MissingTargetIsReported;
+procedure TAtlasMergeRisksFlowTests.MissingTargetIsReported;
 begin
   FPlan.FTarget.State := TAtlasVcsMergeState.Detached;
-  TAtlasIdeMergeRisks.Merge(cProject);
+  FFlow.Merge(cProject);
   DeliverAll;
   Assert.AreEqual('Ziel mit Abruf;', FPlan.FCalls);
   Assert.AreEqual('Merge-Risiken: Es ist kein Branch ausgecheckt.', FVcs.LastReport);
 end;
 
-procedure TAtlasIdeMergeRisksTests.OnlyOneJobAtATime;
+procedure TAtlasMergeRisksFlowTests.OnlyOneJobAtATime;
 begin
-  TAtlasIdeMergeRisks.Check(cProject, '');
-  TAtlasIdeMergeRisks.Merge(cProject);
+  FFlow.Check(cProject, '');
+  FFlow.Merge(cProject);
   Assert.Contains(FVcs.LastReport, 'läuft schon');
-  TAtlasIdeMergeRisks.IssueEnded(cProject);
+  FFlow.IssueEnded(cProject);
   Assert.AreEqual(1, Integer(Length(FVcs.FReports)), 'von selbst gestartet: still');
   DeliverAll;
   Assert.AreEqual('Ziel mit Abruf;Prüfen;', FPlan.FCalls);
-  TAtlasIdeMergeRisks.Check(cProject, '');
+  FFlow.Check(cProject, '');
   DeliverAll;
   Assert.AreEqual('Ziel mit Abruf;Prüfen;Ziel mit Abruf;Prüfen;', FPlan.FCalls, 'danach wieder frei');
 end;
 
-procedure TAtlasIdeMergeRisksTests.CommandReplacesQuietCheck;
+procedure TAtlasMergeRisksFlowTests.CommandReplacesQuietCheck;
 begin
-  TAtlasIdeMergeRisks.IssueEnded(cProject);
+  FFlow.IssueEnded(cProject);
   Assert.IsTrue(FVcs.Deliver, 'Ziel');
-  TAtlasIdeMergeRisks.Merge(cProject);
+  FFlow.Merge(cProject);
   Assert.AreEqual(0, Integer(Length(FVcs.FReports)), 'nicht „läuft schon“: Die Prüfung von selbst sieht niemand');
   DeliverAll;
   Assert.AreEqual('Ziel;Prüfen;Ziel mit Abruf;Prüfen;Zusammenführen;', FPlan.FCalls);
@@ -620,63 +631,77 @@ begin
     'origin/main in feature/x zusammengeführt.', string.Join('|', FVcs.FReports), 'altes Ergebnis verfällt');
 end;
 
-procedure TAtlasIdeMergeRisksTests.ReplacedAndStoppedChecksAreCancelled;
+procedure TAtlasMergeRisksFlowTests.ReplacedAndStoppedChecksAreCancelled;
 var
   mReplaced: TFunc<Boolean>;
 begin
-  TAtlasIdeMergeRisks.IssueEnded(cProject);
+  FFlow.IssueEnded(cProject);
   Assert.IsTrue(FVcs.Deliver, 'Ziel');
   mReplaced := FCancelled;
   Assert.IsFalse(mReplaced(), 'die Prüfung läuft');
-  TAtlasIdeMergeRisks.Check(cProject, '');
+  FFlow.Check(cProject, '');
   Assert.IsTrue(mReplaced(), 'abgelöst: AtlasServer.exe endet, statt neben der neuen Prüfung weiterzulaufen');
   Assert.IsTrue(FVcs.Deliver, 'altes Ergebnis, verfallen');
   Assert.IsTrue(FVcs.Deliver, 'neues Ziel');
   Assert.IsFalse(FCancelled(), 'die neue Prüfung läuft');
-  TAtlasIdeMergeRisks.Services := Default(TAtlasMergeRisksServices);
+  FFlow.Stop;
   Assert.IsTrue(FCancelled(), 'das Modul steht');
+  FFlow := nil;
+  Assert.IsTrue(FCancelled(), 'auch nach der Freigabe: Der Hintergrund fragt noch');
 end;
 
-procedure TAtlasIdeMergeRisksTests.RunningMergeIsNeverReplaced;
+procedure TAtlasMergeRisksFlowTests.RunningMergeIsNeverReplaced;
 begin
   SetLength(FPlan.FReport.Findings, 1);
-  TAtlasIdeMergeRisks.IssueEnded(cProject);
+  FFlow.IssueEnded(cProject);
   DeliverAll;
   FBar.Press(TAtlasMergeRiskButton.Merge);
-  TAtlasIdeMergeRisks.Check(cProject, '');
+  FFlow.Check(cProject, '');
   Assert.Contains(FVcs.LastReport, 'läuft schon');
   DeliverAll;
   Assert.AreEqual(cProject, FMerged, 'das Zusammenführen meldet sein Ergebnis');
 end;
 
-procedure TAtlasIdeMergeRisksTests.NothingArrivesAfterStop;
+procedure TAtlasMergeRisksFlowTests.NothingArrivesAfterStop;
 begin
   SetLength(FPlan.FReport.Findings, 1);
-  TAtlasIdeMergeRisks.Check(cProject, '');
+  FFlow.Check(cProject, '');
   Assert.IsTrue(FVcs.Deliver);
-  TAtlasIdeMergeRisks.Services := Default(TAtlasMergeRisksServices);
+  FFlow.Stop;
   FVcs.FReports := nil;
   DeliverAll;
   Assert.IsFalse(Assigned(FBar.FOnButton));
   Assert.AreEqual(0, Integer(Length(FVcs.FReports)));
-  TAtlasIdeMergeRisks.Check(cProject, '');
+  FFlow.Check(cProject, '');
   Assert.AreEqual(0, Integer(Length(FVcs.FPending)), 'ohne Dienste startet nichts');
 end;
 
-procedure TAtlasIdeMergeRisksTests.SwitchedOffHidesTheBar;
+procedure TAtlasMergeRisksFlowTests.NothingArrivesAfterFree;
+begin
+  SetLength(FPlan.FReport.Findings, 1);
+  FFlow.Check(cProject, '');
+  Assert.IsTrue(FVcs.Deliver);
+  FVcs.FReports := nil;
+  FFlow := nil;
+  DeliverAll;
+  Assert.IsFalse(Assigned(FBar.FOnButton));
+  Assert.AreEqual(0, Integer(Length(FVcs.FReports)));
+end;
+
+procedure TAtlasMergeRisksFlowTests.SwitchedOffHidesTheBar;
 begin
   FPlan.FReport.Conflicts := TArray<string>.Create('Unit1.pas');
-  TAtlasIdeMergeRisks.Check(cProject, '');
+  FFlow.Check(cProject, '');
   DeliverAll;
   Assert.IsTrue(Assigned(FBar.FOnButton), 'Leiste mit Risiken');
-  TAtlasIdeMergeRisks.ApplySettings;
+  FFlow.ApplySettings;
   Assert.IsTrue(Assigned(FBar.FOnButton), 'Einstellung an');
   FEnabled := False;
-  TAtlasIdeMergeRisks.ApplySettings;
+  FFlow.ApplySettings;
   Assert.IsFalse(Assigned(FBar.FOnButton), 'Einstellung aus');
 end;
 
 initialization
-  TDUnitX.RegisterTestFixture(TAtlasIdeMergeRisksTests);
+  TDUnitX.RegisterTestFixture(TAtlasMergeRisksFlowTests);
 
 end.
