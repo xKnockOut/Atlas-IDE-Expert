@@ -160,8 +160,8 @@ begin
   end;
   // Strg+Alt+↑/↓ gehört dem Umordnen, auch wenn es gerade nicht geht.
   Result := ((AKey = VK_UP) or (AKey = VK_DOWN)) and (AShift * [ssCtrl, ssAlt, ssShift] = [ssCtrl, ssAlt]);
-  if Result and Assigned(FOnReorder) and DragState.CanReorder and TAtlasOutlineReorderPlan.Step(Plans.Members, FNodes,
-    FRows, FList.ItemIndex, AKey = VK_DOWN, mReorder) then
+  if Result and Assigned(FOnReorder) and DragState.CanReorder and TAtlasOutlineReorderPlan.Step(DragState,
+    FList.ItemIndex, AKey = VK_DOWN, mReorder) then
   begin
     FOnReorder(mReorder);
   end;

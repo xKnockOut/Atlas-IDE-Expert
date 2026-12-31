@@ -88,6 +88,14 @@ const
   cQuietMs = 300;
 
 type
+  /// <summary>Treffer des markierten Texts.</summary>
+  TMinimapTerm = record
+    Text: string;
+    /// <summary>Stand des Inhalts, in dem Lines gesucht wurde; 0: neu suchen.</summary>
+    Version: Cardinal;
+    Lines: TArray<Integer>;
+  end;
+
   TMinimapState = class
   private
     FPlan: IAtlasMinimapPlan;
@@ -112,10 +120,7 @@ type
     FStamp: Cardinal;
     /// <summary>Streifen, der den Inhalt zuletzt bekam (Fensterwechsel).</summary>
     FContentView: TAtlasMinimapView;
-    // Treffer des markierten Texts.
-    FTerm: string;
-    FTermVersion: Cardinal;
-    FSearchLines: TArray<Integer>;
+    FTerm: TMinimapTerm;
     // Hinweis bei sichtbarer IDE-Minimap.
     FNotice: TAtlasIdeMinimapNotice;
     procedure Tick(Sender: TObject);
@@ -376,7 +381,7 @@ begin
     FLines := nil;
     FRuns := nil;
     FFolds.Reset;
-    FTermVersion := 0;
+    FTerm.Version := 0;
     FStamp := 0;
     AMinimap.SetFolds(nil);
     AMinimap.SetOutline(nil);
@@ -471,7 +476,7 @@ begin
   FAppliedVersion := AVersion;
   FHasContent := True;
   // Neue Treffer zum neuen Text.
-  FTermVersion := 0;
+  FTerm.Version := 0;
   mMinimap := ActiveMinimap;
   if mMinimap <> nil then
   begin
@@ -498,15 +503,16 @@ begin
   end;
   if mTerm = '' then
   begin
-    FSearchLines := nil;
+    FTerm.Lines := nil;
   end
-  else if (mTerm <> FTerm) or (FTermVersion <> FAppliedVersion) then
+  else if (mTerm <> FTerm.Text) or (FTerm.Version <> FAppliedVersion) then
   begin
-    FSearchLines := TAtlasOverview.Occurrences(FLines, mTerm);
+    FTerm.Lines := TAtlasOverview.Occurrences(FLines, mTerm);
   end;
-  FTerm := mTerm;
-  FTermVersion := FAppliedVersion;
-  AMinimap.SetMarks(TAtlasIdeOverviewMarks.Collect(AView, ALineCount, TAtlasMinimap.MarkerKinds, FTerm, FSearchLines));
+  FTerm.Text := mTerm;
+  FTerm.Version := FAppliedVersion;
+  AMinimap.SetMarks(TAtlasIdeOverviewMarks.Collect(AView, ALineCount, TAtlasMinimap.MarkerKinds, FTerm.Text,
+    FTerm.Lines));
 end;
 
 procedure TMinimapState.Scroll(AMinimap: TAtlasMinimapView; ATopLine: Integer);
