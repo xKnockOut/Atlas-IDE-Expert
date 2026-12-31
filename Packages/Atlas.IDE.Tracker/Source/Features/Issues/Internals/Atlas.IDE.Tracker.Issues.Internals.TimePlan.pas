@@ -4,7 +4,6 @@
 /// (Atlas.IDE.Tracker.Issues.Internals.TimeTracking)
 /// ruft nur noch Takt, Statusfeld, Dialoge und die Datei time.json:
 /// - Welche Eingabe zählt (nur neue Eingaben, nur bei IDE vorn) und wann sie war.
-/// - Summe des aktuellen Issues aus Datei, ungeschriebener Uhr und Spannen, die noch nicht in der Datei sind.
 /// - Wann gespeichert, beim Wechsel angeboten und nach dem Beenden angeboten wird; wie viel Zeit mindestens.
 /// - Welches Recht das Buchen braucht und ob Atlas ohne es noch von selbst fragt (#2437).
 /// - Von Hand korrigierte Dauer („0“ ist erlaubt) und der Kommentar für GitHub.
@@ -16,7 +15,6 @@ interface
 uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Rights,
-  Atlas.IDE.Tracker.Issues.Internals.TimeLog,
   Atlas.IDE.Tracker.Issues.Contract.Time;
 
 type
@@ -44,10 +42,6 @@ type
     class function InputAt(ANow: TDateTime; AAgeMs: Cardinal): TDateTime; static;
     /// <summary>Beim Takt ATicks (ab 1) in die Datei schreiben?</summary>
     class function SavesOnTick(ATicks: Integer): Boolean; static;
-    /// <summary>Summe von AIssue: geschrieben (ASaved), ungeschrieben in der Uhr (AUnsaved) und Spannen von AIssue in
-    /// APending.</summary>
-    class function Total(ASaved, AUnsaved: Int64; const APending: TArray<TAtlasTimeSpan>;
-      const AIssue: TAtlasTimeIssue): Int64; static;
     /// <summary>Wechsel von AOld auf ANew: AOld zum Buchen anbieten (nur zwischen zwei Issues).</summary>
     class function OffersOnSwitch(const AOld, ANew: TAtlasTimeIssue): Boolean; static;
     /// <summary>Genug Zeit, um das Buchen anzubieten?</summary>
@@ -111,21 +105,6 @@ end;
 class function TAtlasTimePlan.SavesOnTick(ATicks: Integer): Boolean;
 begin
   Result := ATicks mod cSaveTicks = 0;
-end;
-
-class function TAtlasTimePlan.Total(ASaved, AUnsaved: Int64; const APending: TArray<TAtlasTimeSpan>;
-  const AIssue: TAtlasTimeIssue): Int64;
-var
-  mSpan: TAtlasTimeSpan;
-begin
-  Result := ASaved + AUnsaved;
-  for mSpan in APending do
-  begin
-    if mSpan.Issue.Same(AIssue) then
-    begin
-      Inc(Result, mSpan.Seconds);
-    end;
-  end;
 end;
 
 class function TAtlasTimePlan.OffersOnSwitch(const AOld, ANew: TAtlasTimeIssue): Boolean;

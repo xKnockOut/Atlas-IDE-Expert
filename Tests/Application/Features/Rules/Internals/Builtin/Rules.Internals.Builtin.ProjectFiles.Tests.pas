@@ -342,6 +342,7 @@ var
 begin
   mFindings := RunSearch(cSearchProject, '');
   // Doppelt: der erste Eintrag der Datei bleibt, die späteren gehen.
+  Assert.AreEqual(cSearchProject, mFindings[0].Fixes[0].FileBaseText);
   Assert.AreEqual('C:\P\Kasse.dproj', mFindings[0].Fixes[0].FileName);
   mText := TTestEdits.Apply(cSearchProject, mFindings[0].Fixes[0].Edits);
   Assert.IsTrue(mText.Contains('<DCC_UnitSearchPath>..\Common;..\Alt\Lib;$(BDS)\lib;$(DCC_UnitSearchPath)<'), mText);

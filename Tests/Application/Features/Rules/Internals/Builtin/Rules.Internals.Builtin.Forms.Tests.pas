@@ -476,6 +476,7 @@ begin
   Assert.AreEqual('Application.CreateForm(TfrmBericht, frmBericht) aus Projekt.dpr entfernen',
     mFindings[0].Fixes[0].Title);
   Assert.AreEqual('C:\P\Projekt.dpr', mFindings[0].Fixes[0].FileName);
+  Assert.AreEqual(cProjektDpr, mFindings[0].Fixes[0].FileBaseText);
   Assert.IsFalse(mFindings[0].Fixes[0].Safe);
   mFixed := TTestEdits.ApplyFix(cProjektDpr, mFindings[0].Fixes[0]);
   Assert.AreEqual(StringReplace(cProjektDpr, '  Application.CreateForm(TfrmBericht, frmBericht);'#10, '', []), mFixed);

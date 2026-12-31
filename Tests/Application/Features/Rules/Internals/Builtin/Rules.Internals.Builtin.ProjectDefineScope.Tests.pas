@@ -130,6 +130,7 @@ begin
   Assert.AreEqual(5, mFix.Edits[0].Range.EndPos.Line);
   Assert.AreEqual(1, Integer(Length(mFix.OtherFiles)));
   Assert.IsTrue(mFix.OtherFiles[0].Edits[0].NewText.Contains('KASSE_DEMO'), mFix.OtherFiles[0].Edits[0].NewText);
+  Assert.AreEqual(cProject, mFix.OtherFiles[0].BaseText);
   mFix := Default(TRuleFix);
   mFindings := nil;
 end;

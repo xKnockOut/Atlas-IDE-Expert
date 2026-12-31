@@ -1014,6 +1014,25 @@ begin
   end;
 end;
 
+/// <summary>Was in ADialog vor dem Senden noch fehlt oder nicht stimmt, als Meldung; '' = nichts. Setzt den Fokus in
+/// das betroffene Feld der Vorlage.</summary>
+function InputProblem(ADialog: TAtlasNewIssueDialog; const ARules: IAtlasNewIssueRules): string;
+var
+  mFocus: string;
+begin
+  if Trim(ADialog.Parts.TitleEdit.Text) = '' then
+  begin
+    Exit(TAtlasNewIssueStrings.Text(TAtlasNewIssueTextId.NewIssueNoTitle));
+  end;
+  // Pflichtfelder der Vorlage und Werte der Issue-Felder vor dem Senden (#2137).
+  Result := TAtlasNewIssueCheck.Problem(ARules, InputOf(ADialog),
+    ADialog.Parts.FieldRows.InvalidField(ARules), mFocus);
+  if mFocus <> '' then
+  begin
+    ADialog.Parts.Content.FormPanel.FocusCaption(mFocus);
+  end;
+end;
+
 { TAtlasNewIssueSimilarFlow }
 
 constructor TAtlasNewIssueSimilarFlow.Create(ADialog: TAtlasNewIssueDialog);
@@ -1386,7 +1405,7 @@ var
   mTarget: TAtlasTrackerTarget;
   mLinkRef: IInterface;
   mLink: TAtlasNewIssueLink;
-  mProblem, mFocus: string;
+  mProblem: string;
 begin
   // Das Projekt kann noch ungefragt sein (Klick ohne Verlassen des Felds).
   FLists.ProjectLeft(Sender);
@@ -1395,18 +1414,7 @@ begin
   begin
     Exit;
   end;
-  if Trim(FParts.TitleEdit.Text) = '' then
-  begin
-    FParts.StatusLabel.Caption := TAtlasNewIssueStrings.Text(TAtlasNewIssueTextId.NewIssueNoTitle);
-    Exit;
-  end;
-  // Pflichtfelder der Vorlage und Werte der Issue-Felder vor dem Senden (#2137).
-  mProblem := TAtlasNewIssueCheck.Problem(FSetup.Rules, InputOf(Self), FParts.FieldRows.InvalidField(FSetup.Rules),
-    mFocus);
-  if mFocus <> '' then
-  begin
-    FParts.Content.FormPanel.FocusCaption(mFocus);
-  end;
+  mProblem := InputProblem(Self, FSetup.Rules);
   if mProblem <> '' then
   begin
     FParts.StatusLabel.Caption := mProblem;

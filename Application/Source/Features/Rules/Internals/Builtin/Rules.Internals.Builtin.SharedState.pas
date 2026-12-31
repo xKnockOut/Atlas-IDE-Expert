@@ -870,11 +870,44 @@ begin
     cTexts[TSharedStateText.CounterTitle].Text);
 end;
 
-/// <summary>Kann AText einen Zähler enthalten (Inc, Dec, + 1, - 1)? Schneller Vorfilter.</summary>
+/// <summary>Steht in AText eine 1 hinter + oder - bzw. vor +, mit beliebigem Leerraum dazwischen?</summary>
+function HasPlusMinusOne(const AText: string): Boolean;
+var
+  mIndex, mSide: Integer;
+begin
+  for mIndex := 2 to Length(AText) - 1 do
+  begin
+    if not CharInSet(AText[mIndex], ['+', '-']) then
+    begin
+      Continue;
+    end;
+    mSide := mIndex + 1;
+    while (mSide < Length(AText)) and (AText[mSide] <= ' ') do
+    begin
+      Inc(mSide);
+    end;
+    if AText[mSide] = '1' then
+    begin
+      Exit(True);
+    end;
+    mSide := mIndex - 1;
+    while (mSide > 1) and (AText[mSide] <= ' ') do
+    begin
+      Dec(mSide);
+    end;
+    if (AText[mIndex] = '+') and (AText[mSide] = '1') then
+    begin
+      Exit(True);
+    end;
+  end;
+  Result := False;
+end;
+
+/// <summary>Kann AText einen Zähler enthalten (Inc, Dec, X + 1, X - 1, 1 + X)? Schneller Vorfilter.</summary>
 function MayCount(const AText: string): Boolean;
 begin
   Result := ContainsText(AText, 'Inc') or ContainsText(AText, 'Dec');
-  Result := Result or ContainsText(AText, '+ 1') or ContainsText(AText, '- 1');
+  Result := Result or HasPlusMinusOne(AText);
 end;
 
 type
