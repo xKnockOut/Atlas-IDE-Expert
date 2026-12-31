@@ -51,6 +51,8 @@ type
     procedure JsonRoundTripKeepsTheState;
     [Test]
     procedure ForeignJsonIsRejected;
+    [Test]
+    procedure HeaderReadsAssertions;
   end;
 
 implementation
@@ -336,6 +338,27 @@ begin
   Assert.IsFalse(TBuildFingerprints.FromJson('[1]', mState));
   Assert.IsFalse(TBuildFingerprints.FromJson('{"format":99}', mState));
   Assert.IsFalse(mState.Known);
+end;
+
+procedure TBuildFingerprintTests.HeaderReadsAssertions;
+const
+  cText = '<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003"><PropertyGroup>' +
+    '<MainSource>P.dpr</MainSource><Config Condition="''$(Config)''==''''">Debug</Config>' +
+    '<Platform Condition="''$(Platform)''==''''">Win32</Platform>' +
+    '<DCC_AssertionsAtRuntime>false</DCC_AssertionsAtRuntime></PropertyGroup></Project>';
+var
+  mPair: TPair<string, string>;
+  mValue: string;
+begin
+  mValue := '';
+  for mPair in TBuildFingerprints.Header(TProjectOptions.ReadAll('C:\P\P.dproj', cText, False)[0], '37.0').Settings do
+  begin
+    if mPair.Key = 'DCC_AssertionsAtRuntime' then
+    begin
+      mValue := mPair.Value;
+    end;
+  end;
+  Assert.AreEqual('false', mValue);
 end;
 
 end.

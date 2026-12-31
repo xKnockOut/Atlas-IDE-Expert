@@ -52,6 +52,8 @@ type
     procedure CommentOfOtherAttributeMovesWithIt;
     [Test]
     procedure CommentsWithCrLf;
+    [Test]
+    procedure EmptyValuesUseTheOldReading;
   end;
 
 implementation
@@ -442,6 +444,21 @@ begin
   Assert.AreEqual(StringReplace(TestUnit('    {$IFDEF MSWINDOWS}'#10'    [TestCase(''B'', ''2'')]'#10 +
     '    {$ENDIF}'#10'    [TestCase(''A'', ''1'')] // A'#10, '(A: Integer)'), #10, #13#10, [rfReplaceAll]),
     TTextChanges.Apply(mText, [mEdit]));
+end;
+
+procedure TTestCaseTableTests.EmptyValuesUseTheOldReading;
+var
+  mTable: TTestCaseTable;
+begin
+  mTable := TableOf(TestUnit('    [TestCase(''Leer'', '','')]'#10, '(const A, B: string)'));
+  Assert.AreEqual(1, Integer(mTable.Count));
+  Assert.AreEqual('Leer', mTable.Rows[0].Name);
+  Assert.AreEqual('|', Joined(mTable.Rows[0].Values));
+  Assert.AreEqual(2, Integer(Length(mTable.Rows[0].Values)));
+  Assert.AreEqual<TTestCaseForm>(TTestCaseForm.Classic, mTable.Rows[0].Form);
+  Assert.IsTrue(mTable.Editable, mTable.Reason);
+  Assert.IsTrue(Written(TestUnit('    [TestCase(''Leer'', '','')]'#10, '(const A, B: string)'), mTable, mTable.Rows)
+    .Contains('[TestCase(''Leer'', '','')]'));
 end;
 
 end.

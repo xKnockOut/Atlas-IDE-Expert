@@ -105,7 +105,8 @@ type
     function IsName(APos: Integer): Boolean;
     /// <summary>Nimmt den Namen am Token APos mit Art AKind auf (einmal je Name und Art).</summary>
     procedure Add(APos: Integer; AKind: TIndexSymbolKind; const ASignature: string = '');
-    /// <summary>Stelle hinter der zu AOpen passenden Klammer ab APos (AOpen an APos).</summary>
+    /// <summary>Stelle hinter der zu AOpen passenden Klammer ab APos (AOpen an APos). Bei &lt;…&gt; schließt auch
+    /// "&gt;=", das der Lexer für "TFoo&lt;T&gt;=class" als ein Zeichen liefert.</summary>
     function AfterBrackets(APos: Integer; const AOpen, AClose: string): Integer;
     /// <summary>Öffnet das Token an APos (class, record, object, interface, dispinterface) einen Rumpf mit end?
     /// </summary>
@@ -381,7 +382,7 @@ begin
     begin
       Inc(mDepth);
     end
-    else if IsSymbol(Result, AClose) then
+    else if IsSymbol(Result, AClose) or ((AClose = '>') and IsSymbol(Result, '>=')) then
     begin
       Dec(mDepth);
     end;
@@ -572,12 +573,15 @@ begin
   begin
     Pos := AfterBrackets(Pos, '<', '>');
   end;
-  if not IsSymbol(Pos, '=') then
+  if IsSymbol(Pos, '=') then
+  begin
+    Inc(Pos);
+  end
+  else if not IsSymbol(Pos - 1, '>=') then
   begin
     Pos := AfterStatement(Pos);
     Exit;
   end;
-  Inc(Pos);
   while IsWord(Pos, 'type') or IsWord(Pos, 'packed') do
   begin
     Inc(Pos);

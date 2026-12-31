@@ -114,6 +114,9 @@ type
     procedure Unlink(ANode: Integer);
     /// <summary>Streicht ANode aus den Wartelisten aller seiner uses-Namen; leere Listen entfallen.</summary>
     procedure ForgetUnresolved(ANode: Integer);
+    /// <summary>Gibt den Namen AUnitName des entfernten Knotens ANode frei; eine andere aktive Datei mit einer Unit
+    /// gleichen Namens übernimmt ihn.</summary>
+    procedure ReleaseName(const AUnitName: string; ANode: Integer);
     /// <summary>Verknüpft alle aktiven Knoten neu, die in FUnresolved auf einen der Namen in ANames warten.</summary>
     procedure Relink(const ANames: TArray<string>);
     /// <summary>Je Knoten, ob er bei einer interface-Änderung von ANode neu übersetzt wird (ohne ANode); ACount: Zahl
@@ -579,13 +582,35 @@ begin
   end;
 end;
 
+procedure TUsesGraph.ReleaseName(const AUnitName: string; ANode: Integer);
+var
+  mIndex_: Integer;
+  mKey: string;
+begin
+  mKey := LowerCase(AUnitName);
+  if not FByName.TryGetValue(mKey, mIndex_) or (mIndex_ <> ANode) then
+  begin
+    Exit;
+  end;
+  FByName.Remove(mKey);
+  // Der zuletzt aufgenommene gilt, wie bei Update.
+  for mIndex_ := FNodes.Count - 1 downto 0 do
+  begin
+    if FNodes[mIndex_].Active and SameText(FNodes[mIndex_].UnitName, AUnitName) then
+    begin
+      FByName.Add(mKey, mIndex_);
+      Break;
+    end;
+  end;
+end;
+
 procedure TUsesGraph.Remove(const AFileName: string);
 var
   mIndex_, mName_: Integer;
   mItem: TUsesNode;
   mUsers: TArray<Integer>;
   mRef: TUsesEdgeRef;
-  mKey, mNamespace: string;
+  mNamespace: string;
 begin
   if not FByFile.TryGetValue(TPathKeys.KeyOf(AFileName), mIndex_) then
   begin
@@ -593,7 +618,8 @@ begin
   end;
   Unlink(mIndex_);
   mItem := FNodes[mIndex_];
-  // Wer die Unit verwendet, verliert die Kante; der Name gilt dort wieder als offen.
+  // Wer die Unit verwendet, verliert die Kante; der Name gilt dort wieder als offen, außer eine andere Datei
+  // enthält eine Unit gleichen Namens.
   mUsers := nil;
   for mRef in mItem.Incoming do
   begin
@@ -606,11 +632,7 @@ begin
   mItem.Incoming := nil;
   FNodes[mIndex_] := mItem;
   FByFile.Remove(TPathKeys.KeyOf(AFileName));
-  mKey := LowerCase(mItem.UnitName);
-  if FByName.TryGetValue(mKey, mName_) and (mName_ = mIndex_) then
-  begin
-    FByName.Remove(mKey);
-  end;
+  ReleaseName(mItem.UnitName, mIndex_);
   for mName_ in mUsers do
   begin
     if FNodes[mName_].Active then

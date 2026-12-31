@@ -77,6 +77,7 @@ uses
   System.Generics.Collections,
   Atlas.Common.Projects.Contract,
   Atlas.Common.Projects.GroupReader,
+  Atlas.Common.Projects.Internals.Xml,
   Atlas.Common.Projects.Options,
   Atlas.Common.Projects.PackageReader,
   Atlas.Common.Projects.Paths;
@@ -458,7 +459,7 @@ begin
     end;
     mValue := Copy(AText, mQuote + Length(cIncludeAttr), Pos('"', AText, mQuote + Length(cIncludeAttr)) -
       mQuote - Length(cIncludeAttr));
-    if TProjectPaths.Same(mValue, AInclude) then
+    if TProjectPaths.Same(TXmlValues.Unescape(mValue), AInclude) then
     begin
       AStart := mPos;
       AEnd := AEnd + Length(cProjectsClose);
@@ -468,16 +469,32 @@ begin
   end;
 end;
 
+/// <summary>Nennt die Liste AList (Text aus der .groupproj) das Projekt ADependency als ganzen Eintrag?</summary>
+function HasDependency(const AList, ADependency: string): Boolean;
+var
+  mEntry: string;
+begin
+  for mEntry in TProjectPaths.SplitList(TXmlValues.Unescape(AList)) do
+  begin
+    if TProjectPaths.Same(Trim(mEntry), ADependency) then
+    begin
+      Exit(True);
+    end;
+  end;
+  Result := False;
+end;
+
 /// <summary>Block mit der Abhängigkeit ADependency ergänzt; '' wenn sie schon darin steht.</summary>
 function WithDependency(const ABlock, ADependency: string): string;
 var
   mOpen, mClose: Integer;
-  mList: string;
+  mList, mEntry: string;
 begin
   Result := '';
+  mEntry := TXmlValues.Escape(ADependency);
   if Pos(cDependenciesEmpty, ABlock) > 0 then
   begin
-    Result := StringReplace(ABlock, cDependenciesEmpty, '<Dependencies>' + ADependency + '</Dependencies>', []);
+    Result := StringReplace(ABlock, cDependenciesEmpty, '<Dependencies>' + mEntry + '</Dependencies>', []);
     Exit;
   end;
   mOpen := Pos('<Dependencies>', ABlock);
@@ -485,14 +502,14 @@ begin
   if (mOpen > 0) and (mClose > mOpen) then
   begin
     mList := Copy(ABlock, mOpen + Length('<Dependencies>'), mClose - mOpen - Length('<Dependencies>'));
-    if not SameText(ADependency, mList) and (Pos(LowerCase(ADependency), LowerCase(mList)) = 0) then
+    if not HasDependency(mList, ADependency) then
     begin
-      Result := Copy(ABlock, 1, mClose - 1) + ';' + ADependency + Copy(ABlock, mClose, MaxInt);
+      Result := Copy(ABlock, 1, mClose - 1) + ';' + mEntry + Copy(ABlock, mClose, MaxInt);
     end;
     Exit;
   end;
   mClose := Pos(cProjectsClose, ABlock);
-  Result := Copy(ABlock, 1, mClose - 1) + '<Dependencies>' + ADependency + '</Dependencies>' +
+  Result := Copy(ABlock, 1, mClose - 1) + '<Dependencies>' + mEntry + '</Dependencies>' +
     Copy(ABlock, mClose, MaxInt);
 end;
 

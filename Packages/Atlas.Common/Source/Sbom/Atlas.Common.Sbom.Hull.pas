@@ -71,6 +71,8 @@ type
     FSeenNames: TDictionary<string, Boolean>;
     FSeenFiles: TDictionary<string, Boolean>;
     FGroupFiles: TDictionary<string, string>;
+    /// <summary>Dateien (Schlüssel) der Units, die das Projekt selbst nennt; sie gehen der Gruppe vor.</summary>
+    FOwnFiles: TDictionary<string, Boolean>;
     FResult: TSbomHullResult;
     FUnits: TList<TSbomUnit>;
     FLibraries: TList<TDeclaredLibrary>;
@@ -114,6 +116,7 @@ begin
   FSeenNames := TDictionary<string, Boolean>.Create;
   FSeenFiles := TDictionary<string, Boolean>.Create;
   FGroupFiles := TDictionary<string, string>.Create;
+  FOwnFiles := TDictionary<string, Boolean>.Create;
   FUnits := TList<TSbomUnit>.Create;
   FLibraries := TList<TDeclaredLibrary>.Create;
   IndexGroupFiles;
@@ -123,6 +126,7 @@ destructor TSbomHullBuilder.Destroy;
 begin
   FLibraries.Free;
   FUnits.Free;
+  FOwnFiles.Free;
   FGroupFiles.Free;
   FSeenFiles.Free;
   FSeenNames.Free;
@@ -138,8 +142,17 @@ var
   mUnit: TProjectUnit;
   mName: string;
 begin
+  for mUnit in FInputs.Project.Units do
+  begin
+    FOwnFiles.AddOrSetValue(TProjectPaths.KeyOf(mUnit.FileName), True);
+  end;
   for mProject in FInputs.GroupProjects do
   begin
+    // Nur ein Package ist eine Komponente des Programms, ein anderes Programm der Gruppe (Tests) nicht.
+    if not SameText(ExtractFileExt(mProject.MainSource), '.dpk') then
+    begin
+      Continue;
+    end;
     mName := TProjectPaths.BaseName(mProject.FileName);
     for mUnit in mProject.Units do
     begin
@@ -151,11 +164,13 @@ end;
 function TSbomHullBuilder.ClassifyFile(const AFileName, AName: string): TSbomUnit;
 var
   mInstallPath, mGroupProject, mPackage: string;
+  mOwn: Boolean;
 begin
   Result := Default(TSbomUnit);
   Result.Name := AName;
   Result.FileName := AFileName;
-  if FGroupFiles.TryGetValue(TProjectPaths.KeyOf(AFileName), mGroupProject) then
+  mOwn := FOwnFiles.ContainsKey(TProjectPaths.KeyOf(AFileName));
+  if not mOwn and FGroupFiles.TryGetValue(TProjectPaths.KeyOf(AFileName), mGroupProject) then
   begin
     Result.Origin := TSbomUnitOrigin.GroupProject;
     Result.GroupProject := mGroupProject;
@@ -182,7 +197,7 @@ begin
     begin
       Result.Origin := TSbomUnitOrigin.Library_;
     end
-    else if TSbomRoots.IsInside(FRoots.ProjectRoot, TProjectPaths.DirectoryOf(AFileName)) then
+    else if mOwn or TSbomRoots.IsInside(FRoots.ProjectRoot, TProjectPaths.DirectoryOf(AFileName)) then
     begin
       Result.Origin := TSbomUnitOrigin.Project;
     end

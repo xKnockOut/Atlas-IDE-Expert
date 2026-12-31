@@ -18,8 +18,10 @@
 ///   Deklarationen braucht (ADeclares: deklariert die Unit einen der Bezeichner). Ohne ADeclares oder bei
 ///   Direktiven in der Liste wandern bei einer neuen Unit alle, bei der Ausgangsunit keine.
 /// - Direktiven zwischen Deklarationen ({$R *.dfm}, {$I …}) und Text am Ende eines Abschnitts bleiben in der
-///   Ausgangsunit; initialization und finalization gehen mit ihrer Gruppe. Bedingte Übersetzung zwischen
-///   Deklarationen ({$IFDEF} um ganze Teile) lehnt der Schreiber ab, weil sich die Klammern nicht teilen lassen.
+///   Ausgangsunit. Schalter, die bis zum nächsten gelten ({$SCOPEDENUMS ON}, {$M+}, {$WARN …}), stehen zusätzlich
+///   vor der Deklaration, die in eine andere Unit geht; initialization und finalization gehen mit ihrer Gruppe.
+///   Bedingte Übersetzung zwischen Deklarationen ({$IFDEF} um ganze Teile) lehnt der Schreiber ab, weil sich die
+///   Klammern nicht teilen lassen.
 /// - Neue Units beginnen mit "unit Name;" und den Direktiven aus dem Kopf der Ausgangsunit; Zeilenenden wie
 ///   dort.</remarks>
 unit Atlas.Common.Architecture.UnitSplit.Writer;
@@ -67,6 +69,7 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
+  System.RegularExpressions,
   System.Generics.Collections,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.DeclarationParts,
@@ -78,6 +81,11 @@ type
 {$SCOPEDENUMS OFF}
 
 const
+  /// <summary>Name eines Schalters, dessen Wert bis zum nächsten seiner Art gilt: ein Buchstabe mit +, - oder
+  /// Zahl, {$WARN …} mit der Warnung, sonst eines der Wörter.</summary>
+  cSwitchPattern = '(?<=^\{\$|^\(\*\$)([A-Z](?=[+\-\d])|WARN\s+\w+|(SCOPEDENUMS|TYPEINFO|METHODINFO|RTTI|' +
+    'WARNINGS|HINTS|RANGECHECKS|OVERFLOWCHECKS|WRITEABLECONST|POINTERMATH|MINENUMSIZE|ALIGN|OPTIMIZATION|' +
+    'BOOLEVAL|INLINE|EXTENDEDSYNTAX|TYPEDADDRESS|STACKFRAMES|VARPROPSETTER|EXCESSPRECISION|ZEROBASEDSTRINGS)\b)';
   cTexts: array[TUnitSplitWriterText] of TAtlasText = (
     (De: 'Die Datei ist keine Unit mit interface- und implementation-Teil.';
     En: 'The file is not a unit with an interface and an implementation section.'),
@@ -100,7 +108,18 @@ type
     Tight: Boolean;
   end;
 
+  /// <summary>Stand eines Compilerschalters, der bis zum nächsten seiner Art gilt.</summary>
+  TSplitSwitch = record
+    /// <summary>Name des Schalters ohne seinen Wert, groß geschrieben: SCOPEDENUMS, WARN SYMBOL_PLATFORM, M.
+    /// </summary>
+    Key: string;
+    /// <summary>Direktive wie im Quelltext.</summary>
+    Text: string;
+  end;
+
   TSplitUnitParts = record
+    /// <summary>Schalter, die in dieser Unit schon stehen.</summary>
+    Switches: TArray<TSplitSwitch>;
     InterfaceChunks: TArray<TSplitChunk>;
     ImplementationChunks: TArray<TSplitChunk>;
     Tail: string;
@@ -128,6 +147,8 @@ type
     FGroupOf: TDictionary<string, Integer>;
     FExported: TDictionary<string, Boolean>;
     FUnits: TArray<TSplitUnitParts>;
+    /// <summary>Schalter an der gelesenen Stelle der Ausgangsunit.</summary>
+    FSwitches: TArray<TSplitSwitch>;
     FKeeper: Integer;
     FBreak: string;
     FIntf: TSyntaxNode;
@@ -150,6 +171,8 @@ type
     function FinalEnd: Integer;
     procedure AddChunk(AGroup: Integer; AInterface: Boolean; const AChunk: TSplitChunk);
     procedure AddLoose(AInterface: Boolean; const AText: string);
+    /// <summary>Schreibt die Schalter, die an der Stelle gelten und in der Unit AGroup noch fehlen.</summary>
+    procedure AddSwitches(AGroup: Integer; AInterface: Boolean);
     procedure AddPart(const APart: TDeclarationPart; const ALeading: string);
     function Region(AFrom, ATo: Integer; AInterface: Boolean): Boolean;
     procedure AddTail;
@@ -191,6 +214,49 @@ begin
     mText := Copy(mText, 4, MaxInt);
   end;
   Result := StartsStr('IF', mText) or StartsStr('ELSE', mText) or StartsStr('ENDIF', mText);
+end;
+
+/// <summary>Schalter hinter ADirective; False bei Direktiven ohne bleibende Wirkung ({$R *.dfm}, {$I …}).</summary>
+function SwitchOf(const ADirective: string; out ASwitch: TSplitSwitch): Boolean;
+var
+  mMatch: TMatch;
+begin
+  ASwitch.Text := ADirective;
+  mMatch := TRegEx.Match(ADirective, cSwitchPattern, [TRegExOption.roIgnoreCase]);
+  Result := mMatch.Success;
+  ASwitch.Key := UpperCase(mMatch.Value);
+end;
+
+/// <summary>Setzt ASwitch in AList: ersetzt den Eintrag gleichen Namens oder hängt an.</summary>
+procedure SetSwitch(var AList: TArray<TSplitSwitch>; const ASwitch: TSplitSwitch);
+var
+  mIndex: Integer;
+begin
+  for mIndex := 0 to High(AList) do
+  begin
+    if AList[mIndex].Key = ASwitch.Key then
+    begin
+      AList[mIndex] := ASwitch;
+      Exit;
+    end;
+  end;
+  AList := AList + [ASwitch];
+end;
+
+/// <summary>Muss ASwitch noch in die Unit mit den Schaltern AList? Nein, wenn er dort so steht oder nur den
+/// Anfangszustand {$SCOPEDENUMS OFF} herstellt.</summary>
+function IsMissing(const AList: TArray<TSplitSwitch>; const ASwitch: TSplitSwitch): Boolean;
+var
+  mEntry: TSplitSwitch;
+begin
+  for mEntry in AList do
+  begin
+    if mEntry.Key = ASwitch.Key then
+    begin
+      Exit(not SameText(mEntry.Text, ASwitch.Text));
+    end;
+  end;
+  Result := not ContainsText(ASwitch.Text, 'SCOPEDENUMS OFF');
 end;
 
 /// <summary>Führende Leerzeilen weg (Einrückung der ersten Zeile bleibt), Leerraum am Ende weg.</summary>
@@ -353,6 +419,7 @@ function TSplitWriterRun.GapText(AFrom, ATo: Integer; out ADirectives: string): 
 var
   mIndex, mCopied: Integer;
   mToken: TPascalToken;
+  mSwitch: TSplitSwitch;
 begin
   // Text zwischen AFrom und ATo ohne Schlüsselwörter der Abschnitte; Direktiven gesondert in ADirectives.
   Result := '';
@@ -371,6 +438,10 @@ begin
       if mToken.Kind = TPascalTokenKind.Directive then
       begin
         ADirectives := ADirectives + mToken.Text + FBreak;
+        if SwitchOf(mToken.Text, mSwitch) then
+        begin
+          SetSwitch(FSwitches, mSwitch);
+        end;
       end;
       Result := Result + Copy(FText, mCopied + 1, mToken.Offset - mCopied);
       mCopied := TokenEnd(mToken);
@@ -452,6 +523,25 @@ begin
   AddChunk(FKeeper, AInterface, mChunk);
 end;
 
+procedure TSplitWriterRun.AddSwitches(AGroup: Integer; AInterface: Boolean);
+var
+  mSwitch: TSplitSwitch;
+  mChunk: TSplitChunk;
+begin
+  mChunk := Default(TSplitChunk);
+  mChunk.Section := -1;
+  for mSwitch in FSwitches do
+  begin
+    if IsMissing(FUnits[AGroup].Switches, mSwitch) then
+    begin
+      mChunk.Text := mChunk.Text + mSwitch.Text + FBreak;
+      SetSwitch(FUnits[AGroup].Switches, mSwitch);
+    end;
+  end;
+  mChunk.Text := TrimBlankLines(mChunk.Text);
+  AddChunk(AGroup, AInterface, mChunk);
+end;
+
 procedure TSplitWriterRun.AddPart(const APart: TDeclarationPart; const ALeading: string);
 var
   mChunk, mHeader: TSplitChunk;
@@ -474,6 +564,11 @@ begin
   if APart.InInterface then
   begin
     FUnits[mGroup].Declared := FUnits[mGroup].Declared + APart.Names;
+  end;
+  // Die Ausgangsunit behält ihre Direktiven an Ort und Stelle.
+  if mGroup <> FKeeper then
+  begin
+    AddSwitches(mGroup, APart.InInterface or mToInterface);
   end;
   if not mToInterface then
   begin

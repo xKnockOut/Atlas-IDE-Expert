@@ -65,6 +65,10 @@ type
     procedure CompiledOnlyUnitIsFoundByItsFolder;
     [Test]
     procedure EveryUnitIsListedOnce;
+    [Test]
+    procedure OwnUnitInOtherProgramOfTheGroupStaysOwn;
+    [Test]
+    procedure OnlyPackagesOfTheGroupAreComponents;
   end;
 
   [TestFixture]
@@ -864,6 +868,59 @@ begin
   mProject.MainSource := 'C:\Work\Core\Core.dpk';
   mProject.Properties := [TPair<string, string>.Create('DCC_ExeOutput', '.\Exe')];
   Assert.AreEqual('C:\Work\Core\Exe', TSbom.OutputFolder(mProject), 'Package ohne .bpl-Ordner: exe-Ordner');
+end;
+
+procedure TSbomHullTests.OwnUnitInOtherProgramOfTheGroupStaysOwn;
+var
+  mHull: TSbomHullResult;
+  mFixture: TSbomFixture;
+  mInputs: TSbomInputs;
+  mTests, mPackage: TProjectInfo;
+  mUnit: TSbomUnit;
+begin
+  mFixture := TSbomFixture.Create;
+  try
+    mInputs := mFixture.Inputs;
+    // Testprojekt und Package der Gruppe führen dieselbe Unit wie das Programm.
+    mTests := Default(TProjectInfo);
+    mTests.FileName := 'C:\Work\Tests\Tests.dproj';
+    mTests.MainSource := 'C:\Work\Tests\Tests.dpr';
+    mTests.Units := mInputs.Project.Units;
+    mPackage := mTests;
+    mPackage.FileName := 'C:\Work\Paket\Paket.dproj';
+    mPackage.MainSource := 'C:\Work\Paket\Paket.dpk';
+    mInputs.GroupProjects := mInputs.GroupProjects + [mTests, mPackage];
+    mHull := BuildHull(mInputs);
+    Assert.IsTrue(FindUnit(mHull.Units, 'MainForm', mUnit));
+    Assert.AreEqual(Ord(TSbomUnitOrigin.Project), Ord(mUnit.Origin));
+    Assert.AreEqual('', mUnit.GroupProject);
+  finally
+    mFixture.Free;
+  end;
+end;
+
+procedure TSbomHullTests.OnlyPackagesOfTheGroupAreComponents;
+var
+  mHull: TSbomHullResult;
+  mFixture: TSbomFixture;
+  mInputs: TSbomInputs;
+  mIndex: Integer;
+  mUnit: TSbomUnit;
+begin
+  mFixture := TSbomFixture.Create;
+  try
+    mInputs := mFixture.Inputs;
+    mInputs.GroupProjects := Copy(mInputs.GroupProjects);
+    for mIndex := 0 to High(mInputs.GroupProjects) do
+    begin
+      mInputs.GroupProjects[mIndex].MainSource := ChangeFileExt(mInputs.GroupProjects[mIndex].MainSource, '.dpr');
+    end;
+    mHull := BuildHull(mInputs);
+    Assert.IsTrue(FindUnit(mHull.Units, 'Common.Util', mUnit));
+    Assert.AreNotEqual(Ord(TSbomUnitOrigin.GroupProject), Ord(mUnit.Origin));
+  finally
+    mFixture.Free;
+  end;
 end;
 
 end.

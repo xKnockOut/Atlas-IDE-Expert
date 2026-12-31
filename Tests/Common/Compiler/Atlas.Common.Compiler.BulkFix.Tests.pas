@@ -29,6 +29,8 @@ type
     procedure ShiftedLineIsFoundAndCounted;
     [Test]
     procedure ScanOnlyListsSafeMessagesWithoutFiles;
+    [Test]
+    procedure SameFileInOtherSpellingIsOneFile;
   end;
 
 implementation
@@ -234,6 +236,27 @@ begin
   Assert.AreEqual(1, Integer(Length(mResult.Safe)));
   Assert.AreEqual('H2443', mResult.Safe[0].Code);
   Assert.AreEqual(1, Integer(Length(mResult.Skipped)));
+end;
+
+procedure TCompilerBulkFixTests.SameFileInOtherSpellingIsOneFile;
+var
+  mResult: TCompilerBulkResult;
+  mRequest: TCompilerExplainRequest;
+begin
+  mRequest := Request([Message('C:\A\Eins.pas', 'H2443', 'System.Classes', 4),
+    Message('c:\a\eins.pas', 'H2443', 'System.UITypes', 4)]);
+  mRequest.ReadText :=
+    function(const AFileName: string; out AText: string): Boolean
+    begin
+      AText := cUnit;
+      Result := True;
+    end;
+  mResult := TCompilerBulkFix.Run(mRequest, False);
+  Assert.AreEqual(1, Integer(Length(mResult.Files)));
+  Assert.AreEqual('C:\A\Eins.pas', mResult.Files[0].FileName);
+  Assert.AreEqual(2, mResult.Files[0].Fixes);
+  Assert.IsTrue(mResult.Files[0].NewText.Contains('System.SysUtils, System.Classes, System.UITypes;'),
+    mResult.Files[0].NewText);
 end;
 
 end.

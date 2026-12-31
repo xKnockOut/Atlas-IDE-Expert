@@ -34,6 +34,8 @@ type
     procedure GenericInterface;
     [Test]
     procedure KindNames;
+    [Test]
+    procedure OverloadsAreSeparateSites;
   end;
 
 implementation
@@ -230,6 +232,28 @@ procedure TImplementationSitesTests.KindNames;
 begin
   Assert.AreEqual('implements', TImplementationSites.KindName(TImplementationKind.Implements));
   Assert.AreEqual('delegatedToField', TImplementationSites.KindName(TImplementationKind.DelegatedToField));
+end;
+
+procedure TImplementationSitesTests.OverloadsAreSeparateSites;
+const
+  cOverloads =
+    'unit Fassungen;'#10'interface'#10'type'#10 +
+    '  TBasis = class'#10 +
+    '    procedure Lies(A: Integer); overload; virtual; abstract;'#10 +
+    '    procedure Lies(const A: string); overload; virtual; abstract;'#10 +
+    '  end;'#10 +
+    '  TKind = class(TBasis)'#10 +
+    '    procedure Lies(A: Integer); overload; override;'#10 +
+    '    procedure Lies(const A: string); overload; override;'#10 +
+    '  end;'#10 +
+    'implementation'#10 +
+    'procedure TKind.Lies(A: Integer); begin end;'#10 +
+    'procedure TKind.Lies(const A: string); begin end;'#10 +
+    'end.';
+begin
+  FIndex.AddUnit(TIndexExtractor.ExtractText(cOverloads, 'C:\P\Fassungen.pas', nil));
+  Assert.AreEqual('TBasis>TBasis.Lies:abstract! TBasis>TBasis.Lies:abstract! TKind>TKind.Lies:overrides ' +
+    'TKind>TKind.Lies:overrides', Sites('TBasis', 'Lies', False));
 end;
 
 initialization

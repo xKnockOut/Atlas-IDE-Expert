@@ -319,6 +319,7 @@ begin
     mRow.Line := AAttribute.StartPos.Line;
     if TDUnitXTestCases.Read(AAttribute[mIndex], mCase) then
     begin
+      mCase.FitTo(Length(Table.Columns));
       mRow.Name := mCase.CaseName;
       mRow.Values := mCase.Values;
       mRow.Separator := mCase.Separator;
@@ -409,6 +410,8 @@ begin
   mReader.Text := AText;
   mReader.Lines := ALines;
   mReader.Table.Editable := True;
+  // Vor den Attributen: Die Zahl der Parameter entscheidet über ihre Lesart.
+  mReader.Table.Columns := ColumnsOf(AHeader, AEnums);
   mAttributes := AttributesBefore(AHeader);
   for mAttribute in mAttributes do
   begin
@@ -425,7 +428,6 @@ begin
   mReader.Table.Method := AHeader.Name;
   mReader.Table.MethodLine := AHeader.StartPos.Line;
   mReader.Table.FirstLine := mAttributes[0].StartPos.Line;
-  mReader.Table.Columns := ColumnsOf(AHeader, AEnums);
   mReader.Table.Indent := TTextLines.IndentOf(AText, mReader.First.StartPos.Line);
   ATable := mReader.Table;
 end;
