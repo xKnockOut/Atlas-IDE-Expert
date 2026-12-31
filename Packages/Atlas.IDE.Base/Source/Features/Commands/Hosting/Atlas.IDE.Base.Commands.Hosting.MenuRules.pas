@@ -4,9 +4,8 @@
 /// Regeln, nach denen das Untermenü „Atlas“ daraus nur passende Einträge zeigt:
 /// Debuggen nur während einer Debug-Sitzung, Tests nur in einer DUnitX-
 /// Testunit, „Im Designer zeigen“ nur mit Formular, Regionen nur, wenn die Unit
-/// welche hat, die Zahl der Befunde am Untermenü „Befunde“. Dazu Trennlinien
-/// nur zwischen sichtbaren Einträgen, weil ausgeblendete Einträge sonst doppelte
-/// Linien hinterlassen.
+/// welche hat. Namen mit Zahl und Trennlinien nur zwischen sichtbaren Einträgen
+/// liefert Atlas.Plugin.Commands.MenuLines.
 /// Im Hauptmenü „Atlas“ gelten dieselben Bedingungen (commands.atlasMenu.contextual)
 /// mit einer Lage aus „Projekt offen“ und „Debug-Sitzung“ (MainMenu); Texte der
 /// Befehle stehen dort ohne „Atlas: “ (MenuCaption).
@@ -38,11 +37,6 @@ type
     /// <summary>Text eines Befehls im Atlas-Menü: ohne „Atlas: “ vorn, das dort nichts unterscheidet (die
     /// Befehlspalette behält den Text des Befehls).</summary>
     class function MenuCaption(const ACaption: string): string; static;
-    /// <summary>Name eines Untermenüs mit Zahl, etwa „Befunde (3)“; ACount 0 = nur der Name.</summary>
-    class function CountedCaption(const ACaption: string; ACount: Integer): string; static;
-    /// <summary>Sichtbarkeit einer Liste von Einträgen (AIsLine = Trennlinie): Befehle behalten AVisible, eine
-    /// Trennlinie erscheint nur zwischen zwei sichtbaren Befehlen und nie doppelt.</summary>
-    class function Separators(const AIsLine, AVisible: TArray<Boolean>): TArray<Boolean>; static;
   end;
 
 implementation
@@ -100,47 +94,6 @@ begin
   if StartsStr(cPrefix, Result) and (Length(Result) > Length(cPrefix)) then
   begin
     Result := Copy(Result, Length(cPrefix) + 1, MaxInt);
-  end;
-end;
-
-class function TAtlasMenuContextRules.CountedCaption(const ACaption: string; ACount: Integer): string;
-begin
-  Result := ACaption;
-  if ACount > 0 then
-  begin
-    Result := Format('%s (%d)', [ACaption, ACount]);
-  end;
-end;
-
-class function TAtlasMenuContextRules.Separators(const AIsLine, AVisible: TArray<Boolean>): TArray<Boolean>;
-var
-  mIndex, mPending: Integer;
-  mSeen: Boolean;
-begin
-  SetLength(Result, Length(AIsLine));
-  mPending := -1;
-  mSeen := False;
-  for mIndex := 0 to High(AIsLine) do
-  begin
-    Result[mIndex] := False;
-    if AIsLine[mIndex] then
-    begin
-      if mSeen then
-      begin
-        mPending := mIndex;
-      end;
-      Continue;
-    end;
-    Result[mIndex] := (mIndex <= High(AVisible)) and AVisible[mIndex];
-    if Result[mIndex] then
-    begin
-      if mPending >= 0 then
-      begin
-        Result[mPending] := True;
-      end;
-      mPending := -1;
-      mSeen := True;
-    end;
   end;
 end;
 

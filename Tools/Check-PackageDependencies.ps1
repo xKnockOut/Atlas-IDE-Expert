@@ -922,6 +922,8 @@ function Test-RoleImport($Source, $Target) {
     }
     if ($Source.Role -eq 'Host') {
         $kind = (Get-TargetView $Target 1).Kind
+        # Hosted-Features von Base sieht ein Modul nie; seine Verträge mit Base liegen in Base.Foundation.
+        if ($Target.Hosted -and $Target.Package -ne $Source.Package) { return $false }
         if ($Target.Hosted) { return $HostedAllowed[$Source.HostRole] -contains $kind }
         return $HostAllowed[$Source.HostRole] -contains $kind
     }
@@ -941,7 +943,8 @@ function Get-RoleDescription($Source, $Target) {
     if ($Target.Package -ne '' -and -not ($Source.Package -ne '' -and (Test-SameHost $Source $Target))) {
         return "Fachcode-Package $($Target.PackageName) aus $(Get-RoleName $Source)"
     }
-    if ($Target.Hosted -and $Source.Role -ne 'Host' -and -not ($Source.Artefact -eq $Target.Artefact -and $Source.Feature -eq $Target.Feature)) {
+    $foreignHost = $Source.Role -eq 'Host' -and $Target.Package -ne $Source.Package
+    if ($Target.Hosted -and ($Source.Role -ne 'Host' -or $foreignHost) -and -not ($Source.Artefact -eq $Target.Artefact -and $Source.Feature -eq $Target.Feature)) {
         return "fremdes Hosted-Feature $($Target.Display) aus $(Get-RoleName $Source)"
     }
     $kind = 'fremde'

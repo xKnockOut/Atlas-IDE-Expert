@@ -1,20 +1,15 @@
-﻿/// <summary>Navigationsleiste der IDE über ihre Option ausblenden: Name der Option finden und Stand merken.</summary>
+﻿/// <summary>Navigationsleiste der IDE über ihre Option ausblenden: Name der Option finden, Wert lesen und
+/// schreiben.</summary>
 /// <remarks>
-/// Navigationsleiste der IDE über ihre eigene Option ausblenden
-/// (editor.breadcrumbsHideIdeToolbar): RAD Studio hat unter Tools › Optionen ›
-/// Editor › Anzeige „Navigationssymbolleiste anzeigen“. Bisher hängte Atlas
-/// die Leiste in ein eigenes Panel um, weil die IDE Visible bei jedem Reiter
-/// neu setzt; das ist ein Eingriff in das Editorfenster der IDE (Hänger
-/// #1093, Verdacht bei der Zugriffsverletzung beim Beenden). Jetzt schaltet
-/// Atlas die Option der IDE, und die IDE blendet die Leiste selbst aus.
-/// - Find sucht den Namen der Option unter den Optionsnamen der IDE
-///   (IOTAEnvironmentOptions.GetOptionNames): enthält „Nav“ und „Bar“,
-///   bevorzugt mit „Show“ bzw. „Visible“. Den genauen Namen nennt die Open
-///   Tools API nicht; er steht nach dem ersten Lauf im atlas.log.
-/// - Candidates nennt fürs Protokoll alle Namen mit „Nav“ oder „Toolbar“,
-///   wenn Find nichts findet.
-/// - IsOn und Encode lesen und schreiben den Wert in der Art, in der die IDE
-///   ihn liefert (Boolean, Zahl oder Text).
+/// Navigationsleiste der IDE über ihre eigene Option ausblenden (editor.breadcrumbsHideIdeToolbar): RAD Studio hat
+/// unter Tools › Optionen › Editor › Anzeige „Navigationssymbolleiste anzeigen“. Atlas schaltet die Option der IDE, die
+/// IDE blendet die Leiste selbst aus. Umhängen wäre ein Eingriff in das Editorfenster der IDE (Hänger #1093). Den Stand
+/// merkt TAtlasIdeNavigationOption.
+/// - Find sucht den Namen der Option unter den Optionsnamen der IDE (IOTAEnvironmentOptions.GetOptionNames): enthält
+///   „Nav“ und „Bar“, bevorzugt mit „Show“ bzw. „Visible“. Den genauen Namen nennt die Open Tools API nicht; er steht
+///   nach dem ersten Lauf im atlas.log.
+/// - Candidates nennt fürs Protokoll alle Namen mit „Nav“ oder „Toolbar“, wenn Find nichts findet.
+/// - IsOn und Encode lesen und schreiben den Wert in der Art, in der die IDE ihn liefert (Boolean, Zahl oder Text).
 /// Ohne VCL und Open Tools API.</remarks>
 unit Atlas.IDE.Base.Outline.Hosting.NavigationOptionPlan;
 

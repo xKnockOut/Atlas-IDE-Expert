@@ -1,17 +1,13 @@
 ﻿/// <summary>Seite „Tastenkonflikte“ unter Tools › Optionen: je Taste von Atlas Funktion, Taste, Vorrang und
 /// Stand.</summary>
 /// <remarks>
-/// Seite „Tastenkonflikte“ unter Tools › Optionen › Drittanbieter › Atlas
-/// (#494). Je Taste von Atlas (Befehlspalette, Syntaxprüfung,
-/// Vervollständigung, Parameter-Hint, Schnellschalter #604) eine Zeile: Funktion, Taste als Text wie
-/// im Menü, die Wahl „Atlas verwenden“, „anderer Belegung überlassen“ oder
-/// „andere Taste für Atlas“ und darunter, wer die Taste sonst belegt. Wer eine
-/// Taste belegt, fragt die IDE-Schicht über OwnerOf ab; die Seite selbst kennt
-/// die Open Tools API nicht. Darunter die erkannten Erweiterungen mit eigener
-/// Vervollständigung. Ganz unten die Schalter der Tastenkürzel-Übersicht (#520):
-/// Menüeintrag und Befehl, die Prüfung beim Start und die Tasten für Befehle der
-/// IDE (#3759). Reine VCL, im Code
-/// aufgebaut wie Atlas.IDE.Base.Settings.Hosting.Page.</remarks>
+/// Seite „Tastenkonflikte“ unter Tools › Optionen › Drittanbieter › Atlas (#494). Je Taste von Atlas (Befehlspalette,
+/// Syntaxprüfung, Vervollständigung, Parameter-Hint, Schnellschalter #604, Diagnosemodus) eine Zeile: Funktion, Taste
+/// als Text wie im Menü, die Wahl „Atlas verwenden“, „anderer Belegung überlassen“ oder „andere Taste für Atlas“ und
+/// darunter, wer die Taste sonst belegt. Wer eine Taste belegt, fragt die IDE-Schicht über OwnerOf ab; die Seite selbst
+/// kennt die Open Tools API nicht. Darunter die erkannten Erweiterungen mit eigener Vervollständigung. Ganz unten die
+/// Schalter der Tastenkürzel-Übersicht (#520): Menüeintrag und Befehl, die Prüfung beim Start und die Tasten für
+/// Befehle der IDE (#3759). Reine VCL, im Code aufgebaut wie Atlas.IDE.Base.Settings.Hosting.Page.</remarks>
 unit Atlas.IDE.Base.Settings.Hosting.Keys;
 
 interface
@@ -25,6 +21,7 @@ uses
   Vcl.ExtCtrls,
   Vcl.Forms,
   Vcl.Menus,
+  Atlas.Text.TestSeam,
   Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Commands.KeyConflicts,
   Atlas.Plugin.Localization.Strings,
@@ -84,19 +81,26 @@ type
     procedure ShowForeignCompletions(const ANames: TArray<string>);
     /// <summary>Sagt, wem eine Taste außerhalb von Atlas gehört.</summary>
     property OwnerOf: TAtlasKeyOwnerFunc read FOwnerOf write SetOwnerOf;
-    /// <summary>Zum Testen: Steuerelemente der Zeile AIndex.</summary>
+    /// <summary>Tastenfeld der Zeile AIndex (für Tests).</summary>
+    [TestSeam]
     function KeyEdit(AIndex: Integer): TEdit;
-    /// <summary>Auswahl des Vorrangs in Zeile AIndex.</summary>
+    /// <summary>Auswahl des Vorrangs in Zeile AIndex (für Tests).</summary>
+    [TestSeam]
     function ChoiceBox(AIndex: Integer): TAtlasChoiceBox;
-    /// <summary>Statuszeile der Zeile AIndex.</summary>
+    /// <summary>Statuszeile der Zeile AIndex (für Tests).</summary>
+    [TestSeam]
     function StatusLabel(AIndex: Integer): TLabel;
-    /// <summary>Hinweis auf erkannte Erweiterungen mit eigener Vervollständigung.</summary>
+    /// <summary>Hinweis auf erkannte Erweiterungen mit eigener Vervollständigung (für Tests).</summary>
+    [TestSeam]
     function ForeignLabel: TLabel;
-    /// <summary>Zum Testen: Schalter der Tastenkürzel-Übersicht (#520).</summary>
+    /// <summary>Schalter der Tastenkürzel-Übersicht (#520, für Tests).</summary>
+    [TestSeam]
     property OverviewBox: TCheckBox read FOverview;
-    /// <summary>Schalter der Prüfung beim Start.</summary>
+    /// <summary>Schalter der Prüfung beim Start (für Tests).</summary>
+    [TestSeam]
     property StartupCheckBox: TCheckBox read FStartupCheck;
-    /// <summary>Schalter „Tasten für Befehle der IDE zuweisen“ (#3759).</summary>
+    /// <summary>Schalter „Tasten für Befehle der IDE zuweisen“ (#3759, für Tests).</summary>
+    [TestSeam]
     property AssignIdeCommandsBox: TCheckBox read FAssignIdeCommands;
   end;
 

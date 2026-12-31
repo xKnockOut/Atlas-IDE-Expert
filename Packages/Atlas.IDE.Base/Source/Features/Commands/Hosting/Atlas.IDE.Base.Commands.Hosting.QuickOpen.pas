@@ -223,7 +223,7 @@ procedure AddProject(const AProject: IOTAProject; var ASources: TAtlasQuickOpenS
 var
   mIndex: Integer;
   mInfo: IOTAModuleInfo;
-  mMain, mFolder: string;
+  mMain, mFolder, mForm: string;
   mMains: array[0..1] of string;
   mContext: TAtlasProjectContext;
   mVariable: TAtlasPathVariable;
@@ -255,7 +255,15 @@ begin
     ASources.ProjectFiles := ASources.ProjectFiles + [mInfo.FileName];
     if mInfo.FormName <> '' then
     begin
-      ASources.ProjectFiles := ASources.ProjectFiles + [ChangeFileExt(mInfo.FileName, '.dfm')];
+      mForm := TAtlasQuickOpen.FormFile(mInfo.FileName,
+        function(AFileName: string): Boolean
+        begin
+          Result := FileExists(AFileName);
+        end);
+      if mForm <> '' then
+      begin
+        ASources.ProjectFiles := ASources.ProjectFiles + [mForm];
+      end;
     end;
     ASources.Folders := ASources.Folders + [ExtractFileDir(mInfo.FileName)];
   end;

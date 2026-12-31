@@ -11,6 +11,7 @@ interface
 
 uses
   Vcl.StdCtrls,
+  Atlas.Text.TestSeam,
   Atlas.Plugin.Settings.StoreIo,
   Atlas.Vcl.Options.ChoiceBox,
   Atlas.IDE.Base.Settings.Hosting.Page.Host;
@@ -37,11 +38,11 @@ type
     procedure Load(const ASettings: TAtlasPluginSettings); override;
     procedure Save(var ASettings: TAtlasPluginSettings); override;
     procedure BindMarks; override;
-    /// <summary>Zum Testen: Elemente der Statusleiste (#1155).</summary>
+    /// <summary>Elemente der Statusleiste (#1155, für Tests).</summary>
+    [TestSeam]
     property EditorStatusBarItemsEdit: TEdit read FEditorStatusBarItems;
-    /// <summary>Schalter der Änderungsmarken in der Rinne.</summary>
-    property GitGutter: TCheckBox read FGitGutter;
-    /// <summary>Auswahl der Vergleichsbasis der Änderungsmarken (#898).</summary>
+    /// <summary>Auswahl der Vergleichsbasis der Änderungsmarken (#898, für Tests).</summary>
+    [TestSeam]
     property GitGutterBase: TAtlasChoiceBox read FGitGutterBase;
   end;
 

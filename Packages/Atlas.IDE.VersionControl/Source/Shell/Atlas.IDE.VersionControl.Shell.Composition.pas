@@ -35,6 +35,7 @@ uses
   System.SysUtils,
   Atlas.Text.Product.Version,
   Atlas.Plugin.Diagnostics.Guard,
+  Atlas.Plugin.Registration.Contract,
   Atlas.IDE.Base.Core.ModuleHost,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Core.Modules.FeatureParts,
@@ -68,6 +69,8 @@ const
 var
   GScope: IAtlasModuleScope;
   GStarted: Boolean;
+  /// <summary>Dienste des Moduls bei Base.</summary>
+  GVcsHook: IAtlasRegistration;
 
 { Dienste von Base }
 
@@ -113,7 +116,7 @@ begin
   TAtlasVcsShellEngine.Engine.Start(TAtlasIdeHost.Messages());
   mVcs := TAtlasVcsShellEngine.Service;
   TAtlasVcsMergeRisksPart.Start(mVcs);
-  TAtlasIdeVcs.Bind(mVcs, NewDialogs(mVcs));
+  GVcsHook := TAtlasIdeVcs.Provide(GScope, mVcs, NewDialogs(mVcs));
   // Branch-Übersicht (#2586): Fenster „Atlas-Branches“, auch das aus dem Desktop der IDE.
   TAtlasIdeBranchOverview.Install(TAtlasVcsFeatureServices.BranchOverview(mVcs));
   // Commit-Nachricht (#2587), Fenster „Atlas-Commits aufteilen“ (#2589) und „Änderungen prüfen“ (#2585).
@@ -121,7 +124,7 @@ begin
   // Fenster „Atlas-Vergleich“ (#2055) und „Atlas-Formularvergleich“ (#2583).
   TAtlasVcsShellComparisons.Start(GScope, mVcs);
   // Änderungsmarken (#507, #898), Leiste über erzeugten Dateien (#3855) und Merge-Konflikte (#1892) im Editor.
-  TAtlasVcsShellEditorFeatures.Start(mVcs, TAtlasIdeHost.Messages());
+  TAtlasVcsShellEditorFeatures.Start(GScope, mVcs, TAtlasIdeHost.Messages());
   GStarted := True;
 end;
 
@@ -133,7 +136,11 @@ begin
   TAtlasVcsShellComparisons.Stop;
   TAtlasVcsShellCommits.Stop;
   TAtlasIdeBranchOverview.Uninstall;
-  TAtlasIdeVcs.Unbind;
+  if GVcsHook <> nil then
+  begin
+    GVcsHook.Revoke;
+    GVcsHook := nil;
+  end;
   TAtlasVcsMergeRisksPart.Stop;
   TAtlasVcsShellEngine.Engine.Stop;
   TAtlasVcsShellEngine.ReleaseLogins;

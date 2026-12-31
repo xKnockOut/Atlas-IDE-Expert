@@ -1,7 +1,6 @@
 ﻿/// <summary>Überwacht die Module unter „Known Packages“ der IDE und trägt fehlende auf Wunsch wieder ein.</summary>
 /// <remarks>
-/// Module unter „Known Packages“ der IDE (es kam vor, dass dort über Nacht nur
-/// noch Base stand und alle Module fehlten; Ursache offen):
+/// Module unter „Known Packages“ der IDE; fehlt eines dort, lädt die IDE es nicht:
 /// - Start: Die Liste der IDE (HKCU\&lt;GetBaseRegistryKey&gt;\Known Packages, die
 ///   64-Bit-IDE „… x64“) wird mit den Modul-BPLs im Ordner von Base verglichen
 ///   (TAtlasKnownPackages.Check). Das Ergebnis steht im Protokoll, dazu die Zahl
@@ -38,7 +37,8 @@ type
       FKey: string;
       FStop: TEvent;
       FLast: TArray<string>;
-      /// <summary>Liest die Liste neu und meldet eine Änderung gegenüber dem letzten Stand im Hauptthread.</summary>
+      /// <summary>Liest die Liste neu und protokolliert eine Änderung gegenüber dem letzten Stand; läuft im
+      /// Thread.</summary>
       procedure Changed;
     protected
       procedure Execute; override;

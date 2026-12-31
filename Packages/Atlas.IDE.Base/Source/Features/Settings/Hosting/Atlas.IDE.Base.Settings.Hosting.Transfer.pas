@@ -93,6 +93,10 @@ uses
   Atlas.Plugin.Settings.Transfer,
   Atlas.Text.AppData;
 
+const
+  /// <summary>Globale Datei in der Fehlermeldung, wie sie im Explorer einzugeben ist.</summary>
+  cGlobalFile = '%APPDATA%\Atlas\settings.json';
+
 function ReadText(const AFileName: string; out AText: string): Boolean;
 begin
   AText := '';
@@ -169,7 +173,14 @@ begin
   // Erst settings.json (globale Schlüssel), dann Update: das schreibt die Registry und die umgeleiteten Werte
   // in dieselbe Datei.
   Result := TAtlasSettingsHost.SaveGlobalText(AState.GlobalText);
-  TAtlasSettings.Update(AState.Plugin);
+  if Result then
+  begin
+    TAtlasSettings.Update(AState.Plugin);
+    Exit;
+  end;
+  // Nicht halb übernehmen: Ohne settings.json bleiben auch die Werte der Registry, wie sie sind.
+  MessageDlg(TAtlasSettingsStrings.Fmt(TAtlasSettingsTextId.SettingsTransferFailed, [cGlobalFile]),
+    TMsgDlgType.mtError, [TMsgDlgBtn.mbOK], 0);
 end;
 
 class procedure TAtlasIdeSettingsTransfer.Inform(const AText: string);
@@ -223,7 +234,10 @@ begin
     Exit;
   end;
   mNext := TAtlasSettingsTransfer.Apply(Catalog, mCurrent, mPreview);
-  Save(mNext);
+  if not Save(mNext) then
+  begin
+    Exit;
+  end;
   AResult := TAtlasSettings.Stored;
   Result := True;
   mMessage := TAtlasSettingsStrings.Fmt(TAtlasSettingsTextId.SettingsImportDone, [mCount]);
@@ -445,7 +459,10 @@ begin
   begin
     Exit;
   end;
-  Save(TAtlasSettingsTransfer.ResetAll(Catalog, State(ACurrent)));
+  if not Save(TAtlasSettingsTransfer.ResetAll(Catalog, State(ACurrent))) then
+  begin
+    Exit;
+  end;
   AResult := TAtlasSettings.Stored;
   Result := True;
   mMessage := TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsResetAllDone);

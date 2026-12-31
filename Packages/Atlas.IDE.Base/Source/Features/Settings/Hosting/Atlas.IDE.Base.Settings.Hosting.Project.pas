@@ -92,7 +92,8 @@ uses
   Atlas.ToolsApi.Build.Target,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Base.Settings.Hosting.Texts,
-  Atlas.IDE.Base.Settings.Hosting.ProjectDialog,
+  Atlas.Vcl.Options.FileDialog,
+  Atlas.Vcl.Options.Texts,
   Atlas.IDE.Base.Settings.Hosting.Services,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.ToolsApi.Files.Service,
@@ -340,7 +341,7 @@ begin
   FRuleId := ARuleId;
   if AGlobal then
   begin
-    FTitle := TAtlasSettingsStrings.Text(TAtlasSettingsTextId.ProjectSettingsGlobalTitle);
+    FTitle := TAtlasFileDialogStrings.Text(TAtlasFileDialogTextId.GlobalTitle);
     FCheckScope := ',"global"';
   end
   else
@@ -473,14 +474,6 @@ var
 begin
   ADialog.Catalog := FCatalog;
   ADialog.ServerChecks := FCatalog <> nil;
-  if FRuleId <> '' then
-  begin
-    ADialog.SelectRule(FRuleId);
-  end;
-  if FFieldPath <> '' then
-  begin
-    ADialog.SelectField(FFieldPath);
-  end;
   if FGlobal then
   begin
     Exit;
@@ -516,6 +509,15 @@ begin
       begin
         FOpenFile := True;
       end;
+    // Zuletzt: Auswahllisten und Projekthinweis bauen die Seite neu, dabei ginge die gewählte Regel verloren.
+    if FRuleId <> '' then
+    begin
+      mDialog.SelectRule(FRuleId);
+    end;
+    if FFieldPath <> '' then
+    begin
+      mDialog.SelectField(FFieldPath);
+    end;
     Result := mDialog.ShowModal = mrOk;
   finally
     mDialog.Free;

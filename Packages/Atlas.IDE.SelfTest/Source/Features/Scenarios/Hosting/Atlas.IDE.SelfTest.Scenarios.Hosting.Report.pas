@@ -4,7 +4,7 @@
 /// Bericht eines Selbsttests (#3638): macht aus Satz und Ergebnissen die Datei, die „Bericht speichern“ und der Lauf
 /// ohne Hand schreiben und das MCP-Werkzeug get_last_selftest liest (Atlas.Text.SelfTest.ResultFile). Ohne
 /// VCL.</remarks>
-unit Atlas.IDE.SelfTest.Shell.Report;
+unit Atlas.IDE.SelfTest.Scenarios.Hosting.Report;
 
 interface
 
@@ -25,7 +25,8 @@ type
     /// <summary>Art des Fehlschlags als Text: mismatch, notReady, tooSlow, logException, stepFailed, aborted; '' ohne.
     /// </summary>
     class function FailureKindText(AKind: TAtlasScenarioFailureKind): string; static;
-    /// <summary>Vergleich als Text: contains, same, hasItem, countIs, countAtLeast, isEmpty, notEmpty.</summary>
+    /// <summary>Vergleich als Text: contains, same, hasItem, countIs, countAtLeast, isEmpty, notEmpty, below,
+    /// atLeast.</summary>
     class function CompareText(ACompare: TAtlasScenarioCompare): string; static;
   end;
 

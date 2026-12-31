@@ -6,7 +6,7 @@
 /// protected; bei Interfaces und Records ebenso, bei Aufzählungen die Werte. Was die RTTI nicht kennt, fehlt:
 /// Methoden ohne erweiterte RTTI ({$RTTI EXPLICIT METHODS([])}), Vorgabewerte von Parametern, private Mitglieder.
 /// </remarks>
-unit Atlas.IDE.Base.Shell.Session.IdeMembers;
+unit Atlas.IDE.Base.Core.Session.IdeMembers;
 
 interface
 
@@ -34,7 +34,7 @@ uses
   System.TypInfo,
   System.Generics.Collections,
   Atlas.Plugin.Lsp.IdeTypes,
-  Atlas.IDE.Base.Shell.Session.IdeTypes,
+  Atlas.IDE.Base.Core.Session.IdeTypes,
   Atlas.Plugin.Diagnostics.Guard;
 
 /// <summary>Typ als Text mit Unit (System.Integer); '' ohne Typ oder bei namenlosen Typen.</summary>

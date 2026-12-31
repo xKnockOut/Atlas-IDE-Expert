@@ -10,7 +10,7 @@
 /// einem hängenden Schritt stehen. Fehler beim Start (Satz fehlt, Satz leer, IDE nicht bereit) ergeben einen Bericht
 /// mit einem ungültigen Szenario und der Satzkennung. Die Zustände sind eine Zustandsmaschine, die der Zeitgeber der
 /// Umgebung alle 100 ms antippt; kein Aufruf blockiert. Ohne VCL.</remarks>
-unit Atlas.IDE.SelfTest.Shell.AutoRun;
+unit Atlas.IDE.SelfTest.Scenarios.Hosting.AutoRun;
 
 interface
 
@@ -18,7 +18,7 @@ uses
   System.SysUtils,
   Atlas.Text.SelfTest.ResultFile,
   Atlas.IDE.SelfTest.Scenarios.Contract,
-  Atlas.IDE.SelfTest.Shell.Session;
+  Atlas.IDE.SelfTest.Scenarios.Hosting.Session;
 
 type
   /// <summary>Einstellungen des Laufs ohne Bedienung aus der Umgebung der IDE.</summary>
@@ -102,11 +102,11 @@ uses
   System.Math,
   System.DateUtils,
   Atlas.Plugin.Calls.Optional,
-  Atlas.IDE.SelfTest.Shell.Report,
-  Atlas.IDE.SelfTest.Shell.Texts;
+  Atlas.IDE.SelfTest.Scenarios.Hosting.Report,
+  Atlas.IDE.SelfTest.Scenarios.Hosting.AutoTexts;
 
 type
-  TId = TAtlasSelfTestTextId;
+  TId = TAtlasAutoRunTextId;
 
 const
   cExceptionMark = ': ';
@@ -199,7 +199,7 @@ begin
   except
     on E: Exception do
     begin
-      FailWith(TAtlasSelfTestStrings.Fmt(TId.AutoAborted, [E.ClassName + cExceptionMark + E.Message]));
+      FailWith(TAtlasAutoRunStrings.Fmt(TId.Aborted, [E.ClassName + cExceptionMark + E.Message]));
     end;
   end;
 end;
@@ -214,14 +214,14 @@ begin
   end;
   if FPhase = TPhase.Waiting then
   begin
-    FailWith(TAtlasSelfTestStrings.Fmt(TId.AutoNotReady, [LimitMinutes]));
+    FailWith(TAtlasAutoRunStrings.Fmt(TId.NotReady, [LimitMinutes]));
     Exit;
   end;
   FTimedOut := True;
   FSession.Stop;
   if FPhase <> TPhase.Done then
   begin
-    FailWith(TAtlasSelfTestStrings.Fmt(TId.AutoTimeout, [LimitMinutes]));
+    FailWith(TAtlasAutoRunStrings.Fmt(TId.Timeout, [LimitMinutes]));
   end;
 end;
 
@@ -230,7 +230,7 @@ begin
   FSession.Reload;
   if not FSession.SelectSetById(FOptions.SetId) then
   begin
-    FailWith(TAtlasSelfTestStrings.Fmt(TId.AutoSetMissing, [FOptions.SetId, FEnv.ScenarioFolder]));
+    FailWith(TAtlasAutoRunStrings.Fmt(TId.SetMissing, [FOptions.SetId, FEnv.ScenarioFolder]));
     Exit;
   end;
   FSession.OnFinished := SessionFinished;
@@ -238,7 +238,7 @@ begin
   FSession.RunAll;
   if (FPhase = TPhase.Running) and not FSession.Running then
   begin
-    FailWith(TAtlasSelfTestStrings.Fmt(TId.AutoSetEmpty, [FOptions.SetId]));
+    FailWith(TAtlasAutoRunStrings.Fmt(TId.SetEmpty, [FOptions.SetId]));
   end;
 end;
 
@@ -250,7 +250,7 @@ begin
   mText := '';
   if FTimedOut then
   begin
-    mText := TAtlasSelfTestStrings.Fmt(TId.AutoTimeout, [LimitMinutes]);
+    mText := TAtlasAutoRunStrings.Fmt(TId.Timeout, [LimitMinutes]);
   end;
   mReport := FSession.BuildReport;
   Finish(mReport, mText);
@@ -313,7 +313,7 @@ begin
     end;
     FError := AAbortedText;
   end;
-  FSummary := TAtlasSelfTestStrings.Fmt(TId.AutoSummary, [AReport.Count(TSelfTestFiles.cOutcomePassed),
+  FSummary := TAtlasAutoRunStrings.Fmt(TId.Summary, [AReport.Count(TSelfTestFiles.cOutcomePassed),
     AReport.Count(TSelfTestFiles.cOutcomeFailed), AReport.Count(TSelfTestFiles.cOutcomeInvalid),
     AReport.Count(TSelfTestFiles.cOutcomeManual), AReport.Count(TSelfTestFiles.cOutcomeNotRun)]);
   WriteReport(AReport);
@@ -332,7 +332,7 @@ begin
   end
   else
   begin
-    FError := TAtlasSelfTestStrings.Fmt(TId.AutoReportFailed, [mError]);
+    FError := TAtlasAutoRunStrings.Fmt(TId.ReportFailed, [mError]);
   end;
 end;
 

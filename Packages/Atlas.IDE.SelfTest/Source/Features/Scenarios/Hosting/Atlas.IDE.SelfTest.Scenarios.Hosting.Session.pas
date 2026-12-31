@@ -5,7 +5,7 @@
 /// hält das Fenster auf dem Stand, schreibt den Bericht und springt zur Stelle eines Szenarios. Das Fenster
 /// (IAtlasSelfTestView) kommt und geht mit dem Andockfenster, die Ergebnisse bleiben. Der Zeitgeber gehört der Umgebung
 /// (IAtlasSelfTestEnvironment.SetTicking) und ruft Tick auf, solange ein Lauf besteht. Ohne VCL.</remarks>
-unit Atlas.IDE.SelfTest.Shell.Session;
+unit Atlas.IDE.SelfTest.Scenarios.Hosting.Session;
 
 interface
 
@@ -14,8 +14,8 @@ uses
   Atlas.Text.SelfTest.ResultFile,
   Atlas.IDE.SelfTest.Scenarios.Contract,
   Atlas.IDE.SelfTest.Scenarios.Hosting.View,
-  Atlas.IDE.SelfTest.Shell.Run,
-  Atlas.IDE.SelfTest.Shell.Sets;
+  Atlas.IDE.SelfTest.Scenarios.Hosting.Run,
+  Atlas.IDE.SelfTest.Scenarios.Hosting.Sets;
 
 type
   TAtlasSelfTestSession = class
@@ -40,6 +40,8 @@ type
     FOnFinished: TProc;
     /// <summary>Ein leeres Ergebnis je Szenario des gewählten Satzes; Zeiten und „angehalten“ zurücksetzen.</summary>
     procedure ResetResults;
+    /// <summary>Ergebnis zur Kennung des Szenarios AIndex aus AResults übernehmen; False ohne.</summary>
+    function TakeResult(const AResults: TArray<TAtlasScenarioResult>; AIndex: Integer): Boolean;
     /// <summary>Fenster auf den Stand bringen (Sätze, Szenarien, Lauf, Status); ohne Fenster nichts.</summary>
     procedure Show;
     procedure ShowState;
@@ -61,8 +63,8 @@ type
     /// <summary>Fenster AView lösen (es wird zerstört); der Lauf geht weiter. Ist ein anderes Fenster angeschlossen,
     /// bleibt es.</summary>
     procedure DetachView(const AView: IAtlasSelfTestView);
-    /// <summary>Sätze neu aus dem Ordner lesen; der gewählte Satz bleibt, wenn es ihn noch gibt. Ergebnisse
-    /// gehen verloren. Während eines Laufs ohne Wirkung.</summary>
+    /// <summary>Sätze neu aus dem Ordner lesen; der gewählte Satz bleibt, wenn es ihn noch gibt, ebenso
+    /// die Ergebnisse seiner Szenarien (nach Kennung). Während eines Laufs ohne Wirkung.</summary>
     procedure Reload;
     /// <summary>Satz AIndex wählen; die Ergebnisse beginnen neu. Während eines Laufs ohne Wirkung.</summary>
     procedure SelectSet(AIndex: Integer);
@@ -105,7 +107,7 @@ uses
   Atlas.IDE.SelfTest.Scenarios.Hosting.Details,
   Atlas.IDE.SelfTest.Scenarios.Hosting.Texts,
   Atlas.IDE.SelfTest.Scenarios.Hosting.Tree,
-  Atlas.IDE.SelfTest.Shell.Report;
+  Atlas.IDE.SelfTest.Scenarios.Hosting.Report;
 
 type
   TId = TAtlasSelfTestHostingTextId;
@@ -228,14 +230,53 @@ begin
   end;
 end;
 
+function TAtlasSelfTestSession.TakeResult(const AResults: TArray<TAtlasScenarioResult>; AIndex: Integer): Boolean;
+var
+  mResult: TAtlasScenarioResult;
+begin
+  for mResult in AResults do
+  begin
+    if mResult.Id = FResults[AIndex].Id then
+    begin
+      FResults[AIndex] := mResult;
+      Exit(True);
+    end;
+  end;
+  Result := False;
+end;
+
 procedure TAtlasSelfTestSession.Reload;
+var
+  mSet: string;
+  mResults: TArray<TAtlasScenarioResult>;
+  mTimes: TTimes;
+  mStopped, mKept: Boolean;
+  mIndex: Integer;
 begin
   if FRunning then
   begin
     Exit;
   end;
+  mSet := FSets.Current.Id;
+  mResults := FResults;
+  mTimes := FTimes;
+  mStopped := FStopped;
   FSets.Load(FEnv.ScenarioFolder, FHost.Disruption.Modules);
   ResetResults;
+  // Anderer Satz (der gewählte ist weg): Gleiche Kennungen gehören dort zu anderen Szenarien.
+  mKept := False;
+  if FSets.Current.Id = mSet then
+  begin
+    for mIndex := 0 to High(FResults) do
+    begin
+      mKept := TakeResult(mResults, mIndex) or mKept;
+    end;
+  end;
+  if mKept then
+  begin
+    FTimes := mTimes;
+    FStopped := mStopped;
+  end;
   Show;
 end;
 

@@ -222,6 +222,8 @@ begin
   end;
   // Die Markierung ist Text, kein Ausdruck (#893).
   Result.Options.Regex := False;
+  // Ein Wert (#2607) bleibt sie nur, wenn sie wie einer beginnt: Zahl, $F0, %1010, Zeichen.
+  Result.Options.Value := Result.Options.Value and CharInSet(ASelected[1], ['0'..'9', '$', '%', '#', #39]);
 end;
 
 class function TAtlasSearchResults.StartQuery(const ALast: TAtlasSearchQuery; const AProposal: string;

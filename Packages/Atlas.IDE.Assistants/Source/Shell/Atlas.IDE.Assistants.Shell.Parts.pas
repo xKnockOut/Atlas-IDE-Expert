@@ -16,10 +16,10 @@ uses
   Atlas.IDE.Assistants.Adapters.Module;
 
 /// <summary>Teile des Features Access (Pause, Protokoll, Randmarken und alles, was damit arbeitet); nil nach dem
-/// Stoppen aller Teile.</summary>
+/// Stoppen aller Teile, dann lässt die Unit auch den Scope des Moduls los.</summary>
 procedure AttachParts(const AAccess: IAtlasAccessParts);
-/// <summary>Teile für die Feature-Tabelle von Base.</summary>
-function Parts: TArray<IAtlasFeaturePart>;
+/// <summary>Teile für die Feature-Tabelle von Base; Haken bei Base melden sie über AScope an.</summary>
+function Parts(const AScope: IAtlasModuleScope): TArray<IAtlasFeaturePart>;
 /// <summary>Was die Modulklasse von den Teilen braucht.</summary>
 function ModuleHooks: TAtlasAssistantsModuleHooks;
 
@@ -48,6 +48,8 @@ uses
   Atlas.IDE.Assistants.Shell.Texts;
 
 var
+  /// <summary>Scope des Moduls von Parts bis AttachParts(nil).</summary>
+  GScope: IAtlasModuleScope;
   GAccess: IAtlasAccessParts;
   GBuildInbox: IAtlasAccessBuilds;
   GEditInbox: IAtlasAccessPart;
@@ -298,8 +300,14 @@ begin
   StartAiIdePlugin(TAtlasAssistantsModule.cSwitch);
 end;
 
-function Parts: TArray<IAtlasFeaturePart>;
+procedure StartGhostPart;
 begin
+  StartAiGhost(GScope);
+end;
+
+function Parts(const AScope: IAtlasModuleScope): TArray<IAtlasFeaturePart>;
+begin
+  GScope := AScope;
   Result := [
     // Builds für KI-Assistenten (#261): nur im normalen Start und solange compiler.mcpBuild an ist.
     TAtlasFeaturePart.When('AssistantBuilds',
@@ -318,7 +326,7 @@ begin
       function(ALevel: TAtlasSafeLevel): Boolean
       begin
         Result := (ALevel = TAtlasSafeLevel.Normal) and AiGhostWanted;
-      end, AiGhostStarted, StartAiGhost, StopAiGhost),
+      end, AiGhostStarted, StartGhostPart, StopAiGhost),
     // Debuggen durch KI-Assistenten (#1874): nur im normalen Start und solange debug.mcp an ist.
     TAtlasFeaturePart.When('AssistantDebug',
       function(ALevel: TAtlasSafeLevel): Boolean
@@ -434,6 +442,10 @@ end;
 procedure AttachParts(const AAccess: IAtlasAccessParts);
 begin
   GAccess := AAccess;
+  if AAccess = nil then
+  begin
+    GScope := nil;
+  end;
 end;
 
 end.

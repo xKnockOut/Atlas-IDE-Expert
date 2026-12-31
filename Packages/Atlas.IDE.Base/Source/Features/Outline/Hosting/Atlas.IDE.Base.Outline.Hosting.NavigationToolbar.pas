@@ -30,7 +30,8 @@ interface
 uses
   System.Classes,
   System.Generics.Collections,
-  Vcl.Controls;
+  Vcl.Controls,
+  Atlas.Text.TestSeam;
 
 type
   TAtlasNavigationToolbar = class(TComponent)
@@ -41,15 +42,18 @@ type
   public
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
-    /// <summary>Navigationsleiste der IDE unter AParent (Fenster des Editors); nil = keine.</summary>
+    /// <summary>Navigationsleiste der IDE unter AParent (Fenster des Editors); nil = keine (für Tests).</summary>
+    [TestSeam]
     class function Find(AParent: TWinControl): TWinControl; static;
-    /// <summary>Ist AToolbar gerade von Atlas ausgeblendet?</summary>
+    /// <summary>Ist AToolbar gerade von Atlas ausgeblendet? (für Tests).</summary>
+    [TestSeam]
     class function IsHidden(AToolbar: TControl): Boolean; static;
     /// <summary>Leiste unter AParent aus- bzw. wieder einblenden.</summary>
     procedure Apply(AParent: TWinControl; AHide: Boolean);
     /// <summary>Alle ausgeblendeten Leisten zurückhängen.</summary>
     procedure RestoreAll;
-    /// <summary>Anzahl der Leisten, die Atlas gerade ausblendet.</summary>
+    /// <summary>Anzahl der Leisten, die Atlas gerade ausblendet (für Tests).</summary>
+    [TestSeam]
     function HiddenCount: Integer;
   end;
 

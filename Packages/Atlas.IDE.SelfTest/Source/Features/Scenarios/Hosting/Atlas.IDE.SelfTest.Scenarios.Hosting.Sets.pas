@@ -2,7 +2,7 @@
 /// <remarks>
 /// Szenariensätze des Selbsttests (#3638): die Sätze aus dem Ordner `Tests\Ide\Scenarios` und der gewählte. Neu lesen
 /// behält die Wahl, wenn es den Satz noch gibt. Ohne VCL.</remarks>
-unit Atlas.IDE.SelfTest.Shell.Sets;
+unit Atlas.IDE.SelfTest.Scenarios.Hosting.Sets;
 
 interface
 

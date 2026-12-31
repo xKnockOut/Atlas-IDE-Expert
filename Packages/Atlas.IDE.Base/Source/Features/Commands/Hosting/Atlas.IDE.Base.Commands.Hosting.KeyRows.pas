@@ -1,30 +1,24 @@
 ﻿/// <summary>Zeilen der Tastenkürzel-Übersicht aus der IDE: Aktionen, Tastaturbelegungen des Editors und die Tasten von
 /// Atlas, ausgewertet mit Herkunft, Konflikten und Zählung.</summary>
 /// <remarks>
-/// Quelle der Tastenkürzel-Übersicht (#520); TAtlasIdeKeyMap zeigt die Zeilen und
-/// meldet Konflikte.
-/// - Aktionen aus INTAServices.ActionList (Taste und Zweittasten, Herkunft über
-///   das Modul des OnExecute-Handlers bzw. des Besitzers: Ordner der IDE = IDE,
-///   Atlas-Package = Atlas, sonst die Erweiterung mit ihrem Package-Namen).
-/// - Die Tasten von Atlas (TAtlasKeyEntry.AllFromSettings) und die frei
-///   zugewiesenen (keys.commands, #2938).
-/// - Tastaturbelegungen des Editors über IOTAKeyboardServices.LookupKeyBinding,
-///   soweit auslesbar: Die IDE nennt je Taste nur die wirksame Belegung und
-///   deren Modul, keinen Befehlsnamen. Abgefragt werden die Tasten aller
-///   Einträge, die bekannten Editor-Tasten (#494) und alle Kombinationen mit
-///   Strg oder Alt sowie F1–F12. TAtlasKeyMap.Analyze wertet aus.
-/// - Zählung der Tastenkürzel-Tipps (#600) je Zeile
-///   (TAtlasIdeCommandUsage.UsageOf): Aktionen über ihren Namen, Atlas-Tasten
-///   über den Befehl der Palette.
-/// - Abgeschaltete Funktionen (TAtlasKeyEntry.Disabled, etwa #775 aus oder
-///   „Units suchen“ aus) bekommen keine Zeile und sind kein Konflikt.
-/// - Strg+F12 (#777): Die IDE-Aktion „Units“, an die sich „Units suchen“ hängt
-///   (das Modul Suche meldet sie über IAtlasTakenActions, #1455), erscheint bei unitSearch.enabled und
-///   unitSearch.replaceIdeDialog als Atlas-Zeile mit ihren echten Tasten, sonst
-///   als Aktion der IDE (ihr Handler liegt dann zwar in Atlas, ruft aber nur
-///   den Dialog der IDE).
-/// - Zuweisbare Aktionen der IDE ohne Taste (#3759) auf Wunsch getrennt; welche
-///   zuweisbar ist, entscheidet TAtlasIdeCommandNames.</remarks>
+/// Quelle der Tastenkürzel-Übersicht (#520); TAtlasIdeKeyMap zeigt die Zeilen und meldet Konflikte.
+/// - Aktionen aus INTAServices.ActionList (Taste und Zweittasten, Herkunft über das Modul des OnExecute-Handlers bzw.
+///   des Besitzers: Ordner der IDE = IDE, Atlas-Package = Atlas, sonst die Erweiterung mit ihrem Package-Namen).
+/// - Die Tasten von Atlas (TAtlasKeyEntry.AllFromSettings) und die frei zugewiesenen (keys.commands, #2938).
+/// - Tastaturbelegungen des Editors über IOTAKeyboardServices.LookupKeyBinding, soweit auslesbar: Die IDE nennt je
+///   Taste nur die wirksame Belegung und deren Modul, keinen Befehlsnamen. Abgefragt werden die Tasten aller Einträge,
+///   die bekannten Editor-Tasten (#494) und Buchstaben, Ziffern, Leertaste und Enter mit Strg oder Alt (auch mit
+///   Umschaltung) sowie F1–F12. TAtlasKeyMap.Analyze wertet aus.
+/// - Zählung der Tastenkürzel-Tipps (#600) je Zeile (TAtlasIdeCommandUsage.UsageOf): Aktionen über ihren Namen,
+///   Atlas-Tasten über den Befehl der Palette.
+/// - Abgeschaltete Funktionen (TAtlasKeyEntry.Disabled, etwa #775 aus oder „Units suchen“ aus) bekommen keine Zeile und
+///   sind kein Konflikt.
+/// - Strg+F12 (#777): Die IDE-Aktion „Units“, an die sich „Units suchen“ hängt (das Modul Suche meldet sie über
+///   IAtlasTakenActions, #1455), erscheint bei unitSearch.enabled und unitSearch.replaceIdeDialog als Atlas-Zeile mit
+///   ihren echten Tasten, sonst als Aktion der IDE (ihr Handler liegt dann zwar in Atlas, ruft aber nur den Dialog der
+///   IDE).
+/// - Zuweisbare Aktionen der IDE ohne Taste (#3759) auf Wunsch getrennt; welche zuweisbar ist, entscheidet
+///   TAtlasIdeCommandNames.</remarks>
 unit Atlas.IDE.Base.Commands.Hosting.KeyRows;
 
 interface

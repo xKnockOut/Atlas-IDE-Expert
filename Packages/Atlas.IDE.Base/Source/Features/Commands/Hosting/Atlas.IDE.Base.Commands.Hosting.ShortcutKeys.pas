@@ -1,13 +1,11 @@
 ﻿/// <summary>Tabelle Kürzel zu Befehlen für die Tastenkürzel-Tipps, mit Kürzel und Beschriftung der Aktionen.</summary>
 /// <remarks>
-/// Tabelle Kürzel → Befehle der Tastenkürzel-Tipps (#600) und was die Tipps über
-/// Aktionen und Tasten wissen müssen (Kürzel und Beschriftung einer Aktion, Taste
-/// einer Atlas-Funktion). Ausgelagert aus Atlas.IDE.Base.Commands.Hosting.ShortcutTips, das den
-/// Ablauf beschreibt: Die Tabelle entsteht aus den Atlas-Tasten, die Atlas
-/// tatsächlich hält, den beim Aufruf gelernten Kürzeln, den Aktionen der IDE mit
-/// Haupt- und Zweittasten und den Kürzeln mit zwei Schritten aus den
-/// Menübeschriftungen; sie wird nach KeysMaxAgeMs oder nach ResetKeys neu gebaut.
-/// Tabelle und Tastenfolgen entscheidet Atlas.Plugin.Commands.ShortcutTable (#1967).</remarks>
+/// Tabelle Kürzel → Befehle der Tastenkürzel-Tipps (#600) und was die Tipps über Aktionen und Tasten wissen müssen
+/// (Kürzel und Beschriftung einer Aktion, Taste einer Atlas-Funktion). Den Ablauf beschreibt
+/// Atlas.IDE.Base.Commands.Hosting.ShortcutTips. Die Tabelle entsteht aus den Atlas-Tasten, die Atlas tatsächlich hält,
+/// den beim Aufruf gelernten Kürzeln, den Aktionen der IDE mit Haupt- und Zweittasten und den Kürzeln mit zwei
+/// Schritten aus den Menübeschriftungen; sie wird nach cKeysMaxAgeMs oder nach ResetKeys neu gebaut. Tabelle und
+/// Tastenfolgen entscheidet Atlas.Plugin.Commands.ShortcutTable (#1967).</remarks>
 unit Atlas.IDE.Base.Commands.Hosting.ShortcutKeys;
 
 interface
@@ -75,7 +73,7 @@ type
     procedure ResetKeys;
     /// <summary>Kürzel einer Aktion außerhalb der Aktionsliste der IDE für die Tastatur merken.</summary>
     procedure Learn(const AId, AKeyText: string);
-    /// <summary>Befehl hat sich selbst gemeldet; OnActionExecute zählt ihn ExplicitMs lang nicht noch einmal.
+    /// <summary>Befehl hat sich selbst gemeldet; OnActionExecute zählt ihn cExplicitMs lang nicht noch einmal.
     /// </summary>
     procedure Explicit(const AId: string);
     /// <summary>Befehle, die ein WM_KEYDOWN auslöst; leer bei Wiederholung, Umschalttasten und Tasten ohne
@@ -104,7 +102,7 @@ uses
   Atlas.Plugin.Commands.KeyCaptions,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Base.Commands.Hosting.IdeKeys,
-  Atlas.IDE.Base.Commands.Hosting.KeyMap,
+  Atlas.IDE.Base.Commands.Hosting.KeyRows,
   Atlas.Plugin.Diagnostics.UserIdle;
 
 /// <summary>Der Benutzer hat gerade etwas eingegeben (Maus oder Tastatur, auch im Menü).</summary>
@@ -182,7 +180,7 @@ begin
 end;
 
 /// <summary>Passt AShortCut zu den Tasten, die jetzt gedrückt sind bzw. eben gedrückt wurden (APrevKey vor weniger
-/// als ChordMs)?</summary>
+/// als TAtlasShortcutTips.cChordMs)?</summary>
 function MatchesShortCut(AShortCut, APrevKey: Word; APrevAge: UInt64): Boolean;
 var
   mKey, mModifiers: Word;
@@ -202,7 +200,7 @@ begin
 end;
 
 /// <summary>Wurde AAction gerade über eines ihrer Kürzel ausgelöst? Taste und Umschalttasten jetzt gedrückt bzw.
-/// eben gedrückt (APrevKey vor weniger als ChordMs).</summary>
+/// eben gedrückt (APrevKey vor weniger als TAtlasShortcutTips.cChordMs).</summary>
 function ViaShortCut(AAction: TCustomAction; APrevKey: Word; APrevAge: UInt64): Boolean;
 var
   mIndex: Integer;
@@ -325,7 +323,7 @@ var
   mEntry: TAtlasKeyEntry;
 begin
   Result := '';
-  for mEntry in TAtlasIdeKeyMap.AtlasEntries do
+  for mEntry in TAtlasIdeKeyRows.AtlasEntries do
   begin
     if mEntry.Func = AFunc then
     begin
@@ -506,7 +504,7 @@ var
   mServices: INTAServices;
 begin
   AddAtlasKeys;
-  // Ohne Aktionsliste der IDE auch keine Menükürzel (wie bisher).
+  // Ohne Aktionsliste der IDE auch keine Menükürzel.
   if not Supports(BorlandIDEServices, INTAServices, mServices) or (mServices.ActionList = nil) then
   begin
     Exit;

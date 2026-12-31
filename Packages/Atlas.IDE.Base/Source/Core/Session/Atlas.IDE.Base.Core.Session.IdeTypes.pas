@@ -6,7 +6,7 @@
 /// - die Komponenten der Palette (IOTAPackageServices, über RegisterComponents angemeldet) über GetClass.
 /// Packages der Installation (RTL, VCL, FMX; ihr Quelltext liegt bei) und die von Atlas selbst bleiben außen vor:
 /// Sie stehen schon im Index bzw. gehören nicht in fremde Projekte.</remarks>
-unit Atlas.IDE.Base.Shell.Session.IdeTypes;
+unit Atlas.IDE.Base.Core.Session.IdeTypes;
 
 interface
 

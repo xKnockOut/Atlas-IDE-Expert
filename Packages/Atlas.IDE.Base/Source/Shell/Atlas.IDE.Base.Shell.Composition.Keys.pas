@@ -8,7 +8,7 @@ unit Atlas.IDE.Base.Shell.Composition.Keys;
 interface
 
 uses
-  Atlas.IDE.Base.Core.Compile.CheckOnSave;
+  Atlas.IDE.Base.Adapters.CheckOnSave;
 
 /// <summary>Alle Tasten von Atlas nach den Einstellungen neu belegen; bei Konflikt nur mit Vorrang (#494).</summary>
 procedure RebindKeys;

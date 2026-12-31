@@ -18,11 +18,6 @@ type
   /// <summary>Befehle und Benachrichtigungen an den Server, im Hintergrund oder sofort.</summary>
   TAtlasCodeInsightCommands = class(TAtlasCodeInsightSession)
   protected
-    FQueryRunning: Boolean;
-    /// <summary>Befehl im Hintergrund (RunCommandAsync, #66).</summary>
-    FCommandRunning: Boolean;
-    /// <summary>Anzahl laufender Bedienbefehle im Hintergrund (ExecuteServerCommandAsync, #874).</summary>
-    FServerCommands: Integer;
     /// <summary>Führt AWork mit ASession in einem eigenen Thread aus und ruft ADone im Hauptthread (#874).
     /// ASession nil: ADone(nil) sofort.</summary>
     procedure RunInBackground(ASession: TLspSession; const AWork: TFunc<TLspSession, TJSONValue>;
@@ -72,11 +67,11 @@ type
 implementation
 
 uses
-  System.SyncObjs,
   Atlas.Plugin.Lsp.Client,
   Atlas.Plugin.Status.Lines,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Diagnostics.MainThread;
+  Atlas.Plugin.Diagnostics.MainThread,
+  Atlas.IDE.Base.Core.Session.WorkSignal;
 
 /// <summary>Antwort als JSON-Text; '' ohne Antwort. Gibt AAnswer frei.</summary>
 function TakeJson(AAnswer: TJSONValue): string;
@@ -173,7 +168,7 @@ procedure TAtlasCodeInsightCommands.RunInBackground(ASession: TLspSession;
   const AWork: TFunc<TLspSession, TJSONValue>; const ADone: TProc<TJSONValue>);
 var
   mSession: TLspSession;
-  mIdle: TEvent;
+  mRunning: IAtlasWorkSignal;
   mWork: TFunc<TLspSession, TJSONValue>;
   mDone: TProc<TJSONValue>;
 begin
@@ -188,11 +183,8 @@ begin
     Exit;
   end;
   mWork := AWork;
-  if AtomicIncrement(FServerCommands) = 1 then
-  begin
-    FServerCommandsIdle.ResetEvent;
-  end;
-  mIdle := FServerCommandsIdle;
+  mRunning := FServerCommands;
+  mRunning.Enter;
   FThreads.Start(
     procedure
     begin
@@ -200,10 +192,7 @@ begin
         DeliverJson(WorkJson(mSession, mWork), mDone);
       finally
         // Danach nichts mehr am Manager: StopSession wartet genau auf dieses Signal.
-        if AtomicDecrement(FServerCommands) = 0 then
-        begin
-          mIdle.SetEvent;
-        end;
+        mRunning.Leave;
       end;
     end);
 end;
@@ -359,17 +348,15 @@ const
   cStatusTimeoutMs = 5000;
 var
   mSession: TLspSession;
-  mIdle: TEvent;
+  mRunning: IAtlasWorkSignal;
 begin
   Result := False;
-  if FQueryRunning or (ReadySession = nil) then
+  mRunning := FQueries;
+  if (ReadySession = nil) or not mRunning.TryEnter then
   begin
     Exit;
   end;
-  FQueryRunning := True;
-  FQueryIdle.ResetEvent;
   mSession := FSession;
-  mIdle := FQueryIdle;
   FThreads.Start(
     procedure
     var
@@ -391,8 +378,7 @@ begin
         end;
       finally
         // Danach nichts mehr am Manager: StopSession wartet genau auf dieses Signal.
-        FQueryRunning := False;
-        mIdle.SetEvent;
+        mRunning.Leave;
       end;
     end);
   Result := True;
@@ -418,21 +404,19 @@ function TAtlasCodeInsightCommands.RunCommandsAsync(const ACommands, AArgumentsJ
   ATimeoutMs: Cardinal; const ADone: TProc<TArray<string>>): Boolean;
 var
   mSession: TLspSession;
-  mIdle: TEvent;
+  mRunning: IAtlasWorkSignal;
   mCommands, mArguments: TArray<string>;
   mTimeout: Cardinal;
   mDone: TProc<TArray<string>>;
 begin
   Result := False;
-  if (Length(ACommands) = 0) or (Length(ACommands) <> Length(AArgumentsJson)) or FCommandRunning or
-    (ReadySession = nil) then
+  mRunning := FCommands;
+  if (Length(ACommands) = 0) or (Length(ACommands) <> Length(AArgumentsJson)) or (ReadySession = nil) or
+    not mRunning.TryEnter then
   begin
     Exit;
   end;
-  FCommandRunning := True;
-  FCommandIdle.ResetEvent;
   mSession := FSession;
-  mIdle := FCommandIdle;
   mCommands := Copy(ACommands);
   mArguments := Copy(AArgumentsJson);
   mTimeout := ATimeoutMs;
@@ -458,8 +442,7 @@ begin
         end;
       finally
         // Danach nichts mehr am Manager: StopSession wartet genau auf dieses Signal.
-        FCommandRunning := False;
-        mIdle.SetEvent;
+        mRunning.Leave;
       end;
     end);
   Result := True;

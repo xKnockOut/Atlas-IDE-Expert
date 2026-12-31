@@ -1,9 +1,9 @@
 ﻿/// <summary>Prüfpunkte problems.forFile (#3638) und window.rows (#4381) für den Selbsttest mit den Teilen der
 /// laufenden IDE.</summary>
 /// <remarks>Für problems.forFile sind das der Problemspeicher des Controllers und die Datei des oberen Editors. Die
-/// Quelle selbst (Atlas.IDE.Base.Adapters.SelfTestProblems) kennt beide nur über Schnittstellen; ProvideBaseContracts
-/// meldet sie an. Die Zeilen für window.rows zählt TAtlasRowCount im sichtbaren Dockfenster
-/// (TAtlasIdeDockWindows.ShownFrame).</remarks>
+/// Quelle selbst (Atlas.IDE.Base.Adapters.SelfTestProblems) kennt beide nur über Schnittstellen;
+/// ProvideSelfTestContracts (Atlas.IDE.Base.Shell.Composition.SelfTestContracts) meldet sie an. Die Zeilen für
+/// window.rows zählt TAtlasRowCount im sichtbaren Dockfenster (TAtlasIdeDockWindows.ShownFrame).</remarks>
 unit Atlas.IDE.Base.Shell.Composition.SelfTestSources;
 
 interface

@@ -4,7 +4,7 @@
 /// installiert ist und die .pas fehlt. Der Server nutzt sie, damit unresolved-type und unresolved-identifier für
 /// solche Typen schweigen, die Schnellkorrektur die Unit vorschlägt und die Vervollständigung sie anbietet. Hier ohne
 /// Open Tools API und RTTI: Aufteilen qualifizierter Namen und das JSON der Meldung; gesammelt wird in
-/// Atlas.IDE.Base.Shell.Session.IdeTypes.</remarks>
+/// Atlas.IDE.Base.Core.Session.IdeTypes.</remarks>
 unit Atlas.Plugin.Lsp.IdeTypes;
 
 interface

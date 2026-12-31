@@ -1,21 +1,18 @@
 ﻿/// <summary>Leiste „Gegenstück“ neben dem Editor: Kopfzeile und Code der Deklaration bzw. des Rumpfs.</summary>
 /// <remarks>
 /// Leiste „Gegenstück“ neben dem Editor (#2564), nur VCL:
-/// - Steht rechts neben bzw. unter dem Editor (Placement, Align vom Dienst)
-///   und trennt sich mit einer Linie zum Editor ab (Position).
-/// - Kopfzeile: „Gegenstück · Implementierung von Start“ bzw.
-///   „… Deklaration von …“, rechts der Hinweis „Doppelklick springt hin“.
-/// - Darunter die Zeilen des Gegenstücks über TAtlasPeekPainter, dieselbe
-///   Darstellung wie „Definition einblenden“ (#505): Zeilennummern,
-///   Syntaxfarben, Editorschrift (CodeFont), Zielzeile hinterlegt.
-/// - Ohne Rumpf bzw. ohne eigene Deklaration ein Hinweis statt Code; vor
-///   dem ersten Inhalt die Aufforderung, den Cursor in eine Methode zu setzen.
-/// - Stale (Cursor außerhalb einer Methode): der letzte Inhalt bleibt grau
-///   stehen.
-/// - Mausrad scrollt drei Zeilen; Doppelklick auf eine Codezeile meldet ihre
-///   Stelle über OnJump (auf der Zielzeile die Stelle des Namens).
-/// Der Dienst (Atlas.IDE.Base.Peek.Hosting.CounterpartBars) setzt Inhalt,
-/// Farben und Schrift.</remarks>
+/// - Steht rechts neben bzw. unter dem Editor (Placement, Align vom Dienst) und trennt sich mit einer Linie zum Editor
+///   ab (Position).
+/// - Kopfzeile: „Gegenstück · Implementierung von Start“ bzw. „… Deklaration von …“, rechts der Hinweis „Doppelklick
+///   springt hin“.
+/// - Darunter die Zeilen des Gegenstücks über TAtlasPeekPainter, dieselbe Darstellung wie „Definition einblenden“
+///   (#505): Zeilennummern, Syntaxfarben, Editorschrift (SetCodeFont), Zielzeile hinterlegt.
+/// - Ohne Rumpf bzw. ohne eigene Deklaration ein Hinweis statt Code; vor dem ersten Inhalt die Aufforderung, den Cursor
+///   in eine Methode zu setzen.
+/// - Stale (Cursor außerhalb einer Methode): der letzte Inhalt bleibt grau stehen.
+/// - Mausrad scrollt drei Zeilen; Doppelklick auf eine Codezeile meldet ihre Stelle über OnJump (auf der Zielzeile die
+///   Stelle des Namens).
+/// Der Dienst (Atlas.IDE.Base.Peek.Hosting.CounterpartBars) setzt Inhalt, Farben und Schrift.</remarks>
 unit Atlas.IDE.Base.Peek.Hosting.CounterpartBar;
 
 interface
@@ -26,6 +23,7 @@ uses
   System.Types,
   Vcl.Controls,
   Vcl.Graphics,
+  Atlas.Text.TestSeam,
   Atlas.Plugin.Style.Syntax,
   Atlas.Vcl.Controls.EditorBar,
   Atlas.IDE.Base.Peek.Hosting.Model,
@@ -82,24 +80,28 @@ type
     procedure SetContent(const AContent: TAtlasCounterpartContent);
     /// <summary>Codeschrift wie im Editor (Name, Größe in Punkt, Pixeldichte samt Zoom).</summary>
     procedure SetCodeFont(const AName: string; ASize, APPI: Integer);
-    /// <summary>Sichtbare Codezeilen in der aktuellen Größe.</summary>
+    /// <summary>Sichtbare Codezeilen in der aktuellen Größe (für Tests).</summary>
+    [TestSeam]
     function PageRows: Integer;
-    /// <summary>Größte sinnvolle oberste Zeile.</summary>
+    /// <summary>Größte sinnvolle oberste Zeile (für Tests).</summary>
+    [TestSeam]
     function MaxFirstRow: Integer;
-    /// <summary>Stelle der Codezeile am Punkt (Client); False außerhalb, bei Hinweisen und Trennzeilen.</summary>
+    /// <summary>Stelle der Codezeile am Punkt (Client); False außerhalb, bei Hinweisen und Trennzeilen (für
+    /// Tests).</summary>
+    [TestSeam]
     function PlaceAt(const APoint: TPoint; out APlace: TAtlasPeekPlace): Boolean;
     /// <summary>Gezeigter Inhalt.</summary>
     property Content: TAtlasCounterpartContent read FContent;
-    /// <summary>True, wenn ein Inhalt gesetzt ist.</summary>
+    /// <summary>True, wenn ein Inhalt gesetzt ist (für Tests).</summary>
+    [TestSeam]
     property HasContent: Boolean read FHasContent;
     /// <summary>True, wenn der Inhalt nicht mehr zur Stelle im Editor passt.</summary>
     property Stale: Boolean read FStale write SetStale;
     /// <summary>Lage neben oder unter dem Editor.</summary>
     property Position: TAtlasCounterpartPosition read FPosition write SetPosition;
-    /// <summary>Erste gezeigte Zeile des Codes.</summary>
+    /// <summary>Erste gezeigte Zeile des Codes (für Tests).</summary>
+    [TestSeam]
     property FirstRow: Integer read FFirstRow write SetFirstRow;
-    /// <summary>Schrift des Codes.</summary>
-    property CodeFont: TFont read FCodeFont;
     /// <summary>Klick auf eine Zeile: springt zur Stelle.</summary>
     property OnJump: TProc<TAtlasPeekPlace> read FOnJump write FOnJump;
   end;

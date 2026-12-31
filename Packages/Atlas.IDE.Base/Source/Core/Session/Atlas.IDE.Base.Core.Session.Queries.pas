@@ -5,7 +5,7 @@
 /// ".", Parameterhilfe nach "(", XMLDoc-Tags nach "&lt;" in ///-Zeilen #435, Mengen nach "[" #448, try…finally nach ";"
 /// #489, Mitglieder nach "{" in Wertdarstellungen #854, Feldnamen nach ' in FieldByName #461)? Dazu Symbolhinweis
 /// (GetHintText, mit Wert im angehaltenen Debugger #891) und Gehe zu Definition für die Cursorposition.</remarks>
-unit Atlas.IDE.Base.Shell.Session.Queries;
+unit Atlas.IDE.Base.Core.Session.Queries;
 
 interface
 

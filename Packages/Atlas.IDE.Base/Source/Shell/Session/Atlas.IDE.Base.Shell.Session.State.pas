@@ -84,8 +84,8 @@ type
     FThreads: TAtlasThreadList;
     /// <summary>Phase für das Statusfeld setzen, ohne den Server als beendet zu markieren.</summary>
     procedure SetPhase(APhase: TAtlasServerPhase; const AError: string); overload;
-    /// <summary>Phase für das Statusfeld setzen; AEnded markiert einen von selbst beendeten Server. Meldet die
-    /// Änderung.</summary>
+    /// <summary>Phase für das Statusfeld setzen; AEnded: Atlas hat den Server selbst beendet; False heißt
+    /// abgestürzt. Meldet die Änderung.</summary>
     procedure SetPhase(APhase: TAtlasServerPhase; const AError: string; AEnded: Boolean); overload;
     /// <summary>OnServerChanged aufrufen, falls gesetzt; aus jedem Thread.</summary>
     procedure ServerChanged;

@@ -21,7 +21,7 @@
 /// Vor dem Schließen mit OK prüft OnValidate den neuen Text (beim Server, sonst
 /// nur die Syntax). Geschrieben wird nicht hier: Der Aufrufer schreibt
 /// Model.ResultText.</remarks>
-unit Atlas.IDE.Base.Settings.Hosting.ProjectDialog;
+unit Atlas.Vcl.Options.FileDialog;
 
 // Aufbau in einer Vorfahrenkette, je Ebene eine Aufgabe: Rahmen mit Knöpfen
 // und Hinweis (TAtlasSettingsDialogFrame), Seitenbaum und Navigation
@@ -191,6 +191,8 @@ type
     procedure ResetClick(Sender: TObject);
     /// <summary>Schreibzugriff auf ProjectHint; zeigt die Seite neu.</summary>
     procedure SetProjectHint(const AValue: string);
+    /// <summary>Schreibzugriff auf OnChoices; zeigt die Seite neu.</summary>
+    procedure SetOnChoices(const AValue: TAtlasSettingChoicesFunc);
     /// <summary>Feld FReveal ins Bild rollen, sobald Seite und Fenster da sind.</summary>
     procedure RevealField;
   protected
@@ -228,8 +230,9 @@ type
     /// Glied eines Objekts, das als Ganzes bearbeitet wird, zeigt das Objekt. False ohne das Feld.</summary>
     function SelectField(const APath: string): Boolean;
     function Validate: Boolean; override;
-    /// <summary>Vor dem ersten Anzeigen einer Seite setzen.</summary>
-    property OnChoices: TAtlasSettingChoicesFunc read FOnChoices write FOnChoices;
+    /// <summary>Auswahl aus Werten der IDE-Schicht. Die gezeigte Seite baut der Dialog dafür neu auf: Die erste
+    /// entsteht schon im Konstruktor.</summary>
+    property OnChoices: TAtlasSettingChoicesFunc read FOnChoices write SetOnChoices;
     /// <summary>Prüft die Eingaben beim Server.</summary>
     property OnValidate: TAtlasSettingsCheckFunc read FOnValidate write FOnValidate;
     /// <summary>Aktives Projekt für den Hinweis beim Feld "project"; '' ohne.</summary>
@@ -267,7 +270,7 @@ uses
   Atlas.Plugin.Settings.JsonText,
   Atlas.Plugin.Settings.PageNames,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Base.Settings.Hosting.Texts,
+  Atlas.Vcl.Options.Texts,
   Atlas.Plugin.Style.Signal,
   Atlas.Vcl.Theme.Service,
   Atlas.Vcl.Controls.WrapLabel,
@@ -344,7 +347,7 @@ function DialogTitle(AGlobal: Boolean): string;
 begin
   if AGlobal then
   begin
-    Result := TAtlasSettingsStrings.Text(TAtlasSettingsTextId.ProjectSettingsGlobalTitle);
+    Result := TAtlasFileDialogStrings.Text(TAtlasFileDialogTextId.GlobalTitle);
   end
   else
   begin
@@ -356,11 +359,11 @@ function OpenFileCaption(AGlobal: Boolean): string;
 begin
   if AGlobal then
   begin
-    Result := TAtlasSettingsStrings.Text(TAtlasSettingsTextId.GlobalSettingsOpenFile);
+    Result := TAtlasFileDialogStrings.Text(TAtlasFileDialogTextId.OpenGlobalFile);
   end
   else
   begin
-    Result := TAtlasSettingsStrings.Text(TAtlasSettingsTextId.ProjectSettingsOpenFile);
+    Result := TAtlasFileDialogStrings.Text(TAtlasFileDialogTextId.OpenProjectFile);
   end;
 end;
 
@@ -463,10 +466,10 @@ begin
   mFileLabel.Parent := mBottom;
   mFileLabel.Left := mFileLabel.ScaleValue(cFileLabelLeft);
   mFileLabel.Top := mFileLabel.ScaleValue(cFileLabelTop);
-  mFileLabel.Caption := TAtlasSettingsStrings.Fmt(TAtlasSettingsTextId.ProjectSettingsFile, [AFileName]);
+  mFileLabel.Caption := TAtlasFileDialogStrings.Fmt(TAtlasFileDialogTextId.FileName, [AFileName]);
   mButton := NewButton(mBottom, OpenFileCaption(FModel.Global), ScaleValue(cGap), ScaleValue(cOpenFileWidth));
   mButton.OnClick := OpenClick;
-  mButton := NewButton(mBottom, TAtlasSettingsStrings.Text(TAtlasSettingsTextId.ProjectSettingsOk),
+  mButton := NewButton(mBottom, TAtlasFileDialogStrings.Text(TAtlasFileDialogTextId.Ok),
     mBottom.Width - 2 * ScaleValue(cDialogButtonWidth + cGap),
     ScaleValue(cDialogButtonWidth));
   mButton.Anchors := [akTop, akRight];
@@ -502,7 +505,7 @@ begin
   end;
   if not FServerChecks then
   begin
-    mLines := mLines + [TAtlasSettingsStrings.Text(TAtlasSettingsTextId.ProjectSettingsSyntaxOnly)];
+    mLines := mLines + [TAtlasFileDialogStrings.Text(TAtlasFileDialogTextId.SyntaxOnly)];
   end;
   FHint.Caption := string.Join(sLineBreak, mLines);
   FHint.Visible := Length(mLines) > 0;
@@ -745,7 +748,7 @@ begin
   mName.Caption := Field.Path;
   if Field.Experimental then
   begin
-    mName.Caption := mName.Caption + '  [' + TAtlasSettingsStrings.Text(TAtlasSettingsTextId.SettingsExperimentalTag) +
+    mName.Caption := mName.Caption + '  [' + TAtlasFileDialogStrings.Text(TAtlasFileDialogTextId.Experimental) +
       ']';
   end;
   Inc(Top, Px(cHeaderStep));
@@ -771,11 +774,11 @@ begin
   end;
   if Field.Restart then
   begin
-    Note(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.ProjectSettingsRestart), True);
+    Note(TAtlasFileDialogStrings.Text(TAtlasFileDialogTextId.Restart), True);
   end;
   if (Field.Path = 'project') and (Dialog.FProjectHint <> '') then
   begin
-    Note(TAtlasSettingsStrings.Fmt(TAtlasSettingsTextId.ProjectSettingsActiveProject, [Dialog.FProjectHint]), True);
+    Note(TAtlasFileDialogStrings.Fmt(TAtlasFileDialogTextId.ActiveProject, [Dialog.FProjectHint]), True);
   end;
 end;
 
@@ -784,7 +787,7 @@ var
   mMemo: TMemo;
 begin
   // JSON-Text für alles, was mehr als ein einfacher Wert ist.
-  Note(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.ProjectSettingsJsonHint), True);
+  Note(TAtlasFileDialogStrings.Text(TAtlasFileDialogTextId.JsonHint), True);
   mMemo := TMemo.Create(Box);
   mMemo.Parent := Box;
   mMemo.Height := mMemo.ScaleValue(cJsonHeight);
@@ -968,7 +971,7 @@ begin
   mReset.Parent := Box;
   mReset.SetBounds(mState.Left + Px(cStateWidth + cGap), mState.Top - Px(cStateOffset), Px(cResetWidth),
     Px(cControlHeight));
-  mReset.Caption := TAtlasSettingsStrings.Text(TAtlasSettingsTextId.ProjectSettingsResetDefault);
+  mReset.Caption := TAtlasFileDialogStrings.Text(TAtlasFileDialogTextId.ResetDefault);
   mReset.Tag := Index;
   mReset.OnClick := Dialog.ResetClick;
   Dialog.FResets[Index] := mReset;
@@ -1125,12 +1128,12 @@ begin
   if (FModel.Fields[AIndex].Kind = TAtlasSettingKind.Integer_) and FModel.Typed(AIndex) and (FRaw[AIndex] <> '') and
     not TryStrToInt(FRaw[AIndex], mNumber) then
   begin
-    Result := TAtlasSettingsStrings.Fmt(TAtlasSettingsTextId.ProjectSettingsBadNumber, [FModel.Fields[AIndex].Path,
+    Result := TAtlasFileDialogStrings.Fmt(TAtlasFileDialogTextId.BadNumber, [FModel.Fields[AIndex].Path,
       FRaw[AIndex]]);
   end
   else if not FRawValid[AIndex] then
   begin
-    Result := TAtlasSettingsStrings.Fmt(TAtlasSettingsTextId.ProjectSettingsJsonInvalid, [FModel.Fields[AIndex].Path]);
+    Result := TAtlasFileDialogStrings.Fmt(TAtlasFileDialogTextId.JsonInvalid, [FModel.Fields[AIndex].Path]);
   end;
 end;
 
@@ -1172,12 +1175,12 @@ begin
   if HasError(mIssues) then
   begin
     MessageBox(Handle,
-      PChar(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.ProjectSettingsCheckErrors) + sLineBreak + sLineBreak +
+      PChar(TAtlasFileDialogStrings.Text(TAtlasFileDialogTextId.CheckErrors) + sLineBreak + sLineBreak +
       mLines), PChar(Caption), MB_ICONWARNING or MB_OK);
     Exit(False);
   end;
   Result := MessageBox(Handle,
-    PChar(TAtlasSettingsStrings.Text(TAtlasSettingsTextId.ProjectSettingsCheckWarnings) + sLineBreak +
+    PChar(TAtlasFileDialogStrings.Text(TAtlasFileDialogTextId.CheckWarnings) + sLineBreak +
     sLineBreak + mLines), PChar(Caption), MB_ICONQUESTION or MB_YESNO) = IDYES;
 end;
 
@@ -1330,7 +1333,7 @@ begin
   mIndex := TButton(Sender).Tag;
   mDialog := TSaveDialog.Create(nil);
   try
-    mDialog.Filter := TAtlasSettingsStrings.Text(TAtlasSettingsTextId.ProjectSettingsFileFilter);
+    mDialog.Filter := TAtlasFileDialogStrings.Text(TAtlasFileDialogTextId.FileFilter);
     mDialog.Options := mDialog.Options - [ofOverwritePrompt];
     if FRaw[mIndex] <> '' then
     begin
@@ -1354,6 +1357,12 @@ begin
     begin
       ShowCurrent;
     end);
+end;
+
+procedure TAtlasSettingsDialogFields.SetOnChoices(const AValue: TAtlasSettingChoicesFunc);
+begin
+  FOnChoices := AValue;
+  ShowCurrent;
 end;
 
 function TAtlasSettingsDialogFields.ChoicesOf(AIndex: Integer): TArray<TAtlasSettingChoice>;
@@ -1407,26 +1416,26 @@ begin
   end;
   case FModel.Origin(AIndex) of
     TAtlasSettingOrigin.Project:
-      mText := TAtlasSettingsStrings.Text(TAtlasSettingsTextId.ProjectSettingsFromProject);
+      mText := TAtlasFileDialogStrings.Text(TAtlasFileDialogTextId.FromProject);
     TAtlasSettingOrigin.Global:
       if FModel.Global then
       begin
-        mText := TAtlasSettingsStrings.Text(TAtlasSettingsTextId.ProjectSettingsFromGlobal);
+        mText := TAtlasFileDialogStrings.Text(TAtlasFileDialogTextId.FromGlobal);
       end
       else
       begin
-        mText := TAtlasSettingsStrings.Fmt(TAtlasSettingsTextId.ProjectSettingsInherited,
+        mText := TAtlasFileDialogStrings.Fmt(TAtlasFileDialogTextId.InheritedValue,
           [Copy(TAtlasSettingsSchema.Display(FModel.Inherited_(AIndex)), 1, cValuePreviewLength)]);
       end;
   else
     if FModel.Fields[AIndex].DefaultJson <> '' then
     begin
-      mText := TAtlasSettingsStrings.Fmt(TAtlasSettingsTextId.ProjectSettingsDefault,
+      mText := TAtlasFileDialogStrings.Fmt(TAtlasFileDialogTextId.DefaultValue,
         [Copy(TAtlasSettingsSchema.Display(FModel.Fields[AIndex].DefaultJson), 1, cValuePreviewLength)]);
     end
     else
     begin
-      mText := TAtlasSettingsStrings.Text(TAtlasSettingsTextId.ProjectSettingsDefaultNone);
+      mText := TAtlasFileDialogStrings.Text(TAtlasFileDialogTextId.DefaultNone);
     end;
   end;
   FStates[AIndex].Caption := mText;

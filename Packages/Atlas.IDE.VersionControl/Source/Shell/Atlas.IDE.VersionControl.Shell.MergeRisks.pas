@@ -52,7 +52,7 @@ uses
   Atlas.IDE.Base.Foundation.MergeRisks,
   Atlas.IDE.Base.Foundation.Results,
   Atlas.ToolsApi.Files.DirtyExport,
-  Atlas.IDE.Base.Settings.Hosting.ServerActions,
+  Atlas.IDE.Base.Core.Modules.BaseServices,
   Atlas.IDE.VersionControl.MergeRisks.Contract.Flow,
   Atlas.IDE.VersionControl.MergeRisks.Providers.Flow,
   Atlas.IDE.VersionControl.MergeRisks.Providers.Plan,
@@ -70,11 +70,7 @@ var
 /// <summary>Pfad der AtlasServer.exe nach den Einstellungen; '' ohne die Datei.</summary>
 function ServerFile: string;
 begin
-  Result := '';
-  if Assigned(TAtlasIdeServerActions.ServerPath) then
-  begin
-    Result := TAtlasIdeServerActions.ServerPath();
-  end;
+  Result := TAtlasBaseServices.ServerProgram.Path;
   if not FileExists(Result) then
   begin
     Result := '';

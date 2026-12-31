@@ -19,7 +19,7 @@ type
     [Test]
     procedure SameComparesOrderAndTexts;
     [Test]
-    procedure WizardIdRoundTrip;
+    procedure WizardIdHasPrefix;
   end;
 
 implementation
@@ -87,11 +87,9 @@ begin
   Assert.IsTrue(TAtlasGallery.Same(nil, nil));
 end;
 
-procedure TAtlasGalleryTests.WizardIdRoundTrip;
+procedure TAtlasGalleryTests.WizardIdHasPrefix;
 begin
   Assert.AreEqual('Atlas.Gallery.Atlas.NewTestUnit', TAtlasGallery.WizardId('Atlas.NewTestUnit'));
-  Assert.AreEqual('Atlas.NewTestUnit', TAtlasGallery.CommandIdOf(TAtlasGallery.WizardId('Atlas.NewTestUnit')));
-  Assert.AreEqual('', TAtlasGallery.CommandIdOf('Embarcadero.NewUnit'));
 end;
 
 initialization

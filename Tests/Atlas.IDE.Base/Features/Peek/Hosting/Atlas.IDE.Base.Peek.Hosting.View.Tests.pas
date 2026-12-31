@@ -93,7 +93,7 @@ var
 begin
   mWindow := NewWindow;
   try
-    mWindow.ShowView(TAtlasPeekView.Create(TAtlasPeekMode.Definition, 'Definition: Add', Entries(1)),
+    mWindow.ShowView(TAtlasPeekView.Create('Definition: Add', Entries(1)),
       Rect(100, 100, 900, 100 + mWindow.HeightForLines(15)));
     try
       Assert.IsTrue(mWindow.IsShown);
@@ -120,7 +120,7 @@ var
 begin
   mWindow := NewWindow;
   try
-    mWindow.ShowView(TAtlasPeekView.Create(TAtlasPeekMode.Definition, 'Definition: Add', Entries(3)),
+    mWindow.ShowView(TAtlasPeekView.Create('Definition: Add', Entries(3)),
       Rect(100, 100, 900, 100 + mWindow.HeightForLines(15)));
     try
       mFound := -1;
@@ -151,7 +151,7 @@ var
 begin
   mWindow := NewWindow;
   try
-    mWindow.ShowView(TAtlasPeekView.Create(TAtlasPeekMode.References, 'Referenzen auf Add (3)', Entries(3)),
+    mWindow.ShowView(TAtlasPeekView.Create('Referenzen auf Add (3)', Entries(3)),
       Rect(100, 100, 900, 100 + mWindow.HeightForLines(15)));
     try
       mWindow.Repaint;

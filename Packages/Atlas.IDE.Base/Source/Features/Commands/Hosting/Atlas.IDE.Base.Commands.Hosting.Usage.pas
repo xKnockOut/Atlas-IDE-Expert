@@ -8,7 +8,7 @@
 ///   %LOCALAPPDATA%\Atlas\shortcut-tips.json. Die Tastenkürzel-Tipps (#600)
 ///   zählen hinein, die Karte „Atlas entdecken“ (#757) liest daraus und
 ///   schreibt ihren Abschnitt; beide teilen sich so eine Datei, ohne sich
-///   gegenseitig zu überschreiben. Gespeichert wird SaveDelayMs nach der letzten
+///   gegenseitig zu überschreiben. Gespeichert wird cSaveDelayMs nach der letzten
 ///   Änderung (Changed), sofort mit SaveNow und beim Entladen.
 /// - tips.usageTracking (TipsUsageTracking): aus = Count zählt nichts.
 /// - Tips: tips.json aus dem Installationsordner (neben den BPLs oder eine
@@ -36,6 +36,7 @@ type
     FSaveTimer: TTimer;
     FTips: TAtlasTips;
     FFolder: string;
+    FInstallFolder: string;
     FTipsLoaded: Boolean;
     FOnReset: TProc;
     /// <summary>Zeitgeber abgelaufen: speichert die gesammelte Zählung.</summary>
@@ -43,8 +44,9 @@ type
     /// <summary>Lädt die Tipps aus tips.json neben dem Package; ohne Datei keine.</summary>
     procedure LoadTips;
   public
-    /// <summary>Zählung, geladen aus den Dateien unter AppData.</summary>
-    constructor Create;
+    /// <summary>Zählung, geladen aus den Dateien unter AppData; AInstallFolder ist der Ordner der Packages, neben
+    /// denen tips.json liegt.</summary>
+    constructor Create(const AInstallFolder: string);
     destructor Destroy; override;
     /// <summary>Die Zählung der Sitzung oder nil (vor dem Laden, im Minimalmodus).</summary>
     class function Instance: TAtlasIdeCommandUsage; static;
@@ -62,7 +64,7 @@ type
     class function UsageOf(const AId: string; out AEntry: TAtlasCommandUsageEntry): Boolean; static;
     /// <summary>tips.usageTracking übernehmen (beim Laden und nach jeder Änderung der Einstellungen).</summary>
     procedure ApplySettings;
-    /// <summary>Etwas geändert: gesammelt nach SaveDelayMs speichern.</summary>
+    /// <summary>Etwas geändert: gesammelt nach cSaveDelayMs speichern.</summary>
     procedure Changed;
     /// <summary>Sofort speichern, was sich geändert hat („Nicht mehr zeigen“ soll einen Absturz überstehen).
     /// </summary>
@@ -97,9 +99,10 @@ end;
 
 { TAtlasIdeCommandUsage }
 
-constructor TAtlasIdeCommandUsage.Create;
+constructor TAtlasIdeCommandUsage.Create(const AInstallFolder: string);
 begin
   inherited Create;
+  FInstallFolder := AInstallFolder;
   FUsage := TAtlasCommandUsage.Create;
   try
     FUsage.LoadFromFiles(TipsFile, UsageFile);
@@ -151,7 +154,7 @@ var
 begin
   FTipsLoaded := True;
   FTips := nil;
-  FFolder := FindFolder(ExtractFilePath(GetModuleName(HInstance)));
+  FFolder := FindFolder(FInstallFolder);
   if (FFolder <> '') and TAtlasDataFile.TryRead(FFolder + TAtlasTipCatalog.cFileName, mJson) then
   begin
     FTips := TAtlasTipCatalog.Parse(mJson);

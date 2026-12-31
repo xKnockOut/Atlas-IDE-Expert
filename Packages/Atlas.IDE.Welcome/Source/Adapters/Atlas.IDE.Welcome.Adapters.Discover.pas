@@ -3,7 +3,7 @@
 /// Karte „Atlas entdecken“ in der IDE (#757): Quelle der Karte
 /// (IAtlasDiscoverSource) und Bereich atlas.discover der Willkommensseite.
 /// - Tipps aus tips.json im Installationsordner, Zählung und Zustand aus der
-///   gemeinsamen Zählung TAtlasIdeCommandUsage (#600): usage.json und der
+///   gemeinsamen Zählung IAtlasCommandUsage (#600): usage.json und der
 ///   Abschnitt "discover" von shortcut-tips.json (gesperrte Tipps, zuletzt
 ///   gezeigter).
 /// - Je IDE-Start legt die erste Anfrage die Reihenfolge fest
@@ -37,32 +37,9 @@ uses
   Atlas.IDE.Welcome.Page.Contract.Sources,
   Atlas.IDE.Welcome.Page.Contract,
   Atlas.IDE.Welcome.Page.Contract.Access,
-  Atlas.Plugin.Commands.Usage;
+  Atlas.IDE.Base.Foundation.CommandUsage;
 
 type
-  /// <summary>Taste der Atlas-Funktion AId ohne Befehl der Palette; False, wenn AId keine ist.</summary>
-  TAtlasDiscoverKeyOnlyText = reference to function(const AId: string; out AKeyText: string): Boolean;
-
-  /// <summary>Gemeinsame Zählung der Befehle (#600) und Titel der Karte; reicht die Shell herein, alle Felder sind
-  /// gesetzt.</summary>
-  TAtlasDiscoverUsage = record
-    /// <summary>Zählung der Sitzung; nil vor dem Laden und im Minimalmodus. Dann wirken auch die anderen Felder
-    /// nicht.</summary>
-    Usage: TFunc<TAtlasCommandUsage>;
-    /// <summary>Tipps aus tips.json; leer ohne Zählung.</summary>
-    Tips: TFunc<TAtlasTips>;
-    /// <summary>Ordner mit tips.json; '' ohne.</summary>
-    Folder: TFunc<string>;
-    /// <summary>Speichert sofort.</summary>
-    SaveNow: TProc;
-    /// <summary>Speichert gesammelt nach kurzer Zeit.</summary>
-    Changed: TProc;
-    /// <summary>Tasten ohne Befehl der Palette.</summary>
-    KeyOnlyText: TAtlasDiscoverKeyOnlyText;
-    /// <summary>Titel der Karte.</summary>
-    TitleText: TFunc<string>;
-  end;
-
   TAtlasIdeDiscover = class(TInterfacedObject, IAtlasDiscoverSource)
   public const
     /// <summary>Reihenfolge außerhalb des Atlas-Layouts (dort Spalte 2 unter „Neu in Atlas“).</summary>
@@ -70,10 +47,14 @@ type
   private
     // Regeln, Bereiche und Einstellungen; reicht die Shell herein.
     FPage: TAtlasPageAccess;
-    FUsage: TAtlasDiscoverUsage;
+    FUsage: TFunc<IAtlasCommandUsage>;
+    FTitleText: TFunc<string>;
     FCommands: TFunc<TArray<TAtlasCommand>>;
     FRun: TProc<string>;
     FMessage: TAtlasMessageSink;
+    // Tipps aus tips.json, einmal gelesen, sobald die Zählung läuft.
+    FTips: TAtlasTips;
+    FTipsLoaded: Boolean;
     FQueued: Boolean;
     FQueue: TArray<string>;
     FState: TAtlasDiscoverState;
@@ -92,6 +73,10 @@ type
     procedure Changed;
     /// <summary>Alle Tipps aus tips.json; leer ohne Zählung.</summary>
     function Tips: TAtlasTips;
+    /// <summary>Auskunft über die Aufrufe je Befehl; nil ohne laufende Zählung.</summary>
+    function TipUsage: TAtlasTipUsage;
+    /// <summary>Datei AName neben tips.json; '' ohne Zählung oder ohne Datei.</summary>
+    function TipFile(const AName: string): string;
     /// <summary>Nutzungszählung an und verfügbar?</summary>
     function Tracking: Boolean;
     /// <summary>Befehl AId der Palette oder Atlas-Taste aus den Einstellungen; False ohne.</summary>
@@ -113,11 +98,12 @@ type
     /// <summary>Pfad der Beispieldatei des Tipps ATip; leer, wenn es sie nicht gibt.</summary>
     function SamplePath(const ATip: TAtlasTip): string;
   public
-    /// <summary>APage: Regeln, Bereiche und Einstellungen; AUsage: gemeinsame Zählung; ACommands: sichtbare
-    /// Atlas-Befehle der Palette mit Taste; ARun: Befehl ausführen; AMessage: Zeile in die
-    /// Meldungsansicht.</summary>
-    constructor Create(const APage: TAtlasPageAccess; const AUsage: TAtlasDiscoverUsage;
-      const ACommands: TFunc<TArray<TAtlasCommand>>; const ARun, AMessage: TProc<string>);
+    /// <summary>APage: Regeln, Bereiche und Einstellungen; AUsage: gemeinsame Zählung von Base; ATitleText: Titel der
+    /// Karte; ACommands: sichtbare Atlas-Befehle der Palette mit Taste; ARun: Befehl ausführen; AMessage: Zeile in
+    /// die Meldungsansicht.</summary>
+    constructor Create(const APage: TAtlasPageAccess; const AUsage: TFunc<IAtlasCommandUsage>;
+      const ATitleText: TFunc<string>; const ACommands: TFunc<TArray<TAtlasCommand>>;
+      const ARun, AMessage: TProc<string>);
     /// <summary>Bereich und Fabrik anmelden.</summary>
     procedure Start;
     /// <summary>Bereich und Fabrik abmelden (beim Entladen).</summary>
@@ -150,6 +136,7 @@ implementation
 
 uses
   Atlas.Plugin.Diagnostics.Guard,
+  Atlas.Plugin.Files.DataFile,
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Commands.ShortcutTips,
   Atlas.Plugin.Localization.Strings,
@@ -166,12 +153,13 @@ end;
 
 { TAtlasIdeDiscover }
 
-constructor TAtlasIdeDiscover.Create(const APage: TAtlasPageAccess; const AUsage: TAtlasDiscoverUsage;
-  const ACommands: TFunc<TArray<TAtlasCommand>>; const ARun, AMessage: TProc<string>);
+constructor TAtlasIdeDiscover.Create(const APage: TAtlasPageAccess; const AUsage: TFunc<IAtlasCommandUsage>;
+  const ATitleText: TFunc<string>; const ACommands: TFunc<TArray<TAtlasCommand>>; const ARun, AMessage: TProc<string>);
 begin
   inherited Create;
   FPage := APage;
   FUsage := AUsage;
+  FTitleText := ATitleText;
   FCommands := ACommands;
   FRun := ARun;
   FMessage := TAtlasMessageSink.Create(AMessage);
@@ -229,13 +217,62 @@ begin
 end;
 
 function TAtlasIdeDiscover.Tips: TAtlasTips;
+var
+  mUsage: IAtlasCommandUsage;
+  mJson, mFolder: string;
 begin
-  Result := FUsage.Tips();
+  mUsage := FUsage();
+  if not mUsage.Available then
+  begin
+    Exit(nil);
+  end;
+  if not FTipsLoaded then
+  begin
+    FTipsLoaded := True;
+    mFolder := mUsage.TipsFolder;
+    if (mFolder <> '') and TAtlasDataFile.TryRead(mFolder + TAtlasTipCatalog.cFileName, mJson) then
+    begin
+      FTips := TAtlasTipCatalog.Parse(mJson);
+    end;
+  end;
+  Result := FTips;
+end;
+
+function TAtlasIdeDiscover.TipUsage: TAtlasTipUsage;
+var
+  mUsage: IAtlasCommandUsage;
+begin
+  Result := nil;
+  mUsage := FUsage();
+  if mUsage.Available then
+  begin
+    Result :=
+      function(const AId: string; out ALastUsed: TDateTime): Integer
+      begin
+        Result := mUsage.UsesOf(AId, ALastUsed);
+      end;
+  end;
+end;
+
+function TAtlasIdeDiscover.TipFile(const AName: string): string;
+var
+  mUsage: IAtlasCommandUsage;
+begin
+  Result := '';
+  mUsage := FUsage();
+  if mUsage.Available then
+  begin
+    Result := TAtlasTipCatalog.FileIn(mUsage.TipsFolder, AName);
+  end;
+  if (Result <> '') and not FileExists(Result) then
+  begin
+    Result := '';
+  end;
 end;
 
 function TAtlasIdeDiscover.Tracking: Boolean;
 begin
-  Result := TAtlasSettings.Current.TipsUsageTracking and (FUsage.Usage() <> nil);
+  Result := TAtlasSettings.Current.TipsUsageTracking and FUsage().Available;
 end;
 
 function TAtlasIdeDiscover.FindCommand(const AId: string; out ACommand: TAtlasCommand): Boolean;
@@ -253,7 +290,7 @@ begin
     end;
   end;
   // Atlas-Taste ohne Befehl der Palette: Taste aus den Einstellungen, nicht über die Palette ausführbar.
-  Result := FUsage.KeyOnlyText(AId, mKeyText);
+  Result := FUsage().KeyOnlyText(AId, mKeyText);
   if Result then
   begin
     ACommand.Id := AId;
@@ -319,8 +356,6 @@ begin
 end;
 
 procedure TAtlasIdeDiscover.EnsureQueue;
-var
-  mUsage: TAtlasCommandUsage;
 begin
   if FQueued then
   begin
@@ -328,8 +363,7 @@ begin
   end;
   FQueued := True;
   LoadState;
-  mUsage := FUsage.Usage();
-  FQueue := TAtlasDiscover.Order(Tips, mUsage, FState,
+  FQueue := TAtlasDiscover.Order(Tips, TipUsage(), FState,
     function(ATip: TAtlasTip): Boolean
     begin
       Result := IsEnabled(ATip);
@@ -340,11 +374,11 @@ end;
 
 procedure TAtlasIdeDiscover.LoadState;
 var
-  mUsage: TAtlasCommandUsage;
+  mUsage: IAtlasCommandUsage;
 begin
   FState := Default(TAtlasDiscoverState);
-  mUsage := FUsage.Usage();
-  if mUsage <> nil then
+  mUsage := FUsage();
+  if mUsage.Available then
   begin
     FState := TAtlasDiscoverState.Parse(mUsage.Section(TAtlasDiscover.cSectionName));
   end;
@@ -352,25 +386,12 @@ end;
 
 procedure TAtlasIdeDiscover.StoreState(ANow: Boolean);
 var
-  mUsage: TAtlasCommandUsage;
+  mUsage: IAtlasCommandUsage;
 begin
-  mUsage := FUsage.Usage();
-  if mUsage = nil then
+  mUsage := FUsage();
+  if mUsage.Available and (mUsage.Section(TAtlasDiscover.cSectionName) <> FState.ToJson) then
   begin
-    Exit;
-  end;
-  if mUsage.Section(TAtlasDiscover.cSectionName) = FState.ToJson then
-  begin
-    Exit;
-  end;
-  mUsage.SetSection(TAtlasDiscover.cSectionName, FState.ToJson);
-  if ANow then
-  begin
-    FUsage.SaveNow();
-  end
-  else
-  begin
-    FUsage.Changed();
+    mUsage.SetSection(TAtlasDiscover.cSectionName, FState.ToJson, ANow);
   end;
 end;
 
@@ -394,15 +415,7 @@ end;
 
 function TAtlasIdeDiscover.SamplePath(const ATip: TAtlasTip): string;
 begin
-  Result := '';
-  if FUsage.Usage() <> nil then
-  begin
-    Result := TAtlasTipCatalog.FileIn(FUsage.Folder(), ATip.Sample);
-  end;
-  if (Result <> '') and not FileExists(Result) then
-  begin
-    Result := '';
-  end;
+  Result := TipFile(ATip.Sample);
 end;
 
 procedure TAtlasIdeDiscover.Start;
@@ -440,7 +453,7 @@ end;
 
 function TAtlasIdeDiscover.Section: TAtlasWelcomeSection;
 begin
-  Result := TAtlasWelcomeSection.Create(TAtlasWelcomeIds.cDiscover, FUsage.TitleText(), cOrder,
+  Result := TAtlasWelcomeSection.Create(TAtlasWelcomeIds.cDiscover, FTitleText(), cOrder,
     TAtlasWelcomeColumn.Right,
     function: Boolean
     begin
@@ -478,13 +491,12 @@ end;
 
 function TAtlasIdeDiscover.Card(out ACard: TAtlasDiscoverCard): Boolean;
 var
-  mId, mImage: string;
+  mId: string;
   mIndex: Integer;
   mList: TAtlasTips;
   mTip: TAtlasTip;
   mCommand: TAtlasCommand;
   mAllowed, mShown: TArray<string>;
-  mUsage: TAtlasCommandUsage;
   mTotal: Integer;
   mLastUsed: TDateTime;
 begin
@@ -505,18 +517,9 @@ begin
   begin
     ACard.KeyText := mCommand.ShortCut;
   end;
-  mImage := '';
-  if FUsage.Usage() <> nil then
-  begin
-    mImage := TAtlasTipCatalog.FileIn(FUsage.Folder(), mTip.Image);
-  end;
-  if (mImage <> '') and FileExists(mImage) then
-  begin
-    ACard.ImageFile := mImage;
-  end;
-  mUsage := FUsage.Usage();
-  mTotal := TAtlasDiscover.UsageOf(mTip, mUsage, mLastUsed);
-  ACard.Age := FPage.Cards.TipAge(Tracking and (mUsage <> nil), mTotal, mLastUsed, Now);
+  ACard.ImageFile := TipFile(mTip.Image);
+  mTotal := TAtlasDiscover.UsageOf(mTip, TipUsage(), mLastUsed);
+  ACard.Age := FPage.Cards.TipAge(Tracking, mTotal, mLastUsed, Now);
   ACard.CanTry := (SamplePath(mTip) <> '') or CanRun(mTip.TryId);
   mAllowed := AllowedIds;
   mShown := TAtlasDiscover.Effective(FQueue, mAllowed);

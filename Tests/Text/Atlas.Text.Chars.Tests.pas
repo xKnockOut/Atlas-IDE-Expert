@@ -48,6 +48,9 @@ type
     /// <summary>Anfang und Ende mehrzeiliger Strings: Zahl der Hochkommas, Rest der Zeile, Einrückung.</summary>
     [Test]
     procedure MultiLineStringBounds;
+    /// <summary>Strg+Rücktaste liefert unter Windows #127: kein Zeichen für ein Suchfeld.</summary>
+    [Test]
+    procedure TypedCharIsNoControlChar;
   end;
 
 implementation
@@ -56,6 +59,16 @@ uses
   Atlas.Text.Chars;
 
 { TTextCharsTests }
+
+procedure TTextCharsTests.TypedCharIsNoControlChar;
+begin
+  Assert.IsTrue(TTextChars.IsTyped(' '));
+  Assert.IsTrue(TTextChars.IsTyped('~'));
+  Assert.IsTrue(TTextChars.IsTyped('ä'));
+  Assert.IsFalse(TTextChars.IsTyped(#8));
+  Assert.IsFalse(TTextChars.IsTyped(#31));
+  Assert.IsFalse(TTextChars.IsTyped(#127));
+end;
 
 procedure TTextCharsTests.IdentCharUnicode;
 begin

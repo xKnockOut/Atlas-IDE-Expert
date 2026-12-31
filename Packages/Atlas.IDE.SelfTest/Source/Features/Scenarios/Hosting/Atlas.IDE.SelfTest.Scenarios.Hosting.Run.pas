@@ -4,7 +4,7 @@
 /// Ein Lauf des Selbsttests (#3638): die gewählten Szenarien eines Satzes über einen IAtlasScenarioRun und die
 /// Zuordnung seiner Ergebnisse zu den Plätzen im Satz. Das Fenster zeigt immer den ganzen Satz; der Lauf meldet, wo er
 /// steht und was sich geändert hat. Ohne VCL.</remarks>
-unit Atlas.IDE.SelfTest.Shell.Run;
+unit Atlas.IDE.SelfTest.Scenarios.Hosting.Run;
 
 interface
 

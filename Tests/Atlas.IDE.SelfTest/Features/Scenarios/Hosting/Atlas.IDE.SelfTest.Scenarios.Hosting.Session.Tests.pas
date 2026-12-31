@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.SelfTest.Shell.Session.Tests;
+﻿unit Atlas.IDE.SelfTest.Scenarios.Hosting.Session.Tests;
 
 // Tests für die Sitzung des Selbsttests (#3638) mit einer Attrappe der IDE, der Umgebung und des Fensters: Sätze
 // lesen und zeigen, Lauf über alle, fehlgeschlagene und gewählte Szenarien, Anhalten, Bericht speichern, zur Stelle
@@ -32,6 +32,9 @@ type
     /// <summary>Fehlgeschlagene ausführen lässt bestandene unberührt.</summary>
     [Test]
     procedure RunFailedKeepsPassedResults;
+    /// <summary>Neu lesen (Fenster wieder geöffnet) behält die Ergebnisse der Szenarien, die es noch gibt.</summary>
+    [Test]
+    procedure ReloadKeepsResultsById;
     /// <summary>Ausgewählte ausführen nimmt die Auswahl des Fensters.</summary>
     [Test]
     procedure RunSelectedUsesTheViewSelection;
@@ -67,7 +70,7 @@ uses
   Atlas.IDE.SelfTest.Scenarios.TestHost,
   Atlas.IDE.SelfTest.Shell.TestEnvironment,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.SelfTest.Shell.Session;
+  Atlas.IDE.SelfTest.Scenarios.Hosting.Session;
 
 const
   cPass = '{"id":"a.one","title":"One","area":"Hover","file":"Main.pas",' +
@@ -439,6 +442,34 @@ begin
     Assert.AreEqual(TPath.Combine(FFolder, 'Main.pas') + '|0', mEnv.Opened[0], 'Datei des Szenarios');
     Assert.AreEqual(TPath.Combine(FFolder, 'smoke.json') + '|1', mEnv.Opened[1],
       'Szenariodatei an der Zeile der Kennung');
+  finally
+    mSession.DetachView(mViewRef);
+    mViewRef := nil;
+    mSession.Free;
+  end;
+end;
+
+procedure TAtlasSelfTestSessionTests.ReloadKeepsResultsById;
+var
+  mHost: TAtlasScenarioTestHost;
+  mEnv: TFakeEnvironment;
+  mView: TFakeView;
+  mSession: TAtlasSelfTestSession;
+  mViewRef: IAtlasSelfTestView;
+begin
+  Prepare(FFolder, cPass + ',' + cFail, 'TWarenkorb', mHost, mEnv, mView, mSession);
+  mViewRef := mView;
+  try
+    mSession.Reload;
+    mSession.AttachView(mViewRef);
+    mSession.RunAll;
+    Pump(mSession, mHost, 500);
+    // Dieselben Szenarien in anderer Reihenfolge: Die Zuordnung geht nach der Kennung.
+    TFile.WriteAllText(TPath.Combine(FFolder, 'smoke.json'), '{"set":"smoke","title":"Smoke","scenarios":[' + cFail +
+      ',' + cPass + ']}', TEncoding.UTF8);
+    mSession.Reload;
+    Assert.AreEqual(Ord(TAtlasScenarioOutcome.Failed), Ord(mSession.Results[0].Outcome));
+    Assert.AreEqual(Ord(TAtlasScenarioOutcome.Passed), Ord(mSession.Results[1].Outcome));
   finally
     mSession.DetachView(mViewRef);
     mViewRef := nil;

@@ -32,6 +32,7 @@ uses
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
   Vcl.ComCtrls,
+  Atlas.Text.TestSeam,
   Atlas.Plugin.Commands.KeyConflicts,
   Atlas.Plugin.Commands.KeyMap,
   Atlas.Vcl.Forms.Dialog,
@@ -81,7 +82,7 @@ type
     /// <summary>Hinweis zur Belegung AItems[AIndex]: wer gewinnt und warum; ohne Konflikt „in Atlas zugewiesen“
     /// bei einer zusätzlichen Taste für einen Befehl der IDE (#3759), sonst ''.</summary>
     class function HintText(const AItems: TArray<TAtlasKeyItem>; AIndex: Integer): string; static;
-    /// <summary>Spaltenköpfe: Taste, Befehl, Herkunft, Kontext, Hinweis.</summary>
+    /// <summary>Spaltenköpfe: Taste, Befehl, Herkunft, Kontext, Selten per Tastatur, Hinweis.</summary>
     class function Headers: TArray<string>; static;
     /// <summary>Zellen der Belegung AItems[AIndex] in der Reihenfolge von Headers.</summary>
     class function Cells(const AItems: TArray<TAtlasKeyItem>; AIndex: Integer): TArray<string>; static;
@@ -99,15 +100,20 @@ type
     property OnRefresh: TProc read FOnRefresh write FOnRefresh;
     /// <summary>Knopf „Zuweisen …“ für den gewählten Befehl geklickt.</summary>
     property OnAssign: TAtlasKeyAssignEvent read FOnAssign write FOnAssign;
-    /// <summary>Knopf „Als HTML exportieren“.</summary>
+    /// <summary>Knopf „Als HTML exportieren“ (für Tests).</summary>
+    [TestSeam]
     property ExportButton: TButton read FExportButton;
-    /// <summary>Knopf „Tastenkonflikte…“.</summary>
+    /// <summary>Knopf „Tastenkonflikte…“ (für Tests).</summary>
+    [TestSeam]
     property SettingsButton: TButton read FSettingsButton;
-    /// <summary>Knopf „Aktualisieren“.</summary>
+    /// <summary>Knopf „Aktualisieren“ (für Tests).</summary>
+    [TestSeam]
     property RefreshButton: TButton read FRefreshButton;
-    /// <summary>Knopf „Zuweisen …“.</summary>
+    /// <summary>Knopf „Zuweisen …“ (für Tests).</summary>
+    [TestSeam]
     property AssignButton: TButton read FAssignButton;
-    /// <summary>Knopf „Schließen“.</summary>
+    /// <summary>Knopf „Schließen“ (für Tests).</summary>
+    [TestSeam]
     property CloseButton: TButton read FCloseButton;
   end;
 
@@ -177,15 +183,20 @@ type
     property Items: TArray<TAtlasKeyItem> read FItems;
     /// <summary>Indizes in Items der gezeigten Zeilen, in Reihenfolge der Liste.</summary>
     property Shown: TArray<Integer> read FShown;
-    /// <summary>Liste der gezeigten Belegungen.</summary>
+    /// <summary>Liste der gezeigten Belegungen (für Tests).</summary>
+    [TestSeam]
     property List: TAtlasListView read FList;
-    /// <summary>Suchfeld.</summary>
+    /// <summary>Suchfeld (für Tests).</summary>
+    [TestSeam]
     property SearchEdit: TEdit read FSearch;
-    /// <summary>Kästchen „Nur Konflikte“.</summary>
+    /// <summary>Kästchen „Nur Konflikte“ (für Tests).</summary>
+    [TestSeam]
     property OnlyConflictsBox: TCheckBox read FOnlyConflicts;
-    /// <summary>Kästchen „Auch Befehle ohne Taste“.</summary>
+    /// <summary>Kästchen „Auch Befehle ohne Taste“ (für Tests).</summary>
+    [TestSeam]
     property WithoutKeyBox: TCheckBox read FWithoutKey;
-    /// <summary>Anzeige der Anzahl.</summary>
+    /// <summary>Anzeige der Anzahl (für Tests).</summary>
+    [TestSeam]
     property SummaryLabel: TLabel read FSummary;
   end;
 

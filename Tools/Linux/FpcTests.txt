@@ -139,6 +139,7 @@ Atlas.IDE.Base.Core.BuildPipeline.Tests
 Atlas.IDE.Base.Core.FeatureTable.Tests
 Atlas.IDE.Base.Core.Generate.Gallery.Tests
 Atlas.IDE.Base.Core.Generate.GalleryItems.Tests
+Atlas.IDE.Base.Core.Modules.Hook.Tests
 Atlas.IDE.Base.Core.GhostSuggestions.Tests
 Atlas.IDE.Base.Core.LineChanges.Tests
 Atlas.IDE.Base.Core.ModuleHosting.Tests
@@ -1867,6 +1868,7 @@ Atlas.Windows.Updates.Adapters.Builder.Tests
 Atlas.Plugin.Calls.Optional.Tests
 Atlas.IDE.Base.Core.Modules.ActivityItem.Tests
 Atlas.IDE.Base.Core.Modules.Contributions.Tests
+Atlas.IDE.Base.Core.Modules.BaseServices.Tests
 Atlas.IDE.Base.Commands.Adapters.PaletteSources.Tests
 Atlas.IDE.Base.Settings.Hosting.Services.Tests
 Atlas.IDE.Base.Settings.Hosting.Experimental.Tests
@@ -1876,6 +1878,10 @@ Atlas.IDE.Base.Adapters.ActivityBarSources.Tests
 Atlas.IDE.Base.Adapters.CommandRegistry.Tests
 Atlas.IDE.Base.Adapters.HelpKeys.Tests
 Atlas.IDE.Base.Adapters.KeyBindings.Tests
+Atlas.IDE.Base.Adapters.SettingsPages.Tests
+Atlas.IDE.Base.Adapters.ServerProgram.Tests
+Atlas.IDE.Base.Adapters.ProjectSettings.Tests
+Atlas.IDE.Base.Adapters.CommandUsage.Tests
 Atlas.IDE.Base.Adapters.KeySink.Tests
 Atlas.IDE.Base.Adapters.RecentFiles.Tests
 Atlas.IDE.Base.Settings.Adapters.SectionHost.Tests
@@ -2143,6 +2149,7 @@ Atlas.Plugin.Commands.QuickOpenTarget.Tests
 Atlas.Plugin.Commands.KeyCaptions.Tests
 Atlas.Plugin.Commands.KeyConflicts.Tests
 Atlas.Plugin.Commands.KeyStroke.Tests
+Atlas.Plugin.Commands.MenuLines.Tests
 Atlas.Plugin.Commands.MenuSlots.Tests
 Atlas.Plugin.Commands.ProjectSelection.Tests
 Atlas.Plugin.Settings.ContextMenuGroups.Tests
@@ -2366,6 +2373,7 @@ Atlas.IDE.Search.UnitSearch.Hosting.Texts.Tests
 Atlas.IDE.Rules.Shell.Settings.Tests
 Atlas.IDE.Rules.Shell.Texts.Tests
 Atlas.IDE.Base.Settings.Hosting.Texts.Tests
+Atlas.Vcl.Options.Texts.Tests
 Atlas.IDE.Base.Setup.Hosting.Texts.Tests
 Atlas.Plugin.Status.Strings.Tests
 Atlas.Plugin.StatusBar.Texts.Tests
@@ -3027,6 +3035,7 @@ Atlas.IDE.SelfTest.Scenarios.Internals.HangMeter.Tests
 Atlas.IDE.SelfTest.Scenarios.Internals.Places.Tests
 Atlas.IDE.SelfTest.Scenarios.Internals.Reader.Tests
 Atlas.IDE.SelfTest.Shell.Texts.Tests
+Atlas.IDE.SelfTest.Scenarios.Hosting.AutoTexts.Tests
 Atlas.IDE.SelfTest.Scenarios.Schema.Tests
 Atlas.IDE.SelfTest.Scenarios.Smoke.Tests
 Atlas.IDE.SelfTest.Scenarios.EmergencySets.Tests
@@ -3044,13 +3053,13 @@ Atlas.IDE.SelfTest.Adapters.Disruption.Tests
 Atlas.IDE.SelfTest.Core.PackageSwitch.Tests
 Atlas.IDE.SelfTest.Core.Folders.Tests
 Atlas.IDE.SelfTest.Core.KeyEvents.Tests
-Atlas.IDE.SelfTest.Shell.Sets.Tests
-Atlas.IDE.SelfTest.Shell.Run.Tests
+Atlas.IDE.SelfTest.Scenarios.Hosting.Sets.Tests
+Atlas.IDE.SelfTest.Scenarios.Hosting.Run.Tests
 Atlas.IDE.SelfTest.Scenarios.Hosting.Texts.Tests
 Atlas.IDE.SelfTest.Scenarios.Hosting.Tree.Tests
 Atlas.IDE.SelfTest.Scenarios.Hosting.Layout.Tests
 Atlas.IDE.SelfTest.Scenarios.Hosting.Details.Tests
-Atlas.IDE.SelfTest.Shell.Session.Tests
+Atlas.IDE.SelfTest.Scenarios.Hosting.Session.Tests
 Rules.Providers.MinimalCase.Tests
 
 # Testwerkzeuge (Tests/Support)
@@ -3066,7 +3075,7 @@ Atlas.Common.ExeSize.Tests
 Core.ExeSize.Tests
 Adapters.Lsp.ExeSize.Tests
 Shell.Composition.ExeSize.Tests
-Atlas.IDE.SelfTest.Shell.AutoRun.Tests
+Atlas.IDE.SelfTest.Scenarios.Hosting.AutoRun.Tests
 Core.Linter.Patterns.Tests
 Core.Linter.BaselineRun.Tests
 Atlas.IDE.Editor.Adapters.SelfTestSource.Tests
@@ -3483,3 +3492,4 @@ Atlas.Common.History.Internals.Keys.Tests
 Atlas.Common.JsonRpc.Internals.BufferedTransport.Tests
 Lsp.Internals.SymbolPathJson.Tests
 Mcp.Internals.SymbolPathText.Tests
+Atlas.IDE.Base.Core.Session.WorkSignal.Tests

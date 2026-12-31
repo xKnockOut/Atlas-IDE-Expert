@@ -9,6 +9,7 @@ interface
 uses
   System.SysUtils,
   Vcl.StdCtrls,
+  Atlas.Text.TestSeam,
   Atlas.Plugin.Settings.StoreIo,
   Atlas.Vcl.Options.ChoiceBox,
   Atlas.IDE.Base.Settings.Hosting.Page.Host;
@@ -31,7 +32,7 @@ type
     /// <summary>Offene Dateien je Branch merken (#513): Aus, fragen, immer.</summary>
     FSessionPerBranch: TAtlasChoiceBox;
     FStatusHidden: TEdit;
-    /// <summary>Hauptschalter der experimentellen Funktionen (#834), Hinweis darüber und Filter unten.</summary>
+    /// <summary>Hauptschalter der experimentellen Funktionen (#834).</summary>
     FExperimentalEnabled: TCheckBox;
     /// <summary>Knopf zum Durchsuchen: Server im Dialog wählen.</summary>
     procedure ServerBrowseClick(Sender: TObject);
@@ -55,15 +56,20 @@ type
     property DiagnosticMode: TCheckBox read FDiagnosticMode;
     /// <summary>Hauptschalter der experimentellen Funktionen.</summary>
     property ExperimentalEnabled: TCheckBox read FExperimentalEnabled;
-    /// <summary>Bereich der Tastenkürzel-Tipps.</summary>
+    /// <summary>Bereich der Tastenkürzel-Tipps (für Tests).</summary>
+    [TestSeam]
     property ShortcutTipsScope: TAtlasChoiceBox read FShortcutTipsScope;
-    /// <summary>Schnellschalter im Statusfeld.</summary>
+    /// <summary>Schnellschalter im Statusfeld (für Tests).</summary>
+    [TestSeam]
     property StatusToggles: TAtlasChoiceBox read FStatusToggles;
-    /// <summary>Anzeige des Indexfortschritts.</summary>
+    /// <summary>Anzeige des Indexfortschritts (für Tests).</summary>
+    [TestSeam]
     property IndexProgress: TAtlasChoiceBox read FIndexProgress;
-    /// <summary>Auswahl „Offene Dateien je Branch merken“ (#513).</summary>
+    /// <summary>Auswahl „Offene Dateien je Branch merken“ (#513, für Tests).</summary>
+    [TestSeam]
     property SessionPerBranch: TAtlasChoiceBox read FSessionPerBranch;
-    /// <summary>Ausgeblendete Zeilen des Statusfelds.</summary>
+    /// <summary>Ausgeblendete Zeilen des Statusfelds (für Tests).</summary>
+    [TestSeam]
     property StatusHidden: TEdit read FStatusHidden;
     /// <summary>Server, der bei leerem Pfad gilt (für die Anzeige „Verwendet: …“).</summary>
     property DefaultServerPath: string read FDefaultServerPath write SetDefaultServerPath;
@@ -91,11 +97,14 @@ type
     procedure Load(const ASettings: TAtlasPluginSettings); override;
     procedure Save(var ASettings: TAtlasPluginSettings); override;
     procedure BindMarks; override;
-    /// <summary>Höchstzahl der Benachrichtigungen.</summary>
+    /// <summary>Höchstzahl der Benachrichtigungen (für Tests).</summary>
+    [TestSeam]
     property NotificationsMax: TEdit read FNotificationsMax;
-    /// <summary>Auswahl der Quelle.</summary>
+    /// <summary>Auswahl der Quelle (für Tests).</summary>
+    [TestSeam]
     property NotificationSource: TAtlasChoiceBox read FNotificationSource;
-    /// <summary>Verhalten der gewählten Quelle.</summary>
+    /// <summary>Verhalten der gewählten Quelle (für Tests).</summary>
+    [TestSeam]
     property NotificationMode: TAtlasChoiceBox read FNotificationMode;
   end;
 
