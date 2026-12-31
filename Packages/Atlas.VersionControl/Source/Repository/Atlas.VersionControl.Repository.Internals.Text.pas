@@ -117,7 +117,6 @@ implementation
 
 uses
   System.Classes,
-  Atlas.VersionControl.Repository.Contract,
   Atlas.Text.Encoding,
   Atlas.Text.Entities,
   Atlas.Text.Timestamps;

@@ -6,7 +6,8 @@
 /// Testprojekt ab, der MCP-Server liest ihn, ohne die Tests erneut auszuführen:
 ///   %LOCALAPPDATA%\Atlas\last-tests\&lt;Schlüssel des Projekts&gt;.json   (UTF-8, atomar ersetzt)
 ///   {"format": 1, "project": .dproj, "configuration": …, "platform": …,
-///    "builtAt": ISO 8601 in UTC (nur, wenn bekannt), "finishedAt": ebenso, "durationMs": …, "filter": [Namen für --run; leer = alle Tests],
+///    "builtAt": ISO 8601 in UTC (nur, wenn bekannt), "finishedAt": ebenso, "durationMs": …,
+///    "filter": [Namen für --run; leer = alle Tests],
 ///    "units": [{"name": Unit, "file": Pfad der Testunit}],
 ///    "tests": [{"name": voller Name, "unit": …, "outcome": "passed"|"failed"|"error"|"skipped",
 ///               "durationMs": …, dazu nur, wenn vorhanden: "fixture", "method", "case" (Teile des Namens; ohne
