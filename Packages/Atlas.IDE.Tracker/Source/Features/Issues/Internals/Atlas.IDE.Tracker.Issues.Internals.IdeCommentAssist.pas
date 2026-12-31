@@ -39,8 +39,7 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.CommentEditor,
   Atlas.Plugin.Diagnostics.WorkerSlot,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist,
-  Atlas.IDE.Tracker.Issues.Contract.Visibility,
-  Atlas.IDE.Tracker.Issues.Contract.Access;
+  Atlas.IDE.Tracker.Issues.Contract.Visibility;
 
 type
   TAtlasIdeCommentAssist = class;
