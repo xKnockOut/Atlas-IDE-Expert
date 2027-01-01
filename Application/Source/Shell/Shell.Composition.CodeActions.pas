@@ -44,6 +44,8 @@ type
     Documents: IDocumentStore;
     /// <summary>Text einer Datei, offene aus dem Editor; für die Sperre bei Merge-Konflikten.</summary>
     ReadText: TDocumentReadText;
+    /// <summary>Symbole, Includes und Declared je Datei aus ihrem Projekt; nil = Vordefinitionen.</summary>
+    SourceOf: TPascalSourceFunc;
     Index: ISymbolIndex;
     EnsureUnit: TEnsureUnitFunc;
     RuleContextFor: TRuleContextProvider;
@@ -127,7 +129,7 @@ begin
   FUses := TCoreUsesContext.Create(UsesServices);
   mRules := TRuleCodeActionsProvider.Create(FServices.RuleContextFor);
   mActions := TLspRuleActionsAdapter.Wrap(mRules);
-  FCodeActions := TLspCodeActions.Create(FServices.Documents, mActions);
+  FCodeActions := TLspCodeActions.Create(FServices.Documents, AServices.SourceOf, mActions);
   FUnitSummary := TLspUnitSummary.Create(FServices.Documents, mActions);
   FCodeActions.ReadText := FServices.ReadText;
   FCodeActions.FormActions :=
@@ -186,6 +188,7 @@ begin
   Result.DelphiVersion := FServices.LanguageLevelFor(AUri);
   Result.Host := FServices.SlashHost;
   Result.EnsureUnit := FServices.EnsureUnit;
+  Result.SourceOf := FServices.SourceOf;
 end;
 
 /// <summary>Symbole des Projekts aus ADefinesFor für die uses-Aktionen; nil ohne.</summary>

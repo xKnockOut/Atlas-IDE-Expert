@@ -143,7 +143,7 @@ begin
   FStore.Open(TDocumentUris.FromPath(cFileName), 'pascal', 1, cText);
   FEnabled := True;
   FDisabled := nil;
-  FMenu := TSlashMenuProtocol.Create(FStore);
+  FMenu := TSlashMenuProtocol.Create(FStore, nil);
   FMenu.SlashCommandsFor :=
     function(const AUri: string; out ADisabled: TArray<string>): Boolean
     begin
@@ -432,7 +432,7 @@ begin
   mIndex := TSymbolIndex.Create;
   mIndex.AddUnit(TIndexExtractor.ExtractText(cImplementsMissingUnitBasis, 'C:\P\Basis.pas', nil));
   FStore.Open(TDocumentUris.FromPath(cImplementsMissingHauptFile), 'pascal', 1, cImplementsMissingHaupt);
-  mCompletion := TLspCompletion.Create(FStore, mIndex, nil);
+  mCompletion := TLspCompletion.Create(FStore, nil, mIndex, nil);
   try
     mCompletion.Hooks.ReadText :=
       function(const AFileName: string; out AText: string): Boolean

@@ -118,6 +118,9 @@ type
     /// <summary>Symbole und Include-Dateien des Projekts für die Regelprüfung von AFileName (#860); ohne
     /// Projekt die Vordefinitionen, $I dann nur im Ordner der Datei.</summary>
     function CheckSource(const AFileName: string): TPascalSource;
+    /// <summary>CheckSource je Datei als Quelle für Parser und Baum-Cache, mit Declared(X) aus AIndex (#847; nil =
+    /// unbekannt). Gilt für das Projekt beim Aufruf, auch nach einem Projektwechsel.</summary>
+    function SourceFunc(const AIndex: ISymbolIndex): TPascalSourceFunc;
     /// <summary>Projekt für projektweite Regeln (#1102) mit Datei und Quelltexten, dazu der Hauptquelltext;
     /// False ohne geladenes Projekt. Liest keine Dateien; Art, Test-Projekt und Formulare ergänzt
     /// TGroupProjects.ProjectOf außerhalb von Sperren.</summary>
@@ -137,6 +140,7 @@ type
 implementation
 
 uses
+  Atlas.Common.Index.SymbolIndex,
   Atlas.Text.PathKeys,
   Atlas.Common.Index.NameFacts,
   Atlas.Common.Pascal.IncludeFiles;
@@ -380,6 +384,19 @@ begin
     mSymbols := nil;
   end;
   Result := TPascalSource.Create(AFileName, mSymbols, TIncludeFiles.Resolver(IncludePaths));
+end;
+
+function TCoreProjectState.SourceFunc(const AIndex: ISymbolIndex): TPascalSourceFunc;
+var
+  mDeclared: TDeclaredFunc;
+begin
+  mDeclared := TSymbolIndex.DeclaredIn(AIndex);
+  Result :=
+    function(const AFileName: string): TPascalSource
+    begin
+      Result := CheckSource(AFileName);
+      Result.Declared := mDeclared;
+    end;
 end;
 
 function TCoreProjectState.RuleProject(out AProject: TGroupProject; out AMainSource: string): Boolean;

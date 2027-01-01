@@ -62,7 +62,7 @@ begin
     Exit;
   end;
   ACheck.RelativePath := mContext.RelativePath;
-  mTree := TSyntaxTreeCache.ParseFile(AFileName, ACheck.Text);
+  mTree := TSyntaxTreeCache.ParseFile(AFileName, ACheck.Text, mContext.Services.SourceOf);
   try
     ACheck.Findings := FChecks.Findings(mContext, ACheck.Text, TSyntaxTree.HandleOf(mTree));
   finally

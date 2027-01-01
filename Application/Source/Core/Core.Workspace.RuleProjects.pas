@@ -267,6 +267,7 @@ var
 begin
   Result := Default(TCheckServices);
   Result.Index := AIndex;
+  Result.SourceOf := AState.SourceFunc(AIndex);
   Result.EnsureUnit := AEnsureUnit;
   Result.Namespaces := AState.Namespaces;
   // Unit-Suche wie beim Compiler für uses-unit-not-found (#1016).

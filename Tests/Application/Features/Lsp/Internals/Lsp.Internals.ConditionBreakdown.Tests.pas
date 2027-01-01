@@ -6,6 +6,7 @@ unit Lsp.Internals.ConditionBreakdown.Tests;
 interface
 
 uses
+  Atlas.Common.Pascal.Contract,
   DUnitX.TestFramework,
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.TreeCache,
@@ -18,6 +19,7 @@ type
     FIndex: ISymbolIndex;
     FShared: ISharedSyntaxTree;
     FText: string;
+    FSourceOf: TPascalSourceFunc;
     /// <summary>Text und Baum für ASource; die Units stehen im Index.</summary>
     procedure Open(const ASource: string);
     /// <summary>Schalter der offenen Datei mit den Projektschaltern ADefines.</summary>
@@ -222,7 +224,7 @@ var
 begin
   FText := ASource;
   mDocument := TTextDocument.Create('file:///c%3A/P/Ablauf.pas', 'pascal', 1, ASource);
-  FShared := TSyntaxTreeCache.Get(mDocument);
+  FShared := TSyntaxTreeCache.Get(mDocument, FSourceOf);
   FIndex.AddUnit(TIndexExtractor.ExtractText(ASource, cFile, nil));
 end;
 
@@ -387,10 +389,10 @@ const
 var
   mStatement: string;
 begin
-  TSyntaxTreeCache.SetIncludeProvider(
-    function(const AUri: string): TIncludeResolver
+  FSourceOf :=
+    function(const AFileName: string): TPascalSource
     begin
-      Result :=
+      Result := TPascalSource.Create(AFileName, nil,
         function(const AName, AFromFile: string; out AFileName, AText: string): Boolean
         begin
           Result := True;
@@ -404,8 +406,8 @@ begin
           begin
             AText := 'if FB and';
           end;
-        end;
-    end);
+        end);
+    end;
   try
     for mStatement in TArray<string>.Create('if {$I a.inc} and FB then ;', 'if {$I a.inc} then ;',
       'Assert({$I a.inc});', 'if FB and {$I a.inc} then ;', 'repeat {$I body.inc} until FC;',
@@ -418,7 +420,7 @@ begin
     Open(cHead + 'if FC then {$I body.inc}' + cTail);
     Assert.AreEqual('if@5-5:5 value-1:FC', Describe(5, nil));
   finally
-    TSyntaxTreeCache.SetIncludeProvider(nil);
+    FSourceOf := nil;
   end;
 end;
 

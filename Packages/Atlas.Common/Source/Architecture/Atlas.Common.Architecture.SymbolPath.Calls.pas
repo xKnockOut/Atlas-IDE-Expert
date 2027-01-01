@@ -17,6 +17,7 @@ interface
 uses
   System.Generics.Collections,
   Atlas.Common.Index.Contract,
+  Atlas.Common.Pascal.Contract,
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Architecture.SymbolPath.Nodes,
   Atlas.Common.Architecture.SymbolPath.Graph;
@@ -27,6 +28,8 @@ type
     FTable: TSymbolPathNodeTable;
     FGraph: TSymbolPathGraph;
     FReadText: TSymbolPathReadText;
+    /// <summary>Quelle der Symbole je Datei (Projekt); nil = Vordefinitionen.</summary>
+    FSourceOf: TPascalSourceFunc;
     FEnsureUnit: TEnsureUnitFunc;
     FNamespaces: TArray<string>;
     FResolver: TNameResolver;
@@ -47,7 +50,7 @@ type
   public
     /// <summary>ATable und AGraph gehören dem Aufrufer.</summary>
     constructor Create(ATable: TSymbolPathNodeTable; AGraph: TSymbolPathGraph; const AReadText: TSymbolPathReadText;
-      const AEnsureUnit: TEnsureUnitFunc; const ANamespaces: TArray<string>);
+      const ASourceOf: TPascalSourceFunc; const AEnsureUnit: TEnsureUnitFunc; const ANamespaces: TArray<string>);
     destructor Destroy; override;
     /// <summary>Aufrufkanten aus dem Rumpf der Routine ANode, sortiert.</summary>
     function CallsOf(ANode: Integer): TSymbolPathEdges;
@@ -68,12 +71,14 @@ uses
 { TSymbolPathCalls }
 
 constructor TSymbolPathCalls.Create(ATable: TSymbolPathNodeTable; AGraph: TSymbolPathGraph;
-  const AReadText: TSymbolPathReadText; const AEnsureUnit: TEnsureUnitFunc; const ANamespaces: TArray<string>);
+  const AReadText: TSymbolPathReadText; const ASourceOf: TPascalSourceFunc; const AEnsureUnit: TEnsureUnitFunc;
+  const ANamespaces: TArray<string>);
 begin
   inherited Create;
   FTable := ATable;
   FGraph := AGraph;
   FReadText := AReadText;
+  FSourceOf := ASourceOf;
   FEnsureUnit := AEnsureUnit;
   FNamespaces := ANamespaces;
   FCalls := TDictionary<Integer, TSymbolPathEdges>.Create;
@@ -161,7 +166,8 @@ begin
   mItem := HierarchyItemOf(FTable.Node(ANode), AData);
   mList := TSymbolPathEdgeList.Create(FTable);
   try
-    for mCall in THierarchies.OutgoingCalls(Resolver, mItem, FReadText) do
+    for mCall in THierarchies.OutgoingCalls(THierarchyCallSource.Create(Resolver, nil, FReadText, FSourceOf, nil),
+      mItem) do
     begin
       mTarget := CalleeNode(FTable, mCall);
       if (mTarget >= 0) and (mTarget <> ANode) and (Length(mCall.Ranges) > 0) then

@@ -164,6 +164,7 @@ begin
   mOptions.UnitFilter := UnitFilterOf(AContext, AArguments);
   mOptions.Namespaces := AContext.Workspace.Namespaces;
   mOptions.ReadText := ReadSourceText;
+  mOptions.SourceOf := AContext.CheckSource;
   mOptions.EnsureUnit := AContext.Workspace.UnitLoader();
   mOptions.Cancelled := TJsonRpcCurrentRequest.Cancelled();
   mResult := TResolutionCoverageAnalysis.Analyze(AContext.Workspace.Index, mOptions);

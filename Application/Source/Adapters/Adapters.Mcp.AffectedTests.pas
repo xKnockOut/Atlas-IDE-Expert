@@ -51,6 +51,7 @@ type
 implementation
 
 uses
+  Adapters.Mcp.Workspace,
   Atlas.Common.Testing.AffectedTests.Report,
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Localization.Texts,
@@ -143,7 +144,8 @@ begin
     mResolver.Namespaces := FWorkspace.Namespaces;
     try
       AFound := TCoreAffectedTests.Run(mAccess, FWorkspace.Settings, CoreQueryOf(AQuery),
-        TCoreAffectedSources.New(mResolver, FWorkspace.Index, TCoreAffectedTests.FileReader()), ARequest, nil);
+        TCoreAffectedSources.New(mResolver, FWorkspace.Index, TCoreAffectedTests.FileReader(),
+        TMcpWorkspaceAdapter.SourceOf(FWorkspace)), ARequest, nil);
     except
       on E: EVcsChanges do
       begin

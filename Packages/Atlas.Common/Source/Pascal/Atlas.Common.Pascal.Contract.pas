@@ -90,7 +90,8 @@ type
   TIncludeResolver = reference to function(const AName, AFromFile: string;
     out AFileName, AText: string): Boolean;
 
-  /// <summary>Woher die Symbole einer Datei kommen (#860): Datei, Symbole des Projekts und Suche nach {$I}-Dateien.
+  /// <summary>Woher die Symbole einer Datei kommen (#860): Datei, Symbole des Projekts, Suche nach {$I}-Dateien und
+  /// Antwort auf Declared.
   /// Die Präprozessor-Optionen dazu liefert TPascalPreprocessor.SourceOptions.</summary>
   TPascalSource = record
     /// <summary>Vollständiger Pfad der Datei; Ausgangspunkt für {$I}.</summary>
@@ -99,15 +100,19 @@ type
     Defines: TArray<string>;
     /// <summary>Sucht {$I}-Dateien; nil = nicht lesen.</summary>
     ResolveInclude: TIncludeResolver;
+    /// <summary>Antwort auf {$IF Declared(X)}, im Server aus dem Symbolindex; nil = unbekannt (der Zweig gilt als
+    /// aktiv).</summary>
+    Declared: TDeclaredFunc;
     /// <summary>Ohne Projekt, Datei und Include-Dateien.</summary>
     class function Default: TPascalSource; static;
     /// <summary>Quelle AFileName mit den Symbolen ADefines und dem Include-Resolver AResolveInclude (nil =
-    /// ohne).</summary>
+    /// ohne), ohne Antwort auf Declared.</summary>
     class function Create(const AFileName: string; const ADefines: TArray<string>;
       const AResolveInclude: TIncludeResolver): TPascalSource; static;
   end;
 
-  /// <summary>Quelle der Symbole je Datei, etwa aus dem Projekt des MCP-Servers.</summary>
+  /// <summary>Quelle der Symbole je Datei aus ihrem Projekt. Der Host erzeugt sie einmal und reicht sie an alle
+  /// weiter, die Dateien wie der Editor lesen; nil = Vordefinitionen.</summary>
   TPascalSourceFunc = reference to function(const AFileName: string): TPascalSource;
 
   /// <summary>Wert einer Bedingung (#847). Unknown: ein Wert ist dem Server nicht bekannt; der Zweig gilt als
@@ -239,6 +244,7 @@ begin
   Result.FileName := AFileName;
   Result.Defines := ADefines;
   Result.ResolveInclude := AResolveInclude;
+  Result.Declared := nil;
 end;
 
 { TPascalToken }

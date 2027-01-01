@@ -22,7 +22,7 @@
 ///   .dproj, ProjectSwitches), dann lokale {$R-}, {$R-,Q+}, {$RANGECHECKS ON}
 ///   ab ihrer Position; {$PUSHOPT}/{$POPOPT} sichern und stellen sie wieder her.
 ///   Unbekannte Schalter ergeben „unbekannt“. Einträge mit "$" sind keine Symbole.
-/// - Declared fragt Options.Declared, sonst den Index über SetDeclaredProvider.
+/// - Declared fragt Options.Declared; ohne ist die Antwort unbekannt.
 /// - Jede ausgewertete $IF-, $ELSEIF- und $IFOPT-Direktive steht mit Wert und
 ///   Teilwerten in Checks, für den Hover (#847).
 /// - Bricht nie ab; Fehler (fehlendes $ENDIF, unbekannte Include-Datei,
@@ -81,13 +81,17 @@ type
     /// <summary>Optionen für Editor-Baum und Syntaxfehler (#845): ADefines des Projekts samt Compilerversion
     /// aus VERnnn; leer = Vordefinitionen von Delphi 13 für Win32.</summary>
     class function EditorOptions(const ADefines: TArray<string>): TPreprocessorOptions; overload; static;
+    /// <summary>Wie oben, mit der Antwort ADeclared auf Declared(X); nil = unbekannt.</summary>
+    class function EditorOptions(const ADefines: TArray<string>; const ADeclared: TDeclaredFunc):
+      TPreprocessorOptions; overload; static;
     /// <summary>Wie oben, mit Dateiname und Include-Resolver (#860): $DEFINE aus {$I datei.inc} wirken dann
     /// auf die Zweige der Datei.</summary>
     class function EditorOptions(const ADefines: TArray<string>; const AFileName: string;
       const AResolver: TIncludeResolver): TPreprocessorOptions; overload; static;
     /// <summary>ASource(AFileName), ohne Quelle TPascalSource.Default.</summary>
     class function SourceFor(const ASource: TPascalSourceFunc; const AFileName: string): TPascalSource; static;
-    /// <summary>Optionen wie beim Editor-Baum für die Datei ASource (Symbole, Dateiname, Include-Suche).</summary>
+    /// <summary>Optionen wie beim Editor-Baum für die Datei ASource (Symbole, Dateiname, Include-Suche,
+    /// Declared).</summary>
     class function SourceOptions(const ASource: TPascalSource): TPreprocessorOptions; static;
     /// <summary>Inaktive Bereiche der Hauptdatei (ohne Include-Dateien).</summary>
     class function MainInactive(const AResult: TPreprocessorResult): TArray<TTextRange>; static;
@@ -124,9 +128,6 @@ type
     /// <summary>Stand des Schalters ALetter ohne Eintrag in der .dproj ('+', '-'); #0, wenn Atlas ihn nicht
     /// kennt (#558).</summary>
     class function SwitchDefault(ALetter: Char): Char; static;
-    /// <summary>Declared(X) ohne Options.Declared: fragt AProvider (Server: den Symbolindex); nil = keiner.
-    /// </summary>
-    class procedure SetDeclaredProvider(const AProvider: TDeclaredFunc); static;
     /// <summary>"Delphi 13" zu CompilerVersion 37 usw.; sonst "CompilerVersion n".</summary>
     class function ProductName(ACompilerVersion: Double): string; static;
     /// <summary>Name aus "{$I Name}", "{$INCLUDE 'Name'}" bzw. "(*$I Name*)", Hochkommas bleiben stehen; False bei
@@ -238,6 +239,13 @@ begin
   Result.RTLVersion := Result.CompilerVersion;
 end;
 
+class function TPascalPreprocessor.EditorOptions(const ADefines: TArray<string>;
+  const ADeclared: TDeclaredFunc): TPreprocessorOptions;
+begin
+  Result := EditorOptions(ADefines);
+  Result.Declared := ADeclared;
+end;
+
 class function TPascalPreprocessor.EditorOptions(const ADefines: TArray<string>; const AFileName: string;
   const AResolver: TIncludeResolver): TPreprocessorOptions;
 begin
@@ -261,6 +269,7 @@ end;
 class function TPascalPreprocessor.SourceOptions(const ASource: TPascalSource): TPreprocessorOptions;
 begin
   Result := EditorOptions(ASource.Defines, ASource.FileName, ASource.ResolveInclude);
+  Result.Declared := ASource.Declared;
 end;
 
 class function TPascalPreprocessor.MainInactive(const AResult: TPreprocessorResult): TArray<TTextRange>;
@@ -418,16 +427,6 @@ begin
     end;
   end;
   Result := #0;
-end;
-
-class procedure TPascalPreprocessor.SetDeclaredProvider(const AProvider: TDeclaredFunc);
-begin
-  ProviderLock.Enter;
-  try
-    DeclaredProvider := AProvider;
-  finally
-    ProviderLock.Leave;
-  end;
 end;
 
 /// <summary>Die Zeichen ab AStart in AText lauten AUpper (Großbuchstaben, ASCII), ohne Rücksicht auf die

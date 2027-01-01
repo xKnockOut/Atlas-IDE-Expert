@@ -27,6 +27,7 @@ interface
 uses
   System.SysUtils,
   System.JSON,
+  Atlas.Common.Pascal.Contract,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
@@ -38,6 +39,8 @@ type
   public const
     cMethod = 'textDocument/documentSymbol';
   private
+    /// <summary>Quelle der Symbole je Datei (Projekt); nil = Vordefinitionen.</summary>
+    FSourceOf: TPascalSourceFunc;
     FStore: IDocumentStore;
     FIndex: ISymbolIndex;
     FReadText: TDocumentReadText;
@@ -47,7 +50,7 @@ type
       const ACancellation: IJsonRpcCancellationToken): TJSONValue;
   public
     /// <summary>Anfrage über die geöffneten Dokumente in AStore.</summary>
-    constructor Create(const AStore: IDocumentStore);
+    constructor Create(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc);
     /// <summary>Registriert die Anfrage am Dispatcher.</summary>
     procedure Attach(const ARegistrar: IJsonRpcRegistrar);
     /// <summary>Gliederung des Baums. Der Aufrufer übernimmt das Array.</summary>
@@ -71,6 +74,7 @@ type
 implementation
 
 uses
+  Atlas.Common.Index.SymbolIndex,
   System.Generics.Collections,
   Atlas.Common.Semantics.ClassCompletion,
   Atlas.Common.Dfm.Contract,
@@ -78,7 +82,6 @@ uses
   Lsp.Internals.FormFiles,
   Lsp.Contract,
   Atlas.Common.JsonRpc.Positions,
-  Atlas.Common.Pascal.Contract,
   Atlas.Common.Semantics.TypeInfoClasses,
   Atlas.Common.Pascal.Lexer,
   Atlas.Common.Pascal.TreeCache,
@@ -881,9 +884,10 @@ end;
 
 { TLspDocumentSymbols }
 
-constructor TLspDocumentSymbols.Create(const AStore: IDocumentStore);
+constructor TLspDocumentSymbols.Create(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc);
 begin
   inherited Create;
+  FSourceOf := ASourceOf;
   FStore := AStore;
 end;
 
@@ -919,7 +923,7 @@ begin
   end;
   // Erst in einer Variablen halten: Bei Übergabe als const würde das Objekt nie freigegeben.
   mCancellation := TRequestCancellation.Create(ACancellation);
-  mShared := TSyntaxTreeCache.Get(mDocument, mCancellation);
+  mShared := TSyntaxTreeCache.Get(mDocument, FSourceOf, mCancellation);
   mTree := mShared.Tree;
   ACancellation.ThrowIfCancellationRequested;
   Result := BuildSymbols(mTree, mDocument.Text, FIndex, FReadText, mShared.Conditionals);
@@ -973,7 +977,8 @@ begin
   end;
   mTypeInfo := TTypeInfoClasses.Create(AIndex, AReadText);
   try
-    mBuilder := TSymbolBuilder.Create(ATree.Tokens, mMissing, TTypeInfoClasses.ActiveTokens(AText), mTypeInfo);
+    mBuilder := TSymbolBuilder.Create(ATree.Tokens, mMissing,
+      TTypeInfoClasses.ActiveTokens(AText, TSymbolIndex.DeclaredIn(AIndex)), mTypeInfo);
     try
       mBuilder.SetConditionals(AConditionals);
       Result := mBuilder.Build(ATree.Root);

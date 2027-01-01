@@ -5,6 +5,7 @@ unit Shell.Composition.Refactorings.Services;
 interface
 
 uses
+  Atlas.Common.Pascal.Contract,
   System.SysUtils,
   Atlas.Common.Logging.Contract,
   Atlas.Common.Documents.Contract,
@@ -44,6 +45,8 @@ type
     /// <summary>Begleitdateien zu einer Datei für „Unit aufteilen“; nil = keine.</summary>
     CompanionFilesFor: TFunc<string, TArray<string>>;
     ReadText: TReferenceReadText;
+    /// <summary>Symbole, Includes und Declared je Datei aus ihrem Projekt; nil = Vordefinitionen.</summary>
+    SourceOf: TPascalSourceFunc;
     SettingsFor: TShellRefactoringSettingsFunc;
     FormatStyleFor: TShellFormatStyleFunc;
     LanguageLevelFor: TShellUriTextFunc;
@@ -103,6 +106,7 @@ begin
   Result.EnsureUnit := AServices.EnsureUnit;
   Result.Namespaces := AServices.Namespaces;
   Result.ReadText := AServices.ReadText;
+  Result.SourceOf := AServices.SourceOf;
   Result.ProjectFor := AServices.ProjectFor;
 end;
 

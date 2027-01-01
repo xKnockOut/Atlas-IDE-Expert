@@ -72,7 +72,7 @@ begin
   mDispatcher := nil;
   mMessage := nil;
   try
-    mFeature := TLspImplementations.Create(AStore, mIndex);
+    mFeature := TLspImplementations.Create(AStore, nil, mIndex);
     mDispatcher := TJsonRpcDispatcher.Create;
     mFeature.Attach(mDispatcher);
     mMessage := TJSONObject.ParseJSONValue(Format('{"jsonrpc":"2.0","id":1,"method":"%s","params":' +

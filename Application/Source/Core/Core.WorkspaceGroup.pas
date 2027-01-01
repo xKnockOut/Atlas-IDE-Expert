@@ -155,8 +155,6 @@ uses
   System.Diagnostics,
   Atlas.Common.Projects.Contract,
   Atlas.Common.Index.CacheDirectory,
-  Atlas.Common.Index.SymbolIndex,
-  Atlas.Common.Pascal.Preprocessor,
   Atlas.Common.Query.Service,
   Atlas.Common.Query.Requests,
   Core.Bootstrap,
@@ -213,12 +211,10 @@ begin
     AIndex, AProgressToken, AFactories));
   FUsesGraph := TUsesGraphService.Create(AIndex, TUsesGraphOptions.Default);
   FQueries := TCodeQueryService.Create(QuerySource);
-  TPascalPreprocessor.SetDeclaredProvider(TSymbolIndex.DeclaredIn(AIndex));
 end;
 
 destructor TCoreWorkspaceGroup.Destroy;
 begin
-  TPascalPreprocessor.SetDeclaredProvider(nil);
   FQueries := nil;
   FUsesGraph.Free;
   FOthers.Free;
@@ -267,6 +263,7 @@ begin
     begin
       Result := Assigned(FReadText) and FReadText(AFileName, AText);
     end;
+  mInput.SourceOf := FMain.State.SourceFunc(FIndex);
   ASource := TQueryRequests.Source(mInput, TReferenceSettings.From(FMain.Configuration.Settings));
   Result := True;
 end;

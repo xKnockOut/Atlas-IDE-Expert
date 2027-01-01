@@ -234,8 +234,8 @@ type
     /// <inheritdoc/>
     function UsagesCounted(const AFileName: string): Boolean;
     /// <summary>Antwort auf Declared(X) in {$IF} (#847) über AIndex: X steht als Symbol ohne umgebenden Typ im
-    /// Index. Server, MCP und --check melden sie beim Präprozessor an, sonst bleibt Declared(X) unbekannt und
-    /// beide Zweige gelten.</summary>
+    /// Index; nil ohne Index. Der Aufrufer gibt sie mit der Quelle der Datei weiter (TPascalSource.Declared); ohne sie
+    /// bleibt Declared(X) unbekannt, und beide Zweige gelten.</summary>
     class function DeclaredIn(const AIndex: ISymbolIndex): TDeclaredFunc; static;
     /// <summary>Gründe fehlender Units (#2993).</summary>
     property Gaps: IIndexGaps read FGaps implements IIndexGaps;
@@ -1006,13 +1006,21 @@ begin
 end;
 
 class function TSymbolIndex.DeclaredIn(const AIndex: ISymbolIndex): TDeclaredFunc;
+var
+  mIndex: ISymbolIndex;
 begin
+  if AIndex = nil then
+  begin
+    Result := nil;
+    Exit;
+  end;
+  mIndex := AIndex;
   Result :=
     function(const AName: string): Boolean
     var
       mLocation: TSymbolLocation;
     begin
-      for mLocation in AIndex.FindSymbols(AName) do
+      for mLocation in mIndex.FindSymbols(AName) do
       begin
         if mLocation.Symbol.Container = '' then
         begin

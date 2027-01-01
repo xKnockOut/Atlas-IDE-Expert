@@ -22,6 +22,7 @@ interface
 
 uses
   System.JSON,
+  Atlas.Common.Pascal.Contract,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.SyntaxTree,
@@ -46,6 +47,8 @@ type
     /// <summary>So viele Stellen (Deklaration und Vorkommen) prüft LocalRanges auf sichtbare Namen.</summary>
     cConflictProbes = 6;
   private
+    /// <summary>Quelle der Symbole je Datei (Projekt); nil = Vordefinitionen.</summary>
+    FSourceOf: TPascalSourceFunc;
     FStore: IDocumentStore;
     FIndex: ISymbolIndex;
     FEnsureUnit: TEnsureUnitFunc;
@@ -60,9 +63,9 @@ type
     procedure SetNamespaces(const AValue: TArray<string>);
   public
     /// <summary>Nur Methoden und Routinen (#39), ohne Namensauflösung.</summary>
-    constructor Create(const AStore: IDocumentStore); overload;
+    constructor Create(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc); overload;
     /// <summary>Auch lokale Bezeichner (#658).</summary>
-    constructor Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex;
+    constructor Create(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc; const AIndex: ISymbolIndex;
       const AEnsureUnit: TEnsureUnitFunc); overload;
     /// <summary>Registriert textDocument/linkedEditingRange als nebenläufige Anfrage.</summary>
     procedure Attach(const ARegistrar: IJsonRpcRegistrar);
@@ -95,7 +98,6 @@ uses
   Lsp.Internals.SymbolHighlights,
   Atlas.Common.Semantics.Namespaces,
   Atlas.Common.JsonRpc.Positions,
-  Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Semantics.RequestCancellation,
   Atlas.Common.Localization.Texts,
@@ -177,16 +179,18 @@ end;
 
 { TLspLinkedEditing }
 
-constructor TLspLinkedEditing.Create(const AStore: IDocumentStore);
+constructor TLspLinkedEditing.Create(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc);
 begin
   inherited Create;
+  FSourceOf := ASourceOf;
   FStore := AStore;
 end;
 
-constructor TLspLinkedEditing.Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex;
+constructor TLspLinkedEditing.Create(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc;
+  const AIndex: ISymbolIndex;
   const AEnsureUnit: TEnsureUnitFunc);
 begin
-  Create(AStore);
+  Create(AStore, ASourceOf);
   FIndex := AIndex;
   FEnsureUnit := AEnsureUnit;
 end;
@@ -228,7 +232,7 @@ begin
   end;
   // Erst in einer Variablen halten: Bei Übergabe als const würde das Objekt nie freigegeben.
   mCancellation := TRequestCancellation.Create(ACancellation);
-  mShared := TSyntaxTreeCache.Get(mDocument, mCancellation);
+  mShared := TSyntaxTreeCache.Get(mDocument, FSourceOf, mCancellation);
   mTree := mShared.Tree;
   ACancellation.ThrowIfCancellationRequested;
   mPosition := TLspPositions.ReadPosition(mPositionValue);

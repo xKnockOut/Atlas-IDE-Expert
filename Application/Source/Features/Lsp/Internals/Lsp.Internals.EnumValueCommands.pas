@@ -15,6 +15,7 @@ uses
   System.SysUtils,
   System.JSON,
   Atlas.Common.Documents.Contract,
+  Atlas.Common.Pascal.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Semantics.NameResolver;
 
@@ -24,7 +25,7 @@ type
     cCommand = 'atlas.server.enumValues';
   public
     /// <summary>Befehl atlas.server.enumValues mit den Argumenten URI und Position {line, character}.</summary>
-    class function Execute(const AStore: IDocumentStore; const AIndex: ISymbolIndex;
+    class function Execute(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc; const AIndex: ISymbolIndex;
       const AEnsureUnit: TEnsureUnitFunc; const ANamespaces: TArray<string>; const AReadText: TDocumentReadText;
       const AArguments: TJSONArray): TJSONValue; static;
   end;
@@ -55,7 +56,8 @@ const
 
 { TEnumValueCommands }
 
-class function TEnumValueCommands.Execute(const AStore: IDocumentStore; const AIndex: ISymbolIndex;
+class function TEnumValueCommands.Execute(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc;
+  const AIndex: ISymbolIndex;
   const AEnsureUnit: TEnsureUnitFunc; const ANamespaces: TArray<string>; const AReadText: TDocumentReadText;
   const AArguments: TJSONArray): TJSONValue;
 var
@@ -78,7 +80,7 @@ begin
     raise EJsonRpcError.Create(TJsonRpcErrorCode.cInvalidParams, cTexts[TEnumValueCommandsText.DocumentIsNotOpen].Text +
       mUri);
   end;
-  mShared := TSyntaxTreeCache.Get(mDocument);
+  mShared := TSyntaxTreeCache.Get(mDocument, ASourceOf);
   mValues := nil;
   mResolver := TNameResolver.Create(AIndex, AEnsureUnit);
   try

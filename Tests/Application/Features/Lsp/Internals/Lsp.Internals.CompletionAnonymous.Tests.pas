@@ -424,7 +424,7 @@ begin
   mCompletion := nil;
   mDispatcher := nil;
   try
-    mCompletion := TLspCompletion.Create(mStore, FIndex);
+    mCompletion := TLspCompletion.Create(mStore, nil, FIndex);
     mDispatcher := TJsonRpcDispatcher.Create;
     mCompletion.Attach(mDispatcher);
     // Nach "(": nur das Gerüst.

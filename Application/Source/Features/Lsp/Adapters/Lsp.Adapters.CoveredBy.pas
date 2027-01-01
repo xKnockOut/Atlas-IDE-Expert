@@ -5,6 +5,7 @@ unit Lsp.Adapters.CoveredBy;
 interface
 
 uses
+  Atlas.Common.Pascal.Contract,
   System.JSON,
   Atlas.Common.Index.Contract,
   Atlas.Common.JsonRpc.Contract,
@@ -34,6 +35,8 @@ type
     Namespaces: TDocumentNamesFunc;
     /// <summary>Text mit ungespeicherten Puffern des Editors.</summary>
     ReadText: TReferenceReadText;
+    /// <summary>Symbole, Includes und Declared je Datei aus ihrem Projekt; nil = Vordefinitionen.</summary>
+    SourceOf: TPascalSourceFunc;
     ScopeFor: TLspTestScopeFunc;
     /// <summary>Vor atlas/coveredBy: erst die offene Datei prüfen lassen; nil = nicht warten.</summary>
     AwaitBackground: TLspAwaitBackground;
@@ -143,6 +146,7 @@ begin
   Result := Default(TCoveredRequest);
   Result.Files := mScope.Files;
   Result.ReadText := FServices.ReadText;
+  Result.SourceOf := FServices.SourceOf;
   Result.Options := mScope.Options;
   if not AParams.TryGetValue<Integer>('depth', mDepth) then
   begin
@@ -230,6 +234,7 @@ begin
   mProfile.Depth := mRequest.Options.Depth;
   mProfile.Tests := mRequest.Options.Tests;
   mProfile.ReadText := FServices.ReadText;
+  mProfile.SourceOf := FServices.SourceOf;
   mProfile.TimeoutMs := TTestProfile.cDefaultTimeoutMs;
   mResolver := TNameResolver.Create(FServices.Index, FServices.EnsureUnit);
   try

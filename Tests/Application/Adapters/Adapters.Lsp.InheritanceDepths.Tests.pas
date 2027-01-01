@@ -41,7 +41,7 @@ var
   mLsp: ILspInheritanceDepths;
   mItems: TArray<TStructureMetrics>;
 begin
-  mRules := TRuleInheritanceDepths.Create;
+  mRules := TRuleInheritanceDepths.Create(nil);
   mLsp := TLspInheritanceDepthsAdapter.Wrap(mRules);
   mItems := mLsp.Depths(cFile, cKette, nil);
   Assert.AreEqual(1, Integer(Length(mItems)));

@@ -747,10 +747,11 @@ begin
   end;
   if FGroup = nil then
   begin
-    TLinterIndexCoverage.Write(FOptions, nil, nil, FCheck.Settings, FHost);
+    TLinterIndexCoverage.Write(FOptions, nil, nil, nil, FCheck.Settings, FHost);
     Exit;
   end;
-  TLinterIndexCoverage.Write(FOptions, FGroup.Index, FGroup.Main.State.Namespaces, FCheck.Settings, FHost);
+  TLinterIndexCoverage.Write(FOptions, FGroup.Index, FGroup.Main.State.Namespaces,
+    FGroup.Main.State.SourceFunc(FGroup.Index), FCheck.Settings, FHost);
 end;
 
 function TLinterCheck.ApplyIndexVerify(AResult: Integer): Integer;

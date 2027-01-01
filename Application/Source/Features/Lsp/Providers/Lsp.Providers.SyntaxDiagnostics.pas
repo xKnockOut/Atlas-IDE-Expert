@@ -19,7 +19,7 @@
 /// Meldungen des letzten Compilerlaufs (Providers.CompilerMessages, #40) kommen
 /// mit der Quelle "dcc" dazu, auch für Dateien, die nicht geöffnet sind.
 /// Include-Dateien (#264) sucht der Präprozessor über den Include-Resolver des
-/// gemeinsamen Baums (TSyntaxTreeCache.SetIncludeProvider, #860); deren
+/// gemeinsamen Baums (Quelle ASourceOf des Konstruktors, #860); deren
 /// $DEFINE wählen die Zweige. Baum, Syntaxfehler, Abblenden und Include-Befunde
 /// kommen aus demselben Präprozessor-Lauf je Dokumentversion.
 /// Ein Include-Zyklus ist eine Warnung, eine nicht gefundene Datei ein Hinweis.
@@ -37,6 +37,7 @@ interface
 uses
   System.SysUtils,
   System.JSON,
+  Atlas.Common.Pascal.Contract,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Findings.Contract,
@@ -109,6 +110,8 @@ type
     /// hintereinander, und jede Neuprüfung holt alle offenen Dokumente neu (#647).</summary>
     cRefreshDelayMs = 2000;
   private
+    /// <summary>Quelle der Symbole je Datei (Projekt); nil = Vordefinitionen.</summary>
+    FSourceOf: TPascalSourceFunc;
     FStore: IDocumentStore;
     FTransport: IJsonRpcTransport;
     FDebouncer: TDebouncer;
@@ -146,10 +149,12 @@ type
       const AIssues: TArray<TPreprocessorIssue>; const AInterim: TLspDiagnosticsInterim): TRuleInterim;
   public
     /// <summary>Bei ADelayMs = 0 wird sofort im Thread der Nachrichtenschleife geparst.</summary>
-    constructor Create(const AStore: IDocumentStore; const ATransport: IJsonRpcTransport;
+    constructor Create(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc;
+      const ATransport: IJsonRpcTransport;
       const AProviders: TSyntaxDiagnosticsProviders; ADelayMs: Cardinal); overload;
     /// <summary>Mit cDefaultDelayMs.</summary>
-    constructor Create(const AStore: IDocumentStore; const ATransport: IJsonRpcTransport;
+    constructor Create(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc;
+      const ATransport: IJsonRpcTransport;
       const AProviders: TSyntaxDiagnosticsProviders); overload;
     destructor Destroy; override;
     /// <summary>Meldet sich am Dokumentspeicher an.</summary>
@@ -233,12 +238,12 @@ end;
 
 /// <summary>Inaktive Bereiche aus demselben Lauf wie der Baum in BuildParams (#860): kein zweiter
 /// Präprozessor-Lauf. AIssues: Befunde des Präprozessors (Include-Dateien).</summary>
-function InactiveOf(const ADocument: ITextDocument; const ADefines: TArray<string>;
+function InactiveOf(const ADocument: ITextDocument; const ADefines: TArray<string>; const ASourceOf: TPascalSourceFunc;
   out AIssues: TArray<TPreprocessorIssue>): TArray<TInactiveRegion>;
 var
   mShared: ISharedSyntaxTree;
 begin
-  mShared := TSyntaxTreeCache.GetFor(ADocument, ADefines);
+  mShared := TSyntaxTreeCache.GetFor(ADocument, ADefines, ASourceOf);
   Result := TInactiveRegions.Regions(mShared.Processed, mShared.IncludesResolved, AIssues);
 end;
 
@@ -418,10 +423,12 @@ end;
 
 { TLspSyntaxDiagnostics }
 
-constructor TLspSyntaxDiagnostics.Create(const AStore: IDocumentStore; const ATransport: IJsonRpcTransport;
+constructor TLspSyntaxDiagnostics.Create(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc;
+  const ATransport: IJsonRpcTransport;
   const AProviders: TSyntaxDiagnosticsProviders; ADelayMs: Cardinal);
 begin
   inherited Create;
+  FSourceOf := ASourceOf;
   FStore := AStore;
   FTransport := ATransport;
   FProviders := AProviders;
@@ -437,10 +444,11 @@ begin
   end;
 end;
 
-constructor TLspSyntaxDiagnostics.Create(const AStore: IDocumentStore; const ATransport: IJsonRpcTransport;
+constructor TLspSyntaxDiagnostics.Create(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc;
+  const ATransport: IJsonRpcTransport;
   const AProviders: TSyntaxDiagnosticsProviders);
 begin
-  Create(AStore, ATransport, AProviders, cDefaultDelayMs);
+  Create(AStore, ASourceOf, ATransport, AProviders, cDefaultDelayMs);
 end;
 
 destructor TLspSyntaxDiagnostics.Destroy;
@@ -620,7 +628,7 @@ begin
   end;
   // Nicht bei Syntaxfehlern, dann fehlen Bezeichner. Entscheidend ist der Baum, nicht die Meldungen: Auch mit
   // abgeschalteter Regel "syntax" (#1022) wäre die Auswertung unsicher.
-  mTree := TSyntaxTreeCache.GetFor(ADocument, AInput.Defines);
+  mTree := TSyntaxTreeCache.GetFor(ADocument, AInput.Defines, FSourceOf);
   if Length(mTree.Tree.Diagnostics) > 0 then
   begin
     Exit;
@@ -708,7 +716,7 @@ begin
   mIssues := nil;
   if FProviders.CurrentDefines(ADocument.Uri, mInput.Defines) then
   begin
-    mInput.Inactive := InactiveOf(ADocument, mInput.Defines, mIssues);
+    mInput.Inactive := InactiveOf(ADocument, mInput.Defines, FSourceOf, mIssues);
   end;
   mInput.Rules := FProviders.CurrentRules(ADocument.Uri, ACancelled);
   mInput.DelphiVersion := FProviders.CurrentVersion(ADocument.Uri);

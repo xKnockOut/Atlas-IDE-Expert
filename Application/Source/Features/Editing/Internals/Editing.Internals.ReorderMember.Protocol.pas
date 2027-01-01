@@ -17,7 +17,8 @@ interface
 
 uses
   System.JSON,
-  Atlas.Common.Documents.Contract;
+  Atlas.Common.Documents.Contract,
+  Atlas.Common.Pascal.Contract;
 
 type
   TReorderMemberProtocol = class
@@ -26,7 +27,8 @@ type
     cAnnotationId = 'reorderMember';
   public
     /// <summary>Führt den Befehl aus; der Aufrufer übernimmt das Ergebnis.</summary>
-    class function Execute(const AStore: IDocumentStore; const AArguments: TJSONArray): TJSONValue; static;
+    class function Execute(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc;
+      const AArguments: TJSONArray): TJSONValue; static;
   end;
 
 implementation
@@ -119,7 +121,8 @@ end;
 
 { TReorderMemberProtocol }
 
-class function TReorderMemberProtocol.Execute(const AStore: IDocumentStore; const AArguments: TJSONArray): TJSONValue;
+class function TReorderMemberProtocol.Execute(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc;
+  const AArguments: TJSONArray): TJSONValue;
 var
   mUri, mReason: string;
   mDocument: ITextDocument;
@@ -139,7 +142,7 @@ begin
       cTexts[TReorderMemberProtocolText.DocumentIsNotOpen].Fmt([mUri]));
   end;
   mRequest := RequestOf(AArguments);
-  mShared := TSyntaxTreeCache.Get(mDocument);
+  mShared := TSyntaxTreeCache.Get(mDocument, ASourceOf);
   if not TReorderMember.Plan(mShared.Tree, mDocument.Text, mRequest, mResult, mReason) then
   begin
     raise EJsonRpcError.Create(TJsonRpcErrorCode.cRequestFailed, mReason);

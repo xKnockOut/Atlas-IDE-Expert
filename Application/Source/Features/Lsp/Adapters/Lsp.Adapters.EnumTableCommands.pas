@@ -81,7 +81,7 @@ begin
   begin
     Exit;
   end;
-  mShared := TSyntaxTreeCache.Get(mDocument, nil);
+  mShared := TSyntaxTreeCache.Get(mDocument, SourceOf, nil);
   mResolver := NewResolver;
   try
     mResolver.PinTree(mShared.Tree, TDocumentUris.ToPath(AUri));
@@ -110,7 +110,7 @@ begin
     'refactoring.enumTables'));
   mContext := Default(TEnumTablesContext);
   mContext.ResourceStrings := mSettings.EnumTablesResourceStrings;
-  Result := TLspEnumTables.Execute(TEnumTablesDocument.Create(TSyntaxTreeCache.Get(mDocument, nil).Tree,
+  Result := TLspEnumTables.Execute(TEnumTablesDocument.Create(TSyntaxTreeCache.Get(mDocument, SourceOf, nil).Tree,
     TDocumentUris.ToPath(mUri), mDocument.Text, TLspPositions.ReadPosition(AArguments.Items[1])),
     AArguments.Items[2].Value, Trim(AArguments.Items[3].Value), mContext);
   Log('Namenstabelle angelegt');
@@ -135,7 +135,8 @@ begin
   mContext.ReadText := Reader;
   mResolver := NewResolver;
   try
-    mAnswer := TLspEnumTables.Sync(mResolver, TEnumTablesDocument.Create(TSyntaxTreeCache.Get(mDocument, nil).Tree,
+    mAnswer := TLspEnumTables.Sync(mResolver,
+      TEnumTablesDocument.Create(TSyntaxTreeCache.Get(mDocument, SourceOf, nil).Tree,
       TDocumentUris.ToPath(mUri), mDocument.Text, TLspPositions.ReadPosition(AArguments.Items[1])), mContext);
   finally
     mResolver.Free;

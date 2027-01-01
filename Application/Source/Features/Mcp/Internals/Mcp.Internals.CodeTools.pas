@@ -345,7 +345,8 @@ begin
     try
       mResolver.Namespaces := FNamespaces;
       Result := TReferences.Find(mResolver, FIndex, mTree, TReferenceSearch.Create(ALocation.FileName,
-        ALocation.Symbol.SelectionRange.StartPos, False, mFiles, FReadText), SettingsOf(ALocation.FileName), nil);
+        ALocation.Symbol.SelectionRange.StartPos, False, mFiles, FReadText, FCheckSource),
+        SettingsOf(ALocation.FileName), nil);
     finally
       mResolver.Free;
     end;
@@ -624,7 +625,7 @@ begin
   mFiles := ProvidedFiles(FFiles);
   mLines := TStringList.Create;
   try
-    mTree := TSyntaxTreeCache.ParseFile(mLocation.FileName, mText);
+    mTree := TSyntaxTreeCache.ParseFile(mLocation.FileName, mText, FCheckSource);
     try
       mResolver := TNameResolver.Create(FIndex, FEnsureUnit);
       try
@@ -638,14 +639,14 @@ begin
         if ADirection in [TMcpCallDirection.Incoming, TMcpCallDirection.Both] then
         begin
           AddCalls(mLines, cTexts[TCodeToolsText.CalledBy].Text, '←',
-            THierarchies.IncomingCalls(THierarchyCallSource.Create(mResolver, FIndex, FReadText, nil), mItem, mFiles,
-            SettingsOf(mItem.FileName)));
+            THierarchies.IncomingCalls(THierarchyCallSource.Create(mResolver, FIndex, FReadText, FCheckSource, nil),
+            mItem, mFiles, SettingsOf(mItem.FileName)));
         end;
         if ADirection in [TMcpCallDirection.Outgoing, TMcpCallDirection.Both] then
         begin
           AddCalls(mLines, cTexts[TCodeToolsText.Calls].Text, '→',
-            THierarchies.OutgoingCalls(mResolver, FIndex, mItem,
-            FReadText, nil));
+            THierarchies.OutgoingCalls(THierarchyCallSource.Create(mResolver, FIndex, FReadText, FCheckSource, nil),
+            mItem));
         end;
       finally
         mResolver.Free;
@@ -794,7 +795,7 @@ begin
   end;
   mOptions := ImpactOptionsOf(Self, FImpactOptionsFor, mLocation.FileName);
   mOptions.Depth := TImpactAnalysis.ClampDepth(ADepth);
-  mTree := TSyntaxTreeCache.ParseFile(mLocation.FileName, mText);
+  mTree := TSyntaxTreeCache.ParseFile(mLocation.FileName, mText, FCheckSource);
   try
     mResolver := TNameResolver.Create(FIndex, FEnsureUnit);
     try
@@ -806,14 +807,13 @@ begin
       end;
       if Assigned(FFiles) then
       begin
-        mFound := TImpactAnalysis.Analyze(mResolver, FIndex, mStart, TImpactSources.Create(FFiles(), FReadText),
-          mOptions,
-          nil);
+        mFound := TImpactAnalysis.Analyze(mResolver, FIndex, mStart, TImpactSources.Create(FFiles(), FReadText,
+          FCheckSource), mOptions, nil);
       end
       else
       begin
-        mFound := TImpactAnalysis.Analyze(mResolver, FIndex, mStart, TImpactSources.Create(nil, FReadText), mOptions,
-          nil);
+        mFound := TImpactAnalysis.Analyze(mResolver, FIndex, mStart, TImpactSources.Create(nil, FReadText,
+          FCheckSource), mOptions, nil);
       end;
     finally
       mResolver.Free;
@@ -879,7 +879,7 @@ begin
   begin
     raise EMcpToolError.CreateFmt(cTexts[TCodeToolsText.FileNotReadable].Text, [AFileName]);
   end;
-  mTree := TSyntaxTreeCache.ParseFile(AFileName, mText);
+  mTree := TSyntaxTreeCache.ParseFile(AFileName, mText, FCheckSource);
   try
     mResolver := TNameResolver.Create(FIndex, FEnsureUnit);
     try

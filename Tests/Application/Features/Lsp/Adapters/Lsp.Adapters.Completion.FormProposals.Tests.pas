@@ -621,7 +621,7 @@ begin
   mCompletion := nil;
   mDispatcher := nil;
   try
-    mCompletion := TLspCompletion.Create(mStore, FIndex);
+    mCompletion := TLspCompletion.Create(mStore, nil, FIndex);
     mDispatcher := TJsonRpcDispatcher.Create;
     mCompletion.Hooks.ReadText :=
       function(const AFileName: string; out AText: string): Boolean

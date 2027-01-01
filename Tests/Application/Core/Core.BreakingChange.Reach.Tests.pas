@@ -155,7 +155,7 @@ begin
   mRead := ReadUnit;
   mNow := 0;
   Result := Default(TBreakingChangeReachSources);
-  Result.Current := TCoreAffectedSources.New(FResolver, FIndex, mRead);
+  Result.Current := TCoreAffectedSources.New(FResolver, FIndex, mRead, nil);
   Result.Request.Files := [FullName(cCashPath), FullName(cStorePath), FullName(cTestPath)];
   Result.Request.Options := TImpactOptions.Default;
   Result.Clock :=

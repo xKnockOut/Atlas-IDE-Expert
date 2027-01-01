@@ -255,7 +255,7 @@ begin
     function(const AFileName: string; out AText: string): Boolean
     begin
       Result := mFiles.TryGetValue(AFileName, AText);
-    end, nil);
+    end, nil, nil);
   try
     Result := mSearch.Find(ARequest, nil);
   finally
@@ -577,7 +577,7 @@ begin
   Assert.AreEqual('Knotengrenze', mFound.AbortReason);
   // Abbruch von außen (MCP-Cancel).
   Build;
-  mEngine := TSymbolPathSearch.Create(FIndex, FGraph, FLocator, nil, nil);
+  mEngine := TSymbolPathSearch.Create(FIndex, FGraph, FLocator, nil, nil, nil);
   try
     mFound := mEngine.Find(Request('uKundenForm', 'uDatenbank'),
       function: Boolean

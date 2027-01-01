@@ -146,7 +146,7 @@ begin
   mFeature := nil;
   try
     mDispatcher := TJsonRpcDispatcher.Create;
-    mFeature := TLspSelectionRanges.Create(mStore);
+    mFeature := TLspSelectionRanges.Create(mStore, nil);
     mFeature.Attach(mDispatcher);
     mRequest := TJSONObject.ParseJSONValue(
       '{"jsonrpc":"2.0","id":1,"method":"textDocument/selectionRange","params":{' +

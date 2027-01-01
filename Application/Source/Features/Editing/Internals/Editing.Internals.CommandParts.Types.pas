@@ -104,7 +104,7 @@ begin
   begin
     mScope := TTypeAliasScope.InUnit;
   end;
-  mShared := TSyntaxTreeCache.Get(mDocument, nil);
+  mShared := TSyntaxTreeCache.Get(mDocument, SourceOf, nil);
   mResolver := NewResolver;
   try
     mResolver.PinTree(mShared.Tree, TDocumentUris.ToPath(AUri));
@@ -140,7 +140,7 @@ begin
   mContext.Scope := Trim(AArguments.Items[3].Value);
   mResolver := NewResolver;
   try
-    mAnswer := TTypeAliasProtocol.Execute(mResolver, TSyntaxTreeCache.Get(mDocument, nil).Tree,
+    mAnswer := TTypeAliasProtocol.Execute(mResolver, TSyntaxTreeCache.Get(mDocument, SourceOf, nil).Tree,
       TDocumentUris.ToPath(mUri), mDocument.Text, TLspPositions.ReadPosition(AArguments.Items[1]), mContext);
   finally
     mResolver.Free;
@@ -169,7 +169,7 @@ begin
   mContext.ReadText := Reader;
   mResolver := NewResolver;
   try
-    mAnswer := TTypeAliasProtocol.ExecuteInline(mResolver, TSyntaxTreeCache.Get(mDocument, nil).Tree,
+    mAnswer := TTypeAliasProtocol.ExecuteInline(mResolver, TSyntaxTreeCache.Get(mDocument, SourceOf, nil).Tree,
       TDocumentUris.ToPath(mUri), mDocument.Text, TLspPositions.ReadPosition(AArguments.Items[1]), mContext);
   finally
     mResolver.Free;
@@ -187,7 +187,8 @@ begin
   Result := nil;
   if TryOpen(AUri, Settings(AUri).Overloads, ['.pas', '.dpr'], mDocument) then
   begin
-    Result := TOverloadsProtocol.Actions(TSyntaxTreeCache.Get(mDocument, nil).Tree, mDocument.Text, AUri, APosition);
+    Result := TOverloadsProtocol.Actions(TSyntaxTreeCache.Get(mDocument, SourceOf, nil).Tree, mDocument.Text, AUri,
+      APosition);
   end;
 end;
 
@@ -204,7 +205,7 @@ begin
   mDocument := Open(mUri, Settings(mUri).Overloads, Disabled(cTexts[TTypeRefactoringText.Overloads].Text,
     'refactoring.overloads'));
   mFileName := TDocumentUris.ToPath(mUri);
-  mShared := TSyntaxTreeCache.Get(mDocument, nil);
+  mShared := TSyntaxTreeCache.Get(mDocument, SourceOf, nil);
   mResolver := NewResolver;
   try
     mResolver.PinTree(mShared.Tree, mFileName);
@@ -229,7 +230,7 @@ begin
   Result := nil;
   if TryOpen(AUri, Settings(AUri).ChangeType, mDocument) then
   begin
-    Result := TChangeTypeProtocol.Actions(TSyntaxTreeCache.Get(mDocument, nil).Tree, mDocument.Text, AUri,
+    Result := TChangeTypeProtocol.Actions(TSyntaxTreeCache.Get(mDocument, SourceOf, nil).Tree, mDocument.Text, AUri,
       APosition);
   end;
 end;

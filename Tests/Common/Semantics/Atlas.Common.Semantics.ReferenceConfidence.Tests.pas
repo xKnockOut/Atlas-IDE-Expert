@@ -496,8 +496,8 @@ begin
   mRename := nil;
   mDispatcher := nil;
   try
-    mReferences := TLspReferences.Create(mStore, FIndex, ReadText, mFiles);
-    mRename := TLspRename.Create(mStore, FIndex, ReadText, mFiles);
+    mReferences := TLspReferences.Create(mStore, nil, FIndex, ReadText, mFiles);
+    mRename := TLspRename.Create(mStore, nil, FIndex, ReadText, mFiles);
     mDispatcher := TJsonRpcDispatcher.Create;
     mReferences.SettingsFor := mProvider;
     mRename.SettingsFor := mProvider;
@@ -565,7 +565,7 @@ begin
   mItem.SelectionRange := TTextRange.Create(TTestSource.PositionOf(cUnitKunden, 'Speichern; override'),
     TTestSource.PositionOf(cUnitKunden, '; override'));
   mItem.Range := mItem.SelectionRange;
-  mCalls := THierarchies.IncomingCalls(THierarchyCallSource.Create(FResolver, FIndex, ReadText, nil), mItem,
+  mCalls := THierarchies.IncomingCalls(THierarchyCallSource.Create(FResolver, FIndex, ReadText, nil, nil), mItem,
     [cKundenFile, cHauptFile], Settings(True, False));
   mKinds := '';
   for mCall in mCalls do
@@ -584,7 +584,7 @@ begin
   end;
   // Ohne Einstufung nur der sichere Aufrufer.
   Assert.AreEqual(1, Integer(Length(THierarchies.IncomingCalls(THierarchyCallSource.Create(FResolver, FIndex,
-    ReadText, nil), mItem, [cKundenFile, cHauptFile], Settings(False, False)))));
+    ReadText, nil, nil), mItem, [cKundenFile, cHauptFile], Settings(False, False)))));
 end;
 
 procedure TReferenceConfidenceTests.McpListsSureThenInferred;

@@ -176,7 +176,7 @@ begin
       begin
         AText := cUnitBasis;
       end;
-    end);
+    end, nil);
   try
     Assert.IsTrue(mTargets.Answer(mLine, AAnswer));
   finally
@@ -328,7 +328,7 @@ var
   mCall: TJSONObject;
   mTargets: TLspStepTargets;
 begin
-  mTargets := TLspStepTargets.Create(FResolver, FIndex, FTree, cUnitHaupt, cHauptFile, nil);
+  mTargets := TLspStepTargets.Create(FResolver, FIndex, FTree, cUnitHaupt, cHauptFile, nil, nil);
   try
     mJson := mTargets.Execute(63);
   finally

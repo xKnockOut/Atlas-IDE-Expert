@@ -112,6 +112,7 @@ type
 implementation
 
 uses
+  Atlas.Common.Index.SymbolIndex,
   Core.Workspace.Requests,
   Core.Workspace.IndexGaps,
   System.StrUtils,
@@ -442,6 +443,7 @@ begin
   mResolver := NewResolver(ALoaded);
   mRequest.ResolveUnit := TCoreIndexGaps.ResolverOf(mResolver, ASettings.IndexExclude, mRequest.Files);
   mRequest.GapProbe := TCoreIndexGaps.ProbeOf(mResolver, ASettings.IndexExclude);
+  mRequest.Declared := TSymbolIndex.DeclaredIn(Index);
   FService.Scheduler := FParts.Setup.Scheduler;
   PrepareCache(ALoaded, ASettings, mRequest);
   Publish(ALoaded, mRequest);

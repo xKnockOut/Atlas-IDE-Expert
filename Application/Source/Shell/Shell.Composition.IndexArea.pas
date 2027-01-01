@@ -71,10 +71,9 @@ type
     /// neu.</summary>
     procedure RevalidateLater;
   public
-    /// <summary>Legt Index und Uses-Graph an, meldet Declared(X) an und hängt die Ordner an den Verteiler.</summary>
+    /// <summary>Legt Index und Uses-Graph an und hängt die Ordner an den Verteiler.</summary>
     constructor Create(const AServices: TShellIndexAreaServices);
-    /// <summary>Gibt Ordner und Uses-Graph frei und lässt den Index los; Declared(X) meldet die Komposition
-    /// ab.</summary>
+    /// <summary>Gibt Ordner und Uses-Graph frei und lässt den Index los.</summary>
     destructor Destroy; override;
     /// <summary>Ein Ordner hat sein Projekt geladen: Namespaces und Bibliotheksordner neu verteilen.</summary>
     procedure ProjectLoaded;
@@ -96,7 +95,6 @@ uses
   System.StrUtils,
   Atlas.Common.Index.SymbolIndex,
   Lsp.Adapters.IdeIndex,
-  Atlas.Common.Pascal.Preprocessor,
   Atlas.Common.Architecture.Contract,
   Core.Workspace;
 
@@ -108,9 +106,6 @@ begin
   FServices := AServices;
   FIndex := TSymbolIndex.Create;
   FUsesGraph := TUsesGraphService.Create(FIndex, TUsesGraphOptions.Default);
-  // Declared(X) in {$IF} fragt den Index (#847). Die Referenz hält den Index, bis die Komposition den Anbieter
-  // abmeldet.
-  TPascalPreprocessor.SetDeclaredProvider(TSymbolIndex.DeclaredIn(FIndex));
   FFolders := TLspWorkspaceFolders.Create;
   FFolders.OnChanged := FoldersChanged;
   FFolders.Attach(FServices.Dispatcher);

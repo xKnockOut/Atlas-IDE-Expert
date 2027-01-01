@@ -4,6 +4,7 @@ unit Lsp.Contract.Editor;
 interface
 
 uses
+  Atlas.Common.Pascal.Contract,
   System.JSON,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Documents.Contract,
@@ -35,6 +36,8 @@ type
     /// <summary>Bedingte Symbole sind bekannt, dieselben wie beim Abblenden inaktiver Zweige.</summary>
     HasDefines: Boolean;
     Defines: TArray<string>;
+    /// <summary>Antwort auf Declared(X) in Direktiven; nil = unbekannt.</summary>
+    Declared: TDeclaredFunc;
   end;
 
   /// <summary>Direktiven des Dokuments AUri.</summary>

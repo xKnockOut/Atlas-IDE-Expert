@@ -32,6 +32,7 @@ uses
   System.JSON,
   System.Generics.Collections,
   Atlas.Common.Documents.Contract,
+  Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Index.Contract,
   Atlas.Common.Semantics.NameResolver,
@@ -77,6 +78,8 @@ type
     cMaxText = 80;
     cMaxTargets = 50;
   private
+    /// <summary>Quelle der Symbole je Datei (Projekt); nil = Vordefinitionen.</summary>
+    FSourceOf: TPascalSourceFunc;
     FResolver: TNameResolver;
     FIndex: ISymbolIndex;
     FTree: TSyntaxTree;
@@ -153,7 +156,7 @@ type
     /// <summary>Befehl über AResolver und ATree (beide nicht übernommen) samt Text und Dateiname; AIndex und AReadText
     /// für die Rümpfe in anderen Units.</summary>
     constructor Create(AResolver: TNameResolver; const AIndex: ISymbolIndex; ATree: TSyntaxTree;
-      const AText, AFileName: string; const AReadText: TMetricsReadText);
+      const AText, AFileName: string; const AReadText: TMetricsReadText; const ASourceOf: TPascalSourceFunc);
     destructor Destroy; override;
     /// <summary>Aufrufe der Anweisung an ALine (ab 0); False ohne Anweisung.</summary>
     function Answer(ALine: Integer; out AAnswer: TLspStepAnswer): Boolean;
@@ -209,9 +212,10 @@ end;
 { TLspStepTargets }
 
 constructor TLspStepTargets.Create(AResolver: TNameResolver; const AIndex: ISymbolIndex; ATree: TSyntaxTree;
-  const AText, AFileName: string; const AReadText: TMetricsReadText);
+  const AText, AFileName: string; const AReadText: TMetricsReadText; const ASourceOf: TPascalSourceFunc);
 begin
   inherited Create;
+  FSourceOf := ASourceOf;
   FResolver := AResolver;
   FIndex := AIndex;
   FTree := ATree;
@@ -262,7 +266,7 @@ begin
   Result := nil;
   if Assigned(FReadText) and FReadText(AFileName, mText) then
   begin
-    Result := TSyntaxTreeCache.ParseFile(AFileName, mText);
+    Result := TSyntaxTreeCache.ParseFile(AFileName, mText, FSourceOf);
   end;
   FTrees.Add(TPathKeys.KeyOf(AFileName), Result);
 end;

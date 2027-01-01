@@ -119,7 +119,7 @@ begin
   end;
   // Erst in einer Variablen halten: Bei Übergabe als const würde das Objekt nie freigegeben.
   mCancellation := TRequestCancellation.Create(ACancellation);
-  mShared := TSyntaxTreeCache.Get(mDocument, mCancellation);
+  mShared := TSyntaxTreeCache.Get(mDocument, FSourceOf, mCancellation);
   ACancellation.ThrowIfCancellationRequested;
   mResolver := TNameResolver.Create(FIndex, FEnsureUnit);
   try

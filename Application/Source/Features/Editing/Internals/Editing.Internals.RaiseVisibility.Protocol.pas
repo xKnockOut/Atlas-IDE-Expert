@@ -15,6 +15,7 @@ interface
 uses
   System.JSON,
   Atlas.Common.Documents.Contract,
+  Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.SyntaxTree;
 
 type
@@ -29,7 +30,8 @@ type
     /// <summary>Alle Aktionen für das Mitglied AName, dessen Deklaration an APosition in AText steht, als
     /// JSON-Array von Code-Aktionen; leer, wenn es keine gibt. Aktionen, die einen Merge-Konflikt berühren, fehlen.
     /// Parst AText selbst. Der Aufrufer übernimmt das Array.</summary>
-    class function Execute(const AUri, AText: string; const APosition: TTextPosition; const AName: string):
+    class function Execute(const AUri, AText: string; const ASourceOf: TPascalSourceFunc;
+      const APosition: TTextPosition; const AName: string):
       TJSONArray; static;
   end;
 
@@ -58,7 +60,8 @@ begin
   end;
 end;
 
-class function TRaiseVisibilityProtocol.Execute(const AUri, AText: string; const APosition: TTextPosition;
+class function TRaiseVisibilityProtocol.Execute(const AUri, AText: string; const ASourceOf: TPascalSourceFunc;
+  const APosition: TTextPosition;
   const AName: string): TJSONArray;
 var
   mTree: TSyntaxTree;
@@ -67,7 +70,7 @@ var
 begin
   mConflicts := TConflictGuard.Areas(AText);
   Result := TJSONArray.Create;
-  mTree := TSyntaxTreeCache.ParseFile(TDocumentUris.PathOrSelf(AUri), AText);
+  mTree := TSyntaxTreeCache.ParseFile(TDocumentUris.PathOrSelf(AUri), AText, ASourceOf);
   try
     for mAction in TRaiseVisibility.Actions(AText, mTree, APosition, AName, True) do
     begin

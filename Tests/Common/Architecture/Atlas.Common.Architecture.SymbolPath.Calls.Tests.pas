@@ -109,7 +109,7 @@ begin
   FTable := TSymbolPathNodeTable.Create(FIndex);
   FGraph := TSymbolPathGraph.Create(FTable, nil);
   FGraph.Configure([Low(TSymbolPathEdgeKind)..High(TSymbolPathEdgeKind)], False, nil);
-  FCalls := TSymbolPathCalls.Create(FTable, FGraph, Reader(), nil, nil);
+  FCalls := TSymbolPathCalls.Create(FTable, FGraph, Reader(), nil, nil, nil);
 end;
 
 procedure TSymbolPathCallsTests.TearDown;
@@ -154,7 +154,7 @@ procedure TSymbolPathCallsTests.NoCallsWithoutReader;
 var
   mCalls: TSymbolPathCalls;
 begin
-  mCalls := TSymbolPathCalls.Create(FTable, FGraph, nil, nil, nil);
+  mCalls := TSymbolPathCalls.Create(FTable, FGraph, nil, nil, nil, nil);
   try
     Assert.AreEqual(0, Integer(Length(mCalls.CallsOf(NodeOf('Start')))));
   finally

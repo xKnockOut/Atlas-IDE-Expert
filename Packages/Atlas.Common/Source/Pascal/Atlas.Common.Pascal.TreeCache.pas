@@ -8,11 +8,11 @@
 /// - Wird für eine Datei eine neuere Version geparst, bricht ein noch laufender
 ///   Parse der älteren ab; sein unvollständiger Baum wird nicht abgelegt.
 /// - Get liefert den Baum nur aus den aktiven {$IFDEF}-Zweigen (#845), mit den
-///   Symbolen des Projekts aus dem DefinesProvider (ohne: Vordefinitionen). Die
+///   Symbolen des Projekts aus der Quelle des Aufrufers (ohne: Vordefinitionen). Die
 ///   Symbole gehören zum Schlüssel: Nach einem Wechsel von Plattform oder
 ///   Konfiguration parst der nächste Zugriff neu. GetAll liefert den Baum aus
 ///   allen Zweigen für Funktionen, die bewusst beide Seiten sehen müssen.
-/// - Mit IncludeProvider (#860) liest der Präprozessor {$I datei.inc}: Dort
+/// - Mit Include-Suche in der Quelle (#860) liest der Präprozessor {$I datei.inc}: Dort
 ///   gesetzte Symbole wählen die Zweige der Datei. Der Lauf steht in Processed,
 ///   damit Abblenden, Include-Befunde und Inlay-Hinweise ihn nicht wiederholen.
 ///   Ändert sich eine Include-Datei, macht IncludesChanged die Bäume mit $I ungültig.
@@ -49,13 +49,6 @@ type
     function IncludesResolved: Boolean;
   end;
 
-  /// <summary>Symbole des Projekts zu einer Datei; False, wenn keine bekannt sind.</summary>
-  TTreeDefinesProvider = reference to function(const AUri: string; out ADefines: TArray<string>): Boolean;
-
-  /// <summary>Include-Resolver zu einer Datei (#860, Server: Suchpfade ihres Projekts); nil = $I nicht lesen.
-  /// </summary>
-  TTreeIncludeProvider = reference to function(const AUri: string): TIncludeResolver;
-
   /// <summary>Kennzahlen des Caches seit Programmstart (#1356).</summary>
   TSyntaxTreeCacheStats = record
     /// <summary>Zugriffe über Get, GetFor und GetAll.</summary>
@@ -72,31 +65,26 @@ type
   TSyntaxTreeCache = class
   public
     /// <summary>Baum der Momentaufnahme aus den aktiven Zweigen, höchstens einmal je Version und
-    /// Symbolstand geparst. ACancellation bricht nur den Ausweichweg ab, wenn der gemeinsame Parse von
-    /// einer neueren Version überholt wurde.</summary>
-    class function Get(const ADocument: ITextDocument;
+    /// Symbolstand geparst. ASourceOf nennt Symbole und Include-Suche der Datei (nil = Vordefinitionen).
+    /// ACancellation bricht nur den Ausweichweg ab, wenn der gemeinsame Parse von einer neueren Version überholt
+    /// wurde.</summary>
+    class function Get(const ADocument: ITextDocument; const ASourceOf: TPascalSourceFunc;
       const ACancellation: IPascalCancellation): ISharedSyntaxTree; overload; static;
     /// <summary>Wie oben ohne Abbruch (ACancellation = nil).</summary>
-    class function Get(const ADocument: ITextDocument): ISharedSyntaxTree; overload; static;
-    /// <summary>Wie Get, mit ausdrücklichen Symbolen statt denen des DefinesProvider.</summary>
-    class function GetFor(const ADocument: ITextDocument; const ADefines: TArray<string>;
-      const ACancellation: IPascalCancellation): ISharedSyntaxTree; overload; static;
-    /// <summary>Wie oben ohne Abbruch (ACancellation = nil).</summary>
-    class function GetFor(const ADocument: ITextDocument; const ADefines: TArray<string>): ISharedSyntaxTree;
+    class function Get(const ADocument: ITextDocument; const ASourceOf: TPascalSourceFunc): ISharedSyntaxTree;
       overload; static;
+    /// <summary>Wie Get, mit den Symbolen ADefines statt denen aus ASourceOf.</summary>
+    class function GetFor(const ADocument: ITextDocument; const ADefines: TArray<string>;
+      const ASourceOf: TPascalSourceFunc; const ACancellation: IPascalCancellation): ISharedSyntaxTree;
+      overload; static;
+    /// <summary>Wie oben ohne Abbruch (ACancellation = nil).</summary>
+    class function GetFor(const ADocument: ITextDocument; const ADefines: TArray<string>;
+      const ASourceOf: TPascalSourceFunc): ISharedSyntaxTree; overload; static;
     /// <summary>Wie Get, aber aus allen Zweigen der bedingten Kompilierung (#845).</summary>
     class function GetAll(const ADocument: ITextDocument;
       const ACancellation: IPascalCancellation): ISharedSyntaxTree; overload; static;
     /// <summary>Wie oben ohne Abbruch (ACancellation = nil).</summary>
     class function GetAll(const ADocument: ITextDocument): ISharedSyntaxTree; overload; static;
-    /// <summary>Symbole, unter denen Get die Datei liest; leer = Vordefinitionen.</summary>
-    class function DefinesOf(const AUri: string): TArray<string>; static;
-    /// <summary>Quelle der Projektsymbole (Server: aktives Projekt der Datei); nil = Vordefinitionen.</summary>
-    class procedure SetDefinesProvider(const AProvider: TTreeDefinesProvider); static;
-    /// <summary>Quelle der Include-Resolver (#860); nil = {$I} wird nicht gelesen.</summary>
-    class procedure SetIncludeProvider(const AProvider: TTreeIncludeProvider); static;
-    /// <summary>Include-Resolver, mit dem Get die Datei liest; nil ohne IncludeProvider.</summary>
-    class function IncludeResolverOf(const AUri: string): TIncludeResolver; static;
     /// <summary>Eine Include-Datei hat sich geändert: Bäume von Texten mit $I werden beim nächsten Zugriff
     /// neu geparst.</summary>
     class procedure IncludesChanged; static;
@@ -106,13 +94,14 @@ type
     /// <summary>Wie oben ohne Abbruch (ACancellation = nil).</summary>
     class function Parse(const AText: string): TSyntaxTree; overload; static;
     /// <summary>Wie Get für eine Datei ohne Dokument, aber ohne Cache: aktive Zweige unter den Symbolen und mit
-    /// den Include-Pfaden ihres Projekts (DefinesProvider, IncludeProvider); AFileName = '' liest unter den
+    /// den Include-Pfaden ihres Projekts aus ASourceOf (nil = Vordefinitionen); AFileName = '' liest unter den
     /// Vordefinitionen (#3136). Für Leser, die sehen sollen, was der Editor sieht. Der Aufrufer gibt den Baum frei.
     /// </summary>
-    class function ParseFile(const AFileName, AText: string; const ACancellation: IPascalCancellation): TSyntaxTree;
-      overload; static;
+    class function ParseFile(const AFileName, AText: string; const ASourceOf: TPascalSourceFunc;
+      const ACancellation: IPascalCancellation): TSyntaxTree; overload; static;
     /// <summary>Wie oben ohne Abbruch (ACancellation = nil).</summary>
-    class function ParseFile(const AFileName, AText: string): TSyntaxTree; overload; static;
+    class function ParseFile(const AFileName, AText: string; const ASourceOf: TPascalSourceFunc): TSyntaxTree;
+      overload; static;
     /// <summary>Hat AAfter mehr Syntaxfehler als ABefore? Prüfung nach einer Umgestaltung: Beide Texte werden aus
     /// allen Zweigen geparst, damit Fehler aus Zweigen auf beiden Seiten gleich zählen (#3136; der Baum eines
     /// geöffneten Dokuments ist der aktive). ADiagnostic erhält die erste Meldung von AAfter.</summary>
@@ -190,9 +179,8 @@ type
   /// <summary>Wie ein Baum entsteht: aus allen oder nur aus den aktiven Zweigen.</summary>
   TTreeMode = record
     All: Boolean;
-    Defines: TArray<string>;
-    FileName: string;
-    Resolver: TIncludeResolver;
+    /// <summary>Symbole, Include-Suche und Declared beim Baum der aktiven Zweige.</summary>
+    Source: TPascalSource;
     function Key(const AText: string): string;
     function ReadsIncludes(const AText: string): Boolean;
   end;
@@ -204,8 +192,6 @@ var
   // Laufender gemeinsamer Parse je URI und Schlüssel; hält die Läufe über ihre Schnittstelle am Leben.
   Running: TDictionary<string, IPascalCancellation>;
   Parses: Integer;
-  DefinesProvider: TTreeDefinesProvider;
-  IncludeProvider: TTreeIncludeProvider;
   // Stand der Include-Dateien; gehört bei Texten mit $I zum Schlüssel.
   IncludeGeneration: Integer;
   // Kennzahlen (#1356), über TInterlocked.
@@ -290,7 +276,7 @@ begin
   begin
     Exit(cTreeKey);
   end;
-  mSorted := Copy(Defines);
+  mSorted := Copy(Source.Defines);
   for mIndex := 0 to High(mSorted) do
   begin
     mSorted[mIndex] := UpperCase(Trim(mSorted[mIndex]));
@@ -305,7 +291,7 @@ end;
 
 function TTreeMode.ReadsIncludes(const AText: string): Boolean;
 begin
-  Result := not All and Assigned(Resolver) and TPascalPreprocessor.HasIncludes(AText);
+  Result := not All and Assigned(Source.ResolveInclude) and TPascalPreprocessor.HasIncludes(AText);
 end;
 
 /// <summary>Baum nach AMode ohne Cache.</summary>
@@ -322,8 +308,8 @@ begin
   end
   else
   begin
-    mTree := TPascalParser.ParseActive(AText, TPascalPreprocessor.EditorOptions(AMode.Defines, AMode.FileName,
-      AMode.Resolver), ACancellation, mProcessed);
+    mTree := TPascalParser.ParseActive(AText, TPascalPreprocessor.SourceOptions(AMode.Source), ACancellation,
+      mProcessed);
   end;
   Result := TSharedSyntaxTree.Create(mTree, mProcessed, AMode.ReadsIncludes(AText));
 end;
@@ -399,35 +385,42 @@ begin
   Result := ParseFor(mDocument.Text, mMode, ACancellation);
 end;
 
-{ TSyntaxTreeCache }
-
-class function TSyntaxTreeCache.Get(const ADocument: ITextDocument;
-  const ACancellation: IPascalCancellation): ISharedSyntaxTree;
+/// <summary>Lesart „aktive Zweige“ der Datei AFileName aus ASourceOf; ohne Quelle die Vordefinitionen.</summary>
+function ActiveModeOf(const AFileName: string; const ASourceOf: TPascalSourceFunc): TTreeMode;
 begin
-  Result := GetFor(ADocument, DefinesOf(ADocument.Uri), ACancellation);
+  Result.All := False;
+  Result.Source := TPascalPreprocessor.SourceFor(ASourceOf, AFileName);
+  Result.Source.FileName := AFileName;
 end;
 
-class function TSyntaxTreeCache.Get(const ADocument: ITextDocument): ISharedSyntaxTree;
+{ TSyntaxTreeCache }
+
+class function TSyntaxTreeCache.Get(const ADocument: ITextDocument; const ASourceOf: TPascalSourceFunc;
+  const ACancellation: IPascalCancellation): ISharedSyntaxTree;
 begin
-  Result := Get(ADocument, nil);
+  Result := GetShared(ADocument, ActiveModeOf(TDocumentUris.ToPath(ADocument.Uri), ASourceOf), ACancellation);
+end;
+
+class function TSyntaxTreeCache.Get(const ADocument: ITextDocument;
+  const ASourceOf: TPascalSourceFunc): ISharedSyntaxTree;
+begin
+  Result := Get(ADocument, ASourceOf, nil);
 end;
 
 class function TSyntaxTreeCache.GetFor(const ADocument: ITextDocument; const ADefines: TArray<string>;
-  const ACancellation: IPascalCancellation): ISharedSyntaxTree;
+  const ASourceOf: TPascalSourceFunc; const ACancellation: IPascalCancellation): ISharedSyntaxTree;
 var
   mMode: TTreeMode;
 begin
-  mMode.All := False;
-  mMode.Defines := ADefines;
-  mMode.FileName := TDocumentUris.ToPath(ADocument.Uri);
-  mMode.Resolver := IncludeResolverOf(ADocument.Uri);
+  mMode := ActiveModeOf(TDocumentUris.ToPath(ADocument.Uri), ASourceOf);
+  mMode.Source.Defines := ADefines;
   Result := GetShared(ADocument, mMode, ACancellation);
 end;
 
-class function TSyntaxTreeCache.GetFor(const ADocument: ITextDocument;
-  const ADefines: TArray<string>): ISharedSyntaxTree;
+class function TSyntaxTreeCache.GetFor(const ADocument: ITextDocument; const ADefines: TArray<string>;
+  const ASourceOf: TPascalSourceFunc): ISharedSyntaxTree;
 begin
-  Result := GetFor(ADocument, ADefines, nil);
+  Result := GetFor(ADocument, ADefines, ASourceOf, nil);
 end;
 
 class function TSyntaxTreeCache.GetAll(const ADocument: ITextDocument;
@@ -436,69 +429,13 @@ var
   mMode: TTreeMode;
 begin
   mMode.All := True;
-  mMode.Defines := nil;
-  mMode.FileName := '';
-  mMode.Resolver := nil;
+  mMode.Source := TPascalSource.Default;
   Result := GetShared(ADocument, mMode, ACancellation);
 end;
 
 class function TSyntaxTreeCache.GetAll(const ADocument: ITextDocument): ISharedSyntaxTree;
 begin
   Result := GetAll(ADocument, nil);
-end;
-
-class function TSyntaxTreeCache.DefinesOf(const AUri: string): TArray<string>;
-var
-  mProvider: TTreeDefinesProvider;
-begin
-  RunLock.Enter;
-  try
-    mProvider := DefinesProvider;
-  finally
-    RunLock.Leave;
-  end;
-  Result := nil;
-  if Assigned(mProvider) and not mProvider(AUri, Result) then
-  begin
-    Result := nil;
-  end;
-end;
-
-class procedure TSyntaxTreeCache.SetDefinesProvider(const AProvider: TTreeDefinesProvider);
-begin
-  RunLock.Enter;
-  try
-    DefinesProvider := AProvider;
-  finally
-    RunLock.Leave;
-  end;
-end;
-
-class procedure TSyntaxTreeCache.SetIncludeProvider(const AProvider: TTreeIncludeProvider);
-begin
-  RunLock.Enter;
-  try
-    IncludeProvider := AProvider;
-  finally
-    RunLock.Leave;
-  end;
-end;
-
-class function TSyntaxTreeCache.IncludeResolverOf(const AUri: string): TIncludeResolver;
-var
-  mProvider: TTreeIncludeProvider;
-begin
-  RunLock.Enter;
-  try
-    mProvider := IncludeProvider;
-  finally
-    RunLock.Leave;
-  end;
-  Result := nil;
-  if Assigned(mProvider) then
-  begin
-    Result := mProvider(AUri);
-  end;
 end;
 
 class procedure TSyntaxTreeCache.IncludesChanged;
@@ -516,28 +453,27 @@ begin
   Result := Parse(AText, nil);
 end;
 
-class function TSyntaxTreeCache.ParseFile(const AFileName, AText: string): TSyntaxTree;
+class function TSyntaxTreeCache.ParseFile(const AFileName, AText: string;
+  const ASourceOf: TPascalSourceFunc): TSyntaxTree;
 begin
-  Result := ParseFile(AFileName, AText, nil);
+  Result := ParseFile(AFileName, AText, ASourceOf, nil);
 end;
 
-class function TSyntaxTreeCache.ParseFile(const AFileName, AText: string;
+class function TSyntaxTreeCache.ParseFile(const AFileName, AText: string; const ASourceOf: TPascalSourceFunc;
   const ACancellation: IPascalCancellation): TSyntaxTree;
 var
-  mUri: string;
-  mOptions: TPreprocessorOptions;
+  mSource: TPascalSource;
   mProcessed: TPreprocessorResult;
 begin
+  mSource := TPascalPreprocessor.SourceFor(ASourceOf, AFileName);
   if AFileName = '' then
   begin
-    mOptions := TPascalPreprocessor.EditorOptions(nil);
-  end
-  else
-  begin
-    mUri := TDocumentUris.FromPath(AFileName);
-    mOptions := TPascalPreprocessor.EditorOptions(DefinesOf(mUri), AFileName, IncludeResolverOf(mUri));
+    // Ohne Datei kein Projekt: Vordefinitionen, nur Declared bleibt beantwortet.
+    mSource.Defines := nil;
+    mSource.ResolveInclude := nil;
   end;
-  Result := ParseActive(AText, mOptions, ACancellation, mProcessed);
+  mSource.FileName := AFileName;
+  Result := ParseActive(AText, TPascalPreprocessor.SourceOptions(mSource), ACancellation, mProcessed);
 end;
 
 class function TSyntaxTreeCache.MoreErrors(const ABefore, AAfter: string;
@@ -661,8 +597,6 @@ initialization
   Running := TDictionary<string, IPascalCancellation>.Create(64);
 
 finalization
-  DefinesProvider := nil;
-  IncludeProvider := nil;
   FreeAndNil(Running);
   FreeAndNil(RunLock);
 

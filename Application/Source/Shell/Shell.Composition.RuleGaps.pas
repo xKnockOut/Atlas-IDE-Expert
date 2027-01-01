@@ -156,7 +156,7 @@ begin
     Exit;
   end;
   mChecks := TShellRules.Checks;
-  mTree := TSyntaxTreeCache.ParseFile(AFileName, AText);
+  mTree := TSyntaxTreeCache.ParseFile(AFileName, AText, mContext.Services.SourceOf);
   try
     ACheck.Findings := GapFindings(AFileName, mChecks.SyntaxFindings(TSyntaxTree.HandleOf(mTree), mContext.Settings) +
       mChecks.SharedFindings(mContext, AText, TSyntaxTree.HandleOf(mTree)));

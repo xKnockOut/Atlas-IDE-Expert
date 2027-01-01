@@ -5,6 +5,7 @@ unit Lsp.Internals.DataFlow.Files;
 interface
 
 uses
+  Atlas.Common.Pascal.Contract,
   System.Generics.Collections,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.SyntaxTree,
@@ -18,6 +19,7 @@ type
     FOwnFile: string;
     FFiles: TArray<string>;
     FReadText: TReferenceReadText;
+    FSourceOf: TPascalSourceFunc;
     FProject: TDictionary<string, Boolean>;
     FTrees: TObjectDictionary<string, TSyntaxTree>;
     FTexts: TDictionary<string, string>;
@@ -68,6 +70,7 @@ begin
   FOwnFile := ARequest.FileName;
   FFiles := ARequest.Files;
   FReadText := ARequest.ReadText;
+  FSourceOf := ARequest.SourceOf;
   FProject := TDictionary<string, Boolean>.Create;
   for mFileName in FFiles do
   begin
@@ -110,7 +113,7 @@ begin
   end;
   if mText <> '' then
   begin
-    Result := TSyntaxTreeCache.ParseFile(AFileName, mText);
+    Result := TSyntaxTreeCache.ParseFile(AFileName, mText, FSourceOf);
     FTrees.Add(TPathKeys.KeyOf(AFileName), Result);
   end;
 end;

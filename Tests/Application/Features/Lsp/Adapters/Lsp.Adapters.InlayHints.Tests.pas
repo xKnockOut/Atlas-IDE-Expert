@@ -468,7 +468,7 @@ begin
   mHints := nil;
   mDispatcher := nil;
   try
-    mHints := TLspInlayHints.Create(mStore, FIndex, ReadFile,
+    mHints := TLspInlayHints.Create(mStore, nil, FIndex, ReadFile,
       function(const AUri: string): TServerSettings
       begin
         Result := SettingsOf('{"inlayHints": {"parameterNames": false, "inferredTypes": false}}');

@@ -40,6 +40,10 @@ type
     procedure AppliesExternalChanges;
     [Test]
     procedure AppliesUnsavedTextOfKnownUnits;
+    /// <summary>{$IF Declared(X)} beim Lesen der Units fragt den Rückruf des Aufbaus, nicht einen gemeinsamen.
+    /// </summary>
+    [Test]
+    procedure DeclaredOfTheBuilderSelectsBranches;
     [Test]
     procedure ChangedIncludeReindexesUnit;
     [Test]
@@ -440,6 +444,27 @@ begin
     // Schließen ohne Speichern: der Stand der Platte gilt wieder.
     mBuilder.ApplyChanges([TFileChange.Create(Native('C:\Lib\D.pas'), TFileChangeKind.Changed)]);
     Assert.AreEqual<NativeInt>(0, Length(FIndex.FindSymbols('TGetippt')));
+  finally
+    mBuilder.Free;
+  end;
+end;
+
+procedure TIndexBuilderTests.DeclaredOfTheBuilderSelectsBranches;
+var
+  mBuilder: TIndexBuilder;
+begin
+  FFiles.Put(Native('C:\Lib\G.pas'), 'unit G;'#10'interface'#10'type'#10 +
+    '{$IF not Declared(TFoo)}TOhneFoo = class end;{$ELSE}TMitFoo = class end;{$ENDIF}'#10'implementation'#10'end.', 1);
+  mBuilder := TIndexBuilder.Create(FIndex, FFileSystem, nil, Resolve);
+  try
+    mBuilder.Declared :=
+      function(const AName: string): Boolean
+      begin
+        Result := SameText(AName, 'TFoo');
+      end;
+    mBuilder.Build([Native('C:\Lib\G.pas')], nil, nil);
+    Assert.AreEqual<NativeInt>(1, Length(FIndex.FindSymbols('TMitFoo')));
+    Assert.AreEqual<NativeInt>(0, Length(FIndex.FindSymbols('TOhneFoo')));
   finally
     mBuilder.Free;
   end;

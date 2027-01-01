@@ -9,6 +9,7 @@ unit Atlas.Common.ClassActions.Contract;
 interface
 
 uses
+  Atlas.Common.Pascal.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Configuration.Contract;
 
@@ -44,6 +45,8 @@ type
     Namespaces: TArray<string>;
     DelphiVersion: string;
     Style: TFormatStyle;
+    /// <summary>Symbole, Includes und Declared je Datei aus ihrem Projekt; nil = Vordefinitionen.</summary>
+    SourceOf: TPascalSourceFunc;
     /// <summary>Anfrage für Quelltext AText und Zeile ALine (ab 0) mit Standard-Formatstil; Index, Namensräume und
     /// Delphi-Version bleiben leer.</summary>
     class function Create(const AText: string; ALine: Integer): TClassEditRequest; static;

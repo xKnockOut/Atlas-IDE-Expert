@@ -90,7 +90,8 @@ begin
   begin
     Exit;
   end;
-  for mAction in TEditingRefactorings.Actions(TSyntaxTreeCache.Get(mDocument, nil).Tree, mDocument.Text, ARange,
+  for mAction in TEditingRefactorings.Actions(TSyntaxTreeCache.Get(mDocument, SourceOf, nil).Tree, mDocument.Text,
+    ARange,
     mContext) do
   begin
     Result := Result + [TCodeActionsJson.ActionToJson(AUri, mAction)];
@@ -128,7 +129,7 @@ begin
   mDocument := Open(mUri);
   mResolver := NewResolver;
   try
-    mAnswer := TUnwrapProtocol.Execute(mResolver, TSyntaxTreeCache.Get(mDocument, nil).Tree, mDocument.Text,
+    mAnswer := TUnwrapProtocol.Execute(mResolver, TSyntaxTreeCache.Get(mDocument, SourceOf, nil).Tree, mDocument.Text,
       TLspPositions.ReadPosition(AArguments.Items[1]), RefactoringContext(Services, mUri), mIndentWidth);
   finally
     mResolver.Free;
@@ -159,7 +160,7 @@ begin
   Require(AArguments, ['uri', 'position']);
   mUri := AArguments.Items[0].Value;
   mDocument := Open(mUri);
-  mContext := TTemplateContexts.At(TSyntaxTreeCache.Get(mDocument, nil).Tree, TDocumentUris.ToPath(mUri),
+  mContext := TTemplateContexts.At(TSyntaxTreeCache.Get(mDocument, SourceOf, nil).Tree, TDocumentUris.ToPath(mUri),
     mDocument.OffsetAt(TLspPositions.ReadPosition(AArguments.Items[1])));
   Log(Format('atlas.server.templateContext: testedClass=%s', [BoolToStr(mContext.TestedClass <> '', True)]));
   Result := TTemplateContextProtocol.ToJson(mContext, Naming(mUri), UserName(mUri));
@@ -206,7 +207,8 @@ begin
   mDocument := Open(mUri);
   UsesContext(mUri, mContext);
   try
-    mAnswer := TSmartPasteProtocol.Execute(AArguments, mUri, mDocument.Text, TSyntaxTreeCache.Get(mDocument, nil).Tree,
+    mAnswer := TSmartPasteProtocol.Execute(AArguments, mUri, mDocument.Text,
+      TSyntaxTreeCache.Get(mDocument, SourceOf, nil).Tree,
       mContext, InterfaceUses);
   except
     on E: EArgumentException do

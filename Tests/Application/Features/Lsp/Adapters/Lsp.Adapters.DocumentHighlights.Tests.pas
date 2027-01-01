@@ -234,7 +234,7 @@ procedure TLspDocumentHighlightsRequestTests.Setup;
 begin
   FBench := TLspRequestBench.Create;
   FBench.OpenUnit(cHauptFile, cSource);
-  FHighlights := TLspDocumentHighlights.Create(FBench.Store, FBench.Index);
+  FHighlights := TLspDocumentHighlights.Create(FBench.Store, nil, FBench.Index);
   FHighlights.Attach(FBench.Dispatcher);
 end;
 

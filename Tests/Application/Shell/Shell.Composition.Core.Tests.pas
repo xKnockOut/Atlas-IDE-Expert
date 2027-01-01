@@ -30,11 +30,15 @@ type
     /// <summary>Ohne Ordner: Projekt- und Prüfdateien sind die geöffneten Dokumente.</summary>
     [Test]
     procedure FilesFromOpenDocuments;
+    /// <summary>SourceIn: ohne Kern die Vordefinitionen, sonst die Quelle seiner Direktiven.</summary>
+    [Test]
+    procedure SourceInWithoutCore;
   end;
 
 implementation
 
 uses
+  Atlas.Common.Pascal.Contract,
   System.SysUtils,
   Atlas.Common.Index.Contract,
   Atlas.Common.Documents.Uris,
@@ -115,6 +119,19 @@ begin
   Assert.AreEqual(mExpected, FCore.ProjectFiles[0]);
   Assert.AreEqual(1, Integer(Length(FCore.CheckFiles)));
   Assert.AreEqual(mExpected, FCore.CheckFiles[0]);
+end;
+
+procedure TShellCoreTests.SourceInWithoutCore;
+var
+  mSource: TPascalSource;
+begin
+  mSource := TShellCore.SourceIn(nil, cFile);
+  Assert.AreEqual(cFile, mSource.FileName);
+  Assert.AreEqual(0, Integer(Length(mSource.Defines)));
+  Assert.IsFalse(Assigned(mSource.ResolveInclude));
+  mSource := TShellCore.SourceIn(FCore, cFile);
+  Assert.AreEqual(cFile, mSource.FileName);
+  Assert.IsTrue(Assigned(mSource.ResolveInclude), 'Include-Suche der Direktiven');
 end;
 
 initialization

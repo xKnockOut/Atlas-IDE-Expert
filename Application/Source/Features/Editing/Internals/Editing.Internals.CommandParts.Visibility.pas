@@ -58,7 +58,8 @@ begin
   Result := nil;
   if TryOpen(AUri, Settings(AUri).RaiseVisibility, mDocument) then
   begin
-    Result := TRaiseVisibilityProtocol.Actions(AUri, mDocument.Text, TSyntaxTreeCache.Get(mDocument, nil).Tree, ARange);
+    Result := TRaiseVisibilityProtocol.Actions(AUri, mDocument.Text,
+      TSyntaxTreeCache.Get(mDocument, SourceOf, nil).Tree, ARange);
   end;
 end;
 
@@ -75,7 +76,8 @@ begin
   begin
     raise EJsonRpcError.Create(TJsonRpcErrorCode.cRequestFailed, cTexts[TVisibilityRefactoringText.NotReadable].Text);
   end;
-  mAnswer := TRaiseVisibilityProtocol.Execute(mUri, mText, TLspPositions.ReadPosition(AArguments.Items[1]), mName);
+  mAnswer := TRaiseVisibilityProtocol.Execute(mUri, mText, SourceOf, TLspPositions.ReadPosition(AArguments.Items[1]),
+    mName);
   Log(Format('Mitglied-Aktionen: %d', [mAnswer.Count]));
   Result := mAnswer;
 end;

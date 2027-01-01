@@ -41,6 +41,7 @@ type
 implementation
 
 uses
+  Adapters.Mcp.Workspace,
   System.SysUtils,
   Atlas.Common.Index.Contract,
   Atlas.Common.Semantics.NameResolver,
@@ -116,7 +117,8 @@ begin
   mResolver := TNameResolver.Create(AWorkspace.Index, AWorkspace.UnitLoader());
   try
     mResolver.Namespaces := AWorkspace.Namespaces;
-    mSources.Current := TCoreAffectedSources.New(mResolver, AWorkspace.Index, TCoreAffectedTests.FileReader());
+    mSources.Current := TCoreAffectedSources.New(mResolver, AWorkspace.Index, TCoreAffectedTests.FileReader(),
+      TMcpWorkspaceAdapter.SourceOf(AWorkspace));
     mSources.Cancelled := ACancelled;
     mSources.Request := TMcpAffectedTestsAdapter.RequestOf(AWorkspace, AImpactOptions, mSources.Current.ReadText);
     Result := TBreakingChangeReach.Find(mSources, ARoot, AFiles, ABlocks, ATests);

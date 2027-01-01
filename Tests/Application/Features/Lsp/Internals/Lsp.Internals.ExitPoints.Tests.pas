@@ -136,7 +136,8 @@ begin
     begin
       mArguments.AddElement(TJSONObject.ParseJSONValue(ASettings));
     end;
-    mReply := TLspExitPoints.Execute(FStore, FIndex, nil, nil, TExitPointsReaders.Create(LoaderReader, FSettingsFor),
+    mReply := TLspExitPoints.Execute(FStore, nil, FIndex, nil, nil,
+      TExitPointsReaders.Create(LoaderReader, FSettingsFor),
       mArguments);
   finally
     mArguments.Free;
@@ -267,7 +268,7 @@ begin
     Assert.WillRaise(
       procedure
       begin
-        TLspExitPoints.Execute(FStore, FIndex, nil, nil, TExitPointsReaders.Create(nil, nil), mArguments).Free;
+        TLspExitPoints.Execute(FStore, nil, FIndex, nil, nil, TExitPointsReaders.Create(nil, nil), mArguments).Free;
       end,
       EJsonRpcError);
   finally

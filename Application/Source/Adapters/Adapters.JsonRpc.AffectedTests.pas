@@ -7,6 +7,7 @@ unit Adapters.JsonRpc.AffectedTests;
 interface
 
 uses
+  Atlas.Common.Pascal.Contract,
   System.SysUtils,
   System.JSON,
   Atlas.Common.Configuration.Contract,
@@ -37,6 +38,8 @@ type
     Namespaces: TDocumentNamesFunc;
     /// <summary>Text mit ungespeicherten Puffern des Editors.</summary>
     ReadText: TReferenceReadText;
+    /// <summary>Symbole, Includes und Declared je Datei aus ihrem Projekt; nil = Vordefinitionen.</summary>
+    SourceOf: TPascalSourceFunc;
     /// <summary>Offene Dokumente (atlas/changedLines mit openDocuments).</summary>
     Documents: IDocumentStore;
     ProjectFiles: TDocumentNamesFunc;
@@ -163,7 +166,8 @@ begin
       // git bzw. svn vergleichen die gespeicherten Dateien: Die geänderten Zeilen passen nur zum Text auf der
       // Platte, nicht zu einem ungespeicherten Puffer im Editor.
       mFound := TCoreAffectedTests.Run(mAccess, mSettings, mQuery,
-        TCoreAffectedSources.New(mResolver, AServices.Index, DiskSourceText), mRequest, ACancellation);
+        TCoreAffectedSources.New(mResolver, AServices.Index, DiskSourceText, AServices.SourceOf), mRequest,
+        ACancellation);
     except
       on E: EAffectedTestsOff do
         Exception.RaiseOuterException(EJsonRpcError.Create(TJsonRpcErrorCode.cRequestFailed, E.Message));

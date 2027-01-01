@@ -202,7 +202,7 @@ begin
   mDocument := DocumentOf(cValid);
   mSource.Path := mContext.RelativePath;
   mSource.Text := cValid;
-  mSource.Findings := mContext.Findings(cValid, TSyntaxTreeCache.Get(mDocument).Tree);
+  mSource.Findings := mContext.Findings(cValid, TSyntaxTreeCache.Get(mDocument, nil).Tree);
   mContext.Baseline := TRuleBaseline.FromJson(TRuleBaseline.Build([mSource]));
   mActions := (TRuleCodeActionsProvider.Create(TTestLspRules.Fixed(mContext)) as IRuleCodeActions).ForDocument(cUri,
     nil);

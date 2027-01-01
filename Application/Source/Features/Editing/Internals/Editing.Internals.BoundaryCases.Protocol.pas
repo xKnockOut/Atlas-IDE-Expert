@@ -18,7 +18,8 @@ interface
 uses
   System.SysUtils,
   System.JSON,
-  Atlas.Common.Documents.Contract;
+  Atlas.Common.Documents.Contract,
+  Atlas.Common.Pascal.Contract;
 
 type
   TBoundaryCasesProtocol = class
@@ -26,7 +27,8 @@ type
     cCommand = 'atlas.server.boundaryCases';
   public
     /// <summary>Befehl mit dem Text des Dokuments AArguments[0].</summary>
-    class function Execute(const AArguments: TJSONArray; const AReadText: TDocumentReadText): TJSONValue; static;
+    class function Execute(const AArguments: TJSONArray; const AReadText: TDocumentReadText;
+      const ASourceOf: TPascalSourceFunc): TJSONValue; static;
   end;
 
 implementation
@@ -64,7 +66,7 @@ begin
 end;
 
 class function TBoundaryCasesProtocol.Execute(const AArguments: TJSONArray;
-  const AReadText: TDocumentReadText): TJSONValue;
+  const AReadText: TDocumentReadText; const ASourceOf: TPascalSourceFunc): TJSONValue;
 var
   mUri, mText: string;
 begin
@@ -79,7 +81,7 @@ begin
   begin
     raise EJsonRpcError.Create(TJsonRpcErrorCode.cInvalidParams, cTexts[TBoundaryCasesProtocolText.NotReadable].Fmt([mUri]));
   end;
-  Result := TBoundaryCaseReports.JsonAt(mText, mUri, Max(0, TJSONNumber(AArguments.Items[1]).AsInt),
+  Result := TBoundaryCaseReports.JsonAt(mText, mUri, ASourceOf, Max(0, TJSONNumber(AArguments.Items[1]).AsInt),
     MaxOf(AArguments));
   if Result = nil then
   begin

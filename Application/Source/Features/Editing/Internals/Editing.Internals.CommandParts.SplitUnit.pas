@@ -86,7 +86,7 @@ begin
   begin
     Exit;
   end;
-  Result := TSplitUnitProtocol.Actions(TSyntaxTreeCache.Get(mDocument, nil).Tree, AUri, ARange.StartPos,
+  Result := TSplitUnitProtocol.Actions(TSyntaxTreeCache.Get(mDocument, SourceOf, nil).Tree, AUri, ARange.StartPos,
     mSettings.SplitUnitMaxLines);
 end;
 
@@ -108,7 +108,7 @@ begin
     mOptions := AArguments.Items[1];
   end;
   mGroups := TSplitUnitProtocol.ReadGroups(mOptions);
-  Result := TSplitUnitProtocol.Analyze(TSyntaxTreeCache.Get(mDocument, nil).Tree, TDocumentUris.ToPath(mUri),
+  Result := TSplitUnitProtocol.Analyze(TSyntaxTreeCache.Get(mDocument, SourceOf, nil).Tree, TDocumentUris.ToPath(mUri),
     Settings(mUri).SplitUnitMaxLines, mGroups);
   Log(Format('Unit aufteilen: %d Gruppen vorgegeben', [Length(mGroups)]));
 end;
@@ -136,7 +136,7 @@ begin
   mContext.ReadText := Reader;
   mContext.Exists := Exists;
   mContext.HasProject := Project(mFileName, mContext.Project);
-  mAnswer := TSplitUnitProtocol.Execute(TSyntaxTreeCache.Get(mDocument, nil).Tree, mFileName, mDocument.Text,
+  mAnswer := TSplitUnitProtocol.Execute(TSyntaxTreeCache.Get(mDocument, SourceOf, nil).Tree, mFileName, mDocument.Text,
     Settings(mUri).SplitUnitMaxLines, TSplitUnitProtocol.ReadGroups(mOptions), mContext);
   Log(Format('Unit aufteilen: %d neue Units', [Count(mAnswer, 'files')]));
   Result := mAnswer;

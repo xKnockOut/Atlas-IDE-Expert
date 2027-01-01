@@ -22,6 +22,7 @@ type
 implementation
 
 uses
+  Atlas.Common.Pascal.Contract,
   System.SysUtils,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.SyntaxTree,
@@ -43,8 +44,8 @@ var
   mConditionals: TArray<TConditionalRange>;
   mTree: TSyntaxTree;
 begin
-  mTree := TPascalParser.Parse(TIndexConditions.BlankInactive(AText, 'U.pas', ADefines, nil, mIncludes,
-    mConditionals));
+  mTree := TPascalParser.Parse(TIndexConditions.BlankInactive(AText,
+    TPascalSource.Create('U.pas', ADefines, nil), mIncludes, mConditionals));
   try
     Result := TIndexExtractor.Extract(mTree, 'U.pas');
   finally
@@ -76,7 +77,8 @@ var
   mConditionals: TArray<TConditionalRange>;
 begin
   mText := Join(['unit U;', '{$IFDEF NIE}', 'weg', '{$ENDIF}', 'end.']);
-  mBlanked := TIndexConditions.BlankInactive(mText, 'U.pas', nil, nil, mIncludes, mConditionals);
+  mBlanked := TIndexConditions.BlankInactive(mText, TPascalSource.Create('U.pas', nil, nil), mIncludes,
+    mConditionals);
   Assert.AreEqual(Integer(Length(mText)), Integer(Length(mBlanked)));
   Assert.IsFalse(mBlanked.Contains('weg'));
   Assert.AreEqual(5, Integer(Length(mBlanked.Split([#10]))));

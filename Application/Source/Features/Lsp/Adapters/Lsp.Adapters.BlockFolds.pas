@@ -16,6 +16,7 @@ interface
 uses
   System.SysUtils,
   System.JSON,
+  Atlas.Common.Pascal.Contract,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.SyntaxTree;
@@ -38,13 +39,15 @@ type
     /// <summary>Längste Kopfzeile; länger wird mit … gekürzt.</summary>
     cMaxCaption = 80;
   private
+    /// <summary>Quelle der Symbole je Datei (Projekt); nil = Vordefinitionen.</summary>
+    FSourceOf: TPascalSourceFunc;
     FStore: IDocumentStore;
     /// <summary>Beantwortet atlas/blockFolds (Arbeitsthread): die Blöcke des Dokuments aus AParams, für unbekannte
     /// Dokumente eine leere Liste.</summary>
     function HandleBlockFolds(const AParams: TJSONValue; const ACancellation: IJsonRpcCancellationToken): TJSONValue;
   public
     /// <summary>Anfrage über die geöffneten Dokumente in AStore.</summary>
-    constructor Create(const AStore: IDocumentStore);
+    constructor Create(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc);
     /// <summary>Registriert die Anfrage am Dispatcher.</summary>
     procedure Attach(const ARegistrar: IJsonRpcRegistrar);
     /// <summary>Blöcke des Baums, nach öffnender Stelle sortiert.</summary>
@@ -58,7 +61,6 @@ implementation
 uses
   System.Generics.Collections,
   System.Generics.Defaults,
-  Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.TokenCursor,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Semantics.RequestCancellation,
@@ -262,9 +264,10 @@ end;
 
 { TLspBlockFolds }
 
-constructor TLspBlockFolds.Create(const AStore: IDocumentStore);
+constructor TLspBlockFolds.Create(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc);
 begin
   inherited Create;
+  FSourceOf := ASourceOf;
   FStore := AStore;
 end;
 
@@ -294,7 +297,7 @@ begin
   end;
   // Erst in einer Variablen halten: Bei Übergabe als const würde das Objekt nie freigegeben.
   mCancellation := TRequestCancellation.Create(ACancellation);
-  mShared := TSyntaxTreeCache.Get(mDocument, mCancellation);
+  mShared := TSyntaxTreeCache.Get(mDocument, FSourceOf, mCancellation);
   ACancellation.ThrowIfCancellationRequested;
   Result := ToJson(Collect(mShared.Tree));
 end;

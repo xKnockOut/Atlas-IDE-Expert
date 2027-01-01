@@ -61,8 +61,9 @@ type
     /// <summary>Wie oben; liest die aktiven Token aus AText.</summary>
     class function ClassSwitchAt(const AText, AClassName: string; const APosition: TTextPosition): Boolean;
       overload; static;
-    /// <summary>Aktive Token von AText: ohne inaktive Zweige von $IFDEF/$IF.</summary>
-    class function ActiveTokens(const AText: string): TArray<TPascalToken>; static;
+    /// <summary>Aktive Token von AText: ohne inaktive Zweige von $IFDEF/$IF; ADeclared beantwortet Declared (nil =
+    /// unbekannt).</summary>
+    class function ActiveTokens(const AText: string; const ADeclared: TDeclaredFunc): TArray<TPascalToken>; static;
     /// <summary>Wirkung einer Direktive auf den Schalter: True/False in AOn, wenn sie ihn setzt.</summary>
     class function ReadSwitch(const ADirective: string; out AOn: Boolean): Boolean; static;
   end;
@@ -70,6 +71,7 @@ type
 implementation
 
 uses
+  Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Pascal.Lexer,
   Atlas.Common.Pascal.Preprocessor;
 
@@ -122,7 +124,8 @@ begin
   end;
   if Assigned(FReadText) and FReadText(mFileName, mText) then
   begin
-    Result := ClassSwitchAt(mText, AFound.Symbol.Name, AFound.Symbol.Range.StartPos);
+    Result := ClassSwitchAt(ActiveTokens(mText, TSymbolIndex.DeclaredIn(FIndex)), AFound.Symbol.Name,
+      AFound.Symbol.Range.StartPos);
   end;
   if not Result and (Length(AFound.Symbol.Ancestors) > 0) then
   begin
@@ -190,7 +193,7 @@ end;
 
 class function TTypeInfoClasses.SwitchAt(const AText: string; const APosition: TTextPosition): Boolean;
 begin
-  Result := SwitchAt(ActiveTokens(AText), APosition);
+  Result := SwitchAt(ActiveTokens(AText, nil), APosition);
 end;
 
 class function TTypeInfoClasses.ClassSwitchAt(const ATokens: TArray<TPascalToken>; const AClassName: string;
@@ -218,7 +221,7 @@ end;
 class function TTypeInfoClasses.ClassSwitchAt(const AText, AClassName: string;
   const APosition: TTextPosition): Boolean;
 begin
-  Result := ClassSwitchAt(ActiveTokens(AText), AClassName, APosition);
+  Result := ClassSwitchAt(ActiveTokens(AText, nil), AClassName, APosition);
 end;
 
 /// <summary>Klasse AKey auf oberster Ebene aus AIndex; False ohne.</summary>
@@ -262,7 +265,8 @@ begin
   FKnown.AddOrSetValue(mKey, Result);
 end;
 
-class function TTypeInfoClasses.ActiveTokens(const AText: string): TArray<TPascalToken>;
+class function TTypeInfoClasses.ActiveTokens(const AText: string;
+  const ADeclared: TDeclaredFunc): TArray<TPascalToken>;
 var
   mOptions: TPreprocessorOptions;
   mProcessed: TPreprocessorResult;
@@ -277,6 +281,7 @@ begin
   mOptions.Defines := TPascalPreprocessor.PredefinedSymbols(cPlatform_, cCompilerVersion_);
   mOptions.CompilerVersion := cCompilerVersion_;
   mOptions.RTLVersion := cCompilerVersion_;
+  mOptions.Declared := ADeclared;
   mProcessed := TPascalPreprocessor.Process(AText, mOptions);
   // Nur Token der Datei selbst, nicht aus Include-Dateien.
   Result := nil;

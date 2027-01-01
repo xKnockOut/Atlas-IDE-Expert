@@ -9,17 +9,17 @@ interface
 
 uses
   Atlas.Common.Documents.Contract,
+  Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.Preprocessor,
   Atlas.Common.Index.Contract;
 
 type
   TIndexConditions = class
   public
-    /// <summary>Ersetzt inaktive Zweige durch Leerzeichen; Zeilen und Spalten bleiben erhalten. Mit AResolver
-    /// werden $I-Dateien gelesen, AIncludes erhält sie; AConditionals erhält die bedingten Zweige der
-    /// Hauptdatei (#476).</summary>
-    class function BlankInactive(const AText, AFileName: string; const ADefines: TArray<string>;
-      const AResolver: TIncludeResolver; out AIncludes: TArray<string>;
+    /// <summary>Ersetzt inaktive Zweige durch Leerzeichen; Zeilen und Spalten bleiben erhalten. ASource
+    /// nennt Symbole, Include-Suche und Declared; AIncludes erhält die gelesenen $I-Dateien, AConditionals die
+    /// bedingten Zweige der Hauptdatei (#476).</summary>
+    class function BlankInactive(const AText: string; const ASource: TPascalSource; out AIncludes: TArray<string>;
       out AConditionals: TArray<TConditionalRange>): string; static;
     /// <summary>Bedingungen an die Symbole schreiben und Deklarationen aus nicht geltenden Zweigen
     /// als Unavailable erfassen (#476).</summary>
@@ -296,9 +296,8 @@ end;
 
 { TIndexConditions }
 
-class function TIndexConditions.BlankInactive(const AText, AFileName: string; const ADefines: TArray<string>;
-  const AResolver: TIncludeResolver; out AIncludes: TArray<string>;
-  out AConditionals: TArray<TConditionalRange>): string;
+class function TIndexConditions.BlankInactive(const AText: string; const ASource: TPascalSource;
+  out AIncludes: TArray<string>; out AConditionals: TArray<TConditionalRange>): string;
 var
   mConditional: TConditionalRange;
   mOptions: TPreprocessorOptions;
@@ -313,9 +312,10 @@ begin
     Exit;
   end;
   mOptions := TPreprocessorOptions.Default;
-  mOptions.Defines := ADefines;
-  mOptions.FileName := AFileName;
-  mOptions.ResolveInclude := AResolver;
+  mOptions.Defines := ASource.Defines;
+  mOptions.FileName := ASource.FileName;
+  mOptions.ResolveInclude := ASource.ResolveInclude;
+  mOptions.Declared := ASource.Declared;
   mProcessed := TPascalPreprocessor.Process(AText, mOptions);
   for mIndex := 1 to High(mProcessed.Files) do
   begin

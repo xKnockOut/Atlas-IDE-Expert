@@ -23,6 +23,7 @@ interface
 uses
   System.SysUtils,
   System.JSON,
+  Atlas.Common.Pascal.Contract,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.SyntaxTree,
@@ -63,7 +64,8 @@ type
     procedure SetNamespaces(const AValue: TArray<string>);
   public
     /// <summary>Anfrage über AStore und AIndex; AEnsureUnit lädt fehlende Units nach.</summary>
-    constructor Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex; const AEnsureUnit: TEnsureUnitFunc);
+    constructor Create(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc; const AIndex: ISymbolIndex;
+      const AEnsureUnit: TEnsureUnitFunc);
     /// <summary>Registriert textDocument/inlineValue als nebenläufige Anfrage.</summary>
     procedure Attach(const ARegistrar: IJsonRpcRegistrar);
     /// <summary>Bezeichner mit Wert in ARange (Zeilen) für einen Halt in Zeile AStoppedLine (0-basiert); leer
@@ -84,7 +86,6 @@ uses
   Atlas.Common.Semantics.Namespaces,
   Atlas.Common.Semantics.RequestCancellation,
   Atlas.Common.JsonRpc.Positions,
-  Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Localization.Texts;
 
@@ -199,10 +200,11 @@ end;
 
 { TLspInlineValues }
 
-constructor TLspInlineValues.Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex;
+constructor TLspInlineValues.Create(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc;
+  const AIndex: ISymbolIndex;
   const AEnsureUnit: TEnsureUnitFunc);
 begin
-  inherited Create(AStore, AIndex, AEnsureUnit);
+  inherited Create(AStore, ASourceOf, AIndex, AEnsureUnit);
 end;
 
 function TLspInlineValues.GetNamespaces: TArray<string>;
@@ -238,7 +240,7 @@ begin
   end;
   // Erst in einer Variablen halten: Bei Übergabe als const würde das Objekt nie freigegeben.
   mCancellation := TRequestCancellation.Create(ACancellation);
-  mShared := TSyntaxTreeCache.Get(mDocument, mCancellation);
+  mShared := TSyntaxTreeCache.Get(mDocument, FSourceOf, mCancellation);
   ACancellation.ThrowIfCancellationRequested;
   mStopped := TLspPositions.ReadRange(mStoppedValue);
   mResolver := TNameResolver.Create(FIndex, FEnsureUnit);

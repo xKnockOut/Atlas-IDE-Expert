@@ -56,6 +56,7 @@ type
 implementation
 
 uses
+  Atlas.Common.Pascal.Preprocessor,
   System.SysUtils,
   Atlas.Common.Checks.Contract,
   Atlas.Common.Findings.Contract.Memo,
@@ -79,6 +80,7 @@ begin
     Result.InactiveRanges := ATree.InactiveRanges;
   end;
   Result.UseServices(Services);
+  Result.Source := TPascalPreprocessor.SourceFor(Services.SourceOf, FileName);
   Result.FormText := FormText;
   Result.FormFile := FormFile;
   Result.ReadFile := ReadFile;

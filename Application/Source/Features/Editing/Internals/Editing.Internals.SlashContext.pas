@@ -7,6 +7,7 @@ unit Editing.Internals.SlashContext;
 interface
 
 uses
+  Atlas.Common.Pascal.Contract,
   System.SysUtils,
   System.Generics.Collections,
   Atlas.Common.Documents.Contract,
@@ -43,6 +44,8 @@ type
     /// <summary>Umschließen nur bis vor diese Zeile (Markierung im Erzeugen-Menü, #719); 0 = bis zum Ende des
     /// umgebenden Blocks.</summary>
     WrapUntil: Integer;
+    /// <summary>Symbole, Includes und Declared je Datei aus ihrem Projekt; nil = Vordefinitionen.</summary>
+    SourceOf: TPascalSourceFunc;
     /// <summary>Merkt AAction für nach dem Befehl vor; ohne Actions ohne Wirkung.</summary>
     procedure Defer(const AAction: TProc);
   end;

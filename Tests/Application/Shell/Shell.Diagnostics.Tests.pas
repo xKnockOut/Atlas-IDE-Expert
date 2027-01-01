@@ -184,7 +184,7 @@ end;
 
 function NewHover(const AStore: IDocumentStore; const AIndex: ISymbolIndex; const AFileName: string): TLspHover;
 begin
-  Result := TLspHover.Create(AStore, AIndex,
+  Result := TLspHover.Create(AStore, nil, AIndex,
     function(const AName: string; out AText: string): Boolean
     begin
       Result := SameText(AName, AFileName);
@@ -198,7 +198,7 @@ end;
 
 function NewCompletion(const AStore: IDocumentStore; const AIndex: ISymbolIndex): TLspCompletion;
 begin
-  Result := TLspCompletion.Create(AStore, AIndex,
+  Result := TLspCompletion.Create(AStore, nil, AIndex,
     function(const AUnitName: string): Boolean
     begin
       Result := False;

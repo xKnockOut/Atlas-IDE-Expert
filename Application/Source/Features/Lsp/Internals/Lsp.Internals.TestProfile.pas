@@ -21,6 +21,7 @@ unit Lsp.Internals.TestProfile;
 interface
 
 uses
+  Atlas.Common.Pascal.Contract,
   System.SysUtils,
   System.JSON,
   Atlas.Common.JsonRpc.Contract,
@@ -57,6 +58,8 @@ type
     /// <summary>Testunits, die nicht zählen.</summary>
     Tests: TImpactTestScope;
     ReadText: TReferenceReadText;
+    /// <summary>Symbole, Includes und Declared je Datei aus ihrem Projekt; nil = Vordefinitionen.</summary>
+    SourceOf: TPascalSourceFunc;
   end;
 
   TTestProfileResult = record
@@ -247,7 +250,8 @@ begin
   Result := nil;
   for mItem in AFrontier do
   begin
-    for mCall in THierarchies.OutgoingCalls(FResolver, FIndex, mItem, FRequest.ReadText, FCancellation) do
+    for mCall in THierarchies.OutgoingCalls(THierarchyCallSource.Create(FResolver, FIndex, FRequest.ReadText,
+      FRequest.SourceOf, FCancellation), mItem) do
     begin
       // Grenze vor jeder weiteren Methode: Die Zahl geht nie über das Höchstmaß.
       if Exhausted then
@@ -305,7 +309,7 @@ var
 begin
   Result := Default(TTestProfileResult);
   Result.Depth := TImpactAnalysis.ClampDepth(ARequest.Depth);
-  mTree := TSyntaxTreeCache.ParseFile(AFileName, AText);
+  mTree := TSyntaxTreeCache.ParseFile(AFileName, AText, ARequest.SourceOf);
   try
     Result.Found := THierarchies.RoutineAt(mTree, AFileName, TTextPosition.Create(ALine, ACharacter), mStart);
     if Result.Found then

@@ -44,6 +44,7 @@ begin
   mRequest.Routine := ARequest.Routine;
   mRequest.Max := ARequest.Max;
   mRequest.Json := ARequest.Json;
+  mRequest.SourceOf := ARequest.SourceOf;
   Result := FBoundaryCases.Report(mRequest, AReport);
 end;
 

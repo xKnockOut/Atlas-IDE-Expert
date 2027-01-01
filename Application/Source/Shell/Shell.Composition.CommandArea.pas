@@ -286,6 +286,7 @@ begin
   Result.Logger := FServices.Logger;
   Result.VisitWorkspaces := VisitWorkspaces;
   Result.LibraryNames := LibraryNames;
+  Result.SourceOf := mCore.Directives.Sources();
   Result.EditorSettings :=
     function: string
     begin
@@ -350,6 +351,7 @@ begin
   mCore := FCore;
   Result := FServices.Editor;
   Result.EnsureUnit := mCore.Folders.EnsureUnitFunc();
+  Result.SourceOf := mCore.Directives.Sources();
   Result.Namespaces := Namespaces;
   Result.Options.SettingsFor :=
     function(const AUri: string): TServerSettings
@@ -469,6 +471,7 @@ begin
   mServices.Base.EnsureUnit := mCore.Folders.EnsureUnitFunc();
   mServices.Base.Namespaces := Namespaces;
   mServices.Base.ReadText := ReadText;
+  mServices.Base.SourceOf := mCore.Directives.Sources();
   mServices.SettingsFor := mCore.LspSettings();
   mServices.LanguageLevelFor :=
     function(const AUri: string): string

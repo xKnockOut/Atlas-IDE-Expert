@@ -15,6 +15,7 @@ uses
   System.JSON,
   Atlas.Common.Documents.Contract,
   Lsp.Internals.Branches,
+  Atlas.Common.Pascal.Contract,
   Atlas.Common.JsonRpc.Contract.Commands;
 
 type
@@ -22,23 +23,27 @@ type
   public const
     cCommand = 'atlas.server.branches';
   private
+    /// <summary>Quelle der Symbole je Datei (Projekt); nil = Vordefinitionen.</summary>
+    FSourceOf: TPascalSourceFunc;
     FReadText: TDocumentReadText;
     /// <summary>Beantwortet den Befehl; der Aufrufer übernimmt das Ergebnis.</summary>
     function Answer(const AArguments: TJSONArray): TJSONValue;
   public
     /// <summary>AReadText liest geöffnete Dokumente vor der Platte.</summary>
-    constructor Create(const AReadText: TDocumentReadText);
+    constructor Create(const AReadText: TDocumentReadText; const ASourceOf: TPascalSourceFunc);
     /// <summary>Meldet den Befehl nebenläufig an; er liest nur.</summary>
     procedure RegisterCommands(const ARegistrar: IServerCommandRegistrar);
     /// <summary>Antwort für APoints der Unit AUri; der Aufrufer übernimmt das Objekt.</summary>
     class function ToJson(const AUri: string; const APoints: TArray<TBranchPoint>): TJSONObject; static;
     /// <summary>Befehl mit dem Text des Dokuments AArguments[0].</summary>
-    class function Execute(const AArguments: TJSONArray; const AReadText: TDocumentReadText): TJSONValue; static;
+    class function Execute(const AArguments: TJSONArray; const AReadText: TDocumentReadText;
+      const ASourceOf: TPascalSourceFunc): TJSONValue; static;
   end;
 
 implementation
 
 uses
+  Atlas.Common.Documents.Uris,
   System.SysUtils,
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
   Atlas.Common.JsonRpc.Contract,
@@ -62,15 +67,16 @@ const
 
 { TLspBranches }
 
-constructor TLspBranches.Create(const AReadText: TDocumentReadText);
+constructor TLspBranches.Create(const AReadText: TDocumentReadText; const ASourceOf: TPascalSourceFunc);
 begin
   inherited Create;
+  FSourceOf := ASourceOf;
   FReadText := AReadText;
 end;
 
 function TLspBranches.Answer(const AArguments: TJSONArray): TJSONValue;
 begin
-  Result := Execute(AArguments, FReadText);
+  Result := Execute(AArguments, FReadText, FSourceOf);
 end;
 
 procedure TLspBranches.RegisterCommands(const ARegistrar: IServerCommandRegistrar);
@@ -120,7 +126,8 @@ begin
   end;
 end;
 
-class function TLspBranches.Execute(const AArguments: TJSONArray; const AReadText: TDocumentReadText): TJSONValue;
+class function TLspBranches.Execute(const AArguments: TJSONArray; const AReadText: TDocumentReadText;
+  const ASourceOf: TPascalSourceFunc): TJSONValue;
 var
   mUri, mText: string;
   mDefines: TArray<string>;
@@ -141,7 +148,8 @@ begin
   begin
     raise EJsonRpcError.Create(TJsonRpcErrorCode.cInvalidParams, cTexts[TLspBranchesText.NotReadable].Fmt([mUri]));
   end;
-  mTree := TSyntaxTreeCache.ParseActive(mText, TPascalPreprocessor.EditorOptions(mDefines), nil, mProcessed);
+  mTree := TSyntaxTreeCache.ParseActive(mText, TPascalPreprocessor.EditorOptions(mDefines,
+    TPascalPreprocessor.SourceFor(ASourceOf, TDocumentUris.ToPath(mUri)).Declared), nil, mProcessed);
   try
     Result := ToJson(mUri, TBranches.Collect(mTree));
   finally

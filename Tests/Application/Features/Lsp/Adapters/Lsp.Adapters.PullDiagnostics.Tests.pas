@@ -142,7 +142,7 @@ begin
   Store.Open(TDocumentUris.FromPath(cOpenFile), 'objectpascal', 1, cValid);
   mProviders := Default(TSyntaxDiagnosticsProviders);
   mProviders.Rules := TTestLspRules.From(ARules);
-  Diagnostics := TLspSyntaxDiagnostics.Create(Store, nil, mProviders, 0);
+  Diagnostics := TLspSyntaxDiagnostics.Create(Store, nil, nil, mProviders, 0);
   Diagnostics.PullMode := True;
   Pull := TLspPullDiagnostics.Create(Store, Diagnostics, nil,
     function: TArray<string>
@@ -903,7 +903,7 @@ begin
   mLogged := nil;
   mPull := nil;
   try
-    mDiagnostics := TLspSyntaxDiagnostics.Create(mStore, nil, mProviders, 0);
+    mDiagnostics := TLspSyntaxDiagnostics.Create(mStore, nil, nil, mProviders, 0);
     mLogged := TStringList.Create;
     mDiagnostics.PullMode := True;
     // Die kaputte Datei steht vorn: früher scheiterte daran jede Anfrage, bis der Server starb.
@@ -1118,7 +1118,7 @@ begin
   end;
   mStore := TDocumentStore.Create;
   mProviders := SlowRuleProviders;
-  mDiagnostics := TLspSyntaxDiagnostics.Create(mStore, nil, mProviders, 0);
+  mDiagnostics := TLspSyntaxDiagnostics.Create(mStore, nil, nil, mProviders, 0);
   try
     mDiagnostics.PullMode := True;
     mPull := TLspPullDiagnostics.Create(mStore, mDiagnostics, nil,

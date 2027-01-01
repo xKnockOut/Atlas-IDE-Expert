@@ -28,6 +28,7 @@ uses
   Atlas.Common.JsonRpc.Dispatcher,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Index.Contract,
+  Atlas.Common.Pascal.Contract,
   Atlas.Common.Query.Contract,
   Atlas.Common.Semantics.References,
   Atlas.Common.Semantics.References.Settings;
@@ -42,6 +43,8 @@ type
     Files: TArray<string>;
     Namespaces: TArray<string>;
     ReadText: TReferenceReadText;
+    /// <summary>Quelle der Symbole je Datei (Projekt); nil = Vordefinitionen.</summary>
+    SourceOf: TPascalSourceFunc;
   end;
 
   /// <summary>Einstellungen und Projektordner zum Arbeitsbereich von AFileName ('' = der einzige oder erste);
@@ -78,7 +81,7 @@ type
     /// als erschlossen (#1122).</summary>
     class function Calls(const AIndex: ISymbolIndex; const AEnsureUnit: TEnsureUnitFunc;
       const ANamespaces, AFiles: TArray<string>; const AReadText: TReferenceReadText;
-      const ASettings: TReferenceSettings): TQueryCallsFunc; static;
+      const ASourceOf: TPascalSourceFunc; const ASettings: TReferenceSettings): TQueryCallsFunc; static;
     /// <summary>Datenquelle einer Abfrage über AInput.Files mit Calls wie oben; ein Weg für LSP-Server, MCP und
     /// --check, damit alle dieselben Zahlen liefern.</summary>
     class function Source(const AInput: TQueryRequestInput; const AReferences: TReferenceSettings): TQuerySource;
@@ -354,13 +357,14 @@ end;
 
 class function TQueryRequests.Calls(const AIndex: ISymbolIndex; const AEnsureUnit: TEnsureUnitFunc;
   const ANamespaces, AFiles: TArray<string>; const AReadText: TReferenceReadText;
-  const ASettings: TReferenceSettings): TQueryCallsFunc;
+  const ASourceOf: TPascalSourceFunc; const ASettings: TReferenceSettings): TQueryCallsFunc;
 begin
   Result :=
     function(const ALocation: TSymbolLocation; AIncoming: Boolean; const AOnly: TArray<string>): TArray<TQueryCall>
     var
       mFiles: TArray<string>;
       mResolver: TNameResolver;
+      mSource: THierarchyCallSource;
       mItem: THierarchyItem;
       mCalls: TArray<THierarchyCall>;
       mCall: THierarchyCall;
@@ -369,6 +373,7 @@ begin
       mResolver := TNameResolver.Create(AIndex, AEnsureUnit);
       try
         mResolver.Namespaces := ANamespaces;
+        mSource := THierarchyCallSource.Create(mResolver, AIndex, AReadText, ASourceOf, nil);
         if AIncoming then
         begin
           mFiles := AOnly;
@@ -376,12 +381,11 @@ begin
           begin
             mFiles := AFiles;
           end;
-          mCalls := THierarchies.IncomingCalls(THierarchyCallSource.Create(mResolver, AIndex, AReadText, nil), mItem,
-            mFiles, ASettings);
+          mCalls := THierarchies.IncomingCalls(mSource, mItem, mFiles, ASettings);
         end
         else
         begin
-          mCalls := THierarchies.OutgoingCalls(mResolver, AIndex, mItem, AReadText, nil);
+          mCalls := THierarchies.OutgoingCalls(mSource, mItem);
         end;
       finally
         mResolver.Free;
@@ -403,7 +407,7 @@ begin
   Result.Namespaces := AInput.Namespaces;
   Result.ReadText := AInput.ReadText;
   Result.Calls := Calls(AInput.Index, AInput.EnsureUnit, AInput.Namespaces, AInput.Files, AInput.ReadText,
-    AReferences);
+    AInput.SourceOf, AReferences);
 end;
 
 initialization

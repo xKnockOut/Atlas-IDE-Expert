@@ -20,6 +20,7 @@ interface
 uses
   System.JSON,
   Atlas.Common.Documents.Contract,
+  Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Mutation.Contract,
   Atlas.Common.JsonRpc.Contract.Commands;
@@ -29,12 +30,14 @@ type
   public const
     cCommand = 'atlas.server.mutants';
   private
+    /// <summary>Quelle der Symbole je Datei (Projekt); nil = Vordefinitionen.</summary>
+    FSourceOf: TPascalSourceFunc;
     FReadText: TDocumentReadText;
     /// <summary>Beantwortet den Befehl; der Aufrufer übernimmt das Ergebnis.</summary>
     function Answer(const AArguments: TJSONArray): TJSONValue;
   public
     /// <summary>AReadText liest geöffnete Dokumente vor der Platte.</summary>
-    constructor Create(const AReadText: TDocumentReadText);
+    constructor Create(const AReadText: TDocumentReadText; const ASourceOf: TPascalSourceFunc);
     /// <summary>Meldet den Befehl nebenläufig an; er liest nur.</summary>
     procedure RegisterCommands(const ARegistrar: IServerCommandRegistrar);
     /// <summary>Optionen aus dem zweiten Argument; False mit Grund in AError bei unbekannten Operatoren.</summary>
@@ -44,12 +47,14 @@ type
     /// </summary>
     class function RoutineRanges(ATree: TSyntaxTree; const ANames: TArray<string>): TJSONArray; static;
     /// <summary>Befehl mit dem Text des Dokuments AArguments[0].</summary>
-    class function Execute(const AArguments: TJSONArray; const AReadText: TDocumentReadText): TJSONValue; static;
+    class function Execute(const AArguments: TJSONArray; const AReadText: TDocumentReadText;
+      const ASourceOf: TPascalSourceFunc): TJSONValue; static;
   end;
 
 implementation
 
 uses
+  Atlas.Common.Documents.Uris,
   System.SysUtils,
   System.StrUtils,
   System.Generics.Collections,
@@ -77,15 +82,16 @@ const
 
 { TLspMutants }
 
-constructor TLspMutants.Create(const AReadText: TDocumentReadText);
+constructor TLspMutants.Create(const AReadText: TDocumentReadText; const ASourceOf: TPascalSourceFunc);
 begin
   inherited Create;
+  FSourceOf := ASourceOf;
   FReadText := AReadText;
 end;
 
 function TLspMutants.Answer(const AArguments: TJSONArray): TJSONValue;
 begin
-  Result := Execute(AArguments, FReadText);
+  Result := Execute(AArguments, FReadText, FSourceOf);
 end;
 
 procedure TLspMutants.RegisterCommands(const ARegistrar: IServerCommandRegistrar);
@@ -209,7 +215,8 @@ begin
   end;
 end;
 
-class function TLspMutants.Execute(const AArguments: TJSONArray; const AReadText: TDocumentReadText): TJSONValue;
+class function TLspMutants.Execute(const AArguments: TJSONArray; const AReadText: TDocumentReadText;
+  const ASourceOf: TPascalSourceFunc): TJSONValue;
 var
   mUri, mText, mError: string;
   mOptions: TMutationOptions;
@@ -238,8 +245,9 @@ begin
     raise EJsonRpcError.Create(TJsonRpcErrorCode.cInvalidParams, cTexts[TLspMutantsText.NotReadable].Fmt([mUri]));
   end;
   // Baum wie TMutationGenerator.ForText; er liefert hier auch die Zeilen der Routinen.
-  mTree := TSyntaxTreeCache.ParseActive(mText, TPascalPreprocessor.EditorOptions(mOptions.Defines), nil,
-    mProcessed);
+  mOptions.Declared := TPascalPreprocessor.SourceFor(ASourceOf, TDocumentUris.ToPath(mUri)).Declared;
+  mTree := TSyntaxTreeCache.ParseActive(mText, TPascalPreprocessor.EditorOptions(mOptions.Defines,
+    mOptions.Declared), nil, mProcessed);
   try
     mMutants := TMutationGenerator.ForTree(mTree, mText, mOptions);
     mResult := TJSONObject.ParseJSONValue(TMutationReport.Json(mUri, mMutants));

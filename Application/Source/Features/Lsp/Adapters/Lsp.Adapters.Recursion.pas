@@ -22,6 +22,7 @@ interface
 uses
   System.SysUtils,
   System.JSON,
+  Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.JsonRpc.Contract.Commands;
 
@@ -34,10 +35,12 @@ type
     cCommand = 'atlas.server.recursion';
     cUnitCallsCommand = 'atlas.server.unitCalls';
   private
+    /// <summary>Quelle der Symbole je Datei (Projekt); nil = Vordefinitionen.</summary>
+    FSourceOf: TPascalSourceFunc;
     FReadText: TLspRecursionReadText;
   public
     /// <summary>Befehl mit AReadText (Dateien lesen).</summary>
-    constructor Create(const AReadText: TLspRecursionReadText);
+    constructor Create(const AReadText: TLspRecursionReadText; const ASourceOf: TPascalSourceFunc);
     /// <summary>Meldet beide Befehle nebenläufig an; sie lesen nur.</summary>
     procedure RegisterCommands(const ARegistrar: IServerCommandRegistrar);
     /// <summary>Führt den Befehl aus; der Aufrufer übernimmt das Ergebnis.</summary>
@@ -60,9 +63,10 @@ uses
 
 { TLspRecursion }
 
-constructor TLspRecursion.Create(const AReadText: TLspRecursionReadText);
+constructor TLspRecursion.Create(const AReadText: TLspRecursionReadText; const ASourceOf: TPascalSourceFunc);
 begin
   inherited Create;
+  FSourceOf := ASourceOf;
   FReadText := AReadText;
 end;
 
@@ -93,7 +97,7 @@ begin
     Result := TJSONObject.Create(TJSONPair.Create('calls', TJSONArray.Create));
     Exit;
   end;
-  mTree := TSyntaxTreeCache.ParseFile(mFileName, mText);
+  mTree := TSyntaxTreeCache.ParseFile(mFileName, mText, FSourceOf);
   try
     Result := Json(mTree, mDepth);
   finally
@@ -116,7 +120,7 @@ begin
     Result := TJSONObject.Create(TJSONPair.Create('methods', TJSONArray.Create));
     Exit;
   end;
-  mTree := TSyntaxTreeCache.ParseFile(mFileName, mText);
+  mTree := TSyntaxTreeCache.ParseFile(mFileName, mText, FSourceOf);
   try
     Result := UnitCallsJson(mTree);
   finally

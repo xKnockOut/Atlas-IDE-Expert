@@ -226,7 +226,7 @@ begin
       end;
       Result := AOutput <> '';
     end);
-  Result.Current := TCoreAffectedSources.New(FResolver, FIndex, mRead);
+  Result.Current := TCoreAffectedSources.New(FResolver, FIndex, mRead, nil);
   Result.Files := [TChangedFiles.FullPath(cRoot, cUnitPath), TChangedFiles.FullPath(cRoot, cTestPath)];
   Result.Options := TImpactOptions.Default;
   Result.Options.Depth := TImpactAnalysis.cMaxDepth;

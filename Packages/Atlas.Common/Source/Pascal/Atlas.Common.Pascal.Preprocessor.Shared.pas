@@ -11,7 +11,6 @@ interface
 {$SCOPEDENUMS ON}
 
 uses
-  System.SyncObjs,
   System.Generics.Collections,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.Contract,
@@ -157,12 +156,6 @@ const
     (Letter: 'V'; Long: 'VARSTRINGCHECKS'; Prop: ''; Default: ''),
     (Letter: 'W'; Long: 'STACKFRAMES'; Prop: 'DCC_GenerateStackFrames'; Default: '-'));
 
-var
-  ProviderLock: TCriticalSection;
-  DeclaredProvider: TDeclaredFunc;
-
-/// <summary>Provider aus TPascalPreprocessor.SetDeclaredProvider unter ProviderLock; nil ohne.</summary>
-function CurrentDeclaredProvider: TDeclaredFunc;
 /// <summary>Siehe TPascalPreprocessor.PlatformOf.</summary>
 function PreprocessorPlatformOf(const ADefines: TArray<string>): string;
 /// <summary>Siehe TPascalPreprocessor.CompilerVersionFromDefines.</summary>
@@ -174,7 +167,7 @@ function SwitchProperty(ALetter: Char): string;
 /// <summary>Siehe TPascalPreprocessor.ProductName.</summary>
 function PreprocessorProductName(ACompilerVersion: Double): string;
 /// <summary>Einstellungen des $IF-Auswerters aus den Optionen und den Symbolen ADefines (Schlüssel in
-/// Großbuchstaben); Declared ohne Options.Declared fragt den Provider (SetDeclaredProvider).</summary>
+/// Großbuchstaben).</summary>
 function ExpressionSettings(const AOptions: TPreprocessorOptions;
   ADefines: TDictionary<string, Boolean>): TExpressionSettings;
 
@@ -307,16 +300,6 @@ begin
   end;
 end;
 
-function CurrentDeclaredProvider: TDeclaredFunc;
-begin
-  ProviderLock.Enter;
-  try
-    Result := DeclaredProvider;
-  finally
-    ProviderLock.Leave;
-  end;
-end;
-
 /// <summary>Bezeichner der Unit System ohne Quelltext, für Declared.</summary>
 function IsSystemName(const AName: string): Boolean;
 begin
@@ -324,7 +307,7 @@ begin
 end;
 
 /// <summary>Einstellungen des $IF-Auswerters aus den Optionen und den Symbolen ADefines (Schlüssel in
-/// Großbuchstaben); Declared ohne Options.Declared fragt den Provider (SetDeclaredProvider).</summary>
+/// Großbuchstaben).</summary>
 function ExpressionSettings(const AOptions: TPreprocessorOptions;
   ADefines: TDictionary<string, Boolean>): TExpressionSettings;
 begin
@@ -333,10 +316,6 @@ begin
   Result.AnyUpdate := False;
   Result.Constants := AOptions.Constants;
   Result.Declared := AOptions.Declared;
-  if not Assigned(Result.Declared) then
-  begin
-    Result.Declared := CurrentDeclaredProvider();
-  end;
   // {$IF Declared(AnsiChar)} kennt die eingebauten Namen auch ohne Index (#3134).
   Result.SystemNames := IsSystemName;
   Result.ProductName := '';
@@ -346,12 +325,5 @@ begin
   end;
   Result.Platform := PreprocessorPlatformOf(ADefines.Keys.ToArray);
 end;
-
-initialization
-  ProviderLock := TCriticalSection.Create;
-
-finalization
-  DeclaredProvider := nil;
-  FreeAndNil(ProviderLock);
 
 end.

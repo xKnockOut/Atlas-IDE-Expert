@@ -13,6 +13,7 @@ interface
 
 uses
   System.JSON,
+  Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Editing.Internals.BoundaryCases;
 
@@ -28,6 +29,8 @@ type
     /// <summary>Höchstzahl der Fälle; 0 die Vorgabe.</summary>
     Max: Integer;
     Json: Boolean;
+    /// <summary>Symbole, Includes und Declared je Datei aus ihrem Projekt; nil = Vordefinitionen.</summary>
+    SourceOf: TPascalSourceFunc;
   end;
 
   TBoundaryCaseReports = class
@@ -47,7 +50,8 @@ type
     class function ToJson(const AUri: string; ALine: Integer; const AResult: TBoundaryResult): TJSONObject; static;
     /// <summary>Höchstens AMax Fälle der Routine an Zeile ALine (0-basiert) im Text AText als JSON mit AUri; nil
     /// ohne Routine mit Rumpf an der Zeile. Der Aufrufer übernimmt das Objekt.</summary>
-    class function JsonAt(const AText, AUri: string; ALine, AMax: Integer): TJSONObject; static;
+    class function JsonAt(const AText, AUri: string; const ASourceOf: TPascalSourceFunc; ALine,
+      AMax: Integer): TJSONObject; static;
     /// <summary>Ergebnis als Markdown für MCP; AFile steht in der Überschrift.</summary>
     class function ToMarkdown(const AFile: string; ALine: Integer; const AResult: TBoundaryResult): string; static;
     /// <summary>Höchstzahl der Fälle: AMax auf cMinMax bis cMaxMax begrenzt, 0 die Vorgabe.</summary>
@@ -228,13 +232,14 @@ begin
   end;
 end;
 
-class function TBoundaryCaseReports.JsonAt(const AText, AUri: string; ALine, AMax: Integer): TJSONObject;
+class function TBoundaryCaseReports.JsonAt(const AText, AUri: string; const ASourceOf: TPascalSourceFunc; ALine,
+  AMax: Integer): TJSONObject;
 var
   mTree: TSyntaxTree;
   mRoutine: TSyntaxNode;
 begin
   Result := nil;
-  mTree := TSyntaxTreeCache.ParseFile(TDocumentUris.PathOrSelf(AUri), AText);
+  mTree := TSyntaxTreeCache.ParseFile(TDocumentUris.PathOrSelf(AUri), AText, ASourceOf);
   try
     mRoutine := RoutineOf(mTree, ALine, '');
     if mRoutine <> nil then
@@ -293,7 +298,7 @@ var
   mJson: TJSONObject;
 begin
   AReport := '';
-  mTree := TSyntaxTreeCache.ParseFile(ARequest.FileName, AText);
+  mTree := TSyntaxTreeCache.ParseFile(ARequest.FileName, AText, ARequest.SourceOf);
   try
     mRoutine := RoutineOf(mTree, ARequest.Line, ARequest.Routine);
     Result := mRoutine <> nil;

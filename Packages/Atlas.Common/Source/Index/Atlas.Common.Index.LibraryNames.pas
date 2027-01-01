@@ -19,6 +19,7 @@ interface
 
 uses
   Atlas.Common.Documents.Contract,
+  Atlas.Common.Pascal.Contract,
   Atlas.Common.Projects.Contract.UnitLookup,
   Atlas.Common.Index.Contract;
 
@@ -36,6 +37,8 @@ type
     /// <summary>Vordefinierte Symbole von Plattform und Compiler (TIndexProjectFiles.LibraryDefines) für die bedingten
     /// Zweige; nil = überall der erste Zweig.</summary>
     Defines: TArray<string>;
+    /// <summary>Antwort auf {$IF Declared(X)}; nil = unbekannt.</summary>
+    Declared: TDeclaredFunc;
     /// <summary>Cache-Datei zu Defines (TLibraryNameCache.FileFor); '' = ohne.</summary>
     CacheFile: string;
   end;
@@ -97,7 +100,6 @@ uses
   Atlas.Common.Index.Internals.LibraryNameScan,
   Atlas.Common.Index.LibraryUnits,
   Atlas.Common.Index.NameIndex,
-  Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.IncludeFiles;
 
 type
@@ -207,13 +209,15 @@ function ReadUnit(const AFile: TLibraryNameFile; const AIo: TLibraryNameIo; cons
   out AUnit: TLibraryNameUnit): Boolean;
 var
   mText: string;
+  mSource: TPascalSource;
 begin
   AUnit := Default(TLibraryNameUnit);
   Result := AIo.ReadText(AFile.FileName, mText);
   if Result then
   begin
-    AUnit := TLibraryNameScan.Scan(mText, TPascalSource.Create(AFile.FileName, ASource.Defines,
-      ASource.ResolveInclude));
+    mSource := ASource;
+    mSource.FileName := AFile.FileName;
+    AUnit := TLibraryNameScan.Scan(mText, mSource);
     AUnit.UnitName := AFile.UnitName;
     AUnit.FileName := AFile.FileName;
   end;
@@ -300,6 +304,7 @@ begin
   mResult := TList<TLibraryNameUnit>.Create;
   try
     mSource := TPascalSource.Create('', ASource.Defines, mIncludes.Resolver());
+    mSource.Declared := ASource.Declared;
     for mFile in ASource.Files do
     begin
       if Assigned(ACancelled) and ACancelled() then

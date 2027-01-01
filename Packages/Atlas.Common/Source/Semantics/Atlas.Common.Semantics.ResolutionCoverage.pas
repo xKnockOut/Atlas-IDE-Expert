@@ -31,6 +31,7 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   Atlas.Common.Documents.Contract,
+  Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.InactiveRegions,
   Atlas.Common.Index.Contract,
@@ -125,6 +126,8 @@ type
     Namespaces: TArray<string>;
     /// <summary>Text einer Datei, geöffnete Dokumente zuerst; Pflicht.</summary>
     ReadText: TDocumentReadText;
+    /// <summary>Quelle der Symbole je Datei (Projekt); nil = Vordefinitionen.</summary>
+    SourceOf: TPascalSourceFunc;
     /// <summary>Lädt fehlende Units nach (wie bei find_references); nil = nur der Index.</summary>
     EnsureUnit: TEnsureUnitFunc;
     /// <summary>Abbruchabfrage vor und nach jeder Unit; nil = nie abbrechen. Eine Unit, nach der abgebrochen wird,
@@ -166,10 +169,9 @@ uses
   System.StrUtils,
   System.Generics.Defaults,
   Atlas.Text.PathKeys,
-  Atlas.Common.Pascal.Contract,
+  Atlas.Common.Pascal.Preprocessor,
   Atlas.Common.Pascal.TokenCursor,
   Atlas.Common.Pascal.TreeCache,
-  Atlas.Common.Documents.Uris,
   Atlas.Common.Index.Usages,
   Atlas.Common.Semantics.Definitions,
   Atlas.Common.Semantics.ReferenceConfidence;
@@ -599,7 +601,7 @@ begin
   mTree := TSyntaxTreeCache.Parse(AText);
   try
     Result := TResolutionCensus.Count(AResolver, AIndex, TResolutionSource.Create(mTree, AUnit.FileName,
-      TReferenceClassifier.InactiveOf(AText, TSyntaxTreeCache.DefinesOf(TDocumentUris.FromPath(AUnit.FileName))),
+      TReferenceClassifier.InactiveOf(AText, TPascalPreprocessor.SourceFor(AOptions.SourceOf, AUnit.FileName)),
       TResolutionCensus.HasMissingUses(AIndex, AUnit.UnitName, AOptions.Namespaces)));
   finally
     mTree.Free;

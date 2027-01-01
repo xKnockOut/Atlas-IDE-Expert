@@ -56,7 +56,7 @@ begin
       begin
         AText := cText;
         Result := AUri = cUri;
-      end) as TJSONObject;
+      end, nil) as TJSONObject;
   finally
     mArguments.Free;
   end;

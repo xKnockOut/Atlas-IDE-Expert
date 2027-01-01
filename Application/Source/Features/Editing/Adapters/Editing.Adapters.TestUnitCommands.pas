@@ -10,6 +10,7 @@ interface
 uses
   System.JSON,
   Atlas.Common.Documents.Contract,
+  Atlas.Common.Pascal.Contract,
   Atlas.Common.JsonRpc.Contract.Commands,
   Editing.Contract.TestUnits;
 
@@ -34,6 +35,8 @@ type
   /// <summary>Befehle, die Testfälle zu einer Routine ermitteln.</summary>
   TEditingTestCaseCommands = class(TInterfacedObject, IServerCommandFeature)
   private
+    /// <summary>Quelle der Symbole je Datei (Projekt); nil = Vordefinitionen.</summary>
+    FSourceOf: TPascalSourceFunc;
     FReadUri: TDocumentReadText;
     /// <summary>Befehl atlas.server.boundaryCases.</summary>
     function RunBoundaryCases(const AArguments: TJSONArray): TJSONValue;
@@ -43,7 +46,7 @@ type
     function RunMutantCases(const AArguments: TJSONArray): TJSONValue;
   public
     /// <summary>Befehle, die Dateien über AReadUri nach ihrer URI lesen.</summary>
-    constructor Create(const AReadUri: TDocumentReadText);
+    constructor Create(const AReadUri: TDocumentReadText; const ASourceOf: TPascalSourceFunc);
     /// <inheritdoc/>
     procedure RegisterCommands(const ARegistrar: IServerCommandRegistrar);
   end;
@@ -91,15 +94,16 @@ end;
 
 { TEditingTestCaseCommands }
 
-constructor TEditingTestCaseCommands.Create(const AReadUri: TDocumentReadText);
+constructor TEditingTestCaseCommands.Create(const AReadUri: TDocumentReadText; const ASourceOf: TPascalSourceFunc);
 begin
   inherited Create;
+  FSourceOf := ASourceOf;
   FReadUri := AReadUri;
 end;
 
 function TEditingTestCaseCommands.RunBoundaryCases(const AArguments: TJSONArray): TJSONValue;
 begin
-  Result := TBoundaryCasesProtocol.Execute(AArguments, FReadUri);
+  Result := TBoundaryCasesProtocol.Execute(AArguments, FReadUri, FSourceOf);
 end;
 
 function TEditingTestCaseCommands.RunPropertyCase(const AArguments: TJSONArray): TJSONValue;
@@ -109,7 +113,7 @@ end;
 
 function TEditingTestCaseCommands.RunMutantCases(const AArguments: TJSONArray): TJSONValue;
 begin
-  Result := TMutantCasesProtocol.Execute(AArguments, FReadUri);
+  Result := TMutantCasesProtocol.Execute(AArguments, FReadUri, FSourceOf);
 end;
 
 procedure TEditingTestCaseCommands.RegisterCommands(const ARegistrar: IServerCommandRegistrar);

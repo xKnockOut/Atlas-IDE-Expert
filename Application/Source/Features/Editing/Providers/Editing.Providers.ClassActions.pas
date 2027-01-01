@@ -38,6 +38,7 @@ begin
   Result.Namespaces := ARequest.Namespaces;
   Result.DelphiVersion := ARequest.DelphiVersion;
   Result.Style := ARequest.Style;
+  Result.SourceOf := ARequest.SourceOf;
 end;
 
 { TEditingClassActionsProvider }

@@ -20,6 +20,7 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   Atlas.Common.Documents.Contract,
+  Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Index.Contract,
   Atlas.Common.Projects.Contract.UnitLookup,
@@ -41,6 +42,7 @@ type
     FResolver: TNameResolver;
     FIndex: ISymbolIndex;
     FReadText: TDocumentReadText;
+    FSourceOf: TPascalSourceFunc;
     FMatching: TCompletionMatching;
     FSettings: TCompletionSettings;
     FXmlDocAtBody: Boolean;
@@ -95,6 +97,8 @@ type
     property Index: ISymbolIndex read FIndex write FIndex;
     /// <summary>Liest andere Dateien (geöffnete Dokumente zuerst); nicht zugewiesen ohne Leser.</summary>
     property ReadText: TDocumentReadText read FReadText write FReadText;
+    /// <summary>Symbole, Includes und Declared je Datei aus ihrem Projekt; nil = Vordefinitionen.</summary>
+    property SourceOf: TPascalSourceFunc read FSourceOf write FSourceOf;
     /// <summary>Auswahl der Vorschläge: unscharf (Vorgabe) oder nur nach Präfix.</summary>
     property Matching: TCompletionMatching read FMatching write FMatching;
     /// <summary>Einstellungen der Vervollständigung; Vorgabe TCompletionSettings.Default.</summary>

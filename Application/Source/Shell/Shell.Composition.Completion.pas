@@ -9,6 +9,7 @@ unit Shell.Composition.Completion;
 interface
 
 uses
+  Atlas.Common.Pascal.Contract,
   Atlas.Common.JsonRpc.Dispatcher,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
@@ -34,6 +35,8 @@ type
     Index: ISymbolIndex;
     EnsureUnit: TEnsureUnitFunc;
     ReadText: TDocumentReadText;
+    /// <summary>Symbole, Includes und Declared je Datei aus ihrem Projekt; nil = Vordefinitionen.</summary>
+    SourceOf: TPascalSourceFunc;
     /// <summary>Abschnitt für Interface-Methoden (#466), Typumwandlung von Sender (#480), Abgleich.</summary>
     CompletionSettingsFor: TCompletionSettingsFunc;
     RefactoringSettingsFor: TShellCompletionRefactoringFunc;
@@ -106,7 +109,7 @@ begin
   inherited Create;
   FServices := AServices;
   FWithEdits := TEditingCompletionComposition.WithEdits(FServices.Editing);
-  FCompletion := TLspCompletion.Create(FServices.Documents, FServices.Index, FServices.EnsureUnit);
+  FCompletion := TLspCompletion.Create(FServices.Documents, AServices.SourceOf, FServices.Index, FServices.EnsureUnit);
   WireCallbacks;
   // Ausdrücke in den Debug-Dialogen (#538) mit denselben Einträgen wie im Editor.
   FExpressionCompletion := TLspExpressionCompletion.Create(FServices.Documents,

@@ -76,12 +76,13 @@ type
     FLocator: TUsesLocator;
     FReader: TUsesTextReader;
     FDefines: TUsesDefinesFunc;
+    FSourceOf: TPascalSourceFunc;
     FUsesContextFor: TUsesContextProvider;
     FOptionsFor: TLspUnitRelationsOptionsFunc;
     /// <summary>Text von AFileName über den Leser; '' ohne Leser oder für nicht lesbare Dateien.</summary>
     function TextOf(const AFileName: string): string;
-    /// <summary>Bedingte Symbole zu AFileName; leer ohne Rückruf.</summary>
-    function DefinesOf(const AFileName: string): TArray<string>;
+    /// <summary>Inaktive Bereiche von AText nach den Symbolen des Projekts der Datei AFileName.</summary>
+    function InactiveOf(const AFileName, AText: string): TArray<TTextRange>;
     /// <summary>uses-Einträge von AFileName, die ungenutzt bzw. nur im implementation-Teil nötig sind, wie die
     /// abgeblendeten uses im Editor; leer ohne uses-Kontext.</summary>
     procedure EntriesOf(const AFileName, AText: string; out AUnused, AOnlyImplementation: TArray<string>);
@@ -90,9 +91,11 @@ type
     /// <summary>Datei aus dem Argument AIndex (Pfad oder URI); EJsonRpcError (InvalidParams), wenn es fehlt.</summary>
     function FileOf(const AArguments: TJSONArray; AIndex: Integer): string;
   public
-    /// <summary>AGraph gehört dem Aufrufer; AUsesContextFor wie bei den Code-Aktionen (für Unused).</summary>
-    constructor Create(AGraph: TUsesGraphService; const AReader: TUsesTextReader; const ADefines: TUsesDefinesFunc;
-      const AUsesContextFor: TUsesContextProvider; const AOptionsFor: TLspUnitRelationsOptionsFunc);
+    /// <summary>AGraph gehört dem Aufrufer; ASourceOf und ADefines liefern die Symbole je Datei, AUsesContextFor wie
+    /// bei den Code-Aktionen (für Unused).</summary>
+    constructor Create(AGraph: TUsesGraphService; const AReader: TUsesTextReader; const ASourceOf: TPascalSourceFunc;
+      const ADefines: TUsesDefinesFunc; const AUsesContextFor: TUsesContextProvider;
+      const AOptionsFor: TLspUnitRelationsOptionsFunc);
     destructor Destroy; override;
     /// <summary>Meldet die lesenden Befehle nebenläufig an; Verschieben und Entfernen laufen der Reihe nach.</summary>
     procedure RegisterCommands(const ARegistrar: IServerCommandRegistrar);
@@ -122,6 +125,7 @@ type
 implementation
 
 uses
+  Atlas.Common.Pascal.Preprocessor,
   Atlas.Common.Semantics.UsesActions,
   Atlas.Common.Architecture.UnitRelations,
   System.Generics.Collections,
@@ -172,13 +176,14 @@ end;
 { TLspUnitRelations }
 
 constructor TLspUnitRelations.Create(AGraph: TUsesGraphService; const AReader: TUsesTextReader;
-  const ADefines: TUsesDefinesFunc; const AUsesContextFor: TUsesContextProvider;
+  const ASourceOf: TPascalSourceFunc; const ADefines: TUsesDefinesFunc; const AUsesContextFor: TUsesContextProvider;
   const AOptionsFor: TLspUnitRelationsOptionsFunc);
 begin
   inherited Create;
   FGraph := AGraph;
   FReader := AReader;
   FDefines := ADefines;
+  FSourceOf := ASourceOf;
   FUsesContextFor := AUsesContextFor;
   FOptionsFor := AOptionsFor;
   FLocator := TUsesLocator.Create(AReader, ADefines);
@@ -207,13 +212,12 @@ begin
   end;
 end;
 
-function TLspUnitRelations.DefinesOf(const AFileName: string): TArray<string>;
+function TLspUnitRelations.InactiveOf(const AFileName, AText: string): TArray<TTextRange>;
+var
+  mSource: TPascalSource;
 begin
-  Result := nil;
-  if Assigned(FDefines) then
-  begin
-    Result := FDefines(AFileName);
-  end;
+  mSource := TPascalPreprocessor.SourceFor(FSourceOf, AFileName);
+  Result := TInactiveRegions.Ranges(AText, mSource.Defines, mSource.Declared);
 end;
 
 procedure TLspUnitRelations.EntriesOf(const AFileName, AText: string; out AUnused,
@@ -231,7 +235,7 @@ begin
     Exit;
   end;
   // Dieselbe Analyse wie die abgeblendeten uses im Editor (#621), mit Namensauflösung (#1925).
-  mInactive := TInactiveRegions.Ranges(AText, DefinesOf(AFileName));
+  mInactive := InactiveOf(AFileName, AText);
   for mEntry in TUsesActions.Entries(TPascalLexer.Tokenize(AText), mInactive, mContext.Info, mContext.Keep,
     mContext.Resolution(AText, mInactive)) do
   begin
@@ -430,7 +434,7 @@ begin
       mUnitName]));
   end;
   mFound := False;
-  mInactive := TInactiveRegions.Ranges(mText, DefinesOf(mFileName));
+  mInactive := InactiveOf(mFileName, mText);
   for mEntry in TUsesActions.Entries(TPascalLexer.Tokenize(mText), mInactive, mContext.Info, mContext.Keep,
     mContext.Resolution(mText, mInactive)) do
   begin
@@ -498,7 +502,8 @@ begin
     end);
   // „schon in uses“ aus dem Text, wie ihn der Editor gerade hat.
   mList := TJSONArray.Create;
-  for mReference in TUsesLocator.UsesReferences(TextOf(mFileName), DefinesOf(mFileName)) do
+  for mReference in TUsesLocator.UsesReferences(TextOf(mFileName),
+    TPascalPreprocessor.SourceFor(FSourceOf, mFileName).Defines) do
   begin
     mList.Add(mReference.Name);
   end;

@@ -6,6 +6,7 @@ unit Editing.Contract.TestUnits;
 interface
 
 uses
+  Atlas.Common.Pascal.Contract,
   System.JSON,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Documents.Contract,
@@ -34,6 +35,8 @@ type
     Index: ISymbolIndex;
     /// <summary>Geöffnete Dokumente vor der Platte; nach Pfad.</summary>
     ReadText: TDocumentReadText;
+    /// <summary>Symbole, Includes und Declared je Datei aus ihrem Projekt; nil = Vordefinitionen.</summary>
+    SourceOf: TPascalSourceFunc;
     WorkspaceOf: TEditingTestWorkspaceFunc;
   end;
 

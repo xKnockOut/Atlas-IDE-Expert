@@ -11,6 +11,7 @@ unit Core.LibraryNames.Loader;
 interface
 
 uses
+  Atlas.Common.Pascal.Contract,
   Atlas.Common.Logging.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.LibraryNames,
@@ -32,6 +33,8 @@ type
     NamesEnabled: Boolean;
     /// <summary>Alle Stufen des Symbolindex sind durch.</summary>
     IndexReady: Boolean;
+    /// <summary>Antwort auf Declared(X) in Direktiven; nil = unbekannt.</summary>
+    Declared: TDeclaredFunc;
   end;
 
   /// <summary>Lage des Arbeitsbereichs der Datei AUri; '' = das aktive Projekt.</summary>
@@ -187,6 +190,7 @@ function TCoreLibraryNameLoader.SourceOf(const AWorkspace: TCoreLibraryWorkspace
 begin
   Result.Files := LibraryFilesOf(AEntries);
   Result.Defines := AWorkspace.Defines;
+  Result.Declared := AWorkspace.Declared;
   Result.CacheFile := AWorkspace.CacheFile;
 end;
 

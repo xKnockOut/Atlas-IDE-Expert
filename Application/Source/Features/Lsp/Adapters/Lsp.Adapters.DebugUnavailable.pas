@@ -26,6 +26,7 @@ interface
 uses
   System.SysUtils,
   System.JSON,
+  Atlas.Common.Pascal.Contract,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.SyntaxTree,
@@ -63,6 +64,8 @@ type
     cMethod = 'atlas/debugUnavailable';
     cLifetimeNames: array[TVariableLifetime] of string = ('unknown', 'unused', 'before', 'within', 'after');
   private
+    /// <summary>Quelle der Symbole je Datei (Projekt); nil = Vordefinitionen.</summary>
+    FSourceOf: TPascalSourceFunc;
     FStore: IDocumentStore;
     FIndex: ISymbolIndex;
     FEnsureUnit: TEnsureUnitFunc;
@@ -74,7 +77,8 @@ type
     /// <summary>Anfrage über AStore, AIndex und AEnsureUnit (Namensauflösung); ADirectivesFor liefert Schalter und
     /// Symbole
     /// des Projekts, darf nil sein.</summary>
-    constructor Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex; const AEnsureUnit: TEnsureUnitFunc;
+    constructor Create(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc; const AIndex: ISymbolIndex;
+      const AEnsureUnit: TEnsureUnitFunc;
       const ADirectivesFor: TLspDirectiveSourceFunc);
     /// <summary>Registriert atlas/debugUnavailable als nebenläufige Anfrage.</summary>
     procedure Attach(const ARegistrar: IJsonRpcRegistrar);
@@ -96,7 +100,6 @@ uses
   Atlas.Common.Semantics.RequestCancellation,
   Atlas.Common.JsonRpc.Positions,
   Atlas.Common.JsonRpc.ApplyEdit,
-  Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Text.Lines,
   Atlas.Common.Localization.Texts,
@@ -578,10 +581,12 @@ end;
 
 { TLspDebugUnavailable }
 
-constructor TLspDebugUnavailable.Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex;
+constructor TLspDebugUnavailable.Create(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc;
+  const AIndex: ISymbolIndex;
   const AEnsureUnit: TEnsureUnitFunc; const ADirectivesFor: TLspDirectiveSourceFunc);
 begin
   inherited Create;
+  FSourceOf := ASourceOf;
   FStore := AStore;
   FIndex := AIndex;
   FEnsureUnit := AEnsureUnit;
@@ -614,7 +619,7 @@ begin
   end;
   // Erst in einer Variablen halten: Bei Übergabe als const würde das Objekt nie freigegeben.
   mCancellation := TRequestCancellation.Create(ACancellation);
-  mShared := TSyntaxTreeCache.Get(mDocument, mCancellation);
+  mShared := TSyntaxTreeCache.Get(mDocument, FSourceOf, mCancellation);
   ACancellation.ThrowIfCancellationRequested;
   mPosition := TLspPositions.ReadPosition(mPositionValue);
   mFileName := TDocumentUris.ToPath(mUri);

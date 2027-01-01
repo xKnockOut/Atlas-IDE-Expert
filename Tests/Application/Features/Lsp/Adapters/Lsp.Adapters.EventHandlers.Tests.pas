@@ -140,7 +140,7 @@ begin
     function(const AFileName: string; out AText: string): Boolean
     begin
       Result := FFiles.TryGetValue(LowerCase(AFileName), AText);
-    end);
+    end, nil);
   FCommand.Index := FIndex;
 end;
 

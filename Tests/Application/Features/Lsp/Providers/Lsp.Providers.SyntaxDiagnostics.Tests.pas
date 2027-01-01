@@ -114,12 +114,11 @@ type
 implementation
 
 uses
+  Atlas.Common.Pascal.Contract,
   Rules.Internals.Catalog,
   Atlas.Common.Findings.Baseline,
   Rules.Internals.Checker,
   Atlas.Common.Pascal.InactiveRegions,
-  Atlas.Common.Pascal.Preprocessor,
-  Atlas.Common.Pascal.TreeCache,
   System.Classes,
   System.Diagnostics,
   System.StrUtils,
@@ -254,7 +253,7 @@ var
   mMessage: TJSONObject;
   mItem: TJSONValue;
 begin
-  mDiagnostics := TLspSyntaxDiagnostics.Create(FStore, FTransport, PlainProviders, 0);
+  mDiagnostics := TLspSyntaxDiagnostics.Create(FStore, nil, FTransport, PlainProviders, 0);
   try
     mDiagnostics.Attach;
     FStore.Open(cUri, 'objectpascal', 3, cBrokenCode);
@@ -286,7 +285,7 @@ var
   mDiagnostics: TLspSyntaxDiagnostics;
   mMessage: TJSONObject;
 begin
-  mDiagnostics := TLspSyntaxDiagnostics.Create(FStore, FTransport, PlainProviders, 0);
+  mDiagnostics := TLspSyntaxDiagnostics.Create(FStore, nil, FTransport, PlainProviders, 0);
   try
     mDiagnostics.Attach;
     FStore.Open(cUri, 'objectpascal', 1, cValidCode);
@@ -306,7 +305,7 @@ var
   mDiagnostics: TLspSyntaxDiagnostics;
   mMessage: TJSONObject;
 begin
-  mDiagnostics := TLspSyntaxDiagnostics.Create(FStore, FTransport, PlainProviders, 0);
+  mDiagnostics := TLspSyntaxDiagnostics.Create(FStore, nil, FTransport, PlainProviders, 0);
   try
     mDiagnostics.Attach;
     FStore.Open(cUri, 'objectpascal', 1, cBrokenCode);
@@ -329,7 +328,7 @@ var
   mDiagnostics: TLspSyntaxDiagnostics;
   mMessage: TJSONObject;
 begin
-  mDiagnostics := TLspSyntaxDiagnostics.Create(FStore, FTransport, PlainProviders, 0);
+  mDiagnostics := TLspSyntaxDiagnostics.Create(FStore, nil, FTransport, PlainProviders, 0);
   try
     mDiagnostics.Attach;
     FStore.Open(cUri, 'objectpascal', 1, cBrokenCode);
@@ -355,7 +354,7 @@ var
   mVersion: Integer;
   mMessage: TJSONObject;
 begin
-  mDiagnostics := TLspSyntaxDiagnostics.Create(FStore, FTransport, PlainProviders);
+  mDiagnostics := TLspSyntaxDiagnostics.Create(FStore, nil, FTransport, PlainProviders);
   try
     mDiagnostics.Attach;
     FStore.Open(cUri, 'objectpascal', 1, cValidCode);
@@ -389,7 +388,7 @@ var
   mCalls: string;
 begin
   mCalls := '';
-  mDiagnostics := TLspSyntaxDiagnostics.Create(FStore, FTransport, PlainProviders);
+  mDiagnostics := TLspSyntaxDiagnostics.Create(FStore, nil, FTransport, PlainProviders);
   try
     mDiagnostics.OnRefresh :=
       procedure
@@ -419,7 +418,7 @@ var
 begin
   // Jedes Projekt einer Gruppe meldet seine Indexstufen; neu geprüft wird einmal (#647).
   mCalls := 0;
-  mDiagnostics := TLspSyntaxDiagnostics.Create(FStore, FTransport, PlainProviders);
+  mDiagnostics := TLspSyntaxDiagnostics.Create(FStore, nil, FTransport, PlainProviders);
   try
     mDiagnostics.PullMode := True;
     mDiagnostics.OnPullChanged :=
@@ -446,7 +445,7 @@ var
   mCalls: Integer;
 begin
   mCalls := 0;
-  mDiagnostics := TLspSyntaxDiagnostics.Create(FStore, FTransport, PlainProviders);
+  mDiagnostics := TLspSyntaxDiagnostics.Create(FStore, nil, FTransport, PlainProviders);
   try
     mDiagnostics.OnRefresh :=
       procedure
@@ -600,7 +599,7 @@ begin
       AConfig := 'Debug';
       Result := True;
     end;
-  mDiagnostics := TLspSyntaxDiagnostics.Create(FStore, FTransport, mProviders, 0);
+  mDiagnostics := TLspSyntaxDiagnostics.Create(FStore, nil, FTransport, mProviders, 0);
   try
     mDocument := FStore.Open(cUri, 'objectpascal', 1, cCode);
     mParams := mDiagnostics.Compute(mDocument);
@@ -632,26 +631,33 @@ var
   mParams: TJSONObject;
   mItem: TJSONValue;
   mMessages: string;
+  mSourceOf: TPascalSourceFunc;
+  mContext: TRuleCheckContext;
 begin
-  TSyntaxTreeCache.SetIncludeProvider(
-    function(const AUri: string): TIncludeResolver
+  mSourceOf :=
+    function(const AFileName: string): TPascalSource
     begin
-      Result :=
+      Result := TPascalSource.Create(AFileName, nil,
         function(const AName, AFromFile: string; out AFileName, AText: string): Boolean
         begin
           Result := SameText(AName, 'defs.inc');
           AFileName := 'C:\Projekt\defs.inc';
           AText := '{$DEFINE FOO}';
-        end;
-    end);
+        end);
+    end;
+  // Wie in der Komposition: Die Syntaxprüfung der Regeln nimmt dieselbe Quelle aus dem Umfeld.
+  mContext := Default(TRuleCheckContext);
+  mContext.Settings := TServerSettings.Default;
+  mContext.Services.SourceOf := mSourceOf;
   mProviders := PlainProviders;
+  mProviders.Rules := TTestLspRules.From(TTestLspRules.Fixed(mContext));
   mProviders.Defines :=
     function(const AUri: string; out ADefines: TArray<string>): Boolean
     begin
       ADefines := ['WIN32'];
       Result := True;
     end;
-  mDiagnostics := TLspSyntaxDiagnostics.Create(FStore, FTransport, mProviders, 0);
+  mDiagnostics := TLspSyntaxDiagnostics.Create(FStore, mSourceOf, FTransport, mProviders, 0);
   try
     mDocument := FStore.Open(cUri, 'objectpascal', 1, cCode);
     mParams := mDiagnostics.Compute(mDocument);
@@ -669,7 +675,6 @@ begin
     end;
   finally
     mDiagnostics.Free;
-    TSyntaxTreeCache.SetIncludeProvider(nil);
   end;
 end;
 
@@ -918,7 +923,7 @@ begin
     begin
       Result := [CompilerMessage(2, 2, TCompilerSeverity.Error), CompilerMessage(1, -1, TCompilerSeverity.Hint)];
     end;
-  mDiagnostics := TLspSyntaxDiagnostics.Create(FStore, FTransport, mProviders, 0);
+  mDiagnostics := TLspSyntaxDiagnostics.Create(FStore, nil, FTransport, mProviders, 0);
   try
     mDiagnostics.Attach;
     FStore.Open(cUri, 'objectpascal', 1, cValidCode);
@@ -958,7 +963,7 @@ begin
     begin
       Result := [CompilerMessage(4, -1, TCompilerSeverity.Warning)];
     end;
-  mDiagnostics := TLspSyntaxDiagnostics.Create(FStore, FTransport, mProviders, 0);
+  mDiagnostics := TLspSyntaxDiagnostics.Create(FStore, nil, FTransport, mProviders, 0);
   try
     mDiagnostics.Attach;
     mDiagnostics.RefreshFiles(['C:\Projekt\B.pas']);
@@ -1019,7 +1024,7 @@ begin
         end;
       Result := True;
     end;
-  mDiagnostics := TLspSyntaxDiagnostics.Create(FStore, FTransport, mProviders, 0);
+  mDiagnostics := TLspSyntaxDiagnostics.Create(FStore, nil, FTransport, mProviders, 0);
   try
     mDocument := FStore.Open(cUri, 'objectpascal', 1, cCode);
     mParams := mDiagnostics.Compute(mDocument);
@@ -1104,7 +1109,7 @@ begin
   mProviders := PlainProviders;
   mProviders.UsesContext := GridUses();
   mProviders.Rules := TTestLspRules.From(EditorRules(AConfig));
-  mDiagnostics := TLspSyntaxDiagnostics.Create(AStore, ATransport, mProviders, 0);
+  mDiagnostics := TLspSyntaxDiagnostics.Create(AStore, nil, ATransport, mProviders, 0);
   try
     mParams := mDiagnostics.Compute(AStore.Open(cUri, 'objectpascal', 1, ACode));
     try
@@ -1191,7 +1196,7 @@ begin
         end;
       Result := True;
     end;
-  mDiagnostics := TLspSyntaxDiagnostics.Create(AStore, ATransport, mProviders, 0);
+  mDiagnostics := TLspSyntaxDiagnostics.Create(AStore, nil, ATransport, mProviders, 0);
   try
     mParams := mDiagnostics.Compute(AStore.Open(cUri, 'objectpascal', 1, ACode));
     try

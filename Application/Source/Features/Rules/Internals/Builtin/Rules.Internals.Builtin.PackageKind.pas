@@ -85,10 +85,11 @@ type
     RunOnlyRange: TTextRange;
   end;
 
-/// <summary>Aktive Token von AText (ohne inaktive Zweige der Vorgabe-Symbole).</summary>
-function ActiveTokensOf(const AText: string): TArray<TPascalToken>;
+/// <summary>Aktive Token von AText (ohne inaktive Zweige der Vorgabe-Symbole); ADeclared beantwortet
+/// Declared(X).</summary>
+function ActiveTokensOf(const AText: string; const ADeclared: TDeclaredFunc): TArray<TPascalToken>;
 begin
-  Result := TPascalUses.ActiveTokens(TPascalLexer.Tokenize(AText), TInactiveRegions.Ranges(AText, nil));
+  Result := TPascalUses.ActiveTokens(TPascalLexer.Tokenize(AText), TInactiveRegions.Ranges(AText, nil, ADeclared));
 end;
 
 /// <summary>Ist die Direktive AText eingeschaltet ({$RUNONLY}, {$RUNONLY ON}, nicht {$RUNONLY OFF})?</summary>
@@ -246,7 +247,7 @@ begin
       mAllRead := False;
       Continue;
     end;
-    mUnitTokens := ActiveTokensOf(mText);
+    mUnitTokens := ActiveTokensOf(mText, Context.Source.Declared);
     if Enabled('design-requires') then
     begin
       mUsed := TPascalUses.UsedUnits(mUnitTokens);
@@ -315,7 +316,7 @@ begin
     begin
       if ReadText(mCandidate, mText) then
       begin
-        if KindOf(ActiveTokensOf(mText)).DesignOnly then
+        if KindOf(ActiveTokensOf(mText, Context.Source.Declared)).DesignOnly then
         begin
           Report.Add(mEntry.Range, cTexts[TPackageKindText.RequiresDesignOnly].Fmt([Source.Name, mEntry.Name]));
         end;

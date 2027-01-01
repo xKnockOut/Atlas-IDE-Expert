@@ -298,7 +298,7 @@ begin
     begin
       AText := 'unit U;'#10'implementation'#10'procedure A; begin A; end;'#10'end.';
       Result := SameText(ExtractFileName(AFileName), 'U.pas');
-    end);
+    end, nil);
   try
     mArguments := TJSONArray.Create;
     try
@@ -373,7 +373,7 @@ begin
       AText := cHeader + 'procedure TFoo.Pruefen;'#10'begin'#10'end;'#10 +
         'procedure TFoo.Run;'#10'begin'#10'  Pruefen;'#10'end;'#10'end.';
       Result := SameText(ExtractFileName(AFileName), 'U.pas');
-    end);
+    end, nil);
   try
     mArguments := TJSONArray.Create;
     try

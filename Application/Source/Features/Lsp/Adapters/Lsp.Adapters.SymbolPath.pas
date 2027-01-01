@@ -22,6 +22,7 @@ unit Lsp.Adapters.SymbolPath;
 interface
 
 uses
+  Atlas.Common.Pascal.Contract,
   System.SysUtils,
   System.JSON,
   Atlas.Common.JsonRpc.Contract,
@@ -47,13 +48,15 @@ type
     FGraphs: TUsesGraphService;
     FLocator: TUsesLocator;
     FReadText: TSymbolPathReadText;
+    FSourceOf: TPascalSourceFunc;
     FEnsureUnit: TEnsureUnitFunc;
     FSourceFor: TLspSymbolPathSourceFunc;
   public
-    /// <summary>Anfrage über AIndex, AReadText, ADefines (Symbole je Datei), AEnsureUnit und ASourceFor (Arbeitsbereich
-    /// zur URI); legt Graph und Suche der uses an.</summary>
+    /// <summary>Anfrage über AIndex, AReadText, ASourceOf und ADefines (Symbole je Datei für Baum und uses),
+    /// AEnsureUnit und ASourceFor (Arbeitsbereich zur URI); legt Graph und Suche der uses an.</summary>
     constructor Create(const AIndex: ISymbolIndex; const AReadText: TSymbolPathReadText;
-      const ADefines: TUsesDefinesFunc; const AEnsureUnit: TEnsureUnitFunc; const ASourceFor: TLspSymbolPathSourceFunc);
+      const ASourceOf: TPascalSourceFunc; const ADefines: TUsesDefinesFunc; const AEnsureUnit: TEnsureUnitFunc;
+      const ASourceFor: TLspSymbolPathSourceFunc);
     destructor Destroy; override;
     /// <summary>Meldet den Befehl nebenläufig an; er liest nur.</summary>
     procedure RegisterCommands(const ARegistrar: IServerCommandRegistrar);
@@ -101,13 +104,15 @@ end;
 { TLspSymbolPath }
 
 constructor TLspSymbolPath.Create(const AIndex: ISymbolIndex; const AReadText: TSymbolPathReadText;
-  const ADefines: TUsesDefinesFunc; const AEnsureUnit: TEnsureUnitFunc; const ASourceFor: TLspSymbolPathSourceFunc);
+  const ASourceOf: TPascalSourceFunc; const ADefines: TUsesDefinesFunc; const AEnsureUnit: TEnsureUnitFunc;
+  const ASourceFor: TLspSymbolPathSourceFunc);
 var
   mReadText: TSymbolPathReadText;
 begin
   inherited Create;
   FIndex := AIndex;
   FReadText := AReadText;
+  FSourceOf := ASourceOf;
   FEnsureUnit := AEnsureUnit;
   FSourceFor := ASourceFor;
   FGraphs := TUsesGraphService.Create(AIndex, GraphOptions(nil));
@@ -172,7 +177,7 @@ end;
 
 /// <summary>Quellen der Pfadsuche über den Graphen des Dienstes.</summary>
 function SourcesOf(const AIndex: ISymbolIndex; AGraphs: TUsesGraphService; ALocator: TUsesLocator;
-  const AReadText: TSymbolPathReadText; const AEnsureUnit: TEnsureUnitFunc;
+  const AReadText: TSymbolPathReadText; const ASourceOf: TPascalSourceFunc; const AEnsureUnit: TEnsureUnitFunc;
   const ANamespaces: TArray<string>): TSymbolPathSources;
 begin
   Result := Default(TSymbolPathSources);
@@ -180,6 +185,7 @@ begin
   Result.Graphs := AGraphs;
   Result.Locator := ALocator;
   Result.ReadText := AReadText;
+  Result.SourceOf := ASourceOf;
   Result.EnsureUnit := AEnsureUnit;
   Result.Namespaces := ANamespaces;
 end;
@@ -220,7 +226,8 @@ begin
         FGraphs.SetOptions(GraphOptions(mNamespaces));
       end;
       mToken := ACancellation;
-      mFound := TSymbolPathSearch.Run(SourcesOf(FIndex, FGraphs, FLocator, FReadText, FEnsureUnit, mNamespaces),
+      mFound := TSymbolPathSearch.Run(SourcesOf(FIndex, FGraphs, FLocator, FReadText, FSourceOf, FEnsureUnit,
+        mNamespaces),
         mSearch,
         function: Boolean
         begin

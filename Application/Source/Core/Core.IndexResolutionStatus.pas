@@ -24,6 +24,7 @@ unit Core.IndexResolutionStatus;
 interface
 
 uses
+  Atlas.Common.Pascal.Contract,
   System.SysUtils,
   System.Diagnostics,
   System.Generics.Collections,
@@ -44,6 +45,8 @@ type
     CacheFile: string;
     /// <summary>Dieser Prozess hält die Sperre des Index-Caches und darf schreiben.</summary>
     Writes: Boolean;
+    /// <summary>Symbole, Includes und Declared je Datei aus ihrem Projekt; nil = Vordefinitionen.</summary>
+    SourceOf: TPascalSourceFunc;
     /// <summary>Umfang mit Namensräumen und Index-Cache.</summary>
     class function Create(const ANamespaces: TArray<string>; const ACacheFile: string = '';
       AWrites: Boolean = False): TIndexResolutionScope; static;
@@ -429,6 +432,7 @@ begin
     mOptions := TResolutionCoverageOptions.Default;
     mOptions.Namespaces := AScope.Namespaces;
     mOptions.ReadText := FReadText;
+    mOptions.SourceOf := AScope.SourceOf;
     mOptions.Cancelled := ACancelled;
     mOptions.Memory := FStore.MemoryFor(InputKeyOf(mKeys, FDefines, mHullDefines,
       RunKeyOf(AScope.Namespaces)));

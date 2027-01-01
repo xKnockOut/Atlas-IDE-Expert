@@ -66,7 +66,8 @@ end;
 function TRuleDocumentCheck.SyntaxFindings(const ADocument: ITextDocument;
   const ADefines: TArray<string>): TArray<TRuleFinding>;
 begin
-  Result := TFileChecker.SyntaxFindings(TSyntaxTreeCache.GetFor(ADocument, ADefines).Tree.Diagnostics,
+  Result := TFileChecker.SyntaxFindings(TSyntaxTreeCache.GetFor(ADocument, ADefines,
+    FContext.Services.SourceOf).Tree.Diagnostics,
     FContext.Settings);
 end;
 
@@ -75,7 +76,7 @@ function TRuleDocumentCheck.LanguageFeatureFindings(const ADocument: ITextDocume
 var
   mTree: ISharedSyntaxTree;
 begin
-  mTree := TSyntaxTreeCache.GetFor(ADocument, ADefines);
+  mTree := TSyntaxTreeCache.GetFor(ADocument, ADefines, FContext.Services.SourceOf);
   Result := TFileChecker.LanguageFeatureFindings(mTree.Tree, FContext.Settings, ADelphiVersion, AInactive);
 end;
 
@@ -106,7 +107,7 @@ begin
     Exit(nil);
   end;
   // Derselbe Baum wie bei der Diagnose (nur aktive Zweige, #845): aus dem gemeinsamen Zwischenspeicher.
-  mTree := TSyntaxTreeCache.GetFor(ADocument, ADefines);
+  mTree := TSyntaxTreeCache.GetFor(ADocument, ADefines, FContext.Services.SourceOf);
   mText := ADocument.Text;
   mContext := FContext;
   mContext.Interim := InterimWithoutBaseline(FContext, mText, mTree, AInterim);

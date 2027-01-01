@@ -19,6 +19,7 @@ interface
 uses
   System.SysUtils,
   System.JSON,
+  Atlas.Common.Pascal.Contract,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Configuration.Contract,
@@ -44,6 +45,8 @@ type
     cRangeMethod = 'textDocument/rangeFormatting';
     cOnTypeMethod = 'textDocument/onTypeFormatting';
   private
+    /// <summary>Quelle der Symbole je Datei (Projekt); nil = Vordefinitionen.</summary>
+    FSourceOf: TPascalSourceFunc;
     FStore: IDocumentStore;
     FSettingsProvider: TFormatStyleProvider;
     FReadFile: TEditorConfigReadFile;
@@ -81,7 +84,8 @@ type
   public
     /// <summary>Protokoll über den Dokumentspeicher AStore, die Stilquelle ASettingsProvider und AReadFile zum Lesen
     /// von .editorconfig.</summary>
-    constructor Create(const AStore: IDocumentStore; const ASettingsProvider: TFormatStyleProvider;
+    constructor Create(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc;
+      const ASettingsProvider: TFormatStyleProvider;
       const AReadFile: TEditorConfigReadFile);
     /// <summary>Meldet die Formatierungsanfragen bei ARegistrar an; sie laufen nebenläufig.</summary>
     procedure Attach(const ARegistrar: IJsonRpcRegistrar);
@@ -111,7 +115,6 @@ uses
   Atlas.Common.Documents.Uris,
   Atlas.Common.JsonRpc.Positions,
   Atlas.Common.Pascal.Lexer,
-  Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Semantics.RequestCancellation,
   Editing.Internals.Formatter,
@@ -135,10 +138,12 @@ const
 
 { TFormattingProtocol }
 
-constructor TFormattingProtocol.Create(const AStore: IDocumentStore; const ASettingsProvider: TFormatStyleProvider;
+constructor TFormattingProtocol.Create(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc;
+  const ASettingsProvider: TFormatStyleProvider;
   const AReadFile: TEditorConfigReadFile);
 begin
   inherited Create;
+  FSourceOf := ASourceOf;
   FStore := AStore;
   FSettingsProvider := ASettingsProvider;
   FReadFile := AReadFile;
@@ -224,7 +229,7 @@ begin
   end;
   // Abbruchsignal an den Parser.
   mCancellation := TRequestCancellation.Create(ACancellation);
-  mShared := TSyntaxTreeCache.Get(ADocument, mCancellation);
+  mShared := TSyntaxTreeCache.Get(ADocument, FSourceOf, mCancellation);
   // Über einer Methodenimplementierung zwei Bearbeitungen: Gerüst an der Deklaration, "///" weg.
   if TDocComments.AfterSlash(ADocument.Text, mShared.Tree, APosition, mEdits) then
   begin
@@ -255,7 +260,7 @@ begin
   end;
   // Einrückung der Befehle wie beim Formatieren (#43): Editor-Optionen, .editorconfig, "format".
   mEnvironment := TSlashEnvironment.Create(nil, mDisabled, FIndex, mVersion, AUri, FSlashHost).WithStyle(
-    StyleFor(AParams, AUri));
+    StyleFor(AParams, AUri)).WithSource(FSourceOf);
   if TSlashCommandRegistry.Shared.AfterEnter(ADocument.Text, APosition, mEnvironment, mEdits) then
   begin
     AddEdits(AResult, mEdits);
@@ -358,6 +363,7 @@ begin
   mContext.Uri := AUri;
   mContext.Index := FIndex;
   mContext.Host := FSlashHost;
+  mContext.SourceOf := FSourceOf;
   mContext.Style := AStyle;
   Result := SortUsesEdits(mContext, AEdits);
 end;

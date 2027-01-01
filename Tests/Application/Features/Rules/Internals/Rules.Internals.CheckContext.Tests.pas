@@ -330,7 +330,7 @@ var
   mTree: TSyntaxTree;
   mRanges: TArray<TTextRange>;
 begin
-  mTree := TSyntaxTreeCache.ParseFile('', cSource);
+  mTree := TSyntaxTreeCache.ParseFile('', cSource, nil);
   try
     mRanges := Context(nil).RuleContext(cSource, mTree).InactiveRanges;
   finally

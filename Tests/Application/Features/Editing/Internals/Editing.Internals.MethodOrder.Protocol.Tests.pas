@@ -77,7 +77,7 @@ begin
     begin
       mArguments.AddElement(TJSONObject.ParseJSONValue(AOptions));
     end;
-    mReply := TMethodOrderProtocol.Execute(FStore, mArguments);
+    mReply := TMethodOrderProtocol.Execute(FStore, nil, mArguments);
   finally
     mArguments.Free;
   end;
@@ -166,7 +166,7 @@ begin
     Assert.WillRaise(
       procedure
       begin
-        TMethodOrderProtocol.Execute(FStore, mArguments).Free;
+        TMethodOrderProtocol.Execute(FStore, nil, mArguments).Free;
       end,
       EJsonRpcError);
   finally

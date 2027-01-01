@@ -65,7 +65,7 @@ begin
   mIndex.AddUnit(TIndexExtractor.ExtractText(cText, cMainFile, nil));
   mArguments := TJSONObject.ParseJSONValue(AArgumentsJson) as TJSONArray;
   try
-    mAnswer := TQualifiedNamesProtocol.Execute(FStore, mIndex, nil, nil, mArguments);
+    mAnswer := TQualifiedNamesProtocol.Execute(FStore, nil, mIndex, nil, nil, mArguments);
     try
       Result := mAnswer.Value;
     finally

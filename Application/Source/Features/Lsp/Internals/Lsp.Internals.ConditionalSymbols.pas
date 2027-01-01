@@ -26,6 +26,7 @@ unit Lsp.Internals.ConditionalSymbols;
 interface
 
 uses
+  Atlas.Common.Pascal.Contract,
   System.SysUtils,
   System.Generics.Collections,
   Atlas.Common.Documents.Contract,
@@ -57,6 +58,8 @@ type
     Config: string;
     /// <summary>Zielplattform des Projekts (Win32, Win64 …, #860); '' ohne Projekt.</summary>
     Platform: string;
+    /// <summary>Antwort auf Declared(X) in Direktiven; nil = unbekannt.</summary>
+    Declared: TDeclaredFunc;
     /// <summary>Beides eingeschaltet, ohne Projekt.</summary>
     class function Default: TConditionalContext; static;
   end;
@@ -103,7 +106,6 @@ implementation
 uses
   System.StrUtils,
   Atlas.Text.Defines,
-  Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.ConditionalScanner,
   Atlas.Common.Pascal.Lexer,
   Atlas.Common.Documents.Uris,
@@ -300,6 +302,7 @@ begin
   Result.CompilerVersion := TPascalPreprocessor.CompilerVersionFromDefines(AContext.Defines);
   Result.FileName := AContext.FileName;
   Result.ResolveInclude := AContext.ResolveInclude;
+  Result.Declared := AContext.Declared;
 end;
 
 /// <summary>"in Zeile 12" bzw. "in [Defs.inc](file:///…), Zeile 3".</summary>

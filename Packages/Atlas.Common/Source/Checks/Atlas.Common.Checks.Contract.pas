@@ -11,6 +11,7 @@ unit Atlas.Common.Checks.Contract;
 interface
 
 uses
+  Atlas.Common.Pascal.Contract,
   System.SysUtils,
   Atlas.Common.Index.Contract,
   Atlas.Common.Findings.Contract,
@@ -169,6 +170,8 @@ type
     /// <summary>Bibliotheken des Projekts, z. B. für sbom-component-incomplete (#3614); nil = unbekannt.
     /// </summary>
     Libraries: ICheckLibraries;
+    /// <summary>Symbole, Includes und Declared je Datei aus ihrem Projekt; nil = Vordefinitionen.</summary>
+    SourceOf: TPascalSourceFunc;
   end;
 
   /// <summary>Projekt einer geprüften Datei (#943); Default = unbekannt.</summary>

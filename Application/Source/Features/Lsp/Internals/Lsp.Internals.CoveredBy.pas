@@ -32,6 +32,7 @@ interface
 uses
   System.SysUtils,
   System.JSON,
+  Atlas.Common.Pascal.Contract,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Semantics.NameResolver,
@@ -76,6 +77,8 @@ type
     Files: TArray<string>;
     /// <summary>Liest eine der Dateien (Puffer des Editors oder Datei).</summary>
     ReadText: TReferenceReadText;
+    /// <summary>Symbole, Includes und Declared je Datei aus ihrem Projekt; nil = Vordefinitionen.</summary>
+    SourceOf: TPascalSourceFunc;
     /// <summary>Tiefe, Treffersicherheit, Testunits und Zeitlimit.</summary>
     Options: TImpactOptions;
     /// <summary>Auch private und protected Methoden sowie Routinen nur im implementation-Teil.</summary>
@@ -125,7 +128,8 @@ type
   public
     /// <summary>Methoden mit Rumpf der Unit AText (Datei AFileName) in Reihenfolge des Quelltexts; ohne
     /// AIncludePrivate nur öffentliche.</summary>
-    class function Methods(const AFileName, AText: string; AIncludePrivate: Boolean): TArray<TCoveredMethod>; static;
+    class function Methods(const AFileName, AText: string; const ASourceOf: TPascalSourceFunc;
+      AIncludePrivate: Boolean): TArray<TCoveredMethod>; static;
     /// <summary>Ist die Unit eine Testunit (Muster, uses eines Testprogramms, DUnitX-Fixtures)?</summary>
     class function IsTestUnit(const AUnitName, AText: string; const AScope: TImpactTestScope): Boolean; static;
     /// <summary>Verwendet eine Testunit aus AScope die Unit AUnitName (laut Index)?</summary>
@@ -373,7 +377,7 @@ end;
 
 { TCoveredBy }
 
-class function TCoveredBy.Methods(const AFileName, AText: string;
+class function TCoveredBy.Methods(const AFileName, AText: string; const ASourceOf: TPascalSourceFunc;
   AIncludePrivate: Boolean): TArray<TCoveredMethod>;
 var
   mTree: TSyntaxTree;
@@ -388,7 +392,7 @@ begin
   mLines := TTextLines.SplitLines(AText);
   mVisibilities := nil;
   mFound := TList<TCoveredMethod>.Create;
-  mTree := TSyntaxTreeCache.ParseFile(AFileName, AText);
+  mTree := TSyntaxTreeCache.ParseFile(AFileName, AText, ASourceOf);
   try
     mUnit := TIndexExtractor.Extract(mTree, AFileName);
     mVisibilities := TUnitVisibilities.Create(mUnit);
@@ -519,7 +523,7 @@ begin
   mOptions := ARequest.Options;
   mOptions.Depth := TImpactAnalysis.ClampDepth(mOptions.Depth);
   Result.Depth := mOptions.Depth;
-  Result.Methods := Methods(AFileName, AText, ARequest.IncludePrivate);
+  Result.Methods := Methods(AFileName, AText, ARequest.SourceOf, ARequest.IncludePrivate);
   Result.UnitName := ChangeFileExt(ExtractFileName(AFileName), '');
   if Length(Result.Methods) > 0 then
   begin
@@ -546,7 +550,7 @@ begin
     Exit;
   end;
   mFound := TImpactAnalysis.AnalyzeEach(AResolver, AIndex, mStarts, TImpactSources.Create(ARequest.Files,
-    ARequest.ReadText), mOptions, ACancellation);
+    ARequest.ReadText, ARequest.SourceOf), mOptions, ACancellation);
   for mIndex := 0 to High(mFound) do
   begin
     Result.Limits := Result.Limits + mFound[mIndex].Limits;

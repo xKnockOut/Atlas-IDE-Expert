@@ -136,7 +136,7 @@ begin
   mOptions.Enabled := True;
   mOptions.AskReason := mSettings.DisableWarningReason;
   mOptions.Version := DelphiVersion(AUri);
-  Result := TDisableWarningProtocol.Actions(mOptions, TSyntaxTreeCache.Get(mDocument, nil).Tree, AUri,
+  Result := TDisableWarningProtocol.Actions(mOptions, TSyntaxTreeCache.Get(mDocument, SourceOf, nil).Tree, AUri,
     ARange.StartPos.Line, ARange.EndPos.Line, mMessages);
 end;
 
@@ -149,7 +149,8 @@ begin
   mUri := AArguments.Items[0].Value;
   mDocument := Open(mUri, Settings(mUri).DisableWarning,
     Disabled(cTexts[TFixRefactoringText.DisableWarning].Text, 'refactoring.disableWarning'));
-  Result := TDisableWarningProtocol.Execute(AArguments, mDocument.Text, TSyntaxTreeCache.Get(mDocument, nil).Tree,
+  Result := TDisableWarningProtocol.Execute(AArguments, mDocument.Text,
+    TSyntaxTreeCache.Get(mDocument, SourceOf, nil).Tree,
     DelphiVersion(mUri));
 end;
 
@@ -178,7 +179,7 @@ begin
     mContext.Namespaces := mUses.Namespaces;
   end;
   mRequest.Text := mDocument.Text;
-  mRequest.Tree := TSyntaxTreeCache.Get(mDocument, nil).Tree;
+  mRequest.Tree := TSyntaxTreeCache.Get(mDocument, SourceOf, nil).Tree;
   mRequest.Uri := AUri;
   mRequest.Range := ARange;
   mRequest.Context := mContext;
@@ -199,7 +200,7 @@ begin
   end;
   mResolver := NewResolver;
   try
-    if TExplicitType.Action(mResolver, TSyntaxTreeCache.Get(mDocument, nil).Tree,
+    if TExplicitType.Action(mResolver, TSyntaxTreeCache.Get(mDocument, SourceOf, nil).Tree,
       TDocumentUris.ToPath(AUri), APosition, TTextLines.LineBreakOf(mDocument.Text), mAction) then
     begin
       Result := [TCodeActionsJson.ActionToJson(AUri, mAction)];
@@ -224,7 +225,7 @@ begin
   begin
     Exit;
   end;
-  mShared := TSyntaxTreeCache.Get(mDocument, nil);
+  mShared := TSyntaxTreeCache.Get(mDocument, SourceOf, nil);
   mFileName := TDocumentUris.ToPath(AUri);
   // Dieselbe Übergabeart von Argumenten wie die Unterstreichung im Plugin (atlas.server.reassigned).
   mResolver := NewResolver;
@@ -261,7 +262,7 @@ begin
   begin
     Exit;
   end;
-  mShared := TSyntaxTreeCache.Get(mDocument, nil);
+  mShared := TSyntaxTreeCache.Get(mDocument, SourceOf, nil);
   mFileName := TDocumentUris.ToPath(AUri);
   mResolver := NewResolver;
   try

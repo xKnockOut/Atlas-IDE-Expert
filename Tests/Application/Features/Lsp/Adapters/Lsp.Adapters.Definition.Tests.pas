@@ -165,7 +165,7 @@ begin
     'unit Vcl.Forms;'#10'interface'#10'type'#10'  TForm = class'#10'  end;'#10'implementation'#10'end.');
   FBench.OpenUnit(cHauptFile, cUnitHaupt);
   FBench.OpenText(cFormFile, cForm);
-  FDefinition := TLspDefinition.Create(FBench.Store, FBench.Index);
+  FDefinition := TLspDefinition.Create(FBench.Store, nil, FBench.Index);
   FDefinition.Attach(FBench.Dispatcher);
 end;
 

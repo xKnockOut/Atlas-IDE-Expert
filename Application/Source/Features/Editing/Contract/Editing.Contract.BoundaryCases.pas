@@ -5,6 +5,9 @@ unit Editing.Contract.BoundaryCases;
 
 interface
 
+uses
+  Atlas.Common.Pascal.Contract;
+
 type
   TEditingBoundaryRequest = record
     /// <summary>Quelltext der Unit.</summary>
@@ -19,6 +22,8 @@ type
     Max: Integer;
     /// <summary>True: JSON, sonst Markdown.</summary>
     Json: Boolean;
+    /// <summary>Symbole, Includes und Declared je Datei aus ihrem Projekt; nil = Vordefinitionen.</summary>
+    SourceOf: TPascalSourceFunc;
   end;
 
   IEditingBoundaryCases = interface

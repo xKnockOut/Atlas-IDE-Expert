@@ -76,7 +76,8 @@ type
   public
     /// <summary>Datenfluss über AStore und AIndex; AReadText und AFiles liefern Text und Dateien des Projekts,
     /// AEnsureUnit lädt fehlende Units nach.</summary>
-    constructor Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex; const AReadText: TReferenceReadText;
+    constructor Create(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc; const AIndex: ISymbolIndex;
+      const AReadText: TReferenceReadText;
       const AFiles: TReferenceFilesProvider; const AEnsureUnit: TEnsureUnitFunc);
     /// <summary>Registriert atlas/dataFlow als nebenläufige Anfrage.</summary>
     procedure Attach(const ARegistrar: IJsonRpcRegistrar);
@@ -154,10 +155,11 @@ end;
 
 { TLspDataFlow }
 
-constructor TLspDataFlow.Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex;
+constructor TLspDataFlow.Create(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc;
+  const AIndex: ISymbolIndex;
   const AReadText: TReferenceReadText; const AFiles: TReferenceFilesProvider; const AEnsureUnit: TEnsureUnitFunc);
 begin
-  inherited Create(AStore, AIndex, AReadText, AFiles, AEnsureUnit);
+  inherited Create(AStore, ASourceOf, AIndex, AReadText, AFiles, AEnsureUnit);
 end;
 
 function TLspDataFlow.GetNamespaces: TArray<string>;
@@ -211,12 +213,12 @@ begin
   AOwnTree := nil;
   if FStore.TryGet(AUri, mDocument) then
   begin
-    AShared := TSyntaxTreeCache.Get(mDocument, ACancellation);
+    AShared := TSyntaxTreeCache.Get(mDocument, FSourceOf, ACancellation);
     Result := AShared.Tree;
   end
   else if Assigned(FReadText) and FReadText(TDocumentUris.ToPath(AUri), mText) then
   begin
-    AOwnTree := TSyntaxTreeCache.ParseFile(TDocumentUris.ToPath(AUri), mText, ACancellation);
+    AOwnTree := TSyntaxTreeCache.ParseFile(TDocumentUris.ToPath(AUri), mText, FSourceOf, ACancellation);
     Result := AOwnTree;
   end;
 end;
@@ -242,6 +244,7 @@ begin
     mRequest.Files := FFiles();
   end;
   mRequest.ReadText := FReadText;
+  mRequest.SourceOf := FSourceOf;
   mRequest.Cancellation := ACancellation;
   ACancellation.ThrowIfCancellationRequested;
   mRequest.Resolver := TNameResolver.Create(FIndex, FEnsureUnit);

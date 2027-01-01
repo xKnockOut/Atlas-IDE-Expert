@@ -200,7 +200,7 @@ begin
     ATokens := nil;
     if ReadNeighbour(FContext, AFileName, mText) and (mText <> '') then
     begin
-      ATokens := TTypeInfoClasses.ActiveTokens(mText);
+      ATokens := TTypeInfoClasses.ActiveTokens(mText, FContext.Source.Declared);
     end;
     FFiles.Add(TPathKeys.KeyOf(AFileName), ATokens);
   end;
@@ -478,7 +478,7 @@ begin
     mCache := TRuleDerived.Open(FContext);
     FLocal := TRuleDerived.UnitIndex(mCache, FContext);
     FAncestry := TAncestry.Create(FContext.Index, FLocal);
-    FActive := TTypeInfoClasses.ActiveTokens(FContext.Text);
+    FActive := TTypeInfoClasses.ActiveTokens(FContext.Text, FContext.Source.Declared);
     VisitDeclarations;
   end;
   if ContainsText(FContext.Text, 'Initialize') or ContainsText(FContext.Text, 'Finalize') then

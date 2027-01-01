@@ -19,6 +19,7 @@ interface
 uses
   System.SysUtils,
   System.JSON,
+  Atlas.Common.Pascal.Contract,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Documents.Contract,
   Atlas.Common.CodeActions.Contract,
@@ -48,6 +49,8 @@ type
     /// eines Befunds) auf den Lauf der Prüfregeln am selben Text; unter der Wartezeit des Plugins.</summary>
     cInvokedRuleWaitMs = 4500;
   private
+    /// <summary>Quelle der Symbole je Datei (Projekt); nil = Vordefinitionen.</summary>
+    FSourceOf: TPascalSourceFunc;
     FStore: IDocumentStore;
     FRules: ILspRuleActions;
     FSourceActions: ILspSourceActions;
@@ -68,7 +71,7 @@ type
       const ACancellation: IJsonRpcCancellationToken): TJSONArray;
   public
     /// <summary>ARules nil = ohne Prüfregeln: keine Treffer, keine Aktionen zu Treffern.</summary>
-    constructor Create(const AStore: IDocumentStore; const ARules: ILspRuleActions);
+    constructor Create(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc; const ARules: ILspRuleActions);
     /// <summary>Registriert textDocument/codeAction am Dispatcher als nebenläufige Anfrage.</summary>
     procedure Attach(const ARegistrar: IJsonRpcRegistrar);
     /// <summary>Capability für initialize. Der Aufrufer übernimmt das Objekt.</summary>
@@ -197,9 +200,11 @@ begin
   end;
 end;
 
-constructor TLspCodeActions.Create(const AStore: IDocumentStore; const ARules: ILspRuleActions);
+constructor TLspCodeActions.Create(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc;
+  const ARules: ILspRuleActions);
 begin
   inherited Create;
+  FSourceOf := ASourceOf;
   FStore := AStore;
   FRules := ARules;
 end;
@@ -680,7 +685,7 @@ begin
   begin
     Exit(FormFileActions(AUri, mDocument.Text, ARange));
   end;
-  mShared := TSyntaxTreeCache.Get(mDocument);
+  mShared := TSyntaxTreeCache.Get(mDocument, FSourceOf);
   mBuilder := TCodeActionBuilder.Create(Self, AUri, ARange, mDocument, mShared.Tree);
   try
     mBuilder.FInvoked := AInvoked;

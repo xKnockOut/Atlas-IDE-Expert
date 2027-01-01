@@ -40,6 +40,7 @@ type
 implementation
 
 uses
+  Adapters.Mcp.Workspace,
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Testing.AffectedTests.Types,
   Mcp.Contract.TestStates,
@@ -94,7 +95,8 @@ begin
   try
     mResolver.Namespaces := AWorkspace.Namespaces;
     mSources.Git := AGit;
-    mSources.Current := TCoreAffectedSources.New(mResolver, AWorkspace.Index, TCoreAffectedTests.FileReader());
+    mSources.Current := TCoreAffectedSources.New(mResolver, AWorkspace.Index, TCoreAffectedTests.FileReader(),
+      TMcpWorkspaceAdapter.SourceOf(AWorkspace));
     mRequest := TMcpAffectedTestsAdapter.RequestOf(AWorkspace, AImpactOptions, mSources.Current.ReadText);
     mSources.Files := mRequest.Files;
     mSources.Options := mRequest.Options;

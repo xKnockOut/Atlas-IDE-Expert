@@ -64,6 +64,7 @@ type
 implementation
 
 uses
+  Atlas.Common.Pascal.Contract,
   System.SysUtils,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Index.Contract,
@@ -138,8 +139,9 @@ begin
   mDocument := Open(mUri);
   mResolver := NewResolver;
   try
-    mTargets := TLspStepTargets.Create(mResolver, Index, TSyntaxTreeCache.Get(mDocument, nil).Tree, mDocument.Text,
-      TDocumentUris.ToPath(mUri), ReadFile);
+    mTargets := TLspStepTargets.Create(mResolver, Index, TSyntaxTreeCache.Get(mDocument, SourceOf, nil).Tree,
+      mDocument.Text,
+      TDocumentUris.ToPath(mUri), ReadFile, SourceOf);
     try
       mAnswer := mTargets.Execute(mLine);
     finally
@@ -164,7 +166,7 @@ begin
   mUri := AArguments.Items[0].Value;
   if Documents.TryGet(mUri, mDocument) then
   begin
-    mAnswer := TLspStepFilter.Execute(TSyntaxTreeCache.Get(mDocument, nil).Tree, mDocument.Text, mLine);
+    mAnswer := TLspStepFilter.Execute(TSyntaxTreeCache.Get(mDocument, SourceOf, nil).Tree, mDocument.Text, mLine);
   end
   else
   begin
@@ -184,7 +186,7 @@ begin
   begin
     raise EJsonRpcError.Create(TJsonRpcErrorCode.cRequestFailed, cTexts[TSteppingText.Unreadable].Text);
   end;
-  mTree := TSyntaxTreeCache.ParseFile(TDocumentUris.ToPath(AUri), mText);
+  mTree := TSyntaxTreeCache.ParseFile(TDocumentUris.ToPath(AUri), mText, SourceOf);
   try
     Result := TLspStepFilter.Execute(mTree, mText, ALine);
   finally
@@ -218,7 +220,7 @@ begin
     begin
       Continue;
     end;
-    mTree := TSyntaxTreeCache.ParseFile(mUnit.FileName, mText);
+    mTree := TSyntaxTreeCache.ParseFile(mUnit.FileName, mText, SourceOf);
     try
       TLspStepFilter.AddCounts(mTree, mText, mPatterns, mCounts);
     finally
@@ -248,11 +250,12 @@ begin
     mExtra := TJSONNumber(AArguments.Items[2]).AsInt;
   end;
   mDocument := Open(mUri);
-  mTree := TSyntaxTreeCache.Get(mDocument, nil).Tree;
+  mTree := TSyntaxTreeCache.Get(mDocument, SourceOf, nil).Tree;
   mResolver := NewResolver;
   try
     // Getter und Aufrufe ohne Klammern erkennt die Namensauflösung von „Gezielt hineinspringen“.
-    mTargets := TLspStepTargets.Create(mResolver, Index, mTree, mDocument.Text, TDocumentUris.ToPath(mUri), ReadFile);
+    mTargets := TLspStepTargets.Create(mResolver, Index, mTree, mDocument.Text, TDocumentUris.ToPath(mUri), ReadFile,
+      SourceOf);
     try
       Result := ABuild(mTree, mDocument.Text,
         function(ALine: Integer): TArray<TTextPosition>
@@ -337,12 +340,12 @@ begin
     mPrevious := TJSONNumber(AArguments.Items[2]).AsInt;
   end;
   mDocument := Open(mUri);
-  mTree := TSyntaxTreeCache.Get(mDocument, nil).Tree;
+  mTree := TSyntaxTreeCache.Get(mDocument, SourceOf, nil).Tree;
   mPath := TDocumentUris.ToPath(mUri);
   mResolver := NewResolver;
   try
     // Getter und Aufrufe ohne Klammern erkennt die Namensauflösung von „Gezielt hineinspringen“.
-    mTargets := TLspStepTargets.Create(mResolver, Index, mTree, mDocument.Text, mPath, ReadFile);
+    mTargets := TLspStepTargets.Create(mResolver, Index, mTree, mDocument.Text, mPath, ReadFile, SourceOf);
     try
       mVariables := TLspDebugVariables.Create(mTree, mDocument.Text,
         function(ALine: Integer): TArray<TTextPosition>
@@ -381,7 +384,7 @@ begin
   // Argumente: URI und Zeile (ab 0) eines Rahmens im Aufrufstapel (#843).
   mLine := LineOf(AArguments);
   mDocument := Open(AArguments.Items[0].Value);
-  mParameters := TLspRoutineParameters.Create(TSyntaxTreeCache.Get(mDocument, nil).Tree, mDocument.Text);
+  mParameters := TLspRoutineParameters.Create(TSyntaxTreeCache.Get(mDocument, SourceOf, nil).Tree, mDocument.Text);
   try
     mAnswer := mParameters.Execute(mLine);
   finally
@@ -408,6 +411,7 @@ var
   mDocument: ITextDocument;
   mShared: ISharedSyntaxTree;
   mInput: TCompilerSwitchInput;
+  mSource: TPascalSource;
   mOptions: TPreprocessorOptions;
   mResolver: TNameResolver;
   mBreakdown: TLspConditionBreakdown;
@@ -418,9 +422,12 @@ begin
   mUri := AArguments.Items[0].Value;
   mDocument := Open(mUri);
   mPath := TDocumentUris.ToPath(mUri);
-  mShared := TSyntaxTreeCache.Get(mDocument, nil);
+  mShared := TSyntaxTreeCache.Get(mDocument, SourceOf, nil);
   mInput := SwitchInput(mPath);
-  mOptions := TPascalPreprocessor.EditorOptions(mInput.Defines, mPath, TSyntaxTreeCache.IncludeResolverOf(mUri));
+  // Symbole aus den Schaltern des Projekts, $I-Dateien und Declared wie im Baum.
+  mSource := TPascalPreprocessor.SourceFor(SourceOf, mPath);
+  mSource.Defines := mInput.Defines;
+  mOptions := TPascalPreprocessor.SourceOptions(mSource);
   mResolver := NewResolver;
   try
     mBreakdown := TLspConditionBreakdown.Create(mResolver, mShared, mDocument.Text, mPath,
@@ -496,7 +503,8 @@ begin
   end;
   // Symbole und Schalter des Projekts der Datei; ohne Projekt die Vorgaben des Compilers.
   mInput := SwitchInput(mPath);
-  mOptions := TPascalPreprocessor.EditorOptions(mInput.Defines);
+  mOptions := TPascalPreprocessor.EditorOptions(mInput.Defines,
+    TPascalPreprocessor.SourceFor(SourceOf, mPath).Declared);
   mOptions.FileName := mPath;
   mTree := TSyntaxTreeCache.ParseActive(mText, mOptions, nil, mTreeRun);
   try

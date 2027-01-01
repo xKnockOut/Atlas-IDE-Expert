@@ -42,6 +42,7 @@ interface
 
 uses
   Atlas.Common.Index.Contract,
+  Atlas.Common.Pascal.Contract,
   Atlas.Common.Architecture.UsesGraph,
   Atlas.Common.Architecture.UsesLocator,
   Atlas.Common.Architecture.UsesService,
@@ -117,6 +118,8 @@ type
     Graphs: TUsesGraphService;
     Locator: TUsesLocator;
     ReadText: TSymbolPathReadText;
+    /// <summary>Quelle der Symbole je Datei (Projekt); nil = Vordefinitionen.</summary>
+    SourceOf: TPascalSourceFunc;
     EnsureUnit: TEnsureUnitFunc;
     Namespaces: TArray<string>;
   end;
@@ -127,6 +130,7 @@ type
     FGraph: TUsesGraph;
     FLocator: TUsesLocator;
     FReadText: TSymbolPathReadText;
+    FSourceOf: TPascalSourceFunc;
     FEnsureUnit: TEnsureUnitFunc;
     FNamespaces: TArray<string>;
     FTable: TSymbolPathNodeTable;
@@ -136,7 +140,8 @@ type
     /// <summary>AGraph mit Bibliotheks-Units (IncludeLibrary); ALocator für die Fundstellen der uses-Einträge.
     /// Beide gehören dem Aufrufer und gelten nur während Find.</summary>
     constructor Create(const AIndex: ISymbolIndex; AGraph: TUsesGraph; ALocator: TUsesLocator;
-      const AReadText: TSymbolPathReadText; const AEnsureUnit: TEnsureUnitFunc);
+      const AReadText: TSymbolPathReadText; const ASourceOf: TPascalSourceFunc;
+      const AEnsureUnit: TEnsureUnitFunc);
     destructor Destroy; override;
     /// <summary>Sucht den Weg nach ARequest; ACancelled bricht ab. Legt die Aufrufkanten beim ersten Mal an.</summary>
     function Find(const ARequest: TSymbolPathRequest; const ACancelled: TSymbolPathCancelled): TSymbolPathResult;
@@ -798,13 +803,14 @@ end;
 { TSymbolPathSearch }
 
 constructor TSymbolPathSearch.Create(const AIndex: ISymbolIndex; AGraph: TUsesGraph; ALocator: TUsesLocator;
-  const AReadText: TSymbolPathReadText; const AEnsureUnit: TEnsureUnitFunc);
+  const AReadText: TSymbolPathReadText; const ASourceOf: TPascalSourceFunc; const AEnsureUnit: TEnsureUnitFunc);
 begin
   inherited Create;
   FIndex := AIndex;
   FGraph := AGraph;
   FLocator := ALocator;
   FReadText := AReadText;
+  FSourceOf := ASourceOf;
   FEnsureUnit := AEnsureUnit;
   FTable := TSymbolPathNodeTable.Create(AIndex);
   FEdges := TSymbolPathGraph.Create(FTable, AGraph);
@@ -825,7 +831,7 @@ var
 begin
   if FCalls = nil then
   begin
-    FCalls := TSymbolPathCalls.Create(FTable, FEdges, FReadText, FEnsureUnit, FNamespaces);
+    FCalls := TSymbolPathCalls.Create(FTable, FEdges, FReadText, FSourceOf, FEnsureUnit, FNamespaces);
   end;
   mRun := TSymbolPathRun.Create(Self);
   try
@@ -849,7 +855,7 @@ begin
       mSearch: TSymbolPathSearch;
     begin
       mSearch := TSymbolPathSearch.Create(mSources.Index, AGraph, mSources.Locator, mSources.ReadText,
-        mSources.EnsureUnit);
+        mSources.SourceOf, mSources.EnsureUnit);
       try
         mSearch.Namespaces := mSources.Namespaces;
         mAnswer := mSearch.Find(ARequest, ACancelled);

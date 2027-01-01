@@ -23,6 +23,7 @@ interface
 uses
   System.SysUtils,
   System.JSON,
+  Atlas.Common.Pascal.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Metrics.Collector,
   Atlas.Common.JsonRpc.Contract.Commands,
@@ -36,6 +37,8 @@ type
   public const
     cCommand = 'atlas.server.metrics';
   private
+    /// <summary>Quelle der Symbole je Datei (Projekt); nil = Vordefinitionen.</summary>
+    FSourceOf: TPascalSourceFunc;
     FCollector: TMetricsCollector;
     FSourceFor: TLspMetricsSourceFunc;
     FReadText: TMetricsReadText;
@@ -44,7 +47,8 @@ type
   public
     /// <summary>Befehl mit ASourceFor (Projekt zur URI) und AReadText (Dateien lesen); legt den Sammler an, den der
     /// Destruktor freigibt.</summary>
-    constructor Create(const ASourceFor: TLspMetricsSourceFunc; const AReadText: TMetricsReadText);
+    constructor Create(const ASourceFor: TLspMetricsSourceFunc; const AReadText: TMetricsReadText;
+      const ASourceOf: TPascalSourceFunc);
     destructor Destroy; override;
     /// <summary>Meldet den Befehl nebenläufig an; er liest nur.</summary>
     procedure RegisterCommands(const ARegistrar: IServerCommandRegistrar);
@@ -97,9 +101,11 @@ const
 
 { TLspMetrics }
 
-constructor TLspMetrics.Create(const ASourceFor: TLspMetricsSourceFunc; const AReadText: TMetricsReadText);
+constructor TLspMetrics.Create(const ASourceFor: TLspMetricsSourceFunc; const AReadText: TMetricsReadText;
+  const ASourceOf: TPascalSourceFunc);
 begin
   inherited Create;
+  FSourceOf := ASourceOf;
   FSourceFor := ASourceFor;
   FReadText := AReadText;
   FCollector := TMetricsCollector.Create;
@@ -178,7 +184,7 @@ begin
       FCollector.FileRoutines(AFileName, mText));
     // Aufbau (#939): Member je Klasse, Zeilen und Units im uses für die Metrik-Linse des Plugins; mit Index auch
     // die Vererbungstiefe (#980).
-    mTree := TSyntaxTreeCache.ParseFile(AFileName, mText);
+    mTree := TSyntaxTreeCache.ParseFile(AFileName, mText, FSourceOf);
     try
       mItems := TMetricsCalculator.Structure(mTree);
       if (FIndex <> nil) and (FInheritanceDepths <> nil) then

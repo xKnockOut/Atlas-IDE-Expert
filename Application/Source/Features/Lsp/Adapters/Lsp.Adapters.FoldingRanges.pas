@@ -12,6 +12,7 @@ interface
 uses
   System.SysUtils,
   System.JSON,
+  Atlas.Common.Pascal.Contract,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.SyntaxTree;
@@ -31,13 +32,15 @@ type
   public const
     cMethod = 'textDocument/foldingRange';
   private
+    /// <summary>Quelle der Symbole je Datei (Projekt); nil = Vordefinitionen.</summary>
+    FSourceOf: TPascalSourceFunc;
     FStore: IDocumentStore;
     /// <summary>Beantwortet textDocument/foldingRange: die Bereiche des Dokuments; JSON-null für unbekannte
     /// Dokumente.</summary>
     function HandleFoldingRange(const AParams: TJSONValue; const ACancellation: IJsonRpcCancellationToken): TJSONValue;
   public
     /// <summary>Anfrage über die geöffneten Dokumente in AStore.</summary>
-    constructor Create(const AStore: IDocumentStore);
+    constructor Create(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc);
     /// <summary>Registriert die Anfrage am Dispatcher.</summary>
     procedure Attach(const ARegistrar: IJsonRpcRegistrar);
     /// <summary>Faltbereiche des Baums, nach Startzeile sortiert.</summary>
@@ -53,7 +56,6 @@ uses
   Atlas.Common.Dfm.Contract,
   Atlas.Common.Dfm.Parser,
   Lsp.Internals.FormFiles,
-  Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Semantics.RequestCancellation,
   Atlas.Common.Localization.Texts,
@@ -252,9 +254,10 @@ end;
 
 { TLspFoldingRanges }
 
-constructor TLspFoldingRanges.Create(const AStore: IDocumentStore);
+constructor TLspFoldingRanges.Create(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc);
 begin
   inherited Create;
+  FSourceOf := ASourceOf;
   FStore := AStore;
 end;
 
@@ -290,7 +293,7 @@ begin
   end;
   // Erst in einer Variablen halten: Bei Übergabe als const würde das Objekt nie freigegeben.
   mCancellation := TRequestCancellation.Create(ACancellation);
-  mShared := TSyntaxTreeCache.Get(mDocument, mCancellation);
+  mShared := TSyntaxTreeCache.Get(mDocument, FSourceOf, mCancellation);
   mTree := mShared.Tree;
   ACancellation.ThrowIfCancellationRequested;
   Result := ToJson(Collect(mTree));

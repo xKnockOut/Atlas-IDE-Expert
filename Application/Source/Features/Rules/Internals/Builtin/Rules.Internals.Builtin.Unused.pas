@@ -781,7 +781,7 @@ var
 begin
   if not FActiveRead then
   begin
-    FActive := TTypeInfoClasses.ActiveTokens(FContext.Text);
+    FActive := TTypeInfoClasses.ActiveTokens(FContext.Text, FContext.Source.Declared);
     FActiveRead := True;
   end;
   if (ATypeBody.Parent <> nil) and TTypeInfoClasses.ClassSwitchAt(FActive, ATypeBody.Parent.Name,

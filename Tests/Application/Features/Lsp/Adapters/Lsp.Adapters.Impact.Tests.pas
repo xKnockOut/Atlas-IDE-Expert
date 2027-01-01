@@ -42,7 +42,7 @@ uses
 procedure TLspImpactTests.Setup;
 begin
   FBench := TLspFeatureBench.Create;
-  FFeature := TLspImpact.Create(FBench.Store, FBench.Index, FBench.ReadText, FBench.Files);
+  FFeature := TLspImpact.Create(FBench.Store, nil, FBench.Index, FBench.ReadText, FBench.Files);
   FFeature.Attach(FBench.Dispatcher);
 end;
 

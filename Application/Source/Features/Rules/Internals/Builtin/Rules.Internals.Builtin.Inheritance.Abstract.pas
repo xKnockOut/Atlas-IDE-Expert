@@ -213,6 +213,7 @@ begin
   FActions.Namespaces := AContext.Namespaces;
   FActions.DelphiVersion := AContext.DelphiVersion;
   FActions.Style := AContext.Formatting;
+  FActions.SourceOf := AContext.SourceOf;
 end;
 
 destructor TAbstractInstanceCheck.Destroy;

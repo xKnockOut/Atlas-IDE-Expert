@@ -10,6 +10,7 @@ unit Shell.Composition.Analysis;
 interface
 
 uses
+  Atlas.Common.Pascal.Contract,
   Atlas.Common.JsonRpc.Dispatcher,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
@@ -33,6 +34,8 @@ type
     /// </summary>
     EditorIndex: ISymbolIndex;
     ReadText: TShellAnalysisReadText;
+    /// <summary>Symbole, Includes und Declared je Datei aus ihrem Projekt; nil = Vordefinitionen.</summary>
+    SourceOf: TPascalSourceFunc;
     ProjectFiles: TReferenceFilesProvider;
     EnsureUnit: TEnsureUnitFunc;
     /// <summary>Platzhalter von Format und eigenen Formatroutinen (#451).</summary>
@@ -146,20 +149,23 @@ var
   mHierarchies: TLspHierarchies;
   mImpact: TLspImpact;
 begin
-  mSignatureHelp := TLspSignatureHelp.Create(FServices.Documents, FServices.EditorIndex, ReadText,
+  mSignatureHelp := TLspSignatureHelp.Create(FServices.Documents, FServices.SourceOf, FServices.EditorIndex, ReadText,
     FServices.EnsureUnit);
   mSignatureHelp.FormatRoutinesFor := FServices.FormatRoutinesFor;
   mSignatureHelp.SettingsFor := FServices.SettingsFor;
-  mHierarchies := TLspHierarchies.Create(FServices.Documents, FServices.Index, ReadText, FServices.ProjectFiles,
+  mHierarchies := TLspHierarchies.Create(FServices.Documents, FServices.SourceOf, FServices.Index, ReadText,
+    FServices.ProjectFiles,
     FServices.EnsureUnit);
   mHierarchies.SettingsFor := FServices.ReferenceSettingsFor;
-  mImpact := TLspImpact.Create(FServices.Documents, FServices.Index, ReadText, FServices.ProjectFiles,
+  mImpact := TLspImpact.Create(FServices.Documents, FServices.SourceOf, FServices.Index, ReadText,
+    FServices.ProjectFiles,
     FServices.EnsureUnit);
   mImpact.OptionsFor := FServices.ImpactOptionsFor;
   FViews := TArray<INamespaceFeature>.Create(mHierarchies, mImpact, mSignatureHelp,
-    TLspDataFlow.Create(FServices.Documents, FServices.Index, ReadText, FServices.ProjectFiles, FServices.EnsureUnit),
-    TLspAccessChains.Create(FServices.Documents, FServices.Index, ReadText, FServices.EnsureUnit),
-    TLspImplementations.Create(FServices.Documents, FServices.Index, FServices.EnsureUnit));
+    TLspDataFlow.Create(FServices.Documents, FServices.SourceOf, FServices.Index, ReadText, FServices.ProjectFiles,
+      FServices.EnsureUnit),
+    TLspAccessChains.Create(FServices.Documents, FServices.SourceOf, FServices.Index, ReadText, FServices.EnsureUnit),
+    TLspImplementations.Create(FServices.Documents, FServices.SourceOf, FServices.Index, FServices.EnsureUnit));
 end;
 
 procedure TShellAnalysis.CreateEditorViews;
@@ -172,24 +178,25 @@ var
 begin
   // Vererbungstiefe (#980) für Code Lens und die Metrik-Linse des Plugins: gerechnet von den Prüfregeln, über den
   // Host-Adapter.
-  mRuleDepths := TRuleInheritanceDepths.Create;
+  mRuleDepths := TRuleInheritanceDepths.Create(FServices.SourceOf);
   mDepths := TLspInheritanceDepthsAdapter.Wrap(mRuleDepths);
-  mHints := TLspInlayHints.Create(FServices.Documents, FServices.Index, ReadText,
+  mHints := TLspInlayHints.Create(FServices.Documents, FServices.SourceOf, FServices.Index, ReadText,
     FServices.SettingsFor, FServices.EnsureUnit);
   // Marke „braucht kein Self“ (#686): Editing meldet die Stellen an, Lsp kennt Editing nicht.
   mHints.MethodMarkers := MethodWithoutSelfMarkers();
-  mCodeLens := TLspCodeLens.Create(FServices.Documents, FServices.Index, ReadText, FServices.ProjectFiles,
+  mCodeLens := TLspCodeLens.Create(FServices.Documents, FServices.SourceOf, FServices.Index, ReadText,
+    FServices.ProjectFiles,
     FServices.EnsureUnit);
   mCodeLens.MetricsSourceFor := FServices.MetricsSourceFor;
   mCodeLens.InheritanceDepths := mDepths;
-  mMetrics := TLspMetrics.Create(FServices.MetricsSourceFor, ReadText);
+  mMetrics := TLspMetrics.Create(FServices.MetricsSourceFor, ReadText, FServices.SourceOf);
   // Vererbungstiefe in der Metrik-Linse des Plugins (#980).
   mMetrics.Index := FServices.Index;
   mMetrics.InheritanceDepths := mDepths;
   FReports := TArray<IServerCommandFeature>.Create(mMetrics,
     TLspTodos.Create(FServices.MetricsSourceFor, ReadText));
   FViews := FViews + TArray<INamespaceFeature>.Create(mHints, mCodeLens,
-    TLspSemanticTokens.Create(FServices.Documents, FServices.Index, FServices.EnsureUnit));
+    TLspSemanticTokens.Create(FServices.Documents, FServices.SourceOf, FServices.Index, FServices.EnsureUnit));
 end;
 
 procedure TShellAnalysis.Attach(ADispatcher: TJsonRpcDispatcher);

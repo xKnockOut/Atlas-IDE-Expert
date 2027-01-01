@@ -137,7 +137,7 @@ begin
     begin
       mArguments.AddElement(TJSONObject.ParseJSONValue(ASettings));
     end;
-    mReply := TLspReassigned.Execute(FStore, FIndex, nil, nil, mArguments, ACancellation);
+    mReply := TLspReassigned.Execute(FStore, nil, FIndex, nil, nil, mArguments, ACancellation);
   finally
     mArguments.Free;
   end;
@@ -241,7 +241,7 @@ begin
     Assert.WillRaise(
       procedure
       begin
-        TLspReassigned.Execute(FStore, FIndex, nil, nil, mArguments, nil).Free;
+        TLspReassigned.Execute(FStore, nil, FIndex, nil, nil, mArguments, nil).Free;
       end,
       EJsonRpcError);
   finally

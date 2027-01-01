@@ -27,6 +27,7 @@ uses
   System.SysUtils,
   System.JSON,
   Atlas.Common.Documents.Contract,
+  Atlas.Common.Pascal.Contract,
   Atlas.Common.Index.Contract,
   Editing.Internals.LearnedSuggestions;
 
@@ -46,7 +47,8 @@ type
     /// <summary>Schwellen und Lernzähler aus AValue ({"minCount", "minShare", "adjust"}) in AOptions.</summary>
     class procedure ReadOptions(const AValue: TJSONValue; var AOptions: TLearnedOptions); static;
     /// <summary>atlas.server.suggestNext; ungültige Argumente ergeben EArgumentException.</summary>
-    class function ExecuteSuggest(const AStore: IDocumentStore; const AIndex: ISymbolIndex;
+    class function ExecuteSuggest(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc;
+      const AIndex: ISymbolIndex;
       const AOptionsFor: TLearnedOptionsFunc; const AArguments: TJSONArray): TJSONValue; static;
     /// <summary>atlas.server.learnedPatterns.</summary>
     class function ExecuteList(const AIndex: ISymbolIndex; const AOptionsFor: TLearnedOptionsFunc;
@@ -55,7 +57,8 @@ type
     class function ExecuteContext(const AStore: IDocumentStore; const AIndex: ISymbolIndex;
       const AArguments: TJSONArray): TJSONValue; static;
     /// <summary>atlas.server.checkSuggestion; ungültige Argumente ergeben EArgumentException.</summary>
-    class function ExecuteCheck(const AStore: IDocumentStore; const AIndex: ISymbolIndex;
+    class function ExecuteCheck(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc;
+      const AIndex: ISymbolIndex;
       const AArguments: TJSONArray): TJSONValue; static;
   end;
 
@@ -178,7 +181,8 @@ begin
   Result.AddPair('cursor', mCursor);
 end;
 
-class function TLearnedSuggestionsProtocol.ExecuteSuggest(const AStore: IDocumentStore; const AIndex: ISymbolIndex;
+class function TLearnedSuggestionsProtocol.ExecuteSuggest(const AStore: IDocumentStore;
+  const ASourceOf: TPascalSourceFunc; const AIndex: ISymbolIndex;
   const AOptionsFor: TLearnedOptionsFunc; const AArguments: TJSONArray): TJSONValue;
 var
   mUri: string;
@@ -211,7 +215,7 @@ begin
     ReadOptions(AArguments.Items[3], mOptions);
   end;
   mIndex := AIndex;
-  mShared := TSyntaxTreeCache.Get(mDocument);
+  mShared := TSyntaxTreeCache.Get(mDocument, ASourceOf);
   if not TLearnedSuggestions.Suggest(mShared.Tree, mDocument.Text, mLine, TLearnedProject.Create(AIndex.Units,
     function(const AName: string): Boolean
     begin
@@ -287,7 +291,8 @@ begin
   Result := mResult;
 end;
 
-class function TLearnedSuggestionsProtocol.ExecuteCheck(const AStore: IDocumentStore; const AIndex: ISymbolIndex;
+class function TLearnedSuggestionsProtocol.ExecuteCheck(const AStore: IDocumentStore;
+  const ASourceOf: TPascalSourceFunc; const AIndex: ISymbolIndex;
   const AArguments: TJSONArray): TJSONValue;
 var
   mUri: string;
@@ -316,7 +321,7 @@ begin
     (mLine < Length(mDocument.Text.Split([#13#10, #10]))) then
   begin
     mIndex := AIndex;
-    mShared := TSyntaxTreeCache.Get(mDocument);
+    mShared := TSyntaxTreeCache.Get(mDocument, ASourceOf);
     mValid := TLearnedSuggestions.Valid(mShared.Tree, mDocument.Text, mLine, mSuggestion,
       function(const AName: string): Boolean
       begin

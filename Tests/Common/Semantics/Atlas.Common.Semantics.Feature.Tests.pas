@@ -85,7 +85,7 @@ var
   mFeature: TProjectFeatureProbe;
   mText: string;
 begin
-  mFeature := TProjectFeatureProbe.Create(nil, nil, ReadFixed, TwoFiles, EnsureOnlyA);
+  mFeature := TProjectFeatureProbe.Create(nil, nil, nil, ReadFixed, TwoFiles, EnsureOnlyA);
   try
     Assert.IsTrue(mFeature.ReadsWith('X.pas', mText));
     Assert.AreEqual('Text von X.pas', mText);
@@ -101,7 +101,7 @@ procedure TIndexFeatureTests.IndexFeatureWithoutEnsureUnit;
 var
   mFeature: TIndexFeatureProbe;
 begin
-  mFeature := TIndexFeatureProbe.Create(nil, nil, nil);
+  mFeature := TIndexFeatureProbe.Create(nil, nil, nil, nil);
   try
     Assert.IsFalse(mFeature.HasEnsureUnit);
     Assert.IsFalse(mFeature.HasStore);

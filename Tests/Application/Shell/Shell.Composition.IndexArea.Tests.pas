@@ -64,8 +64,7 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Diagnostics.Anonymizer,
   Atlas.Common.Documents.Providers.DocumentStore,
-  Atlas.Common.Logging.Providers.Logger,
-  Atlas.Common.Pascal.Preprocessor;
+  Atlas.Common.Logging.Providers.Logger;
 
 function NoIndex: ISymbolIndex;
 begin
@@ -165,8 +164,6 @@ end;
 
 procedure TShellIndexAreaTests.TearDown;
 begin
-  // Declared(X) hält den Index; ohne Abmelden lebte er bis zum Programmende.
-  TPascalPreprocessor.SetDeclaredProvider(nil);
   FreeAndNil(FDiagnostics);
   FreeAndNil(FRefreshes);
   FreeAndNil(FArea);

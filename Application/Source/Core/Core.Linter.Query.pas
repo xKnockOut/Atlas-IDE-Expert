@@ -139,6 +139,7 @@ end;
 /// <summary>Eingaben der Abfrage-Datenquelle für --check: ohne Namensräume und Nachladen von Units.</summary>
 function QueryInput(const AIndex: ISymbolIndex; const ARoot: string; const AFiles: TArray<string>): TQueryRequestInput;
 begin
+  // Ohne Quelle: Der Ordner-Lauf kennt kein Projekt, es gelten die Vordefinitionen.
   Result := Default(TQueryRequestInput);
   Result.Index := AIndex;
   Result.Root := ARoot;

@@ -27,6 +27,7 @@ unit Editing.Internals.SlashCommands;
 interface
 
 uses
+  Atlas.Common.Pascal.Contract,
   System.Generics.Collections,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
@@ -47,6 +48,8 @@ type
     Uri: string;
     Host: ISlashHost;
     Style: TFormatStyle;
+    /// <summary>Symbole, Includes und Declared je Datei aus ihrem Projekt; nil = Vordefinitionen.</summary>
+    SourceOf: TPascalSourceFunc;
     /// <summary>Ohne Index, Delphi-Version, Datei und Host, mit dem Vorgabestil.</summary>
     class function Create(const ANamespaces, ADisabled: TArray<string>): TSlashEnvironment; overload; static;
     /// <summary>Mit dem Vorgabestil.</summary>
@@ -54,6 +57,8 @@ type
       const ADelphiVersion, AUri: string; const AHost: ISlashHost): TSlashEnvironment; overload; static;
     /// <summary>Kopie mit dem Formatstil AStyle.</summary>
     function WithStyle(const AStyle: TFormatStyle): TSlashEnvironment;
+    /// <summary>Dieselbe Umgebung mit der Quelle ASourceOf für Symbole, Includes und Declared.</summary>
+    function WithSource(const ASourceOf: TPascalSourceFunc): TSlashEnvironment;
   end;
 
   TSlashCommandRegistry = class
@@ -118,7 +123,6 @@ uses
   System.StrUtils,
   System.Generics.Defaults,
   Atlas.Common.Documents.ConflictGuard,
-  Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.CommandLines,
   Atlas.Common.Pascal.Lexer,
   Editing.Internals.UsesCommand,
@@ -195,6 +199,12 @@ begin
   Result.Uri := AUri;
   Result.Host := AHost;
   Result.Style := TFormatStyle.Default;
+end;
+
+function TSlashEnvironment.WithSource(const ASourceOf: TPascalSourceFunc): TSlashEnvironment;
+begin
+  Result := Self;
+  Result.SourceOf := ASourceOf;
 end;
 
 function TSlashEnvironment.WithStyle(const AStyle: TFormatStyle): TSlashEnvironment;
@@ -550,6 +560,7 @@ begin
   mContext.Style := AEnvironment.Style;
   mContext.Uri := AEnvironment.Uri;
   mContext.Host := AEnvironment.Host;
+  mContext.SourceOf := AEnvironment.SourceOf;
   Result := ExecuteCommand(mCommand, mContext, AEdits, AReason);
 end;
 

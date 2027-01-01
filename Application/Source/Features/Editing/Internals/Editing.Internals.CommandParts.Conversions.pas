@@ -120,7 +120,7 @@ begin
   mContext.Files := ProjectFiles;
   mResolver := NewResolver;
   try
-    Result := TInvertBooleanProtocol.Actions(mResolver, TSyntaxTreeCache.Get(mDocument, nil).Tree,
+    Result := TInvertBooleanProtocol.Actions(mResolver, TSyntaxTreeCache.Get(mDocument, SourceOf, nil).Tree,
       TDocumentUris.ToPath(AUri), AUri, APosition, mContext);
   finally
     mResolver.Free;
@@ -149,7 +149,7 @@ begin
   mContext.NewName := Trim(AArguments.Items[2].Value);
   mResolver := NewResolver;
   try
-    mAnswer := TInvertBooleanProtocol.Execute(mResolver, TSyntaxTreeCache.Get(mDocument, nil).Tree,
+    mAnswer := TInvertBooleanProtocol.Execute(mResolver, TSyntaxTreeCache.Get(mDocument, SourceOf, nil).Tree,
       TDocumentUris.ToPath(mUri), mDocument.Text, TLspPositions.ReadPosition(AArguments.Items[1]), mContext);
   finally
     mResolver.Free;
@@ -172,7 +172,7 @@ begin
   begin
     Exit;
   end;
-  mShared := TSyntaxTreeCache.Get(mDocument, nil);
+  mShared := TSyntaxTreeCache.Get(mDocument, SourceOf, nil);
   mFileName := TDocumentUris.ToPath(AUri);
   mResolver := NewResolver;
   try
@@ -202,7 +202,7 @@ begin
   mUri := AArguments.Items[0].Value;
   mDocument := Open(mUri, Settings(mUri).PromoteVariable,
     Disabled(cTexts[TConversionRefactoringText.PromoteVariable].Text, 'refactoring.promoteVariable'));
-  mShared := TSyntaxTreeCache.Get(mDocument, nil);
+  mShared := TSyntaxTreeCache.Get(mDocument, SourceOf, nil);
   mFileName := TDocumentUris.ToPath(mUri);
   mResolver := NewResolver;
   try
@@ -240,7 +240,7 @@ begin
   begin
     Exit;
   end;
-  mShared := TSyntaxTreeCache.Get(mDocument, nil);
+  mShared := TSyntaxTreeCache.Get(mDocument, SourceOf, nil);
   mFileName := TDocumentUris.ToPath(AUri);
   mResolver := NewResolver;
   try
@@ -278,7 +278,7 @@ begin
   mSettings := Settings(mUri);
   mDocument := Open(mUri, mSettings.AnonymousMethod,
     Disabled(cTexts[TConversionRefactoringText.AnonymousMethod].Text, 'refactoring.anonymousMethod'));
-  mShared := TSyntaxTreeCache.Get(mDocument, nil);
+  mShared := TSyntaxTreeCache.Get(mDocument, SourceOf, nil);
   mFileName := TDocumentUris.ToPath(mUri);
   mResolver := NewResolver;
   try
@@ -316,7 +316,7 @@ begin
   begin
     Exit;
   end;
-  mShared := TSyntaxTreeCache.Get(mDocument, nil);
+  mShared := TSyntaxTreeCache.Get(mDocument, SourceOf, nil);
   mFileName := TDocumentUris.ToPath(AUri);
   mResolver := NewResolver;
   try
@@ -356,7 +356,7 @@ begin
   mContext.Style := FormatStyle(mUri);
   mResolver := NewResolver;
   try
-    mAnswer := TMethodWithoutSelfProtocol.Execute(mResolver, TSyntaxTreeCache.Get(mDocument, nil).Tree,
+    mAnswer := TMethodWithoutSelfProtocol.Execute(mResolver, TSyntaxTreeCache.Get(mDocument, SourceOf, nil).Tree,
       TDocumentUris.ToPath(mUri), mDocument.Text, TLspPositions.ReadPosition(AArguments.Items[1]), mContext);
   finally
     mResolver.Free;
@@ -374,7 +374,7 @@ begin
   Result := nil;
   if TryOpen(AUri, Settings(AUri).OutToResult, mDocument) then
   begin
-    Result := TOutToResultProtocol.Actions(TSyntaxTreeCache.Get(mDocument, nil).Tree, mDocument.Text, AUri,
+    Result := TOutToResultProtocol.Actions(TSyntaxTreeCache.Get(mDocument, SourceOf, nil).Tree, mDocument.Text, AUri,
       APosition);
   end;
 end;
@@ -402,7 +402,7 @@ begin
     LanguageLevel(mUri));
   mResolver := NewResolver;
   try
-    mAnswer := TOutToResultProtocol.Execute(mResolver, TSyntaxTreeCache.Get(mDocument, nil).Tree,
+    mAnswer := TOutToResultProtocol.Execute(mResolver, TSyntaxTreeCache.Get(mDocument, SourceOf, nil).Tree,
       TDocumentUris.ToPath(mUri), mDocument.Text, TLspPositions.ReadPosition(AArguments.Items[1]), mContext);
   finally
     mResolver.Free;

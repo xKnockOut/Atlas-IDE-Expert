@@ -321,7 +321,7 @@ begin
   begin
     FPrivate.AddUnit(TIndexExtractor.ExtractText(AText, cCaseFile, nil));
   end;
-  mTree := TSyntaxTreeCache.ParseFile(FContext.FileName, AText);
+  mTree := TSyntaxTreeCache.ParseFile(FContext.FileName, AText, FContext.Services.SourceOf);
   try
     mContext := FContext.RuleContext(AText, mTree);
     mContext.UnitName := UnitNameOf(AText);

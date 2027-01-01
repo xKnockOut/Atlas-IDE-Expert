@@ -19,6 +19,7 @@ interface
 uses
   System.SysUtils,
   System.JSON,
+  Atlas.Common.Pascal.Contract,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.SyntaxTree,
@@ -46,6 +47,8 @@ type
     FileName: string;
     /// <summary>Quelltext anderer Units; darf nil sein.</summary>
     ReadText: TReferenceReadText;
+    /// <summary>Symbole, Includes und Declared je Datei aus ihrem Projekt; nil = Vordefinitionen.</summary>
+    SourceOf: TPascalSourceFunc;
   end;
 
   TCodeLensEntry = record
@@ -89,10 +92,12 @@ type
   public
     /// <summary>Code Lens über AStore und AIndex; AReadText und AFiles liefern Text und Dateien des Projekts für die
     /// Referenzsuche, AEnsureUnit lädt fehlende Units nach.</summary>
-    constructor Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex; const AReadText: TReferenceReadText;
+    constructor Create(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc; const AIndex: ISymbolIndex;
+      const AReadText: TReferenceReadText;
       const AFiles: TReferenceFilesProvider; const AEnsureUnit: TEnsureUnitFunc); overload;
     /// <summary>Wie oben mit AEnsureUnit = nil.</summary>
-    constructor Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex; const AReadText: TReferenceReadText;
+    constructor Create(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc; const AIndex: ISymbolIndex;
+      const AReadText: TReferenceReadText;
       const AFiles: TReferenceFilesProvider); overload;
     /// <summary>Registriert textDocument/codeLens und codeLens/resolve als nebenläufige Anfragen.</summary>
     procedure Attach(const ARegistrar: IJsonRpcRegistrar);
@@ -133,7 +138,6 @@ uses
   System.Generics.Collections,
   Atlas.Common.Documents.Uris,
   Atlas.Common.JsonRpc.Positions,
-  Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Index.Extractor,
   Lsp.Internals.MessageHandlers,
@@ -216,16 +220,18 @@ end;
 
 { TLspCodeLens }
 
-constructor TLspCodeLens.Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex;
+constructor TLspCodeLens.Create(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc;
+  const AIndex: ISymbolIndex;
   const AReadText: TReferenceReadText; const AFiles: TReferenceFilesProvider; const AEnsureUnit: TEnsureUnitFunc);
 begin
-  inherited Create(AStore, AIndex, AReadText, AFiles, AEnsureUnit);
+  inherited Create(AStore, ASourceOf, AIndex, AReadText, AFiles, AEnsureUnit);
 end;
 
-constructor TLspCodeLens.Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex;
+constructor TLspCodeLens.Create(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc;
+  const AIndex: ISymbolIndex;
   const AReadText: TReferenceReadText; const AFiles: TReferenceFilesProvider);
 begin
-  Create(AStore, AIndex, AReadText, AFiles, nil);
+  Create(AStore, ASourceOf, AIndex, AReadText, AFiles, nil);
 end;
 
 function TLspCodeLens.GetNamespaces: TArray<string>;
@@ -281,12 +287,13 @@ begin
     Exit(TJSONNull.Create);
   end;
   mCancellation := TRequestCancellation.Create(ACancellation);
-  mShared := TSyntaxTreeCache.Get(mDocument, mCancellation);
+  mShared := TSyntaxTreeCache.Get(mDocument, FSourceOf, mCancellation);
   ACancellation.ThrowIfCancellationRequested;
   mSource.Index := FIndex;
   mSource.Tree := mShared.Tree;
   mSource.FileName := TDocumentUris.ToPath(mUri);
   mSource.ReadText := FReadText;
+  mSource.SourceOf := FSourceOf;
   mSource.Resolver := NewResolver;
   try
     Result := TJSONArray.Create;
@@ -348,7 +355,7 @@ begin
     function(const AName: string; out AText: string): Boolean
     begin
       Result := Assigned(mReadText) and mReadText(AName, AText);
-    end);
+    end, ASource.SourceOf);
   if not mOverview.Found then
   begin
     Exit;
@@ -637,10 +644,11 @@ begin
     Exit(ToJson(mEntry, mSource.FileName));
   end;
   mCancellation := TRequestCancellation.Create(ACancellation);
-  mShared := TSyntaxTreeCache.Get(mDocument, mCancellation);
+  mShared := TSyntaxTreeCache.Get(mDocument, FSourceOf, mCancellation);
   mSource.Index := FIndex;
   mSource.Tree := mShared.Tree;
   mSource.ReadText := FReadText;
+  mSource.SourceOf := FSourceOf;
   mSource.Resolver := NewResolver;
   try
     mEntry := ResolveReferences(mSource, mEntry, mFiles, ACancellation);

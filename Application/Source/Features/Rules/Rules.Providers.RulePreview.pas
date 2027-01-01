@@ -211,7 +211,7 @@ begin
   begin
     Exit;
   end;
-  mTree := TSyntaxTreeCache.ParseFile(AFileName, mPrepared.Text);
+  mTree := TSyntaxTreeCache.ParseFile(AFileName, mPrepared.Text, mPrepared.Original.Services.SourceOf);
   try
     mBefore := mPrepared.Original.Findings(mPrepared.Text, mTree);
     mAfter := mPrepared.Overlaid.Findings(mPrepared.Text, mTree);
@@ -265,7 +265,7 @@ begin
   begin
     Exit;
   end;
-  mTree := TSyntaxTreeCache.ParseFile(AFileName, mPrepared.Text);
+  mTree := TSyntaxTreeCache.ParseFile(AFileName, mPrepared.Text, mPrepared.Original.Services.SourceOf);
   try
     AResult.Findings := mPrepared.Overlaid.Findings(mPrepared.Text, mTree);
   finally

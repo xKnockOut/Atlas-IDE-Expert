@@ -12,6 +12,7 @@ interface
 uses
   System.SysUtils,
   System.Generics.Collections,
+  Atlas.Common.Pascal.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.PublishedMembers;
 
@@ -55,7 +56,7 @@ type
       const AReadText: TMemberReadText): TArray<TPublishedMember>;
     /// <summary>Wie TPublishedMembers.DefaultProperty; ohne AIndex wird nichts gemerkt.</summary>
     function DefaultProperty(const AIndex: ISymbolIndex; const AClassName: string;
-      const AReadText: TMemberReadText): string;
+      const AReadText: TMemberReadText; const ASourceOf: TPascalSourceFunc): string;
     /// <summary>Text unter AKey, solange die Dateien, die AProduce gelesen hat, denselben Text haben; sonst AProduce
     /// mit einem mitschreibenden Leser und merken (Message-Handler einer VCL-Klasse parsen sonst bei jedem Hover die
     /// ganze Unit).</summary>
@@ -191,7 +192,7 @@ begin
 end;
 
 function TPublishedMembersCache.DefaultProperty(const AIndex: ISymbolIndex; const AClassName: string;
-  const AReadText: TMemberReadText): string;
+  const AReadText: TMemberReadText; const ASourceOf: TPascalSourceFunc): string;
 var
   mKey: string;
   mEntry: TEntry;
@@ -200,7 +201,7 @@ var
 begin
   if AIndex = nil then
   begin
-    Exit(TPublishedMembers.DefaultProperty(AIndex, AClassName, AReadText, mComplete));
+    Exit(TPublishedMembers.DefaultProperty(AIndex, AClassName, AReadText, ASourceOf, mComplete));
   end;
   mKey := CacheKey(AIndex, 'default', AClassName);
   if TryFind(mKey, AReadText, mEntry) then
@@ -209,7 +210,7 @@ begin
   end;
   mLog := TReadLog.Create;
   try
-    Result := TPublishedMembers.DefaultProperty(AIndex, AClassName, Recording(AReadText, mLog), mComplete);
+    Result := TPublishedMembers.DefaultProperty(AIndex, AClassName, Recording(AReadText, mLog), ASourceOf, mComplete);
     if mComplete then
     begin
       Store(mKey, mLog, nil, Result);

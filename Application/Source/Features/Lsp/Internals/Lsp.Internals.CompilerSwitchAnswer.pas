@@ -18,6 +18,7 @@ unit Lsp.Internals.CompilerSwitchAnswer;
 interface
 
 uses
+  Atlas.Common.Pascal.Contract,
   System.SysUtils,
   System.JSON,
   Atlas.Common.Documents.Contract,
@@ -33,6 +34,8 @@ type
     Configuration: string;
     Platform: string;
     Input: TCompilerSwitchInput;
+    /// <summary>Antwort auf Declared(X) in Direktiven; nil = unbekannt.</summary>
+    Declared: TDeclaredFunc;
   end;
 
   /// <summary>Stand der Compilerschalter an einer Stelle und seine Antwort als JSON.</summary>
@@ -107,6 +110,7 @@ begin
   mOptions.Defines := AContext.Input.Defines;
   mOptions.FileName := AContext.FileName;
   mOptions.ResolveInclude := AContext.ResolveInclude;
+  mOptions.Declared := AContext.Declared;
   Result := TCompilerSwitches.At(TPascalPreprocessor.Process(AText, mOptions), APosition, AContext.Input);
 end;
 

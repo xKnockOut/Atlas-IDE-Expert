@@ -24,6 +24,7 @@ uses
   System.SysUtils,
   System.JSON,
   Atlas.Common.Documents.Contract,
+  Atlas.Common.Pascal.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Lsp.Contract.Editor,
@@ -57,7 +58,7 @@ type
     class function ClassTest(AResolver: TNameResolver; ATree: TSyntaxTree; const AFileName: string):
       TExitPointClassTest; static;
     /// <summary>Führt den Befehl aus; der Aufrufer übernimmt das Ergebnis.</summary>
-    class function Execute(const AStore: IDocumentStore; const AIndex: ISymbolIndex;
+    class function Execute(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc; const AIndex: ISymbolIndex;
       const AEnsureUnit: TEnsureUnitFunc; const ANamespaces: TArray<string>; const AReaders: TExitPointsReaders;
       const AArguments: TJSONArray): TJSONValue; static;
   end;
@@ -69,7 +70,6 @@ uses
   Atlas.Text.Lines,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Documents.Uris,
-  Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Pascal.XmlDoc,
   Atlas.Common.JsonRpc.Positions,
@@ -235,7 +235,8 @@ begin
   end;
 end;
 
-class function TLspExitPoints.Execute(const AStore: IDocumentStore; const AIndex: ISymbolIndex;
+class function TLspExitPoints.Execute(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc;
+  const AIndex: ISymbolIndex;
   const AEnsureUnit: TEnsureUnitFunc; const ANamespaces: TArray<string>; const AReaders: TExitPointsReaders;
   const AArguments: TJSONArray): TJSONValue;
 var
@@ -281,7 +282,7 @@ begin
     end;
   end;
   mFileName := TDocumentUris.ToPath(mUri);
-  mShared := TSyntaxTreeCache.Get(mDocument);
+  mShared := TSyntaxTreeCache.Get(mDocument, ASourceOf);
   mLines := TTextLines.SplitLines(mDocument.Text);
   mResolver := TNameResolver.Create(AIndex, AEnsureUnit);
   try

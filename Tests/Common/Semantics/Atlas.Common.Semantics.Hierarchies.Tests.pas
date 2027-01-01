@@ -282,8 +282,8 @@ end;
 
 procedure THierarchiesTests.OutgoingCallsFromBody;
 begin
-  Assert.AreEqual('Rechne(2) Baz(1)', Names(THierarchies.OutgoingCalls(FResolver,
-    ItemAt('Bar;'#10'    procedure', True), ReadFile)));
+  Assert.AreEqual('Rechne(2) Baz(1)', Names(THierarchies.OutgoingCalls(
+    THierarchyCallSource.Create(FResolver, nil, ReadFile, nil, nil), ItemAt('Bar;'#10'    procedure', True))));
 end;
 
 procedure THierarchiesTests.QualifiedNameJoinsContainerAndName;
@@ -316,7 +316,8 @@ begin
     finally
       mTree.Free;
     end;
-    mCalls := THierarchies.OutgoingCalls(mResolver, mIndex, mItem, ReadDispatch, nil);
+    mCalls := THierarchies.OutgoingCalls(
+      THierarchyCallSource.Create(mResolver, mIndex, ReadDispatch, nil, nil), mItem);
     Assert.AreEqual('Speichern(1) Laden(1) Fertig(1)', Names(mCalls));
     Assert.AreEqual(Ord(TReferenceReason.Interface_), Ord(mCalls[0].Dispatch));
     Assert.AreEqual(2, mCalls[0].Implementations);
@@ -324,7 +325,8 @@ begin
     Assert.AreEqual(2, mCalls[1].Implementations);
     Assert.AreEqual(Ord(TReferenceReason.None), Ord(mCalls[2].Dispatch));
     // Ohne Index wie bisher: keine Kennzeichnung.
-    mCalls := THierarchies.OutgoingCalls(mResolver, mItem, ReadDispatch);
+    mCalls := THierarchies.OutgoingCalls(THierarchyCallSource.Create(mResolver, nil, ReadDispatch, nil, nil),
+      mItem);
     Assert.AreEqual(Ord(TReferenceReason.None), Ord(mCalls[0].Dispatch));
   finally
     mResolver.Free;

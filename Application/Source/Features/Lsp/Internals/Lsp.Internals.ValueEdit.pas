@@ -20,6 +20,7 @@ uses
   System.SysUtils,
   System.JSON,
   Atlas.Common.Documents.Contract,
+  Atlas.Common.Pascal.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Semantics.EnumTypes;
@@ -56,7 +57,7 @@ type
     /// Aufrufer übernimmt das Objekt.</summary>
     class function Json(const AInfo: TLspValueEditInfo): TJSONObject; static;
     /// <summary>Führt den Befehl aus; der Aufrufer übernimmt das Ergebnis.</summary>
-    class function Execute(const AStore: IDocumentStore; const AIndex: ISymbolIndex;
+    class function Execute(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc; const AIndex: ISymbolIndex;
       const AEnsureUnit: TEnsureUnitFunc; const ANamespaces: TArray<string>; const AReadText: TDocumentReadText;
       const AArguments: TJSONArray): TJSONValue; static;
   end;
@@ -323,7 +324,8 @@ begin
   Result.AddPair('readOnly', TJSONBool.Create(AInfo.ReadOnly));
 end;
 
-class function TLspValueEdit.Execute(const AStore: IDocumentStore; const AIndex: ISymbolIndex;
+class function TLspValueEdit.Execute(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc;
+  const AIndex: ISymbolIndex;
   const AEnsureUnit: TEnsureUnitFunc; const ANamespaces: TArray<string>; const AReadText: TDocumentReadText;
   const AArguments: TJSONArray): TJSONValue;
 var
@@ -343,7 +345,7 @@ begin
   begin
     raise EJsonRpcError.Create(TJsonRpcErrorCode.cInvalidParams, cTexts[TValueEditText.DocumentIsNotOpen].Text + mUri);
   end;
-  mShared := TSyntaxTreeCache.Get(mDocument);
+  mShared := TSyntaxTreeCache.Get(mDocument, ASourceOf);
   mResolver := TNameResolver.Create(AIndex, AEnsureUnit);
   try
     mResolver.Namespaces := ANamespaces;

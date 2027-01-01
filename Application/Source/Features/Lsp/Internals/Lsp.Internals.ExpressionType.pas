@@ -29,6 +29,7 @@ uses
   System.SysUtils,
   System.JSON,
   Atlas.Common.Documents.Contract,
+  Atlas.Common.Pascal.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Semantics.NameResolver,
@@ -60,7 +61,7 @@ type
     class function Describe(AResolver: TNameResolver; ATree: TSyntaxTree; const AFileName, AText: string;
       const AIndex: ISymbolIndex; const AQuery: TExpressionTypeQuery): TExpressionTypeInfo; static;
     /// <summary>Führt den Befehl aus; der Aufrufer übernimmt das Ergebnis.</summary>
-    class function Execute(const AStore: IDocumentStore; const AIndex: ISymbolIndex;
+    class function Execute(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc; const AIndex: ISymbolIndex;
       const AEnsureUnit: TEnsureUnitFunc; const ANamespaces: TArray<string>;
       const AArguments: TJSONArray): TJSONValue; static;
   end;
@@ -193,7 +194,8 @@ begin
   end;
 end;
 
-class function TLspExpressionType.Execute(const AStore: IDocumentStore; const AIndex: ISymbolIndex;
+class function TLspExpressionType.Execute(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc;
+  const AIndex: ISymbolIndex;
   const AEnsureUnit: TEnsureUnitFunc; const ANamespaces: TArray<string>; const AArguments: TJSONArray): TJSONValue;
 var
   mUri: string;
@@ -212,7 +214,7 @@ begin
     raise EJsonRpcError.Create(TJsonRpcErrorCode.cInvalidParams, cTexts[TExpressionTypeText.DocumentIsNotOpen].Text +
       mUri);
   end;
-  mShared := TSyntaxTreeCache.Get(mDocument);
+  mShared := TSyntaxTreeCache.Get(mDocument, ASourceOf);
   mResolver := TNameResolver.Create(AIndex, AEnsureUnit);
   try
     mResolver.Namespaces := ANamespaces;

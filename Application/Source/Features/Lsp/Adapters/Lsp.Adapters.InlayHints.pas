@@ -23,6 +23,7 @@ interface
 uses
   System.SysUtils,
   System.JSON,
+  Atlas.Common.Pascal.Contract,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.SyntaxTree,
@@ -92,6 +93,8 @@ type
     /// <summary>Anfang der Beschriftung hinter {$I} (#860).</summary>
     class function DefinesPrefix: string; static;
   private
+    /// <summary>Quelle der Symbole je Datei (Projekt); nil = Vordefinitionen.</summary>
+    FSourceOf: TPascalSourceFunc;
     FStore: IDocumentStore;
     FIndex: ISymbolIndex;
     FEnsureUnit: TEnsureUnitFunc;
@@ -112,10 +115,12 @@ type
   public
     /// <summary>Inlay Hints über AStore und AIndex; AReadText liest andere Dateien, ASettings liefert die Einstellungen
     /// je Dokument, AEnsureUnit lädt fehlende Units nach.</summary>
-    constructor Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex; const AReadText: TDocumentReadText;
+    constructor Create(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc; const AIndex: ISymbolIndex;
+      const AReadText: TDocumentReadText;
       const ASettings: TLspSettingsFunc; const AEnsureUnit: TEnsureUnitFunc); overload;
     /// <summary>Wie oben mit AEnsureUnit = nil.</summary>
-    constructor Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex; const AReadText: TDocumentReadText;
+    constructor Create(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc; const AIndex: ISymbolIndex;
+      const AReadText: TDocumentReadText;
       const ASettings: TLspSettingsFunc); overload;
     /// <summary>Registriert textDocument/inlayHint als nebenläufige Anfrage.</summary>
     procedure Attach(const ARegistrar: IJsonRpcRegistrar);
@@ -166,7 +171,6 @@ uses
   System.Generics.Defaults,
   Atlas.Common.Documents.Uris,
   Atlas.Common.JsonRpc.Positions,
-  Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.TokenCursor,
   Atlas.Common.Pascal.TreeCache,
   Lsp.Internals.SignatureHelp,
@@ -194,10 +198,12 @@ const
 
 { TLspInlayHints }
 
-constructor TLspInlayHints.Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex;
+constructor TLspInlayHints.Create(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc;
+  const AIndex: ISymbolIndex;
   const AReadText: TDocumentReadText; const ASettings: TLspSettingsFunc; const AEnsureUnit: TEnsureUnitFunc);
 begin
   inherited Create;
+  FSourceOf := ASourceOf;
   FStore := AStore;
   FIndex := AIndex;
   FReadText := AReadText;
@@ -525,10 +531,11 @@ end;
 
 { TLspInlayHints }
 
-constructor TLspInlayHints.Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex;
+constructor TLspInlayHints.Create(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc;
+  const AIndex: ISymbolIndex;
   const AReadText: TDocumentReadText; const ASettings: TLspSettingsFunc);
 begin
-  Create(AStore, AIndex, AReadText, ASettings, nil);
+  Create(AStore, ASourceOf, AIndex, AReadText, ASettings, nil);
 end;
 
 function TLspInlayHints.GetNamespaces: TArray<string>;
@@ -583,7 +590,7 @@ begin
     mSettings.EndMarkerMinLines := mMinLines;
   end;
   mCancellation := TRequestCancellation.Create(ACancellation);
-  mShared := TSyntaxTreeCache.Get(mDocument, mCancellation);
+  mShared := TSyntaxTreeCache.Get(mDocument, FSourceOf, mCancellation);
   mTree := mShared.Tree;
   ACancellation.ThrowIfCancellationRequested;
   mResolver := TNameResolver.Create(FIndex, FEnsureUnit);

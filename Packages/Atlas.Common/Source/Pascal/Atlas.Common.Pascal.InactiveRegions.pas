@@ -17,6 +17,7 @@ interface
 uses
   System.SysUtils,
   Atlas.Common.Documents.Contract,
+  Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.Preprocessor;
 
 type
@@ -31,7 +32,11 @@ type
 
   TInactiveRegions = record
   public
-    /// <summary>Inaktive Zeilenbereiche in AText für die Symbole ADefines.</summary>
+    /// <summary>Inaktive Zeilenbereiche in AText für die Symbole ADefines; ADeclared beantwortet Declared (nil =
+    /// unbekannt).</summary>
+    class function Ranges(const AText: string; const ADefines: TArray<string>;
+      const ADeclared: TDeclaredFunc): TArray<TTextRange>; overload; static;
+    /// <summary>Wie oben ohne Antwort auf Declared.</summary>
     class function Ranges(const AText: string; const ADefines: TArray<string>): TArray<TTextRange>; overload; static;
     /// <summary>Wie oben mit Include-Auflösung. AIssues erhält die Include-Befunde, auch aus
     /// eingebundenen Dateien, je $I-Direktive der Datei höchstens einen (Range = RootRange).</summary>
@@ -80,13 +85,28 @@ begin
   Result.Condition := ACondition;
 end;
 
+/// <summary>Optionen für AText unter den Symbolen ADefines; ADeclared beantwortet Declared (nil = unbekannt).
+/// </summary>
+function OptionsOf(const ADefines: TArray<string>; const ADeclared: TDeclaredFunc): TPreprocessorOptions;
+begin
+  Result := TPreprocessorOptions.Default;
+  Result.Defines := ADefines;
+  Result.Declared := ADeclared;
+end;
+
 { TInactiveRegions }
 
-class function TInactiveRegions.Ranges(const AText: string; const ADefines: TArray<string>): TArray<TTextRange>;
+class function TInactiveRegions.Ranges(const AText: string; const ADefines: TArray<string>;
+  const ADeclared: TDeclaredFunc): TArray<TTextRange>;
 var
   mIssues: TArray<TPreprocessorIssue>;
 begin
-  Result := Ranges(AText, ADefines, '', nil, mIssues);
+  Result := RangesOf(Regions(TPascalPreprocessor.Process(AText, OptionsOf(ADefines, ADeclared)), False, mIssues));
+end;
+
+class function TInactiveRegions.Ranges(const AText: string; const ADefines: TArray<string>): TArray<TTextRange>;
+begin
+  Result := Ranges(AText, ADefines, nil);
 end;
 
 class function TInactiveRegions.Ranges(const AText: string; const ADefines: TArray<string>; const AFileName: string;
@@ -109,8 +129,7 @@ class function TInactiveRegions.Regions(const AText: string; const ADefines: TAr
 var
   mOptions: TPreprocessorOptions;
 begin
-  mOptions := TPreprocessorOptions.Default;
-  mOptions.Defines := ADefines;
+  mOptions := OptionsOf(ADefines, nil);
   mOptions.FileName := AFileName;
   mOptions.ResolveInclude := AResolver;
   Result := Regions(TPascalPreprocessor.Process(AText, mOptions), Assigned(AResolver), AIssues);

@@ -59,7 +59,7 @@ begin
   begin
     Exit;
   end;
-  mTree := TSyntaxTreeCache.ParseFile(TDocumentUris.ToPath(AUri), AText);
+  mTree := TSyntaxTreeCache.ParseFile(TDocumentUris.ToPath(AUri), AText, mContext.Services.SourceOf);
   try
     for mFinding in ARules.Checks.Findings(mContext, AText, TSyntaxTree.HandleOf(mTree)) do
     begin
@@ -97,7 +97,7 @@ begin
   begin
     Exit;
   end;
-  mTree := TSyntaxTreeCache.ParseFile(TDocumentUris.ToPath(AUri), AText);
+  mTree := TSyntaxTreeCache.ParseFile(TDocumentUris.ToPath(AUri), AText, mContext.Services.SourceOf);
   try
     for mFinding in ARules.Checks.Findings(mContext, AText, TSyntaxTree.HandleOf(mTree)) do
     begin

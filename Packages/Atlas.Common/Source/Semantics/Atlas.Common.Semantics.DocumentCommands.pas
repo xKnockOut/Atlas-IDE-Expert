@@ -10,6 +10,7 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Logging.Contract,
+  Atlas.Common.Pascal.Contract,
   Atlas.Common.Projects.Contract,
   Atlas.Common.Semantics.NameResolver;
 
@@ -30,6 +31,8 @@ type
     Namespaces: TDocumentNamesFunc;
     /// <summary>Geöffnete Dokumente vor der Platte.</summary>
     ReadText: TDocumentReadText;
+    /// <summary>Quelle der Symbole je Datei (Projekt); nil = Vordefinitionen.</summary>
+    SourceOf: TPascalSourceFunc;
     /// <summary>Projekt des Arbeitsbereichs einer Datei.</summary>
     ProjectFor: TDocumentProjectFunc;
   end;
@@ -74,6 +77,8 @@ type
     class function Count(const AAnswer: TJSONObject; const AName: string): Integer; static;
     /// <summary>Lesen einer Datei (offenes Dokument vor der Platte) für die Kontexte der Refactorings.</summary>
     property Reader: TDocumentReadText read FServices.ReadText;
+    /// <summary>Quelle der Symbole je Datei (Projekt), für Syntaxbäume wie im Editor.</summary>
+    property SourceOf: TPascalSourceFunc read FServices.SourceOf;
     /// <summary>Gemeinsamer Symbolindex.</summary>
     property Index: ISymbolIndex read FServices.Index;
     /// <summary>Dokumentspeicher.</summary>

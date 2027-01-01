@@ -10,6 +10,7 @@ unit Shell.Mcp.RefactorActions;
 interface
 
 uses
+  Atlas.Common.Pascal.Contract,
   System.SysUtils,
   Atlas.Common.Logging.Contract,
   Atlas.Common.Documents.Contract,
@@ -40,6 +41,8 @@ type
     ProjectFiles: TShellNamesFunc;
     /// <summary>Lesen von der Platte; geöffnete Dokumente des Hosts haben Vorrang.</summary>
     ReadText: TReferenceReadText;
+    /// <summary>Symbole, Includes und Declared je Datei aus ihrem Projekt; nil = Vordefinitionen.</summary>
+    SourceOf: TPascalSourceFunc;
     SettingsFor: TMcpRefactorSettingsFunc;
     FormatStyleFor: TShellFormatStyleFunc;
     DelphiVersionFor: TShellUriTextFunc;
@@ -115,7 +118,7 @@ begin
   FRefactorings.Register(FCommands);
   // Ohne Umfeld der Prüfregeln: Syntaxfehler mit Korrektur (#1022), keine Regeltreffer.
   mRules := TRuleCodeActionsProvider.Create(nil);
-  FCodeActions := TLspCodeActions.Create(FDocuments, TLspRuleActionsAdapter.Wrap(mRules));
+  FCodeActions := TLspCodeActions.Create(FDocuments, AServices.SourceOf, TLspRuleActionsAdapter.Wrap(mRules));
   ConfigureCodeActions;
 end;
 
@@ -176,6 +179,7 @@ begin
   Result.ProjectFiles := FServices.ProjectFiles;
   Result.CompanionFilesFor := TCoreCompanionFiles.Provider();
   Result.ReadText := ReadText;
+  Result.SourceOf := FServices.SourceOf;
   Result.SettingsFor :=
     function(const AUri: string): TRefactoringSettings
     begin
@@ -215,6 +219,7 @@ begin
       Result.Index := FServices.Index;
       Result.DelphiVersion := LanguageLevel(AUri);
       Result.EnsureUnit := FServices.EnsureUnit;
+      Result.SourceOf := FServices.SourceOf;
     end;
 end;
 

@@ -50,7 +50,7 @@ begin
       begin
         AText := cText;
         Result := AUri = cUri;
-      end);
+      end, nil);
   finally
     mArguments.Free;
   end;

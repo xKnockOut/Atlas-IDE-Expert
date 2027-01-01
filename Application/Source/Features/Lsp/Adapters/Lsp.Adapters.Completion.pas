@@ -45,6 +45,7 @@ interface
 uses
   System.JSON,
   System.Diagnostics,
+  Atlas.Common.Pascal.Contract,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
@@ -74,6 +75,8 @@ type
     /// <summary>Höchstzahl der Vorschläge aus nicht eingebundenen Units.</summary>
     cMaxImportItems = cCompletionMaxImportItems;
   private
+    /// <summary>Quelle der Symbole je Datei (Projekt); nil = Vordefinitionen.</summary>
+    FSourceOf: TPascalSourceFunc;
     FStore: IDocumentStore;
     FIndex: ISymbolIndex;
     FEnsureUnit: TEnsureUnitFunc;
@@ -117,10 +120,11 @@ type
   public
     /// <summary>Vervollständigung über AStore und AIndex; AEnsureUnit lädt fehlende Units nach. Legt die Rückrufe
     /// (Hooks) an und gibt sie im Destruktor frei.</summary>
-    constructor Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex;
+    constructor Create(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc; const AIndex: ISymbolIndex;
       const AEnsureUnit: TEnsureUnitFunc); overload;
     /// <summary>Wie oben mit AEnsureUnit = nil.</summary>
-    constructor Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex); overload;
+    constructor Create(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc; const AIndex: ISymbolIndex);
+      overload;
     destructor Destroy; override;
     /// <summary>Registriert textDocument/completion, completionItem/resolve und die Benachrichtigungen des Plugins am
     /// Dispatcher.</summary>
@@ -171,7 +175,6 @@ uses
   Atlas.Common.Documents.Uris,
   Atlas.Common.Projects.Contract.UnitLookup,
   Atlas.Common.JsonRpc.Positions,
-  Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Pascal.SyntaxTree,
   Lsp.Internals.Completion.Declarations,
@@ -253,10 +256,12 @@ end;
 
 { TLspCompletion }
 
-constructor TLspCompletion.Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex;
+constructor TLspCompletion.Create(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc;
+  const AIndex: ISymbolIndex;
   const AEnsureUnit: TEnsureUnitFunc);
 begin
   inherited Create;
+  FSourceOf := ASourceOf;
   FStore := AStore;
   FIndex := AIndex;
   FEnsureUnit := AEnsureUnit;
@@ -268,9 +273,10 @@ begin
   FSources := TCompletionSources.Create;
 end;
 
-constructor TLspCompletion.Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex);
+constructor TLspCompletion.Create(const AStore: IDocumentStore; const ASourceOf: TPascalSourceFunc;
+  const AIndex: ISymbolIndex);
 begin
-  Create(AStore, AIndex, nil);
+  Create(AStore, ASourceOf, AIndex, nil);
 end;
 
 destructor TLspCompletion.Destroy;
@@ -363,6 +369,7 @@ begin
     mRequest.Uri := AUri;
     mRequest.Index := FIndex;
     mRequest.ReadText := FHooks.ReadText;
+    mRequest.SourceOf := FSourceOf;
     mRequest.SnippetSupport := FHooks.SnippetSupport;
     if Assigned(FHooks.IdeTypesFor) then
     begin
@@ -380,7 +387,7 @@ begin
     begin
       Exit(ToJson(mAnswer.Exclusive));
     end;
-    mShared := TSyntaxTreeCache.Get(ADocument, mCancellation);
+    mShared := TSyntaxTreeCache.Get(ADocument, FSourceOf, mCancellation);
     mRequest.Tree := mShared.Tree;
     ACancellation.ThrowIfCancellationRequested;
     Result := TreeAnswer(mRequest, mAnswer, mWatch);
@@ -570,7 +577,7 @@ begin
     mSettings := FHooks.SettingsFor(AUri);
   end;
   // Über den Cache: TSyntaxTreeCacheTests.NoParserCallsOutsideCache.
-  mTree := TSyntaxTreeCache.ParseFile(TDocumentUris.ToPath(AUri), AText);
+  mTree := TSyntaxTreeCache.ParseFile(TDocumentUris.ToPath(AUri), AText, FSourceOf);
   mResolver := nil;
   mRequest := nil;
   try
@@ -580,6 +587,7 @@ begin
     mRequest.Tree := mTree;
     mRequest.Resolver := mResolver;
     mRequest.ReadText := FHooks.ReadText;
+    mRequest.SourceOf := FSourceOf;
     mRequest.Settings := mSettings;
     Result := TCompletionDeclarations.InterfaceItems(mRequest, AItems, mBatch) and mBatch;
   finally

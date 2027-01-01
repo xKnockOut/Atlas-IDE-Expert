@@ -25,6 +25,7 @@ unit Editing.Internals.ClassActions;
 interface
 
 uses
+  Atlas.Common.Pascal.Contract,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Index.Contract,
@@ -45,6 +46,8 @@ type
     Style: TFormatStyle;
     /// <summary>Für die Einstellungen der Erzeuger (z. B. Abschnitt der Interface-Methoden); nil ohne.</summary>
     Host: ISlashHost;
+    /// <summary>Symbole, Includes und Declared je Datei aus ihrem Projekt; nil = Vordefinitionen.</summary>
+    SourceOf: TPascalSourceFunc;
     /// <summary>Leerer Kontext mit dem Standardstil des Formatierers.</summary>
     class function Default: TClassActionContext; static;
   end;
@@ -197,7 +200,8 @@ begin
   mPhantom := PhantomText(AText, ALine, ACommand);
   mLine := ALine + 1;
   Result := TSlashCommandRegistry.Shared.Run(mPhantom, mLine, 0, TSlashEnvironment.Create(AContext.Namespaces, nil,
-    AContext.Index, AContext.DelphiVersion, AContext.Uri, AContext.Host).WithStyle(AContext.Style), mEdits, mReason);
+    AContext.Index, AContext.DelphiVersion, AContext.Uri, AContext.Host).WithStyle(AContext.Style)
+    .WithSource(AContext.SourceOf), mEdits, mReason);
   if not Result then
   begin
     Exit;
@@ -234,6 +238,7 @@ begin
   Result.Style := AContext.Style;
   Result.Uri := AContext.Uri;
   Result.Host := AContext.Host;
+  Result.SourceOf := AContext.SourceOf;
 end;
 
 function HasMember(const AUnit: TUnitIndex; const AClassName, AName: string): Boolean;

@@ -10,6 +10,7 @@ unit Lsp.Internals.Hover.Info;
 interface
 
 uses
+  Atlas.Common.Pascal.Contract,
   System.JSON,
   Atlas.Common.Index.Contract,
   Atlas.Common.Semantics.NameResolver,
@@ -38,6 +39,8 @@ type
     Resolver: TNameResolver;
     Index: ISymbolIndex;
     ReadText: TDocumentReadText;
+    /// <summary>Symbole, Includes und Declared je Datei aus ihrem Projekt; nil = Vordefinitionen.</summary>
+    SourceOf: TPascalSourceFunc;
     /// <summary>hints.xmlDocAtBody (#2426): Doku über dem Methodenrumpf zeigen; Create setzt True.</summary>
     XmlDocAtBody: Boolean;
     /// <summary>hints.genericBindings (#2566): Typargumente bei Mitgliedern generischer Typen einsetzen; Create
@@ -312,6 +315,7 @@ begin
   Result.Resolver := AResolver;
   Result.Index := AIndex;
   Result.ReadText := AReadText;
+  Result.SourceOf := nil;
   Result.XmlDocAtBody := True;
   Result.GenericBindings := True;
   Result.EventBindings := True;

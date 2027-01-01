@@ -8,6 +8,7 @@ unit Editing.Providers.CodeActions;
 interface
 
 uses
+  Atlas.Common.Pascal.Contract,
   Atlas.Common.CodeActions.Contract,
   Editing.Contract.CodeActions,
   Atlas.Common.Semantics.Contract;
@@ -16,6 +17,8 @@ type
   TEditingCodeActionsProvider = class(TInterfacedObject, IEditingCodeActions)
   private
     FSettings: TEditingCodeActionSettings;
+    /// <summary>Antwort auf Declared(X) für die Datei AUri aus dem Umfeld der Klassen-Aktionen; nil ohne.</summary>
+    function DeclaredFor(const AUri: string): TDeclaredFunc;
   public
     /// <summary>Umsetzung mit den Einstellungen ASettings der Code-Aktionen.</summary>
     constructor Create(const ASettings: TEditingCodeActionSettings);
@@ -38,9 +41,9 @@ type
 implementation
 
 uses
+  Atlas.Common.Pascal.Preprocessor,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Documents.Uris,
-  Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.InactiveRegions,
   Atlas.Common.Pascal.Destructors,
@@ -91,6 +94,7 @@ begin
     Result.Namespaces := mEnvironment.Namespaces;
     Result.DelphiVersion := mEnvironment.DelphiVersion;
     Result.Host := mEnvironment.Host;
+    Result.SourceOf := mEnvironment.SourceOf;
   end;
   Result.Uri := ASite.Uri;
   Result.Style := ASite.Style;
@@ -166,6 +170,16 @@ begin
     ASite.Range, mSettings, mMultiline);
 end;
 
+function TEditingCodeActionsProvider.DeclaredFor(const AUri: string): TDeclaredFunc;
+begin
+  Result := nil;
+  if Assigned(FSettings.ClassEnvironmentFor) then
+  begin
+    Result := TPascalPreprocessor.SourceFor(FSettings.ClassEnvironmentFor(AUri).SourceOf,
+      TDocumentUris.ToPath(AUri)).Declared;
+  end;
+end;
+
 function TEditingCodeActionsProvider.UsesActions(const ASite: TCodeActionSite): TArray<TCodeAction>;
 var
   mUsesContext: TUsesContext;
@@ -180,7 +194,7 @@ begin
   mUsesContext.Inactive := nil;
   if ASite.WantsEditing and Assigned(FSettings.DefinesFor) and FSettings.DefinesFor(ASite.Uri, mDefines) then
   begin
-    mUsesContext.Inactive := TInactiveRegions.Ranges(ASite.Text, mDefines);
+    mUsesContext.Inactive := TInactiveRegions.Ranges(ASite.Text, mDefines, DeclaredFor(ASite.Uri));
   end;
   Result := TCodeActions.UsesActions(ASite.Text, TSyntaxTree.FromHandle(ASite.Tree), ASite.Range, mUsesContext,
     ASite.WantsEditing, ASite.WantsRemoveUnused);
@@ -293,6 +307,7 @@ begin
     mRequest.Tree := mTree;
     mRequest.Resolver := mResolver;
     mRequest.Index := mIndex;
+    mRequest.SourceOf := mEnvironment.SourceOf;
     mRequest.InlineVar := ASite.Refactoring.InlineVar and
       TLanguageFeatures.IsAvailable(TLanguageFeature.InlineVariable, mEnvironment.DelphiVersion);
     TEditingDeclareCompletion.Actions(mRequest, Result);

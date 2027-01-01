@@ -867,7 +867,8 @@ begin
   mReader := MessageReader(FFileName, FTreeText, FSource.ReadText);
   if TPathKeys.Same(FTarget.FileName, FFileName) then
   begin
-    Result := TMessageHandlers.Overview(FSource.Resolver, FTree, FFileName, AClassName, mReader).ToMarkdown;
+    Result := TMessageHandlers.Overview(FSource.Resolver, FTree, FFileName, AClassName, mReader,
+      FSource.SourceOf).ToMarkdown;
     Exit;
   end;
   // Klasse in einer anderen Unit (oft VCL): ohne gemeinsamen Baum parst der Server die ganze Unit. Gemerkt wird
@@ -901,10 +902,10 @@ begin
   begin
     mText := FText;
   end;
-  mClassTree := TSyntaxTreeCache.ParseFile(FTarget.FileName, mText);
+  mClassTree := TSyntaxTreeCache.ParseFile(FTarget.FileName, mText, FSource.SourceOf);
   try
     Result := TMessageHandlers.Overview(FSource.Resolver, mClassTree, FTarget.FileName, AClassName,
-      AsMessageReader(AReader)).ToMarkdown;
+      AsMessageReader(AReader), FSource.SourceOf).ToMarkdown;
   finally
     mClassTree.Free;
   end;
@@ -921,7 +922,7 @@ begin
   end;
   mReader := MemberReader(FFileName, FTreeText, FSource.ReadText);
   FInfo.PublishedItems := FSource.MemberCache.Collect(FSource.Index, ASymbol.Name, mReader);
-  FInfo.DefaultProperty := FSource.MemberCache.DefaultProperty(FSource.Index, ASymbol.Name, mReader);
+  FInfo.DefaultProperty := FSource.MemberCache.DefaultProperty(FSource.Index, ASymbol.Name, mReader, FSource.SourceOf);
   FInfo.Members := TPublishedMembers.ToMarkdown(FInfo.PublishedItems, FInfo.DefaultProperty);
   FInfo.Messages := MessagesOf(ASymbol.Name);
 end;

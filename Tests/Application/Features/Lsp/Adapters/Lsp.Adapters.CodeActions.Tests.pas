@@ -182,7 +182,7 @@ begin
   FStore := TDocumentStore.Create;
   FSettings := TRefactoringSettings.Default;
   FId := 0;
-  FActions := TLspCodeActions.Create(FStore, TTestLspRules.PlainActions);
+  FActions := TLspCodeActions.Create(FStore, nil, TTestLspRules.PlainActions);
   FActions.RefactoringFor :=
     function(const AUri: string): TRefactoringSettings
     begin
@@ -461,7 +461,7 @@ begin
   mContext.Memo := TRuleFindingsMemo.Create;
   FDispatcher.Free;
   FActions.Free;
-  FActions := TLspCodeActions.Create(FStore, TTestLspRules.Actions(TTestLspRules.Fixed(mContext)));
+  FActions := TLspCodeActions.Create(FStore, nil, TTestLspRules.Actions(TTestLspRules.Fixed(mContext)));
   FDispatcher := TJsonRpcDispatcher.Create;
   FActions.Attach(FDispatcher);
   Assert.IsFalse(ContainsText(TitlesIn(cText, 0, '{"diagnostics":[],"triggerKind":2}'), 'erste-zeile'));
@@ -539,7 +539,7 @@ begin
   mContext.Memo := TRuleFindingsMemo.Create;
   FDispatcher.Free;
   FActions.Free;
-  FActions := TLspCodeActions.Create(FStore, TTestLspRules.Actions(TTestLspRules.Fixed(mContext)));
+  FActions := TLspCodeActions.Create(FStore, nil, TTestLspRules.Actions(TTestLspRules.Fixed(mContext)));
   FDispatcher := TJsonRpcDispatcher.Create;
   FActions.Attach(FDispatcher);
   mFound := TitlesIn(Format(cConflictText, [cOwnMarker, cOtherVersion]), 8, '{"diagnostics":[],"triggerKind":1}');

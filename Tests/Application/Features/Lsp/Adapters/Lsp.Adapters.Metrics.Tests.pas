@@ -90,7 +90,7 @@ begin
       begin
         Result := False;
       end;
-    end);
+    end, nil);
 end;
 
 function Arguments(const AFileName, AMode: string): TJSONArray;
@@ -228,7 +228,7 @@ var
 begin
   mMetrics := NewMetrics('{}');
   try
-    mDepths := TRuleInheritanceDepths.Create;
+    mDepths := TRuleInheritanceDepths.Create(nil);
     mMetrics.InheritanceDepths := TLspInheritanceDepthsAdapter.Wrap(mDepths);
     // Ohne Index keine Vererbungstiefe.
     mText := Run(mMetrics, cClassFile, '');

@@ -26,6 +26,7 @@ uses
   System.SysUtils,
   System.JSON,
   System.Generics.Collections,
+  Atlas.Common.Pascal.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.Metrics.Collector,
   Atlas.Common.Dfm.EventHandlers,
@@ -38,6 +39,8 @@ type
     cCommand = 'atlas.server.eventHandlers';
     cMaxDepth = 32;
   private
+    /// <summary>Quelle der Symbole je Datei (Projekt); nil = Vordefinitionen.</summary>
+    FSourceOf: TPascalSourceFunc;
     FSourceFor: TLspMetricsSourceFunc;
     FReadText: TMetricsReadText;
     FIndex: ISymbolIndex;
@@ -54,7 +57,8 @@ type
   public
     /// <summary>Befehl mit ASourceFor (Projekt zur URI) und AReadText (Dateien lesen); legt den Zwischenspeicher der
     /// Rümpfe an.</summary>
-    constructor Create(const ASourceFor: TLspMetricsSourceFunc; const AReadText: TMetricsReadText);
+    constructor Create(const ASourceFor: TLspMetricsSourceFunc; const AReadText: TMetricsReadText;
+      const ASourceOf: TPascalSourceFunc);
     destructor Destroy; override;
     /// <summary>Meldet den Befehl an; er läuft in der Reihenfolge der Nachrichten.</summary>
     procedure RegisterCommands(const ARegistrar: IServerCommandRegistrar);
@@ -86,9 +90,11 @@ const
 
 { TLspEventHandlers }
 
-constructor TLspEventHandlers.Create(const ASourceFor: TLspMetricsSourceFunc; const AReadText: TMetricsReadText);
+constructor TLspEventHandlers.Create(const ASourceFor: TLspMetricsSourceFunc; const AReadText: TMetricsReadText;
+  const ASourceOf: TPascalSourceFunc);
 begin
   inherited Create;
+  FSourceOf := ASourceOf;
   FSourceFor := ASourceFor;
   FReadText := AReadText;
   FBodies := TObjectDictionary<string, TDictionary<string, TEventHandlerBody>>.Create([doOwnsValues]);
@@ -120,7 +126,7 @@ begin
   begin
     Exit;
   end;
-  mTree := TSyntaxTreeCache.ParseFile(AFileName, mText);
+  mTree := TSyntaxTreeCache.ParseFile(AFileName, mText, FSourceOf);
   try
     TEventHandlers.Bodies(mTree, Result);
   finally
