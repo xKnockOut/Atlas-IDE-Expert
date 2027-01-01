@@ -33,7 +33,6 @@ uses
   Atlas.Text.TestResults.RunFile,
   Atlas.Common.Compiler.Contract,
   Atlas.Common.Compiler.LimitedRun,
-  Atlas.Text.Lines,
   Atlas.Common.Compiler.Contract.IdeBuild,
   Atlas.Common.Index.CacheDirectory,
   Atlas.Common.Projects.Contract,
@@ -45,7 +44,6 @@ uses
   Atlas.Common.Localization.RequestTexts,
   Mcp.Internals.IdeConnection,
   Atlas.Common.Localization.Texts,
-  Atlas.Common.Documents.Contract,
   Atlas.Common.Documents.FileEncoding;
 
 type
@@ -102,23 +100,6 @@ const
     (De: 'Höchstens so viele Tests (Vorgabe 20, bis 500); der Rest als Zahl';
     En: 'At most this many tests (default 20, up to 500); the rest as a number'),
     (De: 'text oder json'; En: 'text or json'));
-
-/// <summary>Quelldatei über AReadText zeilenweise; False, wenn sie fehlt.</summary>
-function SourceLines(const AReadText: TDocumentReadText): TMcpReadLines;
-begin
-  Result :=
-    function(const AFileName: string; out ALines: TArray<string>): Boolean
-    var
-      mText: string;
-    begin
-      ALines := nil;
-      Result := AReadText(AFileName, mText);
-      if Result then
-      begin
-        ALines := TTextLines.SplitLines(mText);
-      end;
-    end;
-end;
 
 /// <summary>Zeitlimit aus timeoutSeconds, begrenzt auf TMcpTestTools.cMaxTimeoutSeconds.</summary>
 function TestTimeoutOf(const AArguments: TJSONObject): Integer;
@@ -206,7 +187,7 @@ begin
     raise EMcpToolError.Create(cTexts[TMcpTestRunText.ExeMissing].Fmt([mTarget.Executable, mTarget.Configuration,
       mTarget.Platform]));
   end;
-  Result := RunTestExe(AContext.Adapters.NewProcess(), SourceLines(AContext.Reader()), mTarget, mTests, mTimeout,
+  Result := RunTestExe(AContext.Adapters.NewProcess(), TMcpTestTools.LinesOf(AContext.Reader()), mTarget, mTests, mTimeout,
     mInfo);
 end;
 

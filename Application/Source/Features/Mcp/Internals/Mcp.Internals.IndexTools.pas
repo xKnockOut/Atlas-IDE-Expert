@@ -466,17 +466,6 @@ begin
   end;
 end;
 
-/// <summary>Derselbe Leser als TDocumentReadText; eigene Routine, damit die Methodenreferenz keinen fremden
-/// Rahmen festhält.</summary>
-function AsDocumentReader(const AReadText: TMcpReadText): TDocumentReadText;
-begin
-  Result :=
-    function(const AFileName: string; out AText: string): Boolean
-    begin
-      Result := AReadText(AFileName, AText);
-    end;
-end;
-
 /// <summary>Doku vom Rumpf (#2426) aus ADoc: ganz mit Herkunft (Zeile 1-basiert), wenn sie die Doku ist,
 /// sonst nur die Anmerkung zur Umsetzung.</summary>
 procedure AddBodyDocText(ALines: TStrings; const ADoc: TXmlDoc);
@@ -512,7 +501,7 @@ begin
   end;
   mResolver := TNameResolver.Create(AIndex);
   try
-    mLoader := TDocLoader.Create(mResolver, AsDocumentReader(AReadText));
+    mLoader := TDocLoader.Create(mResolver, AReadText);
     try
       mDoc := mLoader.Load(TResolvedSymbol.FromIndex(mUnit, ALocation.Symbol), TTextLines.SplitLines(AText),
         ALocation.Symbol.Range.StartPos.Line, True);
@@ -540,7 +529,7 @@ begin
   end;
   mResolver := TNameResolver.Create(AIndex);
   try
-    mEffects := TEffectAnalysis.Collect(TEffectSource.Create(mResolver, AIndex, AsDocumentReader(AReadText), nil,
+    mEffects := TEffectAnalysis.Collect(TEffectSource.Create(mResolver, AIndex, AReadText, nil,
       TEffectAnalysis.cDefaultDepth), TResolvedSymbol.FromIndex(mUnit, ALocation.Symbol));
   finally
     mResolver.Free;

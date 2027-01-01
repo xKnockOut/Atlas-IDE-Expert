@@ -29,7 +29,6 @@ uses
   Mcp.Internals.IdeBuilds,
   Mcp.Internals.TestTools,
   Atlas.Common.Projects.Contract,
-  Atlas.Text.Lines,
   Atlas.Text.PathKeys,
   Mcp.Internals.IdeConnection,
   Mcp.Internals.Tools.Question,
@@ -145,23 +144,6 @@ begin
   Result := DebugToolFor(AContext, ATool, TMcpArgs.OptionalString(AArguments, 'project'), AArguments);
 end;
 
-/// <summary>Quelldatei über AReadText zeilenweise; False, wenn sie fehlt.</summary>
-function SourceLines(const AReadText: TDocumentReadText): TMcpReadLines;
-begin
-  Result :=
-    function(const AFileName: string; out ALines: TArray<string>): Boolean
-    var
-      mText: string;
-    begin
-      ALines := nil;
-      Result := AReadText(AFileName, mText);
-      if Result then
-      begin
-        ALines := TTextLines.SplitLines(mText);
-      end;
-    end;
-end;
-
 /// <summary>Ausgewertete Testprojekte unter ARoot; mit AProject nur dieses.</summary>
 function TestProjectsUnder(const ARoot, AProject: string; const AEncodings: IFileEncodings): TArray<TProjectInfo>;
 var
@@ -197,7 +179,7 @@ begin
   mProject := TMcpArgs.OptionalString(AArguments, 'project');
   mTest := Trim(TMcpArgs.OptionalString(AArguments, 'test'));
   if (mTest = '') or not TMcpTestTools.FindTest(mTest, TestProjectsUnder(AContext.Root, mProject, AContext.Encodings),
-    SourceLines(AContext.Reader()), mFound, mFullName) then
+    TMcpTestTools.LinesOf(AContext.Reader()), mFound, mFullName) then
   begin
     // Ohne project startete sonst das aktive Projekt der IDE, das den Test meist nicht enthält.
     if (mTest <> '') and (mProject = '') then

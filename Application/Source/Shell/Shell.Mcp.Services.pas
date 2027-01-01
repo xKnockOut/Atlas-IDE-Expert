@@ -115,16 +115,6 @@ begin
   Result.Server := ParamStr(0);
 end;
 
-/// <summary>Zugriff auf git bzw. svn, der Dateien mit AEncodings liest.</summary>
-function VcsAccessOf(const AEncodings: IFileEncodings): TFunc<TCoreVcsAccess>;
-begin
-  Result :=
-    function: TCoreVcsAccess
-    begin
-      Result := TShellPlatformAdapters.VcsAccess(AEncodings);
-    end;
-end;
-
 function GitDirOf(AFolder: string): string;
 begin
   Result := TAtlasGitVersionControl.GitDir(AFolder);
@@ -328,7 +318,7 @@ var
   mWorkspace: IMcpWorkspace;
   mVcsAccess: TFunc<TCoreVcsAccess>;
 begin
-  mVcsAccess := VcsAccessOf(AServices.Group.Encodings);
+  mVcsAccess := TShellPlatformAdapters.VcsAccessOf(AServices.Group.Encodings);
   mWorkspace := AServices.McpWorkspace;
   mImpact := AServices.ImpactOptions();
   mGit := TLinterShell.GitCall(TCheckCi.cGitTimeoutMs);
@@ -362,7 +352,7 @@ begin
   Result := Default(TMcpHostAdapters);
   Result.NewProcess := NewProcess;
   Result.Process := TMcpProcessAdapter.New;
-  Result.Vcs := TMcpVcsAdapter.New(VcsAccessOf(AEncodings));
+  Result.Vcs := TMcpVcsAdapter.New(TShellPlatformAdapters.VcsAccessOf(AEncodings));
   Result.GitDir := GitDirOf;
   Result.CompilerFixes := TMcpComposition.CompilerFixes;
   Result.Conventions := TMcpComposition.Conventions;

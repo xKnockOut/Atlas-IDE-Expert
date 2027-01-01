@@ -66,6 +66,8 @@ type
     /// <summary>git und svn für Kommandozeile und Server: neuer Prozess, Prozessläufer der gemeinsamen Umsetzung
     /// (der Hauptthread darf warten, ohne Abbruch) und ihr Erzeuger.</summary>
     class function VcsAccess(const AEncodings: IFileEncodings): TCoreVcsAccess; static;
+    /// <summary>Erzeuger von VcsAccess; jeder Aufruf liefert einen neuen Zugang.</summary>
+    class function VcsAccessOf(const AEncodings: IFileEncodings): TFunc<TCoreVcsAccess>; static;
     /// <summary>Wie VcsAccess, nur endet ein laufendes git sofort und nichts Neues beginnt, sobald ACancelled True
     /// liefert.</summary>
     class function CancellableVcsAccess(const AEncodings: IFileEncodings;
@@ -238,6 +240,15 @@ begin
   Result.Runner := CreateVcsRunner(True, nil);
   Result.Open := OpenVersionControl;
   Result.Encodings := AEncodings;
+end;
+
+class function TShellPlatformAdapters.VcsAccessOf(const AEncodings: IFileEncodings): TFunc<TCoreVcsAccess>;
+begin
+  Result :=
+    function: TCoreVcsAccess
+    begin
+      Result := VcsAccess(AEncodings);
+    end;
 end;
 
 class function TShellPlatformAdapters.CancellableVcsAccess(const AEncodings: IFileEncodings;

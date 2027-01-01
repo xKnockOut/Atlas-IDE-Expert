@@ -100,17 +100,6 @@ begin
   Result := (mExt = '.md') or (mExt = '.html') or (mExt = '.htm') or (mExt = '.json');
 end;
 
-/// <summary>AReadText als Leser von TIncludeFiles. Eigene Routine: Im Rahmen von SourcesOf hielten sich
-/// Leser und Resolver gegenseitig fest (Referenzzyklus, Leck).</summary>
-function IncludeReaderOf(const AReadText: TProjectReadText): TIncludeReadText;
-begin
-  Result :=
-    function(const AFileName: string; out AText: string): Boolean
-    begin
-      Result := AReadText(AFileName, AText);
-    end;
-end;
-
 /// <summary>Quelle je Datei mit ADefines und AResolver.</summary>
 function SourceFuncOf(const ADefines: TArray<string>; const AResolver: TIncludeResolver): TPascalSourceFunc;
 var
@@ -129,7 +118,7 @@ end;
 class function TLinterFiles.SourcesOf(const ADefines, AIncludePaths: TArray<string>;
   const AReadText: TProjectReadText): TPascalSourceFunc;
 begin
-  Result := SourceFuncOf(ADefines, TIncludeFiles.Resolver(AIncludePaths, nil, IncludeReaderOf(AReadText)));
+  Result := SourceFuncOf(ADefines, TIncludeFiles.Resolver(AIncludePaths, nil, AReadText));
 end;
 
 class function TLinterFiles.DiskSourcesOf(const ADefines, AIncludePaths: TArray<string>;

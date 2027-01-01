@@ -305,16 +305,6 @@ begin
   Result := TDelphiInstallation.Versions;
 end;
 
-/// <summary>Zugriff auf git bzw. svn, der Dateien mit AEncodings liest.</summary>
-function VcsAccessOf(const AEncodings: IFileEncodings): TFunc<TCoreVcsAccess>;
-begin
-  Result :=
-    function: TCoreVcsAccess
-    begin
-      Result := TShellPlatformAdapters.VcsAccess(AEncodings);
-    end;
-end;
-
 /// <summary>Prozessläufer für git; er liest keine Dateien und braucht deshalb keine Codepages.</summary>
 function VcsRunner: IAtlasVcsRunner;
 begin
@@ -363,7 +353,7 @@ begin
   Result := Default(TCoreLinterHost);
   Result.Encodings := mEncodings;
   Result.InstalledVersions := InstalledVersions;
-  Result.Vcs := VcsAccessOf(mEncodings);
+  Result.Vcs := TShellPlatformAdapters.VcsAccessOf(mEncodings);
   Result.HotspotVcs := HotspotVcsOf(mEncodings);
   Result.NewGroup := GroupFactory(mEncodings);
   Result.Instructions := WriteInstructions;

@@ -176,6 +176,20 @@ begin
     end;
 end;
 
+/// <summary>Name des Clients der Sitzung; vor der Anmeldung ''.</summary>
+function ClientNameOf(AParts: TShellParts): TCoreFoldersTextFunc;
+begin
+  Result :=
+    function: string
+    begin
+      Result := '';
+      if AParts.Session <> nil then
+      begin
+        Result := AParts.Session.ClientName;
+      end;
+    end;
+end;
+
 /// <summary>Text der Ersatz-Units der IDE; vor der Teilwurzel Index und nach dem Freigeben keiner.</summary>
 function IdeTextOf(AParts: TShellParts): TCoreFoldersReadText;
 begin
@@ -238,15 +252,7 @@ begin
     begin
       Result := AParts.Channel.Anonymizer;
     end;
-  Result.ClientName :=
-    function: string
-    begin
-      Result := '';
-      if AParts.Session <> nil then
-      begin
-        Result := AParts.Session.ClientName;
-      end;
-    end;
+  Result.ClientName := ClientNameOf(AParts);
   CoreEvents(AParts, Result);
 end;
 
