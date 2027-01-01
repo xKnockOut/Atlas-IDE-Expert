@@ -4,7 +4,7 @@
 /// (#1285). Das Projekt wird erst abgefragt, wenn sein Reiter gewählt und die Zeile sichtbar ist (einmal je
 /// Öffnen; ein Zeitgeber fragt CheckShown): Jeder Knoten des Optionsdialogs baut die ganze Seite, ein Prozess soll nur
 /// für die gezeigte starten.</remarks>
-unit Atlas.IDE.VersionControl.Shell.SettingsProject;
+unit Atlas.IDE.VersionControl.Settings.Hosting.Project;
 
 interface
 
@@ -13,7 +13,7 @@ uses
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
   Atlas.VersionControl.Repository.Contract,
-  Atlas.IDE.VersionControl.Shell.SettingsPart;
+  Atlas.IDE.VersionControl.Settings.Hosting.Part;
 
 type
   /// <summary>Versionsverwaltung: aktuelles Projekt, beim ersten Zeigen des Reiters einmal im Hintergrund abgefragt
@@ -63,7 +63,7 @@ uses
   Vcl.ComCtrls,
   Atlas.VersionControl.Repository.Tools,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.VersionControl.Shell.Texts;
+  Atlas.IDE.VersionControl.Settings.Hosting.Texts;
 
 const
   /// <summary>Höhe der Angaben zum aktuellen Projekt (bis zu vier Zeilen).</summary>
@@ -76,15 +76,16 @@ function VcsSourceText(const AState: TAtlasVcsProjectState): string;
 begin
   case AState.Source of
     TAtlasVcsProviderSource.Project:
-      Result := TAtlasVcsShellTexts.Fmt(TAtlasVcsShellTextId.SettingsVcsSourceProject, [AState.SourceMatch]);
+      Result := TAtlasVcsSettingsTexts.Fmt(TAtlasVcsSettingsTextId.SettingsVcsSourceProject, [AState.SourceMatch]);
     TAtlasVcsProviderSource.TeamFile:
-      Result := TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsSourceTeamFile);
+      Result := TAtlasVcsSettingsTexts.Text(TAtlasVcsSettingsTextId.SettingsVcsSourceTeamFile);
   else
-    Result := TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsSourceSetting);
+    Result := TAtlasVcsSettingsTexts.Text(TAtlasVcsSettingsTextId.SettingsVcsSourceSetting);
   end;
   if AState.MainBranch <> '' then
   begin
-    Result := Result + TAtlasVcsShellTexts.Fmt(TAtlasVcsShellTextId.SettingsVcsProjectMainBranch, [AState.MainBranch]);
+    Result := Result + TAtlasVcsSettingsTexts.Fmt(TAtlasVcsSettingsTextId.SettingsVcsProjectMainBranch,
+      [AState.MainBranch]);
   end;
 end;
 
@@ -93,16 +94,16 @@ function VcsOutcomeText(const AState: TAtlasVcsProjectState; const AName, AKind:
 begin
   case AState.Outcome of
     TAtlasVcsOutcome.Disabled:
-      Result := TAtlasVcsShellTexts.Fmt(TAtlasVcsShellTextId.SettingsVcsProjectDisabled, [AName]);
+      Result := TAtlasVcsSettingsTexts.Fmt(TAtlasVcsSettingsTextId.SettingsVcsProjectDisabled, [AName]);
     TAtlasVcsOutcome.NoWorkingCopy:
-      Result := TAtlasVcsShellTexts.Fmt(TAtlasVcsShellTextId.SettingsVcsProjectNoWorkingCopy, [AName]);
+      Result := TAtlasVcsSettingsTexts.Fmt(TAtlasVcsSettingsTextId.SettingsVcsProjectNoWorkingCopy, [AName]);
     TAtlasVcsOutcome.ToolMissing:
-      Result := TAtlasVcsShellTexts.Fmt(TAtlasVcsShellTextId.SettingsVcsProjectToolMissing,
+      Result := TAtlasVcsSettingsTexts.Fmt(TAtlasVcsSettingsTextId.SettingsVcsProjectToolMissing,
         [AName, AKind, TAtlasVcsTools.ProgramName(AState.WorkingCopy.Kind)]);
     TAtlasVcsOutcome.Ok:
       Result := '';
   else
-    Result := TAtlasVcsShellTexts.Fmt(TAtlasVcsShellTextId.SettingsVcsProjectFailed,
+    Result := TAtlasVcsSettingsTexts.Fmt(TAtlasVcsSettingsTextId.SettingsVcsProjectFailed,
       [AName, AKind, AtlasVcsOutcomeName(AState.Outcome)]);
   end;
 end;
@@ -112,22 +113,23 @@ function VcsHeadText(const AState: TAtlasVcsProjectState): string;
 begin
   if AState.WorkingCopy.Kind = TAtlasVcsKind.Svn then
   begin
-    Result := TAtlasVcsShellTexts.Fmt(TAtlasVcsShellTextId.SettingsVcsProjectSvnPath,
+    Result := TAtlasVcsSettingsTexts.Fmt(TAtlasVcsSettingsTextId.SettingsVcsProjectSvnPath,
       [AState.Head.Branch, AState.Head.ShortRevision(AState.WorkingCopy.Kind)]);
   end
   else if AState.Head.Detached then
   begin
-    Result := TAtlasVcsShellTexts.Fmt(TAtlasVcsShellTextId.SettingsVcsProjectDetached,
+    Result := TAtlasVcsSettingsTexts.Fmt(TAtlasVcsSettingsTextId.SettingsVcsProjectDetached,
       [AState.Head.ShortRevision(AState.WorkingCopy.Kind)]);
   end
   else
   begin
-    Result := TAtlasVcsShellTexts.Fmt(TAtlasVcsShellTextId.SettingsVcsProjectBranch,
+    Result := TAtlasVcsSettingsTexts.Fmt(TAtlasVcsSettingsTextId.SettingsVcsProjectBranch,
       [AState.Head.Branch, AState.Head.ShortRevision(AState.WorkingCopy.Kind)]);
   end;
   if AState.Head.Upstream <> '' then
   begin
-    Result := Result + TAtlasVcsShellTexts.Fmt(TAtlasVcsShellTextId.SettingsVcsProjectUpstream, [AState.Head.Upstream]);
+    Result := Result + TAtlasVcsSettingsTexts.Fmt(TAtlasVcsSettingsTextId.SettingsVcsProjectUpstream,
+      [AState.Head.Upstream]);
   end;
 end;
 
@@ -135,12 +137,12 @@ end;
 
 procedure TAtlasSettingsVcsProjectPart.Build;
 begin
-  Host.AddNumber('vcs.timeoutSeconds', TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsTimeout));
-  Host.AddSwitch('vcs.structureView', TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsStructureView));
+  Host.AddNumber('vcs.timeoutSeconds', TAtlasVcsSettingsTexts.Text(TAtlasVcsSettingsTextId.SettingsVcsTimeout));
+  Host.AddSwitch('vcs.structureView', TAtlasVcsSettingsTexts.Text(TAtlasVcsSettingsTextId.SettingsVcsStructureView));
   // Aktuelles Projekt: nur Anzeige, beim ersten Zeigen einmal im Hintergrund abgefragt.
-  AddTitle(TAtlasVcsShellTextId.SettingsVcsProjectTitle);
-  FVcsProjectInfo := AddWrappedLabel(cProjectInfoHeight, TAtlasVcsShellTexts.Text(
-    TAtlasVcsShellTextId.SettingsVcsProjectNone));
+  AddTitle(TAtlasVcsSettingsTextId.SettingsVcsProjectTitle);
+  FVcsProjectInfo := AddWrappedLabel(cProjectInfoHeight, TAtlasVcsSettingsTexts.Text(
+    TAtlasVcsSettingsTextId.SettingsVcsProjectNone));
   FWatch := TTimer.Create(FPage);
   FWatch.Interval := cWatchInterval;
   FWatch.OnTimer := WatchTimer;
@@ -218,7 +220,7 @@ begin
   begin
     Exit;
   end;
-  FVcsProjectInfo.Caption := TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsProjectQuerying);
+  FVcsProjectInfo.Caption := TAtlasVcsSettingsTexts.Text(TAtlasVcsSettingsTextId.SettingsVcsProjectQuerying);
   FOnVcsProject();
 end;
 
@@ -228,7 +230,7 @@ var
 begin
   if AState.ProjectFile = '' then
   begin
-    Exit(TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsProjectNone));
+    Exit(TAtlasVcsSettingsTexts.Text(TAtlasVcsSettingsTextId.SettingsVcsProjectNone));
   end;
   mName := ExtractFileName(AState.ProjectFile);
   mSource := VcsSourceText(AState);
@@ -238,7 +240,7 @@ begin
   begin
     Exit(mProblem + sLineBreak + mSource);
   end;
-  Result := TAtlasVcsShellTexts.Fmt(TAtlasVcsShellTextId.SettingsVcsProjectLine, [mName, mKind,
+  Result := TAtlasVcsSettingsTexts.Fmt(TAtlasVcsSettingsTextId.SettingsVcsProjectLine, [mName, mKind,
     AState.WorkingCopy.Root]) +
     sLineBreak + VcsHeadText(AState) + sLineBreak + mSource;
 end;

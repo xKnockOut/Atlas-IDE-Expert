@@ -1,12 +1,12 @@
 ﻿/// <summary>Tests der Regeln für die Tabellen „Projekte“ und „Server“ der Seite Versionsverwaltung.</summary>
-unit Atlas.IDE.VersionControl.Repository.Providers.SettingsTables.Tests;
+unit Atlas.IDE.VersionControl.Settings.Providers.Tables.Tests;
 
 interface
 
 uses
   DUnitX.TestFramework,
   Atlas.VersionControl.Repository.Contract,
-  Atlas.IDE.VersionControl.Repository.Contract.SettingsTables;
+  Atlas.IDE.VersionControl.Settings.Contract.Tables;
 
 type
   /// <summary>Speichern, Prüfen, Vorbelegen und Sammeln der Zeilen.</summary>
@@ -57,7 +57,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.VersionControl.Framework.Projects.Mappings,
-  Atlas.IDE.VersionControl.Repository.Providers.SettingsTables;
+  Atlas.IDE.VersionControl.Settings.Providers.Tables;
 
 const
 {$IFDEF MSWINDOWS}

@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.BuildPipeline.Shell.SettingsSection.Tests;
+﻿unit Atlas.IDE.BuildPipeline.Pipeline.Hosting.SettingsSection.Tests;
 
 // Abschnitte des Moduls Build-Pipeline (#1456): Compiler (#261, #529, #530) und Reiter „Release-Build“ (#533);
 // Laden und Speichern über die Seite.
@@ -8,7 +8,7 @@ interface
 uses
   DUnitX.TestFramework,
   Atlas.IDE.Base.Foundation.SettingsSections,
-  Atlas.IDE.BuildPipeline.Shell.SettingsSection,
+  Atlas.IDE.BuildPipeline.Pipeline.Hosting.SettingsSection,
   Atlas.Plugin.Registration.Contract,
   Atlas.Plugin.Settings.Values,
   Atlas.IDE.Base.Settings.Hosting.Page;
@@ -49,6 +49,7 @@ type
 implementation
 
 uses
+  Atlas.IDE.Base.Core.SettingsSection,
   Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Build.PipelineSettings,
   Atlas.IDE.Base.Settings.Hosting.Page.TestSupport,
@@ -59,7 +60,7 @@ uses
 procedure TBuildPipelineSettingsSectionTests.Setup;
 begin
   FRelease := TAtlasBuildPipelineReleaseSection.Create;
-  FReleaseRef := FRelease;
+  FReleaseRef := TAtlasSettingsSectionAdapter.Create('atlas.buildpipeline', FRelease);
   FRegistrations := ProvideSections([TAtlasBuildPipelineCompilerSection]) + [ProvideSection(FReleaseRef)];
 end;
 

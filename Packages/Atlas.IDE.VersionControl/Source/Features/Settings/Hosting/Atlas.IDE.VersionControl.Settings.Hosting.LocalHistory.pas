@@ -4,12 +4,12 @@
 /// Platz je Ordner (vcs.localHistory.maxMB) und ausgelassene Dateien (vcs.localHistory.exclude). Alle Felder sind an
 /// ihren Schlüssel gebunden, die Seite lädt und speichert sie und sperrt die drei Felder bei ausgeschaltetem
 /// Verlauf.</remarks>
-unit Atlas.IDE.VersionControl.Shell.SettingsLocalHistory;
+unit Atlas.IDE.VersionControl.Settings.Hosting.LocalHistory;
 
 interface
 
 uses
-  Atlas.IDE.VersionControl.Shell.SettingsPart;
+  Atlas.IDE.VersionControl.Settings.Hosting.Part;
 
 type
   /// <summary>Gruppe „Lokaler Verlauf“ der Einstellungsseite.</summary>
@@ -22,20 +22,21 @@ type
 implementation
 
 uses
-  Atlas.IDE.VersionControl.Shell.Texts;
+  Atlas.IDE.VersionControl.Settings.Hosting.Texts;
 
 { TAtlasSettingsVcsLocalHistoryPart }
 
 procedure TAtlasSettingsVcsLocalHistoryPart.Build;
 begin
-  AddTitle(TAtlasVcsShellTextId.SettingsVcsLocalHistoryTitle);
-  Host.AddSwitch('vcs.localHistory', TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsLocalHistory));
-  Host.AddNumber('vcs.localHistory.days', TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsLocalHistoryDays));
+  AddTitle(TAtlasVcsSettingsTextId.SettingsVcsLocalHistoryTitle);
+  Host.AddSwitch('vcs.localHistory', TAtlasVcsSettingsTexts.Text(TAtlasVcsSettingsTextId.SettingsVcsLocalHistory));
+  Host.AddNumber('vcs.localHistory.days',
+    TAtlasVcsSettingsTexts.Text(TAtlasVcsSettingsTextId.SettingsVcsLocalHistoryDays));
   Host.AddNumber('vcs.localHistory.maxMB',
-    TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsLocalHistoryMaxMB));
+    TAtlasVcsSettingsTexts.Text(TAtlasVcsSettingsTextId.SettingsVcsLocalHistoryMaxMB));
   Host.AddText('vcs.localHistory.exclude',
-    TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsLocalHistoryExclude));
-  AddNote(cNoteHeight, TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsLocalHistoryHint));
+    TAtlasVcsSettingsTexts.Text(TAtlasVcsSettingsTextId.SettingsVcsLocalHistoryExclude));
+  AddNote(cNoteHeight, TAtlasVcsSettingsTexts.Text(TAtlasVcsSettingsTextId.SettingsVcsLocalHistoryHint));
 end;
 
 end.

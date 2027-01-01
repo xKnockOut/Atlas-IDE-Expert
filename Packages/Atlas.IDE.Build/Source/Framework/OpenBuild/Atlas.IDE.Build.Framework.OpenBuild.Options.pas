@@ -1,8 +1,9 @@
 ﻿/// <summary>Werte der Einstellungen „Bauen beim Öffnen“ (build.onOpen…).</summary>
 /// <remarks>
 /// Werte der Einstellungen „Bauen beim Öffnen“ (build.onOpen…, #1293): Art, Umfang, Wartezeit, Ausschlussliste,
-/// Konfiguration und Plattform. Die Einstellungsseite des Moduls Build (Atlas.IDE.Build.Shell.SettingsSection) liest
-/// und schreibt sie, den Lauf plant Atlas.IDE.Build.OpenBuild.Providers.Plan.
+/// Konfiguration und Plattform. Die Einstellungsseite des Moduls Build
+/// (Atlas.IDE.Build.Settings.Hosting.SettingsSection) liest und schreibt sie, den Lauf
+/// plant Atlas.IDE.Build.OpenBuild.Providers.Plan.
 /// </remarks>
 unit Atlas.IDE.Build.Framework.OpenBuild.Options;
 

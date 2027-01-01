@@ -1,7 +1,7 @@
 ﻿/// <summary>Vertrag zu den Regeln der Tabellen „Projekte“ (vcs.projects) und „Server“ der Seite
 /// Versionsverwaltung.</summary>
 /// <remarks>Rechnet nur mit übergebenen Werten; Steuerelemente und Texte bleiben bei der Seite.</remarks>
-unit Atlas.IDE.VersionControl.Repository.Contract.SettingsTables;
+unit Atlas.IDE.VersionControl.Settings.Contract.Tables;
 
 interface
 

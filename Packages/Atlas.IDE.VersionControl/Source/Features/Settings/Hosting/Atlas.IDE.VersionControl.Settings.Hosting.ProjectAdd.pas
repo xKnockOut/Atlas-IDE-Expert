@@ -3,7 +3,7 @@
 /// <remarks>
 /// „Hinzufügen …“ klappt Projektdatei oder Ordner auf (#1286). Die neue Zeile legt der Teil mit der Tabelle an
 /// (TAtlasVcsProjectTablePart); ihre Art schlägt IAtlasVcsSettingsTables vor.</remarks>
-unit Atlas.IDE.VersionControl.Shell.SettingsProjectAdd;
+unit Atlas.IDE.VersionControl.Settings.Hosting.ProjectAdd;
 
 interface
 
@@ -13,9 +13,9 @@ uses
   Vcl.StdCtrls,
   Vcl.Menus,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.VersionControl.Repository.Contract.SettingsTables,
-  Atlas.IDE.VersionControl.Shell.SettingsPart,
-  Atlas.IDE.VersionControl.Shell.SettingsProjectTable;
+  Atlas.IDE.VersionControl.Settings.Contract.Tables,
+  Atlas.IDE.VersionControl.Settings.Hosting.Part,
+  Atlas.IDE.VersionControl.Settings.Hosting.ProjectTable;
 
 type
   /// <summary>„Hinzufügen …“ der Tabelle Projekte der Versionsverwaltung (#1286): .dproj bzw. .groupproj (AFolder
@@ -76,7 +76,7 @@ uses
   System.SysUtils,
   Vcl.Dialogs,
   Atlas.Text.ProjectMatching,
-  Atlas.IDE.VersionControl.Shell.SettingsProject;
+  Atlas.IDE.VersionControl.Settings.Hosting.Project;
 
 { TAtlasSettingsVcsProjectAddPart }
 

@@ -19,11 +19,12 @@ function CompilerSwitchesWanted: Boolean;
 implementation
 
 uses
+  Atlas.IDE.Base.Core.SettingsSection,
   Atlas.IDE.Build.CompilerSwitches.Hosting.Settings,
   Atlas.IDE.Build.OpenBuild.Hosting.Settings,
   Atlas.IDE.Build.RunningProgram.Adapters.Participant,
   Atlas.IDE.Build.Shell.Settings,
-  Atlas.IDE.Build.Shell.SettingsSection,
+  Atlas.IDE.Build.Settings.Hosting.SettingsSection,
   Atlas.IDE.Build.Tasks.Providers.Runner;
 
 procedure ProvideSettings(const AScope: IAtlasModuleScope);
@@ -32,7 +33,7 @@ begin
   AScope.Own(TAtlasRunningProgramParticipant.AddSettingsRule);
   AScope.Own(TAtlasTaskRunner.AddSettingsRule);
   AScope.Own(TAtlasBuildShellSettings.AddRule);
-  TAtlasBuildSettingsSection.ProvideIn(AScope);
+  TAtlasSettingsSectionAdapter.ProvideIn(AScope, TAtlasBuildSettingsSection);
 end;
 
 function CompilerSwitchesWanted: Boolean;

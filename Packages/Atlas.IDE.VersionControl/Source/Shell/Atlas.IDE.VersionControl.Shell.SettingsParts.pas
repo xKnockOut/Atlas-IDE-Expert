@@ -17,7 +17,7 @@ procedure ProvideSettings(const AScope: IAtlasModuleScope);
 implementation
 
 uses
-  Atlas.IDE.Base.Foundation.SettingsSections,
+  Atlas.Vcl.Options.Section,
   Atlas.IDE.Base.Core.SettingsSection,
   Atlas.IDE.VersionControl.Branching.Hosting.Settings,
   Atlas.IDE.VersionControl.Conflicts.Hosting.Settings,
@@ -29,11 +29,11 @@ begin
   AScope.Own(TAtlasConflictsSettings.AddRule);
   AScope.Own(TAtlasBranchingSettings.AddRule);
   AScope.Own(TAtlasVersionControlShellSettings.AddRule);
-  AScope.Provide(IAtlasSettingsSectionProvider, TAtlasSettingsSectionSource.Create(
-    function: IAtlasSettingsSection
+  TAtlasSettingsSectionAdapter.ProvideFrom(AScope,
+    function: TAtlasOptionsSection
     begin
       Result := TAtlasVcsOptions.NewSection;
-    end) as IAtlasSettingsSectionProvider);
+    end);
 end;
 
 end.

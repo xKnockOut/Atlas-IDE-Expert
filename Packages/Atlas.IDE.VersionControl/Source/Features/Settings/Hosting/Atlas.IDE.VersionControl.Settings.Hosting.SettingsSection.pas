@@ -3,12 +3,12 @@
 /// Abschnitt des Moduls Versionsverwaltung im Optionsdialog (#1891, #1905; die ganze Seite): Modulschalter
 /// vcs.enabled, Art, Commits und Vergleich, Programme, Zeitlimit und aktuelles Projekt, Tabellen Projekte und Server,
 /// Links, Branches mit Externals und Git, Merge-Konflikte und Lokaler Verlauf. Die Teile
-/// (Atlas.IDE.VersionControl.Shell.Settings*) entstehen mit dem Abschnitt, damit die IDE-Schicht ihre Haken vor
+/// (Atlas.IDE.VersionControl.Settings.Hosting.*) entstehen mit dem Abschnitt, damit die Shell ihre Haken vor
 /// Build setzen kann; ihre Steuerelemente gehören einem Besitzer, den Close freigibt (Regel 3).
 /// Show mit dem Schlüssel vcs.projects und einem Ordner zeigt und prüft dessen Zeile in der Tabelle Server
 /// („Anmeldung am Server nötig – prüfen …“, #1287). Die Werte liegen in settings.json und bleiben beim Abschalten
 /// erhalten.</remarks>
-unit Atlas.IDE.VersionControl.Shell.SettingsSection;
+unit Atlas.IDE.VersionControl.Settings.Hosting.SettingsSection;
 
 interface
 
@@ -16,18 +16,19 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   Atlas.Plugin.Settings.Contract.Store,
-  Atlas.IDE.Base.Core.SettingsSection,
-  Atlas.IDE.VersionControl.Shell.SettingsPart,
-  Atlas.IDE.VersionControl.Shell.SettingsKind,
-  Atlas.IDE.VersionControl.Shell.SettingsCommits,
-  Atlas.IDE.VersionControl.Shell.SettingsTools,
-  Atlas.IDE.VersionControl.Shell.SettingsProject,
-  Atlas.IDE.VersionControl.Shell.SettingsProjects,
-  Atlas.IDE.VersionControl.Shell.SettingsProjectAdd,
-  Atlas.IDE.VersionControl.Shell.SettingsServers,
-  Atlas.IDE.VersionControl.Shell.SettingsBranch,
-  Atlas.IDE.VersionControl.Shell.SettingsConflicts,
-  Atlas.IDE.VersionControl.Shell.SettingsLocalHistory;
+  Atlas.Vcl.Options.Section,
+  Atlas.IDE.VersionControl.Settings.Contract.Tables,
+  Atlas.IDE.VersionControl.Settings.Hosting.Part,
+  Atlas.IDE.VersionControl.Settings.Hosting.Kind,
+  Atlas.IDE.VersionControl.Settings.Hosting.Commits,
+  Atlas.IDE.VersionControl.Settings.Hosting.Tools,
+  Atlas.IDE.VersionControl.Settings.Hosting.Project,
+  Atlas.IDE.VersionControl.Settings.Hosting.Projects,
+  Atlas.IDE.VersionControl.Settings.Hosting.ProjectAdd,
+  Atlas.IDE.VersionControl.Settings.Hosting.Servers,
+  Atlas.IDE.VersionControl.Settings.Hosting.Branch,
+  Atlas.IDE.VersionControl.Settings.Hosting.Conflicts,
+  Atlas.IDE.VersionControl.Settings.Hosting.LocalHistory;
 
 type
   /// <summary>Offen, bis der Abschnitt schließt; Antworten im Hintergrund fragen es, ohne den Abschnitt zu halten.
@@ -42,9 +43,8 @@ type
     property Open: Boolean read FOpen write FOpen;
   end;
 
-  TAtlasVcsSettingsSection = class(TAtlasSettingsSection)
+  TAtlasVcsSettingsSection = class(TAtlasOptionsSection)
   public const
-    cOwnerId = 'atlas.vcs';
     cAreaId = 'Versionsverwaltung';
   private
     FParts: TList<TAtlasVcsSettingsPart>;
@@ -69,9 +69,9 @@ type
   protected
     procedure BuildRows; override;
   public
-    constructor Create; override;
+    /// <summary>ATables entscheidet über Zeilen und Zustände der Tabellen „Projekte“ und „Server“.</summary>
+    constructor Create(const ATables: IAtlasVcsSettingsTables); reintroduce;
     destructor Destroy; override;
-    function OwnerId: string; override;
     function AreaId: string; override;
     procedure Load(const AValues: IAtlasSettingsValues); override;
     procedure Save(const AValues: IAtlasSettingsValues); override;
@@ -100,10 +100,6 @@ type
 
 implementation
 
-uses
-  Atlas.IDE.VersionControl.Repository.Contract.SettingsTables,
-  Atlas.IDE.VersionControl.Repository.Providers.SettingsTables;
-
 { TAtlasVcsSectionAlive }
 
 constructor TAtlasVcsSectionAlive.Create;
@@ -114,22 +110,19 @@ end;
 
 { TAtlasVcsSettingsSection }
 
-constructor TAtlasVcsSettingsSection.Create;
-var
-  mTables: IAtlasVcsSettingsTables;
+constructor TAtlasVcsSettingsSection.Create(const ATables: IAtlasVcsSettingsTables);
 begin
   inherited Create;
   FAlive := TAtlasVcsSectionAlive.Create;
   FAliveRef := FAlive;
   FParts := TList<TAtlasVcsSettingsPart>.Create;
-  mTables := TAtlasVcsSettingsTables.Create;
   FKind := Add(TAtlasSettingsVcsPart.Create) as TAtlasSettingsVcsPart;
   FCommits := Add(TAtlasSettingsVcsCommitsPart.Create) as TAtlasSettingsVcsCommitsPart;
   FTools := Add(TAtlasSettingsVcsToolsPart.Create) as TAtlasSettingsVcsToolsPart;
   FProject := Add(TAtlasSettingsVcsProjectPart.Create) as TAtlasSettingsVcsProjectPart;
-  FProjects := Add(TAtlasSettingsVcsProjectsPart.Create(mTables)) as TAtlasSettingsVcsProjectsPart;
-  FProjectAdd := Add(TAtlasSettingsVcsProjectAddPart.Create(mTables)) as TAtlasSettingsVcsProjectAddPart;
-  FServers := Add(TAtlasSettingsVcsServersPart.Create(mTables)) as TAtlasSettingsVcsServersPart;
+  FProjects := Add(TAtlasSettingsVcsProjectsPart.Create(ATables)) as TAtlasSettingsVcsProjectsPart;
+  FProjectAdd := Add(TAtlasSettingsVcsProjectAddPart.Create(ATables)) as TAtlasSettingsVcsProjectAddPart;
+  FServers := Add(TAtlasSettingsVcsServersPart.Create(ATables)) as TAtlasSettingsVcsServersPart;
   FBranch := Add(TAtlasSettingsVcsBranchPart.Create) as TAtlasSettingsVcsBranchPart;
   FConflicts := Add(TAtlasSettingsVcsConflictsPart.Create) as TAtlasSettingsVcsConflictsPart;
   FLocalHistory := Add(TAtlasSettingsVcsLocalHistoryPart.Create) as TAtlasSettingsVcsLocalHistoryPart;
@@ -175,11 +168,6 @@ begin
   FBranch.Build;
   FConflicts.Build;
   FLocalHistory.Build;
-end;
-
-function TAtlasVcsSettingsSection.OwnerId: string;
-begin
-  Result := cOwnerId;
 end;
 
 function TAtlasVcsSettingsSection.AreaId: string;

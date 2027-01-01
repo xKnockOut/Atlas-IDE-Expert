@@ -4,7 +4,7 @@
 /// (eigene Zeilen mit dem Schlüssel vcs.projects); was gespeichert wird und welcher Hauptbranch gilt, entscheidet
 /// IAtlasVcsSettingsTables. „Aktuelles Projekt“ und „Hinzufügen …“ stehen in Shell.SettingsProjectAdd, die Tabelle
 /// „Server“ in Shell.SettingsServers; beide sehen die Zeilen über Shell.SettingsProjectTable.</remarks>
-unit Atlas.IDE.VersionControl.Shell.SettingsProjects;
+unit Atlas.IDE.VersionControl.Settings.Hosting.Projects;
 
 interface
 
@@ -15,9 +15,9 @@ uses
   Atlas.Plugin.Settings.Contract.Store,
   Atlas.Plugin.Projects.Contract.VersionControl,
   Atlas.Vcl.Options.ChoiceBox,
-  Atlas.IDE.VersionControl.Repository.Contract.SettingsTables,
-  Atlas.IDE.VersionControl.Shell.SettingsPart,
-  Atlas.IDE.VersionControl.Shell.SettingsProjectTable;
+  Atlas.IDE.VersionControl.Settings.Contract.Tables,
+  Atlas.IDE.VersionControl.Settings.Hosting.Part,
+  Atlas.IDE.VersionControl.Settings.Hosting.ProjectTable;
 
 type
   /// <summary>Versionsverwaltung: Tabelle „Projekte“ (#1286, vcs.projects).</summary>
@@ -100,10 +100,10 @@ uses
   Atlas.Vcl.Controls.ListView,
   Atlas.Vcl.Controls.ListView.Rows,
   Atlas.Vcl.Theme.Service,
-  Atlas.IDE.VersionControl.Shell.SettingsKind,
-  Atlas.IDE.VersionControl.Shell.SettingsProjectAdd,
-  Atlas.IDE.VersionControl.Shell.SettingsServers,
-  Atlas.IDE.VersionControl.Shell.Texts;
+  Atlas.IDE.VersionControl.Settings.Hosting.Kind,
+  Atlas.IDE.VersionControl.Settings.Hosting.ProjectAdd,
+  Atlas.IDE.VersionControl.Settings.Hosting.Servers,
+  Atlas.IDE.VersionControl.Settings.Hosting.Texts;
 
 const
   /// <summary>Spalten, Felder und Knopf der Tabelle.</summary>
@@ -202,7 +202,7 @@ var
 begin
   FVcsProjectSelected := -1;
   FVcsContext := TAtlasVcsProjectContext.Empty;
-  AddTitle(TAtlasVcsShellTextId.SettingsVcsProjects);
+  AddTitle(TAtlasVcsSettingsTextId.SettingsVcsProjects);
   mPanel := AddPanel(cVcsProjectListHeight, [cProjectsKey]);
   // Die Zeilen erst mit Fenster (RefreshVcsProjects, auch aus CreateWnd).
   FreeAndNil(FVcsProjectList);
@@ -218,8 +218,8 @@ begin
   FVcsProjectList.OnSelectItem := VcsProjectSelectItem;
   FVcsProjectList.OnCustomDrawItem := VcsProjectDrawItem;
   AddListColumn(FVcsProjectList, TAtlasTextId.SettingsIssuesProjectMatch, cVcsMatchColumn);
-  AddListColumn(FVcsProjectList, TAtlasVcsShellTextId.SettingsVcsProjectsKind, cVcsKindColumn);
-  AddListColumn(FVcsProjectList, TAtlasVcsShellTextId.SettingsVcsProjectsMainBranch, cVcsBranchColumn);
+  AddListColumn(FVcsProjectList, TAtlasVcsSettingsTextId.SettingsVcsProjectsKind, cVcsKindColumn);
+  AddListColumn(FVcsProjectList, TAtlasVcsSettingsTextId.SettingsVcsProjectsMainBranch, cVcsBranchColumn);
   AddListColumn(FVcsProjectList, TAtlasTextId.SettingsIssuesProjectSource, cVcsSourceColumn);
   FVcsProjectMatch := TEdit.Create(FPage);
   FVcsProjectMatch.OnChange := VcsProjectMatchChange;
@@ -229,15 +229,15 @@ begin
   // Reihenfolge wie die Werte von vcs.projects[].provider (auto, git, svn, off).
   FVcsProjectProvider := TAtlasChoiceBox.Create(FPage);
   FVcsProjectProvider.OnChange := VcsProjectProviderChange;
-  Attach(AddFieldRow(TAtlasVcsShellTextId.SettingsVcsProjectsKind, FVcsProjectProvider, cVcsField), FVcsProjectList);
+  Attach(AddFieldRow(TAtlasVcsSettingsTextId.SettingsVcsProjectsKind, FVcsProjectProvider, cVcsField), FVcsProjectList);
   FVcsProjectProvider.SetChoices(TArray<string>.Create(TAtlasSettingsVcsPart.VcsProviderCaption('auto'),
     TAtlasSettingsVcsPart.VcsProviderCaption('git'),
     TAtlasSettingsVcsPart.VcsProviderCaption('svn'), TAtlasSettingsVcsPart.VcsProviderCaption('off')));
   FVcsProjectMainBranch := TEdit.Create(FPage);
   FVcsProjectMainBranch.OnChange := VcsProjectMainBranchChange;
-  Attach(AddFieldRow(TAtlasVcsShellTextId.SettingsVcsProjectsMainBranch, FVcsProjectMainBranch, cVcsField),
+  Attach(AddFieldRow(TAtlasVcsSettingsTextId.SettingsVcsProjectsMainBranch, FVcsProjectMainBranch, cVcsField),
     FVcsProjectList);
-  FVcsProjectMainBranch.TextHint := TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsProjectsGuess);
+  FVcsProjectMainBranch.TextHint := TAtlasVcsSettingsTexts.Text(TAtlasVcsSettingsTextId.SettingsVcsProjectsGuess);
   // Grund, warum eine Zeile nicht greift oder nicht übernommen wird (.atlas, Pfad doppelt, Leerraum).
   mPanel := AddPanel(cStateRowHeight);
   FVcsProjectNote := TLabel.Create(FPage);
@@ -251,7 +251,7 @@ begin
   FVcsProjectRemove := AddRowButton(mPanel, TAtlasSettingsVcsProjectAddPart.cButtonsWidth, cVcsRemoveWidth,
     TAtlasTextId.SettingsIssuesConnectionRemove, VcsProjectRemoveClick);
   Attach(mPanel, FVcsProjectList);
-  mHint := AddNote(cLongNoteHeight, TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsProjectsHint));
+  mHint := AddNote(cLongNoteHeight, TAtlasVcsSettingsTexts.Text(TAtlasVcsSettingsTextId.SettingsVcsProjectsHint));
   Attach(mHint.Parent, FVcsProjectList);
 end;
 
@@ -281,7 +281,7 @@ begin
   mBranch := mRows[AIndex].MainBranch;
   if mBranch = '' then
   begin
-    mBranch := TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsProjectsGuess);
+    mBranch := TAtlasVcsSettingsTexts.Text(TAtlasVcsSettingsTextId.SettingsVcsProjectsGuess);
   end;
   mItem.SubItems.Clear;
   mItem.SubItems.Add(FPage.Part<TAtlasSettingsVcsPart>.VcsProviderCaption(mRows[AIndex].Provider));
@@ -331,7 +331,7 @@ begin
   end
   else if VcsProjectCovered(FVcsContext, AMapping) then
   begin
-    FVcsProjectNote.Caption := TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsProjectsCoveredHint);
+    FVcsProjectNote.Caption := TAtlasVcsSettingsTexts.Text(TAtlasVcsSettingsTextId.SettingsVcsProjectsCoveredHint);
   end
   else
   begin
@@ -411,7 +411,7 @@ begin
   mBranch := Trim(FVcsProjectMainBranch.Text);
   if not FTables.BranchValid(mBranch) then
   begin
-    FVcsProjectNote.Caption := TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsProjectsBranchInvalid);
+    FVcsProjectNote.Caption := TAtlasVcsSettingsTexts.Text(TAtlasVcsSettingsTextId.SettingsVcsProjectsBranchInvalid);
     Exit;
   end;
   FVcsProjects[FVcsProjectSelected].MainBranch := mBranch;

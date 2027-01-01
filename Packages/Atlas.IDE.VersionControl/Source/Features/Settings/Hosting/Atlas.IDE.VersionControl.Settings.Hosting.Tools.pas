@@ -1,7 +1,7 @@
 ﻿/// <summary>Teil „Programme“ der Seite Versionsverwaltung: git und svn mit eigenem Pfad, „…“ und „Prüfen“
 /// (#1285).</summary>
 /// <remarks>Die Pfade (vcs.git.path, vcs.svn.path) sind gebundene Felder der Seite.</remarks>
-unit Atlas.IDE.VersionControl.Shell.SettingsTools;
+unit Atlas.IDE.VersionControl.Settings.Hosting.Tools;
 
 interface
 
@@ -10,8 +10,8 @@ uses
   Atlas.Plugin.Settings.Contract.Store,
   Atlas.VersionControl.Repository.Contract,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.VersionControl.Shell.Texts,
-  Atlas.IDE.VersionControl.Shell.SettingsPart;
+  Atlas.IDE.VersionControl.Settings.Hosting.Texts,
+  Atlas.IDE.VersionControl.Settings.Hosting.Part;
 
 type
   /// <summary>Fundort von git bzw. svn für den eingetragenen Pfad APath (#1285), nur Dateiprüfung, kein Prozess.
@@ -33,7 +33,7 @@ type
     FOnVcsCheck: TAtlasVcsCheckEvent;
     /// <summary>Zeile für AKind: gebundenes Feld AKey mit Beschriftung ACaption, Knöpfe „…“ und „Prüfen“ und
     /// Zustandszeile darunter.</summary>
-    procedure AddVcsTool(AKind: TAtlasVcsKind; const AKey: string; ACaption: TAtlasVcsShellTextId);
+    procedure AddVcsTool(AKind: TAtlasVcsKind; const AKey: string; ACaption: TAtlasVcsSettingsTextId);
     /// <summary>Pfad geändert: Zustand ohne Prozess neu; „Prüfen“ startet erst auf Klick.</summary>
     procedure VcsPathChange(Sender: TObject);
     /// <summary>„…“: Dateiauswahl für das Programm; übernimmt die gewählte Datei ins Feld.</summary>
@@ -89,9 +89,9 @@ const
 procedure TAtlasSettingsVcsToolsPart.Build;
 begin
   // Programme: eigener Pfad mit „…“ und „Prüfen“, darunter der Zustand.
-  AddTitle(TAtlasVcsShellTextId.SettingsVcsToolsTitle);
-  AddVcsTool(TAtlasVcsKind.Git, 'vcs.git.path', TAtlasVcsShellTextId.SettingsVcsGitPath);
-  AddVcsTool(TAtlasVcsKind.Svn, 'vcs.svn.path', TAtlasVcsShellTextId.SettingsVcsSvnPath);
+  AddTitle(TAtlasVcsSettingsTextId.SettingsVcsToolsTitle);
+  AddVcsTool(TAtlasVcsKind.Git, 'vcs.git.path', TAtlasVcsSettingsTextId.SettingsVcsGitPath);
+  AddVcsTool(TAtlasVcsKind.Svn, 'vcs.svn.path', TAtlasVcsSettingsTextId.SettingsVcsSvnPath);
 end;
 
 procedure TAtlasSettingsVcsToolsPart.Load(const AValues: IAtlasSettingsValues);
@@ -119,14 +119,14 @@ begin
 end;
 
 procedure TAtlasSettingsVcsToolsPart.AddVcsTool(
-  AKind: TAtlasVcsKind; const AKey: string; ACaption: TAtlasVcsShellTextId);
+  AKind: TAtlasVcsKind; const AKey: string; ACaption: TAtlasVcsSettingsTextId);
 var
   mPanel: TWinControl;
   mEdit: TEdit;
   mButton: TButton;
   mState: TLabel;
 begin
-  mEdit := Host.AddText(AKey, TAtlasVcsShellTexts.Text(ACaption)) as TEdit;
+  mEdit := Host.AddText(AKey, TAtlasVcsSettingsTexts.Text(ACaption)) as TEdit;
   mEdit.Anchors := [akLeft, akTop];
   mEdit.Width := mEdit.ScaleValue(cToolRowWidth - (cVcsButtonGap + cBrowseWidth) - (cVcsButtonGap + cToolCheckWidth));
   mEdit.Tag := Ord(AKind);
@@ -144,7 +144,7 @@ begin
   FVcsBrowse[AKind] := mButton;
   mButton := TButton.Create(FPage);
   mButton.Parent := mPanel;
-  mButton.Caption := TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsCheck);
+  mButton.Caption := TAtlasVcsSettingsTexts.Text(TAtlasVcsSettingsTextId.SettingsVcsCheck);
   mButton.Left := FVcsBrowse[AKind].Left + mButton.ScaleValue(cBrowseWidth + cVcsButtonGap);
   mButton.Top := 0;
   mButton.Width := mButton.ScaleValue(cToolCheckWidth);
@@ -178,7 +178,7 @@ begin
   mKind := TAtlasVcsKind((Sender as TComponent).Tag);
   mDialog := TOpenDialog.Create(nil);
   try
-    mDialog.Filter := TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsFilter);
+    mDialog.Filter := TAtlasVcsSettingsTexts.Text(TAtlasVcsSettingsTextId.SettingsVcsFilter);
     mDialog.Options := mDialog.Options + [ofFileMustExist];
     mDialog.FileName := Trim(FVcsPaths[mKind].Text);
     if mDialog.FileName = '' then
@@ -203,7 +203,7 @@ begin
   begin
     Exit;
   end;
-  FVcsStates[mKind].Caption := TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsToolChecking);
+  FVcsStates[mKind].Caption := TAtlasVcsSettingsTexts.Text(TAtlasVcsSettingsTextId.SettingsVcsToolChecking);
   Allow(FVcsCheck[mKind], False);
   FOnVcsCheck(mKind, Trim(FVcsPaths[mKind].Text));
 end;
@@ -236,11 +236,11 @@ class function TAtlasSettingsVcsToolsPart.VcsSourceText(ASource: TAtlasVcsToolSo
 begin
   case ASource of
     TAtlasVcsToolSource.Path:
-      Result := TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsSourcePath);
+      Result := TAtlasVcsSettingsTexts.Text(TAtlasVcsSettingsTextId.SettingsVcsSourcePath);
     TAtlasVcsToolSource.KnownDir:
-      Result := TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsSourceKnownDir);
+      Result := TAtlasVcsSettingsTexts.Text(TAtlasVcsSettingsTextId.SettingsVcsSourceKnownDir);
     TAtlasVcsToolSource.Configured:
-      Result := TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsSourceConfigured);
+      Result := TAtlasVcsSettingsTexts.Text(TAtlasVcsSettingsTextId.SettingsVcsSourceConfigured);
   else
     Result := '';
   end;
@@ -250,15 +250,16 @@ class function TAtlasSettingsVcsToolsPart.VcsLocationText(const ALocation: TAtla
 begin
   if ALocation.Source = TAtlasVcsToolSource.ConfiguredMissing then
   begin
-    Result := TAtlasVcsShellTexts.Fmt(TAtlasVcsShellTextId.SettingsVcsToolConfiguredMissing, [ALocation.Configured]);
+    Result := TAtlasVcsSettingsTexts.Fmt(TAtlasVcsSettingsTextId.SettingsVcsToolConfiguredMissing,
+      [ALocation.Configured]);
   end
   else if ALocation.Executable = '' then
   begin
-    Result := TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsToolMissing);
+    Result := TAtlasVcsSettingsTexts.Text(TAtlasVcsSettingsTextId.SettingsVcsToolMissing);
   end
   else
   begin
-    Result := TAtlasVcsShellTexts.Fmt(TAtlasVcsShellTextId.SettingsVcsToolWouldUse,
+    Result := TAtlasVcsSettingsTexts.Fmt(TAtlasVcsSettingsTextId.SettingsVcsToolWouldUse,
       [ALocation.Executable, VcsSourceText(ALocation.Source)]);
   end;
 end;
@@ -267,14 +268,14 @@ class function TAtlasSettingsVcsToolsPart.VcsCheckText(const ACheck: TAtlasVcsTo
 begin
   case ACheck.State of
     TAtlasVcsToolState.Found:
-      Result := TAtlasVcsShellTexts.Fmt(TAtlasVcsShellTextId.SettingsVcsToolFound,
+      Result := TAtlasVcsSettingsTexts.Fmt(TAtlasVcsSettingsTextId.SettingsVcsToolFound,
         [ACheck.Version, ACheck.Location.Executable, VcsSourceText(ACheck.Location.Source)]);
     TAtlasVcsToolState.StartFailed:
-      Result := TAtlasVcsShellTexts.Fmt(TAtlasVcsShellTextId.SettingsVcsToolStartFailed, [ACheck.ExitCode]);
+      Result := TAtlasVcsSettingsTexts.Fmt(TAtlasVcsSettingsTextId.SettingsVcsToolStartFailed, [ACheck.ExitCode]);
     TAtlasVcsToolState.NoAnswer:
-      Result := TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsToolNoAnswer);
+      Result := TAtlasVcsSettingsTexts.Text(TAtlasVcsSettingsTextId.SettingsVcsToolNoAnswer);
     TAtlasVcsToolState.NotRecognized:
-      Result := TAtlasVcsShellTexts.Fmt(TAtlasVcsShellTextId.SettingsVcsToolNotRecognized,
+      Result := TAtlasVcsSettingsTexts.Fmt(TAtlasVcsSettingsTextId.SettingsVcsToolNotRecognized,
         [TAtlasVcsTools.ProgramName(ACheck.Kind)]);
   else
     Result := VcsLocationText(ACheck.Location);
