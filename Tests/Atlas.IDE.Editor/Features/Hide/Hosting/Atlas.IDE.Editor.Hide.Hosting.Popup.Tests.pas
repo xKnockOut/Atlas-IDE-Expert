@@ -68,7 +68,7 @@ uses
   Atlas.IDE.Analysis.Shell.SettingsSection,
   Atlas.IDE.Tests.Shell.SettingsSection,
   Atlas.IDE.Bookmarks.Shell.SettingsSection,
-  Atlas.IDE.Debugger.Shell.SettingsSection,
+  Atlas.IDE.Debugger.Debug.Hosting.SettingsSection,
   Atlas.IDE.Rules.Shell.SettingsSection,
   Atlas.IDE.Assistants.Shell.SettingsSection,
   Atlas.IDE.Tracker.Shell.SettingsSection,
