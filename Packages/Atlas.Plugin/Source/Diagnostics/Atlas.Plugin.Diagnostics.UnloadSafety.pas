@@ -26,6 +26,8 @@ type
     FPin: TProc<NativeUInt>;
     /// <summary>Package AModule bis zum Ende des Prozesses im Speicher festhalten.</summary>
     class procedure PinInMemory(AModule: NativeUInt); static;
+    /// <summary>AModule über APin festhalten, ohne APin über PinInMemory.</summary>
+    class procedure Pin(AModule: NativeUInt; const APin: TProc<NativeUInt>); static;
   public
     /// <summary>Sperre anlegen.</summary>
     class constructor Create;
@@ -34,6 +36,9 @@ type
     /// <summary>Package AModule darf nicht mehr aus dem Speicher: festhalten, protokollieren und um einen Neustart
     /// bitten. AReason nennt den Grund (Protokoll und Diagnose). AModule = 0 wird ignoriert.</summary>
     class procedure MarkUnsafe(AModule: NativeUInt; const AReason: string); static;
+    /// <summary>Package AModule bis zum Ende der IDE im Speicher festhalten, ohne Warnung: Die IDE behält etwas
+    /// aus seinem Code, das sie nie zurückgibt. AReason nennt es im Protokoll. AModule = 0 wird ignoriert.</summary>
+    class procedure KeepLoaded(AModule: NativeUInt; const AReason: string); static;
     /// <summary>Wurde AModule nie als unsicher gekennzeichnet?</summary>
     class function IsSafe(AModule: NativeUInt): Boolean; static;
     /// <summary>Alle Gründe in der Reihenfolge des Kennzeichnens.</summary>
@@ -105,6 +110,36 @@ begin
 {$ENDIF}
 end;
 
+class procedure TAtlasUnloadSafety.Pin(AModule: NativeUInt; const APin: TProc<NativeUInt>);
+begin
+  if Assigned(APin) then
+  begin
+    APin(AModule);
+  end
+  else
+  begin
+    PinInMemory(AModule);
+  end;
+end;
+
+class procedure TAtlasUnloadSafety.KeepLoaded(AModule: NativeUInt; const AReason: string);
+var
+  mPin: TProc<NativeUInt>;
+begin
+  if (AModule = 0) or (FLock = nil) then
+  begin
+    Exit;
+  end;
+  FLock.Enter;
+  try
+    mPin := FPin;
+  finally
+    FLock.Leave;
+  end;
+  Pin(AModule, mPin);
+  TAtlasGuard.Log('Atlas: package stays in memory until the IDE closes: ' + AReason);
+end;
+
 class procedure TAtlasUnloadSafety.MarkUnsafe(AModule: NativeUInt; const AReason: string);
 var
   mKnown: Boolean;
@@ -134,14 +169,7 @@ begin
     TAtlasGuard.Log('Atlas: package stays pinned, another reason: ' + AReason);
     Exit;
   end;
-  if Assigned(mPin) then
-  begin
-    mPin(AModule);
-  end
-  else
-  begin
-    PinInMemory(AModule);
-  end;
+  Pin(AModule, mPin);
   mName := ExtractFileName(GetModuleName(AModule));
   mText := cTexts[TUnloadSafetyText.RestartNeeded].Fmt([mName, AReason]);
   TAtlasGuard.Log(mText);

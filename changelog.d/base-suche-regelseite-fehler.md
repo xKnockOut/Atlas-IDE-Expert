@@ -15,3 +15,6 @@
 - Suche: F3 auf einem markierten Namen findet nach einer Wertsuche wieder Text; Lesezeichen aus einer Wertsuche gelten nicht mehr ungeprüft als erledigt (#4592).
 - Unit-Suche, Befehlspalette, Komponentensuche und Formulartexte: Strg+Rücktaste schreibt kein unsichtbares Zeichen mehr (#4592).
 - Selbsttest: Beim erneuten Öffnen des Fensters bleiben die Ergebnisse stehen (#4593).
+- Symbol umbenennen: Startet der Server neu, während der Dialog für den neuen Namen offen ist, greift Atlas nicht mehr auf die freigegebene Sitzung zu (#4694).
+- Code-Vorlagen: Wird Atlas entfernt, ohne Delphi neu zu starten, kann die IDE beim nächsten Zugriff auf die Skript-Engine `atlas` nicht mehr abstürzen; das Package bleibt bis zum Ende der IDE im Speicher (#4695).
+- Datendateien: Eine Datei, die kein gültiges UTF-8 ist, liegt danach als `.defekt` daneben, statt eine Ausnahme auszulösen; der Suchverlauf wird dabei nicht mehr leer überschrieben (#4696).

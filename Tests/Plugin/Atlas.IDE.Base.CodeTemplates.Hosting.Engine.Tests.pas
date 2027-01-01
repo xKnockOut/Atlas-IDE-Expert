@@ -19,6 +19,7 @@ type
     FBefore: TAtlasSettingsSource;
     FEngine: TAtlasIdeCodeTemplateEngine;
     FAsked: Integer;
+    FPinned: TArray<NativeUInt>;
     /// <summary>Schaltet editor.templateScripts für den Test.</summary>
     procedure UseScripts(AEnabled: Boolean);
     /// <summary>Anbieter, der jedes Skript mit einem Wert beantwortet; zählt die Fragen.</summary>
@@ -36,12 +37,19 @@ type
     procedure RestartUsesTheNewProvider;
     [Test]
     procedure SwitchedOffAsksNobody;
+    /// <summary>Die IDE kennt kein Abmelden: Nach dem Anmelden bleibt das Package im Speicher, sonst ruft sie nach
+    /// dem Entladen Code auf, den es nicht mehr gibt (#4695).</summary>
+    [Test]
+    procedure RegisteredEngineKeepsThePackageLoaded;
+    [Test]
+    procedure UnregisteredEngineKeepsNothingLoaded;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  Atlas.Plugin.Diagnostics.UnloadSafety,
   Atlas.Plugin.Settings.Values,
   Atlas.Tests.FixedSettings;
 
@@ -52,6 +60,19 @@ type
     function Run(const AScript: string; const ACurrent: TArray<TAtlasCodeTemplatePoint>):
       TArray<TAtlasCodeTemplatePoint>;
   end;
+
+  /// <summary>Anmeldung, der die IDE die Engine abnimmt.</summary>
+  TAcceptedEngine = class(TAtlasIdeCodeTemplateEngine)
+  protected
+    function RegisterAtIde: Boolean; override;
+  end;
+
+{ TAcceptedEngine }
+
+function TAcceptedEngine.RegisterAtIde: Boolean;
+begin
+  Result := True;
+end;
 
 { TFakeScripts }
 
@@ -85,6 +106,12 @@ procedure TCodeTemplateEngineTests.Setup;
 begin
   FBefore := TAtlasSettings.Source;
   FAsked := 0;
+  FPinned := nil;
+  TAtlasUnloadSafety.ResetForTests(
+    procedure(AModule: NativeUInt)
+    begin
+      FPinned := FPinned + [AModule];
+    end);
   UseScripts(True);
   FEngine := TAtlasIdeCodeTemplateEngine.Create;
 end;
@@ -92,6 +119,8 @@ end;
 procedure TCodeTemplateEngineTests.TearDown;
 begin
   FreeAndNil(FEngine);
+  TAtlasUnloadSafety.ResetForTests(nil);
+  FPinned := nil;
   TAtlasSettings.Use(FBefore);
   FBefore := Default(TAtlasSettingsSource);
 end;
@@ -132,6 +161,30 @@ begin
   UseScripts(False);
   Assert.AreEqual(0, Integer(Length(FEngine.PointsFor('atlas.issue', nil))));
   Assert.AreEqual(0, FAsked);
+end;
+
+procedure TCodeTemplateEngineTests.RegisteredEngineKeepsThePackageLoaded;
+begin
+  FreeAndNil(FEngine);
+  FEngine := TAcceptedEngine.Create;
+  FEngine.Start(Scripts);
+  Assert.IsTrue(FEngine.Registered);
+  Assert.AreEqual(1, Integer(Length(FPinned)));
+  Assert.IsTrue(FPinned[0] = NativeUInt(HInstance));
+  Assert.AreEqual(0, Integer(Length(TAtlasUnloadSafety.Reasons)), 'ohne Warnung an den Benutzer');
+  FEngine.Stop;
+  FEngine.Start(Scripts);
+  Assert.AreEqual(1, Integer(Length(FPinned)), 'nur einmal angemeldet');
+end;
+
+procedure TCodeTemplateEngineTests.UnregisteredEngineKeepsNothingLoaded;
+begin
+  UseScripts(False);
+  FreeAndNil(FEngine);
+  FEngine := TAcceptedEngine.Create;
+  FEngine.Start(Scripts);
+  Assert.IsFalse(FEngine.Registered);
+  Assert.AreEqual(0, Integer(Length(FPinned)));
 end;
 
 initialization

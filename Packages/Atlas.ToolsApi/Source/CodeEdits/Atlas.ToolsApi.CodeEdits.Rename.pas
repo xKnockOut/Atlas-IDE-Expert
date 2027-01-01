@@ -27,15 +27,32 @@ uses
   Atlas.Plugin.Notifications.RenameReport;
 
 type
+  /// <summary>Stelle des Namens unter dem Cursor und sein bisheriger Name.</summary>
+  TAtlasRenameTarget = record
+    /// <summary>Datei des Editors.</summary>
+    FileName: string;
+    /// <summary>Zeile, ab 0.</summary>
+    Line: Integer;
+    /// <summary>Zeichen in der Zeile, ab 0.</summary>
+    Character: Integer;
+    /// <summary>Bisheriger Name.</summary>
+    OldName: string;
+  end;
+
   TAtlasIdeRename = class
   public
     /// <summary>Schickt dem Server den aktuellen Text aller offenen, schon abgeglichenen Dateien und
     /// der im Designer offenen Formulare (#402).</summary>
     class procedure SyncOpenBuffers(ASession: TLspSession); static;
-    /// <summary>ASession: laufende Sitzung oder nil; APolicy: nicht geöffnete Dateien öffnen
-    /// oder auf die Platte schreiben; AMessage: Zeile für die Meldungsansicht.</summary>
-    class procedure Execute(ASession: TLspSession; APolicy: TAtlasUnopenedPolicy;
+    /// <summary>ASession: liefert die laufende Sitzung oder nil, nach dem Dialog noch einmal gefragt; APolicy: nicht
+    /// geöffnete Dateien öffnen oder auf die Platte schreiben; AMessage: Zeile für die Meldungsansicht.</summary>
+    class procedure Execute(const ASession: TFunc<TLspSession>; APolicy: TAtlasUnopenedPolicy;
       const AMessage: TProc<string>); static;
+    /// <summary>Änderung des Servers für ATarget mit ANewName; False mit Meldung, wenn keiner läuft oder er
+    /// scheitert. Holt die Sitzung erst hier: Während des Dialogs davor kann der Server neu gestartet und die
+    /// vorige Sitzung freigegeben sein (#4694).</summary>
+    class function FetchEdit(const ASession: TFunc<TLspSession>; const ATarget: TAtlasRenameTarget;
+      const ANewName: string; const AMessage: TProc<string>; out AEdit: TLspWorkspaceEdit): Boolean; static;
     /// <summary>Vorschau von AEdit wie beim Umbenennen; True, wenn der Benutzer mit AApply übernimmt (leer: die
     /// übliche Beschriftung „Übernehmen“).</summary>
     class function Confirm(const ATitle, AHint, AApply: string; const AEdit: TLspWorkspaceEdit): Boolean; static;
@@ -107,26 +124,17 @@ begin
   TAtlasIdeForms.SyncNow(ASession);
 end;
 
-type
-  // Stelle des Namens unter dem Cursor und sein bisheriger Name.
-  TRenameTarget = record
-    FileName: string;
-    Line: Integer;
-    Character: Integer;
-    OldName: string;
-  end;
-
 /// <summary>Name unter dem Cursor von AView, den der Server umbenennen kann. False mit Meldung, wenn es keinen gibt
 /// oder der Server scheitert.</summary>
 function PrepareTarget(ASession: TLspSession; const AView: IOTAEditView; const AMessage: TProc<string>;
-  out ATarget: TRenameTarget): Boolean;
+  out ATarget: TAtlasRenameTarget): Boolean;
 var
   mText: string;
   mLines: TArray<string>;
   mCursor: TOTAEditPos;
 begin
   Result := False;
-  ATarget := Default(TRenameTarget);
+  ATarget := Default(TAtlasRenameTarget);
   ATarget.FileName := AView.Buffer.FileName;
   TAtlasIdeRename.SyncOpenBuffers(ASession);
   mText := TAtlasEditorBuffer.Text(AView.Buffer);
@@ -179,16 +187,30 @@ begin
   end;
 end;
 
-/// <summary>Änderung des Servers für ATarget mit ANewName; False mit Meldung, wenn er scheitert.</summary>
-function FetchEdit(ASession: TLspSession; const ATarget: TRenameTarget; const ANewName: string;
-  const AMessage: TProc<string>; out AEdit: TLspWorkspaceEdit): Boolean;
+/// <summary>Meldet, dass kein Server läuft.</summary>
+procedure ReportNoServer(const AMessage: TProc<string>);
+begin
+  ReportRename(TAtlasRenameOutcome.NoServer, TAtlasStrings.Text(TAtlasTextId.MenuIndexNoServer), AMessage);
+end;
+
+class function TAtlasIdeRename.FetchEdit(const ASession: TFunc<TLspSession>; const ATarget: TAtlasRenameTarget;
+  const ANewName: string; const AMessage: TProc<string>; out AEdit: TLspWorkspaceEdit): Boolean;
 var
+  mSession: TLspSession;
   mResponse: TJSONValue;
 begin
   Result := False;
   AEdit := TLspWorkspaceEditReader.FromJson(nil);
+  mSession := ASession();
+  if mSession = nil then
+  begin
+    ReportNoServer(AMessage);
+    Exit;
+  end;
   try
-    mResponse := ASession.Rename(ATarget.FileName, ATarget.Line, ATarget.Character, ANewName, cRenameTimeoutMs);
+    // Ein neuer Server kennt nur den zuletzt abgeglichenen Stand.
+    SyncOpenBuffers(mSession);
+    mResponse := mSession.Rename(ATarget.FileName, ATarget.Line, ATarget.Character, ANewName, cRenameTimeoutMs);
     try
       AEdit := TLspWorkspaceEditReader.FromJson(mResponse);
     finally
@@ -256,17 +278,19 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeRename.Execute(ASession: TLspSession; APolicy: TAtlasUnopenedPolicy;
+class procedure TAtlasIdeRename.Execute(const ASession: TFunc<TLspSession>; APolicy: TAtlasUnopenedPolicy;
   const AMessage: TProc<string>);
 var
+  mSession: TLspSession;
   mView: IOTAEditView;
-  mTarget: TRenameTarget;
+  mTarget: TAtlasRenameTarget;
   mNewName: string;
   mEdit: TLspWorkspaceEdit;
 begin
-  if ASession = nil then
+  mSession := ASession();
+  if mSession = nil then
   begin
-    ReportRename(TAtlasRenameOutcome.NoServer, TAtlasStrings.Text(TAtlasTextId.MenuIndexNoServer), AMessage);
+    ReportNoServer(AMessage);
     Exit;
   end;
   mView := TAtlasEditorBuffer.TopView;
@@ -276,7 +300,7 @@ begin
       TAtlasEditorServiceStrings.Text(TAtlasEditorServiceTextId.RenameNothing), AMessage);
     Exit;
   end;
-  if not PrepareTarget(ASession, mView, AMessage, mTarget) or not AskNewName(mTarget.OldName, AMessage, mNewName)
+  if not PrepareTarget(mSession, mView, AMessage, mTarget) or not AskNewName(mTarget.OldName, AMessage, mNewName)
     or not FetchEdit(ASession, mTarget, mNewName, AMessage, mEdit) then
   begin
     Exit;
