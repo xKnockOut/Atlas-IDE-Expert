@@ -63,7 +63,8 @@ begin
     'x');
   mRequest := Default(TCoreRuntimeFilesRequest);
   mRequest.Target := FProject.ProjectFile;
-  Assert.IsTrue(TCoreRuntimeFiles.Run(mRequest, TServerSettings.Default, TShellRuntimeFiles.Host(nil), mEntries, mError),
+  Assert.IsTrue(TCoreRuntimeFiles.Run(mRequest, TServerSettings.Default, TShellRuntimeFiles.Host(nil), mEntries,
+    mError),
     mError);
   Assert.AreEqual(1, Integer(Length(mEntries)));
   Assert.AreEqual('helper.dll', mEntries[0].Items[0].Info.Name);

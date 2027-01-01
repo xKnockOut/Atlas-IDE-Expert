@@ -120,7 +120,8 @@ begin
   Exec(mRunner, mGit, ['commit', '-q', '-m', 'Start'], FFolder);
   TFile.WriteAllText(TPath.Combine(FFolder, 'Neu.pas'),
     'unit Neu;'#10'interface'#10'type'#10'  TBeleg = class'#10'  end;'#10'implementation'#10'end.'#10);
-  Assert.IsTrue(TShellCommitCommands.Suggest(TServerSettings.Default, nil, RequestFor(mFile), nil, mSuggestion), 'Datei');
+  Assert.IsTrue(TShellCommitCommands.Suggest(TServerSettings.Default, nil, RequestFor(mFile), nil, mSuggestion),
+    'Datei');
   Assert.IsTrue(TShellCommitCommands.Suggest(TServerSettings.Default, nil, RequestFor(FFolder), nil, mOther), 'Ordner');
   Assert.IsTrue(mSuggestion.Text.Contains('TBeleg'), mSuggestion.Text);
   Assert.AreEqual(mSuggestion.Text, mOther.Text);
