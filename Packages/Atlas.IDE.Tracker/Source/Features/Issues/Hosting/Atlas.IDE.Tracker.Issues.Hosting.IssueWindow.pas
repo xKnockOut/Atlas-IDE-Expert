@@ -16,27 +16,10 @@ uses
   Atlas.Plugin.Registration.Contract,
   Atlas.IDE.Base.Foundation.MouseHistory,
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame,
-  Atlas.IDE.Tracker.Issues.Contract.IssueView;
+  Atlas.IDE.Tracker.Issues.Contract.IssueView,
+  Atlas.ToolsApi.Windows.DockWindow;
 
 type
-  TAtlasIdeIssueWindow = class
-  public class var
-    /// <summary>Ein neuer Frame ist entstanden; setzt TAtlasIssueWindowView.Prepare.</summary>
-    OnFrame: TProc<TAtlasIssueFrame>;
-  public
-    /// <summary>Fenster zeigen (bei Bedarf anlegen); nil, wenn die IDE keine andockbaren Fenster anbietet.</summary>
-    class function Show: TAtlasIssueFrame; static;
-    /// <summary>Frame, falls das Fenster existiert; legt nichts an.</summary>
-    class function ExistingFrame: TAtlasIssueFrame; static;
-    /// <summary>Thema der IDE auf den Inhalt anwenden.</summary>
-    class procedure ApplyTheme; static;
-    /// <summary>Früh (Register): bei der IDE anmelden, damit der Desktop das Fenster speichert und wiederherstellt
-    /// (#879).</summary>
-    class procedure Prepare; static;
-    /// <summary>Fenster abmelden und freigeben, sofern die IDE es nicht schon zerstört hat.</summary>
-    class procedure Release; static;
-  end;
-
   /// <summary>Maustasten Zurück/Vor (#1889) anmelden; Lösen des Ergebnisses meldet sie ab. Die Shell reicht die
   /// Fassung von Base herein.</summary>
   TAtlasIssueMouseRegister = TFunc<TAtlasMouseHistoryHandler, IAtlasRegistration>;
@@ -47,6 +30,22 @@ type
   private
     FRegisterMouse: TAtlasIssueMouseRegister;
     FMouse: IAtlasRegistration;
+    /// <summary>Verwaltet Form, Frame und Anmeldung bei der IDE (#879); nil vor Prepare und nach Release.</summary>
+    FHost: TAtlasIdeDockWindow;
+    /// <summary>Anmeldung bei der IDE zu FHost; Release löst sie vom Fenster.</summary>
+    FDock: IInterface;
+    /// <summary>Empfänger jedes neuen Inhalts.</summary>
+    FOnView: TProc<IAtlasIssueView>;
+    /// <summary>Legt das Dockfenster beim ersten Bedarf an.</summary>
+    procedure EnsureHost;
+    /// <summary>Frame, falls das Fenster existiert; legt nichts an.</summary>
+    function ExistingFrame: TAtlasIssueFrame;
+    /// <summary>Thema der IDE auf AFrame (nil erlaubt) und Symbol im Fenstertitel.</summary>
+    procedure ApplyThemeTo(AFrame: TAtlasIssueFrame);
+    /// <summary>Neuen Frame AFrame merken, mit Thema, Farben und Schrift versehen und melden.</summary>
+    procedure FrameArrived(AFrame: TAtlasIssueFrame);
+    /// <summary>Meldet dem Inhalt, dass sein Fenster geschlossen ist.</summary>
+    procedure WindowHidden;
     /// <summary>Zurück bzw. mit AForward vor, wenn AWindow im Fenster liegt.</summary>
     function MouseStep(AWindow: THandle; AForward: Boolean): Boolean;
   public
@@ -79,12 +78,17 @@ uses
   Atlas.Vcl.Images.Symbol,
   Atlas.Plugin.Calls.Optional,
   Atlas.Plugin.Settings.Access,
-  Atlas.ToolsApi.Theme.Style,
-  Atlas.ToolsApi.Windows.DockWindow;
+  Atlas.ToolsApi.Theme.Style;
 
 type
   TIssueDock = class(TInterfacedObject, INTACustomDockableForm)
+  private
+    FOwner: TAtlasIssueWindowView;
   public
+    /// <summary>Arbeitet für AOwner und gibt ihn nicht frei.</summary>
+    constructor Create(AOwner: TAtlasIssueWindowView);
+    /// <summary>Löst den Besitzer: Hält die IDE das Dock länger, erreicht es nichts mehr.</summary>
+    procedure Detach;
     function GetCaption: string;
     function GetIdentifier: string;
     function GetFrameClass: TCustomFrameClass;
@@ -101,16 +105,18 @@ type
     function EditAction(Action: TEditAction): Boolean;
   end;
 
-var
-  // Verwaltet Form, Frame und Anmeldung bei der IDE (#879).
-  Host: TAtlasIdeDockWindow;
+{ TIssueDock }
 
-procedure Theme(AFrame: TCustomFrame);
+constructor TIssueDock.Create(AOwner: TAtlasIssueWindowView);
 begin
-  TAtlasIdeDockWindow.ApplyIdeTheme(AFrame);
+  inherited Create;
+  FOwner := AOwner;
 end;
 
-{ TIssueDock }
+procedure TIssueDock.Detach;
+begin
+  FOwner := nil;
+end;
 
 function TIssueDock.GetCaption: string;
 begin
@@ -128,23 +134,10 @@ begin
 end;
 
 procedure TIssueDock.FrameCreated(AFrame: TCustomFrame);
-var
-  mFrame: TAtlasIssueFrame;
 begin
-  if not (AFrame is TAtlasIssueFrame) then
+  if (FOwner <> nil) and (AFrame is TAtlasIssueFrame) then
   begin
-    Exit;
-  end;
-  if Host <> nil then
-  begin
-    Host.FrameCreated(AFrame);
-  end;
-  mFrame := TAtlasIssueFrame(AFrame);
-  TAtlasIdeDockWindow.UpdateIcon(Host);
-  Theme(mFrame);
-  if Assigned(TAtlasIdeIssueWindow.OnFrame) then
-  begin
-    TAtlasIdeIssueWindow.OnFrame(mFrame);
+    FOwner.FrameArrived(TAtlasIssueFrame(AFrame));
   end;
 end;
 
@@ -194,71 +187,6 @@ begin
   Result := False;
 end;
 
-/// <summary>Meldet dem Inhalt, dass sein Fenster geschlossen ist.</summary>
-procedure WindowHidden;
-var
-  mFrame: TAtlasIssueFrame;
-  mEvents: TAtlasIssueViewEvents;
-begin
-  mFrame := TAtlasIdeIssueWindow.ExistingFrame;
-  if mFrame <> nil then
-  begin
-    mEvents := mFrame.GetEvents;
-    TAtlasCalls.Call(mEvents.Closed);
-  end;
-end;
-
-procedure EnsureHost;
-begin
-  if Host = nil then
-  begin
-    Host := TAtlasIdeDockWindow.Create(TIssueDock.Create, True);
-    Host.OnHidden := WindowHidden;
-  end;
-end;
-
-{ TAtlasIdeIssueWindow }
-
-class function TAtlasIdeIssueWindow.Show: TAtlasIssueFrame;
-begin
-  EnsureHost;
-  Host.Present;
-  Result := ExistingFrame;
-end;
-
-class function TAtlasIdeIssueWindow.ExistingFrame: TAtlasIssueFrame;
-begin
-  Result := nil;
-  if (Host <> nil) and (Host.Frame is TAtlasIssueFrame) then
-  begin
-    Result := TAtlasIssueFrame(Host.Frame);
-  end;
-end;
-
-class procedure TAtlasIdeIssueWindow.ApplyTheme;
-var
-  mFrame: TAtlasIssueFrame;
-begin
-  mFrame := ExistingFrame;
-  if mFrame <> nil then
-  begin
-    Theme(mFrame);
-  end;
-  TAtlasIdeDockWindow.UpdateIcon(Host);
-end;
-
-class procedure TAtlasIdeIssueWindow.Prepare;
-begin
-  EnsureHost;
-end;
-
-class procedure TAtlasIdeIssueWindow.Release;
-begin
-  OnFrame := nil;
-  // Meldet ab und gibt die Form nur frei, wenn die IDE sie nicht schon zerstört hat.
-  FreeAndNil(Host);
-end;
-
 /// <summary>Editorschrift der IDE für Code im Fenster (Vorgabe Consolas 10).</summary>
 procedure ApplyMonoFont(AFrame: TAtlasIssueFrame);
 var
@@ -280,22 +208,6 @@ begin
   end;
 end;
 
-/// <summary>Reicht jeden neuen Frame mit Farben und Schrift an AOnView; eigene Routine (fängt nur AOnView).
-/// </summary>
-function FrameHandler(const AOnView: TProc<IAtlasIssueView>): TProc<TAtlasIssueFrame>;
-begin
-  Result :=
-    procedure(AFrame: TAtlasIssueFrame)
-    begin
-      AFrame.ApplyColors(TAtlasIdeStyle.WindowColorsIf(TAtlasSettings.Current.IssuesIdeColors));
-      ApplyMonoFont(AFrame);
-      if Assigned(AOnView) then
-      begin
-        AOnView(AFrame);
-      end;
-    end;
-end;
-
 { TAtlasIssueWindowView }
 
 constructor TAtlasIssueWindowView.Create(const ARegisterMouse: TAtlasIssueMouseRegister);
@@ -310,12 +222,71 @@ begin
   inherited;
 end;
 
+procedure TAtlasIssueWindowView.EnsureHost;
+var
+  mDock: TIssueDock;
+begin
+  if FHost = nil then
+  begin
+    mDock := TIssueDock.Create(Self);
+    FDock := mDock;
+    FHost := TAtlasIdeDockWindow.Create(mDock, True);
+    FHost.OnHidden := WindowHidden;
+  end;
+end;
+
+function TAtlasIssueWindowView.ExistingFrame: TAtlasIssueFrame;
+begin
+  Result := nil;
+  if (FHost <> nil) and (FHost.Frame is TAtlasIssueFrame) then
+  begin
+    Result := TAtlasIssueFrame(FHost.Frame);
+  end;
+end;
+
+procedure TAtlasIssueWindowView.ApplyThemeTo(AFrame: TAtlasIssueFrame);
+begin
+  if AFrame <> nil then
+  begin
+    TAtlasIdeDockWindow.ApplyIdeTheme(AFrame);
+  end;
+  TAtlasIdeDockWindow.UpdateIcon(FHost);
+end;
+
+procedure TAtlasIssueWindowView.FrameArrived(AFrame: TAtlasIssueFrame);
+begin
+  if FHost <> nil then
+  begin
+    FHost.FrameCreated(AFrame);
+  end;
+  ApplyThemeTo(AFrame);
+  AFrame.ApplyColors(TAtlasIdeStyle.WindowColorsIf(TAtlasSettings.Current.IssuesIdeColors));
+  ApplyMonoFont(AFrame);
+  if Assigned(FOnView) then
+  begin
+    FOnView(AFrame);
+  end;
+end;
+
+procedure TAtlasIssueWindowView.WindowHidden;
+var
+  mFrame: TAtlasIssueFrame;
+  mEvents: TAtlasIssueViewEvents;
+begin
+  mFrame := ExistingFrame;
+  if mFrame <> nil then
+  begin
+    mEvents := mFrame.GetEvents;
+    TAtlasCalls.Call(mEvents.Closed);
+  end;
+end;
+
 function TAtlasIssueWindowView.MouseStep(AWindow: THandle; AForward: Boolean): Boolean;
 var
   mFrame: TAtlasIssueFrame;
   mEvents: TAtlasIssueViewEvents;
 begin
-  mFrame := TAtlasIdeIssueWindow.ExistingFrame;
+  mFrame := ExistingFrame;
   Result := (mFrame <> nil) and mFrame.HandleAllocated and
     ((AWindow = mFrame.Handle) or IsChild(mFrame.Handle, AWindow));
   if not Result then
@@ -338,9 +309,9 @@ var
   mOwner: TAtlasIssueWindowView;
 begin
   mOwner := Self;
-  TAtlasIdeIssueWindow.OnFrame := FrameHandler(AOnView);
+  FOnView := AOnView;
   // Früh anmelden: Die IDE speichert das Fenster im Desktop und legt es beim Laden selbst an (#879).
-  TAtlasIdeIssueWindow.Prepare;
+  EnsureHost;
   if (FMouse = nil) and Assigned(FRegisterMouse) then
   begin
     FMouse := FRegisterMouse(
@@ -358,25 +329,34 @@ begin
     FMouse.Revoke;
     FMouse := nil;
   end;
-  TAtlasIdeIssueWindow.Release;
+  FOnView := nil;
+  if FDock <> nil then
+  begin
+    (FDock as TIssueDock).Detach;
+  end;
+  // Meldet ab und gibt die Form nur frei, wenn die IDE sie nicht schon zerstört hat.
+  FreeAndNil(FHost);
+  FDock := nil;
 end;
 
 function TAtlasIssueWindowView.Show: IAtlasIssueView;
 var
   mFrame: TAtlasIssueFrame;
 begin
-  mFrame := TAtlasIdeIssueWindow.Show;
+  EnsureHost;
+  FHost.Present;
+  mFrame := ExistingFrame;
   Result := nil;
   if mFrame <> nil then
   begin
-    TAtlasIdeIssueWindow.ApplyTheme;
+    ApplyThemeTo(mFrame);
     Result := mFrame;
   end;
 end;
 
 function TAtlasIssueWindowView.Existing: IAtlasIssueView;
 begin
-  Result := TAtlasIdeIssueWindow.ExistingFrame;
+  Result := ExistingFrame;
 end;
 
 end.

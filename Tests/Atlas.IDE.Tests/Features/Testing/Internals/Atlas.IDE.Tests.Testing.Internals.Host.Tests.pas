@@ -83,6 +83,7 @@ type
 implementation
 
 uses
+  Atlas.Plugin.ActivityBar.Contract,
   System.SysUtils,
   System.Types,
   Atlas.Tests.Wait,
@@ -626,6 +627,7 @@ begin
   Assert.IsTrue(mWindow.View = nil);
   Assert.IsFalse(mWindow.Visible);
   mWindow.ApplyTheme;
+  mWindow.DockTo(TAtlasActivitySide.Left);
   mWindow.Hide;
   mWindow.Release;
   Assert.AreEqual('', FLog, 'kein Inhalt entstanden');

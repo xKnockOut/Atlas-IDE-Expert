@@ -8,6 +8,7 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.Plugin.ActivityBar.Contract,
   Atlas.IDE.Tests.Testing.Contract.Changes,
   Atlas.IDE.Tests.Testing.Contract.Lists;
 
@@ -219,6 +220,8 @@ type
     function Visible: Boolean;
     /// <summary>Fenster ausblenden.</summary>
     procedure Hide;
+    /// <summary>Fenster auf der Seite ASide einer Aktivitätsleiste andocken (#3055); nichts ohne Fenster.</summary>
+    procedure DockTo(ASide: TAtlasActivitySide);
     /// <summary>Fenster an das aktuelle Thema der IDE anpassen.</summary>
     procedure ApplyTheme;
     /// <summary>AOnView bekommt jeden neu angelegten Inhalt (auch nach dem Laden des Desktops); nil = keiner.

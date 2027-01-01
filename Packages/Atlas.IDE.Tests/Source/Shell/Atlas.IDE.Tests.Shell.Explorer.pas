@@ -11,10 +11,12 @@ interface
 uses
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Foundation.ActivityBar,
+  Atlas.IDE.Tests.Testing.Contract.Explorer,
   Atlas.IDE.Tests.Testing.Contract.Service;
 
-/// <summary>Fenster „Atlas-Tests“ als Eintrag der Aktivitätsleisten (#3055); ACommands öffnet es.</summary>
-function ExplorerActivityItem(const ACommands: IAtlasTestsCommands): IAtlasActivityItem;
+/// <summary>Fenster AWindow („Atlas-Tests“) als Eintrag der Aktivitätsleisten (#3055); ACommands öffnet es.</summary>
+function ExplorerActivityItem(const ACommands: IAtlasTestsCommands;
+  const AWindow: IAtlasTestsExplorerWindow): IAtlasActivityItem;
 /// <summary>Je Testliste aus ALists ein Befehl der Palette.</summary>
 function ListCommands(const ALists: IAtlasTestsLists): TArray<TAtlasModuleCommand>;
 /// <summary>Taste für die zuletzt benutzte Testliste aus ALists; leer ohne tests.lists oder ohne Taste.</summary>
@@ -26,7 +28,6 @@ uses
   System.SysUtils,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Base.Core.Modules.ActivityItem,
-  Atlas.IDE.Tests.Testing.Hosting.ExplorerWindow,
   Atlas.IDE.Tests.Shell.Texts;
 
 /// <summary>Fenster „Atlas-Tests“ über ACommands öffnen.</summary>
@@ -39,7 +40,38 @@ begin
     end;
 end;
 
-function ExplorerActivityItem(const ACommands: IAtlasTestsCommands): IAtlasActivityItem;
+/// <summary>Ist AWindow zu sehen?</summary>
+function ShownOf(const AWindow: IAtlasTestsExplorerWindow): TFunc<Boolean>;
+begin
+  Result :=
+    function: Boolean
+    begin
+      Result := AWindow.Visible;
+    end;
+end;
+
+/// <summary>AWindow ausblenden.</summary>
+function HideOf(const AWindow: IAtlasTestsExplorerWindow): TProc;
+begin
+  Result :=
+    procedure
+    begin
+      AWindow.Hide;
+    end;
+end;
+
+/// <summary>AWindow auf der Seite einer Aktivitätsleiste andocken.</summary>
+function DockOf(const AWindow: IAtlasTestsExplorerWindow): TProc<TAtlasActivitySide>;
+begin
+  Result :=
+    procedure(ASide: TAtlasActivitySide)
+    begin
+      AWindow.DockTo(ASide);
+    end;
+end;
+
+function ExplorerActivityItem(const ACommands: IAtlasTestsCommands;
+  const AWindow: IAtlasTestsExplorerWindow): IAtlasActivityItem;
 const
   cId = 'atlas.tests';
   /// <summary>Codepunkt „Prüfliste“ in Segoe Fluent Icons / MDL2 Assets.</summary>
@@ -52,10 +84,10 @@ begin
   mParts := Default(TAtlasActivityItemParts);
   mParts.Info := TAtlasActivityItem.NewInfo(cId, TAtlasTestsShellTexts.Text(TAtlasTestsShellTextId.ActivityTests),
     cGlyph, TAtlasActivitySide.Left, cOrder);
-  mParts.IsShown := TAtlasIdeTestsExplorerWindow.Visible;
+  mParts.IsShown := ShownOf(AWindow);
   mParts.Show := ShowOf(ACommands);
-  mParts.Hide := TAtlasIdeTestsExplorerWindow.Hide;
-  mParts.DockTo := TAtlasIdeTestsExplorerWindow.DockTo;
+  mParts.Hide := HideOf(AWindow);
+  mParts.DockTo := DockOf(AWindow);
   Result := TAtlasActivityItem.Create(mParts);
 end;
 
