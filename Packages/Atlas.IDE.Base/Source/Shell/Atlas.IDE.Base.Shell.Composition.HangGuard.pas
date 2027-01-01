@@ -43,7 +43,7 @@ uses
   Atlas.IDE.Base.Core.Diagnostics.Throttle,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Core.Modules.Registry,
-  Atlas.IDE.Base.Core.Settings,
+  Atlas.IDE.Base.Shell.Composition.PluginSettings,
   Atlas.IDE.Base.Settings.Hosting.Options,
   Atlas.IDE.Base.Shell.Composition.Stability;
 
@@ -107,7 +107,7 @@ begin
   end;
   RecordHangStage(AVerdict);
   TAtlasHangGuardNotice.Show(TAtlasNotificationCenter.Default, AVerdict,
-    TAtlasIdeSettings.Current.DiagnosticsHangGuardThresholdMs, NoticeSteps);
+    PluginSettings.Current.DiagnosticsHangGuardThresholdMs, NoticeSteps);
   if AVerdict.Stage = TAtlasHangStage.SwitchedOff then
   begin
     TAtlasIdeHost.Message(TAtlasHangGuardTexts.Title(AVerdict));
@@ -120,12 +120,12 @@ begin
   Result.Enabled :=
     function: Boolean
     begin
-      Result := TAtlasIdeSettings.Current.DiagnosticsHangGuard;
+      Result := PluginSettings.Current.DiagnosticsHangGuard;
     end;
   Result.ThresholdMs :=
     function: Integer
     begin
-      Result := TAtlasIdeSettings.Current.DiagnosticsHangGuardThresholdMs;
+      Result := PluginSettings.Current.DiagnosticsHangGuardThresholdMs;
     end;
   Result.Throttle :=
     function(AFeature: TAtlasFeature): IAtlasThrottle
@@ -154,7 +154,7 @@ end;
 
 procedure ApplyHangGuardSettings;
 begin
-  if (GuardInstance <> nil) and not TAtlasIdeSettings.Current.DiagnosticsHangGuard then
+  if (GuardInstance <> nil) and not PluginSettings.Current.DiagnosticsHangGuard then
   begin
     GuardInstance.ReleaseAll;
   end;

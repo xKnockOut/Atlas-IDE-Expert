@@ -1,8 +1,9 @@
-﻿/// <summary>Quelle von TAtlasSettings (#3093) über TAtlasIdeSettings.</summary>
+﻿/// <summary>Quelle von TAtlasSettings (#3093) über die Einstellungen dieser IDE.</summary>
 /// <remarks>
-/// Quelle von TAtlasSettings (Atlas.Plugin.Settings.Access, #3093) über TAtlasIdeSettings: aktuelle und gespeicherte
-/// Werte, Speichern, Stand und die Sitzungswerte der Schnellschalter (#604) samt Abgleich mit der IDE. So lesen die
-/// Module die Einstellungen, ohne Atlas.IDE.Base.Core.Settings einzubinden;
+/// Quelle von TAtlasSettings (Atlas.Plugin.Settings.Access, #3093) über TAtlasIdeSettings
+/// (Atlas.IDE.Base.Shell.Composition.PluginSettings): aktuelle und gespeicherte Werte, Speichern, Stand und die
+/// Sitzungswerte der Schnellschalter (#604) samt Abgleich mit der IDE. So lesen die Module die Einstellungen, ohne
+/// Atlas.IDE.Base.Core.Settings einzubinden;
 /// Atlas.IDE.Base.Shell.Composition.BaseContracts meldet die Quelle an.</remarks>
 unit Atlas.IDE.Base.Shell.Composition.SettingsSource;
 
@@ -11,7 +12,7 @@ interface
 uses
   Atlas.Plugin.Settings.Access;
 
-/// <summary>Quelle von TAtlasSettings über TAtlasIdeSettings.</summary>
+/// <summary>Quelle von TAtlasSettings über die Einstellungen dieser IDE.</summary>
 function IdeSettingsSource: TAtlasSettingsSource;
 
 implementation
@@ -19,7 +20,7 @@ implementation
 uses
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Settings.QuickToggles,
-  Atlas.IDE.Base.Core.Settings,
+  Atlas.IDE.Base.Shell.Composition.PluginSettings,
   Atlas.ToolsApi.Editor.StructureSwitch;
 
 /// <summary>Schnellschalter für die Quelle von TAtlasSettings: Sitzungswerte, Beschriftung, Abgleich mit der IDE.
@@ -30,25 +31,25 @@ begin
     function(const AKey: string; out AValue: Boolean): Boolean
     begin
       AValue := False;
-      Result := TAtlasIdeSettings.Session.TryGet(AKey, AValue);
+      Result := PluginSettings.Session.TryGet(AKey, AValue);
     end;
   ASource.PutSessionValue :=
     procedure(AKey: string; AValue: Boolean)
     var
       mSession: TAtlasToggleSession;
     begin
-      mSession := TAtlasIdeSettings.Session;
+      mSession := PluginSettings.Session;
       mSession.Put(AKey, AValue);
-      TAtlasIdeSettings.SetSession(mSession);
+      PluginSettings.SetSession(mSession);
     end;
   ASource.DropSessionValue :=
     procedure(AKey: string)
     var
       mSession: TAtlasToggleSession;
     begin
-      mSession := TAtlasIdeSettings.Session;
+      mSession := PluginSettings.Session;
       mSession.Drop(AKey);
-      TAtlasIdeSettings.SetSession(mSession);
+      PluginSettings.SetSession(mSession);
     end;
   ASource.ToggleCaption :=
     function(AKey: string): string
@@ -56,7 +57,7 @@ begin
       mToggle: TAtlasQuickToggle;
     begin
       Result := '';
-      if TAtlasQuickToggles.Find(TAtlasIdeSettings.QuickToggles, AKey, mToggle) then
+      if TAtlasQuickToggles.Find(PluginSettings.QuickToggles, AKey, mToggle) then
       begin
         Result := mToggle.Caption;
       end;
@@ -74,22 +75,22 @@ begin
   Result.Current :=
     function: TAtlasPluginSettings
     begin
-      Result := TAtlasIdeSettings.Current;
+      Result := PluginSettings.Current;
     end;
   Result.Stored :=
     function: TAtlasPluginSettings
     begin
-      Result := TAtlasIdeSettings.Stored;
+      Result := PluginSettings.Stored;
     end;
   Result.Update :=
     procedure(ASettings: TAtlasPluginSettings)
     begin
-      TAtlasIdeSettings.Update(ASettings);
+      PluginSettings.Update(ASettings);
     end;
   Result.Revision :=
     function: Cardinal
     begin
-      Result := TAtlasIdeSettings.Revision;
+      Result := PluginSettings.Revision;
     end;
   AddSessionAccess(Result);
 end;

@@ -207,6 +207,7 @@
         <DCCReference Include="..\Atlas.Plugin\Source\Files\Atlas.Plugin.Files.ExternalChanges.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Files\Atlas.Plugin.Files.FolderNames.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Files\Atlas.Plugin.Files.Format.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Files\Atlas.Plugin.Files.GlobalSettings.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Files\Atlas.Plugin.Files.ProcessLeftovers.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Files\Atlas.Plugin.Files.Providers.FolderWatcher.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Files\Atlas.Plugin.Files.TextDiff.pas"/>
@@ -427,6 +428,7 @@
         <DCCReference Include="Source\Shell\Atlas.IDE.Base.Shell.Composition.NavigationContracts.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Base.Shell.Composition.SelfTestContracts.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Base.Shell.Composition.SettingsSource.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Base.Shell.Composition.PluginSettings.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Base.Shell.Composition.SettingsServices.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Base.Shell.Composition.Build.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Base.Shell.Composition.Drawing.pas"/>

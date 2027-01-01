@@ -46,7 +46,7 @@ implementation
 uses
   Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Base.Core.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Rules.DfmRules.Hosting.Apply,
   Atlas.IDE.Rules.CustomRule.Contract,
   Atlas.IDE.Rules.CustomRule.Providers.Command,
@@ -65,12 +65,12 @@ end;
 /// <summary>„Eigenschaftsregeln anwenden“ für Formular, Projekt oder Projektgruppe.</summary>
 procedure ApplyDfmPropertyRules(AScope: TAtlasDfmRulesScope);
 begin
-  if not TAtlasIdeSettings.Current.DfmPropertyRules then
+  if not TAtlasSettings.Current.DfmPropertyRules then
   begin
     Exit;
   end;
   TAtlasIdeDfmPropertyRules.Execute(TAtlasIdeHost.ActiveSession, TAtlasRulesServices.CodeEdits, AScope,
-    TAtlasUnopenedPolicies.FromSetting(TAtlasIdeSettings.Current.OpenForEdits), Warn);
+    TAtlasUnopenedPolicies.FromSetting(TAtlasSettings.Current.OpenForEdits), Warn);
 end;
 
 procedure ApplyDfmRulesForm;
@@ -90,7 +90,7 @@ end;
 
 function DfmPropertyRulesVisible: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.DfmPropertyRules;
+  Result := TAtlasSettings.Current.DfmPropertyRules;
 end;
 
 { Baseline (#97, #530) }

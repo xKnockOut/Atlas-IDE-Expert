@@ -37,7 +37,7 @@ uses
   Atlas.Plugin.Diagnostics.StartTimes,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.Hangs,
-  Atlas.IDE.Base.Core.Settings,
+  Atlas.IDE.Base.Shell.Composition.PluginSettings,
   Atlas.ToolsApi.Projects.TeamFile,
   Atlas.ToolsApi.Editor.StructureSwitch,
   Atlas.IDE.Base.Core.Diagnostics.KnownPackages,
@@ -69,7 +69,7 @@ var
 /// </summary>
 function CompileWanted(ALevel: TAtlasSafeLevel): Boolean;
 begin
-  Result := (ALevel = TAtlasSafeLevel.Normal) or TAtlasIdeSettings.Current.CheckOnSave;
+  Result := (ALevel = TAtlasSafeLevel.Normal) or PluginSettings.Current.CheckOnSave;
 end;
 
 /// <summary>Prüfung beim Speichern mit ihren Tasten starten.</summary>
@@ -102,7 +102,7 @@ begin
   Features.AddWanted('TeamFile',
     function(ALevel: TAtlasSafeLevel): Boolean
     begin
-      Result := TAtlasIdeSettings.Current.TeamFile;
+      Result := PluginSettings.Current.TeamFile;
     end,
     function: Boolean
     begin
@@ -189,7 +189,7 @@ end;
 
 function ExitPointsWanted(ALevel: TAtlasSafeLevel): Boolean;
 begin
-  Result := NormalOrSetting(ALevel, TAtlasIdeSettings.Current.ExitPoints);
+  Result := NormalOrSetting(ALevel, PluginSettings.Current.ExitPoints);
 end;
 
 /// <summary>Gezeichnete Elemente, Fenster „Atlas-Prüfung“, Rinne und Austrittspunkte. Ausblenden, Klammerpaare,
@@ -212,13 +212,13 @@ end;
 /// </summary>
 function CodeInsightKeyWanted(ALevel: TAtlasSafeLevel): Boolean;
 begin
-  Result := NormalOrSetting(ALevel, TAtlasIdeSettings.Current.Enabled);
+  Result := NormalOrSetting(ALevel, PluginSettings.Current.Enabled);
 end;
 
 /// <summary>Modul-Schalter (#1454) für die Feature-Tabelle; eigene Routine statt anonymer Methode.</summary>
 function ModuleOn(const AModule: string): Boolean;
 begin
-  Result := TAtlasIdeSettings.ModuleOn(AModule);
+  Result := PluginSettings.ModuleOn(AModule);
 end;
 
 /// <summary>Tasten, Paketbeobachtung, Hauptmenü und die Dateiwege der MCP-Werkzeuge und des Neuladens.</summary>
@@ -332,11 +332,11 @@ begin
   try
     // Erst anhalten, dann lesen: Keine Aktion zählt mehr mit.
     TAtlasActivity.TimeInto(nil);
-    mLimit := TAtlasIdeSettings.Current.SafeStartupTimeoutMs;
+    mLimit := PluginSettings.Current.SafeStartupTimeoutMs;
     mLine := StartTimes.LogLine(ALoadMs, mLimit);
     TAtlasGuard.Log(mLine);
     LogLine(mLine);
-    if TAtlasStartTimes.IsSlow(ALoadMs, mLimit) and TAtlasIdeSettings.Current.HangHint then
+    if TAtlasStartTimes.IsSlow(ALoadMs, mLimit) and PluginSettings.Current.HangHint then
     begin
       ReportSlowStart(ALoadMs, mLimit);
     end;

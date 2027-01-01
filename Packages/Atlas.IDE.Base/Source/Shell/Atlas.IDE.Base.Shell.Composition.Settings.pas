@@ -30,7 +30,7 @@ uses
   Atlas.Plugin.Diagnostics.TimeLimit,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,
-  Atlas.IDE.Base.Core.Settings,
+  Atlas.IDE.Base.Shell.Composition.PluginSettings,
   Atlas.ToolsApi.Theme.Symbol,
   Atlas.Plugin.Localization.FoundationTexts,
   Atlas.ToolsApi.Projects.TeamFile,
@@ -108,9 +108,9 @@ begin
     ApplyShortcutTipsCounting;
     ShortcutTips.ApplySettings;
   end;
-  TAtlasTimeLimit.LimitMs := TAtlasIdeSettings.Current.ProviderTimeLimitMs;
+  TAtlasTimeLimit.LimitMs := PluginSettings.Current.ProviderTimeLimitMs;
   // Klarnamen in atlas.log nur ausdrücklich (#1478, diagnostics.log.names).
-  TAtlasGuard.SetLogNames(TAtlasIdeSettings.Current.LogNames);
+  TAtlasGuard.SetLogNames(PluginSettings.Current.LogNames);
   // Stabilitätsbuch an oder aus und seine Aufbewahrung (#4016).
   ApplyStabilitySettings;
   // Hänger-Sicherung aus (#4009): Bremsen lösen.
@@ -192,14 +192,14 @@ end;
 procedure InstallSettings;
 begin
   InstallUiTheme;
-  TAtlasIdeSettings.OnChanged := SettingsChanged;
+  PluginSettings.OnChanged := SettingsChanged;
   UseServer(ProjectSettingsCommand, ServerPath);
   RegisterOptions;
 end;
 
 procedure DetachSettings;
 begin
-  TAtlasIdeSettings.OnChanged := nil;
+  PluginSettings.OnChanged := nil;
   UninstallUiTheme;
 end;
 

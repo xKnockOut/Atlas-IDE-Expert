@@ -79,7 +79,7 @@ uses
   Atlas.Plugin.Notifications.Center,
   Atlas.Plugin.Notifications.Sources,
   Atlas.IDE.Base.Core.Problems.RuleActions,
-  Atlas.IDE.Base.Core.Settings,
+  Atlas.IDE.Base.Shell.Composition.PluginSettings,
   Atlas.ToolsApi.Status.ServerWindow,
   Atlas.ToolsApi.StatusBar.Service,
   Atlas.ToolsApi.Diagnostics.ServerPackage,
@@ -171,7 +171,7 @@ begin
     begin
       RunServerCommand(ACommand, AArgumentsJson, cCommandTimeoutMs, ADone);
     end,
-    TAtlasIdeSettings.ActiveExperimental, Warnings());
+    PluginSettings.ActiveExperimental, Warnings());
 end;
 
 /// <summary>„Index neu aufbauen“ im Fenster „Atlas-Server“; ohne Manager nichts.</summary>

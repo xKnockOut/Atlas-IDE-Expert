@@ -43,7 +43,7 @@ uses
   Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.Plugin.Lsp.Contract.WorkspaceEdits,
   Atlas.ToolsApi.Files.Service,
-  Atlas.IDE.Base.Core.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Forms.FormDesigner,
   Atlas.IDE.VersionControl.LocalHistory.Contract.Plan,
   Atlas.IDE.VersionControl.LocalHistory.Contract.Restore,
@@ -92,13 +92,13 @@ end;
 /// <summary>Einstellung „Für Änderungen öffnen“ (editor.openForEdits).</summary>
 function Unopened: TAtlasUnopenedPolicy;
 begin
-  Result := TAtlasUnopenedPolicies.FromSetting(TAtlasIdeSettings.Current.OpenForEdits);
+  Result := TAtlasUnopenedPolicies.FromSetting(TAtlasSettings.Current.OpenForEdits);
 end;
 
 /// <summary>Einstellung undo.multiFile.</summary>
 function Journal: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.UndoMultiFile;
+  Result := TAtlasSettings.Current.UndoMultiFile;
 end;
 
 function Confirm(const ATitle, AHint, AApply: string; const AEdit: TLspWorkspaceEdit): Boolean;

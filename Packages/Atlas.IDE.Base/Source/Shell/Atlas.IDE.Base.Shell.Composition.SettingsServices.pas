@@ -23,7 +23,8 @@ uses
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Base.Core.Modules.Watch,
-  Atlas.IDE.Base.Core.Settings,
+  Atlas.IDE.Base.Shell.Composition.PluginSettings,
+  Atlas.Plugin.Files.GlobalSettings,
   Atlas.ToolsApi.Projects.TeamFile,
   Atlas.IDE.Base.Core.Host,
   Atlas.Plugin.Settings.Contract.SectionHost,
@@ -49,27 +50,27 @@ begin
   AServices.QuickToggles :=
     function: TArray<TAtlasQuickToggle>
     begin
-      Result := TAtlasIdeSettings.QuickToggles;
+      Result := PluginSettings.QuickToggles;
     end;
   AServices.Session :=
     function: TAtlasToggleSession
     begin
-      Result := TAtlasIdeSettings.Session;
+      Result := PluginSettings.Session;
     end;
   AServices.SetSession :=
     procedure(ASession: TAtlasToggleSession)
     begin
-      TAtlasIdeSettings.SetSession(ASession);
+      PluginSettings.SetSession(ASession);
     end;
   AServices.ModuleOn :=
     function(const AModule: string): Boolean
     begin
-      Result := TAtlasIdeSettings.ModuleOn(AModule);
+      Result := PluginSettings.ModuleOn(AModule);
     end;
   AServices.ActiveExperimental :=
     function: TArray<string>
     begin
-      Result := TAtlasIdeSettings.ActiveExperimental;
+      Result := PluginSettings.ActiveExperimental;
     end;
 end;
 
@@ -79,12 +80,12 @@ begin
   AServices.GlobalText :=
     function: string
     begin
-      Result := TAtlasIdeSettings.GlobalText;
+      Result := TAtlasGlobalSettingsFile.Text;
     end;
   AServices.SaveGlobalText :=
     function(const AText: string): Boolean
     begin
-      Result := TAtlasIdeSettings.SaveGlobalText(AText);
+      Result := TAtlasGlobalSettingsFile.SaveText(AText);
     end;
   AServices.ReadTeamFile :=
     function(const AProject: string): TAtlasTeamSettings

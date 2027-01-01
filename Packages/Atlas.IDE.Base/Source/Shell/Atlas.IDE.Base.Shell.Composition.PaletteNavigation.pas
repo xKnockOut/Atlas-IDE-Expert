@@ -24,7 +24,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Lsp.Contract,
   Atlas.Plugin.Lsp.DataFlow,
-  Atlas.IDE.Base.Core.Settings,
+  Atlas.IDE.Base.Shell.Composition.PluginSettings,
   Atlas.IDE.Base.Core.Session.Paths,
   Atlas.ToolsApi.Results.Commands,
   Atlas.ToolsApi.Results.Impact,
@@ -46,17 +46,17 @@ end;
 
 function QuickOpenVisible: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.QuickOpen;
+  Result := PluginSettings.Current.QuickOpen;
 end;
 
 function NavHistoryVisible: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.NavHistory;
+  Result := PluginSettings.Current.NavHistory;
 end;
 
 function PeekVisible: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.Peek;
+  Result := PluginSettings.Current.Peek;
 end;
 
 function BreadcrumbsVisible: Boolean;
@@ -71,7 +71,7 @@ end;
 
 function DataFlowVisible: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.DataFlow;
+  Result := PluginSettings.Current.DataFlow;
 end;
 
 /// <summary>Befehl „Aufrufdiagramm“ (#1122) sichtbar?</summary>

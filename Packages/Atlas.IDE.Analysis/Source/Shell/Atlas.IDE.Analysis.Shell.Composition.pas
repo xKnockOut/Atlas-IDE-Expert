@@ -58,7 +58,7 @@ uses
   Atlas.Plugin.SymbolPath.Model,
   Atlas.ToolsApi.Results.Window,
   Atlas.Vcl.Results.SymbolPath,
-  Atlas.IDE.Base.Core.Settings,
+  Atlas.Plugin.Files.GlobalSettings,
   Atlas.IDE.Analysis.Architecture.Contract,
   Atlas.IDE.Analysis.Architecture.Providers.Grouping,
   Atlas.IDE.Analysis.Architecture.Hosting.Service,
@@ -163,14 +163,14 @@ end;
 /// <summary>architecture.grouping aus settings.json (#1366).</summary>
 procedure ReadArchitectureGrouping(out AResolution: Double; out AShowSlider: Boolean);
 begin
-  ArchitectureGrouping.Read(TAtlasIdeSettings.GlobalText, AResolution, AShowSlider);
+  ArchitectureGrouping.Read(TAtlasGlobalSettingsFile.Text, AResolution, AShowSlider);
 end;
 
 /// <summary>Feinheit wie der Server in settings.json: Bericht, --architecture und get_architecture nehmen denselben
 /// Wert.</summary>
 procedure SaveArchitectureResolution(AValue: Double);
 begin
-  TAtlasIdeSettings.SaveGlobalText(ArchitectureGrouping.WithResolution(TAtlasIdeSettings.GlobalText, AValue));
+  TAtlasGlobalSettingsFile.SaveText(ArchitectureGrouping.WithResolution(TAtlasGlobalSettingsFile.Text, AValue));
 end;
 
 procedure ShowImpactAtCursor;

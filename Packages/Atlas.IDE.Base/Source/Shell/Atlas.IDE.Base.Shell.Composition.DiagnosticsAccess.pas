@@ -35,7 +35,7 @@ uses
   Vcl.Forms,
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Settings.QuickToggles,
-  Atlas.IDE.Base.Core.Settings,
+  Atlas.IDE.Base.Shell.Composition.PluginSettings,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Settings.Hosting.QuickToggles,
   Atlas.IDE.Base.Commands.Hosting.IdeKeys,
@@ -62,8 +62,8 @@ var
   mValue: Boolean;
 begin
   Result := nil;
-  mSettings := TAtlasIdeSettings.Current;
-  for mToggle in TAtlasIdeSettings.QuickToggles do
+  mSettings := PluginSettings.Current;
+  for mToggle in PluginSettings.QuickToggles do
   begin
     if TAtlasQuickToggles.GetFlag(mSettings, mToggle.Key, mValue) and mValue then
     begin
@@ -79,7 +79,7 @@ var
   mKey: string;
 begin
   Result := nil;
-  mToggles := TAtlasIdeSettings.QuickToggles;
+  mToggles := PluginSettings.QuickToggles;
   for mKey in TAtlasQuickToggles.SafeSuggestions(mToggles, AChangedKeys, AFailures) do
   begin
     if TAtlasQuickToggles.Find(mToggles, mKey, mToggle) then
@@ -92,9 +92,9 @@ end;
 function LastChangeAt: TDateTime;
 begin
   Result := 0;
-  if TAtlasIdeSettings.History.Count > 0 then
+  if PluginSettings.History.Count > 0 then
   begin
-    Result := TAtlasIdeSettings.History[0].ChangedAt;
+    Result := PluginSettings.History[0].ChangedAt;
   end;
 end;
 
@@ -109,18 +109,18 @@ begin
   Result.EnterSafeSession :=
     procedure
     begin
-      TAtlasIdeSettings.SetSession(TAtlasQuickToggles.SafeSession(TAtlasIdeSettings.QuickToggles));
+      PluginSettings.SetSession(TAtlasQuickToggles.SafeSession(PluginSettings.QuickToggles));
     end;
   Result.LeaveSafeSession :=
     procedure
     begin
-      TAtlasIdeSettings.SetSession(Default(TAtlasToggleSession));
+      PluginSettings.SetSession(Default(TAtlasToggleSession));
     end;
   Result.Suggestions := Suggestions;
   Result.LastChangedKeys :=
     function: TArray<string>
     begin
-      Result := TAtlasIdeSettings.History.LastChangedKeys(TAtlasIdeSettings.Stored);
+      Result := PluginSettings.History.LastChangedKeys(PluginSettings.Stored);
     end;
   Result.LastChangeAt :=
     function: TDateTime
@@ -130,7 +130,7 @@ begin
   Result.RestoreLast :=
     procedure
     begin
-      TAtlasIdeSettings.Restore(0);
+      PluginSettings.Restore(0);
     end;
 end;
 

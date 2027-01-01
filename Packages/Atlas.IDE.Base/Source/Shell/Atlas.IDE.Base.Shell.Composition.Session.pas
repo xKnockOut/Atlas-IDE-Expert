@@ -111,7 +111,7 @@ uses
   ToolsAPI,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,
-  Atlas.IDE.Base.Core.Settings,
+  Atlas.IDE.Base.Shell.Composition.PluginSettings,
   Atlas.ToolsApi.Diagnostics.BugReport,
   Atlas.IDE.Base.Shell.Composition.EditorServices,
   Atlas.IDE.Base.Shell.Composition.Stability,
@@ -410,7 +410,7 @@ begin
       // Im Hintergrund (#874): Der Server antwortet auch während des Indexierens sofort, das Plugin wartet nicht.
       RunServerCommand(ACommand, AArgumentsJson, cCommandTimeoutMs, ADone);
     end,
-    TAtlasIdeSettings.ActiveExperimental, Warnings());
+    PluginSettings.ActiveExperimental, Warnings());
 end;
 
 /// <summary>„Issue anlegen“ des Moduls Tracker (#1268, #1455); False ohne laufendes Modul.</summary>
@@ -438,7 +438,7 @@ begin
   for mIndex := 0 to High(AFindings) do
   begin
     Result[mIndex].Rule := AFindings[mIndex].Rule;
-    Result[mIndex].Message := AFindings[mIndex].MessageText(TAtlasIdeSettings.Current.ProblemsShowCompilerCode);
+    Result[mIndex].Message := AFindings[mIndex].MessageText(PluginSettings.Current.ProblemsShowCompilerCode);
     Result[mIndex].Location := AFindings[mIndex].Location;
     Result[mIndex].LineText := AFindings[mIndex].LineText;
   end;

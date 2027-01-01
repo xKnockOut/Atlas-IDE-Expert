@@ -11,7 +11,6 @@
   "Packages/Atlas.IDE.Base/Source/Core/Modules/Atlas.IDE.Base.Core.FeatureTable.pas": 1,
   "Packages/Atlas.IDE.Base/Source/Core/Modules/Atlas.IDE.Base.Core.Modules.Registry.pas": 7,
   "Packages/Atlas.IDE.Base/Source/Core/Modules/Atlas.IDE.Base.Core.SafeMode.pas": 1,
-  "Packages/Atlas.IDE.Base/Source/Core/Settings/Atlas.IDE.Base.Core.Settings.pas": 2,
   "Packages/Atlas.IDE.Base/Source/Features/Commands/Hosting/Atlas.IDE.Base.Commands.Hosting.KeyMap.pas": 2,
   "Packages/Atlas.IDE.Base/Source/Features/Commands/Hosting/Atlas.IDE.Base.Commands.Hosting.QuickOpen.pas": 1,
   "Packages/Atlas.IDE.Base/Source/Features/Commands/Hosting/Atlas.IDE.Base.Commands.Hosting.ShortcutTips.pas": 2,

@@ -81,7 +81,7 @@ uses
   Atlas.IDE.Base.Core.Modules.FeatureParts,
   Atlas.Plugin.Lsp.Session,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Base.Core.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Shell.Entries,
   Atlas.IDE.Debugger.Shell.ValueEditing,
   Atlas.IDE.Debugger.Debug.Hosting.CommandsTexts,
@@ -189,7 +189,7 @@ begin
     TAtlasFeaturePart.When('Visualizers',
       function(ALevel: TAtlasSafeLevel): Boolean
       begin
-        Result := (ALevel = TAtlasSafeLevel.Normal) and TAtlasIdeSettings.Current.DebugVisualizers;
+        Result := (ALevel = TAtlasSafeLevel.Normal) and TAtlasSettings.Current.DebugVisualizers;
       end,
       function: Boolean
       begin

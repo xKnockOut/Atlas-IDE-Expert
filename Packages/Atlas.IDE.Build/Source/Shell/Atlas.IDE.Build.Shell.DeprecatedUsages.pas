@@ -43,7 +43,7 @@ uses
   Atlas.Plugin.Lsp.WorkspaceEdits,
   Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Base.Core.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.ToolsApi.Editor.Navigation,
@@ -132,7 +132,7 @@ begin
   begin
     Exit(TAtlasDeprecatedOutcome.Cancelled);
   end;
-  mDone := mEdits.Apply(mEdit, TAtlasUnopenedPolicies.FromSetting(TAtlasIdeSettings.Current.OpenForEdits),
+  mDone := mEdits.Apply(mEdit, TAtlasUnopenedPolicies.FromSetting(TAtlasSettings.Current.OpenForEdits),
     TAtlasDeprecatedStrings.Text(TAtlasDeprecatedTextId.UndoAction));
   if mDone.Error <> '' then
   begin

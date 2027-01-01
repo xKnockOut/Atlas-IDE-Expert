@@ -65,7 +65,7 @@ uses
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.Plugin.Diagnostics.Hangs,
   Atlas.Plugin.Build.Events,
-  Atlas.IDE.Base.Core.Settings,
+  Atlas.IDE.Base.Shell.Composition.PluginSettings,
   Atlas.Vcl.Diagnostics.Watchdog,
   Atlas.ToolsApi.Files.Reloader,
   Atlas.IDE.Base.Core.Session.Paths,
@@ -128,7 +128,7 @@ begin
     mHang.CodeInsightCount := Compile.Events.CodeInsightCount;
     mHang.CodeInsightMs := Compile.Events.CodeInsightMs;
   end;
-  Hangs.ThresholdMs := TAtlasIdeSettings.Current.HangThresholdMs;
+  Hangs.ThresholdMs := PluginSettings.Current.HangThresholdMs;
   mText := Hangs.Finish(mHang);
   if mText = '' then
   begin
@@ -142,7 +142,7 @@ begin
   end;
   RecordHang(mHang, Hangs.ThresholdMs);
   GuardHang(mHang, mText);
-  if not TAtlasIdeSettings.Current.HangHint or (mHang.DurationMs < cHangHintMs) then
+  if not PluginSettings.Current.HangHint or (mHang.DurationMs < cHangHintMs) then
   begin
     Exit;
   end;
@@ -174,11 +174,11 @@ end;
 
 procedure StartWatchdog;
 begin
-  Hangs := TAtlasHangMonitor.Create(TAtlasIdeSettings.Current.HangThresholdMs);
+  Hangs := TAtlasHangMonitor.Create(PluginSettings.Current.HangThresholdMs);
   Watchdog := TAtlasWatchdog.Create(
     function: Integer
     begin
-      Result := TAtlasIdeSettings.Current.HangThresholdMs;
+      Result := PluginSettings.Current.HangThresholdMs;
     end);
   StartHangGuard;
   Watchdog.OnHang := ReportHang;

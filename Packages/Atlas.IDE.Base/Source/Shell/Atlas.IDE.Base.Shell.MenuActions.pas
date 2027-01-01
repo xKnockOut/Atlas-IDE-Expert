@@ -56,7 +56,7 @@ uses
   Atlas.Vcl.Diagnostics.ProcessesDialog,
   Atlas.Vcl.Diagnostics.PackageLoadsDialog,
   Atlas.Vcl.Diagnostics.PackageLoadService,
-  Atlas.IDE.Base.Core.Settings,
+  Atlas.IDE.Base.Shell.Composition.PluginSettings,
   Atlas.ToolsApi.Files.DirtyExport,
   Atlas.ToolsApi.Results.Commands,
   Atlas.ToolsApi.Results.Impact,
@@ -176,7 +176,7 @@ begin
     procedure
     begin
       TAtlasPackageLoadsDialog.Execute(TAtlasPackageLoadService.Latest,
-        TAtlasIdeSettings.Current.DiagnosticsPackageLoadTimes);
+        PluginSettings.Current.DiagnosticsPackageLoadTimes);
     end);
 end;
 

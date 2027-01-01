@@ -56,7 +56,7 @@ uses
   Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
-  Atlas.IDE.Base.Core.Settings,
+  Atlas.IDE.Base.Shell.Composition.PluginSettings,
   Atlas.IDE.Base.Commands.Hosting.IdeKeys,
   Atlas.IDE.Base.Commands.Hosting.IdeCommandKeys,
   Atlas.Plugin.Registration.Contract,
@@ -119,7 +119,7 @@ procedure RebindCodeInsightKeys;
 var
   mSettings: TAtlasPluginSettings;
 begin
-  mSettings := TAtlasIdeSettings.Current;
+  mSettings := PluginSettings.Current;
   if CompletionKey <> nil then
   begin
     CompletionKey.Rebind(Word(mSettings.CompletionKey), mSettings.CompletionKeyPriority,
@@ -137,7 +137,7 @@ begin
   // Zuerst (#3759): Danach fragen die Atlas-Tasten, wem eine Taste gehört.
   if IdeCommandKeys <> nil then
   begin
-    IdeCommandKeys.Apply(TAtlasIdeCommandNames.Wanted(TAtlasIdeSettings.Current));
+    IdeCommandKeys.Apply(TAtlasIdeCommandNames.Wanted(PluginSettings.Current));
   end;
   RebindCommandKeys;
   RebindCodeInsightKeys;

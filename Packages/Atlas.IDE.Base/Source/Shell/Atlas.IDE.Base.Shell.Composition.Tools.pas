@@ -102,7 +102,7 @@ uses
   Atlas.Plugin.Status.Registry,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Editor.WorkspacePlan,
-  Atlas.IDE.Base.Core.Settings,
+  Atlas.IDE.Base.Shell.Composition.PluginSettings,
   Atlas.ToolsApi.CodeEdits.Rename,
   Atlas.IDE.Base.Commands.Hosting.ProjectMenu,
   Atlas.ToolsApi.Problems.Service,
@@ -171,14 +171,14 @@ begin
     Exit;
   end;
   TAtlasIdeRename.Execute(Manager.ActiveSession,
-    TAtlasUnopenedPolicies.FromSetting(TAtlasIdeSettings.Current.OpenForEdits), Warnings());
+    TAtlasUnopenedPolicies.FromSetting(PluginSettings.Current.OpenForEdits), Warnings());
 end;
 
 /// <summary>Fortschritt im Menütitel nur, wenn er nicht ins Statusfeld gehört (IndexProgressPlace).</summary>
 function MenuProgress: string;
 begin
   Result := '';
-  if (Manager <> nil) and TAtlasIdeSettings.Current.IndexProgressInMenu then
+  if (Manager <> nil) and PluginSettings.Current.IndexProgressInMenu then
   begin
     Result := Manager.ServerProgress;
   end;
@@ -390,8 +390,8 @@ procedure ApplyShortcutTipsCounting;
 begin
   if ShortcutTipsInstance <> nil then
   begin
-    ShortcutTipsInstance.CountAlways := TAtlasIdeSettings.Current.WelcomePage and
-      TAtlasIdeSettings.Current.WelcomePageDiscover and TAtlasIdeSettings.Current.TipsUsageTracking;
+    ShortcutTipsInstance.CountAlways := PluginSettings.Current.WelcomePage and
+      PluginSettings.Current.WelcomePageDiscover and PluginSettings.Current.TipsUsageTracking;
   end;
 end;
 

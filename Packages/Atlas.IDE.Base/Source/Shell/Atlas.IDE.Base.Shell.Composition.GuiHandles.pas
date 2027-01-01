@@ -34,7 +34,7 @@ uses
   Atlas.IDE.Base.Core.Diagnostics.GuiHandlesTexts,
   Atlas.IDE.Base.Core.Diagnostics.HandleTrace,
   Atlas.IDE.Base.Core.Modules.Registry,
-  Atlas.IDE.Base.Core.Settings,
+  Atlas.IDE.Base.Shell.Composition.PluginSettings,
   Atlas.Vcl.Diagnostics.GuiHandles,
   Atlas.IDE.Base.Settings.Hosting.Options;
 
@@ -74,7 +74,7 @@ begin
   Result.Enabled :=
     function: Boolean
     begin
-      Result := TAtlasIdeSettings.Current.DiagnosticMode;
+      Result := PluginSettings.Current.DiagnosticMode;
     end;
   Result.Log :=
     procedure(AText: string)
@@ -127,7 +127,7 @@ begin
   Result.WarnPercent :=
     function: Integer
     begin
-      Result := TAtlasIdeSettings.Current.DiagnosticsHandleWarnPercent;
+      Result := PluginSettings.Current.DiagnosticsHandleWarnPercent;
     end;
   Result.Growth :=
     function: TArray<TAtlasHandleGrowth>
