@@ -25,7 +25,7 @@ type
     /// <summary>Endung einer Berichtsdatei erlaubt (.md, .html, .htm, .json)?</summary>
     class function IsReportFile(const AFileName: string): Boolean; static;
     /// <summary>Symbole und Include-Dateien der Prüfung (#860): ADefines und die Suchpfade des Projekts; AReadText
-    /// liest die Include-Dateien, etwa aus dem Editor (#2585), nil = von der Platte.</summary>
+    /// liest die Include-Dateien, etwa aus dem Editor (#2585); Pflicht.</summary>
     class function SourcesOf(const ADefines, AIncludePaths: TArray<string>; const AReadText: TProjectReadText):
       TPascalSourceFunc; static;
     /// <summary>SourcesOf mit Includes von der Platte; AEncodings: Vorgabe-Codepage je Ordner.</summary>

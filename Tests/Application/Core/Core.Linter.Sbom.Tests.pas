@@ -79,7 +79,8 @@ uses
   Atlas.Common.Sbom.Contract,
   Atlas.Tests.FakeOsv,
   Adapters.Sbom.Files,
-  Core.Linter.Sbom;
+  Core.Linter.Sbom,
+  Atlas.Common.Documents.FileEncoding;
 
 function DiskFiles: ISbomFiles;
 begin
@@ -99,6 +100,7 @@ end;
 function TLinterSbomTests.Host: TCoreSbomHost;
 begin
   Result := Default(TCoreSbomHost);
+  Result.Factories.Encodings := TFileEncodingDefaults.Create;
   Result.Files := DiskFiles;
 end;
 

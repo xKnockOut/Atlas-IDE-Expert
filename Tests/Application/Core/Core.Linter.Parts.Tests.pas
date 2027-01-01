@@ -135,7 +135,8 @@ uses
   Atlas.Common.Checks.Contract,
   Atlas.Common.Severity.Contract,
   Atlas.Common.Testing.TestUnits.Settings,
-  Atlas.Common.Query.SavedQueries.Settings;
+  Atlas.Common.Query.SavedQueries.Settings,
+  Atlas.Common.Documents.FileEncoding;
 
 { TLinterPartsTests }
 
@@ -568,6 +569,7 @@ begin
   WriteFile('A.pas', cUnit);
   WriteFile('atlas.json', '{"profile": {"editor": "fast", "cli": "strict"}}');
   mHost := Default(TCoreLinterHost);
+  mHost.Encodings := TFileEncodingDefaults.Create;
   mHost.NewGroup := NewGroup;
   mHost.InstalledVersions :=
     function: TArray<string>
