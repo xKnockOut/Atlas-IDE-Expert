@@ -11,7 +11,7 @@
 /// - Query und OpenHit nutzt auch die Befehlspalette („option: range“,
 ///   Atlas.IDE.Build.ProjectOptionSearch.Adapters.Palette), Query ohne Dialog.
 /// - Dienste (Befehl im Hintergrund, Projekt, Seitenwahl, Zwischenablage, Meldungen) reicht die Shell als
-///   TAtlasOptionSearchServices herein und nimmt sie beim Abmelden zurück (Regel 3).
+///   TAtlasOptionSearchServices herein und gibt den Dienst beim Abmelden frei (Regel 3).
 /// Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Build.ProjectOptionSearch.Hosting.Service;
 
@@ -19,48 +19,59 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.Plugin.Dialogs.Contract,
+  Atlas.Plugin.Dialogs.Flow,
   Atlas.IDE.Build.ProjectOptionSearch.Contract;
 
 type
-  TAtlasIdeOptionSearch = class
-  private class var
-    FServices: TAtlasOptionSearchServices;
-    FInstalled: Boolean;
-    /// <summary>Nummer der letzten Anfrage des Dialogs; ältere Antworten fallen weg.</summary>
-    FRequest: Integer;
-    /// <summary>Nummer der letzten Anfrage der Palette.</summary>
-    FPaletteRequest: Integer;
-    /// <summary>Ein Aufruf vom Öffnen bis zum Schließen; ein zweiter solange tut nichts.</summary>
-    FBusy: Boolean;
-    /// <summary>Der offene Dialog oder nil.</summary>
-    FDialog: TObject;
-  private
-    /// <summary>Gibt AText als Meldung aus.</summary>
-    class procedure Message(const AText: string); static;
-    /// <summary>Schickt die Suche AQuery für das aktive Projekt an den Server; False, wenn es kein Projekt gibt oder
-    /// ein Dienst fehlt.</summary>
-    class function Ask(const AQuery: string; const ADone: TProc<string>): Boolean; static;
-    /// <summary>Sucht AQuery im offenen Dialog; die Antwort kommt über SearchArrived.</summary>
-    class procedure Search(const AQuery: string); static;
-    /// <summary>Zeigt die Antwort zur Anfrage ARequest im Dialog, wenn sie noch gilt.</summary>
-    class procedure SearchArrived(ARequest: Integer; const AAnswer: string); static;
-    /// <summary>Zeigt den modalen Dialog für AProject mit dem Suchtext AQuery und sucht gleich.</summary>
-    class procedure ShowDialog(const AProject, AQuery: string); static;
-  public
-    /// <summary>Übernimmt die Dienste AServices.</summary>
-    class procedure Install(const AServices: TAtlasOptionSearchServices); static;
-    /// <summary>Vergisst die Dienste und den Dialog; offene Antworten bleiben wirkungslos.</summary>
-    class procedure Uninstall; static;
+  /// <summary>„Optionen suchen …“ als Dialog und für die Befehlspalette.</summary>
+  IAtlasOptionSearchService = interface(IAtlasDialogFlow)
+    ['{E5308FC2-6B1D-47A9-8D4F-1C9AE7B25063}']
     /// <summary>Dialog zeigen, mit AQuery im Suchfeld; wählt der Benutzer einen Treffer, öffnet die Seite.</summary>
-    class procedure Execute(const AQuery: string); static;
+    procedure Execute(const AQuery: string);
     /// <summary>Suche ohne Dialog (Befehlspalette): ADone bekommt das Ergebnis im Hauptthread; ein neuerer Aufruf
     /// macht den älteren wirkungslos. False, wenn der Server nicht erreichbar ist oder kein Projekt offen ist.
     /// </summary>
-    class function Query(const AQuery: string; const ADone: TProc<TAtlasOptionSearchResult>): Boolean; static;
+    function Query(const AQuery: string; const ADone: TProc<TAtlasOptionSearchResult>): Boolean;
     /// <summary>Projektoptionen auf der Seite des Treffers öffnen.</summary>
-    class procedure OpenHit(const AHit: TAtlasOptionSearchHit); static;
+    procedure OpenHit(const AHit: TAtlasOptionSearchHit);
     /// <summary>Name und Werte des Treffers in die Zwischenablage.</summary>
-    class procedure CopyHit(const AHit: TAtlasOptionSearchHit; const AColumns: TArray<string>); static;
+    procedure CopyHit(const AHit: TAtlasOptionSearchHit; const AColumns: TArray<string>);
+  end;
+
+  /// <summary>Umsetzung mit den Diensten der Shell; gilt von Create bis Close.</summary>
+  TAtlasOptionSearchService = class(TAtlasDialogFlow, IAtlasOptionSearchService)
+  private
+    FServices: TAtlasOptionSearchServices;
+    /// <summary>Nummer der letzten Anfrage der Palette.</summary>
+    FPaletteRequest: Integer;
+    /// <summary>Der offene Dialog oder nil.</summary>
+    FDialog: TObject;
+    /// <summary>Gibt AText als Meldung aus.</summary>
+    procedure Message(const AText: string);
+    /// <summary>Schickt die Suche AQuery für das aktive Projekt an den Server; False, wenn es kein Projekt gibt oder
+    /// ein Dienst fehlt.</summary>
+    function Ask(const AQuery: string; const ADone: TProc<string>): Boolean;
+    /// <summary>Sucht AQuery im offenen Dialog; die Antwort kommt über SearchArrived.</summary>
+    procedure Search(const AQuery: string);
+    /// <summary>Zeigt die Antwort im offenen Dialog.</summary>
+    procedure SearchArrived(const AAnswer: string);
+    /// <summary>Zeigt den modalen Dialog für AProject mit dem Suchtext AQuery und sucht gleich.</summary>
+    procedure ShowDialog(const AProject, AQuery: string);
+  protected
+    /// <inheritdoc/>
+    procedure Forget; override;
+  public
+    /// <summary>Dienst mit den Diensten AServices der Shell.</summary>
+    constructor Create(const AServices: TAtlasOptionSearchServices);
+    /// <inheritdoc/>
+    procedure Execute(const AQuery: string);
+    /// <inheritdoc/>
+    function Query(const AQuery: string; const ADone: TProc<TAtlasOptionSearchResult>): Boolean;
+    /// <inheritdoc/>
+    procedure OpenHit(const AHit: TAtlasOptionSearchHit);
+    /// <inheritdoc/>
+    procedure CopyHit(const AHit: TAtlasOptionSearchHit; const AColumns: TArray<string>);
   end;
 
 implementation
@@ -76,37 +87,26 @@ const
   /// hängenden Verbindung.</summary>
   cTimeoutMs = 15000;
 
-{ TAtlasIdeOptionSearch }
+{ TAtlasOptionSearchService }
 
-class procedure TAtlasIdeOptionSearch.Install(const AServices: TAtlasOptionSearchServices);
+constructor TAtlasOptionSearchService.Create(const AServices: TAtlasOptionSearchServices);
 begin
+  inherited Create;
   FServices := AServices;
-  FInstalled := True;
-  FBusy := False;
 end;
 
-class procedure TAtlasIdeOptionSearch.Uninstall;
+procedure TAtlasOptionSearchService.Forget;
 begin
-  FInstalled := False;
   FServices := Default(TAtlasOptionSearchServices);
-  // Spätere Antworten gehören keinem Aufruf mehr.
-  Inc(FRequest);
-  Inc(FPaletteRequest);
   FDialog := nil;
-  FBusy := False;
 end;
 
-class procedure TAtlasIdeOptionSearch.Message(const AText: string);
+procedure TAtlasOptionSearchService.Message(const AText: string);
 begin
-  // Ohne Meldungsansicht (Abbau läuft: Uninstall leert die Dienste) bleibt die Meldung still.
-  if not Assigned(FServices.Message) then
-  begin
-    Exit;
-  end;
-  FServices.Message(AText);
+  TAtlasDialogs.Say(FServices.Message, AText);
 end;
 
-class function TAtlasIdeOptionSearch.Ask(const AQuery: string; const ADone: TProc<string>): Boolean;
+function TAtlasOptionSearchService.Ask(const AQuery: string; const ADone: TProc<string>): Boolean;
 var
   mProject: string;
 begin
@@ -115,15 +115,16 @@ begin
   begin
     mProject := FServices.Project();
   end;
-  Result := FInstalled and (mProject <> '') and Assigned(FServices.Run) and (FServices.Logic <> nil) and
+  Result := (mProject <> '') and Assigned(FServices.Run) and (FServices.Logic <> nil) and
     FServices.Run(cCommand, FServices.Logic.Arguments(mProject, AQuery), cTimeoutMs, ADone);
 end;
 
-class procedure TAtlasIdeOptionSearch.Execute(const AQuery: string);
+procedure TAtlasOptionSearchService.Execute(const AQuery: string);
 var
+  mKeep: IInterface;
   mProject: string;
 begin
-  if not FInstalled or FBusy then
+  if not Ready then
   begin
     Exit;
   end;
@@ -137,15 +138,17 @@ begin
     Message(TAtlasOptionSearchStrings.Text(TAtlasOptionSearchTextId.NoProject));
     Exit;
   end;
-  FBusy := True;
+  // Meldet sich das Modul ab, solange der Dialog offen ist, lebt das Objekt bis zum Ende dieser Methode.
+  mKeep := Self;
+  Busy := True;
   try
     ShowDialog(mProject, AQuery);
   finally
-    FBusy := False;
+    Busy := False;
   end;
 end;
 
-class procedure TAtlasIdeOptionSearch.ShowDialog(const AProject, AQuery: string);
+procedure TAtlasOptionSearchService.ShowDialog(const AProject, AQuery: string);
 var
   mDialog: TAtlasOptionSearchDialog;
   mHit: TAtlasOptionSearchHit;
@@ -163,7 +166,7 @@ begin
     finally
       // Antworten, die später kommen, finden keinen Dialog mehr.
       FDialog := nil;
-      Inc(FRequest);
+      DropRequests;
     end;
     mChosen := (mClosed = mrOk) and mDialog.SelectedHit(mHit);
   finally
@@ -176,31 +179,35 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeOptionSearch.Search(const AQuery: string);
+procedure TAtlasOptionSearchService.Search(const AQuery: string);
 var
+  mSelf: IAtlasDialogFlow;
   mRequest: Integer;
 begin
-  if not FInstalled or (FDialog = nil) then
+  if FDialog = nil then
   begin
     Exit;
   end;
-  Inc(FRequest);
-  mRequest := FRequest;
+  mRequest := NewRequest;
+  mSelf := Self;
   if not Ask(AQuery,
     procedure(AAnswer: string)
     begin
-      SearchArrived(mRequest, AAnswer);
+      if mSelf.IsCurrent(mRequest) then
+      begin
+        SearchArrived(AAnswer);
+      end;
     end) then
   begin
     TAtlasOptionSearchDialog(FDialog).ShowError(TAtlasOptionSearchStrings.Text(TAtlasOptionSearchTextId.NoServer));
   end;
 end;
 
-class procedure TAtlasIdeOptionSearch.SearchArrived(ARequest: Integer; const AAnswer: string);
+procedure TAtlasOptionSearchService.SearchArrived(const AAnswer: string);
 var
   mResult: TAtlasOptionSearchResult;
 begin
-  if not FInstalled or (FDialog = nil) or (ARequest <> FRequest) then
+  if FDialog = nil then
   begin
     Exit;
   end;
@@ -214,30 +221,32 @@ begin
   end;
 end;
 
-class function TAtlasIdeOptionSearch.Query(const AQuery: string;
+function TAtlasOptionSearchService.Query(const AQuery: string;
   const ADone: TProc<TAtlasOptionSearchResult>): Boolean;
 var
+  mSelf: IAtlasDialogFlow;
   mRequest: Integer;
 begin
   Inc(FPaletteRequest);
   mRequest := FPaletteRequest;
+  mSelf := Self;
   Result := Ask(AQuery,
     procedure(AAnswer: string)
     var
       mResult: TAtlasOptionSearchResult;
     begin
-      if FInstalled and (mRequest = FPaletteRequest) and FServices.Logic.Read(AAnswer, mResult) then
+      if not mSelf.Closed and (mRequest = FPaletteRequest) and FServices.Logic.Read(AAnswer, mResult) then
       begin
         ADone(mResult);
       end;
     end);
 end;
 
-class procedure TAtlasIdeOptionSearch.OpenHit(const AHit: TAtlasOptionSearchHit);
+procedure TAtlasOptionSearchService.OpenHit(const AHit: TAtlasOptionSearchHit);
 var
   mProject: string;
 begin
-  if not FInstalled or not Assigned(FServices.Project) or not Assigned(FServices.OpenPage) then
+  if not Assigned(FServices.Project) or not Assigned(FServices.OpenPage) then
   begin
     Exit;
   end;
@@ -261,9 +270,9 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeOptionSearch.CopyHit(const AHit: TAtlasOptionSearchHit; const AColumns: TArray<string>);
+procedure TAtlasOptionSearchService.CopyHit(const AHit: TAtlasOptionSearchHit; const AColumns: TArray<string>);
 begin
-  if FInstalled and Assigned(FServices.Copy) then
+  if Assigned(FServices.Copy) then
   begin
     FServices.Copy(TAtlasOptionSearchStrings.CopyText(AHit, AColumns));
     Message(TAtlasOptionSearchStrings.Fmt(TAtlasOptionSearchTextId.Copied, [AHit.Display]));

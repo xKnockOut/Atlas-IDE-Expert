@@ -51,7 +51,8 @@ uses
   Mcp.Internals.Tools.Question,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Compiler.Settings,
-  Atlas.Common.DelphiVersions.BdsVersions;
+  Atlas.Common.DelphiVersions.BdsVersions,
+  Atlas.Common.Documents.Contract;
 
 type
 {$SCOPEDENUMS ON}
@@ -253,10 +254,15 @@ begin
     ContextTool(AContext, ToolGetProfile));
 end;
 
-/// <summary>Liest Dateien unter ARoot (relativ oder absolut); False für Dateien außerhalb, z. B. Meldungen zur RTL.
-/// </summary>
-function WorkspaceReader(const ARoot: string): TMcpReadText;
+/// <summary>Liest Dateien unter der Wurzel (relativ oder absolut); False für Dateien außerhalb, z. B. Meldungen zur
+/// RTL.</summary>
+function WorkspaceReader(const AContext: TMcpToolContext): TMcpReadText;
+var
+  mRoot: string;
+  mReader: TDocumentReadText;
 begin
+  mRoot := AContext.Root;
+  mReader := AContext.Reader();
   Result :=
     function(const AFileName: string; out AText: string): Boolean
     var
@@ -266,9 +272,9 @@ begin
       mPath := AFileName;
       if not TPath.IsPathRooted(mPath) then
       begin
-        mPath := TPath.Combine(ARoot, mPath);
+        mPath := TPath.Combine(mRoot, mPath);
       end;
-      Result := TMcpPathGuard.Contains(ARoot, mPath) and ReadSourceText(TPath.GetFullPath(mPath), AText);
+      Result := TMcpPathGuard.Contains(mRoot, mPath) and mReader(TPath.GetFullPath(mPath), AText);
     end;
 end;
 
@@ -297,7 +303,7 @@ begin
   end;
   Result :=
     TMcpCompilerMessageTools.ProjectTraps(TCompilerSettings.From(AContext.Workspace.SettingsOf(mFile)).TrapCatalog,
-    mFolder, WorkspaceReader(AContext.Root));
+    mFolder, WorkspaceReader(AContext));
 end;
 
 function ToolExplainCompilerMessage(const AContext: TMcpToolContext; const AArguments: TJSONObject): string;
@@ -312,7 +318,7 @@ begin
     mRequest.DelphiVersion := AContext.Workspace.Settings.DelphiVersion;
   end;
   mRequest.Json := SameText(TMcpArgs.OptionalString(AArguments, 'format'), 'json');
-  mRequest.ReadText := WorkspaceReader(AContext.Root);
+  mRequest.ReadText := WorkspaceReader(AContext);
   mRequest.CompilerFixes := AContext.Adapters.CompilerFixes;
   mRequest.RuleDocs := AContext.Adapters.RuleDocs;
   mRequest.ProjectTraps := ProjectTrapsOf(AContext, mRequest.Messages);
@@ -358,7 +364,7 @@ begin
     Exit;
   end;
   mFileName := AContext.Guard.Resolve(mFileName);
-  if not ReadSourceText(mFileName, Result) or (TJsonRead.FormatOf(Result) <> TRuleGapReport.cFormat) then
+  if not AContext.ReadText(mFileName, Result) or (TJsonRead.FormatOf(Result) <> TRuleGapReport.cFormat) then
   begin
     raise EMcpToolError.Create(cTexts[TMcpBuildText.RuleGapsStoreUnreadable].Fmt([mFileName]));
   end;
@@ -372,7 +378,7 @@ begin
   mRequest.Messages := TCompilerExplainJson.MessagesOf(AArguments);
   mRequest.StoreText := RuleGapStoreText(AContext, AArguments);
   mRequest.Scope := TMcpRuleScope.Checking(AContext.Adapters.TextChecks, AContext.Workspace.Settings, AContext.Root);
-  mRequest.ReadText := WorkspaceReader(AContext.Root);
+  mRequest.ReadText := WorkspaceReader(AContext);
   mRequest.Rules := TMcpCompilerMessageTools.RulesPort(AContext.Adapters.RuleDocs);
   mRequest.ProjectTraps := ProjectTrapsOf(AContext, mRequest.Messages).Traps;
   mRequest.RuleDocs := AContext.Adapters.RuleDocs;

@@ -59,7 +59,6 @@ implementation
 uses
   System.SysUtils,
   System.StrUtils,
-  System.IOUtils,
   System.Generics.Collections,
   System.Generics.Defaults,
   Atlas.Common.Documents.Contract,
@@ -231,28 +230,29 @@ const
 var
   mIndex: ISymbolIndex;
   mTree: TSyntaxTree;
-  mFileName, mText: string;
+  mHost: TRecordingSlashHost;
+  mRef: ISlashHost;
+  mText: string;
   mEdits: TArray<TTextEdit>;
 begin
-  mFileName := TPath.Combine(TPath.GetTempPath, 'Atlas.ClassCommands.Controls.pas');
-  TFile.WriteAllText(mFileName, cControls);
+  mIndex := TSymbolIndex.Create;
+  mTree := TPascalParser.Parse(cControls);
   try
-    mIndex := TSymbolIndex.Create;
-    mTree := TPascalParser.Parse(cControls);
-    try
-      mIndex.AddUnit(TIndexExtractor.Extract(mTree, mFileName));
-    finally
-      mTree.Free;
-    end;
-    Assert.IsTrue(Run(cSource, 5, mEdits, mIndex));
-    mText := TTestEdits.Apply(cSource, mEdits);
-    Assert.IsTrue(Pos('  protected'#10'    procedure Paint; override;'#10'  end;', mText) > 0, mText);
-    Assert.IsTrue(Pos('procedure TBild.Paint;'#10'begin'#10'  inherited;'#10'end;', mText) > 0, mText);
-    // Ohne Index kennt der Befehl TCustomControl nicht.
-    Assert.IsFalse(Run(cSource, 5, mEdits));
+    mIndex.AddUnit(TIndexExtractor.Extract(mTree, 'Atlas.ClassCommands.Controls.pas'));
   finally
-    TFile.Delete(mFileName);
+    mTree.Free;
   end;
+  // Die Unit des Vorfahren liest der Befehl über den Host.
+  mHost := TRecordingSlashHost.Create;
+  mRef := mHost;
+  mHost.Files := ['Atlas.ClassCommands.Controls.pas=' + cControls];
+  Assert.IsTrue(TSlashCommandRegistry.Shared.AfterEnter(cSource, TTextPosition.Create(6, 0),
+    TSlashEnvironment.Create(nil, nil, mIndex, '', '', mRef), mEdits));
+  mText := TTestEdits.Apply(cSource, mEdits);
+  Assert.IsTrue(Pos('  protected'#10'    procedure Paint; override;'#10'  end;', mText) > 0, mText);
+  Assert.IsTrue(Pos('procedure TBild.Paint;'#10'begin'#10'  inherited;'#10'end;', mText) > 0, mText);
+  // Ohne Index kennt der Befehl TCustomControl nicht.
+  Assert.IsFalse(Run(cSource, 5, mEdits));
 end;
 
 procedure TClassCommandsTests.OverrideUnknownFails;

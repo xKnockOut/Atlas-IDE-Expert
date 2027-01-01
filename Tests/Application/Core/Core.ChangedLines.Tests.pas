@@ -546,7 +546,7 @@ begin
     mQuery.Provider := 'auto';
     FState := TCoreChangedState.Create(FChanges, mQuery, cNow);
   end;
-  mBuffers := TChangesBuffers.Create(nil, AOpen);
+  mBuffers := TChangesBuffers.Create(nil, AOpen, nil);
   try
     Result := FState.Answer(mBuffers);
   finally
@@ -683,7 +683,7 @@ begin
   FChanges.SetChanges(FFolder, nil, [Changed('A.pas', 2, 2)]);
   FChanges.AddBase(Path('A.pas'), Numbered(1, 5));
   FState := TCoreChangedState.Create(FChanges, Query(TChangedBase.Branch, 0, False), cNow);
-  mBuffers := TChangesBuffers.Create(nil, [Open('A.pas', Numbered(1, 9))]);
+  mBuffers := TChangesBuffers.Create(nil, [Open('A.pas', Numbered(1, 9))], nil);
   try
     Assert.AreEqual('2-2', Spans(FState.Answer(mBuffers), 'A.pas'));
   finally
@@ -719,7 +719,7 @@ begin
   Exec(mRunner, mGit, ['add', '-A'], FFolder);
   Exec(mRunner, mGit, ['commit', '-q', '-m', 'Start'], FFolder);
   mStarts := 0;
-  mAccess := TShellPlatformAdapters.VcsAccess;
+  mAccess := TShellPlatformAdapters.VcsAccess(nil);
   // Vor jedem Aufruf von git über die Kommandozeile gefragt.
   mAccess.Cancelled :=
     function: Boolean

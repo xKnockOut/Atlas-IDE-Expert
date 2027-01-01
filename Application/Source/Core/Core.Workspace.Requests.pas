@@ -15,7 +15,8 @@ uses
   Atlas.Common.Projects.PackageLocator,
   Atlas.Common.Index.ProjectFiles,
   Atlas.Common.Index.Service,
-  Core.Workspace.Loader;
+  Core.Workspace.Loader,
+  Atlas.Common.Documents.Contract;
 
 type
   /// <summary>Dateien eines Indexaufbaus.</summary>
@@ -46,7 +47,8 @@ type
     /// <summary>Packages (#46): contains der .dpk gehört zum Projekt, auch ohne DCCReference; die Units der
     /// requires-Packages mit Quelltext kommen zu den Suchpfad-Units. Meldet die Anzahlen an ALogger.</summary>
     class procedure AddPackageFiles(const AProject: TProjectInfo; ALocator: TPackageLocator;
-      var AFiles: TCoreIndexFiles; const ALogger: ILogger; const AName: string); static;
+      const AEncodings: IFileEncodings; var AFiles: TCoreIndexFiles; const ALogger: ILogger; const AName: string);
+      static;
     /// <summary>Auftrag für den Aufbau ohne Unit-Suche, Sperre und Vorbereitung.</summary>
     class function RequestOf(const ALoaded: TCoreLoadedProject; const AFiles: TCoreIndexFiles;
       const ATarget: TCoreRequestTarget): TIndexRequest; static;
@@ -141,12 +143,13 @@ begin
 end;
 
 /// <summary>Quelltext der .dpk von AProject; False, wenn es kein lesbares Package ist.</summary>
-function PackageSourceOf(const AProject: TProjectInfo; out ASource: TPackageSource): Boolean;
+function PackageSourceOf(const AProject: TProjectInfo; const AEncodings: IFileEncodings;
+  out ASource: TPackageSource): Boolean;
 var
   mText: string;
 begin
   Result := SameText(ExtractFileExt(AProject.MainSource), '.dpk') and
-    TCoreBootstrap.ReadSourceText(AProject.MainSource, mText);
+    TCoreBootstrap.ReadSourceText(AProject.MainSource, AEncodings, mText);
   if Result then
   begin
     ASource := TPackageReader.Read(mText);
@@ -155,14 +158,14 @@ begin
 end;
 
 class procedure TCoreIndexRequests.AddPackageFiles(const AProject: TProjectInfo; ALocator: TPackageLocator;
-  var AFiles: TCoreIndexFiles; const ALogger: ILogger; const AName: string);
+  const AEncodings: IFileEncodings; var AFiles: TCoreIndexFiles; const ALogger: ILogger; const AName: string);
 var
   mSource: TPackageSource;
   mKnown: TDictionary<string, Boolean>;
   mFileName: string;
   mAdded, mRequired: Integer;
 begin
-  if not PackageSourceOf(AProject, mSource) then
+  if not PackageSourceOf(AProject, AEncodings, mSource) then
   begin
     Exit;
   end;

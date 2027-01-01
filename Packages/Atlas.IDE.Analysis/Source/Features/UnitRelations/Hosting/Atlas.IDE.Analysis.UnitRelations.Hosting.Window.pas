@@ -16,26 +16,38 @@ uses
   System.SysUtils,
   System.Classes,
   Vcl.Forms,
+  Atlas.ToolsApi.Windows.DockWindow,
   Atlas.IDE.Analysis.UnitRelations.Hosting.Frame;
 
 type
   TAtlasIdeUnitRelationsWindow = class
+  private
+    /// <summary>Verwaltet Form, Frame und Anmeldung bei der IDE (#879).</summary>
+    FHost: TAtlasIdeDockWindow;
+    /// <summary>Anmeldung bei der IDE zu FHost; der Destruktor löst sie vom Besitzer.</summary>
+    FDock: IInterface;
+    /// <summary>Verdrahtet einen neuen Frame.</summary>
+    FOnFrame: TProc<TAtlasUnitRelationsFrame>;
+    /// <summary>Legt das Dockfenster beim ersten Bedarf an.</summary>
+    procedure EnsureHost;
   public
+    /// <summary>Noch ohne Fenster; AOnFrame bekommt jeden neuen Frame.</summary>
+    constructor Create(const AOnFrame: TProc<TAtlasUnitRelationsFrame>);
+    /// <summary>Meldet ab und gibt das Fenster frei.</summary>
+    destructor Destroy; override;
     /// <summary>Fenster zeigen (bei Bedarf anlegen); nil, wenn die IDE keine andockbaren Fenster anbietet.</summary>
-    class function Show: TAtlasUnitRelationsFrame; static;
+    function Show: TAtlasUnitRelationsFrame;
     /// <summary>Frame, falls das Fenster existiert; legt nichts an.</summary>
-    class function ExistingFrame: TAtlasUnitRelationsFrame; static;
+    function ExistingFrame: TAtlasUnitRelationsFrame;
     /// <summary>True, wenn das Fenster angelegt und sichtbar ist.</summary>
-    class function Visible: Boolean; static;
+    function Visible: Boolean;
     /// <summary>Versteckt das Fenster, falls es angelegt ist.</summary>
-    class procedure Hide; static;
+    procedure Hide;
     /// <summary>Wendet das IDE-Thema auf den Frame an und erneuert das Symbol im Fenstertitel.</summary>
-    class procedure ApplyTheme; static;
+    procedure ApplyTheme;
     /// <summary>Früh (Register): bei der IDE anmelden, damit der Desktop das Fenster speichert und wiederherstellt
-    /// (#879). AOnFrame bekommt jeden neuen Frame, bis Release.</summary>
-    class procedure Prepare(const AOnFrame: TProc<TAtlasUnitRelationsFrame>); static;
-    /// <summary>Löst OnFrame und gibt das Fenster frei.</summary>
-    class procedure Release; static;
+    /// (#879).</summary>
+    procedure Prepare;
   end;
 
 implementation
@@ -52,12 +64,17 @@ uses
   ToolsAPI,
   Atlas.IDE.Analysis.UnitRelations.Hosting.Settings,
   Atlas.IDE.Analysis.UnitRelations.Hosting.Texts,
-  Atlas.Vcl.Images.Symbol,
-  Atlas.ToolsApi.Windows.DockWindow;
+  Atlas.Vcl.Images.Symbol;
 
 type
   TUnitRelationsDock = class(TInterfacedObject, INTACustomDockableForm)
+  private
+    FOwner: TAtlasIdeUnitRelationsWindow;
   public
+    /// <summary>Arbeitet für AOwner und gibt ihn nicht frei.</summary>
+    constructor Create(AOwner: TAtlasIdeUnitRelationsWindow);
+    /// <summary>Löst den Besitzer: Hält die IDE das Dock länger, erreicht es nichts mehr.</summary>
+    procedure Detach;
     function GetCaption: string;
     function GetIdentifier: string;
     function GetFrameClass: TCustomFrameClass;
@@ -74,18 +91,23 @@ type
     function EditAction(Action: TEditAction): Boolean;
   end;
 
-var
-  // Verwaltet Form, Frame und Anmeldung bei der IDE (#879).
-  Host: TAtlasIdeDockWindow;
-  // Verdrahtet einen neuen Frame; gilt von Prepare bis Release.
-  OnFrame: TProc<TAtlasUnitRelationsFrame>;
-
 procedure Theme(AFrame: TCustomFrame);
 begin
   TAtlasIdeDockWindow.ApplyIdeTheme(AFrame);
 end;
 
 { TUnitRelationsDock }
+
+constructor TUnitRelationsDock.Create(AOwner: TAtlasIdeUnitRelationsWindow);
+begin
+  inherited Create;
+  FOwner := AOwner;
+end;
+
+procedure TUnitRelationsDock.Detach;
+begin
+  FOwner := nil;
+end;
 
 function TUnitRelationsDock.GetCaption: string;
 begin
@@ -106,20 +128,20 @@ procedure TUnitRelationsDock.FrameCreated(AFrame: TCustomFrame);
 var
   mFrame: TAtlasUnitRelationsFrame;
 begin
-  if not (AFrame is TAtlasUnitRelationsFrame) then
+  if (FOwner = nil) or not (AFrame is TAtlasUnitRelationsFrame) then
   begin
     Exit;
   end;
-  if Host <> nil then
+  if FOwner.FHost <> nil then
   begin
-    Host.FrameCreated(AFrame);
+    FOwner.FHost.FrameCreated(AFrame);
   end;
   mFrame := TAtlasUnitRelationsFrame(AFrame);
-  TAtlasIdeDockWindow.UpdateIcon(Host);
+  TAtlasIdeDockWindow.UpdateIcon(FOwner.FHost);
   Theme(mFrame);
-  if Assigned(OnFrame) then
+  if Assigned(FOwner.FOnFrame) then
   begin
-    OnFrame(mFrame);
+    FOwner.FOnFrame(mFrame);
   end;
 end;
 
@@ -169,23 +191,46 @@ begin
   Result := False;
 end;
 
-procedure EnsureHost;
+{ TAtlasIdeUnitRelationsWindow }
+
+constructor TAtlasIdeUnitRelationsWindow.Create(const AOnFrame: TProc<TAtlasUnitRelationsFrame>);
 begin
-  if Host = nil then
+  inherited Create;
+  FOnFrame := AOnFrame;
+end;
+
+destructor TAtlasIdeUnitRelationsWindow.Destroy;
+begin
+  FOnFrame := nil;
+  if FDock <> nil then
   begin
-    Host := TAtlasIdeDockWindow.Create(TUnitRelationsDock.Create, True);
+    (FDock as TUnitRelationsDock).Detach;
+  end;
+  // Meldet ab und gibt die Form nur frei, wenn die IDE sie nicht schon zerstört hat.
+  FreeAndNil(FHost);
+  FDock := nil;
+  inherited Destroy;
+end;
+
+procedure TAtlasIdeUnitRelationsWindow.EnsureHost;
+var
+  mDock: TUnitRelationsDock;
+begin
+  if FHost = nil then
+  begin
+    mDock := TUnitRelationsDock.Create(Self);
+    FDock := mDock;
+    FHost := TAtlasIdeDockWindow.Create(mDock, True);
   end;
 end;
 
-{ TAtlasIdeUnitRelationsWindow }
-
-class function TAtlasIdeUnitRelationsWindow.Show: TAtlasUnitRelationsFrame;
+function TAtlasIdeUnitRelationsWindow.Show: TAtlasUnitRelationsFrame;
 var
   mNext: TAtlasUnitRelationsValues;
 begin
   // Lebt die Form noch (X versteckt nur), wird sie samt Gastgebern gezeigt; sonst neu angelegt.
   EnsureHost;
-  if Host.PresentBesideProjectManager(TAtlasUnitRelationsSettings.Stored.UnitRelationsWindowPlaced) then
+  if FHost.PresentBesideProjectManager(TAtlasUnitRelationsSettings.Stored.UnitRelationsWindowPlaced) then
   begin
     mNext := TAtlasUnitRelationsSettings.Stored;
     mNext.UnitRelationsWindowPlaced := True;
@@ -194,26 +239,26 @@ begin
   Result := ExistingFrame;
 end;
 
-class function TAtlasIdeUnitRelationsWindow.ExistingFrame: TAtlasUnitRelationsFrame;
+function TAtlasIdeUnitRelationsWindow.ExistingFrame: TAtlasUnitRelationsFrame;
 begin
   Result := nil;
-  if (Host <> nil) and (Host.Frame is TAtlasUnitRelationsFrame) then
+  if (FHost <> nil) and (FHost.Frame is TAtlasUnitRelationsFrame) then
   begin
-    Result := TAtlasUnitRelationsFrame(Host.Frame);
+    Result := TAtlasUnitRelationsFrame(FHost.Frame);
   end;
 end;
 
-class function TAtlasIdeUnitRelationsWindow.Visible: Boolean;
+function TAtlasIdeUnitRelationsWindow.Visible: Boolean;
 begin
-  Result := TAtlasIdeDockWindow.IsShown(Host);
+  Result := TAtlasIdeDockWindow.IsShown(FHost);
 end;
 
-class procedure TAtlasIdeUnitRelationsWindow.Hide;
+procedure TAtlasIdeUnitRelationsWindow.Hide;
 begin
-  TAtlasIdeDockWindow.HideIfAny(Host);
+  TAtlasIdeDockWindow.HideIfAny(FHost);
 end;
 
-class procedure TAtlasIdeUnitRelationsWindow.ApplyTheme;
+procedure TAtlasIdeUnitRelationsWindow.ApplyTheme;
 var
   mFrame: TAtlasUnitRelationsFrame;
 begin
@@ -222,20 +267,12 @@ begin
   begin
     Theme(mFrame);
   end;
-  TAtlasIdeDockWindow.UpdateIcon(Host);
+  TAtlasIdeDockWindow.UpdateIcon(FHost);
 end;
 
-class procedure TAtlasIdeUnitRelationsWindow.Prepare(const AOnFrame: TProc<TAtlasUnitRelationsFrame>);
+procedure TAtlasIdeUnitRelationsWindow.Prepare;
 begin
-  OnFrame := AOnFrame;
   EnsureHost;
-end;
-
-class procedure TAtlasIdeUnitRelationsWindow.Release;
-begin
-  OnFrame := nil;
-  // Meldet ab und gibt die Form nur frei, wenn die IDE sie nicht schon zerstört hat.
-  FreeAndNil(Host);
 end;
 
 end.

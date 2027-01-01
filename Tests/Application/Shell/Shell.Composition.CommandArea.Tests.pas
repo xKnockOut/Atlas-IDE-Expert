@@ -214,7 +214,7 @@ function NewWorkspace(const AProjectFile, ASettings: string): TCoreWorkspace;
 begin
   Result := TCoreWorkspace.Create('', 'Ordner', TCoreWorkspaceServices.Create(TDocumentStore.Create,
     TJsonRpcStreamTransport.Create(nil, TBytesStream.Create, True), TLogger.Create, TSymbolIndex.Create,
-    'atlas-test-index', TShellPlatformAdapters.WorkspaceFactories));
+    'atlas-test-index', TShellPlatformAdapters.WorkspaceFactories(nil)));
   Result.Setup.ProjectFile := AProjectFile;
   Result.Setup.Origin := cOrigin;
   Result.Configuration.SetEditorSettings(ASettings);

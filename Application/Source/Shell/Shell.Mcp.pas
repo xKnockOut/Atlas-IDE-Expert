@@ -220,7 +220,7 @@ var
 begin
   mRecent := TJsonRpcRecentMessages.Create;
   ADispatcher.Recent := mRecent;
-  Result := NewCrashCases(ALogger, mRecent, AServices.Root);
+  Result := NewCrashCases(ALogger, mRecent, AServices.Root, AServices.Group.Encodings);
   ADispatcher.OnRequestFailed := RequestFailedOf(Result, AServices.Workspace);
 end;
 

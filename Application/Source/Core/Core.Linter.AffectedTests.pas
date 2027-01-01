@@ -11,7 +11,7 @@ uses
   Atlas.Common.Configuration.Contract,
   Core.CommandLine,
   Core.Linter.Host,
-  Atlas.Common.Semantics.References;
+  Atlas.Common.Documents.Contract;
 
 type
   TLinterAffectedTests = class
@@ -26,7 +26,7 @@ type
     /// <summary>Testprogramme: das Ziel bzw. die Projekte der Gruppe, sonst testUnits.project, sonst alle
     /// DUnitX-Programme unter AAllFiles.</summary>
     class function ProgramsOf(const ATarget, AConfigRoot: string; const ASettings: TServerSettings;
-      const AAllFiles: TArray<string>; const AReadText: TReferenceReadText): TArray<string>; static;
+      const AAllFiles: TArray<string>; const AEncodings: IFileEncodings): TArray<string>; static;
   end;
 
 implementation
@@ -35,7 +35,6 @@ uses
   Core.WorkspaceGroup,
   System.SysUtils,
   System.IOUtils,
-  Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Diagnostics.CheckProfile,
   Atlas.Common.Findings.Output,
   Atlas.Common.Semantics.NameResolver,
@@ -50,6 +49,7 @@ uses
   Core.Linter.Index,
   Atlas.Common.Localization.Texts,
   Core.VersionControlChanges,
+  Atlas.Common.Semantics.References,
   Atlas.Common.Semantics.References.Settings,
   Atlas.Common.Testing.Settings,
   Atlas.Common.Testing.TestUnits.Settings;
@@ -68,29 +68,33 @@ const
     En: '--affected-tests: --units and the base "%s" exclude each other'));
 
 /// <summary>Hauptdateien der Projekte der Gruppe AGroupFile.</summary>
-function GroupPrograms(const AGroupFile: string; const ASettings: TServerSettings): TArray<string>;
+function GroupPrograms(const AGroupFile: string; const ASettings: TServerSettings;
+  const AEncodings: IFileEncodings): TArray<string>;
 var
   mProject: string;
 begin
   Result := nil;
-  for mProject in TCoreBootstrap.LoadGroup(TPath.GetFullPath(AGroupFile), nil) do
+  for mProject in TCoreBootstrap.LoadGroup(TPath.GetFullPath(AGroupFile), AEncodings, nil) do
   begin
-    Result := Result + [TLinterFiles.MainSourceOf(mProject, ASettings)];
+    Result := Result + [TLinterFiles.MainSourceOf(mProject, ASettings, AEncodings)];
   end;
 end;
 
 { TLinterAffectedTests }
 
 class function TLinterAffectedTests.ProgramsOf(const ATarget, AConfigRoot: string; const ASettings: TServerSettings;
-  const AAllFiles: TArray<string>; const AReadText: TReferenceReadText): TArray<string>;
+  const AAllFiles: TArray<string>; const AEncodings: IFileEncodings): TArray<string>;
+var
+  mReadText: TReferenceReadText;
 begin
+  mReadText := TCoreAffectedTests.FileReader(AEncodings);
   if SameText(ExtractFileExt(ATarget), '.dproj') then
   begin
-    Result := TArray<string>.Create(TLinterFiles.MainSourceOf(ATarget, ASettings));
+    Result := TArray<string>.Create(TLinterFiles.MainSourceOf(ATarget, ASettings, AEncodings));
   end
   else if SameText(ExtractFileExt(ATarget), '.groupproj') then
   begin
-    Result := TCoreAffectedTests.TestPrograms(GroupPrograms(ATarget, ASettings), AReadText);
+    Result := TCoreAffectedTests.TestPrograms(GroupPrograms(ATarget, ASettings, AEncodings), mReadText);
   end
   else if TTestUnitSettings.From(ASettings).Project <> '' then
   begin
@@ -99,7 +103,7 @@ begin
   end
   else
   begin
-    Result := TCoreAffectedTests.TestPrograms(AAllFiles, AReadText);
+    Result := TCoreAffectedTests.TestPrograms(AAllFiles, mReadText);
   end;
 end;
 
@@ -118,15 +122,15 @@ end;
 /// <summary>Testunits zu --units über den Uses-Graphen von AGroup, über alle Ebenen (#4053); Exception mit dem
 /// Grund bei unbekannten Units.</summary>
 function AnalyzeUnits(const AOptions: TCommandLineOptions; const ATarget: TLinterTarget;
-  const ASettings: TServerSettings; AGroup: TCoreWorkspaceGroup): TAffectedResult;
+  const ASettings: TServerSettings; AGroup: TCoreWorkspaceGroup; const AHost: TCoreLinterHost): TAffectedResult;
 var
   mReadText: TReferenceReadText;
   mRequest: TAffectedRequest;
   mError: string;
 begin
-  mReadText := TCoreAffectedTests.FileReader();
+  mReadText := TCoreAffectedTests.FileReader(AHost.Encodings);
   mRequest := RequestOf(AGroup, ASettings, TLinterAffectedTests.ProgramsOf(ATarget.Target, ATarget.ConfigRoot,
-    ASettings, AGroup.AllFiles, mReadText), mReadText);
+    ASettings, AGroup.AllFiles, AHost.Encodings), mReadText);
   if not TCoreAffectedTests.ForUnits(AGroup.UsesGraph, AOptions.UnitFilter, 0, ATarget.ConfigRoot,
     mRequest.Options.Tests, Result, mError) then
   begin
@@ -144,9 +148,9 @@ var
   mResolver: TNameResolver;
   mRequest: TAffectedRequest;
 begin
-  mReadText := TCoreAffectedTests.FileReader();
+  mReadText := TCoreAffectedTests.FileReader(AHost.Encodings);
   mRequest := RequestOf(AGroup, ASettings, TLinterAffectedTests.ProgramsOf(ATarget.Target, ATarget.ConfigRoot,
-    ASettings, AGroup.AllFiles, mReadText), mReadText);
+    ASettings, AGroup.AllFiles, AHost.Encodings), mReadText);
   mQuery := Default(TCoreAffectedQuery);
   mQuery.WorkingDir := ATarget.ConfigRoot;
   mQuery.Base := AOptions.AffectedBase;
@@ -216,14 +220,14 @@ begin
     TLinterOutput.Error(cTexts[TLinterAffectedText.TurnOn].Fmt([TCoreAffectedTests.OffMessage]));
     Exit(TFindingsOutput.cExitFailure);
   end;
-  TFileEncodingDefaults.SetFolder(ATarget.ConfigRoot, mSettings.DefaultEncoding);
+  AHost.Encodings.SetFolder(ATarget.ConfigRoot, mSettings.DefaultEncoding);
   // Zeiten nur für --timings beim Prüfen; hier unbenutzt.
   mTimings := Default(TCheckTimings);
   mGroup := TLinterIndex.Load(AOptions, ATarget.ConfigRoot, mTimings, nil, AHost);
   try
     if AOptions.UnitFilter <> nil then
     begin
-      mFound := AnalyzeUnits(AOptions, ATarget, mSettings, mGroup);
+      mFound := AnalyzeUnits(AOptions, ATarget, mSettings, mGroup, AHost);
     end
     else
     begin

@@ -32,6 +32,7 @@ uses
   System.SysUtils,
   System.JSON,
   System.Math,
+  Atlas.Plugin.Dialogs.Flow,
   Atlas.Plugin.Build.Contract,
   Atlas.Plugin.Problems.Explanation,
   Atlas.Plugin.Registration.Contract,
@@ -49,6 +50,8 @@ uses
 
 var
   GRegistration: IAtlasRegistration;
+  /// <summary>Dienst des Fensters; nil, solange der Teil nicht läuft.</summary>
+  GService: IAtlasBuildMessagesService;
 
 procedure HostMessage(AText: string);
 begin
@@ -87,6 +90,16 @@ begin
   end;
 end;
 
+/// <summary>Trägt einen bewerteten Build in den Verlauf ein; nach dem Abmelden ohne Wirkung.</summary>
+procedure Remember(const AMessages: TArray<TAtlasCompilerMessage>; const AProject: TAtlasCompileProject;
+  const AVerdict: TAtlasBuildVerdict);
+begin
+  if GService <> nil then
+  begin
+    GService.Remember(AMessages, AProject, AVerdict);
+  end;
+end;
+
 { TAtlasBuildShellMessages }
 
 class procedure TAtlasBuildShellMessages.Start(const AScope: IAtlasModuleScope);
@@ -114,9 +127,9 @@ begin
       Result := TAtlasBuildShellSettings.Current.BuildDimFollowUpErrors;
     end;
   TAtlasBuildShellSlowBuild.Start;
-  TAtlasIdeBuildMessages.Install(mServices);
+  GService := TAtlasBuildMessagesService.Create(mServices);
   // Erst in Variablen: direkt als Argument übergeben würde das Objekt nie freigegeben.
-  mSink := TAtlasIdeBuildMessages.Remember;
+  mSink := Remember;
   mListener := TAtlasBuildMessagesListener.Create(mSink);
   GRegistration := AScope.Provide(IAtlasBuildVerdictListener, mListener);
   // Veraltete Aufrufe (#568) merken sich die Meldungen desselben Builds: gleicher Teil, eigener Hörer.
@@ -131,18 +144,19 @@ begin
     GRegistration.Revoke;
   end;
   GRegistration := nil;
-  TAtlasIdeBuildMessages.Uninstall;
+  TAtlasDialogs.Close(GService);
+  GService := nil;
   TAtlasBuildShellSlowBuild.Stop;
 end;
 
 class function TAtlasBuildShellMessages.Started: Boolean;
 begin
-  Result := TAtlasIdeBuildMessages.Installed;
+  Result := GService <> nil;
 end;
 
 class procedure TAtlasBuildShellMessages.Show;
 begin
-  TAtlasIdeBuildMessages.Execute;
+  TAtlasDialogs.Execute(GService);
 end;
 
 end.

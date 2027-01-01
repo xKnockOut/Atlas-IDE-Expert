@@ -11,7 +11,8 @@ uses
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Projects.Contract.UnitLookup,
   Atlas.Common.Query.Contract,
-  Mcp.Contract.Workspace;
+  Mcp.Contract.Workspace,
+  Atlas.Common.Documents.Contract;
 
 type
   /// <summary>Arbeitsbereich ohne Projekt: nur Einstellungen und ein leerer Index.</summary>
@@ -45,6 +46,8 @@ type
     function CheckSource(const AFileName: string): TPascalSource;
     function Queries: ICodeQueries;
     function UnitLookup: IUnitLookup;
+    /// <inheritdoc/>
+    function Encodings: IFileEncodings;
     /// <inheritdoc/>
     function LibraryNames: TLibraryNameStage;
     /// <summary>Antwort von Namespaces; Vorgabe leer.</summary>
@@ -163,6 +166,11 @@ begin
 end;
 
 function TFakeMcpWorkspace.UnitLookup: IUnitLookup;
+begin
+  Result := nil;
+end;
+
+function TFakeMcpWorkspace.Encodings: IFileEncodings;
 begin
   Result := nil;
 end;

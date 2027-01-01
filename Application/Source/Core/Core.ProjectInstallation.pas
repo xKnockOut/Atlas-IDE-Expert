@@ -10,7 +10,8 @@ interface
 
 uses
   Atlas.Common.Projects.Contract,
-  Core.Workspace.Setup;
+  Core.Workspace.Setup,
+  Atlas.Common.Documents.Contract;
 
 type
   /// <summary>Gewählte Delphi-Installation.</summary>
@@ -19,6 +20,8 @@ type
     Version: string;
     /// <summary>Pfade und Variablen; nil, wenn die Version nicht installiert oder nicht lesbar ist.</summary>
     Paths: ILibraryPathProvider;
+    /// <summary>Vorgabe-Kodierungen für das Projekt ohne BOM; nil = UTF-8.</summary>
+    Encodings: IFileEncodings;
     /// <summary>Installation für AProjectFile; AConfigured: delphiVersion aus den Einstellungen ('' = keine).
     /// Fehlt die Datei (Eintrag einer Gruppe), zählen nur AConfigured und die neueste.</summary>
     class function Choose(const AProjectFile, AConfigured: string; const AFactories: TCoreWorkspaceFactories):
@@ -47,10 +50,12 @@ var
   mProjectVersion: string;
 begin
   Result := Default(TProjectInstallation);
+  Result.Encodings := AFactories.Encodings;
   mProjectVersion := '';
   if FileExists(AProjectFile) then
   begin
-    mProjectVersion := TDelphiVersions.ProjectVersionOf(TFileEncoding.LoadText(AProjectFile));
+    mProjectVersion := TDelphiVersions.ProjectVersionOf(TFileEncoding.LoadText(AProjectFile,
+      AFactories.Encodings));
   end;
   mInstalled := AFactories.Versions;
   Result.Version := TDelphiVersions.Choose(AConfigured, mProjectVersion, mInstalled);
@@ -81,7 +86,7 @@ begin
   begin
     mOptions.Variables := Paths.Variables;
   end;
-  Result := TDprojReader.Load(AFile, mOptions);
+  Result := TDprojReader.Load(AFile, mOptions, Encodings);
 end;
 
 function TProjectInstallation.BdsRoot: string;

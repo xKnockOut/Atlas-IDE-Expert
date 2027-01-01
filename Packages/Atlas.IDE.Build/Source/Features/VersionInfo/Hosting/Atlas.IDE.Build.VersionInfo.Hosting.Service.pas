@@ -17,33 +17,40 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.Plugin.Dialogs.Contract,
+  Atlas.Plugin.Dialogs.Flow,
   Atlas.IDE.Build.VersionInfo.Contract;
 
 type
-  TAtlasIdeVersionInfo = class
-  private class var
-    FServices: TAtlasVersionInfoServices;
-    FInstalled: Boolean;
-    /// <summary>Ein Dialog zur Zeit; ein zweiter Aufruf solange tut nichts.</summary>
-    FBusy: Boolean;
-    /// <summary>Projekte (kleingeschrieben), bei denen der Hinweis „die IDE zählt selbst“ schon kam.</summary>
-    FNoticed: TArray<string>;
-  private
-    /// <summary>Wurde der Hinweis für AProject schon gezeigt? Merkt das Projekt beim ersten Aufruf.</summary>
-    class function WasNoticed(const AProject: string): Boolean; static;
-    /// <summary>Erhöht die Buildnummer von AProject nach AWrites; zählt die IDE selbst, folgt nur einmal ein
-    /// Hinweis.</summary>
-    class procedure Increment(const AProject: string; const AWrites: TAtlasVersionIncrement); static;
-  public
-    /// <summary>Merkt die Dienste AServices.</summary>
-    class procedure Install(const AServices: TAtlasVersionInfoServices); static;
-    /// <summary>Vergisst die Dienste.</summary>
-    class procedure Uninstall; static;
-    /// <summary>Den Dialog für die aktive Projektdatei zeigen.</summary>
-    class procedure Execute; static;
+  /// <summary>„Versionsinfo (Atlas) …“ als Befehl und nach dem Build.</summary>
+  IAtlasVersionInfoService = interface(IAtlasDialogCommand)
+    ['{3E9A7C15-D048-4B62-A1F3-86C20D5B97E4}']
     /// <summary>Ein Build von AProject mit AConfig und APlatform ist fertig; die Buildnummer erhöhen, wenn die
     /// Einstellung es verlangt.</summary>
-    class procedure ProjectBuilt(const AProject, AConfig, APlatform: string; ASucceeded: Boolean); static;
+    procedure ProjectBuilt(const AProject, AConfig, APlatform: string; ASucceeded: Boolean);
+  end;
+
+  /// <summary>Umsetzung mit den Diensten der Shell; gilt von Create bis Close.</summary>
+  TAtlasVersionInfoService = class(TAtlasDialogFlow, IAtlasVersionInfoService)
+  private
+    FServices: TAtlasVersionInfoServices;
+    /// <summary>Projekte (kleingeschrieben), bei denen der Hinweis „die IDE zählt selbst“ schon kam.</summary>
+    FNoticed: TArray<string>;
+    /// <summary>Wurde der Hinweis für AProject schon gezeigt? Merkt das Projekt beim ersten Aufruf.</summary>
+    function WasNoticed(const AProject: string): Boolean;
+    /// <summary>Erhöht die Buildnummer von AProject nach AWrites; zählt die IDE selbst, folgt nur einmal ein
+    /// Hinweis.</summary>
+    procedure Increment(const AProject: string; const AWrites: TAtlasVersionIncrement);
+  protected
+    /// <inheritdoc/>
+    procedure Forget; override;
+  public
+    /// <summary>Dienst mit den Diensten AServices der Shell.</summary>
+    constructor Create(const AServices: TAtlasVersionInfoServices);
+    /// <summary>Den Dialog für die aktive Projektdatei zeigen.</summary>
+    procedure Execute;
+    /// <inheritdoc/>
+    procedure ProjectBuilt(const AProject, AConfig, APlatform: string; ASucceeded: Boolean);
   end;
 
 implementation
@@ -53,10 +60,11 @@ uses
   Atlas.IDE.Build.VersionInfo.Hosting.Dialog,
   Atlas.IDE.Build.VersionInfo.Hosting.Texts;
 
-{ TAtlasIdeVersionInfo }
+{ TAtlasVersionInfoService }
 
-class procedure TAtlasIdeVersionInfo.Install(const AServices: TAtlasVersionInfoServices);
+constructor TAtlasVersionInfoService.Create(const AServices: TAtlasVersionInfoServices);
 begin
+  inherited Create;
   FServices := AServices;
   // Ohne Meldungsansicht (Tests) bleibt die Meldung still.
   if not Assigned(FServices.Message) then
@@ -66,20 +74,14 @@ begin
       begin
       end;
   end;
-  FInstalled := True;
-  FBusy := False;
-  FNoticed := nil;
 end;
 
-class procedure TAtlasIdeVersionInfo.Uninstall;
+procedure TAtlasVersionInfoService.Forget;
 begin
-  FInstalled := False;
   FServices := Default(TAtlasVersionInfoServices);
-  FBusy := False;
-  FNoticed := nil;
 end;
 
-class function TAtlasIdeVersionInfo.WasNoticed(const AProject: string): Boolean;
+function TAtlasVersionInfoService.WasNoticed(const AProject: string): Boolean;
 var
   mProject, mEntry: string;
 begin
@@ -95,13 +97,14 @@ begin
   FNoticed := FNoticed + [mProject];
 end;
 
-class procedure TAtlasIdeVersionInfo.Execute;
+procedure TAtlasVersionInfoService.Execute;
 var
+  mKeep: IInterface;
   mProject: string;
   mSnapshot: TAtlasVersionSnapshot;
   mDialog: TAtlasVersionInfoDialog;
 begin
-  if not FInstalled or FBusy then
+  if not Ready then
   begin
     Exit;
   end;
@@ -121,22 +124,24 @@ begin
     FServices.Message(TAtlasVersionInfoStrings.Text(TAtlasVersionInfoTextId.NoSnapshot));
     Exit;
   end;
-  FBusy := True;
+  // Meldet sich das Modul ab, solange der Dialog offen ist, lebt das Objekt bis zum Ende dieser Methode.
+  mKeep := Self;
+  Busy := True;
   mDialog := TAtlasVersionInfoDialog.CreateDialog(nil, ExtractFileName(mProject), mSnapshot, FServices.Logic);
   try
     mDialog.OnWrite :=
       function(const AWrites: TArray<TAtlasVersionWrite>): Boolean
       begin
-        Result := FInstalled and Assigned(FServices.Write) and FServices.Write(mProject, AWrites);
+        Result := Assigned(FServices.Write) and FServices.Write(mProject, AWrites);
       end;
     mDialog.ShowModal;
   finally
     mDialog.Free;
-    FBusy := False;
+    Busy := False;
   end;
 end;
 
-class procedure TAtlasIdeVersionInfo.Increment(const AProject: string; const AWrites: TAtlasVersionIncrement);
+procedure TAtlasVersionInfoService.Increment(const AProject: string; const AWrites: TAtlasVersionIncrement);
 begin
   if AWrites.IdeCounts then
   begin
@@ -162,12 +167,12 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeVersionInfo.ProjectBuilt(const AProject, AConfig, APlatform: string; ASucceeded: Boolean);
+procedure TAtlasVersionInfoService.ProjectBuilt(const AProject, AConfig, APlatform: string; ASucceeded: Boolean);
 var
   mMode: TAtlasVersionAutoMode;
   mSnapshot: TAtlasVersionSnapshot;
 begin
-  if not FInstalled or (AProject = '') or not Assigned(FServices.AutoMode) or not Assigned(FServices.Snapshot) or
+  if (AProject = '') or not Assigned(FServices.AutoMode) or not Assigned(FServices.Snapshot) or
     (FServices.Logic = nil) then
   begin
     Exit;

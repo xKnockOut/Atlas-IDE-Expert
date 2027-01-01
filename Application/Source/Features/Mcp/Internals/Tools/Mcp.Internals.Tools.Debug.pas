@@ -29,12 +29,12 @@ uses
   Mcp.Internals.IdeBuilds,
   Mcp.Internals.TestTools,
   Atlas.Common.Projects.Contract,
-  Atlas.Text.Lines,
   Atlas.Text.PathKeys,
   Mcp.Internals.IdeConnection,
   Mcp.Internals.Tools.Question,
   Atlas.Common.Localization.Texts,
-  Atlas.Common.Testing.TestProjects;
+  Atlas.Common.Testing.TestProjects,
+  Atlas.Common.Documents.Contract;
 
 type
 {$SCOPEDENUMS ON}
@@ -144,25 +144,8 @@ begin
   Result := DebugToolFor(AContext, ATool, TMcpArgs.OptionalString(AArguments, 'project'), AArguments);
 end;
 
-/// <summary>Quelldatei zeilenweise; False, wenn sie fehlt.</summary>
-function SourceLines: TMcpReadLines;
-begin
-  Result :=
-    function(const AFileName: string; out ALines: TArray<string>): Boolean
-    var
-      mText: string;
-    begin
-      ALines := nil;
-      Result := ReadSourceText(AFileName, mText);
-      if Result then
-      begin
-        ALines := TTextLines.SplitLines(mText);
-      end;
-    end;
-end;
-
 /// <summary>Ausgewertete Testprojekte unter ARoot; mit AProject nur dieses.</summary>
-function TestProjectsUnder(const ARoot, AProject: string): TArray<TProjectInfo>;
+function TestProjectsUnder(const ARoot, AProject: string; const AEncodings: IFileEncodings): TArray<TProjectInfo>;
 var
   mFileName, mWanted: string;
   mInfo: TProjectInfo;
@@ -179,8 +162,9 @@ begin
   end;
   for mFileName in TTestProjects.FilesUnder(ARoot) do
   begin
-    if ((mWanted = '') or TPathKeys.Same(mFileName, mWanted)) and TTestProjects.IsTestProject(mFileName) and
-      TTestProjects.Load(mFileName, '', '', mInfo) then
+    if ((mWanted = '') or TPathKeys.Same(mFileName, mWanted)) and
+      TTestProjects.IsTestProject(mFileName, AEncodings) and
+      TTestProjects.Load(mFileName, '', '', AEncodings, mInfo) then
     begin
       Result := Result + [mInfo];
     end;
@@ -194,8 +178,8 @@ var
 begin
   mProject := TMcpArgs.OptionalString(AArguments, 'project');
   mTest := Trim(TMcpArgs.OptionalString(AArguments, 'test'));
-  if (mTest = '') or not TMcpTestTools.FindTest(mTest, TestProjectsUnder(AContext.Root, mProject), SourceLines(),
-    mFound, mFullName) then
+  if (mTest = '') or not TMcpTestTools.FindTest(mTest, TestProjectsUnder(AContext.Root, mProject, AContext.Encodings),
+    TMcpTestTools.LinesOf(AContext.Reader()), mFound, mFullName) then
   begin
     // Ohne project startete sonst das aktive Projekt der IDE, das den Test meist nicht enthält.
     if (mTest <> '') and (mProject = '') then

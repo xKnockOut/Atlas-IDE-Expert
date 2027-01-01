@@ -43,6 +43,7 @@ uses
   System.IOUtils,
   ToolsAPI,
   Atlas.Text.AppData,
+  Atlas.Plugin.Dialogs.Flow,
   Atlas.Plugin.Build.Contract,
   Atlas.Plugin.Build.FinishedDeferral,
   Atlas.Plugin.Build.FinishedListener,
@@ -68,6 +69,8 @@ const
 var
   GScope: IAtlasModuleScope;
   GRegistration: IAtlasRegistration;
+  /// <summary>Dienst des Fensters; nil, solange der Teil nicht läuft.</summary>
+  GService: IAtlasInternalErrorService;
 
 procedure HostMessage(AText: string);
 begin
@@ -152,6 +155,16 @@ begin
   Result := TAtlasInternalRestarter.Restart(AProject, mFiles);
 end;
 
+/// <summary>Reicht das Ende eines Compilerlaufs an den Dienst; nach dem Abmelden ohne Wirkung.</summary>
+procedure Evaluate(const AMessages: TArray<TAtlasCompilerMessage>; const AProject: TAtlasCompileProject;
+  ASucceeded: Boolean);
+begin
+  if TAtlasBuildShellInternalErrors.Started then
+  begin
+    GService.Evaluate(AMessages, AProject, ASucceeded);
+  end;
+end;
+
 { TAtlasBuildShellInternalErrors }
 
 class procedure TAtlasBuildShellInternalErrors.Start(const AScope: IAtlasModuleScope);
@@ -180,9 +193,9 @@ begin
       Result := TAtlasBuildShellSettings.Current.BuildInternalErrorHelp;
     end;
   mServices.Message := HostMessage;
-  TAtlasIdeInternalErrors.Install(mServices);
+  GService := TAtlasInternalErrorService.Create(mServices);
   // Erst in Variablen: direkt als Argument übergeben würde das Objekt nie freigegeben.
-  mTarget := TAtlasIdeInternalErrors.Evaluate;
+  mTarget := Evaluate;
   mSink := TAtlasCompileFinishedDeferral.Wrap(TAtlasFeature.Build, mTarget);
   mListener := TAtlasCompileFinishedForwarder.Create(mSink);
   GRegistration := AScope.Provide(IAtlasCompileFinishedListener, mListener);
@@ -195,23 +208,24 @@ begin
     GRegistration.Revoke;
   end;
   GRegistration := nil;
-  TAtlasIdeInternalErrors.Uninstall;
+  TAtlasDialogs.Close(GService);
+  GService := nil;
   GScope := nil;
 end;
 
 class function TAtlasBuildShellInternalErrors.Started: Boolean;
 begin
-  Result := TAtlasIdeInternalErrors.Installed;
+  Result := GService <> nil;
 end;
 
 class procedure TAtlasBuildShellInternalErrors.Show;
 begin
-  TAtlasIdeInternalErrors.Execute;
+  TAtlasDialogs.Execute(GService);
 end;
 
 class function TAtlasBuildShellInternalErrors.HasError: Boolean;
 begin
-  Result := TAtlasIdeInternalErrors.HasError;
+  Result := (GService <> nil) and GService.HasError;
 end;
 
 end.

@@ -19,7 +19,8 @@ uses
   Atlas.Common.Projects.Contract.Group,
   Atlas.Common.Projects.Facts,
   Atlas.Common.Projects.PackageReader,
-  Core.Linter.Host;
+  Core.Linter.Host,
+  Atlas.Common.Documents.Contract;
 
 type
   /// <summary>Was für alle Dateien eines Laufs gleich ist, und die Prüfung einer Datei damit.</summary>
@@ -35,15 +36,17 @@ type
     Programs: TArray<TProgramFacts>;
     /// <summary>Index und Projekt je Datei; nil = ohne Index.</summary>
     Projects: TCheckProjectFunc;
-    /// <summary>Liest die Formulardatei neben einer Unit, etwa aus dem Editor; nil = von der Platte.</summary>
+    /// <summary>Liest die Formulardatei neben einer Unit, etwa aus dem Editor; ohne Zuweisung setzt
+    /// TakeFiles den Leser von der Platte ein.</summary>
     ReadForm: TProjectReadText;
     /// <summary>Gedächtnis der Regeln für diesen Lauf (#3957): Was mehrere Dateien brauchen, etwa die Namen aller
     /// Formulare für unused-public-member, entsteht einmal.</summary>
     Memory: ICheckMemory;
     /// <summary>Bekannte Treffer; nil = keine.</summary>
     Baseline: IRuleBaseline;
-    /// <summary>Liest Packages und Programme aus den Dateien AFiles des Ziels.</summary>
-    procedure TakeFiles(const AFiles: TArray<string>);
+    /// <summary>Liest Packages und Programme aus den Dateien AFiles des Ziels, ohne BOM mit den Vorgaben AEncodings.
+    /// </summary>
+    procedure TakeFiles(const AFiles: TArray<string>; const AEncodings: IFileEncodings);
     /// <summary>Pfad von AFileName relativ zu Root, wie in Ausgabe und Baseline.</summary>
     function PathOf(const AFileName: string): string;
     /// <summary>Pfad von AFileName für die Regeln und die Ausschlüsse, relativ zu RulesRoot.</summary>
@@ -64,14 +67,19 @@ uses
   System.SysUtils,
   Core.Linter.Baseline,
   Core.Linter.Files,
-  Core.Linter.Index;
+  Core.Linter.Index,
+  Core.Bootstrap;
 
 { TLinterFileCheck }
 
-procedure TLinterFileCheck.TakeFiles(const AFiles: TArray<string>);
+procedure TLinterFileCheck.TakeFiles(const AFiles: TArray<string>; const AEncodings: IFileEncodings);
 begin
-  Packages := TLinterFiles.Packages(AFiles);
-  Programs := TProjectFacts.ProgramsOf(TLinterFiles.Programs(AFiles));
+  Packages := TLinterFiles.Packages(AFiles, AEncodings);
+  Programs := TProjectFacts.ProgramsOf(TLinterFiles.Programs(AFiles, AEncodings));
+  if not Assigned(ReadForm) then
+  begin
+    ReadForm := TCoreBootstrap.SourceReader(AEncodings);
+  end;
 end;
 
 function TLinterFileCheck.PathOf(const AFileName: string): string;

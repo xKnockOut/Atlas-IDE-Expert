@@ -16,7 +16,8 @@ uses
   Atlas.Common.Projects.Contract,
   Atlas.Common.Projects.Contract.Group,
   Core.Workspace,
-  Core.Workspace.Visits;
+  Core.Workspace.Visits,
+  Atlas.Common.Documents.Contract;
 
 type
   /// <summary>Gemerktes Projekt zu einem Ursprung (Ordner oder Projektgruppe), leer ohne Wahl.</summary>
@@ -31,6 +32,8 @@ type
     ActiveProject: TCoreRegistryActiveFunc;
     /// <summary>Geöffnete Dokumente vor der Platte, für Hauptquelltexte und Formulare der Prüfprojekte.</summary>
     ReadText: TProjectReadText;
+    /// <summary>Vorgabe-Kodierungen je Ordner, in die die Arbeitsbereiche ihre eintragen; nil = UTF-8.</summary>
+    Encodings: IFolderEncodings;
   end;
 
   /// <summary>Arbeitsbereiche des Servers. Ändern nur im Thread der Nachrichtenschleife unter Lock, weil
@@ -137,6 +140,8 @@ type
     property Lock: TObject read FLock;
     /// <summary>Arbeitsbereiche (gehören dem Register).</summary>
     property Items: TObjectList<TCoreWorkspace> read FItems;
+    /// <summary>Vorgabe-Kodierungen für Dateien der Arbeitsbereiche; nil = UTF-8.</summary>
+    property Encodings: IFolderEncodings read FServices.Encodings;
   end;
 
 implementation

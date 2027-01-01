@@ -186,7 +186,8 @@ begin
   inherited Create;
   FParts := AParts;
   FRetiredResolvers := TObjectList<TUnitResolver>.Create(True);
-  FEncodings := TCoreEncodingReport.Create(AParts.Name, AParts.Root, AParts.Logger, AParts.Transport, AParts.Index);
+  FEncodings := TCoreEncodingReport.Create(AParts.Name, AParts.Root, AParts.Logger, AParts.Transport, AParts.Index,
+    AParts.Setup.Factories.Encodings);
   FService := TIndexService.Create(AParts.Index, AParts.Setup.Factories.IndexFileSystem());
   FProgress := TWorkDoneProgress.Create(AParts.Transport, AParts.ProgressToken);
   Attach;
@@ -352,12 +353,13 @@ begin
   mSource.Packages := TPackageLocatorHold.Create(Result);
   mSource.Index := FParts.Index;
   mSource.CreateLookup := FParts.Setup.Factories.UnitLookup;
+  mSource.Encodings := FParts.Setup.Factories.Encodings;
   // Unit-Aliase der .dproj (DCC_UnitAlias) für Namensauflösung und Vorschläge; die Vorgaben kennt der Index.
   FParts.Index.AddUnitAliases(TUnitAliases.OfProject(ALoaded.Project));
   if Assigned(FParts.Setup.OnGroupProjects) then
   begin
     mSource.GroupOutputsOf := TCorePackageLookups.GroupOutputsOf(FParts.Setup.OnGroupProjects,
-      ALoaded.ProjectFile, ALoaded.Options, FParts.Logger);
+      ALoaded.ProjectFile, ALoaded.Options, FParts.Setup.Factories.Encodings, FParts.Logger);
   end;
   FParts.State.SetLookups(mSource.Packages, TCorePackageLookups.UnitLookupFor(mSource));
 end;
@@ -428,7 +430,8 @@ var
   mKey: string;
 begin
   mFiles := TCoreIndexRequests.FilesOf(ALoaded, ASettings);
-  TCoreIndexRequests.AddPackageFiles(ALoaded.Project, PublishLookups(ALoaded), mFiles, FParts.Logger, FParts.Name);
+  TCoreIndexRequests.AddPackageFiles(ALoaded.Project, PublishLookups(ALoaded),
+    FParts.Setup.Factories.Encodings, mFiles, FParts.Logger, FParts.Name);
   mKey := mFiles.Key(TIndexProjectFiles.Signature(ALoaded.Project, ALoaded.Version));
   Result := mKey <> FSignature;
   if not Result then

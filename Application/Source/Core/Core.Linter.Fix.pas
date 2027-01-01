@@ -213,7 +213,7 @@ var
 begin
   FRulesRoot := TLinterSettings.ConfigFolderOf(AConfigRoot);
   FSettings := TLinterSettings.Load(AConfigRoot);
-  TFileEncodingDefaults.SetFolder(AConfigRoot, FSettings.DefaultEncoding);
+  FHost.Encodings.SetFolder(AConfigRoot, FSettings.DefaultEncoding);
   TLinterSettings.ApplyProfile(FOptions, FSettings);
   FFilter := TLinterSettings.FilterOf(FOptions);
   FAllRules := FHost.Rules.CheckAll;
@@ -239,13 +239,14 @@ begin
   begin
     FGroup := TLinterIndex.Load(FOptions, AConfigRoot, mTimings, nil, FHost);
   end;
-  Result := TLinterFiles.Collect(FOptions.CheckTarget, FSettings, FHost.InstalledVersions, FRoot, ASources);
-  FPackages := TLinterFiles.Packages(Result);
-  FPrograms := TProjectFacts.ProgramsOf(TLinterFiles.Programs(Result));
+  Result := TLinterFiles.Collect(FOptions.CheckTarget, FSettings, FHost.InstalledVersions, FHost.Encodings, FRoot,
+    ASources);
+  FPackages := TLinterFiles.Packages(Result, FHost.Encodings);
+  FPrograms := TProjectFacts.ProgramsOf(TLinterFiles.Programs(Result, FHost.Encodings));
   if FOptions.ChangedRef <> '' then
   begin
     FGit := TLinterChanges.Detect(AConfigRoot, FSettings, FHost);
-    Result := TLinterChanges.Select(FOptions, Result, FGit);
+    Result := TLinterChanges.Select(FOptions, Result, FGit, FHost.Encodings);
   end;
 end;
 
@@ -256,7 +257,7 @@ begin
   Result.Settings := FSettings;
   Result.RelativePath := ARelativePath;
   Result.FileName := AFileName;
-  Result.Project := TLinterIndex.ProjectOf(AFileName, FPackages, FPrograms, FGroup);
+  Result.Project := TLinterIndex.ProjectOf(AFileName, FPackages, FPrograms, FGroup, FHost.Encodings);
   Result.Source := ASource;
   Result.Baseline := FBaseline;
   Result.Filter := FFilter;
@@ -282,7 +283,7 @@ begin
     Exit;
   end;
   try
-    mText := TFileEncoding.LoadFromFile(AFileName, mFormat);
+    mText := TFileEncoding.LoadFromFile(AFileName, FHost.Encodings, mFormat);
   except
     on E: Exception do
     begin

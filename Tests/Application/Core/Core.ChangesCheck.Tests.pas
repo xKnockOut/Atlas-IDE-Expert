@@ -223,7 +223,7 @@ begin
       mRunner: TVcsPartRunner;
     begin
       mRunner := TVcsPartRunner.Create;
-      Result := TShellPlatformAdapters.VcsAccess;
+      Result := TShellPlatformAdapters.VcsAccess(nil);
       Result.Process := AProcess;
       Result.Runner := mRunner;
       mRunner.Answer('status', AStatus);

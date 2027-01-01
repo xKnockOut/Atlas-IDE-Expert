@@ -12,7 +12,8 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Projects.Contract.UnitLookup,
-  Atlas.Common.Query.Contract;
+  Atlas.Common.Query.Contract,
+  Atlas.Common.Documents.Contract;
 
 type
   IMcpWorkspace = interface
@@ -58,6 +59,8 @@ type
     function CheckSource(const AFileName: string): TPascalSource;
     /// <summary>Code-Abfragen über alle Projekte der Gruppe (#1351).</summary>
     function Queries: ICodeQueries;
+    /// <summary>Codepages je Ordner (format.encoding) für Dateien ohne BOM; nil = UTF-8.</summary>
+    function Encodings: IFileEncodings;
     /// <summary>Stand des Namensindex der Bibliothek (#4020) für das Hauptprojekt; der Editor baut ihn auf.</summary>
     function LibraryNames: TLibraryNameStage;
   end;

@@ -80,12 +80,13 @@ uses
   Lsp.Adapters.BlockFolds,
   Lsp.Adapters.SelectionRanges;
 
+/// <summary>.editorconfig ist nach seiner Vorgabe UTF-8, deshalb ohne Vorgabe-Kodierungen.</summary>
 function ReadEditorConfig(const AFileName: string; out AText: string): Boolean;
 begin
   Result := FileExists(AFileName);
   if Result then
   begin
-    AText := TFileEncoding.LoadText(AFileName);
+    AText := TFileEncoding.LoadText(AFileName, nil);
   end;
 end;
 

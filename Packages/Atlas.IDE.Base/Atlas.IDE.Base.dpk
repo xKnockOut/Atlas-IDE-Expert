@@ -890,6 +890,8 @@ contains
   Atlas.IDE.Base.Commands.Hosting.Bindings in 'Source\Features\Commands\Hosting\Atlas.IDE.Base.Commands.Hosting.Bindings.pas',
   Atlas.IDE.Base.Commands.Hosting.Services in 'Source\Features\Commands\Hosting\Atlas.IDE.Base.Commands.Hosting.Services.pas',
   Atlas.Plugin.Forms.Text in '..\Atlas.Plugin\Source\Forms\Atlas.Plugin.Forms.Text.pas',
+  Atlas.Plugin.Dialogs.Contract in '..\Atlas.Plugin\Source\Dialogs\Atlas.Plugin.Dialogs.Contract.pas',
+  Atlas.Plugin.Dialogs.Flow in '..\Atlas.Plugin\Source\Dialogs\Atlas.Plugin.Dialogs.Flow.pas',
   Atlas.Plugin.Forms.Changes in '..\Atlas.Plugin\Source\Forms\Atlas.Plugin.Forms.Changes.pas',
   Atlas.Plugin.Forms.PropertyValues in '..\Atlas.Plugin\Source\Forms\Atlas.Plugin.Forms.PropertyValues.pas',
   Atlas.ToolsApi.Forms.FormDesigner in '..\Atlas.ToolsApi\Source\Forms\Atlas.ToolsApi.Forms.FormDesigner.pas',

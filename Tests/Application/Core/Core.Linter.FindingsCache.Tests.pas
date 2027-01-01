@@ -190,7 +190,6 @@ uses
   System.IOUtils,
   System.DateUtils,
   Atlas.Tests.Files,
-  Atlas.Common.Documents.FileEncoding,
   Rules.Internals.DuplicateCatalog,
   Atlas.Common.Projects.ConditionalSymbols,
   Core.CommandLine,
@@ -258,8 +257,7 @@ begin
   begin
     TDirectory.Delete(FFolder, True);
   end;
-  // Wie Shell.Linter.Tests: Der Lauf merkt sich Ordner in den Encoding-Vorgaben, Listen und bedingten Symbolen.
-  TFileEncodingDefaults.Clear;
+  // Wie Shell.Linter.Tests: Der Lauf merkt sich Ordner in Listen und bedingten Symbolen.
   TSharedUnitListings.Clear;
   TProjectConditionals.Forget;
   TDuplicateBodyCatalog.Shared.Clear;

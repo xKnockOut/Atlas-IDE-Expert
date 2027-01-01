@@ -69,8 +69,7 @@ uses
   System.StrUtils,
   Atlas.Text.Chars,
   Atlas.Text.Lines,
-  Atlas.Text.PathKeys,
-  Atlas.Common.Documents.FileEncoding;
+  Atlas.Text.PathKeys;
 
 function IsBlank(AC: Char): Boolean;
 begin
@@ -461,8 +460,8 @@ begin
   Result := False;
 end;
 
-/// <summary>Deklarationstext der Eigenschaft an ALocation; die Datei AFileName aus AText, andere über AReadText,
-/// sonst von der Platte. False, wenn die Datei fehlt, gesperrt ist oder sich nicht lesen lässt.</summary>
+/// <summary>Deklarationstext der Eigenschaft an ALocation; die Datei AFileName aus AText, andere über AReadText.
+/// False, wenn die Datei fehlt, gesperrt ist oder sich nicht lesen lässt.</summary>
 function PropertyDeclaration(const ALocation: TSymbolLocation; const AFileName, AText: string;
   const AReadText: TDocumentReadText; out ADeclaration: string): Boolean;
 var
@@ -474,8 +473,7 @@ begin
   if not TPathKeys.Same(ALocation.FileName, AFileName) then
   begin
     try
-      Result := (Assigned(AReadText) and AReadText(ALocation.FileName, mText)) or
-        TFileEncoding.TryLoadText(ALocation.FileName, mText);
+      Result := Assigned(AReadText) and AReadText(ALocation.FileName, mText);
     except
       // Gesperrt (EFOpenError) bzw. Lesefehler.
       on EStreamError do

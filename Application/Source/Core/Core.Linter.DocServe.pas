@@ -52,13 +52,11 @@ uses
   System.SysUtils,
   System.SyncObjs,
   Atlas.Common.Configuration.Contract,
-  Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Findings.Output,
   Atlas.Common.DocBrowser.Model,
   Atlas.Common.Localization.Texts,
   Core.Linter.Output,
   Core.Linter.Settings,
-  Core.Linter.Files,
   Atlas.Common.Semantics.Hints.Settings;
 
 {$SCOPEDENUMS ON}
@@ -75,11 +73,6 @@ const
     (De: 'Doku unter %s (Strg+C beendet)'; En: 'Documentation at %s (Ctrl+C stops)'),
     (De: 'Port %d an 127.0.0.1 lässt sich nicht öffnen (belegt?)'; En: 'Cannot open port %d on 127.0.0.1 (in use?)'));
 
-function ReadDocText(const AFileName: string; out AText: string): Boolean;
-begin
-  Result := TLinterFiles.ReadText(AFileName, AText);
-end;
-
 /// <summary>Quelle der Seiten: Doku-Modell zum Index von AProject, Abgleich über Refresh.</summary>
 function SourceOf(AProject: TLinterProjectIndex; const ATitle: string; ABodyDocs: Boolean): TDocServeSource;
 begin
@@ -94,7 +87,11 @@ begin
       mInput.Index := AProject.Index;
       mInput.Files := AProject.Files;
       mInput.Root := AProject.Root;
-      mInput.ReadText := ReadDocText;
+      mInput.ReadText :=
+        function(const AFileName: string; out AText: string): Boolean
+        begin
+          Result := AProject.ReadText(AFileName, AText);
+        end;
       mInput.BodyDocs := ABodyDocs;
       Result := TDocBrowser.Create(mInput);
     end;
@@ -175,7 +172,7 @@ begin
   end;
   try
     mSettings := TLinterSettings.Load(mTarget.ConfigRoot);
-    TFileEncodingDefaults.SetFolder(mTarget.ConfigRoot, mSettings.DefaultEncoding);
+    AHost.Encodings.SetFolder(mTarget.ConfigRoot, mSettings.DefaultEncoding);
     // Erst den Port öffnen: Ist er belegt, scheitert der Aufruf, bevor der Index geladen ist.
     try
       mListener := AHost.HttpListener(mPort);

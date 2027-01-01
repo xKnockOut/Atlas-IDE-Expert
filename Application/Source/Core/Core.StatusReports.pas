@@ -514,12 +514,14 @@ end;
 function TCoreStatusReports.NewIndexResolution: TCoreIndexResolutionStatus;
 var
   mDocuments: IDocumentStore;
+  mEncodings: IFileEncodings;
 begin
   mDocuments := FServices.Documents;
+  mEncodings := FServices.Encodings;
   Result := TCoreIndexResolutionStatus.Create(
     function(const AFileName: string; out AText: string): Boolean
     begin
-      Result := TCoreBootstrap.ReadSourceText(mDocuments, AFileName, AText);
+      Result := TCoreBootstrap.ReadSourceText(mDocuments, AFileName, mEncodings, AText);
     end);
 end;
 

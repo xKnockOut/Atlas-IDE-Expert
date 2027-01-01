@@ -52,7 +52,7 @@ type
     function ResolvedFormatStyleFor(const AUri: string): TFormatStyle;
     /// <summary>Formatstil mit den Editor-Optionen AEditorOptions (nil = keine) und .editorconfig.</summary>
     function ResolvedFormatStyleWith(const AUri: string; const AEditorOptions: TJSONValue): TFormatStyle;
-    /// <summary>Text der Datei AFileName von der Platte; False ohne Datei.</summary>
+    /// <summary>Text der .editorconfig AFileName (immer UTF-8) von der Platte; False ohne Datei.</summary>
     class function ReadFileText(const AFileName: string; out AText: string): Boolean; static;
     /// <summary>Dateien des Projekts von AUri; AKey ist die Projektdatei, sonst die Wurzel. nil ohne Projekt.</summary>
     function ProjectFilesOf(const AUri: string; out AKey: string): TArray<string>;
@@ -103,7 +103,7 @@ begin
   Result := FileExists(AFileName);
   if Result then
   begin
-    AText := TFileEncoding.LoadText(AFileName);
+    AText := TFileEncoding.LoadText(AFileName, nil);
   end;
 end;
 

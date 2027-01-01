@@ -30,6 +30,8 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Plugin.Dialogs.Flow,
+  Atlas.Plugin.Dialogs.Contract,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Base.Core.Host,
   Atlas.ToolsApi.Files.Service,
@@ -41,7 +43,8 @@ uses
 
 var
   GScope: IAtlasModuleScope;
-  GStarted: Boolean;
+  /// <summary>Dienst des Fensters; nil, solange der Teil nicht läuft.</summary>
+  GService: IAtlasDialogCommand;
 
 /// <summary>Nebenläufig zum einen Hintergrundbefehl; startet den Server bei Bedarf.</summary>
 function RunCommand(const ACommand, AArgumentsJson: string; ATimeoutMs: Cardinal; const ADone: TProc<string>): Boolean;
@@ -146,25 +149,24 @@ begin
   mServices.Message := HostMessage;
   mServices.Store := BuildStore;
   mServices.Editing := TAtlasProjectOptionsEditing.Create;
-  TAtlasIdeProjectOptions.Install(mServices);
-  GStarted := True;
+  GService := TAtlasProjectOptionsService.Create(mServices);
 end;
 
 class procedure TAtlasBuildShellProjectOptions.Stop;
 begin
-  TAtlasIdeProjectOptions.Uninstall;
+  TAtlasDialogs.Close(GService);
+  GService := nil;
   GScope := nil;
-  GStarted := False;
 end;
 
 class function TAtlasBuildShellProjectOptions.Started: Boolean;
 begin
-  Result := GStarted;
+  Result := GService <> nil;
 end;
 
 class procedure TAtlasBuildShellProjectOptions.Show;
 begin
-  TAtlasIdeProjectOptions.Execute;
+  TAtlasDialogs.Execute(GService);
 end;
 
 end.

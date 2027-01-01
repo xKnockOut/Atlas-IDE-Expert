@@ -1,15 +1,16 @@
 ﻿unit Atlas.IDE.Build.TabMarkers.Hosting.Service.Tests;
 
 // Dienst der Marken an den Reitern (#563), ohne IDE: Er hängt einen Haken in das Reiter-Steuerelement, solange die
-// Einstellung nicht „Aus“ ist; ein Steuerelement in unbekannter Bauart lässt er in Ruhe und sagt das einmal im Protokoll;
-// „Aus“ und Release hängen alle Haken aus. Der Zeitgeber selbst läuft in den Tests nicht (keine Nachrichtenschleife);
-// Poll löst denselben Takt aus.
+// Einstellung nicht „Aus“ ist; ein Steuerelement in unbekannter Bauart lässt er in Ruhe und sagt das einmal im
+// Protokoll; „Aus“ und Freigeben hängen alle Haken aus. Der Zeitgeber selbst läuft in den Tests nicht (keine
+// Nachrichtenschleife); Poll löst denselben Takt aus.
 
 interface
 
 uses
   DUnitX.TestFramework,
   System.Classes,
+  Atlas.IDE.Build.TabMarkers.Hosting.Service,
   Atlas.IDE.Build.TabMarkers.Contract.Marks,
   Atlas.IDE.Build.TabMarkers.Contract,
   Atlas.IDE.Build.TabMarkers.Hosting.Strip.Tests;
@@ -19,6 +20,7 @@ type
   [Category('Atlas.IDE.Build')]
   TAtlasTabMarkersServiceTests = class
   private
+    FMarkers: TAtlasIdeTabMarkers;
     FControl: TComponent;
     FMode: TAtlasTabMarkMode;
     FLog: TStringList;
@@ -39,7 +41,7 @@ type
     [Test]
     procedure WithoutEditorWindowNothingHappens;
     [Test]
-    procedure ReleaseUnhooksAndStops;
+    procedure FreeingUnhooks;
     [Test]
     procedure FreedControlIsReaped;
   end;
@@ -47,8 +49,7 @@ type
 implementation
 
 uses
-  System.SysUtils,
-  Atlas.IDE.Build.TabMarkers.Hosting.Service;
+  System.SysUtils;
 
 { TAtlasTabMarkersServiceTests }
 
@@ -62,7 +63,7 @@ end;
 
 procedure TAtlasTabMarkersServiceTests.TearDown;
 begin
-  TAtlasIdeTabMarkers.Release;
+  FreeAndNil(FMarkers);
   FreeAndNil(FControl);
   FreeAndNil(FLog);
 end;
@@ -99,35 +100,34 @@ end;
 
 procedure TAtlasTabMarkersServiceTests.TickHooksTheTabControl;
 begin
-  TAtlasIdeTabMarkers.Start(Services);
-  Assert.IsTrue(TAtlasIdeTabMarkers.Started);
-  Assert.AreEqual(0, TAtlasIdeTabMarkers.HookCount, 'vor dem ersten Takt');
-  TAtlasIdeTabMarkers.Poll;
-  Assert.AreEqual(1, TAtlasIdeTabMarkers.HookCount);
+  FMarkers := TAtlasIdeTabMarkers.Create(Services);
+  Assert.AreEqual(0, FMarkers.HookCount, 'vor dem ersten Takt');
+  FMarkers.Poll;
+  Assert.AreEqual(1, FMarkers.HookCount);
   Assert.AreEqual(0, Integer(FLog.Count));
 end;
 
 procedure TAtlasTabMarkersServiceTests.TickHooksEachControlOnlyOnce;
 begin
-  TAtlasIdeTabMarkers.Start(Services);
-  TAtlasIdeTabMarkers.Poll;
-  TAtlasIdeTabMarkers.Poll;
-  TAtlasIdeTabMarkers.Poll;
-  Assert.AreEqual(1, TAtlasIdeTabMarkers.HookCount);
+  FMarkers := TAtlasIdeTabMarkers.Create(Services);
+  FMarkers.Poll;
+  FMarkers.Poll;
+  FMarkers.Poll;
+  Assert.AreEqual(1, FMarkers.HookCount);
 end;
 
 procedure TAtlasTabMarkersServiceTests.OffModeHooksNothingAndUnhooksWhatIsThere;
 begin
   FMode := TAtlasTabMarkMode.Off;
-  TAtlasIdeTabMarkers.Start(Services);
-  TAtlasIdeTabMarkers.SettingsChanged;
-  Assert.AreEqual(0, TAtlasIdeTabMarkers.HookCount, 'ausgeschaltet');
+  FMarkers := TAtlasIdeTabMarkers.Create(Services);
+  FMarkers.SettingsChanged;
+  Assert.AreEqual(0, FMarkers.HookCount, 'ausgeschaltet');
   FMode := TAtlasTabMarkMode.Compiler;
-  TAtlasIdeTabMarkers.SettingsChanged;
-  Assert.AreEqual(1, TAtlasIdeTabMarkers.HookCount, 'eingeschaltet');
+  FMarkers.SettingsChanged;
+  Assert.AreEqual(1, FMarkers.HookCount, 'eingeschaltet');
   FMode := TAtlasTabMarkMode.Off;
-  TAtlasIdeTabMarkers.SettingsChanged;
-  Assert.AreEqual(0, TAtlasIdeTabMarkers.HookCount, 'wieder ausgeschaltet');
+  FMarkers.SettingsChanged;
+  Assert.AreEqual(0, FMarkers.HookCount, 'wieder ausgeschaltet');
 end;
 
 procedure TAtlasTabMarkersServiceTests.UnknownControlIsLeftAloneAndLoggedOnce;
@@ -138,18 +138,18 @@ begin
   try
     FreeAndNil(FControl);
     FControl := mOther;
-    TAtlasIdeTabMarkers.Start(Services);
-    TAtlasIdeTabMarkers.Poll;
-    TAtlasIdeTabMarkers.Poll;
-    TAtlasIdeTabMarkers.Poll;
-    Assert.AreEqual(0, TAtlasIdeTabMarkers.HookCount);
+    FMarkers := TAtlasIdeTabMarkers.Create(Services);
+    FMarkers.Poll;
+    FMarkers.Poll;
+    FMarkers.Poll;
+    Assert.AreEqual(0, FMarkers.HookCount);
     Assert.AreEqual(1, Integer(FLog.Count), 'jeder Takt allein sagt es nicht noch einmal');
     Assert.IsTrue(Pos('ItemRect', FLog[0]) > 0, 'Grund im Protokoll: ' + FLog[0]);
     // Eine geänderte Einstellung gibt der Bauart eine neue Chance (etwa nach einem Update der IDE).
-    TAtlasIdeTabMarkers.SettingsChanged;
+    FMarkers.SettingsChanged;
     Assert.AreEqual(2, Integer(FLog.Count));
   finally
-    TAtlasIdeTabMarkers.Release;
+    FreeAndNil(FMarkers);
     FControl := nil;
     mOther.Free;
   end;
@@ -162,42 +162,37 @@ begin
   mControl := FControl;
   FControl := nil;
   try
-    TAtlasIdeTabMarkers.Start(Services);
-    TAtlasIdeTabMarkers.Poll;
-    Assert.AreEqual(0, TAtlasIdeTabMarkers.HookCount);
+    FMarkers := TAtlasIdeTabMarkers.Create(Services);
+    FMarkers.Poll;
+    Assert.AreEqual(0, FMarkers.HookCount);
     Assert.AreEqual(0, Integer(FLog.Count));
   finally
     FControl := mControl;
   end;
 end;
 
-procedure TAtlasTabMarkersServiceTests.ReleaseUnhooksAndStops;
+procedure TAtlasTabMarkersServiceTests.FreeingUnhooks;
 var
   mBefore, mAfter: TWndMethod;
 begin
   mBefore := TFakeTabControl(FControl).WindowProc;
-  TAtlasIdeTabMarkers.Start(Services);
-  TAtlasIdeTabMarkers.Poll;
-  TAtlasIdeTabMarkers.Release;
-  Assert.IsFalse(TAtlasIdeTabMarkers.Started);
-  Assert.AreEqual(0, TAtlasIdeTabMarkers.HookCount);
+  FMarkers := TAtlasIdeTabMarkers.Create(Services);
+  FMarkers.Poll;
+  FreeAndNil(FMarkers);
   mAfter := TFakeTabControl(FControl).WindowProc;
   Assert.AreEqual(Int64(NativeInt(TMethod(mBefore).Data)), Int64(NativeInt(TMethod(mAfter).Data)),
     'die Kette des Steuerelements ist wie vorher');
-  // Nach dem Abmelden erreicht nichts mehr das Modul.
-  TAtlasIdeTabMarkers.Poll;
-  Assert.AreEqual(0, TAtlasIdeTabMarkers.HookCount);
 end;
 
 procedure TAtlasTabMarkersServiceTests.FreedControlIsReaped;
 begin
-  TAtlasIdeTabMarkers.Start(Services);
-  TAtlasIdeTabMarkers.Poll;
-  Assert.AreEqual(1, TAtlasIdeTabMarkers.HookCount);
+  FMarkers := TAtlasIdeTabMarkers.Create(Services);
+  FMarkers.Poll;
+  Assert.AreEqual(1, FMarkers.HookCount);
   // Die IDE gibt das Steuerelement frei (Editorfenster geschlossen): der nächste Takt räumt den Haken ab.
   FreeAndNil(FControl);
-  TAtlasIdeTabMarkers.Poll;
-  Assert.AreEqual(0, TAtlasIdeTabMarkers.HookCount);
+  FMarkers.Poll;
+  Assert.AreEqual(0, FMarkers.HookCount);
 end;
 
 initialization

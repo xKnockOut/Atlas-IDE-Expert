@@ -73,7 +73,7 @@ uses
 
 function DiskFiles: ISbomFiles;
 begin
-  Result := TSbomDiskFiles.New;
+  Result := TSbomDiskFiles.New(nil);
 end;
 
 /// <summary>Die Befunde zu AName; die übrigen Bibliotheken des Testaufbaus interessieren hier nicht.</summary>

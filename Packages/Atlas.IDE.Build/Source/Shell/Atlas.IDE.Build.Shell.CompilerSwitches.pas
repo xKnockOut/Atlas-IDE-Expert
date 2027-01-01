@@ -15,11 +15,18 @@ type
     class procedure Stop; static;
     /// <summary>True zwischen Start und Stop.</summary>
     class function Started: Boolean; static;
+    /// <summary>Befehl „Compiler-Schalter“: Fenster zeigen und sofort fragen.</summary>
+    class procedure Show; static;
+    /// <summary>Geänderte Einstellungen anwenden.</summary>
+    class procedure ApplySettings; static;
+    /// <summary>Farben nach einem Themenwechsel neu setzen.</summary>
+    class procedure ThemeChanged; static;
   end;
 
 implementation
 
 uses
+  System.SysUtils,
   System.Types,
   Atlas.Plugin.Lsp.Session,
   Atlas.IDE.Base.Core.Host,
@@ -30,6 +37,10 @@ uses
 const
   /// <summary>Kennung des Felds in der Statuszeile.</summary>
   cStatusExtra = 'compilerSwitches';
+
+var
+  /// <summary>Fenster und Statusfeld; nil, solange der Teil nicht läuft.</summary>
+  GSwitches: TAtlasIdeCompilerSwitches;
 
 /// <summary>Zeigt AText mit Hinweis in der Statuszeile; ein Klick öffnet das Fenster, '' leert das Feld.</summary>
 procedure ShowStatus(const AText, AHint: string);
@@ -42,7 +53,7 @@ begin
   TAtlasIdeHost.SetStatusField(cStatusExtra, AText, AHint,
     procedure(APoint: TPoint)
     begin
-      TAtlasIdeCompilerSwitches.ShowWindow;
+      TAtlasBuildShellCompilerSwitches.Show;
     end);
 end;
 
@@ -53,7 +64,7 @@ var
   mLogic: IAtlasCompilerSwitchesLogic;
 begin
   mLogic := TAtlasCompilerSwitchReader.Create;
-  TAtlasIdeCompilerSwitches.Start(mLogic,
+  GSwitches := TAtlasIdeCompilerSwitches.Create(mLogic,
     function: TLspSession
     begin
       Result := TAtlasIdeHost.RunningSession;
@@ -62,13 +73,37 @@ end;
 
 class procedure TAtlasBuildShellCompilerSwitches.Stop;
 begin
-  TAtlasIdeCompilerSwitches.Release;
+  FreeAndNil(GSwitches);
   TAtlasIdeHost.SetStatusExtra(cStatusExtra, '');
 end;
 
 class function TAtlasBuildShellCompilerSwitches.Started: Boolean;
 begin
-  Result := TAtlasIdeCompilerSwitches.Started;
+  Result := GSwitches <> nil;
+end;
+
+class procedure TAtlasBuildShellCompilerSwitches.Show;
+begin
+  if GSwitches <> nil then
+  begin
+    GSwitches.ShowWindow;
+  end;
+end;
+
+class procedure TAtlasBuildShellCompilerSwitches.ApplySettings;
+begin
+  if GSwitches <> nil then
+  begin
+    GSwitches.ApplySettings;
+  end;
+end;
+
+class procedure TAtlasBuildShellCompilerSwitches.ThemeChanged;
+begin
+  if GSwitches <> nil then
+  begin
+    GSwitches.ThemeChanged;
+  end;
 end;
 
 end.

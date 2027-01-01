@@ -61,7 +61,8 @@ uses
   Core.Linter.Output,
   Core.Linter.Settings,
   Core.Linter.Files,
-  Atlas.Common.Localization.Texts;
+  Atlas.Common.Localization.Texts,
+  Atlas.Common.Documents.Contract;
 
 type
 {$SCOPEDENUMS ON}
@@ -122,13 +123,13 @@ begin
 end;
 
 /// <summary>Text der Datei AFileName; False mit Meldung auf stderr, wenn sie nicht lesbar ist.</summary>
-function TryReadText(const AFileName: string; out AText: string): Boolean;
+function TryReadText(const AFileName: string; const AEncodings: IFileEncodings; out AText: string): Boolean;
 var
   mFormat: TFileFormat;
 begin
   AText := '';
   try
-    AText := TFileEncoding.LoadFromFile(AFileName, mFormat);
+    AText := TFileEncoding.LoadFromFile(AFileName, AEncodings, mFormat);
     Result := True;
   except
     on E: Exception do
@@ -143,7 +144,7 @@ end;
 /// einer davon nicht lesbar war.</summary>
 function UnitsOf(const AFiles: TArray<string>; const ARoot, AConfigRoot: string; const ASettings: TServerSettings;
   const AFilter: TFindingFilter; const AExclude: TArray<string>; AShapes: Boolean;
-  out AReadFailed: Boolean): TArray<TDuplicateBodyUnit>;
+  const AEncodings: IFileEncodings; out AReadFailed: Boolean): TArray<TDuplicateBodyUnit>;
 var
   mIndex: Integer;
   mRelative, mRulePath, mText: string;
@@ -162,7 +163,7 @@ begin
     begin
       Continue;
     end;
-    if not TryReadText(AFiles[mIndex], mText) then
+    if not TryReadText(AFiles[mIndex], AEncodings, mText) then
     begin
       AReadFailed := True;
       Continue;
@@ -202,7 +203,7 @@ begin
     Exit(True);
   end;
   try
-    ABaseline := TDuplicateBaseline.Parse(TFileEncoding.LoadFromFile(APath, mFormat));
+    ABaseline := TDuplicateBaseline.Parse(TFileEncoding.LoadFromFile(APath, nil, mFormat));
   except
     on E: Exception do
     begin
@@ -442,16 +443,17 @@ var
   mShapes: TArray<TDuplicateBodyGroup>;
 begin
   mSettings := TLinterSettings.Load(ATarget.ConfigRoot);
-  TFileEncodingDefaults.SetFolder(ATarget.ConfigRoot, mSettings.DefaultEncoding);
+  AHost.Encodings.SetFolder(ATarget.ConfigRoot, mSettings.DefaultEncoding);
   mRuleOptions := RuleOptionsOf(mSettings);
   Result := Default(TDuplicatesFound);
   Result.MinLines := TRuleOptions.Int(mRuleOptions, 'minLines', TDuplicateBodies.cMinBodyLines);
   Result.MinTokens := TRuleOptions.Int(mRuleOptions, 'minTokens', TDuplicateShapes.cMinTokens);
   Result.BaselinePath := BaselinePathOf(AOptions, ATarget.ConfigRoot);
-  mFiles := TLinterFiles.Collect(AOptions.CheckTarget, mSettings, AHost.InstalledVersions, mRoot, mSources);
+  mFiles := TLinterFiles.Collect(AOptions.CheckTarget, mSettings, AHost.InstalledVersions, AHost.Encodings, mRoot,
+    mSources);
   mUnits := UnitsOf(mFiles, mRoot, TLinterSettings.ConfigFolderOf(ATarget.ConfigRoot), mSettings,
     TLinterSettings.FilterOf(AOptions), TRuleOptions.Strings(mRuleOptions, 'exclude', nil),
-    AOptions.DuplicatesStructure, Result.ReadFailed);
+    AOptions.DuplicatesStructure, AHost.Encodings, Result.ReadFailed);
   Result.Units := Length(mUnits);
   Result.Groups := TDuplicateBodies.Find(mUnits, Result.MinLines);
   Result.Shapes := -1;
@@ -478,7 +480,7 @@ begin
   else if TFile.Exists(AFound.BaselinePath) then
   begin
     try
-      mBaseline.KeepStructure(TDuplicateBaseline.Parse(TFileEncoding.LoadFromFile(AFound.BaselinePath, mFormat)));
+      mBaseline.KeepStructure(TDuplicateBaseline.Parse(TFileEncoding.LoadFromFile(AFound.BaselinePath, nil, mFormat)));
     except
       // Eine unlesbare Baseline wird wie bisher überschrieben; strukturgleiche Einträge gibt es dann keine.
       on EDuplicateBaseline do

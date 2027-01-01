@@ -44,6 +44,8 @@ type
     Transport: IJsonRpcTransport;
     Dispatcher: TJsonRpcDispatcher;
     Documents: IDocumentStore;
+    /// <summary>Vorgabe-Kodierungen je Ordner (#121); nil = UTF-8.</summary>
+    Encodings: IFileEncodings;
     Core: TShellDiagnosticsCoreFunc;
     Index: TCoreFoldersIndexFunc;
     CompilerMessages: TShellDiagnosticsMessagesFunc;
@@ -146,16 +148,18 @@ begin
 end;
 
 /// <summary>Liest eine vorhandene Datei mit erkannter Kodierung; False, wenn sie fehlt.</summary>
-function LoadExistingFile(const AFileName: string; out AText: string): Boolean;
-var
-  mFileFormat: TFileFormat;
+function ExistingFilesWith(const AEncodings: IFileEncodings): TPullReadText;
 begin
-  Result := TFile.Exists(AFileName);
-  AText := '';
-  if Result then
-  begin
-    AText := TFileEncoding.LoadFromFile(AFileName, mFileFormat);
-  end;
+  Result :=
+    function(const AFileName: string; out AText: string): Boolean
+    begin
+      Result := TFile.Exists(AFileName);
+      AText := '';
+      if Result then
+      begin
+        AText := TFileEncoding.LoadText(AFileName, AEncodings);
+      end;
+    end;
 end;
 
 { TShellDiagnosticsArea }
@@ -250,7 +254,7 @@ var
   mPull: TLspPullDiagnostics;
 begin
   FPull := TLspPullDiagnostics.Create(FServices.Documents, FSyntax, FServices.Transport, CheckFiles, FileStampOf,
-    LoadExistingFile);
+    ExistingFilesWith(FServices.Encodings));
   mPull := FPull;
   FPull.Busy := IndexPending;
   FPull.FileLabel := FServices.FileLabel;

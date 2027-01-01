@@ -180,7 +180,6 @@
         <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.Composition.pas"/>
         <DCCReference Include="Source\Features\OpenBuild\Hosting\Atlas.IDE.Build.OpenBuild.Hosting.Service.pas"/>
         <DCCReference Include="Source\Features\CompilerSwitches\Hosting\Atlas.IDE.Build.CompilerSwitches.Hosting.Settings.pas"/>
-        <DCCReference Include="Source\Features\CompilerSwitches\Hosting\Atlas.IDE.Build.CompilerSwitches.Hosting.Window.pas"/>
         <DCCReference Include="Source\Features\StartProfiles\Atlas.IDE.Build.StartProfiles.Hosting.EditParts.pas"/>
         <DCCReference Include="Source\Features\StartProfiles\Atlas.IDE.Build.StartProfiles.Hosting.EditDialog.pas"/>
         <DCCReference Include="Source\Features\StartProfiles\Atlas.IDE.Build.StartProfiles.Hosting.Service.pas"/>
@@ -376,7 +375,6 @@
             <FormType>dfm</FormType>
             <DesignClass>TFrame</DesignClass>
         </DCCReference>
-        <DCCReference Include="Source\Features\Twin\Hosting\Atlas.IDE.Build.Twin.Hosting.Window.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.ErrorInsight.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.ChangeCost.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.BuildParts.pas"/>
@@ -416,7 +414,6 @@
             <DesignClass>TFrame</DesignClass>
         </DCCReference>
         <DCCReference Include="Source\Features\Components\Hosting\Atlas.IDE.Build.Components.Hosting.Dialog.pas"/>
-        <DCCReference Include="Source\Features\Components\Hosting\Atlas.IDE.Build.Components.Hosting.Window.pas"/>
         <DCCReference Include="Source\Features\Components\Hosting\Atlas.IDE.Build.Components.Hosting.Service.pas"/>
         <DCCReference Include="Source\Features\ProjectOptions\Hosting\Atlas.IDE.Build.ProjectOptions.Hosting.Service.pas"/>
         <DCCReference Include="Source\Features\ProjectOptions\Hosting\Atlas.IDE.Build.ProjectOptions.Hosting.Dialog.pas"/>
@@ -430,6 +427,7 @@
         <DCCReference Include="Source\Features\ProjectOptions\Internals\Atlas.IDE.Build.ProjectOptions.Internals.Actions.pas"/>
         <DCCReference Include="Source\Features\ProjectOptions\Providers\Atlas.IDE.Build.ProjectOptions.Providers.Editing.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.ProjectOptionSearch.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.Participants.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.PathEditor.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.UnitSources.pas"/>
         <DCCReference Include="Source\Features\ConditionalSymbols\Atlas.IDE.Build.ConditionalSymbols.Contract.pas"/>

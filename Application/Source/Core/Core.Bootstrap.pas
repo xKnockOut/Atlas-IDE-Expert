@@ -22,19 +22,24 @@ uses
 type
   TCoreBootstrap = class
   public
-    /// <summary>Datei lesen wie der Server (Kodierung erkennen); False und '' ohne Datei.</summary>
-    class function ReadSourceText(const AFileName: string; out AText: string): Boolean; overload; static;
+    /// <summary>Datei lesen wie der Server (Kodierung erkennen, ohne BOM und gültiges UTF-8 die Vorgabe aus
+    /// AEncodings; nil = UTF-8); False und '' ohne Datei.</summary>
+    class function ReadSourceText(const AFileName: string; const AEncodings: IFileEncodings;
+      out AText: string): Boolean;
+      overload; static;
     /// <summary>Wie oben, geöffnete Dokumente aus ADocuments haben aber Vorrang vor der Datei auf der Platte.
     /// </summary>
     class function ReadSourceText(const ADocuments: IDocumentStore; const AFileName: string;
-      out AText: string): Boolean; overload; static;
+      const AEncodings: IFileEncodings; out AText: string): Boolean; overload; static;
     /// <summary>ReadSourceText ohne Dokumentspeicher als Leser (die Überladung lässt sich nicht direkt übergeben).
     /// </summary>
-    class function SourceReader: TDocumentReadText; static;
+    class function SourceReader(const AEncodings: IFileEncodings): TDocumentReadText; static;
     /// <summary>Projekte der einzigen .groupproj in ARoot (#648); leer ohne oder mit mehreren Gruppen.</summary>
-    class function GroupProjects(const ARoot: string; const ALogger: ILogger): TArray<string>; static;
+    class function GroupProjects(const ARoot: string; const AEncodings: IFileEncodings;
+      const ALogger: ILogger): TArray<string>; static;
     /// <summary>Projekte der Projektgruppe AGroupFile; leer, wenn sie nicht lesbar ist (Warnung im Log).</summary>
-    class function LoadGroup(const AGroupFile: string; const ALogger: ILogger): TArray<string>; static;
+    class function LoadGroup(const AGroupFile: string; const AEncodings: IFileEncodings;
+      const ALogger: ILogger): TArray<string>; static;
     /// <summary>Ordner der Projektdateien AProjects in ihrer Reihenfolge, ohne Doppelte. Dort sucht der
     /// TPackageLocator die Quelle eines Packages aus requires (#46): Ohne sie fehlen beim Prüfen eines einzelnen
     /// Moduls alle Units des Basis-Packages im Index (#2309).</summary>
@@ -42,7 +47,8 @@ type
     /// <summary>Projekte der nächsten .groupproj in einem Ordner über AProjectFile (höchstens cGroupLevels Ebenen),
     /// die AProjectFile enthält; leer ohne. So kennt --check &lt;Modul&gt;.dproj die Projekte der Gruppe, auch wenn
     /// die Gruppe nicht im Ordner des Projekts liegt (#2309).</summary>
-    class function EnclosingGroupProjects(const AProjectFile: string; const ALogger: ILogger): TArray<string>;
+    class function EnclosingGroupProjects(const AProjectFile: string; const AEncodings: IFileEncodings;
+      const ALogger: ILogger): TArray<string>;
       static;
     /// <summary>%APPDATA%\Atlas\settings.json; ohne APPDATA unter TAppData.Roaming (immer absolut).</summary>
     class function GlobalSettingsFile: string; overload; static;
@@ -85,22 +91,23 @@ uses
 
 { TCoreBootstrap }
 
-class function TCoreBootstrap.ReadSourceText(const AFileName: string; out AText: string): Boolean;
+class function TCoreBootstrap.ReadSourceText(const AFileName: string; const AEncodings: IFileEncodings;
+  out AText: string): Boolean;
 begin
-  Result := TFileEncoding.TryLoadText(AFileName, AText);
+  Result := TFileEncoding.TryLoadText(AFileName, AEncodings, AText);
 end;
 
-class function TCoreBootstrap.SourceReader: TDocumentReadText;
+class function TCoreBootstrap.SourceReader(const AEncodings: IFileEncodings): TDocumentReadText;
 begin
   Result :=
     function(const AFileName: string; out AText: string): Boolean
     begin
-      Result := ReadSourceText(AFileName, AText);
+      Result := ReadSourceText(AFileName, AEncodings, AText);
     end;
 end;
 
 class function TCoreBootstrap.ReadSourceText(const ADocuments: IDocumentStore; const AFileName: string;
-  out AText: string): Boolean;
+  const AEncodings: IFileEncodings; out AText: string): Boolean;
 var
   mDocument: ITextDocument;
 begin
@@ -109,10 +116,11 @@ begin
     AText := mDocument.Text;
     Exit(True);
   end;
-  Result := ReadSourceText(AFileName, AText);
+  Result := ReadSourceText(AFileName, AEncodings, AText);
 end;
 
-class function TCoreBootstrap.GroupProjects(const ARoot: string; const ALogger: ILogger): TArray<string>;
+class function TCoreBootstrap.GroupProjects(const ARoot: string; const AEncodings: IFileEncodings;
+  const ALogger: ILogger): TArray<string>;
 var
   mGroups: TArray<string>;
 begin
@@ -132,7 +140,7 @@ begin
   end;
   if Length(mGroups) = 1 then
   begin
-    Result := LoadGroup(mGroups[0], ALogger);
+    Result := LoadGroup(mGroups[0], AEncodings, ALogger);
   end;
 end;
 
@@ -171,7 +179,7 @@ begin
 end;
 
 class function TCoreBootstrap.EnclosingGroupProjects(const AProjectFile: string;
-  const ALogger: ILogger): TArray<string>;
+  const AEncodings: IFileEncodings; const ALogger: ILogger): TArray<string>;
 const
   // Packages/<Modul>/<Modul>.dproj liegt zwei Ebenen unter der Gruppe; Luft für tiefere Ordner.
   cGroupLevels = 4;
@@ -188,7 +196,7 @@ begin
   mFolder := ExtractFileDir(mProjectFile);
   for mLevel := 0 to cGroupLevels do
   begin
-    Result := GroupProjects(mFolder, ALogger);
+    Result := GroupProjects(mFolder, AEncodings, ALogger);
     if ContainsProject(Result, mProjectFile) then
     begin
       Exit;
@@ -203,11 +211,12 @@ begin
   Result := nil;
 end;
 
-class function TCoreBootstrap.LoadGroup(const AGroupFile: string; const ALogger: ILogger): TArray<string>;
+class function TCoreBootstrap.LoadGroup(const AGroupFile: string; const AEncodings: IFileEncodings;
+  const ALogger: ILogger): TArray<string>;
 begin
   Result := nil;
   try
-    Result := TGroupProjReader.Load(AGroupFile);
+    Result := TGroupProjReader.Load(AGroupFile, AEncodings);
     if ALogger <> nil then
     begin
       ALogger.Info(Format('Projektgruppe %s: %d Projekte', [TLogMarks.Path(AGroupFile), Length(Result)]));
@@ -250,7 +259,7 @@ begin
     Exit;
   end;
   try
-    Result := TFileEncoding.LoadFromFile(AFileName, mFileFormat);
+    Result := TFileEncoding.LoadFromFile(AFileName, nil, mFileFormat);
   except
     // Gerade geschrieben oder gesperrt: Der Server liest sie beim nächsten Ereignis erneut.
     on E: Exception do
@@ -269,7 +278,8 @@ var
   mText: string;
   mIssues: TArray<TConfigurationIssue>;
 begin
-  if not ReadSourceText(ExistingOrLegacyFile(ARoot, cConfigurationFileName, cLegacyConfigurationFileName), mText) then
+  if not ReadSourceText(ExistingOrLegacyFile(ARoot, cConfigurationFileName, cLegacyConfigurationFileName), nil,
+    mText) then
   begin
     Exit(TServerSettings.Default);
   end;

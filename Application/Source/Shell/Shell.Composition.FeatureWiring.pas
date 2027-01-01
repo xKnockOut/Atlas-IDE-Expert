@@ -75,6 +75,7 @@ begin
     begin
       Result := AParts.ReadSourceText(AFileName, AText);
     end;
+  mServices.Slash.Encodings := AParts.Encodings;
   // Die .dproj geht über das Plugin in die IDE, wenn der Client applyEdit kann (#397).
   mServices.Slash.ClientAppliesEdits :=
     function: Boolean

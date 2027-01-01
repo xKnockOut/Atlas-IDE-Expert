@@ -60,6 +60,8 @@ uses
 var
   GScope: IAtlasModuleScope;
   GOpenBuild: TAtlasIdeOpenBuild;
+  /// <summary>Lief „Beim Öffnen bauen“ in dieser IDE-Sitzung schon einmal?</summary>
+  GOpenBuildStarted: Boolean;
   /// <summary>Teilnehmer „Laufendes Programm vor dem Build beenden“ (#551).</summary>
   GRunningParticipant: IAtlasCompileParticipant;
 
@@ -90,7 +92,8 @@ begin
     procedure(AText: string)
     begin
       TAtlasIdeHost.Report(AText);
-    end, OpenBuildHost);
+    end, OpenBuildHost, not GOpenBuildStarted);
+  GOpenBuildStarted := True;
 end;
 
 procedure StopOpenBuild;

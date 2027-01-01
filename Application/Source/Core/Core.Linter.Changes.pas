@@ -13,7 +13,8 @@ uses
   Atlas.Common.History.ChangedFiles,
   Core.CommandLine,
   Core.VersionControlChanges,
-  Core.Linter.Host;
+  Core.Linter.Host,
+  Atlas.Common.Documents.Contract;
 
 type
   TLinterChanges = class
@@ -24,7 +25,7 @@ type
       TVcsChanges; static;
     /// <summary>Teilmenge von AFiles nach den Änderungen; AGit bleibt für --changed-lines geladen.</summary>
     class function Select(const AOptions: TCommandLineOptions; const AFiles: TArray<string>;
-      AGit: TVcsChanges): TArray<string>; static;
+      AGit: TVcsChanges; const AEncodings: IFileEncodings): TArray<string>; static;
     /// <summary>Nur Treffer in geänderten Zeilen von AFileName.</summary>
     class function InChangedLines(const AFindings: TArray<TRuleFinding>; AGit: TVcsChanges;
       const AFileName: string): TArray<TRuleFinding>; static;
@@ -69,12 +70,12 @@ end;
 
 /// <summary>Include-Namen, die AFileName über $I einbindet, damit eine geänderte Include-Datei ihre Unit
 /// auswählt.</summary>
-function IncludeNamesOf(const AFileName: string): TArray<string>;
+function IncludeNamesOf(const AFileName: string; const AEncodings: IFileEncodings): TArray<string>;
 var
   mFormat: TFileFormat;
 begin
   try
-    Result := TChangedFiles.IncludeNames(TFileEncoding.LoadFromFile(AFileName, mFormat));
+    Result := TChangedFiles.IncludeNames(TFileEncoding.LoadFromFile(AFileName, AEncodings, mFormat));
   except
     on EFileStreamError do
       Result := nil;
@@ -82,15 +83,18 @@ begin
 end;
 
 class function TLinterChanges.Select(const AOptions: TCommandLineOptions; const AFiles: TArray<string>;
-  AGit: TVcsChanges): TArray<string>;
+  AGit: TVcsChanges; const AEncodings: IFileEncodings): TArray<string>;
+var
+  mEncodings: IFileEncodings;
 begin
+  mEncodings := AEncodings;
   AGit.Load(AOptions.ChangedRef, AOptions.ChangedMergeBase,
     AOptions.ChangedMergeBase and (AOptions.ChangedRef = TCommandLineOptions.cDefaultChangedBase),
     AOptions.IncludeUncommitted, AOptions.ChangedLines);
   Result := TChangedFiles.Select(AGit.Files, AFiles,
     function(const AFileName: string): TArray<string>
     begin
-      Result := IncludeNamesOf(AFileName);
+      Result := IncludeNamesOf(AFileName, mEncodings);
     end);
   TLinterOutput.Error(cTexts[TLinterChangesText.Changed].Fmt([AGit.Name, Length(Result), Length(AFiles),
     AOptions.ChangedRef]));

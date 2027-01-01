@@ -32,7 +32,6 @@ implementation
 uses
   System.SysUtils,
   Atlas.Common.Configuration.Contract,
-  Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Findings.Output,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Sbom.Root,
@@ -170,10 +169,10 @@ begin
   end;
   try
     mSettings := SettingsOf(AOptions, mTarget.ConfigRoot);
-    TFileEncodingDefaults.SetFolder(mTarget.ConfigRoot, mSettings.DefaultEncoding);
+    AHost.Factories.Encodings.SetFolder(mTarget.ConfigRoot, mSettings.DefaultEncoding);
     if not TCoreSbom.Run(mRequest, mSettings, AHost, mEntries, mError) then
     begin
-      TFileEncodingDefaults.RemoveFolder(mTarget.ConfigRoot);
+      AHost.Factories.Encodings.RemoveFolder(mTarget.ConfigRoot);
       TLinterOutput.Error(mError);
       Exit(TFindingsOutput.cExitFailure);
     end;
@@ -181,11 +180,11 @@ begin
     Report(AOptions, mEntries, mRequest, mJson);
     Result := TFindingsOutput.cExitClean;
     // Die Vorgabe gilt nur für diesen Lauf; ein Lauf nach dem anderen im selben Prozess lässt keine Einträge liegen.
-    TFileEncodingDefaults.RemoveFolder(mTarget.ConfigRoot);
+    AHost.Factories.Encodings.RemoveFolder(mTarget.ConfigRoot);
   except
     on E: Exception do
     begin
-      TFileEncodingDefaults.RemoveFolder(mTarget.ConfigRoot);
+      AHost.Factories.Encodings.RemoveFolder(mTarget.ConfigRoot);
       TLinterOutput.Error(E.Message);
       Result := TFindingsOutput.cExitFailure;
     end;

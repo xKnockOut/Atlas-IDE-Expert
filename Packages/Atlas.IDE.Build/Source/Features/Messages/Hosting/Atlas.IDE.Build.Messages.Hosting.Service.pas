@@ -8,7 +8,7 @@
 /// - Execute (Befehl der Palette und Eintrag im Untermenü „Build“): der modale Dialog
 ///   (Atlas.IDE.Build.Messages.Hosting.Dialog) mit dem Bericht des Projekts; „Zur Stelle“ schließt ihn und springt.
 /// - Dienste (Sprung, Erklärung der Nummer, aktives Projekt, Meldungen) reicht die Shell als
-///   TAtlasBuildMessagesServices herein und nimmt sie beim Abmelden zurück (Regel 3).
+///   TAtlasBuildMessagesServices herein und gibt den Dienst beim Abmelden frei (Regel 3).
 /// Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Build.Messages.Hosting.Service;
 
@@ -16,40 +16,43 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.Plugin.Dialogs.Contract,
+  Atlas.Plugin.Dialogs.Flow,
   Atlas.Plugin.Build.Contract,
   Atlas.IDE.Build.Framework.BuildReport.Contract,
   Atlas.IDE.Build.Framework.BuildReport.History,
   Atlas.IDE.Build.Messages.Contract;
 
 type
-  TAtlasIdeBuildMessages = class
-  private class var
+  /// <summary>„Compilermeldungen gruppieren und vergleichen …“ als Befehl und der Verlauf der Builds.</summary>
+  IAtlasBuildMessagesService = interface(IAtlasDialogCommand)
+    ['{B9047E3D-C6A1-4F58-92DB-7D1E5A80F346}']
+    /// <summary>Einen bewerteten Build in den Verlauf eintragen.</summary>
+    procedure Remember(const AMessages: TArray<TAtlasCompilerMessage>; const AProject: TAtlasCompileProject;
+      const AVerdict: TAtlasBuildVerdict);
+  end;
+
+  /// <summary>Umsetzung mit den Diensten der Shell; gilt von Create bis Close.</summary>
+  TAtlasBuildMessagesService = class(TAtlasDialogFlow, IAtlasBuildMessagesService)
+  private
     FServices: TAtlasBuildMessagesServices;
-    FInstalled: Boolean;
     FHistory: TAtlasBuildHistory;
     FGrouping: TAtlasMessageGrouping;
-    /// <summary>Der Dialog ist offen; ein zweiter Aufruf solange tut nichts.</summary>
-    FBusy: Boolean;
-    /// <summary>Abgemeldet, solange der Dialog offen war: Der Verlauf fällt nach dem Schließen weg.</summary>
-    FDropAfterClose: Boolean;
     /// <summary>Meldet den Build ABuild als langsam, wenn er gegenüber den vergleichbaren über der eingestellten
     /// Schwelle liegt.</summary>
-    class procedure NoteSlow(const ABuild: TAtlasBuildRecord); static;
+    procedure NoteSlow(const ABuild: TAtlasBuildRecord);
+  protected
+    /// <inheritdoc/>
+    procedure Forget; override;
   public
-    /// <summary>Übernimmt die Dienste AServices und legt den Verlauf an, wenn es keinen gibt.</summary>
-    class procedure Install(const AServices: TAtlasBuildMessagesServices); static;
-    /// <summary>Vergisst die Dienste und gibt den Verlauf frei; ist der Dialog offen, erst nach dem
-    /// Schließen.</summary>
-    class procedure Uninstall; static;
-    /// <summary>Sind die Dienste übernommen?</summary>
-    class function Installed: Boolean; static;
-    /// <summary>Verlauf; nil ohne Dienst.</summary>
-    class function History: TAtlasBuildHistory; static;
-    /// <summary>Einen bewerteten Build in den Verlauf eintragen.</summary>
-    class procedure Remember(const AMessages: TArray<TAtlasCompilerMessage>; const AProject: TAtlasCompileProject;
-      const AVerdict: TAtlasBuildVerdict); static;
+    /// <summary>Dienst mit den Diensten AServices der Shell.</summary>
+    constructor Create(const AServices: TAtlasBuildMessagesServices);
+    destructor Destroy; override;
+    /// <inheritdoc/>
+    procedure Remember(const AMessages: TArray<TAtlasCompilerMessage>; const AProject: TAtlasCompileProject;
+      const AVerdict: TAtlasBuildVerdict);
     /// <summary>Dialog zeigen; ohne Build seit dem Start der IDE nur eine Meldung.</summary>
-    class procedure Execute; static;
+    procedure Execute;
   end;
 
 implementation
@@ -70,7 +73,7 @@ begin
   end;
 end;
 
-/// <summary>Meldung „noch kein Build“; ohne Meldungsansicht (Abbau läuft: Uninstall leert die Dienste) bleibt sie
+/// <summary>Meldung „noch kein Build“; ohne Meldungsansicht (Abbau läuft: Close leert die Dienste) bleibt sie
 /// still.</summary>
 procedure SayNoBuild(const AServices: TAtlasBuildMessagesServices);
 begin
@@ -80,47 +83,32 @@ begin
   end;
 end;
 
-{ TAtlasIdeBuildMessages }
+{ TAtlasBuildMessagesService }
 
-class procedure TAtlasIdeBuildMessages.Install(const AServices: TAtlasBuildMessagesServices);
+constructor TAtlasBuildMessagesService.Create(const AServices: TAtlasBuildMessagesServices);
 begin
+  inherited Create;
   FServices := AServices;
-  FInstalled := True;
-  FDropAfterClose := False;
-  if FHistory = nil then
-  begin
-    FHistory := TAtlasBuildHistory.Create;
-  end;
+  FHistory := TAtlasBuildHistory.Create;
 end;
 
-class procedure TAtlasIdeBuildMessages.Uninstall;
+procedure TAtlasBuildMessagesService.Forget;
 begin
-  FInstalled := False;
   FServices := Default(TAtlasBuildMessagesServices);
-  if FBusy then
-  begin
-    FDropAfterClose := True;
-    Exit;
-  end;
-  FreeAndNil(FHistory);
 end;
 
-class function TAtlasIdeBuildMessages.Installed: Boolean;
+destructor TAtlasBuildMessagesService.Destroy;
 begin
-  Result := FInstalled;
+  FHistory.Free;
+  inherited;
 end;
 
-class function TAtlasIdeBuildMessages.History: TAtlasBuildHistory;
-begin
-  Result := FHistory;
-end;
-
-class procedure TAtlasIdeBuildMessages.Remember(const AMessages: TArray<TAtlasCompilerMessage>;
+procedure TAtlasBuildMessagesService.Remember(const AMessages: TArray<TAtlasCompilerMessage>;
   const AProject: TAtlasCompileProject; const AVerdict: TAtlasBuildVerdict);
 var
   mRecord: TAtlasBuildRecord;
 begin
-  if not FInstalled or (FHistory = nil) or (AProject.FileName = '') then
+  if Closed or (AProject.FileName = '') then
   begin
     Exit;
   end;
@@ -129,7 +117,7 @@ begin
   FHistory.Add(mRecord);
 end;
 
-class procedure TAtlasIdeBuildMessages.NoteSlow(const ABuild: TAtlasBuildRecord);
+procedure TAtlasBuildMessagesService.NoteSlow(const ABuild: TAtlasBuildRecord);
 var
   mVerdict: TAtlasSlowBuildVerdict;
 begin
@@ -145,15 +133,16 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeBuildMessages.Execute;
+procedure TAtlasBuildMessagesService.Execute;
 var
+  mKeep: IInterface;
   mDialog: TAtlasMessagesDialog;
   mProject: string;
   mJump: TAtlasMessageRow;
   mHasJump: Boolean;
   mStarts: TAtlasRoutineStarts;
 begin
-  if not FInstalled or FBusy or (FHistory = nil) then
+  if not Ready then
   begin
     Exit;
   end;
@@ -162,10 +151,12 @@ begin
     SayNoBuild(FServices);
     Exit;
   end;
+  // Meldet sich das Modul ab, solange der Dialog offen ist, lebt das Objekt bis zum Ende dieser Methode.
+  mKeep := Self;
   mProject := ActiveProjectOf(FServices);
   mHasJump := False;
   mJump := Default(TAtlasMessageRow);
-  FBusy := True;
+  Busy := True;
   // Wo eine Routine beginnt, liest der Bericht aus den Dateien der Meldungen (Folgefehler, #560), solange der Dialog
   // offen ist.
   mStarts := nil;
@@ -185,19 +176,12 @@ begin
       mDialog.Free;
     end;
   finally
-    if FHistory <> nil then
-    begin
-      FHistory.RoutineStart := nil;
-    end;
+    FHistory.RoutineStart := nil;
     mStarts.Free;
-    FBusy := False;
-    if FDropAfterClose then
-    begin
-      FreeAndNil(FHistory);
-    end;
+    Busy := False;
   end;
   // Erst nach dem Schließen: Der Editor soll den Fokus bekommen, nicht der Dialog.
-  if mHasJump and FInstalled and Assigned(FServices.Jump) then
+  if mHasJump and Assigned(FServices.Jump) then
   begin
     FServices.Jump(mJump.FileName, mJump.Line, mJump.Column);
   end;

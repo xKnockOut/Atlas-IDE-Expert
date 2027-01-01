@@ -35,7 +35,8 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Testing.Coverage,
   Atlas.Common.Testing.Coverage.Report,
-  Atlas.Common.Localization.Texts;
+  Atlas.Common.Localization.Texts,
+  Atlas.Common.Documents.Contract;
 
 type
 {$SCOPEDENUMS ON}
@@ -132,7 +133,7 @@ begin
 end;
 
 /// <summary>Routinen aus dem Index des Servers; fehlt die Unit dort oder ohne Rümpfe, frisch aus der Datei.</summary>
-function SymbolsFrom(const AIndex: ISymbolIndex): TTestCoverageSymbols;
+function SymbolsFrom(const AIndex: ISymbolIndex; const AEncodings: IFileEncodings): TTestCoverageSymbols;
 begin
   Result :=
     function(const AFileName: string): TArray<TIndexSymbol>
@@ -143,7 +144,7 @@ begin
       begin
         Exit(mUnit.Symbols);
       end;
-      Result := TTestCoverageReport.SymbolsOfFile(AFileName);
+      Result := TTestCoverageReport.SymbolsOfFile(AFileName, AEncodings);
     end;
 end;
 
@@ -158,7 +159,8 @@ begin
   mQuery.Area := TMcpArgs.OptionalString(AArguments, 'area');
   mQuery.UnitName := TMcpArgs.OptionalString(AArguments, 'unit');
   mQuery.Json := TextFormatOf(AArguments) = 'json';
-  mQuery.Symbols := SymbolsFrom(AContext.Index);
+  mQuery.Symbols := SymbolsFrom(AContext.Index, AContext.Encodings);
+  mQuery.Encodings := AContext.Encodings;
   try
     Result := TTestCoverageReport.Answer(mQuery, mHasReport);
   except

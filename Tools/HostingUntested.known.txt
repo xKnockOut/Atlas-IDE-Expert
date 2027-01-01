@@ -5,18 +5,13 @@ Atlas.IDE.Analysis.Architecture.Hosting.Frame.Build
 Atlas.IDE.Analysis.Architecture.Hosting.Frame.Data
 Atlas.IDE.Analysis.Architecture.Hosting.Frame.Events
 Atlas.IDE.Analysis.Architecture.Hosting.Frame.Fill
-Atlas.IDE.Analysis.Architecture.Hosting.Service
 Atlas.IDE.Analysis.Architecture.Hosting.Window
 Atlas.IDE.Analysis.Hotspots.Hosting.Chart
-Atlas.IDE.Analysis.Hotspots.Hosting.Service
 Atlas.IDE.Analysis.Hotspots.Hosting.Window
 Atlas.IDE.Analysis.MetricsLens.Hosting.Lens
-Atlas.IDE.Analysis.RoleUnit.Hosting.Command
 Atlas.IDE.Analysis.SymbolPath.Hosting.Service
 Atlas.IDE.Analysis.SymbolPath.Hosting.Suggestions
-Atlas.IDE.Analysis.UnitRelations.Hosting.Service
 Atlas.IDE.Analysis.UnitRelations.Hosting.Window
-Atlas.IDE.Analysis.UnitSplit.Hosting.Service
 Atlas.IDE.Assistants.Access.Hosting.DebugBar
 Atlas.IDE.Assistants.Access.Hosting.LinkEditor
 Atlas.IDE.Assistants.Access.Hosting.LinkMenu
@@ -75,9 +70,7 @@ Atlas.IDE.Bookmarks.Marks.Hosting.QuickColumn
 Atlas.IDE.Bookmarks.Marks.Hosting.QuickPopups
 Atlas.IDE.Bookmarks.Marks.Hosting.TourBar
 Atlas.IDE.Build.CompilerSwitches.Hosting.Service
-Atlas.IDE.Build.CompilerSwitches.Hosting.Window
 Atlas.IDE.Build.Components.Hosting.Service
-Atlas.IDE.Build.Components.Hosting.Window
 Atlas.IDE.Build.DeprecatedUsages.Hosting.Service
 Atlas.IDE.Build.ExeSize.Hosting.Service
 Atlas.IDE.Build.Messages.Hosting.Chart
@@ -97,7 +90,6 @@ Atlas.IDE.Build.Tasks.Hosting.Output
 Atlas.IDE.Build.Tasks.Hosting.Pickers
 Atlas.IDE.Build.Tasks.Hosting.Ticker
 Atlas.IDE.Build.Tasks.Hosting.TrustDialog
-Atlas.IDE.Build.Twin.Hosting.Window
 Atlas.IDE.Build.Twin.Hosting.WindowTexts
 Atlas.IDE.Build.VersionInfo.Hosting.Service
 Atlas.IDE.BuildPipeline.Pipeline.Hosting.Delivery

@@ -54,7 +54,7 @@ type
     [Test]
     procedure RunEditOfSearchPathNormalizesAsList;
     [Test]
-    procedure UninstallLeavesOpenDialogReadOnly;
+    procedure CloseLeavesOpenDialogReadOnly;
     /// <summary>Unter der letzten Zeile gibt es kein Menü, auch nicht zur zuvor angeklickten Zelle; über die Tastatur
     /// gilt danach wieder die markierte Zeile (#4586).</summary>
     [Test]
@@ -68,6 +68,7 @@ uses
   System.Types,
   System.UITypes,
   Vcl.ComCtrls,
+  Atlas.Plugin.Dialogs.Contract,
   Atlas.Vcl.Controls.ListView,
   Atlas.IDE.Build.ProjectOptions.Contract,
   Atlas.IDE.Build.ProjectOptions.Providers.View,
@@ -654,10 +655,12 @@ begin
   end;
 end;
 
-procedure TAtlasProjectOptionsDialogTests.UninstallLeavesOpenDialogReadOnly;
+procedure TAtlasProjectOptionsDialogTests.CloseLeavesOpenDialogReadOnly;
 var
   mStore: TAtlasProjectOptionsStoreDouble;
   mServices: TAtlasProjectOptionsServices;
+  mService: TAtlasProjectOptionsService;
+  mKeep: IAtlasDialogCommand;
   mDialog: TObject;
   mBefore: string;
 begin
@@ -666,15 +669,16 @@ begin
     mServices := Default(TAtlasProjectOptionsServices);
     mServices.Store := mStore.Store;
     mServices.Editing := Editing;
-    TAtlasIdeProjectOptions.Install(mServices);
-    mDialog := TAtlasIdeProjectOptions.OpenDialog(Projects([cApp]), SampleView);
+    mService := TAtlasProjectOptionsService.Create(mServices);
+    mKeep := mService;
+    mDialog := mService.OpenDialog(Projects([cApp]), SampleView);
     try
       TAtlasDialogSmoke.Realize(TAtlasProjectOptionsDialog(mDialog));
       Assert.IsTrue(Length(TAtlasProjectOptionsDialog(mDialog).Grid.MenuActions(cOptimizeRow, cDebugColumn)) > 0,
         'vor dem Abmelden bearbeitbar');
       mBefore := mStore.Snapshot;
       // Modul abgemeldet, Dialog noch offen: nur lesend, die (freigegebene) Sitzung wird nicht mehr erreicht.
-      TAtlasIdeProjectOptions.Uninstall;
+      mKeep.Close;
       Assert.AreEqual(0, Integer(Length(TAtlasProjectOptionsDialog(mDialog).Grid.MenuActions(cOptimizeRow,
         cDebugColumn))));
       TAtlasProjectOptionsDialog(mDialog).Grid.RunAction(cOptimizeRow, cDebugColumn, TAtlasProjectOptionAction.Edit,
@@ -684,10 +688,9 @@ begin
       Assert.IsFalse(TAtlasProjectOptionsDialog(mDialog).Grid.Shown[cOptimizeRow].Cells[0].Pending);
       Assert.IsFalse(TAtlasProjectOptionsDialog(mDialog).SaveButton.Enabled);
     finally
-      TAtlasIdeProjectOptions.CloseDialog(mDialog);
+      mService.CloseDialog(mDialog);
     end;
   finally
-    TAtlasIdeProjectOptions.Uninstall;
     mStore.Free;
   end;
 end;

@@ -14,10 +14,11 @@ uses
   System.Generics.Collections,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.PublishedMembersCache,
-  Atlas.Common.Semantics.Rationale;
+  Atlas.Common.Semantics.Rationale,
+  Atlas.Common.Documents.Contract;
 
 type
-  TMcpReadText = reference to function(const AFileName: string; out AText: string): Boolean;
+  TMcpReadText = TDocumentReadText;
   /// <summary>Package (.dpk), das die Unit in contains führt; '' ohne.</summary>
   TMcpPackageOf = reference to function(const AUnitName: string): string;
   /// <summary>Einstellungen der Begründungen (#1123) des Arbeitsbereichs.</summary>
@@ -125,7 +126,6 @@ uses
   System.StrUtils,
   System.Math,
   Atlas.Common.Rationale.Contract,
-  Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.XmlDoc,
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Semantics.DocLoader,
@@ -466,17 +466,6 @@ begin
   end;
 end;
 
-/// <summary>Derselbe Leser als TDocumentReadText; eigene Routine, damit die Methodenreferenz keinen fremden
-/// Rahmen festhält.</summary>
-function AsDocumentReader(const AReadText: TMcpReadText): TDocumentReadText;
-begin
-  Result :=
-    function(const AFileName: string; out AText: string): Boolean
-    begin
-      Result := AReadText(AFileName, AText);
-    end;
-end;
-
 /// <summary>Doku vom Rumpf (#2426) aus ADoc: ganz mit Herkunft (Zeile 1-basiert), wenn sie die Doku ist,
 /// sonst nur die Anmerkung zur Umsetzung.</summary>
 procedure AddBodyDocText(ALines: TStrings; const ADoc: TXmlDoc);
@@ -512,7 +501,7 @@ begin
   end;
   mResolver := TNameResolver.Create(AIndex);
   try
-    mLoader := TDocLoader.Create(mResolver, AsDocumentReader(AReadText));
+    mLoader := TDocLoader.Create(mResolver, AReadText);
     try
       mDoc := mLoader.Load(TResolvedSymbol.FromIndex(mUnit, ALocation.Symbol), TTextLines.SplitLines(AText),
         ALocation.Symbol.Range.StartPos.Line, True);
@@ -540,7 +529,7 @@ begin
   end;
   mResolver := TNameResolver.Create(AIndex);
   try
-    mEffects := TEffectAnalysis.Collect(TEffectSource.Create(mResolver, AIndex, AsDocumentReader(AReadText), nil,
+    mEffects := TEffectAnalysis.Collect(TEffectSource.Create(mResolver, AIndex, AReadText, nil,
       TEffectAnalysis.cDefaultDepth), TResolvedSymbol.FromIndex(mUnit, ALocation.Symbol));
   finally
     mResolver.Free;

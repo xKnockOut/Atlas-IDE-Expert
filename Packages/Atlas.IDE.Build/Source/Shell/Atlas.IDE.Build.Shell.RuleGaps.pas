@@ -32,6 +32,7 @@ uses
   System.Types,
   System.Math,
   Vcl.Clipbrd,
+  Atlas.Plugin.Dialogs.Flow,
   Atlas.Plugin.Build.Contract,
   Atlas.Plugin.Diagnostics.Contract,
   Atlas.Plugin.Projects.OptionValues,
@@ -53,6 +54,8 @@ uses
 var
   GScope: IAtlasModuleScope;
   GRegistration: IAtlasRegistration;
+  /// <summary>Dienst des Fensters; nil, solange der Teil nicht läuft.</summary>
+  GService: IAtlasRuleGapService;
   GCompare: IAtlasRuleGapCompare;
 
 /// <summary>Befehl nach einem Bau: nur, wenn der Server schon läuft.</summary>
@@ -156,6 +159,15 @@ begin
   end;
 end;
 
+/// <summary>Reicht das Ende des Abgleichs an den Dialog; nach dem Abmelden ohne Wirkung.</summary>
+procedure CompareFinished(AState: TAtlasRuleGapState; AFound: Integer);
+begin
+  if GService <> nil then
+  begin
+    GService.CompareFinished(AState, AFound);
+  end;
+end;
+
 { TAtlasBuildShellRuleGaps }
 
 class procedure TAtlasBuildShellRuleGaps.Start(const AScope: IAtlasModuleScope);
@@ -165,11 +177,11 @@ var
   mListener: IAtlasBuildVerdictListener;
 begin
   GScope := AScope;
-  TAtlasIdeRuleGaps.Install(DialogServices);
+  GService := TAtlasRuleGapService.Create(DialogServices);
   mServices := Default(TAtlasRuleGapCompareServices);
   mServices.Run := RunInBackground;
   mServices.DelphiVersion := IdeVersion;
-  mServices.Finished := TAtlasIdeRuleGaps.CompareFinished;
+  mServices.Finished := CompareFinished;
   GCompare := TAtlasRuleGapCompare.Create(mServices);
   // Erst in Variablen: direkt als Argument übergeben würde das Objekt nie freigegeben.
   mSink := PassBuild;
@@ -189,18 +201,19 @@ begin
     GCompare.Close;
   end;
   GCompare := nil;
-  TAtlasIdeRuleGaps.Uninstall;
+  TAtlasDialogs.Close(GService);
+  GService := nil;
   GScope := nil;
 end;
 
 class function TAtlasBuildShellRuleGaps.Started: Boolean;
 begin
-  Result := TAtlasIdeRuleGaps.Installed;
+  Result := GService <> nil;
 end;
 
 class procedure TAtlasBuildShellRuleGaps.Show;
 begin
-  TAtlasIdeRuleGaps.Execute;
+  TAtlasDialogs.Execute(GService);
 end;
 
 end.

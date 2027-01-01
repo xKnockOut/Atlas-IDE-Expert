@@ -421,6 +421,7 @@ begin
   mCore := FCore;
   Result := Default(TShellCodeActionServices);
   Result.Documents := FServices.Documents;
+  Result.Encodings := FCore.Workspaces.Encodings;
   Result.ReadText := ReadText;
   Result.SourceOf := FCore.Directives.Sources();
   Result.Index := FServices.Index;

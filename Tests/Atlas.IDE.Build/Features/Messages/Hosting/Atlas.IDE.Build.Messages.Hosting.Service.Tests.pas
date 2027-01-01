@@ -1,13 +1,14 @@
 ﻿unit Atlas.IDE.Build.Messages.Hosting.Service.Tests;
 
-// Verlauf der Builds (#518) und Hinweis auf langsame Builds (#570): Remember beurteilt jeden Build gegen den Verlauf vor
-// ihm und meldet nur einen langsamen; ohne Schwelle oder Hörer bleibt es still.
+// Verlauf der Builds (#518) und Hinweis auf langsame Builds (#570): Remember beurteilt jeden Build gegen den Verlauf
+// vor ihm und meldet nur einen langsamen; ohne Schwelle oder Hörer bleibt es still.
 
 interface
 
 uses
   System.SysUtils,
   DUnitX.TestFramework,
+  Atlas.IDE.Build.Messages.Hosting.Service,
   Atlas.Plugin.Build.Contract,
   Atlas.IDE.Build.Framework.BuildReport.Contract;
 
@@ -16,6 +17,7 @@ type
   [Category('Atlas.IDE.Build')]
   TAtlasBuildMessagesSlowTests = class
   private
+    FService: IAtlasBuildMessagesService;
     FPercent: Integer;
     FHints: Integer;
     FLast: TAtlasSlowBuildVerdict;
@@ -39,8 +41,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.Build.Messages.Contract,
-  Atlas.IDE.Build.Messages.Hosting.Service;
+  Atlas.IDE.Build.Messages.Contract;
 
 procedure TAtlasBuildMessagesSlowTests.SetUp;
 begin
@@ -51,7 +52,8 @@ end;
 
 procedure TAtlasBuildMessagesSlowTests.TearDown;
 begin
-  TAtlasIdeBuildMessages.Uninstall;
+  FService.Close;
+  FService := nil;
 end;
 
 procedure TAtlasBuildMessagesSlowTests.Install(AWithHint: Boolean);
@@ -73,7 +75,7 @@ begin
         FLast := AVerdict;
       end;
   end;
-  TAtlasIdeBuildMessages.Install(mServices);
+  FService := TAtlasBuildMessagesService.Create(mServices);
 end;
 
 procedure TAtlasBuildMessagesSlowTests.Remember(ADurationMs: Int64; AKind: TAtlasCompileKind);
@@ -89,7 +91,7 @@ begin
   mProject.DurationMs := ADurationMs;
   mVerdict := Default(TAtlasBuildVerdict);
   mVerdict.Succeeded := True;
-  TAtlasIdeBuildMessages.Remember(nil, mProject, mVerdict);
+  FService.Remember(nil, mProject, mVerdict);
 end;
 
 procedure TAtlasBuildMessagesSlowTests.SlowBuildAfterTwentyNormalOnesIsReported;

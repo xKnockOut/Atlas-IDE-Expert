@@ -43,8 +43,8 @@ type
     /// </summary>
     function Host: TMcpHost;
     /// <summary>Adapter der Werkzeuge: Prozesse, Versionsverwaltung, Git-Verzeichnis; ohne Prüfung von Texten.
-    /// </summary>
-    class function HostAdapters: TMcpHostAdapters; static;
+    /// Dateien liest er mit AEncodings (nil = UTF-8).</summary>
+    class function HostAdapters(const AEncodings: IFileEncodings): TMcpHostAdapters; static;
     /// <summary>Wie ImpactOptions für einen Lauf ohne die übrigen Dienste (--merge-risks, #3637): AGroup mit dem
     /// Ordner ARoot.</summary>
     class function ImpactOptionsFor(AGroup: TCoreWorkspaceGroup; const ARoot: string): TImpactOptionsProvider; static;
@@ -103,13 +103,6 @@ uses
   Core.Bootstrap,
   Core.ProjectFindings.Sources;
 
-/// <summary>TCoreBootstrap.ReadSourceText als einfache Routine: Gruppe und Befund-Cache haben je einen eigenen
-/// Methodenreferenztyp.</summary>
-function ReadSource(const AFileName: string; out AText: string): Boolean;
-begin
-  Result := TCoreBootstrap.ReadSourceText(AFileName, AText);
-end;
-
 function NewProcess: ICompilerProcess;
 begin
   Result := TProcessRunner.Create;
@@ -120,11 +113,6 @@ function CorpusHost: TCorpusJobHost;
 begin
   Result.NewProcess := NewProcess;
   Result.Server := ParamStr(0);
-end;
-
-function VcsAccess: TCoreVcsAccess;
-begin
-  Result := TShellPlatformAdapters.VcsAccess;
 end;
 
 function GitDirOf(AFolder: string): string;
@@ -157,24 +145,29 @@ end;
 
 /// <summary>Auswirkungsanalyse (#1120): Tiefe aus navigation, Testunits aus testUnits und dem Testprogramm.
 /// </summary>
-function ImpactOptionsOf(AWorkspace: TCoreWorkspace; const ARoot: string): TImpactOptionsProvider;
+function ImpactOptionsOf(AGroup: TCoreWorkspaceGroup; const ARoot: string): TImpactOptionsProvider;
 var
   mRoot: string;
+  mWorkspace: TCoreWorkspace;
+  mEncodings: IFileEncodings;
 begin
   mRoot := ARoot;
+  mWorkspace := AGroup.Main;
+  mEncodings := AGroup.Encodings;
   Result :=
     function(const AUri: string): TImpactOptions
     var
       mSettings: TServerSettings;
     begin
-      mSettings := AWorkspace.Configuration.Settings;
+      mSettings := mWorkspace.Configuration.Settings;
       Result := TImpactOptions.Default;
       Result.Depth := TNavigationSettings.From(mSettings).ImpactDepth;
       Result.References := TReferenceSettings.From(mSettings);
       // Kein Watchdog wie im LSP: großzügig, die Antwort meldet das erreichte Limit.
       Result.TimeoutMs := 60000;
       Result.Tests :=
-        TImpactTestScope.FromProgram(TTestUnitSettings.From(mSettings).Pattern, TTestProjects.ProgramText(TTestUnitSettings.From(mSettings).Project, mRoot));
+        TImpactTestScope.FromProgram(TTestUnitSettings.From(mSettings).Pattern,
+        TTestProjects.ProgramText(TTestUnitSettings.From(mSettings).Project, mRoot, mEncodings));
     end;
 end;
 
@@ -227,7 +220,7 @@ begin
     begin
       Result := AGroup.Index;
     end;
-  mServices.ReadText := ReadSource;
+  mServices.ReadText := TCoreBootstrap.SourceReader(AGroup.Encodings);
   Result := TShellProjectFindings.NewStore(mServices);
 end;
 
@@ -253,7 +246,7 @@ begin
   mGit := TLinterShell.GitCall(TCheckCi.cGitTimeoutMs);
   Result := Default(TProjectBuildHost);
   Result.NewProcess := NewProcess;
-  Result.Factories := TShellPlatformAdapters.WorkspaceFactories;
+  Result.Factories := TShellPlatformAdapters.WorkspaceFactories(AGroup.Encodings);
   Result.Settings :=
     function: TServerSettings
     begin
@@ -274,13 +267,15 @@ end;
 class function TMcpServices.Create(const ARoot: string; const ALogger: ILogger): TMcpServices;
 var
   mIdentity: TIndexProcessInfo;
+  mEncodings: IFolderEncodings;
 begin
+  mEncodings := TFileEncodingDefaults.Create;
   Result := Default(TMcpServices);
   Result.Root := ARoot;
   Result.Index := TSymbolIndex.Create;
   Result.Store := NewStore;
   Result.Group := TCoreWorkspaceGroup.Create(ARoot, Result.Store, ALogger, Result.Index, 'atlas-mcp-index',
-    TShellPlatformAdapters.WorkspaceFactories, ReadSource);
+    TShellPlatformAdapters.WorkspaceFactories(mEncodings), TCoreBootstrap.SourceReader(mEncodings));
   // Anmeldung am Index-Cache für „Prozesse am Projekt“ (#62); den Namen des MCP-Clients trägt initialize nach (#1883).
   mIdentity := Default(TIndexProcessInfo);
   mIdentity.Pid := TServerPlatform.CurrentProcessId;
@@ -321,18 +316,20 @@ var
   mGit: TGitCall;
   mImpact: TImpactOptionsProvider;
   mWorkspace: IMcpWorkspace;
+  mVcsAccess: TFunc<TCoreVcsAccess>;
 begin
+  mVcsAccess := TShellPlatformAdapters.VcsAccessOf(AServices.Group.Encodings);
   mWorkspace := AServices.McpWorkspace;
   mImpact := AServices.ImpactOptions();
   mGit := TLinterShell.GitCall(TCheckCi.cGitTimeoutMs);
   Result := TMcpServices.GroupAdapters(AServices.Group);
-  Result.AffectedTests := TMcpAffectedTestsAdapter.New(mWorkspace, VcsAccess, mImpact, AServices.Group.UsesGraph);
+  Result.AffectedTests := TMcpAffectedTestsAdapter.New(mWorkspace, mVcsAccess, mImpact, AServices.Group.UsesGraph);
   Result.BreakingCommits := TMcpBreakingCommitAdapter.New(TMcpBreakingCommitAdapter.WorkspaceHost(mGit, mWorkspace,
     mImpact));
   Result.BreakingChanges := TMcpBreakingChangeAdapter.New(TMcpBreakingChangeAdapter.WorkspaceHost(mGit, mWorkspace,
     mImpact));
-  Result.CommitMessage := TMcpCommitMessageAdapter.New(mWorkspace, VcsAccess, AServices.Group.Logger);
-  Result.Sbom := TMcpSbomAdapter.New(mWorkspace, TShellPlatformAdapters.SbomSession());
+  Result.CommitMessage := TMcpCommitMessageAdapter.New(mWorkspace, mVcsAccess, AServices.Group.Logger);
+  Result.Sbom := TMcpSbomAdapter.New(mWorkspace, TShellPlatformAdapters.SbomSession(AServices.Group.Encodings));
 end;
 
 function TMcpServices.Host: TMcpHost;
@@ -347,14 +344,15 @@ begin
   Result.Audit := AuditOf(Group.Logger);
 end;
 
-class function TMcpServices.HostAdapters: TMcpHostAdapters;
+class function TMcpServices.HostAdapters(const AEncodings: IFileEncodings): TMcpHostAdapters;
 var
+  mCoverage: TCoverageMeasureHost;
   mCheckCi: TCheckCiHost;
 begin
   Result := Default(TMcpHostAdapters);
   Result.NewProcess := NewProcess;
   Result.Process := TMcpProcessAdapter.New;
-  Result.Vcs := TMcpVcsAdapter.New(VcsAccess);
+  Result.Vcs := TMcpVcsAdapter.New(TShellPlatformAdapters.VcsAccessOf(AEncodings));
   Result.GitDir := GitDirOf;
   Result.CompilerFixes := TMcpComposition.CompilerFixes;
   Result.Conventions := TMcpComposition.Conventions;
@@ -368,18 +366,20 @@ begin
   Result.BreakingCommits := TMcpBreakingCommitAdapter.New(TMcpBreakingCommitAdapter.GitHost(mCheckCi.Git));
   Result.BreakingChanges := TMcpBreakingChangeAdapter.New(TMcpBreakingChangeAdapter.GitHost(mCheckCi.Git));
   Result.MergeRisks := TMcpMergeRiskAdapter.New(TLinterShell.GitCall(TMergeRisks.cGitTimeoutMs));
-  Result.CoverageMeasure := TMcpCoverageMeasureAdapter.New(TCoverageMeasure.ProcessHost(NewProcess));
+  mCoverage := TCoverageMeasure.ProcessHost(NewProcess);
+  mCoverage.Encodings := AEncodings;
+  Result.CoverageMeasure := TMcpCoverageMeasureAdapter.New(mCoverage);
 end;
 
 class function TMcpServices.ImpactOptionsFor(AGroup: TCoreWorkspaceGroup; const ARoot: string):
   TImpactOptionsProvider;
 begin
-  Result := ImpactOptionsOf(AGroup.Main, ARoot);
+  Result := ImpactOptionsOf(AGroup, ARoot);
 end;
 
 class function TMcpServices.GroupAdapters(AGroup: TCoreWorkspaceGroup): TMcpHostAdapters;
 begin
-  Result := HostAdapters;
+  Result := HostAdapters(AGroup.Encodings);
   Result.TextChecks := TMcpComposition.TextChecks(CheckProjectOf(AGroup), SourceOf(AGroup), FindingsOf(AGroup));
   Result.DeadCode := DeadCodeOf(AGroup);
   Result.CommandLineBuilds := TMcpCommandLineBuildAdapter.New(ProjectBuildHostOf(AGroup));

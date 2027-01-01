@@ -34,11 +34,11 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Base.Core.ModuleHost,
   Atlas.ToolsApi.Files.Service,
-  Atlas.IDE.Build.CompilerSwitches.Hosting.Service,
   Atlas.IDE.Build.CompilerSwitches.Hosting.Settings,
   Atlas.IDE.Build.Shell.ProjectParts,
   Atlas.IDE.Build.Shell.DeprecatedUsages,
   Atlas.IDE.Build.Shell.Components,
+  Atlas.IDE.Build.Shell.CompilerSwitches,
   Atlas.IDE.Build.Shell.VersionInfo,
   Atlas.IDE.Build.Shell.Messages,
   Atlas.IDE.Build.Shell.ErrorInsight,
@@ -315,7 +315,7 @@ begin
   Result := [
     // Wirksame Compiler-Schalter (#558); nur sichtbar, solange build.compilerSwitches an ist.
     Command('Atlas.CompilerSwitches', TAtlasBuildTextId.CompilerSwitchesCommand,
-      TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasIdeCompilerSwitches.ShowWindow), CompilerSwitchesVisible),
+      TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellCompilerSwitches.Show), CompilerSwitchesVisible),
     // Projektoptionen nebeneinander (#525): ein Befehl auf Abruf, sichtbar, solange der Teil läuft.
     Command('Atlas.ProjectOptions', TAtlasBuildTextId.ProjectOptionsCommand,
       TAtlasGuard.Wrap(TAtlasFeature.Build, TAtlasBuildShellProjectParts.ShowOptions), ProjectOptionsVisible),
@@ -482,7 +482,7 @@ begin
     mTasks.ApplySettings;
   end;
   // build.compilerSwitches, build.showSwitchesInStatusBar (#558).
-  TAtlasIdeCompilerSwitches.ApplySettings;
+  TAtlasBuildShellCompilerSwitches.ApplySettings;
   // build.errorInsightCheck (#567).
   TAtlasBuildShellErrorInsight.ApplySettings;
   // build.tabMarkers (#563).
@@ -598,7 +598,7 @@ begin
   Result.ThemeChanged :=
     procedure
     begin
-      TAtlasIdeCompilerSwitches.ThemeChanged;
+      TAtlasBuildShellCompilerSwitches.ThemeChanged;
       TAtlasBuildShellComponents.ThemeChanged;
       TAtlasBuildShellBuildParts.TwinThemeChanged;
     end;

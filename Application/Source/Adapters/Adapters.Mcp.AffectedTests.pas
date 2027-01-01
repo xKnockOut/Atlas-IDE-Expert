@@ -144,7 +144,7 @@ begin
     mResolver.Namespaces := FWorkspace.Namespaces;
     try
       AFound := TCoreAffectedTests.Run(mAccess, FWorkspace.Settings, CoreQueryOf(AQuery),
-        TCoreAffectedSources.New(mResolver, FWorkspace.Index, TCoreAffectedTests.FileReader(),
+        TCoreAffectedSources.New(mResolver, FWorkspace.Index, TCoreAffectedTests.FileReader(FWorkspace.Encodings),
         TMcpWorkspaceAdapter.SourceOf(FWorkspace)), ARequest, nil);
     except
       on E: EVcsChanges do
@@ -176,7 +176,7 @@ begin
     AError := TRequestTexts.Choice('format', ['text', 'json', 'dunitx', 'fpclist']);
     Exit(False);
   end;
-  mRequest := RequestOf(FWorkspace, FImpactOptions, TCoreAffectedTests.FileReader());
+  mRequest := RequestOf(FWorkspace, FImpactOptions, TCoreAffectedTests.FileReader(FWorkspace.Encodings));
   if (AQuery.Units <> nil) and (FUsesGraph = nil) then
   begin
     AError := TRequestTexts.NoProject;

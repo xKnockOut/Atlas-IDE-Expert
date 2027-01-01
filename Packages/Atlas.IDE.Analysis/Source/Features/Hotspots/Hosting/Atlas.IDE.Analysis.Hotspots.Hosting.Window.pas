@@ -16,26 +16,38 @@ uses
   System.SysUtils,
   System.Classes,
   Vcl.Forms,
+  Atlas.ToolsApi.Windows.DockWindow,
   Atlas.IDE.Analysis.Hotspots.Hosting.Frame;
 
 type
   TAtlasIdeHotspotsWindow = class
+  private
+    /// <summary>Verwaltet Form, Frame und Anmeldung bei der IDE (#879).</summary>
+    FHost: TAtlasIdeDockWindow;
+    /// <summary>Anmeldung bei der IDE zu FHost; der Destruktor löst sie vom Besitzer.</summary>
+    FDock: IInterface;
+    /// <summary>Verdrahtet einen neuen Frame.</summary>
+    FOnFrame: TProc<TAtlasHotspotsFrame>;
+    /// <summary>Legt das Dockfenster beim ersten Bedarf an.</summary>
+    procedure EnsureHost;
   public
+    /// <summary>Noch ohne Fenster; AOnFrame bekommt jeden neuen Frame.</summary>
+    constructor Create(const AOnFrame: TProc<TAtlasHotspotsFrame>);
+    /// <summary>Meldet ab und gibt das Fenster frei.</summary>
+    destructor Destroy; override;
     /// <summary>Fenster zeigen (bei Bedarf anlegen); nil, wenn die IDE keine andockbaren Fenster anbietet.</summary>
-    class function Show: TAtlasHotspotsFrame; static;
+    function Show: TAtlasHotspotsFrame;
     /// <summary>Frame, falls das Fenster existiert; legt nichts an.</summary>
-    class function ExistingFrame: TAtlasHotspotsFrame; static;
+    function ExistingFrame: TAtlasHotspotsFrame;
     /// <summary>True, wenn das Fenster angelegt und sichtbar ist.</summary>
-    class function Visible: Boolean; static;
+    function Visible: Boolean;
     /// <summary>Versteckt das Fenster, falls es angelegt ist.</summary>
-    class procedure Hide; static;
+    procedure Hide;
     /// <summary>Wendet das IDE-Thema auf den Frame an und erneuert das Symbol im Fenstertitel.</summary>
-    class procedure ApplyTheme; static;
+    procedure ApplyTheme;
     /// <summary>Früh (Register): bei der IDE anmelden, damit der Desktop das Fenster speichert und wiederherstellt
-    /// (#879). AOnFrame bekommt jeden neuen Frame, bis Release.</summary>
-    class procedure Prepare(const AOnFrame: TProc<TAtlasHotspotsFrame>); static;
-    /// <summary>Löst OnFrame und gibt das Fenster frei.</summary>
-    class procedure Release; static;
+    /// (#879).</summary>
+    procedure Prepare;
   end;
 
 implementation
@@ -52,12 +64,17 @@ uses
   ToolsAPI,
   Atlas.IDE.Analysis.Hotspots.Hosting.Settings,
   Atlas.IDE.Analysis.Hotspots.Hosting.Texts,
-  Atlas.Vcl.Images.Symbol,
-  Atlas.ToolsApi.Windows.DockWindow;
+  Atlas.Vcl.Images.Symbol;
 
 type
   THotspotsDock = class(TInterfacedObject, INTACustomDockableForm)
+  private
+    FOwner: TAtlasIdeHotspotsWindow;
   public
+    /// <summary>Arbeitet für AOwner und gibt ihn nicht frei.</summary>
+    constructor Create(AOwner: TAtlasIdeHotspotsWindow);
+    /// <summary>Löst den Besitzer: Hält die IDE das Dock länger, erreicht es nichts mehr.</summary>
+    procedure Detach;
     function GetCaption: string;
     function GetIdentifier: string;
     function GetFrameClass: TCustomFrameClass;
@@ -74,18 +91,23 @@ type
     function EditAction(Action: TEditAction): Boolean;
   end;
 
-var
-  // Verwaltet Form, Frame und Anmeldung bei der IDE (#879).
-  Host: TAtlasIdeDockWindow;
-  // Verdrahtet einen neuen Frame; gilt von Prepare bis Release.
-  OnFrame: TProc<TAtlasHotspotsFrame>;
-
 procedure Theme(AFrame: TCustomFrame);
 begin
   TAtlasIdeDockWindow.ApplyIdeTheme(AFrame);
 end;
 
 { THotspotsDock }
+
+constructor THotspotsDock.Create(AOwner: TAtlasIdeHotspotsWindow);
+begin
+  inherited Create;
+  FOwner := AOwner;
+end;
+
+procedure THotspotsDock.Detach;
+begin
+  FOwner := nil;
+end;
 
 function THotspotsDock.GetCaption: string;
 begin
@@ -106,20 +128,20 @@ procedure THotspotsDock.FrameCreated(AFrame: TCustomFrame);
 var
   mFrame: TAtlasHotspotsFrame;
 begin
-  if not (AFrame is TAtlasHotspotsFrame) then
+  if (FOwner = nil) or not (AFrame is TAtlasHotspotsFrame) then
   begin
     Exit;
   end;
-  if Host <> nil then
+  if FOwner.FHost <> nil then
   begin
-    Host.FrameCreated(AFrame);
+    FOwner.FHost.FrameCreated(AFrame);
   end;
   mFrame := TAtlasHotspotsFrame(AFrame);
-  TAtlasIdeDockWindow.UpdateIcon(Host);
+  TAtlasIdeDockWindow.UpdateIcon(FOwner.FHost);
   Theme(mFrame);
-  if Assigned(OnFrame) then
+  if Assigned(FOwner.FOnFrame) then
   begin
-    OnFrame(mFrame);
+    FOwner.FOnFrame(mFrame);
   end;
 end;
 
@@ -169,23 +191,46 @@ begin
   Result := False;
 end;
 
-procedure EnsureHost;
+{ TAtlasIdeHotspotsWindow }
+
+constructor TAtlasIdeHotspotsWindow.Create(const AOnFrame: TProc<TAtlasHotspotsFrame>);
 begin
-  if Host = nil then
+  inherited Create;
+  FOnFrame := AOnFrame;
+end;
+
+destructor TAtlasIdeHotspotsWindow.Destroy;
+begin
+  FOnFrame := nil;
+  if FDock <> nil then
   begin
-    Host := TAtlasIdeDockWindow.Create(THotspotsDock.Create, True);
+    (FDock as THotspotsDock).Detach;
+  end;
+  // Meldet ab und gibt die Form nur frei, wenn die IDE sie nicht schon zerstört hat.
+  FreeAndNil(FHost);
+  FDock := nil;
+  inherited Destroy;
+end;
+
+procedure TAtlasIdeHotspotsWindow.EnsureHost;
+var
+  mDock: THotspotsDock;
+begin
+  if FHost = nil then
+  begin
+    mDock := THotspotsDock.Create(Self);
+    FDock := mDock;
+    FHost := TAtlasIdeDockWindow.Create(mDock, True);
   end;
 end;
 
-{ TAtlasIdeHotspotsWindow }
-
-class function TAtlasIdeHotspotsWindow.Show: TAtlasHotspotsFrame;
+function TAtlasIdeHotspotsWindow.Show: TAtlasHotspotsFrame;
 var
   mNext: TAtlasHotspotsWindowValues;
 begin
   // Lebt die Form noch (X versteckt nur), wird sie samt Gastgebern gezeigt; sonst neu angelegt.
   EnsureHost;
-  if Host.PresentBesideProjectManager(TAtlasHotspotsWindowSettings.Stored.HotspotsWindowPlaced) then
+  if FHost.PresentBesideProjectManager(TAtlasHotspotsWindowSettings.Stored.HotspotsWindowPlaced) then
   begin
     mNext := TAtlasHotspotsWindowSettings.Stored;
     mNext.HotspotsWindowPlaced := True;
@@ -194,26 +239,26 @@ begin
   Result := ExistingFrame;
 end;
 
-class function TAtlasIdeHotspotsWindow.ExistingFrame: TAtlasHotspotsFrame;
+function TAtlasIdeHotspotsWindow.ExistingFrame: TAtlasHotspotsFrame;
 begin
   Result := nil;
-  if (Host <> nil) and (Host.Frame is TAtlasHotspotsFrame) then
+  if (FHost <> nil) and (FHost.Frame is TAtlasHotspotsFrame) then
   begin
-    Result := TAtlasHotspotsFrame(Host.Frame);
+    Result := TAtlasHotspotsFrame(FHost.Frame);
   end;
 end;
 
-class function TAtlasIdeHotspotsWindow.Visible: Boolean;
+function TAtlasIdeHotspotsWindow.Visible: Boolean;
 begin
-  Result := TAtlasIdeDockWindow.IsShown(Host);
+  Result := TAtlasIdeDockWindow.IsShown(FHost);
 end;
 
-class procedure TAtlasIdeHotspotsWindow.Hide;
+procedure TAtlasIdeHotspotsWindow.Hide;
 begin
-  TAtlasIdeDockWindow.HideIfAny(Host);
+  TAtlasIdeDockWindow.HideIfAny(FHost);
 end;
 
-class procedure TAtlasIdeHotspotsWindow.ApplyTheme;
+procedure TAtlasIdeHotspotsWindow.ApplyTheme;
 var
   mFrame: TAtlasHotspotsFrame;
 begin
@@ -222,20 +267,12 @@ begin
   begin
     Theme(mFrame);
   end;
-  TAtlasIdeDockWindow.UpdateIcon(Host);
+  TAtlasIdeDockWindow.UpdateIcon(FHost);
 end;
 
-class procedure TAtlasIdeHotspotsWindow.Prepare(const AOnFrame: TProc<TAtlasHotspotsFrame>);
+procedure TAtlasIdeHotspotsWindow.Prepare;
 begin
-  OnFrame := AOnFrame;
   EnsureHost;
-end;
-
-class procedure TAtlasIdeHotspotsWindow.Release;
-begin
-  OnFrame := nil;
-  // Meldet ab und gibt die Form nur frei, wenn die IDE sie nicht schon zerstört hat.
-  FreeAndNil(Host);
 end;
 
 end.

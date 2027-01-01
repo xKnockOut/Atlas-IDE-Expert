@@ -140,7 +140,7 @@ begin
   for mName in FIndexed do
   begin
     mFile := TPath.Combine(TPath.Combine(FRepository.Folder, 'Src'), mName);
-    Assert.IsTrue(TCoreBootstrap.ReadSourceText(mFile, mText), mFile);
+    Assert.IsTrue(TCoreBootstrap.ReadSourceText(mFile, nil, mText), mFile);
     mIndex.AddUnit(TIndexExtractor.ExtractText(mText, mFile, nil));
   end;
   mGroup := TLinterShell.Host.NewGroup(FRepository.Folder, mIndex);
@@ -232,7 +232,7 @@ begin
   ATexts := nil;
   for mFile in TDirectory.GetFiles(TPath.Combine(TTestData.ReferenceFolder, 'Source'), '*.pas') do
   begin
-    if (Length(Result) < ACount) and TCoreBootstrap.ReadSourceText(mFile, mText) then
+    if (Length(Result) < ACount) and TCoreBootstrap.ReadSourceText(mFile, nil, mText) then
     begin
       Result := Result + [ExtractFileName(mFile)];
       ATexts := ATexts + [mText];

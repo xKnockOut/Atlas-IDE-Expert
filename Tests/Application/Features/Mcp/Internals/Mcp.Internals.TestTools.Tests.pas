@@ -36,6 +36,8 @@ type
     procedure ReportsFailuresWithFileAndLine;
     [Test]
     procedure ReportsMissingXmlReport;
+    [Test]
+    procedure LinesOfSplitsTextAndKeepsMissing;
     /// <summary>Ein Punkt im Projektnamen ist keine Endung: Atlas.Tests meint nicht Atlas (#4585).</summary>
     [Test]
     procedure PickKeepsDottedProjectName;
@@ -361,6 +363,25 @@ begin
   finally
     mJson.Free;
   end;
+end;
+
+procedure TMcpTestToolsTests.LinesOfSplitsTextAndKeepsMissing;
+var
+  mRead: TMcpReadLines;
+  mLines: TArray<string>;
+begin
+  mRead := TMcpTestTools.LinesOf(
+    function(const AFileName: string; out AText: string): Boolean
+    begin
+      AText := 'eins'#13#10'zwei';
+      Result := AFileName = 'da.pas';
+    end);
+
+  Assert.IsTrue(mRead('da.pas', mLines));
+  Assert.AreEqual(2, Integer(Length(mLines)));
+  Assert.AreEqual('zwei', mLines[1]);
+  Assert.IsFalse(mRead('fehlt.pas', mLines));
+  Assert.AreEqual(0, Integer(Length(mLines)));
 end;
 
 procedure TMcpTestToolsTests.PickKeepsDottedProjectName;

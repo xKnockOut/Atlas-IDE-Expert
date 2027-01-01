@@ -67,7 +67,8 @@ begin
   AEntries := nil;
   Result := True;
   try
-    if TFileEncoding.TryLoadText(FFileName, mText) then
+    // Eigene Datei, immer UTF-8.
+    if TFileEncoding.TryLoadText(FFileName, nil, mText) then
     begin
       AEntries := TSbomVulnerabilityCacheText.Parse(mText);
     end;

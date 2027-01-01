@@ -167,7 +167,8 @@ end;
 
 function TCoreCommitMessageTests.Suggested: string;
 begin
-  Result := TCoreCommitMessage.Suggest(TShellPlatformAdapters.VcsAccess, TServerSettings.Default, FFolder, 'Titel');
+  Result := TCoreCommitMessage.Suggest(TShellPlatformAdapters.VcsAccess(nil), TServerSettings.Default, FFolder,
+    'Titel');
   Assert.StartsWith('Titel'#10#10, Result);
   Result := Result.Substring(Length('Titel'#10#10));
 end;
@@ -251,7 +252,7 @@ begin
   WriteFile('changelog.d/412-belege.md', '### Neu'#10);
   Assert.AreEqual('Titel'#10#10'- Kasse.Belege: neu TBelegListe'#10 +
     '- Kasse.Drucken: geändert TBelegDrucker.Drucke'#10'- Changelog: 412-belege.md', // german-ok: erwarteter Text
-    TCoreCommitMessage.Suggest(TShellPlatformAdapters.VcsAccess, TServerSettings.Default, FFolder, 'Titel'));
+    TCoreCommitMessage.Suggest(TShellPlatformAdapters.VcsAccess(nil), TServerSettings.Default, FFolder, 'Titel'));
 end;
 
 procedure TCoreCommitMessageTests.DeletedUnitIsRemoved;
@@ -263,7 +264,7 @@ begin
   end;
   TFile.Delete(Path('Kasse.Drucken.pas'));
   Assert.AreEqual('Titel'#10#10'- Kasse.Drucken: entfernt TBelegDrucker', // german-ok: erwarteter Text
-    TCoreCommitMessage.Suggest(TShellPlatformAdapters.VcsAccess, TServerSettings.Default, FFolder, 'Titel'));
+    TCoreCommitMessage.Suggest(TShellPlatformAdapters.VcsAccess(nil), TServerSettings.Default, FFolder, 'Titel'));
 end;
 
 procedure TCoreCommitMessageTests.OutsideWorkingCopyFails;
@@ -271,7 +272,7 @@ begin
   Assert.WillRaise(
     procedure
     begin
-      TCoreCommitMessage.Suggest(TShellPlatformAdapters.VcsAccess, TServerSettings.Default, FFolder, '');
+      TCoreCommitMessage.Suggest(TShellPlatformAdapters.VcsAccess(nil), TServerSettings.Default, FFolder, '');
     end, EVcsChanges);
 end;
 
@@ -286,7 +287,7 @@ begin
   end;
   WriteFile('Kasse.Drucken.pas', StringReplace(cOld, 'Writeln(1)', 'Writeln(2)', []));
   WriteFile('changelog.d/412-belege.md', '### Neu'#10);
-  mText := TCoreCommitMessage.SuggestSplit(TShellPlatformAdapters.VcsAccess, TServerSettings.Default, FFolder);
+  mText := TCoreCommitMessage.SuggestSplit(TShellPlatformAdapters.VcsAccess(nil), TServerSettings.Default, FFolder);
   Assert.StartsWith('Vorgeschlagene Commits: 1,', mText); // german-ok: erwarteter Text
   Assert.Contains(mText, 'Kasse.Drucken.pas:11');
   Assert.Contains(mText, 'changelog.d/412-belege.md:1');
@@ -345,7 +346,7 @@ begin
   Git(['mv', 'Kasse.Drucken.pas', 'Kasse.Beleg.pas']);
   WriteFile('Kasse.Beleg.pas', cOld.Replace('Kasse.Drucken', 'Kasse.Beleg').Replace('(1)', '(2)'));
   WriteFile('Notiz.txt', 'zählt nicht'); // german-ok: Inhalt einer Testdatei
-  TCoreCommitMessage.Suggest(TShellPlatformAdapters.VcsAccess, TServerSettings.Default, FFolder, 'Titel', mFiles);
+  TCoreCommitMessage.Suggest(TShellPlatformAdapters.VcsAccess(nil), TServerSettings.Default, FFolder, 'Titel', mFiles);
   mNames := nil;
   for mFile in mFiles do
   begin
@@ -447,9 +448,10 @@ begin
   end;
   WriteFile('Kasse.Drucken.pas', cOld.Replace('Writeln(1)', 'Writeln(2)'));
   WriteUnit('Neu.pas', 'TNeu');
-  mAccess := TShellPlatformAdapters.VcsAccess;
+  mAccess := TShellPlatformAdapters.VcsAccess(nil);
   mAccess.Runner := TNoShowRunner.Create(mAccess.Runner);
-  mText := TCoreCommitMessage.Suggest(mAccess, TServerSettings.Default, FFolder, 'Titel');
+  mText := TCoreCommitMessage.Suggest(mAccess, TServerSettings.Default, FFolder,
+    'Titel');
   Assert.AreEqual('Titel'#10#10'- Neu: neu TNeu', mText);
 end;
 
@@ -495,10 +497,11 @@ begin
     WriteFile(Format('Kasse%d.pas', [mUnit]),
       cOld.Replace('Kasse.Drucken', Format('Kasse%d', [mUnit])).Replace('Writeln(1)', 'Writeln(2)'));
   end;
-  mAccess := TShellPlatformAdapters.VcsAccess;
+  mAccess := TShellPlatformAdapters.VcsAccess(nil);
   mRunner := TVcsCountingRunner.Create(mAccess.Runner);
   mAccess.Runner := mRunner;
-  mText := TCoreCommitMessage.Suggest(mAccess, TServerSettings.Default, FFolder, 'Titel');
+  mText := TCoreCommitMessage.Suggest(mAccess, TServerSettings.Default, FFolder,
+    'Titel');
   Assert.Contains(mText, '- Kasse7: geändert TBelegDrucker.Drucke');
   Assert.AreEqual(cUnits + 1, Integer(Length(mText.Split([': geändert TBelegDrucker.Drucke']))));
   Assert.IsTrue(mRunner.Calls <= cMaxCalls, mRunner.Calls.ToString);

@@ -157,7 +157,7 @@ begin
       raise EMcpToolError.Create(cTexts[TMcpTestDesignText.UnknownOperators].Fmt([string.Join(', ', mUnknown)]));
     end;
   end;
-  if not ReadSourceText(mFileName, mText) then
+  if not AContext.ReadText(mFileName, mText) then
   begin
     raise EMcpToolError.Create(cTexts[TMcpTestDesignText.SourceUnreadable].Fmt([mFileName]));
   end;
@@ -200,7 +200,7 @@ begin
   begin
     raise EMcpToolError.Create(TRequestTexts.Choice('format', ['markdown', 'json']));
   end;
-  if not ReadSourceText(mFileName, mText) then
+  if not AContext.ReadText(mFileName, mText) then
   begin
     raise EMcpToolError.Create(cTexts[TMcpTestDesignText.SourceUnreadable].Fmt([mFileName]));
   end;

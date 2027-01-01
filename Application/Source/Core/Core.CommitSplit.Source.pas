@@ -68,7 +68,8 @@ uses
   Atlas.VersionControl.Repository.Contract.CommitSplit,
   Atlas.VersionControl.Repository.Contract.Contents,
   Atlas.VersionControl.Repository.Contract.Staging,
-  Core.BreakingChange.Blocks;
+  Core.BreakingChange.Blocks,
+  Atlas.Common.Documents.Contract;
 
 type
 {$SCOPEDENUMS ON}
@@ -172,11 +173,12 @@ end;
 
 /// <summary>ABytes der Datei AFileName als Text, dekodiert wie die Datei auf der Platte; bei UTF-16 wird AWhole True.
 /// </summary>
-function Decoded(const AFileName: string; const ABytes: TBytes; var AWhole: Boolean): string;
+function Decoded(const AFileName: string; const ABytes: TBytes; const AEncodings: IFileEncodings;
+  var AWhole: Boolean): string;
 var
   mFormat: TFileFormat;
 begin
-  Result := TFileEncoding.DecodeWithCodePage(ABytes, mFormat, TFileEncodingDefaults.CodePageFor(AFileName));
+  Result := TFileEncoding.DecodeFor(AFileName, ABytes, AEncodings, mFormat);
   if mFormat.Encoding in [TFileEncodingKind.Utf16LE, TFileEncodingKind.Utf16BE] then
   begin
     AWhole := True;
@@ -184,26 +186,27 @@ begin
 end;
 
 /// <summary>Setzt den Ausgangsstand von ATexts auf AContent der Datei AFileName.</summary>
-procedure SetOld(var ATexts: TSplitTexts; const AFileName: string; const AContent: TAtlasVcsContent);
+procedure SetOld(var ATexts: TSplitTexts; const AFileName: string; const AContent: TAtlasVcsContent;
+  const AEncodings: IFileEncodings);
 begin
   ATexts.HasOld := AContent.Found;
   ATexts.Whole := ATexts.Whole or AContent.TooLarge;
   ATexts.OldBytes := AContent.Bytes;
-  ATexts.Old := Decoded(AFileName, AContent.Bytes, ATexts.Whole);
+  ATexts.Old := Decoded(AFileName, AContent.Bytes, AEncodings, ATexts.Whole);
 end;
 
 /// <summary>Setzt den neuen Stand von ATexts auf AContent.</summary>
-procedure SetNew(var ATexts: TSplitTexts; const AContent: TAtlasVcsContent);
+procedure SetNew(var ATexts: TSplitTexts; const AContent: TAtlasVcsContent; const AEncodings: IFileEncodings);
 begin
   ATexts.HasNew := AContent.Found;
   ATexts.Whole := ATexts.Whole or AContent.TooLarge;
   ATexts.NewBytes := AContent.Bytes;
-  ATexts.New := Decoded(ATexts.Entry.Path, AContent.Bytes, ATexts.Whole);
+  ATexts.New := Decoded(ATexts.Entry.Path, AContent.Bytes, AEncodings, ATexts.Whole);
 end;
 
 /// <summary>Setzt den neuen Stand von ATexts auf den der Platte, wenn es die Datei gibt; EVcsChanges, wenn sie sich
 /// nicht lesen lässt.</summary>
-procedure ReadDisk(var ATexts: TSplitTexts);
+procedure ReadDisk(var ATexts: TSplitTexts; const AEncodings: IFileEncodings);
 var
   mContent: TAtlasVcsContent;
 begin
@@ -224,7 +227,7 @@ begin
       mContent.Bytes := TFileEncoding.ReadAllBytes(ATexts.Entry.Path);
       ATexts.Stamp := TAtlasVcsSplitContent.Stamp(mContent.Bytes);
     end;
-    SetNew(ATexts, mContent);
+    SetNew(ATexts, mContent, AEncodings);
   except
     on EStreamError do
     begin
@@ -270,7 +273,7 @@ end;
 
 /// <summary>Schon ausgewählte Teile der Änderungen AChanges: HEAD gegen Index.</summary>
 function StagedTexts(const AVcs: IAtlasVersionControl; const AChanges: TArray<TAtlasVcsChange>;
-  const AStep: TCommitStep): TArray<TSplitTexts>;
+  const AEncodings: IFileEncodings; const AStep: TCommitStep): TArray<TSplitTexts>;
 var
   mAsks: TArray<TAtlasVcsContentAsk>;
   mContents: TArray<TAtlasVcsContent>;
@@ -294,15 +297,15 @@ begin
     mContents := ReadContents(AVcs, mAsks, TCommitSplitSource.cMaxTextBytes);
     for mIndex := 0 to mCount - 1 do
     begin
-      SetOld(Result[mFrom + mIndex], mAsks[2 * mIndex].FileName, mContents[2 * mIndex]);
-      SetNew(Result[mFrom + mIndex], mContents[2 * mIndex + 1]);
+      SetOld(Result[mFrom + mIndex], mAsks[2 * mIndex].FileName, mContents[2 * mIndex], AEncodings);
+      SetNew(Result[mFrom + mIndex], mContents[2 * mIndex + 1], AEncodings);
     end;
     Inc(mFrom, mCount);
   end;
 end;
 
 /// <summary>Übriger Teil von AChange ohne den Ausgangsstand; HasOld sagt, ob es ihn im Index geben soll.</summary>
-function DiskPart(const AChange: TAtlasVcsChange): TSplitTexts;
+function DiskPart(const AChange: TAtlasVcsChange; const AEncodings: IFileEncodings): TSplitTexts;
 begin
   Result := Default(TSplitTexts);
   Result.Entry.Path := AChange.Path;
@@ -311,13 +314,14 @@ begin
   begin
     Result.Entry.OldPath := AChange.OldPath;
   end;
-  ReadDisk(Result);
+  ReadDisk(Result, AEncodings);
   Result.HasOld := AChange.Kind <> TAtlasVcsChangeKind.Untracked;
 end;
 
 /// <summary>Liest zu den Dateien AFiles ab AFrom, höchstens ACount, die Ausgangsstände aus dem Index. Zählt eine Datei
 /// schon als Ganzes, braucht niemand ihren alten Stand.</summary>
-procedure ReadIndex(const AVcs: IAtlasVersionControl; var AFiles: TArray<TSplitTexts>; AFrom, ACount: Integer);
+procedure ReadIndex(const AVcs: IAtlasVersionControl; var AFiles: TArray<TSplitTexts>; AFrom, ACount: Integer;
+  const AEncodings: IFileEncodings);
 var
   mAsks: TArray<TAtlasVcsContentAsk>;
   mPlaces: TArray<Integer>;
@@ -337,7 +341,7 @@ begin
   mContents := ReadContents(AVcs, mAsks, TCommitSplitSource.cMaxTextBytes);
   for mIndex := 0 to High(mPlaces) do
   begin
-    SetOld(AFiles[mPlaces[mIndex]], mAsks[mIndex].FileName, mContents[mIndex]);
+    SetOld(AFiles[mPlaces[mIndex]], mAsks[mIndex].FileName, mContents[mIndex], AEncodings);
   end;
 end;
 
@@ -422,7 +426,7 @@ end;
 
 /// <summary>Übrige Teile der Änderungen AChanges (OpenChanges): Index gegen Platte.</summary>
 function UnstagedTexts(const AVcs: IAtlasVersionControl; const AChanges: TArray<TAtlasVcsChange>;
-  const AStep: TCommitStep): TArray<TSplitTexts>;
+  const AEncodings: IFileEncodings; const AStep: TCommitStep): TArray<TSplitTexts>;
 var
   mFrom, mCount, mIndex: Integer;
 begin
@@ -435,9 +439,9 @@ begin
     for mIndex := mFrom to mFrom + mCount - 1 do
     begin
       TCommitProgress.Report(AStep, TCommitStage.Reading, mIndex, Length(AChanges));
-      Result[mIndex] := DiskPart(AChanges[mIndex]);
+      Result[mIndex] := DiskPart(AChanges[mIndex], AEncodings);
     end;
-    ReadIndex(AVcs, Result, mFrom, mCount);
+    ReadIndex(AVcs, Result, mFrom, mCount, AEncodings);
     Inc(mFrom, mCount);
   end;
   Result := WithoutVanished(AVcs, AChanges, Result);
@@ -458,8 +462,8 @@ begin
 end;
 
 /// <summary>Änderungen von Git; AStaged zählt die Dateien im Index am Anfang.</summary>
-function GitTexts(const AVcs: IAtlasVersionControl; const AStaging: IAtlasVcsStaging; const AStep: TCommitStep;
-  out AStaged: Integer): TArray<TSplitTexts>;
+function GitTexts(const AVcs: IAtlasVersionControl; const AStaging: IAtlasVcsStaging;
+  const AEncodings: IFileEncodings; const AStep: TCommitStep; out AStaged: Integer): TArray<TSplitTexts>;
 var
   mChanges, mFiles, mStaged, mOpen: TArray<TAtlasVcsChange>;
   mTotal: Integer;
@@ -487,9 +491,10 @@ begin
   end;
   mOpen := OpenChanges(AStaging, mFiles);
   mTotal := Length(mStaged) + Length(mOpen);
-  Result := StagedTexts(AVcs, mStaged, TCommitProgress.Part(AStep, 0, mTotal));
+  Result := StagedTexts(AVcs, mStaged, AEncodings, TCommitProgress.Part(AStep, 0, mTotal));
   AStaged := Length(Result);
-  Result := Result + UnstagedTexts(AVcs, mOpen, TCommitProgress.Part(AStep, AStaged, mTotal));
+  Result := Result + UnstagedTexts(AVcs, mOpen, AEncodings, TCommitProgress.Part(AStep, AStaged,
+    mTotal));
 end;
 
 /// <summary>Einträge AItems von svn status ohne Ordner: solche auf der Platte und gelöschte oder verschobene, unter
@@ -551,7 +556,7 @@ begin
     end;
     if mItem.Kind <> TChangedFileKind.Removed then
     begin
-      ReadDisk(mTexts);
+      ReadDisk(mTexts, AChanges.Encodings);
     end;
     // Neue Dateien nicht erst suchen: Zu einer Kopie (svn copy) nennt svn sonst den Stand der Vorlage.
     mTexts.HasOld := (mItem.Kind <> TChangedFileKind.Added) and (mTexts.Whole or
@@ -641,7 +646,7 @@ begin
   begin
     // Vor dem Lesen: Kommt währenddessen etwas dazu, fällt es beim Anlegen auf.
     mStaging.StagedStamp(Result.StagedStamp);
-    mTexts := GitTexts(AChanges.Vcs, mStaging, AStep, mStaged);
+    mTexts := GitTexts(AChanges.Vcs, mStaging, AChanges.Encodings, AStep, mStaged);
   end
   else
   begin

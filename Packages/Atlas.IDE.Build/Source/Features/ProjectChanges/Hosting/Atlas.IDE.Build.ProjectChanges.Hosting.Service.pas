@@ -8,7 +8,7 @@
 /// - „Rückgängig“ im Dialog geht über den Dienst Undo (Projektoptionen der IDE).
 /// - Eine Antwort nach dem Abmelden oder einer neueren Anfrage fällt weg.
 /// - Dienste (Befehl im Hintergrund, aktives Projekt, Stand davor, Rückgängig, Meldungen) reicht die Shell als
-///   TAtlasProjectChangesServices herein und nimmt sie beim Abmelden zurück (Regel 3).
+///   TAtlasProjectChangesServices herein und gibt den Dienst beim Abmelden frei (Regel 3).
 /// Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Build.ProjectChanges.Hosting.Service;
 
@@ -16,38 +16,36 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.Plugin.Dialogs.Contract,
+  Atlas.Plugin.Dialogs.Flow,
   Atlas.IDE.Build.ProjectChanges.Contract;
 
 type
-  TAtlasIdeProjectChanges = class
-  private class var
-    FServices: TAtlasProjectChangesServices;
-    FInstalled: Boolean;
-    /// <summary>Nummer der letzten Anfrage; ältere Antworten fallen weg.</summary>
-    FRequest: Integer;
-    /// <summary>Ein Aufruf vom Holen bis zum Schließen; ein zweiter solange tut nichts.</summary>
-    FBusy: Boolean;
+  /// <summary>Umsetzung mit den Diensten der Shell; gilt von Create bis Close.</summary>
+  TAtlasProjectChangesService = class(TAtlasDialogFlow, IAtlasDialogCommand)
   private
-    /// <summary>Übernimmt den Stand davor zur Anfrage ARequest, wenn sie noch gilt, und fragt den Server nach den
+    FServices: TAtlasProjectChangesServices;
+    /// <summary>Übernimmt den Stand davor zur noch gültigen Anfrage ARequest, und fragt den Server nach den
     /// Änderungen.</summary>
-    class procedure BaselineArrived(ARequest: Integer; const AProject: string;
-      const ABaseline: TAtlasProjectBaseline); static;
-    /// <summary>Übernimmt die Antwort zur Anfrage ARequest, wenn sie noch gilt, und zeigt den Dialog danach im
+    procedure BaselineArrived(ARequest: Integer; const AProject: string;
+      const ABaseline: TAtlasProjectBaseline);
+    /// <summary>Übernimmt die Antwort zur noch gültigen Anfrage ARequest, und zeigt den Dialog danach im
     /// Hauptthread.</summary>
-    class procedure AnswerArrived(ARequest: Integer; const AProject: string; ASource: TAtlasProjectBaselineSource;
-      const AAnswer: string); static;
+    procedure AnswerArrived(ARequest: Integer; const AProject: string; ASource: TAtlasProjectBaselineSource;
+      const AAnswer: string);
     /// <summary>Zeigt den modalen Dialog mit den Änderungen ASet; „Rückgängig“ geht über den Dienst Undo.</summary>
-    class procedure ShowDialog(const AProject: string; ASource: TAtlasProjectBaselineSource;
-      const ASet: TAtlasProjectChangeSet); static;
+    procedure ShowDialog(const AProject: string; ASource: TAtlasProjectBaselineSource;
+      const ASet: TAtlasProjectChangeSet);
     /// <summary>Beendet den Lauf und meldet AText.</summary>
-    class procedure Finish(const AText: string); static;
+    procedure Finish(const AText: string);
+  protected
+    /// <inheritdoc/>
+    procedure Forget; override;
   public
-    /// <summary>Übernimmt die Dienste AServices.</summary>
-    class procedure Install(const AServices: TAtlasProjectChangesServices); static;
-    /// <summary>Vergisst die Dienste; offene Antworten bleiben wirkungslos.</summary>
-    class procedure Uninstall; static;
+    /// <summary>Dienst mit den Diensten AServices der Shell.</summary>
+    constructor Create(const AServices: TAtlasProjectChangesServices);
     /// <summary>Änderungen der aktiven Projektdatei holen und den Dialog zeigen.</summary>
-    class procedure Execute; static;
+    procedure Execute;
   end;
 
 implementation
@@ -64,40 +62,36 @@ const
   /// hängenden Verbindung.</summary>
   cTimeoutMs = 30000;
 
-{ TAtlasIdeProjectChanges }
+{ TAtlasProjectChangesService }
 
-class procedure TAtlasIdeProjectChanges.Install(const AServices: TAtlasProjectChangesServices);
+constructor TAtlasProjectChangesService.Create(const AServices: TAtlasProjectChangesServices);
 begin
+  inherited Create;
   FServices := AServices;
-  FInstalled := True;
-  FBusy := False;
 end;
 
-class procedure TAtlasIdeProjectChanges.Uninstall;
+procedure TAtlasProjectChangesService.Forget;
 begin
-  FInstalled := False;
   FServices := Default(TAtlasProjectChangesServices);
-  // Spätere Antworten gehören keinem Aufruf mehr.
-  Inc(FRequest);
-  FBusy := False;
 end;
 
-class procedure TAtlasIdeProjectChanges.Finish(const AText: string);
+procedure TAtlasProjectChangesService.Finish(const AText: string);
 begin
-  FBusy := False;
-  // Ohne Meldungsansicht (Abbau läuft: Uninstall leert die Dienste) bleibt die Meldung still.
+  Busy := False;
+  // Ohne Meldungsansicht (Abbau läuft: Close leert die Dienste) bleibt die Meldung still.
   if Assigned(FServices.Message) then
   begin
     FServices.Message(AText);
   end;
 end;
 
-class procedure TAtlasIdeProjectChanges.Execute;
+procedure TAtlasProjectChangesService.Execute;
 var
+  mSelf: IAtlasDialogFlow;
   mProject: string;
   mRequest: Integer;
 begin
-  if not FInstalled or FBusy then
+  if not Ready then
   begin
     Exit;
   end;
@@ -111,72 +105,70 @@ begin
     Finish(TAtlasProjectChangesStrings.Text(TAtlasProjectChangesTextId.NoProject));
     Exit;
   end;
-  Inc(FRequest);
-  mRequest := FRequest;
-  FBusy := True;
+  mRequest := NewRequest;
+  mSelf := Self;
+  Busy := True;
   FServices.Baselines.Load(mProject,
     procedure(ABaseline: TAtlasProjectBaseline)
     begin
-      BaselineArrived(mRequest, mProject, ABaseline);
+      if mSelf.IsCurrent(mRequest) then
+      begin
+        BaselineArrived(mRequest, mProject, ABaseline);
+      end;
     end);
 end;
 
-class procedure TAtlasIdeProjectChanges.BaselineArrived(ARequest: Integer; const AProject: string;
+procedure TAtlasProjectChangesService.BaselineArrived(ARequest: Integer; const AProject: string;
   const ABaseline: TAtlasProjectBaseline);
 var
+  mSelf: IAtlasDialogFlow;
   mSource: TAtlasProjectBaselineSource;
 begin
-  if not FInstalled or (ARequest <> FRequest) then
-  begin
-    Exit;
-  end;
   if not ABaseline.Found then
   begin
     Finish(TAtlasProjectChangesStrings.Text(TAtlasProjectChangesTextId.NoBaseline));
     Exit;
   end;
   mSource := ABaseline.Source;
+  mSelf := Self;
   if not (Assigned(FServices.Run) and (FServices.Logic <> nil) and
     FServices.Run(cCommand, FServices.Logic.Arguments(AProject, ABaseline.Text), cTimeoutMs,
       procedure(AAnswer: string)
       begin
-        AnswerArrived(ARequest, AProject, mSource, AAnswer);
+        if mSelf.IsCurrent(ARequest) then
+        begin
+          AnswerArrived(ARequest, AProject, mSource, AAnswer);
+        end;
       end)) then
   begin
     Finish(TAtlasProjectChangesStrings.Text(TAtlasProjectChangesTextId.NoServer));
   end;
 end;
 
-class procedure TAtlasIdeProjectChanges.AnswerArrived(ARequest: Integer; const AProject: string;
+procedure TAtlasProjectChangesService.AnswerArrived(ARequest: Integer; const AProject: string;
   ASource: TAtlasProjectBaselineSource; const AAnswer: string);
 var
+  mSelf: IAtlasDialogFlow;
   mSet: TAtlasProjectChangeSet;
 begin
-  if not FInstalled or (ARequest <> FRequest) then
-  begin
-    Exit;
-  end;
   if not FServices.Logic.Read(AAnswer, mSet) then
   begin
     Finish(TAtlasProjectChangesStrings.Text(TAtlasProjectChangesTextId.NoAnswer));
     Exit;
   end;
   // Modal erst nach der Antwort: nicht im Rückruf des Servers selbst.
+  mSelf := Self;
   TAtlasMainThread.ForceQueue(TAtlasFeature.Build,
     procedure
     begin
-      if FInstalled and (ARequest = FRequest) then
+      if mSelf.Take(ARequest) then
       begin
         ShowDialog(AProject, ASource, mSet);
-      end
-      else
-      begin
-        FBusy := False;
       end;
     end);
 end;
 
-class procedure TAtlasIdeProjectChanges.ShowDialog(const AProject: string; ASource: TAtlasProjectBaselineSource;
+procedure TAtlasProjectChangesService.ShowDialog(const AProject: string; ASource: TAtlasProjectBaselineSource;
   const ASet: TAtlasProjectChangeSet);
 var
   mDialog: TAtlasProjectChangesDialog;
@@ -189,7 +181,7 @@ begin
       function(const AChange: TAtlasProjectChange): TAtlasProjectUndoOutcome
       begin
         Result := TAtlasProjectUndoOutcome.Unavailable;
-        if FInstalled and (FServices.Undo <> nil) then
+        if FServices.Undo <> nil then
         begin
           Result := FServices.Undo.Undo(AProject, AChange);
         end;
@@ -197,7 +189,7 @@ begin
     mDialog.ShowModal;
   finally
     mDialog.Free;
-    FBusy := False;
+    Busy := False;
   end;
 end;
 

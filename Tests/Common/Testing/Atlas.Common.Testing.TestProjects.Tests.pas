@@ -71,18 +71,18 @@ begin
   AddProject('App', cApplication);
   AddProject('Probe', cTestProgram);
   Assert.AreEqual(2, Integer(Length(TTestProjects.FilesUnder(FFolder))));
-  Assert.IsTrue(TTestProjects.IsTestProject(TPath.Combine(FFolder, 'Probe.dproj')));
-  Assert.IsFalse(TTestProjects.IsTestProject(TPath.Combine(FFolder, 'App.dproj')));
+  Assert.IsTrue(TTestProjects.IsTestProject(TPath.Combine(FFolder, 'Probe.dproj'), nil));
+  Assert.IsFalse(TTestProjects.IsTestProject(TPath.Combine(FFolder, 'App.dproj'), nil));
 end;
 
 procedure TTestProjectsTests.ReadsProgramText;
 begin
   AddProject('App', cApplication);
   AddProject('Probe', cTestProgram);
-  Assert.AreEqual(cTestProgram, TTestProjects.ProgramText('', FFolder), 'erstes Testprojekt');
-  Assert.AreEqual(cApplication, TTestProjects.ProgramText('App.dproj', FFolder), 'genanntes Projekt');
+  Assert.AreEqual(cTestProgram, TTestProjects.ProgramText('', FFolder, nil), 'erstes Testprojekt');
+  Assert.AreEqual(cApplication, TTestProjects.ProgramText('App.dproj', FFolder, nil), 'genanntes Projekt');
   TFile.Delete(TPath.Combine(FFolder, 'App.dproj'));
-  Assert.AreEqual(cApplication, TTestProjects.ProgramText('App.dpr', FFolder), 'ohne .dproj');
+  Assert.AreEqual(cApplication, TTestProjects.ProgramText('App.dpr', FFolder, nil), 'ohne .dproj');
 end;
 
 procedure TTestProjectsTests.BrokenAndMissingFilesAreNoError;
@@ -90,9 +90,9 @@ var
   mInfo: TProjectInfo;
 begin
   TFile.WriteAllText(TPath.Combine(FFolder, 'Kaputt.dproj'), '<Project>');
-  Assert.IsFalse(TTestProjects.Load(TPath.Combine(FFolder, 'Fehlt.dproj'), '', '', mInfo), 'fehlt');
-  Assert.IsFalse(TTestProjects.IsTestProject(TPath.Combine(FFolder, 'Kaputt.dproj')), 'kaputt');
-  Assert.AreEqual('', TTestProjects.ProgramText('', FFolder), 'kein Testprojekt');
+  Assert.IsFalse(TTestProjects.Load(TPath.Combine(FFolder, 'Fehlt.dproj'), '', '', nil, mInfo), 'fehlt');
+  Assert.IsFalse(TTestProjects.IsTestProject(TPath.Combine(FFolder, 'Kaputt.dproj'), nil), 'kaputt');
+  Assert.AreEqual('', TTestProjects.ProgramText('', FFolder, nil), 'kein Testprojekt');
   Assert.AreEqual(0, Integer(Length(TTestProjects.FilesUnder(TPath.Combine(FFolder, 'leer')))), 'Ordner fehlt');
 end;
 

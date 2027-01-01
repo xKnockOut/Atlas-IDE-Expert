@@ -25,7 +25,8 @@ uses
   Adapters.Lsp.Sbom,
   Core.Commands.Server,
   Core.Workspace,
-  Core.Workspace.Visits;
+  Core.Workspace.Visits,
+  Atlas.Common.Documents.Contract;
 
 type
   TShellServerTextFunc = reference to function: string;
@@ -48,6 +49,8 @@ type
     ProjectSettings: TLspSbomSettingsFunc;
     /// <summary>Quelltext einer Datei: offener Puffer des Servers, sonst die Platte.</summary>
     ReadText: TShellServerReadTextFunc;
+    /// <summary>Vorgabe-Kodierungen je Ordner (#121); nil = UTF-8.</summary>
+    Encodings: IFolderEncodings;
   end;
 
   /// <summary>Befehle am Server selbst.</summary>
@@ -123,24 +126,25 @@ uses
   Lsp.Contract.Projects,
   Lsp.Contract,
   Framework.Server,
-  Atlas.Common.Projects.Conditionals.Settings;
+  Atlas.Common.Projects.Conditionals.Settings,
+  Core.Bootstrap;
 
 /// <summary>Liest Projektdateien und Quelltexte von der Platte.</summary>
-function DiskReader: TLspProjectTextReader;
+function DiskReader(const AEncodings: IFileEncodings): TLspProjectTextReader;
 begin
   Result :=
     function(const AFileName: string; out AText: string): Boolean
     begin
-      Result := TLinterFiles.ReadText(AFileName, AText);
+      Result := TLinterFiles.ReadText(AFileName, AEncodings, AText);
     end;
 end;
 
-function GroupReader: TGroupReadText;
+function GroupReader(const AEncodings: IFileEncodings): TGroupReadText;
 begin
   Result :=
     function(const AFileName: string; out AText: string): Boolean
     begin
-      Result := TLinterFiles.ReadText(AFileName, AText);
+      Result := TLinterFiles.ReadText(AFileName, AEncodings, AText);
     end;
 end;
 
@@ -184,16 +188,17 @@ function TShellServerCommands.FileFeatures: TArray<IServerCommandFeature>;
 begin
   Result := TArray<IServerCommandFeature>.Create(
     // Optionen der Projektdateien nebeneinander (#525), Änderungen zwischen zwei Ständen (#561), Suche (#792).
-    TLspProjectOptions.Create(DiskReader()),
-    TLspProjectChanges.Create(DiskReader()),
-    TLspProjectOptionSearch.Create(DiskReader()),
+    TLspProjectOptions.Create(DiskReader(FServices.Encodings)),
+    TLspProjectChanges.Create(DiskReader(FServices.Encodings)),
+    TLspProjectOptionSearch.Create(DiskReader(FServices.Encodings)),
     // Kompilierreihenfolge der Projektgruppe (#557); geschrieben wird im Plugin.
-    TLspGroupOrder.Create(GroupReader()),
+    TLspGroupOrder.Create(GroupReader(FServices.Encodings)),
     // Veraltete, doppelte und fremde .dcu im Suchpfad (#552).
     DcuFeature,
     // Stückliste (#3617) und Fenster „Atlas Components“ (#3618); die Einstellungen kommen vom geladenen Projekt.
-    TLspSbom.Create(TLspSbomAdapter.Runner(FServices.ProjectSettings, TShellPlatformAdapters.SbomSession()),
-      DiskReader()),
+    TLspSbom.Create(TLspSbomAdapter.Runner(FServices.ProjectSettings,
+      TShellPlatformAdapters.SbomSession(FServices.Encodings)),
+      DiskReader(FServices.Encodings)),
     TLspSbomDetails.Create,
     // Zwei Fassungen eines Formulars (#2583) und einer Unit (#3954).
     TLspVersionCompare.Create);
@@ -360,11 +365,7 @@ begin
     begin
       Result := TFile.Exists(AFileName);
     end;
-  Result.ReadText :=
-    function(const AFileName: string; out AText: string): Boolean
-    begin
-      Result := TLinterFiles.ReadText(AFileName, AText);
-    end;
+  Result.ReadText := TCoreBootstrap.SourceReader(FServices.Encodings);
 end;
 
 /// <summary>Prozesse am Index-Cache von AWorkspace; False ohne Cache.</summary>

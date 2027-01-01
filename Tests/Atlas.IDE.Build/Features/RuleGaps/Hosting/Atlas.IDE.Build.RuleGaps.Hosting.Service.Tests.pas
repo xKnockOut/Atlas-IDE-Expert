@@ -7,7 +7,8 @@
 interface
 
 uses
-  DUnitX.TestFramework;
+  DUnitX.TestFramework,
+  Atlas.IDE.Build.RuleGaps.Hosting.Service;
 
 type
   [TestFixture]
@@ -15,6 +16,7 @@ type
   TAtlasRuleGapServiceTests = class
   private
     FMessages: TArray<string>;
+    FService: IAtlasRuleGapService;
   public
     [Setup]
     procedure Setup;
@@ -25,14 +27,13 @@ type
     [Test]
     procedure NothingIsReportedWithoutGapsOrComparison;
     [Test]
-    procedure NothingHappensAfterUninstall;
+    procedure NothingHappensAfterClose;
   end;
 
 implementation
 
 uses
   Atlas.IDE.Build.RuleGaps.Contract,
-  Atlas.IDE.Build.RuleGaps.Hosting.Service,
   Atlas.IDE.Build.RuleGaps.Hosting.Texts;
 
 { TAtlasRuleGapServiceTests }
@@ -47,38 +48,37 @@ begin
     begin
       FMessages := FMessages + [AText];
     end;
-  TAtlasIdeRuleGaps.Install(mServices);
+  FService := TAtlasRuleGapService.Create(mServices);
 end;
 
 procedure TAtlasRuleGapServiceTests.TearDown;
 begin
-  TAtlasIdeRuleGaps.Uninstall;
+  FService.Close;
+  FService := nil;
   FMessages := nil;
 end;
 
 procedure TAtlasRuleGapServiceTests.GapsAreReportedInTheMessageView;
 begin
-  Assert.IsTrue(TAtlasIdeRuleGaps.Installed);
-  TAtlasIdeRuleGaps.CompareFinished(TAtlasRuleGapState.Done, 3);
+  FService.CompareFinished(TAtlasRuleGapState.Done, 3);
   Assert.AreEqual(1, Integer(Length(FMessages)));
   Assert.AreEqual(TAtlasRuleGapStrings.Fmt(TAtlasRuleGapTextId.Found, [3]), FMessages[0]);
 end;
 
 procedure TAtlasRuleGapServiceTests.NothingIsReportedWithoutGapsOrComparison;
 begin
-  TAtlasIdeRuleGaps.CompareFinished(TAtlasRuleGapState.Done, 0);
-  TAtlasIdeRuleGaps.CompareFinished(TAtlasRuleGapState.Unchecked, 0);
-  TAtlasIdeRuleGaps.CompareFinished(TAtlasRuleGapState.Failed, 2);
+  FService.CompareFinished(TAtlasRuleGapState.Done, 0);
+  FService.CompareFinished(TAtlasRuleGapState.Unchecked, 0);
+  FService.CompareFinished(TAtlasRuleGapState.Failed, 2);
   Assert.AreEqual(0, Integer(Length(FMessages)), 'der Dialog nennt den Grund, die Meldungsansicht bleibt ruhig');
 end;
 
-procedure TAtlasRuleGapServiceTests.NothingHappensAfterUninstall;
+procedure TAtlasRuleGapServiceTests.NothingHappensAfterClose;
 begin
-  TAtlasIdeRuleGaps.Uninstall;
-  TAtlasIdeRuleGaps.CompareFinished(TAtlasRuleGapState.Done, 3);
-  TAtlasIdeRuleGaps.Execute;
+  FService.Close;
+  FService.CompareFinished(TAtlasRuleGapState.Done, 3);
+  FService.Execute;
   Assert.AreEqual(0, Integer(Length(FMessages)));
-  Assert.IsFalse(TAtlasIdeRuleGaps.Installed);
 end;
 
 end.

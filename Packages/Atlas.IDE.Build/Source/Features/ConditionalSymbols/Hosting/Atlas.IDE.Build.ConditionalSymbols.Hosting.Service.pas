@@ -16,45 +16,43 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.Plugin.Dialogs.Contract,
+  Atlas.Plugin.Dialogs.Flow,
   Atlas.IDE.Build.ConditionalSymbols.Contract,
   Atlas.IDE.Build.ConditionalSymbols.Hosting.Texts,
   Atlas.IDE.Build.ConditionalSymbols.Hosting.Dialog;
 
 type
-  TAtlasIdeConditionalSymbols = class
-  private class var
+  /// <summary>Umsetzung mit den Diensten der Shell; gilt von Create bis Close.</summary>
+  TAtlasConditionalSymbolsService = class(TAtlasDialogFlow, IAtlasDialogCommand)
+  private
     FServices: TAtlasConditionalServices;
-    FInstalled: Boolean;
-    /// <summary>Nummer der letzten Anfrage; ältere Antworten fallen weg.</summary>
-    FRequest: Integer;
-    /// <summary>Ein Aufruf vom Holen bis zum Schließen; ein zweiter solange tut nichts.</summary>
-    FBusy: Boolean;
     /// <summary>Der offene Dialog; nil außerhalb von ShowDialog.</summary>
     FDialog: TAtlasConditionalDialog;
-  private
     /// <summary>Beendet die Anfrage und meldet den Grund AReason.</summary>
-    class procedure Fail(AReason: TAtlasConditionalTextId); static;
+    procedure Fail(AReason: TAtlasConditionalTextId);
     /// <summary>Fragt den Server nach dem Bericht für AProject; ADone erhält ihn. False, wenn ein Dienst fehlt oder der
     /// Befehl nicht startet.</summary>
-    class function Fetch(const AProject: string; const ADone: TProc<TAtlasConditionalReport>): Boolean; static;
-    /// <summary>Übernimmt den Bericht zur Anfrage ARequest, wenn sie noch gilt: Fehler melden oder den Dialog
+    function Fetch(const AProject: string; const ADone: TProc<TAtlasConditionalReport>): Boolean;
+    /// <summary>Übernimmt den Bericht zur noch gültigen Anfrage ARequest: Fehler melden oder den Dialog
     /// zeigen.</summary>
-    class procedure ReportArrived(ARequest: Integer; const AProject: string;
-      const AReport: TAtlasConditionalReport); static;
+    procedure ReportArrived(ARequest: Integer; const AProject: string;
+      const AReport: TAtlasConditionalReport);
     /// <summary>Zeigt den modalen Dialog mit dem Bericht AReport.</summary>
-    class procedure ShowDialog(const AProject: string; const AReport: TAtlasConditionalReport); static;
+    procedure ShowDialog(const AProject: string; const AReport: TAtlasConditionalReport);
     /// <summary>Holt den Bericht für AProject neu und setzt ihn in den offenen Dialog.</summary>
-    class procedure Reload(const AProject: string); static;
-    /// <summary>Setzt den neuen Bericht der Anfrage ARequest in den offenen Dialog; eine unlesbare Antwort (leerer
+    procedure Reload(const AProject: string);
+    /// <summary>Setzt den neuen Bericht in den offenen Dialog; eine unlesbare Antwort (leerer
     /// Bericht) zeigt er als Fehler.</summary>
-    class procedure Reloaded(ARequest: Integer; const AReport: TAtlasConditionalReport); static;
+    procedure Reloaded(const AReport: TAtlasConditionalReport);
+  protected
+    /// <inheritdoc/>
+    procedure Forget; override;
   public
-    /// <summary>Übernimmt die Dienste AServices.</summary>
-    class procedure Install(const AServices: TAtlasConditionalServices); static;
-    /// <summary>Vergisst die Dienste; offene Antworten bleiben wirkungslos.</summary>
-    class procedure Uninstall; static;
+    /// <summary>Dienst mit den Diensten AServices der Shell.</summary>
+    constructor Create(const AServices: TAtlasConditionalServices);
     /// <summary>Bericht des aktiven Projekts holen und den Dialog zeigen.</summary>
-    class procedure Execute; static;
+    procedure Execute;
   end;
 
 implementation
@@ -69,41 +67,36 @@ const
   /// hängenden Verbindung.</summary>
   cTimeoutMs = 120000;
 
-{ TAtlasIdeConditionalSymbols }
+{ TAtlasConditionalSymbolsService }
 
-class procedure TAtlasIdeConditionalSymbols.Install(const AServices: TAtlasConditionalServices);
+constructor TAtlasConditionalSymbolsService.Create(const AServices: TAtlasConditionalServices);
 begin
+  inherited Create;
   FServices := AServices;
-  FInstalled := True;
-  FBusy := False;
 end;
 
-class procedure TAtlasIdeConditionalSymbols.Uninstall;
+procedure TAtlasConditionalSymbolsService.Forget;
 begin
-  FInstalled := False;
   FServices := Default(TAtlasConditionalServices);
-  // Spätere Antworten gehören keinem Aufruf mehr.
-  Inc(FRequest);
-  FBusy := False;
   FDialog := nil;
 end;
 
-class procedure TAtlasIdeConditionalSymbols.Fail(AReason: TAtlasConditionalTextId);
+procedure TAtlasConditionalSymbolsService.Fail(AReason: TAtlasConditionalTextId);
 begin
-  FBusy := False;
-  // Ohne Meldungsansicht (Abbau läuft: Uninstall leert die Dienste) bleibt die Meldung still.
+  Busy := False;
+  // Ohne Meldungsansicht (Abbau läuft: Close leert die Dienste) bleibt die Meldung still.
   if Assigned(FServices.Message) then
   begin
     FServices.Message(TAtlasConditionalStrings.Text(AReason));
   end;
 end;
 
-class function TAtlasIdeConditionalSymbols.Fetch(const AProject: string;
+function TAtlasConditionalSymbolsService.Fetch(const AProject: string;
   const ADone: TProc<TAtlasConditionalReport>): Boolean;
 var
   mLogic: IAtlasConditionalLogic;
 begin
-  // Für den Rückruf festhalten: Kommt die Antwort erst nach Uninstall, sind die Dienste schon leer.
+  // Für den Rückruf festhalten: Kommt die Antwort erst nach Close, sind die Dienste schon leer.
   mLogic := FServices.Logic;
   Result := Assigned(FServices.Run) and (mLogic <> nil) and
     FServices.Run(cCommand, mLogic.Arguments(AProject), cTimeoutMs,
@@ -120,12 +113,13 @@ begin
       end);
 end;
 
-class procedure TAtlasIdeConditionalSymbols.Execute;
+procedure TAtlasConditionalSymbolsService.Execute;
 var
+  mSelf: IAtlasDialogFlow;
   mProject: string;
   mRequest: Integer;
 begin
-  if not FInstalled or FBusy then
+  if not Ready then
   begin
     Exit;
   end;
@@ -139,65 +133,67 @@ begin
     Fail(TAtlasConditionalTextId.NoProject);
     Exit;
   end;
-  Inc(FRequest);
-  mRequest := FRequest;
-  FBusy := True;
+  mRequest := NewRequest;
+  mSelf := Self;
+  Busy := True;
   if not Fetch(mProject,
     procedure(AReport: TAtlasConditionalReport)
     begin
-      ReportArrived(mRequest, mProject, AReport);
+      if mSelf.IsCurrent(mRequest) then
+      begin
+        ReportArrived(mRequest, mProject, AReport);
+      end;
     end) then
   begin
     Fail(TAtlasConditionalTextId.NoServer);
   end;
 end;
 
-class procedure TAtlasIdeConditionalSymbols.ReportArrived(ARequest: Integer; const AProject: string;
+procedure TAtlasConditionalSymbolsService.ReportArrived(ARequest: Integer; const AProject: string;
   const AReport: TAtlasConditionalReport);
+var
+  mSelf: IAtlasDialogFlow;
 begin
-  if not FInstalled or (ARequest <> FRequest) then
-  begin
-    Exit;
-  end;
   if AReport.Project = '' then
   begin
     Fail(TAtlasConditionalTextId.NoAnswer);
     Exit;
   end;
   // Modal erst nach der Antwort: nicht im Rückruf des Servers selbst.
+  mSelf := Self;
   TAtlasMainThread.ForceQueue(TAtlasFeature.Build,
     procedure
     begin
-      if FInstalled and (ARequest = FRequest) then
+      if mSelf.Take(ARequest) then
       begin
         ShowDialog(AProject, AReport);
-      end
-      else
-      begin
-        FBusy := False;
       end;
     end);
 end;
 
-class procedure TAtlasIdeConditionalSymbols.Reload(const AProject: string);
+procedure TAtlasConditionalSymbolsService.Reload(const AProject: string);
 var
+  mSelf: IAtlasDialogFlow;
   mRequest: Integer;
 begin
-  Inc(FRequest);
-  mRequest := FRequest;
+  mRequest := NewRequest;
+  mSelf := Self;
   if not Fetch(AProject,
     procedure(AReport: TAtlasConditionalReport)
     begin
-      Reloaded(mRequest, AReport);
+      if mSelf.IsCurrent(mRequest) then
+      begin
+        Reloaded(AReport);
+      end;
     end) and (FDialog <> nil) then
   begin
     FDialog.ShowError(TAtlasConditionalStrings.Text(TAtlasConditionalTextId.NoServer));
   end;
 end;
 
-class procedure TAtlasIdeConditionalSymbols.Reloaded(ARequest: Integer; const AReport: TAtlasConditionalReport);
+procedure TAtlasConditionalSymbolsService.Reloaded(const AReport: TAtlasConditionalReport);
 begin
-  if not FInstalled or (ARequest <> FRequest) or (FDialog = nil) then
+  if FDialog = nil then
   begin
     Exit;
   end;
@@ -209,9 +205,10 @@ begin
   FDialog.SetReport(AReport);
 end;
 
-class procedure TAtlasIdeConditionalSymbols.ShowDialog(const AProject: string; const AReport: TAtlasConditionalReport);
+procedure TAtlasConditionalSymbolsService.ShowDialog(const AProject: string; const AReport: TAtlasConditionalReport);
 var
   mHooks: TAtlasConditionalDialogHooks;
+  mDialog: TAtlasConditionalDialog;
 begin
   mHooks := Default(TAtlasConditionalDialogHooks);
   mHooks.Open := FServices.Open;
@@ -220,14 +217,16 @@ begin
     begin
       Reload(AProject);
     end;
-  FDialog := TAtlasConditionalDialog.CreateDialog(nil, AProject, AReport, mHooks);
+  mDialog := TAtlasConditionalDialog.CreateDialog(nil, AProject, AReport, mHooks);
   try
-    FDialog.ShowModal;
+    FDialog := mDialog;
+    mDialog.ShowModal;
   finally
     // Antworten auf „Aktualisieren“, die erst nach dem Schließen kommen, fallen weg.
-    Inc(FRequest);
-    FreeAndNil(FDialog);
-    FBusy := False;
+    DropRequests;
+    FDialog := nil;
+    mDialog.Free;
+    Busy := False;
   end;
 end;
 

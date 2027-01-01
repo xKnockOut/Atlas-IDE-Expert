@@ -53,7 +53,7 @@ begin
   mParts.Index := mIndex;
   mParts.ProgressToken := 'atlas-test-index';
   mParts.Setup := TCoreWorkspaceSetup.Create;
-  mParts.Setup.Factories := TShellPlatformAdapters.WorkspaceFactories;
+  mParts.Setup.Factories := TShellPlatformAdapters.WorkspaceFactories(nil);
   mParts.Events := TCoreWorkspaceEvents.Create;
   mParts.State := TCoreProjectState.Create(mParts.Setup);
   mParts.Cache := TCoreWorkspaceCache.Create('Test', mLogger, mParts.Setup, mParts.Events);
@@ -61,7 +61,7 @@ begin
   mReport := nil;
   try
     mIndexing := TCoreWorkspaceIndexing.Create(mParts);
-    mReport := TCoreEncodingReport.Create('Test', TPath.GetTempPath, mLogger, nil, mIndex);
+    mReport := TCoreEncodingReport.Create('Test', TPath.GetTempPath, mLogger, nil, mIndex, nil);
     Assert.AreEqual(-1, mIndexing.Loading, 'Kein Aufbau läuft');
     Assert.AreSame(mIndex, mIndexing.Index);
     mReport.Report(nil);

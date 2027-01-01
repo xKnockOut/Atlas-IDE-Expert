@@ -65,7 +65,8 @@ uses
   Atlas.Text.PathKeys,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Configuration.Files,
-  Atlas.Common.Findings.Baseline;
+  Atlas.Common.Findings.Baseline,
+  Atlas.Common.Documents.Contract;
 
 type
 {$SCOPEDENUMS ON}
@@ -126,8 +127,8 @@ begin
 end;
 
 /// <summary>Jede Konfiguration mit jeder Plattform, wie der Compiler sie sähe; nicht lesbare fehlen.</summary>
-function TargetsOf(const AProject: TProjectInfo; const AInstallation: ILibraryPathProvider):
-  TArray<TMissingUnitTarget>;
+function TargetsOf(const AProject: TProjectInfo; const AInstallation: ILibraryPathProvider;
+  const AEncodings: IFileEncodings): TArray<TMissingUnitTarget>;
 var
   mOptions: TDprojOptions;
   mConfig, mPlatform: string;
@@ -148,7 +149,7 @@ begin
       mOptions.Platform := mPlatform;
       mTarget := Default(TMissingUnitTarget);
       try
-        mTarget.SearchPaths := TDprojReader.Load(AProject.FileName, mOptions).SearchPaths;
+        mTarget.SearchPaths := TDprojReader.Load(AProject.FileName, mOptions, AEncodings).SearchPaths;
       except
         on EProjectError do
           Continue;
@@ -185,7 +186,7 @@ begin
   Result.Project := AProject;
   Result.Namespaces := AProject.Namespaces;
   mInstallation := InstallationOf(AFactories, AInstall.DelphiVersion);
-  Result.Targets := TargetsOf(AProject, mInstallation);
+  Result.Targets := TargetsOf(AProject, mInstallation, AFactories.Encodings);
   if mInstallation <> nil then
   begin
     Result.Platforms := TMissingUnitSearch.KnownPlatforms;
@@ -218,7 +219,7 @@ var
   mFormat: TFileFormat;
 begin
   try
-    FBaseline := TRuleBaseline.FromJson(TFileEncoding.LoadFromFile(AFileName, mFormat));
+    FBaseline := TRuleBaseline.FromJson(TFileEncoding.LoadFromFile(AFileName, nil, mFormat));
     FLogger.Info(Format('Baseline für %s geladen: %d bekannte Treffer', [TLogMarks.Name(FName), FBaseline.Count]));
   except
     on E: Exception do

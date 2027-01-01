@@ -1,15 +1,16 @@
 ﻿unit Atlas.IDE.Build.InternalErrors.Hosting.Service.Tests;
 
-// Hilfe bei internen Compilerfehlern in der IDE (#566), ohne IDE: Eine aufgezeichnete F2084-Meldung öffnet die Wahl der
-// Schritte mit der betroffenen Unit; Schritt 1 löscht genau die .dcu der Unit und ihrer abhängigen Units; der Schritt, der
-// zu einem Build ohne internen Fehler geführt hat, steht beim nächsten Mal oben. Der modale Dialog ist durch eine
-// Wahl ersetzt (TAtlasInternalChooser); sein Aussehen gehört in den Handtest.
+// Hilfe bei internen Compilerfehlern in der IDE (#566), ohne IDE: Eine aufgezeichnete F2084-Meldung öffnet die Wahl
+// der Schritte mit der betroffenen Unit; Schritt 1 löscht genau die .dcu der Unit und ihrer abhängigen Units; der
+// Schritt, der zu einem Build ohne internen Fehler geführt hat, steht beim nächsten Mal oben. Der modale Dialog ist
+// durch eine Wahl ersetzt (TAtlasInternalChooser); sein Aussehen gehört in den Handtest.
 
 interface
 
 uses
   DUnitX.TestFramework,
   System.SysUtils,
+  Atlas.IDE.Build.InternalErrors.Hosting.Service,
   Atlas.Plugin.Build.Contract,
   Atlas.Plugin.Build.Contract.InternalError,
   Atlas.IDE.Build.InternalErrors.Contract;
@@ -19,6 +20,7 @@ type
   [Category('Atlas.IDE.Build')]
   TAtlasInternalErrorsServiceTests = class
   private
+    FService: IAtlasInternalErrorService;
     FEnabled: Boolean;
     FChoice: TAtlasInternalChoice;
     FChooserCalls: Integer;
@@ -88,13 +90,12 @@ type
     [Test]
     procedure ExecuteReopensTheChoice;
     [Test]
-    procedure UninstallIgnoresLaterRuns;
+    procedure CloseIgnoresLaterRuns;
   end;
 
 implementation
 
 uses
-  Atlas.IDE.Build.InternalErrors.Hosting.Service,
   Atlas.IDE.Build.InternalErrors.Hosting.Texts;
 
 const
@@ -171,7 +172,8 @@ end;
 
 procedure TAtlasInternalErrorsServiceTests.TearDown;
 begin
-  TAtlasIdeInternalErrors.Uninstall;
+  FService.Close;
+  FService := nil;
   FChoice := Default(TAtlasInternalChoice);
   FChooserError := Default(TAtlasInternalError);
   FMemoryAtRestart := '';
@@ -229,7 +231,7 @@ end;
 
 procedure TAtlasInternalErrorsServiceTests.Fail(const AFileName: string);
 begin
-  TAtlasIdeInternalErrors.Evaluate(Fatal(AFileName), Project(''), False);
+  FService.Evaluate(Fatal(AFileName), Project(''), False);
 end;
 
 procedure TAtlasInternalErrorsServiceTests.InstallServices;
@@ -239,7 +241,7 @@ begin
   mServices := Default(TAtlasInternalErrorServices);
   FillActionServices(mServices);
   FillStateServices(mServices);
-  TAtlasIdeInternalErrors.Install(mServices);
+  FService := TAtlasInternalErrorService.Create(mServices);
 end;
 
 procedure TAtlasInternalErrorsServiceTests.FillActionServices(var AServices: TAtlasInternalErrorServices);
@@ -323,7 +325,7 @@ begin
   Assert.AreEqual(Ord(TAtlasFixStep.DeleteDcus), Ord(FChooserSteps[0]));
   Assert.AreEqual(Ord(TAtlasFixStep.CleanBuild), Ord(FChooserSteps[1]));
   Assert.AreEqual(Ord(TAtlasFixStep.RestartIde), Ord(FChooserSteps[2]));
-  Assert.IsTrue(TAtlasIdeInternalErrors.HasError);
+  Assert.IsTrue(FService.HasError);
 end;
 
 procedure TAtlasInternalErrorsServiceTests.OrdinaryErrorsOpenNothing;
@@ -334,9 +336,9 @@ begin
   mMessage.Severity := TAtlasCompilerSeverity.Error;
   mMessage.Code := 'E2003';
   mMessage.Text := 'Undeclared identifier';
-  TAtlasIdeInternalErrors.Evaluate(TArray<TAtlasCompilerMessage>.Create(mMessage), Project(''), False);
+  FService.Evaluate(TArray<TAtlasCompilerMessage>.Create(mMessage), Project(''), False);
   Assert.AreEqual(0, FChooserCalls);
-  Assert.IsFalse(TAtlasIdeInternalErrors.HasError);
+  Assert.IsFalse(FService.HasError);
 end;
 
 procedure TAtlasInternalErrorsServiceTests.BackgroundCheckAndAssistantBuildsOpenNothing;
@@ -345,13 +347,13 @@ var
 begin
   mProject := Project('');
   mProject.Background := True;
-  TAtlasIdeInternalErrors.Evaluate(Fatal(cMainFile), mProject, False);
+  FService.Evaluate(Fatal(cMainFile), mProject, False);
   Assert.AreEqual(0, FChooserCalls, 'die Hintergrundprüfung öffnet nichts');
-  TAtlasIdeInternalErrors.Evaluate(Fatal(cMainFile), Project('mcp'), False);
+  FService.Evaluate(Fatal(cMainFile), Project('mcp'), False);
   Assert.AreEqual(0, FChooserCalls, 'ein Build eines Assistenten öffnet nichts');
   mProject := Project('');
   mProject.Kind := TAtlasCompileKind.Clean;
-  TAtlasIdeInternalErrors.Evaluate(Fatal(cMainFile), mProject, False);
+  FService.Evaluate(Fatal(cMainFile), mProject, False);
   Assert.AreEqual(0, FChooserCalls, 'Bereinigen öffnet nichts');
 end;
 
@@ -360,7 +362,7 @@ begin
   FEnabled := False;
   Fail(cMainFile);
   Assert.AreEqual(0, FChooserCalls);
-  Assert.IsFalse(TAtlasIdeInternalErrors.HasError);
+  Assert.IsFalse(FService.HasError);
 end;
 
 procedure TAtlasInternalErrorsServiceTests.DeleteStepDeletesExactlyTheDcusOfTheUnitAndItsDependents;
@@ -427,12 +429,12 @@ begin
   ChooseStep(TAtlasFixStep.CleanBuild);
   Fail(cMainFile);
   // Der Neubau endet ohne internen Fehler und erfolgreich.
-  TAtlasIdeInternalErrors.Evaluate(nil, Project('internal-fix'), True);
+  FService.Evaluate(nil, Project('internal-fix'), True);
   Assert.AreNotEqual(0, Pos('last', FMemory));
   Assert.AreEqual(0, Pos('pending', FMemory));
   Assert.IsTrue(Said(TAtlasInternalStrings.Fmt(TAtlasInternalTextId.MsgHelped,
     [TAtlasInternalStrings.Text(TAtlasInternalTextId.NameClean)])));
-  Assert.IsFalse(TAtlasIdeInternalErrors.HasError);
+  Assert.IsFalse(FService.HasError);
   // Beim nächsten internen Fehler steht der Schritt oben.
   FChoice := Default(TAtlasInternalChoice);
   Fail(cMainFile);
@@ -446,9 +448,9 @@ begin
   ChooseStep(TAtlasFixStep.RestartIde);
   Fail(cMainFile);
   // Die IDE startet neu: Die Dienste werden neu angemeldet, das Gedächtnis kommt aus der Datei.
-  TAtlasIdeInternalErrors.Uninstall;
+  FService.Close;
   InstallServices;
-  TAtlasIdeInternalErrors.Evaluate(nil, Project(''), True);
+  FService.Evaluate(nil, Project(''), True);
   Assert.IsTrue(Said(TAtlasInternalStrings.Fmt(TAtlasInternalTextId.MsgHelped,
     [TAtlasInternalStrings.Text(TAtlasInternalTextId.NameRestart)])));
   FChoice := Default(TAtlasInternalChoice);
@@ -462,12 +464,12 @@ begin
   Fail(cMainFile);
   Assert.AreEqual(1, FChooserCalls);
   // Der Neubau von Atlas endet wieder mit dem internen Fehler.
-  TAtlasIdeInternalErrors.Evaluate(Fatal(cMainFile), Project('internal-fix'), False);
+  FService.Evaluate(Fatal(cMainFile), Project('internal-fix'), False);
   Assert.AreEqual(1, FChooserCalls, 'nach einem Schritt von Atlas kein neuer Dialog');
   Assert.IsTrue(Said(TAtlasInternalStrings.Text(TAtlasInternalTextId.MsgStillBroken)));
   Assert.AreEqual(0, Pos('pending', FMemory));
   Assert.AreEqual(0, Pos('last', FMemory));
-  Assert.IsTrue(TAtlasIdeInternalErrors.HasError, 'der Befehl öffnet den Dialog weiterhin');
+  Assert.IsTrue(FService.HasError, 'der Befehl öffnet den Dialog weiterhin');
 end;
 
 procedure TAtlasInternalErrorsServiceTests.RebuildThatDoesNotStartIsReportedAndForgotten;
@@ -495,7 +497,7 @@ end;
 
 procedure TAtlasInternalErrorsServiceTests.ExecuteWithoutErrorSaysSo;
 begin
-  TAtlasIdeInternalErrors.Execute;
+  FService.Execute;
   Assert.AreEqual(0, FChooserCalls);
   Assert.IsTrue(Said(TAtlasInternalStrings.Text(TAtlasInternalTextId.MsgNoError)));
 end;
@@ -504,17 +506,16 @@ procedure TAtlasInternalErrorsServiceTests.ExecuteReopensTheChoice;
 begin
   Fail(cMainFile);
   Assert.AreEqual(1, FChooserCalls);
-  TAtlasIdeInternalErrors.Execute;
+  FService.Execute;
   Assert.AreEqual(2, FChooserCalls);
 end;
 
-procedure TAtlasInternalErrorsServiceTests.UninstallIgnoresLaterRuns;
+procedure TAtlasInternalErrorsServiceTests.CloseIgnoresLaterRuns;
 begin
-  TAtlasIdeInternalErrors.Uninstall;
+  FService.Close;
   Fail(cMainFile);
   Assert.AreEqual(0, FChooserCalls, 'nach dem Abmelden erreicht nichts mehr das Modul');
-  Assert.IsFalse(TAtlasIdeInternalErrors.Installed);
-  Assert.IsFalse(TAtlasIdeInternalErrors.HasError);
+  Assert.IsFalse(FService.HasError);
 end;
 
 initialization

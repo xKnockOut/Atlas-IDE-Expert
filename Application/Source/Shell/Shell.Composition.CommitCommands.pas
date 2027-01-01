@@ -15,7 +15,8 @@ uses
   Atlas.Common.JsonRpc.Contract.Commands,
   Core.CommitSplit.Source,
   Core.Workspace.Settings,
-  Lsp.Adapters.CommitMessage;
+  Lsp.Adapters.CommitMessage,
+  Atlas.Common.Documents.Contract;
 
 type
   /// <summary>Meldet die Befehle rund um den Commit an.</summary>
@@ -23,20 +24,23 @@ type
   public
     /// <summary>Befehl atlas.server.commitMessage zum Anmelden; ASettings liefert die Einstellungen zur Datei der
     /// Anfrage und muss so lange bestehen wie die Anmeldung. ALogger nennt Dateien, die im Vorschlag fehlen.</summary>
-    class function NewMessageFeature(ASettings: TCoreWorkspaceSettings; const ALogger: ILogger):
-      IServerCommandFeature; static;
+    class function NewMessageFeature(ASettings: TCoreWorkspaceSettings; const AEncodings: IFileEncodings;
+      const ALogger: ILogger): IServerCommandFeature; static;
     /// <summary>Meldet atlas.server.commitSplit an ACommands an; ASettings wie bei NewMessageFeature.</summary>
-    class procedure AttachSplit(const ACommands: IServerCommandRegistrar; ASettings: TCoreWorkspaceSettings); static;
+    class procedure AttachSplit(const ACommands: IServerCommandRegistrar; ASettings: TCoreWorkspaceSettings;
+      const AEncodings: IFileEncodings); static;
     /// <summary>Commit-Nachricht zur Arbeitskopie zu ARequest. False mit dem Grund in ASuggestion ohne Arbeitskopie
     /// oder wenn git bzw. svn fehlt oder scheitert. AStep (nil erlaubt) hört den Fortschritt, ALogger nennt Dateien,
     /// die sich nicht lesen ließen.</summary>
-    class function Suggest(const ASettings: TServerSettings; const ARequest: TLspCommitRequest;
-      const AStep: TCommitStep; out ASuggestion: TLspCommitSuggestion; const ALogger: ILogger = nil): Boolean; static;
+    class function Suggest(const ASettings: TServerSettings; const AEncodings: IFileEncodings;
+      const ARequest: TLspCommitRequest; const AStep: TCommitStep; out ASuggestion: TLspCommitSuggestion;
+      const ALogger: ILogger = nil): Boolean; static;
     /// <summary>Änderungen der Arbeitskopie zu AFileName für die Aufteilung in Commits (#2589). False mit dem Grund
     /// in AError ohne Arbeitskopie, bei Konflikten oder wenn git bzw. svn fehlt oder scheitert. AStep wie bei Suggest.
     /// </summary>
-    class function LoadSplit(const ASettings: TServerSettings; const AFileName: string; const AStep: TCommitStep;
-      out AState: TCommitSplitState; out AError: string): Boolean; static;
+    class function LoadSplit(const ASettings: TServerSettings; const AEncodings: IFileEncodings;
+      const AFileName: string; const AStep: TCommitStep; out AState: TCommitSplitState; out AError: string): Boolean;
+      static;
   end;
 
 implementation
@@ -64,7 +68,8 @@ end;
 
 /// <summary>Vorschlag mit den Einstellungen aus ASettings. Je Methodenreferenz eine eigene Funktion: Fängt eine anonyme
 /// Methode eine andere derselben Routine ein, hält sich der gemeinsame Rahmen fest und wird nie frei.</summary>
-function SourceOf(ASettings: TCoreWorkspaceSettings; const ALogger: ILogger): TLspCommitMessageSource;
+function SourceOf(ASettings: TCoreWorkspaceSettings; const AEncodings: IFileEncodings;
+  const ALogger: ILogger): TLspCommitMessageSource;
 var
   mLogger: ILogger;
 begin
@@ -75,8 +80,8 @@ begin
     var
       mRoot: string;
     begin
-      Result := TShellCommitCommands.Suggest(ASettings.ProjectSettingsOf(ARequest.FileName, mRoot), ARequest, AStep,
-        ASuggestion, mLogger);
+      Result := TShellCommitCommands.Suggest(ASettings.ProjectSettingsOf(ARequest.FileName, mRoot), AEncodings,
+        ARequest, AStep, ASuggestion, mLogger);
     end;
 end;
 
@@ -124,7 +129,7 @@ begin
 end;
 
 /// <summary>Laden für die Aufteilung mit den Einstellungen aus ASettings.</summary>
-function SplitLoadOf(ASettings: TCoreWorkspaceSettings): TCommitSplitLoad;
+function SplitLoadOf(ASettings: TCoreWorkspaceSettings; const AEncodings: IFileEncodings): TCommitSplitLoad;
 begin
   Result :=
     function(const AFileName: string; const AStep: TCommitStep; out AState: TCommitSplitState;
@@ -132,29 +137,29 @@ begin
     var
       mRoot: string;
     begin
-      Result := TShellCommitCommands.LoadSplit(ASettings.ProjectSettingsOf(AFileName, mRoot), AFileName, AStep,
-        AState, AError);
+      Result := TShellCommitCommands.LoadSplit(ASettings.ProjectSettingsOf(AFileName, mRoot), AEncodings, AFileName,
+        AStep, AState, AError);
     end;
 end;
 
 { TShellCommitCommands }
 
 class function TShellCommitCommands.NewMessageFeature(ASettings: TCoreWorkspaceSettings;
-  const ALogger: ILogger): IServerCommandFeature;
+  const AEncodings: IFileEncodings; const ALogger: ILogger): IServerCommandFeature;
 var
   mJobs: ICommitJobs;
 begin
   mJobs := TCommitJobs.Create;
-  Result := TLspCommitMessage.Create(MessageJobs(mJobs, MessageStartOf(SourceOf(ASettings, ALogger))));
+  Result := TLspCommitMessage.Create(MessageJobs(mJobs, MessageStartOf(SourceOf(ASettings, AEncodings, ALogger))));
 end;
 
 class procedure TShellCommitCommands.AttachSplit(const ACommands: IServerCommandRegistrar;
-  ASettings: TCoreWorkspaceSettings);
+  ASettings: TCoreWorkspaceSettings; const AEncodings: IFileEncodings);
 var
   mProtocol: ICommitSplitProtocol;
 begin
   // Die Anmeldung hält mProtocol.
-  mProtocol := TCommitSplitProtocol.Create(SplitLoadOf(ASettings));
+  mProtocol := TCommitSplitProtocol.Create(SplitLoadOf(ASettings, AEncodings));
   ACommands.RegisterConcurrent(TCommitSplitProtocol.cCommand,
     function(const AArguments: TJSONArray): TJSONValue
     begin
@@ -162,12 +167,13 @@ begin
     end);
 end;
 
-class function TShellCommitCommands.Suggest(const ASettings: TServerSettings; const ARequest: TLspCommitRequest;
-  const AStep: TCommitStep; out ASuggestion: TLspCommitSuggestion; const ALogger: ILogger): Boolean;
+class function TShellCommitCommands.Suggest(const ASettings: TServerSettings; const AEncodings: IFileEncodings;
+  const ARequest: TLspCommitRequest; const AStep: TCommitStep; out ASuggestion: TLspCommitSuggestion;
+  const ALogger: ILogger): Boolean;
 begin
   ASuggestion := Default(TLspCommitSuggestion);
   try
-    ASuggestion.Text := TCoreCommitMessage.Suggest(TShellPlatformAdapters.VcsAccess, ASettings,
+    ASuggestion.Text := TCoreCommitMessage.Suggest(TShellPlatformAdapters.VcsAccess(AEncodings), ASettings,
       FolderOf(ARequest.FileName), ARequest.Title, ASuggestion.Files, ALogger, AStep);
     Result := True;
   except
@@ -185,13 +191,14 @@ begin
   end;
 end;
 
-class function TShellCommitCommands.LoadSplit(const ASettings: TServerSettings; const AFileName: string;
-  const AStep: TCommitStep; out AState: TCommitSplitState; out AError: string): Boolean;
+class function TShellCommitCommands.LoadSplit(const ASettings: TServerSettings; const AEncodings: IFileEncodings;
+  const AFileName: string; const AStep: TCommitStep; out AState: TCommitSplitState; out AError: string): Boolean;
 begin
   AState := Default(TCommitSplitState);
   AError := '';
   try
-    AState := TCoreCommitMessage.LoadSplit(TShellPlatformAdapters.VcsAccess, ASettings, FolderOf(AFileName), AStep);
+    AState := TCoreCommitMessage.LoadSplit(TShellPlatformAdapters.VcsAccess(AEncodings), ASettings,
+      FolderOf(AFileName), AStep);
     Result := True;
   except
     on E: EVcsChanges do

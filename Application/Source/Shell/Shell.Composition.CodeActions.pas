@@ -44,6 +44,8 @@ type
     Documents: IDocumentStore;
     /// <summary>Text einer Datei, offene aus dem Editor; für die Sperre bei Merge-Konflikten.</summary>
     ReadText: TDocumentReadText;
+    /// <summary>Codepages je Ordner für Dateien ohne BOM; nil = UTF-8.</summary>
+    Encodings: IFileEncodings;
     /// <summary>Symbole, Includes und Declared je Datei aus ihrem Projekt; nil = Vordefinitionen.</summary>
     SourceOf: TPascalSourceFunc;
     Index: ISymbolIndex;
@@ -161,6 +163,7 @@ var
 begin
   Result := Default(TCoreUsesContextServices);
   Result.Documents := FServices.Documents;
+  Result.Encodings := FServices.Encodings;
   Result.Index := FServices.Index;
   Result.EnsureUnit := FServices.EnsureUnit;
   Result.UnitFileOf := FServices.UnitFileOf;

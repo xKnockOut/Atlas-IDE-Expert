@@ -96,7 +96,8 @@ uses
   Atlas.Common.Projects.DelphiVersions,
   Core.Workspace.Listings,
   Atlas.Text.LogMarks,
-  Atlas.Text.Files;
+  Atlas.Text.Files,
+  Atlas.Common.Documents.Contract;
 
 { TCoreLoadedProject }
 
@@ -143,10 +144,10 @@ begin
 end;
 
 /// <summary>ProjectVersion der .dproj; '' wenn nicht lesbar.</summary>
-function ProjectVersionOfFile(const AProjectFile: string): string;
+function ProjectVersionOfFile(const AProjectFile: string; const AEncodings: IFileEncodings): string;
 begin
   try
-    Result := TDelphiVersions.ProjectVersionOf(TFileEncoding.LoadText(AProjectFile));
+    Result := TDelphiVersions.ProjectVersionOf(TFileEncoding.LoadText(AProjectFile, AEncodings));
   except
     on E: Exception do
     begin
@@ -244,7 +245,7 @@ procedure TCoreProjectLoader.ChooseInstallation(const ASettings: TServerSettings
 var
   mInstalled: TArray<string>;
 begin
-  ALoaded.ProjectVersion := ProjectVersionOfFile(ALoaded.ProjectFile);
+  ALoaded.ProjectVersion := ProjectVersionOfFile(ALoaded.ProjectFile, FSetup.Factories.Encodings);
   ALoaded.Installation := nil;
   mInstalled := FSetup.Factories.Versions;
   try
@@ -296,12 +297,12 @@ begin
   ALoaded.Options.FileExists := TCoreFileAccess.ExistsFunc();
   ALoaded.Options.Variables := ALoaded.Variables;
   try
-    ALoaded.Project := TDprojReader.Load(ALoaded.ProjectFile, ALoaded.Options);
+    ALoaded.Project := TDprojReader.Load(ALoaded.ProjectFile, ALoaded.Options, FSetup.Factories.Encodings);
     // Gemerkte Wahl (#46), die es im Projekt nicht mehr gibt: mit den Vorgaben weiter.
     if FBuild.DropUnknown(ALoaded.Project) then
     begin
       SetTarget(ASettings, False, ALoaded);
-      ALoaded.Project := TDprojReader.Load(ALoaded.ProjectFile, ALoaded.Options);
+      ALoaded.Project := TDprojReader.Load(ALoaded.ProjectFile, ALoaded.Options, FSetup.Factories.Encodings);
     end;
     Result := True;
   except

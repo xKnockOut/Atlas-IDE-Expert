@@ -159,7 +159,7 @@ begin
   mOptions.Config := TShellLeakSetup.cDebugConfiguration;
   mOptions.Platform := AProject.Platform;
   try
-    mDebug := TDprojReader.Load(AProject.FileName, mOptions);
+    mDebug := TDprojReader.Load(AProject.FileName, mOptions, AServices.Workspaces.Encodings);
     AInput.DebugDefines := mDebug.Defines;
     AInput.OutputFolder := TShellLeakSetup.OutputFolderOf(AProject.FileName, TProjectPaths.PropertyOf(mDebug,
       'DCC_ExeOutput'));

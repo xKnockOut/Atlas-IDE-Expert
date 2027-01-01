@@ -65,7 +65,8 @@ uses
   Atlas.Common.History.ChangedFiles,
   Atlas.Text.LogMarks,
   Core.Bootstrap,
-  Core.CommitSplit;
+  Core.CommitSplit,
+  Atlas.Common.Documents.Contract;
 
 /// <summary>Nur verschoben? Dann genügt der Name, beide Stände sind gleich.</summary>
 function IsMoveOnly(const AItem: TChangedFile): Boolean;
@@ -112,7 +113,8 @@ end;
 
 /// <summary>AItem mit dem Stand AOld davor und dem auf der Platte in AFile; False, wenn die Datei nicht lesbar ist.
 /// </summary>
-function TryCommitFile(const AItem: TChangedFile; const AOld: TVcsBaseText; out AFile: TCommitFile): Boolean;
+function TryCommitFile(const AItem: TChangedFile; const AOld: TVcsBaseText; const AEncodings: IFileEncodings;
+  out AFile: TCommitFile): Boolean;
 var
   mNew: string;
 begin
@@ -128,7 +130,8 @@ begin
     Exit(AOld.Found);
   end;
   // Ohne den Stand davor stünde die ganze Datei als neu da.
-  Result := TCoreBootstrap.ReadSourceText(AItem.Path, mNew) and (AOld.Found or (AItem.Kind = TChangedFileKind.Added));
+  Result := TCoreBootstrap.ReadSourceText(AItem.Path, AEncodings, mNew) and
+    (AOld.Found or (AItem.Kind = TChangedFileKind.Added));
   if not AOld.Found then
   begin
     AFile := TCommitFile.Added(AItem.Path, mNew);
@@ -207,7 +210,7 @@ begin
   Result := nil;
   for mIndex := 0 to High(mItems) do
   begin
-    if TryCommitFile(mItems[mIndex], mOld[mIndex], mFile) then
+    if TryCommitFile(mItems[mIndex], mOld[mIndex], AChanges.Encodings, mFile) then
     begin
       Result := Result + [mFile];
     end

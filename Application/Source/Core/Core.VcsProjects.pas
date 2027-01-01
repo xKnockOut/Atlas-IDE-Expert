@@ -142,7 +142,8 @@ var
 begin
   Result := '';
   try
-    if (AFileName = '') or not TCoreBootstrap.ReadSourceText(AFileName, mText) then
+    // .atlas ist JSON wie atlas.json, also UTF-8: keine Vorgabe-Kodierung.
+    if (AFileName = '') or not TCoreBootstrap.ReadSourceText(AFileName, nil, mText) then
     begin
       Exit;
     end;

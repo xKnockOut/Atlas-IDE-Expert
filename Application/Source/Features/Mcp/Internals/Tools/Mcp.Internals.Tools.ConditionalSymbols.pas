@@ -128,7 +128,7 @@ begin
   try
     mOverview := TConditionalCollector.Collect(mProject,
       TConditionalSettings.From(AContext.Workspace.SettingsOf(mProject)).External,
-      nil, nil);
+      nil, AContext.Reader());
   except
     on E: EProjectError do
     begin

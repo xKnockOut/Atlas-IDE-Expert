@@ -33,7 +33,8 @@ uses
   Core.ChangesCheck.Load,
   Core.Linter.FileCheck,
   Core.Linter.Host,
-  Core.VersionControlChanges;
+  Core.VersionControlChanges,
+  Atlas.Common.Documents.Contract;
 
 type
   /// <summary>Was ein Lauf von außen braucht; die Shell setzt es zusammen.</summary>
@@ -46,6 +47,8 @@ type
     InstalledVersions: TFunc<TArray<string>>;
     /// <summary>Index und Projekt je Datei aus den Arbeitsbereichen; nil = ohne Index.</summary>
     Projects: TCheckProjectFunc;
+    /// <summary>Vorgabe-Kodierungen je Ordner; der Lauf trägt die des geprüften Ordners ein. Pflicht.</summary>
+    Encodings: IFolderEncodings;
     /// <summary>Offene Dokumente mit vollem Pfad.</summary>
     OpenTexts: TFunc<TArray<TChangesCheckText>>;
     /// <summary>Laden Projekte oder Index noch? Bis dahin schweigen Regeln.</summary>
@@ -124,7 +127,6 @@ uses
   System.Diagnostics,
   Atlas.Common.Configuration.Exclusions,
   Atlas.Common.Checks.Memory,
-  Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Findings.Contract.Baseline,
   Atlas.Common.Findings.Output,
   Atlas.Common.Findings.Contract.Scopes,
@@ -195,7 +197,7 @@ begin
       FCandidates := Sources;
     TChangesRunStage.Packages:
       begin
-        FCheck.TakeFiles(FCandidates);
+        FCheck.TakeFiles(FCandidates, FServices.Encodings);
         FreeAndNil(FSelection);
         FSelection := TChangesFiles.Create(FChanges, FBuffers, FRequest.ChangedLines);
         FSelection.Start(FCandidates);
@@ -220,7 +222,7 @@ begin
   FCheck.Settings := TLinterSettings.Read(StartFolderOf(FRequest.Folder));
   // Jetzt, nicht erst nach git: Während es läuft, nimmt der Server schon die nächsten Änderungen am Text an.
   FreeAndNil(FBuffers);
-  FBuffers := TChangesBuffers.Create(FRequest.Texts, FServices.OpenTexts());
+  FBuffers := TChangesBuffers.Create(FRequest.Texts, FServices.OpenTexts(), FServices.Encodings);
   FLoad := TChangesCheckLoad.Create(FServices.Vcs, FCheck.Settings, StartFolderOf(FRequest.Folder),
     FRequest.ChangedLines);
   FRequest.Texts := nil;
@@ -265,7 +267,8 @@ var
   mTargetSources: TPascalSourceFunc;
 begin
   // Die Quellen kommen hier auch aus dem Editor (FSources), nicht nur von der Platte.
-  Result := TLinterFiles.Collect(FRoot, FCheck.Settings, FServices.InstalledVersions, mTargetRoot, mTargetSources);
+  Result := TLinterFiles.Collect(FRoot, FCheck.Settings, FServices.InstalledVersions, FServices.Encodings,
+    mTargetRoot, mTargetSources);
 end;
 
 procedure TChangesCheckRun.PrepareCheck(const AStart, ARepoRoot: string);
@@ -279,7 +282,7 @@ begin
     FCheck.RulesRoot := TLinterSettings.ConfigFolderOf(AStart);
   end;
   FCheck.Root := FCheck.RulesRoot;
-  TFileEncodingDefaults.SetFolder(FCheck.Root, FCheck.Settings.DefaultEncoding);
+  FServices.Encodings.SetFolder(FCheck.Root, FCheck.Settings.DefaultEncoding);
   TLinterSettings.ApplyProfile(mOptions, FCheck.Settings);
   TLinterBaseline.Load(mOptions, TLinterBaseline.PathOf(mOptions, FCheck.Root), FCheck.Baseline);
   FCheck.Projects := FServices.Projects;

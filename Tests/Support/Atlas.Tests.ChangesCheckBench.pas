@@ -76,7 +76,8 @@ uses
   Core.VersionControlChanges,
   Shell.Composition.LinterRules,
   Shell.Composition.Platform,
-  Shell.Linter;
+  Shell.Linter,
+  Atlas.Common.Documents.FileEncoding;
 
 /// <summary>Ein Befund als Zeile.</summary>
 function LineOf(const APath, ARule, ASeverity, AMessage: string; AStartLine, AStartCharacter, AEndLine,
@@ -165,10 +166,11 @@ end;
 function TChangesCheckBench.Services: TChangesCheckServices;
 begin
   Result := Default(TChangesCheckServices);
+  Result.Encodings := TFileEncodingDefaults.Create;
   Result.Vcs :=
     function(const ACancelled: TFunc<Boolean>): TCoreVcsAccess
     begin
-      Result := TShellPlatformAdapters.CancellableVcsAccess(ACancelled);
+      Result := TShellPlatformAdapters.CancellableVcsAccess(nil, ACancelled);
     end;
   Result.Rules := TShellLinterRules.Create.CheckAll;
   Result.InstalledVersions :=
