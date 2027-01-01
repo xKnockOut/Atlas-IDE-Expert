@@ -28,12 +28,19 @@ type
     FUnitSplit: TAtlasIdeUnitSplit;
     FMetricsLens: TAtlasAnalysisMetricsLens;
     FRoleUnit: TAtlasIdeRoleUnit;
+    /// <summary>Dienst „Atlas-Architektur“ setzen; der bisherige wird freigegeben.</summary>
     procedure SetArchitecture(AValue: TAtlasIdeArchitecture);
+    /// <summary>Dienst „Atlas-Hotspots“ setzen; der bisherige wird freigegeben.</summary>
     procedure SetHotspots(AValue: TAtlasIdeHotspots);
+    /// <summary>Dienst „Unit-Beziehungen“ setzen; der bisherige wird freigegeben.</summary>
     procedure SetUnitRelations(AValue: TAtlasIdeUnitRelations);
+    /// <summary>Dienst des Pfads zum Symbol setzen; der bisherige wird freigegeben.</summary>
     procedure SetSymbolPath(AValue: TAtlasIdeSymbolPath);
+    /// <summary>Dienst „Unit aufteilen“ setzen; der bisherige wird freigegeben.</summary>
     procedure SetUnitSplit(AValue: TAtlasIdeUnitSplit);
+    /// <summary>Dienst der Metriken im Editor setzen; der bisherige wird freigegeben.</summary>
     procedure SetMetricsLens(AValue: TAtlasAnalysisMetricsLens);
+    /// <summary>Dienst für neue Units nach Rolle setzen; der bisherige wird freigegeben.</summary>
     procedure SetRoleUnit(AValue: TAtlasIdeRoleUnit);
   public
     /// <summary>Gibt die Dienste in umgekehrter Reihenfolge des Starts frei.</summary>
