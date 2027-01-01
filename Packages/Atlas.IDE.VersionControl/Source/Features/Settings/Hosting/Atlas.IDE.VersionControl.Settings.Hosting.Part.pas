@@ -8,7 +8,7 @@
 ///   schreibt der Teil über IAtlasSettingsValues.
 /// - TAtlasVcsSettingsOwner: Besitzer der eigenen Steuerelemente eines Abschnitts (freigegeben in Close) und Zugang
 ///   zu den anderen Teilen (Part&lt;T&gt;) und zur Seite (Host).</remarks>
-unit Atlas.IDE.VersionControl.Shell.SettingsPart;
+unit Atlas.IDE.VersionControl.Settings.Hosting.Part;
 
 interface
 
@@ -20,7 +20,7 @@ uses
   Vcl.ComCtrls,
   Atlas.Plugin.Settings.Contract.Store,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.VersionControl.Shell.Texts,
+  Atlas.IDE.VersionControl.Settings.Hosting.Texts,
   Atlas.Plugin.Settings.Contract.SectionHost,
   Atlas.Vcl.Options.ChoiceBox;
 
@@ -68,7 +68,7 @@ type
     /// <summary>Host des Optionsdialogs; nur zwischen Attached und Close.</summary>
     function Host: IAtlasSettingsSectionHost;
     /// <summary>Überschrift mit dem Text AId.</summary>
-    procedure AddTitle(AId: TAtlasVcsShellTextId);
+    procedure AddTitle(AId: TAtlasVcsSettingsTextId);
     /// <summary>Eigene Zeile der Höhe AHeight ohne Schlüssel.</summary>
     function AddPanel(AHeight: Integer): TWinControl; overload;
     /// <summary>Eigene Zeile der Höhe AHeight; AKeys: Schlüssel, die der Teil darin selbst liest und
@@ -79,13 +79,13 @@ type
     /// <summary>Umbrechender Hinweis in grauer Schrift des Stils.</summary>
     function AddNote(AHeight: Integer; const ACaption: string): TLabel;
     /// <summary>Zeile mit Beschriftung links und AControl daneben.</summary>
-    function AddFieldRow(AId: TAtlasVcsShellTextId; AControl: TWinControl; AWidth: Integer): TWinControl; overload;
+    function AddFieldRow(AId: TAtlasVcsSettingsTextId; AControl: TWinControl; AWidth: Integer): TWinControl; overload;
     /// <summary>Wie oben mit einem Text aus Base.</summary>
     function AddFieldRow(AId: TAtlasTextId; AControl: TWinControl; AWidth: Integer): TWinControl; overload;
     /// <summary>Zeile mit der Beschriftung ACaption links und AControl daneben in der Breite AWidth.</summary>
     function AddFieldRowCaption(const ACaption: string; AControl: TWinControl; AWidth: Integer): TWinControl;
     /// <summary>Knopf mit dem Text AId in der Zeile AParent an ALeft mit Breite AWidth und Klick AClick.</summary>
-    function AddRowButton(AParent: TWinControl; ALeft, AWidth: Integer; AId: TAtlasVcsShellTextId;
+    function AddRowButton(AParent: TWinControl; ALeft, AWidth: Integer; AId: TAtlasVcsSettingsTextId;
       AClick: TNotifyEvent): TButton; overload;
     /// <summary>Wie oben mit einem Text aus Base.</summary>
     function AddRowButton(AParent: TWinControl; ALeft, AWidth: Integer; AId: TAtlasTextId;
@@ -95,14 +95,14 @@ type
     function AddRowButtonCaption(AParent: TWinControl; ALeft, AWidth: Integer; const ACaption: string;
       AClick: TNotifyEvent): TButton;
     /// <summary>Spalte mit dem Text AId und der Breite AWidth an die Liste AList anhängen.</summary>
-    class procedure AddListColumn(AList: TListView; AId: TAtlasVcsShellTextId; AWidth: Integer); overload; static;
+    class procedure AddListColumn(AList: TListView; AId: TAtlasVcsSettingsTextId; AWidth: Integer); overload; static;
     /// <summary>Wie oben mit einem Text aus Base.</summary>
     class procedure AddListColumn(AList: TListView; AId: TAtlasTextId; AWidth: Integer); overload; static;
     /// <summary>Spalte mit der Beschriftung ACaption und der Breite AWidth an die Liste AList anhängen.</summary>
     class procedure AddListColumnCaption(AList: TListView; const ACaption: string; AWidth: Integer); static;
     /// <summary>Auswahl an AKey, gespeichert als AValues in derselben Reihenfolge wie ACaptions.</summary>
     function AddChoice(
-      const AKey: string; ACaption: TAtlasVcsShellTextId; const ACaptions: array of TAtlasVcsShellTextId;
+      const AKey: string; ACaption: TAtlasVcsSettingsTextId; const ACaptions: array of TAtlasVcsSettingsTextId;
       const AValues: TArray<string>): TAtlasChoiceBox;
     /// <summary>AControl über den Host freigeben bzw. sperren; eine Sperre durch den Hauptschalter bleibt. Ohne Seite
     /// nichts.</summary>
@@ -176,9 +176,9 @@ begin
   Result := FPage.Host;
 end;
 
-procedure TAtlasVcsSettingsPart.AddTitle(AId: TAtlasVcsShellTextId);
+procedure TAtlasVcsSettingsPart.AddTitle(AId: TAtlasVcsSettingsTextId);
 begin
-  Host.AddTitle(TAtlasVcsShellTexts.Text(AId));
+  Host.AddTitle(TAtlasVcsSettingsTexts.Text(AId));
 end;
 
 function TAtlasVcsSettingsPart.AddPanel(AHeight: Integer): TWinControl;
@@ -203,9 +203,9 @@ begin
 end;
 
 function TAtlasVcsSettingsPart.AddFieldRow(
-  AId: TAtlasVcsShellTextId; AControl: TWinControl; AWidth: Integer): TWinControl;
+  AId: TAtlasVcsSettingsTextId; AControl: TWinControl; AWidth: Integer): TWinControl;
 begin
-  Result := AddFieldRowCaption(TAtlasVcsShellTexts.Text(AId), AControl, AWidth);
+  Result := AddFieldRowCaption(TAtlasVcsSettingsTexts.Text(AId), AControl, AWidth);
 end;
 
 function TAtlasVcsSettingsPart.AddFieldRow(AId: TAtlasTextId; AControl: TWinControl; AWidth: Integer): TWinControl;
@@ -230,10 +230,10 @@ begin
   AControl.Width := AControl.ScaleValue(AWidth);
 end;
 
-function TAtlasVcsSettingsPart.AddRowButton(AParent: TWinControl; ALeft, AWidth: Integer; AId: TAtlasVcsShellTextId;
+function TAtlasVcsSettingsPart.AddRowButton(AParent: TWinControl; ALeft, AWidth: Integer; AId: TAtlasVcsSettingsTextId;
   AClick: TNotifyEvent): TButton;
 begin
-  Result := AddRowButtonCaption(AParent, ALeft, AWidth, TAtlasVcsShellTexts.Text(AId), AClick);
+  Result := AddRowButtonCaption(AParent, ALeft, AWidth, TAtlasVcsSettingsTexts.Text(AId), AClick);
 end;
 
 function TAtlasVcsSettingsPart.AddRowButton(AParent: TWinControl; ALeft, AWidth: Integer; AId: TAtlasTextId;
@@ -254,9 +254,9 @@ begin
   Result.OnClick := AClick;
 end;
 
-class procedure TAtlasVcsSettingsPart.AddListColumn(AList: TListView; AId: TAtlasVcsShellTextId; AWidth: Integer);
+class procedure TAtlasVcsSettingsPart.AddListColumn(AList: TListView; AId: TAtlasVcsSettingsTextId; AWidth: Integer);
 begin
-  AddListColumnCaption(AList, TAtlasVcsShellTexts.Text(AId), AWidth);
+  AddListColumnCaption(AList, TAtlasVcsSettingsTexts.Text(AId), AWidth);
 end;
 
 class procedure TAtlasVcsSettingsPart.AddListColumn(AList: TListView; AId: TAtlasTextId; AWidth: Integer);
@@ -270,8 +270,8 @@ begin
   TAtlasListView.AddColumnTo(AList, ACaption, AWidth);
 end;
 
-function TAtlasVcsSettingsPart.AddChoice(const AKey: string; ACaption: TAtlasVcsShellTextId;
-  const ACaptions: array of TAtlasVcsShellTextId; const AValues: TArray<string>): TAtlasChoiceBox;
+function TAtlasVcsSettingsPart.AddChoice(const AKey: string; ACaption: TAtlasVcsSettingsTextId;
+  const ACaptions: array of TAtlasVcsSettingsTextId; const AValues: TArray<string>): TAtlasChoiceBox;
 var
   mCaptions: TArray<string>;
   mIndex: Integer;
@@ -279,9 +279,9 @@ begin
   SetLength(mCaptions, Length(ACaptions));
   for mIndex := 0 to High(ACaptions) do
   begin
-    mCaptions[mIndex] := TAtlasVcsShellTexts.Text(ACaptions[mIndex]);
+    mCaptions[mIndex] := TAtlasVcsSettingsTexts.Text(ACaptions[mIndex]);
   end;
-  Result := Host.AddChoice(AKey, TAtlasVcsShellTexts.Text(ACaption), mCaptions, AValues) as TAtlasChoiceBox;
+  Result := Host.AddChoice(AKey, TAtlasVcsSettingsTexts.Text(ACaption), mCaptions, AValues) as TAtlasChoiceBox;
 end;
 
 procedure TAtlasVcsSettingsPart.Allow(AControl: TControl; AValue: Boolean);

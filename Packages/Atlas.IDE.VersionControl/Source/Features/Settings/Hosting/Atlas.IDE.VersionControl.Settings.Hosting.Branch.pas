@@ -3,7 +3,7 @@
 /// <remarks>
 /// Schalter, Texte und Auswahlen sind gebundene Felder der Seite (Werte wie im Schema); die Regeln für Externals
 /// (vcs.externals.rules) liest und schreibt der Teil selbst.</remarks>
-unit Atlas.IDE.VersionControl.Shell.SettingsBranch;
+unit Atlas.IDE.VersionControl.Settings.Hosting.Branch;
 
 interface
 
@@ -11,7 +11,7 @@ uses
   Vcl.StdCtrls,
   Atlas.Plugin.Settings.Contract.Store,
   Atlas.Vcl.Options.ChoiceBox,
-  Atlas.IDE.VersionControl.Shell.SettingsPart;
+  Atlas.IDE.VersionControl.Settings.Hosting.Part;
 
 type
   TAtlasSettingsVcsBranchPart = class(TAtlasVcsSettingsPart)
@@ -76,8 +76,7 @@ uses
   Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.ExternalRules,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.VersionControl.Shell.Texts,
-  Atlas.IDE.VersionControl.Branching.Hosting.Texts,
+  Atlas.IDE.VersionControl.Settings.Hosting.Texts,
   Atlas.Vcl.Theme.Scaling;
 
 const
@@ -93,30 +92,33 @@ const
 procedure TAtlasSettingsVcsBranchPart.Build;
 begin
   // Unterpunkt „Branches“ (#1288, x-node vcs.branches): Dialog „Branch anlegen“ vor „Beginnen“.
-  AddTitle(TAtlasVcsShellTextId.SettingsVcsBranchTitle);
-  Host.AddSwitch('vcs.branch.confirm', TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsBranchConfirm));
-  AddNote(cNoteHeight, TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsBranchHint));
+  AddTitle(TAtlasVcsSettingsTextId.SettingsVcsBranchTitle);
+  Host.AddSwitch('vcs.branch.confirm', TAtlasVcsSettingsTexts.Text(TAtlasVcsSettingsTextId.SettingsVcsBranchConfirm));
+  AddNote(cNoteHeight, TAtlasVcsSettingsTexts.Text(TAtlasVcsSettingsTextId.SettingsVcsBranchHint));
   // Branch-Übersicht (#2586): Fenster „Atlas-Branches“.
-  Host.AddSwitch('vcs.branches.show', TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsBranchesShow));
+  Host.AddSwitch('vcs.branches.show', TAtlasVcsSettingsTexts.Text(TAtlasVcsSettingsTextId.SettingsVcsBranchesShow));
   // Gruppe „SVN“ (#1290): Vorgaben für Ort, Quelle, Danach und Nachricht im Dialog „Branch anlegen“.
-  AddTitle(TAtlasVcsShellTextId.SettingsVcsBranchSvnTitle);
-  Host.AddText('vcs.branch.svn.location', TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsBranchSvnLocation));
-  AddNote(cNoteHeight, TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsBranchSvnLocationHint));
-  FVcsBranchSvnSource := AddChoice('vcs.branch.svn.source', TAtlasVcsShellTextId.SettingsVcsBranchSvnSource,
-    [TAtlasVcsShellTextId.SettingsVcsBranchSvnSourceHead, TAtlasVcsShellTextId.SettingsVcsBranchSvnSourceWorkingCopy],
+  AddTitle(TAtlasVcsSettingsTextId.SettingsVcsBranchSvnTitle);
+  Host.AddText('vcs.branch.svn.location',
+    TAtlasVcsSettingsTexts.Text(TAtlasVcsSettingsTextId.SettingsVcsBranchSvnLocation));
+  AddNote(cNoteHeight, TAtlasVcsSettingsTexts.Text(TAtlasVcsSettingsTextId.SettingsVcsBranchSvnLocationHint));
+  FVcsBranchSvnSource := AddChoice('vcs.branch.svn.source', TAtlasVcsSettingsTextId.SettingsVcsBranchSvnSource,
+    [TAtlasVcsSettingsTextId.SettingsVcsBranchSvnSourceHead,
+    TAtlasVcsSettingsTextId.SettingsVcsBranchSvnSourceWorkingCopy],
     TArray<string>.Create('head', 'workingCopy'));
   FVcsBranchSvnSource.Width := FVcsBranchSvnSource.ScaleValue(cSvnChoiceWidth);
   FVcsBranchSvnAfter := Host.AddChoice('vcs.branch.svn.after',
-    TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsBranchSvnAfter),
-    TArray<string>.Create(TAtlasVcsBranchingTexts.Text(TAtlasVcsBranchingTextId.VcsBranchAfterSwitch),
-      TAtlasVcsBranchingTexts.Text(TAtlasVcsBranchingTextId.VcsBranchAfterCheckout),
-      TAtlasVcsBranchingTexts.Text(TAtlasVcsBranchingTextId.VcsBranchAfterNone)),
+    TAtlasVcsSettingsTexts.Text(TAtlasVcsSettingsTextId.SettingsVcsBranchSvnAfter),
+    TArray<string>.Create(TAtlasVcsSettingsTexts.Text(TAtlasVcsSettingsTextId.SettingsVcsBranchAfterSwitch),
+      TAtlasVcsSettingsTexts.Text(TAtlasVcsSettingsTextId.SettingsVcsBranchAfterCheckout),
+      TAtlasVcsSettingsTexts.Text(TAtlasVcsSettingsTextId.SettingsVcsBranchAfterNone)),
     TArray<string>.Create('switch', 'checkout', 'none')) as TAtlasChoiceBox;
   FVcsBranchSvnAfter.Width := FVcsBranchSvnAfter.ScaleValue(cSvnChoiceWidth);
-  Host.AddText('vcs.branch.svn.checkoutFolder', TAtlasVcsShellTexts.Text(
-    TAtlasVcsShellTextId.SettingsVcsBranchSvnFolder));
-  Host.AddText('vcs.branch.svn.message', TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsBranchSvnMessage));
-  AddNote(cNoteHeight, TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsBranchSvnMessageHint));
+  Host.AddText('vcs.branch.svn.checkoutFolder', TAtlasVcsSettingsTexts.Text(
+    TAtlasVcsSettingsTextId.SettingsVcsBranchSvnFolder));
+  Host.AddText('vcs.branch.svn.message',
+    TAtlasVcsSettingsTexts.Text(TAtlasVcsSettingsTextId.SettingsVcsBranchSvnMessage));
+  AddNote(cNoteHeight, TAtlasVcsSettingsTexts.Text(TAtlasVcsSettingsTextId.SettingsVcsBranchSvnMessageHint));
   AddVcsExternalsSection;
   AddVcsGitSection;
 end;
@@ -168,19 +170,20 @@ var
   mCaption: TLabel;
 begin
   // Unterpunkt „Externals“ (#1291, x-node vcs.externals): Vorgaben je External im Dialog „Branch anlegen“.
-  AddTitle(TAtlasVcsShellTextId.SettingsVcsExternalsTitle);
-  FVcsExternalsOnBranch := AddChoice('vcs.externals.onBranch', TAtlasVcsShellTextId.SettingsVcsExternalsOnBranch,
-    [TAtlasVcsShellTextId.SettingsVcsExternalsOnBranchPin, TAtlasVcsShellTextId.SettingsVcsExternalsOnBranchKeep,
-    TAtlasVcsShellTextId.SettingsVcsExternalsOnBranchAsk], TArray<string>.Create('pin', 'keep', 'ask'));
+  AddTitle(TAtlasVcsSettingsTextId.SettingsVcsExternalsTitle);
+  FVcsExternalsOnBranch := AddChoice('vcs.externals.onBranch', TAtlasVcsSettingsTextId.SettingsVcsExternalsOnBranch,
+    [TAtlasVcsSettingsTextId.SettingsVcsExternalsOnBranchPin, TAtlasVcsSettingsTextId.SettingsVcsExternalsOnBranchKeep,
+    TAtlasVcsSettingsTextId.SettingsVcsExternalsOnBranchAsk], TArray<string>.Create('pin', 'keep', 'ask'));
   FVcsExternalsOnBranch.Width := FVcsExternalsOnBranch.ScaleValue(cSvnChoiceWidth);
-  FVcsExternalsSuggest := AddChoice('vcs.externals.suggestBranch', TAtlasVcsShellTextId.SettingsVcsExternalsSuggest,
-    [TAtlasVcsShellTextId.SettingsVcsExternalsSuggestModified, TAtlasVcsShellTextId.SettingsVcsExternalsSuggestNever,
-    TAtlasVcsShellTextId.SettingsVcsExternalsSuggestAlways], TArray<string>.Create('modified', 'never', 'always'));
+  FVcsExternalsSuggest := AddChoice('vcs.externals.suggestBranch', TAtlasVcsSettingsTextId.SettingsVcsExternalsSuggest,
+    [TAtlasVcsSettingsTextId.SettingsVcsExternalsSuggestModified,
+    TAtlasVcsSettingsTextId.SettingsVcsExternalsSuggestNever,
+    TAtlasVcsSettingsTextId.SettingsVcsExternalsSuggestAlways], TArray<string>.Create('modified', 'never', 'always'));
   FVcsExternalsSuggest.Width := FVcsExternalsSuggest.ScaleValue(cSvnChoiceWidth);
   mPanel := AddPanel(cRulesCaptionHeight, [cRulesKey]);
   mCaption := TLabel.Create(FPage);
   mCaption.Parent := mPanel;
-  mCaption.Caption := TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsExternalsRules);
+  mCaption.Caption := TAtlasVcsSettingsTexts.Text(TAtlasVcsSettingsTextId.SettingsVcsExternalsRules);
   mCaption.Left := 0;
   mCaption.Top := mCaption.ScaleValue(cCheckTop);
   mPanel := AddPanel(cRulesHeight, [cRulesKey]);
@@ -194,40 +197,40 @@ begin
   FVcsExternalsRulesError := AddWrappedLabel(cRulesErrorHeight, '');
   FVcsExternalsRulesError.Font.Color := clRed;
   Attach(FVcsExternalsRulesError.Parent, mPanel);
-  AddNote(cNoteHeight, TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsExternalsRulesHint));
+  AddNote(cNoteHeight, TAtlasVcsSettingsTexts.Text(TAtlasVcsSettingsTextId.SettingsVcsExternalsRulesHint));
   // Arbeitskopien der Gruppe und Aktualisieren (#1292).
-  Host.AddSwitch('vcs.externals.show', TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsExternalsShow));
-  FVcsExternalsUpdate := AddChoice('vcs.externals.update', TAtlasVcsShellTextId.SettingsVcsExternalsUpdate,
-    [TAtlasVcsShellTextId.SettingsVcsExternalsUpdateWith, TAtlasVcsShellTextId.SettingsVcsExternalsUpdateWithout,
-    TAtlasVcsShellTextId.SettingsVcsExternalsUpdateAsk], TArray<string>.Create('with', 'without', 'ask'));
+  Host.AddSwitch('vcs.externals.show', TAtlasVcsSettingsTexts.Text(TAtlasVcsSettingsTextId.SettingsVcsExternalsShow));
+  FVcsExternalsUpdate := AddChoice('vcs.externals.update', TAtlasVcsSettingsTextId.SettingsVcsExternalsUpdate,
+    [TAtlasVcsSettingsTextId.SettingsVcsExternalsUpdateWith, TAtlasVcsSettingsTextId.SettingsVcsExternalsUpdateWithout,
+    TAtlasVcsSettingsTextId.SettingsVcsExternalsUpdateAsk], TArray<string>.Create('with', 'without', 'ask'));
   FVcsExternalsUpdate.Width := FVcsExternalsUpdate.ScaleValue(cSvnChoiceWidth);
 end;
 
 procedure TAtlasSettingsVcsBranchPart.AddVcsGitSection;
 begin
   // Gruppe „Git“ (#1289): Vorgaben im Dialog und für „Beginnen“ ohne Dialog; Reihenfolge wie die Werte.
-  AddTitle(TAtlasVcsShellTextId.SettingsVcsBranchGitTitle);
-  FVcsBranchGitBase := AddChoice('vcs.branch.git.base', TAtlasVcsShellTextId.SettingsVcsBranchGitBase,
-    [TAtlasVcsShellTextId.SettingsVcsBranchGitBaseRemote, TAtlasVcsShellTextId.SettingsVcsBranchGitBaseLocal,
-    TAtlasVcsShellTextId.SettingsVcsBranchGitBaseCurrent], TArray<string>.Create('remote', 'local', 'current'));
+  AddTitle(TAtlasVcsSettingsTextId.SettingsVcsBranchGitTitle);
+  FVcsBranchGitBase := AddChoice('vcs.branch.git.base', TAtlasVcsSettingsTextId.SettingsVcsBranchGitBase,
+    [TAtlasVcsSettingsTextId.SettingsVcsBranchGitBaseRemote, TAtlasVcsSettingsTextId.SettingsVcsBranchGitBaseLocal,
+    TAtlasVcsSettingsTextId.SettingsVcsBranchGitBaseCurrent], TArray<string>.Create('remote', 'local', 'current'));
   FVcsBranchGitBase.Width := FVcsBranchGitBase.ScaleValue(cGitChoiceWidth);
-  FVcsBranchGitPush := AddChoice('vcs.branch.git.push', TAtlasVcsShellTextId.SettingsVcsBranchGitPush,
-    [TAtlasVcsShellTextId.SettingsVcsBranchGitPushLater, TAtlasVcsShellTextId.SettingsVcsBranchGitPushNow],
+  FVcsBranchGitPush := AddChoice('vcs.branch.git.push', TAtlasVcsSettingsTextId.SettingsVcsBranchGitPush,
+    [TAtlasVcsSettingsTextId.SettingsVcsBranchGitPushLater, TAtlasVcsSettingsTextId.SettingsVcsBranchGitPushNow],
     TArray<string>.Create('later', 'now'));
   FVcsBranchGitPush.Width := FVcsBranchGitPush.ScaleValue(cGitChoiceWidth);
   FVcsBranchGitUncommitted := AddChoice('vcs.branch.git.uncommitted',
-    TAtlasVcsShellTextId.SettingsVcsBranchGitUncommitted,
-    [TAtlasVcsShellTextId.SettingsVcsBranchGitCarry, TAtlasVcsShellTextId.SettingsVcsBranchGitStash,
-    TAtlasVcsShellTextId.SettingsVcsBranchGitAsk], TArray<string>.Create('carry', 'stash', 'ask'));
+    TAtlasVcsSettingsTextId.SettingsVcsBranchGitUncommitted,
+    [TAtlasVcsSettingsTextId.SettingsVcsBranchGitCarry, TAtlasVcsSettingsTextId.SettingsVcsBranchGitStash,
+    TAtlasVcsSettingsTextId.SettingsVcsBranchGitAsk], TArray<string>.Create('carry', 'stash', 'ask'));
   FVcsBranchGitUncommitted.Width := FVcsBranchGitUncommitted.ScaleValue(cGitChoiceWidth);
-  Host.AddSwitch('vcs.branch.git.worktree', TAtlasVcsShellTexts.Text(
-    TAtlasVcsShellTextId.SettingsVcsBranchGitWorktree));
-  Host.AddText('vcs.branch.git.worktreeFolder', TAtlasVcsShellTexts.Text(
-    TAtlasVcsShellTextId.SettingsVcsBranchGitWorktreeFolder));
-  AddNote(cLongNoteHeight, TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsBranchGitHint));
+  Host.AddSwitch('vcs.branch.git.worktree', TAtlasVcsSettingsTexts.Text(
+    TAtlasVcsSettingsTextId.SettingsVcsBranchGitWorktree));
+  Host.AddText('vcs.branch.git.worktreeFolder', TAtlasVcsSettingsTexts.Text(
+    TAtlasVcsSettingsTextId.SettingsVcsBranchGitWorktreeFolder));
+  AddNote(cLongNoteHeight, TAtlasVcsSettingsTexts.Text(TAtlasVcsSettingsTextId.SettingsVcsBranchGitHint));
   // Prüfung vor dem Zusammenführen (#3637).
-  Host.AddSwitch('vcs.mergeRisks', TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsMergeRisks));
-  AddNote(cNoteHeight, TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsMergeRisksHint));
+  Host.AddSwitch('vcs.mergeRisks', TAtlasVcsSettingsTexts.Text(TAtlasVcsSettingsTextId.SettingsVcsMergeRisks));
+  AddNote(cNoteHeight, TAtlasVcsSettingsTexts.Text(TAtlasVcsSettingsTextId.SettingsVcsMergeRisksHint));
 end;
 
 procedure TAtlasSettingsVcsBranchPart.VcsExternalsRulesChange(Sender: TObject);
@@ -247,7 +250,7 @@ begin
   else
   begin
     FVcsExternalsRulesError.Caption :=
-      TAtlasVcsShellTexts.Fmt(TAtlasVcsShellTextId.SettingsVcsExternalsRulesInvalid, [mInvalid]);
+      TAtlasVcsSettingsTexts.Fmt(TAtlasVcsSettingsTextId.SettingsVcsExternalsRulesInvalid, [mInvalid]);
   end;
   FPage.RefreshMarks;
 end;

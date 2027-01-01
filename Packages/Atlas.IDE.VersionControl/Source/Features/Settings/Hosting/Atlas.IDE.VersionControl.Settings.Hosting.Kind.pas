@@ -4,7 +4,7 @@
 /// Bereich „Versionsverwaltung“ (#1285): Art (vcs.provider), Schalter vcs.generatedFiles (#3855) und Links auf die
 /// Seiten, die die Anzeige steuern (Editor, Willkommensseite, Issue-Tracker); ein Link erscheint nur, wenn es die
 /// Einstellung im Dialog gibt (Host.Shows).</remarks>
-unit Atlas.IDE.VersionControl.Shell.SettingsKind;
+unit Atlas.IDE.VersionControl.Settings.Hosting.Kind;
 
 interface
 
@@ -12,9 +12,9 @@ uses
   Vcl.Controls,
   Vcl.StdCtrls,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.VersionControl.Shell.Texts,
+  Atlas.IDE.VersionControl.Settings.Hosting.Texts,
   Atlas.Vcl.Options.ChoiceBox,
-  Atlas.IDE.VersionControl.Shell.SettingsPart;
+  Atlas.IDE.VersionControl.Settings.Hosting.Part;
 
 type
   /// <summary>Versionsverwaltung: Auswahl der Art und die Links.</summary>
@@ -31,7 +31,7 @@ type
     FVcsLinkWelcome: TButton;
     FVcsLinkIssues: TButton;
     /// <summary>Verweisknopf an ALeft (logische Pixel, 96 dpi).</summary>
-    function AddVcsLink(AParent: TWinControl; ALeft: Integer; ACaption: TAtlasVcsShellTextId): TButton;
+    function AddVcsLink(AParent: TWinControl; ALeft: Integer; ACaption: TAtlasVcsSettingsTextId): TButton;
     /// <summary>Link geklickt (Sender): zeigt die Einstellung im Editor, auf der Willkommensseite bzw. im
     /// Issue-Tracker.</summary>
     procedure VcsLinkClick(Sender: TObject);
@@ -70,10 +70,10 @@ const
 procedure TAtlasSettingsVcsPart.Build;
 begin
   // Art (#571): Reihenfolge wie die Werte von vcs.provider (auto, git, svn, off).
-  AddTitle(TAtlasVcsShellTextId.SettingsVcsKindTitle);
-  FVcsProvider := AddChoice('vcs.provider', TAtlasVcsShellTextId.SettingsVcsProvider,
-    [TAtlasVcsShellTextId.SettingsVcsProviderAuto, TAtlasVcsShellTextId.SettingsVcsProviderGit,
-    TAtlasVcsShellTextId.SettingsVcsProviderSvn, TAtlasVcsShellTextId.SettingsVcsProviderOff],
+  AddTitle(TAtlasVcsSettingsTextId.SettingsVcsKindTitle);
+  FVcsProvider := AddChoice('vcs.provider', TAtlasVcsSettingsTextId.SettingsVcsProvider,
+    [TAtlasVcsSettingsTextId.SettingsVcsProviderAuto, TAtlasVcsSettingsTextId.SettingsVcsProviderGit,
+    TAtlasVcsSettingsTextId.SettingsVcsProviderSvn, TAtlasVcsSettingsTextId.SettingsVcsProviderOff],
     TArray<string>.Create('auto', 'git', 'svn', 'off'));
   FVcsProvider.Width := FVcsProvider.ScaleValue(cProviderWidth);
 end;
@@ -99,11 +99,11 @@ begin
 end;
 
 function TAtlasSettingsVcsPart.AddVcsLink(
-  AParent: TWinControl; ALeft: Integer; ACaption: TAtlasVcsShellTextId): TButton;
+  AParent: TWinControl; ALeft: Integer; ACaption: TAtlasVcsSettingsTextId): TButton;
 begin
   Result := TButton.Create(FPage);
   Result.Parent := AParent;
-  Result.Caption := TAtlasVcsShellTexts.Text(ACaption);
+  Result.Caption := TAtlasVcsSettingsTexts.Text(ACaption);
   Result.Left := Result.ScaleValue(ALeft);
   Result.Top := Result.ScaleValue(cCheckTop);
   Result.Width := Result.ScaleValue(cLinkWidth);
@@ -135,27 +135,27 @@ var
   mPanel: TWinControl;
 begin
   // Seiten, die die Anzeige steuern: Verhalten unter vcs.*, dort nur, ob etwas erscheint (wie #1280).
-  AddTitle(TAtlasVcsShellTextId.SettingsVcsLinksTitle);
-  AddNote(cNoteHeight, TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsLinksHint));
+  AddTitle(TAtlasVcsSettingsTextId.SettingsVcsLinksTitle);
+  AddNote(cNoteHeight, TAtlasVcsSettingsTexts.Text(TAtlasVcsSettingsTextId.SettingsVcsLinksHint));
   mPanel := AddPanel(cButtonRowHeight);
-  FVcsLinkEditor := AddVcsLink(mPanel, 0, TAtlasVcsShellTextId.SettingsVcsLinkEditor);
-  FVcsLinkWelcome := AddVcsLink(mPanel, cLinkStep, TAtlasVcsShellTextId.SettingsVcsLinkWelcome);
-  FVcsLinkIssues := AddVcsLink(mPanel, 2 * cLinkStep, TAtlasVcsShellTextId.SettingsVcsLinkIssues);
+  FVcsLinkEditor := AddVcsLink(mPanel, 0, TAtlasVcsSettingsTextId.SettingsVcsLinkEditor);
+  FVcsLinkWelcome := AddVcsLink(mPanel, cLinkStep, TAtlasVcsSettingsTextId.SettingsVcsLinkWelcome);
+  FVcsLinkIssues := AddVcsLink(mPanel, 2 * cLinkStep, TAtlasVcsSettingsTextId.SettingsVcsLinkIssues);
   // Leiste über erzeugten Dateien (#3855).
-  Host.AddSwitch('vcs.generatedFiles', TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsGeneratedFiles));
+  Host.AddSwitch('vcs.generatedFiles', TAtlasVcsSettingsTexts.Text(TAtlasVcsSettingsTextId.SettingsVcsGeneratedFiles));
 end;
 
 class function TAtlasSettingsVcsPart.VcsProviderCaption(const AProvider: string): string;
 begin
   case IndexText(AProvider, ['git', 'svn', 'off']) of
     0:
-      Result := TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsProviderGit);
+      Result := TAtlasVcsSettingsTexts.Text(TAtlasVcsSettingsTextId.SettingsVcsProviderGit);
     1:
-      Result := TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsProviderSvn);
+      Result := TAtlasVcsSettingsTexts.Text(TAtlasVcsSettingsTextId.SettingsVcsProviderSvn);
     2:
-      Result := TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsProviderOff);
+      Result := TAtlasVcsSettingsTexts.Text(TAtlasVcsSettingsTextId.SettingsVcsProviderOff);
   else
-    Result := TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsProviderAuto);
+    Result := TAtlasVcsSettingsTexts.Text(TAtlasVcsSettingsTextId.SettingsVcsProviderAuto);
   end;
 end;
 

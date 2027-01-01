@@ -3,7 +3,7 @@
 /// Eine Zeile je Ordner aus aktuellem Projekt und Tabelle „Projekte“ (#1287); welche das sind, sagt
 /// IAtlasVcsSettingsTables. Der Zustand kommt aus der Sitzung; geprüft und angemeldet wird nur auf Klick über die Haken
 /// aus Shell.SettingsHooks.</remarks>
-unit Atlas.IDE.VersionControl.Shell.SettingsServers;
+unit Atlas.IDE.VersionControl.Settings.Hosting.Servers;
 
 interface
 
@@ -12,8 +12,8 @@ uses
   Vcl.StdCtrls,
   Vcl.ComCtrls,
   Atlas.VersionControl.Repository.Contract,
-  Atlas.IDE.VersionControl.Repository.Contract.SettingsTables,
-  Atlas.IDE.VersionControl.Shell.SettingsPart;
+  Atlas.IDE.VersionControl.Settings.Contract.Tables,
+  Atlas.IDE.VersionControl.Settings.Hosting.Part;
 
 type
   /// <summary>Tabelle „Server“ (#1287): AFolder prüfen; das Ergebnis meldet VcsServerDone.</summary>
@@ -106,9 +106,8 @@ uses
   Atlas.Vcl.Controls.ListView,
   Atlas.Vcl.Controls.ListView.Rows,
   Atlas.VersionControl.Repository.ServerCheck,
-  Atlas.IDE.VersionControl.Branching.Hosting.Texts,
-  Atlas.IDE.VersionControl.Shell.SettingsProjectTable,
-  Atlas.IDE.VersionControl.Shell.Texts;
+  Atlas.IDE.VersionControl.Settings.Hosting.ProjectTable,
+  Atlas.IDE.VersionControl.Settings.Hosting.Texts;
 
 const
   /// <summary>Spalten und Knöpfe der Tabelle.</summary>
@@ -152,7 +151,7 @@ var
   mHint: TLabel;
 begin
   FVcsServerSelected := -1;
-  AddTitle(TAtlasVcsShellTextId.SettingsVcsServers);
+  AddTitle(TAtlasVcsSettingsTextId.SettingsVcsServers);
   mPanel := AddPanel(cVcsServerListHeight);
   FreeAndNil(FVcsServerList);
   FVcsServerList := TAtlasListView.Create(FPage);
@@ -165,17 +164,17 @@ begin
   FVcsServerList.RowSelect := True;
   FVcsServerList.HideSelection := False;
   FVcsServerList.OnSelectItem := VcsServerSelectItem;
-  AddListColumn(FVcsServerList, TAtlasVcsShellTextId.SettingsVcsServerProject,
+  AddListColumn(FVcsServerList, TAtlasVcsSettingsTextId.SettingsVcsServerProject,
     cVcsServerProjectColumn);
-  AddListColumn(FVcsServerList, TAtlasVcsShellTextId.SettingsVcsServerServer, cVcsServerServerColumn);
-  AddListColumn(FVcsServerList, TAtlasVcsShellTextId.SettingsVcsServerState, cVcsServerStateColumn);
+  AddListColumn(FVcsServerList, TAtlasVcsSettingsTextId.SettingsVcsServerServer, cVcsServerServerColumn);
+  AddListColumn(FVcsServerList, TAtlasVcsSettingsTextId.SettingsVcsServerState, cVcsServerStateColumn);
   mPanel := AddPanel(cButtonRowHeight);
-  FVcsServerCheck := AddRowButton(mPanel, 0, cVcsCheckWidth, TAtlasVcsShellTextId.SettingsVcsServerCheck,
+  FVcsServerCheck := AddRowButton(mPanel, 0, cVcsCheckWidth, TAtlasVcsSettingsTextId.SettingsVcsServerCheck,
     VcsServerCheckClick);
   FVcsServerCheckAll := AddRowButton(mPanel, cVcsCheckWidth + cVcsButtonGap, cVcsCheckAllWidth,
-    TAtlasVcsShellTextId.SettingsVcsServerCheckAll, VcsServerCheckAllClick);
+    TAtlasVcsSettingsTextId.SettingsVcsServerCheckAll, VcsServerCheckAllClick);
   FVcsServerLogin := AddRowButton(mPanel, cVcsCheckWidth + cVcsCheckAllWidth + cVcsButtonGap + cVcsButtonGap,
-    cVcsCheckAllWidth, TAtlasVcsShellTextId.SettingsVcsServerLogin, VcsServerLoginClick);
+    cVcsCheckAllWidth, TAtlasVcsSettingsTextId.SettingsVcsServerLogin, VcsServerLoginClick);
   Attach(mPanel, FVcsServerList);
   mPanel := AddPanel(cStateRowHeight);
   FVcsServerNote := TLabel.Create(FPage);
@@ -183,7 +182,7 @@ begin
   FVcsServerNote.Left := 0;
   FVcsServerNote.Top := 1;
   Attach(mPanel, FVcsServerList);
-  mHint := AddNote(cLongNoteHeight, TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsServersHint));
+  mHint := AddNote(cLongNoteHeight, TAtlasVcsSettingsTexts.Text(TAtlasVcsSettingsTextId.SettingsVcsServersHint));
   Attach(mHint.Parent, FVcsServerList);
 end;
 
@@ -322,11 +321,11 @@ begin
     // Nach dem Schließen der Konsole prüft der Aufrufer erneut und meldet VcsServerDone.
     FVcsServerRows[FVcsServerSelected].Checking := True;
     VcsServerShowItem(FVcsServerSelected);
-    FVcsServerNote.Caption := TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsServerLoginOpen);
+    FVcsServerNote.Caption := TAtlasVcsSettingsTexts.Text(TAtlasVcsSettingsTextId.SettingsVcsServerLoginOpen);
   end
   else
   begin
-    FVcsServerNote.Caption := TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsServerLoginFailed);
+    FVcsServerNote.Caption := TAtlasVcsSettingsTexts.Text(TAtlasVcsSettingsTextId.SettingsVcsServerLoginFailed);
   end;
   VcsServerFillButtons;
 end;
@@ -401,32 +400,32 @@ class function TAtlasSettingsVcsServersPart.VcsServerStateText(const ACheck: TAt
 begin
   if AChecking then
   begin
-    Exit(TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsServerChecking));
+    Exit(TAtlasVcsSettingsTexts.Text(TAtlasVcsSettingsTextId.SettingsVcsServerChecking));
   end;
   case ACheck.State of
     TAtlasVcsServerState.Reachable:
-      Result := TAtlasVcsShellTexts.Fmt(TAtlasVcsShellTextId.SettingsVcsServerReachable,
+      Result := TAtlasVcsSettingsTexts.Fmt(TAtlasVcsSettingsTextId.SettingsVcsServerReachable,
         [FormatDateTime('hh:nn', ACheck.CheckedAt, FormatSettings)]);
     TAtlasVcsServerState.LoginNeeded:
-      Result := TAtlasVcsBranchingTexts.Text(TAtlasVcsBranchingTextId.SettingsVcsServerLoginNeeded);
+      Result := TAtlasVcsSettingsTexts.Text(TAtlasVcsSettingsTextId.SettingsVcsServerLoginNeeded);
     TAtlasVcsServerState.Unreachable:
-      Result := TAtlasVcsBranchingTexts.Text(TAtlasVcsBranchingTextId.SettingsVcsServerUnreachable);
+      Result := TAtlasVcsSettingsTexts.Text(TAtlasVcsSettingsTextId.SettingsVcsServerUnreachable);
     TAtlasVcsServerState.NoServer:
       // Ordner ohne Arbeitskopie (#3410), etwa der übergeordnete Ordner von Trunk und Branch-Ordnern.
       if ACheck.Kind = TAtlasVcsKind.None then
       begin
-        Result := TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsServerNoWorkingCopy);
+        Result := TAtlasVcsSettingsTexts.Text(TAtlasVcsSettingsTextId.SettingsVcsServerNoWorkingCopy);
       end
       else
       begin
-        Result := TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsServerNoServer);
+        Result := TAtlasVcsSettingsTexts.Text(TAtlasVcsSettingsTextId.SettingsVcsServerNoServer);
       end;
     TAtlasVcsServerState.ToolMissing:
-      Result := TAtlasVcsBranchingTexts.Text(TAtlasVcsBranchingTextId.SettingsVcsServerToolMissing);
+      Result := TAtlasVcsSettingsTexts.Text(TAtlasVcsSettingsTextId.SettingsVcsServerToolMissing);
     TAtlasVcsServerState.Failed:
-      Result := TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsServerFailed);
+      Result := TAtlasVcsSettingsTexts.Text(TAtlasVcsSettingsTextId.SettingsVcsServerFailed);
   else
-    Result := TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsServerUnknown);
+    Result := TAtlasVcsSettingsTexts.Text(TAtlasVcsSettingsTextId.SettingsVcsServerUnknown);
   end;
 end;
 

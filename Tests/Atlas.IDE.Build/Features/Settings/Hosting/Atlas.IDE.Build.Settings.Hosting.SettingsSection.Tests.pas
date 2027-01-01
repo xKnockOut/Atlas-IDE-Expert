@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Build.Shell.SettingsSection.Tests;
+﻿unit Atlas.IDE.Build.Settings.Hosting.SettingsSection.Tests;
 
 // Abschnitt „Compiler“ des Moduls Build-Werkzeuge (#1456): Compiler-Schalter (#558), Startprofile (#575), Bauen
 // beim Öffnen (#1293) und Projektaufgaben (#900); Laden und Speichern über die Seite.
@@ -8,7 +8,7 @@ interface
 uses
   DUnitX.TestFramework,
   Atlas.IDE.Base.Foundation.SettingsSections,
-  Atlas.IDE.Build.Shell.SettingsSection,
+  Atlas.IDE.Build.Settings.Hosting.SettingsSection,
   Atlas.Plugin.Registration.Contract;
 
 type
@@ -46,6 +46,7 @@ type
 implementation
 
 uses
+  Atlas.IDE.Base.Core.SettingsSection,
   Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Settings.TestSupport,
   Atlas.IDE.Base.Settings.Hosting.Page,
@@ -60,7 +61,7 @@ uses
 procedure TBuildSettingsSectionTests.Setup;
 begin
   FSection := TAtlasBuildSettingsSection.Create;
-  FSectionRef := FSection;
+  FSectionRef := TAtlasSettingsSectionAdapter.Create('atlas.buildtools', FSection);
   FRegistration := ProvideSection(FSectionRef);
 end;
 

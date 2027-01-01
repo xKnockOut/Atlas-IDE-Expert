@@ -4,13 +4,13 @@
 /// dem Kompilieren (vcs.conflicts.blockBuild) und was nach dem letzten Konflikt einer Datei geschieht
 /// (vcs.conflicts.markResolved). Alle Felder sind an ihren Schlüssel gebunden, die Seite lädt und speichert
 /// sie.</remarks>
-unit Atlas.IDE.VersionControl.Shell.SettingsConflicts;
+unit Atlas.IDE.VersionControl.Settings.Hosting.Conflicts;
 
 interface
 
 uses
   Atlas.Vcl.Options.ChoiceBox,
-  Atlas.IDE.VersionControl.Shell.SettingsPart;
+  Atlas.IDE.VersionControl.Settings.Hosting.Part;
 
 type
   /// <summary>Gruppe „Merge-Konflikte“ der Einstellungsseite.</summary>
@@ -30,7 +30,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.VersionControl.Shell.Texts;
+  Atlas.IDE.VersionControl.Settings.Hosting.Texts;
 
 const
   /// <summary>Breite der Auswahl „Als gelöst markieren“ (Pixel bei 96 dpi).</summary>
@@ -40,15 +40,16 @@ const
 
 procedure TAtlasSettingsVcsConflictsPart.Build;
 begin
-  AddTitle(TAtlasVcsShellTextId.SettingsVcsConflictsTitle);
-  Host.AddSwitch('vcs.conflicts.enabled', TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsConflictsEnabled));
+  AddTitle(TAtlasVcsSettingsTextId.SettingsVcsConflictsTitle);
+  Host.AddSwitch('vcs.conflicts.enabled',
+    TAtlasVcsSettingsTexts.Text(TAtlasVcsSettingsTextId.SettingsVcsConflictsEnabled));
   Host.AddSwitch('vcs.conflicts.blockBuild',
-    TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsConflictsBlockBuild));
-  FMarkResolved := AddChoice('vcs.conflicts.markResolved', TAtlasVcsShellTextId.SettingsVcsConflictsMarkResolved,
-    [TAtlasVcsShellTextId.SettingsVcsConflictsAsk, TAtlasVcsShellTextId.SettingsVcsConflictsNever,
-    TAtlasVcsShellTextId.SettingsVcsConflictsAlways], TArray<string>.Create('ask', 'never', 'always'));
+    TAtlasVcsSettingsTexts.Text(TAtlasVcsSettingsTextId.SettingsVcsConflictsBlockBuild));
+  FMarkResolved := AddChoice('vcs.conflicts.markResolved', TAtlasVcsSettingsTextId.SettingsVcsConflictsMarkResolved,
+    [TAtlasVcsSettingsTextId.SettingsVcsConflictsAsk, TAtlasVcsSettingsTextId.SettingsVcsConflictsNever,
+    TAtlasVcsSettingsTextId.SettingsVcsConflictsAlways], TArray<string>.Create('ask', 'never', 'always'));
   FMarkResolved.Width := FMarkResolved.ScaleValue(cChoiceWidth);
-  AddNote(cNoteHeight, TAtlasVcsShellTexts.Text(TAtlasVcsShellTextId.SettingsVcsConflictsHint));
+  AddNote(cNoteHeight, TAtlasVcsSettingsTexts.Text(TAtlasVcsSettingsTextId.SettingsVcsConflictsHint));
 end;
 
 procedure TAtlasSettingsVcsConflictsPart.Attached(APage: TAtlasVcsSettingsOwner);

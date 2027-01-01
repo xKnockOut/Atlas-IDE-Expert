@@ -3,7 +3,7 @@
 /// <remarks>
 /// Die Knöpfe zum Hinzufügen (Shell.SettingsProjectAdd) und die Tabelle „Server“ (Shell.SettingsServers) lesen und
 /// ändern die Zeilen darüber; die Tabelle selbst steht in Shell.SettingsProjects und kennt beide Teile.</remarks>
-unit Atlas.IDE.VersionControl.Shell.SettingsProjectTable;
+unit Atlas.IDE.VersionControl.Settings.Hosting.ProjectTable;
 
 interface
 
@@ -11,7 +11,7 @@ uses
   System.SysUtils,
   Atlas.Plugin.Projects.Contract.VersionControl,
   Atlas.IDE.VersionControl.Framework.Projects.Mappings,
-  Atlas.IDE.VersionControl.Shell.SettingsPart;
+  Atlas.IDE.VersionControl.Settings.Hosting.Part;
 
 type
   /// <summary>Versionsverwaltung: Zeilen der Tabelle „Projekte“ (#1286) ohne ihre Steuerelemente.</summary>

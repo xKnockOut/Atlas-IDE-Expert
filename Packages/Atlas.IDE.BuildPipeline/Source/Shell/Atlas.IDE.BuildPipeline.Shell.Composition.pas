@@ -42,6 +42,7 @@ uses
   Atlas.IDE.Base.Core.ModuleHost,
   Atlas.IDE.Base.Core.Modules.FeatureParts,
   Atlas.IDE.Base.Core.Host,
+  Atlas.IDE.Base.Core.SettingsSection,
   Atlas.IDE.BuildPipeline.Shell.Settings,
   Atlas.IDE.BuildPipeline.Shell.Texts,
   Atlas.IDE.BuildPipeline.Shell.Checks,
@@ -51,7 +52,7 @@ uses
   Atlas.IDE.BuildPipeline.Shell.SourceInfo,
   Atlas.IDE.BuildPipeline.Shell.GateLevel,
   Atlas.IDE.BuildPipeline.Shell.Builds,
-  Atlas.IDE.BuildPipeline.Shell.SettingsSection,
+  Atlas.IDE.BuildPipeline.Pipeline.Hosting.SettingsSection,
   Atlas.IDE.BuildPipeline.Adapters.GateSummaries,
   Atlas.IDE.BuildPipeline.Adapters.Module;
 
@@ -113,8 +114,8 @@ end;
 /// ausgeschaltet einstellen lässt.</summary>
 procedure ProvideSettingsSections;
 begin
-  TAtlasBuildPipelineCompilerSection.ProvideIn(GScope);
-  TAtlasBuildPipelineReleaseSection.ProvideIn(GScope);
+  TAtlasSettingsSectionAdapter.ProvideIn(GScope, TAtlasBuildPipelineCompilerSection);
+  TAtlasSettingsSectionAdapter.ProvideIn(GScope, TAtlasBuildPipelineReleaseSection);
 end;
 
 /// <summary>Builds auf Auftrag und Meldungen für die Modulklasse.</summary>

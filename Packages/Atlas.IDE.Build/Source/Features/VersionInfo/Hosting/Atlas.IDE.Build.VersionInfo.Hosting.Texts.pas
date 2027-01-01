@@ -14,9 +14,8 @@ type
   TAtlasVersionInfoTextId = (
     Command, Title, ColumnEntry, ColumnBase, SetForAll, RemoveDeviation, Close, Summary, Hint, HoverCell,
     HoverInherited, HoverOwn, HoverNotSet, HoverDiffers, ProblemNumber, ProblemFlag, NoProject, NoSnapshot,
-    WriteFailed, IdeCounts, Incremented, Applied, Removed, NothingToRemove, NothingChanged, RowMajor,
-    RowMinor, RowRelease, RowBuild, RowInclude, RowAutoGen, RowLocale, SettingsWindow, SettingsAutoIncrement,
-    AutoOff, AutoRelease, AutoAlways);
+    WriteFailed, IdeCounts, Incremented, Applied, Removed, NothingToRemove, NothingChanged, RowMajor, RowMinor,
+    RowRelease, RowBuild, RowInclude, RowAutoGen, RowLocale);
 
   TAtlasVersionInfoStrings = class
   public
@@ -82,12 +81,7 @@ const
      'Build',
      'Versionsinfo einbinden',
      'Build automatisch erhöhen (IDE)',
-     'Sprache',
-     'Fenster „Versionsinfo“ (Atlas)',
-     'Buildnummer durch Atlas erhöhen',
-     'nie',
-     'nur bei Release-Builds',
-     'bei jedem Build'),
+     'Sprache'),
     ('Version info (Atlas)…',
      'Version info: %s',
      'Entry',
@@ -120,12 +114,7 @@ const
      'Build',
      'Include version info',
      'Auto increment build (IDE)',
-     'Locale',
-     'Version info window (Atlas)',
-     'Increase build number by Atlas',
-     'never',
-     'on release builds only',
-     'on every build'));
+     'Locale'));
 
 class function TAtlasVersionInfoStrings.Text(AId: TAtlasVersionInfoTextId): string;
 begin

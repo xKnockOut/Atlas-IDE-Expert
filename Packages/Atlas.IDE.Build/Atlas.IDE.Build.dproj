@@ -264,7 +264,8 @@
             <DesignClass>TFrame</DesignClass>
         </DCCReference>
         <DCCReference Include="Source\Features\Tasks\Internals\Atlas.IDE.Build.Tasks.Internals.Texts.pas"/>
-        <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.SettingsSection.pas"/>
+        <DCCReference Include="Source\Features\Settings\Hosting\Atlas.IDE.Build.Settings.Hosting.SettingsSection.pas"/>
+        <DCCReference Include="Source\Features\Settings\Hosting\Atlas.IDE.Build.Settings.Hosting.Texts.pas"/>
         <DCCReference Include="Source\Features\RunningProgram\Internals\Atlas.IDE.Build.RunningProgram.Internals.Plan.pas"/>
         <DCCReference Include="Source\Features\RunningProgram\Providers\Atlas.IDE.Build.RunningProgram.Providers.Processes.pas"/>
         <DCCReference Include="Source\Features\RunningProgram\Internals\Atlas.IDE.Build.RunningProgram.Internals.Settings.pas"/>

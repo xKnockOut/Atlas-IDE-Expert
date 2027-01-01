@@ -1,7 +1,7 @@
 ﻿/// <summary>Regeln der Tabellen „Projekte“ (vcs.projects) und „Server“ der Seite Versionsverwaltung.</summary>
 /// <remarks>Ohne VCL und IDE; die Seite (Shell.SettingsProjects, Shell.SettingsProjectAdd, Shell.SettingsServers) zeigt
 /// die Ergebnisse nur an.</remarks>
-unit Atlas.IDE.VersionControl.Repository.Providers.SettingsTables;
+unit Atlas.IDE.VersionControl.Settings.Providers.Tables;
 
 interface
 
@@ -9,7 +9,7 @@ uses
   System.SysUtils,
   Atlas.Plugin.Projects.Contract.VersionControl,
   Atlas.VersionControl.Repository.Contract,
-  Atlas.IDE.VersionControl.Repository.Contract.SettingsTables;
+  Atlas.IDE.VersionControl.Settings.Contract.Tables;
 
 type
   /// <summary>IAtlasVcsSettingsTables allein aus den übergebenen Werten, ohne eigenen Zustand.</summary>

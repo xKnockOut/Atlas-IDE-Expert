@@ -9,7 +9,7 @@
 ///   prüfen / Soll aus / Soll an“, bei den Laufzeit-Packages mit „Soll wie Debug“ vor Soll aus (#2301); alle Prüfungen
 ///   stehen in build.releaseChecks, die Masken der Entwickler-Units in build.releaseDebugUnits. Dazu Versionsquelle
 ///   (#2642) und Stückliste (#3617).</remarks>
-unit Atlas.IDE.BuildPipeline.Shell.SettingsSection;
+unit Atlas.IDE.BuildPipeline.Pipeline.Hosting.SettingsSection;
 
 interface
 
@@ -19,10 +19,10 @@ uses
   Atlas.Plugin.Settings.Contract.Store,
   Atlas.Plugin.Build.PipelineSettings,
   Atlas.Vcl.Options.ChoiceBox,
-  Atlas.IDE.Base.Core.SettingsSection;
+  Atlas.Vcl.Options.Section;
 
 type
-  TAtlasBuildPipelineCompilerSection = class(TAtlasSettingsSection)
+  TAtlasBuildPipelineCompilerSection = class(TAtlasOptionsSection)
   private
     FWarningsAsErrors: TEdit;
     FGateByBranch: TEdit;
@@ -34,7 +34,6 @@ type
   protected
     procedure BuildRows; override;
   public
-    function OwnerId: string; override;
     function AreaId: string; override;
     procedure Load(const AValues: IAtlasSettingsValues); override;
     procedure Save(const AValues: IAtlasSettingsValues); override;
@@ -47,7 +46,7 @@ type
     property GateByBranchEdit: TEdit read FGateByBranch;
   end;
 
-  TAtlasBuildPipelineReleaseSection = class(TAtlasSettingsSection)
+  TAtlasBuildPipelineReleaseSection = class(TAtlasOptionsSection)
   private
     FConfigs: TEdit;
     FDebugUnits: TEdit;
@@ -61,7 +60,6 @@ type
   protected
     procedure BuildRows; override;
   public
-    function OwnerId: string; override;
     function AreaId: string; override;
     procedure Load(const AValues: IAtlasSettingsValues); override;
     procedure Save(const AValues: IAtlasSettingsValues); override;
@@ -83,15 +81,12 @@ type
     property VersionSourceEdit: TEdit read FVersionSource;
   end;
 
-const
-  cBuildPipelineSettingsOwner = 'atlas.buildPipeline';
-
 implementation
 
 uses
   Atlas.Plugin.Build.GateBranches,
   Atlas.Plugin.Build.Verdict,
-  Atlas.IDE.BuildPipeline.Shell.Texts;
+  Atlas.IDE.BuildPipeline.Pipeline.Hosting.SettingsTexts;
 
 const
   cWarningsAsErrorsKey = 'build.warningsAsErrors';
@@ -111,22 +106,22 @@ const
 function TargetItems(ACheck: TAtlasReleaseCheck): TArray<string>;
 begin
   Result := TArray<string>.Create(
-    TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsReleaseNotChecked));
+    TAtlasPipelineSettingsTexts.Text(TAtlasPipelineSettingsTextId.SettingsReleaseNotChecked));
   if ACheck = TAtlasReleaseCheck.MapFile then
   begin
     // Map-Datei (#2642): Sollwert Publics oder detailliert.
     Exit(Result + TArray<string>.Create(
-      TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsReleaseExpectMapPublics),
-      TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsReleaseExpectMapDetailed)));
+      TAtlasPipelineSettingsTexts.Text(TAtlasPipelineSettingsTextId.SettingsReleaseExpectMapPublics),
+      TAtlasPipelineSettingsTexts.Text(TAtlasPipelineSettingsTextId.SettingsReleaseExpectMapDetailed)));
   end;
   if TAtlasBuildPipelineSettings.cCanFollowDebug[ACheck] then
   begin
     Result := Result + TArray<string>.Create(
-      TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsReleaseExpectAsDebug));
+      TAtlasPipelineSettingsTexts.Text(TAtlasPipelineSettingsTextId.SettingsReleaseExpectAsDebug));
   end;
   Result := Result + TArray<string>.Create(
-    TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsReleaseExpectOff),
-    TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsReleaseExpectOn));
+    TAtlasPipelineSettingsTexts.Text(TAtlasPipelineSettingsTextId.SettingsReleaseExpectOff),
+    TAtlasPipelineSettingsTexts.Text(TAtlasPipelineSettingsTextId.SettingsReleaseExpectOn));
 end;
 
 { TAtlasBuildPipelineCompilerSection }
@@ -138,38 +133,39 @@ var
 begin
   ModuleSwitch('buildPipeline.enabled');
   // Builds für KI-Assistenten (compiler.mcpBuild) stehen auf der Seite des Moduls KI-Assistenten.
-  Switch('build.zeroHints', TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsBuildZeroHints));
+  Switch('build.zeroHints', TAtlasPipelineSettingsTexts.Text(TAtlasPipelineSettingsTextId.SettingsBuildZeroHints));
   // Schranke für Hinweise und Warnungen (#530).
-  Switch('build.summary', TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsBuildSummary));
+  Switch('build.summary', TAtlasPipelineSettingsTexts.Text(TAtlasPipelineSettingsTextId.SettingsBuildSummary));
   // Vergleich mit dem letzten Build (#2637) und seine Schwellen.
   Switch('build.summary.compare',
-    TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsBuildSummaryCompare));
+    TAtlasPipelineSettingsTexts.Text(TAtlasPipelineSettingsTextId.SettingsBuildSummaryCompare));
   Number('build.summary.sizePercent',
-    TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsBuildSummarySizePercent));
+    TAtlasPipelineSettingsTexts.Text(TAtlasPipelineSettingsTextId.SettingsBuildSummarySizePercent));
   Number('build.summary.durationPercent',
-    TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsBuildSummaryDurationPercent));
+    TAtlasPipelineSettingsTexts.Text(TAtlasPipelineSettingsTextId.SettingsBuildSummaryDurationPercent));
   FWarningsAsErrors := Line(cWarningsAsErrorsKey,
-    TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsBuildWarningsAsErrors));
+    TAtlasPipelineSettingsTexts.Text(TAtlasPipelineSettingsTextId.SettingsBuildWarningsAsErrors));
   // Prüfung vor dem Compile (#529); Reihenfolge wie TAtlasBuildGate: off, warn, block.
   mGates := nil;
   for mGate := Low(TAtlasBuildGate) to High(TAtlasBuildGate) do
   begin
     mGates := mGates + [TAtlasBuildPipelineSettings.cGateNames[mGate]];
   end;
-  Choice('build.gate', TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsBuildGate),
-    [TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsBuildGateOff),
-    TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsBuildGateWarn),
-    TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsBuildGateBlock)], mGates);
-  Number('build.gateTimeoutMs', TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsBuildGateTimeout));
+  Choice('build.gate', TAtlasPipelineSettingsTexts.Text(TAtlasPipelineSettingsTextId.SettingsBuildGate),
+    [TAtlasPipelineSettingsTexts.Text(TAtlasPipelineSettingsTextId.SettingsBuildGateOff),
+    TAtlasPipelineSettingsTexts.Text(TAtlasPipelineSettingsTextId.SettingsBuildGateWarn),
+    TAtlasPipelineSettingsTexts.Text(TAtlasPipelineSettingsTextId.SettingsBuildGateBlock)], mGates);
+  Number('build.gateTimeoutMs',
+    TAtlasPipelineSettingsTexts.Text(TAtlasPipelineSettingsTextId.SettingsBuildGateTimeout));
   // Stufe je Branch (#2634): ein Textfeld „Muster=Stufe“; atlas.json des Projekts überdeckt es.
   FGateByBranch := Line(cGateByBranchKey,
-    TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsBuildGateByBranch));
+    TAtlasPipelineSettingsTexts.Text(TAtlasPipelineSettingsTextId.SettingsBuildGateByBranch));
   // Blockierten Build einmal mit Grund übersteuern (#2639).
   Switch('build.gateOverride',
-    TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsBuildGateOverride));
+    TAtlasPipelineSettingsTexts.Text(TAtlasPipelineSettingsTextId.SettingsBuildGateOverride));
   // Begleitänderungen vor dem Compile (#3921).
   Switch('build.gateCoChange',
-    TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsBuildGateCoChange));
+    TAtlasPipelineSettingsTexts.Text(TAtlasPipelineSettingsTextId.SettingsBuildGateCoChange));
   DeliveryRows(mGates);
 end;
 
@@ -177,18 +173,18 @@ end;
 procedure TAtlasBuildPipelineCompilerSection.DeliveryRows(const AGates: TArray<string>);
 begin
   Switch('buildPipeline.sdkCheck',
-    TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsBuildSdkCheck));
+    TAtlasPipelineSettingsTexts.Text(TAtlasPipelineSettingsTextId.SettingsBuildSdkCheck));
   Switch('buildPipeline.delivery',
-    TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsBuildDelivery));
+    TAtlasPipelineSettingsTexts.Text(TAtlasPipelineSettingsTextId.SettingsBuildDelivery));
   FDeliveryChecks := Line(cDeliveryChecksKey,
-    TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsBuildDeliveryChecks));
+    TAtlasPipelineSettingsTexts.Text(TAtlasPipelineSettingsTextId.SettingsBuildDeliveryChecks));
   Switch('buildPipeline.buildEvents',
-    TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsBuildEventsView));
+    TAtlasPipelineSettingsTexts.Text(TAtlasPipelineSettingsTextId.SettingsBuildEventsView));
   Choice('buildPipeline.deploymentCheck',
-    TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsBuildDeploymentCheck),
-    [TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsDeploymentOff),
-    TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsBuildGateWarn),
-    TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsBuildGateBlock)], AGates);
+    TAtlasPipelineSettingsTexts.Text(TAtlasPipelineSettingsTextId.SettingsBuildDeploymentCheck),
+    [TAtlasPipelineSettingsTexts.Text(TAtlasPipelineSettingsTextId.SettingsDeploymentOff),
+    TAtlasPipelineSettingsTexts.Text(TAtlasPipelineSettingsTextId.SettingsBuildGateWarn),
+    TAtlasPipelineSettingsTexts.Text(TAtlasPipelineSettingsTextId.SettingsBuildGateBlock)], AGates);
   SourceInfoRows;
 end;
 
@@ -196,18 +192,13 @@ end;
 procedure TAtlasBuildPipelineCompilerSection.SourceInfoRows;
 begin
   Switch('build.sourceInfo',
-    TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsBuildSourceInfo));
+    TAtlasPipelineSettingsTexts.Text(TAtlasPipelineSettingsTextId.SettingsBuildSourceInfo));
   FSourceInfoFile := Line(cSourceInfoFileKey,
-    TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsBuildSourceInfoFile));
+    TAtlasPipelineSettingsTexts.Text(TAtlasPipelineSettingsTextId.SettingsBuildSourceInfoFile));
   FSourceInfoKey := Line(cSourceInfoKeyKey,
-    TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsBuildSourceInfoKey));
+    TAtlasPipelineSettingsTexts.Text(TAtlasPipelineSettingsTextId.SettingsBuildSourceInfoKey));
   Switch('build.sourceInfo.incrementBuild',
-    TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsBuildSourceInfoIncrement));
-end;
-
-function TAtlasBuildPipelineCompilerSection.OwnerId: string;
-begin
-  Result := cBuildPipelineSettingsOwner;
+    TAtlasPipelineSettingsTexts.Text(TAtlasPipelineSettingsTextId.SettingsBuildSourceInfoIncrement));
 end;
 
 function TAtlasBuildPipelineCompilerSection.AreaId: string;
@@ -255,37 +246,37 @@ end;
 
 procedure TAtlasBuildPipelineReleaseSection.BuildRows;
 const
-  cCaptions: array[TAtlasReleaseCheck] of TAtlasBuildPipelineShellTextId = (
-    TAtlasBuildPipelineShellTextId.SettingsReleaseCheckDebugDefine,
-    TAtlasBuildPipelineShellTextId.SettingsReleaseCheckDebugInfo,
-    TAtlasBuildPipelineShellTextId.SettingsReleaseCheckStackFrames,
-    TAtlasBuildPipelineShellTextId.SettingsReleaseCheckAssertions,
-    TAtlasBuildPipelineShellTextId.SettingsReleaseCheckRangeChecks,
-    TAtlasBuildPipelineShellTextId.SettingsReleaseCheckOverflowChecks,
-    TAtlasBuildPipelineShellTextId.SettingsReleaseCheckOptimization,
-    TAtlasBuildPipelineShellTextId.SettingsReleaseCheckDebugDcus,
-    TAtlasBuildPipelineShellTextId.SettingsReleaseCheckRuntimePackages,
-    TAtlasBuildPipelineShellTextId.SettingsReleaseCheckMemoryLeaks,
-    TAtlasBuildPipelineShellTextId.SettingsReleaseCheckDebugUnits,
-    TAtlasBuildPipelineShellTextId.SettingsReleaseCheckVersionInfo,
-    TAtlasBuildPipelineShellTextId.SettingsReleaseCheckVersionMatches,
-    TAtlasBuildPipelineShellTextId.SettingsReleaseCheckOutputFolder,
-    TAtlasBuildPipelineShellTextId.SettingsReleaseCheckDpiAware,
-    TAtlasBuildPipelineShellTextId.SettingsReleaseCheckMapFile,
-    TAtlasBuildPipelineShellTextId.SettingsReleaseCheckSbom,
-    TAtlasBuildPipelineShellTextId.SettingsReleaseCheckBuildEvents);
+  cCaptions: array[TAtlasReleaseCheck] of TAtlasPipelineSettingsTextId = (
+    TAtlasPipelineSettingsTextId.SettingsReleaseCheckDebugDefine,
+    TAtlasPipelineSettingsTextId.SettingsReleaseCheckDebugInfo,
+    TAtlasPipelineSettingsTextId.SettingsReleaseCheckStackFrames,
+    TAtlasPipelineSettingsTextId.SettingsReleaseCheckAssertions,
+    TAtlasPipelineSettingsTextId.SettingsReleaseCheckRangeChecks,
+    TAtlasPipelineSettingsTextId.SettingsReleaseCheckOverflowChecks,
+    TAtlasPipelineSettingsTextId.SettingsReleaseCheckOptimization,
+    TAtlasPipelineSettingsTextId.SettingsReleaseCheckDebugDcus,
+    TAtlasPipelineSettingsTextId.SettingsReleaseCheckRuntimePackages,
+    TAtlasPipelineSettingsTextId.SettingsReleaseCheckMemoryLeaks,
+    TAtlasPipelineSettingsTextId.SettingsReleaseCheckDebugUnits,
+    TAtlasPipelineSettingsTextId.SettingsReleaseCheckVersionInfo,
+    TAtlasPipelineSettingsTextId.SettingsReleaseCheckVersionMatches,
+    TAtlasPipelineSettingsTextId.SettingsReleaseCheckOutputFolder,
+    TAtlasPipelineSettingsTextId.SettingsReleaseCheckDpiAware,
+    TAtlasPipelineSettingsTextId.SettingsReleaseCheckMapFile,
+    TAtlasPipelineSettingsTextId.SettingsReleaseCheckSbom,
+    TAtlasPipelineSettingsTextId.SettingsReleaseCheckBuildEvents);
 var
   mCheck: TAtlasReleaseCheck;
   mCaption: string;
 begin
-  Switch('build.releaseGuard', TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsReleaseGuard));
+  Switch('build.releaseGuard', TAtlasPipelineSettingsTexts.Text(TAtlasPipelineSettingsTextId.SettingsReleaseGuard));
   // build.gate steht beim Compiler (#529) und gilt auch hier.
   FConfigs := Line(cReleaseConfigsKey,
-    TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsReleaseConfigs));
-  Title(TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsReleaseChecksTitle));
+    TAtlasPipelineSettingsTexts.Text(TAtlasPipelineSettingsTextId.SettingsReleaseConfigs));
+  Title(TAtlasPipelineSettingsTexts.Text(TAtlasPipelineSettingsTextId.SettingsReleaseChecksTitle));
   for mCheck := Low(TAtlasReleaseCheck) to High(TAtlasReleaseCheck) do
   begin
-    mCaption := TAtlasBuildPipelineShellTexts.Text(cCaptions[mCheck]);
+    mCaption := TAtlasPipelineSettingsTexts.Text(cCaptions[mCheck]);
     // Alle Prüfungen teilen build.releaseChecks: Punkt nur an der Einstellung, nicht an jeder Zeile.
     if TAtlasBuildPipelineSettings.cHasTarget[mCheck] then
     begin
@@ -299,22 +290,17 @@ begin
     end;
   end;
   FDebugUnits := Line(cReleaseDebugUnitsKey,
-    TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsReleaseDebugUnits));
+    TAtlasPipelineSettingsTexts.Text(TAtlasPipelineSettingsTextId.SettingsReleaseDebugUnits));
   FVersionSource := Line(cReleaseVersionSourceKey,
-    TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsReleaseVersionSource));
-  Choice('build.sbom', TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsReleaseSbom),
-    [TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsDeploymentOff),
-    TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsReleaseSbomAfter)],
+    TAtlasPipelineSettingsTexts.Text(TAtlasPipelineSettingsTextId.SettingsReleaseVersionSource));
+  Choice('build.sbom', TAtlasPipelineSettingsTexts.Text(TAtlasPipelineSettingsTextId.SettingsReleaseSbom),
+    [TAtlasPipelineSettingsTexts.Text(TAtlasPipelineSettingsTextId.SettingsDeploymentOff),
+    TAtlasPipelineSettingsTexts.Text(TAtlasPipelineSettingsTextId.SettingsReleaseSbomAfter)],
     [TAtlasBuildPipelineSettings.cSbomOff, TAtlasBuildPipelineSettings.cSbomAfterRelease]);
   Choice('build.sbomFormat',
-    TAtlasBuildPipelineShellTexts.Text(TAtlasBuildPipelineShellTextId.SettingsReleaseSbomFormat),
+    TAtlasPipelineSettingsTexts.Text(TAtlasPipelineSettingsTextId.SettingsReleaseSbomFormat),
     [cCycloneDxCaption, cSpdxCaption],
     [TAtlasBuildPipelineSettings.cSbomCycloneDx, TAtlasBuildPipelineSettings.cSbomSpdx]);
-end;
-
-function TAtlasBuildPipelineReleaseSection.OwnerId: string;
-begin
-  Result := cBuildPipelineSettingsOwner;
 end;
 
 function TAtlasBuildPipelineReleaseSection.AreaId: string;
