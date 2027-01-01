@@ -36,9 +36,11 @@ uses
   Vcl.AppEvnts,
   ToolsAPI,
   Atlas.Plugin.Lsp.Session,
+  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Lsp.WorkspaceEdits,
   Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Editor.Typing.Contract.SmartPaste,
+  Atlas.IDE.Editor.Typing.Hosting.SmartIndent,
   Atlas.IDE.Editor.Typing.Hosting.SmartPasteWindow,
   Atlas.Plugin.Diagnostics.WorkerSlot;
 
@@ -52,14 +54,16 @@ type
     Lines: TArray<string>;
   end;
 
+  /// <summary>Erkennt das Einfügen, rückt ein und ergänzt uses.</summary>
   TAtlasIdeSmartPaste = class
   private const
     /// <summary>Wartezeit nach der Änderung, bis die IDE den Cursor gesetzt hat.</summary>
     cDelayMs = 30;
     cTimeoutMs = 5000;
-  private class var
-    FInstance: TAtlasIdeSmartPaste;
   private
+    /// <summary>Gilt, solange das Objekt lebt; eingereihte Antworten prüfen es.</summary>
+    FAlive: IAtlasRequestAlive;
+    FSmartIndent: TAtlasIdeSmartIndent;
     FBusy: TFunc<Boolean>;
     FSession: TAtlasSmartPasteSessionFunc;
     FMessage: TProc<string>;
@@ -108,23 +112,21 @@ type
     /// scheitert.</summary>
     function FetchUses(ASession: TLspSession; const AUnits: TArray<string>; out AUses: TAtlasPasteUses): Boolean;
   public
-    /// <summary>Dienste aus Install; das erste Einfügen ist sofort scharf.</summary>
-    constructor Create(const ABusy: TFunc<Boolean>; const ASession: TAtlasSmartPasteSessionFunc;
-      const AMessage: TProc<string>; const ARules: IAtlasSmartPasteRules; const ACodeEdits: IAtlasCodeEdits);
+    /// <summary>ASmartIndent nennt die Spalte der Einfügezeile und lebt länger. ABusy: Vervollständigung,
+    /// Platzhalter, Mehrfachmarken oder Mitziehen aktiv? ASession liefert die laufende Sitzung (nil ohne), AMessage
+    /// schreibt eine Zeile in die Meldungsansicht, ARules rechnet Einrückung und Antworten, ACodeEdits wendet die
+    /// uses-Ergänzung an. Das erste Einfügen ist sofort scharf.</summary>
+    constructor Create(ASmartIndent: TAtlasIdeSmartIndent; const ABusy: TFunc<Boolean>;
+      const ASession: TAtlasSmartPasteSessionFunc; const AMessage: TProc<string>; const ARules: IAtlasSmartPasteRules;
+      const ACodeEdits: IAtlasCodeEdits);
+    /// <summary>Meldet sich ab, wartet laufende Anfragen ab und schließt das Fenster.</summary>
     destructor Destroy; override;
-    /// <summary>ABusy: Vervollständigung, Platzhalter, Mehrfachmarken oder Mitziehen aktiv? ASession liefert die
-    /// laufende Sitzung (nil ohne), AMessage schreibt eine Zeile in die Meldungsansicht, ARules rechnet Einrückung
-    /// und Antworten, ACodeEdits wendet die uses-Ergänzung an.</summary>
-    class procedure Install(const ABusy: TFunc<Boolean>; const ASession: TAtlasSmartPasteSessionFunc;
-      const AMessage: TProc<string>; const ARules: IAtlasSmartPasteRules; const ACodeEdits: IAtlasCodeEdits); static;
-    /// <summary>Meldet ab und gibt die Instanz frei.</summary>
-    class procedure Uninstall; static;
     /// <summary>editor.smartPaste nicht off (experimentell, also nur mit experimental.enabled) und Atlas an?</summary>
-    class function Enabled: Boolean; static;
+    function Enabled: Boolean;
     /// <summary>Fenster schließen (Ansicht gewechselt).</summary>
-    class procedure Dismiss; static;
+    procedure Dismiss;
     /// <summary>Aus EditorViewModified: Fenster schließen und nach einem Einfügen sehen.</summary>
-    class procedure EditorModified; static;
+    procedure EditorModified;
   end;
 
 implementation
@@ -136,7 +138,6 @@ uses
   Vcl.Clipbrd,
   Atlas.Text.Lines,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.Plugin.Localization.Strings,
@@ -144,15 +145,17 @@ uses
   Atlas.Plugin.Editor.Settings,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
-  Atlas.ToolsApi.Editor.Snapshot,
-  Atlas.IDE.Editor.Typing.Hosting.SmartIndent;
+  Atlas.ToolsApi.Editor.Snapshot;
 
 { TAtlasIdeSmartPaste }
 
-constructor TAtlasIdeSmartPaste.Create(const ABusy: TFunc<Boolean>; const ASession: TAtlasSmartPasteSessionFunc;
-  const AMessage: TProc<string>; const ARules: IAtlasSmartPasteRules; const ACodeEdits: IAtlasCodeEdits);
+constructor TAtlasIdeSmartPaste.Create(ASmartIndent: TAtlasIdeSmartIndent; const ABusy: TFunc<Boolean>;
+  const ASession: TAtlasSmartPasteSessionFunc; const AMessage: TProc<string>; const ARules: IAtlasSmartPasteRules;
+  const ACodeEdits: IAtlasCodeEdits);
 begin
   inherited Create;
+  FAlive := TAtlasRequestAlive.Create;
+  FSmartIndent := ASmartIndent;
   FBusy := ABusy;
   FSession := ASession;
   FMessage := AMessage;
@@ -170,6 +173,10 @@ end;
 
 destructor TAtlasIdeSmartPaste.Destroy;
 begin
+  if FAlive <> nil then
+  begin
+    FAlive.Kill;
+  end;
   FreeAndNil(FMessages);
   FreeAndNil(FTimer);
   // Laufende Anfragen halten die Sitzung als rohen Zeiger: bis zu ihrem Ende abwarten (sie haben eine eigene
@@ -274,25 +281,26 @@ begin
   Result := (FClip.Text <> '') and FRules.Qualifies(FClip.Text);
 end;
 
-/// <summary>Antwort aus dem Hintergrund in den Hauptthread reichen; nach dem Entladen verworfen.</summary>
-procedure DeliverAnswer(ARequest: Integer; const AAnalysis: TAtlasPasteAnalysis);
+/// <summary>Antwort aus dem Hintergrund im Hauptthread an AOwner reichen; verworfen, wenn AAlive nicht mehr gilt.
+/// </summary>
+procedure DeliverAnswer(AOwner: TAtlasIdeSmartPaste; const AAlive: IAtlasRequestAlive; ARequest: Integer;
+  const AAnalysis: TAtlasPasteAnalysis);
 var
+  mAlive: IAtlasRequestAlive;
   mAnalysis: TAtlasPasteAnalysis;
 begin
+  mAlive := AAlive;
   mAnalysis := AAnalysis;
   // Atlas gehört der Eintrag: beim Entladen verworfen.
   TAtlasMainThread.Queue(TAtlasFeature.SmartPaste,
     procedure
     begin
-      if TAtlasIdeSmartPaste.FInstance <> nil then
+      if mAlive.Alive then
       begin
         TAtlasGuard.Run(TAtlasFeature.SmartPaste,
           procedure
           begin
-            if TAtlasIdeSmartPaste.FInstance <> nil then
-            begin
-              TAtlasIdeSmartPaste.FInstance.Answered(ARequest, mAnalysis);
-            end;
+            AOwner.Answered(ARequest, mAnalysis);
           end);
       end;
     end);
@@ -305,6 +313,8 @@ var
   mRequest: Integer;
   mWorker: TThread;
   mRules: IAtlasSmartPasteRules;
+  mOwner: TAtlasIdeSmartPaste;
+  mAlive: IAtlasRequestAlive;
 begin
   if not Assigned(FSession) then
   begin
@@ -324,6 +334,9 @@ begin
   Inc(FRequest);
   mRequest := FRequest;
   mRules := FRules;
+  // Im Hauptthread gelesen; der Thread fasst die Instanz nicht an.
+  mOwner := Self;
+  mAlive := FAlive;
   mWorker := TThread.CreateAnonymousThread(
     procedure
     var
@@ -343,7 +356,7 @@ begin
         on ELspClientError do
           Analysis := Default(TAtlasPasteAnalysis);
       end;
-      DeliverAnswer(mRequest, Analysis);
+      DeliverAnswer(mOwner, mAlive, mRequest, Analysis);
     end);
   FWorkers.Start(mWorker);
 end;
@@ -374,10 +387,7 @@ begin
         TAtlasGuard.Run(TAtlasFeature.SmartPaste,
           procedure
           begin
-            if FInstance <> nil then
-            begin
-              FInstance.Accept;
-            end;
+            Accept;
           end);
       end;
   end;
@@ -413,20 +423,6 @@ begin
       end;
     end;
   end;
-end;
-
-class procedure TAtlasIdeSmartPaste.Install(const ABusy: TFunc<Boolean>; const ASession: TAtlasSmartPasteSessionFunc;
-  const AMessage: TProc<string>; const ARules: IAtlasSmartPasteRules; const ACodeEdits: IAtlasCodeEdits);
-begin
-  if FInstance = nil then
-  begin
-    FInstance := TAtlasIdeSmartPaste.Create(ABusy, ASession, AMessage, ARules, ACodeEdits);
-  end;
-end;
-
-class procedure TAtlasIdeSmartPaste.Uninstall;
-begin
-  FreeAndNil(FInstance);
 end;
 
 /// <summary>Beschreibbare Pascal-Datei vorn?</summary>
@@ -554,10 +550,11 @@ begin
 end;
 
 /// <summary>Spalte der ersten eingefügten Zeile AStartLine (0-basiert) nach der Blockstruktur vom Server (#1832);
-/// cAtlasSmartPasteNoColumn, wenn vor der Einfügestelle Code steht oder der Server sie nicht bestimmt.</summary>
-function ServerColumn(const AView: IOTAEditView; AStartLine: Integer; const APrefix: string): Integer;
+/// cAtlasSmartPasteNoColumn, wenn vor der Einfügestelle Code steht oder ASmartIndent sie nicht bestimmt.</summary>
+function ServerColumn(ASmartIndent: TAtlasIdeSmartIndent; const AView: IOTAEditView; AStartLine: Integer;
+  const APrefix: string): Integer;
 begin
-  if (Trim(APrefix) <> '') or not TAtlasIdeSmartIndent.ColumnAt(AView.Buffer, TAtlasEditorBuffer.Text(AView.Buffer),
+  if (Trim(APrefix) <> '') or not ASmartIndent.ColumnAt(AView.Buffer, TAtlasEditorBuffer.Text(AView.Buffer),
     AStartLine, Result) then
   begin
     Result := cAtlasSmartPasteNoColumn;
@@ -573,7 +570,7 @@ begin
   mPrefix := Copy(TAtlasEditorBuffer.LineText(AView, AStartLine + 1), 1, AStartCharacter);
   if not FRules.Reindent(mPrefix, LineAbove(AView, AStartLine), FClip.Lines,
     TAtlasPasteIndent.Create(TAtlasEditorBuffer.TabWidth(AView.Buffer), TAtlasEditorBuffer.BlockIndent(AView.Buffer),
-    ServerColumn(AView, AStartLine, mPrefix)), mEdits) then
+    ServerColumn(FSmartIndent, AView, AStartLine, mPrefix)), mEdits) then
   begin
     Exit;
   end;
@@ -588,22 +585,18 @@ begin
   PlaceCursor(AView, AStartLine + High(FClip.Lines), AEndCharacter);
 end;
 
-class function TAtlasIdeSmartPaste.Enabled: Boolean;
+function TAtlasIdeSmartPaste.Enabled: Boolean;
 begin
-  Result := (FInstance <> nil) and (WantedMode(FInstance.FRules) <> TAtlasPasteMode.Off);
+  Result := WantedMode(FRules) <> TAtlasPasteMode.Off;
 end;
 
-class procedure TAtlasIdeSmartPaste.Dismiss;
+procedure TAtlasIdeSmartPaste.Dismiss;
 begin
-  if FInstance = nil then
+  Inc(FRequest);
+  FArmed := True;
+  if FWindow <> nil then
   begin
-    Exit;
-  end;
-  Inc(FInstance.FRequest);
-  FInstance.FArmed := True;
-  if FInstance.FWindow <> nil then
-  begin
-    FInstance.FWindow.Dismiss;
+    FWindow.Dismiss;
   end;
 end;
 
@@ -704,24 +697,24 @@ begin
   FArmed := True;
 end;
 
-class procedure TAtlasIdeSmartPaste.EditorModified;
+procedure TAtlasIdeSmartPaste.EditorModified;
 begin
-  if (FInstance = nil) or FInstance.FWriting then
+  if FWriting then
   begin
     Exit;
   end;
   // Jede Änderung verwirft ein offenes Fenster und eine laufende Anfrage.
-  Inc(FInstance.FRequest);
-  if FInstance.FWindow <> nil then
+  Inc(FRequest);
+  if FWindow <> nil then
   begin
-    FInstance.FWindow.Dismiss;
+    FWindow.Dismiss;
   end;
-  if not FInstance.FArmed or not Enabled then
+  if not FArmed or not Enabled then
   begin
     Exit;
   end;
-  FInstance.FTimer.Enabled := False;
-  FInstance.FTimer.Enabled := True;
+  FTimer.Enabled := False;
+  FTimer.Enabled := True;
 end;
 
 end.

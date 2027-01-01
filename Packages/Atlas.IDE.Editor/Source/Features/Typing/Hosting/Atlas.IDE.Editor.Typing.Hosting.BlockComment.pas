@@ -19,21 +19,20 @@ uses
   Atlas.IDE.Editor.Typing.Contract.BlockComment;
 
 type
+  /// <summary>Befehl „Blockkommentar umschalten“.</summary>
   TAtlasIdeBlockComment = class
-  private class var
+  private
     FMessage: TProc<string>;
     FRules: IAtlasBlockCommentRules;
   public
     /// <summary>AMessage zeigt eine Zeile in der Meldungsansicht; ARules rechnet das Umschalten.</summary>
-    class procedure Install(const AMessage: TProc<string>; const ARules: IAtlasBlockCommentRules); static;
-    /// <summary>Vergisst Meldung und Regeln.</summary>
-    class procedure Uninstall; static;
+    constructor Create(const AMessage: TProc<string>; const ARules: IAtlasBlockCommentRules);
     /// <summary>keys.toggleBlockComment an (für Palette und Tastenkürzel)?</summary>
     class function Enabled: Boolean; static;
-    /// <summary>Optionen aus den Einstellungen; Vorgaben ohne Anmeldung.</summary>
-    class function Options: TAtlasBlockCommentOptions; static;
+    /// <summary>Optionen aus den Einstellungen; Vorgaben ohne Regeln.</summary>
+    function Options: TAtlasBlockCommentOptions;
     /// <summary>Schaltet im oberen Editor um.</summary>
-    class procedure Run; static;
+    procedure Run;
   end;
 
 implementation
@@ -130,16 +129,11 @@ end;
 
 { TAtlasIdeBlockComment }
 
-class procedure TAtlasIdeBlockComment.Install(const AMessage: TProc<string>; const ARules: IAtlasBlockCommentRules);
+constructor TAtlasIdeBlockComment.Create(const AMessage: TProc<string>; const ARules: IAtlasBlockCommentRules);
 begin
+  inherited Create;
   FMessage := AMessage;
   FRules := ARules;
-end;
-
-class procedure TAtlasIdeBlockComment.Uninstall;
-begin
-  FMessage := nil;
-  FRules := nil;
 end;
 
 class function TAtlasIdeBlockComment.Enabled: Boolean;
@@ -147,7 +141,7 @@ begin
   Result := TAtlasEditorSettings.Current.ToggleBlockComment;
 end;
 
-class function TAtlasIdeBlockComment.Options: TAtlasBlockCommentOptions;
+function TAtlasIdeBlockComment.Options: TAtlasBlockCommentOptions;
 var
   mSettings: TAtlasPluginSettings;
 begin
@@ -163,7 +157,7 @@ begin
   Result.Scope := FRules.ScopeOf(mSettings.ToggleBlockCommentWithoutSelection);
 end;
 
-class procedure TAtlasIdeBlockComment.Run;
+procedure TAtlasIdeBlockComment.Run;
 var
   mView: IOTAEditView;
   mSource: TBlockCommentSource;

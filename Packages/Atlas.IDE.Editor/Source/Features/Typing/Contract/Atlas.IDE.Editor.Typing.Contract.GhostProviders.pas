@@ -1,6 +1,6 @@
 ﻿/// <summary>Zugang des Editorteils zu den Anbietern der Schattentext-Vorschläge (#1890).</summary>
 /// <remarks>Die Shell füllt ihn aus der Anbieterliste von Base; Atlas.IDE.Editor.Typing.Hosting.Ghost und
-/// .Hosting.LearnedSuggestions leeren ihn beim Abmelden.</remarks>
+/// .Hosting.LearnedSuggestions halten ihn, bis die Composition sie freigibt.</remarks>
 unit Atlas.IDE.Editor.Typing.Contract.GhostProviders;
 
 interface
@@ -15,7 +15,7 @@ type
   TAtlasGhostProviderWatch = reference to procedure(const ARemoving: TAtlasGhostRemoving);
   TAtlasGhostProviderList = reference to function: TArray<IAtlasGhostProvider>;
 
-  /// <summary>Zugang zu den angemeldeten Anbietern; leer (Default) nach dem Abmelden.</summary>
+  /// <summary>Zugang zu den angemeldeten Anbietern; leer (Default), wenn es keine Liste gibt.</summary>
   TAtlasGhostProviderAccess = record
     /// <summary>Meldet einen Anbieter an.</summary>
     Add: TAtlasGhostProviderEvent;
