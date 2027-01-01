@@ -1,2 +1,0 @@
-### Geändert
-- Entwicklung: Rund 730 Einstellungen des Plugins, die nur ein Modul liest, stehen mit Feldern und Grenzen in ihrem Modul (Units `….Settings`, Ableitungen von `TAtlasModuleSettings<T>`); das Plugin trägt sie nach Namen aus dem Schema mit. Die Module melden Optionsabschnitte und Grenzen gemeinsam an. Schlüssel, Vorgaben und Registry-Namen bleiben gleich (#4415, #4416, #4417, #4418, #4419, #4420, #4421, #4422, #4423, #4424, #4425, #4426, #4427, #4428).

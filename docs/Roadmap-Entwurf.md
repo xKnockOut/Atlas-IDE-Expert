@@ -1,12 +1,12 @@
 # Roadmap
 
-Stand 26.12.2026. Je Version ein Meilenstein auf GitHub; die Zuordnung der Issues steht dort. Patch-Versionen
+Stand 01.01.2027. Je Version ein Meilenstein auf GitHub; die Zuordnung der Issues steht dort. Patch-Versionen
 (2.x.y) enthalten nur Fehlerbehebungen. Ungeplante Ideen tragen das Label `backlog`, Vorschläge ohne Issue stehen in
 #1274. Atlas bleibt beim RAD-Studio-Plugin, andere Editoren sind nicht geplant.
 
 ## 2.6.0: Team
 
-Kandidat 2.6.0-rc.1 vorbereitet (26.12.2026); 2.6.0 folgt nach den Handtests.
+Kandidat 2.6.0-rc.1 veröffentlicht, 2.6.0-rc.2 vorbereitet (01.01.2027); 2.6.0 folgt nach den Handtests.
 
 - Tracker und YouTrack (#2434 bis #2457, #2461, #2643 bis #2646).
 - Versionsverwaltung: Merge-Konflikte (#1892), Vergleich nach Klassen (#2055), Prüfung vor dem Commit (#2585) und

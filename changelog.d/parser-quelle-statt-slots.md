@@ -1,2 +1,0 @@
-### Geändert
-- Parser und gemeinsamer Syntaxbaum bekommen Symbole, Include-Pfade und `Declared(X)` je Aufruf vom Projekt der Datei statt über programmweite Anbieter. MCP-Werkzeuge, `--check` und die Auflösungsgüte des Index lesen dadurch auch andere Units mit den Symbolen ihres Projekts; bisher galten dort die vordefinierten Symbole. Regeln im Editor sehen die Symbole des Projekts ebenso, etwa `inactive-branch-syntax`.

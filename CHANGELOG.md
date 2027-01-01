@@ -6,6 +6,258 @@ Server und Claude-Code-Plugin tragen immer dieselbe Version.
 
 ## [Unveröffentlicht]
 
+## [2.6.0-rc.2] - 2027-01-01
+
+### Neu
+- Prüfregel `metric-routine-span` (#4390, nur im Profil `strict` oder eingeschaltet): meldet eine Routine, die samt ihren lokalen Routinen mehr als 120 Codezeilen hat (`max`). `metric-method-length` zählt lokale Routinen nicht mit und sieht solche Routinen nicht.
+
+### Geändert
+- „Projektaufgaben einrichten …“ trägt Batchdateien selbst als Befehl ein statt `cmd` mit `/c` (#4364). Batchdateien starten ohne die AutoRun-Befehle und ohne verzögerte Ersetzung (`!NAME!`) aus der Registry.
+- Architekturdoku auf dem Stand des Quelltexts (#4370): Die Tabellen der umgesetzten Features, der Abschnitt „Schichten“, der Aufbau von Base und die Verzeichnisstruktur nennen die heutigen Units und Ordner statt der früheren Schichten `Atlas.Core`, `Atlas.UI` und `Atlas.IDE`. `Tools/Check-DocUnitNames.ps1` meldet in der CI jeden Unit-Namen der Architekturdoku, den es nicht gibt.
+- Kommentare und Doku verweisen nur noch auf Quellen im Repository oder auf Issues (#4372): Nummern von Entscheidungen, des ersten Reviews und des Rollenkonzepts sind durch Issue oder Abschnitt der Architekturdoku ersetzt, `Tools/Check-DocComments.ps1` lehnt neue ab.
+- Unit-Köpfe ohne doppelten Text (#4374): In 847 Units wiederholte `<remarks>` am Anfang die Zusammenfassung. Der Satz steht jetzt einmal, die Issue-Nummern stehen in der Zusammenfassung; `Tools/Check-DocComments.ps1` meldet neue Wiederholungen.
+- Ein Typ für zweisprachige Texte (#4375): `TBilingualText` in `Atlas.Text.Bilingual` hält den deutschen und den englischen Text und prüft beide auf Lücken und abweichende Platzhalter. Server (`TAtlasText`), Plugin (`TAtlasUiText`) und `Atlas.Text` verwenden ihn; vier lokale Nachbauten und 67 gleich gebaute Funktionen `UiText` entfallen. Die Texte selbst sind unverändert.
+- Designer (intern): Die Logikklassen erfüllen ihre Verträge selbst; die Durchreichklassen zwischen Fenster und Logik entfallen. Am Verhalten ändert sich nichts (#4377).
+- Zeilenverfolgung: Während Atlas Befunde zeichnet, ändert es die Zeilentabelle des Editors nie; ein Versuch wird abgelehnt und protokolliert (#4380).
+- Release: Eine stabile Version `x.y.0` verlangt jetzt drei Arbeitstage im Vorab-Kanal statt 20 Stunden, den bestandenen Selbsttest `scale` mit dem letzten Kandidaten und keinen offenen Fehlerbericht seit ihm; `Set-Version.ps1 -Reason` bleibt der begründete Ausweg (#4383).
+- Entwicklung: Pull Requests gehen nur noch nach `Prepare/v<Version>`, auch für Patch-Versionen; `main-merging` bekommt die fertige Version. Der Workflow „PRs abgleichen“ und sein Token entfallen, `Tools/Merge-Integration.py` mergt den Stand der Entwicklung ein (#4384).
+- Entwicklung: Die Einstellungen, die nur die Willkommensseite liest, stehen in ihrem Modul (`Atlas.IDE.Welcome.Shell.Settings`); das Plugin trägt sie nach Namen aus dem Schema mit. Schlüssel, Vorgaben und Registry-Namen bleiben gleich. Die ungenutzte Unit `Atlas.Plugin.Settings.Parts` entfällt (#4387).
+- Intern: Den Abschnitt `mcp` von `atlas.json` liest und hält jetzt das Feature MCP selbst (#4388, `Mcp.Internals.Settings`); die Konfiguration kennt nur noch angemeldete Abschnitte (`TConfigurationSections`). Schlüssel, Vorgaben und Meldungen sind unverändert.
+- `setlength-in-loop` (#4389): Meldung und Beschreibung behaupten nicht mehr, dass das Array in jedem Durchlauf kopiert wird. Unter Free Pascal gemessen wächst der Aufwand linear, und `A := A + [X]` kostet dasselbe wie `SetLength`; deshalb meldet die Regel das Anhängen weiterhin nicht.
+- Entwicklung: Rund 730 Einstellungen des Plugins, die nur ein Modul liest, stehen mit Feldern und Grenzen in ihrem Modul (Units `….Settings`, Ableitungen von `TAtlasModuleSettings<T>`); das Plugin trägt sie nach Namen aus dem Schema mit. Die Module melden Optionsabschnitte und Grenzen gemeinsam an. Schlüssel, Vorgaben und Registry-Namen bleiben gleich (#4415, #4416, #4417, #4418, #4419, #4420, #4421, #4422, #4423, #4424, #4425, #4426, #4427, #4428).
+- Intern: Schweregrad und Beweislage (`TRuleSeverity`, `TRuleConfidence`) stehen jetzt in einem eigenen Vertrag (`Atlas.Common.Severity.Contract`, #4439). Rund 370 Units binden den Vertrag der Konfiguration deshalb nicht mehr ein; an `atlas.json` ändert sich nichts.
+- Intern: Die Abschnitte `inlayHints`, `codeLens`, `highlight`, `smartIndent`, `memberOrder` und `suggestions` von `atlas.json` lesen und halten jetzt die Features Lsp und Editing selbst (#4440). Schlüssel, Vorgaben und Meldungen sind unverändert.
+- Intern: Die Abschnitte `completion`, `coChange`, `sbom` und `dfmPropertyRules` von `atlas.json` lesen und halten jetzt die Features, die sie auswerten (#4441). Schlüssel, Vorgaben, Grenzen und Meldungen sind unverändert.
+- Intern: Weitere 18 Abschnitte von `atlas.json` lesen und halten jetzt die Features, die sie auswerten: `classCompletion`, `references`, `navigation`, `hints`, `refactoring`, `stringLiteral`, `architecture`, `hotspots`, `query`, `queries`, `ruleChecks`, `compiler`, `tests`, `testUnits`, `directives`, `slashCommands`, `deadCode` und `conditionals` (#4443). Schlüssel, Vorgaben, Grenzen und Meldungen sind unverändert.
+- Parser und gemeinsamer Syntaxbaum bekommen Symbole, Include-Pfade und `Declared(X)` je Aufruf vom Projekt der Datei statt über programmweite Anbieter. MCP-Werkzeuge, `--check` und die Auflösungsgüte des Index lesen dadurch auch andere Units mit den Symbolen ihres Projekts; bisher galten dort die vordefinierten Symbole. Regeln im Editor sehen die Symbole des Projekts ebenso, etwa `inactive-branch-syntax`.
+- Regelkatalog: `co-change-missing` steht jetzt in der Gruppe Architektur (bisher Packages und Tests), `money-as-float` in Typische Fehler (bisher Stil und Metriken). Wer eine dieser Gruppen mit `group:…` abschaltet, prüft danach seine Einstellung.
+- Regel `architecture-role-import`: Der Ordner `Framework` (früher `Platform`) ist der Sammelordner der Framework-Features eines Hosts und keine Host-Rolle mehr; die Vorgabe für `hostRoles` lautet jetzt Foundation, Core, Shell, Adapters. Konfigurationen, die `Platform` noch nennen, bleiben gültig.
+- Regel `architecture-role-import`: Die Shell darf den Root eines Hosted-Features nicht mehr einbinden, Host-Adapters dürfen es. Host-spezifische Bibliotheken aus `frameworks` kapselt nur noch ein eigenes Package, nicht der Host.
+
+### Behoben
+- Projektaufgaben mit Batchdateien (`.bat`, `.cmd`, auch als `cmd /c <Batchdatei>`) laufen in Ordnern wie `R&D`, und ein `&` oder `|` aus einem Datei- oder Ordnernamen in den Argumenten kann keinen Befehl mehr auslösen (#4364). Argumente mit `"`, `%` oder Steuerzeichen und Batchdateien in einem Ordner mit `%` im Namen lehnt Atlas ab und nennt sie in der Meldung; wer `%NAME%` braucht, schreibt es in die Batchdatei. Argumente mit Sonderzeichen, auch `=`, `,` und `;`, kommen in Anführungszeichen an (`%~1` liefert sie ohne), einfache Wörter wie `release` unverändert.
+- Freie Befehlszeilen (`cmd /c type ${file} > log.txt`) laufen weiter wie geschrieben; setzt eine Variable `&`, `|`, `<`, `>`, `^`, `%` oder `"` ein, startet die Aufgabe nicht (#4364).
+- Vervollständigung (#4365): Herkunft, Vererbungstiefe, Unit, Überladungen und verdeckte Namen gehen nicht mehr verloren, wenn ein Eintrag keine anderen Merkmale hat.
+- Update aus dem Quelltext (Delphi 12) scheitert nicht mehr, wenn der Pfad des Benutzerprofils Umlaute, `%` oder `&` enthält: Der Pfad steht in keiner Batchdatei und keiner Befehlszeile mehr, und `update.log` zeigt die Ausgabe von MSBuild mit lesbaren Umlauten (#4371).
+- Signierte Releases geben `WebView2Loader.dll` mit der Signatur von Microsoft weiter, statt sie umzusignieren; AtlasUpdate nimmt die Datei von diesem Herausgeber an, alle übrigen EXE, BPL und DLL weiter nur von dem eigenen (#4373).
+- Designer: „… rückgängig“ im Menü „Anordnen“ und bei den Abstands- und Größengriffen setzt nur noch zurück, was der Befehl geändert hat und was seitdem niemand angefasst hat. Bisher stellte es Lage und Größe aller Steuerelemente des Formulars wieder her und überschrieb damit spätere Handarbeit. Die Meldungsansicht nennt, wie viel deshalb stehen blieb; der Menüpunkt ist nur aktiv, solange es etwas zurückzusetzen gibt (#4376).
+- Designer: Verankerte Steuerelemente in verschachtelten Containern, etwa nach zweimal „Einpacken in“, stehen nach „… rückgängig“ wieder an ihrem Platz (#4376).
+- Designer: Bricht ein Befehl unter „Anordnen“ mit einem Fehler ab, lässt sich zurücksetzen, was er bis dahin geändert hat (#4376).
+- Dateien und Ordner mit Umlauten gelten überall als dieselben, wenn sie einmal groß und einmal klein geschrieben sind (#4378): Baseline, Befund-Cache, Suchpfade der `.dproj`, Lesezeichen, Notizen, Haltepunkt-Sets und lokaler Verlauf vergleichen Pfade jetzt an einer gemeinsamen Stelle. Bisher ließ ein Teil der Funktionen nur A bis Z gleich gelten; ein Befund aus der Baseline konnte so wieder als neu erscheinen.
+- Kosten einer Änderung: Die Anfrage an den Server nennt offene Dateien wieder mit ihrem Namen statt in Kleinbuchstaben (#4378).
+- Server, Prüfregeln und MCP-Werkzeuge vergleichen Dateipfade jetzt an derselben gemeinsamen Stelle (#4378): Umlaute, `/` und `\` sowie ein Trenner am Ende eines Ordners zählen beim Umbenennen, Verschieben, bei Bausteinliste (SBOM), Verlauf, Metriken und Befundausgabe nicht mehr als Unterschied.
+- Dasselbe gilt für das IDE-Plugin (#4378): Haltepunkte und ihre Regeln, angeheftete Werte, Lesezeichen, Suche, Test-Explorer, Issue-Fenster, Versionsverwaltung und Startseite erkennen eine Datei auch dann wieder, wenn die IDE sie anders schreibt. Gespeicherte Einträge bleiben erhalten.
+- Zeilenverfolgung nach „Speichern unter“ und Umbenennen: Atlas führt die Anmeldung an der IDE unter dem neuen Namen weiter, statt eine zweite anzulegen. Bearbeitungen in der Kopie verschieben keine Marken der ursprünglichen Datei mehr, und beim Entladen von Atlas bleibt kein Beobachter in der IDE zurück; ließe sich einer nicht abmelden, bleibt das Package bis zum Neustart im Speicher (#4379, `editor.trackLines`).
+- `dunitx-setup-not-torn-down` (#4407) stürzt nicht mehr ab, wenn eine Testklasse ein Feld mit ausgeschriebenem Typ hat (`array[…] of`, `set of`, `^T`, `procedure of object`).
+- Server: Befehle, die nebenläufig laufen (Status, Fehlerbericht, Prozesse, Unit-Suche), lesen Arbeitsbereiche nicht mehr, während die Nachrichtenschleife sie freigibt (#4514).
+- Debugger: Haltepunkte nach Methode treffen die Überladung ohne Parameter, vorausgeschaute Bedingungen verschwinden nach einem Aufruf am selben Objekt, und der Profiler startet das Programm nicht mehr ohne lesbare Map-Datei; „Auswerten“ in einem `with` kennt die Unit-Namespaces des Projekts (#4574).
+- Prüfung im Editor und im Projekt: Ein wieder geöffnetes Dokument mit anderem Text wird neu geprüft, und eine nicht lesbare Datei beendet die Projektprüfung nicht mehr (#4578).
+- Atlas Monitor: Ein Export meldet auch das Scheitern, die Architektur wird nur für ein Ziel gespeichert, die Auswahl folgt dem Server statt der Zeile, und Abmelden oder Herunterfahren wird nicht mehr aufgehalten (#4578).
+- Parameterhinweise und Signaturhilfe: Kommas und Klammern in Typargumenten, anonymen Methoden, Texten und Kommentaren trennen keine Argumente mehr (#4581).
+- Hover: Aufzählungswerte zählen nach einem festen Wert (`A = 5, B`) richtig weiter; Listen in der erzeugten Doku-Seite zeigen ihr Aufzählungszeichen nur einmal und behalten die Einrückung (#4584).
+- Atlas ohne IDE: Eine nicht lesbare Datei beendet `--check`, `--check-duplicates`, `--fix`, `--format-check` und `--format-write` mit Fehlercode 3, die Baseline bleibt dann unverändert (#4585).
+- Ordner mit nicht lesbarem Projekt gelten als geladen, und „Geladene Bibliotheken“ wertet die Symbole der Zielplattform aus (#4586).
+- Datenfluss: Schreiben über `Inc(Feld[I])`, `ReadLn(Feld[I])` und Zeigerziele zählt zur Variablen; die Unit-Suche zeigt den Git-Zustand auch, wenn Git nur über den Suchpfad erreichbar ist (#4592).
+- Neuer Aufzählungswert: Das Nachziehen findet auch Units, die nur andere Werte der Aufzählung nennen (#4591).
+- Das Diagnosepaket enthält Werte zu Schlüsseln wie „kennwort“, „cookie“ oder „privateKey“ nicht mehr im Klartext, und der Absturzfall entfernt Benutzer und Kennwort auch aus Adressen in JSON-Listen (#4515).
+- Die Korrektur „Exit mit Liste“ greift nur noch, wenn die Anweisung allein in der Zeile steht und an keiner Bedingung hängt, auch mit Kommentarzeilen dazwischen (#4516).
+- Beim Umbenennen einer Komponente behalten Ereignismethoden anderer Komponenten ihren Namen (`Button1` und `Button10Click`) (#4543).
+- Neue Units kommen in die uses-Klausel der `.dpr`, auch wenn der Quelltext `Contains(…)` aufruft (#4544).
+- Pfade mit `&` ergeben in `.dproj` und `.groupproj` gültiges XML, und vorhandene Projekte mit `&` im Pfad werden gefunden (#4545, #4546). `CoreLib.dproj` in den Abhängigkeiten verdeckt `Lib.dproj` nicht mehr (#4586).
+- Beim Aufteilen einer Formular-Unit bleiben die `.dproj` weiterer Projekte gültig, und die neue Unit bekommt keinen Formularkommentar (#4547).
+- Einstellungen, Seite Issue-Tracker: Schließen oder Entladen während „Verbindung prüfen“, „Testen“ oder „Werte vom Tracker laden“ hielt die IDE bis zu einer Minute an und konnte sie abstürzen lassen. Atlas bricht die Anfragen jetzt ab (#4518).
+- Debug-Notiz: Kennwörter aus typisierten Konstanten, mit verdoppeltem Hochkomma oder aus mehreren Teilen werden vollständig verdeckt (#4519).
+- Haltepunkt-Sätze: Löschen entfernt nur noch die Datei, aus der der Satz gelesen wurde; ein Name mit Pfad in der Datei gilt nicht (#4561).
+- Ignorierte Exceptions und Exception-Regeln: War debug-ignore.json beim Start gesperrt, überschreibt Atlas die Datei nicht mehr und meldet, dass eine Änderung nicht gespeichert wurde (#4562).
+- Leckbericht: „Als bekannt markieren“ schreibt in den Verlauf des gezeigten Projekts, auch wenn inzwischen ein anderes läuft (#4563).
+- Debug-Hover: Sehr große Arrays lassen sich aufklappen, ohne dass die IDE hängt (#4564); Arrays mit anderer Untergrenze als 0 zeigen die richtigen Elemente (#4573).
+- Haltepunkte: Regeln und Etiketten bleiben beim Einfügen von Zeilen und bei „Auf nächste Codezeile verschieben“ am Haltepunkt, „Rückgängig“ stellt Logpunkte mit allen Eigenschaften wieder her, Sätze speichern die Thread-Bedingung, ein ausgeschalteter Haltepunkt mit Regel bleibt beim Start aus, und verwaiste Haltepunkte stehen nur einmal in der Liste (#4570).
+- Verfolgung asynchroner Aufrufe: Ein Einzelschritt oder „Bis Zeile ausführen“ auf eine Zeile mit TThread.Queue bleibt dort stehen (#4570).
+- Atlas-Aufrufstapel: Der Vergleich bleibt erhalten, wenn das Fenster am selben Halt erneut aufgerufen wird (#4570).
+- Konsolenmitschnitt: Wird er beim Programmstart abgeschaltet, läuft das Programm weiter (#4571).
+- „Anhalten bei Datenzugriff“ läuft nicht mehr über eigene Haltepunkte und Einzelschritte hinweg; „Anhalten beim nächsten Ereignis“ lässt das Programm weiterlaufen, wenn kein Handler passt oder man abbricht (#4571).
+- Datenmengen-Tabelle: Schließen beim Lesen stellt Datensatz und Controls des Programms zurück, eigene Auswertungen brechen das Lesen nicht ab, ein Abbruch nennt den Grund, und NULL erscheint auch ohne Hilfs-Unit als NULL (#4571, #4573).
+- F2 „Wert ändern“ öffnet den Dialog auch, wenn der Debugger verzögert antwortet (Win64); Werte im Editor zeigen „kein Zugriff“ auch bei sofortiger Antwort (#4571).
+- Ereignisprotokoll: Neue Einträge erscheinen auch nach dem Andocken des leeren Fensters und nach der Längengrenze des IDE-Protokolls (#4571).
+- Objekt-Haltepunkte: Abbrechen bei „Durch Feldbedingung ersetzen“ behält die Bedingung (#4571); sie gehen auch in Methoden generischer Klassen (#4574).
+- Logpunkte: Der Dialog zeigt nach dem Einfügen von Zeilen den Text des richtigen Logpunkts (#4572), und das Protokoll zeigt den Wert auch bei einem Doppelpunkt im Text (#4574).
+- Methoden-Haltepunkte nennen den Grund, wenn der Server nicht antwortet, und landen in der Gruppe des gesuchten Musters (#4572).
+- „Zurück zum eigenen Code“ lässt das Programm bei einem späteren Halt nicht mehr von selbst weiterlaufen (#4572).
+- Parallele Überwachung: Entfernen eines Ausdrucks beim Lesen leert die Tabelle nicht mehr, und Filter und Sortierung bleiben auf ihrem Ausdruck (#4572).
+- Angeheftete Werte und „Warum bin ich hier?“ reagieren im Editor nur noch auf Klicks an einer sichtbaren Stelle (#4572, #4573).
+- „Erneut anhängen“ kennt den Prozess auch nach einem abgelehnten Start, „Neu starten“ schaltet nur Haltepunkte der laufenden Sitzung wieder ein, und „Bis hier ausführen“ löscht keinen eigenen Haltepunkt mehr (#4572).
+- Quelldateien, die es nicht gibt, sucht Atlas je Debug-Sitzung nur einmal, und „eigener Code“ gilt nach einem Wechsel der Projektgruppe für deren Ordner (#4573).
+- Assistenten bekommen beim ersten Halt einer Sitzung nicht mehr die Exception der vorigen gemeldet (#4573).
+- Fenster „Variablen“: Überwachte Ausdrücke landen in dem Projekt, das es zeigt, und aufgeklappte Teile folgen einem später eintreffenden Wert (#4573).
+- Datenhaltepunkte zeigen den neuen Wert von Char, AnsiChar, AnsiString und ShortString richtig an (#4573).
+- Startverbund: „Alle beenden“ bricht auch das wartende Projekt ab (#4574).
+- Die Anzeige von TQueue beginnt mit dem Element, das als nächstes entnommen wird (#4574).
+- Designer: Lässt sich die Datei mit den Ausnahmen der Ausrichtung oder den gelösten Label-Paaren nicht lesen, überschreibt Atlas sie nicht mehr mit einem einzigen Eintrag. Beschädigter Inhalt liegt danach als `.defekt` daneben (#4520).
+- Designer: „Paar verbinden“ hebt ein gelöstes Label-Paar wieder auf (#4520), und ein umbenanntes Label bleibt gelöst, statt an sein Feld zu rücken (#4575).
+- Designer: Ereignisübersicht und „In Frame auslagern“ behandeln Methodenköpfe über mehrere Zeilen als Ganzes (#4521) und verwechseln die Formularklasse nicht mehr mit ihrer Vorwärtsdeklaration (#4576). Die erzeugte Frame-Unit nennt `Vcl.Forms` nicht mehr doppelt (#4565).
+- Designer: Der Namensvorschlag kommt mit mehrzeiligen Zeichenketten zurecht (#4566) und benennt den Handler einer Komponente mit längerer Nummer (`Button10Click` zu `Button1`) nicht mehr um (#4576).
+- Designer: „Übertragen rückgängig“ des Eigenschaften-Pinsels greift nicht mehr auf gelöschte Komponenten oder ein geschlossenes Formular zu (#4567). Ein abgebrochener Dialog verändert die vorige Aufnahme nicht mehr (#4575).
+- Designer: „Farbe ersetzen“ lässt die Schriftgröße in Ruhe, „Platz entfernen“ meldet den tatsächlichen Betrag, und die Tab-Reihenfolge kommt beim Rückgängigmachen genau zurück (#4575).
+- Designer: Eine im Formular eingetippte Beschriftung landet nicht mehr in einem anderen Formular. Misslingt das Zurücknehmen von „In Frame auslagern“, meldet Atlas keinen Erfolg mehr und lässt einen zweiten Versuch zu (#4575).
+- Designer: Nach dem Abschalten der Struktur erscheinen die ausgeblendeten Symbole wieder, geerbte Container werden nicht mehr geleert, „Im Designer zeigen“ kommt mit lokalen Routinen zurecht, und das Designer-Rückgängig verwechselt namenlose Komponenten nicht mehr mit dem Formular (#4576).
+- Prüfregeln, Korrekturen:
+  - `uses-order-hides-type` löscht keine Einträge in `{$IFDEF}`-Blöcken und keine Kommentare mehr; mit einer Direktive dazwischen gibt es nur die Meldung (#4522).
+  - „Auf while-Schleife umstellen“ setzt `begin … end` um die Schleife, wenn sie hinter `if`, `else`, `do` oder in einem `case`-Zweig steht (#4523).
+  - `equals-without-gethashcode` bietet kein `GetHashCode` mehr an, wenn `Equals` den Inhalt eines Objekts oder Arrays vergleicht (#4587).
+  - `task-exception-unobserved` legt nur eine uses-Klausel an, wenn beide Units fehlen (#4587).
+  - `create-to-const-interface-param` beachtet bei der neuen Variable vorhandene Namen auch in anderer Groß- und Kleinschreibung (#4588).
+- Prüfregeln, Treffer:
+  - `blocking-call-in-main-thread` findet auch Ketten, deren Aufrufer die blockierende Routine zusätzlich in einem Task aufruft (#4587).
+  - `unused-declaration` prüft auch Units mit `{$I-}` und `{$I+}` (#4588).
+  - `dfm-property` vergleicht Texte mit Umlauten und über mehrere Zeilen richtig (#4588).
+- Meldungen zu Issues: Änderten sich zwischen zwei Abfragen mehr als 20 Issues, gingen die übrigen verloren. Sie melden sich jetzt ohne Einzelheiten (#4534).
+- Zeiterfassung: War `time.json` beim Buchen, Verwerfen oder Korrigieren gesperrt, ging der Abzug verloren, und Atlas bot die Zeit noch einmal zum Buchen an (#4535).
+- Absichern mit `try … finally` (#4536): Ein Objekt, das die Funktion mit `Exit(L)` zurückgibt, wird nicht mehr freigegeben.
+- Sicher löschen und Verschieben (#4537, #4539): Stehen mehrere Mitglieder in einer Zeile, bleibt das andere stehen; Methoden, die ein geerbtes Interface verlangt, werden nicht mehr entfernt.
+- Methode extrahieren (#4538): Die neue Routine landet nicht mehr in einem mehrzeiligen Kommentar.
+- Umbenennen (#4540): Formulardateien ändern sich nur noch, wenn das Symbol zur Formularklasse gehört.
+- Analyse (#4541, #4542): Arraygrenzen und Aliasse, die auf sich selbst verweisen, führen nicht mehr zum Stapelüberlauf.
+- Hineinspringen (#4570): Die Folgezeile nach dem `then`-Zweig liegt nicht mehr im `else`-Zweig.
+- Auswirkungsanalyse (#4577): Methoden aus geerbten Interfaces zählen mit.
+- Speicherlecks (#4587): Eine Freigabe nach dem Neubelegen eines Parameters gilt nicht mehr als Freigabe des übergebenen Objekts; `FreeAndNil(Self.X)` gibt X frei, `FreeAndNil(X.Y)` nicht.
+- Klassen und Interfaces bearbeiten (#4589): Methodenrümpfe werden auch bei anderem Leerraum in Typargumenten gefunden, Standardwerte mit `;` oder `)` zerschneiden erzeugte Köpfe nicht mehr, neue `resourcestring`-Einträge landen im richtigen Abschnitt, und `if` nach `case` erzeugt keine doppelten Marken gleichen Werts.
+- Konstanten und Typtexte (#4596): `not True` ist False, Klammern in Standardwerten trennen Deklaration und Rumpf nicht mehr, vertauschte Typargumente werden richtig eingesetzt, und `TFoo` wird nicht mehr mit `TFoo<T>` verwechselt.
+- Namensauflösung (#4597): Neue Methoden landen nicht mehr in einem verschachtelten Typ, Konstanten anderer Units haben den Typ ihres Werts, innere Variablen gehen gleichnamigen äußeren vor, neu veröffentlichte Properties generischer Basisklassen haben einen Typ, `class(IFoo)` ist an IFoo zuweisbar, und Ableitungen von einer gleichnamigen Klasse kennen ihre geerbten Mitglieder.
+- Ausnahmen (#4597): Ein `except`-Block, der die Ausnahme weiterwirft, gilt nicht mehr als Ende der Ausnahme.
+- Einstellung aus `atlas.json` entfernen (#4548): Stand vor dem entfernten Schlüssel ein `//`-Kommentar, geriet das Komma in den Kommentar, und die Datei war danach ungültig.
+- Änderungsprotokoll mit unlesbarem Satz (#4549): Ein beschädigter Satz verhindert das Laden nicht mehr, und seine Nummer wird nicht erneut vergeben.
+- Änderungen an ANSI-Dateien (#4550): Enthält der neue Text Zeichen, die es in der Kodierung der Datei nicht gibt, bricht Atlas vor dem Schreiben mit einer Meldung ab, statt sie durch „?“ zu ersetzen.
+- Kodierung einer Datei umwandeln (#4551): „ANSI“ ist dabei jetzt die in `atlas.json` eingestellte Codepage statt immer die des Systems.
+- Blockkommentar umschalten, „Neue Zeile“ und „Markierung umschließen“ (#4552) erkennen mehrzeilige Strings und ändern deren Inhalt nicht mehr.
+- Neustart des Servers beim Tippen (#4553): Die offenen Dokumente werden unter der Sperre der Sitzung gelesen und wieder geöffnet.
+- Fenster „Atlas Components“: „Angaben ergänzen …“ ersetzt eine gerade gesperrte oder nicht lesbare `atlas.json` nicht mehr durch eine Datei, die nur die neue Angabe enthält; das Speichern bricht mit einem Hinweis ab. Wechselt während des Speicherns das aktive Projekt, landet die Angabe trotzdem in der Datei des ursprünglichen Projekts (#4554).
+- Kompilierreihenfolge prüfen: Öffnet man während der Prüfung eine andere Projektgruppe, trägt Atlas die Abhängigkeiten in die geprüfte Gruppe ein statt in die neu geöffnete (#4555).
+- Build-Werkzeuge: Schaltet man das Modul oder einen Teil aus, während der Server noch antwortet, führt das nicht mehr zu Zugriffsverletzungen; betroffen waren „Nur betroffene Projekte bauen“, „Atlas Components“, die Prüfung der DCU-Dateien, die Kompilierreihenfolge, der saubere Neubau und die gemerkten Stände (#4556).
+- Projektaufgaben, die ohne Pause Ausgabe schreiben (etwa in einer Endlosschleife), lassen sich wieder abbrechen, enden mit ihrem Zeitlimit `timeoutSec` und halten das Beenden der IDE nicht mehr auf (#4557).
+- Ein KI-Assistent, der nichts mehr liest, hält die IDE nicht mehr an: Atlas trennt die Verbindung nach einer Sekunde (#4558).
+- Das KI-Protokoll behält den gewählten Eintrag, wenn neue Einträge dazukommen; angezeigte Einzelheiten und Auswahl gehören wieder zusammen (#4559).
+- Aufrufstapel nennen Units mit Punkten im Namen auch dann vollständig, wenn die Map-Datei keine Zeilennummern für sie enthält (#4578).
+- `{$IF}`-Ausdrücke, die etwas Unbekanntes vergleichen, blenden keinen Quelltext mehr aus (#4581).
+- Sprünge in Zeilen mit Tabulatoren treffen die richtige Spalte, auch „Zurück“ im Verlauf und nach „Neu starten“ (#4581).
+- Benachrichtigungen und „Regel erklären“ rollen mit Touchpads und feinen Mausrädern (#4581).
+- Verbundene Assistenten bekommen Befunde auch für Dateien mit Umlaut, deren Adresse unkodiert oder in Windows-1252 kodiert ist, und für Dateien auf Netzlaufwerken (#4585).
+- KI-Anfragen und Verbindungstest enden mit einer Meldung, wenn der Dienst mit ungültigem UTF-8 antwortet (#4585).
+- Architektur: Eine beschädigte Baseline ergibt eine Meldung statt eines Abbruchs, und gleichnamige Units behalten ihre Abhängigkeiten, wenn eine von ihnen entfernt wird. Umbenannte Units gelten in den Hotspots nicht mehr als neu, und die Stückliste nennt eigene Units nicht mehr als fremdes Package (#4568).
+- Eine geänderte Projektoption für Assertions löst einen Neubau aus. Projekte mit gemeinsamem DCU-Ordner und verschiedener Einstellung werden gemeldet; fehlt eine Option, gilt dabei die Vorgabe des Compilers (#4569).
+- Leckberichte lösen Rahmen fremder Module nicht mehr mit der Map der eigenen EXE auf (#4570).
+- Anonymisierte Texte ersetzen auch geschützte Namen mit Umlauten, und das Protokoll schreibt weiter, nachdem ein Dateiwechsel gescheitert ist (#4577).
+- Parameter in SQL-Blockkommentaren gelten nicht mehr als Parameter. Geerbte published-Mitglieder erscheinen, sobald der Index sie kennt, auch bei Zwischenklassen gleichen Namens. `indent_size` als Zahl hat in der `.editorconfig` Vorrang vor `tab_width` (#4579).
+- Einstellungen: Dieselbe Regel in anderer Schreibweise oder unter ihrem früheren Namen gilt in globaler Datei und Projekt als eine Regel. Kommentare und Kommas am Ende verwerfen die Optionen einer Regel nicht mehr, Meldungen einer gelöschten `atlas.json` verschwinden, und die Statusseite startet ohne `server.statusPort` nicht auf einem zufälligen Port (#4582).
+- Ein installiertes Update gilt als installiert, auch wenn das Aufräumen danach scheitert (#4584).
+- Scheitert das Schreiben mehrerer Dateien, nennt die Meldung die Dateien, die sich nicht zurücksetzen ließen (#4585).
+- Projektänderungen zeigen Units in Ordnern mit Umlauten nicht mehr als neu und entfernt, geerbte Projektoptionen nennen die Konfiguration, in der sie stehen, und Ordner nur mit einer alten `.dcu` werden nicht mehr als Suchpfad vorgeschlagen (#4586).
+- `{ lsp-ignore: regel }` vor einer Anweisung wirkt auf diese Zeile (#4587).
+- Beim Aufteilen einer Unit wandern Direktiven wie `{$SCOPEDENUMS ON}` mit. Die Sammelkorrektur behandelt eine Datei auch bei verschieden geschriebenem Pfad nur einmal, und eine Compilererklärung mit mehreren Korrekturen gilt nicht als sicher (#4589).
+- Die TODO-Liste liest Ziffern wie in „3D-Ansicht“ oder „2024-10-01“ nicht mehr als Priorität (#4592).
+- Die Tabelle der Testfälle liest leere Werte richtig (#4593).
+- Parameter mit Attributen wie `[Ref]` gelten nicht mehr als optional, die Suche nach Implementierungen findet alle Überladungen, und Bibliothekstypen nach `TFoo<T>=class` fehlen nicht mehr (#4596).
+- Bricht eine andere Prüfung einen Release-Build ab, merkt sich Atlas nach dem nächsten Debug-Build keine falsche Release-Version samt Stückliste mehr (#4569).
+- „Bedingte Symbole“ und „Suchpfad-Doktor“: Läuft der Server beim „Aktualisieren“ nicht oder antwortet er unlesbar, zeigt der Dialog den Fehler statt dauerhaft „Lese …“; eine Antwort nach dem Ausschalten der Build-Werkzeuge führt nicht mehr zu einer Fehlermeldung (#4569).
+- Die Seite „Auslieferung“ zeigt den Punkt „Release“ gelb statt rot, wenn nur die Antwort zur Stückliste oder zu bekannten Schwachstellen fehlt (#4569).
+- Die automatische Erhöhung der Buildnummer (`dialogs.versionInfo.autoIncrement`) zählt nur noch Builds, die der Benutzer oder ein KI-Assistent startet. Builds der Matrix, von Testläufen, der Fehlerbehebung und der Review-Prüfung erhöhen sie nicht mehr (#4569).
+- Läuft eine Aufgabe, die den Build blockieren soll, beim Start des Builds schon einzeln oder nach dem Speichern, wartet Atlas auf ihr Ergebnis und baut nur, wenn sie besteht (#4569).
+- Bricht eine Prüfung den Build ab, stehen Versionsangaben und Buildnummer des Projekts wieder wie vor dem Build; der ursprüngliche Wert geht nicht mehr verloren (#4569).
+- Quelltextinfo beim Build (#4574): Eine mit ANSI gespeicherte Include-Datei oder `atlas.json` bricht das Lesen nicht mehr ab.
+- Fehlerbericht (#4577): Das Protokoll wird auch mit ANSI-Zeichen aus fremden Meldungen gelesen.
+- Fenster „Atlas-Prüfung“ (#4577): Ist eine Unterzeile eines Befunds gewählt, geht „Nächster“ bzw. „Voriger“ von diesem Befund aus statt vom Anfang der Liste. Die Zähler fügen die Befunde aller Dateien nicht mehr zu einer Liste zusammen.
+- Pause der Projektprüfung beim Debuggen (#4578): Startet der Server währenddessen neu, erfährt auch die neue Sitzung davon.
+- Bereichsliste mit gleichnamigen Projekten (#4578): Jedes ist einzeln wählbar, die Liste nennt den Ordner dazu.
+- Automatische schließende Klammer (#4580): Atlas überspringt sie nur, wenn „)“ direkt davor getippt wurde, nicht bei jeder Klammer in derselben Folge.
+- Farbige Klammern und Blöcke (#4580), Gliederung, Brotkrumen und Regionen (#4581) lesen mehrzeilige Strings als Text statt als Code.
+- Extern geänderte Dateien (#4580): Eine gelöschte und wieder angelegte Datei wird neu geladen, und ein gelöschter und wieder angelegter Ordner wird wieder überwacht.
+- Brotkrumen und Gliederung (#4580): `var` und `const` in Parameterlisten und das Ende anonymer Records beenden einen Deklarationsblock nicht mehr.
+- Tastenkürzel-Übersicht (#4583): Die Tasten des Formular-Designers stehen im Kontext „Designer“ und gelten dort als wirksam.
+- Projektdatei `.atlas` (#4583): Nachkommastellen und zu große Zahlen bei `version` und `formatIndex` werden gemeldet, statt das Lesen abzubrechen.
+- „Nächstes offenes Lesezeichen der Gruppe“ (#4583) liegt jetzt auf Strg+Umschalt+Alt+B; Strg+Alt+N gehörte schon „Fortlaufende Werte“.
+- Projektmenü (#4586): Ordner mit Punkt im Namen gelten als Ordner, ihre Units zählen mit.
+- „Suchpfade und Defines prüfen“ (#4586) liest auch `uses`-Listen, in denen `$IFDEF` und `$ELSE` je einen anderen Namen einsetzen.
+- Projektzusammenfassung (#4586): Der Abschnitt `gate` steht nur noch einmal in der Datei.
+- Verweise suchen (#4592): Die Treffer tragen wieder ihre Zugriffsart (lesend, schreibend).
+- Markdown-Anzeige (#4595): Mit Tabulator eingerückter Code verliert keine Zeichen, Überschriften wie „Umstieg auf C#“ behalten ihr „#“, und Adressen mit Klammern bleiben vollständig.
+- Einstellungen, Seite Issue-Tracker: `issues.suggestPaths` („Vorschlagen …“ bei den Arbeitskopien) hat jetzt ein Kontrollkästchen; bisher ließ sich der Knopf nur in der Datei abschalten (#4583).
+- Willkommensseite: Ein Doppelklick auf „Fortsetzen“ bei den Issues setzt nur noch einmal fort (#4584).
+- Willkommensseite: Die Suche zeigt alle Treffer. Reicht der Platz nicht, rollt die Liste mit der Auswahl, statt die Gruppe „Befehle“ abzuschneiden (#4584).
+- Projektoptionen: Ein Doppelklick oder das Kontextmenü unter der letzten Zeile bearbeitet nicht mehr die zuvor angeklickte Zelle; das Kontextmenü über die Tastatur gilt der markierten Zeile (#4586).
+- Prüfregel `redundant-assigned-free` (#4524): Die Korrektur löscht keine Kommentare und Compileranweisungen mehr. Steht im ersetzten Bereich eine, meldet die Regel nur.
+- Prüfregel `redundant-begin-end` (#4525): Kommentare im Block bleiben beim Entfernen von `begin` und `end` stehen. Mit Compileranweisungen im Block meldet die Regel nur.
+- Prüfregel `stream-wrapper-owns-nothing` (#4588): kein Fehlalarm mehr, wenn die Variable einen vorhandenen Strom bekommt.
+- Korrekturen an Projektdateien und `atlas.json` (#4588): Ändert sich die Datei nach der Prüfung, rechnet Atlas die Korrektur neu, statt sie an der alten Stelle einzusetzen.
+- Prüfregel `thread-unsafe-increment` (#4588): findet Zähler auch ohne Leerzeichen (`FEins:=FEins+1`) und mit der 1 vorn.
+- Prüfregel `redundant-parens` (#4588): Aus `if(A)then` wird `if A then` statt `ifAthen`.
+- Prüfregel `dunitx-duplicate-attribute` (#4588): bricht bei `[Test, Category('x')]` hinter `[Test]` nicht mehr ab.
+- Prüfregeln `unused-private-member`, `unused-public-member`, `property-accessor-invalid` und `property-redeclaration-invalid` (#4588): Die Schalter `{$I-}` und `{$I+}` gelten nicht mehr als Include-Datei. Bisher schwiegen die Regeln dort.
+- Issues und Zeiterfassung: acht Fehler behoben (#4594).
+  - YouTrack-Adressen mit angehängtem Titel („…/issue/ATL-12/mein-titel“) ergeben die richtige Kennung.
+  - Die Kachel „Meine Issues“ nennt alle gezählten Treffer; ist die Zahl unbekannt, steht dort „10+“ statt „10“.
+  - Nach dem Abbruch des ersten Ladens bleibt im Issue-Fenster „Wird geladen …“ nicht mehr stehen, und „Aktualisieren“ lädt neu.
+  - „Issue anlegen“: Ein von Hand geändertes Projekt lädt seine eigenen Vorlagen, Meilensteine und Felder; die des vorigen gehen nicht mehr an das neue Repository.
+  - Testergebnisse: Nach einem neuen Lauf bleibt derselbe fehlgeschlagene Test gewählt.
+  - Zeit buchen und Issue beenden: Kommen Rechte oder Arbeitstypen erst nach dem Schließen, greift Atlas nicht mehr auf den freigegebenen Dialog zu.
+  - Issue-Formulare mit einem Apostroph im Text oder Kommentar („won't fix“) werden gelesen.
+  - Ein Repository auf einem Server mit ähnlichem Namen (github.firma.de statt github.com) gilt nicht mehr als dasselbe.
+- „Prüfen“ eines Issues: Beginnt während der Rückkehr auf den eigenen Branch eine Prüfung in einem anderen Projekt, stellt Atlas den Arbeitsstand im richtigen Projekt wieder her (#4595).
+- „An Issue anhängen …“ wählt das aktuelle Issue nur noch vor, wenn es zum selben Projekt desselben Trackers gehört, nicht schon beim selben Anbieter (#4595).
+- Commit-Dialog der IDE: Das Präfix kommt auch dann, wenn nur das aktive Projekt der IDE ein begonnenes Issue hat (#4595).
+- Issue-Vorlagen von GitHub, die nicht in UTF-8 gespeichert sind, brechen das Laden der Vorlagen nicht mehr ab (#4595).
+- Ablauf-Karte: Ein offenes Issue ohne Zustand beendet das Lesen nicht mehr nach der ersten Seite (#4595).
+- Code Insight: Beim Beenden einer Sitzung konnte „keine Arbeit mehr“ gemeldet werden, während gerade eine Anfrage begann; Zähler und Meldung stehen jetzt unter einer Sperre (#4560).
+- KI-Assistenten: Beim Entladen des Moduls bricht eine laufende Schattentext-Anfrage ab, bevor sich das Modul abmeldet.
+- Architekturkarte: Einstellungen, die sich bei verstecktem Fenster ändern, gelten beim nächsten Aufruf des Fensters; große Antworten liest Atlas im Hintergrund (#4577).
+- Hotspots: „Auswirkungen anzeigen“ wirkt auch auf der Ebene Units, und ein geänderter Zeitraum gilt beim nächsten Aufruf des Fensters (#4577).
+- Code-Vorschau: Ein Klick in eine verschobene Fundstellenliste wählt den Eintrag unter der Maus (#4579).
+- Aktivitätsleiste: Geänderte Einstellungen wirken sofort auf die Einträge (#4582).
+- Einstellungen: „Einstellungen dazu …“ bleibt auf der Seite des Moduls, statt nach kurzer Zeit zu „Atlas“ zu springen; ein Treffer hinter dem Filter wird sichtbar (#4582).
+- Einstellungen: Die erste Seite der Projekteinstellungen zeigt ihre Auswahllisten, Schnellschalter klappen auch in englischer Oberfläche ein, und Import und „Alles zurücksetzen“ melden, wenn `settings.json` nicht zu schreiben ist (#4583).
+- Projekteinstellungen: „Regel einstellen…“ öffnet den Dialog wieder mit der gewählten Regel (#4583).
+- Assistent für Rollen-Units: Die erlaubten Importe stimmen mit der Regel `architecture-role-import` überein (#4587).
+- Regel aus Beispiel: Eigener Hinweis für verbotene Units; ein Muster mit `!` wird abgelehnt (#4587).
+- Unit aufteilen: „Neue Gruppe“ ist gesperrt, solange die Zuordnung neu gerechnet wird (#4590).
+- Schnellöffnen: Bei FMX-Formularen steht die `.fmx`-Datei in der Liste statt einer `.dfm`, die es nicht gibt (#4592).
+- Suche: F3 auf einem markierten Namen findet nach einer Wertsuche wieder Text; Lesezeichen aus einer Wertsuche gelten nicht mehr ungeprüft als erledigt (#4592).
+- Unit-Suche, Befehlspalette, Komponentensuche und Formulartexte: Strg+Rücktaste schreibt kein unsichtbares Zeichen mehr (#4592).
+- Selbsttest: Beim erneuten Öffnen des Fensters bleiben die Ergebnisse stehen (#4593).
+- Symbol umbenennen: Startet der Server neu, während der Dialog für den neuen Namen offen ist, greift Atlas nicht mehr auf die freigegebene Sitzung zu (#4694).
+- Code-Vorlagen: Wird Atlas entfernt, ohne Delphi neu zu starten, kann die IDE beim nächsten Zugriff auf die Skript-Engine `atlas` nicht mehr abstürzen; das Package bleibt bis zum Ende der IDE im Speicher (#4695).
+- Datendateien: Eine Datei, die kein gültiges UTF-8 ist, liegt danach als `.defekt` daneben, statt eine Ausnahme auszulösen; der Suchverlauf wird dabei nicht mehr leer überschrieben (#4696).
+- KI-Assistenten: Liest ein verbundenes Werkzeug nicht mehr, meldet Atlas die Trennung und bleibt beim Trennen nicht hängen.
+- Auslieferung: Ressourcenskripte in Unterordnern mit `/` im Pfad stehen mit ihrem Dateinamen in der Prüfung.
+- Editor: Scheitert das Ende der Zeilenverfolgung einer Datei, bleibt kein Speicher mehr belegt.
+- Block einklappen: Atlas erkennt seine Marken am Namen „Atlas“ und entfernt nur sie; von Hand geschriebene Regionen in der Form `(*$REGION …*)` und Zeichenketten mit diesem Text bleiben beim Aufklappen und Speichern stehen (#4532).
+- Mehrfachcursor: Bleibt nach dem Setzen der Schreibmarken nur eine übrig, gibt es keine Zugriffsverletzung mehr (#4533).
+- Code-Vervollständigung: Ein Doppelklick auf Stern, Chip oder Doku übernimmt keinen Eintrag mehr (#4579).
+- Rinne: Bei ausgeschalteten Befundsymbolen zeichnet der Editor nicht mehr mit jedem Takt neu (#4579).
+- Element ausblenden: „Rückgängig“ in einer älteren Benachrichtigung nimmt deren Schritt zurück, nicht den letzten (#4580).
+- Hover: Eine laufende Anfrage nach einem Klick auf einen Typ endet, bevor der Server neu startet (#4580).
+- Muster fortsetzen: Nach einer Zeitüberschreitung fragt Atlas die Aufzählungswerte erneut an (#4580).
+- Prüfregeln: Fehlalarme aus einem großen Projekt mit Delphi- und Free-Pascal-Zweigen behoben.
+  - Klassen, deren Teile aus Include-Dateien stammen, zeigen alle Mitglieder (`default-property-invalid`, `override-target-missing`).
+  - Inaktive Zweige zählen auch in der IDE nicht mehr (`uses-order-hides-type`, `winapi-uses-missing`, `deprecated-symbol`, `unused-uses`); `undefined-conditional` kennt die Symbole von Free Pascal und Lazarus, `method-without-self` beachtet Self im Zweig des anderen Compilers.
+  - Hilfsroutinen, die immer eine Ausnahme auslösen, beenden den Weg (`use-after-free`, `catch-all-without-raise`, `thread-execute-without-except`).
+  - `component-fixed-pixels` erkennt Skalierungsroutinen am Namen, `component-setter-without-invalidate` das Neuzeichnen in eigenen Methoden, `component-default-mismatch` Konstanten.
+  - `security-insecure-http` meldet keine XML-Namensräume und Dokumenttypen, `security-hardcoded-credential` keine Schlüsselwörter.
+  - Besitz: `field-not-freed`, `owned-field-free-unclear`, `local-object-not-freed`, `field-overwritten-without-free` und `event-handler-not-unhooked` erkennen Übergabe an Basisklasse und Elternknoten, spätere Freigaben und Einmal-Schalter.
+  - Sperren und Warteschlange: `lock-without-finally`, `field-lock-inconsistent`, `queue-nil-in-package`.
+  - Einzelfälle in `format-without-settings`, `string-concat-in-loop`, `loop-invariant-call`, `variant-null-to-scalar`, `line-break-split-replace`, `release-build-events`, `type-mismatch`, `managed-type-raw-memory`, `message-handler-without-inherited` und `unreachable-code`.
+
+### Tests
+- Units ohne Verwender (#4366): `Check-PackageDependencies.ps1` meldet Units unter `Packages/` und `Application/`, die keine andere Produktiv-Unit einbindet; bekannte Fälle stehen mit Grund in `Tools/UnusedUnits.known.txt`. Vier solche Units sind entfernt oder nach `Tests/Support` verschoben.
+- Uses-Graph (#4367): `TUsesGraphService.WaitIdle` wartet am Monitor und mit Zeitgrenze statt in einer Sleep-Schleife.
+- Testnähte (#4368): Mitglieder, die nur Tests brauchen, tragen das Attribut `[TestSeam]`; `Tools/Check-DocComments.ps1` verlangt es, wo die Doku sie so nennt.
+- Selbsttest der IDE: Satz `scale` öffnet Unit-Beziehungen, Atlas-Doku, Atlas-Struktur und Ereignis-Karte mit der ganzen Projektgruppe und einem Formular mit 1.700 Komponenten und begrenzt den längsten Hänger. Dazu der Prüfpunkt `window.rows` (Zeilen eines Atlas-Fensters), der Vergleich `atLeast`, `readyTimeoutMs` je Satz und Projektgruppen als `project` (#4381).
+- Fenster „Atlas-Board“: Klicks, Ziehen, Auswahlen, Statuszeile und Kontextmenü entscheidet eine Unit ohne Fenster mit 14 eigenen Tests, die auch unter Linux laufen (#4382).
+- Dialog „ATL-123 beenden“: Zielzustand, Abschluss, Sperren und Meldungen entscheidet eine Unit ohne Fenster mit 20 eigenen Tests, die auch unter Linux laufen (#4382).
+- Bestandslisten für die Rolle Hosting: 536 Units ohne Test und 143 Routinen über Komplexität 10 sind festgehalten, die CI lehnt jeden Zuwachs ab (`Tools/Check-HostingBaseline.ps1`, #4382).
+- „Meine Issues“: Was ein Klick auslöst und welche Einträge das Kontextmenü zeigt, entscheidet eine Unit ohne Fenster mit 13 eigenen Tests, die auch unter Linux laufen (#4382).
+- Dialog „Issue anlegen“: Vorlage, Entwurf, Adresse für den Browser und die Prüfung vor dem Senden entscheidet eine Unit ohne Fenster mit 16 eigenen Tests, die auch unter Linux laufen (#4382).
+- Kachel „Testergebnisse“: Texte, Raster, Trefferflächen, Klicks und Kontextmenü entscheiden zwei Units ohne Fenster; 12 neue Tests dazu laufen auch unter Linux (#4382).
+- Testprojekte: `Tools/Update-TestProjects.ps1` schreibt die Unit-Listen von `Atlas.Tests` und `Atlas.Plugin.Tests` (`.dpr`, `.dproj`) aus dem Verzeichnisbaum. Pull Requests nach `Prepare/**` ändern sie nicht mehr, die CI trägt neue Testunits ein (#4385).
+- Testordner: Die 2.026 Units aus `Tests/IDE.Expert` liegen jetzt unter `Tests/<Package>/<Ordner der geprüften Unit>`; 22 Units mit Namen aus der Zeit vor den Modulen heißen nach ihrem Package (#4385).
+
 ## [2.6.0-rc.1] - 2026-12-27
 
 ### Neu
