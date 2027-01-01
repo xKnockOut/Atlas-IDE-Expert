@@ -29,60 +29,24 @@ unit Atlas.IDE.Editor.Overview.Hosting.Ruler;
 
 interface
 
-type
-  TAtlasIdeOverviewRuler = class
-  private class var
-    FState: TObject;
-  public
-    /// <summary>Meldet die Übersichtsleiste an, wenn sie eingeschaltet ist.</summary>
-    class procedure Install; static;
-    /// <summary>Meldet die Übersichtsleiste ab und entfernt ihre Streifen.</summary>
-    class procedure Uninstall; static;
-    /// <summary>Geänderte Einstellungen anwenden; aus geschaltet bekommt der Editor seine Breite zurück.</summary>
-    class procedure ApplySettings; static;
-    /// <summary>Thema der IDE geändert: Streifen neu einfärben.</summary>
-    class procedure ThemeChanged; static;
-  end;
-
-implementation
-
 uses
-  Winapi.Windows,
-  System.SysUtils,
-  System.Classes,
   System.Types,
   Vcl.Controls,
   Vcl.ExtCtrls,
   ToolsAPI,
-  Atlas.Text.Lines,
-  Atlas.Text.PathKeys,
-  Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.Editor.Overview.Hosting.Layout,
   Atlas.Plugin.Editor.SelectionMatches,
-  Atlas.IDE.Editor.Overview.Hosting.Settings,
-  Atlas.IDE.Editor.Overview.Hosting.Texts,
   Atlas.Vcl.Popup.TitledTip,
-  Atlas.IDE.Editor.Overview.Hosting.RulerView,
   Atlas.ToolsApi.EditorBars.Host,
-  Atlas.ToolsApi.Editor.Buffer,
-  Atlas.ToolsApi.Editor.Snapshot,
-  Atlas.ToolsApi.Theme.Style,
-  Atlas.ToolsApi.Editor.Navigation,
-  Atlas.ToolsApi.Files.OpenWatch,
-  Atlas.Plugin.Editor.Settings,
-  Atlas.IDE.Editor.Overview.Hosting.Marks;
-
-const
-  cTickMs = 200;
-  /// <summary>Tipp-Pause, bevor die Treffer neu gesucht werden.</summary>
-  cQuietMs = 400;
-  cHoverMs = 250;
-  /// <summary>Höchstlänge der Zeile in der Vorschau.</summary>
-  cMaxPreview = 160;
+  Atlas.IDE.Editor.Overview.Hosting.Layout,
+  Atlas.IDE.Editor.Overview.Hosting.Marks,
+  Atlas.IDE.Editor.Overview.Hosting.RulerView;
 
 type
-  TOverviewState = class
+  /// <summary>Die Übersichtsleiste, solange sie eingeschaltet ist: hält die Streifen aller Editorfenster und führt sie
+  /// nach. Beim Freigeben verschwinden die Streifen, der Editor bekommt seine Breite zurück.</summary>
+  TAtlasIdeOverviewRuler = class
   private
+    FMarks: TAtlasIdeOverviewMarks;
     FTimer: TTimer;
     FHost: TAtlasEditorBarHost;
     FTip: TAtlasTitledTip;
@@ -105,37 +69,84 @@ type
     FHoverSince: UInt64;
     /// <summary>Anmeldung bei TAtlasIdeOpenWatch: ohne Quelltext-Editor ruht der Takt.</summary>
     FOpenHandle: Integer;
+    /// <summary>Erster Quelltext-Editor offen: Takt an; letzter zu: Vorschau schließen und Takt aus.</summary>
     procedure OpenChanged;
+    /// <summary>Takt des Zeitgebers: führt Update in der Sicherung aus.</summary>
     procedure Tick(Sender: TObject);
+    /// <summary>Streifen des Editorfensters vorn; nil ohne.</summary>
     function ActiveRuler: TAtlasOverviewRuler;
+    /// <summary>Neuer Streifen mit Farben und Rückrufen; er gehört dem Aufrufer.</summary>
     function CreateRuler: TAtlasOverviewRuler;
+    /// <summary>Streifen ARuler rechts neben den Editor im Fenster AParent hängen.</summary>
     procedure Place(ARuler: TAtlasOverviewRuler; AParent: TWinControl);
+    /// <summary>Streifen vorn auf den Stand des Editors bringen und eine fällige Vorschau zeigen.</summary>
     procedure Update;
+    /// <summary>Treffer von ATerm in AView suchen, bei geändertem Text erst nach der Tipp-Pause; AKey steht für die
+    /// Optionen AOptions, die nur mit AMatching gelten.</summary>
     procedure RefreshSearch(const AView: IOTAEditView; const ATerm, AKey: string; AMatching: Boolean;
       const AOptions: TAtlasSelectionMatchOptions);
+    /// <summary>Marken der eingestellten Arten samt Treffern für AView mit ALineCount Zeilen.</summary>
     function Collect(const AView: IOTAEditView; ALineCount: Integer): TAtlasOverviewMarks;
+    /// <summary>Vorschau schließen und zur Zeile ALine (0-basiert) springen, wenn ARuler vorn ist.</summary>
     procedure Jump(ARuler: TAtlasOverviewRuler; ALine: Integer);
+    /// <summary>Maus über Zeile ALine und Marke AMark (-1 ohne) von ARuler: Die Vorschau kommt nach kurzer Zeit bei
+    /// APoint.</summary>
     procedure Hover(ARuler: TAtlasOverviewRuler; ALine, AMark: Integer; const APoint: TPoint);
+    /// <summary>Maus weg: Vorschau schließen und die Stelle vergessen.</summary>
     procedure HoverEnd;
+    /// <summary>Vorschau mit Zeilennummer, Marke und Zeilentext links neben dem Streifen zeigen.</summary>
     procedure ShowPreview;
-  public
-    constructor Create;
-    destructor Destroy; override;
+    /// <summary>Die IDE hat den Streifen ARuler freigegeben: Vorschau dazu beenden.</summary>
     procedure Removed(ARuler: TControl);
+  public
+    /// <summary>Legt Streifen und Takt an; AMarks sammelt die Marken und gehört dem Aufrufer.</summary>
+    constructor Create(AMarks: TAtlasIdeOverviewMarks);
+    destructor Destroy; override;
+    /// <summary>Soll die Übersichtsleiste laufen (editor.overviewRuler, Sicherung nicht ausgelöst)?</summary>
+    class function Active: Boolean; static;
+    /// <summary>Geänderte Einstellungen anwenden: Arten neu lesen, Treffer neu suchen.</summary>
     procedure Reset;
+    /// <summary>Thema der IDE geändert: Streifen neu einfärben.</summary>
     procedure ApplyTheme;
   end;
 
-function Active: Boolean;
+implementation
+
+uses
+  Winapi.Windows,
+  System.SysUtils,
+  System.Classes,
+  Atlas.Text.Lines,
+  Atlas.Text.PathKeys,
+  Atlas.Plugin.Diagnostics.Guard,
+  Atlas.IDE.Editor.Overview.Hosting.Settings,
+  Atlas.IDE.Editor.Overview.Hosting.Texts,
+  Atlas.ToolsApi.Editor.Buffer,
+  Atlas.ToolsApi.Editor.Snapshot,
+  Atlas.ToolsApi.Theme.Style,
+  Atlas.ToolsApi.Editor.Navigation,
+  Atlas.ToolsApi.Files.OpenWatch,
+  Atlas.Plugin.Editor.Settings;
+
+const
+  cTickMs = 200;
+  /// <summary>Tipp-Pause, bevor die Treffer neu gesucht werden.</summary>
+  cQuietMs = 400;
+  cHoverMs = 250;
+  /// <summary>Höchstlänge der Zeile in der Vorschau.</summary>
+  cMaxPreview = 160;
+
+{ TAtlasIdeOverviewRuler }
+
+class function TAtlasIdeOverviewRuler.Active: Boolean;
 begin
   Result := TAtlasOverviewSettings.Current.OverviewRuler and not TAtlasGuard.Disabled(TAtlasFeature.OverviewRuler);
 end;
 
-{ TOverviewState }
-
-constructor TOverviewState.Create;
+constructor TAtlasIdeOverviewRuler.Create(AMarks: TAtlasIdeOverviewMarks);
 begin
   inherited Create;
+  FMarks := AMarks;
   FHost := TAtlasEditorBarHost.Create('Übersichtsleiste', TAtlasFeature.OverviewRuler,
     function(AEditorParent: TWinControl): TControl
     begin
@@ -162,16 +173,17 @@ begin
   Reset;
 end;
 
-destructor TOverviewState.Destroy;
+destructor TAtlasIdeOverviewRuler.Destroy;
 begin
   TAtlasIdeOpenWatch.Unregister(FOpenHandle);
-  FTimer.Free;
-  FTip.Free;
-  FHost.Free;
+  FreeAndNil(FTimer);
+  // Auf nil: Ein Streifen, der beim Freigeben noch das Ende des Überfahrens meldet, findet keine Vorschau mehr.
+  FreeAndNil(FTip);
+  FreeAndNil(FHost);
   inherited Destroy;
 end;
 
-procedure TOverviewState.OpenChanged;
+procedure TAtlasIdeOverviewRuler.OpenChanged;
 begin
   if TAtlasIdeOpenWatch.EditorOpen then
   begin
@@ -183,7 +195,7 @@ begin
   HoverEnd;
 end;
 
-procedure TOverviewState.Tick(Sender: TObject);
+procedure TAtlasIdeOverviewRuler.Tick(Sender: TObject);
 begin
   // Löst die Sicherung aus, blendet Guard die Streifen aus und danach wieder ein.
   if not TAtlasOverviewSettings.Current.OverviewRuler or not FHost.Guard then
@@ -197,13 +209,13 @@ begin
     end);
 end;
 
-function TOverviewState.ActiveRuler: TAtlasOverviewRuler;
+function TAtlasIdeOverviewRuler.ActiveRuler: TAtlasOverviewRuler;
 begin
   Result := TAtlasOverviewRuler(FHost.ActiveBar);
 end;
 
 /// <summary>Eigene Methode: Jeder Streifen braucht seine eigene gefangene Variable.</summary>
-function TOverviewState.CreateRuler: TAtlasOverviewRuler;
+function TAtlasIdeOverviewRuler.CreateRuler: TAtlasOverviewRuler;
 var
   mRuler: TAtlasOverviewRuler;
 begin
@@ -231,7 +243,7 @@ begin
     end;
 end;
 
-procedure TOverviewState.Place(ARuler: TAtlasOverviewRuler; AParent: TWinControl);
+procedure TAtlasIdeOverviewRuler.Place(ARuler: TAtlasOverviewRuler; AParent: TWinControl);
 begin
   if ARuler.Parent = AParent then
   begin
@@ -245,7 +257,7 @@ end;
 
 /// <summary>Treffer von ATerm neu suchen: neuer Suchtext sofort, geänderter Text erst nach der Tipp-Pause; nur
 /// dann kostet der Text des Puffers etwas.</summary>
-procedure TOverviewState.RefreshSearch(const AView: IOTAEditView; const ATerm, AKey: string; AMatching: Boolean;
+procedure TAtlasIdeOverviewRuler.RefreshSearch(const AView: IOTAEditView; const ATerm, AKey: string; AMatching: Boolean;
   const AOptions: TAtlasSelectionMatchOptions);
 var
   mText: string;
@@ -289,12 +301,12 @@ begin
   FSearchText := FText;
 end;
 
-function TOverviewState.Collect(const AView: IOTAEditView; ALineCount: Integer): TAtlasOverviewMarks;
+function TAtlasIdeOverviewRuler.Collect(const AView: IOTAEditView; ALineCount: Integer): TAtlasOverviewMarks;
 begin
-  Result := TAtlasIdeOverviewMarks.Collect(AView, ALineCount, FKinds, FSearchTerm, FSearchLines);
+  Result := FMarks.Collect(AView, ALineCount, FKinds, FSearchTerm, FSearchLines);
 end;
 
-procedure TOverviewState.Jump(ARuler: TAtlasOverviewRuler; ALine: Integer);
+procedure TAtlasIdeOverviewRuler.Jump(ARuler: TAtlasOverviewRuler; ALine: Integer);
 var
   mView: IOTAEditView;
 begin
@@ -305,17 +317,6 @@ begin
     Exit;
   end;
   TAtlasIdeNavigation.GoToLocation(mView.Buffer.FileName, ALine, 0);
-end;
-
-{ TAtlasIdeOverviewRuler }
-
-class procedure TAtlasIdeOverviewRuler.Install;
-begin
-  FreeAndNil(FState);
-  if Active then
-  begin
-    FState := TOverviewState.Create;
-  end;
 end;
 
 /// <summary>Suchtext aus der einzeiligen Markierung von AView ('' ohne); mit „Gleichen Text hervorheben“
@@ -352,7 +353,7 @@ begin
   end;
 end;
 
-procedure TOverviewState.Update;
+procedure TAtlasIdeOverviewRuler.Update;
 var
   mRuler: TAtlasOverviewRuler;
   mView: IOTAEditView;
@@ -380,7 +381,7 @@ begin
   end;
 end;
 
-procedure TOverviewState.Hover(ARuler: TAtlasOverviewRuler; ALine, AMark: Integer; const APoint: TPoint);
+procedure TAtlasIdeOverviewRuler.Hover(ARuler: TAtlasOverviewRuler; ALine, AMark: Integer; const APoint: TPoint);
 begin
   if FTip.IsShown then
   begin
@@ -393,7 +394,7 @@ begin
   FHoverSince := TThread.GetTickCount64;
 end;
 
-procedure TOverviewState.HoverEnd;
+procedure TAtlasIdeOverviewRuler.HoverEnd;
 begin
   FHoverRuler := nil;
   FHoverLine := -1;
@@ -404,7 +405,7 @@ begin
   end;
 end;
 
-procedure TOverviewState.ShowPreview;
+procedure TAtlasIdeOverviewRuler.ShowPreview;
 const
   cTipGap = 12;
 var
@@ -439,7 +440,7 @@ begin
     FHoverPoint.Y));
 end;
 
-procedure TOverviewState.Removed(ARuler: TControl);
+procedure TAtlasIdeOverviewRuler.Removed(ARuler: TControl);
 begin
   if FHoverRuler = ARuler then
   begin
@@ -447,7 +448,7 @@ begin
   end;
 end;
 
-procedure TOverviewState.Reset;
+procedure TAtlasIdeOverviewRuler.Reset;
 begin
   FFileName := '';
   FText := '';
@@ -459,46 +460,13 @@ begin
   HoverEnd;
 end;
 
-procedure TOverviewState.ApplyTheme;
+procedure TAtlasIdeOverviewRuler.ApplyTheme;
 begin
   FHost.ForEach(
     procedure(ABar: TControl)
     begin
       TAtlasOverviewRuler(ABar).SetColors(TAtlasIdeStyle.Colors);
     end);
-end;
-
-{ TAtlasIdeOverviewRuler }
-
-class procedure TAtlasIdeOverviewRuler.Uninstall;
-begin
-  FreeAndNil(FState);
-end;
-
-class procedure TAtlasIdeOverviewRuler.ApplySettings;
-begin
-  // Aus: alle Streifen weg, der Editor bekommt seine Breite zurück.
-  if not Active then
-  begin
-    FreeAndNil(FState);
-    Exit;
-  end;
-  if FState = nil then
-  begin
-    FState := TOverviewState.Create;
-  end
-  else
-  begin
-    TOverviewState(FState).Reset;
-  end;
-end;
-
-class procedure TAtlasIdeOverviewRuler.ThemeChanged;
-begin
-  if FState <> nil then
-  begin
-    TOverviewState(FState).ApplyTheme;
-  end;
 end;
 
 end.

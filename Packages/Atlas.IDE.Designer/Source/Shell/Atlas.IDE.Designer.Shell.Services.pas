@@ -3,26 +3,21 @@
 /// Die Shell holt die Änderungen am Code (IAtlasCodeEdits), die Dienste des Hosts (IAtlasHostServices) und die Listen
 /// im Ergebnisfenster (IAtlasResultsItems) aus der Registry von Base, reicht die laufende Serversitzung weiter, legt
 /// Leerlauf-Wächter des Compilers über TAtlasIdeDesignerIdleGate an und reicht den Papierkorb des Änderungsprotokolls
-/// weiter (TAtlasFormsServices). Dazu reicht sie die Logik aus Internals an die Zugänge des Hostings
-/// (TAtlasLayoutLogic, TAtlasToolLogic, TAtlasModelLogic, TAtlasStateLogic). Die Composition ruft Provide beim Anmelden
-/// und Revoke beim Abmelden (Modulregel 3).</remarks>
+/// weiter. Dazu holt sie die Logik des Features von dessen Komposition und die Fabrik der Surfaces. Alles zusammen ist
+/// der TAtlasDesignerContext, den die Composition beim Anmelden holt.</remarks>
 unit Atlas.IDE.Designer.Shell.Services;
 
 interface
 
 uses
-  Atlas.IDE.Designer.Forms.Hosting.Services;
+  Atlas.IDE.Designer.Forms.Hosting.Context;
 
 type
   TAtlasDesignerShellServices = class
   public
-    /// <summary>Dienste von Base für das Hosting: Änderungen am Code, Host, Ergebnislisten, Sitzung, Leerlauf-Wächter
-    /// und Papierkorb.</summary>
-    class function New: TAtlasDesignerServices; static;
-    /// <summary>Logik und Dienste an das Hosting reichen.</summary>
-    class procedure Provide; static;
-    /// <summary>Logik und Dienste zurücknehmen.</summary>
-    class procedure Revoke; static;
+    /// <summary>Kontext für die Werkzeuge: Logik des Features, Dienste von Base und Surfaces; der Aufrufer gibt ihn
+    /// frei.</summary>
+    class function NewContext: TAtlasDesignerContext; static;
   end;
 
 implementation
@@ -38,18 +33,9 @@ uses
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.ToolsApi.Undo.Changes,
   Atlas.IDE.Designer.Adapters.IdleGate,
-  Atlas.IDE.Designer.Forms.Contract.LayoutLogic,
-  Atlas.IDE.Designer.Forms.Providers.LayoutLogic,
-  Atlas.IDE.Designer.Forms.Hosting.LayoutLogic,
-  Atlas.IDE.Designer.Forms.Contract.ToolLogic,
-  Atlas.IDE.Designer.Forms.Providers.ToolLogic,
-  Atlas.IDE.Designer.Forms.Hosting.ToolLogic,
-  Atlas.IDE.Designer.Forms.Contract.ModelLogic,
-  Atlas.IDE.Designer.Forms.Providers.ModelLogic,
-  Atlas.IDE.Designer.Forms.Hosting.ModelLogic,
-  Atlas.IDE.Designer.Forms.Contract.StateLogic,
-  Atlas.IDE.Designer.Forms.Providers.StateLogic,
-  Atlas.IDE.Designer.Forms.Hosting.StateLogic;
+  Atlas.IDE.Designer.Shell.Surfaces,
+  Atlas.IDE.Designer.Forms.Composition,
+  Atlas.IDE.Designer.Forms.Hosting.Services;
 
 /// <summary>Erster Anbieter von AService in der Registry von Base; nil ohne Anmeldung.</summary>
 function FindService(const AService: TGUID): IInterface;
@@ -97,9 +83,9 @@ begin
   TAtlasIdeUndo.Recycle(AFileName);
 end;
 
-{ TAtlasDesignerShellServices }
-
-class function TAtlasDesignerShellServices.New: TAtlasDesignerServices;
+/// <summary>Dienste von Base: Änderungen am Code, Host, Ergebnislisten, Sitzung, Leerlauf-Wächter und Papierkorb.
+/// </summary>
+function NewServices: TAtlasDesignerServices;
 begin
   Result := Default(TAtlasDesignerServices);
   Result.CodeEdits := FindCodeEdits;
@@ -110,22 +96,11 @@ begin
   Result.Recycle := RecycleFile;
 end;
 
-class procedure TAtlasDesignerShellServices.Provide;
-begin
-  TAtlasLayoutLogic.Use((TAtlasDesignerLayoutLogics.Create as IAtlasDesignerLayoutLogics).New);
-  TAtlasToolLogic.Use((TAtlasDesignerToolLogics.Create as IAtlasDesignerToolLogics).New);
-  TAtlasModelLogic.Use((TAtlasDesignerModelLogics.Create as IAtlasDesignerModelLogics).New);
-  TAtlasStateLogic.Use((TAtlasDesignerStateLogics.Create as IAtlasDesignerStateLogics).New);
-  TAtlasFormsServices.Use(New);
-end;
+{ TAtlasDesignerShellServices }
 
-class procedure TAtlasDesignerShellServices.Revoke;
+class function TAtlasDesignerShellServices.NewContext: TAtlasDesignerContext;
 begin
-  TAtlasFormsServices.Use(Default(TAtlasDesignerServices));
-  TAtlasLayoutLogic.Use(Default(TAtlasDesignerLayoutLogic));
-  TAtlasToolLogic.Use(Default(TAtlasDesignerToolLogic));
-  TAtlasModelLogic.Use(Default(TAtlasDesignerModelLogic));
-  TAtlasStateLogic.Use(Default(TAtlasDesignerStateLogic));
+  Result := TAtlasDesignerContext.Create(NewDesignerLogic, NewServices, TAtlasDesignerShellSurfaces.Factory());
 end;
 
 end.

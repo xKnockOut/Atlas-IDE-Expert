@@ -121,6 +121,7 @@
         <DCCReference Include="Source\Features\Forms\Internals\Atlas.IDE.Designer.Forms.Internals.Usages.pas"/>
         <DCCReference Include="Source\Features\Forms\Contract\Atlas.IDE.Designer.Forms.Contract.Undo.pas"/>
         <DCCReference Include="Source\Features\Forms\Internals\Atlas.IDE.Designer.Forms.Internals.Undo.pas"/>
+        <DCCReference Include="Source\Features\Forms\Atlas.IDE.Designer.Forms.Composition.pas"/>
         <DCCReference Include="Source\Features\Forms\Atlas.IDE.Designer.Forms.Contract.pas"/>
         <DCCReference Include="Source\Features\Forms\Internals\Atlas.IDE.Designer.Forms.Internals.Surface.pas"/>
         <DCCReference Include="Source\Features\Forms\Contract\Atlas.IDE.Designer.Forms.Contract.UndoApply.pas"/>
@@ -148,11 +149,7 @@
         <DCCReference Include="Source\Features\Forms\Providers\Atlas.IDE.Designer.Forms.Providers.ToolLogic.pas"/>
         <DCCReference Include="Source\Features\Forms\Providers\Atlas.IDE.Designer.Forms.Providers.ModelLogic.pas"/>
         <DCCReference Include="Source\Features\Forms\Providers\Atlas.IDE.Designer.Forms.Providers.StateLogic.pas"/>
-        <DCCReference Include="Source\Features\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.LayoutLogic.pas"/>
         <DCCReference Include="Source\Features\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.Settings.pas"/>
-        <DCCReference Include="Source\Features\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.ToolLogic.pas"/>
-        <DCCReference Include="Source\Features\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.ModelLogic.pas"/>
-        <DCCReference Include="Source\Features\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.StateLogic.pas"/>
         <DCCReference Include="Source\Features\Forms\Contract\Atlas.IDE.Designer.Forms.Contract.Services.pas"/>
         <DCCReference Include="Source\Features\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.Services.pas"/>
         <DCCReference Include="Source\Features\Forms\Internals\Atlas.IDE.Designer.Forms.Internals.Anchors.pas"/>
@@ -257,6 +254,8 @@
         <DCCReference Include="Source\Features\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.Magnifier.pas"/>
         <DCCReference Include="Source\Features\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.Tools.pas"/>
         <DCCReference Include="Source\Features\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.Commands.pas"/>
+        <DCCReference Include="Source\Features\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.Logic.pas"/>
+        <DCCReference Include="Source\Features\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.Context.pas"/>
         <DCCReference Include="Source\Features\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.SearchItems.pas"/>
         <DCCReference Include="Source\Features\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.TabOrder.pas"/>
         <DCCReference Include="Source\Features\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.ShowComponent.pas"/>

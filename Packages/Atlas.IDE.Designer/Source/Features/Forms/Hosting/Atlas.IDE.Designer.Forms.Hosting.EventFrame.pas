@@ -33,6 +33,7 @@ uses
   Vcl.ExtCtrls,
   Vcl.ComCtrls,
   Vcl.Menus,
+  Atlas.IDE.Designer.Forms.Hosting.Logic,
   Atlas.IDE.Designer.Forms.Contract.EventMap;
 
 type
@@ -65,7 +66,18 @@ type
       /// <summary>Untermenü „Leiste anpassen“ (#3546); gilt auch ohne gewählte Zeile.</summary>
       BarItem: TMenuItem;
     end;
+
+    /// <summary>Rückrufe an die IDE-Seite.</summary>
+    TCallbacks = record
+      OnJump: TProc<TAtlasEventRow>;
+      OnShow: TProc<TAtlasEventRow>;
+      OnRename: TProc<TAtlasEventRow>;
+      OnRemove: TProc<TAtlasEventRow>;
+      OnOptions: TProc;
+      OnPainted: TProc;
+    end;
   private
+    FLogic: TAtlasDesignerLogic;
     FComboFills: TArray<TComboFill>;
     FParts: TParts;
     FRows: TArray<TAtlasEventRow>;
@@ -75,12 +87,7 @@ type
     FLastJump: Integer;
     FUpdating: Boolean;
     FErrorColor: TColor;
-    FOnJump: TProc<TAtlasEventRow>;
-    FOnShow: TProc<TAtlasEventRow>;
-    FOnRename: TProc<TAtlasEventRow>;
-    FOnRemove: TProc<TAtlasEventRow>;
-    FOnOptions: TProc;
-    FOnPainted: TProc;
+    FCallbacks: TCallbacks;
     /// <summary>Auswahlliste mit den Einträgen AItems in der oberen Zeile.</summary>
     function AddCombo(const AItems: array of string): TComboBox;
     /// <summary>Eintrag des Kontextmenüs für die gewählte Zeile; ACommand: cShowCommand, cRenameCommand oder
@@ -121,20 +128,22 @@ type
     function OnlyFindings: Boolean;
     /// <summary>Gewählte Gruppierung.</summary>
     function Group: TAtlasEventGroup;
+    /// <summary>Logik des Features; setzt das Werkzeug, sobald es den Frame bekommt.</summary>
+    property Logic: TAtlasDesignerLogic read FLogic write FLogic;
     /// <summary>Farbe der Befunde.</summary>
     property ErrorColor: TColor read FErrorColor write FErrorColor;
     /// <summary>Sprung zum Handler der Zeile.</summary>
-    property OnJump: TProc<TAtlasEventRow> read FOnJump write FOnJump;
+    property OnJump: TProc<TAtlasEventRow> read FCallbacks.OnJump write FCallbacks.OnJump;
     /// <summary>Komponente der Zeile im Designer zeigen.</summary>
-    property OnShow: TProc<TAtlasEventRow> read FOnShow write FOnShow;
+    property OnShow: TProc<TAtlasEventRow> read FCallbacks.OnShow write FCallbacks.OnShow;
     /// <summary>Handler der Zeile umbenennen.</summary>
-    property OnRename: TProc<TAtlasEventRow> read FOnRename write FOnRename;
+    property OnRename: TProc<TAtlasEventRow> read FCallbacks.OnRename write FCallbacks.OnRename;
     /// <summary>Zuweisungen des Handlers der Zeile entfernen.</summary>
-    property OnRemove: TProc<TAtlasEventRow> read FOnRemove write FOnRemove;
+    property OnRemove: TProc<TAtlasEventRow> read FCallbacks.OnRemove write FCallbacks.OnRemove;
     /// <summary>Filter oder Gruppierung geändert.</summary>
-    property OnOptions: TProc read FOnOptions write FOnOptions;
+    property OnOptions: TProc read FCallbacks.OnOptions write FCallbacks.OnOptions;
     /// <summary>Die Liste wird gezeichnet, ist also zu sehen; bei jedem Zeichnen, auch ohne Änderung.</summary>
-    property OnPainted: TProc read FOnPainted write FOnPainted;
+    property OnPainted: TProc read FCallbacks.OnPainted write FCallbacks.OnPainted;
   end;
 
 implementation
@@ -147,7 +156,6 @@ uses
   Atlas.Vcl.Theme.Service,
   Atlas.IDE.Designer.Forms.Hosting.ViewTexts,
   Atlas.Vcl.Forms.Dialog,
-  Atlas.IDE.Designer.Forms.Hosting.ModelLogic,
   Atlas.Vcl.Controls.BarCustomizer;
 
 {$R *.dfm}
@@ -361,9 +369,9 @@ end;
 
 procedure TAtlasEventFrame.OptionsChanged(Sender: TObject);
 begin
-  if not FUpdating and Assigned(FOnOptions) then
+  if not FUpdating and Assigned(FCallbacks.OnOptions) then
   begin
-    FOnOptions();
+    FCallbacks.OnOptions();
   end;
 end;
 
@@ -376,15 +384,15 @@ begin
     Exit;
   end;
   // Zweiter Doppelklick auf dieselbe Zeile: vom Handler zur Komponente.
-  if (FParts.List.Selected.Index = FLastJump) and (mRow.Component <> '') and Assigned(FOnShow) then
+  if (FParts.List.Selected.Index = FLastJump) and (mRow.Component <> '') and Assigned(FCallbacks.OnShow) then
   begin
     FLastJump := -1;
-    FOnShow(mRow);
+    FCallbacks.OnShow(mRow);
   end
-  else if Assigned(FOnJump) then
+  else if Assigned(FCallbacks.OnJump) then
   begin
     FLastJump := FParts.List.Selected.Index;
-    FOnJump(mRow);
+    FCallbacks.OnJump(mRow);
   end;
 end;
 
@@ -409,11 +417,11 @@ var
 begin
   case (Sender as TMenuItem).Tag of
     cShowCommand:
-      mAction := FOnShow;
+      mAction := FCallbacks.OnShow;
     cRenameCommand:
-      mAction := FOnRename;
+      mAction := FCallbacks.OnRename;
   else
-    mAction := FOnRemove;
+    mAction := FCallbacks.OnRemove;
   end;
   if SelectedRow(mRow) and Assigned(mAction) then
   begin
@@ -528,9 +536,9 @@ end;
 procedure TAtlasEventFrame.ListPaint(Sender: TCustomListView; const ARect: TRect; var DefaultDraw: Boolean);
 begin
   DefaultDraw := True;
-  if Assigned(FOnPainted) then
+  if Assigned(FCallbacks.OnPainted) then
   begin
-    FOnPainted();
+    FCallbacks.OnPainted();
   end;
 end;
 
@@ -601,7 +609,7 @@ begin
     FRows := ARows;
     FLastJump := -1;
     // Überschriften in der Reihenfolge ihres ersten Auftretens, darunter ihre Zeilen; in einem Durchlauf (#3431).
-    mItemRows := TAtlasModelLogic.EventMap.Layout(ARows, Group, cNoGroup, mHeaders);
+    mItemRows := FLogic.Model.EventMap.Layout(ARows, Group, cNoGroup, mHeaders);
     // Gleicher Aufbau (meist beim Tippen im Code: nur Zeilenzahlen ändern sich): Einträge behalten.
     mInPlace := SameShape(FItemRows, mItemRows) and (Length(FShown.ItemTexts) = Length(mItemRows)) and
       (FParts.List.Items.Count = Length(mItemRows));

@@ -33,8 +33,9 @@ implementation
 uses
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Foundation.SettingsSections,
-  Atlas.IDE.Welcome.Shell.SettingsSection,
-  Atlas.IDE.Welcome.Adapters.SettingsSection;
+  Atlas.IDE.Welcome.Page.Hosting.SettingsSection,
+  Atlas.IDE.Base.Core.SettingsSection,
+  Atlas.IDE.Welcome.Shell.LayoutSettings;
 
 type
   TWelcomeSettingsProvider = class(TInterfacedObject, IAtlasSettingsSectionProvider)
@@ -49,8 +50,8 @@ var
   mSection: TAtlasWelcomeSettingsSection;
   mIssues, mSprint, mVersions: TAtlasWelcomeTileSwitch;
 begin
-  mSection := TAtlasWelcomeSettingsSection.Create;
-  Result := TAtlasIdeWelcomeSettingsSection.Create(mSection);
+  mSection := TAtlasWelcomeSettingsSection.Create(TAtlasWelcomeCustomizing.SettingsRules);
+  Result := TAtlasSettingsSectionAdapter.Create('atlas.welcome', mSection);
   // Kacheln des Trackers wie aus dem Kachel-Vertrag (#1903).
   mIssues.Key := 'welcomePage.issues';
   mIssues.Setting := 'WelcomePageIssues';

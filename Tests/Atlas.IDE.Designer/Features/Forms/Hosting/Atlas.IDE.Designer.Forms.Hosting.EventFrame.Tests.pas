@@ -52,7 +52,8 @@ uses
   Vcl.Graphics,
   Vcl.ComCtrls,
   Atlas.IDE.Designer.Forms.Contract.EventMap,
-  Atlas.IDE.Designer.Forms.Hosting.EventFrame;
+  Atlas.IDE.Designer.Forms.Hosting.EventFrame,
+  Atlas.IDE.Designer.Forms.Hosting.TestLogic;
 
 var
   ListMessages: Integer;
@@ -123,6 +124,7 @@ function NewFrame(AHost: TForm): TAtlasEventFrame;
 begin
   AHost.SetBounds(0, 0, 400, 300);
   Result := TAtlasEventFrame.Create(AHost);
+  Result.Logic := TestDesignerLogic;
   Result.Parent := AHost;
   Result.Align := alClient;
   AHost.HandleNeeded;

@@ -15,6 +15,7 @@ uses
   System.SysUtils,
   System.Classes,
   Vcl.Controls,
+  Atlas.IDE.Designer.Forms.Hosting.Context,
   Atlas.IDE.Designer.Forms.Hosting.Snapshot,
   Atlas.IDE.Designer.Forms.Hosting.Tool;
 
@@ -40,7 +41,7 @@ type
     procedure SetTabOrders(ARoot: TComponent; const AControls: TArray<TControl>; const AOrder: TArray<Integer>);
   public
     /// <summary>AOnMessage: Zeile in der Meldungsansicht.</summary>
-    constructor Create(const AOnMessage: TProc<string>);
+    constructor Create(AContext: TAtlasDesignerContext; const AOnMessage: TProc<string>);
     destructor Destroy; override;
     /// <summary>Ordnet die markierten Steuerelemente als Raster an.</summary>
     procedure Execute;
@@ -66,12 +67,9 @@ uses
   Atlas.IDE.Designer.Forms.Hosting.Settings,
   Atlas.IDE.Designer.Forms.Hosting.Texts,
   Atlas.IDE.Designer.Forms.Hosting.Access,
-  Atlas.IDE.Designer.Forms.Hosting.Surface,
   Atlas.IDE.Designer.Forms.Hosting.KeptForm,
   Atlas.IDE.Designer.Forms.Hosting.NearAlign,
-  Atlas.IDE.Designer.Forms.Hosting.Outlines,
-  Atlas.IDE.Designer.Forms.Hosting.LayoutLogic,
-  Atlas.IDE.Designer.Forms.Hosting.ToolLogic;
+  Atlas.IDE.Designer.Forms.Hosting.Outlines;
 
 function IsLabel(AControl: TControl): Boolean;
 begin
@@ -148,9 +146,9 @@ end;
 
 { TAtlasIdeFormGrid }
 
-constructor TAtlasIdeFormGrid.Create(const AOnMessage: TProc<string>);
+constructor TAtlasIdeFormGrid.Create(AContext: TAtlasDesignerContext; const AOnMessage: TProc<string>);
 begin
-  inherited Create(AOnMessage);
+  inherited Create(AContext, AOnMessage);
   FSnapshot := TAtlasDesignerSnapshot.Create(nil);
 end;
 
@@ -228,7 +226,7 @@ var
   mIndex: Integer;
   mChanged: Boolean;
 begin
-  mSurface := TAtlasIdeDesignSurfaces.Active;
+  mSurface := Context.Surfaces.Active;
   Result := FSnapshot.Matches(mSurface);
   if not Result then
   begin
@@ -250,7 +248,7 @@ var
   mFound: TComponent;
 begin
   // Aufsteigend nach dem alten Wert: Was schon zurück ist, verschiebt das nächste Setzen nicht mehr.
-  for mIndex in TAtlasToolLogic.ContainerWrap.ByTabOrder(FTabOrders) do
+  for mIndex in Context.Tool.ContainerWrap.ByTabOrder(FTabOrders) do
   begin
     mFound := ARoot.FindComponent(FTabNames[mIndex]);
     if mFound is TWinControl then
@@ -301,7 +299,7 @@ begin
   end;
   mBitmap := TBitmap.Create;
   try
-    mResult := TAtlasLayoutLogic.FormGrid.Arrange(ItemsOf(mControls, mBitmap.Canvas), OptionsOf(mSettings));
+    mResult := Context.Layout.FormGrid.Arrange(ItemsOf(mControls, mBitmap.Canvas), OptionsOf(mSettings));
   finally
     mBitmap.Free;
   end;
@@ -333,7 +331,7 @@ end;
 
 function TAtlasIdeFormGrid.CanUndo: Boolean;
 begin
-  Result := FSnapshot.CanRestore(TAtlasIdeDesignSurfaces.Active) or TabsUntouched;
+  Result := FSnapshot.CanRestore(Context.Surfaces.Active) or TabsUntouched;
 end;
 
 procedure TAtlasIdeFormGrid.Undo;
@@ -345,7 +343,7 @@ begin
   begin
     Exit;
   end;
-  mSurface := TAtlasIdeDesignSurfaces.Active;
+  mSurface := Context.Surfaces.Active;
   if TabsUntouched then
   begin
     RestoreTabs(mSurface.Root);

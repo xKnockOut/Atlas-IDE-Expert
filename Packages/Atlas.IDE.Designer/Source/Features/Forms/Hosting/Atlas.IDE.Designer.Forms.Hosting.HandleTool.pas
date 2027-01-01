@@ -28,6 +28,7 @@ uses
   System.Classes,
   System.Types,
   Vcl.Menus,
+  Atlas.IDE.Designer.Forms.Hosting.Context,
   Atlas.IDE.Designer.Forms.Hosting.Handles,
   Atlas.IDE.Designer.Forms.Hosting.Snapshot,
   Atlas.IDE.Designer.Forms.Hosting.OpenWatch,
@@ -96,7 +97,7 @@ type
     property Found: Boolean read FFound write FFound;
   public
     /// <summary>AButtonId: Kennung des Knopfs; AOnMessage: Zeile in der Meldungsansicht.</summary>
-    constructor Create(const AButtonId: string; const AOnMessage: TProc<string>);
+    constructor Create(AContext: TAtlasDesignerContext; const AButtonId: string; const AOnMessage: TProc<string>);
     destructor Destroy; override;
     /// <summary>Klick auf das Symbol: Griffe ein- oder ausblenden.</summary>
     procedure Toggle;
@@ -120,18 +121,17 @@ uses
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Designer.Forms.Hosting.Access,
-  Atlas.IDE.Designer.Forms.Hosting.Surface,
   Atlas.IDE.Designer.Forms.Hosting.KeptForm,
-  Atlas.ToolsApi.Theme.Style,
-  Atlas.IDE.Designer.Forms.Hosting.StateLogic;
+  Atlas.ToolsApi.Theme.Style;
 
 { TAtlasIdeHandleTool }
 
-constructor TAtlasIdeHandleTool.Create(const AButtonId: string; const AOnMessage: TProc<string>);
+constructor TAtlasIdeHandleTool.Create(AContext: TAtlasDesignerContext; const AButtonId: string;
+  const AOnMessage: TProc<string>);
 begin
-  inherited Create(AOnMessage);
+  inherited Create(AContext, AOnMessage);
   FButtonId := AButtonId;
-  FActive := TAtlasStateLogic.StoredButtons.Pressed(FButtonId, True);
+  FActive := AContext.State.StoredButtons.Pressed(FButtonId, True);
   FMenu := TPopupMenu.Create(nil);
   FUndo := TAtlasDesignerSnapshot.Create(nil);
   FSelection := TAtlasDesignerChanges.Create;
@@ -281,7 +281,7 @@ begin
   FStep.Keep;
   if ARestore then
   begin
-    FStep.Restore(TAtlasIdeDesignSurfaces.Active);
+    FStep.Restore(Context.Surfaces.Active);
   end
   else if FChanged then
   begin
@@ -338,7 +338,7 @@ end;
 procedure TAtlasIdeHandleTool.Toggle;
 begin
   FActive := not FActive;
-  TAtlasStateLogic.StoredButtons.Remember(FButtonId, FActive);
+  Context.State.StoredButtons.Remember(FButtonId, FActive);
   if FActive then
   begin
     Tick;
@@ -369,7 +369,7 @@ begin
     end
     else if mIndex = High(mCaptions) then
     begin
-      mItem.Enabled := FUndo.CanRestore(TAtlasIdeDesignSurfaces.Active);
+      mItem.Enabled := FUndo.CanRestore(Context.Surfaces.Active);
     end
     else
     begin

@@ -23,6 +23,7 @@ uses
   System.Classes,
   System.Types,
   Vcl.Controls,
+  Atlas.IDE.Designer.Forms.Hosting.Context,
   Atlas.IDE.Designer.Forms.Hosting.Created,
   Atlas.IDE.Designer.Forms.Hosting.Outlines,
   Atlas.IDE.Designer.Forms.Hosting.Tool;
@@ -38,7 +39,7 @@ type
     procedure ShowOutlines(AParent: TWinControl; const AOutlines: TArray<TAtlasOutline>);
   public
     /// <summary>AOnMessage: Zeile in der Meldungsansicht.</summary>
-    constructor Create(const AOnMessage: TProc<string>);
+    constructor Create(AContext: TAtlasDesignerContext; const AOnMessage: TProc<string>);
     destructor Destroy; override;
     /// <summary>Gibt es einen Lauf im aktiven Designer, der sich zurücknehmen lässt?</summary>
     function CanUndo: Boolean;
@@ -47,7 +48,8 @@ type
     /// <summary>Kopien des letzten Laufs entfernen.</summary>
     procedure Undo;
     /// <summary>Gespeicherte Eigenschaften außer Name, Lage und TabOrder kopieren; Ereignisse nur mit AShare.</summary>
-    class procedure CopyProperties(ASource, ATarget: TComponent; AShare: Boolean); static;
+    class procedure CopyProperties(AContext: TAtlasDesignerContext; ASource, ATarget: TComponent; AShare: Boolean);
+      static;
   end;
 
 implementation
@@ -63,9 +65,7 @@ uses
   Atlas.IDE.Designer.Forms.Hosting.DuplicateDialog,
   Atlas.IDE.Designer.Forms.Hosting.Access,
   Atlas.IDE.Designer.Forms.Hosting.KeptForm,
-  Atlas.IDE.Designer.Forms.Hosting.Surface,
-  Atlas.IDE.Designer.Forms.Hosting.ModelLogic,
-  Atlas.IDE.Designer.Forms.Hosting.ToolLogic;
+  Atlas.IDE.Designer.Forms.Hosting.Surface;
 
 type
   /// <summary>Eine Kopie: Originale und ihre Kopien in gleicher Reihenfolge (samt Kindern).</summary>
@@ -76,6 +76,7 @@ type
 
   /// <summary>Ein Lauf: Formular, Designer, Auswahl und die Rechnung aus den Optionen.</summary>
   TDuplicateRun = record
+    Context: TAtlasDesignerContext;
     Root: TComponent;
     Designer: IDesigner;
     /// <summary>Derselbe Designer für Anlegen und Löschen.</summary>
@@ -97,12 +98,12 @@ type
 
 function TDuplicateRun.Entries: TArray<string>;
 begin
-  Result := TAtlasToolLogic.DuplicateRow.ParseList(Options.List);
+  Result := Context.Tool.DuplicateRow.ParseList(Options.List);
 end;
 
 function TDuplicateRun.Count: Integer;
 begin
-  Result := TAtlasToolLogic.DuplicateRow.CopyCount(Entries, Options.Count);
+  Result := Context.Tool.DuplicateRow.CopyCount(Entries, Options.Count);
 end;
 
 function RectsOf(const AControls: TArray<TControl>): TArray<TRect>;
@@ -118,7 +119,7 @@ end;
 
 function TDuplicateRun.Request: TAtlasDuplicateRequest;
 begin
-  Result.Group := TAtlasToolLogic.DuplicateRow.UnionOf(RectsOf(Controls));
+  Result.Group := Context.Tool.DuplicateRow.UnionOf(RectsOf(Controls));
   Result.Client := Controls[0].Parent.ClientRect;
   Result.Others := RectsOf(Others);
   Result.Direction := Options.Direction;
@@ -205,7 +206,7 @@ begin
   end;
 end;
 
-procedure CopyProps(ASource, ATarget: TComponent; AShare: Boolean);
+procedure CopyProps(AContext: TAtlasDesignerContext; ASource, ATarget: TComponent; AShare: Boolean);
 var
   mList: PPropList;
   mCount, mIndex: Integer;
@@ -216,7 +217,7 @@ begin
     for mIndex := 0 to mCount - 1 do
     begin
       mProp := mList[mIndex];
-      if (mProp.SetProc <> nil) and not TAtlasToolLogic.DuplicateRow.SkippedProperty(string(mProp.Name)) and
+      if (mProp.SetProc <> nil) and not AContext.Tool.DuplicateRow.SkippedProperty(string(mProp.Name)) and
         IsStoredProp(ASource, mProp) then
       begin
         CopyProp(ASource, ATarget, mProp, AShare);
@@ -228,7 +229,7 @@ begin
 end;
 
 /// <summary>Verweise der Kopien auf Originale der Gruppe zeigen auf deren Kopien (FocusControl).</summary>
-procedure FixReferences(const AGroup: TCopyGroup; ARoot: TComponent);
+procedure FixReferences(AContext: TAtlasDesignerContext; const AGroup: TCopyGroup; ARoot: TComponent);
 var
   mOriginals, mCopies: TArray<string>;
   mComponent: TComponent;
@@ -256,7 +257,7 @@ begin
         mTarget := GetObjectProp(mComponent, mList[mIndex]);
         if (mTarget is TComponent) and (TComponent(mTarget).Owner = ARoot) then
         begin
-          SetObjectProp(mComponent, mList[mIndex], ARoot.FindComponent(TAtlasToolLogic.DuplicateRow.MapReference(
+          SetObjectProp(mComponent, mList[mIndex], ARoot.FindComponent(AContext.Tool.DuplicateRow.MapReference(
             TComponent(mTarget).Name, mOriginals, mCopies)));
         end;
       end;
@@ -289,7 +290,7 @@ begin
   Result.BoundsRect := ABounds;
   // Erst der Name, dann die Eigenschaften: SetName setzt sonst eine Caption gleich dem alten Namen mit um.
   Result.Name := AName;
-  CopyProps(AControl, Result, ARun.Options.ShareEvents);
+  CopyProps(ARun.Context, AControl, Result, ARun.Options.ShareEvents);
   Result.BoundsRect := ABounds;
   AGroup.Originals := AGroup.Originals + [AControl];
   AGroup.Copies := AGroup.Copies + [Result];
@@ -305,7 +306,7 @@ begin
       Continue;
     end;
     mTaken := ARun.Taken;
-    CopyControl(ARun, AGroup, mChild, Result, mChild.BoundsRect, TAtlasToolLogic.DuplicateRow.UniqueName(mChild.Name,
+    CopyControl(ARun, AGroup, mChild, Result, mChild.BoundsRect, ARun.Context.Tool.DuplicateRow.UniqueName(mChild.Name,
       mTaken));
   end;
 end;
@@ -321,16 +322,16 @@ begin
   end;
   if TAtlasDesignerAccess.PropText(AOriginal, 'Caption', mCaption) then
   begin
-    SetText(ACopy, 'Caption', TAtlasToolLogic.DuplicateRow.CaptionFor(mCaption, AEntry));
+    SetText(ACopy, 'Caption', ARun.Context.Tool.DuplicateRow.CaptionFor(mCaption, AEntry));
   end;
   if ARun.Options.DataFields then
   begin
-    SetText(ACopy, 'DataField', TAtlasToolLogic.DuplicateRow.Identifier(AEntry));
+    SetText(ACopy, 'DataField', ARun.Context.Tool.DuplicateRow.Identifier(AEntry));
   end;
 end;
 
 /// <summary>Fokussierbare Originale nach TabOrder.</summary>
-function TabControls(const AControls: TArray<TControl>): TArray<TWinControl>;
+function TabControls(AContext: TAtlasDesignerContext; const AControls: TArray<TControl>): TArray<TWinControl>;
 var
   mControl: TControl;
   mWin: TArray<TWinControl>;
@@ -348,7 +349,7 @@ begin
     end;
   end;
   Result := nil;
-  for mIndex in TAtlasToolLogic.DuplicateRow.TabSequence(mOrders) do
+  for mIndex in AContext.Tool.DuplicateRow.TabSequence(mOrders) do
   begin
     Result := Result + [mWin[mIndex]];
   end;
@@ -375,12 +376,12 @@ var
   mOrders: TArray<TArray<Integer>>;
   mCopy, mIndex, mPos: Integer;
 begin
-  mTabs := TabControls(ARun.Controls);
+  mTabs := TabControls(ARun.Context, ARun.Controls);
   if Length(mTabs) = 0 then
   begin
     Exit;
   end;
-  mOrders := TAtlasToolLogic.DuplicateRow.TabOrders(mTabs[High(mTabs)].TabOrder, Length(mTabs), Length(AGroups));
+  mOrders := ARun.Context.Tool.DuplicateRow.TabOrders(mTabs[High(mTabs)].TabOrder, Length(mTabs), Length(AGroups));
   // Aufsteigend setzen: jede Zuweisung schiebt die folgenden eins weiter.
   for mCopy := 0 to High(AGroups) do
   begin
@@ -398,7 +399,7 @@ end;
 /// <summary>Verschiebung der Kopie ACopy gegenüber der Auswahl.</summary>
 function ShiftOf(const ARun: TDuplicateRun; const ALayout: TAtlasDuplicateLayout; ACopy: Integer): TPoint;
 begin
-  Result := TAtlasToolLogic.DuplicateRow.ShiftOf(ARun.Request.Group, ALayout, ACopy);
+  Result := ARun.Context.Tool.DuplicateRow.ShiftOf(ARun.Request.Group, ALayout, ACopy);
 end;
 
 /// <summary>Alle Kopien anlegen; je Kopie eine Gruppe.</summary>
@@ -412,7 +413,7 @@ var
   mControl: TControl;
 begin
   mEntries := ARun.Entries;
-  mNames := TAtlasToolLogic.DuplicateRow.Names(ARun.ControlNames, mEntries, ARun.Count, ARun.Taken);
+  mNames := ARun.Context.Tool.DuplicateRow.Names(ARun.ControlNames, mEntries, ARun.Count, ARun.Taken);
   Result := nil;
   for mCopy := 0 to ARun.Count - 1 do
   begin
@@ -423,17 +424,18 @@ begin
       mBounds := ARun.Controls[mIndex].BoundsRect;
       mBounds.Offset(ShiftOf(ARun, ALayout, mCopy));
       mControl := CopyControl(ARun, mGroup, ARun.Controls[mIndex], ARun.Controls[mIndex].Parent, mBounds,
-        TAtlasToolLogic.DuplicateRow.UniqueName(mNames[mCopy][mIndex], ARun.Taken));
-      ApplyEntry(ARun, ARun.Controls[mIndex], mControl, TAtlasToolLogic.DuplicateRow.EntryOf(mEntries, mCopy));
+        ARun.Context.Tool.DuplicateRow.UniqueName(mNames[mCopy][mIndex], ARun.Taken));
+      ApplyEntry(ARun, ARun.Controls[mIndex], mControl, ARun.Context.Tool.DuplicateRow.EntryOf(mEntries, mCopy));
     end;
-    FixReferences(mGroup, ARun.Root);
+    FixReferences(ARun.Context, mGroup, ARun.Root);
     Result := Result + [mGroup];
   end;
 end;
 
 /// <summary>Alle Kopien (samt Kindern) für „Duplizieren rückgängig“ in ACreated merken; Ergebnis: ihre Namen.
 /// </summary>
-function KeepCopies(ACreated: TAtlasDesignerCreated; const AGroups: TArray<TCopyGroup>): TArray<string>;
+function KeepCopies(AContext: TAtlasDesignerContext; ACreated: TAtlasDesignerCreated;
+  const AGroups: TArray<TCopyGroup>): TArray<string>;
 var
   mGroup: TCopyGroup;
   mCopy: TComponent;
@@ -446,7 +448,7 @@ begin
     begin
       ACreated.Add(mCopy);
     end;
-    Result := Result + TAtlasModelLogic.DesignerNames.NamesOf(mGroup.Copies);
+    Result := Result + AContext.Model.DesignerNames.NamesOf(mGroup.Copies);
   end;
 end;
 
@@ -471,9 +473,9 @@ end;
 
 { TAtlasIdeDuplicateRow }
 
-constructor TAtlasIdeDuplicateRow.Create(const AOnMessage: TProc<string>);
+constructor TAtlasIdeDuplicateRow.Create(AContext: TAtlasDesignerContext; const AOnMessage: TProc<string>);
 begin
-  inherited Create(AOnMessage);
+  inherited Create(AContext, AOnMessage);
   FCreated := TAtlasDesignerCreated.Create(nil);
 end;
 
@@ -508,7 +510,7 @@ end;
 
 function TAtlasIdeDuplicateRow.CanUndo: Boolean;
 begin
-  Result := FCreated.Holds(TAtlasIdeDesignSurfaces.Active);
+  Result := FCreated.Holds(Context.Surfaces.Active);
 end;
 
 /// <summary>Vorschau zu AOptions: Umrisse im Designer, Zeile „Kopien: …“ und Hinweis im Dialog.</summary>
@@ -530,8 +532,8 @@ begin
     Exit;
   end;
   ARun.Options := AOptions;
-  mLayout := TAtlasToolLogic.DuplicateRow.Layout(ARun.Request);
-  mNames := TAtlasToolLogic.DuplicateRow.Names(ARun.ControlNames, ARun.Entries, ARun.Count, ARun.Taken);
+  mLayout := AOwner.Context.Tool.DuplicateRow.Layout(ARun.Request);
+  mNames := AOwner.Context.Tool.DuplicateRow.Names(ARun.ControlNames, ARun.Entries, ARun.Count, ARun.Taken);
   mOutlines := nil;
   for mCopy := 0 to ARun.Count - 1 do
   begin
@@ -543,7 +545,7 @@ begin
     end;
   end;
   AOwner.ShowOutlines(ARun.Controls[0].Parent, mOutlines);
-  ADialog.SetPreview(TAtlasToolLogic.DuplicateRow.PreviewText(mNames), mLayout.AnyBad);
+  ADialog.SetPreview(AOwner.Context.Tool.DuplicateRow.PreviewText(mNames), mLayout.AnyBad);
   ADialog.PushCheck.Enabled := mLayout.AnyBad or AOptions.Push;
 end;
 
@@ -554,7 +556,7 @@ var
 begin
   mRun := ARun;
   try
-    Result := TAtlasDuplicateDialog.Execute(AOptions,
+    Result := TAtlasDuplicateDialog.Execute(AOwner.Context, AOptions,
       procedure(AChanged: TAtlasDuplicateOptions; ADialog: TAtlasDuplicateDialog)
       begin
         Preview(AOwner, mRun, AChanged, ADialog);
@@ -568,10 +570,10 @@ end;
 function DefaultOptions(const ARun: TDuplicateRun; const ASettings: TAtlasDesignerValues): TAtlasDuplicateOptions;
 begin
   Result.Direction := TAtlasDuplicateDirection.Down;
-  Result.Gap := TAtlasToolLogic.DuplicateRow.DetectGap(ARun.Request.Group, RectsOf(ARun.Others), Result.Direction);
+  Result.Gap := ARun.Context.Tool.DuplicateRow.DetectGap(ARun.Request.Group, RectsOf(ARun.Others), Result.Direction);
   if Result.Gap < 0 then
   begin
-    Result.Gap := TAtlasToolLogic.DuplicateRow.ScaledGap(ASettings.DesignerDuplicateRowDefaultGap,
+    Result.Gap := ARun.Context.Tool.DuplicateRow.ScaledGap(ASettings.DesignerDuplicateRowDefaultGap,
       TAtlasDesignerAccess.PpiOf(ARun.Root));
   end;
   Result.Count := 1;
@@ -612,8 +614,9 @@ begin
   begin
     Exit;
   end;
+  mRun.Context := Context;
   mRun.Designer := TAtlasDesignerAccess.DesignerOf(mEditor);
-  mRun.Surface := TAtlasIdeDesignSurfaces.Wrap(mRun.Designer);
+  mRun.Surface := Context.Surfaces.Wrap(mRun.Designer);
   mRun.Controls := TAtlasDesignerAccess.SelectedSiblings(mEditor, mRun.Root);
   if (mRun.Designer = nil) or (Length(mRun.Controls) = 0) then
   begin
@@ -636,14 +639,14 @@ begin
     Exit;
   end;
   mRun.Options := mOptions;
-  mLayout := TAtlasToolLogic.DuplicateRow.Layout(mRun.Request);
+  mLayout := Context.Tool.DuplicateRow.Layout(mRun.Request);
   Push(Self, mRun, mLayout);
   mGroups := CreateCopies(mRun, mLayout);
   ApplyTabOrder(mRun, mGroups);
   TAtlasDesignerAccess.Select(mRun.Designer, mRun.Root, TopCopies(mGroups, mRun.Controls[0].Parent));
   mRun.Surface.Modified;
   Say(TAtlasDesignerStrings.Fmt(TAtlasDesignerTextId.DesignerDuplicateDone, [Length(mGroups),
-    string.Join(', ', KeepCopies(FCreated, mGroups))]));
+    string.Join(', ', KeepCopies(Context, FCreated, mGroups))]));
 end;
 
 procedure TAtlasIdeDuplicateRow.Undo;
@@ -658,7 +661,7 @@ begin
   begin
     Exit;
   end;
-  mSurface := TAtlasIdeDesignSurfaces.Active;
+  mSurface := Context.Surfaces.Active;
   if mSurface = nil then
   begin
     Exit;
@@ -679,9 +682,10 @@ begin
   Say(TAtlasDesignerStrings.Fmt(TAtlasDesignerTextId.DesignerDuplicateUndone, [mCount]));
 end;
 
-class procedure TAtlasIdeDuplicateRow.CopyProperties(ASource, ATarget: TComponent; AShare: Boolean);
+class procedure TAtlasIdeDuplicateRow.CopyProperties(AContext: TAtlasDesignerContext; ASource, ATarget: TComponent;
+  AShare: Boolean);
 begin
-  CopyProps(ASource, ATarget, AShare);
+  CopyProps(AContext, ASource, ATarget, AShare);
 end;
 
 end.

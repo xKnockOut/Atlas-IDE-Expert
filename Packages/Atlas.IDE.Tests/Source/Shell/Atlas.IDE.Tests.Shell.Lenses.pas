@@ -2,18 +2,38 @@
 /// Methoden getestet“ (#1783).</summary>
 /// <remarks>
 /// Die Modelle liefert das Feature Testing, solange der Testläufer läuft; die Shell legt je Modell eine Ansicht
-/// (Hosting) an und reicht ihr die gezeichneten Elemente von Base (IAtlasEditorElements).</remarks>
+/// (Hosting) an und reicht ihr die gezeichneten Elemente von Base (IAtlasEditorElements). Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Tests.Shell.Lenses;
 
 interface
 
 uses
-  Atlas.IDE.Tests.Testing.Contract.Host;
+  Atlas.IDE.Tests.Testing.Contract.Host,
+  Atlas.IDE.Tests.Testing.Hosting.Lens;
 
-/// <summary>Ansichten für die drei Modelle AModels anlegen.</summary>
-procedure ShowLenses(const AModels: TAtlasTestsLensModels);
-/// <summary>Ansichten freigeben und die Modelle loslassen.</summary>
-procedure HideLenses;
+type
+  /// <summary>Ansichten der Marken; gehören den Diensten, die die Shell dem Feature beim Anmelden gibt.</summary>
+  IAtlasTestsLensViews = interface
+    ['{5E0C1F0B-6D0B-4E39-9C57-1B7A3D2F8E64}']
+    /// <summary>Ansichten für die drei Modelle AModels anlegen; bisherige entfallen.</summary>
+    procedure Show(const AModels: TAtlasTestsLensModels);
+    /// <summary>Ansichten freigeben und die Modelle loslassen.</summary>
+    procedure Hide;
+  end;
+
+  TAtlasTestsLensViews = class(TInterfacedObject, IAtlasTestsLensViews)
+  private
+    FLens: TAtlasIdeTestsLens;
+    FCoveredBy: TAtlasIdeTestsLens;
+    FUntested: TAtlasIdeTestsLens;
+  public
+    /// <summary>Gibt Ansichten frei, die noch stehen.</summary>
+    destructor Destroy; override;
+    /// <inheritdoc/>
+    procedure Show(const AModels: TAtlasTestsLensModels);
+    /// <inheritdoc/>
+    procedure Hide;
+  end;
 
 implementation
 
@@ -22,13 +42,7 @@ uses
   Atlas.Plugin.Editor.Elements,
   Atlas.IDE.Base.Foundation.EditorElements,
   Atlas.IDE.Base.Core.Modules.Registry,
-  Atlas.IDE.Base.Core.Modules.Contributions,
-  Atlas.IDE.Tests.Testing.Hosting.Lens;
-
-var
-  GLens: TAtlasIdeTestsLens;
-  GCoveredBy: TAtlasIdeTestsLens;
-  GUntested: TAtlasIdeTestsLens;
+  Atlas.IDE.Base.Core.Modules.Contributions;
 
 /// <summary>Gezeichnete Elemente von Base; nil ohne.</summary>
 function EditorElements: IAtlasEditorElements;
@@ -39,22 +53,31 @@ begin
   end;
 end;
 
-procedure ShowLenses(const AModels: TAtlasTestsLensModels);
+{ TAtlasTestsLensViews }
+
+destructor TAtlasTestsLensViews.Destroy;
+begin
+  Hide;
+  inherited Destroy;
+end;
+
+procedure TAtlasTestsLensViews.Show(const AModels: TAtlasTestsLensModels);
 var
   mElements: IAtlasEditorElements;
 begin
+  Hide;
   mElements := EditorElements;
-  GLens := TAtlasIdeTestsLens.Create(AModels.Tests, mElements, TAtlasDrawnElement.CodeLensTests);
+  FLens := TAtlasIdeTestsLens.Create(AModels.Tests, mElements, TAtlasDrawnElement.CodeLensTests);
   // „getestet von“ (#1778) und „n von m“ (#1783) aus derselben Antwort.
-  GCoveredBy := TAtlasIdeTestsLens.Create(AModels.CoveredBy, mElements, TAtlasDrawnElement.CodeLensCoveredBy);
-  GUntested := TAtlasIdeTestsLens.Create(AModels.Untested, mElements, TAtlasDrawnElement.CodeLensUntested);
+  FCoveredBy := TAtlasIdeTestsLens.Create(AModels.CoveredBy, mElements, TAtlasDrawnElement.CodeLensCoveredBy);
+  FUntested := TAtlasIdeTestsLens.Create(AModels.Untested, mElements, TAtlasDrawnElement.CodeLensUntested);
 end;
 
-procedure HideLenses;
+procedure TAtlasTestsLensViews.Hide;
 begin
-  FreeAndNil(GUntested);
-  FreeAndNil(GCoveredBy);
-  FreeAndNil(GLens);
+  FreeAndNil(FUntested);
+  FreeAndNil(FCoveredBy);
+  FreeAndNil(FLens);
 end;
 
 end.

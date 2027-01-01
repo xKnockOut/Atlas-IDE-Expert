@@ -9,6 +9,7 @@ interface
 uses
   System.SysUtils,
   Atlas.IDE.Designer.Forms.Contract.Components,
+  Atlas.IDE.Designer.Forms.Hosting.Context,
   Atlas.IDE.Designer.Forms.Hosting.Search;
 
 type
@@ -17,10 +18,12 @@ type
     /// <summary>Elternelement des ersten gewählten Steuerelements wählen.</summary>
     class procedure SelectParent(const ASay: TProc<string>); static;
     /// <summary>Gewählte Steuerelemente mit demselben Elternelement wie das erste nach AKind ausrichten.</summary>
-    class procedure AlignSelection(AKind: TAtlasAlignKind; const ASay: TProc<string>); static;
+    class procedure AlignSelection(AContext: TAtlasDesignerContext; AKind: TAtlasAlignKind;
+      const ASay: TProc<string>); static;
     /// <summary>Aktion AAction des Suchfensters auf die Komponente AItem anwenden; nichts, wenn es sie nicht mehr
     /// gibt.</summary>
-    class procedure SearchAction(AAction: TAtlasComponentSearchAction; const AItem: TAtlasDesignerItem); static;
+    class procedure SearchAction(AContext: TAtlasDesignerContext; AAction: TAtlasComponentSearchAction;
+      const AItem: TAtlasDesignerItem); static;
     /// <summary>Hinweis des Suchknopfs, mit der Taste AKey (editor.designerBar.searchKey, 0: ohne).</summary>
     class function SearchHint(AKey: Integer): string; static;
   end;
@@ -39,8 +42,7 @@ uses
   Atlas.IDE.Designer.Forms.Hosting.Texts,
   Atlas.IDE.Designer.Forms.Hosting.Access,
   Atlas.IDE.Designer.Forms.Hosting.Reveal,
-  Atlas.IDE.Designer.Forms.Hosting.SearchItems,
-  Atlas.IDE.Designer.Forms.Hosting.LayoutLogic;
+  Atlas.IDE.Designer.Forms.Hosting.SearchItems;
 
 /// <summary>Auswahl ohne das Formular selbst und ohne AComponent, dahinter AComponent (#539).</summary>
 function SelectionPlus(const AEditor: IOTAFormEditor; ARoot, AComponent: TComponent): TArray<TComponent>;
@@ -86,7 +88,8 @@ begin
   mDesigner.SelectComponent(TControl(mSelected[0]).Parent);
 end;
 
-class procedure TAtlasDesignerBarActions.AlignSelection(AKind: TAtlasAlignKind; const ASay: TProc<string>);
+class procedure TAtlasDesignerBarActions.AlignSelection(AContext: TAtlasDesignerContext; AKind: TAtlasAlignKind;
+  const ASay: TProc<string>);
 var
   mEditor: IOTAFormEditor;
   mRoot: TComponent;
@@ -106,7 +109,7 @@ begin
   end;
   // Nur Geschwister: Lagen in verschiedenen Elternelementen sind nicht vergleichbar.
   mControls := TAtlasDesignerAccess.SelectedSiblings(mEditor, mRoot);
-  if (Length(mControls) = 0) or not TAtlasLayoutLogic.DesignerAlign.Applicable(AKind, Length(mControls)) then
+  if (Length(mControls) = 0) or not AContext.Layout.DesignerAlign.Applicable(AKind, Length(mControls)) then
   begin
     ASay(TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerBarAlignNeeds));
     Exit;
@@ -116,7 +119,7 @@ begin
   begin
     mRects[mIndex] := mControls[mIndex].BoundsRect;
   end;
-  mNew := TAtlasLayoutLogic.DesignerAlign.Apply(AKind, mRects, mControls[0].Parent.ClientRect);
+  mNew := AContext.Layout.DesignerAlign.Apply(AKind, mRects, mControls[0].Parent.ClientRect);
   for mIndex := 0 to High(mControls) do
   begin
     if mNew[mIndex] <> mRects[mIndex] then
@@ -127,8 +130,8 @@ begin
   mDesigner.Modified;
 end;
 
-class procedure TAtlasDesignerBarActions.SearchAction(AAction: TAtlasComponentSearchAction;
-  const AItem: TAtlasDesignerItem);
+class procedure TAtlasDesignerBarActions.SearchAction(AContext: TAtlasDesignerContext;
+  AAction: TAtlasComponentSearchAction; const AItem: TAtlasDesignerItem);
 var
   mEditor: IOTAFormEditor;
   mRoot, mComponent: TComponent;
@@ -162,7 +165,7 @@ begin
   end
   else if AAction = TAtlasComponentSearchAction.Event then
   begin
-    mMethod := TAtlasDesignerSearchItems.EventMethod(AItem);
+    mMethod := TAtlasDesignerSearchItems.EventMethod(AContext, AItem);
     if mMethod = '' then
     begin
       Exit;

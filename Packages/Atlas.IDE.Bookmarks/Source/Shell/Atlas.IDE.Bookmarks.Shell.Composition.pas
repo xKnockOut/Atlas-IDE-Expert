@@ -38,7 +38,8 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Bookmarks.Shell.SettingsSection,
+  Atlas.IDE.Base.Core.SettingsSection,
+  Atlas.IDE.Bookmarks.Marks.Hosting.SettingsSection,
   Atlas.Text.Product.Version,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.Plugin.Editor.Contract,
@@ -246,8 +247,8 @@ end;
 /// ausgeschaltet einstellen lässt.</summary>
 procedure ProvideSettingsSections;
 begin
-  TAtlasBookmarksEditorSection.ProvideIn(GScope);
-  TAtlasBookmarksKeysSection.ProvideIn(GScope);
+  TAtlasSettingsSectionAdapter.ProvideIn(GScope, TAtlasBookmarksEditorSection);
+  TAtlasSettingsSectionAdapter.ProvideIn(GScope, TAtlasBookmarksKeysSection);
 end;
 
 /// <summary>Was die Modulklasse von der Composition braucht.</summary>

@@ -27,14 +27,15 @@ uses
   System.UITypes,
   Vcl.Graphics,
   Atlas.Plugin.Style.Palette,
-  Atlas.IDE.Designer.Forms.Hosting.CaptionEditor;
+  Atlas.IDE.Designer.Forms.Hosting.CaptionEditor,
+  Atlas.IDE.Designer.Forms.Hosting.TestLogic;
 
 type
   TEditorAccess = class(TAtlasCaptionEditor);
 
 function NewEditor(const AColors: TAtlasColors): TAtlasCaptionEditor;
 begin
-  Result := TAtlasCaptionEditor.CreateEditor(nil, 0, AColors);
+  Result := TAtlasCaptionEditor.CreateEditor(nil, 0, AColors, TestDesignerLogic);
 end;
 
 { TAtlasCaptionEditorTests }

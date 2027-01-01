@@ -5,11 +5,11 @@
 ///   auf die schon markierte Komponente, ohne Ziehen, nach dem kein
 ///   Doppelklick folgt) öffnet das Eingabefeld (TAtlasCaptionEditor) über
 ///   ihrem Text. Der normale Doppelklick bleibt bei der IDE.
-/// - Die Eigenschaft wählt TAtlasToolLogic.InlineCaption.PropertyFor mit
+/// - Die Eigenschaft wählt IAtlasInlineCaption.PropertyFor mit
 ///   designer.inlineCaption.properties; bei DB-Grids der Titel der Spalte
 ///   unter dem Mauszeiger. Ohne passende Eigenschaft bleibt F2 bei der IDE.
 /// - Tab übernimmt und öffnet die nächste Komponente in Tab-Reihenfolge
-///   (TAtlasToolLogic.InlineCaption.Order), Umschalt+Tab die vorige; Strg+H tauscht
+///   (IAtlasInlineCaption.Order), Umschalt+Tab die vorige; Strg+H tauscht
 ///   Text und TextHint.
 /// - Nach dem Übernehmen: mit designer.inlineCaption.autoWidth die Breite
 ///   nach #730, doppelte Tastenkürzel im selben Container kurz rot umrandet.
@@ -28,6 +28,7 @@ uses
   Vcl.ExtCtrls,
   Vcl.AppEvnts,
   Atlas.IDE.Designer.Forms.Contract.InlineCaption,
+  Atlas.IDE.Designer.Forms.Hosting.Context,
   Atlas.IDE.Designer.Forms.Hosting.LifeMark,
   Atlas.IDE.Designer.Forms.Hosting.CaptionEditor,
   Atlas.IDE.Designer.Forms.Hosting.KeptForm,
@@ -99,7 +100,7 @@ type
     procedure HideTick(Sender: TObject);
   public
     /// <summary>AOnMessage: Zeile in der Meldungsansicht.</summary>
-    constructor Create(const AOnMessage: TProc<string>);
+    constructor Create(AContext: TAtlasDesignerContext; const AOnMessage: TProc<string>);
     destructor Destroy; override;
     /// <summary>Beschriftung der markierten Komponente bearbeiten (F2, Menü).</summary>
     procedure Edit;
@@ -131,8 +132,7 @@ uses
   Atlas.IDE.Designer.Forms.Hosting.FitText,
   Atlas.IDE.Designer.Forms.Hosting.FormTextProps,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Designer.Forms.Hosting.Outlines,
-  Atlas.IDE.Designer.Forms.Hosting.ToolLogic;
+  Atlas.IDE.Designer.Forms.Hosting.Outlines;
 
 const
   cKeyPriority = 50;
@@ -170,7 +170,7 @@ end;
 
 /// <summary>Titel der Spalte unter AScreen (Client des Grids); AIndex 0, wenn keine getroffen ist, -1 ohne
 /// Spalten.</summary>
-function GridTitle(AGrid: TControl; const AScreen: TPoint; out AIndex: Integer): TRect;
+function GridTitle(AContext: TAtlasDesignerContext; AGrid: TControl; const AScreen: TPoint; out AIndex: Integer): TRect;
 var
   mColumns: TObject;
   mWidths: TArray<Integer>;
@@ -197,13 +197,13 @@ begin
   end;
   mStart := Ord(mOptions.Contains('dgIndicator')) * MulDiv(cIndicatorWidth, AGrid.CurrentPPI, 96);
   mLine := Ord(mOptions.Contains('dgColLines'));
-  AIndex := Max(0, TAtlasToolLogic.InlineCaption.ColumnAt(AGrid.ScreenToClient(AScreen).X, mWidths, mStart, mLine));
-  mLeft := TAtlasToolLogic.CaptionLayout.ColumnLeft(mWidths, mStart, mLine, AIndex);
+  AIndex := Max(0, AContext.Tool.InlineCaption.ColumnAt(AGrid.ScreenToClient(AScreen).X, mWidths, mStart, mLine));
+  mLeft := AContext.Tool.CaptionLayout.ColumnLeft(mWidths, mStart, mLine, AIndex);
   Result := Rect(mLeft, 0, mLeft + mWidths[AIndex],
     Abs(TControlAccess(AGrid).Font.Height) + MulDiv(cBandExtra, AGrid.CurrentPPI, 96));
 end;
 
-function PathAt(AComponent: TComponent; const AScreen: TPoint): string;
+function PathAt(AContext: TAtlasDesignerContext; AComponent: TComponent; const AScreen: TPoint): string;
 var
   mIndex: Integer;
 begin
@@ -212,15 +212,15 @@ begin
   begin
     Exit;
   end;
-  Result := TAtlasToolLogic.InlineCaption.PropertyFor(TAtlasDesignerAccess.ClassChain(AComponent),
+  Result := AContext.Tool.InlineCaption.PropertyFor(TAtlasDesignerAccess.ClassChain(AComponent),
     IsTextProp(AComponent, 'Caption'), TAtlasDesignerSettings.Current.DesignerInlineCaptionProperties);
   if Pos('*', Result) > 0 then
   begin
-    GridTitle(TControl(AComponent), AScreen, mIndex);
+    GridTitle(AContext, TControl(AComponent), AScreen, mIndex);
     Result := '';
     if mIndex >= 0 then
     begin
-      Result := TAtlasToolLogic.InlineCaption.ColumnPath(mIndex);
+      Result := AContext.Tool.InlineCaption.ColumnPath(mIndex);
     end;
   end;
 end;
@@ -246,14 +246,15 @@ begin
 end;
 
 /// <summary>Lage des Eingabefelds auf dem Bildschirm: über dem Text, nicht über der ganzen Komponente.</summary>
-function EditorRect(AHolder: TControl; const APath: string; const APoint: TPoint): TRect;
+function EditorRect(AContext: TAtlasDesignerContext; AHolder: TControl; const APath: string;
+  const APoint: TPoint): TRect;
 var
   mBand, mIndex: Integer;
   mKind: TAtlasCaptionHolder;
 begin
-  if TAtlasToolLogic.CaptionLayout.IsColumn(APath) then
+  if AContext.Tool.CaptionLayout.IsColumn(APath) then
   begin
-    Result := GridTitle(AHolder, APoint, mIndex);
+    Result := GridTitle(AContext, AHolder, APoint, mIndex);
     Result.SetLocation(AHolder.ClientToScreen(Result.TopLeft));
     Exit;
   end;
@@ -271,7 +272,7 @@ begin
   begin
     mKind := TAtlasCaptionHolder.TextControl;
   end;
-  Result := TAtlasToolLogic.CaptionLayout.EditorBand(ScreenRect(AHolder), mKind, mBand, cGroupIndent);
+  Result := AContext.Tool.CaptionLayout.EditorBand(ScreenRect(AHolder), mKind, mBand, cGroupIndent);
 end;
 
 function AlignmentOf(AHolder: TControl): TAlignment;
@@ -287,12 +288,12 @@ begin
   end;
 end;
 
-function FontOf(AHolder: TControl; const APath: string): TFont;
+function FontOf(AContext: TAtlasDesignerContext; AHolder: TControl; const APath: string): TFont;
 var
   mObject: TObject;
 begin
   Result := TControlAccess(AHolder).Font;
-  if TAtlasToolLogic.CaptionLayout.IsColumn(APath) then
+  if AContext.Tool.CaptionLayout.IsColumn(APath) then
   begin
     mObject := ObjectOf(AHolder, 'TitleFont');
     if mObject is TFont then
@@ -322,7 +323,7 @@ begin
   end;
 end;
 
-function Stops(ARoot: TComponent): TArray<TAtlasCaptionStop>;
+function Stops(AContext: TAtlasDesignerContext; ARoot: TComponent): TArray<TAtlasCaptionStop>;
 var
   mIndex: Integer;
   mControl: TControl;
@@ -333,7 +334,7 @@ begin
   Result := nil;
   for mIndex := 0 to ARoot.ComponentCount - 1 do
   begin
-    if not (ARoot.Components[mIndex] is TControl) or (PathAt(ARoot.Components[mIndex], cNoPoint) = '') then
+    if not (ARoot.Components[mIndex] is TControl) or (PathAt(AContext, ARoot.Components[mIndex], cNoPoint) = '') then
     begin
       Continue;
     end;
@@ -397,9 +398,9 @@ end;
 
 { TAtlasIdeInlineCaption }
 
-constructor TAtlasIdeInlineCaption.Create(const AOnMessage: TProc<string>);
+constructor TAtlasIdeInlineCaption.Create(AContext: TAtlasDesignerContext; const AOnMessage: TProc<string>);
 begin
-  inherited Create(AOnMessage);
+  inherited Create(AContext, AOnMessage);
   FLife := TAtlasLifeMark.Create;
   FKeys := TAtlasCaptionKeys.Create(cKeyPriority);
   FKeys.FOwner := Self;
@@ -445,7 +446,7 @@ begin
   Result := TAtlasSettings.Current.DesignerInlineCaption and Selected(mEditor, mRoot, AComponent);
   if Result then
   begin
-    APath := PathAt(AComponent, Mouse.CursorPos);
+    APath := PathAt(Context, AComponent, Mouse.CursorPos);
     Result := APath <> '';
   end;
 end;
@@ -472,11 +473,11 @@ begin
   mHolder := HolderOf(TControl(AComponent), APath);
   if FEditor = nil then
   begin
-    FEditor := TAtlasCaptionEditor.CreateEditor(nil, OwnerWindow, IdeColors);
+    FEditor := TAtlasCaptionEditor.CreateEditor(nil, OwnerWindow, IdeColors, Context);
   end;
   mSelf := Self;
-  FEditor.Open(EditorRect(mHolder, APath, APoint), FontOf(mHolder, APath), AlignmentOf(mHolder), mText,
-    TAtlasToolLogic.InlineCaption.CanBreak(FlagOf(mHolder, 'WordWrap'), mText),
+  FEditor.Open(EditorRect(Context, mHolder, APath, APoint), FontOf(Context, mHolder, APath), AlignmentOf(mHolder),
+    mText, Context.Tool.InlineCaption.CanBreak(FlagOf(mHolder, 'WordWrap'), mText),
     procedure(AEnd: TAtlasCaptionEnd; const AText: string)
     begin
       mSelf.Queue(AEnd, AText);
@@ -525,7 +526,7 @@ begin
     mComponent := mRoot.FindComponent(FEdit.Component);
     if mComponent <> nil then
     begin
-      OpenFor(mComponent, TAtlasToolLogic.InlineCaption.Toggled(FEdit.Path), FEdit.Point);
+      OpenFor(mComponent, Context.Tool.InlineCaption.Toggled(FEdit.Path), FEdit.Point);
     end;
   end;
 end;
@@ -564,18 +565,18 @@ var
   mWidth: Integer;
 begin
   if not TAtlasDesignerSettings.Current.DesignerInlineCaptionAutoWidth or FlagOf(AControl, 'AutoSize') or
-    TAtlasToolLogic.CaptionLayout.IsColumn(AChange.Path) then
+    Context.Tool.CaptionLayout.IsColumn(AChange.Path) then
   begin
     Exit;
   end;
-  mWidth := TAtlasIdeFitText.CommonWidth([AControl], ARoot);
+  mWidth := TAtlasIdeFitText.CommonWidth(Context, [AControl], ARoot);
   if mWidth <= AControl.Width then
   begin
     Exit;
   end;
   AChange.Resized := True;
   AChange.OldBounds := AControl.BoundsRect;
-  AControl.BoundsRect := TAtlasToolLogic.CaptionLayout.Fitted(AControl.BoundsRect, mWidth,
+  AControl.BoundsRect := Context.Tool.CaptionLayout.Fitted(AControl.BoundsRect, mWidth,
     (akRight in AControl.Anchors) and not (akLeft in AControl.Anchors));
 end;
 
@@ -596,7 +597,7 @@ begin
   for mIndex := 0 to AControl.Parent.ControlCount - 1 do
   begin
     if (AControl.Parent.Controls[mIndex].Owner = ARoot) and TAtlasFormTextProps.Read(AControl.Parent.Controls[mIndex],
-      PathAt(AControl.Parent.Controls[mIndex], cNoPoint), mText) then
+      PathAt(Context, AControl.Parent.Controls[mIndex], cNoPoint), mText) then
     begin
       if AControl.Parent.Controls[mIndex] = AControl then
       begin
@@ -613,7 +614,7 @@ begin
   end;
   mOutlines := nil;
   mArea := AControl.Parent.ClientRect;
-  for mIndex in TAtlasToolLogic.InlineCaption.Duplicates(mTexts, mSelf) + [mSelf] do
+  for mIndex in Context.Tool.InlineCaption.Duplicates(mTexts, mSelf) + [mSelf] do
   begin
     mOutlines := mOutlines + [TAtlasOutline.Create(mControls[mIndex].BoundsRect, mControls[mIndex].Name, True)];
     mArea.Union(mControls[mIndex].BoundsRect);
@@ -643,7 +644,7 @@ begin
   begin
     Exit;
   end;
-  mName := TAtlasToolLogic.InlineCaption.Next(TAtlasToolLogic.InlineCaption.Order(Stops(mRoot)), FEdit.Component,
+  mName := Context.Tool.InlineCaption.Next(Context.Tool.InlineCaption.Order(Stops(Context, mRoot)), FEdit.Component,
     ABack);
   mNext := nil;
   if mName <> '' then
@@ -658,7 +659,7 @@ begin
   begin
     TAtlasDesignerAccess.Select(TAtlasDesignerAccess.DesignerOf(mEditor), mRoot, [mNext]);
   end;
-  OpenFor(mNext, PathAt(mNext, cNoPoint), cNoPoint);
+  OpenFor(mNext, PathAt(Context, mNext, cNoPoint), cNoPoint);
 end;
 
 procedure TAtlasIdeInlineCaption.AppMessage(var AMsg: TMsg; var AHandled: Boolean);
@@ -698,7 +699,7 @@ begin
   begin
     mHit := mHit.Owner;
   end;
-  if (mHit = mComponent) and (PathAt(mComponent, Mouse.CursorPos) <> '') then
+  if (mHit = mComponent) and (PathAt(Context, mComponent, Mouse.CursorPos) <> '') then
   begin
     FClick.Component := mComponent.Name;
     FClick.Point := Mouse.CursorPos;
@@ -711,7 +712,7 @@ var
   mPoint: TPoint;
 begin
   mPoint := Mouse.CursorPos;
-  if FClick.Armed and TAtlasToolLogic.CaptionLayout.WithinDrag(FClick.Point, mPoint, GetSystemMetrics(SM_CXDRAG),
+  if FClick.Armed and Context.Tool.CaptionLayout.WithinDrag(FClick.Point, mPoint, GetSystemMetrics(SM_CXDRAG),
     GetSystemMetrics(SM_CYDRAG)) then
   begin
     // Folgt kein Doppelklick, war es der langsame zweite Klick.
@@ -732,7 +733,7 @@ begin
     TAtlasGuard.Run(TAtlasFeature.DesignerBar,
       procedure
       begin
-        OpenFor(mComponent, PathAt(mComponent, FClick.Point), FClick.Point);
+        OpenFor(mComponent, PathAt(Context, mComponent, FClick.Point), FClick.Point);
       end);
   end;
 end;

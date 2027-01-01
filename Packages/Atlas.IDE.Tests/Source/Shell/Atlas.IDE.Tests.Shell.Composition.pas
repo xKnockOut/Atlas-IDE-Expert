@@ -88,7 +88,9 @@ uses
   Atlas.IDE.Tests.Adapters.Module,
   Atlas.IDE.Tests.Adapters.Runs,
   Atlas.IDE.Tests.Adapters.Values,
+  Atlas.IDE.Tests.Testing.Contract.Explorer,
   Atlas.IDE.Tests.Testing.Contract.Service,
+  Atlas.IDE.Tests.Testing.Hosting.ExplorerWindow,
   Atlas.IDE.Tests.Testing.Providers.Service,
   Atlas.IDE.Tests.Testing.Adapters.Catalog,
   Atlas.IDE.Tests.Testing.Adapters.Profile,
@@ -235,6 +237,7 @@ var
   mService: TAtlasTestsService;
   mModule: TAtlasTestsModule;
   mRef: IInterface;
+  mWindow: IAtlasTestsExplorerWindow;
 begin
   Result := False;
   // Regel 7: zuerst die Vertragsversion von Base, gegen die dieses Modul übersetzt ist.
@@ -245,7 +248,9 @@ begin
   end;
   mService := TAtlasTestsService.Create;
   GLifetime := mService;
-  GLifetime.Attach(TestingServices(ModuleScope));
+  // Ein Fenster „Atlas-Tests“ je Anmeldung: für das Feature und für die Aktivitätsleiste.
+  mWindow := TAtlasIdeTestsExplorerWindow.Create;
+  GLifetime.Attach(TestingServices(ModuleScope, mWindow));
   mModule := TAtlasTestsModule.Create(ModuleHooks(mService, mService, mService));
   mRef := mModule as IAtlasModule;
   GScope := mRegistry.RegisterModule(mModule);
@@ -256,7 +261,7 @@ begin
   GScope.Provide(IAtlasAppliesSettings, mRef);
   GScope.Provide(IAtlasFollowsTheme, mRef);
   GScope.Provide(IAtlasKeySource, mRef);
-  GScope.Provide(IAtlasActivityItem, ExplorerActivityItem(mService));
+  GScope.Provide(IAtlasActivityItem, ExplorerActivityItem(mService, mWindow));
   ProvideAdapters(mService);
   // Balken der Testabdeckung (#275) und Ergebnisse des Mutationslaufs (#1460) in der Rinne.
   ProvideGutterMarks(GScope, mService);

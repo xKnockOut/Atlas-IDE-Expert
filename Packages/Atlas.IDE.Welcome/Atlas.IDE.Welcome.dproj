@@ -157,7 +157,6 @@
         <DCCReference Include="Source\Shell\Atlas.IDE.Welcome.Shell.Tiles.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.Welcome.Adapters.Listener.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Welcome.Shell.SettingsSection.Build.pas"/>
-        <DCCReference Include="Source\Adapters\Atlas.IDE.Welcome.Adapters.SettingsSection.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Welcome.Shell.Neighbors.pas"/>
         <DCCReference Include="Source\Features\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.IdePage.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.Welcome.Adapters.Projects.pas"/>
@@ -200,8 +199,9 @@
         <DCCReference Include="Source\Features\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.Push.pas"/>
         <DCCReference Include="Source\Features\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.QuickActions.pas"/>
         <DCCReference Include="Source\Features\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.QuickActions.Texts.pas"/>
-        <DCCReference Include="Source\Shell\Atlas.IDE.Welcome.Shell.SettingsSection.Layouts.pas"/>
-        <DCCReference Include="Source\Shell\Atlas.IDE.Welcome.Shell.SettingsSection.pas"/>
+        <DCCReference Include="Source\Features\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.SettingsSection.Layouts.pas"/>
+        <DCCReference Include="Source\Features\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.SettingsSection.pas"/>
+        <DCCReference Include="Source\Features\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.SettingsTexts.pas"/>
         <DCCReference Include="Source\Features\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.SearchBox.pas"/>
         <DCCReference Include="Source\Features\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.Setup.pas"/>
         <DCCReference Include="Source\Features\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.SetupPreview.pas"/>
@@ -236,7 +236,7 @@
         <DCCReference Include="Source\Shell\Atlas.IDE.Welcome.Shell.Settings.pas"/>
         <DCCReference Include="Source\Features\Page\Contract\Atlas.IDE.Welcome.Page.Contract.Rules.pas"/>
         <DCCReference Include="Source\Features\Page\Providers\Atlas.IDE.Welcome.Page.Providers.Rules.pas"/>
-        <DCCReference Include="Source\Core\Atlas.IDE.Welcome.Core.OwnTileTable.pas"/>
+        <DCCReference Include="Source\Features\Page\Providers\Atlas.IDE.Welcome.Page.Providers.OwnTileTable.pas"/>
         <DCCReference Include="Source\Features\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.OwnTileTexts.pas"/>
         <DCCReference Include="Source\Features\Page\Internals\Atlas.IDE.Welcome.Page.Internals.OwnTileInput.pas"/>
         <DCCReference Include="Source\Features\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.OwnTileQuery.pas"/>
@@ -249,7 +249,7 @@
         <DCCReference Include="Source\Adapters\Atlas.IDE.Welcome.Adapters.OwnTiles.Link.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.Welcome.Adapters.OwnTiles.View.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.Welcome.Adapters.Tiles.pas"/>
-        <DCCReference Include="Source\Shell\Atlas.IDE.Welcome.Shell.SettingsSection.OwnTiles.pas"/>
+        <DCCReference Include="Source\Features\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.SettingsSection.OwnTiles.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Welcome.Shell.OwnTileEditing.pas"/>
         <DCCReference Include="Source\Core\Atlas.IDE.Welcome.Core.Texts.pas"/>
         <DCCReference Include="Source\Core\Atlas.IDE.Welcome.Core.AutoOpen.pas"/>
@@ -262,6 +262,7 @@
         <DCCReference Include="Source\Features\Page\Contract\Atlas.IDE.Welcome.Page.Contract.PageRules.pas"/>
         <DCCReference Include="Source\Features\Page\Contract\Atlas.IDE.Welcome.Page.Contract.QuickActions.pas"/>
         <DCCReference Include="Source\Features\Page\Contract\Atlas.IDE.Welcome.Page.Contract.Sections.pas"/>
+        <DCCReference Include="Source\Features\Page\Contract\Atlas.IDE.Welcome.Page.Contract.SettingsPage.pas"/>
         <DCCReference Include="Source\Features\Page\Contract\Atlas.IDE.Welcome.Page.Contract.Unsaved.pas"/>
         <DCCReference Include="Source\Features\Page\Contract\Atlas.IDE.Welcome.Page.Contract.Work.pas"/>
         <DCCReference Include="Source\Features\Page\Internals\Atlas.IDE.Welcome.Page.Internals.Discover.pas"/>

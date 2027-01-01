@@ -20,6 +20,7 @@ interface
 uses
   System.SysUtils,
   Atlas.IDE.Designer.Forms.Contract.NameSuggest,
+  Atlas.IDE.Designer.Forms.Hosting.Context,
   Atlas.IDE.Designer.Forms.Hosting.BarView,
   Atlas.IDE.Designer.Forms.Hosting.Settings;
 
@@ -28,12 +29,13 @@ type
   public const
     cId = 'nameSuggest';
   private
+    FContext: TAtlasDesignerContext;
     FOnMessage: TProc<string>;
     FLastForm: string;
     FLast: TArray<TAtlasNamePair>;
   public
     /// <summary>AOnMessage: Zeile in der Meldungsansicht.</summary>
-    constructor Create(const AOnMessage: TProc<string>);
+    constructor Create(AContext: TAtlasDesignerContext; const AOnMessage: TProc<string>);
     /// <summary>Knopf nach den Einstellungen; Id leer, wenn ausgeschaltet.</summary>
     class function Button(const ASettings: TAtlasDesignerValues): TAtlasDesignerButton; static;
     /// <summary>Klick: Dialog für das Formular im aktiven Designer.</summary>
@@ -62,8 +64,7 @@ uses
   Atlas.IDE.Designer.Forms.Hosting.Model,
   Atlas.IDE.Designer.Forms.Hosting.Services,
   Atlas.IDE.Base.Foundation.CodeEdits,
-  Atlas.ToolsApi.Windows.DockWindow,
-  Atlas.IDE.Designer.Forms.Hosting.ModelLogic;
+  Atlas.ToolsApi.Windows.DockWindow;
 
 type
   TEventRef = record
@@ -128,8 +129,8 @@ begin
   end;
 end;
 
-function InputOf(AComponent, ARoot: TComponent; const ADesigner: IDesigner; const ALabels: TArray<TAtlasNameLabel>;
-  const AScale: TAtlasDesignScale): TAtlasNameInput;
+function InputOf(AContext: TAtlasDesignerContext; AComponent, ARoot: TComponent; const ADesigner: IDesigner;
+  const ALabels: TArray<TAtlasNameLabel>; const AScale: TAtlasDesignScale): TAtlasNameInput;
 var
   mEvents: TArray<TEventRef>;
 begin
@@ -142,7 +143,7 @@ begin
   end;
   if AComponent is TControl then
   begin
-    Result.LabelText := TAtlasModelLogic.NameSuggest.LabelFor(AComponent.Name,
+    Result.LabelText := AContext.Model.NameSuggest.LabelFor(AComponent.Name,
       TAtlasDesignerAccess.ParentNameOf(TControl(AComponent), ARoot), AScale.ToDesign(TControl(AComponent).BoundsRect),
       ALabels);
   end;
@@ -166,16 +167,16 @@ begin
   end;
 end;
 
-function OptionsOf(const ASettings: TAtlasDesignerValues): TAtlasNameOptions;
+function OptionsOf(AContext: TAtlasDesignerContext; const ASettings: TAtlasDesignerValues): TAtlasNameOptions;
 begin
   Result := Default(TAtlasNameOptions);
-  Result.Sources := TAtlasModelLogic.NameSuggest.ParseSources(ASettings.DesignerNameSuggestSources);
-  Result.Umlauts := TAtlasModelLogic.NameSuggest.ParseUmlauts(ASettings.DesignerNameSuggestUmlauts);
+  Result.Sources := AContext.Model.NameSuggest.ParseSources(ASettings.DesignerNameSuggestSources);
+  Result.Umlauts := AContext.Model.NameSuggest.ParseUmlauts(ASettings.DesignerNameSuggestUmlauts);
   Result.Prefixes := ASettings.DesignerNameSuggestPrefixes;
 end;
 
 /// <summary>Zeilen für den Dialog: Komponenten mit Standardnamen und ihre Vorschläge.</summary>
-function RowsOf(ARoot: TComponent; const ADesigner: IDesigner): TArray<TAtlasNameRow>;
+function RowsOf(AContext: TAtlasDesignerContext; ARoot: TComponent; const ADesigner: IDesigner): TArray<TAtlasNameRow>;
 var
   mScale: TAtlasDesignScale;
   mLabels: TArray<TAtlasNameLabel>;
@@ -195,13 +196,13 @@ begin
   begin
     mComponent := ARoot.Components[mIndex];
     mTaken := mTaken + [mComponent.Name];
-    if (mComponent.Name <> '') and TAtlasModelLogic.NameSuggest.IsDefaultName(mComponent.Name,
-      mComponent.ClassName) then
+    if (mComponent.Name <> '') and AContext.Model.NameSuggest.IsDefaultName(mComponent.Name, mComponent.ClassName) then
     begin
-      mInputs := mInputs + [InputOf(mComponent, ARoot, ADesigner, mLabels, mScale)];
+      mInputs := mInputs + [InputOf(AContext, mComponent, ARoot, ADesigner, mLabels, mScale)];
     end;
   end;
-  mProposals := TAtlasModelLogic.NameSuggest.Propose(mInputs, OptionsOf(TAtlasDesignerSettings.Current), mTaken);
+  mProposals := AContext.Model.NameSuggest.Propose(mInputs, OptionsOf(AContext, TAtlasDesignerSettings.Current),
+    mTaken);
   for mIndex := 0 to High(mProposals) do
   begin
     mRow := Default(TAtlasNameRow);
@@ -230,8 +231,8 @@ type
   end;
 
 /// <summary>Benennt die Handler mit Standardnamen von AComponent mit; ergänzt APairs.</summary>
-function RenameHandlers(AComponent: TComponent; const ADesigner: IDesigner; const APair: TAtlasNamePair;
-  var APairs: TArray<TAtlasNamePair>): Integer;
+function RenameHandlers(AContext: TAtlasDesignerContext; AComponent: TComponent; const ADesigner: IDesigner;
+  const APair: TAtlasNamePair; var APairs: TArray<TAtlasNamePair>): Integer;
 var
   mEvents: TArray<TEventRef>;
   mHandler: string;
@@ -241,7 +242,7 @@ begin
   for mHandler in HandlersOf(AComponent, ADesigner, mEvents) do
   begin
     mPair.OldName := mHandler;
-    mPair.NewName := TAtlasModelLogic.NameSuggest.HandlerName(mHandler, APair.OldName, APair.NewName);
+    mPair.NewName := AContext.Model.NameSuggest.HandlerName(mHandler, APair.OldName, APair.NewName);
     if (mPair.NewName = '') or ADesigner.MethodExists(mPair.NewName) or not ADesigner.MethodExists(mHandler) then
     begin
       Continue;
@@ -253,8 +254,8 @@ begin
 end;
 
 /// <summary>Übrige Verwendungen der alten Namen in der Unit des Formulars.</summary>
-function RenameInCode(const AEditor: IOTAFormEditor; const APairs: TArray<TAtlasNamePair>;
-  const AOnMessage: TProc<string>): Integer;
+function RenameInCode(AContext: TAtlasDesignerContext; const AEditor: IOTAFormEditor;
+  const APairs: TArray<TAtlasNamePair>; const AOnMessage: TProc<string>): Integer;
 var
   mFile: TLspFileEdits;
   mText: string;
@@ -267,10 +268,10 @@ begin
   Result := 0;
   mFile := Default(TLspFileEdits);
   mFile.FileName := ChangeFileExt(AEditor.FileName, '.pas');
-  mText := TAtlasFormsServices.CurrentText(mFile.FileName);
+  mText := AContext.Services.CurrentText(mFile.FileName);
   for mPair in APairs do
   begin
-    for mPlace in TAtlasModelLogic.NameSuggest.Places(mText, mPair.OldName) do
+    for mPlace in AContext.Model.NameSuggest.Places(mText, mPair.OldName) do
     begin
       mEdit := Default(TLspTextEdit);
       mEdit.StartPos := TLspTextPosition.Create(mPlace.Line, mPlace.Character);
@@ -285,7 +286,7 @@ begin
   end;
   mWorkspace := Default(TLspWorkspaceEdit);
   mWorkspace.Files := [mFile];
-  mResult := TAtlasFormsServices.Apply(mWorkspace, TAtlasUnopenedPolicy.OpenInEditor,
+  mResult := AContext.Services.Apply(mWorkspace, TAtlasUnopenedPolicy.OpenInEditor,
     TAtlasDesignerViewStrings.Text(TAtlasDesignerViewTextId.NameAction));
   if mResult.Error <> '' then
   begin
@@ -296,7 +297,8 @@ begin
 end;
 
 /// <summary>Benennt die Komponenten aus APairs um (Designer, Handler, Code); liefert die gelungenen Paare.</summary>
-function RenameAll(const AEditor: IOTAFormEditor; ARoot: TComponent; const APairs: TArray<TAtlasNamePair>;
+function RenameAll(AContext: TAtlasDesignerContext; const AEditor: IOTAFormEditor; ARoot: TComponent;
+  const APairs: TArray<TAtlasNamePair>;
   const AOnMessage: TProc<string>; out ACount: TRenameCount): TArray<TAtlasNamePair>;
 var
   mDesigner: IDesigner;
@@ -330,18 +332,18 @@ begin
     Inc(ACount.Components);
     if TAtlasDesignerSettings.Current.DesignerNameSuggestRenameHandlers then
     begin
-      Inc(ACount.Handlers, RenameHandlers(mComponent, mDesigner, mPair, mCode));
+      Inc(ACount.Handlers, RenameHandlers(AContext, mComponent, mDesigner, mPair, mCode));
     end;
   end;
   if ACount.Components > 0 then
   begin
     mDesigner.Modified;
-    ACount.Places := RenameInCode(AEditor, mCode, AOnMessage);
+    ACount.Places := RenameInCode(AContext, AEditor, mCode, AOnMessage);
   end;
 end;
 
 /// <summary>Zeilen mit Haken und gültigem, geändertem Namen.</summary>
-function ChosenPairs(const ARows: TArray<TAtlasNameRow>): TArray<TAtlasNamePair>;
+function ChosenPairs(AContext: TAtlasDesignerContext; const ARows: TArray<TAtlasNameRow>): TArray<TAtlasNamePair>;
 var
   mRow: TAtlasNameRow;
   mPair: TAtlasNamePair;
@@ -349,7 +351,7 @@ begin
   Result := nil;
   for mRow in ARows do
   begin
-    if mRow.Checked and TAtlasModelLogic.NameSuggest.CanRename(mRow.OldName, mRow.NewName) then
+    if mRow.Checked and AContext.Model.NameSuggest.CanRename(mRow.OldName, mRow.NewName) then
     begin
       mPair.OldName := mRow.OldName;
       mPair.NewName := mRow.NewName;
@@ -358,38 +360,33 @@ begin
   end;
 end;
 
-/// <summary>Gewählte Zeilen umbenennen; gelungene Paare für „Rückgängig“ in ALast und ALastForm.</summary>
-procedure ApplyRows(const AEditor: IOTAFormEditor; ARoot: TComponent; const ARows: TArray<TAtlasNameRow>;
-  const AOnMessage: TProc<string>; var ALast: TArray<TAtlasNamePair>; var ALastForm: string);
+/// <summary>Gewählte Zeilen umbenennen; liefert die gelungenen Paare.</summary>
+function ApplyRows(AContext: TAtlasDesignerContext; const AEditor: IOTAFormEditor; ARoot: TComponent;
+  const ARows: TArray<TAtlasNameRow>; const AOnMessage: TProc<string>): TArray<TAtlasNamePair>;
 var
-  mDone: TArray<TAtlasNamePair>;
   mCount: TRenameCount;
 begin
-  mDone := RenameAll(AEditor, ARoot, ChosenPairs(ARows), AOnMessage, mCount);
-  if Length(mDone) > 0 then
-  begin
-    ALast := mDone;
-    ALastForm := ARoot.Name;
-  end;
+  Result := RenameAll(AContext, AEditor, ARoot, ChosenPairs(AContext, ARows), AOnMessage, mCount);
   AOnMessage(TAtlasDesignerViewStrings.Fmt(TAtlasDesignerViewTextId.NameDone, [mCount.Components, mCount.Handlers,
     mCount.Places]));
 end;
 
 /// <summary>Letzte Umbenennung ALast zurück.</summary>
-procedure UndoLast(const AEditor: IOTAFormEditor; ARoot: TComponent; const ALast: TArray<TAtlasNamePair>;
-  const AOnMessage: TProc<string>);
+procedure UndoLast(AContext: TAtlasDesignerContext; const AEditor: IOTAFormEditor; ARoot: TComponent;
+  const ALast: TArray<TAtlasNamePair>; const AOnMessage: TProc<string>);
 var
   mCount: TRenameCount;
 begin
-  RenameAll(AEditor, ARoot, TAtlasModelLogic.NameSuggest.Reversed(ALast), AOnMessage, mCount);
+  RenameAll(AContext, AEditor, ARoot, AContext.Model.NameSuggest.Reversed(ALast), AOnMessage, mCount);
   AOnMessage(TAtlasDesignerViewStrings.Fmt(TAtlasDesignerViewTextId.NameUndone, [mCount.Components]));
 end;
 
 { TAtlasIdeNameSuggest }
 
-constructor TAtlasIdeNameSuggest.Create(const AOnMessage: TProc<string>);
+constructor TAtlasIdeNameSuggest.Create(AContext: TAtlasDesignerContext; const AOnMessage: TProc<string>);
 begin
   inherited Create;
+  FContext := AContext;
   FOnMessage := AOnMessage;
 end;
 
@@ -407,6 +404,7 @@ procedure TAtlasIdeNameSuggest.Run;
 var
   mEditor: IOTAFormEditor;
   mRoot: TComponent;
+  mDone: TArray<TAtlasNamePair>;
   mRows: TArray<TAtlasNameRow>;
   mCanUndo: Boolean;
   mDesigner: IDesigner;
@@ -423,7 +421,7 @@ begin
     FOnMessage(TAtlasDesignerViewStrings.Text(TAtlasDesignerViewTextId.ToolNoForm));
     Exit;
   end;
-  mRows := RowsOf(mRoot, mDesigner);
+  mRows := RowsOf(FContext, mRoot, mDesigner);
   mCanUndo := (Length(FLast) > 0) and SameText(FLastForm, mRoot.Name);
   if (Length(mRows) = 0) and not mCanUndo then
   begin
@@ -448,11 +446,16 @@ begin
   end;
   if mResult = TAtlasNameDialogResult.Apply then
   begin
-    ApplyRows(mEditor, mRoot, mRows, FOnMessage, FLast, FLastForm);
+    mDone := ApplyRows(FContext, mEditor, mRoot, mRows, FOnMessage);
+    if Length(mDone) > 0 then
+    begin
+      FLast := mDone;
+      FLastForm := mRoot.Name;
+    end;
   end
   else
   begin
-    UndoLast(mEditor, mRoot, FLast, FOnMessage);
+    UndoLast(FContext, mEditor, mRoot, FLast, FOnMessage);
     FLast := nil;
   end;
 end;

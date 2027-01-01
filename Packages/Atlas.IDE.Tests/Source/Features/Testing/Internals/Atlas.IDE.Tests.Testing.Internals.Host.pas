@@ -135,6 +135,7 @@ type
 implementation
 
 uses
+  Atlas.Plugin.ActivityBar.Contract,
   Atlas.Plugin.Calls.Optional,
   Atlas.IDE.Tests.Testing.Contract.Benchmark,
   Atlas.IDE.Tests.Testing.Contract.Bisect,
@@ -223,6 +224,7 @@ type
     function View: IAtlasTestsExplorerView;
     function Visible: Boolean;
     procedure Hide;
+    procedure DockTo(ASide: TAtlasActivitySide);
     procedure ApplyTheme;
     procedure SetOnView(const AOnView: TProc<IAtlasTestsExplorerView>);
   end;
@@ -484,6 +486,11 @@ begin
 end;
 
 procedure TAtlasTestsNoExplorerWindow.Hide;
+begin
+  // Ohne IDE kein Fenster.
+end;
+
+procedure TAtlasTestsNoExplorerWindow.DockTo(ASide: TAtlasActivitySide);
 begin
   // Ohne IDE kein Fenster.
 end;

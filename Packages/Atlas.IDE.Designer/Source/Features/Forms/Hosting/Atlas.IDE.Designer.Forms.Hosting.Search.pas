@@ -39,6 +39,7 @@ uses
   Vcl.Controls,
   Vcl.Graphics,
   Vcl.Forms,
+  Atlas.IDE.Designer.Forms.Hosting.Logic,
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Palette,
   Atlas.IDE.Designer.Forms.Contract.Components,
@@ -72,6 +73,8 @@ type
     const AItem: TAtlasDesignerItem);
 
   TAtlasComponentSearchWindow = class(TAtlasPopupForm)
+  private
+    FLogic: TAtlasDesignerLogic;
   private type
     THit = (None, Chip, Grouping, Row, Action);
     THitArea = record
@@ -101,9 +104,9 @@ type
       RowTops: TArray<Integer>;
       Selected: Integer;
       Scroll: Integer;
-      /// <summary>Baut die Zeilen aus AItems und den Treffern neu auf.</summary>
+      /// <summary>Baut die Zeilen aus AItems und den Treffern neu auf; AGroups gliedert sie.</summary>
       procedure Rebuild(const AItems: TArray<TAtlasDesignerItem>; const AFormName: string;
-        const AMetrics: TMetrics);
+        const AMetrics: TMetrics; const AGroups: IAtlasDesignerRowGroups);
       /// <summary>Wählt den ersten Treffer.</summary>
       procedure SelectFirstItem;
       /// <summary>Wählt die Komponente AName.</summary>
@@ -230,7 +233,7 @@ type
   public
     /// <summary>Suchfenster mit den Optionen AOptions über den Komponenten.</summary>
     constructor CreateSearch(AOwner: TComponent; const AOptions: TAtlasComponentSearchOptions;
-      const AItems: TArray<TAtlasDesignerItem>; const AColors: TAtlasColors);
+      const AItems: TArray<TAtlasDesignerItem>; const AColors: TAtlasColors; ALogic: TAtlasDesignerLogic);
     destructor Destroy; override;
     /// <summary>Zeigen: gemerkte Lage oder über AArea (Arbeitsfläche des Monitors).</summary>
     procedure ShowOver(const AArea: TRect);
@@ -275,9 +278,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Vcl.Theme.Service,
-  Atlas.IDE.Designer.Forms.Hosting.Texts,
-  Atlas.IDE.Designer.Forms.Hosting.LayoutLogic,
-  Atlas.IDE.Designer.Forms.Hosting.ModelLogic;
+  Atlas.IDE.Designer.Forms.Hosting.Texts;
 
 const
   cCompactRows = 12;
@@ -445,11 +446,11 @@ end;
 { TAtlasComponentSearchWindow.TState }
 
 procedure TAtlasComponentSearchWindow.TState.Rebuild(const AItems: TArray<TAtlasDesignerItem>;
-  const AFormName: string; const AMetrics: TMetrics);
+  const AFormName: string; const AMetrics: TMetrics; const AGroups: IAtlasDesignerRowGroups);
 var
   mRow, mTop: Integer;
 begin
-  Rows := TAtlasLayoutLogic.DesignerRowGroups.Rows(AItems, Hits, Grouping, AFormName);
+  Rows := AGroups.Rows(AItems, Hits, Grouping, AFormName);
   SetLength(RowTops, Length(Rows) + 1);
   mTop := 0;
   for mRow := 0 to High(Rows) do
@@ -1319,10 +1320,11 @@ end;
 { TAtlasComponentSearchWindow }
 
 constructor TAtlasComponentSearchWindow.CreateSearch(AOwner: TComponent; const AOptions: TAtlasComponentSearchOptions;
-  const AItems: TArray<TAtlasDesignerItem>; const AColors: TAtlasColors);
+  const AItems: TArray<TAtlasDesignerItem>; const AColors: TAtlasColors; ALogic: TAtlasDesignerLogic);
 begin
   // Lage setzt ShowOver (gemerkt oder über der Arbeitsfläche); Rahmen, Schatten und Farben die Basis.
   inherited CreatePopup(AOwner, AColors);
+  FLogic := ALogic;
   PaintsAll := True;
   Caption := TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerSearchTitle);
   Rounded := True;
@@ -1493,9 +1495,8 @@ end;
 
 procedure TAtlasComponentSearchWindow.Refilter(const AKeep: string);
 begin
-  FState.Hits := TAtlasModelLogic.DesignerSearch.Find(FItems, FState.Pattern, FState.Fields, FState.Kind,
-    FOptions.Fuzzy);
-  FState.Rebuild(FItems, FOptions.FormName, FPainter.Metrics);
+  FState.Hits := FLogic.Model.DesignerSearch.Find(FItems, FState.Pattern, FState.Fields, FState.Kind, FOptions.Fuzzy);
+  FState.Rebuild(FItems, FOptions.FormName, FPainter.Metrics, FLogic.Layout.DesignerRowGroups);
   FState.SelectName(FItems, AKeep);
   if FState.Selected < 0 then
   begin

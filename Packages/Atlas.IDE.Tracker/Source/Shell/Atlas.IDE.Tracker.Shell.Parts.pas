@@ -70,7 +70,6 @@ uses
   Atlas.Plugin.Registration.Contract,
   Atlas.IDE.Base.Core.Modules.FeatureParts,
   Atlas.IDE.Base.Core.Modules.ActivityItem,
-  Atlas.IDE.Tracker.Issues.Hosting.BoardWindow,
   Atlas.IDE.Base.Core.LineChanges,
   Atlas.IDE.Tracker.Issues.Hosting.CodeLinks,
   Atlas.IDE.Tracker.Issues.Hosting.BlameLinks,
@@ -80,12 +79,14 @@ uses
   Atlas.IDE.Tracker.Shell.HostAdapters,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.IDE.Tracker.Shell.Windows,
+  Atlas.IDE.Tracker.Shell.Environment,
   Atlas.IDE.Tracker.Shell.CodeLinkHooks,
   Atlas.IDE.Tracker.Shell.Mentions,
   Atlas.IDE.Tracker.Shell.Avatars,
   Atlas.IDE.Tracker.Shell.IssueCounts,
   Atlas.IDE.Tracker.Shell.TestResults,
   Atlas.IDE.Tracker.Shell.MyIssues,
+  Atlas.IDE.Tracker.Issues.Contract.Board,
   Atlas.IDE.Tracker.Issues.Contract.Session;
 
 var
@@ -486,6 +487,39 @@ begin
   end;
 end;
 
+/// <summary>Ist „Atlas-Board“ zu sehen?</summary>
+function BoardShown: Boolean;
+var
+  mWindow: IAtlasBoardWindow;
+begin
+  mWindow := TAtlasTrackerShellEnvironment.Board;
+  Result := (mWindow <> nil) and mWindow.Visible;
+end;
+
+/// <summary>„Atlas-Board“ ausblenden.</summary>
+procedure HideBoard;
+var
+  mWindow: IAtlasBoardWindow;
+begin
+  mWindow := TAtlasTrackerShellEnvironment.Board;
+  if mWindow <> nil then
+  begin
+    mWindow.Hide;
+  end;
+end;
+
+/// <summary>„Atlas-Board“ auf der Seite ASide einer Aktivitätsleiste andocken.</summary>
+procedure DockBoard(ASide: TAtlasActivitySide);
+var
+  mWindow: IAtlasBoardWindow;
+begin
+  mWindow := TAtlasTrackerShellEnvironment.Board;
+  if mWindow <> nil then
+  begin
+    mWindow.DockTo(ASide);
+  end;
+end;
+
 class function TAtlasTrackerParts.ActivityItem: IAtlasActivityItem;
 const
   cId = 'atlas.issues';
@@ -499,10 +533,10 @@ begin
   mParts := Default(TAtlasActivityItemParts);
   mParts.Info := TAtlasActivityItem.NewInfo(cId, TAtlasCommandsStrings.Text(TAtlasCommandsTextId.ActivityIssues),
     cGlyph, TAtlasActivitySide.Right, cOrder);
-  mParts.IsShown := TAtlasIdeBoardWindow.Visible;
+  mParts.IsShown := BoardShown;
   mParts.Show := ShowBoard;
-  mParts.Hide := TAtlasIdeBoardWindow.Hide;
-  mParts.DockTo := TAtlasIdeBoardWindow.DockTo;
+  mParts.Hide := HideBoard;
+  mParts.DockTo := DockBoard;
   Result := TAtlasActivityItem.Create(mParts);
 end;
 

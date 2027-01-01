@@ -18,25 +18,29 @@ uses
   System.SysUtils,
   System.Classes,
   Vcl.Graphics,
-  Vcl.Controls;
+  Vcl.Controls,
+  Atlas.IDE.Designer.Forms.Hosting.Context;
 
 type
   TAtlasIdeFitText = class
   public
     /// <summary>Breite des längsten Texts von AControl in seiner Schrift; -1 ohne Text.</summary>
-    class function TextWidth(AControl: TControl; const ASources: string): Integer; static;
+    class function TextWidth(AContext: TAtlasDesignerContext; AControl: TControl; const ASources: string): Integer;
+      static;
     /// <summary>Anteil des Steuerelements neben dem Text (Kästchen, Pfeil, Glyph) bei 96 dpi; auch für die
     /// Vorschau in anderen Skalierungen (#607).</summary>
     class function ExtraWidth(AControl: TControl): Integer; static;
     /// <summary>Veröffentlichte Schrift von AControl; nil ohne Font.</summary>
     class function FontOfControl(AControl: TControl): TFont; static;
     /// <summary>Steuerelemente mit Text unter ASelected (Geschwister der ersten).</summary>
-    class function Candidates(const ASelected: TArray<TComponent>): TArray<TControl>; static;
+    class function Candidates(AContext: TAtlasDesignerContext; const ASelected: TArray<TComponent>): TArray<TControl>;
+      static;
     /// <summary>Gemeinsame Breite der Steuerelemente nach Text, Innenabstand und Mindestbreite (in Pixeln der
     /// Designgröße von ARoot); auch für die Knopfleiste (#732).</summary>
-    class function CommonWidth(const AControls: TArray<TControl>; ARoot: TComponent): Integer; static;
+    class function CommonWidth(AContext: TAtlasDesignerContext; const AControls: TArray<TControl>;
+      ARoot: TComponent): Integer; static;
     /// <summary>Befehl ausführen; Meldungen über AOnMessage.</summary>
-    class procedure Execute(const AOnMessage: TProc<string>); static;
+    class procedure Execute(AContext: TAtlasDesignerContext; const AOnMessage: TProc<string>); static;
   end;
 
 implementation
@@ -52,8 +56,7 @@ uses
   Atlas.IDE.Designer.Forms.Contract.FitText,
   Atlas.IDE.Designer.Forms.Hosting.Settings,
   Atlas.IDE.Designer.Forms.Hosting.Texts,
-  Atlas.IDE.Designer.Forms.Hosting.Access,
-  Atlas.IDE.Designer.Forms.Hosting.LayoutLogic;
+  Atlas.IDE.Designer.Forms.Hosting.Access;
 
 const
   /// <summary>Kästchen samt Abstand bei 96 dpi.</summary>
@@ -125,7 +128,8 @@ end;
 
 { TAtlasIdeFitText }
 
-class function TAtlasIdeFitText.TextWidth(AControl: TControl; const ASources: string): Integer;
+class function TAtlasIdeFitText.TextWidth(AContext: TAtlasDesignerContext; AControl: TControl;
+  const ASources: string): Integer;
 var
   mFont: TFont;
   mTexts: TArray<string>;
@@ -144,7 +148,7 @@ begin
     mBitmap.Canvas.Font.Assign(mFont);
     for mText in mTexts do
     begin
-      for mLine in TAtlasLayoutLogic.FitText.Lines(mText) do
+      for mLine in AContext.Layout.FitText.Lines(mText) do
       begin
         if mBitmap.Canvas.TextWidth(mLine) > Result then
         begin
@@ -213,7 +217,8 @@ begin
   end;
 end;
 
-class function TAtlasIdeFitText.Candidates(const ASelected: TArray<TComponent>): TArray<TControl>;
+class function TAtlasIdeFitText.Candidates(AContext: TAtlasDesignerContext;
+  const ASelected: TArray<TComponent>): TArray<TControl>;
 var
   mComponent: TComponent;
   mParent: TWinControl;
@@ -225,7 +230,7 @@ begin
   for mComponent in ASelected do
   begin
     if not (mComponent is TControl) or (TControl(mComponent).Parent = nil) or
-      (TextWidth(TControl(mComponent), mSources) < 0) then
+      (TextWidth(AContext, TControl(mComponent), mSources) < 0) then
     begin
       Continue;
     end;
@@ -241,7 +246,8 @@ begin
 end;
 
 /// <summary>Eingaben für TAtlasFitText; AFixed sammelt die Namen der Steuerelemente, deren Breite bleibt.</summary>
-function ItemsOf(const AControls: TArray<TControl>; APpi: Integer; out AFixed: TArray<string>): TArray<TAtlasFitItem>;
+function ItemsOf(AContext: TAtlasDesignerContext; const AControls: TArray<TControl>; APpi: Integer;
+  out AFixed: TArray<string>): TArray<TAtlasFitItem>;
 var
   mControl: TControl;
   mSources: string;
@@ -251,8 +257,8 @@ begin
   mSources := TAtlasDesignerSettings.Current.DesignerFitToTextSources;
   for mControl in AControls do
   begin
-    Result := Result + [TAtlasFitItem.Create(mControl.BoundsRect, TAtlasIdeFitText.TextWidth(mControl, mSources),
-      MulDiv(ExtraOf(mControl), APpi, cDefaultPpi), FixedWidth(mControl), akRight in mControl.Anchors)];
+    Result := Result + [TAtlasFitItem.Create(mControl.BoundsRect, TAtlasIdeFitText.TextWidth(AContext, mControl,
+      mSources), MulDiv(ExtraOf(mControl), APpi, cDefaultPpi), FixedWidth(mControl), akRight in mControl.Anchors)];
     if FixedWidth(mControl) then
     begin
       AFixed := AFixed + [mControl.Name];
@@ -260,7 +266,8 @@ begin
   end;
 end;
 
-class function TAtlasIdeFitText.CommonWidth(const AControls: TArray<TControl>; ARoot: TComponent): Integer;
+class function TAtlasIdeFitText.CommonWidth(AContext: TAtlasDesignerContext; const AControls: TArray<TControl>;
+  ARoot: TComponent): Integer;
 var
   mFixed: TArray<string>;
   mPpi: Integer;
@@ -268,12 +275,12 @@ var
 begin
   mSettings := TAtlasDesignerSettings.Current;
   mPpi := TAtlasDesignerAccess.PpiOf(ARoot);
-  Result := TAtlasLayoutLogic.FitText.Width(ItemsOf(AControls, mPpi, mFixed), MulDiv(mSettings.DesignerFitToTextPadding,
-    mPpi,
-    cDefaultPpi), MulDiv(mSettings.DesignerFitToTextMinWidth, mPpi, cDefaultPpi));
+  Result := AContext.Layout.FitText.Width(ItemsOf(AContext, AControls, mPpi, mFixed),
+    MulDiv(mSettings.DesignerFitToTextPadding, mPpi, cDefaultPpi), MulDiv(mSettings.DesignerFitToTextMinWidth, mPpi,
+    cDefaultPpi));
 end;
 
-class procedure TAtlasIdeFitText.Execute(const AOnMessage: TProc<string>);
+class procedure TAtlasIdeFitText.Execute(AContext: TAtlasDesignerContext; const AOnMessage: TProc<string>);
 var
   mEditor: IOTAFormEditor;
   mRoot: TComponent;
@@ -289,15 +296,15 @@ begin
     Exit;
   end;
   mDesigner := TAtlasDesignerAccess.DesignerOf(mEditor);
-  mControls := Candidates(TAtlasDesignerAccess.Selection(mEditor, mRoot));
+  mControls := Candidates(AContext, TAtlasDesignerAccess.Selection(mEditor, mRoot));
   if (mDesigner = nil) or (Length(mControls) = 0) then
   begin
     AOnMessage(TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerFitNoText));
     Exit;
   end;
-  mItems := ItemsOf(mControls, TAtlasDesignerAccess.PpiOf(mRoot), mFixed);
-  mWidth := CommonWidth(mControls, mRoot);
-  mNew := TAtlasLayoutLogic.FitText.Apply(mItems, mWidth, mControls[0].Parent.ClientWidth);
+  mItems := ItemsOf(AContext, mControls, TAtlasDesignerAccess.PpiOf(mRoot), mFixed);
+  mWidth := CommonWidth(AContext, mControls, mRoot);
+  mNew := AContext.Layout.FitText.Apply(mItems, mWidth, mControls[0].Parent.ClientWidth);
   for mIndex := 0 to High(mControls) do
   begin
     if mNew[mIndex] <> mControls[mIndex].BoundsRect then

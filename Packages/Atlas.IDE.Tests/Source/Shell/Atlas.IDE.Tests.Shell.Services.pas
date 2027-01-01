@@ -11,10 +11,13 @@ interface
 uses
   System.SysUtils,
   Atlas.IDE.Base.Foundation.Modules,
+  Atlas.IDE.Tests.Testing.Contract.Explorer,
   Atlas.IDE.Tests.Testing.Contract.Host;
 
-/// <summary>Alle Dienste für das Feature; AScopeOf liefert den Scope des Moduls, nil vor dem Anmelden.</summary>
-function TestingServices(const AScopeOf: TFunc<IAtlasModuleScope>): TAtlasTestsHostServices;
+/// <summary>Alle Dienste für das Feature; AScopeOf liefert den Scope des Moduls, nil vor dem Anmelden, AWindow ist das
+/// Fenster „Atlas-Tests“.</summary>
+function TestingServices(const AScopeOf: TFunc<IAtlasModuleScope>;
+  const AWindow: IAtlasTestsExplorerWindow): TAtlasTestsHostServices;
 
 implementation
 
@@ -32,7 +35,6 @@ uses
   Atlas.IDE.Tests.Testing.Providers.TraceRegistry,
   Atlas.IDE.Tests.Testing.Hosting.Dialogs,
   Atlas.IDE.Tests.Testing.Hosting.BreakingWindows,
-  Atlas.IDE.Tests.Testing.Hosting.ExplorerWindow,
   Atlas.IDE.Tests.Shell.IdeServices,
   Atlas.IDE.Tests.Shell.Lenses;
 
@@ -120,21 +122,25 @@ begin
     end;
 end;
 
-/// <summary>Dialoge, Fenster und Marken hinter dem Zeilenende.</summary>
-procedure FillWindows(var AServices: TAtlasTestsHostServices);
+/// <summary>Dialoge, Fenster AWindow und Marken hinter dem Zeilenende.</summary>
+procedure FillWindows(var AServices: TAtlasTestsHostServices; const AWindow: IAtlasTestsExplorerWindow);
+var
+  mViews: IAtlasTestsLensViews;
 begin
   AServices.Dialogs := TAtlasTestsDialogWindows.Create;
-  AServices.ExplorerWindow := TAtlasTestsExplorerWindowAccess.Create;
+  AServices.ExplorerWindow := AWindow;
   AServices.BreakingWindows := TAtlasTestsBreakingWindows.Create;
+  // Beide Dienste halten dieselben Ansichten; sie gehen mit dem Lösen der Dienste (Detach).
+  mViews := TAtlasTestsLensViews.Create;
   AServices.ShowLenses :=
     procedure(AModels: TAtlasTestsLensModels)
     begin
-      ShowLenses(AModels);
+      mViews.Show(AModels);
     end;
   AServices.HideLenses :=
     procedure
     begin
-      HideLenses;
+      mViews.Hide;
     end;
 end;
 
@@ -153,7 +159,8 @@ begin
     end;
 end;
 
-function TestingServices(const AScopeOf: TFunc<IAtlasModuleScope>): TAtlasTestsHostServices;
+function TestingServices(const AScopeOf: TFunc<IAtlasModuleScope>;
+  const AWindow: IAtlasTestsExplorerWindow): TAtlasTestsHostServices;
 begin
   Result := Default(TAtlasTestsHostServices);
   Result.ScopeOf := AScopeOf;
@@ -161,7 +168,7 @@ begin
   FillBase(Result);
   FillProjects(Result);
   FillIde(Result);
-  FillWindows(Result);
+  FillWindows(Result, AWindow);
   FillRuns(Result);
 end;
 

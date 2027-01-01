@@ -31,6 +31,7 @@ uses
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.ActivityBar.Contract,
   Atlas.IDE.Designer.Forms.Contract.Throttles,
+  Atlas.IDE.Designer.Forms.Hosting.Context,
   Atlas.IDE.Designer.Forms.Hosting.BarView,
   Atlas.IDE.Designer.Forms.Hosting.Measure,
   Atlas.IDE.Designer.Forms.Hosting.NameSuggest,
@@ -54,7 +55,8 @@ type
     FEvents: TAtlasIdeEventMap;
   public
     /// <summary>AOnMessage: Zeile in der Meldungsansicht; AThrottles: Takte der andockbaren Fenster.</summary>
-    constructor Create(const AOnMessage: TProc<string>; const AThrottles: TAtlasDesignerThrottles);
+    constructor Create(AContext: TAtlasDesignerContext; const AOnMessage: TProc<string>;
+      const AThrottles: TAtlasDesignerThrottles);
     destructor Destroy; override;
     /// <summary>Knöpfe nach den Einstellungen.</summary>
     function Buttons(const ASettings: TAtlasPluginSettings): TArray<TAtlasDesignerButton>;
@@ -81,18 +83,18 @@ uses
 
 { TAtlasIdeDesignerViews }
 
-constructor TAtlasIdeDesignerViews.Create(const AOnMessage: TProc<string>;
+constructor TAtlasIdeDesignerViews.Create(AContext: TAtlasDesignerContext; const AOnMessage: TProc<string>;
   const AThrottles: TAtlasDesignerThrottles);
 begin
   inherited Create;
-  FMeasure := TAtlasIdeDesignerMeasure.Create;
-  FResize := TAtlasIdeResizePreview.Create(AOnMessage);
-  FScale := TAtlasIdeScalePreview.Create(AOnMessage);
-  FNames := TAtlasIdeNameSuggest.Create(AOnMessage);
-  FStructure := TAtlasIdeStructure.Create(AOnMessage, TAtlasDesignerPulse.Create(AThrottles.Structure));
-  FBindings := TAtlasIdeDataBindings.Create;
-  FExtract := TAtlasIdeExtractFrame.Create(AOnMessage);
-  FEvents := TAtlasIdeEventMap.Create(AOnMessage, TAtlasDesignerPulse.Create(AThrottles.EventMap));
+  FMeasure := TAtlasIdeDesignerMeasure.Create(AContext);
+  FResize := TAtlasIdeResizePreview.Create(AContext, AOnMessage);
+  FScale := TAtlasIdeScalePreview.Create(AContext, AOnMessage);
+  FNames := TAtlasIdeNameSuggest.Create(AContext, AOnMessage);
+  FStructure := TAtlasIdeStructure.Create(AContext, AOnMessage, TAtlasDesignerPulse.Create(AThrottles.Structure));
+  FBindings := TAtlasIdeDataBindings.Create(AContext);
+  FExtract := TAtlasIdeExtractFrame.Create(AContext, AOnMessage);
+  FEvents := TAtlasIdeEventMap.Create(AContext, AOnMessage, TAtlasDesignerPulse.Create(AThrottles.EventMap));
 end;
 
 destructor TAtlasIdeDesignerViews.Destroy;

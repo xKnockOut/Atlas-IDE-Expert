@@ -1,7 +1,6 @@
 ﻿/// <summary>Vertrag zu Atlas.IDE.Designer.Forms.Internals.Scale: Datentypen und die Schnittstelle der Logik, über die
 /// das Hosting rechnet (#3093).</summary>
-/// <remarks>Die Shell reicht die Logik über TAtlasLayoutLogic (Atlas.IDE.Designer.Forms.Hosting.LayoutLogic) an das
-/// Hosting.</remarks>
+/// <remarks>Das Hosting bekommt die Logik über TAtlasDesignerContext.</remarks>
 unit Atlas.IDE.Designer.Forms.Contract.Scale;
 
 interface

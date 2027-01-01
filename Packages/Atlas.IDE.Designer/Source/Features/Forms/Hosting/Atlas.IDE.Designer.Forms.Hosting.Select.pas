@@ -18,6 +18,7 @@ uses
   Vcl.Menus,
   Atlas.Plugin.Settings.Values,
   Atlas.IDE.Designer.Forms.Contract.Similar,
+  Atlas.IDE.Designer.Forms.Hosting.Context,
   Atlas.IDE.Designer.Forms.Hosting.SelectionSets,
   Atlas.IDE.Designer.Forms.Hosting.Settings,
   Atlas.IDE.Designer.Forms.Hosting.Tool;
@@ -47,14 +48,14 @@ type
     procedure Apply(const ANames: TArray<string>; AExtend: Boolean);
   public
     /// <summary>AOnMessage: Zeile in der Meldungsansicht.</summary>
-    constructor Create(const AOnMessage: TProc<string>);
+    constructor Create(AContext: TAtlasDesignerContext; const AOnMessage: TProc<string>);
     destructor Destroy; override;
     /// <summary>Menü für das Formular im aktiven Designer an APoint (Bildschirm).</summary>
     procedure Popup(const APoint: TPoint);
     /// <summary>Tasten der Auswahlsätze an- oder abmelden (Designer gezeigt).</summary>
     procedure UpdateKeys(AWanted: Boolean);
     /// <summary>Komponenten des Formulars mit Klassenkette, Elternelement, Werten, Handlern und Auswahl.</summary>
-    class function ItemsOf(ARoot: TComponent; const AText: string;
+    class function ItemsOf(AContext: TAtlasDesignerContext; ARoot: TComponent; const AText: string;
       const ASelected: TArray<TComponent>): TArray<TAtlasSimilarItem>; static;
   end;
 
@@ -69,8 +70,7 @@ uses
   Atlas.IDE.Designer.Forms.Contract.FormModel,
   Atlas.IDE.Designer.Forms.Hosting.Texts,
   Atlas.IDE.Designer.Forms.Hosting.Access,
-  Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Designer.Forms.Hosting.ModelLogic;
+  Atlas.Plugin.Settings.Access;
 
 /// <summary>Beschriftung im Menü: lange Werte (Hint, Text) gekürzt.</summary>
 function MenuText(const AText: string): string;
@@ -85,7 +85,7 @@ begin
 end;
 
 /// <summary>Gespeicherte Werte und Handler (jeder einmal) aus dem Formulartext.</summary>
-procedure TakeValues(var AItem: TAtlasSimilarItem; const AObject: TAtlasFormObject);
+procedure TakeValues(AContext: TAtlasDesignerContext; var AItem: TAtlasSimilarItem; const AObject: TAtlasFormObject);
 var
   mValue: TAtlasFormValue;
 begin
@@ -95,7 +95,7 @@ begin
   end;
   for mValue in AObject.Events do
   begin
-    if not TAtlasModelLogic.DesignerNames.Contains(AItem.Handlers, mValue.Value) then
+    if not AContext.Model.DesignerNames.Contains(AItem.Handlers, mValue.Value) then
     begin
       AItem.Handlers := AItem.Handlers + [mValue.Value];
     end;
@@ -113,11 +113,11 @@ end;
 
 { TAtlasIdeDesignerSelect }
 
-constructor TAtlasIdeDesignerSelect.Create(const AOnMessage: TProc<string>);
+constructor TAtlasIdeDesignerSelect.Create(AContext: TAtlasDesignerContext; const AOnMessage: TProc<string>);
 begin
-  inherited Create(AOnMessage);
+  inherited Create(AContext, AOnMessage);
   FMenu := TPopupMenu.Create(nil);
-  FSets := TAtlasIdeSelectionSets.Create(AOnMessage);
+  FSets := TAtlasIdeSelectionSets.Create(AContext, AOnMessage);
 end;
 
 destructor TAtlasIdeDesignerSelect.Destroy;
@@ -135,7 +135,7 @@ var
   mIndex: Integer;
   mItem: TMenuItem;
 begin
-  mHits := TAtlasModelLogic.Similar.Find(AItems, AQuery);
+  mHits := Context.Model.Similar.Find(AItems, AQuery);
   mNames := nil;
   for mIndex in mHits do
   begin
@@ -163,7 +163,7 @@ begin
   if ASettings.DesignerSelectDescendants then
   begin
     Add(FMenu.Items, TAtlasDesignerStrings.Fmt(TAtlasDesignerTextId.DesignerSelectDescendants,
-      [TAtlasModelLogic.Similar.CommonBase(AItems, AReference)]), AItems,
+      [Context.Model.Similar.CommonBase(AItems, AReference)]), AItems,
       TAtlasSimilarQuery.Create(TAtlasSimilarKind.ClassAndDescendants, AReference, mScope, ''));
   end;
   Add(FMenu.Items, TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerSelectSameParent), AItems,
@@ -204,7 +204,7 @@ var
   mValue: string;
   mValues: TArray<string>;
 begin
-  mValues := TAtlasModelLogic.Similar.OfferedValues(AItems[AReference]);
+  mValues := Context.Model.Similar.OfferedValues(AItems[AReference]);
   mParent := SubMenu(FMenu, TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerSelectSameValue),
     Length(mValues) = 0);
   for mValue in mValues do
@@ -285,7 +285,7 @@ begin
   for mName in ANames do
   begin
     mComponent := mRoot.FindComponent(mName);
-    if (mComponent <> nil) and not TAtlasModelLogic.DesignerNames.ContainsComponent(mWanted, mComponent) then
+    if (mComponent <> nil) and not Context.Model.DesignerNames.ContainsComponent(mWanted, mComponent) then
     begin
       mWanted := mWanted + [mComponent];
     end;
@@ -316,9 +316,9 @@ begin
   mReference := -1;
   if mDesigner.DesignerSelectSimilar then
   begin
-    mItems := ItemsOf(mRoot, TAtlasDesignerAccess.FormText(mRoot, TAtlasDesignerAccess.DesignerOf(mEditor)),
+    mItems := ItemsOf(Context, mRoot, TAtlasDesignerAccess.FormText(mRoot, TAtlasDesignerAccess.DesignerOf(mEditor)),
       TAtlasDesignerAccess.Selection(mEditor, mRoot));
-    mReference := TAtlasModelLogic.Similar.Reference(mItems);
+    mReference := Context.Model.Similar.Reference(mItems);
   end;
   if (mReference < 0) and not mSettings.DesignerSelectionSets then
   begin
@@ -343,7 +343,7 @@ begin
   FSets.UpdateKeys(AWanted);
 end;
 
-class function TAtlasIdeDesignerSelect.ItemsOf(ARoot: TComponent; const AText: string;
+class function TAtlasIdeDesignerSelect.ItemsOf(AContext: TAtlasDesignerContext; ARoot: TComponent; const AText: string;
   const ASelected: TArray<TComponent>): TArray<TAtlasSimilarItem>;
 var
   mObjects: TArray<TAtlasFormObject>;
@@ -351,7 +351,7 @@ var
   mComponent: TComponent;
   mItem: TAtlasSimilarItem;
 begin
-  mObjects := TAtlasModelLogic.FormModel.Parse(AText);
+  mObjects := AContext.Model.FormModel.Parse(AText);
   Result := nil;
   for mIndex := 0 to ARoot.ComponentCount - 1 do
   begin
@@ -366,11 +366,11 @@ begin
     begin
       mItem.ParentName := TAtlasDesignerAccess.ParentNameOf(TControl(mComponent), ARoot);
     end;
-    mItem.Selected := TAtlasModelLogic.DesignerNames.ContainsComponent(ASelected, mComponent);
-    mObject := TAtlasModelLogic.FormModel.IndexOf(mObjects, mComponent.Name);
+    mItem.Selected := AContext.Model.DesignerNames.ContainsComponent(ASelected, mComponent);
+    mObject := AContext.Model.FormModel.IndexOf(mObjects, mComponent.Name);
     if mObject > 0 then
     begin
-      TakeValues(mItem, mObjects[mObject]);
+      TakeValues(AContext, mItem, mObjects[mObject]);
     end;
     Result := Result + [mItem];
   end;

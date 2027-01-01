@@ -9,6 +9,7 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.IDE.Tracker.Issues.Contract.Board,
   Atlas.IDE.Tracker.Issues.Contract.Environment,
   Atlas.IDE.Tracker.Issues.Contract.Prompts;
 
@@ -22,6 +23,8 @@ type
     class function Current: IAtlasTrackerEnvironment; static;
     /// <summary>Rückfragen von Current, bei jedem Aufruf neu gefragt; nur nach Install.</summary>
     class function Prompts: TFunc<IAtlasTrackerPrompts>; static;
+    /// <summary>Fenster „Atlas-Board“ von Current; nil ohne Umgebung oder Fenster.</summary>
+    class function Board: IAtlasBoardWindow; static;
     /// <summary>Dateizugriff und Shell des Systems setzen; vor allen Teilen.</summary>
     class procedure Install; static;
     /// <summary>Zuletzt beim Abmelden: Danach erreicht nichts mehr Platte oder Shell im Namen des Moduls.</summary>
@@ -54,6 +57,15 @@ begin
     begin
       Result := mViews.Prompts;
     end;
+end;
+
+class function TAtlasTrackerShellEnvironment.Board: IAtlasBoardWindow;
+begin
+  Result := nil;
+  if FEnvironment <> nil then
+  begin
+    Result := FEnvironment.Views.Board;
+  end;
 end;
 
 class procedure TAtlasTrackerShellEnvironment.Install;

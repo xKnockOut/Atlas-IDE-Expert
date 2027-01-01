@@ -1,6 +1,7 @@
 ﻿/// <summary>Logik des Features Forms für das Hosting, Gruppe Model (#3093).</summary>
 /// <remarks>
-/// Erzeugt je Bereich die Schnittstelle über die Internals. Die Shell übergibt das Ergebnis an TAtlasModelLogic.
+/// Erzeugt je Bereich die Schnittstelle über die Internals. Die Shell legt das Ergebnis in den
+/// TAtlasDesignerContext des Hostings.
 /// </remarks>
 unit Atlas.IDE.Designer.Forms.Providers.ModelLogic;
 

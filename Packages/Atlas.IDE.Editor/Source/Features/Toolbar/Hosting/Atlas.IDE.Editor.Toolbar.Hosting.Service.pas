@@ -28,6 +28,8 @@
 ///   (#1248); hier stehen nur Einordnen (Place) und Inhalt.
 /// - editor.toolbar aus: Leisten weg, der Editor bekommt seine Höhe zurück;
 ///   Position, Text neben den Symbolen und Belegung gelten ohne Neustart.
+/// - Das Objekt gehört der Composition des Features; es läuft auch bei ausgeschalteter Leiste, weil die
+///   Abschnittssprünge ohne sie arbeiten.
 /// Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Editor.Toolbar.Hosting.Service;
 
@@ -35,35 +37,73 @@ interface
 
 uses
   System.SysUtils,
+  Vcl.Controls,
+  Vcl.ExtCtrls,
   Atlas.Plugin.Editor.Contract,
+  Atlas.Plugin.Diagnostics.MainThread,
+  Atlas.ToolsApi.EditorBars.Host,
   Atlas.IDE.Editor.Toolbar.Contract,
-  Atlas.ToolsApi.EditorBars.Host;
+  Atlas.IDE.Editor.Toolbar.Hosting.Bar,
+  Atlas.IDE.Editor.Toolbar.Hosting.SectionJumps;
 
 type
-  TAtlasIdeEditorToolbar = class
-  private class var
-    FState: TAtlasEditorBarState;
+  /// <summary>Die Editorleisten aller Editorfenster samt Abschnittssprüngen; beim Freigeben verschwinden die
+  /// Leisten.</summary>
+  TAtlasIdeEditorToolbar = class(TAtlasEditorBarState)
+  private
+    FTimer: TTimer;
+    FHost: TAtlasEditorBarHost;
+    FHooks: TAtlasToolbarHooks;
+    FParts: TAtlasToolbarParts;
+    /// <summary>Abschnittssprünge und Rücksprung.</summary>
+    FJumps: TAtlasIdeSectionJumps;
+    /// <summary>Gilt, solange das Objekt lebt; der noch eingereihte Teil eines Klicks prüft es.</summary>
+    FAlive: IAtlasRequestAlive;
+    FSlow: Integer;
+    /// <summary>Takte seit dem letzten Lauf ohne aktiven Editor.</summary>
+    FIdle: Integer;
+    /// <summary>Takt des Zeitgebers: räumt ausgeschaltete Leisten weg, sonst führt er Step in der Sicherung
+    /// aus.</summary>
+    procedure Tick(Sender: TObject);
+    /// <summary>Neue Leiste mit Farben, Texten und Rückrufen; sie gehört dem Aufrufer.</summary>
+    function CreateBar: TAtlasEditorToolbar;
+    /// <summary>Leiste ABar in das Editorfenster AHost hängen: in die Breadcrumb-Leiste, darüber oder
+    /// darunter.</summary>
+    procedure Place(ABar: TAtlasEditorToolbar; AHost: TWinControl);
+    /// <summary>Knöpfe und Rücksprung von ABar zur Stelle ALine, ACharacter (0-basiert) in AFileName setzen.</summary>
+    procedure UpdateBar(ABar: TAtlasEditorToolbar; const AFileName: string;
+      ALine, ACharacter: Integer);
+    /// <summary>Ein Takt: Leisten anlegen oder mit AOn False entfernen, Rücksprungpunkte nachführen, Leiste vorn
+    /// füllen.</summary>
+    procedure Step(AOn: Boolean);
+    /// <summary>Nur jeden cSlowTicks-ten Takt: Befehle neu lesen und geschlossene Dateien vergessen.</summary>
+    procedure SlowRefresh;
+    /// <summary>Befehl eines Klicks: die Palette selbst oder ein Palettenbefehl.</summary>
+    procedure RunCommand(const AId: string);
+    /// <summary>AAction nach dem laufenden Ereignis in der Sicherung ausführen; verfällt, wenn die Leisten bis dahin
+    /// frei sind.</summary>
+    procedure Later(const AAction: TProc);
+    /// <summary>Zeile AText in die Meldungsansicht, wenn der Dienst gesetzt ist.</summary>
+    procedure Say(const AText: string);
   public
-    /// <summary>Leiste mit den Diensten des Moduls und den Teilen des Features anlegen.</summary>
-    class procedure Install(const AHooks: TAtlasToolbarHooks; const AParts: TAtlasToolbarParts); static;
-    /// <summary>Meldet die Leiste ab und vergisst Dienste und Teile.</summary>
-    class procedure Uninstall; static;
-    /// <summary>Einstellungen übernehmen: die Leisten zurücksetzen.</summary>
-    class procedure ApplySettings; static;
+    /// <summary>AHooks: Dienste des Moduls; AParts: Rechnung, Knöpfe, Abschnitte und Rücksprungpunkte.</summary>
+    constructor Create(const AHooks: TAtlasToolbarHooks; const AParts: TAtlasToolbarParts);
+    destructor Destroy; override;
+    /// <summary>Nach geänderten Einstellungen: Leisten neu anlegen (Position, Belegung), Befehle neu lesen.</summary>
+    procedure Reset; override;
     /// <summary>Thema der IDE geändert: Leisten neu einfärben.</summary>
-    class procedure ThemeChanged; static;
+    procedure ApplyTheme; override;
     /// <summary>Zum Abschnitt ATarget der aktiven Datei springen und den Ausgangspunkt merken; ohne Abschnitt eine
     /// Meldung.</summary>
-    class procedure GoToSection(ATarget: TAtlasSectionTarget); static;
+    procedure GoToSection(ATarget: TAtlasSectionTarget);
     /// <summary>Zurück zum Ausgangspunkt des letzten Abschnittssprungs in der aktiven Datei.</summary>
-    class procedure ReturnFromSection; static;
+    procedure ReturnFromSection;
     /// <summary>„Methode suchen“ öffnen.</summary>
-    class procedure FindMethod; static;
+    procedure FindMethod;
     /// <summary>Dialog „Leiste anpassen“ auf den gespeicherten Einstellungen; bei OK übernehmen.</summary>
-    class procedure Customize; static;
-    /// <summary>Befehle, die in die Leiste können (IAtlasToolbarButtons.CommandInfos); leer, solange sie nicht
-    /// läuft.</summary>
-    class function CommandInfos: TArray<TAtlasToolbarCommandInfo>; static;
+    procedure Customize;
+    /// <summary>Befehle, die in die Leiste können (IAtlasToolbarButtons.CommandInfos).</summary>
+    function CommandInfos: TArray<TAtlasToolbarCommandInfo>;
   end;
 
 implementation
@@ -72,71 +112,23 @@ uses
   Vcl.Forms,
   Winapi.Windows,
   System.Classes,
-  Vcl.Controls,
-  Vcl.ExtCtrls,
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Settings.ToolbarItems,
   Atlas.Plugin.Toolbar.Icons,
   Atlas.Plugin.Localization.Strings,
   Atlas.Vcl.Outline.Breadcrumbs,
-  Atlas.IDE.Editor.Toolbar.Hosting.Bar,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
   Atlas.Plugin.Editor.Settings,
   Atlas.IDE.Editor.Toolbar.Hosting.Customizer,
   Atlas.IDE.Editor.Toolbar.Hosting.FindMethod,
-  Atlas.IDE.Editor.Toolbar.Hosting.SectionJumps,
   Atlas.IDE.Editor.Toolbar.Hosting.Settings;
 
 const
   cTickMs = 150;
   /// <summary>Befehlsliste und offene Dateien nur alle so viele Takte neu lesen (etwa 2 s).</summary>
   cSlowTicks = TAtlasToolbarLimits.cSlowTicks;
-
-type
-  TToolbarState = class(TAtlasEditorBarState)
-  private
-    FTimer: TTimer;
-    FHost: TAtlasEditorBarHost;
-    FHooks: TAtlasToolbarHooks;
-    FParts: TAtlasToolbarParts;
-    FJumps: TAtlasIdeSectionJumps;
-    FSlow: Integer;
-    /// <summary>Takte seit dem letzten Lauf ohne aktiven Editor.</summary>
-    FIdle: Integer;
-    procedure Tick(Sender: TObject);
-    class function ToolbarOn: Boolean; static;
-    class function CrumbsOf(AHost: TWinControl): TAtlasBreadcrumbBar; static;
-    function CreateBar: TAtlasEditorToolbar;
-    procedure Place(ABar: TAtlasEditorToolbar; AHost: TWinControl);
-    procedure UpdateBar(ABar: TAtlasEditorToolbar; const AFileName: string;
-      ALine, ACharacter: Integer);
-    procedure Step(AOn: Boolean);
-    procedure SlowRefresh;
-    /// <summary>Befehl eines Klicks: die Palette selbst oder ein Palettenbefehl.</summary>
-    procedure RunCommand(const AId: string);
-    procedure Later(const AAction: TProc);
-  public
-    /// <summary>AHooks: Dienste des Moduls; AParts: Rechnung, Knöpfe, Abschnitte und Rücksprungpunkte.</summary>
-    constructor Create(const AHooks: TAtlasToolbarHooks; const AParts: TAtlasToolbarParts);
-    destructor Destroy; override;
-    /// <summary>Nach geänderten Einstellungen: Leisten neu anlegen (Position, Belegung), Befehle neu lesen.</summary>
-    procedure Reset; override;
-    procedure ApplyTheme; override;
-    /// <summary>Zeile AText in die Meldungsansicht, wenn der Dienst gesetzt ist.</summary>
-    procedure Say(const AText: string);
-    /// <summary>Teile des Features aus der Composition.</summary>
-    property Parts: TAtlasToolbarParts read FParts;
-    /// <summary>Abschnittssprünge und Rücksprung.</summary>
-    property Jumps: TAtlasIdeSectionJumps read FJumps;
-  end;
-
-function State: TToolbarState;
-begin
-  Result := TToolbarState(TAtlasIdeEditorToolbar.FState);
-end;
 
 /// <summary>Knopf der Leiste zu AEntry mit dem Symbol des Befehls.</summary>
 function ButtonOf(const AEntry: TAtlasToolbarEntry): TAtlasToolbarButton;
@@ -152,13 +144,35 @@ begin
   Result.Pinned := AEntry.Pinned;
 end;
 
-{ TToolbarState }
+/// <summary>editor.toolbar an?</summary>
+function ToolbarOn: Boolean;
+begin
+  Result := TAtlasEditorToolbarSettings.Current.EditorToolbar;
+end;
 
-constructor TToolbarState.Create(const AHooks: TAtlasToolbarHooks; const AParts: TAtlasToolbarParts);
+/// <summary>Brotkrumenleiste im Eltern-Steuerelement AHost des Editors; nil ohne.</summary>
+function CrumbsOf(AHost: TWinControl): TAtlasBreadcrumbBar;
+var
+  mIndex: Integer;
+begin
+  for mIndex := 0 to AHost.ControlCount - 1 do
+  begin
+    if AHost.Controls[mIndex] is TAtlasBreadcrumbBar then
+    begin
+      Exit(TAtlasBreadcrumbBar(AHost.Controls[mIndex]));
+    end;
+  end;
+  Result := nil;
+end;
+
+{ TAtlasIdeEditorToolbar }
+
+constructor TAtlasIdeEditorToolbar.Create(const AHooks: TAtlasToolbarHooks; const AParts: TAtlasToolbarParts);
 begin
   inherited Create;
   FHooks := AHooks;
   FParts := AParts;
+  FAlive := TAtlasRequestAlive.Create;
   FJumps := TAtlasIdeSectionJumps.Create(AParts, AHooks.Message);
   FHost := TAtlasEditorBarHost.Create('Editorleiste', TAtlasFeature.EditorToolbar,
     function(AEditorParent: TWinControl): TControl
@@ -178,15 +192,19 @@ begin
   Reset;
 end;
 
-destructor TToolbarState.Destroy;
+destructor TAtlasIdeEditorToolbar.Destroy;
 begin
-  FTimer.Free;
-  FHost.Free;
-  FJumps.Free;
+  if FAlive <> nil then
+  begin
+    FAlive.Kill;
+  end;
+  FreeAndNil(FTimer);
+  FreeAndNil(FHost);
+  FreeAndNil(FJumps);
   inherited Destroy;
 end;
 
-procedure TToolbarState.Tick(Sender: TObject);
+procedure TAtlasIdeEditorToolbar.Tick(Sender: TObject);
 var
   mOn: Boolean;
 begin
@@ -218,27 +236,8 @@ begin
     end);
 end;
 
-class function TToolbarState.ToolbarOn: Boolean;
-begin
-  Result := TAtlasEditorToolbarSettings.Current.EditorToolbar;
-end;
-
-class function TToolbarState.CrumbsOf(AHost: TWinControl): TAtlasBreadcrumbBar;
-var
-  mIndex: Integer;
-begin
-  for mIndex := 0 to AHost.ControlCount - 1 do
-  begin
-    if AHost.Controls[mIndex] is TAtlasBreadcrumbBar then
-    begin
-      Exit(TAtlasBreadcrumbBar(AHost.Controls[mIndex]));
-    end;
-  end;
-  Result := nil;
-end;
-
 /// <summary>Eigene Methode: Jede Leiste braucht ihre eigene gefangene Variable. Einordnen und Wächter: Host.</summary>
-function TToolbarState.CreateBar: TAtlasEditorToolbar;
+function TAtlasIdeEditorToolbar.CreateBar: TAtlasEditorToolbar;
 var
   mBar: TAtlasEditorToolbar;
   mHost: TAtlasEditorBarHost;
@@ -277,7 +276,7 @@ begin
       Later(
         procedure
         begin
-          TAtlasIdeEditorToolbar.ReturnFromSection;
+          ReturnFromSection;
         end);
     end;
   mBar.OnCustomize :=
@@ -287,7 +286,7 @@ begin
       Later(
         procedure
         begin
-          TAtlasIdeEditorToolbar.Customize;
+          Customize;
         end);
     end;
   Result := mBar;
@@ -295,7 +294,7 @@ end;
 
 /// <summary>Leiste an ihre Stelle: rechts in der Brotkrumenzeile oder oben, unter bzw. über den Brotkrumen. Die
 /// Brotkrumenleiste kann später kommen oder gehen; jeder Takt prüft die Reihenfolge.</summary>
-procedure TToolbarState.Place(ABar: TAtlasEditorToolbar; AHost: TWinControl);
+procedure TAtlasIdeEditorToolbar.Place(ABar: TAtlasEditorToolbar; AHost: TWinControl);
 var
   mCrumbs: TAtlasBreadcrumbBar;
   mPlacement: TAtlasToolbarPlacement;
@@ -347,7 +346,7 @@ begin
   end;
 end;
 
-procedure TToolbarState.UpdateBar(ABar: TAtlasEditorToolbar; const AFileName: string;
+procedure TAtlasIdeEditorToolbar.UpdateBar(ABar: TAtlasEditorToolbar; const AFileName: string;
   ALine, ACharacter: Integer);
 var
   mEntry: TAtlasToolbarEntry;
@@ -374,7 +373,7 @@ end;
 
 /// <summary>Ein Takt unter dem Wächter: Leisten zeigen bzw. entfernen, Rücksprungpunkte nachführen, Leiste
 /// füllen.</summary>
-procedure TToolbarState.Step(AOn: Boolean);
+procedure TAtlasIdeEditorToolbar.Step(AOn: Boolean);
 var
   mView: IOTAEditView;
   mLine, mCharacter: Integer;
@@ -409,7 +408,7 @@ begin
 end;
 
 /// <summary>Befehlsliste und offene Dateien nur alle SlowTicks Takte neu lesen.</summary>
-procedure TToolbarState.SlowRefresh;
+procedure TAtlasIdeEditorToolbar.SlowRefresh;
 begin
   Inc(FSlow);
   if FSlow < cSlowTicks then
@@ -421,7 +420,7 @@ begin
   FJumps.ForgetClosedFiles;
 end;
 
-procedure TToolbarState.Say(const AText: string);
+procedure TAtlasIdeEditorToolbar.Say(const AText: string);
 begin
   if Assigned(FHooks.Message) then
   begin
@@ -429,7 +428,7 @@ begin
   end;
 end;
 
-procedure TToolbarState.RunCommand(const AId: string);
+procedure TAtlasIdeEditorToolbar.RunCommand(const AId: string);
 begin
   if SameText(AId, TAtlasToolbarItems.cCommandPalette) then
   begin
@@ -444,18 +443,18 @@ begin
   end;
 end;
 
-/// <summary>Erst nach dem Klick ausführen (siehe CreateBar); nur, wenn der Zustand dann noch lebt.</summary>
-procedure TToolbarState.Later(const AAction: TProc);
+/// <summary>Erst nach dem Klick ausführen (siehe CreateBar); nur, wenn die Leiste dann noch lebt.</summary>
+procedure TAtlasIdeEditorToolbar.Later(const AAction: TProc);
 var
-  mOwner: TToolbarState;
+  mAlive: IAtlasRequestAlive;
   mAction: TProc;
 begin
-  mOwner := Self;
+  mAlive := FAlive;
   mAction := AAction;
   TAtlasMainThread.ForceQueue(TAtlasFeature.EditorToolbar,
     procedure
     begin
-      if TAtlasIdeEditorToolbar.FState <> mOwner then
+      if not mAlive.Alive then
       begin
         Exit;
       end;
@@ -463,7 +462,7 @@ begin
     end);
 end;
 
-procedure TToolbarState.Reset;
+procedure TAtlasIdeEditorToolbar.Reset;
 begin
   FSlow := 0;
   FParts.Sections.Forget;
@@ -477,7 +476,7 @@ begin
   FParts.Buttons.ReadCommands;
 end;
 
-procedure TToolbarState.ApplyTheme;
+procedure TAtlasIdeEditorToolbar.ApplyTheme;
 begin
   FHost.ForEach(
     procedure(ABar: TControl)
@@ -486,59 +485,27 @@ begin
     end);
 end;
 
-{ TAtlasIdeEditorToolbar }
-
-class procedure TAtlasIdeEditorToolbar.Install(const AHooks: TAtlasToolbarHooks; const AParts: TAtlasToolbarParts);
+procedure TAtlasIdeEditorToolbar.GoToSection(ATarget: TAtlasSectionTarget);
 begin
-  FreeAndNil(FState);
-  // Immer: Die Abschnittsbefehle samt Rücksprung arbeiten auch ohne Leiste.
-  FState := TToolbarState.Create(AHooks, AParts);
+  FJumps.GoToSection(ATarget);
 end;
 
-class procedure TAtlasIdeEditorToolbar.Uninstall;
+procedure TAtlasIdeEditorToolbar.ReturnFromSection;
 begin
-  FreeAndNil(FState);
+  FJumps.ReturnFromSection;
 end;
 
-class procedure TAtlasIdeEditorToolbar.ApplySettings;
+procedure TAtlasIdeEditorToolbar.FindMethod;
 begin
-  TAtlasEditorBarState.ResetOf(FState);
-end;
-
-class procedure TAtlasIdeEditorToolbar.ThemeChanged;
-begin
-  TAtlasEditorBarState.ThemeOf(FState);
-end;
-
-class procedure TAtlasIdeEditorToolbar.GoToSection(ATarget: TAtlasSectionTarget);
-begin
-  if FState <> nil then
-  begin
-    State.Jumps.GoToSection(ATarget);
-  end;
-end;
-
-class procedure TAtlasIdeEditorToolbar.ReturnFromSection;
-begin
-  if FState <> nil then
-  begin
-    State.Jumps.ReturnFromSection;
-  end;
-end;
-
-class procedure TAtlasIdeEditorToolbar.FindMethod;
-begin
+  // Show meldet nur während des Aufrufs; das Fenster selbst hält die Leiste nicht.
   TAtlasIdeFindMethod.Show(
     procedure(AText: string)
     begin
-      if FState <> nil then
-      begin
-        State.Say(AText);
-      end;
+      Say(AText);
     end);
 end;
 
-class procedure TAtlasIdeEditorToolbar.Customize;
+procedure TAtlasIdeEditorToolbar.Customize;
 var
   mLayout: TAtlasToolbarArrangement;
   mNext: TAtlasEditorToolbarValues;
@@ -547,6 +514,7 @@ begin
   mLayout.Items := mNext.EditorToolbarItems;
   mLayout.Labels := mNext.EditorToolbarLabels;
   mLayout.Position := mNext.EditorToolbarPosition;
+  // Nach dem Dialog kein Zugriff auf das Objekt: Das Modul kann sich währenddessen abmelden.
   if not TAtlasToolbarCustomizer.Customize(CommandInfos, mLayout) then
   begin
     Exit;
@@ -557,13 +525,9 @@ begin
   TAtlasEditorToolbarSettings.Update(mNext);
 end;
 
-class function TAtlasIdeEditorToolbar.CommandInfos: TArray<TAtlasToolbarCommandInfo>;
+function TAtlasIdeEditorToolbar.CommandInfos: TArray<TAtlasToolbarCommandInfo>;
 begin
-  Result := nil;
-  if FState <> nil then
-  begin
-    Result := State.Parts.Buttons.CommandInfos;
-  end;
+  Result := FParts.Buttons.CommandInfos;
 end;
 
 end.
