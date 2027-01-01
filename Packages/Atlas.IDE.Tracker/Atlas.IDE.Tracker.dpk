@@ -633,6 +633,7 @@ contains
   Atlas.IDE.Tracker.Issues.Internals.IdeNewIssueHead in 'Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.IdeNewIssueHead.pas',
   Atlas.IDE.Tracker.Issues.Internals.IdeNewIssueSimilar in 'Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.IdeNewIssueSimilar.pas',
   Atlas.IDE.Tracker.Issues.Internals.IdeNewIssue in 'Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.IdeNewIssue.pas',
+  Atlas.IDE.Tracker.Issues.Internals.IdeNewIssueRequests in 'Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.IdeNewIssueRequests.pas',
   Atlas.IDE.Tracker.Adapters.NewIssue in 'Source\Adapters\Atlas.IDE.Tracker.Adapters.NewIssue.pas',
   Atlas.IDE.Tracker.Issues.Hosting.NewIssuePlace in 'Source\Features\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.NewIssuePlace.pas',
   Atlas.IDE.Tracker.Issues.Internals.SprintTile in 'Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.SprintTile.pas',

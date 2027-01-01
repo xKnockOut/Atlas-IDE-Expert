@@ -22,7 +22,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.CodeLinks,
   Atlas.Vcl.Popup.TitledTip,
-  Atlas.IDE.Tracker.Issues.Hosting.IssueTip;
+  Atlas.IDE.Tracker.Issues.Hosting.IssueTip,
+  Atlas.Plugin.Lsp.BackgroundRequest;
 
 type
   /// <summary>Gezeichnete Kennung (Koordinaten des Editors).</summary>
@@ -54,13 +55,11 @@ type
 
   /// <summary>Kurzvorschau über einer Kennung.</summary>
   TAtlasCodeLinkHover = class
-  private class var
-    FInstance: TAtlasCodeLinkHover;
-    FSerial: Integer;
   private
     FLookups: TFunc<IAtlasIssueLookups>;
     FPreviewActive: TFunc<Boolean>;
-    FSerialOf: Integer;
+    /// <summary>Gilt, solange dieses Objekt lebt: Nachgereichtes und Antworten prüfen es.</summary>
+    FAlive: IAtlasRequestAlive;
     FTip: TAtlasTitledTip;
     FHit: TAtlasCodeLinkHit;
     FOn: Boolean;
@@ -94,6 +93,8 @@ type
     procedure Hide;
     /// <summary>Liegt APoint (Bildschirm) über dem offenen Tooltip?</summary>
     function Over(const APoint: TPoint): Boolean;
+    /// <summary>Prüfung, ob dieses Objekt noch lebt; gilt auch danach (Nachgereichtes des Besitzers).</summary>
+    function AliveCheck: TFunc<Boolean>;
     /// <summary>Steht die Maus über einer Kennung?</summary>
     property Hovering: Boolean read FOn;
   end;
@@ -178,25 +179,32 @@ end;
 
 { TAtlasCodeLinkHover }
 
+function TAtlasCodeLinkHover.AliveCheck: TFunc<Boolean>;
+var
+  mAlive: IAtlasRequestAlive;
+begin
+  mAlive := FAlive;
+  Result :=
+    function: Boolean
+    begin
+      Result := mAlive.Alive;
+    end;
+end;
+
 constructor TAtlasCodeLinkHover.Create(const ALookups: TFunc<IAtlasIssueLookups>;
   const APreviewActive: TFunc<Boolean>);
 begin
   inherited Create;
   FLookups := ALookups;
   FPreviewActive := APreviewActive;
-  Inc(FSerial);
-  FSerialOf := FSerial;
-  FInstance := Self;
+  FAlive := TAtlasRequestAlive.Create;
   FTip := TAtlasTitledTip.Create(nil);
   FTip.GuardFeature := TAtlasFeature.IssueLinks;
 end;
 
 destructor TAtlasCodeLinkHover.Destroy;
 begin
-  if FInstance = Self then
-  begin
-    FInstance := nil;
-  end;
+  FAlive.Kill;
   FreeAndNil(FTip);
   FHit := Default(TAtlasCodeLinkHit);
   FLookups := nil;
@@ -220,7 +228,7 @@ var
   mTarget: TAtlasTrackerTarget;
   mDetails: TAtlasTrackerDetails;
   mKey: string;
-  mSerial: Integer;
+  mAlive: IAtlasRequestAlive;
   mCached: Boolean;
 begin
   mLookups := Lookups;
@@ -243,14 +251,14 @@ begin
   begin
     Exit;
   end;
-  mSerial := FSerialOf;
+  mAlive := FAlive;
   mKey := FHit.Match.Key;
   mLookups.Lookup(mTarget, FHit.Match.IssueKey,
     procedure(ASucceeded: Boolean; const ADetails: TAtlasTrackerDetails; AError: TAtlasCiFetchError)
     begin
-      if (FInstance <> nil) and (FInstance.FSerialOf = mSerial) then
+      if mAlive.Alive then
       begin
-        FInstance.LookedUp(mKey, ASucceeded, ADetails, AError);
+        LookedUp(mKey, ASucceeded, ADetails, AError);
       end;
     end);
 end;

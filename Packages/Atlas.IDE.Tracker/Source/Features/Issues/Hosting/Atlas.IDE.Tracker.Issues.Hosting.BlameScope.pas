@@ -19,19 +19,18 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.CodeLinks,
   Atlas.IDE.Tracker.Issues.Contract.Blame,
-  Atlas.IDE.Tracker.Issues.Hosting.CodeLinkHooks;
+  Atlas.IDE.Tracker.Issues.Hosting.CodeLinkHooks,
+  Atlas.Plugin.Lsp.BackgroundRequest;
 
 type
   TAtlasIdeBlameScope = class
   private const
     /// <summary>Höchstens so viele Titel fragt der Befehl nach.</summary>
     cMaxLookups = 30;
-  private class var
-    FInstance: TAtlasIdeBlameScope;
-    FSerial: Integer;
   private
     FHooks: TAtlasCodeLinksHooks;
-    FSerialOf: Integer;
+    /// <summary>Gilt, solange dieses Objekt lebt: Nachgereichtes und Antworten prüfen es.</summary>
+    FAlive: IAtlasRequestAlive;
     // Ergebnisliste des Befehls.
     FList: Integer;
     FListTarget: TAtlasTrackerTarget;
@@ -100,7 +99,7 @@ type
     Last: Integer;
     Max: Integer;
     List: Integer;
-    Serial: Integer;
+    Alive: IAtlasRequestAlive;
     Vcs: IAtlasVersionControl;
     Rules: IAtlasBlameRules;
     Target: TAtlasTrackerTarget;
@@ -111,12 +110,13 @@ type
 { TAtlasIdeBlameScope }
 
 constructor TAtlasIdeBlameScope.Create(const AHooks: TAtlasCodeLinksHooks);
+var
+  mAlive: IAtlasRequestAlive;
 begin
   inherited Create;
   FHooks := AHooks;
-  Inc(FSerial);
-  FSerialOf := FSerial;
-  FInstance := Self;
+  FAlive := TAtlasRequestAlive.Create;
+  mAlive := FAlive;
   if not Assigned(FHooks.IssueActions) then
   begin
     Exit;
@@ -124,23 +124,23 @@ begin
   FHooks.IssueActions(
     procedure(AList, AId: Integer)
     begin
-      if FInstance <> nil then
+      if mAlive.Alive then
       begin
         TAtlasGuard.Run(TAtlasFeature.BlameIssues,
           procedure
           begin
-            FInstance.IssueOpen(AList, AId);
+            IssueOpen(AList, AId);
           end);
       end;
     end,
     procedure(AList, AId: Integer)
     begin
-      if FInstance <> nil then
+      if mAlive.Alive then
       begin
         TAtlasGuard.Run(TAtlasFeature.BlameIssues,
           procedure
           begin
-            FInstance.IssueCommit(AList, AId);
+            IssueCommit(AList, AId);
           end);
       end;
     end);
@@ -148,13 +148,10 @@ end;
 
 destructor TAtlasIdeBlameScope.Destroy;
 begin
-  if FInstance = Self then
+  FAlive.Kill;
+  if Assigned(FHooks.IssueActions) then
   begin
-    FInstance := nil;
-    if Assigned(FHooks.IssueActions) then
-    begin
-      FHooks.IssueActions(nil, nil);
-    end;
+    FHooks.IssueActions(nil, nil);
   end;
   FListResult := Default(TAtlasBlameIssueList);
   FHooks := Default(TAtlasCodeLinksHooks);
@@ -173,20 +170,19 @@ end;
 procedure TAtlasIdeBlameScope.AskRow(const ALookups: IAtlasIssueLookups; AList, AId: Integer);
 var
   mMatch: TAtlasIssueKeyMatch;
-  mSerial: Integer;
+  mAlive: IAtlasRequestAlive;
 begin
   // Eigene Routine: Jede Rückmeldung fängt ihr eigenes AId ein (nicht die Schleifenvariable).
   mMatch := FListResult.Issues[AId].Match;
-  mSerial := FSerialOf;
+  mAlive := FAlive;
   ALookups.Lookup(mMatch.IssueTarget(FListTarget), mMatch.IssueKey,
     procedure(ASucceeded: Boolean; const ADetails: TAtlasTrackerDetails; AError: TAtlasCiFetchError)
     begin
-      if ASucceeded and (FInstance <> nil) and (FInstance.FSerialOf = mSerial) and (FInstance.FList = AList) and
-        (AId <= High(FInstance.FListResult.Issues)) then
+      if ASucceeded and mAlive.Alive and (FList = AList) and (AId <= High(FListResult.Issues)) then
       begin
-        if Assigned(FInstance.FHooks.SetIssueText) then
+        if Assigned(FHooks.SetIssueText) then
         begin
-          FInstance.FHooks.SetIssueText(AList, AId, FInstance.IssueText(AId, True, ADetails));
+          FHooks.SetIssueText(AList, AId, IssueText(AId, True, ADetails));
         end;
       end;
     end);
@@ -282,7 +278,7 @@ end;
 
 /// <summary>Commits des Bereichs im Hintergrund lesen und danach zeigen, solange niemand eine neue Liste
 /// angefordert hat; False, wenn die Versionsverwaltung beendet ist.</summary>
-function RunJob(const AJob: TScopeJob): Boolean;
+function RunJob(AOwner: TAtlasIdeBlameScope; const AJob: TScopeJob): Boolean;
 var
   mJob: TScopeJob;
   mHistory: TAtlasBlameHistory;
@@ -296,14 +292,12 @@ begin
     end,
     procedure
     begin
-      if (TAtlasIdeBlameScope.FInstance <> nil) and (TAtlasIdeBlameScope.FInstance.FSerialOf = mJob.Serial) and
-        (TAtlasIdeBlameScope.FInstance.FList = mJob.List) then
+      if mJob.Alive.Alive and (AOwner.FList = mJob.List) then
       begin
         TAtlasGuard.Run(TAtlasFeature.BlameIssues,
           procedure
           begin
-            TAtlasIdeBlameScope.FInstance.ShowList(mJob.List, mJob.Name, mHistory, mJob.Target, mJob.Pattern,
-              mJob.Kind);
+            AOwner.ShowList(mJob.List, mJob.Name, mHistory, mJob.Target, mJob.Pattern, mJob.Kind);
           end);
       end;
     end);
@@ -317,7 +311,7 @@ begin
   Inc(FList);
   mJob := Default(TScopeJob);
   mJob.List := FList;
-  mJob.Serial := FSerialOf;
+  mJob.Alive := FAlive;
   mProblem := PrepareJob(FHooks, AFileName, ALine, mJob);
   if mProblem <> '' then
   begin
@@ -326,7 +320,7 @@ begin
   end;
   ShowIssues(TAtlasIssueStrings.Fmt(TAtlasIssueTextId.BlameIssuesSearching,
     [mJob.Name]), mJob.List, nil);
-  if not RunJob(mJob) then
+  if not RunJob(Self, mJob) then
   begin
     // Versionsverwaltung beendet (Entladen): kein Ergebnis mehr.
     ShowIssues(TAtlasIssueStrings.Fmt(TAtlasIssueTextId.BlameIssuesFailed,

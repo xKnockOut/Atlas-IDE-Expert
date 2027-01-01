@@ -445,12 +445,9 @@ Atlas.IDE.Tests.Testing.Hosting.Ide
 Atlas.IDE.Tests.Testing.Hosting.Lens
 Atlas.IDE.Tests.Testing.Hosting.ListBar
 Atlas.IDE.Tests.Testing.Hosting.ViewDialogs
-Atlas.IDE.Tracker.Issues.Hosting.BlameLinks
-Atlas.IDE.Tracker.Issues.Hosting.BlameScope
 Atlas.IDE.Tracker.Issues.Hosting.BoardWindow
 Atlas.IDE.Tracker.Issues.Hosting.BulkDialog.Texts
 Atlas.IDE.Tracker.Issues.Hosting.CiLogin
-Atlas.IDE.Tracker.Issues.Hosting.CodeLinkHooks
 Atlas.IDE.Tracker.Issues.Hosting.CodeLinkMarks
 Atlas.IDE.Tracker.Issues.Hosting.CodeLinks
 Atlas.IDE.Tracker.Issues.Hosting.DesignerImage
