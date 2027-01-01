@@ -59,6 +59,8 @@ type
     /// <summary>Zeitpunkt der Änderung, die den laufenden Befehl ausgelöst hat; 0 ohne. Bleibt über Wiederholungen
     /// stehen, bis der Befehl endet.</summary>
     FTriggeredAt: UInt64;
+    /// <summary>Fragt den Server, sobald die IDE die laufende Änderung abgeschlossen hat.</summary>
+    procedure QueueAsk(const AView: IOTAEditView; AKind: TAtlasSlashKind);
     /// <summary>Fragt den Server im Hintergrund nach den Änderungen für den Schnellbefehl AKind an der
     /// Schreibmarke; läuft noch eine Anfrage, darf die nächste Änderung erneut auslösen.</summary>
     procedure Ask(const AView: IOTAEditView; AKind: TAtlasSlashKind);
@@ -344,13 +346,34 @@ begin
   AView.Paint;
 end;
 
+procedure TAtlasIdeSlashCommands.QueueAsk(const AView: IOTAEditView; AKind: TAtlasSlashKind);
+var
+  mView: IOTAEditView;
+  mAlive: IAtlasRequestAlive;
+begin
+  // Erst nach der Änderung, wenn die IDE den Cursor gesetzt hat; nie im Notifier.
+  mView := AView;
+  // Das Feature kann bis dahin abgemeldet sein.
+  mAlive := FAlive;
+  TAtlasMainThread.ForceQueue(TAtlasFeature.SlashCommands,
+    procedure
+    begin
+      if mAlive.Alive then
+      begin
+        TAtlasGuard.Run(TAtlasFeature.SlashCommands,
+          procedure
+          begin
+            Ask(mView, AKind);
+          end);
+      end;
+    end);
+end;
+
 procedure TAtlasIdeSlashCommands.EditorModified(const AView: IOTAEditView);
 var
   mCursor: TOTAEditPos;
   mLineText, mPrevious, mBefore, mKey: string;
   mKind: TAtlasSlashKind;
-  mView: IOTAEditView;
-  mAlive: IAtlasRequestAlive;
 begin
   if (AView = nil) or (AView.Buffer = nil) or not TAtlasEditorSettings.Current.Enabled or
     not TAtlasEditorSettings.Current.SlashCommands then
@@ -383,22 +406,7 @@ begin
   begin
     FTriggeredAt := TThread.GetTickCount64;
   end;
-  // Erst nach der Änderung, wenn die IDE den Cursor gesetzt hat; nie im Notifier.
-  mView := AView;
-  // Das Feature kann bis dahin abgemeldet sein.
-  mAlive := FAlive;
-  TAtlasMainThread.ForceQueue(TAtlasFeature.SlashCommands,
-    procedure
-    begin
-      if mAlive.Alive then
-      begin
-        TAtlasGuard.Run(TAtlasFeature.SlashCommands,
-          procedure
-          begin
-            Ask(mView, mKind);
-          end);
-      end;
-    end);
+  QueueAsk(AView, mKind);
 end;
 
 end.
