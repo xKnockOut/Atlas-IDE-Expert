@@ -6214,6 +6214,7 @@
         <DCCReference Include="Support\Atlas.Tests.JsonSchema.pas"/>
         <DCCReference Include="Support\Atlas.Tests.LeakMonitor.pas"/>
         <DCCReference Include="Support\Atlas.Tests.LeakMonitor.Tests.pas"/>
+        <DCCReference Include="Support\Atlas.Tests.LifeToken.pas"/>
         <DCCReference Include="Support\Atlas.Tests.LineWatchFake.pas"/>
         <DCCReference Include="Support\Atlas.Tests.Lists.pas"/>
         <DCCReference Include="Support\Atlas.Tests.LocalHistory.pas"/>
@@ -6641,6 +6642,8 @@
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Internals.SvnParser.pas"/>
         <DCCReference Include="Atlas.VersionControl\Repository\Atlas.VersionControl.Repository.Internals.SvnParser.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Internals.Text.pas"/>
+        <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.LentRunner.pas"/>
+        <DCCReference Include="Atlas.VersionControl\Repository\Atlas.VersionControl.Repository.LentRunner.Tests.pas"/>
         <DCCReference Include="Atlas.VersionControl\Repository\Atlas.VersionControl.Repository.LineHistory.Tests.pas"/>
         <DCCReference Include="Atlas.VersionControl\Repository\Atlas.VersionControl.Repository.LineOrigin.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.VersionControl\Source\Repository\Atlas.VersionControl.Repository.Merge.pas"/>
