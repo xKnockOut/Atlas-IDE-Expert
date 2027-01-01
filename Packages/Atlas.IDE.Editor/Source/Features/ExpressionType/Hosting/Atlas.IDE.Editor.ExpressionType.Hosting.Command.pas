@@ -49,8 +49,6 @@ type
     cTimeoutMs = 10000;
     /// <summary>Deckkraft der Hervorhebung über dem Text (0–255).</summary>
     cMarkAlpha = 48;
-  private class var
-    FInstance: TAtlasIdeExpressionType;
   private
     FSession: TAtlasExpressionTypeSessionFunc;
     FAnswers: IAtlasExpressionTypeAnswers;
@@ -92,26 +90,16 @@ type
     function Allowed: Boolean; override;
     procedure Close; override;
   public
-    /// <summary>Befehl über die Sitzung ASession; AMessage schreibt in die Meldungsansicht, AAnswers rechnet.</summary>
-    constructor Create(const ASession: TAtlasExpressionTypeSessionFunc; const AMessage: TProc<string>;
-      const AAnswers: IAtlasExpressionTypeAnswers);
-    destructor Destroy; override;
     /// <summary>ASession liefert die laufende Sitzung (nil ohne), AMessage schreibt eine Zeile in die
     /// Meldungsansicht, AAnswers liest Antworten und rechnet Zeilen und Bereiche.</summary>
-    class procedure Install(const ASession: TAtlasExpressionTypeSessionFunc; const AMessage: TProc<string>;
-      const AAnswers: IAtlasExpressionTypeAnswers); static;
-    /// <summary>Meldet den Befehl ab und gibt ihn frei.</summary>
-    class procedure Uninstall; static;
+    constructor Create(const ASession: TAtlasExpressionTypeSessionFunc; const AMessage: TProc<string>;
+      const AAnswers: IAtlasExpressionTypeAnswers);
+    /// <summary>Meldet den Befehl ab und gibt Tooltip und Hervorhebung frei.</summary>
+    destructor Destroy; override;
     /// <summary>hints.expressionType an und Atlas an?</summary>
     class function Enabled: Boolean; static;
     /// <summary>Steht der Tooltip?</summary>
-    class function Active: Boolean; static;
-    /// <summary>Typ des markierten Ausdrucks zeigen bzw. erweitern (Befehl Atlas.ExpressionType).</summary>
-    class procedure Run; static;
-    /// <summary>Tooltip schließen (Ansicht gewechselt).</summary>
-    class procedure Dismiss; static;
-    /// <summary>Aus EditorViewModified: Jede Änderung schließt den Tooltip.</summary>
-    class procedure EditorModified; static;
+    function Active: Boolean;
   end;
 
 implementation
@@ -178,6 +166,11 @@ begin
   // Erst abmelden, dann freigeben (#493).
   FreeAndNil(FHooks);
   mPainted := FShown.Active;
+  if FTip <> nil then
+  begin
+    FTip.OnNavigate := nil;
+    FTip.OnAction := nil;
+  end;
   FreeAndNil(FTip);
   FShown := Default(TAtlasExpressionTypeShown);
   FInfo := Default(TAtlasExpressionTypeInfo);
@@ -262,10 +255,7 @@ begin
         TAtlasGuard.Run(TAtlasFeature.ExpressionType,
           procedure
           begin
-            if FInstance <> nil then
-            begin
-              FInstance.Navigate;
-            end;
+            Navigate;
           end);
       end;
     FTip.OnAction :=
@@ -274,10 +264,7 @@ begin
         TAtlasGuard.Run(TAtlasFeature.ExpressionType,
           procedure
           begin
-            if FInstance <> nil then
-            begin
-              FInstance.RunAction(ARow);
-            end;
+            RunAction(ARow);
           end);
       end;
     FHooks.Popup := FTip;
@@ -361,15 +348,6 @@ end;
 class function TAtlasIdeExpressionType.KeyText: string;
 begin
   Result := ShortCutToText(TShortCut(TAtlasEditorSettings.Current.ExpressionTypeKey));
-end;
-
-class procedure TAtlasIdeExpressionType.Install(const ASession: TAtlasExpressionTypeSessionFunc;
-  const AMessage: TProc<string>; const AAnswers: IAtlasExpressionTypeAnswers);
-begin
-  if FInstance = nil then
-  begin
-    FInstance := TAtlasIdeExpressionType.Create(ASession, AMessage, AAnswers);
-  end;
 end;
 
 function PositionIn(const ALines: TArray<string>; ARow, AColumn, ATabWidth: Integer): TLspTextPosition;
@@ -456,39 +434,19 @@ begin
   Show(mInfo);
 end;
 
-class procedure TAtlasIdeExpressionType.Uninstall;
-begin
-  FreeAndNil(FInstance);
-end;
-
 class function TAtlasIdeExpressionType.Enabled: Boolean;
 begin
   Result := TAtlasEditorSettings.Current.Enabled and TAtlasEditorSettings.Current.ExpressionType;
 end;
 
-class function TAtlasIdeExpressionType.Active: Boolean;
+function TAtlasIdeExpressionType.Active: Boolean;
 begin
-  Result := (FInstance <> nil) and (FInstance.FTip <> nil) and FInstance.FTip.IsShown;
+  Result := (FTip <> nil) and FTip.IsShown;
 end;
 
 function TAtlasIdeExpressionType.Allowed: Boolean;
 begin
   Result := Enabled;
-end;
-
-class procedure TAtlasIdeExpressionType.Run;
-begin
-  RunCommand(FInstance);
-end;
-
-class procedure TAtlasIdeExpressionType.Dismiss;
-begin
-  CloseCommand(FInstance);
-end;
-
-class procedure TAtlasIdeExpressionType.EditorModified;
-begin
-  Dismiss;
 end;
 
 /// <summary>Hinterlegt ASpan in der Zeile AText von AContext.</summary>
