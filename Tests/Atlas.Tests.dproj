@@ -2892,6 +2892,16 @@
         <DCCReference Include="Atlas.IDE.Editor\Adapters\Atlas.IDE.Editor.Adapters.StickyHeader.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Adapters\Atlas.IDE.Editor.Adapters.Workbench.pas"/>
         <DCCReference Include="Atlas.IDE.Editor\Adapters\Atlas.IDE.Editor.Adapters.Workbench.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Features\CodeActions\Atlas.IDE.Editor.CodeActions.Contract.pas"/>
+        <DCCReference Include="Atlas.IDE.Editor\Features\CodeActions\Atlas.IDE.Editor.CodeActions.Contract.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Features\CodeActions\Hosting\Atlas.IDE.Editor.CodeActions.Hosting.Texts.pas"/>
+        <DCCReference Include="Atlas.IDE.Editor\Features\CodeActions\Hosting\Atlas.IDE.Editor.CodeActions.Hosting.Texts.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Features\CodeActions\Internals\Atlas.IDE.Editor.CodeActions.Internals.ClientCommand.pas"/>
+        <DCCReference Include="Atlas.IDE.Editor\Features\CodeActions\Internals\Atlas.IDE.Editor.CodeActions.Internals.ClientCommand.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Features\CodeActions\Internals\Atlas.IDE.Editor.CodeActions.Internals.Ranking.pas"/>
+        <DCCReference Include="Atlas.IDE.Editor\Features\CodeActions\Internals\Atlas.IDE.Editor.CodeActions.Internals.Ranking.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Features\CodeActions\Providers\Atlas.IDE.Editor.CodeActions.Providers.Rules.pas"/>
+        <DCCReference Include="Atlas.IDE.Editor\Features\CodeActions\Atlas.IDE.Editor.CodeActions.Providers.Rules.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Features\Completion\Adapters\Atlas.IDE.Editor.Completion.Adapters.Editor.pas"/>
         <DCCReference Include="Atlas.IDE.Editor\Features\Completion\Adapters\Atlas.IDE.Editor.Completion.Adapters.Editor.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Features\Completion\Adapters\Atlas.IDE.Editor.Completion.Adapters.Expression.pas"/>
@@ -5706,6 +5716,8 @@
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.Contract.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Lsp\Contract\Atlas.Plugin.Lsp.Contract.AccessChains.pas"/>
         <DCCReference Include="Atlas.Plugin\Lsp\Contract\Atlas.Plugin.Lsp.Contract.AccessChains.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Lsp\Contract\Atlas.Plugin.Lsp.Contract.CodeActions.pas"/>
+        <DCCReference Include="Atlas.Plugin\Lsp\Contract\Atlas.Plugin.Lsp.Contract.CodeActions.Tests.pas"/>
         <DCCReference Include="Atlas.Plugin\Lsp\Atlas.Plugin.Lsp.Contract.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Lsp\Contract\Atlas.Plugin.Lsp.Contract.UnitSummary.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Lsp\Contract\Atlas.Plugin.Lsp.Contract.WorkspaceEdits.pas"/>
