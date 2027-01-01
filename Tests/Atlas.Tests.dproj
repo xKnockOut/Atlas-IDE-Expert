@@ -314,6 +314,8 @@
         <DCCReference Include="Common\Findings\Atlas.Common.Findings.Suppressions.Tests.pas"/>
         <DCCReference Include="Common\Findings\Atlas.Common.Findings.SuppressionStats.Tests.pas"/>
         <DCCReference Include="Common\Formatting\Atlas.Common.Formatting.Contract.Tests.pas"/>
+        <DCCReference Include="Common\Formatting\Atlas.Common.Formatting.EditorConfig.Tests.pas"/>
+        <DCCReference Include="Common\Formatting\Atlas.Common.Formatting.FileFormat.Tests.pas"/>
         <DCCReference Include="Common\Formatting\Atlas.Common.Formatting.Output.Tests.pas"/>
         <DCCReference Include="Common\History\Atlas.Common.History.ChangedFiles.Tests.pas"/>
         <DCCReference Include="Common\History\Atlas.Common.History.CoChange.Tests.pas"/>
@@ -358,15 +360,12 @@
         <DCCReference Include="Common\Index\Internals\Atlas.Common.Index.Internals.ActiveProjects.Tests.pas"/>
         <DCCReference Include="Common\Index\Internals\Atlas.Common.Index.Internals.Extractor.Conditions.Tests.pas"/>
         <DCCReference Include="Common\Index\Internals\Atlas.Common.Index.Internals.LibraryNameScan.Tests.pas"/>
-        <DCCReference Include="Common\Index\Internals\Atlas.Common.Index.Internals.Meaning.Terms.Tests.pas"/>
         <DCCReference Include="Common\Index\Internals\Atlas.Common.Index.Internals.Memory.Tests.pas"/>
         <DCCReference Include="Common\Index\Internals\Atlas.Common.Index.Internals.UsageCounts.Tests.pas"/>
         <DCCReference Include="Common\Index\Atlas.Common.Index.LibraryNameCache.Tests.pas"/>
         <DCCReference Include="Common\Index\Atlas.Common.Index.LibraryNames.Tests.pas"/>
         <DCCReference Include="Common\Index\Atlas.Common.Index.LibraryNameStore.Tests.pas"/>
         <DCCReference Include="Common\Index\Atlas.Common.Index.LibraryUnits.Tests.pas"/>
-        <DCCReference Include="Common\Index\Atlas.Common.Index.Meaning.Service.Tests.pas"/>
-        <DCCReference Include="Common\Index\Atlas.Common.Index.Meaning.Tests.pas"/>
         <DCCReference Include="Common\Index\Atlas.Common.Index.NameFacts.Tests.pas"/>
         <DCCReference Include="Common\Index\Atlas.Common.Index.NameIndex.Tests.pas"/>
         <DCCReference Include="Common\Index\Atlas.Common.Index.Processes.Tests.pas"/>
@@ -383,7 +382,6 @@
         <DCCReference Include="Common\Index\Atlas.Common.Index.Usages.Tests.pas"/>
         <DCCReference Include="Common\Index\Atlas.Common.Index.Verification.Tests.pas"/>
         <DCCReference Include="Common\Index\Atlas.Common.Index.Visibility.Tests.pas"/>
-        <DCCReference Include="Common\Index\Atlas.Common.Index.WorkDoneProgress.Tests.pas"/>
         <DCCReference Include="Common\JsonRpc\Atlas.Common.JsonRpc.ApplyEdit.Tests.pas"/>
         <DCCReference Include="Common\JsonRpc\Atlas.Common.JsonRpc.Connection.Tests.pas"/>
         <DCCReference Include="Common\JsonRpc\Atlas.Common.JsonRpc.CurrentRequest.Tests.pas"/>
@@ -399,10 +397,10 @@
         <DCCReference Include="Common\JsonRpc\Providers\Atlas.Common.JsonRpc.Providers.StreamTransport.Tests.pas"/>
         <DCCReference Include="Common\JsonRpc\Providers\Atlas.Common.JsonRpc.Providers.TracingTransport.Tests.pas"/>
         <DCCReference Include="Common\JsonRpc\Atlas.Common.JsonRpc.RecentMessages.Tests.pas"/>
-        <DCCReference Include="Common\JsonRpc\Atlas.Common.JsonRpc.ServerStatus.Tests.pas"/>
         <DCCReference Include="Common\JsonRpc\Atlas.Common.JsonRpc.SilentTransport.Tests.pas"/>
         <DCCReference Include="Common\JsonRpc\Atlas.Common.JsonRpc.TestSupport.pas"/>
         <DCCReference Include="Common\JsonRpc\Atlas.Common.JsonRpc.Watchdog.Tests.pas"/>
+        <DCCReference Include="Common\JsonRpc\Atlas.Common.JsonRpc.WorkDoneProgress.Tests.pas"/>
         <DCCReference Include="Common\Leaks\Atlas.Common.Leaks.Candidates.Tests.pas"/>
         <DCCReference Include="Common\Leaks\Atlas.Common.Leaks.Gaps.Tests.pas"/>
         <DCCReference Include="Common\Leaks\Atlas.Common.Leaks.Setup.Tests.pas"/>
@@ -414,6 +412,9 @@
         <DCCReference Include="Common\Logging\Atlas.Common.Logging.Providers.Logger.Tests.pas"/>
         <DCCReference Include="Common\Logging\Atlas.Common.Logging.Providers.StreamSink.Tests.pas"/>
         <DCCReference Include="Common\Logging\Atlas.Common.Logging.RotatingFileStream.Tests.pas"/>
+        <DCCReference Include="Common\Meaning\Atlas.Common.Meaning.Index.Tests.pas"/>
+        <DCCReference Include="Common\Meaning\Internals\Atlas.Common.Meaning.Internals.Terms.Tests.pas"/>
+        <DCCReference Include="Common\Meaning\Atlas.Common.Meaning.Service.Tests.pas"/>
         <DCCReference Include="Common\Metrics\Atlas.Common.Metrics.Calculator.Tests.pas"/>
         <DCCReference Include="Common\Metrics\Atlas.Common.Metrics.Collector.Tests.pas"/>
         <DCCReference Include="Common\Metrics\Atlas.Common.Metrics.DuplicateBaseline.Tests.pas"/>
@@ -521,9 +522,7 @@
         <DCCReference Include="Common\Projects\Atlas.Common.Projects.DcuCheck.Tests.pas"/>
         <DCCReference Include="Common\Projects\Atlas.Common.Projects.DelphiVersions.Tests.pas"/>
         <DCCReference Include="Common\Projects\Atlas.Common.Projects.DprojEditor.Tests.pas"/>
-        <DCCReference Include="Common\Projects\Atlas.Common.Projects.EditorConfig.Tests.pas"/>
         <DCCReference Include="Common\Projects\Atlas.Common.Projects.Facts.Tests.pas"/>
-        <DCCReference Include="Common\Projects\Atlas.Common.Projects.FileFormat.Tests.pas"/>
         <DCCReference Include="Common\Projects\Atlas.Common.Projects.GroupOrder.Tests.pas"/>
         <DCCReference Include="Common\Projects\Atlas.Common.Projects.GroupProjects.Tests.pas"/>
         <DCCReference Include="Common\Projects\Atlas.Common.Projects.MissingUnit.Tests.pas"/>
@@ -661,6 +660,7 @@
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.UsesActions.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.UsesUsage.Tests.pas"/>
         <DCCReference Include="Common\Semantics\Atlas.Common.Semantics.ValueSearch.Tests.pas"/>
+        <DCCReference Include="Common\ServerStatus\Atlas.Common.ServerStatus.Report.Tests.pas"/>
         <DCCReference Include="Common\Severity\Atlas.Common.Severity.Names.Tests.pas"/>
         <DCCReference Include="Common\Testing\Atlas.Common.Testing.AffectedTests.Report.Tests.pas"/>
         <DCCReference Include="Common\Testing\Atlas.Common.Testing.AffectedTests.Tests.pas"/>
@@ -6199,6 +6199,7 @@
         <DCCReference Include="Support\Atlas.Tests.ProblemsSyncFake.pas"/>
         <DCCReference Include="Support\Atlas.Tests.ProjectOptionsStoreDouble.pas"/>
         <DCCReference Include="Support\Atlas.Tests.RaisedSamples.pas"/>
+        <DCCReference Include="Support\Atlas.Tests.RecordingTransport.pas"/>
         <DCCReference Include="Support\Atlas.Tests.RecordText.pas"/>
         <DCCReference Include="Support\Atlas.Tests.RtlStubs.pas"/>
         <DCCReference Include="Support\Atlas.Tests.RuleAssert.pas"/>
@@ -6894,6 +6895,8 @@
         <DCCReference Include="Application\Core\Core.Workspace.IndexGaps.Tests.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Workspace.Indexing.pas"/>
         <DCCReference Include="Application\Core\Core.Workspace.Indexing.Tests.pas"/>
+        <DCCReference Include="..\Application\Source\Core\Core.Workspace.IndexProgress.pas"/>
+        <DCCReference Include="Application\Core\Core.Workspace.IndexProgress.Tests.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Workspace.Jobs.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Workspace.Listings.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.Workspace.Loader.pas"/>
