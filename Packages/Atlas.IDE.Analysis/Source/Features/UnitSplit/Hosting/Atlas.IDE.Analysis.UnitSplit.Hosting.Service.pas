@@ -20,7 +20,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Lsp.BackgroundRequest,
+  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.IDE.Analysis.UnitSplit.Contract;
 
 type
@@ -76,7 +76,6 @@ uses
   Atlas.Text.Json,
   Atlas.Plugin.Calls.Optional,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Lsp.WorkspaceEdits,
   Atlas.Plugin.Editor.Contract,

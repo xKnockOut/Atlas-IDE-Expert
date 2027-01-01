@@ -27,7 +27,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Lsp.BackgroundRequest,
+  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.SymbolPath.Model,
   Atlas.IDE.Analysis.SymbolPath.Hosting.Dialog;
@@ -90,7 +90,6 @@ implementation
 uses
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Lsp.Contract,
   Atlas.Plugin.Lsp.Client,
   Atlas.IDE.Analysis.SymbolPath.Hosting.Texts,

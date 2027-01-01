@@ -12,7 +12,7 @@ uses
   System.JSON,
   ToolsAPI,
   Atlas.Plugin.Editor.Sections,
-  Atlas.Plugin.Lsp.BackgroundRequest,
+  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.IDE.Analysis.UnitRelations.Contract;
 
 type

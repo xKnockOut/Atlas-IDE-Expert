@@ -45,7 +45,7 @@ uses
   System.SysUtils,
   System.JSON,
   Vcl.ExtCtrls,
-  Atlas.Plugin.Lsp.BackgroundRequest,
+  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Results.Model,
   Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Base.Foundation.Throttle,

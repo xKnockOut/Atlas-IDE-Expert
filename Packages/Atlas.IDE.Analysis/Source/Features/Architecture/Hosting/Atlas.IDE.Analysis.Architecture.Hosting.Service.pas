@@ -46,7 +46,7 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.Diagnostics.BackgroundJobs,
-  Atlas.Plugin.Lsp.BackgroundRequest,
+  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.IDE.Analysis.Architecture.Contract,
   Atlas.IDE.Analysis.Architecture.Hosting.Frame,
   Atlas.IDE.Analysis.Architecture.Hosting.Window;
@@ -162,7 +162,6 @@ uses
   System.Classes,
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Analysis.Architecture.Hosting.ModelView,

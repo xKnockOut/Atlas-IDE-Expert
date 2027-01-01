@@ -16,7 +16,7 @@ unit Atlas.IDE.Analysis.RoleUnit.Hosting.Command;
 interface
 
 uses
-  Atlas.Plugin.Lsp.BackgroundRequest,
+  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.IDE.Analysis.RoleUnit.Contract;
 
 type
