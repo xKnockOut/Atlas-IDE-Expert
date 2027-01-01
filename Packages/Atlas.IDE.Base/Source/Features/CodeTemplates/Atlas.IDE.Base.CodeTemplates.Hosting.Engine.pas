@@ -5,7 +5,9 @@
 /// lässt die IDE beim Einsetzen hier ausführen: Die Engine reicht den Text des Skripts an den Anbieter von
 /// IAtlasCodeTemplateScripts (Modul Editor) und setzt die Werte in die gleichnamigen Platzhalter der Vorlage.
 /// - Angemeldet wird einmal je Sitzung der IDE und nur mit editor.templateScripts. Die IDE kennt kein Abmelden: Beim
-///   Abbau vergisst die Engine ihren Anbieter und tut danach nichts mehr, die Vorlage läuft als Text weiter.
+///   Abbau vergisst die Engine ihren Anbieter und tut danach nichts mehr, die Vorlage läuft als Text weiter. Weil die
+///   IDE die Engine auch nach dem Entladen von Atlas noch fragt und freigibt, bleibt das Package ab dem Anmelden im
+///   Speicher (#4695).
 /// - Ohne Anbieter, mit editor.templateScripts aus oder bei einem Fehler setzt sie nichts und bricht die Vorlage nicht
 ///   ab (Cancel bleibt False). Fehler landen im Protokoll, nie als Meldung.
 /// Nur im Hauptthread.</remarks>
@@ -34,6 +36,9 @@ type
     FStarted: Boolean;
     /// <summary>Marke für die bei der IDE angemeldete Engine; gilt bis zur Freigabe.</summary>
     FAlive: IAtlasRequestAlive;
+  protected
+    /// <summary>Gibt der IDE eine Engine; False, wenn sie keine annimmt (ohne Code-Vorlagen).</summary>
+    function RegisterAtIde: Boolean; virtual;
   public
     /// <summary>Noch nicht gestartete Anmeldung.</summary>
     constructor Create;
@@ -60,7 +65,12 @@ uses
   ToolsAPI,
   CodeTemplateAPI,
   Atlas.Plugin.Diagnostics.Guard,
+  Atlas.Plugin.Diagnostics.UnloadSafety,
   Atlas.Plugin.Settings.Access;
+
+const
+  /// <summary>Grund für TAtlasUnloadSafety (Protokoll, nie übersetzt).</summary>
+  cKeptReason = 'script engine of the code templates';
 
 type
   /// <summary>Was die IDE aufruft; fragt bei jedem Aufruf die Anmeldung, solange sie lebt.</summary>
@@ -162,10 +172,21 @@ begin
   inherited Destroy;
 end;
 
-procedure TAtlasIdeCodeTemplateEngine.Start(const AScripts: TAtlasCodeTemplateScriptsFunc);
+function TAtlasIdeCodeTemplateEngine.RegisterAtIde: Boolean;
 var
   mServices: IOTACodeTemplateServices;
   mEngine: IOTACodeTemplateScriptEngine;
+begin
+  Result := Supports(BorlandIDEServices, IOTACodeTemplateServices, mServices);
+  if Result then
+  begin
+    // Erst in eine Variable: Ein Objekt direkt am const-Parameter würde nie freigegeben.
+    mEngine := TScriptEngine.Create(Self, FAlive);
+    mServices.RegisterScriptEngine(mEngine);
+  end;
+end;
+
+procedure TAtlasIdeCodeTemplateEngine.Start(const AScripts: TAtlasCodeTemplateScriptsFunc);
 begin
   FScripts := AScripts;
   FStarted := True;
@@ -173,12 +194,10 @@ begin
   begin
     Exit;
   end;
-  if Supports(BorlandIDEServices, IOTACodeTemplateServices, mServices) then
+  FRegistered := RegisterAtIde;
+  if FRegistered then
   begin
-    // Erst in eine Variable: Ein Objekt direkt am const-Parameter würde nie freigegeben.
-    mEngine := TScriptEngine.Create(Self, FAlive);
-    mServices.RegisterScriptEngine(mEngine);
-    FRegistered := True;
+    TAtlasUnloadSafety.KeepLoaded(HInstance, cKeptReason);
   end;
 end;
 

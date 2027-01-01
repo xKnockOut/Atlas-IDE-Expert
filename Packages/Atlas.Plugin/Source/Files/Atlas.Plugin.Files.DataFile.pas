@@ -10,8 +10,8 @@
 /// Write ersetzt jetzt atomar (TAtlasTextFile.Replace: erst daneben schreiben, dann in einem Schritt ersetzen),
 /// Load liest, ohne das Ersetzen zu blockieren (TAtlasTextFile.ReadAllBytes).
 ///
-/// Ist der Inhalt trotzdem unbrauchbar (von Hand bearbeitet, von einer älteren Fassung halb geschrieben), legt
-/// Load die Datei als "&lt;Name&gt;.defekt" daneben und schreibt eine Zeile ins Plugin-Protokoll, nur mit der Art der
+/// Ist der Inhalt trotzdem unbrauchbar (von Hand bearbeitet, von einer älteren Fassung halb geschrieben, kein
+/// gültiges UTF-8), legt Load die Datei als "&lt;Name&gt;.defekt" daneben und schreibt eine Zeile ins Plugin-Protokoll, nur mit der Art der
 /// Ablage, ohne Pfad. Die Ablage beginnt neu, die alten Daten bleiben zum Nachsehen erhalten, statt beim nächsten
 /// Speichern still überschrieben zu werden.
 ///
@@ -63,7 +63,8 @@ type
       out AKept: string): TAtlasDataLoad; static;
     /// <summary>Darf die Ablage nach diesem Ergebnis von Load die Datei schreiben? Nur nicht bei Kept.</summary>
     class function Writable(ALoad: TAtlasDataLoad): Boolean; static;
-    /// <summary>Text der Datei, UTF-8 mit oder ohne BOM. False, wenn sie fehlt oder nicht lesbar ist.</summary>
+    /// <summary>Text der Datei, UTF-8 mit oder ohne BOM. False, wenn sie fehlt, nicht lesbar oder kein gültiges
+    /// UTF-8 ist.</summary>
     class function TryRead(const AFileName: string; out AText: string): Boolean; static;
     /// <summary>Änderungszeit der Datei; 0, wenn sie fehlt.</summary>
     class function ChangedOn(const AFileName: string): TDateTime; static;
@@ -133,6 +134,18 @@ begin
   end;
 end;
 
+/// <summary>Text aus ABytes; False (AText leer), wenn sie kein gültiges UTF-8 sind: TEncoding.UTF8 wirft dann in
+/// Delphi eine Ausnahme, und die ginge am Aufrufer vorbei (#4696).</summary>
+function Decoded(const ABytes: TBytes; out AText: string): Boolean;
+begin
+  AText := '';
+  Result := TTextEncodingProbe.IsValidUtf8(ABytes, 0);
+  if Result then
+  begin
+    AText := TTextEncodingProbe.DecodeUtf8(ABytes);
+  end;
+end;
+
 /// <summary>Eine Zeile, dass die Datei der Art AKind unverändert bleibt.</summary>
 procedure LogKept(const AKind, AReason: string);
 begin
@@ -143,9 +156,10 @@ end;
 
 class function TAtlasDataFile.Load(const AFileName, AKind: string; const AParse: TAtlasDataParse): TAtlasDataLoad;
 var
+  mBytes: TBytes;
   mText, mReason: string;
 begin
-  if not TryRead(AFileName, mText) then
+  if not TAtlasTextFile.TryReadAllBytes(AFileName, mBytes) then
   begin
     // Zwischen Prüfen und Öffnen gelöscht: wie ohne Datei.
     if not FileExists(AFileName) then
@@ -156,7 +170,7 @@ begin
     Exit(TAtlasDataLoad.Kept);
   end;
   try
-    if AParse(mText) then
+    if Decoded(mBytes, mText) and AParse(mText) then
     begin
       Exit(TAtlasDataLoad.Loaded);
     end;
@@ -169,13 +183,10 @@ begin
       Exit(TAtlasDataLoad.Kept);
     end;
   end;
-  if Trim(mText) = '' then
+  mReason := cInvalidContent;
+  if Decoded(mBytes, mText) and (Trim(mText) = '') then
   begin
     mReason := 'leer';
-  end
-  else
-  begin
-    mReason := cInvalidContent;
   end;
   // Fort: Ein zweiter Leser (anderer Thread, zweite IDE) hat sie eben beiseitegelegt.
   if SetAside(AFileName, AKind, mReason) or not FileExists(AFileName) then
@@ -216,11 +227,7 @@ begin
   AText := '';
   // Fehlt, gesperrt (der Compiler oder eine zweite IDE schreibt gerade) oder Lesefehler; Load unterscheidet das
   // über FileExists. Ohne Ausnahme: Die IDE sammelt bei jeder den Stapel, mitten in einem Build spürbar.
-  Result := TAtlasTextFile.TryReadAllBytes(AFileName, mBytes);
-  if Result then
-  begin
-    AText := TTextEncodingProbe.DecodeUtf8(mBytes);
-  end;
+  Result := TAtlasTextFile.TryReadAllBytes(AFileName, mBytes) and Decoded(mBytes, AText);
 end;
 
 class function TAtlasDataFile.ChangedOn(const AFileName: string): TDateTime;
