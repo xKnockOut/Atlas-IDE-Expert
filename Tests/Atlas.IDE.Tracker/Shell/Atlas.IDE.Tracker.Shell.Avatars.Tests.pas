@@ -86,7 +86,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Avatars,
   Atlas.IDE.Tracker.Issues.Contract.Ci,
   Atlas.IDE.Tracker.Issues.Hosting.Avatars,
-  Atlas.IDE.Tracker.Shell.Avatars;
+  Atlas.IDE.Tracker.Shell.Avatars,
+  Atlas.IDE.Tracker.Shell.Environment;
 
 const
   cServer = 'https://firma.youtrack.cloud';
@@ -142,6 +143,8 @@ begin
   FNetRef := FNet as IInterface;
   FTargets := TArray<TAtlasTrackerTarget>.Create(
     TAtlasTrackerTarget.Create(TAtlasTrackerTarget.cYouTrack, cServer, 'ATL', ''));
+  // Wie die Composition: erst die Umgebung, aus der der Speicher seinen Dateizugriff nimmt.
+  TAtlasTrackerShellEnvironment.Install;
   TAtlasTrackerShellAvatars.UseAccess(TFakeAvatarNet.AccessTo(FNet));
   TAtlasTrackerShellAvatars.Start(Targets, '');
 end;
@@ -150,6 +153,7 @@ procedure TAtlasTrackerShellAvatarsTests.TearDown;
 begin
   TAtlasTrackerShellAvatars.Stop;
   TAtlasTrackerShellAvatars.UseAccess(nil);
+  TAtlasTrackerShellEnvironment.Uninstall;
   TAtlasSettings.Use(FSettings);
   FSettings := Default(TAtlasSettingsSource);
   FNet := nil;

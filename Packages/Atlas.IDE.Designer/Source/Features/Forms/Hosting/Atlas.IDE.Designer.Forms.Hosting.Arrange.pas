@@ -383,7 +383,7 @@ begin
   AddItem(mSub, TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerPairsAlignCmd),
     cPairsFirst + Ord(TAtlasPairsCommand.AlignLabels), True);
   AddItem(mSub, TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerPairsCreateCmd),
-    cPairsFirst + Ord(TAtlasPairsCommand.CreateLabels), FPairs.CanCreate);
+    cPairsFirst + Ord(TAtlasPairsCommand.CreateLabels), TAtlasIdeLabelPairs.CanCreate(FContext));
   AddItem(mSub, TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerPairsReleaseCmd),
     cPairsFirst + Ord(TAtlasPairsCommand.Release), True);
   AddItem(mSub, TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerPairsJoinCmd),

@@ -119,7 +119,7 @@ begin
   FAnswer := '';
   FHint := '';
   FShown := Default(TAtlasResultsItemList);
-  FInput := 'Fehler 600';
+  FInput := '';
   FPreset := '';
   FAccept := True;
 end;

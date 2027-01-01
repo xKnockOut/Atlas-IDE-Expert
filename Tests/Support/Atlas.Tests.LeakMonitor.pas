@@ -43,6 +43,8 @@
 //   PostTest und PostTearDown vergessen die Nummern vor ihrer Messung; jeder Test beginnt mit leerer Tabelle.
 // - Gemerkte Fehler: Die Sicherung (TAtlasGuard.Fuse) zählt Fehler je Funktion und Anbieter, TAtlasDataFile merkt sich
 //   jede gemeldete Datendatei. Beides gilt für die ganze Sitzung und wird an denselben Stellen vergessen.
+// - Kopien der Moduleinstellungen: Nach einem Test mit eigener Quelle stehen sie wieder auf den Vorgaben
+//   (TModuleSettingCopies), ebenfalls vor der Messung.
 // - Ende des Setups: Hat das Setup Threads gestartet (Server mit Index), geben sie nach ihrem Signal noch Speicher
 //   frei. Fiel das hinter PostSetUp, zählte es als Leck des Setups (TTestMcpProject, rund 2600 Byte); PostSetUp
 //   wartet deshalb kurz, bis sich der Speicher nicht mehr ändert.
@@ -85,7 +87,8 @@ type
     FTraceReport: string;
     procedure Start;
     procedure CaptureTrace;
-    /// <summary>Vergisst, was sich Protokoll, Sicherung und Datendateien für die ganze Sitzung merken.</summary>
+    /// <summary>Vergisst, was sich Protokoll, Sicherung, Datendateien und Moduleinstellungen für die ganze Sitzung
+    /// merken.</summary>
     procedure ForgetSession;
     /// <summary>Wartet, bis Threads des Setups keinen Speicher mehr belegen oder freigeben; ohne solche Threads
     /// sofort zurück.</summary>
@@ -142,6 +145,7 @@ uses
   DUnitX.ServiceLocator,
   Atlas.Tests.AllocationTrace,
   Atlas.Tests.FirstUse,
+  Atlas.Tests.ModuleSettingCopies,
   Atlas.Common.Localization.Texts,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.TimeLimit,
@@ -494,6 +498,7 @@ begin
   TAtlasGuard.RotatingLog.Redactor.Forget;
   TAtlasGuard.Fuse.ResetAll;
   TAtlasDataFile.ForgetReports;
+  TModuleSettingCopies.ResetIfChanged;
 end;
 
 procedure TLeakMonitor.AwaitQuietSetUp;

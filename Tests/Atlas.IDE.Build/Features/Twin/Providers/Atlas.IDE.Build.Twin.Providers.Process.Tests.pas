@@ -86,7 +86,8 @@ function TAtlasTwinProcessTests.Start(const AScript: string; out AReason: string
 begin
   TFile.WriteAllText(TPath.Combine(FFolder, 'lauf.cmd'), '@echo off' + cLineEnd + AScript + cLineEnd,
     TEncoding.ASCII);
-  Result := FProcess.Run(FFolder, '/c lauf.cmd',
+  // Mit „.\“: Ist NoDefaultCurrentDirectoryInExePath gesetzt, sucht cmd nicht im aktuellen Ordner.
+  Result := FProcess.Run(FFolder, '/c .\lauf.cmd',
     procedure(const AOutput: string; AExitCode: Integer; const AError: string)
     begin
       Inc(FDone);

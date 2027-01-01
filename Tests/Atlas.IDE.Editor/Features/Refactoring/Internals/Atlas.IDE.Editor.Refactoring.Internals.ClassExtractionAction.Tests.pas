@@ -45,6 +45,7 @@ uses
   System.SysUtils,
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Editor.WorkspacePlan,
+  Atlas.Plugin.Notifications.Center,
   Atlas.Tests.LspSessionFake,
   Atlas.IDE.Editor.Refactoring.Internals.Texts,
   Atlas.IDE.Editor.Refactoring.TestSupport;
@@ -121,6 +122,8 @@ end;
 
 procedure TAtlasClassExtractionActionTests.TearDown;
 begin
+  // Ein gemeldeter Fehler legt die gemeinsame Zentrale der Meldungen an.
+  TAtlasNotificationCenter.ReleaseDefault;
   FServices := Default(TAtlasRefactoringServices);
   FMessages := nil;
   FLog := nil;

@@ -67,6 +67,7 @@ uses
   System.SysUtils,
   System.Types,
   System.UITypes,
+  Vcl.Controls,
   Vcl.ComCtrls,
   Atlas.Plugin.Dialogs.Contract,
   Atlas.Vcl.Controls.ListView,

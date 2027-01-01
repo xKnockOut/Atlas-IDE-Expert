@@ -145,6 +145,7 @@ type
 
 const
   cWinsock = 'ws2_32.dll';
+  cKernel = 'kernel32.dll';
   cWinsockVersion = $0202;
   cInvalidSocket = TAtlasLinkSocket(not NativeUInt(0));
   cSocketError = -1;
@@ -181,6 +182,8 @@ function WsSetOption(ASocket: TAtlasLinkSocket; ALevel, AName: Integer; AValue: 
   stdcall; external cWinsock name 'setsockopt';
 function WsHostToNet16(AValue: Word): Word; stdcall; external cWinsock name 'htons';
 function WsHostToNet32(AValue: Cardinal): Cardinal; stdcall; external cWinsock name 'htonl';
+function CancelSocketCalls(ASocket: TAtlasLinkSocket; AOverlapped: Pointer): LongBool; stdcall;
+  external cKernel name 'CancelIoEx';
 
 procedure SetOption(ASocket: TAtlasLinkSocket; ALevel, AName, AValue: Integer);
 var
@@ -247,6 +250,9 @@ end;
 procedure TAtlasLinkServer.TClient.Cut;
 begin
   WsShutdown(FSocket, cSdBoth);
+  // Ein schon wartendes recv oder send beendet shutdown unter Windows nicht: Liest der Client nicht mehr, hinge der
+  // Thread bis zu dessen Ende. Neue Aufrufe scheitern nach shutdown sofort.
+  CancelSocketCalls(FSocket, nil);
 end;
 
 procedure TAtlasLinkServer.TClient.Farewell(ACode: Word);

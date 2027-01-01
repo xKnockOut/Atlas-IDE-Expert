@@ -32,12 +32,14 @@ uses
   System.Classes,
   System.IOUtils,
   System.SysUtils,
+  Atlas.Common.Diagnostics.ServerActivity,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.JsonRpc.Providers.LineTransport,
   Atlas.Common.JsonRpc.TestSupport,
   Atlas.Common.Logging.Contract,
   Atlas.Common.Logging.Providers.Logger,
   Core.CommandLine,
+  Shell.Composition.StatusPage,
   Shell.Mcp;
 
 const
@@ -84,6 +86,10 @@ end;
 
 procedure TMcpShellTests.TearDown;
 begin
+  // Der Lauf legt die gemeinsame Statusseite an und nennt der Statusdatei seinen Ordner; im Programm endet beides
+  // mit dem Prozess.
+  TShellStatusPage.ReleaseShared;
+  TServerActivity.Shared.Describe('', '', '');
   TDirectory.Delete(FFolder, True);
   FFolder := '';
 end;

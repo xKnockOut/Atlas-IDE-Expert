@@ -61,6 +61,8 @@ uses
   Atlas.Common.Meaning.Internals.Terms,
   Atlas.IDE.Base.Core.Modules.Entries,
   Atlas.IDE.Bookmarks.Marks.Internals.Paths,
+  Atlas.Plugin.Settings.ModuleRules.TestSupport,
+  Atlas.Tests.ModuleSettingCopies,
   Atlas.Tests.FirstUse.Vcl;
 
 /// <summary>Katalog, Export und Import der Einstellungen (#723) einmal durchlaufen: Was dabei beim ersten
@@ -661,6 +663,18 @@ begin
   TAtlasMarkPaths.Variables;
 end;
 
+/// <summary>Prüfungen der Module (TAtlasModuleValueRules, frei in der Finalisierung von
+/// Atlas.Plugin.Settings.ModuleValues): Die Kapazität der Liste wächst mit den angemeldeten Prüfungen und bleibt nach
+/// dem Lösen. Dazu die Kopien der Einstellungen je Modul (TModuleSettingCopies).</summary>
+procedure WarmUpModuleSettings;
+var
+  mRules: TAllModuleRules;
+begin
+  mRules := TAllModuleRules.Create;
+  mRules.Free;
+  TModuleSettingCopies.ResetIfChanged;
+end;
+
 class procedure TFirstUse.WarmUp;
 begin
   SwitchOffComponentFieldCache;
@@ -690,6 +704,7 @@ begin
   WarmUpMeaningSynonyms;
   WarmUpMarkPaths;
   WarmUpModuleEntries;
+  WarmUpModuleSettings;
   ShellWarmUpPlatformId;
   TFirstUseVcl.WarmUp;
 end;
