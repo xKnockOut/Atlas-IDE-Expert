@@ -155,6 +155,8 @@
         <DCCReference Include="Application\Adapters\Adapters.Mcp.Sbom.Tests.pas"/>
         <DCCReference Include="..\Application\Source\Adapters\Adapters.Mcp.TextChecks.pas"/>
         <DCCReference Include="Application\Adapters\Adapters.Mcp.TextChecks.Tests.pas"/>
+        <DCCReference Include="..\Application\Source\Adapters\Adapters.Mcp.UnitDependencies.pas"/>
+        <DCCReference Include="Application\Adapters\Adapters.Mcp.UnitDependencies.Tests.pas"/>
         <DCCReference Include="..\Application\Source\Adapters\Adapters.Mcp.Vcs.pas"/>
         <DCCReference Include="Application\Adapters\Adapters.Mcp.Vcs.Tests.pas"/>
         <DCCReference Include="..\Application\Source\Adapters\Adapters.Mcp.Workspace.pas"/>
@@ -665,6 +667,7 @@
         <DCCReference Include="Common\Testing\Atlas.Common.Testing.AffectedTests.Units.Tests.pas"/>
         <DCCReference Include="Common\Testing\Atlas.Common.Testing.Coverage.Report.Tests.pas"/>
         <DCCReference Include="Common\Testing\Atlas.Common.Testing.Coverage.Tests.pas"/>
+        <DCCReference Include="Common\Testing\Atlas.Common.Testing.ImpactOptions.Tests.pas"/>
         <DCCReference Include="Common\Testing\Internals\Atlas.Common.Testing.Internals.TestCaseTrivia.Tests.pas"/>
         <DCCReference Include="Common\Testing\Atlas.Common.Testing.Settings.Tests.pas"/>
         <DCCReference Include="Common\Testing\Atlas.Common.Testing.TestCaseTable.Tests.pas"/>
@@ -7850,6 +7853,7 @@
         <DCCReference Include="..\Application\Source\Features\Mcp\Contract\Mcp.Contract.Settings.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Contract\Mcp.Contract.TestStates.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Contract\Mcp.Contract.TextChecks.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Mcp\Contract\Mcp.Contract.UnitDependencies.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Contract\Mcp.Contract.Vcs.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Contract\Mcp.Contract.Workspace.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Internals\Mcp.Internals.Arguments.pas"/>
