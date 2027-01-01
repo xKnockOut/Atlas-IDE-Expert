@@ -16,18 +16,20 @@ uses
   System.SysUtils,
   System.Classes,
   System.SyncObjs,
-  Atlas.IDE.Debugger.Debug.Contract.Reattach;
+  Atlas.IDE.Debugger.Debug.Contract.Reattach,
+  Atlas.IDE.Debugger.Debug.Hosting.Context;
 
 type
   TAtlasIdeReattachWaiter = class(TThread)
   private
+    FDebug: TAtlasDebugContext;
     FTarget: string;
     FName: string;
     FIntervalMs: Integer;
     FKnown: TArray<Cardinal>;
     FWake: TEvent;
     FOnFound: TProc<Cardinal>;
-    /// <summary>Logik aus dem Hauptthread, beim Anlegen geholt: Der Thread liest den Platz nicht.</summary>
+    /// <summary>Logik für Namen und Kennungen der Prozesse; der Thread liest sie ohne Hauptthread.</summary>
     FLogic: IAtlasDebugReattachLogic;
     /// <summary>Meldet APid im Hauptthread an OnFound.</summary>
     procedure Report(APid: Cardinal);
@@ -36,23 +38,23 @@ type
     procedure TerminatedSet; override;
   public
     /// <summary>Wartet auf ATarget (Pfad der EXE); AOnFound bekommt im Hauptthread die Kennung.</summary>
-    constructor Create(const ATarget: string; AIntervalMs: Integer; const AOnFound: TProc<Cardinal>);
+    constructor Create(ADebug: TAtlasDebugContext; const ATarget: string; AIntervalMs: Integer;
+      const AOnFound: TProc<Cardinal>);
     destructor Destroy; override;
   end;
 
 implementation
 
 uses
-  Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Diagnostics.MainThread,
-  Atlas.IDE.Debugger.Debug.Hosting.RunLogic;
+  Atlas.Plugin.Diagnostics.Guard;
 
 { TAtlasIdeReattachWaiter }
 
-constructor TAtlasIdeReattachWaiter.Create(const ATarget: string; AIntervalMs: Integer;
+constructor TAtlasIdeReattachWaiter.Create(ADebug: TAtlasDebugContext; const ATarget: string; AIntervalMs: Integer;
   const AOnFound: TProc<Cardinal>);
 begin
-  FLogic := TAtlasDebugReattachSlot.Get;
+  FDebug := ADebug;
+  FLogic := FDebug.RunLogic.Reattach;
   FTarget := ATarget;
   FName := FLogic.NameOf(ATarget);
   FIntervalMs := AIntervalMs;
@@ -102,7 +104,7 @@ var
   mFound: TProc<Cardinal>;
 begin
   mFound := FOnFound;
-  TAtlasMainThread.Queue(TAtlasFeature.Debugger,
+  FDebug.Queue(
     procedure
     begin
       mFound(APid);

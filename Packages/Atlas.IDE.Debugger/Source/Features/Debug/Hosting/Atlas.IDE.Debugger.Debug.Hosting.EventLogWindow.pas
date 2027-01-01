@@ -14,48 +14,70 @@ uses
   System.Classes,
   Vcl.Forms,
   Atlas.IDE.Debugger.Debug.Hosting.EventLogFrame,
-  Atlas.Plugin.ActivityBar.Contract;
+  Atlas.Plugin.ActivityBar.Contract,
+  Atlas.ToolsApi.Windows.FrameDock,
+  Atlas.IDE.Debugger.Debug.Hosting.Context;
 
 type
   TAtlasIdeDebugEventLogWindow = class
-  public class var
-    /// <summary>Ein neuer Frame ist entstanden; setzt TAtlasIdeDebugEventLog.</summary>
-    OnFrame: TProc<TAtlasDebugEventLogFrame>;
+  private
+    /// <summary>Die IDE hat den Frame des Fensters angelegt.</summary>
+    procedure FrameCreated(AFrame: TCustomFrame);
+  private
+    FDebug: TAtlasDebugContext;
+    // Verwaltet Form, Frame und Anmeldung bei der IDE (#879).
+    FDock: TAtlasFrameDock;
+    FOnFrame: TProc<TAtlasDebugEventLogFrame>;
   public
+    /// <summary>Noch ohne Fenster; ein neuer Frame bekommt ADebug.</summary>
+    constructor Create(ADebug: TAtlasDebugContext);
+    destructor Destroy; override;
+    /// <summary>Ein neuer Frame ist entstanden; setzt TAtlasIdeDebugEventLog.</summary>
+    property OnFrame: TProc<TAtlasDebugEventLogFrame> read FOnFrame write FOnFrame;
     /// <summary>Fenster zeigen (bei Bedarf anlegen); nil, wenn die IDE keine andockbaren Fenster anbietet.</summary>
-    class function Show: TAtlasDebugEventLogFrame; static;
+    function Show: TAtlasDebugEventLogFrame;
     /// <summary>Frame, falls das Fenster existiert; legt nichts an.</summary>
-    class function ExistingFrame: TAtlasDebugEventLogFrame; static;
+    function ExistingFrame: TAtlasDebugEventLogFrame;
     /// <summary>Ist das Fenster zu sehen?</summary>
-    class function Visible: Boolean; static;
+    function Visible: Boolean;
     /// <summary>Verbirgt das Fenster, falls es existiert.</summary>
-    class procedure Hide; static;
+    procedure Hide;
     /// <summary>Fenster auf der Seite ASide einer Aktivitätsleiste andocken (#3055); nichts ohne Fenster.</summary>
-    class procedure DockTo(ASide: TAtlasActivitySide); static;
+    procedure DockTo(ASide: TAtlasActivitySide);
     /// <summary>Wendet das IDE-Thema auf Frame und Symbol an.</summary>
-    class procedure ApplyTheme; static;
+    procedure ApplyTheme;
     /// <summary>Früh (Register): bei der IDE anmelden, damit der Desktop das Fenster speichert und wiederherstellt
     /// (#879).</summary>
-    class procedure Prepare; static;
+    procedure Prepare;
     /// <summary>Vergisst OnFrame und gibt das Fenster frei.</summary>
-    class procedure Release; static;
+    procedure Release;
   end;
 
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Hosting.EventLogTexts,
-  Atlas.ToolsApi.Windows.FrameDock;
+  Atlas.IDE.Debugger.Debug.Hosting.EventLogTexts;
 
-var
-  // Verwaltet Form, Frame und Anmeldung bei der IDE (#879).
-  Dock: TAtlasFrameDock;
+{ TAtlasIdeDebugEventLogWindow }
 
-procedure FrameCreated(AFrame: TCustomFrame);
+constructor TAtlasIdeDebugEventLogWindow.Create(ADebug: TAtlasDebugContext);
 begin
-  if Assigned(TAtlasIdeDebugEventLogWindow.OnFrame) then
+  inherited Create;
+  FDebug := ADebug;
+end;
+
+destructor TAtlasIdeDebugEventLogWindow.Destroy;
+begin
+  Release;
+  inherited Destroy;
+end;
+
+procedure TAtlasIdeDebugEventLogWindow.FrameCreated(AFrame: TCustomFrame);
+begin
+  TAtlasDebugEventLogFrame(AFrame).Debug := FDebug;
+  if Assigned(OnFrame) then
   begin
-    TAtlasIdeDebugEventLogWindow.OnFrame(TAtlasDebugEventLogFrame(AFrame));
+    OnFrame(TAtlasDebugEventLogFrame(AFrame));
   end;
 end;
 
@@ -66,55 +88,55 @@ end;
 
 { TAtlasIdeDebugEventLogWindow }
 
-class procedure TAtlasIdeDebugEventLogWindow.Prepare;
+procedure TAtlasIdeDebugEventLogWindow.Prepare;
 begin
-  if Dock = nil then
+  if FDock = nil then
   begin
-    Dock := TAtlasFrameDock.Create('AtlasDebugEventLog', Caption, TAtlasDebugEventLogFrame, FrameCreated);
+    FDock := TAtlasFrameDock.Create('AtlasDebugEventLog', Caption, TAtlasDebugEventLogFrame, FrameCreated);
   end;
 end;
 
-class function TAtlasIdeDebugEventLogWindow.Show: TAtlasDebugEventLogFrame;
+function TAtlasIdeDebugEventLogWindow.Show: TAtlasDebugEventLogFrame;
 begin
   Prepare;
-  Dock.Show;
+  FDock.Show;
   Result := ExistingFrame;
 end;
 
-class function TAtlasIdeDebugEventLogWindow.ExistingFrame: TAtlasDebugEventLogFrame;
+function TAtlasIdeDebugEventLogWindow.ExistingFrame: TAtlasDebugEventLogFrame;
 begin
   Result := nil;
-  if Dock <> nil then
+  if FDock <> nil then
   begin
-    Result := TAtlasDebugEventLogFrame(Dock.Frame);
+    Result := TAtlasDebugEventLogFrame(FDock.Frame);
   end;
 end;
 
-class function TAtlasIdeDebugEventLogWindow.Visible: Boolean;
+function TAtlasIdeDebugEventLogWindow.Visible: Boolean;
 begin
-  Result := TAtlasFrameDock.IsShown(Dock);
+  Result := TAtlasFrameDock.IsShown(FDock);
 end;
 
-class procedure TAtlasIdeDebugEventLogWindow.Hide;
+procedure TAtlasIdeDebugEventLogWindow.Hide;
 begin
-  TAtlasFrameDock.HideIfAny(Dock);
+  TAtlasFrameDock.HideIfAny(FDock);
 end;
 
-class procedure TAtlasIdeDebugEventLogWindow.DockTo(ASide: TAtlasActivitySide);
+procedure TAtlasIdeDebugEventLogWindow.DockTo(ASide: TAtlasActivitySide);
 begin
-  TAtlasFrameDock.DockIfAny(Dock, ASide);
+  TAtlasFrameDock.DockIfAny(FDock, ASide);
 end;
 
-class procedure TAtlasIdeDebugEventLogWindow.ApplyTheme;
+procedure TAtlasIdeDebugEventLogWindow.ApplyTheme;
 begin
-  TAtlasFrameDock.ThemeIfAny(Dock);
+  TAtlasFrameDock.ThemeIfAny(FDock);
 end;
 
-class procedure TAtlasIdeDebugEventLogWindow.Release;
+procedure TAtlasIdeDebugEventLogWindow.Release;
 begin
   OnFrame := nil;
   // Meldet ab und gibt die Form nur frei, wenn die IDE sie nicht schon zerstört hat.
-  FreeAndNil(Dock);
+  FreeAndNil(FDock);
 end;
 
 end.

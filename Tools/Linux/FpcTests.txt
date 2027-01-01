@@ -2217,6 +2217,8 @@ Atlas.IDE.Debugger.Debug.Internals.CallStackView.Tests
 Atlas.IDE.Debugger.Debug.Composition.Tests
 Atlas.IDE.Debugger.Debug.Composition.Stops.Tests
 Atlas.IDE.Debugger.Debug.Composition.Run.Tests
+Atlas.IDE.Debugger.Debug.Composition.Owner.Tests
+Atlas.IDE.Debugger.Debug.Hosting.LifeMark.Tests
 Atlas.IDE.Debugger.Debug.Providers.Breakpoints.Tests
 Atlas.IDE.Debugger.Debug.Providers.CallStack.Tests
 Atlas.IDE.Debugger.Debug.Providers.Exceptions.Tests

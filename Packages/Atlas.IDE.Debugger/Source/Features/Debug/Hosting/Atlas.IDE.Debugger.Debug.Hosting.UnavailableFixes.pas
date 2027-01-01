@@ -15,10 +15,14 @@ uses
   System.SysUtils,
   System.Classes,
   ToolsAPI,
-  Atlas.IDE.Debugger.Debug.Contract.Unavailable;
+  Atlas.IDE.Debugger.Debug.Contract.Unavailable,
+  Atlas.IDE.Debugger.Debug.Hosting.Services,
+  Vcl.Menus;
 
 type
   TAtlasIdeDebugUnavailableFixes = class
+  private
+    FServices: TAtlasDebugServices;
   public const
     /// <summary>Konfiguration, die „Mit Debug neu starten“ zuerst wählt.</summary>
     cDebugConfiguration = 'Debug';
@@ -26,28 +30,30 @@ type
     cDebugInfoOption = TAtlasUnavailableOptions.cDebugInfoOption;
   private
     /// <summary>Hat AProject in der Konfiguration AName Debug-Informationen?</summary>
-    class function HasDebugInfo(const AProject: IOTAProject; const AName: string): Boolean; static;
+    function HasDebugInfo(const AProject: IOTAProject; const AName: string): Boolean;
     /// <summary>„Debug“ mit Debug-Informationen, sonst die erste mit (ohne „Base“); '' ohne.</summary>
-    class function ChooseConfiguration(const AProject: IOTAProject): string; static;
+    function ChooseConfiguration(const AProject: IOTAProject): string;
     /// <summary>Führt die Aktion der IDE mit AName bzw. AShortCut aus; False, wenn sie fehlt oder gesperrt
     /// ist.</summary>
     class function ExecuteAction(const AName: string; AShortCut: TShortCut): Boolean; static;
   public
+    /// <summary>Legt den Teil an; er arbeitet mit den übergebenen Diensten und gibt sie nicht frei.</summary>
+    constructor Create(AServices: TAtlasDebugServices);
     /// <summary>Ja/Nein-Rückfrage mit AText (auch für Reattach).</summary>
     class function Confirm(const AText: string): Boolean; static;
     /// <summary>Text der Korrektur im Tooltip.</summary>
     class function FixText(AFix: TAtlasUnavailableFix): string; static;
     /// <summary>Einfügung für AFix (Routine oder Unit) aus AFacts nach Vorschau anwenden.</summary>
-    class procedure ApplyEdit(AFix: TAtlasUnavailableFix; const AFacts: TAtlasUnavailableFacts;
-      const ASay: TProc<string>); static;
+    procedure ApplyEdit(AFix: TAtlasUnavailableFix; const AFacts: TAtlasUnavailableFacts;
+      const ASay: TProc<string>);
     /// <summary>Konfiguration wählen, bestätigen lassen und umstellen; False, wenn nichts zu starten ist.</summary>
-    class function PrepareRestart(const ASay: TProc<string>): Boolean; static;
+    function PrepareRestart(const ASay: TProc<string>): Boolean;
     /// <summary>„Start“ der IDE auslösen; ohne Aktion eine Meldung.</summary>
     class procedure Run(const ASay: TProc<string>); static;
     /// <summary>„Programm zurücksetzen“ auslösen; False ohne Aktion (mit Meldung).</summary>
     class function Reset(const ASay: TProc<string>): Boolean; static;
     /// <summary>DCC_DebugDCUs in AConfiguration ('' = aktuelle) nach Bestätigung einschalten.</summary>
-    class procedure UseDebugDcus(const AConfiguration: string; const ASay: TProc<string>); static;
+    procedure UseDebugDcus(const AConfiguration: string; const ASay: TProc<string>);
     /// <summary>Zeigt die Direktive des Schalters ASwitch im Editor.</summary>
     class procedure ShowDirective(const ASwitch: TAtlasUnavailableSwitch); static;
   end;
@@ -60,7 +66,6 @@ uses
   Winapi.Windows,
   Vcl.ActnList,
   Vcl.Dialogs,
-  Vcl.Menus,
   Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.Plugin.Lsp.WorkspaceEdits,
   Atlas.ToolsApi.Commands.IdeActions,
@@ -68,9 +73,7 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Debugger.Debug.Hosting.ExplainTexts,
-  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic,
-  Atlas.IDE.Debugger.Debug.Hosting.Host;
+  Atlas.IDE.Debugger.Debug.Hosting.ExplainTexts;
 
 const
   cResetAction = 'RunProgramResetCommand';
@@ -86,25 +89,31 @@ end;
 
 { TAtlasIdeDebugUnavailableFixes }
 
+constructor TAtlasIdeDebugUnavailableFixes.Create(AServices: TAtlasDebugServices);
+begin
+  inherited Create;
+  FServices := AServices;
+end;
+
 class function TAtlasIdeDebugUnavailableFixes.Confirm(const AText: string): Boolean;
 begin
   Result := MessageDlg(AText, TMsgDlgType.mtConfirmation, [TMsgDlgBtn.mbOK, TMsgDlgBtn.mbCancel], 0) = mrOk;
 end;
 
-class function TAtlasIdeDebugUnavailableFixes.HasDebugInfo(const AProject: IOTAProject;
+function TAtlasIdeDebugUnavailableFixes.HasDebugInfo(const AProject: IOTAProject;
   const AName: string): Boolean;
 begin
-  Result := TAtlasDebugUnavailableSlot.Get.OptionOn(
-    TAtlasDebugHostSlot.Get.ConfigurationValue(AProject, AName, '', cDebugInfoOption), True);
+  Result := FServices.ValueLogic.Unavailable.OptionOn(
+    FServices.Host.ConfigurationValue(AProject, AName, '', cDebugInfoOption), True);
 end;
 
-class function TAtlasIdeDebugUnavailableFixes.ChooseConfiguration(const AProject: IOTAProject): string;
+function TAtlasIdeDebugUnavailableFixes.ChooseConfiguration(const AProject: IOTAProject): string;
 var
   mName: string;
   mConfigurations: TArray<string>;
 begin
   Result := '';
-  mConfigurations := TAtlasDebugHostSlot.Get.Configurations(AProject);
+  mConfigurations := FServices.Host.Configurations(AProject);
   for mName in mConfigurations do
   begin
     if SameText(mName, cDebugConfiguration) and HasDebugInfo(AProject, mName) then
@@ -149,7 +158,7 @@ begin
   Result := TAtlasExplainStrings.Text(cIds[AFix]);
 end;
 
-class procedure TAtlasIdeDebugUnavailableFixes.ApplyEdit(AFix: TAtlasUnavailableFix;
+procedure TAtlasIdeDebugUnavailableFixes.ApplyEdit(AFix: TAtlasUnavailableFix;
   const AFacts: TAtlasUnavailableFacts; const ASay: TProc<string>);
 var
   mEdit: TLspWorkspaceEdit;
@@ -171,12 +180,12 @@ begin
   mTarget := ExtractFileName(mEdit.Files[0].FileName);
   // Vorschau: die eingefügten Zeilen; erst nach Bestätigung ändern.
   if not Confirm(TAtlasExplainStrings.Fmt(TAtlasExplainTextId.DebugUnavailableConfirmEdit, [mTarget,
-    sLineBreak + sLineBreak, string.Join(sLineBreak, TAtlasDebugUnavailableSlot.Get.PreviewLines(mEdit)),
+    sLineBreak + sLineBreak, string.Join(sLineBreak, FServices.ValueLogic.Unavailable.PreviewLines(mEdit)),
     sLineBreak + sLineBreak])) then
   begin
     Exit;
   end;
-  mOutcome := TAtlasDebugHostSlot.Get.ApplyEdit(mEdit,
+  mOutcome := FServices.Host.ApplyEdit(mEdit,
     TAtlasUnopenedPolicies.FromSetting(TAtlasSettings.Current.OpenForEdits), FixText(AFix));
   if mOutcome.Error <> '' then
   begin
@@ -188,7 +197,7 @@ begin
   end;
 end;
 
-class function TAtlasIdeDebugUnavailableFixes.PrepareRestart(const ASay: TProc<string>): Boolean;
+function TAtlasIdeDebugUnavailableFixes.PrepareRestart(const ASay: TProc<string>): Boolean;
 var
   mProject: IOTAProject;
   mChosen, mPrevious: string;
@@ -235,7 +244,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeDebugUnavailableFixes.UseDebugDcus(const AConfiguration: string;
+procedure TAtlasIdeDebugUnavailableFixes.UseDebugDcus(const AConfiguration: string;
   const ASay: TProc<string>);
 var
   mProject: IOTAProject;
@@ -252,7 +261,7 @@ begin
   begin
     mConfiguration := mProject.CurrentConfiguration;
   end;
-  mBuild := TAtlasDebugHostSlot.Get.BuildConfiguration(mProject, mConfiguration);
+  mBuild := FServices.Host.BuildConfiguration(mProject, mConfiguration);
   if mBuild = nil then
   begin
     Exit;

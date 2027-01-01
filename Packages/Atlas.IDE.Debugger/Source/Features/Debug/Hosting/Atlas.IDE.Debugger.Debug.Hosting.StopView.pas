@@ -20,10 +20,13 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.Listener,
   Atlas.IDE.Debugger.Debug.Contract,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
-  Atlas.IDE.Debugger.Debug.Contract.StopProgress;
+  Atlas.IDE.Debugger.Debug.Contract.StopProgress,
+  Atlas.IDE.Debugger.Debug.Hosting.Context;
 
 type
   TAtlasIdeDebugStopView = class abstract
+  protected
+    FDebug: TAtlasDebugContext;
   private type
     TListener = class(TAtlasDebugListener)
     private
@@ -73,6 +76,8 @@ type
     /// <summary>Ein Stück auswerten (Phase Evaluate).</summary>
     procedure EvaluateSlice; virtual;
   public
+    /// <summary>Merkt sich die übergebenen Teile; sie gehören der Composition.</summary>
+    constructor Create(ADebug: TAtlasDebugContext);
     destructor Destroy; override;
     procedure BeforeDestruction; override;
     /// <summary>Bei der Debug-Sitzung anmelden (einmal; weitere Aufrufe tun nichts).</summary>
@@ -83,8 +88,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.Debugger.Debug.Hosting.StopsLogic;
+  Atlas.Plugin.Diagnostics.Guard;
 
 { TAtlasIdeDebugStopView.TListener }
 
@@ -122,6 +126,12 @@ end;
 
 { TAtlasIdeDebugStopView }
 
+constructor TAtlasIdeDebugStopView.Create(ADebug: TAtlasDebugContext);
+begin
+  inherited Create;
+  FDebug := ADebug;
+end;
+
 destructor TAtlasIdeDebugStopView.Destroy;
 begin
   FreeAndNil(FTimer);
@@ -149,7 +159,7 @@ begin
   FListener := TListener.Create;
   FListener.FView := Self;
   FListenerRef := FListener;
-  TAtlasIdeDebugSession.AddListener(FListenerRef);
+  FDebug.Session.AddListener(FListenerRef);
 end;
 
 procedure TAtlasIdeDebugStopView.Unlisten;
@@ -160,7 +170,7 @@ begin
   end;
   FListener.FView := nil;
   FListener := nil;
-  TAtlasIdeDebugSession.RemoveListener(FListenerRef);
+  FDebug.Session.RemoveListener(FListenerRef);
   FListenerRef := nil;
 end;
 
@@ -181,7 +191,7 @@ begin
   begin
     Exit;
   end;
-  TAtlasDebugStopProgressSlot.Get.StopRestart(FProgress, TAtlasIdeDebugSession.StopCount);
+  FDebug.StopLogic.StopProgress.StopRestart(FProgress, FDebug.Session.StopCount);
   if ReadLocation then
   begin
     Ask;
@@ -215,7 +225,7 @@ end;
 
 procedure TAtlasIdeDebugStopView.Advance;
 begin
-  case TAtlasDebugStopProgressSlot.Get.StopNext(FProgress, StillAtStop) of
+  case FDebug.StopLogic.StopProgress.StopNext(FProgress, StillAtStop) of
     TAtlasStopTick.Locate:
       begin
         FTimer.Enabled := False;
@@ -233,7 +243,7 @@ end;
 
 function TAtlasIdeDebugStopView.StillAtStop: Boolean;
 begin
-  Result := TAtlasDebugStopProgressSlot.Get.StopStillAt(FProgress, TAtlasIdeDebugSession.StopCount,
+  Result := FDebug.StopLogic.StopProgress.StopStillAt(FProgress, FDebug.Session.StopCount,
     TAtlasIdeDebugSession.StoppedThread <> nil);
 end;
 

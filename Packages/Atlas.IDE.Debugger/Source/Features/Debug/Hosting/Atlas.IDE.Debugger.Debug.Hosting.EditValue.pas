@@ -28,15 +28,20 @@ uses
   ToolsAPI.Editor,
   Atlas.Plugin.Hover.Contract.DebugValue,
   Atlas.IDE.Debugger.Debug.Contract.EditValue,
-  Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.InlineValuePainter,
   Atlas.Plugin.Notifications.MessageSink,
   Atlas.IDE.Debugger.Debug.Hosting.Listener,
   Atlas.IDE.Debugger.Debug.Contract,
-  Atlas.IDE.Debugger.Debug.Hosting.Host;
+  Atlas.IDE.Debugger.Debug.Hosting.Host,
+  Atlas.IDE.Debugger.Debug.Hosting.Context;
 
 type
-  TAtlasIdeDebugEditValue = class
+  TAtlasIdeDebugEditValue = class;
+
+  /// <summary>Laufender Teil zu TAtlasIdeDebugEditValue; es legt ihn beim Start an und gibt ihn frei.</summary>
+  TAtlasIdeDebugEditValueWorker = class
+  private
+    FOwner: TAtlasIdeDebugEditValue;
   public const
     /// <summary>Ids der Aktionen im Debug-Hover.</summary>
     cEditAction = cAtlasEditAction;
@@ -48,7 +53,11 @@ type
     cValueTimeoutMs = 1000;
   private type
     TListener = class(TAtlasDebugListener)
+    private
+      FOwner: TAtlasIdeDebugEditValue;
     public
+      /// <summary>Arbeitet für AOwner und gibt ihn nicht frei.</summary>
+      constructor Create(AOwner: TAtlasIdeDebugEditValue);
       procedure DebugResumed; override;
       procedure DebugEnded; override;
     end;
@@ -58,8 +67,6 @@ type
       function AllowedLineStages: TPaintLineStages; override;
     end;
     TPlace = TAtlasEditPlace;
-  private class var
-    FInstance: TAtlasIdeDebugEditValue;
   private
     FChanges: IAtlasEditChanges;
     FRun: TAtlasDebugHostRunner;
@@ -74,7 +81,8 @@ type
     FRequest: Integer;
     /// <summary>Legt die Funktion mit dem Ausführer ARun, der Meldungsausgabe AMessage und der Rückmeldung AChanged
     /// an.</summary>
-    constructor Create(const ARun: TAtlasDebugHostRunner; const AMessage: TProc<string>; const AChanged: TProc);
+    constructor Create(AOwner: TAtlasIdeDebugEditValue; const ARun: TAtlasDebugHostRunner;
+      const AMessage: TProc<string>; const AChanged: TProc);
     /// <summary>Fragt den Server nach Art und Werten des Ausdrucks an APlace; ohne Server gleich als einfacher
     /// Text.</summary>
     procedure Ask(const APlace: TPlace);
@@ -90,33 +98,46 @@ type
     /// <summary>Zeichnet hinter geänderte Zeilen die Markierung mit dem alten Wert.</summary>
     procedure PaintLine(const Rect: TRect; const Stage: TPaintLineStage; const BeforeEvent: Boolean;
       var AllowDefaultPainting: Boolean; const Context: INTACodeEditorPaintContext);
-    /// <summary>Stelle an der Schreibmarke des aktiven Editors; False ohne Bezeichner.</summary>
-    class function PlaceAtCursor(out APlace: TPlace): Boolean; static;
   public
     destructor Destroy; override;
+  end;
+
+  TAtlasIdeDebugEditValue = class
+  private
+    FDebug: TAtlasDebugContext;
+    FInstance: TAtlasIdeDebugEditValueWorker;
+    /// <summary>APlace für „Rückgängig“: alter Wert als Direct; False ohne gemerkte Änderung.</summary>
+    function UndoPlace(var APlace: TAtlasIdeDebugEditValueWorker.TPlace): Boolean;
+    /// <summary>Antwort des Servers zur Anfrage ARequest an die laufende Instanz.</summary>
+    function AnswerTo(ARequest: Integer; const APlace: TAtlasIdeDebugEditValueWorker.TPlace): TProc<string>;
+  private
+    /// <summary>Stelle an der Schreibmarke des aktiven Editors; False ohne Bezeichner.</summary>
+    class function PlaceAtCursor(out APlace: TAtlasIdeDebugEditValueWorker.TPlace): Boolean; static;
+  public
+    /// <summary>Legt den Teil an; er arbeitet mit den übergebenen Diensten und gibt sie nicht frei.</summary>
+    constructor Create(ADebug: TAtlasDebugContext);
     /// <summary>Teil starten. ARun schickt Befehle an den laufenden Server, AMessage schreibt in die
     /// Meldungsansicht, AChanged läuft nach jeder Änderung (Werte im Editor neu auswerten).</summary>
-    class procedure Start(const ARun: TAtlasDebugHostRunner; const AMessage: TProc<string>;
-      const AChanged: TProc); static;
+    procedure Start(const ARun: TAtlasDebugHostRunner; const AMessage: TProc<string>;
+      const AChanged: TProc);
     /// <summary>Weiter beobachten: Leiste zu und Halte neu setzen.</summary>
-    class procedure Release; static;
+    procedure Release;
     /// <summary>Ist die Funktion gestartet?</summary>
-    class function Started: Boolean; static;
+    function Started: Boolean;
     /// <summary>debug.editValues an (und Atlas an)?</summary>
     class function Enabled: Boolean; static;
     /// <summary>Aktionen unter dem Wert im Debug-Hover.</summary>
-    class function Actions(const AValue: TAtlasDebugValue): TArray<TAtlasDebugValueFix>; static;
+    function Actions(const AValue: TAtlasDebugValue): TArray<TAtlasDebugValueFix>;
     /// <summary>Aktion AAction für AValue an AFileName, ALine (1-basiert); False, wenn sie nicht hierher gehört.
     /// </summary>
-    class function Act(const AValue: TAtlasDebugValue; const AFileName: string; ALine, AAction: Integer): Boolean;
-      static;
+    function Act(const AValue: TAtlasDebugValue; const AFileName: string; ALine, AAction: Integer): Boolean;
     /// <summary>Befehl Atlas.DebugEditValue: Wert an der Schreibmarke ändern.</summary>
-    class procedure EditAtCursor; static;
+    procedure EditAtCursor;
     /// <summary>Taste F2: False, wenn das Programm nicht angehalten ist oder kein Bezeichner an der Schreibmarke
     /// steht (die Taste geht dann an die IDE).</summary>
-    class function TryEditAtCursor: Boolean; static;
+    function TryEditAtCursor: Boolean;
     /// <summary>Befehl Atlas.DebugUndoValue: geänderten Wert an der Schreibmarke zurücksetzen.</summary>
-    class procedure UndoAtCursor; static;
+    procedure UndoAtCursor;
   end;
 
 implementation
@@ -133,58 +154,64 @@ uses
   Atlas.Plugin.Hover.DebugValue,
   Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Editor.Buffer,
-  Atlas.IDE.Debugger.Debug.Hosting.ThreadEvaluator,
   Atlas.IDE.Debugger.Debug.Hosting.IdeValues,
   Atlas.IDE.Debugger.Debug.Hosting.LineEnd,
   Atlas.IDE.Debugger.Debug.Hosting.EditValueDialog,
   Atlas.IDE.Debugger.Debug.Hosting.Settings,
   Atlas.IDE.Debugger.Debug.Hosting.ValuesTexts,
-  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic,
   Atlas.ToolsApi.Editor.Refresh;
 
-{ TAtlasIdeDebugEditValue.TListener }
+{ TAtlasIdeDebugEditValueWorker.TListener }
 
-procedure TAtlasIdeDebugEditValue.TListener.DebugResumed;
+constructor TAtlasIdeDebugEditValueWorker.TListener.Create(AOwner: TAtlasIdeDebugEditValue);
 begin
-  if FInstance <> nil then
+  inherited Create;
+  FOwner := AOwner;
+end;
+
+procedure TAtlasIdeDebugEditValueWorker.TListener.DebugResumed;
+begin
+  if FOwner.FInstance <> nil then
   begin
-    FInstance.Forget;
+    FOwner.FInstance.Forget;
   end;
 end;
 
-procedure TAtlasIdeDebugEditValue.TListener.DebugEnded;
+procedure TAtlasIdeDebugEditValueWorker.TListener.DebugEnded;
 begin
-  if FInstance <> nil then
+  if FOwner.FInstance <> nil then
   begin
-    FInstance.Forget;
+    FOwner.FInstance.Forget;
   end;
 end;
 
-{ TAtlasIdeDebugEditValue.TEvents }
+{ TAtlasIdeDebugEditValueWorker.TEvents }
 
-function TAtlasIdeDebugEditValue.TEvents.AllowedEvents: TCodeEditorEvents;
+function TAtlasIdeDebugEditValueWorker.TEvents.AllowedEvents: TCodeEditorEvents;
 begin
   Result := [cevPaintLineEvents];
 end;
 
-function TAtlasIdeDebugEditValue.TEvents.AllowedLineStages: TPaintLineStages;
+function TAtlasIdeDebugEditValueWorker.TEvents.AllowedLineStages: TPaintLineStages;
 begin
   Result := [plsEndPaint];
 end;
 
-{ TAtlasIdeDebugEditValue }
+{ TAtlasIdeDebugEditValueWorker }
 
-constructor TAtlasIdeDebugEditValue.Create(const ARun: TAtlasDebugHostRunner; const AMessage: TProc<string>;
+constructor TAtlasIdeDebugEditValueWorker.Create(AOwner: TAtlasIdeDebugEditValue; const ARun: TAtlasDebugHostRunner;
+  const AMessage: TProc<string>;
   const AChanged: TProc);
 var
   mServices: INTACodeEditorServices;
 begin
+  FOwner := AOwner;
   inherited Create;
   FRun := ARun;
   FMessage := TAtlasMessageSink.Create(AMessage);
   FChanged := AChanged;
   FIndex := -1;
-  FChanges := TAtlasDebugEditValueSlot.Get.NewChanges();
+  FChanges := FOwner.FDebug.ValueLogic.EditValue.NewChanges();
   FStyle := TAtlasInlineValuePainter.Create;
   FEvents := TEvents.Create;
   FEventsRef := FEvents;
@@ -195,7 +222,7 @@ begin
   end;
 end;
 
-destructor TAtlasIdeDebugEditValue.Destroy;
+destructor TAtlasIdeDebugEditValueWorker.Destroy;
 var
   mServices: INTACodeEditorServices;
 begin
@@ -217,35 +244,35 @@ begin
   inherited Destroy;
 end;
 
-procedure TAtlasIdeDebugEditValue.Answered(ARequest: Integer; const APlace: TPlace; const AAnswer: string);
+procedure TAtlasIdeDebugEditValueWorker.Answered(ARequest: Integer; const APlace: TPlace; const AAnswer: string);
 begin
   // Eine neuere Anfrage oder ein Schritt dazwischen: nichts mehr anzeigen.
-  if not TAtlasDebugEditValueSlot.Get.Current(ARequest, FRequest, TAtlasIdeDebugValues.StoppedThread <> nil) then
+  if not FOwner.FDebug.ValueLogic.EditValue.Current(ARequest, FRequest, TAtlasIdeDebugValues.StoppedThread <> nil) then
   begin
     Exit;
   end;
-  Edit(APlace, TAtlasDebugEditValueSlot.Get.ReadAnswerText(AAnswer, APlace.Expression));
+  Edit(APlace, FOwner.FDebug.ValueLogic.EditValue.ReadAnswerText(AAnswer, APlace.Expression));
 end;
 
-procedure TAtlasIdeDebugEditValue.Edit(const APlace: TPlace; const AInfo: TAtlasEditInfo);
+procedure TAtlasIdeDebugEditValueWorker.Edit(const APlace: TPlace; const AInfo: TAtlasEditInfo);
 var
   mNew: string;
   mCheck: TAtlasEditCheck;
 begin
   mNew := APlace.Direct;
-  if (mNew = '') and not TAtlasEditValueDialog.Execute(AInfo, APlace.Value, mNew) then
+  if (mNew = '') and not TAtlasEditValueDialog.Execute(FOwner.FDebug, AInfo, APlace.Value, mNew) then
   begin
     Exit;
   end;
   // Umschalten und Rückgängig: wie der Dialog umsetzen (Typpräfix, Hochkommas), sonst unverändert.
-  mCheck := TAtlasDebugEditValueSlot.Get.Check(AInfo, mNew);
+  mCheck := FOwner.FDebug.ValueLogic.EditValue.Check(AInfo, mNew);
   // Umschalten einer nur lesbaren Eigenschaft: Der Dialog sagt das selbst, hier die Meldung statt eines Versuchs.
-  if TAtlasDebugEditValueSlot.Get.Refused(APlace.Direct, mCheck) then
+  if FOwner.FDebug.ValueLogic.EditValue.Refused(APlace.Direct, mCheck) then
   begin
     MessageDlg(TAtlasEditValueDialog.ProblemText(mCheck), mtWarning, [mbOK], 0);
     Exit;
   end;
-  mNew := TAtlasDebugEditValueSlot.Get.Final(APlace.Direct, mNew, mCheck);
+  mNew := FOwner.FDebug.ValueLogic.EditValue.Final(APlace.Direct, mNew, mCheck);
   if TAtlasIdeDebugValues.StoppedThread = nil then
   begin
     Exit;
@@ -258,7 +285,7 @@ begin
   Apply(APlace, AInfo, mNew);
 end;
 
-procedure TAtlasIdeDebugEditValue.Forget;
+procedure TAtlasIdeDebugEditValueWorker.Forget;
 begin
   Inc(FRequest);
   if FChanges.Count > 0 then
@@ -268,12 +295,20 @@ begin
   end;
 end;
 
-class function TAtlasIdeDebugEditValue.PlaceAtCursor(out APlace: TPlace): Boolean;
+{ TAtlasIdeDebugEditValue }
+
+constructor TAtlasIdeDebugEditValue.Create(ADebug: TAtlasDebugContext);
+begin
+  inherited Create;
+  FDebug := ADebug;
+end;
+
+class function TAtlasIdeDebugEditValue.PlaceAtCursor(out APlace: TAtlasIdeDebugEditValueWorker.TPlace): Boolean;
 var
   mView: IOTAEditView;
   mLine: string;
 begin
-  APlace := Default(TPlace);
+  APlace := Default(TAtlasIdeDebugEditValueWorker.TPlace);
   mView := TAtlasEditorBuffer.ActiveView;
   Result := (mView <> nil) and (mView.Buffer <> nil);
   if not Result then
@@ -292,35 +327,34 @@ begin
   Result := APlace.Expression <> '';
 end;
 
-/// <summary>APlace für „Rückgängig“: alter Wert als Direct; False ohne gemerkte Änderung.</summary>
-function UndoPlace(var APlace: TAtlasIdeDebugEditValue.TPlace): Boolean;
+function TAtlasIdeDebugEditValue.UndoPlace(var APlace: TAtlasIdeDebugEditValueWorker.TPlace): Boolean;
 var
   mChange: TAtlasEditChange;
 begin
-  Result := (TAtlasIdeDebugEditValue.FInstance <> nil) and
-    TAtlasIdeDebugEditValue.FInstance.FChanges.Find(APlace.FileName, APlace.Expression, mChange);
+  Result := (FInstance <> nil) and
+    FInstance.FChanges.Find(APlace.FileName, APlace.Expression, mChange);
   if Result then
   begin
-    TAtlasDebugEditValueSlot.Get.ApplyUndo(APlace, mChange);
+    FDebug.ValueLogic.EditValue.ApplyUndo(APlace, mChange);
   end;
 end;
 
-class procedure TAtlasIdeDebugEditValue.Start(const ARun: TAtlasDebugHostRunner; const AMessage: TProc<string>;
+procedure TAtlasIdeDebugEditValue.Start(const ARun: TAtlasDebugHostRunner; const AMessage: TProc<string>;
   const AChanged: TProc);
 begin
   if FInstance <> nil then
   begin
     Exit;
   end;
-  FInstance := TAtlasIdeDebugEditValue.Create(ARun, AMessage, AChanged);
-  FInstance.FListener := TListener.Create;
-  TAtlasIdeDebugSession.AddListener(FInstance.FListener);
-  TAtlasIdeDebugSession.Start;
+  FInstance := TAtlasIdeDebugEditValueWorker.Create(Self, ARun, AMessage, AChanged);
+  FInstance.FListener := TAtlasIdeDebugEditValueWorker.TListener.Create(Self);
+  FDebug.Session.AddListener(FInstance.FListener);
+  FDebug.Session.Start;
 end;
 
-class procedure TAtlasIdeDebugEditValue.Release;
+procedure TAtlasIdeDebugEditValue.Release;
 var
-  mInstance: TAtlasIdeDebugEditValue;
+  mInstance: TAtlasIdeDebugEditValueWorker;
 begin
   if FInstance = nil then
   begin
@@ -330,14 +364,14 @@ begin
   FInstance := nil;
   if mInstance.FListener <> nil then
   begin
-    TAtlasIdeDebugSession.RemoveListener(mInstance.FListener);
+    FDebug.Session.RemoveListener(mInstance.FListener);
   end;
   mInstance.FListener := nil;
   mInstance.Free;
   TAtlasDebugLineEnd.Invalidate;
 end;
 
-class function TAtlasIdeDebugEditValue.Started: Boolean;
+function TAtlasIdeDebugEditValue.Started: Boolean;
 begin
   Result := FInstance <> nil;
 end;
@@ -350,7 +384,7 @@ begin
   Result := mSettings.Enabled and TAtlasDebuggerSettings.From(mSettings).DebugEditValues;
 end;
 
-class function TAtlasIdeDebugEditValue.Actions(const AValue: TAtlasDebugValue): TArray<TAtlasDebugValueFix>;
+function TAtlasIdeDebugEditValue.Actions(const AValue: TAtlasDebugValue): TArray<TAtlasDebugValueFix>;
 var
   mNew: string;
   mChange: TAtlasEditChange;
@@ -361,11 +395,12 @@ begin
   begin
     Exit;
   end;
-  Result := [TAtlasDebugValueFix.Create(cEditAction, TAtlasValuesStrings.Text(TAtlasValuesTextId.EditValueAction))];
+  Result := [TAtlasDebugValueFix.Create(TAtlasIdeDebugEditValueWorker.cEditAction,
+    TAtlasValuesStrings.Text(TAtlasValuesTextId.EditValueAction))];
   // Booleans per Klick umschalten.
-  if TAtlasDebugEditValueSlot.Get.Toggled(AValue.Text, mNew) then
+  if FDebug.ValueLogic.EditValue.Toggled(AValue.Text, mNew) then
   begin
-    Result := Result + [TAtlasDebugValueFix.Create(cToggleAction,
+    Result := Result + [TAtlasDebugValueFix.Create(TAtlasIdeDebugEditValueWorker.cToggleAction,
       TAtlasValuesStrings.Fmt(TAtlasValuesTextId.EditValueToggle, [mNew]))];
   end;
   // Der Hover gehört zum aktiven Editor.
@@ -373,57 +408,63 @@ begin
   if (mView <> nil) and (mView.Buffer <> nil) and
     FInstance.FChanges.Find(mView.Buffer.FileName, AValue.Expression, mChange) then
   begin
-    Result := Result + [TAtlasDebugValueFix.Create(cUndoAction,
+    Result := Result + [TAtlasDebugValueFix.Create(TAtlasIdeDebugEditValueWorker.cUndoAction,
       TAtlasValuesStrings.Fmt(TAtlasValuesTextId.EditValueUndo, [mChange.OldValue]))];
   end;
 end;
 
-/// <summary>Antwort des Servers zur Anfrage ARequest an die laufende Instanz.</summary>
-function AnswerTo(ARequest: Integer; const APlace: TAtlasIdeDebugEditValue.TPlace): TProc<string>;
+function TAtlasIdeDebugEditValue.AnswerTo(ARequest: Integer;
+  const APlace: TAtlasIdeDebugEditValueWorker.TPlace): TProc<string>;
 begin
   Result :=
     procedure(AAnswer: string)
     begin
-      if TAtlasIdeDebugEditValue.FInstance <> nil then
+      if FInstance <> nil then
       begin
-        TAtlasIdeDebugEditValue.FInstance.Answered(ARequest, APlace, AAnswer);
+        FInstance.Answered(ARequest, APlace, AAnswer);
       end;
     end;
 end;
 
-procedure TAtlasIdeDebugEditValue.Ask(const APlace: TPlace);
+{ TAtlasIdeDebugEditValueWorker }
+
+procedure TAtlasIdeDebugEditValueWorker.Ask(const APlace: TPlace);
 begin
   Inc(FRequest);
   // Ohne laufenden Server freie Eingabe.
   if not Assigned(FRun) or not FRun(cAtlasEditValueCommand,
-    TAtlasDebugEditValueSlot.Get.Arguments(TLspSession.PathToUri(APlace.FileName), APlace.Line - 1, APlace.Expression),
-    cRequestTimeoutMs, AnswerTo(FRequest, APlace)) then
+    FOwner.FDebug.ValueLogic.EditValue.Arguments(TLspSession.PathToUri(APlace.FileName), APlace.Line - 1,
+      APlace.Expression),
+    cRequestTimeoutMs, FOwner.AnswerTo(FRequest, APlace)) then
   begin
     Edit(APlace, TAtlasEditInfo.Plain(APlace.Expression));
   end;
 end;
 
-class function TAtlasIdeDebugEditValue.Act(const AValue: TAtlasDebugValue; const AFileName: string;
+{ TAtlasIdeDebugEditValue }
+
+function TAtlasIdeDebugEditValue.Act(const AValue: TAtlasDebugValue; const AFileName: string;
   ALine, AAction: Integer): Boolean;
 var
-  mPlace: TPlace;
+  mPlace: TAtlasIdeDebugEditValueWorker.TPlace;
   mNew: string;
 begin
-  Result := TAtlasDebugEditValueSlot.Get.OwnAction(AAction);
+  Result := FDebug.ValueLogic.EditValue.OwnAction(AAction);
   if not Result or (FInstance = nil) or (TAtlasIdeDebugValues.StoppedThread = nil) then
   begin
     Exit;
   end;
-  mPlace := Default(TPlace);
+  mPlace := Default(TAtlasIdeDebugEditValueWorker.TPlace);
   mPlace.FileName := AFileName;
   mPlace.Line := ALine;
   mPlace.Expression := AValue.Expression;
   mPlace.Value := AValue.Text;
-  if (AAction = cToggleAction) and TAtlasDebugEditValueSlot.Get.Toggled(AValue.Text, mNew) then
+  if (AAction = TAtlasIdeDebugEditValueWorker.cToggleAction) and FDebug.ValueLogic.EditValue.Toggled(AValue.Text,
+    mNew) then
   begin
     mPlace.Direct := mNew;
   end
-  else if (AAction = cUndoAction) and not UndoPlace(mPlace) then
+  else if (AAction = TAtlasIdeDebugEditValueWorker.cUndoAction) and not UndoPlace(mPlace) then
   begin
     Exit;
   end;
@@ -431,7 +472,7 @@ begin
   FInstance.Ask(mPlace);
 end;
 
-class procedure TAtlasIdeDebugEditValue.EditAtCursor;
+procedure TAtlasIdeDebugEditValue.EditAtCursor;
 begin
   if not TryEditAtCursor and (FInstance <> nil) then
   begin
@@ -441,7 +482,8 @@ end;
 
 /// <summary>ANew über den Setter in AInfo setzen: der Aufruf ausgewertet vom Debugger der IDE (IOTAThread.Evaluate
 /// mit Nebenwirkungen, wie „Auswerten“ in Auswerten/Ändern). AResult: danach gelesener Wert bzw. Fehlertext.</summary>
-function CallSetter(const AInfo: TAtlasEditInfo; const AFileName: string; ALine: Integer; const ANew: string;
+function CallSetter(ADebug: TAtlasDebugContext; const AInfo: TAtlasEditInfo; const AFileName: string; ALine: Integer;
+  const ANew: string;
   out AResult: string): Boolean;
 var
   mValues: TAtlasIdeDebugValues;
@@ -451,7 +493,7 @@ begin
   mValues := TAtlasIdeDebugValues.Create;
   try
     // Eine verzögerte Antwort (LLDB) zeigt sich beim nächsten Auswerten.
-    mValue := mValues.Evaluate(TAtlasDebugEditValueSlot.Get.SetterCall(AInfo, ANew), AFileName, ALine, True, nil);
+    mValue := mValues.Evaluate(ADebug.ValueLogic.EditValue.SetterCall(AInfo, ANew), AFileName, ALine, True, nil);
     Result := mValue.State <> TAtlasDebugValueState.Failed;
     if not Result then
     begin
@@ -472,22 +514,25 @@ begin
   end;
 end;
 
-function TAtlasIdeDebugEditValue.Apply(const APlace: TPlace; const AInfo: TAtlasEditInfo; const ANew: string): Boolean;
+{ TAtlasIdeDebugEditValueWorker }
+
+function TAtlasIdeDebugEditValueWorker.Apply(const APlace: TPlace; const AInfo: TAtlasEditInfo;
+  const ANew: string): Boolean;
 var
   mOutcome: string;
 begin
-  TAtlasIdeDebugSession.BeginInternal;
+  FOwner.FDebug.Session.BeginInternal;
   try
     if AInfo.Setter <> '' then
     begin
-      Result := CallSetter(AInfo, APlace.FileName, APlace.Line, ANew, mOutcome);
+      Result := CallSetter(FOwner.FDebug, AInfo, APlace.FileName, APlace.Line, ANew, mOutcome);
     end
     else
     begin
       Result := TAtlasIdeDebugValues.Modify(APlace.Expression, APlace.FileName, APlace.Line, ANew, mOutcome);
     end;
   finally
-    TAtlasIdeDebugSession.EndInternal;
+    FOwner.FDebug.Session.EndInternal;
   end;
   if not Result then
   begin
@@ -501,7 +546,7 @@ begin
   end
   else
   begin
-    FChanges.Add(TAtlasDebugEditValueSlot.Get.ChangeOf(APlace, ANew, mOutcome));
+    FChanges.Add(FOwner.FDebug.ValueLogic.EditValue.ChangeOf(APlace, ANew, mOutcome));
   end;
   if Assigned(FChanged) then
   begin
@@ -510,9 +555,11 @@ begin
   TAtlasDebugLineEnd.Invalidate;
 end;
 
-class function TAtlasIdeDebugEditValue.TryEditAtCursor: Boolean;
+{ TAtlasIdeDebugEditValue }
+
+function TAtlasIdeDebugEditValue.TryEditAtCursor: Boolean;
 var
-  mPlace: TPlace;
+  mPlace: TAtlasIdeDebugEditValueWorker.TPlace;
   mValue: TAtlasDebugValue;
 begin
   Result := (FInstance <> nil) and Enabled and (TAtlasIdeDebugValues.StoppedThread <> nil) and
@@ -522,8 +569,9 @@ begin
     Exit;
   end;
   // Jetziger Wert für den Dialog; ohne rechtzeitige Antwort bleibt er leer.
-  mValue := TAtlasIdeInternalEvaluator.ValueAt(mPlace.Expression, mPlace.FileName, mPlace.Line, cValueTimeoutMs);
-  Result := TAtlasDebugEditValueSlot.Get.CanEdit(mValue);
+  mValue := FDebug.ThreadEvaluator.ValueAt(mPlace.Expression, mPlace.FileName, mPlace.Line,
+    TAtlasIdeDebugEditValueWorker.cValueTimeoutMs);
+  Result := FDebug.ValueLogic.EditValue.CanEdit(mValue);
   if Result then
   begin
     mPlace.Value := mValue.Text;
@@ -531,9 +579,9 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeDebugEditValue.UndoAtCursor;
+procedure TAtlasIdeDebugEditValue.UndoAtCursor;
 var
-  mPlace: TPlace;
+  mPlace: TAtlasIdeDebugEditValueWorker.TPlace;
 begin
   if (FInstance = nil) or (TAtlasIdeDebugValues.StoppedThread = nil) then
   begin
@@ -559,7 +607,9 @@ begin
   Result.Changed := True;
 end;
 
-procedure TAtlasIdeDebugEditValue.PaintLine(const Rect: TRect; const Stage: TPaintLineStage;
+{ TAtlasIdeDebugEditValueWorker }
+
+procedure TAtlasIdeDebugEditValueWorker.PaintLine(const Rect: TRect; const Stage: TPaintLineStage;
   const BeforeEvent: Boolean; var AllowDefaultPainting: Boolean; const Context: INTACodeEditorPaintContext);
 var
   mItems: TAtlasInlineValueItems;

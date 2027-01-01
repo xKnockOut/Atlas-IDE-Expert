@@ -3,8 +3,7 @@
 /// Konsole im Fenster (#581) als Vertrag für Logik und Hosting (#3093): Datentypen der Zeilen, des Starts und des
 /// Anhängens, der Puffer IAtlasConsoleBuffer, das gestartete Programm IAtlasConsoleProcess und die Logik
 /// IAtlasDebugConsoleLogic. Gerechnet wird in Atlas.IDE.Debugger.Debug.Internals.ConsoleCapture und .ConsoleLocations,
-/// gestartet und gelesen in .ConsoleProcess; das Hosting erreicht sie über TAtlasDebugConsoleSlot
-/// (Atlas.IDE.Debugger.Debug.Hosting.RunLogic).</remarks>
+/// gestartet und gelesen in .ConsoleProcess; das Hosting erreicht sie über TAtlasDebugLogic.RunLogic.Console.</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.Console;
 
 interface

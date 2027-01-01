@@ -21,7 +21,9 @@ uses
   Atlas.Plugin.Hover.Contract.DebugValue,
   Atlas.IDE.Debugger.Debug.Contract.HoverTree,
   Atlas.IDE.Debugger.Debug.Hosting.IdeValues,
-  Atlas.IDE.Debugger.Debug.Hosting.StopView;
+  Atlas.IDE.Debugger.Debug.Hosting.StopView,
+  Atlas.IDE.Debugger.Debug.Hosting.Context,
+  Atlas.IDE.Debugger.Debug.Hosting.Evaluate;
 
 type
   /// <summary>Anfrage AMethod mit AParamsJson im Hintergrund an den laufenden Server; ADone im Hauptthread, nur
@@ -29,17 +31,20 @@ type
   TAtlasHoverTreeRequestRunner = reference to function(const AMethod, AParamsJson: string;
     const ADone: TProc<string>): Boolean;
 
-  TAtlasIdeDebugHoverTree = class(TAtlasIdeDebugStopView)
+  TAtlasIdeDebugHoverTree = class;
+
+  /// <summary>Laufender Teil zu TAtlasIdeDebugHoverTree; es legt ihn beim Start an und gibt ihn frei.</summary>
+  TAtlasIdeDebugHoverTreeView = class(TAtlasIdeDebugStopView)
+  private
+    FOwner: TAtlasIdeDebugHoverTree;
   public const
     /// <summary>Ids der Aktionen im Debug-Hover.</summary>
     cCopyAction = 895;
     cWatchAction = 8951;
-  private class var
-    FInstance: TAtlasIdeDebugHoverTree;
   private
     FChanges: IAtlasValueChanges;
     FTree: IAtlasHoverTree;
-    FDebug: TAtlasIdeDebugValues;
+    FDebugValues: TAtlasIdeDebugValues;
     FRequest: TAtlasHoverTreeRequestRunner;
     FRefresh: TProc;
     FFileName: string;
@@ -49,7 +54,7 @@ type
     FBusy: Boolean;
     FGeneration: Integer;
     /// <summary>Legt Baum, Änderungen und Auswerter an; ARequest schickt Anfragen an den Server.</summary>
-    constructor Create(const ARequest: TAtlasHoverTreeRequestRunner);
+    constructor Create(AOwner: TAtlasIdeDebugHoverTree; const ARequest: TAtlasHoverTreeRequestRunner);
     /// <summary>Übernimmt Höchstzahl der Kinder und Anzeige der Änderungen aus den Einstellungen.</summary>
     procedure ApplySettings;
     /// <summary>Baum verwerfen; AEnded: auch die gemerkten Werte (Ende der Sitzung).</summary>
@@ -62,42 +67,50 @@ type
     procedure AskServer(const ARequest: TAtlasHoverTreeRequest);
     /// <summary>Antwort angekommen: Tooltip neu zeichnen, weiter mit der nächsten.</summary>
     procedure Answered(AGeneration: Integer);
-    /// <summary>Thread und Methode des Halts; '' ohne angehaltenen Prozess.</summary>
-    class function Context: string; static;
-    /// <summary>Kopiert den Wert AValue; mit Umschalttaste als „Ausdruck = Wert“.</summary>
-    class procedure Copy(const AValue: TAtlasDebugValue); static;
   protected
     procedure SessionStopped; override;
     procedure SessionResumed; override;
     procedure SessionEnded; override;
   public
     destructor Destroy; override;
+  end;
+
+  TAtlasIdeDebugHoverTree = class
+  private
+    FDebug: TAtlasDebugContext;
+    FEvaluate: TAtlasIdeDebugEvaluate;
+    FInstance: TAtlasIdeDebugHoverTreeView;
+    /// <summary>Thread und Methode des Halts; '' ohne angehaltenen Prozess.</summary>
+    class function Context: string; static;
+    /// <summary>Kopiert den Wert AValue; mit Umschalttaste als „Ausdruck = Wert“.</summary>
+    class procedure Copy(const AValue: TAtlasDebugValue); static;
+  public
+    /// <summary>Legt den Teil an; er arbeitet mit den übergebenen Diensten und gibt sie nicht frei.</summary>
+    constructor Create(ADebug: TAtlasDebugContext; AEvaluate: TAtlasIdeDebugEvaluate);
     /// <summary>Teil starten; ARequest schickt Anfragen an den laufenden Server (Eigenschaften).</summary>
-    class procedure Start(const ARequest: TAtlasHoverTreeRequestRunner); static;
+    procedure Start(const ARequest: TAtlasHoverTreeRequestRunner);
     /// <summary>Gibt die Instanz frei.</summary>
-    class procedure Release; static;
+    procedure Release;
     /// <summary>Ist die Funktion gestartet?</summary>
-    class function Started: Boolean; static;
+    function Started: Boolean;
     /// <summary>debug.hoverExpand oder debug.hoverChanges an (und Atlas an)?</summary>
     class function Enabled: Boolean; static;
     /// <summary>AValue an AFileName, ALine (1-basiert) mit Zeilen und altem Wert; ARefresh, sobald ausstehende
     /// Kinder da sind.</summary>
-    class function Decorate(const AValue: TAtlasDebugValue; const AFileName: string; ALine: Integer;
-      const ARefresh: TProc): TAtlasDebugValue; static;
+    function Decorate(const AValue: TAtlasDebugValue; const AFileName: string; ALine: Integer;
+      const ARefresh: TProc): TAtlasDebugValue;
     /// <summary>Klick auf Zeile ARow (-1 der Wert selbst).</summary>
-    class procedure Row(ARow: Integer); static;
+    procedure Row(ARow: Integer);
     /// <summary>Kopieren und Beobachten für AValue (die gewählte Zeile).</summary>
-    class function Actions(const AValue: TAtlasDebugValue): TArray<TAtlasDebugValueFix>; static;
+    function Actions(const AValue: TAtlasDebugValue): TArray<TAtlasDebugValueFix>;
     /// <summary>Aktion AAction für AValue; False, wenn sie nicht hierher gehört.</summary>
-    class function Act(const AValue: TAtlasDebugValue; AAction: Integer): Boolean; static;
+    function Act(const AValue: TAtlasDebugValue; AAction: Integer): Boolean;
   end;
 
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.Settings,
-  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic,
   Winapi.Windows,
   Vcl.Clipbrd,
   ToolsAPI,
@@ -105,21 +118,22 @@ uses
   Atlas.Plugin.Hover.DebugValue,
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Debugger.Debug.Hosting.Evaluate,
   Atlas.IDE.Debugger.Debug.Hosting.ValuesTexts,
   Atlas.Plugin.Diagnostics.Guard;
 
-{ TAtlasIdeDebugHoverTree }
+{ TAtlasIdeDebugHoverTreeView }
 
-constructor TAtlasIdeDebugHoverTree.Create(const ARequest: TAtlasHoverTreeRequestRunner);
+constructor TAtlasIdeDebugHoverTreeView.Create(AOwner: TAtlasIdeDebugHoverTree;
+  const ARequest: TAtlasHoverTreeRequestRunner);
 var
   mTexts: TAtlasHoverTreeTexts;
 begin
-  inherited Create;
+  FOwner := AOwner;
+  inherited Create(AOwner.FDebug);
   FRequest := ARequest;
-  FChanges := TAtlasDebugHoverTreeSlot.Get.NewChanges();
-  FTree := TAtlasDebugHoverTreeSlot.Get.NewTree(FChanges);
-  FDebug := TAtlasIdeDebugValues.Create;
+  FChanges := FOwner.FDebug.ValueLogic.HoverTree.NewChanges();
+  FTree := FOwner.FDebug.ValueLogic.HoverTree.NewTree(FChanges);
+  FDebugValues := TAtlasIdeDebugValues.Create;
   mTexts := Default(TAtlasHoverTreeTexts);
   mTexts.Evaluate := TAtlasValuesStrings.Text(TAtlasValuesTextId.HoverTreeEvaluate);
   mTexts.Pending := TAtlasValuesStrings.Text(TAtlasValuesTextId.HoverTreePending);
@@ -128,14 +142,14 @@ begin
   ApplySettings;
 end;
 
-destructor TAtlasIdeDebugHoverTree.Destroy;
+destructor TAtlasIdeDebugHoverTreeView.Destroy;
 begin
   // Laufende Auswertung verwerfen: ihr Rückruf erreicht das Objekt nicht mehr.
-  if FDebug <> nil then
+  if FDebugValues <> nil then
   begin
-    FDebug.Cancel;
+    FDebugValues.Cancel;
   end;
-  FreeAndNil(FDebug);
+  FreeAndNil(FDebugValues);
   FTree := nil;
   FChanges := nil;
   FRequest := nil;
@@ -143,7 +157,7 @@ begin
   inherited Destroy;
 end;
 
-procedure TAtlasIdeDebugHoverTree.ApplySettings;
+procedure TAtlasIdeDebugHoverTreeView.ApplySettings;
 var
   mSettings: TAtlasDebuggerValues;
 begin
@@ -152,25 +166,25 @@ begin
   FTree.SetShowChanges(mSettings.DebugHoverChanges);
 end;
 
-procedure TAtlasIdeDebugHoverTree.SessionStopped;
+procedure TAtlasIdeDebugHoverTreeView.SessionStopped;
 begin
   Forget(False);
-  FChanges.BeginStop(Context);
+  FChanges.BeginStop(TAtlasIdeDebugHoverTree.Context);
 end;
 
-procedure TAtlasIdeDebugHoverTree.SessionResumed;
+procedure TAtlasIdeDebugHoverTreeView.SessionResumed;
 begin
   Forget(False);
 end;
 
-procedure TAtlasIdeDebugHoverTree.SessionEnded;
+procedure TAtlasIdeDebugHoverTreeView.SessionEnded;
 begin
   Forget(True);
 end;
 
-procedure TAtlasIdeDebugHoverTree.Forget(AEnded: Boolean);
+procedure TAtlasIdeDebugHoverTreeView.Forget(AEnded: Boolean);
 begin
-  FDebug.Cancel;
+  FDebugValues.Cancel;
   Inc(FGeneration);
   FBusy := False;
   if AEnded then
@@ -184,7 +198,7 @@ begin
   end;
 end;
 
-procedure TAtlasIdeDebugHoverTree.Pump;
+procedure TAtlasIdeDebugHoverTreeView.Pump;
 var
   mRequest, mLast: TAtlasHoverTreeRequest;
 begin
@@ -209,13 +223,16 @@ begin
   end;
 end;
 
-procedure TAtlasIdeDebugHoverTree.Evaluate(const ARequest: TAtlasHoverTreeRequest);
+procedure TAtlasIdeDebugHoverTreeView.Evaluate(const ARequest: TAtlasHoverTreeRequest);
 var
+  mOwner: TAtlasIdeDebugHoverTree;
   mGeneration: Integer;
   mKey: string;
   mValue: TAtlasDebugValue;
   mDone: TAtlasDebugValueEvent;
 begin
+  // Der Besitzer überlebt die Ansicht: Die Antwort darf nur ihn anfassen.
+  mOwner := FOwner;
   mGeneration := FGeneration;
   mKey := ARequest.Key;
   FBusy := True;
@@ -223,15 +240,15 @@ begin
   mDone :=
     procedure(const AValue: TAtlasDebugValue)
     begin
-      // Verzögert (Win64): Antwort im Hauptthread; nach Release hat FDebug sie verworfen.
-      if (FInstance = nil) or (mGeneration <> FInstance.FGeneration) then
+      // Verzögert (Win64): Antwort im Hauptthread; nach Release hat FDebugValues sie verworfen.
+      if (mOwner.FInstance = nil) or (mGeneration <> mOwner.FInstance.FGeneration) then
       begin
         Exit;
       end;
-      FInstance.FTree.SetResult(mKey, AValue.State = TAtlasDebugValueState.Value, AValue.Text);
-      FInstance.Answered(mGeneration);
+      mOwner.FInstance.FTree.SetResult(mKey, AValue.State = TAtlasDebugValueState.Value, AValue.Text);
+      mOwner.FInstance.Answered(mGeneration);
     end;
-  mValue := FDebug.Evaluate(ARequest.Expression, FFileName, FLine, ARequest.SideEffects, mDone);
+  mValue := FDebugValues.Evaluate(ARequest.Expression, FFileName, FLine, ARequest.SideEffects, mDone);
   if mValue.State = TAtlasDebugValueState.Pending then
   begin
     Exit;
@@ -240,24 +257,27 @@ begin
   FBusy := False;
 end;
 
-procedure TAtlasIdeDebugHoverTree.AskServer(const ARequest: TAtlasHoverTreeRequest);
+procedure TAtlasIdeDebugHoverTreeView.AskServer(const ARequest: TAtlasHoverTreeRequest);
 var
+  mOwner: TAtlasIdeDebugHoverTree;
   mGeneration: Integer;
   mKey: string;
 begin
+  // Der Besitzer überlebt die Ansicht: Die Antwort darf nur ihn anfassen.
+  mOwner := FOwner;
   mGeneration := FGeneration;
   mKey := ARequest.Key;
   FBusy := True;
-  if Assigned(FRequest) and FRequest('atlas/expressionCompletion', TAtlasDebugHoverTreeSlot.Get.CompletionParams(
+  if Assigned(FRequest) and FRequest('atlas/expressionCompletion', FOwner.FDebug.ValueLogic.HoverTree.CompletionParams(
     TLspSession.PathToUri(FFileName), FLine - 1, ARequest.Expression),
     procedure(AAnswer: string)
     begin
-      if (FInstance = nil) or (mGeneration <> FInstance.FGeneration) then
+      if (mOwner.FInstance = nil) or (mGeneration <> mOwner.FInstance.FGeneration) then
       begin
         Exit;
       end;
-      FInstance.FTree.SetProperties(mKey, TAtlasDebugHoverTreeSlot.Get.PropertiesOf(AAnswer));
-      FInstance.Answered(mGeneration);
+      mOwner.FInstance.FTree.SetProperties(mKey, mOwner.FDebug.ValueLogic.HoverTree.PropertiesOf(AAnswer));
+      mOwner.FInstance.Answered(mGeneration);
     end) then
   begin
     Exit;
@@ -267,7 +287,7 @@ begin
   FBusy := False;
 end;
 
-procedure TAtlasIdeDebugHoverTree.Answered(AGeneration: Integer);
+procedure TAtlasIdeDebugHoverTreeView.Answered(AGeneration: Integer);
 begin
   if AGeneration <> FGeneration then
   begin
@@ -279,6 +299,15 @@ begin
     FRefresh();
   end;
   Pump;
+end;
+
+{ TAtlasIdeDebugHoverTree }
+
+constructor TAtlasIdeDebugHoverTree.Create(ADebug: TAtlasDebugContext; AEvaluate: TAtlasIdeDebugEvaluate);
+begin
+  inherited Create;
+  FDebug := ADebug;
+  FEvaluate := AEvaluate;
 end;
 
 class function TAtlasIdeDebugHoverTree.Context: string;
@@ -322,22 +351,22 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeDebugHoverTree.Start(const ARequest: TAtlasHoverTreeRequestRunner);
+procedure TAtlasIdeDebugHoverTree.Start(const ARequest: TAtlasHoverTreeRequestRunner);
 begin
   if FInstance <> nil then
   begin
     FInstance.ApplySettings;
     Exit;
   end;
-  FInstance := TAtlasIdeDebugHoverTree.Create(ARequest);
+  FInstance := TAtlasIdeDebugHoverTreeView.Create(Self, ARequest);
   FInstance.Listen;
 
-  TAtlasIdeDebugSession.Start;
+  FDebug.Session.Start;
 end;
 
-class procedure TAtlasIdeDebugHoverTree.Release;
+procedure TAtlasIdeDebugHoverTree.Release;
 var
-  mInstance: TAtlasIdeDebugHoverTree;
+  mInstance: TAtlasIdeDebugHoverTreeView;
 begin
   if FInstance = nil then
   begin
@@ -348,7 +377,7 @@ begin
   mInstance.Free;
 end;
 
-class function TAtlasIdeDebugHoverTree.Started: Boolean;
+function TAtlasIdeDebugHoverTree.Started: Boolean;
 begin
   Result := FInstance <> nil;
 end;
@@ -363,7 +392,7 @@ begin
   Result := mSettings.Enabled and (mDebugger.DebugHoverExpand or mDebugger.DebugHoverChanges);
 end;
 
-class function TAtlasIdeDebugHoverTree.Decorate(const AValue: TAtlasDebugValue; const AFileName: string;
+function TAtlasIdeDebugHoverTree.Decorate(const AValue: TAtlasDebugValue; const AFileName: string;
   ALine: Integer; const ARefresh: TProc): TAtlasDebugValue;
 var
   mSettings: TAtlasDebuggerValues;
@@ -393,7 +422,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeDebugHoverTree.Row(ARow: Integer);
+procedure TAtlasIdeDebugHoverTree.Row(ARow: Integer);
 begin
   if (FInstance <> nil) and FInstance.FTree.Click(ARow) then
   begin
@@ -401,7 +430,7 @@ begin
   end;
 end;
 
-class function TAtlasIdeDebugHoverTree.Actions(const AValue: TAtlasDebugValue): TArray<TAtlasDebugValueFix>;
+function TAtlasIdeDebugHoverTree.Actions(const AValue: TAtlasDebugValue): TArray<TAtlasDebugValueFix>;
 begin
   Result := nil;
   if (FInstance = nil) or (AValue.State <> TAtlasDebugValueState.Value) or
@@ -409,28 +438,30 @@ begin
   begin
     Exit;
   end;
-  Result := [TAtlasDebugValueFix.Create(cCopyAction, TAtlasValuesStrings.Text(TAtlasValuesTextId.HoverTreeCopy))];
-  if TAtlasIdeDebugEvaluate.Started then
+  Result := [TAtlasDebugValueFix.Create(TAtlasIdeDebugHoverTreeView.cCopyAction,
+    TAtlasValuesStrings.Text(TAtlasValuesTextId.HoverTreeCopy))];
+  if FEvaluate.Started then
   begin
-    Result := Result + [TAtlasDebugValueFix.Create(cWatchAction,
+    Result := Result + [TAtlasDebugValueFix.Create(TAtlasIdeDebugHoverTreeView.cWatchAction,
       TAtlasValuesStrings.Text(TAtlasValuesTextId.HoverTreeWatch))];
   end;
 end;
 
-class function TAtlasIdeDebugHoverTree.Act(const AValue: TAtlasDebugValue; AAction: Integer): Boolean;
+function TAtlasIdeDebugHoverTree.Act(const AValue: TAtlasDebugValue; AAction: Integer): Boolean;
 begin
-  Result := (FInstance <> nil) and ((AAction = cCopyAction) or (AAction = cWatchAction));
+  Result := (FInstance <> nil) and
+    ((AAction = TAtlasIdeDebugHoverTreeView.cCopyAction) or (AAction = TAtlasIdeDebugHoverTreeView.cWatchAction));
   if not Result then
   begin
     Exit;
   end;
-  if AAction = cCopyAction then
+  if AAction = TAtlasIdeDebugHoverTreeView.cCopyAction then
   begin
     Copy(AValue);
   end
   else
   begin
-    TAtlasIdeDebugEvaluate.ShowWindow(AValue.Expression);
+    FEvaluate.ShowWindow(AValue.Expression);
   end;
 end;
 

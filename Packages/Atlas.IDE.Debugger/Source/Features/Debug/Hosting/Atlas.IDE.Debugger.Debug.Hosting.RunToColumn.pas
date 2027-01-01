@@ -23,15 +23,19 @@ uses
   Vcl.Graphics,
   Atlas.IDE.Debugger.Debug.Contract.RunTo,
   Atlas.IDE.Debugger.Debug.Hosting.StopColumn,
-  Atlas.IDE.Debugger.Debug.Hosting.StopColumnModel;
+  Atlas.IDE.Debugger.Debug.Hosting.StopColumnModel,
+  Atlas.IDE.Debugger.Debug.Hosting.Context,
+  Atlas.IDE.Debugger.Debug.Hosting.RunTo;
 
 type
-  TAtlasIdeRunToColumn = class(TAtlasIdeDebugStopColumn)
+  /// <summary>Laufender Teil zu TAtlasIdeRunToColumn; es legt ihn beim Start an und gibt ihn frei.</summary>
+  TAtlasIdeRunToColumnView = class(TAtlasIdeDebugStopColumn)
+  private
+    FDebug: TAtlasDebugContext;
+    FRunTo: TAtlasIdeRunTo;
   private const
     cHoverMs = 400;
     cTextMs = 500;
-  private class var
-    FInstance: TAtlasIdeRunToColumn;
   private
     FHover: TAtlasDebugStopRow;
     FHovering: Boolean;
@@ -59,12 +63,24 @@ type
       AX, AY: Integer); override;
     procedure EditorMouseMove(const AEditor: TWinControl; AShift: TShiftState; AX, AY: Integer); override;
   public
+    /// <summary>Merkt sich die übergebenen Teile; sie gehören der Composition.</summary>
+    constructor Create(ADebug: TAtlasDebugContext; ARunTo: TAtlasIdeRunTo);
+  end;
+
+  TAtlasIdeRunToColumn = class
+  private
+    FDebug: TAtlasDebugContext;
+    FRunTo: TAtlasIdeRunTo;
+    FInstance: TAtlasIdeRunToColumnView;
+  public
+    /// <summary>Legt den Teil an; er arbeitet mit den übergebenen Diensten und gibt sie nicht frei.</summary>
+    constructor Create(ADebug: TAtlasDebugContext; ARunTo: TAtlasIdeRunTo);
     /// <summary>Legt die Spalte an, falls noch nicht geschehen.</summary>
-    class procedure Install; static;
+    procedure Install;
     /// <summary>Gibt die Spalte frei.</summary>
-    class procedure Uninstall; static;
+    procedure Uninstall;
     /// <summary>Spalte angelegt?</summary>
-    class function Installed: Boolean; static;
+    function Installed: Boolean;
   end;
 
 implementation
@@ -74,39 +90,43 @@ uses
   Vcl.Forms,
   Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic,
   Atlas.IDE.Debugger.Debug.Hosting.SteppingTexts,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Theme.Style,
-  Atlas.IDE.Debugger.Debug.Hosting.Session,
-  Atlas.IDE.Debugger.Debug.Hosting.RunTo,
-  Atlas.IDE.Debugger.Debug.Hosting.Host;
+  Atlas.IDE.Debugger.Debug.Hosting.Session;
 
 const
   /// <summary>Abstand des Tooltips zur Zelle (Pixel).</summary>
   cTipGap = 4;
 
-{ TAtlasIdeRunToColumn }
+{ TAtlasIdeRunToColumnView }
 
-function TAtlasIdeRunToColumn.Wanted: Boolean;
+constructor TAtlasIdeRunToColumnView.Create(ADebug: TAtlasDebugContext; ARunTo: TAtlasIdeRunTo);
 begin
-  Result := Registered and not TAtlasGuard.Disabled(TAtlasFeature.Debugger) and TAtlasIdeRunTo.Enabled and
+  inherited Create;
+  FDebug := ADebug;
+  FRunTo := ARunTo;
+end;
+
+function TAtlasIdeRunToColumnView.Wanted: Boolean;
+begin
+  Result := Registered and not TAtlasGuard.Disabled(TAtlasFeature.Debugger) and FRunTo.Enabled and
     (TAtlasIdeDebugSession.StoppedThread <> nil);
 end;
 
-procedure TAtlasIdeRunToColumn.Idle;
+procedure TAtlasIdeRunToColumnView.Idle;
 begin
   Leave;
   FCodeFile := '';
 end;
 
-procedure TAtlasIdeRunToColumn.Tick;
+procedure TAtlasIdeRunToColumnView.Tick;
 begin
   ReadText;
   CheckHover;
 end;
 
-procedure TAtlasIdeRunToColumn.ReadText;
+procedure TAtlasIdeRunToColumnView.ReadText;
 var
   mView: IOTAEditView;
   mText: string;
@@ -126,15 +146,15 @@ begin
   end;
   FCodeFile := mView.Buffer.FileName;
   FCodeText := mText;
-  FCode := TAtlasDebugRunToSlot.Get.CodeOf(mText);
+  FCode := FDebug.BreakpointLogic.RunTo.CodeOf(mText);
 end;
 
-function TAtlasIdeRunToColumn.IsCode(const AFileName: string; ALine: Integer): Boolean;
+function TAtlasIdeRunToColumnView.IsCode(const AFileName: string; ALine: Integer): Boolean;
 begin
   Result := TPathKeys.Same(AFileName, FCodeFile) and (FCode <> nil) and FCode.IsCode(ALine);
 end;
 
-procedure TAtlasIdeRunToColumn.PaintRow(ACanvas: TCanvas; const ARow: TAtlasDebugStopRow);
+procedure TAtlasIdeRunToColumnView.PaintRow(ACanvas: TCanvas; const ARow: TAtlasDebugStopRow);
 begin
   if TAtlasDebugStopColumnFlow.SameHover(FHovering, FHover, ARow) and IsCode(ARow.FileName, ARow.Line) then
   begin
@@ -142,7 +162,7 @@ begin
   end;
 end;
 
-procedure TAtlasIdeRunToColumn.EditorMouseMove(const AEditor: TWinControl; AShift: TShiftState; AX, AY: Integer);
+procedure TAtlasIdeRunToColumnView.EditorMouseMove(const AEditor: TWinControl; AShift: TShiftState; AX, AY: Integer);
 var
   mRow: TAtlasDebugStopRow;
 begin
@@ -163,7 +183,7 @@ begin
   Invalidate;
 end;
 
-procedure TAtlasIdeRunToColumn.EditorMouseDown(const AEditor: TWinControl; AButton: TMouseButton;
+procedure TAtlasIdeRunToColumnView.EditorMouseDown(const AEditor: TWinControl; AButton: TMouseButton;
   AShift: TShiftState; AX, AY: Integer);
 var
   mRow: TAtlasDebugStopRow;
@@ -175,16 +195,16 @@ begin
   if AButton = mbRight then
   begin
     // Gilt für „Bis hier …“ und „Einmaliger Haltepunkt“ im Kontextmenü.
-    TAtlasDebugHostSlot.Get.RememberGutterLine(mRow.FileName, mRow.Line);
+    FDebug.Host.RememberGutterLine(mRow.FileName, mRow.Line);
   end
   else if (AButton = mbLeft) and IsCode(mRow.FileName, mRow.Line) then
   begin
     Leave;
-    TAtlasIdeRunTo.RunToLine(mRow.FileName, mRow.Line, ssCtrl in AShift);
+    FRunTo.RunToLine(mRow.FileName, mRow.Line, ssCtrl in AShift);
   end;
 end;
 
-procedure TAtlasIdeRunToColumn.CheckHover;
+procedure TAtlasIdeRunToColumnView.CheckHover;
 begin
   if not FHovering then
   begin
@@ -204,7 +224,7 @@ begin
   end;
 end;
 
-procedure TAtlasIdeRunToColumn.Leave;
+procedure TAtlasIdeRunToColumnView.Leave;
 begin
   HideTip;
   if FHovering then
@@ -214,20 +234,29 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeRunToColumn.Install;
+{ TAtlasIdeRunToColumn }
+
+constructor TAtlasIdeRunToColumn.Create(ADebug: TAtlasDebugContext; ARunTo: TAtlasIdeRunTo);
+begin
+  inherited Create;
+  FDebug := ADebug;
+  FRunTo := ARunTo;
+end;
+
+procedure TAtlasIdeRunToColumn.Install;
 begin
   if FInstance = nil then
   begin
-    FInstance := TAtlasIdeRunToColumn.Create;
+    FInstance := TAtlasIdeRunToColumnView.Create(FDebug, FRunTo);
   end;
 end;
 
-class procedure TAtlasIdeRunToColumn.Uninstall;
+procedure TAtlasIdeRunToColumn.Uninstall;
 begin
   FreeAndNil(FInstance);
 end;
 
-class function TAtlasIdeRunToColumn.Installed: Boolean;
+function TAtlasIdeRunToColumn.Installed: Boolean;
 begin
   Result := FInstance <> nil;
 end;

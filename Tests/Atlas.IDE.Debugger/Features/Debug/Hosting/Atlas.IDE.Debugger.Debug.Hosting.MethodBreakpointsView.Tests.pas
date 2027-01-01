@@ -143,7 +143,7 @@ begin
   mGroup.Pattern := '*.Validiere';
   mGroup.Overrides := True;
   mGroup.Overloads := True;
-  mDialog := TAtlasMethodBreakpointsDialog.CreateDialog(nil, mGroup, SearchOk());
+  mDialog := TAtlasMethodBreakpointsDialog.CreateDialog(TestDebugLogic, nil, mGroup, SearchOk());
   try
     mDialog.HandleNeeded;
     mDialog.HitList.HandleNeeded;
@@ -175,7 +175,7 @@ var
 begin
   mGroup := Default(TAtlasMethodGroup);
   mGroup.Pattern := 'TKunde.*';
-  mDialog := TAtlasMethodBreakpointsDialog.CreateDialog(nil, mGroup, SearchOk());
+  mDialog := TAtlasMethodBreakpointsDialog.CreateDialog(TestDebugLogic, nil, mGroup, SearchOk());
   try
     mDialog.HandleNeeded;
     mDialog.HitList.HandleNeeded;
@@ -205,7 +205,7 @@ begin
   mGroup := Default(TAtlasMethodGroup);
   mGroup.Pattern := 'TKunde.*';
   mGroup.Overrides := True;
-  mDialog := TAtlasMethodBreakpointsDialog.CreateDialog(nil, mGroup, SearchOk());
+  mDialog := TAtlasMethodBreakpointsDialog.CreateDialog(TestDebugLogic, nil, mGroup, SearchOk());
   try
     mDialog.HandleNeeded;
     mDialog.HitList.HandleNeeded;
@@ -229,7 +229,7 @@ var
 begin
   mGroup := Default(TAtlasMethodGroup);
   mGroup.Pattern := 'TKunde.*';
-  mDialog := TAtlasMethodBreakpointsDialog.CreateDialog(nil, mGroup, SearchOk());
+  mDialog := TAtlasMethodBreakpointsDialog.CreateDialog(TestDebugLogic, nil, mGroup, SearchOk());
   try
     mDialog.HandleNeeded;
     mDialog.HitList.HandleNeeded;
@@ -250,7 +250,7 @@ var
 begin
   mGroup := Default(TAtlasMethodGroup);
   mGroup.Pattern := 'a..b';
-  mDialog := TAtlasMethodBreakpointsDialog.CreateDialog(nil, mGroup,
+  mDialog := TAtlasMethodBreakpointsDialog.CreateDialog(TestDebugLogic, nil, mGroup,
     function(const AQuery: TAtlasMethodQuery; out AAnswer: TAtlasMethodAnswer; out AError: string): Boolean
     begin
       AAnswer := Default(TAtlasMethodAnswer);
@@ -277,7 +277,7 @@ var
 begin
   mGroup := Default(TAtlasMethodGroup);
   mGroup.Pattern := 'TKunde.*';
-  mDialog := TAtlasMethodBreakpointsDialog.CreateDialog(nil, mGroup,
+  mDialog := TAtlasMethodBreakpointsDialog.CreateDialog(TestDebugLogic, nil, mGroup,
     function(const AQuery: TAtlasMethodQuery; out AAnswer: TAtlasMethodAnswer; out AError: string): Boolean
     begin
       AAnswer := Default(TAtlasMethodAnswer);

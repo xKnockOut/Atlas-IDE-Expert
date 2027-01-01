@@ -31,22 +31,31 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.NoSourcePopup,
   Atlas.IDE.Debugger.Debug.Contract.CallStack,
-  Atlas.IDE.Debugger.Debug.Contract.NoSource;
+  Atlas.IDE.Debugger.Debug.Contract.NoSource,
+  Atlas.IDE.Debugger.Debug.Hosting.Context,
+  Atlas.IDE.Debugger.Debug.Hosting.NoSourceFacts;
 
 type
   TAtlasIdeDebugNoSource = class
+  private
+    FDebug: TAtlasDebugContext;
+    FNoSourceFacts: TAtlasIdeNoSourceFacts;
   public const
     cIntervalMs = 150;
     cStackRetries = 10;
     cMaxReturns = 20;
   private type
     TListener = class(TAtlasDebugListener)
+    private
+      FOwner: TAtlasIdeDebugNoSource;
     public
+      /// <summary>Arbeitet für AOwner und gibt ihn nicht frei.</summary>
+      constructor Create(AOwner: TAtlasIdeDebugNoSource);
       procedure DebugStopped(AStop: TAtlasDebugStop); override;
       procedure DebugResumed; override;
       procedure DebugEnded; override;
     end;
-  private class var
+  private
     FListener: IAtlasDebugListener;
     FPace: TAtlasIdeDebugPace;
     FPopup: TAtlasNoSourcePopup;
@@ -58,52 +67,52 @@ type
     FRebuild: Boolean;
     FFacts: TAtlasNoSourceFacts;
     /// <summary>Schreibt AText in die Meldungsansicht.</summary>
-    class procedure Say(const AText: string); static;
+    procedure Say(const AText: string);
     /// <summary>Merkt den aktuellen Halt und startet die Prüfung über den Zeitgeber.</summary>
-    class procedure Schedule; static;
+    procedure Schedule;
     /// <summary>Liest den Aufrufstapel des aktuellen Halts (mit Wiederholungen, solange der Debugger noch nicht bereit
     /// ist) und bewertet ihn.</summary>
-    class procedure Check; static;
+    procedure Check;
     /// <summary>Bewertet die Rahmen: Rückkehr läuft oder Quelltext da, dann verbergen; ignorierte Unit überspringen;
     /// sonst Fenster zeigen.</summary>
-    class procedure Judge(const AFrames: TAtlasDebugFrames); static;
+    procedure Judge(const AFrames: TAtlasDebugFrames);
     /// <summary>Ein Schritt von „Zurück zum eigenen Code“ ist angekommen: fertig oder weiter.</summary>
-    class procedure Returned(const AFrames: TAtlasDebugFrames); static;
+    procedure Returned(const AFrames: TAtlasDebugFrames);
     /// <summary>Zeigt das Fenster mit Ort, Grund und den passenden Auswegen; AHasOwnFrame: eigener Code weiter oben im
     /// Stapel.</summary>
-    class procedure Show(const AFacts: TAtlasNoSourceFacts; AHasOwnFrame: Boolean); static;
+    procedure Show(const AFacts: TAtlasNoSourceFacts; AHasOwnFrame: Boolean);
     /// <summary>Verbirgt das Fenster.</summary>
-    class procedure Hide; static;
+    procedure Hide;
     /// <summary>Führt den gewählten Ausweg AWay aus.</summary>
-    class procedure Choose(AWay: TAtlasNoSourceWay); static;
+    procedure Choose(AWay: TAtlasNoSourceWay);
     /// <summary>Läuft bis zur Rückkehr in eigenen Code weiter.</summary>
-    class procedure ReturnToOwnCode; static;
+    procedure ReturnToOwnCode;
     /// <summary>Schaltet Debug-DCUs in der Debug-Konfiguration ein und baut neu, wenn die Option danach an
     /// ist.</summary>
-    class procedure EnableDebugDcus; static;
+    procedure EnableDebugDcus;
     /// <summary>Lässt den Ordner des Quelltexts wählen, merkt ihn und öffnet die Datei; sonst Meldung.</summary>
-    class procedure FindSource; static;
+    procedure FindSource;
     /// <summary>Nimmt die Unit des Halts in die ignorierten Units auf und meldet es.</summary>
-    class procedure Ignore; static;
+    procedure Ignore;
     /// <summary>Baut das aktive Projekt neu und startet es bei Erfolg wieder.</summary>
-    class procedure RebuildAndRun; static;
+    procedure RebuildAndRun;
   public
+    /// <summary>Legt den Teil an; er arbeitet mit den übergebenen Diensten und gibt sie nicht frei.</summary>
+    constructor Create(ADebug: TAtlasDebugContext; ANoSourceFacts: TAtlasIdeNoSourceFacts);
     /// <summary>Teil starten; AMessage schreibt eine Zeile in die Meldungsansicht.</summary>
-    class procedure Start(const AMessage: TProc<string>); static;
+    procedure Start(const AMessage: TProc<string>);
     /// <summary>Beendet den Teil: Beobachter abmelden, Zeitgeber und Fenster freigeben.</summary>
-    class procedure Release; static;
+    procedure Release;
     /// <summary>Teil gestartet?</summary>
-    class function Started: Boolean; static;
+    function Started: Boolean;
     /// <summary>Übernimmt die Farben des IDE-Themas in das sichtbare Fenster.</summary>
-    class procedure ThemeChanged; static;
+    procedure ThemeChanged;
   end;
 
 implementation
 
 uses
   Atlas.IDE.Debugger.Debug.Hosting.Settings,
-  Atlas.IDE.Debugger.Debug.Hosting.StopsLogic,
-  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic,
   System.Types,
   System.IOUtils,
   Vcl.FileCtrl,
@@ -112,68 +121,78 @@ uses
   Atlas.Vcl.Popup.Window,
   Atlas.ToolsApi.Theme.Style,
   Atlas.ToolsApi.Editor.Navigation,
-  Atlas.IDE.Debugger.Debug.Hosting.Sources,
-  Atlas.IDE.Debugger.Debug.Hosting.NoSourceFacts,
   Atlas.IDE.Debugger.Debug.Hosting.UnavailableFixes,
   Atlas.IDE.Debugger.Debug.Hosting.StepsBar,
   Atlas.IDE.Debugger.Debug.Hosting.SteppingTexts,
-  Atlas.Plugin.Calls.Optional,
-  Atlas.IDE.Debugger.Debug.Hosting.Host;
+  Atlas.Plugin.Calls.Optional;
 
 const
   cDebugConfiguration = 'Debug';
 
 { TAtlasIdeDebugNoSource.TListener }
 
+constructor TAtlasIdeDebugNoSource.TListener.Create(AOwner: TAtlasIdeDebugNoSource);
+begin
+  inherited Create;
+  FOwner := AOwner;
+end;
+
 procedure TAtlasIdeDebugNoSource.TListener.DebugStopped(AStop: TAtlasDebugStop);
 begin
   // Mit „Nur eigener Code“ übernimmt #578 die Schritte; dann nur Exceptions.
-  if not TAtlasDebugNoSourceSlot.Get.Watches(TAtlasDebuggerSettings.Current.DebugNoSourcePage, FReturning,
+  if not FOwner.FDebug.StopLogic.NoSource.Watches(TAtlasDebuggerSettings.Current.DebugNoSourcePage, FOwner.FReturning,
     AStop = TAtlasDebugStop.Paused, TAtlasDebuggerSettings.Current.DebugJustMyCode) then
   begin
     Exit;
   end;
-  TAtlasIdeDebugNoSource.Schedule;
+  FOwner.Schedule;
 end;
 
 procedure TAtlasIdeDebugNoSource.TListener.DebugResumed;
 begin
-  TAtlasIdeDebugNoSource.Hide;
+  FOwner.Hide;
 end;
 
 procedure TAtlasIdeDebugNoSource.TListener.DebugEnded;
 begin
-  FReturning := False;
-  TAtlasIdeDebugNoSource.Hide;
-  if FRebuild then
+  FOwner.FReturning := False;
+  FOwner.Hide;
+  if FOwner.FRebuild then
   begin
-    FRebuild := False;
-    TAtlasIdeDebugNoSource.RebuildAndRun;
+    FOwner.FRebuild := False;
+    FOwner.RebuildAndRun;
   end;
 end;
 
 { TAtlasIdeDebugNoSource }
 
-class procedure TAtlasIdeDebugNoSource.Say(const AText: string);
+constructor TAtlasIdeDebugNoSource.Create(ADebug: TAtlasDebugContext; ANoSourceFacts: TAtlasIdeNoSourceFacts);
+begin
+  inherited Create;
+  FDebug := ADebug;
+  FNoSourceFacts := ANoSourceFacts;
+end;
+
+procedure TAtlasIdeDebugNoSource.Say(const AText: string);
 begin
   TAtlasCalls.Send(FMessage, AText);
 end;
 
-class procedure TAtlasIdeDebugNoSource.Schedule;
+procedure TAtlasIdeDebugNoSource.Schedule;
 begin
-  FStop := TAtlasIdeDebugSession.StopCount;
+  FStop := FDebug.Session.StopCount;
   FRetries := 0;
   FPace.Timer.Enabled := True;
 end;
 
-class procedure TAtlasIdeDebugNoSource.Check;
+procedure TAtlasIdeDebugNoSource.Check;
 var
   mThread: IOTAThread;
   mFrames: TAtlasDebugFrames;
 begin
   FPace.Timer.Enabled := False;
   // Weitergelaufen oder neuer Halt: dieser Halt gilt nicht mehr.
-  if FStop <> TAtlasIdeDebugSession.StopCount then
+  if FStop <> FDebug.Session.StopCount then
   begin
     Exit;
   end;
@@ -193,7 +212,7 @@ begin
       end;
     TAtlasDebugStackRead.Ready:
       begin
-        TAtlasIdeDebugSources.MarkFrames(mFrames);
+        FDebug.Sources.MarkFrames(mFrames);
         Judge(mFrames);
       end;
   else
@@ -201,7 +220,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeDebugNoSource.Hide;
+procedure TAtlasIdeDebugNoSource.Hide;
 begin
   if FPopup <> nil then
   begin
@@ -209,7 +228,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeDebugNoSource.Choose(AWay: TAtlasNoSourceWay);
+procedure TAtlasIdeDebugNoSource.Choose(AWay: TAtlasNoSourceWay);
 begin
   case AWay of
     TAtlasNoSourceWay.EnableDebugDcus:
@@ -223,26 +242,26 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeDebugNoSource.ReturnToOwnCode;
+procedure TAtlasIdeDebugNoSource.ReturnToOwnCode;
 begin
   FReturning := True;
   FReturns := 1;
   Say(TAtlasSteppingStrings.Text(TAtlasSteppingTextId.NoSourceReturning));
-  if not TAtlasIdeDebugSession.RunMode(ormRunUntilReturn) then
+  if not FDebug.Session.RunMode(ormRunUntilReturn) then
   begin
     FReturning := False;
   end;
 end;
 
-class procedure TAtlasIdeDebugNoSource.EnableDebugDcus;
+procedure TAtlasIdeDebugNoSource.EnableDebugDcus;
 var
   mProject: IOTAProject;
 begin
-  TAtlasIdeDebugUnavailableFixes.UseDebugDcus(cDebugConfiguration, FMessage);
+  FDebug.UnavailableFixes.UseDebugDcus(cDebugConfiguration, FMessage);
   mProject := GetActiveProject;
   // Abgelehnt oder nicht gesetzt: Sitzung läuft weiter.
-  if (mProject = nil) or not TAtlasDebugUnavailableSlot.Get.OptionOn(
-    TAtlasDebugHostSlot.Get.ConfigurationValue(mProject, cDebugConfiguration, '',
+  if (mProject = nil) or not FDebug.ValueLogic.Unavailable.OptionOn(
+    FDebug.Host.ConfigurationValue(mProject, cDebugConfiguration, '',
     TAtlasIdeDebugUnavailableFixes.cDebugDcusOption), False) then
   begin
     Exit;
@@ -251,7 +270,7 @@ begin
 end;
 
 /// <summary>Steht weiter unten im Stapel eigener Code?</summary>
-class procedure TAtlasIdeDebugNoSource.Judge(const AFrames: TAtlasDebugFrames);
+procedure TAtlasIdeDebugNoSource.Judge(const AFrames: TAtlasDebugFrames);
 var
   mFacts: TAtlasNoSourceFacts;
 begin
@@ -265,51 +284,53 @@ begin
     Hide;
     Exit;
   end;
-  mFacts := TAtlasIdeNoSourceFacts.Collect(AFrames[0].Header);
-  if TAtlasDebugNoSourceSlot.Get.Ignored(mFacts, TAtlasDebuggerSettings.Current.DebugNoSourceIgnoredUnits) then
+  mFacts := FNoSourceFacts.Collect(AFrames[0].Header);
+  if FDebug.StopLogic.NoSource.Ignored(mFacts, TAtlasDebuggerSettings.Current.DebugNoSourceIgnoredUnits) then
   begin
     Exit;
   end;
-  Show(mFacts, TAtlasDebugNoSourceSlot.Get.HasOwnFrame(AFrames));
+  Show(mFacts, FDebug.StopLogic.NoSource.HasOwnFrame(AFrames));
 end;
 
-class procedure TAtlasIdeDebugNoSource.Returned(const AFrames: TAtlasDebugFrames);
+procedure TAtlasIdeDebugNoSource.Returned(const AFrames: TAtlasDebugFrames);
 begin
   // „Zurück zum eigenen Code“: weiter, bis der oberste Rahmen eigener Code ist.
-  if not TAtlasDebugNoSourceSlot.Get.KeepsReturning(AFrames, FReturns, cMaxReturns) then
+  if not FDebug.StopLogic.NoSource.KeepsReturning(AFrames, FReturns, cMaxReturns) then
   begin
     FReturning := False;
     Exit;
   end;
   Inc(FReturns);
-  if not TAtlasIdeDebugSession.RunMode(ormRunUntilReturn) then
+  if not FDebug.Session.RunMode(ormRunUntilReturn) then
   begin
     FReturning := False;
   end;
 end;
 
 /// <summary>„Modul … · Adresse … · Unit …“; Unbekanntes als „unbekannt“.</summary>
-function PlaceText(const AFacts: TAtlasNoSourceFacts): string;
+function PlaceText(ADebug: TAtlasDebugContext; const AFacts: TAtlasNoSourceFacts): string;
 var
   mUnknown: string;
 begin
   mUnknown := TAtlasSteppingStrings.Text(TAtlasSteppingTextId.NoSourceUnknown);
   Result := TAtlasSteppingStrings.Fmt(TAtlasSteppingTextId.NoSourcePlace,
-    [TAtlasDebugNoSourceSlot.Get.OrUnknown(AFacts.Place.Module,
-    mUnknown), TAtlasDebugNoSourceSlot.Get.OrUnknown(AFacts.Place.Address, mUnknown)]);
+    [ADebug.StopLogic.NoSource.OrUnknown(AFacts.Place.Module,
+    mUnknown), ADebug.StopLogic.NoSource.OrUnknown(AFacts.Place.Address, mUnknown)]);
   if AFacts.UnitName <> '' then
   begin
     Result := Result + ' · ' + TAtlasSteppingStrings.Fmt(TAtlasSteppingTextId.NoSourceUnit, [AFacts.UnitName]);
   end;
 end;
 
-class procedure TAtlasIdeDebugNoSource.Show(const AFacts: TAtlasNoSourceFacts; AHasOwnFrame: Boolean);
+{ TAtlasIdeDebugNoSource }
+
+procedure TAtlasIdeDebugNoSource.Show(const AFacts: TAtlasNoSourceFacts; AHasOwnFrame: Boolean);
 var
   mReason: TAtlasNoSourceReason;
   mPoint: TPoint;
 begin
   FFacts := AFacts;
-  mReason := TAtlasDebugNoSourceSlot.Get.Decide(AFacts);
+  mReason := FDebug.StopLogic.NoSource.Decide(AFacts);
   if FPopup = nil then
   begin
     FPopup := TAtlasNoSourcePopup.Create(nil);
@@ -319,30 +340,30 @@ begin
         TAtlasGuard.Run(TAtlasFeature.Debugger,
           procedure
           begin
-            TAtlasIdeDebugNoSource.Choose(AWay);
+            Choose(AWay);
           end);
       end;
     FPopup.OnIgnore :=
       procedure
       begin
-        TAtlasGuard.Run(TAtlasFeature.Debugger, TAtlasIdeDebugNoSource.Ignore);
+        TAtlasGuard.Run(TAtlasFeature.Debugger, Ignore);
       end;
   end;
   mPoint := TAtlasStepsBar.ActiveCorner;
   FPopup.Colors := TAtlasIdeStyle.Colors;
   FPopup.SetScaling(TAtlasAreaMonitor.PPIAt(mPoint), 1, '', 10);
   FPopup.ShowFor(TAtlasSteppingStrings.Fmt(TAtlasSteppingTextId.NoSourceTitle, [AFacts.Place.Routine]),
-    PlaceText(AFacts),
-    TAtlasNoSourcePopup.ReasonText(mReason), TAtlasDebugNoSourceSlot.Get.WaysFor(mReason, AHasOwnFrame,
-    SameText(TAtlasIdeDebugSession.LaunchConfiguration, cDebugConfiguration)),
+    PlaceText(FDebug, AFacts),
+    TAtlasNoSourcePopup.ReasonText(mReason), FDebug.StopLogic.NoSource.WaysFor(mReason, AHasOwnFrame,
+    SameText(FDebug.Session.Launch.Configuration, cDebugConfiguration)),
     (AFacts.UnitName <> '') or (AFacts.Place.Module <> ''), mPoint);
 end;
 
-class procedure TAtlasIdeDebugNoSource.FindSource;
+procedure TAtlasIdeDebugNoSource.FindSource;
 var
   mFolder, mName, mFile: string;
 begin
-  mName := TAtlasDebugNoSourceSlot.Get.SourceName(FFacts);
+  mName := FDebug.StopLogic.NoSource.SourceName(FFacts);
   mFolder := ExtractFileDir(FFacts.PasPath);
   if not SelectDirectory(TAtlasSteppingStrings.Fmt(TAtlasSteppingTextId.NoSourceFindTitle, [mName]), '', mFolder) then
   begin
@@ -354,28 +375,28 @@ begin
     Say(TAtlasSteppingStrings.Fmt(TAtlasSteppingTextId.NoSourceNotFound, [mName, mFolder]));
     Exit;
   end;
-  TAtlasIdeNoSourceFacts.RememberFolder(mFolder);
+  FNoSourceFacts.RememberFolder(mFolder);
   Say(TAtlasSteppingStrings.Fmt(TAtlasSteppingTextId.NoSourceFound, [mFolder]));
   TAtlasIdeNavigation.ShowFile(mFile);
 end;
 
-class procedure TAtlasIdeDebugNoSource.Ignore;
+procedure TAtlasIdeDebugNoSource.Ignore;
 var
   mNext: TAtlasDebuggerValues;
   mUnit: string;
 begin
-  mUnit := TAtlasDebugNoSourceSlot.Get.IgnoreName(FFacts);
+  mUnit := FDebug.StopLogic.NoSource.IgnoreName(FFacts);
   if mUnit = '' then
   begin
     Exit;
   end;
   mNext := TAtlasDebuggerSettings.Stored;
-  mNext.DebugNoSourceIgnoredUnits := TAtlasDebugNoSourceSlot.Get.AddIgnored(mNext.DebugNoSourceIgnoredUnits, mUnit);
+  mNext.DebugNoSourceIgnoredUnits := FDebug.StopLogic.NoSource.AddIgnored(mNext.DebugNoSourceIgnoredUnits, mUnit);
   TAtlasDebuggerSettings.Update(mNext);
   Say(TAtlasSteppingStrings.Fmt(TAtlasSteppingTextId.NoSourceIgnored, [mUnit]));
 end;
 
-class procedure TAtlasIdeDebugNoSource.RebuildAndRun;
+procedure TAtlasIdeDebugNoSource.RebuildAndRun;
 var
   mProject: IOTAProject;
 begin
@@ -390,7 +411,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeDebugNoSource.Start(const AMessage: TProc<string>);
+procedure TAtlasIdeDebugNoSource.Start(const AMessage: TProc<string>);
 begin
   FMessage := AMessage;
   if FPace = nil then
@@ -399,33 +420,33 @@ begin
   end;
   if FListener = nil then
   begin
-    FListener := TListener.Create;
-    TAtlasIdeDebugSession.AddListener(FListener);
+    FListener := TListener.Create(Self);
+    FDebug.Session.AddListener(FListener);
   end;
-  TAtlasIdeDebugSession.Start;
+  FDebug.Session.Start;
 end;
 
-class procedure TAtlasIdeDebugNoSource.Release;
+procedure TAtlasIdeDebugNoSource.Release;
 begin
   if FListener <> nil then
   begin
-    TAtlasIdeDebugSession.RemoveListener(FListener);
+    FDebug.Session.RemoveListener(FListener);
   end;
   FListener := nil;
   FreeAndNil(FPace);
   FreeAndNil(FPopup);
-  TAtlasIdeNoSourceFacts.Release;
+  FNoSourceFacts.Release;
   FMessage := nil;
   FReturning := False;
   FRebuild := False;
 end;
 
-class function TAtlasIdeDebugNoSource.Started: Boolean;
+function TAtlasIdeDebugNoSource.Started: Boolean;
 begin
   Result := FListener <> nil;
 end;
 
-class procedure TAtlasIdeDebugNoSource.ThemeChanged;
+procedure TAtlasIdeDebugNoSource.ThemeChanged;
 begin
   if (FPopup <> nil) and FPopup.IsShown then
   begin

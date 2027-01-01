@@ -1,10 +1,10 @@
 ﻿/// <summary>„Gezielt hineinspringen“ als Vertrag: Antwort des Servers, Aufrufe, Ziele, Zeilen, Sprung und
 /// Logik.</summary>
 /// <remarks>
-/// Gezielt hineinspringen (#836) als Vertrag für Logik und Hosting (#3093): Antwort des Servers, Aufrufe, Ziele,
-/// Zeilen der Liste, der laufende Sprung und die Logik IAtlasDebugStepIntoLogic. Gerechnet wird in
-/// Atlas.IDE.Debugger.Debug.Internals.StepInto und .StepIntoJump; das Hosting erreicht sie über TAtlasDebugStepIntoSlot
-/// (Atlas.IDE.Debugger.Debug.Hosting.RunLogic).</remarks>
+/// Gezielt hineinspringen (#836) als Vertrag für Logik und Hosting (#3093): Antwort des Servers, Aufrufe, Ziele, Zeilen
+/// der Liste, der laufende Sprung und die Logik IAtlasDebugStepIntoLogic. Gerechnet wird in
+/// Atlas.IDE.Debugger.Debug.Internals.StepInto und .StepIntoJump; das Hosting erreicht sie über
+/// TAtlasDebugLogic.RunLogic.StepInto.</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.StepInto;
 
 interface

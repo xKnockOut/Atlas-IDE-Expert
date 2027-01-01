@@ -22,12 +22,15 @@ uses
   Vcl.Graphics,
   Vcl.Controls,
   Atlas.IDE.Debugger.Debug.Contract.StepInto,
-  Atlas.Vcl.Popup.Window;
+  Atlas.Vcl.Popup.Window,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 type
   TAtlasStepIntoIndexEvent = reference to procedure(AIndex: Integer);
 
   TAtlasStepIntoWindow = class(TAtlasPickPopupWindow)
+  private
+    FDebug: TAtlasDebugLogic;
   public const
     /// <summary>Abstand unter der Zeile, logische Pixel.</summary>
     cGap = 4;
@@ -45,7 +48,8 @@ type
     procedure MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Integer); override;
     procedure MouseMove(Shift: TShiftState; X, Y: Integer); override;
   public
-    constructor Create(AOwner: TComponent); override;
+    /// <summary>Fragt ADebug, welche Zeile als Nächstes wählbar ist; die Logik gehört dem Aufrufer.</summary>
+    constructor Create(ADebug: TAtlasDebugLogic; AOwner: TComponent); reintroduce;
     /// <summary>„Getter“, „Konstruktor“ … bzw. '' bei einem einfachen Aufruf.</summary>
     class function KindText(const ARow: TAtlasStepRow): string; static;
     /// <summary>Grund, warum ein Eintrag nicht wählbar ist; '' wenn er es ist.</summary>
@@ -77,8 +81,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Debugger.Debug.Hosting.SteppingTexts,
-  Atlas.Vcl.Popup.Accessibility,
-  Atlas.IDE.Debugger.Debug.Hosting.RunLogic;
+  Atlas.Vcl.Popup.Accessibility;
 
 const
   cPad = 10;
@@ -88,8 +91,9 @@ const
 
 { TAtlasStepIntoWindow }
 
-constructor TAtlasStepIntoWindow.Create(AOwner: TComponent);
+constructor TAtlasStepIntoWindow.Create(ADebug: TAtlasDebugLogic; AOwner: TComponent);
 begin
+  FDebug := ADebug;
   inherited Create(AOwner);
   GuardFeature := TAtlasFeature.Debugger;
   FRow := -1;
@@ -158,6 +162,8 @@ begin
     Result := Result + '  ·  ' + ARow.Location;
   end;
 end;
+
+{ TAtlasStepIntoWindow }
 
 function TAtlasStepIntoWindow.Layout(ADraw: Boolean): TSize;
 var
@@ -315,7 +321,7 @@ var
   mSize: TSize;
 begin
   FRows := ARows;
-  FRow := TAtlasDebugStepIntoSlot.Get.NextAvailable(FRows, 0, 1);
+  FRow := FDebug.RunLogic.StepInto.NextAvailable(FRows, 0, 1);
   HandleNeeded;
   mSize := Layout(False);
   ShowBelow(APoint, mSize, cGap);
@@ -330,7 +336,7 @@ function TAtlasStepIntoWindow.MoveRow(ADelta: Integer): Boolean;
 var
   mNext: Integer;
 begin
-  mNext := TAtlasDebugStepIntoSlot.Get.NextAvailable(FRows, FRow + ADelta, ADelta);
+  mNext := FDebug.RunLogic.StepInto.NextAvailable(FRows, FRow + ADelta, ADelta);
   Result := mNext >= 0;
   if Result then
   begin
@@ -342,7 +348,7 @@ function TAtlasStepIntoWindow.AcceptDigit(ADigit: Integer): Boolean;
 var
   mIndex: Integer;
 begin
-  mIndex := TAtlasDebugStepIntoSlot.Get.DigitRow(FRows, ADigit);
+  mIndex := FDebug.RunLogic.StepInto.DigitRow(FRows, ADigit);
   Result := mIndex >= 0;
   if not Result then
   begin

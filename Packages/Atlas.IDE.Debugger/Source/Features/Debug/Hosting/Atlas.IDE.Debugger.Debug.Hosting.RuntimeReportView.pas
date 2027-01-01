@@ -15,14 +15,17 @@ interface
 uses
   ToolsAPI,
   Atlas.Plugin.Build.SourceInfoProject,
-  Atlas.IDE.Debugger.Debug.Contract.RuntimeReport;
+  Atlas.IDE.Debugger.Debug.Contract.RuntimeReport,
+  Atlas.IDE.Debugger.Debug.Hosting.Context;
 
 type
   TAtlasIdeRuntimeReportView = class
+  private
+    FDebug: TAtlasDebugContext;
   public const
     /// <summary>Höchstens so viele Leckgruppen bzw. Threads in der Meldungsansicht.</summary>
     cMaxStacks = 50;
-  private class var
+  private
     FReport: TAtlasRuntimeReport;
     FProject: string;
     FBuild: TAtlasSourceInfoInclude;
@@ -30,28 +33,29 @@ type
     FGroupName: string;
     // Stapel, unter denen gerade „Issue anlegen …“ steht.
     FIssueStacks: TArray<Integer>;
-  private
     /// <summary>Stapel mit „Issue anlegen …“ nach dem jetzigen Stand der Registry und der Einstellung.</summary>
-    class function CurrentIssueStacks: TArray<Integer>; static;
+    function CurrentIssueStacks: TArray<Integer>;
     /// <summary>Zeile „Issue anlegen …“ zum Stapel AStack anhängen, wenn er eine bekommt.</summary>
-    class procedure AddIssueLine(const AMessages: IOTAMessageServices; const AGroup: IOTAMessageGroup;
-      AStack: Integer); static;
+    procedure AddIssueLine(const AMessages: IOTAMessageServices; const AGroup: IOTAMessageGroup;
+      AStack: Integer);
     /// <summary>Stapel mit ihren Zeilen anhängen.</summary>
-    class procedure AddStacks(const AMessages: IOTAMessageServices; const AGroup: IOTAMessageGroup); static;
+    procedure AddStacks(const AMessages: IOTAMessageServices; const AGroup: IOTAMessageGroup);
     /// <summary>Register leeren und den letzten Bericht hineinschreiben.</summary>
-    class procedure FillGroup(const AMessages: IOTAMessageServices; const AGroup: IOTAMessageGroup); static;
+    procedure FillGroup(const AMessages: IOTAMessageServices; const AGroup: IOTAMessageGroup);
     /// <summary>Entwurf zum Stapel AStack des letzten Berichts beim Tracker öffnen.</summary>
-    class procedure OpenIssue(AStack: Integer); static;
+    procedure OpenIssue(AStack: Integer);
   public
+    /// <summary>Legt den Teil an; er arbeitet mit den übergebenen Diensten und gibt sie nicht frei.</summary>
+    constructor Create(ADebug: TAtlasDebugContext);
     /// <summary>Hinweis zum Stand der Map; '' wenn sie passt oder fehlen darf.</summary>
     class function MapStatusText(const AReport: TAtlasRuntimeReport): string; static;
     /// <summary>Bericht AReport zum Projekt AProject in das Register schreiben und es zeigen.</summary>
-    class procedure Show(const AReport: TAtlasRuntimeReport; const AProject: string); static;
+    procedure Show(const AReport: TAtlasRuntimeReport; const AProject: string);
     /// <summary>„Issue anlegen …“ nachführen: Anbieter kam oder ging, Einstellung geändert. Nichts ohne Bericht oder
     /// wenn der Benutzer das Register geschlossen hat.</summary>
-    class procedure Refresh; static;
+    procedure Refresh;
     /// <summary>Register entfernen und den Bericht vergessen (Abmelden des Moduls).</summary>
-    class procedure Release; static;
+    procedure Release;
   end;
 
 implementation
@@ -62,8 +66,6 @@ uses
   Vcl.Forms,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.ActionMessage,
-  Atlas.IDE.Debugger.Debug.Hosting.Host,
-  Atlas.IDE.Debugger.Debug.Hosting.RunLogic,
   Atlas.IDE.Debugger.Debug.Hosting.RuntimeReportTexts;
 
 const
@@ -75,8 +77,6 @@ begin
   Result := Application.Terminated or (Application.MainForm = nil) or
     (csDestroying in Application.MainForm.ComponentState);
 end;
-
-{ Texte }
 
 function FrameText(const AFrame: TAtlasRuntimeFrame; AIsSite: Boolean; AKind: TAtlasRuntimeReportKind): string;
 begin
@@ -187,9 +187,15 @@ end;
 
 { TAtlasIdeRuntimeReportView }
 
-class function TAtlasIdeRuntimeReportView.CurrentIssueStacks: TArray<Integer>;
+constructor TAtlasIdeRuntimeReportView.Create(ADebug: TAtlasDebugContext);
 begin
-  Result := TAtlasDebugRuntimeReportSlot.Get.IssueStacks(TAtlasDebugHostSlot.Get.IssueDrafts(), FReport);
+  inherited Create;
+  FDebug := ADebug;
+end;
+
+function TAtlasIdeRuntimeReportView.CurrentIssueStacks: TArray<Integer>;
+begin
+  Result := FDebug.RunLogic.RuntimeReport.IssueStacks(FDebug.Host.IssueDrafts(), FReport);
 end;
 
 class function TAtlasIdeRuntimeReportView.MapStatusText(const AReport: TAtlasRuntimeReport): string;
@@ -217,7 +223,9 @@ begin
     end;
 end;
 
-class procedure TAtlasIdeRuntimeReportView.OpenIssue(AStack: Integer);
+{ TAtlasIdeRuntimeReportView }
+
+procedure TAtlasIdeRuntimeReportView.OpenIssue(AStack: Integer);
 var
   mBuild: TAtlasRuntimeBuildState;
 begin
@@ -232,10 +240,10 @@ begin
   mBuild.Branch := FBuild.Branch;
   mBuild.Commit := FBuild.Commit;
   mBuild.Dirty := FBuild.Dirty;
-  TAtlasDebugRuntimeReportSlot.Get.OpenIssue(TAtlasDebugHostSlot.Get.IssueDrafts(), FReport, AStack, mBuild);
+  FDebug.RunLogic.RuntimeReport.OpenIssue(FDebug.Host.IssueDrafts(), FReport, AStack, mBuild);
 end;
 
-class procedure TAtlasIdeRuntimeReportView.AddIssueLine(const AMessages: IOTAMessageServices;
+procedure TAtlasIdeRuntimeReportView.AddIssueLine(const AMessages: IOTAMessageServices;
   const AGroup: IOTAMessageGroup; AStack: Integer);
 var
   mOpen: TProc<Integer>;
@@ -245,11 +253,12 @@ begin
     Exit;
   end;
   mOpen := OpenIssue;
-  AMessages.AddCustomMessage(TAtlasDebugActionMessage.Create(cFrameIndent + TAtlasRuntimeReportStrings.Text(
+  AMessages.AddCustomMessage(TAtlasDebugActionMessage.Create(FDebug.Mark,
+    cFrameIndent + TAtlasRuntimeReportStrings.Text(
     TAtlasRuntimeReportTextId.RuntimeReportCreateIssue), IssueAction(mOpen, AStack)) as IOTACustomMessage, AGroup);
 end;
 
-class procedure TAtlasIdeRuntimeReportView.AddStacks(const AMessages: IOTAMessageServices;
+procedure TAtlasIdeRuntimeReportView.AddStacks(const AMessages: IOTAMessageServices;
   const AGroup: IOTAMessageGroup);
 var
   mStack, mFrame: Integer;
@@ -272,7 +281,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeRuntimeReportView.FillGroup(const AMessages: IOTAMessageServices;
+procedure TAtlasIdeRuntimeReportView.FillGroup(const AMessages: IOTAMessageServices;
   const AGroup: IOTAMessageGroup);
 begin
   AMessages.ClearMessageGroup(AGroup);
@@ -286,7 +295,7 @@ begin
     [FReport.Diagnostics]));
 end;
 
-class procedure TAtlasIdeRuntimeReportView.Show(const AReport: TAtlasRuntimeReport; const AProject: string);
+procedure TAtlasIdeRuntimeReportView.Show(const AReport: TAtlasRuntimeReport; const AProject: string);
 var
   mMessages: IOTAMessageServices;
   mGroup: IOTAMessageGroup;
@@ -303,12 +312,12 @@ begin
     FGroupName := TAtlasRuntimeReportStrings.Text(TAtlasRuntimeReportTextId.RuntimeReportTab);
   end;
   FIssueStacks := CurrentIssueStacks;
-  mGroup := TAtlasDebugHostSlot.Get.MessageGroup(mMessages, FGroupName);
+  mGroup := FDebug.Host.MessageGroup(mMessages, FGroupName);
   FillGroup(mMessages, mGroup);
   mMessages.ShowMessageView(mGroup);
 end;
 
-class procedure TAtlasIdeRuntimeReportView.Refresh;
+procedure TAtlasIdeRuntimeReportView.Refresh;
 var
   mMessages: IOTAMessageServices;
   mGroup: IOTAMessageGroup;
@@ -335,7 +344,7 @@ begin
   FillGroup(mMessages, mGroup);
 end;
 
-class procedure TAtlasIdeRuntimeReportView.Release;
+procedure TAtlasIdeRuntimeReportView.Release;
 var
   mMessages: IOTAMessageServices;
   mGroup: IOTAMessageGroup;

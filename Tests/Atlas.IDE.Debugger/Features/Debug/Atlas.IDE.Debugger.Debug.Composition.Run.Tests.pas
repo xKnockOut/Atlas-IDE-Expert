@@ -1,24 +1,27 @@
 ﻿unit Atlas.IDE.Debugger.Debug.Composition.Run.Tests;
 
-// Tests der Composition für Lecks, Konsole, Start, Profiler und Schritte (#3093): Die Logik dieser Bereiche kommt mit
-// UseDebugLogic ins Hosting, ruft Root und geht mit ReleaseDebugLogic wieder.
+// Tests der Composition für Lecks, Konsole, Start, Profiler und Schritte (#3093): NewDebugLogic liefert dem Hosting die
+// Logik dieser Bereiche, und sie rechnet wie die Internals.
 
 interface
 
 uses
-  DUnitX.TestFramework;
+  DUnitX.TestFramework,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 type
   [TestFixture]
   [Category('Atlas.IDE.Debugger')]
   TAtlasDebugCompositionRunTests = class
+  private
+    FLogic: TAtlasDebugLogicSet;
   public
+    [Setup]
+    procedure Setup;
     [TearDown]
     procedure TearDown;
     [Test]
-    procedure UseSetsLogicOfAllAreas;
-    [Test]
-    procedure ReleaseClearsLogicOfAllAreas;
+    procedure EveryRunLogicIsSet;
     [Test]
     procedure LeaksLogicCallsInternals;
     [Test]
@@ -31,52 +34,37 @@ uses
   System.SysUtils,
   System.IOUtils,
   Atlas.IDE.Debugger.Debug.Contract.Leaks,
-  Atlas.IDE.Debugger.Debug.Hosting.RunLogic,
   Atlas.IDE.Debugger.Debug.Composition;
+
+procedure TAtlasDebugCompositionRunTests.Setup;
+begin
+  FLogic := NewDebugLogic;
+end;
 
 procedure TAtlasDebugCompositionRunTests.TearDown;
 begin
-  // Andere Tests des Hostings erwarten die Logik (Atlas.Tests.DebugLogic).
-  UseDebugLogic;
+  FLogic := Default(TAtlasDebugLogicSet);
 end;
 
-procedure TAtlasDebugCompositionRunTests.UseSetsLogicOfAllAreas;
+procedure TAtlasDebugCompositionRunTests.EveryRunLogicIsSet;
 begin
-  UseDebugLogic;
-  Assert.IsTrue(TAtlasDebugConsoleSlot.Assigned);
-  Assert.IsTrue(TAtlasDebugLaunchSlot.Assigned);
-  Assert.IsTrue(TAtlasDebugReattachSlot.Assigned);
-  Assert.IsTrue(TAtlasDebugMemorySlot.Assigned);
-  Assert.IsTrue(TAtlasDebugRestartSlot.Assigned);
-  Assert.IsTrue(TAtlasDebugRuntimeReportSlot.Assigned);
-  Assert.IsTrue(TAtlasDebugStepIntoSlot.Assigned);
-  Assert.IsTrue(TAtlasDebugProfilerSlot.Assigned);
-  Assert.IsTrue(TAtlasDebugStepFilterSlot.Assigned);
-  Assert.IsTrue(TAtlasDebugLeaksSlot.Assigned);
-end;
-
-procedure TAtlasDebugCompositionRunTests.ReleaseClearsLogicOfAllAreas;
-begin
-  UseDebugLogic;
-  ReleaseDebugLogic;
-  Assert.IsFalse(TAtlasDebugConsoleSlot.Assigned);
-  Assert.IsFalse(TAtlasDebugLaunchSlot.Assigned);
-  Assert.IsFalse(TAtlasDebugReattachSlot.Assigned);
-  Assert.IsFalse(TAtlasDebugMemorySlot.Assigned);
-  Assert.IsFalse(TAtlasDebugRestartSlot.Assigned);
-  Assert.IsFalse(TAtlasDebugRuntimeReportSlot.Assigned);
-  Assert.IsFalse(TAtlasDebugStepIntoSlot.Assigned);
-  Assert.IsFalse(TAtlasDebugProfilerSlot.Assigned);
-  Assert.IsFalse(TAtlasDebugStepFilterSlot.Assigned);
-  Assert.IsFalse(TAtlasDebugLeaksSlot.Assigned);
+  Assert.IsNotNull(FLogic.Run.Console, 'Console');
+  Assert.IsNotNull(FLogic.Run.Launch, 'Launch');
+  Assert.IsNotNull(FLogic.Run.Reattach, 'Reattach');
+  Assert.IsNotNull(FLogic.Run.Memory, 'Memory');
+  Assert.IsNotNull(FLogic.Run.Restart, 'Restart');
+  Assert.IsNotNull(FLogic.Run.RuntimeReport, 'RuntimeReport');
+  Assert.IsNotNull(FLogic.Run.StepInto, 'StepInto');
+  Assert.IsNotNull(FLogic.Run.Profiler, 'Profiler');
+  Assert.IsNotNull(FLogic.Run.StepFilter, 'StepFilter');
+  Assert.IsNotNull(FLogic.Run.Leaks, 'Leaks');
 end;
 
 procedure TAtlasDebugCompositionRunTests.LeaksLogicCallsInternals;
 var
   mLogic: IAtlasDebugLeaksLogic;
 begin
-  UseDebugLogic;
-  mLogic := TAtlasDebugLeaksSlot.Get;
+  mLogic := FLogic.Run.Leaks;
   Assert.AreEqual('leaks-debug-win32.txt', mLogic.HistoryFileName('Debug', 'Win32'));
   Assert.AreEqual('C:\P\App_MemoryManager_EventLog.txt', mLogic.LogFileOf('C:\P\App.exe'));
 end;
@@ -87,8 +75,7 @@ var
   mHistory: TAtlasLeakHistory;
   mFolder, mFile: string;
 begin
-  UseDebugLogic;
-  mLogic := TAtlasDebugLeaksSlot.Get;
+  mLogic := FLogic.Run.Leaks;
   mFolder := TPath.Combine(TPath.GetTempPath, TGUID.NewGuid.ToString);
   mFile := TPath.Combine(mFolder, 'leaks.txt');
   TDirectory.CreateDirectory(mFolder);

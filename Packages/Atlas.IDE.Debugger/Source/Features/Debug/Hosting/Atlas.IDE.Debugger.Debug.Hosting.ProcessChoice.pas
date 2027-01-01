@@ -21,10 +21,13 @@ uses
   Vcl.ComCtrls,
   Atlas.IDE.Debugger.Debug.Contract.Reattach,
   Atlas.Vcl.Forms.Dialog,
-  Atlas.Vcl.Controls.ListView;
+  Atlas.Vcl.Controls.ListView,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 type
   TAtlasProcessChoiceDialog = class(TAtlasDialog)
+  private
+    FDebug: TAtlasDebugLogic;
   public const
     cWidth = 640;
     cListHeight = 200;
@@ -46,9 +49,11 @@ type
     procedure DoShow; override;
   public
     /// <summary>Legt den Dialog für das Programm AName mit den Prozessen AProcesses an.</summary>
-    constructor CreateFor(AOwner: TComponent; const AName: string; const AProcesses: TAtlasReattachProcesses);
+    constructor CreateFor(ADebug: TAtlasDebugLogic; AOwner: TComponent; const AName: string;
+      const AProcesses: TAtlasReattachProcesses);
     /// <summary>Gewählter Index in AProcesses oder -1 (abgebrochen).</summary>
-    class function Execute(const AName: string; const AProcesses: TAtlasReattachProcesses): Integer; static;
+    class function Execute(ADebug: TAtlasDebugLogic; const AName: string;
+      const AProcesses: TAtlasReattachProcesses): Integer; static;
     /// <summary>Liste der Prozesse.</summary>
     property List: TAtlasListView read FList;
   end;
@@ -57,17 +62,17 @@ implementation
 
 uses
   Vcl.Forms,
-  Atlas.IDE.Debugger.Debug.Hosting.SessionTexts,
-  Atlas.IDE.Debugger.Debug.Hosting.RunLogic;
+  Atlas.IDE.Debugger.Debug.Hosting.SessionTexts;
 
 { TAtlasProcessChoiceDialog }
 
-constructor TAtlasProcessChoiceDialog.CreateFor(AOwner: TComponent; const AName: string;
+constructor TAtlasProcessChoiceDialog.CreateFor(ADebug: TAtlasDebugLogic; AOwner: TComponent; const AName: string;
   const AProcesses: TAtlasReattachProcesses);
 var
   mRow: TWinControl;
   mButtons: TAtlasButtonRow;
 begin
+  FDebug := ADebug;
   inherited CreateDialog(AOwner, TAtlasSessionStrings.Fmt(TAtlasSessionTextId.ReattachCommand, [AName]), cWidth);
   FProcesses := AProcesses;
   mRow := AddRow(cListHeight);
@@ -116,7 +121,7 @@ begin
     FList.Items.Clear;
     for mProcess in FProcesses do
     begin
-      mCells := TAtlasDebugReattachSlot.Get.Cells(mProcess, FormatSettings);
+      mCells := FDebug.RunLogic.Reattach.Cells(mProcess, FormatSettings);
       mItem := FList.Items.Add;
       mItem.Caption := mCells[0];
       mItem.SubItems.Add(mCells[1]);
@@ -146,13 +151,13 @@ begin
   FAttach.Enabled := FList.Selected <> nil;
 end;
 
-class function TAtlasProcessChoiceDialog.Execute(const AName: string;
+class function TAtlasProcessChoiceDialog.Execute(ADebug: TAtlasDebugLogic; const AName: string;
   const AProcesses: TAtlasReattachProcesses): Integer;
 var
   mDialog: TAtlasProcessChoiceDialog;
 begin
   Result := -1;
-  mDialog := TAtlasProcessChoiceDialog.CreateFor(nil, AName, AProcesses);
+  mDialog := TAtlasProcessChoiceDialog.CreateFor(ADebug, nil, AName, AProcesses);
   try
     if (mDialog.ShowModal = mrOk) and (mDialog.List.Selected <> nil) then
     begin

@@ -20,11 +20,13 @@ uses
   System.SysUtils,
   Atlas.IDE.Debugger.Debug.Contract.Evaluate,
   Atlas.IDE.Debugger.Debug.Hosting.VariablesStore,
-  Atlas.IDE.Debugger.Debug.Contract.Variables;
+  Atlas.IDE.Debugger.Debug.Contract.Variables,
+  Atlas.IDE.Debugger.Debug.Hosting.Context;
 
 type
   TAtlasIdeVariablesWatches = class
   private
+    FDebug: TAtlasDebugContext;
     FStore: TAtlasIdeVariablesStore;
     FList: IAtlasEvalList;
     FOnChanged: TProc<Boolean>;
@@ -42,7 +44,7 @@ type
   public
     /// <summary>AList ist die Liste des Reiters und gehört dem Aufrufer; AOnChanged mit True, wenn neue Zeilen
     /// auszuwerten sind.</summary>
-    constructor Create(AList: IAtlasEvalList; const AOnChanged: TProc<Boolean>);
+    constructor Create(ADebug: TAtlasDebugContext; AList: IAtlasEvalList; const AOnChanged: TProc<Boolean>);
     destructor Destroy; override;
     /// <summary>AExpression überwachen, wenn er gültig und noch nicht darin ist; AStopped: Programm angehalten.
     /// </summary>
@@ -75,17 +77,18 @@ type
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Hosting.Settings,
-  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic;
+  Atlas.IDE.Debugger.Debug.Hosting.Settings;
 
 { TAtlasIdeVariablesWatches }
 
-constructor TAtlasIdeVariablesWatches.Create(AList: IAtlasEvalList; const AOnChanged: TProc<Boolean>);
+constructor TAtlasIdeVariablesWatches.Create(ADebug: TAtlasDebugContext; AList: IAtlasEvalList;
+  const AOnChanged: TProc<Boolean>);
 begin
+  FDebug := ADebug;
   inherited Create;
   FList := AList;
   FOnChanged := AOnChanged;
-  FStore := TAtlasIdeVariablesStore.Create;
+  FStore := TAtlasIdeVariablesStore.Create(FDebug);
 end;
 
 destructor TAtlasIdeVariablesWatches.Destroy;
@@ -113,7 +116,7 @@ var
 begin
   // Ohne Halt alles zeigen: Gebundene lassen sich dann sehen und entfernen.
   FWatches := FStore.Items(FProject);
-  mArrangement := TAtlasDebugVariablesSlot.Get.Arrange(FWatches, FPlace, Enabled and FAtStop, FShowHidden);
+  mArrangement := FDebug.ValueLogic.Variables.Arrange(FWatches, FPlace, Enabled and FAtStop, FShowHidden);
   FHidden := mArrangement.Hidden;
   // Gleiche Ausdrücke behalten Knoten und Wert; neue kommen offen dazu.
   FList.Replace(mArrangement.Expressions);
@@ -130,7 +133,7 @@ begin
     // Beim Öffnen des Fensters war noch kein Projekt offen.
     Sync(AStopped);
   end;
-  if not TAtlasDebugVariablesSlot.Get.CanAddWatch(FList, AExpression) then
+  if not FDebug.ValueLogic.Variables.CanAddWatch(FList, AExpression) then
   begin
     Exit;
   end;

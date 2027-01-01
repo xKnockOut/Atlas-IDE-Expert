@@ -17,20 +17,23 @@ uses
   System.Classes,
   Atlas.IDE.Debugger.Debug.Contract.Evaluate,
   Atlas.Plugin.Diagnostics.WorkerSlot,
-  Atlas.Plugin.Lsp.Session;
+  Atlas.Plugin.Lsp.Session,
+  Atlas.IDE.Debugger.Debug.Hosting.Context;
 
 type
   /// <summary>Felder im Hauptthread; nil ohne Server oder ohne Felder.</summary>
   TAtlasDebugFieldsArrived = reference to procedure(const AFields: TArray<string>);
 
   TAtlasIdeDebugFieldRequests = class
+  private
+    FDebug: TAtlasDebugContext;
   public const
     cTimeoutMs = 3000;
   private
     FThreads: TAtlasWorkerSlot;
   public
     /// <summary>Legt den Platz für die Hintergrundanfragen an.</summary>
-    constructor Create;
+    constructor Create(ADebug: TAtlasDebugContext);
     /// <summary>Wartet laufende Anfragen ab.</summary>
     destructor Destroy; override;
     /// <summary>Beendete Anfragen freigeben; mit AWait auch laufende (abwarten).</summary>
@@ -49,29 +52,23 @@ implementation
 
 uses
   System.SysUtils,
-  System.JSON,
-  Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Diagnostics.MainThread,
-  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic;
+  System.JSON;
 
 /// <summary>AFields im Hauptthread an AArrived.</summary>
-procedure Deliver(const AArrived: TAtlasDebugFieldsArrived; const AFields: TArray<string>);
+procedure Deliver(ADebug: TAtlasDebugContext; const AArrived: TAtlasDebugFieldsArrived; const AFields: TArray<string>);
 begin
-  TAtlasMainThread.Queue(TAtlasFeature.Debugger,
+  ADebug.Queue(
     procedure
     begin
-      TAtlasGuard.Run(TAtlasFeature.Debugger,
-        procedure
-        begin
-          AArrived(AFields);
-        end);
+      AArrived(AFields);
     end);
 end;
 
 { TAtlasIdeDebugFieldRequests }
 
-constructor TAtlasIdeDebugFieldRequests.Create;
+constructor TAtlasIdeDebugFieldRequests.Create(ADebug: TAtlasDebugContext);
 begin
+  FDebug := ADebug;
   inherited Create;
   FThreads := TAtlasWorkerSlot.Create(HInstance);
 end;
@@ -109,12 +106,11 @@ begin
   mFileName := AFileName;
   mExpression := AExpression;
   mArrived := AArrived;
-  // Die Logik im Hauptthread holen: Der Platz gilt nur dort.
-  mLogic := TAtlasDebugEvaluateSlot.Get;
+  mLogic := FDebug.ValueLogic.Evaluate;
   mWorker := TThread.CreateAnonymousThread(
     procedure
     begin
-      Deliver(mArrived, Query(ASession, mFileName, ALine, mExpression, AWithProperties, mLogic));
+      Deliver(FDebug, mArrived, Query(ASession, mFileName, ALine, mExpression, AWithProperties, mLogic));
     end);
   FThreads.Start(mWorker);
 end;

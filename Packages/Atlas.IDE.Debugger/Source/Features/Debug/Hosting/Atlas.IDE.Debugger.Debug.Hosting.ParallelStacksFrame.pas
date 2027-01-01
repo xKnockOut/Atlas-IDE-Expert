@@ -21,11 +21,13 @@ uses
   Vcl.ComCtrls,
   Vcl.Forms,
   Atlas.Vcl.Forms.FillFrame,
-  Atlas.IDE.Debugger.Debug.Contract.Threads;
+  Atlas.IDE.Debugger.Debug.Contract.Threads,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 type
   TAtlasDebugParallelStacksFrame = class(TAtlasFillFrame)
   private
+    FDebug: TAtlasDebugLogic;
     FOwnOnly: TCheckBox;
     FWaitingOnly: TCheckBox;
     FStatus: TLabel;
@@ -82,6 +84,8 @@ type
     property OnOpen: TProc<Integer> read FOnOpen write FOnOpen;
     /// <summary>Wird bei geändertem Filter gerufen.</summary>
     property OnFilter: TProc read FOnFilter write FOnFilter;
+    /// <summary>Dienste des Debuggers; das Fenster setzt sie, sobald die IDE den Frame angelegt hat.</summary>
+    property Debug: TAtlasDebugLogic read FDebug write FDebug;
   end;
 
 implementation
@@ -171,7 +175,7 @@ var
 begin
   for mIndex in AIndexes do
   begin
-    mNode := FTree.Items.AddChildObject(AParent, TAtlasParallelStacksTexts.NodeText(FData.Nodes[mIndex]),
+    mNode := FTree.Items.AddChildObject(AParent, TAtlasParallelStacksTexts.NodeText(FDebug, FData.Nodes[mIndex]),
       Pointer(NativeInt(mIndex)));
     AddNodes(mNode, FData.Nodes[mIndex].Children);
   end;

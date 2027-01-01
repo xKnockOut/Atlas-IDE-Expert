@@ -27,11 +27,13 @@ uses
   Atlas.Plugin.Hover.Contract.DebugValue,
   Atlas.IDE.Debugger.Debug.Contract,
   Atlas.IDE.Debugger.Debug.Contract.Visualizers,
-  Atlas.IDE.Debugger.Debug.Hosting.IdeValues;
+  Atlas.IDE.Debugger.Debug.Hosting.IdeValues,
+  Atlas.IDE.Debugger.Debug.Hosting.Session;
 
 type
   TAtlasIdeDebugThreadValues = class
   private
+    FSession: TAtlasIdeDebugSession;
     FValues: TAtlasIdeDebugValues;
     FInternal: Boolean;
     /// <summary>Durfte die letzte Auswertung Funktionen aufrufen?</summary>
@@ -42,7 +44,7 @@ type
     procedure Arrived;
   public
     /// <summary>Legt die Auswertung an.</summary>
-    constructor Create;
+    constructor Create(ASession: TAtlasIdeDebugSession);
     destructor Destroy; override;
     /// <summary>AExpression an AFileName, ALine (1-basiert) auswerten; ein verzögerter Wert kommt über ADone.
     /// </summary>
@@ -55,17 +57,19 @@ type
     procedure GiveUp;
     /// <summary>AExpression auf ANewValue setzen (IOTAThread.Modify); AResult: neuer Wert bzw. Fehlertext.
     /// </summary>
-    class function Modify(const AExpression, AFileName: string; ALine: Integer; const ANewValue: string;
+    class function Modify(ASession: TAtlasIdeDebugSession; const AExpression, AFileName: string; ALine: Integer;
+      const ANewValue: string;
       out AResult: string): Boolean; static;
   end;
 
   /// <summary>TAtlasIdeDebugThreadValues als IAtlasDebugEvaluator für die Auswertung in Zeitscheiben.</summary>
   TAtlasIdeDebugThreadEvaluator = class(TInterfacedObject, IAtlasDebugEvaluator)
   private
+    FSession: TAtlasIdeDebugSession;
     FValues: TAtlasIdeDebugThreadValues;
   public
     /// <summary>Legt die Auswertung an.</summary>
-    constructor Create;
+    constructor Create(ASession: TAtlasIdeDebugSession);
     destructor Destroy; override;
     /// <inheritdoc/>
     function Evaluate(const AExpression, AFileName: string; ALine: Integer; ASideEffects: Boolean;
@@ -79,14 +83,18 @@ type
 
   /// <summary>Rückrufe von TAtlasIdeDebugEvaluator als eigene Auswertungen der Debug-Sitzung.</summary>
   TAtlasIdeInternalEvaluator = class
+  private
+    FSession: TAtlasIdeDebugSession;
   public
+    /// <summary>Legt den Teil an; er arbeitet mit den übergebenen Diensten und gibt sie nicht frei.</summary>
+    constructor Create(ASession: TAtlasIdeDebugSession);
     /// <summary>Wie TAtlasIdeDebugEvaluator.Context (alle Auswertungen zusammen haben ABudgetMs); Zustandswechsel bei
     /// erlaubten Aufrufen gelten nicht als Weiterlaufen. Bleibt das Programm in einem Aufruf stehen (Exception,
     /// Haltepunkt), ist das danach ein neuer Halt.</summary>
-    class function Context(ABudgetMs: Integer): TAtlasVisualizerContext; static;
+    function Context(ABudgetMs: Integer): TAtlasVisualizerContext;
     /// <summary>Wert von AExpression an AFileName, ALine (1-basiert) ohne Nebenwirkungen. Eine verzögerte Antwort
     /// (LLDB) wartet er höchstens ATimeoutMs ab; kommt kein Wert, bleibt es bei Pending.</summary>
-    class function ValueAt(const AExpression, AFileName: string; ALine, ATimeoutMs: Integer): TAtlasDebugValue; static;
+    function ValueAt(const AExpression, AFileName: string; ALine, ATimeoutMs: Integer): TAtlasDebugValue;
   end;
 
 implementation
@@ -95,8 +103,7 @@ uses
   System.SysUtils,
   ToolsAPI,
   Atlas.Plugin.Settings.VisualizerKinds,
-  Atlas.IDE.Debugger.Debug.Hosting.Evaluator,
-  Atlas.IDE.Debugger.Debug.Hosting.Session;
+  Atlas.IDE.Debugger.Debug.Hosting.Evaluator;
 
 /// <summary>Verzögerten Wert an ADone, nachdem die eigene Auswertung von AOwner geendet hat; eigene Routine:
 /// fängt nur, was sie braucht.</summary>
@@ -131,7 +138,7 @@ end;
 
 /// <summary>AExpression über AEval als eigene Auswertung der Sitzung; hält ein Aufruf woanders an, wird dieser Halt
 /// nachgeholt.</summary>
-function EvaluateInternal(const AEval: TAtlasVisualizerEval; const AExpression: string;
+function EvaluateInternal(ASession: TAtlasIdeDebugSession; const AEval: TAtlasVisualizerEval; const AExpression: string;
   AEvaluation: TAtlasVisualizerEvaluation; out AText: string): Boolean;
 var
   mCalls: Boolean;
@@ -143,21 +150,21 @@ begin
   begin
     mPlace := StoppedPlace;
   end;
-  TAtlasIdeDebugSession.BeginInternal;
+  ASession.BeginInternal;
   try
     Result := AEval(AExpression, AEvaluation, AText);
   finally
-    TAtlasIdeDebugSession.EndInternal;
+    ASession.EndInternal;
   end;
   // Ein Aufruf ohne Wert scheitert auch, ohne dass das Programm in ihm stehen bleibt: Dann steht es wieder hier.
   if mCalls and not Result and (StoppedPlace <> mPlace) then
   begin
-    TAtlasIdeDebugSession.CatchUpStop;
+    ASession.CatchUpStop;
   end;
 end;
 
 /// <summary>AEval als Rückruf über EvaluateInternal; eigene Routine: fängt nur, was sie braucht.</summary>
-function InternalEval(const AEval: TAtlasVisualizerEval): TAtlasVisualizerEval;
+function InternalEval(ASession: TAtlasIdeDebugSession; const AEval: TAtlasVisualizerEval): TAtlasVisualizerEval;
 var
   mEval: TAtlasVisualizerEval;
 begin
@@ -165,24 +172,30 @@ begin
   Result :=
     function(const AExpression: string; AEvaluation: TAtlasVisualizerEvaluation; out AText: string): Boolean
     begin
-      Result := EvaluateInternal(mEval, AExpression, AEvaluation, AText);
+      Result := EvaluateInternal(ASession, mEval, AExpression, AEvaluation, AText);
     end;
 end;
 
 { TAtlasIdeInternalEvaluator }
 
-class function TAtlasIdeInternalEvaluator.Context(ABudgetMs: Integer): TAtlasVisualizerContext;
+constructor TAtlasIdeInternalEvaluator.Create(ASession: TAtlasIdeDebugSession);
 begin
-  Result := TAtlasIdeDebugEvaluator.Context(ABudgetMs);
-  Result.Eval := InternalEval(Result.Eval);
+  inherited Create;
+  FSession := ASession;
 end;
 
-class function TAtlasIdeInternalEvaluator.ValueAt(const AExpression, AFileName: string;
+function TAtlasIdeInternalEvaluator.Context(ABudgetMs: Integer): TAtlasVisualizerContext;
+begin
+  Result := TAtlasIdeDebugEvaluator.Context(ABudgetMs);
+  Result.Eval := InternalEval(FSession, Result.Eval);
+end;
+
+function TAtlasIdeInternalEvaluator.ValueAt(const AExpression, AFileName: string;
   ALine, ATimeoutMs: Integer): TAtlasDebugValue;
 var
   mText: string;
 begin
-  TAtlasIdeDebugSession.BeginInternal;
+  FSession.BeginInternal;
   try
     Result := TAtlasIdeDebugValues.EvaluateNow(AExpression, AFileName, ALine);
     if Result.State <> TAtlasDebugValueState.Pending then
@@ -199,14 +212,15 @@ begin
       Result := TAtlasDebugValue.Failed(AExpression, mText);
     end;
   finally
-    TAtlasIdeDebugSession.EndInternal;
+    FSession.EndInternal;
   end;
 end;
 
 { TAtlasIdeDebugThreadValues }
 
-constructor TAtlasIdeDebugThreadValues.Create;
+constructor TAtlasIdeDebugThreadValues.Create(ASession: TAtlasIdeDebugSession);
 begin
+  FSession := ASession;
   inherited Create;
   FValues := TAtlasIdeDebugValues.Create;
 end;
@@ -224,7 +238,7 @@ begin
   if FInternal then
   begin
     FInternal := False;
-    TAtlasIdeDebugSession.EndInternal;
+    FSession.EndInternal;
   end;
 end;
 
@@ -233,7 +247,7 @@ begin
   EndInternal;
   if FValues.Interrupted then
   begin
-    TAtlasIdeDebugSession.CatchUpStop;
+    FSession.CatchUpStop;
   end;
 end;
 
@@ -243,7 +257,7 @@ begin
   Cancel;
   FSideEffects := ASideEffects;
   Result := Default(TAtlasDebugValue);
-  TAtlasIdeDebugSession.BeginInternal;
+  FSession.BeginInternal;
   FInternal := True;
   try
     Result := FValues.Evaluate(AExpression, AFileName, ALine, ASideEffects, Forwarded(Self, ADone));
@@ -270,27 +284,29 @@ begin
   Cancel;
   if FSideEffects then
   begin
-    TAtlasIdeDebugSession.CatchUpStop;
+    FSession.CatchUpStop;
   end;
 end;
 
-class function TAtlasIdeDebugThreadValues.Modify(const AExpression, AFileName: string; ALine: Integer;
+class function TAtlasIdeDebugThreadValues.Modify(ASession: TAtlasIdeDebugSession; const AExpression, AFileName: string;
+  ALine: Integer;
   const ANewValue: string; out AResult: string): Boolean;
 begin
-  TAtlasIdeDebugSession.BeginInternal;
+  ASession.BeginInternal;
   try
     Result := TAtlasIdeDebugValues.Modify(AExpression, AFileName, ALine, ANewValue, AResult);
   finally
-    TAtlasIdeDebugSession.EndInternal;
+    ASession.EndInternal;
   end;
 end;
 
 { TAtlasIdeDebugThreadEvaluator }
 
-constructor TAtlasIdeDebugThreadEvaluator.Create;
+constructor TAtlasIdeDebugThreadEvaluator.Create(ASession: TAtlasIdeDebugSession);
 begin
+  FSession := ASession;
   inherited Create;
-  FValues := TAtlasIdeDebugThreadValues.Create;
+  FValues := TAtlasIdeDebugThreadValues.Create(FSession);
 end;
 
 destructor TAtlasIdeDebugThreadEvaluator.Destroy;
@@ -313,7 +329,7 @@ end;
 function TAtlasIdeDebugThreadEvaluator.Modify(const AExpression, AFileName: string; ALine: Integer;
   const ANewValue: string; out AResult: string): Boolean;
 begin
-  Result := TAtlasIdeDebugThreadValues.Modify(AExpression, AFileName, ALine, ANewValue, AResult);
+  Result := TAtlasIdeDebugThreadValues.Modify(FSession, AExpression, AFileName, ALine, ANewValue, AResult);
 end;
 
 end.

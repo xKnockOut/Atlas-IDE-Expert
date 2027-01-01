@@ -32,8 +32,7 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.DataBreak,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Debugger.Debug.Hosting.StopBar,
-  Atlas.IDE.Debugger.Debug.Hosting.DataBreakView,
-  Atlas.Tests.DebugLogic;
+  Atlas.IDE.Debugger.Debug.Hosting.DataBreakView;
 
 { TAtlasDataBreakWindowTests }
 

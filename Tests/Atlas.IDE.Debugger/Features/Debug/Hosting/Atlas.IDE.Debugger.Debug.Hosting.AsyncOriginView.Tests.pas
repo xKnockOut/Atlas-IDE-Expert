@@ -66,7 +66,7 @@ end;
 procedure TAtlasAsyncOriginTextsTests.TitleNamesKindAndThread;
 begin
   Assert.AreEqual('Eingereiht mit TThread.Queue von Thread 4120',
-    TAtlasAsyncOriginTexts.Title(Entry(4120), TAtlasAsyncKind.Queue));
+    TAtlasAsyncOriginTexts.Title(TestDebugLogic, Entry(4120), TAtlasAsyncKind.Queue));
   Assert.AreEqual('Herkunft: 3 Aufrufstellen', TAtlasAsyncOriginTexts.StatusText(3));
 end;
 
@@ -75,7 +75,7 @@ var
   mRows: TArray<string>;
   mIndex: TArray<Integer>;
 begin
-  mRows := TAtlasAsyncOriginTexts.Rows([OwnFrame('Unit1.TWorker.Execute', 30),
+  mRows := TAtlasAsyncOriginTexts.Rows(TestDebugLogic, [OwnFrame('Unit1.TWorker.Execute', 30),
     TAtlasDebugFrame.Create('System.Classes.ThreadProc', '', 0),
     TAtlasDebugFrame.Create('System.ThreadWrapper', '', 0)], mIndex);
   Assert.AreEqual(2, Integer(Length(mRows)));
@@ -90,16 +90,16 @@ end;
 procedure TAtlasAsyncOriginTextsTests.EnglishTitle;
 begin
   TAtlasStrings.Language := TAtlasLanguage.English;
-  Assert.AreEqual('Queued with TTask.Run from thread 7', TAtlasAsyncOriginTexts.Title(Entry(7),
+  Assert.AreEqual('Queued with TTask.Run from thread 7', TAtlasAsyncOriginTexts.Title(TestDebugLogic, Entry(7),
     TAtlasAsyncKind.TaskRun));
 end;
 
 procedure TAtlasAsyncOriginTextsTests.NoneTextNamesKind;
 begin
-  Assert.IsTrue(TAtlasAsyncOriginTexts.NoneText(TAtlasAsyncKind.Queue).Contains('TThread.Queue'),
-    TAtlasAsyncOriginTexts.NoneText(TAtlasAsyncKind.Queue));
-  Assert.IsTrue(TAtlasAsyncOriginTexts.NoneText(TAtlasAsyncKind.TaskRun).Contains('TTask.Run'),
-    TAtlasAsyncOriginTexts.NoneText(TAtlasAsyncKind.TaskRun));
+  Assert.IsTrue(TAtlasAsyncOriginTexts.NoneText(TestDebugLogic, TAtlasAsyncKind.Queue).Contains('TThread.Queue'),
+    TAtlasAsyncOriginTexts.NoneText(TestDebugLogic, TAtlasAsyncKind.Queue));
+  Assert.IsTrue(TAtlasAsyncOriginTexts.NoneText(TestDebugLogic, TAtlasAsyncKind.TaskRun).Contains('TTask.Run'),
+    TAtlasAsyncOriginTexts.NoneText(TestDebugLogic, TAtlasAsyncKind.TaskRun));
 end;
 
 end.

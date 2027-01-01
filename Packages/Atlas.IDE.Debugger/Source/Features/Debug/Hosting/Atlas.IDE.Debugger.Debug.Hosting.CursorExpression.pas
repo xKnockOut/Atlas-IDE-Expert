@@ -9,6 +9,9 @@ unit Atlas.IDE.Debugger.Debug.Hosting.CursorExpression;
 
 interface
 
+uses
+  Atlas.IDE.Debugger.Debug.Hosting.Context;
+
 type
   /// <summary>Ausdruck unter dem Cursor und wo er steht.</summary>
   TAtlasCursorExpression = record
@@ -22,7 +25,7 @@ type
   TAtlasIdeDebugCursorExpression = class
   public
     /// <summary>Markierung bzw. Ausdruck unter dem Cursor; Expression '' ohne Editor.</summary>
-    class function Current: TAtlasCursorExpression; static;
+    class function Current(ADebug: TAtlasDebugContext): TAtlasCursorExpression; static;
   end;
 
 implementation
@@ -31,7 +34,6 @@ uses
   System.SysUtils,
   ToolsAPI,
   Atlas.Plugin.Lsp.Session,
-  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic,
   Atlas.ToolsApi.Editor.Buffer;
 
 /// <summary>Einzeilige Markierung von AView in AResult; False ohne.</summary>
@@ -62,7 +64,7 @@ end;
 
 { TAtlasIdeDebugCursorExpression }
 
-class function TAtlasIdeDebugCursorExpression.Current: TAtlasCursorExpression;
+class function TAtlasIdeDebugCursorExpression.Current(ADebug: TAtlasDebugContext): TAtlasCursorExpression;
 var
   mView: IOTAEditView;
   mCursor: TOTAEditPos;
@@ -87,9 +89,9 @@ begin
   mCursor := mView.CursorPos;
   mLine := TAtlasEditorBuffer.LineText(mView, mCursor.Line);
   mIndex := TLspSession.ColumnToIndex(mLine, mCursor.Col, TAtlasEditorBuffer.TabWidth(mView.Buffer));
-  Result.Expression := TAtlasDebugEvaluateSlot.Get.ExpressionAt(mLine, mIndex);
+  Result.Expression := ADebug.ValueLogic.Evaluate.ExpressionAt(mLine, mIndex);
   Result.Line := mCursor.Line - 1;
-  Result.Character := TAtlasDebugEvaluateSlot.Get.ExpressionStartAt(mLine, mIndex);
+  Result.Character := ADebug.ValueLogic.Evaluate.ExpressionStartAt(mLine, mIndex);
 end;
 
 end.

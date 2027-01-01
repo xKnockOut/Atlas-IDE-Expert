@@ -14,48 +14,70 @@ uses
   System.Classes,
   Vcl.Forms,
   Atlas.IDE.Debugger.Debug.Hosting.VariablesFrame,
-  Atlas.Plugin.ActivityBar.Contract;
+  Atlas.Plugin.ActivityBar.Contract,
+  Atlas.ToolsApi.Windows.FrameDock,
+  Atlas.IDE.Debugger.Debug.Hosting.Context;
 
 type
   TAtlasIdeDebugVariablesWindow = class
-  public class var
-    /// <summary>Ein neuer Frame ist entstanden; setzt TAtlasIdeDebugVariables.</summary>
-    OnFrame: TProc<TAtlasDebugVariablesFrame>;
+  private
+    /// <summary>Die IDE hat den Frame des Fensters angelegt.</summary>
+    procedure FrameCreated(AFrame: TCustomFrame);
+  private
+    FDebug: TAtlasDebugContext;
+    // Verwaltet Form, Frame und Anmeldung bei der IDE (#879).
+    FDock: TAtlasFrameDock;
+    FOnFrame: TProc<TAtlasDebugVariablesFrame>;
   public
+    /// <summary>Noch ohne Fenster; ein neuer Frame bekommt ADebug.</summary>
+    constructor Create(ADebug: TAtlasDebugContext);
+    destructor Destroy; override;
+    /// <summary>Ein neuer Frame ist entstanden; setzt TAtlasIdeDebugVariables.</summary>
+    property OnFrame: TProc<TAtlasDebugVariablesFrame> read FOnFrame write FOnFrame;
     /// <summary>Fenster zeigen (bei Bedarf anlegen); nil, wenn die IDE keine andockbaren Fenster anbietet.</summary>
-    class function Show: TAtlasDebugVariablesFrame; static;
+    function Show: TAtlasDebugVariablesFrame;
     /// <summary>Frame, falls das Fenster existiert; legt nichts an.</summary>
-    class function ExistingFrame: TAtlasDebugVariablesFrame; static;
+    function ExistingFrame: TAtlasDebugVariablesFrame;
     /// <summary>Fenster sichtbar?</summary>
-    class function Visible: Boolean; static;
+    function Visible: Boolean;
     /// <summary>Verbirgt das Fenster, falls vorhanden.</summary>
-    class procedure Hide; static;
+    procedure Hide;
     /// <summary>Fenster auf der Seite ASide einer Aktivitätsleiste andocken (#3055); nichts ohne Fenster.</summary>
-    class procedure DockTo(ASide: TAtlasActivitySide); static;
+    procedure DockTo(ASide: TAtlasActivitySide);
     /// <summary>Übernimmt das IDE-Thema in Inhalt und Symbol.</summary>
-    class procedure ApplyTheme; static;
+    procedure ApplyTheme;
     /// <summary>Früh (Register): bei der IDE anmelden, damit der Desktop das Fenster speichert und wiederherstellt
     /// (#879).</summary>
-    class procedure Prepare; static;
+    procedure Prepare;
     /// <summary>Gibt das Fenster frei.</summary>
-    class procedure Release; static;
+    procedure Release;
   end;
 
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Hosting.VariablesTexts,
-  Atlas.ToolsApi.Windows.FrameDock;
+  Atlas.IDE.Debugger.Debug.Hosting.VariablesTexts;
 
-var
-  // Verwaltet Form, Frame und Anmeldung bei der IDE (#879).
-  Dock: TAtlasFrameDock;
+{ TAtlasIdeDebugVariablesWindow }
 
-procedure FrameCreated(AFrame: TCustomFrame);
+constructor TAtlasIdeDebugVariablesWindow.Create(ADebug: TAtlasDebugContext);
 begin
-  if Assigned(TAtlasIdeDebugVariablesWindow.OnFrame) then
+  inherited Create;
+  FDebug := ADebug;
+end;
+
+destructor TAtlasIdeDebugVariablesWindow.Destroy;
+begin
+  Release;
+  inherited Destroy;
+end;
+
+procedure TAtlasIdeDebugVariablesWindow.FrameCreated(AFrame: TCustomFrame);
+begin
+  TAtlasDebugVariablesFrame(AFrame).Debug := FDebug;
+  if Assigned(OnFrame) then
   begin
-    TAtlasIdeDebugVariablesWindow.OnFrame(TAtlasDebugVariablesFrame(AFrame));
+    OnFrame(TAtlasDebugVariablesFrame(AFrame));
   end;
 end;
 
@@ -66,55 +88,55 @@ end;
 
 { TAtlasIdeDebugVariablesWindow }
 
-class procedure TAtlasIdeDebugVariablesWindow.Prepare;
+procedure TAtlasIdeDebugVariablesWindow.Prepare;
 begin
-  if Dock = nil then
+  if FDock = nil then
   begin
-    Dock := TAtlasFrameDock.Create('AtlasVariables', Caption, TAtlasDebugVariablesFrame, FrameCreated);
+    FDock := TAtlasFrameDock.Create('AtlasVariables', Caption, TAtlasDebugVariablesFrame, FrameCreated);
   end;
 end;
 
-class function TAtlasIdeDebugVariablesWindow.Show: TAtlasDebugVariablesFrame;
+function TAtlasIdeDebugVariablesWindow.Show: TAtlasDebugVariablesFrame;
 begin
   Prepare;
-  Dock.Show;
+  FDock.Show;
   Result := ExistingFrame;
 end;
 
-class function TAtlasIdeDebugVariablesWindow.ExistingFrame: TAtlasDebugVariablesFrame;
+function TAtlasIdeDebugVariablesWindow.ExistingFrame: TAtlasDebugVariablesFrame;
 begin
   Result := nil;
-  if Dock <> nil then
+  if FDock <> nil then
   begin
-    Result := TAtlasDebugVariablesFrame(Dock.Frame);
+    Result := TAtlasDebugVariablesFrame(FDock.Frame);
   end;
 end;
 
-class function TAtlasIdeDebugVariablesWindow.Visible: Boolean;
+function TAtlasIdeDebugVariablesWindow.Visible: Boolean;
 begin
-  Result := TAtlasFrameDock.IsShown(Dock);
+  Result := TAtlasFrameDock.IsShown(FDock);
 end;
 
-class procedure TAtlasIdeDebugVariablesWindow.Hide;
+procedure TAtlasIdeDebugVariablesWindow.Hide;
 begin
-  TAtlasFrameDock.HideIfAny(Dock);
+  TAtlasFrameDock.HideIfAny(FDock);
 end;
 
-class procedure TAtlasIdeDebugVariablesWindow.DockTo(ASide: TAtlasActivitySide);
+procedure TAtlasIdeDebugVariablesWindow.DockTo(ASide: TAtlasActivitySide);
 begin
-  TAtlasFrameDock.DockIfAny(Dock, ASide);
+  TAtlasFrameDock.DockIfAny(FDock, ASide);
 end;
 
-class procedure TAtlasIdeDebugVariablesWindow.ApplyTheme;
+procedure TAtlasIdeDebugVariablesWindow.ApplyTheme;
 begin
-  TAtlasFrameDock.ThemeIfAny(Dock);
+  TAtlasFrameDock.ThemeIfAny(FDock);
 end;
 
-class procedure TAtlasIdeDebugVariablesWindow.Release;
+procedure TAtlasIdeDebugVariablesWindow.Release;
 begin
   OnFrame := nil;
   // Meldet ab und gibt die Form nur frei, wenn die IDE sie nicht schon zerstört hat.
-  FreeAndNil(Dock);
+  FreeAndNil(FDock);
 end;
 
 end.

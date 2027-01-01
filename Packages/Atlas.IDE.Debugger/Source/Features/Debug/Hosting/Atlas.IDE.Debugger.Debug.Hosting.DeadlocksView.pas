@@ -8,7 +8,8 @@ unit Atlas.IDE.Debugger.Debug.Hosting.DeadlocksView;
 interface
 
 uses
-  Atlas.IDE.Debugger.Debug.Contract.Threads;
+  Atlas.IDE.Debugger.Debug.Contract.Threads,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 type
   TAtlasDebugWaitTexts = class
@@ -22,9 +23,10 @@ type
     /// <summary>„läuft“, „wartet auf Nachrichten“, „wartet in TMonitor.Enter“, „Aufrufstapel nicht lesbar“.</summary>
     class function WaitText(const AReport: TAtlasDebugWaitReport; AIndex: Integer): string; static;
     /// <summary>Zeile eines Threads mit Wartepunkt und Sprungziel.</summary>
-    class function ThreadItem(const AReport: TAtlasDebugWaitReport; AIndex: Integer): string; static;
+    class function ThreadItem(ADebug: TAtlasDebugLogic; const AReport: TAtlasDebugWaitReport;
+      AIndex: Integer): string; static;
     /// <summary>Satz zum Muster APattern.</summary>
-    class function PatternText(const AReport: TAtlasDebugWaitReport;
+    class function PatternText(ADebug: TAtlasDebugLogic; const AReport: TAtlasDebugWaitReport;
       const APattern: TAtlasDebugDeadlock): string; static;
   end;
 
@@ -33,9 +35,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.Debugger.Debug.Hosting.ThreadsTexts,
-  Atlas.IDE.Debugger.Debug.Contract.CallStack,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic,
-  Atlas.IDE.Debugger.Debug.Hosting.StopsLogic;
+  Atlas.IDE.Debugger.Debug.Contract.CallStack;
 
 /// <summary>Threads der Liste AThreads durch Komma getrennt; ASkipMain lässt den Hauptthread weg.</summary>
 function ThreadList(const AReport: TAtlasDebugWaitReport; const AThreads: TArray<Integer>;
@@ -126,13 +126,14 @@ begin
   end;
 end;
 
-class function TAtlasDebugWaitTexts.ThreadItem(const AReport: TAtlasDebugWaitReport; AIndex: Integer): string;
+class function TAtlasDebugWaitTexts.ThreadItem(ADebug: TAtlasDebugLogic; const AReport: TAtlasDebugWaitReport;
+  AIndex: Integer): string;
 var
   mJump: Integer;
   mFrame: TAtlasDebugFrame;
   mPlace: string;
 begin
-  mJump := TAtlasDebugThreadsSlot.Get.JumpFrame(AReport.Stacks[AIndex]);
+  mJump := ADebug.StopLogic.Threads.JumpFrame(AReport.Stacks[AIndex]);
   if mJump < 0 then
   begin
     Exit(TAtlasThreadsStrings.Fmt(TAtlasThreadsTextId.DebugWaitsThreadItemNoPlace,
@@ -140,13 +141,13 @@ begin
   end;
   mFrame := AReport.Stacks[AIndex].Frames[mJump];
   mPlace := TAtlasThreadsStrings.Fmt(TAtlasThreadsTextId.DebugWaitsPlace,
-    [ShortRoutine(TAtlasDebugCallStackSlot.Get.RoutineOf(mFrame.Header)),
+    [ShortRoutine(ADebug.CallStackLogic.RoutineOf(mFrame.Header)),
     ExtractFileName(mFrame.FileName), mFrame.Line]);
   Result := TAtlasThreadsStrings.Fmt(TAtlasThreadsTextId.DebugWaitsThreadItem,
     [ThreadLabel(AReport, AIndex), WaitText(AReport, AIndex), mPlace]);
 end;
 
-class function TAtlasDebugWaitTexts.PatternText(const AReport: TAtlasDebugWaitReport;
+class function TAtlasDebugWaitTexts.PatternText(ADebug: TAtlasDebugLogic; const AReport: TAtlasDebugWaitReport;
   const APattern: TAtlasDebugDeadlock): string;
 var
   mWhere: string;
@@ -155,7 +156,7 @@ begin
     TAtlasDebugDeadlockKind.MainWaitsForSynchronize:
       begin
         mWhere := '';
-        if TAtlasDebugThreadsSlot.Get.MainInThreadDestructor(AReport) then
+        if ADebug.StopLogic.Threads.MainInThreadDestructor(AReport) then
         begin
           mWhere := TAtlasThreadsStrings.Text(TAtlasThreadsTextId.DebugWaitsInDestructor);
         end;

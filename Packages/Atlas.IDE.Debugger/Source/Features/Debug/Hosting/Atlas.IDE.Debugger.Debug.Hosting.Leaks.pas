@@ -8,7 +8,7 @@
 ///     Steht darin ein Leckbericht (Meldungsfenster von
 ///     ReportMemoryLeaksOnShutdown), merkt Atlas ihn.
 ///   - Am Ende liest Atlas die FastMM-Logdatei neben der EXE, wenn sie nach dem
-///     Start geschrieben wurde, und wählt (über TAtlasDebugLeaksSlot).
+///     Start geschrieben wurde, und wählt (über TAtlasDebugLogic.RunLogic.Leaks).
 ///   - Vergleich mit dem letzten Lauf (debug.leakReport.compare): Stand in
 ///     .atlas-local neben der .dproj je Konfiguration und Plattform; „bekannt“
 ///     bleibt erhalten.
@@ -31,26 +31,40 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.Leaks,
   Atlas.IDE.Debugger.Debug.Hosting.Listener,
   Atlas.IDE.Debugger.Debug.Contract,
-  Atlas.IDE.Debugger.Debug.Hosting.Session;
+  Atlas.IDE.Debugger.Debug.Hosting.Context,
+  Atlas.IDE.Debugger.Debug.Hosting.LeaksWindow,
+  Atlas.IDE.Debugger.Debug.Hosting.RuntimeReport;
 
 type
   TAtlasIdeDebugLeaks = class
+  private
+    FDebug: TAtlasDebugContext;
+    FLeaksWindow: TAtlasIdeDebugLeaksWindow;
+    FRuntimeReport: TAtlasIdeRuntimeReport;
   public const
     cIntervalMs = 500;
     cTimeoutMs = 30000;
     cLocalFolder = '.atlas-local';
   private type
     TListener = class(TAtlasDebugListener)
+    private
+      FOwner: TAtlasIdeDebugLeaks;
     public
+      /// <summary>Arbeitet für AOwner und gibt ihn nicht frei.</summary>
+      constructor Create(AOwner: TAtlasIdeDebugLeaks);
       procedure DebugStarted; override;
       procedure DebugEnded; override;
     end;
     TTicker = class
+    private
+      FOwner: TAtlasIdeDebugLeaks;
     public
+      /// <summary>Arbeitet für AOwner und gibt ihn nicht frei.</summary>
+      constructor Create(AOwner: TAtlasIdeDebugLeaks);
       /// <summary>Zeitgeber: sieht nach Dialogfenstern mit Leckbericht.</summary>
       procedure Tick(Sender: TObject);
     end;
-  private class var
+  private
     FScope: IAtlasModuleScope;
     FListener: IAtlasDebugListener;
     FTicker: TTicker;
@@ -71,57 +85,57 @@ type
     FHistory: TAtlasLeakHistory;
     FStatus: string;
     /// <summary>Sitzung beginnt: merkt Zeit, Prozess und EXE und beginnt das Mitlesen.</summary>
-    class procedure Began; static;
+    procedure Began;
     /// <summary>Sitzung endet: wählt den Bericht aus Fenster oder Protokolldatei und zeigt ihn.</summary>
-    class procedure Ended; static;
+    procedure Ended;
     /// <summary>Liest die Texte der Fenster des Prozesses und merkt einen Leckbericht.</summary>
-    class procedure ScanWindows; static;
+    procedure ScanWindows;
     /// <summary>Bericht aus der Protokolldatei der EXE, wenn sie in dieser Sitzung geschrieben wurde.</summary>
-    class function ReadLogFile: TAtlasLeakCapture; static;
+    function ReadLogFile: TAtlasLeakCapture;
     /// <summary>Datei des Verlaufs für Projekt, Konfiguration und Plattform der endenden Sitzung.</summary>
-    class function HistoryFile: string; static;
+    function HistoryFile: string;
     /// <summary>Vergleicht den Bericht mit dem letzten Lauf, speichert den Verlauf und zeigt das Fenster.</summary>
-    class procedure Present; static;
+    procedure Present;
     /// <summary>Fragt den Server nach Erzeugungsstellen der Klassen im Bericht.</summary>
-    class procedure RequestCandidates; static;
+    procedure RequestCandidates;
     /// <summary>Füllt das Fenster neu.</summary>
-    class procedure Refresh; static;
+    procedure Refresh;
     /// <summary>Springt zur Stelle der Zeile ARow.</summary>
-    class procedure Open(const ARow: TAtlasLeakRow); static;
+    procedure Open(const ARow: TAtlasLeakRow);
     /// <summary>Markiert den Namen AName als bekannt oder hebt das auf und speichert.</summary>
-    class procedure ToggleKnown(const AName: string); static;
+    procedure ToggleKnown(const AName: string);
   public
+    /// <summary>Legt den Teil an; er arbeitet mit den übergebenen Diensten und gibt sie nicht frei.</summary>
+    constructor Create(ADebug: TAtlasDebugContext; ALeaksWindow: TAtlasIdeDebugLeaksWindow;
+      ARuntimeReport: TAtlasIdeRuntimeReport);
     /// <summary>Zuhörer anmelden; Antworten des Servers über AScope, Meldungen über AMessage.</summary>
-    class procedure Start(const AScope: IAtlasModuleScope; const AMessage: TProc<string>); static;
+    procedure Start(const AScope: IAtlasModuleScope; const AMessage: TProc<string>);
     /// <summary>Meldet ab und gibt Zeitgeber frei.</summary>
-    class procedure Release; static;
+    procedure Release;
     /// <summary>Ist der Leckbericht gestartet?</summary>
-    class function Started: Boolean; static;
+    function Started: Boolean;
     /// <summary>Befehl Atlas.DebugLeaks: Fenster mit dem letzten Bericht zeigen.</summary>
-    class procedure ShowWindow; static;
+    procedure ShowWindow;
     /// <summary>Wendet das IDE-Thema auf das Fenster an.</summary>
-    class procedure ThemeChanged; static;
+    procedure ThemeChanged;
   end;
 
 implementation
 
 uses
+  Atlas.IDE.Debugger.Debug.Hosting.Session,
   System.IOUtils,
   ToolsAPI,
   Atlas.Text.LeakReport,
-  Atlas.IDE.Debugger.Debug.Hosting.RunLogic,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.ToolsApi.Editor.Navigation,
-  Atlas.IDE.Debugger.Debug.Hosting.LeaksWindow,
-  Atlas.IDE.Debugger.Debug.Hosting.RuntimeReport,
   Atlas.IDE.Debugger.Debug.Hosting.LeaksFrame,
   Atlas.IDE.Debugger.Debug.Hosting.LeaksView,
   Atlas.IDE.Debugger.Debug.Hosting.LeaksTexts,
-  Atlas.IDE.Debugger.Debug.Hosting.Host,
   Atlas.IDE.Debugger.Debug.Hosting.Settings;
 
 /// <summary>Datei mit dem Namen AFileName (ohne Pfad) im Projekt AProject; '' ohne.</summary>
-function ProjectFileNamed(const AProject, AFileName: string): string;
+function ProjectFileNamed(ADebug: TAtlasDebugContext; const AProject, AFileName: string): string;
 var
   mModule: IOTAModule;
   mProject: IOTAProject;
@@ -139,31 +153,52 @@ begin
   begin
     mFiles[mIndex] := mProject.GetModule(mIndex).FileName;
   end;
-  Result := TAtlasDebugLeaksSlot.Get.FileNamed(mFiles, AFileName);
+  Result := ADebug.RunLogic.Leaks.FileNamed(mFiles, AFileName);
 end;
 
 { TAtlasIdeDebugLeaks.TListener }
 
+constructor TAtlasIdeDebugLeaks.TListener.Create(AOwner: TAtlasIdeDebugLeaks);
+begin
+  inherited Create;
+  FOwner := AOwner;
+end;
+
 procedure TAtlasIdeDebugLeaks.TListener.DebugStarted;
 begin
-  TAtlasGuard.Run(TAtlasFeature.Debugger, TAtlasIdeDebugLeaks.Began);
+  TAtlasGuard.Run(TAtlasFeature.Debugger, FOwner.Began);
 end;
 
 procedure TAtlasIdeDebugLeaks.TListener.DebugEnded;
 begin
-  TAtlasGuard.Run(TAtlasFeature.Debugger, TAtlasIdeDebugLeaks.Ended);
+  TAtlasGuard.Run(TAtlasFeature.Debugger, FOwner.Ended);
 end;
 
 { TAtlasIdeDebugLeaks.TTicker }
 
+constructor TAtlasIdeDebugLeaks.TTicker.Create(AOwner: TAtlasIdeDebugLeaks);
+begin
+  inherited Create;
+  FOwner := AOwner;
+end;
+
 procedure TAtlasIdeDebugLeaks.TTicker.Tick(Sender: TObject);
 begin
-  TAtlasGuard.Run(TAtlasFeature.Debugger, TAtlasIdeDebugLeaks.ScanWindows);
+  TAtlasGuard.Run(TAtlasFeature.Debugger, FOwner.ScanWindows);
 end;
 
 { TAtlasIdeDebugLeaks }
 
-class procedure TAtlasIdeDebugLeaks.Began;
+constructor TAtlasIdeDebugLeaks.Create(ADebug: TAtlasDebugContext; ALeaksWindow: TAtlasIdeDebugLeaksWindow;
+  ARuntimeReport: TAtlasIdeRuntimeReport);
+begin
+  inherited Create;
+  FDebug := ADebug;
+  FLeaksWindow := ALeaksWindow;
+  FRuntimeReport := ARuntimeReport;
+end;
+
+procedure TAtlasIdeDebugLeaks.Began;
 var
   mProcess: IOTAProcess;
 begin
@@ -175,21 +210,21 @@ begin
   if mProcess <> nil then
   begin
     FProcessId := mProcess.ProcessId;
-    FExeFile := TAtlasDebugReattachSlot.Get.PathOf(FProcessId);
+    FExeFile := FDebug.RunLogic.Reattach.PathOf(FProcessId);
   end;
-  FProject := TAtlasIdeDebugSession.LaunchProject;
-  FConfiguration := TAtlasIdeDebugSession.LaunchConfiguration;
-  FPlatform := TAtlasIdeDebugSession.LaunchPlatform;
+  FProject := FDebug.Session.Launch.Project;
+  FConfiguration := FDebug.Session.Launch.Configuration;
+  FPlatform := FDebug.Session.Launch.Target;
   FTimer.Enabled := FProcessId <> 0;
 end;
 
-class procedure TAtlasIdeDebugLeaks.Ended;
+procedure TAtlasIdeDebugLeaks.Ended;
 var
   mCapture: TAtlasLeakCapture;
 begin
   FTimer.Enabled := False;
   // Letzter Blick: Das Meldungsfenster steht bis zum Klick, das Ende kommt danach.
-  mCapture := TAtlasDebugLeaksSlot.Get.Choose(FBox, ReadLogFile);
+  mCapture := FDebug.RunLogic.Leaks.Choose(FBox, ReadLogFile);
   FBox := Default(TAtlasLeakCapture);
   if mCapture.IsEmpty then
   begin
@@ -200,7 +235,7 @@ begin
   Present;
 end;
 
-class procedure TAtlasIdeDebugLeaks.ScanWindows;
+procedure TAtlasIdeDebugLeaks.ScanWindows;
 var
   mCapture: TAtlasLeakCapture;
 begin
@@ -208,13 +243,13 @@ begin
   begin
     Exit;
   end;
-  if TAtlasDebugLeaksSlot.Get.FromWindowTexts(TAtlasDebugLeaksSlot.Get.WindowTexts(FProcessId), mCapture) then
+  if FDebug.RunLogic.Leaks.FromWindowTexts(FDebug.RunLogic.Leaks.WindowTexts(FProcessId), mCapture) then
   begin
     FBox := mCapture;
   end;
 end;
 
-class function TAtlasIdeDebugLeaks.ReadLogFile: TAtlasLeakCapture;
+function TAtlasIdeDebugLeaks.ReadLogFile: TAtlasLeakCapture;
 var
   mFile: string;
   mWritten: TDateTime;
@@ -224,13 +259,13 @@ begin
   begin
     Exit;
   end;
-  mFile := TAtlasDebugLeaksSlot.Get.LogFileOf(FExeFile);
+  mFile := FDebug.RunLogic.Leaks.LogFileOf(FExeFile);
   if not FileAge(mFile, mWritten) then
   begin
     Exit;
   end;
   try
-    TAtlasDebugLeaksSlot.Get.FromLogFile(mFile, TFile.ReadAllText(mFile, TEncoding.ANSI), mWritten, FStarted, Result);
+    FDebug.RunLogic.Leaks.FromLogFile(mFile, TFile.ReadAllText(mFile, TEncoding.ANSI), mWritten, FStarted, Result);
   except
     on EInOutError do
     begin
@@ -243,13 +278,13 @@ begin
   end;
 end;
 
-class function TAtlasIdeDebugLeaks.HistoryFile: string;
+function TAtlasIdeDebugLeaks.HistoryFile: string;
 begin
-  Result := TAtlasDebugLeaksSlot.Get.HistoryPath(FProject, cLocalFolder,
-    TAtlasDebugLeaksSlot.Get.HistoryFileName(FConfiguration, FPlatform));
+  Result := FDebug.RunLogic.Leaks.HistoryPath(FProject, cLocalFolder,
+    FDebug.RunLogic.Leaks.HistoryFileName(FConfiguration, FPlatform));
 end;
 
-class procedure TAtlasIdeDebugLeaks.RequestCandidates;
+procedure TAtlasIdeDebugLeaks.RequestCandidates;
 var
   mDone: TProc<string>;
 begin
@@ -260,27 +295,27 @@ begin
   mDone :=
     procedure(AAnswer: string)
     begin
-      FPlaces := TAtlasDebugLeaksSlot.Get.PlacesFromJson(AAnswer);
+      FPlaces := FDebug.RunLogic.Leaks.PlacesFromJson(AAnswer);
       FStatus := TAtlasLeakTexts.Summary(FCapture);
       Refresh;
     end;
-  FStatus := TAtlasDebugLeaksSlot.Get.StatusWith(TAtlasLeakTexts.Summary(FCapture),
+  FStatus := FDebug.RunLogic.Leaks.StatusWith(TAtlasLeakTexts.Summary(FCapture),
     TAtlasLeaksStrings.Text(TAtlasLeaksTextId.LeaksSearching));
-  if not TAtlasDebugHostSlot.Get.StartSession() or not TAtlasDebugHostSlot.Get.RunServerCommand(FScope,
-    cAtlasLeakCandidatesCommand, TAtlasDebugLeaksSlot.Get.CandidateArguments(FCaptureProject, FCapture.Text),
+  if not FDebug.Host.StartSession() or not FDebug.Host.RunServerCommand(FScope,
+    cAtlasLeakCandidatesCommand, FDebug.RunLogic.Leaks.CandidateArguments(FCaptureProject, FCapture.Text),
     cTimeoutMs, mDone) then
   begin
-    FStatus := TAtlasDebugLeaksSlot.Get.StatusWith(TAtlasLeakTexts.Summary(FCapture),
+    FStatus := FDebug.RunLogic.Leaks.StatusWith(TAtlasLeakTexts.Summary(FCapture),
       TAtlasLeaksStrings.Text(TAtlasLeaksTextId.LeaksNoServer));
   end;
   Refresh;
 end;
 
-class procedure TAtlasIdeDebugLeaks.Refresh;
+procedure TAtlasIdeDebugLeaks.Refresh;
 var
   mFrame: TAtlasDebugLeaksFrame;
 begin
-  mFrame := TAtlasIdeDebugLeaksWindow.ExistingFrame;
+  mFrame := FLeaksWindow.ExistingFrame;
   if mFrame = nil then
   begin
     Exit;
@@ -289,16 +324,16 @@ begin
   begin
     FStatus := TAtlasLeakTexts.Summary(FCapture);
   end;
-  mFrame.SetRows(TAtlasDebugLeaksSlot.Get.Rows(FEntries, FPlaces, FCapture.Report.Groups, mFrame.HideKnown), FStatus);
+  mFrame.SetRows(FDebug.RunLogic.Leaks.Rows(FEntries, FPlaces, FCapture.Report.Groups, mFrame.HideKnown), FStatus);
 end;
 
-class procedure TAtlasIdeDebugLeaks.Open(const ARow: TAtlasLeakRow);
+procedure TAtlasIdeDebugLeaks.Open(const ARow: TAtlasLeakRow);
 var
   mOpen: TAtlasLeakOpen;
   mFrame: TLeakFrame;
   mFile: string;
 begin
-  mOpen := TAtlasDebugLeaksSlot.Get.OpenOf(ARow);
+  mOpen := FDebug.RunLogic.Leaks.OpenOf(ARow);
   if mOpen = TAtlasLeakOpen.Place then
   begin
     TAtlasIdeNavigation.GoToLocation(ARow.Place.FileName, ARow.Place.Line, ARow.Place.Character);
@@ -308,11 +343,11 @@ begin
   begin
     Exit;
   end;
-  mFrame := TAtlasDebugLeaksSlot.Get.SiteOf(ARow);
+  mFrame := FDebug.RunLogic.Leaks.SiteOf(ARow);
   mFile := mFrame.FileName;
   if not FileExists(mFile) then
   begin
-    mFile := ProjectFileNamed(FCaptureProject, mFrame.FileName);
+    mFile := ProjectFileNamed(FDebug, FCaptureProject, mFrame.FileName);
   end;
   if mFile <> '' then
   begin
@@ -320,15 +355,15 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeDebugLeaks.Present;
+procedure TAtlasIdeDebugLeaks.Present;
 var
   mPrevious: TAtlasLeakHistory;
 begin
-  mPrevious := TAtlasDebugLeaksSlot.Get.ReadHistory(HistoryFile);
-  FHistory := TAtlasDebugLeaksSlot.Get.Compared(mPrevious, TAtlasDebuggerSettings.Current.DebugLeakReportCompare);
-  FEntries := TAtlasDebugLeaksSlot.Get.Compare(FCapture.Report, FHistory);
-  FHistory := TAtlasDebugLeaksSlot.Get.NextHistory(FCapture.Report, mPrevious);
-  TAtlasDebugLeaksSlot.Get.WriteHistory(FHistory);
+  mPrevious := FDebug.RunLogic.Leaks.ReadHistory(HistoryFile);
+  FHistory := FDebug.RunLogic.Leaks.Compared(mPrevious, TAtlasDebuggerSettings.Current.DebugLeakReportCompare);
+  FEntries := FDebug.RunLogic.Leaks.Compare(FCapture.Report, FHistory);
+  FHistory := FDebug.RunLogic.Leaks.NextHistory(FCapture.Report, mPrevious);
+  FDebug.RunLogic.Leaks.WriteHistory(FHistory);
   FPlaces := nil;
   FStatus := TAtlasLeakTexts.Summary(FCapture);
   if Assigned(FMessage) then
@@ -337,13 +372,13 @@ begin
   end;
   if TAtlasDebuggerSettings.Current.DebugLeakReportWindow then
   begin
-    TAtlasIdeDebugLeaksWindow.Show;
+    FLeaksWindow.Show;
   end;
   Refresh;
   if FCapture.Report.HasStacks then
   begin
     // Mit Stapeln markiert der Server die Erzeugungsstellen im Editor (#74); Kandidaten braucht es nicht.
-    TAtlasIdeRuntimeReport.Mark(FScope, FCaptureProject, FCapture.Text);
+    FRuntimeReport.Mark(FScope, FCaptureProject, FCapture.Text);
   end
   else
   begin
@@ -351,21 +386,21 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeDebugLeaks.ToggleKnown(const AName: string);
+procedure TAtlasIdeDebugLeaks.ToggleKnown(const AName: string);
 begin
-  FHistory := TAtlasDebugLeaksSlot.Get.MarkKnown(FHistory, AName, not FHistory.IsKnown(AName));
-  TAtlasDebugLeaksSlot.Get.WriteHistory(FHistory);
-  TAtlasDebugLeaksSlot.Get.ApplyKnown(FEntries, FHistory);
+  FHistory := FDebug.RunLogic.Leaks.MarkKnown(FHistory, AName, not FHistory.IsKnown(AName));
+  FDebug.RunLogic.Leaks.WriteHistory(FHistory);
+  FDebug.RunLogic.Leaks.ApplyKnown(FEntries, FHistory);
   Refresh;
 end;
 
-class procedure TAtlasIdeDebugLeaks.Start(const AScope: IAtlasModuleScope; const AMessage: TProc<string>);
+procedure TAtlasIdeDebugLeaks.Start(const AScope: IAtlasModuleScope; const AMessage: TProc<string>);
 begin
   FScope := AScope;
   FMessage := AMessage;
   if FTicker = nil then
   begin
-    FTicker := TTicker.Create;
+    FTicker := TTicker.Create(Self);
   end;
   if FTimer = nil then
   begin
@@ -374,8 +409,8 @@ begin
     FTimer.Interval := cIntervalMs;
     FTimer.OnTimer := FTicker.Tick;
   end;
-  TAtlasIdeDebugLeaksWindow.Prepare;
-  TAtlasIdeDebugLeaksWindow.OnFrame :=
+  FLeaksWindow.Prepare;
+  FLeaksWindow.OnFrame :=
     procedure(AFrame: TAtlasDebugLeaksFrame)
     begin
       AFrame.OnOpen :=
@@ -397,22 +432,22 @@ begin
     end;
   if FListener = nil then
   begin
-    FListener := TListener.Create;
-    TAtlasIdeDebugSession.AddListener(FListener);
+    FListener := TListener.Create(Self);
+    FDebug.Session.AddListener(FListener);
   end;
-  TAtlasIdeDebugSession.Start;
+  FDebug.Session.Start;
 end;
 
-class procedure TAtlasIdeDebugLeaks.Release;
+procedure TAtlasIdeDebugLeaks.Release;
 begin
   if FListener <> nil then
   begin
-    TAtlasIdeDebugSession.RemoveListener(FListener);
+    FDebug.Session.RemoveListener(FListener);
     FListener := nil;
   end;
   FreeAndNil(FTimer);
   FreeAndNil(FTicker);
-  TAtlasIdeDebugLeaksWindow.Release;
+  FLeaksWindow.Release;
   FScope := nil;
   FMessage := nil;
   FBox := Default(TAtlasLeakCapture);
@@ -423,20 +458,20 @@ begin
   FHistory := Default(TAtlasLeakHistory);
 end;
 
-class function TAtlasIdeDebugLeaks.Started: Boolean;
+function TAtlasIdeDebugLeaks.Started: Boolean;
 begin
   Result := FListener <> nil;
 end;
 
-class procedure TAtlasIdeDebugLeaks.ShowWindow;
+procedure TAtlasIdeDebugLeaks.ShowWindow;
 begin
-  TAtlasIdeDebugLeaksWindow.Show;
+  FLeaksWindow.Show;
   Refresh;
 end;
 
-class procedure TAtlasIdeDebugLeaks.ThemeChanged;
+procedure TAtlasIdeDebugLeaks.ThemeChanged;
 begin
-  TAtlasIdeDebugLeaksWindow.ApplyTheme;
+  FLeaksWindow.ApplyTheme;
 end;
 
 end.

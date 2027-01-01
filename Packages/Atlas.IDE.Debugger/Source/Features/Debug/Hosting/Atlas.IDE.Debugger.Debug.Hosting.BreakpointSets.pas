@@ -26,13 +26,16 @@ uses
   System.Classes,
   Atlas.IDE.Debugger.Debug.Contract.BreakpointSets,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointSetsView,
-  Atlas.Plugin.Notifications.MessageSink;
+  Atlas.Plugin.Notifications.MessageSink,
+  Atlas.IDE.Debugger.Debug.Hosting.Context;
 
 type
   TAtlasIdeBreakpointSets = class
+  private
+    FDebug: TAtlasDebugContext;
   private const
     cPlacesMs = 3000;
-  private class var
+  private
     FMessage: TAtlasMessageSink;
     FStarted: Boolean;
     FTimer: TObject;
@@ -47,48 +50,52 @@ type
     FPlaces: TStringList;
     FPlacesAt: UInt64;
     /// <summary>Liest die Orte der Haltepunkte der Sätze im Projektordner neu.</summary>
-    class procedure ReadPlaces; static;
+    procedure ReadPlaces;
     /// <summary>Ordner des aktiven Projekts in AFolder; False ohne Projekt.</summary>
     class function ProjectFolder(out AFolder: string): Boolean; static;
     /// <summary>Sätze im Projektordner AFolder, nach Dateinamen sortiert; meldet unbrauchbare Dateien.</summary>
-    class function LoadSets(const AFolder: string): TAtlasBreakpointSetList; static;
+    function LoadSets(const AFolder: string): TAtlasBreakpointSetList;
     /// <summary>Alle Quelltext-Haltepunkte mit Anker in AEntries; False ohne Haltepunkte.</summary>
-    class function Capture(out AEntries: TAtlasBreakpointSetEntries): Boolean; static;
+    function Capture(out AEntries: TAtlasBreakpointSetEntries): Boolean;
     /// <summary>Wendet den Satz AIndex aus ASets an; AExclusive schaltet die Haltepunkte anderer Sätze
     /// aus.</summary>
-    class procedure Apply(const ASets: TAtlasBreakpointSetList; AIndex: Integer; AExclusive: Boolean;
-      const APrefix: string); static;
+    procedure Apply(const ASets: TAtlasBreakpointSetList; AIndex: Integer; AExclusive: Boolean;
+      const APrefix: string);
     /// <summary>Name und Branch im Dialog erfragen; False bei Abbrechen oder unbrauchbarem Namen.</summary>
-    class function AskSet(const AFolder: string; var ASet: TAtlasBreakpointSet): Boolean; static;
+    function AskSet(const AFolder: string; var ASet: TAtlasBreakpointSet): Boolean;
     /// <summary>Satz in seine Datei schreiben; False mit Meldung.</summary>
-    class function WriteSet(const AFolder: string; const ASet: TAtlasBreakpointSet): Boolean; static;
+    function WriteSet(const AFolder: string; const ASet: TAtlasBreakpointSet): Boolean;
     /// <summary>Lässt den Benutzer einen Satz für AMode wählen; False ohne Projekt, ohne Sätze oder bei
     /// Abbruch.</summary>
-    class function Choose(AMode: TAtlasBreakpointSetMode; out AFolder: string; out ASets: TAtlasBreakpointSetList;
-      out AIndex: Integer): Boolean; static;
+    function Choose(AMode: TAtlasBreakpointSetMode; out AFolder: string; out ASets: TAtlasBreakpointSetList;
+      out AIndex: Integer): Boolean;
+    /// <summary>Beobachtet den Branch in AFolder; derselbe Ordner behält seinen Beobachter.</summary>
+    procedure WatchFolder(const AFolder: string);
     /// <summary>Zeitgeber: beobachtet den Branch des Projektordners, wenn Sätze je Branch eingeschaltet sind.</summary>
-    class procedure Tick(Sender: TObject);
+    procedure Tick(Sender: TObject);
     /// <summary>Neuer Branch ABranch: bei einem Wechsel (ASwitched) den Satz dieses Branches anwenden.</summary>
-    class procedure BranchArrived(const ABranch: string; ASwitched: Boolean); static;
+    procedure BranchArrived(const ABranch: string; ASwitched: Boolean);
   public
+    /// <summary>Legt den Teil an; er arbeitet mit den übergebenen Diensten und gibt sie nicht frei.</summary>
+    constructor Create(ADebug: TAtlasDebugContext);
     /// <summary>Teil starten: Zeitgeber für den Branch-Wechsel. AMessage schreibt eine Zeile in die
     /// Meldungsansicht.</summary>
-    class procedure Start(const AMessage: TProc<string>); static;
+    procedure Start(const AMessage: TProc<string>);
     /// <summary>Hält Zeitgeber und Beobachtung an und gibt alles frei.</summary>
-    class procedure Release; static;
+    procedure Release;
     /// <summary>Sind die Haltepunkt-Sätze gestartet?</summary>
-    class function Started: Boolean; static;
+    function Started: Boolean;
     /// <summary>Befehl „Haltepunkte als Satz speichern …“.</summary>
-    class procedure SaveSet; static;
+    procedure SaveSet;
     /// <summary>Befehl „Haltepunkt-Satz wechseln …“.</summary>
-    class procedure SwitchSet; static;
+    procedure SwitchSet;
     /// <summary>Befehl „Haltepunkt-Satz hinzufügen …“.</summary>
-    class procedure AddSet; static;
+    procedure AddSet;
     /// <summary>Befehl „Haltepunkt-Satz löschen …“.</summary>
-    class procedure DeleteSet; static;
+    procedure DeleteSet;
     /// <summary>Namen der Sätze des aktiven Projekts, in denen ein Haltepunkt an AFileName/ALine (ab 0) steht
     /// (für das Haltepunktfenster #863). Die Sätze werden höchstens alle cPlacesMs neu gelesen.</summary>
-    class function SetNamesAt(const AFileName: string; ALine: Integer): TArray<string>; static;
+    function SetNamesAt(const AFileName: string; ALine: Integer): TArray<string>;
   end;
 
 implementation
@@ -103,9 +110,8 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.Breakpoints,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointsTexts,
   Atlas.ToolsApi.Debugger.Services,
-  Atlas.IDE.Debugger.Debug.Hosting.Host,
-  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic,
-  Atlas.IDE.Debugger.Debug.Hosting.Settings;
+  Atlas.IDE.Debugger.Debug.Hosting.Settings,
+  Atlas.IDE.Debugger.Debug.Hosting.LifeMark;
 
 const
   cTickMs = 10000;
@@ -114,10 +120,11 @@ type
   /// <summary>Hält die Branch-Beobachtung, solange ein Auftrag im Hintergrund läuft (auch nach Release).</summary>
   TWatchHolder = class(TInterfacedObject)
   private
+    FDebug: TAtlasDebugContext;
     FWatch: TAtlasVcsWatch;
     FFolder: string;
   public
-    constructor Create(const AFolder: string);
+    constructor Create(ADebug: TAtlasDebugContext; const AFolder: string);
     destructor Destroy; override;
     property Watch: TAtlasVcsWatch read FWatch;
     property Folder: string read FFolder;
@@ -125,11 +132,12 @@ type
 
 { TWatchHolder }
 
-constructor TWatchHolder.Create(const AFolder: string);
+constructor TWatchHolder.Create(ADebug: TAtlasDebugContext; const AFolder: string);
 begin
+  FDebug := ADebug;
   inherited Create;
   FFolder := AFolder;
-  FWatch := TAtlasVcsWatch.Create(TAtlasDebugHostSlot.Get.VcsFor(AFolder));
+  FWatch := TAtlasVcsWatch.Create(FDebug.Host.VcsFor(AFolder));
 end;
 
 destructor TWatchHolder.Destroy;
@@ -181,7 +189,13 @@ end;
 
 { TAtlasIdeBreakpointSets }
 
-class procedure TAtlasIdeBreakpointSets.ReadPlaces;
+constructor TAtlasIdeBreakpointSets.Create(ADebug: TAtlasDebugContext);
+begin
+  inherited Create;
+  FDebug := ADebug;
+end;
+
+procedure TAtlasIdeBreakpointSets.ReadPlaces;
 var
   mFolder: string;
 begin
@@ -193,7 +207,7 @@ begin
   FPlacesAt := TThread.GetTickCount64;
   if ProjectFolder(mFolder) then
   begin
-    TAtlasDebugBreakpointSetsSlot.Get.FillPlaces(FPlaces, LoadSets(mFolder), SourceTextFunc());
+    FDebug.BreakpointLogic.BreakpointSets.FillPlaces(FPlaces, LoadSets(mFolder), SourceTextFunc());
   end;
 end;
 
@@ -206,19 +220,19 @@ begin
   Result := AFolder <> '';
 end;
 
-class function TAtlasIdeBreakpointSets.LoadSets(const AFolder: string): TAtlasBreakpointSetList;
+function TAtlasIdeBreakpointSets.LoadSets(const AFolder: string): TAtlasBreakpointSetList;
 var
   mUnusable: TArray<string>;
   mName: string;
 begin
-  Result := TAtlasDebugBreakpointSetsSlot.Get.NewStore(AFolder).Load(mUnusable);
+  Result := FDebug.BreakpointLogic.BreakpointSets.NewStore(AFolder).Load(mUnusable);
   for mName in mUnusable do
   begin
     FMessage.Say(TAtlasBreakpointsStrings.Fmt(TAtlasBreakpointsTextId.BreakpointSetUnreadable, [mName]));
   end;
 end;
 
-class function TAtlasIdeBreakpointSets.Capture(out AEntries: TAtlasBreakpointSetEntries): Boolean;
+function TAtlasIdeBreakpointSets.Capture(out AEntries: TAtlasBreakpointSetEntries): Boolean;
 var
   mBreakpoints: TArray<IOTABreakpoint>;
   mPlaces: TAtlasBreakpointPlaces;
@@ -233,40 +247,40 @@ begin
     begin
       mText := '';
     end;
-    AEntries := AEntries + [TAtlasDebugBreakpointSetsSlot.Get.Capture(mPlaces[mIndex].FileName, mText,
+    AEntries := AEntries + [FDebug.BreakpointLogic.BreakpointSets.Capture(mPlaces[mIndex].FileName, mText,
       mPlaces[mIndex].Line,
       TAtlasIdeBreakpoints.PropsOf(mBreakpoints[mIndex]))];
   end;
   Result := AEntries <> nil;
 end;
 
-class function TAtlasIdeBreakpointSets.AskSet(const AFolder: string; var ASet: TAtlasBreakpointSet): Boolean;
+function TAtlasIdeBreakpointSets.AskSet(const AFolder: string; var ASet: TAtlasBreakpointSet): Boolean;
 var
-  mName, mBranch: string;
+  mChoice: TAtlasBreakpointSetChoice;
   mSets: TAtlasBreakpointSetList;
 begin
   mSets := LoadSets(AFolder);
-  Result := TAtlasBreakpointSetDialog.Execute(TAtlasBreakpointSetMode.Save, mSets, FBranch, FActiveName, mName,
-    mBranch);
+  Result := TAtlasBreakpointSetDialog.Execute(FDebug, TAtlasBreakpointSetMode.Save, mSets, FBranch, FActiveName,
+    mChoice);
   if not Result then
   begin
     Exit;
   end;
-  Result := TAtlasDebugBreakpointSetsSlot.Get.ValidName(mName);
+  Result := FDebug.BreakpointLogic.BreakpointSets.ValidName(mChoice.Name);
   if not Result then
   begin
-    FMessage.Say(TAtlasBreakpointsStrings.Fmt(TAtlasBreakpointsTextId.BreakpointSetInvalidName, [mName]));
+    FMessage.Say(TAtlasBreakpointsStrings.Fmt(TAtlasBreakpointsTextId.BreakpointSetInvalidName, [mChoice.Name]));
     Exit;
   end;
-  ASet.Name := Trim(mName);
-  ASet.Branch := TAtlasDebugBreakpointSetsSlot.Get.KeepBranch(mSets, ASet.Name, mBranch, FBranch);
+  ASet.Name := Trim(mChoice.Name);
+  ASet.Branch := FDebug.BreakpointLogic.BreakpointSets.KeepBranch(mSets, ASet.Name, mChoice.Branch, FBranch);
 end;
 
-class function TAtlasIdeBreakpointSets.WriteSet(const AFolder: string; const ASet: TAtlasBreakpointSet): Boolean;
+function TAtlasIdeBreakpointSets.WriteSet(const AFolder: string; const ASet: TAtlasBreakpointSet): Boolean;
 var
   mError: string;
 begin
-  Result := TAtlasDebugBreakpointSetsSlot.Get.NewStore(AFolder).Save(ASet, mError);
+  Result := FDebug.BreakpointLogic.BreakpointSets.NewStore(AFolder).Save(ASet, mError);
   if not Result then
   begin
     FMessage.Say(TAtlasBreakpointsStrings.Fmt(TAtlasBreakpointsTextId.BreakpointSetNotSaved, [ASet.Name, mError]));
@@ -312,7 +326,9 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeBreakpointSets.Apply(const ASets: TAtlasBreakpointSetList; AIndex: Integer;
+{ TAtlasIdeBreakpointSets }
+
+procedure TAtlasIdeBreakpointSets.Apply(const ASets: TAtlasBreakpointSetList; AIndex: Integer;
   AExclusive: Boolean; const APrefix: string);
 var
   mBreakpoints: TArray<IOTABreakpoint>;
@@ -324,9 +340,10 @@ begin
   mBreakpoints := SourceBreakpoints(mPlaces);
   mCounts := Default(TApplyCounts);
   mText := SourceTextFunc();
-  for mAction in TAtlasDebugBreakpointSetsSlot.Get.Plan(mPlaces,
-    TAtlasDebugBreakpointSetsSlot.Get.Resolve(ASets[AIndex].Entries, mText),
-    TAtlasDebugBreakpointSetsSlot.Get.Resolve(TAtlasDebugBreakpointSetsSlot.Get.OthersOf(ASets, AIndex, AExclusive),
+  for mAction in FDebug.BreakpointLogic.BreakpointSets.Plan(mPlaces,
+    FDebug.BreakpointLogic.BreakpointSets.Resolve(ASets[AIndex].Entries, mText),
+    FDebug.BreakpointLogic.BreakpointSets.Resolve(FDebug.BreakpointLogic.BreakpointSets.OthersOf(ASets, AIndex,
+      AExclusive),
       mText), AExclusive) do
   begin
     if mAction.Kind = TAtlasBreakpointSetActionKind.Missing then
@@ -352,10 +369,10 @@ begin
   end;
 end;
 
-class function TAtlasIdeBreakpointSets.Choose(AMode: TAtlasBreakpointSetMode; out AFolder: string;
+function TAtlasIdeBreakpointSets.Choose(AMode: TAtlasBreakpointSetMode; out AFolder: string;
   out ASets: TAtlasBreakpointSetList; out AIndex: Integer): Boolean;
 var
-  mName, mBranch: string;
+  mChoice: TAtlasBreakpointSetChoice;
 begin
   Result := False;
   AIndex := -1;
@@ -371,20 +388,34 @@ begin
     FMessage.Say(TAtlasBreakpointsStrings.Text(TAtlasBreakpointsTextId.BreakpointSetNone));
     Exit;
   end;
-  if not TAtlasBreakpointSetDialog.Execute(AMode, ASets, '', FActiveName, mName,
-    mBranch) then
+  if not TAtlasBreakpointSetDialog.Execute(FDebug, AMode, ASets, '', FActiveName, mChoice) then
   begin
     Exit;
   end;
-  AIndex := TAtlasDebugBreakpointSetsSlot.Get.IndexOfName(ASets, mName);
+  AIndex := FDebug.BreakpointLogic.BreakpointSets.IndexOfName(ASets, mChoice.Name);
   Result := AIndex >= 0;
 end;
 
-class procedure TAtlasIdeBreakpointSets.Tick(Sender: TObject);
+procedure TAtlasIdeBreakpointSets.WatchFolder(const AFolder: string);
+var
+  mHolder: TWatchHolder;
+begin
+  if (FWatch <> nil) and TPathKeys.Same(FWatchFolder, AFolder) then
+  begin
+    Exit;
+  end;
+  mHolder := TWatchHolder.Create(FDebug, AFolder);
+  FWatch := mHolder;
+  FWatchHolder := mHolder;
+  FWatchFolder := AFolder;
+end;
+
+procedure TAtlasIdeBreakpointSets.Tick(Sender: TObject);
 var
   mFolder: string;
   mHolder: TWatchHolder;
   mKeep: IInterface;
+  mMark: IAtlasDebugLifeMark;
   mResult: TArray<TAtlasVcsSwitch>;
 begin
   if FBusy or not FStarted or not TAtlasDebuggerSettings.Current.DebugBreakpointSetPerBranch or
@@ -392,27 +423,23 @@ begin
   begin
     Exit;
   end;
-  if (FWatch = nil) or not TPathKeys.Same(FWatchFolder, mFolder) then
-  begin
-    mHolder := TWatchHolder.Create(mFolder);
-    FWatch := mHolder;
-    FWatchHolder := mHolder;
-    FWatchFolder := mFolder;
-  end;
+  WatchFolder(mFolder);
   mKeep := FWatch;
   mHolder := TWatchHolder(FWatchHolder);
   // Ergebnis in einem Array: Hintergrund und Hauptthread teilen es über die gefangene Variable.
   SetLength(mResult, 1);
   mResult[0] := TAtlasVcsSwitch.None;
   FBusy := True;
-  if not TAtlasDebugHostSlot.Get.VcsRun(
+  mMark := FDebug.Mark;
+  if not FDebug.Host.VcsRun(
     procedure
     begin
       mResult[0] := mHolder.Watch.Check;
     end,
     procedure
     begin
-      if not FStarted or (FWatch <> mKeep) then
+      // Base fragt das Modul nicht, ob es noch angemeldet ist.
+      if not mMark.Alive or not FStarted or (FWatch <> mKeep) then
       begin
         Exit;
       end;
@@ -427,7 +454,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeBreakpointSets.BranchArrived(const ABranch: string; ASwitched: Boolean);
+procedure TAtlasIdeBreakpointSets.BranchArrived(const ABranch: string; ASwitched: Boolean);
 var
   mFolder: string;
   mSets: TAtlasBreakpointSetList;
@@ -439,7 +466,7 @@ begin
     Exit;
   end;
   mSets := LoadSets(mFolder);
-  mIndex := TAtlasDebugBreakpointSetsSlot.Get.ForBranch(mSets, ABranch);
+  mIndex := FDebug.BreakpointLogic.BreakpointSets.ForBranch(mSets, ABranch);
   if mIndex >= 0 then
   begin
     Apply(mSets, mIndex, True, TAtlasBreakpointsStrings.Fmt(TAtlasBreakpointsTextId.BreakpointSetBranchSwitched,
@@ -447,7 +474,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeBreakpointSets.Start(const AMessage: TProc<string>);
+procedure TAtlasIdeBreakpointSets.Start(const AMessage: TProc<string>);
 var
   mTimer: TTimer;
 begin
@@ -459,7 +486,7 @@ begin
   FTimer := mTimer;
 end;
 
-class procedure TAtlasIdeBreakpointSets.Release;
+procedure TAtlasIdeBreakpointSets.Release;
 begin
   FStarted := False;
   FreeAndNil(FTimer);
@@ -472,12 +499,12 @@ begin
   FreeAndNil(FPlaces);
 end;
 
-class function TAtlasIdeBreakpointSets.Started: Boolean;
+function TAtlasIdeBreakpointSets.Started: Boolean;
 begin
   Result := FStarted;
 end;
 
-class procedure TAtlasIdeBreakpointSets.SaveSet;
+procedure TAtlasIdeBreakpointSets.SaveSet;
 var
   mFolder: string;
   mSet: TAtlasBreakpointSet;
@@ -499,7 +526,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeBreakpointSets.SwitchSet;
+procedure TAtlasIdeBreakpointSets.SwitchSet;
 var
   mFolder: string;
   mSets: TAtlasBreakpointSetList;
@@ -511,7 +538,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeBreakpointSets.AddSet;
+procedure TAtlasIdeBreakpointSets.AddSet;
 var
   mFolder: string;
   mSets: TAtlasBreakpointSetList;
@@ -523,7 +550,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeBreakpointSets.DeleteSet;
+procedure TAtlasIdeBreakpointSets.DeleteSet;
 var
   mFolder: string;
   mSets: TAtlasBreakpointSetList;
@@ -534,7 +561,7 @@ begin
   begin
     Exit;
   end;
-  if not TAtlasDebugBreakpointSetsSlot.Get.NewStore(mFolder).Delete(mSets[mIndex], mError) then
+  if not FDebug.BreakpointLogic.BreakpointSets.NewStore(mFolder).Delete(mSets[mIndex], mError) then
   begin
     FMessage.Say(TAtlasBreakpointsStrings.Fmt(TAtlasBreakpointsTextId.BreakpointSetNotSaved, [mSets[mIndex].Name,
       mError]));
@@ -547,13 +574,14 @@ begin
   FMessage.Say(TAtlasBreakpointsStrings.Fmt(TAtlasBreakpointsTextId.BreakpointSetDeleted, [mSets[mIndex].Name]));
 end;
 
-class function TAtlasIdeBreakpointSets.SetNamesAt(const AFileName: string; ALine: Integer): TArray<string>;
+function TAtlasIdeBreakpointSets.SetNamesAt(const AFileName: string; ALine: Integer): TArray<string>;
 begin
-  if TAtlasDebugBreakpointSetsSlot.Get.PlacesStale(FPlaces <> nil, TThread.GetTickCount64, FPlacesAt, cPlacesMs) then
+  if FDebug.BreakpointLogic.BreakpointSets.PlacesStale(FPlaces <> nil, TThread.GetTickCount64, FPlacesAt,
+    cPlacesMs) then
   begin
     ReadPlaces;
   end;
-  Result := TAtlasDebugBreakpointSetsSlot.Get.NamesAt(FPlaces, AFileName, ALine);
+  Result := FDebug.BreakpointLogic.BreakpointSets.NamesAt(FPlaces, AFileName, ALine);
 end;
 
 end.

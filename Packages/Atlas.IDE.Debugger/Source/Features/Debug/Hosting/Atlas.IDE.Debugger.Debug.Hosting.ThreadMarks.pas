@@ -9,7 +9,8 @@ unit Atlas.IDE.Debugger.Debug.Hosting.ThreadMarks;
 interface
 
 uses
-  Atlas.IDE.Debugger.Debug.Contract.Threads;
+  Atlas.IDE.Debugger.Debug.Contract.Threads,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 type
   TAtlasThreadMarkTexts = class
@@ -19,9 +20,11 @@ type
     /// <summary>„1234“ bzw. „1234 „Worker““, markiert mit ⚑ davor.</summary>
     class function ThreadLabel(const AStack: TAtlasDebugThreadStack; AFlagged: Boolean): string; static;
     /// <summary>Zeile eines Threads im Tooltip: Kennung, Wartepunkt, eingefroren.</summary>
-    class function ThreadLine(const AStack: TAtlasDebugThreadStack; AFlagged, AFrozen: Boolean): string; static;
+    class function ThreadLine(ADebug: TAtlasDebugLogic; const AStack: TAtlasDebugThreadStack; AFlagged,
+      AFrozen: Boolean): string; static;
     /// <summary>Text des Tooltips: je Thread der Marke eine Zeile.</summary>
-    class function TipText(const AStacks: TAtlasDebugThreadStacks; const AMark: TAtlasDebugThreadMark;
+    class function TipText(ADebug: TAtlasDebugLogic; const AStacks: TAtlasDebugThreadStacks;
+      const AMark: TAtlasDebugThreadMark;
       const AFlagged, AFrozen: TAtlasDebugThreadSet): string; static;
     /// <summary>Link „Zu 1234 „Worker“ wechseln“.</summary>
     class function SwitchLink(const AStack: TAtlasDebugThreadStack): string; static;
@@ -32,7 +35,6 @@ type
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Hosting.StopsLogic,
   System.SysUtils,
   Atlas.IDE.Debugger.Debug.Hosting.DeadlocksView,
   Atlas.IDE.Debugger.Debug.Hosting.ThreadsTexts;
@@ -69,13 +71,13 @@ begin
   end;
 end;
 
-class function TAtlasThreadMarkTexts.ThreadLine(const AStack: TAtlasDebugThreadStack;
+class function TAtlasThreadMarkTexts.ThreadLine(ADebug: TAtlasDebugLogic; const AStack: TAtlasDebugThreadStack;
   AFlagged, AFrozen: Boolean): string;
 var
   mWait: TAtlasDebugWait;
 begin
   Result := ThreadLabel(AStack, False);
-  mWait := TAtlasDebugThreadsSlot.Get.FindWait(AStack);
+  mWait := ADebug.StopLogic.Threads.FindWait(AStack);
   if mWait.Blocked then
   begin
     Result := TAtlasThreadsStrings.Fmt(TAtlasThreadsTextId.ThreadMarksWaiting,
@@ -92,7 +94,7 @@ begin
   end;
 end;
 
-class function TAtlasThreadMarkTexts.TipText(const AStacks: TAtlasDebugThreadStacks;
+class function TAtlasThreadMarkTexts.TipText(ADebug: TAtlasDebugLogic; const AStacks: TAtlasDebugThreadStacks;
   const AMark: TAtlasDebugThreadMark; const AFlagged, AFrozen: TAtlasDebugThreadSet): string;
 var
   mLines: TArray<string>;
@@ -102,7 +104,7 @@ begin
   for mIndex := 0 to High(AMark.Threads) do
   begin
     mThread := AMark.Threads[mIndex];
-    mLines[mIndex] := ThreadLine(AStacks[mThread], AFlagged.Contains(AStacks[mThread].ThreadId),
+    mLines[mIndex] := ThreadLine(ADebug, AStacks[mThread], AFlagged.Contains(AStacks[mThread].ThreadId),
       AFrozen.Contains(AStacks[mThread].ThreadId));
   end;
   Result := string.Join(sLineBreak, mLines);

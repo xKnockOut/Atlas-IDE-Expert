@@ -22,11 +22,13 @@ uses
   Vcl.ComCtrls,
   Vcl.Forms,
   Atlas.IDE.Debugger.Debug.Contract.Leaks,
-  Atlas.Vcl.Forms.FillFrame;
+  Atlas.Vcl.Forms.FillFrame,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 type
   TAtlasDebugLeaksFrame = class(TAtlasFillFrame)
   private
+    FDebug: TAtlasDebugLogic;
     FHideKnown: TCheckBox;
     FMarkKnown: TButton;
     FStatus: TLabel;
@@ -77,6 +79,8 @@ type
     property OnMarkKnown: TProc<string> read FOnMarkKnown write FOnMarkKnown;
     /// <summary>Filter geändert.</summary>
     property OnFilter: TProc read FOnFilter write FOnFilter;
+    /// <summary>Dienste des Debuggers; das Fenster setzt sie, sobald die IDE den Frame angelegt hat.</summary>
+    property Debug: TAtlasDebugLogic read FDebug write FDebug;
   end;
 
 implementation
@@ -85,7 +89,6 @@ uses
   Winapi.Windows,
   Atlas.Plugin.Calls.Optional,
   Atlas.Vcl.Controls.Helpers,
-  Atlas.IDE.Debugger.Debug.Hosting.RunLogic,
   Atlas.IDE.Debugger.Debug.Hosting.LeaksTexts,
   Atlas.IDE.Debugger.Debug.Hosting.LeaksView,
   Atlas.Vcl.Theme.Service;
@@ -256,7 +259,7 @@ var
   mRow: Integer;
 begin
   mRow := SelectedRow;
-  if (mRow >= 0) and (mRow <= High(FRows)) and TAtlasDebugLeaksSlot.Get.CanOpen(FRows[mRow]) and Assigned(FOnOpen) then
+  if (mRow >= 0) and (mRow <= High(FRows)) and FDebug.RunLogic.Leaks.CanOpen(FRows[mRow]) and Assigned(FOnOpen) then
   begin
     FOnOpen(FRows[mRow]);
   end;

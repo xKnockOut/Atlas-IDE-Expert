@@ -10,15 +10,20 @@ interface
 
 uses
   ToolsAPI,
-  Atlas.IDE.Debugger.Debug.Contract.Threads;
+  Atlas.IDE.Debugger.Debug.Contract.Threads,
+  Atlas.IDE.Debugger.Debug.Hosting.Sources;
 
 type
   TAtlasIdeDebugThreads = class
+  private
+    FSources: TAtlasIdeDebugSources;
   public
+    /// <summary>Legt den Teil an; er arbeitet mit den übergebenen Diensten und gibt sie nicht frei.</summary>
+    constructor Create(ASources: TAtlasIdeDebugSources);
     /// <summary>Höchstens ACount Threads ab AFrom an AStacks anhängen. Result: Liefert der Debugger einen der Stapel
     /// erst später (Win64, LLDB)? Solche Threads stehen als nicht lesbar in der Liste.</summary>
-    class function ReadRange(const AProcess: IOTAProcess; AFrom, ACount: Integer;
-      var AStacks: TAtlasDebugThreadStacks): Boolean; static;
+    function ReadRange(const AProcess: IOTAProcess; AFrom, ACount: Integer;
+      var AStacks: TAtlasDebugThreadStacks): Boolean;
     /// <summary>Index des aktuellen Threads in AStacks; -1 ohne.</summary>
     class function CurrentIndex(const AProcess: IOTAProcess; const AStacks: TAtlasDebugThreadStacks): Integer;
       static;
@@ -30,12 +35,17 @@ implementation
 
 uses
   Atlas.IDE.Debugger.Debug.Hosting.Session,
-  Atlas.IDE.Debugger.Debug.Hosting.Sources,
   Atlas.IDE.Debugger.Debug.Contract.CallStack;
 
 { TAtlasIdeDebugThreads }
 
-class function TAtlasIdeDebugThreads.ReadRange(const AProcess: IOTAProcess; AFrom, ACount: Integer;
+constructor TAtlasIdeDebugThreads.Create(ASources: TAtlasIdeDebugSources);
+begin
+  inherited Create;
+  FSources := ASources;
+end;
+
+function TAtlasIdeDebugThreads.ReadRange(const AProcess: IOTAProcess; AFrom, ACount: Integer;
   var AStacks: TAtlasDebugThreadStacks): Boolean;
 var
   mThread: IOTAThread;
@@ -54,7 +64,7 @@ begin
     mThread := AProcess.Threads[mIndex];
     case TAtlasIdeDebugSession.ReadStack(mThread, cAtlasDebugMaxFrames, mFrames) of
       TAtlasDebugStackRead.Ready:
-        TAtlasIdeDebugSources.MarkFrames(mFrames);
+        FSources.MarkFrames(mFrames);
       TAtlasDebugStackRead.Wait:
         Result := True;
     end;

@@ -9,7 +9,8 @@ interface
 
 uses
   Atlas.IDE.Debugger.Debug.Contract.CallStack,
-  Atlas.IDE.Debugger.Debug.Contract.AsyncOrigin;
+  Atlas.IDE.Debugger.Debug.Contract.AsyncOrigin,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 type
   TAtlasAsyncOriginTexts = class
@@ -19,14 +20,16 @@ type
       static;
   public
     /// <summary>Überschrift der Liste zum Eintrag AEntry der Art AKind, mit Thread-Nummer.</summary>
-    class function Title(const AEntry: TAtlasAsyncEntry; AKind: TAtlasAsyncKind): string; static;
+    class function Title(ADebug: TAtlasDebugLogic; const AEntry: TAtlasAsyncEntry; AKind: TAtlasAsyncKind): string;
+      static;
     /// <summary>„TForm1.Button1Click (Unit1.pas:30)“; ohne Quelltext nur die Routine.</summary>
-    class function FrameText(const AFrame: TAtlasDebugFrame): string; static;
+    class function FrameText(ADebug: TAtlasDebugLogic; const AFrame: TAtlasDebugFrame): string; static;
     /// <summary>Zeilen des Stapels, oberster Rahmen zuerst: eigener Code je Zeile, Rahmen der Bibliothek dazwischen
     /// in einer Zeile. AFrameIndex nennt je Zeile den Rahmen (-1 für die zusammengefassten).</summary>
-    class function Rows(const AFrames: TAtlasDebugFrames; out AFrameIndex: TArray<Integer>): TArray<string>; static;
+    class function Rows(ADebug: TAtlasDebugLogic; const AFrames: TAtlasDebugFrames;
+      out AFrameIndex: TArray<Integer>): TArray<string>; static;
     /// <summary>Hinweis, dass zur Art AKind keine Herkunft gemerkt ist.</summary>
-    class function NoneText(AKind: TAtlasAsyncKind): string; static;
+    class function NoneText(ADebug: TAtlasDebugLogic; AKind: TAtlasAsyncKind): string; static;
     /// <summary>Text der Statusleiste mit der Anzahl ASites der Aufrufstellen.</summary>
     class function StatusText(ASites: Integer): string; static;
   end;
@@ -36,9 +39,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.Debugger.Debug.Hosting.ThreadsTexts,
-  Atlas.IDE.Debugger.Debug.Hosting.DeadlocksView,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic,
-  Atlas.IDE.Debugger.Debug.Hosting.StopsLogic;
+  Atlas.IDE.Debugger.Debug.Hosting.DeadlocksView;
 
 { TAtlasAsyncOriginTexts }
 
@@ -53,15 +54,16 @@ begin
   ACount := 0;
 end;
 
-class function TAtlasAsyncOriginTexts.Title(const AEntry: TAtlasAsyncEntry; AKind: TAtlasAsyncKind): string;
+class function TAtlasAsyncOriginTexts.Title(ADebug: TAtlasDebugLogic; const AEntry: TAtlasAsyncEntry;
+  AKind: TAtlasAsyncKind): string;
 begin
   Result := TAtlasThreadsStrings.Fmt(TAtlasThreadsTextId.AsyncOriginTitle,
-    [TAtlasDebugAsyncOriginSlot.Get.KindName(AKind), AEntry.ThreadId]);
+    [ADebug.StopLogic.AsyncOrigin.KindName(AKind), AEntry.ThreadId]);
 end;
 
-class function TAtlasAsyncOriginTexts.FrameText(const AFrame: TAtlasDebugFrame): string;
+class function TAtlasAsyncOriginTexts.FrameText(ADebug: TAtlasDebugLogic; const AFrame: TAtlasDebugFrame): string;
 begin
-  Result := TAtlasDebugWaitTexts.ShortRoutine(TAtlasDebugCallStackSlot.Get.RoutineOf(AFrame.Header));
+  Result := TAtlasDebugWaitTexts.ShortRoutine(ADebug.CallStackLogic.RoutineOf(AFrame.Header));
   if AFrame.HasSource then
   begin
     Result := TAtlasThreadsStrings.Fmt(TAtlasThreadsTextId.AsyncOriginFrame,
@@ -69,7 +71,7 @@ begin
   end;
 end;
 
-class function TAtlasAsyncOriginTexts.Rows(const AFrames: TAtlasDebugFrames;
+class function TAtlasAsyncOriginTexts.Rows(ADebug: TAtlasDebugLogic; const AFrames: TAtlasDebugFrames;
   out AFrameIndex: TArray<Integer>): TArray<string>;
 var
   mIndex, mLibrary: Integer;
@@ -86,16 +88,16 @@ begin
     end;
     // Die Rahmen der Bibliothek davor als eine Zeile.
     AddLibrary(Result, AFrameIndex, mLibrary);
-    Result := Result + [FrameText(AFrames[mIndex])];
+    Result := Result + [FrameText(ADebug, AFrames[mIndex])];
     AFrameIndex := AFrameIndex + [mIndex];
   end;
   AddLibrary(Result, AFrameIndex, mLibrary);
 end;
 
-class function TAtlasAsyncOriginTexts.NoneText(AKind: TAtlasAsyncKind): string;
+class function TAtlasAsyncOriginTexts.NoneText(ADebug: TAtlasDebugLogic; AKind: TAtlasAsyncKind): string;
 begin
   Result := TAtlasThreadsStrings.Fmt(TAtlasThreadsTextId.AsyncOriginNone,
-    [TAtlasDebugAsyncOriginSlot.Get.KindName(AKind)]);
+    [ADebug.StopLogic.AsyncOrigin.KindName(AKind)]);
 end;
 
 class function TAtlasAsyncOriginTexts.StatusText(ASites: Integer): string;

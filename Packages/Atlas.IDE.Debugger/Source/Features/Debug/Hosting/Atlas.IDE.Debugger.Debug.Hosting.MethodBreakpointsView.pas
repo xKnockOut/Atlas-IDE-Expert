@@ -33,7 +33,8 @@ uses
   Vcl.ExtCtrls,
   Vcl.CheckLst,
   Atlas.IDE.Debugger.Debug.Contract.MethodBreakpoints,
-  Atlas.Vcl.Forms.Dialog;
+  Atlas.Vcl.Forms.Dialog,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 type
   /// <summary>Server fragen; False ohne Server oder bei Fehler (AError).</summary>
@@ -50,8 +51,9 @@ type
 
   TAtlasMethodBreakpointsDialog = class(TAtlasDialog)
   private
+    FDebug: TAtlasDebugLogic;
     FSearch: TAtlasMethodSearch;
-    /// <summary>Vorgabe; Muster und Schalter ab der ersten Suche aus der letzten, zu der FAnswer gehört. Der Text im
+    /// <summary>Vorgabe; Muster und Schalter ab der ersten Suche aus der letzten, zu der FFound gehört. Der Text im
     /// Feld kann schon ein anderer sein.</summary>
     FInitial: TAtlasMethodGroup;
     FPattern: TEdit;
@@ -63,8 +65,13 @@ type
     FList: TCheckListBox;
     FNote: TAtlasNoteLabel;
     FSet: TButton;
-    FAnswer: TAtlasMethodAnswer;
-    FSearched: Boolean;
+    /// <summary>Ergebnis der letzten Suche.</summary>
+    FFound: record
+      /// <summary>Die Treffer.</summary>
+      Answer: TAtlasMethodAnswer;
+      /// <summary>Wurde schon gesucht?</summary>
+      Searched: Boolean;
+    end;
     FChosen: Boolean;
     /// <summary>Haken in AParent an ALeft (logische Pixel, 96 dpi).</summary>
     function AddCheck(AParent: TWinControl; const ACaption: string; ALeft: Integer; AChecked: Boolean): TCheckBox;
@@ -93,7 +100,8 @@ type
     procedure DoShow; override;
   public
     /// <summary>AGroup gibt Muster und Schalter vor (beim ersten Aufruf das Wort am Cursor).</summary>
-    constructor CreateDialog(AOwner: TComponent; const AGroup: TAtlasMethodGroup; const ASearch: TAtlasMethodSearch);
+    constructor CreateDialog(ADebug: TAtlasDebugLogic; AOwner: TComponent; const AGroup: TAtlasMethodGroup;
+      const ASearch: TAtlasMethodSearch);
     /// <summary>Server fragen und die Liste neu füllen; braucht ein Fenster.</summary>
     procedure RunSearch;
     /// <summary>Muster und Schalter der letzten Suche, Bedingung und alle gesehenen Treffer als Gruppe.</summary>
@@ -102,7 +110,7 @@ type
     function Selected: TAtlasMethodHits;
     /// <summary>Zeigt den Dialog modal; True mit „Setzen“. AGroup kommt mit dem Stand des Dialogs zurück.
     /// </summary>
-    class function Execute(var AGroup: TAtlasMethodGroup; const ASearch: TAtlasMethodSearch;
+    class function Execute(ADebug: TAtlasDebugLogic; var AGroup: TAtlasMethodGroup; const ASearch: TAtlasMethodSearch;
       out ASelected: TAtlasMethodHits): Boolean; static;
     /// <summary>Muster.</summary>
     property PatternEdit: TEdit read FPattern;
@@ -180,8 +188,7 @@ implementation
 uses
   System.Math,
   Atlas.Plugin.Style.Signal,
-  Atlas.IDE.Debugger.Debug.Hosting.MethodBreakpointsTexts,
-  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic;
+  Atlas.IDE.Debugger.Debug.Hosting.MethodBreakpointsTexts;
 
 const
   cDialogWidth = 640;
@@ -195,9 +202,11 @@ const
 
 { TAtlasMethodBreakpointsDialog }
 
-constructor TAtlasMethodBreakpointsDialog.CreateDialog(AOwner: TComponent; const AGroup: TAtlasMethodGroup;
+constructor TAtlasMethodBreakpointsDialog.CreateDialog(ADebug: TAtlasDebugLogic; AOwner: TComponent;
+  const AGroup: TAtlasMethodGroup;
   const ASearch: TAtlasMethodSearch);
 begin
+  FDebug := ADebug;
   inherited CreateDialog(AOwner,
     TAtlasMethodBreakpointsStrings.Text(TAtlasMethodBreakpointsTextId.MethodBreakpointsTitle), cDialogWidth);
   FSearch := ASearch;
@@ -218,7 +227,7 @@ procedure TAtlasMethodBreakpointsDialog.DoShow;
 begin
   inherited;
   // Die Liste braucht ein Fenster: erst hier suchen und füllen.
-  if (Trim(FPattern.Text) <> '') and not FSearched then
+  if (Trim(FPattern.Text) <> '') and not FFound.Searched then
   begin
     RunSearch;
   end;
@@ -397,24 +406,26 @@ begin
   AButton.Enabled := ASelected > 0;
 end;
 
+{ TAtlasMethodBreakpointsDialog }
+
 procedure TAtlasMethodBreakpointsDialog.UpdateFooter;
 var
   mCount: Integer;
 begin
   mCount := Length(Selected);
   ShowSelected(FSet, mCount);
-  if not FSearched then
+  if not FFound.Searched then
   begin
     FNote.ShowNote('', TAtlasSignalKind.Info);
   end
-  else if FAnswer.Hits = nil then
+  else if FFound.Answer.Hits = nil then
   begin
     FNote.ShowNote(TAtlasMethodBreakpointsStrings.Text(TAtlasMethodBreakpointsTextId.MethodBreakpointsNone),
       TAtlasSignalKind.Warn);
   end
   else
   begin
-    FNote.ShowNote(TAtlasMethodBreakpointTexts.FooterText(FAnswer, mCount), TAtlasSignalKind.Info);
+    FNote.ShowNote(TAtlasMethodBreakpointTexts.FooterText(FFound.Answer, mCount), TAtlasSignalKind.Info);
   end;
 end;
 
@@ -425,7 +436,7 @@ end;
 
 procedure TAtlasMethodBreakpointsDialog.SwitchClick(Sender: TObject);
 begin
-  if FSearched and (Trim(FPattern.Text) <> '') then
+  if FFound.Searched and (Trim(FPattern.Text) <> '') then
   begin
     RunSearch;
   end;
@@ -452,12 +463,12 @@ var
   mError: string;
   mIndex: Integer;
 begin
-  FSearched := True;
-  FAnswer := Default(TAtlasMethodAnswer);
+  FFound.Searched := True;
+  FFound.Answer := Default(TAtlasMethodAnswer);
   FList.Items.Clear;
   ShowSelected(FSet, 0);
   mQuery := TAtlasMethodQuery.Create(Trim(FPattern.Text), FOverrides.Checked, FOverloads.Checked);
-  FInitial := TAtlasDebugMethodBreakpointsSlot.Get.SearchedGroup(FInitial, mQuery);
+  FInitial := FDebug.BreakpointLogic.MethodBreakpoints.SearchedGroup(FInitial, mQuery);
   if not Assigned(FSearch) or not FSearch(mQuery, mAnswer, mError) then
   begin
     FNote.ShowNote(TAtlasMethodBreakpointsStrings.Fmt(TAtlasMethodBreakpointsTextId.MethodBreakpointsNoServer,
@@ -470,14 +481,14 @@ begin
     FNote.ShowNote(mAnswer.Error, TAtlasSignalKind.Error);
     Exit;
   end;
-  FAnswer := mAnswer;
+  FFound.Answer := mAnswer;
   FList.Items.BeginUpdate;
   try
-    for mIndex := 0 to High(FAnswer.Hits) do
+    for mIndex := 0 to High(FFound.Answer.Hits) do
     begin
-      FList.Items.Add(TAtlasMethodBreakpointTexts.HitText(FAnswer.Hits[mIndex]));
-      FList.Checked[mIndex] := FAnswer.Hits[mIndex].HasSource;
-      FList.ItemEnabled[mIndex] := FAnswer.Hits[mIndex].HasSource;
+      FList.Items.Add(TAtlasMethodBreakpointTexts.HitText(FFound.Answer.Hits[mIndex]));
+      FList.Checked[mIndex] := FFound.Answer.Hits[mIndex].HasSource;
+      FList.ItemEnabled[mIndex] := FFound.Answer.Hits[mIndex].HasSource;
     end;
   finally
     FList.Items.EndUpdate;
@@ -493,7 +504,7 @@ begin
   Result.Condition := Trim(FCondition.Text);
   Result.LogOnly := FLogOnly.Checked;
   // Auch abgewählte Treffer gelten als gesehen: „Mitwachsen“ bringt sie nicht wieder.
-  TAtlasDebugMethodBreakpointsSlot.Get.Learn(Result, FAnswer.Hits);
+  FDebug.BreakpointLogic.MethodBreakpoints.Learn(Result, FFound.Answer.Hits);
 end;
 
 function TAtlasMethodBreakpointsDialog.Selected: TAtlasMethodHits;
@@ -501,22 +512,22 @@ var
   mIndex: Integer;
 begin
   Result := nil;
-  for mIndex := 0 to High(FAnswer.Hits) do
+  for mIndex := 0 to High(FFound.Answer.Hits) do
   begin
-    if FAnswer.Hits[mIndex].HasSource and (mIndex < FList.Items.Count) and FList.Checked[mIndex] then
+    if FFound.Answer.Hits[mIndex].HasSource and (mIndex < FList.Items.Count) and FList.Checked[mIndex] then
     begin
-      Result := Result + [FAnswer.Hits[mIndex]];
+      Result := Result + [FFound.Answer.Hits[mIndex]];
     end;
   end;
 end;
 
-class function TAtlasMethodBreakpointsDialog.Execute(var AGroup: TAtlasMethodGroup;
+class function TAtlasMethodBreakpointsDialog.Execute(ADebug: TAtlasDebugLogic; var AGroup: TAtlasMethodGroup;
   const ASearch: TAtlasMethodSearch; out ASelected: TAtlasMethodHits): Boolean;
 var
   mDialog: TAtlasMethodBreakpointsDialog;
 begin
   ASelected := nil;
-  mDialog := TAtlasMethodBreakpointsDialog.CreateDialog(nil, AGroup, ASearch);
+  mDialog := TAtlasMethodBreakpointsDialog.CreateDialog(ADebug, nil, AGroup, ASearch);
   try
     Result := (mDialog.ShowModal = mrOk) and mDialog.FChosen;
     if Result then

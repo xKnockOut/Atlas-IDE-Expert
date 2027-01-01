@@ -15,36 +15,40 @@ unit Atlas.IDE.Debugger.Debug.Hosting.Sources;
 interface
 
 uses
-  Atlas.IDE.Debugger.Debug.Contract.CallStack;
+  Atlas.IDE.Debugger.Debug.Contract.CallStack,
+  Atlas.IDE.Debugger.Debug.Hosting.Services,
+  Atlas.IDE.Debugger.Debug.Hosting.Session;
 
 type
   TAtlasIdeDebugSources = class
-  private class var
+  private
+    FServices: TAtlasDebugServices;
+    FSession: TAtlasIdeDebugSession;
     FCache: IAtlasDebugSourceCache;
     FOwnCode: TAtlasDebugOwnCode;
     FOwnCodeReady: Boolean;
     /// <summary>Speicher der laufenden Sitzung; gehört der Stand zu einer früheren, sind er und die Ordner des
     /// eigenen Codes vorher vergessen.</summary>
-    class function Cache: IAtlasDebugSourceCache; static;
+    function Cache: IAtlasDebugSourceCache;
   public
+    /// <summary>Legt den Teil an; er arbeitet mit den übergebenen Diensten und gibt sie nicht frei.</summary>
+    constructor Create(AServices: TAtlasDebugServices; ASession: TAtlasIdeDebugSession);
     /// <summary>Vollständiger Pfad zu AFileName; '' wenn die Datei weder vorhanden noch in der Projektgruppe ist.
     /// </summary>
-    class function Resolve(const AFileName: string): string; static;
+    function Resolve(const AFileName: string): string;
     /// <summary>Ordner des eigenen Codes (#578).</summary>
-    class function OwnCode: TAtlasDebugOwnCode; static;
+    function OwnCode: TAtlasDebugOwnCode;
     /// <summary>Dateien der Rahmen auflösen (sofern gefunden) und eigenen Code markieren.</summary>
-    class procedure MarkFrames(var AFrames: TAtlasDebugFrames); static;
+    procedure MarkFrames(var AFrames: TAtlasDebugFrames);
     /// <summary>Leert den Zwischenspeicher und vergisst die Ordner des eigenen Codes.</summary>
-    class procedure Clear; static;
+    procedure Clear;
     /// <summary>Gibt den Zwischenspeicher frei und vergisst die Ordner des eigenen Codes.</summary>
-    class procedure Release; static;
+    procedure Release;
   end;
 
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Hosting.Logic,
-  Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.Settings,
   System.SysUtils,
   System.Classes,
@@ -53,13 +57,20 @@ uses
 
 { TAtlasIdeDebugSources }
 
-class function TAtlasIdeDebugSources.Cache: IAtlasDebugSourceCache;
+constructor TAtlasIdeDebugSources.Create(AServices: TAtlasDebugServices; ASession: TAtlasIdeDebugSession);
+begin
+  inherited Create;
+  FServices := AServices;
+  FSession := ASession;
+end;
+
+function TAtlasIdeDebugSources.Cache: IAtlasDebugSourceCache;
 begin
   if FCache = nil then
   begin
-    FCache := TAtlasDebugCallStackSlot.Get.NewSourceCache;
+    FCache := FServices.CallStackLogic.NewSourceCache;
   end;
-  if FCache.EnterSession(TAtlasIdeDebugSession.SessionNumber) then
+  if FCache.EnterSession(FSession.SessionNumber) then
   begin
     FOwnCodeReady := False;
     FOwnCode.Folders := nil;
@@ -67,7 +78,7 @@ begin
   Result := FCache;
 end;
 
-class function TAtlasIdeDebugSources.OwnCode: TAtlasDebugOwnCode;
+function TAtlasIdeDebugSources.OwnCode: TAtlasDebugOwnCode;
 var
   mModules: IOTAModuleServices;
   mGroup: IOTAProjectGroup;
@@ -77,8 +88,8 @@ begin
   Cache;
   if not FOwnCodeReady then
   begin
-    FOwnCode := TAtlasDebugCallStackSlot.Get.NewOwnCode(
-      TAtlasDebugCallStackSlot.Get.ParseOwnFolders(TAtlasDebuggerSettings.Current.DebugOwnCodeFolders));
+    FOwnCode := FServices.CallStackLogic.NewOwnCode(
+      FServices.CallStackLogic.ParseOwnFolders(TAtlasDebuggerSettings.Current.DebugOwnCodeFolders));
     if Supports(BorlandIDEServices, IOTAModuleServices, mModules) then
     begin
       mGroup := mModules.MainProjectGroup;
@@ -86,7 +97,7 @@ begin
       begin
         for mIndex := 0 to mGroup.ProjectCount - 1 do
         begin
-          TAtlasDebugCallStackSlot.Get.AddOwnFolder(FOwnCode, ExtractFileDir(mGroup.Projects[mIndex].FileName));
+          FServices.CallStackLogic.AddOwnFolder(FOwnCode, ExtractFileDir(mGroup.Projects[mIndex].FileName));
         end;
       end;
     end;
@@ -95,7 +106,7 @@ begin
   Result := FOwnCode;
 end;
 
-class procedure TAtlasIdeDebugSources.MarkFrames(var AFrames: TAtlasDebugFrames);
+procedure TAtlasIdeDebugSources.MarkFrames(var AFrames: TAtlasDebugFrames);
 var
   mIndex: Integer;
   mPath: string;
@@ -109,7 +120,7 @@ begin
     begin
       AFrames[mIndex].FileName := mPath;
     end;
-    AFrames[mIndex].Own := TAtlasDebugCallStackSlot.Get.IsOwnFile(mOwn, mPath);
+    AFrames[mIndex].Own := FServices.CallStackLogic.IsOwnFile(mOwn, mPath);
   end;
 end;
 
@@ -160,7 +171,9 @@ begin
   end;
 end;
 
-class function TAtlasIdeDebugSources.Resolve(const AFileName: string): string;
+{ TAtlasIdeDebugSources }
+
+function TAtlasIdeDebugSources.Resolve(const AFileName: string): string;
 var
   mCache: IAtlasDebugSourceCache;
 begin
@@ -181,7 +194,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeDebugSources.Clear;
+procedure TAtlasIdeDebugSources.Clear;
 begin
   if FCache <> nil then
   begin
@@ -191,7 +204,7 @@ begin
   FOwnCode.Folders := nil;
 end;
 
-class procedure TAtlasIdeDebugSources.Release;
+procedure TAtlasIdeDebugSources.Release;
 begin
   FCache := nil;
   FOwnCodeReady := False;

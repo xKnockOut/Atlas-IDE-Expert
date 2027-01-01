@@ -103,6 +103,7 @@ procedure TAtlasDebugEventLogFrameTests.Setup;
 begin
   FHost := TForm.CreateNew(nil);
   FFrame := TAtlasDebugEventLogFrame.Create(FHost);
+  FFrame.Debug := TestDebugLogic;
   FFrame.Parent := FHost;
   FFrame.HandleNeeded;
   FFilter := FilterOf(FFrame);

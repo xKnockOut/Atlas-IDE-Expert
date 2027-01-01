@@ -19,95 +19,93 @@ interface
 uses
   Atlas.Plugin.KnownErrors.Contract,
   Atlas.IDE.Debugger.Debug.Hosting.Exceptions,
-  Atlas.IDE.Debugger.Debug.Contract.Exceptions;
+  Atlas.IDE.Debugger.Debug.Contract.Exceptions,
+  Atlas.IDE.Debugger.Debug.Hosting.ExceptionBar;
 
 type
-  TAtlasIdeDebugKnownErrors = class
-  private class var
+  TAtlasIdeDebugKnownErrors = class(TAtlasIdeDebugExceptionBarPart)
+  private
     FHandler: Integer;
     FStop: Integer;
     FReport: TAtlasDebugExceptionReport;
     FKnown: TAtlasDebugBannerKnown;
     /// <summary>Neuer Exception-Halt AStop: merkt ihn und fragt den Tracker.</summary>
-    class procedure ExceptionTaken(const AStop: TAtlasDebugExceptionStop); static;
+    procedure ExceptionTaken(const AStop: TAtlasDebugExceptionStop);
     /// <summary>Tracker für den gemerkten Halt fragen und das Ergebnis an die Leiste geben.</summary>
-    class procedure Ask; static;
+    procedure Ask;
     /// <summary>Führt den Knopf AAction der bekannten Fehler über den Tracker aus.</summary>
-    class procedure RunAction(AAction: TAtlasDebugBarAction); static;
+    procedure RunAction(AAction: TAtlasDebugBarAction);
   public
     /// <summary>Meldet sich beim Exception-Verlauf und bei der Leiste an.</summary>
-    class procedure Start; static;
+    procedure Start;
     /// <summary>Meldet sich ab.</summary>
-    class procedure Release; static;
+    procedure Release;
     /// <summary>Ist die Funktion gestartet?</summary>
-    class function Started: Boolean; static;
+    function Started: Boolean;
     /// <summary>Der Tracker hat eine Suche beendet: für den gezeigten Halt erneut fragen.</summary>
-    class procedure Changed; static;
+    procedure Changed;
   end;
 
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Hosting.StopsLogic,
+  Atlas.IDE.Debugger.Debug.Hosting.Context,
   System.SysUtils,
   Atlas.IDE.Base.Foundation.KnownErrors,
-  Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.Debugger.Debug.Hosting.Session,
-  Atlas.IDE.Debugger.Debug.Hosting.ExceptionBar,
-  Atlas.IDE.Debugger.Debug.Hosting.Host;
+  Atlas.Plugin.Diagnostics.Guard;
 
 /// <summary>Erster Anbieter von IAtlasKnownErrors (Tracker-Modul); nil ohne.</summary>
-function KnownErrorsProvider: IAtlasKnownErrors;
+function KnownErrorsProvider(ADebug: TAtlasDebugContext): IAtlasKnownErrors;
 begin
-  Result := TAtlasDebugHostSlot.Get.KnownErrors();
+  Result := ADebug.Host.KnownErrors();
 end;
 
 { TAtlasIdeDebugKnownErrors }
 
-class procedure TAtlasIdeDebugKnownErrors.ExceptionTaken(const AStop: TAtlasDebugExceptionStop);
+procedure TAtlasIdeDebugKnownErrors.ExceptionTaken(const AStop: TAtlasDebugExceptionStop);
 begin
   if AStop.Continued then
   begin
     Exit;
   end;
   FStop := AStop.Stop;
-  FReport := TAtlasDebugExceptionBarSlot.Get.KnownReportOf(AStop.Exception, TAtlasIdeDebugSession.LaunchProject);
+  FReport := FDebug.StopLogic.ExceptionBar.KnownReportOf(AStop.Exception, FDebug.Session.Launch.Project);
   Ask;
 end;
 
-class procedure TAtlasIdeDebugKnownErrors.Ask;
+procedure TAtlasIdeDebugKnownErrors.Ask;
 var
   mProvider: IAtlasKnownErrors;
 begin
   FKnown := Default(TAtlasDebugBannerKnown);
-  mProvider := KnownErrorsProvider;
+  mProvider := KnownErrorsProvider(FDebug);
   if mProvider <> nil then
   begin
-    FKnown := TAtlasDebugExceptionBarSlot.Get.KnownFromResult(mProvider.Lookup(FReport));
+    FKnown := FDebug.StopLogic.ExceptionBar.KnownFromResult(mProvider.Lookup(FReport));
   end;
-  TAtlasIdeDebugExceptionBar.Known(FStop, FKnown);
+  FExceptionBar.Known(FStop, FKnown);
 end;
 
-class procedure TAtlasIdeDebugKnownErrors.RunAction(AAction: TAtlasDebugBarAction);
+procedure TAtlasIdeDebugKnownErrors.RunAction(AAction: TAtlasDebugBarAction);
 var
   mAction: TAtlasKnownErrorAction;
   mProvider: IAtlasKnownErrors;
 begin
-  mProvider := KnownErrorsProvider;
-  if (mProvider <> nil) and TAtlasDebugExceptionBarSlot.Get.KnownActionOf(AAction, mAction) then
+  mProvider := KnownErrorsProvider(FDebug);
+  if (mProvider <> nil) and FDebug.StopLogic.ExceptionBar.KnownActionOf(AAction, mAction) then
   begin
-    mProvider.Run(mAction, FReport, TAtlasDebugExceptionBarSlot.Get.KnownKeyOf(AAction, FKnown));
+    mProvider.Run(mAction, FReport, FDebug.StopLogic.ExceptionBar.KnownKeyOf(AAction, FKnown));
   end;
 end;
 
-class procedure TAtlasIdeDebugKnownErrors.Start;
+procedure TAtlasIdeDebugKnownErrors.Start;
 begin
   if FHandler <> 0 then
   begin
     Exit;
   end;
-  FHandler := TAtlasIdeDebugExceptions.AddExceptionHandler(ExceptionTaken);
-  TAtlasIdeDebugExceptionBar.SetKnownHandler(
+  FHandler := FExceptions.AddExceptionHandler(ExceptionTaken);
+  FExceptionBar.SetKnownHandler(
     procedure(AAction: TAtlasDebugBarAction)
     begin
       TAtlasGuard.Run(TAtlasFeature.Debugger,
@@ -118,29 +116,29 @@ begin
     end);
 end;
 
-class procedure TAtlasIdeDebugKnownErrors.Release;
+procedure TAtlasIdeDebugKnownErrors.Release;
 begin
   if FHandler = 0 then
   begin
     Exit;
   end;
-  TAtlasIdeDebugExceptions.RemoveExceptionHandler(FHandler);
+  FExceptions.RemoveExceptionHandler(FHandler);
   FHandler := 0;
-  TAtlasIdeDebugExceptionBar.SetKnownHandler(nil);
-  TAtlasIdeDebugExceptionBar.Known(FStop, Default(TAtlasDebugBannerKnown));
+  FExceptionBar.SetKnownHandler(nil);
+  FExceptionBar.Known(FStop, Default(TAtlasDebugBannerKnown));
   FStop := 0;
   FReport := Default(TAtlasDebugExceptionReport);
   FKnown := Default(TAtlasDebugBannerKnown);
 end;
 
-class function TAtlasIdeDebugKnownErrors.Started: Boolean;
+function TAtlasIdeDebugKnownErrors.Started: Boolean;
 begin
   Result := FHandler <> 0;
 end;
 
-class procedure TAtlasIdeDebugKnownErrors.Changed;
+procedure TAtlasIdeDebugKnownErrors.Changed;
 begin
-  if Started and (FStop <> 0) and TAtlasIdeDebugExceptionBar.Covers(FStop) then
+  if Started and (FStop <> 0) and FExceptionBar.Covers(FStop) then
   begin
     Ask;
   end;

@@ -35,12 +35,15 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.Plugin.Notifications.MessageSink,
   Atlas.IDE.Debugger.Debug.Hosting.Listener,
-  Atlas.IDE.Debugger.Debug.Contract;
+  Atlas.IDE.Debugger.Debug.Contract,
+  Atlas.IDE.Debugger.Debug.Hosting.Context;
 
 type
   TAtlasBreakpointCheckSessionFunc = reference to function: TLspSession;
 
   TAtlasIdeBreakpointCheck = class
+  private
+    FDebug: TAtlasDebugContext;
   private const
     cTimeoutMs = 3000;
     /// <summary>So lange gilt ein angemeldeter Start des Assistenten (Bauen eingeschlossen); danach fragt der
@@ -48,11 +51,15 @@ type
     cQuietMs = 10 * 60 * 1000;
   private type
     TListener = class(TAtlasDebugListener, IAtlasIdeDebugLaunchCheck)
+    private
+      FOwner: TAtlasIdeBreakpointCheck;
     public
+      /// <summary>Arbeitet für AOwner und gibt ihn nicht frei.</summary>
+      constructor Create(AOwner: TAtlasIdeBreakpointCheck);
       /// <inheritdoc/>
       function AllowLaunch(const AProject: IOTAProject): Boolean;
     end;
-  private class var
+  private
     FSession: TAtlasBreakpointCheckSessionFunc;
     FMessage: TAtlasMessageSink;
     FListener: IAtlasDebugListener;
@@ -64,39 +71,41 @@ type
     /// <summary>Orte aller aktiven Quelltext-Haltepunkte; leer ohne Debugger.</summary>
     class function Spots: TAtlasBreakpointSpots; static;
     /// <summary>Kommt dieser Start von AProject vom Assistenten? Verbraucht die Anmeldung.</summary>
-    class function TakeQuiet(const AProject: IOTAProject): Boolean; static;
+    function TakeQuiet(const AProject: IOTAProject): Boolean;
     /// <summary>Schickt dem Server den Editorstand der offenen Dateien unter ASpots, jede Datei einmal.</summary>
     class procedure SyncOpenFiles(const ASession: TLspSession; const ASpots: TAtlasBreakpointSpots); static;
     /// <summary>Befunde aus Projektsicht: Haltepunkte in Dateien, die nicht zum Projekt AProject gehören.</summary>
-    class function ProjectProblems(const AProject: IOTAProject;
-      const ASpots: TAtlasBreakpointSpots): TAtlasBreakpointProblems; static;
+    function ProjectProblems(const AProject: IOTAProject;
+      const ASpots: TAtlasBreakpointSpots): TAtlasBreakpointProblems;
     /// <summary>Server fragen und Funde sammeln; False ohne Server oder bei Fehler (AError).</summary>
-    class function Check(const AProject: IOTAProject; const ASpots: TAtlasBreakpointSpots;
-      out AProblems: TAtlasBreakpointProblems; out AError: string): Boolean; static;
+    function Check(const AProject: IOTAProject; const ASpots: TAtlasBreakpointSpots;
+      out AProblems: TAtlasBreakpointProblems; out AError: string): Boolean;
     /// <summary>Verschiebt die Haltepunkte der verschiebbaren Befunde AProblems; Ergebnis: Anzahl
     /// verschobener.</summary>
-    class function MoveProblems(const AProblems: TAtlasBreakpointProblems): Integer; static;
+    function MoveProblems(const AProblems: TAtlasBreakpointProblems): Integer;
     /// <summary>Prüft die Haltepunkte vor dem Start von AProject und fragt bei Befunden; False bricht den Start
     /// ab.</summary>
-    class function LaunchAllowed(const AProject: IOTAProject): Boolean; static;
+    function LaunchAllowed(const AProject: IOTAProject): Boolean;
   public
+    /// <summary>Legt den Teil an; er arbeitet mit den übergebenen Diensten und gibt sie nicht frei.</summary>
+    constructor Create(ADebug: TAtlasDebugContext);
     /// <summary>Teil starten: Zuhörer bei der Debug-Sitzung anmelden. ASession liefert die laufende Sitzung (nil
     /// ohne), AMessage schreibt eine Zeile in die Meldungsansicht.</summary>
-    class procedure Start(const ASession: TAtlasBreakpointCheckSessionFunc; const AMessage: TProc<string>); static;
+    procedure Start(const ASession: TAtlasBreakpointCheckSessionFunc; const AMessage: TProc<string>);
     /// <summary>Meldet den Empfänger ab und vergisst gemerkte Befunde.</summary>
-    class procedure Release; static;
+    procedure Release;
     /// <summary>Ist die Prüfung gestartet?</summary>
-    class function Started: Boolean; static;
+    function Started: Boolean;
     /// <summary>Befehl Atlas.CheckBreakpoints: Haltepunkte des aktiven Projekts jetzt prüfen.</summary>
-    class procedure Run; static;
+    procedure Run;
     /// <summary>Funde der letzten Prüfung (vor dem Start oder per Befehl), für das Haltepunktfenster (#863); nil
     /// ohne Prüfung oder ohne Funde.</summary>
-    class function LastProblems: TAtlasBreakpointProblems; static;
+    function LastProblems: TAtlasBreakpointProblems;
     /// <summary>Der nächste Start von AProjectFile kommt von einem KI-Assistenten (#2895): Funde ohne Dialog merken
     /// und trotzdem starten. '' hebt die Anmeldung auf.</summary>
-    class procedure QuietLaunch(const AProjectFile: string); static;
+    procedure QuietLaunch(const AProjectFile: string);
     /// <summary>Funde des letzten Starts durch den Assistenten, einmal; danach nil.</summary>
-    class function TakeQuietProblems: TAtlasBreakpointProblems; static;
+    function TakeQuietProblems: TAtlasBreakpointProblems;
   end;
 
 implementation
@@ -113,17 +122,28 @@ uses
   Atlas.ToolsApi.Files.Service,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Debugger.Debug.Hosting.Breakpoints,
-  Atlas.ToolsApi.Debugger.Services,
-  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic;
+  Atlas.ToolsApi.Debugger.Services;
 
 { TAtlasIdeBreakpointCheck.TListener }
 
+constructor TAtlasIdeBreakpointCheck.TListener.Create(AOwner: TAtlasIdeBreakpointCheck);
+begin
+  inherited Create;
+  FOwner := AOwner;
+end;
+
 function TAtlasIdeBreakpointCheck.TListener.AllowLaunch(const AProject: IOTAProject): Boolean;
 begin
-  Result := TAtlasIdeBreakpointCheck.LaunchAllowed(AProject);
+  Result := FOwner.LaunchAllowed(AProject);
 end;
 
 { TAtlasIdeBreakpointCheck }
+
+constructor TAtlasIdeBreakpointCheck.Create(ADebug: TAtlasDebugContext);
+begin
+  inherited Create;
+  FDebug := ADebug;
+end;
 
 class function TAtlasIdeBreakpointCheck.Spots: TAtlasBreakpointSpots;
 var
@@ -176,7 +196,7 @@ begin
   end;
 end;
 
-class function TAtlasIdeBreakpointCheck.Check(const AProject: IOTAProject; const ASpots: TAtlasBreakpointSpots;
+function TAtlasIdeBreakpointCheck.Check(const AProject: IOTAProject; const ASpots: TAtlasBreakpointSpots;
   out AProblems: TAtlasBreakpointProblems; out AError: string): Boolean;
 var
   mSession: TLspSession;
@@ -197,10 +217,11 @@ begin
   end;
   try
     SyncOpenFiles(mSession, ASpots);
-    mAnswer := mSession.RunCommand(cAtlasBreakpointCheckCommand, TAtlasDebugBreakpointCheckSlot.Get.Arguments(ASpots),
+    mAnswer := mSession.RunCommand(cAtlasBreakpointCheckCommand,
+      FDebug.BreakpointLogic.BreakpointCheck.Arguments(ASpots),
       cTimeoutMs);
     try
-      Result := TAtlasDebugBreakpointCheckSlot.Get.ReadAnswer(mAnswer, ASpots, mServer);
+      Result := FDebug.BreakpointLogic.BreakpointCheck.ReadAnswer(mAnswer, ASpots, mServer);
     finally
       mAnswer.Free;
     end;
@@ -213,12 +234,12 @@ begin
   end;
   if Result then
   begin
-    AProblems := TAtlasDebugBreakpointCheckSlot.Get.Sorted(mServer + ProjectProblems(AProject, ASpots));
+    AProblems := FDebug.BreakpointLogic.BreakpointCheck.Sorted(mServer + ProjectProblems(AProject, ASpots));
     FLastProblems := AProblems;
   end;
 end;
 
-class function TAtlasIdeBreakpointCheck.MoveProblems(const AProblems: TAtlasBreakpointProblems): Integer;
+function TAtlasIdeBreakpointCheck.MoveProblems(const AProblems: TAtlasBreakpointProblems): Integer;
 var
   mProblem: TAtlasBreakpointProblem;
   mBreakpoint: IOTABreakpoint;
@@ -231,23 +252,23 @@ begin
       Continue;
     end;
     mBreakpoint := TAtlasIdeBreakpoints.Find(mProblem.FileName, mProblem.Line);
-    if (mBreakpoint <> nil) and (TAtlasIdeBreakpoints.MoveTo(mBreakpoint, mProblem.NextLine) <> nil) then
+    if (mBreakpoint <> nil) and (FDebug.Breakpoints.MoveTo(mBreakpoint, mProblem.NextLine) <> nil) then
     begin
       Inc(Result);
     end;
   end;
 end;
 
-class procedure TAtlasIdeBreakpointCheck.Start(const ASession: TAtlasBreakpointCheckSessionFunc;
+procedure TAtlasIdeBreakpointCheck.Start(const ASession: TAtlasBreakpointCheckSessionFunc;
   const AMessage: TProc<string>);
 begin
   FSession := ASession;
   FMessage := TAtlasMessageSink.Create(AMessage);
   if FListener = nil then
   begin
-    FListener := TListener.Create;
-    TAtlasIdeDebugSession.AddListener(FListener);
-    TAtlasIdeDebugSession.Start;
+    FListener := TListener.Create(Self);
+    FDebug.Session.AddListener(FListener);
+    FDebug.Session.Start;
   end;
 end;
 
@@ -280,7 +301,9 @@ begin
   end;
 end;
 
-class function TAtlasIdeBreakpointCheck.ProjectProblems(const AProject: IOTAProject;
+{ TAtlasIdeBreakpointCheck }
+
+function TAtlasIdeBreakpointCheck.ProjectProblems(const AProject: IOTAProject;
   const ASpots: TAtlasBreakpointSpots): TAtlasBreakpointProblems;
 var
   mSpot: TAtlasBreakpointSpot;
@@ -294,20 +317,20 @@ begin
   mFolder := ExtractFilePath(AProject.FileName);
   for mSpot in ASpots do
   begin
-    if TAtlasDebugBreakpointCheckSlot.Get.NotInProject(mSpot.FileName, mFolder,
+    if FDebug.BreakpointLogic.BreakpointCheck.NotInProject(mSpot.FileName, mFolder,
       AProject.FindModuleInfo(mSpot.FileName) <> nil,
       InOtherProject(AProject, mSpot.FileName)) then
     begin
-      Result := Result + [TAtlasDebugBreakpointCheckSlot.Get.NotInProjectProblem(mSpot)];
+      Result := Result + [FDebug.BreakpointLogic.BreakpointCheck.NotInProjectProblem(mSpot)];
     end;
   end;
 end;
 
-class procedure TAtlasIdeBreakpointCheck.Release;
+procedure TAtlasIdeBreakpointCheck.Release;
 begin
   if FListener <> nil then
   begin
-    TAtlasIdeDebugSession.RemoveListener(FListener);
+    FDebug.Session.RemoveListener(FListener);
   end;
   FListener := nil;
   FLastProblems := nil;
@@ -317,30 +340,30 @@ begin
   FMessage.Clear;
 end;
 
-class function TAtlasIdeBreakpointCheck.Started: Boolean;
+function TAtlasIdeBreakpointCheck.Started: Boolean;
 begin
   Result := FListener <> nil;
 end;
 
-class function TAtlasIdeBreakpointCheck.LastProblems: TAtlasBreakpointProblems;
+function TAtlasIdeBreakpointCheck.LastProblems: TAtlasBreakpointProblems;
 begin
   Result := FLastProblems;
 end;
 
-class procedure TAtlasIdeBreakpointCheck.QuietLaunch(const AProjectFile: string);
+procedure TAtlasIdeBreakpointCheck.QuietLaunch(const AProjectFile: string);
 begin
   FQuietProject := AProjectFile;
   FQuietUntil := GetTickCount64 + cQuietMs;
   FQuietProblems := nil;
 end;
 
-class function TAtlasIdeBreakpointCheck.TakeQuietProblems: TAtlasBreakpointProblems;
+function TAtlasIdeBreakpointCheck.TakeQuietProblems: TAtlasBreakpointProblems;
 begin
   Result := FQuietProblems;
   FQuietProblems := nil;
 end;
 
-class function TAtlasIdeBreakpointCheck.TakeQuiet(const AProject: IOTAProject): Boolean;
+function TAtlasIdeBreakpointCheck.TakeQuiet(const AProject: IOTAProject): Boolean;
 begin
   if (FQuietProject <> '') and (GetTickCount64 > FQuietUntil) then
   begin
@@ -363,7 +386,9 @@ begin
     end;
 end;
 
-class function TAtlasIdeBreakpointCheck.LaunchAllowed(const AProject: IOTAProject): Boolean;
+{ TAtlasIdeBreakpointCheck }
+
+function TAtlasIdeBreakpointCheck.LaunchAllowed(const AProject: IOTAProject): Boolean;
 var
   mSpots: TAtlasBreakpointSpots;
   mProblems: TAtlasBreakpointProblems;
@@ -384,7 +409,7 @@ begin
     FQuietProblems := mProblems;
     Exit;
   end;
-  case TAtlasBreakpointCheckDialog.Execute(mProblems, TAtlasBreakpointCheckMode.Launch, JumpProc()) of
+  case TAtlasBreakpointCheckDialog.Execute(FDebug, mProblems, TAtlasBreakpointCheckMode.Launch, JumpProc()) of
     TAtlasBreakpointCheckChoice.Move:
       FMessage.Say(TAtlasBreakpointsStrings.Fmt(TAtlasBreakpointsTextId.BreakpointCheckMoved,
         [MoveProblems(mProblems)]));
@@ -393,7 +418,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeBreakpointCheck.Run;
+procedure TAtlasIdeBreakpointCheck.Run;
 var
   mSpots: TAtlasBreakpointSpots;
   mProblems: TAtlasBreakpointProblems;
@@ -422,7 +447,7 @@ begin
     FMessage.Say(TAtlasBreakpointsStrings.Fmt(TAtlasBreakpointsTextId.BreakpointCheckAllOk, [Length(mSpots)]));
     Exit;
   end;
-  if TAtlasBreakpointCheckDialog.Execute(mProblems, TAtlasBreakpointCheckMode.Command, JumpProc()) =
+  if TAtlasBreakpointCheckDialog.Execute(FDebug, mProblems, TAtlasBreakpointCheckMode.Command, JumpProc()) =
     TAtlasBreakpointCheckChoice.Move then
   begin
     FMessage.Say(TAtlasBreakpointsStrings.Fmt(TAtlasBreakpointsTextId.BreakpointCheckMoved, [MoveProblems(mProblems)]));

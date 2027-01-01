@@ -31,7 +31,8 @@ uses
   Atlas.IDE.Debugger.Debug.Internals.StepInto,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Debugger.Debug.Hosting.StepIntoView,
-  Atlas.IDE.Debugger.Debug.Contract.StepInto;
+  Atlas.IDE.Debugger.Debug.Contract.StepInto,
+  Atlas.Tests.DebugLogic;
 
 function Row(const ACaption: string; AKind: TAtlasStepKind; AAvailable: Boolean): TAtlasStepRow;
 begin
@@ -57,7 +58,7 @@ end;
 
 function NewWindow: TAtlasStepIntoWindow;
 begin
-  Result := TAtlasStepIntoWindow.Create(nil);
+  Result := TAtlasStepIntoWindow.Create(TestDebugLogic, nil);
   Result.Colors := TAtlasColors.Light;
   Result.SetScaling(96, 1, 'Segoe UI', 9);
 end;

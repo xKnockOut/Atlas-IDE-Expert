@@ -37,19 +37,23 @@ uses
   Atlas.Plugin.Lsp.Session,
   Atlas.IDE.Debugger.Debug.Contract.DataBreak,
   Atlas.IDE.Debugger.Debug.Hosting.DataBreakView,
-  Atlas.Plugin.Notifications.MessageSink;
+  Atlas.Plugin.Notifications.MessageSink,
+  Atlas.IDE.Debugger.Debug.Hosting.Context;
 
 type
   TAtlasDataBreakSessionFunc = reference to function: TLspSession;
 
-  TAtlasIdeDataBreak = class
+  TAtlasIdeDataBreak = class;
+
+  /// <summary>Laufender Teil zu TAtlasIdeDataBreak; es legt ihn beim Start an und gibt ihn frei.</summary>
+  TAtlasIdeDataBreakWorker = class
+  private
+    FOwner: TAtlasIdeDataBreak;
   private const
     /// <summary>Der Server liest dafür alle Units des Projekts.</summary>
     cTimeoutMs = 30000;
     cEvaluateMs = 1500;
     cTickMs = 100;
-  private class var
-    FInstance: TAtlasIdeDataBreak;
   private
     FSession: TAtlasDataBreakSessionFunc;
     FMessage: TAtlasMessageSink;
@@ -76,8 +80,6 @@ type
     function CountText(const AChoice: TAtlasDataChoice): string;
     /// <summary>Setzt Halte auf die Stellen der Wahl; ohne Stellen nur eine Meldung.</summary>
     procedure Arm;
-    /// <summary>Meldet der Beobachtung die Schritte des Benutzers, bis Finish.</summary>
-    class procedure WatchSteps; static;
     /// <summary>Folgt dem Prozess: wertet Halte aus, schließt die Leiste beim Weiterlaufen und räumt nach dem Ende
     /// auf.</summary>
     procedure Step;
@@ -105,24 +107,36 @@ type
     procedure HideBar;
     /// <summary>Zeigt den Menüeintrag nur, wenn die Funktion an ist.</summary>
     procedure UpdateMenu;
+  public
+    /// <summary>Legt die Funktion mit der Sitzungsquelle ASession und der Meldungsausgabe AMessage an.</summary>
+    constructor Create(AOwner: TAtlasIdeDataBreak; const ASession: TAtlasDataBreakSessionFunc;
+      const AMessage: TProc<string>);
+    destructor Destroy; override;
+  end;
+
+  TAtlasIdeDataBreak = class
+  private
+    FDebug: TAtlasDebugContext;
+    FInstance: TAtlasIdeDataBreakWorker;
+    /// <summary>Meldet der Beobachtung die Schritte des Benutzers, bis Finish.</summary>
+    procedure WatchSteps;
     /// <summary>Wertet AExpression mit Aufrufen und Zeitgrenze aus; False ohne Wert.</summary>
     class function Evaluate(const AExpression: string; out AValue: string): Boolean; static;
   public
-    /// <summary>Legt die Funktion mit der Sitzungsquelle ASession und der Meldungsausgabe AMessage an.</summary>
-    constructor Create(const ASession: TAtlasDataBreakSessionFunc; const AMessage: TProc<string>);
-    destructor Destroy; override;
+    /// <summary>Legt den Teil an; er arbeitet mit den übergebenen Diensten und gibt sie nicht frei.</summary>
+    constructor Create(ADebug: TAtlasDebugContext);
     /// <summary>ASession liefert die laufende Sitzung (nil ohne), AMessage schreibt eine Zeile in die
     /// Meldungsansicht.</summary>
-    class procedure Install(const ASession: TAtlasDataBreakSessionFunc; const AMessage: TProc<string>); static;
+    procedure Install(const ASession: TAtlasDataBreakSessionFunc; const AMessage: TProc<string>);
     /// <summary>Gibt die Instanz frei.</summary>
-    class procedure Uninstall; static;
+    procedure Uninstall;
     /// <summary>debug.dataBreaks an und Atlas an?</summary>
     class function Enabled: Boolean; static;
     /// <summary>Befehl Atlas.BreakOnDataAccess (Menü Start, Palette); während der Beobachtung beendet er sie.
     /// </summary>
-    class procedure Run; static;
+    procedure Run;
     /// <summary>Sichtbarkeit des Menüeintrags nach geänderten Einstellungen.</summary>
-    class procedure ApplySettings; static;
+    procedure ApplySettings;
   end;
 
 implementation
@@ -132,7 +146,6 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.Deadline,
   Atlas.Plugin.Settings.Values,
-  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic,
   Atlas.Plugin.Settings.VisualizerKinds,
   Atlas.Plugin.Lsp.Client,
   Atlas.IDE.Debugger.Debug.Hosting.CommandsTexts,
@@ -155,15 +168,17 @@ const
   /// <summary>Name des Empfängers für die Schritte des Benutzers.</summary>
   cStepHandler = 'AtlasDataBreak';
 
-{ TAtlasIdeDataBreak }
+{ TAtlasIdeDataBreakWorker }
 
-constructor TAtlasIdeDataBreak.Create(const ASession: TAtlasDataBreakSessionFunc; const AMessage: TProc<string>);
+constructor TAtlasIdeDataBreakWorker.Create(AOwner: TAtlasIdeDataBreak; const ASession: TAtlasDataBreakSessionFunc;
+  const AMessage: TProc<string>);
 begin
+  FOwner := AOwner;
   inherited Create;
   FSession := ASession;
   FMessage := TAtlasMessageSink.Create(AMessage);
   FChoice := TAtlasDataChoice.Defaults;
-  FWatch := TAtlasDebugDataBreakSlot.Get.NewWatch();
+  FWatch := FOwner.FDebug.BreakpointLogic.DataBreak.NewWatch();
   FTimer := TTimer.Create(nil);
   FTimer.Enabled := False;
   FTimer.Interval := cTickMs;
@@ -173,10 +188,10 @@ begin
   UpdateMenu;
 end;
 
-destructor TAtlasIdeDataBreak.Destroy;
+destructor TAtlasIdeDataBreakWorker.Destroy;
 begin
   FreeAndNil(FTimer);
-  TAtlasIdeDebugTrace.RemoveHandler(cStepHandler);
+  FOwner.FDebug.Trace.RemoveHandler(cStepHandler);
   // Beim Entladen mitten in der Beobachtung: keine Haltepunkte zurücklassen.
   TAtlasIdeBreakpoints.RemoveAll(FBreaks);
   FreeAndNil(FBar);
@@ -187,17 +202,17 @@ begin
   inherited;
 end;
 
-procedure TAtlasIdeDataBreak.MenuClick(Sender: TObject);
+procedure TAtlasIdeDataBreakWorker.MenuClick(Sender: TObject);
 begin
-  TAtlasGuard.Run(TAtlasFeature.Debugger, Run);
+  TAtlasGuard.Run(TAtlasFeature.Debugger, FOwner.Run);
 end;
 
-procedure TAtlasIdeDataBreak.Tick(Sender: TObject);
+procedure TAtlasIdeDataBreakWorker.Tick(Sender: TObject);
 begin
   TAtlasGuard.Run(TAtlasFeature.Debugger, Step);
 end;
 
-procedure TAtlasIdeDataBreak.Execute;
+procedure TAtlasIdeDataBreakWorker.Execute;
 var
   mChoice: TAtlasDataChoice;
 begin
@@ -214,8 +229,9 @@ begin
     Exit;
   end;
   mChoice := FChoice;
-  if not TAtlasDataBreakDialog.Execute(mChoice, TAtlasDebugDataBreakSlot.Get.CountOf(FAnswer.Sites, TAtlasDataKind.Sql),
-    TAtlasDebugDataBreakSlot.Get.CountOf(FAnswer.Sites, TAtlasDataKind.Http),
+  if not TAtlasDataBreakDialog.Execute(mChoice,
+    FOwner.FDebug.BreakpointLogic.DataBreak.CountOf(FAnswer.Sites, TAtlasDataKind.Sql),
+    FOwner.FDebug.BreakpointLogic.DataBreak.CountOf(FAnswer.Sites, TAtlasDataKind.Http),
     function(const AChoice: TAtlasDataChoice): string
     begin
       Result := CountText(AChoice);
@@ -231,14 +247,15 @@ begin
   Arm;
 end;
 
-function TAtlasIdeDataBreak.Query: Boolean;
+function TAtlasIdeDataBreakWorker.Query: Boolean;
 var
   mSession: TLspSession;
   mSkipped: TArray<string>;
   mAnswer: TJSONValue;
 begin
   Result := False;
-  FClasses := TAtlasDebugDataBreakSlot.Get.ClassesOf(TAtlasDebuggerSettings.Current.DebugDataBreaksClasses, mSkipped);
+  FClasses := FOwner.FDebug.BreakpointLogic.DataBreak.ClassesOf(TAtlasDebuggerSettings.Current.DebugDataBreaksClasses,
+    mSkipped);
   if Length(mSkipped) > 0 then
   begin
     FMessage.Say(TAtlasDataBreakStrings.Fmt(TAtlasDataBreakTextId.DataBreakSkipped, [string.Join(', ', mSkipped)]));
@@ -260,10 +277,11 @@ begin
   end;
   try
     mAnswer := mSession.RunCommand(cAtlasDataBreakCommand,
-      TAtlasDebugDataBreakSlot.Get.Arguments(TLspSession.PathToUri(TAtlasIdeFiles.ActiveProjectFile), FClasses),
+      FOwner.FDebug.BreakpointLogic.DataBreak.Arguments(TLspSession.PathToUri(TAtlasIdeFiles.ActiveProjectFile),
+        FClasses),
         cTimeoutMs);
     try
-      if not TAtlasDebugDataBreakSlot.Get.ReadAnswer(mAnswer, FAnswer) then
+      if not FOwner.FDebug.BreakpointLogic.DataBreak.ReadAnswer(mAnswer, FAnswer) then
       begin
         FAnswer := Default(TAtlasDataAnswer);
       end;
@@ -284,7 +302,7 @@ begin
   end;
 end;
 
-function TAtlasIdeDataBreak.CountText(const AChoice: TAtlasDataChoice): string;
+function TAtlasIdeDataBreakWorker.CountText(const AChoice: TAtlasDataChoice): string;
 var
   mCount: Integer;
   mKind: TAtlasDataKind;
@@ -292,13 +310,13 @@ begin
   mCount := 0;
   for mKind in AChoice.Kinds do
   begin
-    Inc(mCount, TAtlasDebugDataBreakSlot.Get.CountOf(FAnswer.Sites, mKind));
+    Inc(mCount, FOwner.FDebug.BreakpointLogic.DataBreak.CountOf(FAnswer.Sites, mKind));
   end;
   Result := TAtlasDataBreakStrings.Fmt(TAtlasDataBreakTextId.DataBreakCount,
-    [mCount, Length(TAtlasDebugDataBreakSlot.Get.Locations(FAnswer.Sites, AChoice.Kinds))]);
+    [mCount, Length(FOwner.FDebug.BreakpointLogic.DataBreak.Locations(FAnswer.Sites, AChoice.Kinds))]);
 end;
 
-procedure TAtlasIdeDataBreak.Arm;
+procedure TAtlasIdeDataBreakWorker.Arm;
 var
   mLocation: TAtlasDataLocation;
   mBreakpoint: IOTABreakpoint;
@@ -306,7 +324,7 @@ var
   mFileName: string;
   mLine: Integer;
 begin
-  FLocations := TAtlasDebugDataBreakSlot.Get.Locations(FAnswer.Sites, FChoice.Kinds);
+  FLocations := FOwner.FDebug.BreakpointLogic.DataBreak.Locations(FAnswer.Sites, FChoice.Kinds);
   if Length(FLocations) = 0 then
   begin
     FMessage.Say(TAtlasDataBreakStrings.Text(TAtlasDataBreakTextId.DataBreakNoSites));
@@ -341,13 +359,21 @@ begin
     FWatch.Start('', -1);
     FMessage.Say(TAtlasDataBreakStrings.Fmt(TAtlasDataBreakTextId.DataBreakWatching, [Length(FBreaks)]));
   end;
-  WatchSteps;
+  FOwner.WatchSteps;
   FTimer.Enabled := True;
 end;
 
-class procedure TAtlasIdeDataBreak.WatchSteps;
+{ TAtlasIdeDataBreak }
+
+constructor TAtlasIdeDataBreak.Create(ADebug: TAtlasDebugContext);
 begin
-  TAtlasIdeDebugTrace.AddStepHandler(cStepHandler, [TAtlasTraceKind.TraceInto, TAtlasTraceKind.TraceToSource,
+  inherited Create;
+  FDebug := ADebug;
+end;
+
+procedure TAtlasIdeDataBreak.WatchSteps;
+begin
+  FDebug.Trace.AddStepHandler(cStepHandler, [TAtlasTraceKind.TraceInto, TAtlasTraceKind.TraceToSource,
     TAtlasTraceKind.StepOver, TAtlasTraceKind.RunUntilReturn],
     procedure(AKind: TAtlasTraceKind; AOrigin: TAtlasTraceOrigin)
     begin
@@ -358,7 +384,9 @@ begin
     end);
 end;
 
-procedure TAtlasIdeDataBreak.Step;
+{ TAtlasIdeDataBreakWorker }
+
+procedure TAtlasIdeDataBreakWorker.Step;
 var
   mProcess: IOTAProcess;
 begin
@@ -387,7 +415,7 @@ begin
   end;
 end;
 
-procedure TAtlasIdeDataBreak.StepStopped(const AProcess: IOTAProcess);
+procedure TAtlasIdeDataBreakWorker.StepStopped(const AProcess: IOTAProcess);
 var
   mFileName: string;
   mLine, mFound: Integer;
@@ -402,7 +430,7 @@ begin
   begin
     Exit;
   end;
-  mFound := TAtlasDebugDataBreakSlot.Get.LocationAt(FLocations, mFileName, mLine);
+  mFound := FOwner.FDebug.BreakpointLogic.DataBreak.LocationAt(FLocations, mFileName, mLine);
   if mFound < 0 then
   begin
     // Haltepunkt des Benutzers, Pause, Schritt: stehen lassen.
@@ -412,17 +440,18 @@ begin
   Stopped(AProcess, mFileName, mLine, mFound);
 end;
 
-procedure TAtlasIdeDataBreak.Stopped(const AProcess: IOTAProcess; const AFileName: string; ALine, ALocation: Integer);
+procedure TAtlasIdeDataBreakWorker.Stopped(const AProcess: IOTAProcess; const AFileName: string; ALine,
+  ALocation: Integer);
 var
   mVerdict: TAtlasDataVerdict;
   mNotEvaluated: string;
   mMayResume: Boolean;
 begin
   mMayResume := FWatch.MayResume(TAtlasIdeBreakpoints.ForeignAt(AFileName, ALine, cBreakpointGroup));
-  mVerdict := TAtlasDebugDataBreakSlot.Get.Judge(FChoice, FAnswer.Sites, FClasses, FLocations[ALocation],
+  mVerdict := FOwner.FDebug.BreakpointLogic.DataBreak.Judge(FChoice, FAnswer.Sites, FClasses, FLocations[ALocation],
     function(const AExpression: string; out AValue: string): Boolean
     begin
-      Result := Evaluate(AExpression, AValue);
+      Result := TAtlasIdeDataBreak.Evaluate(AExpression, AValue);
     end);
   mNotEvaluated := TAtlasDataBreakStrings.Text(TAtlasDataBreakTextId.DataBreakNotEvaluated);
   case mVerdict.Outcome of
@@ -430,20 +459,20 @@ begin
       Pass(AProcess, AFileName, ALine, mMayResume);
     TAtlasDataOutcome.Log:
       begin
-        FMessage.Say(TAtlasDebugDataBreakSlot.Get.LogLine(FAnswer.Sites[mVerdict.Site], mVerdict.Values,
+        FMessage.Say(FOwner.FDebug.BreakpointLogic.DataBreak.LogLine(FAnswer.Sites[mVerdict.Site], mVerdict.Values,
           mNotEvaluated));
         Pass(AProcess, AFileName, ALine, mMayResume);
       end;
   else
     FWatch.Held(AFileName, ALine);
     FMessage.Say(TAtlasDataBreakStrings.Fmt(TAtlasDataBreakTextId.DataBreakStopped,
-      [TAtlasDebugDataBreakSlot.Get.LogLine(FAnswer.Sites[mVerdict.Site], mVerdict.Values, mNotEvaluated)]));
-    ShowBar(TAtlasDebugDataBreakSlot.Get.Place(FAnswer.Sites[mVerdict.Site]),
-      TAtlasDebugDataBreakSlot.Get.Detail(FAnswer.Sites[mVerdict.Site], mVerdict.Values, mNotEvaluated));
+      [FOwner.FDebug.BreakpointLogic.DataBreak.LogLine(FAnswer.Sites[mVerdict.Site], mVerdict.Values, mNotEvaluated)]));
+    ShowBar(FOwner.FDebug.BreakpointLogic.DataBreak.Place(FAnswer.Sites[mVerdict.Site]),
+      FOwner.FDebug.BreakpointLogic.DataBreak.Detail(FAnswer.Sites[mVerdict.Site], mVerdict.Values, mNotEvaluated));
   end;
 end;
 
-procedure TAtlasIdeDataBreak.Pass(const AProcess: IOTAProcess; const AFileName: string; ALine: Integer;
+procedure TAtlasIdeDataBreakWorker.Pass(const AProcess: IOTAProcess; const AFileName: string; ALine: Integer;
   AMayResume: Boolean);
 begin
   if AMayResume then
@@ -456,13 +485,13 @@ begin
   end;
 end;
 
-procedure TAtlasIdeDataBreak.Resume(const AProcess: IOTAProcess; const AFileName: string; ALine: Integer);
+procedure TAtlasIdeDataBreakWorker.Resume(const AProcess: IOTAProcess; const AFileName: string; ALine: Integer);
 begin
   FWatch.Resumed(AFileName, ALine, TAtlasTicks.Now);
   AProcess.Run(ormRun);
 end;
 
-procedure TAtlasIdeDataBreak.ShowBar(const APlace, ADetail: string);
+procedure TAtlasIdeDataBreakWorker.ShowBar(const APlace, ADetail: string);
 var
   mPoint: TPoint;
 begin
@@ -475,9 +504,9 @@ begin
         TAtlasGuard.Run(TAtlasFeature.Debugger,
           procedure
           begin
-            if FInstance <> nil then
+            if FOwner.FInstance <> nil then
             begin
-              FInstance.BarAction(AAction);
+              FOwner.FInstance.BarAction(AAction);
             end;
           end);
       end;
@@ -489,7 +518,7 @@ begin
   FBar.ShowFor(APlace, ADetail, mPoint);
 end;
 
-procedure TAtlasIdeDataBreak.BarAction(AAction: TAtlasDataBreakAction);
+procedure TAtlasIdeDataBreakWorker.BarAction(AAction: TAtlasDataBreakAction);
 begin
   case AAction of
     TAtlasDataBreakAction.KeepWatching:
@@ -502,7 +531,7 @@ begin
   end;
 end;
 
-procedure TAtlasIdeDataBreak.KeepWatching;
+procedure TAtlasIdeDataBreakWorker.KeepWatching;
 var
   mProcess: IOTAProcess;
 begin
@@ -518,48 +547,51 @@ begin
   end;
 end;
 
-procedure TAtlasIdeDataBreak.LogOnly;
+procedure TAtlasIdeDataBreakWorker.LogOnly;
 begin
   FChoice.Mode := TAtlasDataMode.Log;
   FMessage.Say(TAtlasDataBreakStrings.Text(TAtlasDataBreakTextId.DataBreakLogging));
   KeepWatching;
 end;
 
-procedure TAtlasIdeDataBreak.Finish;
+procedure TAtlasIdeDataBreakWorker.Finish;
 begin
   FTimer.Enabled := False;
-  TAtlasIdeDebugTrace.RemoveHandler(cStepHandler);
-  FWatch := TAtlasDebugDataBreakSlot.Get.NewWatch();
+  FOwner.FDebug.Trace.RemoveHandler(cStepHandler);
+  FWatch := FOwner.FDebug.BreakpointLogic.DataBreak.NewWatch();
   FSeenProcess := False;
   TAtlasIdeBreakpoints.RemoveAll(FBreaks);
 end;
 
-procedure TAtlasIdeDataBreak.HideBar;
+procedure TAtlasIdeDataBreakWorker.HideBar;
 begin
   TAtlasStopBar.Hide(FBar);
 end;
 
-procedure TAtlasIdeDataBreak.UpdateMenu;
+procedure TAtlasIdeDataBreakWorker.UpdateMenu;
 begin
-  TAtlasIdeRunMenu.ShowItem(FMenuItem, Enabled);
+  TAtlasIdeRunMenu.ShowItem(FMenuItem, TAtlasIdeDataBreak.Enabled);
 end;
+
+{ TAtlasIdeDataBreak }
 
 class function TAtlasIdeDataBreak.Evaluate(const AExpression: string; out AValue: string): Boolean;
 begin
   // SQL.Text, GetFullRequestURL und Params[i] sind Aufrufe: erlauben.
-  Result := TAtlasIdeDebugEvaluator.Evaluate(AExpression, TAtlasVisualizerEvaluation.Calls, cEvaluateMs, AValue);
+  Result := TAtlasIdeDebugEvaluator.Evaluate(AExpression, TAtlasVisualizerEvaluation.Calls,
+    TAtlasIdeDataBreakWorker.cEvaluateMs, AValue);
 end;
 
-class procedure TAtlasIdeDataBreak.Install(const ASession: TAtlasDataBreakSessionFunc;
+procedure TAtlasIdeDataBreak.Install(const ASession: TAtlasDataBreakSessionFunc;
   const AMessage: TProc<string>);
 begin
   if FInstance = nil then
   begin
-    FInstance := TAtlasIdeDataBreak.Create(ASession, AMessage);
+    FInstance := TAtlasIdeDataBreakWorker.Create(Self, ASession, AMessage);
   end;
 end;
 
-class procedure TAtlasIdeDataBreak.Uninstall;
+procedure TAtlasIdeDataBreak.Uninstall;
 begin
   FreeAndNil(FInstance);
 end;
@@ -572,7 +604,7 @@ begin
   Result := mSettings.Enabled and TAtlasDebuggerSettings.From(mSettings).DebugDataBreaks;
 end;
 
-class procedure TAtlasIdeDataBreak.Run;
+procedure TAtlasIdeDataBreak.Run;
 begin
   if FInstance = nil then
   begin
@@ -586,7 +618,7 @@ begin
   FInstance.Execute;
 end;
 
-class procedure TAtlasIdeDataBreak.ApplySettings;
+procedure TAtlasIdeDataBreak.ApplySettings;
 begin
   if FInstance = nil then
   begin

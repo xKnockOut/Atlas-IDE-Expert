@@ -79,24 +79,24 @@ begin
   mList := TAtlasEvalList.Create;
   try
     Assert.AreEqual('Eine Zeile wählen, um ihren Wert zu sehen.',
-      TAtlasEvalDetailPanel.DetailText(nil, TAtlasEvalView.Text, False, '', mUnfit));
+      TAtlasEvalDetailPanel.DetailText(TestDebugLogic, nil, TAtlasEvalView.Text, False, '', mUnfit));
     mNode := mList.Add('S');
     mList.SetResult(mNode, True, '''a''#9''b''');
-    Assert.AreEqual('a'#$2192'b', TAtlasEvalDetailPanel.DetailText(mNode, TAtlasEvalView.Text, False, '', mUnfit));
+    Assert.AreEqual('a'#$2192'b', TAtlasEvalDetailPanel.DetailText(TestDebugLogic, mNode, TAtlasEvalView.Text, False, '', mUnfit));
     Assert.IsFalse(mUnfit);
-    TAtlasEvalDetailPanel.DetailText(mNode, TAtlasEvalView.Hex, False, '', mUnfit);
+    TAtlasEvalDetailPanel.DetailText(TestDebugLogic, mNode, TAtlasEvalView.Hex, False, '', mUnfit);
     Assert.IsTrue(mUnfit, 'String ist keine Zahl');
-    Assert.AreEqual('eins' + sLineBreak + 'zwei', TAtlasEvalDetailPanel.DetailText(mNode, TAtlasEvalView.Lines,
+    Assert.AreEqual('eins' + sLineBreak + 'zwei', TAtlasEvalDetailPanel.DetailText(TestDebugLogic, mNode, TAtlasEvalView.Lines,
       True, '''eins''#13#10''zwei''#13#10', mUnfit), 'Zeilen aus .Text');
     Assert.IsFalse(mUnfit);
-    Assert.IsTrue(TAtlasEvalDetailPanel.DetailText(mNode, TAtlasEvalView.Lines, False, 'E2003', mUnfit)
+    Assert.IsTrue(TAtlasEvalDetailPanel.DetailText(TestDebugLogic, mNode, TAtlasEvalView.Lines, False, 'E2003', mUnfit)
       .StartsWith('Keine Zeilen: „S.Text“ ließ sich nicht auswerten (E2003).'));
     Assert.IsTrue(mUnfit);
     mList.SetResult(mNode, True, '''{"a":1}''');
     Assert.AreEqual('{' + sLineBreak + '  "a": 1' + sLineBreak + '}',
-      TAtlasEvalDetailPanel.DetailText(mNode, TAtlasEvalView.Json, False, '', mUnfit));
+      TAtlasEvalDetailPanel.DetailText(TestDebugLogic, mNode, TAtlasEvalView.Json, False, '', mUnfit));
     mList.SetResult(mNode, True, '255');
-    Assert.AreEqual('$000000FF (255)', TAtlasEvalDetailPanel.DetailText(mNode, TAtlasEvalView.Hex, False, '',
+    Assert.AreEqual('$000000FF (255)', TAtlasEvalDetailPanel.DetailText(TestDebugLogic, mNode, TAtlasEvalView.Hex, False, '',
       mUnfit));
   finally
     mList := nil;
@@ -116,6 +116,7 @@ begin
   mHost := TForm.CreateNew(nil);
   try
     mFrame := TAtlasDebugEvaluateFrame.Create(mHost);
+    mFrame.Debug := TestDebugLogic;
     mFrame.Parent := mHost;
     mFrame.HandleNeeded;
     mFrame.Hooks.Expand :=
@@ -160,6 +161,7 @@ begin
   mHost := TForm.CreateNew(nil);
   try
     mFrame := TAtlasDebugEvaluateFrame.Create(mHost);
+    mFrame.Debug := TestDebugLogic;
     mFrame.Parent := mHost;
     mFrame.HandleNeeded;
     mFrame.Hooks.Add :=
@@ -206,6 +208,7 @@ begin
   mHost := TForm.CreateNew(nil);
   try
     mFrame := TAtlasDebugEvaluateFrame.Create(mHost);
+    mFrame.Debug := TestDebugLogic;
     mFrame.Parent := mHost;
     mFrame.HandleNeeded;
     mFrame.Hooks.Delete :=
@@ -240,6 +243,7 @@ begin
   mHost := TForm.CreateNew(nil);
   try
     mFrame := TAtlasDebugEvaluateFrame.Create(mHost);
+    mFrame.Debug := TestDebugLogic;
     mFrame.Parent := mHost;
     mFrame.HandleNeeded;
     mList.Add('A').Pinned := True;
@@ -267,6 +271,7 @@ begin
     mHost.ClientWidth := 900;
     mHost.ClientHeight := 600;
     mFrame := TAtlasDebugEvaluateFrame.Create(mHost);
+    mFrame.Debug := TestDebugLogic;
     mFrame.Parent := mHost;
     mFrame.Align := alClient;
     mFrame.HandleNeeded;
@@ -297,6 +302,7 @@ begin
   try
     mHost.ClientWidth := 900;
     mFrame := TAtlasDebugEvaluateFrame.Create(mHost);
+    mFrame.Debug := TestDebugLogic;
     mFrame.Parent := mHost;
     mFrame.Align := alClient;
     mFrame.HandleNeeded;
@@ -328,6 +334,7 @@ begin
   mHost := TForm.CreateNew(nil);
   try
     mFrame := TAtlasDebugEvaluateFrame.Create(mHost);
+    mFrame.Debug := TestDebugLogic;
     mFrame.Parent := mHost;
     mFrame.HandleNeeded;
     Assert.IsFalse(mFrame.Detail.TableButton.Visible, 'ohne Hook kein Knopf');

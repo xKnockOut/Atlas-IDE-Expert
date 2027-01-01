@@ -11,16 +11,19 @@ interface
 
 uses
   System.SysUtils,
-  ToolsAPI;
+  ToolsAPI,
+  Atlas.IDE.Debugger.Debug.Hosting.LifeMark;
 
 type
   TAtlasDebugActionMessage = class(TInterfacedObject, IOTACustomMessage, IOTACustomMessage50, IOTACustomMessage100)
   private
     FText: string;
+    FMark: IAtlasDebugLifeMark;
     FOnRun: TProc;
   public
-    /// <summary>Zeile AText; ein Doppelklick reiht AOnRun im Hauptthread ein.</summary>
-    constructor Create(const AText: string; const AOnRun: TProc);
+    /// <summary>Zeile AText; ein Doppelklick reiht AOnRun im Hauptthread ein, solange AMark gilt: Die Zeile steht
+    /// auch nach dem Abmelden des Moduls noch in der Ansicht.</summary>
+    constructor Create(const AMark: IAtlasDebugLifeMark; const AText: string; const AOnRun: TProc);
     { IOTACustomMessage }
     /// <summary>Ohne Stelle: 0.</summary>
     function GetColumnNumber: Integer;
@@ -48,15 +51,12 @@ type
 
 implementation
 
-uses
-  Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Diagnostics.MainThread;
-
 { TAtlasDebugActionMessage }
 
-constructor TAtlasDebugActionMessage.Create(const AText: string; const AOnRun: TProc);
+constructor TAtlasDebugActionMessage.Create(const AMark: IAtlasDebugLifeMark; const AText: string; const AOnRun: TProc);
 begin
   inherited Create;
+  FMark := AMark;
   FText := AText;
   FOnRun := AOnRun;
 end;
@@ -109,21 +109,13 @@ begin
 end;
 
 procedure TAtlasDebugActionMessage.GotoSource(var DefaultHandling: Boolean);
-var
-  mRun: TProc;
 begin
   DefaultHandling := False;
-  mRun := FOnRun;
-  if not Assigned(mRun) then
+  // Erst nach diesem Aufruf der Meldungsansicht.
+  if Assigned(FOnRun) then
   begin
-    Exit;
+    TAtlasDebugLifeMark.Later(FMark, FOnRun);
   end;
-  // ForceQueue: Queue liefe im Hauptthread sofort, also noch in diesem Aufruf der Meldungsansicht.
-  TAtlasMainThread.ForceQueue(TAtlasFeature.Debugger,
-    procedure
-    begin
-      TAtlasGuard.Run(TAtlasFeature.Debugger, mRun);
-    end);
 end;
 
 end.

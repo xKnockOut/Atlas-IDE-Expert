@@ -5,7 +5,6 @@ unit Atlas.IDE.Debugger.Debug.Hosting.StopsLogic;
 interface
 
 uses
-  Atlas.IDE.Debugger.Debug.Hosting.Logic,
   Atlas.IDE.Debugger.Debug.Contract.Session,
   Atlas.IDE.Debugger.Debug.Contract.Threads,
   Atlas.IDE.Debugger.Debug.Contract.Exceptions,
@@ -25,44 +24,47 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.AccessViolation;
 
 type
-  /// <summary>Logik der Debug-Sitzung.</summary>
-  TAtlasDebugSessionSlot = TAtlasDebugLogic<IAtlasDebugSessionLogic>;
-  /// <summary>Logik: Threads.</summary>
-  TAtlasDebugThreadsSlot = TAtlasDebugLogic<IAtlasDebugThreadsLogic>;
-  /// <summary>Logik: Exceptions.</summary>
-  TAtlasDebugExceptionsSlot = TAtlasDebugLogic<IAtlasDebugExceptionsLogic>;
-  /// <summary>Logik: ExceptionRules.</summary>
-  TAtlasDebugExceptionRulesSlot = TAtlasDebugLogic<IAtlasDebugExceptionRulesLogic>;
-  /// <summary>Logik: ExceptionBar.</summary>
-  TAtlasDebugExceptionBarSlot = TAtlasDebugLogic<IAtlasDebugExceptionBarLogic>;
-  /// <summary>Logik: Modules.</summary>
-  TAtlasDebugModulesSlot = TAtlasDebugLogic<IAtlasDebugModulesLogic>;
-  /// <summary>Logik: AsyncOrigin.</summary>
-  TAtlasDebugAsyncOriginSlot = TAtlasDebugLogic<IAtlasDebugAsyncOriginLogic>;
-  /// <summary>Logik: NoSource.</summary>
-  TAtlasDebugNoSourceSlot = TAtlasDebugLogic<IAtlasDebugNoSourceLogic>;
-  /// <summary>Logik: StopProgress.</summary>
-  TAtlasDebugStopProgressSlot = TAtlasDebugLogic<IAtlasDebugStopProgressLogic>;
-  /// <summary>Logik: Elapsed.</summary>
-  TAtlasDebugElapsedSlot = TAtlasDebugLogic<IAtlasDebugElapsedLogic>;
-  /// <summary>Logik: Note.</summary>
-  TAtlasDebugNoteSlot = TAtlasDebugLogic<IAtlasDebugNoteLogic>;
-  /// <summary>Logik: WhyHere.</summary>
-  TAtlasDebugWhyHereSlot = TAtlasDebugLogic<IAtlasDebugWhyHereLogic>;
-  /// <summary>Logik: Bedingung am Halt zerlegen (#3927).</summary>
-  TAtlasDebugConditionSlot = TAtlasDebugLogic<IAtlasDebugConditionLogic>;
-  /// <summary>Logik: AssistantControl.</summary>
-  TAtlasDebugAssistantControlSlot = TAtlasDebugLogic<IAtlasDebugAssistantControlLogic>;
-  /// <summary>Logik: OpenedFiles.</summary>
-  TAtlasDebugOpenedFilesSlot = TAtlasDebugLogic<IAtlasDebugOpenedFilesLogic>;
-  /// <summary>Logik: EventLog.</summary>
-  TAtlasDebugEventLogSlot = TAtlasDebugLogic<IAtlasDebugEventLogLogic>;
-  /// <summary>Logik: Ausgabestellen im Ereignisprotokoll (#4002).</summary>
-  TAtlasDebugEventSitesSlot = TAtlasDebugLogic<IAtlasDebugEventSitesLogic>;
-  /// <summary>Logik: Logdateien im Ereignisprotokoll mitlesen (#4002).</summary>
-  TAtlasDebugLogTailSlot = TAtlasDebugLogic<IAtlasDebugLogTailLogic>;
-  /// <summary>Logik: AccessViolation.</summary>
-  TAtlasDebugAccessViolationSlot = TAtlasDebugLogic<IAtlasDebugAccessViolationLogic>;
+  /// <summary>Logik für Sitzung, Halt, Exceptions und Threads; die Composition füllt jedes Feld.</summary>
+  TAtlasDebugStopLogic = record
+    /// <summary>Logik der Debug-Sitzung.</summary>
+    Session: IAtlasDebugSessionLogic;
+    /// <summary>Logik: Threads.</summary>
+    Threads: IAtlasDebugThreadsLogic;
+    /// <summary>Logik: Exceptions.</summary>
+    Exceptions: IAtlasDebugExceptionsLogic;
+    /// <summary>Logik: ExceptionRules.</summary>
+    ExceptionRules: IAtlasDebugExceptionRulesLogic;
+    /// <summary>Logik: ExceptionBar.</summary>
+    ExceptionBar: IAtlasDebugExceptionBarLogic;
+    /// <summary>Logik: Modules.</summary>
+    Modules: IAtlasDebugModulesLogic;
+    /// <summary>Logik: AsyncOrigin.</summary>
+    AsyncOrigin: IAtlasDebugAsyncOriginLogic;
+    /// <summary>Logik: NoSource.</summary>
+    NoSource: IAtlasDebugNoSourceLogic;
+    /// <summary>Logik: StopProgress.</summary>
+    StopProgress: IAtlasDebugStopProgressLogic;
+    /// <summary>Logik: Elapsed.</summary>
+    Elapsed: IAtlasDebugElapsedLogic;
+    /// <summary>Logik: Note.</summary>
+    Note: IAtlasDebugNoteLogic;
+    /// <summary>Logik: WhyHere.</summary>
+    WhyHere: IAtlasDebugWhyHereLogic;
+    /// <summary>Logik: Bedingung am Halt zerlegen (#3927).</summary>
+    Condition: IAtlasDebugConditionLogic;
+    /// <summary>Logik: AssistantControl.</summary>
+    AssistantControl: IAtlasDebugAssistantControlLogic;
+    /// <summary>Logik: OpenedFiles.</summary>
+    OpenedFiles: IAtlasDebugOpenedFilesLogic;
+    /// <summary>Logik: EventLog.</summary>
+    EventLog: IAtlasDebugEventLogLogic;
+    /// <summary>Logik: Ausgabestellen im Ereignisprotokoll (#4002).</summary>
+    EventSites: IAtlasDebugEventSitesLogic;
+    /// <summary>Logik: Logdateien im Ereignisprotokoll mitlesen (#4002).</summary>
+    LogTail: IAtlasDebugLogTailLogic;
+    /// <summary>Logik: AccessViolation.</summary>
+    AccessViolation: IAtlasDebugAccessViolationLogic;
+  end;
 
 implementation
 

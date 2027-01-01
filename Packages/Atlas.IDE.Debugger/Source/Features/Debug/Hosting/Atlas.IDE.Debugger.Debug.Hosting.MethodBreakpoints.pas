@@ -31,12 +31,15 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointListMenu,
   Atlas.Plugin.Notifications.MessageSink,
   Atlas.IDE.Debugger.Debug.Hosting.Listener,
-  Atlas.IDE.Debugger.Debug.Contract;
+  Atlas.IDE.Debugger.Debug.Contract,
+  Atlas.IDE.Debugger.Debug.Hosting.Context;
 
 type
   TAtlasMethodBreakpointSessionFunc = reference to function: TLspSession;
 
   TAtlasIdeMethodBreakpoints = class
+  private
+    FDebug: TAtlasDebugContext;
   private const
     cLaunchTimeoutMs = 3000;
     cSearchTimeoutMs = 15000;
@@ -44,12 +47,16 @@ type
     cStoreWhat = 'Methodenhaltepunkte';
   private type
     TListener = class(TAtlasDebugListener, IAtlasIdeDebugLaunchCheck)
+    private
+      FOwner: TAtlasIdeMethodBreakpoints;
     public
+      /// <summary>Arbeitet für AOwner und gibt ihn nicht frei.</summary>
+      constructor Create(AOwner: TAtlasIdeMethodBreakpoints);
       /// <inheritdoc/>
       function AllowLaunch(const AProject: IOTAProject): Boolean;
       procedure DebugStarted; override;
     end;
-  private class var
+  private
     FSession: TAtlasMethodBreakpointSessionFunc;
     FMessage: TAtlasMessageSink;
     FListener: IAtlasDebugListener;
@@ -58,44 +65,57 @@ type
     FLastGroup: TAtlasMethodGroup;
     FListMenu: TAtlasIdeBreakpointListMenu;
     /// <summary>Einträge im Kontextmenü der Haltepunktliste anhängen, sobald es sie gibt.</summary>
-    class procedure AttachListMenu; static;
+    procedure AttachListMenu;
     /// <summary>Startmuster aus Markierung oder Wort am Cursor des aktiven Editors; '' ohne.</summary>
-    class function CursorPattern: string; static;
+    function CursorPattern: string;
     /// <summary>Datei der gespeicherten Gruppen unter %LOCALAPPDATA%\Atlas.</summary>
     class function StoreFile: string; static;
     /// <summary>Liest die gespeicherten Gruppen.</summary>
-    class procedure LoadStore; static;
+    procedure LoadStore;
     /// <summary>Schreibt die Gruppen; eine Datei, die sich nicht lesen ließ, bleibt unangetastet.</summary>
-    class procedure SaveStore; static;
+    procedure SaveStore;
     /// <summary>Projektdatei des aktiven Projekts; leer ohne.</summary>
     class function ActiveProject: string; static;
     /// <summary>Server fragen; False ohne Server oder bei Fehler (AError).</summary>
-    class function Search(const AQuery: TAtlasMethodQuery; ATimeoutMs: Cardinal; out AAnswer: TAtlasMethodAnswer;
-      out AError: string): Boolean; static;
+    function Search(const AQuery: TAtlasMethodQuery; ATimeoutMs: Cardinal; out AAnswer: TAtlasMethodAnswer;
+      out AError: string): Boolean;
     /// <summary>Haltepunkte für AHits in der Gruppe anlegen; Zahl der neuen.</summary>
-    class function Place(const AGroup: TAtlasMethodGroup; const AHits: TAtlasMethodHits): Integer; static;
+    function Place(const AGroup: TAtlasMethodGroup; const AHits: TAtlasMethodHits): Integer;
     /// <summary>Quelltext-Haltepunkte der Gruppe APattern.</summary>
-    class function GroupBreakpoints(const APattern: string): TArray<IOTABreakpoint>; static;
+    function GroupBreakpoints(const APattern: string): TArray<IOTABreakpoint>;
     /// <summary>Ergänzt in den mitwachsenden Gruppen von AProject Haltepunkte auf neue Methoden.</summary>
-    class procedure Grow(const AProject: string); static;
+    procedure Grow(const AProject: string);
     /// <summary>Schaltet alle Haltepunkte der Gruppe AGroup ein oder aus.</summary>
-    class procedure ToggleGroup(const AGroup: TAtlasMethodGroup); static;
+    procedure ToggleGroup(const AGroup: TAtlasMethodGroup);
     /// <summary>Gruppen des aktiven Projekts mit Zahl ihrer Haltepunkte.</summary>
-    class function States: TAtlasMethodGroupStates; static;
+    function States: TAtlasMethodGroupStates;
     /// <summary>Entfernt die Gruppe AGroup samt ihren Haltepunkten.</summary>
-    class procedure RemoveGroup(const AGroup: TAtlasMethodGroup); static;
+    procedure RemoveGroup(const AGroup: TAtlasMethodGroup);
+    /// <summary>Einträge des Kontextmenüs der Haltepunktliste: die beiden Befehle.</summary>
+    function NewListMenu: TAtlasIdeBreakpointListMenu;
+    /// <summary>Suche für den Dialog; eigene Routine, damit die Methodenreferenz nichts weiter festhält.</summary>
+    function SearchFunc: TAtlasMethodSearch;
+    /// <summary>Gruppen des aktiven Projekts mit ihren Haltepunkten; eigene Routine für die Methodenreferenz.
+    /// </summary>
+    function StatesFunc: TAtlasMethodGroupStatesFunc;
+    /// <summary>Aktion „Gruppe ein- oder ausschalten“ für das Fenster.</summary>
+    function ToggleFunc: TAtlasMethodGroupAction;
+    /// <summary>Aktion „Gruppe entfernen“ für das Fenster.</summary>
+    function RemoveFunc: TAtlasMethodGroupAction;
   public
+    /// <summary>Legt den Teil an; er arbeitet mit den übergebenen Diensten und gibt sie nicht frei.</summary>
+    constructor Create(ADebug: TAtlasDebugContext);
     /// <summary>Teil starten: Zuhörer bei der Debug-Sitzung anmelden, Gruppen laden. ASession liefert die laufende
     /// Sitzung (nil ohne), AMessage schreibt eine Zeile in die Meldungsansicht.</summary>
-    class procedure Start(const ASession: TAtlasMethodBreakpointSessionFunc; const AMessage: TProc<string>); static;
+    procedure Start(const ASession: TAtlasMethodBreakpointSessionFunc; const AMessage: TProc<string>);
     /// <summary>Meldet ab und gibt alles frei.</summary>
-    class procedure Release; static;
+    procedure Release;
     /// <summary>Sind die Methodenhaltepunkte gestartet?</summary>
-    class function Started: Boolean; static;
+    function Started: Boolean;
     /// <summary>Befehl Atlas.MethodBreakpoints: Dialog zeigen und Haltepunkte setzen.</summary>
-    class procedure Run; static;
+    procedure Run;
     /// <summary>Befehl Atlas.MethodBreakpointGroups: Gruppen des aktiven Projekts verwalten.</summary>
-    class procedure RunGroups; static;
+    procedure RunGroups;
   end;
 
 implementation
@@ -107,8 +127,6 @@ uses
   Atlas.Plugin.Files.DataFile,
   Atlas.IDE.Debugger.Debug.Hosting.CommandsTexts,
   Atlas.IDE.Debugger.Debug.Hosting.MethodBreakpointsTexts,
-  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic,
-  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic,
   Atlas.ToolsApi.Files.Service,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.IDE.Debugger.Debug.Hosting.Breakpoints,
@@ -118,9 +136,15 @@ uses
 
 { TAtlasIdeMethodBreakpoints.TListener }
 
+constructor TAtlasIdeMethodBreakpoints.TListener.Create(AOwner: TAtlasIdeMethodBreakpoints);
+begin
+  inherited Create;
+  FOwner := AOwner;
+end;
+
 procedure TAtlasIdeMethodBreakpoints.TListener.DebugStarted;
 begin
-  TAtlasIdeMethodBreakpoints.AttachListMenu;
+  FOwner.AttachListMenu;
 end;
 
 function TAtlasIdeMethodBreakpoints.TListener.AllowLaunch(const AProject: IOTAProject): Boolean;
@@ -129,30 +153,37 @@ begin
   Result := True;
   if AProject <> nil then
   begin
-    TAtlasIdeMethodBreakpoints.Grow(AProject.FileName);
+    FOwner.Grow(AProject.FileName);
   end;
 end;
 
-/// <summary>Einträge des Kontextmenüs der Haltepunktliste: die beiden Befehle.</summary>
-function NewListMenu: TAtlasIdeBreakpointListMenu;
+{ TAtlasIdeMethodBreakpoints }
+
+constructor TAtlasIdeMethodBreakpoints.Create(ADebug: TAtlasDebugContext);
 begin
-  Result := TAtlasIdeBreakpointListMenu.CreateMenu(
+  inherited Create;
+  FDebug := ADebug;
+end;
+
+function TAtlasIdeMethodBreakpoints.NewListMenu: TAtlasIdeBreakpointListMenu;
+begin
+  Result := TAtlasIdeBreakpointListMenu.CreateMenu(FDebug, 
     TArray<string>.Create(TAtlasDebugCommandsStrings.Text(TAtlasDebugCommandsTextId.MethodBreakpointsCommand),
     TAtlasDebugCommandsStrings.Text(TAtlasDebugCommandsTextId.MethodBreakpointsGroupsCommand)),
     TArray<TProc>.Create(
     procedure
     begin
-      TAtlasIdeMethodBreakpoints.Run;
+      Run;
     end,
     procedure
     begin
-      TAtlasIdeMethodBreakpoints.RunGroups;
+      RunGroups;
     end));
 end;
 
 { TAtlasIdeMethodBreakpoints }
 
-class procedure TAtlasIdeMethodBreakpoints.AttachListMenu;
+procedure TAtlasIdeMethodBreakpoints.AttachListMenu;
 begin
   if FListMenu <> nil then
   begin
@@ -160,7 +191,7 @@ begin
   end;
 end;
 
-class function TAtlasIdeMethodBreakpoints.CursorPattern: string;
+function TAtlasIdeMethodBreakpoints.CursorPattern: string;
 var
   mView: IOTAEditView;
   mBlock: IOTAEditBlock;
@@ -184,7 +215,7 @@ begin
   end;
   mCursor := mView.CursorPos;
   mLine := TAtlasEditorBuffer.LineText(mView, mCursor.Line);
-  Result := TAtlasDebugMethodBreakpointsSlot.Get.StartPattern(TAtlasDebugEvaluateSlot.Get.ExpressionAt(mLine,
+  Result := FDebug.BreakpointLogic.MethodBreakpoints.StartPattern(FDebug.ValueLogic.Evaluate.ExpressionAt(mLine,
     TLspSession.ColumnToIndex(mLine, mCursor.Col, TAtlasEditorBuffer.TabWidth(mView.Buffer))), mLine);
 end;
 
@@ -193,7 +224,7 @@ begin
   Result := TPath.Combine(TPath.Combine(TAppData.Local, 'Atlas'), cFileName);
 end;
 
-class procedure TAtlasIdeMethodBreakpoints.LoadStore;
+procedure TAtlasIdeMethodBreakpoints.LoadStore;
 begin
   // Gesperrt: leer beginnen und die Datei nicht überschreiben; TAtlasDataFile protokolliert ohne Pfad.
   FStoreKept := not TAtlasDataFile.Writable(TAtlasDataFile.Load(StoreFile, cStoreWhat,
@@ -203,7 +234,7 @@ begin
     end));
 end;
 
-class procedure TAtlasIdeMethodBreakpoints.SaveStore;
+procedure TAtlasIdeMethodBreakpoints.SaveStore;
 begin
   if (FStore = nil) or FStoreKept then
   begin
@@ -229,7 +260,7 @@ begin
   end;
 end;
 
-class function TAtlasIdeMethodBreakpoints.Place(const AGroup: TAtlasMethodGroup;
+function TAtlasIdeMethodBreakpoints.Place(const AGroup: TAtlasMethodGroup;
   const AHits: TAtlasMethodHits): Integer;
 var
   mHit: TAtlasMethodHit;
@@ -244,7 +275,7 @@ begin
     end;
     // Steht dort schon ein Haltepunkt des Benutzers, bleibt er, wie er ist (Add liefert nil).
     mBreakpoint := TAtlasIdeBreakpoints.Add(mHit.FileName, mHit.Line,
-      TAtlasDebugMethodBreakpointsSlot.Get.GroupName(AGroup.Pattern));
+      FDebug.BreakpointLogic.MethodBreakpoints.GroupName(AGroup.Pattern));
     if mBreakpoint = nil then
     begin
       Continue;
@@ -271,7 +302,7 @@ begin
   end;
 end;
 
-class function TAtlasIdeMethodBreakpoints.GroupBreakpoints(const APattern: string): TArray<IOTABreakpoint>;
+function TAtlasIdeMethodBreakpoints.GroupBreakpoints(const APattern: string): TArray<IOTABreakpoint>;
 var
   mServices: IOTADebuggerServices;
   mIndex, mCount: Integer;
@@ -284,7 +315,7 @@ begin
   begin
     Exit;
   end;
-  mName := TAtlasDebugMethodBreakpointsSlot.Get.GroupName(APattern);
+  mName := FDebug.BreakpointLogic.MethodBreakpoints.GroupName(APattern);
   // Höchstens alle Haltepunkte; am Ende auf die gefundenen kürzen.
   SetLength(Result, mServices.SourceBkptCount);
   mCount := 0;
@@ -300,7 +331,7 @@ begin
   SetLength(Result, mCount);
 end;
 
-class procedure TAtlasIdeMethodBreakpoints.ToggleGroup(const AGroup: TAtlasMethodGroup);
+procedure TAtlasIdeMethodBreakpoints.ToggleGroup(const AGroup: TAtlasMethodGroup);
 var
   mBreakpoints: TArray<IOTABreakpoint>;
   mEnabled: TArray<Boolean>;
@@ -314,7 +345,7 @@ begin
     mEnabled[mIndex] := mBreakpoints[mIndex].Enabled;
   end;
   // Alle an: alle aus; sonst alle an.
-  mState := TAtlasDebugMethodBreakpointsSlot.Get.ToggleTo(mEnabled);
+  mState := FDebug.BreakpointLogic.MethodBreakpoints.ToggleTo(mEnabled);
   for mIndex := 0 to High(mBreakpoints) do
   begin
     mBreakpoints[mIndex].Enabled := mState;
@@ -332,7 +363,9 @@ begin
     end;
 end;
 
-class function TAtlasIdeMethodBreakpoints.Search(const AQuery: TAtlasMethodQuery; ATimeoutMs: Cardinal;
+{ TAtlasIdeMethodBreakpoints }
+
+function TAtlasIdeMethodBreakpoints.Search(const AQuery: TAtlasMethodQuery; ATimeoutMs: Cardinal;
   out AAnswer: TAtlasMethodAnswer; out AError: string): Boolean;
 var
   mSession: TLspSession;
@@ -352,10 +385,10 @@ begin
   end;
   try
     mAnswer := mSession.RunCommand(cAtlasMethodBreakpointsCommand,
-      TAtlasDebugMethodBreakpointsSlot.Get.Arguments(AQuery),
+      FDebug.BreakpointLogic.MethodBreakpoints.Arguments(AQuery),
       ATimeoutMs);
     try
-      Result := TAtlasDebugMethodBreakpointsSlot.Get.ReadAnswer(mAnswer, UriToPathFunc(), AAnswer);
+      Result := FDebug.BreakpointLogic.MethodBreakpoints.ReadAnswer(mAnswer, UriToPathFunc(), AAnswer);
     finally
       mAnswer.Free;
     end;
@@ -368,7 +401,7 @@ begin
   end;
 end;
 
-class function TAtlasIdeMethodBreakpoints.States: TAtlasMethodGroupStates;
+function TAtlasIdeMethodBreakpoints.States: TAtlasMethodGroupStates;
 var
   mGroup: TAtlasMethodGroup;
   mState: TAtlasMethodGroupState;
@@ -395,7 +428,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeMethodBreakpoints.Grow(const AProject: string);
+procedure TAtlasIdeMethodBreakpoints.Grow(const AProject: string);
 var
   mGroups: TAtlasMethodGroups;
   mGroup: TAtlasMethodGroup;
@@ -419,18 +452,18 @@ begin
     begin
       Continue;
     end;
-    mNew := TAtlasDebugMethodBreakpointsSlot.Get.NewHits(mGroup, mAnswer.Hits);
+    mNew := FDebug.BreakpointLogic.MethodBreakpoints.NewHits(mGroup, mAnswer.Hits);
     if mNew = nil then
     begin
       Continue;
     end;
     Place(mGroup, mNew);
-    TAtlasDebugMethodBreakpointsSlot.Get.Learn(mGroup, mNew);
+    FDebug.BreakpointLogic.MethodBreakpoints.Learn(mGroup, mNew);
     FStore.Put(AProject, mGroup);
     mChanged := True;
     FMessage.Say(TAtlasMethodBreakpointsStrings.Fmt(TAtlasMethodBreakpointsTextId.MethodBreakpointsGrown, [Length(mNew),
       mGroup.Pattern,
-      TAtlasDebugMethodBreakpointsSlot.Get.HitNames(mNew)]));
+      FDebug.BreakpointLogic.MethodBreakpoints.HitNames(mNew)]));
   end;
   if mChanged then
   begin
@@ -438,18 +471,17 @@ begin
   end;
 end;
 
-/// <summary>Suche für den Dialog; eigene Routine, damit die Methodenreferenz nichts weiter festhält.</summary>
-function SearchFunc: TAtlasMethodSearch;
+function TAtlasIdeMethodBreakpoints.SearchFunc: TAtlasMethodSearch;
 begin
   Result :=
     function(const AQuery: TAtlasMethodQuery; out AAnswer: TAtlasMethodAnswer; out AError: string): Boolean
     begin
-      Result := TAtlasIdeMethodBreakpoints.Search(AQuery, TAtlasIdeMethodBreakpoints.cSearchTimeoutMs, AAnswer,
+      Result := Search(AQuery, TAtlasIdeMethodBreakpoints.cSearchTimeoutMs, AAnswer,
         AError);
     end;
 end;
 
-class procedure TAtlasIdeMethodBreakpoints.RemoveGroup(const AGroup: TAtlasMethodGroup);
+procedure TAtlasIdeMethodBreakpoints.RemoveGroup(const AGroup: TAtlasMethodGroup);
 var
   mBreakpoints: TArray<IOTABreakpoint>;
   mCount: Integer;
@@ -467,21 +499,21 @@ begin
     mCount]));
 end;
 
-class procedure TAtlasIdeMethodBreakpoints.Start(const ASession: TAtlasMethodBreakpointSessionFunc;
+procedure TAtlasIdeMethodBreakpoints.Start(const ASession: TAtlasMethodBreakpointSessionFunc;
   const AMessage: TProc<string>);
 begin
   FSession := ASession;
   FMessage := TAtlasMessageSink.Create(AMessage);
   if FStore = nil then
   begin
-    FStore := TAtlasDebugMethodBreakpointsSlot.Get.NewStore();
+    FStore := FDebug.BreakpointLogic.MethodBreakpoints.NewStore();
     LoadStore;
   end;
   if FListener = nil then
   begin
-    FListener := TListener.Create;
-    TAtlasIdeDebugSession.AddListener(FListener);
-    TAtlasIdeDebugSession.Start;
+    FListener := TListener.Create(Self);
+    FDebug.Session.AddListener(FListener);
+    FDebug.Session.Start;
   end;
   if FListMenu = nil then
   begin
@@ -490,12 +522,12 @@ begin
   AttachListMenu;
 end;
 
-class procedure TAtlasIdeMethodBreakpoints.Release;
+procedure TAtlasIdeMethodBreakpoints.Release;
 begin
   FreeAndNil(FListMenu);
   if FListener <> nil then
   begin
-    TAtlasIdeDebugSession.RemoveListener(FListener);
+    FDebug.Session.RemoveListener(FListener);
   end;
   FListener := nil;
   FSession := nil;
@@ -504,12 +536,12 @@ begin
   FLastGroup := Default(TAtlasMethodGroup);
 end;
 
-class function TAtlasIdeMethodBreakpoints.Started: Boolean;
+function TAtlasIdeMethodBreakpoints.Started: Boolean;
 begin
   Result := FListener <> nil;
 end;
 
-class procedure TAtlasIdeMethodBreakpoints.Run;
+procedure TAtlasIdeMethodBreakpoints.Run;
 var
   mGroup, mKnown: TAtlasMethodGroup;
   mSelected: TAtlasMethodHits;
@@ -524,8 +556,8 @@ begin
   // Das Wort am Cursor gibt das Muster vor; ein neues Muster beginnt ohne Bedingung und Mitwachsen.
   mStart := CursorPattern;
   // Gesehen ist, was diese Gruppe schon kannte; der Dialog nimmt die neuen Treffer dazu.
-  mGroup := TAtlasDebugMethodBreakpointsSlot.Get.StartGroup(FLastGroup, mStart);
-  if not TAtlasMethodBreakpointsDialog.Execute(mGroup, SearchFunc(), mSelected) then
+  mGroup := FDebug.BreakpointLogic.MethodBreakpoints.StartGroup(FLastGroup, mStart);
+  if not TAtlasMethodBreakpointsDialog.Execute(FDebug, mGroup, SearchFunc(), mSelected) then
   begin
     Exit;
   end;
@@ -533,11 +565,11 @@ begin
   // Schon gesehene Treffer einer gleichnamigen Gruppe bleiben gesehen.
   if FStore.Find(mProject, mGroup.Pattern, mKnown) then
   begin
-    TAtlasDebugMethodBreakpointsSlot.Get.MergeKnown(mGroup, mKnown.Known);
+    FDebug.BreakpointLogic.MethodBreakpoints.MergeKnown(mGroup, mKnown.Known);
   end;
   FMessage.Say(TAtlasMethodBreakpointsStrings.Fmt(TAtlasMethodBreakpointsTextId.MethodBreakpointsCreated, [Place(mGroup,
     mSelected),
-    TAtlasDebugMethodBreakpointsSlot.Get.GroupName(mGroup.Pattern)]));
+    FDebug.BreakpointLogic.MethodBreakpoints.GroupName(mGroup.Pattern)]));
   FLastGroup := mGroup;
   FLastGroup.Known := nil;
   if mProject <> '' then
@@ -547,36 +579,34 @@ begin
   end;
 end;
 
-/// <summary>Gruppen des aktiven Projekts mit ihren Haltepunkten; eigene Routine für die Methodenreferenz.
-/// </summary>
-function StatesFunc: TAtlasMethodGroupStatesFunc;
+function TAtlasIdeMethodBreakpoints.StatesFunc: TAtlasMethodGroupStatesFunc;
 begin
   Result :=
     function: TAtlasMethodGroupStates
     begin
-      Result := TAtlasIdeMethodBreakpoints.States;
+      Result := States;
     end;
 end;
 
-function ToggleFunc: TAtlasMethodGroupAction;
+function TAtlasIdeMethodBreakpoints.ToggleFunc: TAtlasMethodGroupAction;
 begin
   Result :=
     procedure(const AGroup: TAtlasMethodGroup)
     begin
-      TAtlasIdeMethodBreakpoints.ToggleGroup(AGroup);
+      ToggleGroup(AGroup);
     end;
 end;
 
-function RemoveFunc: TAtlasMethodGroupAction;
+function TAtlasIdeMethodBreakpoints.RemoveFunc: TAtlasMethodGroupAction;
 begin
   Result :=
     procedure(const AGroup: TAtlasMethodGroup)
     begin
-      TAtlasIdeMethodBreakpoints.RemoveGroup(AGroup);
+      RemoveGroup(AGroup);
     end;
 end;
 
-class procedure TAtlasIdeMethodBreakpoints.RunGroups;
+procedure TAtlasIdeMethodBreakpoints.RunGroups;
 begin
   if not Started then
   begin

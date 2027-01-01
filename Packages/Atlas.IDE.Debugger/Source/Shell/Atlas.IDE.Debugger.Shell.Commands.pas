@@ -10,43 +10,77 @@ unit Atlas.IDE.Debugger.Shell.Commands;
 interface
 
 uses
-  Atlas.IDE.Debugger.Adapters.Module;
+  Atlas.IDE.Base.Foundation.Modules,
+  System.SysUtils,
+  Atlas.IDE.Debugger.Adapters.Module,
+  Atlas.IDE.Debugger.Debug.Composition.Objects;
 
-/// <summary>Beiträge der Modulklasse: eigene vor denen der Teile AParts; Einstellungen erst die der Teile.</summary>
-function DebugModuleHooks(const AParts: TAtlasDebugModuleHooks): TAtlasDebugModuleHooks;
+type
+  /// <summary>Eigene Beiträge der Modulklasse.</summary>
+  TAtlasDebugCommandsShell = class
+  private
+    FObjects: TAtlasDebugObjects;
+    /// <summary>Ist „Gezielt hineinspringen“ (#836) an?</summary>
+    function StepIntoTargetVisible: Boolean;
+    /// <summary>Läuft der Schrittfilter (#850)?</summary>
+    function StepFilterRunning: Boolean;
+    /// <summary>Taste von „Gezielt hineinspringen“ unter der Sicherung des Debuggers (#493): nur im angehaltenen
+    /// Zustand; sonst (und nach einem Fehler) geht die Taste an die IDE.</summary>
+    function TryStepInto: Boolean;
+    /// <summary>Befehl Atlas.DebugJustMyCode: „Nur eigener Code“ umschalten.</summary>
+    procedure ToggleDebugJustMyCode;
+    /// <summary>Eigene Befehle der Modulklasse.</summary>
+    function DebugCommands: TArray<TAtlasModuleCommand>;
+    /// <summary>Eigene Tasten der Modulklasse.</summary>
+    function DebugKeys: TArray<TAtlasModuleKey>;
+    /// <summary>Geänderte Einstellungen an die eigenen Teile geben.</summary>
+    procedure ApplyDebugSettings;
+    /// <summary>Nach einem Wechsel des IDE-Themas.</summary>
+    procedure DebugThemeChanged;
+    /// <summary>Eine andere Ansicht des Editors ist vorn.</summary>
+    procedure DebugEditorViewActivated;
+    /// <summary>Text eines Werts im Tooltip: eigene Regel vor Visualisierer; '' ohne.</summary>
+    function DebugHoverValue(const AExpression: string; const ATypeChain: TArray<string>; const AText: string): string;
+  public
+    /// <summary>Arbeitet mit AObjects; die Objekte müssen dieses überleben.</summary>
+    constructor Create(AObjects: TAtlasDebugObjects);
+    /// <summary>Beiträge der Modulklasse: eigene vor denen der Teile AParts; Einstellungen erst die der
+    /// Teile.</summary>
+    function DebugModuleHooks(const AParts: TAtlasDebugModuleHooks): TAtlasDebugModuleHooks;
+  end;
 
 implementation
 
 uses
-  System.SysUtils,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Debugger.Debug.Hosting.Exceptions,
-  Atlas.IDE.Debugger.Debug.Hosting.OwnCode,
-  Atlas.IDE.Debugger.Debug.Hosting.ExceptionBar,
   Atlas.IDE.Debugger.Debug.Hosting.Settings,
-  Atlas.IDE.Debugger.Debug.Hosting.Visualizers,
-  Atlas.IDE.Debugger.Debug.Hosting.DisplayRules,
-  Atlas.IDE.Debugger.Debug.Hosting.StepInto,
-  Atlas.IDE.Debugger.Debug.Hosting.StepFilter,
   Atlas.IDE.Debugger.Debug.Hosting.CommandsTexts,
   Atlas.IDE.Debugger.Shell.Entries,
   Atlas.IDE.Debugger.Shell.Session;
 
+{ TAtlasDebugCommandsShell }
+
+constructor TAtlasDebugCommandsShell.Create(AObjects: TAtlasDebugObjects);
+begin
+  inherited Create;
+  FObjects := AObjects;
+end;
 
 function DebugExceptionsVisible: Boolean;
 begin
   Result := TAtlasDebuggerSettings.Current.DebugExceptionHistory;
 end;
-function StepIntoTargetVisible: Boolean;
+{ TAtlasDebugCommandsShell }
+
+function TAtlasDebugCommandsShell.StepIntoTargetVisible: Boolean;
 begin
-  Result := TAtlasIdeStepInto.Enabled;
+  Result := FObjects.Run.StepInto.Enabled;
 end;
-function StepFilterRunning: Boolean;
+function TAtlasDebugCommandsShell.StepFilterRunning: Boolean;
 begin
-  Result := TAtlasIdeDebugStepFilter.Started;
+  Result := FObjects.Run.StepFilter.Started;
 end;
 /// <summary>Taste von „Gezielt hineinspringen“ (#836); 0, solange debug.stepIntoTarget aus ist.</summary>
 function StepIntoTargetKey: Integer;
@@ -57,9 +91,9 @@ begin
     Result := TAtlasSettings.Current.DebugStepIntoTargetKey;
   end;
 end;
-/// <summary>Taste von „Gezielt hineinspringen“ unter der Sicherung des Debuggers (#493): nur im angehaltenen
-/// Zustand; sonst (und nach einem Fehler) geht die Taste an die IDE.</summary>
-function TryStepInto: Boolean;
+{ TAtlasDebugCommandsShell }
+
+function TAtlasDebugCommandsShell.TryStepInto: Boolean;
 var
   mDone: Boolean;
 begin
@@ -67,42 +101,42 @@ begin
   TAtlasGuard.Run(TAtlasFeature.Debugger,
     procedure
     begin
-      mDone := TAtlasIdeStepInto.TryRun;
+      mDone := FObjects.Run.StepInto.TryRun;
     end);
   Result := mDone;
 end;
-procedure ToggleDebugJustMyCode;
+procedure TAtlasDebugCommandsShell.ToggleDebugJustMyCode;
 begin
-  TAtlasIdeDebugOwnCode.ToggleSetting(TAtlasIdeHost.Messages());
+  FObjects.Stops.OwnCode.ToggleSetting(TAtlasIdeHost.Messages());
 end;
-function DebugCommands: TArray<TAtlasModuleCommand>;
+function TAtlasDebugCommandsShell.DebugCommands: TArray<TAtlasModuleCommand>;
 begin
   Result := [
     // Gezielt hineinspringen (#836); nur sichtbar, solange debug.stepIntoTarget an ist.
     TAtlasDebugModule.CommandWithKey('Atlas.StepIntoTarget', TAtlasDebugCommandsStrings.StepIntoTargetCommand,
-      TAtlasIdeStepInto.Run,
+      FObjects.Run.StepInto.Run,
       StepIntoTargetVisible, StepIntoTargetKey),
     // Schrittfilter (#850): Das Fenster schaltet debug.stepFilters selbst, deshalb immer sichtbar.
     TAtlasDebugModule.Command('Atlas.StepFilters',
       TAtlasDebugCommandsStrings.Text(TAtlasDebugCommandsTextId.StepFilterWindowCommand),
-      TAtlasIdeDebugStepFilter.ShowWindow,
+      FObjects.Run.StepFilter.ShowWindow,
       nil),
     TAtlasDebugModule.Command('Atlas.StepIntoAnyway',
       TAtlasDebugCommandsStrings.Text(TAtlasDebugCommandsTextId.StepFilterStepIntoAnywayCommand),
-      TAtlasIdeDebugStepFilter.StepIntoAnyway, StepFilterRunning),
+      FObjects.Run.StepFilter.StepIntoAnyway, StepFilterRunning),
     // Routine an der Schreibmarke in debug.stepFilters.patterns aufnehmen bzw. entfernen (#850); der Aufruf meldet,
     // was danach noch filtert.
     TAtlasDebugModule.Command('Atlas.StepFilterSkip',
       TAtlasDebugCommandsStrings.Text(TAtlasDebugCommandsTextId.StepFilterSkipCommand),
-      TAtlasIdeDebugStepFilter.SkipAtCursor, nil),
+      FObjects.Run.StepFilter.SkipAtCursor, nil),
     TAtlasDebugModule.Command('Atlas.StepFilterUnskip',
       TAtlasDebugCommandsStrings.Text(TAtlasDebugCommandsTextId.StepFilterUnskipCommand),
-      TAtlasIdeDebugStepFilter.UnskipAtCursor,
+      FObjects.Run.StepFilter.UnskipAtCursor,
       nil),
     // Exception-Verlauf (#517); nur sichtbar, solange debug.exceptionHistory an ist.
     TAtlasDebugModule.Command('Atlas.DebugExceptions',
       TAtlasDebugCommandsStrings.Text(TAtlasDebugCommandsTextId.DebugExceptionsCommand),
-      TAtlasIdeDebugExceptions.ShowWindow,
+      FObjects.Stops.Exceptions.ShowWindow,
       DebugExceptionsVisible),
     // Nur eigener Code (#578): schaltet debug.justMyCode um, deshalb immer sichtbar.
     TAtlasDebugModule.Command('Atlas.DebugJustMyCode',
@@ -111,7 +145,7 @@ begin
     // Exception-Leiste (#783): Dialog der IDE für die laufende Debug-Sitzung.
     TAtlasDebugModule.Command('Atlas.DebugExceptionIdeDialog',
       TAtlasDebugCommandsStrings.Text(TAtlasDebugCommandsTextId.DebugBannerIdeDialogCommand),
-      TAtlasIdeDebugExceptionBar.ToggleIdeDialog, DebugExceptionBarVisible)];
+      FObjects.Stops.ExceptionBar.ToggleIdeDialog, DebugExceptionBarVisible)];
 end;
 
 /// <summary>Ist ein Projekt geladen? Ohne Projekt gibt es nichts zu debuggen.</summary>
@@ -189,7 +223,9 @@ begin
     ContextEntry('Atlas.DebugThreadsThawAll', WhileDebugging)];
 end;
 
-function DebugKeys: TArray<TAtlasModuleKey>;
+{ TAtlasDebugCommandsShell }
+
+function TAtlasDebugCommandsShell.DebugKeys: TArray<TAtlasModuleKey>;
 var
   mKey: TAtlasModuleKey;
 begin
@@ -206,47 +242,46 @@ begin
   Result := [mKey];
 end;
 
-procedure ApplyDebugSettings;
+procedure TAtlasDebugCommandsShell.ApplyDebugSettings;
 begin
   // debug.exceptionHistory (#517).
-  TAtlasIdeDebugExceptions.ApplySettings;
+  FObjects.Stops.Exceptions.ApplySettings;
   // debug.exceptionBanner* (#783).
-  TAtlasIdeDebugExceptionBar.ApplySettings;
+  FObjects.Stops.ExceptionBar.ApplySettings;
   // debug.stepFilters* (#850): Fenster mit dem gespeicherten Stand, Treffer neuer Muster zählen.
-  TAtlasIdeDebugStepFilter.ApplySettings;
+  FObjects.Run.StepFilter.ApplySettings;
   // debug.visualizers aus: abmelden; Arten geändert: neu anmelden (#835).
-  TAtlasIdeVisualizers.ApplySettings;
+  FObjects.Values.Visualizers.ApplySettings;
   // debug.displayRules aus: abmelden; an: Regeln beim nächsten Takt neu lesen (#854).
-  TAtlasIdeDisplayRules.ApplySettings;
+  FObjects.Values.DisplayRules.ApplySettings;
 end;
 
-procedure DebugThemeChanged;
+procedure TAtlasDebugCommandsShell.DebugThemeChanged;
 begin
-  TAtlasIdeDebugExceptions.ThemeChanged;
-  TAtlasIdeDebugExceptionBar.ThemeChanged;
-  TAtlasIdeDebugStepFilter.ThemeChanged;
+  FObjects.Stops.Exceptions.ThemeChanged;
+  FObjects.Stops.ExceptionBar.ThemeChanged;
+  FObjects.Run.StepFilter.ThemeChanged;
 end;
 
-procedure DebugEditorViewActivated;
+procedure TAtlasDebugCommandsShell.DebugEditorViewActivated;
 begin
   // Gezielt hineinspringen (#836): Die Liste gehört zum Ausführungspunkt in der bisherigen Ansicht.
-  TAtlasGuard.Run(TAtlasFeature.Debugger, TAtlasIdeStepInto.Dismiss);
+  TAtlasGuard.Run(TAtlasFeature.Debugger, FObjects.Run.StepInto.Dismiss);
 end;
 
-function DebugHoverValue(const AExpression: string; const ATypeChain: TArray<string>;
+function TAtlasDebugCommandsShell.DebugHoverValue(const AExpression: string; const ATypeChain: TArray<string>;
   const AText: string): string;
 begin
   // Eigene Regel des Typs vor den Visualisierern für Bibliothekstypen (#835, #854); beide liefern '', solange ihr
   // Teil nicht läuft.
-  Result := TAtlasIdeDisplayRules.HoverText(AExpression, ATypeChain);
+  Result := FObjects.Values.DisplayRules.HoverText(AExpression, ATypeChain);
   if Result = '' then
   begin
-    Result := TAtlasIdeVisualizers.HoverText(AExpression, ATypeChain, AText);
+    Result := FObjects.Values.Visualizers.HoverText(AExpression, ATypeChain, AText);
   end;
 end;
 
-/// <summary>Beiträge der Teile AParts mit den eigenen der Modulklasse.</summary>
-function DebugModuleHooks(const AParts: TAtlasDebugModuleHooks): TAtlasDebugModuleHooks;
+function TAtlasDebugCommandsShell.DebugModuleHooks(const AParts: TAtlasDebugModuleHooks): TAtlasDebugModuleHooks;
 var
   mParts: TAtlasDebugModuleHooks;
 begin

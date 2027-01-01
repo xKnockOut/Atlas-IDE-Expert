@@ -47,7 +47,8 @@ uses
   Atlas.Text.StepFilter,
   Atlas.IDE.Debugger.Debug.Internals.StepFilter,
   Atlas.IDE.Debugger.Debug.Hosting.StepFilterFrame,
-  Atlas.IDE.Debugger.Debug.Contract.StepFilter;
+  Atlas.IDE.Debugger.Debug.Contract.StepFilter,
+  Atlas.Tests.DebugLogic;
 
 type
   TChangeLog = class
@@ -157,6 +158,7 @@ begin
   mHost := TForm.CreateNew(nil);
   try
     mFrame := TAtlasDebugStepFilterFrame.Create(mHost);
+    mFrame.Debug := TestDebugLogic;
     mFrame.Parent := mHost;
     mFrame.HandleNeeded;
     mFrame.SetOptions(True, [TStepFilterKind.Getters], TArray<string>.Create('*.Log*'));
@@ -211,6 +213,7 @@ begin
   mHost := TForm.CreateNew(nil);
   try
     mFrame := TAtlasDebugStepFilterFrame.Create(mHost);
+    mFrame.Debug := TestDebugLogic;
     mFrame.Parent := mHost;
     mFrame.HandleNeeded;
     mFrame.Hooks.Change := Watch(mLog);
@@ -236,6 +239,7 @@ begin
   mHost := TForm.CreateNew(nil);
   try
     mFrame := TAtlasDebugStepFilterFrame.Create(mHost);
+    mFrame.Debug := TestDebugLogic;
     mFrame.Parent := mHost;
     mFrame.HandleNeeded;
     mFrame.SetOptions(True, [], TArray<string>.Create('A.*', 'B.*'));

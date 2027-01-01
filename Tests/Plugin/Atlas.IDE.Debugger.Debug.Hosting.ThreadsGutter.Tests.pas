@@ -6,15 +6,22 @@
 interface
 
 uses
-  DUnitX.TestFramework;
+  DUnitX.TestFramework,
+  Atlas.IDE.Debugger.Debug.Hosting.Context,
+  Atlas.IDE.Debugger.Debug.Hosting.ThreadsInSource;
 
 type
   [TestFixture]
   [Category('Atlas.IDE.Debugger')]
   TAtlasThreadsGutterTests = class
+  private
+    FDebug: TAtlasDebugContext;
+    FPart: TAtlasIdeDebugThreadsInSource;
   public
     [Setup]
     procedure Setup;
+    [TearDown]
+    procedure TearDown;
     /// <summary>Teil des Debuggers, eigenes Element der Rinne.</summary>
     [Test]
     procedure BelongsToDebuggerAndThreads;
@@ -29,6 +36,7 @@ type
 implementation
 
 uses
+  System.SysUtils,
   System.Types,
   System.UITypes,
   Vcl.Graphics,
@@ -36,9 +44,11 @@ uses
   Atlas.Plugin.Editor.Elements,
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Palette,
-  Atlas.ToolsApi.Editor.GutterMarks,
+  Atlas.ToolsApi.Editor.GutterCanvas,
+  Atlas.ToolsApi.Editor.Contract.GutterLayer,
   Atlas.IDE.Debugger.Debug.Composition,
-  Atlas.IDE.Debugger.Debug.Hosting.ThreadsGutter;
+  Atlas.IDE.Debugger.Debug.Hosting.ThreadsGutter,
+  Atlas.IDE.Debugger.Debug.Hosting.Host;
 
 const
   /// <summary>Kantenlänge des Symbols im Test (Pixel).</summary>
@@ -49,14 +59,22 @@ const
 
 procedure TAtlasThreadsGutterTests.Setup;
 begin
-  UseDebugLogic;
+  // Ohne laufende IDE: Das Teil ist angelegt, aber nicht gestartet.
+  FDebug := TAtlasDebugContext.Create(Default(TAtlasDebugHost), NewDebugLogic);
+  FPart := TAtlasIdeDebugThreadsInSource.Create(FDebug);
+end;
+
+procedure TAtlasThreadsGutterTests.TearDown;
+begin
+  FreeAndNil(FPart);
+  FreeAndNil(FDebug);
 end;
 
 procedure TAtlasThreadsGutterTests.BelongsToDebuggerAndThreads;
 var
   mLayer: IAtlasGutterLayer;
 begin
-  mLayer := TAtlasIdeDebugThreadsGutter.Create;
+  mLayer := TAtlasIdeDebugThreadsGutter.Create(FDebug, FPart);
   Assert.IsTrue(mLayer.Feature = TAtlasFeature.Debugger);
   Assert.IsTrue(mLayer.Element = TAtlasDrawnElement.ThreadsInSource);
   Assert.IsFalse(mLayer.Wanted, 'Teil nicht gestartet');
@@ -67,7 +85,7 @@ var
   mLayer: IAtlasGutterLayer;
   mTitle, mText: string;
 begin
-  mLayer := TAtlasIdeDebugThreadsGutter.Create;
+  mLayer := TAtlasIdeDebugThreadsGutter.Create(FDebug, FPart);
   Assert.IsFalse(mLayer.HasMarks('C:\Kunden.pas'));
   Assert.IsFalse(mLayer.MarkAt('C:\Kunden.pas', 4, '', False));
   mTitle := 'alt';
@@ -83,9 +101,10 @@ procedure TAtlasThreadsGutterTests.IconIsDrawnInAccent;
 var
   mLayer: IAtlasGutterLayer;
   mBitmap: TBitmap;
+  mCanvas: IAtlasGutterCanvas;
   mColors: TAtlasColors;
 begin
-  mLayer := TAtlasIdeDebugThreadsGutter.Create;
+  mLayer := TAtlasIdeDebugThreadsGutter.Create(FDebug, FPart);
   mColors := TAtlasColors.ForBackground(cWhite);
   mBitmap := TBitmap.Create;
   try
@@ -93,7 +112,8 @@ begin
     mBitmap.SetSize(cSize, cSize);
     mBitmap.Canvas.Brush.Color := clWhite;
     mBitmap.Canvas.FillRect(TRect.Create(0, 0, cSize, cSize));
-    mLayer.PaintIcon(mBitmap.Canvas, TRect.Create(0, 0, cSize, cSize), mColors, cWhite);
+    mCanvas := TAtlasGutterCanvas.Create(mBitmap.Canvas, TPoint.Create(0, 0));
+    mLayer.PaintIcon(mCanvas, TRect.Create(0, 0, cSize, cSize));
     // Links neben der Zahl die Fläche der Plakette; die runde Ecke bleibt frei.
     Assert.AreEqual(Integer(mColors.Accent), Integer(ColorToRGB(mBitmap.Canvas.Pixels[2, cSize div 2])));
     Assert.AreEqual(Integer(clWhite), Integer(ColorToRGB(mBitmap.Canvas.Pixels[0, 0])));

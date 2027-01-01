@@ -24,11 +24,13 @@ uses
   Vcl.ExtCtrls,
   Atlas.Vcl.Forms.Dialog,
   Atlas.IDE.Debugger.Debug.Hosting.ExceptionsTexts,
-  Atlas.IDE.Debugger.Debug.Contract.Exceptions;
+  Atlas.IDE.Debugger.Debug.Contract.Exceptions,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 type
   TAtlasExceptionRuleEditDialog = class(TAtlasDialog)
   private
+    FDebug: TAtlasDebugLogic;
     FRule: TAtlasExceptionRule;
     FClass: TEdit;
     FDescendants: TCheckBox;
@@ -60,13 +62,14 @@ type
     procedure DoShow; override;
   public
     /// <summary>ANew: Titel „anlegen“ statt „bearbeiten“.</summary>
-    constructor CreateFor(AOwner: TComponent; const ARule: TAtlasExceptionRule; ANew: Boolean);
+    constructor CreateFor(ADebug: TAtlasDebugLogic; AOwner: TComponent; const ARule: TAtlasExceptionRule;
+      ANew: Boolean);
     /// <summary>Auswahlfelder füllen; braucht ein Fenster (DoShow, Tests nach HandleNeeded). Einmal.</summary>
     procedure Fill;
     /// <summary>Regel aus den Feldern; False ohne Klasse oder mit ungültigem Muster.</summary>
     function TryRule(out ARule: TAtlasExceptionRule): Boolean;
     /// <summary>Dialog zeigen; True mit ARule nach „Übernehmen“.</summary>
-    class function Execute(var ARule: TAtlasExceptionRule; ANew: Boolean): Boolean; static;
+    class function Execute(ADebug: TAtlasDebugLogic; var ARule: TAtlasExceptionRule; ANew: Boolean): Boolean; static;
     /// <summary>Text der Aktion für Listen und Auswahl.</summary>
     class function ActionText(AAction: TAtlasExceptionAction): string; static;
     /// <summary>Klasse.</summary>
@@ -96,7 +99,6 @@ type
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Hosting.StopsLogic,
   Atlas.Plugin.Style.Signal;
 
 const
@@ -122,12 +124,14 @@ end;
 
 { TAtlasExceptionRuleEditDialog }
 
-constructor TAtlasExceptionRuleEditDialog.CreateFor(AOwner: TComponent; const ARule: TAtlasExceptionRule;
+constructor TAtlasExceptionRuleEditDialog.CreateFor(ADebug: TAtlasDebugLogic; AOwner: TComponent;
+  const ARule: TAtlasExceptionRule;
   ANew: Boolean);
 var
   mRow: TPanel;
   mButtons: TAtlasButtonRow;
 begin
+  FDebug := ADebug;
   inherited CreateDialog(AOwner, TitleOf(ANew), cWidth);
   FRule := ARule;
   mRow := AddField(TAtlasExceptionsStrings.Text(TAtlasExceptionsTextId.DebugMessageRuleClass));
@@ -255,7 +259,7 @@ var
   mValid: Boolean;
 begin
   mError := '';
-  mValid := (Trim(FMessage.Text) = '') or TAtlasDebugExceptionRulesSlot.Get.ValidPattern(FMessage.Text,
+  mValid := (Trim(FMessage.Text) = '') or FDebug.StopLogic.ExceptionRules.ValidPattern(FMessage.Text,
     FRegex.Checked, mError);
   FSave.Enabled := (Trim(FClass.Text) <> '') and mValid;
   if Trim(FClass.Text) = '' then
@@ -311,15 +315,16 @@ begin
     ARule.Origin := TAtlasExceptionRuleOrigin.Personal;
   end;
   Result := (ARule.ExceptionClass <> '') and
-    ((ARule.Message = '') or TAtlasDebugExceptionRulesSlot.Get.ValidPattern(ARule.Message, ARule.Regex, mError));
+    ((ARule.Message = '') or FDebug.StopLogic.ExceptionRules.ValidPattern(ARule.Message, ARule.Regex, mError));
 end;
 
-class function TAtlasExceptionRuleEditDialog.Execute(var ARule: TAtlasExceptionRule; ANew: Boolean): Boolean;
+class function TAtlasExceptionRuleEditDialog.Execute(ADebug: TAtlasDebugLogic; var ARule: TAtlasExceptionRule;
+  ANew: Boolean): Boolean;
 var
   mDialog: TAtlasExceptionRuleEditDialog;
   mRule: TAtlasExceptionRule;
 begin
-  mDialog := TAtlasExceptionRuleEditDialog.CreateFor(nil, ARule, ANew);
+  mDialog := TAtlasExceptionRuleEditDialog.CreateFor(ADebug, nil, ARule, ANew);
   try
     Result := (mDialog.ShowModal = mrOk) and mDialog.TryRule(mRule);
     if Result then

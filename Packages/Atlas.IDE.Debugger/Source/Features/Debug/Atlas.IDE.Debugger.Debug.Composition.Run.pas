@@ -1,23 +1,21 @@
-﻿/// <summary>Füllt die Plätze der Logik für Lauf, Prozesse und Speicher und nimmt sie in umgekehrter Reihenfolge
-/// zurück.</summary>
+﻿/// <summary>Erzeugt die Logik für Lauf, Prozesse und Speicher.</summary>
 /// <remarks>
-/// Füllt die Plätze für Lauf, Prozesse und Speicher (Konsole, Start, Wieder anhängen, Speicher, Neustart,
-/// Laufzeitbericht, gezielt hineinspringen, Profiler, Schrittfilter, Lecks) (#3093,
-/// Atlas.IDE.Debugger.Debug.Hosting.RunLogic): erzeugt die Providers jedes Bereichs, beim Zurücknehmen in
-/// umgekehrter Reihenfolge.</remarks>
+/// Logik für Lauf, Prozesse und Speicher (Konsole, Start, Wieder anhängen, Speicher, Neustart,
+/// Laufzeitbericht, gezielt hineinspringen, Profiler, Schrittfilter, Lecks) (#3093): erzeugt die Providers
+/// jedes Bereichs und gibt sie als TAtlasDebugRunLogic (Atlas.IDE.Debugger.Debug.Hosting.RunLogic) heraus.</remarks>
 unit Atlas.IDE.Debugger.Debug.Composition.Run;
 
 interface
 
-/// <summary>Logik setzen.</summary>
-procedure UseRunLogic;
-/// <summary>Logik zurücknehmen.</summary>
-procedure ReleaseRunLogic;
+uses
+  Atlas.IDE.Debugger.Debug.Hosting.RunLogic;
+
+/// <summary>Neue Logik; jedes Feld ist besetzt.</summary>
+function NewRunLogic: TAtlasDebugRunLogic;
 
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Hosting.RunLogic,
   Atlas.IDE.Debugger.Debug.Providers.Console,
   Atlas.IDE.Debugger.Debug.Providers.Launch,
   Atlas.IDE.Debugger.Debug.Providers.Reattach,
@@ -29,32 +27,18 @@ uses
   Atlas.IDE.Debugger.Debug.Providers.StepFilter,
   Atlas.IDE.Debugger.Debug.Providers.Leaks;
 
-procedure UseRunLogic;
+function NewRunLogic: TAtlasDebugRunLogic;
 begin
-  TAtlasDebugConsoleSlot.Use(TAtlasDebugConsoleLogic.Create);
-  TAtlasDebugLaunchSlot.Use(TAtlasDebugLaunchLogic.Create);
-  TAtlasDebugReattachSlot.Use(TAtlasDebugReattachLogic.Create);
-  TAtlasDebugMemorySlot.Use(TAtlasDebugMemoryLogic.Create);
-  TAtlasDebugRestartSlot.Use(TAtlasDebugRestartLogic.Create);
-  TAtlasDebugRuntimeReportSlot.Use(TAtlasDebugRuntimeReportLogic.Create);
-  TAtlasDebugStepIntoSlot.Use(TAtlasDebugStepIntoLogic.Create);
-  TAtlasDebugProfilerSlot.Use(TAtlasDebugProfilerLogic.Create);
-  TAtlasDebugStepFilterSlot.Use(TAtlasDebugStepFilterLogic.Create);
-  TAtlasDebugLeaksSlot.Use(TAtlasDebugLeaksLogic.Create);
-end;
-
-procedure ReleaseRunLogic;
-begin
-  TAtlasDebugLeaksSlot.Release;
-  TAtlasDebugStepFilterSlot.Release;
-  TAtlasDebugProfilerSlot.Release;
-  TAtlasDebugStepIntoSlot.Release;
-  TAtlasDebugRuntimeReportSlot.Release;
-  TAtlasDebugRestartSlot.Release;
-  TAtlasDebugMemorySlot.Release;
-  TAtlasDebugReattachSlot.Release;
-  TAtlasDebugLaunchSlot.Release;
-  TAtlasDebugConsoleSlot.Release;
+  Result.Console := TAtlasDebugConsoleLogic.Create;
+  Result.Launch := TAtlasDebugLaunchLogic.Create;
+  Result.Reattach := TAtlasDebugReattachLogic.Create;
+  Result.Memory := TAtlasDebugMemoryLogic.Create;
+  Result.Restart := TAtlasDebugRestartLogic.Create;
+  Result.RuntimeReport := TAtlasDebugRuntimeReportLogic.Create;
+  Result.StepInto := TAtlasDebugStepIntoLogic.Create;
+  Result.Profiler := TAtlasDebugProfilerLogic.Create;
+  Result.StepFilter := TAtlasDebugStepFilterLogic.Create;
+  Result.Leaks := TAtlasDebugLeaksLogic.Create;
 end;
 
 end.

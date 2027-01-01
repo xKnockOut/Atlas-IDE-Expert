@@ -20,7 +20,9 @@ uses
   Vcl.Menus,
   ToolsAPI.Editor,
   Atlas.IDE.Debugger.Debug.Hosting.StopView,
-  Atlas.IDE.Debugger.Debug.Hosting.InlineValuePainter;
+  Atlas.IDE.Debugger.Debug.Hosting.InlineValuePainter,
+  Atlas.IDE.Debugger.Debug.Hosting.LifeMark,
+  Atlas.IDE.Debugger.Debug.Hosting.Context;
 
 type
   TAtlasIdeDebugLineNote = class abstract(TAtlasIdeDebugStopView)
@@ -30,10 +32,9 @@ type
       function AllowedEvents: TCodeEditorEvents; override;
       function AllowedLineStages: TPaintLineStages; override;
     end;
-  private class var
-    /// <summary>Lebende Anzeigen: Ein eingereihtes Menü erreicht nur diese.</summary>
-    FNotes: TArray<TAtlasIdeDebugLineNote>;
   private
+    /// <summary>Ein eingereihtes Menü erreicht nur eine lebende Anzeige.</summary>
+    FMark: IAtlasDebugLifeMark;
     FEvents: TEvents;
     FEventsRef: INTACodeEditorEvents;
     FIndex: Integer;
@@ -48,10 +49,8 @@ type
     procedure EditorMouseDown(const Editor: TWinControl; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
     /// <summary>Zeigt den Verlauf als Menü an APoint.</summary>
     procedure ShowHistory(const APoint: TPoint);
-    /// <summary>Lebt die Anzeige ANote noch?</summary>
-    class function Alive(ANote: TAtlasIdeDebugLineNote): Boolean; static;
-    /// <summary>Zeigt den Verlauf von ANote an APoint nach dem Mausereignis, wenn es sie noch gibt.</summary>
-    class procedure QueueHistory(ANote: TAtlasIdeDebugLineNote; const APoint: TPoint); static;
+    /// <summary>Zeigt den Verlauf an APoint nach dem Mausereignis, wenn es die Anzeige dann noch gibt.</summary>
+    procedure QueueHistory(const APoint: TPoint);
   protected
     /// <summary>Text am Ende der Zeile ALine (ab 0) von AFileName, dazu der Text dieser Zeile beim Halt (ALineText);
     /// '' ohne.</summary>
@@ -64,7 +63,7 @@ type
     procedure ForgetHit;
   public
     /// <summary>Legt Schrift, Empfänger der Editorereignisse und Ablage an.</summary>
-    constructor Create;
+    constructor Create(ADebug: TAtlasDebugContext);
     destructor Destroy; override;
     procedure BeforeDestruction; override;
   end;
@@ -75,7 +74,6 @@ uses
   System.SysUtils,
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.IDE.Debugger.Debug.Hosting.LineEnd,
   Atlas.ToolsApi.Editor.Refresh;
 
@@ -93,11 +91,11 @@ end;
 
 { TAtlasIdeDebugLineNote }
 
-constructor TAtlasIdeDebugLineNote.Create;
+constructor TAtlasIdeDebugLineNote.Create(ADebug: TAtlasDebugContext);
 var
   mServices: INTACodeEditorServices;
 begin
-  inherited Create;
+  inherited Create(ADebug);
   FIndex := -1;
   FStyle := TAtlasInlineValuePainter.Create;
   FEvents := TEvents.Create;
@@ -108,21 +106,16 @@ begin
   begin
     FIndex := mServices.AddEditorEventsNotifier(FEventsRef);
   end;
-  SetLength(FNotes, Length(FNotes) + 1);
-  FNotes[High(FNotes)] := Self;
+  FMark := TAtlasDebugLifeMark.Create;
 end;
 
 procedure TAtlasIdeDebugLineNote.BeforeDestruction;
 var
   mServices: INTACodeEditorServices;
-  mIndex: Integer;
 begin
-  for mIndex := High(FNotes) downto 0 do
+  if FMark <> nil then
   begin
-    if FNotes[mIndex] = Self then
-    begin
-      Delete(FNotes, mIndex, 1);
-    end;
+    FMark.Finish;
   end;
   // Erst abmelden, dann freigeben (#493): Kein Zeichnen erreicht eine halb abgebaute Anzeige.
   if (FIndex >= 0) and Supports(BorlandIDEServices, INTACodeEditorServices, mServices) then
@@ -192,33 +185,15 @@ begin
   end;
 end;
 
-class function TAtlasIdeDebugLineNote.Alive(ANote: TAtlasIdeDebugLineNote): Boolean;
+procedure TAtlasIdeDebugLineNote.QueueHistory(const APoint: TPoint);
 var
-  mNote: TAtlasIdeDebugLineNote;
+  mPoint: TPoint;
 begin
-  Result := False;
-  for mNote in FNotes do
-  begin
-    if mNote = ANote then
-    begin
-      Exit(True);
-    end;
-  end;
-end;
-
-class procedure TAtlasIdeDebugLineNote.QueueHistory(ANote: TAtlasIdeDebugLineNote; const APoint: TPoint);
-begin
-  TAtlasMainThread.ForceQueue(TAtlasFeature.Debugger,
+  mPoint := APoint;
+  TAtlasDebugLifeMark.Later(FMark,
     procedure
     begin
-      TAtlasGuard.Run(TAtlasFeature.Debugger,
-        procedure
-        begin
-          if Alive(ANote) then
-          begin
-            ANote.ShowHistory(APoint);
-          end;
-        end);
+      ShowHistory(mPoint);
     end);
 end;
 
@@ -231,7 +206,7 @@ begin
   end;
   if FHit.Contains(Point(X, Y)) then
   begin
-    QueueHistory(Self, Editor.ClientToScreen(Point(X, Y)));
+    QueueHistory(Editor.ClientToScreen(Point(X, Y)));
   end;
 end;
 
@@ -245,6 +220,8 @@ begin
   mItem.Enabled := False;
   AMenu.Items.Add(mItem);
 end;
+
+{ TAtlasIdeDebugLineNote }
 
 procedure TAtlasIdeDebugLineNote.ShowHistory(const APoint: TPoint);
 var

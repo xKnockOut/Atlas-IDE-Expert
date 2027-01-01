@@ -1,43 +1,35 @@
-﻿/// <summary>Füllt alle Plätze der Logik, über die das Hosting des Debuggers die Providers erreicht.</summary>
+﻿/// <summary>Erzeugt die Logik aller Bereiche, die das Hosting des Debuggers braucht.</summary>
 /// <remarks>
-/// Füllt alle Plätze der Logik (#3093, Atlas.IDE.Debugger.Debug.Hosting.Logic). Die Providers der Bereiche erzeugen die
-/// Units Atlas.IDE.Debugger.Debug.Composition.&lt;Gruppe&gt;; diese ruft sie auf und setzt selbst nur den Aufrufstapel.
-/// Die Shell ruft UseDebugLogic beim Anmelden und ReleaseDebugLogic beim Abmelden.</remarks>
+/// Logik des Debuggers (#3093): Die Providers der Bereiche erzeugen die Units
+/// Atlas.IDE.Debugger.Debug.Composition.&lt;Gruppe&gt;; diese fasst sie zusammen und ergänzt den Aufrufstapel. Die
+/// Shell
+/// gibt das Ergebnis an TAtlasDebugObjects (Atlas.IDE.Debugger.Debug.Composition.Objects) weiter.</remarks>
 unit Atlas.IDE.Debugger.Debug.Composition;
 
 interface
 
-/// <summary>Logik aller Bereiche setzen.</summary>
-procedure UseDebugLogic;
-/// <summary>Logik aller Bereiche zurücknehmen (rückwärts).</summary>
-procedure ReleaseDebugLogic;
+uses
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
+
+/// <summary>Neue Logik aller Bereiche; jedes Feld ist besetzt.</summary>
+function NewDebugLogic: TAtlasDebugLogicSet;
 
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Hosting.Logic,
   Atlas.IDE.Debugger.Debug.Composition.Values,
   Atlas.IDE.Debugger.Debug.Providers.CallStack,
   Atlas.IDE.Debugger.Debug.Composition.Stops,
   Atlas.IDE.Debugger.Debug.Composition.Breakpoints,
   Atlas.IDE.Debugger.Debug.Composition.Run;
 
-procedure UseDebugLogic;
+function NewDebugLogic: TAtlasDebugLogicSet;
 begin
-  TAtlasDebugCallStackSlot.Use(TAtlasDebugCallStackLogic.Create);
-  UseValuesLogic;
-  UseStopsLogic;
-  UseBreakpointsLogic;
-  UseRunLogic;
-end;
-
-procedure ReleaseDebugLogic;
-begin
-  ReleaseRunLogic;
-  ReleaseBreakpointsLogic;
-  ReleaseStopsLogic;
-  ReleaseValuesLogic;
-  TAtlasDebugCallStackSlot.Release;
+  Result.CallStack := TAtlasDebugCallStackLogic.Create;
+  Result.Values := NewValueLogic;
+  Result.Stops := NewStopLogic;
+  Result.Breakpoints := NewBreakpointLogic;
+  Result.Run := NewRunLogic;
 end;
 
 end.

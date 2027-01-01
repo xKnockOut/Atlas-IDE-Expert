@@ -21,27 +21,127 @@ unit Atlas.IDE.Debugger.Debug.Hosting.BreakpointList;
 interface
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.IDE.Debugger.Debug.Contract.BreakpointList,
+  Atlas.IDE.Debugger.Debug.Contract.BreakpointTags,
+  Atlas.IDE.Debugger.Debug.Contract,
+  Atlas.IDE.Debugger.Debug.Hosting.Session,
+  ToolsAPI,
+  Atlas.IDE.Debugger.Debug.Contract.BreakpointCheck,
+  Atlas.IDE.Debugger.Debug.Hosting.Breakpoints,
+  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsFrame,
+  Atlas.IDE.Debugger.Debug.Hosting.Context,
+  Atlas.IDE.Debugger.Debug.Hosting.Listener,
+  Atlas.IDE.Debugger.Debug.Hosting.BreakpointCheck,
+  Atlas.IDE.Debugger.Debug.Hosting.BreakpointRules,
+  Atlas.IDE.Debugger.Debug.Hosting.BreakpointSets,
+  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsWindow,
+  Atlas.Text.PascalScan.MethodToggle,
+  System.Generics.Collections,
+  Vcl.ExtCtrls;
 
 type
   TAtlasIdeDebugBreakpointList = class
+  private
+    FDebug: TAtlasDebugContext;
+    FBreakpointCheck: TAtlasIdeBreakpointCheck;
+    FBreakpointRules: TAtlasIdeBreakpointRules;
+    FBreakpointSets: TAtlasIdeBreakpointSets;
+    FBreakpointsWindow: TAtlasIdeDebugBreakpointsWindow;
+  private type
+    /// <summary>Gelöschter Haltepunkt für „Rückgängig“.</summary>
+    TDeleted = record
+      Project: string;
+      FileName: string;
+      Line: Integer;
+      Props: TAtlasBreakpointProps;
+      Tags: TArray<string>;
+    end;
+    /// <summary>Meldet Sitzung und Haltepunkte an das Fenster.</summary>
+    TListener = class(TAtlasDebugListener, IAtlasIdeDebugBreakpointListener)
+    private
+      FOwner: TAtlasIdeDebugBreakpointList;
+    public
+      /// <summary>Arbeitet für AOwner und gibt ihn nicht frei.</summary>
+      constructor Create(AOwner: TAtlasIdeDebugBreakpointList);
+      procedure DebugStarted; override;
+      procedure DebugStopped(AStop: TAtlasDebugStop); override;
+      procedure DebugEnded; override;
+      /// <summary>Plant das Auffrischen des Fensters.</summary>
+      procedure BreakpointsChanged;
+    end;
+    /// <summary>Takt zum Auffrischen; OnTimer braucht eine Methode.</summary>
+    TTicker = class
+    private
+      FOwner: TAtlasIdeDebugBreakpointList;
+    public
+      /// <summary>Arbeitet für AOwner und gibt ihn nicht frei.</summary>
+      constructor Create(AOwner: TAtlasIdeDebugBreakpointList);
+      /// <summary>Frischt das Fenster nach der Pause auf.</summary>
+      procedure Tick(Sender: TObject);
+    end;
+  private
+    FMessage: TProc<string>;
+    FListener: IAtlasDebugListener;
+    FHits: IAtlasBreakpointHits;
+    FTags: IAtlasBreakpointTagStore;
+    FTimer: TTimer;
+    FTicker: TTicker;
+    FUndo: TArray<TDeleted>;
+    /// <summary>Etiketten des Haltepunkts in Zeile ALine (ab 1); leer, solange keine geladen sind.</summary>
+    function TagsOf(const AProject, AFileName: string; ALine: Integer): TArray<string>;
+    /// <summary>Schreibt die Etiketten in den Ordner des Benutzers.</summary>
+    procedure SaveTags;
+    /// <summary>Frischt das Fenster nach einer kurzen Pause auf; mehrere Änderungen ergeben einen Lauf.</summary>
+    procedure ScheduleRefresh;
+    /// <summary>Haltepunkt in AFileName umgezogen (Zeilen ab 0): Etiketten ziehen mit.</summary>
+    procedure MoveTags(const AFileName: string; AFromLine, AToLine: Integer);
+    /// <summary>Zeile des Fensters zu ABreakpoint mit Methode, Treffern, Etiketten, Satz, Regeln und Befund.</summary>
+    function RowOf(const ABreakpoint: IOTASourceBreakpoint; APlaces: TDictionary<string, TArray<TAtlasMethodPlace>>;
+      const AProblems: TAtlasBreakpointProblems): TAtlasBreakpointRow;
+    /// <summary>Liest alle Quelltext-Haltepunkte der IDE als Zeilen.</summary>
+    function ReadRows: TArray<TAtlasBreakpointRow>;
+    /// <summary>Alle Etiketten des aktiven Projekts.</summary>
+    function KnownTags: TArray<string>;
+    /// <summary>Zeigt die Haltepunkte neu, wenn das Fenster offen ist.</summary>
+    procedure Refresh;
+    /// <summary>Schaltet die Haltepunkte zu ARows ein oder aus.</summary>
+    procedure Toggle(const ARows: TArray<TAtlasBreakpointRow>; AEnable: Boolean);
+    /// <summary>Merkt ABreakpoint mit seinen Eigenschaften für „Rückgängig“.</summary>
+    function Remember(const ABreakpoint: IOTABreakpoint; const ARow: TAtlasBreakpointRow): TDeleted;
+    /// <summary>Löscht die Haltepunkte zu ARows und merkt sie für „Rückgängig“.</summary>
+    procedure DeleteRows(const ARows: TArray<TAtlasBreakpointRow>);
+    /// <summary>Legt einen gelöschten Haltepunkt mit seinen Eigenschaften wieder an.</summary>
+    procedure Restore(const AEntry: TDeleted);
+    /// <summary>Nimmt das letzte Löschen zurück.</summary>
+    procedure UndoDelete;
+    /// <summary>Setzt (AAdd) oder entfernt ATag an den Haltepunkten zu ARows.</summary>
+    procedure ChangeTag(const ARows: TArray<TAtlasBreakpointRow>; const ATag: string; AAdd: Boolean);
+    /// <summary>Setzt die Trefferzähler auf null.</summary>
+    procedure ResetHits;
+    /// <summary>Verbindet die Ereignisse von AFrame mit diesem Teil.</summary>
+    procedure WireFrame(AFrame: TAtlasDebugBreakpointsFrame);
   public
+    /// <summary>Legt den Teil an; er arbeitet mit den übergebenen Diensten und gibt sie nicht frei.</summary>
+    constructor Create(ADebug: TAtlasDebugContext; ABreakpointCheck: TAtlasIdeBreakpointCheck;
+      ABreakpointRules: TAtlasIdeBreakpointRules; ABreakpointSets: TAtlasIdeBreakpointSets;
+      ABreakpointsWindow: TAtlasIdeDebugBreakpointsWindow);
     /// <summary>Fenster anmelden (Register), damit der Desktop es wiederherstellt.</summary>
-    class procedure Install(const AMessage: TProc<string>); static;
+    procedure Install(const AMessage: TProc<string>);
     /// <summary>Beendet das Fenster und vergisst die Meldungsausgabe.</summary>
-    class procedure Uninstall; static;
+    procedure Uninstall;
     /// <summary>Teil DebugBreakpointsWindow: Sitzung beobachten, Etiketten laden.</summary>
-    class procedure Start; static;
+    procedure Start;
     /// <summary>Meldet den Empfänger ab und gibt die Zeitgeber frei.</summary>
-    class procedure Release; static;
+    procedure Release;
     /// <summary>Ist das Haltepunktfenster gestartet?</summary>
-    class function Started: Boolean; static;
+    function Started: Boolean;
     /// <summary>Befehl „Haltepunkte (Atlas)“.</summary>
-    class procedure ShowWindow; static;
+    procedure ShowWindow;
     /// <summary>Wendet die Einstellungen an; ist das Fenster abgeschaltet, wird es geschlossen.</summary>
-    class procedure ApplySettings; static;
+    procedure ApplySettings;
     /// <summary>Wendet das IDE-Thema auf das Fenster an.</summary>
-    class procedure ThemeChanged; static;
+    procedure ThemeChanged;
   end;
 
 implementation
@@ -49,32 +149,15 @@ implementation
 uses
   System.Classes,
   System.IOUtils,
-  System.Generics.Collections,
-  Vcl.ExtCtrls,
-  ToolsAPI,
   Atlas.Text.AppData,
-  Atlas.Text.PascalScan.MethodToggle,
   Atlas.Text.PathKeys,
-  Atlas.IDE.Debugger.Debug.Contract.BreakpointList,
-  Atlas.IDE.Debugger.Debug.Contract.BreakpointTags,
-  Atlas.IDE.Debugger.Debug.Contract.BreakpointCheck,
   Atlas.IDE.Debugger.Debug.Contract.BreakpointRules,
-  Atlas.IDE.Debugger.Debug.Hosting.Listener,
-  Atlas.IDE.Debugger.Debug.Contract,
   Atlas.ToolsApi.Files.Service,
   Atlas.ToolsApi.Editor.Navigation,
-  Atlas.IDE.Debugger.Debug.Hosting.Session,
-  Atlas.IDE.Debugger.Debug.Hosting.Breakpoints,
-  Atlas.IDE.Debugger.Debug.Hosting.BreakpointCheck,
-  Atlas.IDE.Debugger.Debug.Hosting.BreakpointSets,
-  Atlas.IDE.Debugger.Debug.Hosting.BreakpointRules,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointCheckView,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointRulesView,
-  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsWindow,
-  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsFrame,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointsTexts,
   Atlas.ToolsApi.Debugger.Services,
-  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic,
   Atlas.IDE.Debugger.Debug.Hosting.Settings;
 
 const
@@ -82,57 +165,39 @@ const
   cAtlasFolder = 'Atlas';
   cMoveHandler = 'BreakpointTags';
 
-type
-  /// <summary>Gelöschter Haltepunkt für „Rückgängig“.</summary>
-  TDeleted = record
-    Project: string;
-    FileName: string;
-    Line: Integer;
-    Props: TAtlasBreakpointProps;
-    Tags: TArray<string>;
-  end;
-
-  TListener = class(TAtlasDebugListener, IAtlasIdeDebugBreakpointListener)
-  public
-    procedure DebugStarted; override;
-    procedure DebugStopped(AStop: TAtlasDebugStop); override;
-    procedure DebugEnded; override;
-    procedure BreakpointsChanged;
-  end;
-
-  TTicker = class
-  public
-    procedure Tick(Sender: TObject);
-  end;
-
-var
-  GMessage: TProc<string>;
-  GListener: IAtlasDebugListener;
-  GHits: IAtlasBreakpointHits;
-  GTags: IAtlasBreakpointTagStore;
-  GTimer: TTimer;
-  GTicker: TTicker;
-  GUndo: TArray<TDeleted>;
-
 function TagFolder: string;
 begin
   Result := TPath.Combine(TAppData.Local, cAtlasFolder);
 end;
 
-function TagsOf(const AProject, AFileName: string; ALine: Integer): TArray<string>;
+{ TAtlasIdeDebugBreakpointList }
+
+constructor TAtlasIdeDebugBreakpointList.Create(ADebug: TAtlasDebugContext; ABreakpointCheck: TAtlasIdeBreakpointCheck;
+  ABreakpointRules: TAtlasIdeBreakpointRules; ABreakpointSets: TAtlasIdeBreakpointSets;
+  ABreakpointsWindow: TAtlasIdeDebugBreakpointsWindow);
 begin
-  if GTags = nil then
+  inherited Create;
+  FDebug := ADebug;
+  FBreakpointCheck := ABreakpointCheck;
+  FBreakpointRules := ABreakpointRules;
+  FBreakpointSets := ABreakpointSets;
+  FBreakpointsWindow := ABreakpointsWindow;
+end;
+
+function TAtlasIdeDebugBreakpointList.TagsOf(const AProject, AFileName: string; ALine: Integer): TArray<string>;
+begin
+  if FTags = nil then
   begin
     Exit(nil);
   end;
-  Result := GTags.TagsOf(AProject, AFileName, ALine);
+  Result := FTags.TagsOf(AProject, AFileName, ALine);
 end;
 
-procedure SaveTags;
+procedure TAtlasIdeDebugBreakpointList.SaveTags;
 begin
-  if GTags <> nil then
+  if FTags <> nil then
   begin
-    GTags.Save(TagFolder);
+    FTags.Save(TagFolder);
   end;
 end;
 
@@ -145,24 +210,25 @@ begin
   end;
 end;
 
-function Frame: TAtlasDebugBreakpointsFrame;
+function Frame(ABreakpointsWindow: TAtlasIdeDebugBreakpointsWindow): TAtlasDebugBreakpointsFrame;
 begin
-  Result := TAtlasIdeDebugBreakpointsWindow.ExistingFrame;
+  Result := ABreakpointsWindow.ExistingFrame;
 end;
 
-procedure ScheduleRefresh;
+{ TAtlasIdeDebugBreakpointList }
+
+procedure TAtlasIdeDebugBreakpointList.ScheduleRefresh;
 begin
-  if GTimer <> nil then
+  if FTimer <> nil then
   begin
-    GTimer.Enabled := False;
-    GTimer.Enabled := True;
+    FTimer.Enabled := False;
+    FTimer.Enabled := True;
   end;
 end;
 
-/// <summary>Haltepunkt in AFileName umgezogen (Zeilen ab 0): Etiketten ziehen mit.</summary>
-procedure MoveTags(const AFileName: string; AFromLine, AToLine: Integer);
+procedure TAtlasIdeDebugBreakpointList.MoveTags(const AFileName: string; AFromLine, AToLine: Integer);
 begin
-  if (GTags <> nil) and GTags.Move(ProjectOf(AFileName), AFileName, AFromLine + 1, AToLine + 1) then
+  if (FTags <> nil) and FTags.Move(ProjectOf(AFileName), AFileName, AFromLine + 1, AToLine + 1) then
   begin
     SaveTags;
   end;
@@ -215,19 +281,21 @@ begin
 end;
 
 /// <summary>Regeln (#864) an der Stelle (Zeile ab 1) als Text; '' ohne.</summary>
-function RulesOf(const AFileName: string; ALine: Integer): string;
+function RulesOf(ABreakpointRules: TAtlasIdeBreakpointRules; const AFileName: string; ALine: Integer): string;
 var
   mRule: TAtlasBreakpointRule;
 begin
   Result := '';
-  if TAtlasIdeBreakpointRules.RuleAt(AFileName, ALine - 1, mRule) and not mRule.IsEmpty then
+  if ABreakpointRules.RuleAt(AFileName, ALine - 1, mRule) and not mRule.IsEmpty then
   begin
     Result := TAtlasBreakpointTexts.RuleText(mRule,
       TAtlasBreakpointRuleDialog.TriggerText(TAtlasRuleTrigger.Create(mRule.TriggerFile, mRule.TriggerLine)));
   end;
 end;
 
-function RowOf(const ABreakpoint: IOTASourceBreakpoint;
+{ TAtlasIdeDebugBreakpointList }
+
+function TAtlasIdeDebugBreakpointList.RowOf(const ABreakpoint: IOTASourceBreakpoint;
   APlaces: TDictionary<string, TArray<TAtlasMethodPlace>>;
   const AProblems: TAtlasBreakpointProblems): TAtlasBreakpointRow;
 var
@@ -239,23 +307,23 @@ begin
   Result.PassCount := ABreakpoint.PassCount;
   Result.Group := ABreakpoint.GroupName;
   Result.Method := MethodOf(APlaces, Result.FileName, Result.Line);
-  if GHits <> nil then
+  if FHits <> nil then
   begin
-    Result.Hits := GHits.Count(Result.FileName, Result.Line);
+    Result.Hits := FHits.Count(Result.FileName, Result.Line);
   end;
   Result.Tags := TagsOf(ProjectOf(Result.FileName), Result.FileName, Result.Line);
   // Satz (#586): Sätze des Projekts, in denen die Stelle steht.
-  Result.SetName := string.Join(', ', TAtlasIdeBreakpointSets.SetNamesAt(Result.FileName, Result.Line - 1));
+  Result.SetName := string.Join(', ', FBreakpointSets.SetNamesAt(Result.FileName, Result.Line - 1));
   // Greift nicht (#577): Befund der letzten Prüfung.
   if ProblemAt(AProblems, Result.FileName, Result.Line, mProblem) then
   begin
     Result.NotEffective := True;
     Result.Reason := TAtlasBreakpointCheckDialog.ReasonText(mProblem);
   end;
-  Result.Rules := RulesOf(Result.FileName, Result.Line);
+  Result.Rules := RulesOf(FBreakpointRules, Result.FileName, Result.Line);
 end;
 
-function ReadRows: TArray<TAtlasBreakpointRow>;
+function TAtlasIdeDebugBreakpointList.ReadRows: TArray<TAtlasBreakpointRow>;
 var
   mServices: IOTADebuggerServices;
   mPlaces: TDictionary<string, TArray<TAtlasMethodPlace>>;
@@ -264,7 +332,7 @@ var
   mProblems: TAtlasBreakpointProblems;
 begin
   Result := nil;
-  mProblems := TAtlasIdeBreakpointCheck.LastProblems;
+  mProblems := FBreakpointCheck.LastProblems;
   mServices := TAtlasIdeDebugger.Services;
   if mServices = nil then
   begin
@@ -285,32 +353,32 @@ begin
   end;
 end;
 
-function KnownTags: TArray<string>;
+function TAtlasIdeDebugBreakpointList.KnownTags: TArray<string>;
 begin
-  if GTags = nil then
+  if FTags = nil then
   begin
     Exit(nil);
   end;
-  Result := GTags.AllTags(TAtlasIdeFiles.ActiveProjectFile);
+  Result := FTags.AllTags(TAtlasIdeFiles.ActiveProjectFile);
 end;
 
-procedure Refresh;
+procedure TAtlasIdeDebugBreakpointList.Refresh;
 var
   mFrame: TAtlasDebugBreakpointsFrame;
 begin
-  mFrame := Frame;
+  mFrame := Frame(FBreakpointsWindow);
   if mFrame = nil then
   begin
     Exit;
   end;
-  mFrame.SetRows(ReadRows, (GHits <> nil) and GHits.HasRun);
+  mFrame.SetRows(ReadRows, (FHits <> nil) and FHits.HasRun);
   mFrame.SetKnownTags(KnownTags);
-  mFrame.SetUndoCount(Length(GUndo));
+  mFrame.SetUndoCount(Length(FUndo));
 end;
 
 { Befehle }
 
-procedure Toggle(const ARows: TArray<TAtlasBreakpointRow>; AEnable: Boolean);
+procedure TAtlasIdeDebugBreakpointList.Toggle(const ARows: TArray<TAtlasBreakpointRow>; AEnable: Boolean);
 var
   mRow: TAtlasBreakpointRow;
   mBreakpoint: IOTABreakpoint;
@@ -326,7 +394,8 @@ begin
   Refresh;
 end;
 
-function Remember(const ABreakpoint: IOTABreakpoint; const ARow: TAtlasBreakpointRow): TDeleted;
+function TAtlasIdeDebugBreakpointList.Remember(const ABreakpoint: IOTABreakpoint;
+  const ARow: TAtlasBreakpointRow): TDeleted;
 begin
   Result.Project := ProjectOf(ARow.FileName);
   Result.FileName := ARow.FileName;
@@ -335,7 +404,7 @@ begin
   Result.Tags := TagsOf(Result.Project, ARow.FileName, ARow.Line);
 end;
 
-procedure DeleteRows(const ARows: TArray<TAtlasBreakpointRow>);
+procedure TAtlasIdeDebugBreakpointList.DeleteRows(const ARows: TArray<TAtlasBreakpointRow>);
 var
   mServices: IOTADebuggerServices;
   mRow: TAtlasBreakpointRow;
@@ -356,22 +425,22 @@ begin
     begin
       mEntry := Remember(mBreakpoint, mRow);
       mServices.RemoveBreakpoint(mBreakpoint);
-      if GTags <> nil then
+      if FTags <> nil then
       begin
-        GTags.Forget(mEntry.Project, mEntry.FileName, mEntry.Line);
+        FTags.Forget(mEntry.Project, mEntry.FileName, mEntry.Line);
       end;
       mDeleted := mDeleted + [mEntry];
     end;
   end;
   if Length(mDeleted) > 0 then
   begin
-    GUndo := mDeleted;
+    FUndo := mDeleted;
     SaveTags;
   end;
   Refresh;
 end;
 
-procedure Restore(const AEntry: TDeleted);
+procedure TAtlasIdeDebugBreakpointList.Restore(const AEntry: TDeleted);
 var
   mBreakpoint: IOTABreakpoint;
 begin
@@ -381,21 +450,21 @@ begin
     Exit;
   end;
   TAtlasIdeBreakpoints.ApplyProps(mBreakpoint, AEntry.Props);
-  if GTags <> nil then
+  if FTags <> nil then
   begin
-    GTags.SetTags(AEntry.Project, AEntry.FileName, AEntry.Line, AEntry.Tags);
+    FTags.SetTags(AEntry.Project, AEntry.FileName, AEntry.Line, AEntry.Tags);
   end;
 end;
 
-procedure UndoDelete;
+procedure TAtlasIdeDebugBreakpointList.UndoDelete;
 var
   mEntry: TDeleted;
 begin
-  for mEntry in GUndo do
+  for mEntry in FUndo do
   begin
     Restore(mEntry);
   end;
-  GUndo := nil;
+  FUndo := nil;
   SaveTags;
   Refresh;
 end;
@@ -424,12 +493,15 @@ begin
   end;
 end;
 
-procedure ChangeTag(const ARows: TArray<TAtlasBreakpointRow>; const ATag: string; AAdd: Boolean);
+{ TAtlasIdeDebugBreakpointList }
+
+procedure TAtlasIdeDebugBreakpointList.ChangeTag(const ARows: TArray<TAtlasBreakpointRow>; const ATag: string;
+  AAdd: Boolean);
 var
   mRow: TAtlasBreakpointRow;
   mProject: string;
 begin
-  if GTags = nil then
+  if FTags = nil then
   begin
     Exit;
   end;
@@ -438,27 +510,27 @@ begin
     mProject := ProjectOf(mRow.FileName);
     if AAdd then
     begin
-      GTags.AddTag(mProject, mRow.FileName, mRow.Line, ATag);
+      FTags.AddTag(mProject, mRow.FileName, mRow.Line, ATag);
     end
     else
     begin
-      GTags.RemoveTag(mProject, mRow.FileName, mRow.Line, ATag);
+      FTags.RemoveTag(mProject, mRow.FileName, mRow.Line, ATag);
     end;
   end;
   SaveTags;
   Refresh;
 end;
 
-procedure ResetHits;
+procedure TAtlasIdeDebugBreakpointList.ResetHits;
 begin
-  if GHits <> nil then
+  if FHits <> nil then
   begin
-    GHits.Reset;
+    FHits.Reset;
   end;
   Refresh;
 end;
 
-procedure WireFrame(AFrame: TAtlasDebugBreakpointsFrame);
+procedure TAtlasIdeDebugBreakpointList.WireFrame(AFrame: TAtlasDebugBreakpointsFrame);
 begin
   AFrame.Events.OnToggle := Toggle;
   AFrame.Events.OnDelete := DeleteRows;
@@ -470,139 +542,151 @@ begin
   Refresh;
 end;
 
-{ TListener }
+{ TAtlasIdeDebugBreakpointList.TListener }
 
-procedure TListener.DebugStarted;
+constructor TAtlasIdeDebugBreakpointList.TListener.Create(AOwner: TAtlasIdeDebugBreakpointList);
 begin
-  if GHits <> nil then
-  begin
-    GHits.Start;
-  end;
-  ScheduleRefresh;
+  inherited Create;
+  FOwner := AOwner;
 end;
 
-procedure TListener.DebugStopped(AStop: TAtlasDebugStop);
+procedure TAtlasIdeDebugBreakpointList.TListener.DebugStarted;
+begin
+  if FOwner.FHits <> nil then
+  begin
+    FOwner.FHits.Start;
+  end;
+  FOwner.ScheduleRefresh;
+end;
+
+procedure TAtlasIdeDebugBreakpointList.TListener.DebugStopped(AStop: TAtlasDebugStop);
 var
   mFileName: string;
   mLine: Integer;
 begin
-  if (AStop <> TAtlasDebugStop.Paused) or (GHits = nil) then
+  if (AStop <> TAtlasDebugStop.Paused) or (FOwner.FHits = nil) then
   begin
     Exit;
   end;
   if TAtlasIdeBreakpoints.Position(TAtlasIdeDebugSession.StoppedThread, mFileName, mLine) and
     TAtlasIdeBreakpoints.Exists(mFileName, mLine) then
   begin
-    GHits.Hit(mFileName, mLine + 1);
-    ScheduleRefresh;
+    FOwner.FHits.Hit(mFileName, mLine + 1);
+    FOwner.ScheduleRefresh;
   end;
 end;
 
-procedure TListener.DebugEnded;
+procedure TAtlasIdeDebugBreakpointList.TListener.DebugEnded;
 begin
-  ScheduleRefresh;
+  FOwner.ScheduleRefresh;
 end;
 
-procedure TListener.BreakpointsChanged;
+procedure TAtlasIdeDebugBreakpointList.TListener.BreakpointsChanged;
 begin
-  ScheduleRefresh;
+  FOwner.ScheduleRefresh;
 end;
 
-{ TTicker }
+{ TAtlasIdeDebugBreakpointList.TTicker }
 
-procedure TTicker.Tick(Sender: TObject);
+constructor TAtlasIdeDebugBreakpointList.TTicker.Create(AOwner: TAtlasIdeDebugBreakpointList);
 begin
-  GTimer.Enabled := False;
-  Refresh;
+  inherited Create;
+  FOwner := AOwner;
+end;
+
+procedure TAtlasIdeDebugBreakpointList.TTicker.Tick(Sender: TObject);
+begin
+  FOwner.FTimer.Enabled := False;
+  FOwner.Refresh;
 end;
 
 { TAtlasIdeDebugBreakpointList }
 
-class procedure TAtlasIdeDebugBreakpointList.Install(const AMessage: TProc<string>);
+procedure TAtlasIdeDebugBreakpointList.Install(const AMessage: TProc<string>);
 begin
-  GMessage := AMessage;
-  TAtlasIdeDebugBreakpointsWindow.OnFrame :=
+  FMessage := AMessage;
+  FBreakpointsWindow.OnFrame :=
     procedure(AFrame: TAtlasDebugBreakpointsFrame)
     begin
       WireFrame(AFrame);
     end;
-  TAtlasIdeDebugBreakpointsWindow.Prepare;
+  FBreakpointsWindow.Prepare;
 end;
 
-class procedure TAtlasIdeDebugBreakpointList.Uninstall;
+procedure TAtlasIdeDebugBreakpointList.Uninstall;
 begin
   Release;
-  TAtlasIdeDebugBreakpointsWindow.Release;
-  GMessage := nil;
+  FBreakpointsWindow.Release;
+  FMessage := nil;
 end;
 
-class procedure TAtlasIdeDebugBreakpointList.Start;
+procedure TAtlasIdeDebugBreakpointList.Start;
 begin
-  if GListener <> nil then
+  if FListener <> nil then
   begin
     Exit;
   end;
-  GTags := TAtlasDebugBreakpointTagsSlot.Get.Load(TagFolder);
-  GHits := TAtlasDebugBreakpointTagsSlot.Get.List.NewHits;
-  GTicker := TTicker.Create;
-  GTimer := TTimer.Create(nil);
-  GTimer.Enabled := False;
-  GTimer.Interval := cRefreshMs;
-  GTimer.OnTimer := GTicker.Tick;
-  GListener := TListener.Create;
-  TAtlasIdeBreakpoints.SetMoveHandler(cMoveHandler, MoveTags);
-  TAtlasIdeDebugSession.AddListener(GListener);
-  TAtlasIdeDebugSession.Start;
+  FTags := FDebug.BreakpointLogic.BreakpointTags.Load(TagFolder);
+  FHits := FDebug.BreakpointLogic.BreakpointTags.List.NewHits;
+  FTicker := TTicker.Create(Self);
+  FTimer := TTimer.Create(nil);
+  FTimer.Enabled := False;
+  FTimer.Interval := cRefreshMs;
+  FTimer.OnTimer := FTicker.Tick;
+  FListener := TListener.Create(Self);
+  FDebug.Breakpoints.SetMoveHandler(cMoveHandler, MoveTags);
+  FDebug.Session.AddListener(FListener);
+  FDebug.Session.Start;
   ScheduleRefresh;
 end;
 
-class procedure TAtlasIdeDebugBreakpointList.Release;
+procedure TAtlasIdeDebugBreakpointList.Release;
 begin
-  if GListener <> nil then
+  if FListener <> nil then
   begin
-    TAtlasIdeBreakpoints.SetMoveHandler(cMoveHandler, nil);
-    TAtlasIdeDebugSession.RemoveListener(GListener);
+    FDebug.Breakpoints.SetMoveHandler(cMoveHandler, nil);
+    FDebug.Session.RemoveListener(FListener);
   end;
-  GListener := nil;
-  FreeAndNil(GTimer);
-  FreeAndNil(GTicker);
-  GHits := nil;
-  GTags := nil;
-  GUndo := nil;
+  FListener := nil;
+  FreeAndNil(FTimer);
+  FreeAndNil(FTicker);
+  FHits := nil;
+  FTags := nil;
+  FUndo := nil;
 end;
 
-class function TAtlasIdeDebugBreakpointList.Started: Boolean;
+function TAtlasIdeDebugBreakpointList.Started: Boolean;
 begin
-  Result := GListener <> nil;
+  Result := FListener <> nil;
 end;
 
-class procedure TAtlasIdeDebugBreakpointList.ShowWindow;
+procedure TAtlasIdeDebugBreakpointList.ShowWindow;
 begin
   if not Started then
   begin
-    if Assigned(GMessage) then
+    if Assigned(FMessage) then
     begin
-      GMessage(TAtlasBreakpointsStrings.Text(TAtlasBreakpointsTextId.BreakpointsOff));
+      FMessage(TAtlasBreakpointsStrings.Text(TAtlasBreakpointsTextId.BreakpointsOff));
     end;
     Exit;
   end;
-  if TAtlasIdeDebugBreakpointsWindow.Show <> nil then
+  if FBreakpointsWindow.Show <> nil then
   begin
     Refresh;
   end;
 end;
 
-class procedure TAtlasIdeDebugBreakpointList.ApplySettings;
+procedure TAtlasIdeDebugBreakpointList.ApplySettings;
 begin
   if not TAtlasDebuggerSettings.Current.DebugBreakpointsWindow then
   begin
-    TAtlasIdeDebugBreakpointsWindow.Hide;
+    FBreakpointsWindow.Hide;
   end;
 end;
 
-class procedure TAtlasIdeDebugBreakpointList.ThemeChanged;
+procedure TAtlasIdeDebugBreakpointList.ThemeChanged;
 begin
-  TAtlasIdeDebugBreakpointsWindow.ApplyTheme;
+  FBreakpointsWindow.ApplyTheme;
 end;
 
 end.

@@ -24,10 +24,11 @@ uses
   Atlas.Vcl.Controls.BarCustomizer,
   Atlas.IDE.Debugger.Debug.Hosting.EvaluateTree,
   Atlas.IDE.Debugger.Debug.Hosting.EvaluateTreeView,
-  Atlas.IDE.Debugger.Debug.Hosting.EvaluatePanels;
+  Atlas.IDE.Debugger.Debug.Hosting.EvaluatePanels,
+  Atlas.IDE.Debugger.Debug.Hosting.LogicFrame;
 
 type
-  TAtlasDebugEvaluateFrame = class(TFrame)
+  TAtlasDebugEvaluateFrame = class(TAtlasDebugLogicFrame)
   private
     FHooks: TAtlasEvalFrameHooks;
     FInputBar: TAtlasEvalInputBar;
@@ -54,6 +55,8 @@ type
     /// <summary>Baum der Ansicht.</summary>
     function GetTree: TTreeView;
   protected
+    /// <inheritdoc/>
+    procedure DebugChanged; override;
     procedure CreateWnd; override;
     procedure Resize; override;
   public
@@ -146,6 +149,12 @@ begin
   BuildTree;
   CustomizeBar;
   FDetail.UpdateButtons;
+end;
+
+procedure TAtlasDebugEvaluateFrame.DebugChanged;
+begin
+  FDetail.Debug := Debug;
+  FView.Debug := Debug;
 end;
 
 procedure TAtlasDebugEvaluateFrame.CustomizeBar;

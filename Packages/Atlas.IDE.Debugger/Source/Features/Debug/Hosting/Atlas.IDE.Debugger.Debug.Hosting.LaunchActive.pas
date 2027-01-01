@@ -7,25 +7,30 @@ unit Atlas.IDE.Debugger.Debug.Hosting.LaunchActive;
 interface
 
 uses
-  Atlas.IDE.Debugger.Debug.Contract.Dialogs;
+  Atlas.IDE.Debugger.Debug.Contract.Dialogs,
+  Atlas.IDE.Debugger.Debug.Hosting.Context;
 
 type
   /// <summary>Aktiver Verbund je Projektgruppe, persönlich gespeichert.</summary>
   TAtlasIdeLaunchActive = class
+  private
+    FDebug: TAtlasDebugContext;
   public const
     cFileName = 'debug-launchgroups.json';
-  private class var
+  private
     FStore: IAtlasExpressionHistory;
     FKept: Boolean;
     /// <summary>Ablage der aktiven Verbünde; beim ersten Zugriff geladen.</summary>
-    class function Store: IAtlasExpressionHistory; static;
+    function Store: IAtlasExpressionHistory;
   public
+    /// <summary>Legt den Teil an; er arbeitet mit den übergebenen Diensten und gibt sie nicht frei.</summary>
+    constructor Create(ADebug: TAtlasDebugContext);
     /// <summary>Name des aktiven Verbunds der Projektgruppe ('' = keiner).</summary>
-    class function Name: string; static;
+    function Name: string;
     /// <summary>Setzt AName als aktiven Verbund der Projektgruppe; leer entfernt ihn. Speichert bei Änderung.</summary>
-    class procedure SetName(const AName: string); static;
+    procedure SetName(const AName: string);
     /// <summary>Vergisst die Ablage.</summary>
-    class procedure Release; static;
+    procedure Release;
   end;
 
 implementation
@@ -35,7 +40,6 @@ uses
   System.IOUtils,
   Atlas.Plugin.Files.DataFile,
   Atlas.ToolsApi.Files.Service,
-  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic,
   Atlas.Text.AppData;
 
 const
@@ -49,11 +53,17 @@ end;
 
 { TAtlasIdeLaunchActive }
 
-class function TAtlasIdeLaunchActive.Store: IAtlasExpressionHistory;
+constructor TAtlasIdeLaunchActive.Create(ADebug: TAtlasDebugContext);
+begin
+  inherited Create;
+  FDebug := ADebug;
+end;
+
+function TAtlasIdeLaunchActive.Store: IAtlasExpressionHistory;
 begin
   if FStore = nil then
   begin
-    FStore := TAtlasDebugDialogsSlot.Get.NewHistory(1);
+    FStore := FDebug.ValueLogic.Dialogs.NewHistory(1);
     FKept := not TAtlasDataFile.Writable(TAtlasDataFile.Load(ActiveFile, cActiveWhat,
       function(const AText: string): Boolean
       begin
@@ -63,7 +73,7 @@ begin
   Result := FStore;
 end;
 
-class function TAtlasIdeLaunchActive.Name: string;
+function TAtlasIdeLaunchActive.Name: string;
 var
   mItems: TArray<string>;
 begin
@@ -75,7 +85,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeLaunchActive.SetName(const AName: string);
+procedure TAtlasIdeLaunchActive.SetName(const AName: string);
 var
   mChanged: Boolean;
 begin
@@ -99,7 +109,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeLaunchActive.Release;
+procedure TAtlasIdeLaunchActive.Release;
 begin
   FStore := nil;
   FKept := False;

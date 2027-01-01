@@ -13,7 +13,8 @@ uses
   Atlas.IDE.Base.Foundation.KnownErrors,
   Atlas.IDE.Base.Foundation.DebugReport,
   Atlas.IDE.Base.Foundation.DebugStop,
-  Atlas.IDE.Base.Foundation.DebugValues;
+  Atlas.IDE.Base.Foundation.DebugValues,
+  Atlas.IDE.Debugger.Debug.Composition.Objects;
 
 type
   /// <summary>Verträge des Debuggers für andere Module.</summary>
@@ -24,8 +25,8 @@ type
     Values: IAtlasDebugValueSource;
     Details: IAtlasDebugValueDetails;
     KnownErrors: IAtlasKnownErrorsView;
-    /// <summary>Alle Verträge, neu angelegt; braucht die eingesetzten Slots des Features.</summary>
-    class function New: TAtlasDebugContracts; static;
+    /// <summary>Alle Verträge, neu angelegt, zu den Objekten AObjects; sie müssen die Verträge überleben.</summary>
+    class function New(AObjects: TAtlasDebugObjects): TAtlasDebugContracts; static;
   end;
 
 implementation
@@ -49,33 +50,35 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.AssistantSession,
   Atlas.IDE.Debugger.Debug.Hosting.ReportAccess,
   Atlas.IDE.Debugger.Debug.Hosting.StopAccess,
-  Atlas.IDE.Debugger.Debug.Hosting.ValueAccess,
-  Atlas.IDE.Debugger.Debug.Hosting.KnownErrors;
-
-/// <summary>Die Exception-Leiste fragt für den gezeigten Halt erneut nach bekannten Fehlern.</summary>
-procedure KnownErrorsChanged;
-begin
-  TAtlasIdeDebugKnownErrors.Changed;
-end;
+  Atlas.IDE.Debugger.Debug.Hosting.ValueAccess;
 
 { TAtlasDebugContracts }
 
-class function TAtlasDebugContracts.New: TAtlasDebugContracts;
+class function TAtlasDebugContracts.New(AObjects: TAtlasDebugObjects): TAtlasDebugContracts;
 var
   mAccess: IAtlasDebugStopAccess;
 begin
-  Result.Report := TAtlasDebugReportSourceAdapter.Create(TAtlasIdeDebugReportAccess.Create as IAtlasDebugReportAccess,
+  Result.Report := TAtlasDebugReportSourceAdapter.Create(TAtlasIdeDebugReportAccess.Create(AObjects.Context,
+    AObjects.Stops.Exceptions, AObjects.Run.Report) as IAtlasDebugReportAccess,
     TAtlasDebugNoteLogic.Create as IAtlasDebugNoteLogic);
-  mAccess := TAtlasIdeDebugStopAccess.Create;
+  mAccess := TAtlasIdeDebugStopAccess.Create(AObjects.Context, AObjects.Stops.Exceptions);
   Result.Stop := TAtlasDebugStopSourceAdapter.Create(mAccess,
     TAtlasDebugCallStackLogic.Create as IAtlasDebugCallStackLogic);
   Result.Control := TAtlasDebugAssistantControlAdapter.Create(
-    TAtlasIdeDebugAssistantSession.Create as IAtlasDebugAssistantSession, mAccess,
+    TAtlasIdeDebugAssistantSession.Create(AObjects.Context, AObjects.Breakpoints.BreakpointCheck,
+      AObjects.Values.Variables, AObjects.Breakpoints.RunTo) as IAtlasDebugAssistantSession, mAccess,
     TAtlasDebugAssistantControlLogic.Create as IAtlasDebugAssistantControlLogic);
   Result.Values := TAtlasDebugValueSourceAdapter.Create(TAtlasIdeDebugValueAccess.Create as IAtlasDebugValueAccess);
-  Result.Details := TAtlasDebugValueDetailsAdapter.Create(TAtlasIdeDebugHoverAccess.Create as IAtlasDebugHoverAccess,
-    TAtlasIdeDebugHoverAccess.Parts);
-  Result.KnownErrors := TAtlasDebugKnownErrorsViewAdapter.Create(KnownErrorsChanged);
+  Result.Details := TAtlasDebugValueDetailsAdapter.Create(TAtlasIdeDebugHoverAccess.Create(AObjects.Values.HoverTree,
+    AObjects.Values.Unavailable, AObjects.Values.Evaluate.Decoration) as IAtlasDebugHoverAccess,
+    TAtlasIdeDebugHoverAccess.Parts(AObjects.Values.EditValue, AObjects.Values.HoverTree, AObjects.Values.ObjectMarks,
+      AObjects.Values.Pins));
+  Result.KnownErrors := TAtlasDebugKnownErrorsViewAdapter.Create(
+    procedure
+    begin
+      // Die Exception-Leiste fragt für den gezeigten Halt erneut nach bekannten Fehlern.
+      AObjects.Stops.KnownErrors.Changed;
+    end);
 end;
 
 end.

@@ -1,21 +1,21 @@
-﻿/// <summary>Füllt die Plätze der Logik für Werte und Auswertung und nimmt sie in umgekehrter Reihenfolge
-/// zurück.</summary>
+﻿/// <summary>Erzeugt die Logik für Werte und Auswertung.</summary>
 /// <remarks>
-/// Füllt die Plätze der Werte und Auswertung (#3093, Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic): erzeugt die
-/// Providers jedes Bereichs, beim Zurücknehmen in umgekehrter Reihenfolge.</remarks>
+/// Logik für Werte und Auswertung (#3093): erzeugt die Providers
+/// jedes Bereichs und gibt sie als TAtlasDebugValueLogic (Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic)
+/// heraus.</remarks>
 unit Atlas.IDE.Debugger.Debug.Composition.Values;
 
 interface
 
-/// <summary>Logik der Werte und Auswertung setzen.</summary>
-procedure UseValuesLogic;
-/// <summary>Logik der Werte und Auswertung zurücknehmen.</summary>
-procedure ReleaseValuesLogic;
+uses
+  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic;
+
+/// <summary>Neue Logik; jedes Feld ist besetzt.</summary>
+function NewValueLogic: TAtlasDebugValueLogic;
 
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic,
   Atlas.IDE.Debugger.Debug.Providers.Evaluate,
   Atlas.IDE.Debugger.Debug.Providers.Variables,
   Atlas.IDE.Debugger.Debug.Providers.Dialogs,
@@ -32,42 +32,23 @@ uses
   Atlas.IDE.Debugger.Debug.Providers.ParallelWatch,
   Atlas.IDE.Debugger.Debug.Providers.Unavailable;
 
-procedure UseValuesLogic;
+function NewValueLogic: TAtlasDebugValueLogic;
 begin
-  TAtlasDebugEvaluateSlot.Use(TAtlasDebugEvaluateLogic.Create);
-  TAtlasDebugVariablesSlot.Use(TAtlasDebugVariablesLogic.Create);
-  TAtlasDebugDialogsSlot.Use(TAtlasDebugDialogsLogic.Create);
-  TAtlasDebugVisualizersSlot.Use(TAtlasDebugVisualizersLogic.Create);
-  TAtlasDebugEditValueSlot.Use(TAtlasDebugEditValueLogic.Create);
-  TAtlasDebugInlineValuesSlot.Use(TAtlasDebugInlineValuesLogic.Create);
-  TAtlasDebugPinsSlot.Use(TAtlasDebugPinsLogic.Create);
-  TAtlasDebugValueSeriesSlot.Use(TAtlasDebugValueSeriesLogic.Create);
-  TAtlasDebugObjectMarksSlot.Use(TAtlasDebugObjectMarksLogic.Create);
-  TAtlasDebugObjectCountSlot.Use(TAtlasDebugObjectCountLogic.Create);
-  TAtlasDebugDataSetTableSlot.Use(TAtlasDebugDataSetTableLogic.Create);
-  TAtlasDebugHoverTreeSlot.Use(TAtlasDebugHoverTreeLogic.Create);
-  TAtlasDebugReturnValuesSlot.Use(TAtlasDebugReturnValuesLogic.Create);
-  TAtlasDebugParallelWatchSlot.Use(TAtlasDebugParallelWatchLogic.Create);
-  TAtlasDebugUnavailableSlot.Use(TAtlasDebugUnavailableLogic.Create);
-end;
-
-procedure ReleaseValuesLogic;
-begin
-  TAtlasDebugUnavailableSlot.Release;
-  TAtlasDebugParallelWatchSlot.Release;
-  TAtlasDebugReturnValuesSlot.Release;
-  TAtlasDebugHoverTreeSlot.Release;
-  TAtlasDebugDataSetTableSlot.Release;
-  TAtlasDebugObjectCountSlot.Release;
-  TAtlasDebugObjectMarksSlot.Release;
-  TAtlasDebugValueSeriesSlot.Release;
-  TAtlasDebugPinsSlot.Release;
-  TAtlasDebugInlineValuesSlot.Release;
-  TAtlasDebugEditValueSlot.Release;
-  TAtlasDebugVisualizersSlot.Release;
-  TAtlasDebugDialogsSlot.Release;
-  TAtlasDebugVariablesSlot.Release;
-  TAtlasDebugEvaluateSlot.Release;
+  Result.Evaluate := TAtlasDebugEvaluateLogic.Create;
+  Result.Variables := TAtlasDebugVariablesLogic.Create;
+  Result.Dialogs := TAtlasDebugDialogsLogic.Create;
+  Result.Visualizers := TAtlasDebugVisualizersLogic.Create;
+  Result.EditValue := TAtlasDebugEditValueLogic.Create;
+  Result.InlineValues := TAtlasDebugInlineValuesLogic.Create;
+  Result.Pins := TAtlasDebugPinsLogic.Create;
+  Result.ValueSeries := TAtlasDebugValueSeriesLogic.Create;
+  Result.ObjectMarks := TAtlasDebugObjectMarksLogic.Create;
+  Result.ObjectCount := TAtlasDebugObjectCountLogic.Create;
+  Result.DataSetTable := TAtlasDebugDataSetTableLogic.Create;
+  Result.HoverTree := TAtlasDebugHoverTreeLogic.Create;
+  Result.ReturnValues := TAtlasDebugReturnValuesLogic.Create;
+  Result.ParallelWatch := TAtlasDebugParallelWatchLogic.Create;
+  Result.Unavailable := TAtlasDebugUnavailableLogic.Create;
 end;
 
 end.

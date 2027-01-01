@@ -6,7 +6,7 @@
 /// angemeldete Zuhörer.
 ///   - Gestartet: erster Prozess angelegt (ProcessCreated). Projekt,
 ///     Konfiguration und Plattform des Starts merkt BeforeProgramLaunch (#840),
-///     dazu die Projektoptionen cLaunchOptionNames dieser Konfiguration: Wechselt
+///     dazu die Projektoptionen TAtlasDebugLaunch.cOptionNames dieser Konfiguration: Wechselt
 ///     der Anwender danach die Konfiguration, gilt für den laufenden Prozess
 ///     weiter der Stand beim Start.
 ///   - Angehalten: ProcessStateChanged mit psStopped (Haltepunkt, Schritt,
@@ -46,7 +46,8 @@ uses
   ToolsAPI,
   Atlas.IDE.Debugger.Debug.Contract,
   Atlas.IDE.Debugger.Debug.Contract.Session,
-  Atlas.IDE.Debugger.Debug.Contract.CallStack;
+  Atlas.IDE.Debugger.Debug.Contract.CallStack,
+  Atlas.IDE.Debugger.Debug.Hosting.Services;
 
 type
   /// <summary>Grund eines Halts (aus Atlas.IDE.Debugger.Debug.Contract).</summary>
@@ -84,17 +85,44 @@ type
     procedure BreakpointsChanged;
   end;
 
-  /// <summary>Debug-Sitzung der IDE: Notifier, Zuhörer, Startwerte und Zugriff auf Prozess, Thread und Stapel.
-  /// </summary>
-  TAtlasIdeDebugSession = class
+  /// <summary>Womit das Programm gestartet wurde; '' = unbekannt.</summary>
+  TAtlasDebugLaunch = record
   public const
     /// <summary>Beim Start festgehaltene Projektoptionen (#840): Debug-Informationen, lokale Symbole,
     /// Optimierung, Debug-DCUs.</summary>
-    cLaunchOptionNames: array[0..3] of string = ('DCC_DebugInformation', 'DCC_LocalDebugSymbols', 'DCC_Optimize',
+    cOptionNames: array[0..3] of string = ('DCC_DebugInformation', 'DCC_LocalDebugSymbols', 'DCC_Optimize',
       'DCC_DebugDCUs');
+  public
+    /// <summary>Projekt (.dproj).</summary>
+    Project: string;
+    /// <summary>Konfiguration, etwa Debug.</summary>
+    Configuration: string;
+    /// <summary>Plattform, etwa Win64.</summary>
+    Target: string;
+    /// <summary>Werte zu cOptionNames.</summary>
+    Values: array[0..3] of string;
+    /// <summary>Wert der Projektoption AName (aus cOptionNames) beim Start; '' = unbekannt oder Vorgabe.</summary>
+    function Value(const AName: string): string;
+  end;
+
+  /// <summary>Debug-Sitzung der IDE: Notifier, Zuhörer, Startwerte und Zugriff auf Prozess, Thread und Stapel.
+  /// </summary>
+  TAtlasIdeDebugSession = class
+  private
+    FServices: TAtlasDebugServices;
+    /// <summary>Halt, an dem der zuletzt gestartete Schritt endet; Session 0 ohne Schritt.</summary>
+    FStepEnd: TAtlasDebugStopId;
+    /// <summary>Zuhörer mit IAtlasIdeDebugBreakpointListener benachrichtigen (#863).</summary>
+    procedure NotifyBreakpointsChanged;
+    /// <summary>Zuhörer mit IAtlasIdeDebugLaunchListener über den Ausgang der Prüfungen benachrichtigen.</summary>
+    procedure NotifyLaunchDecided(ALaunches: Boolean);
   private type
     TNotifier = class(TNotifierObject, IOTADebuggerNotifier, IOTADebuggerNotifier90)
+    private
+      FOwner: TAtlasIdeDebugSession;
     public
+      /// <summary>Arbeitet für AOwner und gibt ihn nicht frei.</summary>
+      constructor Create(AOwner: TAtlasIdeDebugSession);
       { IOTADebuggerNotifier }
       /// <summary>Prozess gestartet: an die Phasen melden.</summary>
       procedure ProcessCreated(const Process: IOTAProcess);
@@ -117,95 +145,74 @@ type
       /// <summary>Ohne Wirkung.</summary>
       procedure ProcessMemoryChanged;
     end;
-    /// <summary>Womit das Programm gestartet wurde; '' = unbekannt.</summary>
-    TLaunch = record
-      /// <summary>Projekt (.dproj).</summary>
-      Project: string;
-      /// <summary>Konfiguration, etwa Debug.</summary>
-      Configuration: string;
-      /// <summary>Plattform, etwa Win64.</summary>
-      Target: string;
-      /// <summary>Werte zu cLaunchOptionNames.</summary>
-      Values: array[0..3] of string;
-    end;
-  private class var
+  private
     FNotifierIndex: Integer;
     FTarget: IAtlasDebugTarget;
     FNewEvaluator: TAtlasDebugEvaluatorFactory;
     FPhases: IAtlasDebugPhases;
-    FLaunch: TLaunch;
+    FLaunch: TAtlasDebugLaunch;
     // Meldet einen Halt nach dem Notifier. Ein Zeitgeber statt ForceQueue: Er feuert auch in der Nachrichtenschleife
     // des Exception-Dialogs der IDE, die Warteschlange erst nach dessen Schließen (#783: Dialog erkennen).
-    FStopTimer: TTimer;
     FTicker: TObject;
-    /// <summary>Takt nach einem Halt: an die Phasen melden.</summary>
-    class procedure StopTick; static;
     /// <summary>Phasen der Sitzung; beim ersten Aufruf angelegt.</summary>
-    class function Phases: IAtlasDebugPhases; static;
+    function Phases: IAtlasDebugPhases;
     /// <summary>Zuhörer mit IAtlasIdeDebugLaunchCheck fragen; False, wenn einer ablehnt.</summary>
-    class function AllowLaunch(const AProject: IOTAProject): Boolean; static;
+    function AllowLaunch(const AProject: IOTAProject): Boolean;
   public
+    /// <summary>Legt den Teil an; er arbeitet mit den übergebenen Diensten und gibt sie nicht frei.</summary>
+    constructor Create(AServices: TAtlasDebugServices);
+    /// <summary>Meldet den Notifier ab, falls noch ein Zuhörer angemeldet war.</summary>
+    destructor Destroy; override;
     /// <summary>Adapter der Sitzung; setzt die Komposition des Moduls bei der Anmeldung, vor jedem Teil, und beim
     /// Abmelden mit nil: ATarget ist der Debugger der IDE für die Phasen
     /// (Atlas.IDE.Debugger.Debug.Hosting.SessionTargetAdapter), ANewEvaluator die Fabrik der Auswertungen im
     /// angehaltenen Thread (TAtlasIdeDebugThreadEvaluator).</summary>
-    class procedure UseAdapters(ATarget: IAtlasDebugTarget; const ANewEvaluator: TAtlasDebugEvaluatorFactory);
-      static;
+    procedure UseAdapters(ATarget: IAtlasDebugTarget; const ANewEvaluator: TAtlasDebugEvaluatorFactory);
     /// <summary>Neue Auswertung im angehaltenen Thread über die Fabrik.</summary>
-    class function NewEvaluator: IAtlasDebugEvaluator; static;
+    function NewEvaluator: IAtlasDebugEvaluator;
     /// <summary>Tick der Phasen nach der Benachrichtigung des Debuggers anfordern (Zeitgeber, nicht ForceQueue).
     /// </summary>
-    class procedure RequestTick; static;
-    /// <summary>Zustand der Open Tools API für die Phasen.</summary>
-    class function PhaseState(AState: TOTAProcessState): TAtlasDebugProcessState; static;
+    procedure RequestTick;
     /// <summary>Notifier anmelden; mehrfacher Aufruf schadet nicht.</summary>
-    class procedure Start; static;
+    procedure Start;
     /// <summary>Notifier abmelden, Zuhörer vergessen; RemoveListener ruft es beim letzten Zuhörer.</summary>
-    class procedure Stop; static;
+    procedure Stop;
     /// <summary>Meldet AListener für die Ereignisse der Sitzung an.</summary>
-    class procedure AddListener(const AListener: IAtlasDebugListener); static;
+    procedure AddListener(const AListener: IAtlasDebugListener);
     /// <summary>Meldet AListener ab; ohne Zuhörer endet die Sitzung.</summary>
-    class procedure RemoveListener(const AListener: IAtlasDebugListener); static;
+    procedure RemoveListener(const AListener: IAtlasDebugListener);
     /// <summary>Filter für Halte ohne Namen setzen (nil = keiner).</summary>
-    class procedure SetStopFilter(const AFilter: TAtlasIdeDebugStopFilter); static;
+    procedure SetStopFilter(const AFilter: TAtlasIdeDebugStopFilter);
     /// <summary>Filter für Halte unter AName (neben dem ohne Namen); nil entfernt ihn.</summary>
-    class procedure SetNamedStopFilter(const AName: string; const AFilter: TAtlasIdeDebugStopFilter); static;
+    procedure SetNamedStopFilter(const AName: string; const AFilter: TAtlasIdeDebugStopFilter);
     /// <summary>Läuft eine Debug-Sitzung (mindestens ein Prozess)?</summary>
-    class function Active: Boolean; static;
+    function Active: Boolean;
     /// <summary>Aktueller Prozess der IDE oder nil.</summary>
     class function Process: IOTAProcess; static;
     /// <summary>Aktueller Thread, wenn der Prozess angehalten ist (psStopped, psFault, psResFault,
     /// psException); sonst nil.</summary>
     class function StoppedThread: IOTAThread; static;
     /// <summary>Halt Nummer n der Sitzung (zählt jeden gemeldeten Halt); 0 vor dem ersten.</summary>
-    class function StopCount: Integer; static;
+    function StopCount: Integer;
     /// <summary>Ein Schritt beginnt (auch „Bis zum Cursor“). RunMode meldet die von Atlas selbst.</summary>
-    class procedure StepStarted; static;
+    procedure StepStarted;
     /// <summary>Endete am zuletzt gezählten Halt ein Schritt (TAtlasDebugStopId.StepEnd)?</summary>
-    class function AfterStep: Boolean; static;
+    function AfterStep: Boolean;
     /// <summary>Nummer der Sitzung (IAtlasDebugPhases.SessionNumber); 0 vor der ersten. Ändert sie sich, gilt nichts
     /// mehr, was je Sitzung gemerkt ist.</summary>
-    class function SessionNumber: Integer; static;
+    function SessionNumber: Integer;
     /// <summary>Laufzeit in Mikrosekunden vor dem zuletzt gemeldeten Halt (#579), ohne angehaltene Zeit; 0 ohne.
     /// </summary>
-    class function RunTimeBeforeStop: Int64; static;
-    /// <summary>Projekt (.dproj), Konfiguration und Plattform beim Start ('' = unbekannt, etwa angehängt).
-    /// </summary>
-    class function LaunchProject: string; static;
-    /// <summary>Konfiguration des gestarteten Projekts.</summary>
-    class function LaunchConfiguration: string; static;
-    /// <summary>Plattform des gestarteten Projekts.</summary>
-    class function LaunchPlatform: string; static;
-    /// <summary>Wert der Projektoption AName (aus cLaunchOptionNames) beim Start; '' = unbekannt oder Vorgabe.
-    /// </summary>
-    class function LaunchValue(const AName: string): string; static;
+    function RunTimeBeforeStop: Int64;
+    /// <summary>Womit das Programm der Sitzung gestartet wurde.</summary>
+    property Launch: TAtlasDebugLaunch read FLaunch;
     /// <summary>Um eigene Auswertungen: Zustandswechsel dazwischen werden nicht gemeldet.</summary>
-    class procedure BeginInternal; static;
+    procedure BeginInternal;
     /// <summary>Ende einer Auswertung durch Atlas selbst.</summary>
-    class procedure EndInternal; static;
+    procedure EndInternal;
     /// <summary>Nach EndInternal: Der Aufruf der Auswertung hielt selbst an (Exception, Haltepunkt) und kommt nicht
     /// zurück; diesen Halt melden.</summary>
-    class procedure CatchUpStop; static;
+    procedure CatchUpStop;
     /// <summary>Bis zu AMax Rahmen des Aufrufstapels von AThread (oberster zuerst).</summary>
     class function ReadStack(const AThread: IOTAThread; AMax: Integer;
       out AFrames: TAtlasDebugFrames): TAtlasDebugStackRead; static;
@@ -215,11 +222,14 @@ type
     /// <summary>Name des Threads ('' ohne).</summary>
     class function ThreadName(const AThread: IOTAThread): string; static;
     /// <summary>Prozess fortsetzen (F9); False ohne angehaltenen Prozess.</summary>
-    class function Resume: Boolean; static;
+    function Resume: Boolean;
     /// <summary>Prozess mit ARunMode fortsetzen (etwa ormRunUntilReturn, #578); False ohne angehaltenen Prozess.
     /// </summary>
-    class function RunMode(ARunMode: TOTARunMode): Boolean; static;
+    function RunMode(ARunMode: TOTARunMode): Boolean;
   end;
+
+/// <summary>Zustand der Open Tools API für die Phasen.</summary>
+function DebugPhaseState(AState: TOTAProcessState): TAtlasDebugProcessState;
 
 implementation
 
@@ -227,16 +237,44 @@ uses
   System.Math,
   System.Diagnostics,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.ToolsApi.Debugger.Services,
-  Atlas.IDE.Debugger.Debug.Hosting.StopsLogic,
-  Atlas.IDE.Debugger.Debug.Hosting.Host;
+  Atlas.ToolsApi.Debugger.Services;
 
 function IsStoppedState(AState: TOTAProcessState): Boolean;
 begin
   Result := AState in [psStopped, psFault, psResFault, psException];
 end;
 
-class function TAtlasIdeDebugSession.PhaseState(AState: TOTAProcessState): TAtlasDebugProcessState;
+{ TAtlasDebugLaunch }
+
+function TAtlasDebugLaunch.Value(const AName: string): string;
+var
+  mIndex: Integer;
+begin
+  Result := '';
+  for mIndex := Low(cOptionNames) to High(cOptionNames) do
+  begin
+    if SameText(cOptionNames[mIndex], AName) then
+    begin
+      Exit(Values[mIndex]);
+    end;
+  end;
+end;
+
+{ TAtlasIdeDebugSession }
+
+constructor TAtlasIdeDebugSession.Create(AServices: TAtlasDebugServices);
+begin
+  inherited Create;
+  FServices := AServices;
+end;
+
+destructor TAtlasIdeDebugSession.Destroy;
+begin
+  Stop;
+  inherited Destroy;
+end;
+
+function DebugPhaseState(AState: TOTAProcessState): TAtlasDebugProcessState;
 begin
   case AState of
     psRunning:
@@ -253,9 +291,20 @@ begin
 end;
 
 type
+  /// <summary>Takt nach einem Halt mit seinem Zeitgeber.</summary>
   TStopTicker = class
-  public
+  private
+    FOwner: TAtlasIdeDebugSession;
+    FTimer: TTimer;
+    /// <summary>Hält den Zeitgeber an und meldet den Takt an die Phasen.</summary>
+    procedure Elapsed;
     procedure Tick(Sender: TObject);
+  public
+    /// <summary>Arbeitet für AOwner und gibt ihn nicht frei.</summary>
+    constructor Create(AOwner: TAtlasIdeDebugSession);
+    destructor Destroy; override;
+    /// <summary>Ein Takt, sobald die Nachrichtenschleife läuft.</summary>
+    procedure Arm;
   end;
 
 /// <summary>Monotone Uhr in Mikrosekunden für die Laufzeit (#579); ohne Überlauf bei langer Laufzeit des Rechners.
@@ -277,17 +326,44 @@ end;
 
 { TStopTicker }
 
-procedure TStopTicker.Tick(Sender: TObject);
+constructor TStopTicker.Create(AOwner: TAtlasIdeDebugSession);
 begin
-  TAtlasGuard.Run(TAtlasFeature.Debugger, TAtlasIdeDebugSession.StopTick);
+  inherited Create;
+  FOwner := AOwner;
+  FTimer := TTimer.Create(nil);
+  FTimer.Enabled := False;
+  FTimer.Interval := 1;
+  FTimer.OnTimer := Tick;
 end;
 
-{ TAtlasIdeDebugSession.TNotifier }
-
-/// <summary>Zuhörer mit IAtlasIdeDebugBreakpointListener benachrichtigen (#863).</summary>
-procedure NotifyBreakpointsChanged;
+destructor TStopTicker.Destroy;
 begin
-  TAtlasIdeDebugSession.Phases.Notify(
+  FreeAndNil(FTimer);
+  inherited Destroy;
+end;
+
+procedure TStopTicker.Arm;
+begin
+  FTimer.Enabled := True;
+end;
+
+procedure TStopTicker.Elapsed;
+begin
+  FTimer.Enabled := False;
+  // Als Letztes: Ein Zuhörer darf die Sitzung beenden, und die gibt diesen Takt frei.
+  FOwner.Phases.Tick;
+end;
+
+procedure TStopTicker.Tick(Sender: TObject);
+begin
+  TAtlasGuard.Run(TAtlasFeature.Debugger, Elapsed);
+end;
+
+{ TAtlasIdeDebugSession }
+
+procedure TAtlasIdeDebugSession.NotifyBreakpointsChanged;
+begin
+  Phases.Notify(
     procedure(AListener: IAtlasDebugListener)
     var
       mBreakpoints: IAtlasIdeDebugBreakpointListener;
@@ -299,10 +375,9 @@ begin
     end);
 end;
 
-/// <summary>Zuhörer mit IAtlasIdeDebugLaunchListener über den Ausgang der Prüfungen benachrichtigen.</summary>
-procedure NotifyLaunchDecided(ALaunches: Boolean);
+procedure TAtlasIdeDebugSession.NotifyLaunchDecided(ALaunches: Boolean);
 begin
-  TAtlasIdeDebugSession.Phases.Notify(
+  Phases.Notify(
     procedure(AListener: IAtlasDebugListener)
     var
       mLaunch: IAtlasIdeDebugLaunchListener;
@@ -314,29 +389,37 @@ begin
     end);
 end;
 
+{ TAtlasIdeDebugSession.TNotifier }
+
+constructor TAtlasIdeDebugSession.TNotifier.Create(AOwner: TAtlasIdeDebugSession);
+begin
+  inherited Create;
+  FOwner := AOwner;
+end;
+
 procedure TAtlasIdeDebugSession.TNotifier.ProcessCreated(const Process: IOTAProcess);
 begin
-  TAtlasIdeDebugSession.Phases.ProcessCreated;
+  FOwner.Phases.ProcessCreated;
 end;
 
 procedure TAtlasIdeDebugSession.TNotifier.ProcessDestroyed(const Process: IOTAProcess);
 begin
-  TAtlasIdeDebugSession.Phases.ProcessDestroyed;
+  FOwner.Phases.ProcessDestroyed;
 end;
 
 procedure TAtlasIdeDebugSession.TNotifier.BreakpointAdded(const Breakpoint: IOTABreakpoint);
 begin
-  NotifyBreakpointsChanged;
+  FOwner.NotifyBreakpointsChanged;
 end;
 
 procedure TAtlasIdeDebugSession.TNotifier.BreakpointDeleted(const Breakpoint: IOTABreakpoint);
 begin
-  NotifyBreakpointsChanged;
+  FOwner.NotifyBreakpointsChanged;
 end;
 
 procedure TAtlasIdeDebugSession.TNotifier.BreakpointChanged(const Breakpoint: IOTABreakpoint);
 begin
-  NotifyBreakpointsChanged;
+  FOwner.NotifyBreakpointsChanged;
 end;
 
 procedure TAtlasIdeDebugSession.TNotifier.CurrentProcessChanged(const Process: IOTAProcess);
@@ -347,7 +430,7 @@ procedure TAtlasIdeDebugSession.TNotifier.ProcessStateChanged(const Process: IOT
 begin
   if Process <> nil then
   begin
-    TAtlasIdeDebugSession.Phases.StateChanged(TAtlasIdeDebugSession.PhaseState(Process.ProcessState));
+    FOwner.Phases.StateChanged(DebugPhaseState(Process.ProcessState));
   end;
 end;
 
@@ -359,29 +442,29 @@ begin
   // Merkwerte verhindern den Start nie; ablehnen kann nur eine Prüfung (AllowLaunch).
   Result := True;
   try
-    TAtlasIdeDebugSession.FLaunch.Project := '';
-    TAtlasIdeDebugSession.FLaunch.Configuration := '';
-    TAtlasIdeDebugSession.FLaunch.Target := '';
-    for mIndex := Low(TAtlasIdeDebugSession.FLaunch.Values) to High(TAtlasIdeDebugSession.FLaunch.Values) do
+    FOwner.FLaunch.Project := '';
+    FOwner.FLaunch.Configuration := '';
+    FOwner.FLaunch.Target := '';
+    for mIndex := Low(FOwner.FLaunch.Values) to High(FOwner.FLaunch.Values) do
     begin
-      TAtlasIdeDebugSession.FLaunch.Values[mIndex] := '';
+      FOwner.FLaunch.Values[mIndex] := '';
     end;
     if Project = nil then
     begin
       Exit;
     end;
-    TAtlasIdeDebugSession.FLaunch.Project := Project.FileName;
-    TAtlasIdeDebugSession.FLaunch.Target := Project.CurrentPlatform;
+    FOwner.FLaunch.Project := Project.FileName;
+    FOwner.FLaunch.Target := Project.CurrentPlatform;
     if Supports(Project.ProjectOptions, IOTAProjectOptionsConfigurations, mOptions) and
       (mOptions.ActiveConfiguration <> nil) then
     begin
-      TAtlasIdeDebugSession.FLaunch.Configuration := mOptions.ActiveConfiguration.Name;
+      FOwner.FLaunch.Configuration := mOptions.ActiveConfiguration.Name;
     end;
-    for mIndex := Low(TAtlasIdeDebugSession.cLaunchOptionNames) to High(TAtlasIdeDebugSession.cLaunchOptionNames) do
+    for mIndex := Low(TAtlasDebugLaunch.cOptionNames) to High(TAtlasDebugLaunch.cOptionNames) do
     begin
-      TAtlasIdeDebugSession.FLaunch.Values[mIndex] := Trim(TAtlasDebugHostSlot.Get.ConfigurationValue(Project,
-        TAtlasIdeDebugSession.FLaunch.Configuration, TAtlasIdeDebugSession.FLaunch.Target,
-        TAtlasIdeDebugSession.cLaunchOptionNames[mIndex]));
+      FOwner.FLaunch.Values[mIndex] := Trim(FOwner.FServices.Host.ConfigurationValue(Project,
+        FOwner.FLaunch.Configuration, FOwner.FLaunch.Target,
+        TAtlasDebugLaunch.cOptionNames[mIndex]));
     end;
   except
     // Nur Merkwerte; der Start geht in jedem Fall weiter, der Grund steht im Protokoll.
@@ -390,8 +473,8 @@ begin
   end;
   if Project <> nil then
   begin
-    Result := TAtlasIdeDebugSession.AllowLaunch(Project);
-    NotifyLaunchDecided(Result);
+    Result := FOwner.AllowLaunch(Project);
+    FOwner.NotifyLaunchDecided(Result);
   end;
 end;
 
@@ -401,7 +484,7 @@ end;
 
 { TAtlasIdeDebugSession }
 
-class procedure TAtlasIdeDebugSession.UseAdapters(ATarget: IAtlasDebugTarget;
+procedure TAtlasIdeDebugSession.UseAdapters(ATarget: IAtlasDebugTarget;
   const ANewEvaluator: TAtlasDebugEvaluatorFactory);
 begin
   // Die Phasen behalten ihr Ziel bis zum Entladen der Unit.
@@ -409,37 +492,33 @@ begin
   FNewEvaluator := ANewEvaluator;
 end;
 
-class function TAtlasIdeDebugSession.NewEvaluator: IAtlasDebugEvaluator;
+function TAtlasIdeDebugSession.NewEvaluator: IAtlasDebugEvaluator;
 begin
   Result := FNewEvaluator();
 end;
 
-class function TAtlasIdeDebugSession.Phases: IAtlasDebugPhases;
+function TAtlasIdeDebugSession.Phases: IAtlasDebugPhases;
 begin
   // Bleibt bis zum Entladen der Unit: Stop darf aus einem Zuhörer kommen, während Phases benachrichtigt.
   if FPhases = nil then
   begin
     Assert(FTarget <> nil);
-    FPhases := TAtlasDebugSessionSlot.Get.NewPhases(FTarget);
+    FPhases := FServices.StopLogic.Session.NewPhases(FTarget);
     FPhases.Clock := MicrosecondsNow;
   end;
   Result := FPhases;
 end;
 
-class procedure TAtlasIdeDebugSession.RequestTick;
+procedure TAtlasIdeDebugSession.RequestTick;
 begin
-  if FStopTimer = nil then
+  if FTicker = nil then
   begin
-    FTicker := TStopTicker.Create;
-    FStopTimer := TTimer.Create(nil);
-    FStopTimer.Enabled := False;
-    FStopTimer.Interval := 1;
-    FStopTimer.OnTimer := TStopTicker(FTicker).Tick;
+    FTicker := TStopTicker.Create(Self);
   end;
-  FStopTimer.Enabled := True;
+  TStopTicker(FTicker).Arm;
 end;
 
-class function TAtlasIdeDebugSession.AllowLaunch(const AProject: IOTAProject): Boolean;
+function TAtlasIdeDebugSession.AllowLaunch(const AProject: IOTAProject): Boolean;
 var
   mListener: IAtlasDebugListener;
   mCheck: IAtlasIdeDebugLaunchCheck;
@@ -464,7 +543,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeDebugSession.Start;
+procedure TAtlasIdeDebugSession.Start;
 var
   mServices: IOTADebuggerServices;
   mNotifier: IOTADebuggerNotifier;
@@ -479,12 +558,12 @@ begin
     Exit;
   end;
   // Index + 1, damit 0 „nicht angemeldet“ heißt.
-  mNotifier := TNotifier.Create;
+  mNotifier := TNotifier.Create(Self);
   FNotifierIndex := mServices.AddNotifier(mNotifier) + 1;
   Phases.Attach;
 end;
 
-class procedure TAtlasIdeDebugSession.Stop;
+procedure TAtlasIdeDebugSession.Stop;
 var
   mServices: IOTADebuggerServices;
 begin
@@ -497,7 +576,6 @@ begin
     end;
     FNotifierIndex := 0;
   end;
-  FreeAndNil(FStopTimer);
   FreeAndNil(FTicker);
   if FPhases <> nil then
   begin
@@ -505,12 +583,12 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeDebugSession.AddListener(const AListener: IAtlasDebugListener);
+procedure TAtlasIdeDebugSession.AddListener(const AListener: IAtlasDebugListener);
 begin
   Phases.AddListener(AListener);
 end;
 
-class procedure TAtlasIdeDebugSession.RemoveListener(const AListener: IAtlasDebugListener);
+procedure TAtlasIdeDebugSession.RemoveListener(const AListener: IAtlasDebugListener);
 begin
   if FPhases = nil then
   begin
@@ -524,24 +602,18 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeDebugSession.StopTick;
-begin
-  FStopTimer.Enabled := False;
-  Phases.Tick;
-end;
-
-class procedure TAtlasIdeDebugSession.SetStopFilter(const AFilter: TAtlasIdeDebugStopFilter);
+procedure TAtlasIdeDebugSession.SetStopFilter(const AFilter: TAtlasIdeDebugStopFilter);
 begin
   Phases.SetStopFilter(AFilter);
 end;
 
-class procedure TAtlasIdeDebugSession.SetNamedStopFilter(const AName: string;
+procedure TAtlasIdeDebugSession.SetNamedStopFilter(const AName: string;
   const AFilter: TAtlasIdeDebugStopFilter);
 begin
   Phases.SetNamedStopFilter(AName, AFilter);
 end;
 
-class function TAtlasIdeDebugSession.Active: Boolean;
+function TAtlasIdeDebugSession.Active: Boolean;
 begin
   Result := (FPhases <> nil) and FPhases.Active;
 end;
@@ -570,7 +642,7 @@ begin
   end;
 end;
 
-class function TAtlasIdeDebugSession.StopCount: Integer;
+function TAtlasIdeDebugSession.StopCount: Integer;
 begin
   Result := 0;
   if FPhases <> nil then
@@ -579,21 +651,17 @@ begin
   end;
 end;
 
-var
-  /// <summary>Halt, an dem der zuletzt gestartete Schritt endet; Session 0 ohne Schritt.</summary>
-  GStepEnd: TAtlasDebugStopId;
-
-class procedure TAtlasIdeDebugSession.StepStarted;
+procedure TAtlasIdeDebugSession.StepStarted;
 begin
-  GStepEnd := TAtlasDebugStopId.Create(SessionNumber, StopCount).StepEnd(Active);
+  FStepEnd := TAtlasDebugStopId.Create(SessionNumber, StopCount).StepEnd(Active);
 end;
 
-class function TAtlasIdeDebugSession.AfterStep: Boolean;
+function TAtlasIdeDebugSession.AfterStep: Boolean;
 begin
-  Result := TAtlasDebugStopId.Create(SessionNumber, StopCount).Same(GStepEnd);
+  Result := TAtlasDebugStopId.Create(SessionNumber, StopCount).Same(FStepEnd);
 end;
 
-class function TAtlasIdeDebugSession.SessionNumber: Integer;
+function TAtlasIdeDebugSession.SessionNumber: Integer;
 begin
   Result := 0;
   if FPhases <> nil then
@@ -602,7 +670,7 @@ begin
   end;
 end;
 
-class function TAtlasIdeDebugSession.RunTimeBeforeStop: Int64;
+function TAtlasIdeDebugSession.RunTimeBeforeStop: Int64;
 begin
   Result := 0;
   if FPhases <> nil then
@@ -611,46 +679,17 @@ begin
   end;
 end;
 
-class function TAtlasIdeDebugSession.LaunchProject: string;
-begin
-  Result := FLaunch.Project;
-end;
-
-class function TAtlasIdeDebugSession.LaunchConfiguration: string;
-begin
-  Result := FLaunch.Configuration;
-end;
-
-class function TAtlasIdeDebugSession.LaunchPlatform: string;
-begin
-  Result := FLaunch.Target;
-end;
-
-class function TAtlasIdeDebugSession.LaunchValue(const AName: string): string;
-var
-  mIndex: Integer;
-begin
-  Result := '';
-  for mIndex := Low(cLaunchOptionNames) to High(cLaunchOptionNames) do
-  begin
-    if SameText(cLaunchOptionNames[mIndex], AName) then
-    begin
-      Exit(FLaunch.Values[mIndex]);
-    end;
-  end;
-end;
-
-class procedure TAtlasIdeDebugSession.BeginInternal;
+procedure TAtlasIdeDebugSession.BeginInternal;
 begin
   Phases.BeginInternal;
 end;
 
-class procedure TAtlasIdeDebugSession.EndInternal;
+procedure TAtlasIdeDebugSession.EndInternal;
 begin
   Phases.EndInternal;
 end;
 
-class procedure TAtlasIdeDebugSession.CatchUpStop;
+procedure TAtlasIdeDebugSession.CatchUpStop;
 begin
   Phases.CatchUpStop;
 end;
@@ -696,6 +735,8 @@ begin
     end;
   end;
 end;
+
+{ TAtlasIdeDebugSession }
 
 class function TAtlasIdeDebugSession.ReadStack(const AThread: IOTAThread; AMax: Integer;
   out AFrames: TAtlasDebugFrames): TAtlasDebugStackRead;
@@ -777,12 +818,12 @@ begin
   end;
 end;
 
-class function TAtlasIdeDebugSession.Resume: Boolean;
+function TAtlasIdeDebugSession.Resume: Boolean;
 begin
   Result := RunMode(ormRun);
 end;
 
-class function TAtlasIdeDebugSession.RunMode(ARunMode: TOTARunMode): Boolean;
+function TAtlasIdeDebugSession.RunMode(ARunMode: TOTARunMode): Boolean;
 var
   mCurrent: IOTAProcess;
 begin
@@ -797,12 +838,5 @@ begin
     mCurrent.Run(ARunMode);
   end;
 end;
-
-initialization
-
-finalization
-  TAtlasIdeDebugSession.FPhases := nil;
-  TAtlasIdeDebugSession.FTarget := nil;
-  TAtlasIdeDebugSession.FNewEvaluator := nil;
 
 end.

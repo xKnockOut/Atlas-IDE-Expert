@@ -32,8 +32,7 @@ uses
   System.SysUtils,
   Atlas.Text.Anchors.Method,
   Atlas.IDE.Debugger.Debug.Contract.BreakpointAnchors,
-  Atlas.IDE.Debugger.Debug.Hosting.BreakpointAnchorsView,
-  Atlas.Tests.DebugLogic;
+  Atlas.IDE.Debugger.Debug.Hosting.BreakpointAnchorsView;
 
 function Orphan(ALine, ASuggestion: Integer): TAtlasAnchorOrphan;
 var

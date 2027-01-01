@@ -17,16 +17,21 @@ uses
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Editor.Elements,
   Atlas.ToolsApi.Editor.Contract.GutterLayer,
-  Atlas.ToolsApi.Editor.GutterMarks;
+  Atlas.ToolsApi.Editor.GutterMarks,
+  Atlas.IDE.Debugger.Debug.Hosting.BreakpointRules;
 
 type
   /// <summary>Zeichnet den Haken an Zeilen, deren Regel einen Aufrufer nennt.</summary>
   TAtlasIdeBreakpointRulesGutter = class(TAtlasGutterLayer)
+  private
+    FBreakpointRules: TAtlasIdeBreakpointRules;
   protected
     /// <inheritdoc/>
     procedure PaintMark(const ACanvas: IAtlasGutterCanvas; const AIcon: TRect; const AColors: TAtlasColors;
       ABack: TAtlasColor); override;
   public
+    /// <summary>Merkt sich die übergebenen Teile; sie gehören der Composition.</summary>
+    constructor Create(ABreakpointRules: TAtlasIdeBreakpointRules);
     /// <inheritdoc/>
     function Feature: TAtlasFeature; override;
     /// <inheritdoc/>
@@ -48,7 +53,6 @@ implementation
 
 uses
   Atlas.IDE.Debugger.Debug.Contract.BreakpointRules,
-  Atlas.IDE.Debugger.Debug.Hosting.BreakpointRules,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointsTexts;
 
 const
@@ -58,6 +62,12 @@ const
   cBottomQuarters = 3;
 
 { TAtlasIdeBreakpointRulesGutter }
+
+constructor TAtlasIdeBreakpointRulesGutter.Create(ABreakpointRules: TAtlasIdeBreakpointRules);
+begin
+  inherited Create;
+  FBreakpointRules := ABreakpointRules;
+end;
 
 function TAtlasIdeBreakpointRulesGutter.Feature: TAtlasFeature;
 begin
@@ -71,7 +81,7 @@ end;
 
 function TAtlasIdeBreakpointRulesGutter.Wanted: Boolean;
 begin
-  Result := TAtlasIdeBreakpointRules.Enabled;
+  Result := FBreakpointRules.Enabled;
 end;
 
 procedure TAtlasIdeBreakpointRulesGutter.Track(const AFileName, AText: string; AOpened: Boolean);
@@ -81,7 +91,7 @@ end;
 
 function TAtlasIdeBreakpointRulesGutter.HasMarks(const AFileName: string): Boolean;
 begin
-  Result := TAtlasIdeBreakpointRules.HasCallers(AFileName);
+  Result := FBreakpointRules.HasCallers(AFileName);
 end;
 
 function TAtlasIdeBreakpointRulesGutter.MarkAt(const AFileName: string; ALine: Integer; const ALineText: string;
@@ -89,7 +99,7 @@ function TAtlasIdeBreakpointRulesGutter.MarkAt(const AFileName: string; ALine: I
 var
   mRule: TAtlasBreakpointRule;
 begin
-  Result := TAtlasIdeBreakpointRules.RuleAt(AFileName, ALine, mRule) and mRule.HasCaller;
+  Result := FBreakpointRules.RuleAt(AFileName, ALine, mRule) and mRule.HasCaller;
 end;
 
 procedure TAtlasIdeBreakpointRulesGutter.PaintMark(const ACanvas: IAtlasGutterCanvas; const AIcon: TRect;
@@ -115,7 +125,7 @@ var
 begin
   ATitle := '';
   AText := '';
-  Result := TAtlasIdeBreakpointRules.RuleAt(AFileName, ALine, mRule) and mRule.HasCaller;
+  Result := FBreakpointRules.RuleAt(AFileName, ALine, mRule) and mRule.HasCaller;
   if not Result then
   begin
     Exit;

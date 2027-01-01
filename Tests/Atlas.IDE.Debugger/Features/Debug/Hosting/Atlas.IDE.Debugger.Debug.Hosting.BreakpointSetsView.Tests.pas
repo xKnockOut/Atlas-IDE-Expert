@@ -76,7 +76,7 @@ procedure TAtlasBreakpointSetDialogTests.SaveOffersBranch;
 var
   mDialog: TAtlasBreakpointSetDialog;
 begin
-  mDialog := TAtlasBreakpointSetDialog.CreateDialog(nil, TAtlasBreakpointSetMode.Save, Sets, 'feature/import',
+  mDialog := TAtlasBreakpointSetDialog.CreateDialog(TestDebugLogic, nil, TAtlasBreakpointSetMode.Save, Sets, 'feature/import',
     'Import');
   try
     Assert.IsNull(mDialog.SetList);
@@ -100,7 +100,7 @@ procedure TAtlasBreakpointSetDialogTests.SaveWithoutBranch;
 var
   mDialog: TAtlasBreakpointSetDialog;
 begin
-  mDialog := TAtlasBreakpointSetDialog.CreateDialog(nil, TAtlasBreakpointSetMode.Save, nil, '', '');
+  mDialog := TAtlasBreakpointSetDialog.CreateDialog(TestDebugLogic, nil, TAtlasBreakpointSetMode.Save, nil, '', '');
   try
     Assert.IsNull(mDialog.CoupleCheck);
     Assert.AreEqual('', mDialog.ChosenBranch);
@@ -113,7 +113,7 @@ procedure TAtlasBreakpointSetDialogTests.PickSelectsActiveSet;
 var
   mDialog: TAtlasBreakpointSetDialog;
 begin
-  mDialog := TAtlasBreakpointSetDialog.CreateDialog(nil, TAtlasBreakpointSetMode.Delete, Sets, '', 'Speichern');
+  mDialog := TAtlasBreakpointSetDialog.CreateDialog(TestDebugLogic, nil, TAtlasBreakpointSetMode.Delete, Sets, '', 'Speichern');
   try
     Assert.IsNull(mDialog.NameBox);
     Assert.AreEqual('Löschen', mDialog.OkButton.Caption);

@@ -30,15 +30,18 @@ interface
 uses
   System.SysUtils,
   Atlas.IDE.Debugger.Debug.Contract.BreakpointAnchors,
-  Atlas.Plugin.Notifications.MessageSink;
+  Atlas.Plugin.Notifications.MessageSink,
+  Atlas.IDE.Debugger.Debug.Hosting.Context;
 
 type
   TAtlasIdeBreakpointAnchors = class
+  private
+    FDebug: TAtlasDebugContext;
   private const
     cAtlasFolder = 'Atlas';
     cTickMs = 2000;
     cSaveMs = 10000;
-  private class var
+  private
     FStarted: Boolean;
     FTimer: TObject;
     FMessage: TAtlasMessageSink;
@@ -51,41 +54,43 @@ type
     FSavedAt: UInt64;
     /// <summary>Zeitgeber: lädt beim ersten Mal den gespeicherten Stand und sieht dann die Haltepunkte durch; nicht
     /// verschachtelt.</summary>
-    class procedure Tick(Sender: TObject);
+    procedure Tick(Sender: TObject);
     /// <summary>Sieht alle Quelltext-Haltepunkte je Datei durch und übernimmt den neuen Stand der Anker.</summary>
-    class procedure Process; static;
+    procedure Process;
     /// <summary>Zieht die Haltepunkte ALines der Datei AFileName mit ihrem aktuellen Text nach.</summary>
-    class procedure ProcessFile(const AFileName: string; const ALines: TArray<Integer>); static;
+    procedure ProcessFile(const AFileName: string; const ALines: TArray<Integer>);
     /// <summary>Verschiebt die Haltepunkte nach AMoves und meldet verwaiste.</summary>
-    class procedure Finish(const AMoves: TAtlasAnchorMoves; const AOrphans: TAtlasAnchorOrphans); static;
+    procedure Finish(const AMoves: TAtlasAnchorMoves; const AOrphans: TAtlasAnchorOrphans);
     /// <summary>Verschiebt die Haltepunkte nach AMoves; ARelocate legt dabei auch neue Anker an. Ergebnis: Anzahl
     /// verschobener.</summary>
-    class function ApplyMoves(const AMoves: TAtlasAnchorMoves; ARelocate: Boolean): Integer; static;
+    function ApplyMoves(const AMoves: TAtlasAnchorMoves; ARelocate: Boolean): Integer;
     /// <summary>Setzt den Anker des Haltepunkts in AFileName von Zeile AFromLine auf AToLine um.</summary>
-    class procedure Relocate(const AFileName: string; AFromLine, AToLine: Integer); static;
+    procedure Relocate(const AFileName: string; AFromLine, AToLine: Integer);
     /// <summary>Nimmt die neuen Verwaisten ANew auf und behält alte, deren Haltepunkt noch besteht.</summary>
-    class procedure MergeOrphans(const ANew: TAtlasAnchorOrphans); static;
+    procedure MergeOrphans(const ANew: TAtlasAnchorOrphans);
     /// <summary>Löscht den verwaisten Haltepunkt AOrphan (ADelete) oder übernimmt den vorgeschlagenen Ort; True, wenn
     /// er nicht mehr besteht.</summary>
-    class function OrphanAction(const AOrphan: TAtlasAnchorOrphan; ADelete: Boolean): Boolean; static;
+    function OrphanAction(const AOrphan: TAtlasAnchorOrphan; ADelete: Boolean): Boolean;
     /// <summary>Schreibt alle Anker; meldet, warum es nicht ging.</summary>
-    class procedure Save; static;
+    procedure Save;
   public
+    /// <summary>Legt den Teil an; er arbeitet mit den übergebenen Diensten und gibt sie nicht frei.</summary>
+    constructor Create(ADebug: TAtlasDebugContext);
     /// <summary>Teil starten: Zeitgeber. AMessage schreibt eine Zeile in die Meldungsansicht.</summary>
-    class procedure Start(const AMessage: TProc<string>); static;
+    procedure Start(const AMessage: TProc<string>);
     /// <summary>Hält den Zeitgeber an, speichert geänderte Anker und gibt alles frei.</summary>
-    class procedure Release; static;
+    procedure Release;
     /// <summary>Ist das Nachziehen gestartet?</summary>
-    class function Started: Boolean; static;
+    function Started: Boolean;
     /// <summary>debug.breakpointAnchors an und Teil gestartet?</summary>
-    class function Enabled: Boolean; static;
+    function Enabled: Boolean;
     /// <summary>Sieht die Haltepunkte sofort durch statt erst beim nächsten Zeitgeber, etwa bevor eine Sitzung die
     /// Regeln an den Zeilen braucht.</summary>
-    class procedure FollowNow; static;
+    procedure FollowNow;
     /// <summary>Befehl „Haltepunkte zurück an alte Zeilen“: das letzte Nachziehen zurücknehmen.</summary>
-    class procedure Undo; static;
+    procedure Undo;
     /// <summary>Befehl „Verwaiste Haltepunkte …“: Liste mit Übernehmen und Löschen.</summary>
-    class procedure ShowOrphans; static;
+    procedure ShowOrphans;
   end;
 
 implementation
@@ -103,7 +108,6 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointAnchorsView,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointsTexts,
   Atlas.ToolsApi.Debugger.Services,
-  Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic,
   Atlas.IDE.Debugger.Debug.Hosting.Settings,
   Atlas.Text.AppData;
 
@@ -138,7 +142,13 @@ end;
 
 { TAtlasIdeBreakpointAnchors }
 
-class procedure TAtlasIdeBreakpointAnchors.Tick(Sender: TObject);
+constructor TAtlasIdeBreakpointAnchors.Create(ADebug: TAtlasDebugContext);
+begin
+  inherited Create;
+  FDebug := ADebug;
+end;
+
+procedure TAtlasIdeBreakpointAnchors.Tick(Sender: TObject);
 begin
   if FBusy or not Enabled then
   begin
@@ -152,7 +162,7 @@ begin
       FAnchors.Load;
     end;
     Process;
-    if TAtlasDebugBreakpointAnchorsSlot.Get.SaveDue(FAnchors.Dirty, TThread.GetTickCount64, FSavedAt, cSaveMs) then
+    if FDebug.BreakpointLogic.BreakpointAnchors.SaveDue(FAnchors.Dirty, TThread.GetTickCount64, FSavedAt, cSaveMs) then
     begin
       Save;
     end;
@@ -161,7 +171,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeBreakpointAnchors.Process;
+procedure TAtlasIdeBreakpointAnchors.Process;
 var
   mFiles: TDictionary<string, TArray<Integer>>;
   mPair: TPair<string, TArray<Integer>>;
@@ -180,7 +190,7 @@ begin
     // Von der IDE beim Bearbeiten mitgenommen: Regeln und Etiketten hängen noch an der alten Zeile.
     for mMove in FAnchors.Carried do
     begin
-      TAtlasIdeBreakpoints.NotifyMoved(mMove.FileName, mMove.FromLine, mMove.ToLine);
+      FDebug.Breakpoints.NotifyMoved(mMove.FileName, mMove.FromLine, mMove.ToLine);
     end;
     Finish(mMoves, mOrphans);
   finally
@@ -188,7 +198,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeBreakpointAnchors.ProcessFile(const AFileName: string; const ALines: TArray<Integer>);
+procedure TAtlasIdeBreakpointAnchors.ProcessFile(const AFileName: string; const ALines: TArray<Integer>);
 var
   mSource: string;
 begin
@@ -201,7 +211,7 @@ begin
   FAnchors.FollowFile(AFileName, ALines, mSource, TAtlasDataFile.ChangedOn(AFileName));
 end;
 
-class procedure TAtlasIdeBreakpointAnchors.Finish(const AMoves: TAtlasAnchorMoves;
+procedure TAtlasIdeBreakpointAnchors.Finish(const AMoves: TAtlasAnchorMoves;
   const AOrphans: TAtlasAnchorOrphans);
 var
   mMoved: Integer;
@@ -226,16 +236,16 @@ begin
     Length(AOrphans)]));
 end;
 
-class function TAtlasIdeBreakpointAnchors.ApplyMoves(const AMoves: TAtlasAnchorMoves; ARelocate: Boolean): Integer;
+function TAtlasIdeBreakpointAnchors.ApplyMoves(const AMoves: TAtlasAnchorMoves; ARelocate: Boolean): Integer;
 var
   mMove: TAtlasAnchorMove;
   mBreakpoint: IOTABreakpoint;
 begin
   Result := 0;
-  for mMove in TAtlasDebugBreakpointAnchorsSlot.Get.Ordered(AMoves) do
+  for mMove in FDebug.BreakpointLogic.BreakpointAnchors.Ordered(AMoves) do
   begin
     mBreakpoint := TAtlasIdeBreakpoints.Find(mMove.FileName, mMove.FromLine);
-    if (mBreakpoint = nil) or (TAtlasIdeBreakpoints.MoveTo(mBreakpoint, mMove.ToLine) = nil) then
+    if (mBreakpoint = nil) or (FDebug.Breakpoints.MoveTo(mBreakpoint, mMove.ToLine) = nil) then
     begin
       Continue;
     end;
@@ -247,7 +257,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeBreakpointAnchors.Relocate(const AFileName: string; AFromLine, AToLine: Integer);
+procedure TAtlasIdeBreakpointAnchors.Relocate(const AFileName: string; AFromLine, AToLine: Integer);
 var
   mSource: string;
 begin
@@ -258,16 +268,16 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeBreakpointAnchors.MergeOrphans(const ANew: TAtlasAnchorOrphans);
+procedure TAtlasIdeBreakpointAnchors.MergeOrphans(const ANew: TAtlasAnchorOrphans);
 begin
-  FOrphans := TAtlasDebugBreakpointAnchorsSlot.Get.MergeOrphans(FOrphans, ANew,
+  FOrphans := FDebug.BreakpointLogic.BreakpointAnchors.MergeOrphans(FOrphans, ANew,
     function(const AOrphan: TAtlasAnchorOrphan): Boolean
     begin
       Result := TAtlasIdeBreakpoints.Find(AOrphan.Item.FileName, AOrphan.Item.Line) <> nil;
     end);
 end;
 
-class function TAtlasIdeBreakpointAnchors.OrphanAction(const AOrphan: TAtlasAnchorOrphan; ADelete: Boolean): Boolean;
+function TAtlasIdeBreakpointAnchors.OrphanAction(const AOrphan: TAtlasAnchorOrphan; ADelete: Boolean): Boolean;
 var
   mBreakpoints: TArray<IOTABreakpoint>;
   mBreakpoint: IOTABreakpoint;
@@ -286,14 +296,14 @@ begin
     FAnchors.Forget(AOrphan.Item.FileName, AOrphan.Item.Line);
     Exit(True);
   end;
-  Result := TAtlasIdeBreakpoints.MoveTo(mBreakpoint, AOrphan.Suggestion) <> nil;
+  Result := FDebug.Breakpoints.MoveTo(mBreakpoint, AOrphan.Suggestion) <> nil;
   if Result then
   begin
     Relocate(AOrphan.Item.FileName, AOrphan.Item.Line, AOrphan.Suggestion);
   end;
 end;
 
-class procedure TAtlasIdeBreakpointAnchors.Save;
+procedure TAtlasIdeBreakpointAnchors.Save;
 var
   mError: string;
 begin
@@ -304,12 +314,12 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeBreakpointAnchors.Start(const AMessage: TProc<string>);
+procedure TAtlasIdeBreakpointAnchors.Start(const AMessage: TProc<string>);
 var
   mTimer: TTimer;
 begin
   FMessage := TAtlasMessageSink.Create(AMessage);
-  FAnchors := TAtlasDebugBreakpointAnchorsSlot.Get.NewStore(TPath.Combine(TAppData.Local, cAtlasFolder));
+  FAnchors := FDebug.BreakpointLogic.BreakpointAnchors.NewStore(TPath.Combine(TAppData.Local, cAtlasFolder));
   FLoaded := False;
   FStarted := True;
   mTimer := TTimer.Create(nil);
@@ -318,7 +328,7 @@ begin
   FTimer := mTimer;
 end;
 
-class procedure TAtlasIdeBreakpointAnchors.Release;
+procedure TAtlasIdeBreakpointAnchors.Release;
 begin
   FreeAndNil(FTimer);
   if FStarted and FAnchors.Dirty then
@@ -333,22 +343,22 @@ begin
   FBusy := False;
 end;
 
-class function TAtlasIdeBreakpointAnchors.Started: Boolean;
+function TAtlasIdeBreakpointAnchors.Started: Boolean;
 begin
   Result := FStarted;
 end;
 
-class function TAtlasIdeBreakpointAnchors.Enabled: Boolean;
+function TAtlasIdeBreakpointAnchors.Enabled: Boolean;
 begin
   Result := Started and TAtlasSettings.Current.Enabled and TAtlasDebuggerSettings.Current.DebugBreakpointAnchors;
 end;
 
-class procedure TAtlasIdeBreakpointAnchors.FollowNow;
+procedure TAtlasIdeBreakpointAnchors.FollowNow;
 begin
   Tick(nil);
 end;
 
-class procedure TAtlasIdeBreakpointAnchors.Undo;
+procedure TAtlasIdeBreakpointAnchors.Undo;
 var
   mMoved: Integer;
 begin
@@ -357,12 +367,12 @@ begin
     FMessage.Say(TAtlasBreakpointsStrings.Text(TAtlasBreakpointsTextId.BreakpointAnchorsNothingToUndo));
     Exit;
   end;
-  mMoved := ApplyMoves(TAtlasDebugBreakpointAnchorsSlot.Get.Reversed(FUndo), True);
+  mMoved := ApplyMoves(FDebug.BreakpointLogic.BreakpointAnchors.Reversed(FUndo), True);
   FUndo := nil;
   FMessage.Say(TAtlasBreakpointsStrings.Fmt(TAtlasBreakpointsTextId.BreakpointAnchorsUndone, [mMoved]));
 end;
 
-class procedure TAtlasIdeBreakpointAnchors.ShowOrphans;
+procedure TAtlasIdeBreakpointAnchors.ShowOrphans;
 var
   mOrphans: TAtlasAnchorOrphans;
   mOrphan: TAtlasAnchorOrphan;

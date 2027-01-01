@@ -18,11 +18,13 @@ uses
   System.Types,
   Vcl.Menus,
   ToolsAPI.Editor,
-  Atlas.IDE.Debugger.Debug.Contract.WhyHere;
+  Atlas.IDE.Debugger.Debug.Contract.WhyHere,
+  Atlas.IDE.Debugger.Debug.Hosting.Context;
 
 type
   TAtlasIdeDebugForecast = class
   private
+    FDebug: TAtlasDebugContext;
     FForecast: IAtlasForecast;
     /// <summary>Für diese Sitzung abgeschaltet (Menü am Hinweis).</summary>
     FOff: Boolean;
@@ -31,12 +33,12 @@ type
     procedure OffClick(Sender: TObject);
   public
     /// <summary>Legt das leere Modell an.</summary>
-    constructor Create;
+    constructor Create(ADebug: TAtlasDebugContext);
     destructor Destroy; override;
     /// <summary>debug.predictConditions an (und Atlas an)?</summary>
     class function Enabled: Boolean; static;
     /// <summary>Argumente der Anfrage: [uri, line, debug.predictConditions.lines].</summary>
-    class function Arguments(const AUri: string; ALine: Integer): string; static;
+    class function Arguments(ADebug: TAtlasDebugContext; const AUri: string; ALine: Integer): string; static;
     /// <summary>Anfrage stellen? An und nicht für diese Sitzung abgeschaltet.</summary>
     function Wanted: Boolean;
     /// <summary>Antwort übernehmen; False ohne Bedingungen.</summary>
@@ -59,7 +61,6 @@ implementation
 
 uses
   Atlas.IDE.Debugger.Debug.Hosting.Settings,
-  Atlas.IDE.Debugger.Debug.Hosting.StopsLogic,
   Winapi.Windows,
   System.SysUtils,
   Atlas.Plugin.Settings.Values,
@@ -81,10 +82,11 @@ end;
 
 { TAtlasIdeDebugForecast }
 
-constructor TAtlasIdeDebugForecast.Create;
+constructor TAtlasIdeDebugForecast.Create(ADebug: TAtlasDebugContext);
 begin
+  FDebug := ADebug;
   inherited Create;
-  FForecast := TAtlasDebugWhyHereSlot.Get.NewForecast();
+  FForecast := FDebug.StopLogic.WhyHere.NewForecast();
 end;
 
 destructor TAtlasIdeDebugForecast.Destroy;
@@ -109,9 +111,9 @@ begin
   Result := mSettings.Enabled and TAtlasDebuggerSettings.From(mSettings).DebugPredictConditions;
 end;
 
-class function TAtlasIdeDebugForecast.Arguments(const AUri: string; ALine: Integer): string;
+class function TAtlasIdeDebugForecast.Arguments(ADebug: TAtlasDebugContext; const AUri: string; ALine: Integer): string;
 begin
-  Result := TAtlasDebugWhyHereSlot.Get.ForecastArguments(AUri, ALine, TAtlasDebuggerSettings.Current.DebugPredictLines);
+  Result := ADebug.StopLogic.WhyHere.ForecastArguments(AUri, ALine, TAtlasDebuggerSettings.Current.DebugPredictLines);
 end;
 
 function TAtlasIdeDebugForecast.Wanted: Boolean;
@@ -124,7 +126,7 @@ var
   mBlocks: TAtlasWhyHereBlocks;
   mBranches: TArray<TAtlasForecastBranches>;
 begin
-  Result := Wanted and TAtlasDebugWhyHereSlot.Get.ForecastReadAnswerText(AAnswer, mBlocks, mBranches)
+  Result := Wanted and FDebug.StopLogic.WhyHere.ForecastReadAnswerText(AAnswer, mBlocks, mBranches)
     and (Length(mBlocks) > 0);
   if Result then
   begin

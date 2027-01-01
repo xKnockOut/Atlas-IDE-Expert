@@ -30,13 +30,20 @@ uses
   Atlas.IDE.Debugger.Debug.Contract,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.Vcl.Notifications.Notice,
-  Atlas.IDE.Debugger.Debug.Contract.OpenedFiles;
+  Atlas.IDE.Debugger.Debug.Contract.OpenedFiles,
+  Atlas.IDE.Debugger.Debug.Hosting.Context;
 
 type
   TAtlasIdeOpenedFiles = class
+  private
+    FDebug: TAtlasDebugContext;
   private type
     TIdeNotifier = class(TNotifierObject, IOTAIDENotifier)
+    private
+      FOwner: TAtlasIdeOpenedFiles;
     public
+      /// <summary>Arbeitet für AOwner und gibt ihn nicht frei.</summary>
+      constructor Create(AOwner: TAtlasIdeOpenedFiles);
       /// <summary>Meldung der IDE zu Dateien: eine geöffnete Datei wird gebucht.</summary>
       procedure FileNotification(NotifyCode: TOTAFileNotification; const FileName: string; var Cancel: Boolean);
       /// <summary>Ohne Wirkung; nur Dateimeldungen zählen.</summary>
@@ -45,12 +52,16 @@ type
       procedure AfterCompile(Succeeded: Boolean); overload;
     end;
     TListener = class(TAtlasDebugListener)
+    private
+      FOwner: TAtlasIdeOpenedFiles;
     public
+      /// <summary>Arbeitet für AOwner und gibt ihn nicht frei.</summary>
+      constructor Create(AOwner: TAtlasIdeOpenedFiles);
       procedure DebugStarted; override;
       procedure DebugStopped(AStop: TAtlasDebugStop); override;
       procedure DebugEnded; override;
     end;
-  private class var
+  private
     FFiles: IAtlasOpenedFiles;
     FListener: IAtlasDebugListener;
     FNotifierIndex: Integer;
@@ -59,63 +70,63 @@ type
     FMessage: TProc<string>;
     /// <summary>Bucht die geöffnete Datei AFileName; liegt sie an der Stelle des Halts, hat der Debugger sie
     /// geöffnet.</summary>
-    class procedure FileOpened(const AFileName: string); static;
+    procedure FileOpened(const AFileName: string);
     /// <summary>Beginn der Sitzung: offene Dateien gelten als schon vorher offen.</summary>
-    class procedure SessionStarted; static;
+    procedure SessionStarted;
     /// <summary>Halt: bei Vorschau-Reiter den vorigen Reiter des Debuggers später schließen.</summary>
-    class procedure SessionStopped; static;
+    procedure SessionStopped;
     /// <summary>Ende der Sitzung: vom Debugger geöffnete Dateien je nach Einstellung schließen oder
     /// nachfragen.</summary>
-    class procedure SessionEnded; static;
+    procedure SessionEnded;
     /// <summary>Schließt AFiles später im Hauptthread; AReport: danach Hinweis mit „Wieder öffnen“.</summary>
-    class procedure CloseLater(const AFiles: TArray<string>; AReport: Boolean); static;
+    procedure CloseLater(const AFiles: TArray<string>; AReport: Boolean);
     /// <summary>Schließt die nicht angehefteten und nicht angefassten Dateien aus AFiles; AReport: Hinweis
     /// zeigen.</summary>
-    class procedure CloseNow(const AFiles: TArray<string>; AReport: Boolean); static;
+    procedure CloseNow(const AFiles: TArray<string>; AReport: Boolean);
     /// <summary>Fragt per Hinweis: schließen, offen lassen oder immer schließen.</summary>
-    class procedure Ask(const AFiles: TArray<string>); static;
+    procedure Ask(const AFiles: TArray<string>);
     /// <summary>Zeigt den Hinweis mit AText und den Knöpfen ACaptions mit AActions.</summary>
-    class procedure Notify(const AText: string; const ACaptions: TArray<string>; const AActions: TArray<TProc>);
-      static;
+    procedure Notify(const AText: string; const ACaptions: TArray<string>; const AActions: TArray<TProc>);
     /// <summary>Öffnet AFiles wieder.</summary>
     class procedure ReopenFiles(const AFiles: TArray<string>); static;
     /// <summary>Stellt die Einstellung auf „immer schließen“.</summary>
-    class procedure AlwaysAuto; static;
+    procedure AlwaysAuto;
     /// <summary>Bedingung zum Behalten: Datei wurde angefasst.</summary>
-    class function Keep: TAtlasOpenedFileKeep; static;
+    function Keep: TAtlasOpenedFileKeep;
     /// <summary>Dateien aller offenen Module.</summary>
     class function OpenModuleFiles: TArray<string>; static;
     /// <summary>Datei der Stelle des Halts; leer, wenn nicht angehalten.</summary>
     class function CurrentStopFile: string; static;
     /// <summary>Datei des obersten Editors; leer, wenn keiner offen ist.</summary>
     class function CurrentEditorFile: string; static;
+    /// <summary>Aktion „Schließen“ bzw. mit AAlways „Immer automatisch“ für AFiles.</summary>
+    function CloseAction(const AFiles: TArray<string>; AAlways: Boolean): TProc;
   public
+    /// <summary>Legt den Teil an; er arbeitet mit den übergebenen Diensten und gibt sie nicht frei.</summary>
+    constructor Create(ADebug: TAtlasDebugContext);
     /// <summary>Notifier und Zuhörer anmelden; AMessage schreibt in die Statuszeile.</summary>
-    class procedure Start(const AMessage: TProc<string>); static;
+    procedure Start(const AMessage: TProc<string>);
     /// <summary>Beendet den Teil: Beobachter und Benachrichtigung abmelden.</summary>
-    class procedure Release; static;
+    procedure Release;
     /// <summary>Teil gestartet?</summary>
-    class function Started: Boolean; static;
+    function Started: Boolean;
     /// <summary>An, solange debug.closeOpenedFiles nicht off oder debug.previewTab an ist.</summary>
-    class function Visible: Boolean; static;
+    function Visible: Boolean;
     /// <summary>Befehl: Datei im aktiven Editor bleibt nach der Sitzung offen.</summary>
-    class procedure PinCurrent; static;
+    procedure PinCurrent;
     /// <summary>Behält AFileName nach der Sitzung (geändert, Haltepunkt, Lesezeichen der IDE)?</summary>
-    class function Touched(const AFileName: string): Boolean; static;
+    function Touched(const AFileName: string): Boolean;
     /// <summary>Übernimmt die Farben des IDE-Themas in den Hinweis.</summary>
-    class procedure ThemeChanged; static;
+    procedure ThemeChanged;
   end;
 
 implementation
 
 uses
   Atlas.IDE.Debugger.Debug.Hosting.Settings,
-  Atlas.IDE.Debugger.Debug.Hosting.StopsLogic,
   System.Types,
   Winapi.Windows,
   Vcl.Forms,
-  Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Notifications.Contract,
   Atlas.Plugin.Notifications.Center,
   Atlas.Plugin.Notifications.Sources,
@@ -132,18 +143,24 @@ const
 
 { TAtlasIdeOpenedFiles.TIdeNotifier }
 
+constructor TAtlasIdeOpenedFiles.TIdeNotifier.Create(AOwner: TAtlasIdeOpenedFiles);
+begin
+  inherited Create;
+  FOwner := AOwner;
+end;
+
 procedure TAtlasIdeOpenedFiles.TIdeNotifier.FileNotification(NotifyCode: TOTAFileNotification;
   const FileName: string; var Cancel: Boolean);
 begin
-  if FFiles = nil then
+  if FOwner.FFiles = nil then
   begin
     Exit;
   end;
   case NotifyCode of
     ofnFileOpened:
-      FileOpened(FileName);
+      FOwner.FileOpened(FileName);
     ofnFileClosing:
-      FFiles.Closed(FileName);
+      FOwner.FFiles.Closed(FileName);
   end;
 end;
 
@@ -159,26 +176,38 @@ end;
 
 { TAtlasIdeOpenedFiles.TListener }
 
+constructor TAtlasIdeOpenedFiles.TListener.Create(AOwner: TAtlasIdeOpenedFiles);
+begin
+  inherited Create;
+  FOwner := AOwner;
+end;
+
 procedure TAtlasIdeOpenedFiles.TListener.DebugStarted;
 begin
-  SessionStarted;
+  FOwner.SessionStarted;
 end;
 
 procedure TAtlasIdeOpenedFiles.TListener.DebugStopped(AStop: TAtlasDebugStop);
 begin
-  SessionStopped;
+  FOwner.SessionStopped;
 end;
 
 procedure TAtlasIdeOpenedFiles.TListener.DebugEnded;
 begin
-  SessionEnded;
+  FOwner.SessionEnded;
+end;
+
+function CloseMode(ADebug: TAtlasDebugContext): TAtlasCloseOpenedFiles;
+begin
+  Result := ADebug.StopLogic.OpenedFiles.OpenedFilesModeOf(TAtlasDebuggerSettings.Current.DebugCloseOpenedFiles);
 end;
 
 { TAtlasIdeOpenedFiles }
 
-function CloseMode: TAtlasCloseOpenedFiles;
+constructor TAtlasIdeOpenedFiles.Create(ADebug: TAtlasDebugContext);
 begin
-  Result := TAtlasDebugOpenedFilesSlot.Get.OpenedFilesModeOf(TAtlasDebuggerSettings.Current.DebugCloseOpenedFiles);
+  inherited Create;
+  FDebug := ADebug;
 end;
 
 class function TAtlasIdeOpenedFiles.OpenModuleFiles: TArray<string>;
@@ -221,7 +250,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeOpenedFiles.FileOpened(const AFileName: string);
+procedure TAtlasIdeOpenedFiles.FileOpened(const AFileName: string);
 var
   mAtStop: Boolean;
 begin
@@ -229,13 +258,13 @@ begin
   begin
     Exit;
   end;
-  mAtStop := TAtlasDebugOpenedFilesSlot.Get.OpenedFileKeyOf(CurrentStopFile)
-    = TAtlasDebugOpenedFilesSlot.Get.OpenedFileKeyOf(AFileName);
+  mAtStop := FDebug.StopLogic.OpenedFiles.OpenedFileKeyOf(CurrentStopFile)
+    = FDebug.StopLogic.OpenedFiles.OpenedFileKeyOf(AFileName);
   FFiles.Opened(AFileName, mAtStop, GetTickCount64);
 end;
 
 /// <summary>Hat AFileName einen Quelltext-Haltepunkt?</summary>
-function HasBreakpoint(const AFileName: string): Boolean;
+function HasBreakpoint(ADebug: TAtlasDebugContext; const AFileName: string): Boolean;
 var
   mServices: IOTADebuggerServices;
   mIndex: Integer;
@@ -246,10 +275,10 @@ begin
   begin
     Exit;
   end;
-  mKey := TAtlasDebugOpenedFilesSlot.Get.OpenedFileKeyOf(AFileName);
+  mKey := ADebug.StopLogic.OpenedFiles.OpenedFileKeyOf(AFileName);
   for mIndex := 0 to mServices.SourceBkptCount - 1 do
   begin
-    if TAtlasDebugOpenedFilesSlot.Get.OpenedFileKeyOf(mServices.SourceBkpts[mIndex].FileName) = mKey then
+    if ADebug.StopLogic.OpenedFiles.OpenedFileKeyOf(mServices.SourceBkpts[mIndex].FileName) = mKey then
     begin
       Exit(True);
     end;
@@ -274,20 +303,22 @@ begin
   end;
 end;
 
-class function TAtlasIdeOpenedFiles.Visible: Boolean;
+{ TAtlasIdeOpenedFiles }
+
+function TAtlasIdeOpenedFiles.Visible: Boolean;
 begin
-  Result := (CloseMode <> TAtlasCloseOpenedFiles.Off) or TAtlasDebuggerSettings.Current.DebugPreviewTab;
+  Result := (CloseMode(FDebug) <> TAtlasCloseOpenedFiles.Off) or TAtlasDebuggerSettings.Current.DebugPreviewTab;
 end;
 
-class function TAtlasIdeOpenedFiles.Touched(const AFileName: string): Boolean;
+function TAtlasIdeOpenedFiles.Touched(const AFileName: string): Boolean;
 var
   mBuffer: IOTAEditBuffer;
 begin
   mBuffer := TAtlasIdeFiles.BufferOf(AFileName);
-  Result := ((mBuffer <> nil) and (mBuffer.Modified or HasBookmark(mBuffer))) or HasBreakpoint(AFileName);
+  Result := ((mBuffer <> nil) and (mBuffer.Modified or HasBookmark(mBuffer))) or HasBreakpoint(FDebug, AFileName);
 end;
 
-class function TAtlasIdeOpenedFiles.Keep: TAtlasOpenedFileKeep;
+function TAtlasIdeOpenedFiles.Keep: TAtlasOpenedFileKeep;
 begin
   Result :=
     function(const AFileName: string): Boolean
@@ -296,12 +327,12 @@ begin
     end;
 end;
 
-class procedure TAtlasIdeOpenedFiles.SessionStarted;
+procedure TAtlasIdeOpenedFiles.SessionStarted;
 begin
   FFiles.BeginSession(OpenModuleFiles);
 end;
 
-class procedure TAtlasIdeOpenedFiles.SessionStopped;
+procedure TAtlasIdeOpenedFiles.SessionStopped;
 var
   mFile, mPrevious: string;
 begin
@@ -322,7 +353,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeOpenedFiles.SessionEnded;
+procedure TAtlasIdeOpenedFiles.SessionEnded;
 var
   mFiles: TArray<string>;
 begin
@@ -332,7 +363,7 @@ begin
   begin
     Exit;
   end;
-  case CloseMode of
+  case CloseMode(FDebug) of
     TAtlasCloseOpenedFiles.Off:
       // Abgeschaltet: Reiter bleiben wie bisher.
       Exit;
@@ -343,12 +374,12 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeOpenedFiles.CloseLater(const AFiles: TArray<string>; AReport: Boolean);
+procedure TAtlasIdeOpenedFiles.CloseLater(const AFiles: TArray<string>; AReport: Boolean);
 var
   mFiles: TArray<string>;
 begin
   mFiles := Copy(AFiles);
-  TAtlasMainThread.ForceQueue(TAtlasFeature.Debugger,
+  FDebug.Later(
     procedure
     begin
       if FFiles <> nil then
@@ -403,8 +434,9 @@ begin
     end;
 end;
 
-/// <summary>Aktion „Schließen“ bzw. mit AAlways „Immer automatisch“ für AFiles.</summary>
-function CloseAction(const AFiles: TArray<string>; AAlways: Boolean): TProc;
+{ TAtlasIdeOpenedFiles }
+
+function TAtlasIdeOpenedFiles.CloseAction(const AFiles: TArray<string>; AAlways: Boolean): TProc;
 var
   mFiles: TArray<string>;
 begin
@@ -414,13 +446,13 @@ begin
     begin
       if AAlways then
       begin
-        TAtlasIdeOpenedFiles.AlwaysAuto;
+        AlwaysAuto;
       end;
-      TAtlasIdeOpenedFiles.CloseLater(mFiles, False);
+      CloseLater(mFiles, False);
     end;
 end;
 
-class procedure TAtlasIdeOpenedFiles.CloseNow(const AFiles: TArray<string>; AReport: Boolean);
+procedure TAtlasIdeOpenedFiles.CloseNow(const AFiles: TArray<string>; AReport: Boolean);
 var
   mFile: string;
   mClosed: TArray<string>;
@@ -454,16 +486,16 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeOpenedFiles.AlwaysAuto;
+procedure TAtlasIdeOpenedFiles.AlwaysAuto;
 var
   mNext: TAtlasDebuggerValues;
 begin
   mNext := TAtlasDebuggerSettings.Stored;
-  mNext.DebugCloseOpenedFiles := TAtlasDebugOpenedFilesSlot.Get.OpenedFilesNameOf(TAtlasCloseOpenedFiles.Auto);
+  mNext.DebugCloseOpenedFiles := FDebug.StopLogic.OpenedFiles.OpenedFilesNameOf(TAtlasCloseOpenedFiles.Auto);
   TAtlasDebuggerSettings.Update(mNext);
 end;
 
-class procedure TAtlasIdeOpenedFiles.Ask(const AFiles: TArray<string>);
+procedure TAtlasIdeOpenedFiles.Ask(const AFiles: TArray<string>);
 var
   mActions: TArray<TProc>;
 begin
@@ -493,7 +525,9 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeOpenedFiles.Notify(const AText: string; const ACaptions: TArray<string>;
+{ TAtlasIdeOpenedFiles }
+
+procedure TAtlasIdeOpenedFiles.Notify(const AText: string; const ACaptions: TArray<string>;
   const AActions: TArray<TProc>);
 var
   mTitle: string;
@@ -528,7 +562,7 @@ begin
   FToast.ShowNotice(mTitle, AText, ACaptions, mArea);
 end;
 
-class procedure TAtlasIdeOpenedFiles.PinCurrent;
+procedure TAtlasIdeOpenedFiles.PinCurrent;
 var
   mFile: string;
 begin
@@ -551,39 +585,39 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeOpenedFiles.Start(const AMessage: TProc<string>);
+procedure TAtlasIdeOpenedFiles.Start(const AMessage: TProc<string>);
 var
   mServices: IOTAServices;
 begin
   FMessage := AMessage;
   if FFiles = nil then
   begin
-    FFiles := TAtlasDebugOpenedFilesSlot.Get.NewOpenedFiles();
+    FFiles := FDebug.StopLogic.OpenedFiles.NewOpenedFiles();
   end;
   if (FNotifierIndex <= 0) and Supports(BorlandIDEServices, IOTAServices, mServices) then
   begin
-    FNotifierIndex := mServices.AddNotifier(TIdeNotifier.Create) + 1;
+    FNotifierIndex := mServices.AddNotifier(TIdeNotifier.Create(Self)) + 1;
   end;
   if FListener = nil then
   begin
-    FListener := TListener.Create;
-    TAtlasIdeDebugSession.AddListener(FListener);
+    FListener := TListener.Create(Self);
+    FDebug.Session.AddListener(FListener);
   end;
-  TAtlasIdeDebugSession.Start;
+  FDebug.Session.Start;
   // Läuft schon eine Sitzung (Modul spät geladen), gilt alles Offene als vorher offen.
-  if TAtlasIdeDebugSession.Active then
+  if FDebug.Session.Active then
   begin
     SessionStarted;
   end;
 end;
 
-class procedure TAtlasIdeOpenedFiles.Release;
+procedure TAtlasIdeOpenedFiles.Release;
 var
   mServices: IOTAServices;
 begin
   if FListener <> nil then
   begin
-    TAtlasIdeDebugSession.RemoveListener(FListener);
+    FDebug.Session.RemoveListener(FListener);
   end;
   FListener := nil;
   if (FNotifierIndex > 0) and Supports(BorlandIDEServices, IOTAServices, mServices) then
@@ -597,12 +631,12 @@ begin
   FMessage := nil;
 end;
 
-class function TAtlasIdeOpenedFiles.Started: Boolean;
+function TAtlasIdeOpenedFiles.Started: Boolean;
 begin
   Result := FListener <> nil;
 end;
 
-class procedure TAtlasIdeOpenedFiles.ThemeChanged;
+procedure TAtlasIdeOpenedFiles.ThemeChanged;
 begin
   if FToast <> nil then
   begin

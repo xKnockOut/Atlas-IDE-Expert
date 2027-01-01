@@ -12,12 +12,15 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.CallStack,
   Atlas.IDE.Debugger.Debug.Contract.Session,
   Atlas.IDE.Debugger.Debug.Contract.StopAccess,
-  Atlas.IDE.Debugger.Debug.Hosting.Exceptions;
+  Atlas.IDE.Debugger.Debug.Hosting.Exceptions,
+  Atlas.IDE.Debugger.Debug.Hosting.Context;
 
 type
   /// <summary>Halt der Debug-Sitzung aus der Open Tools API.</summary>
   TAtlasIdeDebugStopAccess = class(TInterfacedObject, IAtlasDebugStopAccess)
   private
+    FDebug: TAtlasDebugContext;
+    FExceptions: TAtlasIdeDebugExceptions;
     /// <summary>Zuletzt aufgenommener Halt wegen einer Exception (für Klasse und Meldung).</summary>
     FLast: TAtlasDebugExceptionStop;
     /// <summary>Halt zu FLast samt Sitzung: Die Nummer allein trifft auch einen Halt der nächsten (#4573).</summary>
@@ -27,7 +30,7 @@ type
     procedure ExceptionTaken(const AStop: TAtlasDebugExceptionStop);
   public
     /// <summary>Meldet sich beim Exception-Verlauf an.</summary>
-    constructor Create;
+    constructor Create(ADebug: TAtlasDebugContext; AExceptions: TAtlasIdeDebugExceptions);
     destructor Destroy; override;
     /// <inheritdoc/>
     function Stopped: Boolean;
@@ -50,27 +53,28 @@ uses
   ToolsAPI,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.Settings,
-  Atlas.IDE.Debugger.Debug.Hosting.Sources,
   Atlas.IDE.Debugger.Debug.Hosting.Evaluator;
 
 { TAtlasIdeDebugStopAccess }
 
-constructor TAtlasIdeDebugStopAccess.Create;
+constructor TAtlasIdeDebugStopAccess.Create(ADebug: TAtlasDebugContext; AExceptions: TAtlasIdeDebugExceptions);
 begin
+  FDebug := ADebug;
+  FExceptions := AExceptions;
   inherited Create;
-  FHandler := TAtlasIdeDebugExceptions.AddExceptionHandler(ExceptionTaken);
+  FHandler := FExceptions.AddExceptionHandler(ExceptionTaken);
 end;
 
 destructor TAtlasIdeDebugStopAccess.Destroy;
 begin
-  TAtlasIdeDebugExceptions.RemoveExceptionHandler(FHandler);
+  FExceptions.RemoveExceptionHandler(FHandler);
   inherited Destroy;
 end;
 
 procedure TAtlasIdeDebugStopAccess.ExceptionTaken(const AStop: TAtlasDebugExceptionStop);
 begin
   FLast := AStop;
-  FLastStop := TAtlasDebugStopId.Create(TAtlasIdeDebugSession.SessionNumber, AStop.Stop);
+  FLastStop := TAtlasDebugStopId.Create(FDebug.Session.SessionNumber, AStop.Stop);
 end;
 
 function TAtlasIdeDebugStopAccess.Stopped: Boolean;
@@ -80,7 +84,7 @@ end;
 
 function TAtlasIdeDebugStopAccess.StopCount: Integer;
 begin
-  Result := TAtlasIdeDebugSession.StopCount;
+  Result := FDebug.Session.StopCount;
 end;
 
 function TAtlasIdeDebugStopAccess.ReadFrames(AMax: Integer; out AFrames: TAtlasDebugFrames): Boolean;
@@ -93,21 +97,21 @@ begin
     (TAtlasIdeDebugSession.ReadStack(mThread, AMax, AFrames) = TAtlasDebugStackRead.Ready);
   if Result then
   begin
-    TAtlasIdeDebugSources.MarkFrames(AFrames);
+    FDebug.Sources.MarkFrames(AFrames);
   end;
 end;
 
 function TAtlasIdeDebugStopAccess.Resolve(const AFileName: string): string;
 begin
-  Result := TAtlasIdeDebugSources.Resolve(AFileName);
+  Result := FDebug.Sources.Resolve(AFileName);
 end;
 
 function TAtlasIdeDebugStopAccess.StopException(out AExceptionClass, AMessage: string): Boolean;
 begin
   AExceptionClass := '';
   AMessage := '';
-  Result := FLastStop.Same(TAtlasDebugStopId.Create(TAtlasIdeDebugSession.SessionNumber,
-    TAtlasIdeDebugSession.StopCount));
+  Result := FLastStop.Same(TAtlasDebugStopId.Create(FDebug.Session.SessionNumber,
+    FDebug.Session.StopCount));
   if Result then
   begin
     AExceptionClass := FLast.Exception.ExceptionClass;

@@ -17,28 +17,34 @@ interface
 uses
   Atlas.Plugin.Diagnostics.WorkerSlot,
   Atlas.Plugin.Lsp.Session,
-  Atlas.IDE.Debugger.Debug.Hosting.CursorExpression;
+  Atlas.IDE.Debugger.Debug.Hosting.CursorExpression,
+  Atlas.IDE.Debugger.Debug.Hosting.Context;
 
 type
   /// <summary>Auszuwertender Ausdruck im Hauptthread.</summary>
   TAtlasDebugExpressionArrived = reference to procedure(const AExpression: string);
 
+  /// <summary>Anfragen nach der with-Variable zum Ausdruck am Cursor.</summary>
   TAtlasIdeDebugWithQualify = class
   public const
     cTimeoutMs = 1500;
-  private class var
+  private
+    FDebug: TAtlasDebugContext;
     FRequests: TAtlasWorkerSlot;
   public
+    /// <summary>Noch ohne Anfragen.</summary>
+    constructor Create(ADebug: TAtlasDebugContext);
+    destructor Destroy; override;
     /// <summary>Fragt im Hintergrund nach der with-Variable für ACursor und gibt das Ergebnis an AArrived.
     /// False, wenn nicht gefragt wird (abgeschaltet, ohne ASession, ohne Stelle oder lesbare Datei): Dann zeigt
     /// der Aufrufer den Ausdruck selbst.</summary>
-    class function Start(ASession: TLspSession; const ACursor: TAtlasCursorExpression;
-      const AArrived: TAtlasDebugExpressionArrived): Boolean; static;
+    function Start(ASession: TLspSession; const ACursor: TAtlasCursorExpression;
+      const AArrived: TAtlasDebugExpressionArrived): Boolean;
     /// <summary>Die Anfrage selbst (im Hintergrund); AExpression, wenn der Server langsam oder weg ist.</summary>
     class function Query(ASession: TLspSession; const AFileName: string; ALine, ACharacter: Integer;
       const AExpression: string): string; static;
     /// <summary>Wartet laufende Anfragen ab und gibt sie frei.</summary>
-    class procedure Release; static;
+    procedure Release;
   end;
 
 implementation
@@ -46,28 +52,34 @@ implementation
 uses
   System.SysUtils,
   System.Classes,
-  Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Debugger.Debug.Hosting.Settings;
 
 /// <summary>AExpression im Hauptthread an AArrived.</summary>
-procedure Deliver(const AArrived: TAtlasDebugExpressionArrived; const AExpression: string);
+procedure Deliver(ADebug: TAtlasDebugContext; const AArrived: TAtlasDebugExpressionArrived; const AExpression: string);
 begin
-  TAtlasMainThread.Queue(TAtlasFeature.Debugger,
+  ADebug.Queue(
     procedure
     begin
-      TAtlasGuard.Run(TAtlasFeature.Debugger,
-        procedure
-        begin
-          AArrived(AExpression);
-        end);
+      AArrived(AExpression);
     end);
 end;
 
 { TAtlasIdeDebugWithQualify }
 
-class function TAtlasIdeDebugWithQualify.Start(ASession: TLspSession; const ACursor: TAtlasCursorExpression;
+constructor TAtlasIdeDebugWithQualify.Create(ADebug: TAtlasDebugContext);
+begin
+  inherited Create;
+  FDebug := ADebug;
+end;
+
+destructor TAtlasIdeDebugWithQualify.Destroy;
+begin
+  Release;
+  inherited Destroy;
+end;
+
+function TAtlasIdeDebugWithQualify.Start(ASession: TLspSession; const ACursor: TAtlasCursorExpression;
   const AArrived: TAtlasDebugExpressionArrived): Boolean;
 var
   mSource, mFileName, mExpression: string;
@@ -100,7 +112,7 @@ begin
   mWorker := TThread.CreateAnonymousThread(
     procedure
     begin
-      Deliver(mArrived, Query(ASession, mFileName, mLine, mCharacter, mExpression));
+      Deliver(FDebug, mArrived, Query(ASession, mFileName, mLine, mCharacter, mExpression));
     end);
   FRequests.Start(mWorker);
   Result := True;
@@ -120,7 +132,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeDebugWithQualify.Release;
+procedure TAtlasIdeDebugWithQualify.Release;
 begin
   if FRequests = nil then
   begin

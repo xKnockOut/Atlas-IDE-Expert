@@ -34,10 +34,13 @@ uses
   Atlas.IDE.Debugger.Debug.Contract,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.Trace,
-  Atlas.IDE.Debugger.Debug.Contract.CallStack;
+  Atlas.IDE.Debugger.Debug.Contract.CallStack,
+  Atlas.IDE.Debugger.Debug.Hosting.Context;
 
 type
   TAtlasIdeDebugOwnCode = class
+  private
+    FDebug: TAtlasDebugContext;
   public const
     /// <summary>Name des Empfängers bei TAtlasIdeDebugTrace.</summary>
     cTraceHandler = 'OwnCode';
@@ -47,19 +50,27 @@ type
     cStackRetries = 10;
   private type
     TListener = class(TAtlasDebugListener)
+    private
+      FOwner: TAtlasIdeDebugOwnCode;
     public
+      /// <summary>Arbeitet für AOwner und gibt ihn nicht frei.</summary>
+      constructor Create(AOwner: TAtlasIdeDebugOwnCode);
       procedure DebugStarted; override;
       procedure DebugStopped(AStop: TAtlasDebugStop); override;
       procedure DebugEnded; override;
     end;
     TTicker = class
+    private
+      FOwner: TAtlasIdeDebugOwnCode;
     public
+      /// <summary>Arbeitet für AOwner und gibt ihn nicht frei.</summary>
+      constructor Create(AOwner: TAtlasIdeDebugOwnCode);
       /// <summary>Zeitgeber nach einem Schritt: prüft den Halt.</summary>
       procedure StepTick(Sender: TObject);
       /// <summary>Zeitgeber nach einem Sprung: prüft den Halt.</summary>
       procedure JumpTick(Sender: TObject);
     end;
-  private class var
+  private
     FListener: IAtlasDebugListener;
     FTicker: TTicker;
     FStepTimer: TTimer;
@@ -75,64 +86,76 @@ type
     FJumpQuiet: Integer;
     FJumpRetries: Integer;
     /// <summary>Merkt einen Schritt, wenn „Nur eigener Code“ an und das Programm angehalten ist.</summary>
-    class procedure Stepped; static;
+    procedure Stepped;
     /// <summary>Nach einem Schritt: liegt der Halt in fremdem Code, bis zur Rückkehr weiterlaufen.</summary>
-    class procedure CheckStep; static;
+    procedure CheckStep;
     /// <summary>Startet die Prüfung nach einem Sprung, wenn „Nur eigener Code“ an ist.</summary>
-    class procedure ScheduleJump; static;
+    procedure ScheduleJump;
     /// <summary>Nach einem Sprung: Aufrufstapel lesen und zum eigenen Code springen.</summary>
-    class procedure CheckJump; static;
+    procedure CheckJump;
     /// <summary>Darf der Sprung jetzt lesen? Hält den Zeitgeber an, wenn der Halt nicht mehr gilt.</summary>
-    class function JumpReady: Boolean; static;
+    function JumpReady: Boolean;
     /// <summary>Zum ersten eigenen Rahmen springen und es melden.</summary>
-    class procedure JumpTo(const AFrames: TAtlasDebugFrames); static;
+    procedure JumpTo(const AFrames: TAtlasDebugFrames);
     /// <summary>Liest den Aufrufstapel des angehaltenen Threads in AFrames.</summary>
-    class function ReadFrames(out AFrames: TAtlasDebugFrames): TAtlasDebugStackRead; static;
+    function ReadFrames(out AFrames: TAtlasDebugFrames): TAtlasDebugStackRead;
     /// <summary>Neuer gestoppter Zeitgeber mit AOnTimer.</summary>
     class function NewTimer(const AOnTimer: TNotifyEvent): TTimer; static;
   public
+    /// <summary>Legt den Teil an; er arbeitet mit den übergebenen Diensten und gibt sie nicht frei.</summary>
+    constructor Create(ADebug: TAtlasDebugContext);
     /// <summary>Teil starten; AMessage schreibt eine Zeile in die Meldungsansicht.</summary>
-    class procedure Start(const AMessage: TProc<string>); static;
+    procedure Start(const AMessage: TProc<string>);
     /// <summary>Beendet den Teil: Beobachter und Handler abmelden, Zeitgeber freigeben.</summary>
-    class procedure Release; static;
+    procedure Release;
     /// <summary>Teil gestartet?</summary>
-    class function Started: Boolean; static;
+    function Started: Boolean;
     /// <summary>Befehl Atlas.DebugJustMyCode: debug.justMyCode umschalten und speichern.</summary>
     class procedure ToggleSetting(const AMessage: TProc<string>); static;
     /// <summary>Gemeldeter Schritt (TAtlasIdeDebugTrace): nur „Einzelne Anweisung“ zählt.</summary>
-    class procedure Traced(AKind: TAtlasTraceKind); static;
+    procedure Traced(AKind: TAtlasTraceKind);
   end;
 
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Hosting.Logic,
   Vcl.Forms,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Debugger.Debug.Hosting.Settings,
-  Atlas.IDE.Debugger.Debug.Hosting.Sources,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Debugger.Debug.Hosting.ExceptionsTexts;
 
 { TAtlasIdeDebugOwnCode.TTicker }
 
+constructor TAtlasIdeDebugOwnCode.TTicker.Create(AOwner: TAtlasIdeDebugOwnCode);
+begin
+  inherited Create;
+  FOwner := AOwner;
+end;
+
 procedure TAtlasIdeDebugOwnCode.TTicker.StepTick(Sender: TObject);
 begin
-  TAtlasGuard.Run(TAtlasFeature.Debugger, TAtlasIdeDebugOwnCode.CheckStep);
+  TAtlasGuard.Run(TAtlasFeature.Debugger, FOwner.CheckStep);
 end;
 
 procedure TAtlasIdeDebugOwnCode.TTicker.JumpTick(Sender: TObject);
 begin
-  TAtlasGuard.Run(TAtlasFeature.Debugger, TAtlasIdeDebugOwnCode.CheckJump);
+  TAtlasGuard.Run(TAtlasFeature.Debugger, FOwner.CheckJump);
 end;
 
 { TAtlasIdeDebugOwnCode.TListener }
 
+constructor TAtlasIdeDebugOwnCode.TListener.Create(AOwner: TAtlasIdeDebugOwnCode);
+begin
+  inherited Create;
+  FOwner := AOwner;
+end;
+
 procedure TAtlasIdeDebugOwnCode.TListener.DebugStarted;
 begin
-  FStepping := False;
-  FJumpTimer.Enabled := False;
-  FStepTimer.Enabled := False;
+  FOwner.FStepping := False;
+  FOwner.FJumpTimer.Enabled := False;
+  FOwner.FStepTimer.Enabled := False;
 end;
 
 procedure TAtlasIdeDebugOwnCode.TListener.DebugStopped(AStop: TAtlasDebugStop);
@@ -140,44 +163,50 @@ begin
   case AStop of
     TAtlasDebugStop.Paused:
       // Nur der Halt direkt nach dem Schritt bzw. nach Atlas' „Bis zur Rückkehr“ gehört dazu.
-      if FStepping and (TAtlasIdeDebugSession.StopCount = FStepStop + 1) then
+      if FOwner.FStepping and (FOwner.FDebug.Session.StopCount = FOwner.FStepStop + 1) then
       begin
-        FStepRetries := 0;
-        CheckStep;
+        FOwner.FStepRetries := 0;
+        FOwner.CheckStep;
       end
       else
       begin
-        FStepping := False;
+        FOwner.FStepping := False;
       end;
     TAtlasDebugStop.Exception, TAtlasDebugStop.Fault:
       begin
-        FStepping := False;
-        ScheduleJump;
+        FOwner.FStepping := False;
+        FOwner.ScheduleJump;
       end;
   end;
 end;
 
 procedure TAtlasIdeDebugOwnCode.TListener.DebugEnded;
 begin
-  FStepping := False;
-  FJumpTimer.Enabled := False;
-  FStepTimer.Enabled := False;
+  FOwner.FStepping := False;
+  FOwner.FJumpTimer.Enabled := False;
+  FOwner.FStepTimer.Enabled := False;
 end;
 
 { TAtlasIdeDebugOwnCode }
 
-class procedure TAtlasIdeDebugOwnCode.Stepped;
+constructor TAtlasIdeDebugOwnCode.Create(ADebug: TAtlasDebugContext);
+begin
+  inherited Create;
+  FDebug := ADebug;
+end;
+
+procedure TAtlasIdeDebugOwnCode.Stepped;
 begin
   if not TAtlasDebuggerSettings.Current.DebugJustMyCode or (TAtlasIdeDebugSession.StoppedThread = nil) then
   begin
     Exit;
   end;
   FStepping := True;
-  FStepStop := TAtlasIdeDebugSession.StopCount;
+  FStepStop := FDebug.Session.StopCount;
   FReturns := 0;
 end;
 
-class procedure TAtlasIdeDebugOwnCode.CheckStep;
+procedure TAtlasIdeDebugOwnCode.CheckStep;
 var
   mFrames: TAtlasDebugFrames;
 begin
@@ -206,34 +235,34 @@ begin
         Exit;
       end;
   end;
-  if not TAtlasDebugCallStackSlot.Get.ShouldReturn(TAtlasDebuggerSettings.Current.DebugJustMyCode, FStepping, mFrames,
+  if not FDebug.CallStackLogic.ShouldReturn(TAtlasDebuggerSettings.Current.DebugJustMyCode, FStepping, mFrames,
     FReturns) then
   begin
     FStepping := False;
     Exit;
   end;
   Inc(FReturns);
-  FStepStop := TAtlasIdeDebugSession.StopCount;
-  if not TAtlasIdeDebugSession.RunMode(ormRunUntilReturn) then
+  FStepStop := FDebug.Session.StopCount;
+  if not FDebug.Session.RunMode(ormRunUntilReturn) then
   begin
     FStepping := False;
   end;
 end;
 
-class procedure TAtlasIdeDebugOwnCode.ScheduleJump;
+procedure TAtlasIdeDebugOwnCode.ScheduleJump;
 begin
   if not TAtlasDebuggerSettings.Current.DebugJustMyCode then
   begin
     Exit;
   end;
-  FJumpStop := TAtlasIdeDebugSession.StopCount;
+  FJumpStop := FDebug.Session.StopCount;
   FJumpStarted := TThread.GetTickCount64;
   FJumpQuiet := 0;
   FJumpRetries := 0;
   FJumpTimer.Enabled := True;
 end;
 
-class procedure TAtlasIdeDebugOwnCode.CheckJump;
+procedure TAtlasIdeDebugOwnCode.CheckJump;
 var
   mFrames: TAtlasDebugFrames;
 begin
@@ -260,11 +289,11 @@ begin
   end;
 end;
 
-class function TAtlasIdeDebugOwnCode.JumpReady: Boolean;
+function TAtlasIdeDebugOwnCode.JumpReady: Boolean;
 begin
   Result := False;
   // Weitergelaufen (Fortsetzen, still fortgesetzt) oder neuer Halt: kein Sprung.
-  if (TAtlasIdeDebugSession.StopCount <> FJumpStop) or (TAtlasIdeDebugSession.StoppedThread = nil) or
+  if (FDebug.Session.StopCount <> FJumpStop) or (TAtlasIdeDebugSession.StoppedThread = nil) or
     (TThread.GetTickCount64 - FJumpStarted > cJumpWaitMs) then
   begin
     FJumpTimer.Enabled := False;
@@ -281,11 +310,11 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeDebugOwnCode.JumpTo(const AFrames: TAtlasDebugFrames);
+procedure TAtlasIdeDebugOwnCode.JumpTo(const AFrames: TAtlasDebugFrames);
 var
   mIndex: Integer;
 begin
-  mIndex := TAtlasDebugCallStackSlot.Get.JumpIndex(AFrames, TAtlasDebuggerSettings.Current.DebugJustMyCode);
+  mIndex := FDebug.CallStackLogic.JumpIndex(AFrames, TAtlasDebuggerSettings.Current.DebugJustMyCode);
   if mIndex < 0 then
   begin
     Exit;
@@ -298,7 +327,7 @@ begin
   end;
 end;
 
-class function TAtlasIdeDebugOwnCode.ReadFrames(out AFrames: TAtlasDebugFrames): TAtlasDebugStackRead;
+function TAtlasIdeDebugOwnCode.ReadFrames(out AFrames: TAtlasDebugFrames): TAtlasDebugStackRead;
 var
   mThread: IOTAThread;
 begin
@@ -311,7 +340,7 @@ begin
   Result := TAtlasIdeDebugSession.ReadStack(mThread, cAtlasDebugMaxFrames, AFrames);
   if Result = TAtlasDebugStackRead.Ready then
   begin
-    TAtlasIdeDebugSources.MarkFrames(AFrames);
+    FDebug.Sources.MarkFrames(AFrames);
   end;
 end;
 
@@ -323,12 +352,12 @@ begin
   Result.OnTimer := AOnTimer;
 end;
 
-class procedure TAtlasIdeDebugOwnCode.Start(const AMessage: TProc<string>);
+procedure TAtlasIdeDebugOwnCode.Start(const AMessage: TProc<string>);
 begin
   FMessage := AMessage;
   if FTicker = nil then
   begin
-    FTicker := TTicker.Create;
+    FTicker := TTicker.Create(Self);
   end;
   if FStepTimer = nil then
   begin
@@ -338,37 +367,37 @@ begin
   begin
     FJumpTimer := NewTimer(FTicker.JumpTick);
   end;
-  TAtlasIdeDebugTrace.AddHandler(cTraceHandler,
+  FDebug.Trace.AddHandler(cTraceHandler,
     procedure(AKind: TAtlasTraceKind; AOrigin: TAtlasTraceOrigin)
     begin
       Traced(AKind);
     end);
   if FListener = nil then
   begin
-    FListener := TListener.Create;
-    TAtlasIdeDebugSession.AddListener(FListener);
+    FListener := TListener.Create(Self);
+    FDebug.Session.AddListener(FListener);
   end;
-  TAtlasIdeDebugSession.Start;
+  FDebug.Session.Start;
 end;
 
-class procedure TAtlasIdeDebugOwnCode.Release;
+procedure TAtlasIdeDebugOwnCode.Release;
 begin
   if FListener <> nil then
   begin
-    TAtlasIdeDebugSession.RemoveListener(FListener);
+    FDebug.Session.RemoveListener(FListener);
   end;
   FListener := nil;
-  TAtlasIdeDebugTrace.RemoveHandler(cTraceHandler);
+  FDebug.Trace.RemoveHandler(cTraceHandler);
   FreeAndNil(FStepTimer);
   FreeAndNil(FJumpTimer);
   FreeAndNil(FTicker);
   FStepping := False;
   FMessage := nil;
   // Den Zwischenspeicher teilt sich Atlas mit dem Exception-Verlauf; er baut ihn bei Bedarf neu auf.
-  TAtlasIdeDebugSources.Release;
+  FDebug.Sources.Release;
 end;
 
-class function TAtlasIdeDebugOwnCode.Started: Boolean;
+function TAtlasIdeDebugOwnCode.Started: Boolean;
 begin
   Result := FListener <> nil;
 end;
@@ -393,7 +422,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeDebugOwnCode.Traced(AKind: TAtlasTraceKind);
+procedure TAtlasIdeDebugOwnCode.Traced(AKind: TAtlasTraceKind);
 begin
   if AKind = TAtlasTraceKind.TraceInto then
   begin

@@ -17,7 +17,9 @@ uses
   Vcl.Menus,
   Atlas.IDE.Debugger.Debug.Contract.EventLog,
   Atlas.IDE.Debugger.Debug.Contract.EventSites,
-  Atlas.IDE.Debugger.Debug.Hosting.Host;
+  Atlas.IDE.Debugger.Debug.Hosting.Host,
+  Atlas.IDE.Debugger.Debug.Hosting.Context,
+  Atlas.IDE.Debugger.Debug.Hosting.EventLogWindow;
 
 type
   /// <summary>Serverbefehl im Hintergrund über den Scope des Moduls.</summary>
@@ -25,6 +27,9 @@ type
 
   /// <summary>Spalte „Stelle“ und Sprung zur Ausgabestelle im Ereignisprotokoll.</summary>
   TAtlasIdeEventLogSites = class
+  private
+    FDebug: TAtlasDebugContext;
+    FEventLogWindow: TAtlasIdeDebugEventLogWindow;
   public const
     /// <summary>So lange sammelt der Zeitgeber sichtbare Texte vor einer Anfrage.</summary>
     cDelayMs = 300;
@@ -39,13 +44,17 @@ type
   private type
     /// <summary>Ziel für die Ereignisse von Zeitgeber und Menü.</summary>
     TEvents = class
+    private
+      FOwner: TAtlasIdeEventLogSites;
     public
+      /// <summary>Arbeitet für AOwner und gibt ihn nicht frei.</summary>
+      constructor Create(AOwner: TAtlasIdeEventLogSites);
       /// <summary>Wartezeit vorbei: fragt nach den vorgemerkten Texten.</summary>
       procedure Tick(Sender: TObject);
       /// <summary>Stelle aus dem Menü gewählt: springt hin.</summary>
       procedure SiteClick(Sender: TObject);
     end;
-  private class var
+  private
     /// <summary>Fragt den Server nach Ausgabestellen.</summary>
     FAsk: TAtlasEventLogAsk;
     /// <summary>Zeile in der Meldungsansicht.</summary>
@@ -65,41 +74,43 @@ type
     /// <summary>Beginn des Wartens (GetTickCount64); 0 ohne wartendes Open.</summary>
     FWaitingSince: UInt64;
     /// <summary>Startet den Zeitgeber, wenn er nicht schon läuft.</summary>
-    class procedure Schedule; static;
+    procedure Schedule;
     /// <summary>Schickt die vorgemerkten Texte an den Server, wenn keine Anfrage läuft; bei verborgenem Fenster erst,
     /// wenn es wieder zu sehen ist.</summary>
-    class procedure AskServer; static;
+    procedure AskServer;
     /// <summary>Empfänger für die Antwort zur Anfrage AId von ASites; nach Release wirkungslos.</summary>
-    class function Receiver(const ASites: IAtlasEventSites; AId: Integer): TProc<string>; static;
+    function Receiver(const ASites: IAtlasEventSites; AId: Integer): TProc<string>;
     /// <summary>Übernimmt die Antwort AJson zur Anfrage AId ('' = keine) und zeichnet neue Stellen.</summary>
-    class procedure Answered(AId: Integer; const AJson: string); static;
+    procedure Answered(AId: Integer; const AJson: string);
     /// <summary>Beendet ein wartendes Open, wenn seine Stelle bekannt ist, sonst mit dem Hinweis ANotFound ('' = weiter
     /// warten, der Text war noch nicht in der Anfrage).</summary>
-    class procedure FinishWaiting(const ANotFound: string); static;
+    procedure FinishWaiting(const ANotFound: string);
     /// <summary>Springt zur einzigen Stelle, zeigt das Menü bei mehreren, meldet, wenn es keine gibt.</summary>
-    class procedure Choose(const ASites: TArray<TAtlasEventSite>); static;
+    procedure Choose(const ASites: TArray<TAtlasEventSite>);
     /// <summary>Menü mit ASites und Vorschau der Quelltextzeilen am gewählten Eintrag.</summary>
-    class procedure ShowMenu(const ASites: TArray<TAtlasEventSite>); static;
+    procedure ShowMenu(const ASites: TArray<TAtlasEventSite>);
   public
+    /// <summary>Legt den Teil an; er arbeitet mit den übergebenen Diensten und gibt sie nicht frei.</summary>
+    constructor Create(ADebug: TAtlasDebugContext; AEventLogWindow: TAtlasIdeDebugEventLogWindow);
     /// <summary>Beginnt mit Anfragen über AAsk und Hinweisen über AMessage.</summary>
-    class procedure Start(const AAsk: TAtlasEventLogAsk; const AMessage: TProc<string>); static;
+    procedure Start(const AAsk: TAtlasEventLogAsk; const AMessage: TProc<string>);
     /// <summary>Beendet Anfragen und gibt Zeitgeber und Menü frei; eine laufende Antwort bleibt wirkungslos.</summary>
-    class procedure Release; static;
+    procedure Release;
     /// <summary>Eigene Routinen aus den Einstellungen übernehmen.</summary>
-    class procedure ApplySettings; static;
+    procedure ApplySettings;
     /// <summary>Spalte eingeschaltet (debug.eventLog.findOutputSite) und gestartet?</summary>
-    class function Enabled: Boolean; static;
+    function Enabled: Boolean;
     /// <summary>Vergisst alle Stellen (neue Sitzung: Der Quelltext kann sich geändert haben).</summary>
-    class procedure Clear; static;
+    procedure Clear;
     /// <summary>Text der Spalte zu AEntry: '', „Unit:Zeile“ oder „n Stellen ▾“; merkt unbekannte Texte vor.
     /// </summary>
-    class function CellText(const AEntry: TAtlasEventEntry): string; static;
+    function CellText(const AEntry: TAtlasEventEntry): string;
     /// <summary>Zeigt die Spalte zu AEntry eine Stelle?</summary>
-    class function Shown(const AEntry: TAtlasEventEntry): Boolean; static;
+    function Shown(const AEntry: TAtlasEventEntry): Boolean;
     /// <summary>Kann AEntry eine Ausgabestelle haben (Spalte an, vom Programm ausgegebener Text)?</summary>
-    class function CanOpen(const AEntry: TAtlasEventEntry): Boolean; static;
+    function CanOpen(const AEntry: TAtlasEventEntry): Boolean;
     /// <summary>Springt zur Ausgabestelle von AEntry; ist sie unbekannt, fragt es den Server zuerst.</summary>
-    class procedure Open(const AEntry: TAtlasEventEntry); static;
+    procedure Open(const AEntry: TAtlasEventEntry);
   end;
 
 implementation
@@ -112,9 +123,7 @@ uses
   Atlas.Vcl.Controls.Menus,
   Atlas.IDE.Debugger.Debug.Hosting.EventLogFrame,
   Atlas.IDE.Debugger.Debug.Hosting.EventLogTexts,
-  Atlas.IDE.Debugger.Debug.Hosting.EventLogWindow,
-  Atlas.IDE.Debugger.Debug.Hosting.Settings,
-  Atlas.IDE.Debugger.Debug.Hosting.StopsLogic;
+  Atlas.IDE.Debugger.Debug.Hosting.Settings;
 
 const
   /// <summary>Befehl des Servers, der die Ausgabestellen sucht.</summary>
@@ -140,9 +149,15 @@ end;
 
 { TAtlasIdeEventLogSites.TEvents }
 
+constructor TAtlasIdeEventLogSites.TEvents.Create(AOwner: TAtlasIdeEventLogSites);
+begin
+  inherited Create;
+  FOwner := AOwner;
+end;
+
 procedure TAtlasIdeEventLogSites.TEvents.Tick(Sender: TObject);
 begin
-  TAtlasGuard.Run(TAtlasFeature.Debugger, TAtlasIdeEventLogSites.AskServer);
+  TAtlasGuard.Run(TAtlasFeature.Debugger, FOwner.AskServer);
 end;
 
 procedure TAtlasIdeEventLogSites.TEvents.SiteClick(Sender: TObject);
@@ -153,23 +168,30 @@ begin
   TAtlasGuard.Run(TAtlasFeature.Debugger,
     procedure
     begin
-      if mIndex <= High(TAtlasIdeEventLogSites.FChoices) then
+      if mIndex <= High(FOwner.FChoices) then
       begin
-        JumpToSite(TAtlasIdeEventLogSites.FChoices[mIndex]);
+        JumpToSite(FOwner.FChoices[mIndex]);
       end;
     end);
 end;
 
 { TAtlasIdeEventLogSites }
 
-class procedure TAtlasIdeEventLogSites.Start(const AAsk: TAtlasEventLogAsk; const AMessage: TProc<string>);
+constructor TAtlasIdeEventLogSites.Create(ADebug: TAtlasDebugContext; AEventLogWindow: TAtlasIdeDebugEventLogWindow);
+begin
+  inherited Create;
+  FDebug := ADebug;
+  FEventLogWindow := AEventLogWindow;
+end;
+
+procedure TAtlasIdeEventLogSites.Start(const AAsk: TAtlasEventLogAsk; const AMessage: TProc<string>);
 begin
   FAsk := AAsk;
   FMessage := AMessage;
   if FSites = nil then
   begin
-    FSites := TAtlasDebugEventSitesSlot.Get.NewEventSites();
-    FEvents := TEvents.Create;
+    FSites := FDebug.StopLogic.EventSites.NewEventSites();
+    FEvents := TEvents.Create(Self);
     FTimer := TTimer.Create(nil);
     FTimer.Enabled := False;
     FTimer.Interval := cDelayMs;
@@ -178,7 +200,7 @@ begin
   ApplySettings;
 end;
 
-class procedure TAtlasIdeEventLogSites.Release;
+procedure TAtlasIdeEventLogSites.Release;
 begin
   FreeAndNil(FTimer);
   FreeAndNil(FMenu);
@@ -191,7 +213,7 @@ begin
   FMessage := nil;
 end;
 
-class procedure TAtlasIdeEventLogSites.ApplySettings;
+procedure TAtlasIdeEventLogSites.ApplySettings;
 begin
   if FSites <> nil then
   begin
@@ -199,12 +221,12 @@ begin
   end;
 end;
 
-class function TAtlasIdeEventLogSites.Enabled: Boolean;
+function TAtlasIdeEventLogSites.Enabled: Boolean;
 begin
   Result := (FSites <> nil) and TAtlasDebuggerSettings.Current.DebugEventLogFindOutputSite;
 end;
 
-class procedure TAtlasIdeEventLogSites.Clear;
+procedure TAtlasIdeEventLogSites.Clear;
 begin
   if FSites <> nil then
   begin
@@ -213,7 +235,7 @@ begin
   FWaitingSince := 0;
 end;
 
-class function TAtlasIdeEventLogSites.CellText(const AEntry: TAtlasEventEntry): string;
+function TAtlasIdeEventLogSites.CellText(const AEntry: TAtlasEventEntry): string;
 var
   mSites: TArray<TAtlasEventSite>;
 begin
@@ -239,19 +261,19 @@ begin
   end;
 end;
 
-class function TAtlasIdeEventLogSites.Shown(const AEntry: TAtlasEventEntry): Boolean;
+function TAtlasIdeEventLogSites.Shown(const AEntry: TAtlasEventEntry): Boolean;
 var
   mSites: TArray<TAtlasEventSite>;
 begin
   Result := Enabled and FSites.TryGet(AEntry, mSites) and (mSites <> nil);
 end;
 
-class function TAtlasIdeEventLogSites.CanOpen(const AEntry: TAtlasEventEntry): Boolean;
+function TAtlasIdeEventLogSites.CanOpen(const AEntry: TAtlasEventEntry): Boolean;
 begin
   Result := Enabled and (AEntry.Kind in cAtlasEventSiteKinds);
 end;
 
-class procedure TAtlasIdeEventLogSites.Open(const AEntry: TAtlasEventEntry);
+procedure TAtlasIdeEventLogSites.Open(const AEntry: TAtlasEventEntry);
 var
   mSites: TArray<TAtlasEventSite>;
 begin
@@ -270,7 +292,7 @@ begin
   AskServer;
 end;
 
-class procedure TAtlasIdeEventLogSites.Schedule;
+procedure TAtlasIdeEventLogSites.Schedule;
 begin
   if not FTimer.Enabled then
   begin
@@ -278,13 +300,13 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeEventLogSites.AskServer;
+procedure TAtlasIdeEventLogSites.AskServer;
 var
   mRequest: TAtlasEventSiteRequest;
 begin
   FTimer.Enabled := False;
   // Verborgen fragt niemand; wieder zu sehen zeichnet die Liste ihre Zeilen und merkt sie neu vor.
-  if not TAtlasIdeDebugEventLogWindow.Visible or not FSites.NextRequest(mRequest) then
+  if not FEventLogWindow.Visible or not FSites.NextRequest(mRequest) then
   begin
     Exit;
   end;
@@ -294,7 +316,7 @@ begin
   end;
 end;
 
-class function TAtlasIdeEventLogSites.Receiver(const ASites: IAtlasEventSites; AId: Integer): TProc<string>;
+function TAtlasIdeEventLogSites.Receiver(const ASites: IAtlasEventSites; AId: Integer): TProc<string>;
 begin
   Result :=
     procedure(AJson: string)
@@ -306,7 +328,7 @@ begin
     end;
 end;
 
-class procedure TAtlasIdeEventLogSites.Answered(AId: Integer; const AJson: string);
+procedure TAtlasIdeEventLogSites.Answered(AId: Integer; const AJson: string);
 var
   mFrame: TAtlasDebugEventLogFrame;
   mAnswer: TAtlasEventSiteAnswer;
@@ -317,7 +339,7 @@ begin
   begin
     Exit;
   end;
-  mFrame := TAtlasIdeDebugEventLogWindow.ExistingFrame;
+  mFrame := FEventLogWindow.ExistingFrame;
   if mAnswer.Changed and (mFrame <> nil) then
   begin
     mFrame.RedrawSites;
@@ -338,7 +360,7 @@ begin
   FinishWaiting(mNotFound);
 end;
 
-class procedure TAtlasIdeEventLogSites.FinishWaiting(const ANotFound: string);
+procedure TAtlasIdeEventLogSites.FinishWaiting(const ANotFound: string);
 var
   mSites: TArray<TAtlasEventSite>;
   mInTime: Boolean;
@@ -366,7 +388,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeEventLogSites.Choose(const ASites: TArray<TAtlasEventSite>);
+procedure TAtlasIdeEventLogSites.Choose(const ASites: TArray<TAtlasEventSite>);
 begin
   if Length(ASites) = 1 then
   begin
@@ -382,13 +404,13 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeEventLogSites.ShowMenu(const ASites: TArray<TAtlasEventSite>);
+procedure TAtlasIdeEventLogSites.ShowMenu(const ASites: TArray<TAtlasEventSite>);
 var
   mFrame: TAtlasDebugEventLogFrame;
   mIndex: Integer;
   mPoint: TPoint;
 begin
-  mFrame := TAtlasIdeDebugEventLogWindow.ExistingFrame;
+  mFrame := FEventLogWindow.ExistingFrame;
   if mFrame = nil then
   begin
     Exit;

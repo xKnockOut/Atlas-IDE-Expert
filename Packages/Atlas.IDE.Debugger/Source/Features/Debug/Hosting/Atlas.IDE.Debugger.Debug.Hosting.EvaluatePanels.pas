@@ -28,7 +28,8 @@ uses
   Vcl.Buttons,
   Vcl.Menus,
   Atlas.IDE.Debugger.Debug.Contract.Evaluate,
-  Atlas.IDE.Debugger.Debug.Hosting.EvaluateTreeView;
+  Atlas.IDE.Debugger.Debug.Hosting.EvaluateTreeView,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 type
   /// <summary>Was der Frame an die IDE-Schicht meldet; nicht gesetzte Einträge bleiben still. Gehört dem Frame.
@@ -105,6 +106,7 @@ type
   /// <summary>Ansicht des gewählten Werts mit ihrer Leiste.</summary>
   TAtlasEvalDetailPanel = class(TPanel)
   private
+    FDebug: TAtlasDebugLogic;
     FHooks: TAtlasEvalFrameHooks;
     FSource: TAtlasEvalNodeSource;
     FBar: TFlowPanel;
@@ -117,10 +119,15 @@ type
     FView: TAtlasEvalView;
     // Was die Ansicht zuletzt zeigt: Refresh kommt nach jeder Zeitscheibe der Auswertung.
     FShown: TAtlasEvalDetailInput;
-    // Wert von „.Text“ für die Zeilen-Ansicht und der Knoten, zu dem er gehört.
-    FLinesKey: string;
-    FLinesOk: Boolean;
-    FLinesText: string;
+    /// <summary>Zuletzt geholte Zeilen eines mehrzeiligen Werts.</summary>
+    FLines: record
+      /// <summary>Schlüssel des Knotens; leer ohne.</summary>
+      Key: string;
+      /// <summary>Hat der Debugger sie geliefert?</summary>
+      Ok: Boolean;
+      /// <summary>Die Zeilen.</summary>
+      Text: string;
+    end;
     /// <summary>Legt die Leiste mit Ansichten und Knöpfen an.</summary>
     procedure BuildBar(AFrame: TWinControl);
     /// <summary>Wechselt zur Ansicht des Knopfs.</summary>
@@ -144,7 +151,8 @@ type
   public
     /// <summary>AFrame ist Besitzer und Elternfenster; seine Auflösung bestimmt die Größen. ASource liefert den
     /// gewählten Knoten.</summary>
-    constructor CreateIn(AFrame: TWinControl; AHooks: TAtlasEvalFrameHooks; const ASource: TAtlasEvalNodeSource);
+    constructor CreateIn(AFrame: TWinControl; AHooks: TAtlasEvalFrameHooks;
+      const ASource: TAtlasEvalNodeSource);
     /// <summary>Ansicht für den gewählten Knoten; fragt „.Text“ an, wenn die Zeilen-Ansicht ihn braucht.</summary>
     procedure ShowSelected;
     /// <summary>Knöpfe für den gewählten Knoten freigeben, „Festheften“ bzw. „Lösen“.</summary>
@@ -160,7 +168,8 @@ type
     /// <summary>Wert ändern, wenn „Ändern …“ für ihn frei ist (Knopf, F2 im Baum).</summary>
     procedure ModifyNode(ANode: IAtlasEvalNode);
     /// <summary>Inhalt der Ansicht; AUnfit: Ansicht passt nicht, gezeigt wird der Text.</summary>
-    class function DetailText(ANode: IAtlasEvalNode; AView: TAtlasEvalView; ALinesOk: Boolean;
+    class function DetailText(ADebug: TAtlasDebugLogic; ANode: IAtlasEvalNode; AView: TAtlasEvalView;
+      ALinesOk: Boolean;
       const ALines: string; out AUnfit: Boolean): string; static;
     /// <summary>Leiste mit Ansichten und Knöpfen.</summary>
     property Bar: TFlowPanel read FBar;
@@ -176,6 +185,8 @@ type
     property IdeDialogButton: TButton read FIdeDialogButton;
     /// <summary>Textfeld der Detailansicht.</summary>
     property Memo: TMemo read FMemo;
+    /// <summary>Dienste des Debuggers; der Frame setzt sie, sobald er sie hat.</summary>
+    property Debug: TAtlasDebugLogic read FDebug write FDebug;
   end;
 
 implementation
@@ -185,8 +196,7 @@ uses
   Winapi.Windows,
   Atlas.IDE.Debugger.Debug.Contract.Visualizers,
   Atlas.IDE.Debugger.Debug.Hosting.DataSetTableTexts,
-  Atlas.IDE.Debugger.Debug.Hosting.EvaluateTexts,
-  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic;
+  Atlas.IDE.Debugger.Debug.Hosting.EvaluateTexts;
 
 const
   /// <summary>Maße bei 96 dpi: Knöpfe der Leiste, Eingabezeile, Haken „Nebenwirkungen“, Ansicht unten.</summary>
@@ -284,13 +294,13 @@ end;
 
 /// <summary>Zeilen-Ansicht ohne „.Text“: der Wert als Text, davor die Meldung der Auswertung, falls es eine gibt.
 /// </summary>
-function LinesFailedDetail(ANode: IAtlasEvalNode; const ALines: string): string;
+function LinesFailedDetail(ADebug: TAtlasDebugLogic; ANode: IAtlasEvalNode; const ALines: string): string;
 begin
-  TAtlasDebugEvaluateSlot.Get.Render(ANode.Value, TAtlasEvalView.Text, Result);
+  ADebug.ValueLogic.Evaluate.Render(ANode.Value, TAtlasEvalView.Text, Result);
   if ALines <> '' then
   begin
     Result := TAtlasEvaluateStrings.Fmt(TAtlasEvaluateTextId.DebugEvaluateLinesFailed,
-      [TAtlasDebugEvaluateSlot.Get.FieldExpression(ANode.Expression, 'Text'), ALines]) + sLineBreak + sLineBreak +
+      [ADebug.ValueLogic.Evaluate.FieldExpression(ANode.Expression, 'Text'), ALines]) + sLineBreak + sLineBreak +
       Result;
   end;
 end;
@@ -412,7 +422,8 @@ end;
 
 { TAtlasEvalDetailPanel }
 
-constructor TAtlasEvalDetailPanel.CreateIn(AFrame: TWinControl; AHooks: TAtlasEvalFrameHooks;
+constructor TAtlasEvalDetailPanel.CreateIn(AFrame: TWinControl;
+  AHooks: TAtlasEvalFrameHooks;
   const ASource: TAtlasEvalNodeSource);
 begin
   inherited Create(AFrame);
@@ -507,9 +518,9 @@ begin
   Result := (ANode.Expression <> '') and Assigned(FHooks.Lines);
   if Result then
   begin
-    FLinesKey := ANode.Key;
-    FLinesOk := False;
-    FLinesText := '';
+    FLines.Key := ANode.Key;
+    FLines.Ok := False;
+    FLines.Text := '';
     FShown.Valid := False;
     FMemo.Text := TAtlasEvaluateStrings.Text(TAtlasEvaluateTextId.DebugEvaluatePending);
     FHooks.Lines(ANode);
@@ -529,7 +540,7 @@ begin
     Exit;
   end;
   FShown := mInput;
-  mText := DetailText(ANode, FView, AOk, ALines, mUnfit);
+  mText := DetailText(FDebug, ANode, FView, AOk, ALines, mUnfit);
   if mUnfit and (FView <> TAtlasEvalView.Lines) then
   begin
     mText := TAtlasEvaluateStrings.Text(TAtlasEvaluateTextId.DebugEvaluateViewUnfit) + sLineBreak + sLineBreak + mText;
@@ -544,9 +555,9 @@ var
 begin
   mNode := FSource();
   mNeedsLines := (mNode <> nil) and (FView = TAtlasEvalView.Lines) and (mNode.State = TAtlasEvalState.Value);
-  if mNeedsLines and (mNode.Key = FLinesKey) then
+  if mNeedsLines and (mNode.Key = FLines.Key) then
   begin
-    ShowValue(mNode, FLinesOk, FLinesText);
+    ShowValue(mNode, FLines.Ok, FLines.Text);
   end
   else if not (mNeedsLines and RequestLines(mNode)) then
   begin
@@ -574,7 +585,7 @@ begin
   FIdeDialogButton.Enabled := Assigned(FHooks.IdeDialog);
   // Tabelle nur für Objekte (strukturierter Wert); ob es eine Datenmenge ist, prüft das Tabellenfenster.
   FTableButton.Enabled := mHasExpression and (mNode.State = TAtlasEvalState.Value) and
-    TAtlasDebugVisualizersSlot.Get.IsStructured(mNode.Value);
+    FDebug.ValueLogic.Visualizers.IsStructured(mNode.Value);
 end;
 
 procedure TAtlasEvalDetailPanel.SetView(AView: TAtlasEvalView);
@@ -582,22 +593,22 @@ begin
   FView := AView;
   FViewButtons[AView].Down := True;
   // Neu fragen: „.Text“ kann sich seit dem letzten Mal geändert haben.
-  FLinesKey := '';
+  FLines.Key := '';
   ShowSelected;
 end;
 
 procedure TAtlasEvalDetailPanel.SetLines(const AKey: string; AOk: Boolean; const AText: string);
 begin
-  FLinesKey := AKey;
-  FLinesOk := AOk;
-  FLinesText := AText;
+  FLines.Key := AKey;
+  FLines.Ok := AOk;
+  FLines.Text := AText;
   ShowSelected;
 end;
 
 procedure TAtlasEvalDetailPanel.InvalidateLines;
 begin
-  FLinesKey := '';
-  FLinesText := '';
+  FLines.Key := '';
+  FLines.Text := '';
 end;
 
 procedure TAtlasEvalDetailPanel.PinNode(ANode: IAtlasEvalNode);
@@ -616,7 +627,8 @@ begin
   end;
 end;
 
-class function TAtlasEvalDetailPanel.DetailText(ANode: IAtlasEvalNode; AView: TAtlasEvalView;
+class function TAtlasEvalDetailPanel.DetailText(ADebug: TAtlasDebugLogic; ANode: IAtlasEvalNode;
+  AView: TAtlasEvalView;
   ALinesOk: Boolean; const ALines: string; out AUnfit: Boolean): string;
 begin
   AUnfit := False;
@@ -630,16 +642,16 @@ begin
   end
   else if AView <> TAtlasEvalView.Lines then
   begin
-    AUnfit := not TAtlasDebugEvaluateSlot.Get.Render(ANode.Value, AView, Result);
+    AUnfit := not ADebug.ValueLogic.Evaluate.Render(ANode.Value, AView, Result);
   end
   else if ALinesOk then
   begin
-    AUnfit := not TAtlasDebugEvaluateSlot.Get.Render(ALines, AView, Result);
+    AUnfit := not ADebug.ValueLogic.Evaluate.Render(ALines, AView, Result);
   end
   else
   begin
     AUnfit := True;
-    Result := LinesFailedDetail(ANode, ALines);
+    Result := LinesFailedDetail(ADebug, ANode, ALines);
   end;
 end;
 

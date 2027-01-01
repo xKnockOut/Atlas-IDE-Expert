@@ -39,11 +39,13 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.Visualizers,
   Atlas.Vcl.Forms.Dialog,
   Atlas.Vcl.Controls.ListView,
-  Atlas.IDE.Debugger.Debug.Hosting.ViewerImage;
+  Atlas.IDE.Debugger.Debug.Hosting.ViewerImage,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 type
   TAtlasDebugViewer = class(TAtlasDialog)
   private
+    FDebug: TAtlasDebugLogic;
     FHeader: TLabel;
     FNote: TLabel;
     FAllFields: TCheckBox;
@@ -53,9 +55,13 @@ type
     FColor: TPanel;
     FText: TMemo;
     FMenu: TPopupMenu;
-    FView: TAtlasVisualizerView;
-    /// <summary>Zeilen der Tabelle in der Reihenfolge der Anzeige (sortiert per Spaltenkopf, #3878).</summary>
-    FTableRows: TArray<TArray<string>>;
+    /// <summary>Gezeigter Wert.</summary>
+    FShown: record
+      /// <summary>Darstellung des Werts.</summary>
+      View: TAtlasVisualizerView;
+      /// <summary>Zeilen der Tabelle in der Reihenfolge der Anzeige (sortiert per Spaltenkopf, #3878).</summary>
+      Rows: TArray<TArray<string>>;
+    end;
     FOnClosed: TNotifyEvent;
     /// <summary>Legt Liste und Baum an.</summary>
     procedure BuildListAndTree;
@@ -91,7 +97,7 @@ type
     function RowText(AIndex: Integer): string;
   public
     /// <summary>Legt das Fenster an.</summary>
-    constructor CreateViewer(AOwner: TComponent);
+    constructor CreateViewer(ADebug: TAtlasDebugLogic; AOwner: TComponent);
     /// <summary>Inhalt zeigen; AExpression steht im Titel.</summary>
     procedure ShowView(const AExpression: string; const AView: TAtlasVisualizerView);
     /// <summary>Inhalt ausgrauen, AReason darüber.</summary>
@@ -99,7 +105,7 @@ type
     /// <summary>Markierte Zeilen bzw. Knoten als Text; '' ohne Markierung.</summary>
     function SelectedText: string;
     /// <summary>Gezeigte Ansicht.</summary>
-    property View: TAtlasVisualizerView read FView;
+    property View: TAtlasVisualizerView read FShown.View;
     /// <summary>Zusammenfassung oben.</summary>
     property HeaderLabel: TLabel read FHeader;
     /// <summary>Hinweis unter der Zusammenfassung.</summary>
@@ -124,8 +130,7 @@ uses
   System.Math,
   Atlas.Vcl.Controls.Helpers,
   Atlas.IDE.Debugger.Debug.Hosting.ValuesTexts,
-  Atlas.Vcl.Controls.WrapLabel,
-  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic;
+  Atlas.Vcl.Controls.WrapLabel;
 
 const
   cViewerWidth = 560;
@@ -249,8 +254,9 @@ end;
 
 { TAtlasDebugViewer }
 
-constructor TAtlasDebugViewer.CreateViewer(AOwner: TComponent);
+constructor TAtlasDebugViewer.CreateViewer(ADebug: TAtlasDebugLogic; AOwner: TComponent);
 begin
+  FDebug := ADebug;
   inherited CreateDialog(AOwner, '', cViewerWidth);
   BorderStyle := bsSizeable;
   BorderIcons := [biSystemMenu, biMaximize];
@@ -328,12 +334,12 @@ var
   mCells: TArray<string>;
   mIndex: Integer;
 begin
-  if FView.Mode = TAtlasVisualizerViewMode.Hex then
+  if FShown.View.Mode = TAtlasVisualizerViewMode.Hex then
   begin
-    AItem.Caption := TAtlasDebugVisualizersSlot.Get.HexLineAt(FView.Bytes, AItem.Index);
+    AItem.Caption := FDebug.ValueLogic.Visualizers.HexLineAt(FShown.View.Bytes, AItem.Index);
     Exit;
   end;
-  mRows := FTableRows;
+  mRows := FShown.Rows;
   if (AItem.Index < 0) or (AItem.Index >= Length(mRows)) then
   begin
     Exit;
@@ -352,7 +358,7 @@ end;
 
 procedure TAtlasDebugViewer.AllFieldsClick(Sender: TObject);
 begin
-  if FView.Mode = TAtlasVisualizerViewMode.Table then
+  if FShown.View.Mode = TAtlasVisualizerViewMode.Table then
   begin
     ShowTable;
   end;
@@ -365,15 +371,15 @@ var
 begin
   // Gewählte Zeile nach dem Sortieren wieder wählen (#3878): Die Zeilen sind dieselben Arrays, nur umgestellt.
   mSelected := nil;
-  if (FList.ItemIndex >= 0) and (FList.ItemIndex <= High(FTableRows)) then
+  if (FList.ItemIndex >= 0) and (FList.ItemIndex <= High(FShown.Rows)) then
   begin
-    mSelected := Pointer(FTableRows[FList.ItemIndex]);
+    mSelected := Pointer(FShown.Rows[FList.ItemIndex]);
   end;
-  FTableRows := SortedTable(ShownRows(FView, FAllFields), FList);
+  FShown.Rows := SortedTable(ShownRows(FShown.View, FAllFields), FList);
   mShown := -1;
-  for mIndex := 0 to High(FTableRows) do
+  for mIndex := 0 to High(FShown.Rows) do
   begin
-    if (mSelected <> nil) and (Pointer(FTableRows[mIndex]) = mSelected) then
+    if (mSelected <> nil) and (Pointer(FShown.Rows[mIndex]) = mSelected) then
     begin
       mShown := mIndex;
     end;
@@ -429,9 +435,9 @@ begin
     FList.Items.Count := 0;
     FList.Columns.Clear;
     FList.Font.Name := Font.Name;
-    for mIndex := 0 to High(FView.Columns) do
+    for mIndex := 0 to High(FShown.View.Columns) do
     begin
-      mColumn := FView.Columns[mIndex];
+      mColumn := FShown.View.Columns[mIndex];
       if mColumn = TAtlasVisualizerColumn.Index then
       begin
         FList.AddColumn(ColumnCaption(mColumn), cIndexWidth);
@@ -447,8 +453,8 @@ begin
     // Tabellen sortieren per Spaltenkopf; die Spalten sind neu, also ohne Sortierung.
     FList.Sortable := True;
     FList.MarkSorted(-1, False);
-    FTableRows := SortedTable(ShownRows(FView, FAllFields), FList);
-    FList.Items.Count := Length(FTableRows);
+    FShown.Rows := SortedTable(ShownRows(FShown.View, FAllFields), FList);
+    FList.Items.Count := Length(FShown.Rows);
   finally
     FList.Items.EndUpdate;
   end;
@@ -468,7 +474,7 @@ begin
     // Hex-Zeilen folgen den Adressen.
     FList.Sortable := False;
     FList.MarkSorted(-1, False);
-    FList.Items.Count := TAtlasDebugVisualizersSlot.Get.HexLineCount(Length(FView.Bytes));
+    FList.Items.Count := FDebug.ValueLogic.Visualizers.HexLineCount(Length(FShown.View.Bytes));
   finally
     FList.Items.EndUpdate;
   end;
@@ -486,10 +492,10 @@ begin
     FTree.Items.Clear;
     SetLength(mParents, 1);
     mParents[0] := nil;
-    for mIndex := 0 to High(FView.Nodes) do
+    for mIndex := 0 to High(FShown.View.Nodes) do
     begin
-      mLevel := EnsureRange(FView.Nodes[mIndex].Level, 0, High(mParents));
-      mNode := FTree.Items.AddChild(mParents[mLevel], FView.Nodes[mIndex].Text);
+      mLevel := EnsureRange(FShown.View.Nodes[mIndex].Level, 0, High(mParents));
+      mNode := FTree.Items.AddChild(mParents[mLevel], FShown.View.Nodes[mIndex].Text);
       SetLength(mParents, mLevel + 2);
       mParents[mLevel + 1] := mNode;
     end;
@@ -506,34 +512,34 @@ end;
 
 procedure TAtlasDebugViewer.ShowImage;
 begin
-  FImage.ShowPixels(FView.Width, FView.Height, FView.Pixels);
+  FImage.ShowPixels(FShown.View.Width, FShown.View.Height, FShown.View.Pixels);
   FImage.Visible := True;
 end;
 
 procedure TAtlasDebugViewer.ShowColor;
 begin
-  FColor.Color := TColor(TAtlasDebugVisualizersSlot.Get.RgbToColor(FView.Color));
+  FColor.Color := TColor(FDebug.ValueLogic.Visualizers.RgbToColor(FShown.View.Color));
   FColor.Caption := '';
   FColor.Visible := True;
-  FText.Text := FView.Text;
-  FText.Visible := FView.Text <> '';
+  FText.Text := FShown.View.Text;
+  FText.Visible := FShown.View.Text <> '';
 end;
 
 procedure TAtlasDebugViewer.ShowText;
 begin
-  FText.Text := FView.Text;
+  FText.Text := FShown.View.Text;
   FText.Visible := True;
 end;
 
 function TAtlasDebugViewer.RowText(AIndex: Integer): string;
 begin
-  if FView.Mode = TAtlasVisualizerViewMode.Hex then
+  if FShown.View.Mode = TAtlasVisualizerViewMode.Hex then
   begin
-    Result := TAtlasDebugVisualizersSlot.Get.HexLineAt(FView.Bytes, AIndex);
+    Result := FDebug.ValueLogic.Visualizers.HexLineAt(FShown.View.Bytes, AIndex);
   end
-  else if (AIndex >= 0) and (AIndex < Length(FTableRows)) then
+  else if (AIndex >= 0) and (AIndex < Length(FShown.Rows)) then
   begin
-    Result := string.Join(#9, FTableRows[AIndex]);
+    Result := string.Join(#9, FShown.Rows[AIndex]);
   end
   else
   begin
@@ -543,7 +549,7 @@ end;
 
 procedure TAtlasDebugViewer.ShowView(const AExpression: string; const AView: TAtlasVisualizerView);
 begin
-  FView := AView;
+  FShown.View := AView;
   Caption := Format(TAtlasValuesStrings.Text(TAtlasValuesTextId.DebugViewerTitle), [AExpression]);
   FHeader.Caption := AView.Summary;
   FHeader.Enabled := True;

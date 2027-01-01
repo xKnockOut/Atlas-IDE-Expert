@@ -114,7 +114,6 @@ Atlas.IDE.Debugger.Debug.Hosting.BreakpointAnchors
 Atlas.IDE.Debugger.Debug.Hosting.BreakpointCheck
 Atlas.IDE.Debugger.Debug.Hosting.BreakpointList
 Atlas.IDE.Debugger.Debug.Hosting.BreakpointListMenu
-Atlas.IDE.Debugger.Debug.Hosting.BreakpointRules
 Atlas.IDE.Debugger.Debug.Hosting.Breakpoints
 Atlas.IDE.Debugger.Debug.Hosting.BreakpointSets
 Atlas.IDE.Debugger.Debug.Hosting.BreakpointsWindow
@@ -156,7 +155,6 @@ Atlas.IDE.Debugger.Debug.Hosting.ExceptionStack
 Atlas.IDE.Debugger.Debug.Hosting.ExceptionsWindow
 Atlas.IDE.Debugger.Debug.Hosting.FieldRequests
 Atlas.IDE.Debugger.Debug.Hosting.Forecast
-Atlas.IDE.Debugger.Debug.Hosting.Host
 Atlas.IDE.Debugger.Debug.Hosting.HoverTree
 Atlas.IDE.Debugger.Debug.Hosting.IdeValues
 Atlas.IDE.Debugger.Debug.Hosting.InlineValuePainter
@@ -170,7 +168,6 @@ Atlas.IDE.Debugger.Debug.Hosting.LeaksWindow
 Atlas.IDE.Debugger.Debug.Hosting.LineEnd
 Atlas.IDE.Debugger.Debug.Hosting.LineNote
 Atlas.IDE.Debugger.Debug.Hosting.LogFiles
-Atlas.IDE.Debugger.Debug.Hosting.Logpoints
 Atlas.IDE.Debugger.Debug.Hosting.LogpointValues
 Atlas.IDE.Debugger.Debug.Hosting.LogpointValuesFrame
 Atlas.IDE.Debugger.Debug.Hosting.LogpointValuesWindow
@@ -223,7 +220,6 @@ Atlas.IDE.Debugger.Debug.Hosting.StopAccess
 Atlas.IDE.Debugger.Debug.Hosting.StopView
 Atlas.IDE.Debugger.Debug.Hosting.ThreadEvaluator
 Atlas.IDE.Debugger.Debug.Hosting.Threads
-Atlas.IDE.Debugger.Debug.Hosting.ThreadsInSource
 Atlas.IDE.Debugger.Debug.Hosting.TimeChart
 Atlas.IDE.Debugger.Debug.Hosting.Trace
 Atlas.IDE.Debugger.Debug.Hosting.Unavailable

@@ -11,7 +11,8 @@ interface
 uses
   Atlas.IDE.Debugger.Debug.Contract.Modules,
   Atlas.IDE.Debugger.Debug.Contract.CallStack,
-  Atlas.IDE.Debugger.Debug.Contract.Exceptions;
+  Atlas.IDE.Debugger.Debug.Contract.Exceptions,
+  Atlas.IDE.Debugger.Debug.Hosting.Context;
 
 type
   /// <summary>Was die Erklärung einer Zugriffsverletzung über das Modul der Fehleradresse sagt (#1820).</summary>
@@ -26,7 +27,7 @@ type
     /// <summary>„Adresse liegt in …“; '' ohne bekanntes Modul.</summary>
     function Text: string;
     /// <summary>Erklärung nur aus dem Modul (Halt nicht in eigenem Code); AHeader für den kopierten Text.</summary>
-    function Explanation(const AHeader: string): TAtlasDebugBannerExplanation;
+    function Explanation(ADebug: TAtlasDebugContext; const AHeader: string): TAtlasDebugBannerExplanation;
   end;
 
   /// <summary>Modul der Fehleradresse des aktuellen Halts.</summary>
@@ -36,13 +37,13 @@ type
     class function Environment(const AModules: TAtlasDebugModuleList): TAtlasDebugModuleEnvironment; static;
     /// <summary>Modul der Fehleradresse des aktuellen Halts aus Meldung und Aufrufstapel (eigene Rahmen gesetzt).
     /// </summary>
-    class function Note(const AMessage: string; const AFrames: TAtlasDebugFrames): TAtlasDebugModuleNote; static;
+    class function Note(ADebug: TAtlasDebugContext; const AMessage: string;
+      const AFrames: TAtlasDebugFrames): TAtlasDebugModuleNote; static;
   end;
 
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Hosting.StopsLogic,
   System.SysUtils,
   Winapi.Windows,
   ToolsAPI,
@@ -72,7 +73,7 @@ begin
   end;
 end;
 
-class function TAtlasIdeDebugModules.Note(const AMessage: string;
+class function TAtlasIdeDebugModules.Note(ADebug: TAtlasDebugContext; const AMessage: string;
   const AFrames: TAtlasDebugFrames): TAtlasDebugModuleNote;
 var
   mProcess: IOTAProcess;
@@ -82,10 +83,10 @@ begin
   mProcess := TAtlasIdeDebugSession.Process;
   if mProcess <> nil then
   begin
-    mModules := TAtlasDebugModulesSlot.Get.LoadedModules(mProcess.ProcessId);
+    mModules := ADebug.StopLogic.Modules.LoadedModules(mProcess.ProcessId);
   end;
   Result := Default(TAtlasDebugModuleNote);
-  Result.Module := TAtlasDebugModulesSlot.Get.ResolveModule(AMessage, AFrames, mModules, Environment(mModules));
+  Result.Module := ADebug.StopLogic.Modules.ResolveModule(AMessage, AFrames, mModules, Environment(mModules));
   Result.Known := Result.Module.Known;
   Result.Frames := AFrames;
   if Result.Module.OwnFrame >= 0 then
@@ -107,9 +108,10 @@ begin
   Result := TAtlasAvTexts.ModuleText(Module);
 end;
 
-function TAtlasDebugModuleNote.Explanation(const AHeader: string): TAtlasDebugBannerExplanation;
+function TAtlasDebugModuleNote.Explanation(ADebug: TAtlasDebugContext;
+  const AHeader: string): TAtlasDebugBannerExplanation;
 begin
-  Result := TAtlasAvTexts.ModuleOnly(Module, Frames, AHeader);
+  Result := TAtlasAvTexts.ModuleOnly(ADebug, Module, Frames, AHeader);
 end;
 
 end.

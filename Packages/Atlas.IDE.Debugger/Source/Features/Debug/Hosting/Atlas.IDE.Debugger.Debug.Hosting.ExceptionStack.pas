@@ -17,11 +17,13 @@ uses
   Vcl.Graphics,
   Vcl.ExtCtrls,
   Vcl.ComCtrls,
-  Atlas.IDE.Debugger.Debug.Contract.CallStack;
+  Atlas.IDE.Debugger.Debug.Contract.CallStack,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 type
   TAtlasDebugExceptionStack = class(TComponent)
   private
+    FDebug: TAtlasDebugLogic;
     FList: TListView;
     FSplitter: TSplitter;
     FFrames: TAtlasDebugFrames;
@@ -69,13 +71,14 @@ type
     property JustMyCode: Boolean read FJustMyCode write SetJustMyCode;
     /// <summary>Rahmen mit Quelltext öffnen.</summary>
     property OnOpenFrame: TProc<TAtlasDebugFrame> read FOnOpenFrame write FOnOpenFrame;
+    /// <summary>Dienste des Debuggers; der Frame setzt sie, sobald er sie hat.</summary>
+    property Debug: TAtlasDebugLogic read FDebug write FDebug;
   end;
 
 implementation
 
 uses
   Atlas.Vcl.Controls.SplitPane,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic,
   Winapi.Windows,
   Vcl.Themes,
   Atlas.IDE.Debugger.Debug.Hosting.ExceptionsTexts,
@@ -154,7 +157,12 @@ var
   mTexts: TArray<string>;
   mItem: TListItem;
 begin
-  FRows := TAtlasDebugCallStackSlot.Get.OwnRows(FFrames, FJustMyCode, FExpanded);
+  // Der Frame füllt erneut, sobald er die Dienste hat.
+  if FDebug = nil then
+  begin
+    Exit;
+  end;
+  FRows := FDebug.CallStackLogic.OwnRows(FFrames, FJustMyCode, FExpanded);
   FList.Items.BeginUpdate;
   try
     FList.Items.Clear;

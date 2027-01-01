@@ -18,10 +18,13 @@ uses
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
   Vcl.Grids,
-  Atlas.IDE.Debugger.Debug.Contract.ObjectCount;
+  Atlas.IDE.Debugger.Debug.Contract.ObjectCount,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 type
   TAtlasDebugObjectCountPanel = class(TPanel)
+  private
+    FDebug: TAtlasDebugLogic;
   private type
     TControls = record
       Count: TButton;
@@ -69,14 +72,14 @@ type
     property Grid: TStringGrid read FControls.Grid;
     /// <summary>Wird beim Klick auf „Objekte zählen“ gerufen.</summary>
     property OnCount: TProc read FOnCount write FOnCount;
+    /// <summary>Dienste des Debuggers; der Frame setzt sie, sobald er sie hat.</summary>
+    property Debug: TAtlasDebugLogic read FDebug write FDebug;
   end;
 
 implementation
 
 uses
   Atlas.Vcl.Controls.FilterBar,
-  Atlas.IDE.Debugger.Debug.Hosting.RunLogic,
-  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic,
   Winapi.Windows,
   Atlas.IDE.Debugger.Debug.Hosting.MemoryTexts,
   Atlas.Vcl.Controls.WrapLabel,
@@ -196,7 +199,7 @@ begin
     begin
       FControls.Grid.Cells[cColDelta, mIndex + 1] := TTextNumbers.Signed(mRows[mIndex].Delta);
     end;
-    FControls.Grid.Cells[cColBytes, mIndex + 1] := TAtlasDebugMemorySlot.Get.Bytes(mRows[mIndex].Bytes, FormatSettings);
+    FControls.Grid.Cells[cColBytes, mIndex + 1] := FDebug.RunLogic.Memory.Bytes(mRows[mIndex].Bytes, FormatSettings);
   end;
 end;
 
@@ -222,7 +225,7 @@ begin
   FCounts.HasBase := AHasBase;
   FCounts.HasCurrent := True;
   mText := TAtlasMemoryStrings.Fmt(TAtlasMemoryTextId.ObjectCountSummary, [ACurrent.Total,
-    Length(ACurrent.Classes), TAtlasDebugMemorySlot.Get.Bytes(Int64(ACurrent.ScannedBytes), FormatSettings)]);
+    Length(ACurrent.Classes), FDebug.RunLogic.Memory.Bytes(Int64(ACurrent.ScannedBytes), FormatSettings)]);
   if AHasBase then
   begin
     mText := mText + ' ' + TAtlasMemoryStrings.Text(TAtlasMemoryTextId.ObjectCountCompared);
@@ -248,7 +251,7 @@ begin
   Result := nil;
   if FCounts.HasCurrent then
   begin
-    Result := TAtlasDebugObjectCountSlot.Get.Rows(FCounts.Base, FCounts.Current, FCounts.HasBase,
+    Result := FDebug.ValueLogic.ObjectCount.Rows(FCounts.Base, FCounts.Current, FCounts.HasBase,
       FControls.Filter.Text);
   end;
 end;

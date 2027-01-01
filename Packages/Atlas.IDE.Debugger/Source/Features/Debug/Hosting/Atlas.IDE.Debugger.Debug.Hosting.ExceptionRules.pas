@@ -16,7 +16,8 @@ interface
 uses
   System.SysUtils,
   Atlas.IDE.Debugger.Debug.Contract.CallStack,
-  Atlas.IDE.Debugger.Debug.Contract.Exceptions;
+  Atlas.IDE.Debugger.Debug.Contract.Exceptions,
+  Atlas.IDE.Debugger.Debug.Hosting.Context;
 
 type
   /// <summary>Speichert die persönlichen Regeln und meldet ASaid ('' = still).</summary>
@@ -29,49 +30,50 @@ type
   end;
 
   TAtlasIdeExceptionRules = class
-  private class var
+  private
+    FDebug: TAtlasDebugContext;
     FStore: TAtlasExceptionRuleStore;
     /// <summary>Geltende Regeln; nil vor dem ersten Zugriff.</summary>
     FBook: IAtlasExceptionRuleBook;
     /// <summary>Geltende Regeln, beim ersten Zugriff angelegt.</summary>
-    class function Book: IAtlasExceptionRuleBook; static;
+    function Book: IAtlasExceptionRuleBook;
     /// <summary>Persönliche Regeln; leer ohne Ablage.</summary>
-    class function Personal: TAtlasExceptionRuleList; static;
+    function Personal: TAtlasExceptionRuleList;
     /// <summary>Speichert die persönlichen Regeln ARules; ASaid ist die Meldung dazu.</summary>
-    class procedure SavePersonal(const ARules: TAtlasExceptionRuleList; const ASaid: string); static;
+    procedure SavePersonal(const ARules: TAtlasExceptionRuleList; const ASaid: string);
   public
+    /// <summary>Legt den Teil an; er arbeitet mit den übergebenen Diensten und gibt sie nicht frei.</summary>
+    constructor Create(ADebug: TAtlasDebugContext);
     /// <summary>Ablage der persönlichen Regeln anmelden; Default(TAtlasExceptionRuleStore) meldet sie ab.</summary>
-    class procedure Bind(const AStore: TAtlasExceptionRuleStore); static;
+    procedure Bind(const AStore: TAtlasExceptionRuleStore);
     /// <summary>Erste passende Regel aus APersonal und denen des Projekts nach den Schaltern; zählt ihren Treffer.
     /// </summary>
-    class function Decide(const APersonal: TAtlasExceptionRuleList; const AFacts: TAtlasExceptionFacts;
-      out AAction: TAtlasExceptionAction): Boolean; static;
+    function Decide(const APersonal: TAtlasExceptionRuleList; const AFacts: TAtlasExceptionFacts;
+      out AAction: TAtlasExceptionAction): Boolean;
     /// <summary>Neue Debug-Sitzung: Treffer zurück auf 0.</summary>
-    class procedure SessionStarted; static;
+    procedure SessionStarted;
     /// <summary>Persönliche Regeln mit Meldung für AClass entfernen (#2549).</summary>
-    class procedure RemoveMessageRules(const AClass: string); static;
+    procedure RemoveMessageRules(const AClass: string);
     /// <summary>„Nur an dieser Stelle ignorieren“ als Regel (#838): Klasse in der ersten eigenen Methode nur
     /// vermerken. False ohne debug.exceptionRules oder ohne eigene Methode (dann gilt der gemerkte Ort).</summary>
-    class function IgnoreHere(const AClass: string; const AFrames: TAtlasDebugFrames): Boolean; static;
+    function IgnoreHere(const AClass: string; const AFrames: TAtlasDebugFrames): Boolean;
     /// <summary>Dialog „Regel nach Meldungstext“ (#2549) für AException; AIgnore schlägt „ignorieren“ vor, sonst
     /// „nur bei dieser Meldung anhalten“. True, wenn die neue Regel AException selbst fortsetzt.</summary>
-    class function AskMessageRule(const AException: TAtlasDebugException; AIgnore: Boolean): Boolean; static;
+    function AskMessageRule(const AException: TAtlasDebugException; AIgnore: Boolean): Boolean;
     /// <summary>Fenster „Exception-Regeln“ zeigen.</summary>
-    class procedure ShowWindow; static;
+    procedure ShowWindow;
   end;
 
 implementation
 
 uses
   Atlas.IDE.Debugger.Debug.Hosting.Settings,
-  Atlas.IDE.Debugger.Debug.Hosting.StopsLogic,
   Atlas.Plugin.Lsp.Contract,
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Debugger.Debug.Hosting.ExceptionMessageRule,
   Atlas.IDE.Debugger.Debug.Hosting.ExceptionRuleList,
-  Atlas.IDE.Debugger.Debug.Hosting.ExceptionsTexts,
-  Atlas.IDE.Debugger.Debug.Hosting.Host;
+  Atlas.IDE.Debugger.Debug.Hosting.ExceptionsTexts;
 
 const
   /// <summary>Text je Meldung der geltenden Regeln.</summary>
@@ -98,7 +100,11 @@ type
 
   /// <summary>Die IDE für die geltenden Regeln.</summary>
   TRuleHost = class(TInterfacedObject, IAtlasExceptionRuleHost)
+  private
+    FOwner: TAtlasIdeExceptionRules;
   public
+    /// <summary>Arbeitet für AOwner und gibt ihn nicht frei.</summary>
+    constructor Create(AOwner: TAtlasIdeExceptionRules);
     /// <inheritdoc/>
     function Personal: TAtlasExceptionRuleList;
     /// <inheritdoc/>
@@ -145,24 +151,30 @@ end;
 
 { TRuleHost }
 
+constructor TRuleHost.Create(AOwner: TAtlasIdeExceptionRules);
+begin
+  inherited Create;
+  FOwner := AOwner;
+end;
+
 function TRuleHost.Personal: TAtlasExceptionRuleList;
 begin
-  Result := TAtlasIdeExceptionRules.Personal;
+  Result := FOwner.Personal;
 end;
 
 procedure TRuleHost.SavePersonal(const ARules: TAtlasExceptionRuleList; const ASaid: string);
 begin
-  TAtlasIdeExceptionRules.SavePersonal(ARules, ASaid);
+  FOwner.SavePersonal(ARules, ASaid);
 end;
 
 function TRuleHost.ProjectText: string;
 begin
-  Result := TAtlasDebugHostSlot.Get.Team().ExceptionRules;
+  Result := FOwner.FDebug.Host.Team().ExceptionRules;
 end;
 
 function TRuleHost.ProjectFile: string;
 begin
-  Result := TAtlasDebugHostSlot.Get.TeamTargetFile();
+  Result := FOwner.FDebug.Host.TeamTargetFile();
   if not (TAtlasSettings.Current.Enabled and TAtlasSettings.Current.TeamFile) then
   begin
     Result := '';
@@ -171,7 +183,7 @@ end;
 
 procedure TRuleHost.RefreshProject;
 begin
-  TAtlasDebugHostSlot.Get.RefreshTeam();
+  FOwner.FDebug.Host.RefreshTeam();
 end;
 
 function TRuleHost.MessageRulesOn: Boolean;
@@ -189,7 +201,7 @@ var
   mSession: TLspSession;
 begin
   Result := nil;
-  mSession := TAtlasDebugHostSlot.Get.RunningSession();
+  mSession := FOwner.FDebug.Host.RunningSession();
   if mSession <> nil then
   begin
     Result := TClassQuery.Create(mSession);
@@ -207,24 +219,30 @@ end;
 
 { TAtlasIdeExceptionRules }
 
-class function TAtlasIdeExceptionRules.Book: IAtlasExceptionRuleBook;
+constructor TAtlasIdeExceptionRules.Create(ADebug: TAtlasDebugContext);
+begin
+  inherited Create;
+  FDebug := ADebug;
+end;
+
+function TAtlasIdeExceptionRules.Book: IAtlasExceptionRuleBook;
 var
   mHost: IAtlasExceptionRuleHost;
 begin
   if FBook = nil then
   begin
-    mHost := TRuleHost.Create;
-    FBook := TAtlasDebugExceptionRulesSlot.Get.NewRuleBook(mHost);
+    mHost := TRuleHost.Create(Self);
+    FBook := FDebug.StopLogic.ExceptionRules.NewRuleBook(mHost);
   end;
   Result := FBook;
 end;
 
-class procedure TAtlasIdeExceptionRules.Bind(const AStore: TAtlasExceptionRuleStore);
+procedure TAtlasIdeExceptionRules.Bind(const AStore: TAtlasExceptionRuleStore);
 begin
   FStore := AStore;
 end;
 
-class function TAtlasIdeExceptionRules.Personal: TAtlasExceptionRuleList;
+function TAtlasIdeExceptionRules.Personal: TAtlasExceptionRuleList;
 begin
   Result := nil;
   if Assigned(FStore.Read) then
@@ -233,7 +251,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeExceptionRules.SavePersonal(const ARules: TAtlasExceptionRuleList; const ASaid: string);
+procedure TAtlasIdeExceptionRules.SavePersonal(const ARules: TAtlasExceptionRuleList; const ASaid: string);
 begin
   if Assigned(FStore.Save) then
   begin
@@ -241,28 +259,28 @@ begin
   end;
 end;
 
-class function TAtlasIdeExceptionRules.Decide(const APersonal: TAtlasExceptionRuleList;
+function TAtlasIdeExceptionRules.Decide(const APersonal: TAtlasExceptionRuleList;
   const AFacts: TAtlasExceptionFacts; out AAction: TAtlasExceptionAction): Boolean;
 begin
   Result := Book.Decide(APersonal, AFacts, AAction);
 end;
 
-class procedure TAtlasIdeExceptionRules.SessionStarted;
+procedure TAtlasIdeExceptionRules.SessionStarted;
 begin
   Book.SessionStarted;
 end;
 
-class procedure TAtlasIdeExceptionRules.RemoveMessageRules(const AClass: string);
+procedure TAtlasIdeExceptionRules.RemoveMessageRules(const AClass: string);
 begin
   Book.RemoveMessageRules(AClass);
 end;
 
-class function TAtlasIdeExceptionRules.IgnoreHere(const AClass: string; const AFrames: TAtlasDebugFrames): Boolean;
+function TAtlasIdeExceptionRules.IgnoreHere(const AClass: string; const AFrames: TAtlasDebugFrames): Boolean;
 begin
   Result := Book.IgnoreHere(AClass, AFrames);
 end;
 
-class function TAtlasIdeExceptionRules.AskMessageRule(const AException: TAtlasDebugException;
+function TAtlasIdeExceptionRules.AskMessageRule(const AException: TAtlasDebugException;
   AIgnore: Boolean): Boolean;
 var
   mMode: TAtlasMessageRuleMode;
@@ -273,28 +291,28 @@ begin
   begin
     mMode := TAtlasMessageRuleMode.Ignore;
   end;
-  Result := TAtlasExceptionMessageRuleDialog.Execute(TAtlasMessageRuleInput.Create(AException.ExceptionClass,
-    AException.Message, TAtlasDebugExceptionRulesSlot.Get.OwnUnit(AException.Frames), mMode), mRule)
-    and Book.AddRule(mRule) and TAtlasDebugExceptionRulesSlot.Get.RuleMatches(mRule,
+  Result := TAtlasExceptionMessageRuleDialog.Execute(FDebug, TAtlasMessageRuleInput.Create(AException.ExceptionClass,
+    AException.Message, FDebug.StopLogic.ExceptionRules.OwnUnit(AException.Frames), mMode), mRule)
+    and Book.AddRule(mRule) and FDebug.StopLogic.ExceptionRules.RuleMatches(mRule,
     TAtlasExceptionFacts.Create(AException.ExceptionClass, AException.Message,
-    TAtlasDebugExceptionRulesSlot.Get.OwnRoutine(AException.Frames)));
+    FDebug.StopLogic.ExceptionRules.OwnRoutine(AException.Frames)));
 end;
 
-class procedure TAtlasIdeExceptionRules.ShowWindow;
+procedure TAtlasIdeExceptionRules.ShowWindow;
 var
   mPersonal, mProject, mOld: TAtlasExceptionRuleList;
 begin
   mOld := Book.ProjectRules;
-  if TAtlasExceptionRuleListDialog.Execute(Book.All, Book.Hits,
+  if TAtlasExceptionRuleListDialog.Execute(FDebug, Book.All, Book.Hits,
     procedure
     begin
-      TAtlasDebugHostSlot.Get.OpenTeamFile();
+      FDebug.Host.OpenTeamFile();
     end, mPersonal, mProject) then
   begin
     // Zuerst die persönlichen Regeln: SaveProject meldet über denselben Weg und liest sie neu.
     SavePersonal(mPersonal, TAtlasExceptionsStrings.Fmt(TAtlasExceptionsTextId.DebugRulesSaid,
       [Length(mPersonal)]));
-    if not TAtlasDebugExceptionRulesSlot.Get.SameRules(mOld, mProject) then
+    if not FDebug.StopLogic.ExceptionRules.SameRules(mOld, mProject) then
     begin
       Book.SaveProject(mProject);
     end;

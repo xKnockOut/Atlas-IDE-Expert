@@ -31,8 +31,7 @@ implementation
 
 uses
   System.Types,
-  Atlas.IDE.Debugger.Debug.Hosting.StopColumnModel,
-  Atlas.Tests.DebugLogic;
+  Atlas.IDE.Debugger.Debug.Hosting.StopColumnModel;
 
 function Row(const AFileName: string; ALine, ATopRow: Integer): TAtlasDebugStopRow;
 begin

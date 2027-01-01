@@ -7,21 +7,31 @@ unit Atlas.IDE.Debugger.Debug.Hosting.Report;
 interface
 
 uses
-  Atlas.IDE.Debugger.Debug.Contract.Note;
+  Atlas.IDE.Debugger.Debug.Contract.Note,
+  Atlas.IDE.Debugger.Debug.Hosting.Context,
+  Atlas.IDE.Debugger.Debug.Hosting.EventLog,
+  Atlas.IDE.Debugger.Debug.Hosting.Exceptions;
 
 type
   TAtlasIdeDebugReport = class
+  private
+    FDebug: TAtlasDebugContext;
+    FEventLog: TAtlasIdeDebugEventLog;
+    FExceptions: TAtlasIdeDebugExceptions;
   public const
     /// <summary>Zeilen des Ereignisprotokolls in der Notiz.</summary>
     cNoteEvents = cAtlasDebugNoteMaxEvents;
   public
+    /// <summary>Legt den Teil an; er arbeitet mit den übergebenen Diensten und gibt sie nicht frei.</summary>
+    constructor Create(ADebug: TAtlasDebugContext; AEventLog: TAtlasIdeDebugEventLog;
+      AExceptions: TAtlasIdeDebugExceptions);
     /// <summary>Überschriften der Notiz in der Sprache der Oberfläche.</summary>
     class function NoteTexts: TAtlasDebugNoteTexts; static;
     /// <summary>Zustand des Halts ohne Werte: Projekt, Ort mit Ausschnitt, Aufrufstapel, letzte Exception und die
     /// letzten Zeilen des Ereignisprotokolls; False, wenn das Programm nicht angehalten ist.</summary>
-    class function NoteData(out AData: TAtlasDebugNoteData): Boolean; static;
+    function NoteData(out AData: TAtlasDebugNoteData): Boolean;
     /// <summary>Dateiname der Notiz zur Zeit ATime in der Sprache der Oberfläche.</summary>
-    class function NoteFileName(ATime: TDateTime): string; static;
+    function NoteFileName(ATime: TDateTime): string;
   end;
 
 implementation
@@ -35,16 +45,20 @@ uses
   Atlas.Plugin.Files.TextFile,
   Atlas.IDE.Debugger.Debug.Hosting.ExceptionsTexts,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
-  Atlas.IDE.Debugger.Debug.Hosting.Sources,
-  Atlas.IDE.Debugger.Debug.Hosting.EventLog,
   Atlas.IDE.Debugger.Debug.Hosting.NoteTexts,
-  Atlas.IDE.Debugger.Debug.Hosting.Exceptions,
   Atlas.IDE.Debugger.Debug.Contract.CallStack,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic,
-  Atlas.IDE.Debugger.Debug.Hosting.StopsLogic,
   Atlas.IDE.Debugger.Debug.Contract.Exceptions;
 
 { TAtlasIdeDebugReport }
+
+constructor TAtlasIdeDebugReport.Create(ADebug: TAtlasDebugContext; AEventLog: TAtlasIdeDebugEventLog;
+  AExceptions: TAtlasIdeDebugExceptions);
+begin
+  inherited Create;
+  FDebug := ADebug;
+  FEventLog := AEventLog;
+  FExceptions := AExceptions;
+end;
 
 class function TAtlasIdeDebugReport.NoteTexts: TAtlasDebugNoteTexts;
 begin
@@ -66,14 +80,14 @@ begin
   Result.Pending := TAtlasNoteStrings.Text(TAtlasNoteTextId.NotePending);
 end;
 
-class function TAtlasIdeDebugReport.NoteFileName(ATime: TDateTime): string;
+function TAtlasIdeDebugReport.NoteFileName(ATime: TDateTime): string;
 begin
-  Result := TAtlasDebugNoteSlot.Get.NoteFileName(
+  Result := FDebug.StopLogic.Note.NoteFileName(
     TAtlasExceptionsStrings.Text(TAtlasExceptionsTextId.DebugNoteFileStem), ATime);
 end;
 
 /// <summary>Aufrufstapel des Halts mit eigenem Code markiert, dazu die Routine des obersten Rahmens.</summary>
-procedure AddFrames(var AData: TAtlasDebugNoteData; const AThread: IOTAThread);
+procedure AddFrames(ADebug: TAtlasDebugContext; var AData: TAtlasDebugNoteData; const AThread: IOTAThread);
 var
   mFrames: TAtlasDebugFrames;
 begin
@@ -81,16 +95,16 @@ begin
   begin
     Exit;
   end;
-  TAtlasIdeDebugSources.MarkFrames(mFrames);
+  ADebug.Sources.MarkFrames(mFrames);
   AData.Frames := mFrames;
   if Length(mFrames) > 0 then
   begin
-    AData.Routine := TAtlasDebugCallStackSlot.Get.RoutineOf(mFrames[0].Header);
+    AData.Routine := ADebug.CallStackLogic.RoutineOf(mFrames[0].Header);
   end;
 end;
 
 /// <summary>Ausschnitt von der Platte; ohne Datei bleibt der Ort ohne Code.</summary>
-procedure AddSource(var AData: TAtlasDebugNoteData);
+procedure AddSource(ADebug: TAtlasDebugContext; var AData: TAtlasDebugNoteData);
 var
   mFile: string;
 begin
@@ -98,7 +112,7 @@ begin
   begin
     Exit;
   end;
-  mFile := TAtlasIdeDebugSources.Resolve(AData.FileName);
+  mFile := ADebug.Sources.Resolve(AData.FileName);
   if mFile = '' then
   begin
     Exit;
@@ -118,12 +132,12 @@ begin
 end;
 
 /// <summary>Neueste Exception der Sitzung.</summary>
-procedure AddException(var AData: TAtlasDebugNoteData);
+procedure AddException(AExceptions: TAtlasIdeDebugExceptions; var AData: TAtlasDebugNoteData);
 var
   mHistory: IAtlasDebugExceptionHistory;
   mNewest: TArray<Integer>;
 begin
-  mHistory := TAtlasIdeDebugExceptions.History;
+  mHistory := AExceptions.History;
   if mHistory = nil then
   begin
     Exit;
@@ -136,29 +150,31 @@ begin
   end;
 end;
 
-class function TAtlasIdeDebugReport.NoteData(out AData: TAtlasDebugNoteData): Boolean;
+{ TAtlasIdeDebugReport }
+
+function TAtlasIdeDebugReport.NoteData(out AData: TAtlasDebugNoteData): Boolean;
 var
   mThread: IOTAThread;
 begin
-  AData := TAtlasDebugNoteSlot.Get.EmptyNoteData();
+  AData := FDebug.StopLogic.Note.EmptyNoteData();
   mThread := TAtlasIdeDebugSession.StoppedThread;
   if mThread = nil then
   begin
     Exit(False);
   end;
-  AData.Project := TAtlasIdeDebugSession.LaunchProject;
-  AData.Configuration := TAtlasIdeDebugSession.LaunchConfiguration;
-  AData.TargetPlatform := TAtlasIdeDebugSession.LaunchPlatform;
+  AData.Project := FDebug.Session.Launch.Project;
+  AData.Configuration := FDebug.Session.Launch.Configuration;
+  AData.TargetPlatform := FDebug.Session.Launch.Target;
   AData.Time := Now;
-  AData.Thread := TAtlasDebugExceptionsSlot.Get.ExceptionThread(
+  AData.Thread := FDebug.StopLogic.Exceptions.ExceptionThread(
     TAtlasDebugException.Create(0, '', '', mThread.GetOSThreadID, TAtlasIdeDebugSession.ThreadName(mThread)),
     TAtlasExceptionsStrings.Text(TAtlasExceptionsTextId.DebugExceptionsThread));
   AData.FileName := mThread.CurrentFile;
   AData.Line := Integer(mThread.CurrentLine);
-  AddFrames(AData, mThread);
-  AddSource(AData);
-  AddException(AData);
-  AData.Events := TAtlasIdeDebugEventLog.LastLines(cNoteEvents);
+  AddFrames(FDebug, AData, mThread);
+  AddSource(FDebug, AData);
+  AddException(FExceptions, AData);
+  AData.Events := FEventLog.LastLines(cNoteEvents);
   Result := True;
 end;
 

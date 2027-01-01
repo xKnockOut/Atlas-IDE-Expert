@@ -3,8 +3,8 @@
 /// <remarks>
 /// Stichproben-Profiler (#2057) als Vertrag für Logik und Hosting (#3093): Befehle und Antworten des Servers, Ziel,
 /// Zeilen der Tabelle, der Knopf Start/Stopp und die Logik IAtlasDebugProfilerLogic. Gerechnet wird in
-/// Atlas.IDE.Debugger.Debug.Internals.Profiler und .ProfilerFlow; das Hosting erreicht sie über TAtlasDebugProfilerSlot
-/// (Atlas.IDE.Debugger.Debug.Hosting.RunLogic).</remarks>
+/// Atlas.IDE.Debugger.Debug.Internals.Profiler und .ProfilerFlow; das Hosting erreicht sie über
+/// TAtlasDebugLogic.RunLogic.Profiler.</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.Profiler;
 
 interface

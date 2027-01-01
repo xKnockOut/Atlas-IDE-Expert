@@ -31,19 +31,27 @@ uses
   Vcl.ExtCtrls,
   ToolsAPI,
   Atlas.Plugin.Lsp.Session,
-  Atlas.IDE.Debugger.Debug.Contract.Visualizers;
+  Atlas.IDE.Debugger.Debug.Contract.Visualizers,
+  Atlas.IDE.Debugger.Debug.Hosting.Context,
+  Atlas.IDE.Debugger.Debug.Hosting.Visualizers;
 
 type
   /// <summary>Laufende Sitzung oder nil; startet keinen Server.</summary>
   TAtlasDisplayRulesSessionFunc = reference to function: TLspSession;
 
+  TAtlasIdeDisplayRules = class;
+
   TAtlasIdeDisplayVisualizer = class(TInterfacedObject, IOTADebuggerVisualizer, IOTADebuggerVisualizer250,
     IOTADebuggerVisualizerValueReplacer, IOTADebuggerVisualizerExternalViewer)
   private
+    FOwner: TAtlasIdeDisplayRules;
     FTypes: TArray<string>;
   public
     /// <summary>Legt den Visualizer für die Typen ATypes an.</summary>
-    constructor Create(const ATypes: TArray<string>);
+    constructor Create(AOwner: TAtlasIdeDisplayRules; const ATypes: TArray<string>);
+    /// <summary>Löst den Besitzer: Hält die IDE den Visualizer nach dem Abmelden fest, lässt er deren Text stehen.
+    /// </summary>
+    procedure Detach;
     { IOTADebuggerVisualizer }
     /// <summary>Anzahl der Typen.</summary>
     function GetSupportedTypeCount: Integer;
@@ -71,12 +79,15 @@ type
   end;
 
   TAtlasIdeDisplayRules = class
+  private
+    FDebug: TAtlasDebugContext;
+    FVisualizers: TAtlasIdeVisualizers;
   public const
     cCommand = 'atlas.server.debugDisplayRules';
     cTickMs = 1000;
     cTimeoutMs = 3000;
     cRetryMs = 15000;
-  private class var
+  private
     FRules: IAtlasDisplayRules;
     FSession: TAtlasDisplayRulesSessionFunc;
     FTimer: TTimer;
@@ -88,36 +99,41 @@ type
     /// <summary>Läuft ein Prozess im Debugger?</summary>
     class function Debugging: Boolean; static;
     /// <summary>Schlüssel aus aktivem Projekt und Stand der Projektdatei.</summary>
-    class function StateKey: string; static;
+    function StateKey: string;
     /// <summary>Lädt die Regeln für den Schlüssel AKey aus Projektdatei und Server.</summary>
-    class procedure Fetch(const AKey: string); static;
+    procedure Fetch(const AKey: string);
     /// <summary>Meldet den Visualizer für die Typen der Regeln an.</summary>
-    class procedure Register; static;
+    procedure Register;
     /// <summary>Meldet den Visualizer ab.</summary>
-    class procedure Unregister; static;
+    procedure Unregister;
+    /// <summary>Quelle des Ansichtsfensters; eigene Routine, damit der Rahmen keine anderen Methodenreferenzen hält.
+    /// </summary>
+    function DisplaySource: TAtlasViewSource;
   public
+    /// <summary>Legt den Teil an; er arbeitet mit den übergebenen Diensten und gibt sie nicht frei.</summary>
+    constructor Create(ADebug: TAtlasDebugContext; AVisualizers: TAtlasIdeVisualizers);
     /// <summary>Ist die Wertdarstellung gestartet?</summary>
-    class function Started: Boolean; static;
+    function Started: Boolean;
     /// <summary>Startet die Wertdarstellung mit der Sitzungsquelle ASession.</summary>
-    class procedure Start(const ASession: TAtlasDisplayRulesSessionFunc); static;
+    procedure Start(const ASession: TAtlasDisplayRulesSessionFunc);
     /// <summary>Beendet sie: Betrachter schließen, Visualizer abmelden.</summary>
-    class procedure Stop; static;
+    procedure Stop;
     /// <summary>Nach einer Einstellungsänderung: aus = Stop; an = beim nächsten Takt neu lesen.</summary>
-    class procedure ApplySettings; static;
+    procedure ApplySettings;
     /// <summary>Zeitgeber: Regeln holen, wenn ein Prozess läuft und Projekt oder .atlas sich geändert haben.
     /// </summary>
-    class procedure Tick; static;
+    procedure Tick;
     /// <summary>Einstellungen für die Regeln: Aufrufe erlaubt, Höchstlänge.</summary>
     class function Options: TAtlasDisplayRuleOptions; static;
     /// <summary>Regel zum Typ des Werts (Debugger) bzw. zur Kette aus dem Hover.</summary>
-    class function FindRule(const ATypeName: string; out ARule: TAtlasDisplayRule): Boolean; static;
+    function FindRule(const ATypeName: string; out ARule: TAtlasDisplayRule): Boolean;
     /// <summary>Ersatztext für den Atlas-Tooltip: erstes Glied von ATypeChain mit Regel; '' ohne.</summary>
-    class function HoverText(const AExpression: string; const ATypeChain: array of string): string; static;
+    function HoverText(const AExpression: string; const ATypeChain: array of string): string;
     /// <summary>Ersatztext für den Debugger; '' = Text der IDE lassen.</summary>
-    class function ReplacementText(const AExpression, ATypeName: string): string; static;
+    function ReplacementText(const AExpression, ATypeName: string): string;
     /// <summary>Darstellung von AExpression nach der Regel zum Typ ATypeName; ohne Regel der Text
     /// AEvalResult.</summary>
-    class function ViewOf(const AExpression, ATypeName, AEvalResult: string): TAtlasVisualizerView; static;
+    function ViewOf(const AExpression, ATypeName, AEvalResult: string): TAtlasVisualizerView;
   end;
 
 implementation
@@ -132,13 +148,9 @@ uses
   Atlas.Plugin.Lsp.Client,
   Atlas.Text.DebugDisplay,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Debugger.Debug.Hosting.ThreadEvaluator,
   Atlas.IDE.Debugger.Debug.Hosting.Settings,
-  Atlas.IDE.Debugger.Debug.Hosting.Visualizers,
   Atlas.IDE.Debugger.Debug.Hosting.ValuesTexts,
-  Atlas.ToolsApi.Files.Service,
-  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic,
-  Atlas.IDE.Debugger.Debug.Hosting.Host;
+  Atlas.ToolsApi.Files.Service;
 
 const
   cVisualizerIdentifier = 'Atlas.Visualizer.DisplayRules';
@@ -146,23 +158,39 @@ const
 type
   /// <summary>Hält den Zeitgeber; OnTimer braucht eine Methode.</summary>
   TTicker = class
+  private
+    FOwner: TAtlasIdeDisplayRules;
   public
+    /// <summary>Arbeitet für AOwner und gibt ihn nicht frei.</summary>
+    constructor Create(AOwner: TAtlasIdeDisplayRules);
     procedure Timer(Sender: TObject);
   end;
 
 { TTicker }
 
+constructor TTicker.Create(AOwner: TAtlasIdeDisplayRules);
+begin
+  inherited Create;
+  FOwner := AOwner;
+end;
+
 procedure TTicker.Timer(Sender: TObject);
 begin
-  TAtlasIdeDisplayRules.Tick;
+  FOwner.Tick;
 end;
 
 { TAtlasIdeDisplayVisualizer }
 
-constructor TAtlasIdeDisplayVisualizer.Create(const ATypes: TArray<string>);
+constructor TAtlasIdeDisplayVisualizer.Create(AOwner: TAtlasIdeDisplayRules; const ATypes: TArray<string>);
 begin
+  FOwner := AOwner;
   inherited Create;
   FTypes := ATypes;
+end;
+
+procedure TAtlasIdeDisplayVisualizer.Detach;
+begin
+  FOwner := nil;
 end;
 
 function TAtlasIdeDisplayVisualizer.GetSupportedTypeCount: Integer;
@@ -214,8 +242,12 @@ var
 begin
   // '' wäre ein leerer Wert in der Liste der IDE: ohne eigenen Text bleibt der der IDE.
   Result := EvalResult;
+  if FOwner = nil then
+  begin
+    Exit;
+  end;
   try
-    mText := TAtlasIdeDisplayRules.ReplacementText(Expression, TypeName);
+    mText := FOwner.ReplacementText(Expression, TypeName);
     if mText <> '' then
     begin
       Result := mText;
@@ -231,27 +263,45 @@ begin
   Result := TAtlasValuesStrings.Text(TAtlasValuesTextId.DebugViewerMenu);
 end;
 
-/// <summary>Quelle des Ansichtsfensters; eigene Routine, damit der Rahmen keine anderen Methodenreferenzen hält.
-/// </summary>
-function DisplaySource: TAtlasViewSource;
+{ TAtlasIdeDisplayRules }
+
+constructor TAtlasIdeDisplayRules.Create(ADebug: TAtlasDebugContext; AVisualizers: TAtlasIdeVisualizers);
+begin
+  inherited Create;
+  FDebug := ADebug;
+  FVisualizers := AVisualizers;
+end;
+
+function TAtlasIdeDisplayRules.DisplaySource: TAtlasViewSource;
 begin
   Result :=
     function(const AExpression, ATypeName, AEvalResult: string): TAtlasVisualizerView
     begin
-      Result := TAtlasIdeDisplayRules.ViewOf(AExpression, ATypeName, AEvalResult);
+      Result := ViewOf(AExpression, ATypeName, AEvalResult);
     end;
 end;
+
+{ TAtlasIdeDisplayVisualizer }
 
 function TAtlasIdeDisplayVisualizer.Show(const Expression, TypeName, EvalResult: string; SuggestedLeft,
   SuggestedTop: Integer): IOTADebuggerVisualizerExternalViewerUpdater;
 begin
   Result := nil;
+  if FOwner = nil then
+  begin
+    Exit;
+  end;
   try
-    Result := TAtlasIdeViewerUpdater.Create(TAtlasViewerGroup.DisplayRules, DisplaySource(), Expression, TypeName,
-      EvalResult, Point(SuggestedLeft, SuggestedTop));
+    Result := TAtlasIdeViewerUpdater.Create(FOwner.FVisualizers, TAtlasViewerGroup.DisplayRules, FOwner.DisplaySource(),
+      Point(SuggestedLeft, SuggestedTop));
+    Result.RefreshVisualizer(Expression, TypeName, EvalResult);
   except
     on E: Exception do
+    begin
+      // Ohne Wert kein Fenster: Die Freigabe schließt es.
+      Result := nil;
       TAtlasGuard.Report(TAtlasFeature.Debugger, E);
+    end;
   end;
 end;
 
@@ -264,12 +314,12 @@ begin
   Result := Supports(BorlandIDEServices, IOTADebuggerServices, mDebugger) and (mDebugger.ProcessCount > 0);
 end;
 
-class function TAtlasIdeDisplayRules.StateKey: string;
+function TAtlasIdeDisplayRules.StateKey: string;
 begin
-  Result := TAtlasIdeFiles.ActiveProjectFile + '|' + IntToStr(TAtlasDebugHostSlot.Get.TeamVersion());
+  Result := TAtlasIdeFiles.ActiveProjectFile + '|' + IntToStr(FDebug.Host.TeamVersion());
 end;
 
-class procedure TAtlasIdeDisplayRules.Register;
+procedure TAtlasIdeDisplayRules.Register;
 var
   mDebugger: IOTADebuggerServices;
   mTypes: TArray<string>;
@@ -280,7 +330,7 @@ begin
   begin
     Exit;
   end;
-  FVisualizer := TAtlasIdeDisplayVisualizer.Create(mTypes);
+  FVisualizer := TAtlasIdeDisplayVisualizer.Create(Self, mTypes);
   try
     mDebugger.RegisterDebugVisualizer(FVisualizer);
   except
@@ -292,7 +342,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeDisplayRules.Unregister;
+procedure TAtlasIdeDisplayRules.Unregister;
 var
   mDebugger: IOTADebuggerServices;
 begin
@@ -307,23 +357,24 @@ begin
       on E: Exception do
         TAtlasGuard.Report(TAtlasFeature.Debugger, E);
     end;
+  (FVisualizer as TAtlasIdeDisplayVisualizer).Detach;
   FVisualizer := nil;
 end;
 
-class function TAtlasIdeDisplayRules.Started: Boolean;
+function TAtlasIdeDisplayRules.Started: Boolean;
 begin
   Result := FTimer <> nil;
 end;
 
-class procedure TAtlasIdeDisplayRules.Start(const ASession: TAtlasDisplayRulesSessionFunc);
+procedure TAtlasIdeDisplayRules.Start(const ASession: TAtlasDisplayRulesSessionFunc);
 begin
   if Started then
   begin
     Exit;
   end;
   FSession := ASession;
-  FRules := TAtlasDebugVisualizersSlot.Get.NewDisplayRules();
-  FTicker := TTicker.Create;
+  FRules := FDebug.ValueLogic.Visualizers.NewDisplayRules();
+  FTicker := TTicker.Create(Self);
   FTimer := TTimer.Create(nil);
   FTimer.Interval := cTickMs;
   FTimer.OnTimer := TTicker(FTicker).Timer;
@@ -333,13 +384,13 @@ begin
   FRetryAt := 0;
 end;
 
-class procedure TAtlasIdeDisplayRules.Stop;
+procedure TAtlasIdeDisplayRules.Stop;
 begin
   if FTimer <> nil then
   begin
     FTimer.Enabled := False;
   end;
-  TAtlasIdeVisualizers.CloseViewers(TAtlasViewerGroup.DisplayRules);
+  FVisualizers.CloseViewers(TAtlasViewerGroup.DisplayRules);
   Unregister;
   FreeAndNil(FTimer);
   FreeAndNil(FTicker);
@@ -349,7 +400,7 @@ begin
   FServerKey := '';
 end;
 
-class procedure TAtlasIdeDisplayRules.ApplySettings;
+procedure TAtlasIdeDisplayRules.ApplySettings;
 begin
   if not TAtlasDebuggerSettings.Current.DebugDisplayRules then
   begin
@@ -389,7 +440,9 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeDisplayRules.Fetch(const AKey: string);
+{ TAtlasIdeDisplayRules }
+
+procedure TAtlasIdeDisplayRules.Fetch(const AKey: string);
 var
   mTeam: TAtlasTeamSettings;
   mTeamRule: TAtlasTeamDisplayRule;
@@ -401,7 +454,7 @@ begin
   FRetryAt := GetTickCount64 + cRetryMs;
   FRules.Clear;
   // Projektdatei zuerst: Regeln im Quelltext schlagen sie (TAtlasDisplayRules.Add).
-  mTeam := TAtlasDebugHostSlot.Get.Team();
+  mTeam := FDebug.Host.Team();
   for mTeamRule in mTeam.DisplayRules do
   begin
     mRule := Default(TAtlasDisplayRule);
@@ -438,7 +491,7 @@ begin
   Register;
 end;
 
-class procedure TAtlasIdeDisplayRules.Tick;
+procedure TAtlasIdeDisplayRules.Tick;
 var
   mKey: string;
 begin
@@ -467,12 +520,12 @@ begin
   Result.MaxLength := TAtlasSettings.Current.DebugVisualizerMaxLength;
 end;
 
-class function TAtlasIdeDisplayRules.FindRule(const ATypeName: string; out ARule: TAtlasDisplayRule): Boolean;
+function TAtlasIdeDisplayRules.FindRule(const ATypeName: string; out ARule: TAtlasDisplayRule): Boolean;
 begin
   Result := (FRules <> nil) and TAtlasDebuggerSettings.Current.DebugDisplayRules and FRules.Find(ATypeName, ARule);
 end;
 
-class function TAtlasIdeDisplayRules.HoverText(const AExpression: string; const ATypeChain: array of string): string;
+function TAtlasIdeDisplayRules.HoverText(const AExpression: string; const ATypeChain: array of string): string;
 var
   mRule: TAtlasDisplayRule;
 begin
@@ -483,8 +536,8 @@ begin
     Exit;
   end;
   try
-    Result := TAtlasDebugVisualizersSlot.Get.RuleRender(mRule, AExpression, Options,
-      TAtlasIdeInternalEvaluator.Context(TAtlasDebuggerSettings.Current.DebugVisualizerTimeoutMs).Eval);
+    Result := FDebug.ValueLogic.Visualizers.RuleRender(mRule, AExpression, Options,
+      FDebug.ThreadEvaluator.Context(TAtlasDebuggerSettings.Current.DebugVisualizerTimeoutMs).Eval);
   except
     on E: Exception do
     begin
@@ -494,7 +547,7 @@ begin
   end;
 end;
 
-class function TAtlasIdeDisplayRules.ReplacementText(const AExpression, ATypeName: string): string;
+function TAtlasIdeDisplayRules.ReplacementText(const AExpression, ATypeName: string): string;
 var
   mRule: TAtlasDisplayRule;
 begin
@@ -503,11 +556,11 @@ begin
   begin
     Exit;
   end;
-  Result := TAtlasDebugVisualizersSlot.Get.RuleRender(mRule, AExpression, Options,
-    TAtlasIdeInternalEvaluator.Context(TAtlasDebuggerSettings.Current.DebugVisualizerTimeoutMs).Eval);
+  Result := FDebug.ValueLogic.Visualizers.RuleRender(mRule, AExpression, Options,
+    FDebug.ThreadEvaluator.Context(TAtlasDebuggerSettings.Current.DebugVisualizerTimeoutMs).Eval);
 end;
 
-class function TAtlasIdeDisplayRules.ViewOf(const AExpression, ATypeName, AEvalResult: string): TAtlasVisualizerView;
+function TAtlasIdeDisplayRules.ViewOf(const AExpression, ATypeName, AEvalResult: string): TAtlasVisualizerView;
 var
   mRule: TAtlasDisplayRule;
 begin
@@ -519,8 +572,8 @@ begin
     Result.Text := AEvalResult;
     Exit;
   end;
-  Result := TAtlasDebugVisualizersSlot.Get.RuleView(mRule, AExpression, AEvalResult, Options,
-    TAtlasIdeInternalEvaluator.Context(TAtlasDebuggerSettings.Current.DebugVisualizerTimeoutMs *
+  Result := FDebug.ValueLogic.Visualizers.RuleView(mRule, AExpression, AEvalResult, Options,
+    FDebug.ThreadEvaluator.Context(TAtlasDebuggerSettings.Current.DebugVisualizerTimeoutMs *
     TAtlasIdeVisualizers.cViewBudgetFactor).Eval);
 end;
 

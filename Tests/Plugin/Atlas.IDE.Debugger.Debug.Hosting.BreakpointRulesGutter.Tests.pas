@@ -6,13 +6,22 @@
 interface
 
 uses
-  DUnitX.TestFramework;
+  DUnitX.TestFramework,
+  Atlas.IDE.Debugger.Debug.Hosting.Context,
+  Atlas.IDE.Debugger.Debug.Hosting.BreakpointRules;
 
 type
   [TestFixture]
   [Category('Atlas.IDE.Debugger')]
   TAtlasBreakpointRulesGutterTests = class
+  private
+    FDebug: TAtlasDebugContext;
+    FPart: TAtlasIdeBreakpointRules;
   public
+    [Setup]
+    procedure Setup;
+    [TearDown]
+    procedure TearDown;
     [Test]
     procedure BelongsToDebuggerAndGutterColumn;
     [Test]
@@ -24,6 +33,7 @@ type
 implementation
 
 uses
+  System.SysUtils,
   System.Types,
   System.UITypes,
   Vcl.Graphics,
@@ -31,8 +41,11 @@ uses
   Atlas.Plugin.Editor.Elements,
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Palette,
-  Atlas.ToolsApi.Editor.GutterMarks,
-  Atlas.IDE.Debugger.Debug.Hosting.BreakpointRulesGutter;
+  Atlas.ToolsApi.Editor.GutterCanvas,
+  Atlas.ToolsApi.Editor.Contract.GutterLayer,
+  Atlas.IDE.Debugger.Debug.Hosting.BreakpointRulesGutter,
+  Atlas.IDE.Debugger.Debug.Hosting.Host,
+  Atlas.IDE.Debugger.Debug.Composition;
 
 const
   /// <summary>Kantenlänge des Symbols im Test (Pixel).</summary>
@@ -41,11 +54,24 @@ const
 
 { TAtlasBreakpointRulesGutterTests }
 
+procedure TAtlasBreakpointRulesGutterTests.Setup;
+begin
+  // Ohne laufende IDE: Das Teil ist angelegt, aber nicht gestartet.
+  FDebug := TAtlasDebugContext.Create(Default(TAtlasDebugHost), NewDebugLogic);
+  FPart := TAtlasIdeBreakpointRules.Create(FDebug, nil);
+end;
+
+procedure TAtlasBreakpointRulesGutterTests.TearDown;
+begin
+  FreeAndNil(FPart);
+  FreeAndNil(FDebug);
+end;
+
 procedure TAtlasBreakpointRulesGutterTests.BelongsToDebuggerAndGutterColumn;
 var
   mLayer: IAtlasGutterLayer;
 begin
-  mLayer := TAtlasIdeBreakpointRulesGutter.Create;
+  mLayer := TAtlasIdeBreakpointRulesGutter.Create(FPart);
   Assert.IsTrue(mLayer.Feature = TAtlasFeature.Debugger);
   Assert.IsTrue(mLayer.Element = TAtlasDrawnElement.GutterColumn);
 end;
@@ -55,7 +81,7 @@ var
   mLayer: IAtlasGutterLayer;
   mTitle, mText: string;
 begin
-  mLayer := TAtlasIdeBreakpointRulesGutter.Create;
+  mLayer := TAtlasIdeBreakpointRulesGutter.Create(FPart);
   Assert.IsFalse(mLayer.MarkAt('C:\Kunden.pas', 4, '', False));
   mTitle := 'alt';
   mText := 'alt';
@@ -68,9 +94,10 @@ procedure TAtlasBreakpointRulesGutterTests.IconIsDrawnInAccent;
 var
   mLayer: IAtlasGutterLayer;
   mBitmap: TBitmap;
+  mCanvas: IAtlasGutterCanvas;
   mColors: TAtlasColors;
 begin
-  mLayer := TAtlasIdeBreakpointRulesGutter.Create;
+  mLayer := TAtlasIdeBreakpointRulesGutter.Create(FPart);
   mColors := TAtlasColors.ForBackground(cWhite);
   mBitmap := TBitmap.Create;
   try
@@ -78,7 +105,8 @@ begin
     mBitmap.SetSize(cSize, cSize);
     mBitmap.Canvas.Brush.Color := clWhite;
     mBitmap.Canvas.FillRect(TRect.Create(0, 0, cSize, cSize));
-    mLayer.PaintIcon(mBitmap.Canvas, TRect.Create(0, 0, cSize, cSize), mColors, cWhite);
+    mCanvas := TAtlasGutterCanvas.Create(mBitmap.Canvas, TPoint.Create(0, 0));
+    mLayer.PaintIcon(mCanvas, TRect.Create(0, 0, cSize, cSize));
     // Senkrechter Strich bei einem Viertel der Breite, darüber hinaus bleibt die obere rechte Ecke frei.
     Assert.AreEqual(Integer(mColors.Accent), Integer(ColorToRGB(mBitmap.Canvas.Pixels[4, 2])));
     Assert.AreEqual(Integer(clWhite), Integer(ColorToRGB(mBitmap.Canvas.Pixels[cSize - 1, 0])));

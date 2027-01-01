@@ -115,8 +115,8 @@ var
 begin
   mReport := Report;
   Assert.AreEqual('Thread 7 „Worker“: wartet in TThread.Synchronize, bei TWorker.Execute (Unit2.pas:30)',
-    TAtlasDebugWaitTexts.ThreadItem(mReport, 0));
-  Assert.AreEqual('Thread 9: Aufrufstapel nicht lesbar', TAtlasDebugWaitTexts.ThreadItem(mReport, 3));
+    TAtlasDebugWaitTexts.ThreadItem(TestDebugLogic, mReport, 0));
+  Assert.AreEqual('Thread 9: Aufrufstapel nicht lesbar', TAtlasDebugWaitTexts.ThreadItem(TestDebugLogic, mReport, 3));
 end;
 
 procedure TAtlasDebugWaitTextsTests.DestructorPatternNamesRule;
@@ -127,7 +127,7 @@ begin
   Assert.AreEqual<TAtlasDebugDeadlockKind>(TAtlasDebugDeadlockKind.MainWaitsForSynchronize, mReport.Patterns[0].Kind);
   Assert.AreEqual('Verklemmung: Der Hauptthread wartet in TThread.WaitFor im Destruktor eines Threads, ' +
     'Thread 7 „Worker“ wartet in Synchronize auf den Hauptthread (Regel synchronize-in-destructor)',
-    TAtlasDebugWaitTexts.PatternText(mReport, mReport.Patterns[0]));
+    TAtlasDebugWaitTexts.PatternText(TestDebugLogic, mReport, mReport.Patterns[0]));
 end;
 
 procedure TAtlasDebugWaitTextsTests.SameLockListsAllThreads;
@@ -137,7 +137,7 @@ begin
   mReport := LockReport;
   Assert.AreEqual(1, Integer(Length(mReport.Patterns)));
   Assert.AreEqual('2 Threads warten an derselben Sperre in TCache.Add: 100 (Hauptthread), 7 ' +
-    '(wer sie hält, zeigt der Debugger nicht)', TAtlasDebugWaitTexts.PatternText(mReport, mReport.Patterns[0]));
+    '(wer sie hält, zeigt der Debugger nicht)', TAtlasDebugWaitTexts.PatternText(TestDebugLogic, mReport, mReport.Patterns[0]));
 end;
 
 procedure TAtlasDebugWaitTextsTests.EnglishTexts;
@@ -148,7 +148,7 @@ begin
   mReport := Report;
   Assert.AreEqual('7 “Worker”', TAtlasDebugWaitTexts.ThreadLabel(mReport, 0));
   Assert.AreEqual('Thread 100 (main thread): waiting in TThread.WaitFor, at TWorker.Destroy (Unit2.pas:50)',
-    TAtlasDebugWaitTexts.ThreadItem(mReport, 1));
+    TAtlasDebugWaitTexts.ThreadItem(TestDebugLogic, mReport, 1));
 end;
 
 procedure TAtlasDebugWaitTextsTests.SynchronizeBlockedNamesMainWait;
@@ -162,7 +162,7 @@ begin
     TAtlasDebugTestStacks.Stack(7, 'Worker', ['System.Classes.TThread.Synchronize',
       'Unit2.TWorker.Execute|C:\P\Unit2.pas|30|own'])]);
   Assert.AreEqual<TAtlasDebugDeadlockKind>(TAtlasDebugDeadlockKind.SynchronizeBlocked, mReport.Patterns[0].Kind);
-  mText := TAtlasDebugWaitTexts.PatternText(mReport, mReport.Patterns[0]);
+  mText := TAtlasDebugWaitTexts.PatternText(TestDebugLogic, mReport, mReport.Patterns[0]);
   Assert.IsTrue(mText.Contains('TMonitor.Enter'), mText);
   Assert.IsTrue(mText.Contains(TAtlasDebugWaitTexts.ThreadLabel(mReport, 1)), mText);
   Assert.IsFalse(mText.Contains('System.'), mText);

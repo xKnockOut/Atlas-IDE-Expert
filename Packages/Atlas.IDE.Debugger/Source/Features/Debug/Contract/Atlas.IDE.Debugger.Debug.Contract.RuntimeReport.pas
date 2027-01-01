@@ -3,8 +3,8 @@
 /// <remarks>
 /// Leck- und Absturzberichte im Editor (#74) als Vertrag für Logik und Hosting (#3093): Bericht, Stapel, Rahmen, die
 /// Befehle des Servers und die Logik IAtlasDebugRuntimeReportLogic. Gerechnet wird in
-/// Atlas.IDE.Debugger.Debug.Internals.RuntimeReport; das Hosting erreicht sie über TAtlasDebugRuntimeReportSlot
-/// (Atlas.IDE.Debugger.Debug.Hosting.RunLogic).</remarks>
+/// Atlas.IDE.Debugger.Debug.Internals.RuntimeReport; das Hosting erreicht sie über
+/// TAtlasDebugLogic.RunLogic.RuntimeReport.</remarks>
 unit Atlas.IDE.Debugger.Debug.Contract.RuntimeReport;
 
 interface

@@ -16,16 +16,21 @@ uses
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Editor.Elements,
   Atlas.ToolsApi.Editor.Contract.GutterLayer,
-  Atlas.ToolsApi.Editor.GutterMarks;
+  Atlas.ToolsApi.Editor.GutterMarks,
+  Atlas.IDE.Debugger.Debug.Hosting.Logpoints;
 
 type
   /// <summary>Zeichnet die Raute an Zeilen mit Logpunkt.</summary>
   TAtlasIdeLogpointGutter = class(TAtlasGutterLayer)
+  private
+    FLogpoints: TAtlasIdeLogpoints;
   protected
     /// <inheritdoc/>
     procedure PaintMark(const ACanvas: IAtlasGutterCanvas; const AIcon: TRect; const AColors: TAtlasColors;
       ABack: TAtlasColor); override;
   public
+    /// <summary>Merkt sich die übergebenen Teile; sie gehören der Composition.</summary>
+    constructor Create(ALogpoints: TAtlasIdeLogpoints);
     /// <inheritdoc/>
     function Feature: TAtlasFeature; override;
     /// <inheritdoc/>
@@ -46,7 +51,6 @@ type
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Hosting.Logpoints,
   Atlas.IDE.Debugger.Debug.Hosting.LogpointsTexts,
   Atlas.IDE.Debugger.Debug.Hosting.Settings;
 
@@ -55,6 +59,12 @@ const
   cFillShare = 0.85;
 
 { TAtlasIdeLogpointGutter }
+
+constructor TAtlasIdeLogpointGutter.Create(ALogpoints: TAtlasIdeLogpoints);
+begin
+  inherited Create;
+  FLogpoints := ALogpoints;
+end;
 
 function TAtlasIdeLogpointGutter.Feature: TAtlasFeature;
 begin
@@ -68,19 +78,19 @@ end;
 
 function TAtlasIdeLogpointGutter.Wanted: Boolean;
 begin
-  Result := TAtlasDebuggerSettings.Current.DebugLogpoints and TAtlasIdeLogpoints.Started;
+  Result := TAtlasDebuggerSettings.Current.DebugLogpoints and FLogpoints.Started;
 end;
 
 procedure TAtlasIdeLogpointGutter.Track(const AFileName, AText: string; AOpened: Boolean);
 begin
-  TAtlasIdeLogpoints.Refresh(AOpened);
+  FLogpoints.Refresh(AOpened);
 end;
 
 function TAtlasIdeLogpointGutter.HasMarks(const AFileName: string): Boolean;
 begin
   // Haltepunkte ändert auch die IDE (Haltepunktliste); höchstens alle cRefreshMs neu lesen.
-  TAtlasIdeLogpoints.Refresh(False);
-  Result := Length(TAtlasIdeLogpoints.Marks(AFileName)) > 0;
+  FLogpoints.Refresh(False);
+  Result := Length(FLogpoints.Marks(AFileName)) > 0;
 end;
 
 function TAtlasIdeLogpointGutter.MarkAt(const AFileName: string; ALine: Integer; const ALineText: string;
@@ -88,7 +98,7 @@ function TAtlasIdeLogpointGutter.MarkAt(const AFileName: string; ALine: Integer;
 var
   mMark: TAtlasIdeLogpointMark;
 begin
-  Result := TAtlasIdeLogpoints.TryMark(AFileName, ALine, mMark);
+  Result := FLogpoints.TryMark(AFileName, ALine, mMark);
 end;
 
 procedure TAtlasIdeLogpointGutter.PaintMark(const ACanvas: IAtlasGutterCanvas; const AIcon: TRect;
@@ -110,7 +120,7 @@ var
 begin
   ATitle := '';
   AText := '';
-  Result := TAtlasIdeLogpoints.TryMark(AFileName, ALine, mMark);
+  Result := FLogpoints.TryMark(AFileName, ALine, mMark);
   if not Result then
   begin
     Exit;

@@ -23,7 +23,8 @@ uses
   Vcl.Forms,
   Atlas.Text.StepFilter,
   Atlas.IDE.Debugger.Debug.Contract.StepFilter,
-  Atlas.IDE.Debugger.Debug.Hosting.StepFilterPatterns;
+  Atlas.IDE.Debugger.Debug.Hosting.StepFilterPatterns,
+  Atlas.IDE.Debugger.Debug.Hosting.LogicFrame;
 
 type
   {$SCOPEDENUMS ON}
@@ -65,7 +66,7 @@ type
     property Refresh: TProc read FRefresh write FRefresh;
   end;
 
-  TAtlasDebugStepFilterFrame = class(TFrame)
+  TAtlasDebugStepFilterFrame = class(TAtlasDebugLogicFrame)
   private
     FEnabledCheck: TCheckBox;
     FKindChecks: array[TStepFilterKind] of TCheckBox;
@@ -99,6 +100,8 @@ type
     /// <summary>Muster geändert: melden.</summary>
     procedure PatternsChange(Sender: TObject);
   protected
+    /// <inheritdoc/>
+    procedure DebugChanged; override;
     procedure CreateWnd; override;
   public
     constructor Create(AOwner: TComponent); override;
@@ -177,6 +180,11 @@ begin
   SetOptions(False, TStepFilterNames.cDefaultKinds, nil);
   SetSession(False, 0, '', '');
   UpdateCounts;
+end;
+
+procedure TAtlasDebugStepFilterFrame.DebugChanged;
+begin
+  FPatterns.Debug := Debug;
 end;
 
 destructor TAtlasDebugStepFilterFrame.Destroy;

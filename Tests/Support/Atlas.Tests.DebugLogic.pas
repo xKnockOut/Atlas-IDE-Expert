@@ -1,19 +1,34 @@
 ﻿unit Atlas.Tests.DebugLogic;
 
-// Setzt im Testprojekt die Logik, über die das Hosting des Debuggers Root erreicht (#3093); im Plugin tut das die
-// Shell beim Anmelden des Moduls.
+// Logik, mit der die Tests die Ansichten des Debuggers anlegen; im Plugin gibt die Shell sie beim Anmelden des Moduls
+// an das Hosting.
 
 interface
+
+uses
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
+
+/// <summary>Echte Logik aller Bereiche; gemeinsam für alle Tests, weil sie unveränderlich ist.</summary>
+function TestDebugLogic: TAtlasDebugLogic;
 
 implementation
 
 uses
+  System.SysUtils,
   Atlas.IDE.Debugger.Debug.Composition;
 
+var
+  GLogic: TAtlasDebugLogic;
+
+function TestDebugLogic: TAtlasDebugLogic;
+begin
+  Result := GLogic;
+end;
+
 initialization
-  UseDebugLogic;
+  GLogic := TAtlasDebugLogic.Create(NewDebugLogic);
 
 finalization
-  ReleaseDebugLogic;
+  FreeAndNil(GLogic);
 
 end.

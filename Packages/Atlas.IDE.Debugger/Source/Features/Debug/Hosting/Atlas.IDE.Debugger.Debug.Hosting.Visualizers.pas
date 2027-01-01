@@ -36,7 +36,8 @@ uses
   ToolsAPI,
   Atlas.IDE.Debugger.Debug.Contract.Visualizers,
   Atlas.Plugin.Settings.VisualizerKinds,
-  Atlas.IDE.Debugger.Debug.Hosting.Viewer;
+  Atlas.IDE.Debugger.Debug.Hosting.Viewer,
+  Atlas.IDE.Debugger.Debug.Hosting.Context;
 
 type
   /// <summary>Inhalt des Ansichtsfensters für einen Wert.</summary>
@@ -47,14 +48,18 @@ type
   TAtlasViewerGroup = (Visualizers, DisplayRules);
   {$SCOPEDENUMS OFF}
 
+  TAtlasIdeVisualizers = class;
+
   TAtlasIdeVisualizer = class(TInterfacedObject, IOTADebuggerVisualizer, IOTADebuggerVisualizer250,
     IOTADebuggerVisualizerValueReplacer)
+  protected
+    FOwner: TAtlasIdeVisualizers;
   private
     FKind: TAtlasVisualizerKind;
     FTypes: TArray<TAtlasVisualizerType>;
   public
     /// <summary>Legt den Visualisierer für die Art AKind an.</summary>
-    constructor Create(AKind: TAtlasVisualizerKind);
+    constructor Create(AOwner: TAtlasIdeVisualizers; AKind: TAtlasVisualizerKind);
     { IOTADebuggerVisualizer }
     /// <summary>Anzahl der unterstützten Typen.</summary>
     function GetSupportedTypeCount: Integer;
@@ -91,6 +96,7 @@ type
   /// <summary>Verbindung zwischen dem Debugger und einem offenen Ansichtsfenster.</summary>
   TAtlasIdeViewerUpdater = class(TInterfacedObject, IOTADebuggerVisualizerExternalViewerUpdater)
   private
+    FOwner: TAtlasIdeVisualizers;
     FGroup: TAtlasViewerGroup;
     FSource: TAtlasViewSource;
     FForm: TAtlasDebugViewer;
@@ -98,9 +104,9 @@ type
     /// <summary>Fenster geschlossen: abmelden und die IDE benachrichtigen.</summary>
     procedure FormClosed(Sender: TObject);
   public
-    /// <summary>Fenster an APosition (links oben) öffnen und den Wert zeigen.</summary>
-    constructor Create(AGroup: TAtlasViewerGroup; const ASource: TAtlasViewSource; const AExpression, ATypeName,
-      AEvalResult: string; const APosition: TPoint);
+    /// <summary>Öffnet das Fenster an APosition (links oben), noch ohne Wert; den zeigt RefreshVisualizer.</summary>
+    constructor Create(AOwner: TAtlasIdeVisualizers; AGroup: TAtlasViewerGroup; const ASource: TAtlasViewSource;
+      const APosition: TPoint);
     destructor Destroy; override;
     { IOTADebuggerVisualizerExternalViewerUpdater }
     /// <summary>Schließt das Ansichtsfenster.</summary>
@@ -119,48 +125,52 @@ type
   end;
 
   TAtlasIdeVisualizers = class
+  private
+    FDebug: TAtlasDebugContext;
   public const
     /// <summary>Das Ansichtsfenster darf so viel länger auswerten als der Ersatztext (bis 1000 Zeilen).</summary>
     cViewBudgetFactor = 25;
-  private class var
+  private
     FRegistered: TList<IOTADebuggerVisualizer>;
     FSignature: string;
     FViewers: TList<TAtlasIdeViewerUpdater>;
     /// <summary>Kennung der aktuellen Einstellungen der Visualisierer.</summary>
-    class function SettingsSignature: string; static;
+    function SettingsSignature: string;
     /// <summary>Meldet alle Visualisierer bei der IDE ab.</summary>
-    class procedure Unregister; static;
+    procedure Unregister;
   public
+    /// <summary>Legt den Teil an; er arbeitet mit den übergebenen Diensten und gibt sie nicht frei.</summary>
+    constructor Create(ADebug: TAtlasDebugContext);
     /// <summary>Optionen aus den Einstellungen (debug.visualizers.*).</summary>
-    class function Options: TAtlasVisualizerOptions; static;
+    function Options: TAtlasVisualizerOptions;
     /// <summary>Visualisierer angemeldet?</summary>
-    class function Started: Boolean; static;
+    function Started: Boolean;
     /// <summary>Meldet die Visualisierer der eingeschalteten Arten beim Debugger an.</summary>
-    class procedure Start; static;
+    procedure Start;
     /// <summary>Schließt die Ansichtsfenster und meldet die Visualisierer ab.</summary>
-    class procedure Stop; static;
+    procedure Stop;
     /// <summary>Nach einer Einstellungsänderung: aus = Stop, sonst neu anmelden, wenn sich etwas geändert hat.
     /// </summary>
-    class procedure ApplySettings; static;
+    procedure ApplySettings;
     /// <summary>Ersatztext für den Atlas-Tooltip: Art aus ATypeChain (Typ zuerst, dann Vorfahren); ohne Art für
     /// Objekte Klassenname und Name (#3110). '' = den Wert der IDE zeigen (aus, nichts auswertbar).</summary>
-    class function HoverText(const AExpression: string; const ATypeChain: array of string;
-      const AEvalResult: string): string; overload; static;
+    function HoverText(const AExpression: string; const ATypeChain: array of string;
+      const AEvalResult: string): string; overload;
     /// <summary>Wie oben; ACalls: Aufrufe erlaubt (ClassName, wenn der Typ fehlt), etwa mit „Nebenwirkungen
     /// erlauben“ im Fenster „Auswerten“.</summary>
-    class function HoverText(const AExpression: string; const ATypeChain: array of string;
-      const AEvalResult: string; ACalls: Boolean): string; overload; static;
+    function HoverText(const AExpression: string; const ATypeChain: array of string;
+      const AEvalResult: string; ACalls: Boolean): string; overload;
     /// <summary>Ansicht für den Wert; Budget wie das Ansichtsfenster.</summary>
-    class function ViewOf(AKind: TAtlasVisualizerKind; const AExpression, ATypeName,
-      AEvalResult: string): TAtlasVisualizerView; static;
+    function ViewOf(AKind: TAtlasVisualizerKind; const AExpression, ATypeName,
+      AEvalResult: string): TAtlasVisualizerView;
     /// <summary>Quelle für das Ansichtsfenster einer Art.</summary>
-    class function KindSource(AKind: TAtlasVisualizerKind): TAtlasViewSource; static;
+    function KindSource(AKind: TAtlasVisualizerKind): TAtlasViewSource;
     /// <summary>Offene Ansichtsfenster der Gruppe sofort freigeben (Entladen, Abschalten).</summary>
-    class procedure CloseViewers(AGroup: TAtlasViewerGroup); static;
+    procedure CloseViewers(AGroup: TAtlasViewerGroup);
     /// <summary>Nimmt AViewer in die offenen Ansichtsfenster auf.</summary>
-    class procedure ViewerOpened(AViewer: TAtlasIdeViewerUpdater); static;
+    procedure ViewerOpened(AViewer: TAtlasIdeViewerUpdater);
     /// <summary>Entfernt AViewer aus den offenen Ansichtsfenstern.</summary>
-    class procedure ViewerClosed(AViewer: TAtlasIdeViewerUpdater); static;
+    procedure ViewerClosed(AViewer: TAtlasIdeViewerUpdater);
   end;
 
 implementation
@@ -172,8 +182,7 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.Evaluator,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Debugger.Debug.Hosting.Settings,
-  Atlas.IDE.Debugger.Debug.Hosting.ValuesTexts,
-  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic;
+  Atlas.IDE.Debugger.Debug.Hosting.ValuesTexts;
 
 const
   cIdentifierPrefix = 'Atlas.Visualizer.';
@@ -191,11 +200,12 @@ end;
 
 { TAtlasIdeVisualizer }
 
-constructor TAtlasIdeVisualizer.Create(AKind: TAtlasVisualizerKind);
+constructor TAtlasIdeVisualizer.Create(AOwner: TAtlasIdeVisualizers; AKind: TAtlasVisualizerKind);
 begin
+  FOwner := AOwner;
   inherited Create;
   FKind := AKind;
-  FTypes := TAtlasDebugVisualizersSlot.Get.SupportedTypes(AKind);
+  FTypes := FOwner.FDebug.ValueLogic.Visualizers.SupportedTypes(AKind);
 end;
 
 function TAtlasIdeVisualizer.GetSupportedTypeCount: Integer;
@@ -205,7 +215,7 @@ end;
 
 procedure TAtlasIdeVisualizer.GetSupportedType(Index: Integer; var TypeName: string; var AllDescendants: Boolean);
 begin
-  if not TAtlasDebugVisualizersSlot.Get.ValidType(Index, Length(FTypes)) then
+  if not FOwner.FDebug.ValueLogic.Visualizers.ValidType(Index, Length(FTypes)) then
   begin
     Exit;
   end;
@@ -231,7 +241,7 @@ end;
 procedure TAtlasIdeVisualizer.GetSupportedType(Index: Integer; var TypeName: string; var AllDescendants: Boolean;
   var IsGeneric: Boolean);
 begin
-  if not TAtlasDebugVisualizersSlot.Get.ValidType(Index, Length(FTypes)) then
+  if not FOwner.FDebug.ValueLogic.Visualizers.ValidType(Index, Length(FTypes)) then
   begin
     Exit;
   end;
@@ -247,12 +257,14 @@ begin
   // '' wäre ein leerer Wert in der Liste der IDE: ohne eigenen Text bleibt der der IDE.
   Result := EvalResult;
   try
-    mOptions := TAtlasIdeVisualizers.Options;
-    if not TAtlasDebugVisualizersSlot.Get.Wants(TAtlasSettings.Current.DebugVisualizers, FKind, mOptions.Kinds) then
+    mOptions := FOwner.Options;
+    if not FOwner.FDebug.ValueLogic.Visualizers.Wants(TAtlasSettings.Current.DebugVisualizers, FKind,
+      mOptions.Kinds) then
     begin
       Exit;
     end;
-    Result := TAtlasDebugVisualizersSlot.Get.Shown(TAtlasDebugVisualizersSlot.Get.Replacement(FKind, Expression,
+    Result := FOwner.FDebug.ValueLogic.Visualizers.Shown(FOwner.FDebug.ValueLogic.Visualizers.Replacement(FKind,
+      Expression,
       TypeName, EvalResult, mOptions, TAtlasIdeDebugEvaluator.Context(
       TAtlasDebuggerSettings.Current.DebugVisualizerTimeoutMs)),
       EvalResult);
@@ -272,37 +284,41 @@ end;
 function TAtlasIdeViewerVisualizer.Show(const Expression, TypeName, EvalResult: string; SuggestedLeft,
   SuggestedTop: Integer): IOTADebuggerVisualizerExternalViewerUpdater;
 begin
-  Result := nil;
   try
-    Result := TAtlasIdeViewerUpdater.Create(TAtlasViewerGroup.Visualizers, TAtlasIdeVisualizers.KindSource(Kind),
-      Expression, TypeName, EvalResult, Point(SuggestedLeft, SuggestedTop));
+    Result := TAtlasIdeViewerUpdater.Create(FOwner, TAtlasViewerGroup.Visualizers, FOwner.KindSource(Kind),
+      Point(SuggestedLeft, SuggestedTop));
+    Result.RefreshVisualizer(Expression, TypeName, EvalResult);
   except
     on E: Exception do
+    begin
+      // Ohne Wert kein Fenster: Die Freigabe schließt es.
+      Result := nil;
       TAtlasGuard.Report(TAtlasFeature.Debugger, E);
+    end;
   end;
 end;
 
 { TAtlasIdeViewerUpdater }
 
-constructor TAtlasIdeViewerUpdater.Create(AGroup: TAtlasViewerGroup; const ASource: TAtlasViewSource;
-  const AExpression, ATypeName, AEvalResult: string; const APosition: TPoint);
+constructor TAtlasIdeViewerUpdater.Create(AOwner: TAtlasIdeVisualizers; AGroup: TAtlasViewerGroup;
+  const ASource: TAtlasViewSource; const APosition: TPoint);
 begin
+  FOwner := AOwner;
   inherited Create;
   FGroup := AGroup;
   FSource := ASource;
-  FForm := TAtlasDebugViewer.CreateViewer(Application);
+  FForm := TAtlasDebugViewer.CreateViewer(FOwner.FDebug, Application);
   FForm.OnClosed := FormClosed;
   FForm.Left := APosition.X;
   FForm.Top := APosition.Y;
   FForm.MakeFullyVisible;
   FForm.Show;
-  TAtlasIdeVisualizers.ViewerOpened(Self);
-  RefreshVisualizer(AExpression, ATypeName, AEvalResult);
+  FOwner.ViewerOpened(Self);
 end;
 
 destructor TAtlasIdeViewerUpdater.Destroy;
 begin
-  TAtlasIdeVisualizers.ViewerClosed(Self);
+  FOwner.ViewerClosed(Self);
   if FForm <> nil then
   begin
     FForm.OnClosed := nil;
@@ -318,7 +334,7 @@ var
 begin
   // Das Fenster gibt sich selbst frei (caFree).
   FForm := nil;
-  TAtlasIdeVisualizers.ViewerClosed(Self);
+  FOwner.ViewerClosed(Self);
   mClosed := FClosed;
   FClosed := nil;
   if Assigned(mClosed) then
@@ -379,7 +395,7 @@ begin
   mClosed := FClosed;
   FForm := nil;
   FClosed := nil;
-  TAtlasIdeVisualizers.ViewerClosed(Self);
+  FOwner.ViewerClosed(Self);
   if mForm <> nil then
   begin
     mForm.OnClosed := nil;
@@ -393,12 +409,18 @@ end;
 
 { TAtlasIdeVisualizers }
 
-class function TAtlasIdeVisualizers.SettingsSignature: string;
+constructor TAtlasIdeVisualizers.Create(ADebug: TAtlasDebugContext);
 begin
-  Result := TAtlasDebugVisualizersSlot.Get.Signature();
+  inherited Create;
+  FDebug := ADebug;
 end;
 
-class procedure TAtlasIdeVisualizers.Unregister;
+function TAtlasIdeVisualizers.SettingsSignature: string;
+begin
+  Result := FDebug.ValueLogic.Visualizers.Signature();
+end;
+
+procedure TAtlasIdeVisualizers.Unregister;
 var
   mDebugger: IOTADebuggerServices;
   mVisualizer: IOTADebuggerVisualizer;
@@ -420,17 +442,17 @@ begin
   FreeAndNil(FRegistered);
 end;
 
-class function TAtlasIdeVisualizers.Options: TAtlasVisualizerOptions;
+function TAtlasIdeVisualizers.Options: TAtlasVisualizerOptions;
 begin
-  Result := TAtlasDebugVisualizersSlot.Get.Options();
+  Result := FDebug.ValueLogic.Visualizers.Options();
 end;
 
-class function TAtlasIdeVisualizers.Started: Boolean;
+function TAtlasIdeVisualizers.Started: Boolean;
 begin
   Result := FRegistered <> nil;
 end;
 
-class procedure TAtlasIdeVisualizers.Start;
+procedure TAtlasIdeVisualizers.Start;
 var
   mDebugger: IOTADebuggerServices;
   mKind: TAtlasVisualizerKind;
@@ -450,13 +472,13 @@ begin
     begin
       Continue;
     end;
-    if TAtlasDebugVisualizersSlot.Get.HasViewer(mKind) then
+    if FDebug.ValueLogic.Visualizers.HasViewer(mKind) then
     begin
-      mVisualizer := TAtlasIdeViewerVisualizer.Create(mKind);
+      mVisualizer := TAtlasIdeViewerVisualizer.Create(Self, mKind);
     end
     else
     begin
-      mVisualizer := TAtlasIdeVisualizer.Create(mKind);
+      mVisualizer := TAtlasIdeVisualizer.Create(Self, mKind);
     end;
     try
       mDebugger.RegisterDebugVisualizer(mVisualizer);
@@ -468,14 +490,14 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeVisualizers.Stop;
+procedure TAtlasIdeVisualizers.Stop;
 begin
   CloseViewers(TAtlasViewerGroup.Visualizers);
   Unregister;
   FSignature := '';
 end;
 
-class procedure TAtlasIdeVisualizers.ApplySettings;
+procedure TAtlasIdeVisualizers.ApplySettings;
 begin
   if not TAtlasSettings.Current.DebugVisualizers then
   begin
@@ -483,20 +505,20 @@ begin
     Exit;
   end;
   // Arten geändert: neu anmelden. Nicht gestartet: Das übernimmt RegisterFeatures.
-  if TAtlasDebugVisualizersSlot.Get.NeedsReregister(Started, FSignature, SettingsSignature) then
+  if FDebug.ValueLogic.Visualizers.NeedsReregister(Started, FSignature, SettingsSignature) then
   begin
     Unregister;
     Start;
   end;
 end;
 
-class function TAtlasIdeVisualizers.HoverText(const AExpression: string; const ATypeChain: array of string;
+function TAtlasIdeVisualizers.HoverText(const AExpression: string; const ATypeChain: array of string;
   const AEvalResult: string): string;
 begin
   Result := HoverText(AExpression, ATypeChain, AEvalResult, False);
 end;
 
-class function TAtlasIdeVisualizers.HoverText(const AExpression: string; const ATypeChain: array of string;
+function TAtlasIdeVisualizers.HoverText(const AExpression: string; const ATypeChain: array of string;
   const AEvalResult: string; ACalls: Boolean): string;
 var
   mWanted: TAtlasVisualizerOptions;
@@ -515,7 +537,7 @@ begin
     mChain := mChain + [mTypeName];
   end;
   try
-    Result := TAtlasDebugVisualizersSlot.Get.HoverText(AExpression, mChain, AEvalResult, ACalls, mWanted,
+    Result := FDebug.ValueLogic.Visualizers.HoverText(AExpression, mChain, AEvalResult, ACalls, mWanted,
       TAtlasIdeDebugEvaluator.Context(TAtlasDebuggerSettings.Current.DebugVisualizerTimeoutMs));
   except
     on E: Exception do
@@ -526,14 +548,14 @@ begin
   end;
 end;
 
-class function TAtlasIdeVisualizers.ViewOf(AKind: TAtlasVisualizerKind; const AExpression, ATypeName,
+function TAtlasIdeVisualizers.ViewOf(AKind: TAtlasVisualizerKind; const AExpression, ATypeName,
   AEvalResult: string): TAtlasVisualizerView;
 begin
-  Result := TAtlasDebugVisualizersSlot.Get.View(AKind, AExpression, ATypeName, AEvalResult, Options,
+  Result := FDebug.ValueLogic.Visualizers.View(AKind, AExpression, ATypeName, AEvalResult, Options,
     TAtlasIdeDebugEvaluator.Context(TAtlasDebuggerSettings.Current.DebugVisualizerTimeoutMs * cViewBudgetFactor));
 end;
 
-class function TAtlasIdeVisualizers.KindSource(AKind: TAtlasVisualizerKind): TAtlasViewSource;
+function TAtlasIdeVisualizers.KindSource(AKind: TAtlasVisualizerKind): TAtlasViewSource;
 begin
   Result :=
     function(const AExpression, ATypeName, AEvalResult: string): TAtlasVisualizerView
@@ -542,7 +564,7 @@ begin
     end;
 end;
 
-class procedure TAtlasIdeVisualizers.CloseViewers(AGroup: TAtlasViewerGroup);
+procedure TAtlasIdeVisualizers.CloseViewers(AGroup: TAtlasViewerGroup);
 var
   mViewers: TArray<TAtlasIdeViewerUpdater>;
   mViewer: TAtlasIdeViewerUpdater;
@@ -567,7 +589,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeVisualizers.ViewerOpened(AViewer: TAtlasIdeViewerUpdater);
+procedure TAtlasIdeVisualizers.ViewerOpened(AViewer: TAtlasIdeViewerUpdater);
 begin
   if FViewers = nil then
   begin
@@ -579,7 +601,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeVisualizers.ViewerClosed(AViewer: TAtlasIdeViewerUpdater);
+procedure TAtlasIdeVisualizers.ViewerClosed(AViewer: TAtlasIdeViewerUpdater);
 begin
   if FViewers <> nil then
   begin

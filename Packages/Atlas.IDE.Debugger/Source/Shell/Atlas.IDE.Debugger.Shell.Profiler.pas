@@ -10,16 +10,26 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Base.Foundation.Modules;
+  Atlas.IDE.Base.Foundation.Modules,
+  Atlas.IDE.Debugger.Debug.Composition.Objects;
 
-/// <summary>AScopeOf liefert den Scope des Moduls für Antworten des Servers.</summary>
-function ProfilerParts(const AScopeOf: TFunc<IAtlasModuleScope>): TArray<IAtlasFeaturePart>;
-/// <summary>Befehle „Profil“, „Mit Profil ausführen“ und „Profil starten/beenden“.</summary>
-function ProfilerCommands: TArray<TAtlasModuleCommand>;
-/// <summary>Übernimmt geänderte Einstellungen debug.profiler* in das Profilfenster.</summary>
-procedure ApplyProfilerSettings;
-/// <summary>Überträgt ein neues IDE-Thema auf das Profilfenster.</summary>
-procedure ProfilerThemeChanged;
+type
+  /// <summary>Teil und Befehle des Stichproben-Profilers.</summary>
+  TAtlasDebugProfilerShell = class
+  private
+    FObjects: TAtlasDebugObjects;
+  public
+    /// <summary>Arbeitet mit AObjects; die Objekte müssen dieses überleben.</summary>
+    constructor Create(AObjects: TAtlasDebugObjects);
+    /// <summary>AScopeOf liefert den Scope des Moduls für Antworten des Servers.</summary>
+    function ProfilerParts(const AScopeOf: TFunc<IAtlasModuleScope>): TArray<IAtlasFeaturePart>;
+    /// <summary>Befehle „Profil“, „Mit Profil ausführen“ und „Profil starten/beenden“.</summary>
+    function ProfilerCommands: TArray<TAtlasModuleCommand>;
+    /// <summary>Übernimmt geänderte Einstellungen debug.profiler* in das Profilfenster.</summary>
+    procedure ApplyProfilerSettings;
+    /// <summary>Überträgt ein neues IDE-Thema auf das Profilfenster.</summary>
+    procedure ProfilerThemeChanged;
+  end;
 
 implementation
 
@@ -27,7 +37,6 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Base.Core.Modules.FeatureParts,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Debugger.Debug.Hosting.Profiler,
   Atlas.IDE.Debugger.Debug.Hosting.ProfileTexts,
   Atlas.IDE.Debugger.Debug.Hosting.Settings,
   Atlas.IDE.Debugger.Shell.Entries,
@@ -43,7 +52,15 @@ begin
   Result := TAtlasDebuggerSettings.Current.DebugProfiler;
 end;
 
-function ProfilerParts(const AScopeOf: TFunc<IAtlasModuleScope>): TArray<IAtlasFeaturePart>;
+{ TAtlasDebugProfilerShell }
+
+constructor TAtlasDebugProfilerShell.Create(AObjects: TAtlasDebugObjects);
+begin
+  inherited Create;
+  FObjects := AObjects;
+end;
+
+function TAtlasDebugProfilerShell.ProfilerParts(const AScopeOf: TFunc<IAtlasModuleScope>): TArray<IAtlasFeaturePart>;
 begin
   Result := [
     // Nur Zeitgeber und Fenster; gemessen wird im Server.
@@ -54,16 +71,16 @@ begin
       end,
       function: Boolean
       begin
-        Result := TAtlasIdeDebugProfiler.Started;
+        Result := FObjects.Run.Profiler.Started;
       end,
       procedure
       begin
-        TAtlasIdeDebugProfiler.Start(AScopeOf,
+        FObjects.Run.Profiler.Start(AScopeOf,
           procedure(AText: string)
           begin
             TAtlasIdeHost.Message(AText);
           end);
-      end, TAtlasIdeDebugProfiler.Release)];
+      end, FObjects.Run.Profiler.Release)];
 end;
 
 /// <summary>Befehl abgesichert ausführen (#493), sichtbar nur mit debug.profiler.</summary>
@@ -73,25 +90,27 @@ begin
   Result := TAtlasDebugModule.Command(AId, TAtlasProfileStrings.Text(ATextId), ARun, AVisible);
 end;
 
-function ProfilerCommands: TArray<TAtlasModuleCommand>;
+{ TAtlasDebugProfilerShell }
+
+function TAtlasDebugProfilerShell.ProfilerCommands: TArray<TAtlasModuleCommand>;
 begin
   Result := [
-    ProfilerCommand(cWindowCommand, TAtlasProfileTextId.ProfileWindowCommand, TAtlasIdeDebugProfiler.ShowWindow,
+    ProfilerCommand(cWindowCommand, TAtlasProfileTextId.ProfileWindowCommand, FObjects.Run.Profiler.ShowWindow,
       ProfilerVisible),
-    ProfilerCommand(cRunCommand, TAtlasProfileTextId.ProfileRunCommand, TAtlasIdeDebugProfiler.RunWithProfile,
+    ProfilerCommand(cRunCommand, TAtlasProfileTextId.ProfileRunCommand, FObjects.Run.Profiler.RunWithProfile,
       ProfilerVisible),
-    ProfilerCommand(cToggleCommand, TAtlasProfileTextId.ProfileToggleCommand, TAtlasIdeDebugProfiler.Toggle,
+    ProfilerCommand(cToggleCommand, TAtlasProfileTextId.ProfileToggleCommand, FObjects.Run.Profiler.Toggle,
       ProfilerVisible)];
 end;
 
-procedure ApplyProfilerSettings;
+procedure TAtlasDebugProfilerShell.ApplyProfilerSettings;
 begin
-  TAtlasIdeDebugProfiler.ApplySettings;
+  FObjects.Run.Profiler.ApplySettings;
 end;
 
-procedure ProfilerThemeChanged;
+procedure TAtlasDebugProfilerShell.ProfilerThemeChanged;
 begin
-  TAtlasIdeDebugProfiler.ThemeChanged;
+  FObjects.Run.Profiler.ThemeChanged;
 end;
 
 end.

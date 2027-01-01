@@ -151,7 +151,7 @@ begin
   FAnswers.Add('Pointer(Auftrag.Kunde)', 'nil');
   FAnswers.Add('NativeInt(@TKunde(nil).FAdresse)', '28');
   mAnalysis := Analyse(KundenKette(False), $1C, False);
-  mExplanation := TAtlasAvTexts.FromAnalysis(mAnalysis, True, True, '');
+  mExplanation := TAtlasAvTexts.FromAnalysis(TestDebugLogic, mAnalysis, True, True, '');
   Assert.IsTrue(mExplanation.Active);
   Assert.IsFalse(mExplanation.Busy);
   Assert.AreEqual('Auftrag.Kunde ist nil', mExplanation.Headline);
@@ -169,10 +169,10 @@ begin
   FAnswers.Add('Pointer(Auftrag.Kunde)', 'nil');
   mAnalysis := Analyse(KundenKette(False), $1C, False);
   Assert.AreEqual('Zugriff auf Feld FAdresse (Versatz $1C, geschätzt)',
-    TAtlasAvTexts.FromAnalysis(mAnalysis, True, True, '').Detail);
+    TAtlasAvTexts.FromAnalysis(TestDebugLogic, mAnalysis, True, True, '').Detail);
   // Kein Feld an der Adresse: nur der Versatz.
   mAnalysis := Analyse(KundenKette(False), $30, False);
-  Assert.AreEqual('Versatz $30, kein Feld bekannt', TAtlasAvTexts.FromAnalysis(mAnalysis, True, True, '').Detail);
+  Assert.AreEqual('Versatz $30, kein Feld bekannt', TAtlasAvTexts.FromAnalysis(TestDebugLogic, mAnalysis, True, True, '').Detail);
 end;
 
 procedure TAtlasAvTextsTests.VmtAccess;
@@ -181,8 +181,8 @@ var
 begin
   FAnswers.Add('Pointer(Auftrag)', 'nil');
   mAnalysis := Analyse(KundenKette(False), 0, False);
-  Assert.AreEqual('Auftrag ist nil', TAtlasAvTexts.FromAnalysis(mAnalysis, True, True, '').Headline);
-  Assert.IsTrue(TAtlasAvTexts.FromAnalysis(mAnalysis, True, True, '').Detail.StartsWith('Zugriff auf die VMT'));
+  Assert.AreEqual('Auftrag ist nil', TAtlasAvTexts.FromAnalysis(TestDebugLogic, mAnalysis, True, True, '').Headline);
+  Assert.IsTrue(TAtlasAvTexts.FromAnalysis(TestDebugLogic, mAnalysis, True, True, '').Detail.StartsWith('Zugriff auf die VMT'));
 end;
 
 procedure TAtlasAvTextsTests.FreedShowsPattern;
@@ -192,7 +192,7 @@ var
 begin
   FAnswers.Add('Pointer(Auftrag)', '$80808080');
   mAnalysis := Analyse(KundenKette(False), $80808088, False);
-  mExplanation := TAtlasAvTexts.FromAnalysis(mAnalysis, True, True, '');
+  mExplanation := TAtlasAvTexts.FromAnalysis(TestDebugLogic, mAnalysis, True, True, '');
   Assert.AreEqual('Auftrag ist bereits freigegeben', mExplanation.Headline);
   Assert.AreEqual('Füllmuster des Speichermanagers $80808080', mExplanation.Detail);
 end;
@@ -216,10 +216,10 @@ begin
   FAnswers.Add('I', '7');
   mAnalysis := Analyse(mInput, $03000030, False);
   Assert.AreEqual('Index I = 7 liegt außerhalb von Liste (Länge 5)',
-    TAtlasAvTexts.FromAnalysis(mAnalysis, True, True, '').Headline);
+    TAtlasAvTexts.FromAnalysis(TestDebugLogic, mAnalysis, True, True, '').Headline);
   Assert.AreEqual<TAtlasDebugBannerMark>(TAtlasDebugBannerMark.Bad,
-    TAtlasAvTexts.FromAnalysis(mAnalysis, True, True, '').Lines[0].Mark);
-  Assert.IsTrue(TAtlasAvTexts.FromAnalysis(mAnalysis, True, True, '').Lines[0].Text.EndsWith(
+    TAtlasAvTexts.FromAnalysis(TestDebugLogic, mAnalysis, True, True, '').Lines[0].Mark);
+  Assert.IsTrue(TAtlasAvTexts.FromAnalysis(TestDebugLogic, mAnalysis, True, True, '').Lines[0].Text.EndsWith(
     '(' + TAtlasAccessViolationStrings.Text(TAtlasAccessViolationTextId.DebugAvStateOutOfRange) + ')'));
 end;
 
@@ -236,7 +236,7 @@ begin
   FAnswers.Add('PNativeUInt($02A41230)^', '$00401000');
   FAnswers.Add('PNativeUInt($02A50000)^', '$00402000');
   mAnalysis := Analyse(mInput, $1C, False);
-  mExplanation := TAtlasAvTexts.FromAnalysis(mAnalysis, True, True, '');
+  mExplanation := TAtlasAvTexts.FromAnalysis(TestDebugLogic, mAnalysis, True, True, '');
   Assert.AreEqual('Ursache nicht eindeutig', mExplanation.Headline);
   Assert.IsTrue(mExplanation.Detail.Contains('kein geprüftes Glied'), mExplanation.Detail);
   Assert.IsTrue(mExplanation.Detail.EndsWith('2 Anweisungen in der Zeile'), mExplanation.Detail);
@@ -253,7 +253,7 @@ begin
   FAnswers.Add('Pointer(Auftrag)', '$02A41230');
   FAnswers.Add('PNativeUInt($02A41230)^', '$00401000');
   mAnalysis := Analyse(KundenKette(True), $1C, False);
-  mExplanation := TAtlasAvTexts.FromAnalysis(mAnalysis, True, True, '');
+  mExplanation := TAtlasAvTexts.FromAnalysis(TestDebugLogic, mAnalysis, True, True, '');
   Assert.AreEqual(2, Integer(Length(mExplanation.Lines)));
   Assert.AreEqual<TAtlasDebugBannerMark>(TAtlasDebugBannerMark.Ok, mExplanation.Lines[0].Mark);
   Assert.AreEqual('Auftrag = $02A41230', mExplanation.Lines[0].Text);
@@ -262,7 +262,7 @@ begin
     mExplanation.Lines[1].Text);
   FAnswers.Add('Pointer(Auftrag.Kunde)', 'nil');
   mAnalysis := Analyse(KundenKette(True), $1C, True);
-  mExplanation := TAtlasAvTexts.FromAnalysis(mAnalysis, True, True, '');
+  mExplanation := TAtlasAvTexts.FromAnalysis(TestDebugLogic, mAnalysis, True, True, '');
   Assert.AreEqual<TAtlasDebugBannerMark>(TAtlasDebugBannerMark.Bad, mExplanation.Lines[1].Mark);
   Assert.AreEqual('Auftrag.Kunde = nil', mExplanation.Lines[1].Text);
 end;
@@ -276,7 +276,7 @@ begin
   FAnswers.Add('Pointer(Auftrag)', '$02A41230');
   FAnswers.Add('Pointer(Auftrag.Kunde)', 'nil');
   mAnalysis := Analyse(KundenKette(False), $1C, False);
-  mExplanation := TAtlasAvTexts.FromAnalysis(mAnalysis, False, False, '');
+  mExplanation := TAtlasAvTexts.FromAnalysis(TestDebugLogic, mAnalysis, False, False, '');
   Assert.AreEqual('', mExplanation.WhereName);
   Assert.AreEqual('', mExplanation.EvaluateExpression);
   Assert.AreNotEqual('', mExplanation.CopyText);
@@ -285,7 +285,7 @@ begin
   mInput.Chains[0].Links[0] := Link('Self', 'Self', TAtlasAvLinkKind.ClassRef, 'TForm1');
   FAnswers.Add('Pointer(Self)', 'nil');
   mAnalysis := Analyse(mInput, $1C, False);
-  mExplanation := TAtlasAvTexts.FromAnalysis(mAnalysis, True, True, '');
+  mExplanation := TAtlasAvTexts.FromAnalysis(TestDebugLogic, mAnalysis, True, True, '');
   Assert.AreEqual('Self ist nil', mExplanation.Headline);
   Assert.AreEqual('', mExplanation.WhereName);
 end;
@@ -300,7 +300,7 @@ begin
   FAnswers.Add('Pointer(Auftrag.Kunde)', 'nil');
   FAnswers.Add('NativeInt(@TKunde(nil).FAdresse)', '28');
   mAnalysis := Analyse(KundenKette(False), $1C, False);
-  mExplanation := TAtlasAvTexts.FromAnalysis(mAnalysis, True, True,
+  mExplanation := TAtlasAvTexts.FromAnalysis(TestDebugLogic, mAnalysis, True, True,
     'EAccessViolation: Zugriffsverletzung … Lesen von Adresse 0000001C (Unit1.pas:42)');
   Assert.IsTrue(mExplanation.CopyText.StartsWith('Zugriffsverletzung erklärt (Atlas)' + sLineBreak +
     'Auftrag.Kunde ist nil' + sLineBreak + 'Zugriff auf Feld FAdresse'), mExplanation.CopyText);
@@ -368,7 +368,7 @@ var
 begin
   mFrames := [TAtlasDebugFrame.Create(':50001000 Vcl.Controls.TControl.GetText', '', 0),
     TAtlasDebugFrame.Create('Unit1.TForm1.Button1Click(Self=$02A3F2C0)', 'C:\Projekte\Demo\Unit1.pas', 42)];
-  mExplanation := TAtlasAvTexts.ModuleOnly(FaultModule('vcl370.bpl', TAtlasDebugModuleKind.Runtime, False, 1),
+  mExplanation := TAtlasAvTexts.ModuleOnly(TestDebugLogic, FaultModule('vcl370.bpl', TAtlasDebugModuleKind.Runtime, False, 1),
     mFrames, 'EAccessViolation (Unit1.pas:42)');
   Assert.IsTrue(mExplanation.Active);
   Assert.IsFalse(mExplanation.Busy);
@@ -379,10 +379,10 @@ begin
   Assert.AreEqual('', mExplanation.EvaluateExpression);
   Assert.IsTrue(mExplanation.CopyText.Contains('vcl370.bpl'));
   Assert.IsTrue(mExplanation.CopyText.Contains('EAccessViolation (Unit1.pas:42)'));
-  mExplanation := TAtlasAvTexts.ModuleOnly(FaultModule('Fremd.dll', TAtlasDebugModuleKind.Foreign, True, -1), nil,
+  mExplanation := TAtlasAvTexts.ModuleOnly(TestDebugLogic, FaultModule('Fremd.dll', TAtlasDebugModuleKind.Foreign, True, -1), nil,
     '');
   Assert.AreEqual('kein eigener Code im Aufrufstapel', mExplanation.Detail);
-  mExplanation := TAtlasAvTexts.ModuleOnly(Default(TAtlasDebugFaultModule), nil, '');
+  mExplanation := TAtlasAvTexts.ModuleOnly(TestDebugLogic, Default(TAtlasDebugFaultModule), nil, '');
   Assert.IsFalse(mExplanation.Active, 'ohne Modul keine Erklärung');
 end;
 
@@ -409,7 +409,7 @@ begin
   // Zeiger knapp über nil, aber kein Füllmuster: ungültig, nicht nil.
   FAnswers.Add('Pointer(Auftrag)', '$00000100');
   mAnalysis := Analyse(KundenKette(False), $11C, False);
-  mExplanation := TAtlasAvTexts.FromAnalysis(mAnalysis, True, True, '');
+  mExplanation := TAtlasAvTexts.FromAnalysis(TestDebugLogic, mAnalysis, True, True, '');
   Assert.AreEqual(TAtlasAccessViolationStrings.Fmt(TAtlasAccessViolationTextId.DebugAvInvalid,
     ['Auftrag', TAtlasAvValues.HexText($100)]), mExplanation.Headline);
   Assert.AreEqual<TAtlasDebugBannerMark>(TAtlasDebugBannerMark.Bad, mExplanation.Lines[0].Mark);
@@ -427,7 +427,7 @@ begin
   FAnswers.Add('Pointer(Auftrag)', '$02A41230');
   FAnswers.Add('Pointer(Auftrag.Kunde)', '$02A50000');
   mAnalysis := Analyse(KundenKette(False), $80808090, False);
-  mExplanation := TAtlasAvTexts.FromAnalysis(mAnalysis, True, True, '');
+  mExplanation := TAtlasAvTexts.FromAnalysis(TestDebugLogic, mAnalysis, True, True, '');
   Assert.AreEqual(TAtlasAccessViolationStrings.Text(TAtlasAccessViolationTextId.DebugAvFreedMemory),
     mExplanation.Headline);
   Assert.AreEqual(TAtlasAccessViolationStrings.Fmt(TAtlasAccessViolationTextId.DebugAvFreedMemoryDetail,
@@ -446,7 +446,7 @@ begin
   mInput.Chains := mInput.Chains + [mLager];
   FAnswers.Add('Pointer(Auftrag)', 'nil');
   FAnswers.Add('Pointer(Lager)', 'nil');
-  mExplanation := TAtlasAvTexts.FromAnalysis(Analyse(mInput, $1C, False), True, True, '');
+  mExplanation := TAtlasAvTexts.FromAnalysis(TestDebugLogic, Analyse(mInput, $1C, False), True, True, '');
   Assert.AreEqual(TAtlasAccessViolationStrings.Text(TAtlasAccessViolationTextId.DebugAvAmbiguous),
     mExplanation.Headline);
   Assert.AreEqual(TAtlasAccessViolationStrings.Fmt(TAtlasAccessViolationTextId.DebugAvAmbiguousSeveral, [2]),
@@ -462,7 +462,7 @@ var
   mExplanation: TAtlasDebugBannerExplanation;
 begin
   // Keine Antwort auswertbar: Glied gescheitert.
-  mExplanation := TAtlasAvTexts.FromAnalysis(Analyse(KundenKette(False), $1C, False), True, True, '');
+  mExplanation := TAtlasAvTexts.FromAnalysis(TestDebugLogic, Analyse(KundenKette(False), $1C, False), True, True, '');
   Assert.AreEqual<TAtlasDebugBannerMark>(TAtlasDebugBannerMark.Neutral, mExplanation.Lines[0].Mark);
   Assert.AreEqual('Auftrag: ' + TAtlasAccessViolationStrings.Text(TAtlasAccessViolationTextId.DebugAvStateFailed),
     mExplanation.Lines[0].Text);
@@ -472,7 +472,7 @@ begin
   mAnalysis := TAtlasAvAnalysis.Create(KundenKette(False), mMessage, 4, False);
   Assert.IsTrue(mAnalysis.Next(mRequest));
   mAnalysis.Abort;
-  mExplanation := TAtlasAvTexts.FromAnalysis(mAnalysis, True, True, '');
+  mExplanation := TAtlasAvTexts.FromAnalysis(TestDebugLogic, mAnalysis, True, True, '');
   Assert.AreEqual('Auftrag.Kunde: ' +
     TAtlasAccessViolationStrings.Text(TAtlasAccessViolationTextId.DebugAvStateNotEvaluated),
     mExplanation.Lines[1].Text);

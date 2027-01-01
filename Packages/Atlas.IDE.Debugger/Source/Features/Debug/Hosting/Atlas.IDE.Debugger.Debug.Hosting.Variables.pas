@@ -38,7 +38,10 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.FieldRequests,
   Atlas.IDE.Debugger.Debug.Hosting.VariablesLists,
   Atlas.IDE.Debugger.Debug.Hosting.VariablesWatches,
-  Atlas.IDE.Debugger.Debug.Contract.Variables;
+  Atlas.IDE.Debugger.Debug.Contract.Variables,
+  Atlas.IDE.Debugger.Debug.Hosting.Context,
+  Atlas.IDE.Debugger.Debug.Hosting.EditValue,
+  Atlas.IDE.Debugger.Debug.Hosting.VariablesWindow;
 
 type
   /// <summary>Laufende Sitzung oder nil; startet keinen Server.</summary>
@@ -48,7 +51,12 @@ type
   TAtlasVariablesRunner = reference to function(const ACommand, AArgumentsJson: string; ATimeoutMs: Cardinal;
     const ADone: TProc<string>): Boolean;
 
-  TAtlasIdeDebugVariables = class(TAtlasIdeDebugStopView)
+  TAtlasIdeDebugVariables = class;
+
+  /// <summary>Laufender Teil zu TAtlasIdeDebugVariables; es legt ihn beim Start an und gibt ihn frei.</summary>
+  TAtlasIdeDebugVariablesView = class(TAtlasIdeDebugStopView)
+  private
+    FOwner: TAtlasIdeDebugVariables;
   public const
     cTickMs = 10;
     cRequestTimeoutMs = 3000;
@@ -69,8 +77,6 @@ type
       Line: Integer;
       Routine: string;
     end;
-  private class var
-    FInstance: TAtlasIdeDebugVariables;
   private
     FSession: TAtlasVariablesSessionFunc;
     FRun: TAtlasVariablesRunner;
@@ -84,7 +90,8 @@ type
     /// <summary>Text der Datei am Halt, für die Felder aus dem Index.</summary>
     FText: string;
     /// <summary>Legt das Fenster an; ASession liefert die Sitzung, ARun schickt Befehle an den Server.</summary>
-    constructor Create(const ASession: TAtlasVariablesSessionFunc; const ARun: TAtlasVariablesRunner);
+    constructor Create(AOwner: TAtlasIdeDebugVariables; const ASession: TAtlasVariablesSessionFunc;
+      const ARun: TAtlasVariablesRunner);
     /// <summary>Bricht laufende Anfragen und Auswertungen ab.</summary>
     procedure CancelWork;
     /// <summary>Übernimmt die Antwort ARequest des Servers: Autos, Lokal und Ort für die Bindung der Überwachungen;
@@ -121,26 +128,57 @@ type
     procedure EvaluateSlice; override;
   public
     destructor Destroy; override;
+  end;
+
+  TAtlasIdeDebugVariables = class
+  private
+    FDebug: TAtlasDebugContext;
+    FEditValue: TAtlasIdeDebugEditValue;
+    FVariablesWindow: TAtlasIdeDebugVariablesWindow;
+    FInstance: TAtlasIdeDebugVariablesView;
+    /// <summary>Steht das Programm noch an dem Halt, zu dem die Werte gehören?</summary>
+    function StillStopped: Boolean;
+    /// <summary>Antwort des Servers an Accept, solange das Fenster angemeldet ist.</summary>
+    function Answered(ARequest: Integer): TProc<string>;
+    /// <summary>Felder für AKey an AcceptFields, solange das Fenster angemeldet ist.</summary>
+    function FieldsArrived(ARequest: Integer; ATab: TAtlasVariablesTab; const AKey: string): TAtlasDebugFieldsArrived;
+    /// <summary>Ein verzögerter Wert ist da: neu zeichnen.</summary>
+    function ValueArrived: TProc;
+    /// <summary>Aufklappen nicht in der Benachrichtigung des Baums: später im Hauptthread.</summary>
+    procedure QueueExpand(const AKey: string);
+    /// <summary>Reiter, Suche und Aufklappen.</summary>
+    procedure WireView(AFrame: TAtlasDebugVariablesFrame);
+    /// <summary>Bindung an Klasse oder Unit (#2550): Kontextmenü, Text hinter der Zeile, Ausgeblendete zeigen.
+    /// </summary>
+    procedure WireScopes(AFrame: TAtlasDebugVariablesFrame);
+    /// <summary>Überwachung hinzufügen und entfernen.</summary>
+    procedure WireWatches(AFrame: TAtlasDebugVariablesFrame);
+    /// <summary>Wert ändern (#868): nur mit laufendem „Werte ändern“, im angehaltenen Programm und mit Ort.</summary>
+    procedure WireEdit(AFrame: TAtlasDebugVariablesFrame);
+  public
+    /// <summary>Legt den Teil an; er arbeitet mit den übergebenen Diensten und gibt sie nicht frei.</summary>
+    constructor Create(ADebug: TAtlasDebugContext; AEditValue: TAtlasIdeDebugEditValue;
+      AVariablesWindow: TAtlasIdeDebugVariablesWindow);
     /// <summary>Teil starten; ASession liefert die Sitzung, ARun schickt Befehle an den Server.</summary>
-    class procedure Start(const ASession: TAtlasVariablesSessionFunc; const ARun: TAtlasVariablesRunner); static;
+    procedure Start(const ASession: TAtlasVariablesSessionFunc; const ARun: TAtlasVariablesRunner);
     /// <summary>Beendet den Teil.</summary>
-    class procedure Release; static;
+    procedure Release;
     /// <summary>Teil gestartet?</summary>
-    class function Started: Boolean; static;
+    function Started: Boolean;
     /// <summary>debug.variablesWindow an (und Atlas an)?</summary>
     class function Enabled: Boolean; static;
     /// <summary>Verbirgt das Fenster, wenn es abgeschaltet ist.</summary>
-    class procedure ApplySettings; static;
+    procedure ApplySettings;
     /// <summary>Übernimmt das IDE-Thema in das Fenster.</summary>
-    class procedure ThemeChanged; static;
+    procedure ThemeChanged;
     /// <summary>Fenster zeigen (Befehl Atlas.DebugVariables).</summary>
-    class procedure ShowWindow; static;
+    procedure ShowWindow;
     /// <summary>Nach „Wert ändern“ (#868): alle Zeilen im selben Halt neu auswerten; der geänderte Wert ist
     /// danach markiert.</summary>
-    class procedure Reevaluate; static;
+    procedure Reevaluate;
     /// <summary>Namen der lokalen Variablen am aktuellen Halt (für KI-Assistenten, #1874); leer, solange das
     /// Fenster sie für diesen Halt nicht kennt oder es aus ist.</summary>
-    class function Locals: TArray<string>; static;
+    function Locals: TArray<string>;
   end;
 
 implementation
@@ -148,47 +186,51 @@ implementation
 uses
   Atlas.IDE.Debugger.Debug.Contract.Evaluate,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
-  Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Settings.Values,
   Atlas.ToolsApi.Files.Service,
   Atlas.Plugin.Settings.Access,
   Atlas.Plugin.Hover.Contract.DebugValue,
   Atlas.IDE.Debugger.Debug.Hosting.Settings,
-  Atlas.IDE.Debugger.Debug.Hosting.Sources,
-  Atlas.IDE.Debugger.Debug.Hosting.EditValue,
-  Atlas.IDE.Debugger.Debug.Hosting.VariablesWindow,
   Atlas.IDE.Debugger.Debug.Hosting.VariablesTexts,
   Atlas.IDE.Debugger.Debug.Contract.CallStack,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic,
-  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic,
   Atlas.IDE.Debugger.Debug.Contract.StopProgress;
 
 /// <summary>Das Fenster, falls es schon besteht; sonst nil.</summary>
-function Frame: TAtlasDebugVariablesFrame;
+function Frame(AVariablesWindow: TAtlasIdeDebugVariablesWindow): TAtlasDebugVariablesFrame;
 begin
-  Result := TAtlasIdeDebugVariablesWindow.ExistingFrame;
+  Result := AVariablesWindow.ExistingFrame;
 end;
 
-function NoPlace: TAtlasIdeDebugVariables.TPlace;
+function NoPlace: TAtlasIdeDebugVariablesView.TPlace;
 begin
-  Result := Default(TAtlasIdeDebugVariables.TPlace);
+  Result := Default(TAtlasIdeDebugVariablesView.TPlace);
   Result.Line := -1;
 end;
 
-function StillStopped: Boolean;
+{ TAtlasIdeDebugVariables }
+
+constructor TAtlasIdeDebugVariables.Create(ADebug: TAtlasDebugContext; AEditValue: TAtlasIdeDebugEditValue;
+  AVariablesWindow: TAtlasIdeDebugVariablesWindow);
 begin
-  Result := (TAtlasIdeDebugSession.StoppedThread <> nil) and (TAtlasIdeDebugVariables.FInstance <> nil) and
-    (TAtlasIdeDebugSession.StopCount = TAtlasIdeDebugVariables.FInstance.FProgress.Stop);
+  inherited Create;
+  FDebug := ADebug;
+  FEditValue := AEditValue;
+  FVariablesWindow := AVariablesWindow;
+end;
+
+function TAtlasIdeDebugVariables.StillStopped: Boolean;
+begin
+  Result := (TAtlasIdeDebugSession.StoppedThread <> nil) and (FInstance <> nil) and
+    (FDebug.Session.StopCount = FInstance.FProgress.Stop);
 end;
 
 /// <summary>Text unten im Fenster: Hinweis ohne Server, Stand der Suche bzw. Anzahl der Zeilen.</summary>
-function StatusText(ALists: TAtlasIdeVariablesLists; ATab: TAtlasVariablesTab; ASearchDone,
+function StatusText(ADebug: TAtlasDebugContext; ALists: TAtlasIdeVariablesLists; ATab: TAtlasVariablesTab; ASearchDone,
   AHasServer: Boolean): string;
 var
   mStatus: TAtlasVariablesStatus;
 begin
-  mStatus := TAtlasDebugVariablesSlot.Get.Status(ALists.Search, ATab, ALists[ATab].Count, ASearchDone, AHasServer);
+  mStatus := ADebug.ValueLogic.Variables.Status(ALists.Search, ATab, ALists[ATab].Count, ASearchDone, AHasServer);
   case mStatus.Kind of
     TAtlasVariablesStatusKind.NoServer:
       Result := TAtlasVariablesStrings.Text(TAtlasVariablesTextId.VariablesNoServer);
@@ -204,21 +246,22 @@ begin
   end;
 end;
 
-/// <summary>Antwort des Servers an Accept, solange das Fenster angemeldet ist.</summary>
-function Answered(ARequest: Integer): TProc<string>;
+{ TAtlasIdeDebugVariables }
+
+function TAtlasIdeDebugVariables.Answered(ARequest: Integer): TProc<string>;
 begin
   Result :=
     procedure(AAnswer: string)
     begin
-      if TAtlasIdeDebugVariables.FInstance <> nil then
+      if FInstance <> nil then
       begin
-        TAtlasIdeDebugVariables.FInstance.Accept(ARequest, AAnswer);
+        FInstance.Accept(ARequest, AAnswer);
       end;
     end;
 end;
 
-/// <summary>Felder für AKey an AcceptFields, solange das Fenster angemeldet ist.</summary>
-function FieldsArrived(ARequest: Integer; ATab: TAtlasVariablesTab; const AKey: string): TAtlasDebugFieldsArrived;
+function TAtlasIdeDebugVariables.FieldsArrived(ARequest: Integer; ATab: TAtlasVariablesTab;
+  const AKey: string): TAtlasDebugFieldsArrived;
 var
   mKey: string;
 begin
@@ -226,56 +269,53 @@ begin
   Result :=
     procedure(const AFields: TArray<string>)
     begin
-      if TAtlasIdeDebugVariables.FInstance <> nil then
+      if FInstance <> nil then
       begin
-        TAtlasIdeDebugVariables.FInstance.AcceptFields(ARequest, ATab, mKey, AFields);
+        FInstance.AcceptFields(ARequest, ATab, mKey, AFields);
       end;
     end;
 end;
 
-/// <summary>Ein verzögerter Wert ist da: neu zeichnen.</summary>
-function ValueArrived: TProc;
+function TAtlasIdeDebugVariables.ValueArrived: TProc;
 begin
   Result :=
     procedure
     begin
-      if TAtlasIdeDebugVariables.FInstance <> nil then
+      if FInstance <> nil then
       begin
-        TAtlasIdeDebugVariables.FInstance.Refresh;
+        FInstance.Refresh;
       end;
     end;
 end;
 
-/// <summary>Aufklappen nicht in der Benachrichtigung des Baums: später im Hauptthread.</summary>
-procedure QueueExpand(const AKey: string);
+procedure TAtlasIdeDebugVariables.QueueExpand(const AKey: string);
 begin
-  TAtlasMainThread.ForceQueue(TAtlasFeature.Debugger,
+  FDebug.Later(
     procedure
     begin
-      if TAtlasIdeDebugVariables.FInstance <> nil then
+      if FInstance <> nil then
       begin
-        TAtlasIdeDebugVariables.FInstance.Expand(TAtlasIdeDebugVariables.FInstance.FTab, AKey);
+        FInstance.Expand(FInstance.FTab, AKey);
       end;
     end);
 end;
 
-/// <summary>Reiter, Suche und Aufklappen.</summary>
-procedure WireView(AFrame: TAtlasDebugVariablesFrame);
+procedure TAtlasIdeDebugVariables.WireView(AFrame: TAtlasDebugVariablesFrame);
 begin
   AFrame.Hooks.Tab :=
     procedure(ATab: TAtlasVariablesTab)
     begin
-      if TAtlasIdeDebugVariables.FInstance <> nil then
+      if FInstance <> nil then
       begin
-        TAtlasIdeDebugVariables.FInstance.SetTab(ATab);
+        FInstance.SetTab(ATab);
       end;
     end;
   AFrame.Hooks.Search :=
     procedure(const AText: string; AMode: TAtlasVariableSearchMode; ADeep: Boolean)
     begin
-      if TAtlasIdeDebugVariables.FInstance <> nil then
+      if FInstance <> nil then
       begin
-        TAtlasIdeDebugVariables.FInstance.Search(AText, AMode, ADeep);
+        FInstance.Search(AText, AMode, ADeep);
       end;
     end;
   AFrame.Hooks.Expand :=
@@ -295,21 +335,21 @@ begin
   end;
 end;
 
-/// <summary>Bindung an Klasse oder Unit (#2550): Kontextmenü, Text hinter der Zeile, Ausgeblendete zeigen.
-/// </summary>
-procedure WireScopes(AFrame: TAtlasDebugVariablesFrame);
+{ TAtlasIdeDebugVariables }
+
+procedure TAtlasIdeDebugVariables.WireScopes(AFrame: TAtlasDebugVariablesFrame);
 begin
   AFrame.Hooks.CanBind :=
     function(ANode: IAtlasEvalNode; AKind: TAtlasWatchScopeKind): Boolean
     var
       mWatches: TAtlasIdeVariablesWatches;
     begin
-      Result := TAtlasIdeDebugVariables.FInstance <> nil;
+      Result := FInstance <> nil;
       if not Result then
       begin
         Exit;
       end;
-      mWatches := TAtlasIdeDebugVariables.FInstance.FWatches;
+      mWatches := FInstance.FWatches;
       // Überall: nur für gebundene Zeilen. Klasse und Unit: nur mit Halt dort, und nicht schon so gebunden.
       if AKind = TAtlasWatchScopeKind.Everywhere then
       begin
@@ -323,99 +363,99 @@ begin
   AFrame.Hooks.Binding :=
     function: Boolean
     begin
-      Result := (TAtlasIdeDebugVariables.FInstance <> nil) and TAtlasIdeDebugVariables.FInstance.FWatches.Enabled;
+      Result := (FInstance <> nil) and FInstance.FWatches.Enabled;
     end;
   AFrame.Hooks.Bind :=
     procedure(ANode: IAtlasEvalNode; AKind: TAtlasWatchScopeKind)
     begin
-      if TAtlasIdeDebugVariables.FInstance <> nil then
+      if FInstance <> nil then
       begin
-        TAtlasIdeDebugVariables.FInstance.FWatches.Bind(ANode, AKind, StillStopped);
+        FInstance.FWatches.Bind(ANode, AKind, StillStopped);
       end;
     end;
   AFrame.Hooks.ScopeText :=
     function(ANode: IAtlasEvalNode): string
     begin
       Result := '';
-      if (TAtlasIdeDebugVariables.FInstance <> nil) and TAtlasIdeDebugVariables.FInstance.FWatches.Enabled then
+      if (FInstance <> nil) and FInstance.FWatches.Enabled then
       begin
-        Result := ScopeText(TAtlasIdeDebugVariables.FInstance.FWatches.ScopeOf(ANode));
+        Result := ScopeText(FInstance.FWatches.ScopeOf(ANode));
       end;
     end;
   AFrame.Hooks.ShowHidden :=
     procedure(AShow: Boolean)
     begin
-      if TAtlasIdeDebugVariables.FInstance <> nil then
+      if FInstance <> nil then
       begin
-        TAtlasIdeDebugVariables.FInstance.FWatches.SetShowHidden(AShow, StillStopped);
+        FInstance.FWatches.SetShowHidden(AShow, StillStopped);
       end;
     end;
 end;
 
-/// <summary>Überwachung hinzufügen und entfernen.</summary>
-procedure WireWatches(AFrame: TAtlasDebugVariablesFrame);
+procedure TAtlasIdeDebugVariables.WireWatches(AFrame: TAtlasDebugVariablesFrame);
 begin
   AFrame.Hooks.AddWatch :=
     procedure(AExpression: string)
     begin
-      if TAtlasIdeDebugVariables.FInstance <> nil then
+      if FInstance <> nil then
       begin
-        TAtlasIdeDebugVariables.FInstance.FWatches.Add(AExpression, StillStopped);
+        FInstance.FWatches.Add(AExpression, StillStopped);
       end;
     end;
   AFrame.Hooks.RemoveWatch :=
     procedure(ANode: IAtlasEvalNode)
     begin
-      if TAtlasIdeDebugVariables.FInstance <> nil then
+      if FInstance <> nil then
       begin
-        TAtlasIdeDebugVariables.FInstance.FWatches.Remove(ANode);
+        FInstance.FWatches.Remove(ANode);
       end;
     end;
   WireScopes(AFrame);
 end;
 
-/// <summary>Wert ändern (#868): nur mit laufendem „Werte ändern“, im angehaltenen Programm und mit Ort.</summary>
-procedure WireEdit(AFrame: TAtlasDebugVariablesFrame);
+procedure TAtlasIdeDebugVariables.WireEdit(AFrame: TAtlasDebugVariablesFrame);
 begin
   AFrame.Hooks.CanEditValue :=
     function: Boolean
     begin
-      Result := TAtlasIdeDebugEditValue.Started and StillStopped and
-        (TAtlasIdeDebugVariables.FInstance.FPlace.Line >= 0);
+      Result := FEditValue.Started and StillStopped and
+        (FInstance.FPlace.Line >= 0);
     end;
   AFrame.Hooks.EditValue :=
     procedure(ANode: IAtlasEvalNode)
     var
-      mPlace: TAtlasIdeDebugVariables.TPlace;
+      mPlace: TAtlasIdeDebugVariablesView.TPlace;
     begin
-      if TAtlasIdeDebugVariables.FInstance = nil then
+      if FInstance = nil then
       begin
         Exit;
       end;
-      mPlace := TAtlasIdeDebugVariables.FInstance.FPlace;
-      TAtlasIdeDebugEditValue.Act(TAtlasDebugValue.Evaluated(ANode.Expression, ANode.Value), mPlace.FileName,
-        mPlace.Line + 1, TAtlasIdeDebugEditValue.cEditAction);
+      mPlace := FInstance.FPlace;
+      FEditValue.Act(TAtlasDebugValue.Evaluated(ANode.Expression, ANode.Value), mPlace.FileName,
+        mPlace.Line + 1, TAtlasIdeDebugEditValueWorker.cEditAction);
     end;
 end;
 
-{ TAtlasIdeDebugVariables }
+{ TAtlasIdeDebugVariablesView }
 
-constructor TAtlasIdeDebugVariables.Create(const ASession: TAtlasVariablesSessionFunc;
+constructor TAtlasIdeDebugVariablesView.Create(AOwner: TAtlasIdeDebugVariables;
+  const ASession: TAtlasVariablesSessionFunc;
   const ARun: TAtlasVariablesRunner);
 begin
-  inherited Create;
+  FOwner := AOwner;
+  inherited Create(AOwner.FDebug);
   FSession := ASession;
   FRun := ARun;
   FPlace := NoPlace;
   FPrevious := NoPlace;
   FTab := TAtlasVariablesTab.Autos;
-  FLists := TAtlasIdeVariablesLists.Create(ValueArrived());
-  FFields := TAtlasIdeDebugFieldRequests.Create;
-  FWatches := TAtlasIdeVariablesWatches.Create(FLists[TAtlasVariablesTab.Watch], WatchesChanged);
+  FLists := TAtlasIdeVariablesLists.Create(FOwner.FDebug, FOwner.ValueArrived());
+  FFields := TAtlasIdeDebugFieldRequests.Create(FOwner.FDebug);
+  FWatches := TAtlasIdeVariablesWatches.Create(FOwner.FDebug, FLists[TAtlasVariablesTab.Watch], WatchesChanged);
   CreateTimer(cTickMs);
 end;
 
-destructor TAtlasIdeDebugVariables.Destroy;
+destructor TAtlasIdeDebugVariablesView.Destroy;
 begin
   // Laufende Feldanfragen halten die Sitzung: Destroy wartet sie ab.
   FreeAndNil(FFields);
@@ -426,7 +466,7 @@ begin
   inherited Destroy;
 end;
 
-procedure TAtlasIdeDebugVariables.CancelWork;
+procedure TAtlasIdeDebugVariablesView.CancelWork;
 begin
   if FTimer <> nil then
   begin
@@ -440,12 +480,12 @@ begin
   FFields.Reap(False);
 end;
 
-procedure TAtlasIdeDebugVariables.SessionStarted;
+procedure TAtlasIdeDebugVariablesView.SessionStarted;
 begin
-  FWatches.Sync(StillStopped);
+  FWatches.Sync(FOwner.StillStopped);
 end;
 
-procedure TAtlasIdeDebugVariables.SessionStopped;
+procedure TAtlasIdeDebugVariablesView.SessionStopped;
 var
   mSearch: IAtlasVariableSearch;
 begin
@@ -454,12 +494,12 @@ begin
   FPlace := NoPlace;
   FText := '';
   // Ohne Fenster nichts auswerten; öffnet es sich bei diesem Halt, holt Attach ihn nach.
-  if not Enabled or (Frame = nil) then
+  if not TAtlasIdeDebugVariables.Enabled or (Frame(FOwner.FVariablesWindow) = nil) then
   begin
     FPrevious := NoPlace;
     Exit;
   end;
-  FProgress.Stop := TAtlasIdeDebugSession.StopCount;
+  FProgress.Stop := FOwner.FDebug.Session.StopCount;
   FProgress.Retries := 0;
   FLists.BeginStop;
   // Erst den Ort lesen; die Suche startet mit den neuen Werten neu.
@@ -472,13 +512,13 @@ begin
   end;
 end;
 
-procedure TAtlasIdeDebugVariables.SessionResumed;
+procedure TAtlasIdeDebugVariablesView.SessionResumed;
 begin
   // Die Werte bleiben stehen bis zum nächsten Halt; nur laufende Arbeit endet.
   CancelWork;
 end;
 
-procedure TAtlasIdeDebugVariables.SessionEnded;
+procedure TAtlasIdeDebugVariablesView.SessionEnded;
 begin
   CancelWork;
   FWatches.Ended;
@@ -489,7 +529,7 @@ begin
   Refresh;
 end;
 
-function TAtlasIdeDebugVariables.ReadLocation: Boolean;
+function TAtlasIdeDebugVariablesView.ReadLocation: Boolean;
 var
   mFrames: TAtlasDebugFrames;
 begin
@@ -509,14 +549,14 @@ begin
   end;
   if (Length(mFrames) > 0) and mFrames[0].HasSource then
   begin
-    TAtlasIdeDebugSources.MarkFrames(mFrames);
+    FOwner.FDebug.Sources.MarkFrames(mFrames);
     FPlace.FileName := mFrames[0].FileName;
     FPlace.Line := mFrames[0].Line - 1;
-    FPlace.Routine := TAtlasDebugCallStackSlot.Get.RoutineOf(mFrames[0].Header);
+    FPlace.Routine := FOwner.FDebug.CallStackLogic.RoutineOf(mFrames[0].Header);
   end;
 end;
 
-procedure TAtlasIdeDebugVariables.Ask;
+procedure TAtlasIdeDebugVariablesView.Ask;
 var
   mSession: TLspSession;
   mPrevious: Integer;
@@ -536,26 +576,27 @@ begin
     Accept(FProgress.Request, '');
     Exit;
   end;
-  mPrevious := TAtlasDebugVariablesSlot.Get.PreviousLine(FPrevious.FileName, FPrevious.Line, FPlace.FileName);
+  mPrevious := FOwner.FDebug.ValueLogic.Variables.PreviousLine(FPrevious.FileName, FPrevious.Line, FPlace.FileName);
   // Im Hauptthread: Die Sitzung führt ihre Dokumentstände nicht threadsicher.
   mSession.Sync(FPlace.FileName, FText);
-  if not FRun(cAtlasVariablesCommand, TAtlasDebugVariablesSlot.Get.Arguments(TLspSession.PathToUri(FPlace.FileName),
-    FPlace.Line, mPrevious), cRequestTimeoutMs, Answered(FProgress.Request)) then
+  if not FRun(cAtlasVariablesCommand,
+    FOwner.FDebug.ValueLogic.Variables.Arguments(TLspSession.PathToUri(FPlace.FileName),
+    FPlace.Line, mPrevious), cRequestTimeoutMs, FOwner.Answered(FProgress.Request)) then
   begin
     Accept(FProgress.Request, '');
   end;
 end;
 
-procedure TAtlasIdeDebugVariables.Accept(ARequest: Integer; const AAnswer: string);
+procedure TAtlasIdeDebugVariablesView.Accept(ARequest: Integer; const AAnswer: string);
 var
   mAnswer: TAtlasVariablesAnswer;
 begin
   // Nur die jüngste Antwort, und nur, solange derselbe Halt besteht.
-  if (ARequest <> FProgress.Request) or (FProgress.Phase <> TAtlasStopPhase.Request) or not StillStopped then
+  if (ARequest <> FProgress.Request) or (FProgress.Phase <> TAtlasStopPhase.Request) or not FOwner.StillStopped then
   begin
     Exit;
   end;
-  if not TAtlasDebugVariablesSlot.Get.ReadAnswerText(AAnswer, mAnswer) then
+  if not FOwner.FDebug.ValueLogic.Variables.ReadAnswerText(AAnswer, mAnswer) then
   begin
     mAnswer := Default(TAtlasVariablesAnswer);
   end;
@@ -564,14 +605,14 @@ begin
   // Ohne Server bzw. ohne Felder dazu: Klasse und Unit aus dem Rahmen, ohne Vorfahren.
   if not mAnswer.Place.Known then
   begin
-    mAnswer.Place := TAtlasDebugVariablesSlot.Get.PlaceFromFrame(FPlace.Routine, FPlace.FileName);
+    mAnswer.Place := FOwner.FDebug.ValueLogic.Variables.PlaceFromFrame(FPlace.Routine, FPlace.FileName);
   end;
   FWatches.Stopped(mAnswer.Place);
   StartEvaluate;
   Refresh;
 end;
 
-procedure TAtlasIdeDebugVariables.StartEvaluate;
+procedure TAtlasIdeDebugVariablesView.StartEvaluate;
 begin
   // StillStopped an dieser Instanz: derselbe Halt wie in FProgress, Thread angehalten.
   if StillAtStop then
@@ -580,11 +621,11 @@ begin
   end;
 end;
 
-procedure TAtlasIdeDebugVariables.EvaluateSlice;
+procedure TAtlasIdeDebugVariablesView.EvaluateSlice;
 var
   mChanged, mWaiting: Boolean;
 begin
-  if not StillStopped then
+  if not FOwner.StillStopped then
   begin
     CancelWork;
     Exit;
@@ -618,7 +659,7 @@ begin
   end;
 end;
 
-procedure TAtlasIdeDebugVariables.SearchStep;
+procedure TAtlasIdeDebugVariablesView.SearchStep;
 var
   mSearch: IAtlasVariableSearch;
   mNode: IAtlasEvalNode;
@@ -647,7 +688,7 @@ begin
   Refresh;
 end;
 
-procedure TAtlasIdeDebugVariables.Expand(ATab: TAtlasVariablesTab; const AKey: string);
+procedure TAtlasIdeDebugVariablesView.Expand(ATab: TAtlasVariablesTab; const AKey: string);
 var
   mNode: IAtlasEvalNode;
   mSession: TLspSession;
@@ -671,10 +712,10 @@ begin
   end;
   mSession.Sync(FPlace.FileName, FText);
   FFields.Start(mSession, FPlace.FileName, FPlace.Line, mNode.Expression + '.', False,
-    FieldsArrived(FProgress.Request, ATab, AKey));
+    FOwner.FieldsArrived(FProgress.Request, ATab, AKey));
 end;
 
-procedure TAtlasIdeDebugVariables.AcceptFields(ARequest: Integer; ATab: TAtlasVariablesTab; const AKey: string;
+procedure TAtlasIdeDebugVariablesView.AcceptFields(ARequest: Integer; ATab: TAtlasVariablesTab; const AKey: string;
   const AFields: TArray<string>);
 var
   mList: IAtlasEvalList;
@@ -688,7 +729,7 @@ begin
   mList := FLists[ATab];
   mNode := mList.Find(AKey);
   // Felder des Index ersetzen Teile, die der Wert inzwischen geliefert hat.
-  TAtlasDebugEvaluateSlot.Get.AcceptFields(mList, mNode, AFields);
+  FOwner.FDebug.ValueLogic.Evaluate.AcceptFields(mList, mNode, AFields);
   if (ATab = FTab) and (AKey = FSearch.Key) then
   begin
     FSearch.Key := '';
@@ -704,7 +745,7 @@ begin
   end;
 end;
 
-procedure TAtlasIdeDebugVariables.WatchesChanged(AEvaluate: Boolean);
+procedure TAtlasIdeDebugVariablesView.WatchesChanged(AEvaluate: Boolean);
 begin
   Refresh;
   if AEvaluate and (FProgress.Phase = TAtlasStopPhase.Idle) then
@@ -713,37 +754,37 @@ begin
   end;
 end;
 
-procedure TAtlasIdeDebugVariables.Attach(AFrame: TAtlasDebugVariablesFrame);
+procedure TAtlasIdeDebugVariablesView.Attach(AFrame: TAtlasDebugVariablesFrame);
 begin
-  WireView(AFrame);
-  WireWatches(AFrame);
-  WireEdit(AFrame);
+  FOwner.WireView(AFrame);
+  FOwner.WireWatches(AFrame);
+  FOwner.WireEdit(AFrame);
   AFrame.SetTab(FTab);
   AFrame.SetList(FLists[FTab], FLists.Search);
-  FWatches.Sync(StillStopped);
-  if (TAtlasIdeDebugSession.StoppedThread <> nil) and (TAtlasIdeDebugSession.StopCount <> FProgress.Stop) then
+  FWatches.Sync(FOwner.StillStopped);
+  if (TAtlasIdeDebugSession.StoppedThread <> nil) and (FOwner.FDebug.Session.StopCount <> FProgress.Stop) then
   begin
     SessionStopped;
   end;
   Refresh;
 end;
 
-procedure TAtlasIdeDebugVariables.SetTab(ATab: TAtlasVariablesTab);
+procedure TAtlasIdeDebugVariablesView.SetTab(ATab: TAtlasVariablesTab);
 var
   mSearch: IAtlasVariableSearch;
 begin
   FTab := ATab;
-  if Frame <> nil then
+  if Frame(FOwner.FVariablesWindow) <> nil then
   begin
-    Frame.SetTab(ATab);
-    Frame.SetList(FLists[ATab], FLists.Search);
+    Frame(FOwner.FVariablesWindow).SetTab(ATab);
+    Frame(FOwner.FVariablesWindow).SetList(FLists[ATab], FLists.Search);
   end;
   // Die Suche gilt für den gezeigten Reiter: dort neu.
   mSearch := FLists.Search;
   Search(mSearch.Text, mSearch.Mode, mSearch.Deep);
 end;
 
-procedure TAtlasIdeDebugVariables.Search(const AText: string; AMode: TAtlasVariableSearchMode; ADeep: Boolean);
+procedure TAtlasIdeDebugVariablesView.Search(const AText: string; AMode: TAtlasVariableSearchMode; ADeep: Boolean);
 var
   mSettings: TAtlasDebuggerValues;
 begin
@@ -752,7 +793,7 @@ begin
     mSettings.DebugVariablesSearchLimit);
   FSearch.Key := '';
   FSearch.Done := False;
-  if StillStopped then
+  if FOwner.StillStopped then
   begin
     if FProgress.Phase = TAtlasStopPhase.Idle then
     begin
@@ -768,12 +809,12 @@ begin
   Refresh;
 end;
 
-procedure TAtlasIdeDebugVariables.Refresh;
+procedure TAtlasIdeDebugVariablesView.Refresh;
 var
   mFrame: TAtlasDebugVariablesFrame;
   mHasServer: Boolean;
 begin
-  mFrame := Frame;
+  mFrame := Frame(FOwner.FVariablesWindow);
   if mFrame = nil then
   begin
     Exit;
@@ -781,19 +822,21 @@ begin
   mHasServer := Assigned(FSession) and (FSession() <> nil);
   mFrame.SetHidden(FWatches.Hidden, FWatches.ShowHidden);
   mFrame.Refresh;
-  mFrame.SetStatus(StatusText(FLists, FTab, FSearch.Done, mHasServer));
+  mFrame.SetStatus(StatusText(FOwner.FDebug, FLists, FTab, FSearch.Done, mHasServer));
 end;
 
-class procedure TAtlasIdeDebugVariables.Start(const ASession: TAtlasVariablesSessionFunc;
+{ TAtlasIdeDebugVariables }
+
+procedure TAtlasIdeDebugVariables.Start(const ASession: TAtlasVariablesSessionFunc;
   const ARun: TAtlasVariablesRunner);
 begin
   if FInstance = nil then
   begin
-    FInstance := TAtlasIdeDebugVariables.Create(ASession, ARun);
+    FInstance := TAtlasIdeDebugVariablesView.Create(Self, ASession, ARun);
     FInstance.Listen;
   end;
-  TAtlasIdeDebugSession.Start;
-  TAtlasIdeDebugVariablesWindow.OnFrame :=
+  FDebug.Session.Start;
+  FVariablesWindow.OnFrame :=
     procedure(AFrame: TAtlasDebugVariablesFrame)
     begin
       if FInstance <> nil then
@@ -801,17 +844,17 @@ begin
         FInstance.Attach(AFrame);
       end;
     end;
-  TAtlasIdeDebugVariablesWindow.Prepare;
+  FVariablesWindow.Prepare;
   // Eingeschaltet, während der Prozess steht und das Fenster schon besteht: gleich für diesen Halt.
-  if (TAtlasIdeDebugSession.StoppedThread <> nil) and (Frame <> nil) then
+  if (TAtlasIdeDebugSession.StoppedThread <> nil) and (Frame(FVariablesWindow) <> nil) then
   begin
     FInstance.SessionStopped;
   end;
 end;
 
-class procedure TAtlasIdeDebugVariables.Release;
+procedure TAtlasIdeDebugVariables.Release;
 var
-  mInstance: TAtlasIdeDebugVariables;
+  mInstance: TAtlasIdeDebugVariablesView;
 begin
   if FInstance = nil then
   begin
@@ -820,15 +863,15 @@ begin
   mInstance := FInstance;
   FInstance := nil;
   // Der Frame zeigt die Listen der Instanz: erst lösen, dann Fenster und Instanz freigeben.
-  if Frame <> nil then
+  if Frame(FVariablesWindow) <> nil then
   begin
-    Frame.SetList(nil, nil);
+    Frame(FVariablesWindow).SetList(nil, nil);
   end;
-  TAtlasIdeDebugVariablesWindow.Release;
+  FVariablesWindow.Release;
   mInstance.Free;
 end;
 
-class function TAtlasIdeDebugVariables.Started: Boolean;
+function TAtlasIdeDebugVariables.Started: Boolean;
 begin
   Result := FInstance <> nil;
 end;
@@ -841,20 +884,20 @@ begin
   Result := mSettings.Enabled and TAtlasDebuggerSettings.From(mSettings).DebugVariablesWindow;
 end;
 
-class procedure TAtlasIdeDebugVariables.ApplySettings;
+procedure TAtlasIdeDebugVariables.ApplySettings;
 begin
   if (FInstance <> nil) and not Enabled then
   begin
-    TAtlasIdeDebugVariablesWindow.Hide;
+    FVariablesWindow.Hide;
   end;
 end;
 
-class procedure TAtlasIdeDebugVariables.ThemeChanged;
+procedure TAtlasIdeDebugVariables.ThemeChanged;
 begin
-  TAtlasIdeDebugVariablesWindow.ApplyTheme;
+  FVariablesWindow.ApplyTheme;
 end;
 
-class procedure TAtlasIdeDebugVariables.ShowWindow;
+procedure TAtlasIdeDebugVariables.ShowWindow;
 var
   mShown: TAtlasDebugVariablesFrame;
 begin
@@ -862,18 +905,18 @@ begin
   begin
     Exit;
   end;
-  mShown := TAtlasIdeDebugVariablesWindow.Show;
+  mShown := FVariablesWindow.Show;
   if mShown <> nil then
   begin
     FInstance.Attach(mShown);
   end;
 end;
 
-class procedure TAtlasIdeDebugVariables.Reevaluate;
+procedure TAtlasIdeDebugVariables.Reevaluate;
 var
   mSearch: IAtlasVariableSearch;
 begin
-  if not StillStopped or (Frame = nil) then
+  if not StillStopped or (Frame(FVariablesWindow) = nil) then
   begin
     Exit;
   end;
@@ -884,7 +927,7 @@ begin
   FInstance.Search(mSearch.Text, mSearch.Mode, mSearch.Deep);
 end;
 
-class function TAtlasIdeDebugVariables.Locals: TArray<string>;
+function TAtlasIdeDebugVariables.Locals: TArray<string>;
 var
   mList: IAtlasEvalList;
   mIndex: Integer;

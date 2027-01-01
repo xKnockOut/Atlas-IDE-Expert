@@ -2,16 +2,18 @@
 /// <remarks>
 /// Füllt TAtlasDebugHost (Atlas.IDE.Debugger.Debug.Hosting.Host) mit TAtlasIdeHost, der Registry, der Rinne, dem
 /// Ergebnisfenster, den Startoptionen, dem Projektkontext, der Teamdatei, der Versionsverwaltung und den
-/// Arbeitsbereichsänderungen von Base. Atlas.IDE.Debugger.Shell.Composition legt die Dienste beim Anmelden ab und
-/// nimmt sie beim Abmelden zurück.</remarks>
+/// Arbeitsbereichsänderungen von Base. Atlas.IDE.Debugger.Shell.Composition gibt die Dienste beim Anmelden an die
+/// Objekte
+/// des Debuggers; sie gelten bis zum Abmelden.</remarks>
 unit Atlas.IDE.Debugger.Shell.Host;
 
 interface
 
-/// <summary>Dienste von Base für das Hosting setzen.</summary>
-procedure UseDebugHost;
-/// <summary>Dienste zurücknehmen; danach erreicht das Hosting Base nicht mehr.</summary>
-procedure ReleaseDebugHost;
+uses
+  Atlas.IDE.Debugger.Debug.Hosting.Host;
+
+/// <summary>Dienste von Base für das Hosting; jedes Feld ist besetzt.</summary>
+function NewDebugHost: TAtlasDebugHost;
 
 implementation
 
@@ -43,8 +45,7 @@ uses
   Atlas.ToolsApi.Projects.StartOptions,
   Atlas.ToolsApi.Projects.TeamFile,
   Atlas.ToolsApi.Projects.Context,
-  Atlas.ToolsApi.CodeEdits.WorkspaceEdit,
-  Atlas.IDE.Debugger.Debug.Hosting.Host;
+  Atlas.ToolsApi.CodeEdits.WorkspaceEdit;
 
 /// <summary>Meldungen, Server und Befehle.</summary>
 procedure FillServer(var AHost: TAtlasDebugHost);
@@ -299,23 +300,15 @@ begin
     end;
 end;
 
-procedure UseDebugHost;
-var
-  mHost: TAtlasDebugHost;
+function NewDebugHost: TAtlasDebugHost;
 begin
-  mHost := Default(TAtlasDebugHost);
-  FillServer(mHost);
-  FillRegistry(mHost);
-  FillEditor(mHost);
-  FillStart(mHost);
-  FillProjects(mHost);
-  FillTeam(mHost);
-  TAtlasDebugHostSlot.Use(mHost);
-end;
-
-procedure ReleaseDebugHost;
-begin
-  TAtlasDebugHostSlot.Release;
+  Result := Default(TAtlasDebugHost);
+  FillServer(Result);
+  FillRegistry(Result);
+  FillEditor(Result);
+  FillStart(Result);
+  FillProjects(Result);
+  FillTeam(Result);
 end;
 
 end.

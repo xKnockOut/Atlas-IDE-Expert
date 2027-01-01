@@ -15,10 +15,13 @@ interface
 
 uses
   Atlas.IDE.Debugger.Debug.Contract.Dialogs,
-  Atlas.IDE.Debugger.Debug.Contract.Variables;
+  Atlas.IDE.Debugger.Debug.Contract.Variables,
+  Atlas.IDE.Debugger.Debug.Hosting.Context;
 
 type
   TAtlasIdeVariablesStore = class
+  private
+    FDebug: TAtlasDebugContext;
   public const
     /// <summary>Gebundene Ausdrücke sammeln sich je Klasse an: doppelt so viele wie ohne Bindung (#2550).
     /// </summary>
@@ -35,7 +38,7 @@ type
     procedure Save;
   public
     /// <summary>Legt die Ablage an.</summary>
-    constructor Create;
+    constructor Create(ADebug: TAtlasDebugContext);
     destructor Destroy; override;
     /// <summary>Ist das aktuelle Projekt ein anderes als beim letzten Aufruf? AProject: das aktuelle.</summary>
     function SwitchProject(out AProject: string): Boolean;
@@ -53,9 +56,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Debugger.Debug.Hosting.CurrentProject,
-  Atlas.IDE.Debugger.Debug.Hosting.VariablesTexts,
-  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic;
+  Atlas.IDE.Debugger.Debug.Hosting.VariablesTexts;
 
 /// <summary>Was in der Datei steht, für die Meldung, wenn sie sich nicht schreiben lässt.</summary>
 function What: string;
@@ -65,11 +66,12 @@ end;
 
 { TAtlasIdeVariablesStore }
 
-constructor TAtlasIdeVariablesStore.Create;
+constructor TAtlasIdeVariablesStore.Create(ADebug: TAtlasDebugContext);
 begin
+  FDebug := ADebug;
   inherited Create;
-  FWatches := TAtlasDebugVariablesSlot.Get.NewWatchStore(cLimit);
-  FFile := TAtlasDebugDialogsSlot.Get.NewUserFile(cFileName);
+  FWatches := FDebug.ValueLogic.Variables.NewWatchStore(cLimit);
+  FFile := FDebug.ValueLogic.Dialogs.NewUserFile(cFileName);
 end;
 
 destructor TAtlasIdeVariablesStore.Destroy;
@@ -105,7 +107,7 @@ end;
 function TAtlasIdeVariablesStore.SwitchProject(out AProject: string): Boolean;
 begin
   Load;
-  AProject := TAtlasIdeDebugCurrentProject.FileName;
+  AProject := FDebug.CurrentProject.FileName;
   Result := not SameText(AProject, FProject) or (FProject = '');
   FProject := AProject;
 end;

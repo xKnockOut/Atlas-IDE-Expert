@@ -23,7 +23,9 @@ uses
   Vcl.Forms,
   Atlas.IDE.Debugger.Debug.Contract.Memory,
   Atlas.IDE.Debugger.Debug.Hosting.MemoryChart,
-  Atlas.IDE.Debugger.Debug.Hosting.ObjectCountPanel;
+  Atlas.IDE.Debugger.Debug.Hosting.ObjectCountPanel,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic,
+  Atlas.IDE.Debugger.Debug.Hosting.LogicFrame;
 
 type
   /// <summary>Texte des Fensters „Atlas: Speicher“.</summary>
@@ -32,13 +34,13 @@ type
     /// <summary>Name der Reihe ASeries.</summary>
     class function SeriesName(ASeries: TAtlasMemorySeries): string; static;
     /// <summary>„Jetzt: Privater Speicher 120,3 MB · … · USER-Objekte 30“.</summary>
-    class function NowText(const AValues: TAtlasMemoryValues): string; static;
+    class function NowText(ADebug: TAtlasDebugLogic; const AValues: TAtlasMemoryValues): string; static;
     /// <summary>„Bereich 4,0 s bis 64,0 s (60,0 s): Privater Speicher +38,0 MB · …“; '' ohne gültigen Bereich.
     /// </summary>
-    class function RangeText(const AGrowth: TAtlasMemoryGrowth): string; static;
+    class function RangeText(ADebug: TAtlasDebugLogic; const AGrowth: TAtlasMemoryGrowth): string; static;
   end;
 
-  TAtlasDebugMemoryFrame = class(TFrame)
+  TAtlasDebugMemoryFrame = class(TAtlasDebugLogicFrame)
   private type
     TControls = record
       SeriesBox: TComboBox;
@@ -75,6 +77,8 @@ type
     /// <summary>Bereich gewählt: Werte neu zeigen.</summary>
     procedure ChartSelection(Sender: TObject);
   protected
+    /// <inheritdoc/>
+    procedure DebugChanged; override;
     procedure CreateWnd; override;
   public
     constructor Create(AOwner: TComponent); override;
@@ -116,7 +120,6 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.MemoryTexts,
   Atlas.Vcl.Controls.WrapLabel,
   Atlas.Vcl.Theme.Service,
-  Atlas.IDE.Debugger.Debug.Hosting.RunLogic,
   Atlas.Vcl.Controls.BarCustomizer,
   Atlas.Vcl.Controls.ToolRow;
 
@@ -152,7 +155,7 @@ begin
   Result := TAtlasMemoryStrings.Text(cSeriesTexts[ASeries]);
 end;
 
-class function TAtlasMemoryTexts.NowText(const AValues: TAtlasMemoryValues): string;
+class function TAtlasMemoryTexts.NowText(ADebug: TAtlasDebugLogic; const AValues: TAtlasMemoryValues): string;
 var
   mSeries: TAtlasMemorySeries;
   mParts: TArray<string>;
@@ -160,13 +163,13 @@ begin
   SetLength(mParts, Ord(High(TAtlasMemorySeries)) + 1);
   for mSeries := Low(TAtlasMemorySeries) to High(TAtlasMemorySeries) do
   begin
-    mParts[Ord(mSeries)] := SeriesName(mSeries) + ' ' + TAtlasDebugMemorySlot.Get.Value(mSeries, AValues[mSeries],
+    mParts[Ord(mSeries)] := SeriesName(mSeries) + ' ' + ADebug.RunLogic.Memory.Value(mSeries, AValues[mSeries],
       FormatSettings);
   end;
   Result := TAtlasMemoryStrings.Fmt(TAtlasMemoryTextId.MemoryNow, [string.Join(cSeparator, mParts)]);
 end;
 
-class function TAtlasMemoryTexts.RangeText(const AGrowth: TAtlasMemoryGrowth): string;
+class function TAtlasMemoryTexts.RangeText(ADebug: TAtlasDebugLogic; const AGrowth: TAtlasMemoryGrowth): string;
 var
   mSeries: TAtlasMemorySeries;
   mParts: TArray<string>;
@@ -179,7 +182,7 @@ begin
   SetLength(mParts, Ord(High(TAtlasMemorySeries)) + 1);
   for mSeries := Low(TAtlasMemorySeries) to High(TAtlasMemorySeries) do
   begin
-    mParts[Ord(mSeries)] := SeriesName(mSeries) + ' ' + TAtlasDebugMemorySlot.Get.Signed(mSeries,
+    mParts[Ord(mSeries)] := SeriesName(mSeries) + ' ' + ADebug.RunLogic.Memory.Signed(mSeries,
       AGrowth.Deltas[mSeries], FormatSettings);
   end;
   Result := TAtlasMemoryStrings.Fmt(TAtlasMemoryTextId.MemoryRange, [Seconds(AGrowth.FromMs), Seconds(AGrowth.ToMs),
@@ -302,6 +305,12 @@ begin
   CustomizeMemoryBar(Self, mHint);
 end;
 
+procedure TAtlasDebugMemoryFrame.DebugChanged;
+begin
+  FControls.ObjectCount.Debug := Debug;
+  FControls.Chart.Debug := Debug;
+end;
+
 procedure TAtlasDebugMemoryFrame.CreateWnd;
 begin
   inherited CreateWnd;
@@ -344,7 +353,7 @@ begin
   mHas := (FTimeline <> nil) and (FTimeline.Count > 0);
   if mHas then
   begin
-    FControls.NowLabel.Caption := TAtlasMemoryTexts.NowText(FTimeline[FTimeline.Count - 1].Values);
+    FControls.NowLabel.Caption := TAtlasMemoryTexts.NowText(Debug, FTimeline[FTimeline.Count - 1].Values);
   end
   else
   begin
@@ -353,7 +362,8 @@ begin
   FControls.RangeLabel.Caption := '';
   if mHas and FControls.Chart.HasSelection then
   begin
-    FControls.RangeLabel.Caption := TAtlasMemoryTexts.RangeText(FTimeline.Growth(FControls.Chart.SelectionFromMs,
+    FControls.RangeLabel.Caption := TAtlasMemoryTexts.RangeText(Debug,
+      FTimeline.Growth(FControls.Chart.SelectionFromMs,
       FControls.Chart.SelectionToMs));
   end;
   FControls.CopyCsv.Enabled := mHas;

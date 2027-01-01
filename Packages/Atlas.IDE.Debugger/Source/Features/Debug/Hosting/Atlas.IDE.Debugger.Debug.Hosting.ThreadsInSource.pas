@@ -30,10 +30,13 @@ uses
   Atlas.IDE.Debugger.Debug.Contract,
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.ThreadsTexts,
-  Atlas.IDE.Debugger.Debug.Contract.Threads;
+  Atlas.IDE.Debugger.Debug.Contract.Threads,
+  Atlas.IDE.Debugger.Debug.Hosting.Context;
 
 type
   TAtlasIdeDebugThreadsInSource = class
+  private
+    FDebug: TAtlasDebugContext;
   public const
     cIntervalMs = 150;
     cRetries = 10;
@@ -45,19 +48,27 @@ type
     cAllTag = cAtlasThreadsAllTag;
   private type
     TListener = class(TAtlasDebugListener)
+    private
+      FOwner: TAtlasIdeDebugThreadsInSource;
     public
+      /// <summary>Arbeitet für AOwner und gibt ihn nicht frei.</summary>
+      constructor Create(AOwner: TAtlasIdeDebugThreadsInSource);
       procedure DebugStopped(AStop: TAtlasDebugStop); override;
       procedure DebugResumed; override;
       procedure DebugEnded; override;
     end;
     TTicker = class
+    private
+      FOwner: TAtlasIdeDebugThreadsInSource;
     public
+      /// <summary>Arbeitet für AOwner und gibt ihn nicht frei.</summary>
+      constructor Create(AOwner: TAtlasIdeDebugThreadsInSource);
       /// <summary>Zeitgeber: liest die Stapel und zeigt die Marken, sobald das Lesen fertig ist.</summary>
       procedure Tick(Sender: TObject);
       /// <summary>Menüeintrag eines Threads gewählt: Aktion für ihn ausführen.</summary>
       procedure Pick(Sender: TObject);
     end;
-  private class var
+  private
     /// <summary>Eingefrorene Threads; von Start bis Release.</summary>
     FFreeze: IAtlasDebugThreadFreeze;
     FListener: IAtlasDebugListener;
@@ -77,94 +88,100 @@ type
     FPickThreads: TArray<Integer>;
     /// <summary>Liest die Stapel aller Threads; False, solange der Debugger noch liefert und ein weiterer Versuch
     /// folgt.</summary>
-    class function TryRead: Boolean; static;
+    function TryRead: Boolean;
     /// <summary>Löscht Stapel und Marken und zeichnet die Rinne neu.</summary>
-    class procedure Clear; static;
+    procedure Clear;
     /// <summary>Bildet die Marken je Zeile aus den Stapeln und zeichnet die Rinne neu.</summary>
-    class procedure Rebuild; static;
+    procedure Rebuild;
     /// <summary>Zeigt die Zahl der eingefrorenen Threads in der Statuszeile oder entfernt sie.</summary>
-    class procedure UpdateStatus; static;
+    procedure UpdateStatus;
     /// <summary>Meldet AId mit dem Namen von AThread in der Meldungsansicht.</summary>
-    class procedure Say(AId: TAtlasThreadsTextId; const AThread: TAtlasDebugThreadStack); static;
+    procedure Say(AId: TAtlasThreadsTextId; const AThread: TAtlasDebugThreadStack);
     /// <summary>Threads für einen Befehl aus dem Kontextmenü (siehe Kopf).</summary>
-    class function ContextThreads: TArray<Integer>; static;
+    function ContextThreads: TArray<Integer>;
     /// <summary>Wendet AAction auf AThreads an: einer direkt, mehrere über eine Auswahl an der Maus; ohne Halt
     /// Meldung.</summary>
-    class procedure Choose(AAction: TAtlasThreadAction; const AThreads: TArray<Integer>); static;
+    procedure Choose(AAction: TAtlasThreadAction; const AThreads: TArray<Integer>);
     /// <summary>Wendet AAction auf den Thread AThread an (wechseln, markieren, einfrieren, auftauen).</summary>
-    class procedure Apply(AAction: TAtlasThreadAction; AThread: Integer); static;
+    procedure Apply(AAction: TAtlasThreadAction; AThread: Integer);
   public
+    /// <summary>Legt den Teil an; er arbeitet mit den übergebenen Diensten und gibt sie nicht frei.</summary>
+    constructor Create(ADebug: TAtlasDebugContext);
     /// <summary>Teil starten; AMessage schreibt eine Zeile in die Meldungsansicht, ARegistry nimmt die Statuszeile
     /// auf.</summary>
-    class procedure Start(const AMessage: TProc<string>; const ARegistry: IAtlasStatusRegistry); static;
+    procedure Start(const AMessage: TProc<string>; const ARegistry: IAtlasStatusRegistry);
     /// <summary>Beendet den Teil: Beobachter abmelden, Threads auftauen und Markierungen vergessen.</summary>
-    class procedure Release; static;
+    procedure Release;
     /// <summary>Teil gestartet?</summary>
-    class function Started: Boolean; static;
+    function Started: Boolean;
     { Für die Rinne }
     /// <summary>Marken je Zeile.</summary>
-    class function Marks: TAtlasDebugThreadMarks; static;
+    function Marks: TAtlasDebugThreadMarks;
     /// <summary>Gelesene Stapel der Threads.</summary>
-    class function Stacks: TAtlasDebugThreadStacks; static;
+    function Stacks: TAtlasDebugThreadStacks;
     /// <summary>Markierte Threads.</summary>
-    class function Flagged: TAtlasDebugThreadSet; static;
+    function Flagged: TAtlasDebugThreadSet;
     /// <summary>Zum Thread AThread (Index in Stacks) wechseln und auf seine Zeile springen.</summary>
-    class procedure Switch(AThread: Integer); static;
+    procedure Switch(AThread: Integer);
     /// <summary>Markierung des Threads AStack umschalten (auch aus den parallelen Aufrufstapeln, #837).</summary>
-    class procedure ToggleFlag(const AStack: TAtlasDebugThreadStack); static;
+    procedure ToggleFlag(const AStack: TAtlasDebugThreadStack);
     { Befehle }
     /// <summary>Markiert die Threads an der Zeile.</summary>
-    class procedure FlagAtLine; static;
+    procedure FlagAtLine;
     /// <summary>Friert die Threads an der Zeile ein, wenn die Einstellung an ist.</summary>
-    class procedure FreezeAtLine; static;
+    procedure FreezeAtLine;
     /// <summary>Lässt die Threads an der Zeile wieder laufen.</summary>
-    class procedure ThawAtLine; static;
+    procedure ThawAtLine;
     /// <summary>Lässt alle eingefrorenen Threads wieder laufen und meldet es.</summary>
-    class procedure ThawAll; static;
+    procedure ThawAll;
     /// <summary>Einfrieren erlaubt (debug.threadFreeze) und das Programm steht?</summary>
-    class function FreezeAvailable: Boolean; static;
+    function FreezeAvailable: Boolean;
     /// <summary>Ist ein Thread eingefroren?</summary>
-    class function AnyFrozen: Boolean; static;
+    function AnyFrozen: Boolean;
     /// <summary>Eingefrorene Threads; leer, solange der Teil nicht gestartet ist.</summary>
-    class function Frozen: TAtlasDebugThreadSet; static;
+    function Frozen: TAtlasDebugThreadSet;
   end;
 
 implementation
 
 uses
   Atlas.IDE.Debugger.Debug.Hosting.Settings,
-  Atlas.IDE.Debugger.Debug.Hosting.StopsLogic,
   Vcl.Controls,
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Debugger.Debug.Hosting.Threads,
-  Atlas.IDE.Debugger.Debug.Hosting.ThreadMarks,
-  Atlas.IDE.Debugger.Debug.Hosting.Host;
+  Atlas.IDE.Debugger.Debug.Hosting.ThreadMarks;
 
 { TAtlasIdeDebugThreadsInSource.TListener }
+
+constructor TAtlasIdeDebugThreadsInSource.TListener.Create(AOwner: TAtlasIdeDebugThreadsInSource);
+begin
+  inherited Create;
+  FOwner := AOwner;
+end;
 
 procedure TAtlasIdeDebugThreadsInSource.TListener.DebugStopped(AStop: TAtlasDebugStop);
 begin
   TAtlasGuard.Run(TAtlasFeature.Debugger,
     procedure
     begin
-      TAtlasIdeDebugThreadsInSource.FRetries := 0;
-      if TAtlasIdeDebugThreadsInSource.TryRead then
+      FOwner.FRetries := 0;
+      if FOwner.TryRead then
       begin
-        TAtlasIdeDebugThreadsInSource.Rebuild;
+        FOwner.Rebuild;
       end
       else
       begin
-        TAtlasIdeDebugThreadsInSource.FTimer.Enabled := True;
+        FOwner.FTimer.Enabled := True;
       end;
     end);
 end;
 
 procedure TAtlasIdeDebugThreadsInSource.TListener.DebugResumed;
 begin
-  TAtlasGuard.Run(TAtlasFeature.Debugger, TAtlasIdeDebugThreadsInSource.Clear);
+  TAtlasGuard.Run(TAtlasFeature.Debugger, FOwner.Clear);
 end;
 
 procedure TAtlasIdeDebugThreadsInSource.TListener.DebugEnded;
@@ -173,24 +190,30 @@ begin
     procedure
     begin
       // Ende der Sitzung: alle auftauen, Markierungen vergessen (die Thread-IDs gelten nicht mehr).
-      TAtlasIdeDebugThreadsInSource.FFreeze.ThawAll;
-      TAtlasIdeDebugThreadsInSource.FFlagged.Clear;
-      TAtlasIdeDebugThreadsInSource.Clear;
-      TAtlasIdeDebugThreadsInSource.UpdateStatus;
+      FOwner.FFreeze.ThawAll;
+      FOwner.FFlagged.Clear;
+      FOwner.Clear;
+      FOwner.UpdateStatus;
     end);
 end;
 
 { TAtlasIdeDebugThreadsInSource.TTicker }
+
+constructor TAtlasIdeDebugThreadsInSource.TTicker.Create(AOwner: TAtlasIdeDebugThreadsInSource);
+begin
+  inherited Create;
+  FOwner := AOwner;
+end;
 
 procedure TAtlasIdeDebugThreadsInSource.TTicker.Tick(Sender: TObject);
 begin
   TAtlasGuard.Run(TAtlasFeature.Debugger,
     procedure
     begin
-      if TAtlasIdeDebugThreadsInSource.TryRead then
+      if FOwner.TryRead then
       begin
-        TAtlasIdeDebugThreadsInSource.FTimer.Enabled := False;
-        TAtlasIdeDebugThreadsInSource.Rebuild;
+        FOwner.FTimer.Enabled := False;
+        FOwner.Rebuild;
       end;
     end);
 end;
@@ -205,16 +228,22 @@ begin
     var
       mThread: Integer;
     begin
-      for mThread in TAtlasDebugThreadsSlot.Get.Targets(mTag, TAtlasIdeDebugThreadsInSource.FPickThreads) do
+      for mThread in FOwner.FDebug.StopLogic.Threads.Targets(mTag, FOwner.FPickThreads) do
       begin
-        TAtlasIdeDebugThreadsInSource.Apply(TAtlasIdeDebugThreadsInSource.FPickAction, mThread);
+        FOwner.Apply(FOwner.FPickAction, mThread);
       end;
     end);
 end;
 
 { TAtlasIdeDebugThreadsInSource }
 
-class function TAtlasIdeDebugThreadsInSource.TryRead: Boolean;
+constructor TAtlasIdeDebugThreadsInSource.Create(ADebug: TAtlasDebugContext);
+begin
+  inherited Create;
+  FDebug := ADebug;
+end;
+
+function TAtlasIdeDebugThreadsInSource.TryRead: Boolean;
 var
   mProcess: IOTAProcess;
   mStacks: TAtlasDebugThreadStacks;
@@ -228,13 +257,13 @@ begin
     Exit;
   end;
   mStacks := nil;
-  mPending := TAtlasIdeDebugThreads.ReadRange(mProcess, 0, cMaxThreads, mStacks);
+  mPending := FDebug.Threads.ReadRange(mProcess, 0, cMaxThreads, mStacks);
   Inc(FRetries);
-  Result := TAtlasDebugThreadsSlot.Get.ReadDone(mPending, FRetries, cRetries);
+  Result := FDebug.StopLogic.Threads.ReadDone(mPending, FRetries, cRetries);
   FStacks := mStacks;
 end;
 
-class procedure TAtlasIdeDebugThreadsInSource.Clear;
+procedure TAtlasIdeDebugThreadsInSource.Clear;
 begin
   if FTimer <> nil then
   begin
@@ -247,10 +276,10 @@ begin
   end;
   FStacks := nil;
   FMarks := Default(TAtlasDebugThreadMarks);
-  TAtlasDebugHostSlot.Get.InvalidateGutter();
+  FDebug.Host.InvalidateGutter();
 end;
 
-class procedure TAtlasIdeDebugThreadsInSource.Rebuild;
+procedure TAtlasIdeDebugThreadsInSource.Rebuild;
 var
   mProcess: IOTAProcess;
   mCurrent: Integer;
@@ -261,11 +290,11 @@ begin
   begin
     mCurrent := TAtlasIdeDebugThreads.CurrentIndex(mProcess, FStacks);
   end;
-  FMarks := TAtlasDebugThreadsSlot.Get.BuildMarks(FStacks, mCurrent, FFlagged);
-  TAtlasDebugHostSlot.Get.InvalidateGutter();
+  FMarks := FDebug.StopLogic.Threads.BuildMarks(FStacks, mCurrent, FFlagged);
+  FDebug.Host.InvalidateGutter();
 end;
 
-class procedure TAtlasIdeDebugThreadsInSource.UpdateStatus;
+procedure TAtlasIdeDebugThreadsInSource.UpdateStatus;
 var
   mLine: TAtlasStatusLine;
   mCount: Integer;
@@ -291,7 +320,7 @@ begin
     mLine := TAtlasStatusLine.Create(FRegistry, cStatusId, cStatusOrder,
       procedure
       begin
-        TAtlasGuard.Run(TAtlasFeature.Debugger, TAtlasIdeDebugThreadsInSource.ThawAll);
+        TAtlasGuard.Run(TAtlasFeature.Debugger, ThawAll);
       end);
     FStatusRef := mLine;
     FStatusLine := mLine;
@@ -301,7 +330,7 @@ begin
   FStatusLine.Update(TAtlasThreadMarkTexts.FrozenText(mCount), TAtlasStatusState.Yellow);
 end;
 
-class procedure TAtlasIdeDebugThreadsInSource.Say(AId: TAtlasThreadsTextId; const AThread: TAtlasDebugThreadStack);
+procedure TAtlasIdeDebugThreadsInSource.Say(AId: TAtlasThreadsTextId; const AThread: TAtlasDebugThreadStack);
 begin
   if Assigned(FMessage) then
   begin
@@ -309,7 +338,7 @@ begin
   end;
 end;
 
-class function TAtlasIdeDebugThreadsInSource.ContextThreads: TArray<Integer>;
+function TAtlasIdeDebugThreadsInSource.ContextThreads: TArray<Integer>;
 var
   mView: IOTAEditView;
   mFileName: string;
@@ -322,12 +351,12 @@ begin
   if (mView <> nil) and (mView.Buffer <> nil) then
   begin
     mFileName := mView.Buffer.FileName;
-    if (mFileName <> '') and not TAtlasDebugHostSlot.Get.TakeGutterLine(mFileName, mLine) then
+    if (mFileName <> '') and not FDebug.Host.TakeGutterLine(mFileName, mLine) then
     begin
       mLine := mView.CursorPos.Line - 1;
     end;
   end;
-  Result := TAtlasDebugThreadsSlot.Get.ThreadsAt(FMarks, mFileName, mLine + 1);
+  Result := FDebug.StopLogic.Threads.ThreadsAt(FMarks, mFileName, mLine + 1);
   if Result <> nil then
   begin
     Exit;
@@ -335,16 +364,16 @@ begin
   mProcess := TAtlasIdeDebugSession.Process;
   if mProcess <> nil then
   begin
-    Result := TAtlasDebugThreadsSlot.Get.CurrentOnly(TAtlasIdeDebugThreads.CurrentIndex(mProcess, FStacks));
+    Result := FDebug.StopLogic.Threads.CurrentOnly(TAtlasIdeDebugThreads.CurrentIndex(mProcess, FStacks));
   end;
 end;
 
-class procedure TAtlasIdeDebugThreadsInSource.Choose(AAction: TAtlasThreadAction; const AThreads: TArray<Integer>);
+procedure TAtlasIdeDebugThreadsInSource.Choose(AAction: TAtlasThreadAction; const AThreads: TArray<Integer>);
 var
   mThread: Integer;
   mItem: TMenuItem;
 begin
-  case TAtlasDebugThreadsSlot.Get.PickOf(FStacks <> nil, TAtlasIdeDebugSession.StoppedThread <> nil,
+  case FDebug.StopLogic.Threads.PickOf(FStacks <> nil, TAtlasIdeDebugSession.StoppedThread <> nil,
     Length(AThreads)) of
     TAtlasThreadPick.NotStopped:
       begin
@@ -377,7 +406,7 @@ begin
     mItem.OnClick := FTicker.Pick;
     FMenu.Items.Add(mItem);
   end;
-  if TAtlasDebugThreadsSlot.Get.OffersAll(AAction) then
+  if FDebug.StopLogic.Threads.OffersAll(AAction) then
   begin
     mItem := TMenuItem.Create(FMenu);
     mItem.Caption := TAtlasThreadsStrings.Text(TAtlasThreadsTextId.ThreadMarksAllHere);
@@ -388,11 +417,11 @@ begin
   FMenu.Popup(Mouse.CursorPos.X, Mouse.CursorPos.Y);
 end;
 
-class procedure TAtlasIdeDebugThreadsInSource.Apply(AAction: TAtlasThreadAction; AThread: Integer);
+procedure TAtlasIdeDebugThreadsInSource.Apply(AAction: TAtlasThreadAction; AThread: Integer);
 var
   mStack: TAtlasDebugThreadStack;
 begin
-  if not TAtlasDebugThreadsSlot.Get.ValidThread(AThread, Length(FStacks)) then
+  if not FDebug.StopLogic.Threads.ValidThread(AThread, Length(FStacks)) then
   begin
     Exit;
   end;
@@ -413,7 +442,7 @@ begin
           Say(TAtlasThreadsTextId.ThreadMarksFreezeFailed, mStack);
         end;
         UpdateStatus;
-        TAtlasDebugHostSlot.Get.InvalidateGutter();
+        FDebug.Host.InvalidateGutter();
       end;
     TAtlasThreadAction.Thaw:
       begin
@@ -422,23 +451,23 @@ begin
           Say(TAtlasThreadsTextId.ThreadMarksThawed, mStack);
         end;
         UpdateStatus;
-        TAtlasDebugHostSlot.Get.InvalidateGutter();
+        FDebug.Host.InvalidateGutter();
       end;
   end;
 end;
 
-class procedure TAtlasIdeDebugThreadsInSource.Start(const AMessage: TProc<string>;
+procedure TAtlasIdeDebugThreadsInSource.Start(const AMessage: TProc<string>;
   const ARegistry: IAtlasStatusRegistry);
 begin
   FMessage := AMessage;
   FRegistry := ARegistry;
   if FFreeze = nil then
   begin
-    FFreeze := TAtlasDebugThreadsSlot.Get.NewFreeze;
+    FFreeze := FDebug.StopLogic.Threads.NewFreeze;
   end;
   if FTicker = nil then
   begin
-    FTicker := TTicker.Create;
+    FTicker := TTicker.Create(Self);
   end;
   if FTimer = nil then
   begin
@@ -449,17 +478,17 @@ begin
   end;
   if FListener = nil then
   begin
-    FListener := TListener.Create;
-    TAtlasIdeDebugSession.AddListener(FListener);
+    FListener := TListener.Create(Self);
+    FDebug.Session.AddListener(FListener);
   end;
-  TAtlasIdeDebugSession.Start;
+  FDebug.Session.Start;
 end;
 
-class procedure TAtlasIdeDebugThreadsInSource.Release;
+procedure TAtlasIdeDebugThreadsInSource.Release;
 begin
   if FListener <> nil then
   begin
-    TAtlasIdeDebugSession.RemoveListener(FListener);
+    FDebug.Session.RemoveListener(FListener);
   end;
   FListener := nil;
   // Die Freigabe taut alle Threads auf.
@@ -481,43 +510,43 @@ begin
   FPickThreads := nil;
 end;
 
-class function TAtlasIdeDebugThreadsInSource.Started: Boolean;
+function TAtlasIdeDebugThreadsInSource.Started: Boolean;
 begin
   Result := FListener <> nil;
 end;
 
-class function TAtlasIdeDebugThreadsInSource.Marks: TAtlasDebugThreadMarks;
+function TAtlasIdeDebugThreadsInSource.Marks: TAtlasDebugThreadMarks;
 begin
   Result := FMarks;
 end;
 
-class function TAtlasIdeDebugThreadsInSource.Stacks: TAtlasDebugThreadStacks;
+function TAtlasIdeDebugThreadsInSource.Stacks: TAtlasDebugThreadStacks;
 begin
   Result := FStacks;
 end;
 
-class function TAtlasIdeDebugThreadsInSource.Flagged: TAtlasDebugThreadSet;
+function TAtlasIdeDebugThreadsInSource.Flagged: TAtlasDebugThreadSet;
 begin
   Result := FFlagged;
 end;
 
-class procedure TAtlasIdeDebugThreadsInSource.Switch(AThread: Integer);
+procedure TAtlasIdeDebugThreadsInSource.Switch(AThread: Integer);
 var
   mJump: Integer;
 begin
-  if not TAtlasDebugThreadsSlot.Get.ValidThread(AThread, Length(FStacks)) then
+  if not FDebug.StopLogic.Threads.ValidThread(AThread, Length(FStacks)) then
   begin
     Exit;
   end;
   TAtlasIdeDebugThreads.Select(FStacks[AThread].ThreadId);
-  mJump := TAtlasDebugThreadsSlot.Get.JumpFrame(FStacks[AThread]);
+  mJump := FDebug.StopLogic.Threads.JumpFrame(FStacks[AThread]);
   if mJump >= 0 then
   begin
     TAtlasIdeNavigation.MarkLine(FStacks[AThread].Frames[mJump].FileName, FStacks[AThread].Frames[mJump].Line - 1);
   end;
 end;
 
-class procedure TAtlasIdeDebugThreadsInSource.ToggleFlag(const AStack: TAtlasDebugThreadStack);
+procedure TAtlasIdeDebugThreadsInSource.ToggleFlag(const AStack: TAtlasDebugThreadStack);
 begin
   if FFlagged.Toggle(AStack.ThreadId) then
   begin
@@ -530,12 +559,12 @@ begin
   Rebuild;
 end;
 
-class procedure TAtlasIdeDebugThreadsInSource.FlagAtLine;
+procedure TAtlasIdeDebugThreadsInSource.FlagAtLine;
 begin
   Choose(TAtlasThreadAction.Flag, ContextThreads);
 end;
 
-class procedure TAtlasIdeDebugThreadsInSource.FreezeAtLine;
+procedure TAtlasIdeDebugThreadsInSource.FreezeAtLine;
 begin
   if not TAtlasDebuggerSettings.Current.DebugThreadFreeze then
   begin
@@ -544,12 +573,12 @@ begin
   Choose(TAtlasThreadAction.Freeze, ContextThreads);
 end;
 
-class procedure TAtlasIdeDebugThreadsInSource.ThawAtLine;
+procedure TAtlasIdeDebugThreadsInSource.ThawAtLine;
 begin
   Choose(TAtlasThreadAction.Thaw, ContextThreads);
 end;
 
-class procedure TAtlasIdeDebugThreadsInSource.ThawAll;
+procedure TAtlasIdeDebugThreadsInSource.ThawAll;
 begin
   if not AnyFrozen then
   begin
@@ -561,20 +590,20 @@ begin
     FMessage(TAtlasThreadsStrings.Text(TAtlasThreadsTextId.ThreadMarksThawedAll));
   end;
   UpdateStatus;
-  TAtlasDebugHostSlot.Get.InvalidateGutter();
+  FDebug.Host.InvalidateGutter();
 end;
 
-class function TAtlasIdeDebugThreadsInSource.FreezeAvailable: Boolean;
+function TAtlasIdeDebugThreadsInSource.FreezeAvailable: Boolean;
 begin
   Result := Started and TAtlasDebuggerSettings.Current.DebugThreadFreeze;
 end;
 
-class function TAtlasIdeDebugThreadsInSource.AnyFrozen: Boolean;
+function TAtlasIdeDebugThreadsInSource.AnyFrozen: Boolean;
 begin
   Result := Frozen.Count > 0;
 end;
 
-class function TAtlasIdeDebugThreadsInSource.Frozen: TAtlasDebugThreadSet;
+function TAtlasIdeDebugThreadsInSource.Frozen: TAtlasDebugThreadSet;
 begin
   Result := Default(TAtlasDebugThreadSet);
   if FFreeze <> nil then

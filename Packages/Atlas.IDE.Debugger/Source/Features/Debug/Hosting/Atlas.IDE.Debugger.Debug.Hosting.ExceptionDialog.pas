@@ -25,7 +25,8 @@ uses
   Vcl.Forms,
   Vcl.ExtCtrls,
   Vcl.AppEvnts,
-  Atlas.IDE.Debugger.Debug.Contract.Exceptions;
+  Atlas.IDE.Debugger.Debug.Contract.Exceptions,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 type
   TAtlasDebugDialogFound = reference to procedure(const AScan: TAtlasDebugDialogScan);
@@ -33,6 +34,8 @@ type
   TAtlasDebugDialogMayHide = reference to function(const AScan: TAtlasDebugDialogScan): Boolean;
 
   TAtlasIdeExceptionDialog = class
+  private
+    FDebug: TAtlasDebugLogic;
   public const
     /// <summary>So lange wartet Atlas nach dem Halt auf den Dialog.</summary>
     cWatchMs = 3000;
@@ -80,7 +83,7 @@ type
     function ClickFound(AIndex: Integer): Boolean;
   public
     /// <summary>Legt den Zeitgeber an.</summary>
-    constructor Create;
+    constructor Create(ADebug: TAtlasDebugLogic);
     destructor Destroy; override;
     /// <summary>Nach einem Halt wegen einer Exception: Dialog suchen. AOnFound kommt höchstens einmal,
     /// AOnTimeout, wenn bis WatchMs keiner erschien.</summary>
@@ -107,7 +110,6 @@ type
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Hosting.StopsLogic,
   Vcl.StdCtrls,
   Vcl.ComCtrls,
   Atlas.Plugin.Diagnostics.Guard;
@@ -120,8 +122,9 @@ type
 
 { TAtlasIdeExceptionDialog }
 
-constructor TAtlasIdeExceptionDialog.Create;
+constructor TAtlasIdeExceptionDialog.Create(ADebug: TAtlasDebugLogic);
 begin
+  FDebug := ADebug;
   inherited Create;
   FTimer := TTimer.Create(nil);
   FTimer.Enabled := False;
@@ -155,7 +158,7 @@ var
   mForm: TCustomForm;
 begin
   // Nur, solange Atlas auf den Dialog wartet; ShowModal hat das Fenster noch nicht gezeigt.
-  if not Assigned(FMayHide) or not TAtlasDebugExceptionsSlot.Get.MayHide(FArmed, FHidden <> nil) then
+  if not Assigned(FMayHide) or not FDebug.StopLogic.Exceptions.MayHide(FArmed, FHidden <> nil) then
   begin
     Exit;
   end;
@@ -163,7 +166,7 @@ begin
     for mIndex := 0 to Screen.CustomFormCount - 1 do
     begin
       mForm := Screen.CustomForms[mIndex];
-      if not TAtlasDebugExceptionsSlot.Get.ScansHidden(mForm.Visible, mForm = Application.MainForm,
+      if not FDebug.StopLogic.Exceptions.ScansHidden(mForm.Visible, mForm = Application.MainForm,
         fsModal in mForm.FormState) then
       begin
         Continue;
@@ -234,7 +237,7 @@ begin
   begin
     Exit;
   end;
-  if TAtlasDebugExceptionsSlot.Get.TimedOut(FArmed, TThread.GetTickCount64, FStartedAt, cWatchMs) then
+  if FDebug.StopLogic.Exceptions.TimedOut(FArmed, TThread.GetTickCount64, FStartedAt, cWatchMs) then
   begin
     FTimer.Enabled := False;
     mTimeout := FOnTimeout;
@@ -276,7 +279,7 @@ begin
   begin
     mForm := Screen.CustomForms[mIndex];
     // Bereit (Programm läuft): nur modale Fenster, damit der Takt die IDE nicht durchsucht.
-    if not TAtlasDebugExceptionsSlot.Get.ScansOpen(mForm.Visible, mForm = Application.MainForm, FArmed,
+    if not FDebug.StopLogic.Exceptions.ScansOpen(mForm.Visible, mForm = Application.MainForm, FArmed,
       fsModal in mForm.FormState) then
     begin
       Continue;
@@ -299,7 +302,7 @@ begin
   mButtons := nil;
   mControls := nil;
   Collect(AForm, mTexts, mButtons, mControls);
-  mScan := TAtlasDebugExceptionsSlot.Get.RecognizeDialog(mTexts, mButtons);
+  mScan := FDebug.StopLogic.Exceptions.RecognizeDialog(mTexts, mButtons);
   Result := mScan.HasException;
   if not Result then
   begin
@@ -323,7 +326,7 @@ var
   mAlive: Boolean;
 begin
   Result := False;
-  if not TAtlasDebugExceptionsSlot.Get.CanClick(FForm <> nil, AIndex, Length(FButtons)) then
+  if not FDebug.StopLogic.Exceptions.CanClick(FForm <> nil, AIndex, Length(FButtons)) then
   begin
     Exit;
   end;
@@ -363,6 +366,8 @@ begin
     Result := TControlAccess(AChild).Text;
   end;
 end;
+
+{ TAtlasIdeExceptionDialog }
 
 procedure TAtlasIdeExceptionDialog.Collect(AControl: TWinControl; var ATexts, AButtons: TArray<string>;
   var AButtonControls: TArray<TControl>);

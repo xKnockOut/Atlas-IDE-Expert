@@ -18,7 +18,8 @@ uses
   ToolsAPI.Editor,
   Atlas.IDE.Debugger.Debug.Contract.ConditionBreakdown,
   Atlas.IDE.Debugger.Debug.Hosting.ConditionBreakdownPlan,
-  Atlas.IDE.Debugger.Debug.Hosting.ConditionBreakdownView;
+  Atlas.IDE.Debugger.Debug.Hosting.ConditionBreakdownView,
+  Atlas.IDE.Debugger.Debug.Hosting.LifeMark;
 
 type
   /// <summary>Fenster mit der zerlegten Bedingung samt seiner Lage im Editor; höchstens eines auf einmal.</summary>
@@ -32,10 +33,9 @@ type
       /// <inheritdoc/>
       function AllowedLineStages: TPaintLineStages; override;
     end;
-  private class var
-    /// <summary>Für eingereihte Aufrufe: nil, sobald es das Fenster nicht mehr gibt.</summary>
-    FCurrent: TAtlasConditionPopup;
   private
+    /// <summary>Für eingereihte Aufrufe: gilt, bis es das Fenster nicht mehr gibt.</summary>
+    FMark: IAtlasDebugLifeMark;
     FWindow: TAtlasConditionWindow;
     /// <summary>Takt, in dem das Fenster nach dem Editor sieht (Tick).</summary>
     FTimer: TTimer;
@@ -108,7 +108,6 @@ uses
   Atlas.Text.Columns,
   Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Windows,
   Atlas.ToolsApi.Theme.Style,
@@ -137,6 +136,7 @@ var
   mServices: INTACodeEditorServices;
 begin
   inherited Create;
+  FMark := TAtlasDebugLifeMark.Create;
   FIndex := -1;
   FPainted := TAtlasConditionLines.Create;
   FWindow := TAtlasConditionWindow.Create(nil);
@@ -148,7 +148,6 @@ begin
   FEvents := TEvents.Create;
   FEventsRef := FEvents;
   FEvents.OnEditorPaintLine := PaintLine;
-  FCurrent := Self;
   if Supports(BorlandIDEServices, INTACodeEditorServices, mServices) then
   begin
     FIndex := mServices.AddEditorEventsNotifier(FEventsRef);
@@ -159,9 +158,10 @@ destructor TAtlasConditionPopup.Destroy;
 var
   mServices: INTACodeEditorServices;
 begin
-  if FCurrent = Self then
+  // Scheitert der Konstruktor vorher, gibt es die Marke noch nicht.
+  if FMark <> nil then
   begin
-    FCurrent := nil;
+    FMark.Finish;
   end;
   // Erst abmelden, dann freigeben (#493).
   if (FIndex >= 0) and Supports(BorlandIDEServices, INTACodeEditorServices, mServices) then
@@ -311,14 +311,7 @@ begin
     Exit;
   end;
   FQueued := True;
-  TAtlasMainThread.ForceQueue(TAtlasFeature.Debugger,
-    procedure
-    begin
-      if FCurrent <> nil then
-      begin
-        FCurrent.Update;
-      end;
-    end);
+  TAtlasDebugLifeMark.Later(FMark, Update);
 end;
 
 function TAtlasConditionPopup.PaintedLine(const ARect: TRect; const AContext: INTACodeEditorPaintContext;

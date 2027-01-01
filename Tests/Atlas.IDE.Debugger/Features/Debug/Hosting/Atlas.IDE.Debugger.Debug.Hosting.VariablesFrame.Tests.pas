@@ -59,6 +59,7 @@ begin
     mSearch := TAtlasVariableSearch.Create;
     mHost := TForm.CreateNew(nil);
     mFrame := TAtlasDebugVariablesFrame.Create(mHost);
+    mFrame.Debug := TestDebugLogic;
     mFrame.Parent := mHost;
     mFrame.HandleNeeded;
     mNode := mList.Add('Kunde');
@@ -97,6 +98,7 @@ begin
   mHost := TForm.CreateNew(nil);
   try
     mFrame := TAtlasDebugVariablesFrame.Create(mHost);
+    mFrame.Debug := TestDebugLogic;
     mFrame.Parent := mHost;
     mFrame.HandleNeeded;
     mFrame.Hooks.AddWatch :=
@@ -169,6 +171,7 @@ begin
   mHost := TForm.CreateNew(nil);
   try
     mFrame := TAtlasDebugVariablesFrame.Create(mHost);
+    mFrame.Debug := TestDebugLogic;
     mFrame.Parent := mHost;
     mFrame.HandleNeeded;
     mFrame.Hooks.EditValue :=

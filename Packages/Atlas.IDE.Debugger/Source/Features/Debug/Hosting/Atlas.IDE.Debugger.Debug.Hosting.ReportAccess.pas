@@ -9,12 +9,22 @@ interface
 uses
   Atlas.IDE.Debugger.Debug.Contract.Exceptions,
   Atlas.IDE.Debugger.Debug.Contract.Note,
-  Atlas.IDE.Debugger.Debug.Contract.ReportAccess;
+  Atlas.IDE.Debugger.Debug.Contract.ReportAccess,
+  Atlas.IDE.Debugger.Debug.Hosting.Context,
+  Atlas.IDE.Debugger.Debug.Hosting.Exceptions,
+  Atlas.IDE.Debugger.Debug.Hosting.Report;
 
 type
   /// <summary>Angaben der Debug-Sitzung aus der Open Tools API.</summary>
   TAtlasIdeDebugReportAccess = class(TInterfacedObject, IAtlasDebugReportAccess)
+  private
+    FDebug: TAtlasDebugContext;
+    FExceptions: TAtlasIdeDebugExceptions;
+    FReport: TAtlasIdeDebugReport;
   public
+    /// <summary>Merkt sich die übergebenen Teile; sie gehören der Composition.</summary>
+    constructor Create(ADebug: TAtlasDebugContext; AExceptions: TAtlasIdeDebugExceptions;
+      AReport: TAtlasIdeDebugReport);
     /// <inheritdoc/>
     function ProcessId: Cardinal;
     /// <inheritdoc/>
@@ -33,11 +43,18 @@ implementation
 
 uses
   ToolsAPI,
-  Atlas.IDE.Debugger.Debug.Hosting.Session,
-  Atlas.IDE.Debugger.Debug.Hosting.Exceptions,
-  Atlas.IDE.Debugger.Debug.Hosting.Report;
+  Atlas.IDE.Debugger.Debug.Hosting.Session;
 
 { TAtlasIdeDebugReportAccess }
+
+constructor TAtlasIdeDebugReportAccess.Create(ADebug: TAtlasDebugContext; AExceptions: TAtlasIdeDebugExceptions;
+  AReport: TAtlasIdeDebugReport);
+begin
+  inherited Create;
+  FDebug := ADebug;
+  FExceptions := AExceptions;
+  FReport := AReport;
+end;
 
 function TAtlasIdeDebugReportAccess.ProcessId: Cardinal;
 var
@@ -53,12 +70,12 @@ end;
 
 function TAtlasIdeDebugReportAccess.LaunchProject: string;
 begin
-  Result := TAtlasIdeDebugSession.LaunchProject;
+  Result := FDebug.Session.Launch.Project;
 end;
 
 function TAtlasIdeDebugReportAccess.NoteData(out AData: TAtlasDebugNoteData): Boolean;
 begin
-  Result := TAtlasIdeDebugReport.NoteData(AData);
+  Result := FReport.NoteData(AData);
 end;
 
 function TAtlasIdeDebugReportAccess.NoteTexts: TAtlasDebugNoteTexts;
@@ -68,12 +85,12 @@ end;
 
 function TAtlasIdeDebugReportAccess.NoteFileName(ATime: TDateTime): string;
 begin
-  Result := TAtlasIdeDebugReport.NoteFileName(ATime);
+  Result := FReport.NoteFileName(ATime);
 end;
 
 function TAtlasIdeDebugReportAccess.History: IAtlasDebugExceptionHistory;
 begin
-  Result := TAtlasIdeDebugExceptions.History;
+  Result := FExceptions.History;
 end;
 
 end.

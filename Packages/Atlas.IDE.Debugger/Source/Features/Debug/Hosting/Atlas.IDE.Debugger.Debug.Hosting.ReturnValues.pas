@@ -27,12 +27,18 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.Trace,
   Atlas.IDE.Debugger.Debug.Hosting.LineNote,
-  Atlas.IDE.Debugger.Debug.Hosting.Host;
+  Atlas.IDE.Debugger.Debug.Hosting.Host,
+  Atlas.IDE.Debugger.Debug.Hosting.Context;
 
 type
   TAtlasReturnValuesSessionFunc = reference to function: TLspSession;
 
-  TAtlasIdeDebugReturnValues = class(TAtlasIdeDebugLineNote)
+  TAtlasIdeDebugReturnValues = class;
+
+  /// <summary>Laufender Teil zu TAtlasIdeDebugReturnValues; es legt ihn beim Start an und gibt ihn frei.</summary>
+  TAtlasIdeDebugReturnValuesView = class(TAtlasIdeDebugLineNote)
+  private
+    FOwner: TAtlasIdeDebugReturnValues;
   public const
     /// <summary>Name bei TAtlasIdeDebugTrace und beim Filter der Debug-Sitzung.</summary>
     cName = 'ReturnValues';
@@ -51,8 +57,6 @@ type
       Own: TArray<TAtlasReturnWatch>;
       Text: string;
     end;
-  private class var
-    FInstance: TAtlasIdeDebugReturnValues;
   private
     FSession: TAtlasReturnValuesSessionFunc;
     FRun: TAtlasDebugHostRunner;
@@ -63,7 +67,8 @@ type
     /// <summary>Text der Zeile mit der Anzeige beim Halt.</summary>
     FLineText: string;
     /// <summary>Legt die Werte an; ASession liefert die Sitzung, ARun schickt Befehle an den Server.</summary>
-    constructor Create(const ASession: TAtlasReturnValuesSessionFunc; const ARun: TAtlasDebugHostRunner);
+    constructor Create(AOwner: TAtlasIdeDebugReturnValues; const ASession: TAtlasReturnValuesSessionFunc;
+      const ARun: TAtlasDebugHostRunner);
     /// <summary>Verwirft vorbereitete Daten und den gezeigten Wert.</summary>
     procedure Drop;
     /// <summary>Setzt die vorbereiteten Daten zurück.</summary>
@@ -86,6 +91,8 @@ type
     /// <summary>Übernimmt die Antwort des Servers zur Anfrage ARequest: aufgerufene eigene Funktionen der
     /// Zeile.</summary>
     procedure Accept(ARequest: Integer; const AAnswer: string);
+    /// <summary>Gehört AFileName zum eigenen Code (#578)?</summary>
+    function IsOwn(const AFileName: string): Boolean;
   protected
     procedure SessionStarted; override;
     procedure SessionStopped; override;
@@ -98,14 +105,22 @@ type
     procedure HistoryItems(out AHint, AHeader: string; out ALines: TArray<string>); override;
   public
     destructor Destroy; override;
+  end;
+
+  TAtlasIdeDebugReturnValues = class
+  private
+    FDebug: TAtlasDebugContext;
+    FInstance: TAtlasIdeDebugReturnValuesView;
+  public
+    /// <summary>Legt den Teil an; er arbeitet mit den übergebenen Diensten und gibt sie nicht frei.</summary>
+    constructor Create(ADebug: TAtlasDebugContext);
     /// <summary>ASession liefert die laufende Sitzung (nil ohne), ARun schickt Serverbefehle im Hintergrund.
     /// </summary>
-    class procedure Start(const ASession: TAtlasReturnValuesSessionFunc; const ARun: TAtlasDebugHostRunner);
-      static;
+    procedure Start(const ASession: TAtlasReturnValuesSessionFunc; const ARun: TAtlasDebugHostRunner);
     /// <summary>Beendet den Teil.</summary>
-    class procedure Release; static;
+    procedure Release;
     /// <summary>Teil gestartet?</summary>
-    class function Started: Boolean; static;
+    function Started: Boolean;
     /// <summary>debug.returnValues an (und Atlas an)?</summary>
     class function Enabled: Boolean; static;
   end;
@@ -121,28 +136,17 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.StepInto,
   Atlas.ToolsApi.Files.Service,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Debugger.Debug.Hosting.Logic,
   Atlas.IDE.Debugger.Debug.Hosting.Settings,
-  Atlas.IDE.Debugger.Debug.Hosting.Sources,
   Atlas.IDE.Debugger.Debug.Hosting.Breakpoints,
   Atlas.IDE.Debugger.Debug.Hosting.Evaluator,
   Atlas.IDE.Debugger.Debug.Hosting.LineEnd,
   Atlas.IDE.Debugger.Debug.Hosting.ReturnValuesTexts,
-  Atlas.IDE.Debugger.Debug.Contract.StopProgress,
-  Atlas.IDE.Debugger.Debug.Hosting.StopsLogic,
-  Atlas.IDE.Debugger.Debug.Hosting.RunLogic,
-  Atlas.IDE.Debugger.Debug.Hosting.ValuesLogic;
+  Atlas.IDE.Debugger.Debug.Contract.StopProgress;
 
 /// <summary>Text von AFileName aus dem Editor bzw. von der Platte; False ohne.</summary>
 function SourceOf(const AFileName: string; out AText: string): Boolean;
 begin
   Result := TAtlasIdeFiles.SourceText(AFileName, AText);
-end;
-
-/// <summary>Gehört AFileName zum eigenen Code (#578)?</summary>
-function IsOwn(const AFileName: string): Boolean;
-begin
-  Result := TAtlasDebugCallStackSlot.Get.IsOwnFile(TAtlasIdeDebugSources.OwnCode, AFileName);
 end;
 
 /// <summary>Zeile ALine (ab 0) aus AText; '' außerhalb.</summary>
@@ -158,21 +162,23 @@ begin
   end;
 end;
 
-{ TAtlasIdeDebugReturnValues }
+{ TAtlasIdeDebugReturnValuesView }
 
-constructor TAtlasIdeDebugReturnValues.Create(const ASession: TAtlasReturnValuesSessionFunc;
+constructor TAtlasIdeDebugReturnValuesView.Create(AOwner: TAtlasIdeDebugReturnValues;
+  const ASession: TAtlasReturnValuesSessionFunc;
   const ARun: TAtlasDebugHostRunner);
 begin
-  inherited Create;
+  FOwner := AOwner;
+  inherited Create(AOwner.FDebug);
   FSession := ASession;
   FRun := ARun;
-  FValues := TAtlasDebugReturnValuesSlot.Get.NewValues();
-  FFlow := TAtlasDebugReturnValuesSlot.Get.NewFlow();
+  FValues := FOwner.FDebug.ValueLogic.ReturnValues.NewValues();
+  FFlow := FOwner.FDebug.ValueLogic.ReturnValues.NewFlow();
   ResetPrepared;
   CreateTimer(cTickMs);
 end;
 
-destructor TAtlasIdeDebugReturnValues.Destroy;
+destructor TAtlasIdeDebugReturnValuesView.Destroy;
 begin
   TAtlasIdeBreakpoints.RemoveAll(FBreaks);
   FFlow := nil;
@@ -184,7 +190,7 @@ begin
   inherited Destroy;
 end;
 
-procedure TAtlasIdeDebugReturnValues.Drop;
+procedure TAtlasIdeDebugReturnValuesView.Drop;
 var
   mHad: Boolean;
 begin
@@ -192,7 +198,7 @@ begin
   begin
     FTimer.Enabled := False;
   end;
-  TAtlasDebugStopProgressSlot.Get.StopDiscard(FProgress);
+  FOwner.FDebug.StopLogic.StopProgress.StopDiscard(FProgress);
   ResetPrepared;
   ForgetHit;
   mHad := NoteShown;
@@ -203,13 +209,13 @@ begin
   end;
 end;
 
-procedure TAtlasIdeDebugReturnValues.ResetPrepared;
+procedure TAtlasIdeDebugReturnValuesView.ResetPrepared;
 begin
   FPrepared := Default(TPrepared);
   FPrepared.Stop := TAtlasReturnStop.Create('', -1, -1);
 end;
 
-procedure TAtlasIdeDebugReturnValues.SessionStarted;
+procedure TAtlasIdeDebugReturnValuesView.SessionStarted;
 begin
   FFlow.Cancel;
   TAtlasIdeBreakpoints.RemoveAll(FBreaks);
@@ -217,7 +223,7 @@ begin
   FValues.Clear;
 end;
 
-procedure TAtlasIdeDebugReturnValues.SessionStopped;
+procedure TAtlasIdeDebugReturnValuesView.SessionStopped;
 begin
   // Ergebnisse des eben beendeten Schritts zeigen (Finish hat sie im Filter abgelegt).
   if NoteShown then
@@ -229,18 +235,18 @@ begin
     FTimer.Enabled := False;
   end;
   ResetPrepared;
-  if not Enabled then
+  if not TAtlasIdeDebugReturnValues.Enabled then
   begin
     Exit;
   end;
-  TAtlasDebugStopProgressSlot.Get.StopRestart(FProgress, TAtlasIdeDebugSession.StopCount);
+  FOwner.FDebug.StopLogic.StopProgress.StopRestart(FProgress, FOwner.FDebug.Session.StopCount);
   if ReadLocation then
   begin
     Ask;
   end;
 end;
 
-procedure TAtlasIdeDebugReturnValues.SessionResumed;
+procedure TAtlasIdeDebugReturnValuesView.SessionResumed;
 begin
   // Eigene Schritte des Ablaufs meldet die Sitzung nicht; ein Weiterlaufen des Benutzers nimmt die Anzeige weg.
   if not FFlow.Active then
@@ -249,7 +255,7 @@ begin
   end;
 end;
 
-procedure TAtlasIdeDebugReturnValues.SessionEnded;
+procedure TAtlasIdeDebugReturnValuesView.SessionEnded;
 begin
   FFlow.Cancel;
   TAtlasIdeBreakpoints.RemoveAll(FBreaks);
@@ -257,7 +263,7 @@ begin
 end;
 
 /// <summary>Ort (aufgelöste Datei, Zeile ab 0) und Stapeltiefe des Halts (-1 ohne); False ohne Quelltext.</summary>
-function CurrentStop(out AStop: TAtlasReturnStop): Boolean;
+function CurrentStop(ADebug: TAtlasDebugContext; out AStop: TAtlasReturnStop): Boolean;
 var
   mThread: IOTAThread;
   mFileName: string;
@@ -268,7 +274,7 @@ begin
   Result := TAtlasIdeBreakpoints.Position(mThread, mFileName, mLine);
   if Result then
   begin
-    mFileName := TAtlasIdeDebugSources.Resolve(mFileName);
+    mFileName := ADebug.Sources.Resolve(mFileName);
     Result := mFileName <> '';
   end;
   if TAtlasIdeDebugSession.StackDepth(mThread, mDepth) <> TAtlasDebugStackRead.Ready then
@@ -278,13 +284,15 @@ begin
   AStop := TAtlasReturnStop.Create(mFileName, mLine, mDepth);
 end;
 
-function TAtlasIdeDebugReturnValues.ReadLocation: Boolean;
+{ TAtlasIdeDebugReturnValuesView }
+
+function TAtlasIdeDebugReturnValuesView.ReadLocation: Boolean;
 var
   mStop: TAtlasReturnStop;
   mHas: Boolean;
 begin
-  mHas := CurrentStop(mStop);
-  case TAtlasDebugStopProgressSlot.Get.StopLocate(FProgress, TAtlasIdeDebugSession.StoppedThread = nil,
+  mHas := CurrentStop(FOwner.FDebug, mStop);
+  case FOwner.FDebug.StopLogic.StopProgress.StopLocate(FProgress, TAtlasIdeDebugSession.StoppedThread = nil,
     mHas and not IsOwn(mStop.FileName), mHas and (mStop.Depth >= 0), cLocationRetries) of
     TAtlasStopLocation.Retry:
       begin
@@ -299,8 +307,9 @@ begin
   Result := SourceOf(mStop.FileName, FPrepared.Text);
 end;
 
-procedure TAtlasIdeDebugReturnValues.Ask;
+procedure TAtlasIdeDebugReturnValuesView.Ask;
 var
+  mOwner: TAtlasIdeDebugReturnValues;
   mOwn: TAtlasReturnWatch;
   mSession: TLspSession;
   mRequest: Integer;
@@ -308,7 +317,8 @@ begin
   FTimer.Enabled := False;
   FProgress.Phase := TAtlasStopPhase.Idle;
   // Umschalt+F8: die eigene Funktion um den Ausführungspunkt.
-  if TAtlasDebugReturnValuesSlot.Get.FunctionAt(FPrepared.Text, FPrepared.Stop.FileName, FPrepared.Stop.Line, mOwn) then
+  if FOwner.FDebug.ValueLogic.ReturnValues.FunctionAt(FPrepared.Text, FPrepared.Stop.FileName, FPrepared.Stop.Line,
+    mOwn) then
   begin
     FPrepared.Own := [mOwn];
   end;
@@ -324,44 +334,51 @@ begin
   end;
   // Im Hauptthread: Die Sitzung führt ihre Dokumentstände nicht threadsicher.
   mSession.Sync(FPrepared.Stop.FileName, FPrepared.Text);
-  mRequest := TAtlasDebugStopProgressSlot.Get.StopNextRequest(FProgress);
-  FRun(cAtlasStepIntoCommand, TAtlasDebugStepIntoSlot.Get.Arguments(TLspSession.PathToUri(FPrepared.Stop.FileName),
+  mRequest := FOwner.FDebug.StopLogic.StopProgress.StopNextRequest(FProgress);
+  // Der Besitzer überlebt die Ansicht: Die Antwort darf nur ihn anfassen.
+  mOwner := FOwner;
+  FRun(cAtlasStepIntoCommand, FOwner.FDebug.RunLogic.StepInto.Arguments(TLspSession.PathToUri(FPrepared.Stop.FileName),
     FPrepared.Stop.Line), cRequestTimeoutMs,
     procedure(AAnswer: string)
     begin
-      if TAtlasIdeDebugReturnValues.FInstance <> nil then
+      if mOwner.FInstance <> nil then
       begin
-        TAtlasIdeDebugReturnValues.FInstance.Accept(mRequest, AAnswer);
+        mOwner.FInstance.Accept(mRequest, AAnswer);
       end;
     end);
 end;
 
-procedure TAtlasIdeDebugReturnValues.Accept(ARequest: Integer; const AAnswer: string);
+function TAtlasIdeDebugReturnValuesView.IsOwn(const AFileName: string): Boolean;
+begin
+  Result := FOwner.FDebug.CallStackLogic.IsOwnFile(FOwner.FDebug.Sources.OwnCode, AFileName);
+end;
+
+procedure TAtlasIdeDebugReturnValuesView.Accept(ARequest: Integer; const AAnswer: string);
 var
   mJson: TJSONValue;
   mAnswer: TAtlasStepAnswer;
 begin
-  if not TAtlasDebugStopProgressSlot.Get.StopIsNewest(FProgress, ARequest)
-    or (FProgress.Stop <> TAtlasIdeDebugSession.StopCount) or (AAnswer = '') then
+  if not FOwner.FDebug.StopLogic.StopProgress.StopIsNewest(FProgress, ARequest)
+    or (FProgress.Stop <> FOwner.FDebug.Session.StopCount) or (AAnswer = '') then
   begin
     Exit;
   end;
   mJson := TJSONObject.ParseJSONValue(AAnswer);
   try
-    if TAtlasDebugStepIntoSlot.Get.ReadAnswer(mJson, mAnswer) then
+    if FOwner.FDebug.RunLogic.StepInto.ReadAnswer(mJson, mAnswer) then
     begin
-      FPrepared.Calls := TAtlasDebugReturnValuesSlot.Get.Watches(mAnswer, SourceOf, IsOwn);
+      FPrepared.Calls := FOwner.FDebug.ValueLogic.ReturnValues.Watches(mAnswer, SourceOf, IsOwn);
     end;
   finally
     mJson.Free;
   end;
 end;
 
-procedure TAtlasIdeDebugReturnValues.Traced(AKind: TAtlasTraceKind; AOrigin: TAtlasTraceOrigin);
+procedure TAtlasIdeDebugReturnValuesView.Traced(AKind: TAtlasTraceKind; AOrigin: TAtlasTraceOrigin);
 var
   mHad: Boolean;
 begin
-  if (AOrigin <> TAtlasTraceOrigin.User) or FFlow.Active or not Enabled then
+  if (AOrigin <> TAtlasTraceOrigin.User) or FFlow.Active or not TAtlasIdeDebugReturnValues.Enabled then
   begin
     Exit;
   end;
@@ -373,7 +390,7 @@ begin
     ForgetHit;
     TAtlasDebugLineEnd.Invalidate;
   end;
-  if (FProgress.Stop <> TAtlasIdeDebugSession.StopCount) or (FPrepared.Stop.Depth < 0) then
+  if (FProgress.Stop <> FOwner.FDebug.Session.StopCount) or (FPrepared.Stop.Depth < 0) then
   begin
     Exit;
   end;
@@ -388,7 +405,7 @@ begin
   end;
 end;
 
-procedure TAtlasIdeDebugReturnValues.Arm(AMode: TAtlasReturnMode; const AWatches: TArray<TAtlasReturnWatch>);
+procedure TAtlasIdeDebugReturnValuesView.Arm(AMode: TAtlasReturnMode; const AWatches: TArray<TAtlasReturnWatch>);
 var
   mIndex, mCount: Integer;
   mBreak: IOTABreakpoint;
@@ -419,7 +436,7 @@ begin
   end;
 end;
 
-function TAtlasIdeDebugReturnValues.Filter(AStop: TAtlasDebugStop): Boolean;
+function TAtlasIdeDebugReturnValuesView.Filter(AStop: TAtlasDebugStop): Boolean;
 var
   mStop: TAtlasReturnStop;
 begin
@@ -430,7 +447,7 @@ begin
   end;
   mStop := TAtlasReturnStop.Create('', -1, -1);
   try
-    CurrentStop(mStop);
+    CurrentStop(FOwner.FDebug, mStop);
     if AStop <> TAtlasDebugStop.Paused then
     begin
       // Exception: Der Benutzer soll sehen, wo es gekracht hat.
@@ -452,7 +469,7 @@ begin
   end;
 end;
 
-function TAtlasIdeDebugReturnValues.Apply(AAction: TAtlasReturnAction): Boolean;
+function TAtlasIdeDebugReturnValuesView.Apply(AAction: TAtlasReturnAction): Boolean;
 var
   mAction: TAtlasReturnAction;
 begin
@@ -464,26 +481,26 @@ begin
   end;
   case mAction of
     TAtlasReturnAction.Return:
-      Result := TAtlasIdeDebugSession.RunMode(ormRunUntilReturn);
+      Result := FOwner.FDebug.Session.RunMode(ormRunUntilReturn);
     TAtlasReturnAction.Resume:
-      Result := TAtlasIdeDebugSession.RunMode(ormRun);
+      Result := FOwner.FDebug.Session.RunMode(ormRun);
     TAtlasReturnAction.StepOver:
-      Result := TAtlasIdeDebugSession.RunMode(ormStmtStepOver);
+      Result := FOwner.FDebug.Session.RunMode(ormStmtStepOver);
   else
     Result := False;
   end;
 end;
 
-procedure TAtlasIdeDebugReturnValues.Collect;
+procedure TAtlasIdeDebugReturnValuesView.Collect;
 var
   mValue: string;
   mOk: Boolean;
 begin
-  TAtlasIdeDebugSession.BeginInternal;
+  FOwner.FDebug.Session.BeginInternal;
   try
     mOk := TAtlasIdeDebugEvaluator.Evaluate('Result', TAtlasVisualizerEvaluation.Fields, cEvaluateMs, mValue);
   finally
-    TAtlasIdeDebugSession.EndInternal;
+    FOwner.FDebug.Session.EndInternal;
   end;
   if not mOk or (mValue = '') then
   begin
@@ -492,7 +509,7 @@ begin
   FValues.Add(FFlow.Current, mValue, Now);
 end;
 
-procedure TAtlasIdeDebugReturnValues.Finish(const AStop: TAtlasReturnStop);
+procedure TAtlasIdeDebugReturnValuesView.Finish(const AStop: TAtlasReturnStop);
 var
   mPlace: TAtlasReturnStop;
   mText: string;
@@ -512,13 +529,14 @@ begin
   end;
 end;
 
-function TAtlasIdeDebugReturnValues.NoteText(const AFileName: string; ALine: Integer; out ALineText: string): string;
+function TAtlasIdeDebugReturnValuesView.NoteText(const AFileName: string; ALine: Integer;
+  out ALineText: string): string;
 begin
   ALineText := FLineText;
   Result := FValues.LineText(AFileName, ALine);
 end;
 
-function TAtlasIdeDebugReturnValues.NoteShown: Boolean;
+function TAtlasIdeDebugReturnValuesView.NoteShown: Boolean;
 var
   mFileName: string;
   mLine: Integer;
@@ -526,7 +544,7 @@ begin
   Result := FValues.Shown(mFileName, mLine);
 end;
 
-procedure TAtlasIdeDebugReturnValues.HistoryItems(out AHint, AHeader: string; out ALines: TArray<string>);
+procedure TAtlasIdeDebugReturnValuesView.HistoryItems(out AHint, AHeader: string; out ALines: TArray<string>);
 var
   mEntries: TArray<TAtlasReturnEntry>;
   mIndex: Integer;
@@ -538,18 +556,27 @@ begin
   SetLength(ALines, Length(mEntries));
   for mIndex := 0 to High(mEntries) do
   begin
-    ALines[mIndex] := TAtlasDebugReturnValuesSlot.Get.HistoryLine(mEntries[mIndex]);
+    ALines[mIndex] := FOwner.FDebug.ValueLogic.ReturnValues.HistoryLine(mEntries[mIndex]);
   end;
 end;
 
-class procedure TAtlasIdeDebugReturnValues.Start(const ASession: TAtlasReturnValuesSessionFunc;
+{ TAtlasIdeDebugReturnValues }
+
+constructor TAtlasIdeDebugReturnValues.Create(ADebug: TAtlasDebugContext);
+begin
+  inherited Create;
+  FDebug := ADebug;
+end;
+
+procedure TAtlasIdeDebugReturnValues.Start(const ASession: TAtlasReturnValuesSessionFunc;
   const ARun: TAtlasDebugHostRunner);
 begin
   if FInstance = nil then
   begin
-    FInstance := TAtlasIdeDebugReturnValues.Create(ASession, ARun);
+    FInstance := TAtlasIdeDebugReturnValuesView.Create(Self, ASession, ARun);
     FInstance.Listen;
-    TAtlasIdeDebugTrace.AddStepHandler(cName, [TAtlasTraceKind.StepOver, TAtlasTraceKind.RunUntilReturn],
+    FDebug.Trace.AddStepHandler(TAtlasIdeDebugReturnValuesView.cName, [TAtlasTraceKind.StepOver,
+      TAtlasTraceKind.RunUntilReturn],
       procedure(AKind: TAtlasTraceKind; AOrigin: TAtlasTraceOrigin)
       begin
         if FInstance <> nil then
@@ -557,36 +584,36 @@ begin
           FInstance.Traced(AKind, AOrigin);
         end;
       end);
-    TAtlasIdeDebugSession.SetNamedStopFilter(cName,
+    FDebug.Session.SetNamedStopFilter(TAtlasIdeDebugReturnValuesView.cName,
       function(AStop: TAtlasDebugStop): Boolean
       begin
         Result := (FInstance <> nil) and FInstance.Filter(AStop);
       end);
   end;
-  TAtlasIdeDebugSession.Start;
+  FDebug.Session.Start;
   if TAtlasIdeDebugSession.StoppedThread <> nil then
   begin
     FInstance.SessionStopped;
   end;
 end;
 
-class procedure TAtlasIdeDebugReturnValues.Release;
+procedure TAtlasIdeDebugReturnValues.Release;
 var
-  mInstance: TAtlasIdeDebugReturnValues;
+  mInstance: TAtlasIdeDebugReturnValuesView;
 begin
   if FInstance = nil then
   begin
     Exit;
   end;
-  TAtlasIdeDebugSession.SetNamedStopFilter(cName, nil);
-  TAtlasIdeDebugTrace.RemoveHandler(cName);
+  FDebug.Session.SetNamedStopFilter(TAtlasIdeDebugReturnValuesView.cName, nil);
+  FDebug.Trace.RemoveHandler(TAtlasIdeDebugReturnValuesView.cName);
   mInstance := FInstance;
   FInstance := nil;
   mInstance.Free;
   TAtlasDebugLineEnd.Invalidate;
 end;
 
-class function TAtlasIdeDebugReturnValues.Started: Boolean;
+function TAtlasIdeDebugReturnValues.Started: Boolean;
 begin
   Result := FInstance <> nil;
 end;

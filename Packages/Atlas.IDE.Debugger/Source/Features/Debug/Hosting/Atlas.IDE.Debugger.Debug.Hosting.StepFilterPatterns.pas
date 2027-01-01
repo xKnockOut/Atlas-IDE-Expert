@@ -16,11 +16,13 @@ uses
   Vcl.Controls,
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
-  Vcl.ComCtrls;
+  Vcl.ComCtrls,
+  Atlas.IDE.Debugger.Debug.Hosting.Logic;
 
 type
   TAtlasStepFilterPatterns = class(TPanel)
   private
+    FDebug: TAtlasDebugLogic;
     FEdit: TEdit;
     FAdd: TButton;
     FRemove: TButton;
@@ -51,6 +53,8 @@ type
     procedure ListKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
     /// <summary>Muster in der Liste bearbeitet: übernehmen oder alten Text behalten.</summary>
     procedure ListEdited(Sender: TObject; Item: TListItem; var S: string);
+    /// <summary>Setzt die Dienste und zeigt, was ohne sie leer blieb.</summary>
+    procedure SetDebug(AValue: TAtlasDebugLogic);
   public
     /// <summary>Eingabezeile oben in AFrame an ATop, die Liste füllt den Rest von AFrame. AFrame ist Besitzer;
     /// seine Auflösung bestimmt die Größen.</summary>
@@ -81,6 +85,8 @@ type
     property List: TListView read FList;
     /// <summary>Aktuelle Muster.</summary>
     property Patterns: TArray<string> read FPatterns;
+    /// <summary>Dienste des Debuggers; der Frame setzt sie, sobald er sie hat.</summary>
+    property Debug: TAtlasDebugLogic read FDebug write SetDebug;
   end;
 
 implementation
@@ -90,7 +96,6 @@ uses
   System.SysUtils,
   Winapi.Windows,
   Atlas.Text.StepFilter,
-  Atlas.IDE.Debugger.Debug.Hosting.RunLogic,
   Atlas.IDE.Debugger.Debug.Hosting.SteppingTexts;
 
 const
@@ -104,7 +109,8 @@ const
 
 { TAtlasStepFilterPatterns }
 
-constructor TAtlasStepFilterPatterns.CreateIn(AFrame: TWinControl; ATop: Integer; AOnChange: TNotifyEvent);
+constructor TAtlasStepFilterPatterns.CreateIn(AFrame: TWinControl; ATop: Integer;
+  AOnChange: TNotifyEvent);
 begin
   inherited Create(AFrame);
   FOnChange := AOnChange;
@@ -127,6 +133,12 @@ begin
   FEdit.OnChange := EditChange;
   FEdit.OnKeyDown := EditKeyDown;
   BuildList(AFrame);
+end;
+
+procedure TAtlasStepFilterPatterns.SetDebug(AValue: TAtlasDebugLogic);
+begin
+  FDebug := AValue;
+  UpdateButtons;
 end;
 
 class function TAtlasStepFilterPatterns.AddButton(AOwner: TComponent; AParent: TWinControl; APPI: Integer;
@@ -238,7 +250,7 @@ end;
 
 procedure TAtlasStepFilterPatterns.UpdateButtons;
 begin
-  FAdd.Enabled := TAtlasDebugStepFilterSlot.Get.CanAddPattern(FPatterns, FEdit.Text);
+  FAdd.Enabled := (FDebug <> nil) and FDebug.RunLogic.StepFilter.CanAddPattern(FPatterns, FEdit.Text);
   FRemove.Enabled := FList.HandleAllocated and (FList.Selected <> nil);
 end;
 
@@ -313,7 +325,7 @@ end;
 
 function TAtlasStepFilterPatterns.AddPattern: Boolean;
 begin
-  Result := TAtlasDebugStepFilterSlot.Get.CanAddPattern(FPatterns, FEdit.Text);
+  Result := FDebug.RunLogic.StepFilter.CanAddPattern(FPatterns, FEdit.Text);
   if not Result then
   begin
     Exit;
@@ -361,7 +373,7 @@ function TAtlasStepFilterPatterns.ReplacePattern(AIndex: Integer; const AText: s
 var
   mText: string;
 begin
-  Result := TAtlasDebugStepFilterSlot.Get.CanReplacePattern(FPatterns, AIndex, AText);
+  Result := FDebug.RunLogic.StepFilter.CanReplacePattern(FPatterns, AIndex, AText);
   mText := Trim(AText);
   if not Result or (FPatterns[AIndex] = mText) then
   begin
