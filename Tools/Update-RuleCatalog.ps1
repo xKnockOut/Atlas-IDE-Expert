@@ -268,6 +268,10 @@ $PartPrefix = 'Rules.Internals.Catalog.Data.'
 $CompilerLevelParts = [ordered]@{ 'A' = 'CompilerSyntax'; 'B' = 'CompilerNames'; 'T' = 'CompilerTypes' }
 # Kennungen der Regeln, die find-bugs im Teil Ownership abgibt (Wortteile der Kennung, getrennt durch -).
 $OwnershipPattern = '(^|-)(free|freed|leak|leaked|owned|owner|destroy|destructor|dangling)(-|$)'
+# Dazu die Regeln zu Besitz und Lebensdauer, deren Kennung es nicht verrät.
+$OwnershipRules = @('anonymous-method-self-cycle', 'create-result-discarded', 'create-to-const-interface-param',
+    'create-without-assignment', 'event-handler-not-unhooked', 'interface-cycle-without-weak', 'interface-object-mixed',
+    'multiple-create-in-try')
 
 function ConvertTo-DelphiLine([string] $Line) {
     $Chunks = for ($I = 0; $I -lt [Math]::Max(1, $Line.Length); $I += 200) {
@@ -316,7 +320,8 @@ function Get-PartName($Rule) {
     }
     # find-bugs füllt eine Unit bis zur Grenze: Regeln zu Freigabe und Besitz von Objekten (Leck-Regeln) stehen im
     # Teil Ownership.
-    if ($Rule.group -eq 'find-bugs' -and ([string]$Rule.id) -match $OwnershipPattern) {
+    if ($Rule.group -eq 'find-bugs' -and
+        (([string]$Rule.id) -match $OwnershipPattern -or $OwnershipRules -contains [string]$Rule.id)) {
         return 'Ownership'
     }
     (@(([string]$Rule.group) -split '-') | ForEach-Object { $_.Substring(0, 1).ToUpperInvariant() + $_.Substring(1) }) -join ''
@@ -405,7 +410,8 @@ function New-LanguageUnit([string] $Key, [string] $Source) {
     $Text = New-Object System.Text.StringBuilder
     [void]$Text.Append((Unit-Head $Name "Regelkatalog aus $Source als JSON, zusammengesetzt aus den Teil-Units." @(
         "Erzeugt von Tools/Update-RuleCatalog.ps1 aus Katalog\$Source.",
-        "Nicht von Hand ändern. Die Regeln stehen in den Teil-Units $Name.* (eine je Gruppe).")))
+        "Nicht von Hand ändern. Die Regeln stehen in den Teil-Units $Name.*: eine je Gruppe, compiler nach Stufe",
+        'geteilt; aus find-bugs stehen die Regeln zu Besitz und Freigabe im Teil Ownership.')))
     [void]$Text.Append("`r`ninterface`r`n`r`n")
     [void]$Text.Append("/// <summary>Der Katalog aus $Source als JSON, Regeln nach Gruppen geordnet.</summary>`r`n")
     [void]$Text.Append("function RuleCatalog${Key}Json: string;`r`n`r`nimplementation`r`n`r`nuses`r`n  System.SysUtils,`r`n  ")
