@@ -5589,6 +5589,9 @@
         <DCCReference Include="Atlas.Plugin\Diagnostics\Atlas.Plugin.Diagnostics.UserIdle.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.WorkerSlot.pas"/>
         <DCCReference Include="Atlas.Plugin\Diagnostics\Atlas.Plugin.Diagnostics.WorkerSlot.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Dialogs\Atlas.Plugin.Dialogs.Contract.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Dialogs\Atlas.Plugin.Dialogs.Flow.pas"/>
+        <DCCReference Include="Atlas.Plugin\Dialogs\Atlas.Plugin.Dialogs.Flow.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Documentation\Atlas.Plugin.Documentation.Contract.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Documentation\Atlas.Plugin.Documentation.Layout.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Documentation\Atlas.Plugin.Documentation.Signature.pas"/>
@@ -6131,6 +6134,7 @@
         <DCCReference Include="Support\Atlas.Tests.DebugLogic.pas"/>
         <DCCReference Include="Support\Atlas.Tests.DebugTargetFake.pas"/>
         <DCCReference Include="Support\Atlas.Tests.DesignSurfaceFake.pas"/>
+        <DCCReference Include="Support\Atlas.Tests.DialogCalls.pas"/>
         <DCCReference Include="Support\Atlas.Tests.DialogSmoke.pas"/>
         <DCCReference Include="Support\Atlas.Tests.DUnitXProject.pas"/>
         <DCCReference Include="Support\Atlas.Tests.EditingTestUnits.pas"/>
