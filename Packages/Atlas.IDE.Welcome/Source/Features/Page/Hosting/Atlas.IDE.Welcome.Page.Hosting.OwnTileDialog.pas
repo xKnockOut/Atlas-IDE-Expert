@@ -27,6 +27,7 @@ type
   /// <summary>Bearbeitet eine eigene Kachel.</summary>
   TAtlasOwnTileDialog = class(TAtlasDialog)
   private
+    FRules: IAtlasOwnTileInputRules;
     FTile: TAtlasOwnTile;
     FReadOnly: Boolean;
     FShown: Boolean;
@@ -59,11 +60,14 @@ type
   protected
     procedure DoShow; override;
   public
-    /// <summary>Dialog mit den Angaben von ATile; AChoices liefert Abfragen, Vorschau und Befehle.</summary>
-    constructor CreateFor(const ATile: TAtlasOwnTile; const AChoices: IAtlasOwnTileChoices);
+    /// <summary>Dialog mit den Angaben von ATile; AChoices liefert Abfragen, Vorschau und Befehle, ARules prüft
+    /// die Eingaben.</summary>
+    constructor CreateFor(const ATile: TAtlasOwnTile; const AChoices: IAtlasOwnTileChoices;
+      const ARules: IAtlasOwnTileInputRules);
     /// <summary>Modal zeigen; True mit den neuen Angaben in ATile nach „OK“. Eine Kachel der .atlas bleibt immer,
     /// wie sie ist.</summary>
-    class function Execute(var ATile: TAtlasOwnTile; const AChoices: IAtlasOwnTileChoices): Boolean; static;
+    class function Execute(var ATile: TAtlasOwnTile; const AChoices: IAtlasOwnTileChoices;
+      const ARules: IAtlasOwnTileInputRules): Boolean; static;
     /// <summary>Felder der Art AKind.</summary>
     function Page(AKind: TAtlasOwnTileKind): TAtlasOwnTilePage;
     /// <summary>Angaben der Felder für die Ablage.</summary>
@@ -86,7 +90,6 @@ uses
   Vcl.Controls,
   Atlas.IDE.Welcome.Page.Hosting.OwnTileLinksPage,
   Atlas.IDE.Welcome.Page.Hosting.OwnTileTexts,
-  Atlas.IDE.Welcome.Page.Hosting.Rules,
   Atlas.Plugin.Style.Signal,
   Atlas.Vcl.Forms.Strings;
 
@@ -99,10 +102,12 @@ const
 
 { TAtlasOwnTileDialog }
 
-constructor TAtlasOwnTileDialog.CreateFor(const ATile: TAtlasOwnTile; const AChoices: IAtlasOwnTileChoices);
+constructor TAtlasOwnTileDialog.CreateFor(const ATile: TAtlasOwnTile; const AChoices: IAtlasOwnTileChoices;
+  const ARules: IAtlasOwnTileInputRules);
 begin
   inherited CreateDialog(nil, TAtlasOwnTileEditTexts.Text(TAtlasOwnTileEditTextId.DialogTitle), cWidth);
-  FTile := TAtlasWelcomeRules.OwnTiles.ForDialog(ATile);
+  FRules := ARules;
+  FTile := FRules.ForDialog(ATile);
   FReadOnly := ATile.Source = TAtlasOwnTileSource.Team;
   BuildHead;
   BuildPages(AChoices);
@@ -114,11 +119,12 @@ begin
   ActiveControl := FTitle;
 end;
 
-class function TAtlasOwnTileDialog.Execute(var ATile: TAtlasOwnTile; const AChoices: IAtlasOwnTileChoices): Boolean;
+class function TAtlasOwnTileDialog.Execute(var ATile: TAtlasOwnTile; const AChoices: IAtlasOwnTileChoices;
+  const ARules: IAtlasOwnTileInputRules): Boolean;
 var
   mDialog: TAtlasOwnTileDialog;
 begin
-  mDialog := TAtlasOwnTileDialog.CreateFor(ATile, AChoices);
+  mDialog := TAtlasOwnTileDialog.CreateFor(ATile, AChoices, ARules);
   try
     Result := mDialog.ShowModal = mrOk;
     if Result then
@@ -159,13 +165,13 @@ begin
   FHost := AddRow(cHostHeight);
   // Der Abstand steht über jeder Zeile der Seite.
   FHost.Margins.Top := 0;
-  FPages[TAtlasOwnTileKind.Query] := TAtlasOwnTileQueryPage.CreateQuery(Self, FHost, FTile, AChoices);
+  FPages[TAtlasOwnTileKind.Query] := TAtlasOwnTileQueryPage.CreateQuery(Self, FHost, FTile, AChoices, FRules);
   FPages[TAtlasOwnTileKind.Note] := TAtlasOwnTileNotePage.CreateNote(Self, FHost, FTile,
     procedure
     begin
       Accept;
     end);
-  FPages[TAtlasOwnTileKind.Links] := TAtlasOwnTileLinksPage.CreateLinks(Self, FHost, FTile, AChoices);
+  FPages[TAtlasOwnTileKind.Links] := TAtlasOwnTileLinksPage.CreateLinks(Self, FHost, FTile, AChoices, FRules);
   FPages[TAtlasOwnTileKind.Numbers] := TAtlasOwnTileNumbersPage.CreateNumbers(Self, FHost);
   for mPage in FPages do
   begin
@@ -245,7 +251,7 @@ end;
 
 function TAtlasOwnTileDialog.GetOwnTile: TAtlasOwnTile;
 begin
-  Result := TAtlasWelcomeRules.OwnTiles.Clean(Entered);
+  Result := FRules.Clean(Entered);
 end;
 
 procedure TAtlasOwnTileDialog.UpdateState;
@@ -264,7 +270,7 @@ begin
     Exit;
   end;
   mTile := Entered;
-  mMissing := TAtlasWelcomeRules.OwnTiles.Missing(mTile);
+  mMissing := FRules.Missing(mTile);
   FOk.Enabled := mMissing = TAtlasOwnTileMissing.None;
   FNote.ShowNote(TAtlasOwnTileEditTexts.Missing(mMissing), TAtlasSignalKind.Info);
   FTitle.TextHint := '';

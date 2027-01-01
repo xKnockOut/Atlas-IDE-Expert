@@ -33,7 +33,8 @@ uses
   Atlas.Plugin.Status.Contract,
   Atlas.IDE.Welcome.Page.Hosting.Frame,
   Atlas.IDE.Welcome.Page.Contract.Sources,
-  Atlas.IDE.Welcome.Page.Contract;
+  Atlas.IDE.Welcome.Page.Contract,
+  Atlas.IDE.Welcome.Page.Contract.Rules;
 
 type
 
@@ -46,6 +47,7 @@ type
     cButtonGap = 6;
     cButtonPadding = 16;
   private
+    FRules: IAtlasWelcomeStatusRules;
     FSource: IAtlasStateSource;
     FBox: TAtlasWelcomeCanvas;
     FBar: TPanel;
@@ -76,7 +78,8 @@ type
   protected
     function BodyHeight: Integer; override;
   public
-    constructor Create(AOwner: TComponent); override;
+    /// <summary>Leerer Bereich; die Ansicht entscheidet und formatiert nach ARules.</summary>
+    constructor Create(AOwner: TComponent; const ARules: IAtlasWelcomeStatusRules); reintroduce;
     procedure UpdateContent; override;
     /// <summary>Zeile an Y (Koordinaten der Zeichenfläche); -1 = keine.</summary>
     function HitTest(AY: Integer): Integer;
@@ -110,8 +113,7 @@ uses
   System.Math,
   Vcl.Themes,
   Atlas.Plugin.Product.Version,
-  Atlas.IDE.Welcome.Page.Hosting.Texts,
-  Atlas.IDE.Welcome.Page.Hosting.Rules;
+  Atlas.IDE.Welcome.Page.Hosting.Texts;
 
 const
   /// <summary>Abstand zwischen dem Text und dem rechtsbündigen Zusatz (logische Pixel bei 96 dpi).</summary>
@@ -119,11 +121,12 @@ const
 
 { TAtlasWelcomeStateFrame }
 
-constructor TAtlasWelcomeStateFrame.Create(AOwner: TComponent);
+constructor TAtlasWelcomeStateFrame.Create(AOwner: TComponent; const ARules: IAtlasWelcomeStatusRules);
 var
   mKind: TAtlasStateButton;
 begin
   inherited Create(AOwner);
+  FRules := ARules;
   FHintRow := -1;
   FBarRows := 1;
   FBar := TPanel.Create(Self);
@@ -185,7 +188,7 @@ begin
   begin
     mWanted[mKind] := False;
   end;
-  for mKind in TAtlasWelcomeRules.Status.StateButtons(FRows) do
+  for mKind in FRules.StateButtons(FRows) do
   begin
     mWanted[mKind] := True;
   end;

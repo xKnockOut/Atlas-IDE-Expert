@@ -9,7 +9,8 @@ unit Atlas.IDE.Welcome.Page.Hosting.ContinueTexts;
 interface
 
 uses
-  Atlas.IDE.Welcome.Page.Contract;
+  Atlas.IDE.Welcome.Page.Contract,
+  Atlas.IDE.Welcome.Page.Contract.Rules;
 
 type
 
@@ -27,7 +28,8 @@ type
     /// <summary>„7 Reiter“ bzw. „1 Reiter“.</summary>
     class function TabsText(ACount: Integer): string; static;
     /// <summary>„gerade eben“, „vor 5 Min.“, „vor 2 Std.“, „gestern 18:40“ bzw. Datum mit Uhrzeit.</summary>
-    class function AgeText(AAtUtc, ANowUtc: TDateTime): string; static;
+    class function AgeText(AAtUtc, ANowUtc: TDateTime; const ARules: IAtlasWelcomeContinueRules): string;
+      static;
     /// <summary>Zeile eines Commits: „abc1234 Betreff — Autor · Kunde.pas“.</summary>
     class function CommitText(const ACommit: TAtlasContinueCommit): string; static;
     /// <summary>Tooltip eines Commits: Kurz-Hash, Betreff, Autor, Datum und Dateien.</summary>
@@ -35,7 +37,8 @@ type
     /// <summary>Tooltip eines Arbeitsstands: Projekt, Reiter, Zeitpunkt und letzte Stelle.</summary>
     class function HintFor(const AEntry: TAtlasContinueEntry): string; static;
     /// <summary>Spalten einer Zeile der Liste „Gemerkt“: Art, Text, Datei und Zeile, Projekt.</summary>
-    class function SavedCells(const AItem: TAtlasSavedItem): TArray<string>; static;
+    class function SavedCells(const AItem: TAtlasSavedItem;
+      const ARules: IAtlasWelcomeContinueRules): TArray<string>; static;
     /// <summary>Text zur Art einer gemerkten Stelle (Notiz, Lesezeichen, Favorit).</summary>
     class function KindText(AKind: TAtlasSavedKind): string; static;
     /// <summary>Aktuelle Zeit in UTC.</summary>
@@ -53,8 +56,7 @@ uses
   Atlas.Text.Uris,
   Atlas.IDE.Welcome.Page.Hosting.Age,
   Atlas.IDE.Welcome.Page.Hosting.ContinueIssues,
-  Atlas.IDE.Welcome.Page.Hosting.Texts,
-  Atlas.IDE.Welcome.Page.Hosting.Rules;
+  Atlas.IDE.Welcome.Page.Hosting.Texts;
 
 { TAtlasContinueTexts }
 
@@ -81,9 +83,10 @@ begin
   Result := TAtlasContinueIssueTexts.TabsText(ACount);
 end;
 
-class function TAtlasContinueTexts.AgeText(AAtUtc, ANowUtc: TDateTime): string;
+class function TAtlasContinueTexts.AgeText(AAtUtc, ANowUtc: TDateTime;
+  const ARules: IAtlasWelcomeContinueRules): string;
 begin
-  Result := TAtlasWelcomeAge.Text(AAtUtc, ANowUtc);
+  Result := TAtlasWelcomeAge.Text(AAtUtc, ANowUtc, ARules);
 end;
 
 class function TAtlasContinueTexts.CommitText(const ACommit: TAtlasContinueCommit): string;
@@ -154,7 +157,8 @@ begin
   end;
 end;
 
-class function TAtlasContinueTexts.SavedCells(const AItem: TAtlasSavedItem): TArray<string>;
+class function TAtlasContinueTexts.SavedCells(const AItem: TAtlasSavedItem;
+  const ARules: IAtlasWelcomeContinueRules): TArray<string>;
 var
   mText, mProject: string;
 begin
@@ -168,7 +172,7 @@ begin
   begin
     mProject := TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeSavedAllProjects);
   end;
-  Result := [KindText(AItem.Kind), mText, TAtlasWelcomeRules.Work.Place(AItem), mProject];
+  Result := [KindText(AItem.Kind), mText, ARules.Place(AItem), mProject];
 end;
 
 class function TAtlasContinueTexts.KindText(AKind: TAtlasSavedKind): string;

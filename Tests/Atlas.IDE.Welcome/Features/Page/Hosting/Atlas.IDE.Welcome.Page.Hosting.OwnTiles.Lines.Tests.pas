@@ -69,7 +69,6 @@ uses
   Atlas.Plugin.Localization.Strings.Tests,
   Atlas.IDE.Welcome.Page.Hosting.OwnTiles.Lines,
   Atlas.IDE.Welcome.Page.Hosting.OwnTiles.Texts,
-  Atlas.IDE.Welcome.Page.Hosting.Rules,
   Atlas.IDE.Welcome.Page.Providers.Rules;
 
 /// <summary>Zeitpunkt der Tests (UTC).</summary>
@@ -115,10 +114,11 @@ var
   mHits: TAtlasOwnTileHits;
 begin
   mHits := Hits(5, 12);
-  Assert.AreEqual('12 · 2 min ago', TAtlasOwnTileLines.QueryNote(mHits, Noon));
+  Assert.AreEqual('12 · 2 min ago', TAtlasOwnTileLines.QueryNote(mHits, Noon, TAtlasWelcomeRuleProviders.All.Work));
   mHits.More := True;
-  Assert.AreEqual('12+ · 2 min ago', TAtlasOwnTileLines.QueryNote(mHits, Noon));
-  Assert.AreEqual('', TAtlasOwnTileLines.QueryNote(Hits(0, 0), Noon), 'nichts gefunden: kein Zusatz');
+  Assert.AreEqual('12+ · 2 min ago', TAtlasOwnTileLines.QueryNote(mHits, Noon, TAtlasWelcomeRuleProviders.All.Work));
+  Assert.AreEqual('', TAtlasOwnTileLines.QueryNote(Hits(0, 0), Noon, TAtlasWelcomeRuleProviders.All.Work),
+    'nichts gefunden: kein Zusatz');
 end;
 
 procedure TAtlasOwnTileLinesTests.QueryNoteFollowsTheState;
@@ -127,14 +127,15 @@ var
 begin
   mHits := Default(TAtlasOwnTileHits);
   mHits.Phase := TAtlasOwnTilePhase.Loading;
-  Assert.AreEqual('Loading …', TAtlasOwnTileLines.QueryNote(mHits, Noon));
+  Assert.AreEqual('Loading …', TAtlasOwnTileLines.QueryNote(mHits, Noon, TAtlasWelcomeRuleProviders.All.Work));
   mHits.Phase := TAtlasOwnTilePhase.Failed;
-  Assert.AreEqual('Failed', TAtlasOwnTileLines.QueryNote(mHits, Noon));
+  Assert.AreEqual('Failed', TAtlasOwnTileLines.QueryNote(mHits, Noon, TAtlasWelcomeRuleProviders.All.Work));
   mHits.Phase := TAtlasOwnTilePhase.NoTracker;
-  Assert.AreEqual('', TAtlasOwnTileLines.QueryNote(mHits, Noon));
+  Assert.AreEqual('', TAtlasOwnTileLines.QueryNote(mHits, Noon, TAtlasWelcomeRuleProviders.All.Work));
   mHits := Hits(5, 12);
   mHits.Phase := TAtlasOwnTilePhase.Failed;
-  Assert.AreEqual('12 · 2 min ago', TAtlasOwnTileLines.QueryNote(mHits, Noon), 'der alte Stand bleibt stehen');
+  Assert.AreEqual('12 · 2 min ago', TAtlasOwnTileLines.QueryNote(mHits, Noon, TAtlasWelcomeRuleProviders.All.Work),
+    'der alte Stand bleibt stehen');
 end;
 
 procedure TAtlasOwnTileLinesTests.OtherKindsNameThemselves;
@@ -312,8 +313,6 @@ begin
 end;
 
 initialization
-  // Wie die Shell beim Anmelden des Moduls. Kein Release: Andere Testunits brauchen die Regeln weiter.
-  TAtlasWelcomeRules.Use(TAtlasWelcomeRuleProviders.All);
   TDUnitX.RegisterTestFixture(TAtlasOwnTileLinesTests);
   TDUnitX.RegisterTestFixture(TAtlasOwnTileTextsTests);
 

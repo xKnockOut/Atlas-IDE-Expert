@@ -34,7 +34,8 @@ uses
   Vcl.Graphics,
   Atlas.IDE.Welcome.Page.Hosting.Frame,
   Atlas.IDE.Welcome.Page.Contract.Sources,
-  Atlas.IDE.Welcome.Page.Contract;
+  Atlas.IDE.Welcome.Page.Contract,
+  Atlas.IDE.Welcome.Page.Contract.Rules;
 
 type
 
@@ -60,11 +61,13 @@ type
     /// <summary>Kopfzeile: „Projekt · Branch“.</summary>
     class function TitleText(const ARow: TAtlasUnsavedRow): string; static;
     /// <summary>Zweite Zeile: was nicht gesichert ist und seit wann.</summary>
-    class function DetailText(const ARow: TAtlasUnsavedRow; ANowUtc: TDateTime): string; static;
+    class function DetailText(const ARow: TAtlasUnsavedRow; ANowUtc: TDateTime;
+      const ARules: IAtlasWelcomeStatusRules): string; static;
     /// <summary>Was nicht gesichert ist, z. B. „4 Dateien geändert“ oder „3 Commits nicht gepusht (main)“.</summary>
     class function WhatText(const AItem: TAtlasUnsavedItem): string; static;
     /// <summary>„seit 5 Min.“, „seit 3 Std.“, „seit 2 Tagen“; '' bei unbekanntem Alter.</summary>
-    class function AgeText(ASince, ANowUtc: TDateTime): string; static;
+    class function AgeText(ASince, ANowUtc: TDateTime; const ARules: IAtlasWelcomeStatusRules): string;
+      static;
     /// <summary>„Ansehen“ bzw. „Push …“.</summary>
     class function ButtonText(const AItem: TAtlasUnsavedItem): string; static;
     /// <summary>Text ohne Zeilen: „Alles gesichert“, ausgeblendete Einträge oder „wird abgefragt …“.</summary>
@@ -85,6 +88,7 @@ type
     cButtonHeight = 22;
     cButtonPadding = 10;
   private
+    FRules: IAtlasWelcomeStatusRules;
     FSource: IAtlasUnsavedSource;
     FBox: TAtlasWelcomeCanvas;
     FView: TAtlasUnsavedView;
@@ -122,7 +126,8 @@ type
   protected
     function BodyHeight: Integer; override;
   public
-    constructor Create(AOwner: TComponent); override;
+    /// <summary>Leerer Bereich; die Ansicht entscheidet und formatiert nach ARules.</summary>
+    constructor Create(AOwner: TComponent; const ARules: IAtlasWelcomeStatusRules); reintroduce;
     procedure UpdateContent; override;
     /// <summary>Zeile und Schaltfläche an X, Y (Koordinaten der Zeichenfläche).</summary>
     function HitTest(AX, AY: Integer): TAtlasUnsavedHit;
@@ -152,17 +157,17 @@ uses
   Vcl.Themes,
   Atlas.IDE.Welcome.Page.Hosting.Texts,
   Atlas.Plugin.Calls.Optional,
-  Atlas.IDE.Welcome.Page.Contract.Views,
-  Atlas.IDE.Welcome.Page.Hosting.Rules;
+  Atlas.IDE.Welcome.Page.Contract.Views;
 
 const
   cSeparator = ' · ';
 
 { TAtlasWelcomeUnsavedFrame }
 
-constructor TAtlasWelcomeUnsavedFrame.Create(AOwner: TComponent);
+constructor TAtlasWelcomeUnsavedFrame.Create(AOwner: TComponent; const ARules: IAtlasWelcomeStatusRules);
 begin
   inherited Create(AOwner);
+  FRules := ARules;
   FMenuRow := -1;
   FHintRow := -1;
   FBox := TAtlasWelcomeCanvas.Create(Self);
@@ -283,18 +288,19 @@ begin
   Result := string.Join(', ', AItems);
 end;
 
-class function TAtlasUnsavedTexts.DetailText(const ARow: TAtlasUnsavedRow; ANowUtc: TDateTime): string;
+class function TAtlasUnsavedTexts.DetailText(const ARow: TAtlasUnsavedRow; ANowUtc: TDateTime;
+  const ARules: IAtlasWelcomeStatusRules): string;
 var
   mAge, mPlaces: string;
 begin
   Result := WhatText(ARow.Item);
   // Externals bzw. Submodule (#1292): die Summe mit den Anteilen je Arbeitskopie.
-  mPlaces := TAtlasWelcomeRules.Status.PlacesText(ARow.Item, ARow.Name);
+  mPlaces := ARules.PlacesText(ARow.Item, ARow.Name);
   if mPlaces <> '' then
   begin
     Result := Result + ' (' + mPlaces + ')';
   end;
-  mAge := AgeText(ARow.Item.Since, ANowUtc);
+  mAge := AgeText(ARow.Item.Since, ANowUtc, ARules);
   if mAge <> '' then
   begin
     Result := Result + cSeparator + mAge;
@@ -392,7 +398,8 @@ begin
   end;
 end;
 
-class function TAtlasUnsavedTexts.AgeText(ASince, ANowUtc: TDateTime): string;
+class function TAtlasUnsavedTexts.AgeText(ASince, ANowUtc: TDateTime;
+  const ARules: IAtlasWelcomeStatusRules): string;
 var
   mValue: Integer;
   mAgeUnit: TAtlasUnsavedAgeUnit;
@@ -402,7 +409,7 @@ begin
   begin
     Exit;
   end;
-  TAtlasWelcomeRules.Status.UnsavedAge(ASince, ANowUtc, mValue, mAgeUnit);
+  ARules.UnsavedAge(ASince, ANowUtc, mValue, mAgeUnit);
   case mAgeUnit of
     TAtlasUnsavedAgeUnit.Minutes:
       Result := TAtlasWelcomeStrings.Fmt(TAtlasWelcomeTextId.WelcomeUnsavedSinceMinutes, [mValue]);
@@ -635,7 +642,7 @@ begin
   ACanvas.Font.Color := APalette.Muted;
   ACanvas.TextRect(Rect(mLeft, mDetailTop, mLimit, mTop + ScaleValue(TAtlasWelcomeRow.cDetailBottom)), mLeft,
     mDetailTop,
-    TAtlasUnsavedTexts.DetailText(mData, AStamp));
+    TAtlasUnsavedTexts.DetailText(mData, AStamp, FRules));
   PaintButton(ACanvas, FButtonRects[ARow], TAtlasUnsavedTexts.ButtonText(mData.Item), APalette);
 end;
 

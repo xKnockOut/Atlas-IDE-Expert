@@ -41,7 +41,8 @@ uses
   Atlas.IDE.Welcome.Page.Hosting.ContinueTexts,
   Atlas.IDE.Welcome.Page.Hosting.QuickActions.Tests,
   Atlas.IDE.Welcome.Page.Contract.Sources,
-  Atlas.IDE.Welcome.Page.Contract;
+  Atlas.IDE.Welcome.Page.Contract,
+  Atlas.IDE.Welcome.Page.Providers.Rules;
 
 type
   /// <summary>Quelle des Bereichs „Weiterarbeiten“ für die Tests; merkt sich die Aufrufe.</summary>
@@ -172,15 +173,17 @@ begin
       'zuletzt bearbeitete Datei und Methode');
     Assert.AreEqual('1 Reiter', TAtlasContinueTexts.TabsText(1));
     Assert.Contains(TAtlasContinueTexts.HintFor(mEntry), 'Unit4.pas:42');
-    Assert.AreEqual('gerade eben', TAtlasContinueTexts.AgeText(mNowUtc - 10 * OneSecond, mNowUtc));
-    Assert.AreEqual('vor 5 Min.', TAtlasContinueTexts.AgeText(mNowUtc - 5 * OneMinute - OneSecond, mNowUtc));
-    Assert.AreEqual('', TAtlasContinueTexts.AgeText(0, mNowUtc), 'unbekannt');
+    Assert.AreEqual('gerade eben', TAtlasContinueTexts.AgeText(mNowUtc - 10 * OneSecond, mNowUtc,
+      TAtlasWelcomeRuleProviders.All.Work));
+    Assert.AreEqual('vor 5 Min.', TAtlasContinueTexts.AgeText(mNowUtc - 5 * OneMinute - OneSecond, mNowUtc,
+      TAtlasWelcomeRuleProviders.All.Work));
+    Assert.AreEqual('', TAtlasContinueTexts.AgeText(0, mNowUtc, TAtlasWelcomeRuleProviders.All.Work), 'unbekannt');
     Assert.AreEqual('abc1234  Kunde: Prüfung — Eva · Kunde.pas', TAtlasContinueTexts.CommitText(
       ContinueCommit('abc1234ffff', 'Kunde: Prüfung', 'Eva', 'C:\Repo\Kunde.pas')));
     Assert.Contains(TAtlasContinueTexts.CommitHint(ContinueCommit('abc1234ffff', 'Kunde: Prüfung', 'Eva',
       'C:\Repo\Kunde.pas')), 'Autor: Eva');
     mCells := TAtlasContinueTexts.SavedCells(SavedItem(TAtlasSavedKind.Bookmark, 'b1', 'Speichern',
-      'C:\Repo\Kunde.pas', 'C:\Repo\Atlas.dproj', 79));
+      'C:\Repo\Kunde.pas', 'C:\Repo\Atlas.dproj', 79), TAtlasWelcomeRuleProviders.All.Work);
     Assert.AreEqual(4, Integer(Length(mCells)));
     Assert.AreEqual('Lesezeichen', mCells[0]);
     Assert.AreEqual('Speichern', mCells[1]);
@@ -188,13 +191,14 @@ begin
     Assert.AreEqual('Atlas', mCells[3]);
     mFavorite := SavedItem(TAtlasSavedKind.Favorite, 'tdataset|open', 'TDataSet.Open', '', '', -1);
     mFavorite.UnitName := 'Data.DB';
-    mCells := TAtlasContinueTexts.SavedCells(mFavorite);
+    mCells := TAtlasContinueTexts.SavedCells(mFavorite, TAtlasWelcomeRuleProviders.All.Work);
     Assert.AreEqual('Favorit', mCells[0]);
     Assert.AreEqual('Data.DB', mCells[2]);
     Assert.AreEqual('alle Projekte', mCells[3]);
     TAtlasStrings.Language := TAtlasLanguage.English;
     Assert.AreEqual('Atlas · 7 tabs', TAtlasContinueTexts.TitleText(mEntry));
-    Assert.AreEqual('5 min ago', TAtlasContinueTexts.AgeText(mNowUtc - 5 * OneMinute - OneSecond, mNowUtc));
+    Assert.AreEqual('5 min ago', TAtlasContinueTexts.AgeText(mNowUtc - 5 * OneMinute - OneSecond, mNowUtc,
+      TAtlasWelcomeRuleProviders.All.Work));
     Assert.AreEqual('Note', TAtlasContinueTexts.KindText(TAtlasSavedKind.Note));
   finally
     TAtlasStrings.Language := mSaved;
@@ -234,7 +238,8 @@ begin
   mSource := mFake;
   mHost := TForm.CreateNew(nil);
   try
-    mFrame := TAtlasWelcomeContinueFrame.Create(mHost);
+    mFrame := TAtlasWelcomeContinueFrame.Create(mHost, TAtlasWelcomeRuleProviders.All.Work,
+      TAtlasWelcomeRuleProviders.All.QuickActions);
     mFrame.Parent := mHost;
     mFrame.Width := 600;
     mFrame.Source := mSource;
@@ -290,7 +295,8 @@ begin
   mFake.FEntries := [ContinueEntry('C:\Repo\Atlas.dproj', 3, Now)];
   mHost := TForm.CreateNew(nil);
   try
-    mFrame := TAtlasWelcomeContinueFrame.Create(mHost);
+    mFrame := TAtlasWelcomeContinueFrame.Create(mHost, TAtlasWelcomeRuleProviders.All.Work,
+      TAtlasWelcomeRuleProviders.All.QuickActions);
     mFrame.Parent := mHost;
     mFrame.Width := 600;
     mFrame.Source := mSource;
@@ -345,7 +351,8 @@ begin
     SavedItem(TAtlasSavedKind.Bookmark, 'b1', 'Speichern', 'C:\Zeta\Haupt.pas', 'C:\Zeta\Zeta.dproj', 9)];
   mHost := TForm.CreateNew(nil);
   try
-    mFrame := TAtlasWelcomeContinueFrame.Create(mHost);
+    mFrame := TAtlasWelcomeContinueFrame.Create(mHost, TAtlasWelcomeRuleProviders.All.Work,
+      TAtlasWelcomeRuleProviders.All.QuickActions);
     mFrame.Parent := mHost;
     mFrame.Width := 600;
     mFrame.Source := mSource;
@@ -396,7 +403,8 @@ begin
   mFake.FSavedEnabled := False;
   mHost := TForm.CreateNew(nil);
   try
-    mFrame := TAtlasWelcomeContinueFrame.Create(mHost);
+    mFrame := TAtlasWelcomeContinueFrame.Create(mHost, TAtlasWelcomeRuleProviders.All.Work,
+      TAtlasWelcomeRuleProviders.All.QuickActions);
     mFrame.Parent := mHost;
     mFrame.Width := 600;
     mFrame.Source := mSource;
@@ -425,7 +433,8 @@ begin
   mFake.FEntries := [ContinueEntry('C:\Repo\Atlas.dproj', 7, Now), ContinueEntry('C:\Alt\Alt.groupproj', 2, Now)];
   mHost := TForm.CreateNew(nil);
   try
-    mFrame := TAtlasWelcomeContinueFrame.Create(mHost);
+    mFrame := TAtlasWelcomeContinueFrame.Create(mHost, TAtlasWelcomeRuleProviders.All.Work,
+      TAtlasWelcomeRuleProviders.All.QuickActions);
     mFrame.Parent := mHost;
     mFrame.Width := 600;
     mFrame.Source := mSource;

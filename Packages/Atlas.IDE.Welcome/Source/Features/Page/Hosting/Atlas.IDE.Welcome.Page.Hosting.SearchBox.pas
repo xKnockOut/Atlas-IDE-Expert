@@ -26,7 +26,8 @@ uses
   Vcl.Graphics,
   Vcl.Forms,
   Atlas.Plugin.Style.Palette,
-  Atlas.IDE.Welcome.Page.Contract.Views;
+  Atlas.IDE.Welcome.Page.Contract.Views,
+  Atlas.IDE.Welcome.Page.Contract.Rules;
 
 type
   TAtlasWelcomeSearchQuery = reference to function(const APattern: string): TArray<TAtlasWelcomeSearchResult>;
@@ -70,6 +71,7 @@ type
 
   TAtlasWelcomeSearchBox = class(TCustomPanel)
   private
+    FRules: IAtlasWelcomeSearchRules;
     FEdit: TAtlasWelcomeSearchEdit;
     FList: TAtlasWelcomeSearchList;
     FTimer: TTimer;
@@ -99,7 +101,8 @@ type
     /// <summary>Setzt die Farben und zeichnet die Liste neu.</summary>
     procedure SetColors(const AValue: TAtlasColors);
   public
-    constructor Create(AOwner: TComponent); override;
+    /// <summary>Leeres Feld; Treffer und Zeilen der Liste nach ARules.</summary>
+    constructor Create(AOwner: TComponent; const ARules: IAtlasWelcomeSearchRules); reintroduce;
     destructor Destroy; override;
     /// <summary>Gruppen zum aktuellen Text sofort holen (ohne Tipppause).</summary>
     procedure Query;
@@ -139,8 +142,7 @@ uses
   System.Math,
   Atlas.Plugin.Style.Color,
   Atlas.Vcl.Controls.Helpers,
-  Atlas.IDE.Welcome.Page.Hosting.Texts,
-  Atlas.IDE.Welcome.Page.Hosting.Rules;
+  Atlas.IDE.Welcome.Page.Hosting.Texts;
 
 const
   cListWidth = 460;
@@ -293,7 +295,7 @@ end;
 
 procedure TAtlasWelcomeSearchList.ShowRow(ARow: Integer);
 begin
-  FFirstRow := TAtlasWelcomeRules.Search.FirstRow(FBox.FRows, ARow, FFirstRow, FVisibleRows);
+  FFirstRow := FBox.FRules.FirstRow(FBox.FRows, ARow, FFirstRow, FVisibleRows);
   Invalidate;
 end;
 
@@ -308,9 +310,10 @@ end;
 
 { TAtlasWelcomeSearchBox }
 
-constructor TAtlasWelcomeSearchBox.Create(AOwner: TComponent);
+constructor TAtlasWelcomeSearchBox.Create(AOwner: TComponent; const ARules: IAtlasWelcomeSearchRules);
 begin
   inherited Create(AOwner);
+  FRules := ARules;
   BevelOuter := bvNone;
   ParentBackground := True;
   ShowCaption := False;
@@ -457,8 +460,8 @@ begin
   begin
     FResults := FOnQuery(FEdit.Text);
   end;
-  FHits := TAtlasWelcomeRules.Search.Flatten(FResults);
-  FRows := TAtlasWelcomeRules.Search.Rows(FResults);
+  FHits := FRules.Flatten(FResults);
+  FRows := FRules.Rows(FResults);
   FSelected := -1;
   if Length(FHits) > 0 then
   begin

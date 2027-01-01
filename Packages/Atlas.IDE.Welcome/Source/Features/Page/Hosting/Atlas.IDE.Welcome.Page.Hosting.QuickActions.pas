@@ -46,7 +46,8 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Welcome.Page.Hosting.Texts,
   Atlas.IDE.Welcome.Page.Contract.Sources,
-  Atlas.IDE.Welcome.Page.Contract;
+  Atlas.IDE.Welcome.Page.Contract,
+  Atlas.IDE.Welcome.Page.Contract.Rules;
 
 type
 
@@ -161,6 +162,7 @@ type
     cTickMs = 1000;
   private type
     THandlers = record
+      Rules: IAtlasWelcomeQuickActionRules;
       Scale: TAtlasQuickScale;
       OpenRow: TAtlasQuickRowProc;
       RowMenu: TAtlasQuickRowProc;
@@ -182,8 +184,10 @@ type
     /// <summary>Mit dem Fokus kommt eine Zeile; ohne gewählte die erste.</summary>
     procedure SinkFocusChange(Sender: TObject);
   public
-    /// <summary>Leiste auf der Zeichenfläche ABox; die Tastatur-Steuerung kommt auf AParent.</summary>
-    constructor Create(AOwner: TComponent; ABox: TAtlasWelcomeCanvas; AParent: TWinControl); reintroduce;
+    /// <summary>Leiste auf der Zeichenfläche ABox; die Tastatur-Steuerung kommt auf AParent. Tasten und Auswahl
+    /// nach ARules.</summary>
+    constructor Create(AOwner: TComponent; ABox: TAtlasWelcomeCanvas; AParent: TWinControl;
+      const ARules: IAtlasWelcomeQuickActionRules); reintroduce;
     destructor Destroy; override;
     /// <summary>Zeilen neu setzen (UpdateContent des Bereichs): Knöpfe und Stand je Projekt neu lesen.</summary>
     procedure SetRows(const AProjects: TArray<string>);
@@ -260,8 +264,7 @@ uses
   Vcl.Forms,
   Vcl.Themes,
   Atlas.Plugin.Diagnostics.MainThread,
-  Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.Welcome.Page.Hosting.Rules;
+  Atlas.Plugin.Diagnostics.Guard;
 
 const
   // Maße in logischen Pixeln bei 96 dpi.
@@ -656,13 +659,13 @@ var
   mAction: TAtlasQuickAction;
   mIndex: Integer;
 begin
-  Result := (Bar.FSource <> nil) and TAtlasWelcomeRules.QuickActions.ActionForKey(
+  Result := (Bar.FSource <> nil) and Bar.FHandlers.Rules.ActionForKey(
     Integer(Vcl.Menus.ShortCut(AKey, Shift)), Bar.FSource.BuildKey, Bar.FSource.TestKey, ActionsOf(Bar, Row), mAction);
   if not Result then
   begin
     Exit;
   end;
-  mIndex := TAtlasWelcomeRules.QuickActions.IndexOf(Buttons, mAction);
+  mIndex := Bar.FHandlers.Rules.IndexOf(Buttons, mAction);
   Bar.FRows.Selection.UseKey := True;
   if mIndex >= 0 then
   begin
@@ -678,7 +681,7 @@ begin
   mIndex := Bar.FRows.Selection.KeyButton;
   if (mIndex < 0) or (mIndex > High(Buttons)) or not Buttons[mIndex].HasMenu then
   begin
-    mIndex := TAtlasWelcomeRules.QuickActions.IndexOf(Buttons, TAtlasQuickAction.Build);
+    mIndex := Bar.FHandlers.Rules.IndexOf(Buttons, TAtlasQuickAction.Build);
   end;
   if mIndex >= 0 then
   begin
@@ -696,7 +699,7 @@ begin
   begin
     mDelta := -1;
   end;
-  Bar.FRows.Selection.KeyRow := TAtlasWelcomeRules.QuickActions.MoveRow(Bar.FRows.Selection.KeyRow, mDelta,
+  Bar.FRows.Selection.KeyRow := Bar.FHandlers.Rules.MoveRow(Bar.FRows.Selection.KeyRow, mDelta,
     Bar.FRows.Count);
   Bar.FRows.Selection.KeyButton := -1;
   Bar.FRows.Selection.UseKey := True;
@@ -716,7 +719,7 @@ begin
   begin
     mDelta := -1;
   end;
-  Bar.FRows.Selection.KeyButton := TAtlasWelcomeRules.QuickActions.MoveButton(Buttons, Bar.FRows.Selection.KeyButton,
+  Bar.FRows.Selection.KeyButton := Bar.FHandlers.Rules.MoveButton(Buttons, Bar.FRows.Selection.KeyButton,
     mDelta);
   Bar.FRows.Selection.UseKey := True;
   Result := True;
@@ -839,7 +842,7 @@ begin
   begin
     Exit;
   end;
-  mFound := TAtlasWelcomeRules.QuickActions.IndexOf(FBar.ButtonsOf(FContextRow), FContextActions[mIndex]);
+  mFound := FBar.FHandlers.Rules.IndexOf(FBar.ButtonsOf(FContextRow), FContextActions[mIndex]);
   if mFound >= 0 then
   begin
     FBar.Activate(FContextRow, mFound, False);
@@ -1097,7 +1100,7 @@ begin
   begin
     Exit;
   end;
-  mFound := TAtlasWelcomeRules.QuickActions.IndexOf(AButtons, AAction);
+  mFound := FBar.FHandlers.Rules.IndexOf(AButtons, AAction);
   AItem.Visible := (mFound >= 0) and FillChoices(AItem, ARow, mFound);
   AItem.Enabled := AItem.Visible;
   Result := AItem.Visible;
@@ -1172,7 +1175,7 @@ begin
   for mIndex := 0 to High(FContextItems) do
   begin
     mItem := FContextItems[mIndex];
-    mFound := TAtlasWelcomeRules.QuickActions.IndexOf(mButtons, FContextActions[mIndex]);
+    mFound := FBar.FHandlers.Rules.IndexOf(mButtons, FContextActions[mIndex]);
     mItem.Visible := mFound >= 0;
     mItem.Enabled := (mFound >= 0) and mButtons[mFound].Enabled;
     if FContextActions[mIndex] = TAtlasQuickAction.Pull then
@@ -1194,9 +1197,11 @@ end;
 
 { TAtlasQuickActionsBar }
 
-constructor TAtlasQuickActionsBar.Create(AOwner: TComponent; ABox: TAtlasWelcomeCanvas; AParent: TWinControl);
+constructor TAtlasQuickActionsBar.Create(AOwner: TComponent; ABox: TAtlasWelcomeCanvas; AParent: TWinControl;
+  const ARules: IAtlasWelcomeQuickActionRules);
 begin
   inherited Create(AOwner);
+  FHandlers.Rules := ARules;
   FBox := ABox;
   FRows := TAtlasQuickActionRows.Create;
   FSink := TAtlasQuickKeySink.Create(Self);
@@ -1572,7 +1577,8 @@ begin
     end;
     mConsole := FSource.ConsoleProgram;
   end;
-  AHint := TAtlasQuickActionTexts.ButtonHint(mButton, FRows.State(mRow).Running, mKey, mConsole);
+  AHint := TAtlasQuickActionTexts.ButtonHint(mButton, FRows.State(mRow).Running, mKey, mConsole,
+    FHandlers.Rules);
 end;
 
 function TAtlasQuickActionsBar.HandleKey(AKey: Word; AShift: TShiftState): Boolean;

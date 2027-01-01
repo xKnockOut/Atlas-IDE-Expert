@@ -30,7 +30,8 @@ uses
   Vcl.Graphics,
   Atlas.IDE.Welcome.Page.Hosting.Frame,
   Atlas.IDE.Welcome.Page.Contract.Sources,
-  Atlas.IDE.Welcome.Page.Contract;
+  Atlas.IDE.Welcome.Page.Contract,
+  Atlas.IDE.Welcome.Page.Contract.Rules;
 
 type
   /// <summary>Kontextmenü mit „Neuigkeiten dieser Version zeigen“ und „Alle Versionen“.</summary>
@@ -72,6 +73,7 @@ type
     cTryWidth = 100;
     cButtonHeight = 24;
   private
+    FRules: IAtlasWelcomeStatusRules;
     FSource: IAtlasWhatsNewSource;
     FMenu: TAtlasWhatsNewMenu;
     FScroll: TScrollBox;
@@ -111,7 +113,8 @@ type
   protected
     function BodyHeight: Integer; override;
   public
-    constructor Create(AOwner: TComponent); override;
+    /// <summary>Leerer Bereich; die Ansicht entscheidet und formatiert nach ARules.</summary>
+    constructor Create(AOwner: TComponent; const ARules: IAtlasWelcomeStatusRules); reintroduce;
     destructor Destroy; override;
     procedure UpdateContent; override;
     /// <summary>Version auf- oder zuklappen (nur in „Alle Versionen“).</summary>
@@ -144,8 +147,7 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Welcome.Page.Hosting.Texts,
   Atlas.Vcl.Controls.WrapLabel,
-  Atlas.Vcl.Theme.Service,
-  Atlas.IDE.Welcome.Page.Hosting.Rules;
+  Atlas.Vcl.Theme.Service;
 
 const
   /// <summary>Schmaler bricht der Text eines Eintrags nicht um (logische Pixel bei 96 dpi).</summary>
@@ -209,7 +211,7 @@ var
 begin
   mInExperimental := False;
   // Experimentelle Einträge nach den übrigen unter eigener Überschrift (#834).
-  for mItem in TAtlasWelcomeRules.Status.NewsOrdered(AVersion.Items) do
+  for mItem in FFrame.FRules.NewsOrdered(AVersion.Items) do
   begin
     mSection := nil;
     if mItem.Experimental and not mInExperimental then
@@ -237,7 +239,7 @@ begin
   Result.Item := AItem;
   Result.Title := FFrame.Add(TLabel.Create(nil));
   // Englisch mit englischer IDE (#1458).
-  Result.Title.Caption := TAtlasWelcomeRules.Status.NewsTitle(AItem, TAtlasStrings.Language = TAtlasLanguage.English);
+  Result.Title.Caption := FFrame.FRules.NewsTitle(AItem, TAtlasStrings.Language = TAtlasLanguage.English);
   Result.Title.Font.Style := [fsBold];
   mKeyText := '';
   if (FFrame.FSource <> nil) and (AItem.Key <> '') then
@@ -254,7 +256,7 @@ begin
   begin
     Result.Text := FFrame.Add(TAtlasWrapLabel.Create(nil));
     Result.Text.AutoSize := True;
-    Result.Text.Caption := TAtlasWelcomeRules.Status.NewsText(AItem, TAtlasStrings.Language = TAtlasLanguage.English);
+    Result.Text.Caption := FFrame.FRules.NewsText(AItem, TAtlasStrings.Language = TAtlasLanguage.English);
   end;
   Result.Switch := NewSwitch(AItem.Setting);
   if (FFrame.FSource <> nil) and FFrame.FSource.CanTry(AItem) then
@@ -344,9 +346,10 @@ end;
 
 { TAtlasWelcomeWhatsNewFrame }
 
-constructor TAtlasWelcomeWhatsNewFrame.Create(AOwner: TComponent);
+constructor TAtlasWelcomeWhatsNewFrame.Create(AOwner: TComponent; const ARules: IAtlasWelcomeStatusRules);
 begin
   inherited Create(AOwner);
+  FRules := ARules;
   FControls := TObjectList<TControl>.Create(True);
   FExpanded := TDictionary<string, Boolean>.Create;
   FScroll := TScrollBox.Create(Self);

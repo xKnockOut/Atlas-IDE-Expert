@@ -16,6 +16,7 @@ uses
   Vcl.Graphics,
   Atlas.IDE.Base.Foundation.IssueQueries,
   Atlas.IDE.Welcome.Page.Contract.OwnTileStates,
+  Atlas.IDE.Welcome.Page.Contract.Rules,
   Atlas.IDE.Welcome.Page.Hosting.OwnTiles.Panel;
 
 type
@@ -27,6 +28,7 @@ type
     /// <summary>Abstand zwischen Kennung, Titel und Status (96 dpi).</summary>
     cColumnGap = 16;
   private
+    FRules: IAtlasWelcomeContinueRules;
     FHits: TAtlasOwnTileHits;
     FItems: TArray<TAtlasIssueQueryItem>;
     FFoot: string;
@@ -46,6 +48,8 @@ type
     procedure ButtonPressed(AIndex: Integer); override;
   public
     function TitleNote: string; override;
+    /// <summary>Regeln für das Alter der Treffer; vor Source setzen.</summary>
+    property Rules: IAtlasWelcomeContinueRules read FRules write FRules;
     /// <summary>Lage der Trefferzeilen.</summary>
     property Rows: TArray<TRect> read FRows;
   end;
@@ -203,7 +207,7 @@ begin
   Result := '';
   if Source <> nil then
   begin
-    Result := TAtlasOwnTileLines.QueryNote(FHits, Source.NowUtc);
+    Result := TAtlasOwnTileLines.QueryNote(FHits, Source.NowUtc, FRules);
   end;
 end;
 
