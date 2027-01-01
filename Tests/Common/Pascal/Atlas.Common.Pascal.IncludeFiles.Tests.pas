@@ -52,7 +52,7 @@ uses
   Atlas.Common.Pascal.IncludeFiles,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.Extractor,
-  Editing.Internals.DocumentLinks,
+  Lsp.Internals.DocumentLinks,
   Atlas.Common.Pascal.InactiveRegions,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Pascal.SyntaxTree,

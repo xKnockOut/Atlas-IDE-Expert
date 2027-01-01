@@ -12,6 +12,7 @@ uses
   System.JSON,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.JsonRpc.Contract.Commands,
+  Atlas.Common.Semantics.Contract.DocumentCommands,
   Atlas.Common.Semantics.DocumentCommands,
   Lsp.Contract.Editor,
   Lsp.Internals.EnumValueCommands,

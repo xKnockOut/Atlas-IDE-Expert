@@ -11,6 +11,7 @@ uses
   Atlas.Common.JsonRpc.Contract.Commands,
   Atlas.Common.Semantics.Contract,
   Atlas.Tests.LspRequests,
+  Editing.Contract.CommandServices,
   Editing.Internals.CommandParts,
   Lsp.Adapters.Commands,
   Lsp.Contract.Diagnostics,
