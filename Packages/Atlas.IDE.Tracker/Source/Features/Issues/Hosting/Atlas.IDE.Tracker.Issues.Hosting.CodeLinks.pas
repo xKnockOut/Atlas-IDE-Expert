@@ -78,16 +78,13 @@ type
       /// <summary>Offene Issues für die Marken; nil ohne.</summary>
       Mentions: IAtlasIssueMentions;
     end;
-  private class var
-    FInstance: TAtlasIdeCodeLinks;
-    FSerial: Integer;
   private
     FHooks: TAtlasCodeLinksHooks;
-    FSerialOf: Integer;
     FEvents: TEvents;
     FEventsRef: INTACodeEditorEvents;
     FIndex: Integer;
     FTimer: TTimer;
+    /// <summary>Kurzvorschau; ihr Lebenszeichen gilt auch für Nachgereichtes dieses Objekts.</summary>
     FHover: TAtlasCodeLinkHover;
     FAppEvents: TApplicationEvents;
     FMenu: TPopupMenu;
@@ -177,9 +174,6 @@ begin
   inherited Create;
   FHooks := AHooks;
   FIndex := -1;
-  Inc(FSerial);
-  FSerialOf := FSerial;
-  FInstance := Self;
   FMatches := TDictionary<Integer, TArray<TAtlasIssueKeyMatch>>.Create;
   FHits := TDictionary<Integer, TArray<TAtlasCodeLinkHit>>.Create;
   FHover := TAtlasCodeLinkHover.Create(AHooks.Lookups, AHooks.PreviewActive);
@@ -205,10 +199,6 @@ var
   mServices: INTACodeEditorServices;
   mPainted: Boolean;
 begin
-  if FInstance = Self then
-  begin
-    FInstance := nil;
-  end;
   FreeAndNil(FTimer);
   if FAppEvents <> nil then
   begin
@@ -561,42 +551,46 @@ begin
 end;
 
 /// <summary>Im Hauptthread nachgereicht: eigenes Menü zu AHit an AWhere.</summary>
-procedure QueueMenu(const AHit: TAtlasCodeLinkHit; const AWhere: TPoint; ASerial: Integer);
+procedure QueueMenu(AOwner: TAtlasIdeCodeLinks; const AHit: TAtlasCodeLinkHit; const AWhere: TPoint);
 var
   mHit: TAtlasCodeLinkHit;
   mWhere: TPoint;
+  mAlive: TFunc<Boolean>;
 begin
+  mAlive := AOwner.FHover.AliveCheck();
   mHit := AHit;
   mWhere := AWhere;
   TAtlasMainThread.ForceQueue(TAtlasFeature.IssueLinks,
     procedure
     begin
-      if (TAtlasIdeCodeLinks.FInstance <> nil) and (TAtlasIdeCodeLinks.FInstance.FSerialOf = ASerial) then
+      if mAlive() then
       begin
         TAtlasGuard.Run(TAtlasFeature.IssueLinks,
           procedure
           begin
-            TAtlasIdeCodeLinks.FInstance.ShowMenu(mHit, mWhere);
+            AOwner.ShowMenu(mHit, mWhere);
           end);
       end;
     end);
 end;
 
 /// <summary>Im Hauptthread nachgereicht: Befehl ACommand für AHit.</summary>
-procedure QueueAct(const AHit: TAtlasCodeLinkHit; ACommand, ASerial: Integer);
+procedure QueueAct(AOwner: TAtlasIdeCodeLinks; const AHit: TAtlasCodeLinkHit; ACommand: Integer);
 var
   mHit: TAtlasCodeLinkHit;
+  mAlive: TFunc<Boolean>;
 begin
+  mAlive := AOwner.FHover.AliveCheck();
   mHit := AHit;
   TAtlasMainThread.ForceQueue(TAtlasFeature.IssueLinks,
     procedure
     begin
-      if (TAtlasIdeCodeLinks.FInstance <> nil) and (TAtlasIdeCodeLinks.FInstance.FSerialOf = ASerial) then
+      if mAlive() then
       begin
         TAtlasGuard.Run(TAtlasFeature.IssueLinks,
           procedure
           begin
-            TAtlasIdeCodeLinks.FInstance.Act(mHit, ACommand);
+            AOwner.Act(mHit, ACommand);
           end);
       end;
     end);
@@ -614,7 +608,7 @@ begin
   end;
   if AMsg.message = WM_RBUTTONUP then
   begin
-    QueueMenu(AOwner.FMenuHit, Mouse.CursorPos, AOwner.FSerialOf);
+    QueueMenu(AOwner, AOwner.FMenuHit, Mouse.CursorPos);
   end;
 end;
 
@@ -647,7 +641,7 @@ begin
   else
   begin
     AOwner.FSwallowUp := WM_LBUTTONUP;
-    QueueAct(mHit, AOwner.FHooks.Rules.ClickCommand((AMsg.wParam and MK_SHIFT) <> 0), AOwner.FSerialOf);
+    QueueAct(AOwner, mHit, AOwner.FHooks.Rules.ClickCommand((AMsg.wParam and MK_SHIFT) <> 0));
   end;
 end;
 

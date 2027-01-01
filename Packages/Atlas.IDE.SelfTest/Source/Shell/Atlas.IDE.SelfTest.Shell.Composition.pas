@@ -14,6 +14,7 @@ interface
 implementation
 
 uses
+  System.SysUtils,
   Atlas.Text.Product.Version,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Core.ModuleHost,
@@ -26,6 +27,14 @@ uses
 var
   GScope: IAtlasModuleScope;
   GModule: TAtlasSelfTestModule;
+  /// <summary>Sitzung und Fenster dieser Anmeldung; nil, solange das Modul nicht angemeldet ist (Regel 3).</summary>
+  GService: TAtlasSelfTestService;
+
+/// <summary>Dienst dieser Anmeldung für die Beiträge der Modulklasse.</summary>
+function Service: TAtlasSelfTestService;
+begin
+  Result := GService;
+end;
 
 /// <summary>Das Teil der Feature-Tabelle: Sitzung und Fenster starten und stoppen, nur im normalen Start.</summary>
 function SessionPart: IAtlasFeaturePart;
@@ -33,15 +42,15 @@ begin
   Result := TAtlasFeaturePart.AtLevel('SelfTest', TAtlasSafeLevel.Normal,
     function: Boolean
     begin
-      Result := TAtlasSelfTestService.Active;
+      Result := (GService <> nil) and GService.Active;
     end,
     procedure
     begin
-      TAtlasSelfTestService.Start;
+      GService.Start;
     end,
     procedure
     begin
-      TAtlasSelfTestService.Stop;
+      GService.Stop;
     end);
 end;
 
@@ -58,10 +67,10 @@ begin
   if Result then
   begin
     mModule := TAtlasSelfTestModule.Create(TAtlasSelfTestStrings.Text(TAtlasSelfTestTextId.ModuleName),
-      SelfTestModuleParts);
+      SelfTestModuleParts(Service));
     mRef := mModule as IAtlasModule;
     GScope := mRegistry.RegisterModule(mModule);
-    TAtlasSelfTestService.Configure(mRegistry, GScope);
+    GService := TAtlasSelfTestService.Create(mRegistry, GScope);
     GScope.Provide(IAtlasFeaturePart, SessionPart);
     GScope.Provide(IAtlasCommandSource, mRef);
     GScope.Provide(IAtlasMenuSource, mRef);
@@ -74,8 +83,7 @@ end;
 /// Teile der Modulklasse und die Registry gelöst.</summary>
 procedure ReleaseModule;
 begin
-  TAtlasSelfTestService.Stop;
-  TAtlasSelfTestService.Configure(nil, nil);
+  FreeAndNil(GService);
   if GModule <> nil then
   begin
     GModule.ReleaseParts;
@@ -85,7 +93,10 @@ end;
 
 procedure UnregisterModule;
 begin
-  TAtlasSelfTestService.EndRun;
+  if GService <> nil then
+  begin
+    GService.EndRun;
+  end;
   TAtlasModuleHost.Unregister(GScope, TAtlasSelfTestModule.cModuleId, HInstance, ReleaseModule);
 end;
 

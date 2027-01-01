@@ -8,7 +8,7 @@ interface
 
 uses
   System.Classes,
-  Atlas.IDE.Base.Foundation.SettingsSections,
+  Atlas.Plugin.Settings.Contract.SectionHost,
   Atlas.IDE.Base.Settings.Contract.SectionPage;
 
 type

@@ -9,6 +9,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Session,
   Atlas.IDE.Tracker.Issues.Internals.IdeMyIssues,
+  Atlas.IDE.Tracker.Issues.Internals.IdeNewIssue,
   Atlas.IDE.Tracker.Issues.Contract.Tags;
 
 type
@@ -18,9 +19,12 @@ type
     FIssues: TAtlasIdeIssues;
     /// <summary>Hält FIssues.</summary>
     FKeep: IInterface;
+    FNewIssue: TAtlasIdeNewIssue;
+    /// <summary>Hält FNewIssue.</summary>
+    FNewIssueRef: IInterface;
   public
-    /// <summary>Teil der Sitzung AIssues.</summary>
-    constructor Create(AIssues: TAtlasIdeIssues);
+    /// <summary>Teil der Sitzung AIssues; ANewIssue: ihr „Issue anlegen“.</summary>
+    constructor Create(AIssues: TAtlasIdeIssues; ANewIssue: TAtlasIdeNewIssue);
     /// <inheritdoc/>
     procedure ShowIssue(const ATarget: TAtlasTrackerTarget; const AKey: string);
     /// <inheritdoc/>
@@ -51,16 +55,15 @@ type
 
 implementation
 
-uses
-  Atlas.IDE.Tracker.Issues.Internals.IdeNewIssue;
-
 { TAtlasIssuesSessionCommands }
 
-constructor TAtlasIssuesSessionCommands.Create(AIssues: TAtlasIdeIssues);
+constructor TAtlasIssuesSessionCommands.Create(AIssues: TAtlasIdeIssues; ANewIssue: TAtlasIdeNewIssue);
 begin
   inherited Create;
   FIssues := AIssues;
   FKeep := AIssues;
+  FNewIssue := ANewIssue;
+  FNewIssueRef := ANewIssue;
 end;
 
 procedure TAtlasIssuesSessionCommands.ShowIssue(const ATarget: TAtlasTrackerTarget; const AKey: string);
@@ -126,12 +129,12 @@ end;
 
 function TAtlasIssuesSessionCommands.CanCreateIssue: Boolean;
 begin
-  Result := TAtlasIdeNewIssue.Enabled;
+  Result := FNewIssue.Enabled;
 end;
 
 procedure TAtlasIssuesSessionCommands.CreateIssue;
 begin
-  TAtlasIdeNewIssue.FromEditor;
+  FNewIssue.FromEditor;
 end;
 
 end.

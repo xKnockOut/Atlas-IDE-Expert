@@ -25,7 +25,7 @@ uses
   Vcl.StdCtrls,
   Vcl.ComCtrls,
   Vcl.Menus,
-  Atlas.IDE.Base.Foundation.SettingsSections,
+  Atlas.Plugin.Settings.Contract.SectionHost,
   Atlas.IDE.Welcome.Page.Contract.OwnTiles,
   Atlas.IDE.Welcome.Core.OwnTileTable,
   Atlas.Plugin.OwnTiles.Contract,

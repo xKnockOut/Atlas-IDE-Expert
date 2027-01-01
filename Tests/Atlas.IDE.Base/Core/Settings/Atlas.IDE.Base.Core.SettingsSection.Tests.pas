@@ -28,6 +28,16 @@ type
     /// <summary>Beitrag zu einem anderen Modul (#1903): nur mit Gastgeber gebaut, steht in dessen Knoten.</summary>
     [Test]
     procedure ContributionNeedsHostAndShowsThere;
+    /// <summary>Der Adapter reicht jeden Aufruf der Seite an den Abschnitt des Features weiter.</summary>
+    [Test]
+    procedure AdapterForwardsToSection;
+    /// <summary>Der Abschnitt lebt so lange wie der Adapter.</summary>
+    [Test]
+    procedure AdapterFreesSection;
+    /// <summary>ProvideIn und ProvideFrom melden über den Scope an: Besitzer ist das Modul, je Seite ein neuer
+    /// Abschnitt.</summary>
+    [Test]
+    procedure AdapterIsProvidedByScope;
   end;
 
 implementation
@@ -41,7 +51,10 @@ uses
   Atlas.Plugin.Settings.NodeScope,
   Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Localization.Strings,
+  Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Foundation.SettingsSections,
+  Atlas.Plugin.Settings.Contract.Store,
+  Atlas.Vcl.Options.Section,
   Atlas.IDE.Base.Core.SettingsSection,
   Atlas.IDE.Base.Settings.Hosting.Page,
   Atlas.IDE.Base.Settings.Hosting.Page.TestSupport,
@@ -77,6 +90,40 @@ type
     function HostContract: TGUID;
   end;
 
+  /// <summary>Abschnitt eines Features: zählt mit, was die Seite ruft.</summary>
+  TFeatureSection = class(TAtlasOptionsSection)
+  private
+    FCalls: string;
+  protected
+    procedure BuildRows; override;
+  public
+    class var
+      /// <summary>Lebende Abschnitte.</summary>
+      Living: Integer;
+    constructor Create; override;
+    destructor Destroy; override;
+    function AreaId: string; override;
+    procedure Load(const AValues: IAtlasSettingsValues); override;
+    procedure Save(const AValues: IAtlasSettingsValues); override;
+    procedure WindowReady; override;
+    function Show(const AKey, AArgument: string): Boolean; override;
+    procedure Close; override;
+    property Calls: string read FCalls;
+  end;
+
+  /// <summary>Scope des Moduls atlas.help, der nur festhält, was er bereitstellen soll.</summary>
+  TRecordingScope = class(TInterfacedObject, IAtlasModuleScope)
+  private
+    FProvided: TArray<IInterface>;
+  public
+    function ModuleId: string;
+    function IsOpen: Boolean;
+    procedure Own(const ARegistration: IAtlasRegistration);
+    function Provide(const AIID: TGUID; const AObject: IInterface): IAtlasRegistration;
+    function Subscribe(const AListener: IAtlasRegistryListener): IAtlasRegistration;
+    property Provided: TArray<IInterface> read FProvided;
+  end;
+
 const
   cNotesCaption = 'Notizen im Test';
 
@@ -89,6 +136,86 @@ begin
     Result := Result and AControl.Visible;
     AControl := AControl.Parent;
   end;
+end;
+
+{ TFeatureSection }
+
+constructor TFeatureSection.Create;
+begin
+  inherited Create;
+  Inc(Living);
+end;
+
+destructor TFeatureSection.Destroy;
+begin
+  Dec(Living);
+  inherited Destroy;
+end;
+
+function TFeatureSection.AreaId: string;
+begin
+  Result := 'Editor';
+end;
+
+procedure TFeatureSection.BuildRows;
+begin
+  FCalls := FCalls + 'Build ';
+end;
+
+procedure TFeatureSection.Load(const AValues: IAtlasSettingsValues);
+begin
+  FCalls := FCalls + 'Load ';
+end;
+
+procedure TFeatureSection.Save(const AValues: IAtlasSettingsValues);
+begin
+  FCalls := FCalls + 'Save ';
+end;
+
+procedure TFeatureSection.WindowReady;
+begin
+  FCalls := FCalls + 'WindowReady ';
+end;
+
+function TFeatureSection.Show(const AKey, AArgument: string): Boolean;
+begin
+  FCalls := FCalls + AKey + '=' + AArgument + ' ';
+  Result := True;
+end;
+
+procedure TFeatureSection.Close;
+begin
+  FCalls := FCalls + 'Close';
+  inherited Close;
+end;
+
+{ TRecordingScope }
+
+function TRecordingScope.ModuleId: string;
+begin
+  Result := 'atlas.help';
+end;
+
+function TRecordingScope.IsOpen: Boolean;
+begin
+  Result := True;
+end;
+
+procedure TRecordingScope.Own(const ARegistration: IAtlasRegistration);
+begin
+  // Im Test meldet niemand etwas an.
+end;
+
+function TRecordingScope.Provide(const AIID: TGUID; const AObject: IInterface): IAtlasRegistration;
+begin
+  Assert.IsTrue(IsEqualGUID(AIID, IAtlasSettingsSectionProvider), 'Vertrag');
+  FProvided := FProvided + [AObject];
+  Result := nil;
+end;
+
+function TRecordingScope.Subscribe(const AListener: IAtlasRegistryListener): IAtlasRegistration;
+begin
+  Result := nil;
 end;
 
 { TTestContribution }
@@ -269,6 +396,67 @@ begin
   finally
     mHost.Revoke;
     mRegistration.Revoke;
+  end;
+end;
+
+procedure TAtlasSettingsSectionTests.AdapterForwardsToSection;
+var
+  mSection: TFeatureSection;
+  mAdapter: IAtlasSettingsSection;
+begin
+  mSection := TFeatureSection.Create;
+  mAdapter := TAtlasSettingsSectionAdapter.Create('atlas.help', mSection);
+  Assert.AreEqual('atlas.help', mAdapter.OwnerId);
+  Assert.AreEqual('Editor', mAdapter.AreaId);
+  mAdapter.Build(nil);
+  mAdapter.Load(nil);
+  mAdapter.Save(nil);
+  mAdapter.WindowReady;
+  Assert.IsTrue(mAdapter.Show('a', 'b'));
+  mAdapter.Close;
+  Assert.AreEqual('Build Load Save WindowReady a=b Close', mSection.Calls);
+  Assert.IsTrue(mSection.Closed);
+end;
+
+procedure TAtlasSettingsSectionTests.AdapterFreesSection;
+var
+  mAdapter: IAtlasSettingsSection;
+  mLiving: Integer;
+begin
+  mLiving := TFeatureSection.Living;
+  mAdapter := TAtlasSettingsSectionAdapter.Create('atlas.help', TFeatureSection.Create);
+  Assert.AreEqual(mLiving + 1, TFeatureSection.Living);
+  mAdapter := nil;
+  Assert.AreEqual(mLiving, TFeatureSection.Living);
+end;
+
+procedure TAtlasSettingsSectionTests.AdapterIsProvidedByScope;
+var
+  mScope: TRecordingScope;
+  mScopeRef: IAtlasModuleScope;
+  mFirst, mSecond: IAtlasSettingsSection;
+  mItem: IInterface;
+  mLiving: Integer;
+begin
+  mLiving := TFeatureSection.Living;
+  mScope := TRecordingScope.Create;
+  mScopeRef := mScope;
+  TAtlasSettingsSectionAdapter.ProvideIn(mScopeRef, TFeatureSection);
+  TAtlasSettingsSectionAdapter.ProvideFrom(mScopeRef,
+    function: TAtlasOptionsSection
+    begin
+      Result := TFeatureSection.Create;
+    end);
+  Assert.AreEqual(2, Integer(Length(mScope.Provided)));
+  Assert.AreEqual(mLiving, TFeatureSection.Living, 'Abschnitte erst für eine Seite');
+  for mItem in mScope.Provided do
+  begin
+    mFirst := (mItem as IAtlasSettingsSectionProvider).CreateSection;
+    mSecond := (mItem as IAtlasSettingsSectionProvider).CreateSection;
+    Assert.AreEqual('atlas.help', mFirst.OwnerId);
+    Assert.AreEqual(mLiving + 2, TFeatureSection.Living, 'je Seite ein neuer Abschnitt');
+    mFirst := nil;
+    mSecond := nil;
   end;
 end;
 

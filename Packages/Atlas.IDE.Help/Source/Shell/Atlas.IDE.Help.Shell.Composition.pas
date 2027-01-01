@@ -36,10 +36,12 @@ uses
   Atlas.ToolsApi.Problems.Controller,
   Atlas.IDE.Help.DocBrowser.Hosting.Settings,
   Atlas.IDE.Help.Core.DocInsert,
-  Atlas.IDE.Help.Shell.Settings,
+  Atlas.IDE.Help.Topics.Hosting.Settings,
   Atlas.IDE.Help.Topics.Adapters.Pages,
   Atlas.IDE.Help.Shell.Texts,
-  Atlas.IDE.Help.Shell.SettingsSection,
+  Atlas.IDE.Base.Core.SettingsSection,
+  Atlas.IDE.Help.Topics.Hosting.SettingsSection,
+  Atlas.IDE.Help.DocBrowser.Hosting.SettingsSection,
   Atlas.IDE.Help.DocBrowser.Providers.Protocol,
   Atlas.IDE.Help.DocBrowser.Providers.Outline,
   Atlas.IDE.Help.DocBrowser.Hosting.Texts,
@@ -59,7 +61,8 @@ var
   GModule: TAtlasHelpModule;
   /// <summary>Hilfeseiten; nil, solange das Modul nicht angemeldet ist (Regel 3).</summary>
   GPages: IAtlasHelpProvider;
-  GDocBrowserStarted: Boolean;
+  /// <summary>Fenster „Atlas-Doku“; nil, solange das Teil nicht läuft (Regel 3).</summary>
+  GDocBrowser: TAtlasIdeDocBrowser;
 
 /// <summary>Kennt das Modul eine Seite zu ATopic?</summary>
 function HasHelp(ATopic: TAtlasHelpTopic): Boolean;
@@ -93,7 +96,7 @@ end;
 /// <summary>Ist die installierte Doku die Quelle der Hilfe (help.source)?</summary>
 function LocalSource: Boolean;
 begin
-  Result := SameText(TAtlasHelpShellSettings.Current.HelpSource, TAtlasHelpShellSettings.cHelpSourceLocal);
+  Result := SameText(TAtlasHelpSettings.Current.HelpSource, TAtlasHelpSettings.cHelpSourceLocal);
 end;
 
 /// <summary>Ordner des Plugins (Package Base, nicht dieses Modul).</summary>
@@ -156,6 +159,8 @@ procedure StartDocBrowser;
 var
   mServices: TAtlasDocBrowserServices;
 begin
+  // Ein zweiter Start ersetzt den ersten, statt das Fenster doppelt anzumelden.
+  FreeAndNil(GDocBrowser);
   mServices := Default(TAtlasDocBrowserServices);
   mServices.Request := DocBrowserRequest;
   mServices.Protocol := TAtlasDocBrowserProtocol.Create;
@@ -163,34 +168,38 @@ begin
   mServices.Caret := DocBrowserCaret;
   mServices.Insert := DocBrowserInsert;
   mServices.IssueUrl := TAtlasIssueLinks.Resolver();
-  TAtlasIdeDocBrowser.Install(mServices);
-  GDocBrowserStarted := True;
+  GDocBrowser := TAtlasIdeDocBrowser.Create(mServices);
 end;
 
 procedure StopDocBrowser;
 begin
-  GDocBrowserStarted := False;
-  TAtlasIdeDocBrowser.Uninstall;
+  FreeAndNil(GDocBrowser);
 end;
 
 function DocBrowserStarted: Boolean;
 begin
-  Result := GDocBrowserStarted;
+  Result := GDocBrowser <> nil;
 end;
 
 function DocBrowserVisible: Boolean;
 begin
-  Result := GDocBrowserStarted and TAtlasIdeDocBrowser.Enabled;
+  Result := (GDocBrowser <> nil) and TAtlasIdeDocBrowser.Enabled;
 end;
 
 procedure ShowDocBrowser;
 begin
-  TAtlasIdeDocBrowser.ShowWindow;
+  if GDocBrowser <> nil then
+  begin
+    GDocBrowser.ShowWindow;
+  end;
 end;
 
 procedure ShowDocBrowserHere;
 begin
-  TAtlasIdeDocBrowser.ShowHere;
+  if GDocBrowser <> nil then
+  begin
+    GDocBrowser.ShowHere;
+  end;
 end;
 
 function DocBrowserCommand(const AId: string; ACaption: TAtlasDocBrowserTextId; const ARun: TProc): TAtlasModuleCommand;
@@ -225,17 +234,26 @@ end;
 
 procedure DocBrowserSettings;
 begin
-  TAtlasIdeDocBrowser.ApplySettings;
+  if GDocBrowser <> nil then
+  begin
+    GDocBrowser.ApplySettings;
+  end;
 end;
 
 procedure DocBrowserTheme;
 begin
-  TAtlasIdeDocBrowser.ThemeChanged;
+  if GDocBrowser <> nil then
+  begin
+    GDocBrowser.ThemeChanged;
+  end;
 end;
 
 procedure DocBrowserSaved(AFileName: string);
 begin
-  TAtlasIdeDocBrowser.FileSaved(AFileName);
+  if GDocBrowser <> nil then
+  begin
+    GDocBrowser.FileSaved(AFileName);
+  end;
 end;
 
 function DocBrowserParts: TAtlasHelpModuleParts;
@@ -282,7 +300,7 @@ begin
   mRef := mModule as IAtlasModule;
   GScope := mRegistry.RegisterModule(mModule);
   GScope.Own(TAtlasDocBrowserSettings.AddRule);
-  GScope.Own(TAtlasHelpShellSettings.AddRule);
+  GScope.Own(TAtlasHelpSettings.AddRule);
   GScope.Provide(IAtlasHelpProvider, mRef);
   GScope.Provide(IAtlasKeySource, mRef);
   // Fenster „Atlas-Doku“ (#2430): nur Verweise und Lesen, auch im abgesicherten Start.
@@ -295,7 +313,9 @@ begin
   GScope.Provide(IAtlasFollowsSaves, mRef);
   GModule := mModule;
   // Ab der Anmeldung, damit sich das Modul auch ausgeschaltet einstellen lässt.
-  TAtlasHelpSettingsSection.ProvideIn(GScope);
+  // Reihenfolge auf der Seite „Allgemein“: Modulschalter und Quelle, darunter das Fenster „Atlas-Doku“.
+  TAtlasSettingsSectionAdapter.ProvideIn(GScope, TAtlasHelpSettingsSection);
+  TAtlasSettingsSectionAdapter.ProvideIn(GScope, TAtlasDocBrowserSettingsSection);
   // Abschnitt „Doku“ des Reiters „Atlas“ unter dem Editor (#2654).
   ProvideUnitProfileSection(GScope);
   Result := True;

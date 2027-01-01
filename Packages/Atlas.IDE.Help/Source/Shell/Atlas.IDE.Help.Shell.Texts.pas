@@ -10,7 +10,7 @@ interface
 
 type
   TAtlasHelpTextId = (
-    SettingsHelpSource, SettingsHelpOnline, SettingsHelpLocal, KeyFindingHelp, ModuleName);
+    KeyFindingHelp, ModuleName);
 
   TAtlasHelpStrings = class
   public
@@ -25,15 +25,9 @@ uses
 
 const
   cTexts: array[TAtlasLanguage, TAtlasHelpTextId] of string = (
-    ('Quelle der Hilfe',
-     'Doku auf GitHub zur installierten Version',
-     'Mit Atlas installierte Doku (ohne Netz)',
-     'Hilfe zum Atlas-Befund (F1)',
+    ('Hilfe zum Atlas-Befund (F1)',
      'Hilfe'),
-    ('Help source',
-     'Documentation on GitHub for the installed version',
-     'Documentation installed with Atlas (offline)',
-     'Help for the Atlas finding (F1)',
+    ('Help for the Atlas finding (F1)',
      'Help'));
 
 { TAtlasHelpStrings }

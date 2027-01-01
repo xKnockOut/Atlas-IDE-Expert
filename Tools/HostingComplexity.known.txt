@@ -88,7 +88,7 @@ Atlas.IDE.Editor.Typing.Hosting.EnterWatch TAtlasEnterWatch.AppMessage 11
 Atlas.IDE.Editor.Typing.Hosting.SmartPaste TAtlasIdeSmartPaste.AppMessage 11
 Atlas.IDE.Help.DocBrowser.Hosting.DocBox TAtlasDocBrowserBox.KeyDown 11
 Atlas.IDE.Help.DocBrowser.Hosting.DocBox TAtlasDocBrowserBox.MouseDown 11
-Atlas.IDE.Help.DocBrowser.Hosting.Service TDocBrowserState.TreeLoaded 12
+Atlas.IDE.Help.DocBrowser.Hosting.Service TDocBrowserState.TreeLoaded 11
 Atlas.IDE.Rules.RuleEditor.Hosting.Editor TAtlasRulesEditor.OptionChange 12
 Atlas.IDE.Search.Find.Hosting.Bar TAtlasSearchBar.ControlKeyDown 11
 Atlas.IDE.Search.Find.Hosting.Painter TAtlasIdeSearchPainter.PaintLine 11

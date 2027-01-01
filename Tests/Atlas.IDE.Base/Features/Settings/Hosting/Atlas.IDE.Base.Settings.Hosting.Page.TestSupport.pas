@@ -9,7 +9,7 @@ interface
 uses
   Atlas.IDE.Base.Foundation.SettingsSections,
   Atlas.Vcl.Options.ChoiceBox,
-  Atlas.IDE.Base.Core.SettingsSection,
+  Atlas.Vcl.Options.Section,
   Atlas.IDE.Base.Settings.Hosting.Page,
   Vcl.Controls,
   Vcl.StdCtrls,
@@ -31,7 +31,7 @@ function ChoiceOf(APage: TAtlasSettingsPage; const AName: string): TAtlasChoiceB
 
 /// <summary>Meldet die Abschnitte der Klassen an wie die Composition eines Moduls (je Seite ein neuer Abschnitt).
 /// </summary>
-function ProvideSections(const AClasses: array of TAtlasSettingsSectionClass): TArray<IAtlasRegistration>;
+function ProvideSections(const AClasses: array of TAtlasOptionsSectionClass): TArray<IAtlasRegistration>;
 
 /// <summary>Meldet ASection selbst an: Jede Seite bekommt diesen einen Abschnitt, damit der Test seine eigenen
 /// Elemente erreicht. Nur für Tests mit einer Seite.</summary>
@@ -53,6 +53,8 @@ function TreeNodeOf(APage: TAtlasSettingsPage; ASheet: TTabSheet): TTreeNode;
 implementation
 
 uses
+  Atlas.Plugin.Settings.Contract.SectionHost,
+  Atlas.IDE.Base.Core.SettingsSection,
   Atlas.IDE.Base.Settings.Contract.SectionPage,
   Atlas.IDE.Base.Settings.Adapters.SectionHost,
   Atlas.IDE.Base.Settings.Hosting.Services,
@@ -106,15 +108,24 @@ begin
   Result := APage.ControlOfSetting(AName) as TAtlasChoiceBox;
 end;
 
-function ProvideSections(const AClasses: array of TAtlasSettingsSectionClass): TArray<IAtlasRegistration>;
+/// <summary>Anbieter der Klasse AClass wie aus TAtlasSettingsSectionAdapter.ProvideIn, ohne Modul.</summary>
+function ProviderOf(AClass: TAtlasOptionsSectionClass): IAtlasSettingsSectionProvider;
+begin
+  Result := TAtlasSettingsSectionSource.Create(
+    function: IAtlasSettingsSection
+    begin
+      Result := TAtlasSettingsSectionAdapter.Create('atlas.test', AClass.Create);
+    end);
+end;
+
+function ProvideSections(const AClasses: array of TAtlasOptionsSectionClass): TArray<IAtlasRegistration>;
 var
-  mClass: TAtlasSettingsSectionClass;
+  mClass: TAtlasOptionsSectionClass;
 begin
   Result := nil;
   for mClass in AClasses do
   begin
-    Result := Result + [AtlasModuleRegistry.Provide(IAtlasSettingsSectionProvider,
-      TAtlasSettingsSectionFactory.Create(mClass) as IAtlasSettingsSectionProvider)];
+    Result := Result + [AtlasModuleRegistry.Provide(IAtlasSettingsSectionProvider, ProviderOf(mClass))];
   end;
 end;
 

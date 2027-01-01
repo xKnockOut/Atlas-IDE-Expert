@@ -44,7 +44,7 @@ uses
   Atlas.IDE.Editor.Typing.Hosting.Settings,
   Atlas.IDE.Editor.Typing.Hosting.Suggestions.Settings,
   Atlas.IDE.Help.DocBrowser.Hosting.Settings,
-  Atlas.IDE.Help.Shell.Settings,
+  Atlas.IDE.Help.Topics.Hosting.Settings,
   Atlas.IDE.Search.Find.Hosting.Settings,
   Atlas.IDE.Search.UnitSearch.Hosting.Settings,
   Atlas.IDE.Tests.Testing.Internals.Settings,
@@ -83,7 +83,7 @@ begin
   FRegistrations.Add(TAtlasTypingSettings.AddRule);
   FRegistrations.Add(TAtlasSuggestionsSettings.AddRule);
   FRegistrations.Add(TAtlasDocBrowserSettings.AddRule);
-  FRegistrations.Add(TAtlasHelpShellSettings.AddRule);
+  FRegistrations.Add(TAtlasHelpSettings.AddRule);
   FRegistrations.Add(TAtlasFindSettings.AddRule);
   FRegistrations.Add(TAtlasUnitSearchSettings.AddRule);
   FRegistrations.Add(TAtlasTestingSettings.AddRule);
