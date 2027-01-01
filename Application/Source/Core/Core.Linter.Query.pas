@@ -54,7 +54,6 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Diagnostics.CheckProfile,
   Atlas.Common.Index.Contract,
   Atlas.Common.Query.Requests,
@@ -76,7 +75,8 @@ uses
   Core.Workspace.Listings,
   Atlas.Common.Semantics.References.Settings,
   Atlas.Common.Query.Settings,
-  Atlas.Common.Query.SavedQueries.Settings;
+  Atlas.Common.Query.SavedQueries.Settings,
+  Atlas.Common.Documents.Contract;
 
 type
 {$SCOPEDENUMS ON}
@@ -137,25 +137,29 @@ begin
 end;
 
 /// <summary>Eingaben der Abfrage-Datenquelle für --check: ohne Namensräume und Nachladen von Units.</summary>
-function QueryInput(const AIndex: ISymbolIndex; const ARoot: string; const AFiles: TArray<string>): TQueryRequestInput;
+function QueryInput(const AIndex: ISymbolIndex; const ARoot: string; const AFiles: TArray<string>;
+  const AEncodings: IFileEncodings): TQueryRequestInput;
 begin
   // Ohne Quelle: Der Ordner-Lauf kennt kein Projekt, es gelten die Vordefinitionen.
   Result := Default(TQueryRequestInput);
   Result.Index := AIndex;
   Result.Root := ARoot;
   Result.Files := AFiles;
-  Result.ReadText := TCoreFileAccess.ReadTextFunc();
+  Result.ReadText := TCoreFileAccess.ReadTextFunc(AEncodings);
 end;
 
 /// <summary>Abfragedienst über AIndex und AFiles; eigene Routine, damit der Dienst nicht den Rahmen festhält, in
 /// dem er liegt (Leck).</summary>
 function FolderQueries(const AIndex: ISymbolIndex; const ARoot: string; const AFiles: TArray<string>;
-  const AReferences: TReferenceSettings): ICodeQueries;
+  const AReferences: TReferenceSettings; const AEncodings: IFileEncodings): ICodeQueries;
+var
+  mEncodings: IFileEncodings;
 begin
+  mEncodings := AEncodings;
   Result := TCodeQueryService.Create(
     function(out AQuerySource: TQuerySource): Boolean
     begin
-      AQuerySource := TQueryRequests.Source(QueryInput(AIndex, ARoot, AFiles), AReferences);
+      AQuerySource := TQueryRequests.Source(QueryInput(AIndex, ARoot, AFiles, mEncodings), AReferences);
       Result := True;
     end);
 end;
@@ -191,7 +195,7 @@ procedure TFindingsInput.CollectFiles;
 begin
   if not Assigned(Sources) then
   begin
-    Files := TLinterFiles.Collect(Scope.Target, Scope.Settings, Host.InstalledVersions, Root, Sources);
+    Files := TLinterFiles.Collect(Scope.Target, Scope.Settings, Host.InstalledVersions, Host.Encodings, Root, Sources);
   end;
 end;
 
@@ -203,8 +207,8 @@ begin
   end;
   CollectFiles;
   RulesRoot := TLinterSettings.ConfigFolderOf(Scope.ConfigRoot);
-  Packages := TLinterFiles.Packages(Files);
-  Programs := TProjectFacts.ProgramsOf(TLinterFiles.Programs(Files));
+  Packages := TLinterFiles.Packages(Files, Host.Encodings);
+  Programs := TProjectFacts.ProgramsOf(TLinterFiles.Programs(Files, Host.Encodings));
   Loaded := True;
 end;
 
@@ -217,11 +221,11 @@ var
 begin
   Result := nil;
   LoadProjects;
-  if Assigned(Sources) and TLinterFiles.ReadText(AFileName, mText) then
+  if Assigned(Sources) and TLinterFiles.ReadText(AFileName, Host.Encodings, mText) then
   begin
     mFindings := Scope.Filter.Apply(Host.Rules.CheckAll(Scope.Settings, TLinterFiles.RulePathOf(RulesRoot, AFileName,
       ExtractRelativePath(IncludeTrailingPathDelimiter(Root), AFileName)), mText,
-      TLinterIndex.ProjectOf(AFileName, Packages, Programs, Group), Sources(AFileName), mScopes));
+      TLinterIndex.ProjectOf(AFileName, Packages, Programs, Group, Host.Encodings), Sources(AFileName), mScopes));
     SetLength(Result, Length(mFindings));
     for mIndex := 0 to High(mFindings) do
     begin
@@ -273,8 +277,9 @@ var
 begin
   mInput := InputOf(AScope, AHost, nil);
   mInput.CollectFiles;
-  Result := FolderQueries(TLinterFiles.IndexOf(mInput.Files, mInput.Sources), mInput.Root, mInput.Files,
-    TReferenceSettings.From(AScope.Settings)).Execute(RequestOf(AQuery, mInput));
+  Result := FolderQueries(TLinterFiles.IndexOf(mInput.Files, mInput.Sources, AHost.Encodings), mInput.Root,
+    mInput.Files,
+    TReferenceSettings.From(AScope.Settings), AHost.Encodings).Execute(RequestOf(AQuery, mInput));
 end;
 
 /// <summary>Führt AQuery aus: mit Projekt über den Index der Gruppe, ohne über die Dateien des Ziels.</summary>
@@ -317,7 +322,7 @@ begin
     TLinterOutput.Error(cTexts[TLinterQueryMessage.Off].Text);
     Exit(TFindingsOutput.cExitFailure);
   end;
-  TFileEncodingDefaults.SetFolder(ATarget.ConfigRoot, mSettings.DefaultEncoding);
+  AHost.Encodings.SetFolder(ATarget.ConfigRoot, mSettings.DefaultEncoding);
   // Wie --check: Profil und Filter der Kommandozeile gelten für das Feld findings.
   TLinterSettings.ApplyProfile(AOptions, mSettings);
   if not TLinterQuery.Resolve(AOptions.QueryText, AOptions.FailOnMatch, mSettings, mQuery) then

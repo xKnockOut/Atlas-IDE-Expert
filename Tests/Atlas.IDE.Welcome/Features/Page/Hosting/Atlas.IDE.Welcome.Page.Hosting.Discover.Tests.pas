@@ -35,7 +35,8 @@ uses
   System.IOUtils,
   Vcl.Imaging.pngimage,
   Atlas.IDE.Welcome.Page.Contract.Sources,
-  Atlas.IDE.Welcome.Page.Contract;
+  Atlas.IDE.Welcome.Page.Contract,
+  Atlas.IDE.Welcome.Page.Providers.Rules;
 
 type
   /// <summary>Quelle der Karte „Atlas entdecken“ für die Tests; merkt sich die Aufrufe.</summary>
@@ -123,7 +124,7 @@ begin
   mSource := mFake;
   mHost := TForm.CreateNew(nil);
   try
-    mFrame := TAtlasWelcomeDiscoverFrame.Create(mHost);
+    mFrame := TAtlasWelcomeDiscoverFrame.Create(mHost, TAtlasWelcomeRuleProviders.All.Header);
     mFrame.Parent := mHost;
     mFrame.SetBounds(0, 0, 420, 200);
     mFrame.Source := mSource;
@@ -174,7 +175,7 @@ begin
   mSource := mFake;
   mHost := TForm.CreateNew(nil);
   try
-    mFrame := TAtlasWelcomeDiscoverFrame.Create(mHost);
+    mFrame := TAtlasWelcomeDiscoverFrame.Create(mHost, TAtlasWelcomeRuleProviders.All.Header);
     mFrame.Parent := mHost;
     mFrame.Source := mSource;
     mFrame.Button(TAtlasDiscoverButton.TryIt).Click;
@@ -210,8 +211,8 @@ begin
   mFolder := TPath.Combine(TPath.GetTempPath, 'AtlasDiscoverImage' + IntToStr(Random(1000000)));
   ForceDirectories(mFolder);
   mFileName := TPath.Combine(mFolder, 'tipp.png');
-  mPng := TPngImage.CreateBlank(COLOR_RGB, 8, TAtlasWelcomeDiscoverFrame.ImageWidth,
-    TAtlasWelcomeDiscoverFrame.ImageHeight);
+  mPng := TPngImage.CreateBlank(COLOR_RGB, 8, TAtlasWelcomeRuleProviders.All.Header.TipImageWidth,
+    TAtlasWelcomeRuleProviders.All.Header.TipImageHeight);
   try
     mPng.SaveToFile(mFileName);
   finally
@@ -222,16 +223,16 @@ begin
   mSource := mFake;
   mHost := TForm.CreateNew(nil);
   try
-    mFrame := TAtlasWelcomeDiscoverFrame.Create(mHost);
+    mFrame := TAtlasWelcomeDiscoverFrame.Create(mHost, TAtlasWelcomeRuleProviders.All.Header);
     mFrame.Parent := mHost;
     // Schmale Spalte: Bild oben, höchstens so breit wie die Spalte, Seitenverhältnis 16:9; Text darunter.
     mFrame.SetBounds(0, 0, 420, 200);
     mFrame.Source := mSource;
     Assert.IsTrue(mFrame.Image.Visible, 'Bild geladen');
     Assert.IsTrue(mFrame.Image.Width <= mFrame.ClientWidth);
-    Assert.IsTrue(mFrame.Image.Width >= TAtlasWelcomeDiscoverFrame.ImageWidth, 'bei 100 % volle Größe, sonst mehr');
-    Assert.IsTrue(Abs(mFrame.Image.Height - mFrame.Image.Width * TAtlasWelcomeDiscoverFrame.ImageHeight div
-      TAtlasWelcomeDiscoverFrame.ImageWidth) <= 1, 'Seitenverhältnis bleibt');
+    Assert.IsTrue(mFrame.Image.Width >= mFrame.ImageWidth, 'bei 100 % volle Größe, sonst mehr');
+    Assert.IsTrue(Abs(mFrame.Image.Height - mFrame.Image.Width * mFrame.ImageHeight div
+      mFrame.ImageWidth) <= 1, 'Seitenverhältnis bleibt');
     Assert.IsTrue(mFrame.TipTitle.Top >= mFrame.Image.Top + mFrame.Image.Height, 'Titel unter dem Bild');
     Assert.AreEqual(mFrame.Image.Left, mFrame.TipTitle.Left, 'Text bündig mit dem Bild');
     Assert.IsTrue(mFrame.PreferredHeight > mFrame.Image.Height, 'Höhe mit Bild');

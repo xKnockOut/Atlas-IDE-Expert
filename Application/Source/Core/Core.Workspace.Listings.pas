@@ -11,7 +11,8 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   Atlas.Common.Projects.Contract.UnitLookup,
-  Atlas.Common.Index.ProjectFiles;
+  Atlas.Common.Index.ProjectFiles,
+  Atlas.Common.Documents.Contract;
 
 type
   /// <summary>.pas-Dateien (für uses-unit-not-found auch .dcu, #1016) je Ordner, geteilt von allen Projekten
@@ -62,7 +63,8 @@ type
     /// </summary>
     class function Stat(const AFileName: string; out AStamp: TDateTime; out ASize: Int64): Boolean; static;
     /// <summary>Text der Datei in ihrer Kodierung; False, wenn sie fehlt oder nicht lesbar ist.</summary>
-    class function ReadText(const AFileName: string; out AText: string): Boolean; static;
+    class function ReadText(const AFileName: string; const AEncodings: IFileEncodings;
+      out AText: string): Boolean; static;
     /// <summary>Unterordner eines Ordners als Funktion; eine anonyme Methode je Rückruf statt einer Methodenreferenz,
     /// weil der Compiler diese intern abbricht (EListError).</summary>
     class function FoldersFunc: TFunc<string, TArray<string>>; static;
@@ -71,7 +73,7 @@ type
     /// <summary>Exists als Funktion.</summary>
     class function ExistsFunc: TFunc<string, Boolean>; static;
     /// <summary>ReadText als Funktion.</summary>
-    class function ReadTextFunc: TUnitLookupReadText; static;
+    class function ReadTextFunc(const AEncodings: IFileEncodings): TUnitLookupReadText; static;
     /// <summary>Stat als Funktion.</summary>
     class function StatFunc: TUnitLookupFileStat; static;
   end;
@@ -257,7 +259,8 @@ begin
   end;
 end;
 
-class function TCoreFileAccess.ReadText(const AFileName: string; out AText: string): Boolean;
+class function TCoreFileAccess.ReadText(const AFileName: string; const AEncodings: IFileEncodings;
+  out AText: string): Boolean;
 var
   mFormat: TFileFormat;
 begin
@@ -265,7 +268,7 @@ begin
   AText := '';
   if Result then
   try
-    AText := TFileEncoding.LoadFromFile(AFileName, mFormat);
+    AText := TFileEncoding.LoadFromFile(AFileName, AEncodings, mFormat);
   except
     on E: Exception do
     begin
@@ -305,12 +308,12 @@ begin
     end;
 end;
 
-class function TCoreFileAccess.ReadTextFunc: TUnitLookupReadText;
+class function TCoreFileAccess.ReadTextFunc(const AEncodings: IFileEncodings): TUnitLookupReadText;
 begin
   Result :=
     function(const AFileName: string; out AText: string): Boolean
     begin
-      Result := ReadText(AFileName, AText);
+      Result := ReadText(AFileName, AEncodings, AText);
     end;
 end;
 

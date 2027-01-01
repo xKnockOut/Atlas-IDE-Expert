@@ -19,9 +19,12 @@
 /// Vorgabe-Kodierung (#121, "encoding" in atlas.json): Codepage für Dateien
 /// ohne BOM, bei denen die Heuristik nicht entscheidet. 65001 (UTF-8, Standard)
 /// lässt alles wie oben; eine ANSI-Codepage wie 1250 gilt für reines ASCII und
-/// für ungültiges UTF-8. TFileEncodingDefaults merkt sie je Ordner;
-/// LoadFromFile ohne Vorgabe fragt dort nach, sodass alle schreibenden Pfade
-/// (MCP, Code-Aktionen, Schnellbefehle) dieselbe Vorgabe nutzen.
+/// für ungültiges UTF-8. TFileEncodingDefaults merkt sie je Ordner; die Shell
+/// erzeugt eine Tabelle je Prozess und reicht sie allen, die Quelltexte lesen,
+/// sodass auch die schreibenden Pfade (MCP, Code-Aktionen, Schnellbefehle)
+/// dieselbe Vorgabe nutzen. Lesende Aufrufe nennen die Tabelle immer; nil
+/// (Vorgabe UTF-8) nur für Dateien, die Atlas selbst als UTF-8 schreibt oder in
+/// denen nur ASCII zählt.
 ///
 /// Binäre Formulare (TPF0) schreibt SaveToFile nie zurück. Geschrieben wird atomar
 /// über TAtomicFile (Nachbardatei, dann in einem Schritt ersetzen).
@@ -44,6 +47,7 @@ interface
 
 uses
   System.SysUtils,
+  System.Generics.Collections,
   Atlas.Common.Documents.Contract;
 
 type
@@ -70,16 +74,22 @@ type
   end;
 
   /// <summary>Vorgabe-Codepage je Ordner (#121); threadsicher.</summary>
-  TFileEncodingDefaults = class
+  TFileEncodingDefaults = class(TInterfacedObject, IFileEncodings, IFolderEncodings)
+  private
+    FLock: TObject;
+    /// <summary>Codepage je Ordner (Schlüssel TPathKeys.KeyOf); unter FLock.</summary>
+    FFolders: TDictionary<string, Integer>;
   public
-    /// <summary>Gilt für Dateien unter ARoot; 65001 = UTF-8.</summary>
-    class procedure SetFolder(const ARoot: string; ACodePage: Integer); static;
-    /// <summary>Vergisst die Vorgabe für ARoot; ohne Vorgabe kein Fehler.</summary>
-    class procedure RemoveFolder(const ARoot: string); static;
-    /// <summary>Vergisst alle Vorgaben; die Tabelle behält ihre Größe.</summary>
-    class procedure Clear; static;
-    /// <summary>Vorgabe des tiefsten Ordners, der AFileName enthält; sonst 65001.</summary>
-    class function CodePageFor(const AFileName: string): Integer; static;
+    /// <summary>Leere Tabelle: überall UTF-8.</summary>
+    constructor Create;
+    /// <summary>Gibt Tabelle und Sperre frei.</summary>
+    destructor Destroy; override;
+    /// <inheritdoc/>
+    procedure SetFolder(const ARoot: string; ACodePage: Integer);
+    /// <inheritdoc/>
+    procedure RemoveFolder(const ARoot: string);
+    /// <inheritdoc/>
+    function CodePageFor(const AFileName: string): Integer;
   end;
 
   /// <summary>Zählt Kodierungen; reines ASCII passt zu jeder und zählt getrennt. Binäre
@@ -134,10 +144,16 @@ type
       ADefault: TFileEncodingKind): string; overload; static;
     /// <summary>Wie oben mit ADefault = Utf8.</summary>
     class function Decode(const ABytes: TBytes; out AFormat: TFileFormat): string; overload; static;
+    /// <summary>Vorgabe-Codepage aus AEncodings für die Datei AFileName; UTF-8 ohne AEncodings.</summary>
+    class function CodePageFor(const AFileName: string; const AEncodings: IFileEncodings): Integer; static;
     /// <summary>Wie Decode, aber mit Vorgabe-Codepage (#121): 65001 = UTF-8 wie Decode; sonst gilt die Codepage
     /// für reines ASCII und ungültiges UTF-8.</summary>
     class function DecodeWithCodePage(const ABytes: TBytes; out AFormat: TFileFormat;
       ACodePage: Integer): string; static;
+    /// <summary>Wie oben mit der Vorgabe aus AEncodings für die Datei AFileName (nil = UTF-8): Inhalte, die nicht von
+    /// der Platte kommen (git, svn), so gelesen wie die Datei dort.</summary>
+    class function DecodeFor(const AFileName: string; const ABytes: TBytes; const AEncodings: IFileEncodings;
+      out AFormat: TFileFormat): string; static;
     /// <summary>"utf-8", "utf8" bzw. "65001" → 65001; "1250", "cp1250", "windows-1250" → 1250, sofern die Codepage ein
     /// Byte je Zeichen hat und bekannt ist. False sonst.</summary>
     class function ParseCodePage(const AText: string; out ACodePage: Integer): Boolean; static;
@@ -174,21 +190,23 @@ type
     /// <summary>Von der Plattform gesetzt: öffnet so, dass ein anderer Prozess die Datei während des Lesens
     /// atomar ersetzen kann (unter Windows mit FILE_SHARE_DELETE). Nur beim Start setzen.</summary>
     class property Reader: TFileBytesReader read FReader write FReader;
-    /// <summary>Liest mit der Vorgabe aus TFileEncodingDefaults für den Ordner der Datei.</summary>
-    class function LoadFromFile(const AFileName: string; out AFormat: TFileFormat): string; overload; static;
+    /// <summary>Liest mit der Vorgabe aus AEncodings für den Ordner der Datei; nil = UTF-8.</summary>
+    class function LoadFromFile(const AFileName: string; const AEncodings: IFileEncodings; out AFormat: TFileFormat):
+      string; overload; static;
     /// <summary>Liest die Datei und erkennt Kodierung und Zeilenumbruch; ADefault gilt für reines ASCII (wie
     /// DetectEncoding). Ausnahme, wenn die Datei sich nicht lesen lässt.</summary>
     class function LoadFromFile(const AFileName: string; out AFormat: TFileFormat;
       ADefault: TFileEncodingKind): string; overload; static;
     /// <summary>Wie LoadFromFile, wenn nur gelesen wird (Projekt, Gruppe, Quelltext, Protokoll): erkennt BOM,
     /// UTF-8 und ANSI statt wie TFile.ReadAllText ohne BOM immer ANSI anzunehmen (#1109).</summary>
-    class function LoadText(const AFileName: string): string; static;
+    class function LoadText(const AFileName: string; const AEncodings: IFileEncodings): string; static;
     /// <summary>LoadText, wenn AFileName angegeben ist und es die Datei gibt; sonst False und AText leer. Fehler
     /// beim Lesen einer vorhandenen Datei gehen an den Aufrufer.</summary>
-    class function TryLoadText(const AFileName: string; out AText: string): Boolean; static;
+    class function TryLoadText(const AFileName: string; const AEncodings: IFileEncodings; out AText: string): Boolean;
+      static;
     /// <summary>LoadText in Zeilen; ein Umbruch am Ende ergibt wie bei TFile.ReadAllLines keine leere letzte
     /// Zeile.</summary>
-    class function LoadLines(const AFileName: string): TArray<string>; static;
+    class function LoadLines(const AFileName: string; const AEncodings: IFileEncodings): TArray<string>; static;
     /// <summary>Schreibt AText atomar (TAtomicFile; EAtomicFileError, wenn das Ersetzen scheitert, die Datei bleibt
     /// dann unverändert); ein vorhandenes binäres Formular wird nie überschrieben (EFileEncodingError).</summary>
     class procedure SaveToFile(const AFileName, AText: string; const AFormat: TFileFormat); static;
@@ -198,10 +216,8 @@ implementation
 
 uses
   System.Classes,
-  System.Generics.Collections,
   Atlas.Text.Lines,
   Atlas.Text.Encoding,
-  Atlas.Text.Locked,
   Atlas.Text.PathKeys,
   Atlas.Common.Documents.AtomicFile,
   Atlas.Common.Localization.Texts;
@@ -222,15 +238,6 @@ const
 
 {$SCOPEDENUMS OFF}
 
-const
-  /// <summary>Anfangsgröße der Tabelle der Vorgaben je Ordner: ein Eintrag je offenem Arbeitsbereich oder
-  /// Prüflauf. So wächst sie im üblichen Betrieb nie.</summary>
-  cDefaultFoldersCapacity = 16;
-
-var
-  DefaultsLock: TObject;
-  DefaultFolders: TDictionary<string, Integer>;
-
 { TFileFormat }
 
 class function TFileFormat.Create(AEncoding: TFileEncodingKind; ALineBreak: TLineBreakStyle;
@@ -249,68 +256,56 @@ end;
 
 { TFileEncodingDefaults }
 
-class procedure TFileEncodingDefaults.SetFolder(const ARoot: string; ACodePage: Integer);
+constructor TFileEncodingDefaults.Create;
 begin
-  TMonitor.Enter(DefaultsLock);
+  inherited Create;
+  FLock := TObject.Create;
+  FFolders := TDictionary<string, Integer>.Create;
+end;
+
+destructor TFileEncodingDefaults.Destroy;
+begin
+  FFolders.Free;
+  FLock.Free;
+  inherited;
+end;
+
+procedure TFileEncodingDefaults.SetFolder(const ARoot: string; ACodePage: Integer);
+begin
+  TMonitor.Enter(FLock);
   try
-    DefaultFolders.AddOrSetValue(TPathKeys.KeyOf(ExpandFileName(ARoot)), ACodePage);
+    FFolders.AddOrSetValue(TPathKeys.KeyOf(ExpandFileName(ARoot)), ACodePage);
   finally
-    TMonitor.Exit(DefaultsLock);
+    TMonitor.Exit(FLock);
   end;
 end;
 
-class procedure TFileEncodingDefaults.RemoveFolder(const ARoot: string);
+procedure TFileEncodingDefaults.RemoveFolder(const ARoot: string);
 begin
-  TMonitor.Enter(DefaultsLock);
+  TMonitor.Enter(FLock);
   try
-    DefaultFolders.Remove(TPathKeys.KeyOf(ExpandFileName(ARoot)));
+    FFolders.Remove(TPathKeys.KeyOf(ExpandFileName(ARoot)));
   finally
-    TMonitor.Exit(DefaultsLock);
+    TMonitor.Exit(FLock);
   end;
 end;
 
-class procedure TFileEncodingDefaults.Clear;
-var
-  mRoots: TArray<string>;
-  mPair: TPair<string, Integer>;
-  mIndex: Integer;
-begin
-  TMonitor.Enter(DefaultsLock);
-  try
-    // Einzeln entfernen: TDictionary.Clear gäbe auch die Anfangsgröße ab, und die nächste Angabe ließe die Tabelle
-    // neu wachsen.
-    SetLength(mRoots, DefaultFolders.Count);
-    mIndex := 0;
-    for mPair in DefaultFolders do
-    begin
-      mRoots[mIndex] := mPair.Key;
-      Inc(mIndex);
-    end;
-    for mIndex := 0 to High(mRoots) do
-    begin
-      DefaultFolders.Remove(mRoots[mIndex]);
-    end;
-  finally
-    TMonitor.Exit(DefaultsLock);
-  end;
-end;
-
-class function TFileEncodingDefaults.CodePageFor(const AFileName: string): Integer;
+function TFileEncodingDefaults.CodePageFor(const AFileName: string): Integer;
 var
   mName: string;
   mPair: TPair<string, Integer>;
   mBest: Integer;
 begin
   Result := TFileEncoding.cUtf8CodePage;
-  TMonitor.Enter(DefaultsLock);
+  TMonitor.Enter(FLock);
   try
-    if DefaultFolders.Count = 0 then
+    if FFolders.Count = 0 then
     begin
       Exit;
     end;
     mName := ExpandFileName(AFileName);
     mBest := 0;
-    for mPair in DefaultFolders do
+    for mPair in FFolders do
     begin
       if (Length(mPair.Key) > mBest) and TPathKeys.IsInside(mName, mPair.Key) then
       begin
@@ -319,7 +314,7 @@ begin
       end;
     end;
   finally
-    TMonitor.Exit(DefaultsLock);
+    TMonitor.Exit(FLock);
   end;
 end;
 
@@ -724,6 +719,21 @@ begin
   AFormat.MixedLineBreaks := mMixed;
 end;
 
+class function TFileEncoding.DecodeFor(const AFileName: string; const ABytes: TBytes;
+  const AEncodings: IFileEncodings; out AFormat: TFileFormat): string;
+begin
+  Result := DecodeWithCodePage(ABytes, AFormat, CodePageFor(AFileName, AEncodings));
+end;
+
+class function TFileEncoding.CodePageFor(const AFileName: string; const AEncodings: IFileEncodings): Integer;
+begin
+  Result := cUtf8CodePage;
+  if AEncodings <> nil then
+  begin
+    Result := AEncodings.CodePageFor(AFileName);
+  end;
+end;
+
 class function TFileEncoding.ParseCodePage(const AText: string; out ACodePage: Integer): Boolean;
 begin
   Result := TTextEncodingProbe.ParseCodePage(AText, ACodePage);
@@ -929,9 +939,10 @@ begin
   end;
 end;
 
-class function TFileEncoding.LoadFromFile(const AFileName: string; out AFormat: TFileFormat): string;
+class function TFileEncoding.LoadFromFile(const AFileName: string; const AEncodings: IFileEncodings;
+  out AFormat: TFileFormat): string;
 begin
-  Result := DecodeWithCodePage(ReadAllBytes(AFileName), AFormat, TFileEncodingDefaults.CodePageFor(AFileName));
+  Result := DecodeFor(AFileName, ReadAllBytes(AFileName), AEncodings, AFormat);
 end;
 
 class function TFileEncoding.LoadFromFile(const AFileName: string; out AFormat: TFileFormat;
@@ -940,26 +951,27 @@ begin
   Result := Decode(ReadAllBytes(AFileName), AFormat, ADefault);
 end;
 
-class function TFileEncoding.LoadText(const AFileName: string): string;
+class function TFileEncoding.LoadText(const AFileName: string; const AEncodings: IFileEncodings): string;
 var
   mFormat: TFileFormat;
 begin
-  Result := LoadFromFile(AFileName, mFormat);
+  Result := LoadFromFile(AFileName, AEncodings, mFormat);
 end;
 
-class function TFileEncoding.TryLoadText(const AFileName: string; out AText: string): Boolean;
+class function TFileEncoding.TryLoadText(const AFileName: string; const AEncodings: IFileEncodings;
+  out AText: string): Boolean;
 begin
   Result := (AFileName <> '') and FileExists(AFileName);
   AText := '';
   if Result then
   begin
-    AText := LoadText(AFileName);
+    AText := LoadText(AFileName, AEncodings);
   end;
 end;
 
-class function TFileEncoding.LoadLines(const AFileName: string): TArray<string>;
+class function TFileEncoding.LoadLines(const AFileName: string; const AEncodings: IFileEncodings): TArray<string>;
 begin
-  Result := TTextLines.SplitLikeStrings(LoadText(AFileName));
+  Result := TTextLines.SplitLikeStrings(LoadText(AFileName, AEncodings));
 end;
 
 class procedure TFileEncoding.SaveToFile(const AFileName, AText: string; const AFormat: TFileFormat);
@@ -976,11 +988,5 @@ end;
 
 initialization
   TAtlasTextTables.Add('Atlas.Common.Documents.FileEncoding', cTexts);
-  DefaultsLock := TAtlasSharedLock.New;
-  DefaultFolders := TDictionary<string, Integer>.Create(cDefaultFoldersCapacity);
-
-finalization
-  DefaultFolders.Free;
-  DefaultsLock.Free;
 
 end.

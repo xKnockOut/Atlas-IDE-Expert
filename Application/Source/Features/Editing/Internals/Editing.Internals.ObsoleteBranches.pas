@@ -37,8 +37,8 @@ type
   TObsoleteBranchScan = class
   public
     /// <summary>Durchsucht die Quelldateien der Projektdatei AProjectFile; AMinimum ist versions.minimum ('' =
-    /// Delphi 12). AFileExists und AReadText nil: Dateisystem. EProjectError, wenn die Projektdatei nicht lesbar oder
-    /// kein gültiges XML ist.</summary>
+    /// Delphi 12). AFileExists nil: Dateisystem; AReadText ist Pflicht. EProjectError, wenn die
+    /// Projektdatei nicht lesbar oder kein gültiges XML ist.</summary>
     class function Collect(const AProjectFile, AMinimum: string; const AFileExists: TIncludeFileExists;
       const AReadText: TIncludeReadText): TObsoleteScan; static;
   end;

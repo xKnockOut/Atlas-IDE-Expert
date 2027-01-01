@@ -654,10 +654,10 @@ var
   mFileName, mText: string;
 begin
   mFileName := TPath.Combine(TPath.Combine(ARoot, AFolder), AFile);
-  Assert.IsTrue(TIncludeFiles.ReadFile(mFileName, mText), mFileName);
+  Assert.IsTrue(TIncludeFiles.ReadFile(mFileName, nil, mText), mFileName);
   AIndex.AddUnit(TIndexExtractor.ExtractText(mText, mFileName, TArray<string>.Create('MSWINDOWS', 'WIN64', 'CPUX64',
     'CPU64BITS', 'UNICODE', 'NATIVECODE', 'CONDITIONALEXPRESSIONS', 'VER370', 'ASSEMBLER'),
-    TIncludeFiles.Resolver(TArray<string>.Create(TPath.Combine(ARoot, 'sys'), TPath.Combine(ARoot, 'common')))));
+    TIncludeFiles.Resolver(TArray<string>.Create(TPath.Combine(ARoot, 'sys'), TPath.Combine(ARoot, 'common')), nil)));
 end;
 
 /// <summary>Testquellen von RealRtlNeedsNoImplicitOrGenericUnit: Halter mit generischen Listen der RTL und eine Unit,

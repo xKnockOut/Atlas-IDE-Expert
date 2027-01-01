@@ -44,7 +44,7 @@ type
   TWorkspaceOfFunc = reference to function(const AUri: string): TCoreWorkspace;
   /// <summary>Kopie des Projekts zur Datei AUri; False ohne. Wird aus Anfrage-Threads gerufen.</summary>
   TSlashProjectFunc = reference to function(const AUri: string; out AProject: TProjectInfo): Boolean;
-  TReadTextFunc = reference to function(const AFileName: string; out AText: string): Boolean;
+  TReadTextFunc = TDocumentReadText;
   THeaderTemplateFunc = reference to function(const AUri: string): string;
   /// <summary>Wert der Einstellung slashCommands.AName zur Datei AUri.</summary>
   TSlashSettingFunc = reference to function(const AUri, AName: string): string;
@@ -64,6 +64,8 @@ type
     SettingOf: TSlashSettingFunc;
     TestUnitOf: TSlashTestUnitFunc;
     UsesContextOf: TSlashUsesContextFunc;
+    /// <summary>Codepages je Ordner für Dateien ohne BOM; nil = UTF-8.</summary>
+    Encodings: IFileEncodings;
     /// <summary>Quellen mit den drei Pflichtfunktionen, die übrigen leer.</summary>
     class function New(const AWorkspaceOf: TWorkspaceOfFunc; const AProjectOf: TSlashProjectFunc;
       const AReadText: TReadTextFunc; const AHeaderTemplate: THeaderTemplateFunc): TSlashHostSources; static;
@@ -231,7 +233,7 @@ begin
   begin
     Exit;
   end;
-  mOldText := TFileEncoding.LoadFromFile(AFileName, mFileFormat);
+  mOldText := TFileEncoding.LoadFromFile(AFileName, FSources.Encodings, mFileFormat);
   SendEdit(AUri, ExtractFileName(AFileName), TApplyEdit.ReplaceAll(AFileName, mOldText, AText), nil);
 end;
 
@@ -422,7 +424,7 @@ begin
       Exit;
     end;
     // Kodierung und Zeilenumbrüche der vorhandenen Datei beibehalten.
-    TFileEncoding.LoadFromFile(mInfo.FileName, mFileFormat);
+    TFileEncoding.LoadFromFile(mInfo.FileName, FSources.Encodings, mFileFormat);
     TFileEncoding.SaveToFile(mInfo.FileName, AText, mFileFormat);
     FLogger.Info(Format('%s geändert (Schnellbefehl)', [TLogMarks.Path(mInfo.FileName)]));
   except
@@ -586,14 +588,14 @@ begin
     SendEdit(AUri, cTexts[TSlashHostText.ResourceUnit].Text, TApplyEdit.TextEdits(AFileName, [AEdit]), nil, False);
     Exit;
   end;
-  TFileEncoding.LoadFromFile(AFileName, mFileFormat);
+  TFileEncoding.LoadFromFile(AFileName, FSources.Encodings, mFileFormat);
   TFileEncoding.SaveToFile(AFileName, ANewText, mFileFormat);
   FLogger.Info('resourcestring eingetragen');
 end;
 
 /// <summary>Format einer neuen Datei (#299, #121): Kodierung der Datei AUri, sonst UTF-8 mit BOM; Zeilenende
 /// wie in AText.</summary>
-function NewFileFormat(const AUri, AText: string): TFileFormat;
+function NewFileFormat(const AUri, AText: string; const AEncodings: IFileEncodings): TFileFormat;
 var
   mSibling: string;
 begin
@@ -605,7 +607,7 @@ begin
   end;
   if (mSibling <> '') and FileExists(mSibling) then
     try
-      TFileEncoding.LoadFromFile(mSibling, Result);
+      TFileEncoding.LoadFromFile(mSibling, AEncodings, Result);
     except
       on EFileEncodingError do
         Result := TFileFormat.Create(TFileEncodingKind.Utf8Bom, TLineBreakStyle.CRLF);
@@ -651,7 +653,7 @@ begin
 end;
 
 // Änderungen für workspace/applyEdit: neue Dateien und Ersetzen des bisherigen Inhalts.
-function FileChanges(const AFiles: TArray<TSlashFile>): TArray<TApplyEditChange>;
+function FileChanges(const AFiles: TArray<TSlashFile>; const AEncodings: IFileEncodings): TArray<TApplyEditChange>;
 var
   mItem: TSlashFile;
   mFormat: TFileFormat;
@@ -663,14 +665,14 @@ begin
     mOldText := '';
     if not mItem.New then
     begin
-      mOldText := TFileEncoding.LoadFromFile(mItem.FileName, mFormat);
+      mOldText := TFileEncoding.LoadFromFile(mItem.FileName, AEncodings, mFormat);
     end;
     Result := Result + [TApplyEditChange.Create(mItem.FileName, mOldText, mItem.Text, mItem.New)];
   end;
 end;
 
 // Schreibt AFiles auf die Platte: neue Dateien im Format der Umgebung, bestehende in ihrem bisherigen.
-procedure WriteToDisk(const AUri: string; const AFiles: TArray<TSlashFile>);
+procedure WriteToDisk(const AUri: string; const AFiles: TArray<TSlashFile>; const AEncodings: IFileEncodings);
 var
   mItem: TSlashFile;
   mFormat: TFileFormat;
@@ -680,11 +682,11 @@ begin
     if mItem.New then
     begin
       ForceDirectories(ExtractFileDir(mItem.FileName));
-      mFormat := NewFileFormat(AUri, mItem.Text);
+      mFormat := NewFileFormat(AUri, mItem.Text, AEncodings);
     end
     else
     begin
-      TFileEncoding.LoadFromFile(mItem.FileName, mFormat);
+      TFileEncoding.LoadFromFile(mItem.FileName, AEncodings, mFormat);
     end;
     TFileEncoding.SaveToFile(mItem.FileName, mItem.Text, mFormat);
   end;
@@ -746,10 +748,11 @@ begin
     // In der IDE über das Plugin, damit neue und geänderte Dateien in ihren Puffern landen (#397).
     if ClientWrites then
     begin
-      SendEdit(AUri, mDescription, TApplyEdit.Files(FileChanges(AFiles)), ShowAfter(FTransport, AShow));
+      SendEdit(AUri, mDescription, TApplyEdit.Files(FileChanges(AFiles, FSources.Encodings)), ShowAfter(FTransport,
+        AShow));
       Exit;
     end;
-    WriteToDisk(AUri, AFiles);
+    WriteToDisk(AUri, AFiles, FSources.Encodings);
     FLogger.Info(Format('%s geschrieben (Schnellbefehl)', [TLogMarks.Text(mDescription)]));
   except
     on E: Exception do

@@ -111,20 +111,20 @@ end;
 
 procedure TConflictFilesTests.FindsMarkedFilesUnderFolder;
 begin
-  Assert.AreEqual('App.dproj,Src/Main.dfm,Src/Other.fmx,Src/Shared.inc,', Names(TConflictFiles.Under(FFolder)));
+  Assert.AreEqual('App.dproj,Src/Main.dfm,Src/Other.fmx,Src/Shared.inc,', Names(TConflictFiles.Under(FFolder, nil)));
 end;
 
 procedure TConflictFilesTests.FindsMarkedFilesBesideUnits;
 begin
-  Assert.AreEqual('Src/Main.dfm,Src/Shared.inc,', Names(TConflictFiles.Beside([Path('Src/Main.pas')])));
+  Assert.AreEqual('Src/Main.dfm,Src/Shared.inc,', Names(TConflictFiles.Beside([Path('Src/Main.pas')], nil)));
   Assert.AreEqual('App.dproj,Src/Shared.inc,', Names(TConflictFiles.Beside([Path('App.dpr'), Path('Src/Clean.pas'),
-    Path('Src/Clean.pas')])));
+    Path('Src/Clean.pas')], nil)));
 end;
 
 procedure TConflictFilesTests.MissingFolderGivesNothing;
 begin
-  Assert.AreEqual('', Names(TConflictFiles.Under(Path('Fehlt'))));
-  Assert.AreEqual('', Names(TConflictFiles.Beside([Path('Fehlt/A.pas')])));
+  Assert.AreEqual('', Names(TConflictFiles.Under(Path('Fehlt'), nil)));
+  Assert.AreEqual('', Names(TConflictFiles.Beside([Path('Fehlt/A.pas')], nil)));
 end;
 
 end.

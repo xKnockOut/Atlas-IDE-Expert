@@ -125,7 +125,7 @@ var
   mProject: TProjectInfo;
 begin
   ProjectOf(TDocumentUris.ToPath(AUri), mIncludePaths, mProject);
-  Result := TIncludeFiles.Resolver(mIncludePaths);
+  Result := TIncludeFiles.Resolver(mIncludePaths, FWorkspaces.Encodings);
 end;
 
 function TShellDirectives.ProjectOf(const AFileName: string; out AIncludePaths: TArray<string>;
@@ -158,6 +158,7 @@ begin
   Result.HasProject := ProjectOf(TDocumentUris.ToPath(AUri), Result.IncludePaths, Result.Project);
   Result.HasDefines := DefinesFor(AUri, Result.Defines);
   Result.Declared := Declared();
+  Result.Encodings := FWorkspaces.Encodings;
 end;
 
 function TShellDirectives.BuildTargetFor(const AUri: string; out APlatform, AConfig: string): Boolean;

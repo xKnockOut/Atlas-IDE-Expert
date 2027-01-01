@@ -25,32 +25,28 @@ uses
   Atlas.IDE.Editor.MultiCursor.Contract;
 
 type
+  /// <summary>Umschließen der Markierung; hängt an den Nachrichten der Anwendung, solange das Objekt lebt.</summary>
   TAtlasIdeWrapSelection = class
-  private class var
-    FInstance: TAtlasIdeWrapSelection;
-    FRules: IAtlasMultiCursorRules;
   private
+    FRules: IAtlasMultiCursorRules;
     FBusy: TFunc<Boolean>;
     FMessages: TApplicationEvents;
     /// <summary>Zeichen im Editor: bei Markierung und öffnendem Zeichen die Markierung umschließen statt
     /// überschreiben.</summary>
     procedure AppMessage(var Msg: TMsg; var Handled: Boolean);
   public
-    /// <summary>ABusy: Vervollständigung offen oder Platzhalter-Modus aktiv?</summary>
-    constructor Create(const ABusy: TFunc<Boolean>);
-    destructor Destroy; override;
     /// <summary>ABusy: True, solange Atlas keine Taste abfangen darf (Vervollständigung, Platzhalter, mehrere
     /// Einfügemarken, Mitziehen). ARules rechnet das Umschließen.</summary>
-    class procedure Install(const ABusy: TFunc<Boolean>; const ARules: IAtlasMultiCursorRules); static;
-    /// <summary>Meldet das Feature ab und gibt Instanz und Regeln frei.</summary>
-    class procedure Uninstall; static;
+    constructor Create(const ABusy: TFunc<Boolean>; const ARules: IAtlasMultiCursorRules);
+    /// <summary>Meldet das Feature ab.</summary>
+    destructor Destroy; override;
     /// <summary>editor.wrapSelection an (und Atlas an)?</summary>
     class function Enabled: Boolean; static;
     /// <summary>Zeichen, die umschließen (editor.wrapSelection.chars, bereinigt).</summary>
-    class function Chars: string; static;
+    function Chars: string;
     /// <summary>Umschließt die Markierung im oberen Editor mit AOpen; False, wenn die IDE das Zeichen tippen soll.
     /// </summary>
-    class function Run(AOpen: Char): Boolean; static;
+    function Run(AOpen: Char): Boolean;
   end;
 
 implementation
@@ -128,9 +124,10 @@ end;
 
 { TAtlasIdeWrapSelection }
 
-constructor TAtlasIdeWrapSelection.Create(const ABusy: TFunc<Boolean>);
+constructor TAtlasIdeWrapSelection.Create(const ABusy: TFunc<Boolean>; const ARules: IAtlasMultiCursorRules);
 begin
   inherited Create;
+  FRules := ARules;
   FBusy := ABusy;
   FMessages := TApplicationEvents.Create(nil);
   FMessages.OnMessage := AppMessage;
@@ -173,42 +170,20 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeWrapSelection.Install(const ABusy: TFunc<Boolean>; const ARules: IAtlasMultiCursorRules);
-begin
-  if FInstance = nil then
-  begin
-    FRules := ARules;
-    FInstance := TAtlasIdeWrapSelection.Create(ABusy);
-  end;
-end;
-
-class procedure TAtlasIdeWrapSelection.Uninstall;
-begin
-  FreeAndNil(FInstance);
-  FRules := nil;
-end;
-
 class function TAtlasIdeWrapSelection.Enabled: Boolean;
 var
   mSettings: TAtlasPluginSettings;
 begin
   mSettings := TAtlasEditorSettings.Current;
-  Result := (FRules <> nil) and mSettings.Enabled and TAtlasMultiCursorSettings.From(mSettings).WrapSelection;
+  Result := mSettings.Enabled and TAtlasMultiCursorSettings.From(mSettings).WrapSelection;
 end;
 
-class function TAtlasIdeWrapSelection.Chars: string;
+function TAtlasIdeWrapSelection.Chars: string;
 begin
-  if FRules = nil then
-  begin
-    Result := '';
-  end
-  else
-  begin
-    Result := FRules.WrapChars(TAtlasMultiCursorSettings.Current.WrapSelectionChars);
-  end;
+  Result := FRules.WrapChars(TAtlasMultiCursorSettings.Current.WrapSelectionChars);
 end;
 
-class function TAtlasIdeWrapSelection.Run(AOpen: Char): Boolean;
+function TAtlasIdeWrapSelection.Run(AOpen: Char): Boolean;
 var
   mView: IOTAEditView;
   mText: string;
@@ -220,7 +195,7 @@ begin
   Result := False;
   mView := TAtlasEditorBuffer.ActiveView;
   // Ohne Markierung bleibt alles wie in der IDE.
-  if (FRules = nil) or not WritableSelection(mView) then
+  if not WritableSelection(mView) then
   begin
     Exit;
   end;

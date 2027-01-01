@@ -1,17 +1,25 @@
 ﻿/// <summary>Setzt die Befehle von „Zeilen verschieben und duplizieren“ aus dem Hosting zusammen.</summary>
-/// <remarks>Für #634; Install meldet das Hosting an, Uninstall meldet es ab. Die Befehle setzt die Shell.</remarks>
+/// <remarks>Für #634; Install legt das Hosting an, Uninstall gibt es frei. Die Befehle setzt die Shell.</remarks>
 unit Atlas.IDE.Editor.LineMove.Composition;
 
 interface
 
 uses
+  System.SysUtils,
+  Atlas.Plugin.Editor.LineMove,
   Atlas.IDE.Editor.LineMove.Contract,
-  System.SysUtils;
+  Atlas.IDE.Editor.LineMove.Hosting.Editor;
 
 type
+  /// <summary>Zusammensetzung des Features.</summary>
   TAtlasLineMoveComposition = record
+  private class var
+    FMove: TAtlasIdeLineMove;
+  private
+    /// <summary>AKind im oberen Editor ausführen; ohne Install nichts.</summary>
+    class procedure Run(AKind: TAtlasLineMoveKind); static;
   public
-    /// <summary>Befehle des Hostings.</summary>
+    /// <summary>Befehle des Hostings; ohne Install tun sie nichts.</summary>
     class function Actions: TAtlasLineMoveActions; static;
     /// <summary>Hosting anmelden (AWarning: Meldung ohne Nachbarmethode).</summary>
     class procedure Install(const AWarning: TProc<string>); static;
@@ -21,11 +29,15 @@ type
 
 implementation
 
-uses
-  Atlas.Plugin.Editor.LineMove,
-  Atlas.IDE.Editor.LineMove.Hosting.Editor;
-
 { TAtlasLineMoveComposition }
+
+class procedure TAtlasLineMoveComposition.Run(AKind: TAtlasLineMoveKind);
+begin
+  if FMove <> nil then
+  begin
+    FMove.Run(AKind);
+  end;
+end;
 
 class function TAtlasLineMoveComposition.Actions: TAtlasLineMoveActions;
 begin
@@ -33,33 +45,34 @@ begin
   Result.MoveUp :=
     procedure
     begin
-      TAtlasIdeLineMove.Run(TAtlasLineMoveKind.MoveUp);
+      Run(TAtlasLineMoveKind.MoveUp);
     end;
   Result.MoveDown :=
     procedure
     begin
-      TAtlasIdeLineMove.Run(TAtlasLineMoveKind.MoveDown);
+      Run(TAtlasLineMoveKind.MoveDown);
     end;
   Result.DuplicateUp :=
     procedure
     begin
-      TAtlasIdeLineMove.Run(TAtlasLineMoveKind.DuplicateUp);
+      Run(TAtlasLineMoveKind.DuplicateUp);
     end;
   Result.DuplicateDown :=
     procedure
     begin
-      TAtlasIdeLineMove.Run(TAtlasLineMoveKind.DuplicateDown);
+      Run(TAtlasLineMoveKind.DuplicateDown);
     end;
 end;
 
 class procedure TAtlasLineMoveComposition.Install(const AWarning: TProc<string>);
 begin
-  TAtlasIdeLineMove.Install(AWarning);
+  FreeAndNil(FMove);
+  FMove := TAtlasIdeLineMove.Create(AWarning);
 end;
 
 class procedure TAtlasLineMoveComposition.Uninstall;
 begin
-  TAtlasIdeLineMove.Uninstall;
+  FreeAndNil(FMove);
 end;
 
 end.

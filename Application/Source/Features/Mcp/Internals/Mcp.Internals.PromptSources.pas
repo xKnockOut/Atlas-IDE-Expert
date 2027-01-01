@@ -93,7 +93,7 @@ begin
   Result.Path := ExtractRelativePath(IncludeTrailingPathDelimiter(ARoot), AFile);
   Result.Findings := nil;
   if (AChecks = nil) or not (MatchText(ExtractFileExt(AFile), ['.pas', '.dpr', '.dpk']) and
-    ReadSourceText(AFile, mText)) then
+    SourceReader(AWorkspace.Encodings)(AFile, mText)) then
   begin
     Exit;
   end;

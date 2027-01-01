@@ -240,11 +240,12 @@ begin
   end;
 end;
 
-/// <summary>Testprojekt zu AProject; mit AOptional '' statt EMcpToolError, wenn keins passt.</summary>
-function ProjectOf(const ARoot, AProject: string; AOptional: Boolean): string;
+/// <summary>Testprojekt zu AProject unter der Wurzel; mit AOptional '' statt EMcpToolError, wenn keins
+/// passt.</summary>
+function ProjectOf(const AContext: TMcpToolContext; const AProject: string; AOptional: Boolean): string;
 begin
   try
-    Result := TMcpTestRuns.ProjectOf(ARoot, AProject);
+    Result := TMcpTestRuns.ProjectOf(AContext.Root, AProject, AContext.Encodings);
   except
     on EMcpToolError do
     begin
@@ -267,7 +268,7 @@ begin
   Result := Default(TMcpTestStateCall);
   Result.Cancelled := CancelledOfRequest();
   mOptions := Default(TMcpTestStateOptions);
-  mOptions.Project := ProjectOf(AContext.Root, AProject, ADryRun);
+  mOptions.Project := ProjectOf(AContext, AProject, ADryRun);
   if (mOptions.Project <> '') and TMcpBuildTools.LastBuild(AContext.Root, mBuild) then
   begin
     Result.StepSeconds := StepSecondsOf(mBuild, mOptions.Project);
@@ -279,6 +280,7 @@ begin
   Result.Progress := TMcpProgress.Reporter(AContext.Server.Outgoing);
   mOptions.TimeoutMs := Int64(TMcpTestTools.cDefaultTimeoutSeconds) * cMsPerSecond;
   mOptions.Cancelled := Result.Cancelled;
+  mServices.Encodings := AContext.Encodings;
   mServices.NewProcess := AContext.Adapters.NewProcess;
   mServices.CommandLine := AContext.Adapters.CommandLineBuilds;
   mServices.IdeBuild := IdeBuildOf(AContext, Result.Cancelled);

@@ -39,7 +39,6 @@ implementation
 uses
   System.SysUtils,
   System.IOUtils,
-  Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Findings.Output,
@@ -88,9 +87,9 @@ var
   mService: TArchitectureService;
   mRequest: TArchitectureRequest;
 begin
-  mIndex := TLinterFiles.IndexOf(TLinterFiles.Collect(ATarget.Target, ASettings, AHost.InstalledVersions, mRoot,
-    mSources), mSources);
-  mService := TArchitectureService.Create(mIndex, TCoreFileAccess.ReadTextFunc(), DefinesFunc(mSources));
+  mIndex := TLinterFiles.IndexOf(TLinterFiles.Collect(ATarget.Target, ASettings, AHost.InstalledVersions,
+    AHost.Encodings, mRoot, mSources), mSources, AHost.Encodings);
+  mService := TArchitectureService.Create(mIndex, TCoreFileAccess.ReadTextFunc(AHost.Encodings), DefinesFunc(mSources));
   try
     mRequest := TArchitectureRequest.FromSettings(ASettings);
     mRequest.Root := mRoot;
@@ -230,7 +229,7 @@ begin
     TLinterOutput.Error(cTexts[TLinterArchitectureText.Off].Text);
     Exit(TFindingsOutput.cExitFailure);
   end;
-  TFileEncodingDefaults.SetFolder(ATarget.ConfigRoot, mSettings.DefaultEncoding);
+  AHost.Encodings.SetFolder(ATarget.ConfigRoot, mSettings.DefaultEncoding);
   mOverview := TLinterArchitecture.OverviewOf(ATarget, mSettings, AHost);
   if not Compare(AOptions, ATarget, mSettings, mOverview, AComparison) then
   begin

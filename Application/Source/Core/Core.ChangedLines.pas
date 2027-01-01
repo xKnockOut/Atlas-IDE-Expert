@@ -510,7 +510,7 @@ begin
     mState := TCoreChangedState.Create(ChangesFor(AAccess, mQuery, ASettings), mQuery, ANow);
   end;
   try
-    mBuffers := TChangesBuffers.Create(nil, AOpen);
+    mBuffers := TChangesBuffers.Create(nil, AOpen, AAccess.Encodings);
     try
       Result := mState.Answer(mBuffers);
     finally

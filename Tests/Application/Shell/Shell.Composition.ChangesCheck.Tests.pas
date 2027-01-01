@@ -61,7 +61,8 @@ uses
   Atlas.Tests.CancelAfter,
   Atlas.Text.Json,
   Lsp.Adapters.ChangesCheck,
-  Rules.Contract.CheckContext;
+  Rules.Contract.CheckContext,
+  Atlas.Common.Documents.FileEncoding;
 
 const
   cHead = 'unit A;'#10'interface'#10'implementation'#10'uses Vcl.Dialogs;'#10'procedure P;'#10'begin'#10;
@@ -77,6 +78,7 @@ begin
   FLog := TStringStream.Create('', TEncoding.UTF8);
   mLogger := TLogger.Create;
   FServices := Default(TShellChangesCheckServices);
+  FServices.Encodings := TFileEncodingDefaults.Create;
   FServices.Logger := mLogger;
   mLogger.AddSink(TStreamLogSink.Create(FLog, False), TLogLevel.Debug);
   FServices.Documents := TDocumentStore.Create;

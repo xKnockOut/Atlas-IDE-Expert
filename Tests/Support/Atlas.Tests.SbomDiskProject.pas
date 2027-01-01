@@ -54,7 +54,8 @@ uses
   Adapters.Sbom.Files,
   Atlas.Tests.PeFile,
   Atlas.Tests.TempFolder,
-  Atlas.Common.Sbom.Settings;
+  Atlas.Common.Sbom.Settings,
+  Atlas.Common.Documents.FileEncoding;
 
 const
   cProgram =
@@ -226,10 +227,11 @@ end;
 class function TSbomDiskProject.DiskHost: TCoreSbomHost;
 begin
   Result := Default(TCoreSbomHost);
+  Result.Factories.Encodings := TFileEncodingDefaults.Create;
   Result.Files :=
     function: ISbomFiles
     begin
-      Result := TSbomDiskFiles.New;
+      Result := TSbomDiskFiles.New(nil);
     end;
 end;
 

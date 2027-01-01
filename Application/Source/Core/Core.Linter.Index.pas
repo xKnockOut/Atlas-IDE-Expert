@@ -15,7 +15,8 @@ uses
   Core.CommandLine,
   Core.WorkspaceGroup,
   Core.Linter.Host,
-  Atlas.Common.Checks.Contract;
+  Atlas.Common.Checks.Contract,
+  Atlas.Common.Documents.Contract;
 
 type
   TLinterIndex = class
@@ -32,7 +33,8 @@ type
     /// <summary>Projekt einer geprüften Datei: Package aus APackages, Formulare der Programme, Formulardatei
     /// daneben und mit AGroup Index und Projektdienste (#1112) wie im Server.</summary>
     class function ProjectOf(const AFileName: string; const APackages: TArray<TPackageSource>;
-      const APrograms: TArray<TProgramFacts>; AGroup: TCoreWorkspaceGroup): TCheckProject; static;
+      const APrograms: TArray<TProgramFacts>; AGroup: TCoreWorkspaceGroup;
+      const AEncodings: IFileEncodings): TCheckProject; static;
     /// <summary>Wie ProjectOf mit Index und Projekt je Datei aus AIndexed statt aus einer Gruppe (#2585); nil = ohne
     /// Index.</summary>
     class function ProjectWith(const AFileName: string; const APackages: TArray<TPackageSource>;
@@ -192,9 +194,11 @@ begin
 end;
 
 class function TLinterIndex.ProjectOf(const AFileName: string; const APackages: TArray<TPackageSource>;
-  const APrograms: TArray<TProgramFacts>; AGroup: TCoreWorkspaceGroup): TCheckProject;
+  const APrograms: TArray<TProgramFacts>; AGroup: TCoreWorkspaceGroup;
+  const AEncodings: IFileEncodings): TCheckProject;
 begin
   Result := ProjectWith(AFileName, APackages, APrograms, ProjectsOf(AGroup));
+  Result.ReadForm := TCoreBootstrap.SourceReader(AEncodings);
 end;
 
 class function TLinterIndex.ProjectWith(const AFileName: string; const APackages: TArray<TPackageSource>;

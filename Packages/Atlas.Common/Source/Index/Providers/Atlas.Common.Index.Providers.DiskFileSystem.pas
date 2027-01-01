@@ -16,11 +16,16 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Common.Index.Contract;
+  Atlas.Common.Index.Contract,
+  Atlas.Common.Documents.Contract;
 
 type
   TDiskIndexFileSystem = class(TInterfacedObject, IIndexFileSystem)
+  private
+    FEncodings: IFileEncodings;
   public
+    /// <summary>AEncodings: Vorgabe-Codepage je Ordner für ReadText; nil = UTF-8.</summary>
+    constructor Create(const AEncodings: IFileEncodings);
     /// <inheritdoc/>
     function FileStamp(const AFileName: string; out AStamp: Int64): Boolean;
     /// <inheritdoc/>
@@ -68,6 +73,12 @@ end;
 
 { TDiskIndexFileSystem }
 
+constructor TDiskIndexFileSystem.Create(const AEncodings: IFileEncodings);
+begin
+  inherited Create;
+  FEncodings := AEncodings;
+end;
+
 function TDiskIndexFileSystem.FileStamp(const AFileName: string; out AStamp: Int64): Boolean;
 var
   mAge: TDateTime;
@@ -88,7 +99,7 @@ var
   mFormat: TFileFormat;
 begin
   try
-    AText := TFileEncoding.LoadFromFile(AFileName, mFormat);
+    AText := TFileEncoding.LoadFromFile(AFileName, FEncodings, mFormat);
     Result := True;
   except
     on EInOutError do

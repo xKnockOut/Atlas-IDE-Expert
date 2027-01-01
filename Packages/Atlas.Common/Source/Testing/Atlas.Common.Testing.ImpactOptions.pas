@@ -9,6 +9,7 @@ interface
 uses
   System.SysUtils,
   Atlas.Common.Configuration.Contract,
+  Atlas.Common.Documents.Contract,
   Atlas.Common.Semantics.Impact;
 
 type
@@ -20,9 +21,10 @@ type
     cTimeoutMs = 60000;
   public
     /// <summary>Tiefe aus navigation, Treffersicherheit aus references, Testunits aus testUnits und dem Testprogramm
-    /// unter ARoot; je Datei mit den Einstellungen, die ASettings beim Aufruf liefert.</summary>
-    class function Provider(const ASettings: TFunc<TServerSettings>; const ARoot: string): TImpactOptionsProvider;
-      static;
+    /// unter ARoot; je Datei mit den Einstellungen, die ASettings beim Aufruf liefert. Codepage je Datei aus AEncodings
+    /// (nil = UTF-8).</summary>
+    class function Provider(const ASettings: TFunc<TServerSettings>; const ARoot: string;
+      const AEncodings: IFileEncodings): TImpactOptionsProvider; static;
   end;
 
 implementation
@@ -35,14 +37,16 @@ uses
 
 { TTestImpactOptions }
 
-class function TTestImpactOptions.Provider(const ASettings: TFunc<TServerSettings>; const ARoot: string):
-  TImpactOptionsProvider;
+class function TTestImpactOptions.Provider(const ASettings: TFunc<TServerSettings>; const ARoot: string;
+  const AEncodings: IFileEncodings): TImpactOptionsProvider;
 var
   mSettingsOf: TFunc<TServerSettings>;
   mRoot: string;
+  mEncodings: IFileEncodings;
 begin
   mSettingsOf := ASettings;
   mRoot := ARoot;
+  mEncodings := AEncodings;
   Result :=
     function(const AUri: string): TImpactOptions
     var
@@ -56,7 +60,7 @@ begin
       Result.References := TReferenceSettings.From(mSettings);
       Result.TimeoutMs := cTimeoutMs;
       Result.Tests := TImpactTestScope.FromProgram(mTestUnits.Pattern,
-        TTestProjects.ProgramText(mTestUnits.Project, mRoot));
+        TTestProjects.ProgramText(mTestUnits.Project, mRoot, mEncodings));
     end;
 end;
 

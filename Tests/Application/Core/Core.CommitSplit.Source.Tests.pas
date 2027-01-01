@@ -148,7 +148,7 @@ end;
 
 function TCommitSplitSourceTests.Load: TCommitSplitState;
 begin
-  Result := TCoreCommitMessage.LoadSplit(TShellPlatformAdapters.VcsAccess, TServerSettings.Default, FFolder);
+  Result := TCoreCommitMessage.LoadSplit(TShellPlatformAdapters.VcsAccess(nil), TServerSettings.Default, FFolder);
 end;
 
 function TCommitSplitSourceTests.FileIn(const AState: TCommitSplitState; const AName: string;
@@ -593,7 +593,7 @@ begin
   Git(['add', 'Kasse.pas']);
   WriteFile('Kasse.pas', cUnit.Replace('eins', 'EINS').Replace('drei', 'DREI'));
   WriteFile('Neu.pas', cUnit);
-  TCoreCommitMessage.LoadSplit(TShellPlatformAdapters.VcsAccess, TServerSettings.Default, FFolder,
+  TCoreCommitMessage.LoadSplit(TShellPlatformAdapters.VcsAccess(nil), TServerSettings.Default, FFolder,
     procedure(AStage: TCommitStage; ADone, ATotal: Integer)
     begin
       Assert.AreEqual(Ord(TCommitStage.Reading), Ord(AStage));
@@ -618,7 +618,7 @@ begin
   Assert.WillRaise(
     procedure
     begin
-      TCoreCommitMessage.LoadSplit(TShellPlatformAdapters.VcsAccess, TServerSettings.Default, FFolder,
+      TCoreCommitMessage.LoadSplit(TShellPlatformAdapters.VcsAccess(nil), TServerSettings.Default, FFolder,
         procedure(AStage: TCommitStage; ADone, ATotal: Integer)
         begin
           Inc(mSteps);
@@ -686,7 +686,7 @@ begin
     WriteFile(Format('Unit%d.pas', [mFile]), Format('unit Unit%d;'#10'// neu'#10'end.'#10, [mFile]));
   end;
   Git(['add', 'Unit0.pas', 'Unit1.pas', 'Unit2.pas']);
-  mAccess := TShellPlatformAdapters.VcsAccess;
+  mAccess := TShellPlatformAdapters.VcsAccess(nil);
   mRunner := TVcsCountingRunner.Create(mAccess.Runner);
   mAccess.Runner := mRunner;
   mState := TCoreCommitMessage.LoadSplit(mAccess, TServerSettings.Default, FFolder);
@@ -712,7 +712,7 @@ begin
     Exit;
   end;
   WriteFile('Kasse.pas', cUnit.Replace('eins', 'EINS'));
-  mAccess := TShellPlatformAdapters.VcsAccess;
+  mAccess := TShellPlatformAdapters.VcsAccess(nil);
   mRunner := TVcsCountingRunner.Create(mAccess.Runner);
   mRunner.FailPart := 'cat-file';
   mAccess.Runner := mRunner;

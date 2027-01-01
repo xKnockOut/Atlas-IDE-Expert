@@ -243,7 +243,7 @@ begin
   begin
     Exit(cTexts[TMcpHistoryText.Outside].Fmt([mPath, mVcs.Root]));
   end;
-  mTools := TMcpHistoryTools.Create(AContext.Index, AService, ReadSourceText);
+  mTools := TMcpHistoryTools.Create(AContext.Index, AService, AContext.Reader());
   try
     Result := mTools.Run(mVcs, mArgs);
   finally

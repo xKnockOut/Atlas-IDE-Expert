@@ -37,6 +37,8 @@ type
     Logger: ILogger;
     Index: ISymbolIndex;
     Documents: IDocumentStore;
+    /// <summary>Vorgabe-Kodierungen für nicht geöffnete Dateien; nil = UTF-8.</summary>
+    Encodings: IFileEncodings;
     Statistics: IJsonRpcStatistics;
     /// <summary>Ruft AVisit mit allen Arbeitsbereichen unter deren Sperre auf.</summary>
     VisitWorkspaces: TCoreVisitWorkspacesProc;

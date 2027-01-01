@@ -9,6 +9,7 @@ interface
 
 uses
   Atlas.IDE.Welcome.Page.Contract.OwnTileStates,
+  Atlas.IDE.Welcome.Page.Contract.Rules,
   Atlas.Plugin.OwnTiles.Contract;
 
 type
@@ -57,8 +58,9 @@ type
     /// <summary>Kurze Beschreibung von ATile für „Bereich hinzufügen“.</summary>
     class function Description(const ATile: TAtlasOwnTile): string; static;
     /// <summary>Zusatz rechts in der Titelzeile einer Abfrage: „12 · vor 2 Min.“, „Lädt …“, „Fehlgeschlagen“; ''
-    /// ohne Treffer.</summary>
-    class function QueryNote(const AHits: TAtlasOwnTileHits; ANowUtc: TDateTime): string; static;
+    /// ohne Treffer. Alter nach ARules.</summary>
+    class function QueryNote(const AHits: TAtlasOwnTileHits; ANowUtc: TDateTime;
+      const ARules: IAtlasWelcomeContinueRules): string; static;
     /// <summary>Werden die Treffer aus AHits gezeigt?</summary>
     class function ShowsItems(const AHits: TAtlasOwnTileHits): Boolean; static;
     /// <summary>Meldung der Abfrage ATile im Stand AHits; ACanEdit: „Bearbeiten …“ gibt es.</summary>
@@ -189,7 +191,8 @@ begin
   end;
 end;
 
-class function TAtlasOwnTileLines.QueryNote(const AHits: TAtlasOwnTileHits; ANowUtc: TDateTime): string;
+class function TAtlasOwnTileLines.QueryNote(const AHits: TAtlasOwnTileHits; ANowUtc: TDateTime;
+  const ARules: IAtlasWelcomeContinueRules): string;
 var
   mCount: string;
 begin
@@ -205,7 +208,7 @@ begin
     begin
       mCount := mCount + '+';
     end;
-    Result := mCount + cSeparator + TAtlasWelcomeAge.Text(AHits.LoadedAt, ANowUtc);
+    Result := mCount + cSeparator + TAtlasWelcomeAge.Text(AHits.LoadedAt, ANowUtc, ARules);
   end
   else if AHits.Phase = TAtlasOwnTilePhase.Failed then
   begin

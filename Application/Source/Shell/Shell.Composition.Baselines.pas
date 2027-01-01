@@ -117,7 +117,7 @@ begin
   Result.Write :=
     procedure(const AFileName, AText: string)
     begin
-      TCoreBaselineFiles.Write(TDiskIndexFileSystem.Create as IIndexFileSystem, AFileName, AText);
+      TCoreBaselineFiles.Write(TDiskIndexFileSystem.Create(nil) as IIndexFileSystem, AFileName, AText);
     end;
   Result.SetAside :=
     function(const AFileName: string; out ATarget: string): Boolean

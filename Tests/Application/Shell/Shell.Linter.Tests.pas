@@ -284,10 +284,9 @@ begin
   begin
     TDirectory.Delete(FFolder, True);
   end;
-  // Der Leckmonitor misst den Saldo von Setup und TearDown; Run merkt sich den Ordner in den Encoding-Vorgaben.
-  TFileEncodingDefaults.Clear;
   TFileEncoding.Reader := nil;
-  // Ebenso die Ordnerlisten der .pas-/.dcu-Dateien: je Testordner ein Eintrag (IndexKnowsTypesOfOtherUnits).
+  // Der Leckmonitor misst den Saldo von Setup und TearDown; Run merkt sich die Ordnerlisten
+  // der .pas-/.dcu-Dateien: je Testordner ein Eintrag (IndexKnowsTypesOfOtherUnits).
   TSharedUnitListings.Clear;
   // Ebenso die gemerkten .dproj der bedingten Symbole (DeclaredInIfAsksIndex).
   TProjectConditionals.Forget;

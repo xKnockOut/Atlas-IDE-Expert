@@ -56,7 +56,8 @@ uses
   Shell.Composition.Capabilities,
   Shell.Composition.Protocol,
   Shell.Composition.CompileSetup,
-  Atlas.Common.Semantics.Contract;
+  Atlas.Common.Semantics.Contract,
+  Atlas.Common.Documents.FileEncoding;
 
 /// <summary>Kanonischer Pfad für den Dokumentspeicher.</summary>
 function CanonicalPath(const APath: string): string;
@@ -68,7 +69,7 @@ end;
 
 class procedure TShellProtocolWiring.CrashCases(AParts: TShellParts);
 begin
-  AParts.Protocol.CreateCrashCases(AParts.Documents,
+  AParts.Protocol.CreateCrashCases(AParts.Documents, AParts.Encodings,
     function(const AUri: string): TArray<string>
     var
       mCore: TShellCore;
@@ -171,6 +172,7 @@ begin
   mServices.Transport := AParts.Channel.Transport;
   mServices.Dispatcher := AParts.Protocol.Dispatcher;
   mServices.Documents := AParts.Documents;
+  mServices.Encodings := AParts.Encodings;
   CoreSources(AParts, mServices);
   AParts.RuntimeReports := TCompilerResults.Create;
   mServices.CompilerMessages :=
@@ -220,6 +222,7 @@ end;
 class procedure TShellProtocolWiring.Documents(AParts: TShellParts);
 begin
   AParts.Documents := TDocumentStore.Create(CanonicalPath);
+  AParts.Encodings := TFileEncodingDefaults.Create;
   AParts.TextDocumentSync := TLspTextDocumentSync.Create(AParts.Documents);
   AParts.TextDocumentSync.Attach(AParts.Protocol.Dispatcher);
   CrashCases(AParts);

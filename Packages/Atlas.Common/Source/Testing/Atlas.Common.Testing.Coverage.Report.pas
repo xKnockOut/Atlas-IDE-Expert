@@ -29,7 +29,8 @@ interface
 uses
   System.SysUtils,
   Atlas.Common.Index.Contract,
-  Atlas.Common.Testing.Coverage;
+  Atlas.Common.Testing.Coverage,
+  Atlas.Common.Documents.Contract;
 
 type
   /// <summary>Symbole der Datei AFileName (absolut) für die Zuordnung zu Routinen.</summary>
@@ -48,6 +49,8 @@ type
     /// läge immer weit darunter.</summary>
     WithoutFloors: Boolean;
     Json: Boolean;
+    /// <summary>Vorgabe-Codepage je Ordner beim Lesen der Units; nil = UTF-8.</summary>
+    Encodings: IFileEncodings;
     /// <summary>Symbole einer Datei; nil = aus der Datei gelesen (SymbolsOfFile).</summary>
     Symbols: TTestCoverageSymbols;
   end;
@@ -62,7 +65,8 @@ type
     /// Dateien.</summary>
     class function Answer(const AQuery: TTestCoverageQuery; out AHasReport: Boolean): string; static;
     /// <summary>Symbole der Unit in AFileName, frisch gelesen; nil, wenn die Datei fehlt.</summary>
-    class function SymbolsOfFile(const AFileName: string): TArray<TIndexSymbol>; static;
+    class function SymbolsOfFile(const AFileName: string; const AEncodings: IFileEncodings): TArray<TIndexSymbol>;
+      static;
     /// <summary>Prozent mit einer Nachkommastelle und Punkt, unabhängig von der Spracheinstellung ("96.5").</summary>
     class function PercentText(AValue: Double): string; static;
   end;
@@ -174,14 +178,14 @@ begin
   begin
     AInput.Folder := TPath.Combine(AQuery.Root, TTestCoverageReport.cDefaultFolder);
   end;
-  Result := TFileEncoding.TryLoadText(TPath.Combine(AInput.Folder, TTestCoverage.cLinesFile), mText);
+  Result := TFileEncoding.TryLoadText(TPath.Combine(AInput.Folder, TTestCoverage.cLinesFile), nil, mText);
   if not Result then
   begin
     Exit;
   end;
   AInput.Units := TTestCoverage.ParseUnits(mText);
   if not AQuery.WithoutFloors and
-    TFileEncoding.TryLoadText(TPath.Combine(AQuery.Root, TTestCoverageReport.cBaselineFile), mText) then
+    TFileEncoding.TryLoadText(TPath.Combine(AQuery.Root, TTestCoverageReport.cBaselineFile), nil, mText) then
   begin
     AInput.Baseline := TTestCoverage.ParseBaseline(mText);
   end;
@@ -432,7 +436,7 @@ begin
   end
   else
   begin
-    mSymbols := TTestCoverageReport.SymbolsOfFile(mFileName);
+    mSymbols := TTestCoverageReport.SymbolsOfFile(mFileName, AQuery.Encodings);
   end;
   Result := TTestCoverage.Routines(AUnit, mSymbols);
 end;
@@ -576,12 +580,13 @@ begin
   end;
 end;
 
-class function TTestCoverageReport.SymbolsOfFile(const AFileName: string): TArray<TIndexSymbol>;
+class function TTestCoverageReport.SymbolsOfFile(const AFileName: string;
+  const AEncodings: IFileEncodings): TArray<TIndexSymbol>;
 var
   mText: string;
 begin
   Result := nil;
-  if TFileEncoding.TryLoadText(AFileName, mText) then
+  if TFileEncoding.TryLoadText(AFileName, AEncodings, mText) then
   begin
     Result := TIndexExtractor.ExtractText(mText, AFileName, nil).Symbols;
   end;

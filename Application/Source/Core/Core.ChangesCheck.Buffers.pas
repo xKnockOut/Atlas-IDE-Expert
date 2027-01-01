@@ -11,7 +11,8 @@ interface
 uses
   System.Generics.Collections,
   Atlas.Common.Checks.Contract.Changes,
-  Atlas.Common.Projects.Contract.Group;
+  Atlas.Common.Projects.Contract.Group,
+  Atlas.Common.Documents.Contract;
 
 type
   /// <summary>Ungespeicherte Texte eines Laufs.</summary>
@@ -20,11 +21,13 @@ type
     /// <summary>Text je Datei, Schlüssel aus KeyOf.</summary>
     FTexts: TDictionary<string, TChangesCheckText>;
     FUnsaved: TArray<string>;
+    FEncodings: IFileEncodings;
     /// <summary>Nimmt die Texte AItems auf; ASeen: Dateien, für die schon ein Text galt.</summary>
     procedure Take(const AItems: TArray<TChangesCheckText>; ASeen: TDictionary<string, Boolean>);
   public
-    /// <summary>ASent: mitgeschickte Texte, AOpen: offene Dokumente.</summary>
-    constructor Create(const ASent, AOpen: TArray<TChangesCheckText>);
+    /// <summary>ASent: mitgeschickte Texte, AOpen: offene Dokumente, AEncodings: Codepages je Ordner für die
+    /// Dateien auf der Platte (nil = UTF-8).</summary>
+    constructor Create(const ASent, AOpen: TArray<TChangesCheckText>; const AEncodings: IFileEncodings);
     destructor Destroy; override;
     /// <summary>Schlüssel zum Vergleich von Pfaden, ohne Groß-/Kleinschreibung.</summary>
     class function KeyOf(const AFileName: string): string; static;
@@ -56,11 +59,13 @@ end;
 
 { TChangesBuffers }
 
-constructor TChangesBuffers.Create(const ASent, AOpen: TArray<TChangesCheckText>);
+constructor TChangesBuffers.Create(const ASent, AOpen: TArray<TChangesCheckText>;
+  const AEncodings: IFileEncodings);
 var
   mSeen: TDictionary<string, Boolean>;
 begin
   inherited Create;
+  FEncodings := AEncodings;
   FTexts := TDictionary<string, TChangesCheckText>.Create;
   mSeen := TDictionary<string, Boolean>.Create;
   try
@@ -96,7 +101,7 @@ begin
     end;
     ASeen.Add(mKey, True);
     // Ohne Datei gehört der Text zu keiner Arbeitskopie; gleicht er der Datei, gilt sie.
-    if TLinterFiles.ReadText(mItem.FileName, mDisk) and not SameLines(mDisk, mItem.Text) then
+    if TLinterFiles.ReadText(mItem.FileName, FEncodings, mDisk) and not SameLines(mDisk, mItem.Text) then
     begin
       FTexts.Add(mKey, mItem);
       FUnsaved := FUnsaved + [mItem.FileName];
@@ -115,7 +120,7 @@ begin
   end
   else
   begin
-    Result := TLinterFiles.ReadText(AFileName, AText);
+    Result := TLinterFiles.ReadText(AFileName, FEncodings, AText);
   end;
 end;
 

@@ -40,7 +40,7 @@ uses
 
 function PlatformAccess: TCoreVcsAccess;
 begin
-  Result := TShellPlatformAdapters.VcsAccess;
+  Result := TShellPlatformAdapters.VcsAccess(nil);
 end;
 
 /// <summary>Alle drei Abfragen für AFolder: jeweils False mit Grund, der AExpected enthält.</summary>

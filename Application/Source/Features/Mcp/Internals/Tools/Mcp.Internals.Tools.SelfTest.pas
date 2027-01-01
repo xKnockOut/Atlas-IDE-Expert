@@ -23,7 +23,8 @@ uses
   Mcp.Internals.LastSelfTest,
   Atlas.Text.SelfTest.ResultFile,
   Atlas.Common.Index.CacheDirectory,
-  Atlas.Common.Localization.Texts;
+  Atlas.Common.Localization.Texts,
+  Atlas.Common.Documents.FileEncoding;
 
 type
 {$SCOPEDENUMS ON}
@@ -73,8 +74,9 @@ begin
   TArray.Sort<string>(mFiles);
   for mIndex := High(mFiles) downto Max(0, Length(mFiles) - cNewestReports) do
   begin
-    // Das Plugin ersetzt die Datei atomar; gesperrt oder halb geschrieben zählt wie nicht vorhanden.
-    if ReadSourceText(mFiles[mIndex], mText) and TSelfTestFiles.Parse(mText, mReport) then
+    // Das Plugin schreibt UTF-8 und ersetzt die Datei atomar; gesperrt oder halb geschrieben zählt wie nicht
+    // vorhanden.
+    if TFileEncoding.TryLoadText(mFiles[mIndex], nil, mText) and TSelfTestFiles.Parse(mText, mReport) then
     begin
       Result := Result + [mReport];
     end;

@@ -16,12 +16,14 @@ uses
   System.Types,
   Vcl.ExtCtrls,
   Atlas.IDE.Welcome.Page.Contract.OwnTileStates,
+  Atlas.IDE.Welcome.Page.Contract.Rules,
   Atlas.IDE.Welcome.Page.Hosting.OwnTiles.Panel;
 
 type
   /// <summary>Fläche einer eigenen Kachel mit der Ansicht ihrer Art.</summary>
   TAtlasOwnTileView = class(TCustomPanel)
   private
+    FRules: IAtlasWelcomeContinueRules;
     FSource: IAtlasOwnTileSource;
     FPanel: TAtlasOwnTilePanel;
     FTitleShown: Boolean;
@@ -35,8 +37,8 @@ type
     /// <summary>Neue Höhe an die Seite.</summary>
     procedure PanelHeightChanged;
   public
-    /// <summary>Leere Fläche in der Dialogschrift.</summary>
-    constructor Create(AOwner: TComponent); override;
+    /// <summary>Leere Fläche in der Dialogschrift; Altersangaben nach ARules.</summary>
+    constructor Create(AOwner: TComponent; const ARules: IAtlasWelcomeContinueRules); reintroduce;
     /// <summary>Kachel ASource zeigen; AOnHeightChanged meldet der Seite eine neue Höhe.</summary>
     procedure Connect(const ASource: IAtlasOwnTileSource; const AOnHeightChanged: TProc);
     /// <summary>Kachel neu lesen.</summary>
@@ -62,8 +64,10 @@ type
     /// <summary>Der Quelle sagen, dass die Ansicht nicht mehr hängt.</summary>
     procedure Leave;
   public
-    /// <summary>Ansicht der Kachel ASource; AOnHeightChanged meldet der Seite eine neue Höhe, nil ohne.</summary>
-    constructor Create(const ASource: IAtlasOwnTileSource; const AOnHeightChanged: TProc);
+    /// <summary>Ansicht der Kachel ASource, Altersangaben nach ARules; AOnHeightChanged meldet der Seite eine neue
+    /// Höhe, nil ohne.</summary>
+    constructor Create(const ASource: IAtlasOwnTileSource; const ARules: IAtlasWelcomeContinueRules;
+      const AOnHeightChanged: TProc);
     /// <summary>Meldet die Ansicht ab und gibt sie frei.</summary>
     destructor Destroy; override;
     { IAtlasOwnTileContent }
@@ -110,9 +114,10 @@ end;
 
 { TAtlasOwnTileView }
 
-constructor TAtlasOwnTileView.Create(AOwner: TComponent);
+constructor TAtlasOwnTileView.Create(AOwner: TComponent; const ARules: IAtlasWelcomeContinueRules);
 begin
   inherited Create(AOwner);
+  FRules := ARules;
   FTitleShown := True;
   BevelOuter := bvNone;
   ShowCaption := False;
@@ -139,6 +144,10 @@ begin
   end;
   ApplyTitle;
   FPanel.OnHeightChanged := PanelHeightChanged;
+  if FPanel is TAtlasOwnTileQueryPanel then
+  begin
+    TAtlasOwnTileQueryPanel(FPanel).Rules := FRules;
+  end;
   FPanel.Source := FSource;
 end;
 
@@ -201,11 +210,12 @@ end;
 
 { TAtlasOwnTileContent }
 
-constructor TAtlasOwnTileContent.Create(const ASource: IAtlasOwnTileSource; const AOnHeightChanged: TProc);
+constructor TAtlasOwnTileContent.Create(const ASource: IAtlasOwnTileSource;
+  const ARules: IAtlasWelcomeContinueRules; const AOnHeightChanged: TProc);
 begin
   inherited Create;
   FSource := ASource;
-  FView := TAtlasOwnTileView.Create(nil);
+  FView := TAtlasOwnTileView.Create(nil, ARules);
   FView.Connect(ASource, AOnHeightChanged);
   TAtlasUiTheme.Subscribe(Self, ThemeChanged);
 end;

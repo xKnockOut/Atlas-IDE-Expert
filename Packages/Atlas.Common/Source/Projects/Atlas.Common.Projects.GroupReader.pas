@@ -8,7 +8,8 @@ unit Atlas.Common.Projects.GroupReader;
 interface
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.Common.Documents.Contract;
 
 type
   /// <summary>Ein Projekt der Gruppe in der Reihenfolge der Datei (#557).</summary>
@@ -32,7 +33,7 @@ type
     /// XML.</summary>
     class function Read(const AFileName, AText: string): TArray<string>; static;
     /// <summary>Liest die Datei von der Platte (Kodierung wird erkannt) und wertet sie aus.</summary>
-    class function Load(const AFileName: string): TArray<string>; static;
+    class function Load(const AFileName: string; const AEncodings: IFileEncodings): TArray<string>; static;
   end;
 
 implementation
@@ -163,11 +164,11 @@ begin
   end;
 end;
 
-class function TGroupProjReader.Load(const AFileName: string): TArray<string>;
+class function TGroupProjReader.Load(const AFileName: string; const AEncodings: IFileEncodings): TArray<string>;
 var
   mFileFormat: TFileFormat;
 begin
-  Result := Read(AFileName, TFileEncoding.LoadFromFile(AFileName, mFileFormat));
+  Result := Read(AFileName, TFileEncoding.LoadFromFile(AFileName, AEncodings, mFileFormat));
 end;
 
 initialization

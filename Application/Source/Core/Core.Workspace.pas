@@ -134,7 +134,6 @@ implementation
 
 uses
   System.Classes,
-  Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Projects.Contract,
   Atlas.Common.Index.CacheDirectory,
   Atlas.Common.Index.Scheduler,
@@ -144,7 +143,8 @@ uses
   Atlas.Text.LogMarks,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Localization.RequestTexts,
-  Atlas.Common.Compiler.Settings;
+  Atlas.Common.Compiler.Settings,
+  Atlas.Common.Documents.Contract;
 
 type
 {$SCOPEDENUMS ON}
@@ -178,6 +178,7 @@ end;
 constructor TCoreWorkspace.Create(const ARoot, AName: string; const AServices: TCoreWorkspaceServices);
 var
   mParts: TCoreIndexingParts;
+  mEncodings: IFileEncodings;
 begin
   inherited Create;
   FRoot := ARoot;
@@ -193,10 +194,11 @@ begin
   mParts := IndexingParts(ARoot, AName, AServices, FSetup, FEvents, FState);
   mParts.Cache := FCache;
   FIndexing := TCoreWorkspaceIndexing.Create(mParts);
+  mEncodings := AServices.Factories.Encodings;
   FConfiguration := TWorkspaceConfiguration.Create(AServices.Store, AServices.Factories.PublisherFor(AServices.Transport),
     function(const AFileName: string; out AText: string): Boolean
     begin
-      Result := TCoreBootstrap.ReadSourceText(AFileName, AText);
+      Result := TCoreBootstrap.ReadSourceText(AFileName, mEncodings, AText);
     end);
   FConfiguration.OnChanged :=
     procedure(const ASettings: TServerSettings)
@@ -207,9 +209,9 @@ end;
 
 destructor TCoreWorkspace.Destroy;
 begin
-  if FRoot <> '' then
+  if (FRoot <> '') and (FSetup.Factories.Encodings <> nil) then
   begin
-    TFileEncodingDefaults.RemoveFolder(FRoot);
+    FSetup.Factories.Encodings.RemoveFolder(FRoot);
   end;
   // Zuerst der Aufbau: Seine Rückrufe erreichen Zustand, Cache und Ereignisse.
   FIndexing.Free;
@@ -230,9 +232,9 @@ begin
     [TLogMarks.Name(FName), ASettings.DelphiVersion, TLogMarks.Path(ASettings.Project), Length(ASettings.Rules),
       Length(ASettings.Exclude)]));
   // Vorgabe-Kodierung (#121) gilt für alle Lese- und Schreibpfade unter diesem Ordner.
-  if FRoot <> '' then
+  if (FRoot <> '') and (FSetup.Factories.Encodings <> nil) then
   begin
-    TFileEncodingDefaults.SetFolder(FRoot, ASettings.DefaultEncoding);
+    FSetup.Factories.Encodings.SetFolder(FRoot, ASettings.DefaultEncoding);
   end;
   // Der Index ist gemeinsam; bei mehreren Ordnern gilt das zuletzt gelesene Budget.
   FIndexing.Index.SetBudget(Int64(ASettings.MemoryBudgetMb) * 1024 * 1024);

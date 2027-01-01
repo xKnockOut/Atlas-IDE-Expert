@@ -71,7 +71,6 @@ uses
   Atlas.IDE.Welcome.Page.Hosting.OwnTiles.Numbers,
   Atlas.IDE.Welcome.Page.Hosting.OwnTiles.Panel,
   Atlas.IDE.Welcome.Page.Hosting.OwnTiles.Query,
-  Atlas.IDE.Welcome.Page.Hosting.Rules,
   Atlas.IDE.Welcome.Page.Providers.Rules,
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.OwnTiles.Contract;
@@ -104,7 +103,7 @@ end;
 
 procedure TAtlasOwnTileViewTests.Show(AWidth: Integer);
 begin
-  FView := TAtlasOwnTileView.Create(FHost);
+  FView := TAtlasOwnTileView.Create(FHost, TAtlasWelcomeRuleProviders.All.Work);
   FView.Parent := FHost;
   FView.SetBounds(0, 0, AWidth, 200);
   FHost.Show;
@@ -344,7 +343,7 @@ var
 begin
   FFake.SetHits(TAtlasOwnTilePhase.Loading, 0, 0);
   FHost.HandleNeeded;
-  mView := TAtlasOwnTileContent.Create(FSource, nil);
+  mView := TAtlasOwnTileContent.Create(FSource, TAtlasWelcomeRuleProviders.All.Work, nil);
   Assert.AreEqual('Loading …', mView.TitleNote);
   mView.Place(FHost.Handle, Rect(0, 0, 300, 100), 96);
   mView.Place(FHost.Handle, Rect(0, 0, 200, 100), 96);
@@ -357,8 +356,6 @@ begin
 end;
 
 initialization
-  // Wie die Shell beim Anmelden des Moduls. Kein Release: Andere Testunits brauchen die Regeln weiter.
-  TAtlasWelcomeRules.Use(TAtlasWelcomeRuleProviders.All);
   TDUnitX.RegisterTestFixture(TAtlasOwnTileViewTests);
 
 end.

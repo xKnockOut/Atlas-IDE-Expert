@@ -47,7 +47,6 @@ uses
   Winapi.Windows,
   Atlas.Text.AppData,
   {$ENDIF}
-  Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Projects.ConditionalSymbols,
   Core.Workspace.Listings;
 
@@ -157,7 +156,6 @@ begin
   begin
     TFile.Delete(AOutput);
   end;
-  TFileEncodingDefaults.Clear;
   TSharedUnitListings.Clear;
   TProjectConditionals.Forget;
 end;

@@ -10,13 +10,18 @@ interface
 uses
   System.SysUtils,
   Atlas.Common.RuntimeFiles.Contract,
-  Atlas.Common.Sbom.Contract;
+  Atlas.Common.Sbom.Contract,
+  Atlas.Common.Documents.Contract;
 
 type
   TSbomDiskFiles = class(TInterfacedObject, ISbomFiles, IRuntimeFileSystem)
+  private
+    FEncodings: IFileEncodings;
   public
+    /// <summary>Zugriff, der Texte mit den Codepages AEncodings liest; nil = UTF-8.</summary>
+    constructor Create(const AEncodings: IFileEncodings);
     /// <summary>Neuer Zugriff als Interface (ohne Leck bei direkter Übergabe).</summary>
-    class function New: ISbomFiles; static;
+    class function New(const AEncodings: IFileEncodings): ISbomFiles; static;
     /// <inheritdoc/>
     function FileExists(const AFileName: string): Boolean;
     /// <inheritdoc/>
@@ -121,9 +126,15 @@ end;
 
 { TSbomDiskFiles }
 
-class function TSbomDiskFiles.New: ISbomFiles;
+constructor TSbomDiskFiles.Create(const AEncodings: IFileEncodings);
 begin
-  Result := TSbomDiskFiles.Create;
+  inherited Create;
+  FEncodings := AEncodings;
+end;
+
+class function TSbomDiskFiles.New(const AEncodings: IFileEncodings): ISbomFiles;
+begin
+  Result := TSbomDiskFiles.Create(AEncodings);
 end;
 
 function TSbomDiskFiles.FileExists(const AFileName: string): Boolean;
@@ -201,7 +212,7 @@ begin
     Exit;
   end;
   try
-    AText := TFileEncoding.LoadFromFile(AFileName, mFormat);
+    AText := TFileEncoding.LoadFromFile(AFileName, FEncodings, mFormat);
     Result := True;
   except
     on E: Exception do

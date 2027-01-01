@@ -62,7 +62,7 @@ begin
     function: TServerSettings
     begin
       Result := FSettings;
-    end, FFolder);
+    end, FFolder, nil);
   mOptions := mOptionsFor('');
   Assert.IsTrue(mOptions.References.Inferred, 'Vorgabe');
   Assert.AreEqual(2, mOptions.Depth);
@@ -85,7 +85,7 @@ begin
     function: TServerSettings
     begin
       Result := FSettings;
-    end, FFolder)('');
+    end, FFolder, nil)('');
   Assert.IsTrue(mOptions.Tests.Contains('Lagerpruefung'));
   Assert.IsFalse(mOptions.Tests.Contains('Lager'));
 end;

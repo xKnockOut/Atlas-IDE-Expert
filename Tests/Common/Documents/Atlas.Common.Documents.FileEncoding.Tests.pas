@@ -4,7 +4,8 @@ interface
 
 uses
   System.SysUtils,
-  DUnitX.TestFramework;
+  DUnitX.TestFramework,
+  Atlas.Common.Documents.Contract;
 
 type
   [TestFixture]
@@ -58,6 +59,7 @@ type
   TFileEncodingDefaultTests = class
   private
     FFolder: string;
+    FEncodings: IFolderEncodings;
     procedure WriteBytes(const AFileName: string; const ABytes: TBytes);
     function ReadAll(const AFileName: string): TBytes;
   public
@@ -75,6 +77,12 @@ type
     procedure Utf8DefaultBehavesLikeDecode;
     [Test]
     procedure ParsesCodePageNames;
+    /// <summary>Zwei Tabellen kennen nur ihre eigenen Ordner; früher teilte sich der Prozess eine.</summary>
+    [Test]
+    procedure TablesAreIndependent;
+    /// <summary>Ohne Tabelle (nil) gilt UTF-8.</summary>
+    [Test]
+    procedure WithoutTableUtf8Applies;
     [Test]
     procedure DeepestFolderWins;
     [Test]
@@ -317,13 +325,13 @@ procedure TFileEncodingDefaultTests.Setup;
 begin
   FFolder := IncludeTrailingPathDelimiter(TPath.Combine(TPath.GetTempPath, 'AtlasEncoding' + IntToStr(Random(1000000))));
   ForceDirectories(FFolder + 'Sub');
-  TFileEncodingDefaults.Clear;
+  FEncodings := TFileEncodingDefaults.Create;
 end;
 
 procedure TFileEncodingDefaultTests.TearDown;
 begin
   TFileEncoding.Reader := nil;
-  TFileEncodingDefaults.Clear;
+  FEncodings := nil;
   if DirectoryExists(FFolder) then
   begin
     TDirectory.Delete(FFolder, True);
@@ -397,15 +405,42 @@ end;
 
 procedure TFileEncodingDefaultTests.DeepestFolderWins;
 begin
-  Assert.AreEqual(65001, TFileEncodingDefaults.CodePageFor(FFolder + 'a.pas'));
-  TFileEncodingDefaults.SetFolder(FFolder, 1250);
-  TFileEncodingDefaults.SetFolder(FFolder + 'Sub', 1252);
-  Assert.AreEqual(1250, TFileEncodingDefaults.CodePageFor(FFolder + 'a.pas'));
-  Assert.AreEqual(1252, TFileEncodingDefaults.CodePageFor(FFolder + 'Sub' + PathDelim + 'b.pas'));
+  Assert.AreEqual(65001, FEncodings.CodePageFor(FFolder + 'a.pas'));
+  FEncodings.SetFolder(FFolder, 1250);
+  FEncodings.SetFolder(FFolder + 'Sub', 1252);
+  Assert.AreEqual(1250, FEncodings.CodePageFor(FFolder + 'a.pas'));
+  Assert.AreEqual(1252, FEncodings.CodePageFor(FFolder + 'Sub' + PathDelim + 'b.pas'));
   // "Sub2" liegt nicht in "Sub".
-  Assert.AreEqual(1250, TFileEncodingDefaults.CodePageFor(FFolder + 'Sub2' + PathDelim + 'c.pas'));
-  TFileEncodingDefaults.RemoveFolder(FFolder);
-  Assert.AreEqual(65001, TFileEncodingDefaults.CodePageFor(FFolder + 'a.pas'));
+  Assert.AreEqual(1250, FEncodings.CodePageFor(FFolder + 'Sub2' + PathDelim + 'c.pas'));
+  FEncodings.RemoveFolder(FFolder);
+  Assert.AreEqual(65001, FEncodings.CodePageFor(FFolder + 'a.pas'));
+end;
+
+procedure TFileEncodingDefaultTests.TablesAreIndependent;
+var
+  mOther: IFolderEncodings;
+begin
+  mOther := TFileEncodingDefaults.Create;
+  FEncodings.SetFolder(FFolder, 1250);
+  mOther.SetFolder(FFolder, 1252);
+  Assert.AreEqual(1250, FEncodings.CodePageFor(FFolder + 'a.pas'));
+  Assert.AreEqual(1252, mOther.CodePageFor(FFolder + 'a.pas'));
+  mOther.RemoveFolder(FFolder);
+  Assert.AreEqual(1250, FEncodings.CodePageFor(FFolder + 'a.pas'));
+end;
+
+procedure TFileEncodingDefaultTests.WithoutTableUtf8Applies;
+var
+  mFileName: string;
+  mFormat: TFileFormat;
+begin
+  FEncodings.SetFolder(FFolder, 1250);
+  mFileName := FFolder + 'Unit5.pas';
+  WriteBytes(mFileName, TBytes.Create($61));
+  Assert.AreEqual(65001, TFileEncoding.CodePageFor(mFileName, nil));
+  Assert.AreEqual(1250, TFileEncoding.CodePageFor(mFileName, FEncodings));
+  TFileEncoding.LoadFromFile(mFileName, nil, mFormat);
+  Assert.AreEqual<TFileEncodingKind>(TFileEncodingKind.Utf8, mFormat.Encoding);
 end;
 
 procedure TFileEncodingDefaultTests.LoadAndSaveUseFolderDefault;
@@ -416,8 +451,8 @@ var
 begin
   mFileName := FFolder + 'Unit1.pas';
   WriteBytes(mFileName, TBytes.Create($61, $0D, $0A));
-  TFileEncodingDefaults.SetFolder(FFolder, 1250);
-  mText := TFileEncoding.LoadFromFile(mFileName, mFormat);
+  FEncodings.SetFolder(FFolder, 1250);
+  mText := TFileEncoding.LoadFromFile(mFileName, FEncodings, mFormat);
   Assert.AreEqual(1250, mFormat.CodePage);
   TFileEncoding.SaveToFile(mFileName, mText + #$0160, mFormat);
   Assert.IsTrue(SameBytes(TBytes.Create($61, $0D, $0A, $8A), ReadAll(mFileName)));
@@ -428,11 +463,11 @@ var
   mFileName, mText: string;
 begin
   mFileName := FFolder + 'Kunde.pas';
-  Assert.IsFalse(TFileEncoding.TryLoadText(mFileName, mText), 'fehlt');
+  Assert.IsFalse(TFileEncoding.TryLoadText(mFileName, FEncodings, mText), 'fehlt');
   Assert.AreEqual('', mText);
-  Assert.IsFalse(TFileEncoding.TryLoadText('', mText), 'ohne Namen');
+  Assert.IsFalse(TFileEncoding.TryLoadText('', FEncodings, mText), 'ohne Namen');
   WriteBytes(mFileName, TBytes.Create($C3, $A4));
-  Assert.IsTrue(TFileEncoding.TryLoadText(mFileName, mText));
+  Assert.IsTrue(TFileEncoding.TryLoadText(mFileName, FEncodings, mText));
   Assert.AreEqual(#$00E4, mText);
   mText := '';
 end;
@@ -445,18 +480,18 @@ begin
   mFileName := FFolder + 'Projekt.dproj';
   // UTF-8 ohne BOM: TFile.ReadAllText läse "Ã¤".
   WriteBytes(mFileName, TBytes.Create($C3, $A4, $0D, $0A, $62, $0D, $0A));
-  Assert.AreEqual(#$00E4#13#10'b'#13#10, TFileEncoding.LoadText(mFileName));
-  mLines := TFileEncoding.LoadLines(mFileName);
+  Assert.AreEqual(#$00E4#13#10'b'#13#10, TFileEncoding.LoadText(mFileName, FEncodings));
+  mLines := TFileEncoding.LoadLines(mFileName, FEncodings);
   Assert.AreEqual(2, Integer(Length(mLines)));
   Assert.AreEqual(#$00E4, mLines[0]);
   Assert.AreEqual('b', mLines[1]);
   // ANSI (ungültiges UTF-8) bleibt ANSI.
   WriteBytes(mFileName, TBytes.Create($E4, $0A, $62));
-  mLines := TFileEncoding.LoadLines(mFileName);
+  mLines := TFileEncoding.LoadLines(mFileName, FEncodings);
   Assert.AreEqual(2, Integer(Length(mLines)));
   Assert.AreEqual(#$00E4, mLines[0]);
   WriteBytes(mFileName, nil);
-  Assert.AreEqual(0, Integer(Length(TFileEncoding.LoadLines(mFileName))));
+  Assert.AreEqual(0, Integer(Length(TFileEncoding.LoadLines(mFileName, FEncodings))));
 end;
 
 procedure TFileEncodingDefaultTests.TextFormRoundTripKeepsBytes;
@@ -471,8 +506,8 @@ begin
   mFileName := FFolder + 'Unit1.dfm';
   mSource := TEncoding.ASCII.GetBytes(cForm);
   WriteBytes(mFileName, mSource);
-  TFileEncodingDefaults.SetFolder(FFolder, 1250);
-  TFileEncoding.SaveToFile(mFileName, TFileEncoding.LoadFromFile(mFileName, mFormat), mFormat);
+  FEncodings.SetFolder(FFolder, 1250);
+  TFileEncoding.SaveToFile(mFileName, TFileEncoding.LoadFromFile(mFileName, FEncodings, mFormat), mFormat);
   Assert.IsTrue(SameBytes(mSource, ReadAll(mFileName)));
 end;
 
@@ -527,8 +562,8 @@ begin
   // ersetzt "x" durch "y"; alles andere bleibt Byte für Byte gleich.
   mFileName := FFolder + 'Unit3.pas';
   WriteBytes(mFileName, TBytes.Create($8A, $0D, $0A, Ord('x'), $0D, $0A, $E8));
-  TFileEncodingDefaults.SetFolder(FFolder, 1250);
-  mText := TFileEncoding.LoadFromFile(mFileName, mFormat);
+  FEncodings.SetFolder(FFolder, 1250);
+  mText := TFileEncoding.LoadFromFile(mFileName, FEncodings, mFormat);
   Assert.AreEqual(#$0160#13#10'x'#13#10#$010D, mText);
   TFileEncoding.SaveToFile(mFileName, StringReplace(mText, 'x', 'y', []), mFormat);
   Assert.IsTrue(SameBytes(TBytes.Create($8A, $0D, $0A, Ord('y'), $0D, $0A, $E8), ReadAll(mFileName)));
@@ -545,8 +580,8 @@ begin
   // Umbenennen in einer Text-DFM: "#228" bleibt in dieser Schreibweise stehen.
   mFileName := FFolder + 'Unit4.dfm';
   WriteBytes(mFileName, TEncoding.ASCII.GetBytes(cForm));
-  TFileEncoding.SaveToFile(mFileName, StringReplace(TFileEncoding.LoadFromFile(mFileName, mFormat), 'Button1',
-    'btnOk', []), mFormat);
+  TFileEncoding.SaveToFile(mFileName, StringReplace(TFileEncoding.LoadFromFile(mFileName, FEncodings, mFormat),
+    'Button1', 'btnOk', []), mFormat);
   Assert.IsTrue(SameBytes(TEncoding.ASCII.GetBytes(StringReplace(cForm, 'Button1', 'btnOk', [])), ReadAll(mFileName)));
 end;
 
@@ -614,7 +649,7 @@ begin
       Result := TBytes.Create($61, $C3, $A4);
     end;
   // Die Datei gibt es nicht: Der Text kommt allein vom Leser.
-  Assert.AreEqual('aä', TFileEncoding.LoadFromFile(FFolder + 'Fehlt.pas', mFormat));
+  Assert.AreEqual('aä', TFileEncoding.LoadFromFile(FFolder + 'Fehlt.pas', FEncodings, mFormat));
   Assert.AreEqual(FFolder + 'Fehlt.pas', mAsked);
   Assert.AreEqual<TFileEncodingKind>(TFileEncodingKind.Utf8, mFormat.Encoding);
   TFileEncoding.Reader := nil;

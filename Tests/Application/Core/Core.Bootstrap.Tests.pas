@@ -163,7 +163,7 @@ procedure TCoreBootstrapTests.ReadSourceText_Utf8Bom_ReturnsText;
 var
   mText: string;
 begin
-  Assert.IsTrue(TCoreBootstrap.ReadSourceText(Write('A.pas', 'unit Ä;'), mText));
+  Assert.IsTrue(TCoreBootstrap.ReadSourceText(Write('A.pas', 'unit Ä;'), nil, mText));
   Assert.AreEqual('unit Ä;', mText);
 end;
 
@@ -172,9 +172,9 @@ var
   mText: string;
 begin
   mText := 'alt';
-  Assert.IsFalse(TCoreBootstrap.ReadSourceText(TPath.Combine(FFolder, 'Fehlt.pas'), mText));
+  Assert.IsFalse(TCoreBootstrap.ReadSourceText(TPath.Combine(FFolder, 'Fehlt.pas'), nil, mText));
   Assert.AreEqual('', mText);
-  Assert.IsFalse(TCoreBootstrap.ReadSourceText('', mText));
+  Assert.IsFalse(TCoreBootstrap.ReadSourceText('', nil, mText));
 end;
 
 procedure TCoreBootstrapTests.ReadSourceText_OpenDocumentFirst;
@@ -186,19 +186,19 @@ begin
   TFile.WriteAllText(mFileName, 'Platte', TEncoding.UTF8);
   mDocuments := TDocumentStore.Create;
   // Ohne offenes Dokument die Datei, mit offenem Dokument dessen Stand (Designer, #402).
-  Assert.IsTrue(TCoreBootstrap.ReadSourceText(mDocuments, mFileName, mText));
+  Assert.IsTrue(TCoreBootstrap.ReadSourceText(mDocuments, mFileName, nil, mText));
   Assert.AreEqual('Platte', mText);
   mDocuments.Open(TDocumentUris.FromPath(mFileName), 'dfm', 1, 'Designer');
-  Assert.IsTrue(TCoreBootstrap.ReadSourceText(mDocuments, mFileName, mText));
+  Assert.IsTrue(TCoreBootstrap.ReadSourceText(mDocuments, mFileName, nil, mText));
   Assert.AreEqual('Designer', mText);
-  Assert.IsTrue(TCoreBootstrap.ReadSourceText(nil, mFileName, mText));
+  Assert.IsTrue(TCoreBootstrap.ReadSourceText(nil, mFileName, nil, mText));
   Assert.AreEqual('Platte', mText);
-  Assert.IsFalse(TCoreBootstrap.ReadSourceText(mDocuments, TPath.Combine(FFolder, 'Fehlt.dfm'), mText));
+  Assert.IsFalse(TCoreBootstrap.ReadSourceText(mDocuments, TPath.Combine(FFolder, 'Fehlt.dfm'), nil, mText));
 end;
 
 procedure TCoreBootstrapTests.GroupProjects_NoGroup_Empty;
 begin
-  Assert.AreEqual(0, Integer(Length(TCoreBootstrap.GroupProjects(FFolder, nil))));
+  Assert.AreEqual(0, Integer(Length(TCoreBootstrap.GroupProjects(FFolder, nil, nil))));
 end;
 
 procedure TCoreBootstrapTests.GroupProjects_Groupproj_ListsProjects;
@@ -210,7 +210,7 @@ begin
   mLogger := TCaptureLogger.Create;
   mKeep := mLogger;
   Write('Gruppe.groupproj', cGroup);
-  mProjects := TCoreBootstrap.GroupProjects(FFolder, mKeep);
+  mProjects := TCoreBootstrap.GroupProjects(FFolder, nil, mKeep);
   Assert.AreEqual(2, Integer(Length(mProjects)));
   Assert.IsTrue(mProjects[0].EndsWith('App.dproj'));
   Assert.IsTrue(mProjects[1].EndsWith('Tests.dproj'));
@@ -221,7 +221,7 @@ procedure TCoreBootstrapTests.GroupProjects_TwoGroups_Empty;
 begin
   Write('A.groupproj', cGroup);
   Write('B.groupproj', cGroup);
-  Assert.AreEqual(0, Integer(Length(TCoreBootstrap.GroupProjects(FFolder, nil))));
+  Assert.AreEqual(0, Integer(Length(TCoreBootstrap.GroupProjects(FFolder, nil, nil))));
 end;
 
 procedure TCoreBootstrapTests.ProjectFolders_DistinctInOrder;
@@ -254,12 +254,12 @@ begin
   Write('Gruppe.groupproj', cModules);
   mModule := Write('Packages' + PathDelim + 'Modul' + PathDelim + 'Modul.dproj', '<Project/>');
   mOther := Write('Packages' + PathDelim + 'Fremd' + PathDelim + 'Fremd.dproj', '<Project/>');
-  mProjects := TCoreBootstrap.EnclosingGroupProjects(mModule, nil);
+  mProjects := TCoreBootstrap.EnclosingGroupProjects(mModule, nil, nil);
   Assert.AreEqual(2, Integer(Length(mProjects)));
   Assert.IsTrue(mProjects[0].EndsWith('Base.dproj'), mProjects[0]);
   // Gruppe ohne das Projekt und ohne Projekt: nichts.
-  Assert.AreEqual(0, Integer(Length(TCoreBootstrap.EnclosingGroupProjects(mOther, nil))));
-  Assert.AreEqual(0, Integer(Length(TCoreBootstrap.EnclosingGroupProjects('', nil))));
+  Assert.AreEqual(0, Integer(Length(TCoreBootstrap.EnclosingGroupProjects(mOther, nil, nil))));
+  Assert.AreEqual(0, Integer(Length(TCoreBootstrap.EnclosingGroupProjects('', nil, nil))));
 end;
 
 procedure TCoreBootstrapTests.LoadGroup_Invalid_LogsWarning;
@@ -269,7 +269,7 @@ var
 begin
   mLogger := TCaptureLogger.Create;
   mKeep := mLogger;
-  Assert.AreEqual(0, Integer(Length(TCoreBootstrap.LoadGroup(Write('Kaputt.groupproj', '<kein xml'), mKeep))));
+  Assert.AreEqual(0, Integer(Length(TCoreBootstrap.LoadGroup(Write('Kaputt.groupproj', '<kein xml'), nil, mKeep))));
   Assert.Contains(mLogger.Lines.Text, 'WARNING Projektgruppe');
 end;
 

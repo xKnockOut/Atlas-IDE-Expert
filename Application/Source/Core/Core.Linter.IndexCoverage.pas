@@ -43,7 +43,8 @@ uses
   Atlas.Common.Semantics.ResolutionCoverage.Report,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Documents.FileEncoding,
-  Core.Linter.Output;
+  Core.Linter.Output,
+  Atlas.Common.Documents.Contract;
 
 {$SCOPEDENUMS ON}
 
@@ -64,21 +65,29 @@ begin
   Result := SameText(ExtractFileExt(AFileName), '.json');
 end;
 
-function ReadFileText(const AFileName: string; out AText: string): Boolean;
+function FileReader(const AEncodings: IFileEncodings): TDocumentReadText;
+var
+  mEncodings: IFileEncodings;
 begin
-  Result := TFileEncoding.TryLoadText(AFileName, AText);
+  mEncodings := AEncodings;
+  Result :=
+    function(const AFileName: string; out AText: string): Boolean
+    begin
+      Result := TFileEncoding.TryLoadText(AFileName, mEncodings, AText);
+    end;
 end;
 
 /// <summary>--section resolution (#3958): Auflösungsgüte der Projekt-Units.</summary>
 function ResolutionText(const AOptions: TCommandLineOptions; const AIndex: ISymbolIndex;
-  const ANamespaces: TArray<string>; const ASourceOf: TPascalSourceFunc): string;
+  const ANamespaces: TArray<string>; const ASourceOf: TPascalSourceFunc;
+  const AEncodings: IFileEncodings): string;
 var
   mOptions: TResolutionCoverageOptions;
   mResult: TResolutionCoverage;
 begin
   mOptions := TResolutionCoverageOptions.Default;
   mOptions.Namespaces := ANamespaces;
-  mOptions.ReadText := ReadFileText;
+  mOptions.ReadText := FileReader(AEncodings);
   mOptions.SourceOf := ASourceOf;
   mResult := TResolutionCoverageAnalysis.Analyze(AIndex, mOptions);
   if IsJsonFile(AOptions.IndexCoverageFile) then
@@ -104,7 +113,7 @@ begin
   end;
   if SameText(AOptions.IndexCoverageSection, 'resolution') then
   begin
-    Exit(ResolutionText(AOptions, AIndex, ANamespaces, ASourceOf));
+    Exit(ResolutionText(AOptions, AIndex, ANamespaces, ASourceOf, AHost.Encodings));
   end;
   if (AOptions.IndexCoverageSection <> '') and not SameText(AOptions.IndexCoverageSection, 'gaps') then
   begin

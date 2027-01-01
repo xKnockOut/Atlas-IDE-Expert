@@ -12,7 +12,8 @@ uses
   Atlas.Common.Compiler.LimitedRun,
   Atlas.Common.Projects.Contract,
   Atlas.Text.TestResults,
-  Mcp.Internals.TestTools;
+  Mcp.Internals.TestTools,
+  Atlas.Common.Documents.Contract;
 
 type
   /// <summary>Was laufen soll.</summary>
@@ -40,12 +41,12 @@ type
   public
     /// <summary>Testprojekt zu AWanted: Pfad (relativ zu ARoot) oder Name; '' = das einzige DUnitX-Projekt unter
     /// ARoot. EMcpToolError, wenn keins passt.</summary>
-    class function ProjectOf(const ARoot, AWanted: string): string; static;
+    class function ProjectOf(const ARoot, AWanted: string; const AEncodings: IFileEncodings): string; static;
     /// <summary>Ziel des Testlaufs: Projekt, Plattform aus dem Projekt (#14), Konfiguration und Test-EXE;
     /// AConfiguration und APlatform '' = Vorgaben der Projektdatei. EMcpToolError, wenn die Projektdatei nicht
     /// lesbar oder die Plattform nicht aktiviert ist.</summary>
-    class function TargetOf(const AProject, AConfiguration, APlatform: string; out AInfo: TProjectInfo):
-      TMcpTestTarget; static;
+    class function TargetOf(const AProject, AConfiguration, APlatform: string; const AEncodings: IFileEncodings;
+      out AInfo: TProjectInfo): TMcpTestTarget; static;
     /// <summary>Startet die Test-EXE mit dem XML-Logger von DUnitX; AProcess gilt nur für diesen Lauf.</summary>
     class function Run(const AProcess: ICompilerProcess; const ARequest: TMcpTestRunRequest): TMcpTestRun; static;
   end;
@@ -77,7 +78,7 @@ const
   cTexts: array[TMcpTestRunsText] of TAtlasText = (
     (De: 'Projektdatei nicht lesbar: %s'; En: 'Project file not readable: %s'));
 
-class function TMcpTestRuns.ProjectOf(const ARoot, AWanted: string): string;
+class function TMcpTestRuns.ProjectOf(const ARoot, AWanted: string; const AEncodings: IFileEncodings): string;
 var
   mWanted, mReason: string;
 begin
@@ -93,7 +94,7 @@ begin
   if not TMcpTestTools.PickProject(TTestProjects.FilesUnder(ARoot), mWanted,
     function(AFileName: string): Boolean
     begin
-      Result := TTestProjects.IsTestProject(AFileName);
+      Result := TTestProjects.IsTestProject(AFileName, AEncodings);
     end, Result, mReason) then
   begin
     raise EMcpToolError.Create(mReason);
@@ -102,28 +103,29 @@ end;
 
 /// <summary>Liest AProject für AConfiguration und APlatform ('' = Vorgaben); EMcpToolError, wenn nicht lesbar.
 /// </summary>
-procedure ReadProject(const AProject, AConfiguration, APlatform: string; out AInfo: TProjectInfo);
+procedure ReadProject(const AProject, AConfiguration, APlatform: string; const AEncodings: IFileEncodings;
+  out AInfo: TProjectInfo);
 begin
-  if not TTestProjects.Load(AProject, AConfiguration, APlatform, AInfo) then
+  if not TTestProjects.Load(AProject, AConfiguration, APlatform, AEncodings, AInfo) then
   begin
     raise EMcpToolError.Create(cTexts[TMcpTestRunsText.ProjectUnreadable].Fmt([AProject]));
   end;
 end;
 
-class function TMcpTestRuns.TargetOf(const AProject, AConfiguration, APlatform: string; out AInfo: TProjectInfo):
-  TMcpTestTarget;
+class function TMcpTestRuns.TargetOf(const AProject, AConfiguration, APlatform: string;
+  const AEncodings: IFileEncodings; out AInfo: TProjectInfo): TMcpTestTarget;
 var
   mReason: string;
 begin
   Result := Default(TMcpTestTarget);
   Result.Project := AProject;
   // Erst die Vorgaben der Datei lesen, dann für die Wahl der Plattform auswerten.
-  ReadProject(AProject, AConfiguration, '', AInfo);
+  ReadProject(AProject, AConfiguration, '', AEncodings, AInfo);
   if not TMcpTestTools.ChoosePlatform(APlatform, AInfo.Platform, AInfo.Platforms, Result.Platform, mReason) then
   begin
     raise EMcpToolError.Create(mReason);
   end;
-  ReadProject(AProject, AConfiguration, Result.Platform, AInfo);
+  ReadProject(AProject, AConfiguration, Result.Platform, AEncodings, AInfo);
   Result.Configuration := AInfo.Config;
   Result.Executable := TProjectPaths.ExecutableOf(AInfo);
   Result.WorkingDir := ExtractFileDir(Result.Executable);

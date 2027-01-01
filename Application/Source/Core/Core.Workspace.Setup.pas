@@ -57,6 +57,9 @@ type
     Installation: TCoreInstallationFactory;
     /// <summary>Dateizugriff des Indexaufbaus; Pflicht.</summary>
     IndexFileSystem: TFunc<IIndexFileSystem>;
+    /// <summary>Vorgabe-Kodierungen je Ordner (#121): Der Arbeitsbereich trägt seine ein und liest Projekt, Packages
+    /// und Quellen damit. Eine Tabelle je Prozess; nil = überall UTF-8.</summary>
+    Encodings: IFolderEncodings;
     UnitLookup: TUnitLookupFactory;
     /// <summary>Projekte der Gruppe für projektweite Regeln; nil = unbekannt, die Regeln schweigen.</summary>
     GroupFiles: TCoreGroupFilesFactory;

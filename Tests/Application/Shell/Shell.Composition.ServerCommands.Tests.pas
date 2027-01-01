@@ -211,7 +211,7 @@ function NewWorkspace(const AName: string; AReady: Boolean): TCoreWorkspace;
 begin
   Result := TCoreWorkspace.Create('', AName, TCoreWorkspaceServices.Create(TDocumentStore.Create,
     TJsonRpcStreamTransport.Create(nil, TBytesStream.Create, True), TLogger.Create, TSymbolIndex.Create,
-    'atlas-test-index', TShellPlatformAdapters.WorkspaceFactories));
+    'atlas-test-index', TShellPlatformAdapters.WorkspaceFactories(nil)));
   Result.State.WithoutProject := AReady;
 end;
 

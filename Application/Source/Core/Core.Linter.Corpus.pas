@@ -362,7 +362,7 @@ var
   mError: string;
 begin
   AList := Default(TCorpusList);
-  if not TLinterFiles.ReadText(AFileName, mText) then
+  if not TLinterFiles.ReadText(AFileName, nil, mText) then
   begin
     TLinterOutput.Error(cTexts[TLinterCorpusText.Unreadable].Fmt([AFileName]));
     Exit(False);
@@ -387,7 +387,7 @@ begin
   begin
     mFileName := ARunFile;
   end;
-  AHasPrevious := TLinterFiles.ReadText(mFileName, mText) and TCorpusRuns.Parse(mText, APrevious);
+  AHasPrevious := TLinterFiles.ReadText(mFileName, nil, mText) and TCorpusRuns.Parse(mText, APrevious);
   Result := AHasPrevious or (AOptions.CompareFile = '');
   if not Result then
   begin
@@ -422,7 +422,7 @@ begin
   Result := True;
   if TFile.Exists(AFileName) then
   try
-    AText := TFileEncoding.LoadFromFile(AFileName, AFormat);
+    AText := TFileEncoding.LoadFromFile(AFileName, nil, AFormat);
   except
     on E: Exception do
     begin
@@ -512,7 +512,7 @@ var
 begin
   mFileName := AFileName;
   // Die Ablage, nicht der Vorlauf aus --compare: Der kann älter sein. Ohne lesbare Ablage bleibt mStored leer.
-  TLinterFiles.ReadText(AFileName, mStoredText);
+  TLinterFiles.ReadText(AFileName, nil, mStoredText);
   TCorpusRuns.Parse(mStoredText, mStored);
   mJson := TCorpusRuns.Json(TCorpusRuns.KeepFailed(ARun, mStored));
   mError := WriteError(

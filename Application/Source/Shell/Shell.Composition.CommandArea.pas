@@ -187,7 +187,7 @@ begin
   FAnalysis.Overviews.RegisterReportCommands(FCommands);
   FAnalysis.Overviews.RegisterUnitCommands(FCommands);
   FAnalysis.Search.RegisterCommands(FCommands);
-  TShellCommitCommands.AttachSplit(FCommands, FCore.Settings);
+  TShellCommitCommands.AttachSplit(FCommands, FCore.Settings, FCore.Workspaces.Encodings);
   FMemberCommands := TEditingMemberCommands.Create(EditorServices);
   FMemberCommands.RegisterCommands(FCommands);
   FAnalysis.Baselines.RegisterCommands(FCommands);
@@ -312,6 +312,7 @@ begin
   mCore := FCore;
   mStatus := FStatusReports;
   Result := FServices.Server;
+  Result.Encodings := FCore.Workspaces.Encodings;
   Result.Core.Logger := FServices.Logger;
   Result.Core.Status :=
     function(AAnonymize: Boolean): TJSONObject
@@ -451,7 +452,7 @@ begin
     TShellRuntimeFiles.NewFeature(FCore.Workspaces, FServices.Logger),
     TShellExeSize.NewFeature(FCore.Workspaces, FServices.Logger),
     NewOwnership,
-    TShellCommitCommands.NewMessageFeature(FCore.Settings, FServices.Logger));
+    TShellCommitCommands.NewMessageFeature(FCore.Settings, FCore.Workspaces.Encodings, FServices.Logger));
   for mFeature in FHostFeatures do
   begin
     mFeature.RegisterCommands(FCommands);

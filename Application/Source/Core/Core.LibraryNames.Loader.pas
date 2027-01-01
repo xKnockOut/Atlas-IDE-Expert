@@ -127,7 +127,8 @@ begin
   Result.Io.ReadText :=
     function(const AFileName: string; out AText: string): Boolean
     begin
-      Result := TCoreFileAccess.ReadText(AFileName, AText);
+      // Cache-Datei, die WriteCache als UTF-8 schreibt.
+      Result := TCoreFileAccess.ReadText(AFileName, nil, AText);
     end;
   Result.Io.FileStat :=
     function(const AFileName: string; out AStamp: TDateTime; out ASize: Int64): Boolean

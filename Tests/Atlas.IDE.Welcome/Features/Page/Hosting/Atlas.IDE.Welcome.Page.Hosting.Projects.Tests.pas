@@ -47,7 +47,8 @@ uses
   Atlas.IDE.Welcome.Page.Hosting.QuickActions.Tests,
   Atlas.IDE.Welcome.Page.Contract.Sources,
   Atlas.IDE.Welcome.Page.Contract,
-  Atlas.IDE.Welcome.Page.Contract.Views;
+  Atlas.IDE.Welcome.Page.Contract.Views,
+  Atlas.IDE.Welcome.Page.Providers.Rules;
 
 type
   /// <summary>Quelle des Bereichs „Projekte“ für die Tests; merkt sich die Aufrufe.</summary>
@@ -150,7 +151,8 @@ begin
 end;
 function ProjectsFrame(AHost: TForm; const ASource: IAtlasProjectsSource): TAtlasWelcomeProjectsFrame;
 begin
-  Result := TAtlasWelcomeProjectsFrame.Create(AHost);
+  Result := TAtlasWelcomeProjectsFrame.Create(AHost, TAtlasWelcomeRuleProviders.All.Projects,
+    TAtlasWelcomeRuleProviders.All.QuickActions);
   Result.Parent := AHost;
   Result.Width := 600;
   Result.Source := ASource;
@@ -221,11 +223,12 @@ begin
   try
     TAtlasStrings.Language := TAtlasLanguage.German;
     mItem := ProjectEntry('C:\P\Zwei.dproj', 2);
-    mDetail := TAtlasProjectsTexts.DetailText(mItem);
+    mDetail := TAtlasProjectsTexts.DetailText(mItem, TAtlasWelcomeRuleProviders.All.Projects);
     Assert.Contains(mDetail, 'C:\P\Zwei.dproj');
     Assert.Contains(mDetail, 'Stand vom', 'gespeicherter Stand');
     mItem.VcsFresh := True;
-    Assert.IsFalse(TAtlasProjectsTexts.DetailText(mItem).Contains('Stand vom'), 'frisch abgefragt');
+    Assert.IsFalse(TAtlasProjectsTexts.DetailText(mItem,
+      TAtlasWelcomeRuleProviders.All.Projects).Contains('Stand vom'), 'frisch abgefragt');
     mHint := TAtlasProjectsTexts.HintFor(mItem);
     Assert.Contains(mHint, 'main');
     Assert.Contains(mHint, '2 Fehler');

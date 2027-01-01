@@ -339,7 +339,7 @@ var
 begin
   mWorkspace := TCoreWorkspace.Create('', 'Ordner', TCoreWorkspaceServices.Create(AServices.Documents,
     TJsonRpcStreamTransport.Create(nil, TBytesStream.Create, True), TLogger.Create, AServices.Index,
-    'atlas-test-index', TShellPlatformAdapters.WorkspaceFactories));
+    'atlas-test-index', TShellPlatformAdapters.WorkspaceFactories(nil)));
   AServices.VisitWorkspaces :=
     procedure(const AVisit: TCoreWorkspacesProc)
     begin

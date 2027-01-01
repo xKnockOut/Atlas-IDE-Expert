@@ -165,7 +165,7 @@ begin
   begin
     Exit(Txt(TCorpusJobText.NoList));
   end;
-  if not TLinterFiles.ReadText(ARequest.ListFile, mText) then
+  if not TLinterFiles.ReadText(ARequest.ListFile, nil, mText) then
   begin
     Exit(cTexts[TCorpusJobText.Unreadable].Fmt([ARequest.ListFile]));
   end;
@@ -359,7 +359,7 @@ begin
     Result := Result + sLineBreak + Txt(TCorpusJobText.NextStatus) + sLineBreak;
   end
   else if (FState in [TJobState.None, TJobState.Done]) and (mList <> '') and
-    TLinterFiles.ReadText(ReportFileOf(mList), mReport) then
+    TLinterFiles.ReadText(ReportFileOf(mList), nil, mReport) then
   begin
     if FState = TJobState.None then
     begin

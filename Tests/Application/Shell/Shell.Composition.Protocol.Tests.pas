@@ -104,7 +104,7 @@ var
 begin
   Assert.IsNull(FProtocol.CrashCases);
   mDocuments := TDocumentStore.Create;
-  FProtocol.CreateCrashCases(mDocuments, NoSettingsFiles, NoNotify);
+  FProtocol.CreateCrashCases(mDocuments, nil, NoSettingsFiles, NoNotify);
   Assert.IsNotNull(FProtocol.CrashCases);
 end;
 

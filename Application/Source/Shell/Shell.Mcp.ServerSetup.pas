@@ -135,7 +135,7 @@ begin
         mEnsureLoaded(AName, AWantsProgress);
       end;
       // Erst in eine Interface-Variable: direkt an den const-Parameter übergeben wird nie freigegeben (#117).
-      mFileSystem := TDiskIndexFileSystem.Create;
+      mFileSystem := TDiskIndexFileSystem.Create(mServices.Group.Encodings);
       mChanges := TIndexFreshness.Changes(mServices.Index, mFileSystem, mAllFiles());
 
       if Length(mChanges) > 0 then

@@ -18,7 +18,8 @@ uses
   Atlas.Common.Formatting.Output,
   Core.CommandLine,
   Core.VersionControlChanges,
-  Core.Linter.Host;
+  Core.Linter.Host,
+  Atlas.Common.Documents.Contract;
 
 type
   /// <summary>Was das Formatieren je Datei braucht.</summary>
@@ -33,6 +34,8 @@ type
     /// <summary>Mit --changed bzw. --diff geladen, sonst nil.</summary>
     Git: TVcsChanges;
     Formatter: TCoreLinterFormat;
+    /// <summary>Vorgabe-Codepage je Ordner zum Lesen der Dateien.</summary>
+    Encodings: IFileEncodings;
   end;
 
   TLinterFormatting = class
@@ -127,7 +130,7 @@ begin
       Result := FileExists(AFileName);
       if Result then
       begin
-        AText := TFileEncoding.LoadText(AFileName);
+        AText := TFileEncoding.LoadText(AFileName, nil);
       end;
     end;
 end;
@@ -162,7 +165,7 @@ begin
     Exit;
   end;
   try
-    mText := TFileEncoding.LoadFromFile(AFileName, mFormat);
+    mText := TFileEncoding.LoadFromFile(AFileName, ARun.Encodings, mFormat);
   except
     on E: Exception do
     begin
@@ -215,15 +218,16 @@ begin
   mRun.Settings := ASettings;
   mRun.RulesRoot := TLinterSettings.ConfigFolderOf(AConfigRoot);
   mRun.Formatter := AHost.Formatter;
+  mRun.Encodings := AHost.Encodings;
   mRun.Filter := Default(TFindingFilter);
   mRun.Filter.Units := AOptions.UnitFilter;
-  mCandidates := TLinterFiles.Collect(AOptions.CheckTarget, ASettings, AHost.InstalledVersions, mRun.Root,
-    mRun.Sources);
+  mCandidates := TLinterFiles.Collect(AOptions.CheckTarget, ASettings, AHost.InstalledVersions, AHost.Encodings,
+    mRun.Root, mRun.Sources);
   try
     if AOptions.ChangedRef <> '' then
     begin
       mRun.Git := TLinterChanges.Detect(AConfigRoot, ASettings, AHost);
-      mCandidates := TLinterChanges.Select(AOptions, mCandidates, mRun.Git);
+      mCandidates := TLinterChanges.Select(AOptions, mCandidates, mRun.Git, AHost.Encodings);
     end;
     Result := FormatAll(mRun, mCandidates);
   finally
@@ -263,7 +267,7 @@ begin
   end;
   try
     mSettings := TLinterSettings.Load(mTarget.ConfigRoot);
-    TFileEncodingDefaults.SetFolder(mTarget.ConfigRoot, mSettings.DefaultEncoding);
+    AHost.Encodings.SetFolder(mTarget.ConfigRoot, mSettings.DefaultEncoding);
     Result := Finish(AOptions, FormatTarget(AOptions, mTarget.ConfigRoot, mSettings, AHost), mKind);
   except
     on E: Exception do

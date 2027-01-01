@@ -57,7 +57,7 @@ begin
     end,
     function: TCoreSbomHost
     begin
-      Result := TShellPlatformAdapters.SbomHost;
+      Result := TShellPlatformAdapters.SbomHost(AWorkspaces.Encodings);
     end);
 end;
 

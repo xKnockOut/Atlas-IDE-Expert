@@ -50,6 +50,8 @@ var
   GutterColumn: TAtlasIdeGutterColumn;
   // Gleichen Text wie die Markierung hervorheben (#709).
   SelectionMatches: TAtlasIdeSelectionMatches;
+  // Neu zugewiesene Variablen (#712).
+  Reassigned: TAtlasIdeReassigned;
 
 /// <summary>Nicht minimal und dazu normal oder mit Einstellung AOn.</summary>
 function NormalOrSetting(ALevel: TAtlasSafeLevel; AOn: Boolean): Boolean;
@@ -153,17 +155,21 @@ end;
 procedure StartReassigned;
 begin
   // Fragt den Server nur, wenn er ohnehin läuft.
-  TAtlasIdeReassigned.Install(TAtlasIdeHost.RunningSession, TAtlasReassignedMarks.New, TAtlasEditorWorkbench.Elements);
+  if Reassigned = nil then
+  begin
+    Reassigned := TAtlasIdeReassigned.Create(TAtlasIdeHost.RunningSession, TAtlasReassignedMarks.New,
+      TAtlasEditorWorkbench.Elements);
+  end;
 end;
 
 procedure StopReassigned;
 begin
-  TAtlasIdeReassigned.Uninstall;
+  FreeAndNil(Reassigned);
 end;
 
 function ReassignedStarted: Boolean;
 begin
-  Result := TAtlasIdeReassigned.Installed;
+  Result := Reassigned <> nil;
 end;
 
 /// <summary>Befehle der Rekursionssymbole (#623) nebenläufig an den laufenden Server: Antwort als JSON im

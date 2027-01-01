@@ -57,7 +57,8 @@ type
     destructor Destroy; override;
     /// <summary>Legt die Absturzfälle an, sobald es den Dokumentspeicher gibt. ASettingsFiles nennt die
     /// Einstellungsdateien zu einer URI, ANotify meldet an den Client.</summary>
-    procedure CreateCrashCases(const ADocuments: IDocumentStore; const ASettingsFiles: TCoreCrashSettingsFunc;
+    procedure CreateCrashCases(const ADocuments: IDocumentStore; const AEncodings: IFileEncodings;
+      const ASettingsFiles: TCoreCrashSettingsFunc;
       const ANotify: TCoreCrashNotify);
     /// <summary>Verteiler der Nachrichten.</summary>
     property Dispatcher: TJsonRpcDispatcher read FDispatcher;
@@ -178,11 +179,11 @@ begin
   end;
 end;
 
-procedure TShellProtocol.CreateCrashCases(const ADocuments: IDocumentStore;
+procedure TShellProtocol.CreateCrashCases(const ADocuments: IDocumentStore; const AEncodings: IFileEncodings;
   const ASettingsFiles: TCoreCrashSettingsFunc; const ANotify: TCoreCrashNotify);
 begin
   FreeAndNil(FCrashCases);
-  FCrashCases := TCoreCrashCases.Create('', FServices.Logger, ADocuments, FRecent);
+  FCrashCases := TCoreCrashCases.Create('', FServices.Logger, ADocuments, AEncodings, FRecent);
   FCrashCases.AtlasVersion := TProductVersion.cVersion;
   FCrashCases.ServerPath := ParamStr(0);
   FCrashCases.Initialize := InitializeText;

@@ -24,7 +24,8 @@ uses
   Atlas.Common.Hotspots.Service,
   Atlas.Common.Index.Meaning.Service,
   Atlas.Common.Semantics.OutputSource,
-  Atlas.Common.Semantics.Impact;
+  Atlas.Common.Semantics.Impact,
+  Atlas.Common.Documents.Contract;
 
 type
   /// <summary>Text der Architekturübersicht (#1118) zu Abschnitt bzw. Unit ('' = Abschnitt); mit ACompareWith
@@ -63,6 +64,12 @@ type
     DebugSession: IMcpIdeDebugSession;
     /// <summary>Start des MCP-Prozesses für get_server_status.</summary>
     Started: TDateTime;
+    /// <summary>Codepages je Ordner aus Workspace; nil ohne Arbeitsbereich.</summary>
+    function Encodings: IFileEncodings;
+    /// <summary>Liest den Text von AFileName mit den Codepages des Arbeitsbereichs.</summary>
+    function ReadText(const AFileName: string; out AText: string): Boolean;
+    /// <summary>ReadText als Methodenreferenz für Dienste, die selbst lesen.</summary>
+    function Reader: TDocumentReadText;
   end;
 
   /// <summary>Werkzeug mit seinem Kontext; ContextTool macht daraus den Handler für TMcpServer.AddTool.</summary>
@@ -80,9 +87,8 @@ function TextFormatOf(const AArguments: TJSONObject): string;
 /// des Schemas für beide Sprachen derselbe. Weniger Beschreibungen als Platzhalter lassen den Rest stehen
 /// (ungültiges JSON, das die Tests der Werkzeuge melden).</summary>
 function SchemaWith(const ASchema: string; const ADescriptions: array of string): string;
-/// <summary>Liest den Text von AFileName; gewöhnliche Funktion, weil sie als Rückruf zum Lesen an mehrere Werkzeuge
-/// geht.</summary>
-function ReadSourceText(const AFileName: string; out AText: string): Boolean;
+/// <summary>Liest Quelltexte mit den Codepages AEncodings; nil = UTF-8.</summary>
+function SourceReader(const AEncodings: IFileEncodings): TDocumentReadText;
 /// <summary>Abbruchwunsch der laufenden Anfrage für lange Läufe: notifications/cancelled, oder der Client ist fort. Das
 /// Token gehört dem Thread der Anfrage, deshalb hier gelesen und festgehalten.</summary>
 function CancelledOfRequest: TFunc<Boolean>;
@@ -103,6 +109,27 @@ uses
   Atlas.Common.Documents.FileEncoding,
   Mcp.Contract.Errors,
   Mcp.Internals.Arguments;
+
+{ TMcpToolContext }
+
+function TMcpToolContext.Encodings: IFileEncodings;
+begin
+  Result := nil;
+  if Workspace <> nil then
+  begin
+    Result := Workspace.Encodings;
+  end;
+end;
+
+function TMcpToolContext.ReadText(const AFileName: string; out AText: string): Boolean;
+begin
+  Result := TFileEncoding.TryLoadText(AFileName, Encodings, AText);
+end;
+
+function TMcpToolContext.Reader: TDocumentReadText;
+begin
+  Result := SourceReader(Encodings);
+end;
 
 /// <summary>dryRun-Argument; Vorgabe true (#61).</summary>
 function DryRunOf(const AArguments: TJSONObject): Boolean;
@@ -142,9 +169,13 @@ begin
   Result := Result + mRest;
 end;
 
-function ReadSourceText(const AFileName: string; out AText: string): Boolean;
+function SourceReader(const AEncodings: IFileEncodings): TDocumentReadText;
 begin
-  Result := TFileEncoding.TryLoadText(AFileName, AText);
+  Result :=
+    function(const AFileName: string; out AText: string): Boolean
+    begin
+      Result := TFileEncoding.TryLoadText(AFileName, AEncodings, AText);
+    end;
 end;
 
 function CancelledOfRequest: TFunc<Boolean>;

@@ -86,7 +86,7 @@ end;
 procedure TCoreCrashCasesTests.CreateCases;
 begin
   FreeAndNil(FCases);
-  FCases := TCoreCrashCases.Create(FRoot, TLogger.Create, FDocuments, FRecent);
+  FCases := TCoreCrashCases.Create(FRoot, TLogger.Create, FDocuments, nil, FRecent);
   FCases.TestMethod := '';
   FCases.AtlasVersion := '1.2.0';
   FCases.Notify :=

@@ -117,7 +117,8 @@ begin
   mResolver := TNameResolver.Create(AWorkspace.Index, AWorkspace.UnitLoader());
   try
     mResolver.Namespaces := AWorkspace.Namespaces;
-    mSources.Current := TCoreAffectedSources.New(mResolver, AWorkspace.Index, TCoreAffectedTests.FileReader(),
+    mSources.Current := TCoreAffectedSources.New(mResolver, AWorkspace.Index,
+      TCoreAffectedTests.FileReader(AWorkspace.Encodings),
       TMcpWorkspaceAdapter.SourceOf(AWorkspace));
     mSources.Cancelled := ACancelled;
     mSources.Request := TMcpAffectedTestsAdapter.RequestOf(AWorkspace, AImpactOptions, mSources.Current.ReadText);

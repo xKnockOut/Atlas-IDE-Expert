@@ -132,6 +132,8 @@ type
     property Main: TCoreWorkspace read FMain;
     /// <summary>Symbolindex aller Projekte der Gruppe.</summary>
     property Index: ISymbolIndex read FIndex;
+    /// <summary>Codepages je Ordner aus den Einstellungen der Arbeitsbereiche; nil = UTF-8.</summary>
+    property Encodings: IFolderEncodings read FFactories.Encodings;
     /// <summary>Log der Gruppe.</summary>
     property Logger: ILogger read FLogger;
     /// <summary>Vor Load setzen (#62): Anmeldung am Index-Cache.</summary>
@@ -163,12 +165,13 @@ uses
 
 /// <summary>Projekte der Gruppe von AWorkspace: die .groupproj in ARoot, sonst die nächste darüber, die das Projekt
 /// von AWorkspace enthält (#1895).</summary>
-function GroupProjectsOf(const ARoot: string; AWorkspace: TCoreWorkspace; const ALogger: ILogger): TArray<string>;
+function GroupProjectsOf(const ARoot: string; AWorkspace: TCoreWorkspace; const AEncodings: IFileEncodings;
+  const ALogger: ILogger): TArray<string>;
 var
   mInfo: TProjectInfo;
   mProjectFile: string;
 begin
-  Result := TCoreBootstrap.GroupProjects(ARoot, ALogger);
+  Result := TCoreBootstrap.GroupProjects(ARoot, AEncodings, ALogger);
   if Result <> nil then
   begin
     Exit;
@@ -182,7 +185,7 @@ begin
   begin
     mProjectFile := mInfo.FileName;
   end;
-  Result := TCoreBootstrap.EnclosingGroupProjects(mProjectFile, ALogger);
+  Result := TCoreBootstrap.EnclosingGroupProjects(mProjectFile, AEncodings, ALogger);
 end;
 
 { TCoreWorkspaceGroup }
@@ -297,7 +300,7 @@ begin
   AWorkspace.Setup.OnGroupProjects :=
     function: TArray<string>
     begin
-      Result := GroupProjectsOf(FRoot, AWorkspace, FLogger);
+      Result := GroupProjectsOf(FRoot, AWorkspace, FFactories.Encodings, FLogger);
     end;
   // requires-Packages als Quelle bei den Projekten der Gruppe suchen (#46), auch wenn --check nur ein Projekt der
   // Gruppe prüft und die Gruppe darüber liegt (Packages/<Modul>/<Modul>.dproj): Sonst fehlen beim Prüfen eines
@@ -305,8 +308,8 @@ begin
   AWorkspace.Setup.OnPackageFolders :=
     function: TArray<string>
     begin
-      Result := TCoreBootstrap.ProjectFolders(TCoreBootstrap.GroupProjects(FRoot, FLogger) +
-        TCoreBootstrap.EnclosingGroupProjects(AWorkspace.Setup.ProjectFile, FLogger));
+      Result := TCoreBootstrap.ProjectFolders(TCoreBootstrap.GroupProjects(FRoot, FFactories.Encodings, FLogger) +
+        TCoreBootstrap.EnclosingGroupProjects(AWorkspace.Setup.ProjectFile, FFactories.Encodings, FLogger));
     end;
 end;
 
@@ -367,7 +370,7 @@ begin
   begin
     Exit;
   end;
-  for mProjectFile in GroupProjectsOf(FRoot, FMain, FLogger) do
+  for mProjectFile in GroupProjectsOf(FRoot, FMain, FFactories.Encodings, FLogger) do
   begin
     if FMain.State.Project(mInfo) and TPathKeys.Same(mInfo.FileName, mProjectFile) then
     begin
@@ -520,6 +523,7 @@ begin
   Result.Services.ProjectFiles := RuleProjectFiles;
   // Gespeicherte Abfragen mit failIfAny als Regeln query:<name> (#1351).
   Result.Services.Queries := FQueries;
+  Result.ReadForm := TCoreBootstrap.SourceReader(FFactories.Encodings);
 end;
 
 function TCoreWorkspaceGroup.RuleProjectFiles: IProjectGroupFiles;

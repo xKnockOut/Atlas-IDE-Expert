@@ -363,7 +363,7 @@ end;
 /// <summary>Zugriff wie im Server, aber mit AProcess für git und svn.</summary>
 function AccessOf(const AProcess: ICompilerProcess): TCoreVcsAccess;
 begin
-  Result := TShellPlatformAdapters.VcsAccess;
+  Result := TShellPlatformAdapters.VcsAccess(nil);
   Result.Process := AProcess;
   Result.Runner := AProcess as IAtlasVcsRunner;
 end;
@@ -947,7 +947,7 @@ var
   mWorkingCopy: TAtlasVcsWorkingCopy;
   mChanges: TSvnChanges;
 begin
-  mAccess := TShellPlatformAdapters.VcsAccess;
+  mAccess := TShellPlatformAdapters.VcsAccess(nil);
   mAccess.Process := TStuckProcess.Create(AError);
   mWorkingCopy.Kind := TAtlasVcsKind.Svn;
   mWorkingCopy.Root := AFolder;

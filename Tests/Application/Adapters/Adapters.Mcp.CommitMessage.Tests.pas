@@ -38,7 +38,7 @@ uses
 
 function PlatformAccess: TCoreVcsAccess;
 begin
-  Result := TShellPlatformAdapters.VcsAccess;
+  Result := TShellPlatformAdapters.VcsAccess(nil);
 end;
 
 { TMcpCommitMessageAdapterTests }

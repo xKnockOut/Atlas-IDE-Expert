@@ -24,7 +24,8 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Common.Compiler.Contract;
+  Atlas.Common.Compiler.Contract,
+  Atlas.Common.Documents.Contract;
 
 type
   /// <summary>Startet einen Prozess, wartet auf sein Ende und liefert den Exit-Code; AOnLine erhält die Ausgabe.
@@ -37,6 +38,8 @@ type
     Run: TCoverageMeasureRunFunc;
     /// <summary>Läuft der Prozess APid noch?</summary>
     Running: TFunc<Cardinal, Boolean>;
+    /// <summary>Vorgabe-Kodierungen für die gemessenen Quellen ohne BOM; nil = UTF-8.</summary>
+    Encodings: IFileEncodings;
   end;
 
   TCoverageMeasureRequest = record
@@ -78,7 +81,8 @@ type
     /// <summary>Abdeckung des Bereichs AArea aus dem Ausgabeordner der Teilmessung wie get_test_coverage; '' = alle
     /// Bereiche, ohne Vergleich mit den Untergrenzen, weil die Messung keinen vollständig erfasst hat. Bei unbekanntem
     /// Bereich die Meldung.</summary>
-    class function Coverage(const ARoot, AArea: string; AJson: Boolean): string; static;
+    class function Coverage(const ARoot, AArea: string; AJson: Boolean; const AEncodings: IFileEncodings): string;
+      static;
   end;
 
 implementation
@@ -330,7 +334,7 @@ begin
   end;
 end;
 
-function StateJson(const AState: TMeasureState; const ARoot: string): string;
+function StateJson(const AState: TMeasureState; const ARoot: string; const AEncodings: IFileEncodings): string;
 var
   mJson: TJSONObject;
   mCoverage: TJSONValue;
@@ -369,7 +373,8 @@ begin
   end;
   if HasReport(AState) then
   begin
-    mCoverage := TJsonRead.Parse(TCoverageMeasure.Coverage(ARoot, SingleArea(AState), True));
+    mCoverage := TJsonRead.Parse(TCoverageMeasure.Coverage(ARoot, SingleArea(AState), True,
+      AEncodings));
     if mCoverage <> nil then
     begin
       mJson.AddPair('coverage', mCoverage);
@@ -435,7 +440,8 @@ end;
 
 /// <summary>Abdeckung eines durchgelaufenen Laufs; ohne einzelnen Bereich der Hinweis davor, warum die Untergrenzen
 /// fehlen.</summary>
-procedure AddCoverage(ALines: TStringList; const AState: TMeasureState; const ARoot: string);
+procedure AddCoverage(ALines: TStringList; const AState: TMeasureState; const ARoot: string;
+  const AEncodings: IFileEncodings);
 begin
   if not HasReport(AState) then
   begin
@@ -447,10 +453,10 @@ begin
     ALines.Add(Txt(TCoverageMeasureText.WithoutFloors));
   end;
   ALines.Add('');
-  ALines.Add(TCoverageMeasure.Coverage(ARoot, SingleArea(AState), False));
+  ALines.Add(TCoverageMeasure.Coverage(ARoot, SingleArea(AState), False, AEncodings));
 end;
 
-function StateMarkdown(const AState: TMeasureState; const ARoot: string): string;
+function StateMarkdown(const AState: TMeasureState; const ARoot: string; const AEncodings: IFileEncodings): string;
 var
   mLines: TStringList;
 begin
@@ -467,22 +473,23 @@ begin
       mLines.Add('');
       mLines.Add(cTexts[TCoverageMeasureText.NextStatus].Fmt([AState.Folder]));
     end;
-    AddCoverage(mLines, AState, ARoot);
+    AddCoverage(mLines, AState, ARoot, AEncodings);
     Result := mLines.Text;
   finally
     mLines.Free;
   end;
 end;
 
-function Answer(const AState: TMeasureState; const ARequest: TCoverageMeasureRequest): string;
+function Answer(const AState: TMeasureState; const ARequest: TCoverageMeasureRequest;
+  const AEncodings: IFileEncodings): string;
 begin
   if ARequest.Json then
   begin
-    Result := StateJson(AState, ARequest.Root);
+    Result := StateJson(AState, ARequest.Root, AEncodings);
   end
   else
   begin
-    Result := StateMarkdown(AState, ARequest.Root);
+    Result := StateMarkdown(AState, ARequest.Root, AEncodings);
   end;
 end;
 
@@ -517,7 +524,8 @@ begin
     end;
 end;
 
-class function TCoverageMeasure.Coverage(const ARoot, AArea: string; AJson: Boolean): string;
+class function TCoverageMeasure.Coverage(const ARoot, AArea: string; AJson: Boolean;
+  const AEncodings: IFileEncodings): string;
 var
   mQuery: TTestCoverageQuery;
   mHasReport: Boolean;
@@ -528,6 +536,7 @@ begin
   mQuery.Area := AArea;
   mQuery.WithoutFloors := AArea = '';
   mQuery.Json := AJson;
+  mQuery.Encodings := AEncodings;
   try
     Result := TTestCoverageReport.Answer(mQuery, mHasReport);
   except
@@ -549,7 +558,7 @@ begin
   mState := ReadState(FolderOf(ARequest.Root), AHost.Running);
   if ARequest.StatusOnly or (mState.Kind = TMeasureStateKind.Running) then
   begin
-    Exit(Answer(mState, ARequest));
+    Exit(Answer(mState, ARequest, AHost.Encodings));
   end;
   if (ARequest.Area = '') and (ARequest.Tests = nil) then
   begin
@@ -568,7 +577,7 @@ begin
       mState := Default(TMeasureState);
       mState.Kind := TMeasureStateKind.Busy;
       mState.Folder := FolderOf(ARequest.Root);
-      Exit(Answer(mState, ARequest));
+      Exit(Answer(mState, ARequest, AHost.Encodings));
     end;
     if mExit <> 0 then
     begin
@@ -580,7 +589,7 @@ begin
   end;
   mState := ReadState(FolderOf(ARequest.Root), AHost.Running);
   mState.Kind := TMeasureStateKind.Started;
-  Result := Answer(mState, ARequest);
+  Result := Answer(mState, ARequest, AHost.Encodings);
 end;
 
 class function TCoverageMeasure.Foreground(const ARequest: TCoverageMeasureRequest;

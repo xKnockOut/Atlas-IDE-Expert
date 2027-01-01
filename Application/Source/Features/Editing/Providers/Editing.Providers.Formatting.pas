@@ -30,14 +30,15 @@ uses
   Atlas.Common.Projects.EditorConfig,
   Editing.Internals.FormatCheck;
 
-/// <summary>.editorconfig von der Platte; False, wenn es die Datei nicht gibt oder sie nicht lesbar ist.</summary>
+/// <summary>.editorconfig (immer UTF-8) von der Platte; False, wenn es die Datei nicht gibt oder sie
+/// nicht lesbar ist.</summary>
 function ReadConfigFile: TEditorConfigReadFile;
 begin
   Result :=
     function(const AFileName: string; out AText: string): Boolean
     begin
       AText := '';
-      Result := FileExists(AFileName) and TFileEncoding.TryLoadText(AFileName, AText);
+      Result := FileExists(AFileName) and TFileEncoding.TryLoadText(AFileName, nil, AText);
     end;
 end;
 

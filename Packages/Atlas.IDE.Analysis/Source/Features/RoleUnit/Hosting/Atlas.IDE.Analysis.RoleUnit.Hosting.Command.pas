@@ -8,26 +8,36 @@
 /// Projekt an: neben Units derselben Rolle bzw. desselben Features, sonst im
 /// Ordner des Projekts; mit dem Contract des Features in uses, wenn es ihn in
 /// der Projektgruppe gibt. Die Regeln (IAtlasRoleUnitRules) und die Dienste von
-/// Base (Projektdatei, Dateien der Gruppe, Meldungsansicht, Anlegen) setzt die
-/// Shell über Use und nimmt sie beim Abmelden zurück. Ohne Projekt eine Zeile
+/// Base (Projektdatei, Dateien der Gruppe, Meldungsansicht, Anlegen) reicht die
+/// Shell im Konstruktor herein. Ohne Projekt eine Zeile
 /// in der Meldungsansicht. Hauptthread.</remarks>
 unit Atlas.IDE.Analysis.RoleUnit.Hosting.Command;
 
 interface
 
 uses
+  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.IDE.Analysis.RoleUnit.Contract;
 
 type
+  /// <summary>Assistent „Unit nach Architekturrolle“; gehört der Shell.</summary>
   TAtlasIdeRoleUnit = class
-  private class var
+  private
     FRules: IAtlasRoleUnitRules;
     FServices: TAtlasRoleUnitServices;
+    /// <summary>Gilt, solange dieses Objekt lebt: Execute prüft es nach dem modalen Dialog.</summary>
+    FAlive: IAtlasRequestAlive;
+    /// <summary>Ausgabeartefakte aus atlas.json des aktiven Projekts.</summary>
+    function ProjectPrefixes: TArray<string>;
+    /// <summary>Vorschlag: Ausgabeartefakt und Feature der Unit im Editor, sonst das erste Ausgabeartefakt.</summary>
+    function Proposal(const APrefixes: TArray<string>): TAtlasRoleUnitInput;
   public
-    /// <summary>Regeln und Dienste setzen; nil und Default(TAtlasRoleUnitServices) nehmen sie zurück.</summary>
-    class procedure Use(const ARules: IAtlasRoleUnitRules; const AServices: TAtlasRoleUnitServices); static;
-    /// <summary>Assistent ausführen; nichts, solange keine Regeln gesetzt sind.</summary>
-    class procedure Execute; static;
+    /// <summary>ARules: Regeln des Assistenten; AServices: Dienste von Base.</summary>
+    constructor Create(const ARules: IAtlasRoleUnitRules; const AServices: TAtlasRoleUnitServices);
+    /// <summary>Ein noch offener Dialog legt danach nichts mehr an.</summary>
+    destructor Destroy; override;
+    /// <summary>Assistent ausführen.</summary>
+    procedure Execute;
   end;
 
 implementation
@@ -39,42 +49,6 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Analysis.RoleUnit.Hosting.Texts,
   Atlas.IDE.Analysis.RoleUnit.Hosting.Dialog;
-
-/// <summary>Ausgabeartefakte aus atlas.json des aktiven Projekts.</summary>
-function ProjectPrefixes: TArray<string>;
-var
-  mRules: string;
-begin
-  Result := nil;
-  mRules := TAtlasIdeRoleUnit.FServices.ProjectRules();
-  if mRules <> '' then
-  begin
-    Result := TAtlasIdeRoleUnit.FRules.Prefixes(mRules);
-  end;
-end;
-
-/// <summary>Vorschlag: Ausgabeartefakt und Feature der Unit im Editor, sonst das erste Ausgabeartefakt.</summary>
-function Proposal(const APrefixes: TArray<string>): TAtlasRoleUnitInput;
-var
-  mUnit: string;
-  mParts: TArray<string>;
-begin
-  Result := Default(TAtlasRoleUnitInput);
-  mUnit := TAtlasEditorBuffer.ActiveUnitName;
-  Result.Prefix := TAtlasIdeRoleUnit.FRules.PrefixOf(mUnit, APrefixes);
-  if Result.Prefix <> '' then
-  begin
-    mParts := Copy(mUnit, Length(Result.Prefix) + 2, MaxInt).Split(['.']);
-    if Length(mParts) > 1 then
-    begin
-      Result.Feature := mParts[0];
-    end;
-  end
-  else if Length(APrefixes) > 0 then
-  begin
-    Result.Prefix := APrefixes[0];
-  end;
-end;
 
 function HasUnit(const AFiles: TArray<string>; const AUnitName: string): Boolean;
 var
@@ -93,23 +67,63 @@ end;
 
 { TAtlasIdeRoleUnit }
 
-class procedure TAtlasIdeRoleUnit.Use(const ARules: IAtlasRoleUnitRules; const AServices: TAtlasRoleUnitServices);
+constructor TAtlasIdeRoleUnit.Create(const ARules: IAtlasRoleUnitRules; const AServices: TAtlasRoleUnitServices);
 begin
+  inherited Create;
+  FAlive := TAtlasRequestAlive.Create;
   FRules := ARules;
   FServices := AServices;
 end;
 
-class procedure TAtlasIdeRoleUnit.Execute;
+destructor TAtlasIdeRoleUnit.Destroy;
+begin
+  FAlive.Kill;
+  inherited Destroy;
+end;
+
+function TAtlasIdeRoleUnit.ProjectPrefixes: TArray<string>;
+var
+  mRules: string;
+begin
+  Result := nil;
+  mRules := FServices.ProjectRules();
+  if mRules <> '' then
+  begin
+    Result := FRules.Prefixes(mRules);
+  end;
+end;
+
+function TAtlasIdeRoleUnit.Proposal(const APrefixes: TArray<string>): TAtlasRoleUnitInput;
+var
+  mUnit: string;
+  mParts: TArray<string>;
+begin
+  Result := Default(TAtlasRoleUnitInput);
+  mUnit := TAtlasEditorBuffer.ActiveUnitName;
+  Result.Prefix := FRules.PrefixOf(mUnit, APrefixes);
+  if Result.Prefix <> '' then
+  begin
+    mParts := Copy(mUnit, Length(Result.Prefix) + 2, MaxInt).Split(['.']);
+    if Length(mParts) > 1 then
+    begin
+      Result.Feature := mParts[0];
+    end;
+  end
+  else if Length(APrefixes) > 0 then
+  begin
+    Result.Prefix := APrefixes[0];
+  end;
+end;
+
+procedure TAtlasIdeRoleUnit.Execute;
 var
   mProject: IOTAProject;
   mPrefixes, mFiles: TArray<string>;
   mInput: TAtlasRoleUnitInput;
   mOwn, mForeign, mText, mFileName, mError: string;
+  mAlive: IAtlasRequestAlive;
 begin
-  if FRules = nil then
-  begin
-    Exit;
-  end;
+  mAlive := FAlive;
   mProject := GetActiveProject;
   if mProject = nil then
   begin
@@ -118,7 +132,8 @@ begin
   end;
   mPrefixes := ProjectPrefixes;
   mInput := Proposal(mPrefixes);
-  if not TAtlasRoleUnitDialog.Execute(FRules, mPrefixes, mInput) then
+  // Wird das Modul bei offenem Dialog entladen, gibt es dieses Objekt danach nicht mehr.
+  if not TAtlasRoleUnitDialog.Execute(FRules, mPrefixes, mInput) or not mAlive.Alive then
   begin
     Exit;
   end;

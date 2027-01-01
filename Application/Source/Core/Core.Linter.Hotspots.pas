@@ -29,7 +29,6 @@ implementation
 uses
   System.SysUtils,
   System.IOUtils,
-  Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Findings.Output,
@@ -68,9 +67,9 @@ var
   mService: THotspotService;
   mRequest: THotspotRequest;
 begin
-  mIndex := TLinterFiles.IndexOf(TLinterFiles.Collect(ATarget.Target, ASettings, AHost.InstalledVersions, mRoot,
-    mSources), mSources);
-  mService := THotspotService.Create(mIndex, TCoreFileAccess.ReadTextFunc());
+  mIndex := TLinterFiles.IndexOf(TLinterFiles.Collect(ATarget.Target, ASettings, AHost.InstalledVersions,
+    AHost.Encodings, mRoot, mSources), mSources, AHost.Encodings);
+  mService := THotspotService.Create(mIndex, TCoreFileAccess.ReadTextFunc(AHost.Encodings));
   try
     mRequest := THotspotRequest.FromSettings(ASettings);
     // Der Bericht zeigt beide Tabellen: Units und die Methoden der obersten Kandidaten.
@@ -112,7 +111,7 @@ begin
     TLinterOutput.Error(cTexts[TLinterHotspotsText.NoVcs].Fmt([mError]));
     Exit(TFindingsOutput.cExitFailure);
   end;
-  TFileEncodingDefaults.SetFolder(ATarget.ConfigRoot, mSettings.DefaultEncoding);
+  AHost.Encodings.SetFolder(ATarget.ConfigRoot, mSettings.DefaultEncoding);
   WriteReport(AOptions, TLinterHotspots.Analyze(ATarget, mSettings, mVcs, AHost));
   Result := TFindingsOutput.cExitClean;
 end;

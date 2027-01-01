@@ -225,7 +225,7 @@ begin
   // Ohne Logger: Eine nicht lesbare globale Datei bricht den Lauf ab (Exit-Code 3) wie bisher.
   mGlobalText := TCoreBootstrap.LoadGlobalSettings(nil);
   AFileName := TLinterSettings.ConfigFileOf(ARoot);
-  TCoreBootstrap.ReadSourceText(AFileName, AText);
+  TCoreBootstrap.ReadSourceText(AFileName, nil, AText);
   Result := TConfigurationScopes.Settings(mGlobalText, '', AText, mMisplaced);
 end;
 

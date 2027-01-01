@@ -86,7 +86,7 @@ begin
     Exit;
   end;
   mSource := ASourceFor(AUri);
-  Result.ResolveInclude := TIncludeFiles.Resolver(mSource.IncludePaths);
+  Result.ResolveInclude := TIncludeFiles.Resolver(mSource.IncludePaths, mSource.Encodings);
   Result.Declared := mSource.Declared;
   Result.HasDefines := mSource.HasDefines;
   if not Result.HasDefines then
@@ -125,7 +125,7 @@ begin
   mSource := ASourceFor(AUri);
   Result.FileName := TDocumentUris.ToPath(AUri);
   Result.HasProject := mSource.HasProject;
-  Result.ResolveInclude := TIncludeFiles.Resolver(mSource.IncludePaths);
+  Result.ResolveInclude := TIncludeFiles.Resolver(mSource.IncludePaths, mSource.Encodings);
   Result.Declared := mSource.Declared;
   Result.Configuration := mSource.Project.Config;
   Result.Platform := mSource.Project.Platform;

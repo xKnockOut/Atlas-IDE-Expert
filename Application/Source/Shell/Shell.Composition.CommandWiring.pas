@@ -44,6 +44,7 @@ class procedure TShellCommandWiring.Status(AParts: TShellParts; var AServices: T
 begin
   AServices.Index := AParts.Index;
   AServices.Documents := AParts.Documents;
+  AServices.Encodings := AParts.Encodings;
   AServices.Statistics := AParts.Protocol.Statistics;
   AServices.ActiveProject :=
     function: string

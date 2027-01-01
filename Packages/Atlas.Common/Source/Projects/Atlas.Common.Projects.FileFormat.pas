@@ -614,12 +614,13 @@ begin
   end;
 end;
 
+/// <summary>Liest .editorconfig; ohne Vorgabe-Codepage, weil darin nur ASCII zählt.</summary>
 function EditorConfigReader: TEditorConfigReadFile;
 begin
   Result :=
     function(const AFileName: string; out AText: string): Boolean
     begin
-      Result := TFileEncoding.TryLoadText(AFileName, AText);
+      Result := TFileEncoding.TryLoadText(AFileName, nil, AText);
     end;
 end;
 

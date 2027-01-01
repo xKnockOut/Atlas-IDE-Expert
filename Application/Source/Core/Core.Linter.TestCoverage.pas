@@ -134,7 +134,7 @@ begin
     Exit(TFindingsOutput.cExitFailure);
   end;
   TLinterOutput.Write(AOptions, TCoverageMeasure.Coverage(mRequest.Root, mRequest.Area,
-    SameText(AOptions.FormatText, 'json')) + sLineBreak);
+    SameText(AOptions.FormatText, 'json'), AHost.Encodings) + sLineBreak);
   Result := TFindingsOutput.cExitClean;
   if mExit = cScriptBelowFloor then
   begin

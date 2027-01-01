@@ -164,7 +164,7 @@ begin
       Round: Integer;
       Disk: IIndexFileSystem;
     begin
-      Disk := TDiskIndexFileSystem.Create;
+      Disk := TDiskIndexFileSystem.Create(nil);
       for Round := 1 to ARounds do
       begin
         Disk.WriteText(AFile, AContent);
@@ -421,7 +421,7 @@ begin
   // Der zweite Start schreibt über einen vorhandenen Cache (TFile.Replace); das scheiterte
   // an der leeren Sicherungsdatei ("Pfad ist leer").
   mCache := CreateCache('index-00000002.json');
-  mFileSystem := TDiskIndexFileSystem.Create;
+  mFileSystem := TDiskIndexFileSystem.Create(nil);
   try
     Assert.IsTrue(mFileSystem.WriteText(mCache, '{"version":2}'));
     Assert.IsTrue(mFileSystem.ReadText(mCache, mText));
@@ -440,7 +440,7 @@ var
 begin
   // Binärer Cache (#617): Bytes kommen unverändert zurück, auch Nullbytes; fehlende Datei = False.
   mCache := CreateCache('index-00000003.json');
-  mFileSystem := TDiskIndexFileSystem.Create;
+  mFileSystem := TDiskIndexFileSystem.Create(nil);
   try
     Assert.IsTrue(mFileSystem.WriteBytes(mCache, TBytes.Create(0, 1, 255, 0, 13, 10), mError));
     Assert.AreEqual('', mError);
@@ -559,7 +559,7 @@ begin
   // Stände vollständig in der Datei, nie ein halber.
   mCache := TPath.Combine(FRoot, 'index-00000003.json');
   WriteConcurrently(mCache, 50);
-  mFileSystem := TDiskIndexFileSystem.Create;
+  mFileSystem := TDiskIndexFileSystem.Create(nil);
   Assert.IsTrue(mFileSystem.ReadText(mCache, mText));
   Assert.IsTrue((mText = StringOfChar('a', 100000)) or (mText = StringOfChar('b', 100000)));
   // Keine temporären Dateien zurückgelassen.
@@ -573,7 +573,7 @@ var
 begin
   mCache := TPath.Combine(FRoot, 'index-00000005.json');
   ForceDirectories(mCache);
-  mFileSystem := TDiskIndexFileSystem.Create;
+  mFileSystem := TDiskIndexFileSystem.Create(nil);
   Assert.IsFalse(mFileSystem.WriteText(mCache, '{"version":2}'));
   Assert.IsFalse(mFileSystem.WriteBytes(mCache, TEncoding.UTF8.GetBytes('{"version":2}'), mError));
   Assert.AreNotEqual('', mError);
@@ -601,7 +601,7 @@ begin
   // gesperrt, scheitert ReplaceFile, ohne dass TFile.Replace eine Ausnahme wirft. WriteText darf
   // dann keinen Erfolg melden und keine temporäre Datei liegen lassen.
   mCache := CreateCache('index-00000004.json');
-  mFileSystem := TDiskIndexFileSystem.Create;
+  mFileSystem := TDiskIndexFileSystem.Create(nil);
   mLock := TFileStream.Create(mCache, fmOpenRead or fmShareExclusive);
   try
     Assert.AreEqual(cReplaced, mFileSystem.WriteText(mCache, cNew));
@@ -624,7 +624,7 @@ var
   mFirst, mSecond: IInterface;
 begin
   mCache := CreateCache('index-00000005.json');
-  mFileSystem := TDiskIndexFileSystem.Create;
+  mFileSystem := TDiskIndexFileSystem.Create(nil);
   mFirst := mFileSystem.TryLockWrite(mCache);
   Assert.IsNotNull(mFirst);
   mSecond := mFileSystem.TryLockWrite(mCache);

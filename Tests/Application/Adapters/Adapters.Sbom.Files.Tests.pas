@@ -72,7 +72,7 @@ procedure TSbomDiskFilesTests.Setup;
 begin
   FFolder := TPath.Combine(TPath.GetTempPath, 'AtlasSbomFiles' + IntToStr(Random(1000000)));
   TDirectory.CreateDirectory(FFolder);
-  FFiles := TSbomDiskFiles.New;
+  FFiles := TSbomDiskFiles.New(nil);
 end;
 
 procedure TSbomDiskFilesTests.TearDown;

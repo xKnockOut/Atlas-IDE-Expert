@@ -69,7 +69,7 @@ var
 begin
   mArguments := Arguments(ASection, AFormat);
   try
-    Result := CurrentIssueOf(TMcpServices.HostAdapters.GitDir, ARoot, mArguments, cNow);
+    Result := CurrentIssueOf(TMcpServices.HostAdapters(nil).GitDir, ARoot, mArguments, cNow);
   finally
     mArguments.Free;
   end;
@@ -131,11 +131,11 @@ procedure TMcpIssueToolsTests.FindsGitDirAboveFolder;
 var
   mSub: string;
 begin
-  Assert.AreEqual('', GitDirAbove(TMcpServices.HostAdapters.GitDir, TPath.Combine(FDir, 'fehlt')), 'ohne .git');
+  Assert.AreEqual('', GitDirAbove(TMcpServices.HostAdapters(nil).GitDir, TPath.Combine(FDir, 'fehlt')), 'ohne .git');
   TDirectory.CreateDirectory(TPath.Combine(FDir, '.git'));
   mSub := TPath.Combine(TPath.Combine(FDir, 'Src'), 'Tief');
   TDirectory.CreateDirectory(mSub);
-  Assert.AreEqual(TPath.Combine(FDir, '.git'), GitDirAbove(TMcpServices.HostAdapters.GitDir, mSub));
+  Assert.AreEqual(TPath.Combine(FDir, '.git'), GitDirAbove(TMcpServices.HostAdapters(nil).GitDir, mSub));
 end;
 
 procedure TMcpIssueToolsTests.WithoutGitOrIssueSaysWhy;

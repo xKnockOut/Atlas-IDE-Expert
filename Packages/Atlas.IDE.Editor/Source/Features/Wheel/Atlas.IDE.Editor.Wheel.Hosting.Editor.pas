@@ -19,9 +19,8 @@ uses
   Atlas.IDE.Editor.Wheel.Contract;
 
 type
+  /// <summary>Mausrad im Editor; hängt an den Nachrichten der Anwendung, solange das Objekt lebt.</summary>
   TAtlasIdeWheel = class
-  private class var
-    FInstance: TAtlasIdeWheel;
   private
     FRules: IAtlasWheelRules;
     FMessages: TApplicationEvents;
@@ -40,11 +39,8 @@ type
   public
     /// <summary>ARules rechnet Schritte und Ziel; hängt sich an die Nachrichten der Anwendung.</summary>
     constructor Create(const ARules: IAtlasWheelRules);
+    /// <summary>Meldet sich ab; danach erreicht keine Nachricht mehr das Feature.</summary>
     destructor Destroy; override;
-    /// <summary>Mausrad im Editor anmelden (ARules: Rechnungen).</summary>
-    class procedure Install(const ARules: IAtlasWheelRules); static;
-    /// <summary>Abmelden; danach erreicht keine Nachricht mehr das Feature.</summary>
-    class procedure Uninstall; static;
   end;
 
 implementation
@@ -107,19 +103,6 @@ begin
   FreeAndNil(FMessages);
   FRules := nil;
   inherited;
-end;
-
-class procedure TAtlasIdeWheel.Install(const ARules: IAtlasWheelRules);
-begin
-  if FInstance = nil then
-  begin
-    FInstance := TAtlasIdeWheel.Create(ARules);
-  end;
-end;
-
-class procedure TAtlasIdeWheel.Uninstall;
-begin
-  FreeAndNil(FInstance);
 end;
 
 procedure TAtlasIdeWheel.AppMessage(var Msg: TMsg; var Handled: Boolean);

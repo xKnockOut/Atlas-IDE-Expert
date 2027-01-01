@@ -14,7 +14,8 @@ uses
   Atlas.Common.Projects.PackageLocator,
   Atlas.Common.Projects.DprojReader,
   Atlas.Common.Projects.Contract.UnitLookup,
-  Atlas.Common.Index.Contract;
+  Atlas.Common.Index.Contract,
+  Atlas.Common.Documents.Contract;
 
 type
   /// <summary>Hält einen TPackageLocator (#1220); der Locator wird mit dem letzten Halter frei.</summary>
@@ -50,6 +51,8 @@ type
     GroupOutputsOf: TFunc<TArray<TUnitLookupGroupOutput>>;
     /// <summary>Erzeugt die Unit-Suche; nil = keine.</summary>
     CreateLookup: TUnitLookupFactory;
+    /// <summary>Vorgabe-Kodierungen für Projekte, Packages und Quellen ohne BOM; nil = UTF-8.</summary>
+    Encodings: IFileEncodings;
   end;
 
   /// <summary>Rückrufe über Package-Locator, Gruppe und Index; die anonymen Methoden fangen den Halter ein, nicht
@@ -70,11 +73,13 @@ type
     /// die aktuelle Liste AFiles, gelesen werden die .dproj nur, wenn sie sich geändert hat. Die IDE meldet die
     /// Projekte einzeln und nach dem ersten an.</summary>
     class function GroupOutputsOf(const AFiles: TFunc<TArray<string>>; const AOwnFile: string;
-      const AOptions: TDprojOptions; const ALogger: ILogger): TFunc<TArray<TUnitLookupGroupOutput>>; static;
+      const AOptions: TDprojOptions; const AEncodings: IFileEncodings;
+      const ALogger: ILogger): TFunc<TArray<TUnitLookupGroupOutput>>; static;
     /// <summary>DCU-Ausgabe und Units der Projekte AFiles außer AOwnFile, mit derselben Plattform und Konfiguration
     /// gelesen. Nicht lesbare Projekte fehlen nur.</summary>
     class function GroupOutputsFor(const AOwnFile: string; const AFiles: TArray<string>;
-      const AOptions: TDprojOptions; const ALogger: ILogger): TArray<TUnitLookupGroupOutput>; static;
+      const AOptions: TDprojOptions; const AEncodings: IFileEncodings;
+      const ALogger: ILogger): TArray<TUnitLookupGroupOutput>; static;
     /// <summary>Unit-Suche wie beim Compiler (#1016) über die geteilten Ordnerlisten. Ohne Installation (und ohne
     /// Bibliothekspfade aus der IDE) gilt keine Unit als sicher fehlend.</summary>
     class function UnitLookupFor(const ASource: TCoreUnitLookupSource): IUnitLookup; static;
@@ -124,11 +129,12 @@ type
     FFiles: TFunc<TArray<string>>;
     FOwnFile: string;
     FOptions: TDprojOptions;
+    FEncodings: IFileEncodings;
     FLogger: ILogger;
     function Recent(out AOutputs: TArray<TUnitLookupGroupOutput>): Boolean;
   public
     constructor Create(const AFiles: TFunc<TArray<string>>; const AOwnFile: string; const AOptions: TDprojOptions;
-      const ALogger: ILogger);
+      const AEncodings: IFileEncodings; const ALogger: ILogger);
     destructor Destroy; override;
     function Current: TArray<TUnitLookupGroupOutput>;
   end;
@@ -150,13 +156,14 @@ type
 { TGroupOutputCache }
 
 constructor TGroupOutputCache.Create(const AFiles: TFunc<TArray<string>>; const AOwnFile: string;
-  const AOptions: TDprojOptions; const ALogger: ILogger);
+  const AOptions: TDprojOptions; const AEncodings: IFileEncodings; const ALogger: ILogger);
 begin
   inherited Create;
   FLock := TObject.Create;
   FFiles := AFiles;
   FOwnFile := AOwnFile;
   FOptions := AOptions;
+  FEncodings := AEncodings;
   FLogger := ALogger;
 end;
 
@@ -195,7 +202,7 @@ begin
   try
     if mKey <> FKey then
     begin
-      FOutputs := TCorePackageLookups.GroupOutputsFor(FOwnFile, mFiles, FOptions, FLogger);
+      FOutputs := TCorePackageLookups.GroupOutputsFor(FOwnFile, mFiles, FOptions, FEncodings, FLogger);
       FKey := mKey;
     end;
     FCheckedAt := TThread.GetTickCount64;
@@ -235,15 +242,15 @@ begin
 end;
 
 /// <summary>Ausgabe eines Gruppenprojekts; False, wenn die .dproj nicht lesbar ist.</summary>
-function GroupOutputOf(const AFile: string; const AOptions: TDprojOptions; const ALogger: ILogger;
-  out AOutput: TUnitLookupGroupOutput): Boolean;
+function GroupOutputOf(const AFile: string; const AOptions: TDprojOptions; const AEncodings: IFileEncodings;
+  const ALogger: ILogger; out AOutput: TUnitLookupGroupOutput): Boolean;
 var
   mProject: TProjectInfo;
   mUnit: TProjectUnit;
 begin
   AOutput := Default(TUnitLookupGroupOutput);
   try
-    mProject := TDprojReader.Load(AFile, AOptions);
+    mProject := TDprojReader.Load(AFile, AOptions, AEncodings);
   except
     on E: Exception do
     begin
@@ -264,7 +271,7 @@ end;
 
 /// <summary>requires der .dpk: deren Units findet der Compiler über die .dcp. Nicht lesbar: '?', dann bleibt die
 /// Suche bei Packages unsicher.</summary>
-function RequiredPackagesOf(const AMainSource: string): TArray<string>;
+function RequiredPackagesOf(const AMainSource: string; const AEncodings: IFileEncodings): TArray<string>;
 var
   mText: string;
   mFormat: TFileFormat;
@@ -276,7 +283,7 @@ begin
     Exit;
   end;
   try
-    mText := TFileEncoding.LoadFromFile(AMainSource, mFormat);
+    mText := TFileEncoding.LoadFromFile(AMainSource, AEncodings, mFormat);
     for mEntry in TPackageReader.Read(mText).Requires do
     begin
       Result := Result + [mEntry.Name];
@@ -370,16 +377,19 @@ begin
 end;
 
 class function TCorePackageLookups.GroupOutputsOf(const AFiles: TFunc<TArray<string>>; const AOwnFile: string;
-  const AOptions: TDprojOptions; const ALogger: ILogger): TFunc<TArray<TUnitLookupGroupOutput>>;
+  const AOptions: TDprojOptions; const AEncodings: IFileEncodings;
+  const ALogger: ILogger): TFunc<TArray<TUnitLookupGroupOutput>>;
 var
   mHold: IGroupOutputCacheHold;
 begin
-  mHold := TGroupOutputCacheHold.Create(TGroupOutputCache.Create(AFiles, AOwnFile, AOptions, ALogger));
+  mHold := TGroupOutputCacheHold.Create(TGroupOutputCache.Create(AFiles, AOwnFile, AOptions, AEncodings,
+    ALogger));
   Result := GroupOutputsOfHold(mHold);
 end;
 
 class function TCorePackageLookups.GroupOutputsFor(const AOwnFile: string; const AFiles: TArray<string>;
-  const AOptions: TDprojOptions; const ALogger: ILogger): TArray<TUnitLookupGroupOutput>;
+  const AOptions: TDprojOptions; const AEncodings: IFileEncodings;
+  const ALogger: ILogger): TArray<TUnitLookupGroupOutput>;
 var
   mFile: string;
   mSeen: TArray<string>;
@@ -394,7 +404,7 @@ begin
       Continue;
     end;
     mSeen := mSeen + [mFile];
-    if GroupOutputOf(mFile, AOptions, ALogger, mOutput) then
+    if GroupOutputOf(mFile, AOptions, AEncodings, ALogger, mOutput) then
     begin
       Result := Result + [mOutput];
     end;
@@ -414,12 +424,12 @@ begin
   begin
     mSetup.BrowsingPaths := ASource.Installation.BrowsingPaths(ASource.Project.Platform);
   end;
-  mSetup.RequiredPackages := RequiredPackagesOf(ASource.Project.MainSource);
+  mSetup.RequiredPackages := RequiredPackagesOf(ASource.Project.MainSource, ASource.Encodings);
   mSetup.ListFiles := TSharedUnitListings.ListUnitFilesFunc();
   mSetup.ListFolders := TCoreFileAccess.FoldersFunc();
   mSetup.FileExists := TCoreFileAccess.ExistsFunc();
   mSetup.FileStat := TCoreFileAccess.StatFunc();
-  mSetup.ReadText := TCoreFileAccess.ReadTextFunc();
+  mSetup.ReadText := TCoreFileAccess.ReadTextFunc(ASource.Encodings);
   if ASource.Packages <> nil then
   begin
     mSetup.PackageProvides := Provides(ASource.Packages);

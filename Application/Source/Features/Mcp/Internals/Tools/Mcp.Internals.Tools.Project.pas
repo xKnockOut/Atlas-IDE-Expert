@@ -61,7 +61,8 @@ uses
   Atlas.Common.Semantics.Hints.Settings,
   Atlas.Common.Query.Settings,
   Atlas.Common.Query.SavedQueries.Settings,
-  Atlas.Common.Testing.TestProjects;
+  Atlas.Common.Testing.TestProjects,
+  Atlas.Common.Documents.Contract;
 
 type
 {$SCOPEDENUMS ON}
@@ -265,9 +266,10 @@ begin
 end;
 
 /// <summary>Befunde je Datei für das Feld findings der Menge usages (#3924): Zeilen der Befunde wie bei
-/// get_diagnostics, geprüft mit AChecks und den Einstellungen ASettings; Pfade relativ zu ARoot.</summary>
+/// get_diagnostics, geprüft mit AChecks und den Einstellungen ASettings, gelesen über AReadText; Pfade relativ zu
+/// ARoot.</summary>
 function FindingLines(const AChecks: IMcpTextChecks; const ASettings: TServerSettings;
-  const ARoot: string): TQueryFindingsFunc;
+  const AReadText: TDocumentReadText; const ARoot: string): TQueryFindingsFunc;
 begin
   Result :=
     function(const AFileName: string): TArray<Integer>
@@ -276,7 +278,7 @@ begin
       mFinding: TRuleFinding;
     begin
       Result := nil;
-      if not ReadSourceText(AFileName, mText) then
+      if not AReadText(AFileName, mText) then
       begin
         Exit;
       end;
@@ -301,7 +303,8 @@ begin
   mRequest := TQueryRequest.Create(AText, mLimit);
   if AContext.Adapters.TextChecks <> nil then
   begin
-    mRequest.Findings := FindingLines(AContext.Adapters.TextChecks, AContext.Workspace.Settings, AContext.Root);
+    mRequest.Findings := FindingLines(AContext.Adapters.TextChecks, AContext.Workspace.Settings, AContext.Reader(),
+      AContext.Root);
   end;
   Result := AContext.Workspace.Queries.Execute(mRequest);
   if Result.Failed then
@@ -450,12 +453,12 @@ begin
 end;
 
 /// <summary>Units des Projekts AFileName (.dproj/.dpk).</summary>
-function ProjectUnitFiles(const AFileName: string): TArray<string>;
+function ProjectUnitFiles(const AFileName: string; const AEncodings: IFileEncodings): TArray<string>;
 var
   mInfo: TProjectInfo;
   mUnit: TProjectUnit;
 begin
-  if not TTestProjects.Load(AFileName, '', '', mInfo) then
+  if not TTestProjects.Load(AFileName, '', '', AEncodings, mInfo) then
   begin
     raise EMcpToolError.Create(cTexts[TMcpProjectText.DocCoverageProject].Fmt([ExtractFileName(AFileName)]));
   end;
@@ -464,11 +467,6 @@ begin
   begin
     Result := Result + [mUnit.FileName];
   end;
-end;
-
-function ReadDocText(const AFileName: string; out AText: string): Boolean;
-begin
-  Result := ReadSourceText(AFileName, AText);
 end;
 
 function DocCoverageOptions(const AContext: TMcpToolContext; const AArguments: TJSONObject;
@@ -518,7 +516,7 @@ begin
   ATitle := ChangeFileExt(ExtractFileName(ExcludeTrailingPathDelimiter(mScope)), '');
   if (mExt = '.dproj') or (mExt = '.dpk') then
   begin
-    Result := ProjectUnitFiles(mScope);
+    Result := ProjectUnitFiles(mScope, AContext.Encodings);
   end
   else if mExt = '.pas' then
   begin
@@ -539,7 +537,8 @@ var
 begin
   mOptions := DocCoverageOptions(AContext, AArguments, mFormat);
   mFiles := DocCoverageFiles(AContext, AArguments, mFolder, mTitle);
-  mResult := TDocCoverage.FromIndex(AContext.Workspace.Index, mFolder, mFiles, AContext.Root, ReadDocText, mOptions);
+  mResult := TDocCoverage.FromIndex(AContext.Workspace.Index, mFolder, mFiles, AContext.Root, AContext.Reader(),
+    mOptions);
   if SameText(mFormat, 'json') then
   begin
     Result := TDocCoverageReport.Json(mResult, mOptions.Visibility);

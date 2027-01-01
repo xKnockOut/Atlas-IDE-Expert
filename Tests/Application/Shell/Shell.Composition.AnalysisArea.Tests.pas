@@ -122,7 +122,7 @@ begin
   TFile.WriteAllText(TPath.Combine(mRoot, 'atlas.json'), AConfig);
   mWorkspace := TCoreWorkspace.Create(mRoot, AName, TCoreWorkspaceServices.Create(FDocuments,
     TJsonRpcStreamTransport.Create(nil, TBytesStream.Create, True), TLogger.Create, TSymbolIndex.Create,
-    'atlas-test-index', TShellPlatformAdapters.WorkspaceFactories));
+    'atlas-test-index', TShellPlatformAdapters.WorkspaceFactories(nil)));
   FCore.Workspaces.Add(mWorkspace);
   mWorkspace.Configuration.LoadWorkspace(mRoot);
   Result := TPath.Combine(mRoot, AName + '.dproj');

@@ -163,7 +163,7 @@ begin
   mOptions.Scope := ScopeOf(AArguments);
   mOptions.UnitFilter := UnitFilterOf(AContext, AArguments);
   mOptions.Namespaces := AContext.Workspace.Namespaces;
-  mOptions.ReadText := ReadSourceText;
+  mOptions.ReadText := AContext.Reader();
   mOptions.SourceOf := AContext.CheckSource;
   mOptions.EnsureUnit := AContext.Workspace.UnitLoader();
   mOptions.Cancelled := TJsonRpcCurrentRequest.Cancelled();

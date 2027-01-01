@@ -35,7 +35,8 @@ uses
   Mcp.Internals.Notes.Types,
   Mcp.Internals.Notes.Files,
   Mcp.Internals.Notes.Report,
-  Atlas.Common.Testing.TestProjects;
+  Atlas.Common.Testing.TestProjects,
+  Atlas.Common.Documents.Contract;
 
 type
 {$SCOPEDENUMS ON}
@@ -142,10 +143,12 @@ function GuardedReader(const AContext: TMcpToolContext;
   const AVariables: TArray<TPair<string, string>>): TCodeMarkReadText;
 var
   mGuard: TMcpPathGuard;
+  mReader: TDocumentReadText;
   mFolders: TArray<string>;
   mVariable: TPair<string, string>;
 begin
   mGuard := AContext.Guard;
+  mReader := AContext.Reader();
   mFolders := TArray<string>.Create(AContext.Root);
   for mVariable in AVariables do
   begin
@@ -155,7 +158,7 @@ begin
     function(const AFileName: string; out AText: string): Boolean
     begin
       AText := '';
-      Result := mGuard.Allows(AFileName, mFolders) and ReadSourceText(AFileName, AText);
+      Result := mGuard.Allows(AFileName, mFolders) and mReader(AFileName, AText);
     end;
 end;
 
@@ -206,7 +209,7 @@ begin
       mNotes := mNotes + mBook.Marks;
     end;
     // Die Pfade der Notizen stammen aus dem Notizbuch des Benutzers, nicht aus dem Repository.
-    TCodeMarkFiles.Relocate(mNotes, ReadSourceText);
+    TCodeMarkFiles.Relocate(mNotes, AContext.Reader());
     Result := Result + mNotes;
   end;
   for mIndex := 0 to High(Result) do

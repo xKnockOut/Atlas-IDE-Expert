@@ -15,7 +15,8 @@ uses
   Atlas.Common.Projects.Contract.UnitLookup,
   Atlas.Common.Query.Contract,
   Mcp.Contract.Workspace,
-  Core.WorkspaceGroup;
+  Core.WorkspaceGroup,
+  Atlas.Common.Documents.Contract;
 
 type
   TMcpWorkspaceAdapter = class(TInterfacedObject, IMcpWorkspace)
@@ -67,6 +68,8 @@ type
     function CheckSource(const AFileName: string): TPascalSource;
     /// <inheritdoc/>
     function Queries: ICodeQueries;
+    /// <inheritdoc/>
+    function Encodings: IFileEncodings;
     /// <inheritdoc/>
     function LibraryNames: TLibraryNameStage;
   end;
@@ -200,6 +203,11 @@ end;
 function TMcpWorkspaceAdapter.Queries: ICodeQueries;
 begin
   Result := FGroup.Queries;
+end;
+
+function TMcpWorkspaceAdapter.Encodings: IFileEncodings;
+begin
+  Result := FGroup.Encodings;
 end;
 
 function TMcpWorkspaceAdapter.LibraryNames: TLibraryNameStage;

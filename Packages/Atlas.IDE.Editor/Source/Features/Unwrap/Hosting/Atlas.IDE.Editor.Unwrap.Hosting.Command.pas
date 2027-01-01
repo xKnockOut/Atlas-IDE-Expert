@@ -32,8 +32,11 @@ uses
   Atlas.ToolsApi.Editor.CaretPopup;
 
 type
+  /// <summary>Liefert die laufende Sitzung; nil ohne Server.</summary>
   TAtlasUnwrapSessionFunc = reference to function: TLspSession;
 
+  /// <summary>Befehl „Umschließung entfernen“ an der Schreibmarke: fragt, zeigt Liste und Vorschau, übernimmt.
+  /// </summary>
   TAtlasIdeUnwrap = class(TAtlasIdeCaretCommand)
   private const
     /// <summary>„with auflösen“ fragt die Namensauflösung: etwas länger als eine einfache Anfrage.</summary>
@@ -41,8 +44,6 @@ type
     /// <summary>Deckkraft der Vorschau über dem Text (0–255).</summary>
     cKeepAlpha = 56;
     cRemoveAlpha = 64;
-  private class var
-    FInstance: TAtlasIdeUnwrap;
   private
     FSession: TAtlasUnwrapSessionFunc;
     FAnswers: IAtlasUnwrapAnswers;
@@ -82,28 +83,19 @@ type
     function Allowed: Boolean; override;
     procedure Close; override;
   public
-    /// <summary>ASession liefert die laufende Sitzung, AMessage schreibt in die Meldungsansicht, AAnswers rechnet,
-    /// ACodeEdits wendet an.</summary>
-    constructor Create(const ASession: TAtlasUnwrapSessionFunc; const AMessage: TProc<string>;
-      const AAnswers: IAtlasUnwrapAnswers; const ACodeEdits: IAtlasCodeEdits);
-    destructor Destroy; override;
     /// <summary>ASession liefert die laufende Sitzung (nil ohne), AMessage schreibt eine Zeile in die
     /// Meldungsansicht, AAnswers liest Antworten und rechnet Vorschau und Änderung, ACodeEdits wendet sie an.
     /// </summary>
-    class procedure Install(const ASession: TAtlasUnwrapSessionFunc; const AMessage: TProc<string>;
-      const AAnswers: IAtlasUnwrapAnswers; const ACodeEdits: IAtlasCodeEdits); static;
-    /// <summary>Meldet das Feature ab und gibt die Instanz frei.</summary>
-    class procedure Uninstall; static;
+    constructor Create(const ASession: TAtlasUnwrapSessionFunc; const AMessage: TProc<string>;
+      const AAnswers: IAtlasUnwrapAnswers; const ACodeEdits: IAtlasCodeEdits);
+    /// <summary>Meldet das Feature ab und gibt Liste und Vorschau frei.</summary>
+    destructor Destroy; override;
     /// <summary>keys.unwrap an und Atlas an?</summary>
     class function Enabled: Boolean; static;
     /// <summary>Ist die Liste offen?</summary>
-    class function Active: Boolean; static;
-    /// <summary>Konstrukte an der Schreibmarke holen und die Liste zeigen (Befehl Atlas.Unwrap).</summary>
-    class procedure Run; static;
-    /// <summary>Liste schließen ohne Änderung (Ansicht gewechselt).</summary>
-    class procedure Dismiss; static;
+    function Active: Boolean;
     /// <summary>Aus EditorViewModified: Jede fremde Änderung schließt die Liste.</summary>
-    class procedure EditorModified; static;
+    procedure EditorModified;
   end;
 
 implementation
@@ -150,6 +142,12 @@ begin
   // Erst abmelden, dann freigeben (#493).
   FreeAndNil(FHooks);
   mPainted := FPreview >= 0;
+  if FWindow <> nil then
+  begin
+    FWindow.OnSelect := nil;
+    FWindow.OnAccept := nil;
+    FWindow.OnCancel := nil;
+  end;
   FreeAndNil(FWindow);
   FEntries := nil;
   FLines := nil;
@@ -293,10 +291,7 @@ begin
       TAtlasGuard.Run(TAtlasFeature.Unwrap,
         procedure
         begin
-          if FInstance <> nil then
-          begin
-            FInstance.Preview(AIndex);
-          end;
+          Preview(AIndex);
         end);
     end;
   FWindow.OnAccept :=
@@ -305,10 +300,7 @@ begin
       TAtlasGuard.Run(TAtlasFeature.Unwrap,
         procedure
         begin
-          if FInstance <> nil then
-          begin
-            FInstance.Accept(AIndex);
-          end;
+          Accept(AIndex);
         end);
     end;
   FWindow.OnCancel :=
@@ -317,10 +309,7 @@ begin
       TAtlasGuard.Run(TAtlasFeature.Unwrap,
         procedure
         begin
-          if FInstance <> nil then
-          begin
-            FInstance.Close;
-          end;
+          Close;
         end);
     end;
 end;
@@ -398,20 +387,6 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeUnwrap.Install(const ASession: TAtlasUnwrapSessionFunc; const AMessage: TProc<string>;
-  const AAnswers: IAtlasUnwrapAnswers; const ACodeEdits: IAtlasCodeEdits);
-begin
-  if FInstance = nil then
-  begin
-    FInstance := TAtlasIdeUnwrap.Create(ASession, AMessage, AAnswers, ACodeEdits);
-  end;
-end;
-
-class procedure TAtlasIdeUnwrap.Uninstall;
-begin
-  FreeAndNil(FInstance);
-end;
-
 class function TAtlasIdeUnwrap.Enabled: Boolean;
 var
   mSettings: TAtlasPluginSettings;
@@ -420,9 +395,9 @@ begin
   Result := mSettings.Enabled and mSettings.Unwrap;
 end;
 
-class function TAtlasIdeUnwrap.Active: Boolean;
+function TAtlasIdeUnwrap.Active: Boolean;
 begin
-  Result := (FInstance <> nil) and (FInstance.FWindow <> nil) and FInstance.FWindow.IsShown;
+  Result := (FWindow <> nil) and FWindow.IsShown;
 end;
 
 function TAtlasIdeUnwrap.Allowed: Boolean;
@@ -430,21 +405,11 @@ begin
   Result := Enabled;
 end;
 
-class procedure TAtlasIdeUnwrap.Run;
+procedure TAtlasIdeUnwrap.EditorModified;
 begin
-  RunCommand(FInstance);
-end;
-
-class procedure TAtlasIdeUnwrap.Dismiss;
-begin
-  CloseCommand(FInstance);
-end;
-
-class procedure TAtlasIdeUnwrap.EditorModified;
-begin
-  if (FInstance <> nil) and not FInstance.FWriting then
+  if not FWriting then
   begin
-    FInstance.Close;
+    Close;
   end;
 end;
 

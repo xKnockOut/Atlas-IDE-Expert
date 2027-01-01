@@ -44,6 +44,8 @@ type
     Logger: ILogger;
     Transport: IJsonRpcTransport;
     Documents: IDocumentStore;
+    /// <summary>Vorgabe-Kodierungen je Ordner (#121), in die die Arbeitsbereiche ihre eintragen; nil = UTF-8.</summary>
+    Encodings: IFolderEncodings;
     Index: TCoreFoldersIndexFunc;
     UsesGraph: TShellUsesGraphFunc;
     Queries: TRuleContextQueriesFunc;
@@ -203,7 +205,7 @@ begin
   FFolders := TCoreWorkspaceFolders.Create(FoldersServices);
   FFindings := TShellProjectFindings.NewStore(FindingsServices);
   FRuleContext := TRuleContextSource.Create(RuleContextServices);
-  FSources := TShellSources.Create(SourcesServices);
+  FSources := TShellSources.Create(SourcesServices, FServices.Encodings);
   FFileOptions := TShellFileOptions.Create(FWorkspaces, FSettings);
 end;
 
@@ -230,6 +232,7 @@ begin
   Result.SelectedProject := FServices.SelectedProject;
   Result.ActiveProject := FServices.ActiveProject;
   Result.ReadText := ReadText;
+  Result.Encodings := FServices.Encodings;
 end;
 
 function TShellCore.ConfigurationServices: TShellConfigurationServices;
@@ -256,7 +259,7 @@ begin
     begin
       FConfiguration.UpdateWatchedFiles;
     end;
-  Result.Factories := TShellPlatformAdapters.WorkspaceFactories;
+  Result.Factories := TShellPlatformAdapters.WorkspaceFactories(FServices.Encodings);
   Result.Refactorings :=
     function: TCheckRefactorings
     begin
@@ -428,7 +431,7 @@ begin
     AText := mDocument.Text;
     Exit(True);
   end;
-  Result := TCoreBootstrap.ReadSourceText(AFileName, AText);
+  Result := TCoreBootstrap.ReadSourceText(AFileName, FServices.Encodings, AText);
 end;
 
 function TShellCore.LspSettings: TLspSettingsFunc;

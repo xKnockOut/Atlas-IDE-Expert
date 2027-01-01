@@ -20,13 +20,13 @@ type
   public
     /// <summary>Übersicht für die Projektdatei AProjectFile; AExternal sind die Symbole von außen. Gelesen wird über
     /// AReadText und AFileExists (Platte oder Testdaten). EProjectError, wenn die Projektdatei nicht lesbar oder kein
-    /// gültiges XML ist. Ohne AFileExists und AReadText (nil) gilt das Dateisystem.</summary>
+    /// gültiges XML ist. AReadText ist Pflicht; ohne AFileExists (nil) gilt das Dateisystem.</summary>
     class function Collect(const AProjectFile: string; const AExternal: TArray<string>;
       const AFileExists: TIncludeFileExists; const AReadText: TIncludeReadText): TConditionalOverview; static;
-    /// <summary>Text der Projektdatei AProjectFile. Sind AFileExists und AReadText nil, setzt die Routine das
-    /// Dateisystem ein. EProjectError, wenn die Datei nicht lesbar ist.</summary>
+    /// <summary>Text der Projektdatei AProjectFile. AReadText ist Pflicht; ist AFileExists nil, setzt
+    /// die Routine das Dateisystem ein. EProjectError, wenn die Datei nicht lesbar ist.</summary>
     class function ReadProject(const AProjectFile: string; var AFileExists: TIncludeFileExists;
-      var AReadText: TIncludeReadText): string; static;
+      const AReadText: TIncludeReadText): string; static;
     /// <summary>Quelldateien des Projekts (.dproj-Text AText): Hauptdatei und Units mit Pfad, ohne Doppelte;
     /// AFileExists entscheidet über Einträge ohne Endung.</summary>
     class function SourceFiles(const AProjectFile, AText: string; const AFileExists: TIncludeFileExists):
@@ -104,15 +104,11 @@ begin
 end;
 
 class function TConditionalCollector.ReadProject(const AProjectFile: string; var AFileExists: TIncludeFileExists;
-  var AReadText: TIncludeReadText): string;
+  const AReadText: TIncludeReadText): string;
 begin
   if not Assigned(AFileExists) then
   begin
     AFileExists := TIncludeFiles.DiskExists();
-  end;
-  if not Assigned(AReadText) then
-  begin
-    AReadText := TIncludeFiles.DiskReadText();
   end;
   if not AReadText(AProjectFile, Result) then
   begin

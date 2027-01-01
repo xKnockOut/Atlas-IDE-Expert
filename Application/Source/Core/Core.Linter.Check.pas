@@ -244,7 +244,7 @@ function TLinterCheck.Prepare: Boolean;
 begin
   FCheck.Settings := TLinterSettings.Load(FConfigRoot);
   FCheck.RulesRoot := TLinterSettings.ConfigFolderOf(FConfigRoot);
-  TFileEncodingDefaults.SetFolder(FConfigRoot, FCheck.Settings.DefaultEncoding);
+  FHost.Encodings.SetFolder(FConfigRoot, FCheck.Settings.DefaultEncoding);
   // Regelprofil der Kommandozeile (#146), z. B. "strict" im CI.
   TLinterSettings.ApplyProfile(FOptions, FCheck.Settings);
   FFilter := TLinterSettings.FilterOf(FOptions);
@@ -267,19 +267,20 @@ end;
 
 function TLinterCheck.Candidates(out ASources: TPascalSourceFunc): TArray<string>;
 begin
-  Result := TLinterFiles.Collect(FOptions.CheckTarget, FCheck.Settings, FHost.InstalledVersions, FCheck.Root, ASources);
-  FCheck.TakeFiles(Result);
+  Result := TLinterFiles.Collect(FOptions.CheckTarget, FCheck.Settings, FHost.InstalledVersions, FHost.Encodings,
+    FCheck.Root, ASources);
+  FCheck.TakeFiles(Result, FHost.Encodings);
   FCheck.Projects := TLinterIndex.ProjectsOf(FGroup);
   // Kennzahlen, TODOs und Muster gelten nur für Quelltexte, Befunde auch für Formulare mit Konfliktmarken (#1892).
   if not (FOptions.Metrics or FOptions.Todos or FOptions.SuppressionPatterns) then
   begin
-    Result := Result + TLinterFiles.ConflictFiles(FOptions.CheckTarget, Result);
+    Result := Result + TLinterFiles.ConflictFiles(FOptions.CheckTarget, Result, FHost.Encodings);
   end;
   // Die Baseline gilt immer für alle Dateien; den Hinweis dazu gibt TLinterSettings.Validate.
   if (FOptions.ChangedRef <> '') and not FOptions.UpdateBaseline and (FBaselineRun = nil) then
   begin
     FGit := TLinterChanges.Detect(FConfigRoot, FCheck.Settings, FHost);
-    Result := TLinterChanges.Select(FOptions, Result, FGit);
+    Result := TLinterChanges.Select(FOptions, Result, FGit, FHost.Encodings);
   end;
 end;
 
@@ -328,7 +329,7 @@ begin
   if FFilter.AcceptsFile(mSlot.RelativePath) and ((FBaselineRun = nil) or FBaselineRun.Wants(mSlot.RelativePath)) then
   begin
     try
-      mSlot.Text := TFileEncoding.LoadFromFile(AFileName, mFormat);
+      mSlot.Text := TFileEncoding.LoadFromFile(AFileName, FHost.Encodings, mFormat);
       mSlot.Checked := True;
     except
       on E: Exception do
@@ -508,6 +509,7 @@ begin
   mRun.Root := FCheck.Root;
   mRun.Settings := FCheck.Settings;
   mRun.InstalledVersions := FHost.InstalledVersions();
+  mRun.Encodings := FHost.Encodings;
   mRun.FileCount := Length(AFiles);
   mRun.ReachOf := FHost.Rules.ReachOf;
   FFindingsCache := TLinterFindingsCache.Open(FOptions, FGroup, mRun);

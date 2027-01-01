@@ -35,7 +35,6 @@ implementation
 uses
   System.SysUtils,
   Atlas.Common.Configuration.Contract,
-  Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Findings.Output,
   Atlas.Common.Mutation.Report,
@@ -115,7 +114,7 @@ begin
     Exit;
   end;
   mSettings := TLinterSettings.Load(mTarget.ConfigRoot);
-  TLinterFiles.Collect(mTarget.Target, mSettings, AHost.InstalledVersions, mRoot, mSources);
+  TLinterFiles.Collect(mTarget.Target, mSettings, AHost.InstalledVersions, AHost.Encodings, mRoot, mSources);
   Result := mSources(AFileName).Defines;
 end;
 
@@ -133,9 +132,9 @@ begin
     Exit(TFindingsOutput.cExitFailure);
   end;
   mSettings := TLinterSettings.Load(ATarget.ConfigRoot);
-  TFileEncodingDefaults.SetFolder(ATarget.ConfigRoot, mSettings.DefaultEncoding);
+  AHost.Encodings.SetFolder(ATarget.ConfigRoot, mSettings.DefaultEncoding);
   mFileName := ExpandFileName(ATarget.Target);
-  if not TLinterFiles.ReadText(mFileName, mText) then
+  if not TLinterFiles.ReadText(mFileName, AHost.Encodings, mText) then
   begin
     TLinterOutput.Error(cTexts[TLinterMutationText.Unreadable].Fmt([ATarget.Target]));
     Exit(TFindingsOutput.cExitFailure);

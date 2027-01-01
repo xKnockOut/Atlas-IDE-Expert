@@ -266,7 +266,8 @@ function TShellAnalysisArea.HistoryVcs(const AFileName: string; out AVcs: ISymbo
 var
   mRoot: string;
 begin
-  Result := TSymbolHistoryVcsTool.DetectHistory(TShellPlatformAdapters.VcsAccess, ExtractFileDir(AFileName),
+  Result := TSymbolHistoryVcsTool.DetectHistory(TShellPlatformAdapters.VcsAccess(FCore.Workspaces.Encodings),
+    ExtractFileDir(AFileName),
     FCore.Settings.ProjectSettingsOf(AFileName, mRoot), AVcs, AError);
 end;
 
@@ -292,7 +293,8 @@ begin
   AReason := '';
   mSettings := FCore.Settings.ProjectSettingsOf(AProjectFile, mRoot);
   // Ohne Arbeitsbereich gibt es keine atlas.json und damit keine Regeln.
-  Result := (mRoot = '') or TCoreCoChange.Run(TShellPlatformAdapters.VcsAccess, mSettings, mRoot, AFiles,
+  Result := (mRoot = '') or TCoreCoChange.Run(TShellPlatformAdapters.VcsAccess(FCore.Workspaces.Encodings), mSettings,
+    mRoot, AFiles,
     AReason);
 end;
 
@@ -325,6 +327,7 @@ var
 begin
   mCore := FCore;
   Result := Default(TShellChangesCheckServices);
+  Result.Encodings := FCore.Workspaces.Encodings;
   Result.Logger := FServices.Logger;
   Result.Documents := FServices.Documents;
   Result.RuleContextFor :=
@@ -357,7 +360,7 @@ begin
   Result.VcsAccess :=
     function: TCoreVcsAccess
     begin
-      Result := TShellPlatformAdapters.VcsAccess;
+      Result := TShellPlatformAdapters.VcsAccess(FCore.Workspaces.Encodings);
     end;
 end;
 

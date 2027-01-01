@@ -7,21 +7,23 @@ unit Atlas.Common.Testing.TestProjects;
 interface
 
 uses
-  Atlas.Common.Projects.Contract;
+  Atlas.Common.Projects.Contract,
+  Atlas.Common.Documents.Contract;
 
 type
   /// <summary>Projekte unter einem Ordner und welche davon Testprojekte sind.</summary>
   TTestProjects = record
   public
     /// <summary>Projektdatei ohne Ausnahme auswerten; False, wenn sie nicht lesbar ist.</summary>
-    class function Load(const AFileName, AConfiguration, APlatform: string; out AInfo: TProjectInfo): Boolean; static;
+    class function Load(const AFileName, AConfiguration, APlatform: string; const AEncodings: IFileEncodings;
+      out AInfo: TProjectInfo): Boolean; static;
     /// <summary>DUnitX-Testprojekt: Die Hauptdatei verwendet DUnitX.TestFramework (#69).</summary>
-    class function IsTestProject(const AFileName: string): Boolean; static;
+    class function IsTestProject(const AFileName: string; const AEncodings: IFileEncodings): Boolean; static;
     /// <summary>Projektdateien unter ARoot ohne Sicherungsordner der IDE.</summary>
     class function FilesUnder(const ARoot: string): TArray<string>; static;
     /// <summary>Text der Hauptdatei des Testprojekts AProject (.dproj oder .dpr, relativ zu ARoot; '' = das erste
     /// DUnitX-Projekt unter ARoot); '' ohne.</summary>
-    class function ProgramText(const AProject, ARoot: string): string; static;
+    class function ProgramText(const AProject, ARoot: string; const AEncodings: IFileEncodings): string; static;
   end;
 
 implementation
@@ -38,7 +40,8 @@ uses
 
 { TTestProjects }
 
-class function TTestProjects.Load(const AFileName, AConfiguration, APlatform: string; out AInfo: TProjectInfo): Boolean;
+class function TTestProjects.Load(const AFileName, AConfiguration, APlatform: string;
+  const AEncodings: IFileEncodings; out AInfo: TProjectInfo): Boolean;
 var
   mOptions: TDprojOptions;
 begin
@@ -51,7 +54,7 @@ begin
       Result := FileExists(APath);
     end;
   try
-    AInfo := TDprojReader.Load(AFileName, mOptions);
+    AInfo := TDprojReader.Load(AFileName, mOptions, AEncodings);
     Result := True;
   except
     on E: Exception do
@@ -66,13 +69,14 @@ begin
   end;
 end;
 
-class function TTestProjects.IsTestProject(const AFileName: string): Boolean;
+class function TTestProjects.IsTestProject(const AFileName: string; const AEncodings: IFileEncodings): Boolean;
 var
   mInfo: TProjectInfo;
   mText: string;
 begin
-  Result := Load(AFileName, '', '', mInfo) and (mInfo.MainSource <> '') and
-    TFileEncoding.TryLoadText(mInfo.MainSource, mText) and TDUnitXSource.UsesDUnitX(TTextLines.SplitLines(mText));
+  Result := Load(AFileName, '', '', AEncodings, mInfo) and (mInfo.MainSource <> '') and
+    TFileEncoding.TryLoadText(mInfo.MainSource, AEncodings, mText) and
+    TDUnitXSource.UsesDUnitX(TTextLines.SplitLines(mText));
 end;
 
 class function TTestProjects.FilesUnder(const ARoot: string): TArray<string>;
@@ -94,13 +98,13 @@ begin
 end;
 
 /// <summary>Das erste DUnitX-Projekt unter ARoot; '' ohne.</summary>
-function FirstTestProject(const ARoot: string): string;
+function FirstTestProject(const ARoot: string; const AEncodings: IFileEncodings): string;
 var
   mCandidate: string;
 begin
   for mCandidate in TTestProjects.FilesUnder(ARoot) do
   begin
-    if TTestProjects.IsTestProject(mCandidate) then
+    if TTestProjects.IsTestProject(mCandidate, AEncodings) then
     begin
       Exit(mCandidate);
     end;
@@ -108,7 +112,8 @@ begin
   Result := '';
 end;
 
-class function TTestProjects.ProgramText(const AProject, ARoot: string): string;
+class function TTestProjects.ProgramText(const AProject, ARoot: string;
+  const AEncodings: IFileEncodings): string;
 var
   mProject: string;
   mInfo: TProjectInfo;
@@ -121,14 +126,14 @@ begin
   end;
   if mProject = '' then
   begin
-    mProject := FirstTestProject(ARoot);
+    mProject := FirstTestProject(ARoot, AEncodings);
   end;
   if mProject = '' then
   begin
     Exit;
   end;
-  if FileExists(ChangeFileExt(mProject, '.dproj')) and Load(ChangeFileExt(mProject, '.dproj'), '', '', mInfo)
-    and (mInfo.MainSource <> '') then
+  if FileExists(ChangeFileExt(mProject, '.dproj')) and Load(ChangeFileExt(mProject, '.dproj'), '', '',
+    AEncodings, mInfo) and (mInfo.MainSource <> '') then
   begin
     mProject := mInfo.MainSource;
   end
@@ -136,7 +141,7 @@ begin
   begin
     mProject := ChangeFileExt(mProject, '.dpr');
   end;
-  if not TFileEncoding.TryLoadText(mProject, Result) then
+  if not TFileEncoding.TryLoadText(mProject, AEncodings, Result) then
   begin
     Result := '';
   end;

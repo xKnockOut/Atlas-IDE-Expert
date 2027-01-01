@@ -13,13 +13,14 @@ uses
   Atlas.Common.Logging.Contract,
   Atlas.Common.JsonRpc.Contract.Commands,
   Core.RuntimeFiles,
-  Core.Workspace.Registry;
+  Core.Workspace.Registry,
+  Atlas.Common.Documents.Contract;
 
 type
   TShellRuntimeFiles = class
   public
     /// <summary>Host-Teile für die Laufzeitdateien: Stückliste und Suche.</summary>
-    class function Host: TCoreRuntimeFilesHost; static;
+    class function Host(const AEncodings: IFolderEncodings): TCoreRuntimeFilesHost; static;
     /// <summary>Einstellungen des Arbeitsbereichs zu AProject; ohne Arbeitsbereich die Vorgaben.</summary>
     class function SettingsOf(AWorkspaces: TCoreWorkspaceRegistry; const AProject: string): TServerSettings;
       static;
@@ -101,14 +102,14 @@ begin
     end,
     function: TCoreRuntimeFilesHost
     begin
-      Result := TShellRuntimeFiles.Host;
+      Result := TShellRuntimeFiles.Host(AWorkspaces.Encodings);
     end);
 end;
 
-class function TShellRuntimeFiles.Host: TCoreRuntimeFilesHost;
+class function TShellRuntimeFiles.Host(const AEncodings: IFolderEncodings): TCoreRuntimeFilesHost;
 begin
   Result := Default(TCoreRuntimeFilesHost);
-  Result.Sbom := TShellPlatformAdapters.SbomHost;
+  Result.Sbom := TShellPlatformAdapters.SbomHost(AEncodings);
   Result.Search := SearchFunc();
 end;
 

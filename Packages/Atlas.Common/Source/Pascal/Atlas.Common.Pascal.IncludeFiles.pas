@@ -13,11 +13,12 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Common.Pascal.Preprocessor;
+  Atlas.Common.Pascal.Preprocessor,
+  Atlas.Common.Documents.Contract;
 
 type
   TIncludeFileExists = reference to function(const AFileName: string): Boolean;
-  TIncludeReadText = reference to function(const AFileName: string; out AText: string): Boolean;
+  TIncludeReadText = TDocumentReadText;
 
   TIncludeFiles = class
   public
@@ -28,17 +29,19 @@ type
     /// <summary>Include-Datei zu AName aus $I/$INCLUDE in AFromFile, mit ".inc"/".pas" bei fehlender Endung.</summary>
     class function FindInclude(const AName, AFromFile: string; const ASearchPaths: TArray<string>;
       const AFileExists: TIncludeFileExists; out AFileName: string): Boolean; static;
-    /// <summary>Resolver für den Präprozessor. Ohne AFileExists/AReadText gilt das Dateisystem.</summary>
+    /// <summary>Resolver für den Präprozessor. Ohne AFileExists gilt das Dateisystem; AReadText ist Pflicht.</summary>
     class function Resolver(const ASearchPaths: TArray<string>; const AFileExists: TIncludeFileExists;
       const AReadText: TIncludeReadText): TIncludeResolver; overload; static;
-    /// <summary>Wie oben über das Dateisystem (AFileExists = nil, AReadText = nil).</summary>
-    class function Resolver(const ASearchPaths: TArray<string>): TIncludeResolver; overload; static;
+    /// <summary>Wie oben über das Dateisystem mit der Vorgabe-Codepage aus AEncodings (nil = UTF-8).</summary>
+    class function Resolver(const ASearchPaths: TArray<string>; const AEncodings: IFileEncodings): TIncludeResolver;
+      overload; static;
     /// <summary>Dateiprüfung über das Dateisystem (TFile.Exists).</summary>
     class function DiskExists: TIncludeFileExists; static;
     /// <summary>Lesen über das Dateisystem (ReadFile).</summary>
-    class function DiskReadText: TIncludeReadText; static;
+    class function DiskReadText(const AEncodings: IFileEncodings): TIncludeReadText; static;
     /// <summary>Liest eine Datei über TFileEncoding; False, wenn sie fehlt oder nicht lesbar ist.</summary>
-    class function ReadFile(const AFileName: string; out AText: string): Boolean; static;
+    class function ReadFile(const AFileName: string; const AEncodings: IFileEncodings; out AText: string): Boolean;
+      static;
   end;
 
 implementation
@@ -106,9 +109,10 @@ begin
      FindFile(mName + '.pas', mBaseDir, ASearchPaths, AFileExists, AFileName));
 end;
 
-class function TIncludeFiles.Resolver(const ASearchPaths: TArray<string>): TIncludeResolver;
+class function TIncludeFiles.Resolver(const ASearchPaths: TArray<string>;
+  const AEncodings: IFileEncodings): TIncludeResolver;
 begin
-  Result := Resolver(ASearchPaths, nil, nil);
+  Result := Resolver(ASearchPaths, nil, DiskReadText(AEncodings));
 end;
 
 // Die Vorgaben stehen in eigenen Routinen: Im selben Rahmen wie der Resolver hielte
@@ -122,12 +126,15 @@ begin
     end;
 end;
 
-class function TIncludeFiles.DiskReadText: TIncludeReadText;
+class function TIncludeFiles.DiskReadText(const AEncodings: IFileEncodings): TIncludeReadText;
+var
+  mEncodings: IFileEncodings;
 begin
+  mEncodings := AEncodings;
   Result :=
     function(const AFileName: string; out AText: string): Boolean
     begin
-      Result := TIncludeFiles.ReadFile(AFileName, AText);
+      Result := TIncludeFiles.ReadFile(AFileName, mEncodings, AText);
     end;
 end;
 
@@ -145,10 +152,6 @@ begin
     mExists := DiskExists();
   end;
   mRead := AReadText;
-  if not Assigned(mRead) then
-  begin
-    mRead := DiskReadText();
-  end;
   Result :=
     function(const AName, AFromFile: string; out AFileName, AText: string): Boolean
     begin
@@ -157,13 +160,14 @@ begin
     end;
 end;
 
-class function TIncludeFiles.ReadFile(const AFileName: string; out AText: string): Boolean;
+class function TIncludeFiles.ReadFile(const AFileName: string; const AEncodings: IFileEncodings;
+  out AText: string): Boolean;
 var
   mFileFormat: TFileFormat;
 begin
   AText := '';
   try
-    AText := TFileEncoding.LoadFromFile(AFileName, mFileFormat);
+    AText := TFileEncoding.LoadFromFile(AFileName, AEncodings, mFileFormat);
     Result := True;
   except
     // Gesperrt, gelöscht oder nicht lesbar: wie eine fehlende Datei behandeln.

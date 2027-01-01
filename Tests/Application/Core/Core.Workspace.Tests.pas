@@ -67,7 +67,7 @@ function NewWorkspace(const AName: string): TCoreWorkspace;
 begin
   Result := TCoreWorkspace.Create('', AName, TCoreWorkspaceServices.Create(TDocumentStore.Create,
     TJsonRpcStreamTransport.Create(nil, TBytesStream.Create, True), TLogger.Create, TSymbolIndex.Create,
-    'atlas-test-index', TShellPlatformAdapters.WorkspaceFactories));
+    'atlas-test-index', TShellPlatformAdapters.WorkspaceFactories(nil)));
 end;
 
 { TCoreWorkspaceTests }
@@ -295,7 +295,7 @@ begin
     TFile.WriteAllText(TPath.Combine(mFolder, 'Kaputt.dproj'), '<Project><Offen');
     mWorkspace := TCoreWorkspace.Create(mFolder, 'Kaputt', TCoreWorkspaceServices.Create(TDocumentStore.Create,
       TJsonRpcStreamTransport.Create(nil, TBytesStream.Create, True), TLogger.Create, TSymbolIndex.Create,
-      'atlas-test-index', TShellPlatformAdapters.WorkspaceFactories));
+      'atlas-test-index', TShellPlatformAdapters.WorkspaceFactories(nil)));
     try
       mWorkspace.Setup.LoopThreadId := TThread.Current.ThreadID;
       mWorkspace.Reload;

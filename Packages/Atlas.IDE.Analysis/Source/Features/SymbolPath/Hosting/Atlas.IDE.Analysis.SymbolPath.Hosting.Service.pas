@@ -27,6 +27,7 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.SymbolPath.Model,
   Atlas.IDE.Analysis.SymbolPath.Hosting.Dialog;
@@ -53,34 +54,35 @@ type
     ArchitectureEnabled: TFunc<Boolean>;
   end;
 
+  /// <summary>Suche „Weg zwischen Symbolen“ mit ihrem Dialog; gehört der Shell.</summary>
   TAtlasIdeSymbolPath = class
-  private class var
+  private
     FServices: TAtlasSymbolPathServices;
     FLast: TAtlasSymbolPathRequestInput;
     /// <summary>Nummer der letzten Anfrage; ältere Antworten fallen weg.</summary>
     FRequest: Integer;
-    FInstalled: Boolean;
-  private
+    /// <summary>Gilt, solange dieses Objekt lebt: Nachgereichtes und Antworten prüfen es.</summary>
+    FAlive: IAtlasRequestAlive;
     /// <summary>Schickt die Suche für das aktive Projekt an den Server; ohne Projekt nur eine Meldung.</summary>
-    class procedure Search(const AInput: TAtlasSymbolPathRequestInput); static;
+    procedure Search(const AInput: TAtlasSymbolPathRequestInput);
     /// <summary>Vorschläge zum Muster APattern aus der Symbolsuche des Servers als „Container.Name“; nil ohne
     /// Sitzung.</summary>
-    class function Suggestions(const APattern: string): TArray<string>; static;
+    function Suggestions(const APattern: string): TArray<string>;
     /// <summary>Zeigt eine Meldung mit Titel ATitle über den Dienst ShowMessage, falls gesetzt.</summary>
-    class procedure ShowMessage(const ATitle, AText: string); static;
+    procedure ShowMessage(const ATitle, AText: string);
     /// <summary>Antwort der Suche zeigen: Weg, Fehler oder abgeschaltet.</summary>
-    class procedure ShowAnswer(const ATitle: string; AParsed: Boolean; const AAnswer: TAtlasSymbolPathAnswer); static;
+    procedure ShowAnswer(const ATitle: string; AParsed: Boolean; const AAnswer: TAtlasSymbolPathAnswer);
   public
-    /// <summary>Richtet den Dienst mit den Diensten AServices ein und setzt die letzte Eingabe zurück.</summary>
-    class procedure Install(const AServices: TAtlasSymbolPathServices); static;
-    /// <summary>Löst die Dienste; noch laufende Antworten werden verworfen.</summary>
-    class procedure Uninstall; static;
+    /// <summary>AServices: Server, Sitzung und Ergebnisfenster von Base.</summary>
+    constructor Create(const AServices: TAtlasSymbolPathServices);
+    /// <summary>Noch laufende Antworten werden verworfen.</summary>
+    destructor Destroy; override;
     /// <summary>navigation.symbolPath an und die Sicherung nicht ausgelöst.</summary>
     class function Enabled: Boolean; static;
     /// <summary>Öffnet den Dialog mit der letzten Eingabe.</summary>
-    class procedure ShowDialog; static;
+    procedure ShowDialog;
     /// <summary>Dialog mit „Von“ = AFrom; der Fokus steht in „Nach“.</summary>
-    class procedure ShowDialogFrom(const AFrom: string); static;
+    procedure ShowDialogFrom(const AFrom: string);
   end;
 
 implementation
@@ -88,7 +90,6 @@ implementation
 uses
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Lsp.Contract,
   Atlas.Plugin.Lsp.Client,
   Atlas.IDE.Analysis.SymbolPath.Hosting.Texts,
@@ -104,12 +105,14 @@ const
 
 { TAtlasIdeSymbolPath }
 
-class procedure TAtlasIdeSymbolPath.Search(const AInput: TAtlasSymbolPathRequestInput);
+procedure TAtlasIdeSymbolPath.Search(const AInput: TAtlasSymbolPathRequestInput);
 var
   mProject: IOTAProject;
   mTitle: string;
   mRequest: Integer;
+  mAlive: IAtlasRequestAlive;
 begin
+  mAlive := FAlive;
   mTitle := TAtlasSymbolPathSearchTexts.Fmt(TAtlasSymbolPathSearchTextId.SymbolPathTitle, [AInput.From, AInput.To_]);
   mProject := GetActiveProject;
   if (mProject = nil) or (mProject.FileName = '') then
@@ -135,7 +138,7 @@ begin
       TAtlasMainThread.Queue(TAtlasFeature.SymbolPath,
         procedure
         begin
-          if FInstalled and (mRequest = FRequest) then
+          if mAlive.Alive and (mRequest = FRequest) then
           begin
             ShowAnswer(mTitle, Parsed, Answer);
           end;
@@ -147,7 +150,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeSymbolPath.ShowAnswer(const ATitle: string; AParsed: Boolean;
+procedure TAtlasIdeSymbolPath.ShowAnswer(const ATitle: string; AParsed: Boolean;
   const AAnswer: TAtlasSymbolPathAnswer);
 begin
   if not AParsed then
@@ -164,7 +167,7 @@ begin
   end;
 end;
 
-class function TAtlasIdeSymbolPath.Suggestions(const APattern: string): TArray<string>;
+function TAtlasIdeSymbolPath.Suggestions(const APattern: string): TArray<string>;
 var
   mSession: TLspSession;
   mSymbols: TArray<TAtlasSymbol>;
@@ -188,7 +191,7 @@ begin
   Result := TAtlasSymbolPathCommands.Suggestions(mSymbols);
 end;
 
-class procedure TAtlasIdeSymbolPath.ShowMessage(const ATitle, AText: string);
+procedure TAtlasIdeSymbolPath.ShowMessage(const ATitle, AText: string);
 begin
   if Assigned(FServices.ShowMessage) then
   begin
@@ -196,20 +199,19 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeSymbolPath.Install(const AServices: TAtlasSymbolPathServices);
+constructor TAtlasIdeSymbolPath.Create(const AServices: TAtlasSymbolPathServices);
 begin
+  inherited Create;
+  FAlive := TAtlasRequestAlive.Create;
   FServices := AServices;
-  FLast := Default(TAtlasSymbolPathRequestInput);
   FLast.MaxSteps := TAtlasSymbolPathCommands.cDefaultSteps;
-  FInstalled := True;
 end;
 
-class procedure TAtlasIdeSymbolPath.Uninstall;
+destructor TAtlasIdeSymbolPath.Destroy;
 begin
   // Antworten, die noch unterwegs sind, fallen weg.
-  Inc(FRequest);
-  FInstalled := False;
-  FServices := Default(TAtlasSymbolPathServices);
+  FAlive.Kill;
+  inherited Destroy;
 end;
 
 class function TAtlasIdeSymbolPath.Enabled: Boolean;
@@ -217,28 +219,35 @@ begin
   Result := TAtlasSettings.Current.SymbolPath and not TAtlasGuard.Disabled(TAtlasFeature.SymbolPath);
 end;
 
-class procedure TAtlasIdeSymbolPath.ShowDialog;
+procedure TAtlasIdeSymbolPath.ShowDialog;
 begin
   ShowDialogFrom(FLast.From);
 end;
 
-class procedure TAtlasIdeSymbolPath.ShowDialogFrom(const AFrom: string);
+procedure TAtlasIdeSymbolPath.ShowDialogFrom(const AFrom: string);
 var
   mInput: TAtlasSymbolPathRequestInput;
   mSuggest: TAtlasSymbolPathSuggest;
+  mAlive: IAtlasRequestAlive;
 begin
-  if not FInstalled or not Enabled then
+  if not Enabled then
   begin
     Exit;
   end;
   mInput := FLast;
   mInput.From := AFrom;
+  mAlive := FAlive;
   mSuggest :=
     function(const APattern: string): TArray<string>
     begin
-      Result := Suggestions(APattern);
+      Result := nil;
+      if mAlive.Alive then
+      begin
+        Result := Suggestions(APattern);
+      end;
     end;
-  if not TAtlasSymbolPathDialog.Execute(mSuggest, mInput) then
+  // Wird das Modul bei offenem Dialog entladen, gibt es dieses Objekt danach nicht mehr.
+  if not TAtlasSymbolPathDialog.Execute(mSuggest, mInput) or not mAlive.Alive then
   begin
     Exit;
   end;
