@@ -53,7 +53,6 @@ uses
   Atlas.IDE.Editor.Shell.Commands.FeatureActions,
   Atlas.IDE.Editor.Folds.Hosting.Texts,
   Atlas.IDE.Editor.Shell.Texts.Typing,
-  Atlas.IDE.Editor.Shell.Commands.EditorActions,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.Plugin.Settings.ContextMenuGroups,
   Atlas.Plugin.Localization.Language;
@@ -122,7 +121,7 @@ begin
     end,
     procedure
     begin
-      TAtlasEditorActionCommands.CodeActions;
+      TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.CodeActions.Show);
     end);
   // Erzeugen-Menü (#719); aus = ohne Kürzel, der Aufruf meldet, dass es abgeschaltet ist.
   AMenu.AddGuarded(TAtlasFeature.Generate, 'Atlas.GenerateMenu',

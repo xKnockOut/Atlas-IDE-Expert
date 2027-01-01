@@ -287,6 +287,7 @@ contains
   Atlas.Plugin.Lsp.ServerEdits in '..\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.ServerEdits.pas',
   Atlas.Plugin.Lsp.TextChanges in '..\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.TextChanges.pas',
   Atlas.Plugin.Lsp.Contract.WorkspaceEdits in '..\Atlas.Plugin\Source\Lsp\Contract\Atlas.Plugin.Lsp.Contract.WorkspaceEdits.pas',
+  Atlas.Plugin.Lsp.Contract.CodeActions in '..\Atlas.Plugin\Source\Lsp\Contract\Atlas.Plugin.Lsp.Contract.CodeActions.pas',
   Atlas.Plugin.Lsp.WorkspaceEdits in '..\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.WorkspaceEdits.pas',
   Atlas.Plugin.Lsp.Providers.ServerProcess in '..\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.Providers.ServerProcess.pas',
   Atlas.Plugin.Completion.Contract in '..\Atlas.Plugin\Source\Completion\Atlas.Plugin.Completion.Contract.pas',

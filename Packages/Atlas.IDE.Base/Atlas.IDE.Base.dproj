@@ -337,6 +337,7 @@
         <DCCReference Include="..\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.ServerEdits.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.TextChanges.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Lsp\Contract\Atlas.Plugin.Lsp.Contract.WorkspaceEdits.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Lsp\Contract\Atlas.Plugin.Lsp.Contract.CodeActions.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.WorkspaceEdits.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Lsp\Atlas.Plugin.Lsp.Providers.ServerProcess.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Completion\Atlas.Plugin.Completion.Contract.pas"/>

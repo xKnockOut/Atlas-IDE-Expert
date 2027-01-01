@@ -38,7 +38,7 @@ uses
   Atlas.IDE.Editor.Selection.Hosting.Occurrences,
   Atlas.IDE.Editor.Reassigned.Hosting.Painter,
   Atlas.IDE.Editor.Reassigned.Providers.Marks,
-  Atlas.IDE.Editor.Shell.Commands.Editor,
+  Atlas.IDE.Editor.Shell.Commands.FeatureActions,
   Atlas.IDE.Editor.Adapters.Workbench,
   Atlas.IDE.Editor.Adapters.EditorElements,
   Atlas.IDE.Editor.Adapters.ProblemFixes,
@@ -102,7 +102,7 @@ end;
 
 procedure OpenCodeActions;
 begin
-  TAtlasIdeEditorCommands.CodeActions;
+  TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.CodeActions.Show);
 end;
 
 procedure StartGutterColumn;
@@ -112,7 +112,7 @@ begin
     TAtlasIdeGutterColumnState.Create(TAtlasIdeHost.RunningSession, TAtlasEditorProblems.Proxy), OpenCodeActions,
     procedure(const AAction: TLspCodeAction)
     begin
-      TAtlasIdeEditorCommands.ApplyAction(AAction);
+      TAtlasEditorFeatureActions.CodeActions.RunApply(AAction);
     end, TAtlasEditorElements.Proxy);
 end;
 
@@ -196,7 +196,7 @@ end;
 
 procedure ApplyTagged(const ARange: TLspRange; const ATag: string);
 begin
-  TAtlasIdeEditorCommands.ApplyTagged(ARange, ATag);
+  TAtlasEditorFeatureActions.CodeActions.RunApplyTagged(ARange, ATag);
 end;
 
 procedure Provide(const AScope: IAtlasModuleScope; const AIID: TGUID; const AObject: IInterface);

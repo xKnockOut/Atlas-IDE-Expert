@@ -42,10 +42,7 @@ uses
   Atlas.IDE.Editor.Refactoring.Providers.MethodPlacement,
   Atlas.IDE.Editor.Shell.Composition.Refactoring,
   Atlas.IDE.Editor.Folds.Composition,
-  Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.Base.Foundation.CodeInsight,
   Atlas.IDE.Base.Core.Session.Sources,
-  Atlas.IDE.Editor.Shell.Commands.Editor,
   Atlas.IDE.Editor.Shell.Commands.FeatureActions,
   Atlas.IDE.Editor.Adapters.CodeEdits,
   Atlas.IDE.Editor.Adapters.EditSurface,
@@ -123,30 +120,8 @@ begin
   Result.CodeEdits := TAtlasCodeEdits.Proxy;
 end;
 
-/// <summary>Parameter-Hint an der Einfügemarke über die eigene Taste (#1007); startet den Server bei Bedarf,
-/// ohne Quelle oder Server nichts.</summary>
-procedure OpenSignature;
-var
-  mSource: IAtlasEditorSignature;
-begin
-  mSource := TAtlasCodeInsightSources.Signature;
-  if (mSource = nil) or TAtlasGuard.Disabled(TAtlasFeature.Signature) then
-  begin
-    Exit;
-  end;
-  TAtlasGuard.Run(TAtlasFeature.Signature,
-    procedure
-    begin
-      if TAtlasIdeHost.ActiveSession <> nil then
-      begin
-        mSource.Open;
-      end;
-    end);
-end;
-
 procedure InstallEditing(const AScope: IAtlasModuleScope);
 begin
-  TAtlasIdeEditorCommands.OnSignatureHelp := OpenSignature;
   // Änderungsmarken und Zeilenhistorie (#507) installiert das Modul Versionsverwaltung (#1905).
   // Zeilen verschieben und duplizieren (#634): Meldung ohne Nachbarmethode.
   TAtlasLineMoveComposition.Install(TAtlasIdeHost.Warnings());

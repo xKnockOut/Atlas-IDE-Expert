@@ -20,7 +20,6 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Editor.Settings,
-  Atlas.IDE.Editor.Shell.Commands.Editor,
   Atlas.IDE.Editor.Shell.Commands.FeatureActions,
   Atlas.IDE.Editor.Shell.Composition.CommandList,
   Atlas.IDE.Editor.Shell.Composition.CompletionStores,
@@ -119,11 +118,17 @@ begin
   TAtlasEditorFeatureActions.Hide.RunForCommand;
 end;
 
+/// <summary>Code-Aktionen an der Auswahl (#399).</summary>
+procedure ShowCodeActions;
+begin
+  TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.CodeActions.Show);
+end;
+
 /// <summary>Editorbefehle (#399): Code-Aktionen, Ausblenden, Befunde, Auswahl, Typ, Methode, Namen, Testunit.
 /// </summary>
 procedure AddEditorCommands(var AList: TAtlasEditorCommandList);
 begin
-  AList.Add('Atlas.CodeActions', TAtlasTextId.EditorActions, TAtlasIdeEditorCommands.CodeActions);
+  AList.Add('Atlas.CodeActions', TAtlasTextId.EditorActions, ShowCodeActions);
   // Ausblenden am Element (#628).
   AList.Add('Atlas.HideElement', TAtlasTextId.HideElementCommand,
     TAtlasGuard.Wrap(TAtlasFeature.Hide, HideForCommand));

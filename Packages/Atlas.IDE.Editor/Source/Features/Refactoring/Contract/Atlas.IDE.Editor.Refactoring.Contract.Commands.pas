@@ -7,6 +7,7 @@ unit Atlas.IDE.Editor.Refactoring.Contract.Commands;
 interface
 
 uses
+  System.SysUtils,
   Atlas.Plugin.Completion.Contract;
 
 type
@@ -30,6 +31,12 @@ type
     /// </summary>
     function ChooseActions(const ATitle, AHint: string; const ATitles: TArray<string>;
       out AChosen: TArray<Boolean>): Boolean;
+  end;
+
+  /// <summary>Befehle des Features für Menü, Tasten und Palette; leer (Default), solange es nicht läuft.</summary>
+  TAtlasRefactoringActions = record
+    /// <summary>„Sicher löschen“ für das Symbol am Cursor (#716, Alt+Entf).</summary>
+    SafeDelete: TProc;
   end;
 
   /// <summary>Methodenrümpfe in Deklarationsreihenfolge (#660); lebt, solange das Feature läuft.</summary>

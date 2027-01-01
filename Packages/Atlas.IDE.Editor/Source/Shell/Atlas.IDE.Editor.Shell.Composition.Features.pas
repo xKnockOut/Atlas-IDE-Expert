@@ -30,7 +30,7 @@ uses
   Atlas.IDE.Editor.Completion.Hosting.Feature,
   Atlas.IDE.Editor.Completion.Composition.Parts,
   Atlas.ToolsApi.EditorLines.Lens,
-  Atlas.IDE.Editor.Shell.Commands.Editor,
+  Atlas.IDE.Editor.Shell.Commands.FeatureActions,
   Atlas.IDE.Editor.Adapters.EditorElements,
   Atlas.IDE.Editor.TestUnitLens.Composition,
   Atlas.IDE.Editor.Shell.Composition.EditorAdapters,
@@ -176,7 +176,7 @@ begin
   Result :=
     procedure
     begin
-      TAtlasIdeEditorCommands.CodeActions;
+      TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.CodeActions.Show);
     end;
 end;
 
@@ -273,7 +273,7 @@ begin
   Result.OfferActions :=
     procedure(const AActions: TArray<TLspCodeAction>)
     begin
-      TAtlasIdeEditorCommands.OfferActions(AActions);
+      TAtlasEditorFeatureActions.CodeActions.RunOffer(AActions);
     end;
   Result.PreferOverload :=
     procedure(AName: string; AIndex: Integer)

@@ -1,61 +1,27 @@
-﻿/// <summary>Befehle im Editor für das Menü Atlas, das Kontextmenü, die Tastenkürzel und die Befehlspalette.</summary>
+﻿/// <summary>Kontextmenü des Editors und Ereignisse seiner Ansichten für die Features des Moduls.</summary>
 /// <remarks>
-/// Befehle im Editor (#399) für das Menü Atlas, das Kontextmenü des Editors,
-/// die Tastenkürzel und die Befehlspalette:
-/// - Code-Aktionen für die Auswahl bzw. den Cursor (textDocument/codeAction)
-///   in einem Fenster wie die Befehlspalette, in der Reihenfolge des Servers,
-///   bevorzugte zuerst (Ersatz für die Glühbirne). Die gewählte ändert die
-///   Puffer über TAtlasIdeWorkspaceEdit (je Datei ein Rückgängig-Schritt, #397)
-///   und führt danach ihren Befehl aus. Trägt die Aktion eine Vorschau
-///   (data.preview, #663), zeigt Atlas vorher die Änderungen mit diesem Text wie
-///   beim Umbenennen und übernimmt erst nach Bestätigung. Gesperrte Aktionen
-///   (disabled) stehen als Hinweis am Ende und nennen beim Wählen den Grund.
-///   Befehle: atlas.copyText legt das erste Argument in die Zwischenablage,
-///   atlas.openFile öffnet die Datei der URI im ersten Argument (Testunit, #274/#189),
-///   atlas.goToPosition setzt den Cursor im oberen Editor auf Zeile und Zeichen aus den Argumenten (Sprung zur
-///   Freigabe, #915), atlas.showSignatureHelp setzt ihn ebenso und öffnet
-///   den Parameter-Hint (OnSignatureHelp, setzt die Composition; #1007),
-///   atlas.showUnitRelations zeigt die Unit-Beziehungen der Unit im Editor
-///   („Graph zeigen“ an einem Unit-Zyklus, OnUnitRelations; #896),
-///   atlas.changeSignature (#100), atlas.moveClass (#103),
-///   atlas.extractInterface (#664), atlas.extractSuperclass (#713) und
-///   atlas.moveMember (#675) öffnen ihren Dialog, atlas.invertBoolean (#715) und
-///   atlas.promoteVariable (#668) fragen einen Namen, alle anderen gehen als
-///   workspace/executeCommand an den Server.
-/// - Gehe zu Implementierung liegt im Ergebnisfenster (#400).
-/// - „Element ausblenden …“ (#628): Menü zum gezeichneten Element an der Stelle
-///   des Rechtsklicks bzw. in der Zeile der Schreibmarke (TAtlasIdeHide).
-/// Auswahl, Sprünge und qualifizierter Name, Formatieren (#43), Schnellbefehle mit „/“ samt ///-Gerüsten (#293, #88)
-/// und der Wechsel zur Testunit (#189) liegen in den Features Selection, Navigation, Formatting, SlashCommands und
-/// TestUnitLens.
-/// Vor jeder Anfrage bekommt der Server den aktuellen Text der Datei.
-/// Meldungen nur als Zeile in der Meldungsansicht, nie als Dialog.
-/// Aufgeteilt (Vorfahren je eine Unit): EditorContext (Stand, obere Ansicht),
-/// EditorActions (Code-Aktionen, Client-Befehle in ClientCommands); das Kontextmenü füllt EditorMenu.</remarks>
+/// Untermenü Atlas im Kontextmenü jedes Editorfensters (#399, Einträge in EditorMenu) und der Notifier der
+/// Editorfenster: Er reicht „Ansicht gewechselt“ und „Text geändert“ an die Features weiter, jedes mit eigener
+/// Sicherung. Die Befehle selbst liegen in den Features (TAtlasEditorFeatureActions).</remarks>
 unit Atlas.IDE.Editor.Shell.Commands.Editor;
 
 interface
 
 uses
-  System.SysUtils,
   ToolsAPI,
-  Atlas.Plugin.Lsp.Session,
-  Atlas.IDE.Editor.Shell.Commands.ContextMenu,
-  Atlas.IDE.Editor.Shell.Commands.EditorActions;
+  Atlas.IDE.Editor.Shell.Commands.ContextMenu;
 
 type
-  /// <summary>Befehle im Editor: Anmeldung, Kontextmenü und Notifier; die Befehle selbst kommen von den Vorfahren.
-  /// </summary>
-  TAtlasIdeEditorCommands = class(TAtlasEditorActionCommands)
+  /// <summary>Anmeldung von Kontextmenü und Notifier der Editorfenster.</summary>
+  TAtlasIdeEditorCommands = class
   private class var
     FNotifier: INTAEditServicesNotifier;
     FNotifierIndex: Integer;
     FContextMenu: TAtlasIdeContextMenu;
   public
-    /// <summary>ASessionOf: laufende Sitzung (Server bei Bedarf gestartet) oder nil; AMessage: Zeile für
-    /// die Meldungsansicht.</summary>
-    class procedure Install(const ASessionOf: TFunc<TLspSession>; const AMessage: TProc<string>); static;
-    /// <summary>Meldet die Editorbefehle ab und gibt sie frei.</summary>
+    /// <summary>Meldet den Notifier an und hängt das Untermenü Atlas ein.</summary>
+    class procedure Install; static;
+    /// <summary>Meldet den Notifier ab und gibt das Kontextmenü frei.</summary>
     class procedure Uninstall; static;
     /// <summary>Nach geänderten Einstellungen: abschaltbare Einträge des Kontextmenüs (#1120) ein- bzw. ausblenden.
     /// </summary>
@@ -67,10 +33,10 @@ type
 implementation
 
 uses
+  System.SysUtils,
   System.Classes,
   DockForm,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.ToolsApi.Editor.CommandView,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Editor.Shell.Commands.FeatureActions,
@@ -264,11 +230,10 @@ end;
 
 { TAtlasIdeEditorCommands }
 
-class procedure TAtlasIdeEditorCommands.Install(const ASessionOf: TFunc<TLspSession>; const AMessage: TProc<string>);
+class procedure TAtlasIdeEditorCommands.Install;
 var
   mEditors: IOTAEditorServices;
 begin
-  FView := TAtlasEditorCommandView.Create(ASessionOf, AMessage);
   FNotifierIndex := -1;
   FContextMenu := TAtlasIdeContextMenu.Create;
   TAtlasEditorMenu.Fill(FContextMenu);
@@ -291,14 +256,7 @@ begin
   end;
   FNotifierIndex := -1;
   FNotifier := nil;
-  // Wartet eine laufende Anfrage ab und verwirft ihre Antwort.
-  FreeAndNil(FActionRequest);
   FreeAndNil(FContextMenu);
-  FView := Default(TAtlasEditorCommandView);
-  FOnPlaceholders := nil;
-  FOnSignatureHelp := nil;
-  FOnUnitRelations := nil;
-  FOnSplitUnit := nil;
 end;
 
 class procedure TAtlasIdeEditorCommands.ApplySettings;

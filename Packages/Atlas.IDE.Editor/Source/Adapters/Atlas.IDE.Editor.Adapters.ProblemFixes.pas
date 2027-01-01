@@ -1,7 +1,7 @@
 ﻿/// <summary>Code-Aktionen an einem Befund als IAtlasProblemFixes für das Fenster „Atlas-Prüfung“.</summary>
 /// <remarks>
 /// Code-Aktionen an einem Befund als IAtlasProblemFixes für das Fenster „Atlas-Prüfung“ in Base (#909, #2935). Die
-/// Shell reicht das Anwenden (TAtlasIdeEditorCommands.ApplyTagged) als Methodenreferenz herein und meldet den Adapter
+/// Shell reicht das Anwenden (TAtlasCodeActionCommands.ApplyTagged) als Methodenreferenz herein und meldet den Adapter
 /// an und ab. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Editor.Adapters.ProblemFixes;
 

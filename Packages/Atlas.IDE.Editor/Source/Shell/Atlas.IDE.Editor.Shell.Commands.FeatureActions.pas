@@ -11,6 +11,7 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.IDE.Editor.CodeActions.Contract,
   Atlas.IDE.Editor.Folds.Contract,
   Atlas.IDE.Editor.Formatting.Contract,
   Atlas.IDE.Editor.Hide.Contract,
@@ -33,6 +34,8 @@ uses
 type
   TAtlasEditorFeatureActions = record
   private class var
+    FCodeActions: TAtlasCodeActionCommands;
+    FRefactoring: TAtlasRefactoringActions;
     FFolds: TAtlasRegionFoldActions;
     FBlockFolds: TAtlasBlockFoldActions;
     FHide: TAtlasHideActions;
@@ -59,6 +62,10 @@ type
     /// mehrere Einfügemarken, Tipphilfen, Strg+Z für Text, Code-Vorlagen, Umschließung entfernen); beim Abmelden.
     /// </summary>
     class procedure ClearEditing; static;
+    /// <summary>Code-Aktionen (#399).</summary>
+    class property CodeActions: TAtlasCodeActionCommands read FCodeActions write FCodeActions;
+    /// <summary>„Sicher löschen“ am Cursor (#716).</summary>
+    class property Refactoring: TAtlasRefactoringActions read FRefactoring write FRefactoring;
     /// <summary>Regionen zu- und aufklappen (#1814).</summary>
     class property Folds: TAtlasRegionFoldActions read FFolds write FFolds;
     /// <summary>Große Blöcke ein- und aufklappen (#2795).</summary>

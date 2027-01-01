@@ -26,7 +26,6 @@ uses
   Atlas.Plugin.Editor.LineMove,
   Atlas.IDE.Editor.Typing.Contract.NewLine,
   Atlas.Plugin.Editor.Settings,
-  Atlas.IDE.Editor.Shell.Commands.Editor,
   Atlas.IDE.Editor.Adapters.Workbench,
   Atlas.IDE.Editor.LineMove.Hosting.Editor,
   Atlas.IDE.Editor.Typing.Hosting.StatementCompletion,
@@ -203,7 +202,7 @@ end;
 
 procedure SafeDelete;
 begin
-  TAtlasIdeEditorCommands.SafeDelete;
+  TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.Refactoring.SafeDelete);
 end;
 
 function MultiCursorVisible: Boolean;

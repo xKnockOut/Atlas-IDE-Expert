@@ -325,7 +325,9 @@
         <DCCReference Include="Source\Shell\Atlas.IDE.Editor.Shell.Composition.HoverServices.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Editor.Shell.Composition.Navigation.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Editor.Shell.Composition.PaletteEditing.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Editor.Shell.Composition.Placeholders.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Editor.Shell.Composition.Refactoring.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Editor.Shell.Composition.CommandFeatures.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Editor.Shell.Composition.Sources.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Editor.Shell.Composition.OutlineRefactoring.pas"/>
         <DCCReference Include="Source\Features\Typing\Adapters\Atlas.IDE.Editor.Typing.Adapters.LearnedGhost.pas"/>
@@ -466,6 +468,14 @@
         <DCCReference Include="Source\Features\SlashCommands\Hosting\Atlas.IDE.Editor.SlashCommands.Hosting.Texts.pas"/>
         <DCCReference Include="Source\Features\SlashCommands\Hosting\Atlas.IDE.Editor.SlashCommands.Hosting.Commands.pas"/>
         <DCCReference Include="Source\Features\SlashCommands\Atlas.IDE.Editor.SlashCommands.Composition.pas"/>
+        <DCCReference Include="Source\Features\CodeActions\Atlas.IDE.Editor.CodeActions.Contract.pas"/>
+        <DCCReference Include="Source\Features\CodeActions\Internals\Atlas.IDE.Editor.CodeActions.Internals.Ranking.pas"/>
+        <DCCReference Include="Source\Features\CodeActions\Internals\Atlas.IDE.Editor.CodeActions.Internals.ClientCommand.pas"/>
+        <DCCReference Include="Source\Features\CodeActions\Providers\Atlas.IDE.Editor.CodeActions.Providers.Rules.pas"/>
+        <DCCReference Include="Source\Features\CodeActions\Hosting\Atlas.IDE.Editor.CodeActions.Hosting.Texts.pas"/>
+        <DCCReference Include="Source\Features\CodeActions\Hosting\Atlas.IDE.Editor.CodeActions.Hosting.ClientCommands.pas"/>
+        <DCCReference Include="Source\Features\CodeActions\Hosting\Atlas.IDE.Editor.CodeActions.Hosting.Commands.pas"/>
+        <DCCReference Include="Source\Features\CodeActions\Atlas.IDE.Editor.CodeActions.Composition.pas"/>
         <DCCReference Include="Source\Features\Selection\Hosting\Atlas.IDE.Editor.Selection.Hosting.Occurrences.pas"/>
         <DCCReference Include="Source\Features\Selection\Hosting\Atlas.IDE.Editor.Selection.Hosting.Texts.pas"/>
         <DCCReference Include="Source\Features\Typing\Hosting\Atlas.IDE.Editor.Typing.Hosting.SmartIndent.pas"/>
@@ -518,6 +528,7 @@
         <DCCReference Include="Source\Features\Refactoring\Internals\Atlas.IDE.Editor.Refactoring.Internals.ServerEdit.pas"/>
         <DCCReference Include="Source\Features\Refactoring\Atlas.IDE.Editor.Refactoring.Composition.pas"/>
         <DCCReference Include="Source\Features\Refactoring\Hosting\Atlas.IDE.Editor.Refactoring.Hosting.Editor.pas"/>
+        <DCCReference Include="Source\Features\Refactoring\Hosting\Atlas.IDE.Editor.Refactoring.Hosting.SafeDelete.pas"/>
         <DCCReference Include="Source\Features\Refactoring\Hosting\Atlas.IDE.Editor.Refactoring.Hosting.Projects.pas"/>
         <DCCReference Include="Source\Features\Refactoring\Hosting\Atlas.IDE.Editor.Refactoring.Hosting.Dialogs.pas"/>
         <DCCReference Include="Source\Features\Refactoring\Hosting\Atlas.IDE.Editor.Refactoring.Hosting.Texts.pas"/>
@@ -530,12 +541,9 @@
         <DCCReference Include="Source\Adapters\Atlas.IDE.Editor.Adapters.CodeEdits.pas"/>
         <DCCReference Include="Source\Features\Folds\Atlas.IDE.Editor.Folds.Providers.Blocks.pas"/>
         <DCCReference Include="Source\Features\Folds\Atlas.IDE.Editor.Folds.Hosting.Blocks.pas"/>
-        <DCCReference Include="Source\Shell\Atlas.IDE.Editor.Shell.Commands.ClientCommands.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Editor.Shell.Commands.ContextMenu.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Editor.Shell.Commands.ContextSubmenus.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Editor.Shell.Commands.Editor.pas"/>
-        <DCCReference Include="Source\Shell\Atlas.IDE.Editor.Shell.Commands.EditorActions.pas"/>
-        <DCCReference Include="Source\Shell\Atlas.IDE.Editor.Shell.Commands.EditorContext.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Editor.Shell.Commands.EditorMenu.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Editor.Shell.Commands.EditorMenuActions.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Editor.Shell.Commands.FeatureActions.pas"/>
