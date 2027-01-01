@@ -20,6 +20,7 @@ uses
   Atlas.Plugin.Completion.History,
   Atlas.Plugin.Completion.SavedFavorites,
   Atlas.Vcl.Options.ChoiceBox,
+  Atlas.Plugin.Settings.Contract.SectionHost,
   Atlas.IDE.Base.Foundation.SettingsSections,
   Atlas.IDE.Base.Core.SettingsSection;
 

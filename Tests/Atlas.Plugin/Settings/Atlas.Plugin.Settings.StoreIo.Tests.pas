@@ -172,7 +172,7 @@ uses
   Atlas.Plugin.Settings.TestSupport,
   Atlas.Plugin.Settings.Contract.Store,
   Atlas.IDE.Help.DocBrowser.Hosting.Settings,
-  Atlas.IDE.Help.Shell.Settings,
+  Atlas.IDE.Help.Topics.Hosting.Settings,
   Atlas.IDE.Assistants.Shell.Settings,
   Atlas.IDE.Tests.Testing.Internals.Settings,
   Atlas.IDE.Editor.Completion.Hosting.Settings,
@@ -472,7 +472,7 @@ begin
   Assert.AreEqual('ask', ASettings.UpdatesNewModules);
   // Modul Hilfe (#1886).
   Assert.IsTrue(ASettings.HelpEnabled, 'F1-Hilfe an');
-  Assert.AreEqual(TAtlasHelpShellSettings.cHelpSourceOnline, TextSetting(ASettings, 'HelpSource'));
+  Assert.AreEqual(TAtlasHelpSettings.cHelpSourceOnline, TextSetting(ASettings, 'HelpSource'));
   // Fenster „Atlas-Doku“ (#2430).
   Assert.IsTrue(FlagSetting(ASettings, 'HelpDocBrowser'));
   Assert.IsFalse(FlagSetting(ASettings, 'HelpDocBrowserLinkWithEditor'));
@@ -758,7 +758,7 @@ begin
   ASettings.UpdatesChannel := 'prerelease';
   ASettings.UpdatesNewModules := 'skip';
   ASettings.HelpEnabled := False;
-  PutSetting(ASettings, 'HelpSource', TAtlasHelpShellSettings.cHelpSourceLocal);
+  PutSetting(ASettings, 'HelpSource', TAtlasHelpSettings.cHelpSourceLocal);
   PutSetting(ASettings, 'HelpDocBrowser', False);
   PutSetting(ASettings, 'HelpDocBrowserLinkWithEditor', True);
   PutSetting(ASettings, 'HelpDocBrowserMembers', TAtlasDocBrowserSettings.cDocVisibilityProtected);
@@ -1053,7 +1053,7 @@ begin
   Assert.AreEqual('prerelease', ALoaded.UpdatesChannel);
   Assert.AreEqual('skip', ALoaded.UpdatesNewModules);
   Assert.IsFalse(ALoaded.HelpEnabled);
-  Assert.AreEqual(TAtlasHelpShellSettings.cHelpSourceLocal, TextSetting(ALoaded, 'HelpSource'));
+  Assert.AreEqual(TAtlasHelpSettings.cHelpSourceLocal, TextSetting(ALoaded, 'HelpSource'));
   Assert.IsFalse(FlagSetting(ALoaded, 'HelpDocBrowser'));
   Assert.IsTrue(FlagSetting(ALoaded, 'HelpDocBrowserLinkWithEditor'));
   Assert.AreEqual(TAtlasDocBrowserSettings.cDocVisibilityProtected, TextSetting(ALoaded, 'HelpDocBrowserMembers'));
@@ -1620,7 +1620,7 @@ begin
   mSettings.UpdatesNewModules := 'alle';
   PutSetting(mSettings, 'HelpSource', 'Offline');
   mSettings.Normalize;
-  Assert.AreEqual(TAtlasHelpShellSettings.cHelpSourceOnline, TextSetting(mSettings, 'HelpSource'),
+  Assert.AreEqual(TAtlasHelpSettings.cHelpSourceOnline, TextSetting(mSettings, 'HelpSource'),
     'unbekannte Quelle: online');
   Assert.AreEqual('ask', mSettings.UpdatesInstall);
   Assert.AreEqual('stable', mSettings.UpdatesChannel);

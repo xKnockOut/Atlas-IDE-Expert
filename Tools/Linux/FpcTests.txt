@@ -287,7 +287,8 @@ Atlas.IDE.Editor.Typing.Internals.StatementFollowUp.Tests
 Atlas.IDE.Editor.Structure.Internals.Settings.Tests
 Atlas.IDE.Editor.Structure.Internals.StickyBlocks.Tests
 # Atlas.IDE.Help
-Atlas.IDE.Help.Shell.Settings.Tests
+Atlas.IDE.Help.Topics.Hosting.Settings.Tests
+Atlas.IDE.Help.Topics.Hosting.Texts.Tests
 Atlas.IDE.Help.Topics.Internals.Links.Tests
 Atlas.IDE.Help.Topics.Internals.Texts.Tests
 # Atlas.IDE.Rules

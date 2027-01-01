@@ -11,6 +11,7 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.Settings.Contract.Store,
+  Atlas.Plugin.Settings.Contract.SectionHost,
   Atlas.IDE.Base.Foundation.SettingsSections;
 
 type
