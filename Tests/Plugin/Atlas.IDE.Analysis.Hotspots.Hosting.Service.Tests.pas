@@ -43,15 +43,13 @@ type
 implementation
 
 uses
-  Atlas.Plugin.Settings.Values,
   Atlas.Tests.FixedSettings,
   Atlas.IDE.Analysis.Hotspots.Contract,
   Atlas.IDE.Analysis.Hotspots.Providers.Protocol;
 
 procedure TAtlasIdeHotspotsTests.Setup;
 begin
-  FPrevious := TAtlasSettings.Source;
-  TAtlasSettings.Use(TTestSettings.Fixed(TAtlasPluginSettings.Defaults));
+  FPrevious := TTestSettings.UseDefaults;
   FSent := 0;
   FService := NewService;
 end;

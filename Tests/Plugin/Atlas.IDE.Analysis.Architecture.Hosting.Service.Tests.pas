@@ -43,14 +43,12 @@ type
 implementation
 
 uses
-  Atlas.Plugin.Settings.Values,
   Atlas.Tests.FixedSettings,
   Atlas.IDE.Analysis.Architecture.Providers.Protocol;
 
 procedure TAtlasIdeArchitectureTests.Setup;
 begin
-  FPrevious := TAtlasSettings.Source;
-  TAtlasSettings.Use(TTestSettings.Fixed(TAtlasPluginSettings.Defaults));
+  FPrevious := TTestSettings.UseDefaults;
   FSent := 0;
   FService := NewService;
 end;
