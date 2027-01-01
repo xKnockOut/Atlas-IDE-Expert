@@ -32,7 +32,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Editor.Shell.Commands.FeatureActions,
-  Atlas.IDE.Editor.Adapters.Workbench;
+  Atlas.IDE.Editor.Shell.Workbench;
 
 function Text(AId: TAtlasTextId): string;
 begin
@@ -55,14 +55,74 @@ begin
   Result :=
     procedure
     begin
-      TAtlasEditorLineChanges.GoToChange(AForward);
+      TAtlasEditorWorkbench.GoToChange(AForward);
     end;
 end;
 
-/// <summary>Erzeugen-Menü (#719); Show ist überladen, darum als eigene Routine.</summary>
+/// <summary>Erzeugen-Menü (#719).</summary>
 procedure ShowGenerate;
 begin
-  TAtlasEditorMenuState.ShowGenerate;
+  TAtlasEditorWorkbench.MenuState.ShowGenerate;
+end;
+
+/// <summary>Schnell öffnen (#503).</summary>
+procedure ShowQuickOpen;
+begin
+  TAtlasEditorWorkbench.Windows.ShowQuickOpen;
+end;
+
+/// <summary>Im Verlauf zurück (#504).</summary>
+procedure GoBack;
+begin
+  TAtlasEditorWorkbench.Navigation.GoBack;
+end;
+
+/// <summary>Im Verlauf vor (#504).</summary>
+procedure GoForward;
+begin
+  TAtlasEditorWorkbench.Navigation.GoForward;
+end;
+
+/// <summary>Zur letzten Änderung (#504).</summary>
+procedure GoLastEdit;
+begin
+  TAtlasEditorWorkbench.Navigation.GoLastEdit;
+end;
+
+/// <summary>Definition einblenden (#505).</summary>
+procedure PeekDefinition;
+begin
+  TAtlasEditorWorkbench.Windows.PeekDefinition;
+end;
+
+/// <summary>Referenzen einblenden (#505).</summary>
+procedure PeekReferences;
+begin
+  TAtlasEditorWorkbench.Windows.PeekReferences;
+end;
+
+/// <summary>Gegenstück neben dem Editor (#2564).</summary>
+procedure ToggleCounterpart;
+begin
+  TAtlasEditorWorkbench.Windows.ToggleCounterpart;
+end;
+
+/// <summary>Benachrichtigungen (#601).</summary>
+procedure ShowNotifications;
+begin
+  TAtlasEditorWorkbench.Windows.ShowNotifications;
+end;
+
+/// <summary>Brotkrumenleiste (#590).</summary>
+procedure FocusBreadcrumbs;
+begin
+  TAtlasEditorWorkbench.Windows.FocusBreadcrumbs;
+end;
+
+/// <summary>Neue Zeile am Ende des Abschnitts (#1768).</summary>
+procedure AppendSectionLine;
+begin
+  TAtlasEditorWorkbench.Windows.AppendSectionLine;
 end;
 
 { TAtlasNavigationKeys }
@@ -74,28 +134,28 @@ begin
   if ASettings.QuickOpen then
   begin
     AKeys.AddKey(TAtlasFeature.Palette, ASettings.QuickOpenKey, Text(TAtlasTextId.QuickOpenTitle),
-      TAtlasNavigationWindows.ShowQuickOpen);
+      ShowQuickOpen);
   end;
   // Navigationsverlauf (#504): aus = Alt+Links/Rechts bleiben Zurück/Vor der IDE.
   if ASettings.NavHistory then
   begin
     AKeys.AddPriorityKey(TAtlasFeature.NavHistory, ASettings.NavBackKey, Text(TAtlasTextId.NavBackCommand),
-      TAtlasNavigationCommands.GoBack, True);
+      GoBack, True);
     AKeys.AddPriorityKey(TAtlasFeature.NavHistory, ASettings.NavForwardKey, Text(TAtlasTextId.NavForwardCommand),
-      TAtlasNavigationCommands.GoForward, True);
+      GoForward, True);
     AKeys.AddKey(TAtlasFeature.NavHistory, ASettings.LastEditKey, Text(TAtlasTextId.NavLastEditCommand),
-      TAtlasNavigationCommands.GoLastEdit);
+      GoLastEdit);
   end;
   // Definition und Referenzen einblenden (#505).
   if ASettings.Peek then
   begin
     AKeys.AddKey(TAtlasFeature.Peek, ASettings.PeekDefinitionKey, Text(TAtlasTextId.PeekDefinitionCommand),
-      TAtlasNavigationWindows.PeekDefinition);
+      PeekDefinition);
     AKeys.AddKey(TAtlasFeature.Peek, ASettings.PeekReferencesKey, Text(TAtlasTextId.PeekReferencesCommand),
-      TAtlasNavigationWindows.PeekReferences);
+      PeekReferences);
     // Gegenstück neben dem Editor (#2564): ohne Vorgabe, 0 = keine Taste.
     AKeys.AddKey(TAtlasFeature.Peek, ASettings.CounterpartViewKey, Text(TAtlasTextId.CounterpartViewCommand),
-      TAtlasNavigationWindows.ToggleCounterpart);
+      ToggleCounterpart);
   end;
 end;
 
@@ -112,7 +172,7 @@ begin
   if ASettings.Notifications then
   begin
     AKeys.AddKey(TAtlasFeature.Notifications, ASettings.NotificationsKey, Text(TAtlasTextId.NotificationsCommand),
-      TAtlasNavigationWindows.ShowNotifications);
+      ShowNotifications);
   end;
   // Sprung zum Gegenstück (#635): aus = Strg+Ü und Strg+Umschalt+Ü bleiben frei.
   if ASettings.JumpToMatch then
@@ -126,13 +186,13 @@ begin
   if ASettings.Breadcrumbs then
   begin
     AKeys.AddKey(TAtlasFeature.Breadcrumbs, ASettings.BreadcrumbsKey, Text(TAtlasTextId.BreadcrumbsCommand),
-      TAtlasNavigationWindows.FocusBreadcrumbs);
+      FocusBreadcrumbs);
   end;
   // Neue Zeile am Ende des Abschnitts (#1768): ohne Vorgabe, aus = Taste frei.
   if ASettings.Breadcrumbs and ASettings.BreadcrumbsSectionAppend then
   begin
     AKeys.AddKey(TAtlasFeature.Breadcrumbs, ASettings.SectionAppendKey, Text(TAtlasTextId.SectionAppendCommand),
-      TAtlasNavigationWindows.AppendSectionLine);
+      AppendSectionLine);
   end;
   // Nächste/vorherige Änderung (#507): aus = beide Tasten bleiben frei.
   if ASettings.GitGutter then

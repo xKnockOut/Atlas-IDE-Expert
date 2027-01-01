@@ -38,7 +38,7 @@ uses
   Atlas.IDE.Base.Core.IssueLinks,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,
-  Atlas.IDE.Editor.Adapters.EditorElements,
+  Atlas.IDE.Editor.Shell.Workbench,
   Atlas.IDE.Editor.Adapters.Sources,
   Atlas.IDE.Editor.Adapters.SelfTestSource,
   Atlas.IDE.Editor.Structure.Composition,
@@ -110,7 +110,7 @@ end;
 
 procedure InstallStickyScroll;
 begin
-  TAtlasStructureComposition.Install(TAtlasEditorElements.Proxy,
+  TAtlasStructureComposition.Install(TAtlasEditorWorkbench.Elements,
     procedure(const AFileName: string; ALine, ACharacter: Integer)
     var
       mJump: IAtlasDefinitionJump;

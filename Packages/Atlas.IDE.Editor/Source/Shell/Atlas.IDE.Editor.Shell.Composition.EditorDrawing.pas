@@ -39,8 +39,7 @@ uses
   Atlas.IDE.Editor.Reassigned.Hosting.Painter,
   Atlas.IDE.Editor.Reassigned.Providers.Marks,
   Atlas.IDE.Editor.Shell.Commands.FeatureActions,
-  Atlas.IDE.Editor.Adapters.Workbench,
-  Atlas.IDE.Editor.Adapters.EditorElements,
+  Atlas.IDE.Editor.Shell.Workbench,
   Atlas.IDE.Editor.Adapters.ProblemFixes,
   Atlas.IDE.Base.Core.Host,
   Atlas.ToolsApi.EditorLines.Lens;
@@ -82,7 +81,7 @@ end;
 
 procedure StartPairs;
 begin
-  TAtlasStructureComposition.StartPairs(TAtlasEditorElements.Proxy, TAtlasEditorProblems.Proxy);
+  TAtlasStructureComposition.StartPairs(TAtlasEditorWorkbench.Elements, TAtlasEditorWorkbench.Problems);
 end;
 
 procedure StopPairs;
@@ -109,11 +108,11 @@ procedure StartGutterColumn;
 begin
   // Fragt den Server nur, wenn er ohnehin läuft.
   GutterColumn := TAtlasIdeGutterColumn.Create(
-    TAtlasIdeGutterColumnState.Create(TAtlasIdeHost.RunningSession, TAtlasEditorProblems.Proxy), OpenCodeActions,
+    TAtlasIdeGutterColumnState.Create(TAtlasIdeHost.RunningSession, TAtlasEditorWorkbench.Problems), OpenCodeActions,
     procedure(const AAction: TLspCodeAction)
     begin
       TAtlasEditorFeatureActions.CodeActions.RunApply(AAction);
-    end, TAtlasEditorElements.Proxy);
+    end, TAtlasEditorWorkbench.Elements);
 end;
 
 procedure StopGutterColumn;
@@ -133,7 +132,7 @@ end;
 
 procedure StartSelectionMatches;
 begin
-  SelectionMatches := TAtlasIdeSelectionMatches.Create(TAtlasEditorElements.Proxy);
+  SelectionMatches := TAtlasIdeSelectionMatches.Create(TAtlasEditorWorkbench.Elements);
 end;
 
 procedure StopSelectionMatches;
@@ -154,7 +153,7 @@ end;
 procedure StartReassigned;
 begin
   // Fragt den Server nur, wenn er ohnehin läuft.
-  TAtlasIdeReassigned.Install(TAtlasIdeHost.RunningSession, TAtlasReassignedMarks.New, TAtlasEditorElements.Proxy);
+  TAtlasIdeReassigned.Install(TAtlasIdeHost.RunningSession, TAtlasReassignedMarks.New, TAtlasEditorWorkbench.Elements);
 end;
 
 procedure StopReassigned;

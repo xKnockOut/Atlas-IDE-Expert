@@ -47,7 +47,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Editor.Settings,
-  Atlas.IDE.Editor.Adapters.Workbench,
+  Atlas.IDE.Editor.Shell.Workbench,
   Atlas.IDE.Editor.Shell.Commands.FeatureActions,
   Atlas.IDE.Editor.Folds.Hosting.Texts,
   Atlas.IDE.Editor.Shell.Texts.Typing,
@@ -78,7 +78,7 @@ end;
 /// Regionen hat.</summary>
 function RegionFoldsVisible: Boolean;
 begin
-  Result := TAtlasEditorFeatureActions.Folds.IsEnabled and TAtlasEditorMenuState.Applies(UnitHasRegions);
+  Result := TAtlasEditorFeatureActions.Folds.IsEnabled and TAtlasEditorWorkbench.MenuState.Applies(UnitHasRegions);
 end;
 
 /// <summary>Große Blöcke ein-/aufklappen (#2795) sichtbar, solange editor.blockFolds an ist.</summary>
@@ -134,7 +134,7 @@ begin
     end,
     procedure
     begin
-      TAtlasEditorMenuState.ShowGenerate;
+      TAtlasEditorWorkbench.MenuState.ShowGenerate;
     end);
   AMenu.Add('-', nil, nil);
 end;
@@ -151,7 +151,7 @@ begin
     procedure
     begin
       // Über das Ergebnisfenster (#400): eine einzige Implementierung springt direkt.
-      TAtlasResultsCommands.FindImplementations;
+      TAtlasEditorWorkbench.Results.FindImplementations;
     end);
   AMenu.Add('Atlas.TypeDefinition', TAtlasStrings.Text(TAtlasTextId.EditorTypeDefinition),
     function: Integer
@@ -333,7 +333,7 @@ begin
     end,
     procedure
     begin
-      TAtlasUndoCommands.UndoLast;
+      TAtlasEditorWorkbench.Undo.UndoLast;
     end);
   AMenu.Add('Atlas.RedoChange', TAtlasStrings.Text(TAtlasTextId.RedoMenu),
     function: Integer
@@ -342,7 +342,7 @@ begin
     end,
     procedure
     begin
-      TAtlasUndoCommands.RedoLast;
+      TAtlasEditorWorkbench.Undo.RedoLast;
     end);
 end;
 
@@ -352,28 +352,28 @@ begin
   AMenu.Add('Atlas.References', TAtlasStrings.Text(TAtlasTextId.MenuReferences), nil,
     procedure
     begin
-      TAtlasResultsCommands.FindReferences;
+      TAtlasEditorWorkbench.Results.FindReferences;
     end);
   // Aufrufdiagramm (#1122): Das Kontextmenü entsteht einmal, deshalb gilt callHierarchy.diagram hier ab dem
   // nächsten Start; Palette und Menü Atlas folgen sofort.
-  if TAtlasResultsCommands.CallDiagramAllowed then
+  if TAtlasEditorWorkbench.Results.CallDiagramAllowed then
   begin
     AMenu.AddGuarded(TAtlasFeature.Results, 'Atlas.CallDiagram',
       TAtlasStrings.Text(TAtlasTextId.CallDiagramCommand), nil,
       procedure
       begin
-        TAtlasResultsCommands.ShowCallDiagram;
+        TAtlasEditorWorkbench.Results.ShowCallDiagram;
       end);
   end;
   // Auswirkungen anzeigen (#1120), nur mit navigation.impact.
   AMenu.AddWhen(TAtlasFeature.Results, 'Atlas.Impact', TAtlasStrings.Text(TAtlasTextId.ImpactCommand), nil,
     procedure
     begin
-      TAtlasResultsCommands.ShowImpact;
+      TAtlasEditorWorkbench.Results.ShowImpact;
     end,
     function: Boolean
     begin
-      Result := TAtlasResultsCommands.ImpactAllowed;
+      Result := TAtlasEditorWorkbench.Results.ImpactAllowed;
     end);
   AMenu.EndGroup;
 end;
@@ -385,7 +385,7 @@ begin
   AMenu.BeginGroup(cTexts[TEditorMenuText.Findings].Text, GroupKey(TAtlasContextMenuGroup.Findings),
     function: Integer
     begin
-      Result := TAtlasEditorMenuState.ProblemCount;
+      Result := TAtlasEditorWorkbench.MenuState.ProblemCount;
     end);
   AMenu.Add('Atlas.NextProblem', TAtlasStrings.Text(TAtlasTextId.ProblemNextCommand),
     function: Integer
@@ -414,7 +414,7 @@ begin
     end,
     procedure
     begin
-      TAtlasProblemsCommands.CheckFileNow;
+      TAtlasEditorWorkbench.ProblemsWindow.CheckFileNow;
     end,
     function: Boolean
     begin
