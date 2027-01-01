@@ -6233,6 +6233,7 @@
         <DCCReference Include="Support\Atlas.Tests.McpWorkspace.pas"/>
         <DCCReference Include="Support\Atlas.Tests.MemoryRegistry.pas"/>
         <DCCReference Include="Support\Atlas.Tests.MenuItems.pas"/>
+        <DCCReference Include="Support\Atlas.Tests.ModuleSettingCopies.pas"/>
         <DCCReference Include="Support\Atlas.Tests.MutationShadowFake.pas"/>
         <DCCReference Include="Support\Atlas.Tests.ObsoleteProject.pas"/>
         <DCCReference Include="Support\Atlas.Tests.OutgoingFake.pas"/>

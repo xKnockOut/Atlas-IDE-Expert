@@ -999,6 +999,7 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Features\Find\Internals\Atlas.IDE.Search.Find.Internals.Scopes.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Features\Find\Internals\Atlas.IDE.Search.Find.Internals.SelectAll.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Features\Find\Providers\Atlas.IDE.Search.Find.Providers.Logic.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Features\Find\Providers\Atlas.IDE.Search.Find.Providers.RegexSnippets.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Features\Find\Providers\Atlas.IDE.Search.Find.Providers.VcsHistory.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Features\Query\Atlas.IDE.Search.Query.Contract.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Features\Query\Hosting\Atlas.IDE.Search.Query.Hosting.Frame.pas">

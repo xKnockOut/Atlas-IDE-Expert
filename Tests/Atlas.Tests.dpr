@@ -6042,6 +6042,7 @@ uses
   Atlas.Tests.McpWorkspace in 'Support\Atlas.Tests.McpWorkspace.pas',
   Atlas.Tests.MemoryRegistry in 'Support\Atlas.Tests.MemoryRegistry.pas',
   Atlas.Tests.MenuItems in 'Support\Atlas.Tests.MenuItems.pas',
+  Atlas.Tests.ModuleSettingCopies in 'Support\Atlas.Tests.ModuleSettingCopies.pas',
   Atlas.Tests.MutationShadowFake in 'Support\Atlas.Tests.MutationShadowFake.pas',
   Atlas.Tests.ObsoleteProject in 'Support\Atlas.Tests.ObsoleteProject.pas',
   Atlas.Tests.OutgoingFake in 'Support\Atlas.Tests.OutgoingFake.pas',

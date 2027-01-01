@@ -943,6 +943,7 @@ uses
   Atlas.IDE.Search.Find.Internals.Scopes in '..\Packages\Atlas.IDE.Search\Source\Features\Find\Internals\Atlas.IDE.Search.Find.Internals.Scopes.pas',
   Atlas.IDE.Search.Find.Internals.SelectAll in '..\Packages\Atlas.IDE.Search\Source\Features\Find\Internals\Atlas.IDE.Search.Find.Internals.SelectAll.pas',
   Atlas.IDE.Search.Find.Providers.Logic in '..\Packages\Atlas.IDE.Search\Source\Features\Find\Providers\Atlas.IDE.Search.Find.Providers.Logic.pas',
+  Atlas.IDE.Search.Find.Providers.RegexSnippets in '..\Packages\Atlas.IDE.Search\Source\Features\Find\Providers\Atlas.IDE.Search.Find.Providers.RegexSnippets.pas',
   Atlas.IDE.Search.Find.Providers.VcsHistory in '..\Packages\Atlas.IDE.Search\Source\Features\Find\Providers\Atlas.IDE.Search.Find.Providers.VcsHistory.pas',
   Atlas.IDE.Search.Query.Contract in '..\Packages\Atlas.IDE.Search\Source\Features\Query\Atlas.IDE.Search.Query.Contract.pas',
   Atlas.IDE.Search.Query.Hosting.Frame in '..\Packages\Atlas.IDE.Search\Source\Features\Query\Hosting\Atlas.IDE.Search.Query.Hosting.Frame.pas' {AtlasCodeQueryFrame: TFrame},
