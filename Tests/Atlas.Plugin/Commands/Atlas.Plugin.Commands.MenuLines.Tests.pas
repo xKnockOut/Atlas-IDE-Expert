@@ -16,6 +16,10 @@ type
     /// <summary>Keine Linie am Anfang, am Ende oder doppelt; Befehle behalten ihre Sichtbarkeit.</summary>
     [Test]
     procedure SeparatorsOnlyBetweenVisibleEntries;
+    /// <summary>Nur der Eintrag mit einem sichtbaren Befehl darunter zählt; oberste Ebene und leere Liste nicht.
+    /// </summary>
+    [Test]
+    procedure GroupNeedsAShownChild;
   end;
 
 implementation
@@ -60,6 +64,20 @@ begin
   mVisible := TArray<Boolean>.Create(True, True, False, True, True);
   Assert.AreEqual('x--xx', Shape(TAtlasMenuLines.Separators(mIsLine, mVisible)));
   Assert.AreEqual('', Shape(TAtlasMenuLines.Separators(nil, nil)));
+end;
+
+procedure TAtlasMenuLinesTests.GroupNeedsAShownChild;
+var
+  mUsed: TArray<Boolean>;
+begin
+  // 0 Gruppe mit sichtbarem Befehl, 3 Gruppe mit verstecktem, 5 Befehl ohne Gruppe.
+  mUsed := TAtlasMenuLines.HasShownChild(TArray<Integer>.Create(-1, 0, 0, -1, 3, -1),
+    TArray<Boolean>.Create(False, False, True, False, False, True));
+  Assert.AreEqual(6, Integer(Length(mUsed)));
+  Assert.IsTrue(mUsed[0]);
+  Assert.IsFalse(mUsed[3]);
+  Assert.IsFalse(mUsed[5]);
+  Assert.AreEqual(0, Integer(Length(TAtlasMenuLines.HasShownChild(nil, nil))));
 end;
 
 initialization

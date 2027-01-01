@@ -203,6 +203,8 @@ type
     class procedure CommandInvoked(const AId: string); static;
     /// <summary>Erzeugen-Menü öffnen.</summary>
     class procedure ShowGenerate; static;
+    /// <summary>Stellvertreter für die Features: reicht jeden Aufruf an die jeweils gesetzte Quelle weiter.</summary>
+    class function Proxy: IAtlasEditorMenuState; static;
   end;
 
 implementation
@@ -243,6 +245,16 @@ type
   TLineChangesProxy = class(TInterfacedObject, IAtlasLineChangesLookup)
   public
     function Current: IAtlasLineChanges;
+  end;
+
+  TMenuStateProxy = class(TInterfacedObject, IAtlasEditorMenuState)
+  public
+    procedure Refresh;
+    function Applies(const AWhen: TAtlasMenuWhen): Boolean;
+    function GroupShown(const AKey: string): Boolean;
+    function ProblemCount: Integer;
+    procedure CommandInvoked(const AId: string);
+    procedure ShowGenerate;
   end;
 
 { TResultsProxy }
@@ -358,7 +370,44 @@ begin
   end;
 end;
 
+{ TMenuStateProxy }
+
+procedure TMenuStateProxy.Refresh;
+begin
+  TAtlasEditorMenuState.Refresh;
+end;
+
+function TMenuStateProxy.Applies(const AWhen: TAtlasMenuWhen): Boolean;
+begin
+  Result := TAtlasEditorMenuState.Applies(AWhen);
+end;
+
+function TMenuStateProxy.GroupShown(const AKey: string): Boolean;
+begin
+  Result := TAtlasEditorMenuState.GroupShown(AKey);
+end;
+
+function TMenuStateProxy.ProblemCount: Integer;
+begin
+  Result := TAtlasEditorMenuState.ProblemCount;
+end;
+
+procedure TMenuStateProxy.CommandInvoked(const AId: string);
+begin
+  TAtlasEditorMenuState.CommandInvoked(AId);
+end;
+
+procedure TMenuStateProxy.ShowGenerate;
+begin
+  TAtlasEditorMenuState.ShowGenerate;
+end;
+
 { Stellvertreter }
+
+class function TAtlasEditorMenuState.Proxy: IAtlasEditorMenuState;
+begin
+  Result := TMenuStateProxy.Create;
+end;
 
 class function TAtlasResultsCommands.Proxy: IAtlasResultsCommands;
 begin

@@ -29,9 +29,9 @@ uses
   Atlas.ToolsApi.Results.Commands,
   Atlas.ToolsApi.Results.Impact,
   Atlas.IDE.Editor.Adapters.CodeEdits,
-  Atlas.IDE.Editor.Shell.Commands.Editor,
   Atlas.IDE.Editor.Shell.Commands.FeatureActions,
   Atlas.IDE.Editor.Shell.Composition.CommandFeatures,
+  Atlas.IDE.Editor.Shell.Composition.ContextMenu,
   Atlas.ToolsApi.Generate.Commands,
   Atlas.IDE.Base.Core.Host,
   Atlas.Plugin.Localization.Strings;
@@ -83,7 +83,7 @@ end;
 procedure InstallNavigation;
 begin
   TAtlasIdeResults.Install(TAtlasIdeHost.ActiveSession, TAtlasIdeHost.Warnings());
-  TAtlasIdeEditorCommands.Install;
+  InstallContextMenu;
   InstallCommandFeatures;
   // Auswirkungsanalyse (#1120): „Betroffene Tests ausführen“ über den Testläufer des Moduls Tests (#69, #1455).
   TAtlasIdeImpact.Install(RunTestsOfModule);
@@ -94,7 +94,7 @@ procedure UninstallNavigation;
 begin
   TAtlasIdeGenerate.Uninstall;
   UninstallCommandFeatures;
-  TAtlasIdeEditorCommands.Uninstall;
+  UninstallContextMenu;
   TAtlasIdeImpact.Uninstall;
   TAtlasIdeResults.Uninstall;
 end;
