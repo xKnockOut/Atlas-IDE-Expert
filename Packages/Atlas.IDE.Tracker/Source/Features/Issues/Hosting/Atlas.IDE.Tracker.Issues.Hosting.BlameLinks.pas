@@ -46,7 +46,7 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.CodeLinkHooks,
   Atlas.IDE.Tracker.Issues.Hosting.BlamePulls,
   Atlas.IDE.Tracker.Issues.Hosting.BlameScope,
-  Atlas.Plugin.Lsp.BackgroundRequest;
+  Atlas.Plugin.Diagnostics.MainThread;
 
 type
   TAtlasIdeBlameLinks = class
@@ -132,7 +132,6 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.IssueTip,
   Vcl.Clipbrd,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.IDE.Tracker.Issues.Hosting.Settings,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
   Atlas.Vcl.Controls.Menus;
