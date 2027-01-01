@@ -813,6 +813,8 @@
         <DCCReference Include="Atlas.IDE.Assistants\Features\Access\Hosting\Atlas.IDE.Assistants.Access.Hosting.QuestionDialog.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Assistants\Source\Features\Access\Hosting\Atlas.IDE.Assistants.Access.Hosting.QuestionModel.pas"/>
         <DCCReference Include="Atlas.IDE.Assistants\Features\Access\Hosting\Atlas.IDE.Assistants.Access.Hosting.QuestionModel.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Assistants\Source\Features\Access\Hosting\Atlas.IDE.Assistants.Access.Hosting.SettingsSection.pas"/>
+        <DCCReference Include="Atlas.IDE.Assistants\Features\Access\Hosting\Atlas.IDE.Assistants.Access.Hosting.SettingsSection.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Assistants\Source\Features\Access\Hosting\Atlas.IDE.Assistants.Access.Hosting.Texts.pas"/>
         <DCCReference Include="Atlas.IDE.Assistants\Features\Access\Hosting\Atlas.IDE.Assistants.Access.Hosting.Texts.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Assistants\Source\Features\Access\Internals\Atlas.IDE.Assistants.Access.Internals.Activity.pas"/>
@@ -879,6 +881,8 @@
         </DCCReference>
         <DCCReference Include="..\Packages\Atlas.IDE.Assistants\Source\Features\Ai\Hosting\Atlas.IDE.Assistants.Ai.Hosting.IdePluginView.pas"/>
         <DCCReference Include="Atlas.IDE.Assistants\Features\Ai\Hosting\Atlas.IDE.Assistants.Ai.Hosting.IdePluginView.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Assistants\Source\Features\Ai\Hosting\Atlas.IDE.Assistants.Ai.Hosting.SettingsSection.pas"/>
+        <DCCReference Include="Atlas.IDE.Assistants\Features\Ai\Hosting\Atlas.IDE.Assistants.Ai.Hosting.SettingsSection.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Assistants\Source\Features\Ai\Hosting\Atlas.IDE.Assistants.Ai.Hosting.Texts.pas"/>
         <DCCReference Include="Atlas.IDE.Assistants\Features\Ai\Hosting\Atlas.IDE.Assistants.Ai.Hosting.Texts.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Assistants\Source\Features\Ai\Internals\Atlas.IDE.Assistants.Ai.Internals.Anthropic.pas"/>
@@ -910,8 +914,6 @@
         <DCCReference Include="Atlas.IDE.Assistants\Features\Instructions\Internals\Atlas.IDE.Assistants.Instructions.Internals.Texts.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Assistants\Source\Shell\Atlas.IDE.Assistants.Shell.Settings.pas"/>
         <DCCReference Include="Atlas.IDE.Assistants\Shell\Atlas.IDE.Assistants.Shell.Settings.Tests.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Assistants\Source\Shell\Atlas.IDE.Assistants.Shell.SettingsSection.pas"/>
-        <DCCReference Include="Atlas.IDE.Assistants\Shell\Atlas.IDE.Assistants.Shell.SettingsSection.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Assistants\Source\Shell\Atlas.IDE.Assistants.Shell.Texts.pas"/>
         <DCCReference Include="Atlas.IDE.Assistants\Shell\Atlas.IDE.Assistants.Shell.Texts.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Features\ActivityBar\Hosting\Atlas.IDE.Base.ActivityBar.Hosting.Bar.pas"/>
@@ -2240,6 +2242,8 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.SessionTexts.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.Settings.pas"/>
         <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.Settings.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.SettingsSection.pas"/>
+        <DCCReference Include="Atlas.IDE.Debugger\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.SettingsSection.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.SettingsTexts.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.StepFilterFrame.pas">
             <Form>AtlasDebugStepFilterFrame</Form>
@@ -2620,8 +2624,6 @@
         <DCCReference Include="Atlas.IDE.Debugger\Framework\SettingLists\Atlas.IDE.Debugger.Framework.SettingLists.Folders.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Shell\Atlas.IDE.Debugger.Shell.Settings.pas"/>
         <DCCReference Include="Atlas.IDE.Debugger\Shell\Atlas.IDE.Debugger.Shell.Settings.Tests.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Shell\Atlas.IDE.Debugger.Shell.SettingsSection.pas"/>
-        <DCCReference Include="Atlas.IDE.Debugger\Shell\Atlas.IDE.Debugger.Shell.SettingsSection.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Adapters\Atlas.IDE.Designer.Adapters.FormLocate.pas"/>
         <DCCReference Include="Atlas.IDE.Designer\Adapters\Atlas.IDE.Designer.Adapters.FormLocate.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Features\Forms\Atlas.IDE.Designer.Forms.Contract.pas"/>

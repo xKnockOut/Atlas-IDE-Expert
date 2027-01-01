@@ -159,7 +159,8 @@
         <DCCReference Include="Source\Features\Instructions\Internals\Atlas.IDE.Assistants.Instructions.Internals.Settings.pas"/>
         <DCCReference Include="Source\Features\Instructions\Internals\Atlas.IDE.Assistants.Instructions.Internals.Texts.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Assistants.Shell.Settings.pas"/>
-        <DCCReference Include="Source\Shell\Atlas.IDE.Assistants.Shell.SettingsSection.pas"/>
+        <DCCReference Include="Source\Features\Access\Hosting\Atlas.IDE.Assistants.Access.Hosting.SettingsSection.pas"/>
+        <DCCReference Include="Source\Features\Ai\Hosting\Atlas.IDE.Assistants.Ai.Hosting.SettingsSection.pas"/>
         <DCCReference Include="Source\Features\Ai\Hosting\Atlas.IDE.Assistants.Ai.Hosting.IdePluginFrame.pas">
             <Form>AtlasAssistantsIdePluginFrame</Form>
             <FormType>dfm</FormType>
