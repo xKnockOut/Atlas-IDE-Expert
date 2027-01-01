@@ -20,9 +20,7 @@ Atlas.IDE.Base.Setup.Hosting.Window TAtlasSetupTexts.WhyText 11
 Atlas.IDE.Bookmarks.Marks.Hosting.Frame TAtlasBookmarksFrame.Refill 11
 Atlas.IDE.Bookmarks.Marks.Hosting.Frame TAtlasBookmarksFrame.TEvents.ListKeyDown 14
 Atlas.IDE.Bookmarks.Marks.Hosting.QuickColumn TAtlasIdeQuickColumn.PaintRow 11
-Atlas.IDE.Build.ErrorInsight.Hosting.Service TAtlasErrorInsightService.Evaluate 11
-Atlas.IDE.Build.InternalErrors.Hosting.Service TAtlasInternalErrorService.Evaluate 12
-Atlas.IDE.Build.Messages.Hosting.Service TAtlasBuildMessagesService.Execute 11
+Atlas.IDE.Build.InternalErrors.Hosting.Service TAtlasInternalErrorService.Evaluate 11
 Atlas.IDE.Build.OpenBuild.Hosting.Service TAtlasIdeOpenBuild.Tick 12
 Atlas.IDE.Build.PathEditor.Hosting.Dialog TAtlasPathEditorDialog.Perform 11
 Atlas.IDE.BuildPipeline.Pipeline.Hosting.Steps TAtlasBuildPipelineSteps.Gate 11

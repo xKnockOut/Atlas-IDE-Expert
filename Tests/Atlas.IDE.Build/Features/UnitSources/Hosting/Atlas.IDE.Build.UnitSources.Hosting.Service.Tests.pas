@@ -26,28 +26,14 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Dialogs.Contract,
+  Atlas.Tests.DialogCalls,
   Atlas.IDE.Build.UnitSources.Contract,
   Atlas.IDE.Build.UnitSources.Providers.Logic,
   Atlas.IDE.Build.UnitSources.Hosting.Texts,
   Atlas.IDE.Build.UnitSources.Hosting.Service;
 
-type
-  /// <summary>Was der Dienst angefragt und gemeldet hat.</summary>
-  TCalls = class
-  public
-    /// <summary>Rückruf der offenen Anfrage.</summary>
-    Done: TProc<string>;
-    /// <summary>Startet der Befehl?</summary>
-    Starts: Boolean;
-    /// <summary>Letzte Meldung.</summary>
-    Message: string;
-    /// <summary>Der Dienst; geht mit der Aufzeichnung.</summary>
-    Service: IAtlasDialogCommand;
-  end;
-
 /// <summary>Erzeugt in ACalls den Dienst mit Diensten, die in ACalls schreiben.</summary>
-procedure Install(ACalls: TCalls);
+procedure Install(ACalls: TAtlasDialogCalls);
 var
   mServices: TAtlasUnitSourcesServices;
 begin
@@ -72,36 +58,18 @@ begin
   ACalls.Service := TAtlasUnitSourcesService.Create(mServices);
 end;
 
-/// <summary>Neue Aufzeichnung mit eigenem Dienst, dessen Anfrage schon läuft.</summary>
-function Asked(AStarts: Boolean): TCalls;
-begin
-  Result := TCalls.Create;
-  Result.Starts := AStarts;
-  Install(Result);
-  Result.Service.Execute;
-end;
-
 { TAtlasUnitSourcesServiceTests }
 
 procedure TAtlasUnitSourcesServiceTests.AnswerAfterCloseIsDropped;
-var
-  mCalls: TCalls;
 begin
-  mCalls := Asked(True);
-  try
-    mCalls.Service.Close;
-    mCalls.Done('{}');
-    Assert.AreEqual('', mCalls.Message, 'keine Meldung nach dem Abmelden');
-  finally
-    mCalls.Free;
-  end;
+  TAtlasDialogCalls.CheckSilentAfterClose(Install);
 end;
 
 procedure TAtlasUnitSourcesServiceTests.UnreadableAnswerIsReported;
 var
-  mCalls: TCalls;
+  mCalls: TAtlasDialogCalls;
 begin
-  mCalls := Asked(True);
+  mCalls := TAtlasDialogCalls.Asked(Install, True);
   try
     mCalls.Done('');
     Assert.AreEqual(TAtlasUnitSourcesStrings.Text(TAtlasUnitSourcesTextId.NoAnswer), mCalls.Message);
@@ -112,9 +80,9 @@ end;
 
 procedure TAtlasUnitSourcesServiceTests.MissingServerIsReported;
 var
-  mCalls: TCalls;
+  mCalls: TAtlasDialogCalls;
 begin
-  mCalls := Asked(False);
+  mCalls := TAtlasDialogCalls.Asked(Install, False);
   try
     Assert.AreEqual(TAtlasUnitSourcesStrings.Text(TAtlasUnitSourcesTextId.NoServer), mCalls.Message);
   finally
