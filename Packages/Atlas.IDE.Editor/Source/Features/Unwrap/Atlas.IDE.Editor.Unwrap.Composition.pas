@@ -13,15 +13,18 @@ uses
   Atlas.IDE.Editor.Unwrap.Hosting.Command;
 
 type
+  /// <summary>Zusammensetzung des Features.</summary>
   TAtlasUnwrapComposition = record
+  private class var
+    FCommand: TAtlasIdeUnwrap;
   public
-    /// <summary>Befehle des Hostings.</summary>
+    /// <summary>Befehle des Hostings; ohne Install tun sie nichts.</summary>
     class function Actions: TAtlasUnwrapActions; static;
     /// <summary>Umschließung entfernen (#657) anmelden: ASession liefert die laufende Sitzung, AMessage schreibt
     /// das Ergebnis in die Meldungsansicht, ACodeEdits wendet die Änderung an.</summary>
     class procedure Install(const ASession: TAtlasUnwrapSessionFunc; const AMessage: TProc<string>;
       const ACodeEdits: IAtlasCodeEdits); static;
-    /// <summary>Hosting abmelden.</summary>
+    /// <summary>Hosting abmelden und freigeben.</summary>
     class procedure Uninstall; static;
   end;
 
@@ -38,29 +41,36 @@ begin
   Result.Command :=
     procedure
     begin
-      TAtlasIdeUnwrap.Run;
+      // RunCommand und CloseCommand nehmen auch nil (ohne Install).
+      TAtlasIdeUnwrap.RunCommand(FCommand);
     end;
   Result.Dismiss :=
     procedure
     begin
-      TAtlasIdeUnwrap.Dismiss;
+      TAtlasIdeUnwrap.CloseCommand(FCommand);
     end;
   Result.Modified :=
     procedure
     begin
-      TAtlasIdeUnwrap.EditorModified;
+      if FCommand <> nil then
+      begin
+        FCommand.EditorModified;
+      end;
     end;
 end;
 
 class procedure TAtlasUnwrapComposition.Install(const ASession: TAtlasUnwrapSessionFunc;
   const AMessage: TProc<string>; const ACodeEdits: IAtlasCodeEdits);
 begin
-  TAtlasIdeUnwrap.Install(ASession, AMessage, TAtlasUnwrapAnswers.New, ACodeEdits);
+  if FCommand = nil then
+  begin
+    FCommand := TAtlasIdeUnwrap.Create(ASession, AMessage, TAtlasUnwrapAnswers.New, ACodeEdits);
+  end;
 end;
 
 class procedure TAtlasUnwrapComposition.Uninstall;
 begin
-  TAtlasIdeUnwrap.Uninstall;
+  FreeAndNil(FCommand);
 end;
 
 end.
