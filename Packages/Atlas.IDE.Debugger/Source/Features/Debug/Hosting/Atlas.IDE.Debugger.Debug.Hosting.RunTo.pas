@@ -26,7 +26,6 @@ uses
   System.SysUtils,
   ToolsAPI,
   Atlas.IDE.Debugger.Debug.Contract.RunTo,
-  Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.Plugin.Notifications.MessageSink,
   Atlas.IDE.Debugger.Debug.Hosting.Listener,
   Atlas.IDE.Debugger.Debug.Contract,
@@ -109,6 +108,7 @@ type
 implementation
 
 uses
+  Atlas.IDE.Debugger.Debug.Hosting.Session,
   System.IOUtils,
   Atlas.Plugin.Files.DataFile,
   Atlas.Plugin.Settings.Access,
