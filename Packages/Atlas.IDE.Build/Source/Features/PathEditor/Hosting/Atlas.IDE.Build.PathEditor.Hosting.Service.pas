@@ -144,11 +144,7 @@ end;
 
 procedure TAtlasPathEditorService.Message(const AText: string);
 begin
-  // Ohne Meldungsansicht (Abbau läuft: Close leert die Dienste) bleibt die Meldung still.
-  if Assigned(FServices.Message) then
-  begin
-    FServices.Message(AText);
-  end;
+  TAtlasDialogs.Say(FServices.Message, AText);
 end;
 
 function TAtlasPathEditorService.Load(AKind: TAtlasPathKind; out ASource: TAtlasPathSource): Boolean;

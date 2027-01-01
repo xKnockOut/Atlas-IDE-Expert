@@ -96,15 +96,8 @@ begin
 end;
 
 procedure TAtlasProjectOptionsService.Message(const AText: string);
-var
-  mSink: TProc<string>;
 begin
-  // Ohne Meldungsansicht (Abbau läuft: Close leert die Dienste) bleibt die Meldung still.
-  mSink := FServices.Message;
-  if Assigned(mSink) then
-  begin
-    mSink(AText);
-  end;
+  TAtlasDialogs.Say(FServices.Message, AText);
 end;
 
 function TAtlasProjectOptionsService.Run(const AProjects: TArray<string>; AWithBase: Boolean;

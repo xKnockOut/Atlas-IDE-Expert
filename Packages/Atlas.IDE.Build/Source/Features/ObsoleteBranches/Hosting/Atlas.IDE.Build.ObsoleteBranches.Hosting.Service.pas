@@ -76,15 +76,8 @@ begin
 end;
 
 procedure TAtlasObsoleteBranchesService.Say(const AText: string);
-var
-  mMessage: TProc<string>;
 begin
-  mMessage := FServices.Message;
-  // Ohne Meldungsansicht (Abbau läuft: Close leert die Dienste) bleibt die Meldung still.
-  if Assigned(mMessage) then
-  begin
-    mMessage(AText);
-  end;
+  TAtlasDialogs.Say(FServices.Message, AText);
 end;
 
 procedure TAtlasObsoleteBranchesService.Fail(const AText: string);

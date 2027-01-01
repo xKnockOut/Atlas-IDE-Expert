@@ -117,11 +117,7 @@ end;
 
 procedure TAtlasExeSizeService.Say(const AText: string);
 begin
-  // Ohne Meldungsansicht (Abbau läuft: Close leert die Dienste) bleibt die Meldung still.
-  if (AText <> '') and Assigned(FServices.Message) then
-  begin
-    FServices.Message(AText);
-  end;
+  TAtlasDialogs.Say(FServices.Message, AText);
 end;
 
 procedure TAtlasExeSizeService.Finish(const AText: string);

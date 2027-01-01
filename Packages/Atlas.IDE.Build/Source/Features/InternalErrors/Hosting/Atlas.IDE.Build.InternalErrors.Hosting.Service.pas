@@ -151,10 +151,7 @@ end;
 
 procedure TAtlasInternalErrorService.Say(const AText: string);
 begin
-  if Assigned(FServices.Message) and (AText <> '') then
-  begin
-    FServices.Message(AText);
-  end;
+  TAtlasDialogs.Say(FServices.Message, AText);
 end;
 
 function TAtlasInternalErrorService.StepName(AStep: TAtlasFixStep): string;

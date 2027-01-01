@@ -103,12 +103,7 @@ end;
 
 procedure TAtlasOptionSearchService.Message(const AText: string);
 begin
-  // Ohne Meldungsansicht (Abbau läuft: Close leert die Dienste) bleibt die Meldung still.
-  if not Assigned(FServices.Message) then
-  begin
-    Exit;
-  end;
-  FServices.Message(AText);
+  TAtlasDialogs.Say(FServices.Message, AText);
 end;
 
 function TAtlasOptionSearchService.Ask(const AQuery: string; const ADone: TProc<string>): Boolean;

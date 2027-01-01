@@ -30,6 +30,8 @@ type
     procedure OwnerRunsAndClosesItsService;
     [Test]
     procedure OwnerWithoutServiceDoesNothing;
+    [Test]
+    procedure MessageIsSilentWithoutTextOrReceiver;
   end;
 
 implementation
@@ -319,6 +321,23 @@ begin
       TAtlasDialogs.Execute(nil);
       TAtlasDialogs.Close(nil);
     end);
+end;
+
+procedure TAtlasDialogFlowTests.MessageIsSilentWithoutTextOrReceiver;
+var
+  mSaid: string;
+  mMessage: TProc<string>;
+begin
+  mSaid := '';
+  mMessage :=
+    procedure(AText: string)
+    begin
+      mSaid := mSaid + '[' + AText + ']';
+    end;
+  TAtlasDialogs.Say(mMessage, 'gespeichert');
+  TAtlasDialogs.Say(mMessage, '');
+  TAtlasDialogs.Say(nil, 'niemand hört zu');
+  Assert.AreEqual('[gespeichert]', mSaid);
 end;
 
 initialization

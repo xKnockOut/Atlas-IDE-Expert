@@ -15,6 +15,7 @@ unit Atlas.Plugin.Dialogs.Flow;
 interface
 
 uses
+  System.SysUtils,
   Atlas.Plugin.Dialogs.Contract;
 
 type
@@ -56,6 +57,9 @@ type
     class procedure Execute(const AService: IAtlasDialogCommand); static;
     /// <summary>Meldet AService ab; nichts ohne Dienst. Seine Referenz lässt der Besitzer danach selbst los.</summary>
     class procedure Close(const AService: IAtlasDialogFlow); static;
+    /// <summary>Schreibt AText mit AMessage in die Meldungsansicht. Still bleibt es ohne Text und ohne AMessage: Ein
+    /// abgemeldeter Dienst hat seine Dienste vergessen.</summary>
+    class procedure Say(const AMessage: TProc<string>; const AText: string); static;
   end;
 
 implementation
@@ -129,6 +133,14 @@ begin
   if AService <> nil then
   begin
     AService.Close;
+  end;
+end;
+
+class procedure TAtlasDialogs.Say(const AMessage: TProc<string>; const AText: string);
+begin
+  if Assigned(AMessage) and (AText <> '') then
+  begin
+    AMessage(AText);
   end;
 end;
 
