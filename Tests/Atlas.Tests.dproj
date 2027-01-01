@@ -2626,6 +2626,8 @@
         <DCCReference Include="Atlas.IDE.Debugger\Shell\Atlas.IDE.Debugger.Shell.Settings.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Adapters\Atlas.IDE.Designer.Adapters.FormLocate.pas"/>
         <DCCReference Include="Atlas.IDE.Designer\Adapters\Atlas.IDE.Designer.Adapters.FormLocate.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Features\Forms\Atlas.IDE.Designer.Forms.Composition.pas"/>
+        <DCCReference Include="Atlas.IDE.Designer\Features\Forms\Atlas.IDE.Designer.Forms.Composition.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Features\Forms\Atlas.IDE.Designer.Forms.Contract.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Features\Forms\Contract\Atlas.IDE.Designer.Forms.Contract.Anchors.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Features\Forms\Contract\Atlas.IDE.Designer.Forms.Contract.ButtonBar.pas"/>
@@ -2710,10 +2712,10 @@
         <DCCReference Include="Atlas.IDE.Designer\Features\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.FormTextProps.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Features\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.KeptComponents.pas"/>
         <DCCReference Include="Atlas.IDE.Designer\Features\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.KeptComponents.Tests.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Features\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.LayoutLogic.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Features\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.LifeMark.pas"/>
         <DCCReference Include="Atlas.IDE.Designer\Features\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.LifeMark.Tests.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Features\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.ModelLogic.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Features\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.Logic.pas"/>
+        <DCCReference Include="Atlas.IDE.Designer\Features\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.Logic.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Features\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.NameDialog.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Features\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.Overlay.pas"/>
         <DCCReference Include="Atlas.IDE.Designer\Features\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.Overlay.Tests.pas"/>
@@ -2733,7 +2735,6 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Features\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.Snapshot.pas"/>
         <DCCReference Include="Atlas.IDE.Designer\Features\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.Snapshot.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Features\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.SpaceDialog.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Features\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.StateLogic.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Features\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.StructureFrame.pas">
             <Form>AtlasStructureFrame</Form>
             <FormType>dfm</FormType>
@@ -2746,7 +2747,6 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Features\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.Texts.pas"/>
         <DCCReference Include="Atlas.IDE.Designer\Features\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.Texts.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Features\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.TextsDialog.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Features\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.ToolLogic.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Features\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.ToolTexts.pas"/>
         <DCCReference Include="Atlas.IDE.Designer\Features\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.ToolTexts.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Features\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.ViewTexts.pas"/>
