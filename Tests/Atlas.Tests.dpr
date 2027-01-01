@@ -3419,6 +3419,8 @@ uses
   Atlas.IDE.Search.Find.Hosting.BarSnippets in '..\Packages\Atlas.IDE.Search\Source\Features\Find\Hosting\Atlas.IDE.Search.Find.Hosting.BarSnippets.pas',
   Atlas.IDE.Search.Find.Hosting.History in '..\Packages\Atlas.IDE.Search\Source\Features\Find\Hosting\Atlas.IDE.Search.Find.Hosting.History.pas',
   Atlas.IDE.Search.Find.Hosting.History.Tests in 'Atlas.IDE.Search\Features\Find\Hosting\Atlas.IDE.Search.Find.Hosting.History.Tests.pas',
+  Atlas.IDE.Search.Find.Hosting.HistoryFile in '..\Packages\Atlas.IDE.Search\Source\Features\Find\Hosting\Atlas.IDE.Search.Find.Hosting.HistoryFile.pas',
+  Atlas.IDE.Search.Find.Hosting.HistoryFile.Tests in 'Atlas.IDE.Search\Features\Find\Hosting\Atlas.IDE.Search.Find.Hosting.HistoryFile.Tests.pas',
   Atlas.IDE.Search.Find.Hosting.ReplaceFrame in '..\Packages\Atlas.IDE.Search\Source\Features\Find\Hosting\Atlas.IDE.Search.Find.Hosting.ReplaceFrame.pas' {AtlasSearchReplaceFrame: TFrame},
   Atlas.IDE.Search.Find.Hosting.ReplaceFrame.Tests in 'Atlas.IDE.Search\Features\Find\Hosting\Atlas.IDE.Search.Find.Hosting.ReplaceFrame.Tests.pas',
   Atlas.IDE.Search.Find.Hosting.Services in '..\Packages\Atlas.IDE.Search\Source\Features\Find\Hosting\Atlas.IDE.Search.Find.Hosting.Services.pas',

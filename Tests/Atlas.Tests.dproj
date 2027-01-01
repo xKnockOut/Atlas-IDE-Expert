@@ -3570,6 +3570,8 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Features\Find\Hosting\Atlas.IDE.Search.Find.Hosting.BarSnippets.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Features\Find\Hosting\Atlas.IDE.Search.Find.Hosting.History.pas"/>
         <DCCReference Include="Atlas.IDE.Search\Features\Find\Hosting\Atlas.IDE.Search.Find.Hosting.History.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Features\Find\Hosting\Atlas.IDE.Search.Find.Hosting.HistoryFile.pas"/>
+        <DCCReference Include="Atlas.IDE.Search\Features\Find\Hosting\Atlas.IDE.Search.Find.Hosting.HistoryFile.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Features\Find\Hosting\Atlas.IDE.Search.Find.Hosting.ReplaceFrame.pas">
             <Form>AtlasSearchReplaceFrame</Form>
             <FormType>dfm</FormType>
