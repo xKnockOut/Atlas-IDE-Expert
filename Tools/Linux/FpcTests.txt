@@ -3252,6 +3252,7 @@ Atlas.IDE.Welcome.Page.Providers.OwnTileNumbers.Tests
 Atlas.IDE.Welcome.Page.Internals.OwnTileCache.Tests
 Atlas.IDE.Welcome.Shell.OwnTileSettings.Tests
 Atlas.IDE.Designer.Forms.Hosting.Settings.Tests
+Atlas.IDE.Designer.Forms.Hosting.SettingsTexts.Tests
 Atlas.IDE.Designer.Forms.Internals.Settings.Tests
 Atlas.IDE.Welcome.Shell.Settings.Tests
 Adapters.JsonRpc.ChangedLines.Tests

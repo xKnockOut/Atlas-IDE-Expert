@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Designer.Shell.SettingsSection.Tests;
+﻿unit Atlas.IDE.Designer.Forms.Hosting.SettingsSection.Tests;
 
 // Abschnitt des Moduls Designer (#1456): Designer-Leiste mit Suche, Tab-Reihenfolge, Ausrichten und Gleiche
 // auswählen (#738), Im Designer zeigen (#511), Eigenschaften suchen (#524); Laden und Speichern über die Seite.
@@ -14,7 +14,7 @@ type
   [Category('Atlas.IDE.Designer')]
   TDesignerSettingsSectionTests = class
   private
-    FRegistrations: TArray<IAtlasRegistration>;
+    FRegistration: IAtlasRegistration;
   public
     [Setup]
     procedure Setup;
@@ -90,29 +90,55 @@ type
     procedure MagnifierRoundTrip;
     [Test]
     procedure UndoRoundTrip;
+    /// <summary>Ein gespeichertes Layout der IDE ist in der Liste gewählt, ein fremder Name bleibt als Text.</summary>
+    [Test]
+    procedure LayoutNameSelectsKnownLayout;
   end;
 
 implementation
 
 uses
+  System.SysUtils,
   Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Settings.TestSupport,
+  Atlas.IDE.Base.Core.SettingsSection,
+  Atlas.IDE.Base.Foundation.SettingsSections,
   Atlas.IDE.Base.Settings.Hosting.Page,
   Atlas.IDE.Base.Settings.Hosting.Page.TestSupport,
   Atlas.IDE.Designer.Forms.Hosting.Settings,
   Atlas.IDE.Designer.Forms.Internals.SelectionBar,
-  Atlas.IDE.Designer.Shell.SettingsSection;
+  Atlas.IDE.Designer.Forms.Composition,
+  Atlas.IDE.Designer.Forms.Hosting.SettingsSection;
 
 { TDesignerSettingsSectionTests }
 
+/// <summary>Abschnitt wie aus der Composition; ALayoutNames liefert die Layouts der IDE.</summary>
+function NewSection(const ALayoutNames: TFunc<TArray<string>>): IAtlasSettingsSection;
+begin
+  Result := TAtlasSettingsSectionAdapter.Create('atlas.designer',
+    TAtlasDesignerSettingsSection.Create(NewDesignerLogic.State.DesktopLayouts, ALayoutNames));
+end;
+
+/// <summary>Vorgaben mit AName als Layout des Designers.</summary>
+function LayoutSettings(const AName: string): TAtlasPluginSettings;
+var
+  mValues: TAtlasDesignerValues;
+begin
+  Result := TAtlasPluginSettings.Defaults;
+  mValues := TAtlasDesignerSettings.Defaults;
+  mValues.DesignerLayoutName := AName;
+  TAtlasDesignerSettings.StoreIn(mValues, Result);
+end;
+
 procedure TDesignerSettingsSectionTests.Setup;
 begin
-  FRegistrations := ProvideSections([TAtlasDesignerSettingsSection]);
+  FRegistration := ProvideSection(NewSection(nil));
 end;
 
 procedure TDesignerSettingsSectionTests.TearDown;
 begin
-  RevokeAll(FRegistrations);
+  FRegistration.Revoke;
+  FRegistration := nil;
 end;
 
 procedure TDesignerSettingsSectionTests.DesignerBarRoundTrip;
@@ -1066,6 +1092,33 @@ begin
     PutSetting(mSaved, 'DesignerUndoSteps', 1000);
     mSaved.Normalize;
     Assert.AreEqual(200, TAtlasDesignerSettings.From(mSaved).DesignerUndoSteps, 'Obergrenze');
+  finally
+    mPage.Free;
+  end;
+end;
+
+procedure TDesignerSettingsSectionTests.LayoutNameSelectsKnownLayout;
+var
+  mNames: TFunc<TArray<string>>;
+  mPage: TAtlasSettingsPage;
+  mSaved: TAtlasPluginSettings;
+begin
+  mNames :=
+    function: TArray<string>
+    begin
+      Result := TArray<string>.Create('Standard', 'Designer');
+    end;
+  FRegistration.Revoke;
+  FRegistration := ProvideSection(NewSection(mNames));
+  mPage := TAtlasSettingsPage.Create(nil);
+  try
+    mPage.LoadFrom(LayoutSettings('designer'));
+    Assert.AreEqual(1, ChoiceOf(mPage, 'DesignerLayoutName').Choice, 'Layout der IDE');
+    mPage.LoadFrom(LayoutSettings('Anderes'));
+    Assert.AreEqual(-1, ChoiceOf(mPage, 'DesignerLayoutName').Choice, 'fremder Name');
+    mSaved := TAtlasPluginSettings.Defaults;
+    mPage.SaveTo(mSaved);
+    Assert.AreEqual('Anderes', TAtlasDesignerSettings.From(mSaved).DesignerLayoutName);
   finally
     mPage.Free;
   end;
