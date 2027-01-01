@@ -29,7 +29,7 @@
 /// - Teil „AssistantContext“: Zustand der IDE für get_ide_context (#2050),
 ///   solange assistants.context an ist; den letzten Build bekommt er über
 ///   IAtlasBuildVerdictListener.
-/// - den Abschnitt mit dem Modulschalter im Optionsdialog und den Haken für die
+/// - die Abschnitte der Features Access (mit dem Modulschalter) und Ai im Optionsdialog und den Haken für die
 ///   Schlüssel der KI-Anbieter, „Verbindung testen“ und „Modelle abrufen“
 ///   (#2056, in Atlas.IDE.Assistants.Shell.AiKeys, ab der Anmeldung).
 /// - Teil „AssistantLink“: RAD Studio als verbundene IDE für Kommandozeilen-Assistenten (#2377), solange
@@ -75,8 +75,8 @@ uses
   Atlas.Text.Product.Version,
   Atlas.IDE.Base.Core.ModuleHost,
   Atlas.IDE.Base.Foundation.AiText,
-  Atlas.IDE.Base.Foundation.SettingsSections,
   Atlas.IDE.Base.Core.SettingsSection,
+  Atlas.Vcl.Options.Section,
   Atlas.IDE.Assistants.Shell.Marks,
   Atlas.IDE.Assistants.Core.IdeState,
   Atlas.IDE.Assistants.Shell.IdeAccess,
@@ -84,7 +84,8 @@ uses
   Atlas.IDE.Assistants.Shell.AiKeys,
   Atlas.IDE.Assistants.Instructions.Adapters.Command,
   Atlas.IDE.Assistants.Shell.Settings,
-  Atlas.IDE.Assistants.Shell.SettingsSection,
+  Atlas.IDE.Assistants.Access.Hosting.SettingsSection,
+  Atlas.IDE.Assistants.Ai.Hosting.SettingsSection,
   Atlas.IDE.Assistants.Adapters.Module,
   Atlas.IDE.Assistants.Shell.Parts,
   Atlas.IDE.Assistants.Shell.Texts;
@@ -146,11 +147,13 @@ begin
   StartAiProbe(GAi);
   // Text für andere Module (Zusammenfassen im Tracker, #2462); wer fragt, filtert nach aktiven Modulen.
   GScope.Provide(IAtlasAiText, mAiText);
-  GScope.Provide(IAtlasSettingsSectionProvider, TAtlasSettingsSectionSource.Create(
-    function: IAtlasSettingsSection
+  // Reihenfolge der Anmeldung = Reihenfolge der Zeilen auf der Seite: Modulschalter zuerst.
+  TAtlasSettingsSectionAdapter.ProvideIn(GScope, TAtlasAssistantsAccessSection);
+  TAtlasSettingsSectionAdapter.ProvideFrom(GScope,
+    function: TAtlasOptionsSection
     begin
-      Result := TAtlasAssistantsSettingsSection.Create(AiKeyHooks());
-    end) as IAtlasSettingsSectionProvider);
+      Result := TAtlasAssistantsAiSection.Create(AiKeyHooks());
+    end);
   // Anweisungsdateien für KI-Assistenten (#2615): Befehl, Menüeintrag und Hinweis nach dem Speichern.
   mInstructions := TAtlasIdeInstructions.Create(ModuleScope, TAtlasAssistantsIdeAccess.InstructionsServices) as
     IAtlasCommandSource;
