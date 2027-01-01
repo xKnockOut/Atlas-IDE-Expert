@@ -28,34 +28,12 @@ uses
   System.SysUtils,
   System.Classes,
   Atlas.Plugin.Diagnostics.Guard,
+  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.WorkerSlot;
 
 type
   /// <summary>Abschluss im Hauptthread: AOk, wenn AWork ohne Ausnahme endete; sonst AError mit der Meldung.</summary>
   TAtlasRequestDone = reference to procedure(AOk: Boolean; const AError: string);
-
-  /// <summary>Gilt, solange die Instanz lebt; eingereihte Abschlüsse prüfen es im Hauptthread.</summary>
-  IAtlasRequestAlive = interface
-    ['{6B8E2D4A-3F1C-4E7B-9A5D-2C8F1E6B4A93}']
-    /// <summary>Lebt der Besitzer noch?</summary>
-    function Alive: Boolean;
-    /// <summary>Besitzer abgebaut: Abschlüsse laufen danach nicht mehr.</summary>
-    procedure Kill;
-  end;
-
-  /// <summary>Marke eines Besitzers; lebt bis Kill. Auch für Besitzer, die selbst etwas in den Hauptthread einreihen
-  /// und vor dessen Ausführung freigegeben werden können.</summary>
-  TAtlasRequestAlive = class(TInterfacedObject, IAtlasRequestAlive)
-  private
-    FAlive: Boolean;
-  public
-    /// <summary>Lebende Marke.</summary>
-    constructor Create;
-    /// <inheritdoc/>
-    function Alive: Boolean;
-    /// <inheritdoc/>
-    procedure Kill;
-  end;
 
   TAtlasBackgroundRequest = class
   private
@@ -110,26 +88,7 @@ type
 implementation
 
 uses
-  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Lsp.Client;
-
-{ TAtlasRequestAlive }
-
-constructor TAtlasRequestAlive.Create;
-begin
-  inherited Create;
-  FAlive := True;
-end;
-
-function TAtlasRequestAlive.Alive: Boolean;
-begin
-  Result := FAlive;
-end;
-
-procedure TAtlasRequestAlive.Kill;
-begin
-  FAlive := False;
-end;
 
 { TAtlasBackgroundRequest }
 

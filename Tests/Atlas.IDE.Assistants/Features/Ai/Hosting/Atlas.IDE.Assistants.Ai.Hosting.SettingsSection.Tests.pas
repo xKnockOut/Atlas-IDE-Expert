@@ -1,8 +1,8 @@
-﻿unit Atlas.IDE.Assistants.Shell.SettingsSection.Tests;
+﻿unit Atlas.IDE.Assistants.Ai.Hosting.SettingsSection.Tests;
 
-// Seite „KI-Assistenten“ (#1906): Modulschalter, Schreiben in offene Dateien und Builds für KI-Assistenten auf
-// einer eigenen Seite des Moduls; die Werte bleiben unter ihren Schlüsseln. KI-Schattentext (#1922): Schalter
-// standardmäßig aus, Anbieter und Modell bleiben, der Schlüssel geht nur über die Haken der Komposition.
+// Seite „KI-Assistenten“ (#1906), Abschnitt des Features Ai; er steht wie in der Komposition unter dem des Features
+// Access. KI-Schattentext (#1922): Schalter standardmäßig aus, Anbieter und Modell bleiben, der Schlüssel geht nur
+// über die Haken der Komposition.
 // Anbieter der IDE (#2744, #2745): Quelle, Mitbenutzen, Name, Anmelden bei der IDE; Liste der Anbieter mit Status
 // und Funktionen, Auswahl ohne den eigenen Eintrag. Seite in Smart CodeInsight: Anbieter und Anfragen heute.
 
@@ -10,27 +10,23 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Atlas.Plugin.Registration.Contract;
+  Atlas.Plugin.Registration.Contract,
+  Atlas.IDE.Assistants.Ai.Hosting.SettingsSection;
 
 type
   [TestFixture]
   [Category('Atlas.IDE.Assistants')]
-  TAssistantsSettingsSectionTests = class
+  TAssistantsAiSectionTests = class
   private
     FRegistrations: TArray<IAtlasRegistration>;
+    /// <summary>Meldet statt der Abschnitte aus Setup den von Access und ASection an, deren Knöpfe der Test
+    /// erreicht.</summary>
+    procedure ProvideOwn(ASection: TAtlasAssistantsAiSection);
   public
     [Setup]
     procedure Setup;
     [TearDown]
     procedure TearDown;
-    [Test]
-    procedure OwnPageRoundTrips;
-    /// <summary>Randmarken geänderter Zeilen (#2616): standardmäßig an, abschaltbar.</summary>
-    [Test]
-    procedure EditMarksRoundTrip;
-    /// <summary>#2377: Verbundene IDE, Vorgabe aus, Auswahl und Vergleich an.</summary>
-    [Test]
-    procedure LinkSettingsRoundTrip;
     [Test]
     procedure AiGhostSettingsRoundTrip;
     [Test]
@@ -59,133 +55,42 @@ uses
   Vcl.StdCtrls,
   Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Settings.TestSupport,
+  Atlas.IDE.Base.Core.SettingsSection,
   Atlas.IDE.Base.Foundation.SettingsSections,
   Atlas.IDE.Base.Settings.Hosting.Page,
   Atlas.IDE.Base.Settings.Hosting.Page.TestSupport,
-  Atlas.IDE.Assistants.Access.Internals.Settings,
+  Atlas.IDE.Assistants.Access.Hosting.SettingsSection,
   Atlas.IDE.Assistants.Ai.Contract.IdeAi,
   Atlas.IDE.Assistants.Ai.Hosting.IdePluginView,
   Atlas.IDE.Assistants.Ai.Hosting.IdePluginFrame,
   Atlas.IDE.Assistants.Ai.Internals.Settings,
-  Atlas.IDE.Assistants.Instructions.Internals.Settings,
-  Atlas.IDE.Assistants.Shell.Settings,
-  Atlas.IDE.Assistants.Shell.SettingsSection,
-  Atlas.IDE.Assistants.Ai.Contract.Settings;
+  Atlas.IDE.Assistants.Ai.Contract.Settings,
+  Atlas.IDE.Assistants.Shell.Settings;
 
-{ TAssistantsSettingsSectionTests }
+{ TAssistantsAiSectionTests }
 
-procedure TAssistantsSettingsSectionTests.Setup;
+procedure TAssistantsAiSectionTests.Setup;
 begin
-  FRegistrations := ProvideSections([TAtlasAssistantsSettingsSection]);
+  FRegistrations := ProvideSections([TAtlasAssistantsAccessSection, TAtlasAssistantsAiSection]);
 end;
 
-procedure TAssistantsSettingsSectionTests.TearDown;
+procedure TAssistantsAiSectionTests.TearDown;
 begin
   RevokeAll(FRegistrations);
 end;
 
-procedure TAssistantsSettingsSectionTests.OwnPageRoundTrips;
+procedure TAssistantsAiSectionTests.ProvideOwn(ASection: TAtlasAssistantsAiSection);
 var
-  mPage: TAtlasSettingsPage;
-  mSaved: TAtlasPluginSettings;
+  mProvided: IAtlasSettingsSection;
 begin
-  mPage := TAtlasSettingsPage.Create(nil);
-  try
-    mPage.LoadFrom(TAtlasPluginSettings.Defaults);
-    Assert.IsTrue(CheckOf(mPage, 'McpBuild').Checked, 'Builds für KI-Assistenten standardmäßig an');
-    Assert.AreSame(SheetOf(CheckOf(mPage, 'AssistantsEnabled')), SheetOf(CheckOf(mPage, 'McpBuild')),
-      'alle Schalter auf der Seite des Moduls');
-    Assert.AreSame(SheetOf(CheckOf(mPage, 'AssistantsEnabled')), SheetOf(CheckOf(mPage, 'AssistantsEdit')));
-    // Debuggen durch KI-Assistenten (#1874): Vorgabe aus, Leiste an, alles auf derselben Seite.
-    Assert.IsFalse(CheckOf(mPage, 'DebugMcp').Checked, 'Debuggen durch KI-Assistenten standardmäßig aus');
-    Assert.IsFalse(CheckOf(mPage, 'DebugMcpSideEffects').Checked);
-    Assert.IsFalse(CheckOf(mPage, 'DebugMcpModify').Checked);
-    Assert.IsFalse(CheckOf(mPage, 'DebugMcpAttach').Checked);
-    Assert.IsTrue(CheckOf(mPage, 'DebugMcpBanner').Checked);
-    Assert.AreSame(SheetOf(CheckOf(mPage, 'AssistantsEnabled')), SheetOf(CheckOf(mPage, 'DebugMcp')));
-    CheckOf(mPage, 'DebugMcp').Checked := True;
-    Assert.AreSame(SheetOf(CheckOf(mPage, 'AssistantsEnabled')), SheetOf(CheckOf(mPage, 'AssistantsBanner')),
-      'Anzeige mit Pause auf der Seite des Moduls (#1906)');
-    Assert.IsTrue(CheckOf(mPage, 'AssistantsBanner').Checked, 'Anzeige standardmäßig an');
-    // #2615: Hinweis auf veraltete Anweisungsdateien, standardmäßig an, auf derselben Seite.
-    Assert.IsTrue(CheckOf(mPage, 'AssistantsInstructionsHint').Checked);
-    Assert.AreSame(SheetOf(CheckOf(mPage, 'AssistantsEnabled')), SheetOf(CheckOf(mPage, 'AssistantsInstructionsHint')));
-    CheckOf(mPage, 'AssistantsInstructionsHint').Checked := False;
-    CheckOf(mPage, 'McpBuild').Checked := False;
-    mSaved := TAtlasPluginSettings.Defaults;
-    mPage.SaveTo(mSaved);
-    Assert.IsFalse(TAtlasAssistantsShellSettings.From(mSaved).McpBuild, 'abschaltbar, Schlüssel unverändert');
-    Assert.IsFalse(TAtlasInstructionsSettings.From(mSaved).AssistantsInstructionsHint);
-    Assert.IsTrue(TAtlasAssistantsShellSettings.From(mSaved).DebugMcp, 'einschaltbar');
-    mPage.LoadFrom(mSaved);
-    Assert.IsFalse(CheckOf(mPage, 'McpBuild').Checked);
-    // IDE-Zustand für get_ide_context (#2050) auf derselben Seite, standardmäßig an.
-    Assert.AreSame(SheetOf(CheckOf(mPage, 'AssistantsEnabled')), SheetOf(CheckOf(mPage, 'AssistantsContext')));
-    Assert.IsTrue(CheckOf(mPage, 'AssistantsContextSelection').Checked);
-    CheckOf(mPage, 'AssistantsContext').Checked := False;
-    mPage.SaveTo(mSaved);
-    Assert.IsFalse(TAtlasAssistantsShellSettings.From(mSaved).AssistantsContext);
-    // Zurückhalten (#2605), Fragen in der IDE (#2620) und KI-Protokoll (#2049): standardmäßig an, abschaltbar.
-    Assert.AreSame(SheetOf(CheckOf(mPage, 'AssistantsEnabled')),
-      SheetOf(CheckOf(mPage, 'AssistantsEditHoldModified')));
-    Assert.IsTrue(CheckOf(mPage, 'AssistantsEditHoldModified').Checked);
-    Assert.IsTrue(CheckOf(mPage, 'AssistantsQuestionsInIde').Checked);
-    Assert.IsTrue(CheckOf(mPage, 'AssistantsLog').Checked);
-    CheckOf(mPage, 'AssistantsEditHoldModified').Checked := False;
-    CheckOf(mPage, 'AssistantsQuestionsInIde').Checked := False;
-    CheckOf(mPage, 'AssistantsLog').Checked := False;
-    mPage.SaveTo(mSaved);
-    Assert.IsFalse(TAtlasAssistantsAccessSettings.From(mSaved).AssistantsEditHoldModified);
-    Assert.IsFalse(TAtlasAssistantsShellSettings.From(mSaved).AssistantsQuestionsInIde);
-    Assert.IsFalse(TAtlasAssistantsShellSettings.From(mSaved).AssistantsLog);
-  finally
-    mPage.Free;
-  end;
+  mProvided := TAtlasSettingsSectionAdapter.Create('atlas.assistants', ASection);
+  RevokeAll(FRegistrations);
+  FRegistrations := ProvideSections([TAtlasAssistantsAccessSection]);
+  SetLength(FRegistrations, Length(FRegistrations) + 1);
+  FRegistrations[High(FRegistrations)] := ProvideSection(mProvided);
 end;
 
-procedure TAssistantsSettingsSectionTests.EditMarksRoundTrip;
-var
-  mPage: TAtlasSettingsPage;
-  mSaved: TAtlasPluginSettings;
-begin
-  mPage := TAtlasSettingsPage.Create(nil);
-  try
-    mPage.LoadFrom(TAtlasPluginSettings.Defaults);
-    Assert.AreSame(SheetOf(CheckOf(mPage, 'AssistantsEnabled')), SheetOf(CheckOf(mPage, 'AssistantsEditMarks')));
-    Assert.IsTrue(CheckOf(mPage, 'AssistantsEditMarks').Checked);
-    CheckOf(mPage, 'AssistantsEditMarks').Checked := False;
-    mSaved := TAtlasPluginSettings.Defaults;
-    mPage.SaveTo(mSaved);
-    Assert.IsFalse(TAtlasAssistantsShellSettings.From(mSaved).AssistantsEditMarks);
-  finally
-    mPage.Free;
-  end;
-end;
-
-procedure TAssistantsSettingsSectionTests.LinkSettingsRoundTrip;
-var
-  mPage: TAtlasSettingsPage;
-  mSaved: TAtlasPluginSettings;
-begin
-  mPage := TAtlasSettingsPage.Create(nil);
-  try
-    mPage.LoadFrom(TAtlasPluginSettings.Defaults);
-    mSaved := TAtlasPluginSettings.Defaults;
-    Assert.AreSame(SheetOf(CheckOf(mPage, 'AssistantsEnabled')), SheetOf(CheckOf(mPage, 'AssistantsLink')));
-    Assert.IsFalse(CheckOf(mPage, 'AssistantsLink').Checked, 'Kopplung standardmäßig aus');
-    Assert.IsTrue(CheckOf(mPage, 'AssistantsLinkShareSelection').Checked);
-    Assert.IsTrue(CheckOf(mPage, 'AssistantsLinkDiffPreview').Checked);
-    CheckOf(mPage, 'AssistantsLink').Checked := True;
-    CheckOf(mPage, 'AssistantsLinkDiffPreview').Checked := False;
-    mPage.SaveTo(mSaved);
-    Assert.IsTrue(mSaved.AssistantsLink, 'einschaltbar');
-    Assert.IsFalse(TAtlasAssistantsAccessSettings.From(mSaved).AssistantsLinkDiffPreview);
-  finally
-    mPage.Free;
-  end;
-end;
-
-procedure TAssistantsSettingsSectionTests.AiGhostSettingsRoundTrip;
+procedure TAssistantsAiSectionTests.AiGhostSettingsRoundTrip;
 var
   mAi: TAtlasAiValues;
   mPage: TAtlasSettingsPage;
@@ -210,16 +115,13 @@ begin
   end;
 end;
 
-procedure TAssistantsSettingsSectionTests.KeyButtonsUseTheHooks;
+procedure TAssistantsAiSectionTests.KeyButtonsUseTheHooks;
 var
-  mSection: TAtlasAssistantsSettingsSection;
-  mProvided: IAtlasSettingsSection;
+  mSection: TAtlasAssistantsAiSection;
   mPage: TAtlasSettingsPage;
   mHooks: TAtlasAssistantsKeyHooks;
   mStored, mDeleted: string;
 begin
-  // Eigene Registrierung mit einer Instanz, deren Knöpfe der Test erreicht.
-  RevokeAll(FRegistrations);
   mStored := '';
   mDeleted := '';
   mHooks := Default(TAtlasAssistantsKeyHooks);
@@ -246,9 +148,8 @@ begin
       AKey := ' k1 ';
       Result := True;
     end;
-  mSection := TAtlasAssistantsSettingsSection.Create(mHooks);
-  mProvided := mSection;
-  FRegistrations := [ProvideSection(mProvided)];
+  mSection := TAtlasAssistantsAiSection.Create(mHooks);
+  ProvideOwn(mSection);
   mPage := TAtlasSettingsPage.Create(nil);
   try
     mPage.LoadFrom(TAtlasPluginSettings.Defaults);
@@ -265,15 +166,13 @@ begin
   end;
 end;
 
-procedure TAssistantsSettingsSectionTests.ProviderChangeFreesKeyButtons;
+procedure TAssistantsAiSectionTests.ProviderChangeFreesKeyButtons;
 var
-  mSection: TAtlasAssistantsSettingsSection;
-  mProvided: IAtlasSettingsSection;
+  mSection: TAtlasAssistantsAiSection;
   mPage: TAtlasSettingsPage;
   mHooks: TAtlasAssistantsKeyHooks;
   mSettings: TAtlasPluginSettings;
 begin
-  RevokeAll(FRegistrations);
   mHooks := Default(TAtlasAssistantsKeyHooks);
   mHooks.Has :=
     function(AId: string): Boolean
@@ -289,9 +188,8 @@ begin
     procedure(AId: string)
     begin
     end;
-  mSection := TAtlasAssistantsSettingsSection.Create(mHooks);
-  mProvided := mSection;
-  FRegistrations := [ProvideSection(mProvided)];
+  mSection := TAtlasAssistantsAiSection.Create(mHooks);
+  ProvideOwn(mSection);
   mPage := TAtlasSettingsPage.Create(nil);
   try
     mSettings := TAtlasPluginSettings.Defaults;
@@ -314,7 +212,7 @@ begin
   end;
 end;
 
-procedure TAssistantsSettingsSectionTests.IdeProviderSettingsRoundTrip;
+procedure TAssistantsAiSectionTests.IdeProviderSettingsRoundTrip;
 var
   mAssistants: TAtlasAssistantsShellValues;
   mPage: TAtlasSettingsPage;
@@ -377,14 +275,12 @@ begin
   Result := LabelWith(AParent, AText) <> nil;
 end;
 
-procedure TAssistantsSettingsSectionTests.IdeProvidersAreListed;
+procedure TAssistantsAiSectionTests.IdeProvidersAreListed;
 var
-  mSection: TAtlasAssistantsSettingsSection;
-  mProvided: IAtlasSettingsSection;
+  mSection: TAtlasAssistantsAiSection;
   mPage: TAtlasSettingsPage;
   mHooks: TAtlasAssistantsKeyHooks;
 begin
-  RevokeAll(FRegistrations);
   mHooks := Default(TAtlasAssistantsKeyHooks);
   mHooks.IdeProviders :=
     function: TArray<TAtlasIdeAiProvider>
@@ -392,9 +288,8 @@ begin
       Result := TArray<TAtlasIdeAiProvider>.Create(
         TAtlasIdeAiProvider.Make('OpenAI', True, [TAtlasIdeAiFeature.Chat, TAtlasIdeAiFeature.Instruction]));
     end;
-  mSection := TAtlasAssistantsSettingsSection.Create(mHooks);
-  mProvided := mSection;
-  FRegistrations := [ProvideSection(mProvided)];
+  mSection := TAtlasAssistantsAiSection.Create(mHooks);
+  ProvideOwn(mSection);
   mPage := TAtlasSettingsPage.Create(nil);
   try
     mPage.LoadFrom(TAtlasPluginSettings.Defaults);
@@ -407,15 +302,13 @@ begin
   end;
 end;
 
-procedure TAssistantsSettingsSectionTests.IdeListRowGrowsWithProviders;
+procedure TAssistantsAiSectionTests.IdeListRowGrowsWithProviders;
 var
-  mSection: TAtlasAssistantsSettingsSection;
-  mProvided: IAtlasSettingsSection;
+  mSection: TAtlasAssistantsAiSection;
   mPage: TAtlasSettingsPage;
   mHooks: TAtlasAssistantsKeyHooks;
   mList: TLabel;
 begin
-  RevokeAll(FRegistrations);
   mHooks := Default(TAtlasAssistantsKeyHooks);
   mHooks.IdeProviders :=
     function: TArray<TAtlasIdeAiProvider>
@@ -429,9 +322,8 @@ begin
           [TAtlasIdeAiFeature.Chat]);
       end;
     end;
-  mSection := TAtlasAssistantsSettingsSection.Create(mHooks);
-  mProvided := mSection;
-  FRegistrations := [ProvideSection(mProvided)];
+  mSection := TAtlasAssistantsAiSection.Create(mHooks);
+  ProvideOwn(mSection);
   mPage := TAtlasSettingsPage.Create(nil);
   try
     mPage.LoadFrom(TAtlasPluginSettings.Defaults);
@@ -443,7 +335,7 @@ begin
   end;
 end;
 
-procedure TAssistantsSettingsSectionTests.ProviderLinesShowStateAndFeatures;
+procedure TAssistantsAiSectionTests.ProviderLinesShowStateAndFeatures;
 var
   mLines: string;
 begin
@@ -458,7 +350,7 @@ begin
   Assert.AreNotEqual('', TAtlasAssistantsIdeRows.ProviderLines(nil), 'ohne Anbieter ein Hinweis');
 end;
 
-procedure TAssistantsSettingsSectionTests.PluginFrameTexts;
+procedure TAssistantsAiSectionTests.PluginFrameTexts;
 var
   mView: TAtlasIdePluginFrameView;
   mFrame: TAtlasAssistantsIdePluginFrame;
@@ -483,6 +375,6 @@ begin
 end;
 
 initialization
-  TDUnitX.RegisterTestFixture(TAssistantsSettingsSectionTests);
+  TDUnitX.RegisterTestFixture(TAssistantsAiSectionTests);
 
 end.

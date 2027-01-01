@@ -10,7 +10,7 @@ uses
   System.SysUtils,
   Vcl.Controls,
   Atlas.IDE.Assistants.Access.Contract.DebugBar,
-  Atlas.Plugin.Lsp.BackgroundRequest,
+  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.ToolsApi.EditorBars.Host;
 
 type
@@ -43,7 +43,6 @@ uses
   Atlas.Plugin.Style.Palette,
   Atlas.ToolsApi.Theme.Style,
   Atlas.Plugin.Settings.Access,
-  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.IDE.Assistants.Access.Hosting.DebugBarView;
 
 { TAtlasIdeAssistantDebugBar }

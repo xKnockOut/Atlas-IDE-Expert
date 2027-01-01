@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Debugger.Shell.SettingsSection.Tests;
+﻿unit Atlas.IDE.Debugger.Debug.Hosting.SettingsSection.Tests;
 
 // Abschnitt „Debuggen“ des Moduls Debugger (#1456): Die Optionsseite holt ihn vom Anbieter des Moduls; ohne das
 // Modul fehlt der Reiter. Geprüft werden Laden und Speichern aller Werte über die Seite,
@@ -9,7 +9,7 @@ interface
 uses
   DUnitX.TestFramework,
   Atlas.IDE.Base.Foundation.SettingsSections,
-  Atlas.IDE.Debugger.Shell.SettingsSection,
+  Atlas.IDE.Debugger.Debug.Hosting.SettingsSection,
   Atlas.Plugin.Registration.Contract;
 
 type
@@ -58,8 +58,11 @@ uses
   Atlas.Plugin.Settings.PageNames,
   Atlas.Text.StepFilter,
   Atlas.Plugin.Localization.Strings,
+  Atlas.IDE.Base.Core.SettingsSection,
   Atlas.IDE.Base.Settings.Hosting.Page,
   Atlas.IDE.Base.Settings.Hosting.Page.TestSupport,
+  Atlas.IDE.Debugger.Debug.Providers.EventLog,
+  Atlas.IDE.Debugger.Debug.Contract.EventLog,
   Atlas.IDE.Debugger.Debug.Hosting.Settings,
   Atlas.IDE.Debugger.Debug.Internals.Settings,
   Atlas.IDE.Debugger.Shell.Settings;
@@ -67,9 +70,12 @@ uses
 { TDebugSettingsSectionTests }
 
 procedure TDebugSettingsSectionTests.Setup;
+var
+  mEventLog: IAtlasDebugEventLogLogic;
 begin
-  FSection := TAtlasDebugSettingsSection.Create;
-  FSectionRef := FSection;
+  mEventLog := TAtlasDebugEventLogLogic.Create;
+  FSection := TAtlasDebugSettingsSection.Create(mEventLog);
+  FSectionRef := TAtlasSettingsSectionAdapter.Create('atlas.debugger', FSection);
   FRegistration := ProvideSection(FSectionRef);
 end;
 

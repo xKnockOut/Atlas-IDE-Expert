@@ -8,6 +8,8 @@ interface
 const
   /// <summary>Werte für assistants.provider; der erste heißt „keiner“.</summary>
   cAssistantsProviderNames: array[0..2] of string = ('none', 'anthropic', 'openai-compatible');
+  /// <summary>Werte für assistants.textSource (#2744); der erste ist die Vorgabe.</summary>
+  cAssistantsTextSources: array[0..2] of string = ('ide', 'own', 'none');
   /// <summary>Höchstwert für assistants.openaiCompatible.timeoutMs.</summary>
   cMaxAssistantsOpenAiTimeoutMs = 30000;
   /// <summary>Vorgabe für assistants.openaiCompatible.timeoutMs.</summary>
