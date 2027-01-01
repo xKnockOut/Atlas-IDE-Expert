@@ -27,6 +27,8 @@ type
     Logger: ILogger;
     /// <summary>Offene Dokumente; ihr Text gilt vor der Platte.</summary>
     Documents: IDocumentStore;
+    /// <summary>Vorgabe-Kodierungen je Ordner (#121).</summary>
+    Encodings: IFolderEncodings;
     /// <summary>Prüfkontext des Servers; die Prüfung nimmt daraus Index und Projekt.</summary>
     RuleContextFor: TRuleContextProvider;
     /// <summary>Laden Projekte oder Index noch?</summary>
@@ -114,10 +116,11 @@ end;
 function TShellChangesCheck.CheckServices: TChangesCheckServices;
 begin
   Result := Default(TChangesCheckServices);
+  Result.Encodings := FServices.Encodings;
   Result.Vcs :=
     function(const ACancelled: TFunc<Boolean>): TCoreVcsAccess
     begin
-      Result := TShellPlatformAdapters.CancellableVcsAccess(ACancelled);
+      Result := TShellPlatformAdapters.CancellableVcsAccess(FServices.Encodings, ACancelled);
     end;
   Result.Rules := TShellLinterRules.Create.CheckAll;
   Result.InstalledVersions :=

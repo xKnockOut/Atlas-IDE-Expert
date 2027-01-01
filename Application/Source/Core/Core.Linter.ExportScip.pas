@@ -39,7 +39,6 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Documents.AtomicFile,
-  Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Findings.Output,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Product.Version,
@@ -128,11 +127,6 @@ type
     property Counts: TScipCounts read FCounts;
   end;
 
-function ReadScipText(const AFileName: string; out AText: string): Boolean;
-begin
-  Result := TLinterFiles.ReadText(AFileName, AText);
-end;
-
 /// <summary>Units des Ziels nach Dateiname, damit die Datei über Läufe gleich bleibt.</summary>
 function SortedUnits(const AUnits: TArray<TUnitIndex>): TArray<TUnitIndex>;
 begin
@@ -171,7 +165,11 @@ begin
   SetLength(FSlots, Length(FUnits));
   mSource := Default(TScipExportSource);
   mSource.Index := AProject.Index;
-  mSource.ReadText := ReadScipText;
+  mSource.ReadText :=
+    function(const AFileName: string; out AText: string): Boolean
+    begin
+      Result := AProject.ReadText(AFileName, AText);
+    end;
   mSource.Root := AProject.Root;
   mSource.UnitChoice := AProject.UnitChoice();
   SetLength(mSource.Files, Length(FUnits));
@@ -312,7 +310,7 @@ var
 begin
   mWatch := TStopwatch.StartNew;
   mSettings := TLinterSettings.Load(ATarget.ConfigRoot);
-  TFileEncodingDefaults.SetFolder(ATarget.ConfigRoot, mSettings.DefaultEncoding);
+  AHost.Encodings.SetFolder(ATarget.ConfigRoot, mSettings.DefaultEncoding);
   mWriter := nil;
   mRun := nil;
   mProject := TLinterProjectIndex.Create(AOptions, ATarget, mSettings, AHost);

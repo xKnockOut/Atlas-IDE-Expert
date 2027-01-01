@@ -18,7 +18,8 @@ interface
 uses
   System.SysUtils,
   System.Generics.Collections,
-  Atlas.Common.Projects.Contract;
+  Atlas.Common.Projects.Contract,
+  Atlas.Common.Documents.Contract;
 
 type
   TDprojOptions = record
@@ -38,7 +39,8 @@ type
     class function Read(const AFileName, AText: string; const AOptions: TDprojOptions): TProjectInfo; static;
     /// <summary>Liest die Datei von der Platte (Kodierung wird erkannt) und wertet sie aus. Mit einem Merge-Konflikt
     /// gilt wie bei Units und Formularen die eigene Fassung.</summary>
-    class function Load(const AFileName: string; const AOptions: TDprojOptions): TProjectInfo; static;
+    class function Load(const AFileName: string; const AOptions: TDprojOptions;
+      const AEncodings: IFileEncodings): TProjectInfo; static;
     /// <summary>'' wenn AConfig und APlatform ('' = unverändert) im Projekt vorkommen, sonst der Grund (#46).</summary>
     class function CheckTarget(const AProject: TProjectInfo; const AConfig, APlatform: string): string; static;
     /// <summary>Ebene aus der Herkunft einer Eigenschaft (TProjectInfo.PropertyOrigins): AIsBase bei der Ebene
@@ -454,13 +456,14 @@ begin
   end;
 end;
 
-class function TDprojReader.Load(const AFileName: string; const AOptions: TDprojOptions): TProjectInfo;
+class function TDprojReader.Load(const AFileName: string; const AOptions: TDprojOptions;
+  const AEncodings: IFileEncodings): TProjectInfo;
 var
   mFileFormat: TFileFormat;
   mBlocks: TArray<TConflictBlock>;
 begin
-  Result := Read(AFileName, TConflictMarkers.OwnVersion(TFileEncoding.LoadFromFile(AFileName, mFileFormat), mBlocks),
-    AOptions);
+  Result := Read(AFileName, TConflictMarkers.OwnVersion(TFileEncoding.LoadFromFile(AFileName, AEncodings, mFileFormat),
+    mBlocks), AOptions);
 end;
 
 class function TDprojReader.ParseOrigin(const AOrigin: string; out AIsBase: Boolean; out AConfig,

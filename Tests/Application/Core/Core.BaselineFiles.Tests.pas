@@ -43,7 +43,7 @@ procedure WriteText(const AFileName, AText: string);
 var
   mDisk: IIndexFileSystem;
 begin
-  mDisk := TDiskIndexFileSystem.Create;
+  mDisk := TDiskIndexFileSystem.Create(nil);
   TCoreBaselineFiles.Write(mDisk, AFileName, AText);
 end;
 

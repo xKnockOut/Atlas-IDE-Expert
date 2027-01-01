@@ -286,12 +286,12 @@ begin
   WriteFile('A.pas', 'unit A; interface type TA = class end; implementation end.');
   WriteFile('P.dpr', 'program P; begin end.');
   mFiles := TArray<string>.Create(Path('A.pas'), Path('P.dpr'));
-  Assert.AreEqual(1, Integer(Length(TLinterFiles.Programs(mFiles))));
-  Assert.IsTrue(TLinterFiles.Programs(mFiles)[0].StartsWith('program P'));
-  Assert.AreEqual(0, Integer(Length(TLinterFiles.Packages(mFiles))));
-  Assert.IsFalse(TLinterFiles.ReadText(Path('Fehlt.pas'), mText));
+  Assert.AreEqual(1, Integer(Length(TLinterFiles.Programs(mFiles, nil))));
+  Assert.IsTrue(TLinterFiles.Programs(mFiles, nil)[0].StartsWith('program P'));
+  Assert.AreEqual(0, Integer(Length(TLinterFiles.Packages(mFiles, nil))));
+  Assert.IsFalse(TLinterFiles.ReadText(Path('Fehlt.pas'), nil, mText));
   Assert.AreEqual('', mText);
-  mIndex := TLinterFiles.IndexOf(mFiles + [Path('Fehlt.pas')], TLinterFiles.SourcesOf(nil, nil));
+  mIndex := TLinterFiles.IndexOf(mFiles + [Path('Fehlt.pas')], TLinterFiles.DiskSourcesOf(nil, nil, nil));
   Assert.AreEqual(2, mIndex.UnitCount, 'die fehlende Datei fällt weg');
 end;
 
@@ -301,7 +301,7 @@ var
   mFileName, mText: string;
 begin
   WriteFile('Teil.inc', 'Platte');
-  mSource := TLinterFiles.SourcesOf(['PROBE'], nil)(Path('A.pas'));
+  mSource := TLinterFiles.DiskSourcesOf(['PROBE'], nil, nil)(Path('A.pas'));
   Assert.AreEqual('PROBE', mSource.Defines[0]);
   Assert.IsTrue(mSource.ResolveInclude('Teil.inc', Path('A.pas'), mFileName, mText));
   Assert.AreEqual('Platte', mText);
@@ -472,7 +472,7 @@ var
   mPrograms: TArray<string>;
   mTestUnit: TTestUnitSettings;
 begin
-  mProject := TLinterIndex.ProjectOf(Path('A.pas'), nil, nil, nil);
+  mProject := TLinterIndex.ProjectOf(Path('A.pas'), nil, nil, nil, nil);
   Assert.AreEqual(TPath.GetFullPath(Path('A.pas')), mProject.FileName);
   Assert.AreEqual('', mProject.Name);
   mSettings := TServerSettings.Default;
@@ -537,10 +537,10 @@ end;
 function NewGroup(const ARoot: string; const AIndex: ISymbolIndex): TCoreWorkspaceGroup;
 begin
   Result := TCoreWorkspaceGroup.Create(ARoot, TDocumentStore.Create, TLogger.Create, AIndex, 'atlas-test-query',
-    TShellPlatformAdapters.WorkspaceFactories,
+    TShellPlatformAdapters.WorkspaceFactories(nil),
     function(const AFileName: string; out AText: string): Boolean
     begin
-      Result := TCoreBootstrap.ReadSourceText(AFileName, AText);
+      Result := TCoreBootstrap.ReadSourceText(AFileName, nil, AText);
     end);
 end;
 
@@ -603,7 +603,7 @@ begin
   mCheck.Settings := TServerSettings.Default;
   mCheck.RelativePath := 'A.pas';
   mCheck.FileName := Path('A.pas');
-  mCheck.Source := TLinterFiles.SourcesOf(nil, nil)(Path('A.pas'));
+  mCheck.Source := TLinterFiles.DiskSourcesOf(nil, nil, nil)(Path('A.pas'));
   mFunc := TLinterFix.CheckFunc(mCheck);
   Assert.AreEqual(0, Integer(Length(mFunc('unit A; interface implementation end.', Default(TBulkFixLineMap)))));
   TLinterOutput.SaveUtf8(Path('aus.txt'), 'Grüße');

@@ -41,7 +41,8 @@ uses
   Mcp.Internals.CoChange,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Localization.RequestTexts,
-  Atlas.Common.Severity.Contract;
+  Atlas.Common.Severity.Contract,
+  Atlas.Common.Documents.FileEncoding;
 
 type
 {$SCOPEDENUMS ON}
@@ -208,12 +209,12 @@ begin
   if mFileName = '' then
   begin
     // Projektdateien sind nur Quelltexte; Merge-Konflikte stehen auch in Formularen daneben (#1892).
-    mFiles := mFiles + TConflictFiles.Beside(mFiles);
-    Result := TMcpCheckTools.ProjectDiagnostics(mScope, mFiles, ReadSourceText, mCoChange);
+    mFiles := mFiles + TConflictFiles.Beside(mFiles, AContext.Encodings);
+    Result := TMcpCheckTools.ProjectDiagnostics(mScope, mFiles, AContext.Reader(), mCoChange);
   end
   else
   begin
-    Result := TMcpCheckTools.Diagnostics(mScope, mFiles, ReadSourceText, mCoChange);
+    Result := TMcpCheckTools.Diagnostics(mScope, mFiles, AContext.Reader(), mCoChange);
   end;
   if mNote <> '' then
   begin
@@ -268,7 +269,7 @@ begin
     Exit;
   end;
   Result := TMcpCheckTools.HookDiagnostics(TMcpRuleScope.Checking(AContext.Adapters.TextChecks,
-    AContext.Workspace.Settings, AContext.Root), mFileName, ReadSourceText, mSeverity);
+    AContext.Workspace.Settings, AContext.Root), mFileName, AContext.Reader(), mSeverity);
 end;
 
 procedure AddHookCheck(const AContext: TMcpToolContext);
@@ -304,7 +305,7 @@ begin
   begin
     raise EMcpToolError.Create(TRequestTexts.NoProjectGiveFile);
   end;
-  Result := TMcpCheckTools.Metrics(AContext.Workspace.Settings, AContext.Root, mFiles, ReadSourceText,
+  Result := TMcpCheckTools.Metrics(AContext.Workspace.Settings, AContext.Root, mFiles, AContext.Reader(),
     SameText(mFormat, 'json'));
 end;
 
@@ -354,7 +355,7 @@ begin
   begin
     raise EMcpToolError.Create(TRequestTexts.NoProjectGiveFile);
   end;
-  Result := TMcpCheckTools.Todos(AContext.Workspace.Settings, AContext.Root, mFiles, ReadSourceText,
+  Result := TMcpCheckTools.Todos(AContext.Workspace.Settings, AContext.Root, mFiles, AContext.Reader(),
     mFilter,
     SameText(mFormat, 'json'));
 end;
@@ -442,7 +443,7 @@ begin
     end;
   // Vorher fragen: Wird der Index während der Prüfung fertig, hat sie trotzdem nur den Anfang gesehen.
   mHint := LoadingHint(AContext);
-  mCheck := TMcpChangeCheck.Create(AContext.Code, AContext.Index, ReadSourceText);
+  mCheck := TMcpChangeCheck.Create(AContext.Code, AContext.Index, AContext.Reader());
   try
     Result := mHint + mCheck.Run(TMcpRuleScope.Checking(AContext.Adapters.TextChecks,
       AContext.Workspace.Settings, AContext.Root), mRequest);
@@ -488,7 +489,7 @@ begin
       mFileName := ChangeFileExt(mFileName, '.fmx');
     end;
   end;
-  if not TDfmParser.IsFormFile(mFileName) or not ReadSourceText(mFileName, mText) then
+  if not TDfmParser.IsFormFile(mFileName) or not AContext.ReadText(mFileName, mText) then
   begin
     raise EMcpToolError.Create(cTexts[TMcpCheckText.FormNotFound].Fmt([mFileName]));
   end;
@@ -515,7 +516,7 @@ begin
     raise EMcpToolError.Create(TRequestTexts.Missing(['line']));
   end;
   mRuleId := TMcpArgs.OptionalString(AArguments, 'rule');
-  if not ReadSourceText(mFileName, mText) then
+  if not AContext.ReadText(mFileName, mText) then
   begin
     raise EMcpToolError.Create(cTexts[TMcpCheckText.Unreadable].Fmt([mFileName]));
   end;
@@ -557,10 +558,11 @@ begin
     ContextTool(AContext, ToolExplainFinding));
 end;
 
-/// <summary>Inhalt von AFileName; '' ohne Datei oder unlesbar.</summary>
+/// <summary>Inhalt der Einstellungsdatei AFileName (JSON, immer UTF-8); '' ohne Datei oder unlesbar.</summary>
 function SettingsText(const AFileName: string): string;
 begin
-  if (AFileName = '') or not FileExists(AFileName) or not ReadSourceText(AFileName, Result) then
+  if (AFileName = '') or not FileExists(AFileName) or
+    not TFileEncoding.TryLoadText(AFileName, nil, Result) then
   begin
     Result := '';
   end;

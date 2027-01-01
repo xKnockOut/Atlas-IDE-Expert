@@ -54,7 +54,7 @@ var
   mDisk: IIndexFileSystem;
 begin
   // Atomar wie die Baseline: Ein Assistent, der die Datei gerade liest, sieht nie einen halben Stand.
-  mDisk := TDiskIndexFileSystem.Create;
+  mDisk := TDiskIndexFileSystem.Create(nil);
   Result := mDisk.WriteBytes(AFileName, ABytes, AError);
 end;
 

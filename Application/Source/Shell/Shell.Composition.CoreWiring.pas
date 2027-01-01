@@ -193,6 +193,7 @@ begin
   Result.Logger := AParts.Channel.Logger;
   Result.Transport := AParts.Channel.Transport;
   Result.Documents := AParts.Documents;
+  Result.Encodings := AParts.Encodings;
   Result.Index :=
     function: ISymbolIndex
     begin

@@ -17,6 +17,7 @@ uses
   Core.VersionControlChanges,
   Core.Sbom,
   Atlas.Common.Http.Contract,
+  Atlas.Common.Documents.Contract,
 {$IFDEF MSWINDOWS}
   Atlas.Windows.Compiler.Adapters.ProcessRunner,
   Atlas.Windows.Projects.Adapters.DelphiInstallation,
@@ -52,22 +53,23 @@ type
     /// <summary>Installation, Dateizugriff des Index und Unit-Suche für die Arbeitsbereiche von LSP- und MCP-Server.
     /// Die Regel component-known-vulnerability (#3616) kennt hier nur gemerkte Antworten von OSV.dev: Die Prüfung nach
     /// jeder Bearbeitung (hook_check) soll weder ins Netz gehen noch darauf warten.</summary>
-    class function WorkspaceFactories: TCoreWorkspaceFactories; static;
+    class function WorkspaceFactories(const AEncodings: IFolderEncodings): TCoreWorkspaceFactories; static;
     /// <summary>Wie WorkspaceFactories für --check: Dort fragt die Regel OSV.dev, wenn sbom.vulnerabilities es
     /// erlaubt.</summary>
-    class function CheckFactories: TCoreWorkspaceFactories; static;
+    class function CheckFactories(const AEncodings: IFolderEncodings): TCoreWorkspaceFactories; static;
     /// <summary>Was die Stückliste (#3613) vom Host braucht (Shell.Composition.Sbom); gemeinsam für --sbom, get_sbom,
     /// atlas.server.sbom und die Regeln zur Stückliste.</summary>
-    class function SbomHost: TCoreSbomHost; static;
+    class function SbomHost(const AEncodings: IFolderEncodings): TCoreSbomHost; static;
     /// <summary>Wie SbomHost für die Befehle einer Sitzung von LSP- oder MCP-Server: Alle Aufrufe des Ergebnisses
     /// liefern denselben Host und teilen sich so einen gemerkten Ausfall von OSV.dev.</summary>
-    class function SbomSession: TFunc<TCoreSbomHost>; static;
+    class function SbomSession(const AEncodings: IFolderEncodings): TFunc<TCoreSbomHost>; static;
     /// <summary>git und svn für Kommandozeile und Server: neuer Prozess, Prozessläufer der gemeinsamen Umsetzung
     /// (der Hauptthread darf warten, ohne Abbruch) und ihr Erzeuger.</summary>
-    class function VcsAccess: TCoreVcsAccess; static;
+    class function VcsAccess(const AEncodings: IFileEncodings): TCoreVcsAccess; static;
     /// <summary>Wie VcsAccess, nur endet ein laufendes git sofort und nichts Neues beginnt, sobald ACancelled True
     /// liefert.</summary>
-    class function CancellableVcsAccess(const ACancelled: TFunc<Boolean>): TCoreVcsAccess; static;
+    class function CancellableVcsAccess(const AEncodings: IFileEncodings;
+      const ACancelled: TFunc<Boolean>): TCoreVcsAccess; static;
     /// <summary>Lauschende Sockets an 127.0.0.1 für den HTTP-Server (#2429).</summary>
     class function HttpListeners: THttpListenerFactory; static;
   end;
@@ -109,9 +111,13 @@ begin
   Result := TDelphiInstallation.Create(AVersion);
 end;
 
-function NewIndexFileSystem: IIndexFileSystem;
+function IndexFileSystemOf(const AEncodings: IFileEncodings): TFunc<IIndexFileSystem>;
 begin
-  Result := TDiskIndexFileSystem.Create;
+  Result :=
+    function: IIndexFileSystem
+    begin
+      Result := TDiskIndexFileSystem.Create(AEncodings);
+    end;
 end;
 
 function UnitLookupOf(const ASetup: TUnitLookupSetup): IUnitLookup;
@@ -186,54 +192,58 @@ begin
 end;
 
 /// <summary>Erzeuger ohne den Dienst der Bibliotheken; die Stückliste selbst braucht ihn nicht.</summary>
-function BasicFactories: TCoreWorkspaceFactories;
+function BasicFactories(const AEncodings: IFolderEncodings): TCoreWorkspaceFactories;
 begin
   Result := Default(TCoreWorkspaceFactories);
   Result.InstalledVersions := InstalledVersions;
   Result.Installation := InstallationOf;
-  Result.IndexFileSystem := NewIndexFileSystem;
+  Result.IndexFileSystem := IndexFileSystemOf(AEncodings);
+  Result.Encodings := AEncodings;
   Result.UnitLookup := UnitLookupOf;
   Result.GroupFiles := GroupFilesOf;
   Result.ConfigurationPublisher := ConfigurationPublisherOf;
 end;
 
-class function TShellPlatformAdapters.SbomHost: TCoreSbomHost;
+class function TShellPlatformAdapters.SbomHost(const AEncodings: IFolderEncodings): TCoreSbomHost;
 begin
-  Result := TShellSbom.Host(BasicFactories, NewSbomRunner);
+  Result := TShellSbom.Host(BasicFactories(AEncodings), NewSbomRunner);
 end;
 
-class function TShellPlatformAdapters.SbomSession: TFunc<TCoreSbomHost>;
+class function TShellPlatformAdapters.SbomSession(const AEncodings: IFolderEncodings): TFunc<TCoreSbomHost>;
 begin
-  Result := TShellSbom.Session(BasicFactories, NewSbomRunner);
+  Result := TShellSbom.Session(BasicFactories(AEncodings), NewSbomRunner);
 end;
 
-class function TShellPlatformAdapters.WorkspaceFactories: TCoreWorkspaceFactories;
+class function TShellPlatformAdapters.WorkspaceFactories(
+  const AEncodings: IFolderEncodings): TCoreWorkspaceFactories;
 var
   mHost: TCoreSbomHost;
 begin
-  Result := BasicFactories;
-  mHost := SbomHost;
+  Result := BasicFactories(AEncodings);
+  mHost := SbomHost(AEncodings);
   mHost.Http := nil;
   Result.Libraries := LibrariesOf(mHost);
 end;
 
-class function TShellPlatformAdapters.CheckFactories: TCoreWorkspaceFactories;
+class function TShellPlatformAdapters.CheckFactories(const AEncodings: IFolderEncodings): TCoreWorkspaceFactories;
 begin
-  Result := BasicFactories;
-  Result.Libraries := LibrariesOf(SbomHost);
+  Result := BasicFactories(AEncodings);
+  Result.Libraries := LibrariesOf(SbomHost(AEncodings));
 end;
 
-class function TShellPlatformAdapters.VcsAccess: TCoreVcsAccess;
+class function TShellPlatformAdapters.VcsAccess(const AEncodings: IFileEncodings): TCoreVcsAccess;
 begin
   Result := Default(TCoreVcsAccess);
   Result.Process := TProcessRunner.Create;
   Result.Runner := CreateVcsRunner(True, nil);
   Result.Open := OpenVersionControl;
+  Result.Encodings := AEncodings;
 end;
 
-class function TShellPlatformAdapters.CancellableVcsAccess(const ACancelled: TFunc<Boolean>): TCoreVcsAccess;
+class function TShellPlatformAdapters.CancellableVcsAccess(const AEncodings: IFileEncodings;
+  const ACancelled: TFunc<Boolean>): TCoreVcsAccess;
 begin
-  Result := VcsAccess;
+  Result := VcsAccess(AEncodings);
   Result.Runner := CreateVcsRunner(True, ACancelled);
   Result.Cancelled := ACancelled;
 end;

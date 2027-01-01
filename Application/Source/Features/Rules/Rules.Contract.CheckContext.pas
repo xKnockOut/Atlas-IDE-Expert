@@ -31,6 +31,8 @@ type
     FormText: string;
     /// <summary>Pfad der Formulardatei (#309); '' ohne.</summary>
     FormFile: string;
+    /// <summary>Liest die Formulardatei für Project; nil = wie TCheckProject.ReadForm.</summary>
+    ReadForm: TProjectReadText;
     /// <summary>Dateien neben der Unit, z. B. .dcr (#114); nil = keine.</summary>
     ReadFile: TRuleFileReader;
     /// <summary>Gibt es eine Datei neben der Unit (#1379)? nil = unbekannt.</summary>
@@ -99,6 +101,7 @@ begin
   Result.ProjectMainSource := ProjectMainSource;
   Result.FileName := AFileName;
   Result.Services := Services;
+  Result.ReadForm := ReadForm;
 end;
 
 end.

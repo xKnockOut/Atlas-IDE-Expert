@@ -46,7 +46,8 @@ uses
   Atlas.Common.Semantics.References.Settings,
   Mcp.Internals.SourceFiles,
   Mcp.Internals.Tools.Context,
-  Mcp.Internals.IdeConnection;
+  Mcp.Internals.IdeConnection,
+  Atlas.Common.Documents.Contract;
 
 function AllFilesOf(const AWorkspace: IMcpWorkspace): TReferenceFilesProvider;
 var
@@ -73,15 +74,16 @@ begin
     end;
 end;
 
-/// <summary>Package einer Unit: .dpk unter ARoot, deren contains sie führt; '' ohne.</summary>
-function PackageOfUnit(const ARoot, AUnitName: string): string;
+/// <summary>Package einer Unit: .dpk unter ARoot, deren contains sie führt, gelesen über AReadText; '' ohne.
+/// </summary>
+function PackageOfUnit(const ARoot, AUnitName: string; const AReadText: TDocumentReadText): string;
 var
   mDpk, mText: string;
 begin
   Result := '';
   for mDpk in TDirectory.GetFiles(ARoot, '*.dpk', TSearchOption.soAllDirectories) do
   begin
-    if ReadSourceText(mDpk, mText) and TMcpIndexTools.PackageContains(mText, AUnitName) then
+    if AReadText(mDpk, mText) and TMcpIndexTools.PackageContains(mText, AUnitName) then
     begin
       Exit(ChangeFileExt(ExtractFileName(mDpk), ''));
     end;
@@ -95,7 +97,7 @@ var
 begin
   mWorkspace := AWorkspace;
   mRoot := ARoot;
-  Result := TMcpIndexTools.Create(AWorkspace.Index, ReadSourceText);
+  Result := TMcpIndexTools.Create(AWorkspace.Index, SourceReader(AWorkspace.Encodings));
   // Begründungen (#1123): Einstellungen und ADR-Ordner des Arbeitsbereichs.
   Result.RationaleOptionsFunc :=
     function: TRationaleOptions
@@ -117,7 +119,7 @@ begin
   Result.PackageOf :=
     function(const AUnitName: string): string
     begin
-      Result := PackageOfUnit(mRoot, AUnitName);
+      Result := PackageOfUnit(mRoot, AUnitName, SourceReader(mWorkspace.Encodings));
     end;
 end;
 
@@ -186,7 +188,7 @@ var
   mIde: TMcpIde;
 begin
   mIde := TMcpIde.ForWorkspace(AHost.Adapters.Process, AHost.Workspace);
-  Result := TMcpEditTools.Create(AHost.Workspace.Index, ReadSourceText, WriteTextOf(mIde),
+  Result := TMcpEditTools.Create(AHost.Workspace.Index, SourceReader(AHost.Workspace.Encodings), WriteTextOf(mIde),
     AllFilesOf(AHost.Workspace), AHost.Workspace.UnitLoader());
   Result.DirtyFiles := DirtyFilesOf(mIde);
   // Ungespeicherte Dateien hält die IDE zurück, statt abzulehnen (#2605).
@@ -222,7 +224,7 @@ end;
 class function TMcpWorkspaceTools.NewCode(const AWorkspace: IMcpWorkspace; const AImpactOptions: TImpactOptionsProvider):
   TMcpCodeTools;
 begin
-  Result := TMcpCodeTools.Create(AWorkspace.Index, ReadSourceText, AllFilesOf(AWorkspace),
+  Result := TMcpCodeTools.Create(AWorkspace.Index, SourceReader(AWorkspace.Encodings), AllFilesOf(AWorkspace),
     AWorkspace.UnitLoader());
   // Nicht auflösbare Bezeichner mit den Symbolen und Include-Dateien des Projekts (#860).
   Result.CheckSource := CheckSourceOf(AWorkspace);

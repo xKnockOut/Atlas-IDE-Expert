@@ -60,7 +60,7 @@ const
 
 function DiskFiles: ISbomFiles;
 begin
-  Result := TSbomDiskFiles.New;
+  Result := TSbomDiskFiles.New(nil);
 end;
 
 procedure TCoreRuntimeFilesTests.Setup;

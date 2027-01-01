@@ -122,7 +122,7 @@ end;
 
 function DiskFiles: ISbomFiles;
 begin
-  Result := TSbomDiskFiles.New;
+  Result := TSbomDiskFiles.New(nil);
 end;
 
 function FixedClock: TDateTime;
@@ -202,15 +202,15 @@ var
   mIsGroup: Boolean;
   mError: string;
 begin
-  Assert.IsTrue(TCoreSbom.ProjectsOf(FProject.ProjectFile, mProjects, mIsGroup, mError), mError);
+  Assert.IsTrue(TCoreSbom.ProjectsOf(FProject.ProjectFile, nil, mProjects, mIsGroup, mError), mError);
   Assert.IsFalse(mIsGroup);
   Assert.AreEqual(1, Integer(Length(mProjects)));
   Assert.AreEqual(FProject.ProjectFile, mProjects[0]);
-  Assert.IsTrue(TCoreSbom.ProjectsOf(FProject.SourceFile, mProjects, mIsGroup, mError), mError);
+  Assert.IsTrue(TCoreSbom.ProjectsOf(FProject.SourceFile, nil, mProjects, mIsGroup, mError), mError);
   Assert.AreEqual(FProject.ProjectFile, mProjects[0], '.dpr nimmt die .dproj gleichen Namens');
-  Assert.IsTrue(TCoreSbom.ProjectsOf(FProject.Path('Kasse'), mProjects, mIsGroup, mError), mError);
+  Assert.IsTrue(TCoreSbom.ProjectsOf(FProject.Path('Kasse'), nil, mProjects, mIsGroup, mError), mError);
   Assert.AreEqual(FProject.ProjectFile, mProjects[0], 'Ordner mit genau einer Projektdatei');
-  Assert.IsTrue(TCoreSbom.ProjectsOf(FProject.GroupFile, mProjects, mIsGroup, mError), mError);
+  Assert.IsTrue(TCoreSbom.ProjectsOf(FProject.GroupFile, nil, mProjects, mIsGroup, mError), mError);
   Assert.IsTrue(mIsGroup);
   Assert.AreEqual(2, Integer(Length(mProjects)));
   mProjects := nil;
@@ -222,20 +222,21 @@ var
   mIsGroup: Boolean;
   mError: string;
 begin
-  Assert.IsFalse(TCoreSbom.ProjectsOf(FProject.Path('Gibt' + PathDelim + 'Es.dproj'), mProjects, mIsGroup, mError));
+  Assert.IsFalse(TCoreSbom.ProjectsOf(FProject.Path('Gibt' + PathDelim + 'Es.dproj'), nil, mProjects, mIsGroup,
+    mError));
   Assert.AreNotEqual('', mError);
   mError := '';
   FProject.Add('Leer' + PathDelim + 'readme.txt', 'x');
-  Assert.IsFalse(TCoreSbom.ProjectsOf(FProject.Path('Leer'), mProjects, mIsGroup, mError));
+  Assert.IsFalse(TCoreSbom.ProjectsOf(FProject.Path('Leer'), nil, mProjects, mIsGroup, mError));
   Assert.Contains(mError, 'Leer');
   mError := '';
   FProject.Add('Zwei' + PathDelim + 'A.dproj', '<Project/>');
   FProject.Add('Zwei' + PathDelim + 'B.dproj', '<Project/>');
-  Assert.IsFalse(TCoreSbom.ProjectsOf(FProject.Path('Zwei'), mProjects, mIsGroup, mError));
+  Assert.IsFalse(TCoreSbom.ProjectsOf(FProject.Path('Zwei'), nil, mProjects, mIsGroup, mError));
   Assert.Contains(mError, 'Zwei');
   mError := '';
   FProject.Add('Leer.groupproj', '<Project><ItemGroup/></Project>');
-  Assert.IsFalse(TCoreSbom.ProjectsOf(FProject.Path('Leer.groupproj'), mProjects, mIsGroup, mError));
+  Assert.IsFalse(TCoreSbom.ProjectsOf(FProject.Path('Leer.groupproj'), nil, mProjects, mIsGroup, mError));
   Assert.AreNotEqual('', mError);
   mProjects := nil;
   mError := '';

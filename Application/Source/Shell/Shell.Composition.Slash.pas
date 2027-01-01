@@ -18,7 +18,8 @@ uses
   Rules.Contract.CheckContext,
   Editing.Contract.Options,
   Adapters.Editing.SlashHost,
-  Lsp.Contract.Editor;
+  Lsp.Contract.Editor,
+  Atlas.Common.Documents.Contract;
 
 type
   TShellSlashSettingsFunc = reference to function(const AUri: string): TServerSettings;
@@ -36,6 +37,8 @@ type
     /// <summary>Kopie des Projekts zur Datei, aus jedem Thread.</summary>
     ProjectOf: TSlashProjectFunc;
     ReadText: TReadTextFunc;
+    /// <summary>Codepages je Ordner für Dateien ohne BOM; nil = UTF-8.</summary>
+    Encodings: IFileEncodings;
     /// <summary>Kann der Client applyEdit (#397)?</summary>
     ClientAppliesEdits: TFunc<Boolean>;
     /// <summary>Neu laden nur im Thread der Nachrichtenschleife.</summary>
@@ -75,8 +78,7 @@ implementation
 uses
   Atlas.Common.Documents.Uris,
   Shell.Composition.Rules,
-  Editing.Composition,
-  Atlas.Common.Documents.Contract;
+  Editing.Composition;
 
 /// <summary>Schreibt eine resourcestring-Unit (#473) über den Slash-Host AHost. Eigene Routine, damit die Closure
 /// nur AHost einfängt.</summary>
@@ -94,13 +96,16 @@ end;
 constructor TShellSlash.Create(const AServices: TShellSlashServices);
 var
   mHost: TSlashHostAdapter;
+  mSources: TSlashHostSources;
   mRules: TSlashHostRules;
 begin
   inherited Create;
   FServices := AServices;
   FOptions := TEditingComposition.Options;
-  mHost := TSlashHostAdapter.Create(TSlashHostSources.New(FServices.WorkspaceOf, FServices.ProjectOf,
-    FServices.ReadText, HeaderTemplateOf), FServices.Transport, FServices.Logger, FServices.Dispatcher,
+  mSources := TSlashHostSources.New(FServices.WorkspaceOf, FServices.ProjectOf, FServices.ReadText,
+    HeaderTemplateOf);
+  mSources.Encodings := FServices.Encodings;
+  mHost := TSlashHostAdapter.Create(mSources, FServices.Transport, FServices.Logger, FServices.Dispatcher,
     FServices.ClientAppliesEdits);
   // Die Schnittstelle hält den Host am Leben.
   FHost := mHost;

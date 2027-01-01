@@ -112,7 +112,7 @@ procedure TWorkspaceSourcesBench.AddWorkspace;
 begin
   FRegistry.Add(TCoreWorkspace.Create(FRoot, 'Ordner', TCoreWorkspaceServices.Create(TDocumentStore.Create,
     TJsonRpcStreamTransport.Create(nil, TBytesStream.Create, True), TLogger.Create, TSymbolIndex.Create,
-    'atlas-test-index', TShellPlatformAdapters.WorkspaceFactories)));
+    'atlas-test-index', TShellPlatformAdapters.WorkspaceFactories(nil))));
 end;
 
 end.

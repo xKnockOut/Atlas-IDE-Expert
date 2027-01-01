@@ -530,7 +530,7 @@ begin
   mServices.Vcs :=
     function(const ACancelled: TFunc<Boolean>): TCoreVcsAccess
     begin
-      Result := TShellPlatformAdapters.CancellableVcsAccess(ACancelled);
+      Result := TShellPlatformAdapters.CancellableVcsAccess(nil, ACancelled);
       mSlow.Cancelled := ACancelled;
       Result.Runner := mKeep;
     end;

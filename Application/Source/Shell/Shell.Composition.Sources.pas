@@ -16,7 +16,8 @@ uses
   Lsp.Adapters.SymbolPath,
   Lsp.Contract.Metrics,
   Lsp.Contract.Projects,
-  Core.Workspace.Sources;
+  Core.Workspace.Sources,
+  Atlas.Common.Documents.Contract;
 
 type
   /// <summary>Datenquellen der Übersichten und Analysen je Datei bzw. Projekt.</summary>
@@ -25,7 +26,7 @@ type
     FSources: TCoreWorkspaceSources;
   public
     /// <summary>Quellen mit den Diensten AServices; die Versionsverwaltung der Hotspots setzt die Shell.</summary>
-    constructor Create(const AServices: TCoreSourcesServices);
+    constructor Create(const AServices: TCoreSourcesServices; const AEncodings: IFileEncodings);
     destructor Destroy; override;
     /// <summary>Quelle der Metriken als Funktion.</summary>
     function MetricsSource: TLspMetricsSourceFunc;
@@ -60,7 +61,7 @@ uses
 
 { TShellSources }
 
-constructor TShellSources.Create(const AServices: TCoreSourcesServices);
+constructor TShellSources.Create(const AServices: TCoreSourcesServices; const AEncodings: IFileEncodings);
 var
   mServices: TCoreSourcesServices;
 begin
@@ -69,7 +70,7 @@ begin
   mServices.HotspotVcs :=
     procedure(const ARoot: string; const ASettings: TServerSettings; out AVcs: IHotspotVcs; out AError: string)
     begin
-      THotspotVcsTool.Detect(TShellPlatformAdapters.VcsAccess, ARoot, ASettings, AVcs, AError);
+      THotspotVcsTool.Detect(TShellPlatformAdapters.VcsAccess(AEncodings), ARoot, ASettings, AVcs, AError);
     end;
   FSources := TCoreWorkspaceSources.Create(mServices);
 end;

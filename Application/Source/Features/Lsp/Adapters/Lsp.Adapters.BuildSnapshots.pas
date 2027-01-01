@@ -339,7 +339,8 @@ begin
       if TProjectPaths.Same(mFile.Path, AFile) and
         TFile.Exists(BlobFile(AFolder, mFile.Hash)) then
       begin
-        AAnswer.AddPair('text', TFileEncoding.LoadText(BlobFile(AFolder, mFile.Hash)));
+        // Die Ablage liegt außerhalb der Arbeitsbereiche, ihre Codepages gelten dort nicht.
+        AAnswer.AddPair('text', TFileEncoding.LoadText(BlobFile(AFolder, mFile.Hash), nil));
         mFound := True;
       end;
     end;

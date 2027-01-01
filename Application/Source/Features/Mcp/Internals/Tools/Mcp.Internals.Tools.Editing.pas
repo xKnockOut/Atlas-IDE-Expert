@@ -28,7 +28,6 @@ uses
   Mcp.Internals.RuleScope,
   Mcp.Contract.Formatting,
   Mcp.Contract.TextChecks,
-  Atlas.Common.Documents.Contract,
   Mcp.Internals.ExtractTools,
   Mcp.Internals.RefactorTools,
   Mcp.Internals.EditTools,
@@ -545,7 +544,7 @@ var
   mEvaluation: IMcpEditEvaluation;
 begin
   mEvaluation := TMcpEditEvaluation.Create(AContext.Root, FindingsOf(AContext.Workspace, AContext.Root,
-    AContext.Adapters.TextChecks), ReadSourceText, ReportFindingsOf(AContext.Workspace));
+    AContext.Adapters.TextChecks), AContext.Reader(), ReportFindingsOf(AContext.Workspace));
   if AContext.Edit <> nil then
   begin
     AContext.Edit.AfterWrite := AfterWriteOf(mEvaluation);

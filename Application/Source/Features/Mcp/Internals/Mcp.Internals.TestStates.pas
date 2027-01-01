@@ -29,7 +29,8 @@ uses
   Atlas.Common.Compiler.Contract,
   Atlas.Common.Compiler.Contract.IdeBuild,
   Mcp.Contract.TestStates,
-  Mcp.Internals.TestTools;
+  Mcp.Internals.TestTools,
+  Atlas.Common.Documents.Contract;
 
 type
   /// <summary>Was an jedem Stand gleich bleibt.</summary>
@@ -55,6 +56,8 @@ type
   TMcpTestStateServices = record
     /// <summary>Neuer Prozess je Testlauf.</summary>
     NewProcess: TFunc<ICompilerProcess>;
+    /// <summary>Codepages je Ordner für die Projektdateien; nil = UTF-8.</summary>
+    Encodings: IFileEncodings;
     /// <summary>Bau mit dem Kommandozeilen-Compiler.</summary>
     CommandLine: IMcpCommandLineBuilds;
     /// <summary>Bau in der laufenden IDE, wenn der Kommandozeilen-Compiler nicht nutzbar ist.</summary>
@@ -219,7 +222,8 @@ begin
     Exit(False);
   end;
   try
-    ATarget.Target := TMcpTestRuns.TargetOf(mProject, FOptions.Configuration, FOptions.Platform, ATarget.Info);
+    ATarget.Target := TMcpTestRuns.TargetOf(mProject, FOptions.Configuration, FOptions.Platform,
+      FServices.Encodings, ATarget.Info);
   except
     on E: EMcpToolError do
     begin

@@ -77,6 +77,7 @@ type
     FRoot: string;
     FLogger: ILogger;
     FDocuments: IDocumentStore;
+    FEncodings: IFileEncodings;
     FRecent: IJsonRpcRecentMessages;
     FSkips: TCrashSkips;
     FReserve: TCrashReserve;
@@ -103,10 +104,11 @@ type
     /// mehr.</summary>
     procedure SendSkip(const AEntry: TCrashSkipEntry; AActive: Boolean);
   public
-    /// <summary>ARoot: Ordner der Fälle ('' = DefaultRoot). ARecent: die letzten Nachrichten des Dispatchers.
+    /// <summary>ARoot: Ordner der Fälle ('' = DefaultRoot). AEncodings: Vorgaben für nicht
+    /// geöffnete Dateien (nil = UTF-8). ARecent: die letzten Nachrichten des Dispatchers.
     /// </summary>
     constructor Create(const ARoot: string; const ALogger: ILogger; const ADocuments: IDocumentStore;
-      const ARecent: IJsonRpcRecentMessages);
+      const AEncodings: IFileEncodings; const ARecent: IJsonRpcRecentMessages);
     destructor Destroy; override;
     /// <summary>OnRequestFailed des Dispatchers; AStack: Aufrufstapel der Ausnahme ('' ohne).</summary>
     procedure RequestFailed(const AMethod: string; const AParams: TJSONValue; const AError: Exception;
@@ -196,7 +198,8 @@ begin
 end;
 
 /// <summary>Text von AUri: aus dem Editor, sonst von der Platte.</summary>
-function CurrentText(const ADocuments: IDocumentStore; const AUri: string; out AText: string): Boolean;
+function CurrentText(const ADocuments: IDocumentStore; const AEncodings: IFileEncodings; const AUri: string;
+  out AText: string): Boolean;
 var
   mDocument: ITextDocument;
 begin
@@ -206,11 +209,13 @@ begin
     AText := mDocument.Text;
     Exit(True);
   end;
-  Result := StartsText('file:', AUri) and TCoreBootstrap.ReadSourceText(TDocumentUris.ToPath(AUri), AText);
+  Result := StartsText('file:', AUri) and TCoreBootstrap.ReadSourceText(TDocumentUris.ToPath(AUri), AEncodings,
+    AText);
 end;
 
 /// <summary>Datei, Zeile und Text der Anfrage aus AParams (JSON-Text) in ACase.</summary>
-procedure AddDocument(var ACase: TCrashCase; const ADocuments: IDocumentStore; const AParams: string);
+procedure AddDocument(var ACase: TCrashCase; const ADocuments: IDocumentStore; const AEncodings: IFileEncodings;
+  const AParams: string);
 var
   mParams: TJSONValue;
   mText: string;
@@ -229,7 +234,7 @@ begin
     begin
       ACase.FileName := TDocumentUris.ToPath(ACase.Uri);
     end;
-    ACase.HasText := CurrentText(ADocuments, ACase.Uri, mText);
+    ACase.HasText := CurrentText(ADocuments, AEncodings, ACase.Uri, mText);
     if ACase.HasText then
     begin
       ACase.Text := mText;
@@ -266,7 +271,7 @@ end;
 { TCoreCrashCases }
 
 constructor TCoreCrashCases.Create(const ARoot: string; const ALogger: ILogger; const ADocuments: IDocumentStore;
-  const ARecent: IJsonRpcRecentMessages);
+  const AEncodings: IFileEncodings; const ARecent: IJsonRpcRecentMessages);
 begin
   inherited Create;
   FRoot := ARoot;
@@ -276,6 +281,7 @@ begin
   end;
   FLogger := ALogger;
   FDocuments := ADocuments;
+  FEncodings := AEncodings;
   FRecent := ARecent;
   FEnabled := True;
   FSkipEnabled := True;
@@ -317,7 +323,7 @@ var
 begin
   mUri := AUri;
   // Erst jetzt die Prüfsumme: nur für Anfragen, die schon einmal an dieser Datei abgestürzt sind.
-  if not CurrentText(FDocuments, mUri, mText) then
+  if not CurrentText(FDocuments, FEncodings, mUri, mText) then
   begin
     mText := '';
   end;
@@ -355,7 +361,7 @@ begin
   begin
     Result.Initialize := FInfo.Initialize();
   end;
-  AddDocument(Result, FDocuments, AParams);
+  AddDocument(Result, FDocuments, FEncodings, AParams);
   Result.Settings := SettingsOf(FLogger, FSettingsFiles, Result.Uri);
 end;
 

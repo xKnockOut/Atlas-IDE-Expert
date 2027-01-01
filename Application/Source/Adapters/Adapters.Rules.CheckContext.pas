@@ -278,6 +278,7 @@ begin
   AContext := Default(TRuleCheckContext);
   mFileName := TDocumentUris.ToPath(AUri);
   AContext.FileName := mFileName;
+  AContext.ReadForm := FServices.ReadText;
   WorkspaceContext(mFileName, AContext, mProjects, mLibrary);
   // Anwendungsart, Projektname und Formulare der .dpr (#926, #943, #956, #1055), wie bei MCP und Linter.
   if mProjects <> nil then

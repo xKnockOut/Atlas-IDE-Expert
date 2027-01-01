@@ -171,9 +171,10 @@ begin
   mCheck := Default(TLinterFileCheck);
   mCheck.Root := FFolder;
   mCheck.RulesRoot := FFolder;
-  mCheck.TakeFiles([Path('A.pas'), Path('Kern.dpk'), Path('Kasse.dpr')]);
+  mCheck.TakeFiles([Path('A.pas'), Path('Kern.dpk'), Path('Kasse.dpr')], nil);
   mCheck.Findings(Rules(), Path('A.pas'), '', Default(TPascalSource), mScopes);
   Assert.AreEqual('Kern', FProject.Name);
+  Assert.IsTrue(Assigned(FProject.ReadForm), 'Formulare kommen von der Platte');
   mCheck.Findings(Rules(), Path('Haupt.pas'), '', Default(TPascalSource), mScopes);
   Assert.AreEqual('Form1', FProject.AutoCreateForms[0]);
   mCheck.Projects :=

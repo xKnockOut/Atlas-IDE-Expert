@@ -434,7 +434,7 @@ begin
   begin
     mIncludeBody := False;
   end;
-  mTools := TMcpImplementationTools.Create(AContext.Index, ReadSourceText);
+  mTools := TMcpImplementationTools.Create(AContext.Index, AContext.Reader());
   try
     mTools.ImpactOptionsFor := AContext.ImpactOptionsFor;
     Result := mTools.Find(ImplementationsName(AContext, AArguments), mIncludeBody, SameText(mFormat, 'json'));
@@ -464,7 +464,7 @@ end;
 
 function ToolFindValue(const AContext: TMcpToolContext; const AArguments: TJSONObject): string;
 begin
-  Result := TMcpValueReport.Report(AContext.Index, ReadSourceText, TMcpValueRequest.FromArguments(AArguments));
+  Result := TMcpValueReport.Report(AContext.Index, AContext.Reader(), TMcpValueRequest.FromArguments(AArguments));
 end;
 
 procedure AddFindValue(const AContext: TMcpToolContext);

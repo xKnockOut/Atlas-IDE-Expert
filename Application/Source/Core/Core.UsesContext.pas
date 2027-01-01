@@ -35,6 +35,8 @@ type
   /// <summary>Was das Umfeld der uses-Liste vom Server braucht.</summary>
   TCoreUsesContextServices = record
     Documents: IDocumentStore;
+    /// <summary>Vorgabe-Kodierungen für nicht geöffnete Formulare; nil = UTF-8.</summary>
+    Encodings: IFileEncodings;
     Index: ISymbolIndex;
     EnsureUnit: TEnsureUnitFunc;
     WorkspaceOf: TCoreUsesWorkspaceFunc;
@@ -266,8 +268,10 @@ begin
   // Verweise der Formulardatei auf andere Module halten deren uses-Eintrag (dfm-reference-unit-missing),
   // ebenso die Klassen ihrer Komponenten (Felder im interface-Teil).
   // Offene Dokumente zuerst: Der Designer schickt den ungespeicherten Stand der Formulardatei (#402).
-  if TCoreBootstrap.ReadSourceText(FServices.Documents, ChangeFileExt(mFileName, '.dfm'), mText) or
-    TCoreBootstrap.ReadSourceText(FServices.Documents, ChangeFileExt(mFileName, '.fmx'), mText) then
+  if TCoreBootstrap.ReadSourceText(FServices.Documents, ChangeFileExt(mFileName, '.dfm'), FServices.Encodings,
+    mText) or
+    TCoreBootstrap.ReadSourceText(FServices.Documents, ChangeFileExt(mFileName, '.fmx'), FServices.Encodings,
+      mText) then
   begin
     TFormModel.UsesNamesOf(mText, AModules, AClasses);
   end;

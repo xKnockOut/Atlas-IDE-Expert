@@ -189,7 +189,7 @@ type
     /// <summary>Index und weitere Dienste des Projekts (#1112); Default = ohne Index.</summary>
     Services: TCheckServices;
     /// <summary>Liest die Formulardatei neben der geprüften Datei, etwa aus dem Editor (#2585); nil = von der
-    /// Platte.</summary>
+    /// Platte ohne Codepage des Arbeitsbereichs.</summary>
     ReadForm: TProjectReadText;
   end;
 

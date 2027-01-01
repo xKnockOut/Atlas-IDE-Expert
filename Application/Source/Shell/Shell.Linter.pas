@@ -233,7 +233,8 @@ uses
   Shell.Composition.BackgroundBuild,
   Shell.Composition.Platform,
   Shell.Composition.Instructions,
-  Shell.Composition.CheckRefactorings;
+  Shell.Composition.CheckRefactorings,
+  Atlas.Common.Documents.FileEncoding;
 
 type
 {$SCOPEDENUMS ON}
@@ -260,9 +261,15 @@ begin
   Result := TProcessRunner.Create;
 end;
 
-/// <summary>Gruppe über AConfigRoot mit AIndex. Als anonyme Methode statt TCoreBootstrap.ReadSourceText: Free
-/// Pascal (Linux-Bau) bricht an der Umwandlung einer Klassenmethode in eine Methodenreferenz intern ab.</summary>
-function NewGroup(const AConfigRoot: string; const AIndex: ISymbolIndex): TCoreWorkspaceGroup;
+/// <summary>Leere Tabelle der Codepages je Ordner für einen Lauf; die Arbeitsbereiche tragen ihre ein.</summary>
+function NewEncodings: IFolderEncodings;
+begin
+  Result := TFileEncodingDefaults.Create;
+end;
+
+/// <summary>Gruppe über AConfigRoot mit AIndex, die mit AEncodings liest.</summary>
+function NewGroup(const AConfigRoot: string; const AIndex: ISymbolIndex;
+  const AEncodings: IFolderEncodings): TCoreWorkspaceGroup;
 var
   mStore: IDocumentStore;
 begin
@@ -272,12 +279,18 @@ begin
       Result := TServerPlatform.CanonicalizePath(APath);
     end);
   Result := TCoreWorkspaceGroup.Create(ExcludeTrailingPathDelimiter(AConfigRoot), mStore, ErrorLogger, AIndex,
-    'atlas-check-index', TShellPlatformAdapters.CheckFactories,
-    function(const AFileName: string; out AText: string): Boolean
-    begin
-      Result := TCoreBootstrap.ReadSourceText(AFileName, AText);
-    end);
+    'atlas-check-index', TShellPlatformAdapters.CheckFactories(AEncodings), TCoreBootstrap.SourceReader(AEncodings));
   Result.Refactorings := TShellCheckRefactorings.Create;
+end;
+
+/// <summary>NewGroup mit AEncodings als Erzeuger für den Linter.</summary>
+function GroupFactory(const AEncodings: IFolderEncodings): TCoreLinterGroupFactory;
+begin
+  Result :=
+    function(const AConfigRoot: string; const AIndex: ISymbolIndex): TCoreWorkspaceGroup
+    begin
+      Result := NewGroup(AConfigRoot, AIndex, AEncodings);
+    end;
 end;
 
 /// <summary>Formatierer von Editing für --format-check und --format-write.</summary>
@@ -292,9 +305,20 @@ begin
   Result := TDelphiInstallation.Versions;
 end;
 
-function VcsAccess: TCoreVcsAccess;
+/// <summary>Zugriff auf git bzw. svn, der Dateien mit AEncodings liest.</summary>
+function VcsAccessOf(const AEncodings: IFileEncodings): TFunc<TCoreVcsAccess>;
 begin
-  Result := TShellPlatformAdapters.VcsAccess;
+  Result :=
+    function: TCoreVcsAccess
+    begin
+      Result := TShellPlatformAdapters.VcsAccess(AEncodings);
+    end;
+end;
+
+/// <summary>Prozessläufer für git; er liest keine Dateien und braucht deshalb keine Codepages.</summary>
+function VcsRunner: IAtlasVcsRunner;
+begin
+  Result := TShellPlatformAdapters.VcsAccess(nil).Runner;
 end;
 
 function WriteInstructions(const ARoot: string; const ASettings: TServerSettings; AWrite: Boolean):
@@ -318,27 +342,35 @@ begin
   end;
 end;
 
-/// <summary>Versionsverwaltung für --hotspots mit dem Zugriff der Kommandozeile.</summary>
-function HotspotVcsOf(const AFolder: string; const ASettings: TServerSettings; out AVcs: IHotspotVcs;
-  out AError: string): Boolean;
+/// <summary>Versionsverwaltung für --hotspots mit dem Zugriff der Kommandozeile und AEncodings.</summary>
+function HotspotVcsOf(const AEncodings: IFileEncodings): TCoreLinterHotspotVcs;
 begin
-  Result := THotspotVcsTool.Detect(VcsAccess, AFolder, ASettings, AVcs, AError);
+  Result :=
+    function(const AFolder: string; const ASettings: TServerSettings; out AVcs: IHotspotVcs;
+      out AError: string): Boolean
+    begin
+      Result := THotspotVcsTool.Detect(TShellPlatformAdapters.VcsAccess(AEncodings), AFolder, ASettings, AVcs, AError);
+    end;
 end;
 
 { TLinterShell }
 
 class function TLinterShell.Host: TCoreLinterHost;
+var
+  mEncodings: IFolderEncodings;
 begin
+  mEncodings := NewEncodings;
   Result := Default(TCoreLinterHost);
+  Result.Encodings := mEncodings;
   Result.InstalledVersions := InstalledVersions;
-  Result.Vcs := VcsAccess;
-  Result.HotspotVcs := HotspotVcsOf;
-  Result.NewGroup := NewGroup;
+  Result.Vcs := VcsAccessOf(mEncodings);
+  Result.HotspotVcs := HotspotVcsOf(mEncodings);
+  Result.NewGroup := GroupFactory(mEncodings);
   Result.Instructions := WriteInstructions;
   Result.Rules := TShellLinterRules.Create;
   Result.Formatter := FormatText;
   Result.HttpListener := TShellPlatformAdapters.HttpListeners();
-  Result.IndexFileSystem := TShellPlatformAdapters.WorkspaceFactories.IndexFileSystem;
+  Result.IndexFileSystem := TShellPlatformAdapters.WorkspaceFactories(mEncodings).IndexFileSystem;
 end;
 
 class function TLinterShell.Run(const AOptions: TCommandLineOptions): Integer;
@@ -398,8 +430,7 @@ end;
 class function TLinterShell.RunCorpus(const AOptions: TCommandLineOptions): Integer;
 begin
   Result := TLinterCorpus.Run(AOptions, TLinterCorpus.ProcessHost(GitCall(TLinterCorpus.cCloneTimeoutMs),
-    TShellPlatformAdapters.VcsAccess.Runner,
-    ParamStr(0), AOptions.IndexCacheFolder));
+    VcsRunner, ParamStr(0), AOptions.IndexCacheFolder));
 end;
 
 class function TLinterShell.ResolveAddress(const AOptions: TCommandLineOptions): Integer;
@@ -413,19 +444,23 @@ begin
 end;
 
 class function TLinterShell.MeasureCoverage(const AOptions: TCommandLineOptions): Integer;
+var
+  mHost: TCoverageMeasureHost;
 begin
-  Result := TLinterTestCoverage.Measure(AOptions, TCoverageMeasure.ProcessHost(TProcessRunner.Create));
+  mHost := TCoverageMeasure.ProcessHost(NewCompilerProcess);
+  mHost.Encodings := NewEncodings;
+  Result := TLinterTestCoverage.Measure(AOptions, mHost);
 end;
 
 class function TLinterShell.Sbom(const AOptions: TCommandLineOptions): Integer;
 begin
-  Result := TLinterSbom.Run(AOptions, TShellPlatformAdapters.SbomHost);
+  Result := TLinterSbom.Run(AOptions, TShellPlatformAdapters.SbomHost(NewEncodings));
 end;
 
 class function TLinterShell.Build(const AOptions: TCommandLineOptions): Integer;
 begin
-  Result := TLinterBuild.Run(AOptions, TShellBackgroundBuild.Host(TShellPlatformAdapters.WorkspaceFactories,
-    NewCompilerProcess, ErrorLogger));
+  Result := TLinterBuild.Run(AOptions, TShellBackgroundBuild.Host(
+    TShellPlatformAdapters.WorkspaceFactories(NewEncodings), NewCompilerProcess, ErrorLogger));
 end;
 
 class function TLinterShell.DocServe(const AOptions: TCommandLineOptions): Integer;
@@ -481,17 +516,17 @@ end;
 
 class function TLinterShell.GitCall(ATimeoutMs: Cardinal): TGitCall;
 begin
-  Result := TGitCalls.New(TShellPlatformAdapters.VcsAccess.Runner, GitTool, ATimeoutMs, nil);
+  Result := TGitCalls.New(VcsRunner, GitTool, ATimeoutMs, nil);
 end;
 
 class function TLinterShell.GitCall(const AConfigured: string; ATimeoutMs: Cardinal): TGitCall;
 begin
-  Result := TGitCalls.New(TShellPlatformAdapters.VcsAccess.Runner, GitTool(AConfigured), ATimeoutMs, nil);
+  Result := TGitCalls.New(VcsRunner, GitTool(AConfigured), ATimeoutMs, nil);
 end;
 
 class function TLinterShell.CheckCiHost(const AIndexCache: string): TCheckCiHost;
 begin
-  Result := TCheckCi.ProcessHost(GitCall(TCheckCi.cGitTimeoutMs), TShellPlatformAdapters.VcsAccess.Runner,
+  Result := TCheckCi.ProcessHost(GitCall(TCheckCi.cGitTimeoutMs), VcsRunner,
     ParamStr(0), AIndexCache);
 end;
 

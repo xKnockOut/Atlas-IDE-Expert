@@ -83,7 +83,7 @@ uses
 
 function DiskFiles: ISbomFiles;
 begin
-  Result := TSbomDiskFiles.New;
+  Result := TSbomDiskFiles.New(nil);
 end;
 
 procedure TLinterSbomTests.Setup;

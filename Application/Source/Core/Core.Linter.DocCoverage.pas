@@ -37,7 +37,6 @@ uses
   System.SysUtils,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Index.Contract,
-  Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Findings.Output,
   Atlas.Common.DocCoverage.Analysis,
   Atlas.Common.DocCoverage.Report,
@@ -112,11 +111,6 @@ begin
   Result := TryStrToInt(Trim(AText), ALimit) and (ALimit >= 0);
 end;
 
-function ReadDocText(const AFileName: string; out AText: string): Boolean;
-begin
-  Result := TLinterFiles.ReadText(AFileName, AText);
-end;
-
 /// <summary>Abdeckung der Dateien des Ziels mit dem Index des Projekts.</summary>
 function Coverage(const AOptions: TCommandLineOptions; const ATarget: TLinterTarget; const ASettings: TServerSettings;
   const AHost: TCoreLinterHost; const ACoverage: TDocCoverageOptions): TDocCoverageResult;
@@ -135,7 +129,11 @@ begin
     mInput := Default(TDocCoverageInput);
     mInput.Units := mProject.TargetUnits;
     mInput.Root := mProject.Root;
-    mInput.ReadText := ReadDocText;
+    mInput.ReadText :=
+      function(const AFileName: string; out AText: string): Boolean
+      begin
+        Result := mProject.ReadText(AFileName, AText);
+      end;
     mInput.UsageCount :=
       function(const AName: string): Integer
       begin
@@ -196,7 +194,7 @@ begin
   end;
   try
     mSettings := TLinterSettings.Load(mTarget.ConfigRoot);
-    TFileEncodingDefaults.SetFolder(mTarget.ConfigRoot, mSettings.DefaultEncoding);
+    AHost.Encodings.SetFolder(mTarget.ConfigRoot, mSettings.DefaultEncoding);
     mResult := Coverage(AOptions, mTarget, mSettings, AHost, mArguments.Coverage);
     if mArguments.Json then
     begin

@@ -210,7 +210,7 @@ var
 begin
   mWorkspace := TCoreWorkspace.Create(FFolder, AProject, TCoreWorkspaceServices.Create(TDocumentStore.Create,
     TJsonRpcStreamTransport.Create(nil, TBytesStream.Create, True), TLogger.Create, FIndex, 'atlas-test-' + AProject,
-    TShellPlatformAdapters.WorkspaceFactories));
+    TShellPlatformAdapters.WorkspaceFactories(nil)));
   mWorkspace.Setup.ProjectFile := TPath.Combine(FFolder, AProject + '.dproj');
   mWorkspace.Setup.CacheRoot := TPath.Combine(FFolder, 'cache');
   mWorkspace.Events.OnIndexFinished :=

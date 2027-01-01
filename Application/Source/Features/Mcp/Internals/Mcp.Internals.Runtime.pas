@@ -98,7 +98,8 @@ uses
   Mcp.Internals.Tools,
   Mcp.Internals.Tools.Architecture,
   Mcp.Internals.PromptSources,
-  Mcp.Internals.Tools.Conventions;
+  Mcp.Internals.Tools.Conventions,
+  Atlas.Common.Documents.Contract;
 
 type
 {$SCOPEDENUMS ON}
@@ -223,17 +224,19 @@ end;
 class function TMcpRuntimeServices.Create(const AHost: TMcpHost): TMcpRuntimeServices;
 var
   mIndex: ISymbolIndex;
+  mReadText: TDocumentReadText;
   mPathOptions: TUsesGraphOptions;
 begin
   mIndex := AHost.Workspace.Index;
-  Result.Architecture := TArchitectureService.Create(mIndex, ReadSourceText, DefinesOf(AHost.Workspace));
-  Result.Hotspots := THotspotService.Create(mIndex, ReadSourceText);
-  Result.Meaning := TMeaningSearchService.Create(mIndex, ReadSourceText);
-  Result.OutputSources := TOutputSourceService.Create(mIndex, ReadSourceText);
+  mReadText := SourceReader(AHost.Workspace.Encodings);
+  Result.Architecture := TArchitectureService.Create(mIndex, mReadText, DefinesOf(AHost.Workspace));
+  Result.Hotspots := THotspotService.Create(mIndex, mReadText);
+  Result.Meaning := TMeaningSearchService.Create(mIndex, mReadText);
+  Result.OutputSources := TOutputSourceService.Create(mIndex, mReadText);
   mPathOptions := TUsesGraphOptions.Default;
   mPathOptions.IncludeLibrary := True;
   Result.PathGraphs := TUsesGraphService.Create(mIndex, mPathOptions);
-  Result.PathLocator := TUsesLocator.Create(ReadSourceText, DefinesOf(AHost.Workspace));
+  Result.PathLocator := TUsesLocator.Create(mReadText, DefinesOf(AHost.Workspace));
 end;
 
 procedure TMcpRuntimeServices.Free;
@@ -323,7 +326,7 @@ end;
 procedure TMcpRuntime.RegisterPrompts;
 begin
   FPrompts := TMcpPrompts.Create(FServer, SettingsOf(FHost.Workspace));
-  FPrompts.ReadText := ReadSourceText;
+  FPrompts.ReadText := SourceReader(FHost.Workspace.Encodings);
   FPrompts.ResolveFile := ResolveFileOf(FTools.Guard);
   FPrompts.ResolveUnit := UnitFileOf(FHost.Workspace.Index, FHost.Workspace, FTools.Guard);
   FPrompts.Changes := ChangesOf(FHost.Adapters, FHost.Workspace, FHost.Root);

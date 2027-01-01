@@ -56,7 +56,7 @@ uses
 
 function PlatformAccess: TCoreVcsAccess;
 begin
-  Result := TShellPlatformAdapters.VcsAccess;
+  Result := TShellPlatformAdapters.VcsAccess(nil);
 end;
 
 function DefaultImpactOptions(const AUri: string): TImpactOptions;

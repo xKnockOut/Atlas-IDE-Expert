@@ -81,7 +81,6 @@ uses
   System.Generics.Collections,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Semantics.NameResolver,
-  Core.Bootstrap,
   Core.Workspace,
   Atlas.Common.Localization.Texts,
   Atlas.Text.Json,
@@ -98,12 +97,6 @@ const
   cTexts: array[TAffectedRequestText] of TAtlasText = (
     (De: 'Feld "textDocument.uri" fehlt in %s'; En: 'Field "textDocument.uri" is missing in %s'),
     (De: 'Kein Arbeitsbereich zu %s'; En: 'No workspace for %s'));
-
-/// <summary>Text auf der Platte, ohne ungespeicherte Puffer des Editors.</summary>
-function DiskSourceText(const AFileName: string; out AText: string): Boolean;
-begin
-  Result := TCoreBootstrap.ReadSourceText(AFileName, AText);
-end;
 
 /// <summary>Pfade aus dem Feld files (URIs) der Anfrage; leer ohne.</summary>
 function FilesOf(AParams: TJSONObject): TArray<string>;
@@ -166,7 +159,8 @@ begin
       // git bzw. svn vergleichen die gespeicherten Dateien: Die geänderten Zeilen passen nur zum Text auf der
       // Platte, nicht zu einem ungespeicherten Puffer im Editor.
       mFound := TCoreAffectedTests.Run(mAccess, mSettings, mQuery,
-        TCoreAffectedSources.New(mResolver, AServices.Index, DiskSourceText, AServices.SourceOf), mRequest,
+        TCoreAffectedSources.New(mResolver, AServices.Index, TCoreAffectedTests.FileReader(mAccess.Encodings),
+        AServices.SourceOf), mRequest,
         ACancellation);
     except
       on E: EAffectedTestsOff do

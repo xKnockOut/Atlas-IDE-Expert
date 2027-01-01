@@ -125,7 +125,7 @@ var
   mBuffers: TChangesBuffers;
   mFiles: TChangesFiles;
 begin
-  mBuffers := TChangesBuffers.Create(FSent, nil);
+  mBuffers := TChangesBuffers.Create(FSent, nil, nil);
   mFiles := TChangesFiles.Create(FVcs, mBuffers, AWithLines);
   try
     mFiles.Start(FCandidates);
@@ -360,7 +360,7 @@ begin
   end;
   WriteFile('Z.pas', 'unit Z;'#10'{$I Teil.inc}'#10'end.');
   FVcs.AddFile(TChangedFileKind.Changed, Path('Teil.inc'));
-  mBuffers := TChangesBuffers.Create(nil, nil);
+  mBuffers := TChangesBuffers.Create(nil, nil, nil);
   mFiles := TChangesFiles.Create(FVcs, mBuffers, False);
   try
     mFiles.Start(FCandidates);

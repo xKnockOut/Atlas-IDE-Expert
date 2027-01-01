@@ -57,6 +57,9 @@ type
     /// <summary>--replay (#1355): Einstellungen aus dem Fall, keine eigenen Fälle.</summary>
     Replay: Boolean;
     Documents: IDocumentStore;
+    /// <summary>Vorgabe-Kodierungen je Ordner (#121), eine Tabelle je Server: Die Arbeitsbereiche tragen sie ein,
+    /// alle Leser bekommen sie von hier.</summary>
+    Encodings: IFolderEncodings;
     TextDocumentSync: TLspTextDocumentSync;
     /// <summary>Teilwurzel Diagnosen: Syntaxprüfung, Pull-Diagnosen und Projektprüfung.</summary>
     DiagnosticsArea: TShellDiagnosticsArea;
@@ -229,6 +232,7 @@ begin
   FreeAndNil(IdeArea);
   FreeAndNil(TextDocumentSync);
   Documents := nil;
+  Encodings := nil;
   // Nach der Verbindung und dem Watchdog: Niemand meldet mehr einen Absturz.
   FreeAndNil(Protocol);
 end;

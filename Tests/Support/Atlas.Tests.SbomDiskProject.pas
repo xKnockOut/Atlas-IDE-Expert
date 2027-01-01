@@ -229,7 +229,7 @@ begin
   Result.Files :=
     function: ISbomFiles
     begin
-      Result := TSbomDiskFiles.New;
+      Result := TSbomDiskFiles.New(nil);
     end;
 end;
 

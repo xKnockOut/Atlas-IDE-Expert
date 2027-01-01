@@ -64,10 +64,10 @@ const
 function NewGroup(const ARoot: string): TCoreWorkspaceGroup;
 begin
   Result := TCoreWorkspaceGroup.Create(ARoot, TDocumentStore.Create, TLogger.Create, TSymbolIndex.Create,
-    'atlas-test-mcp-workspace', TShellPlatformAdapters.WorkspaceFactories,
+    'atlas-test-mcp-workspace', TShellPlatformAdapters.WorkspaceFactories(nil),
     function(const AFileName: string; out AText: string): Boolean
     begin
-      Result := TCoreBootstrap.ReadSourceText(AFileName, AText);
+      Result := TCoreBootstrap.ReadSourceText(AFileName, nil, AText);
     end);
 end;
 

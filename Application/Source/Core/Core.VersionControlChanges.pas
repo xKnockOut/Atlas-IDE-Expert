@@ -46,7 +46,8 @@ uses
   Atlas.Common.History.ChangedFiles,
   Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.Contract.Contents,
-  Core.GitCall;
+  Core.GitCall,
+  Atlas.Common.Documents.Contract;
 
 type
 {$SCOPEDENUMS ON}
@@ -81,6 +82,9 @@ type
     /// nil = nie. TVcsChanges.BaseText fragt nicht: Wer die Änderungen behält, liest die Vorversion auch noch, wenn
     /// die Anfrage dazu längst beendet ist.</summary>
     Cancelled: TFunc<Boolean>;
+    /// <summary>Vorgabe-Kodierungen, mit denen der verglichene Stand gelesen wird wie die Datei auf der Platte; nil =
+    /// UTF-8.</summary>
+    Encodings: IFileEncodings;
   end;
 
   /// <summary>Text einer Datei im verglichenen Stand.</summary>
@@ -98,6 +102,7 @@ type
     FWorkingDir: string;
     /// <summary>Zeitlimit je Aufruf in Millisekunden; 0 = keines.</summary>
     FTimeoutMs: Cardinal;
+    FEncodings: IFileEncodings;
     /// <summary>AFileName unter der Wurzel, die FVcs kennt: git kann RepoRoot anders schreiben als die gefundene
     /// (Verknüpfung, subst). Unverändert außerhalb der Arbeitskopie.</summary>
     function VcsPath(const AFileName: string): string;
@@ -178,6 +183,8 @@ type
     function BaseTexts(const AFileNames: TArray<string>; const AStep: TCommitStep = nil): TArray<TVcsBaseText>;
     /// <summary>Gemeinsame Umsetzung (Git oder SVN) für die Arbeitskopie; schon vor Load.</summary>
     property Vcs: IAtlasVersionControl read FVcs;
+    /// <summary>Vorgabe-Kodierungen aus TCoreVcsAccess; nil = UTF-8.</summary>
+    property Encodings: IFileEncodings read FEncodings;
     /// <summary>Wurzel der Arbeitskopie, geschrieben wie beim Aufrufer.</summary>
     property RepoRoot: string read FRepoRoot;
     /// <summary>Geänderte Dateien als vollständige Pfade.</summary>
@@ -316,6 +323,7 @@ begin
   inherited Create;
   FProcess := AAccess.Process;
   FCancelled := AAccess.Cancelled;
+  FEncodings := AAccess.Encodings;
   FWorkingDir := AWorkingDir;
   FTimeoutMs := ATimeoutMs;
   FVcs := AAccess.Open(AWorkingCopy, AAccess.Runner, AExecutable, ATimeoutMs);
@@ -540,11 +548,11 @@ begin
 end;
 
 /// <summary>ABytes der Datei AFileName als Text, dekodiert wie die Datei auf der Platte.</summary>
-function DecodedText(const AFileName: string; const ABytes: TBytes): string;
+function DecodedText(const AFileName: string; const ABytes: TBytes; const AEncodings: IFileEncodings): string;
 var
   mFormat: TFileFormat;
 begin
-  Result := TFileEncoding.DecodeWithCodePage(ABytes, mFormat, TFileEncodingDefaults.CodePageFor(AFileName));
+  Result := TFileEncoding.DecodeFor(AFileName, ABytes, AEncodings, mFormat);
 end;
 
 function TVcsChanges.BaseText(const AFileName: string; out AText: string): Boolean;
@@ -555,7 +563,7 @@ begin
   Result := FVcs.FileAt(VcsPath(AFileName), FBase, mBytes) = TAtlasVcsOutcome.Ok;
   if Result then
   begin
-    AText := DecodedText(AFileName, mBytes);
+    AText := DecodedText(AFileName, mBytes, FEncodings);
   end;
 end;
 
@@ -595,7 +603,8 @@ begin
       Result[mFrom + mIndex].Found := mContents[mIndex].Found and not mContents[mIndex].TooLarge;
       if Result[mFrom + mIndex].Found then
       begin
-        Result[mFrom + mIndex].Text := DecodedText(AFileNames[mFrom + mIndex], mContents[mIndex].Bytes);
+        Result[mFrom + mIndex].Text := DecodedText(AFileNames[mFrom + mIndex], mContents[mIndex].Bytes,
+          FEncodings);
       end;
     end;
     Inc(mFrom, Length(mContents));

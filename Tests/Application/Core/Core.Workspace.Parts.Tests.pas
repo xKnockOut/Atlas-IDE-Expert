@@ -202,9 +202,9 @@ begin
   Assert.AreEqual(1, Integer(Length(TCoreFileAccess.Folders(FFolder))), 'Unterordner');
   Assert.AreEqual(1, Integer(Length(TCoreFileAccess.PasFilesFunc()(FFolder))));
   Assert.IsTrue(TCoreFileAccess.ExistsFunc()(TPath.Combine(FFolder, 'A.pas')));
-  Assert.IsTrue(TCoreFileAccess.ReadTextFunc()(TPath.Combine(FFolder, 'A.pas'), mText));
+  Assert.IsTrue(TCoreFileAccess.ReadTextFunc(nil)(TPath.Combine(FFolder, 'A.pas'), mText));
   Assert.AreEqual('unit A;', mText);
-  Assert.IsFalse(TCoreFileAccess.ReadText(TPath.Combine(FFolder, 'Fehlt.pas'), mText));
+  Assert.IsFalse(TCoreFileAccess.ReadText(TPath.Combine(FFolder, 'Fehlt.pas'), nil, mText));
   Assert.AreEqual('', mText);
 end;
 
@@ -553,11 +553,11 @@ var
 begin
   mLogger := TLogger.Create;
   Assert.AreEqual(0, Integer(Length(TCorePackageLookups.GroupOutputsFor('Eigen.dproj', ['Eigen.dproj',
-    TPath.Combine(FFolder, 'Fehlt.dproj')], Default(TDprojOptions), mLogger))));
+    TPath.Combine(FFolder, 'Fehlt.dproj')], Default(TDprojOptions), nil, mLogger))));
   // Package der Gruppe ohne Ausgabeordner: zählt mit seinem Namen für requires.
   TFile.WriteAllText(TPath.Combine(FFolder, 'Atlas.Text.dproj'), '<Project/>', TEncoding.UTF8);
   mOutputs := TCorePackageLookups.GroupOutputsFor('Eigen.dproj', [TPath.Combine(FFolder, 'Atlas.Text.dproj')],
-    Default(TDprojOptions), mLogger);
+    Default(TDprojOptions), nil, mLogger);
   Assert.AreEqual(1, Integer(Length(mOutputs)));
   Assert.AreEqual('Atlas.Text', mOutputs[0].ProjectName);
   Assert.AreEqual('', mOutputs[0].DcuFolder);

@@ -95,9 +95,9 @@ type
     /// <summary>Ergebnis der letzten vollständigen Zählung.</summary>
     function Coverage: TResolutionCoverage;
   public
-    /// <summary>Zählt mit dem Leser AReadText (nil = Datei von der Platte) und wartet nach dem Start einer Zählung
-    /// mindestens APauseMs, bevor eine neue startet.</summary>
-    constructor Create(const AReadText: TDocumentReadText = nil; APauseMs: Integer = 60000);
+    /// <summary>Zählt mit dem Leser AReadText und wartet nach dem Start einer Zählung mindestens APauseMs, bevor
+    /// eine neue startet.</summary>
+    constructor Create(const AReadText: TDocumentReadText; APauseMs: Integer = 60000);
     /// <summary>Bricht eine laufende Zählung ab und wartet auf sie.</summary>
     destructor Destroy; override;
     /// <summary>Beenden: bricht eine laufende Zählung ab und wartet auf sie; danach startet keine mehr. Der Server ruft
@@ -133,7 +133,6 @@ uses
   Atlas.Text.PathKeys,
   Atlas.Text.Product.Version,
   Atlas.Common.Architecture.UsesGraph,
-  Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Index.Gaps,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Semantics.ResolutionCoverage.Report,
@@ -151,12 +150,6 @@ const
      En: 'The resolution is being counted right now. Please open it again in a moment.'),
     (De: 'Stand vor der letzten Änderung am Index; die neue Zählung läuft.';
      En: 'State before the last change to the index; the new count is running.'));
-
-/// <summary>Leser von der Platte, wenn der Aufrufer keinen mitgibt.</summary>
-function ReadFileText(const AFileName: string; out AText: string): Boolean;
-begin
-  Result := TFileEncoding.TryLoadText(AFileName, AText);
-end;
 
 /// <summary>Summen einer Zählung als JSON-Text (Ergebnis des Arbeiters).</summary>
 function TotalJson(const ATotal: TUnitResolution): string;
@@ -367,10 +360,6 @@ begin
   FStore := TResolutionStore.Create;
   FDefines := TDictionary<string, string>.Create;
   FReadText := AReadText;
-  if not Assigned(FReadText) then
-  begin
-    FReadText := ReadFileText;
-  end;
   FPauseMs := APauseMs;
 end;
 

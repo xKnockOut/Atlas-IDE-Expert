@@ -38,6 +38,8 @@ type
     Defines: TArray<string>;
     /// <summary>Antwort auf Declared(X) in Direktiven; nil = unbekannt.</summary>
     Declared: TDeclaredFunc;
+    /// <summary>Codepages je Ordner für Include-Dateien; nil = UTF-8.</summary>
+    Encodings: IFileEncodings;
   end;
 
   /// <summary>Direktiven des Dokuments AUri.</summary>
