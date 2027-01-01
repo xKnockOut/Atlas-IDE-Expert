@@ -73,6 +73,8 @@ type
 implementation
 
 uses
+  Vcl.Forms,
+  Atlas.Plugin.Diagnostics.ExitWatch,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.Search.Find.Hosting.FormHitMessage,
   Atlas.IDE.Search.Find.Hosting.Services,
@@ -339,6 +341,11 @@ var
   mMessages: IOTAMessageServices;
   mTarget: IOTAMessageGroup;
 begin
+  // Beim Beenden hat die IDE ihr Meldungsfenster schon abgebaut, bevor sie Atlas entlädt.
+  if TAtlasExitWatch.Closing(Application.Terminated, Application.MainForm) then
+  begin
+    Exit;
+  end;
   if Target('', False, mMessages, mTarget) then
   begin
     mMessages.RemoveMessageGroup(mTarget);

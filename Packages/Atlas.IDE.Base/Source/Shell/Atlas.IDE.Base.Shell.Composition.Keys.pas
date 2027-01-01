@@ -50,10 +50,12 @@ implementation
 uses
   System.SysUtils,
   Vcl.ActnList,
+  Vcl.Forms,
   ToolsAPI,
   Atlas.IDE.Base.Commands.Hosting.IdeCommandNames,
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Settings.StoreIo,
+  Atlas.Plugin.Diagnostics.ExitWatch,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.IDE.Base.Shell.Composition.PluginSettings,
@@ -206,7 +208,8 @@ end;
 
 /// <summary>Ein Modul ging oder seine Tastengruppen änderten sich: Die Liste hält Methodenreferenzen des Moduls.
 /// Sofort leeren, solange das Modul noch besteht (sonst Zugriffsverletzung beim Abbau von Base), und im
-/// Hauptthread neu belegen.</summary>
+/// Hauptthread neu belegen. Beim Beenden der IDE nur leeren: Das Belegen fragt Editor und Tastendienst der IDE, und
+/// die sind dann schon abgebaut.</summary>
 procedure EditorKeysRegistryChanged(const AChange: TAtlasRegistryChange);
 begin
   if (EditorKeys = nil) or not TAtlasRegistryWatch.Touches(AChange, IAtlasEditorKeyGroups) then
@@ -214,6 +217,10 @@ begin
     Exit;
   end;
   EditorKeys.Forget;
+  if TAtlasExitWatch.Closing(Application.Terminated, Application.MainForm) then
+  begin
+    Exit;
+  end;
   TAtlasMainThread.Queue(TAtlasFeature.EditorCommands,
     procedure
     begin

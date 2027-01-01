@@ -59,6 +59,10 @@ type
     /// und ein zweites Abmelden nicht.</summary>
     [Test]
     procedure LoadingAndUnloadingAreReported;
+    /// <summary>Scheitert die Anmeldung eines Moduls, nennt das Protokoll Modul und Fehler; die Ausnahme geht weiter
+    /// an die IDE, und das Modul zählt nicht als geladen.</summary>
+    [Test]
+    procedure FailedRegistrationIsLoggedAndRaised;
   end;
 
 implementation
@@ -78,6 +82,7 @@ uses
   Atlas.Plugin.Diagnostics.WorkerSlot,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Core.Modules.Registry,
+  Atlas.IDE.Base.Core.Modules.Entries,
   Atlas.IDE.Base.Core.Modules.Handshake,
   Atlas.IDE.Base.Core.ModuleHost,
   Atlas.Tests.Lists,
@@ -638,6 +643,53 @@ begin
     mLog.Free;
     mRelease.Free;
   end;
+end;
+
+/// <summary>Lädt ein Modul, dessen Anmeldung scheitert, wie die Initialisierung seiner Composition.</summary>
+procedure LoadFailing;
+var
+  mEnter: TFunc<Boolean>;
+  mLeave: TProc;
+begin
+  mEnter :=
+    function: Boolean
+    begin
+      raise EInvalidOp.Create('Start gescheitert');
+    end;
+  mLeave :=
+    procedure
+    begin
+    end;
+  TAtlasModuleHost.Load(cId, mEnter, mLeave);
+end;
+
+procedure TModuleHostTests.FailedRegistrationIsLoggedAndRaised;
+var
+  mFolder: string;
+  mOldFolder: string;
+  mText: string;
+  mEntry: TAtlasModuleEntry;
+begin
+  mOldFolder := TAtlasGuard.RotatingLog.Folder;
+  mFolder := TPath.Combine(TPath.GetTempPath, 'AtlasModuleHostTests' + TGUID.NewGuid.ToString);
+  try
+    TAtlasGuard.RotatingLog.Folder := mFolder;
+    Assert.WillRaise(
+      procedure
+      begin
+        LoadFailing;
+      end, EInvalidOp);
+    mText := TFile.ReadAllText(TPath.Combine(mFolder, 'atlas.log'), TEncoding.UTF8);
+  finally
+    TAtlasGuard.RotatingLog.Folder := mOldFolder;
+    if TDirectory.Exists(mFolder) then
+    begin
+      TDirectory.Delete(mFolder, True);
+    end;
+  end;
+  Assert.Contains(mText, 'Module ' + cId + ' not registered');
+  Assert.Contains(mText, 'EInvalidOp');
+  Assert.IsFalse(TAtlasModuleEntries.Find(cId, mEntry));
 end;
 
 end.

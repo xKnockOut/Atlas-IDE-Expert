@@ -22,6 +22,11 @@ type
     /// <summary>AOnExit läuft einmal, während ATarget zerstört wird. Wird die Wache vorher freigegeben, nicht
     /// mehr.</summary>
     constructor Create(ATarget: TComponent; const AOnExit: TProc); reintroduce;
+    /// <summary>Wird die Anwendung beendet? ATerminated: Application.Terminated, AMainForm: ihr Hauptfenster; im Abbau
+    /// zählt es als Ende. Dann hat die IDE Editor und Meldungsfenster schon abgebaut, ihre Dienste antworten mit einer
+    /// Zugriffsverletzung. Nil allein ist kein Ende: Beim Start lädt die IDE Packages, bevor ihr Hauptfenster
+    /// steht.</summary>
+    class function Closing(ATerminated: Boolean; AMainForm: TComponent): Boolean; static;
   end;
 
 implementation
@@ -34,6 +39,11 @@ begin
   FTarget := ATarget;
   FOnExit := AOnExit;
   FTarget.FreeNotification(Self);
+end;
+
+class function TAtlasExitWatch.Closing(ATerminated: Boolean; AMainForm: TComponent): Boolean;
+begin
+  Result := ATerminated or ((AMainForm <> nil) and (csDestroying in AMainForm.ComponentState));
 end;
 
 procedure TAtlasExitWatch.Notification(AComponent: TComponent; AOperation: TOperation);

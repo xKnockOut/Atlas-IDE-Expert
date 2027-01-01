@@ -19,6 +19,9 @@ type
     procedure FreedWatchStaysSilent;
     [Test]
     procedure OtherComponentsDoNotCount;
+    /// <summary>Ende der Anwendung: nach Terminate und während das Hauptfenster abgebaut wird, nicht beim Start ohne Hauptfenster.</summary>
+    [Test]
+    procedure ClosingFollowsTheMainForm;
   end;
 
 implementation
@@ -29,6 +32,21 @@ uses
 
 type
   TOpenWatch = class(TAtlasExitWatch);
+
+  /// <summary>Hauptfenster, das beim Abbau nachfragt, wie die Finalisierung der Module.</summary>
+  TAskingForm = class(TComponent)
+  public
+    Answer: PBoolean;
+    destructor Destroy; override;
+  end;
+
+{ TAskingForm }
+
+destructor TAskingForm.Destroy;
+begin
+  Answer^ := TAtlasExitWatch.Closing(False, Self);
+  inherited Destroy;
+end;
 
 { TExitWatchTests }
 
@@ -119,6 +137,25 @@ begin
     mWatch.Free;
     mTarget.Free;
   end;
+end;
+
+procedure TExitWatchTests.ClosingFollowsTheMainForm;
+var
+  mForm: TAskingForm;
+  mClosing: Boolean;
+begin
+  mClosing := False;
+  mForm := TAskingForm.Create(nil);
+  try
+    mForm.Answer := @mClosing;
+    Assert.IsFalse(TAtlasExitWatch.Closing(False, mForm), 'Fenster steht');
+    Assert.IsTrue(TAtlasExitWatch.Closing(True, mForm), 'Terminate');
+    Assert.IsFalse(TAtlasExitWatch.Closing(False, nil), 'Start: noch kein Hauptfenster');
+    Assert.IsTrue(TAtlasExitWatch.Closing(True, nil), 'Hauptfenster schon weg');
+  finally
+    mForm.Free;
+  end;
+  Assert.IsTrue(mClosing, 'im Abbau');
 end;
 
 initialization
