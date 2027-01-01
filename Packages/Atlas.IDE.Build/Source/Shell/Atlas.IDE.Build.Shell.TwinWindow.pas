@@ -45,15 +45,19 @@ implementation
 uses
   System.Math,
   System.Types,
+  Vcl.Forms,
   Atlas.Plugin.Build.Contract,
   Atlas.ToolsApi.Editor.Navigation,
+  Atlas.ToolsApi.Windows.FrameDock,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Build.Twin.Contract.Display,
   Atlas.IDE.Build.Twin.Hosting.Display,
   Atlas.IDE.Build.Twin.Hosting.Frame,
-  Atlas.IDE.Build.Twin.Hosting.Window;
+  Atlas.IDE.Build.Twin.Hosting.WindowTexts;
 
 const
+  /// <summary>Kennung, unter der der Desktop die Lage des Fensters merkt.</summary>
+  cWindowId = 'AtlasBuildTwin';
   /// <summary>Kennung des Statusfelds.</summary>
   cStatusId = 'atlas.buildTwin';
 
@@ -62,6 +66,8 @@ var
   GActions: TAtlasBuildShellTwinActions;
   /// <summary>Stand für Statusfeld und Fenster; nil, solange der Bau-Zwilling aus ist.</summary>
   GDisplay: TAtlasTwinDisplay;
+  /// <summary>Fenster „Atlas-Bau-Zwilling“; nil, solange der Bau-Zwilling aus ist.</summary>
+  GDock: TAtlasFrameDock;
 
 /// <summary>Setzt das Statusfeld; AText '' nimmt es weg.</summary>
 procedure ShowField(const AText, AHint: string);
@@ -81,12 +87,16 @@ end;
 /// <summary>Zeigt den Stand im Fenster, sofern es eines gibt.</summary>
 procedure ShowState(const AState: TAtlasTwinRunState; ANow: TDateTime);
 var
-  mFrame: TAtlasTwinFrame;
+  mFrame: TCustomFrame;
 begin
-  mFrame := TAtlasIdeTwinWindow.ExistingFrame;
-  if mFrame <> nil then
+  mFrame := nil;
+  if GDock <> nil then
   begin
-    mFrame.ShowState(AState, ANow);
+    mFrame := GDock.Frame;
+  end;
+  if mFrame is TAtlasTwinFrame then
+  begin
+    TAtlasTwinFrame(mFrame).ShowState(AState, ANow);
   end;
 end;
 
@@ -106,17 +116,26 @@ begin
 end;
 
 /// <summary>Verbindet einen neuen Frame mit den Befehlen und füllt ihn.</summary>
-procedure FrameMade(AFrame: TAtlasTwinFrame);
+procedure FrameMade(AFrame: TCustomFrame);
+var
+  mFrame: TAtlasTwinFrame;
 begin
-  AFrame.OnBuild := GActions.Build;
-  AFrame.OnCancel := GActions.Cancel;
-  AFrame.OnOptions := TAtlasIdeHost.OpenOptions;
-  AFrame.OnOpen := OpenPlace;
+  mFrame := AFrame as TAtlasTwinFrame;
+  mFrame.OnBuild := GActions.Build;
+  mFrame.OnCancel := GActions.Cancel;
+  mFrame.OnOptions := TAtlasIdeHost.OpenOptions;
+  mFrame.OnOpen := OpenPlace;
   // Nicht über Present: Das Fenster kennt seinen neuen Frame noch nicht.
   if GDisplay <> nil then
   begin
-    AFrame.ShowState(GDisplay.State, Now);
+    mFrame.ShowState(GDisplay.State, Now);
   end;
+end;
+
+/// <summary>Titel des Fensters in der jetzigen Sprache.</summary>
+function WindowCaption: string;
+begin
+  Result := TAtlasTwinWindowStrings.Text(TAtlasTwinWindowTextId.Caption);
 end;
 
 { TAtlasBuildShellTwinWindow }
@@ -125,12 +144,13 @@ class procedure TAtlasBuildShellTwinWindow.Start(const AActions: TAtlasBuildShel
 begin
   GActions := AActions;
   GDisplay := TAtlasTwinDisplay.Create(DisplayServices);
-  TAtlasIdeTwinWindow.Prepare(FrameMade);
+  // Früh anmelden, damit der Desktop das Fenster speichert und wiederherstellt (#879).
+  GDock := TAtlasFrameDock.Create(cWindowId, WindowCaption, TAtlasTwinFrame, FrameMade);
 end;
 
 class procedure TAtlasBuildShellTwinWindow.Stop;
 begin
-  TAtlasIdeTwinWindow.Release;
+  FreeAndNil(GDock);
   FreeAndNil(GDisplay);
   GActions := Default(TAtlasBuildShellTwinActions);
   TAtlasIdeHost.SetStatusExtra(cStatusId, '');
@@ -138,7 +158,10 @@ end;
 
 class procedure TAtlasBuildShellTwinWindow.Show;
 begin
-  TAtlasIdeTwinWindow.Show;
+  if GDock <> nil then
+  begin
+    GDock.Show;
+  end;
   if GDisplay <> nil then
   begin
     GDisplay.Present;
@@ -163,7 +186,7 @@ end;
 
 class procedure TAtlasBuildShellTwinWindow.ThemeChanged;
 begin
-  TAtlasIdeTwinWindow.ApplyTheme;
+  TAtlasFrameDock.ThemeIfAny(GDock);
 end;
 
 end.

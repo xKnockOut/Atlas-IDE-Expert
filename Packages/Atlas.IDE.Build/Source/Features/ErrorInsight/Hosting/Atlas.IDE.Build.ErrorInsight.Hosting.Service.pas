@@ -20,46 +20,54 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.Plugin.Dialogs.Contract,
+  Atlas.Plugin.Dialogs.Flow,
   Atlas.Plugin.Build.Contract,
   Atlas.IDE.Build.ErrorInsight.Contract.Verdict,
   Atlas.IDE.Build.ErrorInsight.Contract;
 
 type
-  TAtlasIdeErrorInsight = class
-  private class var
+  /// <summary>Vergleich der Error Insight mit dem Compiler: Befehl, Ende eines Compilerlaufs, Einstellung.</summary>
+  IAtlasErrorInsightService = interface(IAtlasDialogCommand)
+    ['{8C5D21E7-4F0B-4936-9E6A-B7D40A1C83F5}']
+    /// <summary>Ein Compilerlauf ist beendet (Ergebnis des Compilers in ASucceeded).</summary>
+    procedure Evaluate(const AMessages: TArray<TAtlasCompilerMessage>; const AProject: TAtlasCompileProject;
+      ASucceeded: Boolean);
+    /// <summary>Einstellung geändert: Feld neu setzen bzw. entfernen.</summary>
+    procedure SettingsChanged;
+  end;
+
+  /// <summary>Umsetzung mit den Diensten der Shell; gilt von Create bis Close.</summary>
+  TAtlasErrorInsightService = class(TAtlasDialogFlow, IAtlasErrorInsightService)
+  private
     FServices: TAtlasErrorInsightServices;
-    FInstalled: Boolean;
-    FBusy: Boolean;
-    FDropAfterClose: Boolean;
     /// <summary>Unbestätigte Fehler nach dem letzten Lauf ohne Fehler; nil sonst.</summary>
     FUnconfirmed: TArray<TAtlasInsightError>;
     /// <summary>Hat Atlas beim letzten Lauf ohne Fehler versucht, die Fehler der Error Insight zu lesen, und es ging
     /// nicht?</summary>
     FUnreadable: Boolean;
     /// <summary>Vergisst die unbestätigten Fehler und blendet das Statusfeld aus.</summary>
-    class procedure Clear; static;
+    procedure Clear;
     /// <summary>Zeigt die Zahl der unbestätigten Fehler im Statusfeld; ohne Fehler oder ausgeschaltet leert es das
     /// Feld.</summary>
-    class procedure ShowStatus; static;
+    procedure ShowStatus;
     /// <summary>Zeigt den Dialog im Anlass AMode und springt danach zur gewählten Stelle.</summary>
-    class procedure OpenDialog(AMode: TAtlasInsightMode); static;
+    procedure OpenDialog(AMode: TAtlasInsightMode);
+  protected
+    /// <inheritdoc/>
+    procedure Forget; override;
   public
-    /// <summary>Übernimmt die Dienste AServices.</summary>
-    class procedure Install(const AServices: TAtlasErrorInsightServices); static;
-    /// <summary>Leert das Statusfeld und vergisst die Dienste; ist der Dialog offen, räumt er nach dem Schließen
-    /// auf.</summary>
-    class procedure Uninstall; static;
-    /// <summary>Sind die Dienste übernommen?</summary>
-    class function Installed: Boolean; static;
-    /// <summary>Ein Compilerlauf ist beendet (Ergebnis des Compilers in ASucceeded).</summary>
-    class procedure Evaluate(const AMessages: TArray<TAtlasCompilerMessage>; const AProject: TAtlasCompileProject;
-      ASucceeded: Boolean); static;
-    /// <summary>Einstellung geändert: Feld neu setzen bzw. entfernen.</summary>
-    class procedure SettingsChanged; static;
+    /// <summary>Dienst mit den Diensten AServices der Shell.</summary>
+    constructor Create(const AServices: TAtlasErrorInsightServices);
+    /// <inheritdoc/>
+    procedure Evaluate(const AMessages: TArray<TAtlasCompilerMessage>; const AProject: TAtlasCompileProject;
+      ASucceeded: Boolean);
+    /// <inheritdoc/>
+    procedure SettingsChanged;
     /// <summary>Dialog zeigen (Befehl, Klick auf das Statusfeld).</summary>
-    class procedure Execute; static;
+    procedure Execute;
     /// <summary>Zahl der unbestätigten Fehler nach dem letzten Lauf.</summary>
-    class function UnconfirmedCount: Integer; static;
+    function UnconfirmedCount: Integer;
   end;
 
 implementation
@@ -69,37 +77,29 @@ uses
   Atlas.IDE.Build.ErrorInsight.Hosting.Dialog,
   Atlas.IDE.Build.ErrorInsight.Hosting.Texts;
 
-{ TAtlasIdeErrorInsight }
+{ TAtlasErrorInsightService }
 
-class procedure TAtlasIdeErrorInsight.Install(const AServices: TAtlasErrorInsightServices);
+constructor TAtlasErrorInsightService.Create(const AServices: TAtlasErrorInsightServices);
 begin
+  inherited Create;
   FServices := AServices;
-  FInstalled := True;
-  FDropAfterClose := False;
 end;
 
-class procedure TAtlasIdeErrorInsight.Uninstall;
+procedure TAtlasErrorInsightService.Forget;
 begin
   // Das Feld verschwindet, solange die Dienste noch da sind.
   Clear;
-  FInstalled := False;
   FServices := Default(TAtlasErrorInsightServices);
-  FDropAfterClose := FBusy;
 end;
 
-class function TAtlasIdeErrorInsight.Installed: Boolean;
-begin
-  Result := FInstalled;
-end;
-
-class function TAtlasIdeErrorInsight.UnconfirmedCount: Integer;
+function TAtlasErrorInsightService.UnconfirmedCount: Integer;
 begin
   Result := Length(FUnconfirmed);
 end;
 
-class procedure TAtlasIdeErrorInsight.ShowStatus;
+procedure TAtlasErrorInsightService.ShowStatus;
 begin
-  if not FInstalled or not Assigned(FServices.ShowStatus) then
+  if not Assigned(FServices.ShowStatus) then
   begin
     Exit;
   end;
@@ -112,15 +112,15 @@ begin
     TAtlasInsightStrings.Fmt(TAtlasInsightTextId.StatusHint, [Length(FUnconfirmed)]));
 end;
 
-class procedure TAtlasIdeErrorInsight.Clear;
+procedure TAtlasErrorInsightService.Clear;
 begin
   FUnconfirmed := nil;
   ShowStatus;
 end;
 
-class procedure TAtlasIdeErrorInsight.SettingsChanged;
+procedure TAtlasErrorInsightService.SettingsChanged;
 begin
-  if not FInstalled then
+  if Closed then
   begin
     Exit;
   end;
@@ -131,13 +131,13 @@ begin
   ShowStatus;
 end;
 
-class procedure TAtlasIdeErrorInsight.Evaluate(const AMessages: TArray<TAtlasCompilerMessage>;
+procedure TAtlasErrorInsightService.Evaluate(const AMessages: TArray<TAtlasCompilerMessage>;
   const AProject: TAtlasCompileProject; ASucceeded: Boolean);
 var
   mErrors: TArray<TAtlasInsightError>;
   mVerdict: TAtlasInsightVerdict;
 begin
-  if not FInstalled or FBusy or not Assigned(FServices.Read) or not Assigned(FServices.Enabled) or
+  if not Ready or not Assigned(FServices.Read) or not Assigned(FServices.Enabled) or
     not FServices.Enabled() then
   begin
     Exit;
@@ -166,18 +166,21 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeErrorInsight.OpenDialog(AMode: TAtlasInsightMode);
+procedure TAtlasErrorInsightService.OpenDialog(AMode: TAtlasInsightMode);
 var
+  mKeep: IInterface;
   mDialog: TAtlasInsightDialog;
   mTarget: TAtlasInsightError;
   mHasJump: Boolean;
 begin
-  if not FInstalled or FBusy then
+  if not Ready then
   begin
     Exit;
   end;
+  // Meldet sich das Modul ab, solange der Dialog offen ist, lebt das Objekt bis zum Ende dieser Methode.
+  mKeep := Self;
   mTarget := Default(TAtlasInsightError);
-  FBusy := True;
+  Busy := True;
   try
     mDialog := TAtlasInsightDialog.CreateDialog(nil, FUnconfirmed, FServices, AMode);
     try
@@ -188,24 +191,20 @@ begin
       mDialog.Free;
     end;
   finally
-    FBusy := False;
-    if FDropAfterClose then
-    begin
-      FUnconfirmed := nil;
-    end;
+    Busy := False;
   end;
   // Erst nach dem Schließen: Der Editor soll den Fokus bekommen, nicht der Dialog.
-  if mHasJump and FInstalled and Assigned(FServices.Jump) then
+  if mHasJump and Assigned(FServices.Jump) then
   begin
     FServices.Jump(mTarget.FileName, mTarget.Line, mTarget.Column);
   end;
 end;
 
-class procedure TAtlasIdeErrorInsight.Execute;
+procedure TAtlasErrorInsightService.Execute;
 var
   mMode: TAtlasInsightMode;
 begin
-  if not FInstalled or FBusy then
+  if not Ready then
   begin
     Exit;
   end;

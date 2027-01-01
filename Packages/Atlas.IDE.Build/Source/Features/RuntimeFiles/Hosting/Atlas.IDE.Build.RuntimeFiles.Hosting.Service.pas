@@ -16,41 +16,46 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.Plugin.Dialogs.Contract,
+  Atlas.Plugin.Dialogs.Flow,
   Atlas.IDE.Build.RuntimeFiles.Contract;
 
 type
-  TAtlasIdeRuntimeFiles = class
-  private class var
-    FServices: TAtlasRuntimeFilesServices;
-    FInstalled: Boolean;
-    /// <summary>Nummer der letzten Anfrage; ältere Antworten fallen weg.</summary>
-    FRequest: Integer;
-    /// <summary>Ein Aufruf vom Holen bis zum Schließen; ein zweiter solange tut nichts.</summary>
-    FBusy: Boolean;
-  private
-    /// <summary>Fragt den Server nach den Laufzeitdateien für Projekt, Konfiguration und Plattform; mit AShowDialog
-    /// zeigt die Antwort den Dialog.</summary>
-    class procedure Ask(const AProject, AConfig, APlatform: string; AShowDialog: Boolean); static;
-    /// <summary>Übernimmt die Antwort zur Anfrage ARequest, wenn sie noch gilt: zeigt den Dialog oder meldet in einer
-    /// Zeile, was fehlt.</summary>
-    class procedure AnswerArrived(ARequest: Integer; AShowDialog: Boolean; const AAnswer: string); static;
-    /// <summary>Zeigt den modalen Dialog mit dem Bericht AReport.</summary>
-    class procedure ShowDialog(const AReport: TAtlasRuntimeReport); static;
-    /// <summary>Kopiert die Dateien aus AReport neben die exe, die dort noch nicht liegen, nach Rückfrage; gibt den
-    /// Ergebnistext zurück.</summary>
-    class function CopyNextToExe(const AReport: TAtlasRuntimeReport): string; static;
-    /// <summary>Beendet den Lauf und meldet AText, wenn er nicht leer ist.</summary>
-    class procedure Finish(const AText: string); static;
-  public
-    /// <summary>Übernimmt die Dienste AServices.</summary>
-    class procedure Install(const AServices: TAtlasRuntimeFilesServices); static;
-    /// <summary>Vergisst die Dienste; offene Antworten bleiben wirkungslos.</summary>
-    class procedure Uninstall; static;
-    /// <summary>Laufzeitdateien des aktiven Projekts ermitteln und den Dialog zeigen.</summary>
-    class procedure Execute; static;
+  /// <summary>„Laufzeitdateien ermitteln“ als Befehl und nach dem Release-Build.</summary>
+  IAtlasRuntimeFilesService = interface(IAtlasDialogCommand)
+    ['{0B6D3E57-94A1-4C2F-8D70-E1F5A2C38B46}']
     /// <summary>Nach einem erfolgreichen Build von AProject: Laufzeitdateien ermitteln und eine Zeile melden.
     /// </summary>
-    class procedure AfterRelease(const AProject, AConfig, APlatform: string); static;
+    procedure AfterRelease(const AProject, AConfig, APlatform: string);
+  end;
+
+  /// <summary>Umsetzung mit den Diensten der Shell; gilt von Create bis Close.</summary>
+  TAtlasRuntimeFilesService = class(TAtlasDialogFlow, IAtlasRuntimeFilesService)
+  private
+    FServices: TAtlasRuntimeFilesServices;
+    /// <summary>Fragt den Server nach den Laufzeitdateien für Projekt, Konfiguration und Plattform; mit AShowDialog
+    /// zeigt die Antwort den Dialog.</summary>
+    procedure Ask(const AProject, AConfig, APlatform: string; AShowDialog: Boolean);
+    /// <summary>Übernimmt die Antwort zur noch gültigen Anfrage ARequest: zeigt den Dialog oder meldet in einer
+    /// Zeile, was fehlt.</summary>
+    procedure AnswerArrived(ARequest: Integer; AShowDialog: Boolean; const AAnswer: string);
+    /// <summary>Zeigt den modalen Dialog mit dem Bericht AReport.</summary>
+    procedure ShowDialog(const AReport: TAtlasRuntimeReport);
+    /// <summary>Kopiert die Dateien aus AReport neben die exe, die dort noch nicht liegen, nach Rückfrage; gibt den
+    /// Ergebnistext zurück.</summary>
+    function CopyNextToExe(const AReport: TAtlasRuntimeReport): string;
+    /// <summary>Beendet den Lauf und meldet AText, wenn er nicht leer ist.</summary>
+    procedure Finish(const AText: string);
+  protected
+    /// <inheritdoc/>
+    procedure Forget; override;
+  public
+    /// <summary>Dienst mit den Diensten AServices der Shell.</summary>
+    constructor Create(const AServices: TAtlasRuntimeFilesServices);
+    /// <summary>Laufzeitdateien des aktiven Projekts ermitteln und den Dialog zeigen.</summary>
+    procedure Execute;
+    /// <inheritdoc/>
+    procedure AfterRelease(const AProject, AConfig, APlatform: string);
   end;
 
 implementation
@@ -68,39 +73,34 @@ const
   /// hängenden Verbindung.</summary>
   cTimeoutMs = 60000;
 
-{ TAtlasIdeRuntimeFiles }
+{ TAtlasRuntimeFilesService }
 
-class procedure TAtlasIdeRuntimeFiles.Install(const AServices: TAtlasRuntimeFilesServices);
+constructor TAtlasRuntimeFilesService.Create(const AServices: TAtlasRuntimeFilesServices);
 begin
+  inherited Create;
   FServices := AServices;
-  FInstalled := True;
-  FBusy := False;
 end;
 
-class procedure TAtlasIdeRuntimeFiles.Uninstall;
+procedure TAtlasRuntimeFilesService.Forget;
 begin
-  FInstalled := False;
   FServices := Default(TAtlasRuntimeFilesServices);
-  // Spätere Antworten gehören keinem Aufruf mehr.
-  Inc(FRequest);
-  FBusy := False;
 end;
 
-class procedure TAtlasIdeRuntimeFiles.Finish(const AText: string);
+procedure TAtlasRuntimeFilesService.Finish(const AText: string);
 begin
-  FBusy := False;
-  // Ohne Meldungsansicht (Abbau läuft: Uninstall leert die Dienste) bleibt die Meldung still.
+  Busy := False;
+  // Ohne Meldungsansicht (Abbau läuft: Close leert die Dienste) bleibt die Meldung still.
   if (AText <> '') and Assigned(FServices.Message) then
   begin
     FServices.Message(AText);
   end;
 end;
 
-class procedure TAtlasIdeRuntimeFiles.Execute;
+procedure TAtlasRuntimeFilesService.Execute;
 var
   mProject, mConfig, mPlatform: string;
 begin
-  if not FInstalled or FBusy then
+  if not Ready then
   begin
     Exit;
   end;
@@ -117,41 +117,42 @@ begin
   Ask(mProject, mConfig, mPlatform, True);
 end;
 
-class procedure TAtlasIdeRuntimeFiles.AfterRelease(const AProject, AConfig, APlatform: string);
+procedure TAtlasRuntimeFilesService.AfterRelease(const AProject, AConfig, APlatform: string);
 begin
-  if FInstalled and not FBusy and (AProject <> '') then
+  if Ready and (AProject <> '') then
   begin
     Ask(AProject, AConfig, APlatform, False);
   end;
 end;
 
-class procedure TAtlasIdeRuntimeFiles.Ask(const AProject, AConfig, APlatform: string; AShowDialog: Boolean);
+procedure TAtlasRuntimeFilesService.Ask(const AProject, AConfig, APlatform: string; AShowDialog: Boolean);
 var
+  mSelf: IAtlasDialogFlow;
   mRequest: Integer;
 begin
-  Inc(FRequest);
-  mRequest := FRequest;
-  FBusy := True;
+  mRequest := NewRequest;
+  mSelf := Self;
+  Busy := True;
   if not (Assigned(FServices.Run) and (FServices.Logic <> nil) and
     FServices.Run(cCommand, FServices.Logic.Arguments(AProject, AConfig, APlatform), cTimeoutMs,
       procedure(AAnswer: string)
       begin
-        AnswerArrived(mRequest, AShowDialog, AAnswer);
+        if mSelf.IsCurrent(mRequest) then
+        begin
+          AnswerArrived(mRequest, AShowDialog, AAnswer);
+        end;
       end)) then
   begin
     Finish(TAtlasRuntimeFilesStrings.Text(TAtlasRuntimeFilesTextId.NoServer));
   end;
 end;
 
-class procedure TAtlasIdeRuntimeFiles.AnswerArrived(ARequest: Integer; AShowDialog: Boolean; const AAnswer: string);
+procedure TAtlasRuntimeFilesService.AnswerArrived(ARequest: Integer; AShowDialog: Boolean; const AAnswer: string);
 var
+  mSelf: IAtlasDialogFlow;
   mReport: TAtlasRuntimeReport;
   mMissing, mInstallation: Integer;
 begin
-  if not FInstalled or (ARequest <> FRequest) then
-  begin
-    Exit;
-  end;
   if not FServices.Logic.Read(AAnswer, mReport) then
   begin
     Finish(TAtlasRuntimeFilesStrings.Text(TAtlasRuntimeFilesTextId.NoAnswer));
@@ -171,28 +172,25 @@ begin
     Exit;
   end;
   // Modal erst nach der Antwort: nicht im Rückruf des Servers selbst.
+  mSelf := Self;
   TAtlasMainThread.ForceQueue(TAtlasFeature.Build,
     procedure
     begin
-      if FInstalled and (ARequest = FRequest) then
+      if mSelf.Take(ARequest) then
       begin
         ShowDialog(mReport);
-      end
-      else
-      begin
-        FBusy := False;
       end;
     end);
 end;
 
-class function TAtlasIdeRuntimeFiles.CopyNextToExe(const AReport: TAtlasRuntimeReport): string;
+function TAtlasRuntimeFilesService.CopyNextToExe(const AReport: TAtlasRuntimeReport): string;
 var
   mCopies: TArray<TAtlasRuntimeCopy>;
   mCopy: TAtlasRuntimeCopy;
   mDone: Integer;
 begin
   Result := '';
-  if not (FInstalled and Assigned(FServices.Copy) and (FServices.Logic <> nil)) then
+  if not (Assigned(FServices.Copy) and (FServices.Logic <> nil)) then
   begin
     Exit;
   end;
@@ -203,7 +201,7 @@ begin
     Exit;
   end;
   if not TAtlasDialog.Confirmed(nil, TAtlasRuntimeFilesStrings.Fmt(TAtlasRuntimeFilesTextId.ConfirmCopy,
-    [Length(mCopies), AReport.ExeFolder])) then
+    [Length(mCopies), AReport.ExeFolder])) or Closed then
   begin
     Exit;
   end;
@@ -225,7 +223,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeRuntimeFiles.ShowDialog(const AReport: TAtlasRuntimeReport);
+procedure TAtlasRuntimeFilesService.ShowDialog(const AReport: TAtlasRuntimeReport);
 var
   mDialog: TAtlasRuntimeFilesDialog;
 begin
@@ -239,7 +237,7 @@ begin
     mDialog.ShowModal;
   finally
     mDialog.Free;
-    FBusy := False;
+    Busy := False;
   end;
 end;
 

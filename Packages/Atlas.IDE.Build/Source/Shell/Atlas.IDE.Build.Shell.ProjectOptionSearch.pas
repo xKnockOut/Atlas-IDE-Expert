@@ -34,6 +34,7 @@ implementation
 uses
   System.SysUtils,
   Vcl.Clipbrd,
+  Atlas.Plugin.Dialogs.Flow,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Base.Core.Host,
   Atlas.ToolsApi.Files.Service,
@@ -46,7 +47,8 @@ uses
 
 var
   GScope: IAtlasModuleScope;
-  GStarted: Boolean;
+  /// <summary>Dienst des Fensters; nil, solange der Teil nicht läuft.</summary>
+  GService: IAtlasOptionSearchService;
 
 /// <summary>Nebenläufig zu einem Hintergrundbefehl; startet den Server bei Bedarf.</summary>
 function RunCommand(const ACommand, AArgumentsJson: string; ATimeoutMs: Cardinal; const ADone: TProc<string>): Boolean;
@@ -79,6 +81,30 @@ begin
     end);
 end;
 
+/// <summary>Suche der Befehlspalette; False auch nach dem Abmelden.</summary>
+function PaletteQuery(const AQuery: string; const ADone: TProc<TAtlasOptionSearchResult>): Boolean;
+begin
+  Result := (GService <> nil) and GService.Query(AQuery, ADone);
+end;
+
+/// <summary>Öffnet den Treffer der Befehlspalette; nach dem Abmelden ohne Wirkung.</summary>
+procedure PaletteOpen(const AHit: TAtlasOptionSearchHit);
+begin
+  if GService <> nil then
+  begin
+    GService.OpenHit(AHit);
+  end;
+end;
+
+/// <summary>Kopiert den Treffer der Befehlspalette; nach dem Abmelden ohne Wirkung.</summary>
+procedure PaletteCopy(const AHit: TAtlasOptionSearchHit; const AColumns: TArray<string>);
+begin
+  if GService <> nil then
+  begin
+    GService.CopyHit(AHit, AColumns);
+  end;
+end;
+
 { TAtlasBuildShellProjectOptionSearch }
 
 class procedure TAtlasBuildShellProjectOptionSearch.Start(const AScope: IAtlasModuleScope);
@@ -97,25 +123,27 @@ begin
   mServices.OpenPage := OpenPage;
   mServices.Copy := CopyToClipboard;
   mServices.Message := HostMessage;
-  TAtlasIdeOptionSearch.Install(mServices);
-  GStarted := True;
+  GService := TAtlasOptionSearchService.Create(mServices);
 end;
 
 class procedure TAtlasBuildShellProjectOptionSearch.Stop;
 begin
-  TAtlasIdeOptionSearch.Uninstall;
+  TAtlasDialogs.Close(GService);
+  GService := nil;
   GScope := nil;
-  GStarted := False;
 end;
 
 class function TAtlasBuildShellProjectOptionSearch.Started: Boolean;
 begin
-  Result := GStarted;
+  Result := GService <> nil;
 end;
 
 class procedure TAtlasBuildShellProjectOptionSearch.Show;
 begin
-  TAtlasIdeOptionSearch.Execute('');
+  if GService <> nil then
+  begin
+    GService.Execute('');
+  end;
 end;
 
 class function TAtlasBuildShellProjectOptionSearch.PaletteSource: IAtlasPaletteSource;
@@ -123,7 +151,7 @@ var
   mTexts: TAtlasOptionSearchPaletteTexts;
 begin
   Result := nil;
-  if not GStarted then
+  if GService = nil then
   begin
     Exit;
   end;
@@ -135,8 +163,7 @@ begin
   mTexts.Searching := TAtlasOptionSearchStrings.Text(TAtlasOptionSearchTextId.Reading);
   mTexts.NoServer := TAtlasOptionSearchStrings.Text(TAtlasOptionSearchTextId.NoServer);
   mTexts.Value := TAtlasOptionSearchStrings.ValueSummary;
-  Result := TAtlasOptionSearchPaletteSource.Create(mTexts, TAtlasIdeOptionSearch.Query, TAtlasIdeOptionSearch.OpenHit,
-    TAtlasIdeOptionSearch.CopyHit);
+  Result := TAtlasOptionSearchPaletteSource.Create(mTexts, PaletteQuery, PaletteOpen, PaletteCopy);
 end;
 
 end.

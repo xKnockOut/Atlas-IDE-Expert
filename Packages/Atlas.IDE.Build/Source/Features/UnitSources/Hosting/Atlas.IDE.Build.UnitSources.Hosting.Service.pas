@@ -7,7 +7,7 @@
 /// - „Aktualisieren“ im Dialog holt den Bericht neu (auch mit Units ohne Auffälligkeit) und setzt ihn in den offenen
 ///   Dialog; ein Aufruf nach dem Schließen oder eine neuere Anfrage macht eine Antwort wirkungslos.
 /// - Ordner öffnen, Suchpfad ändern und Dateien löschen reicht die Shell als TAtlasUnitSourcesServices herein; die
-///   Shell nimmt sie beim Abmelden zurück (Regel 3).
+///   Shell gibt den Dienst beim Abmelden frei (Regel 3).
 /// Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Build.UnitSources.Hosting.Service;
 
@@ -15,47 +15,44 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.Plugin.Dialogs.Contract,
+  Atlas.Plugin.Dialogs.Flow,
   Atlas.IDE.Build.UnitSources.Contract,
   Atlas.IDE.Build.UnitSources.Hosting.Dialog;
 
 type
-  TAtlasIdeUnitSources = class
-  private class var
+  /// <summary>Umsetzung mit den Diensten der Shell; gilt von Create bis Close.</summary>
+  TAtlasUnitSourcesService = class(TAtlasDialogFlow, IAtlasDialogCommand)
+  private
     FServices: TAtlasUnitSourcesServices;
-    FInstalled: Boolean;
-    /// <summary>Nummer der letzten Anfrage; ältere Antworten fallen weg.</summary>
-    FRequest: Integer;
-    /// <summary>Ein Aufruf vom Holen bis zum Schließen; ein zweiter solange tut nichts.</summary>
-    FBusy: Boolean;
     /// <summary>Der offene Dialog; nil außerhalb von ShowDialog.</summary>
     FDialog: TAtlasUnitSourcesDialog;
-  private
     /// <summary>Beendet die Anfrage und meldet AText.</summary>
-    class procedure Finish(const AText: string); static;
+    procedure Finish(const AText: string);
     /// <summary>Lässt den Server den Bericht für AProject bilden (AAll: auch Units ohne Auffälligkeit); ADone bekommt
     /// ihn.</summary>
-    class function Fetch(const AProject: string; AAll: Boolean; const ADone: TProc<TAtlasUnitSourcesReport>): Boolean;
-      static;
+    function Fetch(const AProject: string; AAll: Boolean; const ADone: TProc<TAtlasUnitSourcesReport>): Boolean;
     /// <summary>Der Bericht der Anfrage ARequest ist da: im Hauptthread den Dialog zeigen; veraltete Antworten fallen
     /// weg.</summary>
-    class procedure ReportArrived(ARequest: Integer; const AProject: string;
-      const AReport: TAtlasUnitSourcesReport); static;
+    procedure ReportArrived(ARequest: Integer; const AProject: string;
+      const AReport: TAtlasUnitSourcesReport);
     /// <summary>Zeigt den modalen Dialog mit dem Bericht AReport.</summary>
-    class procedure ShowDialog(const AProject: string; const AReport: TAtlasUnitSourcesReport); static;
+    procedure ShowDialog(const AProject: string; const AReport: TAtlasUnitSourcesReport);
     /// <summary>Dienste des Dialogs aus den Diensten der Shell.</summary>
-    class function DialogHooks: TAtlasUnitSourcesDialogHooks; static;
+    function DialogHooks: TAtlasUnitSourcesDialogHooks;
     /// <summary>Holt den Bericht neu und setzt ihn in den offenen Dialog.</summary>
-    class procedure Reload(AProject: string; AAll: Boolean); static;
-    /// <summary>Setzt den neuen Bericht der Anfrage ARequest in den offenen Dialog; eine unlesbare Antwort (leerer
+    procedure Reload(AProject: string; AAll: Boolean);
+    /// <summary>Setzt den neuen Bericht in den offenen Dialog; eine unlesbare Antwort (leerer
     /// Bericht) zeigt er als Fehler.</summary>
-    class procedure Reloaded(ARequest: Integer; const AReport: TAtlasUnitSourcesReport); static;
+    procedure Reloaded(const AReport: TAtlasUnitSourcesReport);
+  protected
+    /// <inheritdoc/>
+    procedure Forget; override;
   public
-    /// <summary>Merkt die Dienste AServices.</summary>
-    class procedure Install(const AServices: TAtlasUnitSourcesServices); static;
-    /// <summary>Vergisst die Dienste; spätere Antworten bleiben wirkungslos.</summary>
-    class procedure Uninstall; static;
+    /// <summary>Dienst mit den Diensten AServices der Shell.</summary>
+    constructor Create(const AServices: TAtlasUnitSourcesServices);
     /// <summary>Bericht des aktiven Projekts holen und den Dialog zeigen.</summary>
-    class procedure Execute; static;
+    procedure Execute;
   end;
 
 implementation
@@ -71,29 +68,24 @@ const
   /// Verbindung.</summary>
   cTimeoutMs = 60000;
 
-{ TAtlasIdeUnitSources }
+{ TAtlasUnitSourcesService }
 
-class procedure TAtlasIdeUnitSources.Install(const AServices: TAtlasUnitSourcesServices);
+constructor TAtlasUnitSourcesService.Create(const AServices: TAtlasUnitSourcesServices);
 begin
+  inherited Create;
   FServices := AServices;
-  FInstalled := True;
-  FBusy := False;
 end;
 
-class procedure TAtlasIdeUnitSources.Uninstall;
+procedure TAtlasUnitSourcesService.Forget;
 begin
-  FInstalled := False;
   FServices := Default(TAtlasUnitSourcesServices);
-  // Spätere Antworten gehören keinem Aufruf mehr.
-  Inc(FRequest);
-  FBusy := False;
   FDialog := nil;
 end;
 
-class procedure TAtlasIdeUnitSources.Finish(const AText: string);
+procedure TAtlasUnitSourcesService.Finish(const AText: string);
 begin
-  FBusy := False;
-  // Ohne Meldungsansicht (Abbau läuft: Uninstall leert die Dienste) bleibt die Meldung still.
+  Busy := False;
+  // Ohne Meldungsansicht (Abbau läuft: Close leert die Dienste) bleibt die Meldung still.
   if not Assigned(FServices.Message) then
   begin
     Exit;
@@ -101,12 +93,12 @@ begin
   FServices.Message(AText);
 end;
 
-class function TAtlasIdeUnitSources.Fetch(const AProject: string; AAll: Boolean;
+function TAtlasUnitSourcesService.Fetch(const AProject: string; AAll: Boolean;
   const ADone: TProc<TAtlasUnitSourcesReport>): Boolean;
 var
   mLogic: IAtlasUnitSourcesLogic;
 begin
-  // Für den Rückruf festhalten: Kommt die Antwort erst nach Uninstall, sind die Dienste schon leer.
+  // Für den Rückruf festhalten: Kommt die Antwort erst nach Close, sind die Dienste schon leer.
   mLogic := FServices.Logic;
   Result := Assigned(FServices.Run) and (mLogic <> nil) and
     FServices.Run(cCommand, mLogic.Arguments(AProject, AAll), cTimeoutMs,
@@ -123,12 +115,13 @@ begin
       end);
 end;
 
-class procedure TAtlasIdeUnitSources.Execute;
+procedure TAtlasUnitSourcesService.Execute;
 var
+  mSelf: IAtlasDialogFlow;
   mProject: string;
   mRequest: Integer;
 begin
-  if not FInstalled or FBusy then
+  if not Ready then
   begin
     Exit;
   end;
@@ -142,65 +135,67 @@ begin
     Finish(TAtlasUnitSourcesStrings.Text(TAtlasUnitSourcesTextId.NoProject));
     Exit;
   end;
-  Inc(FRequest);
-  mRequest := FRequest;
-  FBusy := True;
+  mRequest := NewRequest;
+  mSelf := Self;
+  Busy := True;
   if not Fetch(mProject, False,
     procedure(AReport: TAtlasUnitSourcesReport)
     begin
-      ReportArrived(mRequest, mProject, AReport);
+      if mSelf.IsCurrent(mRequest) then
+      begin
+        ReportArrived(mRequest, mProject, AReport);
+      end;
     end) then
   begin
     Finish(TAtlasUnitSourcesStrings.Text(TAtlasUnitSourcesTextId.NoServer));
   end;
 end;
 
-class procedure TAtlasIdeUnitSources.ReportArrived(ARequest: Integer; const AProject: string;
+procedure TAtlasUnitSourcesService.ReportArrived(ARequest: Integer; const AProject: string;
   const AReport: TAtlasUnitSourcesReport);
+var
+  mSelf: IAtlasDialogFlow;
 begin
-  if not FInstalled or (ARequest <> FRequest) then
-  begin
-    Exit;
-  end;
   if AReport.Project = '' then
   begin
     Finish(TAtlasUnitSourcesStrings.Text(TAtlasUnitSourcesTextId.NoAnswer));
     Exit;
   end;
   // Modal erst nach der Antwort: nicht im Rückruf des Servers selbst.
+  mSelf := Self;
   TAtlasMainThread.ForceQueue(TAtlasFeature.Build,
     procedure
     begin
-      if FInstalled and (ARequest = FRequest) then
+      if mSelf.Take(ARequest) then
       begin
         ShowDialog(AProject, AReport);
-      end
-      else
-      begin
-        FBusy := False;
       end;
     end);
 end;
 
-class procedure TAtlasIdeUnitSources.Reload(AProject: string; AAll: Boolean);
+procedure TAtlasUnitSourcesService.Reload(AProject: string; AAll: Boolean);
 var
+  mSelf: IAtlasDialogFlow;
   mRequest: Integer;
 begin
-  Inc(FRequest);
-  mRequest := FRequest;
+  mRequest := NewRequest;
+  mSelf := Self;
   if not Fetch(AProject, AAll,
     procedure(AReport: TAtlasUnitSourcesReport)
     begin
-      Reloaded(mRequest, AReport);
+      if mSelf.IsCurrent(mRequest) then
+      begin
+        Reloaded(AReport);
+      end;
     end) and (FDialog <> nil) then
   begin
     FDialog.ShowError(TAtlasUnitSourcesStrings.Text(TAtlasUnitSourcesTextId.NoServer));
   end;
 end;
 
-class procedure TAtlasIdeUnitSources.Reloaded(ARequest: Integer; const AReport: TAtlasUnitSourcesReport);
+procedure TAtlasUnitSourcesService.Reloaded(const AReport: TAtlasUnitSourcesReport);
 begin
-  if not FInstalled or (ARequest <> FRequest) or (FDialog = nil) then
+  if FDialog = nil then
   begin
     Exit;
   end;
@@ -212,7 +207,7 @@ begin
   FDialog.SetReport(AReport);
 end;
 
-class function TAtlasIdeUnitSources.DialogHooks: TAtlasUnitSourcesDialogHooks;
+function TAtlasUnitSourcesService.DialogHooks: TAtlasUnitSourcesDialogHooks;
 begin
   Result := Default(TAtlasUnitSourcesDialogHooks);
   Result.OpenFolder := FServices.OpenFolder;
@@ -221,9 +216,10 @@ begin
   Result.Confirm := FServices.Confirm;
 end;
 
-class procedure TAtlasIdeUnitSources.ShowDialog(const AProject: string; const AReport: TAtlasUnitSourcesReport);
+procedure TAtlasUnitSourcesService.ShowDialog(const AProject: string; const AReport: TAtlasUnitSourcesReport);
 var
   mHooks: TAtlasUnitSourcesDialogHooks;
+  mDialog: TAtlasUnitSourcesDialog;
 begin
   mHooks := DialogHooks;
   mHooks.Reload :=
@@ -231,14 +227,16 @@ begin
     begin
       Reload(AProject, AAll);
     end;
-  FDialog := TAtlasUnitSourcesDialog.CreateDialog(nil, AProject, AReport, mHooks);
+  mDialog := TAtlasUnitSourcesDialog.CreateDialog(nil, AProject, AReport, mHooks);
   try
-    FDialog.ShowModal;
+    FDialog := mDialog;
+    mDialog.ShowModal;
   finally
     // Antworten auf „Aktualisieren“, die erst nach dem Schließen kommen, fallen weg.
-    Inc(FRequest);
-    FreeAndNil(FDialog);
-    FBusy := False;
+    DropRequests;
+    FDialog := nil;
+    mDialog.Free;
+    Busy := False;
   end;
 end;
 

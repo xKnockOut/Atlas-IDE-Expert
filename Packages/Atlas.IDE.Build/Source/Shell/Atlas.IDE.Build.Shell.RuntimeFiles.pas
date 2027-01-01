@@ -33,9 +33,11 @@ implementation
 uses
   System.SysUtils,
   Winapi.Windows,
+  Atlas.Plugin.Dialogs.Flow,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Build.Contract.Participants,
   Atlas.Plugin.Build.Events,
+  Atlas.IDE.Build.Shell.Participants,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Build.Shell.ProjectTarget,
   Atlas.IDE.Build.RuntimeFiles.Contract,
@@ -46,7 +48,8 @@ uses
 
 var
   GScope: IAtlasModuleScope;
-  GStarted: Boolean;
+  /// <summary>Dienst des Fensters; nil, solange der Teil nicht läuft.</summary>
+  GService: IAtlasRuntimeFilesService;
   GParticipant: IAtlasCompileParticipant;
 
 /// <summary>Nebenläufig zu einem Hintergrundbefehl; startet den Server bei Bedarf.</summary>
@@ -73,6 +76,15 @@ begin
   Result := TAtlasBuildShellSettings.Current.BuildRuntimeFilesAfterRelease;
 end;
 
+/// <summary>Reicht das Ende eines Builds an den Dienst; nach dem Abmelden ohne Wirkung.</summary>
+procedure AfterRelease(const AProject, AConfig, APlatform: string);
+begin
+  if GService <> nil then
+  begin
+    GService.AfterRelease(AProject, AConfig, APlatform);
+  end;
+end;
+
 { TAtlasBuildShellRuntimeFiles }
 
 class procedure TAtlasBuildShellRuntimeFiles.Start(const AScope: IAtlasModuleScope);
@@ -92,39 +104,30 @@ begin
       Result := FileExists(AFileName);
     end;
   mServices.Message := HostMessage;
-  TAtlasIdeRuntimeFiles.Install(mServices);
+  GService := TAtlasRuntimeFilesService.Create(mServices);
   mEvents := TAtlasIdeHost.CompileEvents;
   if mEvents <> nil then
   begin
-    GParticipant := TAtlasRuntimeFilesParticipant.Create(AfterReleaseWanted, TAtlasIdeRuntimeFiles.AfterRelease);
+    GParticipant := TAtlasRuntimeFilesParticipant.Create(AfterReleaseWanted, AfterRelease);
     mEvents.Add(GParticipant);
   end;
-  GStarted := True;
 end;
 
 class procedure TAtlasBuildShellRuntimeFiles.Stop;
-var
-  mEvents: TAtlasCompileEvents;
 begin
-  mEvents := TAtlasIdeHost.CompileEvents;
-  if (mEvents <> nil) and (GParticipant <> nil) then
-  begin
-    mEvents.Remove(GParticipant);
-  end;
-  GParticipant := nil;
-  TAtlasIdeRuntimeFiles.Uninstall;
+  TAtlasBuildShellParticipants.Leave(GParticipant, GService);
+  GService := nil;
   GScope := nil;
-  GStarted := False;
 end;
 
 class function TAtlasBuildShellRuntimeFiles.Started: Boolean;
 begin
-  Result := GStarted;
+  Result := GService <> nil;
 end;
 
 class procedure TAtlasBuildShellRuntimeFiles.Show;
 begin
-  TAtlasIdeRuntimeFiles.Execute;
+  TAtlasDialogs.Execute(GService);
 end;
 
 end.

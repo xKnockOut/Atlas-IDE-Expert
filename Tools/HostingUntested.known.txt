@@ -70,9 +70,7 @@ Atlas.IDE.Bookmarks.Marks.Hosting.QuickColumn
 Atlas.IDE.Bookmarks.Marks.Hosting.QuickPopups
 Atlas.IDE.Bookmarks.Marks.Hosting.TourBar
 Atlas.IDE.Build.CompilerSwitches.Hosting.Service
-Atlas.IDE.Build.CompilerSwitches.Hosting.Window
 Atlas.IDE.Build.Components.Hosting.Service
-Atlas.IDE.Build.Components.Hosting.Window
 Atlas.IDE.Build.DeprecatedUsages.Hosting.Service
 Atlas.IDE.Build.ExeSize.Hosting.Service
 Atlas.IDE.Build.Messages.Hosting.Chart
@@ -92,7 +90,6 @@ Atlas.IDE.Build.Tasks.Hosting.Output
 Atlas.IDE.Build.Tasks.Hosting.Pickers
 Atlas.IDE.Build.Tasks.Hosting.Ticker
 Atlas.IDE.Build.Tasks.Hosting.TrustDialog
-Atlas.IDE.Build.Twin.Hosting.Window
 Atlas.IDE.Build.Twin.Hosting.WindowTexts
 Atlas.IDE.Build.VersionInfo.Hosting.Service
 Atlas.IDE.BuildPipeline.Pipeline.Hosting.Delivery

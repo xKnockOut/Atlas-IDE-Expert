@@ -30,6 +30,8 @@ type
 implementation
 
 uses
+  Atlas.Plugin.Dialogs.Flow,
+  Atlas.IDE.Build.Shell.Participants,
   Atlas.IDE.Build.Shell.Settings,
   Atlas.IDE.Build.VersionInfo.Hosting.Texts,
   Atlas.Plugin.Build.Contract.Participants,
@@ -44,7 +46,8 @@ uses
 
 var
   GParticipant: IAtlasCompileParticipant;
-  GStarted: Boolean;
+  /// <summary>Dienst des Fensters; nil, solange der Teil nicht läuft.</summary>
+  GService: IAtlasVersionInfoService;
 
 procedure HostMessage(AText: string);
 begin
@@ -129,6 +132,15 @@ begin
   end;
 end;
 
+/// <summary>Reicht das Ende eines Builds an den Dienst; nach dem Abmelden ohne Wirkung.</summary>
+procedure ProjectBuilt(const AProject, AConfig, APlatform: string; ASucceeded: Boolean);
+begin
+  if GService <> nil then
+  begin
+    GService.ProjectBuilt(AProject, AConfig, APlatform, ASucceeded);
+  end;
+end;
+
 { TAtlasBuildShellVersionInfo }
 
 class procedure TAtlasBuildShellVersionInfo.Start;
@@ -153,38 +165,29 @@ begin
       Result := mLogic.AutoModeOf(TAtlasBuildShellSettings.Current.DialogsVersionInfoAutoIncrement);
     end;
   mServices.Message := HostMessage;
-  TAtlasIdeVersionInfo.Install(mServices);
+  GService := TAtlasVersionInfoService.Create(mServices);
   mEvents := TAtlasIdeHost.CompileEvents;
   if mEvents <> nil then
   begin
-    GParticipant := TAtlasVersionInfoParticipant.Create(TAtlasIdeVersionInfo.ProjectBuilt);
+    GParticipant := TAtlasVersionInfoParticipant.Create(ProjectBuilt);
     mEvents.Add(GParticipant);
   end;
-  GStarted := True;
 end;
 
 class procedure TAtlasBuildShellVersionInfo.Stop;
-var
-  mEvents: TAtlasCompileEvents;
 begin
-  mEvents := TAtlasIdeHost.CompileEvents;
-  if (mEvents <> nil) and (GParticipant <> nil) then
-  begin
-    mEvents.Remove(GParticipant);
-  end;
-  GParticipant := nil;
-  TAtlasIdeVersionInfo.Uninstall;
-  GStarted := False;
+  TAtlasBuildShellParticipants.Leave(GParticipant, GService);
+  GService := nil;
 end;
 
 class function TAtlasBuildShellVersionInfo.Started: Boolean;
 begin
-  Result := GStarted;
+  Result := GService <> nil;
 end;
 
 class procedure TAtlasBuildShellVersionInfo.Show;
 begin
-  TAtlasIdeVersionInfo.Execute;
+  TAtlasDialogs.Execute(GService);
 end;
 
 class function TAtlasBuildShellVersionInfo.Caption: string;

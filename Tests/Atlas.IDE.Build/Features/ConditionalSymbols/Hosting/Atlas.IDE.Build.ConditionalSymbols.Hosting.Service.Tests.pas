@@ -14,10 +14,8 @@ type
   [Category('Atlas.IDE.Build')]
   TAtlasConditionalSymbolsServiceTests = class
   public
-    [TearDown]
-    procedure TearDown;
     [Test]
-    procedure AnswerAfterUninstallIsDropped;
+    procedure AnswerAfterCloseIsDropped;
     [Test]
     procedure UnreadableAnswerIsReported;
     [Test]
@@ -28,25 +26,14 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Tests.DialogCalls,
   Atlas.IDE.Build.ConditionalSymbols.Contract,
   Atlas.IDE.Build.ConditionalSymbols.Providers.View,
   Atlas.IDE.Build.ConditionalSymbols.Hosting.Texts,
   Atlas.IDE.Build.ConditionalSymbols.Hosting.Service;
 
-type
-  /// <summary>Was der Dienst angefragt und gemeldet hat.</summary>
-  TCalls = class
-  public
-    /// <summary>Rückruf der offenen Anfrage.</summary>
-    Done: TProc<string>;
-    /// <summary>Startet der Befehl?</summary>
-    Starts: Boolean;
-    /// <summary>Letzte Meldung.</summary>
-    Message: string;
-  end;
-
-/// <summary>Meldet den Dienst mit den Diensten an, die in ACalls schreiben.</summary>
-procedure Install(ACalls: TCalls);
+/// <summary>Erzeugt in ACalls den Dienst mit Diensten, die in ACalls schreiben.</summary>
+procedure Install(ACalls: TAtlasDialogCalls);
 var
   mServices: TAtlasConditionalServices;
 begin
@@ -68,44 +55,21 @@ begin
     begin
       ACalls.Message := AText;
     end;
-  TAtlasIdeConditionalSymbols.Install(mServices);
-end;
-
-/// <summary>Neue Aufzeichnung mit angemeldetem Dienst, dessen Anfrage schon läuft.</summary>
-function Asked(AStarts: Boolean): TCalls;
-begin
-  Result := TCalls.Create;
-  Result.Starts := AStarts;
-  Install(Result);
-  TAtlasIdeConditionalSymbols.Execute;
+  ACalls.Service := TAtlasConditionalSymbolsService.Create(mServices);
 end;
 
 { TAtlasConditionalSymbolsServiceTests }
 
-procedure TAtlasConditionalSymbolsServiceTests.TearDown;
+procedure TAtlasConditionalSymbolsServiceTests.AnswerAfterCloseIsDropped;
 begin
-  TAtlasIdeConditionalSymbols.Uninstall;
-end;
-
-procedure TAtlasConditionalSymbolsServiceTests.AnswerAfterUninstallIsDropped;
-var
-  mCalls: TCalls;
-begin
-  mCalls := Asked(True);
-  try
-    TAtlasIdeConditionalSymbols.Uninstall;
-    mCalls.Done('{}');
-    Assert.AreEqual('', mCalls.Message, 'keine Meldung nach dem Abmelden');
-  finally
-    mCalls.Free;
-  end;
+  TAtlasDialogCalls.CheckSilentAfterClose(Install);
 end;
 
 procedure TAtlasConditionalSymbolsServiceTests.UnreadableAnswerIsReported;
 var
-  mCalls: TCalls;
+  mCalls: TAtlasDialogCalls;
 begin
-  mCalls := Asked(True);
+  mCalls := TAtlasDialogCalls.Asked(Install, True);
   try
     mCalls.Done('');
     Assert.AreEqual(TAtlasConditionalStrings.Text(TAtlasConditionalTextId.NoAnswer), mCalls.Message);
@@ -116,9 +80,9 @@ end;
 
 procedure TAtlasConditionalSymbolsServiceTests.MissingServerIsReported;
 var
-  mCalls: TCalls;
+  mCalls: TAtlasDialogCalls;
 begin
-  mCalls := Asked(False);
+  mCalls := TAtlasDialogCalls.Asked(Install, False);
   try
     Assert.AreEqual(TAtlasConditionalStrings.Text(TAtlasConditionalTextId.NoServer), mCalls.Message);
   finally

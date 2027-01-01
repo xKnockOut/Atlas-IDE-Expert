@@ -25,6 +25,7 @@ type
 implementation
 
 uses
+  Atlas.Plugin.Dialogs.Flow,
   Atlas.IDE.Build.Framework.Paths.Contract,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Build.Adapters.PathEditor,
@@ -35,7 +36,8 @@ uses
   Atlas.IDE.Build.PathEditor.Hosting.Service;
 
 var
-  GStarted: Boolean;
+  /// <summary>Dienst des Fensters; nil, solange der Teil nicht läuft.</summary>
+  GService: IAtlasPathEditorService;
 
 /// <summary>Name der Ebene Basis in der jetzigen Sprache.</summary>
 function BaseText: string;
@@ -60,29 +62,34 @@ begin
   mServices.Lists := TAtlasIdePathLists.Create(mLogic);
   mServices.Folders := TAtlasPathFolders.Create;
   mServices.Message := HostMessage;
-  TAtlasIdePathEditor.Install(mServices);
-  GStarted := True;
+  GService := TAtlasPathEditorService.Create(mServices);
 end;
 
 class procedure TAtlasBuildShellPathEditor.Stop;
 begin
-  TAtlasIdePathEditor.Uninstall;
-  GStarted := False;
+  TAtlasDialogs.Close(GService);
+  GService := nil;
 end;
 
 class function TAtlasBuildShellPathEditor.Started: Boolean;
 begin
-  Result := GStarted;
+  Result := GService <> nil;
 end;
 
 class procedure TAtlasBuildShellPathEditor.ShowSearch;
 begin
-  TAtlasIdePathEditor.Execute(TAtlasPathKind.Search);
+  if GService <> nil then
+  begin
+    GService.Execute(TAtlasPathKind.Search);
+  end;
 end;
 
 class procedure TAtlasBuildShellPathEditor.ShowLibrary;
 begin
-  TAtlasIdePathEditor.Execute(TAtlasPathKind.Libraries);
+  if GService <> nil then
+  begin
+    GService.Execute(TAtlasPathKind.Libraries);
+  end;
 end;
 
 end.

@@ -32,6 +32,7 @@ type
 implementation
 
 uses
+  System.SysUtils,
   System.Classes,
   Atlas.IDE.Build.TabMarkers.Contract.Marks,
   Atlas.IDE.Build.TabMarkers.Hosting.Marks,
@@ -45,6 +46,10 @@ uses
   Atlas.IDE.Build.Shell.Settings,
   Atlas.IDE.Build.TabMarkers.Contract,
   Atlas.IDE.Build.TabMarkers.Hosting.Service;
+
+var
+  /// <summary>Marken an den Reitern; nil, solange der Teil nicht läuft.</summary>
+  GMarkers: TAtlasIdeTabMarkers;
 
 /// <summary>Problemspeicher von Base; nil ohne (Server aus, Base ohne Controller).</summary>
 function ProblemStore: IAtlasProblemStore;
@@ -119,12 +124,12 @@ begin
   mServices.Version := StoreVersion;
   mServices.Mode := CurrentMode;
   mServices.Log := WriteLog;
-  TAtlasIdeTabMarkers.Start(mServices);
+  GMarkers := TAtlasIdeTabMarkers.Create(mServices);
 end;
 
 class procedure TAtlasBuildShellTabMarkers.Stop;
 begin
-  TAtlasIdeTabMarkers.Release;
+  FreeAndNil(GMarkers);
 end;
 
 class function TAtlasBuildShellTabMarkers.Wanted: Boolean;
@@ -134,12 +139,15 @@ end;
 
 class function TAtlasBuildShellTabMarkers.Started: Boolean;
 begin
-  Result := TAtlasIdeTabMarkers.Started;
+  Result := GMarkers <> nil;
 end;
 
 class procedure TAtlasBuildShellTabMarkers.ApplySettings;
 begin
-  TAtlasIdeTabMarkers.SettingsChanged;
+  if GMarkers <> nil then
+  begin
+    GMarkers.SettingsChanged;
+  end;
 end;
 
 end.
