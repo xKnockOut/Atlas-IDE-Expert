@@ -1,4 +1,4 @@
-﻿unit Editing.Internals.DocumentLinks.Tests;
+﻿unit Lsp.Internals.DocumentLinks.Tests;
 
 // Tests für anklickbare Verweise (#25).
 
@@ -42,8 +42,8 @@ uses
   System.SysUtils,
   System.JSON,
   Atlas.Common.Documents.Uris,
-  Editing.Internals.DocumentLinks,
-  Editing.Adapters.DocumentLinks,
+  Lsp.Internals.DocumentLinks,
+  Lsp.Adapters.DocumentLinks,
   Atlas.Tests.Lists;
 
 const

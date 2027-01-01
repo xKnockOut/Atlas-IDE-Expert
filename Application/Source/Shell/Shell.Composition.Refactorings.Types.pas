@@ -7,8 +7,8 @@ unit Shell.Composition.Refactorings.Types;
 interface
 
 uses
-  Editing.Adapters.RefactoringCommands,
   Editing.Contract.ChangeType,
+  Editing.Contract.CommandServices,
   Shell.Composition.Refactorings.Services;
 
 type
@@ -83,44 +83,95 @@ begin
   end;
 end;
 
-/// <summary>Datenfluss in beide Richtungen als Kanten von „Typ ändern“ (#2153); eigene Routine, damit die anonyme
-/// Methode nur ihre Parameter einfängt.</summary>
-function FlowOf(AResolver: TNameResolver; const AIndex: ISymbolIndex; const AFiles: TArray<string>;
-  const AReadText: TReferenceReadText; const ASourceOf: TPascalSourceFunc): TChangeTypeFlow;
+type
+  /// <summary>Datenfluss in beide Richtungen als Kanten von „Typ ändern“ (#2153), mit eigener Namensauflösung für
+  /// einen Befehl.</summary>
+  TShellChangeTypeFlow = class(TInterfacedObject)
+  private
+    FResolver: TNameResolver;
+    FIndex: ISymbolIndex;
+    FFiles: TArray<string>;
+    FReadText: TReferenceReadText;
+    FSourceOf: TPascalSourceFunc;
+  public
+    /// <summary>Datenfluss über AFiles mit Index, Namensräumen und Lesern aus AServices.</summary>
+    constructor Create(const AServices: TShellRefactoringServices; const AFiles: TArray<string>);
+    /// <summary>Gibt die Namensauflösung frei.</summary>
+    destructor Destroy; override;
+    /// <summary>Kanten des Symbols an APosition in AFileName; leer, wenn die Datei nicht lesbar ist.</summary>
+    function Links(const AFileName: string; const APosition: TTextPosition): TArray<TChangeTypeLink>;
+  end;
+
+{ TShellChangeTypeFlow }
+
+constructor TShellChangeTypeFlow.Create(const AServices: TShellRefactoringServices; const AFiles: TArray<string>);
 begin
+  inherited Create;
+  FIndex := AServices.Index;
+  FFiles := AFiles;
+  FReadText := AServices.ReadText;
+  FSourceOf := AServices.SourceOf;
+  FResolver := TNameResolver.Create(AServices.Index, AServices.EnsureUnit);
+  FResolver.Namespaces := AServices.Namespaces();
+end;
+
+destructor TShellChangeTypeFlow.Destroy;
+begin
+  FResolver.Free;
+  inherited;
+end;
+
+function TShellChangeTypeFlow.Links(const AFileName: string; const APosition: TTextPosition): TArray<TChangeTypeLink>;
+var
+  mText: string;
+  mRequest: TDataFlowRequest;
+  mDirection: TDataFlowDirection;
+  mNode: TDataFlowNode;
+begin
+  Result := nil;
+  if not FReadText(AFileName, mText) then
+  begin
+    Exit;
+  end;
+  mRequest := Default(TDataFlowRequest);
+  mRequest.Resolver := FResolver;
+  mRequest.Index := FIndex;
+  mRequest.Tree := TSyntaxTreeCache.Parse(mText);
+  try
+    mRequest.FileName := AFileName;
+    mRequest.Position := APosition;
+    mRequest.Files := FFiles;
+    mRequest.ReadText := FReadText;
+    mRequest.SourceOf := FSourceOf;
+    for mDirection := Low(TDataFlowDirection) to High(TDataFlowDirection) do
+    begin
+      mRequest.Direction := mDirection;
+      for mNode in TLspDataFlow.Analyze(mRequest).Nodes do
+      begin
+        Result := Result + NodeLinks(mNode);
+      end;
+    end;
+  finally
+    mRequest.Tree.Free;
+  end;
+end;
+
+/// <summary>Datenfluss über AFiles; die Methodenreferenz hält das Objekt über seine Schnittstelle. Eigene Routine,
+/// damit die anonyme Methode nur ihre Variablen einfängt.</summary>
+function FlowOf(const AServices: TShellRefactoringServices; const AFiles: TArray<string>): TChangeTypeFlow;
+var
+  mFlow: TShellChangeTypeFlow;
+  mHold: IInterface;
+begin
+  mFlow := TShellChangeTypeFlow.Create(AServices, AFiles);
+  mHold := mFlow;
   Result :=
     function(const AFileName: string; const APosition: TTextPosition): TArray<TChangeTypeLink>
-    var
-      mText: string;
-      mRequest: TDataFlowRequest;
-      mDirection: TDataFlowDirection;
-      mNode: TDataFlowNode;
     begin
       Result := nil;
-      if not AReadText(AFileName, mText) then
+      if mHold <> nil then
       begin
-        Exit;
-      end;
-      mRequest := Default(TDataFlowRequest);
-      mRequest.Resolver := AResolver;
-      mRequest.Index := AIndex;
-      mRequest.Tree := TSyntaxTreeCache.Parse(mText);
-      try
-        mRequest.FileName := AFileName;
-        mRequest.Position := APosition;
-        mRequest.Files := AFiles;
-        mRequest.ReadText := AReadText;
-        mRequest.SourceOf := ASourceOf;
-        for mDirection := Low(TDataFlowDirection) to High(TDataFlowDirection) do
-        begin
-          mRequest.Direction := mDirection;
-          for mNode in TLspDataFlow.Analyze(mRequest).Nodes do
-          begin
-            Result := Result + NodeLinks(mNode);
-          end;
-        end;
-      finally
-        mRequest.Tree.Free;
+        Result := mFlow.Links(AFileName, APosition);
       end;
     end;
 end;
@@ -136,23 +187,18 @@ begin
     end;
 end;
 
-/// <summary>Datenfluss je Namensauflösung und Dateien; eigene Routine, damit die anonyme Methode nur ihre Parameter
-/// einfängt.</summary>
-function FlowsOf(const AIndex: ISymbolIndex; const AReadText: TReferenceReadText;
-  const ASourceOf: TPascalSourceFunc): TEditingFlowFunc;
-begin
-  Result :=
-    function(AResolver: TNameResolver; const AFiles: TArray<string>): TChangeTypeFlow
-    begin
-      Result := FlowOf(AResolver, AIndex, AFiles, AReadText, ASourceOf);
-    end;
-end;
-
 { TShellChangeType }
 
 class function TShellChangeType.Flow(const AServices: TShellRefactoringServices): TEditingFlowFunc;
+var
+  mServices: TShellRefactoringServices;
 begin
-  Result := FlowsOf(AServices.Index, AServices.ReadText, AServices.SourceOf);
+  mServices := AServices;
+  Result :=
+    function(const AFiles: TArray<string>): TChangeTypeFlow
+    begin
+      Result := FlowOf(mServices, AFiles);
+    end;
 end;
 
 class function TShellChangeType.Check(const AServices: TShellRefactoringServices): TChangeTypeCheck;

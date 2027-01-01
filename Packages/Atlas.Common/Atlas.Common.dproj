@@ -551,6 +551,7 @@
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.TypeKinds.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.StepCalls.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.Contract.pas"/>
+        <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.Contract.DocumentCommands.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.TreeUnits.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.NameResolver.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.NameResolver.Symbols.pas"/>

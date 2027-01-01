@@ -7,7 +7,7 @@
 /// - Dateinamen in Strings, wenn die Datei existiert
 /// Dateien werden relativ zum Ordner der Unit gesucht, danach in den
 /// zusätzlichen Suchpfaden. Verweise auf fehlende Dateien entfallen.</remarks>
-unit Editing.Internals.DocumentLinks;
+unit Lsp.Internals.DocumentLinks;
 
 interface
 

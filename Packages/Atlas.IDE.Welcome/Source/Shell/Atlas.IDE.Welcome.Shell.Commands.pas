@@ -413,6 +413,7 @@ begin
   FWindow := TAtlasIdeWelcomeWindow.Create(
     procedure(ABoard: TAtlasWelcomeBoardFrame)
     begin
+      ABoard.UseRules(TAtlasPageRules.Views);
       FillBoard(ABoard, True);
     end);
   FIdeLayout.CheckPending;
@@ -585,12 +586,14 @@ begin
   if SameText(mId, TAtlasWelcomeIds.cHeader) then
   begin
     mHeader := TAtlasWelcomeHeaderFrame.Create(AOwner);
+    mHeader.UseRules(TAtlasPageRules.Views.Header, TAtlasPageRules.Views.Search);
     FHeaders.Fill(mHeader);
     Result := mHeader;
   end
   else if SameText(mId, TAtlasWelcomeIds.cBoard) then
   begin
     mBoard := TAtlasWelcomeBoardFrame.Create(AOwner);
+    mBoard.UseRules(TAtlasPageRules.Views);
     FillBoard(mBoard, False);
     Result := mBoard;
   end

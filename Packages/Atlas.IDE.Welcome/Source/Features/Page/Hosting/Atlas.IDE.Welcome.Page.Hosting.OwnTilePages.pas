@@ -92,7 +92,7 @@ type
     FSaveIn: TAtlasChoiceBox;
     FPreview: TLabel;
     /// <summary>Zeilen „Aktualisieren alle“ und „Speichern bei“ für ATile.</summary>
-    procedure BuildStorage(const ATile: TAtlasOwnTile);
+    procedure BuildStorage(const ATile: TAtlasOwnTile; const ARules: IAtlasOwnTileInputRules);
     /// <summary>Zeile „Vorschau“, einzeilig mit Auslassung.</summary>
     procedure BuildPreview;
     /// <summary>Listen, Hinweis und Vorschau aus FQuery zeigen und die Eingabe melden.</summary>
@@ -102,9 +102,10 @@ type
     /// <summary>Andere Abfrage gewählt.</summary>
     procedure QueryChange(Sender: TObject);
   public
-    /// <summary>Felder mit den Angaben von ATile; Auswahl und Vorschau über AChoices.</summary>
+    /// <summary>Felder mit den Angaben von ATile; Auswahl und Vorschau über AChoices, Takte nach ARules.
+    /// </summary>
     constructor CreateQuery(ADialog: TAtlasDialog; AHost: TWinControl; const ATile: TAtlasOwnTile;
-      const AChoices: IAtlasOwnTileChoices);
+      const AChoices: IAtlasOwnTileChoices; const ARules: IAtlasOwnTileInputRules);
     destructor Destroy; override;
     procedure Activate; override;
     procedure Lock; override;
@@ -151,7 +152,6 @@ uses
   System.Math,
   System.UITypes,
   Vcl.Graphics,
-  Atlas.IDE.Welcome.Page.Hosting.Rules,
   Atlas.IDE.Welcome.Page.Hosting.OwnTileTexts,
   Atlas.Vcl.Controls.WrapLabel,
   Atlas.Vcl.Theme.Service;
@@ -277,7 +277,7 @@ end;
 { TAtlasOwnTileQueryPage }
 
 constructor TAtlasOwnTileQueryPage.CreateQuery(ADialog: TAtlasDialog; AHost: TWinControl; const ATile: TAtlasOwnTile;
-  const AChoices: IAtlasOwnTileChoices);
+  const AChoices: IAtlasOwnTileChoices; const ARules: IAtlasOwnTileInputRules);
 begin
   inherited CreatePage(ADialog, AHost);
   FQuery := TAtlasOwnTileQueryChoice.Create(AChoices, ATile);
@@ -298,7 +298,7 @@ begin
   FRows.MaxLength := cRowsDigits;
   FRows.Text := IntToStr(ATile.Rows);
   FRows.OnChange := FieldChange;
-  BuildStorage(ATile);
+  BuildStorage(ATile, ARules);
   BuildPreview;
   FQuery.OnChange :=
     procedure
@@ -313,12 +313,12 @@ begin
   inherited Destroy;
 end;
 
-procedure TAtlasOwnTileQueryPage.BuildStorage(const ATile: TAtlasOwnTile);
+procedure TAtlasOwnTileQueryPage.BuildStorage(const ATile: TAtlasOwnTile; const ARules: IAtlasOwnTileInputRules);
 var
   mCaptions: TArray<string>;
   mIndex, mChoice: Integer;
 begin
-  FMinutes := TAtlasWelcomeRules.OwnTiles.RefreshMinutes(ATile.RefreshMinutes);
+  FMinutes := ARules.RefreshMinutes(ATile.RefreshMinutes);
   mCaptions := nil;
   SetLength(mCaptions, Length(FMinutes));
   mChoice := 0;

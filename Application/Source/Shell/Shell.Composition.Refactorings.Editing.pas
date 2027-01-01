@@ -6,7 +6,7 @@ unit Shell.Composition.Refactorings.Editing;
 interface
 
 uses
-  Editing.Adapters.RefactoringCommands,
+  Editing.Contract.CommandServices,
   Lsp.Adapters.EnumTableCommands,
   Shell.Composition.Refactorings.Services;
 

@@ -29,7 +29,7 @@ uses
   Lsp.Adapters.CodeLens,
   Lsp.Adapters.SemanticTokens,
   Lsp.Adapters.CodeActions,
-  Editing.Adapters.DocumentLinks,
+  Lsp.Adapters.DocumentLinks,
   Atlas.Common.JsonRpc.ServerStatus,
   Lsp.Adapters.Processes,
   Lsp.Adapters.PullDiagnostics,

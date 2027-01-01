@@ -198,7 +198,8 @@ uses
   Atlas.Text.WebAddress,
   Atlas.IDE.Welcome.Shell.Settings,
   Atlas.IDE.Welcome.Page.Providers.OwnTileQueries,
-  Atlas.IDE.Welcome.Shell.LayoutSettings;
+  Atlas.IDE.Welcome.Shell.LayoutSettings,
+  Atlas.IDE.Welcome.Shell.PageAccess;
 
 type
   /// <summary>Umsetzung von IAtlasOwnTilesLink.</summary>
@@ -752,7 +753,8 @@ begin
       begin
         mHits := FQueries.HitsOf(ATile.Id);
         Result := Format('%d|%.8f|%s|%s', [Ord(mHits.Phase), mHits.LoadedAt, mHits.ErrorText,
-          TAtlasOwnTileLines.QueryNote(mHits, FAccess.NowUtc())], TFormatSettings.Invariant);
+          TAtlasOwnTileLines.QueryNote(mHits, FAccess.NowUtc(), TAtlasPageRules.Views.Work)],
+          TFormatSettings.Invariant);
       end;
     TAtlasOwnTileKind.Links:
       begin

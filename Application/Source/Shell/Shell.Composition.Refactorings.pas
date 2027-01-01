@@ -14,6 +14,7 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.JsonRpc.Contract.Commands,
   Editing.Adapters.RefactoringCommands,
+  Editing.Contract.CommandServices,
   Lsp.Adapters.Commands,
   Shell.Composition.Refactorings.Services,
   Shell.Composition.Profiler;

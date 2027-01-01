@@ -33,7 +33,8 @@ uses
   Atlas.IDE.Welcome.Page.Hosting.Frame,
   Atlas.IDE.Welcome.Page.Contract.Sources,
   Atlas.IDE.Welcome.Page.Contract,
-  Atlas.IDE.Welcome.Page.Contract.Views;
+  Atlas.IDE.Welcome.Page.Contract.Views,
+  Atlas.IDE.Welcome.Page.Contract.Rules;
 
 type
 
@@ -52,12 +53,14 @@ type
     /// <summary>Text des Knopfs AButton.</summary>
     class function ButtonCaption(AButton: TAtlasSetupButton): string; static;
     /// <summary>Text des Schritts ohne Knöpfe; ANow für die Sekunden eines laufenden Schritts.</summary>
-    class function StepCaption(AStep: TAtlasSetupStep; const ACard: TAtlasSetupCard; ANow: UInt64): string; static;
+    class function StepCaption(AStep: TAtlasSetupStep; const ACard: TAtlasSetupCard; ANow: UInt64;
+      const ARules: IAtlasWelcomeSetupRules): string; static;
     /// <summary>Zeile eines Funds der Pfadprüfung.</summary>
     class function FindingCaption(const ALine: TAtlasSetupLine): string; static;
     /// <summary>Zeilen unter „Suchpfade und Defines prüfen“: Fehler, Stand der Gruppe, Zahlen, unsichere Funde.
     /// </summary>
-    class function PathsCaption(const ACard: TAtlasSetupCard): string; static;
+    class function PathsCaption(const ACard: TAtlasSetupCard; const ARules: IAtlasWelcomeSetupRules): string;
+      static;
   end;
 
   /// <summary>Beschriftungen des Bereichs: Marke und Text je Schritt, Zeilen unter Baseline und Prüfung, Links.
@@ -86,6 +89,7 @@ type
     /// <summary>Grün wie die Marken der Projekte (#592).</summary>
     cDoneColor = TAtlasWelcomeMarks.cGood;
   private
+    FRules: IAtlasWelcomeSetupRules;
     FSource: IAtlasSetupSource;
     FCard: TAtlasSetupCard;
     FLabels: TAtlasSetupLabels;
@@ -122,7 +126,8 @@ type
   protected
     function BodyHeight: Integer; override;
   public
-    constructor Create(AOwner: TComponent); override;
+    /// <summary>Leerer Bereich; die Ansicht entscheidet und formatiert nach ARules.</summary>
+    constructor Create(AOwner: TComponent; const ARules: IAtlasWelcomeSetupRules); reintroduce;
     procedure UpdateContent; override;
     /// <summary>Klick auf einen Knopf wie mit der Maus (auch für Tests).</summary>
     procedure ClickButton(AButton: TAtlasSetupButton);
@@ -165,8 +170,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Welcome.Page.Hosting.Texts,
   Atlas.Vcl.Theme.Service,
-  Atlas.Plugin.Generate.Contract,
-  Atlas.IDE.Welcome.Page.Hosting.Rules;
+  Atlas.Plugin.Generate.Contract;
 
 const
   cCheckMark = #$2713;
@@ -297,7 +301,7 @@ begin
     mText := FFrame.FLabels.Texts[mStep];
     mMark.Visible := FShow;
     mText.Visible := FShow;
-    if TAtlasWelcomeRules.Setup.StepDone(FFrame.FCard, mStep) then
+    if FFrame.FRules.StepDone(FFrame.FCard, mStep) then
     begin
       mMark.Caption := cCheckMark;
       mMark.Font.Color := TAtlasWelcomeSetupFrame.cDoneColor;
@@ -308,7 +312,7 @@ begin
       mMark.Font.Color := TAtlasUiTheme.SystemColor(FFrame, clWindowText);
     end;
     mText.Font.Color := mMark.Font.Color;
-    mText.Caption := TAtlasSetupTexts.StepCaption(mStep, FFrame.FCard, TThread.GetTickCount64);
+    mText.Caption := TAtlasSetupTexts.StepCaption(mStep, FFrame.FCard, TThread.GetTickCount64, FFrame.FRules);
   end;
 end;
 
@@ -320,13 +324,13 @@ begin
   mCard := FFrame.FCard;
   mHasSource := FFrame.FSource <> nil;
   // Schritt 2: Auswahl und „Anlegen …“, solange keine Datei da ist.
-  FFrame.FTemplate.Visible := FShow and not TAtlasWelcomeRules.Setup.StepDone(mCard, TAtlasSetupStep.Config);
+  FFrame.FTemplate.Visible := FShow and not FFrame.FRules.StepDone(mCard, TAtlasSetupStep.Config);
   FFrame.FButtons[TAtlasSetupButton.CreateConfig].Visible := FFrame.FTemplate.Visible;
   FFrame.FButtons[TAtlasSetupButton.CreateConfig].Enabled := mHasSource;
   // Schritt 3 und 4: Knopf, solange offen; ohne geöffnetes Projekt „Projekt öffnen“.
-  FFrame.FButtons[TAtlasSetupButton.Baseline].Visible := FShow and not TAtlasWelcomeRules.Setup.StepDone(mCard,
+  FFrame.FButtons[TAtlasSetupButton.Baseline].Visible := FShow and not FFrame.FRules.StepDone(mCard,
     TAtlasSetupStep.Baseline);
-  FFrame.FButtons[TAtlasSetupButton.Paths].Visible := FShow and not TAtlasWelcomeRules.Setup.StepDone(mCard,
+  FFrame.FButtons[TAtlasSetupButton.Paths].Visible := FShow and not FFrame.FRules.StepDone(mCard,
     TAtlasSetupStep.Paths);
   if mCard.ProjectOpen then
   begin
@@ -366,7 +370,7 @@ begin
   end;
   mInfo.Visible := FShow and (mInfo.Caption <> '');
   mInfo := FFrame.FLabels.PathsInfo;
-  mInfo.Caption := TAtlasSetupTexts.PathsCaption(mCard);
+  mInfo.Caption := TAtlasSetupTexts.PathsCaption(mCard, FFrame.FRules);
   mInfo.Visible := FShow and (mInfo.Caption <> '');
   mInfo := FFrame.FLabels.Edition;
   mInfo.Caption := mCard.Edition;
@@ -383,7 +387,7 @@ begin
   mMore := 0;
   if FShow and (FFrame.FCard.Paths <> TAtlasSetupRun.Running) then
   begin
-    mLines := TAtlasWelcomeRules.Setup.Lines(FFrame.FCard.Facts.Setup, Length(FFrame.FLabels.Findings), mMore);
+    mLines := FFrame.FRules.Lines(FFrame.FCard.Facts.Setup, Length(FFrame.FLabels.Findings), mMore);
   end;
   for mIndex := Low(FFrame.FLabels.Findings) to High(FFrame.FLabels.Findings) do
   begin
@@ -612,13 +616,14 @@ end;
 
 { TAtlasWelcomeSetupFrame }
 
-constructor TAtlasWelcomeSetupFrame.Create(AOwner: TComponent);
+constructor TAtlasWelcomeSetupFrame.Create(AOwner: TComponent; const ARules: IAtlasWelcomeSetupRules);
 var
   mStep: TAtlasSetupStep;
   mKind: TAtlasSetupButton;
   mIndex: Integer;
 begin
   inherited Create(AOwner);
+  FRules := ARules;
   FCard := TAtlasSetupCard.Empty;
   for mStep := Low(TAtlasSetupStep) to High(TAtlasSetupStep) do
   begin
@@ -725,7 +730,7 @@ begin
 end;
 
 class function TAtlasSetupTexts.StepCaption(AStep: TAtlasSetupStep; const ACard: TAtlasSetupCard;
-  ANow: UInt64): string;
+  ANow: UInt64; const ARules: IAtlasWelcomeSetupRules): string;
 begin
   case AStep of
     TAtlasSetupStep.Found:
@@ -738,7 +743,7 @@ begin
         Result := TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeSetupFoundNoConfig);
       end;
     TAtlasSetupStep.Config:
-      if TAtlasWelcomeRules.Setup.StepDone(ACard, AStep) then
+      if ARules.StepDone(ACard, AStep) then
       begin
         Result := TAtlasWelcomeStrings.Fmt(TAtlasWelcomeTextId.WelcomeSetupConfigDone, [ACard.ConfigName]);
       end
@@ -750,9 +755,9 @@ begin
       if ACard.Baseline = TAtlasSetupRun.Running then
       begin
         Result := TAtlasWelcomeStrings.Fmt(TAtlasWelcomeTextId.WelcomeSetupBaselineRunning,
-          [TAtlasWelcomeRules.Setup.Elapsed(ACard.BaselineStarted, ANow)]);
+          [ARules.Elapsed(ACard.BaselineStarted, ANow)]);
       end
-      else if TAtlasWelcomeRules.Setup.StepDone(ACard, AStep) then
+      else if ARules.StepDone(ACard, AStep) then
       begin
         Result := TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeSetupBaselineDone);
       end
@@ -764,9 +769,9 @@ begin
     if ACard.Paths = TAtlasSetupRun.Running then
     begin
       Result := TAtlasWelcomeStrings.Fmt(TAtlasWelcomeTextId.WelcomeSetupPathsRunning,
-        [TAtlasWelcomeRules.Setup.Elapsed(ACard.PathsStarted, ANow)]);
+        [ARules.Elapsed(ACard.PathsStarted, ANow)]);
     end
-    else if TAtlasWelcomeRules.Setup.StepDone(ACard, AStep) then
+    else if ARules.StepDone(ACard, AStep) then
     begin
       Result := TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeSetupPathsDone);
     end
@@ -828,7 +833,8 @@ begin
   end;
 end;
 
-class function TAtlasSetupTexts.PathsCaption(const ACard: TAtlasSetupCard): string;
+class function TAtlasSetupTexts.PathsCaption(const ACard: TAtlasSetupCard;
+  const ARules: IAtlasWelcomeSetupRules): string;
 var
   mSetup: TAtlasProjectSetup;
   mParts: TArray<string>;
@@ -855,7 +861,7 @@ begin
   if mUncertain > 0 then
   begin
     mParts := mParts + [TAtlasWelcomeStrings.Fmt(TAtlasWelcomeTextId.WelcomeSetupPathsUncertain, [mUncertain,
-      TAtlasWelcomeRules.Setup.MacroList(mSetup.SkippedMacros)])];
+      ARules.MacroList(mSetup.SkippedMacros)])];
   end;
   Result := string.Join(sLineBreak, mParts);
 end;
@@ -987,7 +993,7 @@ begin
   // Nur die Sekunden des laufenden Schritts; die Höhe bleibt.
   for mStep := TAtlasSetupStep.Baseline to TAtlasSetupStep.Paths do
   begin
-    FLabels.Texts[mStep].Caption := TAtlasSetupTexts.StepCaption(mStep, FCard, TThread.GetTickCount64);
+    FLabels.Texts[mStep].Caption := TAtlasSetupTexts.StepCaption(mStep, FCard, TThread.GetTickCount64, FRules);
   end;
 end;
 

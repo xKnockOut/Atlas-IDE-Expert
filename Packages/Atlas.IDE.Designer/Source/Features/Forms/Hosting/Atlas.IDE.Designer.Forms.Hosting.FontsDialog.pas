@@ -76,7 +76,7 @@ type
     /// <summary>Modal zeigen; ATab: Seite beim Öffnen und danach, ARow: Zeile für „Ersetzen“.</summary>
     class function Execute(ALogic: TAtlasDesignerLogic; const AForm: string; const AFontRows: TArray<TAtlasFontRow>;
       const AColorRows: TArray<TAtlasColorRow>; const AOnSelect: TProc<TArray<string>>;
-  var APlace: TAtlasFontsPlace): TAtlasFontsAction; static;
+      var APlace: TAtlasFontsPlace): TAtlasFontsAction; static;
     /// <summary>Zeile der Daten für „Ersetzen“ (#3878): gewählte Schrift bzw. bei AColor Farbe, nicht die
     /// Anzeigeposition der sortierten Liste; -1 ohne Auswahl.</summary>
     function ChosenRow(AColor: Boolean): Integer;

@@ -88,7 +88,7 @@ uses
   Atlas.IDE.Base.Foundation.IssueQueries,
   Atlas.IDE.Base.Foundation.WelcomeTiles,
   Atlas.ToolsApi.Projects.TeamFile,
-  Atlas.IDE.Welcome.Page.Hosting.OwnTiles.View,
+  Atlas.IDE.Welcome.Shell.Views,
   Atlas.IDE.Welcome.Shell.Settings,
   Atlas.IDE.Welcome.Adapters.Discover,
   Atlas.IDE.Welcome.Shell.OwnTiles.Services,
@@ -352,7 +352,7 @@ begin
   AAccess.NewView :=
     function(ASource: IAtlasOwnTileSource; AHost: IAtlasWelcomeTileHost): IAtlasWelcomeTileView
     begin
-      Result := TAtlasOwnTileViewLink.Create(TAtlasOwnTileContent.Create(ASource, HeightToHost(AHost)));
+      Result := TAtlasOwnTileViewLink.Create(TAtlasWelcomeAreaViews.OwnTile(ASource, HeightToHost(AHost)));
     end;
 end;
 

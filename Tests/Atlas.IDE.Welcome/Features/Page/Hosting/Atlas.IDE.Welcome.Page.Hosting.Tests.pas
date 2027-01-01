@@ -100,24 +100,29 @@ uses
   Atlas.IDE.Welcome.Page.Hosting.Board.Scroller,
   Atlas.IDE.Welcome.Page.Hosting.TestSupport,
   Atlas.IDE.Welcome.Foundation.Ids,
-  Atlas.IDE.Welcome.Page.Contract;
+  Atlas.IDE.Welcome.Page.Contract,
+  Atlas.IDE.Welcome.Page.Providers.Rules;
 
 { TAtlasWelcomeHeaderTests }
 
 procedure TAtlasWelcomeHeaderTests.GreetingFollowsHourAndName;
 var
   mSaved: TAtlasLanguage;
+  mHeader: TAtlasWelcomeHeaderFrame;
 begin
   mSaved := TAtlasStrings.Language;
+  mHeader := TAtlasWelcomeHeaderFrame.Create(nil);
   try
+    mHeader.UseRules(TAtlasWelcomeRuleProviders.All.Header, TAtlasWelcomeRuleProviders.All.Search);
     TAtlasStrings.Language := TAtlasLanguage.German;
-    Assert.AreEqual('Guten Morgen, Marco', TAtlasWelcomeHeaderFrame.GreetingText(8, 'Marco'));
-    Assert.AreEqual('Guten Tag, Marco', TAtlasWelcomeHeaderFrame.GreetingText(14, 'Marco'));
-    Assert.AreEqual('Guten Abend, Marco', TAtlasWelcomeHeaderFrame.GreetingText(20, 'Marco'));
-    Assert.AreEqual('Gute Nacht', TAtlasWelcomeHeaderFrame.GreetingText(2, ''), 'ohne Namen nur der Gruß');
+    Assert.AreEqual('Guten Morgen, Marco', mHeader.GreetingText(8, 'Marco'));
+    Assert.AreEqual('Guten Tag, Marco', mHeader.GreetingText(14, 'Marco'));
+    Assert.AreEqual('Guten Abend, Marco', mHeader.GreetingText(20, 'Marco'));
+    Assert.AreEqual('Gute Nacht', mHeader.GreetingText(2, ''), 'ohne Namen nur der Gruß');
     TAtlasStrings.Language := TAtlasLanguage.English;
-    Assert.AreEqual('Good evening, Marco', TAtlasWelcomeHeaderFrame.GreetingText(20, 'Marco'));
+    Assert.AreEqual('Good evening, Marco', mHeader.GreetingText(20, 'Marco'));
   finally
+    mHeader.Free;
     TAtlasStrings.Language := mSaved;
   end;
 end;
@@ -189,6 +194,7 @@ var
 begin
   mSaved := TAtlasStrings.Language;
   mHeader := TAtlasWelcomeHeaderFrame.Create(nil);
+  mHeader.UseRules(TAtlasWelcomeRuleProviders.All.Header, TAtlasWelcomeRuleProviders.All.Search);
   try
     TAtlasStrings.Language := TAtlasLanguage.German;
     mInfo := Default(TAtlasWelcomeHeaderInfo);
@@ -264,6 +270,7 @@ var
 begin
   mSaved := TAtlasStrings.Language;
   mHeader := TAtlasWelcomeHeaderFrame.Create(nil);
+  mHeader.UseRules(TAtlasWelcomeRuleProviders.All.Header, TAtlasWelcomeRuleProviders.All.Search);
   try
     TAtlasStrings.Language := TAtlasLanguage.German;
     mInfo := SampleInfo;
@@ -327,6 +334,7 @@ begin
   mHost := TForm.CreateNew(nil);
   try
     mBoard := TAtlasWelcomeBoardFrame.Create(mHost);
+    mBoard.UseRules(TAtlasWelcomeRuleProviders.All);
     mBoard.Parent := mHost;
     mBoard.Rebuild([Section(TAtlasWelcomeIds.cState, 10, TAtlasWelcomeColumn.Right)], TAtlasWelcomeLayout.Atlas, 1);
     Assert.IsNull(mBoard.View(TAtlasWelcomeIds.cState));
@@ -345,6 +353,7 @@ begin
     mHost.ClientWidth := 800;
     mHost.ClientHeight := 600;
     mBoard := TAtlasWelcomeBoardFrame.Create(mHost);
+    mBoard.UseRules(TAtlasWelcomeRuleProviders.All);
     mBoard.Factories := TestViews([TAtlasWelcomeIds.cContinue, TAtlasWelcomeIds.cProjects, TAtlasWelcomeIds.cState]);
     mBoard.Parent := mHost;
     mBoard.Align := alClient;
@@ -384,6 +393,7 @@ begin
   // Wie in der IDE: Die Tafel hängt an einem Fenster.
   mHost := TForm.CreateNew(nil);
   mBoard := TAtlasWelcomeBoardFrame.Create(nil);
+  mBoard.UseRules(TAtlasWelcomeRuleProviders.All);
   mBoard.Factories := TestViews([TAtlasWelcomeIds.cContinue, TAtlasWelcomeIds.cState]);
   try
     mBoard.Parent := mHost;
@@ -410,6 +420,7 @@ begin
   AHost.ClientWidth := 400;
   AHost.ClientHeight := 160;
   Result := TAtlasWelcomeBoardFrame.Create(AHost);
+  Result.UseRules(TAtlasWelcomeRuleProviders.All);
   Result.Factories := TestViews([TAtlasWelcomeIds.cContinue, TAtlasWelcomeIds.cProjects, TAtlasWelcomeIds.cState]);
   Result.Parent := AHost;
   Result.Align := alClient;

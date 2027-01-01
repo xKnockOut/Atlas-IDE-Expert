@@ -2,7 +2,7 @@
 /// <remarks>
 /// Eigene Kacheln der Willkommensseite (#3807). Dialog und Kacheln liegen im Feature Page und kennen weder Tracker
 /// noch Befehlspalette: Die Shell reicht beides als IAtlasOwnTileChoices hinein. Eingaben
-/// prüft IAtlasOwnTileInputRules (Atlas.IDE.Welcome.Page.Hosting.Rules). Alle Aufrufe und Rückrufe im
+/// prüft IAtlasOwnTileInputRules (Atlas.IDE.Welcome.Page.Contract.Rules). Alle Aufrufe und Rückrufe im
 /// Hauptthread der IDE.</remarks>
 unit Atlas.IDE.Welcome.Page.Contract.OwnTiles;
 

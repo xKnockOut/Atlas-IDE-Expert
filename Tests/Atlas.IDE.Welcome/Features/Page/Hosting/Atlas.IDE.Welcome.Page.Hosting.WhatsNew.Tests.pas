@@ -43,7 +43,8 @@ uses
   Atlas.IDE.Welcome.Page.Contract.Sources,
   Atlas.IDE.Welcome.Page.Internals.Layout,
   Atlas.IDE.Welcome.Foundation.Ids,
-  Atlas.IDE.Welcome.Page.Contract;
+  Atlas.IDE.Welcome.Page.Contract,
+  Atlas.IDE.Welcome.Page.Providers.Rules;
 
 type
   /// <summary>Quelle der Karte für die Tests; merkt sich die Aufrufe.</summary>
@@ -133,7 +134,7 @@ end;
 /// <summary>Karte in einem Formular (Labels brauchen ein Fenster zum Messen).</summary>
 function NewsFrame(AHost: TForm; const ASource: IAtlasWhatsNewSource): TAtlasWelcomeWhatsNewFrame;
 begin
-  Result := TAtlasWelcomeWhatsNewFrame.Create(AHost);
+  Result := TAtlasWelcomeWhatsNewFrame.Create(AHost, TAtlasWelcomeRuleProviders.All.Status);
   Result.Parent := AHost;
   Result.SetBounds(0, 0, 420, 300);
   Result.Source := ASource;
@@ -321,7 +322,7 @@ begin
     var
       Frame: TAtlasWelcomeWhatsNewFrame;
     begin
-      Frame := TAtlasWelcomeWhatsNewFrame.Create(AOwner);
+      Frame := TAtlasWelcomeWhatsNewFrame.Create(AOwner, TAtlasWelcomeRuleProviders.All.Status);
       Frame.Source := mSource;
       Result := Frame;
     end);
@@ -330,6 +331,7 @@ begin
     mHost.ClientWidth := 1200;
     mHost.ClientHeight := 600;
     mBoard := TAtlasWelcomeBoardFrame.Create(mHost);
+    mBoard.UseRules(TAtlasWelcomeRuleProviders.All);
     mBoard.Factories := mViews;
     mBoard.Parent := mHost;
     mBoard.Align := alClient;

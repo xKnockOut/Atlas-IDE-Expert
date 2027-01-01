@@ -52,7 +52,8 @@ uses
   Atlas.IDE.Welcome.Page.Contract.Sources,
   Atlas.IDE.Welcome.Page.Internals.Layout,
   Atlas.IDE.Welcome.Foundation.Ids,
-  Atlas.IDE.Welcome.Page.Contract;
+  Atlas.IDE.Welcome.Page.Contract,
+  Atlas.IDE.Welcome.Page.Providers.Rules;
 
 { TAtlasWelcomeArrangeBoardTests }
 
@@ -252,6 +253,7 @@ begin
   AHost.ClientWidth := 800;
   AHost.ClientHeight := 600;
   Result := TAtlasWelcomeBoardFrame.Create(AHost);
+  Result.UseRules(TAtlasWelcomeRuleProviders.All);
   Result.Factories := TestViews([TAtlasWelcomeIds.cContinue, TAtlasWelcomeIds.cProjects, TAtlasWelcomeIds.cState]);
   Result.Parent := AHost;
   Result.Align := alClient;

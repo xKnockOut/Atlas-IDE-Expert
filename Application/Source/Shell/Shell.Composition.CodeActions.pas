@@ -18,7 +18,7 @@ uses
   Lsp.Adapters.CodeActions,
   Lsp.Adapters.Commands,
   Lsp.Contract.Diagnostics,
-  Editing.Adapters.DocumentLinks,
+  Lsp.Adapters.DocumentLinks,
   Atlas.Common.Semantics.Contract,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.JsonRpc.Contract.Commands,

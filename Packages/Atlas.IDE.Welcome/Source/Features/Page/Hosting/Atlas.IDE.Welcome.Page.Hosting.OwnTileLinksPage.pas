@@ -65,9 +65,9 @@ type
     /// <summary>Andere Zeile gewählt.</summary>
     procedure ListSelect(Sender: TObject; AItem: TListItem; ASelected: Boolean);
   public
-    /// <summary>Liste mit den Knöpfen von ATile; Befehle zur Auswahl aus AChoices.</summary>
+    /// <summary>Liste mit den Knöpfen von ATile; Befehle zur Auswahl aus AChoices, Liste nach ARules.</summary>
     constructor CreateLinks(ADialog: TAtlasDialog; AHost: TWinControl; const ATile: TAtlasOwnTile;
-      const AChoices: IAtlasOwnTileChoices);
+      const AChoices: IAtlasOwnTileChoices; const ARules: IAtlasOwnTileInputRules);
     procedure Activate; override;
     procedure Lock; override;
     function Grows: Boolean; override;
@@ -96,7 +96,6 @@ uses
   Vcl.ExtCtrls,
   Atlas.IDE.Welcome.Page.Hosting.OwnTileLinkDialog,
   Atlas.IDE.Welcome.Page.Hosting.OwnTileTexts,
-  Atlas.IDE.Welcome.Page.Hosting.Rules,
   Atlas.Vcl.Forms.Choice;
 
 const
@@ -111,12 +110,12 @@ const
 { TAtlasOwnTileLinksPage }
 
 constructor TAtlasOwnTileLinksPage.CreateLinks(ADialog: TAtlasDialog; AHost: TWinControl;
-  const ATile: TAtlasOwnTile; const AChoices: IAtlasOwnTileChoices);
+  const ATile: TAtlasOwnTile; const AChoices: IAtlasOwnTileChoices; const ARules: IAtlasOwnTileInputRules);
 begin
   inherited CreatePage(ADialog, AHost);
   PageHeight := cPageHeight;
   FCommands := AChoices.Commands;
-  FLinks := TAtlasWelcomeRules.OwnTiles.NewLinkList(ATile.Links, FCommands);
+  FLinks := ARules.NewLinkList(ATile.Links, FCommands);
   FOnEditLink :=
     function(var ALink: TAtlasOwnTileLink; const ACommand: string): Boolean
     begin
