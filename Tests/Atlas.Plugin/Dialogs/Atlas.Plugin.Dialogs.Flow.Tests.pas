@@ -26,6 +26,10 @@ type
     procedure ObjectOutlivesItsOwnerWhileACallRuns;
     [Test]
     procedure QueuedEntryKeepsTheObjectAndDoesNothingAfterClose;
+    [Test]
+    procedure OwnerRunsAndClosesItsService;
+    [Test]
+    procedure OwnerWithoutServiceDoesNothing;
   end;
 
 implementation
@@ -35,6 +39,7 @@ uses
   System.Classes,
   Atlas.Plugin.Diagnostics.Contract,
   Atlas.Plugin.Diagnostics.MainThread,
+  Atlas.Plugin.Dialogs.Contract,
   Atlas.Plugin.Dialogs.Flow;
 
 type
@@ -289,5 +294,34 @@ end;
 
 initialization
   TDUnitX.RegisterTestFixture(TAtlasDialogFlowTests);
+
+procedure TAtlasDialogFlowTests.OwnerRunsAndClosesItsService;
+var
+  mLog: TFlowLog;
+  mFlow: IAtlasDialogCommand;
+begin
+  mLog := TFlowLog.Create;
+  try
+    mFlow := TTestFlow.Create(mLog, nil);
+    TAtlasDialogs.Execute(mFlow);
+    Assert.AreEqual(1, mLog.Shown, 'gezeigt');
+    TAtlasDialogs.Close(mFlow);
+    Assert.IsTrue(mFlow.Closed, 'abgemeldet');
+    Assert.AreEqual(1, mLog.Forgotten, 'Dienste vergessen');
+    mFlow := nil;
+  finally
+    mLog.Free;
+  end;
+end;
+
+procedure TAtlasDialogFlowTests.OwnerWithoutServiceDoesNothing;
+begin
+  Assert.WillNotRaise(
+    procedure
+    begin
+      TAtlasDialogs.Execute(nil);
+      TAtlasDialogs.Close(nil);
+    end);
+end;
 
 end.

@@ -373,6 +373,7 @@ contains
   Atlas.IDE.Build.PathEditor.Hosting.Service in 'Source\Features\PathEditor\Hosting\Atlas.IDE.Build.PathEditor.Hosting.Service.pas',
   Atlas.IDE.Build.ProjectOptionSearch.Hosting.Service in 'Source\Features\ProjectOptionSearch\Hosting\Atlas.IDE.Build.ProjectOptionSearch.Hosting.Service.pas',
   Atlas.IDE.Build.Shell.ProjectOptionSearch in 'Source\Shell\Atlas.IDE.Build.Shell.ProjectOptionSearch.pas',
+  Atlas.IDE.Build.Shell.Participants in 'Source\Shell\Atlas.IDE.Build.Shell.Participants.pas',
   Atlas.IDE.Build.Shell.PathEditor in 'Source\Shell\Atlas.IDE.Build.Shell.PathEditor.pas',
   Atlas.IDE.Build.UnitSources.Contract in 'Source\Features\UnitSources\Atlas.IDE.Build.UnitSources.Contract.pas',
   Atlas.IDE.Build.UnitSources.Providers.Logic in 'Source\Features\UnitSources\Providers\Atlas.IDE.Build.UnitSources.Providers.Logic.pas',

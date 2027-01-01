@@ -25,6 +25,7 @@ type
 implementation
 
 uses
+  Atlas.Plugin.Dialogs.Flow,
   Atlas.IDE.Build.Framework.Paths.Contract,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Build.Adapters.PathEditor,
@@ -66,11 +67,8 @@ end;
 
 class procedure TAtlasBuildShellPathEditor.Stop;
 begin
-  if GService <> nil then
-  begin
-    GService.Close;
-    GService := nil;
-  end;
+  TAtlasDialogs.Close(GService);
+  GService := nil;
 end;
 
 class function TAtlasBuildShellPathEditor.Started: Boolean;

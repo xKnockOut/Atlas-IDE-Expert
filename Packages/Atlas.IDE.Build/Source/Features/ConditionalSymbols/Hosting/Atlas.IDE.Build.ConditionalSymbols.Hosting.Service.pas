@@ -16,6 +16,7 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.Plugin.Dialogs.Contract,
   Atlas.Plugin.Dialogs.Flow,
   Atlas.IDE.Build.ConditionalSymbols.Contract,
   Atlas.IDE.Build.ConditionalSymbols.Hosting.Texts,

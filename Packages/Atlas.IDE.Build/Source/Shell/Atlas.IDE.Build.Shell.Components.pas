@@ -36,6 +36,7 @@ uses
   System.SysUtils,
   Winapi.Windows,
   Winapi.ShellAPI,
+  Atlas.Plugin.Dialogs.Flow,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Build.Target,
   Atlas.Plugin.Build.PipelineSettings,
@@ -149,10 +150,7 @@ end;
 
 class procedure TAtlasBuildShellComponents.Show;
 begin
-  if GService <> nil then
-  begin
-    GService.Execute;
-  end;
+  TAtlasDialogs.Execute(GService);
 end;
 
 class procedure TAtlasBuildShellComponents.ThemeChanged;

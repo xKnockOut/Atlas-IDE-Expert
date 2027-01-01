@@ -427,6 +427,7 @@
         <DCCReference Include="Source\Features\ProjectOptions\Internals\Atlas.IDE.Build.ProjectOptions.Internals.Actions.pas"/>
         <DCCReference Include="Source\Features\ProjectOptions\Providers\Atlas.IDE.Build.ProjectOptions.Providers.Editing.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.ProjectOptionSearch.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.Participants.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.PathEditor.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Build.Shell.UnitSources.pas"/>
         <DCCReference Include="Source\Features\ConditionalSymbols\Atlas.IDE.Build.ConditionalSymbols.Contract.pas"/>

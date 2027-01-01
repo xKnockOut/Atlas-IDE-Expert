@@ -137,6 +137,19 @@ const
   /// <summary>Kennung, unter der der Desktop die Lage des Fensters merkt.</summary>
   cWindowId = 'AtlasCompilerSwitches';
 
+type
+  /// <summary>Stelle im Editor, für die eine Anfrage die Schalter holt.</summary>
+  TSwitchQuery = record
+    /// <summary>Datei der Stelle.</summary>
+    FileName: string;
+    /// <summary>Zeile wie im Editor.</summary>
+    Line: Integer;
+    /// <summary>Spalte wie im Editor.</summary>
+    Character: Integer;
+    /// <summary>Nummer der Anfrage.</summary>
+    Request: Integer;
+  end;
+
 /// <summary>Titel des Fensters in der jetzigen Sprache.</summary>
 function WindowCaption: string;
 begin
@@ -441,8 +454,7 @@ end;
 /// <summary>Thread, der die Schalter an der Stelle holt und die Antwort im Hauptthread an AOwner gibt, solange
 /// AAlive gilt.</summary>
 function FetchThread(AOwner: TAtlasIdeCompilerSwitches; const AAlive: IAtlasRequestAlive;
-  const ALogic: IAtlasCompilerSwitchesLogic; ASession: TLspSession; const AFileName: string;
-  ALine, ACharacter, ARequest: Integer): TThread;
+  const ALogic: IAtlasCompilerSwitchesLogic; ASession: TLspSession; const AQuery: TSwitchQuery): TThread;
 begin
   Result := TThread.CreateAnonymousThread(
     procedure
@@ -450,7 +462,8 @@ begin
       mAnswer: TAtlasCompilerSwitchView;
       mKnown: Boolean;
     begin
-      mKnown := TAtlasIdeCompilerSwitches.Fetch(ALogic, ASession, AFileName, ALine, ACharacter, mAnswer);
+      mKnown := TAtlasIdeCompilerSwitches.Fetch(ALogic, ASession, AQuery.FileName, AQuery.Line,
+        AQuery.Character, mAnswer);
       // Atlas gehört der Eintrag: beim Entladen verworfen.
       TAtlasMainThread.Queue(TAtlasFeature.Build,
         procedure
@@ -460,7 +473,7 @@ begin
             TAtlasGuard.Run(TAtlasFeature.Build,
               procedure
               begin
-                AOwner.Accept(ARequest, AFileName, ALine, mAnswer, mKnown);
+                AOwner.Accept(AQuery.Request, AQuery.FileName, AQuery.Line, mAnswer, mKnown);
               end);
           end;
         end);
@@ -472,6 +485,7 @@ var
   mSession: TLspSession;
   mView: IOTAEditView;
   mWorker: TThread;
+  mQuery: TSwitchQuery;
 begin
   mSession := nil;
   if Assigned(FSession) then
@@ -496,8 +510,11 @@ begin
     ShowMessageText(TAtlasCompilerSwitchesTexts.Text(TAtlasCompilerSwitchesTextId.Waiting));
   end;
   Inc(FRequest);
-  mWorker := FetchThread(Self, FAlive, FLogic, mSession, FFollow.FileName, FFollow.Line, FFollow.Character,
-    FRequest);
+  mQuery.FileName := FFollow.FileName;
+  mQuery.Line := FFollow.Line;
+  mQuery.Character := FFollow.Character;
+  mQuery.Request := FRequest;
+  mWorker := FetchThread(Self, FAlive, FLogic, mSession, mQuery);
   FWorkers.Start(mWorker);
 end;
 

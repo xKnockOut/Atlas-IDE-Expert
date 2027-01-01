@@ -43,6 +43,7 @@ uses
   System.IOUtils,
   ToolsAPI,
   Atlas.Text.AppData,
+  Atlas.Plugin.Dialogs.Flow,
   Atlas.Plugin.Build.Contract,
   Atlas.Plugin.Build.FinishedDeferral,
   Atlas.Plugin.Build.FinishedListener,
@@ -158,7 +159,7 @@ end;
 procedure Evaluate(const AMessages: TArray<TAtlasCompilerMessage>; const AProject: TAtlasCompileProject;
   ASucceeded: Boolean);
 begin
-  if GService <> nil then
+  if TAtlasBuildShellInternalErrors.Started then
   begin
     GService.Evaluate(AMessages, AProject, ASucceeded);
   end;
@@ -207,11 +208,8 @@ begin
     GRegistration.Revoke;
   end;
   GRegistration := nil;
-  if GService <> nil then
-  begin
-    GService.Close;
-    GService := nil;
-  end;
+  TAtlasDialogs.Close(GService);
+  GService := nil;
   GScope := nil;
 end;
 
@@ -222,10 +220,7 @@ end;
 
 class procedure TAtlasBuildShellInternalErrors.Show;
 begin
-  if GService <> nil then
-  begin
-    GService.Execute;
-  end;
+  TAtlasDialogs.Execute(GService);
 end;
 
 class function TAtlasBuildShellInternalErrors.HasError: Boolean;

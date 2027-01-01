@@ -14,28 +14,10 @@ unit Atlas.Plugin.Dialogs.Flow;
 
 interface
 
+uses
+  Atlas.Plugin.Dialogs.Contract;
+
 type
-  /// <summary>Dienst hinter einem modalen Dialog, wie ihn sein Besitzer und spätere Antworten sehen.</summary>
-  IAtlasDialogFlow = interface
-    ['{5C0E7B1A-62D4-4F93-9A8E-3D17C2B4F605}']
-    /// <summary>Abmelden: Der Dienst vergisst alles, was ihm die Shell gegeben hat; spätere Antworten bleiben
-    /// wirkungslos. Mehrfach erlaubt.</summary>
-    procedure Close;
-    /// <summary>Ist der Dienst abgemeldet?</summary>
-    function Closed: Boolean;
-    /// <summary>Gilt die Anfrage ARequest noch: nicht abgemeldet und keine neuere?</summary>
-    function IsCurrent(ARequest: Integer): Boolean;
-    /// <summary>Wie IsCurrent; gilt sie nicht mehr, ist der Dienst danach wieder frei für einen Aufruf.</summary>
-    function Take(ARequest: Integer): Boolean;
-  end;
-
-  /// <summary>Dienst mit einem Befehl, der den Dialog zeigt.</summary>
-  IAtlasDialogCommand = interface(IAtlasDialogFlow)
-    ['{A4F2D86C-1B39-4E75-8C60-7E95B3A1D2F8}']
-    /// <summary>Führt den Befehl aus; nichts, solange ein Aufruf läuft oder nach dem Abmelden.</summary>
-    procedure Execute;
-  end;
-
   /// <summary>Gemeinsamer Teil der Dienste: abmelden, ein Aufruf zur Zeit, Nummern der Anfragen.</summary>
   TAtlasDialogFlow = class(TInterfacedObject, IAtlasDialogFlow)
   private
@@ -65,6 +47,15 @@ type
     function IsCurrent(ARequest: Integer): Boolean;
     /// <inheritdoc/>
     function Take(ARequest: Integer): Boolean;
+  end;
+
+  /// <summary>Befehl und Abmelden für den Besitzer, der seinen Dienst erst beim Start bekommt.</summary>
+  TAtlasDialogs = class
+  public
+    /// <summary>Führt den Befehl von AService aus; nichts ohne Dienst.</summary>
+    class procedure Execute(const AService: IAtlasDialogCommand); static;
+    /// <summary>Meldet AService ab; nichts ohne Dienst. Seine Referenz lässt der Besitzer danach selbst los.</summary>
+    class procedure Close(const AService: IAtlasDialogFlow); static;
   end;
 
 implementation
@@ -120,6 +111,24 @@ begin
   if not Result then
   begin
     FBusy := False;
+  end;
+end;
+
+{ TAtlasDialogs }
+
+class procedure TAtlasDialogs.Execute(const AService: IAtlasDialogCommand);
+begin
+  if AService <> nil then
+  begin
+    AService.Execute;
+  end;
+end;
+
+class procedure TAtlasDialogs.Close(const AService: IAtlasDialogFlow);
+begin
+  if AService <> nil then
+  begin
+    AService.Close;
   end;
 end;
 

@@ -13,6 +13,7 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.Plugin.Dialogs.Contract,
   Atlas.Plugin.Dialogs.Flow,
   Atlas.IDE.Build.Framework.Paths.Contract,
   Atlas.IDE.Build.PathEditor.Contract;

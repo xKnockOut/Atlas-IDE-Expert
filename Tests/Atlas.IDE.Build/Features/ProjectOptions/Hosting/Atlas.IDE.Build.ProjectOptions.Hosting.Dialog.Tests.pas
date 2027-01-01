@@ -68,7 +68,7 @@ uses
   System.Types,
   System.UITypes,
   Vcl.ComCtrls,
-  Atlas.Plugin.Dialogs.Flow,
+  Atlas.Plugin.Dialogs.Contract,
   Atlas.Vcl.Controls.ListView,
   Atlas.IDE.Build.ProjectOptions.Contract,
   Atlas.IDE.Build.ProjectOptions.Providers.View,

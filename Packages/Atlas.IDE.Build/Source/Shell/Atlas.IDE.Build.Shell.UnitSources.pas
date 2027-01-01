@@ -34,6 +34,7 @@ uses
   Winapi.ShellAPI,
   ToolsAPI,
   Atlas.Plugin.Dialogs.Flow,
+  Atlas.Plugin.Dialogs.Contract,
   Atlas.Plugin.Diagnostics.Contract,
   Atlas.Plugin.Projects.Contract,
   Atlas.Plugin.Projects.PathMacros,
@@ -190,11 +191,8 @@ end;
 
 class procedure TAtlasBuildShellUnitSources.Stop;
 begin
-  if GService <> nil then
-  begin
-    GService.Close;
-    GService := nil;
-  end;
+  TAtlasDialogs.Close(GService);
+  GService := nil;
   GScope := nil;
 end;
 
@@ -205,10 +203,7 @@ end;
 
 class procedure TAtlasBuildShellUnitSources.Show;
 begin
-  if GService <> nil then
-  begin
-    GService.Execute;
-  end;
+  TAtlasDialogs.Execute(GService);
 end;
 
 end.

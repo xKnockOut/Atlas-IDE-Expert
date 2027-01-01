@@ -31,6 +31,7 @@ implementation
 
 uses
   Atlas.Plugin.Dialogs.Flow,
+  Atlas.Plugin.Dialogs.Contract,
   Atlas.Plugin.Diagnostics.Contract,
   System.SysUtils,
   System.JSON,
@@ -237,11 +238,8 @@ begin
     GRegistration.Revoke;
   end;
   GRegistration := nil;
-  if GService <> nil then
-  begin
-    GService.Close;
-    GService := nil;
-  end;
+  TAtlasDialogs.Close(GService);
+  GService := nil;
   GMemory := nil;
   GScope := nil;
 end;
@@ -253,10 +251,7 @@ end;
 
 class procedure TAtlasBuildShellDeprecatedUsages.Show;
 begin
-  if GService <> nil then
-  begin
-    GService.Execute;
-  end;
+  TAtlasDialogs.Execute(GService);
 end;
 
 end.

@@ -30,6 +30,8 @@ type
 implementation
 
 uses
+  Atlas.Plugin.Dialogs.Flow,
+  Atlas.IDE.Build.Shell.Participants,
   Atlas.IDE.Build.Shell.Settings,
   Atlas.IDE.Build.VersionInfo.Hosting.Texts,
   Atlas.Plugin.Build.Contract.Participants,
@@ -173,20 +175,9 @@ begin
 end;
 
 class procedure TAtlasBuildShellVersionInfo.Stop;
-var
-  mEvents: TAtlasCompileEvents;
 begin
-  mEvents := TAtlasIdeHost.CompileEvents;
-  if (mEvents <> nil) and (GParticipant <> nil) then
-  begin
-    mEvents.Remove(GParticipant);
-  end;
-  GParticipant := nil;
-  if GService <> nil then
-  begin
-    GService.Close;
-    GService := nil;
-  end;
+  TAtlasBuildShellParticipants.Leave(GParticipant, GService);
+  GService := nil;
 end;
 
 class function TAtlasBuildShellVersionInfo.Started: Boolean;
@@ -196,10 +187,7 @@ end;
 
 class procedure TAtlasBuildShellVersionInfo.Show;
 begin
-  if GService <> nil then
-  begin
-    GService.Execute;
-  end;
+  TAtlasDialogs.Execute(GService);
 end;
 
 class function TAtlasBuildShellVersionInfo.Caption: string;

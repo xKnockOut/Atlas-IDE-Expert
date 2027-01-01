@@ -34,6 +34,7 @@ implementation
 uses
   System.SysUtils,
   Vcl.Clipbrd,
+  Atlas.Plugin.Dialogs.Flow,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Base.Core.Host,
   Atlas.ToolsApi.Files.Service,
@@ -127,11 +128,8 @@ end;
 
 class procedure TAtlasBuildShellProjectOptionSearch.Stop;
 begin
-  if GService <> nil then
-  begin
-    GService.Close;
-    GService := nil;
-  end;
+  TAtlasDialogs.Close(GService);
+  GService := nil;
   GScope := nil;
 end;
 

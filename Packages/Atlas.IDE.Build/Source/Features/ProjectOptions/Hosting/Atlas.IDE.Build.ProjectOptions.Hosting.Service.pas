@@ -18,6 +18,7 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.Plugin.Dialogs.Contract,
   Atlas.Plugin.Dialogs.Flow,
   Atlas.IDE.Build.ProjectOptions.Contract;
 

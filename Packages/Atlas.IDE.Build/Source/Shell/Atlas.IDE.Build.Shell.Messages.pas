@@ -32,6 +32,7 @@ uses
   System.SysUtils,
   System.JSON,
   System.Math,
+  Atlas.Plugin.Dialogs.Flow,
   Atlas.Plugin.Build.Contract,
   Atlas.Plugin.Problems.Explanation,
   Atlas.Plugin.Registration.Contract,
@@ -143,11 +144,8 @@ begin
     GRegistration.Revoke;
   end;
   GRegistration := nil;
-  if GService <> nil then
-  begin
-    GService.Close;
-    GService := nil;
-  end;
+  TAtlasDialogs.Close(GService);
+  GService := nil;
   TAtlasBuildShellSlowBuild.Stop;
 end;
 
@@ -158,10 +156,7 @@ end;
 
 class procedure TAtlasBuildShellMessages.Show;
 begin
-  if GService <> nil then
-  begin
-    GService.Execute;
-  end;
+  TAtlasDialogs.Execute(GService);
 end;
 
 end.

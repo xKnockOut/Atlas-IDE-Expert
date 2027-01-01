@@ -41,6 +41,7 @@ uses
   System.SysUtils,
   System.Types,
   System.Math,
+  Atlas.Plugin.Dialogs.Flow,
   Atlas.Plugin.Build.Contract,
   Atlas.IDE.Build.ErrorInsight.Contract.Verdict,
   Atlas.Plugin.Build.FinishedDeferral,
@@ -235,11 +236,8 @@ begin
     GRegistration.Revoke;
   end;
   GRegistration := nil;
-  if GService <> nil then
-  begin
-    GService.Close;
-    GService := nil;
-  end;
+  TAtlasDialogs.Close(GService);
+  GService := nil;
 end;
 
 class function TAtlasBuildShellErrorInsight.Started: Boolean;
@@ -249,10 +247,7 @@ end;
 
 class procedure TAtlasBuildShellErrorInsight.Show;
 begin
-  if GService <> nil then
-  begin
-    GService.Execute;
-  end;
+  TAtlasDialogs.Execute(GService);
 end;
 
 class procedure TAtlasBuildShellErrorInsight.ApplySettings;

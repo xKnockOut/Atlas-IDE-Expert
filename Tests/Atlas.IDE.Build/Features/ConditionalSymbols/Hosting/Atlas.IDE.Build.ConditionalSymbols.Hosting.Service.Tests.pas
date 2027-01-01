@@ -26,7 +26,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Dialogs.Flow,
+  Atlas.Plugin.Dialogs.Contract,
   Atlas.IDE.Build.ConditionalSymbols.Contract,
   Atlas.IDE.Build.ConditionalSymbols.Providers.View,
   Atlas.IDE.Build.ConditionalSymbols.Hosting.Texts,

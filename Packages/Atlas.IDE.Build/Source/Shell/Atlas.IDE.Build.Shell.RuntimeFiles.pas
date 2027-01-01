@@ -33,9 +33,11 @@ implementation
 uses
   System.SysUtils,
   Winapi.Windows,
+  Atlas.Plugin.Dialogs.Flow,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Build.Contract.Participants,
   Atlas.Plugin.Build.Events,
+  Atlas.IDE.Build.Shell.Participants,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Build.Shell.ProjectTarget,
   Atlas.IDE.Build.RuntimeFiles.Contract,
@@ -112,20 +114,9 @@ begin
 end;
 
 class procedure TAtlasBuildShellRuntimeFiles.Stop;
-var
-  mEvents: TAtlasCompileEvents;
 begin
-  mEvents := TAtlasIdeHost.CompileEvents;
-  if (mEvents <> nil) and (GParticipant <> nil) then
-  begin
-    mEvents.Remove(GParticipant);
-  end;
-  GParticipant := nil;
-  if GService <> nil then
-  begin
-    GService.Close;
-    GService := nil;
-  end;
+  TAtlasBuildShellParticipants.Leave(GParticipant, GService);
+  GService := nil;
   GScope := nil;
 end;
 
@@ -136,10 +127,7 @@ end;
 
 class procedure TAtlasBuildShellRuntimeFiles.Show;
 begin
-  if GService <> nil then
-  begin
-    GService.Execute;
-  end;
+  TAtlasDialogs.Execute(GService);
 end;
 
 end.

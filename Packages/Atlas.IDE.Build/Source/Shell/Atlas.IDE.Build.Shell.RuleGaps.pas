@@ -32,6 +32,7 @@ uses
   System.Types,
   System.Math,
   Vcl.Clipbrd,
+  Atlas.Plugin.Dialogs.Flow,
   Atlas.Plugin.Build.Contract,
   Atlas.Plugin.Diagnostics.Contract,
   Atlas.Plugin.Projects.OptionValues,
@@ -200,11 +201,8 @@ begin
     GCompare.Close;
   end;
   GCompare := nil;
-  if GService <> nil then
-  begin
-    GService.Close;
-    GService := nil;
-  end;
+  TAtlasDialogs.Close(GService);
+  GService := nil;
   GScope := nil;
 end;
 
@@ -215,10 +213,7 @@ end;
 
 class procedure TAtlasBuildShellRuleGaps.Show;
 begin
-  if GService <> nil then
-  begin
-    GService.Execute;
-  end;
+  TAtlasDialogs.Execute(GService);
 end;
 
 end.

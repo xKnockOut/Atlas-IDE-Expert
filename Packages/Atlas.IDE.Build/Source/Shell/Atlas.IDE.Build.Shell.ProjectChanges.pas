@@ -34,6 +34,7 @@ uses
   System.SysUtils,
   ToolsAPI,
   Atlas.Plugin.Dialogs.Flow,
+  Atlas.Plugin.Dialogs.Contract,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Base.Core.VersionControl,
@@ -162,11 +163,8 @@ end;
 
 class procedure TAtlasBuildShellProjectChanges.Stop;
 begin
-  if GService <> nil then
-  begin
-    GService.Close;
-    GService := nil;
-  end;
+  TAtlasDialogs.Close(GService);
+  GService := nil;
   if GWatching then
   begin
     TAtlasIdeOpenWatch.Unregister(GWatch);
@@ -183,10 +181,7 @@ end;
 
 class procedure TAtlasBuildShellProjectChanges.Show;
 begin
-  if GService <> nil then
-  begin
-    GService.Execute;
-  end;
+  TAtlasDialogs.Execute(GService);
 end;
 
 end.

@@ -26,7 +26,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Dialogs.Flow,
+  Atlas.Plugin.Dialogs.Contract,
   Atlas.IDE.Build.UnitSources.Contract,
   Atlas.IDE.Build.UnitSources.Providers.Logic,
   Atlas.IDE.Build.UnitSources.Hosting.Texts,

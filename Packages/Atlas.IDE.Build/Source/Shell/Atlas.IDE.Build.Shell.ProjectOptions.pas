@@ -31,6 +31,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.Dialogs.Flow,
+  Atlas.Plugin.Dialogs.Contract,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Base.Core.Host,
   Atlas.ToolsApi.Files.Service,
@@ -153,11 +154,8 @@ end;
 
 class procedure TAtlasBuildShellProjectOptions.Stop;
 begin
-  if GService <> nil then
-  begin
-    GService.Close;
-    GService := nil;
-  end;
+  TAtlasDialogs.Close(GService);
+  GService := nil;
   GScope := nil;
 end;
 
@@ -168,10 +166,7 @@ end;
 
 class procedure TAtlasBuildShellProjectOptions.Show;
 begin
-  if GService <> nil then
-  begin
-    GService.Execute;
-  end;
+  TAtlasDialogs.Execute(GService);
 end;
 
 end.

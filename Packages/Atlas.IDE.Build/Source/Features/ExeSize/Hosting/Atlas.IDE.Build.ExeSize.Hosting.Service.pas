@@ -18,6 +18,7 @@ interface
 uses
   System.SysUtils,
   System.Generics.Collections,
+  Atlas.Plugin.Dialogs.Contract,
   Atlas.Plugin.Dialogs.Flow,
   Atlas.IDE.Build.ExeSize.Contract;
 

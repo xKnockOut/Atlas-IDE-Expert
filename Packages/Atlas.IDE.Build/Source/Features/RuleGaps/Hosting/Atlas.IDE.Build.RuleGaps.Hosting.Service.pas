@@ -14,6 +14,7 @@ unit Atlas.IDE.Build.RuleGaps.Hosting.Service;
 interface
 
 uses
+  Atlas.Plugin.Dialogs.Contract,
   Atlas.Plugin.Dialogs.Flow,
   Atlas.IDE.Build.RuleGaps.Contract,
   Atlas.IDE.Build.RuleGaps.Hosting.CaseDialog,

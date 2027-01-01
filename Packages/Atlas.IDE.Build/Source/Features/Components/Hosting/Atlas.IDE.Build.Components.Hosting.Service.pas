@@ -29,6 +29,7 @@ uses
   System.SysUtils,
   Vcl.ExtCtrls,
   Vcl.Forms,
+  Atlas.Plugin.Dialogs.Contract,
   Atlas.Plugin.Dialogs.Flow,
   Atlas.ToolsApi.Windows.FrameDock,
   Atlas.IDE.Build.Components.Hosting.Frame,

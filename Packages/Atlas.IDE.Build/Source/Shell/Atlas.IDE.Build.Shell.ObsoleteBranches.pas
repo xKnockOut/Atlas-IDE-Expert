@@ -30,6 +30,7 @@ implementation
 
 uses
   Atlas.Plugin.Dialogs.Flow,
+  Atlas.Plugin.Dialogs.Contract,
   Atlas.Plugin.Diagnostics.Contract,
   System.SysUtils,
   Atlas.IDE.Base.Core.Host,
@@ -81,11 +82,8 @@ end;
 
 class procedure TAtlasBuildShellObsoleteBranches.Stop;
 begin
-  if GService <> nil then
-  begin
-    GService.Close;
-    GService := nil;
-  end;
+  TAtlasDialogs.Close(GService);
+  GService := nil;
   GScope := nil;
 end;
 
@@ -96,10 +94,7 @@ end;
 
 class procedure TAtlasBuildShellObsoleteBranches.Show;
 begin
-  if GService <> nil then
-  begin
-    GService.Execute;
-  end;
+  TAtlasDialogs.Execute(GService);
 end;
 
 end.
