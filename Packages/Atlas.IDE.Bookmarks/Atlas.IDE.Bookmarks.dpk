@@ -65,7 +65,6 @@ contains
   Atlas.IDE.Bookmarks.Todos.Hosting.Dialog in 'Source\Features\Todos\Hosting\Atlas.IDE.Bookmarks.Todos.Hosting.Dialog.pas',
   Atlas.IDE.Bookmarks.Marks.Hosting.Frame in 'Source\Features\Marks\Hosting\Atlas.IDE.Bookmarks.Marks.Hosting.Frame.pas' {AtlasBookmarksFrame: TFrame},
   Atlas.IDE.Bookmarks.Marks.Hosting.Settings in 'Source\Features\Marks\Hosting\Atlas.IDE.Bookmarks.Marks.Hosting.Settings.pas',
-  Atlas.IDE.Bookmarks.Marks.Hosting.Window in 'Source\Features\Marks\Hosting\Atlas.IDE.Bookmarks.Marks.Hosting.Window.pas',
   Atlas.IDE.Bookmarks.Marks.Internals.Service in 'Source\Features\Marks\Internals\Atlas.IDE.Bookmarks.Marks.Internals.Service.pas',
   Atlas.IDE.Bookmarks.Marks.Internals.QuickService in 'Source\Features\Marks\Internals\Atlas.IDE.Bookmarks.Marks.Internals.QuickService.pas',
   Atlas.IDE.Bookmarks.Marks.Adapters.SavedPlaces in 'Source\Features\Marks\Adapters\Atlas.IDE.Bookmarks.Marks.Adapters.SavedPlaces.pas',

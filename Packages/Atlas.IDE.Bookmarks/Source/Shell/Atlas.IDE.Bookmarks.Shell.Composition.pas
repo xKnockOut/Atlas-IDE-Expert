@@ -85,6 +85,13 @@ begin
   end;
 end;
 
+/// <summary>Oberfläche der laufenden Anmeldung für den Eintrag der Aktivitätsleiste; nil vor dem ersten Teil.
+/// </summary>
+function RunningIde: IAtlasMarksIde;
+begin
+  Result := GIde;
+end;
+
 procedure ReleaseMarks;
 begin
   GIde := nil;
@@ -288,7 +295,7 @@ begin
   GScope.Provide(IAtlasAppliesSettings, mRef);
   GScope.Provide(IAtlasFollowsTheme, mRef);
   GScope.Provide(IAtlasOverviewBookmarks, mRef);
-  ProvideBookmarksActivity(GScope, RunBookmarkWindow);
+  ProvideBookmarksActivity(GScope, RunBookmarkWindow, RunningIde);
   // Reiter „Gemerkt“ der Willkommensseite (#755) über den Vertrag (#1456).
   GScope.Provide(IAtlasSavedPlacesSource, TAtlasIdeSavedPlaces.Create(GMarks.Bookmarks) as IAtlasSavedPlacesSource);
   // Treffer der Atlas-Suche als Lesezeichengruppe (#2557) über den Vertrag.
