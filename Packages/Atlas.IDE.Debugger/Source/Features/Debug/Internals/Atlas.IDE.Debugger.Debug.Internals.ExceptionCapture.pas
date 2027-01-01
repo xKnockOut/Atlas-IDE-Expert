@@ -9,17 +9,12 @@ unit Atlas.IDE.Debugger.Debug.Internals.ExceptionCapture;
 interface
 
 uses
-  Atlas.IDE.Debugger.Debug.Internals.Exceptions,
   Atlas.IDE.Debugger.Debug.Contract.CallStack,
   Atlas.IDE.Debugger.Debug.Contract.Exceptions;
 
 {$SCOPEDENUMS ON}
 
 type
-  TAtlasDebugCaptureResume = Atlas.IDE.Debugger.Debug.Contract.Exceptions.TAtlasDebugCaptureResume;
-
-  TAtlasDebugCaptureState = Atlas.IDE.Debugger.Debug.Contract.Exceptions.TAtlasDebugCaptureState;
-
   /// <summary>Logik zu TAtlasDebugCaptureState (der Record steht im Vertrag).</summary>
   TAtlasDebugCaptureStateHelper = record helper for TAtlasDebugCaptureState
     /// <summary>Neue Sitzung bzw. Freigabe: nichts offen, kein vorweggenommener Halt.</summary>

@@ -31,17 +31,6 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.Exceptions;
 
 type
-  TAtlasExceptionAction = Atlas.IDE.Debugger.Debug.Contract.Exceptions.TAtlasExceptionAction;
-  TAtlasMessageMatch = Atlas.IDE.Debugger.Debug.Contract.Exceptions.TAtlasMessageMatch;
-  TAtlasExceptionRuleKind = Atlas.IDE.Debugger.Debug.Contract.Exceptions.TAtlasExceptionRuleKind;
-  TAtlasExceptionRuleOrigin = Atlas.IDE.Debugger.Debug.Contract.Exceptions.TAtlasExceptionRuleOrigin;
-
-  TAtlasExceptionRuleKinds = Atlas.IDE.Debugger.Debug.Contract.Exceptions.TAtlasExceptionRuleKinds;
-
-  TAtlasExceptionFacts = Atlas.IDE.Debugger.Debug.Contract.Exceptions.TAtlasExceptionFacts;
-
-  TAtlasExceptionRule = Atlas.IDE.Debugger.Debug.Contract.Exceptions.TAtlasExceptionRule;
-
   /// <summary>Logik zu TAtlasExceptionRule (der Record steht im Vertrag).</summary>
   TAtlasExceptionRuleHelper = record helper for TAtlasExceptionRule
     /// <summary>Hat die Regel ein Muster für die Meldung?</summary>
@@ -58,10 +47,6 @@ type
     /// <summary>Schlüssel für die Treffer der Sitzung: Herkunft und Bedingungen.</summary>
     function Key: string;
   end;
-
-  TAtlasExceptionRuleList = Atlas.IDE.Debugger.Debug.Contract.Exceptions.TAtlasExceptionRuleList;
-
-  TAtlasExceptionRuleHits = Atlas.IDE.Debugger.Debug.Contract.Exceptions.TAtlasExceptionRuleHits;
 
   TAtlasExceptionRules = class
   public

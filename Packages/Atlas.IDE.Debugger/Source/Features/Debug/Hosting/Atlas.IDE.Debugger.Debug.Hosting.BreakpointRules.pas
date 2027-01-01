@@ -31,7 +31,6 @@ uses
   System.SysUtils,
   ToolsAPI,
   Atlas.IDE.Debugger.Debug.Contract.BreakpointRules,
-  Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.Plugin.Notifications.MessageSink,
   Atlas.IDE.Debugger.Debug.Hosting.Listener,
   Atlas.IDE.Debugger.Debug.Contract,
@@ -55,7 +54,6 @@ type
       procedure DebugEnded; override;
     end;
   private const
-    cAtlasFolder = 'Atlas';
     cMoveHandler = 'BreakpointRules';
   private
     FListener: IAtlasDebugListener;
@@ -115,7 +113,6 @@ type
 implementation
 
 uses
-  System.IOUtils,
   Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Refresh,
@@ -126,7 +123,7 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.CallStack,
   Atlas.Text.PathKeys,
   Atlas.IDE.Debugger.Debug.Hosting.Settings,
-  Atlas.Text.AppData;
+  Atlas.IDE.Debugger.Debug.Hosting.Session;
 
 { TAtlasIdeBreakpointRules.TListener }
 
@@ -340,7 +337,7 @@ begin
   FMessage := TAtlasMessageSink.Create(AMessage);
   if FListener = nil then
   begin
-    FRules := FDebug.BreakpointLogic.BreakpointRules.NewSession(TPath.Combine(TAppData.Local, cAtlasFolder));
+    FRules := FDebug.BreakpointLogic.BreakpointRules.NewSession(TAtlasIdeBreakpoints.UserFolder);
     FRules.Load;
     FListener := TListener.Create(Self);
     FDebug.Breakpoints.SetMoveHandler(cMoveHandler, Moved);

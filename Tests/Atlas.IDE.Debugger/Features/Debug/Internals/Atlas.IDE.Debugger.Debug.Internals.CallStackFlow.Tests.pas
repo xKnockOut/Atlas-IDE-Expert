@@ -28,7 +28,6 @@ type
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Internals.CallStackParams,
   Atlas.IDE.Debugger.Debug.Internals.OwnCode,
   Atlas.IDE.Debugger.Debug.Internals.CallStackView,
   Atlas.IDE.Debugger.Debug.Internals.CallStackFlow,

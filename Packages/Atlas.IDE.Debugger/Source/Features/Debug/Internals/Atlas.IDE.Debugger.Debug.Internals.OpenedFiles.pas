@@ -27,10 +27,6 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.OpenedFiles;
 
 type
-  TAtlasCloseOpenedFiles = Atlas.IDE.Debugger.Debug.Contract.OpenedFiles.TAtlasCloseOpenedFiles;
-
-  TAtlasOpenedFileKeep = Atlas.IDE.Debugger.Debug.Contract.OpenedFiles.TAtlasOpenedFileKeep;
-
   TAtlasOpenedFiles = class(TInterfacedObject, IAtlasOpenedFiles)
   public const
     cStopWindowMs = 2000;

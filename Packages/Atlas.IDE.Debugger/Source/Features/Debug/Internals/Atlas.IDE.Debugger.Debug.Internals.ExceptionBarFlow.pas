@@ -15,10 +15,6 @@ uses
 {$SCOPEDENUMS ON}
 
 type
-  TAtlasBarWait = Atlas.IDE.Debugger.Debug.Contract.Exceptions.TAtlasBarWait;
-
-  TAtlasBarKey = Atlas.IDE.Debugger.Debug.Contract.Exceptions.TAtlasBarKey;
-
   TAtlasExceptionBarFlow = class
   public const
     /// <summary>So viele Takte ohne modalen Dialog, bevor die Leiste erscheint.</summary>

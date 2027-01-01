@@ -10,7 +10,8 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Atlas.IDE.Debugger.Debug.Internals.Exceptions;
+  Atlas.IDE.Debugger.Debug.Internals.Exceptions,
+  Atlas.IDE.Debugger.Debug.Contract.Exceptions;
 
 type
   [TestFixture]

@@ -23,8 +23,6 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.CallStack;
 
 type
-  TAtlasDebugStackEntry = Atlas.IDE.Debugger.Debug.Contract.CallStack.TAtlasDebugStackEntry;
-
   /// <summary>Logik zu TAtlasDebugStackEntry (der Record steht im Vertrag).</summary>
   TAtlasDebugStackEntryHelper = record helper for TAtlasDebugStackEntry
     /// <summary>Angezeigte Routine: eigene Beschriftung, sonst der Name aus der Kopfzeile des Rahmens.</summary>
@@ -38,10 +36,6 @@ type
     /// <summary>Ein Parameter geändert?</summary>
     function ParamsChanged: Boolean;
   end;
-
-  TAtlasDebugStackEntries = Atlas.IDE.Debugger.Debug.Contract.CallStack.TAtlasDebugStackEntries;
-
-  TAtlasDebugStackView = Atlas.IDE.Debugger.Debug.Contract.CallStack.TAtlasDebugStackView;
 
   /// <summary>Logik zu TAtlasDebugStackView (der Record steht im Vertrag).</summary>
   TAtlasDebugStackViewHelper = record helper for TAtlasDebugStackView

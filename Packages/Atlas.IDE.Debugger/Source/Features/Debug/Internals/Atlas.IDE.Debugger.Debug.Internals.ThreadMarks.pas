@@ -12,16 +12,9 @@ unit Atlas.IDE.Debugger.Debug.Internals.ThreadMarks;
 interface
 
 uses
-  Atlas.IDE.Debugger.Debug.Internals.Threads,
   Atlas.IDE.Debugger.Debug.Contract.Threads;
 
 type
-  TAtlasDebugThreadSet = Atlas.IDE.Debugger.Debug.Contract.Threads.TAtlasDebugThreadSet;
-
-  TAtlasDebugThreadMark = Atlas.IDE.Debugger.Debug.Contract.Threads.TAtlasDebugThreadMark;
-
-  TAtlasDebugThreadMarks = Atlas.IDE.Debugger.Debug.Contract.Threads.TAtlasDebugThreadMarks;
-
   /// <summary>Logik zu TAtlasDebugThreadMarks (der Record steht im Vertrag).</summary>
   TAtlasDebugThreadMarksHelper = record helper for TAtlasDebugThreadMarks
     /// <summary>Zeilen der Threads aus AStacks; ACurrent: Index des aktuellen Threads (-1 ohne).</summary>
@@ -40,7 +33,8 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Text.PathKeys;
+  Atlas.Text.PathKeys,
+  Atlas.IDE.Debugger.Debug.Internals.Threads;
 
 { TAtlasDebugThreadMarksHelper }
 

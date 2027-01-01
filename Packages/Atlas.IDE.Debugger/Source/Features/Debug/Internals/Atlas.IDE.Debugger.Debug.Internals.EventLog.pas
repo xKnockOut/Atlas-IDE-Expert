@@ -25,21 +25,11 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.EventLog;
 
 type
-  {$SCOPEDENUMS ON}
-  TAtlasEventKind = Atlas.IDE.Debugger.Debug.Contract.EventLog.TAtlasEventKind;
-  TAtlasEventJumpKind = Atlas.IDE.Debugger.Debug.Contract.EventLog.TAtlasEventJumpKind;
-  {$SCOPEDENUMS OFF}
-  TAtlasEventKinds = Atlas.IDE.Debugger.Debug.Contract.EventLog.TAtlasEventKinds;
-
-  TAtlasEventEntry = Atlas.IDE.Debugger.Debug.Contract.EventLog.TAtlasEventEntry;
-
   /// <summary>Logik zu TAtlasEventEntry (der Record steht im Vertrag).</summary>
   TAtlasEventEntryHelper = record helper for TAtlasEventEntry
     /// <summary>Zeit relativ zum Start, z. B. "0:12.345" bzw. "1:02:03.004".</summary>
     function TimeText: string;
   end;
-
-  TAtlasEventFilter = Atlas.IDE.Debugger.Debug.Contract.EventLog.TAtlasEventFilter;
 
   /// <summary>Logik zu TAtlasEventFilter (der Record steht im Vertrag).</summary>
   TAtlasEventFilterHelper = record helper for TAtlasEventFilter
@@ -50,10 +40,6 @@ type
     /// <summary>Lässt sich der Ausdruck übersetzen? Ohne Ausdruck immer True.</summary>
     function Valid: Boolean;
   end;
-
-  TAtlasEventColorRule = Atlas.IDE.Debugger.Debug.Contract.EventLog.TAtlasEventColorRule;
-
-  TAtlasEventColors = Atlas.IDE.Debugger.Debug.Contract.EventLog.TAtlasEventColors;
 
   /// <summary>Logik zu TAtlasEventColors (der Record steht im Vertrag).</summary>
   TAtlasEventColorsHelper = record helper for TAtlasEventColors
@@ -67,8 +53,6 @@ type
     /// <summary>Farbregeln als Text für die Einstellung: „Muster=#RRGGBB“, getrennt durch „; “.</summary>
     function ToText: string;
   end;
-
-  TAtlasEventJump = Atlas.IDE.Debugger.Debug.Contract.EventLog.TAtlasEventJump;
 
   /// <summary>Logik zu TAtlasEventJump (der Record steht im Vertrag).</summary>
   TAtlasEventJumpHelper = record helper for TAtlasEventJump

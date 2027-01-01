@@ -39,7 +39,8 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Debugger.Debug.Internals.CallStackParams;
+  Atlas.IDE.Debugger.Debug.Internals.CallStackParams,
+  Atlas.IDE.Debugger.Debug.Contract.CallStack;
 
 function Param(const AName, ATypeName, ARaw: string): TAtlasCallStackParam;
 begin

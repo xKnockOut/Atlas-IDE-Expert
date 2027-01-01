@@ -29,7 +29,8 @@ type
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Internals.ExceptionDialog;
+  Atlas.IDE.Debugger.Debug.Internals.ExceptionDialog,
+  Atlas.IDE.Debugger.Debug.Contract.Exceptions;
 
 { TAtlasDebugExceptionDialogTests }
 

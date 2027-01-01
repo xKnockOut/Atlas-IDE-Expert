@@ -33,7 +33,9 @@ uses
   Atlas.Plugin.Lsp.AccessChains,
   Atlas.IDE.Debugger.Debug.Internals.Exceptions,
   Atlas.IDE.Debugger.Debug.Internals.AccessViolation,
-  Atlas.IDE.Debugger.Debug.Contract.CallStack;
+  Atlas.IDE.Debugger.Debug.Contract.CallStack,
+  Atlas.IDE.Debugger.Debug.Contract.Exceptions,
+  Atlas.IDE.Debugger.Debug.Contract.AccessViolation;
 
 function Culprit(AStartLine, AStart, AEndLine, AEnd: Integer): TAtlasAvVerdict;
 begin
