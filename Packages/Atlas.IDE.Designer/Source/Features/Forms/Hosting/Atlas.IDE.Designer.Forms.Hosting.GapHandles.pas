@@ -2,7 +2,7 @@
 /// <remarks>
 /// Einstellung designer.gapHandles (#734). Bilden mindestens zwei markierte
 /// Steuerelemente im selben Elternelement eine Reihe oder Spalte
-///  (TAtlasLayoutLogic.Gaps.Detect), zeigt ein durchsichtiges Fenster
+///  (IAtlasGaps.Detect), zeigt ein durchsichtiges Fenster
 /// (TAtlasDesignerHandles) zwischen je zwei Nachbarn eine Pille mit dem
 /// Abstand; abweichende Abstände gedämpft.
 /// - Ziehen einer Pille setzt alle Abstände auf denselben Wert, die Controls
@@ -34,6 +34,7 @@ uses
   Vcl.Controls,
   Atlas.IDE.Designer.Forms.Contract.Gaps,
   Atlas.Plugin.Settings.Values,
+  Atlas.IDE.Designer.Forms.Hosting.Context,
   Atlas.IDE.Designer.Forms.Hosting.BarView,
   Atlas.IDE.Designer.Forms.Hosting.Handles,
   Atlas.IDE.Designer.Forms.Hosting.HandleTool,
@@ -95,7 +96,7 @@ type
     function UndoneText: string; override;
   public
     /// <summary>Legt das Werkzeug an; AOnMessage bekommt die Meldungen.</summary>
-    constructor Create(const AOnMessage: TProc<string>);
+    constructor Create(AContext: TAtlasDesignerContext; const AOnMessage: TProc<string>);
     destructor Destroy; override;
     /// <summary>Ist das Werkzeug eingeschaltet?</summary>
     class function Available(const ASettings: TAtlasPluginSettings): Boolean; static;
@@ -122,8 +123,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Designer.Forms.Hosting.Settings,
   Atlas.IDE.Designer.Forms.Hosting.ToolTexts,
-  Atlas.IDE.Designer.Forms.Hosting.Access,
-  Atlas.IDE.Designer.Forms.Hosting.LayoutLogic;
+  Atlas.IDE.Designer.Forms.Hosting.Access;
 
 const
   cKeyPriority = 40;
@@ -169,9 +169,9 @@ end;
 
 { TAtlasIdeGapHandles }
 
-constructor TAtlasIdeGapHandles.Create(const AOnMessage: TProc<string>);
+constructor TAtlasIdeGapHandles.Create(AContext: TAtlasDesignerContext; const AOnMessage: TProc<string>);
 begin
-  inherited Create(cId, AOnMessage);
+  inherited Create(AContext, cId, AOnMessage);
   FKeys := TAtlasGapKeys.Create(cKeyPriority);
   FKeys.FOwner := Self;
 end;
@@ -327,7 +327,7 @@ begin
     FStart[mCount] := TControl(mComponent).BoundsRect;
     Inc(mCount);
   end;
-  FLayout := TAtlasLayoutLogic.Gaps.Detect(FStart);
+  FLayout := Context.Layout.Gaps.Detect(FStart);
   Result := FLayout.Axis <> TAtlasGapAxis.None;
   if Result then
   begin
@@ -349,7 +349,7 @@ begin
   end
   else
   begin
-    Result := TAtlasLayoutLogic.Gaps.AnchorOf(TAtlasDesignerSettings.Current.DesignerGapHandlesAnchor);
+    Result := Context.Layout.Gaps.AnchorOf(TAtlasDesignerSettings.Current.DesignerGapHandlesAnchor);
   end;
 end;
 
@@ -358,8 +358,8 @@ begin
   Result := Max(FStartGap + FDelta + FKeyOffset, 0);
   if not (ssAlt in FShift) then
   begin
-    Result := TAtlasLayoutLogic.Gaps.Snap(Result,
-      TAtlasLayoutLogic.Gaps.ParseValues(TAtlasDesignerSettings.Current.DesignerGapHandlesSnapValues),
+    Result := Context.Layout.Gaps.Snap(Result,
+      Context.Layout.Gaps.ParseValues(TAtlasDesignerSettings.Current.DesignerGapHandlesSnapValues),
       TAtlasGapsConsts.cSnapRange);
   end;
 end;
@@ -382,7 +382,7 @@ begin
   mFrames := nil;
   if ABad then
   begin
-    mOutside := TAtlasLayoutLogic.Gaps.Outside(ARects, FParent.ClientRect);
+    mOutside := Context.Layout.Gaps.Outside(ARects, FParent.ClientRect);
     for mIndex := 0 to High(ARects) do
     begin
       if mOutside[mIndex] then
@@ -405,7 +405,7 @@ var
   mGaps: TArray<TAtlasGapPlace>;
   mCursor: TCursor;
 begin
-  mGaps := TAtlasLayoutLogic.Gaps.Places(ARects, FLayout);
+  mGaps := Context.Layout.Gaps.Places(ARects, FLayout);
   Result := nil;
   // Eine Pille je Lücke, vorab in voller Länge (#3504).
   SetLength(Result, Length(mGaps));
@@ -431,7 +431,7 @@ var
   mNew: TArray<TRect>;
   mIndex: Integer;
 begin
-  mNew := TAtlasLayoutLogic.Gaps.Respace(FStart, FLayout, AGap, AAnchor);
+  mNew := Context.Layout.Gaps.Respace(FStart, FLayout, AGap, AAnchor);
   Changed := False;
   for mIndex := 0 to High(FControls) do
   begin
@@ -459,8 +459,7 @@ begin
     Exit;
   end;
   mOutside := False;
-  for mFlag in TAtlasLayoutLogic.Gaps.Outside(TAtlasLayoutLogic.Gaps.Respace(FStart, FLayout, GapNow,
-    AnchorFor(FShift)),
+  for mFlag in Context.Layout.Gaps.Outside(Context.Layout.Gaps.Respace(FStart, FLayout, GapNow, AnchorFor(FShift)),
     FParent.ClientRect) do
   begin
     mOutside := mOutside or mFlag;

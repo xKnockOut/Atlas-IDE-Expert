@@ -12,7 +12,7 @@
 ///   (ProviderName, DataField, ListField, KeyField) liest Atlas über RTTI;
 ///   Ziele in einem anderen Modul heißen „dmDaten.dsKunden“. Persistente
 ///   Felder (Komponenten mit FieldName und einer Datenmenge als Elternobjekt)
-///   hängen an ihrer Datenmenge. Daraus rechnet TAtlasModelLogic.DataBindings.Trail die
+///   hängen an ihrer Datenmenge. Daraus rechnet IAtlasDataBindings.Trail die
 ///   Glieder zur einzigen gewählten Komponente.
 /// - Ein Takt (400 ms) vergleicht eine Kennung aus Objekten, Verweisen und
 ///   Auswahl und zeichnet nur bei Änderung neu; er läuft nur, solange die
@@ -32,6 +32,7 @@ uses
   Vcl.Controls,
   Vcl.ExtCtrls,
   Atlas.IDE.Designer.Forms.Contract.DataBindings,
+  Atlas.IDE.Designer.Forms.Hosting.Context,
   Atlas.IDE.Designer.Forms.Hosting.BarView,
   Atlas.IDE.Designer.Forms.Hosting.BindingBar,
   Atlas.ToolsApi.EditorBars.Host,
@@ -44,6 +45,7 @@ type
   public const
     cId = 'dataBindings';
   private
+    FContext: TAtlasDesignerContext;
     FHost: TAtlasEditorBarHost;
     FTimer: TTimer;
     FPalette: TAtlasPaletteImages;
@@ -68,7 +70,7 @@ type
     procedure Hide;
   public
     /// <summary>Legt Bilder, Änderungsverfolgung und Takt an.</summary>
-    constructor Create;
+    constructor Create(AContext: TAtlasDesignerContext);
     destructor Destroy; override;
     /// <summary>Knopf nach den Einstellungen; Id leer, wenn ausgeschaltet.</summary>
     function Button(const ASettings: TAtlasDesignerValues): TAtlasDesignerButton;
@@ -94,9 +96,7 @@ uses
   Atlas.IDE.Designer.Forms.Hosting.Access,
   Atlas.ToolsApi.Designer.View,
   Atlas.ToolsApi.Theme.Style,
-  Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Designer.Forms.Hosting.ModelLogic,
-  Atlas.IDE.Designer.Forms.Hosting.StateLogic;
+  Atlas.Plugin.Settings.Access;
 
 const
   cTick = 400;
@@ -239,10 +239,11 @@ end;
 
 { TAtlasIdeDataBindings }
 
-constructor TAtlasIdeDataBindings.Create;
+constructor TAtlasIdeDataBindings.Create(AContext: TAtlasDesignerContext);
 begin
   inherited Create;
-  FPalette := TAtlasPaletteImages.Create;
+  FContext := AContext;
+  FPalette := TAtlasPaletteImages.Create(AContext);
   FChanges := TAtlasDesignerChanges.Create;
   FHost := TAtlasEditorBarHost.Create('Datenbindung', TAtlasFeature.DesignerBar,
     function(AEditorParent: TWinControl): TControl
@@ -258,7 +259,7 @@ begin
   FTimer.Interval := cTick;
   FTimer.OnTimer := Tick;
   // Gemerkter Zustand (#2546): Der Takt legt die Leiste an, sobald ein Designer gezeigt wird.
-  FShown := TAtlasStateLogic.StoredButtons.Pressed(cId, False);
+  FShown := AContext.State.StoredButtons.Pressed(cId, False);
   FTimer.Enabled := FShown;
 end;
 
@@ -333,7 +334,7 @@ begin
       FAll := FAll + ObjectsOf(mOtherRoot);
     end;
   end;
-  FSignature := TAtlasModelLogic.DataBindings.Signature(FAll);
+  FSignature := FContext.Model.DataBindings.Signature(FAll);
 end;
 
 procedure TAtlasIdeDataBindings.Refresh;
@@ -361,7 +362,7 @@ begin
     Exit;
   end;
   FKey := mKey;
-  mTrail := TAtlasModelLogic.DataBindings.Trail(FAll, mRoot.Name, mName);
+  mTrail := FContext.Model.DataBindings.Trail(FAll, mRoot.Name, mName);
   FHost.ForEach(
     procedure(ABar: TControl)
     begin
@@ -473,7 +474,7 @@ end;
 
 procedure TAtlasIdeDataBindings.Toggle;
 begin
-  TAtlasStateLogic.StoredButtons.Remember(cId, not FShown);
+  FContext.State.StoredButtons.Remember(cId, not FShown);
   if FShown then
   begin
     Hide;

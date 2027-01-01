@@ -6,19 +6,21 @@
 /// ausblenden“ (ToggleNonVisualComponentVisibilityCommand). Der Befehl schaltet eine Umgebungsoption für jeden
 /// Designer; mit einem Datenmodul oder einem halb auf- bzw. abgebauten Designer stürzt die IDE dabei ab. Want merkt
 /// daher nur den Wunsch, Apply führt ihn im Takt aus, sobald ein visuelles Formular seit dem vorigen Takt
-/// unverändert im Designer steht (Schritte in TAtlasModelLogic.StructureHide). Nur im Hauptthread.</remarks>
+/// unverändert im Designer steht (Schritte in IAtlasStructureHide). Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Designer.Forms.Hosting.StructureHide;
 
 interface
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.IDE.Designer.Forms.Hosting.Context;
 
 type
   /// <summary>Symbole auf der Formularfläche über den Befehl der IDE aus- und wieder einblenden, nur wenn ein
   /// visuelles Formular fertig im Designer steht.</summary>
   TAtlasIdeStructureHide = class
   private
+    FContext: TAtlasDesignerContext;
     FOnMessage: TProc<string>;
     /// <summary>Atlas hat ausgeblendet und stellt beim Schließen zurück.</summary>
     FHid: Boolean;
@@ -32,7 +34,7 @@ type
     function DesignerSettled(AFinal: Boolean): Boolean;
   public
     /// <summary>AOnMessage: Zeile in der Meldungsansicht.</summary>
-    constructor Create(const AOnMessage: TProc<string>);
+    constructor Create(AContext: TAtlasDesignerContext; const AOnMessage: TProc<string>);
     /// <summary>Wunsch merken; ausgeführt wird erst mit Apply.</summary>
     procedure Want(AHidden: Boolean);
     /// <summary>Vorgemerktes Aus- bzw. Einblenden ausführen, wenn der Designer es zulässt; sonst vorgemerkt
@@ -54,17 +56,17 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Designer.Forms.Contract.Structure,
   Atlas.IDE.Designer.Forms.Hosting.ViewTexts,
-  Atlas.IDE.Designer.Forms.Hosting.Access,
-  Atlas.IDE.Designer.Forms.Hosting.ModelLogic;
+  Atlas.IDE.Designer.Forms.Hosting.Access;
 
 const
   cHideAction = 'ToggleNonVisualComponentVisibilityCommand';
 
 { TAtlasIdeStructureHide }
 
-constructor TAtlasIdeStructureHide.Create(const AOnMessage: TProc<string>);
+constructor TAtlasIdeStructureHide.Create(AContext: TAtlasDesignerContext; const AOnMessage: TProc<string>);
 begin
   inherited Create;
+  FContext := AContext;
   FOnMessage := AOnMessage;
 end;
 
@@ -129,7 +131,7 @@ begin
     mState.Checked := TCustomAction(mAction).Checked;
     mState.Enabled := mAction.Enabled;
   end;
-  case TAtlasModelLogic.StructureHide.Step(mState) of
+  case FContext.Model.StructureHide.Step(mState) of
     TAtlasStructureHideStep.Execute:
       begin
         // Arbeit der IDE (alle offenen Designer), nicht von Atlas Structure.

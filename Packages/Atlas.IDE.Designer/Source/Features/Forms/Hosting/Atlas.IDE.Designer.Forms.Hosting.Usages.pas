@@ -27,6 +27,7 @@ uses
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.Plugin.Settings.Values,
   Atlas.IDE.Designer.Forms.Contract.Usages,
+  Atlas.IDE.Designer.Forms.Hosting.Context,
   Atlas.IDE.Designer.Forms.Hosting.BarView,
   Atlas.IDE.Designer.Forms.Hosting.LifeMark,
   Atlas.IDE.Designer.Forms.Hosting.OpenWatch,
@@ -38,6 +39,7 @@ type
     cId = 'usages';
     cOwner = 'designerUsages';
   private
+    FContext: TAtlasDesignerContext;
     FOnMessage: TProc<string>;
     FScopeOf: TFunc<IAtlasModuleScope>;
     FKeys: TAtlasKeyClient;
@@ -70,7 +72,8 @@ type
   public
     /// <summary>AScopeOf: Scope des Moduls für Anfragen im Hintergrund; AOnMessage: Zeile in der
     /// Meldungsansicht.</summary>
-    constructor Create(const AScopeOf: TFunc<IAtlasModuleScope>; const AOnMessage: TProc<string>);
+    constructor Create(AContext: TAtlasDesignerContext; const AScopeOf: TFunc<IAtlasModuleScope>;
+      const AOnMessage: TProc<string>);
     destructor Destroy; override;
     /// <summary>Taste ab, Zähler weg, Treffer im Ergebnisfenster frei; der nächste Takt beginnt neu.</summary>
     procedure Release;
@@ -106,8 +109,7 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Designer.Forms.Hosting.Services,
   Atlas.IDE.Designer.Forms.Hosting.Access,
-  Atlas.IDE.Designer.Forms.Hosting.SearchItems,
-  Atlas.IDE.Designer.Forms.Hosting.ModelLogic;
+  Atlas.IDE.Designer.Forms.Hosting.SearchItems;
 
 const
   cKeyPriority = 44;
@@ -157,11 +159,10 @@ begin
   TAtlasGuard.Run(TAtlasFeature.DesignerBar, FOwner.Run);
 end;
 
-function ScopeOf(const ASettings: TAtlasDesignerValues): TAtlasUsageScope;
+function ScopeOf(AContext: TAtlasDesignerContext; const ASettings: TAtlasDesignerValues): TAtlasUsageScope;
 begin
-  Result := TAtlasModelLogic.DesignerUsages.ScopeOf(ASettings.DesignerUsagesScope,
-    TAtlasDesignerSettings.cDesignerUsagesUnit,
-    TAtlasDesignerSettings.cDesignerUsagesGroup);
+  Result := AContext.Model.DesignerUsages.ScopeOf(ASettings.DesignerUsagesScope,
+    TAtlasDesignerSettings.cDesignerUsagesUnit, TAtlasDesignerSettings.cDesignerUsagesGroup);
 end;
 
 function KindText(AKind: TAtlasUsageKind): string;
@@ -179,18 +180,20 @@ type
   /// <summary>Zeilen von Dateien, je Datei einmal gelesen (Editorpuffer oder Platte).</summary>
   TLineCache = class
   private
+    FContext: TAtlasDesignerContext;
     FFiles: TDictionary<string, TArray<string>>;
   public
-    constructor Create;
+    constructor Create(AContext: TAtlasDesignerContext);
     destructor Destroy; override;
     function Lines(const AFileName: string): TArray<string>;
   end;
 
 { TLineCache }
 
-constructor TLineCache.Create;
+constructor TLineCache.Create(AContext: TAtlasDesignerContext);
 begin
   inherited Create;
+  FContext := AContext;
   FFiles := TDictionary<string, TArray<string>>.Create;
 end;
 
@@ -207,7 +210,7 @@ begin
   mKey := TPathKeys.KeyOf(AFileName);
   if not FFiles.TryGetValue(mKey, Result) then
   begin
-    Result := TTextLines.SplitLines(TAtlasFormsServices.CurrentText(AFileName));
+    Result := TTextLines.SplitLines(FContext.Services.CurrentText(AFileName));
     FFiles.Add(mKey, Result);
   end;
 end;
@@ -222,7 +225,7 @@ begin
   begin
     ATarget.UnitFile := AEditor.Module.FileName;
   end;
-  ATarget.Line := TAtlasModelLogic.DesignerUsages.FieldLine(ACache.Lines(ATarget.UnitFile), ARoot.ClassName,
+  ATarget.Line := ACache.FContext.Model.DesignerUsages.FieldLine(ACache.Lines(ATarget.UnitFile), ARoot.ClassName,
     AComponent.Name, ATarget.Character);
   Result := (ATarget.UnitFile <> '') and (ATarget.Line >= 0);
 end;
@@ -235,11 +238,12 @@ begin
   Result := nil;
   for mLocation in ALocations do
   begin
-    if not TAtlasModelLogic.DesignerUsages.InScope(AScope, mLocation.FileName, ATarget.UnitFile, AProjectFiles) then
+    if not ACache.FContext.Model.DesignerUsages.InScope(AScope, mLocation.FileName, ATarget.UnitFile,
+      AProjectFiles) then
     begin
       Continue;
     end;
-    Result := Result + [TAtlasModelLogic.DesignerUsages.UsageAt(ATarget.Component.Name, mLocation.FileName,
+    Result := Result + [ACache.FContext.Model.DesignerUsages.UsageAt(ATarget.Component.Name, mLocation.FileName,
       ACache.Lines(mLocation.FileName), mLocation.Line, mLocation.Character)];
   end;
 end;
@@ -254,13 +258,14 @@ begin
 end;
 
 /// <summary>Gruppen je Komponente, Unit und Methode.</summary>
-procedure AddUsageGroups(var AList: TAtlasResultsItemList; const AUsages: TArray<TAtlasUsage>);
+procedure AddUsageGroups(AContext: TAtlasDesignerContext; var AList: TAtlasResultsItemList;
+  const AUsages: TArray<TAtlasUsage>);
 var
   mUsages: TAtlasUsageGroup;
   mGroup: TAtlasResultsItemGroup;
   mUsage: TAtlasUsage;
 begin
-  for mUsages in TAtlasModelLogic.DesignerUsages.Groups(AUsages,
+  for mUsages in AContext.Model.DesignerUsages.Groups(AUsages,
     TAtlasDesignerStrings.Text(TAtlasDesignerTextId.UsagesOutside)) do
   begin
     mGroup := Default(TAtlasResultsItemGroup);
@@ -290,9 +295,10 @@ begin
   begin
     for mEvent in TAtlasDesignerSearchItems.Events(mTarget.Component, ADesigner) do
     begin
-      mMethod := TAtlasModelLogic.DesignerUsages.HandlerOf(mEvent);
+      mMethod := ACache.FContext.Model.DesignerUsages.HandlerOf(mEvent);
       // Ohne Implementierung (Handler gelöscht) an den Anfang der Unit.
-      mLine := TAtlasModelLogic.DesignerUsages.HandlerLine(ACache.Lines(mTarget.UnitFile), ARoot.ClassName, mMethod);
+      mLine := ACache.FContext.Model.DesignerUsages.HandlerLine(ACache.Lines(mTarget.UnitFile), ARoot.ClassName,
+        mMethod);
       if mLine < 0 then
       begin
         mLine := 0;
@@ -315,10 +321,10 @@ begin
   Result.Caption := TAtlasDesignerStrings.Text(TAtlasDesignerTextId.UsagesBindingsGroup);
   for mTarget in ATargets do
   begin
-    for mBinding in TAtlasModelLogic.DesignerUsages.Bindings(ARoot, mTarget.Component) do
+    for mBinding in ACache.FContext.Model.DesignerUsages.Bindings(ARoot, mTarget.Component) do
     begin
-      mLine := TAtlasModelLogic.DesignerUsages.FieldLine(ACache.Lines(mTarget.UnitFile), ARoot.ClassName,
-        TAtlasModelLogic.DesignerUsages.BindingOwner(mBinding), mCharacter);
+      mLine := ACache.FContext.Model.DesignerUsages.FieldLine(ACache.Lines(mTarget.UnitFile), ARoot.ClassName,
+        ACache.FContext.Model.DesignerUsages.BindingOwner(mBinding), mCharacter);
       if mLine < 0 then
       begin
         mLine := 0;
@@ -331,9 +337,11 @@ end;
 
 { TAtlasIdeDesignerUsages }
 
-constructor TAtlasIdeDesignerUsages.Create(const AScopeOf: TFunc<IAtlasModuleScope>; const AOnMessage: TProc<string>);
+constructor TAtlasIdeDesignerUsages.Create(AContext: TAtlasDesignerContext; const AScopeOf: TFunc<IAtlasModuleScope>;
+  const AOnMessage: TProc<string>);
 begin
   inherited Create;
+  FContext := AContext;
   FScopeOf := AScopeOf;
   FOnMessage := AOnMessage;
   FKeys := TUsagesKeys.Create(Self);
@@ -351,7 +359,7 @@ begin
   Hide;
   FreeAndNil(FChanges);
   FSingle := nil;
-  TAtlasFormsServices.ReleaseItems(cOwner);
+  FContext.Services.ReleaseItems(cOwner);
 end;
 
 procedure TAtlasIdeDesignerUsages.Say(AText: string);
@@ -367,7 +375,7 @@ procedure TAtlasIdeDesignerUsages.ClearStatus;
 begin
   if FShown then
   begin
-    TAtlasFormsServices.SetStatusField(cStatusField, '', '', nil);
+    FContext.Services.SetStatusField(cStatusField, '', '', nil);
     FShown := False;
   end;
   FWatch.Clear;
@@ -429,9 +437,9 @@ var
   mProjectFiles: TArray<string>;
 begin
   AUsages := nil;
-  mScope := ScopeOf(TAtlasDesignerSettings.Current);
+  mScope := ScopeOf(ACache.FContext, TAtlasDesignerSettings.Current);
   mProjectFiles := TAtlasDesignerAccess.ProjectUnits(False, False);
-  TAtlasFormsServices.SyncOpenBuffers;
+  ACache.FContext.Services.SyncOpenBuffers;
   try
     for mTarget in ATargets do
     begin
@@ -449,13 +457,13 @@ begin
 end;
 
 /// <summary>Liste fürs Ergebnisfenster: Zugriffe, danach die Handler aus der DFM.</summary>
-function UsageList(const ANames: string; const AUsages: TArray<TAtlasUsage>;
+function UsageList(AContext: TAtlasDesignerContext; const ANames: string; const AUsages: TArray<TAtlasUsage>;
   const AEvents, ABindings: TAtlasResultsItemGroup): TAtlasResultsItemList;
 begin
   Result := Default(TAtlasResultsItemList);
   Result.Owner := TAtlasIdeDesignerUsages.cOwner;
   Result.Title := TAtlasDesignerStrings.Fmt(TAtlasDesignerTextId.UsagesTitle, [ANames, Length(AUsages)]);
-  AddUsageGroups(Result, AUsages);
+  AddUsageGroups(AContext, Result, AUsages);
   if AEvents.Items <> nil then
   begin
     Result.Groups := Result.Groups + [AEvents];
@@ -472,7 +480,7 @@ begin
 end;
 
 /// <summary>„1 Verwendung, 2 Ereignisse, 3 Bindungen“ bzw. „keine Verwendung, keine Ereignisse“.</summary>
-function CountText(AUsages, AEvents, ABindings: Integer): string;
+function CountText(AContext: TAtlasDesignerContext; AUsages, AEvents, ABindings: Integer): string;
 var
   mWords: TAtlasUsageWords;
 begin
@@ -483,7 +491,7 @@ begin
   mWords.EventMany := TAtlasDesignerStrings.Text(TAtlasDesignerTextId.UsagesEventMany);
   mWords.BindingOne := TAtlasDesignerStrings.Text(TAtlasDesignerTextId.UsagesBindingOne);
   mWords.BindingMany := TAtlasDesignerStrings.Text(TAtlasDesignerTextId.UsagesBindingMany);
-  Result := TAtlasModelLogic.DesignerUsages.CountText(AUsages, AEvents, ABindings, mWords);
+  Result := AContext.Model.DesignerUsages.CountText(AUsages, AEvents, ABindings, mWords);
 end;
 
 procedure TAtlasIdeDesignerUsages.StatusClicked(APoint: TPoint);
@@ -503,7 +511,7 @@ begin
   if AJson = '' then
   begin
     // Keine Antwort (Zeitgrenze, Fehler): lieber nichts als ein falscher Zähler.
-    TAtlasFormsServices.SetStatusField(cStatusField, '', '', nil);
+    FContext.Services.SetStatusField(cStatusField, '', '', nil);
     FShown := False;
     Exit;
   end;
@@ -518,10 +526,9 @@ begin
   begin
     mFiles := mFiles + [mLocation.FileName];
   end;
-  mCount := TAtlasModelLogic.DesignerUsages.CountInScope(ScopeOf(TAtlasDesignerSettings.Current), mFiles,
-    FWatch.AskedUnit,
-    TAtlasDesignerAccess.ProjectUnits(False, False));
-  TAtlasFormsServices.SetStatusField(cStatusField, AName + ' · ' + CountText(mCount, AEvents, ABindings),
+  mCount := FContext.Model.DesignerUsages.CountInScope(ScopeOf(FContext, TAtlasDesignerSettings.Current), mFiles,
+    FWatch.AskedUnit, TAtlasDesignerAccess.ProjectUnits(False, False));
+  FContext.Services.SetStatusField(cStatusField, AName + ' · ' + CountText(FContext, mCount, AEvents, ABindings),
     TAtlasDesignerStrings.Text(TAtlasDesignerTextId.UsagesStatusHint), StatusClicked);
   FShown := True;
 end;
@@ -577,8 +584,8 @@ begin
   FQuestion := mQuestion;
   mName := AComponent.Name;
   mEvents := Length(TAtlasDesignerSearchItems.Events(AComponent, TAtlasDesignerAccess.DesignerOf(AEditor)));
-  mBindings := Length(TAtlasModelLogic.DesignerUsages.Bindings(ARoot, AComponent));
-  mCache := TLineCache.Create;
+  mBindings := Length(FContext.Model.DesignerUsages.Bindings(ARoot, AComponent));
+  mCache := TLineCache.Create(FContext);
   try
     mFound := TargetOf(AEditor, ARoot, AComponent, mCache, mTarget);
   finally
@@ -587,11 +594,11 @@ begin
   FShown := True;
   if not mFound then
   begin
-    TAtlasFormsServices.SetStatusField(cStatusField, mName + ' · ' + CountText(0, mEvents, mBindings), '', nil);
+    FContext.Services.SetStatusField(cStatusField, mName + ' · ' + CountText(FContext, 0, mEvents, mBindings), '', nil);
     Exit;
   end;
-  TAtlasFormsServices.SetStatusField(cStatusField, mName + ' · …', '', nil);
-  if not TAtlasFormsServices.RunRequestAsync(FScopeOf(), 'textDocument/references',
+  FContext.Services.SetStatusField(cStatusField, mName + ' · …', '', nil);
+  if not FContext.Services.RunRequestAsync(FScopeOf(), 'textDocument/references',
     ReferenceParams(mTarget), cCountTimeoutMs,
     function: Boolean
     begin
@@ -610,7 +617,7 @@ begin
     end) then
   begin
     // Ohne laufenden Server kein Zähler; der Befehl startet ihn. Bis zum nächsten Auswahlwechsel nicht erneut.
-    TAtlasFormsServices.SetStatusField(cStatusField, '', '', nil);
+    FContext.Services.SetStatusField(cStatusField, '', '', nil);
     FShown := False;
   end;
 end;
@@ -631,20 +638,19 @@ begin
     Say(TAtlasDesignerStrings.Text(TAtlasDesignerTextId.UsagesNoSelection));
     Exit;
   end;
-  mSession := TAtlasFormsServices.Session;
+  mSession := FContext.Services.Session;
   if mSession = nil then
   begin
     Say(TAtlasDesignerStrings.Text(TAtlasDesignerTextId.UsagesNoServer));
     Exit;
   end;
-  mCache := TLineCache.Create;
+  mCache := TLineCache.Create(FContext);
   try
     mTargets := TargetsOf(mEditor, mRoot, mCache, Say, mNames);
     if (mTargets <> nil) and QueryUsages(mSession, mTargets, mCache, Say, mUsages) then
     begin
-      TAtlasFormsServices.ShowItems(UsageList(mNames, mUsages,
-        EventGroup(mTargets, mRoot, TAtlasDesignerAccess.DesignerOf(mEditor), mCache),
-        BindingGroup(mTargets, mRoot, mCache)));
+      FContext.Services.ShowItems(UsageList(FContext, mNames, mUsages, EventGroup(mTargets, mRoot,
+        TAtlasDesignerAccess.DesignerOf(mEditor), mCache), BindingGroup(mTargets, mRoot, mCache)));
     end;
   finally
     mCache.Free;

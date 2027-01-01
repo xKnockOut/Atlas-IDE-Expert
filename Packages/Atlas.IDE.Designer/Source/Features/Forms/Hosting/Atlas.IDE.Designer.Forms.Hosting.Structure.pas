@@ -54,6 +54,7 @@ uses
   Vcl.Forms,
   Atlas.Plugin.ActivityBar.Contract,
   Atlas.IDE.Designer.Forms.Contract.Structure,
+  Atlas.IDE.Designer.Forms.Hosting.Context,
   Atlas.IDE.Designer.Forms.Hosting.BarView,
   Atlas.IDE.Designer.Forms.Hosting.Settings,
   Atlas.IDE.Designer.Forms.Hosting.StructureFrame,
@@ -66,7 +67,14 @@ type
   TAtlasIdeStructure = class
   public const
     cId = 'structure';
+  private type
+    /// <summary>Einstellungen der Ansicht: Filtertext, nach Art statt Klasse.</summary>
+    TView = record
+      Filter: string;
+      ByKind: Boolean;
+    end;
   private
+    FContext: TAtlasDesignerContext;
     FOnMessage: TProc<string>;
     FDock: TAtlasFrameDock;
     /// <summary>Takt des Fensters; rechnet die Kennung nur nach einer Meldung des Designers.</summary>
@@ -76,8 +84,7 @@ type
     FMenuComponent: string;
     FSignature: string;
     FMarked: string;
-    FFilter: string;
-    FByKind: Boolean;
+    FView: TView;
     FHide: TAtlasIdeStructureHide;
     /// <summary>Fenster offen (Form sichtbar, auch als Reiter im Hintergrund): Symbole auf der Formularfläche
     /// folgen designer.structureHideOnForm.</summary>
@@ -125,7 +132,7 @@ type
     procedure Drop;
   public
     /// <summary>AOnMessage: Zeile in der Meldungsansicht; APulse: Takt, gehört dem Fenster.</summary>
-    constructor Create(const AOnMessage: TProc<string>; APulse: TAtlasDesignerPulse);
+    constructor Create(AContext: TAtlasDesignerContext; const AOnMessage: TProc<string>; APulse: TAtlasDesignerPulse);
     destructor Destroy; override;
     /// <summary>Knopf nach den Einstellungen; Id leer, wenn ausgeschaltet.</summary>
     function Button(const ASettings: TAtlasDesignerValues): TAtlasDesignerButton;
@@ -157,8 +164,7 @@ uses
   Atlas.IDE.Designer.Forms.Hosting.Access,
   Atlas.IDE.Designer.Forms.Hosting.Model,
   Atlas.IDE.Designer.Forms.Hosting.Reparent,
-  Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.Designer.Forms.Hosting.ModelLogic;
+  Atlas.Plugin.Diagnostics.Guard;
 
 const
   /// <summary>Kennung spätestens nach dieser Zeit neu rechnen, auch ohne Meldung des Designers; gebremst später.
@@ -176,14 +182,14 @@ begin
     (AComponent.Name <> '');
 end;
 
-function PositionOf(AComponent: TComponent): TPoint;
+function PositionOf(AContext: TAtlasDesignerContext; AComponent: TComponent): TPoint;
 begin
   // DesignInfo: Left im unteren, Top im oberen Wort, wie Left/Top in der DFM.
-  Result := TAtlasModelLogic.StructureModel.PositionOf(AComponent.DesignInfo);
+  Result := AContext.Model.StructureModel.PositionOf(AComponent.DesignInfo);
 end;
 
 /// <summary>Name des Ziels eines Verweises: im eigenen Formular der Name, sonst „Besitzer.Name“.</summary>
-function TargetName(AComponent, ARoot: TComponent): string;
+function TargetName(AContext: TAtlasDesignerContext; AComponent, ARoot: TComponent): string;
 begin
   Result := '';
   if AComponent = nil then
@@ -193,14 +199,15 @@ begin
   // Aus einem eingebetteten Frame: mit dem Namen des Frames davor.
   if (AComponent <> ARoot) and (AComponent.Owner <> ARoot) and (AComponent.Owner <> nil) then
   begin
-    Exit(TAtlasModelLogic.StructureModel.QualifiedName(AComponent.Name, AComponent.Owner.Name, True));
+    Exit(AContext.Model.StructureModel.QualifiedName(AComponent.Name, AComponent.Owner.Name, True));
   end;
   Result := AComponent.Name;
 end;
 
 /// <summary>Veröffentlichte Eigenschaften vom Typ einer Komponente, ohne Unterkomponenten (EditLabel …); die
 /// Eigenschaften je Klasse aus AProps.</summary>
-function RefsOf(AComponent, ARoot: TComponent; AProps: TAtlasDesignerClassProps): TArray<TAtlasStructureRef>;
+function RefsOf(AContext: TAtlasDesignerContext; AComponent, ARoot: TComponent;
+  AProps: TAtlasDesignerClassProps): TArray<TAtlasStructureRef>;
 var
   mRefs: TArray<TAtlasComponentRef>;
   mIndex: Integer;
@@ -210,7 +217,7 @@ begin
   SetLength(Result, Length(mRefs));
   for mIndex := 0 to High(mRefs) do
   begin
-    Result[mIndex] := TAtlasStructureRef.Create(mRefs[mIndex].Name, TargetName(mRefs[mIndex].Target, ARoot));
+    Result[mIndex] := TAtlasStructureRef.Create(mRefs[mIndex].Name, TargetName(AContext, mRefs[mIndex].Target, ARoot));
   end;
 end;
 
@@ -314,15 +321,17 @@ end;
 
 { TAtlasIdeStructure }
 
-constructor TAtlasIdeStructure.Create(const AOnMessage: TProc<string>; APulse: TAtlasDesignerPulse);
+constructor TAtlasIdeStructure.Create(AContext: TAtlasDesignerContext; const AOnMessage: TProc<string>;
+  APulse: TAtlasDesignerPulse);
 begin
   inherited Create;
+  FContext := AContext;
   FPulse := APulse;
   FPulse.Beat.OnTick := Follow;
   FPulse.Beat.OnSwitchedOff := Rest;
   FOnMessage := AOnMessage;
-  FHide := TAtlasIdeStructureHide.Create(AOnMessage);
-  FPalette := TAtlasPaletteImages.Create;
+  FHide := TAtlasIdeStructureHide.Create(AContext, AOnMessage);
+  FPalette := TAtlasPaletteImages.Create(AContext);
   FMenu := TPopupMenu.Create(nil);
   // Vor dem Laden des Desktops anmelden, sonst verliert das angedockte Fenster seinen Platz.
   EnsureHost;
@@ -445,6 +454,7 @@ end;
 
 procedure TAtlasIdeStructure.Wire(AFrame: TAtlasStructureFrame);
 begin
+  AFrame.Logic := FContext;
   AFrame.Images := FPalette.Images;
   AFrame.OnSelect :=
     procedure(AName: string)
@@ -466,7 +476,7 @@ begin
   AFrame.Drops.OnCanMove :=
     function(AName, ATarget: string): Boolean
     begin
-      Result := TAtlasIdeReparent.CanMove(AName, ATarget);
+      Result := TAtlasIdeReparent.CanMove(FContext, AName, ATarget);
     end;
   AFrame.Drops.OnMove :=
     procedure(AName, ATarget: string)
@@ -474,15 +484,15 @@ begin
       TAtlasGuard.Run(TAtlasFeature.DesignerBar,
         procedure
         begin
-          TAtlasIdeReparent.MoveOnce(FOnMessage, AName, ATarget);
+          TAtlasIdeReparent.MoveOnce(FContext, FOnMessage, AName, ATarget);
         end);
       Fill(True);
     end;
   AFrame.OnChanged :=
     procedure(AFilter: string; AByKind: Boolean)
     begin
-      FFilter := AFilter;
-      FByKind := AByKind;
+      FView.Filter := AFilter;
+      FView.ByKind := AByKind;
       Fill(True);
     end;
   AFrame.OnPainted :=
@@ -560,10 +570,10 @@ begin
       Result[mCount].IsControl := (mComponent is TControl) or (mComponent = ARoot);
       if Result[mCount].IsControl and (mComponent <> ARoot) then
       begin
-        Result[mCount].Parent := TargetName(TControl(mComponent).Parent, ARoot);
+        Result[mCount].Parent := TargetName(FContext, TControl(mComponent).Parent, ARoot);
       end;
-      Result[mCount].Position := PositionOf(mComponent);
-      Result[mCount].Refs := RefsOf(mComponent, ARoot, mProps);
+      Result[mCount].Position := PositionOf(FContext, mComponent);
+      Result[mCount].Refs := RefsOf(FContext, mComponent, ARoot, mProps);
       FPalette.Remember(mComponent.ClassType);
       Inc(mCount);
     end;
@@ -601,7 +611,7 @@ begin
   if TAtlasDesignerAccess.Current(mEditor, mRoot) then
   begin
     mItems := Items(mRoot);
-    mSignature := TAtlasModelLogic.StructureModel.Signature(mItems, mRoot.Name);
+    mSignature := FContext.Model.StructureModel.Signature(mItems, mRoot.Name);
     mRootName := mRoot.Name;
   end;
   if not AForce and (mSignature = FSignature) then
@@ -610,7 +620,7 @@ begin
   end;
   FSignature := mSignature;
   FMarked := '';
-  mFrame.ShowNodes(TAtlasModelLogic.Structure.Nodes(mItems, mRootName, FByKind, FFilter),
+  mFrame.ShowNodes(FContext.Model.Structure.Nodes(mItems, mRootName, FView.ByKind, FView.Filter),
     function(ANode: TAtlasStructureNode): Integer
     begin
       Result := NodeImage(ANode);
@@ -742,7 +752,7 @@ begin
   begin
     Exit;
   end;
-  mPoint := TAtlasModelLogic.Structure.FreePosition(TAtlasModelLogic.StructureModel.Occupied(Items(mRoot)),
+  mPoint := FContext.Model.Structure.FreePosition(FContext.Model.StructureModel.Occupied(Items(mRoot)),
     TAtlasDesignerModel.ClientOf(TWinControl(mRoot)));
   try
     mCreated := mEditor.CreateComponent(mEditor.GetRootComponent, mClass.ClassName, mPoint.X, mPoint.Y, 0, 0);
@@ -760,7 +770,7 @@ begin
   end;
   mComponent := TComponent(mCreated.GetComponentHandle);
   // Lage in Pixeln der DFM, unabhängig davon, wie CreateComponent X/Y deutet.
-  mComponent.DesignInfo := TAtlasModelLogic.StructureModel.DesignInfoOf(mPoint);
+  mComponent.DesignInfo := FContext.Model.StructureModel.DesignInfoOf(mPoint);
   TAtlasDesignerAccess.DesignerOf(mEditor).Modified;
   FOnMessage(TAtlasDesignerViewStrings.Fmt(TAtlasDesignerViewTextId.StCreated, [mComponent.Name]));
   Fill(True);

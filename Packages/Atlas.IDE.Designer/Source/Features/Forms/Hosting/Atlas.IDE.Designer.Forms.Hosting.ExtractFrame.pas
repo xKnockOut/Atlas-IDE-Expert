@@ -17,12 +17,15 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.IDE.Designer.Forms.Hosting.Context,
   Atlas.IDE.Designer.Forms.Hosting.BarView,
   Atlas.IDE.Designer.Forms.Hosting.LifeMark,
   Atlas.IDE.Designer.Forms.Hosting.Settings;
 
 type
   TAtlasIdeExtractFrame = class
+  private
+    FContext: TAtlasDesignerContext;
   public const
     cId = 'extractFrame';
   private type
@@ -42,12 +45,13 @@ type
     FUndoable: IAtlasLifeMark;
     /// <summary>Schreibt das Formular aus ALast zurück und entfernt den Frame; False mit Meldung, wenn das nicht ging.
     /// </summary>
-    class function PutBack(const ALast: TUndoState; const AOnMessage: TProc<string>): Boolean; static;
+    class function PutBack(AContext: TAtlasDesignerContext; const ALast: TUndoState;
+      const AOnMessage: TProc<string>): Boolean; static;
     /// <summary>Macht das letzte Auslagern rückgängig.</summary>
     procedure Undo;
   public
     /// <summary>AOnMessage: Zeile in der Meldungsansicht.</summary>
-    constructor Create(const AOnMessage: TProc<string>);
+    constructor Create(AContext: TAtlasDesignerContext; const AOnMessage: TProc<string>);
     /// <summary>Knopf nach den Einstellungen; Id leer, wenn ausgeschaltet.</summary>
     class function Button(const ASettings: TAtlasDesignerValues): TAtlasDesignerButton; static;
     /// <summary>Klick: Dialog für die Auswahl im aktiven Designer.</summary>
@@ -74,8 +78,7 @@ uses
   Atlas.IDE.Designer.Forms.Hosting.Services,
   Atlas.ToolsApi.Windows.DockWindow,
   Atlas.ToolsApi.Editor.Navigation,
-  Atlas.ToolsApi.Files.Service,
-  Atlas.IDE.Designer.Forms.Hosting.ModelLogic;
+  Atlas.ToolsApi.Files.Service;
 
 type
   /// <summary>Was ein Lauf braucht: Formular, Auswahl und die Texte vor dem Auslagern.</summary>
@@ -167,7 +170,7 @@ begin
 end;
 
 /// <summary>Prüfungen, die Dateien und Formular brauchen; '' wenn alles passt.</summary>
-function CheckTarget(const ASource: TExtractSource; const AInput: TAtlasExtractInput;
+function CheckTarget(AContext: TAtlasDesignerContext; const ASource: TExtractSource; const AInput: TAtlasExtractInput;
   const AResult: TAtlasExtractResult): string;
 var
   mFile: string;
@@ -182,28 +185,28 @@ begin
   begin
     Result := TAtlasDesignerViewStrings.Fmt(TAtlasDesignerViewTextId.EfErrExists, [ExtractFileName(mFile)]);
   end
-  else if TAtlasModelLogic.DesignerNames.Contains(ASource.Taken, AInput.InstanceName) and
-    not TAtlasModelLogic.DesignerNames.Contains(AResult.Moved, AInput.InstanceName) and
-    not TAtlasModelLogic.DesignerNames.Contains(ASource.Names, AInput.InstanceName) then
+  else if AContext.Model.DesignerNames.Contains(ASource.Taken, AInput.InstanceName) and
+    not AContext.Model.DesignerNames.Contains(AResult.Moved, AInput.InstanceName) and
+    not AContext.Model.DesignerNames.Contains(ASource.Names, AInput.InstanceName) then
   begin
     Result := TAtlasDesignerViewStrings.Fmt(TAtlasDesignerViewTextId.EfErrTaken, [AInput.InstanceName]);
   end;
 end;
 
-function PreviewOf(const ASource: TExtractSource; const AInput: TAtlasExtractInput;
+function PreviewOf(AContext: TAtlasDesignerContext; const ASource: TExtractSource; const AInput: TAtlasExtractInput;
   out AResult: TAtlasExtractResult): TAtlasExtractPreview;
 var
   mNote, mFrame: string;
 begin
   Result := Default(TAtlasExtractPreview);
-  AResult := TAtlasModelLogic.ExtractFrame.Run(ASource.OldDfm, ASource.OldUnit, ASource.FormClass, OptionsOf(ASource,
+  AResult := AContext.Model.ExtractFrame.Run(ASource.OldDfm, ASource.OldUnit, ASource.FormClass, OptionsOf(ASource,
     AInput));
   if AResult.Error <> '' then
   begin
     Result.Error := ErrorText(AResult.Error);
     Exit;
   end;
-  Result.Error := CheckTarget(ASource, AInput, AResult);
+  Result.Error := CheckTarget(AContext, ASource, AInput, AResult);
   mFrame := FrameFileOf(AInput);
   Result.Captions := [ExtractFileName(mFrame), ExtractFileName(ChangeFileExt(mFrame, '.dfm')),
     ExtractFileName(ASource.FormFile), ExtractFileName(ASource.FormDfm)];
@@ -275,13 +278,15 @@ end;
 
 { TAtlasIdeExtractFrame }
 
-constructor TAtlasIdeExtractFrame.Create(const AOnMessage: TProc<string>);
+constructor TAtlasIdeExtractFrame.Create(AContext: TAtlasDesignerContext; const AOnMessage: TProc<string>);
 begin
   inherited Create;
+  FContext := AContext;
   FOnMessage := AOnMessage;
 end;
 
-class function TAtlasIdeExtractFrame.PutBack(const ALast: TUndoState; const AOnMessage: TProc<string>): Boolean;
+class function TAtlasIdeExtractFrame.PutBack(AContext: TAtlasDesignerContext; const ALast: TUndoState;
+  const AOnMessage: TProc<string>): Boolean;
 var
   mProject: IOTAProject;
   mError: string;
@@ -295,8 +300,8 @@ begin
     begin
       mProject.RemoveFile(ALast.FrameFile);
     end;
-    TAtlasFormsServices.Recycle(ChangeFileExt(ALast.FrameFile, '.dfm'));
-    TAtlasFormsServices.Recycle(ALast.FrameFile);
+    AContext.Services.Recycle(ChangeFileExt(ALast.FrameFile, '.dfm'));
+    AContext.Services.Recycle(ALast.FrameFile);
   except
     on E: EAtlasTextFileError do
       mError := E.Message;
@@ -312,10 +317,14 @@ end;
 
 procedure TAtlasIdeExtractFrame.Undo;
 var
+  mContext: TAtlasDesignerContext;
   mLast: TUndoState;
   mUndoable: IAtlasLifeMark;
   mOnMessage: TProc<string>;
 begin
+  // Eingereiht läuft es womöglich erst nach der Freigabe des Werkzeugs: nichts von Self einfangen. Der Kontext lebt
+  // bis zum Abmelden des Moduls, und dabei verwirft TAtlasMainThread, was noch wartet.
+  mContext := FContext;
   mLast := FLast;
   mUndoable := FUndoable;
   mOnMessage := FOnMessage;
@@ -324,7 +333,7 @@ begin
     begin
       CloseModule(mLast.FrameFile);
       CloseModule(mLast.FormFile);
-      if not PutBack(mLast, mOnMessage) then
+      if not PutBack(mContext, mLast, mOnMessage) then
       begin
         // Der Stand bleibt gemerkt: Nach dem Beheben (Datei gesperrt) geht es noch einmal.
         OpenForm(mLast.FormFile);
@@ -337,7 +346,8 @@ begin
     end);
 end;
 
-function SourceOf(const AEditor: IOTAFormEditor; ARoot: TComponent; out ASource: TExtractSource): Boolean;
+function SourceOf(AContext: TAtlasDesignerContext; const AEditor: IOTAFormEditor; ARoot: TComponent;
+  out ASource: TExtractSource): Boolean;
 var
   mComponent: TComponent;
   mIndex: Integer;
@@ -347,8 +357,8 @@ begin
   ASource.FormDfm := ChangeFileExt(AEditor.FileName, '.dfm');
   // Im Designer trägt das Formular den Namen seiner Klasse (TfrmKunden).
   ASource.FormClass := ARoot.ClassName;
-  ASource.OldUnit := TAtlasFormsServices.CurrentText(ASource.FormFile);
-  ASource.OldDfm := TAtlasFormsServices.CurrentText(ASource.FormDfm);
+  ASource.OldUnit := AContext.Services.CurrentText(ASource.FormFile);
+  ASource.OldDfm := AContext.Services.CurrentText(ASource.FormDfm);
   ASource.Project := TAtlasIdeFiles.ProjectOfFile(ASource.FormFile);
   for mComponent in TAtlasDesignerAccess.Selection(AEditor, ARoot) do
   begin
@@ -362,8 +372,8 @@ begin
   Result := (ASource.OldUnit <> '') and (ASource.OldDfm <> '');
 end;
 
-function InputOf(const AEditor: IOTAFormEditor; ARoot: TComponent; const ASource: TExtractSource):
-  TAtlasExtractInput;
+function InputOf(AContext: TAtlasDesignerContext; const AEditor: IOTAFormEditor; ARoot: TComponent;
+  const ASource: TExtractSource): TAtlasExtractInput;
 var
   mSelection: TArray<TComponent>;
 begin
@@ -376,7 +386,7 @@ begin
   Result.ContainerAsFrame := Result.CanContainer;
   if Length(ASource.Names) > 0 then
   begin
-    TAtlasModelLogic.ExtractFrame.Suggest(ASource.Names[0], Result.FrameClass, Result.FrameUnit, Result.InstanceName);
+    AContext.Model.ExtractFrame.Suggest(ASource.Names[0], Result.FrameClass, Result.FrameUnit, Result.InstanceName);
   end;
 end;
 
@@ -442,7 +452,7 @@ var
   mPreview: TAtlasExtractPreview;
   mCanUndo: Boolean;
 begin
-  if not TAtlasDesignerAccess.Current(mEditor, mRoot) or not SourceOf(mEditor, mRoot, mSource) then
+  if not TAtlasDesignerAccess.Current(mEditor, mRoot) or not SourceOf(FContext, mEditor, mRoot, mSource) then
   begin
     FOnMessage(TAtlasDesignerViewStrings.Text(TAtlasDesignerViewTextId.ToolNoForm));
     Exit;
@@ -453,13 +463,13 @@ begin
     FOnMessage(TAtlasDesignerViewStrings.Text(TAtlasDesignerViewTextId.EfNoSelection));
     Exit;
   end;
-  mInput := InputOf(mEditor, mRoot, mSource);
+  mInput := InputOf(FContext, mEditor, mRoot, mSource);
   case TAtlasExtractDialog.Execute(mRoot.Name, mInput, mCanUndo,
     function(AInput: TAtlasExtractInput): TAtlasExtractPreview
     var
       mIgnored: TAtlasExtractResult;
     begin
-      Result := PreviewOf(mSource, AInput, mIgnored);
+      Result := PreviewOf(FContext, mSource, AInput, mIgnored);
     end,
     procedure(AForm: TForm)
     begin
@@ -467,7 +477,7 @@ begin
     end) of
     TAtlasExtractDialogResult.Apply:
       begin
-        mPreview := PreviewOf(mSource, mInput, mResult);
+        mPreview := PreviewOf(FContext, mSource, mInput, mResult);
         if mPreview.Error <> '' then
         begin
           FOnMessage(TAtlasDesignerViewStrings.Fmt(TAtlasDesignerViewTextId.EfFailed, [mPreview.Error]));

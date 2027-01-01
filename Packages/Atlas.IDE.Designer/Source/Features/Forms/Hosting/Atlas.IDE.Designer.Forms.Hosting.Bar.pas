@@ -41,6 +41,7 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.ActivityBar.Contract,
+  Atlas.IDE.Designer.Forms.Hosting.Context,
   Atlas.IDE.Designer.Forms.Hosting.Commands,
   Atlas.ToolsApi.EditorBars.Host;
 
@@ -60,7 +61,7 @@ type
     FState: TAtlasEditorBarState;
   public
     /// <summary>Legt die Leisten mit den Diensten AHooks an und startet den Takt.</summary>
-    constructor Create(const AHooks: THooks);
+    constructor Create(AContext: TAtlasDesignerContext; const AHooks: THooks);
     destructor Destroy; override;
     /// <summary>Übernimmt geänderte Einstellungen in die Leisten.</summary>
     procedure ApplySettings;
@@ -104,8 +105,7 @@ uses
   Atlas.IDE.Designer.Forms.Hosting.TabOrder,
   Atlas.ToolsApi.Theme.Style,
   Atlas.ToolsApi.Keys.Hook,
-  Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Designer.Forms.Hosting.LayoutLogic;
+  Atlas.Plugin.Settings.Access;
 
 const
   cKeyPriority = 50;
@@ -131,6 +131,7 @@ type
 
   TDesignerBarState = class(TAtlasEditorBarState)
   private
+    FContext: TAtlasDesignerContext;
     FHooks: TAtlasIdeDesignerBar.THooks;
     /// <summary>Beendet bei der Freigabe, was noch eingereiht ist oder am Suchfenster hängt.</summary>
     FLife: IAtlasLifeMark;
@@ -172,7 +173,7 @@ type
     /// <summary>Farben der Leisten und Werkzeuge; AWithViews auch die andockbaren Fenster.</summary>
     procedure ApplyColors(AWithViews: Boolean);
   public
-    constructor Create(const AHooks: TAtlasIdeDesignerBar.THooks);
+    constructor Create(AContext: TAtlasDesignerContext; const AHooks: TAtlasIdeDesignerBar.THooks);
     destructor Destroy; override;
     procedure Reset; override;
     procedure ApplyTheme; override;
@@ -225,9 +226,10 @@ end;
 
 { TDesignerBarState }
 
-constructor TDesignerBarState.Create(const AHooks: TAtlasIdeDesignerBar.THooks);
+constructor TDesignerBarState.Create(AContext: TAtlasDesignerContext; const AHooks: TAtlasIdeDesignerBar.THooks);
 begin
   inherited Create;
+  FContext := AContext;
   FHooks := AHooks;
   FLife := TAtlasLifeMark.Create;
   FNonVisual := TAtlasIdeNonVisualAction.Create;
@@ -247,7 +249,7 @@ begin
   FHost.Placement.ShowIn := TAtlasEditorBarView.Designer;
   FAlignMenu := TPopupMenu.Create(nil);
   FCommands := FHooks.NewCommands(Say);
-  FTabOrder := TAtlasIdeDesignerTabOrder.Create(Say);
+  FTabOrder := TAtlasIdeDesignerTabOrder.Create(AContext, Say);
   FKeyClient := TSearchKeyClient.Create(Self);
   FTimer := TTimer.Create(nil);
   FTimer.Interval := FHooks.TickMs();
@@ -504,7 +506,7 @@ begin
   end
   else if SameText(AId, cIdAlign) then
   begin
-    TAtlasDesignerBarActions.AlignSelection(FLastAlign, Say);
+    TAtlasDesignerBarActions.AlignSelection(FContext, FLastAlign, Say);
   end;
   UpdateBars;
 end;
@@ -535,7 +537,7 @@ begin
   FAlignMenu.Items.Clear;
   for mKind := Low(TAtlasAlignKind) to High(TAtlasAlignKind) do
   begin
-    if TAtlasLayoutLogic.DesignerAlign.StartsGroup(mKind) then
+    if FContext.Layout.DesignerAlign.StartsGroup(mKind) then
     begin
       mItem := TMenuItem.Create(FAlignMenu);
       mItem.Caption := '-';
@@ -544,7 +546,7 @@ begin
     mItem := TMenuItem.Create(FAlignMenu);
     mItem.Caption := AlignCaption(mKind);
     mItem.Tag := Ord(mKind);
-    mItem.Enabled := TAtlasLayoutLogic.DesignerAlign.Applicable(mKind, mCount);
+    mItem.Enabled := FContext.Layout.DesignerAlign.Applicable(mKind, mCount);
     mItem.Checked := mKind = FLastAlign;
     mItem.OnClick := AlignMenuClick;
     FAlignMenu.Items.Add(mItem);
@@ -569,7 +571,7 @@ begin
     procedure
     begin
       FLastAlign := mKind;
-      TAtlasDesignerBarActions.AlignSelection(mKind, Say);
+      TAtlasDesignerBarActions.AlignSelection(FContext, mKind, Say);
       UpdateBars;
     end);
 end;
@@ -617,7 +619,7 @@ begin
       TAtlasGuard.Run(TAtlasFeature.DesignerBar,
         procedure
         begin
-          TAtlasDesignerBarActions.SearchAction(AAction, mItem);
+          TAtlasDesignerBarActions.SearchAction(FContext, AAction, mItem);
         end);
     end;
   AWindow.OnClosed :=
@@ -730,9 +732,8 @@ begin
   // Schon offen: neu aufbauen, das Formular kann ein anderes sein.
   CloseSearch;
   mOptions := SearchOptions(mEditor, mRoot);
-  mWindow := TAtlasComponentSearchWindow.CreateSearch(nil, mOptions,
-    TAtlasDesignerSearchItems.ItemsOf(mRoot, TAtlasDesignerAccess.DesignerOf(mEditor)),
-    TAtlasIdeStyle.Colors);
+  mWindow := TAtlasComponentSearchWindow.CreateSearch(nil, mOptions, TAtlasDesignerSearchItems.ItemsOf(mRoot,
+    TAtlasDesignerAccess.DesignerOf(mEditor)), TAtlasIdeStyle.Colors, FContext);
   FSearch := mWindow;
   WireSearch(mWindow, mOptions.Compact);
   mArea := Screen.WorkAreaRect;
@@ -745,10 +746,10 @@ end;
 
 { TAtlasIdeDesignerBar }
 
-constructor TAtlasIdeDesignerBar.Create(const AHooks: THooks);
+constructor TAtlasIdeDesignerBar.Create(AContext: TAtlasDesignerContext; const AHooks: THooks);
 begin
   inherited Create;
-  FState := TDesignerBarState.Create(AHooks);
+  FState := TDesignerBarState.Create(AContext, AHooks);
 end;
 
 destructor TAtlasIdeDesignerBar.Destroy;

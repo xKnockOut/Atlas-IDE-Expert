@@ -15,6 +15,7 @@ uses
   System.Types,
   Vcl.Controls,
   Atlas.Plugin.Toolbar.Icons,
+  Atlas.IDE.Designer.Forms.Hosting.Context,
   Atlas.IDE.Designer.Forms.Hosting.BarView,
   Atlas.IDE.Designer.Forms.Hosting.FormPreview,
   Atlas.IDE.Designer.Forms.Hosting.Settings;
@@ -22,6 +23,7 @@ uses
 type
   TAtlasIdePreviewTool = class
   private
+    FContext: TAtlasDesignerContext;
     FOnMessage: TProc<string>;
     FWindow: TAtlasFormPreviewWindow;
     /// <summary>Öffnet das Fenster für das aktuelle Formular.</summary>
@@ -39,12 +41,14 @@ type
     function Enabled(const ASettings: TAtlasDesignerValues): Boolean; virtual; abstract;
     /// <summary>Fenster für das Formular ARoot (Besitzer nil, wird hier freigegeben).</summary>
     function CreateWindow(ARoot: TWinControl): TAtlasFormPreviewWindow; virtual; abstract;
+    /// <summary>Dienste und Logik; gehört der Komposition des Moduls.</summary>
+    property Context: TAtlasDesignerContext read FContext;
   public
-    /// <summary>AOnMessage: Zeile in der Meldungsansicht.</summary>
-    constructor Create(const AOnMessage: TProc<string>);
+    /// <summary>AContext lebt länger als das Werkzeug; AOnMessage: Zeile in der Meldungsansicht.</summary>
+    constructor Create(AContext: TAtlasDesignerContext; const AOnMessage: TProc<string>);
     destructor Destroy; override;
     /// <summary>Formular ARoot als Daten für das Vorschaufenster, in Pixeln der DFM.</summary>
-    class function FormData(ARoot: TWinControl): TAtlasFormPreviewData; static;
+    class function FormData(AContext: TAtlasDesignerContext; ARoot: TWinControl): TAtlasFormPreviewData; static;
     /// <summary>Rahmen und Titel (ganze Größe minus Client) in Pixeln der DFM.</summary>
     class function FrameOf(ARoot: TWinControl): TSize; static;
     /// <summary>Knopf nach den Einstellungen; Id leer, wenn ausgeschaltet.</summary>
@@ -60,8 +64,7 @@ uses
   ToolsAPI,
   Atlas.IDE.Designer.Forms.Hosting.ViewTexts,
   Atlas.IDE.Designer.Forms.Hosting.Access,
-  Atlas.IDE.Designer.Forms.Hosting.Model,
-  Atlas.IDE.Designer.Forms.Hosting.LayoutLogic;
+  Atlas.IDE.Designer.Forms.Hosting.Model;
 
 /// <summary>Grenze der Constraints (ganzes Fenster) als Client in Pixeln der DFM; 0 bleibt 0.</summary>
 function ClientLimit(AValue, AFrame: Integer; const AScale: TAtlasDesignScale): Integer;
@@ -75,9 +78,10 @@ end;
 
 { TAtlasIdePreviewTool }
 
-constructor TAtlasIdePreviewTool.Create(const AOnMessage: TProc<string>);
+constructor TAtlasIdePreviewTool.Create(AContext: TAtlasDesignerContext; const AOnMessage: TProc<string>);
 begin
   inherited Create;
+  FContext := AContext;
   FOnMessage := AOnMessage;
 end;
 
@@ -117,7 +121,8 @@ begin
   mWindow.Free;
 end;
 
-class function TAtlasIdePreviewTool.FormData(ARoot: TWinControl): TAtlasFormPreviewData;
+class function TAtlasIdePreviewTool.FormData(AContext: TAtlasDesignerContext;
+  ARoot: TWinControl): TAtlasFormPreviewData;
 var
   mControls: TArray<TControl>;
   mScale: TAtlasDesignScale;
@@ -127,7 +132,7 @@ begin
   Result.FormName := ARoot.Name;
   Result.Nodes := TAtlasDesignerModel.LayoutNodes(ARoot, mControls);
   Result.Design := TAtlasDesignerModel.ClientOf(ARoot);
-  Result.Quick := TAtlasLayoutLogic.FormLayout.ParseSizes(TAtlasDesignerSettings.Current.DesignerResizePreviewSizes);
+  Result.Quick := AContext.Layout.FormLayout.ParseSizes(TAtlasDesignerSettings.Current.DesignerResizePreviewSizes);
   Result.ShowAnchors := TAtlasDesignerSettings.Current.DesignerResizePreviewShowAnchors;
   mScale := TAtlasDesignScale.ForRoot(ARoot);
   // Constraints gelten für das ganze Fenster: Rahmen und Titel abziehen.

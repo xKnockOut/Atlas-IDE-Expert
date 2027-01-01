@@ -283,7 +283,6 @@ Atlas.IDE.Designer.Forms.Hosting.SelectionBar
 Atlas.IDE.Designer.Forms.Hosting.SelectionBarValues
 Atlas.IDE.Designer.Forms.Hosting.SelectionBarView
 Atlas.IDE.Designer.Forms.Hosting.SelectionSets
-Atlas.IDE.Designer.Forms.Hosting.Services
 Atlas.IDE.Designer.Forms.Hosting.ShowComponent
 Atlas.IDE.Designer.Forms.Hosting.Structure
 Atlas.IDE.Designer.Forms.Hosting.StructureHide

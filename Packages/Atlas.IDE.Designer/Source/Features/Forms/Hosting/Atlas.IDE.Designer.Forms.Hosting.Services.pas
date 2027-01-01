@@ -2,9 +2,8 @@
 /// <remarks>
 /// Änderungen am Code (IAtlasCodeEdits), Dienste des Hosts (IAtlasHostServices: Statusfeld, Serveranfragen), Listen im
 /// Ergebnisfenster (IAtlasResultsItems), die laufende Serversitzung, der Leerlauf-Wächter des Compilers und der
-/// Papierkorb des Änderungsprotokolls. Die Shell setzt sie mit Use beim Anmelden des Moduls und nimmt sie beim
-/// Abmelden zurück (Modulregel 3); das Hosting kennt keine Unit von Base außer den Verträgen in Foundation. Nur im
-/// Hauptthread.</remarks>
+/// Papierkorb des Änderungsprotokolls. Werkzeuge und Fenster bekommen sie über TAtlasDesignerContext; das Hosting
+/// kennt keine Unit von Base außer den Verträgen in Foundation. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Designer.Forms.Hosting.Services;
 
 interface
@@ -45,44 +44,43 @@ type
     Recycle: TAtlasDesignerRecycle;
   end;
 
-  /// <summary>Zugang des Hostings zu den Diensten; ohne Dienst (vor dem Anmelden, nach dem Abmelden) geschieht
-  /// nichts.</summary>
+  /// <summary>Dienste von Base für Werkzeuge und Fenster; fehlt einer, geschieht nichts.</summary>
   TAtlasFormsServices = class
-  private class var
+  private
     FServices: TAtlasDesignerServices;
     /// <summary>Änderungen am Code; nil ohne.</summary>
-    class function CodeEdits: IAtlasCodeEdits; static;
+    function CodeEdits: IAtlasCodeEdits;
     /// <summary>Dienste des Hosts; nil ohne.</summary>
-    class function Host: IAtlasHostServices; static;
+    function Host: IAtlasHostServices;
     /// <summary>Listen im Ergebnisfenster; nil ohne.</summary>
-    class function Results: IAtlasResultsItems; static;
+    function Results: IAtlasResultsItems;
   public
-    /// <summary>Übernimmt die Dienste AServices.</summary>
-    class procedure Use(const AServices: TAtlasDesignerServices); static;
+    /// <summary>Reicht AServices weiter; ein Eintrag darf nil sein.</summary>
+    constructor Create(const AServices: TAtlasDesignerServices);
     /// <summary>Aktueller Text der Datei (offener Puffer, Stand des Designers, sonst Platte); '' ohne Dienst.
     /// </summary>
-    class function CurrentText(const AFileName: string): string; static;
+    function CurrentText(const AFileName: string): string;
     /// <summary>AEdit übernehmen; ohne Dienst mit Error.</summary>
-    class function Apply(const AEdit: TLspWorkspaceEdit; APolicy: TAtlasUnopenedPolicy;
-      const AAction: string): TAtlasWorkspaceEditResult; static;
+    function Apply(const AEdit: TLspWorkspaceEdit; APolicy: TAtlasUnopenedPolicy;
+      const AAction: string): TAtlasWorkspaceEditResult;
     /// <summary>Offene Puffer und Formulare an die laufende Sitzung schicken.</summary>
-    class procedure SyncOpenBuffers; static;
+    procedure SyncOpenBuffers;
     /// <summary>Laufende Serversitzung; nil ohne Server oder Dienst.</summary>
-    class function Session: TLspSession; static;
+    function Session: TLspSession;
     /// <summary>Feld AId im Atlas-Statusfeld; leerer Text entfernt es. Ohne Dienst nichts.</summary>
-    class procedure SetStatusField(const AId, AText, AHint: string; const AOnClick: TProc<TPoint>); static;
+    procedure SetStatusField(const AId, AText, AHint: string; const AOnClick: TProc<TPoint>);
     /// <summary>Anfrage AMethod im Hintergrund an den laufenden Server; ADone läuft im Hauptthread, solange AScope
     /// offen ist. False = nicht gestartet (auch ohne Dienst).</summary>
-    class function RunRequestAsync(const AScope: IAtlasModuleScope; const AMethod, AParamsJson: string;
-      ATimeoutMs: Cardinal; const ACancelled: TFunc<Boolean>; const ADone: TProc<string>): Boolean; static;
+    function RunRequestAsync(const AScope: IAtlasModuleScope; const AMethod, AParamsJson: string;
+      ATimeoutMs: Cardinal; const ACancelled: TFunc<Boolean>; const ADone: TProc<string>): Boolean;
     /// <summary>AList im Ergebnisfenster zeigen; ohne Dienst nichts.</summary>
-    class procedure ShowItems(const AList: TAtlasResultsItemList); static;
+    procedure ShowItems(const AList: TAtlasResultsItemList);
     /// <summary>Aktionen der Liste von AOwner im Ergebnisfenster vergessen; ohne Dienst nichts.</summary>
-    class procedure ReleaseItems(const AOwner: string); static;
+    procedure ReleaseItems(const AOwner: string);
     /// <summary>Neuer Leerlauf-Wächter; ohne Dienst einer, der sofort ausführt.</summary>
-    class function NewIdleGate: IAtlasDesignerIdleGate; static;
+    function NewIdleGate: IAtlasDesignerIdleGate;
     /// <summary>AFileName in den Papierkorb des Änderungsprotokolls legen.</summary>
-    class procedure Recycle(const AFileName: string); static;
+    procedure Recycle(const AFileName: string);
   end;
 
 implementation
@@ -112,7 +110,7 @@ end;
 
 { TAtlasFormsServices }
 
-class function TAtlasFormsServices.CodeEdits: IAtlasCodeEdits;
+function TAtlasFormsServices.CodeEdits: IAtlasCodeEdits;
 begin
   Result := nil;
   if Assigned(FServices.CodeEdits) then
@@ -121,7 +119,7 @@ begin
   end;
 end;
 
-class function TAtlasFormsServices.Host: IAtlasHostServices;
+function TAtlasFormsServices.Host: IAtlasHostServices;
 begin
   Result := nil;
   if Assigned(FServices.Host) then
@@ -130,7 +128,7 @@ begin
   end;
 end;
 
-class function TAtlasFormsServices.Results: IAtlasResultsItems;
+function TAtlasFormsServices.Results: IAtlasResultsItems;
 begin
   Result := nil;
   if Assigned(FServices.Results) then
@@ -139,12 +137,13 @@ begin
   end;
 end;
 
-class procedure TAtlasFormsServices.Use(const AServices: TAtlasDesignerServices);
+constructor TAtlasFormsServices.Create(const AServices: TAtlasDesignerServices);
 begin
+  inherited Create;
   FServices := AServices;
 end;
 
-class function TAtlasFormsServices.CurrentText(const AFileName: string): string;
+function TAtlasFormsServices.CurrentText(const AFileName: string): string;
 var
   mEdits: IAtlasCodeEdits;
 begin
@@ -156,7 +155,7 @@ begin
   end;
 end;
 
-class function TAtlasFormsServices.Apply(const AEdit: TLspWorkspaceEdit; APolicy: TAtlasUnopenedPolicy;
+function TAtlasFormsServices.Apply(const AEdit: TLspWorkspaceEdit; APolicy: TAtlasUnopenedPolicy;
   const AAction: string): TAtlasWorkspaceEditResult;
 var
   mEdits: IAtlasCodeEdits;
@@ -171,7 +170,7 @@ begin
   Result := mEdits.Apply(AEdit, APolicy, AAction);
 end;
 
-class procedure TAtlasFormsServices.SyncOpenBuffers;
+procedure TAtlasFormsServices.SyncOpenBuffers;
 var
   mEdits: IAtlasCodeEdits;
 begin
@@ -182,7 +181,7 @@ begin
   end;
 end;
 
-class function TAtlasFormsServices.Session: TLspSession;
+function TAtlasFormsServices.Session: TLspSession;
 begin
   if not Assigned(FServices.Session) then
   begin
@@ -191,7 +190,7 @@ begin
   Result := FServices.Session();
 end;
 
-class procedure TAtlasFormsServices.SetStatusField(const AId, AText, AHint: string; const AOnClick: TProc<TPoint>);
+procedure TAtlasFormsServices.SetStatusField(const AId, AText, AHint: string; const AOnClick: TProc<TPoint>);
 var
   mHost: IAtlasHostServices;
 begin
@@ -202,7 +201,7 @@ begin
   end;
 end;
 
-class function TAtlasFormsServices.RunRequestAsync(const AScope: IAtlasModuleScope; const AMethod,
+function TAtlasFormsServices.RunRequestAsync(const AScope: IAtlasModuleScope; const AMethod,
   AParamsJson: string; ATimeoutMs: Cardinal; const ACancelled: TFunc<Boolean>; const ADone: TProc<string>): Boolean;
 var
   mHost: IAtlasHostServices;
@@ -211,7 +210,7 @@ begin
   Result := (mHost <> nil) and mHost.RunRequestAsync(AScope, AMethod, AParamsJson, ATimeoutMs, ACancelled, ADone);
 end;
 
-class procedure TAtlasFormsServices.ShowItems(const AList: TAtlasResultsItemList);
+procedure TAtlasFormsServices.ShowItems(const AList: TAtlasResultsItemList);
 var
   mResults: IAtlasResultsItems;
 begin
@@ -222,7 +221,7 @@ begin
   end;
 end;
 
-class procedure TAtlasFormsServices.ReleaseItems(const AOwner: string);
+procedure TAtlasFormsServices.ReleaseItems(const AOwner: string);
 var
   mResults: IAtlasResultsItems;
 begin
@@ -233,7 +232,7 @@ begin
   end;
 end;
 
-class function TAtlasFormsServices.NewIdleGate: IAtlasDesignerIdleGate;
+function TAtlasFormsServices.NewIdleGate: IAtlasDesignerIdleGate;
 begin
   if Assigned(FServices.NewIdleGate) then
   begin
@@ -243,7 +242,7 @@ begin
   Result := TAtlasDesignerNoIdleGate.Create;
 end;
 
-class procedure TAtlasFormsServices.Recycle(const AFileName: string);
+procedure TAtlasFormsServices.Recycle(const AFileName: string);
 begin
   if Assigned(FServices.Recycle) then
   begin

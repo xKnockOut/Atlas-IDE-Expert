@@ -2,8 +2,7 @@
 /// <remarks>
 /// Logik des Features Forms für das Hosting, Gruppe Model (Formularmodell, Namen, Code und Suche; #3093): je Bereich
 /// die Schnittstelle aus dem Contract. Ein Provider füllt den Record (Atlas.IDE.Designer.Forms.Providers.ModelLogic),
-/// die Shell reicht ihn beim Anmelden an TAtlasModelLogic (Atlas.IDE.Designer.Forms.Hosting.ModelLogic) und nimmt ihn
-/// beim Abmelden zurück.</remarks>
+/// die Shell legt ihn in den TAtlasDesignerContext des Hostings.</remarks>
 unit Atlas.IDE.Designer.Forms.Contract.ModelLogic;
 
 interface

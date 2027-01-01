@@ -21,25 +21,34 @@ uses
   System.Classes,
   Vcl.Controls,
   Atlas.IDE.Designer.Forms.Contract.FitContainer,
+  Atlas.IDE.Designer.Forms.Hosting.Context,
   Atlas.IDE.Designer.Forms.Hosting.Snapshot,
   Atlas.IDE.Designer.Forms.Hosting.Tool;
 
 type
+{$SCOPEDENUMS ON}
+  /// <summary>Befehle des Untermenüs „An Inhalt anpassen“; Same: Breite und Höhe, alle auf die größte nötige
+  /// Breite.</summary>
+  TAtlasFitCommand = (Both, Width, Height, Same, Undo);
+{$SCOPEDENUMS OFF}
+
   TAtlasIdeFitContainer = class(TAtlasIdeDesignerTool)
   private
     FSnapshot: TAtlasDesignerSnapshot;
+    /// <summary>Container anpassen; ASameWidth: alle auf die größte nötige Breite.</summary>
+    procedure Fit(AMode: TAtlasFitMode; ASameWidth: Boolean);
+    /// <summary>Stellt die Lagen vor dem letzten Schritt wieder her.</summary>
+    procedure Undo;
   public
     /// <summary>AOnMessage: Zeile in der Meldungsansicht.</summary>
-    constructor Create(const AOnMessage: TProc<string>);
+    constructor Create(AContext: TAtlasDesignerContext; const AOnMessage: TProc<string>);
     destructor Destroy; override;
     /// <summary>Container unter ASelected; ohne Auswahl das Formular ARoot.</summary>
     class function Candidates(const ASelected: TArray<TComponent>; ARoot: TComponent): TArray<TWinControl>; static;
-    /// <summary>Befehl ausführen; ASameWidth: alle auf die größte nötige Breite.</summary>
-    procedure Execute(AMode: TAtlasFitMode; ASameWidth: Boolean);
+    /// <summary>Befehl ausführen.</summary>
+    procedure Execute(ACommand: TAtlasFitCommand);
     /// <summary>Lässt sich der letzte Schritt rückgängig machen?</summary>
     function CanUndo: Boolean;
-    /// <summary>Stellt die Lagen vor dem letzten Schritt wieder her.</summary>
-    procedure Undo;
   end;
 
 implementation
@@ -51,9 +60,7 @@ uses
   ToolsAPI,
   Atlas.IDE.Designer.Forms.Hosting.Settings,
   Atlas.IDE.Designer.Forms.Hosting.Texts,
-  Atlas.IDE.Designer.Forms.Hosting.Access,
-  Atlas.IDE.Designer.Forms.Hosting.Surface,
-  Atlas.IDE.Designer.Forms.Hosting.LayoutLogic;
+  Atlas.IDE.Designer.Forms.Hosting.Access;
 
 const
   cDefaultPpi = 96;
@@ -204,9 +211,9 @@ end;
 
 { TAtlasIdeFitContainer }
 
-constructor TAtlasIdeFitContainer.Create(const AOnMessage: TProc<string>);
+constructor TAtlasIdeFitContainer.Create(AContext: TAtlasDesignerContext; const AOnMessage: TProc<string>);
 begin
-  inherited Create(AOnMessage);
+  inherited Create(AContext, AOnMessage);
   FSnapshot := TAtlasDesignerSnapshot.Create(nil);
 end;
 
@@ -238,28 +245,26 @@ begin
 end;
 
 /// <summary>Rechnung für alle Container; mit ASameWidth zweimal, dann alle auf die größte Breite.</summary>
-function Plan(const ATargets: TArray<TFitTarget>; ARoot: TComponent; AOptions: TAtlasFitOptions;
-  ASameWidth: Boolean): TArray<TAtlasFitResult>;
+function Plan(AContext: TAtlasDesignerContext; const ATargets: TArray<TFitTarget>; ARoot: TComponent;
+  AOptions: TAtlasFitOptions; ASameWidth: Boolean): TArray<TAtlasFitResult>;
 var
   mIndex: Integer;
 begin
   SetLength(Result, Length(ATargets));
   for mIndex := 0 to High(ATargets) do
   begin
-    Result[mIndex] := TAtlasLayoutLogic.FitContainer.Fit(BoxOf(ATargets[mIndex]),
-      FitItems(ChildrenOf(ATargets[mIndex].Content,
-      ARoot)), AOptions);
+    Result[mIndex] := AContext.Layout.FitContainer.Fit(BoxOf(ATargets[mIndex]),
+      FitItems(ChildrenOf(ATargets[mIndex].Content, ARoot)), AOptions);
   end;
   if not ASameWidth then
   begin
     Exit;
   end;
-  AOptions.ForceOuterWidth := TAtlasLayoutLogic.FitContainer.MaxOuterWidth(Result);
+  AOptions.ForceOuterWidth := AContext.Layout.FitContainer.MaxOuterWidth(Result);
   for mIndex := 0 to High(ATargets) do
   begin
-    Result[mIndex] := TAtlasLayoutLogic.FitContainer.Fit(BoxOf(ATargets[mIndex]),
-      FitItems(ChildrenOf(ATargets[mIndex].Content,
-      ARoot)), AOptions);
+    Result[mIndex] := AContext.Layout.FitContainer.Fit(BoxOf(ATargets[mIndex]),
+      FitItems(ChildrenOf(ATargets[mIndex].Content, ARoot)), AOptions);
   end;
 end;
 
@@ -270,7 +275,23 @@ begin
     ASettings.DesignerFitContainerAlignTopLeft);
 end;
 
-procedure TAtlasIdeFitContainer.Execute(AMode: TAtlasFitMode; ASameWidth: Boolean);
+procedure TAtlasIdeFitContainer.Execute(ACommand: TAtlasFitCommand);
+begin
+  case ACommand of
+    TAtlasFitCommand.Both:
+      Fit(TAtlasFitMode.Both, False);
+    TAtlasFitCommand.Width:
+      Fit(TAtlasFitMode.Width, False);
+    TAtlasFitCommand.Height:
+      Fit(TAtlasFitMode.Height, False);
+    TAtlasFitCommand.Same:
+      Fit(TAtlasFitMode.Both, True);
+    TAtlasFitCommand.Undo:
+      Undo;
+  end;
+end;
+
+procedure TAtlasIdeFitContainer.Fit(AMode: TAtlasFitMode; ASameWidth: Boolean);
 var
   mEditor: IOTAFormEditor;
   mRoot: TComponent;
@@ -297,7 +318,7 @@ begin
   begin
     mTargets := mTargets + [TargetOf(mContainers[mIndex], mRoot)];
   end;
-  mResults := Plan(mTargets, mRoot, OptionsFor(AMode, mRoot, mSettings), ASameWidth);
+  mResults := Plan(Context, mTargets, mRoot, OptionsFor(AMode, mRoot, mSettings), ASameWidth);
   FSnapshot.Take(mRoot);
   mDone := nil;
   try
@@ -324,7 +345,7 @@ end;
 
 function TAtlasIdeFitContainer.CanUndo: Boolean;
 begin
-  Result := FSnapshot.CanRestore(TAtlasIdeDesignSurfaces.Active);
+  Result := FSnapshot.CanRestore(Context.Surfaces.Active);
 end;
 
 procedure TAtlasIdeFitContainer.Undo;

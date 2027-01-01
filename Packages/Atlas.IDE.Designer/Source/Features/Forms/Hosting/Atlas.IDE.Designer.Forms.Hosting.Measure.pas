@@ -24,6 +24,7 @@ uses
   Vcl.Controls,
   Vcl.ExtCtrls,
   Atlas.Plugin.Settings.Values,
+  Atlas.IDE.Designer.Forms.Hosting.Context,
   Atlas.IDE.Designer.Forms.Hosting.BarView,
   Atlas.IDE.Designer.Forms.Hosting.MeasureOverlay,
   Atlas.IDE.Designer.Forms.Hosting.OpenWatch,
@@ -36,6 +37,7 @@ type
     cTickMs = 40;
     cHoldMs = 1500;
   private
+    FContext: TAtlasDesignerContext;
     FTimer: TTimer;
     FOverlay: TAtlasMeasureOverlay;
     FActive: Boolean;
@@ -65,7 +67,7 @@ type
     function AltMarks(ARoot: TWinControl; const AControls: TArray<TControl>): TArray<TAtlasMeasureMark>;
   public
     /// <summary>Legt den Knopf mit dem gemerkten Zustand und den Takt an.</summary>
-    constructor Create;
+    constructor Create(AContext: TAtlasDesignerContext);
     destructor Destroy; override;
     /// <summary>Knopf nach den Einstellungen; Id leer, wenn beide Anzeigen aus sind.</summary>
     function Button(const ASettings: TAtlasDesignerValues): TAtlasDesignerButton;
@@ -90,9 +92,7 @@ uses
   Atlas.IDE.Designer.Forms.Hosting.Access,
   Atlas.IDE.Designer.Forms.Hosting.Model,
   Atlas.ToolsApi.Theme.Style,
-  Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Designer.Forms.Hosting.StateLogic,
-  Atlas.IDE.Designer.Forms.Hosting.ToolLogic;
+  Atlas.Plugin.Settings.Access;
 
 function NamesOf(const AControls: TArray<TControl>): string;
 var
@@ -159,10 +159,10 @@ begin
 end;
 
 /// <summary>Innenrand des Parents der Auswahl in Pixeln der DFM.</summary>
-function InnerOf(AParent, ARoot: TWinControl; const AScale: TAtlasDesignScale): TRect;
+function InnerOf(AContext: TAtlasDesignerContext; AParent, ARoot: TWinControl; const AScale: TAtlasDesignScale): TRect;
 begin
   // Padding ist wie die Lagen in Bildschirmpixeln skaliert: erst abziehen, dann umrechnen.
-  Result := AScale.ToDesign(TAtlasToolLogic.Measure.Inner(ClientInRoot(AParent, ARoot), AParent.Padding.Left,
+  Result := AScale.ToDesign(AContext.Tool.Measure.Inner(ClientInRoot(AParent, ARoot), AParent.Padding.Left,
     AParent.Padding.Top, AParent.Padding.Right, AParent.Padding.Bottom));
 end;
 
@@ -174,7 +174,7 @@ begin
     TAtlasDesignerViewStrings.Text(TAtlasDesignerViewTextId.MeasureRightOf)];
 end;
 
-function MarksOf(const ALines: TArray<TAtlasMeasureLine>;
+function MarksOf(AContext: TAtlasDesignerContext; const ALines: TArray<TAtlasMeasureLine>;
   const AScale: TAtlasDesignScale): TArray<TAtlasMeasureMark>;
 var
   mLine: TAtlasMeasureLine;
@@ -189,18 +189,18 @@ begin
       Continue;
     end;
     Result := Result + [TAtlasMeasureMark.Line(AScale.ToScreen(mLine.FromPoint), AScale.ToScreen(mLine.ToPoint),
-      TAtlasToolLogic.Measure.Caption(mLine, mTexts), mLine.Same <> TAtlasMeasurePlace.None)];
+      AContext.Tool.Measure.Caption(mLine, mTexts), mLine.Same <> TAtlasMeasurePlace.None)];
   end;
 end;
 
 /// <summary>Marke „B × H“ in der Mitte des Bezugs, mit gleicher Breite bzw. Höhe eines Nachbarn.</summary>
-function SizeMark(const ASubject: TRect; const ASiblings: TArray<TAtlasMeasureItem>;
+function SizeMark(AContext: TAtlasDesignerContext; const ASubject: TRect; const ASiblings: TArray<TAtlasMeasureItem>;
   const AScale: TAtlasDesignScale): TAtlasMeasureMark;
 var
   mSize: TAtlasMeasureSize;
   mText: string;
 begin
-  mSize := TAtlasToolLogic.Measure.Size(ASubject, ASiblings);
+  mSize := AContext.Tool.Measure.Size(ASubject, ASiblings);
   mText := Format('%d × %d', [mSize.Width, mSize.Height]);
   if mSize.SameWidth <> '' then
   begin
@@ -273,10 +273,11 @@ end;
 
 { TAtlasIdeDesignerMeasure }
 
-constructor TAtlasIdeDesignerMeasure.Create;
+constructor TAtlasIdeDesignerMeasure.Create(AContext: TAtlasDesignerContext);
 begin
   inherited Create;
-  FActive := TAtlasStateLogic.StoredButtons.Pressed(cId, True);
+  FContext := AContext;
+  FActive := AContext.State.StoredButtons.Pressed(cId, True);
   FTimer := TTimer.Create(nil);
   FTimer.Interval := cTickMs;
   FTimer.OnTimer := Tick;
@@ -391,11 +392,11 @@ begin
   mScale := TAtlasDesignScale.ForRoot(ARoot);
   mSubject := mScale.ToDesign(mNow);
   mSiblings := SiblingsOf(AControls, ARoot, mScale);
-  AMarks := MarksOf(TAtlasToolLogic.Measure.Lines(mSubject, mSiblings, InnerOf(AControls[0].Parent, ARoot, mScale)),
-    mScale);
+  AMarks := MarksOf(FContext, FContext.Tool.Measure.Lines(mSubject, mSiblings, InnerOf(FContext, AControls[0].Parent,
+    ARoot, mScale)), mScale);
   if (mNow.Width <> FStart.Width) or (mNow.Height <> FStart.Height) then
   begin
-    AMarks := AMarks + [SizeMark(mSubject, mSiblings, mScale)];
+    AMarks := AMarks + [SizeMark(FContext, mSubject, mSiblings, mScale)];
   end;
   Result := True;
 end;
@@ -430,7 +431,7 @@ begin
   begin
     mTargetRect := TAtlasDesignerAccess.BoundsInRoot(mTarget, ARoot);
   end;
-  Result := MarksOf(TAtlasToolLogic.Measure.Between(mScale.ToDesign(UnionInRoot(AControls, ARoot)),
+  Result := MarksOf(FContext, FContext.Tool.Measure.Between(mScale.ToDesign(UnionInRoot(AControls, ARoot)),
     mScale.ToDesign(mTargetRect), mTarget.Name), mScale);
 end;
 
@@ -448,7 +449,7 @@ end;
 procedure TAtlasIdeDesignerMeasure.Toggle;
 begin
   FActive := not FActive;
-  TAtlasStateLogic.StoredButtons.Remember(cId, FActive);
+  FContext.State.StoredButtons.Remember(cId, FActive);
   FDragging := False;
   Hide;
 end;

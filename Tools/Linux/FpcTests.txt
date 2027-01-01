@@ -2934,6 +2934,8 @@ Atlas.Plugin.Projects.Version.Tests
 Atlas.IDE.Debugger.Framework.SettingLists.DataBreakClasses.Tests
 Atlas.IDE.Designer.Forms.Hosting.KeptComponents.Tests
 Atlas.IDE.Designer.Forms.Hosting.LifeMark.Tests
+Atlas.IDE.Designer.Forms.Composition.Tests
+Atlas.IDE.Designer.Forms.Hosting.Logic.Tests
 Atlas.IDE.Designer.Forms.Hosting.ExceptionFile.Tests
 Atlas.IDE.Designer.Forms.Hosting.Renames.Tests
 Atlas.IDE.Designer.Forms.Hosting.PaintUndo.Tests

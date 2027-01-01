@@ -21,6 +21,7 @@ uses
   System.Classes,
   Vcl.Controls,
   Atlas.ToolsApi.Keys.Hook,
+  Atlas.IDE.Designer.Forms.Hosting.Context,
   Atlas.IDE.Designer.Forms.Hosting.Tool;
 
 type
@@ -60,7 +61,7 @@ type
     procedure Restore;
   public
     /// <summary>AOnMessage: Zeile in der Meldungsansicht.</summary>
-    constructor Create(const AOnMessage: TProc<string>);
+    constructor Create(AContext: TAtlasDesignerContext; const AOnMessage: TProc<string>);
     /// <summary>Meldet die Tasten Strg+Bild auf/ab an (AWanted), wenn eingestellt, sonst ab.</summary>
     procedure UpdateKeys(AWanted: Boolean);
     /// <summary>Führt den Befehl ACommand aus.</summary>
@@ -70,7 +71,7 @@ type
     /// <summary>Genau ein Steuerelement mit Parent markiert?</summary>
     class function HasTarget: Boolean; static;
     /// <summary>Stapel um das markierte Steuerelement (oberstes zuerst), samt Vorfahren nach Einstellung.</summary>
-    class function Stack: TArray<TAtlasStackEntry>; static;
+    class function Stack(AContext: TAtlasDesignerContext): TArray<TAtlasStackEntry>; static;
     /// <summary>Steuerelement AName im aktiven Designer auswählen.</summary>
     class procedure SelectName(const AName: string); static;
   end;
@@ -86,8 +87,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Designer.Forms.Hosting.Settings,
   Atlas.IDE.Designer.Forms.Hosting.Texts,
-  Atlas.IDE.Designer.Forms.Hosting.Access,
-  Atlas.IDE.Designer.Forms.Hosting.ToolLogic;
+  Atlas.IDE.Designer.Forms.Hosting.Access;
 
 const
   cKeyPriority = 50;
@@ -191,11 +191,11 @@ end;
 
 { TAtlasIdeDesignerLayers }
 
-constructor TAtlasIdeDesignerLayers.Create(const AOnMessage: TProc<string>);
+constructor TAtlasIdeDesignerLayers.Create(AContext: TAtlasDesignerContext; const AOnMessage: TProc<string>);
 var
   mKeys: TAtlasDesignerLayerKeys;
 begin
-  inherited Create(AOnMessage);
+  inherited Create(AContext, AOnMessage);
   mKeys := TAtlasDesignerLayerKeys.Create(cKeyPriority);
   mKeys.FOwner := Self;
   OwnKeys(mKeys);
@@ -244,18 +244,18 @@ begin
   HookKeys(AWanted and mSettings.DesignerZOrder and mSettings.DesignerZOrderShortcuts);
 end;
 
-function NewOrder(const AItems: TArray<TAtlasLayerItem>; AIndex: Integer;
+function NewOrder(AContext: TAtlasDesignerContext; const AItems: TArray<TAtlasLayerItem>; AIndex: Integer;
   ACommand: TAtlasLayersCommand): TArray<Integer>;
 begin
   case ACommand of
     TAtlasLayersCommand.Forward:
-      Result := TAtlasToolLogic.Layers.Step(AItems, AIndex, True);
+      Result := AContext.Tool.Layers.Step(AItems, AIndex, True);
     TAtlasLayersCommand.Backward:
-      Result := TAtlasToolLogic.Layers.Step(AItems, AIndex, False);
+      Result := AContext.Tool.Layers.Step(AItems, AIndex, False);
     TAtlasLayersCommand.Front:
-      Result := TAtlasToolLogic.Layers.Extreme(AItems, AIndex, True);
+      Result := AContext.Tool.Layers.Extreme(AItems, AIndex, True);
   else
-    Result := TAtlasToolLogic.Layers.Extreme(AItems, AIndex, False);
+    Result := AContext.Tool.Layers.Extreme(AItems, AIndex, False);
   end;
 end;
 
@@ -274,7 +274,7 @@ begin
     Exit;
   end;
   mSiblings := SiblingsOf(mControl.Parent);
-  mOrder := NewOrder(ItemsOf(mSiblings), IndexIn(mSiblings, mControl), ACommand);
+  mOrder := NewOrder(Context, ItemsOf(mSiblings), IndexIn(mSiblings, mControl), ACommand);
   if Length(mOrder) = 0 then
   begin
     Say(TAtlasDesignerStrings.Fmt(TAtlasDesignerTextId.DesignerLayerNone, [mControl.Name]));
@@ -338,7 +338,7 @@ begin
   Result.BreakBefore := ABreak;
 end;
 
-class function TAtlasIdeDesignerLayers.Stack: TArray<TAtlasStackEntry>;
+class function TAtlasIdeDesignerLayers.Stack(AContext: TAtlasDesignerContext): TArray<TAtlasStackEntry>;
 var
   mEditor: IOTAFormEditor;
   mRoot: TComponent;
@@ -355,7 +355,7 @@ begin
   end;
   mSiblings := SiblingsOf(mControl.Parent);
   mWindowed := True;
-  for mIndex in TAtlasToolLogic.Layers.Stack(ItemsOf(mSiblings), mControl.BoundsRect) do
+  for mIndex in AContext.Tool.Layers.Stack(ItemsOf(mSiblings), mControl.BoundsRect) do
   begin
     // Trennlinie vor dem ersten fensterlosen: Die liegen immer darunter.
     Result := Result + [EntryOf(mSiblings[mIndex], mSiblings[mIndex] = mControl,

@@ -10,6 +10,7 @@ interface
 uses
   System.Classes,
   DesignIntf,
+  Atlas.IDE.Designer.Forms.Hosting.Context,
   Atlas.IDE.Designer.Forms.Contract.Components;
 
 type
@@ -23,7 +24,7 @@ type
     class function Events(AComponent: TComponent; const ADesigner: IDesigner): TArray<string>; static;
     /// <summary>Methode, zu der „Ereignis“ im Suchfenster springt (OnClick, sonst das erste belegte
     /// Ereignis von AItem).</summary>
-    class function EventMethod(const AItem: TAtlasDesignerItem): string; static;
+    class function EventMethod(AContext: TAtlasDesignerContext; const AItem: TAtlasDesignerItem): string; static;
   end;
 
 implementation
@@ -32,8 +33,7 @@ uses
   System.SysUtils,
   System.TypInfo,
   Vcl.Controls,
-  Atlas.IDE.Designer.Forms.Hosting.Access,
-  Atlas.IDE.Designer.Forms.Hosting.ModelLogic;
+  Atlas.IDE.Designer.Forms.Hosting.Access;
 
 const
   /// <summary>Eigenschaften für die Vorschau im Suchfenster, sofern gesetzt.</summary>
@@ -170,9 +170,10 @@ begin
   end;
 end;
 
-class function TAtlasDesignerSearchItems.EventMethod(const AItem: TAtlasDesignerItem): string;
+class function TAtlasDesignerSearchItems.EventMethod(AContext: TAtlasDesignerContext;
+  const AItem: TAtlasDesignerItem): string;
 begin
-  Result := TAtlasModelLogic.DesignerSearch.EventMethod(AItem.Events);
+  Result := AContext.Model.DesignerSearch.EventMethod(AItem.Events);
 end;
 
 end.

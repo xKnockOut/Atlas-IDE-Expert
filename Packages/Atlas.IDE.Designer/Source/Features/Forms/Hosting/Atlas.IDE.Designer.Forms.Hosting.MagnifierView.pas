@@ -25,6 +25,7 @@ uses
   Vcl.Graphics,
   Vcl.Forms,
   Atlas.Plugin.Style.Palette,
+  Atlas.IDE.Designer.Forms.Hosting.Logic,
   Atlas.IDE.Designer.Forms.Hosting.Overlay;
 
 type
@@ -47,6 +48,7 @@ type
 
   TAtlasMagnifierWindow = class(TAtlasDesignerOverlay)
   private
+    FLogic: TAtlasDesignerLogic;
     FBitmap: TBitmap;
     FSource: TRect;
     FZoom: Integer;
@@ -74,7 +76,8 @@ type
     procedure MouseUp(Button: TMouseButton; Shift: TShiftState; X, Y: Integer); override;
   public
     /// <summary>AOwnerWindow: Hauptfenster der IDE.</summary>
-    constructor CreateMagnifier(AOwner: TComponent; AOwnerWindow: HWND; const AColors: TAtlasColors);
+    constructor CreateMagnifier(AOwner: TComponent; AOwnerWindow: HWND; const AColors: TAtlasColors;
+      ALogic: TAtlasDesignerLogic);
     destructor Destroy; override;
     /// <summary>Größe der Ansicht ohne Kopf- und Fußzeile.</summary>
     function ViewSize: TSize;
@@ -107,8 +110,7 @@ type
 implementation
 
 uses
-  Atlas.IDE.Designer.Forms.Contract.Magnifier,
-  Atlas.IDE.Designer.Forms.Hosting.ToolLogic;
+  Atlas.IDE.Designer.Forms.Contract.Magnifier;
 
 const
   // Fehlt in Delphis Winapi.Windows (überlagerte Fenster mit aufnehmen).
@@ -134,9 +136,10 @@ end;
 { TAtlasMagnifierWindow }
 
 constructor TAtlasMagnifierWindow.CreateMagnifier(AOwner: TComponent; AOwnerWindow: HWND;
-  const AColors: TAtlasColors);
+  const AColors: TAtlasColors; ALogic: TAtlasDesignerLogic);
 begin
   inherited CreateOverlayWindow(AOwner, AOwnerWindow, AColors, []);
+  FLogic := ALogic;
   FBitmap := TBitmap.Create;
   FBitmap.PixelFormat := pf24bit;
   FZoom := TAtlasMagnifierConsts.cDefaultZoom;
@@ -334,7 +337,7 @@ begin
   if Result then
   begin
     mColor := FBitmap.Canvas.Pixels[APoint.X - FSource.Left, APoint.Y - FSource.Top];
-    ARgb := TAtlasToolLogic.Magnifier.RgbOf(GetRValue(mColor), GetGValue(mColor), GetBValue(mColor));
+    ARgb := FLogic.Tool.Magnifier.RgbOf(GetRValue(mColor), GetGValue(mColor), GetBValue(mColor));
   end;
 end;
 

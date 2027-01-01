@@ -28,6 +28,7 @@ uses
   Vcl.Menus,
   Atlas.IDE.Designer.Forms.Contract.SelectionSets,
   Atlas.ToolsApi.Keys.Hook,
+  Atlas.IDE.Designer.Forms.Hosting.Context,
   Atlas.IDE.Designer.Forms.Hosting.Tool;
 
 type
@@ -78,7 +79,7 @@ type
     procedure Run(AAction: TAtlasSetAction; AIndex: Integer);
   public
     /// <summary>Legt das Werkzeug an; AOnMessage bekommt die Meldungen.</summary>
-    constructor Create(const AOnMessage: TProc<string>);
+    constructor Create(AContext: TAtlasDesignerContext; const AOnMessage: TProc<string>);
     destructor Destroy; override;
     /// <summary>Einträge der Sätze für das aktive Formular an AParent anhängen.</summary>
     procedure FillMenu(AParent: TMenuItem);
@@ -106,8 +107,6 @@ uses
   Atlas.IDE.Designer.Forms.Hosting.Access,
   Atlas.IDE.Designer.Forms.Hosting.KeptForm,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Designer.Forms.Hosting.ModelLogic,
-  Atlas.IDE.Designer.Forms.Hosting.StateLogic,
   Atlas.Text.AppData,
   Atlas.Text.PathKeys;
 
@@ -125,32 +124,31 @@ begin
     TAtlasDesignerSettings.cDesignerSetsShared);
 end;
 
-function StoreFile(const AFormFile: string): string;
+function StoreFile(AContext: TAtlasDesignerContext; const AFormFile: string): string;
 begin
-  Result := TAtlasStateLogic.SelectionSetStores.StorePath(AFormFile, Shared, TAppData.Local,
-    TPath.GetTempPath);
+  Result := AContext.State.SelectionSetStores.StorePath(AFormFile, Shared, TAppData.Local, TPath.GetTempPath);
 end;
 
-function FormKey(const AFormFile: string): string;
+function FormKey(AContext: TAtlasDesignerContext; const AFormFile: string): string;
 begin
-  Result := TAtlasStateLogic.SelectionSetStores.FormKey(AFormFile, Shared);
+  Result := AContext.State.SelectionSetStores.FormKey(AFormFile, Shared);
 end;
 
 /// <summary>Umschalt beim Klick fügt hinzu, Strg entfernt; sonst AAction.</summary>
-function ClickAction(AAction: TAtlasSetAction): TAtlasSetAction;
+function ClickAction(AContext: TAtlasDesignerContext; AAction: TAtlasSetAction): TAtlasSetAction;
 begin
-  Result := TAtlasStateLogic.SetMenu.ClickAction(AAction, GetKeyState(VK_SHIFT) < 0, GetKeyState(VK_CONTROL) < 0);
+  Result := AContext.State.SetMenu.ClickAction(AAction, GetKeyState(VK_SHIFT) < 0, GetKeyState(VK_CONTROL) < 0);
 end;
 
 /// <summary>„ (Strg+Umschalt+n)“ für Satz AIndex; leer ohne Kürzel.</summary>
-function ShortcutText(AIndex: Integer): string;
+function ShortcutText(AContext: TAtlasDesignerContext; AIndex: Integer): string;
 begin
   Result := '';
   if TAtlasDesignerSettings.Current.DesignerSelectionSetsShortcuts
-    and (TAtlasStateLogic.SelectionSetStores.ShortcutOf(AIndex) > 0) then
+    and (AContext.State.SelectionSetStores.ShortcutOf(AIndex) > 0) then
   begin
     Result := ' (' + TAtlasDesignerStrings.Fmt(TAtlasDesignerTextId.DesignerSetsShortcut,
-      [TAtlasStateLogic.SelectionSetStores.ShortcutOf(AIndex)]) + ')';
+      [AContext.State.SelectionSetStores.ShortcutOf(AIndex)]) + ')';
   end;
 end;
 
@@ -172,7 +170,7 @@ begin
     Exit(True);
   end;
   Result := TAtlasDesignerSettings.From(mSettings).DesignerSelectionSetsShortcuts and
-    (TAtlasStateLogic.SetMenu.ShortcutIndex(AKey, AShift = [ssCtrl, ssShift]) >= 0);
+    (FOwner.Context.State.SetMenu.ShortcutIndex(AKey, AShift = [ssCtrl, ssShift]) >= 0);
 end;
 
 procedure TAtlasSelectionSetKeys.HandleKey(AKey: Word; AShift: TShiftState);
@@ -181,7 +179,7 @@ var
   mIndex: Integer;
 begin
   mOwner := FOwner;
-  mIndex := TAtlasStateLogic.SetMenu.ShortcutIndex(AKey, AShift = [ssCtrl, ssShift]);
+  mIndex := FOwner.Context.State.SetMenu.ShortcutIndex(AKey, AShift = [ssCtrl, ssShift]);
   TAtlasGuard.Run(TAtlasFeature.DesignerBar,
     procedure
     begin
@@ -209,9 +207,9 @@ end;
 
 { TAtlasIdeSelectionSets }
 
-constructor TAtlasIdeSelectionSets.Create(const AOnMessage: TProc<string>);
+constructor TAtlasIdeSelectionSets.Create(AContext: TAtlasDesignerContext; const AOnMessage: TProc<string>);
 begin
-  inherited Create(AOnMessage);
+  inherited Create(AContext, AOnMessage);
   FStores := TDictionary<string, IAtlasSelectionSets>.Create;
   FKept := TDictionary<string, Boolean>.Create;
   FSeen := TDictionary<TComponent, TPair<string, string>>.Create;
@@ -247,14 +245,14 @@ var
   mFile: string;
   mSets: IAtlasSelectionSets;
 begin
-  mFile := TPathKeys.KeyOf(StoreFile(AFormFile));
+  mFile := TPathKeys.KeyOf(StoreFile(Context, AFormFile));
   if FStores.TryGetValue(mFile, Result) then
   begin
     Exit;
   end;
-  mSets := TAtlasStateLogic.SelectionSetStores.New;
+  mSets := Context.State.SelectionSetStores.New;
   FStores.Add(mFile, mSets);
-  if not TAtlasDataFile.Writable(TAtlasDataFile.Load(StoreFile(AFormFile), Kind,
+  if not TAtlasDataFile.Writable(TAtlasDataFile.Load(StoreFile(Context, AFormFile), Kind,
     function(const AText: string): Boolean
     begin
       Result := mSets.LoadJson(AText);
@@ -270,12 +268,12 @@ var
   mSets: IAtlasSelectionSets;
 begin
   mSets := Store(AFormFile);
-  if not mSets.Changed or FKept.ContainsKey(TPathKeys.KeyOf(StoreFile(AFormFile))) then
+  if not mSets.Changed or FKept.ContainsKey(TPathKeys.KeyOf(StoreFile(Context, AFormFile))) then
   begin
     Exit;
   end;
   try
-    TAtlasDataFile.Write(StoreFile(AFormFile), mSets.ToJson);
+    TAtlasDataFile.Write(StoreFile(Context, AFormFile), mSets.ToJson);
     mSets.Changed := False;
   except
     on E: Exception do
@@ -292,7 +290,7 @@ var
   mName: string;
   mComponent: TComponent;
 begin
-  for mSet in Store(AFormFile).SetsOf(FormKey(AFormFile)) do
+  for mSet in Store(AFormFile).SetsOf(FormKey(Context, AFormFile)) do
   begin
     for mName in mSet.Members do
     begin
@@ -326,7 +324,7 @@ begin
   mSets := Store(AFormFile);
   for mItem in mRenamed do
   begin
-    mSets.ComponentRenamed(FormKey(AFormFile), mItem.Value, mItem.Key.Name);
+    mSets.ComponentRenamed(FormKey(Context, AFormFile), mItem.Value, mItem.Key.Name);
     FSeen[mItem.Key] := TPair<string, string>.Create(AFormFile, mItem.Key.Name);
   end;
   Watch(ARoot, AFormFile);
@@ -347,7 +345,7 @@ begin
   begin
     Exit;
   end;
-  Store(mSeen.Key).ComponentDeleted(FormKey(mSeen.Key), mSeen.Value);
+  Store(mSeen.Key).ComponentDeleted(FormKey(Context, mSeen.Key), mSeen.Value);
   Save(mSeen.Key);
 end;
 
@@ -359,13 +357,13 @@ var
 begin
   Result := TAtlasDesignerStrings.Fmt(TAtlasDesignerTextId.DesignerSelectCount, [ASet.Name,
     Length(ASet.Members)]);
-  Result := Result + ShortcutText(AIndex);
+  Result := Result + ShortcutText(Context, AIndex);
   mExisting := nil;
   for mIndex := 0 to ARoot.ComponentCount - 1 do
   begin
     mExisting := mExisting + [ARoot.Components[mIndex].Name];
   end;
-  mMissing := TAtlasStateLogic.SelectionSetStores.Missing(ASet, mExisting);
+  mMissing := Context.State.SelectionSetStores.Missing(ASet, mExisting);
   if Length(mMissing) > 0 then
   begin
     Result := Result + ' ' + TAtlasDesignerStrings.Fmt(TAtlasDesignerTextId.DesignerSetsMissing,
@@ -390,15 +388,15 @@ begin
   AParent.Add(mItem);
   for mKind := Low(TAtlasSetAction) to High(TAtlasSetAction) do
   begin
-    if TAtlasStateLogic.SetMenu.BreakBefore(mKind) then
+    if Context.State.SetMenu.BreakBefore(mKind) then
     begin
       mItem.Add(NewLine);
     end;
     mAction := TMenuItem.Create(AParent.Owner);
     mAction.Caption := TAtlasDesignerStrings.Text(cTexts[mKind]);
-    mAction.Tag := TAtlasStateLogic.SetMenu.TagOf(AIndex, mKind);
+    mAction.Tag := Context.State.SetMenu.TagOf(AIndex, mKind);
     mAction.OnClick := MenuClick;
-    mAction.Enabled := TAtlasStateLogic.SetMenu.Enabled(mKind, Length(ASet.Members));
+    mAction.Enabled := Context.State.SetMenu.Enabled(mKind, Length(ASet.Members));
     mItem.Add(mAction);
   end;
 end;
@@ -414,9 +412,9 @@ begin
       mIndex: Integer;
       mAction: TAtlasSetAction;
     begin
-      if TAtlasStateLogic.SetMenu.TryDecode(mTag, mIndex, mAction) then
+      if Context.State.SetMenu.TryDecode(mTag, mIndex, mAction) then
       begin
-        Run(ClickAction(mAction), mIndex);
+        Run(ClickAction(Context, mAction), mIndex);
       end
       else
       begin
@@ -443,7 +441,7 @@ begin
   mItem.Tag := TAtlasSetMenuConsts.cSaveTag;
   mItem.OnClick := MenuClick;
   AParent.Add(mItem);
-  mSets := Store(mEditor.FileName).SetsOf(FormKey(mEditor.FileName));
+  mSets := Store(mEditor.FileName).SetsOf(FormKey(Context, mEditor.FileName));
   if Length(mSets) = 0 then
   begin
     mItem := TMenuItem.Create(AParent.Owner);
@@ -480,11 +478,11 @@ begin
     Exit;
   end;
   mSets := Store(mEditor.FileName);
-  mName := TAtlasStateLogic.SelectionSetStores.SuggestName(TAtlasModelLogic.DesignerNames.NamesOf(mSelected));
+  mName := Context.State.SelectionSetStores.SuggestName(Context.Model.DesignerNames.NamesOf(mSelected));
   if mName = '' then
   begin
     mName := TAtlasDesignerStrings.Fmt(TAtlasDesignerTextId.DesignerSetsDefaultName,
-      [Length(mSets.SetsOf(FormKey(mEditor.FileName))) + 1]);
+      [Length(mSets.SetsOf(FormKey(Context, mEditor.FileName))) + 1]);
   end;
   if not InputQuery(TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerSetsSaveTitle),
     TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerSetsSavePrompt), mName) or (Trim(mName) = '') then
@@ -496,10 +494,10 @@ begin
     Say(TAtlasDesignerKept.LostText);
     Exit;
   end;
-  mIndex := mSets.Add(FormKey(mEditor.FileName), mName, TAtlasModelLogic.DesignerNames.NamesOf(mSelected));
+  mIndex := mSets.Add(FormKey(Context, mEditor.FileName), mName, Context.Model.DesignerNames.NamesOf(mSelected));
   Watch(mRoot, mEditor.FileName);
   Save(mEditor.FileName);
-  Say(TAtlasDesignerStrings.Fmt(TAtlasDesignerTextId.DesignerSetsSaved, [Trim(mName), ShortcutText(mIndex)]));
+  Say(TAtlasDesignerStrings.Fmt(TAtlasDesignerTextId.DesignerSetsSaved, [Trim(mName), ShortcutText(Context, mIndex)]));
 end;
 
 procedure TAtlasIdeSelectionSets.Restore(AIndex: Integer);
@@ -584,20 +582,20 @@ begin
   end;
   mDesigner := TAtlasDesignerAccess.DesignerOf(mEditor);
   mSets := Store(mEditor.FileName);
-  mList := mSets.SetsOf(FormKey(mEditor.FileName));
+  mList := mSets.SetsOf(FormKey(Context, mEditor.FileName));
   if (mDesigner = nil) or (AIndex < 0) or (AIndex > High(mList)) then
   begin
     Exit;
   end;
   mSelected := TAtlasDesignerAccess.Selection(mEditor, mRoot);
-  if TAtlasStateLogic.SetMenu.Selects(AAction) then
+  if Context.State.SetMenu.Selects(AAction) then
   begin
-    TAtlasDesignerAccess.Select(mDesigner, mRoot, TAtlasStateLogic.SetMenu.Combined(mSelected,
+    TAtlasDesignerAccess.Select(mDesigner, mRoot, Context.State.SetMenu.Combined(mSelected,
       ComponentsOf(mRoot, mList[AIndex].Members), AAction));
     Exit;
   end;
   mKept := TAtlasDesignerKept.Take(mEditor, mRoot);
-  Maintain(mSets, FormKey(mEditor.FileName), AIndex, AAction, TAtlasModelLogic.DesignerNames.NamesOf(mSelected));
+  Maintain(mSets, FormKey(Context, mEditor.FileName), AIndex, AAction, Context.Model.DesignerNames.NamesOf(mSelected));
   // Umbenennen fragt über einen Dialog; danach kann das Formular neu geladen sein: dann nicht mehr hineinsehen.
   if mKept.Holds then
   begin
