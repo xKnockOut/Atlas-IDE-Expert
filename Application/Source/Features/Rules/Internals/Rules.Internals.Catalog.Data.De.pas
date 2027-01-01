@@ -1,7 +1,8 @@
 ﻿/// <summary>Regelkatalog aus regelkatalog.de.json als JSON, zusammengesetzt aus den Teil-Units.</summary>
 /// <remarks>
 /// Erzeugt von Tools/Update-RuleCatalog.ps1 aus Katalog\regelkatalog.de.json.
-/// Nicht von Hand ändern. Die Regeln stehen in den Teil-Units Rules.Internals.Catalog.Data.De.* (eine je Gruppe).
+/// Nicht von Hand ändern. Die Regeln stehen in den Teil-Units Rules.Internals.Catalog.Data.De.*: eine je Gruppe, compiler nach Stufe
+/// geteilt; aus find-bugs stehen die Regeln zu Besitz und Freigabe im Teil Ownership.
 /// </remarks>
 unit Rules.Internals.Catalog.Data.De;
 

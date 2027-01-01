@@ -8,7 +8,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 
 | Gruppe | Regeln |
 |---|---|
-| [Fehler finden](#gruppe-find-bugs) | 107 |
+| [Fehler finden](#gruppe-find-bugs) | 108 |
 | [Exceptions](#gruppe-exceptions) | 9 |
 | [Threads](#gruppe-threads) | 19 |
 | [Datenbank](#gruppe-database) | 7 |
@@ -19,9 +19,9 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [Sicherheit](#gruppe-security) | 13 |
 | [Komponenten](#gruppe-components) | 9 |
 | [Formulare und Daten](#gruppe-forms) | 16 |
-| [Architektur](#gruppe-architecture) | 6 |
-| [Stil und Metriken](#gruppe-style) | 59 |
-| [Packages und Tests](#gruppe-packages) | 40 |
+| [Architektur](#gruppe-architecture) | 7 |
+| [Stil und Metriken](#gruppe-style) | 58 |
+| [Packages und Tests](#gruppe-packages) | 39 |
 | [Atlas intern](#gruppe-internal) | 5 |
 
 <a id="gruppe-find-bugs"></a>
@@ -120,6 +120,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [`destructor-not-nil-safe`](#destructor-not-nil-safe) | Destruktor benutzt Felder, die nil sein können | Bug | Warnung |
 | [`handle-leak`](#handle-leak) | Windows-Handle wird nicht geschlossen | Bug | Warnung |
 | [`component-interface-dangling`](#component-interface-dangling) | Komponente als Interface gespeichert und freigegeben | Bug | Warnung |
+| [`money-as-float`](#money-as-float) | Geldbetrag als Gleitkommazahl | Bug | Hinweis |
 | [`constant-condition`](#constant-condition) | Bedingung ist immer gleich | Bug | Warnung |
 | [`infinite-loop`](#infinite-loop) | Schleife ohne Ausgang | Bug | Fehler |
 | [`loop-condition-unchanged`](#loop-condition-unchanged) | Schleifenbedingung ändert sich im Rumpf nie | Bug | Warnung |
@@ -414,6 +415,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [`architecture-contract-content`](#architecture-contract-content) | Klasse in einer Contract-Unit | Code Smell | Warnung |
 | [`architecture-feature-cycle`](#architecture-feature-cycle) | Zyklus zwischen Features | Code Smell | Warnung |
 | [`forbidden-symbol`](#forbidden-symbol) | Verbotenes Symbol verwendet | Code Smell | Warnung |
+| [`co-change-missing`](#co-change-missing) | Begleitänderung fehlt | Code Smell | Warnung |
 
 <a id="gruppe-style"></a>
 ### Stil und Metriken
@@ -470,7 +472,6 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [`unused-uses`](#unused-uses) | Ungenutzte Unit im uses | Code Smell | Hinweis |
 | [`uses-only-in-implementation`](#uses-only-in-implementation) | Unit gehört in die uses des implementation-Teils | Code Smell | Hinweis |
 | [`now-for-elapsed-time`](#now-for-elapsed-time) | Laufzeit mit Now gemessen | Code Smell | Hinweis |
-| [`money-as-float`](#money-as-float) | Geldbetrag als Gleitkommazahl | Bug | Hinweis |
 | [`string-if-chain`](#string-if-chain) | Lange if-Kette über denselben String | Code Smell | Hinweis |
 | [`prefer-case`](#prefer-case) | if-Kette lässt sich als case schreiben | Code Smell | Hinweis |
 | [`empty-finally`](#empty-finally) | Leerer finally-Block | Code Smell | Hinweis |
@@ -524,7 +525,6 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [`dunitx-fixed-sleep`](#dunitx-fixed-sleep) | Feste Wartezeit im Test | Code Smell | Hinweis |
 | [`dunitx-category-required`](#dunitx-category-required) | Testklasse ohne Kategorie ihres Moduls | Code Smell | Hinweis |
 | [`unit-without-test`](#unit-without-test) | Unit mit Logik ohne Testunit | Code Smell | Hinweis |
-| [`co-change-missing`](#co-change-missing) | Begleitänderung fehlt | Code Smell | Warnung |
 
 <a id="gruppe-internal"></a>
 ### Atlas intern
@@ -7887,7 +7887,7 @@ Gesamt := Gesamt + Form.Flaeche;
 
 Der Name hinter read oder write einer Property passt nicht: Er ist weder in der Klasse noch in ihren Vorfahren deklariert oder ist eine Property (wie E2168); Getter oder Setter haben die falsche Art, Parameter oder Typen (wie E2008, ältere Delphi-Versionen E2234); der Setter nimmt einen var- oder out-Parameter (wie E2282); die Zugriffsmethode ist überladen, und keine Überladung passt (wie E2250, ältere Delphi-Versionen E2271); eine Klassen-Property nutzt ein Instanzmitglied oder eine Klassenmethode ohne static (wie E2355), eine Instanz-Property eine class var oder eine statische Klassenmethode (wie E2356); eine Array-Property nutzt ein Feld (wie E2008 in Delphi 13, dokumentiert als E2174, index mit Feld übersetzt dcc); ein Feldselektor geht über ein Feld, das kein Record ist, oder steht hinter einer Klassen-Property (wie E2459), nennt ein Mitglied, das kein Feld ist (wie E2461), oder ein Feld, das dem Record fehlt (wie E2562). Namen sucht die Regel in der Datei und für Vorfahren im Symbolindex; sie bleibt still, wenn die Kette der Vorfahren abbricht, der Name nur in einem inaktiven Zweig steht, die Klasse ihn nicht sieht oder Include-Dateien einbindet. Typen vergleicht sie nur, wenn beide eingebaut oder als eigener Typ deklariert sind. Korrektur für ein fehlendes F<Name>, Get<Name> oder Set<Name>: anlegen (wie die Vervollständigung hinter read/write, completion.accessorSection).
 
-Entspricht der Compilermeldung `E2168`, `E2008`, `E2234`, `E2282`, `E2271`, `E2355`, `E2356`, `E2174`, `E2459`, `E2461`, `E2562`, `E2008`, `E2250`.
+Entspricht der Compilermeldung `E2168`, `E2008`, `E2234`, `E2282`, `E2271`, `E2355`, `E2356`, `E2174`, `E2459`, `E2461`, `E2562`, `E2250`.
 
 Stufe B (Namensauflösung über Units).
 
@@ -9838,7 +9838,7 @@ Log(Uhr.ElapsedMilliseconds.ToString + ' ms');
 <a id="money-as-float"></a>
 ### money-as-float
 
-**Geldbetrag als Gleitkommazahl** · Bug · Hinweis · Gruppe Stil und Metriken
+**Geldbetrag als Gleitkommazahl** · Bug · Hinweis · Gruppe Fehler finden
 
 Feld, Variable, Parameter oder Property, deren Name einen Geldbetrag bezeichnet (Option namePatterns), mit dem Typ Double, Single, Extended oder Real: Binäres Gleitkomma rundet Cent-Beträge falsch (0.1 + 0.2), Currency rechnet sie exakt. Maßgeblich ist der letzte Namensteil (GesamtPreis, Nettobetrag, FNetto, Preise; nicht NettoGewicht); Sätze, Faktoren, Quoten, Anteile (Steuersatz, PriceFactor) und Prüfsummen bleiben still. Mehrdeutige Wörter (Amount, Summe, Sum, Total: Menge bzw. Summe von irgendetwas) zählen nur mit Geldbezug in Typ bzw. Routine: ein anderer Geldname, Currency oder Wörter wie Cent, Euro, Rabatt, Rechnung, Zahlung, Kosten (Lighten(AColor, AAmount: Double) bleibt still). Standard aus und niedrige Konfidenz: Treffer erscheinen, wenn die Regel eingeschaltet und minConfidence low ist. Schnellkorrektur, wenn alle Namen der Deklaration Geldbeträge sind: Typ Currency, bei Parametern auch im Kopf der Implementierung, bei Feldern und Properties auch die Property bzw. das Feld hinter read und write; keine Korrektur, wenn ein Getter oder Setter mitwandern müsste. Mit checkRound meldet die Regel zusätzlich Round mit einem Geldbetrag im Argument (Banker's Rounding: 2,5 wird 2).
 
@@ -11253,7 +11253,7 @@ end;
 <a id="co-change-missing"></a>
 ### co-change-missing
 
-**Begleitänderung fehlt** · Code Smell · Warnung · Gruppe Packages und Tests
+**Begleitänderung fehlt** · Code Smell · Warnung · Gruppe Architektur
 
 Eine Datei wurde geändert, die eine Regel unter coChange in atlas.json mit when nennt, aber keine Datei, auf die then passt, wurde mitgeändert (match any: zu keinem Muster; match all: nicht zu jedem), verglichen mit der Basis von AtlasServer --check . --changed [<Basis>] bzw. --diff <Ref> (Git und SVN). Typische Paare: README und Übersetzung, Schema und erzeugte Doku, Vertrags-Interface und seine Versionsnummer. Muster sind Globs relativ zum Ordner von atlas.json (*, **, ?); eine Umbenennung zählt als Änderung des neuen Pfads, gelöschte Dateien und Dateien außerhalb des Ordners zählen nicht. Gemeldet an der geänderten Datei A in Zeile 1, mit den fehlenden Mustern, dem Index der Regel (coChange[n]) und why. Ohne Basis keine Prüfung (Hinweis auf stderr), ohne coChange schweigt die Regel.
 
