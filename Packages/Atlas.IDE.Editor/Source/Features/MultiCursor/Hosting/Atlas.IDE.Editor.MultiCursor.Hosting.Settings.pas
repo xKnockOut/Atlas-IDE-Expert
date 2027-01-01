@@ -8,7 +8,8 @@ interface
 
 uses
   Atlas.Plugin.Settings.Exchange,
-  Atlas.Plugin.Settings.ModuleSettings;
+  Atlas.Plugin.Settings.ModuleSettings,
+  Atlas.IDE.Editor.Framework.SettingChoices;
 
 type
   /// <summary>Einstellungen: Mehrfachcursor.</summary>
@@ -28,12 +29,12 @@ type
   TAtlasMultiCursorSettings = class(TAtlasModuleSettings<TAtlasMultiCursorValues>)
   public const
     /// <summary>Werte von editor.multiCursorModifier (#589): Taste für den Klick mit neuer Marke.</summary>
-    cMultiCursorModifierAlt = 'alt';
-    cMultiCursorModifierCtrl = 'ctrl';
+    cMultiCursorModifierAlt = TAtlasMultiCursorChoices.cModifierAlt;
+    cMultiCursorModifierCtrl = TAtlasMultiCursorChoices.cModifierCtrl;
     /// <summary>Zeilen, die den Rahmen nicht erreichen (#2290, editor.multiCursor.boxShortLines): Marke am
     /// Zeilenende bzw. keine.</summary>
-    cMultiCursorBoxShortLinesEnd = 'end';
-    cMultiCursorBoxShortLinesSkip = 'skip';
+    cMultiCursorBoxShortLinesEnd = TAtlasMultiCursorChoices.cBoxShortLinesEnd;
+    cMultiCursorBoxShortLinesSkip = TAtlasMultiCursorChoices.cBoxShortLinesSkip;
   public
     /// <inheritdoc/>
     class procedure Exchange(var AValues: TAtlasMultiCursorValues; const AIo: TAtlasSettingsExchange); override;

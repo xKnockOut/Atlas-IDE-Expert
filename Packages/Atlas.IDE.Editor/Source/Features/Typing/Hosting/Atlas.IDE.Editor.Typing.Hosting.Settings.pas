@@ -8,7 +8,8 @@ interface
 
 uses
   Atlas.Plugin.Settings.Exchange,
-  Atlas.Plugin.Settings.ModuleSettings;
+  Atlas.Plugin.Settings.ModuleSettings,
+  Atlas.IDE.Editor.Framework.SettingChoices;
 
 type
   /// <summary>Einstellungen: Tipphilfen.</summary>
@@ -51,16 +52,16 @@ type
   TAtlasTypingSettings = class(TAtlasModuleSettings<TAtlasTypingValues>)
   public const
     /// <summary>Werte von editor.completeStatement.beginEnd (#697).</summary>
-    cBeginEndAlways = 'always';
-    cBeginEndMultiLine = 'multiLine';
-    cBeginEndNever = 'never';
+    cBeginEndAlways = TAtlasTypingChoices.cBeginEndAlways;
+    cBeginEndMultiLine = TAtlasTypingChoices.cBeginEndMultiLine;
+    cBeginEndNever = TAtlasTypingChoices.cBeginEndNever;
     /// <summary>Werte von editor.completeStatement.tryKind (#697).</summary>
-    cTryKindFinally = 'finally';
-    cTryKindExcept = 'except';
-    cTryKindAsk = 'ask';
+    cTryKindFinally = TAtlasTypingChoices.cTryKindFinally;
+    cTryKindExcept = TAtlasTypingChoices.cTryKindExcept;
+    cTryKindAsk = TAtlasTypingChoices.cTryKindAsk;
     /// <summary>Werte von editor.pasteAs.objectKind (#2558): JSON-Objekte als Record oder Klasse.</summary>
-    cPasteAsRecord = 'record';
-    cPasteAsClass = 'class';
+    cPasteAsRecord = TAtlasTypingChoices.cPasteAsRecord;
+    cPasteAsClass = TAtlasTypingChoices.cPasteAsClass;
   public
     /// <inheritdoc/>
     class procedure Exchange(var AValues: TAtlasTypingValues; const AIo: TAtlasSettingsExchange); override;

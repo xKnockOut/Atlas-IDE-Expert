@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Editor.Shell.SettingsSection.Code.Tests;
+﻿unit Atlas.IDE.Editor.Settings.Hosting.CodeSection.Tests;
 
 // Abschnitt „Editor“, Bearbeiten, des Moduls Editor (#1455): neu zugewiesene Variablen (#712), Typ des Ausdrucks
 // (#689), Methodenreihenfolge (#660), Regionen (#1814), Rekursionssymbole (#623), Umschließen (#672), Kommentare
@@ -10,7 +10,7 @@ interface
 uses
   DUnitX.TestFramework,
   Atlas.IDE.Base.Foundation.SettingsSections,
-  Atlas.IDE.Editor.Shell.SettingsSection.Code,
+  Atlas.IDE.Editor.Settings.Hosting.CodeSection,
   Atlas.Plugin.Registration.Contract;
 
 type
@@ -50,6 +50,7 @@ uses
   Vcl.Menus,
   Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Settings.Reassigned,
+  Atlas.IDE.Base.Core.SettingsSection,
   Atlas.IDE.Base.Settings.Hosting.Page,
   Atlas.IDE.Base.Settings.Hosting.Page.TestSupport,
   Atlas.IDE.Editor.ExpressionType.Hosting.Settings,
@@ -62,7 +63,7 @@ uses
 procedure TEditorCodeSectionTests.Setup;
 begin
   FSection := TAtlasEditorCodeSection.Create;
-  FSectionRef := FSection;
+  FSectionRef := TAtlasSettingsSectionAdapter.Create('atlas.editor', FSection);
   FRegistration := ProvideSection(FSectionRef);
 end;
 
