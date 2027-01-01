@@ -7,22 +7,25 @@ unit Atlas.IDE.SelfTest.Shell.Commands;
 interface
 
 uses
-  Atlas.IDE.SelfTest.Adapters.Module;
+  System.SysUtils,
+  Atlas.IDE.SelfTest.Adapters.Module,
+  Atlas.IDE.SelfTest.Shell.Service;
 
-/// <summary>Alle Beiträge des Moduls.</summary>
-function SelfTestModuleParts: TAtlasSelfTestModuleParts;
+/// <summary>Alle Beiträge des Moduls. AService: Dienst dieser Anmeldung, bei jedem Aufruf gefragt; nil vor und nach
+/// ihr.</summary>
+function SelfTestModuleParts(const AService: TFunc<TAtlasSelfTestService>): TAtlasSelfTestModuleParts;
 
 implementation
 
 uses
   Atlas.IDE.Base.Foundation.Modules,
-  Atlas.IDE.SelfTest.Shell.Service,
   Atlas.IDE.SelfTest.Shell.Texts;
 
 const
   cShowCommand = 'Atlas.SelfTest';
 
-function Commands: TArray<TAtlasModuleCommand>;
+/// <summary>Der Befehl „Selbsttest“; sichtbar, solange der Dienst läuft.</summary>
+function Commands(const AService: TFunc<TAtlasSelfTestService>): TArray<TAtlasModuleCommand>;
 var
   mCommand: TAtlasModuleCommand;
 begin
@@ -33,12 +36,15 @@ begin
   mCommand.Run :=
     procedure
     begin
-      TAtlasSelfTestService.Show;
+      if AService() <> nil then
+      begin
+        AService().Show;
+      end;
     end;
   mCommand.Visible :=
     function: Boolean
     begin
-      Result := TAtlasSelfTestService.Active;
+      Result := (AService() <> nil) and AService().Active;
     end;
   Result := [mCommand];
 end;
@@ -53,17 +59,23 @@ begin
   Result := [mEntry];
 end;
 
-procedure ThemeChanged;
-begin
-  TAtlasSelfTestService.ThemeChanged;
-end;
-
-function SelfTestModuleParts: TAtlasSelfTestModuleParts;
+function SelfTestModuleParts(const AService: TFunc<TAtlasSelfTestService>): TAtlasSelfTestModuleParts;
 begin
   Result := Default(TAtlasSelfTestModuleParts);
-  Result.Commands := Commands;
+  Result.Commands :=
+    function: TArray<TAtlasModuleCommand>
+    begin
+      Result := Commands(AService);
+    end;
   Result.MenuEntries := MenuEntries;
-  Result.ThemeChanged := ThemeChanged;
+  Result.ThemeChanged :=
+    procedure
+    begin
+      if AService() <> nil then
+      begin
+        AService().ThemeChanged;
+      end;
+    end;
 end;
 
 end.
