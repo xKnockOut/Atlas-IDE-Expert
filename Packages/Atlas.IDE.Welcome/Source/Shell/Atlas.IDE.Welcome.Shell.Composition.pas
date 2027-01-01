@@ -33,12 +33,12 @@ uses
   Atlas.IDE.Base.Core.ModuleHost,
   Atlas.IDE.Base.Core.Modules.FeatureParts,
   Atlas.IDE.Base.Core.Host,
+  Atlas.IDE.Base.Core.SettingsSection,
   Atlas.IDE.Welcome.Shell.Settings,
   Atlas.IDE.Welcome.Shell.SettingsSection.Build,
-  Atlas.IDE.Welcome.Adapters.SettingsSection,
   Atlas.IDE.Welcome.Adapters.Discover,
   Atlas.IDE.Welcome.Shell.Composition.Startup,
-  Atlas.IDE.Base.Foundation.SettingsSections,
+  Atlas.Vcl.Options.Section,
   Atlas.IDE.Welcome.Page.Contract,
   Atlas.IDE.Welcome.Page.Hosting.Texts,
   Atlas.IDE.Welcome.Core.Texts,
@@ -226,7 +226,7 @@ begin
 end;
 
 /// <summary>Neuer Abschnitt „Willkommensseite“ für eine Optionsseite.</summary>
-function NewSettings: TAtlasWelcomeSettingsBody;
+function NewSettings: TAtlasOptionsSection;
 begin
   Result := TAtlasWelcomeSettingsBuild.NewSection(UnblockTips);
 end;
@@ -272,8 +272,7 @@ begin
   GScope.Provide(IAtlasAppliesSettings, mRef);
   GScope.Provide(IAtlasFollowsTheme, mRef);
   // Ab der Anmeldung: Die Seite lässt sich auch bei ausgeschaltetem Modul einstellen.
-  GScope.Provide(IAtlasSettingsSectionProvider, TAtlasIdeWelcomeSettings.Create(NewSettings) as
-    IAtlasSettingsSectionProvider);
+  TAtlasSettingsSectionAdapter.ProvideFrom(GScope, NewSettings);
   Result := True;
 end;
 

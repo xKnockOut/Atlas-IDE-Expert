@@ -441,7 +441,7 @@ Atlas.IDE.Welcome.Core.TipQueue.Tests
 Atlas.IDE.Welcome.Page.Hosting.Flow.Tests
 Atlas.IDE.Welcome.Page.Internals.Scroll.Tests
 Atlas.IDE.Welcome.Page.Internals.Layouts.Tests
-Atlas.IDE.Welcome.Core.OwnTileTable.Tests
+Atlas.IDE.Welcome.Page.Providers.OwnTileTable.Tests
 Atlas.IDE.Welcome.Page.Hosting.OwnTileTexts.Tests
 Atlas.IDE.Welcome.Page.Internals.OwnTileInput.Tests
 Atlas.IDE.Welcome.Page.Hosting.OwnTileQuery.Tests
@@ -2540,6 +2540,7 @@ Atlas.IDE.VersionControl.LineChanges.Hosting.Actions.Tests
 Atlas.IDE.VersionControl.LineChanges.Hosting.BaseView.Tests
 Atlas.IDE.VersionControl.Repository.Internals.Texts.Tests
 Atlas.IDE.Welcome.Page.Hosting.Texts.Tests
+Atlas.IDE.Welcome.Page.Hosting.SettingsTexts.Tests
 Atlas.IDE.Welcome.Core.Texts.Tests
 Atlas.IDE.Editor.Hover.Hosting.Layout.Tests
 Atlas.IDE.Editor.Hover.Hosting.Layout.Painter.Tests

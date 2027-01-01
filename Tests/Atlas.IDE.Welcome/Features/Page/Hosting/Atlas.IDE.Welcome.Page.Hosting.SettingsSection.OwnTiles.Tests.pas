@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Welcome.Shell.SettingsSection.OwnTiles.Tests;
+﻿unit Atlas.IDE.Welcome.Page.Hosting.SettingsSection.OwnTiles.Tests;
 
 // Optionsseite „Eigene Kacheln“ (#3807): Liste mit Häkchen, Knöpfe, Laden und Speichern. Der Dialog ist durch
 // OnEdit ersetzt.
@@ -9,7 +9,7 @@ uses
   DUnitX.TestFramework,
   Vcl.Forms,
   Atlas.Plugin.Settings.Contract.SectionHost,
-  Atlas.IDE.Welcome.Shell.SettingsSection.OwnTiles,
+  Atlas.IDE.Welcome.Page.Hosting.SettingsSection.OwnTiles,
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.OwnTiles.Contract,
   Atlas.Plugin.Settings.Contract.Store,
@@ -85,7 +85,8 @@ implementation
 uses
   Winapi.Windows,
   System.SysUtils,
-  Atlas.Plugin.OwnTiles.Store;
+  Atlas.Plugin.OwnTiles.Store,
+  Atlas.IDE.Welcome.Shell.PageAccess;
 
 const
   cPersonal = '[{"id":"bugs","title":"Fehler 2.6","type":"query","connection":"Firma","query":"Offen","saved":"7-1",' +
@@ -104,7 +105,7 @@ begin
   FFake := TFakeSettingsSectionHost.Create(FForm);
   FHost := FFake;
   FValues := TFakeSettingsValues.Create;
-  FPart := TAtlasWelcomeSettingsOwnTiles.Create;
+  FPart := TAtlasWelcomeSettingsOwnTiles.Create(TAtlasPageRules.NewOwnTileTable);
   FPart.OnEdit := Edit;
 end;
 

@@ -9,7 +9,7 @@
 /// „aus“. Eigene Kacheln (#3807) schalten mit; ihren Stand kennt die Liste der
 /// eigenen Kacheln, gefragt und gesetzt über TileHooks.
 /// Gespeichert werden Layouts, aktives Layout und Spalten in Save.</remarks>
-unit Atlas.IDE.Welcome.Shell.SettingsSection.Layouts;
+unit Atlas.IDE.Welcome.Page.Hosting.SettingsSection.Layouts;
 
 interface
 
@@ -23,7 +23,8 @@ uses
   Atlas.Plugin.Settings.Contract.SectionHost,
   Atlas.Vcl.Options.ChoiceBox,
   Atlas.IDE.Welcome.Page.Contract,
-  Atlas.IDE.Welcome.Page.Contract.Layouts;
+  Atlas.IDE.Welcome.Page.Contract.Layouts,
+  Atlas.IDE.Welcome.Page.Contract.SettingsPage;
 
 type
   /// <summary>Namen erfragen (Neu, Umbenennen); False bei Abbruch.</summary>
@@ -52,6 +53,7 @@ type
     cActiveKey = 'welcomePage.activeLayout';
     cColumnsKey = 'welcomePage.columns';
   private
+    FRules: TAtlasWelcomeSettingsRules;
     FLayouts: TAtlasWelcomeLayouts;
     FHost: IAtlasSettingsSectionHost;
     FChoice: TAtlasChoiceBox;
@@ -64,9 +66,6 @@ type
     FOnAskName: TAtlasWelcomeAskName;
     FOnConfirm: TAtlasWelcomeConfirm;
     FTileHooks: TAtlasWelcomeOwnTileHooks;
-    /// <summary>Knopf in AParent rechts neben AAfter, mit dem Abstand cButtonGap (logische Pixel).</summary>
-    function AddButton(AParent: TWinControl; AOwner: TComponent; AAfter: TControl; const ACaption: string;
-      AClick: TNotifyEvent): TButton;
     /// <summary>Schalter des Bereichs AId im Abschnitt; nil ohne.</summary>
     function SwitchOf(const AId: string): TCheckBox;
     /// <summary>Ist der Bereich AId laut Abschnitt sichtbar? False, wenn der Abschnitt ihn nicht kennt.</summary>
@@ -92,8 +91,8 @@ type
     /// <summary>„Löschen“: nach Rückfrage das aktive Layout löschen, nicht das letzte.</summary>
     procedure DeleteClick(Sender: TObject);
   public
-    /// <summary>Startet mit den vorgegebenen Layouts.</summary>
-    constructor Create;
+    /// <summary>Startet mit den vorgegebenen Layouts; ARules liest, schreibt und ändert sie.</summary>
+    constructor Create(const ARules: TAtlasWelcomeSettingsRules);
     /// <summary>Zeile der Auswahl über AHost; AOwner besitzt Auswahl und Knöpfe, AColumns ist die gebundene Zahl.
     /// ALeft ist die Lage der Auswahl in Gerätepixeln (bündig mit einem vorhandenen Feld).</summary>
     procedure Build(const AHost: IAtlasSettingsSectionHost; AOwner: TComponent; AColumns: TCustomEdit;
@@ -136,12 +135,10 @@ uses
   System.UITypes,
   Vcl.Dialogs,
   Atlas.IDE.Welcome.Page.Hosting.Texts,
-  Atlas.IDE.Welcome.Core.Texts,
+  Atlas.IDE.Welcome.Page.Hosting.SettingsTexts,
   Atlas.Plugin.OwnTiles.Store,
   Atlas.IDE.Welcome.Foundation.Ids,
-  Atlas.IDE.Welcome.Page.Contract.News,
-  Atlas.IDE.Welcome.Shell.LayoutSettings,
-  Atlas.IDE.Welcome.Shell.PageAccess;
+  Atlas.IDE.Welcome.Page.Contract.News;
 
 const
   cRowHeight = 28;
@@ -150,16 +147,9 @@ const
   cChoiceWidth = 180;
   cLabelTop = 5;
 
-{ TAtlasWelcomeSettingsLayouts }
-
-constructor TAtlasWelcomeSettingsLayouts.Create;
-begin
-  inherited Create;
-  FLayouts := TAtlasWelcomeLayouts.Defaults;
-end;
-
-function TAtlasWelcomeSettingsLayouts.AddButton(AParent: TWinControl; AOwner: TComponent; AAfter: TControl;
-  const ACaption: string; AClick: TNotifyEvent): TButton;
+/// <summary>Knopf in AParent rechts neben AAfter, mit dem Abstand cButtonGap (logische Pixel).</summary>
+function AddButton(AParent: TWinControl; AOwner: TComponent; AAfter: TControl; const ACaption: string;
+  AClick: TNotifyEvent): TButton;
 begin
   Result := TButton.Create(AOwner);
   Result.Parent := AParent;
@@ -170,13 +160,22 @@ begin
   Result.OnClick := AClick;
 end;
 
+{ TAtlasWelcomeSettingsLayouts }
+
+constructor TAtlasWelcomeSettingsLayouts.Create(const ARules: TAtlasWelcomeSettingsRules);
+begin
+  inherited Create;
+  FRules := ARules;
+  FLayouts := TAtlasWelcomeLayouts.Defaults;
+end;
+
 function TAtlasWelcomeSettingsLayouts.SwitchOf(const AId: string): TCheckBox;
 var
   mSetting: string;
   mSwitch: TAtlasWelcomeSwitch;
 begin
   Result := nil;
-  mSetting := TAtlasWelcomeCustomizing.SettingOf(AId);
+  mSetting := FRules.SettingOf(AId);
   for mSwitch in FSwitches do
   begin
     if (mSetting <> '') and SameText(mSwitch.Setting, mSetting) then
@@ -252,7 +251,7 @@ begin
   begin
     if SectionShown(mSlot.Id, mShown) then
     begin
-      Result := TAtlasPageRules.Layouts.WithVisible(Result, mSlot.Id, mShown);
+      Result := FRules.Layouts.WithVisible(Result, mSlot.Id, mShown);
     end;
   end;
 end;
@@ -264,7 +263,7 @@ begin
   mLayout := FLayouts.Current;
   if FColumns <> nil then
   begin
-    mLayout := TAtlasPageRules.Board.WithColumns(mLayout, EnsureRange(StrToIntDef(Trim(FColumns.Text), mLayout.Columns),
+    mLayout := FRules.Board.WithColumns(mLayout, EnsureRange(StrToIntDef(Trim(FColumns.Text), mLayout.Columns),
       TAtlasWelcomeLayout.cMinColumns, TAtlasWelcomeLayout.cMaxColumns));
   end;
   FLayouts := FLayouts.WithCurrent(WithShown(mLayout));
@@ -406,7 +405,7 @@ begin
   mRow := AHost.AddRow(cRowHeight, TArray<string>.Create(cActiveKey, cLayoutsKey)) as TWinControl;
   mCaption := TLabel.Create(AOwner);
   mCaption.Parent := mRow;
-  mCaption.Caption := TAtlasWelcomeHostStrings.Text(TAtlasWelcomeHostTextId.SettingsWelcomeActiveLayout);
+  mCaption.Caption := TAtlasWelcomeSettingsTexts.Text(TAtlasWelcomeSettingsTextId.ActiveLayout);
   mCaption.Left := 0;
   mCaption.Top := mCaption.ScaleValue(cLabelTop);
   // Ohne Fenster füllbar (TAtlasChoiceBox): Die IDE lädt die Seite, bevor sie ein übergeordnetes Fenster hat.
@@ -417,12 +416,12 @@ begin
   FChoice.Width := FChoice.ScaleValue(cChoiceWidth);
   FChoice.OnChange := ChoiceChange;
   FNew := AddButton(mRow, AOwner, FChoice,
-    TAtlasWelcomeHostStrings.Text(TAtlasWelcomeHostTextId.SettingsWelcomeLayoutNew),
+    TAtlasWelcomeSettingsTexts.Text(TAtlasWelcomeSettingsTextId.LayoutNew),
     NewClick);
   FRename := AddButton(mRow, AOwner, FNew,
-    TAtlasWelcomeHostStrings.Text(TAtlasWelcomeHostTextId.SettingsWelcomeLayoutRename), RenameClick);
+    TAtlasWelcomeSettingsTexts.Text(TAtlasWelcomeSettingsTextId.LayoutRename), RenameClick);
   FDelete := AddButton(mRow, AOwner, FRename,
-    TAtlasWelcomeHostStrings.Text(TAtlasWelcomeHostTextId.SettingsWelcomeLayoutDelete), DeleteClick);
+    TAtlasWelcomeSettingsTexts.Text(TAtlasWelcomeSettingsTextId.LayoutDelete), DeleteClick);
 end;
 
 procedure TAtlasWelcomeSettingsLayouts.Track(const ASwitches: TArray<TAtlasWelcomeSwitch>;
@@ -438,8 +437,8 @@ var
 begin
   // Wie TAtlasWelcomeCustomizing.Load: Spalten und Sichtbarkeit des aktiven Layouts aus den Einstellungen, die
   // die Seite in die gebundenen Felder und der Abschnitt in die Liste der eigenen Kacheln schon geladen hat.
-  FLayouts := TAtlasPageRules.Layouts.FromJson(AValues.ReadString(cLayoutsKey), AValues.ReadString(cActiveKey));
-  mLayout := TAtlasPageRules.Board.WithColumns(WithShown(FLayouts.Current), AValues.ReadInteger(cColumnsKey));
+  FLayouts := FRules.Layouts.FromJson(AValues.ReadString(cLayoutsKey), AValues.ReadString(cActiveKey));
+  mLayout := FRules.Board.WithColumns(WithShown(FLayouts.Current), AValues.ReadInteger(cColumnsKey));
   FLayouts := FLayouts.WithCurrent(mLayout);
   ShowLayouts(False);
 end;
@@ -447,7 +446,7 @@ end;
 procedure TAtlasWelcomeSettingsLayouts.Save(const AValues: IAtlasSettingsValues);
 begin
   Keep;
-  AValues.WriteString(cLayoutsKey, TAtlasPageRules.Layouts.ToJson(FLayouts));
+  AValues.WriteString(cLayoutsKey, FRules.Layouts.ToJson(FLayouts));
   AValues.WriteString(cActiveKey, FLayouts.ActiveName);
   AValues.WriteInteger(cColumnsKey, FLayouts.Current.Columns);
 end;

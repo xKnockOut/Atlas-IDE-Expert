@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Welcome.Core.OwnTileTable.Tests;
+﻿unit Atlas.IDE.Welcome.Page.Providers.OwnTileTable.Tests;
 
 // Tabelle „Eigene Kacheln“ der Optionsseite (#3807): persönliche Kacheln vor denen der .atlas, Anlegen, Kopieren,
 // Entfernen, Verschieben und Anzeigen; Kacheln der .atlas bleiben unverändert.
@@ -7,14 +7,14 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Atlas.IDE.Welcome.Core.OwnTileTable;
+  Atlas.IDE.Welcome.Page.Contract.SettingsPage;
 
 type
   [TestFixture]
   [Category('Atlas.IDE.Welcome')]
   TAtlasOwnTileTableTests = class
   private
-    FTable: TAtlasOwnTileTable;
+    FTable: IAtlasOwnTileTable;
     /// <summary>Kennungen der Zeilen in ihrer Reihenfolge, mit Komma; Kacheln der .atlas mit „*“.</summary>
     function Ids: string;
     /// <summary>Lädt ACount persönliche Notizen n1, n2 …</summary>
@@ -76,7 +76,8 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.OwnTiles.Contract,
-  Atlas.Plugin.OwnTiles.Store;
+  Atlas.Plugin.OwnTiles.Store,
+  Atlas.IDE.Welcome.Page.Providers.OwnTileTable;
 
 const
   cPersonal = '[{"id":"bugs","title":"Fehler","type":"query","query":"Offen","rows":5,"refresh":15},' +
@@ -100,7 +101,7 @@ end;
 
 procedure TAtlasOwnTileTableTests.TearDown;
 begin
-  FreeAndNil(FTable);
+  FTable := nil;
 end;
 
 function TAtlasOwnTileTableTests.Ids: string;
@@ -131,7 +132,7 @@ begin
   mTiles := nil;
   for mIndex := 1 to ACount do
   begin
-    mTile := TAtlasOwnTileTable.NewTile(TAtlasOwnTileKind.Note, 'Notiz');
+    mTile := FTable.NewTile(TAtlasOwnTileKind.Note, 'Notiz');
     mTile.Id := 'n' + IntToStr(mIndex);
     mTiles := mTiles + [mTile];
   end;
@@ -176,7 +177,7 @@ procedure TAtlasOwnTileTableTests.NewTileIsReadyToShow;
 var
   mTile: TAtlasOwnTile;
 begin
-  mTile := TAtlasOwnTileTable.NewTile(TAtlasOwnTileKind.Query, 'Offene Fehler');
+  mTile := FTable.NewTile(TAtlasOwnTileKind.Query, 'Offene Fehler');
   Assert.AreNotEqual('', mTile.Id);
   Assert.AreEqual('Offene Fehler', mTile.Title);
   Assert.IsTrue(mTile.Enabled);
@@ -191,7 +192,7 @@ var
   mTile: TAtlasOwnTile;
 begin
   FTable.Load(cPersonal, cTeam, '');
-  mTile := TAtlasOwnTileTable.NewTile(TAtlasOwnTileKind.Numbers, 'Zahlen');
+  mTile := FTable.NewTile(TAtlasOwnTileKind.Numbers, 'Zahlen');
   mTile.Id := 'neu';
   Assert.IsTrue(FTable.Add(mTile));
   Assert.AreEqual('bugs,todo,neu,links*', Ids);
@@ -207,7 +208,7 @@ begin
   Assert.IsTrue(FTable.Duplicate('Kopie'));
   Assert.IsFalse(FTable.CanAdd);
   Assert.IsFalse(FTable.Duplicate('Kopie'), 'Kopieren');
-  Assert.IsFalse(FTable.Add(TAtlasOwnTileTable.NewTile(TAtlasOwnTileKind.Note, 'Notiz')), 'Anlegen');
+  Assert.IsFalse(FTable.Add(FTable.NewTile(TAtlasOwnTileKind.Note, 'Notiz')), 'Anlegen');
   Assert.AreEqual(TAtlasOwnTiles.cMaxTiles + 1, Integer(Length(FTable.Rows)), 'zwölf und die der .atlas');
 end;
 
@@ -335,7 +336,7 @@ var
   mTile: TAtlasOwnTile;
 begin
   FTable.Load(cPersonal, cTeam, '');
-  mTile := TAtlasOwnTileTable.NewTile(TAtlasOwnTileKind.Note, 'Notiz');
+  mTile := FTable.NewTile(TAtlasOwnTileKind.Note, 'Notiz');
   mTile.Source := TAtlasOwnTileSource.Team;
   FTable.Replace(mTile);
   Assert.AreEqual('bugs,todo,links*', Ids);
@@ -386,7 +387,7 @@ begin
   Assert.AreEqual('links*', Ids);
   Assert.IsTrue(FTable.Note = TAtlasOwnTileNote.Unreadable, 'vor dem Hinweis zur .atlas');
   Assert.IsFalse(FTable.CanAdd);
-  Assert.IsFalse(FTable.Add(TAtlasOwnTileTable.NewTile(TAtlasOwnTileKind.Note, 'Notiz')), 'Anlegen');
+  Assert.IsFalse(FTable.Add(FTable.NewTile(TAtlasOwnTileKind.Note, 'Notiz')), 'Anlegen');
   Assert.IsFalse(FTable.Duplicate('Kopie'), 'Kopieren');
   Assert.AreEqual(cBroken, FTable.PersonalJson);
   FTable.Show(0, False);
