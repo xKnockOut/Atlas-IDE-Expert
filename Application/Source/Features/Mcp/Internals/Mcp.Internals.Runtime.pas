@@ -82,7 +82,6 @@ uses
   System.JSON,
   Atlas.Common.Architecture.Contract,
   Atlas.Common.Index.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.JsonRpc.CurrentRequest,
   Atlas.Common.Localization.Texts,
@@ -131,18 +130,6 @@ begin
     function(AUnitName: string): Boolean
     begin
       Result := mWorkspace.EnsureUnit(AUnitName);
-    end;
-end;
-
-function SettingsOf(const AWorkspace: IMcpWorkspace): TFunc<TServerSettings>;
-var
-  mWorkspace: IMcpWorkspace;
-begin
-  mWorkspace := AWorkspace;
-  Result :=
-    function: TServerSettings
-    begin
-      Result := mWorkspace.Settings;
     end;
 end;
 
@@ -318,7 +305,7 @@ end;
 
 procedure TMcpRuntime.RegisterPrompts;
 begin
-  FPrompts := TMcpPrompts.Create(FServer, SettingsOf(FHost.Workspace));
+  FPrompts := TMcpPrompts.Create(FServer, TMcpWorkspaceTools.SettingsOf(FHost.Workspace));
   FPrompts.ReadText := ReadSourceText;
   FPrompts.ResolveFile := ResolveFileOf(FTools.Guard);
   FPrompts.ResolveUnit := UnitFileOf(FHost.Workspace.Index, FHost.Workspace, FTools.Guard);

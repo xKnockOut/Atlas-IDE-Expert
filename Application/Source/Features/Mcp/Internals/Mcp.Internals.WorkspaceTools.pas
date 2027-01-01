@@ -8,6 +8,8 @@ unit Mcp.Internals.WorkspaceTools;
 interface
 
 uses
+  System.SysUtils,
+  Atlas.Common.Configuration.Contract,
   Mcp.Contract.Host,
   Mcp.Contract.Workspace,
   Mcp.Internals.CodeTools,
@@ -29,14 +31,14 @@ type
     procedure Free;
     /// <summary>Nur die Codewerkzeuge über AWorkspace mit dem Ordner ARoot; gehören dem Aufrufer.</summary>
     class function NewCode(const AWorkspace: IMcpWorkspace; const ARoot: string): TMcpCodeTools; static;
+    /// <summary>Einstellungen des Hauptprojekts von AWorkspace, beim Aufruf gelesen.</summary>
+    class function SettingsOf(const AWorkspace: IMcpWorkspace): TFunc<TServerSettings>; static;
   end;
 
 implementation
 
 uses
-  System.SysUtils,
   System.IOUtils,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.Semantics.Hints.Settings,
   Atlas.Common.Semantics.Rationale,
   Atlas.Common.Semantics.References,
@@ -198,19 +200,6 @@ begin
   Result.Audit := AuditOf(AHost.Audit);
 end;
 
-/// <summary>Einstellungen des Hauptprojekts von AWorkspace, beim Aufruf gelesen.</summary>
-function SettingsOf(const AWorkspace: IMcpWorkspace): TFunc<TServerSettings>;
-var
-  mWorkspace: IMcpWorkspace;
-begin
-  mWorkspace := AWorkspace;
-  Result :=
-    function: TServerSettings
-    begin
-      Result := mWorkspace.Settings;
-    end;
-end;
-
 { TMcpWorkspaceTools }
 
 class function TMcpWorkspaceTools.Create(const AHost: TMcpHost): TMcpWorkspaceTools;
@@ -227,6 +216,18 @@ begin
   Edit.Free;
   Code.Free;
   Index.Free;
+end;
+
+class function TMcpWorkspaceTools.SettingsOf(const AWorkspace: IMcpWorkspace): TFunc<TServerSettings>;
+var
+  mWorkspace: IMcpWorkspace;
+begin
+  mWorkspace := AWorkspace;
+  Result :=
+    function: TServerSettings
+    begin
+      Result := mWorkspace.Settings;
+    end;
 end;
 
 class function TMcpWorkspaceTools.NewCode(const AWorkspace: IMcpWorkspace; const ARoot: string): TMcpCodeTools;
