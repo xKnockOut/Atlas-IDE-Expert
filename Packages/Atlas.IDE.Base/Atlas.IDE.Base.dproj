@@ -266,6 +266,7 @@
         <DCCReference Include="..\Atlas.Vcl\Source\Options\Atlas.Vcl.Options.ChoiceBox.pas"/>
         <DCCReference Include="..\Atlas.Vcl\Source\Options\Atlas.Vcl.Options.FileDialog.pas"/>
         <DCCReference Include="..\Atlas.Vcl\Source\Options\Atlas.Vcl.Options.Group.pas"/>
+        <DCCReference Include="..\Atlas.Vcl\Source\Options\Atlas.Vcl.Options.Section.pas"/>
         <DCCReference Include="..\Atlas.Vcl\Source\Popup\Atlas.Vcl.Popup.Accessibility.pas"/>
         <DCCReference Include="..\Atlas.Vcl\Source\Popup\Atlas.Vcl.Popup.Contract.pas"/>
         <DCCReference Include="..\Atlas.Vcl\Source\Popup\Atlas.Vcl.Popup.Draw.pas"/>
@@ -829,6 +830,7 @@
         <DCCReference Include="Source\Core\Modules\Atlas.IDE.Base.Core.Modules.Handshake.pas"/>
         <DCCReference Include="Source\Core\Modules\Atlas.IDE.Base.Core.Modules.KnownPackages.pas"/>
         <DCCReference Include="Source\Core\Modules\Atlas.IDE.Base.Core.ModuleHosting.pas"/>
+        <DCCReference Include="..\Atlas.Plugin\Source\Settings\Contract\Atlas.Plugin.Settings.Contract.SectionHost.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Settings\Contract\Atlas.Plugin.Settings.Contract.Store.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.StoreValues.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.SettingsSections.pas"/>

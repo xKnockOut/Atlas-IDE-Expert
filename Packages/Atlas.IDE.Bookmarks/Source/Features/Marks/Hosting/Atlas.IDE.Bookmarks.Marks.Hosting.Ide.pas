@@ -4,16 +4,20 @@
 /// Erfüllt IAtlasMarksIde (Vertrag des Features Marks) für die Logik der Notizen und Lesezeichen: aktive
 /// Editoransicht und IDE-Lesezeichen (Open Tools API), Dialoge für Namen und Notizen, Rückfragen, die Palette
 /// „Gehe zu Lesezeichen…“ (TAtlasPaletteWindow über dem Popup-Bereich von Base) und das Seitenfenster „Lesezeichen“
-/// (TAtlasIdeBookmarksWindow). Einen neuen Inhalt des Seitenfensters verdrahtet es mit IAtlasMarksAccess und meldet
-/// ihn dort (WindowReady); dazu die Codevorschau beim Überfahren der Liste (#2560, TAtlasListPreview) sowie
-/// Eingaben und Leiste der Code-Rundgänge (#2551, TAtlasIdeTourBar). Nur im Hauptthread verwenden.</remarks>
+/// (TAtlasFrameDock mit TAtlasBookmarksFrame), das ihm von PrepareWindow bis ReleaseWindow gehört. Einen neuen Inhalt
+/// des Seitenfensters verdrahtet es mit IAtlasMarksAccess und meldet ihn dort (WindowReady); dazu die Codevorschau
+/// beim Überfahren der Liste (#2560, TAtlasListPreview) sowie Eingaben und Leiste der Code-Rundgänge (#2551,
+/// TAtlasIdeTourBar). Nur im Hauptthread verwenden.</remarks>
 unit Atlas.IDE.Bookmarks.Marks.Hosting.Ide;
 
 interface
 
 uses
   System.SysUtils,
+  Atlas.Plugin.ActivityBar.Contract,
+  Atlas.ToolsApi.Windows.FrameDock,
   Atlas.IDE.Bookmarks.Marks.Contract,
+  Atlas.IDE.Bookmarks.Marks.Hosting.Frame,
   Atlas.IDE.Bookmarks.Marks.Hosting.TourBar;
 
 type
@@ -21,8 +25,12 @@ type
   private
     FBase: TAtlasMarksBase;
     FAccess: IAtlasMarksAccess;
+    /// <summary>Seitenfenster „Lesezeichen“ von PrepareWindow bis ReleaseWindow, sonst nil.</summary>
+    FWindow: TAtlasFrameDock;
     /// <summary>Leiste der Code-Rundgänge; erst beim ersten Rundgang angelegt.</summary>
     FTourBar: TAtlasIdeTourBar;
+    /// <summary>Inhalt des Seitenfensters; nil ohne Fenster oder Inhalt.</summary>
+    function WindowFrame: TAtlasBookmarksFrame;
   public
     /// <summary>ABase: Popup-Bereich für die Palette; AAccess: Logik für das Seitenfenster.</summary>
     constructor Create(const ABase: TAtlasMarksBase; const AAccess: IAtlasMarksAccess);
@@ -56,6 +64,8 @@ type
     /// <inheritdoc/>
     procedure HideWindow;
     /// <inheritdoc/>
+    procedure DockWindow(ASide: TAtlasActivitySide);
+    /// <inheritdoc/>
     procedure ThemeWindow;
     /// <inheritdoc/>
     procedure FillWindow(const ACurrentFile: string; const AMarks: TArray<TAtlasBookmarkView>;
@@ -87,11 +97,9 @@ uses
   Atlas.IDE.Bookmarks.Marks.Hosting.Texts,
   Atlas.IDE.Bookmarks.Marks.Hosting.Dialog,
   Atlas.IDE.Bookmarks.Marks.Hosting.NoteDialog,
-  Atlas.IDE.Bookmarks.Marks.Hosting.Frame,
   Atlas.Plugin.Editor.Contract,
   Atlas.IDE.Bookmarks.Marks.Hosting.GroupView,
-  Atlas.IDE.Bookmarks.Marks.Hosting.ListPreview,
-  Atlas.IDE.Bookmarks.Marks.Hosting.Window;
+  Atlas.IDE.Bookmarks.Marks.Hosting.ListPreview;
 
 /// <summary>Aktive Editoransicht mit Datei; nil ohne.</summary>
 function ActiveView: IOTAEditView;
@@ -214,14 +222,20 @@ end;
 
 /// <summary>Meldung für neue Frames: verdrahten und füllen. Eigene Routine, damit die anonyme Methode nur den
 /// Zugang festhält.</summary>
-function FrameHandler(const AAccess: IAtlasMarksAccess): TProc<TAtlasBookmarksFrame>;
+function FrameHandler(const AAccess: IAtlasMarksAccess): TProc<TCustomFrame>;
 begin
   Result :=
-    procedure(AFrame: TAtlasBookmarksFrame)
+    procedure(AFrame: TCustomFrame)
     begin
-      WireFrame(AFrame, AAccess);
+      WireFrame(AFrame as TAtlasBookmarksFrame, AAccess);
       AAccess.WindowReady;
     end;
+end;
+
+/// <summary>Titel des Seitenfensters in der aktuellen Sprache.</summary>
+function WindowCaption: string;
+begin
+  Result := TAtlasMarksViewTexts.Text(TAtlasMarksViewTextId.BookmarksCaption);
 end;
 
 { TAtlasMarksIde }
@@ -236,6 +250,7 @@ end;
 destructor TAtlasMarksIde.Destroy;
 begin
   FreeAndNil(FTourBar);
+  ReleaseWindow;
   FAccess := nil;
   inherited Destroy;
 end;
@@ -388,39 +403,58 @@ begin
   mView.Paint;
 end;
 
+function TAtlasMarksIde.WindowFrame: TAtlasBookmarksFrame;
+begin
+  Result := nil;
+  if FWindow <> nil then
+  begin
+    Result := FWindow.Frame as TAtlasBookmarksFrame;
+  end;
+end;
+
 procedure TAtlasMarksIde.PrepareWindow;
 begin
-  TAtlasIdeBookmarksWindow.Prepare(FrameHandler(FAccess));
+  if FWindow = nil then
+  begin
+    // Die Kennung steht im gespeicherten Desktop der Benutzer.
+    FWindow := TAtlasFrameDock.Create('AtlasBookmarks', WindowCaption, TAtlasBookmarksFrame, FrameHandler(FAccess));
+  end;
 end;
 
 procedure TAtlasMarksIde.ReleaseWindow;
 begin
-  TAtlasIdeBookmarksWindow.Release;
+  FreeAndNil(FWindow);
 end;
 
 function TAtlasMarksIde.WindowVisible: Boolean;
 begin
-  Result := TAtlasIdeBookmarksWindow.Visible;
+  Result := TAtlasFrameDock.IsShown(FWindow);
 end;
 
 function TAtlasMarksIde.WindowOpen: Boolean;
 begin
-  Result := TAtlasIdeBookmarksWindow.ExistingFrame <> nil;
+  Result := WindowFrame <> nil;
 end;
 
 function TAtlasMarksIde.ShowWindow: Boolean;
 begin
-  Result := TAtlasIdeBookmarksWindow.Show <> nil;
+  PrepareWindow;
+  Result := FWindow.Show <> nil;
 end;
 
 procedure TAtlasMarksIde.HideWindow;
 begin
-  TAtlasIdeBookmarksWindow.Hide;
+  TAtlasFrameDock.HideIfAny(FWindow);
+end;
+
+procedure TAtlasMarksIde.DockWindow(ASide: TAtlasActivitySide);
+begin
+  TAtlasFrameDock.DockIfAny(FWindow, ASide);
 end;
 
 procedure TAtlasMarksIde.ThemeWindow;
 begin
-  TAtlasIdeBookmarksWindow.ApplyTheme;
+  TAtlasFrameDock.ThemeIfAny(FWindow);
 end;
 
 procedure TAtlasMarksIde.FillWindow(const ACurrentFile: string; const AMarks: TArray<TAtlasBookmarkView>;
@@ -428,7 +462,7 @@ procedure TAtlasMarksIde.FillWindow(const ACurrentFile: string; const AMarks: TA
 var
   mFrame: TAtlasBookmarksFrame;
 begin
-  mFrame := TAtlasIdeBookmarksWindow.ExistingFrame;
+  mFrame := WindowFrame;
   if mFrame = nil then
   begin
     Exit;
@@ -444,7 +478,7 @@ procedure TAtlasMarksIde.FocusWindow;
 var
   mFrame: TAtlasBookmarksFrame;
 begin
-  mFrame := TAtlasIdeBookmarksWindow.ExistingFrame;
+  mFrame := WindowFrame;
   if (mFrame <> nil) and mFrame.Filter.CanFocus then
   begin
     mFrame.Filter.SetFocus;

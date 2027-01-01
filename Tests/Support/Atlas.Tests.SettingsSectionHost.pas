@@ -10,7 +10,7 @@ uses
   System.Classes,
   Vcl.Controls,
   Vcl.Forms,
-  Atlas.IDE.Base.Foundation.SettingsSections;
+  Atlas.Plugin.Settings.Contract.SectionHost;
 
 type
   /// <summary>Bausteine der Optionsseite auf einem Formular.</summary>
