@@ -292,9 +292,6 @@ begin
   end;
 end;
 
-initialization
-  TDUnitX.RegisterTestFixture(TAtlasDialogFlowTests);
-
 procedure TAtlasDialogFlowTests.OwnerRunsAndClosesItsService;
 var
   mLog: TFlowLog;
@@ -323,5 +320,8 @@ begin
       TAtlasDialogs.Close(nil);
     end);
 end;
+
+initialization
+  TDUnitX.RegisterTestFixture(TAtlasDialogFlowTests);
 
 end.
