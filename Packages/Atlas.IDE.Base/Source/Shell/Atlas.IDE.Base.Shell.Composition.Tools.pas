@@ -158,7 +158,7 @@ begin
   begin
     Exit;
   end;
-  TAtlasIdeRename.Execute(Manager.ActiveSession,
+  TAtlasIdeRename.Execute(ActiveSession,
     TAtlasUnopenedPolicies.FromSetting(PluginSettings.Current.OpenForEdits), Warnings());
 end;
 

@@ -379,7 +379,6 @@ Atlas.IDE.Search.Find.Hosting.Editor
 Atlas.IDE.Search.Find.Hosting.FileSearch
 Atlas.IDE.Search.Find.Hosting.FormHitMessage
 Atlas.IDE.Search.Find.Hosting.FormHits
-Atlas.IDE.Search.Find.Hosting.HistoryFile
 Atlas.IDE.Search.Find.Hosting.Keep
 Atlas.IDE.Search.Find.Hosting.Painter
 Atlas.IDE.Search.Find.Hosting.Replacing

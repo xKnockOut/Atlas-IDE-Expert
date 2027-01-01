@@ -15,7 +15,7 @@ type
     /// <summary>Erfundenes Package: Der Test hält nichts im Speicher fest.</summary>
     cModule = $5B5B0000;
   private
-    FPinned: TArray<HMODULE>;
+    FPinned: TArray<NativeUInt>;
   public
     [Setup]
     procedure Setup;
@@ -25,6 +25,9 @@ type
     procedure UnknownModuleIsSafe;
     [Test]
     procedure MarkUnsafeKeepsReasonsAndPinsOnce;
+    /// <summary>Still festgehalten: kein Grund zur Warnung, ein späteres MarkUnsafe warnt weiter.</summary>
+    [Test]
+    procedure KeepLoadedPinsWithoutReason;
   end;
 
 implementation
@@ -38,7 +41,7 @@ procedure TAtlasUnloadSafetyTests.Setup;
 begin
   FPinned := nil;
   TAtlasUnloadSafety.ResetForTests(
-    procedure(AModule: HMODULE)
+    procedure(AModule: NativeUInt)
     begin
       FPinned := FPinned + [AModule];
     end);
@@ -66,6 +69,15 @@ begin
   Assert.AreEqual(2, Integer(Length(TAtlasUnloadSafety.Reasons)));
   Assert.AreEqual('zweiter Grund', TAtlasUnloadSafety.Reasons[1]);
   Assert.AreEqual(1, Integer(Length(FPinned)));
+end;
+
+procedure TAtlasUnloadSafetyTests.KeepLoadedPinsWithoutReason;
+begin
+  TAtlasUnloadSafety.KeepLoaded(cModule, 'Test');
+  TAtlasUnloadSafety.KeepLoaded(0, 'ohne Package');
+  Assert.AreEqual(1, Integer(Length(FPinned)));
+  Assert.IsTrue(TAtlasUnloadSafety.IsSafe(cModule));
+  Assert.AreEqual(0, Integer(Length(TAtlasUnloadSafety.Reasons)));
 end;
 
 initialization
