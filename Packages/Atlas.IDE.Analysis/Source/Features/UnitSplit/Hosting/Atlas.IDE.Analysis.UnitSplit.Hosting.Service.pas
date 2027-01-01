@@ -20,13 +20,16 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.Plugin.Lsp.BackgroundRequest,
   Atlas.IDE.Analysis.UnitSplit.Contract;
 
 type
+  /// <summary>Ablauf „Unit aufteilen“ vom Vorschlag bis zum Anwenden; gehört der Shell.</summary>
   TAtlasIdeUnitSplit = class
-  private class var
+  private
     FServices: TAtlasUnitSplitServices;
-    FInstalled: Boolean;
+    /// <summary>Gilt, solange dieses Objekt lebt: Nachgereichtes und Antworten prüfen es.</summary>
+    FAlive: IAtlasRequestAlive;
     /// <summary>Nummer der letzten Anfrage; ältere Antworten fallen weg.</summary>
     FRequest: Integer;
     /// <summary>Ein Lauf vom Vorschlag bis zum Anwenden; ein zweiter Aufruf solange tut nichts.</summary>
@@ -35,35 +38,33 @@ type
     FDialog: TObject;
     FUri: string;
     FFileName: string;
-  private
-    /// <summary>Zeigt AText über den Dienst Message, solange der Dienst eingerichtet ist.</summary>
-    class procedure Message(const AText: string); static;
-    /// <summary>Schickt ACommand mit AArguments an den Server; False, wenn nicht eingerichtet oder nicht
-    /// gesendet.</summary>
-    class function Run(const ACommand, AArguments: string; const ADone: TProc<string>): Boolean; static;
+    /// <summary>Zeigt AText über den Dienst Message; nichts ohne ihn.</summary>
+    procedure Message(const AText: string);
+    /// <summary>Schickt ACommand mit AArguments an den Server; False, wenn nicht gesendet.</summary>
+    function Run(const ACommand, AArguments: string; const ADone: TProc<string>): Boolean;
     /// <summary>Vorschlag angekommen: zeigt den Dialog (über die Warteschlange) oder meldet „keine Antwort“; veraltete
     /// fallen weg.</summary>
-    class procedure ProposalArrived(ARequest: Integer; const AAnswer: string); static;
+    procedure ProposalArrived(ARequest: Integer; const AAnswer: string);
     /// <summary>Zeigt den modalen Dialog zum Vorschlag AModel und wendet bei mrOk die Gruppen an.</summary>
-    class procedure ShowDialog(const AModel: TAtlasUnitSplitModel); static;
+    procedure ShowDialog(const AModel: TAtlasUnitSplitModel);
     /// <summary>Lässt den Server die Zuordnung AModel neu rechnen; ältere Antworten fallen dann weg.</summary>
-    class procedure Recalculate(const AModel: TAtlasUnitSplitModel); static;
+    procedure Recalculate(const AModel: TAtlasUnitSplitModel);
     /// <summary>Neu gerechnete Zuordnung angekommen: reicht sie an den offenen Dialog; veraltete fallen weg.</summary>
-    class procedure RecalculationArrived(ARequest: Integer; const AAnswer: string); static;
+    procedure RecalculationArrived(ARequest: Integer; const AAnswer: string);
     /// <summary>Fragt atlas.server.splitUnit.apply nach der Änderung für die Gruppen aus AModel.</summary>
-    class procedure ApplyGroups(const AModel: TAtlasUnitSplitModel); static;
+    procedure ApplyGroups(const AModel: TAtlasUnitSplitModel);
     /// <summary>Änderung angekommen: wendet den WorkspaceEdit an und meldet Warnungen und Ergebnis; veraltete fallen
     /// weg.</summary>
-    class procedure EditArrived(ARequest: Integer; const AModel: TAtlasUnitSplitModel; const AAnswer: string); static;
+    procedure EditArrived(ARequest: Integer; const AModel: TAtlasUnitSplitModel; const AAnswer: string);
   public
-    /// <summary>Richtet den Dienst mit den Diensten AServices ein.</summary>
-    class procedure Install(const AServices: TAtlasUnitSplitServices); static;
-    /// <summary>Löst die Dienste, verwirft laufende Antworten und schließt einen offenen Dialog.</summary>
-    class procedure Uninstall; static;
+    /// <summary>AServices: Server, Protokoll, Änderungen am Code und Meldungen von Base.</summary>
+    constructor Create(const AServices: TAtlasUnitSplitServices);
+    /// <summary>Verwirft laufende Antworten und schließt einen offenen Dialog.</summary>
+    destructor Destroy; override;
     /// <summary>Die Absicherung „Unit aufteilen“ hat nicht ausgelöst.</summary>
     class function Enabled: Boolean; static;
     /// <summary>Vorschlag für die Unit im Editor holen und den Dialog zeigen.</summary>
-    class procedure Execute; static;
+    procedure Execute;
   end;
 
 implementation
@@ -73,6 +74,7 @@ uses
   System.JSON,
   System.Generics.Collections, // Inline-Funktionen von TJSONObject (H2443)
   Atlas.Text.Json,
+  Atlas.Plugin.Calls.Optional,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Lsp.Session,
@@ -117,25 +119,23 @@ end;
 
 { TAtlasIdeUnitSplit }
 
-class procedure TAtlasIdeUnitSplit.Message(const AText: string);
+procedure TAtlasIdeUnitSplit.Message(const AText: string);
 begin
-  // Ohne Meldungsansicht (Abbau läuft) bleibt die Meldung still.
-  if FInstalled and Assigned(FServices.Message) then
-  begin
-    FServices.Message(AText);
-  end;
+  TAtlasCalls.Send(FServices.Message, AText);
 end;
 
-class function TAtlasIdeUnitSplit.Run(const ACommand, AArguments: string; const ADone: TProc<string>): Boolean;
+function TAtlasIdeUnitSplit.Run(const ACommand, AArguments: string; const ADone: TProc<string>): Boolean;
 begin
-  Result := FInstalled and Assigned(FServices.Run) and FServices.Run(ACommand, AArguments, cTimeoutMs, ADone);
+  Result := Assigned(FServices.Run) and FServices.Run(ACommand, AArguments, cTimeoutMs, ADone);
 end;
 
-class procedure TAtlasIdeUnitSplit.Execute;
+procedure TAtlasIdeUnitSplit.Execute;
 var
+  mAlive: IAtlasRequestAlive;
   mRequest: Integer;
 begin
-  if not FInstalled or not Enabled or FBusy then
+  mAlive := FAlive;
+  if not Enabled or FBusy then
   begin
     Exit;
   end;
@@ -163,7 +163,10 @@ begin
   if not Run(cAtlasUnitSplitCommand, FServices.Protocol.Arguments(FUri, Default(TAtlasUnitSplitModel), False),
     procedure(AAnswer: string)
     begin
-      ProposalArrived(mRequest, AAnswer);
+      if mAlive.Alive then
+      begin
+        ProposalArrived(mRequest, AAnswer);
+      end;
     end) then
   begin
     FBusy := False;
@@ -171,11 +174,13 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeUnitSplit.ProposalArrived(ARequest: Integer; const AAnswer: string);
+procedure TAtlasIdeUnitSplit.ProposalArrived(ARequest: Integer; const AAnswer: string);
 var
+  mAlive: IAtlasRequestAlive;
   mModel: TAtlasUnitSplitModel;
 begin
-  if not FInstalled or (ARequest <> FRequest) then
+  mAlive := FAlive;
+  if ARequest <> FRequest then
   begin
     Exit;
   end;
@@ -189,7 +194,11 @@ begin
   TAtlasMainThread.ForceQueue(TAtlasFeature.UnitSplit,
     procedure
     begin
-      if FInstalled and (ARequest = FRequest) then
+      if not mAlive.Alive then
+      begin
+        Exit;
+      end;
+      if ARequest = FRequest then
       begin
         ShowDialog(mModel);
       end
@@ -200,13 +209,15 @@ begin
     end);
 end;
 
-class procedure TAtlasIdeUnitSplit.ShowDialog(const AModel: TAtlasUnitSplitModel);
+procedure TAtlasIdeUnitSplit.ShowDialog(const AModel: TAtlasUnitSplitModel);
 var
   mDialog: TAtlasUnitSplitDialog;
   mRecalculate: TAtlasUnitSplitRecalculate;
   mResult: TModalResult;
   mModel: TAtlasUnitSplitModel;
+  mAlive: IAtlasRequestAlive;
 begin
+  mAlive := FAlive;
   mDialog := TAtlasUnitSplitDialog.CreateDialog(nil, FServices.Protocol, AModel);
   try
     mRecalculate := Recalculate;
@@ -215,15 +226,23 @@ begin
     try
       mResult := mDialog.ShowModal;
     finally
-      FDialog := nil;
-      // Antworten zum Dialog fallen jetzt weg.
-      Inc(FRequest);
+      // Beim Entladen gibt es dieses Objekt nicht mehr, der Dialog läuft nur noch aus.
+      if mAlive.Alive then
+      begin
+        FDialog := nil;
+        // Antworten zum Dialog fallen jetzt weg.
+        Inc(FRequest);
+      end;
     end;
     mModel := mDialog.Model;
   finally
     mDialog.Free;
   end;
-  if (mResult <> mrOk) or not FInstalled then
+  if not mAlive.Alive then
+  begin
+    Exit;
+  end;
+  if mResult <> mrOk then
   begin
     FBusy := False;
     Exit;
@@ -231,31 +250,32 @@ begin
   ApplyGroups(mModel);
 end;
 
-class procedure TAtlasIdeUnitSplit.Recalculate(const AModel: TAtlasUnitSplitModel);
+procedure TAtlasIdeUnitSplit.Recalculate(const AModel: TAtlasUnitSplitModel);
 var
+  mAlive: IAtlasRequestAlive;
   mRequest: Integer;
 begin
-  if not FInstalled then
-  begin
-    Exit;
-  end;
+  mAlive := FAlive;
   Inc(FRequest);
   mRequest := FRequest;
   if not Run(cAtlasUnitSplitCommand, FServices.Protocol.Arguments(FUri, AModel, True),
     procedure(AAnswer: string)
     begin
-      RecalculationArrived(mRequest, AAnswer);
+      if mAlive.Alive then
+      begin
+        RecalculationArrived(mRequest, AAnswer);
+      end;
     end) and (FDialog <> nil) then
   begin
     TAtlasUnitSplitDialog(FDialog).ShowError(TAtlasUnitSplitStrings.Text(TAtlasUnitSplitTextId.UnitSplitNoServer));
   end;
 end;
 
-class procedure TAtlasIdeUnitSplit.RecalculationArrived(ARequest: Integer; const AAnswer: string);
+procedure TAtlasIdeUnitSplit.RecalculationArrived(ARequest: Integer; const AAnswer: string);
 var
   mModel: TAtlasUnitSplitModel;
 begin
-  if not FInstalled or (ARequest <> FRequest) or (FDialog = nil) then
+  if (ARequest <> FRequest) or (FDialog = nil) then
   begin
     Exit;
   end;
@@ -267,16 +287,21 @@ begin
   TAtlasUnitSplitDialog(FDialog).ShowModel(mModel);
 end;
 
-class procedure TAtlasIdeUnitSplit.ApplyGroups(const AModel: TAtlasUnitSplitModel);
+procedure TAtlasIdeUnitSplit.ApplyGroups(const AModel: TAtlasUnitSplitModel);
 var
+  mAlive: IAtlasRequestAlive;
   mRequest: Integer;
 begin
+  mAlive := FAlive;
   Inc(FRequest);
   mRequest := FRequest;
   if not Run(cAtlasUnitSplitApplyCommand, FServices.Protocol.Arguments(FUri, AModel, True),
     procedure(AAnswer: string)
     begin
-      EditArrived(mRequest, AModel, AAnswer);
+      if mAlive.Alive then
+      begin
+        EditArrived(mRequest, AModel, AAnswer);
+      end;
     end) then
   begin
     FBusy := False;
@@ -284,7 +309,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeUnitSplit.EditArrived(ARequest: Integer; const AModel: TAtlasUnitSplitModel;
+procedure TAtlasIdeUnitSplit.EditArrived(ARequest: Integer; const AModel: TAtlasUnitSplitModel;
   const AAnswer: string);
 var
   mEdit: TLspWorkspaceEdit;
@@ -292,8 +317,12 @@ var
   mWarning, mHint: string;
   mOutcome: TAtlasWorkspaceEditResult;
   mFiles: Integer;
+  mAlive: IAtlasRequestAlive;
+  mCodeEdits: IAtlasCodeEdits;
 begin
-  if not FInstalled or (ARequest <> FRequest) then
+  mAlive := FAlive;
+  mCodeEdits := FServices.CodeEdits;
+  if ARequest <> FRequest then
   begin
     Exit;
   end;
@@ -309,13 +338,14 @@ begin
   end;
   mHint := TAtlasUnitSplitStrings.Fmt(TAtlasUnitSplitTextId.UnitSplitPreviewHint,
     [mFiles, mEdit.EditCount, Length(mEdit.Files)]);
-  if (FServices.CodeEdits = nil) or not FServices.CodeEdits.Confirm(
+  // Die Vorschau ist modal: Wird das Modul solange entladen, gibt es dieses Objekt danach nicht mehr.
+  if (mCodeEdits = nil) or not mCodeEdits.Confirm(
     TAtlasUnitSplitStrings.Fmt(TAtlasUnitSplitTextId.UnitSplitTitle, [AModel.UnitName]), mHint,
-    TAtlasUnitSplitStrings.Text(TAtlasUnitSplitTextId.UnitSplitApply), mEdit) then
+    TAtlasUnitSplitStrings.Text(TAtlasUnitSplitTextId.UnitSplitApply), mEdit) or not mAlive.Alive then
   begin
     Exit;
   end;
-  mOutcome := FServices.CodeEdits.Apply(mEdit, TAtlasUnopenedPolicy.OpenInEditor,
+  mOutcome := mCodeEdits.Apply(mEdit, TAtlasUnopenedPolicy.OpenInEditor,
     TAtlasUnitSplitStrings.Fmt(TAtlasUnitSplitTextId.UnitSplitTitle, [AModel.UnitName]));
   if mOutcome.Error <> '' then
   begin
@@ -325,23 +355,23 @@ begin
   Message(TAtlasUnitSplitStrings.Fmt(TAtlasUnitSplitTextId.UnitSplitDone, [AModel.UnitName, Length(AModel.Groups)]));
 end;
 
-class procedure TAtlasIdeUnitSplit.Install(const AServices: TAtlasUnitSplitServices);
+constructor TAtlasIdeUnitSplit.Create(const AServices: TAtlasUnitSplitServices);
 begin
+  inherited Create;
+  FAlive := TAtlasRequestAlive.Create;
   FServices := AServices;
-  FBusy := False;
-  FInstalled := True;
 end;
 
-class procedure TAtlasIdeUnitSplit.Uninstall;
+destructor TAtlasIdeUnitSplit.Destroy;
 begin
   // Antworten, die noch unterwegs sind, fallen weg; ein offener Dialog schließt ohne Anwenden.
-  Inc(FRequest);
-  FInstalled := False;
+  FAlive.Kill;
   if FDialog <> nil then
   begin
+    TAtlasUnitSplitDialog(FDialog).OnRecalculate := nil;
     TAtlasUnitSplitDialog(FDialog).ModalResult := mrCancel;
   end;
-  FServices := Default(TAtlasUnitSplitServices);
+  inherited Destroy;
 end;
 
 class function TAtlasIdeUnitSplit.Enabled: Boolean;

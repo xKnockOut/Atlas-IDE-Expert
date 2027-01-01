@@ -20,10 +20,10 @@
 ///   schreibt HTML, Markdown oder JSON nach der Endung, auf der Ebene des
 ///   Fensters.
 /// - Doppelklick springt zur Methode bzw. Unit; „Auswirkungen anzeigen“ setzt
-///   den Cursor auf den Namen der Methode und ruft AOnImpact aus Install
+///   den Cursor auf den Namen der Methode und ruft AOnImpact
 ///   (#1120).
 /// - hotspots.enabled aus schließt das Fenster.
-/// Den Server erreicht der Dienst über ARun (Install), damit er die
+/// Den Server erreicht der Dienst über ARun, damit er die
 /// Zusammensetzung des Plugins nicht kennen muss. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Analysis.Hotspots.Hosting.Service;
 
@@ -31,7 +31,11 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Analysis.Hotspots.Contract;
+  Vcl.ExtCtrls,
+  Atlas.Plugin.Lsp.BackgroundRequest,
+  Atlas.IDE.Analysis.Hotspots.Contract,
+  Atlas.IDE.Analysis.Hotspots.Hosting.Frame,
+  Atlas.IDE.Analysis.Hotspots.Hosting.Window;
 
 type
   /// <summary>Befehl des Servers im Hintergrund (nebenläufig zu anderen Befehlen); ADone bekommt die Antwort
@@ -39,22 +43,67 @@ type
   TAtlasHotspotsRun = reference to function(const ACommand, AArgumentsJson: string; ATimeoutMs: Cardinal;
     const ADone: TProc<string>): Boolean;
 
+  /// <summary>Dienst zum Fenster „Atlas-Hotspots“; gehört der Shell.</summary>
   TAtlasIdeHotspots = class
-  private class var
-    FState: TObject;
+  private type
+    /// <summary>Gelesene Antwort von atlas.hotspots.</summary>
+    TAnswer = record
+      Parsed: Boolean;
+      Enabled: Boolean;
+      HasVcs: Boolean;
+      Message: string;
+      Model: TAtlasHotspotModel;
+    end;
+  private
+    FRun: TAtlasHotspotsRun;
+    FProtocol: IAtlasHotspotsProtocol;
+    FOnImpact: TProc;
+    /// <summary>Andockfenster; lebt so lange wie dieses Objekt.</summary>
+    FWindow: TAtlasIdeHotspotsWindow;
+    /// <summary>Gilt, solange dieses Objekt lebt: Nachgereichtes und Antworten prüfen es.</summary>
+    FAlive: IAtlasRequestAlive;
+    /// <summary>Nummer der letzten Anfrage; ältere Antworten fallen weg.</summary>
+    FRequest: Integer;
+    /// <summary>Eine Anfrage läuft (Antwort steht aus).</summary>
+    FPending: Boolean;
+    /// <summary>Zeitraum und Mindestzahl, mit denen zuletzt gefragt wurde.</summary>
+    FMonths: Integer;
+    FMinCommits: Integer;
+    /// <summary>Fragt nach, solange der Server rechnet; nur im Hauptthread.</summary>
+    FPoll: TTimer;
+    /// <summary>Verbindet einen neuen Frame mit diesem Dienst.</summary>
+    procedure Wire(AFrame: TAtlasHotspotsFrame);
+    /// <summary>Der Server rechnete noch: noch einmal fragen.</summary>
+    procedure PollTimer(Sender: TObject);
+    /// <summary>atlas.hotspots fragen; ARefresh verlangt eine neue Rechnung.</summary>
+    procedure Request(ARefresh: Boolean);
+    /// <summary>Empfänger der Antwort auf die Anfrage ARequest; liest sie im Thread der Antwort.</summary>
+    function AnswerHandler(ARequest: Integer): TProc<string>;
+    /// <summary>Antwort auf die Anfrage ARequest im Hauptthread zeigen.</summary>
+    procedure ShowAnswer(ARequest: Integer; const AAnswer: TAnswer);
+    /// <summary>True, wenn Zeitraum oder Kopplung anders eingestellt sind als bei der letzten Anfrage.</summary>
+    function SettingsChanged: Boolean;
+    /// <summary>Setzt den Cursor auf AMethod (bzw. die Unit) und ruft „Auswirkungen anzeigen“.</summary>
+    procedure Impact(const AFileName: string; ALine: Integer; const AMethod: string);
+    /// <summary>„Neu berechnen“.</summary>
+    procedure Refresh;
+    /// <summary>Rechnen, wenn das Fenster noch nichts zeigt und keine Anfrage läuft.</summary>
+    procedure EnsureData;
+    /// <summary>Bericht nach AFileName schreiben lassen.</summary>
+    procedure Save(const AFileName: string);
   public
     /// <summary>AProtocol: Argumente und Antworten der Befehle (stellt die Shell bereit). AOnImpact: „Auswirkungen
-    /// anzeigen“ für das Symbol am Cursor (#1120).</summary>
-    class procedure Install(const ARun: TAtlasHotspotsRun; const AProtocol: IAtlasHotspotsProtocol;
-      const AOnImpact: TProc); static;
-    /// <summary>Gibt Zustand und Fenster frei.</summary>
-    class procedure Uninstall; static;
+    /// anzeigen“ für das Symbol am Cursor (#1120). Meldet das Fenster bei der IDE an.</summary>
+    constructor Create(const ARun: TAtlasHotspotsRun; const AProtocol: IAtlasHotspotsProtocol;
+      const AOnImpact: TProc);
+    /// <summary>Gibt das Fenster frei; laufende Antworten fallen weg.</summary>
+    destructor Destroy; override;
     /// <summary>Fenster zeigen; nichts, solange hotspots.enabled aus ist.</summary>
-    class procedure ShowWindow; static;
+    procedure ShowWindow;
     /// <summary>Übernimmt geänderte Einstellungen; ist die Funktion aus, wird das Fenster versteckt.</summary>
-    class procedure ApplySettings; static;
+    procedure ApplySettings;
     /// <summary>Wendet das IDE-Thema auf Fenster und Diagramm an.</summary>
-    class procedure ThemeChanged; static;
+    procedure ThemeChanged;
     /// <summary>True, wenn die Funktion in den Einstellungen an ist.</summary>
     class function Enabled: Boolean; static;
   end;
@@ -62,17 +111,14 @@ type
 implementation
 
 uses
-  Vcl.ExtCtrls,
   ToolsAPI,
   Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.IDE.Analysis.Hotspots.Hosting.Texts,
-  Atlas.IDE.Analysis.Hotspots.Hosting.Frame,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Analysis.Hotspots.Hosting.Window,
   Atlas.ToolsApi.Files.Service;
 
 const
@@ -84,63 +130,18 @@ const
   /// <summary>Das Fenster fragt immer beide Ebenen ab.</summary>
   cRequestLevel = 'method';
 
-type
-  /// <summary>Gelesene Antwort von atlas.hotspots.</summary>
-  THotspotsAnswer = record
-    Parsed: Boolean;
-    Enabled: Boolean;
-    HasVcs: Boolean;
-    Message: string;
-    Model: TAtlasHotspotModel;
-  end;
-
-  THotspotsState = class
-  private
-    FRun: TAtlasHotspotsRun;
-    FProtocol: IAtlasHotspotsProtocol;
-    FOnImpact: TProc;
-    /// <summary>Nummer der letzten Anfrage; ältere Antworten fallen weg.</summary>
-    FRequest: Integer;
-    /// <summary>Eine Anfrage läuft (Antwort steht aus).</summary>
-    FPending: Boolean;
-    /// <summary>Zeitraum und Mindestzahl, mit denen zuletzt gefragt wurde.</summary>
-    FMonths: Integer;
-    FMinCommits: Integer;
-    /// <summary>Fragt nach, solange der Server rechnet; nur im Hauptthread.</summary>
-    FPoll: TTimer;
-    procedure Wire(AFrame: TAtlasHotspotsFrame);
-    procedure PollTimer(Sender: TObject);
-    /// <summary>atlas.hotspots fragen; ARefresh verlangt eine neue Rechnung.</summary>
-    procedure Request(ARefresh: Boolean);
-    function AnswerHandler(ARequest: Integer): TProc<string>;
-    /// <summary>Antwort auf die Anfrage ARequest im Hauptthread zeigen.</summary>
-    procedure ShowAnswer(ARequest: Integer; const AAnswer: THotspotsAnswer);
-    /// <summary>True, wenn Zeitraum oder Kopplung anders eingestellt sind als bei der letzten Anfrage.</summary>
-    function SettingsChanged: Boolean;
-    procedure Impact(const AFileName: string; ALine: Integer; const AMethod: string);
-  public
-    constructor Create(const ARun: TAtlasHotspotsRun; const AProtocol: IAtlasHotspotsProtocol;
-      const AOnImpact: TProc);
-    destructor Destroy; override;
-    /// <summary>„Neu berechnen“.</summary>
-    procedure Refresh;
-    /// <summary>Rechnen, wenn das Fenster noch nichts zeigt und keine Anfrage läuft.</summary>
-    procedure EnsureData;
-    procedure Save(const AFileName: string);
-    procedure ApplySettings;
-  end;
-
 function Active: Boolean;
 begin
   Result := TAtlasSettings.Current.HotspotsEnabled and not TAtlasGuard.Disabled(TAtlasFeature.Hotspots);
 end;
 
-{ THotspotsState }
+{ TAtlasIdeHotspots }
 
-constructor THotspotsState.Create(const ARun: TAtlasHotspotsRun; const AProtocol: IAtlasHotspotsProtocol;
+constructor TAtlasIdeHotspots.Create(const ARun: TAtlasHotspotsRun; const AProtocol: IAtlasHotspotsProtocol;
   const AOnImpact: TProc);
 begin
   inherited Create;
+  FAlive := TAtlasRequestAlive.Create;
   FRun := ARun;
   FProtocol := AProtocol;
   FOnImpact := AOnImpact;
@@ -151,26 +152,32 @@ begin
   FPoll.Interval := cPollMs;
   FPoll.OnTimer := PollTimer;
   // Früh anmelden, damit die IDE das Fenster im Desktop speichert und wiederherstellt (#879).
-  TAtlasIdeHotspotsWindow.Prepare(
+  FWindow := TAtlasIdeHotspotsWindow.Create(
     procedure(AFrame: TAtlasHotspotsFrame)
     begin
       Wire(AFrame);
     end);
+  FWindow.Prepare;
   // Das Fenster gab es schon (Paket neu geladen): neu verdrahten.
-  if TAtlasIdeHotspotsWindow.ExistingFrame <> nil then
+  if FWindow.ExistingFrame <> nil then
   begin
-    Wire(TAtlasIdeHotspotsWindow.ExistingFrame);
+    Wire(FWindow.ExistingFrame);
   end;
 end;
 
-destructor THotspotsState.Destroy;
+destructor TAtlasIdeHotspots.Destroy;
 var
   mFrame: TAtlasHotspotsFrame;
 begin
-  // Antworten, die noch unterwegs sind, finden FState nicht mehr und fallen weg.
+  // Antworten, die noch unterwegs sind, fallen weg.
+  FAlive.Kill;
   Inc(FRequest);
   FPoll.Free;
-  mFrame := TAtlasIdeHotspotsWindow.ExistingFrame;
+  mFrame := nil;
+  if FWindow <> nil then
+  begin
+    mFrame := FWindow.ExistingFrame;
+  end;
   if mFrame <> nil then
   begin
     mFrame.OnRefresh := nil;
@@ -179,10 +186,13 @@ begin
     mFrame.OnOpen := nil;
     mFrame.OnImpact := nil;
   end;
+  FreeAndNil(FWindow);
   inherited Destroy;
 end;
 
-procedure THotspotsState.Wire(AFrame: TAtlasHotspotsFrame);
+procedure TAtlasIdeHotspots.Wire(AFrame: TAtlasHotspotsFrame);
+var
+  mAlive: IAtlasRequestAlive;
 begin
   AFrame.OnRefresh :=
     procedure
@@ -216,38 +226,39 @@ begin
           Impact(AFileName, ALine, AMethod);
         end);
     end;
+  mAlive := FAlive;
   // Vom Desktop wiederhergestellt: rechnen, sobald der Aufbau durch ist (dann ist meist auch das Projekt da).
   TAtlasMainThread.Queue(TAtlasFeature.Hotspots,
     procedure
     begin
-      if (TAtlasIdeHotspots.FState = Self) and Active and TAtlasIdeHotspotsWindow.Visible then
+      if mAlive.Alive and Active and FWindow.Visible then
       begin
         EnsureData;
       end;
     end);
 end;
 
-procedure THotspotsState.PollTimer(Sender: TObject);
+procedure TAtlasIdeHotspots.PollTimer(Sender: TObject);
 begin
   FPoll.Enabled := False;
   TAtlasGuard.Run(TAtlasFeature.Hotspots,
     procedure
     begin
-      if Active and (TAtlasIdeHotspotsWindow.ExistingFrame <> nil) then
+      if Active and (FWindow.ExistingFrame <> nil) then
       begin
         Request(False);
       end;
     end);
 end;
 
-procedure THotspotsState.Request(ARefresh: Boolean);
+procedure TAtlasIdeHotspots.Request(ARefresh: Boolean);
 var
   mFrame: TAtlasHotspotsFrame;
   mUri: string;
   mRequest: Integer;
 begin
   FPoll.Enabled := False;
-  mFrame := TAtlasIdeHotspotsWindow.ExistingFrame;
+  mFrame := FWindow.ExistingFrame;
   if mFrame = nil then
   begin
     Exit;
@@ -273,38 +284,43 @@ begin
   end;
 end;
 
-function THotspotsState.AnswerHandler(ARequest: Integer): TProc<string>;
+function TAtlasIdeHotspots.AnswerHandler(ARequest: Integer): TProc<string>;
 var
   mProtocol: IAtlasHotspotsProtocol;
+  mAlive: IAtlasRequestAlive;
 begin
-  // Die Antwort kann nach dem Abmelden kommen: das Protokoll festhalten, nicht Self.
+  // Die Antwort kann nach dem Abmelden kommen: Protokoll und Lebenszeichen festhalten.
+  mAlive := FAlive;
   mProtocol := FProtocol;
   Result :=
     procedure(AAnswer: string)
     var
-      mAnswer: THotspotsAnswer;
+      mAnswer: TAnswer;
     begin
-      mAnswer := Default(THotspotsAnswer);
+      mAnswer := Default(TAnswer);
       mAnswer.Parsed := mProtocol.Parse(AAnswer, mAnswer.Model, mAnswer.Enabled, mAnswer.HasVcs,
         mAnswer.Message);
       TAtlasMainThread.Queue(TAtlasFeature.Hotspots,
         procedure
         begin
-          ShowAnswer(ARequest, mAnswer);
+          if mAlive.Alive then
+          begin
+            ShowAnswer(ARequest, mAnswer);
+          end;
         end);
     end;
 end;
 
-procedure THotspotsState.ShowAnswer(ARequest: Integer; const AAnswer: THotspotsAnswer);
+procedure TAtlasIdeHotspots.ShowAnswer(ARequest: Integer; const AAnswer: TAnswer);
 var
   mCurrent: TAtlasHotspotsFrame;
 begin
-  if (TAtlasIdeHotspots.FState <> Self) or (ARequest <> FRequest) then
+  if ARequest <> FRequest then
   begin
     Exit;
   end;
   FPending := False;
-  mCurrent := TAtlasIdeHotspotsWindow.ExistingFrame;
+  mCurrent := FWindow.ExistingFrame;
   if mCurrent = nil then
   begin
     Exit;
@@ -333,7 +349,7 @@ begin
   end;
 end;
 
-procedure THotspotsState.Impact(const AFileName: string; ALine: Integer; const AMethod: string);
+procedure TAtlasIdeHotspots.Impact(const AFileName: string; ALine: Integer; const AMethod: string);
 var
   mEditors: IOTAEditorServices;
   mView: IOTAEditView;
@@ -363,16 +379,16 @@ begin
   FOnImpact();
 end;
 
-procedure THotspotsState.Refresh;
+procedure TAtlasIdeHotspots.Refresh;
 begin
   Request(True);
 end;
 
-procedure THotspotsState.EnsureData;
+procedure TAtlasIdeHotspots.EnsureData;
 var
   mFrame: TAtlasHotspotsFrame;
 begin
-  mFrame := TAtlasIdeHotspotsWindow.ExistingFrame;
+  mFrame := FWindow.ExistingFrame;
   if mFrame = nil then
   begin
     Exit;
@@ -384,14 +400,16 @@ begin
   end;
 end;
 
-procedure THotspotsState.Save(const AFileName: string);
+procedure TAtlasIdeHotspots.Save(const AFileName: string);
 var
   mFrame: TAtlasHotspotsFrame;
   mUri: string;
   mProtocol: IAtlasHotspotsProtocol;
+  mAlive: IAtlasRequestAlive;
 begin
+  mAlive := FAlive;
   mProtocol := FProtocol;
-  mFrame := TAtlasIdeHotspotsWindow.ExistingFrame;
+  mFrame := FWindow.ExistingFrame;
   if (mFrame = nil) or (AFileName = '') then
   begin
     Exit;
@@ -415,11 +433,11 @@ begin
         var
           mCurrent: TAtlasHotspotsFrame;
         begin
-          if TAtlasIdeHotspots.FState <> Self then
+          if not mAlive.Alive then
           begin
             Exit;
           end;
-          mCurrent := TAtlasIdeHotspotsWindow.ExistingFrame;
+          mCurrent := FWindow.ExistingFrame;
           if mCurrent = nil then
           begin
             Exit;
@@ -443,78 +461,54 @@ begin
   end;
 end;
 
-function THotspotsState.SettingsChanged: Boolean;
+function TAtlasIdeHotspots.SettingsChanged: Boolean;
 begin
   Result := (FMonths <> TAtlasSettings.Current.HotspotsMonths) or
     (FMinCommits <> TAtlasSettings.Current.HotspotsCouplingMinCommits);
 end;
 
-procedure THotspotsState.ApplySettings;
-begin
-  // Zeitraum oder Kopplung auf der Optionsseite geändert: neu rechnen, solange das Fenster offen ist; sonst beim
-  // nächsten Zeigen (EnsureData).
-  if SettingsChanged and TAtlasIdeHotspotsWindow.Visible then
-  begin
-    Request(False);
-  end;
-end;
-
-{ TAtlasIdeHotspots }
-
-class procedure TAtlasIdeHotspots.Install(const ARun: TAtlasHotspotsRun; const AProtocol: IAtlasHotspotsProtocol;
-  const AOnImpact: TProc);
-begin
-  FreeAndNil(FState);
-  FState := THotspotsState.Create(ARun, AProtocol, AOnImpact);
-end;
-
-class procedure TAtlasIdeHotspots.Uninstall;
-begin
-  FreeAndNil(FState);
-  TAtlasIdeHotspotsWindow.Release;
-end;
-
-class procedure TAtlasIdeHotspots.ShowWindow;
+procedure TAtlasIdeHotspots.ShowWindow;
 var
   mFrame: TAtlasHotspotsFrame;
 begin
-  if (FState = nil) or not Active then
+  if not Active then
   begin
     Exit;
   end;
-  mFrame := TAtlasIdeHotspotsWindow.Show;
+  mFrame := FWindow.Show;
   if mFrame = nil then
   begin
     Exit;
   end;
   // Beim ersten Öffnen rechnen; danach nur auf „Neu berechnen“ oder geänderte Einstellungen.
-  THotspotsState(FState).EnsureData;
+  EnsureData;
   if mFrame.Filter.CanFocus and mFrame.Filter.Showing then
   begin
     mFrame.Filter.SetFocus;
   end;
 end;
 
-class procedure TAtlasIdeHotspots.ApplySettings;
+procedure TAtlasIdeHotspots.ApplySettings;
 begin
-  if FState = nil then
-  begin
-    Exit;
-  end;
   if not Active then
   begin
-    TAtlasIdeHotspotsWindow.Hide;
+    FWindow.Hide;
     Exit;
   end;
-  THotspotsState(FState).ApplySettings;
+  // Zeitraum oder Kopplung auf der Optionsseite geändert: neu rechnen, solange das Fenster offen ist; sonst beim
+  // nächsten Zeigen (EnsureData).
+  if SettingsChanged and FWindow.Visible then
+  begin
+    Request(False);
+  end;
 end;
 
-class procedure TAtlasIdeHotspots.ThemeChanged;
+procedure TAtlasIdeHotspots.ThemeChanged;
 var
   mFrame: TAtlasHotspotsFrame;
 begin
-  TAtlasIdeHotspotsWindow.ApplyTheme;
-  mFrame := TAtlasIdeHotspotsWindow.ExistingFrame;
+  FWindow.ApplyTheme;
+  mFrame := FWindow.ExistingFrame;
   if mFrame <> nil then
   begin
     mFrame.Chart.Invalidate;

@@ -44,20 +44,18 @@ interface
 uses
   System.SysUtils,
   System.JSON,
+  Vcl.ExtCtrls,
+  Atlas.Plugin.Lsp.BackgroundRequest,
   Atlas.Plugin.Results.Model,
   Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Base.Foundation.Throttle,
-  Atlas.IDE.Analysis.UnitRelations.Contract;
+  Atlas.IDE.Analysis.UnitRelations.Contract,
+  Atlas.IDE.Analysis.UnitRelations.Hosting.Frame,
+  Atlas.IDE.Analysis.UnitRelations.Hosting.InterfaceCost,
+  Atlas.IDE.Analysis.UnitRelations.Hosting.Texts,
+  Atlas.IDE.Analysis.UnitRelations.Hosting.Window;
 
 type
-  /// <summary>Befehl des Servers im Hintergrund (wie TAtlasCodeInsightManager.RunServerCommandAsync); ADone im
-  /// Hauptthread mit der Antwort oder nil (Fehler, Zeitlimit), den Wert gibt der Aufrufer danach frei. False =
-  /// nicht gestartet (kein Server).</summary>
-  TAtlasUnitRelationsRun = reference to function(const ACommand, AArgumentsJson: string; ATimeoutMs: Cardinal;
-    const ADone: TProc<TJSONValue>): Boolean;
-  /// <summary>Feld der Statusleiste für die Kosten einer interface-Änderung (#554); AText = '' nimmt es weg.
-  /// </summary>
-  TAtlasInterfaceCostShow = reference to procedure(const AText, AHint: string);
   /// <summary>Einträge mit Titel ATitle im Ergebnisfenster.</summary>
   TAtlasUnitRelationsShowEntries = reference to procedure(const ATitle: string;
     const AEntries: TArray<TAtlasResultEntry>);
@@ -74,123 +72,15 @@ type
     Throttle: IAtlasThrottle;
   end;
 
-  TAtlasIdeUnitRelations = class
-  private class var
-    FState: TObject;
+  /// <summary>Fenster „Unit-Beziehungen“ und Kostenfeld: Takt, Anfragen und gezeigter Stand.</summary>
+  TAtlasUnitRelationsView = class
+  private
     FServices: TAtlasUnitRelationsServices;
-  public
-    /// <summary>Richtet den Dienst mit den Diensten AServices ein (ein früherer Stand wird freigegeben).</summary>
-    class procedure Install(const AServices: TAtlasUnitRelationsServices); static;
-    /// <summary>Gibt Zustand und Fenster frei und löst die Dienste.</summary>
-    class procedure Uninstall; static;
-    /// <summary>Fenster zeigen; nichts, solange architecture.enabled aus ist.</summary>
-    class procedure ShowWindow; static;
-    /// <summary>Fenster für AFileName zeigen, bis der Editor eine andere Datei zeigt (#1118, Strg+Doppelklick).
-    /// </summary>
-    class procedure ShowFor(const AFileName: string); static;
-    /// <summary>Fenster für die Unit im Editor zeigen (#554, „Abhängigkeiten dieser Unit“).</summary>
-    class procedure ShowCurrent; static;
-    /// <summary>Zahl der Units, die AFileName direkt verwenden, aus der letzten Antwort des Servers (#1817,
-    /// „Abhängige Units (n)“ in der Projektverwaltung); False, solange keine vorliegt.</summary>
-    class function CachedDependents(const AFileName: string; out ACount: Integer): Boolean; static;
-    /// <summary>Units, die AFileName direkt verwenden, im Ergebnisfenster (#1817); fragt den Server im Hintergrund.
-    /// </summary>
-    class procedure ShowDependents(const AFileName: string); static;
-    /// <summary>Wohin die Kosten einer interface-Änderung gehen (#554); nil = nirgends.</summary>
-    class procedure SetCostHandler(const AShow: TAtlasInterfaceCostShow); static;
-    /// <summary>Übernimmt geänderte Einstellungen; ist die Funktion aus, wird das Fenster versteckt.</summary>
-    class procedure ApplySettings; static;
-    /// <summary>Wendet das IDE-Thema auf Fenster und Baum an.</summary>
-    class procedure ThemeChanged; static;
-    /// <summary>True, wenn die Funktion in den Einstellungen an ist.</summary>
-    class function Enabled: Boolean; static;
-  end;
-
-implementation
-
-uses
-  System.Classes,
-  Vcl.ExtCtrls,
-  ToolsAPI,
-  Atlas.Text.PathKeys,
-  Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Lsp.Session,
-  Atlas.Plugin.Lsp.WorkspaceEdits,
-  Atlas.Plugin.Editor.WorkspacePlan,
-  Atlas.Plugin.Editor.Sections,
-  Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Analysis.UnitRelations.Hosting.Settings,
-  Atlas.IDE.Analysis.UnitRelations.Hosting.Texts,
-  Atlas.IDE.Analysis.UnitRelations.Hosting.Frame,
-  Atlas.ToolsApi.Editor.Buffer,
-  Atlas.ToolsApi.Editor.Snapshot,
-  Atlas.ToolsApi.Editor.Navigation,
-  Atlas.ToolsApi.Files.OpenWatch,
-  Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Analysis.UnitRelations.Hosting.Window,
-  Atlas.Plugin.Diagnostics.Deadline,
-  Atlas.ToolsApi.Editor.CodeView;
-
-const
-  cTimeoutMs = 15000;
-
-/// <summary>Logik des Fensters, solange es eingerichtet ist (TAtlasIdeUnitRelations.Install).</summary>
-function Rules: IAtlasUnitRelationsRules;
-begin
-  Result := TAtlasIdeUnitRelations.FServices.Rules;
-end;
-
-procedure ShowEntries(const ATitle: string; const AEntries: TArray<TAtlasResultEntry>);
-begin
-  if Assigned(TAtlasIdeUnitRelations.FServices.ShowEntries) then
-  begin
-    TAtlasIdeUnitRelations.FServices.ShowEntries(ATitle, AEntries);
-  end;
-end;
-
-type
-  /// <summary>Kosten einer interface-Änderung (#554) für das Feld der Statusleiste.</summary>
-  TInterfaceCostState = class
-  private
-    FRun: TAtlasUnitRelationsRun;
-    /// <summary>Besitzer (TUnitRelationsState); Antworten gelten nur, solange er FState ist.</summary>
-    FOwner: TObject;
-    FShow: TAtlasInterfaceCostShow;
-    FFile: string;
-    FCost: TAtlasInterfaceCost;
-    FKnown: Boolean;
-    FRequest: Integer;
-    FPending: Boolean;
-    FAsked: UInt64;
-    FInInterface: Boolean;
-    FSections: TAtlasUnitSections;
-    FSectionsFile: string;
-    FSectionsVersion: Cardinal;
-    FShownText: string;
-    FShownHint: string;
-    procedure SetText(const AText, AHint: string);
-    procedure Show;
-    procedure Request;
-    function AnswerHandler(ANumber: Integer): TProc<TJSONValue>;
-    /// <summary>Abschnitte und Lage der Einfügemarke in AView lesen; Dateiwechsel setzt den Wert zurück.</summary>
-    procedure Locate(const AView: IOTAEditView);
-  public
-    constructor Create(const ARun: TAtlasUnitRelationsRun; AOwner: TObject);
-    /// <summary>Laufende Antworten verwerfen.</summary>
-    procedure Cancel;
-    procedure SetHandler(const AShow: TAtlasInterfaceCostShow);
-    /// <summary>Feld der Statusleiste wegnehmen und neu ermitteln (Einstellungen, Aus).</summary>
-    procedure Hide;
-    /// <summary>Takt: Einfügemarke prüfen, bei Bedarf nachfragen, Feld zeigen.</summary>
-    procedure Update;
-  end;
-
-  TUnitRelationsState = class
-  private
-    FRun: TAtlasUnitRelationsRun;
+    /// <summary>Andockfenster; lebt so lange wie dieses Objekt.</summary>
+    FWindow: TAtlasIdeUnitRelationsWindow;
+    /// <summary>Gilt, solange dieses Objekt lebt: Nachgereichtes und Antworten prüfen es.</summary>
+    FAlive: IAtlasRequestAlive;
     FTimer: TTimer;
-    /// <summary>Takt des Zeitgebers, nach Hängern länger (#4009).</summary>
-    FThrottle: IAtlasThrottle;
     FCache: IAtlasUnitRelationsCache;
     /// <summary>Gezeigte Datei; '' = Meldung.</summary>
     FFileName: string;
@@ -204,234 +94,137 @@ type
     FLastJson: string;
     FShownMessage: Boolean;
     /// <summary>Kosten einer interface-Änderung (#554).</summary>
-    FCost: TInterfaceCostState;
+    FCost: TAtlasInterfaceCostField;
     /// <summary>Anmeldung bei TAtlasIdeOpenWatch: ohne Quelltext-Editor und ohne sichtbares Fenster ruht der Takt.
     /// </summary>
     FOpenHandle: Integer;
-    /// <summary>Takt wieder anwerfen (Editor auf, Fenster gezeigt, Einstellungen); der nächste Takt entscheidet.
-    /// </summary>
-    procedure Wake;
+    /// <summary>Takt: sichtbares Fenster und Kostenfeld nachführen.</summary>
     procedure Tick(Sender: TObject);
+    /// <summary>Verbindet einen neuen Frame mit diesem Objekt.</summary>
     procedure Wire(AFrame: TAtlasUnitRelationsFrame);
-    class function EditorFile: string; static;
+    /// <summary>Pascal-Datei im Editor; '' ohne.</summary>
+    function EditorFile: string;
+    /// <summary>Zu zeigende Datei: die gewählte, sonst die im Editor.</summary>
     function Target: string;
+    /// <summary>Antwort AJson im Frame zeigen; nichts, wenn sie schon dort steht.</summary>
     procedure ShowJson(AFrame: TAtlasUnitRelationsFrame; const AJson: string);
+    /// <summary>Meldung AId statt des Baums zeigen.</summary>
     procedure ShowInfo(AFrame: TAtlasUnitRelationsFrame; AId: TAtlasUnitRelationsTextId);
+    /// <summary>Beziehungen von FFileName beim Server erfragen.</summary>
     procedure Request;
+    /// <summary>Empfänger der Antwort auf die Anfrage ANumber.</summary>
     function AnswerHandler(ANumber: Integer; const AFileName: string; AAllLevels: Boolean): TProc<TJSONValue>;
+    /// <summary>Antwort zu AFileName merken und zeigen.</summary>
     procedure TakeAnswer(const AFileName: string; AAllLevels: Boolean; AAnswer: TJSONValue);
+    /// <summary>Tiefe im Fenster geändert: gemerkten Stand zeigen und nachfragen.</summary>
     procedure ChangeDepth(AAllLevels: Boolean);
+    /// <summary>Änderung eines uses-Eintrags beim Server anfordern.</summary>
     procedure Change(const ACommand, AArgumentsJson: string);
     /// <summary>Antwort auf Change: Bearbeitung anwenden oder Ablehnung zeigen.</summary>
     procedure Changed(AAnswer: TJSONValue);
+    /// <summary>AFileName öffnen; ab ALine 0 auch dorthin springen.</summary>
     class procedure Open(const AFileName: string; ALine, ACharacter: Integer); static;
   public
-    constructor Create(const ARun: TAtlasUnitRelationsRun; const AThrottle: IAtlasThrottle);
+    /// <summary>Meldet das Fenster bei der IDE an und startet den Takt.</summary>
+    constructor Create(const AServices: TAtlasUnitRelationsServices);
+    /// <summary>Gibt das Fenster frei und nimmt das Feld der Statusleiste weg; laufende Antworten fallen weg.
+    /// </summary>
     destructor Destroy; override;
+    /// <summary>Gezeigten Stand vergessen: Update zeigt die Datei neu.</summary>
     procedure Reset;
+    /// <summary>Fenster auf die Datei im Editor bzw. die gewählte bringen, bei Bedarf nachfragen.</summary>
     procedure Update;
+    /// <summary>AFileName zeigen, bis der Editor eine andere Datei zeigt; '' folgt wieder dem Editor.</summary>
     procedure Pin(const AFileName: string);
-    procedure Unpin;
+    /// <summary>Wohin die Kosten einer interface-Änderung gehen; nil = nirgends.</summary>
     procedure SetCostHandler(const AShow: TAtlasInterfaceCostShow);
     /// <summary>Feld der Statusleiste wegnehmen und neu ermitteln (Einstellungen, Aus).</summary>
     procedure HideCost;
+    /// <summary>Takt wieder anwerfen (Editor auf, Fenster gezeigt, Einstellungen); der nächste Takt entscheidet.
+    /// </summary>
+    procedure Wake;
+    /// <summary>Gemerkte Antworten je Datei und Tiefe.</summary>
+    property Cache: IAtlasUnitRelationsCache read FCache;
+    /// <summary>Gilt, solange dieses Objekt lebt.</summary>
+    property Alive: IAtlasRequestAlive read FAlive;
+    /// <summary>Andockfenster.</summary>
+    property Window: TAtlasIdeUnitRelationsWindow read FWindow;
   end;
+
+  /// <summary>Dienst zum Fenster „Unit-Beziehungen“; gehört der Shell.</summary>
+  TAtlasIdeUnitRelations = class
+  private
+    FServices: TAtlasUnitRelationsServices;
+    FView: TAtlasUnitRelationsView;
+    /// <summary>Einträge im Ergebnisfenster zeigen; nichts ohne diesen Dienst.</summary>
+    procedure ShowEntries(const ATitle: string; const AEntries: TArray<TAtlasResultEntry>);
+    /// <summary>Verwender als Einträge des Ergebnisfensters: Fundstelle des uses-Eintrags, sonst Anfang der Unit.
+    /// </summary>
+    function DependentEntries(const AUsedBy: TAtlasUnitRelationList): TArray<TAtlasResultEntry>;
+    /// <summary>Antwort für ShowDependents; gilt nur, solange das Fenster lebt (Regel 3).</summary>
+    function DependentsHandler(const AFileName: string): TProc<TJSONValue>;
+  public
+    /// <summary>Meldet das Fenster bei der IDE an und startet den Takt.</summary>
+    constructor Create(const AServices: TAtlasUnitRelationsServices);
+    /// <summary>Gibt Fenster und Takt frei; laufende Antworten fallen weg.</summary>
+    destructor Destroy; override;
+    /// <summary>Fenster zeigen; nichts, solange architecture.enabled aus ist.</summary>
+    procedure ShowWindow;
+    /// <summary>Fenster für AFileName zeigen, bis der Editor eine andere Datei zeigt (#1118, Strg+Doppelklick).
+    /// </summary>
+    procedure ShowFor(const AFileName: string);
+    /// <summary>Fenster für die Unit im Editor zeigen (#554, „Abhängigkeiten dieser Unit“).</summary>
+    procedure ShowCurrent;
+    /// <summary>Zahl der Units, die AFileName direkt verwenden, aus der letzten Antwort des Servers (#1817,
+    /// „Abhängige Units (n)“ in der Projektverwaltung); False, solange keine vorliegt.</summary>
+    function CachedDependents(const AFileName: string; out ACount: Integer): Boolean;
+    /// <summary>Units, die AFileName direkt verwenden, im Ergebnisfenster (#1817); fragt den Server im Hintergrund.
+    /// </summary>
+    procedure ShowDependents(const AFileName: string);
+    /// <summary>Wohin die Kosten einer interface-Änderung gehen (#554); nil = nirgends.</summary>
+    procedure SetCostHandler(const AShow: TAtlasInterfaceCostShow);
+    /// <summary>Übernimmt geänderte Einstellungen; ist die Funktion aus, wird das Fenster versteckt.</summary>
+    procedure ApplySettings;
+    /// <summary>Wendet das IDE-Thema auf Fenster und Baum an.</summary>
+    procedure ThemeChanged;
+    /// <summary>True, wenn die Funktion in den Einstellungen an ist.</summary>
+    class function Enabled: Boolean; static;
+  end;
+
+implementation
+
+uses
+  System.Classes,
+  ToolsAPI,
+  Atlas.Plugin.Diagnostics.Guard,
+  Atlas.Plugin.Lsp.Session,
+  Atlas.Plugin.Lsp.WorkspaceEdits,
+  Atlas.Plugin.Editor.WorkspacePlan,
+  Atlas.ToolsApi.Editor.Buffer,
+  Atlas.ToolsApi.Editor.Navigation,
+  Atlas.ToolsApi.Files.OpenWatch,
+  Atlas.Plugin.Settings.Access,
+  Atlas.Plugin.Diagnostics.Deadline;
+
+const
+  cTimeoutMs = 15000;
 
 function Active: Boolean;
 begin
   Result := TAtlasSettings.Current.ArchitectureEnabled and not TAtlasGuard.Disabled(TAtlasFeature.UnitRelations);
 end;
 
+{ TAtlasUnitRelationsView }
 
-{ TInterfaceCostState }
-
-constructor TInterfaceCostState.Create(const ARun: TAtlasUnitRelationsRun; AOwner: TObject);
+constructor TAtlasUnitRelationsView.Create(const AServices: TAtlasUnitRelationsServices);
 begin
   inherited Create;
-  FRun := ARun;
-  FOwner := AOwner;
-end;
-
-procedure TInterfaceCostState.SetText(const AText, AHint: string);
-begin
-  // Nur bei Änderungen: Der Zeitgeber fragt viermal je Sekunde.
-  if (AText = FShownText) and (AHint = FShownHint) then
-  begin
-    Exit;
-  end;
-  FShownText := AText;
-  FShownHint := AHint;
-  if Assigned(FShow) then
-  begin
-    FShow(AText, AHint);
-  end;
-end;
-
-procedure TInterfaceCostState.Show;
-var
-  mText, mUnits: string;
-  mMore: Integer;
-begin
-  if not Rules.CostVisible(TAtlasUnitRelationsSettings.Current.ShowInterfaceCost, FInInterface and FKnown,
-    FCost) then
-  begin
-    SetText('', '');
-    Exit;
-  end;
-  if FCost.Pending then
-  begin
-    SetText(TAtlasUnitRelationsStrings.Text(TAtlasUnitRelationsTextId.InterfaceCostPending),
-      TAtlasUnitRelationsStrings.Text(TAtlasUnitRelationsTextId.InterfaceCostPendingHint));
-    Exit;
-  end;
-  if FCost.RecompileCount = 1 then
-  begin
-    mText := TAtlasUnitRelationsStrings.Text(TAtlasUnitRelationsTextId.InterfaceCostStatusOne);
-  end
-  else
-  begin
-    mText := TAtlasUnitRelationsStrings.Fmt(TAtlasUnitRelationsTextId.InterfaceCostStatus, [FCost.RecompileCount]);
-  end;
-  mUnits := Rules.CostUnitList(FCost, mMore);
-  if mMore > 0 then
-  begin
-    mUnits := TAtlasUnitRelationsStrings.Fmt(TAtlasUnitRelationsTextId.InterfaceCostMore, [mUnits, mMore]);
-  end;
-  SetText(mText, TAtlasUnitRelationsStrings.Fmt(TAtlasUnitRelationsTextId.InterfaceCostHint, [FCost.UnitName, mUnits]));
-end;
-
-procedure TInterfaceCostState.Request;
-begin
-  Inc(FRequest);
-  FPending := True;
-  FAsked := TAtlasTicks.Now;
-  if not FRun(cAtlasInterfaceCostCommand, Rules.CostArguments(TLspSession.PathToUri(FFile)),
-    cTimeoutMs, AnswerHandler(FRequest)) then
-  begin
-    // Kein Server: in cCostRefreshMs noch einmal.
-    FPending := False;
-  end;
-end;
-
-function TInterfaceCostState.AnswerHandler(ANumber: Integer): TProc<TJSONValue>;
-var
-  mOwner: TObject;
-begin
-  // Der Besitzer in einer eigenen Variablen: Nach seinem Abbau gibt es dieses Objekt nicht mehr.
-  mOwner := FOwner;
-  Result :=
-    procedure(AAnswer: TJSONValue)
-    var
-      mCost: TAtlasInterfaceCost;
-    begin
-      if (TAtlasIdeUnitRelations.FState <> mOwner) or (ANumber <> FRequest) then
-      begin
-        Exit;
-      end;
-      FPending := False;
-      FAsked := TAtlasTicks.Now;
-      if (AAnswer <> nil) and Rules.ParseCost(AAnswer.ToJSON, mCost) then
-      begin
-        if mCost.Pending then
-        begin
-          // Graph im Aufbau (#3075): bald wieder fragen; ein bekannter Wert dieser Datei bleibt so lange stehen.
-          FAsked := Rules.CostAskedWhilePending(TAtlasTicks.Now);
-        end;
-        if not (mCost.Pending and FKnown) then
-        begin
-          FCost := mCost;
-        end;
-        FKnown := True;
-      end;
-      Show;
-    end;
-end;
-
-procedure TInterfaceCostState.Locate(const AView: IOTAEditView);
-var
-  mSnapshot: TAtlasEditorSnapshot;
-  mCursor: TOTAEditPos;
-  mFileName: string;
-begin
-  mFileName := AView.Buffer.FileName;
-  mSnapshot := TAtlasEditorSnapshots.Get(AView);
-  if (mSnapshot.Version <> FSectionsVersion) or not TPathKeys.Same(mFileName, FSectionsFile) then
-  begin
-    FSections := TAtlasSectionScanner.Scan(mSnapshot.Text);
-    FSectionsVersion := mSnapshot.Version;
-    FSectionsFile := mFileName;
-  end;
-  mCursor := AView.CursorPos;
-  FInInterface := Rules.InInterfacePart(FSections.Kind = TAtlasSourceKind.Unit_,
-    FSections.InterfacePart.Before(mCursor.Line - 1, mCursor.Col - 1),
-    FSections.ImplementationPart.Before(mCursor.Line - 1, mCursor.Col - 1));
-  if not TPathKeys.Same(mFileName, FFile) then
-  begin
-    // Dateiwechsel: alter Wert gilt nicht mehr, laufende Antworten fallen weg.
-    Inc(FRequest);
-    FFile := mFileName;
-    FCost := Default(TAtlasInterfaceCost);
-    FKnown := False;
-    FPending := False;
-    FAsked := TAtlasTicks.Now - cAtlasInterfaceCostRefreshMs;
-  end;
-end;
-
-procedure TInterfaceCostState.Cancel;
-begin
-  Inc(FRequest);
-end;
-
-procedure TInterfaceCostState.SetHandler(const AShow: TAtlasInterfaceCostShow);
-begin
-  Hide;
-  FShow := AShow;
-end;
-
-procedure TInterfaceCostState.Hide;
-begin
-  SetText('', '');
-  FFile := '';
-  FKnown := False;
-  FInInterface := False;
-end;
-
-procedure TInterfaceCostState.Update;
-var
-  mView: IOTAEditView;
-begin
-  mView := nil;
-  if Assigned(FShow) and TAtlasUnitRelationsSettings.Current.ShowInterfaceCost then
-  begin
-    mView := TAtlasEditorBuffer.ActiveView;
-  end;
-  // Nur Units haben einen interface-Teil.
-  if (mView = nil) or (mView.Buffer = nil) or not Rules.HasInterfaceCost(mView.Buffer.FileName) then
-  begin
-    Hide;
-    Exit;
-  end;
-  Locate(mView);
-  // Gefragt wird nur, solange die Marke im interface steht; im implementation-Teil braucht niemand den Wert.
-  // Im Designer und auf der Willkommensseite ist der Code nicht zu sehen: keine Anfragen an den Server.
-  if Rules.CostDue(FInInterface, FPending, TAtlasTicks.Since(FAsked), TAtlasIdeCodeView.InFront) then
-  begin
-    Request;
-  end;
-  Show;
-end;
-
-{ TUnitRelationsState }
-
-constructor TUnitRelationsState.Create(const ARun: TAtlasUnitRelationsRun; const AThrottle: IAtlasThrottle);
-begin
-  inherited Create;
-  FThrottle := AThrottle;
-  FRun := ARun;
-  FCache := Rules.NewCache;
-  FCost := TInterfaceCostState.Create(ARun, Self);
+  FServices := AServices;
+  FAlive := TAtlasRequestAlive.Create;
+  FCache := FServices.Rules.NewCache;
+  FCost := TAtlasInterfaceCostField.Create(AServices.Run, AServices.Rules);
   FTimer := TTimer.Create(nil);
-  FTimer.Interval := FThrottle.TickMs;
+  FTimer.Interval := FServices.Throttle.TickMs;
   FTimer.OnTimer := Tick;
   FTimer.Enabled := True;
   // Ohne Quelltext-Editor und ohne Fenster gibt es nichts zu folgen; der Takt lief sonst auch auf der
@@ -442,29 +235,37 @@ begin
       Wake;
     end);
   // Früh anmelden, damit die IDE das Fenster im Desktop speichert und wiederherstellt (#879).
-  TAtlasIdeUnitRelationsWindow.Prepare(
+  FWindow := TAtlasIdeUnitRelationsWindow.Create(
     procedure(AFrame: TAtlasUnitRelationsFrame)
     begin
       Wire(AFrame);
     end);
+  FWindow.Prepare;
   // Das Fenster gab es schon (Paket neu geladen): neu verdrahten.
-  if TAtlasIdeUnitRelationsWindow.ExistingFrame <> nil then
+  if FWindow.ExistingFrame <> nil then
   begin
-    Wire(TAtlasIdeUnitRelationsWindow.ExistingFrame);
+    Wire(FWindow.ExistingFrame);
   end;
 end;
 
-destructor TUnitRelationsState.Destroy;
+destructor TAtlasUnitRelationsView.Destroy;
 var
   mFrame: TAtlasUnitRelationsFrame;
 begin
-  // Antworten, die noch unterwegs sind, finden FState nicht mehr und fallen weg.
+  // Antworten, die noch unterwegs sind, fallen weg.
+  FAlive.Kill;
   Inc(FRequest);
   TAtlasIdeOpenWatch.Unregister(FOpenHandle);
-  FCost.Cancel;
   FTimer.Free;
-  FCost.Hide;
-  mFrame := TAtlasIdeUnitRelationsWindow.ExistingFrame;
+  if FCost <> nil then
+  begin
+    FCost.Hide;
+  end;
+  mFrame := nil;
+  if FWindow <> nil then
+  begin
+    mFrame := FWindow.ExistingFrame;
+  end;
   if mFrame <> nil then
   begin
     mFrame.OnOpen := nil;
@@ -472,19 +273,20 @@ begin
     mFrame.OnRemove := nil;
     mFrame.OnDepthChanged := nil;
   end;
+  FreeAndNil(FWindow);
   FCache := nil;
   FCost.Free;
   inherited Destroy;
 end;
 
-procedure TUnitRelationsState.Wake;
+procedure TAtlasUnitRelationsView.Wake;
 begin
   FTimer.Enabled := True;
 end;
 
-procedure TUnitRelationsState.Tick(Sender: TObject);
+procedure TAtlasUnitRelationsView.Tick(Sender: TObject);
 begin
-  FTimer.Interval := FThrottle.TickMs;
+  FTimer.Interval := FServices.Throttle.TickMs;
   if not Active then
   begin
     FCost.Hide;
@@ -494,7 +296,7 @@ begin
     TAtlasGuard.Run(TAtlasFeature.UnitRelations,
       procedure
       begin
-        if TAtlasIdeUnitRelationsWindow.Visible then
+        if FWindow.Visible then
         begin
           Update;
         end;
@@ -502,13 +304,13 @@ begin
       end);
   end;
   // Dieser Takt hat schon abgeräumt (ohne Editor kein Feld der interface-Kosten); danach Ruhe bis Wake.
-  if not TAtlasIdeOpenWatch.EditorOpen and not TAtlasIdeUnitRelationsWindow.Visible then
+  if not TAtlasIdeOpenWatch.EditorOpen and not FWindow.Visible then
   begin
     FTimer.Enabled := False;
   end;
 end;
 
-procedure TUnitRelationsState.Wire(AFrame: TAtlasUnitRelationsFrame);
+procedure TAtlasUnitRelationsView.Wire(AFrame: TAtlasUnitRelationsFrame);
 begin
   AFrame.AllLevels := FAllLevels;
   AFrame.OnOpen :=
@@ -526,7 +328,7 @@ begin
       TAtlasGuard.Run(TAtlasFeature.UnitRelations,
         procedure
         begin
-          Change(cAtlasUnitRelationsMoveCommand, Rules.MoveArguments(
+          Change(cAtlasUnitRelationsMoveCommand, FServices.Rules.MoveArguments(
             TLspSession.PathToUri(FFileName), AUnit, AToInterface));
         end);
     end;
@@ -536,7 +338,7 @@ begin
       TAtlasGuard.Run(TAtlasFeature.UnitRelations,
         procedure
         begin
-          Change(cAtlasUnitRelationsRemoveCommand, Rules.RemoveArguments(
+          Change(cAtlasUnitRelationsRemoveCommand, FServices.Rules.RemoveArguments(
             TLspSession.PathToUri(FFileName), AUnit));
         end);
     end;
@@ -552,24 +354,24 @@ begin
   Reset;
 end;
 
-class function TUnitRelationsState.EditorFile: string;
+function TAtlasUnitRelationsView.EditorFile: string;
 var
   mView: IOTAEditView;
 begin
   Result := '';
   mView := TAtlasEditorBuffer.ActiveView;
-  if (mView <> nil) and (mView.Buffer <> nil) and Rules.IsPascalFile(mView.Buffer.FileName) then
+  if (mView <> nil) and (mView.Buffer <> nil) and FServices.Rules.IsPascalFile(mView.Buffer.FileName) then
   begin
     Result := mView.Buffer.FileName;
   end;
 end;
 
-function TUnitRelationsState.Target: string;
+function TAtlasUnitRelationsView.Target: string;
 var
   mEditor: string;
 begin
   mEditor := EditorFile;
-  if Rules.PinHolds(FPinned, mEditor, FPinnedEditor) then
+  if FServices.Rules.PinHolds(FPinned, mEditor, FPinnedEditor) then
   begin
     Exit(FPinned);
   end;
@@ -577,7 +379,7 @@ begin
   Result := mEditor;
 end;
 
-procedure TUnitRelationsState.ShowJson(AFrame: TAtlasUnitRelationsFrame; const AJson: string);
+procedure TAtlasUnitRelationsView.ShowJson(AFrame: TAtlasUnitRelationsFrame; const AJson: string);
 var
   mRelations: TAtlasUnitRelations;
 begin
@@ -585,7 +387,7 @@ begin
   begin
     Exit;
   end;
-  if not Rules.Parse(AJson, mRelations) then
+  if not FServices.Rules.Parse(AJson, mRelations) then
   begin
     if not AFrame.HasRelations then
     begin
@@ -603,21 +405,21 @@ begin
   AFrame.SetRelations(mRelations);
 end;
 
-procedure TUnitRelationsState.ShowInfo(AFrame: TAtlasUnitRelationsFrame; AId: TAtlasUnitRelationsTextId);
+procedure TAtlasUnitRelationsView.ShowInfo(AFrame: TAtlasUnitRelationsFrame; AId: TAtlasUnitRelationsTextId);
 begin
   FLastJson := '';
   FShownMessage := True;
   AFrame.SetMessage(TAtlasUnitRelationsStrings.Text(AId));
 end;
 
-procedure TUnitRelationsState.Request;
+procedure TAtlasUnitRelationsView.Request;
 var
   mFrame: TAtlasUnitRelationsFrame;
   mNumber: Integer;
   mFileName: string;
   mAllLevels: Boolean;
 begin
-  mFrame := TAtlasIdeUnitRelationsWindow.ExistingFrame;
+  mFrame := FWindow.ExistingFrame;
   if (mFrame = nil) or (FFileName = '') then
   begin
     Exit;
@@ -628,8 +430,8 @@ begin
   mAllLevels := FAllLevels;
   FPending := True;
   FAsked := TAtlasTicks.Now;
-  if not FRun(cAtlasUnitRelationsCommand,
-    Rules.Arguments(TLspSession.PathToUri(mFileName), mAllLevels), cTimeoutMs,
+  if not FServices.Run(cAtlasUnitRelationsCommand,
+    FServices.Rules.Arguments(TLspSession.PathToUri(mFileName), mAllLevels), cTimeoutMs,
     AnswerHandler(mNumber, mFileName, mAllLevels)) then
   begin
     FPending := False;
@@ -640,20 +442,23 @@ begin
   end;
 end;
 
-function TUnitRelationsState.AnswerHandler(ANumber: Integer; const AFileName: string;
+function TAtlasUnitRelationsView.AnswerHandler(ANumber: Integer; const AFileName: string;
   AAllLevels: Boolean): TProc<TJSONValue>;
+var
+  mAlive: IAtlasRequestAlive;
 begin
+  mAlive := FAlive;
   Result :=
     procedure(AAnswer: TJSONValue)
     begin
-      if (TAtlasIdeUnitRelations.FState = Self) and (ANumber = FRequest) then
+      if mAlive.Alive and (ANumber = FRequest) then
       begin
         TakeAnswer(AFileName, AAllLevels, AAnswer);
       end;
     end;
 end;
 
-procedure TUnitRelationsState.TakeAnswer(const AFileName: string; AAllLevels: Boolean; AAnswer: TJSONValue);
+procedure TAtlasUnitRelationsView.TakeAnswer(const AFileName: string; AAllLevels: Boolean; AAnswer: TJSONValue);
 var
   mCurrent: TAtlasUnitRelationsFrame;
   mJson: string;
@@ -661,7 +466,7 @@ begin
   FPending := False;
   // Gezählt wird ab der Antwort: Ein langsamer Server bekommt nicht gleich die nächste Anfrage.
   FAsked := TAtlasTicks.Now;
-  mCurrent := TAtlasIdeUnitRelationsWindow.ExistingFrame;
+  mCurrent := FWindow.ExistingFrame;
   if mCurrent = nil then
   begin
     Exit;
@@ -682,7 +487,7 @@ begin
   end;
 end;
 
-procedure TUnitRelationsState.ChangeDepth(AAllLevels: Boolean);
+procedure TAtlasUnitRelationsView.ChangeDepth(AAllLevels: Boolean);
 var
   mFrame: TAtlasUnitRelationsFrame;
   mJson: string;
@@ -692,7 +497,7 @@ begin
     Exit;
   end;
   FAllLevels := AAllLevels;
-  mFrame := TAtlasIdeUnitRelationsWindow.ExistingFrame;
+  mFrame := FWindow.ExistingFrame;
   if (mFrame = nil) or (FFileName = '') then
   begin
     Exit;
@@ -705,13 +510,13 @@ begin
   Request;
 end;
 
-procedure TUnitRelationsState.Changed(AAnswer: TJSONValue);
+procedure TAtlasUnitRelationsView.Changed(AAnswer: TJSONValue);
 var
   mEdit: TLspWorkspaceEdit;
   mOutcome: TAtlasWorkspaceEditResult;
   mCurrent: TAtlasUnitRelationsFrame;
 begin
-  mCurrent := TAtlasIdeUnitRelationsWindow.ExistingFrame;
+  mCurrent := FWindow.ExistingFrame;
   mEdit := TLspWorkspaceEditReader.FromJson(nil);
   if AAnswer is TJSONObject then
   begin
@@ -725,11 +530,11 @@ begin
     end;
     Exit;
   end;
-  if TAtlasIdeUnitRelations.FServices.CodeEdits = nil then
+  if FServices.CodeEdits = nil then
   begin
     Exit;
   end;
-  mOutcome := TAtlasIdeUnitRelations.FServices.CodeEdits.Apply(mEdit, TAtlasUnopenedPolicy.OpenInEditor,
+  mOutcome := FServices.CodeEdits.Apply(mEdit, TAtlasUnopenedPolicy.OpenInEditor,
     TAtlasUnitRelationsStrings.Text(TAtlasUnitRelationsTextId.UnitRelationsEditAction));
   if (mOutcome.Error <> '') and (mCurrent <> nil) then
   begin
@@ -737,22 +542,24 @@ begin
       [mOutcome.Error]);
   end;
   // Bald neu fragen: Der Server sieht den geänderten Text mit dem nächsten Abgleich des Puffers.
-  FAsked := Rules.AskedAfterChange(TAtlasTicks.Now);
+  FAsked := FServices.Rules.AskedAfterChange(TAtlasTicks.Now);
 end;
 
-procedure TUnitRelationsState.Change(const ACommand, AArgumentsJson: string);
+procedure TAtlasUnitRelationsView.Change(const ACommand, AArgumentsJson: string);
 var
   mFrame: TAtlasUnitRelationsFrame;
+  mAlive: IAtlasRequestAlive;
 begin
-  mFrame := TAtlasIdeUnitRelationsWindow.ExistingFrame;
+  mAlive := FAlive;
+  mFrame := FWindow.ExistingFrame;
   if (mFrame = nil) or (FFileName = '') then
   begin
     Exit;
   end;
-  if not FRun(ACommand, AArgumentsJson, cTimeoutMs,
+  if not FServices.Run(ACommand, AArgumentsJson, cTimeoutMs,
     procedure(AAnswer: TJSONValue)
     begin
-      if TAtlasIdeUnitRelations.FState = Self then
+      if mAlive.Alive then
       begin
         Changed(AAnswer);
       end;
@@ -762,7 +569,7 @@ begin
   end;
 end;
 
-class procedure TUnitRelationsState.Open(const AFileName: string; ALine, ACharacter: Integer);
+class procedure TAtlasUnitRelationsView.Open(const AFileName: string; ALine, ACharacter: Integer);
 begin
   if AFileName = '' then
   begin
@@ -779,25 +586,25 @@ begin
   end;
 end;
 
-procedure TUnitRelationsState.Reset;
+procedure TAtlasUnitRelationsView.Reset;
 begin
   FFileName := '';
   FLastJson := '';
   FShownMessage := False;
 end;
 
-procedure TUnitRelationsState.Update;
+procedure TAtlasUnitRelationsView.Update;
 var
   mFrame: TAtlasUnitRelationsFrame;
   mFileName, mJson: string;
 begin
-  mFrame := TAtlasIdeUnitRelationsWindow.ExistingFrame;
+  mFrame := FWindow.ExistingFrame;
   if mFrame = nil then
   begin
     Exit;
   end;
   mFileName := Target;
-  case Rules.Step(mFileName, FFileName, FShownMessage, FPending, TAtlasTicks.Since(FAsked)) of
+  case FServices.Rules.Step(mFileName, FFileName, FShownMessage, FPending, TAtlasTicks.Since(FAsked)) of
     TAtlasUnitRelationsStep.NoFile:
       begin
         FFileName := '';
@@ -823,110 +630,107 @@ begin
   end;
 end;
 
-procedure TUnitRelationsState.Pin(const AFileName: string);
+procedure TAtlasUnitRelationsView.Pin(const AFileName: string);
 begin
   FPinned := AFileName;
   FPinnedEditor := EditorFile;
 end;
 
-procedure TUnitRelationsState.Unpin;
-begin
-  FPinned := '';
-end;
-
-procedure TUnitRelationsState.SetCostHandler(const AShow: TAtlasInterfaceCostShow);
+procedure TAtlasUnitRelationsView.SetCostHandler(const AShow: TAtlasInterfaceCostShow);
 begin
   FCost.SetHandler(AShow);
 end;
 
-procedure TUnitRelationsState.HideCost;
+procedure TAtlasUnitRelationsView.HideCost;
 begin
   FCost.Hide;
 end;
 
 { TAtlasIdeUnitRelations }
 
-class procedure TAtlasIdeUnitRelations.Install(const AServices: TAtlasUnitRelationsServices);
+constructor TAtlasIdeUnitRelations.Create(const AServices: TAtlasUnitRelationsServices);
 begin
-  FreeAndNil(FState);
+  inherited Create;
   FServices := AServices;
-  FState := TUnitRelationsState.Create(AServices.Run, AServices.Throttle);
+  FView := TAtlasUnitRelationsView.Create(AServices);
 end;
 
-class procedure TAtlasIdeUnitRelations.Uninstall;
+destructor TAtlasIdeUnitRelations.Destroy;
 begin
-  FreeAndNil(FState);
-  TAtlasIdeUnitRelationsWindow.Release;
-  FServices := Default(TAtlasUnitRelationsServices);
+  FreeAndNil(FView);
+  inherited Destroy;
 end;
 
-class procedure TAtlasIdeUnitRelations.ShowWindow;
+procedure TAtlasIdeUnitRelations.ShowEntries(const ATitle: string; const AEntries: TArray<TAtlasResultEntry>);
+begin
+  if Assigned(FServices.ShowEntries) then
+  begin
+    FServices.ShowEntries(ATitle, AEntries);
+  end;
+end;
+
+procedure TAtlasIdeUnitRelations.ShowWindow;
 var
   mFrame: TAtlasUnitRelationsFrame;
 begin
-  if (FState = nil) or not Active then
+  if not Active then
   begin
     Exit;
   end;
-  mFrame := TAtlasIdeUnitRelationsWindow.Show;
+  mFrame := FView.Window.Show;
   if mFrame = nil then
   begin
     Exit;
   end;
-  TUnitRelationsState(FState).Reset;
-  TUnitRelationsState(FState).Update;
-  TUnitRelationsState(FState).Wake;
+  FView.Reset;
+  FView.Update;
+  FView.Wake;
   if mFrame.Filter.CanFocus then
   begin
     mFrame.Filter.SetFocus;
   end;
 end;
 
-class procedure TAtlasIdeUnitRelations.ShowFor(const AFileName: string);
+procedure TAtlasIdeUnitRelations.ShowFor(const AFileName: string);
 begin
-  if (FState = nil) or not Active or (AFileName = '') then
+  if not Active or (AFileName = '') then
   begin
     Exit;
   end;
-  TUnitRelationsState(FState).Pin(AFileName);
+  FView.Pin(AFileName);
   ShowWindow;
 end;
 
-class procedure TAtlasIdeUnitRelations.ShowCurrent;
+procedure TAtlasIdeUnitRelations.ShowCurrent;
 begin
-  if (FState = nil) or not Active then
+  if not Active then
   begin
     Exit;
   end;
-  TUnitRelationsState(FState).Unpin;
+  FView.Pin('');
   ShowWindow;
 end;
 
-class function TAtlasIdeUnitRelations.CachedDependents(const AFileName: string; out ACount: Integer): Boolean;
+function TAtlasIdeUnitRelations.CachedDependents(const AFileName: string; out ACount: Integer): Boolean;
 var
   mJson: string;
   mRelations: TAtlasUnitRelations;
 begin
   ACount := 0;
-  Result := (FState <> nil) and Active and TUnitRelationsState(FState).FCache.TryGet(AFileName, False, mJson) and
-    Rules.Parse(mJson, mRelations) and mRelations.Found;
+  Result := Active and FView.Cache.TryGet(AFileName, False, mJson) and
+    FServices.Rules.Parse(mJson, mRelations) and mRelations.Found;
   if Result then
   begin
     ACount := Length(mRelations.UsedBy);
   end;
 end;
 
-class procedure TAtlasIdeUnitRelations.SetCostHandler(const AShow: TAtlasInterfaceCostShow);
+procedure TAtlasIdeUnitRelations.SetCostHandler(const AShow: TAtlasInterfaceCostShow);
 begin
-  if FState <> nil then
-  begin
-    TUnitRelationsState(FState).SetCostHandler(AShow);
-  end;
+  FView.SetCostHandler(AShow);
 end;
 
-/// <summary>Verwender als Einträge des Ergebnisfensters: Fundstelle des uses-Eintrags, sonst Anfang der Unit.
-/// </summary>
-function DependentEntries(const AUsedBy: TAtlasUnitRelationList): TArray<TAtlasResultEntry>;
+function TAtlasIdeUnitRelations.DependentEntries(const AUsedBy: TAtlasUnitRelationList): TArray<TAtlasResultEntry>;
 var
   mRelation: TAtlasUnitRelation;
   mEntry: TAtlasResultEntry;
@@ -936,7 +740,7 @@ begin
   Result := nil;
   for mRelation in AUsedBy do
   begin
-    if Rules.DependentTarget(mRelation, mFileName, mLine, mCharacter) then
+    if FServices.Rules.DependentTarget(mRelation, mFileName, mLine, mCharacter) then
     begin
       mEntry := TAtlasResultEntry.Create(mFileName, mLine, mCharacter);
       mEntry.Text := mRelation.Name;
@@ -945,69 +749,64 @@ begin
   end;
 end;
 
-/// <summary>Antwort für ShowDependents; gilt nur, solange AState der Zustand ist (Regel 3).</summary>
-function DependentsHandler(AState: TObject; const AFileName: string): TProc<TJSONValue>;
+function TAtlasIdeUnitRelations.DependentsHandler(const AFileName: string): TProc<TJSONValue>;
+var
+  mAlive: IAtlasRequestAlive;
 begin
+  mAlive := FView.Alive;
   Result :=
     procedure(AAnswer: TJSONValue)
     var
       mJson: string;
       mRelations: TAtlasUnitRelations;
     begin
-      if (TAtlasIdeUnitRelations.FState <> AState) or (AAnswer = nil) then
+      if not mAlive.Alive or (AAnswer = nil) then
       begin
         Exit;
       end;
       mJson := AAnswer.ToJSON;
-      if not Rules.Parse(mJson, mRelations) then
+      if not FServices.Rules.Parse(mJson, mRelations) then
       begin
         Exit;
       end;
-      TUnitRelationsState(AState).FCache.Put(AFileName, False, mJson);
+      FView.Cache.Put(AFileName, False, mJson);
       ShowEntries(TAtlasUnitRelationsStrings.Fmt(TAtlasUnitRelationsTextId.DependentsTitle,
         [ChangeFileExt(ExtractFileName(AFileName), ''), Length(mRelations.UsedBy)]),
         DependentEntries(mRelations.UsedBy));
     end;
 end;
 
-class procedure TAtlasIdeUnitRelations.ShowDependents(const AFileName: string);
-var
-  mState: TUnitRelationsState;
+procedure TAtlasIdeUnitRelations.ShowDependents(const AFileName: string);
 begin
-  if (FState = nil) or not Active or (AFileName = '') then
+  if not Active or (AFileName = '') then
   begin
     Exit;
   end;
-  mState := TUnitRelationsState(FState);
-  if not mState.FRun(cAtlasUnitRelationsCommand,
-    Rules.Arguments(TLspSession.PathToUri(AFileName), False), cTimeoutMs,
-    DependentsHandler(mState, AFileName)) then
+  if not FServices.Run(cAtlasUnitRelationsCommand,
+    FServices.Rules.Arguments(TLspSession.PathToUri(AFileName), False), cTimeoutMs,
+    DependentsHandler(AFileName)) then
   begin
     ShowEntries(TAtlasUnitRelationsStrings.Text(TAtlasUnitRelationsTextId.DependentsNoServer), nil);
   end;
 end;
 
-class procedure TAtlasIdeUnitRelations.ApplySettings;
+procedure TAtlasIdeUnitRelations.ApplySettings;
 begin
-  if FState = nil then
-  begin
-    Exit;
-  end;
   if not Active then
   begin
-    TAtlasIdeUnitRelationsWindow.Hide;
+    FView.Window.Hide;
   end;
   // build.showInterfaceCost oder Sprache geändert: Feld mit dem nächsten Takt neu.
-  TUnitRelationsState(FState).HideCost;
-  TUnitRelationsState(FState).Wake;
+  FView.HideCost;
+  FView.Wake;
 end;
 
-class procedure TAtlasIdeUnitRelations.ThemeChanged;
+procedure TAtlasIdeUnitRelations.ThemeChanged;
 var
   mFrame: TAtlasUnitRelationsFrame;
 begin
-  TAtlasIdeUnitRelationsWindow.ApplyTheme;
-  mFrame := TAtlasIdeUnitRelationsWindow.ExistingFrame;
+  FView.Window.ApplyTheme;
+  mFrame := FView.Window.ExistingFrame;
   if mFrame <> nil then
   begin
     mFrame.Tree.Invalidate;

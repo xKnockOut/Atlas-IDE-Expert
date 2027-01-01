@@ -36,15 +36,20 @@
 /// - ShowRoute (#1117) zeigt das Fenster mit einem Weg aus „Weg zwischen
 ///   Symbolen“ auf der Karte; fehlen die Daten noch, wird erst gerechnet und
 ///   der Weg danach markiert.
-/// Den Server erreicht der Dienst über AServices.Run (Install), damit er die
-/// Zusammensetzung des Plugins nicht kennen muss. Nur im Hauptthread.</remarks>
+/// Den Server erreicht der Dienst über AServices.Run, damit er die
+/// Zusammensetzung des Plugins nicht kennen muss. Der Dienst gehört der Shell;
+/// sein Destruktor gibt das Fenster frei. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Analysis.Architecture.Hosting.Service;
 
 interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Analysis.Architecture.Contract;
+  Atlas.Plugin.Diagnostics.BackgroundJobs,
+  Atlas.Plugin.Lsp.BackgroundRequest,
+  Atlas.IDE.Analysis.Architecture.Contract,
+  Atlas.IDE.Analysis.Architecture.Hosting.Frame,
+  Atlas.IDE.Analysis.Architecture.Hosting.Window;
 
 type
   /// <summary>Befehl des Servers im Hintergrund (wie TAtlasCodeInsightManager.RunCommandAsync); ADone bekommt
@@ -66,55 +71,14 @@ type
     OnUnitRelations: TProc<string>;
   end;
 
+  /// <summary>Dienst zum Fenster „Atlas-Architektur“; gehört der Shell.</summary>
   TAtlasIdeArchitecture = class
-  private class var
-    FState: TObject;
-  public
-    /// <summary>Richtet den Dienst mit den Diensten AServices ein (ein früherer Stand wird freigegeben).</summary>
-    class procedure Install(const AServices: TAtlasArchitectureServices); static;
-    /// <summary>Gibt Zustand und Fenster frei.</summary>
-    class procedure Uninstall; static;
-    /// <summary>Fenster zeigen; nichts, solange architecture.enabled aus ist.</summary>
-    class procedure ShowWindow; static;
-    /// <summary>Fenster auf „Zentrale Units“ nach „gesamt abhängig“ absteigend (#554).</summary>
-    class procedure ShowRanking; static;
-    /// <summary>Fenster zeigen und die Units AUnits (Reihenfolge des Wegs) als Weg markieren (#1117); False,
-    /// solange architecture.enabled aus ist.</summary>
-    class function ShowRoute(const AUnits: TArray<string>): Boolean; static;
-    /// <summary>Übernimmt geänderte Einstellungen; ist die Funktion aus, wird das Fenster versteckt.</summary>
-    class procedure ApplySettings; static;
-    /// <summary>Wendet das IDE-Thema auf Fenster und Karte an.</summary>
-    class procedure ThemeChanged; static;
-    /// <summary>True, wenn die Funktion in den Einstellungen an ist.</summary>
-    class function Enabled: Boolean; static;
-  end;
-
-implementation
-
-uses
-  System.Classes,
-  ToolsAPI,
-  Atlas.Plugin.Diagnostics.BackgroundJobs,
-  Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Diagnostics.MainThread,
-  Atlas.IDE.Analysis.Architecture.Hosting.ModelView,
-  Atlas.Plugin.Settings.Values,
-  Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Analysis.Architecture.Hosting.Texts,
-  Atlas.IDE.Analysis.Architecture.Hosting.Frame,
-  Atlas.ToolsApi.Editor.Navigation,
-  Atlas.IDE.Analysis.Architecture.Hosting.Window,
-  Atlas.ToolsApi.Files.Service;
-
-const
-  /// <summary>Große Projektgruppen brauchen beim ersten Mal einige Sekunden (Index, Fundstellen).</summary>
-  cTimeoutMs = 120000;
-
-type
-  TArchitectureState = class
   private
-    FRun: TAtlasArchitectureRun;
     FServices: TAtlasArchitectureServices;
+    /// <summary>Andockfenster; lebt so lange wie dieses Objekt.</summary>
+    FWindow: TAtlasIdeArchitectureWindow;
+    /// <summary>Gilt, solange dieses Objekt lebt: Nachgereichtes und Antworten prüfen es.</summary>
+    FAlive: IAtlasRequestAlive;
     /// <summary>Nummer der letzten Anfrage; ältere Antworten fallen weg.</summary>
     FRequest: Integer;
     /// <summary>Eine Anfrage läuft (Antwort steht aus).</summary>
@@ -138,6 +102,7 @@ type
     /// <summary>Nächste Anfrage ohne Angleichung an den vorigen Stand („Teilsysteme neu benennen“, #1367).
     /// </summary>
     FRename: Boolean;
+    /// <summary>Verbindet einen neuen Frame mit diesem Dienst.</summary>
     procedure Wire(AFrame: TAtlasArchitectureFrame);
     /// <summary>Knöpfe Aktualisieren, Speichern und Vergleichen.</summary>
     procedure WireCommands(AFrame: TAtlasArchitectureFrame);
@@ -145,68 +110,114 @@ type
     procedure WireOptions(AFrame: TAtlasArchitectureFrame);
     /// <summary>Antwort auf die Anfrage ARequest im Hauptthread zeigen.</summary>
     procedure ShowAnswer(ARequest: Integer; AParsed, AEnabled: Boolean; const AModel: TAtlasArchitectureModel);
+    /// <summary>Empfänger der Antwort auf die Anfrage ARequest; liest sie im Hintergrund.</summary>
     function AnswerHandler(ARequest: Integer): TProc<string>;
+    /// <summary>Umfang im Fenster geändert: speichern und neu rechnen.</summary>
     procedure ChangeScope(const AScope: string);
+    /// <summary>„Bibliotheks-Units“ im Fenster geändert: speichern und neu rechnen.</summary>
     procedure ChangeLibrary(AValue: Boolean);
+    /// <summary>Feinheit im Fenster geändert: speichern und neu rechnen.</summary>
     procedure ChangeResolution(AValue: Double);
     /// <summary>architecture.grouping aus settings.json lesen; True, wenn sich die Feinheit geändert hat.</summary>
     function ReadGrouping: Boolean;
+    /// <summary>Optionen der nächsten Anfrage.</summary>
     function Options: TAtlasArchitectureOptions;
+    /// <summary>Mit dem Stand AFileName vergleichen; nichts bei ''.</summary>
     procedure CompareWith(const AFileName: string);
+    /// <summary>Vergleich abschalten.</summary>
     procedure ClearComparison;
+    /// <summary>Einmal ohne Angleichung an den vorigen Stand rechnen (#1367).</summary>
     procedure RenameSubsystems;
-  public
-    constructor Create(const AServices: TAtlasArchitectureServices);
-    destructor Destroy; override;
+    /// <summary>Für das aktive Projekt neu rechnen lassen.</summary>
     procedure Refresh;
     /// <summary>Rechnen, wenn das Fenster noch nichts zeigt und keine Anfrage läuft.</summary>
     procedure EnsureData;
+    /// <summary>Bericht bzw. Stand nach AFileName schreiben lassen.</summary>
     procedure Save(const AFileName: string);
-    procedure ApplySettings;
-    /// <summary>Weg auf der Karte markieren, sobald Daten da sind.</summary>
-    procedure ShowRoute(const AUnits: TArray<string>);
     /// <summary>Wartenden Weg markieren; nichts ohne Weg oder Daten.</summary>
     procedure ApplyRoute;
+  public
+    /// <summary>Meldet das Fenster bei der IDE an; rechnet erst, wenn es zu sehen ist.</summary>
+    constructor Create(const AServices: TAtlasArchitectureServices);
+    /// <summary>Gibt das Fenster frei; laufende Antworten fallen weg.</summary>
+    destructor Destroy; override;
+    /// <summary>Fenster zeigen; nichts, solange architecture.enabled aus ist.</summary>
+    procedure ShowWindow;
+    /// <summary>Fenster auf „Zentrale Units“ nach „gesamt abhängig“ absteigend (#554).</summary>
+    procedure ShowRanking;
+    /// <summary>Fenster zeigen und die Units AUnits (Reihenfolge des Wegs) als Weg markieren (#1117); False,
+    /// solange architecture.enabled aus ist.</summary>
+    function ShowRoute(const AUnits: TArray<string>): Boolean;
+    /// <summary>Übernimmt geänderte Einstellungen; ist die Funktion aus, wird das Fenster versteckt.</summary>
+    procedure ApplySettings;
+    /// <summary>Wendet das IDE-Thema auf Fenster und Karte an.</summary>
+    procedure ThemeChanged;
+    /// <summary>True, wenn die Funktion in den Einstellungen an ist.</summary>
+    class function Enabled: Boolean; static;
   end;
+
+implementation
+
+uses
+  System.Classes,
+  ToolsAPI,
+  Atlas.Plugin.Diagnostics.Guard,
+  Atlas.Plugin.Diagnostics.MainThread,
+  Atlas.Plugin.Settings.Values,
+  Atlas.Plugin.Settings.Access,
+  Atlas.IDE.Analysis.Architecture.Hosting.ModelView,
+  Atlas.IDE.Analysis.Architecture.Hosting.Texts,
+  Atlas.ToolsApi.Editor.Navigation,
+  Atlas.ToolsApi.Files.Service;
+
+const
+  /// <summary>Große Projektgruppen brauchen beim ersten Mal einige Sekunden (Index, Fundstellen).</summary>
+  cTimeoutMs = 120000;
 
 function Active: Boolean;
 begin
   Result := TAtlasSettings.Current.ArchitectureEnabled and not TAtlasGuard.Disabled(TAtlasFeature.Architecture);
 end;
 
-{ TArchitectureState }
+{ TAtlasIdeArchitecture }
 
-constructor TArchitectureState.Create(const AServices: TAtlasArchitectureServices);
+constructor TAtlasIdeArchitecture.Create(const AServices: TAtlasArchitectureServices);
 begin
   inherited Create;
   FServices := AServices;
+  FAlive := TAtlasRequestAlive.Create;
   FJobs := TAtlasBackgroundJobs.Create(HInstance, TAtlasFeature.Architecture);
-  FRun := AServices.Run;
   FCompare := True;
   FScope := TAtlasSettings.Current.ArchitectureScope;
   FIncludeLibrary := TAtlasSettings.Current.ArchitectureIncludeLibraryUnits;
   ReadGrouping;
   // Früh anmelden, damit die IDE das Fenster im Desktop speichert und wiederherstellt (#879).
-  TAtlasIdeArchitectureWindow.Prepare(
+  FWindow := TAtlasIdeArchitectureWindow.Create(
     procedure(AFrame: TAtlasArchitectureFrame)
     begin
       Wire(AFrame);
     end);
+  FWindow.Prepare;
   // Das Fenster gab es schon (Paket neu geladen): neu verdrahten.
-  if TAtlasIdeArchitectureWindow.ExistingFrame <> nil then
+  if FWindow.ExistingFrame <> nil then
   begin
-    Wire(TAtlasIdeArchitectureWindow.ExistingFrame);
+    Wire(FWindow.ExistingFrame);
   end;
 end;
 
-destructor TArchitectureState.Destroy;
+destructor TAtlasIdeArchitecture.Destroy;
 var
   mFrame: TAtlasArchitectureFrame;
 begin
-  // Antworten, die noch unterwegs sind, finden FState nicht mehr und fallen weg.
+  // Antworten, die noch unterwegs sind, fallen weg.
+  FAlive.Kill;
   Inc(FRequest);
   FreeAndNil(FJobs);
-  mFrame := TAtlasIdeArchitectureWindow.ExistingFrame;
+  mFrame := nil;
+  if FWindow <> nil then
+  begin
+    mFrame := FWindow.ExistingFrame;
+  end;
   if mFrame <> nil then
   begin
     mFrame.OnRefresh := nil;
@@ -222,10 +233,13 @@ begin
     mFrame.OnOpenLocation := nil;
     mFrame.OnUnitRelations := nil;
   end;
+  FreeAndNil(FWindow);
   inherited Destroy;
 end;
 
-procedure TArchitectureState.Wire(AFrame: TAtlasArchitectureFrame);
+procedure TAtlasIdeArchitecture.Wire(AFrame: TAtlasArchitectureFrame);
+var
+  mAlive: IAtlasRequestAlive;
 begin
   AFrame.ScopeValue := FScope;
   AFrame.IncludeLibrary := FIncludeLibrary;
@@ -255,18 +269,19 @@ begin
         TAtlasIdeNavigation.GoToLocation(AFileName, 0, 0);
       end;
     end;
+  mAlive := FAlive;
   // Vom Desktop wiederhergestellt: rechnen, sobald der Aufbau durch ist (dann ist meist auch das Projekt da).
   TAtlasMainThread.Queue(TAtlasFeature.Architecture,
     procedure
     begin
-      if (TAtlasIdeArchitecture.FState = Self) and Active and TAtlasIdeArchitectureWindow.Visible then
+      if mAlive.Alive and Active and FWindow.Visible then
       begin
         EnsureData;
       end;
     end);
 end;
 
-procedure TArchitectureState.WireCommands(AFrame: TAtlasArchitectureFrame);
+procedure TAtlasIdeArchitecture.WireCommands(AFrame: TAtlasArchitectureFrame);
 begin
   AFrame.OnRefresh :=
     procedure
@@ -308,7 +323,7 @@ begin
     end;
 end;
 
-procedure TArchitectureState.WireOptions(AFrame: TAtlasArchitectureFrame);
+procedure TAtlasIdeArchitecture.WireOptions(AFrame: TAtlasArchitectureFrame);
 begin
   AFrame.OnScopeChanged :=
     procedure(AScope: string)
@@ -340,17 +355,17 @@ begin
     end;
 end;
 
-procedure TArchitectureState.ShowAnswer(ARequest: Integer; AParsed, AEnabled: Boolean;
+procedure TAtlasIdeArchitecture.ShowAnswer(ARequest: Integer; AParsed, AEnabled: Boolean;
   const AModel: TAtlasArchitectureModel);
 var
   mCurrent: TAtlasArchitectureFrame;
 begin
-  if (TAtlasIdeArchitecture.FState <> Self) or (ARequest <> FRequest) then
+  if ARequest <> FRequest then
   begin
     Exit;
   end;
   FPending := False;
-  mCurrent := TAtlasIdeArchitectureWindow.ExistingFrame;
+  mCurrent := FWindow.ExistingFrame;
   if mCurrent = nil then
   begin
     Exit;
@@ -370,11 +385,13 @@ begin
   end;
 end;
 
-function TArchitectureState.AnswerHandler(ARequest: Integer): TProc<string>;
+function TAtlasIdeArchitecture.AnswerHandler(ARequest: Integer): TProc<string>;
 var
   mProtocol: IAtlasArchitectureProtocol;
+  mAlive: IAtlasRequestAlive;
 begin
-  // Die Antwort kann nach dem Abmelden kommen: das Protokoll festhalten, nicht Self.
+  // Die Antwort kann nach dem Abmelden kommen: Protokoll und Lebenszeichen festhalten.
+  mAlive := FAlive;
   mProtocol := FServices.Protocol;
   Result :=
     procedure(AAnswer: string)
@@ -383,7 +400,7 @@ begin
       mEnabled, mParsed: Boolean;
     begin
       // Der Host liefert im Hauptthread; nach dem Abmelden gibt es Self nicht mehr.
-      if TAtlasIdeArchitecture.FState <> Self then
+      if not mAlive.Alive then
       begin
         Exit;
       end;
@@ -396,12 +413,15 @@ begin
         end,
         procedure
         begin
-          ShowAnswer(ARequest, mParsed, mEnabled, mModel);
+          if mAlive.Alive then
+          begin
+            ShowAnswer(ARequest, mParsed, mEnabled, mModel);
+          end;
         end);
     end;
 end;
 
-procedure TArchitectureState.ChangeScope(const AScope: string);
+procedure TAtlasIdeArchitecture.ChangeScope(const AScope: string);
 var
   mNext: TAtlasPluginSettings;
 begin
@@ -412,7 +432,7 @@ begin
   Refresh;
 end;
 
-procedure TArchitectureState.ChangeLibrary(AValue: Boolean);
+procedure TAtlasIdeArchitecture.ChangeLibrary(AValue: Boolean);
 var
   mNext: TAtlasPluginSettings;
 begin
@@ -423,7 +443,7 @@ begin
   Refresh;
 end;
 
-procedure TArchitectureState.ChangeResolution(AValue: Double);
+procedure TAtlasIdeArchitecture.ChangeResolution(AValue: Double);
 begin
   FResolution := TAtlasArchResolution.Clamp(AValue);
   // Benutzereinstellung wie der Server (settings.json): Bericht, --architecture und get_architecture nehmen
@@ -435,7 +455,7 @@ begin
   Refresh;
 end;
 
-function TArchitectureState.ReadGrouping: Boolean;
+function TAtlasIdeArchitecture.ReadGrouping: Boolean;
 var
   mResolution: Double;
 begin
@@ -449,7 +469,7 @@ begin
   FResolution := mResolution;
 end;
 
-function TArchitectureState.Options: TAtlasArchitectureOptions;
+function TAtlasIdeArchitecture.Options: TAtlasArchitectureOptions;
 begin
   Result := TAtlasArchitectureOptions.Create(FScope, FIncludeLibrary);
   Result.CompareWith := FCompareWith;
@@ -458,7 +478,7 @@ begin
   Result.RenameSubsystems := FRename;
 end;
 
-procedure TArchitectureState.CompareWith(const AFileName: string);
+procedure TAtlasIdeArchitecture.CompareWith(const AFileName: string);
 begin
   if AFileName = '' then
   begin
@@ -469,26 +489,26 @@ begin
   Refresh;
 end;
 
-procedure TArchitectureState.ClearComparison;
+procedure TAtlasIdeArchitecture.ClearComparison;
 begin
   FCompareWith := '';
   FCompare := False;
   Refresh;
 end;
 
-procedure TArchitectureState.RenameSubsystems;
+procedure TAtlasIdeArchitecture.RenameSubsystems;
 begin
   FRename := True;
   Refresh;
 end;
 
-procedure TArchitectureState.Refresh;
+procedure TAtlasIdeArchitecture.Refresh;
 var
   mFrame: TAtlasArchitectureFrame;
   mUri, mArguments: string;
   mRequest: Integer;
 begin
-  mFrame := TAtlasIdeArchitectureWindow.ExistingFrame;
+  mFrame := FWindow.ExistingFrame;
   if mFrame = nil then
   begin
     Exit;
@@ -506,7 +526,7 @@ begin
   FStale := False;
   // Neu benennen gilt einmal; der Server legt das Ergebnis als vorigen Stand ab (#1367).
   FRename := False;
-  if not FRun(cAtlasArchitectureCommand, mArguments, cTimeoutMs, AnswerHandler(mRequest)) then
+  if not FServices.Run(cAtlasArchitectureCommand, mArguments, cTimeoutMs, AnswerHandler(mRequest)) then
   begin
     FPending := False;
     // Nichts gerechnet: beim nächsten Zeigen noch einmal versuchen.
@@ -515,24 +535,26 @@ begin
   end;
 end;
 
-procedure TArchitectureState.EnsureData;
+procedure TAtlasIdeArchitecture.EnsureData;
 var
   mFrame: TAtlasArchitectureFrame;
 begin
-  mFrame := TAtlasIdeArchitectureWindow.ExistingFrame;
+  mFrame := FWindow.ExistingFrame;
   if (mFrame <> nil) and (FStale or (not mFrame.HasModel and not FPending)) then
   begin
     Refresh;
   end;
 end;
 
-procedure TArchitectureState.Save(const AFileName: string);
+procedure TAtlasIdeArchitecture.Save(const AFileName: string);
 var
   mFrame: TAtlasArchitectureFrame;
   mUri: string;
   mProtocol: IAtlasArchitectureProtocol;
+  mAlive: IAtlasRequestAlive;
 begin
-  mFrame := TAtlasIdeArchitectureWindow.ExistingFrame;
+  mAlive := FAlive;
+  mFrame := FWindow.ExistingFrame;
   if (mFrame = nil) or (AFileName = '') then
   begin
     Exit;
@@ -543,7 +565,7 @@ begin
     Exit;
   end;
   mProtocol := FServices.Protocol;
-  if not FRun(cAtlasArchitectureSaveCommand, mProtocol.SaveArguments(mUri, AFileName, Options),
+  if not FServices.Run(cAtlasArchitectureSaveCommand, mProtocol.SaveArguments(mUri, AFileName, Options),
     cTimeoutMs,
     procedure(AAnswer: string)
     var
@@ -555,11 +577,11 @@ begin
         var
           Current: TAtlasArchitectureFrame;
         begin
-          if TAtlasIdeArchitecture.FState <> Self then
+          if not mAlive.Alive then
           begin
             Exit;
           end;
-          Current := TAtlasIdeArchitectureWindow.ExistingFrame;
+          Current := FWindow.ExistingFrame;
           if Current = nil then
           begin
             Exit;
@@ -580,46 +602,12 @@ begin
   end;
 end;
 
-procedure TArchitectureState.ApplySettings;
-var
-  mFrame: TAtlasArchitectureFrame;
-  mChanged: Boolean;
-begin
-  mChanged := (FScope <> TAtlasSettings.Current.ArchitectureScope) or
-    (FIncludeLibrary <> TAtlasSettings.Current.ArchitectureIncludeLibraryUnits);
-  // Feinheit und Regler (#1366) stehen in settings.json (Dialog der globalen Einstellungen).
-  mChanged := ReadGrouping or mChanged;
-  FScope := TAtlasSettings.Current.ArchitectureScope;
-  FIncludeLibrary := TAtlasSettings.Current.ArchitectureIncludeLibraryUnits;
-  mFrame := TAtlasIdeArchitectureWindow.ExistingFrame;
-  if mFrame = nil then
-  begin
-    Exit;
-  end;
-  mFrame.ScopeValue := FScope;
-  mFrame.IncludeLibrary := FIncludeLibrary;
-  mFrame.ResolutionValue := FResolution;
-  mFrame.ShowResolution := FShowResolution;
-  // Umfang oder Bibliotheks-Units auf der Optionsseite geändert: neu rechnen, solange das Fenster offen ist.
-  FStale := FStale or mChanged;
-  if FStale and TAtlasIdeArchitectureWindow.Visible then
-  begin
-    Refresh;
-  end;
-end;
-
-procedure TArchitectureState.ShowRoute(const AUnits: TArray<string>);
-begin
-  FRoute := AUnits;
-  ApplyRoute;
-end;
-
-procedure TArchitectureState.ApplyRoute;
+procedure TAtlasIdeArchitecture.ApplyRoute;
 var
   mFrame: TAtlasArchitectureFrame;
   mUnits, mEdges: TArray<Integer>;
 begin
-  mFrame := TAtlasIdeArchitectureWindow.ExistingFrame;
+  mFrame := FWindow.ExistingFrame;
   if (Length(FRoute) = 0) or (mFrame = nil) or not mFrame.HasModel then
   begin
     Exit;
@@ -637,84 +625,90 @@ begin
   mFrame.Parts.Pages.ActivePageIndex := 0;
 end;
 
-{ TAtlasIdeArchitecture }
-
-class procedure TAtlasIdeArchitecture.Install(const AServices: TAtlasArchitectureServices);
-begin
-  FreeAndNil(FState);
-  FState := TArchitectureState.Create(AServices);
-end;
-
-class procedure TAtlasIdeArchitecture.Uninstall;
-begin
-  FreeAndNil(FState);
-  TAtlasIdeArchitectureWindow.Release;
-end;
-
-class procedure TAtlasIdeArchitecture.ShowWindow;
+procedure TAtlasIdeArchitecture.ShowWindow;
 var
   mFrame: TAtlasArchitectureFrame;
 begin
-  if (FState = nil) or not Active then
+  if not Active then
   begin
     Exit;
   end;
-  mFrame := TAtlasIdeArchitectureWindow.Show;
+  mFrame := FWindow.Show;
   if mFrame = nil then
   begin
     Exit;
   end;
   // Beim ersten Öffnen rechnen; danach nur auf „Neu berechnen“ (die Karte bleibt stehen, während man springt).
-  TArchitectureState(FState).EnsureData;
+  EnsureData;
   if mFrame.Parts.Filter.CanFocus then
   begin
     mFrame.Parts.Filter.SetFocus;
   end;
 end;
 
-class procedure TAtlasIdeArchitecture.ShowRanking;
+procedure TAtlasIdeArchitecture.ShowRanking;
 var
   mFrame: TAtlasArchitectureFrame;
 begin
   ShowWindow;
-  mFrame := TAtlasIdeArchitectureWindow.ExistingFrame;
-  if (FState <> nil) and Active and (mFrame <> nil) then
+  mFrame := FWindow.ExistingFrame;
+  if Active and (mFrame <> nil) then
   begin
     mFrame.ShowCostRanking;
   end;
 end;
 
-class function TAtlasIdeArchitecture.ShowRoute(const AUnits: TArray<string>): Boolean;
+function TAtlasIdeArchitecture.ShowRoute(const AUnits: TArray<string>): Boolean;
 begin
-  Result := (FState <> nil) and Active;
+  Result := Active;
   if not Result then
   begin
     Exit;
   end;
   ShowWindow;
-  TArchitectureState(FState).ShowRoute(AUnits);
+  FRoute := AUnits;
+  ApplyRoute;
 end;
 
-class procedure TAtlasIdeArchitecture.ApplySettings;
+procedure TAtlasIdeArchitecture.ApplySettings;
+var
+  mFrame: TAtlasArchitectureFrame;
+  mChanged: Boolean;
 begin
-  if FState = nil then
-  begin
-    Exit;
-  end;
   if not Active then
   begin
-    TAtlasIdeArchitectureWindow.Hide;
+    FWindow.Hide;
     Exit;
   end;
-  TArchitectureState(FState).ApplySettings;
+  mChanged := (FScope <> TAtlasSettings.Current.ArchitectureScope) or
+    (FIncludeLibrary <> TAtlasSettings.Current.ArchitectureIncludeLibraryUnits);
+  // Feinheit und Regler (#1366) stehen in settings.json (Dialog der globalen Einstellungen).
+  mChanged := ReadGrouping or mChanged;
+  FScope := TAtlasSettings.Current.ArchitectureScope;
+  FIncludeLibrary := TAtlasSettings.Current.ArchitectureIncludeLibraryUnits;
+  mFrame := FWindow.ExistingFrame;
+  if mFrame = nil then
+  begin
+    Exit;
+  end;
+  mFrame.ScopeValue := FScope;
+  mFrame.IncludeLibrary := FIncludeLibrary;
+  mFrame.ResolutionValue := FResolution;
+  mFrame.ShowResolution := FShowResolution;
+  // Umfang oder Bibliotheks-Units auf der Optionsseite geändert: neu rechnen, solange das Fenster offen ist.
+  FStale := FStale or mChanged;
+  if FStale and FWindow.Visible then
+  begin
+    Refresh;
+  end;
 end;
 
-class procedure TAtlasIdeArchitecture.ThemeChanged;
+procedure TAtlasIdeArchitecture.ThemeChanged;
 var
   mFrame: TAtlasArchitectureFrame;
 begin
-  TAtlasIdeArchitectureWindow.ApplyTheme;
-  mFrame := TAtlasIdeArchitectureWindow.ExistingFrame;
+  FWindow.ApplyTheme;
+  mFrame := FWindow.ExistingFrame;
   if mFrame <> nil then
   begin
     mFrame.Map.Invalidate;

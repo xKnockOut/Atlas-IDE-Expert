@@ -16,26 +16,38 @@ uses
   System.SysUtils,
   System.Classes,
   Vcl.Forms,
+  Atlas.ToolsApi.Windows.DockWindow,
   Atlas.IDE.Analysis.Architecture.Hosting.Frame;
 
 type
   TAtlasIdeArchitectureWindow = class
+  private
+    /// <summary>Verwaltet Form, Frame und Anmeldung bei der IDE (#879).</summary>
+    FHost: TAtlasIdeDockWindow;
+    /// <summary>Anmeldung bei der IDE zu FHost; der Destruktor löst sie vom Besitzer.</summary>
+    FDock: IInterface;
+    /// <summary>Verdrahtet einen neuen Frame.</summary>
+    FOnFrame: TProc<TAtlasArchitectureFrame>;
+    /// <summary>Legt das Dockfenster beim ersten Bedarf an.</summary>
+    procedure EnsureHost;
   public
+    /// <summary>Noch ohne Fenster; AOnFrame bekommt jeden neuen Frame.</summary>
+    constructor Create(const AOnFrame: TProc<TAtlasArchitectureFrame>);
+    /// <summary>Meldet ab und gibt das Fenster frei.</summary>
+    destructor Destroy; override;
     /// <summary>Fenster zeigen (bei Bedarf anlegen); nil, wenn die IDE keine andockbaren Fenster anbietet.</summary>
-    class function Show: TAtlasArchitectureFrame; static;
+    function Show: TAtlasArchitectureFrame;
     /// <summary>Frame, falls das Fenster existiert; legt nichts an.</summary>
-    class function ExistingFrame: TAtlasArchitectureFrame; static;
+    function ExistingFrame: TAtlasArchitectureFrame;
     /// <summary>True, wenn das Fenster angelegt und sichtbar ist.</summary>
-    class function Visible: Boolean; static;
+    function Visible: Boolean;
     /// <summary>Versteckt das Fenster, falls es angelegt ist.</summary>
-    class procedure Hide; static;
+    procedure Hide;
     /// <summary>Wendet das IDE-Thema auf den Frame an und erneuert das Symbol im Fenstertitel.</summary>
-    class procedure ApplyTheme; static;
+    procedure ApplyTheme;
     /// <summary>Früh (Register): bei der IDE anmelden, damit der Desktop das Fenster speichert und wiederherstellt
-    /// (#879). AOnFrame bekommt jeden neuen Frame, bis Release.</summary>
-    class procedure Prepare(const AOnFrame: TProc<TAtlasArchitectureFrame>); static;
-    /// <summary>Löst OnFrame und gibt das Fenster frei.</summary>
-    class procedure Release; static;
+    /// (#879).</summary>
+    procedure Prepare;
   end;
 
 implementation
@@ -52,12 +64,17 @@ uses
   ToolsAPI,
   Atlas.IDE.Analysis.Architecture.Hosting.Settings,
   Atlas.IDE.Analysis.Architecture.Hosting.Texts,
-  Atlas.Vcl.Images.Symbol,
-  Atlas.ToolsApi.Windows.DockWindow;
+  Atlas.Vcl.Images.Symbol;
 
 type
   TArchitectureDock = class(TInterfacedObject, INTACustomDockableForm)
+  private
+    FOwner: TAtlasIdeArchitectureWindow;
   public
+    /// <summary>Arbeitet für AOwner und gibt ihn nicht frei.</summary>
+    constructor Create(AOwner: TAtlasIdeArchitectureWindow);
+    /// <summary>Löst den Besitzer: Hält die IDE das Dock länger, erreicht es nichts mehr.</summary>
+    procedure Detach;
     function GetCaption: string;
     function GetIdentifier: string;
     function GetFrameClass: TCustomFrameClass;
@@ -74,18 +91,23 @@ type
     function EditAction(Action: TEditAction): Boolean;
   end;
 
-var
-  // Verwaltet Form, Frame und Anmeldung bei der IDE (#879).
-  Host: TAtlasIdeDockWindow;
-  // Verdrahtet einen neuen Frame; gilt von Prepare bis Release.
-  OnFrame: TProc<TAtlasArchitectureFrame>;
-
 procedure Theme(AFrame: TCustomFrame);
 begin
   TAtlasIdeDockWindow.ApplyIdeTheme(AFrame);
 end;
 
 { TArchitectureDock }
+
+constructor TArchitectureDock.Create(AOwner: TAtlasIdeArchitectureWindow);
+begin
+  inherited Create;
+  FOwner := AOwner;
+end;
+
+procedure TArchitectureDock.Detach;
+begin
+  FOwner := nil;
+end;
 
 function TArchitectureDock.GetCaption: string;
 begin
@@ -106,20 +128,20 @@ procedure TArchitectureDock.FrameCreated(AFrame: TCustomFrame);
 var
   mFrame: TAtlasArchitectureFrame;
 begin
-  if not (AFrame is TAtlasArchitectureFrame) then
+  if (FOwner = nil) or not (AFrame is TAtlasArchitectureFrame) then
   begin
     Exit;
   end;
-  if Host <> nil then
+  if FOwner.FHost <> nil then
   begin
-    Host.FrameCreated(AFrame);
+    FOwner.FHost.FrameCreated(AFrame);
   end;
   mFrame := TAtlasArchitectureFrame(AFrame);
-  TAtlasIdeDockWindow.UpdateIcon(Host);
+  TAtlasIdeDockWindow.UpdateIcon(FOwner.FHost);
   Theme(mFrame);
-  if Assigned(OnFrame) then
+  if Assigned(FOwner.FOnFrame) then
   begin
-    OnFrame(mFrame);
+    FOwner.FOnFrame(mFrame);
   end;
 end;
 
@@ -169,23 +191,46 @@ begin
   Result := False;
 end;
 
-procedure EnsureHost;
+{ TAtlasIdeArchitectureWindow }
+
+constructor TAtlasIdeArchitectureWindow.Create(const AOnFrame: TProc<TAtlasArchitectureFrame>);
 begin
-  if Host = nil then
+  inherited Create;
+  FOnFrame := AOnFrame;
+end;
+
+destructor TAtlasIdeArchitectureWindow.Destroy;
+begin
+  FOnFrame := nil;
+  if FDock <> nil then
   begin
-    Host := TAtlasIdeDockWindow.Create(TArchitectureDock.Create, True);
+    (FDock as TArchitectureDock).Detach;
+  end;
+  // Meldet ab und gibt die Form nur frei, wenn die IDE sie nicht schon zerstört hat.
+  FreeAndNil(FHost);
+  FDock := nil;
+  inherited Destroy;
+end;
+
+procedure TAtlasIdeArchitectureWindow.EnsureHost;
+var
+  mDock: TArchitectureDock;
+begin
+  if FHost = nil then
+  begin
+    mDock := TArchitectureDock.Create(Self);
+    FDock := mDock;
+    FHost := TAtlasIdeDockWindow.Create(mDock, True);
   end;
 end;
 
-{ TAtlasIdeArchitectureWindow }
-
-class function TAtlasIdeArchitectureWindow.Show: TAtlasArchitectureFrame;
+function TAtlasIdeArchitectureWindow.Show: TAtlasArchitectureFrame;
 var
   mNext: TAtlasArchitectureWindowValues;
 begin
   // Lebt die Form noch (X versteckt nur), wird sie samt Gastgebern gezeigt; sonst neu angelegt.
   EnsureHost;
-  if Host.PresentBesideProjectManager(TAtlasArchitectureWindowSettings.Stored.ArchitectureWindowPlaced) then
+  if FHost.PresentBesideProjectManager(TAtlasArchitectureWindowSettings.Stored.ArchitectureWindowPlaced) then
   begin
     mNext := TAtlasArchitectureWindowSettings.Stored;
     mNext.ArchitectureWindowPlaced := True;
@@ -194,26 +239,26 @@ begin
   Result := ExistingFrame;
 end;
 
-class function TAtlasIdeArchitectureWindow.ExistingFrame: TAtlasArchitectureFrame;
+function TAtlasIdeArchitectureWindow.ExistingFrame: TAtlasArchitectureFrame;
 begin
   Result := nil;
-  if (Host <> nil) and (Host.Frame is TAtlasArchitectureFrame) then
+  if (FHost <> nil) and (FHost.Frame is TAtlasArchitectureFrame) then
   begin
-    Result := TAtlasArchitectureFrame(Host.Frame);
+    Result := TAtlasArchitectureFrame(FHost.Frame);
   end;
 end;
 
-class function TAtlasIdeArchitectureWindow.Visible: Boolean;
+function TAtlasIdeArchitectureWindow.Visible: Boolean;
 begin
-  Result := TAtlasIdeDockWindow.IsShown(Host);
+  Result := TAtlasIdeDockWindow.IsShown(FHost);
 end;
 
-class procedure TAtlasIdeArchitectureWindow.Hide;
+procedure TAtlasIdeArchitectureWindow.Hide;
 begin
-  TAtlasIdeDockWindow.HideIfAny(Host);
+  TAtlasIdeDockWindow.HideIfAny(FHost);
 end;
 
-class procedure TAtlasIdeArchitectureWindow.ApplyTheme;
+procedure TAtlasIdeArchitectureWindow.ApplyTheme;
 var
   mFrame: TAtlasArchitectureFrame;
 begin
@@ -222,20 +267,12 @@ begin
   begin
     Theme(mFrame);
   end;
-  TAtlasIdeDockWindow.UpdateIcon(Host);
+  TAtlasIdeDockWindow.UpdateIcon(FHost);
 end;
 
-class procedure TAtlasIdeArchitectureWindow.Prepare(const AOnFrame: TProc<TAtlasArchitectureFrame>);
+procedure TAtlasIdeArchitectureWindow.Prepare;
 begin
-  OnFrame := AOnFrame;
   EnsureHost;
-end;
-
-class procedure TAtlasIdeArchitectureWindow.Release;
-begin
-  OnFrame := nil;
-  // Meldet ab und gibt die Form nur frei, wenn die IDE sie nicht schon zerstört hat.
-  FreeAndNil(Host);
 end;
 
 end.
