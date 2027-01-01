@@ -44,7 +44,8 @@ uses
   Atlas.IDE.Welcome.Page.Hosting.QuickActions,
   Atlas.IDE.Welcome.Page.Hosting.ContinueIssues,
   Atlas.IDE.Welcome.Page.Contract.Sources,
-  Atlas.IDE.Welcome.Page.Contract;
+  Atlas.IDE.Welcome.Page.Contract,
+  Atlas.IDE.Welcome.Page.Contract.Rules;
 
 type
 
@@ -63,6 +64,7 @@ type
   /// Enter springt hin.</summary>
   TAtlasContinueSavedPage = class(TPanel)
   private
+    FRules: IAtlasWelcomeContinueRules;
     FSource: IAtlasContinueSource;
     FFilter: TEdit;
     FList: TListView;
@@ -81,7 +83,8 @@ type
     /// <summary>Füllt die Liste mit den Einträgen, die zum Filter passen.</summary>
     procedure RefillSaved;
   public
-    constructor Create(AOwner: TComponent); override;
+    /// <summary>Leere Seite; Filter und Spalten der Liste nach ARules.</summary>
+    constructor Create(AOwner: TComponent; const ARules: IAtlasWelcomeContinueRules); reintroduce;
     /// <summary>Spalten Art, Text, Ort und Projekt; Breiten skaliert über die Liste.</summary>
     procedure AddColumns;
     /// <summary>Einträge neu von der Quelle lesen und die Liste füllen.</summary>
@@ -113,6 +116,7 @@ type
     cButtonPadding = 10;
   private
     FFrame: TAtlasWelcomeSectionFrame;
+    FRules: IAtlasWelcomeContinueRules;
     FSource: IAtlasContinueSource;
     FBox: TAtlasWelcomeCanvas;
     FEntries: TAtlasContinueEntries;
@@ -147,8 +151,10 @@ type
     /// <summary>Maus verlässt die Liste: Hervorhebung und Tooltip zurücksetzen.</summary>
     procedure BoxMouseLeave(Sender: TObject);
   public
-    /// <summary>Zeichnet mit Schrift und Skalierung von AFrame.</summary>
-    constructor Create(AFrame: TAtlasWelcomeSectionFrame); reintroduce;
+    /// <summary>Zeichnet mit Schrift und Skalierung von AFrame; Alter nach ARules, Schnellaktionen nach
+    /// AQuickRules.</summary>
+    constructor Create(AFrame: TAtlasWelcomeSectionFrame; const ARules: IAtlasWelcomeContinueRules;
+      const AQuickRules: IAtlasWelcomeQuickActionRules); reintroduce;
     /// <summary>Arbeitsstände, eingehende Commits und Hinweis neu von der Quelle lesen.</summary>
     procedure Fill;
     /// <summary>Höhe der Zeilen, des Abschnitts „Neu seit …“ und des Hinweises.</summary>
@@ -220,7 +226,9 @@ type
     function BodyHeight: Integer; override;
     procedure CreateWnd; override;
   public
-    constructor Create(AOwner: TComponent); override;
+    /// <summary>Leerer Bereich; Texte nach ARules, Schnellaktionen nach AQuickRules.</summary>
+    constructor Create(AOwner: TComponent; const ARules: IAtlasWelcomeContinueRules;
+      const AQuickRules: IAtlasWelcomeQuickActionRules); reintroduce;
     procedure UpdateContent; override;
     /// <summary>Quelle der Arbeitsstände und gemerkten Stellen.</summary>
     property Source: IAtlasContinueSource read FSource write SetSource;
@@ -258,7 +266,6 @@ uses
   Atlas.Text.Arrays,
   Atlas.Plugin.Calls.Optional,
   Atlas.Vcl.Theme.Service,
-  Atlas.IDE.Welcome.Page.Hosting.Rules,
   Atlas.IDE.Welcome.Page.Hosting.ContinueTexts;
 
 const
@@ -400,7 +407,7 @@ begin
   Result := ALimit;
   PlainFont;
   Canvas.Font.Color := Colors.Muted;
-  mAge := TAtlasContinueTexts.AgeText(View.FEntries[ARow].State.At, Stamp);
+  mAge := TAtlasContinueTexts.AgeText(View.FEntries[ARow].State.At, Stamp, View.FRules);
   if mAge <> '' then
   begin
     Canvas.TextOut(ALimit - Canvas.TextWidth(mAge), ATop + Scaled(TAtlasWelcomeRow.cNameTop), mAge);
@@ -610,11 +617,12 @@ end;
 
 { TAtlasContinueSavedPage }
 
-constructor TAtlasContinueSavedPage.Create(AOwner: TComponent);
+constructor TAtlasContinueSavedPage.Create(AOwner: TComponent; const ARules: IAtlasWelcomeContinueRules);
 var
   mFilterBar: TAtlasFilterBar;
 begin
   inherited Create(AOwner);
+  FRules := ARules;
   BevelOuter := bvNone;
   ParentBackground := True;
   ShowCaption := False;
@@ -694,13 +702,13 @@ var
   mCells: TArray<string>;
   mIndex: Integer;
 begin
-  FShownSaved := TAtlasWelcomeRules.Work.Filter(FSaved, FFilter.Text);
+  FShownSaved := FRules.Filter(FSaved, FFilter.Text);
   FList.Items.BeginUpdate;
   try
     FList.Items.Clear;
     for mItem in FShownSaved do
     begin
-      mCells := TAtlasContinueTexts.SavedCells(mItem);
+      mCells := TAtlasContinueTexts.SavedCells(mItem, FRules);
       mRow := FList.Items.Add;
       mRow.Caption := mCells[0];
       for mIndex := 1 to High(mCells) do
@@ -786,9 +794,11 @@ end;
 
 { TAtlasContinueRecentView }
 
-constructor TAtlasContinueRecentView.Create(AFrame: TAtlasWelcomeSectionFrame);
+constructor TAtlasContinueRecentView.Create(AFrame: TAtlasWelcomeSectionFrame;
+  const ARules: IAtlasWelcomeContinueRules; const AQuickRules: IAtlasWelcomeQuickActionRules);
 begin
   inherited Create(AFrame);
+  FRules := ARules;
   FFrame := AFrame;
   BevelOuter := bvNone;
   ParentBackground := True;
@@ -814,7 +824,7 @@ begin
   FResumeItem.OnClick := ResumeClick;
   FMenu.Items.Add(FResumeItem);
   FBox.PopupMenu := FMenu;
-  FQuick := TAtlasQuickActionsBar.Create(Self, FBox, AFrame.Body);
+  FQuick := TAtlasQuickActionsBar.Create(Self, FBox, AFrame.Body, AQuickRules);
   FQuick.OnScale :=
     function(AValue: Integer): Integer
     begin
@@ -1158,7 +1168,8 @@ end;
 
 { TAtlasWelcomeContinueFrame }
 
-constructor TAtlasWelcomeContinueFrame.Create(AOwner: TComponent);
+constructor TAtlasWelcomeContinueFrame.Create(AOwner: TComponent; const ARules: IAtlasWelcomeContinueRules;
+  const AQuickRules: IAtlasWelcomeQuickActionRules);
 begin
   inherited Create(AOwner);
   FPage := cPageRecent;
@@ -1168,16 +1179,16 @@ begin
   FTabs.Height := ScaleValue(cTabHeight);
   FTabs.OnChange := TabsChange;
 
-  FRecent := TAtlasContinueRecentView.Create(Self);
+  FRecent := TAtlasContinueRecentView.Create(Self, ARules, AQuickRules);
   FRecent.Parent := Body;
   FRecent.Align := alClient;
 
-  FIssues := TAtlasContinueIssuesView.Create(Self);
+  FIssues := TAtlasContinueIssuesView.Create(Self, ARules);
   FIssues.Parent := Body;
   FIssues.Align := alClient;
   FIssues.Visible := False;
 
-  FSavedPage := TAtlasContinueSavedPage.Create(Self);
+  FSavedPage := TAtlasContinueSavedPage.Create(Self, ARules);
   FSavedPage.Parent := Body;
   FSavedPage.Align := alClient;
   FSavedPage.Visible := False;

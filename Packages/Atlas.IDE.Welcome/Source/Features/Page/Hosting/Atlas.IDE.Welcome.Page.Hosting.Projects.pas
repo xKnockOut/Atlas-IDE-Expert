@@ -42,7 +42,8 @@ uses
   Atlas.IDE.Welcome.Page.Hosting.QuickActions,
   Atlas.IDE.Welcome.Page.Contract.Sources,
   Atlas.IDE.Welcome.Page.Contract,
-  Atlas.IDE.Welcome.Page.Contract.Views;
+  Atlas.IDE.Welcome.Page.Contract.Views,
+  Atlas.IDE.Welcome.Page.Contract.Rules;
 
 type
 
@@ -61,7 +62,8 @@ type
     /// <summary>Farbe der Marken der Stufe ALevel.</summary>
     class function PillColor(ALevel: TAtlasProjectPillLevel): TColor; static;
     /// <summary>Zweite Zeile: gekürzter Pfad, letztes Öffnen und „Stand vom …“.</summary>
-    class function DetailText(const AEntry: TAtlasProjectEntry): string; static;
+    class function DetailText(const AEntry: TAtlasProjectEntry; const ARules: IAtlasWelcomeProjectRules): string;
+      static;
     /// <summary>Tooltip mit allen Angaben; letzte Zeile nennt den Klick (öffnet bzw. mit ASelectable wählt).
     /// </summary>
     class function HintFor(const AEntry: TAtlasProjectEntry): string; overload; static;
@@ -121,6 +123,7 @@ type
     cDotSize = 10;
     cPathLength = 60;
   private
+    FRules: IAtlasWelcomeProjectRules;
     FSource: IAtlasProjectsSource;
     FBox: TAtlasWelcomeCanvas;
     FEntries: TAtlasProjectEntries;
@@ -169,7 +172,9 @@ type
   protected
     function BodyHeight: Integer; override;
   public
-    constructor Create(AOwner: TComponent); override;
+    /// <summary>Leerer Bereich; Marken und Pfade nach ARules, Schnellaktionen nach AQuickRules.</summary>
+    constructor Create(AOwner: TComponent; const ARules: IAtlasWelcomeProjectRules;
+      const AQuickRules: IAtlasWelcomeQuickActionRules); reintroduce;
     procedure UpdateContent; override;
     /// <summary>Zeile und Marke an X, Y (Koordinaten der Zeichenfläche).</summary>
     function HitTest(AX, AY: Integer): TAtlasProjectsHit;
@@ -204,8 +209,7 @@ uses
   Atlas.Plugin.Projects.Contract.Summary,
   Atlas.Plugin.Projects.Summary.Json,
   Atlas.Text.Arrays,
-  Atlas.Plugin.Calls.Optional,
-  Atlas.IDE.Welcome.Page.Hosting.Rules;
+  Atlas.Plugin.Calls.Optional;
 
 type
   /// <summary>Zeichnet die Zeilen des Bereichs: Punkt, Name, Branch, zweite Zeile, Stand der Schnellaktion und
@@ -425,7 +429,7 @@ begin
   // Punkt mit der schlimmsten Stufe; ohne Angaben grau.
   mLeft := Scaled(TAtlasWelcomeProjectsFrame.cIndent);
   Canvas.Brush.Style := bsSolid;
-  Canvas.Brush.Color := TAtlasProjectsTexts.PillColor(TAtlasWelcomeRules.Projects.Level(FFrame.FPills[ARow]));
+  Canvas.Brush.Color := TAtlasProjectsTexts.PillColor(FFrame.FRules.Level(FFrame.FPills[ARow]));
   Canvas.Pen.Color := Canvas.Brush.Color;
   Canvas.Ellipse(mLeft, ATop + Scaled(TAtlasWelcomeRow.cDotTop), mLeft + FDot,
     ATop + Scaled(TAtlasWelcomeRow.cDotTop) + FDot);
@@ -459,7 +463,7 @@ begin
   Canvas.Font.Color := MutedColor;
   Canvas.TextRect(Rect(mTextLeft, mDetailTop, ALimit, ATop + Scaled(TAtlasWelcomeRow.cDetailBottom)), mTextLeft,
     mDetailTop,
-    TAtlasProjectsTexts.DetailText(mEntry));
+    TAtlasProjectsTexts.DetailText(mEntry, FFrame.FRules));
 end;
 
 procedure TProjectsPainter.PaintState(ARow, ATop: Integer);
@@ -551,9 +555,11 @@ end;
 
 { TAtlasWelcomeProjectsFrame }
 
-constructor TAtlasWelcomeProjectsFrame.Create(AOwner: TComponent);
+constructor TAtlasWelcomeProjectsFrame.Create(AOwner: TComponent; const ARules: IAtlasWelcomeProjectRules;
+  const AQuickRules: IAtlasWelcomeQuickActionRules);
 begin
   inherited Create(AOwner);
+  FRules := ARules;
   FBox := TAtlasWelcomeCanvas.Create(Self);
   FBox.Parent := Body;
   FBox.Align := alClient;
@@ -569,7 +575,7 @@ begin
   FMenu.OnAction := MenuAction;
   FBox.PopupMenu := FMenu;
   // Schnellaktionen (#764): Knopfleiste, Tastatur und Einträge im Kontextmenü.
-  FQuick := TAtlasQuickActionsBar.Create(Self, FBox, Body);
+  FQuick := TAtlasQuickActionsBar.Create(Self, FBox, Body, AQuickRules);
   FQuick.OnScale :=
     function(AValue: Integer): Integer
     begin
@@ -623,7 +629,7 @@ begin
   SetLength(FPills, Length(FEntries));
   for mIndex := 0 to High(FEntries) do
   begin
-    FPills[mIndex] := TAtlasWelcomeRules.Projects.Pills(FEntries[mIndex]);
+    FPills[mIndex] := FRules.Pills(FEntries[mIndex]);
   end;
   // Die Rechtecke der Marken entstehen beim Zeichnen: Erst dann gibt es eine Zeichenfläche.
   FPillRects := nil;
@@ -751,9 +757,10 @@ begin
   end;
 end;
 
-class function TAtlasProjectsTexts.DetailText(const AEntry: TAtlasProjectEntry): string;
+class function TAtlasProjectsTexts.DetailText(const AEntry: TAtlasProjectEntry;
+  const ARules: IAtlasWelcomeProjectRules): string;
 begin
-  Result := TAtlasWelcomeRules.Projects.ShortPath(AEntry.Project, TAtlasWelcomeProjectsFrame.cPathLength);
+  Result := ARules.ShortPath(AEntry.Project, TAtlasWelcomeProjectsFrame.cPathLength);
   if AEntry.Summary.LastOpened > 0 then
   begin
     Result := Result + ' · ' + TAtlasWelcomeStrings.Fmt(TAtlasWelcomeTextId.WelcomeProjectsOpened,

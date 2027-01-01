@@ -39,7 +39,8 @@ uses
   Atlas.IDE.Welcome.Page.Hosting.ContinueTexts,
   Atlas.IDE.Welcome.Page.Hosting.Frame,
   Atlas.IDE.Welcome.Page.Contract.Sources,
-  Atlas.IDE.Welcome.Page.Contract;
+  Atlas.IDE.Welcome.Page.Contract,
+  Atlas.IDE.Welcome.Page.Providers.Rules;
 
 type
   /// <summary>Quelle für „Zuletzt“ und „Gemerkt“: leer, „Gemerkt“ an.</summary>
@@ -179,7 +180,7 @@ begin
       OneSecond);
     Assert.AreEqual('#1926  Arbeitskopien', TAtlasContinueIssueTexts.TitleText(mRow));
     Assert.AreEqual('vor 5 Min. · 2 Reiter · zuletzt TMain.Laden (Main.pas:42)',
-      TAtlasContinueIssueTexts.DetailText(mRow, mNowUtc));
+      TAtlasContinueIssueTexts.DetailText(mRow, mNowUtc, TAtlasWelcomeRuleProviders.All.Work));
     Assert.AreEqual('Branch feature/1926', TAtlasContinueIssueTexts.BranchText(mRow));
     Assert.Contains(TAtlasContinueIssueTexts.HintFor(mRow), 'C:\Repo\Atlas.dproj');
     mRow.Status := TAtlasIssueStateKind.Unknown;
@@ -191,7 +192,7 @@ begin
     TAtlasStrings.Language := TAtlasLanguage.English;
     Assert.AreEqual('State unknown', TAtlasContinueIssueTexts.BranchText(mRow));
     Assert.AreEqual('5 min ago · 2 tabs · last TMain.Laden (Main.pas:42)',
-      TAtlasContinueIssueTexts.DetailText(mRow, mNowUtc));
+      TAtlasContinueIssueTexts.DetailText(mRow, mNowUtc, TAtlasWelcomeRuleProviders.All.Work));
   finally
     TAtlasStrings.Language := mSaved;
   end;
@@ -213,7 +214,8 @@ begin
   mHost := TForm.CreateNew(nil);
   try
     TAtlasStrings.Language := TAtlasLanguage.German;
-    mFrame := TAtlasWelcomeContinueFrame.Create(mHost);
+    mFrame := TAtlasWelcomeContinueFrame.Create(mHost, TAtlasWelcomeRuleProviders.All.Work,
+      TAtlasWelcomeRuleProviders.All.QuickActions);
     mFrame.Parent := mHost;
     mFrame.Width := mFrame.ScaleValue(600);
     mFrame.Source := mRecent;
@@ -257,7 +259,8 @@ begin
     RowOf('#1', 'Eins', '', TAtlasIssueStateKind.Unknown, TAtlasContinueTexts.NowUtc - OneHour)];
   mHost := TForm.CreateNew(nil);
   try
-    mFrame := TAtlasWelcomeContinueFrame.Create(mHost);
+    mFrame := TAtlasWelcomeContinueFrame.Create(mHost, TAtlasWelcomeRuleProviders.All.Work,
+      TAtlasWelcomeRuleProviders.All.QuickActions);
     mFrame.Parent := mHost;
     mFrame.Width := mFrame.ScaleValue(600);
     mFrame.IssuesSource := mIssues;
@@ -301,7 +304,7 @@ begin
   try
     mFrame := TAtlasWelcomeSectionFrame.Create(mHost);
     mFrame.Parent := mHost;
-    mView := TAtlasContinueIssuesView.Create(mFrame);
+    mView := TAtlasContinueIssuesView.Create(mFrame, TAtlasWelcomeRuleProviders.All.Work);
     mView.Parent := mFrame;
     mView.SetBounds(0, 0, mFrame.ScaleValue(600), mFrame.ScaleValue(200));
     mView.Source := mIssues;

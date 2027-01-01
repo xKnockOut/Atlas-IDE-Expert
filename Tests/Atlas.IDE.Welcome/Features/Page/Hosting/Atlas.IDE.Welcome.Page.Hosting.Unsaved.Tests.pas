@@ -39,7 +39,8 @@ uses
   Atlas.IDE.Welcome.Page.Hosting.Push,
   Atlas.IDE.Welcome.Page.Contract.Sources,
   Atlas.IDE.Welcome.Page.Contract,
-  Atlas.IDE.Welcome.Page.Contract.Unsaved;
+  Atlas.IDE.Welcome.Page.Contract.Unsaved,
+  Atlas.IDE.Welcome.Page.Providers.Rules;
 
 type
   /// <summary>Quelle des Bereichs „Nicht gesichert“ für die Tests; merkt sich die Aufrufe.</summary>
@@ -108,13 +109,14 @@ begin
     mRow := UnsavedRow('Svn', TAtlasUnsavedKind.Changes, 2, IncHour(mNowUtc, -3));
     mRow.Item.Modified := 2;
     Assert.AreEqual('2 Dateien geändert', TAtlasUnsavedTexts.WhatText(mRow.Item));
-    Assert.AreEqual('2 Dateien geändert · seit 3 Std.', TAtlasUnsavedTexts.DetailText(mRow, mNowUtc));
+    Assert.AreEqual('2 Dateien geändert · seit 3 Std.', TAtlasUnsavedTexts.DetailText(mRow, mNowUtc,
+      TAtlasWelcomeRuleProviders.All.Status));
     Assert.AreEqual('Ansehen', TAtlasUnsavedTexts.ButtonText(mRow.Item));
     Assert.AreEqual('Svn · main', TAtlasUnsavedTexts.TitleText(mRow));
     // #1292: Anteile je Arbeitskopie hinter der Summe.
     mRow.Item.Places := [TAtlasUnsavedPlace.Create('', 1), TAtlasUnsavedPlace.Create('Packages/Drucken', 1)];
     Assert.AreEqual('2 Dateien geändert (Svn 1 · Packages\Drucken 1) · seit 3 Std.',
-      TAtlasUnsavedTexts.DetailText(mRow, mNowUtc));
+      TAtlasUnsavedTexts.DetailText(mRow, mNowUtc, TAtlasWelcomeRuleProviders.All.Status));
     mRow.Item.Places := nil;
     mRow.Item.Count := 1;
     mRow.Item.Modified := 1;
@@ -128,13 +130,14 @@ begin
     mRow := UnsavedRow('Git', TAtlasUnsavedKind.Commits, 3, IncDay(mNowUtc, -2));
     mRow.Item.Branches := ['main'];
     Assert.AreEqual('3 Commits nicht gepusht (main) · seit 2 Tagen',
-      TAtlasUnsavedTexts.DetailText(mRow, mNowUtc));
+      TAtlasUnsavedTexts.DetailText(mRow, mNowUtc, TAtlasWelcomeRuleProviders.All.Status));
     Assert.AreEqual('Push …', TAtlasUnsavedTexts.ButtonText(mRow.Item));
     mRow := UnsavedRow('Git', TAtlasUnsavedKind.NoUpstream, 1, 0);
     mRow.Item.Branches := ['feature/x'];
     mRow.Item.Commits := 2;
     Assert.AreEqual('Branch feature/x ohne Upstream, 2 Commits nur lokal',
-      TAtlasUnsavedTexts.DetailText(mRow, mNowUtc), 'ohne Alter keine Zeitangabe');
+      TAtlasUnsavedTexts.DetailText(mRow, mNowUtc, TAtlasWelcomeRuleProviders.All.Status),
+        'ohne Alter keine Zeitangabe');
     Assert.AreEqual('Push …', TAtlasUnsavedTexts.ButtonText(mRow.Item));
     mRow := UnsavedRow('Git', TAtlasUnsavedKind.Conflicts, 2, 0);
     Assert.AreEqual('2 Dateien im Konflikt', TAtlasUnsavedTexts.WhatText(mRow.Item));
@@ -142,10 +145,12 @@ begin
     mRow := UnsavedRow('Git', TAtlasUnsavedKind.Stashes, 1, IncMinute(mNowUtc, -20));
     mRow.Item.Name := 'Versuch';
     Assert.StartsWith('Stash „Versuch“ vom ', TAtlasUnsavedTexts.WhatText(mRow.Item));
-    Assert.EndsWith(' · seit 20 Min.', TAtlasUnsavedTexts.DetailText(mRow, mNowUtc));
+    Assert.EndsWith(' · seit 20 Min.', TAtlasUnsavedTexts.DetailText(mRow, mNowUtc,
+      TAtlasWelcomeRuleProviders.All.Status));
     Assert.AreEqual('Ansehen', TAtlasUnsavedTexts.ButtonText(mRow.Item));
-    Assert.AreEqual('seit 1 Tag', TAtlasUnsavedTexts.AgeText(IncHour(mNowUtc, -30), mNowUtc));
-    Assert.AreEqual('', TAtlasUnsavedTexts.AgeText(0, mNowUtc));
+    Assert.AreEqual('seit 1 Tag', TAtlasUnsavedTexts.AgeText(IncHour(mNowUtc, -30), mNowUtc,
+      TAtlasWelcomeRuleProviders.All.Status));
+    Assert.AreEqual('', TAtlasUnsavedTexts.AgeText(0, mNowUtc, TAtlasWelcomeRuleProviders.All.Status));
     Assert.AreNotEqual<TColor>(TAtlasUnsavedTexts.LevelColor(TAtlasUnsavedLevel.Alert),
       TAtlasUnsavedTexts.LevelColor(TAtlasUnsavedLevel.Fresh), 'rot ist nicht grün');
     Assert.AreNotEqual<TColor>(TAtlasUnsavedTexts.LevelColor(TAtlasUnsavedLevel.Alert),
@@ -192,7 +197,7 @@ begin
   mFake.FView.Known := True;
   mHost := TForm.CreateNew(nil);
   try
-    mFrame := TAtlasWelcomeUnsavedFrame.Create(mHost);
+    mFrame := TAtlasWelcomeUnsavedFrame.Create(mHost, TAtlasWelcomeRuleProviders.All.Status);
     mFrame.Parent := mHost;
     mFrame.Width := 600;
     mFrame.Source := mSource;

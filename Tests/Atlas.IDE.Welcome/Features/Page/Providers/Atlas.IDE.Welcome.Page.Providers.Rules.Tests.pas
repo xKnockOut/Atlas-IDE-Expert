@@ -18,8 +18,6 @@ type
     [Test]
     procedure RulesForwardToTheFeature;
     [Test]
-    procedure ReleaseClearsTheViews;
-    [Test]
     procedure BoardRulesForwardLayoutCalls;
     [Test]
     procedure WorkRulesForwardAgeAndFilter;
@@ -48,7 +46,6 @@ uses
   Atlas.Text.PortablePaths,
   Atlas.IDE.Welcome.Page.Contract.Rules,
   Atlas.IDE.Welcome.Page.Providers.Rules,
-  Atlas.IDE.Welcome.Page.Hosting.Rules,
   Atlas.Plugin.Projects.Contract.Summary,
   Atlas.IDE.Welcome.Page.Contract,
   Atlas.IDE.Welcome.Page.Contract.OwnTiles,
@@ -101,19 +98,6 @@ begin
   Assert.AreEqual(TAtlasWelcomeTrends.ShortCommit('0123456789abcdef'),
     mSet.Status.ShortCommit('0123456789abcdef'));
   Assert.IsTrue(mSet.Board.Same(mSet.Board.Atlas, mSet.Board.Atlas), 'Standardanordnung gleich sich selbst');
-end;
-
-procedure TAtlasWelcomeRuleProvidersTests.ReleaseClearsTheViews;
-begin
-  TAtlasWelcomeRules.Use(TAtlasWelcomeRuleProviders.All);
-  try
-    Assert.IsNotNull(TAtlasWelcomeRules.Status, 'gesetzt');
-    TAtlasWelcomeRules.Release;
-    Assert.IsNull(TAtlasWelcomeRules.Status, 'zurückgenommen');
-  finally
-    // Die übrigen Tests der Ansichten erwarten die Regeln wie nach dem Anmelden.
-    TAtlasWelcomeRules.Use(TAtlasWelcomeRuleProviders.All);
-  end;
 end;
 
 procedure TAtlasWelcomeRuleProvidersTests.BoardRulesForwardLayoutCalls;

@@ -34,7 +34,8 @@ uses
   Atlas.IDE.Welcome.Page.Hosting.Header,
   Atlas.IDE.Welcome.Page.Internals.Search,
   Atlas.IDE.Welcome.Page.Hosting.SearchBox,
-  Atlas.IDE.Welcome.Page.Contract.Views;
+  Atlas.IDE.Welcome.Page.Contract.Views,
+  Atlas.IDE.Welcome.Page.Providers.Rules;
 
 { TAtlasWelcomeSearchBoxTests }
 
@@ -60,6 +61,7 @@ var
   mHeader: TAtlasWelcomeHeaderFrame;
 begin
   mHeader := TAtlasWelcomeHeaderFrame.Create(nil);
+  mHeader.UseRules(TAtlasWelcomeRuleProviders.All.Header, TAtlasWelcomeRuleProviders.All.Search);
   try
     Assert.IsNull(mHeader.Search);
     Assert.AreEqual(0, mHeader.SearchHost.Width);
@@ -80,7 +82,7 @@ procedure TAtlasWelcomeSearchBoxTests.QueryFillsHitsAndRows;
 var
   mBox: TAtlasWelcomeSearchBox;
 begin
-  mBox := TAtlasWelcomeSearchBox.Create(nil);
+  mBox := TAtlasWelcomeSearchBox.Create(nil, TAtlasWelcomeRuleProviders.All.Search);
   try
     mBox.OnQuery := SampleQuery();
     mBox.Edit.Text := 'wel';
@@ -101,7 +103,7 @@ procedure TAtlasWelcomeSearchBoxTests.SelectStaysInRange;
 var
   mBox: TAtlasWelcomeSearchBox;
 begin
-  mBox := TAtlasWelcomeSearchBox.Create(nil);
+  mBox := TAtlasWelcomeSearchBox.Create(nil, TAtlasWelcomeRuleProviders.All.Search);
   try
     mBox.OnQuery := SampleQuery();
     mBox.Edit.Text := 'wel';
@@ -122,7 +124,7 @@ var
   mOpened: string;
 begin
   mOpened := '';
-  mBox := TAtlasWelcomeSearchBox.Create(nil);
+  mBox := TAtlasWelcomeSearchBox.Create(nil, TAtlasWelcomeRuleProviders.All.Search);
   try
     mBox.OnQuery := SampleQuery();
     mBox.OnOpen :=

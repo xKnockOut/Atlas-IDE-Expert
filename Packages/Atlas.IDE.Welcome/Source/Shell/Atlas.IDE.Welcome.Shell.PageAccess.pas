@@ -46,6 +46,9 @@ type
     class function Layouts: IAtlasWelcomeLayoutRules; static;
     /// <summary>Anordnung der Bereiche (Spalten, Breiten, Verschieben).</summary>
     class function Board: IAtlasWelcomeBoardRules; static;
+    /// <summary>Regeln, nach denen die Ansichten entscheiden und formatieren; wer eine Ansicht erzeugt, übergibt
+    /// sie ihr.</summary>
+    class function Views: TAtlasWelcomeRuleSet; static;
     /// <summary>Neue, leere Liste der Bereiche (#753). Die Composition legt je Start der Seite eine an und reicht sie
     /// weiter.</summary>
     class function NewSections: IAtlasWelcomeSections; static;
@@ -124,6 +127,11 @@ end;
 class function TAtlasPageRules.Board: IAtlasWelcomeBoardRules;
 begin
   Result := TAtlasWelcomeBoardRules.Create;
+end;
+
+class function TAtlasPageRules.Views: TAtlasWelcomeRuleSet;
+begin
+  Result := TAtlasWelcomeRuleProviders.All;
 end;
 
 class function TAtlasPageRules.NewSections: IAtlasWelcomeSections;

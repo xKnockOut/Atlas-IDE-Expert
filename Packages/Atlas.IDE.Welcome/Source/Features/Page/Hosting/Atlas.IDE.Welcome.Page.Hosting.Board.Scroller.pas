@@ -77,7 +77,6 @@ uses
   Winapi.Messages,
   System.SysUtils,
   Vcl.StdCtrls,
-  Atlas.IDE.Welcome.Page.Hosting.Rules,
   Atlas.Plugin.Diagnostics.Guard;
 
 const
@@ -193,14 +192,14 @@ begin
   begin
     Exit;
   end;
-  mMax := TAtlasWelcomeRules.Scroll.MaxPosition(mBar.Range, AControl.ClientHeight);
-  if not TAtlasWelcomeRules.Scroll.CanScroll(mBar.Position, mMax, AWheelDelta) then
+  mMax := FBoard.Rules.Scroll.MaxPosition(mBar.Range, AControl.ClientHeight);
+  if not FBoard.Rules.Scroll.CanScroll(mBar.Position, mMax, AWheelDelta) then
   begin
     Exit;
   end;
-  mPixels := TAtlasWelcomeRules.Scroll.WheelPixels(FWheelRest, AWheelDelta, Mouse.WheelScrollLines,
+  mPixels := FBoard.Rules.Scroll.WheelPixels(FWheelRest, AWheelDelta, Mouse.WheelScrollLines,
     WelcomeScaled(FBoard, cLineHeight), AControl.ClientHeight);
-  mBar.Position := TAtlasWelcomeRules.Scroll.Clamp(mBar.Position + mPixels, mMax);
+  mBar.Position := FBoard.Rules.Scroll.Clamp(mBar.Position + mPixels, mMax);
   Result := True;
 end;
 
@@ -223,12 +222,12 @@ begin
   begin
     Exit;
   end;
-  mMax := TAtlasWelcomeRules.Scroll.MaxPosition(mInfo.nMax - mInfo.nMin + 1, Integer(mInfo.nPage));
-  if not TAtlasWelcomeRules.Scroll.CanScroll(mInfo.nPos - mInfo.nMin, mMax, AWheelDelta) then
+  mMax := FBoard.Rules.Scroll.MaxPosition(mInfo.nMax - mInfo.nMin + 1, Integer(mInfo.nPage));
+  if not FBoard.Rules.Scroll.CanScroll(mInfo.nPos - mInfo.nMin, mMax, AWheelDelta) then
   begin
     Exit;
   end;
-  mLines := TAtlasWelcomeRules.Scroll.WheelLines(FWheelRest, AWheelDelta, Mouse.WheelScrollLines);
+  mLines := FBoard.Rules.Scroll.WheelLines(FWheelRest, AWheelDelta, Mouse.WheelScrollLines);
   mCode := SB_LINEDOWN;
   if mLines < 0 then
   begin
@@ -260,7 +259,7 @@ begin
   // Nur über der Seite: Der Zug aus der Leiste „Ausgeblendet“ unten soll nicht gleich losscrollen.
   if PtInRect(mScroll.ClientRect, mLocal) then
   begin
-    Result := TAtlasWelcomeRules.Scroll.EdgeScroll(mLocal.Y, mScroll.ClientHeight,
+    Result := FBoard.Rules.Scroll.EdgeScroll(mLocal.Y, mScroll.ClientHeight,
       WelcomeScaled(FBoard, cEdgeWidth), WelcomeScaled(FBoard, cEdgeStep));
   end;
 end;
@@ -272,13 +271,13 @@ var
 begin
   mStep := EdgeStep;
   mBar := FBoard.ScrollBox.VertScrollBar;
-  mMax := TAtlasWelcomeRules.Scroll.MaxPosition(mBar.Range, FBoard.ScrollBox.ClientHeight);
-  if (mStep = 0) or not TAtlasWelcomeRules.Scroll.CanScroll(mBar.Position, mMax, -mStep) then
+  mMax := FBoard.Rules.Scroll.MaxPosition(mBar.Range, FBoard.ScrollBox.ClientHeight);
+  if (mStep = 0) or not FBoard.Rules.Scroll.CanScroll(mBar.Position, mMax, -mStep) then
   begin
     FEdgeTimer.Enabled := False;
     Exit;
   end;
-  mBar.Position := TAtlasWelcomeRules.Scroll.Clamp(mBar.Position + mStep, mMax);
+  mBar.Position := FBoard.Rules.Scroll.Clamp(mBar.Position + mStep, mMax);
   // Einfügelinie zum neuen Inhalt unter dem stehenden Zeiger nachführen.
   FBoard.DragMove(FEdgePoint);
 end;
@@ -327,8 +326,8 @@ var
 begin
   mScroll := FBoard.ScrollBox;
   mOld := mScroll.VertScrollBar.Position;
-  mNew := TAtlasWelcomeRules.Scroll.KeyPosition(AKey, mOld,
-    TAtlasWelcomeRules.Scroll.MaxPosition(mScroll.VertScrollBar.Range, mScroll.ClientHeight), mScroll.ClientHeight,
+  mNew := FBoard.Rules.Scroll.KeyPosition(AKey, mOld,
+    FBoard.Rules.Scroll.MaxPosition(mScroll.VertScrollBar.Range, mScroll.ClientHeight), mScroll.ClientHeight,
     WelcomeScaled(FBoard, cLineHeight));
   Result := mNew <> mOld;
   if Result then
