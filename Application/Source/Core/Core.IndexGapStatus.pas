@@ -11,7 +11,7 @@ interface
 
 uses
   Atlas.Common.Index.Contract,
-  Atlas.Common.JsonRpc.ServerStatus;
+  Atlas.Common.ServerStatus.Report;
 
 type
   TCoreIndexGapStatus = class

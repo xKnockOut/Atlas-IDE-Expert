@@ -14,7 +14,7 @@ uses
   Atlas.Common.Architecture.UsesLocator,
   Atlas.Common.Architecture.UsesService,
   Atlas.Common.Hotspots.Service,
-  Atlas.Common.Index.Meaning.Service,
+  Atlas.Common.Meaning.Service,
   Atlas.Common.Semantics.Impact,
   Atlas.Common.Semantics.OutputSource,
   Mcp.Contract.Host,

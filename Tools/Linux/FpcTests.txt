@@ -62,7 +62,7 @@ Atlas.Common.Index.PublishedMembersCache.Tests
 Atlas.Common.Index.Tests
 Atlas.Common.Index.TypeMembers.Tests
 Atlas.Common.Index.Usages.Tests
-Atlas.Common.Index.WorkDoneProgress.Tests
+Atlas.Common.JsonRpc.WorkDoneProgress.Tests
 # Atlas.Common.JsonRpc
 Atlas.Common.JsonRpc.RecentMessages.Tests
 Atlas.Common.JsonRpc.Watchdog.Tests
@@ -690,6 +690,7 @@ Core.Linter.FileCheck.Tests
 Core.VersionControlChanges.Tests
 Core.VersionControlFolders.Tests
 Core.Workspace.Indexing.Tests
+Core.Workspace.IndexProgress.Tests
 Core.Workspace.Tests
 Core.WorkspaceGroup.Tests
 # Editing
@@ -1375,8 +1376,8 @@ Adapters.Mcp.Formatting.Tests
 Adapters.Mcp.BoundaryCases.Tests
 Editing.Providers.BoundaryCases.Tests
 Editing.Internals.BoundaryCases.Report.Tests
-Atlas.Common.Projects.EditorConfig.Tests
-Atlas.Common.Projects.FileFormat.Tests
+Atlas.Common.Formatting.EditorConfig.Tests
+Atlas.Common.Formatting.FileFormat.Tests
 Editing.Providers.CompilerFixes.Tests
 Adapters.Mcp.CompilerFixes.Tests
 Adapters.Mcp.BulkFix.Tests
@@ -1415,8 +1416,8 @@ Mcp.Internals.ProtectedFiles.Tests
 Mcp.Internals.Paths.Tests
 Mcp.Internals.EditFindings.Tests
 Atlas.Common.Index.ImplementationSites.Tests
-Atlas.Common.Index.Meaning.Tests
-Atlas.Common.Index.Meaning.Service.Tests
+Atlas.Common.Meaning.Index.Tests
+Atlas.Common.Meaning.Service.Tests
 Mcp.Internals.ImplementationTools.Tests
 Mcp.Internals.BatchTool.Tests
 Mcp.Internals.Prompts.Tests
@@ -3184,7 +3185,7 @@ Atlas.Plugin.Diagnostics.Deadline.Tests
 Atlas.VersionControl.Repository.Tests
 Atlas.Common.JsonRpc.Connection.Tests
 Atlas.Common.JsonRpc.Dispatcher.Tests
-Atlas.Common.JsonRpc.ServerStatus.Tests
+Atlas.Common.ServerStatus.Report.Tests
 Lsp.Adapters.SelectionRanges.Tests
 Atlas.Debug.Attributes.Tests
 Atlas.IDE.Assistants.Access.Internals.BuildInbox.Tests
@@ -3499,7 +3500,7 @@ Atlas.Common.JsonRpc.Providers.TracingTransport.Tests
 Atlas.Common.JsonRpc.Internals.WorkerPool.Tests
 Atlas.Common.Semantics.Internals.OutputCalls.Tests
 Atlas.Common.Architecture.SymbolPath.Request.Tests
-Atlas.Common.Index.Internals.Meaning.Terms.Tests
+Atlas.Common.Meaning.Internals.Terms.Tests
 Atlas.Common.Metrics.Internals.UnitRoutines.Tests
 Atlas.Text.Profile.Report.Tests
 Atlas.Common.Query.Internals.Engine.Usages.Tests

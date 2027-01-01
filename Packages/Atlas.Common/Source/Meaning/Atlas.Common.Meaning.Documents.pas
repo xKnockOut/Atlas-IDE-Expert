@@ -9,13 +9,13 @@
 /// Felder eines Typs: Name, Doku über der Deklaration, Kommentare in der Deklaration, Zusammenhang (Unit und
 /// Namen der Mitglieder). Konstanten und Variablen bekommen kein eigenes Dokument: Texttabellen würden sonst
 /// jede Frage treffen.</remarks>
-unit Atlas.Common.Index.Meaning.Documents;
+unit Atlas.Common.Meaning.Documents;
 
 interface
 
 uses
   Atlas.Common.Pascal.SyntaxTree,
-  Atlas.Common.Index.Meaning;
+  Atlas.Common.Meaning.Index;
 
 type
   TMeaningDocuments = class

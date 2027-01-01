@@ -1,4 +1,4 @@
-﻿unit Atlas.Common.JsonRpc.ServerStatus.Tests;
+﻿unit Atlas.Common.ServerStatus.Report.Tests;
 
 // Tests für den Status-Befehl (#28): Antwortzeiten, Befehle und Ausgabe.
 
@@ -67,7 +67,7 @@ uses
   Atlas.Common.JsonRpc.Dispatcher,
   Atlas.Common.JsonRpc.Statistics,
   Lsp.Adapters.Commands,
-  Atlas.Common.JsonRpc.ServerStatus,
+  Atlas.Common.ServerStatus.Report,
   Atlas.Text.LogMarks,
   Atlas.Common.Diagnostics.CheckProfile;
 

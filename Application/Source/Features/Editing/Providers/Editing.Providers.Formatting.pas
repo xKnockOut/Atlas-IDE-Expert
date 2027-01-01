@@ -27,7 +27,7 @@ uses
   System.SysUtils,
   Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Pascal.Preprocessor,
-  Atlas.Common.Projects.EditorConfig,
+  Atlas.Common.Formatting.EditorConfig,
   Editing.Internals.FormatCheck;
 
 /// <summary>.editorconfig (immer UTF-8) von der Platte; False, wenn es die Datei nicht gibt oder sie

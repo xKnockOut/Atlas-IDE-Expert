@@ -31,7 +31,7 @@ uses
   Atlas.Text.TestSeam,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
-  Atlas.Common.JsonRpc.ServerStatus,
+  Atlas.Common.ServerStatus.Report,
   Atlas.Common.Semantics.ResolutionCoverage,
   Atlas.Common.Semantics.ResolutionCoverage.Memory,
   Core.DocBrowser.TreeJob;

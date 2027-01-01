@@ -3,7 +3,7 @@
 /// Index für die Suche nach Bedeutung (#2294, Stufe 1 ohne KI): ein Dokument je Routine und je Typ, bewertet
 /// mit BM25 (k1 1,2, b 0,75).
 ///
-/// - Ein Dokument trägt seine Terme (Atlas.Common.Index.Internals.Meaning.Terms) mit gewichteter Häufigkeit: Name 3,
+/// - Ein Dokument trägt seine Terme (Atlas.Common.Meaning.Internals.Terms) mit gewichteter Häufigkeit: Name 3,
 ///   Doku 2, Kommentare, Strings und Zusammenhang (Unit, Klasse, Mitglieder) je 1. Je Term merkt es, in welchen
 ///   Feldern er vorkam, für den Grund eines Treffers.
 /// - Dokumente liegen je Datei; SetFile ersetzt die einer Datei, RemoveFile entfernt sie. Die Postinglisten
@@ -11,7 +11,7 @@
 /// - Eine Frage besteht aus Wörtern, jedes mit Varianten (der Term selbst und seine Synonyme). Je Wort zählt in
 ///   einem Dokument nur die beste Variante, Synonyme mit Faktor 0,8; so heben Synonyme ein Wort nicht doppelt.
 /// - Rangfolge eindeutig: Punkte absteigend, bei Gleichstand Name, Datei, Zeile.</remarks>
-unit Atlas.Common.Index.Meaning;
+unit Atlas.Common.Meaning.Index;
 
 interface
 
@@ -135,7 +135,7 @@ uses
   System.SysUtils,
   System.Math,
   System.Generics.Defaults,
-  Atlas.Common.Index.Internals.Meaning.Terms;
+  Atlas.Common.Meaning.Internals.Terms;
 
 { TMeaningDocumentBuilder }
 

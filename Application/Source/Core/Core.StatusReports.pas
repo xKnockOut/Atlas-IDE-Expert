@@ -13,7 +13,7 @@ uses
   System.JSON,
   System.Diagnostics,
   Atlas.Common.JsonRpc.Contract.Commands,
-  Atlas.Common.JsonRpc.ServerStatus,
+  Atlas.Common.ServerStatus.Report,
   Atlas.Common.Diagnostics.ServerActivity,
   Atlas.Text.LogMarks,
   Core.Workspace,

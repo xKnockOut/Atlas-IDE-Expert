@@ -1,4 +1,4 @@
-﻿unit Atlas.Common.Index.Meaning.Service.Tests;
+﻿unit Atlas.Common.Meaning.Service.Tests;
 
 // Tests der Suche nach Bedeutung (#2294) über Dokumente, Dienst und Ausgabe: Dokumente je Routine und Typ mit
 // Doku aus Klasse und interface, Strings und Kommentare im Rumpf; der Dienst liest nur geänderte Units neu,
@@ -10,8 +10,8 @@ uses
   System.Generics.Collections,
   DUnitX.TestFramework,
   Atlas.Common.Index.Contract,
-  Atlas.Common.Index.Meaning,
-  Atlas.Common.Index.Meaning.Service;
+  Atlas.Common.Meaning.Index,
+  Atlas.Common.Meaning.Service;
 
 type
   [TestFixture]
@@ -64,9 +64,9 @@ uses
   Atlas.Text.Json,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Index.SymbolIndex,
-  Atlas.Common.Index.Internals.Meaning.Terms,
-  Atlas.Common.Index.Meaning.Documents,
-  Atlas.Common.Index.Meaning.Report,
+  Atlas.Common.Meaning.Internals.Terms,
+  Atlas.Common.Meaning.Documents,
+  Atlas.Common.Meaning.Report,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TreeCache;
 

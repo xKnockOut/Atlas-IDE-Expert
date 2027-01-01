@@ -18,7 +18,7 @@
 /// anonymen Status über den Anonymisierer des Servers.
 /// Je Ordner (#2142) das Token seiner $/progress-Meldungen und, solange er
 /// aufbaut, Prozent, Stufe und ob er auf sie wartet (Fenster „Atlas-Einrichtung“).</remarks>
-unit Atlas.Common.JsonRpc.ServerStatus;
+unit Atlas.Common.ServerStatus.Report;
 
 interface
 
@@ -822,6 +822,6 @@ begin
 end;
 
 initialization
-  TAtlasTextTables.Add('Atlas.Common.JsonRpc.ServerStatus', cTexts);
+  TAtlasTextTables.Add('Atlas.Common.ServerStatus.Report', cTexts);
 
 end.

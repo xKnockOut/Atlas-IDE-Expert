@@ -1,4 +1,4 @@
-﻿unit Atlas.Common.Projects.EditorConfig.Tests;
+﻿unit Atlas.Common.Formatting.EditorConfig.Tests;
 
 // TFormatStyles.Resolve: Editor-Optionen als Grundlage, globale Vorgaben aus settings.json darüber, dann
 // .editorconfig, ausdrücklich gesetzte Werte aus atlas.json zuoberst. TEditorConfig: Abschnittsmuster mit Pfad
@@ -54,7 +54,7 @@ uses
   System.SysUtils,
   System.JSON,
   Atlas.Common.Configuration.Contract,
-  Atlas.Common.Projects.EditorConfig;
+  Atlas.Common.Formatting.EditorConfig;
 
 function Options: TJSONObject;
 begin

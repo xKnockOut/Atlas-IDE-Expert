@@ -7,13 +7,13 @@
 /// Datei:Zeile (relativ zum Projekt) und Grund („Name: nachlass ≈ rabatt; Kommentar: preis“).
 /// JSON: {"query", "documents", "units", "words": [{"word", "variants": [...]}], "hits": [{"name", "kind",
 /// "unit", "file", "line", "score", "reasons": [{"word", "term", "synonym", "fields": [...]}]}]}; line ab 1.</remarks>
-unit Atlas.Common.Index.Meaning.Report;
+unit Atlas.Common.Meaning.Report;
 
 interface
 
 uses
-  Atlas.Common.Index.Meaning,
-  Atlas.Common.Index.Meaning.Service;
+  Atlas.Common.Meaning.Index,
+  Atlas.Common.Meaning.Service;
 
 type
   TMeaningReport = class
@@ -305,6 +305,6 @@ begin
 end;
 
 initialization
-  TAtlasTextTables.Add('Atlas.Common.Index.Meaning.Report', cTexts);
+  TAtlasTextTables.Add('Atlas.Common.Meaning.Report', cTexts);
 
 end.

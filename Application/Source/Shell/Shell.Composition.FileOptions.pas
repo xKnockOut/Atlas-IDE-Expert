@@ -73,7 +73,7 @@ uses
   Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Pascal.LanguageFeatures,
   Shell.Composition.Rules,
-  Atlas.Common.Projects.EditorConfig,
+  Atlas.Common.Formatting.EditorConfig,
   Core.Workspace,
   Editing.Composition;
 

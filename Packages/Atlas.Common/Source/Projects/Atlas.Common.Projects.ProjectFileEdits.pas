@@ -41,7 +41,7 @@ uses
   System.StrUtils,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.Lexer,
-  Atlas.Common.Projects.Internals.Xml,
+  Atlas.Common.Xml.Reader,
   Atlas.Text.Lines;
 
 function IsWordToken(const AToken: TPascalToken): Boolean;

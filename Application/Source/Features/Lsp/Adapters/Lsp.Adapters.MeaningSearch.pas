@@ -16,7 +16,7 @@ uses
   System.JSON,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
-  Atlas.Common.Index.Meaning.Service,
+  Atlas.Common.Meaning.Service,
   Atlas.Common.JsonRpc.Contract.Commands,
   Lsp.Contract.Search;
 
@@ -60,8 +60,8 @@ implementation
 
 uses
   System.Generics.Collections, // Inline-Funktionen von TJSONObject (H2443)
-  Atlas.Common.Index.Meaning,
-  Atlas.Common.Index.Meaning.Report,
+  Atlas.Common.Meaning.Index,
+  Atlas.Common.Meaning.Report,
   Atlas.Text.Locked;
 
 const

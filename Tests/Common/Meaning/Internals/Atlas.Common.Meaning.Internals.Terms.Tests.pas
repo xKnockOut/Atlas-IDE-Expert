@@ -1,4 +1,4 @@
-﻿unit Atlas.Common.Index.Internals.Meaning.Terms.Tests;
+﻿unit Atlas.Common.Meaning.Internals.Terms.Tests;
 
 // Tests der Wörter und Terme der Suche nach Bedeutung (#2294): Zerlegung nach CamelCase, Ziffern und
 // Großbuchstabenfolgen, Umlaute, Stämme deutsch und englisch, Füllwörter, Synonyme in beide Richtungen.
@@ -38,7 +38,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Common.Index.Internals.Meaning.Terms;
+  Atlas.Common.Meaning.Internals.Terms;
 
 function Joined(const AItems: TArray<string>): string;
 begin

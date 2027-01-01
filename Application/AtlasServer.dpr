@@ -650,6 +650,7 @@ uses
   Core.Workspace.Encodings in 'Source\Core\Core.Workspace.Encodings.pas',
   Core.Workspace.Jobs in 'Source\Core\Core.Workspace.Jobs.pas',
   Core.Workspace.Indexing in 'Source\Core\Core.Workspace.Indexing.pas',
+  Core.Workspace.IndexProgress in 'Source\Core\Core.Workspace.IndexProgress.pas',
   Core.WorkspaceGroup in 'Source\Core\Core.WorkspaceGroup.pas',
   Shell.Linter in 'Source\Shell\Shell.Linter.pas',
   Core.Linter.Output in 'Source\Core\Core.Linter.Output.pas',

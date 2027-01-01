@@ -9,7 +9,7 @@
 /// - QueryWords macht aus der Frage Wörter mit Varianten: Term und seine Synonyme (eingebaute Liste und
 ///   navigation.meaningSynonyms).
 /// - Threadsicher über die eigene Sperre: Zwei Fragen gleichzeitig warten aufeinander.</remarks>
-unit Atlas.Common.Index.Meaning.Service;
+unit Atlas.Common.Meaning.Service;
 
 interface
 
@@ -17,8 +17,8 @@ uses
   System.Generics.Collections,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
-  Atlas.Common.Index.Meaning,
-  Atlas.Common.Index.Internals.Meaning.Terms;
+  Atlas.Common.Meaning.Index,
+  Atlas.Common.Meaning.Internals.Terms;
 
 type
   /// <summary>Liest eine Datei; derselbe Typ wie bei den Dokumenten, damit Delphi 12 ihn annimmt.</summary>
@@ -71,7 +71,7 @@ uses
   System.Math,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.TreeCache,
-  Atlas.Common.Index.Meaning.Documents;
+  Atlas.Common.Meaning.Documents;
 
 { TMeaningSearchService }
 

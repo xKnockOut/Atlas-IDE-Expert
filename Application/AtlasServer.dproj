@@ -695,6 +695,7 @@
         <DCCReference Include="Source\Core\Core.Workspace.Encodings.pas"/>
         <DCCReference Include="Source\Core\Core.Workspace.Jobs.pas"/>
         <DCCReference Include="Source\Core\Core.Workspace.Indexing.pas"/>
+        <DCCReference Include="Source\Core\Core.Workspace.IndexProgress.pas"/>
         <DCCReference Include="Source\Core\Core.WorkspaceGroup.pas"/>
         <DCCReference Include="Source\Shell\Shell.Linter.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.Output.pas"/>

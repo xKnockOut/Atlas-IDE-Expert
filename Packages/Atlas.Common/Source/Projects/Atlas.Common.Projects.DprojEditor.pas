@@ -46,7 +46,7 @@ implementation
 
 uses
   Atlas.Text.Lines,
-  Atlas.Common.Projects.Internals.Xml;
+  Atlas.Common.Xml.Reader;
 
 /// <summary>Position (ab 1) von ANeedle in AText ab AFrom, ohne Groß-/Kleinschreibung; 0 wenn nicht da.</summary>
 function FindText(const ANeedle, AText: string; AFrom: Integer): Integer;

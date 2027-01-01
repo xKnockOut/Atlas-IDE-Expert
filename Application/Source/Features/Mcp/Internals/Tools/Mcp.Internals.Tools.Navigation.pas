@@ -30,8 +30,8 @@ uses
   Mcp.Internals.ImplementationTools,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Localization.RequestTexts,
-  Atlas.Common.Index.Meaning.Service,
-  Atlas.Common.Index.Meaning.Report,
+  Atlas.Common.Meaning.Service,
+  Atlas.Common.Meaning.Report,
   Atlas.Common.Semantics.Navigation.Settings;
 
 type
