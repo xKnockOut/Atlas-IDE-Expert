@@ -1,14 +1,15 @@
 ﻿unit Atlas.IDE.Base.Settings.Hosting.Experimental.Tests;
 
 // Tests zu TAtlasIdeExperimental (#834, #3990): Solange experimentelle Schalter wirken, steht genau eine neutrale
-// Zeile mit ihren Schlüsseln im Atlas-Statusfeld, in der Sprache von Base; ohne wirksame Schalter und nach Stop ist
-// sie weg.
+// Zeile mit ihren Schlüsseln im Atlas-Statusfeld, in der Sprache von Base; ohne wirksame Schalter und nach der
+// Freigabe ist sie weg.
 
 interface
 
 uses
   DUnitX.TestFramework,
   Atlas.IDE.Base.Settings.Hosting.Services,
+  Atlas.IDE.Base.Settings.Hosting.Experimental,
   Atlas.Plugin.Localization.Strings;
 
 type
@@ -18,6 +19,7 @@ type
     FBefore: TAtlasSettingsServices;
     FLanguage: TAtlasLanguage;
     FActive: TArray<string>;
+    FExperimental: TAtlasIdeExperimental;
   public
     [Setup]
     procedure Setup;
@@ -32,9 +34,9 @@ type
     /// <summary>Wirkt kein Schalter mehr, ist die Zeile weg; ApplySettings ohne Zeile tut nichts.</summary>
     [Test]
     procedure NoActiveSwitchRemovesLine;
-    /// <summary>Stop nimmt die Zeile heraus und darf zweimal laufen.</summary>
+    /// <summary>Die Freigabe nimmt die Zeile heraus; ein neues Objekt zeigt sie wieder.</summary>
     [Test]
-    procedure StopRemovesLine;
+    procedure FreeRemovesLine;
   end;
 
 implementation
@@ -42,8 +44,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.Status.Contract,
-  Atlas.Plugin.Status.Registry,
-  Atlas.IDE.Base.Settings.Hosting.Experimental;
+  Atlas.Plugin.Status.Registry;
 
 /// <summary>Die Zeile der experimentellen Funktionen im Statusfeld; nil ohne.</summary>
 function ExperimentalLine: IAtlasStatusItem;
@@ -61,7 +62,7 @@ begin
   FLanguage := TAtlasStrings.Language;
   TAtlasStrings.Language := TAtlasLanguage.English;
   FActive := nil;
-  TAtlasIdeExperimental.Stop;
+  FExperimental := TAtlasIdeExperimental.Create;
   mServices := Default(TAtlasSettingsServices);
   mServices.ActiveExperimental :=
     function: TArray<string>
@@ -73,9 +74,8 @@ end;
 
 procedure TIdeExperimentalTests.TearDown;
 begin
-  // Ohne aktive Schalter vergisst ApplySettings den gemerkten Text und entfernt die Zeile.
+  FreeAndNil(FExperimental);
   FActive := nil;
-  TAtlasIdeExperimental.ApplySettings;
   TAtlasSettingsHost.Use(FBefore);
   FBefore := Default(TAtlasSettingsServices);
   TAtlasStrings.Language := FLanguage;
@@ -87,7 +87,7 @@ var
 begin
   Assert.IsNull(ExperimentalLine);
   FActive := ['experimental.a', 'experimental.b'];
-  TAtlasIdeExperimental.ApplySettings;
+  FExperimental.ApplySettings;
   mLine := ExperimentalLine;
   Assert.IsNotNull(mLine);
   Assert.AreEqual('Experimental on: experimental.a, experimental.b', mLine.Text);
@@ -102,10 +102,10 @@ var
   mItem: IAtlasStatusItem;
 begin
   FActive := ['experimental.a'];
-  TAtlasIdeExperimental.ApplySettings;
+  FExperimental.ApplySettings;
   FActive := ['experimental.b'];
   TAtlasStrings.Language := TAtlasLanguage.German;
-  TAtlasIdeExperimental.ApplySettings;
+  FExperimental.ApplySettings;
   Assert.AreEqual('Experimentell an: experimental.b', ExperimentalLine.Text);
   mCount := 0;
   for mItem in TAtlasStatusRegistry.Default.Items do
@@ -121,24 +121,24 @@ end;
 procedure TIdeExperimentalTests.NoActiveSwitchRemovesLine;
 begin
   FActive := ['experimental.a'];
-  TAtlasIdeExperimental.ApplySettings;
+  FExperimental.ApplySettings;
   FActive := nil;
-  TAtlasIdeExperimental.ApplySettings;
+  FExperimental.ApplySettings;
   Assert.IsNull(ExperimentalLine);
-  TAtlasIdeExperimental.ApplySettings;
+  FExperimental.ApplySettings;
   Assert.IsNull(ExperimentalLine);
 end;
 
-procedure TIdeExperimentalTests.StopRemovesLine;
+procedure TIdeExperimentalTests.FreeRemovesLine;
 begin
   FActive := ['experimental.a'];
-  TAtlasIdeExperimental.ApplySettings;
-  TAtlasIdeExperimental.Stop;
+  FExperimental.ApplySettings;
+  FreeAndNil(FExperimental);
   Assert.IsNull(ExperimentalLine);
-  TAtlasIdeExperimental.Stop;
-  Assert.IsNull(ExperimentalLine);
-  // Danach legt ApplySettings die Zeile neu an.
-  TAtlasIdeExperimental.ApplySettings;
+  // Ein neues Objekt legt die Zeile wieder an.
+  FExperimental := TAtlasIdeExperimental.Create;
+  Assert.IsNull(ExperimentalLine, 'erst mit ApplySettings');
+  FExperimental.ApplySettings;
   Assert.IsNotNull(ExperimentalLine);
 end;
 

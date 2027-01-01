@@ -357,7 +357,7 @@
         <DCCReference Include="Source\Adapters\Atlas.IDE.Base.Adapters.EditorElements.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.Base.Adapters.EditorMenuState.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.Base.Adapters.EditorFiles.pas"/>
-        <DCCReference Include="Source\Core\Generate\Atlas.IDE.Base.Core.Generate.GalleryWizards.pas"/>
+        <DCCReference Include="Source\Adapters\Atlas.IDE.Base.Adapters.GalleryWizards.pas"/>
         <DCCReference Include="Source\Core\Host\Atlas.IDE.Base.Core.Host.Files.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.Base.Adapters.EditorPreview.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.Base.Adapters.ActiveEditor.pas"/>
@@ -428,6 +428,7 @@
         <DCCReference Include="Source\Shell\Atlas.IDE.Base.Shell.Composition.NavigationContracts.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Base.Shell.Composition.SelfTestContracts.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Base.Shell.Composition.SettingsSource.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Base.Shell.Composition.Menu.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Base.Shell.Composition.PluginSettings.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Base.Shell.Composition.SettingsServices.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Base.Shell.Composition.Build.pas"/>
@@ -543,6 +544,7 @@
         <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Groups.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.PageNames.pas"/>
         <DCCReference Include="Source\Features\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.Project.pas"/>
+        <DCCReference Include="Source\Features\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.RuleDialog.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Layers.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Choices.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.Validation.pas"/>
@@ -822,6 +824,7 @@
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.IssueDrafts.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\IssueDrafts\Atlas.Plugin.IssueDrafts.Contract.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.FormLocate.pas"/>
+        <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.Gallery.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\KnownErrors\Atlas.Plugin.KnownErrors.Contract.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.MouseHistory.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.MultiCarets.pas"/>
@@ -835,6 +838,7 @@
         <DCCReference Include="..\Atlas.Plugin\Source\Settings\Contract\Atlas.Plugin.Settings.Contract.Store.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Settings\Atlas.Plugin.Settings.StoreValues.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.SettingsSections.pas"/>
+        <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.RuleEditor.pas"/>
         <DCCReference Include="Source\Foundation\Atlas.IDE.Base.Foundation.SettingsPages.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.Teardown.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.ExitWatch.pas"/>

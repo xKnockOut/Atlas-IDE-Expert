@@ -91,27 +91,8 @@ uses
   Atlas.ToolsApi.Files.Service,
   Atlas.Text.Json,
   System.StrUtils,
-  Atlas.IDE.Base.Foundation.SettingsSections,
+  Atlas.IDE.Base.Settings.Hosting.RuleDialog,
   Atlas.Text.AppData;
-
-/// <summary>Dialogklasse mit Regel-Editor eines laufenden Moduls (Prüfregeln, #1755); sonst die von Base.
-/// </summary>
-function DialogClass: TAtlasProjectSettingsDialogClass;
-var
-  mItem: IInterface;
-  mProvider: IAtlasSettingsDialogProvider;
-begin
-  Result := TAtlasProjectSettingsDialog;
-  for mItem in TAtlasSettingsHost.Active(IAtlasSettingsDialogProvider) do
-  begin
-    if Supports(mItem, IAtlasSettingsDialogProvider, mProvider) and (mProvider.DialogClass <> nil) and
-      mProvider.DialogClass.InheritsFrom(TAtlasProjectSettingsDialog) then
-    begin
-      Result := TAtlasProjectSettingsDialogClass(mProvider.DialogClass);
-      Exit;
-    end;
-  end;
-end;
 
 /// <summary>Datei lesen; Kodierung und BOM merkt sich AContent. Neue Dateien: UTF-8 ohne BOM.</summary>
 function LoadContent(const AFileName: string): TAtlasTextFileContent;
@@ -475,7 +456,7 @@ function TAtlasSettingsFileEdit.ShowDialog: Boolean;
 var
   mDialog: TAtlasProjectSettingsDialog;
 begin
-  mDialog := DialogClass.CreateDialog(nil, FModel, FFileName);
+  mDialog := TAtlasRuleSettingsDialog.NewFor(FModel, FFileName);
   try
     Prepare(mDialog);
     mDialog.OnChoices :=

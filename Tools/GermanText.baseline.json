@@ -74,7 +74,7 @@
   "Packages/Atlas.IDE.Editor/Source/Features/Refactoring/Providers/Atlas.IDE.Editor.Refactoring.Providers.MethodPlacement.pas": 1,
   "Packages/Atlas.IDE.Editor/Source/Features/Signature/Hosting/Atlas.IDE.Editor.Signature.Hosting.Editor.pas": 1,
   "Packages/Atlas.IDE.Editor/Source/Features/Toolbar/Hosting/Atlas.IDE.Editor.Toolbar.Hosting.Service.pas": 1,
-  "Packages/Atlas.IDE.Search/Source/Features/Find/Hosting/Atlas.IDE.Search.Find.Hosting.Commands.pas": 3,
+  "Packages/Atlas.IDE.Search/Source/Features/Find/Hosting/Atlas.IDE.Search.Find.Hosting.Bars.pas": 3,
   "Packages/Atlas.IDE.Search/Source/Features/UnitSearch/Hosting/Atlas.IDE.Search.UnitSearch.Hosting.Commands.pas": 2,
   "Packages/Atlas.IDE.Tests/Source/Features/Testing/Internals/Atlas.IDE.Tests.Testing.Internals.ProjectChoice.pas": 1,
   "Packages/Atlas.IDE.Tracker/Source/Features/Issues/Internals/Atlas.IDE.Tracker.Issues.Internals.BoardLoad.pas": 1,

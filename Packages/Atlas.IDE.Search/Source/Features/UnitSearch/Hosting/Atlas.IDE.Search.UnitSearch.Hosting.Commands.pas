@@ -8,7 +8,7 @@
 ///   mit Strg+F12) ruft das Atlas-Fenster auf, solange unitSearch.enabled und
 ///   unitSearch.replaceIdeDialog an sind. Mit gedrückter Umschalttaste, ohne
 ///   Server und über den Befehl „IDE-Dialog Units suchen“ kommt der IDE-Dialog.
-///   Die Einstellungen gelten ohne Neustart; Uninstall stellt die Aktion zurück.
+///   Die Einstellungen gelten ohne Neustart; die Freigabe stellt die Aktion zurück.
 ///   Die Tastenkürzel-Übersicht (#520) fragt die übernommene Aktion über
 ///   HookedAction ab und zeigt Strg+F12 dann als Atlas-Taste.
 /// - Alt+F11 und Umschalt+F12 (#786): Derselbe Baustein übernimmt die
@@ -22,6 +22,8 @@
 ///   Enter öffnet den Designer). Umschalt, ohne Server und die Befehle
 ///   „IDE-Dialog Unit verwenden“ / „IDE-Dialog Formulare“ holen die Dialoge
 ///   der IDE.
+/// TAtlasIdeUnitSearch gehört der Shell; nach der Freigabe erreichen weder Antworten des Servers noch Eingereihtes noch
+/// ein geschlossenes, aber noch nicht freigegebenes Fenster etwas (IAtlasRequestAlive).
 /// Meldungen nur als Zeile in der Meldungsansicht, nie als Dialog.</remarks>
 unit Atlas.IDE.Search.UnitSearch.Hosting.Commands;
 
@@ -30,44 +32,121 @@ interface
 uses
   System.SysUtils,
   System.Classes,
+  System.Actions,
+  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Lsp.Session,
+  Atlas.Plugin.Settings.Values,
+  Atlas.ToolsApi.Commands.ActionHook,
   Atlas.IDE.Search.UnitSearch.Contract,
-  Atlas.IDE.Search.UnitSearch.Hosting.Actions;
+  Atlas.IDE.Search.UnitSearch.Hosting.Actions,
+  Atlas.IDE.Search.UnitSearch.Hosting.Data,
+  Atlas.IDE.Search.UnitSearch.Hosting.Window;
 
 type
+  /// <summary>Fenster „Units suchen“, „Unit verwenden“ und „Formulare“ samt übernommenen IDE-Aktionen.</summary>
   TAtlasIdeUnitSearch = class
-  private class var
-    FHooks: array[TAtlasUnitSearchMode] of TComponent;
+  private type
+    /// <summary>Hängt sich an OnExecute der IDE-Aktion „Units“, „Unit verwenden“ oder „Formulare“ und gibt sie
+    /// beim Freigeben zurück.</summary>
+    TUnitDialogHook = class(TAtlasIdeActionHook)
+    private
+      FOwner: TAtlasIdeUnitSearch;
+      FMode: TAtlasUnitSearchMode;
+    protected
+      /// <summary>Zeigt das Atlas-Fenster oder den Dialog der IDE.</summary>
+      procedure Intercept; override;
+    public
+      /// <summary>Haken an AAction für den Modus AMode; zeigt das Fenster von AOwner.</summary>
+      constructor Create(AOwner: TAtlasIdeUnitSearch; AAction: TContainedAction;
+        AMode: TAtlasUnitSearchMode); reintroduce;
+    end;
+
+    /// <summary>Ein offenes Fenster samt Zustand und Ziel für „In uses aufnehmen“.</summary>
+    TOpenSearch = class
+    private
+      FWindow: TAtlasUnitSearchWindow;
+      FState: IAtlasUnitSearchState;
+      FTarget: string;
+      FMode: TAtlasUnitSearchMode;
+    public
+      /// <summary>Das Fenster; gehört der Anwendung.</summary>
+      property Window: TAtlasUnitSearchWindow read FWindow write FWindow;
+      /// <summary>Lage und Wahl, beim Schließen gespeichert.</summary>
+      property State: IAtlasUnitSearchState read FState write FState;
+      /// <summary>Datei des obersten Editors beim Öffnen; '' ohne.</summary>
+      property Target: string read FTarget write FTarget;
+      /// <summary>Units, Unit verwenden oder Formulare.</summary>
+      property Mode: TAtlasUnitSearchMode read FMode write FMode;
+    end;
   private
+    // Gilt bis zur Freigabe; Eingereihtes, Antworten und Ereignisse des Fensters prüfen sie zuerst.
+    FAlive: IAtlasRequestAlive;
+    FActions: TAtlasIdeUnitSearchActions;
+    // Haken an den Aktionen der IDE; nil, wenn es die Aktion nicht gibt.
+    FHooks: array[TAtlasUnitSearchMode] of TUnitDialogHook;
+    // Offenes Fenster; nil ohne.
+    FCurrent: TOpenSearch;
+    /// <summary>Aktion der IDE für AMode; nil, wenn es sie nicht gibt.</summary>
+    function FindIdeAction(AMode: TAtlasUnitSearchMode): TContainedAction;
+    /// <summary>Übernimmt Atlas die IDE-Aktion des Modus (unitSearch.replace…)?</summary>
+    function Replaces(const APlugin: TAtlasPluginSettings; AMode: TAtlasUnitSearchMode): Boolean;
+    /// <summary>Projektgruppe, aktives Projekt und gemeinsamer Ordner.</summary>
+    procedure GroupInfo(out AGroupFile, AActiveProject, ARoot: string);
+    /// <summary>Nimmt AFileName aus dem Verlauf zuletzt geöffneter Dateien (#2288).</summary>
+    procedure ForgetRecentFile(AFileName: string);
+    /// <summary>Einstellungen des neuen Fensters im Modus AMode; ATargetFile ist die Unit für „Unit verwenden“.
+    /// </summary>
+    function OptionsFor(AMode: TAtlasUnitSearchMode; const ATargetFile: string): TAtlasUnitSearchOptions;
+    /// <summary>Derselbe Modus für dieselbe Unit: offenes Fenster nach vorn holen (True); ein anderes offenes Fenster
+    /// wird geschlossen.</summary>
+    function BringCurrentToFront(AMode: TAtlasUnitSearchMode; const ATargetFile: string): Boolean;
+    /// <summary>Zustand beim Schließen speichern und das Fenster vergessen.</summary>
+    procedure ForgetCurrent;
+    /// <summary>Verbindet die Ereignisse des Fensters von ASearch.</summary>
+    procedure WireEvents(ASearch: TOpenSearch);
+    /// <summary>Verbindet „Unit verwenden“ des Fensters mit der Zielunit von ASearch.</summary>
+    procedure WireUse(ASearch: TOpenSearch);
+    /// <summary>Rückruf für „schon in uses“ (#786); eigene Routine, damit die anonyme Methode nur ihren Parameter
+    /// festhält.</summary>
+    function UseInfoArrived(ASearch: TOpenSearch): TProc<TAtlasUseUnitInfo>;
+    /// <summary>Rückruf für die Einträge; danach im Modus „Unit verwenden“ Kreise und „schon in uses“ der Zielunit
+    /// (#786), ohne Antwort ohne Kennzeichen.</summary>
+    function EntriesArrived(ASearch: TOpenSearch; ALive: TLspSession): TProc<TAtlasUnitEntries>;
+    /// <summary>Einträge erst nach dem Zeichnen und im Hintergrund laden: Das Fenster zeigt so lange „Units werden
+    /// geladen …“ und bleibt bedienbar (atlas.server.units braucht bei großen Gruppen Sekunden).</summary>
+    procedure LoadLater(ASearch: TOpenSearch; const AActiveProject: string);
+    /// <summary>Öffnet ein neues Fenster im Modus AMode und lädt die Einträge.</summary>
+    procedure OpenSearch(AMode: TAtlasUnitSearchMode; const ATargetFile: string);
     /// <summary>Sitzung des Servers.</summary>
-    class function Session: TLspSession; static;
+    function Session: TLspSession;
     /// <summary>Gibt AText in der Meldungszeile aus.</summary>
-    class procedure Say(const AText: string); static;
+    procedure Say(const AText: string);
   public
-    /// <summary>Dienste und Logik von der Komposition. Hängt sich an die IDE-Aktion für Strg+F12.</summary>
-    class procedure Install(const AServices: TAtlasUnitSearchServices); static;
+    /// <summary>Units suchen über AServices; hängt sich an die IDE-Aktionen für Strg+F12, Alt+F11 und Umschalt+F12.
+    /// </summary>
+    constructor Create(const AServices: TAtlasUnitSearchServices);
     /// <summary>Schließt das Fenster und stellt die Aktionen der IDE wieder her.</summary>
-    class procedure Uninstall; static;
+    destructor Destroy; override;
     /// <summary>Atlas-Fenster zeigen; abgeschaltet den IDE-Dialog, ohne Server mit AFallback ebenso.</summary>
-    class procedure Show(AFallback: Boolean); overload; static;
+    procedure Show(AFallback: Boolean); overload;
     /// <summary>Zeigt das Atlas-Fenster ohne Rückfall auf den Dialog der IDE.</summary>
-    class procedure Show; overload; static;
+    procedure Show; overload;
     /// <summary>Fenster im Modus AMode (#786); abgeschaltet oder ohne Server mit AFallback der IDE-Dialog.</summary>
-    class procedure Show(AMode: TAtlasUnitSearchMode; AFallback: Boolean); overload; static;
+    procedure Show(AMode: TAtlasUnitSearchMode; AFallback: Boolean); overload;
     /// <summary>„Unit verwenden“ in die Unit des obersten Editors (#786).</summary>
-    class procedure ShowUseUnit; static;
+    procedure ShowUseUnit;
     /// <summary>„Formulare suchen“ (#786).</summary>
-    class procedure ShowForms; static;
+    procedure ShowForms;
     /// <summary>Den Dialog der IDE (Ansicht › Units) ohne Umweg über Atlas.</summary>
-    class procedure ShowIdeDialog; overload; static;
+    procedure ShowIdeDialog; overload;
     /// <summary>Dialog der IDE für den Modus AMode, ohne Umweg über Atlas.</summary>
-    class procedure ShowIdeDialog(AMode: TAtlasUnitSearchMode); overload; static;
+    procedure ShowIdeDialog(AMode: TAtlasUnitSearchMode); overload;
     /// <summary>Datei › Unit verwenden der IDE (#786).</summary>
-    class procedure ShowUseUnitIdeDialog; static;
+    procedure ShowUseUnitIdeDialog;
     /// <summary>Ansicht › Formulare der IDE (#786).</summary>
-    class procedure ShowFormsIdeDialog; static;
+    procedure ShowFormsIdeDialog;
     /// <summary>Die Aktion der IDE, an die sich Atlas für Strg+F12 gehängt hat; nil ohne (#520).</summary>
-    class function HookedAction: TBasicAction; static;
+    function HookedAction: TBasicAction;
     /// <summary>Datei für Lage und Wahl des Fensters.</summary>
     class function StateFile: string; static;
   end;
@@ -75,96 +154,45 @@ type
 implementation
 
 uses
-  Atlas.Plugin.Diagnostics.MainThread,
   Winapi.Windows,
   System.Types,
   System.IOUtils,
-  System.Actions,
   Vcl.Forms,
   Vcl.Menus,
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Files.DataFile,
-  Atlas.Plugin.Settings.Values,
   Atlas.IDE.Search.UnitSearch.Hosting.Settings,
   Atlas.IDE.Search.UnitSearch.Hosting.Texts,
-  Atlas.IDE.Search.UnitSearch.Hosting.Data,
-  Atlas.IDE.Search.UnitSearch.Hosting.Window,
   Atlas.ToolsApi.Theme.Style,
   Atlas.Plugin.Settings.Access,
-  Atlas.ToolsApi.Commands.ActionHook,
   Atlas.ToolsApi.Commands.IdeActions,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.Text.AppData;
-
-type
-  /// <summary>Hängt sich an OnExecute der IDE-Aktion „Units“, „Unit verwenden“ oder „Formulare“ und gibt sie
-  /// beim Freigeben zurück.</summary>
-  TUnitDialogHook = class(TAtlasIdeActionHook)
-  private
-    FMode: TAtlasUnitSearchMode;
-  protected
-    procedure Intercept; override;
-  public
-    constructor Create(AAction: TContainedAction; AMode: TAtlasUnitSearchMode); reintroduce;
-  end;
-
-  /// <summary>Ein offenes Fenster samt Zustand und Ziel für „In uses aufnehmen“.</summary>
-  TOpenSearch = class
-  private
-    FWindow: TAtlasUnitSearchWindow;
-    FState: IAtlasUnitSearchState;
-    FTarget: string;
-    FMode: TAtlasUnitSearchMode;
-  public
-    property Window: TAtlasUnitSearchWindow read FWindow write FWindow;
-    property State: IAtlasUnitSearchState read FState write FState;
-    /// <summary>Datei des obersten Editors beim Öffnen; '' ohne.</summary>
-    property Target: string read FTarget write FTarget;
-    property Mode: TAtlasUnitSearchMode read FMode write FMode;
-  end;
-
-var
-  Current: TOpenSearch;
-
-function FindIdeAction(AMode: TAtlasUnitSearchMode): TContainedAction;
-begin
-  // Ersatz ohne Treffer beim Namen: die Aktion mit der Standardtaste.
-  Result := TAtlasIdeActions.Find(TAtlasIdeUnitSearchActions.Logic.IdeActionName(AMode),
-    TextToShortCut(TAtlasIdeUnitSearchActions.Logic.IdeActionKey(AMode)));
-end;
-
-/// <summary>Übernimmt Atlas die IDE-Aktion des Modus (unitSearch.replace…)?</summary>
-function Replaces(const APlugin: TAtlasPluginSettings; AMode: TAtlasUnitSearchMode): Boolean;
-var
-  mUnitSearch: TAtlasUnitSearchValues;
-begin
-  mUnitSearch := TAtlasUnitSearchSettings.From(APlugin);
-  Result := TAtlasIdeUnitSearchActions.Logic.Replaces(AMode, APlugin.UnitSearchReplaceIdeDialog,
-    mUnitSearch.UnitSearchReplaceUseUnitDialog, mUnitSearch.UnitSearchReplaceFormsDialog);
-end;
 
 function Settings: TAtlasPluginSettings;
 begin
   Result := TAtlasSettings.Current;
 end;
 
-{ TUnitDialogHook }
+{ TAtlasIdeUnitSearch.TUnitDialogHook }
 
-constructor TUnitDialogHook.Create(AAction: TContainedAction; AMode: TAtlasUnitSearchMode);
+constructor TAtlasIdeUnitSearch.TUnitDialogHook.Create(AOwner: TAtlasIdeUnitSearch; AAction: TContainedAction;
+  AMode: TAtlasUnitSearchMode);
 begin
+  FOwner := AOwner;
   FMode := AMode;
   inherited Create(AAction);
 end;
 
-procedure TUnitDialogHook.Intercept;
+procedure TAtlasIdeUnitSearch.TUnitDialogHook.Intercept;
 var
   mPlugin: TAtlasPluginSettings;
 begin
   mPlugin := Settings;
   // Umschalttaste (etwa beim Klick ins Menü Ansicht) holt den IDE-Dialog; abgeschaltet nach Fehlern (#493) oder
   // Fehler beim Öffnen ebenso: Die Taste darf nie ins Leere gehen.
-  if not TAtlasIdeUnitSearchActions.Logic.TakesAction(mPlugin.UnitSearchEnabled, Replaces(mPlugin, FMode),
+  if not FOwner.FActions.Logic.TakesAction(mPlugin.UnitSearchEnabled, FOwner.Replaces(mPlugin, FMode),
     GetKeyState(VK_SHIFT) < 0, TAtlasGuard.Disabled(TAtlasFeature.UnitSearch)) then
   begin
     RunOriginal;
@@ -173,16 +201,76 @@ begin
   if not TAtlasGuard.Run(TAtlasFeature.UnitSearch,
     procedure
     begin
-      TAtlasIdeUnitSearch.Show(FMode, True);
+      FOwner.Show(FMode, True);
     end) then
   begin
     RunOriginal;
   end;
 end;
 
-{ Hilfen }
+{ TAtlasIdeUnitSearch }
 
-procedure GroupInfo(out AGroupFile, AActiveProject, ARoot: string);
+constructor TAtlasIdeUnitSearch.Create(const AServices: TAtlasUnitSearchServices);
+var
+  mAction: TContainedAction;
+  mMode: TAtlasUnitSearchMode;
+begin
+  inherited Create;
+  FAlive := TAtlasRequestAlive.Create;
+  FActions := TAtlasIdeUnitSearchActions.Create(AServices);
+  for mMode := Low(TAtlasUnitSearchMode) to High(TAtlasUnitSearchMode) do
+  begin
+    mAction := FindIdeAction(mMode);
+    if mAction <> nil then
+    begin
+      FHooks[mMode] := TUnitDialogHook.Create(Self, mAction, mMode);
+    end
+    else
+    begin
+      TAtlasGuard.Log('Units suchen: IDE-Aktion für ' + FActions.Logic.IdeActionKey(mMode) + ' nicht gefunden');
+    end;
+  end;
+end;
+
+destructor TAtlasIdeUnitSearch.Destroy;
+var
+  mMode: TAtlasUnitSearchMode;
+begin
+  if FAlive <> nil then
+  begin
+    FAlive.Kill;
+  end;
+  if FCurrent <> nil then
+  begin
+    FCurrent.Window.OnClosed := nil;
+    FCurrent.Window.Free;
+    FreeAndNil(FCurrent);
+  end;
+  for mMode := Low(TAtlasUnitSearchMode) to High(TAtlasUnitSearchMode) do
+  begin
+    FreeAndNil(FHooks[mMode]);
+  end;
+  FreeAndNil(FActions);
+  inherited Destroy;
+end;
+
+function TAtlasIdeUnitSearch.FindIdeAction(AMode: TAtlasUnitSearchMode): TContainedAction;
+begin
+  // Ersatz ohne Treffer beim Namen: die Aktion mit der Standardtaste.
+  Result := TAtlasIdeActions.Find(FActions.Logic.IdeActionName(AMode),
+    TextToShortCut(FActions.Logic.IdeActionKey(AMode)));
+end;
+
+function TAtlasIdeUnitSearch.Replaces(const APlugin: TAtlasPluginSettings; AMode: TAtlasUnitSearchMode): Boolean;
+var
+  mUnitSearch: TAtlasUnitSearchValues;
+begin
+  mUnitSearch := TAtlasUnitSearchSettings.From(APlugin);
+  Result := FActions.Logic.Replaces(AMode, APlugin.UnitSearchReplaceIdeDialog,
+    mUnitSearch.UnitSearchReplaceUseUnitDialog, mUnitSearch.UnitSearchReplaceFormsDialog);
+end;
+
+procedure TAtlasIdeUnitSearch.GroupInfo(out AGroupFile, AActiveProject, ARoot: string);
 var
   mServices: IOTAModuleServices;
   mGroup: IOTAProjectGroup;
@@ -204,113 +292,72 @@ begin
       mProjectFile := mProject.FileName;
     end;
   end;
-  TAtlasIdeUnitSearchActions.Logic.GroupInfo(mGroupFile, mProjectFile, AGroupFile, AActiveProject, ARoot);
+  FActions.Logic.GroupInfo(mGroupFile, mProjectFile, AGroupFile, AActiveProject, ARoot);
 end;
 
-{ TAtlasIdeUnitSearch }
-
-class function TAtlasIdeUnitSearch.Session: TLspSession;
+function TAtlasIdeUnitSearch.Session: TLspSession;
 begin
-  Result := TAtlasIdeUnitSearchActions.Session;
+  Result := FActions.Session;
 end;
 
-class procedure TAtlasIdeUnitSearch.Say(const AText: string);
+procedure TAtlasIdeUnitSearch.Say(const AText: string);
 begin
-  TAtlasIdeUnitSearchActions.Say(AText);
+  FActions.Say(AText);
 end;
 
-class procedure TAtlasIdeUnitSearch.Install(const AServices: TAtlasUnitSearchServices);
-var
-  mAction: TContainedAction;
-  mMode: TAtlasUnitSearchMode;
-begin
-  TAtlasIdeUnitSearchActions.Install(AServices);
-  for mMode := Low(TAtlasUnitSearchMode) to High(TAtlasUnitSearchMode) do
-  begin
-    FHooks[mMode] := nil;
-    mAction := FindIdeAction(mMode);
-    if mAction <> nil then
-    begin
-      FHooks[mMode] := TUnitDialogHook.Create(mAction, mMode);
-    end
-    else
-    begin
-      TAtlasGuard.Log('Units suchen: IDE-Aktion für ' + TAtlasIdeUnitSearchActions.Logic.IdeActionKey(mMode) +
-        ' nicht gefunden');
-    end;
-  end;
-end;
-
-class procedure TAtlasIdeUnitSearch.Uninstall;
-var
-  mMode: TAtlasUnitSearchMode;
-begin
-  if Current <> nil then
-  begin
-    Current.Window.OnClosed := nil;
-    Current.Window.Free;
-    FreeAndNil(Current);
-  end;
-  for mMode := Low(TAtlasUnitSearchMode) to High(TAtlasUnitSearchMode) do
-  begin
-    FreeAndNil(FHooks[mMode]);
-  end;
-  TAtlasIdeUnitSearchActions.Uninstall;
-end;
-
-class procedure TAtlasIdeUnitSearch.Show(AFallback: Boolean);
+procedure TAtlasIdeUnitSearch.Show(AFallback: Boolean);
 begin
   Show(TAtlasUnitSearchMode.Search, AFallback);
 end;
 
-class procedure TAtlasIdeUnitSearch.Show;
+procedure TAtlasIdeUnitSearch.Show;
 begin
   Show(False);
 end;
 
-class procedure TAtlasIdeUnitSearch.ShowUseUnit;
+procedure TAtlasIdeUnitSearch.ShowUseUnit;
 begin
   Show(TAtlasUnitSearchMode.UseUnit, False);
 end;
 
-class procedure TAtlasIdeUnitSearch.ShowForms;
+procedure TAtlasIdeUnitSearch.ShowForms;
 begin
   Show(TAtlasUnitSearchMode.Forms, False);
 end;
 
-class procedure TAtlasIdeUnitSearch.ShowIdeDialog;
+procedure TAtlasIdeUnitSearch.ShowIdeDialog;
 begin
   ShowIdeDialog(TAtlasUnitSearchMode.Search);
 end;
 
-class procedure TAtlasIdeUnitSearch.ShowIdeDialog(AMode: TAtlasUnitSearchMode);
+procedure TAtlasIdeUnitSearch.ShowIdeDialog(AMode: TAtlasUnitSearchMode);
 begin
   if FHooks[AMode] <> nil then
   begin
-    TUnitDialogHook(FHooks[AMode]).RunOriginal;
+    FHooks[AMode].RunOriginal;
   end
   else
   begin
-    TAtlasIdeUnitSearchActions.RunNamedAction(TAtlasIdeUnitSearchActions.Logic.IdeActionName(AMode));
+    TAtlasIdeUnitSearchActions.RunNamedAction(FActions.Logic.IdeActionName(AMode));
   end;
 end;
 
-class procedure TAtlasIdeUnitSearch.ShowUseUnitIdeDialog;
+procedure TAtlasIdeUnitSearch.ShowUseUnitIdeDialog;
 begin
   ShowIdeDialog(TAtlasUnitSearchMode.UseUnit);
 end;
 
-class procedure TAtlasIdeUnitSearch.ShowFormsIdeDialog;
+procedure TAtlasIdeUnitSearch.ShowFormsIdeDialog;
 begin
   ShowIdeDialog(TAtlasUnitSearchMode.Forms);
 end;
 
-class function TAtlasIdeUnitSearch.HookedAction: TBasicAction;
+function TAtlasIdeUnitSearch.HookedAction: TBasicAction;
 begin
   Result := nil;
   if FHooks[TAtlasUnitSearchMode.Search] <> nil then
   begin
-    Result := TUnitDialogHook(FHooks[TAtlasUnitSearchMode.Search]).Action;
+    Result := FHooks[TAtlasUnitSearchMode.Search].Action;
   end;
 end;
 
@@ -319,15 +366,13 @@ begin
   Result := TPath.Combine(TPath.Combine(TAppData.Local, 'Atlas'), 'unitsearch.json');
 end;
 
-/// <summary>Nimmt AFileName aus dem Verlauf zuletzt geöffneter Dateien (#2288).</summary>
-procedure ForgetRecentFile(AFileName: string);
+procedure TAtlasIdeUnitSearch.ForgetRecentFile(AFileName: string);
 begin
-  TAtlasIdeUnitSearchActions.ForgetRecent(AFileName);
+  FActions.ForgetRecent(AFileName);
 end;
 
-/// <summary>Einstellungen des neuen Fensters im Modus AMode; ATargetFile ist die Unit für „Unit verwenden“.
-/// </summary>
-function OptionsFor(AMode: TAtlasUnitSearchMode; const ATargetFile: string): TAtlasUnitSearchOptions;
+function TAtlasIdeUnitSearch.OptionsFor(AMode: TAtlasUnitSearchMode;
+  const ATargetFile: string): TAtlasUnitSearchOptions;
 var
   mUnitSearch: TAtlasUnitSearchValues;
   mPlugin: TAtlasPluginSettings;
@@ -335,7 +380,7 @@ var
 begin
   mPlugin := Settings;
   mUnitSearch := TAtlasUnitSearchSettings.From(mPlugin);
-  mLogic := TAtlasIdeUnitSearchActions.Logic;
+  mLogic := FActions.Logic;
   Result := Default(TAtlasUnitSearchOptions);
   Result.Logic := mLogic;
   Result.Filters := mUnitSearch.UnitSearchFilters;
@@ -359,39 +404,36 @@ begin
   Result.TargetUnit := mLogic.TargetUnit(AMode, ATargetFile);
 end;
 
-/// <summary>Derselbe Modus für dieselbe Unit: offenes Fenster nach vorn holen (True); ein anderes offenes
-/// Fenster wird geschlossen.</summary>
-function BringCurrentToFront(AMode: TAtlasUnitSearchMode; const ATargetFile: string): Boolean;
+function TAtlasIdeUnitSearch.BringCurrentToFront(AMode: TAtlasUnitSearchMode; const ATargetFile: string): Boolean;
 begin
   Result := False;
-  if Current = nil then
+  if FCurrent = nil then
   begin
     Exit;
   end;
-  Result := TAtlasIdeUnitSearchActions.Logic.KeepsWindow(Current.Mode, AMode, Current.Target, ATargetFile);
+  Result := FActions.Logic.KeepsWindow(FCurrent.Mode, AMode, FCurrent.Target, ATargetFile);
   if Result then
   begin
-    Current.Window.Show;
-    Current.Window.SetFocus;
+    FCurrent.Window.Show;
+    FCurrent.Window.SetFocus;
     Exit;
   end;
-  Current.Window.Close;
-  if Current <> nil then
+  FCurrent.Window.Close;
+  if FCurrent <> nil then
   begin
-    Current.Window.OnClosed := nil;
-    FreeAndNil(Current);
+    FCurrent.Window.OnClosed := nil;
+    FreeAndNil(FCurrent);
   end;
 end;
 
-/// <summary>Zustand beim Schließen speichern und das Fenster vergessen.</summary>
-procedure ForgetCurrent;
+procedure TAtlasIdeUnitSearch.ForgetCurrent;
 begin
-  if Current = nil then
+  if FCurrent = nil then
   begin
     Exit;
   end;
   try
-    Current.State.Save(TAtlasIdeUnitSearch.StateFile);
+    FCurrent.State.Save(TAtlasIdeUnitSearch.StateFile);
   except
     // Die Meldung kann den Pfad enthalten; ReportNotWritten nennt nur die Klasse.
     on E: Exception do
@@ -399,24 +441,60 @@ begin
       TAtlasDataFile.ReportNotWritten(cUnitSearchStateKind, E);
     end;
   end;
-  FreeAndNil(Current);
+  FreeAndNil(FCurrent);
 end;
 
-procedure WireEvents(ASearch: TOpenSearch);
+procedure TAtlasIdeUnitSearch.WireUse(ASearch: TOpenSearch);
 var
   mTargetFile: string;
+  mAlive: IAtlasRequestAlive;
 begin
   // Läuft OnUse nach dem Schließen, ist ASearch frei: nur die Datei von oben.
   mTargetFile := ASearch.Target;
+  mAlive := FAlive;
+  ASearch.Window.OnUse :=
+    procedure(const AEntries: TArray<TAtlasUnitEntry>; ASection: TAtlasUseUnitSection)
+    var
+      mChosen: TArray<TAtlasUnitEntry>;
+    begin
+      if not mAlive.Alive then
+      begin
+        Exit;
+      end;
+      mChosen := AEntries;
+      TAtlasGuard.Run(TAtlasFeature.UnitSearch,
+        procedure
+        begin
+          FActions.UseUnits(mChosen, mTargetFile, ASection);
+        end);
+    end;
+end;
+
+procedure TAtlasIdeUnitSearch.WireEvents(ASearch: TOpenSearch);
+var
+  mAlive: IAtlasRequestAlive;
+begin
+  // Ein geschlossenes Fenster gibt die VCL erst später frei, auch nach diesem Objekt.
+  mAlive := FAlive;
   ASearch.Window.OnClosed :=
     procedure
     begin
-      ForgetCurrent;
+      if mAlive.Alive then
+      begin
+        ForgetCurrent;
+      end;
     end;
   ASearch.Window.OnPreview :=
     function(const AEntry: TAtlasUnitEntry): TAtlasUnitPreview
     begin
-      Result := TAtlasIdeUnitSearchActions.Preview(AEntry);
+      if mAlive.Alive then
+      begin
+        Result := FActions.Preview(AEntry);
+      end
+      else
+      begin
+        Result := Default(TAtlasUnitPreview);
+      end;
     end;
   ASearch.Window.OnAction :=
     procedure(AAction: TAtlasUnitSearchAction; const AEntries: TArray<TAtlasUnitEntry>)
@@ -424,102 +502,95 @@ begin
       mTarget: string;
       mChosen: TArray<TAtlasUnitEntry>;
     begin
-      mTarget := '';
-      if Current <> nil then
+      if not mAlive.Alive then
       begin
-        mTarget := Current.Target;
+        Exit;
+      end;
+      mTarget := '';
+      if FCurrent <> nil then
+      begin
+        mTarget := FCurrent.Target;
       end;
       mChosen := AEntries;
       TAtlasGuard.Run(TAtlasFeature.UnitSearch,
         procedure
         begin
-          TAtlasIdeUnitSearchActions.Run(AAction, mChosen, mTarget);
+          FActions.Run(AAction, mChosen, mTarget);
         end);
     end;
-  ASearch.Window.OnUse :=
-    procedure(const AEntries: TArray<TAtlasUnitEntry>; ASection: TAtlasUseUnitSection)
-    var
-      mChosen: TArray<TAtlasUnitEntry>;
-    begin
-      mChosen := AEntries;
-      TAtlasGuard.Run(TAtlasFeature.UnitSearch,
-        procedure
-        begin
-          TAtlasIdeUnitSearchActions.UseUnits(mChosen, mTargetFile, ASection);
-        end);
-    end;
+  WireUse(ASearch);
 end;
 
-/// <summary>Rückruf für „schon in uses“ (#786); eigene Routine, damit die anonyme Methode nur ihren Parameter
-/// festhält.</summary>
-function UseInfoArrived(ASearch: TOpenSearch): TProc<TAtlasUseUnitInfo>;
+function TAtlasIdeUnitSearch.UseInfoArrived(ASearch: TOpenSearch): TProc<TAtlasUseUnitInfo>;
 var
   mSearch: TOpenSearch;
+  mAlive: IAtlasRequestAlive;
 begin
   mSearch := ASearch;
+  mAlive := FAlive;
   Result :=
     procedure(AInfo: TAtlasUseUnitInfo)
     begin
-      if Current = mSearch then
+      if mAlive.Alive and (FCurrent = mSearch) then
       begin
         mSearch.Window.SetUseInfo(AInfo);
       end;
     end;
 end;
 
-/// <summary>Rückruf für die Einträge; danach im Modus „Unit verwenden“ Kreise und „schon in uses“ der Zielunit
-/// (#786), ohne Antwort ohne Kennzeichen.</summary>
-function EntriesArrived(ASearch: TOpenSearch; ALive: TLspSession): TProc<TAtlasUnitEntries>;
+function TAtlasIdeUnitSearch.EntriesArrived(ASearch: TOpenSearch; ALive: TLspSession): TProc<TAtlasUnitEntries>;
 var
   mSearch: TOpenSearch;
   mLive: TLspSession;
+  mAlive: IAtlasRequestAlive;
 begin
   mSearch := ASearch;
   mLive := ALive;
+  mAlive := FAlive;
   Result :=
     procedure(AEntries: TAtlasUnitEntries)
     begin
       // Inzwischen geschlossen oder neu geöffnet: Die Antwort gehört keinem Fenster mehr.
-      if Current <> mSearch then
+      if not mAlive.Alive or (FCurrent <> mSearch) then
       begin
         Exit;
       end;
       mSearch.Window.SetEntries(AEntries);
-      if (mSearch.Mode = TAtlasUnitSearchMode.UseUnit) and (TAtlasIdeUnitSearchActions.Session = mLive) then
+      if (mSearch.Mode = TAtlasUnitSearchMode.UseUnit) and (FActions.Session = mLive) then
       begin
-        TAtlasIdeUnitSearchActions.LoadUseInfo(mLive, mSearch.Target, UseInfoArrived(mSearch));
+        FActions.LoadUseInfo(mLive, mSearch.Target, UseInfoArrived(mSearch));
       end;
     end;
 end;
 
-/// <summary>Einträge erst nach dem Zeichnen und im Hintergrund laden: Das Fenster zeigt so lange „Units werden
-/// geladen …“ und bleibt bedienbar (atlas.server.units braucht bei großen Gruppen Sekunden).</summary>
-procedure LoadLater(ASearch: TOpenSearch; const AActiveProject: string);
+procedure TAtlasIdeUnitSearch.LoadLater(ASearch: TOpenSearch; const AActiveProject: string);
 var
   mSearch: TOpenSearch;
   mActive: string;
+  mAlive: IAtlasRequestAlive;
 begin
   mSearch := ASearch;
   mActive := AActiveProject;
+  mAlive := FAlive;
   TAtlasMainThread.ForceQueue(TAtlasFeature.UnitSearch,
     procedure
     var
       mLive: TLspSession;
     begin
-      if Current <> mSearch then
+      if not mAlive.Alive or (FCurrent <> mSearch) then
       begin
         Exit;
       end;
       // Startet den Server bei Bedarf; der Befehl selbst läuft dann im Hintergrund.
-      mLive := TAtlasIdeUnitSearchActions.Session;
-      if (mLive = nil) or not TAtlasIdeUnitSearchActions.LoadEntries(mActive, EntriesArrived(mSearch, mLive)) then
+      mLive := FActions.Session;
+      if (mLive = nil) or not FActions.LoadEntries(mActive, EntriesArrived(mSearch, mLive)) then
       begin
-        TAtlasIdeUnitSearchActions.Say(TAtlasUnitSearchStrings.Text(TAtlasUnitSearchTextId.UnitSearchNoServer));
+        FActions.Say(TAtlasUnitSearchStrings.Text(TAtlasUnitSearchTextId.UnitSearchNoServer));
       end;
     end);
 end;
 
-procedure OpenSearch(AMode: TAtlasUnitSearchMode; const ATargetFile: string);
+procedure TAtlasIdeUnitSearch.OpenSearch(AMode: TAtlasUnitSearchMode; const ATargetFile: string);
 var
   mOptions: TAtlasUnitSearchOptions;
   mSearch: TOpenSearch;
@@ -534,13 +605,13 @@ begin
   mSearch.Target := ATargetFile;
   mSearch.Window := TAtlasUnitSearchWindow.CreateSearch(Application, mOptions, mSearch.State,
     TAtlasIdeStyle.Colors);
-  Current := mSearch;
+  FCurrent := mSearch;
   WireEvents(mSearch);
   mSearch.Window.ShowOver(Screen.MonitorFromWindow(GetForegroundWindow).WorkareaRect);
   LoadLater(mSearch, mOptions.ActiveProject);
 end;
 
-class procedure TAtlasIdeUnitSearch.Show(AMode: TAtlasUnitSearchMode; AFallback: Boolean);
+procedure TAtlasIdeUnitSearch.Show(AMode: TAtlasUnitSearchMode; AFallback: Boolean);
 var
   mTargetFile: string;
 begin
@@ -560,7 +631,7 @@ begin
     Exit;
   end;
   mTargetFile := TAtlasEditorBuffer.TopFileName;
-  if (AMode = TAtlasUnitSearchMode.UseUnit) and not TAtlasIdeUnitSearchActions.UsesTarget(mTargetFile) then
+  if (AMode = TAtlasUnitSearchMode.UseUnit) and not FActions.UsesTarget(mTargetFile) then
   begin
     Say(TAtlasUnitSearchStrings.Text(TAtlasUnitSearchTextId.UnitSearchUsesNone));
     Exit;

@@ -1,6 +1,6 @@
 ﻿unit Atlas.IDE.Base.Core.Generate.Gallery.Tests;
 
-// Kategorie Atlas der Objektgalerie (#1821): ohne Install tut der Ablauf nichts; mit Install meldet er die
+// Kategorie Atlas der Objektgalerie (#1821): Der Ablauf meldet die
 // Assistenten der laufenden Module über die hereingereichte IDE an, folgt der Registry und der Einstellung
 // generate.galleryWizards und führt einen Assistenten über die Id seines Befehls aus.
 
@@ -8,25 +8,16 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Atlas.Plugin.Settings.Access;
+  Atlas.Plugin.Settings.Access,
+  Atlas.IDE.Base.Core.Generate.Gallery;
 
 type
+  /// <summary>Ablauf mit einer nachgebildeten Galerie und einem Modul in der Registry von Base.</summary>
   [TestFixture]
   TAtlasIdeGalleryTests = class
-  public
-    [Test]
-    procedure NotInstalledAtStart;
-    [Test]
-    procedure RefreshWithoutInstallDoesNothing;
-    [Test]
-    procedure UninstallWithoutInstallDoesNothing;
-  end;
-
-  /// <summary>Install mit einer nachgebildeten Galerie und einem Modul in der Registry von Base.</summary>
-  [TestFixture]
-  TAtlasIdeGalleryInstalledTests = class
   private
     FPrevious: TAtlasSettingsSource;
+    FGallery: TAtlasIdeGallery;
     procedure RegisterGalleryModule;
     procedure UnregisterGalleryModule;
   public
@@ -34,9 +25,9 @@ type
     procedure Setup;
     [TearDown]
     procedure TearDown;
-    /// <summary>Install meldet den Assistenten des Moduls an; Refresh ohne Änderung meldet nicht neu an.</summary>
+    /// <summary>Das Anlegen meldet den Assistenten des Moduls an; Refresh ohne Änderung meldet nicht neu an.</summary>
     [Test]
-    procedure InstallAddsWizardOfRunningModule;
+    procedure CreateAddsWizardOfRunningModule;
     /// <summary>Der Assistent führt den Befehl über seine Id aus; ein unbekannter Befehl tut nichts.</summary>
     [Test]
     procedure WizardRunsCommandOfModule;
@@ -53,12 +44,9 @@ type
     /// <summary>Meldet die IDE weniger Assistenten an als verlangt, versucht Refresh es erneut.</summary>
     [Test]
     procedure RefreshRetriesWhenIdeAddedFewer;
-    /// <summary>Uninstall meldet ab, löscht die Kategorie und hört nicht mehr auf die Registry.</summary>
+    /// <summary>Die Freigabe meldet ab, löscht die Kategorie und hört nicht mehr auf die Registry.</summary>
     [Test]
-    procedure UninstallRemovesAndStopsListening;
-    /// <summary>Ein zweites Install ändert nichts; ohne Add der IDE wird nichts angemeldet.</summary>
-    [Test]
-    procedure SecondInstallAndIdeWithoutAddChangeNothing;
+    procedure FreeRemovesAndStopsListening;
   end;
 
 implementation
@@ -68,8 +56,8 @@ uses
   Atlas.Plugin.Settings.Values,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Core.Modules.Registry,
+  Atlas.IDE.Base.Foundation.Gallery,
   Atlas.IDE.Base.Core.Generate.GalleryItems,
-  Atlas.IDE.Base.Core.Generate.Gallery,
   Atlas.Tests.FixedSettings;
 
 const
@@ -78,7 +66,7 @@ const
 
 type
   /// <summary>Nachgebildete Galerie der IDE: zählt Anmelden, Abmelden und Löschen der Kategorie.</summary>
-  TFakeGallery = class
+  TFakeGallery = class(TInterfacedObject, IAtlasGalleryIde)
   public
     Items: TArray<TAtlasGalleryItem>;
     Run: TProc<string>;
@@ -87,7 +75,9 @@ type
     DeleteCount: Integer;
     /// <summary>So viele Assistenten weniger meldet Add als angemeldet.</summary>
     Missing: Integer;
-    function Ide: TAtlasGalleryIde;
+    function Add(const AItems: TArray<TAtlasGalleryItem>; const ARun: TProc<string>): Integer;
+    procedure RemoveWizards;
+    procedure DeleteCategory;
   end;
 
   TGalleryModule = class(TInterfacedObject, IAtlasModule)
@@ -106,36 +96,30 @@ type
 
 var
   GFake: TFakeGallery;
+  /// <summary>Hält GFake bis zum TearDown.</summary>
+  GFakeRef: IAtlasGalleryIde;
   GRuns: Integer;
   GRegistered: Boolean;
 
 { TFakeGallery }
 
-function TFakeGallery.Ide: TAtlasGalleryIde;
-var
-  mSelf: TFakeGallery;
+function TFakeGallery.Add(const AItems: TArray<TAtlasGalleryItem>; const ARun: TProc<string>): Integer;
 begin
-  mSelf := Self;
-  Result := Default(TAtlasGalleryIde);
-  Result.Add :=
-    function(const AItems: TArray<TAtlasGalleryItem>; const ARun: TProc<string>): Integer
-    begin
-      Inc(mSelf.AddCount);
-      mSelf.Items := AItems;
-      mSelf.Run := ARun;
-      Result := Length(AItems) - mSelf.Missing;
-    end;
-  Result.RemoveWizards :=
-    procedure
-    begin
-      Inc(mSelf.RemoveCount);
-      mSelf.Items := nil;
-    end;
-  Result.DeleteCategory :=
-    procedure
-    begin
-      Inc(mSelf.DeleteCount);
-    end;
+  Inc(AddCount);
+  Items := AItems;
+  Run := ARun;
+  Result := Length(AItems) - Missing;
+end;
+
+procedure TFakeGallery.RemoveWizards;
+begin
+  Inc(RemoveCount);
+  Items := nil;
+end;
+
+procedure TFakeGallery.DeleteCategory;
+begin
+  Inc(DeleteCount);
 end;
 
 { TGalleryModule }
@@ -189,26 +173,7 @@ end;
 
 { TAtlasIdeGalleryTests }
 
-procedure TAtlasIdeGalleryTests.NotInstalledAtStart;
-begin
-  Assert.IsFalse(TAtlasIdeGallery.Installed);
-end;
-
-procedure TAtlasIdeGalleryTests.RefreshWithoutInstallDoesNothing;
-begin
-  TAtlasIdeGallery.Refresh;
-  Assert.IsFalse(TAtlasIdeGallery.Installed);
-end;
-
-procedure TAtlasIdeGalleryTests.UninstallWithoutInstallDoesNothing;
-begin
-  TAtlasIdeGallery.Uninstall;
-  Assert.IsFalse(TAtlasIdeGallery.Installed);
-end;
-
-{ TAtlasIdeGalleryInstalledTests }
-
-procedure TAtlasIdeGalleryInstalledTests.RegisterGalleryModule;
+procedure TAtlasIdeGalleryTests.RegisterGalleryModule;
 var
   mScope: IAtlasModuleScope;
   mSource: IInterface;
@@ -220,7 +185,7 @@ begin
   mScope.Provide(IAtlasMenuSource, mSource);
 end;
 
-procedure TAtlasIdeGalleryInstalledTests.UnregisterGalleryModule;
+procedure TAtlasIdeGalleryTests.UnregisterGalleryModule;
 begin
   if GRegistered then
   begin
@@ -231,42 +196,43 @@ begin
   end;
 end;
 
-procedure TAtlasIdeGalleryInstalledTests.Setup;
+procedure TAtlasIdeGalleryTests.Setup;
 begin
   FPrevious := TAtlasSettings.Source;
   TAtlasSettings.Use(TTestSettings.Fixed(TAtlasPluginSettings.Defaults));
   GFake := TFakeGallery.Create;
+  GFakeRef := GFake;
   GRuns := 0;
 end;
 
-procedure TAtlasIdeGalleryInstalledTests.TearDown;
+procedure TAtlasIdeGalleryTests.TearDown;
 begin
-  TAtlasIdeGallery.Uninstall;
+  FreeAndNil(FGallery);
   UnregisterGalleryModule;
-  FreeAndNil(GFake);
+  GFake := nil;
+  GFakeRef := nil;
   TAtlasSettings.Use(FPrevious);
 end;
 
-procedure TAtlasIdeGalleryInstalledTests.InstallAddsWizardOfRunningModule;
+procedure TAtlasIdeGalleryTests.CreateAddsWizardOfRunningModule;
 begin
   RegisterGalleryModule;
-  TAtlasIdeGallery.Install(GFake.Ide);
-  Assert.IsTrue(TAtlasIdeGallery.Installed);
+  FGallery := TAtlasIdeGallery.Create(GFake);
   Assert.AreEqual(1, GFake.AddCount);
   Assert.AreEqual(1, Integer(Length(GFake.Items)));
   Assert.AreEqual(cCommandId, GFake.Items[0].CommandId);
   Assert.AreEqual('Neue Testunit', GFake.Items[0].Caption);
   Assert.AreEqual('Legt eine Testunit an', GFake.Items[0].Comment);
   Assert.AreEqual(0, GFake.DeleteCount, 'Kategorie bleibt');
-  TAtlasIdeGallery.Refresh;
+  FGallery.Refresh;
   Assert.AreEqual(1, GFake.AddCount, 'gleiche Liste: nicht neu anmelden');
   Assert.AreEqual(1, GFake.RemoveCount, 'nur vor dem ersten Anmelden abgemeldet');
 end;
 
-procedure TAtlasIdeGalleryInstalledTests.WizardRunsCommandOfModule;
+procedure TAtlasIdeGalleryTests.WizardRunsCommandOfModule;
 begin
   RegisterGalleryModule;
-  TAtlasIdeGallery.Install(GFake.Ide);
+  FGallery := TAtlasIdeGallery.Create(GFake);
   Assert.IsTrue(Assigned(GFake.Run));
   GFake.Run(cCommandId);
   Assert.AreEqual(1, GRuns);
@@ -274,12 +240,12 @@ begin
   Assert.AreEqual(1, GRuns, 'unbekannter Befehl');
 end;
 
-procedure TAtlasIdeGalleryInstalledTests.UnregisteredModuleRemovesWizardsAndCategory;
+procedure TAtlasIdeGalleryTests.UnregisteredModuleRemovesWizardsAndCategory;
 var
   mRun: TProc<string>;
 begin
   RegisterGalleryModule;
-  TAtlasIdeGallery.Install(GFake.Ide);
+  FGallery := TAtlasIdeGallery.Create(GFake);
   mRun := GFake.Run;
   UnregisterGalleryModule;
   Assert.IsTrue(GFake.RemoveCount >= 1, 'Assistenten abgemeldet');
@@ -289,9 +255,9 @@ begin
   Assert.AreEqual(0, GRuns, 'Modul abgemeldet: Befehl nicht mehr erreichbar');
 end;
 
-procedure TAtlasIdeGalleryInstalledTests.ModuleAddedLaterBringsWizard;
+procedure TAtlasIdeGalleryTests.ModuleAddedLaterBringsWizard;
 begin
-  TAtlasIdeGallery.Install(GFake.Ide);
+  FGallery := TAtlasIdeGallery.Create(GFake);
   Assert.AreEqual(0, GFake.AddCount, 'ohne Module nichts anzumelden');
   Assert.AreEqual(0, GFake.DeleteCount, 'unverändert leer');
   RegisterGalleryModule;
@@ -300,80 +266,60 @@ begin
   Assert.AreEqual(cCommandId, GFake.Items[0].CommandId);
 end;
 
-procedure TAtlasIdeGalleryInstalledTests.SettingOffRemovesWizardsAndCategory;
+procedure TAtlasIdeGalleryTests.SettingOffRemovesWizardsAndCategory;
 var
   mSettings: TAtlasPluginSettings;
 begin
   RegisterGalleryModule;
-  TAtlasIdeGallery.Install(GFake.Ide);
+  FGallery := TAtlasIdeGallery.Create(GFake);
   mSettings := TAtlasPluginSettings.Defaults;
   mSettings.GalleryWizards := False;
   TAtlasSettings.Use(TTestSettings.Fixed(mSettings));
-  TAtlasIdeGallery.Refresh;
+  FGallery.Refresh;
   Assert.AreEqual(2, GFake.RemoveCount);
   Assert.AreEqual(1, GFake.DeleteCount);
   Assert.AreEqual(0, Integer(Length(GFake.Items)));
-  TAtlasIdeGallery.Refresh;
+  FGallery.Refresh;
   Assert.AreEqual(2, GFake.RemoveCount, 'bleibt aus: nichts mehr zu tun');
   TAtlasSettings.Use(TTestSettings.Fixed(TAtlasPluginSettings.Defaults));
-  TAtlasIdeGallery.Refresh;
+  FGallery.Refresh;
   Assert.AreEqual(2, GFake.AddCount, 'wieder an');
   Assert.AreEqual(1, Integer(Length(GFake.Items)));
 end;
 
-procedure TAtlasIdeGalleryInstalledTests.RefreshRetriesWhenIdeAddedFewer;
+procedure TAtlasIdeGalleryTests.RefreshRetriesWhenIdeAddedFewer;
 begin
   RegisterGalleryModule;
   GFake.Missing := 1;
-  TAtlasIdeGallery.Install(GFake.Ide);
+  FGallery := TAtlasIdeGallery.Create(GFake);
   Assert.AreEqual(1, GFake.AddCount);
   GFake.Missing := 0;
-  TAtlasIdeGallery.Refresh;
+  FGallery.Refresh;
   Assert.AreEqual(2, GFake.AddCount, 'zu wenige angemeldet: erneut');
   Assert.AreEqual(2, GFake.RemoveCount, 'vorher abgemeldet');
-  TAtlasIdeGallery.Refresh;
+  FGallery.Refresh;
   Assert.AreEqual(2, GFake.AddCount, 'jetzt vollständig');
 end;
 
-procedure TAtlasIdeGalleryInstalledTests.UninstallRemovesAndStopsListening;
+procedure TAtlasIdeGalleryTests.FreeRemovesAndStopsListening;
 var
   mRun: TProc<string>;
 begin
   RegisterGalleryModule;
-  TAtlasIdeGallery.Install(GFake.Ide);
+  FGallery := TAtlasIdeGallery.Create(GFake);
   mRun := GFake.Run;
-  TAtlasIdeGallery.Uninstall;
-  Assert.IsFalse(TAtlasIdeGallery.Installed);
+  FreeAndNil(FGallery);
   Assert.AreEqual(2, GFake.RemoveCount);
   Assert.AreEqual(0, Integer(Length(GFake.Items)));
   Assert.AreEqual(1, GFake.DeleteCount);
   mRun(cCommandId);
-  Assert.AreEqual(0, GRuns, 'nach Uninstall läuft kein Befehl');
+  Assert.AreEqual(0, GRuns, 'nach der Freigabe läuft kein Befehl');
   UnregisterGalleryModule;
   RegisterGalleryModule;
   Assert.AreEqual(1, GFake.AddCount, 'hört nicht mehr auf die Registry');
 end;
 
-procedure TAtlasIdeGalleryInstalledTests.SecondInstallAndIdeWithoutAddChangeNothing;
-var
-  mOther: TFakeGallery;
-begin
-  RegisterGalleryModule;
-  TAtlasIdeGallery.Install(Default(TAtlasGalleryIde));
-  Assert.IsTrue(TAtlasIdeGallery.Installed, 'auch ohne IDE');
-  mOther := TFakeGallery.Create;
-  try
-    TAtlasIdeGallery.Install(mOther.Ide);
-    Assert.AreEqual(0, mOther.AddCount, 'zweites Install ohne Wirkung');
-    TAtlasIdeGallery.Uninstall;
-    Assert.AreEqual(0, mOther.DeleteCount, 'erste IDE gilt');
-  finally
-    mOther.Free;
-  end;
-end;
-
 initialization
   TDUnitX.RegisterTestFixture(TAtlasIdeGalleryTests);
-  TDUnitX.RegisterTestFixture(TAtlasIdeGalleryInstalledTests);
 
 end.

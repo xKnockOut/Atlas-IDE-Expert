@@ -14,16 +14,10 @@ unit Atlas.IDE.Base.Core.Generate.GalleryItems;
 interface
 
 uses
+  Atlas.IDE.Base.Foundation.Gallery,
   Atlas.IDE.Base.Foundation.Modules;
 
 type
-  /// <summary>Ein Assistent der Galerie: Befehl, Name und Beschreibung.</summary>
-  TAtlasGalleryItem = record
-    CommandId: string;
-    Caption: string;
-    Comment: string;
-  end;
-
   TAtlasGallery = class
   public const
     /// <summary>Kennung der Kategorie „Atlas“ in der Objektgalerie.</summary>

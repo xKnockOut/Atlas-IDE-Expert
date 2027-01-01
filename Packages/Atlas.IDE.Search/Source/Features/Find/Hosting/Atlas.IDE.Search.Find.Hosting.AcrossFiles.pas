@@ -4,56 +4,91 @@
 /// Atlas-Suche über Dateien (#893): Bereiche „Offene Dateien“, „Projekt“, „Projektgruppe“. Nach einer Pause im
 /// Tippen sucht TAtlasIdeFileSearch im Hintergrund; die Ergebnisse stehen in TAtlasIdeSearchSession.Files, auf
 /// Wunsch nach und nach im Reiter „Atlas-Suche“ und im Fenster „Atlas-Suche: Ersetzen“. F3 springt über Dateien
-/// (aktive Datei mit ihrem aktuellen Text). Nur im Hauptthread.</remarks>
+/// (aktive Datei mit ihrem aktuellen Text). Die Freigabe beendet die Suche und wartet auf
+/// ihren Thread. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Search.Find.Hosting.AcrossFiles;
 
 interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Search.Find.Contract;
+  Atlas.IDE.Search.Find.Contract,
+  ToolsAPI,
+  Atlas.IDE.Search.Find.Hosting.Session,
+  Atlas.IDE.Search.Find.Hosting.MessageList,
+  Atlas.IDE.Search.Find.Hosting.Counter,
+  Atlas.IDE.Search.Find.Hosting.FileSearch,
+  Vcl.ExtCtrls,
+  Atlas.IDE.Search.Find.Hosting.ReplaceWindow;
 
 type
+  /// <summary>Suche über Dateien: startet sie verzögert, hält die Ergebnisse und listet sie.</summary>
   TAtlasIdeSearchAcrossFiles = class
   private
+    FSession: TAtlasIdeSearchSession;
+    FMessages: TAtlasIdeSearchMessages;
+    FCounter: TAtlasIdeSearchCounter;
+    FWindow: TAtlasIdeSearchReplaceWindow;
+    FSearch: TAtlasIdeFileSearch;
+    // Pause im Tippen, nach der die Suche beginnt.
+    FTimer: TTimer;
+    /// <summary>Was auf die fertige Suche gewartet hat, einmal ausführen.</summary>
+    procedure RunAfter;
+    /// <summary>Ergebnisse der Suche, die aktive Datei mit ihrem aktuellen Text.</summary>
+    function ResultsWithActive(const AView: IOTAEditView): TArray<TAtlasFileHits>;
+    /// <summary>Treffer einer Datei in die Meldungen schreiben, nach Routine gruppiert oder flach (ByRoutine);
+    /// Formulardateien mit Komponente und Eigenschaft (#2291).</summary>
+    procedure ListFile(const AHits: TAtlasFileHits; ATabWidth: Integer);
     /// <summary>Nimmt die Treffer einer Datei in die Liste auf und zeigt sie, wenn die Liste im Reiter steht.</summary>
-    class procedure FileFound(const AHits: TAtlasFileHits); static;
+    procedure FileFound(const AHits: TAtlasFileHits);
     /// <summary>Schließt die Suche über Dateien ab: Liste fertig, Leiste nicht mehr suchend, Zähler und Fenster
     /// neu.</summary>
-    class procedure Done(const ASummary: TAtlasFileSearchSummary); static;
-    class procedure NoFiles; static;
+    procedure Done(const ASummary: TAtlasFileSearchSummary);
+    /// <summary>Keine Datei im Bereich (kein Projekt geöffnet): fertig mit nichts.</summary>
+    procedure NoFiles;
+    /// <summary>Takt nach der Pause im Tippen.</summary>
+    procedure TimerTick(Sender: TObject);
     /// <summary>Beginnt die Trefferliste im Reiter „Atlas-Suche“ mit dem Titel der letzten Suche.</summary>
-    class procedure StartListing; static;
+    procedure StartListing;
   public
+    /// <summary>Suche über Dateien für ASession; AMessages listet, ACounter zählt, AWindow zeigt die Treffer zum
+    /// Ersetzen.</summary>
+    constructor Create(ASession: TAtlasIdeSearchSession; AMessages: TAtlasIdeSearchMessages;
+      ACounter: TAtlasIdeSearchCounter; AWindow: TAtlasIdeSearchReplaceWindow);
+    /// <summary>Beendet die Suche und wartet auf ihren Thread.</summary>
+    destructor Destroy; override;
+    /// <summary>Hält die Pause im Tippen an; die geplante Suche beginnt nicht mehr.</summary>
+    procedure StopTimer;
     /// <summary>Takt nach der Pause im Tippen: beginnt die Suche, wenn die Leiste noch über Dateien sucht.</summary>
-    class procedure Tick; static;
+    procedure Tick;
     /// <summary>Andere Suche: Die alte gilt nicht mehr; die neue beginnt nach einer Pause im Tippen.</summary>
-    class procedure Schedule; static;
+    procedure Schedule;
     /// <summary>Suche beginnen; AListed: in den Reiter „Atlas-Suche“; AThen: nach dem Ende ohne Abbruch.</summary>
-    class procedure Start(AListed: Boolean; const AThen: TProc); static;
+    procedure Start(AListed: Boolean; const AThen: TProc);
     /// <summary>Ergebnisse der aktuellen Suche in den Reiter „Atlas-Suche“ (Enter nach der Suche).</summary>
-    class procedure List; static;
+    procedure List;
     /// <summary>Suche über Dateien beenden und vergessen (Thread beendet, Fenster leer).</summary>
-    class procedure Drop; static;
+    procedure Drop;
     /// <summary>Zeigt die aktuelle Liste und den Ersetzen-Text im offenen Ersetzen-Fenster, mit ANotice als
     /// Hinweis.</summary>
-    class procedure RefreshReplaceWindow(const ANotice: string); static;
+    procedure RefreshReplaceWindow(const ANotice: string);
     /// <summary>F3 über Dateien; ohne Suche beginnt sie und springt danach.</summary>
-    class function Next(ABackward: Boolean): Boolean; static;
+    function Next(ABackward: Boolean): Boolean;
     /// <summary>Datei öffnen und den Treffer an ALine/ACharacter im aktuellen Text markieren.</summary>
-    class procedure OpenHit(const AFileName: string; ALine, ACharacter: Integer); static;
+    procedure OpenHit(const AFileName: string; ALine, ACharacter: Integer);
     /// <summary>Titel einer Liste über Dateien mit AQuery (Bereich, Modus, Masken).</summary>
     class function FilesTitle(const AQuery: TAtlasSearchQuery): string; static;
     /// <summary>Treffer einer Datei in den Reiter schreiben, nach Routine gruppiert oder flach.</summary>
-    class procedure ListHits(const AHits: TAtlasFileHits); static;
+    procedure ListHits(const AHits: TAtlasFileHits);
     /// <summary>Zusammenfassung der fertigen Suche in den Reiter schreiben.</summary>
-    class procedure ListSummary(const ASummary: TAtlasFileSearchSummary); static;
+    procedure ListSummary(const ASummary: TAtlasFileSearchSummary);
+    /// <summary>Suche im Hintergrund; läuft höchstens einmal, auch für „Neu suchen“ (#2292).</summary>
+    property Search: TAtlasIdeFileSearch read FSearch;
   end;
 
 implementation
 
 uses
-  ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Text.Lines,
   Atlas.Text.PathKeys,
@@ -63,57 +98,13 @@ uses
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Search.Find.Hosting.MessageList,
   Atlas.IDE.Search.Find.Hosting.FormHits,
-  Atlas.IDE.Search.Find.Hosting.FileSearch,
-  Atlas.IDE.Search.Find.Hosting.ReplaceWindow,
   Atlas.IDE.Search.Find.Hosting.Editor,
-  Atlas.IDE.Search.Find.Hosting.Session,
-  Atlas.IDE.Search.Find.Hosting.Counter,
   Atlas.IDE.Search.Find.Hosting.Services;
 
-procedure StopTimer;
-begin
-  if TAtlasIdeSearchSession.Files.Timer <> nil then
-  begin
-    TAtlasIdeSearchSession.Files.Timer.Enabled := False;
-  end;
-end;
-
-/// <summary>Was auf die fertige Suche gewartet hat, einmal ausführen.</summary>
-procedure RunAfter;
-var
-  mAfter: TProc;
-begin
-  mAfter := TAtlasIdeSearchSession.Files.After;
-  TAtlasIdeSearchSession.Files.After := nil;
-  if Assigned(mAfter) then
-  begin
-    mAfter();
-  end;
-end;
-
-/// <summary>Ergebnisse der Suche, die aktive Datei mit ihrem aktuellen Text.</summary>
-function ResultsWithActive(const AView: IOTAEditView): TArray<TAtlasFileHits>;
-var
-  mActive: TAtlasFileHits;
-  mIndex: Integer;
-begin
-  mActive := FindLogic.SearchText(AView.Buffer.FileName, TAtlasEditorBuffer.Text(AView.Buffer),
-    TAtlasIdeSearchSession.Last);
-  Result := Copy(TAtlasIdeSearchSession.Files.List.Results);
-  mIndex := FindLogic.IndexOfFile(Result, AView.Buffer.FileName);
-  if mIndex >= 0 then
-  begin
-    Result[mIndex] := mActive;
-  end
-  else if (Length(mActive.Hits) > 0) and FindLogic.TakesFile(AView.Buffer.FileName,
-    FindLogic.MasksOrEmpty(TAtlasIdeSearchSession.Last.FileMasks),
-    TAtlasIdeFileSearch.BaseDirOf(TAtlasIdeSearchSession.Last.Scope)) then
-  begin
-    Result := TArray<TAtlasFileHits>.Create(mActive) + Result;
-  end;
-end;
+const
+  // Pause im Tippen, nach der die Suche über Dateien beginnt (#893).
+  cFilesDelayMs = 400;
 
 /// <summary>Ab hier springt F3: Cursor, rückwärts der Anfang einer Markierung.</summary>
 function StepFrom(const AView: IOTAEditView; const ALines: TArray<string>; ABackward: Boolean): TAtlasSearchPos;
@@ -127,9 +118,76 @@ begin
   end;
 end;
 
-/// <summary>Treffer einer Datei in die Meldungen schreiben, nach Routine gruppiert oder flach (ByRoutine);
-/// Formulardateien mit Komponente und Eigenschaft (#2291).</summary>
-procedure ListFile(const AHits: TAtlasFileHits; ATabWidth: Integer);
+{ TAtlasIdeSearchAcrossFiles }
+
+constructor TAtlasIdeSearchAcrossFiles.Create(ASession: TAtlasIdeSearchSession; AMessages: TAtlasIdeSearchMessages;
+  ACounter: TAtlasIdeSearchCounter; AWindow: TAtlasIdeSearchReplaceWindow);
+begin
+  inherited Create;
+  FSession := ASession;
+  FMessages := AMessages;
+  FCounter := ACounter;
+  FWindow := AWindow;
+  FSearch := TAtlasIdeFileSearch.Create;
+  FTimer := TTimer.Create(nil);
+  FTimer.Enabled := False;
+  FTimer.Interval := cFilesDelayMs;
+  FTimer.OnTimer := TimerTick;
+end;
+
+destructor TAtlasIdeSearchAcrossFiles.Destroy;
+begin
+  if FTimer <> nil then
+  begin
+    Drop;
+  end;
+  FreeAndNil(FTimer);
+  FreeAndNil(FSearch);
+  inherited Destroy;
+end;
+
+procedure TAtlasIdeSearchAcrossFiles.TimerTick(Sender: TObject);
+begin
+  Tick;
+end;
+
+procedure TAtlasIdeSearchAcrossFiles.StopTimer;
+begin
+  FTimer.Enabled := False;
+end;
+
+procedure TAtlasIdeSearchAcrossFiles.RunAfter;
+var
+  mAfter: TProc;
+begin
+  mAfter := FSession.Files.After;
+  FSession.Files.After := nil;
+  if Assigned(mAfter) then
+  begin
+    mAfter();
+  end;
+end;
+
+function TAtlasIdeSearchAcrossFiles.ResultsWithActive(const AView: IOTAEditView): TArray<TAtlasFileHits>;
+var
+  mActive: TAtlasFileHits;
+  mIndex: Integer;
+begin
+  mActive := FindLogic.SearchText(AView.Buffer.FileName, TAtlasEditorBuffer.Text(AView.Buffer), FSession.Last);
+  Result := Copy(FSession.Files.List.Results);
+  mIndex := FindLogic.IndexOfFile(Result, AView.Buffer.FileName);
+  if mIndex >= 0 then
+  begin
+    Result[mIndex] := mActive;
+  end
+  else if (Length(mActive.Hits) > 0) and FindLogic.TakesFile(AView.Buffer.FileName,
+    FindLogic.MasksOrEmpty(FSession.Last.FileMasks), TAtlasIdeFileSearch.BaseDirOf(FSession.Last.Scope)) then
+  begin
+    Result := TArray<TAtlasFileHits>.Create(mActive) + Result;
+  end;
+end;
+
+procedure TAtlasIdeSearchAcrossFiles.ListFile(const AHits: TAtlasFileHits; ATabWidth: Integer);
 var
   mEntries: TArray<TAtlasSearchEntry>;
 begin
@@ -137,98 +195,90 @@ begin
   // Formulardateien (#2291): Komponente und Eigenschaft statt Routinen, Doppelklick in den Designer.
   if TAtlasIdeSearchFormHits.Applies(AHits.FileName) then
   begin
-    TAtlasIdeSearchFormHits.AddFile(AHits, mEntries);
+    TAtlasIdeSearchFormHits.AddFile(FMessages, AHits, mEntries);
   end
   else if TAtlasIdeSearchMessages.ByRoutine then
   begin
-    TAtlasIdeSearchMessages.AddFile(AHits.FileName, FindLogic.GroupRoutineLines(AHits.Lines, mEntries,
-      ATabWidth));
+    FMessages.AddFile(AHits.FileName, FindLogic.GroupRoutineLines(AHits.Lines, mEntries, ATabWidth));
   end
   else
   begin
-    TAtlasIdeSearchMessages.AddFile(AHits.FileName, mEntries);
+    FMessages.AddFile(AHits.FileName, mEntries);
   end;
 end;
 
-{ TAtlasIdeSearchAcrossFiles }
-
-class procedure TAtlasIdeSearchAcrossFiles.FileFound(const AHits: TAtlasFileHits);
+procedure TAtlasIdeSearchAcrossFiles.FileFound(const AHits: TAtlasFileHits);
 begin
-  if TAtlasIdeSearchSession.Files.List = nil then
+  if FSession.Files.List = nil then
   begin
     Exit;
   end;
-  TAtlasIdeSearchSession.Files.List.Add(AHits);
-  if TAtlasIdeSearchSession.Files.Listed then
+  FSession.Files.List.Add(AHits);
+  if FSession.Files.Listed then
   begin
     ListFile(AHits, TAtlasIdeSearchEditor.TabWidth);
   end;
-  TAtlasIdeSearchCounter.Update;
+  FCounter.Update;
   RefreshReplaceWindow('');
 end;
 
-class procedure TAtlasIdeSearchAcrossFiles.Done(const ASummary: TAtlasFileSearchSummary);
+procedure TAtlasIdeSearchAcrossFiles.Done(const ASummary: TAtlasFileSearchSummary);
 begin
-  if TAtlasIdeSearchSession.Files.List = nil then
+  if FSession.Files.List = nil then
   begin
     Exit;
   end;
-  TAtlasIdeSearchSession.Files.Done := True;
-  if TAtlasIdeSearchSession.Bar <> nil then
+  FSession.Files.Done := True;
+  if FSession.Bar <> nil then
   begin
-    TAtlasIdeSearchSession.Bar.SetSearching(False);
+    FSession.Bar.SetSearching(False);
   end;
-  if TAtlasIdeSearchSession.Files.Listed then
+  if FSession.Files.Listed then
   begin
     ListSummary(ASummary);
   end;
-  TAtlasIdeSearchCounter.Update;
-  if ASummary.Cancelled and (TAtlasIdeSearchSession.Bar <> nil) then
+  FCounter.Update;
+  if ASummary.Cancelled and (FSession.Bar <> nil) then
   begin
-    TAtlasIdeSearchSession.Bar.SetCounter(TAtlasFindStrings.Fmt(TAtlasFindTextId.SearchFilesCancelled,
-      [ASummary.Files]), False);
+    FSession.Bar.SetCounter(TAtlasFindStrings.Fmt(TAtlasFindTextId.SearchFilesCancelled, [ASummary.Files]), False);
   end;
   RefreshReplaceWindow('');
   // Was auf die fertige Suche gewartet hat (Alle ersetzen, F3); nicht nach einem Abbruch.
   if ASummary.Cancelled then
   begin
-    TAtlasIdeSearchSession.Files.After := nil;
+    FSession.Files.After := nil;
   end;
   RunAfter;
 end;
 
-class procedure TAtlasIdeSearchAcrossFiles.ListSummary(const ASummary: TAtlasFileSearchSummary);
+procedure TAtlasIdeSearchAcrossFiles.ListSummary(const ASummary: TAtlasFileSearchSummary);
 begin
-  TAtlasIdeSearchMessages.AddTitle(TAtlasFindStrings.Fmt(TAtlasFindTextId.SearchFilesDone,
+  FMessages.AddTitle(TAtlasFindStrings.Fmt(TAtlasFindTextId.SearchFilesDone,
     [ASummary.Hits, ASummary.FilesWithHits, ASummary.Files]));
   if ASummary.Skipped > 0 then
   begin
-    TAtlasIdeSearchMessages.AddTitle(TAtlasFindStrings.Fmt(TAtlasFindTextId.SearchFilesSkipped,
-      [ASummary.Skipped]));
+    FMessages.AddTitle(TAtlasFindStrings.Fmt(TAtlasFindTextId.SearchFilesSkipped, [ASummary.Skipped]));
   end;
   if ASummary.MaskSkipped > 0 then
   begin
-    TAtlasIdeSearchMessages.AddTitle(TAtlasFindStrings.Fmt(TAtlasFindTextId.SearchFilesMaskSkipped,
-      [ASummary.MaskSkipped]));
+    FMessages.AddTitle(TAtlasFindStrings.Fmt(TAtlasFindTextId.SearchFilesMaskSkipped, [ASummary.MaskSkipped]));
   end;
   if ASummary.Cancelled then
   begin
-    TAtlasIdeSearchMessages.AddTitle(TAtlasFindStrings.Fmt(TAtlasFindTextId.SearchFilesCancelled,
-      [ASummary.Files]));
+    FMessages.AddTitle(TAtlasFindStrings.Fmt(TAtlasFindTextId.SearchFilesCancelled, [ASummary.Files]));
   end;
 end;
 
-/// <summary>Keine Datei im Bereich (kein Projekt geöffnet): fertig mit nichts.</summary>
-class procedure TAtlasIdeSearchAcrossFiles.NoFiles;
+procedure TAtlasIdeSearchAcrossFiles.NoFiles;
 begin
-  TAtlasIdeSearchSession.Files.Done := True;
-  if TAtlasIdeSearchSession.Files.Listed then
+  FSession.Files.Done := True;
+  if FSession.Files.Listed then
   begin
-    TAtlasIdeSearchMessages.AddTitle(TAtlasFindStrings.Text(TAtlasFindTextId.SearchNoFiles));
+    FMessages.AddTitle(TAtlasFindStrings.Text(TAtlasFindTextId.SearchNoFiles));
   end;
-  if TAtlasIdeSearchSession.Bar <> nil then
+  if FSession.Bar <> nil then
   begin
-    TAtlasIdeSearchSession.Bar.SetCounter(TAtlasFindStrings.Text(TAtlasFindTextId.SearchNoFiles), False);
+    FSession.Bar.SetCounter(TAtlasFindStrings.Text(TAtlasFindTextId.SearchNoFiles), False);
   end;
   RunAfter;
 end;
@@ -244,65 +294,64 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeSearchAcrossFiles.ListHits(const AHits: TAtlasFileHits);
+procedure TAtlasIdeSearchAcrossFiles.ListHits(const AHits: TAtlasFileHits);
 begin
   ListFile(AHits, TAtlasIdeSearchEditor.TabWidth);
 end;
 
-class procedure TAtlasIdeSearchAcrossFiles.StartListing;
+procedure TAtlasIdeSearchAcrossFiles.StartListing;
 begin
-  TAtlasIdeSearchMessages.Start(FilesTitle(TAtlasIdeSearchSession.Last));
+  FMessages.Start(FilesTitle(FSession.Last));
 end;
 
-class procedure TAtlasIdeSearchAcrossFiles.Tick;
+procedure TAtlasIdeSearchAcrossFiles.Tick;
 begin
   StopTimer;
   TAtlasGuard.Run(TAtlasFeature.Search,
     procedure
     begin
       // Nur, wenn die Leiste noch offen ist und der Bereich noch über Dateien geht.
-      if TAtlasIdeSearchSession.BarOpen and FindLogic.SpansFiles(TAtlasIdeSearchSession.Last.Scope) and
-        not TAtlasIdeSearchSession.FilesCurrent then
+      if FSession.BarOpen and FindLogic.SpansFiles(FSession.Last.Scope) and not FSession.FilesCurrent then
       begin
         Start(False, nil);
       end;
     end);
 end;
 
-class procedure TAtlasIdeSearchAcrossFiles.Schedule;
+procedure TAtlasIdeSearchAcrossFiles.Schedule;
 begin
-  if TAtlasIdeSearchSession.FilesCurrent or (TAtlasIdeSearchSession.Files.Timer = nil) then
+  if FSession.FilesCurrent then
   begin
     Exit;
   end;
   Drop;
   StopTimer;
-  if TAtlasIdeSearchSession.Last.Text <> '' then
+  if FSession.Last.Text <> '' then
   begin
-    TAtlasIdeSearchSession.Files.Timer.Enabled := True;
+    FTimer.Enabled := True;
   end;
 end;
 
-class procedure TAtlasIdeSearchAcrossFiles.Start(AListed: Boolean; const AThen: TProc);
+procedure TAtlasIdeSearchAcrossFiles.Start(AListed: Boolean; const AThen: TProc);
 var
   mLast: TAtlasSearchQuery;
 begin
   Drop;
   StopTimer;
-  mLast := TAtlasIdeSearchSession.Last;
+  mLast := FSession.Last;
   if mLast.Text = '' then
   begin
     Exit;
   end;
-  TAtlasIdeSearchSession.Files.Key := TAtlasIdeSearchSession.FilesKey(mLast);
-  TAtlasIdeSearchSession.Files.List := FindLogic.NewReplaceList(mLast, TAtlasIdeSearchSession.ReplaceText);
-  TAtlasIdeSearchSession.Files.Listed := AListed and TAtlasSettings.Current.SearchResultsInMessages;
-  TAtlasIdeSearchSession.Files.After := AThen;
-  if TAtlasIdeSearchSession.Files.Listed then
+  FSession.Files.Key := TAtlasIdeSearchSession.FilesKey(mLast);
+  FSession.Files.List := FindLogic.NewReplaceList(mLast, FSession.ReplaceText);
+  FSession.Files.Listed := AListed and TAtlasSettings.Current.SearchResultsInMessages;
+  FSession.Files.After := AThen;
+  if FSession.Files.Listed then
   begin
     StartListing;
   end;
-  if not TAtlasIdeFileSearch.Start(TAtlasIdeFileSearch.FilesOf(mLast.Scope), TAtlasIdeSearchSession.FileName, mLast,
+  if not FSearch.Start(TAtlasIdeFileSearch.FilesOf(mLast.Scope), FSession.FileName, mLast,
     procedure(AHits: TAtlasFileHits)
     begin
       FileFound(AHits);
@@ -315,77 +364,76 @@ begin
     NoFiles;
     Exit;
   end;
-  if TAtlasIdeSearchSession.Bar <> nil then
+  if FSession.Bar <> nil then
   begin
-    TAtlasIdeSearchSession.Bar.SetSearching(True);
+    FSession.Bar.SetSearching(True);
   end;
-  TAtlasIdeSearchCounter.Update;
+  FCounter.Update;
 end;
 
-class procedure TAtlasIdeSearchAcrossFiles.List;
+procedure TAtlasIdeSearchAcrossFiles.List;
 var
   mItem: TAtlasFileHits;
   mWidth: Integer;
 begin
-  if (TAtlasIdeSearchSession.Files.List = nil) or TAtlasIdeSearchSession.Files.Listed or
-    not TAtlasSettings.Current.SearchResultsInMessages then
+  if (FSession.Files.List = nil) or FSession.Files.Listed or not TAtlasSettings.Current.SearchResultsInMessages then
   begin
     Exit;
   end;
-  TAtlasIdeSearchSession.Files.Listed := True;
+  FSession.Files.Listed := True;
   StartListing;
   mWidth := TAtlasIdeSearchEditor.TabWidth;
-  for mItem in TAtlasIdeSearchSession.Files.List.Results do
+  for mItem in FSession.Files.List.Results do
   begin
     ListFile(mItem, mWidth);
   end;
-  if TAtlasIdeSearchSession.Files.Done then
+  if FSession.Files.Done then
   begin
-    TAtlasIdeSearchMessages.AddTitle(TAtlasIdeSearchSession.FilesCounter(TAtlasFindTextId.SearchFilesCounter));
+    FMessages.AddTitle(FSession.FilesCounter(TAtlasFindTextId.SearchFilesCounter));
   end;
 end;
 
-class procedure TAtlasIdeSearchAcrossFiles.Drop;
+procedure TAtlasIdeSearchAcrossFiles.Drop;
 begin
   StopTimer;
-  TAtlasIdeFileSearch.Stop;
-  TAtlasIdeSearchSession.Files.After := nil;
-  TAtlasIdeSearchSession.Files.Key := '';
-  TAtlasIdeSearchSession.Files.Done := False;
-  TAtlasIdeSearchSession.Files.Listed := False;
-  if TAtlasIdeSearchSession.Bar <> nil then
+  FSearch.Stop;
+  FSession.Files.After := nil;
+  FSession.Files.Key := '';
+  FSession.Files.Done := False;
+  FSession.Files.Listed := False;
+  if FSession.Bar <> nil then
   begin
-    TAtlasIdeSearchSession.Bar.SetSearching(False);
+    FSession.Bar.SetSearching(False);
   end;
-  if TAtlasIdeSearchSession.Files.List = nil then
+  if FSession.Files.List = nil then
   begin
     Exit;
   end;
-  TAtlasIdeSearchSession.Files.List := nil;
+  FSession.Files.List := nil;
   RefreshReplaceWindow('');
 end;
 
-class procedure TAtlasIdeSearchAcrossFiles.RefreshReplaceWindow(const ANotice: string);
+procedure TAtlasIdeSearchAcrossFiles.RefreshReplaceWindow(const ANotice: string);
 var
   mFrame: TAtlasSearchReplaceFrame;
 begin
-  mFrame := TAtlasIdeSearchReplaceWindow.ExistingFrame;
+  mFrame := FWindow.ReplaceFrame;
   if mFrame = nil then
   begin
     Exit;
   end;
-  if TAtlasIdeSearchSession.Files.List <> nil then
+  if FSession.Files.List <> nil then
   begin
-    TAtlasIdeSearchSession.Files.List.Replace := TAtlasIdeSearchSession.ReplaceText;
+    FSession.Files.List.Replace := FSession.ReplaceText;
   end;
-  mFrame.SetModel(TAtlasIdeSearchSession.Files.List);
+  mFrame.SetModel(FSession.Files.List);
   if ANotice <> '' then
   begin
     mFrame.SetNotice(ANotice);
   end;
 end;
 
-class function TAtlasIdeSearchAcrossFiles.Next(ABackward: Boolean): Boolean;
+function TAtlasIdeSearchAcrossFiles.Next(ABackward: Boolean): Boolean;
 var
   mView: IOTAEditView;
   mLines: TArray<string>;
@@ -398,22 +446,22 @@ begin
   begin
     Exit;
   end;
-  if not TAtlasIdeSearchSession.FilesCurrent then
+  if not FSession.FilesCurrent then
   begin
     // Noch keine Suche über Dateien (Leiste zu): suchen, dann springen.
     Start(False,
       procedure
       begin
-        if TAtlasIdeSearchSession.FilesCurrent then
+        if FSession.FilesCurrent then
         begin
           Next(ABackward);
         end;
       end);
     Exit;
   end;
-  if not TAtlasIdeSearchSession.Files.Done and (Length(TAtlasIdeSearchSession.Files.List.Results) = 0) then
+  if not FSession.Files.Done and (Length(FSession.Files.List.Results) = 0) then
   begin
-    TAtlasIdeSearchSession.Say(TAtlasFindStrings.Text(TAtlasFindTextId.SearchFilesWait));
+    FSession.Say(TAtlasFindStrings.Text(TAtlasFindTextId.SearchFilesWait));
     Exit;
   end;
   // Die aktive Datei mit ihrem aktuellen Text, die übrigen wie gefunden.
@@ -422,19 +470,18 @@ begin
   if not FindLogic.NextLocation(mResults, mView.Buffer.FileName, StepFrom(mView, mLines, ABackward), ABackward,
     mLocation) then
   begin
-    TAtlasIdeSearchSession.Say(TAtlasFindStrings.Fmt(TAtlasFindTextId.SearchNothing,
-      [TAtlasIdeSearchSession.Last.Text]));
+    FSession.Say(TAtlasFindStrings.Fmt(TAtlasFindTextId.SearchNothing, [FSession.Last.Text]));
     Exit;
   end;
   if mLocation.Wrapped then
   begin
-    TAtlasIdeSearchSession.Say(TAtlasFindStrings.Text(TAtlasFindTextId.SearchWrapped));
+    FSession.Say(TAtlasFindStrings.Text(TAtlasFindTextId.SearchWrapped));
   end;
   mHit := mResults[mLocation.FileIndex].Hits[mLocation.HitIndex];
   if TPathKeys.Same(mResults[mLocation.FileIndex].FileName, mView.Buffer.FileName) then
   begin
     TAtlasIdeSearchEditor.SelectHit(mView, mLines, mHit);
-    TAtlasIdeSearchCounter.Update;
+    FCounter.Update;
   end
   else
   begin
@@ -442,7 +489,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeSearchAcrossFiles.OpenHit(const AFileName: string; ALine, ACharacter: Integer);
+procedure TAtlasIdeSearchAcrossFiles.OpenHit(const AFileName: string; ALine, ACharacter: Integer);
 var
   mView: IOTAEditView;
   mLines: TArray<string>;
@@ -457,15 +504,14 @@ begin
   end;
   // Mit dem aktuellen Text: Der Treffer kann sich seit der Suche verschoben haben.
   mLines := TTextLines.SplitLines(TAtlasEditorBuffer.Text(mView.Buffer));
-  mHits := FindLogic.FindAll(mLines, TAtlasIdeSearchSession.Last.Text, TAtlasIdeSearchSession.Last.Options,
-    TAtlasSearchArea.Whole(mLines));
+  mHits := FindLogic.FindAll(mLines, FSession.Last.Text, FSession.Last.Options, TAtlasSearchArea.Whole(mLines));
   if Length(mHits) = 0 then
   begin
     Exit;
   end;
   mIndex := FindLogic.NextHit(mHits, TAtlasSearchPos.Create(ALine, ACharacter), False, mWrapped);
   TAtlasIdeSearchEditor.SelectHit(mView, mLines, mHits[mIndex]);
-  TAtlasIdeSearchSession.Repaint;
+  FSession.Repaint;
 end;
 
 end.

@@ -132,6 +132,19 @@ begin
     end;
 end;
 
+/// <summary>Leisten ein- bzw. ausschalten; ohne laufende Leisten nur die Einstellung.</summary>
+procedure ToggleBars;
+begin
+  if GBars <> nil then
+  begin
+    GBars.ToggleEnabled;
+  end
+  else
+  begin
+    TAtlasActivityBars.ToggleSetting;
+  end;
+end;
+
 /// <summary>Befehl „Toggle Activity Bars“.</summary>
 function BarCommands: TArray<TAtlasModuleCommand>;
 begin
@@ -139,7 +152,7 @@ begin
   Result[0] := Default(TAtlasModuleCommand);
   Result[0].Id := TAtlasActivityBars.cToggleCommandId;
   Result[0].Caption := TAtlasActivityBarStrings.Text(TAtlasActivityBarTextId.ToggleCommand);
-  Result[0].Run := TAtlasActivityBars.ToggleEnabled;
+  Result[0].Run := ToggleBars;
 end;
 
 /// <summary>Derselbe Befehl unter Ansicht › Atlas.</summary>

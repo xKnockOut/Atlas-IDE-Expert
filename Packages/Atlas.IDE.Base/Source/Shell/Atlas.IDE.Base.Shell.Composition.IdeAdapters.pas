@@ -1,6 +1,7 @@
 ﻿/// <summary>Adapter der IDE-Features von Base für die Kompositionswurzel.</summary>
 /// <remarks>Einstellungsspeicher in der Registry, aktiver Editor und offene Puffer, Sicht des Planers, Palette als
-/// Befehlsziel, Assistenten der Objektgalerie und Statuszeilen des Atlas-Felds. Nur diese Unit erzeugt sie; die
+/// Befehlsziel und Assistenten der Objektgalerie. Nur diese Unit erzeugt sie (die Statuszeilen des Atlas-Felds
+/// Atlas.IDE.Base.Shell.Composition.Status); die
 /// Features bekommen sie über Fabriken an ihrer Wurzel, über TAtlasIdeHost oder als
 /// Parameter. Server und IDE für den Ablauf der Probleme erzeugt Atlas.IDE.Base.Shell.Composition.ProblemsAdapters;
 /// die Adapter der Editor-Funktionen Atlas.IDE.Editor.Shell.Composition.EditorAdapters, die der Einrichtung
@@ -13,9 +14,8 @@ uses
   System.SysUtils,
   Atlas.Plugin.Files.Contract,
   Atlas.IDE.Base.Commands.Hosting.Palette,
-  Atlas.Plugin.Commands.Contract,
-  Atlas.Plugin.Status.Contract,
-  Atlas.Plugin.Status.FieldFlow;
+  Atlas.IDE.Base.Core.Generate.Gallery,
+  Atlas.Plugin.Commands.Contract;
 
 /// <summary>Fabriken der IDE-Adapter einsetzen: Einstellungsspeicher in der Registry, Sicht des Planers, die
 /// Verträge von Base für die Editor-Funktionen (ProvideBaseContracts, #2929), die
@@ -32,9 +32,8 @@ function ActiveEditorAdapter: IAtlasActiveEditor;
 function EditorFilesAdapter: IAtlasEditorFiles;
 /// <summary>Die Palette als Ziel der Befehle der Teile.</summary>
 function PaletteRegistry(APalette: TAtlasIdePalette): IAtlasCommandRegistry;
-/// <summary>Atlas-Feld (#591) über ARegistry mit den Statuszeilen der Editorfenster als Oberfläche und den
-/// Einstellungen der IDE.</summary>
-function NewStatusField(const ARegistry: IAtlasStatusRegistry): TAtlasStatusFieldFlow;
+/// <summary>Assistenten in der Galerie der IDE (#1821); nil ohne.</summary>
+function Gallery: TAtlasIdeGallery;
 /// <summary>Kategorie Atlas in der Galerie der IDE (Datei › Neu › Weitere, #1821) anlegen bzw. lösen.</summary>
 procedure StartGallery;
 /// <summary>Kategorie Atlas in der Galerie der IDE (#1821) lösen.</summary>
@@ -45,19 +44,21 @@ function GalleryStarted: Boolean;
 implementation
 
 uses
-  Atlas.Plugin.Settings.StoreIo,
   Atlas.IDE.Base.Shell.Composition.PluginSettings,
   Atlas.IDE.Base.Adapters.ActiveEditor,
   Atlas.IDE.Base.Adapters.EditorFiles,
-  Atlas.IDE.Base.Core.Generate.Gallery,
-  Atlas.IDE.Base.Core.Generate.GalleryWizards,
+  Atlas.IDE.Base.Foundation.Gallery,
+  Atlas.IDE.Base.Adapters.GalleryWizards,
   Atlas.IDE.Base.Adapters.CommandRegistry,
-  Atlas.IDE.Base.Adapters.StatusFieldSurface,
   Atlas.IDE.Base.Shell.Composition.ProblemsAdapters,
   Atlas.IDE.Base.Shell.Composition.BaseContracts,
+  Atlas.IDE.Base.Shell.Composition.Commands,
   Atlas.IDE.Base.Shell.Composition.ServerTools,
   Atlas.IDE.Base.Shell.Composition.SettingsServices,
   Atlas.IDE.Base.Shell.Composition.WorkspaceEdits;
+
+var
+  GalleryInstance: TAtlasIdeGallery;
 
 procedure InstallIdeAdapters;
 begin
@@ -66,7 +67,7 @@ begin
   ProvideBaseContracts;
   ProvideServerTools;
   ProvideSettingsServices;
-  InstallProblemsHelp;
+  InstallProblemsHelp(ElementHelp);
 end;
 
 procedure RevokeIdeAdapters;
@@ -96,32 +97,27 @@ begin
     end);
 end;
 
-function NewStatusField(const ARegistry: IAtlasStatusRegistry): TAtlasStatusFieldFlow;
-var
-  mSurface: IAtlasStatusFieldSurface;
+function Gallery: TAtlasIdeGallery;
 begin
-  // Erst in eine Interface-Variable: direkt an den const-Parameter übergeben zählte niemand mit.
-  mSurface := TAtlasIdeStatusFieldSurface.Create;
-  Result := TAtlasStatusFieldFlow.Create(ARegistry, mSurface,
-    function: TAtlasPluginSettings
-    begin
-      Result := PluginSettings.Current;
-    end);
+  Result := GalleryInstance;
 end;
 
 procedure StartGallery;
+var
+  mIde: IAtlasGalleryIde;
 begin
-  TAtlasIdeGallery.Install(TAtlasIdeGalleryWizards.Ide);
+  mIde := TAtlasIdeGalleryWizards.Create;
+  GalleryInstance := TAtlasIdeGallery.Create(mIde);
 end;
 
 procedure StopGallery;
 begin
-  TAtlasIdeGallery.Uninstall;
+  FreeAndNil(GalleryInstance);
 end;
 
 function GalleryStarted: Boolean;
 begin
-  Result := TAtlasIdeGallery.Installed;
+  Result := GalleryInstance <> nil;
 end;
 
 end.

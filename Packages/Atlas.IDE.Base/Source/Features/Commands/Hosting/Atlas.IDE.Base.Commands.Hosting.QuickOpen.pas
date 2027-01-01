@@ -15,6 +15,7 @@
 ///   dieses Fenster) in %LOCALAPPDATA%\Atlas\quickopen.json.
 /// - "@" fragt die Gliederung der obersten Datei einmal je Fenster ab, "#" bei
 ///   jeder Eingabe workspace/symbol, ":123" springt in der obersten Datei.
+/// Das Objekt gehört der Kompositionswurzel; ein noch offenes Fenster bleibt nach seiner Freigabe leer.
 /// Fehler nur ins Diagnoseprotokoll, nie als Dialog.</remarks>
 unit Atlas.IDE.Base.Commands.Hosting.QuickOpen;
 
@@ -23,32 +24,44 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.Commands.Palette,
-  Atlas.Plugin.Lsp.Session;
+  Atlas.Plugin.Diagnostics.MainThread,
+  Atlas.Plugin.Lsp.Session,
+  Atlas.IDE.Base.Commands.Hosting.QuickOpenList;
 
 type
   TAtlasIdeQuickOpen = class
-  private class var
-    FSessionOf: TFunc<TLspSession>;
-    FState: TObject;
   private
+    FSessionOf: TFunc<TLspSession>;
+    FList: TAtlasQuickOpenList;
+    FRecent: TAtlasCommandHistory;
+    FNotifierIndex: Integer;
+    FRefreshQueued: Boolean;
+    /// <summary>Gilt bis zur Freigabe: IDE-Beobachter, eingereihter Aufbau und offenes Fenster prüfen sie.</summary>
+    FAlive: IAtlasRequestAlive;
     /// <summary>Aktuelle Sitzung des Servers; nil ohne.</summary>
-    class function Session: TLspSession; static;
+    function Session: TLspSession;
+    /// <summary>Meldet den Beobachter für geöffnete Dateien und Projektwechsel bei der IDE an.</summary>
+    procedure AddNotifier;
+    /// <summary>Die IDE hat eine Datei geöffnet: in den Verlauf.</summary>
+    procedure Opened(const AFileName: string);
+    /// <summary>Liste nach dem Laden des Projekts neu aufbauen; mehrere Meldungen ergeben einen Aufbau.</summary>
+    procedure QueueRefresh;
     /// <summary>Datei der zuletzt geöffneten Einträge unter AppData.</summary>
     class function RecentFile: string; static;
   public
-    /// <summary>Beobachter anmelden und die Dateiliste im Hintergrund aufbauen.</summary>
-    class procedure Install(const ASessionOf: TFunc<TLspSession>); static;
+    /// <summary>Beobachter anmelden und die Dateiliste im Hintergrund aufbauen; ASessionOf liefert die Sitzung des
+    /// Servers (nil ohne).</summary>
+    constructor Create(const ASessionOf: TFunc<TLspSession>);
     /// <summary>Beobachter abmelden, Verlauf speichern, auf den Aufbau warten.</summary>
-    class procedure Uninstall; static;
+    destructor Destroy; override;
     /// <summary>Quellen neu bestimmen und die Liste bei Änderung neu aufbauen (Hauptthread).</summary>
-    class procedure Refresh; static;
+    procedure Refresh;
     /// <summary>Fenster zeigen; aus, solange quickOpen.enabled aus ist.</summary>
-    class procedure Show; static;
-    /// <summary>Höchstens AMax zuletzt geöffnete Dateien (Kleinschrift), neueste zuerst; leer ohne Install
-    /// (#2288).</summary>
-    class function RecentFiles(AMax: Integer): TArray<TAtlasHistoryItem>; static;
+    procedure Show;
+    /// <summary>Höchstens AMax zuletzt geöffnete Dateien (Kleinschrift), neueste zuerst (#2288).</summary>
+    function RecentFiles(AMax: Integer): TArray<TAtlasHistoryItem>;
     /// <summary>AFileName aus dem Verlauf nehmen (#2288).</summary>
-    class procedure ForgetRecent(const AFileName: string); static;
+    procedure ForgetRecent(const AFileName: string);
   end;
 
 implementation
@@ -62,14 +75,12 @@ uses
   Vcl.Forms,
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Files.DataFile,
   Atlas.Plugin.Lsp.Client,
   Atlas.Plugin.Projects.Contract,
   Atlas.Plugin.Projects.PathMacros,
   Atlas.Plugin.Results.Model,
   Atlas.Plugin.Results.Plan,
-  Atlas.IDE.Base.Commands.Hosting.QuickOpenList,
   Atlas.IDE.Base.Commands.Hosting.QuickOpenTarget,
   Atlas.IDE.Base.Commands.Hosting.Texts,
   Atlas.Vcl.Commands.Palette,
@@ -85,38 +96,17 @@ const
   cProjectSymbolDelayMs = 150;
 
 type
-  TQuickOpenState = class;
-
+  /// <summary>Beobachter der IDE; nach der Freigabe des Besitzers (AAlive) ohne Wirkung.</summary>
   TIdeNotifier = class(TNotifierObject, IOTAIDENotifier)
   private
-    FOwner: TQuickOpenState;
+    FOwner: TAtlasIdeQuickOpen;
+    FAlive: IAtlasRequestAlive;
   public
+    constructor Create(AOwner: TAtlasIdeQuickOpen; const AAlive: IAtlasRequestAlive);
     procedure FileNotification(NotifyCode: TOTAFileNotification; const FileName: string; var Cancel: Boolean);
     procedure BeforeCompile(const Project: IOTAProject; var Cancel: Boolean); overload;
     procedure AfterCompile(Succeeded: Boolean); overload;
   end;
-
-  TQuickOpenState = class
-  private
-    FList: TAtlasQuickOpenList;
-    FRecent: TAtlasCommandHistory;
-    FNotifier: TIdeNotifier;
-    FNotifierIndex: Integer;
-    FRefreshQueued: Boolean;
-  public
-    constructor Create;
-    destructor Destroy; override;
-    property List: TAtlasQuickOpenList read FList;
-    property Recent: TAtlasCommandHistory read FRecent;
-    property Notifier: TIdeNotifier read FNotifier write FNotifier;
-    property NotifierIndex: Integer read FNotifierIndex write FNotifierIndex;
-    property RefreshQueued: Boolean read FRefreshQueued write FRefreshQueued;
-  end;
-
-function State: TQuickOpenState;
-begin
-  Result := TQuickOpenState(TAtlasIdeQuickOpen.FState);
-end;
 
 function IsProjectFile(const AFileName: string): Boolean;
 var
@@ -128,14 +118,19 @@ end;
 
 { TIdeNotifier }
 
+constructor TIdeNotifier.Create(AOwner: TAtlasIdeQuickOpen; const AAlive: IAtlasRequestAlive);
+begin
+  inherited Create;
+  FOwner := AOwner;
+  FAlive := AAlive;
+end;
+
 procedure TIdeNotifier.FileNotification(NotifyCode: TOTAFileNotification; const FileName: string;
   var Cancel: Boolean);
 var
-  mOwner: TQuickOpenState;
   mName: string;
 begin
-  mOwner := FOwner;
-  if mOwner = nil then
+  if not FAlive.Alive then
   begin
     Exit;
   end;
@@ -146,23 +141,13 @@ begin
     begin
       if (NotifyCode = ofnFileOpened) and TAtlasQuickOpen.IsListed(mName) then
       begin
-        mOwner.Recent.Executed(TAtlasQuickOpen.RecentKey(mName));
+        FOwner.Opened(mName);
       end;
       // Projektwechsel: nach dem Laden neu aufbauen (die IDE meldet vor dem Einlesen der Units).
-      if ((NotifyCode = ofnActiveProjectChanged) or (((NotifyCode = ofnFileOpened) or
-        (NotifyCode = ofnFileClosing)) and IsProjectFile(mName))) and not mOwner.RefreshQueued then
+      if (NotifyCode = ofnActiveProjectChanged) or (((NotifyCode = ofnFileOpened) or
+        (NotifyCode = ofnFileClosing)) and IsProjectFile(mName)) then
       begin
-        mOwner.RefreshQueued := True;
-        TAtlasMainThread.ForceQueue(TAtlasFeature.Palette,
-          procedure
-          begin
-            if State = nil then
-            begin
-              Exit;
-            end;
-            State.RefreshQueued := False;
-            TAtlasIdeQuickOpen.Refresh;
-          end);
+        FOwner.QueueRefresh;
       end;
     end);
 end;
@@ -173,27 +158,6 @@ end;
 
 procedure TIdeNotifier.AfterCompile(Succeeded: Boolean);
 begin
-end;
-
-{ TQuickOpenState }
-
-constructor TQuickOpenState.Create;
-begin
-  inherited Create;
-  FNotifierIndex := -1;
-  FRecent := TAtlasCommandHistory.Create;
-  FList := TAtlasQuickOpenList.Create(
-    function(const AFolder: string; ARecursive: Boolean): TArray<string>
-    begin
-      Result := TAtlasQuickOpen.ListFolder(AFolder, ARecursive);
-    end);
-end;
-
-destructor TQuickOpenState.Destroy;
-begin
-  FList.Free;
-  FRecent.Free;
-  inherited;
 end;
 
 { Quellen }
@@ -346,6 +310,7 @@ type
   /// <summary>Zustand eines offenen Fensters; gehört dem Fenster und geht mit ihm.</summary>
   TWindowState = class(TComponent)
   private
+    FQuickOpen: TAtlasIdeQuickOpen;
     FWindow: TAtlasPaletteWindow;
     FFileSymbols: TArray<TAtlasSymbol>;
     FFileSymbolsRead: Boolean;
@@ -353,7 +318,9 @@ type
     FOpen: TArray<string>;
   public
     /// <summary>AWindow ist zugleich Eigentümer: Der Zustand geht mit dem Fenster.</summary>
-    constructor Create(AWindow: TAtlasPaletteWindow); reintroduce;
+    constructor Create(AQuickOpen: TAtlasIdeQuickOpen; AWindow: TAtlasPaletteWindow); reintroduce;
+    /// <summary>Besitzer der Liste; gilt nur, solange seine Marke lebt (Show prüft sie vor jeder Abfrage).</summary>
+    property QuickOpen: TAtlasIdeQuickOpen read FQuickOpen;
     property Window: TAtlasPaletteWindow read FWindow;
     property FileSymbols: TArray<TAtlasSymbol> read FFileSymbols write FFileSymbols;
     property FileSymbolsRead: Boolean read FFileSymbolsRead write FFileSymbolsRead;
@@ -361,9 +328,10 @@ type
     property Open: TArray<string> read FOpen write FOpen;
   end;
 
-constructor TWindowState.Create(AWindow: TAtlasPaletteWindow);
+constructor TWindowState.Create(AQuickOpen: TAtlasIdeQuickOpen; AWindow: TAtlasPaletteWindow);
 begin
   inherited Create(AWindow);
+  FQuickOpen := AQuickOpen;
   FWindow := AWindow;
 end;
 
@@ -375,14 +343,14 @@ var
   mLine: Integer;
 begin
   Result := nil;
-  mFiles := State.List.Files;
-  if (Length(mFiles) = 0) and State.List.Building then
+  mFiles := AWindow.QuickOpen.FList.Files;
+  if (Length(mFiles) = 0) and AWindow.QuickOpen.FList.Building then
   begin
     Result := [Command('', TAtlasCommandsStrings.Text(TAtlasCommandsTextId.QuickOpenBuilding), '', '')];
     Exit;
   end;
   mLine := TAtlasQuickOpenTarget.FileLine(AParsed.Line);
-  for mIndex in TAtlasQuickOpen.Order(mFiles, AParsed.Text, AWindow.Open, State.Recent) do
+  for mIndex in TAtlasQuickOpen.Order(mFiles, AParsed.Text, AWindow.Open, AWindow.QuickOpen.FRecent) do
   begin
     Result := Result + [Target(mFiles[mIndex].FileName, mLine, 0, mFiles[mIndex].Name,
       ExtractFileDir(mFiles[mIndex].RelativePath), OriginText(mFiles[mIndex].Origin))];
@@ -418,7 +386,7 @@ begin
     Exit;
   end;
   AWindow.FileSymbolsRead := True;
-  mCurrent := TAtlasIdeQuickOpen.Session;
+  mCurrent := AWindow.QuickOpen.Session;
   if mCurrent = nil then
   begin
     Exit;
@@ -460,14 +428,14 @@ begin
 end;
 
 /// <summary>Symbole des ganzen Projekts vom Server; leer ohne Sitzung oder Suchtext.</summary>
-function ProjectSymbolResults(const AParsed: TAtlasQuickOpenQuery): TArray<TAtlasCommand>;
+function ProjectSymbolResults(AWindow: TWindowState; const AParsed: TAtlasQuickOpenQuery): TArray<TAtlasCommand>;
 var
   mCurrent: TLspSession;
   mSymbols: TArray<TAtlasSymbol>;
   mIndex: Integer;
 begin
   Result := nil;
-  mCurrent := TAtlasIdeQuickOpen.Session;
+  mCurrent := AWindow.QuickOpen.Session;
   if (mCurrent = nil) or (AParsed.Text = '') then
   begin
     Exit;
@@ -515,7 +483,7 @@ begin
     TAtlasQuickOpenMode.FileSymbols:
       Result := FileSymbolResults(AWindow, mParsed);
     TAtlasQuickOpenMode.ProjectSymbols:
-      Result := ProjectSymbolResults(mParsed);
+      Result := ProjectSymbolResults(AWindow, mParsed);
   end;
 end;
 
@@ -535,7 +503,8 @@ begin
   end;
 end;
 
-procedure OpenTarget(const ACommand: TAtlasCommand);
+/// <summary>Ziel von ACommand öffnen und in ARecent (nil ohne) zählen.</summary>
+procedure OpenTarget(const ACommand: TAtlasCommand; ARecent: TAtlasCommandHistory);
 var
   mTarget: TAtlasQuickOpenTarget;
 begin
@@ -543,9 +512,9 @@ begin
   begin
     Exit;
   end;
-  if State <> nil then
+  if ARecent <> nil then
   begin
-    State.Recent.Executed(TAtlasQuickOpen.RecentKey(mTarget.FileName));
+    ARecent.Executed(TAtlasQuickOpen.RecentKey(mTarget.FileName));
   end;
   if mTarget.GoesToLine then
   begin
@@ -559,26 +528,110 @@ end;
 
 { TAtlasIdeQuickOpen }
 
-class function TAtlasIdeQuickOpen.Session: TLspSession;
+constructor TAtlasIdeQuickOpen.Create(const ASessionOf: TFunc<TLspSession>);
+const
+  cRecentKind = 'Verlauf von Schnell öffnen';
+begin
+  inherited Create;
+  FNotifierIndex := -1;
+  FAlive := TAtlasRequestAlive.Create;
+  FSessionOf := ASessionOf;
+  FRecent := TAtlasCommandHistory.Create;
+  FList := TAtlasQuickOpenList.Create(
+    function(const AFolder: string; ARecursive: Boolean): TArray<string>
+    begin
+      Result := TAtlasQuickOpen.ListFolder(AFolder, ARecursive);
+    end);
+  // Fehlt, unbrauchbar oder gesperrt: leer weiter; TAtlasDataFile legt Unbrauchbares als quickopen.json.defekt
+  // beiseite und protokolliert, eine gesperrte Datei schreibt SaveToFile nicht.
+  FRecent.Kind := cRecentKind;
+  FRecent.LoadFromFile(RecentFile);
+  AddNotifier;
+  if TAtlasSettings.Current.QuickOpen then
+  begin
+    Refresh;
+  end;
+end;
+
+destructor TAtlasIdeQuickOpen.Destroy;
+var
+  mServices: IOTAServices;
+begin
+  if FAlive <> nil then
+  begin
+    FAlive.Kill;
+  end;
+  // RemoveNotifier gibt die Referenz der IDE frei und damit den Beobachter (#493).
+  if (FNotifierIndex >= 0) and Supports(BorlandIDEServices, IOTAServices, mServices) then
+  begin
+    mServices.RemoveNotifier(FNotifierIndex);
+  end;
+  if FRecent <> nil then
+  begin
+    try
+      FRecent.SaveToFile(RecentFile);
+    except
+      on E: Exception do
+        TAtlasDataFile.ReportNotWritten(FRecent.Kind, E);
+    end;
+  end;
+  FList.Free;
+  FRecent.Free;
+  inherited Destroy;
+end;
+
+procedure TAtlasIdeQuickOpen.AddNotifier;
+var
+  mServices: IOTAServices;
+  mNotifier: IOTAIDENotifier;
+begin
+  if Supports(BorlandIDEServices, IOTAServices, mServices) then
+  begin
+    mNotifier := TIdeNotifier.Create(Self, FAlive);
+    FNotifierIndex := mServices.AddNotifier(mNotifier);
+  end;
+end;
+
+procedure TAtlasIdeQuickOpen.Opened(const AFileName: string);
+begin
+  FRecent.Executed(TAtlasQuickOpen.RecentKey(AFileName));
+end;
+
+procedure TAtlasIdeQuickOpen.QueueRefresh;
+var
+  mAlive: IAtlasRequestAlive;
+begin
+  if FRefreshQueued then
+  begin
+    Exit;
+  end;
+  FRefreshQueued := True;
+  mAlive := FAlive;
+  TAtlasMainThread.ForceQueue(TAtlasFeature.Palette,
+    procedure
+    begin
+      if not mAlive.Alive then
+      begin
+        Exit;
+      end;
+      FRefreshQueued := False;
+      Refresh;
+    end);
+end;
+
+function TAtlasIdeQuickOpen.Session: TLspSession;
 begin
   Result := TLspSession.From(FSessionOf);
 end;
 
-class function TAtlasIdeQuickOpen.RecentFiles(AMax: Integer): TArray<TAtlasHistoryItem>;
+function TAtlasIdeQuickOpen.RecentFiles(AMax: Integer): TArray<TAtlasHistoryItem>;
 begin
-  Result := nil;
-  if State <> nil then
-  begin
-    Result := State.Recent.Recent(AMax);
-  end;
+  Result := FRecent.Recent(AMax);
 end;
 
-class procedure TAtlasIdeQuickOpen.ForgetRecent(const AFileName: string);
+procedure TAtlasIdeQuickOpen.ForgetRecent(const AFileName: string);
 begin
-  if State <> nil then
-  begin
-    State.Recent.Remove(TAtlasQuickOpen.RecentKey(AFileName));
-  end;
+  FRecent.Remove(TAtlasQuickOpen.RecentKey(AFileName));
 end;
 
 class function TAtlasIdeQuickOpen.RecentFile: string;
@@ -586,84 +639,27 @@ begin
   Result := TPath.Combine(TPath.Combine(TAppData.Local, 'Atlas'), 'quickopen.json');
 end;
 
-class procedure TAtlasIdeQuickOpen.Install(const ASessionOf: TFunc<TLspSession>);
-const
-  cRecentKind = 'Verlauf von Schnell öffnen';
-var
-  mOwner: TQuickOpenState;
-  mServices: IOTAServices;
+procedure TAtlasIdeQuickOpen.Refresh;
 begin
-  FSessionOf := ASessionOf;
-  mOwner := TQuickOpenState.Create;
-  FState := mOwner;
-  // Fehlt, unbrauchbar oder gesperrt: leer weiter; TAtlasDataFile legt Unbrauchbares als quickopen.json.defekt
-  // beiseite und protokolliert, eine gesperrte Datei schreibt SaveToFile nicht.
-  mOwner.Recent.Kind := cRecentKind;
-  mOwner.Recent.LoadFromFile(RecentFile);
-  if Supports(BorlandIDEServices, IOTAServices, mServices) then
-  begin
-    mOwner.Notifier := TIdeNotifier.Create;
-    mOwner.Notifier.FOwner := mOwner;
-    mOwner.NotifierIndex := mServices.AddNotifier(mOwner.Notifier);
-  end;
-  if TAtlasSettings.Current.QuickOpen then
-  begin
-    Refresh;
-  end;
+  FList.Refresh(CurrentSources);
 end;
 
-class procedure TAtlasIdeQuickOpen.Uninstall;
-var
-  mOwner: TQuickOpenState;
-  mServices: IOTAServices;
-begin
-  mOwner := State;
-  FState := nil;
-  FSessionOf := nil;
-  if mOwner = nil then
-  begin
-    Exit;
-  end;
-  if mOwner.Notifier <> nil then
-  begin
-    mOwner.Notifier.FOwner := nil;
-  end;
-  // RemoveNotifier gibt die Referenz der IDE frei und damit den Beobachter (#493).
-  if (mOwner.NotifierIndex >= 0) and Supports(BorlandIDEServices, IOTAServices, mServices) then
-  begin
-    mServices.RemoveNotifier(mOwner.NotifierIndex);
-  end;
-  try
-    mOwner.Recent.SaveToFile(RecentFile);
-  except
-    on E: Exception do
-      TAtlasDataFile.ReportNotWritten(mOwner.Recent.Kind, E);
-  end;
-  mOwner.Free;
-end;
-
-class procedure TAtlasIdeQuickOpen.Refresh;
-begin
-  if State = nil then
-  begin
-    Exit;
-  end;
-  State.List.Refresh(CurrentSources);
-end;
-
-class procedure TAtlasIdeQuickOpen.Show;
+procedure TAtlasIdeQuickOpen.Show;
 var
   mPalette: TAtlasPaletteWindow;
   mWindow: TWindowState;
   mArea: TRect;
+  mAlive: IAtlasRequestAlive;
 begin
-  if (State = nil) or not TAtlasSettings.Current.QuickOpen then
+  if not TAtlasSettings.Current.QuickOpen then
   begin
     Exit;
   end;
+  // Das Fenster gehört der Anwendung und kann länger leben als dieses Objekt.
+  mAlive := FAlive;
   Refresh;
   mPalette := TAtlasPaletteWindow.CreatePalette(Application, nil, nil, TAtlasIdeStyle.Colors);
-  mWindow := TWindowState.Create(mPalette);
+  mWindow := TWindowState.Create(Self, mPalette);
   mWindow.Top := TAtlasEditorBuffer.TopFileName;
   mWindow.Open := OpenFiles;
   if TAtlasSettings.Current.QuickOpenSignatures then
@@ -685,15 +681,22 @@ begin
     function(APattern: string): TArray<TAtlasCommand>
     begin
       Result := nil;
-      if State <> nil then
+      if mAlive.Alive then
       begin
         Result := Query(mWindow, APattern);
       end;
     end;
   mPalette.OnExecute :=
     procedure(ACommand: TAtlasCommand)
+    var
+      Recent: TAtlasCommandHistory;
     begin
-      OpenTarget(ACommand);
+      Recent := nil;
+      if mAlive.Alive then
+      begin
+        Recent := FRecent;
+      end;
+      OpenTarget(ACommand, Recent);
     end;
   mPalette.SetCommands(Query(mWindow, ''));
   mArea := TAtlasCommandsServices.PopupArea;

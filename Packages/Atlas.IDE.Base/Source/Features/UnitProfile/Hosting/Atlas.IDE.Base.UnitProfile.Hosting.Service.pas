@@ -22,6 +22,7 @@ uses
   System.Classes,
   System.Generics.Collections,
   Atlas.Plugin.Registration.Contract,
+  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.IDE.Base.Foundation.UnitProfile,
   Atlas.IDE.Base.UnitProfile.Hosting.Frame;
 
@@ -36,17 +37,20 @@ type
     Subscribe: TAtlasUnitProfileSubscribe;
   end;
 
+  /// <summary>Gastgeber des Reiters „Atlas“; läuft vom Anlegen bis zur Freigabe.</summary>
   TAtlasIdeUnitProfile = class(TComponent)
   public const
     cViewIdentifier = 'Atlas.UnitProfile';
-  private class var
-    FInstance: TAtlasIdeUnitProfile;
   private
     FHooks: TAtlasUnitProfileHooks;
+    /// <summary>Marke für Unteransicht und Änderungsmeldung; gilt bis zur Freigabe.</summary>
+    FAlive: IAtlasRequestAlive;
     FFrames: TList<TAtlasUnitProfileFrame>;
     FView: IInterface;
     FViewHandle: Pointer;
     FWatch: IAtlasRegistration;
+    /// <summary>Hört auf Änderungen der Abschnitte; nach der Freigabe ohne Wirkung.</summary>
+    procedure WatchSections;
     /// <summary>Meldet die Unteransicht bei der IDE an, wenn der Reiter eingeschaltet ist.</summary>
     procedure RegisterView;
     /// <summary>Meldet die Unteransicht ab.</summary>
@@ -58,8 +62,9 @@ type
   protected
     procedure Notification(AComponent: TComponent; AOperation: TOperation); override;
   public
-    /// <summary>Gastgeber mit den Haken AHooks.</summary>
+    /// <summary>Gastgeber mit den Haken AHooks: hört auf die Registry und meldet die Unteransicht an.</summary>
     constructor Create(const AHooks: TAtlasUnitProfileHooks); reintroduce;
+    /// <summary>Meldet alles ab und leert die Frames; danach erreicht nichts mehr den Gastgeber.</summary>
     destructor Destroy; override;
     /// <summary>Gezeigte Abschnitte in ihrer Reihenfolge; leer ohne Module oder mit abgewählten.</summary>
     function Sections: TArray<IAtlasUnitProfileSection>;
@@ -67,14 +72,6 @@ type
     procedure Adopt(AFrame: TAtlasUnitProfileFrame);
     /// <summary>AFrame zeigt die Unit AFileName.</summary>
     procedure Display(AFrame: TAtlasUnitProfileFrame; const AFileName: string);
-    /// <summary>Legt den Gastgeber an, falls noch keiner läuft.</summary>
-    class procedure Start(const AHooks: TAtlasUnitProfileHooks); static;
-    /// <summary>Gibt den Gastgeber frei.</summary>
-    class procedure Stop; static;
-    /// <summary>True, solange der Gastgeber läuft.</summary>
-    class function Started: Boolean; static;
-    /// <summary>Laufender Dienst; nil vor Start und nach Stop.</summary>
-    class function Instance: TAtlasIdeUnitProfile; static;
   end;
 
 implementation
@@ -90,10 +87,17 @@ uses
   Atlas.IDE.Base.UnitProfile.Hosting.Texts;
 
 type
-  /// <summary>Was die IDE aufruft; hält keinen Zustand, fragt bei jedem Aufruf TAtlasIdeUnitProfile.Instance.
-  /// </summary>
+  /// <summary>Was die IDE aufruft; reicht an den Gastgeber weiter, solange er lebt.</summary>
   TSubView = class(TInterfacedObject, INTACustomEditorSubView)
+  private
+    FOwner: TAtlasIdeUnitProfile;
+    /// <summary>Marke des Gastgebers; vor jedem Zugriff auf FOwner geprüft.</summary>
+    FAlive: IAtlasRequestAlive;
+    /// <summary>Gastgeber lebt, Reiter eingeschaltet, Sicherung nicht ausgelöst.</summary>
+    function Usable: Boolean;
   public
+    /// <summary>Unteransicht des Gastgebers AOwner mit seiner Marke AAlive.</summary>
+    constructor Create(AOwner: TAtlasIdeUnitProfile; const AAlive: IAtlasRequestAlive);
     function GetCanCloneView: Boolean;
     function GetCaption: string;
     function GetPriority: Integer;
@@ -132,12 +136,6 @@ begin
       TAtlasGuard.Report(TAtlasFeature.UnitProfile, E);
     end;
   end;
-end;
-
-function Usable: Boolean;
-begin
-  Result := (TAtlasIdeUnitProfile.Instance <> nil) and TAtlasSettings.Current.UnitTab and
-    not TAtlasGuard.Disabled(TAtlasFeature.UnitProfile);
 end;
 
 /// <summary>Dateien des Moduls hinter AContext; leer ohne.</summary>
@@ -191,6 +189,18 @@ end;
 
 { TSubView }
 
+constructor TSubView.Create(AOwner: TAtlasIdeUnitProfile; const AAlive: IAtlasRequestAlive);
+begin
+  inherited Create;
+  FOwner := AOwner;
+  FAlive := AAlive;
+end;
+
+function TSubView.Usable: Boolean;
+begin
+  Result := FAlive.Alive and TAtlasSettings.Current.UnitTab and not TAtlasGuard.Disabled(TAtlasFeature.UnitProfile);
+end;
+
 function TSubView.GetCanCloneView: Boolean;
 begin
   Result := True;
@@ -221,7 +231,7 @@ begin
       ClearFrame(AViewObject);
       Exit;
     end;
-    TAtlasIdeUnitProfile.Instance.Display(TAtlasUnitProfileFrame(AViewObject), FileOf(AContext));
+    FOwner.Display(TAtlasUnitProfileFrame(AViewObject), FileOf(AContext));
   except
     on E: Exception do
     begin
@@ -270,9 +280,9 @@ end;
 
 procedure TSubView.FrameCreated(AFrame: TCustomFrame);
 begin
-  if (TAtlasIdeUnitProfile.Instance <> nil) and (AFrame is TAtlasUnitProfileFrame) then
+  if FAlive.Alive and (AFrame is TAtlasUnitProfileFrame) then
   begin
-    TAtlasIdeUnitProfile.Instance.Adopt(TAtlasUnitProfileFrame(AFrame));
+    FOwner.Adopt(TAtlasUnitProfileFrame(AFrame));
   end;
 end;
 
@@ -282,13 +292,17 @@ constructor TAtlasIdeUnitProfile.Create(const AHooks: TAtlasUnitProfileHooks);
 begin
   inherited Create(nil);
   FHooks := AHooks;
+  FAlive := TAtlasRequestAlive.Create;
   FFrames := TList<TAtlasUnitProfileFrame>.Create;
+  WatchSections;
+  RegisterView;
 end;
 
 destructor TAtlasIdeUnitProfile.Destroy;
 var
   mFrame: TAtlasUnitProfileFrame;
 begin
+  FAlive.Kill;
   if FWatch <> nil then
   begin
     FWatch.Revoke;
@@ -307,6 +321,35 @@ begin
   inherited Destroy;
 end;
 
+procedure TAtlasIdeUnitProfile.WatchSections;
+var
+  mOwner: TAtlasIdeUnitProfile;
+  mAlive: IAtlasRequestAlive;
+begin
+  if not Assigned(FHooks.Subscribe) then
+  begin
+    Exit;
+  end;
+  mOwner := Self;
+  mAlive := FAlive;
+  FWatch := FHooks.Subscribe(
+    procedure
+    begin
+      if not mAlive.Alive then
+      begin
+        Exit;
+      end;
+      try
+        mOwner.SectionsChanged;
+      except
+        on E: Exception do
+        begin
+          TAtlasGuard.Report(TAtlasFeature.UnitProfile, E);
+        end;
+      end;
+    end);
+end;
+
 procedure TAtlasIdeUnitProfile.RegisterView;
 var
   mServices: IOTAEditorViewServices;
@@ -318,7 +361,7 @@ begin
     Exit;
   end;
   // Erst in eine Variable: Ein Objekt direkt am const-Parameter würde nie freigegeben.
-  mView := TSubView.Create;
+  mView := TSubView.Create(Self, FAlive);
   FView := mView;
   FViewHandle := mServices.RegisterEditorSubView(mView);
 end;
@@ -432,56 +475,6 @@ begin
   begin
     FFrames.Remove(TAtlasUnitProfileFrame(AComponent));
   end;
-end;
-
-class procedure TAtlasIdeUnitProfile.Start(const AHooks: TAtlasUnitProfileHooks);
-var
-  mInstance: TAtlasIdeUnitProfile;
-begin
-  if FInstance <> nil then
-  begin
-    Exit;
-  end;
-  mInstance := TAtlasIdeUnitProfile.Create(AHooks);
-  FInstance := mInstance;
-  if Assigned(AHooks.Subscribe) then
-  begin
-    mInstance.FWatch := AHooks.Subscribe(
-      procedure
-      begin
-        if FInstance = mInstance then
-        begin
-          try
-            mInstance.SectionsChanged;
-          except
-            on E: Exception do
-            begin
-              TAtlasGuard.Report(TAtlasFeature.UnitProfile, E);
-            end;
-          end;
-        end;
-      end);
-  end;
-  mInstance.RegisterView;
-end;
-
-class procedure TAtlasIdeUnitProfile.Stop;
-var
-  mInstance: TAtlasIdeUnitProfile;
-begin
-  mInstance := FInstance;
-  FInstance := nil;
-  mInstance.Free;
-end;
-
-class function TAtlasIdeUnitProfile.Started: Boolean;
-begin
-  Result := FInstance <> nil;
-end;
-
-class function TAtlasIdeUnitProfile.Instance: TAtlasIdeUnitProfile;
-begin
-  Result := FInstance;
 end;
 
 end.

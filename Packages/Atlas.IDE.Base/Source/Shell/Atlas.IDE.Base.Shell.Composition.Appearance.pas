@@ -34,10 +34,10 @@ uses
   Atlas.ToolsApi.Results.Window,
   Atlas.ToolsApi.Status.ServerWindow,
   Atlas.ToolsApi.Problems.Service,
-  Atlas.IDE.Base.Outline.Hosting.Breadcrumbs,
-  Atlas.IDE.Base.Peek.Hosting.CounterpartBars,
   Atlas.ToolsApi.StatusBar.Service,
+  Atlas.IDE.Base.Shell.Composition.EditorBars,
   Atlas.IDE.Base.Shell.Composition.Status,
+  Atlas.IDE.Base.Shell.Composition.Menu,
   Atlas.IDE.Base.Shell.Composition.Tools;
 
 /// <summary>Thema an die angemeldeten Module weitergeben (#1455); Fehler eines Moduls ins Protokoll.</summary>
@@ -98,8 +98,7 @@ begin
   TAtlasIdeServerWindow.ApplyTheme;
   PartsThemeChanged;
   TAtlasIdeProblems.ThemeChanged;
-  TAtlasIdeBreadcrumbs.ThemeChanged;
-  TAtlasIdeCounterpart.ThemeChanged;
+  EditorBarsThemeChanged;
   TAtlasIdeStatusBar.ThemeChanged;
   // Dialoge und Steuerelemente auf TAtlasDialog/TAtlasUiTheme (#2061), auch die der Module.
   TAtlasUiTheme.Changed;
@@ -112,8 +111,7 @@ begin
   TAtlasIdeProblems.ApplySettings;
   TAtlasIdeResultsWindow.ApplySettings;
   TAtlasIdeServerWindow.ApplySettings;
-  TAtlasIdeBreadcrumbs.ApplySettings;
-  TAtlasIdeCounterpart.ApplySettings;
+  ApplyEditorBarSettings;
   // editor.statusBar* (#1155); das Atlas-Feld zieht um oder zurück (RequestRefresh am Ende).
   TAtlasIdeStatusBar.ApplySettings;
   // ui.windowBars.hiddenControls: Leisten aller offenen Andockfenster neu lesen (#3546).

@@ -10,23 +10,33 @@ interface
 
 uses
   Atlas.IDE.Base.Foundation.Modules,
-  Atlas.IDE.Rules.BaselineView.Contract;
+  Atlas.Plugin.Diagnostics.MainThread,
+  Atlas.IDE.Rules.BaselineView.Contract,
+  Atlas.IDE.Rules.BaselineView.Hosting.Window;
 
 type
+  /// <summary>Ansicht „Baseline“: besitzt das Fenster und öffnet es mit der Auswertung.</summary>
   TAtlasRulesBaselineViewServices = class
+  private
+    FScope: IAtlasModuleScope;
+    FWindow: TAtlasIdeBaselineWindow;
+    /// <summary>Lebt bis zur Freigabe; eine Auswertung, die danach fertig wird, zeigt nichts mehr.</summary>
+    FAlive: IAtlasRequestAlive;
+    /// <summary>Zeigt ASession im Fenster.</summary>
+    function WindowShow: TAtlasBaselineViewShow;
+    /// <summary>Dienste für den Läufer.</summary>
+    function Services: TAtlasBaselineViewServices;
   public
-    /// <summary>Dienste für den Läufer; Befehle des Servers laufen über AScope (nur, solange das Modul angemeldet
-    /// ist).</summary>
-    class function Services(const AScope: IAtlasModuleScope): TAtlasBaselineViewServices; static;
+    /// <summary>Meldet das Fenster bei der IDE an, damit der Desktop es wiederherstellt; Befehle des Servers laufen
+    /// über AScope (nur, solange das Modul angemeldet ist).</summary>
+    constructor Create(const AScope: IAtlasModuleScope);
+    /// <summary>Meldet das Fenster ab und gibt es frei.</summary>
+    destructor Destroy; override;
     /// <summary>Ansicht „Baseline“ für das aktive Projekt öffnen und auswerten; nichts, wenn die Funktion aus ist.
     /// </summary>
-    class procedure Open(const AScope: IAtlasModuleScope); static;
-    /// <summary>Früh (Register): das Fenster bei der IDE anmelden, damit der Desktop es wiederherstellt.</summary>
-    class procedure Prepare; static;
+    procedure Open;
     /// <summary>Neues IDE-Thema an das Fenster.</summary>
-    class procedure ThemeChanged; static;
-    /// <summary>Beim Abmelden: das Fenster abmelden und freigeben.</summary>
-    class procedure Release; static;
+    procedure ThemeChanged;
   end;
 
 implementation
@@ -41,7 +51,6 @@ uses
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Rules.BaselineView.Providers.Runner,
-  Atlas.IDE.Rules.BaselineView.Hosting.Window,
   Atlas.IDE.Rules.BulkFix.Adapters.Fixer,
   Atlas.IDE.Rules.Shell.ServerServices,
   Atlas.IDE.Rules.Shell.Services,
@@ -179,18 +188,46 @@ begin
   TAtlasIdeHost.Message(AText);
 end;
 
-procedure ShowWindow(const ASession: TAtlasBaselineSession);
-begin
-  TAtlasIdeBaselineWindow.Show(ASession);
-end;
-
 { TAtlasRulesBaselineViewServices }
 
-class function TAtlasRulesBaselineViewServices.Services(const AScope: IAtlasModuleScope): TAtlasBaselineViewServices;
+constructor TAtlasRulesBaselineViewServices.Create(const AScope: IAtlasModuleScope);
+begin
+  inherited Create;
+  FScope := AScope;
+  FAlive := TAtlasRequestAlive.Create;
+  FWindow := TAtlasIdeBaselineWindow.Create;
+end;
+
+destructor TAtlasRulesBaselineViewServices.Destroy;
+begin
+  if FAlive <> nil then
+  begin
+    FAlive.Kill;
+  end;
+  FreeAndNil(FWindow);
+  inherited Destroy;
+end;
+
+function TAtlasRulesBaselineViewServices.WindowShow: TAtlasBaselineViewShow;
+var
+  mAlive: IAtlasRequestAlive;
+begin
+  mAlive := FAlive;
+  Result :=
+    procedure(const ASession: TAtlasBaselineSession)
+    begin
+      if mAlive.Alive then
+      begin
+        FWindow.ShowSession(ASession);
+      end;
+    end;
+end;
+
+function TAtlasRulesBaselineViewServices.Services: TAtlasBaselineViewServices;
 var
   mFix: TAtlasBulkFixServices;
 begin
-  mFix := TAtlasRulesServerServices.BulkFix(AScope);
+  mFix := TAtlasRulesServerServices.BulkFix(FScope);
   Result := Default(TAtlasBaselineViewServices);
   Result.Enabled := Enabled;
   Result.ActiveProject := ProjectOfView;
@@ -210,30 +247,20 @@ begin
   Result.Open := GoToEntry;
   Result.CopyText := CopyText;
   Result.Message := Say;
-  Result.Show := ShowWindow;
+  Result.Show := WindowShow();
 end;
 
-class procedure TAtlasRulesBaselineViewServices.Open(const AScope: IAtlasModuleScope);
+procedure TAtlasRulesBaselineViewServices.Open;
 var
   mRunner: IAtlasBaselineViewRunner;
 begin
   mRunner := TAtlasBaselineViewRunner.Create;
-  mRunner.Open(Services(AScope));
+  mRunner.Open(Services());
 end;
 
-class procedure TAtlasRulesBaselineViewServices.Prepare;
+procedure TAtlasRulesBaselineViewServices.ThemeChanged;
 begin
-  TAtlasIdeBaselineWindow.Prepare;
-end;
-
-class procedure TAtlasRulesBaselineViewServices.ThemeChanged;
-begin
-  TAtlasIdeBaselineWindow.ApplyTheme;
-end;
-
-class procedure TAtlasRulesBaselineViewServices.Release;
-begin
-  TAtlasIdeBaselineWindow.Release;
+  FWindow.ApplyTheme;
 end;
 
 end.

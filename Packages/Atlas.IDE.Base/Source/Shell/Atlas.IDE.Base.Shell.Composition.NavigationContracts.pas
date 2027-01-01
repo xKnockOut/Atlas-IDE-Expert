@@ -30,24 +30,23 @@ uses
   Atlas.IDE.Base.Adapters.NavigationWindows,
   Atlas.IDE.Base.Adapters.EditorMenuState,
   Atlas.IDE.Base.Adapters.RecentFiles,
-  Atlas.IDE.Base.Commands.Hosting.QuickOpen,
   Atlas.IDE.Base.Commands.Hosting.MenuContext,
+  Atlas.IDE.Base.Commands.Hosting.Services,
   Atlas.IDE.Base.Commands.Hosting.ShortcutTips,
   Atlas.IDE.Base.Commands.Hosting.Usage,
-  Atlas.IDE.Base.Peek.Hosting.Commands,
-  Atlas.IDE.Base.Peek.Hosting.CounterpartBars,
-  Atlas.IDE.Base.Outline.Hosting.Breadcrumbs,
-  Atlas.IDE.Base.Outline.Hosting.SectionEdit;
+  Atlas.IDE.Base.Outline.Hosting.SectionEdit,
+  Atlas.IDE.Base.Shell.Composition.EditorBars,
+  Atlas.IDE.Base.Shell.Composition.Tools;
 
 /// <summary>Fenster und Leisten der Navigation aus Commands, Peek und Outline.</summary>
 function NavigationHooks: TAtlasNavigationWindowsHooks;
 begin
-  Result.ShowQuickOpen := TAtlasIdeQuickOpen.Show;
-  Result.PeekDefinition := TAtlasIdePeek.PeekDefinition;
-  Result.PeekReferences := TAtlasIdePeek.PeekReferences;
-  Result.FocusBreadcrumbs := TAtlasIdeBreadcrumbs.Focus;
+  Result.ShowQuickOpen := ShowQuickOpen;
+  Result.PeekDefinition := PeekDefinition;
+  Result.PeekReferences := PeekReferences;
+  Result.FocusBreadcrumbs := FocusBreadcrumbs;
   Result.AppendSectionLine := TAtlasIdeSectionEdit.AppendAtCursor;
-  Result.ToggleCounterpart := TAtlasIdeCounterpart.Toggle;
+  Result.ToggleCounterpart := ToggleCounterpart;
 end;
 
 /// <summary>Menülage und Tastenkürzel-Tipps aus Commands.</summary>
@@ -57,7 +56,7 @@ begin
   Result.Applies := TAtlasIdeMenuContext.Applies;
   Result.GroupShown := TAtlasIdeMenuContext.GroupShown;
   Result.ProblemCount := TAtlasIdeMenuContext.ProblemCount;
-  Result.CommandInvoked := TAtlasIdeShortcutTips.Invoked;
+  Result.CommandInvoked := TAtlasCommandsServices.CommandInvoked;
 end;
 
 /// <summary>Zählung der Sitzung aus Commands; vor dem Laden und im Minimalmodus gibt es keine.</summary>
@@ -67,36 +66,47 @@ begin
     function: TAtlasCommandUsage
     begin
       Result := nil;
-      if TAtlasIdeCommandUsage.Instance <> nil then
+      if CommandUsage <> nil then
       begin
-        Result := TAtlasIdeCommandUsage.Instance.Usage;
+        Result := CommandUsage.Usage;
       end;
     end;
   Result.SaveNow :=
     procedure
     begin
-      if TAtlasIdeCommandUsage.Instance <> nil then
+      if CommandUsage <> nil then
       begin
-        TAtlasIdeCommandUsage.Instance.SaveNow;
+        CommandUsage.SaveNow;
       end;
     end;
   Result.SaveLater :=
     procedure
     begin
-      if TAtlasIdeCommandUsage.Instance <> nil then
+      if CommandUsage <> nil then
       begin
-        TAtlasIdeCommandUsage.Instance.Changed;
+        CommandUsage.Changed;
       end;
     end;
-  Result.ResetCounts := TAtlasIdeCommandUsage.ResetCounts;
+  Result.ResetCounts :=
+    procedure
+    begin
+      if CommandUsage <> nil then
+      begin
+        CommandUsage.ResetCounts;
+      end
+      else
+      begin
+        TAtlasIdeCommandUsage.ResetFiles;
+      end;
+    end;
   Result.KeyOnlyText := TAtlasIdeShortcutTips.KeyOnlyText;
   Result.TipsFolder :=
     function: string
     begin
       Result := '';
-      if TAtlasIdeCommandUsage.Instance <> nil then
+      if CommandUsage <> nil then
       begin
-        Result := TAtlasIdeCommandUsage.Instance.Folder;
+        Result := CommandUsage.Folder;
       end;
     end;
   Result.TipsFile := TAtlasIdeCommandUsage.TipsFile;
@@ -110,8 +120,8 @@ begin
       TAtlasIdeNavigationWindows.Create(NavigationHooks) as IAtlasNavigationWindows),
     AtlasModuleRegistry.Provide(IAtlasEditorMenuState,
       TAtlasIdeEditorMenuState.Create(MenuStateHooks) as IAtlasEditorMenuState),
-    AtlasModuleRegistry.Provide(IAtlasRecentFiles, TAtlasIdeRecentFiles.Create(TAtlasIdeQuickOpen.RecentFiles,
-      TAtlasIdeQuickOpen.ForgetRecent) as IAtlasRecentFiles),
+    AtlasModuleRegistry.Provide(IAtlasRecentFiles, TAtlasIdeRecentFiles.Create(RecentFiles,
+      ForgetRecentFile) as IAtlasRecentFiles),
     AtlasModuleRegistry.Provide(IAtlasCommandUsage,
       TAtlasIdeCommandUsageAccess.Create(UsageHooks) as IAtlasCommandUsage)];
 end;

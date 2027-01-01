@@ -47,6 +47,7 @@ uses
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Foundation.ActivityBar,
   Atlas.Plugin.ActivityBar.Layout,
+  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.IDE.Base.ActivityBar.Hosting.Bar,
   Atlas.IDE.Base.ActivityBar.Hosting.Menu;
 
@@ -106,10 +107,10 @@ type
     protected
       procedure Notification(AComponent: TComponent; Operation: TOperation); override;
     end;
-  private class var
-    FCurrent: TAtlasActivityBars;
   private
     FHooks: TAtlasActivityBarHooks;
+    /// <summary>Marke für eingereihte Aktionen; gilt bis zur Freigabe.</summary>
+    FAlive: IAtlasRequestAlive;
     FSubscription: IAtlasRegistration;
     FItems: TArray<IAtlasActivityItem>;
     FDirty: Boolean;
@@ -181,8 +182,11 @@ type
     procedure ApplySettings;
     /// <summary>Übernimmt die Farben des IDE-Themas in beide Leisten.</summary>
     procedure ThemeChanged;
-    /// <summary>ui.activityBar.enabled umschalten (Befehl „Toggle Activity Bars“).</summary>
-    class procedure ToggleEnabled; static;
+    /// <summary>ToggleSetting und gleich anwenden.</summary>
+    procedure ToggleEnabled;
+    /// <summary>ui.activityBar.enabled umschalten und speichern (Befehl „Toggle Activity Bars“); angewandt wird es
+    /// mit ApplySettings.</summary>
+    class procedure ToggleSetting; static;
   end;
 
 implementation
@@ -192,7 +196,6 @@ uses
   Vcl.Forms,
   Vcl.Menus,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Settings.Access,
   ToolsAPI,
@@ -399,6 +402,7 @@ var
 begin
   inherited Create;
   FHooks := AHooks;
+  FAlive := TAtlasRequestAlive.Create;
   FWatch := TWatch.Create(nil);
   FWatch.FOwner := Self;
   FTimer := TTimer.Create(FWatch);
@@ -432,7 +436,6 @@ begin
   begin
     FSubscription := FHooks.Subscribe(RegistryChanged);
   end;
-  FCurrent := Self;
   ApplySettings;
 end;
 
@@ -455,9 +458,9 @@ end;
 
 destructor TAtlasActivityBars.Destroy;
 begin
-  if FCurrent = Self then
+  if FAlive <> nil then
   begin
-    FCurrent := nil;
+    FAlive.Kill;
   end;
   if FTimer <> nil then
   begin
@@ -541,17 +544,19 @@ begin
   end;
 end;
 
-class procedure TAtlasActivityBars.ToggleEnabled;
+class procedure TAtlasActivityBars.ToggleSetting;
 var
   mNext: TAtlasPluginSettings;
 begin
   mNext := TAtlasSettings.Stored;
   mNext.ActivityBar := not mNext.ActivityBar;
   TAtlasSettings.Update(mNext);
-  if FCurrent <> nil then
-  begin
-    FCurrent.ApplySettings;
-  end;
+end;
+
+procedure TAtlasActivityBars.ToggleEnabled;
+begin
+  ToggleSetting;
+  ApplySettings;
 end;
 
 procedure TAtlasActivityBars.Failed(AError: Exception);
@@ -734,19 +739,21 @@ end;
 procedure TAtlasActivityBars.Later(const AAction: TProc);
 var
   mOwner: TAtlasActivityBars;
+  mAlive: IAtlasRequestAlive;
   mAction: TProc;
 begin
   mOwner := Self;
+  mAlive := FAlive;
   mAction := AAction;
   TAtlasMainThread.ForceQueue(TAtlasFeature.ActivityBar,
     procedure
     begin
-      if FCurrent <> mOwner then
+      if not mAlive.Alive then
       begin
         Exit;
       end;
       TAtlasGuard.Run(TAtlasFeature.ActivityBar, mAction);
-      if FCurrent = mOwner then
+      if mAlive.Alive then
       begin
         mOwner.Refresh;
       end;

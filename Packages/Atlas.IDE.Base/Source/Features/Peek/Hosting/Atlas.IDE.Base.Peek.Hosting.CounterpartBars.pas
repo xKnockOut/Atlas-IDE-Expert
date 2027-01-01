@@ -19,29 +19,57 @@
 /// - Außerhalb einer Methode bleibt der letzte Inhalt grau stehen.
 /// - Schrift wie der Editor (Editoroptionen), Zoom aus der Caret-Höhe.
 /// - Doppelklick in der Leiste springt an die Stelle (TAtlasIdeNavigation).
+/// - Das Objekt gehört der Kompositionswurzel; seine Freigabe entfernt alle Leisten.
 /// - peek aus: alle Leisten weg. Sicherung TAtlasFeature.Peek.
 /// Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Base.Peek.Hosting.CounterpartBars;
 
 interface
 
+uses
+  Vcl.Controls,
+  Vcl.ExtCtrls,
+  Atlas.ToolsApi.EditorBars.Host,
+  Atlas.ToolsApi.Outline.Cache,
+  Atlas.IDE.Base.Peek.Hosting.Model,
+  Atlas.IDE.Base.Peek.Hosting.Counterpart,
+  Atlas.IDE.Base.Peek.Hosting.CounterpartBar;
+
 type
   TAtlasIdeCounterpart = class
-  private class var
-    FState: TObject;
+  private
+    FHost: TAtlasEditorBarHost;
+    FTimer: TTimer;
+    FFollow: TAtlasCounterpartFollow;
+    /// <summary>Leiste, für die FFollow gilt; beim Wechsel des Fensters neu.</summary>
+    FFollowed: TControl;
+    /// <summary>Takt: führt die Leiste im aktiven Fenster nach; ohne Leisten ruht er.</summary>
+    procedure Tick(Sender: TObject);
+    /// <summary>Führt Schrift, Größe und Inhalt der Leiste im aktiven Fenster nach.</summary>
+    procedure Update;
+    /// <summary>Gegenstück zur Stelle ASpot in ABar zeigen, sobald die Entprellung es zulässt; ATabs ist die
+    /// Tabweite des Puffers.</summary>
+    procedure ShowSpot(ABar: TAtlasCounterpartBar; const ASpot: TAtlasCounterpartSpot;
+      const ASnapshot: TAtlasOutlineSnapshot; ATabs: Integer);
+    /// <summary>Neue Leiste mit Farben und Position.</summary>
+    class function CreateBar: TAtlasCounterpartBar; static;
+    /// <summary>Springt an APlace; ohne Datei nichts.</summary>
+    class procedure Jump(const APlace: TAtlasPeekPlace); static;
+    /// <summary>Die Leiste ABar geht: nicht mehr nachführen.</summary>
+    procedure Removed(ABar: TControl);
   public
-    /// <summary>Legt den Zustand an, falls noch nicht da.</summary>
-    class procedure Install; static;
-    /// <summary>Gibt den Zustand mit allen Leisten frei.</summary>
-    class procedure Uninstall; static;
-    /// <summary>Gegenstück im vordersten Editorfenster ein- bzw. ausschalten.</summary>
-    class procedure Toggle; static;
+    /// <summary>Noch ohne Leiste; die legt Toggle je Editorfenster an.</summary>
+    constructor Create;
+    /// <summary>Entfernt alle Leisten.</summary>
+    destructor Destroy; override;
+    /// <summary>Gegenstück im vordersten Editorfenster ein- bzw. ausschalten; ohne peek nichts.</summary>
+    procedure Toggle;
     /// <summary>Steht im vordersten Editorfenster eine Leiste?</summary>
-    class function Shown: Boolean; static;
+    function Shown: Boolean;
     /// <summary>Übernimmt die Einstellungen in alle Leisten.</summary>
-    class procedure ApplySettings; static;
+    procedure ApplySettings;
     /// <summary>Übernimmt die Farben des IDE-Themas in alle Leisten.</summary>
-    class procedure ThemeChanged; static;
+    procedure ThemeChanged;
   end;
 
 implementation
@@ -52,55 +80,21 @@ uses
   System.Classes,
   System.Types,
   System.Math,
-  Vcl.Controls,
-  Vcl.ExtCtrls,
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Settings.Access,
   Atlas.Plugin.Style.Scaling,
-  Atlas.ToolsApi.EditorBars.Host,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Caret,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.ToolsApi.Editor.Windows,
-  Atlas.ToolsApi.Outline.Cache,
-  Atlas.ToolsApi.Theme.Style,
-  Atlas.IDE.Base.Peek.Hosting.Model,
-  Atlas.IDE.Base.Peek.Hosting.Counterpart,
-  Atlas.IDE.Base.Peek.Hosting.CounterpartBar;
+  Atlas.ToolsApi.Theme.Style;
 
 const
   cTickMs = 100;
   cDefaultPpi = 96;
   /// <summary>Kleinste Breite bzw. Höhe der Leiste bei 96 dpi.</summary>
   cMinSize = 120;
-
-type
-  TCounterpartState = class
-  private
-    FHost: TAtlasEditorBarHost;
-    FTimer: TTimer;
-    FFollow: TAtlasCounterpartFollow;
-    /// <summary>Leiste, für die FFollow gilt; beim Wechsel des Fensters neu.</summary>
-    FFollowed: TControl;
-    procedure Tick(Sender: TObject);
-    procedure Update;
-    class function CreateBar: TAtlasCounterpartBar; static;
-    class procedure Jump(const APlace: TAtlasPeekPlace); static;
-    procedure Removed(ABar: TControl);
-  public
-    constructor Create;
-    destructor Destroy; override;
-    procedure Toggle;
-    function Shown: Boolean;
-    procedure ApplyTheme;
-    procedure ApplySettings;
-  end;
-
-function State: TCounterpartState;
-begin
-  Result := TCounterpartState(TAtlasIdeCounterpart.FState);
-end;
 
 /// <summary>Position aus editor.counterpartView.position.</summary>
 function PositionSetting: TAtlasCounterpartPosition;
@@ -191,9 +185,9 @@ begin
   ABar.SetCodeFont(mEditor.EditOptions.FontName, mEditor.EditOptions.FontSize, Round(mPPI * mZoom));
 end;
 
-{ TCounterpartState }
+{ TAtlasIdeCounterpart }
 
-constructor TCounterpartState.Create;
+constructor TAtlasIdeCounterpart.Create;
 begin
   inherited Create;
   FHost := TAtlasEditorBarHost.Create('Counterpart', TAtlasFeature.Peek,
@@ -220,7 +214,7 @@ begin
   FTimer.OnTimer := Tick;
 end;
 
-destructor TCounterpartState.Destroy;
+destructor TAtlasIdeCounterpart.Destroy;
 begin
   FTimer.Free;
   FHost.Free;
@@ -228,7 +222,7 @@ begin
 end;
 
 /// <summary>Eigene Methode: Jede Leiste braucht ihre eigene gefangene Variable.</summary>
-class function TCounterpartState.CreateBar: TAtlasCounterpartBar;
+class function TAtlasIdeCounterpart.CreateBar: TAtlasCounterpartBar;
 var
   mBar: TAtlasCounterpartBar;
 begin
@@ -247,7 +241,7 @@ begin
     end;
 end;
 
-procedure TCounterpartState.Removed(ABar: TControl);
+procedure TAtlasIdeCounterpart.Removed(ABar: TControl);
 begin
   if ABar = FFollowed then
   begin
@@ -255,7 +249,7 @@ begin
   end;
 end;
 
-class procedure TCounterpartState.Jump(const APlace: TAtlasPeekPlace);
+class procedure TAtlasIdeCounterpart.Jump(const APlace: TAtlasPeekPlace);
 begin
   if APlace.FileName <> '' then
   begin
@@ -263,7 +257,7 @@ begin
   end;
 end;
 
-procedure TCounterpartState.Tick(Sender: TObject);
+procedure TAtlasIdeCounterpart.Tick(Sender: TObject);
 begin
   if FHost.Count = 0 then
   begin
@@ -277,13 +271,12 @@ begin
     end);
 end;
 
-procedure TCounterpartState.Update;
+procedure TAtlasIdeCounterpart.Update;
 var
   mBar: TAtlasCounterpartBar;
   mView: IOTAEditView;
   mSnapshot: TAtlasOutlineSnapshot;
   mSpot: TAtlasCounterpartSpot;
-  mKey: string;
 begin
   if not FHost.Guard then
   begin
@@ -317,25 +310,37 @@ begin
     mBar.Stale := True;
     Exit;
   end;
+  ShowSpot(mBar, mSpot, mSnapshot, TAtlasEditorBuffer.TabWidth(mView.Buffer));
+end;
+
+procedure TAtlasIdeCounterpart.ShowSpot(ABar: TAtlasCounterpartBar; const ASpot: TAtlasCounterpartSpot;
+  const ASnapshot: TAtlasOutlineSnapshot; ATabs: Integer);
+var
+  mKey: string;
+begin
   // Neuer Stand der Gliederung (nach einer Tipppause) heißt neuer Inhalt, auch in derselben Methode.
-  mKey := Format('%d|%s|%s', [mSnapshot.Stamp, mSnapshot.FileName, mSpot.Key]);
+  mKey := Format('%d|%s|%s', [ASnapshot.Stamp, ASnapshot.FileName, ASpot.Key]);
   if FFollow.Due(mKey, GetTickCount64) then
   begin
-    mBar.SetContent(TAtlasCounterpart.Content(mSpot, mSnapshot.Nodes, mSnapshot.FileName,
-      mSnapshot.Text.Split([#13#10, #10]), TAtlasEditorBuffer.TabWidth(mView.Buffer)));
+    ABar.SetContent(TAtlasCounterpart.Content(ASpot, ASnapshot.Nodes, ASnapshot.FileName,
+      ASnapshot.Text.Split([#13#10, #10]), ATabs));
   end
   else if mKey = FFollow.Shown then
   begin
-    mBar.Stale := False;
+    ABar.Stale := False;
   end;
 end;
 
-procedure TCounterpartState.Toggle;
+procedure TAtlasIdeCounterpart.Toggle;
 var
   mWindow: INTAEditWindow;
   mEditor: TWinControl;
   mBar: TControl;
 begin
+  if not TAtlasSettings.Current.Peek then
+  begin
+    Exit;
+  end;
   mWindow := TAtlasIdeEditorWindows.TopWindow;
   mEditor := nil;
   if mWindow <> nil then
@@ -360,7 +365,7 @@ begin
   end;
 end;
 
-function TCounterpartState.Shown: Boolean;
+function TAtlasIdeCounterpart.Shown: Boolean;
 var
   mWindow: INTAEditWindow;
   mEditor: TWinControl;
@@ -375,7 +380,7 @@ begin
   Result := (mEditor <> nil) and (FHost.BarOf(mEditor.Parent) <> nil);
 end;
 
-procedure TCounterpartState.ApplyTheme;
+procedure TAtlasIdeCounterpart.ThemeChanged;
 begin
   FHost.ForEach(
     procedure(ABar: TControl)
@@ -384,7 +389,7 @@ begin
     end);
 end;
 
-procedure TCounterpartState.ApplySettings;
+procedure TAtlasIdeCounterpart.ApplySettings;
 begin
   if not TAtlasSettings.Current.Peek then
   begin
@@ -401,54 +406,6 @@ begin
         PlaceBar(TAtlasCounterpartBar(ABar), ABar.Parent);
       end;
     end);
-end;
-
-{ TAtlasIdeCounterpart }
-
-class procedure TAtlasIdeCounterpart.Install;
-begin
-  if FState = nil then
-  begin
-    FState := TCounterpartState.Create;
-  end;
-end;
-
-class procedure TAtlasIdeCounterpart.Uninstall;
-var
-  mState: TCounterpartState;
-begin
-  mState := State;
-  FState := nil;
-  mState.Free;
-end;
-
-class procedure TAtlasIdeCounterpart.Toggle;
-begin
-  if (State <> nil) and TAtlasSettings.Current.Peek then
-  begin
-    State.Toggle;
-  end;
-end;
-
-class function TAtlasIdeCounterpart.Shown: Boolean;
-begin
-  Result := (State <> nil) and State.Shown;
-end;
-
-class procedure TAtlasIdeCounterpart.ApplySettings;
-begin
-  if State <> nil then
-  begin
-    State.ApplySettings;
-  end;
-end;
-
-class procedure TAtlasIdeCounterpart.ThemeChanged;
-begin
-  if State <> nil then
-  begin
-    State.ApplyTheme;
-  end;
 end;
 
 end.

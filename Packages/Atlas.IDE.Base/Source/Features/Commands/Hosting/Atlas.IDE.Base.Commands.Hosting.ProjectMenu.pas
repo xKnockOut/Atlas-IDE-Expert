@@ -21,7 +21,7 @@
 /// - Name und Verb jedes Eintrags sind gültige Komponentennamen
 ///   (TAtlasMenuSlots.MenuName): Die IDE übernimmt Name als TMenuItem.Name, ein
 ///   Punkt darin ließ jeden Rechtsklick in der Projektverwaltung scheitern.
-/// - Uninstall meldet den Notifier ab; danach baut die IDE kein Atlas-Menü
+/// - Die Freigabe meldet den Notifier ab; danach baut die IDE kein Atlas-Menü
 ///   mehr, und ein noch offenes Menü ruft nichts mehr auf.
 /// Nur im Hauptthread verwenden.</remarks>
 unit Atlas.IDE.Base.Commands.Hosting.ProjectMenu;
@@ -29,18 +29,25 @@ unit Atlas.IDE.Base.Commands.Hosting.ProjectMenu;
 interface
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.Plugin.Diagnostics.MainThread;
 
 type
+  /// <summary>Anmeldung des Untermenüs bei der Projektverwaltung, vom Anlegen bis zur Freigabe.</summary>
   TAtlasIdeProjectMenu = class
+  private
+    /// <summary>Nummer des Notifiers; -1 ohne Projektverwaltung.</summary>
+    FNotifier: Integer;
+    /// <summary>Marke für Notifier und Einträge eines offenen Menüs; gilt bis zur Freigabe.</summary>
+    FAlive: IAtlasRequestAlive;
   public
     /// <summary>Beim Projektmanager anmelden. ACheck prüft die Units der Auswahl („Mit Atlas prüfen“),
     /// ACheckVisible sagt, ob es den Eintrag gibt.</summary>
-    class procedure Install(const ACheck: TProc<TArray<string>>; const ACheckVisible: TFunc<Boolean>); static;
+    constructor Create(const ACheck: TProc<TArray<string>>; const ACheckVisible: TFunc<Boolean>);
     /// <summary>Meldet den Menü-Notifier bei der IDE ab.</summary>
-    class procedure Uninstall; static;
-    /// <summary>True, solange der Menü-Notifier angemeldet ist.</summary>
-    class function Installed: Boolean; static;
+    destructor Destroy; override;
+    /// <summary>True, wenn die IDE den Menü-Notifier angenommen hat.</summary>
+    function Installed: Boolean;
   end;
 
 implementation
@@ -67,12 +74,14 @@ const
   cPositionStep = 10;
 
 type
-  /// <summary>„Mit Atlas prüfen“, wie Install es bekommen hat.</summary>
+  /// <summary>„Mit Atlas prüfen“, wie der Konstruktor es bekommen hat.</summary>
   TProjectCheck = record
     /// <summary>Prüft die gewählten Units.</summary>
     Run: TProc<TArray<string>>;
     /// <summary>Ist der Eintrag zu zeigen?</summary>
     Visible: TFunc<Boolean>;
+    /// <summary>Marke der Anmeldung.</summary>
+    Alive: IAtlasRequestAlive;
   end;
 
   /// <summary>Ein Eintrag des Untermenüs vor der Verteilung: Befehl mit Text und Sichtbarkeit, Section.</summary>
@@ -83,6 +92,8 @@ type
     Visible: Boolean;
     /// <summary>Prüfung hinter cCheckId; sonst leer.</summary>
     Check: TProc<TArray<string>>;
+    /// <summary>Marke der Anmeldung; nil bei einem Untermenü.</summary>
+    Alive: IAtlasRequestAlive;
   end;
 
   /// <summary>Ein Eintrag; die IDE gibt ihn nach dem Menü frei. Ohne CommandId: Untermenü.</summary>
@@ -99,6 +110,7 @@ type
     FEnabled: Boolean;
     FMultiSelectable: Boolean;
     FCommandId: string;
+    FAlive: IAtlasRequestAlive;
   public
     /// <summary>Text, Befehl und Prüfung aus AEntry; ohne Id ein Untermenü.</summary>
     constructor Create(const AEntry: TProjectEntry; const AVerb, AParent: string; APosition: Integer);
@@ -134,9 +146,6 @@ type
     procedure AddMenu(const Project: IOTAProject; const IdentList: TStrings;
       const ProjectManagerMenuList: IInterfaceList; IsMultiSelect: Boolean);
   end;
-
-var
-  GNotifier: Integer = -1;
 
 function Wanted: Boolean;
 begin
@@ -268,6 +277,7 @@ begin
   mItem.Id := cCheckId;
   mItem.Caption := TAtlasCommandsStrings.Text(TAtlasCommandsTextId.ProjectMenuCheck);
   mItem.Check := ACheck.Run;
+  mItem.Alive := ACheck.Alive;
   mItem.Visible := Assigned(ACheck.Run) and Assigned(ACheck.Visible) and ACheck.Visible() and
     TAtlasProjectMenuContext.Current.HasUnits;
   Result := [mItem];
@@ -276,6 +286,7 @@ begin
     mItem := Default(TProjectEntry);
     mItem.Id := '-';
     mItem.Section := mEntry.Section;
+    mItem.Alive := ACheck.Alive;
     if mEntry.CommandId <> '-' then
     begin
       if not TAtlasCommandsServices.FindCommand(mEntry.CommandId, mCommand) then
@@ -403,6 +414,7 @@ begin
   FParent := AParent;
   FCommandId := AEntry.Id;
   FCheck := AEntry.Check;
+  FAlive := AEntry.Alive;
   FPosition := APosition;
   FEnabled := True;
   FMultiSelectable := True;
@@ -503,7 +515,7 @@ var
   mSelection: TAtlasProjectSelection;
 begin
   // Untermenü, Trennlinie oder schon abgemeldet: nichts.
-  if (FCommandId = '') or (FCommandId = '-') or (GNotifier < 0) then
+  if (FCommandId = '') or (FCommandId = '-') or not FAlive.Alive then
   begin
     Exit;
   end;
@@ -542,7 +554,7 @@ end;
 procedure TProjectMenuCreator.AddMenu(const Project: IOTAProject; const IdentList: TStrings;
   const ProjectManagerMenuList: IInterfaceList; IsMultiSelect: Boolean);
 begin
-  if (GNotifier < 0) or (ProjectManagerMenuList = nil) or (IdentList = nil) or not Wanted then
+  if not FCheck.Alive.Alive or (ProjectManagerMenuList = nil) or (IdentList = nil) or not Wanted then
   begin
     Exit;
   end;
@@ -561,40 +573,39 @@ end;
 
 { TAtlasIdeProjectMenu }
 
-class procedure TAtlasIdeProjectMenu.Install(const ACheck: TProc<TArray<string>>;
-  const ACheckVisible: TFunc<Boolean>);
+constructor TAtlasIdeProjectMenu.Create(const ACheck: TProc<TArray<string>>; const ACheckVisible: TFunc<Boolean>);
 var
   mManager: IOTAProjectManager;
   mCheck: TProjectCheck;
 begin
-  if GNotifier >= 0 then
-  begin
-    Exit;
-  end;
+  inherited Create;
+  FNotifier := -1;
+  FAlive := TAtlasRequestAlive.Create;
   mCheck.Run := ACheck;
   mCheck.Visible := ACheckVisible;
+  mCheck.Alive := FAlive;
   if Supports(BorlandIDEServices, IOTAProjectManager, mManager) then
   begin
-    GNotifier := mManager.AddMenuItemCreatorNotifier(TProjectMenuCreator.Create(mCheck));
+    FNotifier := mManager.AddMenuItemCreatorNotifier(TProjectMenuCreator.Create(mCheck));
   end;
 end;
 
-class procedure TAtlasIdeProjectMenu.Uninstall;
+destructor TAtlasIdeProjectMenu.Destroy;
 var
   mManager: IOTAProjectManager;
-  mIndex: Integer;
 begin
-  mIndex := GNotifier;
-  GNotifier := -1;
-  if (mIndex >= 0) and Supports(BorlandIDEServices, IOTAProjectManager, mManager) then
+  // Zuerst die Marke: Ein noch offenes Menü ruft ab hier nichts mehr auf.
+  FAlive.Kill;
+  if (FNotifier >= 0) and Supports(BorlandIDEServices, IOTAProjectManager, mManager) then
   begin
-    mManager.RemoveMenuItemCreatorNotifier(mIndex);
+    mManager.RemoveMenuItemCreatorNotifier(FNotifier);
   end;
+  inherited Destroy;
 end;
 
-class function TAtlasIdeProjectMenu.Installed: Boolean;
+function TAtlasIdeProjectMenu.Installed: Boolean;
 begin
-  Result := GNotifier >= 0;
+  Result := FNotifier >= 0;
 end;
 
 end.

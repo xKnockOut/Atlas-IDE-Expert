@@ -30,6 +30,9 @@ type
     procedure ToggleSwitchesQuickToggle;
     [Test]
     procedure ToggleWithoutShellDoesNothing;
+    /// <summary>Endet der Modus vor dem Compile, zeigt danach niemand mehr das Fenster.</summary>
+    [Test]
+    procedure LateIdleCallAfterTheModeIsIgnored;
     /// <summary>Beim Ausschalten kommen die Messungen noch in die letzten Diagnosedaten.</summary>
     [Test]
     procedure SwitchingOffKeepsThePluginTimes;
@@ -50,6 +53,7 @@ uses
   Atlas.Plugin.Diagnostics.PluginTimings,
   Atlas.Plugin.Diagnostics.PluginReport,
   Atlas.Plugin.Diagnostics.ModuleLoadReport,
+  Atlas.Vcl.Diagnostics.PluginFrame,
   Atlas.IDE.Base.Core.Diagnostics.Timing,
   Atlas.Tests.FixedSettings,
   Atlas.Tests.TempFolder;
@@ -140,7 +144,7 @@ begin
     end;
   mMode := TAtlasIdeDiagnosticMode.Create(nil, mHost);
   try
-    TAtlasIdeDiagnosticMode.Toggle;
+    mMode.Toggle;
   finally
     mMode.Free;
   end;
@@ -148,12 +152,47 @@ begin
 end;
 
 procedure TAtlasIdeDiagnosticModeTests.ToggleWithoutShellDoesNothing;
+var
+  mMode: TAtlasIdeDiagnosticMode;
 begin
-  Assert.WillNotRaise(
-    procedure
+  mMode := TAtlasIdeDiagnosticMode.Create(nil, Default(TAtlasDiagnosticModeHost));
+  try
+    mMode.Toggle;
+    Assert.IsFalse(mMode.Active);
+  finally
+    mMode.Free;
+  end;
+end;
+
+procedure TAtlasIdeDiagnosticModeTests.LateIdleCallAfterTheModeIsIgnored;
+var
+  mHost: TAtlasDiagnosticModeHost;
+  mIdle: TProc;
+  mSettings: TAtlasPluginSettings;
+  mShown: Integer;
+begin
+  mShown := 0;
+  mHost := Default(TAtlasDiagnosticModeHost);
+  mHost.RunWhenIdle :=
+    procedure(AProc: TProc)
     begin
-      TAtlasIdeDiagnosticMode.Toggle;
-    end);
+      mIdle := AProc;
+    end;
+  mHost.Window.Show :=
+    function: TAtlasDiagnosticsFrame
+    begin
+      Inc(mShown);
+      Result := nil;
+    end;
+  mSettings := TAtlasPluginSettings.Defaults;
+  mSettings.DiagnosticMode := True;
+  TAtlasSettings.Use(TTestSettings.Fixed(mSettings));
+  TAtlasIdeDiagnosticMode.Create(nil, mHost).Free;
+  Assert.IsTrue(Assigned(mIdle), 'wartet auf das Ende des Compiles');
+  mIdle();
+  Assert.AreEqual(0, mShown);
+  mIdle := nil;
+  mHost := Default(TAtlasDiagnosticModeHost);
 end;
 
 initialization

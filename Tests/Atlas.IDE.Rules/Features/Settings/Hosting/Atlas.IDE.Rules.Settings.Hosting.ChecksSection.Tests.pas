@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Rules.Shell.SettingsSection.Tests;
+﻿unit Atlas.IDE.Rules.Settings.Hosting.ChecksSection.Tests;
 
 // Abschnitte des Moduls Prüfregeln (#1456) auf den Seiten „Prüfregeln“ und „Editor“: Sammelkorrektur (#1352),
 // Basislinie und DFM-Eigenschaftsregeln; Laden und Speichern über die Seite und der Platz auf den Unterpunkten.
@@ -8,7 +8,8 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Atlas.IDE.Rules.Shell.SettingsSection,
+  Atlas.IDE.Rules.Settings.Contract,
+  Atlas.IDE.Rules.Settings.Hosting.ChecksSection,
   Atlas.Plugin.Registration.Contract;
 
 type
@@ -51,7 +52,9 @@ uses
   Atlas.IDE.Base.Foundation.SettingsSections,
   Atlas.IDE.Base.Settings.Hosting.Page,
   Atlas.IDE.Base.Settings.Hosting.Page.TestSupport,
-  Atlas.IDE.Rules.Shell.Texts,
+  Atlas.IDE.Base.Core.SettingsSection,
+  Atlas.IDE.Rules.Settings.Hosting.EditorSection,
+  Atlas.IDE.Rules.Settings.Hosting.Texts,
   Atlas.IDE.Rules.BulkFix.Internals.Settings,
   Atlas.IDE.Rules.Ownership.Hosting.Settings,
   Atlas.IDE.Rules.Shell.Settings;
@@ -99,7 +102,7 @@ var
   mSection: IAtlasSettingsSection;
 begin
   RevokeAll(FRegistrations);
-  mSection := ASection;
+  mSection := TAtlasSettingsSectionAdapter.Create('atlas.rules', ASection);
   FRegistrations := [ProvideSection(mSection)];
 end;
 
@@ -225,8 +228,7 @@ var
   mPage: TAtlasSettingsPage;
   mSection: TAtlasRulesChecksSection;
 begin
-  mSection := TAtlasRulesChecksSection.Create;
-  mSection.Hooks := TestHooks;
+  mSection := TAtlasRulesChecksSection.New(TestHooks);
   ProvideOnly(mSection);
   FDeleted := False;
   // Liste und Knöpfe brauchen ein Fenster, wie in der IDE.
@@ -270,7 +272,7 @@ begin
     Assert.IsFalse(mSection.RulesGlobalButton.Enabled);
     Assert.IsFalse(mSection.BaselineDeleteButton.Enabled);
     Assert.IsFalse(mSection.SuppressionsRefreshButton.Enabled);
-    Assert.AreEqual(TAtlasRulesShellStrings.Text(TAtlasRulesShellTextId.ServerPageBaselineNone),
+    Assert.AreEqual(TAtlasRulesPageStrings.Text(TAtlasRulesPageTextId.BaselineNone),
       mSection.BaselineInfoLabel.Caption);
   finally
     mHost.Free;

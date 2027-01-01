@@ -11,15 +11,18 @@ unit Atlas.IDE.Search.Find.Hosting.FormHits;
 interface
 
 uses
-  Atlas.IDE.Search.Find.Contract;
+  Atlas.IDE.Search.Find.Contract,
+  Atlas.IDE.Search.Find.Hosting.MessageList;
 
 type
+  /// <summary>Treffer in Formulardateien als Zeilen im Reiter „Atlas-Suche“.</summary>
   TAtlasIdeSearchFormHits = class
   public
     /// <summary>Treffer von AFileName als Formular-Treffer listen? Einstellung an und .dfm/.fmx.</summary>
     class function Applies(const AFileName: string): Boolean; static;
-    /// <summary>Treffer einer Formulardatei als eigene Meldungen in den Reiter „Atlas-Suche“.</summary>
-    class procedure AddFile(const AHits: TAtlasFileHits; const AEntries: TArray<TAtlasSearchEntry>); static;
+    /// <summary>Treffer einer Formulardatei als eigene Meldungen in den Reiter von AMessages.</summary>
+    class procedure AddFile(AMessages: TAtlasIdeSearchMessages; const AHits: TAtlasFileHits;
+      const AEntries: TArray<TAtlasSearchEntry>); static;
   end;
 
 implementation
@@ -28,7 +31,6 @@ uses
   ToolsAPI,
   Atlas.IDE.Search.Find.Contract.FormPlaces,
   Atlas.IDE.Search.Find.Hosting.FormHitMessage,
-  Atlas.IDE.Search.Find.Hosting.MessageList,
   Atlas.IDE.Search.Find.Hosting.Services,
   Atlas.IDE.Search.Find.Hosting.Settings;
 
@@ -40,7 +42,7 @@ begin
     FindFormPlaces.IsFormFile(AFileName);
 end;
 
-class procedure TAtlasIdeSearchFormHits.AddFile(const AHits: TAtlasFileHits;
+class procedure TAtlasIdeSearchFormHits.AddFile(AMessages: TAtlasIdeSearchMessages; const AHits: TAtlasFileHits;
   const AEntries: TArray<TAtlasSearchEntry>);
 var
   mEntry: TAtlasSearchEntry;
@@ -56,7 +58,7 @@ begin
       mLineText := AHits.Lines[mEntry.Line - 1];
     end;
     mText := FindFormPlaces.HitText(mPlace, mLineText);
-    TAtlasIdeSearchMessages.AddCustom(TAtlasSearchFormHitMessage.Create(AHits.FileName, mEntry.Line, mEntry.Column,
+    AMessages.AddCustom(TAtlasSearchFormHitMessage.Create(AHits.FileName, mEntry.Line, mEntry.Column,
       TAtlasSearchFormHitMessage.Caption(AHits.FileName, mEntry.Line, mText), mPlace) as IOTACustomMessage,
       TAtlasSearchListLine.Hit(AHits.FileName, mText, mEntry.Line, mEntry.Column, -1));
   end;

@@ -20,15 +20,10 @@ uses
 
 type
   TAtlasRulesServices = class
-  private class var
-    FMaintenance: IAtlasBaselineMaintenance;
   public
-    /// <summary>Baseline und Unterdrückungen auf der Seite Prüfregeln (#97, #147).</summary>
+    /// <summary>Baseline und Unterdrückungen auf der Seite Prüfregeln (#97, #147); hält keinen Zustand, jeder Aufruf
+    /// legt sie neu an.</summary>
     class function Maintenance: IAtlasBaselineMaintenance; static;
-    /// <summary>Wartung beim Anmelden mit den Diensten von Base einsetzen und beim Abmelden wieder lösen.</summary>
-    class procedure UseMaintenance; static;
-    /// <summary>Dienste der Wartung zurücknehmen: Danach meldet sie „kein Projekt“.</summary>
-    class procedure ReleaseMaintenance; static;
     /// <summary>Regel einstellen, unterdrücken und abschalten am Befund (#1755).</summary>
     class function RuleActions: TAtlasRuleActionServices; static;
     /// <summary>„Übernehmen“ im Dialog „Muster in Unterdrückungen“ (#2614).</summary>
@@ -229,15 +224,6 @@ end;
 { TAtlasRulesServices }
 
 class function TAtlasRulesServices.Maintenance: IAtlasBaselineMaintenance;
-begin
-  Result := FMaintenance;
-  if Result = nil then
-  begin
-    Result := TAtlasBaselineMaintenance.Create(Default(TAtlasBaselineMaintenanceServices));
-  end;
-end;
-
-class procedure TAtlasRulesServices.UseMaintenance;
 var
   mServices: TAtlasBaselineMaintenanceServices;
 begin
@@ -245,12 +231,7 @@ begin
   mServices.SettingsFile := ProjectFile;
   mServices.CurrentProject := CurrentProject;
   mServices.RunTool := RunTool;
-  FMaintenance := TAtlasBaselineMaintenance.Create(mServices);
-end;
-
-class procedure TAtlasRulesServices.ReleaseMaintenance;
-begin
-  FMaintenance := nil;
+  Result := TAtlasBaselineMaintenance.Create(mServices);
 end;
 
 class function TAtlasRulesServices.RuleActions: TAtlasRuleActionServices;

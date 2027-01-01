@@ -17,6 +17,7 @@ uses
   Atlas.Plugin.Projects.Contract,
   Atlas.Plugin.Projects.PathMacros,
   Atlas.IDE.Base.Foundation.Modules,
+  Atlas.Plugin.Commands.Usage,
   Atlas.IDE.Base.Foundation.ModuleContributions;
 
 type
@@ -28,6 +29,9 @@ type
   TAtlasProjectContextFunc = reference to function(const AProject: IOTAProject): TAtlasProjectContext;
   /// <summary>Makros ($(BDS), Umgebungsvariablen) zu den Einstellungen eines Projekts.</summary>
   TAtlasProjectMacrosFunc = reference to function(const AContext: TAtlasProjectContext): TAtlasPathMacros;
+
+  /// <summary>Nutzung des Befehls AId in AEntry; False ohne Zählung der Sitzung oder ohne Eintrag.</summary>
+  TAtlasCommandUsageFunc = reference to function(const AId: string; out AEntry: TAtlasCommandUsageEntry): Boolean;
 
   /// <summary>Dienste, die die Shell hereinreicht.</summary>
   TAtlasCommandsHost = record
@@ -47,6 +51,10 @@ type
     ProjectContext: TAtlasProjectContextFunc;
     /// <summary>Makros zu den Einstellungen eines Projekts.</summary>
     ProjectMacros: TAtlasProjectMacrosFunc;
+    /// <summary>Befehl oder Aktion per Menü oder Palette aufgerufen, für die Tastenkürzel-Tipps (#600).</summary>
+    CommandInvoked: TProc<string>;
+    /// <summary>Nutzung je Befehl aus der Zählung der Sitzung (#757).</summary>
+    UsageOf: TAtlasCommandUsageFunc;
   end;
 
   TAtlasCommandsServices = class
@@ -88,6 +96,11 @@ type
     class function ProjectContext(const AProject: IOTAProject): TAtlasProjectContext; static;
     /// <summary>Makros zu AContext; ohne Dienst leer.</summary>
     class function ProjectMacros(const AContext: TAtlasProjectContext): TAtlasPathMacros; static;
+    /// <summary>Meldet den Tastenkürzel-Tipps, dass der Befehl oder die Aktion AId per Menü, Kontextmenü oder
+    /// Befehlspalette aufgerufen wurde; ohne Dienst nichts.</summary>
+    class procedure CommandInvoked(const AId: string); static;
+    /// <summary>Nutzung des Befehls AId in AEntry; False ohne Dienst, Zählung oder Eintrag.</summary>
+    class function UsageOf(const AId: string; out AEntry: TAtlasCommandUsageEntry): Boolean; static;
   end;
 
 implementation
@@ -214,6 +227,20 @@ begin
   begin
     Result := FHost.ProjectMacros(AContext);
   end;
+end;
+
+class procedure TAtlasCommandsServices.CommandInvoked(const AId: string);
+begin
+  if Assigned(FHost.CommandInvoked) then
+  begin
+    FHost.CommandInvoked(AId);
+  end;
+end;
+
+class function TAtlasCommandsServices.UsageOf(const AId: string; out AEntry: TAtlasCommandUsageEntry): Boolean;
+begin
+  AEntry := Default(TAtlasCommandUsageEntry);
+  Result := Assigned(FHost.UsageOf) and FHost.UsageOf(AId, AEntry);
 end;
 
 end.

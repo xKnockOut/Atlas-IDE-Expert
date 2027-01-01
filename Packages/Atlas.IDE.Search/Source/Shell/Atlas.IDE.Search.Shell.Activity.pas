@@ -9,18 +9,19 @@ unit Atlas.IDE.Search.Shell.Activity;
 interface
 
 uses
-  Atlas.IDE.Base.Foundation.Modules;
+  System.SysUtils,
+  Atlas.IDE.Base.Foundation.Modules,
+  Atlas.IDE.Search.Find.Hosting.Commands;
 
-/// <summary>Suchleiste als Eintrag der Aktivitätsleisten über AScope anmelden.</summary>
-procedure ProvideSearchActivity(const AScope: IAtlasModuleScope);
+/// <summary>Suchleiste als Eintrag der Aktivitätsleisten über AScope anmelden; ASearchOf liefert die laufende Suche,
+/// nil vor dem Start und nach dem Stopp.</summary>
+procedure ProvideSearchActivity(const AScope: IAtlasModuleScope; const ASearchOf: TFunc<TAtlasIdeSearch>);
 
 implementation
 
 uses
   Atlas.IDE.Base.Foundation.ActivityBar,
   Atlas.IDE.Base.Core.Modules.ActivityItem,
-  Atlas.IDE.Search.Find.Hosting.Commands,
-  Atlas.IDE.Search.Find.Hosting.Session,
   Atlas.IDE.Search.Shell.Texts;
 
 const
@@ -30,22 +31,40 @@ const
   /// <summary>Linke Leiste unter Struktur und Gliederung.</summary>
   cOrder = 40;
 
-function BarShown: Boolean;
+/// <summary>Ist die Suchleiste offen?</summary>
+function BarShown(ASearch: TAtlasIdeSearch): Boolean;
 begin
-  Result := TAtlasIdeSearchSession.BarOpen;
+  Result := (ASearch <> nil) and ASearch.Session.BarOpen;
 end;
 
 /// <summary>Treffer der letzten Suche über Dateien; 0 ohne aktuelle Suche.</summary>
-function HitCount: Integer;
+function HitCount(ASearch: TAtlasIdeSearch): Integer;
 begin
   Result := 0;
-  if TAtlasIdeSearchSession.FilesCurrent then
+  if (ASearch <> nil) and ASearch.Session.FilesCurrent then
   begin
-    Result := TAtlasIdeSearchSession.Files.List.HitCount;
+    Result := ASearch.Session.Files.List.HitCount;
   end;
 end;
 
-procedure ProvideSearchActivity(const AScope: IAtlasModuleScope);
+/// <summary>Öffnet bzw. schließt die Suchleiste; nichts ohne laufende Suche.</summary>
+procedure ShowBar(ASearch: TAtlasIdeSearch; AShow: Boolean);
+begin
+  if ASearch = nil then
+  begin
+    Exit;
+  end;
+  if AShow then
+  begin
+    ASearch.Show;
+  end
+  else
+  begin
+    ASearch.CloseBar;
+  end;
+end;
+
+procedure ProvideSearchActivity(const AScope: IAtlasModuleScope; const ASearchOf: TFunc<TAtlasIdeSearch>);
 var
   mParts: TAtlasActivityItemParts;
   mItem: IAtlasActivityItem;
@@ -53,10 +72,26 @@ begin
   mParts := Default(TAtlasActivityItemParts);
   mParts.Info := TAtlasActivityItem.NewInfo(cId, TAtlasSearchStrings.Text(TAtlasSearchTextId.ActivitySearch), cGlyph,
     TAtlasActivitySide.Left, cOrder);
-  mParts.IsShown := BarShown;
-  mParts.Show := TAtlasIdeSearch.Show;
-  mParts.Hide := TAtlasIdeSearch.CloseBar;
-  mParts.Badge := HitCount;
+  mParts.IsShown :=
+    function: Boolean
+    begin
+      Result := BarShown(ASearchOf());
+    end;
+  mParts.Show :=
+    procedure
+    begin
+      ShowBar(ASearchOf(), True);
+    end;
+  mParts.Hide :=
+    procedure
+    begin
+      ShowBar(ASearchOf(), False);
+    end;
+  mParts.Badge :=
+    function: Integer
+    begin
+      Result := HitCount(ASearchOf());
+    end;
   mItem := TAtlasActivityItem.Create(mParts);
   AScope.Provide(IAtlasActivityItem, mItem);
 end;

@@ -169,6 +169,25 @@ type
     function EntryJson(const ARulesJson, AId: string): string;
   end;
 
+  /// <summary>Widerspruch der Regel ARow mit einer Einstellung in der bearbeiteten Datei AConfigFile (#2612).</summary>
+  TAtlasRuleConflictLookup = reference to function(const ARow: TAtlasRuleRow;
+    const AConfigFile: string): TAtlasRuleConflict;
+  /// <summary>AConflict gilt für die bearbeitete Datei AConfigFile nicht mehr.</summary>
+  TAtlasRuleConflictIgnore = reference to procedure(const AConflict: TAtlasRuleConflict; const AConfigFile: string);
+  /// <summary>„Folgen prüfen …“ (#2602): ARule mit dem Eintrag AEntryJson zeigen; AEnable schaltet sie im Regel-Editor
+  /// ein.</summary>
+  TAtlasRulePreviewReview = reference to procedure(const ARule, AEntryJson: string; const AEnable: TProc);
+
+  /// <summary>Was der Regel-Editor im Dialog der Einstellungsdateien vom Modul braucht; die Shell setzt es.</summary>
+  TAtlasRuleEditorServices = record
+    Table: IAtlasRuleTable;
+    FindConflict: TAtlasRuleConflictLookup;
+    IgnoreConflict: TAtlasRuleConflictIgnore;
+    /// <summary>Soll der Regel-Editor „Folgen prüfen …“ anbieten? nil = nein.</summary>
+    PreviewAvailable: TFunc<Boolean>;
+    Preview: TAtlasRulePreviewReview;
+  end;
+
 implementation
 
 { TAtlasRuleConflict }

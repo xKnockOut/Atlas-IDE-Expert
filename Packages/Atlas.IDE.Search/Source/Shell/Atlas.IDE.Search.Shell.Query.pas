@@ -9,26 +9,12 @@ unit Atlas.IDE.Search.Shell.Query;
 interface
 
 uses
-  Atlas.IDE.Base.Foundation.Modules;
+  Atlas.IDE.Base.Foundation.Modules,
+  Atlas.IDE.Search.Query.Hosting.Service;
 
-type
-  TAtlasSearchQuery = class
-  public
-    /// <summary>Teil Query der Feature-Tabelle starten; Anfragen laufen über AScope.</summary>
-    class procedure Start(const AScope: IAtlasModuleScope); static;
-    /// <summary>Baut das Fenster ab und merkt sich, dass der Teil nicht mehr läuft.</summary>
-    class procedure Stop; static;
-    /// <summary>Läuft der Teil?</summary>
-    class function Started: Boolean; static;
-    /// <summary>Zeigt das Fenster „Atlas-Abfrage“.</summary>
-    class procedure Show; static;
-    /// <summary>query.enabled an?</summary>
-    class function Enabled: Boolean; static;
-    /// <summary>Übernimmt geänderte Einstellungen.</summary>
-    class procedure ApplySettings; static;
-    /// <summary>Gibt dem Fenster das aktuelle Thema.</summary>
-    class procedure ThemeChanged; static;
-  end;
+/// <summary>Ablauf des Fensters „Atlas-Abfrage“ mit Server und atlas.json des Projekts; Anfragen laufen über AScope.
+/// Gehört dem Aufrufer.</summary>
+function NewCodeQuery(const AScope: IAtlasModuleScope): TAtlasIdeCodeQuery;
 
 implementation
 
@@ -45,16 +31,12 @@ uses
   Atlas.IDE.Base.Core.Modules.BaseServices,
   Atlas.IDE.Search.Query.Contract,
   Atlas.IDE.Search.Query.Providers.Model,
-  Atlas.IDE.Search.Query.Hosting.Parts,
-  Atlas.IDE.Search.Query.Hosting.Service;
+  Atlas.IDE.Search.Query.Hosting.Parts;
 
 const
   /// <summary>Symbolnamen beim Tippen im Fenster „Atlas-Abfrage“: lieber keine Vorschläge als die IDE aufhalten.
   /// </summary>
   cQuerySymbolTimeoutMs = 1500;
-
-var
-  GStarted: Boolean;
 
 /// <summary>Abbrechbare Anfrage an den laufenden Server (startet keinen) über AScope; die Antwort nur, solange das
 /// Modul angemeldet ist. Eigene Routine, damit die anonyme Methode nur den Scope festhält.</summary>
@@ -138,46 +120,12 @@ begin
   Result.WriteValue := WriteQueryValue;
 end;
 
-{ TAtlasSearchQuery }
-
-class procedure TAtlasSearchQuery.Start(const AScope: IAtlasModuleScope);
+function NewCodeQuery(const AScope: IAtlasModuleScope): TAtlasIdeCodeQuery;
 var
   mModel: IAtlasQueryModel;
 begin
   mModel := TAtlasQueryModel.Create;
-  TAtlasIdeCodeQuery.Install(Requester(AScope), QuerySymbols(mModel), mModel, QueryProjectFile);
-  GStarted := True;
-end;
-
-class procedure TAtlasSearchQuery.Stop;
-begin
-  GStarted := False;
-  TAtlasIdeCodeQuery.Uninstall;
-end;
-
-class function TAtlasSearchQuery.Started: Boolean;
-begin
-  Result := GStarted;
-end;
-
-class procedure TAtlasSearchQuery.Show;
-begin
-  TAtlasIdeCodeQuery.ShowWindow;
-end;
-
-class function TAtlasSearchQuery.Enabled: Boolean;
-begin
-  Result := TAtlasIdeCodeQuery.Enabled;
-end;
-
-class procedure TAtlasSearchQuery.ApplySettings;
-begin
-  TAtlasIdeCodeQuery.ApplySettings;
-end;
-
-class procedure TAtlasSearchQuery.ThemeChanged;
-begin
-  TAtlasIdeCodeQuery.ThemeChanged;
+  Result := TAtlasIdeCodeQuery.Create(Requester(AScope), QuerySymbols(mModel), mModel, QueryProjectFile);
 end;
 
 end.

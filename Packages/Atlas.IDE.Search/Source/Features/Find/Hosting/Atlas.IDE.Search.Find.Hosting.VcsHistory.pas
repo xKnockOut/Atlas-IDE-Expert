@@ -13,56 +13,106 @@
 /// Ein Lauf (THistoryRun) hält Suche, Stand und Ziel zusammen; der Lauf der Leiste ist der aktuelle, „Neu suchen“
 /// einer festgehaltenen Liste (#2292) hat seinen eigenen und schreibt in deren Reiter. Dort setzt ihn kein Enter fort:
 /// Er läuft ohne Pause bis zum Ende, bis der Reiter geschlossen oder erneut „Neu suchen“ gewählt wird. Die Antworten
-/// des Servers erreichen einen Lauf nur, solange das Modul angemeldet ist (RunFindCommand). Nur im Hauptthread.
+/// des Servers erreichen einen Lauf nur, solange das Modul angemeldet ist (RunFindCommand) und die Suche läuft: Läufe
+/// und Antworten können TAtlasIdeSearchVcsHistory überleben und prüfen zuerst seine Marke. Nur im Hauptthread.
 /// </remarks>
 unit Atlas.IDE.Search.Find.Hosting.VcsHistory;
 
 interface
 
 uses
-  Atlas.IDE.Search.Find.Contract;
+  System.SysUtils,
+  Atlas.Plugin.Diagnostics.MainThread,
+  Atlas.IDE.Search.Find.Contract,
+  Atlas.IDE.Search.Find.Contract.VcsHistory,
+  Atlas.IDE.Search.Find.Hosting.Counter,
+  Atlas.IDE.Search.Find.Hosting.MessageList,
+  Atlas.IDE.Search.Find.Hosting.Session;
 
 type
+  /// <summary>Ein Lauf der Suche im Verlauf.</summary>
+  IAtlasHistoryRun = interface
+    ['{0B6A5D3E-7F42-4C8A-9E15-D83B6F20A9C7}']
+    /// <summary>Beginnen bzw. fortsetzen; False, wenn er läuft oder nichts mehr zu tun hat.</summary>
+    function Go: Boolean;
+    /// <summary>Anhalten, sobald die laufende Scheibe fertig ist.</summary>
+    procedure Cancel;
+    /// <summary>Nichts mehr schreiben, auch nicht die ausstehende Antwort. Lief er noch, steht vorher in der Liste,
+    /// dass er angehalten hat.</summary>
+    procedure Abandon;
+    /// <summary>Reiter der festgehaltenen Liste; '' für den Lauf der Leiste.</summary>
+    function Group: string;
+    /// <summary>Antwort AJson des Servers auf eine Scheibe.</summary>
+    procedure Take(const AJson: string);
+    /// <summary>Läuft gerade eine Scheibe?</summary>
+    function Running: Boolean;
+    /// <summary>Gefundene Commits und wie weit die Suche ist.</summary>
+    function State: TAtlasVcsHistoryState;
+    /// <summary>Gehört der Lauf zur Suche AQuery?</summary>
+    function Matches(const AQuery: TAtlasSearchQuery): Boolean;
+    /// <summary>Unterschied des Commits ACommit in seiner Datei AFile öffnen.</summary>
+    procedure OpenChange(ACommit, AFile: Integer);
+  end;
+
+  /// <summary>Suche im Verlauf der Versionsverwaltung: Läufe der Leiste und von „Neu suchen“.</summary>
   TAtlasIdeSearchVcsHistory = class
+  private
+    FSession: TAtlasIdeSearchSession;
+    FMessages: TAtlasIdeSearchMessages;
+    FCounter: TAtlasIdeSearchCounter;
+    // Gilt bis zur Freigabe; Antworten des Servers und Meldungen im Reiter prüfen sie zuerst.
+    FAlive: IAtlasRequestAlive;
+    // Lauf der Leiste; nil ohne begonnene Suche.
+    FCurrent: IAtlasHistoryRun;
+    // Läufe von „Neu suchen“, höchstens einer je festgehaltener Liste.
+    FRenewed: TArray<IAtlasHistoryRun>;
+    // Nummer der letzten Anfrage nach einem Unterschied: Nur ihre Antwort öffnet das Fenster.
+    FChangeRequest: Integer;
+    /// <summary>Knopf „Zuletzt entfernt“ der Leiste zum Lauf ARun (nil = keiner).</summary>
+    procedure ShowLastRemovedButton(const ARun: IAtlasHistoryRun);
+    /// <summary>Knöpfe „Zuletzt entfernt“ und „Abbrechen“ der Leiste zum Lauf ARun (nil = keiner).</summary>
+    procedure ShowButtons(const ARun: IAtlasHistoryRun);
+    /// <summary>Unterschied AChange im Fenster zeigen, an der Stelle des Suchtexts.</summary>
+    procedure ShowChange(const ATitle: string; const AChange: TAtlasVcsHistoryChange);
   public
+    /// <summary>Suche im Verlauf für ASession; AMessages listet, ACounter zählt.</summary>
+    constructor Create(ASession: TAtlasIdeSearchSession; AMessages: TAtlasIdeSearchMessages;
+      ACounter: TAtlasIdeSearchCounter);
+    /// <summary>Wie Release; danach öffnet auch keine Meldung mehr einen Unterschied.</summary>
+    destructor Destroy; override;
     /// <summary>Suche der Leiste im Verlauf beginnen oder eine angehaltene fortsetzen. False, wenn sie schon läuft
     /// oder fertig in der Liste steht.</summary>
-    class function List: Boolean; static;
+    function List: Boolean;
     /// <summary>Festgehaltene Liste AList neu füllen („Neu suchen“, #2292).</summary>
-    class procedure Renew(const AList: TAtlasSearchList); static;
+    procedure Renew(const AList: TAtlasSearchList);
     /// <summary>Laufende Suche anhalten; die Liste behält, was da ist.</summary>
-    class procedure Cancel; static;
+    procedure Cancel;
     /// <summary>Lauf der Leiste vergessen, wenn er nicht zur letzten Suche gehört. Eine laufende Suche im ganzen
     /// Repository läuft weiter, wenn nur der Reiter im Editor gewechselt hat.</summary>
-    class procedure Follow; static;
+    procedure Follow;
     /// <summary>Lauf der Leiste beenden und vergessen (Leiste geschlossen).</summary>
-    class procedure Drop; static;
+    procedure Drop;
     /// <summary>Knöpfe der Leiste zum aktuellen Lauf zeigen. Sucht die Leiste gerade über Dateien (AFiles), gehört
     /// „Abbrechen“ dieser Suche und bleibt, wie es ist.</summary>
-    class procedure ShowState(AFiles: Boolean); static;
+    procedure ShowState(AFiles: Boolean);
     /// <summary>Alle Läufe beenden und vergessen, auch die von „Neu suchen“ (Entladen, Einstellung aus). Eine
     /// ausstehende Antwort öffnet auch keinen Unterschied mehr.</summary>
-    class procedure Release; static;
+    procedure Release;
     /// <summary>Unterschied des jüngsten Commits zeigen, der den Suchtext entfernt hat.</summary>
-    class procedure ShowLastRemoved; static;
+    procedure ShowLastRemoved;
   end;
 
 implementation
 
 uses
-  System.SysUtils,
   System.Classes,
   System.Math,
   ToolsAPI,
   Atlas.Text.PathKeys,
   Atlas.Plugin.Lsp.Session,
   Atlas.Vcl.Forms.DiffView,
-  Atlas.IDE.Search.Find.Contract.VcsHistory,
-  Atlas.IDE.Search.Find.Hosting.Counter,
   Atlas.IDE.Search.Find.Hosting.CustomMessage,
-  Atlas.IDE.Search.Find.Hosting.MessageList,
   Atlas.IDE.Search.Find.Hosting.Services,
-  Atlas.IDE.Search.Find.Hosting.Session,
   Atlas.IDE.Search.Find.Hosting.Texts;
 
 const
@@ -82,30 +132,11 @@ const
   cIndent = '        ';
 
 type
-  /// <summary>Ein Lauf der Suche im Verlauf.</summary>
-  IHistoryRun = interface
-    ['{0B6A5D3E-7F42-4C8A-9E15-D83B6F20A9C7}']
-    /// <summary>Beginnen bzw. fortsetzen; False, wenn er läuft oder nichts mehr zu tun hat.</summary>
-    function Go: Boolean;
-    /// <summary>Anhalten, sobald die laufende Scheibe fertig ist.</summary>
-    procedure Cancel;
-    /// <summary>Nichts mehr schreiben, auch nicht die ausstehende Antwort. Lief er noch, steht vorher in der Liste,
-    /// dass er angehalten hat.</summary>
-    procedure Abandon;
-    /// <summary>Reiter der festgehaltenen Liste; '' für den Lauf der Leiste.</summary>
-    function Group: string;
-    /// <summary>Antwort des Servers auf eine Scheibe.</summary>
-    procedure Take(const AJson: string);
-    function Running: Boolean;
-    function State: TAtlasVcsHistoryState;
-    /// <summary>Gehört der Lauf zur Suche AQuery?</summary>
-    function Matches(const AQuery: TAtlasSearchQuery): Boolean;
-    /// <summary>Unterschied des Commits ACommit in seiner Datei AFile öffnen.</summary>
-    procedure OpenChange(ACommit, AFile: Integer);
-  end;
-
-  THistoryRun = class(TInterfacedObject, IHistoryRun)
+  /// <summary>Lauf der Suche für AOwner; kann ihn überleben (ausstehende Antwort, Meldung im Reiter).</summary>
+  THistoryRun = class(TInterfacedObject, IAtlasHistoryRun)
   private
+    FOwner: TAtlasIdeSearchVcsHistory;
+    FAlive: IAtlasRequestAlive;
     FQuery: TAtlasSearchQuery;
     FUri: string;
     // Reiter der festgehaltenen Liste; '' = „Atlas-Suche“, der Lauf der Leiste.
@@ -140,7 +171,8 @@ type
     procedure ShowInBar;
     function ElapsedMs: UInt64;
   public
-    constructor Create(const AQuery: TAtlasSearchQuery; const AGroup: string);
+    /// <summary>Lauf für AQuery; AGroup ist der Reiter der festgehaltenen Liste ('' = Lauf der Leiste).</summary>
+    constructor Create(AOwner: TAtlasIdeSearchVcsHistory; const AQuery: TAtlasSearchQuery; const AGroup: string);
     /// <inheritdoc/>
     function Go: Boolean;
     /// <inheritdoc/>
@@ -161,14 +193,6 @@ type
     procedure OpenChange(ACommit, AFile: Integer);
   end;
 
-var
-  /// <summary>Lauf der Leiste; nil ohne begonnene Suche.</summary>
-  GCurrent: IHistoryRun;
-  /// <summary>Läufe von „Neu suchen“, höchstens einer je festgehaltener Liste.</summary>
-  GRenewed: TArray<IHistoryRun>;
-  /// <summary>Nummer der letzten Anfrage nach einem Unterschied: Nur ihre Antwort öffnet das Fenster.</summary>
-  GChangeRequest: Integer;
-
 /// <summary>„3 Commits mit Änderungen“.</summary>
 function CommitsText(ACount: Integer): string;
 begin
@@ -182,41 +206,8 @@ begin
   end;
 end;
 
-/// <summary>Knopf „Zuletzt entfernt“ der Leiste zum Lauf ARun (nil = keiner).</summary>
-procedure ShowLastRemovedButton(const ARun: IHistoryRun);
-begin
-  if TAtlasIdeSearchSession.Bar <> nil then
-  begin
-    TAtlasIdeSearchSession.Bar.Parts.LastRemovedButton.Visible := (ARun <> nil) and (ARun.State.LastRemoved >= 0);
-  end;
-end;
-
-/// <summary>Knöpfe „Zuletzt entfernt“ und „Abbrechen“ der Leiste zum Lauf ARun (nil = keiner).</summary>
-procedure ShowButtons(const ARun: IHistoryRun);
-begin
-  if TAtlasIdeSearchSession.Bar = nil then
-  begin
-    Exit;
-  end;
-  ShowLastRemovedButton(ARun);
-  TAtlasIdeSearchSession.Bar.SetSearching((ARun <> nil) and ARun.Running);
-end;
-
-/// <summary>Unterschied AChange im Fenster zeigen, an der Stelle des Suchtexts.</summary>
-procedure ShowChange(const ATitle: string; const AChange: TAtlasVcsHistoryChange);
-begin
-  if AChange.Found and (Length(AChange.Lines) > 0) then
-  begin
-    TAtlasUndoDiffView.ExecuteAt(ATitle, AChange.Lines, AChange.Line);
-  end
-  else
-  begin
-    TAtlasIdeSearchSession.Tell(TAtlasFindStrings.Text(TAtlasFindTextId.HistoryChangeMissing));
-  end;
-end;
-
 /// <summary>Doppelklick auf eine Zeile von ARun; eigene Routine, damit jede Zeile ihre eigenen Werte hält.</summary>
-function Opener(const ARun: IHistoryRun; ACommit, AFile: Integer): TProc;
+function Opener(const ARun: IAtlasHistoryRun; ACommit, AFile: Integer): TProc;
 begin
   Result :=
     procedure
@@ -227,9 +218,12 @@ end;
 
 { THistoryRun }
 
-constructor THistoryRun.Create(const AQuery: TAtlasSearchQuery; const AGroup: string);
+constructor THistoryRun.Create(AOwner: TAtlasIdeSearchVcsHistory; const AQuery: TAtlasSearchQuery;
+  const AGroup: string);
 begin
   inherited Create;
+  FOwner := AOwner;
+  FAlive := AOwner.FAlive;
   FQuery := AQuery;
   FUri := TLspSession.PathToUri(AQuery.FileName);
   FGroup := AGroup;
@@ -272,7 +266,7 @@ begin
   begin
     IntoList(WriteTitle);
     // Im Reiter steht jetzt der Verlauf: Dieselbe Suche in der Unit baut ihre Liste wieder auf.
-    TAtlasIdeSearchSession.ListedKey := '';
+    FOwner.FSession.ListedKey := '';
   end;
   FRunning := True;
   FCancelled := False;
@@ -299,7 +293,7 @@ end;
 
 procedure THistoryRun.NextSlice;
 var
-  mSelf: IHistoryRun;
+  mSelf: IAtlasHistoryRun;
 begin
   // Die ausstehende Antwort hält den Lauf am Leben, auch wenn die Leiste ihn schon vergessen hat.
   mSelf := Self;
@@ -318,7 +312,7 @@ procedure THistoryRun.Take(const AJson: string);
 var
   mFrom: Integer;
 begin
-  if FAbandoned then
+  if not FAlive.Alive or FAbandoned then
   begin
     Exit;
   end;
@@ -362,14 +356,14 @@ begin
   begin
     Exit;
   end;
-  TAtlasIdeSearchSession.HistoryCounter := CommitsText(Length(FState.Commits));
+  FOwner.FSession.HistoryCounter := CommitsText(Length(FState.Commits));
   if FRunning then
   begin
-    TAtlasIdeSearchSession.HistoryCounter := TAtlasFindStrings.Fmt(TAtlasFindTextId.HistoryRunning,
-      [TAtlasIdeSearchSession.HistoryCounter, FState.Checked, FState.Total]);
+    FOwner.FSession.HistoryCounter := TAtlasFindStrings.Fmt(TAtlasFindTextId.HistoryRunning,
+      [FOwner.FSession.HistoryCounter, FState.Checked, FState.Total]);
   end;
-  ShowButtons(Self);
-  TAtlasIdeSearchCounter.Update;
+  FOwner.ShowButtons(Self);
+  FOwner.FCounter.Update;
 end;
 
 procedure THistoryRun.IntoList(const AProc: TProc);
@@ -384,7 +378,7 @@ begin
   end
   else if ListExists then
   begin
-    TAtlasIdeSearchMessages.Into(FGroup, AProc);
+    FOwner.FMessages.Into(FGroup, AProc);
   end
   else
   begin
@@ -409,7 +403,7 @@ begin
   begin
     mPlace := TAtlasFindStrings.Text(TAtlasFindTextId.HistoryRepository);
   end;
-  TAtlasIdeSearchMessages.Start(TAtlasFindStrings.Fmt(TAtlasFindTextId.HistoryTitle, [FQuery.Text,
+  FOwner.FMessages.Start(TAtlasFindStrings.Fmt(TAtlasFindTextId.HistoryTitle, [FQuery.Text,
     TAtlasIdeSearchSession.IdentifierModeOf(FQuery), mPlace,
     Length(FindLogic.SearchText(FQuery.FileName, FindCurrentText(FQuery.FileName), FQuery).Hits)]));
 end;
@@ -456,7 +450,7 @@ begin
   end;
   if Length(mCommit.Files) > cMaxFiles then
   begin
-    TAtlasIdeSearchMessages.AddTitle(cIndent + TAtlasFindStrings.Fmt(TAtlasFindTextId.HistoryMoreFiles,
+    FOwner.FMessages.AddTitle(cIndent + TAtlasFindStrings.Fmt(TAtlasFindTextId.HistoryMoreFiles,
       [Length(mCommit.Files) - cMaxFiles]));
   end;
 end;
@@ -464,13 +458,13 @@ end;
 procedure THistoryRun.WriteLine(const AText: string; ACommit, AFile: Integer);
 begin
   // Eine festgehaltene Liste zeigt die Zeile als Text.
-  TAtlasIdeSearchMessages.AddCustom(TAtlasSearchCustomMessage.Create(AText, Opener(Self, ACommit, AFile)) as
+  FOwner.FMessages.AddCustom(TAtlasSearchCustomMessage.Create(AText, Opener(Self, ACommit, AFile)) as
     IOTACustomMessage, TAtlasSearchListLine.Title(AText));
 end;
 
 procedure THistoryRun.WritePaused;
 begin
-  TAtlasIdeSearchMessages.AddTitle(TAtlasFindStrings.Fmt(TAtlasFindTextId.HistoryPaused,
+  FOwner.FMessages.AddTitle(TAtlasFindStrings.Fmt(TAtlasFindTextId.HistoryPaused,
     [CommitsText(Length(FState.Commits)), FState.Checked, FState.Total, Integer(ElapsedMs div MSecsPerSec)]));
 end;
 
@@ -481,33 +475,32 @@ begin
   mCommits := CommitsText(Length(FState.Commits));
   case FState.Status of
     TAtlasVcsHistoryStatus.NoVcs:
-      TAtlasIdeSearchMessages.AddTitle(FState.Message);
+      FOwner.FMessages.AddTitle(FState.Message);
     TAtlasVcsHistoryStatus.Failed:
       if FState.Message <> '' then
       begin
-        TAtlasIdeSearchMessages.AddTitle(FState.Message);
+        FOwner.FMessages.AddTitle(FState.Message);
       end
       else
       begin
-        TAtlasIdeSearchMessages.AddTitle(TAtlasFindStrings.Text(TAtlasFindTextId.HistoryFailed));
+        FOwner.FMessages.AddTitle(TAtlasFindStrings.Text(TAtlasFindTextId.HistoryFailed));
       end;
     TAtlasVcsHistoryStatus.Finished:
-      TAtlasIdeSearchMessages.AddTitle(TAtlasFindStrings.Fmt(TAtlasFindTextId.HistoryDone, [mCommits,
-        FState.Checked]));
+      FOwner.FMessages.AddTitle(TAtlasFindStrings.Fmt(TAtlasFindTextId.HistoryDone, [mCommits, FState.Checked]));
   else
     WritePaused;
     if FGroup = '' then
     begin
-      TAtlasIdeSearchMessages.AddTitle(TAtlasFindStrings.Text(TAtlasFindTextId.HistoryContinue));
+      FOwner.FMessages.AddTitle(TAtlasFindStrings.Text(TAtlasFindTextId.HistoryContinue));
     end;
   end;
   if FState.Shallow and (FState.Status = TAtlasVcsHistoryStatus.Finished) then
   begin
-    TAtlasIdeSearchMessages.AddTitle(TAtlasFindStrings.Text(TAtlasFindTextId.HistoryShallow));
+    FOwner.FMessages.AddTitle(TAtlasFindStrings.Text(TAtlasFindTextId.HistoryShallow));
   end;
   if (FState.Hint <> '') and (FState.Status = TAtlasVcsHistoryStatus.Finished) then
   begin
-    TAtlasIdeSearchMessages.AddTitle(FState.Hint);
+    FOwner.FMessages.AddTitle(FState.Hint);
   end;
 end;
 
@@ -516,51 +509,111 @@ var
   mCommit: TAtlasVcsHistoryCommit;
   mTitle: string;
   mRequest: Integer;
+  mOwner: TAtlasIdeSearchVcsHistory;
+  mAlive: IAtlasRequestAlive;
 begin
+  // Die Meldung im Reiter kann die Suche überleben.
+  if not FAlive.Alive then
+  begin
+    Exit;
+  end;
   mCommit := FState.Commits[ACommit];
   if (AFile < 0) or (AFile > High(mCommit.Files)) then
   begin
     Exit;
   end;
   mTitle := FindVcsHistory.CommitLine(mCommit, TAtlasFindStrings.Text(TAtlasFindTextId.HistoryMoved), False);
-  Inc(GChangeRequest);
-  mRequest := GChangeRequest;
+  // Die Antwort kann diesen Lauf und die Suche überleben: nur lokale Werte fangen.
+  mOwner := FOwner;
+  mAlive := FAlive;
+  Inc(mOwner.FChangeRequest);
+  mRequest := mOwner.FChangeRequest;
   if not RunFindCommand(cChangeCommand, FindVcsHistory.ChangeArguments(FQuery, FUri, mCommit.Revision,
     mCommit.Files[AFile].Path), cTimeoutMs,
     procedure(AJson: string)
     begin
       // Überholt oder Suche ausgeschaltet: Sonst lägen zwei modale Fenster übereinander, und den Dienst gibt es
       // nicht mehr.
-      if mRequest = GChangeRequest then
+      if mAlive.Alive and (mRequest = mOwner.FChangeRequest) then
       begin
-        ShowChange(mTitle, FindVcsHistory.ReadChange(AJson));
+        mOwner.ShowChange(mTitle, FindVcsHistory.ReadChange(AJson));
       end;
     end) then
   begin
-    TAtlasIdeSearchSession.Tell(TAtlasFindStrings.Text(TAtlasFindTextId.HistoryFailed));
+    FOwner.FSession.Tell(TAtlasFindStrings.Text(TAtlasFindTextId.HistoryFailed));
   end;
 end;
 
 { TAtlasIdeSearchVcsHistory }
 
-class function TAtlasIdeSearchVcsHistory.List: Boolean;
+constructor TAtlasIdeSearchVcsHistory.Create(ASession: TAtlasIdeSearchSession; AMessages: TAtlasIdeSearchMessages;
+  ACounter: TAtlasIdeSearchCounter);
 begin
-  Follow;
-  if GCurrent = nil then
-  begin
-    GCurrent := THistoryRun.Create(TAtlasIdeSearchSession.Last, '');
-  end;
-  Result := GCurrent.Go;
+  inherited Create;
+  FSession := ASession;
+  FMessages := AMessages;
+  FCounter := ACounter;
+  FAlive := TAtlasRequestAlive.Create;
 end;
 
-class procedure TAtlasIdeSearchVcsHistory.Renew(const AList: TAtlasSearchList);
+destructor TAtlasIdeSearchVcsHistory.Destroy;
+begin
+  Release;
+  if FAlive <> nil then
+  begin
+    FAlive.Kill;
+  end;
+  inherited Destroy;
+end;
+
+procedure TAtlasIdeSearchVcsHistory.ShowLastRemovedButton(const ARun: IAtlasHistoryRun);
+begin
+  if FSession.Bar <> nil then
+  begin
+    FSession.Bar.Parts.LastRemovedButton.Visible := (ARun <> nil) and (ARun.State.LastRemoved >= 0);
+  end;
+end;
+
+procedure TAtlasIdeSearchVcsHistory.ShowButtons(const ARun: IAtlasHistoryRun);
+begin
+  if FSession.Bar = nil then
+  begin
+    Exit;
+  end;
+  ShowLastRemovedButton(ARun);
+  FSession.Bar.SetSearching((ARun <> nil) and ARun.Running);
+end;
+
+procedure TAtlasIdeSearchVcsHistory.ShowChange(const ATitle: string; const AChange: TAtlasVcsHistoryChange);
+begin
+  if AChange.Found and (Length(AChange.Lines) > 0) then
+  begin
+    TAtlasUndoDiffView.ExecuteAt(ATitle, AChange.Lines, AChange.Line);
+  end
+  else
+  begin
+    FSession.Tell(TAtlasFindStrings.Text(TAtlasFindTextId.HistoryChangeMissing));
+  end;
+end;
+
+function TAtlasIdeSearchVcsHistory.List: Boolean;
+begin
+  Follow;
+  if FCurrent = nil then
+  begin
+    FCurrent := THistoryRun.Create(Self, FSession.Last, '');
+  end;
+  Result := FCurrent.Go;
+end;
+
+procedure TAtlasIdeSearchVcsHistory.Renew(const AList: TAtlasSearchList);
 var
-  mRun: IHistoryRun;
-  mRunning: TArray<IHistoryRun>;
+  mRun: IAtlasHistoryRun;
+  mRunning: TArray<IAtlasHistoryRun>;
 begin
   // Ein zweiter Lauf schriebe in denselben Reiter.
   mRunning := nil;
-  for mRun in GRenewed do
+  for mRun in FRenewed do
   begin
     if mRun.Group = AList.Name then
     begin
@@ -571,77 +624,77 @@ begin
       mRunning := mRunning + [mRun];
     end;
   end;
-  mRun := THistoryRun.Create(AList.Query, AList.Name);
-  GRenewed := mRunning + [mRun];
+  mRun := THistoryRun.Create(Self, AList.Query, AList.Name);
+  FRenewed := mRunning + [mRun];
   mRun.Go;
 end;
 
-class procedure TAtlasIdeSearchVcsHistory.Cancel;
+procedure TAtlasIdeSearchVcsHistory.Cancel;
 begin
-  if GCurrent <> nil then
+  if FCurrent <> nil then
   begin
-    GCurrent.Cancel;
+    FCurrent.Cancel;
   end;
 end;
 
-class procedure TAtlasIdeSearchVcsHistory.Follow;
+procedure TAtlasIdeSearchVcsHistory.Follow;
 begin
-  if (GCurrent <> nil) and not GCurrent.Matches(TAtlasIdeSearchSession.Last) then
+  if (FCurrent <> nil) and not FCurrent.Matches(FSession.Last) then
   begin
     Drop;
   end;
 end;
 
-class procedure TAtlasIdeSearchVcsHistory.Drop;
+procedure TAtlasIdeSearchVcsHistory.Drop;
 begin
-  if GCurrent <> nil then
+  if FCurrent <> nil then
   begin
-    GCurrent.Abandon;
-    GCurrent := nil;
-    TAtlasIdeSearchSession.HistoryCounter := '';
+    FCurrent.Abandon;
+    FCurrent := nil;
+    FSession.HistoryCounter := '';
     ShowButtons(nil);
   end;
 end;
 
-class procedure TAtlasIdeSearchVcsHistory.ShowState(AFiles: Boolean);
+procedure TAtlasIdeSearchVcsHistory.ShowState(AFiles: Boolean);
 begin
   if AFiles then
   begin
-    ShowLastRemovedButton(GCurrent);
+    ShowLastRemovedButton(FCurrent);
   end
   else
   begin
-    ShowButtons(GCurrent);
+    ShowButtons(FCurrent);
   end;
 end;
 
-class procedure TAtlasIdeSearchVcsHistory.Release;
+procedure TAtlasIdeSearchVcsHistory.Release;
 var
-  mRun: IHistoryRun;
+  mRun: IAtlasHistoryRun;
 begin
-  Inc(GChangeRequest);
+  Inc(FChangeRequest);
   Drop;
-  for mRun in GRenewed do
+  for mRun in FRenewed do
   begin
     mRun.Abandon;
   end;
-  GRenewed := nil;
+  FRenewed := nil;
 end;
 
-class procedure TAtlasIdeSearchVcsHistory.ShowLastRemoved;
+procedure TAtlasIdeSearchVcsHistory.ShowLastRemoved;
 var
   mState: TAtlasVcsHistoryState;
   mIndex: Integer;
 begin
-  if GCurrent = nil then
+  if FCurrent = nil then
   begin
     Exit;
   end;
-  mState := GCurrent.State;
+  mState := FCurrent.State;
   mIndex := mState.LastRemoved;
   if mIndex >= 0 then
   begin
-    GCurrent.OpenChange(mIndex, mState.Commits[mIndex].MainFile);
+    FCurrent.OpenChange(mIndex, mState.Commits[mIndex].MainFile);
   end;
 end;
 

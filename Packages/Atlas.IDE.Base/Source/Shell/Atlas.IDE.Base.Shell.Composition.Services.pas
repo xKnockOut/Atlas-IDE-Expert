@@ -84,14 +84,6 @@ begin
   RequestStatusRefresh;
 end;
 
-procedure ShowKeyMap;
-begin
-  if KeyMap <> nil then
-  begin
-    KeyMap.ShowAll;
-  end;
-end;
-
 function FileSnippets: TAtlasSnippetList;
 begin
   Result := TAtlasIdeSnippets.FileSnippets;
@@ -134,7 +126,7 @@ begin
       ExecutePaletteCommand(AId);
     end;
   AServices.ShowPalette := ShowPalette;
-  AServices.ShowKeyMap := ShowKeyMap;
+  AServices.ShowKeyMap := ShowAllKeys;
   AServices.HideSetting := HideSetting;
   AServices.FileSnippets := FileSnippets;
   AServices.OpenOptions := OpenAtlasOptions;

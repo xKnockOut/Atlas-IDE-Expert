@@ -22,6 +22,8 @@
 /// erreichen das Modul nur, solange es angemeldet ist (Regel 3).
 /// Abmelden in der Finalisierung, solange Base läuft (Regel 5); passt die
 /// Vertragsversion von Base nicht, meldet sich das Modul nicht an (Regel 7).
+/// Die Objekte der Teile (TAtlasIdeSearch, TAtlasIdeUnitSearch, TAtlasIdeCodeQuery) gehören dieser Unit: Der Start
+/// legt sie an, der Stopp gibt sie frei; Befehle ohne laufenden Teil tun nichts.
 /// Modulklasse, Befehle, Menü und Tasten stehen in Atlas.IDE.Search.Adapters.Module.</remarks>
 unit Atlas.IDE.Search.Shell.Composition;
 
@@ -33,7 +35,7 @@ uses
   System.SysUtils,
   System.Classes,
   Atlas.IDE.Search.Find.Hosting.Settings,
-  Atlas.IDE.Search.Shell.SettingsSection,
+  Atlas.IDE.Search.Shell.SettingsSections,
   Atlas.IDE.Search.Shell.Texts,
   Atlas.Text.Product.Version,
   Atlas.IDE.Base.Foundation.Modules,
@@ -50,6 +52,8 @@ uses
   Atlas.IDE.Search.Shell.Services,
   Atlas.IDE.Search.Find.Hosting.Commands,
   Atlas.IDE.Search.UnitSearch.Hosting.Commands,
+  Atlas.IDE.Search.Query.Hosting.Service,
+  Atlas.IDE.Search.OutputSource.Hosting.Service,
   Atlas.IDE.Search.Shell.Query,
   Atlas.IDE.Search.Shell.BookmarkHits,
   Atlas.IDE.Search.Shell.Activity,
@@ -60,8 +64,12 @@ uses
 
 var
   GScope: IAtlasModuleScope;
-  GSearchStarted: Boolean;
-  GUnitSearchStarted: Boolean;
+  // Die Teile der Feature-Tabelle; nil, solange sie nicht laufen.
+  GSearch: TAtlasIdeSearch;
+  GUnitSearch: TAtlasIdeUnitSearch;
+  GQuery: TAtlasIdeCodeQuery;
+  // Herkunft einer Ausgabe; lebt von der An- bis zur Abmeldung, damit der letzte Text einen Stopp übersteht.
+  GOutput: TAtlasOutputSearch;
 
 { Gemeinsam }
 
@@ -79,7 +87,7 @@ end;
 
 function SearchNext(ABackward: Boolean): Boolean;
 begin
-  Result := TAtlasIdeSearch.TryNext(ABackward);
+  Result := (GSearch <> nil) and GSearch.TryNext(ABackward);
 end;
 
 function ExitPointNext(ABackward: Boolean): Boolean;
@@ -130,15 +138,14 @@ end;
 procedure StartSearch;
 begin
   UseFindServices(FindServices);
-  TAtlasIdeSearch.Install;
-  GSearchStarted := True;
+  GSearch := TAtlasIdeSearch.Create;
 end;
 
 /// <summary>Zusatzquelle der Palette mit „?“ (#2294); nil, solange die Suche nicht läuft.</summary>
 function MeaningPaletteSource: IAtlasPaletteSource;
 begin
   Result := nil;
-  if GSearchStarted then
+  if GSearch <> nil then
   begin
     Result := TAtlasSearchMeaning.PaletteSource(GScope);
   end;
@@ -147,24 +154,111 @@ end;
 /// <summary>Herkunft einer Ausgabe (#2613); nur, solange die Suche läuft.</summary>
 procedure FindOutputSource;
 begin
-  if GSearchStarted then
+  if GSearch <> nil then
   begin
-    TAtlasSearchOutput.Run(GScope);
+    GOutput.Run;
   end;
 end;
 
 procedure StopSearch;
 begin
-  GSearchStarted := False;
   TAtlasSearchMeaning.Release;
   TAtlasSearchOutput.Release;
-  TAtlasIdeSearch.Uninstall;
+  FreeAndNil(GSearch);
   UseFindServices(Default(TAtlasFindServices));
 end;
 
 function SearchStarted: Boolean;
 begin
-  Result := GSearchStarted;
+  Result := GSearch <> nil;
+end;
+
+function RunningSearch: TAtlasIdeSearch;
+begin
+  Result := GSearch;
+end;
+
+// Befehle der Suche: nichts, solange sie nicht läuft.
+procedure ShowSearch;
+begin
+  if GSearch <> nil then
+  begin
+    GSearch.Show;
+  end;
+end;
+
+procedure ShowInMethod;
+begin
+  if GSearch <> nil then
+  begin
+    GSearch.ShowInMethod;
+  end;
+end;
+
+procedure ShowReplace;
+begin
+  if GSearch <> nil then
+  begin
+    GSearch.ShowReplace;
+  end;
+end;
+
+procedure FindNext;
+begin
+  if GSearch <> nil then
+  begin
+    GSearch.FindNext;
+  end;
+end;
+
+procedure FindPrevious;
+begin
+  if GSearch <> nil then
+  begin
+    GSearch.FindPrevious;
+  end;
+end;
+
+procedure ClearHighlights;
+begin
+  if GSearch <> nil then
+  begin
+    GSearch.ClearHighlights;
+  end;
+end;
+
+procedure KeepResults;
+begin
+  if GSearch <> nil then
+  begin
+    GSearch.KeepResults;
+  end;
+end;
+
+procedure ShowKeptResults;
+begin
+  if GSearch <> nil then
+  begin
+    GSearch.ShowKeptResults;
+  end;
+end;
+
+procedure SelectAllHits;
+begin
+  if GSearch <> nil then
+  begin
+    GSearch.SelectAll;
+  end;
+end;
+
+procedure BookmarkHits;
+begin
+  TAtlasSearchBookmarkHits.Run(GSearch);
+end;
+
+function BookmarkHitsVisible: Boolean;
+begin
+  Result := TAtlasSearchBookmarkHits.Visible(GSearch);
 end;
 
 { Units suchen (#777) }
@@ -186,50 +280,66 @@ end;
 procedure StartUnitSearch;
 begin
   // Übernimmt Strg+F12, solange die Einstellungen es wollen.
-  TAtlasIdeUnitSearch.Install(UnitSearchServices);
-  GUnitSearchStarted := True;
+  GUnitSearch := TAtlasIdeUnitSearch.Create(UnitSearchServices);
 end;
 
 procedure StopUnitSearch;
 begin
-  GUnitSearchStarted := False;
-  TAtlasIdeUnitSearch.Uninstall;
+  FreeAndNil(GUnitSearch);
 end;
 
 function UnitSearchStarted: Boolean;
 begin
-  Result := GUnitSearchStarted;
+  Result := GUnitSearch <> nil;
 end;
 
-// Show ist überladen: eigene Routinen statt Methodenzeiger.
+// Befehle von „Units suchen“: nichts, solange der Teil nicht läuft.
 procedure ShowUnitSearch;
 begin
-  TAtlasIdeUnitSearch.Show;
+  if GUnitSearch <> nil then
+  begin
+    GUnitSearch.Show;
+  end;
 end;
 
 procedure ShowUnitSearchIde;
 begin
-  TAtlasIdeUnitSearch.ShowIdeDialog;
+  if GUnitSearch <> nil then
+  begin
+    GUnitSearch.ShowIdeDialog;
+  end;
 end;
 
 procedure ShowUseUnit;
 begin
-  TAtlasIdeUnitSearch.ShowUseUnit;
+  if GUnitSearch <> nil then
+  begin
+    GUnitSearch.ShowUseUnit;
+  end;
 end;
 
 procedure ShowUseUnitIde;
 begin
-  TAtlasIdeUnitSearch.ShowUseUnitIdeDialog;
+  if GUnitSearch <> nil then
+  begin
+    GUnitSearch.ShowUseUnitIdeDialog;
+  end;
 end;
 
 procedure ShowForms;
 begin
-  TAtlasIdeUnitSearch.ShowForms;
+  if GUnitSearch <> nil then
+  begin
+    GUnitSearch.ShowForms;
+  end;
 end;
 
 procedure ShowFormsIde;
 begin
-  TAtlasIdeUnitSearch.ShowFormsIdeDialog;
+  if GUnitSearch <> nil then
+  begin
+    GUnitSearch.ShowFormsIdeDialog;
+  end;
 end;
 
 function HookedActionName: string;
@@ -237,7 +347,11 @@ var
   mAction: TBasicAction;
 begin
   Result := '';
-  mAction := TAtlasIdeUnitSearch.HookedAction;
+  mAction := nil;
+  if GUnitSearch <> nil then
+  begin
+    mAction := GUnitSearch.HookedAction;
+  end;
   if mAction <> nil then
   begin
     Result := mAction.Name;
@@ -248,21 +362,51 @@ end;
 
 procedure StartQuery;
 begin
-  TAtlasSearchQuery.Start(GScope);
+  GQuery := NewCodeQuery(GScope);
+end;
+
+procedure StopQuery;
+begin
+  FreeAndNil(GQuery);
+end;
+
+function QueryStarted: Boolean;
+begin
+  Result := GQuery <> nil;
+end;
+
+procedure ShowQuery;
+begin
+  if GQuery <> nil then
+  begin
+    GQuery.ShowWindow;
+  end;
 end;
 
 { Modulklasse }
 
 procedure ApplySettings;
 begin
-  TAtlasIdeSearch.ApplySettings;
-  TAtlasSearchQuery.ApplySettings;
+  if GSearch <> nil then
+  begin
+    GSearch.ApplySettings;
+  end;
+  if GQuery <> nil then
+  begin
+    GQuery.ApplySettings;
+  end;
 end;
 
 procedure ThemeChanged;
 begin
-  TAtlasSearchQuery.ThemeChanged;
-  TAtlasIdeSearch.ThemeChanged;
+  if GQuery <> nil then
+  begin
+    GQuery.ThemeChanged;
+  end;
+  if GSearch <> nil then
+  begin
+    GSearch.ThemeChanged;
+  end;
 end;
 
 /// <summary>Beschriftungen der Befehle und Menüs für die Modulklasse.</summary>
@@ -287,15 +431,15 @@ end;
 function ModuleParts: TAtlasSearchModuleParts;
 begin
   Result := Default(TAtlasSearchModuleParts);
-  Result.ShowSearch := TAtlasIdeSearch.Show;
-  Result.ShowInMethod := TAtlasIdeSearch.ShowInMethod;
-  Result.ShowReplace := TAtlasIdeSearch.ShowReplace;
-  Result.FindNext := TAtlasIdeSearch.FindNext;
-  Result.FindPrevious := TAtlasIdeSearch.FindPrevious;
-  Result.ClearHighlights := TAtlasIdeSearch.ClearHighlights;
-  Result.KeepResults := TAtlasIdeSearch.KeepResults;
-  Result.ShowKeptResults := TAtlasIdeSearch.ShowKeptResults;
-  Result.SelectAll := TAtlasIdeSearch.SelectAll;
+  Result.ShowSearch := ShowSearch;
+  Result.ShowInMethod := ShowInMethod;
+  Result.ShowReplace := ShowReplace;
+  Result.FindNext := FindNext;
+  Result.FindPrevious := FindPrevious;
+  Result.ClearHighlights := ClearHighlights;
+  Result.KeepResults := KeepResults;
+  Result.ShowKeptResults := ShowKeptResults;
+  Result.SelectAll := SelectAllHits;
   Result.SearchNext := SearchNext;
   Result.ExitPointNext := ExitPointNext;
   Result.ShowUnitSearch := ShowUnitSearch;
@@ -305,10 +449,10 @@ begin
   Result.ShowForms := ShowForms;
   Result.ShowFormsIde := ShowFormsIde;
   Result.HookedActionName := HookedActionName;
-  Result.ShowQuery := TAtlasSearchQuery.Show;
-  Result.QueryEnabled := TAtlasSearchQuery.Enabled;
-  Result.BookmarkHits := TAtlasSearchBookmarkHits.Run;
-  Result.BookmarkHitsVisible := TAtlasSearchBookmarkHits.Visible;
+  Result.ShowQuery := ShowQuery;
+  Result.QueryEnabled := TAtlasIdeCodeQuery.Enabled;
+  Result.BookmarkHits := BookmarkHits;
+  Result.BookmarkHitsVisible := BookmarkHitsVisible;
   Result.ApplySettings := ApplySettings;
   Result.ThemeChanged := ThemeChanged;
   Result.Captions := ModuleCaptions;
@@ -324,16 +468,7 @@ begin
     TAtlasFeaturePart.AtLevel('Search', TAtlasSafeLevel.Safe, SearchStarted, StartSearch, StopSearch),
     TAtlasFeaturePart.AtLevel('UnitSearch', TAtlasSafeLevel.Safe, UnitSearchStarted, StartUnitSearch,
       StopUnitSearch),
-    TAtlasFeaturePart.AtLevel('Query', TAtlasSafeLevel.Safe, TAtlasSearchQuery.Started, StartQuery,
-      TAtlasSearchQuery.Stop)];
-end;
-
-/// <summary>Abschnitte des Moduls im Optionsdialog (#1456): ab der Anmeldung, damit sich das Modul auch
-/// ausgeschaltet einstellen lässt.</summary>
-procedure ProvideSettingsSections;
-begin
-  TAtlasSearchUnitSearchSection.ProvideIn(GScope);
-  TAtlasSearchQuerySection.ProvideIn(GScope);
+    TAtlasFeaturePart.AtLevel('Query', TAtlasSafeLevel.Safe, QueryStarted, StartQuery, StopQuery)];
 end;
 
 /// <summary>Modul anmelden und seine Beiträge bereitstellen; False, wenn Base fehlt oder die Vertragsversion
@@ -355,6 +490,7 @@ begin
   mModule := TAtlasSearchModule.Create(TAtlasSearchStrings.Text(TAtlasSearchTextId.ModuleName), ModuleParts);
   mRef := mModule as IAtlasModule;
   GScope := mRegistry.RegisterModule(mModule);
+  GOutput := TAtlasSearchOutput.NewSearch(GScope);
   GScope.Own(TAtlasUnitSearchSettings.AddRule);
   GScope.Own(TAtlasFindSettings.AddRule);
   for mPart in Parts do
@@ -368,14 +504,15 @@ begin
   GScope.Provide(IAtlasFollowsTheme, mRef);
   GScope.Provide(IAtlasTakenActions, mRef);
   GScope.Provide(IAtlasPaletteSourceProvider, mRef);
-  ProvideSearchActivity(GScope);
-  ProvideSettingsSections;
+  ProvideSearchActivity(GScope, RunningSearch);
+  ProvideSettingsSections(GScope);
   Result := True;
 end;
 
 procedure UnregisterModule;
 begin
   TAtlasModuleHost.Unregister(GScope, TAtlasSearchModule.cModuleId, HInstance, nil);
+  FreeAndNil(GOutput);
 end;
 
 initialization
