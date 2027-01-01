@@ -2,39 +2,51 @@
 /// <remarks>
 /// Fenster „Unit-Beziehungen“ (#593) und die Kosten einer interface-Änderung im Atlas-Statusfeld (#554): Anfragen an
 /// den Server, Änderungen am Code, Ergebnisfenster und Takt (#4009, Atlas.IDE.Analysis.Shell.Throttles). Die
-/// Komposition meldet den Teil an; UseUnitRelations gilt ab der Anmeldung des Moduls, ReleaseUnitRelations löst beim
-/// Abmelden (Regel 3).</remarks>
+/// Komposition meldet den Teil an und gibt ihn beim Abmelden frei (Regel 3).</remarks>
 unit Atlas.IDE.Analysis.Shell.UnitRelations;
 
 interface
 
 uses
-  Atlas.IDE.Base.Foundation.Modules;
+  System.SysUtils,
+  System.Types,
+  System.JSON,
+  Atlas.IDE.Base.Foundation.Modules,
+  Atlas.IDE.Base.Foundation.Throttle,
+  Atlas.IDE.Analysis.Shell.Objects;
 
-/// <summary>Scope des Moduls und Takt der Unit-Beziehungen; vor dem ersten Start.</summary>
-procedure UseUnitRelations(const AScope: IAtlasModuleScope);
-
-/// <summary>Scope und Takt lösen; danach fragt der Teil nichts mehr an.</summary>
-procedure ReleaseUnitRelations;
-
-/// <summary>Fenster und Kostenfeld starten.</summary>
-procedure StartUnitRelations;
-
-/// <summary>Fenster und Kostenfeld stoppen.</summary>
-procedure StopUnitRelations;
-
-/// <summary>Läuft der Teil?</summary>
-function UnitRelationsStarted: Boolean;
+type
+  /// <summary>Teil „Unit-Beziehungen“: reicht die Dienste von Base herein.</summary>
+  TAtlasUnitRelationsShell = class
+  private
+    FObjects: TAtlasAnalysisObjects;
+    FScope: IAtlasModuleScope;
+    /// <summary>Takt der Unit-Beziehungen (#4009).</summary>
+    FThrottle: IAtlasThrottle;
+    /// <summary>Fragt regelmäßig nach, daher nebenläufig zum einen Hintergrundbefehl (der bliebe sonst für Architektur
+    /// und Co. belegt); startet keinen Server.</summary>
+    function Run(const ACommand, AArgumentsJson: string; ATimeoutMs: Cardinal;
+      const ADone: TProc<TJSONValue>): Boolean;
+    /// <summary>Klick auf das Feld der Statusleiste.</summary>
+    procedure ShowCostClicked(APoint: TPoint);
+    /// <summary>Kosten einer interface-Änderung (#554) im Atlas-Statusfeld; Klick zeigt die Abhängigkeiten.</summary>
+    procedure ShowInterfaceCost(const AText, AHint: string);
+  public
+    /// <summary>Vor dem ersten Start anlegen: nimmt den Takt von AScope. AObjects gehört der Komposition.</summary>
+    constructor Create(AObjects: TAtlasAnalysisObjects; const AScope: IAtlasModuleScope);
+    /// <summary>Fenster und Kostenfeld starten.</summary>
+    procedure Start;
+    /// <summary>Fenster und Kostenfeld stoppen.</summary>
+    procedure Stop;
+    /// <summary>Läuft der Teil?</summary>
+    function Started: Boolean;
+  end;
 
 implementation
 
 uses
-  System.SysUtils,
-  System.Types,
-  System.JSON,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Results.Model,
-  Atlas.IDE.Base.Foundation.Throttle,
   Atlas.IDE.Base.Core.Host,
   Atlas.ToolsApi.Results.Window,
   Atlas.IDE.Analysis.UnitRelations.Hosting.Service,
@@ -45,24 +57,6 @@ uses
 const
   /// <summary>Feld im Atlas-Statusfeld für die Kosten einer interface-Änderung (#554).</summary>
   cInterfaceCostField = 'interfaceCost';
-
-var
-  PartScope: IAtlasModuleScope;
-  // Takt der Unit-Beziehungen (#4009); gilt bis zum Abmelden.
-  PartThrottle: IAtlasThrottle;
-  PartStarted: Boolean;
-
-procedure UseUnitRelations(const AScope: IAtlasModuleScope);
-begin
-  PartScope := AScope;
-  PartThrottle := ProvideUnitRelationsThrottle(AScope);
-end;
-
-procedure ReleaseUnitRelations;
-begin
-  PartThrottle := nil;
-  PartScope := nil;
-end;
 
 /// <summary>Antwort als JSON-Wert an ADone (nil ohne Antwort); der Wert wird danach freigegeben. Eigene Routine,
 /// damit die anonyme Methode nur ADone einfängt.</summary>
@@ -86,27 +80,34 @@ begin
     end;
 end;
 
-/// <summary>Fragt regelmäßig nach, daher nebenläufig zum einen Hintergrundbefehl (der bliebe sonst für Architektur
-/// und Co. belegt); startet keinen Server.</summary>
-function UnitRelationsRun(const ACommand, AArgumentsJson: string; ATimeoutMs: Cardinal;
+procedure ShowResultEntries(const ATitle: string; const AEntries: TArray<TAtlasResultEntry>);
+begin
+  TAtlasIdeResultsWindow.ShowEntries(ATitle, AEntries);
+end;
+
+{ TAtlasUnitRelationsShell }
+
+constructor TAtlasUnitRelationsShell.Create(AObjects: TAtlasAnalysisObjects; const AScope: IAtlasModuleScope);
+begin
+  inherited Create;
+  FObjects := AObjects;
+  FScope := AScope;
+  FThrottle := ProvideUnitRelationsThrottle(AScope);
+end;
+
+function TAtlasUnitRelationsShell.Run(const ACommand, AArgumentsJson: string; ATimeoutMs: Cardinal;
   const ADone: TProc<TJSONValue>): Boolean;
 begin
-  Result := TAtlasIdeHost.RunServerCommandAsync(PartScope, TAtlasFeature.UnitRelations, ACommand, AArgumentsJson,
+  Result := TAtlasIdeHost.RunServerCommandAsync(FScope, TAtlasFeature.UnitRelations, ACommand, AArgumentsJson,
     ATimeoutMs, JsonAnswer(ADone));
 end;
 
-procedure ShowCurrentUnit;
+procedure TAtlasUnitRelationsShell.ShowCostClicked(APoint: TPoint);
 begin
-  TAtlasGuard.Run(TAtlasFeature.UnitRelations, TAtlasIdeUnitRelations.ShowCurrent);
+  TAtlasGuard.Run(TAtlasFeature.UnitRelations, FObjects.ShowCurrentUnit);
 end;
 
-procedure ShowCostClicked(APoint: TPoint);
-begin
-  ShowCurrentUnit;
-end;
-
-/// <summary>Kosten einer interface-Änderung (#554) im Atlas-Statusfeld; Klick zeigt die Abhängigkeiten.</summary>
-procedure ShowInterfaceCost(const AText, AHint: string);
+procedure TAtlasUnitRelationsShell.ShowInterfaceCost(const AText, AHint: string);
 begin
   if AText = '' then
   begin
@@ -118,37 +119,30 @@ begin
   end;
 end;
 
-procedure ShowResultEntries(const ATitle: string; const AEntries: TArray<TAtlasResultEntry>);
-begin
-  TAtlasIdeResultsWindow.ShowEntries(ATitle, AEntries);
-end;
-
-procedure StartUnitRelations;
+procedure TAtlasUnitRelationsShell.Start;
 var
   mServices: TAtlasUnitRelationsServices;
 begin
   mServices := Default(TAtlasUnitRelationsServices);
-  mServices.Run := UnitRelationsRun;
+  mServices.Run := Run;
   mServices.Rules := TAtlasUnitRelationsRules.Create;
   mServices.CodeEdits := CodeEdits;
   mServices.ShowEntries := ShowResultEntries;
-  mServices.Throttle := PartThrottle;
-  TAtlasIdeUnitRelations.Install(mServices);
-  TAtlasIdeUnitRelations.SetCostHandler(ShowInterfaceCost);
-  PartStarted := True;
+  mServices.Throttle := FThrottle;
+  FObjects.UnitRelations := TAtlasIdeUnitRelations.Create(mServices);
+  FObjects.UnitRelations.SetCostHandler(ShowInterfaceCost);
 end;
 
-procedure StopUnitRelations;
+procedure TAtlasUnitRelationsShell.Stop;
 begin
-  PartStarted := False;
   // Base hält danach keinen Klick des Moduls mehr (Regel 3).
   TAtlasIdeHost.SetStatusField(cInterfaceCostField, '', '', nil);
-  TAtlasIdeUnitRelations.Uninstall;
+  FObjects.UnitRelations := nil;
 end;
 
-function UnitRelationsStarted: Boolean;
+function TAtlasUnitRelationsShell.Started: Boolean;
 begin
-  Result := PartStarted;
+  Result := FObjects.UnitRelations <> nil;
 end;
 
 end.

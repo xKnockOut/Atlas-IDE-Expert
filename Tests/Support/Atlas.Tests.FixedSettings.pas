@@ -16,6 +16,8 @@ type
     /// <summary>Quelle, die ASettings als wirksame und gespeicherte Werte liefert; Update merkt sich den neuen
     /// Stand (nur für die Dauer der Quelle).</summary>
     class function Fixed(const ASettings: TAtlasPluginSettings): TAtlasSettingsSource; static;
+    /// <summary>Setzt die Vorgaben als Quelle und liefert die bisherige für das TearDown.</summary>
+    class function UseDefaults: TAtlasSettingsSource; static;
   end;
 
 implementation
@@ -53,6 +55,12 @@ begin
       Result := mRevision;
     end;
   Result := mSource;
+end;
+
+class function TTestSettings.UseDefaults: TAtlasSettingsSource;
+begin
+  Result := TAtlasSettings.Source;
+  TAtlasSettings.Use(Fixed(TAtlasPluginSettings.Defaults));
 end;
 
 end.

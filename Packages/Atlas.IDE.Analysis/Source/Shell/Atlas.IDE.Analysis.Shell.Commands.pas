@@ -11,12 +11,53 @@ unit Atlas.IDE.Analysis.Shell.Commands;
 interface
 
 uses
-  System.SysUtils,
-  Atlas.IDE.Analysis.Adapters.Module;
+  Atlas.IDE.Base.Foundation.Modules,
+  Atlas.IDE.Analysis.Adapters.Module,
+  Atlas.IDE.Analysis.Shell.Objects;
 
-/// <summary>Teile der Modulklasse; AApplyLensSettings gibt geänderte Einstellungen an die laufende Metrik-Lens.
-/// </summary>
-function AnalysisModuleParts(const AApplyLensSettings: TProc): TAtlasAnalysisModuleParts;
+type
+  /// <summary>Befehle und Beiträge des Moduls; ruft nur Dienste, die gerade laufen.</summary>
+  TAtlasAnalysisCommands = class
+  private
+    FObjects: TAtlasAnalysisObjects;
+    /// <summary>„Weg von hier nach …“ im Kontextmenü des Editors; ohne Symbol am Cursor trotzdem der Dialog („Von“
+    /// lässt sich dort eintippen).</summary>
+    procedure SymbolPathFromHere;
+    /// <summary>Assistent „Unit nach Architekturrolle“ (#1821).</summary>
+    procedure NewRoleUnit;
+    /// <summary>Fenster „Atlas-Architektur“ zeigen.</summary>
+    procedure ShowArchitecture;
+    /// <summary>Teuerste Units in der Architekturübersicht (#554).</summary>
+    procedure ShowRanking;
+    /// <summary>Fenster „Unit-Beziehungen“ zeigen.</summary>
+    procedure ShowUnitRelations;
+    /// <summary>Fenster „Atlas-Hotspots“ zeigen.</summary>
+    procedure ShowHotspots;
+    /// <summary>Dialog „Weg zwischen Symbolen“ zeigen.</summary>
+    procedure ShowSymbolPath;
+    /// <summary>Dialog „Unit aufteilen“ zur Unit im Editor.</summary>
+    procedure SplitUnit;
+    /// <summary>„Unit aufteilen …“ (#2154): eigener Text des Features.</summary>
+    function SplitUnitCommand: TAtlasModuleCommand;
+    /// <summary>Unit-Beziehungen der Unit in der Projektverwaltung (#1817).</summary>
+    procedure ShowProjectUnitRelations;
+    /// <summary>Verwender der Unit in der Projektverwaltung (#1817).</summary>
+    procedure ShowProjectDependents;
+    /// <summary>„Abhängige Units (n)“, sobald die Zahl bekannt ist (Auswahl mit Dateinamen, Antwort gemerkt).</summary>
+    function DependentsCaption: string;
+    /// <summary>Befehle des Moduls.</summary>
+    function Commands: TArray<TAtlasModuleCommand>;
+    /// <summary>Einstellungen an die Fenster und die Metrik-Lens.</summary>
+    procedure ApplySettings;
+    /// <summary>Thema der IDE an die Fenster.</summary>
+    procedure ThemeChanged;
+  public
+    /// <summary>AObjects gehört der Komposition und lebt länger als dieses Objekt.</summary>
+    constructor Create(AObjects: TAtlasAnalysisObjects);
+    /// <summary>Teile der Modulklasse; gelten bis zu ihrem ReleaseParts.</summary>
+    function Parts: TAtlasAnalysisModuleParts;
+  end;
+
 /// <summary>Name des Moduls in der Sprache der Oberfläche (Seite unter Optionen › Atlas › Module,
 /// #3569).</summary>
 function AnalysisModuleName: string;
@@ -24,14 +65,13 @@ function AnalysisModuleName: string;
 implementation
 
 uses
+  System.SysUtils,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Commands.ProjectSelection,
-  Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Base.Foundation.EditorCommands,
   Atlas.IDE.Analysis.Architecture.Hosting.Service,
-  Atlas.IDE.Analysis.RoleUnit.Hosting.Command,
   Atlas.IDE.Analysis.UnitRelations.Hosting.Service,
   Atlas.IDE.Analysis.Hotspots.Hosting.Service,
   Atlas.IDE.Analysis.SymbolPath.Hosting.Service,
@@ -39,32 +79,6 @@ uses
   Atlas.IDE.Analysis.UnitSplit.Hosting.Texts,
   Atlas.IDE.Analysis.RoleUnit.Hosting.Texts,
   Atlas.IDE.Analysis.Shell.Texts;
-
-/// <summary>„Weg von hier nach …“ im Kontextmenü des Editors; ohne Symbol am Cursor trotzdem der Dialog („Von“
-/// lässt sich dort eintippen).</summary>
-procedure SymbolPathFromHere;
-var
-  mName: string;
-  mCommands: IAtlasEditorCommands;
-begin
-  if not TAtlasIdeSymbolPath.Enabled then
-  begin
-    Exit;
-  end;
-  // Ohne Editor-Funktionen kein Symbol am Cursor; der Dialog kommt trotzdem.
-  if not TAtlasModuleContributions.First(AtlasModuleRegistry, IAtlasEditorCommands, mCommands) or
-    not mCommands.QualifiedNameHere(mName) then
-  begin
-    mName := '';
-  end;
-  TAtlasIdeSymbolPath.ShowDialogFrom(mName);
-end;
-
-/// <summary>Unit-Beziehungen der Unit im Editor (#593), abgesichert.</summary>
-procedure ShowCurrentUnit;
-begin
-  TAtlasGuard.Run(TAtlasFeature.UnitRelations, TAtlasIdeUnitRelations.ShowCurrent);
-end;
 
 { Befehle }
 
@@ -86,11 +100,6 @@ begin
   Result.Caption := TAtlasRoleUnitStrings.Text(ACaption);
   Result.Run := ARun;
   Result.Visible := AVisible;
-end;
-/// <summary>Assistent „Unit nach Architekturrolle“ (#1821).</summary>
-procedure NewRoleUnit;
-begin
-  TAtlasIdeRoleUnit.Execute;
 end;
 function Described(const ACommand: TAtlasModuleCommand; ADescription: TAtlasAnalysisTextId): TAtlasModuleCommand;
 begin
@@ -114,44 +123,10 @@ function SymbolPathVisible: Boolean;
 begin
   Result := TAtlasIdeSymbolPath.Enabled;
 end;
-procedure ShowArchitecture;
-begin
-  TAtlasIdeArchitecture.ShowWindow;
-end;
-procedure ShowRanking;
-begin
-  TAtlasIdeArchitecture.ShowRanking;
-end;
-procedure ShowUnitRelations;
-begin
-  TAtlasIdeUnitRelations.ShowWindow;
-end;
-procedure ShowHotspots;
-begin
-  TAtlasIdeHotspots.ShowWindow;
-end;
-procedure ShowSymbolPath;
-begin
-  TAtlasIdeSymbolPath.ShowDialog;
-end;
 function UnitSplitVisible: Boolean;
 begin
   Result := TAtlasIdeUnitSplit.Enabled;
 end;
-procedure SplitUnit;
-begin
-  TAtlasIdeUnitSplit.Execute;
-end;
-/// <summary>„Unit aufteilen …“ (#2154): eigener Text des Features.</summary>
-function SplitUnitCommand: TAtlasModuleCommand;
-begin
-  Result := Default(TAtlasModuleCommand);
-  Result.Id := 'Atlas.SplitUnit';
-  Result.Caption := TAtlasUnitSplitStrings.Text(TAtlasUnitSplitTextId.UnitSplitCommand);
-  Result.Run := TAtlasGuard.Wrap(TAtlasFeature.UnitSplit, SplitUnit);
-  Result.Visible := UnitSplitVisible;
-end;
-
 { Projektverwaltung (#1817) }
 
 /// <summary>Im Kontextmenü der Projektverwaltung mit genau einer Unit; AFileName erst beim Ausführen gesetzt.
@@ -166,36 +141,6 @@ var
   mFileName: string;
 begin
   Result := ProjectUnit(mFileName);
-end;
-procedure ShowProjectUnitRelations;
-var
-  mFileName: string;
-begin
-  if ProjectUnit(mFileName) and (mFileName <> '') then
-  begin
-    TAtlasIdeUnitRelations.ShowFor(mFileName);
-  end;
-end;
-procedure ShowProjectDependents;
-var
-  mFileName: string;
-begin
-  if ProjectUnit(mFileName) and (mFileName <> '') then
-  begin
-    TAtlasIdeUnitRelations.ShowDependents(mFileName);
-  end;
-end;
-/// <summary>„Abhängige Units (n)“, sobald die Zahl bekannt ist (Auswahl mit Dateinamen, Antwort gemerkt).</summary>
-function DependentsCaption: string;
-var
-  mFileName: string;
-  mCount: Integer;
-begin
-  if ProjectUnit(mFileName) and TAtlasIdeUnitRelations.CachedDependents(mFileName, mCount) then
-  begin
-    Exit(TAtlasAnalysisStrings.Fmt(TAtlasAnalysisTextId.ProjectDependentsCount, [mCount]));
-  end;
-  Result := TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.ProjectDependents);
 end;
 function MenuEntry(const ACommandId: string; APlace: TAtlasMenuPlace): TAtlasMenuEntry;
 begin
@@ -215,7 +160,153 @@ begin
   Result := MenuEntry(ACommandId, TAtlasMenuPlace.ViewMenu);
   Result.Caption := TAtlasAnalysisStrings.Text(ACaption);
 end;
-function Commands: TArray<TAtlasModuleCommand>;
+function MenuEntries: TArray<TAtlasMenuEntry>;
+begin
+  Result := [
+    AtlasEntry('Atlas.Architecture'),
+    AtlasEntry('Atlas.Hotspots'),
+    AtlasEntry('Atlas.UnitRelations'),
+    AtlasEntry('Atlas.SymbolPath'),
+    ViewEntry('Atlas.Architecture', TAtlasAnalysisTextId.ArchitectureViewMenu),
+    ViewEntry('Atlas.Hotspots', TAtlasAnalysisTextId.HotspotsViewMenu),
+    ViewEntry('Atlas.UnitRelations', TAtlasAnalysisTextId.UnitRelationsViewMenu),
+    MenuEntry('Atlas.SymbolPathFromHere', TAtlasMenuPlace.EditorContext),
+    MenuEntry('Atlas.SplitUnit', TAtlasMenuPlace.EditorContext),
+    MenuEntry('-', TAtlasMenuPlace.ProjectContext),
+    MenuEntry('Atlas.ProjectUnitRelations', TAtlasMenuPlace.ProjectContext),
+    MenuEntry('Atlas.ProjectDependents', TAtlasMenuPlace.ProjectContext),
+    MenuEntry('Atlas.NewRoleUnit', TAtlasMenuPlace.Gallery)];
+end;
+function AnalysisModuleName: string;
+begin
+  Result := TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.ModuleName);
+end;
+
+{ TAtlasAnalysisCommands }
+
+constructor TAtlasAnalysisCommands.Create(AObjects: TAtlasAnalysisObjects);
+begin
+  inherited Create;
+  FObjects := AObjects;
+end;
+
+procedure TAtlasAnalysisCommands.SymbolPathFromHere;
+var
+  mName: string;
+  mCommands: IAtlasEditorCommands;
+begin
+  if (FObjects.SymbolPath = nil) or not TAtlasIdeSymbolPath.Enabled then
+  begin
+    Exit;
+  end;
+  // Ohne Editor-Funktionen kein Symbol am Cursor; der Dialog kommt trotzdem.
+  if not TAtlasModuleContributions.First(AtlasModuleRegistry, IAtlasEditorCommands, mCommands) or
+    not mCommands.QualifiedNameHere(mName) then
+  begin
+    mName := '';
+  end;
+  FObjects.SymbolPath.ShowDialogFrom(mName);
+end;
+
+procedure TAtlasAnalysisCommands.NewRoleUnit;
+begin
+  if FObjects.RoleUnit <> nil then
+  begin
+    FObjects.RoleUnit.Execute;
+  end;
+end;
+
+procedure TAtlasAnalysisCommands.ShowArchitecture;
+begin
+  if FObjects.Architecture <> nil then
+  begin
+    FObjects.Architecture.ShowWindow;
+  end;
+end;
+
+procedure TAtlasAnalysisCommands.ShowRanking;
+begin
+  if FObjects.Architecture <> nil then
+  begin
+    FObjects.Architecture.ShowRanking;
+  end;
+end;
+
+procedure TAtlasAnalysisCommands.ShowUnitRelations;
+begin
+  if FObjects.UnitRelations <> nil then
+  begin
+    FObjects.UnitRelations.ShowWindow;
+  end;
+end;
+
+procedure TAtlasAnalysisCommands.ShowHotspots;
+begin
+  if FObjects.Hotspots <> nil then
+  begin
+    FObjects.Hotspots.ShowWindow;
+  end;
+end;
+
+procedure TAtlasAnalysisCommands.ShowSymbolPath;
+begin
+  if FObjects.SymbolPath <> nil then
+  begin
+    FObjects.SymbolPath.ShowDialog;
+  end;
+end;
+
+procedure TAtlasAnalysisCommands.SplitUnit;
+begin
+  if FObjects.UnitSplit <> nil then
+  begin
+    FObjects.UnitSplit.Execute;
+  end;
+end;
+
+function TAtlasAnalysisCommands.SplitUnitCommand: TAtlasModuleCommand;
+begin
+  Result := Default(TAtlasModuleCommand);
+  Result.Id := 'Atlas.SplitUnit';
+  Result.Caption := TAtlasUnitSplitStrings.Text(TAtlasUnitSplitTextId.UnitSplitCommand);
+  Result.Run := TAtlasGuard.Wrap(TAtlasFeature.UnitSplit, SplitUnit);
+  Result.Visible := UnitSplitVisible;
+end;
+
+procedure TAtlasAnalysisCommands.ShowProjectUnitRelations;
+var
+  mFileName: string;
+begin
+  if (FObjects.UnitRelations <> nil) and ProjectUnit(mFileName) and (mFileName <> '') then
+  begin
+    FObjects.UnitRelations.ShowFor(mFileName);
+  end;
+end;
+
+procedure TAtlasAnalysisCommands.ShowProjectDependents;
+var
+  mFileName: string;
+begin
+  if (FObjects.UnitRelations <> nil) and ProjectUnit(mFileName) and (mFileName <> '') then
+  begin
+    FObjects.UnitRelations.ShowDependents(mFileName);
+  end;
+end;
+
+function TAtlasAnalysisCommands.DependentsCaption: string;
+var
+  mFileName: string;
+  mCount: Integer;
+begin
+  if (FObjects.UnitRelations <> nil) and ProjectUnit(mFileName) and
+    FObjects.UnitRelations.CachedDependents(mFileName, mCount) then
+  begin
+    Exit(TAtlasAnalysisStrings.Fmt(TAtlasAnalysisTextId.ProjectDependentsCount, [mCount]));
+  end;
+  Result := TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.ProjectDependents);
+end;
+
+function TAtlasAnalysisCommands.Commands: TArray<TAtlasModuleCommand>;
 begin
   Result := [
     // Architekturübersicht (#1118); nur sichtbar, solange architecture.enabled an ist.
@@ -229,8 +320,8 @@ begin
       TAtlasGuard.Wrap(TAtlasFeature.UnitRelations, ShowUnitRelations), UnitRelationsVisible),
     // Kosten einer interface-Änderung (#554): Verwender nach Abschnitt und verschiebbare uses der Unit im Editor,
     // dazu die teuersten Units in der Architekturübersicht.
-    Command('Atlas.UnitDependencies', TAtlasAnalysisTextId.UnitDependenciesCommand, ShowCurrentUnit,
-      UnitRelationsVisible),
+    Command('Atlas.UnitDependencies', TAtlasAnalysisTextId.UnitDependenciesCommand,
+      TAtlasGuard.Wrap(TAtlasFeature.UnitRelations, FObjects.ShowCurrentUnit), UnitRelationsVisible),
     Command('Atlas.InterfaceCostRanking', TAtlasAnalysisTextId.InterfaceCostRankingCommand,
       TAtlasGuard.Wrap(TAtlasFeature.Architecture, ShowRanking), ArchitectureVisible),
     // Weg zwischen Symbolen (#1117); nur sichtbar, solange navigation.symbolPath an ist.
@@ -252,64 +343,50 @@ begin
   // Text mit der Zahl der Verwender, sobald sie bekannt ist.
   Result[High(Result)].Caption := DependentsCaption;
 end;
-function MenuEntries: TArray<TAtlasMenuEntry>;
+
+procedure TAtlasAnalysisCommands.ApplySettings;
 begin
-  Result := [
-    AtlasEntry('Atlas.Architecture'),
-    AtlasEntry('Atlas.Hotspots'),
-    AtlasEntry('Atlas.UnitRelations'),
-    AtlasEntry('Atlas.SymbolPath'),
-    ViewEntry('Atlas.Architecture', TAtlasAnalysisTextId.ArchitectureViewMenu),
-    ViewEntry('Atlas.Hotspots', TAtlasAnalysisTextId.HotspotsViewMenu),
-    ViewEntry('Atlas.UnitRelations', TAtlasAnalysisTextId.UnitRelationsViewMenu),
-    MenuEntry('Atlas.SymbolPathFromHere', TAtlasMenuPlace.EditorContext),
-    MenuEntry('Atlas.SplitUnit', TAtlasMenuPlace.EditorContext),
-    MenuEntry('-', TAtlasMenuPlace.ProjectContext),
-    MenuEntry('Atlas.ProjectUnitRelations', TAtlasMenuPlace.ProjectContext),
-    MenuEntry('Atlas.ProjectDependents', TAtlasMenuPlace.ProjectContext),
-    MenuEntry('Atlas.NewRoleUnit', TAtlasMenuPlace.Gallery)];
-end;
-procedure ApplyWindowSettings;
-begin
-  // architecture.* (#1118), hotspots.* (#1354), unitRelations; codeLens.metrics (#66) gibt die Composition weiter.
-  TAtlasIdeArchitecture.ApplySettings;
-  TAtlasIdeHotspots.ApplySettings;
-  TAtlasIdeUnitRelations.ApplySettings;
+  // architecture.* (#1118), hotspots.* (#1354), unitRelations, codeLens.metrics (#66).
+  if FObjects.Architecture <> nil then
+  begin
+    FObjects.Architecture.ApplySettings;
+  end;
+  if FObjects.Hotspots <> nil then
+  begin
+    FObjects.Hotspots.ApplySettings;
+  end;
+  if FObjects.UnitRelations <> nil then
+  begin
+    FObjects.UnitRelations.ApplySettings;
+  end;
+  if FObjects.MetricsLens <> nil then
+  begin
+    FObjects.MetricsLens.ApplySettings;
+  end;
 end;
 
-procedure ThemeChanged;
+procedure TAtlasAnalysisCommands.ThemeChanged;
 begin
-  TAtlasIdeArchitecture.ThemeChanged;
-  TAtlasIdeHotspots.ThemeChanged;
-  TAtlasIdeUnitRelations.ThemeChanged;
+  if FObjects.Architecture <> nil then
+  begin
+    FObjects.Architecture.ThemeChanged;
+  end;
+  if FObjects.Hotspots <> nil then
+  begin
+    FObjects.Hotspots.ThemeChanged;
+  end;
+  if FObjects.UnitRelations <> nil then
+  begin
+    FObjects.UnitRelations.ThemeChanged;
+  end;
 end;
 
-/// <summary>Einstellungen an die Fenster und die Metrik-Lens. Eigene Routine, damit die anonyme Methode nur
-/// AApplyLensSettings einfängt.</summary>
-function ApplySettingsOf(const AApplyLensSettings: TProc): TProc;
-begin
-  Result :=
-    procedure
-    begin
-      ApplyWindowSettings;
-      if Assigned(AApplyLensSettings) then
-      begin
-        AApplyLensSettings();
-      end;
-    end;
-end;
-
-function AnalysisModuleName: string;
-begin
-  Result := TAtlasAnalysisStrings.Text(TAtlasAnalysisTextId.ModuleName);
-end;
-
-function AnalysisModuleParts(const AApplyLensSettings: TProc): TAtlasAnalysisModuleParts;
+function TAtlasAnalysisCommands.Parts: TAtlasAnalysisModuleParts;
 begin
   Result := Default(TAtlasAnalysisModuleParts);
   Result.Commands := Commands;
   Result.MenuEntries := MenuEntries;
-  Result.ApplySettings := ApplySettingsOf(AApplyLensSettings);
+  Result.ApplySettings := ApplySettings;
   Result.ThemeChanged := ThemeChanged;
 end;
 
