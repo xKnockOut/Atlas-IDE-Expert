@@ -57,7 +57,8 @@ uses
   System.SysUtils,
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Settings.Values.Debug,
-  Atlas.IDE.Debugger.Debug.Internals.EventLog;
+  Atlas.IDE.Debugger.Debug.Internals.EventLog,
+  Atlas.IDE.Debugger.Debug.Contract.EventLog;
 
 function Entry(AKind: TAtlasEventKind; const AText: string): TAtlasEventEntry;
 begin

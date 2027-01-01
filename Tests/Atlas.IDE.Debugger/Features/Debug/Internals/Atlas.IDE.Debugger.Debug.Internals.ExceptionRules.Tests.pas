@@ -66,7 +66,8 @@ uses
   System.SysUtils,
   System.JSON,
   Atlas.IDE.Debugger.Debug.Internals.ExceptionRules,
-  Atlas.IDE.Debugger.Debug.Contract.CallStack;
+  Atlas.IDE.Debugger.Debug.Contract.CallStack,
+  Atlas.IDE.Debugger.Debug.Contract.Exceptions;
 
 const
   cClass = 'EKonfigFehler';

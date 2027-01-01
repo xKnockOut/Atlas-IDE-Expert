@@ -19,6 +19,8 @@ uses
   System.SysUtils,
   ToolsAPI,
   Atlas.Plugin.Lsp.Session,
+  Atlas.Plugin.Lsp.WorkspaceEdits,
+  Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.ToolsApi.Editor.Snippets,
   Atlas.IDE.Base.Foundation.Snippets,
   Atlas.IDE.Base.Foundation.Modules,
@@ -28,7 +30,7 @@ uses
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.ToolsApi.Results.Commands,
   Atlas.ToolsApi.Results.Impact,
-  Atlas.IDE.Editor.Adapters.CodeEdits,
+  Atlas.IDE.Editor.Shell.Workbench,
   Atlas.IDE.Editor.Shell.Commands.FeatureActions,
   Atlas.IDE.Editor.Shell.Composition.CommandFeatures,
   Atlas.IDE.Editor.Shell.Composition.ContextMenu,
@@ -58,6 +60,12 @@ begin
   Result := TAtlasIdeSnippets.Snippets;
 end;
 
+/// <summary>Wendet AEdit an, nicht geöffnete Dateien auf die Platte; Fehler oder '' (Erzeugen-Menü, #719).</summary>
+function ApplyToDisk(const AEdit: TLspWorkspaceEdit; const AAction: string): string;
+begin
+  Result := TAtlasEditorWorkbench.CodeEdits.Apply(AEdit, TAtlasUnopenedPolicy.WriteToDisk, AAction).Error;
+end;
+
 /// <summary>Erzeugen-Menü (#719): Vorlagen und ihr Einsetzen mit Platzhaltern kommen aus der Vervollständigung.
 /// </summary>
 procedure InstallGenerate;
@@ -77,7 +85,7 @@ begin
     begin
       TAtlasEditorFeatureActions.CodeActions.RunApply(AAction);
     end,
-    TAtlasCodeEdits.ApplyToDisk);
+    ApplyToDisk);
 end;
 
 procedure InstallNavigation;

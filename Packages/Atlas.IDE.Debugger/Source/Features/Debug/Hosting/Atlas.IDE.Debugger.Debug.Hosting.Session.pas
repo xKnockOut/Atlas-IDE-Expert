@@ -50,8 +50,6 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.Services;
 
 type
-  /// <summary>Grund eines Halts (aus Atlas.IDE.Debugger.Debug.Contract).</summary>
-  TAtlasDebugStop = Atlas.IDE.Debugger.Debug.Contract.TAtlasDebugStop;
   /// <summary>Filter für Halte (aus Atlas.IDE.Debugger.Debug.Contract).</summary>
   TAtlasIdeDebugStopFilter = TAtlasDebugStopFilter;
 

@@ -28,7 +28,8 @@ type
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Internals.ExceptionBarFlow;
+  Atlas.IDE.Debugger.Debug.Internals.ExceptionBarFlow,
+  Atlas.IDE.Debugger.Debug.Contract.Exceptions;
 
 { TAtlasExceptionBarFlowTests }
 

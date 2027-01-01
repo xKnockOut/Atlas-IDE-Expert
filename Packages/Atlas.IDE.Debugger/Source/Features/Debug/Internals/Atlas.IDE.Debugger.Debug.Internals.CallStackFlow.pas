@@ -9,8 +9,7 @@ unit Atlas.IDE.Debugger.Debug.Internals.CallStackFlow;
 interface
 
 uses
-  Atlas.IDE.Debugger.Debug.Internals.OwnCode,
-  Atlas.IDE.Debugger.Debug.Internals.CallStackView;
+  Atlas.IDE.Debugger.Debug.Contract.CallStack;
 
 type
   TAtlasCallStackFlow = class

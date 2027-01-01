@@ -38,7 +38,8 @@ uses
   Atlas.IDE.Debugger.Debug.Internals.Threads,
   Atlas.IDE.Debugger.Debug.Internals.Threads.Tests,
   Atlas.IDE.Debugger.Debug.Internals.ParallelStacks,
-  Atlas.IDE.Debugger.Debug.Internals.CallStack;
+  Atlas.IDE.Debugger.Debug.Internals.CallStack,
+  Atlas.IDE.Debugger.Debug.Contract.Threads;
 
 function Stack(AThreadId: Cardinal; const AFrames: array of string): TAtlasDebugThreadStack;
 begin

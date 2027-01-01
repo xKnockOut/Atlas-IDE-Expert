@@ -38,7 +38,6 @@ type
   private
     FDebug: TAtlasDebugContext;
   private const
-    cAtlasFolder = 'Atlas';
     cTickMs = 2000;
     cSaveMs = 10000;
   private
@@ -97,7 +96,6 @@ implementation
 
 uses
   System.Classes,
-  System.IOUtils,
   System.Generics.Collections,
   Vcl.ExtCtrls,
   ToolsAPI,
@@ -108,8 +106,7 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointAnchorsView,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointsTexts,
   Atlas.ToolsApi.Debugger.Services,
-  Atlas.IDE.Debugger.Debug.Hosting.Settings,
-  Atlas.Text.AppData;
+  Atlas.IDE.Debugger.Debug.Hosting.Settings;
 
 /// <summary>Quelltext-Haltepunkte der IDE je Datei (Schlüssel: Dateiname wie in der IDE), Zeilen ab 0.</summary>
 function BreakpointsByFile: TDictionary<string, TArray<Integer>>;
@@ -319,7 +316,7 @@ var
   mTimer: TTimer;
 begin
   FMessage := TAtlasMessageSink.Create(AMessage);
-  FAnchors := FDebug.BreakpointLogic.BreakpointAnchors.NewStore(TPath.Combine(TAppData.Local, cAtlasFolder));
+  FAnchors := FDebug.BreakpointLogic.BreakpointAnchors.NewStore(TAtlasIdeBreakpoints.UserFolder);
   FLoaded := False;
   FStarted := True;
   mTimer := TTimer.Create(nil);

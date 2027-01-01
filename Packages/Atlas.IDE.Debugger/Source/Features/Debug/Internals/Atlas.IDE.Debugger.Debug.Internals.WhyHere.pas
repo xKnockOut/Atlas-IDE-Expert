@@ -27,19 +27,6 @@ uses
   Atlas.IDE.Debugger.Debug.Internals.ConditionLogic;
 
 type
-  TAtlasWhyHereState = Atlas.IDE.Debugger.Debug.Contract.WhyHere.TAtlasWhyHereState;
-  TAtlasWhyHereTruth = Atlas.IDE.Debugger.Debug.Contract.WhyHere.TAtlasWhyHereTruth;
-
-  TAtlasWhyHerePart = Atlas.IDE.Debugger.Debug.Contract.WhyHere.TAtlasWhyHerePart;
-
-  TAtlasWhyHereBlock = Atlas.IDE.Debugger.Debug.Contract.WhyHere.TAtlasWhyHereBlock;
-
-  TAtlasWhyHereBlocks = Atlas.IDE.Debugger.Debug.Contract.WhyHere.TAtlasWhyHereBlocks;
-
-  TAtlasWhyHereTexts = Atlas.IDE.Debugger.Debug.Contract.WhyHere.TAtlasWhyHereTexts;
-
-  TAtlasWhyHereRef = Atlas.IDE.Debugger.Debug.Contract.WhyHere.TAtlasWhyHereRef;
-
   TAtlasWhyHere = class(TInterfacedObject, IAtlasWhyHere)
   public const
     cCommand = cAtlasWhyHereCommand;

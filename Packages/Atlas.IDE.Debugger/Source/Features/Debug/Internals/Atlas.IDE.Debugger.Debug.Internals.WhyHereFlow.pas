@@ -12,8 +12,6 @@ uses
 {$SCOPEDENUMS ON}
 
 type
-  TAtlasWhyHereClick = Atlas.IDE.Debugger.Debug.Contract.WhyHere.TAtlasWhyHereClick;
-
   TAtlasWhyHereFlow = class
   public
     /// <summary>Nächster Teil zum Auswerten: erst „Warum bin ich hier?“ (AWhy), dann die Vorhersage

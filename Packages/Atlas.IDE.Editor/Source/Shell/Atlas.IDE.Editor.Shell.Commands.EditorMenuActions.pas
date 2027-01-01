@@ -30,7 +30,7 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Editor.Shell.Commands.FeatureActions,
   Atlas.IDE.Editor.Folds.Hosting.Texts,
-  Atlas.IDE.Editor.Adapters.Workbench,
+  Atlas.IDE.Editor.Shell.Workbench,
   Atlas.Plugin.Editor.Settings;
 
 const
@@ -77,7 +77,7 @@ begin
       TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.Navigation.ToggleMethod);
     TAtlasEditorMenuCommand.TestUnit:
       TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.TestUnits.Switch);
-    TAtlasEditorMenuCommand.Generate: TAtlasEditorMenuState.ShowGenerate;
+    TAtlasEditorMenuCommand.Generate: TAtlasEditorWorkbench.MenuState.ShowGenerate;
     TAtlasEditorMenuCommand.Format:
       TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.Formatting.FormatCode);
     TAtlasEditorMenuCommand.MethodOrder:
@@ -111,7 +111,7 @@ end;
 
 class procedure TAtlasEditorMenuActions.Run(ACommand: TAtlasEditorMenuCommand);
 begin
-  TAtlasEditorMenuState.CommandInvoked(cCommandIds[ACommand]);
+  TAtlasEditorWorkbench.MenuState.CommandInvoked(cCommandIds[ACommand]);
   if ACommand = TAtlasEditorMenuCommand.Outline then
   begin
     TAtlasGuard.Run(TAtlasFeature.Outline,

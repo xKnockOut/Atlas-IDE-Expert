@@ -23,8 +23,6 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.Exceptions;
 
 type
-  TAtlasDebugException = Atlas.IDE.Debugger.Debug.Contract.Exceptions.TAtlasDebugException;
-
   /// <summary>Logik zu TAtlasDebugException (der Record steht im Vertrag).</summary>
   TAtlasDebugExceptionHelper = record helper for TAtlasDebugException
     /// <summary>Kopie mit dem Ort: Datei, Zeile (1-basiert, 0 = unbekannt) und Routine.</summary>
@@ -44,8 +42,6 @@ type
     /// <summary>Filtertext in kleine Wörter zerlegen.</summary>
     class function FilterWords(const AText: string): TArray<string>; static;
   end;
-
-  TAtlasDebugExceptions = Atlas.IDE.Debugger.Debug.Contract.Exceptions.TAtlasDebugExceptions;
 
   TAtlasDebugExceptionHistory = class(TInterfacedObject, IAtlasDebugExceptionHistory)
   public const

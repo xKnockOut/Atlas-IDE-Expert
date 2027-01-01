@@ -29,7 +29,7 @@ uses
   Atlas.IDE.Editor.Hide.Contract,
   Atlas.IDE.Editor.Hide.Composition,
   Atlas.IDE.Editor.Shell.Commands.FeatureActions,
-  Atlas.IDE.Editor.Adapters.EditorElements,
+  Atlas.IDE.Editor.Shell.Workbench,
   Atlas.IDE.Editor.Adapters.ElementHiding;
 
 var
@@ -78,7 +78,7 @@ end;
 
 procedure StartEditorHiding(const AScope: IAtlasModuleScope);
 begin
-  TAtlasHideComposition.Start(ShowSetting, TAtlasEditorElements.Proxy, HideProjectFile);
+  TAtlasHideComposition.Start(ShowSetting, TAtlasEditorWorkbench.Elements, HideProjectFile);
   TAtlasEditorFeatureActions.Hide := TAtlasHideComposition.Actions;
   GHiding := AScope.Provide(IAtlasElementHiding,
     TAtlasElementHidingAdapter.Create(TAtlasEditorFeatureActions.Hide) as IAtlasElementHiding);

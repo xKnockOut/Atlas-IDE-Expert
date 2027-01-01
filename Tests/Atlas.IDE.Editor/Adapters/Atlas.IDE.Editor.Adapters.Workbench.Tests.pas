@@ -13,8 +13,6 @@ type
   [Category('Atlas.IDE.Editor')]
   TAtlasWorkbenchAccessTests = class
   public
-    [TearDown]
-    procedure TearDown;
     [Test]
     procedure WithoutSourcesNothingHappens;
     [Test]
@@ -47,18 +45,10 @@ type
     procedure WithoutMenuStateAllShown;
     [Test]
     procedure MenuStateGoesToSource;
+    /// <summary>Nach Detach verhält sich eine Verbindung wie ohne Quelle, auch für den, der sie behalten hat.
+    /// </summary>
     [Test]
-    procedure ResultsProxyForwardsEverything;
-    [Test]
-    procedure ProblemsProxyForwardsEverything;
-    [Test]
-    procedure DebugValuesProxyAsksTheLookupAnew;
-    [Test]
-    procedure LineChangesProxyFollowsTheSource;
-    /// <summary>Der Stellvertreter für die Lage des Kontextmenüs reicht alles weiter; ohne Quelle gilt alles als
-    /// gezeigt.</summary>
-    [Test]
-    procedure MenuStateProxyForwardsEverything;
+    procedure DetachedLinksReachNothing;
   end;
 
 implementation
@@ -76,6 +66,7 @@ uses
   Atlas.IDE.Base.Foundation.LineChanges,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Foundation.EditorMenu,
+  Atlas.IDE.Editor.Adapters.Link,
   Atlas.IDE.Editor.Adapters.Workbench;
 
 type
@@ -532,224 +523,230 @@ end;
 
 { TAtlasWorkbenchAccessTests }
 
-procedure TAtlasWorkbenchAccessTests.TearDown;
-begin
-  TAtlasUndoCommands.Use(nil);
-  TAtlasResultsCommands.Use(nil);
-  TAtlasProblemsCommands.Use(nil);
-  TAtlasEditorProblems.Use(nil);
-  TAtlasNavigationCommands.Use(nil);
-  TAtlasDebugValues.Use(nil);
-  TAtlasNavigationWindows.Use(nil);
-  TAtlasEditorLineChanges.Use(nil);
-  TAtlasEditorMenuState.Use(nil);
-end;
-
 procedure TAtlasWorkbenchAccessTests.WithoutSourcesNothingHappens;
+var
+  mUndoLink: IAtlasUndoCommands;
+  mResultsLink: IAtlasResultsCommands;
+  mProblemsWindowLink: IAtlasProblemsCommands;
 begin
-  TAtlasUndoCommands.UndoLast;
-  TAtlasUndoCommands.RedoLast;
-  TAtlasResultsCommands.FindReferences;
-  TAtlasResultsCommands.FindImplementations;
-  TAtlasResultsCommands.ShowCallDiagram;
-  TAtlasResultsCommands.ShowImpact;
-  TAtlasResultsCommands.ShowReferences('a.pas', 1, 2, 'Name', nil);
-  TAtlasProblemsCommands.ShowWindow;
-  TAtlasProblemsCommands.CheckFileNow;
-  Assert.IsFalse(TAtlasResultsCommands.CallDiagramAllowed);
-  Assert.IsFalse(TAtlasResultsCommands.ImpactAllowed);
-  Assert.IsFalse(TAtlasProblemsCommands.StepWindow(True));
+  mUndoLink := TAtlasUndoLink.Create(nil);
+  mResultsLink := TAtlasResultsLink.Create(nil);
+  mProblemsWindowLink := TAtlasProblemsWindowLink.Create(nil);
+  mUndoLink.UndoLast;
+  mUndoLink.RedoLast;
+  mResultsLink.FindReferences;
+  mResultsLink.FindImplementations;
+  mResultsLink.ShowCallDiagram;
+  mResultsLink.ShowImpact;
+  mResultsLink.ShowReferences('a.pas', 1, 2, 'Name', nil);
+  mProblemsWindowLink.ShowWindow;
+  mProblemsWindowLink.CheckFileNow;
+  Assert.IsFalse(mResultsLink.CallDiagramAllowed);
+  Assert.IsFalse(mResultsLink.ImpactAllowed);
+  Assert.IsFalse(mProblemsWindowLink.StepWindow(True));
 end;
 
 procedure TAtlasWorkbenchAccessTests.UndoCommandsGoToSource;
 var
+  mUndoLink: IAtlasUndoCommands;
   mFake: TFakeWorkbench;
   mSource: IAtlasUndoCommands;
 begin
   mFake := TFakeWorkbench.Create;
   mSource := mFake;
-  TAtlasUndoCommands.Use(mSource);
-  TAtlasUndoCommands.UndoLast;
-  TAtlasUndoCommands.RedoLast;
+  mUndoLink := TAtlasUndoLink.Create(mSource);
+  mUndoLink.UndoLast;
+  mUndoLink.RedoLast;
   Assert.AreEqual('undo;redo;', mFake.Calls);
 end;
 
 procedure TAtlasWorkbenchAccessTests.ResultsCommandsGoToSource;
 var
+  mResultsLink: IAtlasResultsCommands;
   mFake: TFakeWorkbench;
   mSource: IAtlasResultsCommands;
   mCount: Integer;
 begin
   mFake := TFakeWorkbench.Create;
   mSource := mFake;
-  TAtlasResultsCommands.Use(mSource);
+  mResultsLink := TAtlasResultsLink.Create(mSource);
   mCount := 0;
-  TAtlasResultsCommands.FindReferences;
-  TAtlasResultsCommands.FindImplementations;
-  TAtlasResultsCommands.ShowCallDiagram;
-  TAtlasResultsCommands.ShowImpact;
-  TAtlasResultsCommands.ShowReferences('a.pas', 1, 2, 'Name',
+  mResultsLink.FindReferences;
+  mResultsLink.FindImplementations;
+  mResultsLink.ShowCallDiagram;
+  mResultsLink.ShowImpact;
+  mResultsLink.ShowReferences('a.pas', 1, 2, 'Name',
     procedure(ACount: Integer)
     begin
       mCount := ACount;
     end);
   Assert.AreEqual('refs;impls;diagram;impact;show a.pas 1 2 Name;', mFake.Calls);
   Assert.AreEqual(3, mCount);
-  Assert.IsTrue(TAtlasResultsCommands.CallDiagramAllowed);
-  Assert.IsTrue(TAtlasResultsCommands.ImpactAllowed);
+  Assert.IsTrue(mResultsLink.CallDiagramAllowed);
+  Assert.IsTrue(mResultsLink.ImpactAllowed);
 end;
 
 procedure TAtlasWorkbenchAccessTests.ProblemsCommandsGoToSource;
 var
+  mProblemsWindowLink: IAtlasProblemsCommands;
   mFake: TFakeWorkbench;
   mSource: IAtlasProblemsCommands;
 begin
   mFake := TFakeWorkbench.Create;
   mSource := mFake;
-  TAtlasProblemsCommands.Use(mSource);
-  TAtlasProblemsCommands.ShowWindow;
-  TAtlasProblemsCommands.CheckFileNow;
-  Assert.IsTrue(TAtlasProblemsCommands.StepWindow(True));
-  Assert.IsFalse(TAtlasProblemsCommands.StepWindow(False));
+  mProblemsWindowLink := TAtlasProblemsWindowLink.Create(mSource);
+  mProblemsWindowLink.ShowWindow;
+  mProblemsWindowLink.CheckFileNow;
+  Assert.IsTrue(mProblemsWindowLink.StepWindow(True));
+  Assert.IsFalse(mProblemsWindowLink.StepWindow(False));
   Assert.AreEqual('window;check;step True;step False;', mFake.Calls);
 end;
 
 procedure TAtlasWorkbenchAccessTests.WithoutStoreNoProblems;
 var
+  mProblemStoreLink: IAtlasProblemStore;
   mText: string;
 begin
-  Assert.IsFalse(TAtlasEditorProblems.Available);
-  Assert.AreEqual(-1, TAtlasEditorProblems.Version);
-  Assert.AreEqual(0, TAtlasEditorProblems.Stamp('a.pas'));
-  Assert.AreEqual(0, Integer(Length(TAtlasEditorProblems.ForFile('a.pas'))));
-  Assert.AreEqual(0, Integer(Length(TAtlasEditorProblems.Inactive('a.pas'))));
-  Assert.AreEqual(0, Integer(Length(TAtlasEditorProblems.UnusedUses('a.pas'))));
-  Assert.AreEqual(0, Integer(Length(TAtlasEditorProblems.InactiveSpans('a.pas', 1, 4))));
-  Assert.AreEqual(0, Integer(Length(TAtlasEditorProblems.UsesSpans('a.pas', 1, 4))));
-  Assert.AreEqual(0, Integer(Length(TAtlasEditorProblems.MovableSpans('a.pas', 1, 4))));
+  mProblemStoreLink := TAtlasProblemStoreLink.Create(nil);
+  Assert.IsFalse(mProblemStoreLink.Available);
+  Assert.AreEqual(-1, mProblemStoreLink.Version);
+  Assert.AreEqual(0, mProblemStoreLink.Stamp('a.pas'));
+  Assert.AreEqual(0, Integer(Length(mProblemStoreLink.ForFile('a.pas'))));
+  Assert.AreEqual(0, Integer(Length(mProblemStoreLink.Inactive('a.pas'))));
+  Assert.AreEqual(0, Integer(Length(mProblemStoreLink.UnusedUses('a.pas'))));
+  Assert.AreEqual(0, Integer(Length(mProblemStoreLink.InactiveSpans('a.pas', 1, 4))));
+  Assert.AreEqual(0, Integer(Length(mProblemStoreLink.UsesSpans('a.pas', 1, 4))));
+  Assert.AreEqual(0, Integer(Length(mProblemStoreLink.MovableSpans('a.pas', 1, 4))));
   mText := 'x';
-  Assert.IsFalse(TAtlasEditorProblems.LineText('a.pas', 1, mText));
+  Assert.IsFalse(mProblemStoreLink.LineText('a.pas', 1, mText));
   Assert.AreEqual('', mText);
 end;
 
 procedure TAtlasWorkbenchAccessTests.ProblemStoreGoesToSource;
 var
+  mProblemStoreLink: IAtlasProblemStore;
   mSource: IAtlasProblemStore;
   mText: string;
   mSpans: TArray<TAtlasColumnSpan>;
 begin
   mSource := TFakeWorkbench.Create;
-  TAtlasEditorProblems.Use(mSource);
-  Assert.IsTrue(TAtlasEditorProblems.Available);
-  Assert.AreEqual(7, TAtlasEditorProblems.Version);
-  Assert.AreEqual(5, TAtlasEditorProblems.Stamp('a.pas'));
-  Assert.AreEqual('a.pas all', TAtlasEditorProblems.ForFile('a.pas')[0].Message);
-  Assert.AreEqual('a.pas inactive', TAtlasEditorProblems.Inactive('a.pas')[0].Message);
-  Assert.AreEqual('a.pas uses', TAtlasEditorProblems.UnusedUses('a.pas')[0].Message);
-  Assert.IsTrue(TAtlasEditorProblems.LineText('a.pas', 3, mText));
+  mProblemStoreLink := TAtlasProblemStoreLink.Create(mSource);
+  Assert.IsTrue(mProblemStoreLink.Available);
+  Assert.AreEqual(7, mProblemStoreLink.Version);
+  Assert.AreEqual(5, mProblemStoreLink.Stamp('a.pas'));
+  Assert.AreEqual('a.pas all', mProblemStoreLink.ForFile('a.pas')[0].Message);
+  Assert.AreEqual('a.pas inactive', mProblemStoreLink.Inactive('a.pas')[0].Message);
+  Assert.AreEqual('a.pas uses', mProblemStoreLink.UnusedUses('a.pas')[0].Message);
+  Assert.IsTrue(mProblemStoreLink.LineText('a.pas', 3, mText));
   Assert.AreEqual('a.pas:3', mText);
-  mSpans := TAtlasEditorProblems.InactiveSpans('a.pas', 1, 4);
+  mSpans := mProblemStoreLink.InactiveSpans('a.pas', 1, 4);
   Assert.AreEqual(1, mSpans[0].First);
-  mSpans := TAtlasEditorProblems.UsesSpans('a.pas', 1, 4);
+  mSpans := mProblemStoreLink.UsesSpans('a.pas', 1, 4);
   Assert.AreEqual(2, mSpans[0].First);
-  mSpans := TAtlasEditorProblems.MovableSpans('a.pas', 1, 4);
+  mSpans := mProblemStoreLink.MovableSpans('a.pas', 1, 4);
   Assert.AreEqual(3, mSpans[0].First);
   Assert.AreEqual(4, mSpans[0].Last);
 end;
 
 procedure TAtlasWorkbenchAccessTests.WithoutNavigationNoJumps;
+var
+  mNavigationLink: IAtlasNavigationCommands;
 begin
-  TAtlasNavigationCommands.GoBack;
-  TAtlasNavigationCommands.GoForward;
-  TAtlasNavigationCommands.GoLastEdit;
-  Assert.IsFalse(TAtlasNavigationCommands.CanGoBack);
-  Assert.IsFalse(TAtlasNavigationCommands.CanGoForward);
-  Assert.IsFalse(TAtlasNavigationCommands.TryExitPointJump(True));
+  mNavigationLink := TAtlasNavigationLink.Create(nil);
+  mNavigationLink.GoBack;
+  mNavigationLink.GoForward;
+  mNavigationLink.GoLastEdit;
+  Assert.IsFalse(mNavigationLink.CanGoBack);
+  Assert.IsFalse(mNavigationLink.CanGoForward);
+  Assert.IsFalse(mNavigationLink.TryExitPointJump(True));
 end;
 
 procedure TAtlasWorkbenchAccessTests.NavigationGoesToSource;
 var
+  mNavigationLink: IAtlasNavigationCommands;
   mFake: TFakeNavigation;
   mSource: IAtlasNavigationCommands;
 begin
   mFake := TFakeNavigation.Create;
   mSource := mFake;
-  TAtlasNavigationCommands.Use(mSource);
-  TAtlasNavigationCommands.GoBack;
-  TAtlasNavigationCommands.GoForward;
-  TAtlasNavigationCommands.GoLastEdit;
-  Assert.IsTrue(TAtlasNavigationCommands.CanGoBack);
-  Assert.IsFalse(TAtlasNavigationCommands.CanGoForward);
-  Assert.IsTrue(TAtlasNavigationCommands.TryExitPointJump(True));
-  Assert.IsFalse(TAtlasNavigationCommands.TryExitPointJump(False));
+  mNavigationLink := TAtlasNavigationLink.Create(mSource);
+  mNavigationLink.GoBack;
+  mNavigationLink.GoForward;
+  mNavigationLink.GoLastEdit;
+  Assert.IsTrue(mNavigationLink.CanGoBack);
+  Assert.IsFalse(mNavigationLink.CanGoForward);
+  Assert.IsTrue(mNavigationLink.TryExitPointJump(True));
+  Assert.IsFalse(mNavigationLink.TryExitPointJump(False));
   Assert.AreEqual('back;forward;last;exit True;exit False;', mFake.Calls);
 end;
 
 procedure TAtlasWorkbenchAccessTests.WithoutLookupNoDebugValues;
 var
+  mDebugValuesLink: IAtlasDebugValueLookup;
   mDetails: IAtlasDebugValueDetails;
 begin
-  Assert.IsNull(TAtlasDebugValues.Current);
-  Assert.IsFalse(TAtlasDebugValues.Stopped);
-  Assert.IsFalse(TAtlasDebugValues.Details(mDetails));
+  mDebugValuesLink := TAtlasDebugValuesLink.Create(nil);
+  Assert.IsNull(mDebugValuesLink.Source);
+  Assert.IsFalse(mDebugValuesLink.Details(mDetails));
   Assert.IsNull(mDetails);
 end;
 
 procedure TAtlasWorkbenchAccessTests.DebugValuesComeFromLookup;
 var
+  mDebugValuesLink: IAtlasDebugValueLookup;
   mFake: TFakeNavigation;
   mLookup: IAtlasDebugValueLookup;
   mDetails: IAtlasDebugValueDetails;
 begin
   mFake := TFakeNavigation.Create;
   mLookup := mFake;
-  TAtlasDebugValues.Use(mLookup);
-  Assert.IsNotNull(TAtlasDebugValues.Current);
-  Assert.IsTrue(TAtlasDebugValues.Stopped);
-  Assert.IsTrue(TAtlasDebugValues.Details(mDetails));
+  mDebugValuesLink := TAtlasDebugValuesLink.Create(mLookup);
+  Assert.IsNotNull(mDebugValuesLink.Source);
+  Assert.IsTrue(mDebugValuesLink.Source.Stopped);
+  Assert.IsTrue(mDebugValuesLink.Details(mDetails));
   Assert.IsTrue(mDetails.SideEffectsAllowed);
   mDetails := nil;
-  // Jeder Aufruf fragt die Quelle neu, die Fassade hält nichts davon fest.
+  // Jeder Aufruf fragt die Quelle neu, die Verbindung hält nichts davon fest.
   Assert.AreEqual('source;source;details;', mFake.Calls);
 end;
 
 procedure TAtlasWorkbenchAccessTests.RunningProgramIsNotStopped;
 var
+  mDebugValuesLink: IAtlasDebugValueLookup;
   mFake: TFakeNavigation;
   mLookup: IAtlasDebugValueLookup;
 begin
   mFake := TFakeNavigation.Create;
   mFake.Running := True;
   mLookup := mFake;
-  TAtlasDebugValues.Use(mLookup);
-  Assert.IsNotNull(TAtlasDebugValues.Current, 'Quelle da');
-  Assert.IsFalse(TAtlasDebugValues.Stopped, 'Programm läuft');
+  mDebugValuesLink := TAtlasDebugValuesLink.Create(mLookup);
+  Assert.IsNotNull(mDebugValuesLink.Source, 'Quelle da');
+  Assert.IsFalse(mDebugValuesLink.Source.Stopped, 'Programm läuft');
   mFake.Running := False;
-  Assert.IsTrue(TAtlasDebugValues.Stopped, 'angehalten');
+  Assert.IsTrue(mDebugValuesLink.Source.Stopped, 'angehalten');
 end;
 
 procedure TAtlasWorkbenchAccessTests.WithoutWindowsNothingHappens;
 var
-  mChanges: TAtlasLineChangeList;
-  mLines: Integer;
+  mNavigationWindowsLink: IAtlasNavigationWindows;
+  mLineChangesLink: IAtlasLineChangesLookup;
 begin
-  TAtlasNavigationWindows.ShowQuickOpen;
-  TAtlasNavigationWindows.PeekDefinition;
-  TAtlasNavigationWindows.PeekReferences;
-  TAtlasNavigationWindows.ShowNotifications;
-  TAtlasNavigationWindows.FocusBreadcrumbs;
-  TAtlasNavigationWindows.AppendSectionLine;
-  TAtlasNavigationWindows.ToggleCounterpart;
-  TAtlasEditorLineChanges.GoToChange(True);
-  Assert.IsFalse(TAtlasEditorLineChanges.Enabled);
-  mLines := 5;
-  Assert.IsFalse(TAtlasEditorLineChanges.Snapshot('a.pas', mChanges, mLines));
-  Assert.AreEqual(0, mLines);
-  Assert.AreEqual(0, Integer(Length(mChanges)));
+  mNavigationWindowsLink := TAtlasNavigationWindowsLink.Create(nil);
+  mLineChangesLink := TAtlasLineChangesLink.Create(nil);
+  mNavigationWindowsLink.ShowQuickOpen;
+  mNavigationWindowsLink.PeekDefinition;
+  mNavigationWindowsLink.PeekReferences;
+  mNavigationWindowsLink.ShowNotifications;
+  mNavigationWindowsLink.FocusBreadcrumbs;
+  mNavigationWindowsLink.AppendSectionLine;
+  mNavigationWindowsLink.ToggleCounterpart;
+  Assert.IsNull(mLineChangesLink.Current);
 end;
 
 procedure TAtlasWorkbenchAccessTests.WindowsAndChangesGoToSource;
 var
+  mNavigationWindowsLink: IAtlasNavigationWindows;
+  mLineChangesLink: IAtlasLineChangesLookup;
   mFake: TFakeWindows;
   mWindows: IAtlasNavigationWindows;
   mLookup: IAtlasLineChangesLookup;
@@ -759,18 +756,18 @@ begin
   mFake := TFakeWindows.Create;
   mWindows := mFake;
   mLookup := mFake;
-  TAtlasNavigationWindows.Use(mWindows);
-  TAtlasEditorLineChanges.Use(mLookup);
-  TAtlasNavigationWindows.ShowQuickOpen;
-  TAtlasNavigationWindows.PeekDefinition;
-  TAtlasNavigationWindows.PeekReferences;
-  TAtlasNavigationWindows.ShowNotifications;
-  TAtlasNavigationWindows.FocusBreadcrumbs;
-  TAtlasNavigationWindows.AppendSectionLine;
-  TAtlasNavigationWindows.ToggleCounterpart;
-  TAtlasEditorLineChanges.GoToChange(False);
-  Assert.IsTrue(TAtlasEditorLineChanges.Enabled);
-  Assert.IsTrue(TAtlasEditorLineChanges.Snapshot('a.pas', mChanges, mLines));
+  mNavigationWindowsLink := TAtlasNavigationWindowsLink.Create(mWindows);
+  mLineChangesLink := TAtlasLineChangesLink.Create(mLookup);
+  mNavigationWindowsLink.ShowQuickOpen;
+  mNavigationWindowsLink.PeekDefinition;
+  mNavigationWindowsLink.PeekReferences;
+  mNavigationWindowsLink.ShowNotifications;
+  mNavigationWindowsLink.FocusBreadcrumbs;
+  mNavigationWindowsLink.AppendSectionLine;
+  mNavigationWindowsLink.ToggleCounterpart;
+  mLineChangesLink.Current.GoToChange(False);
+  Assert.IsTrue(mLineChangesLink.Current.Enabled);
+  Assert.IsTrue(mLineChangesLink.Current.Snapshot('a.pas', mChanges, mLines));
   Assert.AreEqual(5, mLines);
   Assert.AreEqual('quick;definition;references;notifications;breadcrumbs;section;counterpart;change False;' +
     'snapshot a.pas;',
@@ -778,139 +775,59 @@ begin
 end;
 
 procedure TAtlasWorkbenchAccessTests.WithoutMenuStateAllShown;
+var
+  mMenuStateLink: IAtlasEditorMenuState;
 begin
-  TAtlasEditorMenuState.Refresh;
-  TAtlasEditorMenuState.CommandInvoked('Atlas.X');
-  TAtlasEditorMenuState.ShowGenerate;
-  Assert.IsTrue(TAtlasEditorMenuState.Applies(nil));
-  Assert.IsTrue(TAtlasEditorMenuState.GroupShown('debug'));
-  Assert.AreEqual(0, TAtlasEditorMenuState.ProblemCount);
+  mMenuStateLink := TAtlasMenuStateLink.Create(nil);
+  mMenuStateLink.Refresh;
+  mMenuStateLink.CommandInvoked('Atlas.X');
+  mMenuStateLink.ShowGenerate;
+  Assert.IsTrue(mMenuStateLink.Applies(nil));
+  Assert.IsTrue(mMenuStateLink.GroupShown('debug'));
+  Assert.AreEqual(0, mMenuStateLink.ProblemCount);
 end;
 
 procedure TAtlasWorkbenchAccessTests.MenuStateGoesToSource;
 var
+  mMenuStateLink: IAtlasEditorMenuState;
   mFake: TFakeMenuState;
   mSource: IAtlasEditorMenuState;
 begin
   mFake := TFakeMenuState.Create;
   mSource := mFake;
-  TAtlasEditorMenuState.Use(mSource);
-  TAtlasEditorMenuState.Refresh;
-  TAtlasEditorMenuState.CommandInvoked('Atlas.X');
-  TAtlasEditorMenuState.ShowGenerate;
-  Assert.IsFalse(TAtlasEditorMenuState.Applies(nil));
-  Assert.IsTrue(TAtlasEditorMenuState.GroupShown('debug'));
-  Assert.IsFalse(TAtlasEditorMenuState.GroupShown('tools'));
-  Assert.AreEqual(4, TAtlasEditorMenuState.ProblemCount);
+  mMenuStateLink := TAtlasMenuStateLink.Create(mSource);
+  mMenuStateLink.Refresh;
+  mMenuStateLink.CommandInvoked('Atlas.X');
+  mMenuStateLink.ShowGenerate;
+  Assert.IsFalse(mMenuStateLink.Applies(nil));
+  Assert.IsTrue(mMenuStateLink.GroupShown('debug'));
+  Assert.IsFalse(mMenuStateLink.GroupShown('tools'));
+  Assert.AreEqual(4, mMenuStateLink.ProblemCount);
   Assert.AreEqual('refresh;invoked Atlas.X;generate;applies;', mFake.Calls);
 end;
 
-procedure TAtlasWorkbenchAccessTests.MenuStateProxyForwardsEverything;
+procedure TAtlasWorkbenchAccessTests.DetachedLinksReachNothing;
 var
   mFake: TFakeMenuState;
   mSource: IAtlasEditorMenuState;
-  mProxy: IAtlasEditorMenuState;
+  mMenuState: IAtlasEditorMenuState;
+  mProblems: IAtlasProblemStore;
+  mChanges: IAtlasLineChangesLookup;
 begin
-  mProxy := TAtlasEditorMenuState.Proxy;
-  Assert.IsTrue(mProxy.Applies(nil));
-  Assert.IsTrue(mProxy.GroupShown('tools'));
   mFake := TFakeMenuState.Create;
   mSource := mFake;
-  TAtlasEditorMenuState.Use(mSource);
-  mProxy.Refresh;
-  mProxy.CommandInvoked('Atlas.X');
-  mProxy.ShowGenerate;
-  Assert.IsFalse(mProxy.Applies(nil));
-  Assert.IsFalse(mProxy.GroupShown('tools'));
-  Assert.AreEqual(4, mProxy.ProblemCount);
-  Assert.AreEqual('refresh;invoked Atlas.X;generate;applies;', mFake.Calls);
-end;
-
-procedure TAtlasWorkbenchAccessTests.ResultsProxyForwardsEverything;
-var
-  mFake: TFakeWorkbench;
-  mSource: IAtlasResultsCommands;
-  mProxy: IAtlasResultsCommands;
-  mCount: Integer;
-begin
-  mFake := TFakeWorkbench.Create;
-  mSource := mFake;
-  TAtlasResultsCommands.Use(mSource);
-  mProxy := TAtlasResultsCommands.Proxy;
-  mCount := 0;
-  mProxy.FindReferences;
-  mProxy.FindImplementations;
-  mProxy.ShowCallDiagram;
-  mProxy.ShowImpact;
-  mProxy.ShowReferences('a.pas', 1, 2, 'Name',
-    procedure(ACount: Integer)
-    begin
-      mCount := ACount;
-    end);
-  Assert.AreEqual('refs;impls;diagram;impact;show a.pas 1 2 Name;', mFake.Calls);
-  Assert.AreEqual(3, mCount);
-  Assert.IsTrue(mProxy.CallDiagramAllowed);
-  Assert.IsTrue(mProxy.ImpactAllowed);
-  TAtlasResultsCommands.Use(nil);
-  Assert.IsFalse(mProxy.CallDiagramAllowed);
-  Assert.IsFalse(mProxy.ImpactAllowed);
-end;
-
-procedure TAtlasWorkbenchAccessTests.ProblemsProxyForwardsEverything;
-var
-  mSource: IAtlasProblemStore;
-  mProxy: IAtlasProblemStore;
-  mText: string;
-begin
-  mSource := TFakeWorkbench.Create;
-  TAtlasEditorProblems.Use(mSource);
-  mProxy := TAtlasEditorProblems.Proxy;
-  Assert.IsTrue(mProxy.Available);
-  Assert.AreEqual(7, mProxy.Version);
-  Assert.AreEqual(5, mProxy.Stamp('a.pas'));
-  Assert.AreEqual('a.pas all', mProxy.ForFile('a.pas')[0].Message);
-  Assert.AreEqual('a.pas inactive', mProxy.Inactive('a.pas')[0].Message);
-  Assert.AreEqual('a.pas uses', mProxy.UnusedUses('a.pas')[0].Message);
-  Assert.IsTrue(mProxy.LineText('a.pas', 3, mText));
-  Assert.AreEqual('a.pas:3', mText);
-  Assert.AreEqual(1, mProxy.InactiveSpans('a.pas', 1, 4)[0].First);
-  Assert.AreEqual(2, mProxy.UsesSpans('a.pas', 1, 4)[0].First);
-  Assert.AreEqual(3, mProxy.MovableSpans('a.pas', 1, 4)[0].First);
-  TAtlasEditorProblems.Use(nil);
-  Assert.IsFalse(mProxy.Available);
-end;
-
-procedure TAtlasWorkbenchAccessTests.DebugValuesProxyAsksTheLookupAnew;
-var
-  mFake: TFakeNavigation;
-  mLookup: IAtlasDebugValueLookup;
-  mProxy: IAtlasDebugValueLookup;
-  mDetails: IAtlasDebugValueDetails;
-begin
-  mFake := TFakeNavigation.Create;
-  mLookup := mFake;
-  TAtlasDebugValues.Use(mLookup);
-  mProxy := TAtlasDebugValues.Proxy;
-  Assert.IsNotNull(mProxy.Source);
-  Assert.IsTrue(mProxy.Details(mDetails));
-  Assert.IsTrue(mDetails.SideEffectsAllowed);
-  mDetails := nil;
-  TAtlasDebugValues.Use(nil);
-  Assert.IsNull(mProxy.Source);
-  Assert.IsFalse(mProxy.Details(mDetails));
-end;
-
-procedure TAtlasWorkbenchAccessTests.LineChangesProxyFollowsTheSource;
-var
-  mSource: IAtlasLineChangesLookup;
-  mProxy: IAtlasLineChangesLookup;
-begin
-  mProxy := TAtlasEditorLineChanges.Proxy;
-  Assert.IsNull(mProxy.Current);
-  mSource := TFakeWindows.Create;
-  TAtlasEditorLineChanges.Use(mSource);
-  Assert.IsNotNull(mProxy.Current);
-  Assert.IsTrue(mProxy.Current.Enabled);
+  mMenuState := TAtlasMenuStateLink.Create(mSource);
+  mProblems := TAtlasProblemStoreLink.Create(TFakeWorkbench.Create as IAtlasProblemStore);
+  mChanges := TAtlasLineChangesLink.Create(TFakeWindows.Create as IAtlasLineChangesLookup);
+  (mMenuState as TAtlasWorkbenchLink).Detach;
+  (mProblems as TAtlasWorkbenchLink).Detach;
+  (mChanges as TAtlasWorkbenchLink).Detach;
+  mMenuState.ShowGenerate;
+  Assert.AreEqual('', mFake.Calls);
+  Assert.IsTrue(mMenuState.Applies(nil));
+  Assert.IsFalse(mProblems.Available);
+  Assert.AreEqual(-1, mProblems.Version);
+  Assert.IsNull(mChanges.Current);
 end;
 
 initialization

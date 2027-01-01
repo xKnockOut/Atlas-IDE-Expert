@@ -36,10 +36,9 @@ implementation
 uses
   System.SysUtils,
   Atlas.IDE.Debugger.Debug.Internals.Exceptions,
-  Atlas.IDE.Debugger.Debug.Internals.ExceptionDialog,
-  Atlas.IDE.Debugger.Debug.Internals.ExceptionRules,
   Atlas.IDE.Debugger.Debug.Internals.ExceptionBanner,
-  Atlas.IDE.Debugger.Debug.Contract.CallStack;
+  Atlas.IDE.Debugger.Debug.Contract.CallStack,
+  Atlas.IDE.Debugger.Debug.Contract.Exceptions;
 
 function Frame(const AHeader, AFile: string; ALine: Integer; AOwn: Boolean): TAtlasDebugFrame;
 begin

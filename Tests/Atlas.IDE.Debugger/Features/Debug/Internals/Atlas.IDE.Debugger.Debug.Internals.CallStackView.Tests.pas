@@ -8,7 +8,8 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Atlas.IDE.Debugger.Debug.Internals.CallStackView;
+  Atlas.IDE.Debugger.Debug.Internals.CallStackView,
+  Atlas.IDE.Debugger.Debug.Contract.CallStack;
 
 type
   [TestFixture]
@@ -54,8 +55,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Debugger.Debug.Internals.OwnCode,
-  Atlas.IDE.Debugger.Debug.Contract.CallStack;
+  Atlas.IDE.Debugger.Debug.Internals.OwnCode;
 
 function Frame(const AHeader, AFileName: string; ALine: Integer; AOwn: Boolean): TAtlasDebugFrame;
 begin

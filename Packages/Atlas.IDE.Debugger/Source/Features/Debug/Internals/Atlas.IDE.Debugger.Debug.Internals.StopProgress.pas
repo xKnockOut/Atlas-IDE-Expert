@@ -14,14 +14,6 @@ uses
 {$SCOPEDENUMS ON}
 
 type
-  TAtlasStopPhase = Atlas.IDE.Debugger.Debug.Contract.StopProgress.TAtlasStopPhase;
-
-  TAtlasStopLocation = Atlas.IDE.Debugger.Debug.Contract.StopProgress.TAtlasStopLocation;
-
-  TAtlasStopTick = Atlas.IDE.Debugger.Debug.Contract.StopProgress.TAtlasStopTick;
-
-  TAtlasStopProgress = Atlas.IDE.Debugger.Debug.Contract.StopProgress.TAtlasStopProgress;
-
   /// <summary>Logik zu TAtlasStopProgress (der Record steht im Vertrag).</summary>
   TAtlasStopProgressHelper = record helper for TAtlasStopProgress
     /// <summary>Neuer Halt AStop: zuerst Datei und Zeile lesen.</summary>

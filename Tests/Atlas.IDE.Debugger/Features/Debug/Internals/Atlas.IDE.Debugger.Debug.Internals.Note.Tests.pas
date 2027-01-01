@@ -55,7 +55,9 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.Evaluate,
   Atlas.IDE.Debugger.Debug.Internals.Exceptions,
   Atlas.IDE.Debugger.Debug.Internals.Note,
-  Atlas.IDE.Debugger.Debug.Contract.CallStack;
+  Atlas.IDE.Debugger.Debug.Contract.CallStack,
+  Atlas.IDE.Debugger.Debug.Contract.Exceptions,
+  Atlas.IDE.Debugger.Debug.Contract.Note;
 
 /// <summary>Überschriften wie die deutsche Oberfläche (Atlas.IDE.Debugger.Debug.Hosting.NoteTexts und
 /// .Exceptions.Strings).</summary>

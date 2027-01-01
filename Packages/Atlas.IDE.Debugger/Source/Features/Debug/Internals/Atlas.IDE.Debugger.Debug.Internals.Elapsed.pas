@@ -13,8 +13,6 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.Elapsed;
 
 type
-  TAtlasElapsedEntry = Atlas.IDE.Debugger.Debug.Contract.Elapsed.TAtlasElapsedEntry;
-
   TAtlasElapsed = class(TInterfacedObject, IAtlasElapsed)
   public const
     /// <summary>So viele Messungen bleiben im Verlauf.</summary>

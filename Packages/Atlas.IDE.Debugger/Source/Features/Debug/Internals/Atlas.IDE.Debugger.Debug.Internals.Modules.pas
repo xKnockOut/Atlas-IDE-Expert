@@ -22,24 +22,12 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.Modules;
 
 type
-  TAtlasDebugModuleKind = Atlas.IDE.Debugger.Debug.Contract.Modules.TAtlasDebugModuleKind;
-
-  TAtlasDebugLoadedModule = Atlas.IDE.Debugger.Debug.Contract.Modules.TAtlasDebugLoadedModule;
-
-  TAtlasDebugModuleList = Atlas.IDE.Debugger.Debug.Contract.Modules.TAtlasDebugModuleList;
-
-  TAtlasDebugModuleEnvironment = Atlas.IDE.Debugger.Debug.Contract.Modules.TAtlasDebugModuleEnvironment;
-
-  TAtlasDebugFault = Atlas.IDE.Debugger.Debug.Contract.Modules.TAtlasDebugFault;
-
   /// <summary>Logik zu TAtlasDebugFault (der Record steht im Vertrag).</summary>
   TAtlasDebugFaultHelper = record helper for TAtlasDebugFault
     /// <summary>Liest Code-Adresse und Modulnamen aus der Meldung einer Zugriffsverletzung (deutsch, englisch,
     /// Debugger-Text).</summary>
     class function Parse(const AMessage: string): TAtlasDebugFault; static;
   end;
-
-  TAtlasDebugFaultModule = Atlas.IDE.Debugger.Debug.Contract.Modules.TAtlasDebugFaultModule;
 
   TAtlasDebugModuleMap = record
   public

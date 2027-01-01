@@ -7,7 +7,8 @@
 /// die Debugwerte im Hover (IAtlasDebugValueLookup), Fenster zum Navigieren (IAtlasNavigationWindows) und die
 /// Änderungsmarken (IAtlasLineChangesLookup) und die Lage des Kontextmenüs samt Tipps und Erzeugen-Menü
 /// (IAtlasEditorMenuState).
-/// Atlas.IDE.Editor.Shell.Composition.Start setzt die Quellen beim Start (Use) und nimmt sie beim Abbau zurück.
+/// Jede Verbindung setzt das Interface von Base um und bekommt ihre Quelle im Konstruktor; die Shell hält alle in
+/// Atlas.IDE.Editor.Shell.Workbench, reicht sie den Features hinein und trennt sie beim Abbau (Detach).
 /// Ohne Quelle tun die Befehle nichts, Abfragen liefern False bzw. nichts. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Editor.Adapters.Workbench;
 
@@ -16,7 +17,6 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.Problems.Contract,
-  Atlas.Plugin.Editor.Contract,
   Atlas.IDE.Base.Foundation.Undo,
   Atlas.IDE.Base.Foundation.Results,
   Atlas.IDE.Base.Foundation.Problems,
@@ -24,419 +24,214 @@ uses
   Atlas.IDE.Base.Foundation.DebugValues,
   Atlas.IDE.Base.Foundation.LineChanges,
   Atlas.IDE.Base.Foundation.Modules,
-  Atlas.IDE.Base.Foundation.EditorMenu;
+  Atlas.IDE.Base.Foundation.EditorMenu,
+  Atlas.IDE.Editor.Adapters.Link;
 
 type
-  TAtlasUndoCommands = class
-  private class var
+  /// <summary>Rückgängig und Wiederholen über Base; ohne Quelle geschieht nichts.</summary>
+  TAtlasUndoLink = class(TAtlasWorkbenchLink, IAtlasUndoCommands)
+  private
     FSource: IAtlasUndoCommands;
   public
-    /// <summary>Quelle setzen (nil: zurücknehmen).</summary>
-    class procedure Use(const ASource: IAtlasUndoCommands); static;
-    /// <summary>Letzte Änderung von Atlas rückgängig machen.</summary>
-    class procedure UndoLast; static;
-    /// <summary>Zuletzt rückgängig gemachte Änderung wiederholen.</summary>
-    class procedure RedoLast; static;
+    /// <summary>Verbindung zu ASource; nil: ohne Quelle.</summary>
+    constructor Create(const ASource: IAtlasUndoCommands);
+    /// <inheritdoc/>
+    procedure UndoLast;
+    /// <inheritdoc/>
+    procedure RedoLast;
+    /// <inheritdoc/>
+    procedure Detach; override;
   end;
 
-  TAtlasResultsCommands = class
-  private class var
+  /// <summary>Suchen im Ergebnisfenster; ohne Quelle geschieht nichts.</summary>
+  TAtlasResultsLink = class(TAtlasWorkbenchLink, IAtlasResultsCommands)
+  private
     FSource: IAtlasResultsCommands;
   public
-    /// <summary>Quelle setzen (nil: zurücknehmen).</summary>
-    class procedure Use(const ASource: IAtlasResultsCommands); static;
-    /// <summary>Verwendungen des Symbols am Cursor im Ergebnisfenster.</summary>
-    class procedure FindReferences; static;
-    /// <summary>Implementierungen des Symbols am Cursor im Ergebnisfenster.</summary>
-    class procedure FindImplementations; static;
+    /// <summary>Verbindung zu ASource; nil: ohne Quelle.</summary>
+    constructor Create(const ASource: IAtlasResultsCommands);
+    /// <inheritdoc/>
+    procedure FindReferences;
+    /// <inheritdoc/>
+    procedure FindImplementations;
     /// <summary>Aufrufdiagramm erlaubt? Ohne Quelle False.</summary>
-    class function CallDiagramAllowed: Boolean; static;
-    /// <summary>Aufrufdiagramm der Routine am Cursor.</summary>
-    class procedure ShowCallDiagram; static;
+    function CallDiagramAllowed: Boolean;
+    /// <inheritdoc/>
+    procedure ShowCallDiagram;
     /// <summary>Auswirkungen anzeigen erlaubt? Ohne Quelle False.</summary>
-    class function ImpactAllowed: Boolean; static;
-    /// <summary>Auswirkungen des Symbols am Cursor.</summary>
-    class procedure ShowImpact; static;
-    /// <summary>Verwendungen von AName an der Stelle (0-basiert); ADone erhält die Zahl der Treffer.</summary>
-    class procedure ShowReferences(const AFileName: string; ALine, ACharacter: Integer; const AName: string;
-      const ADone: TProc<Integer>); static;
-    /// <summary>Stellvertreter für die Features: reicht jeden Aufruf an die jeweils gesetzte Quelle weiter.</summary>
-    class function Proxy: IAtlasResultsCommands; static;
+    function ImpactAllowed: Boolean;
+    /// <inheritdoc/>
+    procedure ShowImpact;
+    /// <inheritdoc/>
+    procedure ShowReferences(const AFileName: string; ALine, ACharacter: Integer; const AName: string;
+      const ADone: TProc<Integer>);
+    /// <inheritdoc/>
+    procedure Detach; override;
   end;
 
-  TAtlasProblemsCommands = class
-  private class var
+  /// <summary>Fenster „Atlas-Prüfung“; ohne Quelle geschieht nichts.</summary>
+  TAtlasProblemsWindowLink = class(TAtlasWorkbenchLink, IAtlasProblemsCommands)
+  private
     FSource: IAtlasProblemsCommands;
   public
-    /// <summary>Quelle setzen (nil: zurücknehmen).</summary>
-    class procedure Use(const ASource: IAtlasProblemsCommands); static;
-    /// <summary>Fenster „Atlas-Prüfung“ zeigen.</summary>
-    class procedure ShowWindow; static;
+    /// <summary>Verbindung zu ASource; nil: ohne Quelle.</summary>
+    constructor Create(const ASource: IAtlasProblemsCommands);
+    /// <inheritdoc/>
+    procedure ShowWindow;
     /// <summary>Nächster bzw. vorheriger Befund im sichtbaren Fenster; ohne Quelle False.</summary>
-    class function StepWindow(AForward: Boolean): Boolean; static;
-    /// <summary>Obere Datei jetzt prüfen.</summary>
-    class procedure CheckFileNow; static;
+    function StepWindow(AForward: Boolean): Boolean;
+    /// <inheritdoc/>
+    procedure CheckFileNow;
+    /// <inheritdoc/>
+    procedure Detach; override;
   end;
 
-  TAtlasEditorProblems = class
-  private class var
+  /// <summary>Befunde der Dateien; ohne Quelle keine.</summary>
+  TAtlasProblemStoreLink = class(TAtlasWorkbenchLink, IAtlasProblemStore)
+  private
     FSource: IAtlasProblemStore;
   public
-    /// <summary>Quelle setzen (nil: zurücknehmen).</summary>
-    class procedure Use(const ASource: IAtlasProblemStore); static;
+    /// <summary>Verbindung zu ASource; nil: ohne Quelle.</summary>
+    constructor Create(const ASource: IAtlasProblemStore);
     /// <summary>Läuft ein Controller mit Problemspeicher? Ohne Quelle False.</summary>
-    class function Available: Boolean; static;
+    function Available: Boolean;
     /// <summary>Wächst mit jeder Änderung; -1 ohne Quelle oder Controller.</summary>
-    class function Version: Integer; static;
-    /// <summary>Alle Befunde der Datei.</summary>
-    class function ForFile(const AFileName: string): TArray<TAtlasProblem>; static;
-    /// <summary>Stand der Befunde der Datei; 0 ohne Eintrag.</summary>
-    class function Stamp(const AFileName: string): Integer; static;
-    /// <summary>Zeile ALine (0-basiert) des geprüften Textes; False, wenn er nicht bekannt ist.</summary>
-    class function LineText(const AFileName: string; ALine: Integer; out AText: string): Boolean; static;
-    /// <summary>Inaktive {$IFDEF}-Zweige der Datei.</summary>
-    class function Inactive(const AFileName: string): TArray<TAtlasProblem>; static;
-    /// <summary>Ungenutzte uses-Einträge der Datei.</summary>
-    class function UnusedUses(const AFileName: string): TArray<TAtlasProblem>; static;
-    /// <summary>Spalten inaktiver Bereiche in der Zeile (0-basiert).</summary>
-    class function InactiveSpans(const AFileName: string; ALine, ATabWidth: Integer): TArray<TAtlasColumnSpan>;
-      static;
-    /// <summary>Spalten ungenutzter uses-Einträge in der Zeile (0-basiert).</summary>
-    class function UsesSpans(const AFileName: string; ALine, ATabWidth: Integer): TArray<TAtlasColumnSpan>; static;
-    /// <summary>Spalten verschiebbarer uses-Einträge in der Zeile (0-basiert).</summary>
-    class function MovableSpans(const AFileName: string; ALine, ATabWidth: Integer): TArray<TAtlasColumnSpan>;
-      static;
-    /// <summary>Stellvertreter für die Features: reicht jeden Aufruf an die jeweils gesetzte Quelle weiter.</summary>
-    class function Proxy: IAtlasProblemStore; static;
+    function Version: Integer;
+    /// <inheritdoc/>
+    function ForFile(const AFileName: string): TArray<TAtlasProblem>;
+    /// <inheritdoc/>
+    function Stamp(const AFileName: string): Integer;
+    /// <inheritdoc/>
+    function LineText(const AFileName: string; ALine: Integer; out AText: string): Boolean;
+    /// <inheritdoc/>
+    function Inactive(const AFileName: string): TArray<TAtlasProblem>;
+    /// <inheritdoc/>
+    function UnusedUses(const AFileName: string): TArray<TAtlasProblem>;
+    /// <inheritdoc/>
+    function InactiveSpans(const AFileName: string; ALine, ATabWidth: Integer): TArray<TAtlasColumnSpan>;
+    /// <inheritdoc/>
+    function UsesSpans(const AFileName: string; ALine, ATabWidth: Integer): TArray<TAtlasColumnSpan>;
+    /// <inheritdoc/>
+    function MovableSpans(const AFileName: string; ALine, ATabWidth: Integer): TArray<TAtlasColumnSpan>;
+    /// <inheritdoc/>
+    procedure Detach; override;
   end;
 
-  TAtlasNavigationCommands = class
-  private class var
+  /// <summary>Sprünge im Verlauf und zwischen Austrittspunkten; ohne Quelle keine.</summary>
+  TAtlasNavigationLink = class(TAtlasWorkbenchLink, IAtlasNavigationCommands)
+  private
     FSource: IAtlasNavigationCommands;
   public
-    /// <summary>Quelle setzen (nil: zurücknehmen).</summary>
-    class procedure Use(const ASource: IAtlasNavigationCommands); static;
-    /// <summary>Im Verlauf zurück springen.</summary>
-    class procedure GoBack; static;
-    /// <summary>Im Verlauf vor springen.</summary>
-    class procedure GoForward; static;
-    /// <summary>Zur letzten Änderung springen.</summary>
-    class procedure GoLastEdit; static;
+    /// <summary>Verbindung zu ASource; nil: ohne Quelle.</summary>
+    constructor Create(const ASource: IAtlasNavigationCommands);
+    /// <inheritdoc/>
+    procedure GoBack;
+    /// <inheritdoc/>
+    procedure GoForward;
+    /// <inheritdoc/>
+    procedure GoLastEdit;
     /// <summary>Gibt es einen Schritt zurück? Ohne Quelle False.</summary>
-    class function CanGoBack: Boolean; static;
+    function CanGoBack: Boolean;
     /// <summary>Gibt es einen Schritt vor? Ohne Quelle False.</summary>
-    class function CanGoForward: Boolean; static;
+    function CanGoForward: Boolean;
     /// <summary>Zum nächsten (ABackward: vorherigen) Austrittspunkt; ohne Quelle False.</summary>
-    class function TryExitPointJump(ABackward: Boolean): Boolean; static;
+    function TryExitPointJump(ABackward: Boolean): Boolean;
+    /// <inheritdoc/>
+    procedure Detach; override;
   end;
 
-  TAtlasDebugValues = class
-  private class var
+  /// <summary>Debugwerte für den Hover; ohne Quelle keine.</summary>
+  TAtlasDebugValuesLink = class(TAtlasWorkbenchLink, IAtlasDebugValueLookup)
+  private
     FSource: IAtlasDebugValueLookup;
   public
-    /// <summary>Quelle setzen (nil: zurücknehmen).</summary>
-    class procedure Use(const ASource: IAtlasDebugValueLookup); static;
+    /// <summary>Verbindung zu ASource; nil: ohne Quelle.</summary>
+    constructor Create(const ASource: IAtlasDebugValueLookup);
     /// <summary>Angemeldete Quelle der Debugwerte; nil ohne Quelle oder Modul.</summary>
-    class function Current: IAtlasDebugValueSource; static;
-    /// <summary>Ist mit einer Quelle ein Prozess angehalten?</summary>
-    class function Stopped: Boolean; static;
+    function Source: IAtlasDebugValueSource;
     /// <summary>Ergänzungen des Debuggers zum Wert im Hover; False ohne Quelle oder Modul.</summary>
-    class function Details(out ADetails: IAtlasDebugValueDetails): Boolean; static;
-    /// <summary>Stellvertreter für die Features: reicht jeden Aufruf an die jeweils gesetzte Quelle weiter.</summary>
-    class function Proxy: IAtlasDebugValueLookup; static;
+    function Details(out ADetails: IAtlasDebugValueDetails): Boolean;
+    /// <inheritdoc/>
+    procedure Detach; override;
   end;
 
-  TAtlasNavigationWindows = class
-  private class var
+  /// <summary>Fenster zum Navigieren; ohne Quelle geschieht nichts.</summary>
+  TAtlasNavigationWindowsLink = class(TAtlasWorkbenchLink, IAtlasNavigationWindows)
+  private
     FSource: IAtlasNavigationWindows;
   public
-    /// <summary>Quelle setzen (nil: zurücknehmen).</summary>
-    class procedure Use(const ASource: IAtlasNavigationWindows); static;
-    /// <summary>Schnellöffnen.</summary>
-    class procedure ShowQuickOpen; static;
-    /// <summary>Vorschau der Deklaration am Cursor.</summary>
-    class procedure PeekDefinition; static;
-    /// <summary>Vorschau der Verwendungen am Cursor.</summary>
-    class procedure PeekReferences; static;
-    /// <summary>Liste der Meldungen.</summary>
-    class procedure ShowNotifications; static;
-    /// <summary>Brotkrumenleiste fokussieren.</summary>
-    class procedure FocusBreadcrumbs; static;
-    /// <summary>Neue Zeile am Ende des Abschnitts am Cursor.</summary>
-    class procedure AppendSectionLine; static;
-    /// <summary>Gegenstück neben dem Editor ein- bzw. ausschalten.</summary>
-    class procedure ToggleCounterpart; static;
+    /// <summary>Verbindung zu ASource; nil: ohne Quelle.</summary>
+    constructor Create(const ASource: IAtlasNavigationWindows);
+    /// <inheritdoc/>
+    procedure ShowQuickOpen;
+    /// <inheritdoc/>
+    procedure PeekDefinition;
+    /// <inheritdoc/>
+    procedure PeekReferences;
+    /// <inheritdoc/>
+    procedure ShowNotifications;
+    /// <inheritdoc/>
+    procedure FocusBreadcrumbs;
+    /// <inheritdoc/>
+    procedure AppendSectionLine;
+    /// <inheritdoc/>
+    procedure ToggleCounterpart;
+    /// <inheritdoc/>
+    procedure Detach; override;
   end;
 
-  TAtlasEditorLineChanges = class
-  private class var
-    FSource: IAtlasLineChangesLookup;
-  public
-    /// <summary>Quelle setzen (nil: zurücknehmen).</summary>
-    class procedure Use(const ASource: IAtlasLineChangesLookup); static;
-    /// <summary>Sind die Änderungsmarken eingeschaltet? Ohne Quelle False.</summary>
-    class function Enabled: Boolean; static;
-    /// <summary>Cursor auf die nächste (AForward) bzw. vorige Änderung.</summary>
-    class procedure GoToChange(AForward: Boolean); static;
-    /// <summary>Letzter Vergleich für AFileName; False ohne Quelle oder Vergleich.</summary>
-    class function Snapshot(const AFileName: string; out AChanges: TAtlasLineChangeList;
-      out ALineCount: Integer): Boolean; static;
-    /// <summary>Stellvertreter für die Features: reicht jeden Aufruf an die jeweils gesetzte Quelle weiter.</summary>
-    class function Proxy: IAtlasLineChangesLookup; static;
-  end;
-
-  TAtlasEditorMenuState = class
-  private class var
+  /// <summary>Lage des Kontextmenüs; ohne Quelle sind alle Einträge sichtbar.</summary>
+  TAtlasMenuStateLink = class(TAtlasWorkbenchLink, IAtlasEditorMenuState)
+  private
     FSource: IAtlasEditorMenuState;
   public
-    /// <summary>Quelle setzen (nil: zurücknehmen).</summary>
-    class procedure Use(const ASource: IAtlasEditorMenuState); static;
-    /// <summary>Lage aus der IDE neu lesen.</summary>
-    class procedure Refresh; static;
+    /// <summary>Verbindung zu ASource; nil: ohne Quelle.</summary>
+    constructor Create(const ASource: IAtlasEditorMenuState);
+    /// <inheritdoc/>
+    procedure Refresh;
     /// <summary>Passt AWhen zur Lage? Ohne Quelle True (alle Einträge sichtbar).</summary>
-    class function Applies(const AWhen: TAtlasMenuWhen): Boolean; static;
+    function Applies(const AWhen: TAtlasMenuWhen): Boolean;
     /// <summary>Wird das Untermenü AKey gezeigt? Ohne Quelle True.</summary>
-    class function GroupShown(const AKey: string): Boolean; static;
+    function GroupShown(const AKey: string): Boolean;
     /// <summary>Zahl der Befunde der Datei; ohne Quelle 0.</summary>
-    class function ProblemCount: Integer; static;
-    /// <summary>Befehl AId lief per Menü oder Palette.</summary>
-    class procedure CommandInvoked(const AId: string); static;
-    /// <summary>Erzeugen-Menü öffnen.</summary>
-    class procedure ShowGenerate; static;
-    /// <summary>Stellvertreter für die Features: reicht jeden Aufruf an die jeweils gesetzte Quelle weiter.</summary>
-    class function Proxy: IAtlasEditorMenuState; static;
+    function ProblemCount: Integer;
+    /// <inheritdoc/>
+    procedure CommandInvoked(const AId: string);
+    /// <inheritdoc/>
+    procedure ShowGenerate;
+    /// <inheritdoc/>
+    procedure Detach; override;
+  end;
+
+  /// <summary>Änderungsmarken der Versionsverwaltung; ohne Quelle keine.</summary>
+  TAtlasLineChangesLink = class(TAtlasWorkbenchLink, IAtlasLineChangesLookup)
+  private
+    FSource: IAtlasLineChangesLookup;
+  public
+    /// <summary>Verbindung zu ASource; nil: ohne Quelle.</summary>
+    constructor Create(const ASource: IAtlasLineChangesLookup);
+    /// <summary>Angemeldete Änderungsmarken; nil ohne Quelle oder Modul.</summary>
+    function Current: IAtlasLineChanges;
+    /// <inheritdoc/>
+    procedure Detach; override;
   end;
 
 implementation
 
-type
-  TResultsProxy = class(TInterfacedObject, IAtlasResultsCommands)
-  public
-    procedure FindReferences;
-    procedure FindImplementations;
-    function CallDiagramAllowed: Boolean;
-    procedure ShowCallDiagram;
-    function ImpactAllowed: Boolean;
-    procedure ShowImpact;
-    procedure ShowReferences(const AFileName: string; ALine, ACharacter: Integer; const AName: string;
-      const ADone: TProc<Integer>);
-  end;
+{ TAtlasUndoLink }
 
-  TProblemsProxy = class(TInterfacedObject, IAtlasProblemStore)
-  public
-    function Available: Boolean;
-    function Version: Integer;
-    function ForFile(const AFileName: string): TArray<TAtlasProblem>;
-    function Stamp(const AFileName: string): Integer;
-    function LineText(const AFileName: string; ALine: Integer; out AText: string): Boolean;
-    function Inactive(const AFileName: string): TArray<TAtlasProblem>;
-    function UnusedUses(const AFileName: string): TArray<TAtlasProblem>;
-    function InactiveSpans(const AFileName: string; ALine, ATabWidth: Integer): TArray<TAtlasColumnSpan>;
-    function UsesSpans(const AFileName: string; ALine, ATabWidth: Integer): TArray<TAtlasColumnSpan>;
-    function MovableSpans(const AFileName: string; ALine, ATabWidth: Integer): TArray<TAtlasColumnSpan>;
-  end;
-
-  TDebugValuesProxy = class(TInterfacedObject, IAtlasDebugValueLookup)
-  public
-    function Source: IAtlasDebugValueSource;
-    function Details(out ADetails: IAtlasDebugValueDetails): Boolean;
-  end;
-
-  TLineChangesProxy = class(TInterfacedObject, IAtlasLineChangesLookup)
-  public
-    function Current: IAtlasLineChanges;
-  end;
-
-  TMenuStateProxy = class(TInterfacedObject, IAtlasEditorMenuState)
-  public
-    procedure Refresh;
-    function Applies(const AWhen: TAtlasMenuWhen): Boolean;
-    function GroupShown(const AKey: string): Boolean;
-    function ProblemCount: Integer;
-    procedure CommandInvoked(const AId: string);
-    procedure ShowGenerate;
-  end;
-
-{ TResultsProxy }
-
-procedure TResultsProxy.FindReferences;
+constructor TAtlasUndoLink.Create(const ASource: IAtlasUndoCommands);
 begin
-  TAtlasResultsCommands.FindReferences;
-end;
-
-procedure TResultsProxy.FindImplementations;
-begin
-  TAtlasResultsCommands.FindImplementations;
-end;
-
-function TResultsProxy.CallDiagramAllowed: Boolean;
-begin
-  Result := TAtlasResultsCommands.CallDiagramAllowed;
-end;
-
-procedure TResultsProxy.ShowCallDiagram;
-begin
-  TAtlasResultsCommands.ShowCallDiagram;
-end;
-
-function TResultsProxy.ImpactAllowed: Boolean;
-begin
-  Result := TAtlasResultsCommands.ImpactAllowed;
-end;
-
-procedure TResultsProxy.ShowImpact;
-begin
-  TAtlasResultsCommands.ShowImpact;
-end;
-
-procedure TResultsProxy.ShowReferences(const AFileName: string; ALine, ACharacter: Integer; const AName: string;
-  const ADone: TProc<Integer>);
-begin
-  TAtlasResultsCommands.ShowReferences(AFileName, ALine, ACharacter, AName, ADone);
-end;
-
-{ TProblemsProxy }
-
-function TProblemsProxy.Available: Boolean;
-begin
-  Result := TAtlasEditorProblems.Available;
-end;
-
-function TProblemsProxy.Version: Integer;
-begin
-  Result := TAtlasEditorProblems.Version;
-end;
-
-function TProblemsProxy.ForFile(const AFileName: string): TArray<TAtlasProblem>;
-begin
-  Result := TAtlasEditorProblems.ForFile(AFileName);
-end;
-
-function TProblemsProxy.Stamp(const AFileName: string): Integer;
-begin
-  Result := TAtlasEditorProblems.Stamp(AFileName);
-end;
-
-function TProblemsProxy.LineText(const AFileName: string; ALine: Integer; out AText: string): Boolean;
-begin
-  Result := TAtlasEditorProblems.LineText(AFileName, ALine, AText);
-end;
-
-function TProblemsProxy.Inactive(const AFileName: string): TArray<TAtlasProblem>;
-begin
-  Result := TAtlasEditorProblems.Inactive(AFileName);
-end;
-
-function TProblemsProxy.UnusedUses(const AFileName: string): TArray<TAtlasProblem>;
-begin
-  Result := TAtlasEditorProblems.UnusedUses(AFileName);
-end;
-
-function TProblemsProxy.InactiveSpans(const AFileName: string; ALine, ATabWidth: Integer): TArray<TAtlasColumnSpan>;
-begin
-  Result := TAtlasEditorProblems.InactiveSpans(AFileName, ALine, ATabWidth);
-end;
-
-function TProblemsProxy.UsesSpans(const AFileName: string; ALine, ATabWidth: Integer): TArray<TAtlasColumnSpan>;
-begin
-  Result := TAtlasEditorProblems.UsesSpans(AFileName, ALine, ATabWidth);
-end;
-
-function TProblemsProxy.MovableSpans(const AFileName: string; ALine, ATabWidth: Integer): TArray<TAtlasColumnSpan>;
-begin
-  Result := TAtlasEditorProblems.MovableSpans(AFileName, ALine, ATabWidth);
-end;
-
-{ TDebugValuesProxy }
-
-function TDebugValuesProxy.Source: IAtlasDebugValueSource;
-begin
-  Result := TAtlasDebugValues.Current;
-end;
-
-function TDebugValuesProxy.Details(out ADetails: IAtlasDebugValueDetails): Boolean;
-begin
-  Result := TAtlasDebugValues.Details(ADetails);
-end;
-
-{ TLineChangesProxy }
-
-function TLineChangesProxy.Current: IAtlasLineChanges;
-begin
-  Result := nil;
-  if TAtlasEditorLineChanges.FSource <> nil then
-  begin
-    Result := TAtlasEditorLineChanges.FSource.Current;
-  end;
-end;
-
-{ TMenuStateProxy }
-
-procedure TMenuStateProxy.Refresh;
-begin
-  TAtlasEditorMenuState.Refresh;
-end;
-
-function TMenuStateProxy.Applies(const AWhen: TAtlasMenuWhen): Boolean;
-begin
-  Result := TAtlasEditorMenuState.Applies(AWhen);
-end;
-
-function TMenuStateProxy.GroupShown(const AKey: string): Boolean;
-begin
-  Result := TAtlasEditorMenuState.GroupShown(AKey);
-end;
-
-function TMenuStateProxy.ProblemCount: Integer;
-begin
-  Result := TAtlasEditorMenuState.ProblemCount;
-end;
-
-procedure TMenuStateProxy.CommandInvoked(const AId: string);
-begin
-  TAtlasEditorMenuState.CommandInvoked(AId);
-end;
-
-procedure TMenuStateProxy.ShowGenerate;
-begin
-  TAtlasEditorMenuState.ShowGenerate;
-end;
-
-{ Stellvertreter }
-
-class function TAtlasEditorMenuState.Proxy: IAtlasEditorMenuState;
-begin
-  Result := TMenuStateProxy.Create;
-end;
-
-class function TAtlasResultsCommands.Proxy: IAtlasResultsCommands;
-begin
-  Result := TResultsProxy.Create;
-end;
-
-class function TAtlasEditorProblems.Proxy: IAtlasProblemStore;
-begin
-  Result := TProblemsProxy.Create;
-end;
-
-class function TAtlasDebugValues.Proxy: IAtlasDebugValueLookup;
-begin
-  Result := TDebugValuesProxy.Create;
-end;
-
-class function TAtlasEditorLineChanges.Proxy: IAtlasLineChangesLookup;
-begin
-  Result := TLineChangesProxy.Create;
-end;
-
-{ TAtlasUndoCommands }
-
-class procedure TAtlasUndoCommands.Use(const ASource: IAtlasUndoCommands);
-begin
+  inherited Create;
   FSource := ASource;
 end;
 
-class procedure TAtlasUndoCommands.UndoLast;
+procedure TAtlasUndoLink.Detach;
+begin
+  FSource := nil;
+end;
+
+procedure TAtlasUndoLink.UndoLast;
 begin
   if FSource <> nil then
   begin
@@ -444,7 +239,7 @@ begin
   end;
 end;
 
-class procedure TAtlasUndoCommands.RedoLast;
+procedure TAtlasUndoLink.RedoLast;
 begin
   if FSource <> nil then
   begin
@@ -452,14 +247,20 @@ begin
   end;
 end;
 
-{ TAtlasResultsCommands }
+{ TAtlasResultsLink }
 
-class procedure TAtlasResultsCommands.Use(const ASource: IAtlasResultsCommands);
+constructor TAtlasResultsLink.Create(const ASource: IAtlasResultsCommands);
 begin
+  inherited Create;
   FSource := ASource;
 end;
 
-class procedure TAtlasResultsCommands.FindReferences;
+procedure TAtlasResultsLink.Detach;
+begin
+  FSource := nil;
+end;
+
+procedure TAtlasResultsLink.FindReferences;
 begin
   if FSource <> nil then
   begin
@@ -467,7 +268,7 @@ begin
   end;
 end;
 
-class procedure TAtlasResultsCommands.FindImplementations;
+procedure TAtlasResultsLink.FindImplementations;
 begin
   if FSource <> nil then
   begin
@@ -475,12 +276,12 @@ begin
   end;
 end;
 
-class function TAtlasResultsCommands.CallDiagramAllowed: Boolean;
+function TAtlasResultsLink.CallDiagramAllowed: Boolean;
 begin
   Result := (FSource <> nil) and FSource.CallDiagramAllowed;
 end;
 
-class procedure TAtlasResultsCommands.ShowCallDiagram;
+procedure TAtlasResultsLink.ShowCallDiagram;
 begin
   if FSource <> nil then
   begin
@@ -488,12 +289,12 @@ begin
   end;
 end;
 
-class function TAtlasResultsCommands.ImpactAllowed: Boolean;
+function TAtlasResultsLink.ImpactAllowed: Boolean;
 begin
   Result := (FSource <> nil) and FSource.ImpactAllowed;
 end;
 
-class procedure TAtlasResultsCommands.ShowImpact;
+procedure TAtlasResultsLink.ShowImpact;
 begin
   if FSource <> nil then
   begin
@@ -501,7 +302,7 @@ begin
   end;
 end;
 
-class procedure TAtlasResultsCommands.ShowReferences(const AFileName: string; ALine, ACharacter: Integer;
+procedure TAtlasResultsLink.ShowReferences(const AFileName: string; ALine, ACharacter: Integer;
   const AName: string; const ADone: TProc<Integer>);
 begin
   if FSource <> nil then
@@ -510,14 +311,20 @@ begin
   end;
 end;
 
-{ TAtlasProblemsCommands }
+{ TAtlasProblemsWindowLink }
 
-class procedure TAtlasProblemsCommands.Use(const ASource: IAtlasProblemsCommands);
+constructor TAtlasProblemsWindowLink.Create(const ASource: IAtlasProblemsCommands);
 begin
+  inherited Create;
   FSource := ASource;
 end;
 
-class procedure TAtlasProblemsCommands.ShowWindow;
+procedure TAtlasProblemsWindowLink.Detach;
+begin
+  FSource := nil;
+end;
+
+procedure TAtlasProblemsWindowLink.ShowWindow;
 begin
   if FSource <> nil then
   begin
@@ -525,12 +332,12 @@ begin
   end;
 end;
 
-class function TAtlasProblemsCommands.StepWindow(AForward: Boolean): Boolean;
+function TAtlasProblemsWindowLink.StepWindow(AForward: Boolean): Boolean;
 begin
   Result := (FSource <> nil) and FSource.StepWindow(AForward);
 end;
 
-class procedure TAtlasProblemsCommands.CheckFileNow;
+procedure TAtlasProblemsWindowLink.CheckFileNow;
 begin
   if FSource <> nil then
   begin
@@ -538,19 +345,25 @@ begin
   end;
 end;
 
-{ TAtlasEditorProblems }
+{ TAtlasProblemStoreLink }
 
-class procedure TAtlasEditorProblems.Use(const ASource: IAtlasProblemStore);
+constructor TAtlasProblemStoreLink.Create(const ASource: IAtlasProblemStore);
 begin
+  inherited Create;
   FSource := ASource;
 end;
 
-class function TAtlasEditorProblems.Available: Boolean;
+procedure TAtlasProblemStoreLink.Detach;
+begin
+  FSource := nil;
+end;
+
+function TAtlasProblemStoreLink.Available: Boolean;
 begin
   Result := (FSource <> nil) and FSource.Available;
 end;
 
-class function TAtlasEditorProblems.Version: Integer;
+function TAtlasProblemStoreLink.Version: Integer;
 begin
   Result := -1;
   if FSource <> nil then
@@ -559,7 +372,7 @@ begin
   end;
 end;
 
-class function TAtlasEditorProblems.ForFile(const AFileName: string): TArray<TAtlasProblem>;
+function TAtlasProblemStoreLink.ForFile(const AFileName: string): TArray<TAtlasProblem>;
 begin
   Result := nil;
   if FSource <> nil then
@@ -568,7 +381,7 @@ begin
   end;
 end;
 
-class function TAtlasEditorProblems.Stamp(const AFileName: string): Integer;
+function TAtlasProblemStoreLink.Stamp(const AFileName: string): Integer;
 begin
   Result := 0;
   if FSource <> nil then
@@ -577,13 +390,13 @@ begin
   end;
 end;
 
-class function TAtlasEditorProblems.LineText(const AFileName: string; ALine: Integer; out AText: string): Boolean;
+function TAtlasProblemStoreLink.LineText(const AFileName: string; ALine: Integer; out AText: string): Boolean;
 begin
   AText := '';
   Result := (FSource <> nil) and FSource.LineText(AFileName, ALine, AText);
 end;
 
-class function TAtlasEditorProblems.Inactive(const AFileName: string): TArray<TAtlasProblem>;
+function TAtlasProblemStoreLink.Inactive(const AFileName: string): TArray<TAtlasProblem>;
 begin
   Result := nil;
   if FSource <> nil then
@@ -592,7 +405,7 @@ begin
   end;
 end;
 
-class function TAtlasEditorProblems.UnusedUses(const AFileName: string): TArray<TAtlasProblem>;
+function TAtlasProblemStoreLink.UnusedUses(const AFileName: string): TArray<TAtlasProblem>;
 begin
   Result := nil;
   if FSource <> nil then
@@ -601,7 +414,7 @@ begin
   end;
 end;
 
-class function TAtlasEditorProblems.InactiveSpans(const AFileName: string; ALine, ATabWidth: Integer):
+function TAtlasProblemStoreLink.InactiveSpans(const AFileName: string; ALine, ATabWidth: Integer):
   TArray<TAtlasColumnSpan>;
 begin
   Result := nil;
@@ -611,7 +424,7 @@ begin
   end;
 end;
 
-class function TAtlasEditorProblems.UsesSpans(const AFileName: string; ALine, ATabWidth: Integer):
+function TAtlasProblemStoreLink.UsesSpans(const AFileName: string; ALine, ATabWidth: Integer):
   TArray<TAtlasColumnSpan>;
 begin
   Result := nil;
@@ -621,7 +434,7 @@ begin
   end;
 end;
 
-class function TAtlasEditorProblems.MovableSpans(const AFileName: string; ALine, ATabWidth: Integer):
+function TAtlasProblemStoreLink.MovableSpans(const AFileName: string; ALine, ATabWidth: Integer):
   TArray<TAtlasColumnSpan>;
 begin
   Result := nil;
@@ -631,14 +444,20 @@ begin
   end;
 end;
 
-{ TAtlasNavigationCommands }
+{ TAtlasNavigationLink }
 
-class procedure TAtlasNavigationCommands.Use(const ASource: IAtlasNavigationCommands);
+constructor TAtlasNavigationLink.Create(const ASource: IAtlasNavigationCommands);
 begin
+  inherited Create;
   FSource := ASource;
 end;
 
-class procedure TAtlasNavigationCommands.GoBack;
+procedure TAtlasNavigationLink.Detach;
+begin
+  FSource := nil;
+end;
+
+procedure TAtlasNavigationLink.GoBack;
 begin
   if FSource <> nil then
   begin
@@ -646,7 +465,7 @@ begin
   end;
 end;
 
-class procedure TAtlasNavigationCommands.GoForward;
+procedure TAtlasNavigationLink.GoForward;
 begin
   if FSource <> nil then
   begin
@@ -654,7 +473,7 @@ begin
   end;
 end;
 
-class procedure TAtlasNavigationCommands.GoLastEdit;
+procedure TAtlasNavigationLink.GoLastEdit;
 begin
   if FSource <> nil then
   begin
@@ -662,29 +481,35 @@ begin
   end;
 end;
 
-class function TAtlasNavigationCommands.CanGoBack: Boolean;
+function TAtlasNavigationLink.CanGoBack: Boolean;
 begin
   Result := (FSource <> nil) and FSource.CanGoBack;
 end;
 
-class function TAtlasNavigationCommands.CanGoForward: Boolean;
+function TAtlasNavigationLink.CanGoForward: Boolean;
 begin
   Result := (FSource <> nil) and FSource.CanGoForward;
 end;
 
-class function TAtlasNavigationCommands.TryExitPointJump(ABackward: Boolean): Boolean;
+function TAtlasNavigationLink.TryExitPointJump(ABackward: Boolean): Boolean;
 begin
   Result := (FSource <> nil) and FSource.TryExitPointJump(ABackward);
 end;
 
-{ TAtlasDebugValues }
+{ TAtlasDebugValuesLink }
 
-class procedure TAtlasDebugValues.Use(const ASource: IAtlasDebugValueLookup);
+constructor TAtlasDebugValuesLink.Create(const ASource: IAtlasDebugValueLookup);
 begin
+  inherited Create;
   FSource := ASource;
 end;
 
-class function TAtlasDebugValues.Current: IAtlasDebugValueSource;
+procedure TAtlasDebugValuesLink.Detach;
+begin
+  FSource := nil;
+end;
+
+function TAtlasDebugValuesLink.Source: IAtlasDebugValueSource;
 begin
   Result := nil;
   if FSource <> nil then
@@ -693,28 +518,26 @@ begin
   end;
 end;
 
-class function TAtlasDebugValues.Stopped: Boolean;
-var
-  mSource: IAtlasDebugValueSource;
-begin
-  mSource := Current;
-  Result := (mSource <> nil) and mSource.Stopped;
-end;
-
-class function TAtlasDebugValues.Details(out ADetails: IAtlasDebugValueDetails): Boolean;
+function TAtlasDebugValuesLink.Details(out ADetails: IAtlasDebugValueDetails): Boolean;
 begin
   ADetails := nil;
   Result := (FSource <> nil) and FSource.Details(ADetails);
 end;
 
-{ TAtlasNavigationWindows }
+{ TAtlasNavigationWindowsLink }
 
-class procedure TAtlasNavigationWindows.Use(const ASource: IAtlasNavigationWindows);
+constructor TAtlasNavigationWindowsLink.Create(const ASource: IAtlasNavigationWindows);
 begin
+  inherited Create;
   FSource := ASource;
 end;
 
-class procedure TAtlasNavigationWindows.ShowQuickOpen;
+procedure TAtlasNavigationWindowsLink.Detach;
+begin
+  FSource := nil;
+end;
+
+procedure TAtlasNavigationWindowsLink.ShowQuickOpen;
 begin
   if FSource <> nil then
   begin
@@ -722,7 +545,7 @@ begin
   end;
 end;
 
-class procedure TAtlasNavigationWindows.PeekDefinition;
+procedure TAtlasNavigationWindowsLink.PeekDefinition;
 begin
   if FSource <> nil then
   begin
@@ -730,7 +553,7 @@ begin
   end;
 end;
 
-class procedure TAtlasNavigationWindows.PeekReferences;
+procedure TAtlasNavigationWindowsLink.PeekReferences;
 begin
   if FSource <> nil then
   begin
@@ -738,7 +561,7 @@ begin
   end;
 end;
 
-class procedure TAtlasNavigationWindows.ShowNotifications;
+procedure TAtlasNavigationWindowsLink.ShowNotifications;
 begin
   if FSource <> nil then
   begin
@@ -746,7 +569,7 @@ begin
   end;
 end;
 
-class procedure TAtlasNavigationWindows.FocusBreadcrumbs;
+procedure TAtlasNavigationWindowsLink.FocusBreadcrumbs;
 begin
   if FSource <> nil then
   begin
@@ -754,7 +577,7 @@ begin
   end;
 end;
 
-class procedure TAtlasNavigationWindows.AppendSectionLine;
+procedure TAtlasNavigationWindowsLink.AppendSectionLine;
 begin
   if FSource <> nil then
   begin
@@ -762,7 +585,7 @@ begin
   end;
 end;
 
-class procedure TAtlasNavigationWindows.ToggleCounterpart;
+procedure TAtlasNavigationWindowsLink.ToggleCounterpart;
 begin
   if FSource <> nil then
   begin
@@ -770,42 +593,20 @@ begin
   end;
 end;
 
-{ TAtlasEditorLineChanges }
+{ TAtlasMenuStateLink }
 
-class procedure TAtlasEditorLineChanges.Use(const ASource: IAtlasLineChangesLookup);
+constructor TAtlasMenuStateLink.Create(const ASource: IAtlasEditorMenuState);
 begin
+  inherited Create;
   FSource := ASource;
 end;
 
-class function TAtlasEditorLineChanges.Enabled: Boolean;
+procedure TAtlasMenuStateLink.Detach;
 begin
-  Result := (FSource <> nil) and FSource.Current.Enabled;
+  FSource := nil;
 end;
 
-class procedure TAtlasEditorLineChanges.GoToChange(AForward: Boolean);
-begin
-  if FSource <> nil then
-  begin
-    FSource.Current.GoToChange(AForward);
-  end;
-end;
-
-class function TAtlasEditorLineChanges.Snapshot(const AFileName: string; out AChanges: TAtlasLineChangeList;
-  out ALineCount: Integer): Boolean;
-begin
-  AChanges := nil;
-  ALineCount := 0;
-  Result := (FSource <> nil) and FSource.Current.Snapshot(AFileName, AChanges, ALineCount);
-end;
-
-{ TAtlasEditorMenuState }
-
-class procedure TAtlasEditorMenuState.Use(const ASource: IAtlasEditorMenuState);
-begin
-  FSource := ASource;
-end;
-
-class procedure TAtlasEditorMenuState.Refresh;
+procedure TAtlasMenuStateLink.Refresh;
 begin
   if FSource <> nil then
   begin
@@ -813,17 +614,17 @@ begin
   end;
 end;
 
-class function TAtlasEditorMenuState.Applies(const AWhen: TAtlasMenuWhen): Boolean;
+function TAtlasMenuStateLink.Applies(const AWhen: TAtlasMenuWhen): Boolean;
 begin
   Result := (FSource = nil) or FSource.Applies(AWhen);
 end;
 
-class function TAtlasEditorMenuState.GroupShown(const AKey: string): Boolean;
+function TAtlasMenuStateLink.GroupShown(const AKey: string): Boolean;
 begin
   Result := (FSource = nil) or FSource.GroupShown(AKey);
 end;
 
-class function TAtlasEditorMenuState.ProblemCount: Integer;
+function TAtlasMenuStateLink.ProblemCount: Integer;
 begin
   Result := 0;
   if FSource <> nil then
@@ -832,7 +633,7 @@ begin
   end;
 end;
 
-class procedure TAtlasEditorMenuState.CommandInvoked(const AId: string);
+procedure TAtlasMenuStateLink.CommandInvoked(const AId: string);
 begin
   if FSource <> nil then
   begin
@@ -840,11 +641,33 @@ begin
   end;
 end;
 
-class procedure TAtlasEditorMenuState.ShowGenerate;
+procedure TAtlasMenuStateLink.ShowGenerate;
 begin
   if FSource <> nil then
   begin
     FSource.ShowGenerate;
+  end;
+end;
+
+{ TAtlasLineChangesLink }
+
+constructor TAtlasLineChangesLink.Create(const ASource: IAtlasLineChangesLookup);
+begin
+  inherited Create;
+  FSource := ASource;
+end;
+
+procedure TAtlasLineChangesLink.Detach;
+begin
+  FSource := nil;
+end;
+
+function TAtlasLineChangesLink.Current: IAtlasLineChanges;
+begin
+  Result := nil;
+  if FSource <> nil then
+  begin
+    Result := FSource.Current;
   end;
 end;
 

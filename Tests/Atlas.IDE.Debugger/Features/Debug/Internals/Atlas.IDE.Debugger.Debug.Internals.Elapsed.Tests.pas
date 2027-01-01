@@ -7,7 +7,8 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Atlas.IDE.Debugger.Debug.Internals.Elapsed;
+  Atlas.IDE.Debugger.Debug.Internals.Elapsed,
+  Atlas.IDE.Debugger.Debug.Contract.Elapsed;
 
 type
   [TestFixture]

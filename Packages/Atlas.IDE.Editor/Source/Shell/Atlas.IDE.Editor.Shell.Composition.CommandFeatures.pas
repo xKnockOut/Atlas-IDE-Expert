@@ -35,8 +35,7 @@ uses
   Atlas.IDE.Editor.SlashCommands.Composition,
   Atlas.IDE.Editor.TestUnitLens.Contract,
   Atlas.IDE.Editor.TestUnitLens.Composition,
-  Atlas.IDE.Editor.Adapters.CodeEdits,
-  Atlas.IDE.Editor.Adapters.Workbench,
+  Atlas.IDE.Editor.Shell.Workbench,
   Atlas.IDE.Editor.Shell.Commands.FeatureActions,
   Atlas.IDE.Editor.Shell.Composition.Placeholders,
   Atlas.IDE.Editor.Shell.Composition.Refactoring;
@@ -51,7 +50,7 @@ const
 /// </summary>
 function StepWindow(AForward: Boolean): Boolean;
 begin
-  Result := TAtlasProblemsCommands.StepWindow(AForward);
+  Result := TAtlasEditorWorkbench.ProblemsWindow.StepWindow(AForward);
 end;
 
 /// <summary>„Graph zeigen“ an einem Unit-Zyklus (#896): Abhängigkeiten der Unit im Editor.</summary>
@@ -119,16 +118,16 @@ begin
   mView := TAtlasEditorCommandView.Create(TAtlasIdeHost.ActiveSession, TAtlasIdeHost.Warnings());
   TAtlasSelectionComposition.Install(mView);
   TAtlasEditorFeatureActions.Selection := TAtlasSelectionComposition.Actions;
-  TAtlasNavigationComposition.Install(mView, TAtlasEditorProblems.Proxy, StepWindow);
+  TAtlasNavigationComposition.Install(mView, TAtlasEditorWorkbench.Problems, StepWindow);
   TAtlasEditorFeatureActions.Navigation := TAtlasNavigationComposition.Actions;
-  TAtlasFormattingComposition.Install(mView, TAtlasCodeEdits.Proxy);
+  TAtlasFormattingComposition.Install(mView, TAtlasEditorWorkbench.CodeEdits);
   TAtlasEditorFeatureActions.Formatting := TAtlasFormattingComposition.Actions;
   // ///-Gerüst (#88): Tab springt durch die Beschreibungen.
-  TAtlasSlashCommandsComposition.Install(mView, TAtlasCodeEdits.Proxy, StartSnippetPlaceholders);
+  TAtlasSlashCommandsComposition.Install(mView, TAtlasEditorWorkbench.CodeEdits, StartSnippetPlaceholders);
   TAtlasEditorFeatureActions.SlashCommands := TAtlasSlashCommandsComposition.Actions;
-  TAtlasTestUnitLensComposition.Install(mView, TAtlasCodeEdits.Proxy);
+  TAtlasTestUnitLensComposition.Install(mView, TAtlasEditorWorkbench.CodeEdits);
   TAtlasEditorFeatureActions.TestUnits := TAtlasTestUnitLensComposition.Actions;
-  TAtlasCodeActionsComposition.Install(mView, TAtlasCodeEdits.Proxy, TAtlasEditorProblems.Proxy,
+  TAtlasCodeActionsComposition.Install(mView, TAtlasEditorWorkbench.CodeEdits, TAtlasEditorWorkbench.Problems,
     CodeActionServices);
   TAtlasEditorFeatureActions.CodeActions := TAtlasCodeActionsComposition.Actions;
   TAtlasRefactoringComposition.Install(mView, Refactorings);

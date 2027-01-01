@@ -31,7 +31,7 @@ uses
   Atlas.IDE.Editor.Completion.Composition.Parts,
   Atlas.ToolsApi.EditorLines.Lens,
   Atlas.IDE.Editor.Shell.Commands.FeatureActions,
-  Atlas.IDE.Editor.Adapters.EditorElements,
+  Atlas.IDE.Editor.Shell.Workbench,
   Atlas.IDE.Editor.TestUnitLens.Composition,
   Atlas.IDE.Editor.Shell.Composition.EditorAdapters,
   Atlas.IDE.Editor.Shell.Composition.HoverServices,
@@ -187,7 +187,7 @@ var
 begin
   mRules := TAtlasInlayRules.Create;
   Result := PartOf(TAtlasEditorInlayHints.Create(ReadySessionOf(AHooks), mRules, OpenCodeActions(),
-    TAtlasEditorElements.Proxy), nil, nil);
+    TAtlasEditorWorkbench.Elements), nil, nil);
 end;
 
 /// <summary>Laufende Sitzung, nie ein Start (Parameter-Hint im Hauptthread).</summary>
@@ -293,7 +293,7 @@ begin
   Result.NewTestUnitLens :=
     function(const ASession: TFunc<TLspSession>; const ARun: TAtlasLensCommandProc): TObject
     begin
-      Result := TAtlasTestUnitLensComposition.NewLens(ASession, ARun, TAtlasEditorElements.Proxy);
+      Result := TAtlasTestUnitLensComposition.NewLens(ASession, ARun, TAtlasEditorWorkbench.Elements);
     end;
 end;
 

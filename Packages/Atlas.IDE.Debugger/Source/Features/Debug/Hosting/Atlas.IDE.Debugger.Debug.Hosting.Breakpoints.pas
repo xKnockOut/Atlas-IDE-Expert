@@ -26,9 +26,6 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.BreakpointSets;
 
 type
-  /// <summary>Eigenschaften eines Haltepunkts für PropsOf und ApplyProps.</summary>
-  TAtlasBreakpointProps = Atlas.IDE.Debugger.Debug.Contract.BreakpointSets.TAtlasBreakpointProps;
-
   /// <summary>Haltepunkt in AFileName von AFromLine nach AToLine gezogen (Zeilen ab 0).</summary>
   TAtlasBreakpointMoved = reference to procedure(const AFileName: string; AFromLine, AToLine: Integer);
 
@@ -45,6 +42,8 @@ type
     class procedure CallMoved(const AHandler: TAtlasBreakpointMoved; const AFileName: string; AFromLine,
       AToLine: Integer); static;
   public
+    /// <summary>Ordner der Dateien zu Haltepunkten (Etiketten, Regeln, Anker), je Benutzer.</summary>
+    class function UserFolder: string; static;
     /// <summary>Laufender oder angehaltener Prozess; nil ohne.</summary>
     class function CurrentProcess: IOTAProcess; static;
     /// <summary>Angehaltener Prozess (auch nach Fehler oder Exception); nil sonst.</summary>
@@ -88,11 +87,18 @@ type
 implementation
 
 uses
+  System.IOUtils,
+  Atlas.Text.AppData,
   Atlas.Text.PathKeys,
   Atlas.ToolsApi.Debugger.Services,
   Atlas.Plugin.Diagnostics.Guard;
 
 { TAtlasIdeBreakpoints }
+
+class function TAtlasIdeBreakpoints.UserFolder: string;
+begin
+  Result := TPath.Combine(TAppData.Local, 'Atlas');
+end;
 
 class function TAtlasIdeBreakpoints.CurrentProcess: IOTAProcess;
 var

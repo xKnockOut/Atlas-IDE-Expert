@@ -45,7 +45,8 @@ uses
   Atlas.IDE.Debugger.Debug.Internals.Threads.Tests,
   Atlas.IDE.Debugger.Debug.Internals.Deadlocks,
   Atlas.IDE.Debugger.Debug.Hosting.DeadlocksView,
-  Atlas.Tests.DebugLogic;
+  Atlas.Tests.DebugLogic,
+  Atlas.IDE.Debugger.Debug.Contract.Threads;
 
 function Report: TAtlasDebugWaitReport;
 begin

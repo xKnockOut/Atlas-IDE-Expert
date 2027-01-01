@@ -15,18 +15,9 @@ unit Atlas.IDE.Debugger.Debug.Internals.Deadlocks;
 interface
 
 uses
-  Atlas.IDE.Debugger.Debug.Internals.Threads,
   Atlas.IDE.Debugger.Debug.Contract.Threads;
 
 type
-  TAtlasDebugDeadlockKind = Atlas.IDE.Debugger.Debug.Contract.Threads.TAtlasDebugDeadlockKind;
-
-  TAtlasDebugDeadlock = Atlas.IDE.Debugger.Debug.Contract.Threads.TAtlasDebugDeadlock;
-
-  TAtlasDebugDeadlocks = Atlas.IDE.Debugger.Debug.Contract.Threads.TAtlasDebugDeadlocks;
-
-  TAtlasDebugWaitReport = Atlas.IDE.Debugger.Debug.Contract.Threads.TAtlasDebugWaitReport;
-
   /// <summary>Logik zu TAtlasDebugWaitReport (der Record steht im Vertrag).</summary>
   TAtlasDebugWaitReportHelper = record helper for TAtlasDebugWaitReport
     /// <summary>Wartepunkte aller Threads aus AStacks und die erkannten Muster von Verklemmungen.</summary>
@@ -39,7 +30,8 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Debugger.Debug.Internals.CallStack;
+  Atlas.IDE.Debugger.Debug.Internals.CallStack,
+  Atlas.IDE.Debugger.Debug.Internals.Threads;
 
 const
   cMinSameLock = 2;

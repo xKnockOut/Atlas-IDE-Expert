@@ -28,7 +28,6 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.Session,
   ToolsAPI,
   Atlas.IDE.Debugger.Debug.Contract.BreakpointCheck,
-  Atlas.IDE.Debugger.Debug.Hosting.Breakpoints,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointsFrame,
   Atlas.IDE.Debugger.Debug.Hosting.Context,
   Atlas.IDE.Debugger.Debug.Hosting.Listener,
@@ -38,7 +37,8 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointsWindow,
   Atlas.Text.PascalScan.MethodToggle,
   System.Generics.Collections,
-  Vcl.ExtCtrls;
+  Vcl.ExtCtrls,
+  Atlas.IDE.Debugger.Debug.Contract.BreakpointSets;
 
 type
   TAtlasIdeDebugBreakpointList = class
@@ -148,8 +148,6 @@ implementation
 
 uses
   System.Classes,
-  System.IOUtils,
-  Atlas.Text.AppData,
   Atlas.Text.PathKeys,
   Atlas.IDE.Debugger.Debug.Contract.BreakpointRules,
   Atlas.ToolsApi.Files.Service,
@@ -158,17 +156,12 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointRulesView,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointsTexts,
   Atlas.ToolsApi.Debugger.Services,
-  Atlas.IDE.Debugger.Debug.Hosting.Settings;
+  Atlas.IDE.Debugger.Debug.Hosting.Settings,
+  Atlas.IDE.Debugger.Debug.Hosting.Breakpoints;
 
 const
   cRefreshMs = 150;
-  cAtlasFolder = 'Atlas';
   cMoveHandler = 'BreakpointTags';
-
-function TagFolder: string;
-begin
-  Result := TPath.Combine(TAppData.Local, cAtlasFolder);
-end;
 
 { TAtlasIdeDebugBreakpointList }
 
@@ -197,7 +190,7 @@ procedure TAtlasIdeDebugBreakpointList.SaveTags;
 begin
   if FTags <> nil then
   begin
-    FTags.Save(TagFolder);
+    FTags.Save(TAtlasIdeBreakpoints.UserFolder);
   end;
 end;
 
@@ -626,7 +619,7 @@ begin
   begin
     Exit;
   end;
-  FTags := FDebug.BreakpointLogic.BreakpointTags.Load(TagFolder);
+  FTags := FDebug.BreakpointLogic.BreakpointTags.Load(TAtlasIdeBreakpoints.UserFolder);
   FHits := FDebug.BreakpointLogic.BreakpointTags.List.NewHits;
   FTicker := TTicker.Create(Self);
   FTimer := TTimer.Create(nil);

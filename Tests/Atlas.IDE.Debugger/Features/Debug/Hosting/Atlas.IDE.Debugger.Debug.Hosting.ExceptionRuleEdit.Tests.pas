@@ -34,7 +34,8 @@ uses
   System.SysUtils,
   Atlas.IDE.Debugger.Debug.Internals.ExceptionRules,
   Atlas.IDE.Debugger.Debug.Hosting.ExceptionRuleEdit,
-  Atlas.Tests.DebugLogic;
+  Atlas.Tests.DebugLogic,
+  Atlas.IDE.Debugger.Debug.Contract.Exceptions;
 
 function PlaceRule: TAtlasExceptionRule;
 begin
