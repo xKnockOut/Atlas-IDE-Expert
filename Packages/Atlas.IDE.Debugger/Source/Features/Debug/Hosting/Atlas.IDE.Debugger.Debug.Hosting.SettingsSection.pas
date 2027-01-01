@@ -5,7 +5,7 @@
 /// (#784), Exceptions (#517, #783), eigener Code (#578) und Werte im Editor (#508). Felder, die mehrere Werte in einer
 /// Einstellung sammeln (Arten), liest und schreibt der Abschnitt selbst; Listen in Textfeldern bindet die Seite und
 /// der Abschnitt bringt sie beim Speichern in die einheitliche Form.</remarks>
-unit Atlas.IDE.Debugger.Shell.SettingsSection;
+unit Atlas.IDE.Debugger.Debug.Hosting.SettingsSection;
 
 interface
 
@@ -14,14 +14,15 @@ uses
   Atlas.Plugin.Settings.Contract.Store,
   Atlas.Plugin.Settings.VisualizerKinds,
   Atlas.Text.StepFilter,
-  Atlas.IDE.Base.Core.SettingsSection;
+  Atlas.Vcl.Options.Section,
+  Atlas.IDE.Debugger.Debug.Contract.EventLog;
 
 type
-  TAtlasDebugSettingsSection = class(TAtlasSettingsSection)
+  TAtlasDebugSettingsSection = class(TAtlasOptionsSection)
   public const
-    cOwnerId = 'atlas.debug';
     cAreaId = 'Debuggen';
   private
+    FEventLog: IAtlasDebugEventLogLogic;
     FVisualizerKinds: array[TAtlasVisualizerKind] of TCheckBox;
     FVisualizerNameFields: TEdit;
     FStepFilterKinds: array[TStepFilterKind] of TCheckBox;
@@ -52,7 +53,8 @@ type
   protected
     procedure BuildRows; override;
   public
-    function OwnerId: string; override;
+    /// <summary>AEventLog bringt beim Speichern die Farben des Ereignisprotokolls in die einheitliche Form.</summary>
+    constructor Create(const AEventLog: IAtlasDebugEventLogLogic); reintroduce;
     function AreaId: string; override;
     procedure Load(const AValues: IAtlasSettingsValues); override;
     procedure Save(const AValues: IAtlasSettingsValues); override;
@@ -80,8 +82,6 @@ uses
   Atlas.IDE.Debugger.Framework.SettingLists.DataBreakClasses,
   Atlas.Plugin.Settings.Values.Debug,
   Atlas.IDE.Debugger.Framework.SettingLists.Folders,
-  Atlas.IDE.Debugger.Debug.Contract.EventLog,
-  Atlas.IDE.Debugger.Debug.Providers.EventLog,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Debugger.Debug.Hosting.LeaksTexts,
   Atlas.IDE.Debugger.Debug.Hosting.DataSetTableTexts,
@@ -110,6 +110,12 @@ const
 
 { TAtlasDebugSettingsSection }
 
+constructor TAtlasDebugSettingsSection.Create(const AEventLog: IAtlasDebugEventLogLogic);
+begin
+  inherited Create;
+  FEventLog := AEventLog;
+end;
+
 procedure TAtlasDebugSettingsSection.BuildRows;
 begin
   ModuleSwitch('debug.enabled');
@@ -119,11 +125,6 @@ begin
   BuildStepping;
   BuildMore;
   BuildRestartRows;
-end;
-
-function TAtlasDebugSettingsSection.OwnerId: string;
-begin
-  Result := cOwnerId;
 end;
 
 function TAtlasDebugSettingsSection.AreaId: string;
@@ -156,7 +157,6 @@ end;
 
 procedure TAtlasDebugSettingsSection.Save(const AValues: IAtlasSettingsValues);
 var
-  mEventLog: IAtlasDebugEventLogLogic;
   mVisualizerKind: TAtlasVisualizerKind;
   mStepFilterKind: TStepFilterKind;
   mVisualizerKinds: TAtlasVisualizerKinds;
@@ -194,8 +194,7 @@ begin
   AValues.WriteString(cDataBreaksClassesKey,
     TAtlasDataBreakSettings.NormalizeClasses(AValues.ReadString(cDataBreaksClassesKey)));
   AValues.WriteString(cOwnCodeFoldersKey, TAtlasFolderList.Text(AValues.ReadString(cOwnCodeFoldersKey)));
-  mEventLog := TAtlasDebugEventLogLogic.Create;
-  AValues.WriteString(cEventLogColorsKey, mEventLog.EventColorsNormalize(AValues.ReadString(cEventLogColorsKey)));
+  AValues.WriteString(cEventLogColorsKey, FEventLog.EventColorsNormalize(AValues.ReadString(cEventLogColorsKey)));
 end;
 
 procedure TAtlasDebugSettingsSection.Close;
@@ -217,6 +216,7 @@ begin
   FBreakOnNextEventExcluded := nil;
   FDataBreaksClasses := nil;
   FOwnCodeFolders := nil;
+  FEventLog := nil;
   inherited Close;
 end;
 
