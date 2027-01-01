@@ -70,7 +70,8 @@ uses
   Atlas.IDE.Bookmarks.Shell.SettingsSection,
   Atlas.IDE.Debugger.Debug.Hosting.SettingsSection,
   Atlas.IDE.Rules.Shell.SettingsSection,
-  Atlas.IDE.Assistants.Shell.SettingsSection,
+  Atlas.IDE.Assistants.Access.Hosting.SettingsSection,
+  Atlas.IDE.Assistants.Ai.Hosting.SettingsSection,
   Atlas.IDE.Tracker.Shell.SettingsSection,
   Atlas.IDE.Editor.Shell.SettingsSection.View,
   Atlas.IDE.Editor.Shell.SettingsSection.Code,
@@ -319,7 +320,8 @@ begin
     // Vorschau der Vervollständigung (Reiter Vervollständigung des Moduls Editor, #1455).
     TAtlasEditorCompletionSection,
     // Änderungsmarken der KI-Assistenten (#2616).
-    TAtlasAssistantsSettingsSection,
+    TAtlasAssistantsAccessSection,
+    TAtlasAssistantsAiSection,
     // Issue-Hinweis an der unit-Zeile (#2440).
     TAtlasTrackerSettingsSection]);
   mHost := TForm.CreateNew(nil);
