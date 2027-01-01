@@ -192,10 +192,10 @@ begin
     mHost.WriteFiles('file:///x', [TSlashFile.Create(mNewFile, 'unit Neu;'#13#10'end.'#13#10, True),
       TSlashFile.Create(mOldFile, 'program App;'#10'uses Neu;'#10'end.'#10, False)], '');
     // Neue Datei: Ordner angelegt, UTF-8 mit BOM und CRLF; vorhandene behält ihr Format.
-    mText := TFileEncoding.LoadFromFile(mNewFile, mFileFormat);
+    mText := TFileEncoding.LoadFromFile(mNewFile, nil, mFileFormat);
     Assert.AreEqual('unit Neu;'#13#10'end.'#13#10, mText);
     Assert.AreEqual<TFileEncodingKind>(TFileEncodingKind.Utf8Bom, mFileFormat.Encoding);
-    mText := TFileEncoding.LoadFromFile(mOldFile, mFileFormat);
+    mText := TFileEncoding.LoadFromFile(mOldFile, nil, mFileFormat);
     Assert.AreEqual('program App;'#10'uses Neu;'#10'end.'#10, mText);
     Assert.AreEqual<TFileEncodingKind>(TFileEncodingKind.Utf8, mFileFormat.Encoding);
     // Danach neu geladen (ohne Schleife sofort).
@@ -227,7 +227,7 @@ begin
     mRef := mHost;
     mHost.WriteFiles(TDocumentUris.FromPath(mMainFile), [TSlashFile.Create(mNewFile, 'unit Zaehler;'#10'end.'#10,
       True)], '');
-    mText := TFileEncoding.LoadFromFile(mNewFile, mFileFormat);
+    mText := TFileEncoding.LoadFromFile(mNewFile, nil, mFileFormat);
     Assert.AreEqual('unit Zaehler;'#10'end.'#10, mText);
     Assert.AreEqual<TFileEncodingKind>(TFileEncodingKind.Utf8, mFileFormat.Encoding);
     Assert.AreEqual<TLineBreakStyle>(TLineBreakStyle.LF, mFileFormat.LineBreak);

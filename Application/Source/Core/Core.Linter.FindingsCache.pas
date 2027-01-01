@@ -31,7 +31,8 @@ uses
   Core.CommandLine,
   Core.FindingsCache,
   Core.FindingsCache.Stamps,
-  Core.WorkspaceGroup;
+  Core.WorkspaceGroup,
+  Atlas.Common.Documents.Contract;
 
 type
   /// <summary>Was der Laufschlüssel außer dem Index braucht.</summary>
@@ -42,6 +43,8 @@ type
     Root: string;
     Settings: TServerSettings;
     InstalledVersions: TArray<string>;
+    /// <summary>Vorgabe-Codepage je Ordner zum Lesen der Quelltexte.</summary>
+    Encodings: IFileEncodings;
     /// <summary>Zahl der geprüften Dateien (Abstand der Stichprobe).</summary>
     FileCount: Integer;
     /// <summary>Reichweite der Regeln (Rules.Internals.Scopes); nil = jede Regel liest fremde Rümpfe.</summary>
@@ -144,7 +147,7 @@ begin
   AInputs.AddRunLine('profile', ARun.Settings.Profile);
   AInputs.AddRunLine('global', THashSHA2.GetHashString(TCoreBootstrap.LoadGlobalSettings(nil)));
   mConfigText := '';
-  TCoreBootstrap.ReadSourceText(TLinterSettings.ConfigFileOf(ARun.ConfigRoot), mConfigText);
+  TCoreBootstrap.ReadSourceText(TLinterSettings.ConfigFileOf(ARun.ConfigRoot), ARun.Encodings, mConfigText);
   AInputs.AddRunLine('config', THashSHA2.GetHashString(mConfigText));
 end;
 
@@ -202,14 +205,16 @@ class function TLinterFindingsCache.StateOf(const ATarget: string; AGroup: TCore
   const ARun: TLinterFindingsCacheRun; const AStamps: ICoreContentStamps): ICoreFindingsState;
 var
   mInputs: TCoreFindingsInputs;
+  mEncodings: IFileEncodings;
   mWorkspace: TCoreWorkspace;
 begin
   // Ohne DefinesKey und Art der Units des Index: Seit #3983 folgen beide fest aus den Projekten der Gruppe und deren
   // Defines, und die nimmt AddWorkspace auf.
+  mEncodings := ARun.Encodings;
   mInputs := TCoreFindingsInputs.Create(AGroup.Index.Units, AGroup.Main.State.Namespaces,
     function(const AFileName: string; out AText: string): Boolean
     begin
-      Result := TCoreBootstrap.ReadSourceText(AFileName, AText);
+      Result := TCoreBootstrap.ReadSourceText(AFileName, mEncodings, AText);
     end, AStamps);
   try
     AddSettings(ARun, mInputs);

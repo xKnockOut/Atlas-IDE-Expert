@@ -27,7 +27,8 @@ uses
   Atlas.Common.Testing.AffectedTests,
   Atlas.Common.Testing.AffectedTests.Types,
   Core.VersionControlChanges,
-  Atlas.Common.Semantics.References;
+  Atlas.Common.Semantics.References,
+  Atlas.Common.Documents.Contract;
 
 type
   /// <summary>tests.affected ist aus.</summary>
@@ -86,7 +87,7 @@ type
     class function RefOf(const AQuery: TCoreAffectedQuery): string; static;
     /// <summary>Liest Dateien wie der Server (TCoreBootstrap.ReadSourceText), für TestPrograms und TestScope.
     /// </summary>
-    class function FileReader: TReferenceReadText; static;
+    class function FileReader(const AEncodings: IFileEncodings): TReferenceReadText; static;
     /// <summary>Hauptdateien (.dpr) unter AFiles, die DUnitX verwenden.</summary>
     class function TestPrograms(const AFiles: TArray<string>; const AReadText: TReferenceReadText): TArray<string>;
       static;
@@ -135,9 +136,9 @@ const
 
 { TCoreAffectedTests }
 
-class function TCoreAffectedTests.FileReader: TReferenceReadText;
+class function TCoreAffectedTests.FileReader(const AEncodings: IFileEncodings): TReferenceReadText;
 begin
-  Result := TCoreBootstrap.SourceReader();
+  Result := TCoreBootstrap.SourceReader(AEncodings);
 end;
 
 class function TCoreAffectedTests.OffMessage: string;

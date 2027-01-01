@@ -51,6 +51,22 @@ type
     function Touches(const AOther: TTextRange): Boolean;
   end;
 
+  /// <summary>Vorgabe-Codepage für Dateien ohne BOM, bei denen die Erkennung nicht entscheidet (#121).</summary>
+  IFileEncodings = interface
+    ['{5B0B6C0E-6A0D-4B52-9C43-0E6E7B1D9A31}']
+    /// <summary>Vorgabe des tiefsten Ordners, der AFileName enthält; sonst 65001.</summary>
+    function CodePageFor(const AFileName: string): Integer;
+  end;
+
+  /// <summary>Vorgaben, die der Besitzer der Einstellungen ("encoding" in atlas.json) je Ordner setzt.</summary>
+  IFolderEncodings = interface(IFileEncodings)
+    ['{C6F2D1B4-93F7-4D2B-8A55-2F4C7E90B6D8}']
+    /// <summary>Gilt für Dateien unter ARoot; 65001 = UTF-8.</summary>
+    procedure SetFolder(const ARoot: string; ACodePage: Integer);
+    /// <summary>Vergisst die Vorgabe für ARoot; ohne Vorgabe kein Fehler.</summary>
+    procedure RemoveFolder(const ARoot: string);
+  end;
+
   /// <summary>Textänderung: Bereich Range ersetzen durch NewText.</summary>
   TTextEdit = record
     Range: TTextRange;

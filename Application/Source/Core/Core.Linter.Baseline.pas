@@ -112,7 +112,7 @@ function ReadBaseline(const APath: string): IRuleBaseline;
 var
   mFormat: TFileFormat;
 begin
-  Result := TRuleBaseline.FromJson(TFileEncoding.LoadFromFile(APath, mFormat));
+  Result := TRuleBaseline.FromJson(TFileEncoding.LoadFromFile(APath, nil, mFormat));
 end;
 
 /// <summary>Die bisherige Baseline nur für die Zähler; eine unlesbare hält das Neuschreiben nicht auf.</summary>

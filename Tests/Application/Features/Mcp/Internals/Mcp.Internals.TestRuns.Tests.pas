@@ -75,10 +75,10 @@ end;
 
 procedure TMcpTestRunsTests.FindsProjectByNameAndPath;
 begin
-  Assert.AreEqual(PathOf('Tests/Pruefung.dproj'), TMcpTestRuns.ProjectOf(FFolder, 'Pruefung'));
-  Assert.AreEqual(PathOf('Tests/Pruefung.dproj'), TMcpTestRuns.ProjectOf(FFolder, 'Tests/Pruefung.dproj'));
-  Assert.AreEqual(PathOf('Tests/Pruefung.dproj'), TMcpTestRuns.ProjectOf(FFolder, PathOf('Tests/Pruefung.dproj')));
-  Assert.AreEqual(PathOf('Tests/Pruefung.dproj'), TMcpTestRuns.ProjectOf(FFolder, ''), 'das einzige Testprojekt');
+  Assert.AreEqual(PathOf('Tests/Pruefung.dproj'), TMcpTestRuns.ProjectOf(FFolder, 'Pruefung', nil));
+  Assert.AreEqual(PathOf('Tests/Pruefung.dproj'), TMcpTestRuns.ProjectOf(FFolder, 'Tests/Pruefung.dproj', nil));
+  Assert.AreEqual(PathOf('Tests/Pruefung.dproj'), TMcpTestRuns.ProjectOf(FFolder, PathOf('Tests/Pruefung.dproj'), nil));
+  Assert.AreEqual(PathOf('Tests/Pruefung.dproj'), TMcpTestRuns.ProjectOf(FFolder, '', nil), 'das einzige Testprojekt');
 end;
 
 procedure TMcpTestRunsTests.TargetNamesExecutable;
@@ -86,7 +86,7 @@ var
   mInfo: TProjectInfo;
   mTarget: TMcpTestTarget;
 begin
-  mTarget := TMcpTestRuns.TargetOf(PathOf('Tests/Pruefung.dproj'), '', '', mInfo);
+  mTarget := TMcpTestRuns.TargetOf(PathOf('Tests/Pruefung.dproj'), '', '', nil, mInfo);
   Assert.AreEqual('Win32', mTarget.Platform);
   Assert.AreEqual('Debug', mTarget.Configuration);
   Assert.Contains(mTarget.Executable, 'Pruefung.exe');

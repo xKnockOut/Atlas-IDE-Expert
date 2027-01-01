@@ -13,7 +13,8 @@ uses
   System.Generics.Collections,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Sbom.Contract,
-  Core.Workspace.Setup;
+  Core.Workspace.Setup,
+  Atlas.Common.Documents.Contract;
 
 type
   /// <summary>Was die Stückliste vom Host braucht, als Core aber nicht selbst erzeugt (docs/Architektur.md,
@@ -80,7 +81,8 @@ type
   public
     /// <summary>Projektdateien (.dproj) zu ATarget; AIsGroup bei einer .groupproj. False mit Grund in AError.
     /// </summary>
-    class function ProjectsOf(const ATarget: string; out AProjects: TArray<string>; out AIsGroup: Boolean;
+    class function ProjectsOf(const ATarget: string; const AEncodings: IFileEncodings; out AProjects: TArray<string>;
+      out AIsGroup: Boolean;
       out AError: string): Boolean; static;
     /// <summary>Einträge aus sbom.components mit aufgelösten Makros ($(Name) aus AVariables) in der Maske; die
     /// Reihenfolge bleibt.</summary>
@@ -254,7 +256,8 @@ begin
   end;
 end;
 
-class function TCoreSbom.ProjectsOf(const ATarget: string; out AProjects: TArray<string>; out AIsGroup: Boolean;
+class function TCoreSbom.ProjectsOf(const ATarget: string; const AEncodings: IFileEncodings;
+  out AProjects: TArray<string>; out AIsGroup: Boolean;
   out AError: string): Boolean;
 var
   mTarget, mExtension, mFound: string;
@@ -285,7 +288,7 @@ begin
   AIsGroup := mExtension = '.groupproj';
   if AIsGroup then
   begin
-    AProjects := TCoreBootstrap.LoadGroup(mTarget, nil);
+    AProjects := TCoreBootstrap.LoadGroup(mTarget, AEncodings, nil);
     if Length(AProjects) = 0 then
     begin
       AError := cTexts[TCoreSbomText.EmptyGroup].Fmt([ATarget]);
@@ -308,7 +311,7 @@ var
   mEntry: TCoreSbomEntry;
 begin
   AEntries := nil;
-  Result := ProjectsOf(ARequest.Target, mProjects, mIsGroup, AError);
+  Result := ProjectsOf(ARequest.Target, AHost.Factories.Encodings, mProjects, mIsGroup, AError);
   if not Result then
   begin
     Exit;

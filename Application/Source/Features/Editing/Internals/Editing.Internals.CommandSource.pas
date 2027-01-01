@@ -139,8 +139,7 @@ uses
   Atlas.Common.Pascal.UsesClauses,
   Atlas.Text.Lines,
   Atlas.Common.Localization.Texts,
-  Atlas.Common.Pascal.RoutineLocals,
-  Atlas.Common.Documents.FileEncoding;
+  Atlas.Common.Pascal.RoutineLocals;
 
 {$SCOPEDENUMS ON}
 
@@ -183,19 +182,8 @@ end;
 
 function TCommandSource.ReadFile(const AFileName: string; out AText: string): Boolean;
 begin
+  // Der Host liest geöffnete Dokumente und die Platte.
   Result := (FHost <> nil) and FHost.ReadFile(AFileName, AText);
-  if not Result then
-  begin
-    try
-      Result := TFileEncoding.TryLoadText(AFileName, AText);
-    except
-      // Gesperrt (EFOpenError) bzw. Lesefehler.
-      on EStreamError do
-        Result := False;
-      on EInOutError do
-        Result := False;
-    end;
-  end;
 end;
 
 function TCommandSource.GetUnitIndex: TUnitIndex;

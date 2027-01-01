@@ -255,21 +255,18 @@ begin
     end;
 end;
 
-/// <summary>Quellen für find_path ohne Namensräume; Dateien über ReadSourceText mit den Symbolen ASourceOf, Units
-/// über AEnsure.</summary>
+/// <summary>Quellen für find_path ohne Namensräume; Dateien über AReadText mit den Symbolen ASourceOf, Units über
+/// AEnsure.</summary>
 function SymbolPathSourcesOf(const AIndex: ISymbolIndex; AGraphs: TUsesGraphService; ALocator: TUsesLocator;
-  const ASourceOf: TPascalSourceFunc; const AEnsure: TFunc<string, Boolean>): TSymbolPathSources;
+  const AReadText: TDocumentReadText; const ASourceOf: TPascalSourceFunc;
+  const AEnsure: TFunc<string, Boolean>): TSymbolPathSources;
 begin
   Result := Default(TSymbolPathSources);
   Result.Index := AIndex;
   Result.Graphs := AGraphs;
   Result.Locator := ALocator;
   Result.SourceOf := ASourceOf;
-  Result.ReadText :=
-    function(const AFileName: string; out AText: string): Boolean
-    begin
-      Result := ReadSourceText(AFileName, AText);
-    end;
+  Result.ReadText := AReadText;
   Result.EnsureUnit :=
     function(const AUnitName: string): Boolean
     begin
@@ -305,7 +302,8 @@ begin
         AGraphs.SetOptions(Options);
       end;
       Token := TJsonRpcCurrentRequest.Token;
-      Sources := SymbolPathSourcesOf(AIndex, AGraphs, ALocator, mSourceOf, AEnsure);
+      Sources := SymbolPathSourcesOf(AIndex, AGraphs, ALocator, SourceReader(AWorkspace.Encodings), mSourceOf,
+        AEnsure);
       Sources.Namespaces := Namespaces;
       Result := TSymbolPathReport.Text(TSymbolPathSearch.Run(Sources, Request,
         function: Boolean
@@ -459,7 +457,7 @@ begin
   end;
   mWithRoles := TJsonRead.FlagOr(AArguments, 'roles', True);
   mFile := SplitUnitFile(AContext, TMcpArgs.RequiredString(AArguments, 'unit'));
-  if not ReadSourceText(mFile, mText) then
+  if not AContext.ReadText(mFile, mText) then
   begin
     raise EMcpToolError.Create(cTexts[TMcpArchitectureText.SplitUnitUnreadable].Fmt([mFile]));
   end;
@@ -502,7 +500,7 @@ begin
   begin
     if mUnit.Library_ or (mUnit.FileName = '') or not TTextNames.IsPascalFile(mUnit.FileName) or
       ((AFolder <> '') and not TPathKeys.IsInside(mUnit.FileName, AFolder)) or
-      not ReadSourceText(mUnit.FileName, mText) then
+      not AContext.ReadText(mUnit.FileName, mText) then
     begin
       Continue;
     end;
@@ -565,7 +563,7 @@ var
 begin
   Result := Default(TUnitSplitBatchStep);
   Result.Source := AUnit;
-  if not ReadSourceText(AUnit.FileName, mText) then
+  if not AContext.ReadText(AUnit.FileName, mText) then
   begin
     raise EMcpToolError.Create(cTexts[TMcpArchitectureText.SplitUnitUnreadable].Fmt([AUnit.FileName]));
   end;

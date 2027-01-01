@@ -53,7 +53,7 @@ begin
   Result := TFile.Exists(AFileName);
   if Result then
   begin
-    AText := TFileEncoding.LoadFromFile(AFileName, mFileFormat);
+    AText := TFileEncoding.LoadFromFile(AFileName, nil, mFileFormat);
   end
   else
   begin

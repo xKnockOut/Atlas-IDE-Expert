@@ -21,7 +21,8 @@ uses
   Atlas.Common.Http.Contract,
   Atlas.Common.Hotspots.Contract,
   Core.VersionControlChanges,
-  Core.WorkspaceGroup;
+  Core.WorkspaceGroup,
+  Atlas.Common.Documents.Contract;
 
 type
   /// <summary>Gruppe der Arbeitsbereiche über AConfigRoot, die in AIndex indiziert.</summary>
@@ -94,6 +95,9 @@ type
   TCoreLinterHost = record
     /// <summary>Installierte Delphi-Versionen (BDS-Nummern).</summary>
     InstalledVersions: TFunc<TArray<string>>;
+    /// <summary>Vorgabe-Codepage je Ordner (#121), eine Tabelle je Lauf: Der Ablauf trägt "encoding" ein, gelesen und
+    /// geschrieben wird damit; Pflicht.</summary>
+    Encodings: IFolderEncodings;
     /// <summary>Neuer Zugriff auf git und svn für die Kommandozeile.</summary>
     Vcs: TFunc<TCoreVcsAccess>;
     /// <summary>Versionsverwaltung für --hotspots (#1354).</summary>

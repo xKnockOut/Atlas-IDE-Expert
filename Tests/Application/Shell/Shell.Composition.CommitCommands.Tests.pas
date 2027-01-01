@@ -80,9 +80,9 @@ var
 begin
   mCommands := TLspCommands.Create;
   try
-    mFeature := TShellCommitCommands.NewMessageFeature(nil, nil);
+    mFeature := TShellCommitCommands.NewMessageFeature(nil, nil, nil);
     mFeature.RegisterCommands(mCommands);
-    TShellCommitCommands.AttachSplit(mCommands, nil);
+    TShellCommitCommands.AttachSplit(mCommands, nil, nil);
     Assert.IsTrue(mCommands.IsConcurrentCommand(TLspCommitMessage.cCommand));
     Assert.IsTrue(mCommands.IsConcurrentCommand(TCommitSplitProtocol.cCommand));
   finally
@@ -95,7 +95,7 @@ var
   mSuggestion: TLspCommitSuggestion;
 begin
   // Setzt voraus, dass der Temp-Ordner selbst in keiner Arbeitskopie liegt.
-  Assert.IsFalse(TShellCommitCommands.Suggest(TServerSettings.Default, RequestFor(FFolder), nil, mSuggestion));
+  Assert.IsFalse(TShellCommitCommands.Suggest(TServerSettings.Default, nil, RequestFor(FFolder), nil, mSuggestion));
   Assert.AreEqual('', mSuggestion.Text);
   Assert.IsTrue(mSuggestion.Error.Contains(FFolder), mSuggestion.Error);
 end;
@@ -120,8 +120,9 @@ begin
   Exec(mRunner, mGit, ['commit', '-q', '-m', 'Start'], FFolder);
   TFile.WriteAllText(TPath.Combine(FFolder, 'Neu.pas'),
     'unit Neu;'#10'interface'#10'type'#10'  TBeleg = class'#10'  end;'#10'implementation'#10'end.'#10);
-  Assert.IsTrue(TShellCommitCommands.Suggest(TServerSettings.Default, RequestFor(mFile), nil, mSuggestion), 'Datei');
-  Assert.IsTrue(TShellCommitCommands.Suggest(TServerSettings.Default, RequestFor(FFolder), nil, mOther), 'Ordner');
+  Assert.IsTrue(TShellCommitCommands.Suggest(TServerSettings.Default, nil, RequestFor(mFile), nil, mSuggestion),
+    'Datei');
+  Assert.IsTrue(TShellCommitCommands.Suggest(TServerSettings.Default, nil, RequestFor(FFolder), nil, mOther), 'Ordner');
   Assert.IsTrue(mSuggestion.Text.Contains('TBeleg'), mSuggestion.Text);
   Assert.AreEqual(mSuggestion.Text, mOther.Text);
   Assert.AreEqual('Neu.pas', ExtractFileName(string.Join('|', mSuggestion.Files)), 'Dateien des Vorschlags');
@@ -136,7 +137,7 @@ begin
   mFound := TAtlasVcsTools.Where(TAtlasVcsKind.Git);
   TAtlasVcsTools.Preset(TAtlasVcsKind.Git, TPath.Combine(FFolder, 'git-fehlt.exe'));
   try
-    Assert.IsFalse(TShellCommitCommands.Suggest(TServerSettings.Default, RequestFor(FFolder), nil, mSuggestion));
+    Assert.IsFalse(TShellCommitCommands.Suggest(TServerSettings.Default, nil, RequestFor(FFolder), nil, mSuggestion));
   finally
     TAtlasVcsTools.Remember(TAtlasVcsKind.Git, mFound);
   end;

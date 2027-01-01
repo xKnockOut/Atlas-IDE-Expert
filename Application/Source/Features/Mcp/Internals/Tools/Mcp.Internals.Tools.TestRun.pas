@@ -33,7 +33,6 @@ uses
   Atlas.Text.TestResults.RunFile,
   Atlas.Common.Compiler.Contract,
   Atlas.Common.Compiler.LimitedRun,
-  Atlas.Text.Lines,
   Atlas.Common.Compiler.Contract.IdeBuild,
   Atlas.Common.Index.CacheDirectory,
   Atlas.Common.Projects.Contract,
@@ -44,7 +43,8 @@ uses
   Mcp.Internals.Paths,
   Atlas.Common.Localization.RequestTexts,
   Mcp.Internals.IdeConnection,
-  Atlas.Common.Localization.Texts;
+  Atlas.Common.Localization.Texts,
+  Atlas.Common.Documents.FileEncoding;
 
 type
 {$SCOPEDENUMS ON}
@@ -101,21 +101,6 @@ const
     En: 'At most this many tests (default 20, up to 500); the rest as a number'),
     (De: 'text oder json'; En: 'text or json'));
 
-function ReadSourceLines(const AFileName: string; out ALines: TArray<string>): Boolean;
-var
-  mText: string;
-begin
-  Result := ReadSourceText(AFileName, mText);
-  if Result then
-  begin
-    ALines := TTextLines.SplitLines(mText);
-  end
-  else
-  begin
-    ALines := nil;
-  end;
-end;
-
 /// <summary>Zeitlimit aus timeoutSeconds, begrenzt auf TMcpTestTools.cMaxTimeoutSeconds.</summary>
 function TestTimeoutOf(const AArguments: TJSONObject): Integer;
 begin
@@ -156,9 +141,10 @@ begin
 end;
 
 /// <summary>Startet die Test-EXE und liefert den Bericht; EMcpToolError nach dem Zeitlimit ATimeout,
-/// EJsonRpcRequestCancelled, wenn der Client die Anfrage abbricht oder fort ist.</summary>
-function RunTestExe(const AProcess: ICompilerProcess; const ATarget: TMcpTestTarget; const ATests: TArray<string>;
-  ATimeout: Integer; const AInfo: TProjectInfo): string;
+/// EJsonRpcRequestCancelled, wenn der Client die Anfrage abbricht oder fort ist. ALines liest die Quellen der
+/// Tests.</summary>
+function RunTestExe(const AProcess: ICompilerProcess; const ALines: TMcpReadLines;
+  const ATarget: TMcpTestTarget; const ATests: TArray<string>; ATimeout: Integer; const AInfo: TProjectInfo): string;
 var
   mRequest: TMcpTestRunRequest;
   mRun: TMcpTestRun;
@@ -175,7 +161,7 @@ begin
   begin
     raise EJsonRpcRequestCancelled.Create;
   end;
-  Result := TMcpTestTools.Report(ATarget, ATests, mRun.Results, mRun.Process, AInfo.Units, ReadSourceLines);
+  Result := TMcpTestTools.Report(ATarget, ATests, mRun.Results, mRun.Process, AInfo.Units, ALines);
 end;
 
 function ToolRunTests(const AContext: TMcpToolContext; const AArguments: TJSONObject): string;
@@ -186,8 +172,9 @@ var
   mTimeout: Integer;
 begin
   mTarget := TMcpTestRuns.TargetOf(
-    TMcpTestRuns.ProjectOf(AContext.Root, TMcpArgs.OptionalString(AArguments, 'project')),
-    TMcpArgs.OptionalString(AArguments, 'configuration'), TMcpArgs.OptionalString(AArguments, 'platform'), mInfo);
+    TMcpTestRuns.ProjectOf(AContext.Root, TMcpArgs.OptionalString(AArguments, 'project'), AContext.Encodings),
+    TMcpArgs.OptionalString(AArguments, 'configuration'), TMcpArgs.OptionalString(AArguments, 'platform'),
+    AContext.Encodings, mInfo);
   mTests := TMcpTestTools.TestsOf(AArguments);
   mTimeout := TestTimeoutOf(AArguments);
   if BuildBeforeTestsFailed(TMcpIde.ForWorkspace(AContext.Adapters.Process, AContext.Workspace), AContext.Root,
@@ -200,7 +187,8 @@ begin
     raise EMcpToolError.Create(cTexts[TMcpTestRunText.ExeMissing].Fmt([mTarget.Executable, mTarget.Configuration,
       mTarget.Platform]));
   end;
-  Result := RunTestExe(AContext.Adapters.NewProcess(), mTarget, mTests, mTimeout, mInfo);
+  Result := RunTestExe(AContext.Adapters.NewProcess(), TMcpTestTools.LinesOf(AContext.Reader()), mTarget, mTests, mTimeout,
+    mInfo);
 end;
 
 procedure AddRunTests(const AContext: TMcpToolContext);
@@ -236,8 +224,9 @@ begin
   end;
   for mFile in TDirectory.GetFiles(AFolder, '*.json') do
   begin
-    // Das Plugin ersetzt die Datei atomar; gesperrt oder halb geschrieben zählt wie nicht vorhanden.
-    if ReadSourceText(mFile, mText) and TTestRunFiles.Parse(mText, mRun) then
+    // Das Plugin schreibt UTF-8 und ersetzt die Datei atomar; gesperrt oder halb geschrieben zählt wie nicht
+    // vorhanden.
+    if TFileEncoding.TryLoadText(mFile, nil, mText) and TTestRunFiles.Parse(mText, mRun) then
     begin
       Result := Result + [mRun];
     end;

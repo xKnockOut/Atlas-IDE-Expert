@@ -11,11 +11,12 @@ interface
 
 uses
   Atlas.Common.Pascal.Contract,
-  Atlas.Common.Todos.Contract;
+  Atlas.Common.Todos.Contract,
+  Atlas.Common.Documents.Contract;
 
 type
   /// <summary>Text einer Datei (geöffnetes Dokument oder Platte); False, wenn sie fehlt.</summary>
-  TTodoReadText = reference to function(const AFileName: string; out AText: string): Boolean;
+  TTodoReadText = TDocumentReadText;
 
   TTodoScanner = class
   public

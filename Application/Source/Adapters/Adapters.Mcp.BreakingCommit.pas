@@ -95,7 +95,8 @@ begin
   try
     mResolver.Namespaces := AWorkspace.Namespaces;
     mSources.Git := AGit;
-    mSources.Current := TCoreAffectedSources.New(mResolver, AWorkspace.Index, TCoreAffectedTests.FileReader(),
+    mSources.Current := TCoreAffectedSources.New(mResolver, AWorkspace.Index,
+      TCoreAffectedTests.FileReader(AWorkspace.Encodings),
       TMcpWorkspaceAdapter.SourceOf(AWorkspace));
     mRequest := TMcpAffectedTestsAdapter.RequestOf(AWorkspace, AImpactOptions, mSources.Current.ReadText);
     mSources.Files := mRequest.Files;

@@ -112,7 +112,7 @@ function TCoreWorkspaceRegistryTests.NewWorkspace(const ARoot, AName, AProjectFi
 begin
   Result := TCoreWorkspace.Create(ARoot, AName, TCoreWorkspaceServices.Create(TDocumentStore.Create,
     TJsonRpcStreamTransport.Create(nil, TBytesStream.Create, True), TLogger.Create, TSymbolIndex.Create,
-    'atlas-test-index', TShellPlatformAdapters.WorkspaceFactories));
+    'atlas-test-index', TShellPlatformAdapters.WorkspaceFactories(nil)));
   Result.Setup.ProjectFile := AProjectFile;
   Result.Setup.Origin := AOrigin;
 end;

@@ -15,7 +15,8 @@ uses
   Atlas.Common.JsonRpc.RecentMessages,
   Core.CommandLine,
   Core.CrashCases,
-  Core.Workspace;
+  Core.Workspace,
+  Atlas.Common.Documents.Contract;
 
 /// <summary>Logger mit Warnungen auf stderr und der Logdatei aus --log; die Hinweise der Kommandozeile gleich darin.
 /// </summary>
@@ -27,8 +28,8 @@ function RootOf(const AOptions: TCommandLineOptions): string;
 function GlobalSettingsOf(const ARoot: string; const ALogger: ILogger): string;
 /// <summary>Absturzfälle auch im MCP-Modus (#1355): Werkzeugaufrufe haben kein Dokument, also nur der Fall, kein
 /// Überspringen. Eine Meldung an den Client gibt es nicht (MCP-Clients kennen atlas/crashCase nicht).</summary>
-function NewCrashCases(const ALogger: ILogger; const ARecent: IJsonRpcRecentMessages; const ARoot: string):
-  TCoreCrashCases;
+function NewCrashCases(const ALogger: ILogger; const ARecent: IJsonRpcRecentMessages; const ARoot: string;
+  const AEncodings: IFileEncodings): TCoreCrashCases;
 /// <summary>OnRequestFailed des Dispatchers: Fall sichern, wenn server.crashCases an ist.</summary>
 function RequestFailedOf(ACrashCases: TCoreCrashCases; AWorkspace: TCoreWorkspace): TJsonRpcRequestFailedEvent;
 implementation
@@ -94,13 +95,13 @@ end;
 
 /// <summary>Absturzfälle auch im MCP-Modus (#1355): Werkzeugaufrufe haben kein Dokument, also nur der Fall, kein
 /// Überspringen. Eine Meldung an den Client gibt es nicht (MCP-Clients kennen atlas/crashCase nicht).</summary>
-function NewCrashCases(const ALogger: ILogger; const ARecent: IJsonRpcRecentMessages; const ARoot: string):
-  TCoreCrashCases;
+function NewCrashCases(const ALogger: ILogger; const ARecent: IJsonRpcRecentMessages; const ARoot: string;
+  const AEncodings: IFileEncodings): TCoreCrashCases;
 var
   mRoot: string;
 begin
   mRoot := ARoot;
-  Result := TCoreCrashCases.Create('', ALogger, nil, ARecent);
+  Result := TCoreCrashCases.Create('', ALogger, nil, AEncodings, ARecent);
   Result.AtlasVersion := TProductVersion.cVersion;
   Result.ServerPath := ParamStr(0);
   Result.Client := 'MCP-Client';

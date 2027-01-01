@@ -81,7 +81,7 @@ var
   mBuffers: TChangesBuffers;
   mText: string;
 begin
-  mBuffers := TChangesBuffers.Create(nil, nil);
+  mBuffers := TChangesBuffers.Create(nil, nil, nil);
   try
     Assert.IsTrue(mBuffers.Read(Path('A.pas'), mText));
     Assert.AreEqual('unit A;'#13#10'end.'#13#10, mText);
@@ -97,7 +97,7 @@ var
   mBuffers: TChangesBuffers;
   mText: string;
 begin
-  mBuffers := TChangesBuffers.Create([TextOf('A.pas', 'geschickt')], [TextOf('A.pas', 'offen')]);
+  mBuffers := TChangesBuffers.Create([TextOf('A.pas', 'geschickt')], [TextOf('A.pas', 'offen')], nil);
   try
     Assert.IsTrue(mBuffers.Read(Path('A.pas'), mText));
     Assert.AreEqual('geschickt', mText);
@@ -113,7 +113,7 @@ var
   mBuffers: TChangesBuffers;
   mText: string;
 begin
-  mBuffers := TChangesBuffers.Create(nil, [TextOf('A.pas', 'offen')]);
+  mBuffers := TChangesBuffers.Create(nil, [TextOf('A.pas', 'offen')], nil);
   try
     Assert.IsTrue(mBuffers.Read(Path('A.pas'), mText));
     Assert.AreEqual('offen', mText);
@@ -129,7 +129,7 @@ var
   mText: string;
 begin
   // Der mitgeschickte Text gleicht der Platte: Das ältere offene Dokument gilt trotzdem nicht.
-  mBuffers := TChangesBuffers.Create([TextOf('A.pas', 'unit A;'#10'end.')], [TextOf('A.pas', 'veraltet')]);
+  mBuffers := TChangesBuffers.Create([TextOf('A.pas', 'unit A;'#10'end.')], [TextOf('A.pas', 'veraltet')], nil);
   try
     Assert.IsFalse(mBuffers.IsUnsaved(Path('A.pas')));
     Assert.AreEqual(0, Integer(Length(mBuffers.Unsaved)));
@@ -145,7 +145,7 @@ var
   mBuffers: TChangesBuffers;
   mText: string;
 begin
-  mBuffers := TChangesBuffers.Create([TextOf('Neu.pas', 'unit Neu;')], nil);
+  mBuffers := TChangesBuffers.Create([TextOf('Neu.pas', 'unit Neu;')], nil, nil);
   try
     Assert.IsFalse(mBuffers.IsUnsaved(Path('Neu.pas')));
     Assert.IsFalse(mBuffers.Read(Path('Neu.pas'), mText));
@@ -160,7 +160,7 @@ var
   mReader: TProjectReadText;
   mText: string;
 begin
-  mBuffers := TChangesBuffers.Create([TextOf('A.pas', 'geschickt')], nil);
+  mBuffers := TChangesBuffers.Create([TextOf('A.pas', 'geschickt')], nil, nil);
   try
     mReader := mBuffers.Reader();
     Assert.IsTrue(mReader(Path('A.pas'), mText));

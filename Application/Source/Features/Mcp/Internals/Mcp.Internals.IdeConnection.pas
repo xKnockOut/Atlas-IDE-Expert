@@ -21,7 +21,8 @@ uses
   Atlas.Common.Compiler.Contract.IdeBuild,
   Atlas.Text.AssistantOrigin.Contract,
   Mcp.Contract.Workspace,
-  Mcp.Contract.Process;
+  Mcp.Contract.Process,
+  Atlas.Common.Documents.Contract;
 
 type
   /// <summary>Die IDE hat einen Auftrag nicht übernommen, etwa weil sie gerade baut (#3932); später noch einmal
@@ -69,6 +70,7 @@ type
   private
     FProcess: IMcpProcessHost;
     FOrigin: TMcpIdeOriginFunc;
+    FEncodings: IFileEncodings;
     FDebugSession: IMcpIdeDebugSession;
     /// <summary>Herkunft des Aufrufs (Client und Sitzung); leer ohne Quelle.</summary>
     function Origin: TAtlasAssistantOrigin;
@@ -85,7 +87,8 @@ type
     /// <summary>Aufträge mit der Herkunft aus AOrigin.</summary>
     class function Create(const AProcess: IMcpProcessHost; const AOrigin: TMcpIdeOriginFunc): TMcpIde; overload;
       static;
-    /// <summary>Aufträge mit Client und Sitzung von AWorkspace (MCP-Werkzeuge).</summary>
+    /// <summary>Aufträge mit Client und Sitzung von AWorkspace, Dateien in seinen Codepages (MCP-Werkzeuge).
+    /// </summary>
     class function ForWorkspace(const AProcess: IMcpProcessHost; const AWorkspace: IMcpWorkspace): TMcpIde; static;
     /// <summary>Dieselbe Verbindung, die sich in ASession merkt, wohin die Debug-Werkzeuge gehen; ohne Sitzung wählt
     /// jeder Aufruf die IDE neu.</summary>
@@ -176,7 +179,7 @@ var
 begin
   AText := '';
   try
-    AText := TFileEncoding.LoadFromFile(AFileName, mFileFormat);
+    AText := TFileEncoding.LoadFromFile(AFileName, nil, mFileFormat);
     Result := True;
   except
     on E: Exception do
@@ -244,6 +247,10 @@ end;
 class function TMcpIde.ForWorkspace(const AProcess: IMcpProcessHost; const AWorkspace: IMcpWorkspace): TMcpIde;
 begin
   Result := Create(AProcess, WorkspaceOrigin(AWorkspace));
+  if AWorkspace <> nil then
+  begin
+    Result.FEncodings := AWorkspace.Encodings;
+  end;
 end;
 
 function TMcpIde.Debugging(const ASession: IMcpIdeDebugSession): TMcpIde;
@@ -415,7 +422,7 @@ var
   mPid: Cardinal;
   mEdit: TMcpIdeEdit;
 begin
-  mExpected := TFileEncoding.LoadFromFile(AFileName, mFileFormat);
+  mExpected := TFileEncoding.LoadFromFile(AFileName, FEncodings, mFileFormat);
   mPid := IdeWithOpenFile(AFileName);
   if mPid <> 0 then
   begin

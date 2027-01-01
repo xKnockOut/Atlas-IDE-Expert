@@ -12,7 +12,8 @@ uses
   Atlas.Common.Logging.Contract,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Documents.FileEncoding,
-  Atlas.Common.Index.Contract;
+  Atlas.Common.Index.Contract,
+  Atlas.Common.Documents.Contract;
 
 type
   TCoreEncodingReport = class
@@ -22,6 +23,7 @@ type
     FLogger: ILogger;
     FTransport: IJsonRpcTransport;
     FIndex: ISymbolIndex;
+    FEncodings: IFileEncodings;
     /// <summary>Hinweis schon im Editor gezeigt; einmal je Sitzung.</summary>
     FShown: Boolean;
     /// <summary>Kodierungen der Dateien AFiles samt Include-Dateien.</summary>
@@ -32,7 +34,7 @@ type
     /// <summary>Hinweis für den Arbeitsbereich AName unter ARoot; Meldungen über ATransport, Include-Dateien aus
     /// AIndex.</summary>
     constructor Create(const AName, ARoot: string; const ALogger: ILogger; const ATransport: IJsonRpcTransport;
-      const AIndex: ISymbolIndex);
+      const AIndex: ISymbolIndex; const AEncodings: IFileEncodings);
     /// <summary>Erhebt die Kodierungen von AFiles, ihren Formularen und Include-Dateien; binäre Formulare zählt
     /// die Erhebung nicht. Im Index-Thread.</summary>
     procedure Report(const AFiles: TArray<string>);
@@ -102,7 +104,7 @@ end;
 { TCoreEncodingReport }
 
 constructor TCoreEncodingReport.Create(const AName, ARoot: string; const ALogger: ILogger;
-  const ATransport: IJsonRpcTransport; const AIndex: ISymbolIndex);
+  const ATransport: IJsonRpcTransport; const AIndex: ISymbolIndex; const AEncodings: IFileEncodings);
 begin
   inherited Create;
   FName := AName;
@@ -110,6 +112,7 @@ begin
   FLogger := ALogger;
   FTransport := ATransport;
   FIndex := AIndex;
+  FEncodings := AEncodings;
 end;
 
 function TCoreEncodingReport.Survey(const AFiles: TArray<string>): TEncodingSurvey;
@@ -118,7 +121,7 @@ var
   mFileName, mInclude: string;
   mUnit: TUnitIndex;
 begin
-  mFiles := TSurveyFiles.Create(TFileEncodingDefaults.CodePageFor(TPath.Combine(FRoot, 'x.pas')));
+  mFiles := TSurveyFiles.Create(TFileEncoding.CodePageFor(TPath.Combine(FRoot, 'x.pas'), FEncodings));
   try
     for mFileName in AFiles do
     begin

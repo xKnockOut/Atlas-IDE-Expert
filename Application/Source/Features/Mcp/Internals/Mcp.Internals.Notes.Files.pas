@@ -14,11 +14,12 @@ interface
 
 uses
   System.Generics.Collections,
-  Mcp.Internals.Notes.Types;
+  Mcp.Internals.Notes.Types,
+  Atlas.Common.Documents.Contract;
 
 type
   /// <summary>Liest den Text einer Datei; False, wenn sie fehlt oder nicht lesbar ist.</summary>
-  TCodeMarkReadText = reference to function(const AFileName: string; out AText: string): Boolean;
+  TCodeMarkReadText = TDocumentReadText;
 
   TCodeMarkFiles = class
   public const

@@ -382,7 +382,7 @@ begin
   end;
   if mGroupFile <> '' then
   begin
-    Result := TCoreBootstrap.LoadGroup(mGroupFile, FServices.Logger);
+    Result := TCoreBootstrap.LoadGroup(mGroupFile, FServices.Factories.Encodings, FServices.Logger);
   end;
 end;
 

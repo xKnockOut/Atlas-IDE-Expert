@@ -13,13 +13,14 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Common.Findings.Contract;
+  Atlas.Common.Findings.Contract,
+  Atlas.Common.Documents.Contract;
 
 type
   /// <summary>Befunde von AText (Inhalt von AFileName) wie get_diagnostics.</summary>
   TMcpFindingsFunc = reference to function(const AFileName, AText: string): TArray<TRuleFinding>;
   /// <summary>Liest den aktuellen Text einer Datei (Platte oder Editorpuffer); False, wenn nicht lesbar.</summary>
-  TMcpEditReadText = reference to function(const AFileName: string; out AText: string): Boolean;
+  TMcpEditReadText = TDocumentReadText;
 
   /// <summary>Unterschied der Befunde einer Datei vor und nach einer Änderung.</summary>
   TMcpFindingDelta = record

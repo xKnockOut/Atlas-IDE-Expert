@@ -28,6 +28,7 @@ interface
 uses
   System.SysUtils,
   System.JSON,
+  Atlas.Common.Documents.Contract,
   Atlas.Common.Projects.Contract,
   Atlas.Text.TestResults,
   Atlas.Text.Lines;
@@ -76,6 +77,8 @@ type
     /// </summary>
     class function FindTest(const ATest: string; const AProjects: TArray<TProjectInfo>;
       const AReadLines: TMcpReadLines; out AProject, AFullName: string): Boolean; static;
+    /// <summary>Quelldateien über AReadText zeilenweise; False, wenn eine fehlt.</summary>
+    class function LinesOf(const AReadText: TDocumentReadText): TMcpReadLines; static;
     /// <summary>Namen für --run aus dem Argument "tests" (Liste oder Text mit Kommas); nil = alle.</summary>
     class function TestsOf(const AArguments: TJSONObject): TArray<string>; static;
     /// <summary>Datei und Zeile (1-basiert) eines Tests: Unit aus AUnits (sonst Ordner AProjectDir), dort der
@@ -339,6 +342,22 @@ begin
     Result := FindFixture(AProjects, string.Join('.', mParts, 0, mLast), mParts[mLast], '', AReadLines, AProject,
       AFullName);
   end;
+end;
+
+class function TMcpTestTools.LinesOf(const AReadText: TDocumentReadText): TMcpReadLines;
+begin
+  Result :=
+    function(const AFileName: string; out ALines: TArray<string>): Boolean
+    var
+      mText: string;
+    begin
+      ALines := nil;
+      Result := AReadText(AFileName, mText);
+      if Result then
+      begin
+        ALines := TTextLines.SplitLines(mText);
+      end;
+    end;
 end;
 
 class function TMcpTestTools.TestsOf(const AArguments: TJSONObject): TArray<string>;

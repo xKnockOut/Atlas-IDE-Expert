@@ -109,7 +109,6 @@ begin
   FAppData := '';
   TTestTempFolder.Remove(FFolder);
   // Wie Shell.Linter.Tests: Der Leckmonitor misst den Saldo von Setup und TearDown.
-  TFileEncodingDefaults.Clear;
   TSharedUnitListings.Clear;
   TProjectConditionals.Forget;
   FFolder := '';

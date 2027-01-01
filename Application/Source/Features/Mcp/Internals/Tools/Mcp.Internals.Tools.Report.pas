@@ -133,7 +133,7 @@ begin
     Exit;
   end;
   mProject := AContext.Guard.Resolve(mProject);
-  if not TTestProjects.Load(mProject, '', '', mInfo) then
+  if not TTestProjects.Load(mProject, '', '', AContext.Encodings, mInfo) then
   begin
     raise EMcpToolError.Create(cTexts[TMcpReportText.ProjectUnreadable].Fmt([mProject]));
   end;
@@ -241,7 +241,7 @@ begin
   Result := TMcpArgs.OptionalString(AArguments, 'text');
   mFile := TMcpArgs.OptionalString(AArguments, 'file');
   // Berichte sind je nach Werkzeug UTF-8 oder ANSI: lesen wie Quelltext (BOM, sonst UTF-8 oder Codepage).
-  if (Result = '') and (mFile <> '') and not ReadSourceText(AContext.Guard.Resolve(mFile), Result) then
+  if (Result = '') and (mFile <> '') and not AContext.ReadText(AContext.Guard.Resolve(mFile), Result) then
   begin
     Result := '';
   end;

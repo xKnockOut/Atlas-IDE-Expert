@@ -143,7 +143,7 @@ end;
 function ReadInputs(const AOptions: TCommandLineOptions; out AReportText: string; out ATarget: TLinterTarget):
   Boolean;
 begin
-  Result := TLinterFiles.ReadText(AOptions.LeakGapsFile, AReportText);
+  Result := TLinterFiles.ReadText(AOptions.LeakGapsFile, nil, AReportText);
   if not Result then
   begin
     TLinterOutput.Error(cTexts[TLinterLeakGapsText.Unreadable].Fmt([AOptions.LeakGapsFile]));

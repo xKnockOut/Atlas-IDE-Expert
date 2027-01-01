@@ -6,9 +6,12 @@ unit Atlas.Common.Projects.Contract.Group;
 
 interface
 
+uses
+  Atlas.Common.Documents.Contract;
+
 type
   /// <summary>Text einer Datei, geöffnete Dokumente zuerst; False, wenn sie nicht lesbar ist.</summary>
-  TProjectReadText = reference to function(const AFileName: string; out AText: string): Boolean;
+  TProjectReadText = TDocumentReadText;
   /// <summary>Sind alle Projekte geladen und indiziert? Sonst der Grund in AReason.</summary>
   TProjectGroupComplete = reference to function(out AReason: string): Boolean;
 

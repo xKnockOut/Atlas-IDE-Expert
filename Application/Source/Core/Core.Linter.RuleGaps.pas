@@ -59,7 +59,8 @@ uses
   Core.Linter.Settings,
   Core.Linter.Files,
   Core.Linter.Check,
-  Atlas.Common.Compiler.Settings;
+  Atlas.Common.Compiler.Settings,
+  Atlas.Common.Documents.Contract;
 
 {$SCOPEDENUMS ON}
 
@@ -98,6 +99,8 @@ type
   private
     /// <summary>Alle Dateien des Prüflaufs mit ihren Befunden.</summary>
     FFiles: TArray<TCheckedFile>;
+    /// <summary>Vorgabe-Codepage je Ordner zum Lesen der Quelltexte.</summary>
+    FEncodings: IFileEncodings;
     /// <summary>Voller Pfad (klein) → Index in FFiles.</summary>
     FByPath: TDictionary<string, Integer>;
     /// <summary>Dateiname (klein) → Index in FFiles oder cAmbiguous.</summary>
@@ -111,7 +114,7 @@ type
     /// <summary>Dateien aus AChecked (Ergebnis des Prüflaufs) ohne die unter "exclude" in ASettings; AConfigRoot ist
     /// der Ordner des Ziels.</summary>
     constructor Create(const AChecked: TArray<TCheckedFile>; const ASettings: TServerSettings;
-      const AConfigRoot: string);
+      const AConfigRoot: string; const AEncodings: IFileEncodings);
     destructor Destroy; override;
     /// <summary>Quelltext der Datei zur Meldung AFileName; False, wenn sie nicht geprüft oder nicht lesbar ist.
     /// </summary>
@@ -131,13 +134,14 @@ type
 { TCheckedTarget }
 
 constructor TCheckedTarget.Create(const AChecked: TArray<TCheckedFile>; const ASettings: TServerSettings;
-  const AConfigRoot: string);
+  const AConfigRoot: string; const AEncodings: IFileEncodings);
 var
   mIndex: Integer;
   mRulesRoot: string;
 begin
   inherited Create;
   FFiles := AChecked;
+  FEncodings := AEncodings;
   FByPath := TDictionary<string, Integer>.Create;
   FByName := TDictionary<string, Integer>.Create;
   mRulesRoot := TLinterSettings.ConfigFolderOf(AConfigRoot);
@@ -188,7 +192,7 @@ var
   mIndex: Integer;
 begin
   AText := '';
-  Result := Find(AFileName, mIndex) and TLinterFiles.ReadText(FFiles[mIndex].FullPath, AText);
+  Result := Find(AFileName, mIndex) and TLinterFiles.ReadText(FFiles[mIndex].FullPath, FEncodings, AText);
 end;
 
 function TCheckedTarget.Findings(const AFileName: string; out AFindings: TArray<TRuleGapFinding>): Boolean;
@@ -265,7 +269,8 @@ end;
 /// <summary>Abgleich der Meldungen AMessages mit den geprüften Dateien AFiles. Ausgeschaltete Regeln melden nichts,
 /// ihre Meldungen sind hier Lücken.</summary>
 function Compared(const AMessages: TArray<TCompilerExplainMessage>; const ATarget: TLinterTarget;
-  const ASettings: TServerSettings; AFiles: TCheckedTarget; ACodeRules: TDictionary<string, TArray<string>>):
+  const ASettings: TServerSettings; AFiles: TCheckedTarget; const AEncodings: IFileEncodings;
+  ACodeRules: TDictionary<string, TArray<string>>):
   TRuleGapScanResult;
 var
   mRequest: TRuleGapScanRequest;
@@ -275,7 +280,7 @@ begin
   mRequest.Date := TTimeZone.Local.ToUniversalTime(Now);
   mRequest.OffRulesAreGaps := True;
   mRequest.ProjectTraps := TProjectTrapCatalogs.LoadSetting(TCompilerSettings.From(ASettings).TrapCatalog,
-    TLinterSettings.ConfigFolderOf(ATarget.ConfigRoot), TCoreFileAccess.ReadTextFunc()).Traps;
+    TLinterSettings.ConfigFolderOf(ATarget.ConfigRoot), TCoreFileAccess.ReadTextFunc(AEncodings)).Traps;
   mRequest.Rules :=
     function(const ACode: string): TArray<string>
     begin
@@ -326,10 +331,10 @@ begin
   mMessages := MessagesOf(AOutputText, ATarget.ConfigRoot);
   AAnalysis.Messages := CountWithFile(mMessages);
   mCodeRules := nil;
-  mTarget := TCheckedTarget.Create(mChecked, mSettings, ATarget.ConfigRoot);
+  mTarget := TCheckedTarget.Create(mChecked, mSettings, ATarget.ConfigRoot, AHost.Encodings);
   try
     mCodeRules := CodeRulesOf(AHost.Rules.Infos(mSettings, False));
-    AAnalysis.Scan := Compared(mMessages, ATarget, mSettings, mTarget, mCodeRules);
+    AAnalysis.Scan := Compared(mMessages, ATarget, mSettings, mTarget, AHost.Encodings, mCodeRules);
   finally
     mCodeRules.Free;
     mTarget.Free;
@@ -367,7 +372,7 @@ begin
   begin
     Exit;
   end;
-  Result := TLinterFiles.ReadText(AOptions.RuleGapsStore, mText) and ((Trim(mText) = '') or
+  Result := TLinterFiles.ReadText(AOptions.RuleGapsStore, nil, mText) and ((Trim(mText) = '') or
     (TJsonRead.FormatOf(mText) = TRuleGapReport.cFormat));
   if Result then
   begin
@@ -386,7 +391,7 @@ function ReadInputs(const AOptions: TCommandLineOptions; out AOutputText: string
 var
   mStored: TArray<TRuleGap>;
 begin
-  Result := TLinterFiles.ReadText(AOptions.RuleGapsFile, AOutputText);
+  Result := TLinterFiles.ReadText(AOptions.RuleGapsFile, nil, AOutputText);
   if not Result then
   begin
     TLinterOutput.Error(cTexts[TLinterRuleGapsText.Unreadable].Fmt([AOptions.RuleGapsFile]));

@@ -383,7 +383,7 @@ begin
   begin
     mSymbols := nil;
   end;
-  Result := TPascalSource.Create(AFileName, mSymbols, TIncludeFiles.Resolver(IncludePaths));
+  Result := TPascalSource.Create(AFileName, mSymbols, TIncludeFiles.Resolver(IncludePaths, FSetup.Factories.Encodings));
 end;
 
 function TCoreProjectState.SourceFunc(const AIndex: ISymbolIndex): TPascalSourceFunc;

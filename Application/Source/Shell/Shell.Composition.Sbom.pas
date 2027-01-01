@@ -39,12 +39,17 @@ uses
   Adapters.Sbom.Files,
   Adapters.Sbom.Http,
   Adapters.Sbom.Repository,
-  Adapters.Sbom.Outage;
+  Adapters.Sbom.Outage,
+  Atlas.Common.Documents.Contract;
 
-/// <summary>Dateizugriff der Stückliste auf die Platte.</summary>
-function SbomDiskFiles: ISbomFiles;
+/// <summary>Dateizugriff der Stückliste auf die Platte mit den Codepages AEncodings.</summary>
+function SbomDiskFilesOf(const AEncodings: IFileEncodings): TFunc<ISbomFiles>;
 begin
-  Result := TSbomDiskFiles.New;
+  Result :=
+    function: ISbomFiles
+    begin
+      Result := TSbomDiskFiles.New(AEncodings);
+    end;
 end;
 
 /// <summary>Zwischenspeicher der Antworten von OSV.dev (#3616).</summary>
@@ -80,7 +85,7 @@ class function TShellSbom.Host(const AFactories: TCoreWorkspaceFactories;
 begin
   Result := Default(TCoreSbomHost);
   Result.Factories := AFactories;
-  Result.Files := SbomDiskFiles;
+  Result.Files := SbomDiskFilesOf(AFactories.Encodings);
   Result.Repository := RepositoryOf(ANewRunner);
   Result.Http := HttpOf(ANewRunner);
   Result.Cache := SbomFileCache;

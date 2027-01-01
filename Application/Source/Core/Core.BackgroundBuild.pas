@@ -92,7 +92,8 @@ uses
   Core.Bootstrap,
   Core.Compiler,
   Core.ProjectInstallation,
-  Atlas.Common.Compiler.Settings;
+  Atlas.Common.Compiler.Settings,
+  Atlas.Common.Documents.Contract;
 
 {$SCOPEDENUMS ON}
 
@@ -220,13 +221,13 @@ type
   end;
 
 /// <summary>Mitglieder der Projektgruppe AGroupFile mit ihren Abhängigkeiten.</summary>
-function MembersOf(const AGroupFile: string): TArray<TGroupMember>;
+function MembersOf(const AGroupFile: string; const AEncodings: IFileEncodings): TArray<TGroupMember>;
 begin
   // Als anonyme Methode: Free Pascal (Linux-Bau) wandelt eine überladene Klassenmethode nicht um.
   Result := TGroupOrder.Load(AGroupFile,
     function(const AFileName: string; out AText: string): Boolean
     begin
-      Result := TCoreBootstrap.ReadSourceText(AFileName, AText);
+      Result := TCoreBootstrap.ReadSourceText(AFileName, AEncodings, AText);
     end, True);
 end;
 
@@ -364,7 +365,7 @@ begin
   FProjects := [FRequest.Target];
   if SameText(mExtension, cGroupExtension) then
   begin
-    FMembers := MembersOf(FRequest.Target);
+    FMembers := MembersOf(FRequest.Target, FHost.Factories.Encodings);
     FProjects := TGroupOrder.BuildOrder(FMembers);
   end;
   Result := Length(FProjects) > 0;

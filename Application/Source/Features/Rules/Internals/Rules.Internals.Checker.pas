@@ -131,8 +131,8 @@ const
 
 {$SCOPEDENUMS OFF}
 
-/// <summary>Formulardatei (.dfm, sonst .fmx) neben einer .pas-Datei, über AReadForm oder (nil) von der Platte; leer
-/// ohne oder wenn nicht lesbar.</summary>
+/// <summary>Formulardatei (.dfm, sonst .fmx) neben einer .pas-Datei, über AReadForm oder (nil) von der Platte ohne
+/// Codepage des Arbeitsbereichs; leer ohne oder wenn nicht lesbar.</summary>
 procedure LoadForm(var AContext: TRuleContext; const AFileName: string; const AReadForm: TProjectReadText);
 var
   mExtension, mFormFile: string;
@@ -156,7 +156,7 @@ begin
         Exit;
       end;
       try
-        AContext.FormText := TFileEncoding.LoadFromFile(mFormFile, mFileFormat);
+        AContext.FormText := TFileEncoding.LoadFromFile(mFormFile, nil, mFileFormat);
         AContext.FormFile := mFormFile;
       except
         on EInOutError do

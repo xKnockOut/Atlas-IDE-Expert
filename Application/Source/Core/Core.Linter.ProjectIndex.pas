@@ -19,7 +19,8 @@ uses
   Core.CommandLine,
   Core.WorkspaceGroup,
   Core.Linter.Host,
-  Core.Linter.Settings;
+  Core.Linter.Settings,
+  Atlas.Common.Documents.Contract;
 
 type
   TLinterProjectIndex = class
@@ -30,6 +31,8 @@ type
     FRoot: string;
     FSources: TPascalSourceFunc;
     FFileSystem: IIndexFileSystem;
+    /// <summary>Vorgabe-Codepage je Ordner (TCoreLinterHost.Encodings).</summary>
+    FEncodings: IFileEncodings;
     /// <summary>Stände der Dateien beim Aufbau des eigenen Index (ohne Gruppe).</summary>
     FStamps: TArray<Int64>;
     /// <summary>Gleichnamige Units des Ziels und der Projekte; nil vor IncludeTargetUnits.</summary>
@@ -71,6 +74,8 @@ type
     /// <summary>Units der Dateien des Ziels (keine Bibliotheken): aus dem Index, die ihm unbekannten aus einem
     /// eigenen Index nur dieser Dateien (#4023).</summary>
     function TargetUnits: TArray<TUnitIndex>;
+    /// <summary>Text von AFileName in seiner Kodierung; False, wenn er nicht lesbar ist.</summary>
+    function ReadText(const AFileName: string; out AText: string): Boolean;
     /// <summary>Dateien des Ziels.</summary>
     property Files: TArray<string> read FFiles;
     /// <summary>Ordner, zu dem Pfade relativ ausgegeben werden.</summary>
@@ -98,7 +103,9 @@ var
 begin
   inherited Create;
   FFileSystem := AHost.IndexFileSystem();
-  FFiles := TLinterFiles.Collect(ATarget.Target, ASettings, AHost.InstalledVersions, FRoot, FSources);
+  FEncodings := AHost.Encodings;
+  FFiles := TLinterFiles.Collect(ATarget.Target, ASettings, AHost.InstalledVersions, FEncodings, FRoot,
+    FSources);
   // Der Index des Projekts wie bei --check: Ziel .dproj wählt das Projekt der Gruppe.
   mOptions := AOptions;
   mOptions.CheckTarget := ATarget.Target;
@@ -113,8 +120,13 @@ begin
     TLinterIndex.Release(FGroup);
     FGroup := nil;
     FStamps := Stamps;
-    FIndex := TLinterFiles.IndexOf(FFiles, FSources);
+    FIndex := TLinterFiles.IndexOf(FFiles, FSources, FEncodings);
   end;
+end;
+
+function TLinterProjectIndex.ReadText(const AFileName: string; out AText: string): Boolean;
+begin
+  Result := TLinterFiles.ReadText(AFileName, FEncodings, AText);
 end;
 
 function TLinterProjectIndex.Stamps: TArray<Int64>;
@@ -145,7 +157,7 @@ begin
   if Result then
   begin
     FStamps := mStamps;
-    FIndex := TLinterFiles.IndexOf(FFiles, FSources);
+    FIndex := TLinterFiles.IndexOf(FFiles, FSources, FEncodings);
   end;
 end;
 
@@ -187,7 +199,7 @@ begin
   mMissing := MissingFiles(Result);
   if mMissing <> nil then
   begin
-    Result := Result + TDocCoverage.Select(TLinterFiles.IndexOf(mMissing, FSources).Units, '', mMissing);
+    Result := Result + TDocCoverage.Select(TLinterFiles.IndexOf(mMissing, FSources, FEncodings).Units, '', mMissing);
   end;
 end;
 
@@ -197,7 +209,7 @@ var
   mResolver: TNameResolver;
   mUnit, mFound: TUnitIndex;
 begin
-  mOwn := TLinterFiles.IndexOf(AFiles, FSources);
+  mOwn := TLinterFiles.IndexOf(AFiles, FSources, FEncodings);
   mResolver := NewResolver;
   try
     // Erst alle fragen, dann aufnehmen: Eine Unit des Ziels verdeckt im Index eine gleichnamige des Suchpfads.

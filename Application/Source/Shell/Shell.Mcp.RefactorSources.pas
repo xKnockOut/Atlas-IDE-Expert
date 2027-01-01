@@ -28,7 +28,6 @@ uses
   System.SysUtils,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Projects.Contract,
-  Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Pascal.Contract,
   Rules.Contract,
@@ -140,7 +139,7 @@ begin
   mServices.Logger := ALogger;
   mServices.Index := AIndex;
   AddGroupAccess(mServices, AGroup);
-  mServices.ReadText := TCoreBootstrap.SourceReader();
+  mServices.ReadText := TCoreBootstrap.SourceReader(AGroup.Encodings);
   mServices.SourceOf := TMcpWorkspaceAdapter.SourceOf(TMcpWorkspaceAdapter.ForGroup(AGroup));
   mServices.SettingsFor := RefactorSettingsOf(AGroup);
   mServices.FormatStyleFor := RefactorStyleOf(AGroup);
