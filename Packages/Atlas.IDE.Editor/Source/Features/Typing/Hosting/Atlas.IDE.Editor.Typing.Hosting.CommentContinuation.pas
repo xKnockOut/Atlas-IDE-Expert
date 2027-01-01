@@ -12,20 +12,22 @@ interface
 
 uses
   ToolsAPI,
-  Atlas.IDE.Editor.Typing.Contract.CommentContinuation;
+  Atlas.IDE.Editor.Typing.Contract.CommentContinuation,
+  Atlas.IDE.Editor.Typing.Hosting.EnterWatch;
 
 type
+  /// <summary>Handler nach Enter, der einen Kommentar fortsetzt.</summary>
   TAtlasIdeCommentContinuation = class
-  private class var
-    FRules: IAtlasCommentContinuationRules;
   private
+    FWatch: TAtlasEnterWatch;
+    FRules: IAtlasCommentContinuationRules;
     /// <summary>True, wenn Atlas die neue Zeile fortgesetzt hat.</summary>
-    class function Run(const AView: IOTAEditView): Boolean; static;
+    function Run(const AView: IOTAEditView): Boolean;
   public
-    /// <summary>ARules rechnet die Fortsetzung.</summary>
-    class procedure Install(const ARules: IAtlasCommentContinuationRules); static;
-    /// <summary>Meldet den Handler nach Enter ab und vergisst die Regeln.</summary>
-    class procedure Uninstall; static;
+    /// <summary>Meldet den Handler bei AWatch an, das länger lebt; ARules rechnet die Fortsetzung.</summary>
+    constructor Create(AWatch: TAtlasEnterWatch; const ARules: IAtlasCommentContinuationRules);
+    /// <summary>Meldet den Handler nach Enter ab.</summary>
+    destructor Destroy; override;
     /// <summary>editor.continueComments an (und Atlas an)?</summary>
     class function Enabled: Boolean; static;
     /// <summary>Optionen aus den Einstellungen (auch für „Neue Zeile ober-/unterhalb“, #700).</summary>
@@ -40,7 +42,6 @@ uses
   Atlas.Plugin.Editor.Settings,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Snapshot,
-  Atlas.IDE.Editor.Typing.Hosting.EnterWatch,
   Atlas.IDE.Editor.Typing.Hosting.Settings,
   Atlas.Text.Lines;
 
@@ -61,7 +62,7 @@ end;
 
 { TAtlasIdeCommentContinuation }
 
-class function TAtlasIdeCommentContinuation.Run(const AView: IOTAEditView): Boolean;
+function TAtlasIdeCommentContinuation.Run(const AView: IOTAEditView): Boolean;
 var
   mBuffer: IOTAEditBuffer;
   mText, mLineBreak: string;
@@ -105,10 +106,13 @@ begin
   Result := True;
 end;
 
-class procedure TAtlasIdeCommentContinuation.Install(const ARules: IAtlasCommentContinuationRules);
+constructor TAtlasIdeCommentContinuation.Create(AWatch: TAtlasEnterWatch;
+  const ARules: IAtlasCommentContinuationRules);
 begin
+  inherited Create;
+  FWatch := AWatch;
   FRules := ARules;
-  TAtlasEnterWatch.Add(cHandlerName,
+  FWatch.Add(cHandlerName,
     function: Boolean
     begin
       Result := Enabled;
@@ -119,10 +123,13 @@ begin
     end);
 end;
 
-class procedure TAtlasIdeCommentContinuation.Uninstall;
+destructor TAtlasIdeCommentContinuation.Destroy;
 begin
-  TAtlasEnterWatch.Remove(cHandlerName);
-  FRules := nil;
+  if FWatch <> nil then
+  begin
+    FWatch.Remove(cHandlerName);
+  end;
+  inherited;
 end;
 
 class function TAtlasIdeCommentContinuation.Enabled: Boolean;

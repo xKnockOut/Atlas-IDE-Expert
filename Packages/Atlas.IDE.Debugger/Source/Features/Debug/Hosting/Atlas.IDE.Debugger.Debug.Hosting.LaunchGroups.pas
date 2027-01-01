@@ -33,7 +33,6 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.Launch,
   Atlas.IDE.Debugger.Debug.Hosting.Listener,
   Atlas.IDE.Debugger.Debug.Contract,
-  Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.StepsBar,
   Atlas.IDE.Debugger.Debug.Hosting.Context,
   Atlas.IDE.Debugger.Debug.Hosting.EventLog,
@@ -155,6 +154,7 @@ type
 implementation
 
 uses
+  Atlas.IDE.Debugger.Debug.Hosting.Session,
   System.Classes,
   System.UITypes,
   Vcl.Dialogs,

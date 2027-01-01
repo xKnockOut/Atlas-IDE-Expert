@@ -28,10 +28,12 @@ uses
   ToolsAPI,
   Atlas.Plugin.Lsp.Session,
   Atlas.IDE.Editor.Typing.Contract.PatternContinuation,
+  Atlas.IDE.Editor.Typing.Hosting.EnterWatch,
   Atlas.ToolsApi.Keys.Hook,
   Atlas.IDE.Base.Foundation.EditorPreview;
 
 type
+  /// <summary>Schlägt nach Enter die nächste Zeile eines Musters vor.</summary>
   TAtlasIdePatternContinuation = class
   private const
     /// <summary>Höchstens so lange wartet Enter auf die Werte eines Aufzählungstyps vom Server.</summary>
@@ -41,12 +43,19 @@ type
     /// <summary>Nach der Vervollständigung (0), vor Parameterhilfe und Platzhaltern.</summary>
     cKeyPriority = 5;
   private type
+    /// <summary>Tab übernimmt den Vorschlag.</summary>
     TKeys = class(TAtlasKeyClient)
+    private
+      FOwner: TAtlasIdePatternContinuation;
     protected
       function WantsKey(AKey: Word; AShift: TShiftState): Boolean; override;
       procedure HandleKey(AKey: Word; AShift: TShiftState); override;
+    public
+      /// <summary>Taste für AOwner, der sie vor seiner Freigabe abmeldet.</summary>
+      constructor Create(AOwner: TAtlasIdePatternContinuation);
     end;
-  private class var
+  private
+    FWatch: TAtlasEnterWatch;
     FSessionOf: TFunc<TLspSession>;
     FCompletionVisible: TFunc<Boolean>;
     FRules: IAtlasPatternContinuationRules;
@@ -60,36 +69,37 @@ type
     FSuggestion: TAtlasPatternSuggestion;
     /// <summary>Nach Enter: nächste Zeile eines erkannten Musters als Schattentext zeigen; True, wenn ein Vorschlag
     /// steht.</summary>
-    class function Run(const AView: IOTAEditView): Boolean; static;
+    function Run(const AView: IOTAEditView): Boolean;
     /// <summary>Werte des Aufzählungstyps von AMember: zuerst aus AText, dann zwischengespeichert, sonst vom
     /// Server.</summary>
-    class function EnumValues(const AFileName, AText, AMember: string; ALine, ACharacter: Integer): TArray<string>;
-      static;
+    function EnumValues(const AFileName, AText, AMember: string; ALine, ACharacter: Integer): TArray<string>;
     /// <summary>Steht der Cursor der oberen Ansicht noch dort, wo der Vorschlag gezeigt wird?</summary>
-    class function AtSuggestion: Boolean; static;
+    function AtSuggestion: Boolean;
     /// <summary>Atlas an, Vorschau da, keine Vervollständigung offen und AView beschreibbar?</summary>
-    class function CanSuggest(const AView: IOTAEditView): Boolean; static;
+    function CanSuggest(const AView: IOTAEditView): Boolean;
     /// <summary>Merkt ASuggestion für den Cursor ACursor in AFileName und zeigt den Schattentext; ACurrent ist die
     /// neue, noch leere Zeile.</summary>
-    class procedure ShowGhost(const AFileName: string; const ACursor: TOTAEditPos; const ACurrent: string;
-      const ASuggestion: TAtlasPatternSuggestion); static;
+    procedure ShowGhost(const AFileName: string; const ACursor: TOTAEditPos; const ACurrent: string;
+      const ASuggestion: TAtlasPatternSuggestion);
     /// <summary>Tab: Vorschlag schreiben, wenn die Schreibmarke noch dort steht; sonst nur verwerfen.</summary>
-    class procedure Accept; static;
+    procedure Accept;
   public
-    /// <summary>ASessionOf liefert die Sitzung oder nil; ACompletionVisible: ist die Vervollständigung offen?
-    /// ARules erkennt die Muster; APreview zeigt den Vorschlag (nil: keine Vorschläge).</summary>
-    class procedure Install(const ASessionOf: TFunc<TLspSession>; const ACompletionVisible: TFunc<Boolean>;
-      const ARules: IAtlasPatternContinuationRules; const APreview: IAtlasEditorPreview); static;
+    /// <summary>Meldet den Handler bei AWatch an, das länger lebt. ASessionOf liefert die Sitzung oder nil;
+    /// ACompletionVisible: ist die Vervollständigung offen? ARules erkennt die Muster; APreview zeigt den Vorschlag
+    /// (nil: keine Vorschläge).</summary>
+    constructor Create(AWatch: TAtlasEnterWatch; const ASessionOf: TFunc<TLspSession>;
+      const ACompletionVisible: TFunc<Boolean>; const ARules: IAtlasPatternContinuationRules;
+      const APreview: IAtlasEditorPreview);
     /// <summary>Meldet Handler und Tasten ab und verwirft den Vorschlag.</summary>
-    class procedure Uninstall; static;
+    destructor Destroy; override;
     /// <summary>editor.continuePattern an (und Atlas an)?</summary>
     class function Enabled: Boolean; static;
     /// <summary>Steht gerade ein Vorschlag?</summary>
-    class function Visible: Boolean; static;
+    function Visible: Boolean;
     /// <summary>Vorschlag verwerfen.</summary>
-    class procedure Dismiss; static;
+    procedure Dismiss;
     /// <summary>Aus EditorViewModified: jede Änderung verwirft einen sichtbaren Vorschlag.</summary>
-    class procedure EditorModified; static;
+    procedure EditorModified;
   end;
 
 implementation
@@ -102,7 +112,6 @@ uses
   Atlas.Plugin.Editor.Settings,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Snapshot,
-  Atlas.IDE.Editor.Typing.Hosting.EnterWatch,
   Atlas.Text.PathKeys,
   Atlas.IDE.Editor.Typing.Hosting.Settings,
   Atlas.Text.Json,
@@ -113,9 +122,15 @@ const
 
 { TAtlasIdePatternContinuation.TKeys }
 
+constructor TAtlasIdePatternContinuation.TKeys.Create(AOwner: TAtlasIdePatternContinuation);
+begin
+  inherited Create(cKeyPriority);
+  FOwner := AOwner;
+end;
+
 function TAtlasIdePatternContinuation.TKeys.WantsKey(AKey: Word; AShift: TShiftState): Boolean;
 begin
-  Result := (AKey = VK_TAB) and (AShift = []) and Visible and AtSuggestion;
+  Result := (AKey = VK_TAB) and (AShift = []) and FOwner.Visible and FOwner.AtSuggestion;
 end;
 
 procedure TAtlasIdePatternContinuation.TKeys.HandleKey(AKey: Word; AShift: TShiftState);
@@ -123,13 +138,13 @@ begin
   TAtlasGuard.Run(TAtlasFeature.ContinueLines,
     procedure
     begin
-      Accept;
+      FOwner.Accept;
     end);
 end;
 
 { TAtlasIdePatternContinuation }
 
-class function TAtlasIdePatternContinuation.EnumValues(const AFileName, AText, AMember: string;
+function TAtlasIdePatternContinuation.EnumValues(const AFileName, AText, AMember: string;
   ALine, ACharacter: Integer): TArray<string>;
 var
   mSession: TLspSession;
@@ -142,7 +157,7 @@ begin
     Exit;
   end;
   mKey := TPathKeys.KeyOf(AFileName) + LowerCase('|' + AMember);
-  if (FEnums <> nil) and FEnums.TryGetValue(mKey, Result) then
+  if FEnums.TryGetValue(mKey, Result) then
   begin
     Exit;
   end;
@@ -169,22 +184,19 @@ begin
     on ELspClientError do
       Exit(nil);
   end;
-  if FEnums <> nil then
+  if FEnums.Count >= cMaxCachedEnums then
   begin
-    if FEnums.Count >= cMaxCachedEnums then
-    begin
-      FEnums.Clear;
-    end;
-    FEnums.AddOrSetValue(mKey, Result);
+    FEnums.Clear;
   end;
+  FEnums.AddOrSetValue(mKey, Result);
 end;
 
-class function TAtlasIdePatternContinuation.AtSuggestion: Boolean;
+function TAtlasIdePatternContinuation.AtSuggestion: Boolean;
 begin
   Result := TAtlasEditorBuffer.CursorAt(FFileName, FLine, FColumn);
 end;
 
-class function TAtlasIdePatternContinuation.CanSuggest(const AView: IOTAEditView): Boolean;
+function TAtlasIdePatternContinuation.CanSuggest(const AView: IOTAEditView): Boolean;
 begin
   Result := Enabled and (FRules <> nil) and (AView <> nil) and (AView.Buffer <> nil) and (FPreview <> nil);
   if Result and Assigned(FCompletionVisible) then
@@ -194,7 +206,7 @@ begin
   Result := Result and not AView.Buffer.IsReadOnly;
 end;
 
-class procedure TAtlasIdePatternContinuation.ShowGhost(const AFileName: string; const ACursor: TOTAEditPos;
+procedure TAtlasIdePatternContinuation.ShowGhost(const AFileName: string; const ACursor: TOTAEditPos;
   const ACurrent: string; const ASuggestion: TAtlasPatternSuggestion);
 var
   mGhost: string;
@@ -213,23 +225,19 @@ begin
   FPreview.Show(AFileName, ACursor.Line, ACursor.Col, mGhost);
 end;
 
-class procedure TAtlasIdePatternContinuation.Install(const ASessionOf: TFunc<TLspSession>;
+constructor TAtlasIdePatternContinuation.Create(AWatch: TAtlasEnterWatch; const ASessionOf: TFunc<TLspSession>;
   const ACompletionVisible: TFunc<Boolean>; const ARules: IAtlasPatternContinuationRules;
   const APreview: IAtlasEditorPreview);
 begin
+  inherited Create;
+  FWatch := AWatch;
   FSessionOf := ASessionOf;
   FCompletionVisible := ACompletionVisible;
   FRules := ARules;
   FPreview := APreview;
-  if FKeys = nil then
-  begin
-    FKeys := TKeys.Create(cKeyPriority);
-  end;
-  if FEnums = nil then
-  begin
-    FEnums := TDictionary<string, TArray<string>>.Create;
-  end;
-  TAtlasEnterWatch.Add(cHandlerName,
+  FKeys := TKeys.Create(Self);
+  FEnums := TDictionary<string, TArray<string>>.Create;
+  FWatch.Add(cHandlerName,
     function: Boolean
     begin
       Result := Enabled;
@@ -240,9 +248,12 @@ begin
     end);
 end;
 
-class procedure TAtlasIdePatternContinuation.Uninstall;
+destructor TAtlasIdePatternContinuation.Destroy;
 begin
-  TAtlasEnterWatch.Remove(cHandlerName);
+  if FWatch <> nil then
+  begin
+    FWatch.Remove(cHandlerName);
+  end;
   Dismiss;
   // Vor dem Freigeben abmelden (TAtlasKeyHook).
   if FKeys <> nil then
@@ -250,11 +261,8 @@ begin
     TAtlasKeyHook.Remove(FKeys);
   end;
   FreeAndNil(FKeys);
-  FPreview := nil;
   FreeAndNil(FEnums);
-  FSessionOf := nil;
-  FCompletionVisible := nil;
-  FRules := nil;
+  inherited;
 end;
 
 class function TAtlasIdePatternContinuation.Enabled: Boolean;
@@ -262,7 +270,7 @@ begin
   Result := TAtlasEditorSettings.Current.Enabled and TAtlasTypingSettings.Current.ContinuePattern;
 end;
 
-class function TAtlasIdePatternContinuation.Visible: Boolean;
+function TAtlasIdePatternContinuation.Visible: Boolean;
 begin
   Result := FFileName <> '';
 end;
@@ -294,7 +302,7 @@ begin
   TAtlasEditorSnapshots.WriteDifference(ABuffer, AText, string.Join(mLineBreak, mLines));
 end;
 
-class function TAtlasIdePatternContinuation.Run(const AView: IOTAEditView): Boolean;
+function TAtlasIdePatternContinuation.Run(const AView: IOTAEditView): Boolean;
 var
   mFileName, mText: string;
   mLines: TArray<string>;
@@ -334,7 +342,7 @@ begin
   Result := True;
 end;
 
-class procedure TAtlasIdePatternContinuation.Accept;
+procedure TAtlasIdePatternContinuation.Accept;
 var
   mView: IOTAEditView;
   mBuffer: IOTAEditBuffer;
@@ -371,7 +379,7 @@ begin
   mView.Paint;
 end;
 
-class procedure TAtlasIdePatternContinuation.Dismiss;
+procedure TAtlasIdePatternContinuation.Dismiss;
 begin
   if FFileName = '' then
   begin
@@ -389,7 +397,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdePatternContinuation.EditorModified;
+procedure TAtlasIdePatternContinuation.EditorModified;
 begin
   Dismiss;
 end;

@@ -34,7 +34,6 @@ uses
   ToolsAPI,
   Atlas.Plugin.Lsp.Session,
   Atlas.IDE.Debugger.Debug.Contract.StepFilter,
-  Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.Trace,
   Atlas.IDE.Debugger.Debug.Hosting.StepFilterFrame,
   Atlas.Plugin.Notifications.MessageSink,
@@ -175,6 +174,7 @@ type
 implementation
 
 uses
+  Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.Text.StepFilter,
   System.JSON,
   Atlas.Plugin.Diagnostics.Guard,

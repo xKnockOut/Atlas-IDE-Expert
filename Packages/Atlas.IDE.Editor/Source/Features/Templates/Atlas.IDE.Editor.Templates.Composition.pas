@@ -9,15 +9,21 @@ uses
   System.SysUtils,
   Atlas.IDE.Base.Foundation.CodeTemplates,
   Atlas.IDE.Editor.Templates.Contract,
-  Atlas.IDE.Editor.Templates.Hosting.Place;
+  Atlas.IDE.Editor.Templates.Hosting.Place,
+  Atlas.IDE.Editor.Templates.Hosting.Scripts;
 
 type
+  /// <summary>Besitzer der Code-Vorlagen.</summary>
   TAtlasTemplatesComposition = record
+  private class var
+    /// <summary>Anbieter für die Engine; nil, solange nicht angemeldet.</summary>
+    FEngine: IAtlasCodeTemplateScripts;
+    FScripts: TAtlasIdeTemplateScripts;
   public
-    /// <summary>Befehle des Hostings.</summary>
+    /// <summary>Befehle des Hostings; ohne Install tun sie nichts.</summary>
     class function Actions: TAtlasTemplateActions; static;
     /// <summary>Anmelden: ASession liefert die laufende Sitzung, AIssue das begonnene Issue, AMessage schreibt eine
-    /// Zeile in die Meldungsansicht.</summary>
+    /// Zeile in die Meldungsansicht. Meldet eine frühere Anmeldung vorher ab.</summary>
     class procedure Install(const ASession: TAtlasTemplateSessionFunc; const AIssue: TAtlasTemplateIssueFunc;
       const AMessage: TProc<string>); static;
     /// <summary>Anbieter für IAtlasCodeTemplateScripts; nil vor Install.</summary>
@@ -32,12 +38,7 @@ implementation
 
 uses
   Atlas.IDE.Editor.Templates.Providers.Rules,
-  Atlas.IDE.Editor.Templates.Adapters.Scripts,
-  Atlas.IDE.Editor.Templates.Hosting.Scripts;
-
-var
-  /// <summary>Anbieter für die Engine; nil, solange nicht angemeldet.</summary>
-  GScripts: IAtlasCodeTemplateScripts;
+  Atlas.IDE.Editor.Templates.Adapters.Scripts;
 
 { TAtlasTemplatesComposition }
 
@@ -47,12 +48,18 @@ begin
   Result.Insert :=
     procedure
     begin
-      TAtlasIdeTemplateScripts.InsertChosen;
+      if FScripts <> nil then
+      begin
+        FScripts.InsertChosen;
+      end;
     end;
   Result.ApplySettings :=
     procedure
     begin
-      TAtlasIdeTemplateScripts.ApplySettings;
+      if FScripts <> nil then
+      begin
+        FScripts.ApplySettings;
+      end;
     end;
 end;
 
@@ -62,20 +69,21 @@ var
   mRules: IAtlasTemplateRules;
   mPlace: IAtlasTemplatePlace;
 begin
+  Uninstall;
   mRules := TAtlasTemplateRules.New;
   mPlace := TAtlasIdeTemplatePlace.Create(mRules, ASession);
-  GScripts := TAtlasTemplateScriptsAdapter.Create(mRules, mPlace, AIssue,
+  FEngine := TAtlasTemplateScriptsAdapter.Create(mRules, mPlace, AIssue,
     function: Boolean
     begin
       // Wer den Anbieter nach dem Abmelden noch hält, bekommt nichts mehr.
-      Result := (GScripts <> nil) and TAtlasIdeTemplateScripts.Enabled;
+      Result := (FEngine <> nil) and TAtlasIdeTemplateScripts.Enabled;
     end);
-  TAtlasIdeTemplateScripts.Install(mRules, AMessage);
+  FScripts := TAtlasIdeTemplateScripts.Create(mRules, AMessage);
 end;
 
 class function TAtlasTemplatesComposition.Scripts: IAtlasCodeTemplateScripts;
 begin
-  Result := GScripts;
+  Result := FEngine;
 end;
 
 class function TAtlasTemplatesComposition.Visible: Boolean;
@@ -85,8 +93,8 @@ end;
 
 class procedure TAtlasTemplatesComposition.Uninstall;
 begin
-  GScripts := nil;
-  TAtlasIdeTemplateScripts.Uninstall;
+  FEngine := nil;
+  FreeAndNil(FScripts);
 end;
 
 end.
