@@ -262,10 +262,10 @@ begin
   WriteFile('Src\Sub\B.dpr', 'program B; begin end.');
   WriteFile('Src\C.txt', 'x');
   Assert.AreEqual(2, Integer(Length(TLinterFiles.Collect(Path('Src'), TServerSettings.Default,
-    TLinterShell.Host.InstalledVersions, mRoot, mSources))));
+    TLinterShell.Host.InstalledVersions, nil, mRoot, mSources))));
   Assert.AreEqual(TPath.GetFullPath(Path('Src')), mRoot);
   Assert.AreEqual(1, Integer(Length(TLinterFiles.Collect(Path('Src\A.pas'), TServerSettings.Default,
-    TLinterShell.Host.InstalledVersions, mRoot, mSources))), 'einzelne Datei');
+    TLinterShell.Host.InstalledVersions, nil, mRoot, mSources))), 'einzelne Datei');
   Assert.IsTrue(Assigned(mSources));
 end;
 
@@ -291,7 +291,7 @@ begin
   Assert.AreEqual(0, Integer(Length(TLinterFiles.Packages(mFiles, nil))));
   Assert.IsFalse(TLinterFiles.ReadText(Path('Fehlt.pas'), nil, mText));
   Assert.AreEqual('', mText);
-  mIndex := TLinterFiles.IndexOf(mFiles + [Path('Fehlt.pas')], TLinterFiles.DiskSourcesOf(nil, nil, nil));
+  mIndex := TLinterFiles.IndexOf(mFiles + [Path('Fehlt.pas')], TLinterFiles.DiskSourcesOf(nil, nil, nil), nil);
   Assert.AreEqual(2, mIndex.UnitCount, 'die fehlende Datei fällt weg');
 end;
 

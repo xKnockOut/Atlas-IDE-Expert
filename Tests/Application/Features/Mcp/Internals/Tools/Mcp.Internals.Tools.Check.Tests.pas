@@ -395,7 +395,7 @@ begin
   FBench := TMcpToolBench.Create(TServerSettings.Default);
   FGuard := TMcpPathGuard.Create(TPath.GetTempPath);
   mContext := FBench.NewContext;
-  FCode := TMcpCodeTools.Create(FBench.Workspace.Index, ReadSourceText, nil);
+  FCode := TMcpCodeTools.Create(FBench.Workspace.Index, SourceReader(nil), nil);
   mContext.Root := FGuard.Root;
   mContext.Guard := FGuard;
   mContext.Index := FBench.Workspace.Index;

@@ -52,7 +52,7 @@ uses
 procedure TShellSourcesTests.Setup;
 begin
   FBench := TWorkspaceSourcesBench.Create;
-  FSources := TShellSources.Create(FBench.Services);
+  FSources := TShellSources.Create(FBench.Services, nil);
 end;
 
 procedure TShellSourcesTests.TearDown;

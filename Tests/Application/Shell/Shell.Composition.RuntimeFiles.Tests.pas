@@ -47,7 +47,7 @@ procedure TShellRuntimeFilesTests.HostBringsFilesAndSearch;
 var
   mHost: TCoreRuntimeFilesHost;
 begin
-  mHost := TShellRuntimeFiles.Host;
+  mHost := TShellRuntimeFiles.Host(nil);
   Assert.IsTrue(Assigned(mHost.Sbom.Files));
   Assert.IsTrue(Assigned(mHost.Search));
   Assert.IsTrue(mHost.Sbom.Files().FileExists(FProject.ProjectFile));
@@ -63,7 +63,7 @@ begin
     'x');
   mRequest := Default(TCoreRuntimeFilesRequest);
   mRequest.Target := FProject.ProjectFile;
-  Assert.IsTrue(TCoreRuntimeFiles.Run(mRequest, TServerSettings.Default, TShellRuntimeFiles.Host, mEntries, mError),
+  Assert.IsTrue(TCoreRuntimeFiles.Run(mRequest, TServerSettings.Default, TShellRuntimeFiles.Host(nil), mEntries, mError),
     mError);
   Assert.AreEqual(1, Integer(Length(mEntries)));
   Assert.AreEqual('helper.dll', mEntries[0].Items[0].Info.Name);
