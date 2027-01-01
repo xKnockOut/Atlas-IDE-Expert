@@ -52,6 +52,8 @@ type
     /// <summary>Regel-Editor für den Dialog AHost mit den Diensten des Moduls.</summary>
     constructor Create(const AHost: IAtlasRuleEditorHost; const AServices: TAtlasRuleEditorServices);
     destructor Destroy; override;
+    /// <summary>Erzeugt je Dialog einen Regel-Editor mit AServices.</summary>
+    class function FactoryFor(const AServices: TAtlasRuleEditorServices): TAtlasRuleEditorFactory; static;
     /// <inheritdoc/>
     function Groups: TArray<string>;
     /// <inheritdoc/>
@@ -94,6 +96,18 @@ destructor TAtlasRuleEditorPart.Destroy;
 begin
   FCatalog.Free;
   inherited Destroy;
+end;
+
+class function TAtlasRuleEditorPart.FactoryFor(const AServices: TAtlasRuleEditorServices): TAtlasRuleEditorFactory;
+var
+  mServices: TAtlasRuleEditorServices;
+begin
+  mServices := AServices;
+  Result :=
+    function(const AHost: IAtlasRuleEditorHost): IAtlasRuleEditorPart
+    begin
+      Result := TAtlasRuleEditorPart.Create(AHost, mServices);
+    end;
 end;
 
 function TAtlasRuleEditorPart.Groups: TArray<string>;

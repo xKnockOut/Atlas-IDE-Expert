@@ -78,24 +78,11 @@ begin
   Result.Preview := PreviewWith(TAtlasRulePreviewWiring.Services(AScope));
 end;
 
-/// <summary>Erzeugt je Dialog einen Regel-Editor mit AServices.</summary>
-function PartFactory(const AServices: TAtlasRuleEditorServices): TAtlasRuleEditorFactory;
-var
-  mServices: TAtlasRuleEditorServices;
-begin
-  mServices := AServices;
-  Result :=
-    function(const AHost: IAtlasRuleEditorHost): IAtlasRuleEditorPart
-    begin
-      Result := TAtlasRuleEditorPart.Create(AHost, mServices);
-    end;
-end;
-
 { TAtlasRuleEditorParts }
 
 class function TAtlasRuleEditorParts.NewProvider(const AScope: IAtlasModuleScope): IAtlasRuleEditorProvider;
 begin
-  Result := TAtlasRulesDialogProvider.Create(PartFactory(EditorServices(AScope)));
+  Result := TAtlasRulesDialogProvider.Create(TAtlasRuleEditorPart.FactoryFor(EditorServices(AScope)));
 end;
 
 end.

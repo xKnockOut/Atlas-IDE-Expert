@@ -66,26 +66,13 @@ begin
   Result.Preview := APreview;
 end;
 
-/// <summary>Erzeugt je Dialog einen Regel-Editor mit AServices.</summary>
-function Factory(const AServices: TAtlasRuleEditorServices): TAtlasRuleEditorFactory;
-var
-  mServices: TAtlasRuleEditorServices;
-begin
-  mServices := AServices;
-  Result :=
-    function(const AHost: IAtlasRuleEditorHost): IAtlasRuleEditorPart
-    begin
-      Result := TAtlasRuleEditorPart.Create(AHost, mServices);
-    end;
-end;
-
 /// <summary>Dialog von Base über AModel zur Datei AFileName mit dem Regel-Editor des Moduls.</summary>
 function NewDialog(AModel: TAtlasSettingsModel; const AFileName: string;
   const APreview: TAtlasRulePreviewReview = nil): TAtlasRuleSettingsDialog;
 var
   mProvider: IAtlasRuleEditorProvider;
 begin
-  mProvider := TAtlasRulesDialogProvider.Create(Factory(Services(APreview)));
+  mProvider := TAtlasRulesDialogProvider.Create(TAtlasRuleEditorPart.FactoryFor(Services(APreview)));
   Result := TAtlasRuleSettingsDialog.CreateWithRules(nil, AModel, AFileName, mProvider);
 end;
 

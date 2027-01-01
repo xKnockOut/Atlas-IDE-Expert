@@ -8,12 +8,10 @@ unit Atlas.IDE.Rules.Adapters.DialogProvider;
 interface
 
 uses
-  Atlas.IDE.Base.Foundation.RuleEditor;
+  Atlas.IDE.Base.Foundation.RuleEditor,
+  Atlas.IDE.Rules.RuleEditor.Contract;
 
 type
-  /// <summary>Erzeugt den Regel-Editor für den Dialog AHost.</summary>
-  TAtlasRuleEditorFactory = reference to function(const AHost: IAtlasRuleEditorHost): IAtlasRuleEditorPart;
-
   /// <summary>Anbieter des Regel-Editors für Base.</summary>
   TAtlasRulesDialogProvider = class(TInterfacedObject, IAtlasRuleEditorProvider)
   private

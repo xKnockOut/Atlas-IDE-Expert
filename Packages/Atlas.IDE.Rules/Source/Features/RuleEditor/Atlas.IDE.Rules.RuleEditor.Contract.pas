@@ -11,7 +11,8 @@ interface
 uses
   System.SysUtils,
   System.Generics.Collections,
-  System.JSON;
+  System.JSON,
+  Atlas.IDE.Base.Foundation.RuleEditor;
 
 const
   /// <summary>Gruppen des Regelkatalogs (TRuleGroup des Servers) in der Reihenfolge der Seite Prüfregeln.</summary>
@@ -187,6 +188,9 @@ type
     PreviewAvailable: TFunc<Boolean>;
     Preview: TAtlasRulePreviewReview;
   end;
+
+  /// <summary>Erzeugt den Regel-Editor für den Dialog AHost.</summary>
+  TAtlasRuleEditorFactory = reference to function(const AHost: IAtlasRuleEditorHost): IAtlasRuleEditorPart;
 
 implementation
 

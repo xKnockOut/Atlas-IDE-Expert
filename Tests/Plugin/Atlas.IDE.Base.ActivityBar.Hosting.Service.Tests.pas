@@ -44,49 +44,15 @@ implementation
 
 uses
   Atlas.Plugin.Settings.Values,
+  Atlas.Tests.CountedRegistration,
   Atlas.Tests.FixedSettings;
-
-type
-  /// <summary>Anmeldung, die nur ihr Ende zählt.</summary>
-  TFakeRegistration = class(TInterfacedObject, IAtlasRegistration)
-  private
-    FOnRevoked: TProc;
-    FRevoked: Boolean;
-  public
-    /// <summary>ARevoked läuft bei Revoke.</summary>
-    constructor Create(const ARevoked: TProc);
-    procedure Revoke;
-    function IsRevoked: Boolean;
-  end;
-
-{ TFakeRegistration }
-
-constructor TFakeRegistration.Create(const ARevoked: TProc);
-begin
-  inherited Create;
-  FOnRevoked := ARevoked;
-end;
-
-procedure TFakeRegistration.Revoke;
-begin
-  if not FRevoked then
-  begin
-    FRevoked := True;
-    FOnRevoked();
-  end;
-end;
-
-function TFakeRegistration.IsRevoked: Boolean;
-begin
-  Result := FRevoked;
-end;
 
 { TActivityBarServiceTests }
 
 function TActivityBarServiceTests.Subscribe(const AOnChange: TAtlasRegistryChangeProc): IAtlasRegistration;
 begin
   Inc(FSubscribed);
-  Result := TFakeRegistration.Create(
+  Result := TCountedRegistration.New(
     procedure
     begin
       Inc(FRevoked);
