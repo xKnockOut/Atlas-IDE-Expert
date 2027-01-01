@@ -26,8 +26,8 @@ type
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Internals.ThreadMarks,
-  Atlas.IDE.Debugger.Debug.Internals.ThreadsInSourceFlow;
+  Atlas.IDE.Debugger.Debug.Internals.ThreadsInSourceFlow,
+  Atlas.IDE.Debugger.Debug.Contract.Threads;
 
 function Marks: TAtlasDebugThreadMarks;
 var

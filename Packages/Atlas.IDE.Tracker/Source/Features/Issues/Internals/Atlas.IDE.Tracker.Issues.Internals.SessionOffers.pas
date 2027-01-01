@@ -16,6 +16,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.KnownErrors,
   Atlas.IDE.Tracker.Issues.Contract.NewIssue,
   Atlas.IDE.Tracker.Issues.Internals.IdeMyIssues,
+  Atlas.IDE.Tracker.Issues.Internals.IdeNewIssue,
   Atlas.IDE.Tracker.Issues.Internals.IssueWorkStatus,
   Atlas.IDE.Tracker.Issues.Internals.IssueHandoff,
   Atlas.IDE.Tracker.Issues.Internals.IssueLinks,
@@ -41,9 +42,11 @@ type
     FLinks: TAtlasTrackerIssueLinks;
     /// <summary>Hält FLinks.</summary>
     FLinksRef: IAtlasTrackerIssueLinks;
+    /// <summary>„Issue anlegen“ der Sitzung.</summary>
+    FNewIssue: IAtlasNewIssueEntry;
   public
-    /// <summary>Teil der Sitzung AIssues.</summary>
-    constructor Create(AIssues: TAtlasIdeIssues);
+    /// <summary>Teil der Sitzung AIssues; ANewIssue: ihr „Issue anlegen“.</summary>
+    constructor Create(AIssues: TAtlasIdeIssues; ANewIssue: TAtlasIdeNewIssue);
     /// <inheritdoc/>
     function Work: IAtlasTrackerIssueWork;
     /// <inheritdoc/>
@@ -63,26 +66,24 @@ type
 implementation
 
 uses
-  Atlas.IDE.Tracker.Issues.Internals.IdeIssueQueries,
-  Atlas.IDE.Tracker.Issues.Internals.IdeNewIssue;
+  Atlas.IDE.Tracker.Issues.Internals.IdeIssueQueries;
 
 { TAtlasIssuesSessionOffers }
 
-constructor TAtlasIssuesSessionOffers.Create(AIssues: TAtlasIdeIssues);
+constructor TAtlasIssuesSessionOffers.Create(AIssues: TAtlasIdeIssues; ANewIssue: TAtlasIdeNewIssue);
 var
   mSource: IAtlasIssueQuerySource;
-  mNewIssue: IAtlasNewIssueEntry;
 begin
   inherited Create;
   FWork := TAtlasTrackerIssueWork.Create(AIssues.Context, AIssues.Services);
   FWorkRef := FWork;
-  FHandoff := TAtlasTrackerIssueHandoff.Create(AIssues.Context, AIssues.Services);
+  FHandoff := TAtlasTrackerIssueHandoff.Create(AIssues.Context, AIssues.Services, ANewIssue);
   FHandoffRef := FHandoff;
   mSource := TAtlasIdeIssueQuerySource.Create(AIssues.Context, AIssues.Commands);
   FQueries := TAtlasTrackerIssueQueries.Create(mSource);
   FQueriesRef := FQueries;
-  mNewIssue := TAtlasNewIssueEntry.Create;
-  FKnownErrors := TAtlasTrackerKnownErrors.Create(AIssues.Context, AIssues.Services, mNewIssue);
+  FNewIssue := ANewIssue;
+  FKnownErrors := TAtlasTrackerKnownErrors.Create(AIssues.Context, AIssues.Services, FNewIssue);
   FKnownErrorsRef := FKnownErrors;
   FLinks := TAtlasTrackerIssueLinks.Create(AIssues.Commands);
   FLinksRef := FLinks;
@@ -115,7 +116,7 @@ end;
 
 function TAtlasIssuesSessionOffers.NewIssue: IAtlasNewIssueEntry;
 begin
-  Result := TAtlasNewIssueEntry.Create;
+  Result := FNewIssue;
 end;
 
 procedure TAtlasIssuesSessionOffers.Detach;

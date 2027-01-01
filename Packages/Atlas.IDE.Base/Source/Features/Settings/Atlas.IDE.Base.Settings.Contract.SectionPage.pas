@@ -9,7 +9,7 @@ interface
 
 uses
   System.Classes,
-  Atlas.IDE.Base.Foundation.SettingsSections;
+  Atlas.Plugin.Settings.Contract.SectionHost;
 
 type
   /// <summary>Art der Bindung eines Elements an eine Plugin-Einstellung: Haken, Text oder Zahl, Tastenkürzel,

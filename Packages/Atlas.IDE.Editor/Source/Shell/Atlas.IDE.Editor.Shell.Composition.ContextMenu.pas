@@ -25,7 +25,7 @@ uses
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Editor.ContextMenu.Contract,
   Atlas.IDE.Editor.ContextMenu.Hosting.Menu,
-  Atlas.IDE.Editor.Adapters.Workbench,
+  Atlas.IDE.Editor.Shell.Workbench,
   Atlas.IDE.Editor.Shell.Commands.EditorMenu,
   Atlas.IDE.Editor.Shell.Composition.EditorEvents;
 
@@ -60,7 +60,7 @@ end;
 function MenuServices: TAtlasContextMenuServices;
 begin
   Result := Default(TAtlasContextMenuServices);
-  Result.State := TAtlasEditorMenuState.Proxy;
+  Result.State := TAtlasEditorWorkbench.MenuState;
   Result.ModuleItems := ModuleItems;
   Result.FindCommand :=
     function(const AId: string; out ACommand: TAtlasModuleCommand): Boolean

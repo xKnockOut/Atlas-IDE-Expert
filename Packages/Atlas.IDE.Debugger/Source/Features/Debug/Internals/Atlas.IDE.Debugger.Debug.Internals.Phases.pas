@@ -32,9 +32,6 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.Session;
 
 type
-  /// <summary>Uhr für die Laufzeit in Mikrosekunden (monoton).</summary>
-  TAtlasDebugClock = Atlas.IDE.Debugger.Debug.Contract.Session.TAtlasDebugClock;
-
   /// <summary>Laufzeit des Prozesses (#579): summiert die Abschnitte zwischen Run und Pause; TakeAtStop legt die Summe
   /// als Laufzeit vor dem gemeldeten Halt ab und beginnt neu. Ohne Clock bleibt alles 0.</summary>
   TAtlasDebugRunTime = record

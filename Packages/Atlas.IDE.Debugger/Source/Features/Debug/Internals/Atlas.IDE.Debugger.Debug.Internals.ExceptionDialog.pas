@@ -18,10 +18,6 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.Exceptions;
 
 type
-  TAtlasDebugDialogButton = Atlas.IDE.Debugger.Debug.Contract.Exceptions.TAtlasDebugDialogButton;
-
-  TAtlasDebugDialogScan = Atlas.IDE.Debugger.Debug.Contract.Exceptions.TAtlasDebugDialogScan;
-
   TAtlasDebugExceptionDialog = record
   public
     /// <summary>Art eines Knopfs nach seiner Beschriftung.</summary>

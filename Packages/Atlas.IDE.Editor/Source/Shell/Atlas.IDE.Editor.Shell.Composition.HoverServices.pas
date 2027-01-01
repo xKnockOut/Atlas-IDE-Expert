@@ -35,7 +35,7 @@ uses
   Atlas.IDE.Editor.Hover.Contract.Rules,
   Atlas.IDE.Editor.Hover.Hosting.View,
   Atlas.IDE.Editor.Adapters.SelfTestSource,
-  Atlas.IDE.Editor.Adapters.Workbench,
+  Atlas.IDE.Editor.Shell.Workbench,
   Atlas.IDE.Editor.Shell.Commands.FeatureActions,
   Atlas.IDE.Editor.Shell.Composition.Probes;
 
@@ -179,8 +179,8 @@ begin
   Result.ProblemAction := ProblemAction;
   Result.RuleExample := RuleExample;
   Result.FalseAlarmOffered := FalseAlarmOffered;
-  Result.DebugValues := TAtlasDebugValues.Proxy;
-  Result.Results := TAtlasResultsCommands.Proxy;
+  Result.DebugValues := TAtlasEditorWorkbench.DebugValues;
+  Result.Results := TAtlasEditorWorkbench.Results;
   Result.IssueUrl := TAtlasIssueLinks.Resolver();
   Result.Publish := EditorProbe(cProbeHoverText);
 end;

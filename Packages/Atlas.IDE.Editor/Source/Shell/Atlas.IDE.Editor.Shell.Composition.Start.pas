@@ -28,20 +28,8 @@ uses
   Atlas.Plugin.Registration.Contract,
   Atlas.IDE.Base.Foundation.EditorCommands,
   Atlas.IDE.Base.Core.Modules.Registry,
-  Atlas.IDE.Editor.Adapters.EditorElements,
-  Atlas.IDE.Editor.Adapters.CodeEdits,
-  Atlas.IDE.Base.Foundation.CodeEdits,
-  Atlas.IDE.Base.Foundation.EditorElements,
-  Atlas.IDE.Base.Foundation.Undo,
-  Atlas.IDE.Base.Foundation.Results,
-  Atlas.IDE.Base.Foundation.Problems,
-  Atlas.IDE.Base.Foundation.Navigation,
-  Atlas.IDE.Base.Foundation.DebugValues,
-  Atlas.IDE.Base.Foundation.LineChanges,
-  Atlas.IDE.Base.Foundation.EditorMenu,
   Atlas.IDE.Base.Foundation.ActivityBar,
   Atlas.IDE.Editor.Shell.Activity,
-  Atlas.IDE.Editor.Adapters.Workbench,
   Atlas.IDE.Base.Shell.Session.Editors,
   Atlas.IDE.Editor.Adapters.EditorContributions,
   Atlas.IDE.Editor.Adapters.EditorCommands,
@@ -51,54 +39,24 @@ uses
   Atlas.IDE.Editor.Shell.Composition.CompletionStores,
   Atlas.IDE.Editor.Shell.Composition.EditorPalette,
   Atlas.IDE.Editor.Shell.Composition.EditorTools,
-  Atlas.IDE.Editor.Shell.Composition.Sources;
+  Atlas.IDE.Editor.Shell.Composition.Sources,
+  Atlas.IDE.Editor.Shell.Workbench;
 
 var
   GFeatureSource: IAtlasRegistration;
   /// <summary>Beiträge zu den Abläufen von Base in Anmeldereihenfolge.</summary>
   GContributions: TArray<IAtlasRegistration>;
 
-/// <summary>Befehle von Base für Rückgängig, Ergebnisfenster und „Atlas-Prüfung“ samt Befunden der Dateien,
-/// Sprünge, Navigationsfenster, Kontextmenü, Änderungsmarken und Debugwerte.</summary>
-procedure UseWorkbench;
+/// <summary>Dienst von Base zu AIID; bei mehreren der zuletzt angemeldete, sonst nil.</summary>
+function BaseService(const AIID: TGUID): IInterface;
 var
-  mItem: IInterface;
+  mFound: TArray<IInterface>;
 begin
-  for mItem in AtlasModuleRegistry.FindAll(IAtlasUndoCommands) do
+  Result := nil;
+  mFound := AtlasModuleRegistry.FindAll(AIID);
+  if Length(mFound) > 0 then
   begin
-    TAtlasUndoCommands.Use(mItem as IAtlasUndoCommands);
-  end;
-  for mItem in AtlasModuleRegistry.FindAll(IAtlasResultsCommands) do
-  begin
-    TAtlasResultsCommands.Use(mItem as IAtlasResultsCommands);
-  end;
-  for mItem in AtlasModuleRegistry.FindAll(IAtlasProblemsCommands) do
-  begin
-    TAtlasProblemsCommands.Use(mItem as IAtlasProblemsCommands);
-  end;
-  for mItem in AtlasModuleRegistry.FindAll(IAtlasProblemStore) do
-  begin
-    TAtlasEditorProblems.Use(mItem as IAtlasProblemStore);
-  end;
-  for mItem in AtlasModuleRegistry.FindAll(IAtlasNavigationCommands) do
-  begin
-    TAtlasNavigationCommands.Use(mItem as IAtlasNavigationCommands);
-  end;
-  for mItem in AtlasModuleRegistry.FindAll(IAtlasNavigationWindows) do
-  begin
-    TAtlasNavigationWindows.Use(mItem as IAtlasNavigationWindows);
-  end;
-  for mItem in AtlasModuleRegistry.FindAll(IAtlasEditorMenuState) do
-  begin
-    TAtlasEditorMenuState.Use(mItem as IAtlasEditorMenuState);
-  end;
-  for mItem in AtlasModuleRegistry.FindAll(IAtlasLineChangesLookup) do
-  begin
-    TAtlasEditorLineChanges.Use(mItem as IAtlasLineChangesLookup);
-  end;
-  for mItem in AtlasModuleRegistry.FindAll(IAtlasDebugValueLookup) do
-  begin
-    TAtlasDebugValues.Use(mItem as IAtlasDebugValueLookup);
+    Result := mFound[High(mFound)];
   end;
 end;
 
@@ -143,18 +101,9 @@ end;
 procedure StartEditorComposition(const AScope: IAtlasModuleScope);
 var
   mContributions: TAtlasEditorContributionsAdapter;
-  mItem: IInterface;
 begin
-  // Elemente und Code-Änderungen zuerst: Adapter und Teile nutzen sie schon beim Anmelden.
-  for mItem in AtlasModuleRegistry.FindAll(IAtlasEditorElements) do
-  begin
-    TAtlasEditorElements.Use(mItem as IAtlasEditorElements);
-  end;
-  for mItem in AtlasModuleRegistry.FindAll(IAtlasCodeEdits) do
-  begin
-    TAtlasCodeEdits.Use(mItem as IAtlasCodeEdits);
-  end;
-  UseWorkbench;
+  // Dienste von Base zuerst: Adapter und Teile nutzen sie schon beim Anmelden.
+  TAtlasEditorWorkbench.Connect(BaseService);
   if GFeatureSource = nil then
   begin
     GFeatureSource := AScope.Provide(IAtlasEditorFeatureSource,
@@ -195,17 +144,7 @@ begin
     GFeatureSource := nil;
   end;
   ReleaseCompletionStores;
-  TAtlasDebugValues.Use(nil);
-  TAtlasEditorLineChanges.Use(nil);
-  TAtlasEditorMenuState.Use(nil);
-  TAtlasNavigationWindows.Use(nil);
-  TAtlasNavigationCommands.Use(nil);
-  TAtlasEditorProblems.Use(nil);
-  TAtlasProblemsCommands.Use(nil);
-  TAtlasResultsCommands.Use(nil);
-  TAtlasUndoCommands.Use(nil);
-  TAtlasCodeEdits.Use(nil);
-  TAtlasEditorElements.Use(nil);
+  TAtlasEditorWorkbench.Disconnect;
 end;
 
 end.

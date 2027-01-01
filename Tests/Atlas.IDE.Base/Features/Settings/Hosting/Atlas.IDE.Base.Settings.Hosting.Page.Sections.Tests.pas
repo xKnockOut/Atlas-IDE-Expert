@@ -54,6 +54,7 @@ uses
   Atlas.Plugin.Settings.Contract.Store,
   Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Settings.TestSupport,
+  Atlas.Plugin.Settings.Contract.SectionHost,
   Atlas.IDE.Base.Foundation.SettingsSections,
   Atlas.IDE.Base.Settings.Hosting.Page,
   Atlas.IDE.Base.Settings.Hosting.Page.Sections,

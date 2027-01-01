@@ -21,14 +21,6 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.CallStack;
 
 type
-  TAtlasDebugStackRowKind = Atlas.IDE.Debugger.Debug.Contract.CallStack.TAtlasDebugStackRowKind;
-
-  TAtlasDebugStackRow = Atlas.IDE.Debugger.Debug.Contract.CallStack.TAtlasDebugStackRow;
-
-  TAtlasDebugStackRows = Atlas.IDE.Debugger.Debug.Contract.CallStack.TAtlasDebugStackRows;
-
-  TAtlasDebugOwnCode = Atlas.IDE.Debugger.Debug.Contract.CallStack.TAtlasDebugOwnCode;
-
   /// <summary>Logik zu TAtlasDebugOwnCode (der Record steht im Vertrag).</summary>
   TAtlasDebugOwnCodeHelper = record helper for TAtlasDebugOwnCode
     /// <summary>Eigener Code aus AFolders (normalisiert, ohne doppelte).</summary>

@@ -29,7 +29,8 @@ type
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Internals.AsyncOriginFlow;
+  Atlas.IDE.Debugger.Debug.Internals.AsyncOriginFlow,
+  Atlas.IDE.Debugger.Debug.Contract.AsyncOrigin;
 
 { TAtlasAsyncOriginFlowTests }
 

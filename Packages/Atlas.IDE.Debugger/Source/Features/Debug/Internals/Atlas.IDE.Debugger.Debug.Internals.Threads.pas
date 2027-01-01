@@ -18,10 +18,6 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.Threads;
 
 type
-  TAtlasDebugWaitKind = Atlas.IDE.Debugger.Debug.Contract.Threads.TAtlasDebugWaitKind;
-
-  TAtlasDebugThreadStack = Atlas.IDE.Debugger.Debug.Contract.Threads.TAtlasDebugThreadStack;
-
   /// <summary>Logik zu TAtlasDebugThreadStack (der Record steht im Vertrag).</summary>
   TAtlasDebugThreadStackHelper = record helper for TAtlasDebugThreadStack
     /// <summary>Index des obersten eigenen Rahmens mit Quelltext; -1 ohne.</summary>
@@ -29,10 +25,6 @@ type
     /// <summary>Rahmen zum Springen: der oberste eigene, sonst der oberste mit Quelltext; -1 ohne.</summary>
     function JumpFrame: Integer;
   end;
-
-  TAtlasDebugThreadStacks = Atlas.IDE.Debugger.Debug.Contract.Threads.TAtlasDebugThreadStacks;
-
-  TAtlasDebugWait = Atlas.IDE.Debugger.Debug.Contract.Threads.TAtlasDebugWait;
 
   TAtlasDebugWaits = record
   public

@@ -28,16 +28,12 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.Exceptions;
 
 type
-  TAtlasDebugIgnoredLocation = Atlas.IDE.Debugger.Debug.Contract.Exceptions.TAtlasDebugIgnoredLocation;
-
   /// <summary>Logik zu TAtlasDebugIgnoredLocation (der Record steht im Vertrag).</summary>
   TAtlasDebugIgnoredLocationHelper = record helper for TAtlasDebugIgnoredLocation
     /// <summary>Gehört die Stelle zu Projekt, Klasse, Datei und Zeile (Klasse und Pfade ohne
     /// Groß-/Kleinschreibung)?</summary>
     function Matches(const AProject, AClass, AFileName: string; ALine: Integer): Boolean;
   end;
-
-  TAtlasDebugIgnoreList = Atlas.IDE.Debugger.Debug.Contract.Exceptions.TAtlasDebugIgnoreList;
 
   /// <summary>Logik zu TAtlasDebugIgnoreList (der Record steht im Vertrag).</summary>
   TAtlasDebugIgnoreListHelper = record helper for TAtlasDebugIgnoreList

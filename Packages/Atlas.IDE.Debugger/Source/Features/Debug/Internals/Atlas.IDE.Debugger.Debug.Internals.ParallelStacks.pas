@@ -14,16 +14,9 @@ unit Atlas.IDE.Debugger.Debug.Internals.ParallelStacks;
 interface
 
 uses
-  Atlas.IDE.Debugger.Debug.Internals.Threads,
   Atlas.IDE.Debugger.Debug.Contract.Threads;
 
 type
-  TAtlasDebugStackFilter = Atlas.IDE.Debugger.Debug.Contract.Threads.TAtlasDebugStackFilter;
-
-  TAtlasDebugStackNode = Atlas.IDE.Debugger.Debug.Contract.Threads.TAtlasDebugStackNode;
-
-  TAtlasDebugStackTree = Atlas.IDE.Debugger.Debug.Contract.Threads.TAtlasDebugStackTree;
-
   /// <summary>Logik zu TAtlasDebugStackTree (der Record steht im Vertrag).</summary>
   TAtlasDebugStackTreeHelper = record helper for TAtlasDebugStackTree
     /// <summary>Baum aus AStacks; ACurrent: Index des aktuellen Threads (-1 ohne); ARoutines: Warte-Routinen.</summary>
@@ -45,7 +38,8 @@ uses
   System.SysUtils,
   Atlas.Text.PathKeys,
   Atlas.IDE.Debugger.Debug.Internals.CallStack,
-  Atlas.IDE.Debugger.Debug.Contract.CallStack;
+  Atlas.IDE.Debugger.Debug.Contract.CallStack,
+  Atlas.IDE.Debugger.Debug.Internals.Threads;
 
 const
   cIdlePrefix = 'Idle=';

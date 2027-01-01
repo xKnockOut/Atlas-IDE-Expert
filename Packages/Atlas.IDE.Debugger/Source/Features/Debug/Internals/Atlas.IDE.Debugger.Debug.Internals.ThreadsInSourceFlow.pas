@@ -10,9 +10,6 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.Threads;
 
 type
-  TAtlasThreadAction = Atlas.IDE.Debugger.Debug.Contract.Threads.TAtlasThreadAction;
-  TAtlasThreadPick = Atlas.IDE.Debugger.Debug.Contract.Threads.TAtlasThreadPick;
-
   TAtlasThreadsInSourceFlow = class
   public const
     /// <summary>Tag des Eintrags „Alle Threads dieser Zeile“.</summary>

@@ -18,10 +18,6 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.AssistantControl;
 
 type
-  {$SCOPEDENUMS ON}
-  TAtlasDebugAssistantStop = Atlas.IDE.Debugger.Debug.Contract.AssistantControl.TAtlasDebugAssistantStop;
-  {$SCOPEDENUMS OFF}
-
   TAtlasDebugAssistantControl = class
   public const
     cStopNames: array[TAtlasDebugAssistantStop] of string = ('pause', 'step', 'breakpoint', 'exception');

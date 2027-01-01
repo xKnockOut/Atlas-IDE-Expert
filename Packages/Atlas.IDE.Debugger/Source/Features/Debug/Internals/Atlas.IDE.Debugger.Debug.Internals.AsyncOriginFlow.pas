@@ -12,8 +12,6 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.AsyncOrigin;
 
 type
-  TAtlasOriginReport = Atlas.IDE.Debugger.Debug.Contract.AsyncOrigin.TAtlasOriginReport;
-
   TAtlasAsyncOriginFlow = class
   public
     /// <summary>Quelltext des Projekts, in dem Aufrufstellen stehen können (.pas, .dpr)?</summary>

@@ -20,12 +20,6 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.AsyncOrigin;
 
 type
-  TAtlasAsyncKind = Atlas.IDE.Debugger.Debug.Contract.AsyncOrigin.TAtlasAsyncKind;
-
-  TAtlasAsyncSite = Atlas.IDE.Debugger.Debug.Contract.AsyncOrigin.TAtlasAsyncSite;
-
-  TAtlasAsyncSiteList = Atlas.IDE.Debugger.Debug.Contract.AsyncOrigin.TAtlasAsyncSiteList;
-
   TAtlasAsyncSites = record
   public
     /// <summary>Aufrufstellen in AText (Quelltext von AFileName).</summary>
@@ -46,8 +40,6 @@ type
     class function OriginFrame(const ASites: TAtlasAsyncSiteList; const AFrames: TAtlasDebugFrames;
       out ASite: Integer): Integer; static;
   end;
-
-  TAtlasAsyncEntry = Atlas.IDE.Debugger.Debug.Contract.AsyncOrigin.TAtlasAsyncEntry;
 
   TAtlasAsyncOrigins = record
   private

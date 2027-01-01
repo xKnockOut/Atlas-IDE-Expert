@@ -21,7 +21,7 @@ uses
   Atlas.Plugin.Settings.Contract.Store,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.VersionControl.Shell.Texts,
-  Atlas.IDE.Base.Foundation.SettingsSections,
+  Atlas.Plugin.Settings.Contract.SectionHost,
   Atlas.Vcl.Options.ChoiceBox;
 
 const

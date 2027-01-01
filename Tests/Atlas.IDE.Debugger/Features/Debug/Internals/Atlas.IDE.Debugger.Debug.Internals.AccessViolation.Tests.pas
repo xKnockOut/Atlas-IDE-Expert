@@ -8,7 +8,8 @@ interface
 uses
   System.Generics.Collections,
   DUnitX.TestFramework,
-  Atlas.IDE.Debugger.Debug.Internals.AccessViolation;
+  Atlas.IDE.Debugger.Debug.Internals.AccessViolation,
+  Atlas.IDE.Debugger.Debug.Contract.AccessViolation;
 
 type
   [TestFixture]

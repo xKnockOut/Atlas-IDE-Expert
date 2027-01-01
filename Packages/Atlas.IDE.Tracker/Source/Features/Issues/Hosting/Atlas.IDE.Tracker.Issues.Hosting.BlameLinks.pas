@@ -45,7 +45,8 @@ uses
   Atlas.IDE.Base.Foundation.LineChanges,
   Atlas.IDE.Tracker.Issues.Hosting.CodeLinkHooks,
   Atlas.IDE.Tracker.Issues.Hosting.BlamePulls,
-  Atlas.IDE.Tracker.Issues.Hosting.BlameScope;
+  Atlas.IDE.Tracker.Issues.Hosting.BlameScope,
+  Atlas.Plugin.Lsp.BackgroundRequest;
 
 type
   TAtlasIdeBlameLinks = class
@@ -55,12 +56,10 @@ type
       State: TAtlasBlameKeyState;
       Error: TAtlasCiFetchError;
     end;
-  private class var
-    FInstance: TAtlasIdeBlameLinks;
-    FSerial: Integer;
   private
     FHooks: TAtlasCodeLinksHooks;
-    FSerialOf: Integer;
+    /// <summary>Gilt, solange dieses Objekt lebt: Nachgereichtes und Antworten prüfen es.</summary>
+    FAlive: IAtlasRequestAlive;
     FAppEvents: TApplicationEvents;
     FMenu: TPopupMenu;
     FMenuCommit: TAtlasBlameCommit;
@@ -151,7 +150,7 @@ type
     First: Integer;
     Last: Integer;
     Max: Integer;
-    Serial: Integer;
+    Alive: IAtlasRequestAlive;
     Vcs: IAtlasVersionControl;
     Rules: IAtlasBlameRules;
     Pattern: TAtlasIssueKeyPattern;
@@ -163,9 +162,7 @@ constructor TAtlasIdeBlameLinks.Create(const AHooks: TAtlasCodeLinksHooks);
 begin
   inherited Create;
   FHooks := AHooks;
-  Inc(FSerial);
-  FSerialOf := FSerial;
-  FInstance := Self;
+  FAlive := TAtlasRequestAlive.Create;
   FCount := -1;
   FKeyStates := TDictionary<string, TKeyState>.Create;
   FMenu := TPopupMenu.Create(nil);
@@ -176,10 +173,7 @@ end;
 
 destructor TAtlasIdeBlameLinks.Destroy;
 begin
-  if FInstance = Self then
-  begin
-    FInstance := nil;
-  end;
+  FAlive.Kill;
   FreeAndNil(FScope);
   if FAppEvents <> nil then
   begin
@@ -204,7 +198,7 @@ function TAtlasIdeBlameLinks.PullView(const ATarget: TAtlasTrackerTarget; const 
 var
   mPulls: IAtlasCommitPulls;
   mAsk: TAtlasCommitPullAsk;
-  mSerial: Integer;
+  mAlive: IAtlasRequestAlive;
 begin
   mPulls := nil;
   if Assigned(FHooks.CommitPulls) then
@@ -223,13 +217,13 @@ begin
   mAsk.Target := ATarget;
   mAsk.Pattern := APattern;
   mAsk.Keys := AMatches;
-  mSerial := FSerialOf;
+  mAlive := FAlive;
   Result := mPulls.View(mAsk,
     procedure
     begin
-      if (FInstance <> nil) and (FInstance.FSerialOf = mSerial) then
+      if mAlive.Alive then
       begin
-        FInstance.RefreshTip;
+        RefreshTip;
       end;
     end);
 end;
@@ -356,7 +350,7 @@ var
   mDetails: TAtlasTrackerDetails;
   mState: TKeyState;
   mKey: string;
-  mSerial: Integer;
+  mAlive: IAtlasRequestAlive;
 begin
   mLookups := TAtlasIdeBlameScope.Lookups(FHooks);
   mKey := StateKey(FHooks.BlameRules, APattern, AMatch);
@@ -372,23 +366,23 @@ begin
   mState.State := TAtlasBlameKeyState.Loading;
   mState.Error := TAtlasCiFetchError.None;
   FKeyStates.Add(mKey, mState);
-  mSerial := FSerialOf;
+  mAlive := FAlive;
   mLookups.Lookup(AMatch.IssueTarget(ATarget), AMatch.IssueKey,
     procedure(ASucceeded: Boolean; const ADetails: TAtlasTrackerDetails; AError: TAtlasCiFetchError)
     var
       mDone: TKeyState;
     begin
-      if (FInstance = nil) or (FInstance.FSerialOf <> mSerial) or not FInstance.FKeyStates.ContainsKey(mKey) then
+      if not mAlive.Alive or not FKeyStates.ContainsKey(mKey) then
       begin
         Exit;
       end;
       mDone.Error := AError;
-      mDone.State := FInstance.FHooks.BlameRules.LookupState(ASucceeded, AError);
-      FInstance.FKeyStates[mKey] := mDone;
+      mDone.State := FHooks.BlameRules.LookupState(ASucceeded, AError);
+      FKeyStates[mKey] := mDone;
       // Kam die Antwort sofort (aus Describe heraus), baut Describe den Text selbst.
-      if not FInstance.FDescribing then
+      if not FDescribing then
       begin
-        FInstance.RefreshTip;
+        RefreshTip;
       end;
     end);
 end;
@@ -473,34 +467,31 @@ end;
 
 /// <summary>Gezählt (Hauptthread): Zahl merken und den Hover neu zeichnen, solange der Bereich derselbe ist.
 /// </summary>
-procedure CountDone(const AJob: TCountJob; const AHistory: TAtlasBlameHistory);
-var
-  mOwner: TAtlasIdeBlameLinks;
+procedure CountDone(AOwner: TAtlasIdeBlameLinks; const AJob: TCountJob; const AHistory: TAtlasBlameHistory);
 begin
-  mOwner := TAtlasIdeBlameLinks.FInstance;
-  if (mOwner = nil) or (mOwner.FSerialOf <> AJob.Serial) then
+  if not AJob.Alive.Alive then
   begin
     Exit;
   end;
-  mOwner.FCountBusy := False;
-  if mOwner.FCountKey <> AJob.Key then
+  AOwner.FCountBusy := False;
+  if AOwner.FCountKey <> AJob.Key then
   begin
     Exit;
   end;
   if AHistory.Outcome = TAtlasBlameHistoryOutcome.Failed then
   begin
     // Ohne Zahl; der nächste Hover versucht es wieder.
-    mOwner.FCountKey := '';
+    AOwner.FCountKey := '';
   end
   else
   begin
-    mOwner.FCount := Length(AJob.Rules.Group(AJob.Pattern, AHistory.Commits).Issues);
+    AOwner.FCount := Length(AJob.Rules.Group(AJob.Pattern, AHistory.Commits).Issues);
   end;
-  mOwner.RefreshTip;
+  AOwner.RefreshTip;
 end;
 
 /// <summary>Commits des Bereichs im Hintergrund lesen; False, wenn die Versionsverwaltung beendet ist.</summary>
-function StartCount(const AJob: TCountJob): Boolean;
+function StartCount(AOwner: TAtlasIdeBlameLinks; const AJob: TCountJob): Boolean;
 var
   mJob: TCountJob;
   mHistory: TAtlasBlameHistory;
@@ -514,7 +505,7 @@ begin
     end,
     procedure
     begin
-      CountDone(mJob, mHistory);
+      CountDone(AOwner, mJob, mHistory);
     end);
 end;
 
@@ -550,8 +541,8 @@ begin
     FCountBusy := True;
     mJob.FileName := AFileName;
     mJob.Max := TAtlasIssueLinksSettings.Current.IssuesBlameMaxRevisions;
-    mJob.Serial := FSerialOf;
-    if not StartCount(mJob) then
+    mJob.Alive := FAlive;
+    if not StartCount(Self, mJob) then
     begin
       FCountBusy := False;
     end;
@@ -578,42 +569,46 @@ begin
 end;
 
 /// <summary>Im Hauptthread nachgereicht: Menü zum Rechtsklick auf ACommit an AWhere.</summary>
-procedure QueueMenu(const ACommit: TAtlasBlameCommit; const AWhere: TPoint; ASerial: Integer);
+procedure QueueMenu(AOwner: TAtlasIdeBlameLinks; const ACommit: TAtlasBlameCommit; const AWhere: TPoint);
 var
   mCommit: TAtlasBlameCommit;
   mWhere: TPoint;
+  mAlive: IAtlasRequestAlive;
 begin
+  mAlive := AOwner.FAlive;
   mCommit := ACommit;
   mWhere := AWhere;
   TAtlasMainThread.ForceQueue(TAtlasFeature.BlameIssues,
     procedure
     begin
-      if (TAtlasIdeBlameLinks.FInstance <> nil) and (TAtlasIdeBlameLinks.FInstance.FSerialOf = ASerial) then
+      if mAlive.Alive then
       begin
         TAtlasGuard.Run(TAtlasFeature.BlameIssues,
           procedure
           begin
-            TAtlasIdeBlameLinks.FInstance.ShowMenu(mCommit, mWhere);
+            AOwner.ShowMenu(mCommit, mWhere);
           end);
       end;
     end);
 end;
 
 /// <summary>Im Hauptthread nachgereicht: Befehl ACommand für die erste Kennung von ACommit.</summary>
-procedure QueueAct(const ACommit: TAtlasBlameCommit; ACommand, ASerial: Integer);
+procedure QueueAct(AOwner: TAtlasIdeBlameLinks; const ACommit: TAtlasBlameCommit; ACommand: Integer);
 var
   mCommit: TAtlasBlameCommit;
+  mAlive: IAtlasRequestAlive;
 begin
+  mAlive := AOwner.FAlive;
   mCommit := ACommit;
   TAtlasMainThread.ForceQueue(TAtlasFeature.BlameIssues,
     procedure
     begin
-      if (TAtlasIdeBlameLinks.FInstance <> nil) and (TAtlasIdeBlameLinks.FInstance.FSerialOf = ASerial) then
+      if mAlive.Alive then
       begin
         TAtlasGuard.Run(TAtlasFeature.BlameIssues,
           procedure
           begin
-            TAtlasIdeBlameLinks.FInstance.Act(mCommit, ACommand, 0);
+            AOwner.Act(mCommit, ACommand, 0);
           end);
       end;
     end);
@@ -631,7 +626,7 @@ begin
   end;
   if AMsg.message = WM_RBUTTONUP then
   begin
-    QueueMenu(AOwner.FMenuCommit, Mouse.CursorPos, AOwner.FSerialOf);
+    QueueMenu(AOwner, AOwner.FMenuCommit, Mouse.CursorPos);
   end;
 end;
 
@@ -674,7 +669,7 @@ begin
   begin
     AOwner.FSwallowUp := WM_LBUTTONUP;
     mCommand := AOwner.FHooks.BlameRules.ClickCommand((AMsg.wParam and MK_SHIFT) <> 0);
-    QueueAct(mCommit, mCommand, AOwner.FSerialOf);
+    QueueAct(AOwner, mCommit, mCommand);
   end;
 end;
 
@@ -723,10 +718,10 @@ end;
 
 function TAtlasIdeBlameLinks.LineHooks: TAtlasBlameHooks;
 var
-  mSerial: Integer;
+  mAlive: IAtlasRequestAlive;
   mRules: IAtlasBlameRules;
 begin
-  mSerial := FSerialOf;
+  mAlive := FAlive;
   mRules := FHooks.BlameRules;
   Result := Default(TAtlasBlameHooks);
   Result.Wanted :=
@@ -735,7 +730,7 @@ begin
       mTarget: TAtlasTrackerTarget;
       mPattern: TAtlasIssueKeyPattern;
     begin
-      Result := (FInstance <> nil) and (FInstance.FSerialOf = mSerial) and FInstance.PatternOf(mTarget, mPattern);
+      Result := mAlive.Alive and PatternOf(mTarget, mPattern);
     end;
   Result.Messages :=
     function(const AVcs: IAtlasVersionControl; const AFileName: string;
@@ -754,7 +749,7 @@ begin
       mPattern: TAtlasIssueKeyPattern;
     begin
       Result := '';
-      if (FInstance <> nil) and (FInstance.FSerialOf = mSerial) and FInstance.PatternOf(mTarget, mPattern) then
+      if mAlive.Alive and PatternOf(mTarget, mPattern) then
       begin
         Result := mRules.CaptionSuffix(mRules.Keys(mPattern, AMessage));
       end;
@@ -763,17 +758,17 @@ begin
     function(const ACommit: TAtlasBlameCommit; var AText: string; out ALinks: TArray<string>): Boolean
     begin
       ALinks := nil;
-      Result := (FInstance <> nil) and (FInstance.FSerialOf = mSerial) and FInstance.Describe(ACommit, AText, ALinks);
+      Result := mAlive.Alive and Describe(ACommit, AText, ALinks);
     end;
   Result.Link :=
     procedure(const ACommit: TAtlasBlameCommit; AIndex: Integer)
     begin
-      if (FInstance <> nil) and (FInstance.FSerialOf = mSerial) then
+      if mAlive.Alive then
       begin
         TAtlasGuard.Run(TAtlasFeature.BlameIssues,
           procedure
           begin
-            FInstance.Link(ACommit, AIndex);
+            Link(ACommit, AIndex);
           end);
       end;
     end;

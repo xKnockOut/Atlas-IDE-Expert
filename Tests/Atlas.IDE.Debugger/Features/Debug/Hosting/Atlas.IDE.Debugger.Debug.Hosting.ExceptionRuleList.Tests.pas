@@ -37,7 +37,8 @@ uses
   System.SysUtils,
   Atlas.IDE.Debugger.Debug.Internals.ExceptionRules,
   Atlas.IDE.Debugger.Debug.Hosting.ExceptionRuleList,
-  Atlas.Tests.DebugLogic;
+  Atlas.Tests.DebugLogic,
+  Atlas.IDE.Debugger.Debug.Contract.Exceptions;
 
 function Rule(const AClass: string; AAction: TAtlasExceptionAction): TAtlasExceptionRule;
 begin

@@ -25,20 +25,11 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.Lsp.AccessChains,
-  Atlas.IDE.Debugger.Debug.Internals.Exceptions,
   Atlas.IDE.Debugger.Debug.Contract.CallStack,
-  Atlas.IDE.Debugger.Debug.Contract.AccessViolation;
+  Atlas.IDE.Debugger.Debug.Contract.AccessViolation,
+  Atlas.IDE.Debugger.Debug.Contract.Exceptions;
 
 type
-  TAtlasAvOperation = Atlas.IDE.Debugger.Debug.Contract.AccessViolation.TAtlasAvOperation;
-  TAtlasAvCheckState = Atlas.IDE.Debugger.Debug.Contract.AccessViolation.TAtlasAvCheckState;
-  TAtlasAvVerdictKind = Atlas.IDE.Debugger.Debug.Contract.AccessViolation.TAtlasAvVerdictKind;
-  TAtlasAvPurpose = Atlas.IDE.Debugger.Debug.Contract.AccessViolation.TAtlasAvPurpose;
-  TAtlasAvMessage = Atlas.IDE.Debugger.Debug.Contract.AccessViolation.TAtlasAvMessage;
-  TAtlasAvCheck = Atlas.IDE.Debugger.Debug.Contract.AccessViolation.TAtlasAvCheck;
-  TAtlasAvRequest = Atlas.IDE.Debugger.Debug.Contract.AccessViolation.TAtlasAvRequest;
-  TAtlasAvVerdict = Atlas.IDE.Debugger.Debug.Contract.AccessViolation.TAtlasAvVerdict;
-
   TAtlasAvMessageHelper = record helper for TAtlasAvMessage
     /// <summary>Klasse EAccessViolation oder EExternalException bzw. ein Meldungstext einer Zugriffsverletzung.
     /// </summary>
@@ -163,10 +154,6 @@ type
     /// <summary>Adresse als Hex-Text mit 8 Stellen bis $FFFFFFFF, sonst 16.</summary>
     class function HexText(AValue: UInt64): string; static;
   end;
-
-  TAtlasAvWaitStep = Atlas.IDE.Debugger.Debug.Contract.AccessViolation.TAtlasAvWaitStep;
-  TAtlasAvFailure = Atlas.IDE.Debugger.Debug.Contract.AccessViolation.TAtlasAvFailure;
-  TAtlasAvUnderlineRange = Atlas.IDE.Debugger.Debug.Contract.AccessViolation.TAtlasAvUnderlineRange;
 
   TAtlasAvStop = class
   public

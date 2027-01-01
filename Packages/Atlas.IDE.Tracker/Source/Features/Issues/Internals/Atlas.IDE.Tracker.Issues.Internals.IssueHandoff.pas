@@ -16,6 +16,7 @@ uses
   Atlas.IDE.Base.Foundation.IssueHandoff,
   Atlas.IDE.Tracker.Issues.Contract.IssueHandoff,
   Atlas.IDE.Tracker.Issues.Internals.HandoffPlan,
+  Atlas.IDE.Tracker.Issues.Internals.IdeNewIssue,
   Atlas.IDE.Tracker.Issues.Internals.IssuesContext,
   Atlas.IDE.Tracker.Issues.Internals.IssuesServices;
 
@@ -27,13 +28,19 @@ type
     FContext: TAtlasIdeIssuesContext;
     /// <summary>Dienste von „Meine Issues“.</summary>
     FServices: TAtlasIdeIssuesServices;
+    /// <summary>„Issue anlegen“; nil nach Detach.</summary>
+    FNewIssue: TAtlasIdeNewIssue;
+    /// <summary>Hält FNewIssue.</summary>
+    FNewIssueRef: IInterface;
     /// <summary>Neue Issues, deren Dialog noch aussteht; die Kommentare merkt sich das Issue-Fenster.</summary>
     FJobs: TAtlasHandoffJobs;
     /// <summary>Rückmeldung des Dialogs für die Weitergabe AId; hält dieses Objekt.</summary>
     function DoneOf(AId: Integer): TProc<Boolean>;
   public
-    /// <summary>AContext und AServices gehören „Meine Issues“ und leben bis Detach.</summary>
-    constructor Create(AContext: TAtlasIdeIssuesContext; AServices: TAtlasIdeIssuesServices);
+    /// <summary>AContext und AServices gehören „Meine Issues“ und leben bis Detach; ANewIssue öffnet den Dialog.
+    /// </summary>
+    constructor Create(AContext: TAtlasIdeIssuesContext; AServices: TAtlasIdeIssuesServices;
+      ANewIssue: TAtlasIdeNewIssue);
     /// <summary>Gibt die offenen Weitergaben frei.</summary>
     destructor Destroy; override;
     /// <summary>Vor dem Stoppen von „Meine Issues“: danach ist nichts mehr möglich und nichts wird mehr gemeldet.
@@ -60,7 +67,6 @@ uses
   Atlas.Text.Notes.Handoff,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Internals.Keys,
-  Atlas.IDE.Tracker.Issues.Internals.IdeNewIssue,
   Atlas.IDE.Tracker.Issues.Internals.MyIssues,
   Atlas.IDE.Tracker.Issues.Internals.PathSuggestions,
   Atlas.IDE.Tracker.Issues.Internals.Texts,
@@ -117,11 +123,14 @@ end;
 
 { TAtlasTrackerIssueHandoff }
 
-constructor TAtlasTrackerIssueHandoff.Create(AContext: TAtlasIdeIssuesContext; AServices: TAtlasIdeIssuesServices);
+constructor TAtlasTrackerIssueHandoff.Create(AContext: TAtlasIdeIssuesContext; AServices: TAtlasIdeIssuesServices;
+  ANewIssue: TAtlasIdeNewIssue);
 begin
   inherited Create;
   FContext := AContext;
   FServices := AServices;
+  FNewIssue := ANewIssue;
+  FNewIssueRef := ANewIssue;
   FJobs := TAtlasHandoffJobs.Create;
 end;
 
@@ -136,6 +145,8 @@ begin
   Forget;
   FContext := nil;
   FServices := nil;
+  FNewIssue := nil;
+  FNewIssueRef := nil;
 end;
 
 function TAtlasTrackerIssueHandoff.DoneOf(AId: Integer): TProc<Boolean>;
@@ -159,7 +170,7 @@ end;
 
 function TAtlasTrackerIssueHandoff.CanCreate(const AProject: string): Boolean;
 begin
-  Result := (FContext <> nil) and TAtlasIdeNewIssue.Enabled and
+  Result := (FContext <> nil) and FNewIssue.Enabled and
     ((FContext.ProviderOf(FContext.TargetOf(AProject).Provider) <> nil) or
     (Length(TAtlasIdeIssuesTargets.ConnectionTargets) > 0));
 end;
@@ -174,7 +185,7 @@ procedure TAtlasTrackerIssueHandoff.CreateIssue(const ANote: TAtlasIssueHandoffN
 begin
   if CanCreate(ANote.Project) then
   begin
-    TAtlasIdeNewIssue.FromDraft(ANote.Project, ExtractFileDir(ANote.FileName), TAtlasHandoffPlan.PlaceOf(ANote),
+    FNewIssue.FromDraft(ANote.Project, ExtractFileDir(ANote.FileName), TAtlasHandoffPlan.PlaceOf(ANote),
       ComposeOf(ANote), DoneOf(FJobs.Add('', '', '', ACreated)));
   end;
 end;

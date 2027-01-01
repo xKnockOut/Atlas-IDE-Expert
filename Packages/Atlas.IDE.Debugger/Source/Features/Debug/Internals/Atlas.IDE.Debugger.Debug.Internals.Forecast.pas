@@ -26,17 +26,11 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.WhyHere;
 
 type
-  TAtlasForecastBranch = Atlas.IDE.Debugger.Debug.Contract.WhyHere.TAtlasForecastBranch;
-
   /// <summary>Logik zu TAtlasForecastBranch (der Record steht im Vertrag).</summary>
   TAtlasForecastBranchHelper = record helper for TAtlasForecastBranch
     /// <summary>Liegt ALine im Bereich des Zweigs (FromLine bis ToLine)?</summary>
     function Holds(ALine: Integer): Boolean;
   end;
-
-  TAtlasForecastBranches = Atlas.IDE.Debugger.Debug.Contract.WhyHere.TAtlasForecastBranches;
-
-  TAtlasForecastTexts = Atlas.IDE.Debugger.Debug.Contract.WhyHere.TAtlasForecastTexts;
 
   TAtlasForecast = class(TInterfacedObject, IAtlasForecast)
   public const

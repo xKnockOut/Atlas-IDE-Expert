@@ -9,8 +9,8 @@ unit Atlas.IDE.Debugger.Debug.Internals.NoSourceFlow;
 interface
 
 uses
-  Atlas.IDE.Debugger.Debug.Internals.NoSource,
-  Atlas.IDE.Debugger.Debug.Contract.CallStack;
+  Atlas.IDE.Debugger.Debug.Contract.CallStack,
+  Atlas.IDE.Debugger.Debug.Contract.NoSource;
 
 type
   TAtlasNoSourceFlow = class
@@ -34,6 +34,9 @@ type
   end;
 
 implementation
+
+uses
+  Atlas.IDE.Debugger.Debug.Internals.NoSource;
 
 { TAtlasNoSourceFlow }
 

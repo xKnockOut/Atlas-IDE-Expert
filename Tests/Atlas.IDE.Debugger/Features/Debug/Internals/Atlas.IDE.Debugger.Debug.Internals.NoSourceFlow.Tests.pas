@@ -26,9 +26,9 @@ type
 implementation
 
 uses
-  Atlas.IDE.Debugger.Debug.Internals.NoSource,
   Atlas.IDE.Debugger.Debug.Internals.NoSourceFlow,
-  Atlas.IDE.Debugger.Debug.Contract.CallStack;
+  Atlas.IDE.Debugger.Debug.Contract.CallStack,
+  Atlas.IDE.Debugger.Debug.Contract.NoSource;
 
 function Frame(AOwn: Boolean): TAtlasDebugFrame;
 begin

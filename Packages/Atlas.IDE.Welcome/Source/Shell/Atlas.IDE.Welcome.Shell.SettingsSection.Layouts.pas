@@ -20,7 +20,7 @@ uses
   Vcl.StdCtrls,
   Atlas.Text.TestSeam,
   Atlas.Plugin.Settings.Contract.Store,
-  Atlas.IDE.Base.Foundation.SettingsSections,
+  Atlas.Plugin.Settings.Contract.SectionHost,
   Atlas.Vcl.Options.ChoiceBox,
   Atlas.IDE.Welcome.Page.Contract,
   Atlas.IDE.Welcome.Page.Contract.Layouts;

@@ -26,7 +26,7 @@ uses
   Atlas.IDE.Base.Core.Settings,
   Atlas.ToolsApi.Projects.TeamFile,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Base.Foundation.SettingsSections,
+  Atlas.Plugin.Settings.Contract.SectionHost,
   Atlas.IDE.Base.Settings.Contract.SectionPage,
   Atlas.IDE.Base.Settings.Adapters.SectionHost,
   Atlas.IDE.Base.Settings.Hosting.Services;

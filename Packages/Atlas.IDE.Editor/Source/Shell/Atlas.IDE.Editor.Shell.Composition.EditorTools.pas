@@ -39,8 +39,7 @@ uses
   Atlas.IDE.Editor.Overview.Contract,
   Atlas.IDE.Editor.Overview.Composition,
   Atlas.IDE.Base.Core.Modules.BaseServices,
-  Atlas.IDE.Editor.Adapters.Workbench,
-  Atlas.IDE.Editor.Adapters.CodeEdits,
+  Atlas.IDE.Editor.Shell.Workbench,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Editor.Shell.Composition.Navigation,
   Atlas.IDE.Editor.Shell.Composition.Editing,
@@ -87,17 +86,17 @@ end;
 
 function FindingsOf(AFileName: string): Integer;
 begin
-  Result := Length(TAtlasEditorProblems.ForFile(AFileName));
+  Result := Length(TAtlasEditorWorkbench.Problems.ForFile(AFileName));
 end;
 
 function CanGoBack: Boolean;
 begin
-  Result := TAtlasNavigationCommands.CanGoBack;
+  Result := TAtlasEditorWorkbench.Navigation.CanGoBack;
 end;
 
 function CanGoForward: Boolean;
 begin
-  Result := TAtlasNavigationCommands.CanGoForward;
+  Result := TAtlasEditorWorkbench.Navigation.CanGoForward;
 end;
 
 /// <summary>Atlas-Editorleiste (#1101): Palette, Befunde, Verlauf und Meldungen über Hooks (kein Feature-Zyklus).
@@ -146,11 +145,11 @@ end;
 function OutlineServices(const AScope: IAtlasModuleScope): TAtlasOutlineServices;
 begin
   Result := Default(TAtlasOutlineServices);
-  Result.CodeEdits := TAtlasCodeEdits.Proxy;
+  Result.CodeEdits := TAtlasEditorWorkbench.CodeEdits;
   Result.Message := TAtlasIdeMessages.Sink();
   Result.RunCommand := OutlineCommands(AScope);
   Result.RunRefactoring := RunOutlineRefactoring;
-  Result.LineChanges := TAtlasEditorLineChanges.Proxy;
+  Result.LineChanges := TAtlasEditorWorkbench.LineChanges;
 end;
 
 /// <summary>Laufende Sitzung von Base für das Gliederungsfenster.</summary>
@@ -172,7 +171,7 @@ begin
   TAtlasOutlineComposition.Install(OutlineServices(AScope), OutlineSession());
   TAtlasEditorFeatureActions.Outline := TAtlasOutlineComposition.Actions;
   // Dieselbe Gliederung in der Strukturansicht der IDE (#2655), Zahlen aus den Befunden.
-  TAtlasOutlineComposition.StartStructureView(TAtlasEditorProblems.Proxy);
+  TAtlasOutlineComposition.StartStructureView(TAtlasEditorWorkbench.Problems);
   // Atlas-Editorleiste (#1101) nach den Brotkrumen (Position „in der Brotkrumenzeile“).
   StartEditorToolbar;
   // Mitlaufender Kopf (#506) aus demselben Gliederungsstand.
@@ -182,7 +181,8 @@ begin
   // Code-Vorlagen mit Atlas-Platzhaltern (#2656): Anbieter für die Skript-Engine „atlas“ von Base.
   InstallTemplates(AScope);
   // Übersichtsleiste (#519) und Minimap (#873, fragt die Gliederung über TAtlasIdeOutlineCache).
-  TAtlasOverviewComposition.Install(NewModuleBookmarks(), TAtlasEditorProblems.Proxy, TAtlasEditorLineChanges.Proxy);
+  TAtlasOverviewComposition.Install(NewModuleBookmarks(), TAtlasEditorWorkbench.Problems,
+    TAtlasEditorWorkbench.LineChanges);
 end;
 
 procedure StopEditorTools;

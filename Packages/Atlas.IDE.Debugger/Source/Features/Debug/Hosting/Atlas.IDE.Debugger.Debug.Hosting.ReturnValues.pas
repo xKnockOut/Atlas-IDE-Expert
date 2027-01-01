@@ -24,11 +24,11 @@ uses
   ToolsAPI,
   Atlas.Plugin.Lsp.Session,
   Atlas.IDE.Debugger.Debug.Contract.ReturnValues,
-  Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.Trace,
   Atlas.IDE.Debugger.Debug.Hosting.LineNote,
   Atlas.IDE.Debugger.Debug.Hosting.Host,
-  Atlas.IDE.Debugger.Debug.Hosting.Context;
+  Atlas.IDE.Debugger.Debug.Hosting.Context,
+  Atlas.IDE.Debugger.Debug.Contract;
 
 type
   TAtlasReturnValuesSessionFunc = reference to function: TLspSession;
@@ -141,7 +141,8 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.Evaluator,
   Atlas.IDE.Debugger.Debug.Hosting.LineEnd,
   Atlas.IDE.Debugger.Debug.Hosting.ReturnValuesTexts,
-  Atlas.IDE.Debugger.Debug.Contract.StopProgress;
+  Atlas.IDE.Debugger.Debug.Contract.StopProgress,
+  Atlas.IDE.Debugger.Debug.Hosting.Session;
 
 /// <summary>Text von AFileName aus dem Editor bzw. von der Platte; False ohne.</summary>
 function SourceOf(const AFileName: string; out AText: string): Boolean;

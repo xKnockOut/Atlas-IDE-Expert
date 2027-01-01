@@ -23,12 +23,6 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.NoSource;
 
 type
-  TAtlasNoSourceReason = Atlas.IDE.Debugger.Debug.Contract.NoSource.TAtlasNoSourceReason;
-  TAtlasNoSourceWay = Atlas.IDE.Debugger.Debug.Contract.NoSource.TAtlasNoSourceWay;
-  TAtlasNoSourceWays = Atlas.IDE.Debugger.Debug.Contract.NoSource.TAtlasNoSourceWays;
-
-  TAtlasNoSourcePlace = Atlas.IDE.Debugger.Debug.Contract.NoSource.TAtlasNoSourcePlace;
-
   /// <summary>Logik zu TAtlasNoSourcePlace (der Record steht im Vertrag).</summary>
   TAtlasNoSourcePlaceHelper = record helper for TAtlasNoSourcePlace
     /// <summary>Liest Adresse, Modul und Routine aus der Kopfzeile des obersten Rahmens.</summary>
@@ -36,8 +30,6 @@ type
     /// <summary>Mögliche Units der Routine, die längste zuerst; ohne Punkt keine.</summary>
     function UnitCandidates: TArray<string>;
   end;
-
-  TAtlasNoSourceFacts = Atlas.IDE.Debugger.Debug.Contract.NoSource.TAtlasNoSourceFacts;
 
   TAtlasNoSource = record
   public const
