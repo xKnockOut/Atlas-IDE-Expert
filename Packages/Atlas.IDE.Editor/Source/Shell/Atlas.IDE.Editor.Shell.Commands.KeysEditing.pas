@@ -48,7 +48,7 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Editor.Shell.Texts,
   Atlas.Plugin.Commands.KeyConflicts,
-  Atlas.IDE.Editor.Adapters.Workbench,
+  Atlas.IDE.Editor.Shell.Workbench,
   Atlas.IDE.Editor.Shell.Commands.FeatureActions,
   Atlas.Plugin.Editor.LineMove,
   Atlas.IDE.Editor.LineMove.Contract,
@@ -190,7 +190,7 @@ begin
   Result :=
     function: Boolean
     begin
-      Result := TAtlasNavigationCommands.TryExitPointJump(ABackward) or
+      Result := TAtlasEditorWorkbench.Navigation.TryExitPointJump(ABackward) or
         TAtlasEditorFeatureActions.Selection.RunTryFind(ABackward);
     end;
 end;
@@ -265,6 +265,36 @@ begin
   TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.Refactoring.SafeDelete);
 end;
 
+/// <summary>Implementierungen im Ergebnisfenster (#400).</summary>
+procedure FindImplementations;
+begin
+  TAtlasEditorWorkbench.Results.FindImplementations;
+end;
+
+/// <summary>Fenster „Atlas-Prüfung“ (#909).</summary>
+procedure ShowProblemsWindow;
+begin
+  TAtlasEditorWorkbench.ProblemsWindow.ShowWindow;
+end;
+
+/// <summary>Datei jetzt prüfen (#1744).</summary>
+procedure CheckFileNow;
+begin
+  TAtlasEditorWorkbench.ProblemsWindow.CheckFileNow;
+end;
+
+/// <summary>Letzte Änderung von Atlas rückgängig (#721).</summary>
+procedure UndoLastChange;
+begin
+  TAtlasEditorWorkbench.Undo.UndoLast;
+end;
+
+/// <summary>Zuletzt rückgängig gemachte Änderung wiederholen (#721).</summary>
+procedure RedoLastChange;
+begin
+  TAtlasEditorWorkbench.Undo.RedoLast;
+end;
+
 { TAtlasEditingKeys }
 
 class procedure TAtlasEditingKeys.AddBasics(const AKeys: IAtlasEditorKeySink; const ASettings: TAtlasPluginSettings);
@@ -276,7 +306,7 @@ begin
   AKeys.AddKey(TAtlasFeature.EditorCommands, ASettings.ShrinkKey, Text(TAtlasTextId.EditorShrink),
     ShrinkSelection);
   AKeys.AddKey(TAtlasFeature.EditorCommands, ASettings.ImplementationKey, Text(TAtlasTextId.MenuImplementations),
-    TAtlasResultsCommands.FindImplementations);
+    FindImplementations);
   AKeys.AddKey(TAtlasFeature.EditorCommands, ASettings.TypeDefinitionKey, Text(TAtlasTextId.EditorTypeDefinition),
     GoToTypeDefinition);
 end;
@@ -309,13 +339,13 @@ begin
   if ASettings.Problems and ASettings.ProblemsWindow then
   begin
     AKeys.AddKey(TAtlasFeature.Problems, ASettings.ProblemsWindowKey, Text(TAtlasTextId.ProblemsWindowCommand),
-      TAtlasProblemsCommands.ShowWindow);
+      ShowProblemsWindow);
   end;
   // Datei jetzt prüfen (#1744): in jedem Modus von problems.update, im Live-Modus ohne die Wartezeit.
   if ASettings.Problems then
   begin
     AKeys.AddKey(TAtlasFeature.Problems, ASettings.CheckFileKey, Text(TAtlasTextId.ProblemsCheckFileCommand),
-      TAtlasProblemsCommands.CheckFileNow);
+      CheckFileNow);
   end;
   AKeys.AddKey(TAtlasFeature.EditorCommands, ASettings.TestUnitKey, Text(TAtlasTextId.EditorTestUnit),
     SwitchTestUnit);
@@ -449,9 +479,9 @@ begin
       TAtlasEditorStrings.Text(TAtlasEditorTextId.IndentUndoCommand), IndentUndo, False);
   end;
   AKeys.AddKey(TAtlasFeature.EditorCommands, ASettings.UndoKey, Text(TAtlasTextId.UndoMenu),
-    TAtlasUndoCommands.UndoLast);
+    UndoLastChange);
   AKeys.AddKey(TAtlasFeature.EditorCommands, ASettings.RedoKey, Text(TAtlasTextId.RedoMenu),
-    TAtlasUndoCommands.RedoLast);
+    RedoLastChange);
 end;
 
 end.

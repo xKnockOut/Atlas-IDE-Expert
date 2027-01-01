@@ -2,7 +2,7 @@
 
 // Tests der Verbindung des Editors zu den Codeänderungen von Base (Atlas.IDE.Editor.Adapters.CodeEdits, #2929):
 // ohne Quelle meldet Apply „nicht verfügbar“ und alles andere tut nichts; mit Quelle gehen Aufrufe und Antworten
-// unverändert durch, auch über den Stellvertreter, der dem Wechsel der Quelle folgt.
+// unverändert durch, nach dem Trennen (Detach) nicht mehr.
 
 interface
 
@@ -18,8 +18,6 @@ type
   private
     FSource: IAtlasCodeEdits;
   public
-    [Setup]
-    procedure Setup;
     [TearDown]
     procedure TearDown;
     /// <summary>Ohne Quelle: Fehler „nicht verfügbar“, kein Text, keine Bestätigung.</summary>
@@ -28,22 +26,20 @@ type
     /// <summary>Apply gibt Richtlinie und Aktionsnamen weiter und liefert die Antwort der Quelle.</summary>
     [Test]
     procedure ApplyForwardsPolicyAndAction;
-    /// <summary>ApplyToDisk schreibt nicht geöffnete Dateien auf die Platte und liefert nur den Fehler.</summary>
-    [Test]
-    procedure ApplyToDiskWritesToDiskAndReturnsError;
     /// <summary>Text, Abgleich und Bestätigung kommen von der Quelle.</summary>
     [Test]
     procedure TextSyncAndConfirmGoToTheSource;
-    /// <summary>Der Stellvertreter folgt der jeweils gesetzten Quelle, auch nach dem Zurücknehmen.</summary>
+    /// <summary>Nach Detach gilt dasselbe wie ohne Quelle.</summary>
     [Test]
-    procedure ProxyFollowsTheCurrentSource;
+    procedure DetachedLinkReachesNothing;
   end;
 
 implementation
 
 uses
   Atlas.Plugin.Lsp.WorkspaceEdits,
-  Atlas.Plugin.Editor.WorkspacePlan;
+  Atlas.Plugin.Editor.WorkspacePlan,
+  Atlas.IDE.Editor.Adapters.Link;
 
 type
   /// <summary>Quelle, die ihre Aufrufe mitschreibt und feste Antworten gibt.</summary>
@@ -99,32 +95,28 @@ begin
   Result := True;
 end;
 
-procedure TAtlasEditorCodeEditsTests.Setup;
-begin
-  TAtlasCodeEdits.Use(nil);
-end;
-
 procedure TAtlasEditorCodeEditsTests.TearDown;
 begin
-  TAtlasCodeEdits.Use(nil);
   FSource := nil;
 end;
 
 procedure TAtlasEditorCodeEditsTests.WithoutSourceNothingHappens;
 var
+  mCodeEditsLink: IAtlasCodeEdits;
   mEdit: TLspWorkspaceEdit;
 begin
+  mCodeEditsLink := TAtlasCodeEditsLink.Create(nil);
   mEdit := Default(TLspWorkspaceEdit);
-  Assert.AreEqual(TAtlasCodeEdits.cNotAvailable,
-    TAtlasCodeEdits.Apply(mEdit, TAtlasUnopenedPolicy.OpenInEditor, 'x').Error);
-  Assert.AreEqual(TAtlasCodeEdits.cNotAvailable, TAtlasCodeEdits.ApplyToDisk(mEdit, 'x'));
-  Assert.AreEqual('', TAtlasCodeEdits.CurrentText('A.pas'));
-  Assert.IsFalse(TAtlasCodeEdits.Confirm('t', 'h', 'a', mEdit));
-  TAtlasCodeEdits.SyncOpenBuffers;
+  Assert.AreEqual(TAtlasCodeEditsLink.cNotAvailable,
+    mCodeEditsLink.Apply(mEdit, TAtlasUnopenedPolicy.OpenInEditor, 'x').Error);
+  Assert.AreEqual('', mCodeEditsLink.CurrentText('A.pas'));
+  Assert.IsFalse(mCodeEditsLink.Confirm('t', 'h', 'a', mEdit));
+  mCodeEditsLink.SyncOpenBuffers;
 end;
 
 procedure TAtlasEditorCodeEditsTests.ApplyForwardsPolicyAndAction;
 var
+  mCodeEditsLink: IAtlasCodeEdits;
   mFake: TCodeEditsFake;
   mEdit: TLspWorkspaceEdit;
   mResult: TAtlasWorkspaceEditResult;
@@ -132,67 +124,48 @@ begin
   mEdit := Default(TLspWorkspaceEdit);
   mFake := TCodeEditsFake.Create('');
   FSource := mFake;
-  TAtlasCodeEdits.Use(FSource);
-  mResult := TAtlasCodeEdits.Apply(mEdit, TAtlasUnopenedPolicy.OpenInEditor, 'Umbenennen');
+  mCodeEditsLink := TAtlasCodeEditsLink.Create(FSource);
+  mResult := mCodeEditsLink.Apply(mEdit, TAtlasUnopenedPolicy.OpenInEditor, 'Umbenennen');
   Assert.AreEqual('Umbenennen', mFake.Applied);
   Assert.AreEqual(Ord(TAtlasUnopenedPolicy.OpenInEditor), Ord(mFake.Policy));
   Assert.AreEqual(2, mResult.Files);
   Assert.AreEqual('', mResult.Error);
 end;
 
-procedure TAtlasEditorCodeEditsTests.ApplyToDiskWritesToDiskAndReturnsError;
-var
-  mFake: TCodeEditsFake;
-  mEdit: TLspWorkspaceEdit;
-begin
-  mEdit := Default(TLspWorkspaceEdit);
-  mFake := TCodeEditsFake.Create('Datei gesperrt');
-  FSource := mFake;
-  TAtlasCodeEdits.Use(FSource);
-  Assert.AreEqual('Datei gesperrt', TAtlasCodeEdits.ApplyToDisk(mEdit, 'Erzeugen'));
-  Assert.AreEqual('Erzeugen', mFake.Applied);
-  Assert.AreEqual(Ord(TAtlasUnopenedPolicy.WriteToDisk), Ord(mFake.Policy));
-end;
-
 procedure TAtlasEditorCodeEditsTests.TextSyncAndConfirmGoToTheSource;
 var
+  mCodeEditsLink: IAtlasCodeEdits;
   mFake: TCodeEditsFake;
   mEdit: TLspWorkspaceEdit;
 begin
   mEdit := Default(TLspWorkspaceEdit);
   mFake := TCodeEditsFake.Create('');
   FSource := mFake;
-  TAtlasCodeEdits.Use(FSource);
-  Assert.AreEqual('Text von A.pas', TAtlasCodeEdits.CurrentText('A.pas'));
-  TAtlasCodeEdits.SyncOpenBuffers;
-  TAtlasCodeEdits.SyncOpenBuffers;
+  mCodeEditsLink := TAtlasCodeEditsLink.Create(FSource);
+  Assert.AreEqual('Text von A.pas', mCodeEditsLink.CurrentText('A.pas'));
+  mCodeEditsLink.SyncOpenBuffers;
+  mCodeEditsLink.SyncOpenBuffers;
   Assert.AreEqual(2, mFake.Syncs);
-  Assert.IsTrue(TAtlasCodeEdits.Confirm('Vorschau', 'h', 'Übernehmen', mEdit));
+  Assert.IsTrue(mCodeEditsLink.Confirm('Vorschau', 'h', 'Übernehmen', mEdit));
   Assert.AreEqual('Vorschau', mFake.ConfirmedTitle);
 end;
 
-procedure TAtlasEditorCodeEditsTests.ProxyFollowsTheCurrentSource;
+procedure TAtlasEditorCodeEditsTests.DetachedLinkReachesNothing;
 var
-  mProxy: IAtlasCodeEdits;
   mFake: TCodeEditsFake;
+  mLink: IAtlasCodeEdits;
   mEdit: TLspWorkspaceEdit;
 begin
   mEdit := Default(TLspWorkspaceEdit);
-  mProxy := TAtlasCodeEdits.Proxy;
-  Assert.AreEqual(TAtlasCodeEdits.cNotAvailable, mProxy.Apply(mEdit, TAtlasUnopenedPolicy.OpenInEditor, 'x').Error,
-    'ohne Quelle');
   mFake := TCodeEditsFake.Create('');
   FSource := mFake;
-  TAtlasCodeEdits.Use(FSource);
-  Assert.AreEqual(2, mProxy.Apply(mEdit, TAtlasUnopenedPolicy.WriteToDisk, 'Zwei').Files);
-  Assert.AreEqual('Zwei', mFake.Applied);
-  Assert.AreEqual('Text von B.pas', mProxy.CurrentText('B.pas'));
-  mProxy.SyncOpenBuffers;
-  Assert.AreEqual(1, mFake.Syncs);
-  Assert.IsTrue(mProxy.Confirm('t', 'h', 'a', mEdit));
-  TAtlasCodeEdits.Use(nil);
-  Assert.AreEqual('', mProxy.CurrentText('B.pas'), 'nach dem Zurücknehmen');
-  Assert.IsFalse(mProxy.Confirm('t', 'h', 'a', mEdit));
+  mLink := TAtlasCodeEditsLink.Create(FSource);
+  (mLink as TAtlasWorkbenchLink).Detach;
+  Assert.AreEqual(TAtlasCodeEditsLink.cNotAvailable,
+    mLink.Apply(mEdit, TAtlasUnopenedPolicy.WriteToDisk, 'x').Error);
+  Assert.AreEqual('', mFake.Applied);
+  Assert.AreEqual('', mLink.CurrentText('B.pas'));
+  Assert.IsFalse(mLink.Confirm('t', 'h', 'a', mEdit));
 end;
 
 initialization

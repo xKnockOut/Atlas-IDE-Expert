@@ -3267,6 +3267,7 @@ Atlas.IDE.Editor.Adapters.CodeEdits.Tests
 Atlas.IDE.Editor.Adapters.EditorElements.Tests
 Atlas.IDE.Editor.Adapters.EditorContributions.Tests
 Atlas.IDE.Editor.Shell.Composition.CommandList.Tests
+Atlas.IDE.Editor.Shell.Workbench.Tests
 Atlas.IDE.Editor.Adapters.Sources.Tests
 Atlas.IDE.Editor.Adapters.StickyHeader.Tests
 Atlas.IDE.Editor.Adapters.ProblemFixes.Tests

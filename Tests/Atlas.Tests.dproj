@@ -2882,6 +2882,7 @@
         <DCCReference Include="Atlas.IDE.Editor\Adapters\Atlas.IDE.Editor.Adapters.EditorMenu.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Adapters\Atlas.IDE.Editor.Adapters.ElementHiding.pas"/>
         <DCCReference Include="Atlas.IDE.Editor\Adapters\Atlas.IDE.Editor.Adapters.ElementHiding.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Adapters\Atlas.IDE.Editor.Adapters.Link.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Adapters\Atlas.IDE.Editor.Adapters.ProblemFixes.pas"/>
         <DCCReference Include="Atlas.IDE.Editor\Adapters\Atlas.IDE.Editor.Adapters.ProblemFixes.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Adapters\Atlas.IDE.Editor.Adapters.SelfTestSource.pas"/>
@@ -3217,6 +3218,8 @@
         <DCCReference Include="Atlas.IDE.Editor\Shell\Atlas.IDE.Editor.Shell.Texts.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Shell\Atlas.IDE.Editor.Shell.Texts.Typing.pas"/>
         <DCCReference Include="Atlas.IDE.Editor\Shell\Atlas.IDE.Editor.Shell.Texts.Typing.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Shell\Atlas.IDE.Editor.Shell.Workbench.pas"/>
+        <DCCReference Include="Atlas.IDE.Editor\Shell\Atlas.IDE.Editor.Shell.Workbench.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Features\Signature\Atlas.IDE.Editor.Signature.Contract.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Features\Signature\Hosting\Atlas.IDE.Editor.Signature.Hosting.FormatText.pas"/>
         <DCCReference Include="Atlas.IDE.Editor\Features\Signature\Hosting\Atlas.IDE.Editor.Signature.Hosting.FormatText.Tests.pas"/>
