@@ -1,8 +1,9 @@
 ﻿/// <summary>Quelle von TAtlasSettings (#3093) über die Einstellungen dieser IDE.</summary>
 /// <remarks>
 /// Quelle von TAtlasSettings (Atlas.Plugin.Settings.Access, #3093) über TAtlasIdeSettings
-/// (Atlas.IDE.Base.Shell.Composition.PluginSettings): aktuelle und gespeicherte Werte, Speichern, Stand und die Sitzungswerte der Schnellschalter (#604) samt Abgleich mit der IDE. So lesen die
-/// Module die Einstellungen, ohne Atlas.IDE.Base.Core.Settings einzubinden;
+/// (Atlas.IDE.Base.Shell.Composition.PluginSettings): aktuelle und gespeicherte Werte, Speichern, Stand und die
+/// Sitzungswerte der Schnellschalter (#604) samt Abgleich mit der IDE. So lesen die Module die Einstellungen, ohne
+/// Atlas.IDE.Base.Core.Settings einzubinden;
 /// Atlas.IDE.Base.Shell.Composition.BaseContracts meldet die Quelle an.</remarks>
 unit Atlas.IDE.Base.Shell.Composition.SettingsSource;
 

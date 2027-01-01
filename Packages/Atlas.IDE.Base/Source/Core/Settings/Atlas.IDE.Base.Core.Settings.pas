@@ -58,6 +58,18 @@ type
   /// Ständen. Ein Objekt je IDE, angelegt von der Kompositionswurzel von Base
   /// (Atlas.IDE.Base.Shell.Composition.PluginSettings); Module lesen über TAtlasSettings.</summary>
   TAtlasIdeSettings = class
+  private type
+    /// <summary>Teile des Katalogs, je einmal gelesen; die Schnellschalter neu nach einem Wechsel der Sprache.
+    /// </summary>
+    TCatalogParts = record
+      Toggles: TArray<TAtlasQuickToggle>;
+      TogglesEnglish: Boolean;
+      TogglesBuilt: Boolean;
+      Experimental: TArray<TAtlasCatalogEntry>;
+      ExperimentalRead: Boolean;
+      Modules: TArray<TAtlasModuleSwitch>;
+      ModulesRead: Boolean;
+    end;
   private
     FOnChanged: TProc;
     FStoreFactory: TAtlasSettingsStoreFactory;
@@ -67,19 +79,13 @@ type
     FPersisted: TAtlasPluginSettings;
     FEffective: TAtlasPluginSettings;
     FSession: TAtlasToggleSession;
-    FToggles: TArray<TAtlasQuickToggle>;
-    FTogglesEnglish: Boolean;
-    FTogglesBuilt: Boolean;
+    FParts: TCatalogParts;
     FHistory: TAtlasSettingsHistory;
     /// <summary>settings-history.json war beim Lesen gesperrt: SaveHistory überschreibt sie nicht.</summary>
     FHistoryKept: Boolean;
     FLoaded: Boolean;
     /// <summary>Zählt jede Neuberechnung von FEffective (UpdateEffective); siehe Revision.</summary>
     FRevision: Cardinal;
-    FExperimental: TArray<TAtlasCatalogEntry>;
-    FExperimentalRead: Boolean;
-    FModules: TArray<TAtlasModuleSwitch>;
-    FModulesRead: Boolean;
     /// <summary>Kennungen der wirksam ausgeschalteten Module; entsteht mit FEffective. ModuleOn liest nur hier:
     /// Die Feature-Tabelle fragt es je Teil und Modulanmeldung, auch während eines Builds.</summary>
     FOffModules: TArray<string>;
@@ -429,23 +435,23 @@ var
   mEnglish: Boolean;
 begin
   mEnglish := TAtlasStrings.Language = TAtlasLanguage.English;
-  if not FTogglesBuilt or (mEnglish <> FTogglesEnglish) then
+  if not FParts.TogglesBuilt or (mEnglish <> FParts.TogglesEnglish) then
   begin
-    FToggles := TAtlasQuickToggles.Build(TAtlasQuickToggles.PluginCatalog, AtlasSchemaJson, mEnglish);
-    FTogglesEnglish := mEnglish;
-    FTogglesBuilt := True;
+    FParts.Toggles := TAtlasQuickToggles.Build(TAtlasQuickToggles.PluginCatalog, AtlasSchemaJson, mEnglish);
+    FParts.TogglesEnglish := mEnglish;
+    FParts.TogglesBuilt := True;
   end;
-  Result := FToggles;
+  Result := FParts.Toggles;
 end;
 
 function TAtlasIdeSettings.ModuleSwitches: TArray<TAtlasModuleSwitch>;
 begin
-  if not FModulesRead then
+  if not FParts.ModulesRead then
   begin
-    FModules := TAtlasModuleSwitches.Read(Catalog);
-    FModulesRead := True;
+    FParts.Modules := TAtlasModuleSwitches.Read(Catalog);
+    FParts.ModulesRead := True;
   end;
-  Result := FModules;
+  Result := FParts.Modules;
 end;
 
 function TAtlasIdeSettings.ModuleOn(const AModule: string): Boolean;
@@ -458,12 +464,12 @@ end;
 
 function TAtlasIdeSettings.ExperimentalEntries: TArray<TAtlasCatalogEntry>;
 begin
-  if not FExperimentalRead then
+  if not FParts.ExperimentalRead then
   begin
-    FExperimental := TAtlasExperimental.PluginEntries(Catalog);
-    FExperimentalRead := True;
+    FParts.Experimental := TAtlasExperimental.PluginEntries(Catalog);
+    FParts.ExperimentalRead := True;
   end;
-  Result := FExperimental;
+  Result := FParts.Experimental;
 end;
 
 function TAtlasIdeSettings.ActiveExperimental: TArray<string>;
