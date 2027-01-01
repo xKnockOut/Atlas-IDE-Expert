@@ -33,7 +33,9 @@ uses
   Atlas.IDE.Base.Foundation.FormLocate,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Designer.Forms.Hosting.Settings,
-  Atlas.IDE.Designer.Shell.SettingsSection,
+  Atlas.IDE.Designer.Forms.Hosting.SettingsSection,
+  Atlas.Vcl.Options.Section,
+  Atlas.IDE.Base.Core.SettingsSection,
   Atlas.Text.Product.Version,
   Atlas.IDE.Base.Core.ModuleHost,
   Atlas.IDE.Base.Core.Modules.FeatureParts,
@@ -162,11 +164,17 @@ begin
     end;
 end;
 
+/// <summary>Neuer Abschnitt „Editor“ für eine Optionsseite.</summary>
+function NewSettings: TAtlasOptionsSection;
+begin
+  Result := TAtlasDesignerSettingsSection.Create(GContext.State.DesktopLayouts, DesktopLayoutNames());
+end;
+
 /// <summary>Abschnitte des Moduls im Optionsdialog (#1456): ab der Anmeldung, damit sich das Modul auch
 /// ausgeschaltet einstellen lässt.</summary>
 procedure ProvideSettingsSections;
 begin
-  TAtlasDesignerSettingsSection.ProvideWith(GScope, DesktopLayoutNames());
+  TAtlasSettingsSectionAdapter.ProvideFrom(GScope, NewSettings);
 end;
 
 /// <summary>„Im Designer zeigen“ (#511), abgesichert.</summary>
