@@ -20,6 +20,7 @@ interface
 
 uses
   ToolsAPI,
+  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Lsp.BackgroundRequest,
   Atlas.Plugin.Lsp.Contract,
   Atlas.ToolsApi.Editor.CommandView,
@@ -95,7 +96,6 @@ uses
   System.SysUtils,
   Atlas.Plugin.Completion.Contract,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Editor.Contract,
   Atlas.Plugin.Editor.Settings,
   Atlas.Plugin.Localization.Strings,

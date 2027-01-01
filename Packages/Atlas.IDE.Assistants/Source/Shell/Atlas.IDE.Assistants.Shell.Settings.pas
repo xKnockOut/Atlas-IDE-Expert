@@ -10,10 +10,6 @@ uses
   Atlas.Plugin.Settings.Exchange,
   Atlas.Plugin.Settings.ModuleSettings;
 
-const
-  /// <summary>Werte für assistants.textSource (#2744); der erste ist die Vorgabe.</summary>
-  cAssistantsTextSources: array[0..2] of string = ('ide', 'own', 'none');
-
 type
   /// <summary>Einstellungen: Assistenten, gelesen in der Shell.</summary>
   TAtlasAssistantsShellValues = record
@@ -86,7 +82,8 @@ implementation
 
 uses
   System.Math,
-  System.SysUtils;
+  System.SysUtils,
+  Atlas.IDE.Assistants.Ai.Contract.Settings;
 
 const
   /// <summary>Mindestwert für assistants.context.selectionMax (#2050), in Zeichen.</summary>

@@ -380,7 +380,6 @@ Atlas.IDE.Editor.Typing.Hosting.BlockComment
 Atlas.IDE.Editor.Typing.Hosting.CommentContinuation
 Atlas.IDE.Editor.Typing.Hosting.EnterWatch
 Atlas.IDE.Editor.Typing.Hosting.Ghost
-Atlas.IDE.Editor.Typing.Hosting.LearnedSuggestions
 Atlas.IDE.Editor.Typing.Hosting.NewLine
 Atlas.IDE.Editor.Typing.Hosting.PasteAs
 Atlas.IDE.Editor.Typing.Hosting.PatternContinuation

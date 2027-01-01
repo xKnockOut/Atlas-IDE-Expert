@@ -32,8 +32,6 @@ type
     procedure QueueRunsJobsInOrder;
     [Test]
     procedure QueueKeepsOnlyLatestCommand;
-    [Test]
-    procedure AliveUntilKill;
   end;
 
 implementation
@@ -399,16 +397,6 @@ begin
     end;
     mProbe.Free;
   end;
-end;
-
-procedure TAtlasBackgroundRequestTests.AliveUntilKill;
-var
-  mAlive: IAtlasRequestAlive;
-begin
-  mAlive := TAtlasRequestAlive.Create;
-  Assert.IsTrue(mAlive.Alive);
-  mAlive.Kill;
-  Assert.IsFalse(mAlive.Alive);
 end;
 
 initialization

@@ -13,25 +13,26 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.IDE.Editor.Typing.Contract.StatementCompletion;
 
 type
-  TAtlasIdeStatementCompletion = class
-  private class var
+  /// <summary>Befehl „Anweisung vervollständigen“.</summary>
+  TAtlasIdeStatementCompletion = class(TAtlasAliveObject)
+  private
     FMessage: TProc<string>;
     FRules: IAtlasStatementCompletionRules;
-  private
     /// <summary>Ergänzt die Anweisung in der aktiven Ansicht; ATryKind bestimmt den try-Block.</summary>
-    class procedure RunWith(ATryKind: TAtlasTryKind); static;
+    procedure RunWith(ATryKind: TAtlasTryKind);
+    /// <summary>Gerüst nach try erfragen und damit vervollständigen.</summary>
+    procedure ChooseTryKind;
   public
     /// <summary>AMessage zeigt eine Zeile in der Meldungsansicht; ARules rechnet die Ergänzung.</summary>
-    class procedure Install(const AMessage: TProc<string>; const ARules: IAtlasStatementCompletionRules); static;
-    /// <summary>Vergisst Meldung und Regeln.</summary>
-    class procedure Uninstall; static;
+    constructor Create(const AMessage: TProc<string>; const ARules: IAtlasStatementCompletionRules);
     /// <summary>editor.completeStatement an (für Palette und Tastenkürzel)?</summary>
     class function Enabled: Boolean; static;
     /// <summary>Vervollständigt die Anweisung am Cursor im oberen Editor.</summary>
-    class procedure Run; static;
+    procedure Run;
     /// <summary>Optionen aus den Einstellungen; AIndentWidth ist der Blockeinzug der IDE.</summary>
     class function Options(AIndentWidth: Integer; ATryKind: TAtlasTryKind): TAtlasStatementOptions; static;
   end;
@@ -55,41 +56,6 @@ uses
   Atlas.Vcl.Popup.Area,
   Atlas.IDE.Editor.Typing.Hosting.Settings;
 
-/// <summary>Gerüst nach try erfragen und damit vervollständigen.</summary>
-procedure ChooseTryKind;
-var
-  mCommands: TArray<TAtlasCommand>;
-  mCommand: TAtlasCommand;
-  mWindow: TAtlasPaletteWindow;
-begin
-  mCommand := Default(TAtlasCommand);
-  mCommand.Id := 'finally';
-  mCommand.Caption := TAtlasStrings.Text(TAtlasTextId.CompleteStatementTryFinally);
-  mCommands := [mCommand];
-  mCommand.Id := 'except';
-  mCommand.Caption := TAtlasStrings.Text(TAtlasTextId.CompleteStatementTryExcept);
-  mCommands := mCommands + [mCommand];
-  mWindow := TAtlasPaletteWindow.CreatePalette(Application, mCommands, nil, TAtlasIdeStyle.Colors);
-  mWindow.KeepOrder := True;
-  mWindow.OnExecute :=
-    procedure(AChosen: TAtlasCommand)
-    begin
-      TAtlasGuard.Run(TAtlasFeature.EditorCommands,
-        procedure
-        begin
-          if AChosen.Id = 'except' then
-          begin
-            TAtlasIdeStatementCompletion.RunWith(TAtlasTryKind.TryExcept);
-          end
-          else
-          begin
-            TAtlasIdeStatementCompletion.RunWith(TAtlasTryKind.TryFinally);
-          end;
-        end);
-    end;
-  mWindow.ShowOver(TAtlasPopupArea.Area);
-end;
-
 /// <summary>Cursor auf Zeile ALine (ab 0), Zeichen ACharacter in ALines; nichts, wenn es die Zeile nicht gibt.
 /// </summary>
 procedure PlaceCursor(const AView: IOTAEditView; const ALines: TArray<string>; ALine, ACharacter,
@@ -110,7 +76,7 @@ end;
 
 { TAtlasIdeStatementCompletion }
 
-class procedure TAtlasIdeStatementCompletion.RunWith(ATryKind: TAtlasTryKind);
+procedure TAtlasIdeStatementCompletion.RunWith(ATryKind: TAtlasTryKind);
 var
   mView: IOTAEditView;
   mText, mError: string;
@@ -118,7 +84,7 @@ var
   mNew: TAtlasStatementText;
 begin
   mView := TAtlasEditorBuffer.ActiveView;
-  if not Enabled or (mView = nil) or (mView.Buffer = nil) or mView.Buffer.IsReadOnly then
+  if not Enabled or (FRules = nil) or (mView = nil) or (mView.Buffer = nil) or mView.Buffer.IsReadOnly then
   begin
     Exit;
   end;
@@ -143,30 +109,66 @@ begin
     TAtlasEditorBuffer.TabWidth(mView.Buffer));
 end;
 
-class procedure TAtlasIdeStatementCompletion.Install(const AMessage: TProc<string>;
+procedure TAtlasIdeStatementCompletion.ChooseTryKind;
+var
+  mCommands: TArray<TAtlasCommand>;
+  mCommand: TAtlasCommand;
+  mWindow: TAtlasPaletteWindow;
+  mAlive: IAtlasRequestAlive;
+begin
+  // Das Fenster gehört der Anwendung und kann das Modul überleben; danach ergänzt es nichts mehr.
+  mAlive := Alive;
+  mCommand := Default(TAtlasCommand);
+  mCommand.Id := 'finally';
+  mCommand.Caption := TAtlasStrings.Text(TAtlasTextId.CompleteStatementTryFinally);
+  mCommands := [mCommand];
+  mCommand.Id := 'except';
+  mCommand.Caption := TAtlasStrings.Text(TAtlasTextId.CompleteStatementTryExcept);
+  mCommands := mCommands + [mCommand];
+  mWindow := TAtlasPaletteWindow.CreatePalette(Application, mCommands, nil, TAtlasIdeStyle.Colors);
+  mWindow.KeepOrder := True;
+  mWindow.OnExecute :=
+    procedure(AChosen: TAtlasCommand)
+    begin
+      if not mAlive.Alive then
+      begin
+        Exit;
+      end;
+      TAtlasGuard.Run(TAtlasFeature.EditorCommands,
+        procedure
+        begin
+          if AChosen.Id = 'except' then
+          begin
+            RunWith(TAtlasTryKind.TryExcept);
+          end
+          else
+          begin
+            RunWith(TAtlasTryKind.TryFinally);
+          end;
+        end);
+    end;
+  mWindow.ShowOver(TAtlasPopupArea.Area);
+end;
+
+constructor TAtlasIdeStatementCompletion.Create(const AMessage: TProc<string>;
   const ARules: IAtlasStatementCompletionRules);
 begin
+  inherited Create;
   FMessage := AMessage;
   FRules := ARules;
 end;
 
-class procedure TAtlasIdeStatementCompletion.Uninstall;
-begin
-  FMessage := nil;
-  FRules := nil;
-end;
-
 class function TAtlasIdeStatementCompletion.Enabled: Boolean;
 begin
-  Result := (FRules <> nil) and TAtlasEditorSettings.Current.CompleteStatement;
+  Result := TAtlasEditorSettings.Current.CompleteStatement;
 end;
 
-class procedure TAtlasIdeStatementCompletion.Run;
+procedure TAtlasIdeStatementCompletion.Run;
 var
   mView: IOTAEditView;
 begin
   mView := TAtlasEditorBuffer.ActiveView;
-  if not Enabled or (mView = nil) or (mView.Buffer = nil) or mView.Buffer.IsReadOnly then
+  if not Enabled or (FRules = nil) or (mView = nil) or (mView.Buffer = nil) or mView.Buffer.IsReadOnly then
   begin
     Exit;
   end;

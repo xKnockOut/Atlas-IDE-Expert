@@ -18,20 +18,19 @@ uses
   Atlas.IDE.Editor.Typing.Contract.NewLine;
 
 type
+  /// <summary>Befehle „Neue Zeile oberhalb“ und „unterhalb“.</summary>
   TAtlasIdeNewLine = class
-  private class var
+  private
     FRules: IAtlasNewLineRules;
   public
     /// <summary>ARules rechnet Zeile und Einzug.</summary>
-    class procedure Install(const ARules: IAtlasNewLineRules); static;
-    /// <summary>Vergisst die Regeln.</summary>
-    class procedure Uninstall; static;
+    constructor Create(const ARules: IAtlasNewLineRules);
     /// <summary>keys.newLineAround an (für Palette und Tastenkürzel)?</summary>
     class function Enabled: Boolean; static;
     /// <summary>Optionen aus den Einstellungen; AIndentWidth ist der Blockeinzug der IDE.</summary>
     class function Options(AIndentWidth: Integer): TAtlasNewLineOptions; static;
     /// <summary>Fügt im oberen Editor unter bzw. über der Cursorzeile eine Zeile ein.</summary>
-    class procedure Run(ADirection: TAtlasNewLineDirection); static;
+    procedure Run(ADirection: TAtlasNewLineDirection);
   end;
 
 implementation
@@ -49,14 +48,10 @@ uses
 
 { TAtlasIdeNewLine }
 
-class procedure TAtlasIdeNewLine.Install(const ARules: IAtlasNewLineRules);
+constructor TAtlasIdeNewLine.Create(const ARules: IAtlasNewLineRules);
 begin
+  inherited Create;
   FRules := ARules;
-end;
-
-class procedure TAtlasIdeNewLine.Uninstall;
-begin
-  FRules := nil;
 end;
 
 class function TAtlasIdeNewLine.Enabled: Boolean;
@@ -73,7 +68,7 @@ begin
   Result.Comments := TAtlasIdeCommentContinuation.Options;
 end;
 
-class procedure TAtlasIdeNewLine.Run(ADirection: TAtlasNewLineDirection);
+procedure TAtlasIdeNewLine.Run(ADirection: TAtlasNewLineDirection);
 var
   mView: IOTAEditView;
   mBuffer: IOTAEditBuffer;

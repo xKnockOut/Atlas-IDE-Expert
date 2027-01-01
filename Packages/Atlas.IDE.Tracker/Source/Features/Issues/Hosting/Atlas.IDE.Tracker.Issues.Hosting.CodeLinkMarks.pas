@@ -23,7 +23,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.CodeLinks,
   Atlas.Vcl.Popup.TitledTip,
   Atlas.IDE.Tracker.Issues.Hosting.IssueTip,
-  Atlas.Plugin.Lsp.BackgroundRequest;
+  Atlas.Plugin.Diagnostics.MainThread;
 
 type
   /// <summary>Gezeichnete Kennung (Koordinaten des Editors).</summary>
