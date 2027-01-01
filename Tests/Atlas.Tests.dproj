@@ -5714,6 +5714,8 @@
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Files\Atlas.Plugin.Files.FolderNames.pas"/>
         <DCCReference Include="Atlas.Plugin\Files\Atlas.Plugin.Files.FolderNames.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Files\Atlas.Plugin.Files.Format.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\Files\Atlas.Plugin.Files.GlobalSettings.pas"/>
+        <DCCReference Include="Atlas.Plugin\Files\Atlas.Plugin.Files.GlobalSettings.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Files\Atlas.Plugin.Files.ProcessLeftovers.pas"/>
         <DCCReference Include="Atlas.Plugin\Files\Atlas.Plugin.Files.ProcessLeftovers.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Files\Atlas.Plugin.Files.TextDiff.pas"/>

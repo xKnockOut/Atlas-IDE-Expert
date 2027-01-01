@@ -5523,6 +5523,8 @@ uses
   Atlas.Plugin.Files.FolderNames in '..\Packages\Atlas.Plugin\Source\Files\Atlas.Plugin.Files.FolderNames.pas',
   Atlas.Plugin.Files.FolderNames.Tests in 'Atlas.Plugin\Files\Atlas.Plugin.Files.FolderNames.Tests.pas',
   Atlas.Plugin.Files.Format in '..\Packages\Atlas.Plugin\Source\Files\Atlas.Plugin.Files.Format.pas',
+  Atlas.Plugin.Files.GlobalSettings in '..\Packages\Atlas.Plugin\Source\Files\Atlas.Plugin.Files.GlobalSettings.pas',
+  Atlas.Plugin.Files.GlobalSettings.Tests in 'Atlas.Plugin\Files\Atlas.Plugin.Files.GlobalSettings.Tests.pas',
   Atlas.Plugin.Files.ProcessLeftovers in '..\Packages\Atlas.Plugin\Source\Files\Atlas.Plugin.Files.ProcessLeftovers.pas',
   Atlas.Plugin.Files.ProcessLeftovers.Tests in 'Atlas.Plugin\Files\Atlas.Plugin.Files.ProcessLeftovers.Tests.pas',
   Atlas.Plugin.Files.TextDiff in '..\Packages\Atlas.Plugin\Source\Files\Atlas.Plugin.Files.TextDiff.pas',
