@@ -69,7 +69,7 @@ uses
   Shell.Composition.Platform,
   Atlas.Common.Logging.Contract,
   Lsp.Adapters.Commands,
-  Atlas.Common.JsonRpc.ServerStatus,
+  Atlas.Common.ServerStatus.Report,
   Lsp.Adapters.Processes,
   Lsp.Adapters.SettingsCommands,
   Lsp.Adapters.ProjectOptions,

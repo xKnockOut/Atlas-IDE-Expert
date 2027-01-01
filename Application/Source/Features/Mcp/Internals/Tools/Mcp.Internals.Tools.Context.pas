@@ -22,7 +22,7 @@ uses
   Atlas.Common.Architecture.SymbolPath.Search,
   Atlas.Common.Index.Contract,
   Atlas.Common.Hotspots.Service,
-  Atlas.Common.Index.Meaning.Service,
+  Atlas.Common.Meaning.Service,
   Atlas.Common.Semantics.OutputSource,
   Atlas.Common.Semantics.Impact,
   Atlas.Common.Documents.Contract;

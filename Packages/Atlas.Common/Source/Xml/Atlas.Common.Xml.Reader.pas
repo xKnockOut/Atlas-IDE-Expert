@@ -7,7 +7,7 @@
 /// Standard-Entities, numerische Zeichenreferenzen, Kommentare, CDATA und
 /// Verarbeitungsanweisungen. Namensräume werden nicht ausgewertet; ein Präfix
 /// bleibt Teil des Namens. Fehlerhaftes XML löst EXmlError aus.</remarks>
-unit Atlas.Common.Projects.Internals.Xml;
+unit Atlas.Common.Xml.Reader;
 
 interface
 
@@ -591,6 +591,6 @@ begin
 end;
 
 initialization
-  TAtlasTextTables.Add('Atlas.Common.Projects.Internals.Xml', cTexts);
+  TAtlasTextTables.Add('Atlas.Common.Xml.Reader', cTexts);
 
 end.

@@ -8,7 +8,7 @@
 ///   read; prüfen → check, validate, verify …) und eigene Einträge "rabatt=nachlass,skonto,discount" (Einstellung
 ///   navigation.meaningSynonyms). Expand liefert zu einem Term seine Synonyme als Terme; die Beziehung gilt in
 ///   beide Richtungen.</remarks>
-unit Atlas.Common.Index.Internals.Meaning.Terms;
+unit Atlas.Common.Meaning.Internals.Terms;
 
 interface
 

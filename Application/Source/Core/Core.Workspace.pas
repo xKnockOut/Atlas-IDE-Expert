@@ -21,7 +21,7 @@ uses
   Atlas.Common.Logging.Contract,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Configuration.Workspace,
-  Atlas.Common.JsonRpc.ServerStatus,
+  Atlas.Common.ServerStatus.Report,
   Atlas.Common.Index.Contract,
   Atlas.Common.Findings.Contract.Baseline,
   Core.Compiler,

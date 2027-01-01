@@ -45,7 +45,7 @@ uses
   System.Generics.Collections,
   Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Projects.Paths,
-  Atlas.Common.Projects.Internals.Xml,
+  Atlas.Common.Xml.Reader,
   Atlas.Common.Localization.Texts;
 
 {$SCOPEDENUMS ON}

@@ -13,7 +13,7 @@ uses
   Atlas.Common.Logging.Contract,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Configuration.Contract,
-  Atlas.Common.Index.WorkDoneProgress,
+  Atlas.Common.JsonRpc.WorkDoneProgress,
   Atlas.Common.Projects.UnitResolver,
   Atlas.Common.Projects.PackageLocator,
   Atlas.Common.Index.Contract,
@@ -126,7 +126,8 @@ uses
   Core.Workspace.Packages,
   Atlas.Text.LogMarks,
   Atlas.Common.Localization.Texts,
-  Atlas.Text.Reporting;
+  Atlas.Text.Reporting,
+  Core.Workspace.IndexProgress;
 
 type
 {$SCOPEDENUMS ON}
@@ -206,7 +207,7 @@ end;
 
 procedure TCoreWorkspaceIndexing.Attach;
 begin
-  FService.OnProgress := FProgress.AsIndexProgress();
+  FService.OnProgress := TCoreIndexProgress.EventOf(FProgress);
   FService.OnProjectReady :=
     procedure(const AResult: TIndexBuildResult; AElapsedMs: Int64)
     begin

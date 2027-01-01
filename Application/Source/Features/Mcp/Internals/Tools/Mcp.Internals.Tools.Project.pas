@@ -37,7 +37,7 @@ uses
   Mcp.Internals.RuleScope,
   Mcp.Internals.DeadCodeTools,
   Atlas.Common.Index.CacheDirectory,
-  Atlas.Common.JsonRpc.ServerStatus,
+  Atlas.Common.ServerStatus.Report,
   Mcp.Internals.StatusTools,
   Mcp.Internals.StatisticsHistory,
   Atlas.Common.Diagnostics.StatusFile,

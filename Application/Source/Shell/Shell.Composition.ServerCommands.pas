@@ -107,7 +107,7 @@ uses
   Atlas.Common.Projects.GroupOrder,
   Atlas.Common.Projects.Paths,
   Atlas.Common.Projects.DcuCheck,
-  Atlas.Common.JsonRpc.ServerStatus,
+  Atlas.Common.ServerStatus.Report,
   Lsp.Adapters.SettingsCommands,
   Lsp.Adapters.ProjectChanges,
   Lsp.Adapters.GroupOrder,

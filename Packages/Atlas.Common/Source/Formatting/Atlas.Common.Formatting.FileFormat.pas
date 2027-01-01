@@ -22,7 +22,7 @@
 /// check_file_format: Dateien und Ordner (rekursiv, ohne versteckte Ordner und Sicherungen der IDE mit "__" am
 /// Anfang), Ausschlüsse relativ zu Root, Schreiben atomar über TAtomicFile, Ausgabe als Text oder JSON. Eine einzeln
 /// genannte Datei anderer Art (Skript, Bild) nennt er als nicht geprüft und fasst sie nicht an.</remarks>
-unit Atlas.Common.Projects.FileFormat;
+unit Atlas.Common.Formatting.FileFormat;
 
 interface
 
@@ -164,7 +164,7 @@ uses
   Atlas.Text.Json,
   Atlas.Text.Names,
   Atlas.Common.Documents.AtomicFile,
-  Atlas.Common.Projects.EditorConfig,
+  Atlas.Common.Formatting.EditorConfig,
   Atlas.Common.Localization.Texts;
 
 type
@@ -806,6 +806,6 @@ begin
 end;
 
 initialization
-  TAtlasTextTables.Add('Atlas.Common.Projects.FileFormat', cTexts);
+  TAtlasTextTables.Add('Atlas.Common.Formatting.FileFormat', cTexts);
 
 end.

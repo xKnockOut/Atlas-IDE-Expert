@@ -58,7 +58,7 @@ uses
   Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.Tools,
   Atlas.Text.IndexCache,
-  Atlas.Common.Index.Internals.Meaning.Terms,
+  Atlas.Common.Meaning.Internals.Terms,
   Atlas.IDE.Base.Core.Modules.Entries,
   Atlas.IDE.Bookmarks.Marks.Internals.Paths,
   Atlas.Tests.FirstUse.Vcl;

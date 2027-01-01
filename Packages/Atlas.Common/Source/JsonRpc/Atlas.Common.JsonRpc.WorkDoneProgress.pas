@@ -4,15 +4,14 @@
 /// Die Antwort des Clients auf create wird nicht ausgewertet; Clients ohne Unterstützung ignorieren die Nachrichten.
 /// Zwischenstände werden auf höchstens fünf je Sekunde gedrosselt. Threadsicher, solange der Transport es ist.
 /// </remarks>
-unit Atlas.Common.Index.WorkDoneProgress;
+unit Atlas.Common.JsonRpc.WorkDoneProgress;
 
 interface
 
 uses
   System.SysUtils,
   System.Diagnostics,
-  Atlas.Common.JsonRpc.Contract,
-  Atlas.Common.Index.Contract;
+  Atlas.Common.JsonRpc.Contract;
 
 type
   TWorkDoneProgress = class
@@ -39,8 +38,6 @@ type
     procedure Report(const AMessage: string; APercent: Integer);
     /// <summary>Meldet 'end' mit AMessage und beendet die Meldung; ohne Start nichts. Threadsicher.</summary>
     procedure Finish(const AMessage: string);
-    /// <summary>Adapter für den Symbolindex.</summary>
-    function AsIndexProgress: TIndexProgressEvent;
     /// <summary>Zwischen Start und Finish True; Report meldet nur dann.</summary>
     property Active: Boolean read FActive;
     /// <summary>Zuletzt gemeldeter Fortschritt, auch wenn die Meldung gedrosselt wurde (#647); -1 ohne.</summary>
@@ -159,32 +156,6 @@ begin
   finally
     TMonitor.Exit(FLock);
   end;
-end;
-
-function TWorkDoneProgress.AsIndexProgress: TIndexProgressEvent;
-begin
-  Result :=
-    procedure(AKind: TIndexProgressKind; const AMessage: string; APercent: Integer)
-    var
-      Name: string;
-    begin
-      case AKind of
-        TIndexProgressKind.Started:
-          Start(AMessage);
-        TIndexProgressKind.Report:
-          begin
-            // Nur den Dateinamen zeigen.
-            Name := AMessage;
-            if LastDelimiter('\/', Name) > 0 then
-            begin
-              Name := Copy(Name, LastDelimiter('\/', Name) + 1, MaxInt);
-            end;
-            Report(Name, APercent);
-          end;
-        TIndexProgressKind.Finished:
-          Finish(AMessage);
-      end;
-    end;
 end;
 
 end.

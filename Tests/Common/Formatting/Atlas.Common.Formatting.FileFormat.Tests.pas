@@ -1,4 +1,4 @@
-﻿unit Atlas.Common.Projects.FileFormat.Tests;
+﻿unit Atlas.Common.Formatting.FileFormat.Tests;
 
 // Tests der Dateiformat-Prüfung (#4055): UTF-8-BOM, Zeilenenden und gültiges UTF-8 für Delphi-Dateien, Vorgaben
 // nach Endung und .editorconfig, Korrektur Byte für Byte (nur BOM und Zeilenenden) und der Lauf über einen Ordner
@@ -90,8 +90,8 @@ uses
   System.JSON,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Documents.FileEncoding,
-  Atlas.Common.Projects.FileFormat,
-  Atlas.Common.Projects.EditorConfig,
+  Atlas.Common.Formatting.FileFormat,
+  Atlas.Common.Formatting.EditorConfig,
   Atlas.Text.Json;
 
 const

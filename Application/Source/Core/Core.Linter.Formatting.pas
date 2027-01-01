@@ -57,7 +57,7 @@ uses
   Atlas.Common.Documents.AtomicFile,
   Atlas.Common.Findings.Output,
   Atlas.Common.Formatting.Contract,
-  Atlas.Common.Projects.EditorConfig,
+  Atlas.Common.Formatting.EditorConfig,
   Core.Linter.Output,
   Core.Linter.Settings,
   Core.Linter.Files,

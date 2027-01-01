@@ -1,8 +1,8 @@
-﻿unit Atlas.Common.Index.WorkDoneProgress.Tests;
+﻿unit Atlas.Common.JsonRpc.WorkDoneProgress.Tests;
 
 // Tests für die Fortschrittsanzeige über window/workDoneProgress/create und
 // $/progress (#415): Ablauf begin/report/end, Drosselung auf höchstens fünf
-// Meldungen je Sekunde, Prozent trotz Drosselung und der Adapter für den Index.
+// Meldungen je Sekunde und Prozent trotz Drosselung.
 
 interface
 
@@ -23,8 +23,6 @@ type
     procedure FinishSendsEndOnce;
     [Test]
     procedure NothingBeforeStart;
-    [Test]
-    procedure IndexAdapterShowsFileNameOnly;
   end;
 
 implementation
@@ -35,43 +33,8 @@ uses
   System.JSON,
   System.Generics.Collections,
   Atlas.Common.JsonRpc.Contract,
-  Atlas.Common.Index.Contract,
-  Atlas.Common.Index.WorkDoneProgress;
-
-type
-  /// <summary>Sammelt die geschriebenen Nachrichten als JSON-Text.</summary>
-  TRecordingTransport = class(TInterfacedObject, IJsonRpcTransport)
-  public
-    Messages: TStringList;
-    constructor Create;
-    destructor Destroy; override;
-    function ReadMessage: TJSONObject;
-    procedure WriteMessage(const AMessage: TJSONObject);
-  end;
-
-{ TRecordingTransport }
-
-constructor TRecordingTransport.Create;
-begin
-  inherited Create;
-  Messages := TStringList.Create;
-end;
-
-destructor TRecordingTransport.Destroy;
-begin
-  Messages.Free;
-  inherited;
-end;
-
-function TRecordingTransport.ReadMessage: TJSONObject;
-begin
-  raise EJsonRpcTransportClosed.Create('Keine Eingabe');
-end;
-
-procedure TRecordingTransport.WriteMessage(const AMessage: TJSONObject);
-begin
-  Messages.Add(AMessage.ToJSON);
-end;
+  Atlas.Common.JsonRpc.WorkDoneProgress,
+  Atlas.Tests.RecordingTransport;
 
 { TWorkDoneProgressTests }
 
@@ -196,34 +159,6 @@ begin
     mProgress.Finish('Ende');
     Assert.AreEqual(0, Integer(mTransport.Messages.Count));
     Assert.AreEqual(0, mProgress.Percent);
-  finally
-    mProgress.Free;
-  end;
-end;
-
-procedure TWorkDoneProgressTests.IndexAdapterShowsFileNameOnly;
-var
-  mTransport: TRecordingTransport;
-  mKeep: IJsonRpcTransport;
-  mProgress: TWorkDoneProgress;
-  mEvent: TIndexProgressEvent;
-begin
-  mTransport := TRecordingTransport.Create;
-  mKeep := mTransport;
-  mProgress := TWorkDoneProgress.Create(mKeep, 't');
-  try
-    mEvent := mProgress.AsIndexProgress();
-    mEvent(TIndexProgressKind.Started, 'Index', 0);
-    Assert.IsTrue(mProgress.Active);
-    // lsp-ignore: dunitx-fixed-sleep -- Drosselzeit des Prüflings läuft in Echtzeit
-    Sleep(TWorkDoneProgress.cMinReportIntervalMs + 50);
-    mEvent(TIndexProgressKind.Report, 'C:\Projekt\Quellen\Haupt.pas', 25);
-    Assert.AreEqual(3, Integer(mTransport.Messages.Count));
-    Assert.Contains(mTransport.Messages[2], '"message":"Haupt.pas"');
-    Assert.IsFalse(Pos('Projekt', mTransport.Messages[2]) > 0, 'Kein Pfad in der Meldung');
-    mEvent(TIndexProgressKind.Finished, 'Fertig', 100);
-    Assert.IsFalse(mProgress.Active);
-    mEvent := nil;
   finally
     mProgress.Free;
   end;

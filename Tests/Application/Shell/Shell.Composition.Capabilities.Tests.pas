@@ -25,7 +25,7 @@ uses
   System.SysUtils,
   System.JSON,
   System.Generics.Collections,
-  Atlas.Common.JsonRpc.ServerStatus,
+  Atlas.Common.ServerStatus.Report,
   Core.CrashCases,
   Shell.Composition.Capabilities;
 

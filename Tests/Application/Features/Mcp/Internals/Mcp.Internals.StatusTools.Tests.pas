@@ -38,7 +38,7 @@ uses
   System.SysUtils,
   System.IOUtils,
   System.JSON,
-  Atlas.Common.JsonRpc.ServerStatus,
+  Atlas.Common.ServerStatus.Report,
   Atlas.Common.Diagnostics.StatusFile,
   Mcp.Internals.Statistics,
   Mcp.Internals.StatusTools,

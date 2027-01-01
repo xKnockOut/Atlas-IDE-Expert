@@ -40,7 +40,7 @@ uses
   Atlas.Common.Index.Verification.Doc,
   Atlas.Common.Index.Verification.Report,
   Atlas.Common.Localization.Texts,
-  Atlas.Common.Projects.Xml,
+  Atlas.Common.Xml.Reader,
   Core.Linter.Output;
 
 {$SCOPEDENUMS ON}

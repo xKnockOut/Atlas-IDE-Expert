@@ -10,7 +10,7 @@
 /// (src/*.pas, vendor/**.pas, **/Tests/*.pas), "*" bleibt dabei im Ordner, "**" geht tiefer.
 /// TFormatStyles legt Editor-Optionen, globale Vorgaben aus settings.json, .editorconfig und atlas.json
 /// übereinander (Editor, Kommandozeile, MCP).</remarks>
-unit Atlas.Common.Projects.EditorConfig;
+unit Atlas.Common.Formatting.EditorConfig;
 
 interface
 

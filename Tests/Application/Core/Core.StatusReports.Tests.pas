@@ -8,7 +8,7 @@ interface
 uses
   DUnitX.TestFramework,
   Atlas.Common.Index.Scheduler,
-  Atlas.Common.JsonRpc.ServerStatus,
+  Atlas.Common.ServerStatus.Report,
   Core.Workspace,
   Core.Workspace.Visits,
   Core.StatusReports.Services,

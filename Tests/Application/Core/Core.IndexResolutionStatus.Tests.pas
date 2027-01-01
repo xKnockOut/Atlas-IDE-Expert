@@ -10,7 +10,7 @@ uses
   System.Generics.Collections,
   DUnitX.TestFramework,
   Atlas.Common.Index.Contract,
-  Atlas.Common.JsonRpc.ServerStatus,
+  Atlas.Common.ServerStatus.Report,
   Core.IndexResolutionStatus;
 
 type

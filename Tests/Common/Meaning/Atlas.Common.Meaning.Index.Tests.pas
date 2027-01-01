@@ -1,4 +1,4 @@
-﻿unit Atlas.Common.Index.Meaning.Tests;
+﻿unit Atlas.Common.Meaning.Index.Tests;
 
 // Tests des Index der Suche nach Bedeutung (#2294): Gewichte der Felder, BM25-Rangfolge, Synonyme zählen je
 // Wort einmal und schwächer, eindeutige Rangfolge bei Gleichstand, Dateien ersetzen und entfernen, Grenze.
@@ -7,7 +7,7 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Atlas.Common.Index.Meaning;
+  Atlas.Common.Meaning.Index;
 
 type
   [TestFixture]
@@ -43,7 +43,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Common.Index.Internals.Meaning.Terms;
+  Atlas.Common.Meaning.Internals.Terms;
 
 { TMeaningIndexTests }
 
