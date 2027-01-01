@@ -10,7 +10,7 @@ interface
 uses
   Atlas.IDE.Assistants.Ai.Contract,
   Atlas.IDE.Assistants.Ai.Contract.Services,
-  Atlas.IDE.Assistants.Shell.SettingsSection;
+  Atlas.IDE.Assistants.Ai.Hosting.SettingsSection;
 
 /// <summary>Schlüssel des KI-Anbieters AProviderId aus dem Anmeldespeicher; '' ohne Eintrag. Auch im
 /// Hintergrund-Thread.</summary>

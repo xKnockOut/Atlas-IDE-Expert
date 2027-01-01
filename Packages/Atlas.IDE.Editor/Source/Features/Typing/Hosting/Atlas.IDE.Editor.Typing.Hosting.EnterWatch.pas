@@ -12,7 +12,9 @@
 /// angemeldeten Handler in der Reihenfolge der Anmeldung; der erste, der die
 /// Zeile übernimmt (True), beendet die Runde: Kommentar fortsetzen vor Muster
 /// fortsetzen. Shift+Enter (#3327) läuft wie Enter, Shifted sagt den Handlern
-/// aber, dass Atlas nicht einrücken soll. Nur im Hauptthread.</remarks>
+/// aber, dass Atlas nicht einrücken soll. Die Composition legt das Objekt vor den
+/// Handlern an und gibt es nach ihnen frei; eine noch eingereihte Runde verfällt
+/// dann. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Editor.Typing.Hosting.EnterWatch;
 
 interface
@@ -21,12 +23,14 @@ uses
   System.SysUtils,
   Winapi.Windows,
   Vcl.AppEvnts,
-  ToolsAPI;
+  ToolsAPI,
+  Atlas.Plugin.Diagnostics.MainThread;
 
 type
   /// <summary>Nach einem Zeilenumbruch in AView; True, wenn der Handler die neue Zeile übernommen hat.</summary>
   TAtlasEnterHandler = reference to function(const AView: IOTAEditView): Boolean;
 
+  /// <summary>Beobachtet Enter im Editor für die angemeldeten Handler.</summary>
   TAtlasEnterWatch = class
   private const
     /// <summary>So lange nach dem Tastendruck gilt eine Änderung als sein Zeilenumbruch.</summary>
@@ -37,11 +41,11 @@ type
       Enabled: TFunc<Boolean>;
       Run: TAtlasEnterHandler;
     end;
-  private class var
-    FInstance: TAtlasEnterWatch;
+  private
     FHandlers: TArray<THandler>;
     FShifted: Boolean;
-  private
+    /// <summary>Gilt, solange das Objekt lebt; eine eingereihte Runde prüft es.</summary>
+    FAlive: IAtlasRequestAlive;
     FEvents: TApplicationEvents;
     FPendingFile: string;
     FPendingLines: Integer;
@@ -51,26 +55,28 @@ type
     /// IDE.</summary>
     procedure AppMessage(var Msg: TMsg; var Handled: Boolean);
     /// <summary>Ist mindestens ein Handler eingeschaltet?</summary>
-    class function AnyEnabled: Boolean; static;
+    function AnyEnabled: Boolean;
+    /// <summary>Ist die Änderung in AView der Umbruch des gemerkten Tastendrucks in AFileName?</summary>
+    function IsPendingBreak(const AView: IOTAEditView; const AFileName: string): Boolean;
     /// <summary>Lässt die eingeschalteten Handler nacheinander laufen, bis einer True liefert.</summary>
-    class procedure Run(const AView: IOTAEditView); static;
+    procedure Run(const AView: IOTAEditView);
   public
     /// <summary>Hängt sich an die Nachrichten der Anwendung.</summary>
     constructor Create;
+    /// <summary>Verwirft eine eingereihte Runde und löst sich von den Nachrichten der Anwendung.</summary>
     destructor Destroy; override;
     /// <summary>Meldet AHandler unter AName an (ein zweites Add mit demselben Namen ersetzt ihn); AEnabled wird
     /// vor jedem Lauf gefragt.</summary>
-    class procedure Add(const AName: string; const AEnabled: TFunc<Boolean>; const AHandler: TAtlasEnterHandler);
-      static;
-    /// <summary>Meldet AName ab; mit dem letzten Handler endet die Beobachtung.</summary>
-    class procedure Remove(const AName: string); static;
+    procedure Add(const AName: string; const AEnabled: TFunc<Boolean>; const AHandler: TAtlasEnterHandler);
+    /// <summary>Meldet AName ab.</summary>
+    procedure Remove(const AName: string);
     /// <summary>Aus EditorViewModified: war die Änderung ein Enter, laufen die Handler.</summary>
-    class procedure EditorModified(const AView: IOTAEditView); static;
+    procedure EditorModified(const AView: IOTAEditView);
     /// <summary>EditorModified für die Befehle des Moduls (Ansicht als IInterface, sonst nichts).</summary>
-    class procedure ViewModified(const AView: IInterface); static;
+    procedure ViewModified(const AView: IInterface);
     /// <summary>Während die Handler laufen: Der Umbruch kam von Shift+Enter (ohne Einrückung durch Atlas, #3327).
     /// </summary>
-    class property Shifted: Boolean read FShifted;
+    property Shifted: Boolean read FShifted;
   end;
 
 implementation
@@ -81,7 +87,6 @@ uses
   Vcl.Forms,
   Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Lsp.Session,
   Atlas.ToolsApi.Editor.Buffer;
 
@@ -90,12 +95,17 @@ uses
 constructor TAtlasEnterWatch.Create;
 begin
   inherited Create;
+  FAlive := TAtlasRequestAlive.Create;
   FEvents := TApplicationEvents.Create(nil);
   FEvents.OnMessage := AppMessage;
 end;
 
 destructor TAtlasEnterWatch.Destroy;
 begin
+  if FAlive <> nil then
+  begin
+    FAlive.Kill;
+  end;
   // Erst abmelden, dann freigeben (#493).
   FreeAndNil(FEvents);
   inherited;
@@ -133,7 +143,7 @@ begin
   end;
 end;
 
-class function TAtlasEnterWatch.AnyEnabled: Boolean;
+function TAtlasEnterWatch.AnyEnabled: Boolean;
 var
   mHandler: THandler;
 begin
@@ -147,11 +157,13 @@ begin
   end;
 end;
 
-class procedure TAtlasEnterWatch.Run(const AView: IOTAEditView);
+procedure TAtlasEnterWatch.Run(const AView: IOTAEditView);
 var
   mHandlers: TArray<THandler>;
   mHandler: THandler;
+  mAlive: IAtlasRequestAlive;
 begin
+  mAlive := FAlive;
   // Eine Kopie: Ein Handler darf sich abmelden.
   mHandlers := Copy(FHandlers);
   for mHandler in mHandlers do
@@ -160,10 +172,15 @@ begin
     begin
       Exit;
     end;
+    // Ein Handler hat das Abmelden ausgelöst: Die übrigen gibt es nicht mehr.
+    if not mAlive.Alive then
+    begin
+      Exit;
+    end;
   end;
 end;
 
-class procedure TAtlasEnterWatch.Add(const AName: string; const AEnabled: TFunc<Boolean>;
+procedure TAtlasEnterWatch.Add(const AName: string; const AEnabled: TFunc<Boolean>;
   const AHandler: TAtlasEnterHandler);
 var
   mHandler: THandler;
@@ -181,13 +198,9 @@ begin
     end;
   end;
   FHandlers := FHandlers + [mHandler];
-  if FInstance = nil then
-  begin
-    FInstance := TAtlasEnterWatch.Create;
-  end;
 end;
 
-class procedure TAtlasEnterWatch.Remove(const AName: string);
+procedure TAtlasEnterWatch.Remove(const AName: string);
 var
   mIndex: Integer;
 begin
@@ -198,35 +211,36 @@ begin
       Delete(FHandlers, mIndex, 1);
     end;
   end;
-  if Length(FHandlers) = 0 then
-  begin
-    FHandlers := nil;
-    FreeAndNil(FInstance);
-  end;
 end;
 
-class procedure TAtlasEnterWatch.ViewModified(const AView: IInterface);
+procedure TAtlasEnterWatch.ViewModified(const AView: IInterface);
 begin
   TAtlasEditorBuffer.WithView(AView, EditorModified);
 end;
 
-class procedure TAtlasEnterWatch.EditorModified(const AView: IOTAEditView);
+function TAtlasEnterWatch.IsPendingBreak(const AView: IOTAEditView; const AFileName: string): Boolean;
+begin
+  Result := (AView <> nil) and (AView.Buffer <> nil) and TPathKeys.Same(AFileName, AView.Buffer.FileName) and
+    (TThread.GetTickCount64 - FPendingAt <= cPendingMs) and
+    (AView.Buffer.GetLinesInBuffer = FPendingLines + 1);
+end;
+
+procedure TAtlasEnterWatch.EditorModified(const AView: IOTAEditView);
 var
   mFileName, mLineText: string;
   mCursor: TOTAEditPos;
   mView: IOTAEditView;
   mShifted: Boolean;
+  mAlive: IAtlasRequestAlive;
 begin
-  if (FInstance = nil) or (FInstance.FPendingFile = '') then
+  if FPendingFile = '' then
   begin
     Exit;
   end;
-  mFileName := FInstance.FPendingFile;
+  mFileName := FPendingFile;
   // Nur die erste Änderung nach dem Tastendruck zählt.
-  FInstance.FPendingFile := '';
-  if (AView = nil) or (AView.Buffer = nil) or not TPathKeys.Same(mFileName, AView.Buffer.FileName) or
-    (TThread.GetTickCount64 - FInstance.FPendingAt > cPendingMs) or
-    (AView.Buffer.GetLinesInBuffer <> FInstance.FPendingLines + 1) then
+  FPendingFile := '';
+  if not IsPendingBreak(AView, mFileName) then
   begin
     Exit;
   end;
@@ -243,10 +257,15 @@ begin
   end;
   // Erst nach der Änderung, wenn die IDE den Cursor gesetzt hat.
   mView := AView;
-  mShifted := FInstance.FPendingShift;
+  mShifted := FPendingShift;
+  mAlive := FAlive;
   TAtlasMainThread.ForceQueue(TAtlasFeature.ContinueLines,
     procedure
     begin
+      if not mAlive.Alive then
+      begin
+        Exit;
+      end;
       TAtlasGuard.Run(TAtlasFeature.ContinueLines,
         procedure
         begin
@@ -254,7 +273,10 @@ begin
           try
             Run(mView);
           finally
-            FShifted := False;
+            if mAlive.Alive then
+            begin
+              FShifted := False;
+            end;
           end;
         end);
     end);

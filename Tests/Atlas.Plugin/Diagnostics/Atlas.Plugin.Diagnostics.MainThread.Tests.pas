@@ -51,6 +51,11 @@ type
     // Wie StopDropsWaitingAndLaterEntries: Start legt einen neuen Besitzer-Thread an.
     [IgnoreMemoryLeaks]
     procedure StopEmptiesPendingList;
+    [Test]
+    procedure AliveUntilKill;
+    [Test]
+    // Die Marke endet vor dem Destruktor der Ableitung: Was dort noch gerufen wird, läuft nicht mehr.
+    procedure AliveObjectEndsBeforeItsDestructor;
   end;
 
 implementation
@@ -380,6 +385,52 @@ begin
   end;
   CheckSynchronize;
   Assert.AreEqual(0, mCount);
+end;
+
+procedure TAtlasMainThreadTests.AliveUntilKill;
+var
+  mAlive: IAtlasRequestAlive;
+begin
+  mAlive := TAtlasRequestAlive.Create;
+  Assert.IsTrue(mAlive.Alive);
+  mAlive.Kill;
+  Assert.IsFalse(mAlive.Alive);
+end;
+
+type
+  /// <summary>Schreibt im Destruktor, ob die eigene Marke noch gilt.</summary>
+  TAliveProbe = class(TAtlasAliveObject)
+  public
+    Target: ^Boolean;
+    destructor Destroy; override;
+    function Mark: IAtlasRequestAlive;
+  end;
+
+destructor TAliveProbe.Destroy;
+begin
+  Target^ := Alive.Alive;
+  inherited;
+end;
+
+function TAliveProbe.Mark: IAtlasRequestAlive;
+begin
+  Result := Alive;
+end;
+
+procedure TAtlasMainThreadTests.AliveObjectEndsBeforeItsDestructor;
+var
+  mProbe: TAliveProbe;
+  mMark: IAtlasRequestAlive;
+  mInDestructor: Boolean;
+begin
+  mInDestructor := True;
+  mProbe := TAliveProbe.Create;
+  mProbe.Target := @mInDestructor;
+  mMark := mProbe.Mark;
+  Assert.IsTrue(mMark.Alive);
+  mProbe.Free;
+  Assert.IsFalse(mInDestructor);
+  Assert.IsFalse(mMark.Alive);
 end;
 
 initialization

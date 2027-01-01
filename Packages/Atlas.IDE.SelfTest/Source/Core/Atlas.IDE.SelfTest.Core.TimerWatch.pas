@@ -25,6 +25,8 @@ type
   TAtlasTimerWatch = class(TInterfacedObject, IAtlasTimerWatch)
   private
     FEvents: TApplicationEvents;
+    /// <summary>War die letzte Nachricht der Schleife WM_TIMER? Nur im Hauptthread.</summary>
+    FInTimer: Boolean;
     /// <summary>Merkt, ob die Nachricht AMessage von einem Zeitgeber kommt; verarbeitet sie nie selbst.</summary>
     procedure MessageArrived(var AMessage: TMsg; var AHandled: Boolean);
   public
@@ -41,16 +43,6 @@ uses
   System.SysUtils,
   Atlas.Plugin.Diagnostics.LateCalls;
 
-var
-  /// <summary>War die letzte Nachricht der Schleife WM_TIMER? Nur im Hauptthread.</summary>
-  GInTimer: Boolean;
-
-/// <summary>Antwort für TAtlasLateCalls.InTimer.</summary>
-function InTimer: Boolean;
-begin
-  Result := GInTimer;
-end;
-
 { TAtlasTimerWatch }
 
 destructor TAtlasTimerWatch.Destroy;
@@ -61,17 +53,21 @@ end;
 
 procedure TAtlasTimerWatch.MessageArrived(var AMessage: TMsg; var AHandled: Boolean);
 begin
-  GInTimer := AMessage.message = WM_TIMER;
+  FInTimer := AMessage.message = WM_TIMER;
 end;
 
 procedure TAtlasTimerWatch.Switch(AOn: Boolean);
 begin
   if AOn and (FEvents = nil) then
   begin
-    GInTimer := False;
+    FInTimer := False;
     FEvents := TApplicationEvents.Create(nil);
     FEvents.OnMessage := MessageArrived;
-    TAtlasLateCalls.InTimer := InTimer;
+    TAtlasLateCalls.InTimer :=
+      function: Boolean
+      begin
+        Result := FInTimer;
+      end;
   end
   else if not AOn and (FEvents <> nil) then
   begin

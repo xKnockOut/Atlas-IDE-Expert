@@ -26,6 +26,44 @@ uses
   Atlas.Plugin.Diagnostics.Guard;
 
 type
+  /// <summary>Gilt, solange die Instanz lebt; eingereihte Abschlüsse prüfen es im Hauptthread.</summary>
+  IAtlasRequestAlive = interface
+    ['{6B8E2D4A-3F1C-4E7B-9A5D-2C8F1E6B4A93}']
+    /// <summary>Lebt der Besitzer noch?</summary>
+    function Alive: Boolean;
+    /// <summary>Besitzer abgebaut: Abschlüsse laufen danach nicht mehr.</summary>
+    procedure Kill;
+  end;
+
+  /// <summary>Marke eines Besitzers; lebt bis Kill. Auch für Besitzer, die selbst etwas in den Hauptthread einreihen
+  /// und vor dessen Ausführung freigegeben werden können.</summary>
+  TAtlasRequestAlive = class(TInterfacedObject, IAtlasRequestAlive)
+  private
+    FAlive: Boolean;
+  public
+    /// <summary>Lebende Marke.</summary>
+    constructor Create;
+    /// <inheritdoc/>
+    function Alive: Boolean;
+    /// <inheritdoc/>
+    procedure Kill;
+  end;
+
+  /// <summary>Grundlage für Objekte, die etwas einreihen, einen Dialog zeigen oder fragen und dabei freigegeben werden
+  /// können: Die Marke lebt von Create bis zum Beginn der Freigabe, noch vor dem Destruktor der Ableitung.</summary>
+  TAtlasAliveObject = class
+  private
+    FAlive: IAtlasRequestAlive;
+  protected
+    /// <summary>Marke dieses Objekts; wer später läuft, hält sie und fragt sie vor dem ersten Zugriff.</summary>
+    property Alive: IAtlasRequestAlive read FAlive;
+  public
+    /// <summary>Objekt mit lebender Marke.</summary>
+    constructor Create;
+    /// <summary>Beendet die Marke vor dem Abbau.</summary>
+    procedure BeforeDestruction; override;
+  end;
+
   TAtlasMainThread = class
   private type
     /// <summary>Besitzer der Einträge; schläft, bis Stop ihn beendet.</summary>
@@ -121,6 +159,42 @@ const
 procedure AtlasMainThreadModuleUnload(AInstance: NativeInt);
 begin
   TAtlasMainThread.ModuleUnloaded(NativeUInt(AInstance));
+end;
+
+{ TAtlasRequestAlive }
+
+constructor TAtlasRequestAlive.Create;
+begin
+  inherited Create;
+  FAlive := True;
+end;
+
+function TAtlasRequestAlive.Alive: Boolean;
+begin
+  Result := FAlive;
+end;
+
+procedure TAtlasRequestAlive.Kill;
+begin
+  FAlive := False;
+end;
+
+{ TAtlasAliveObject }
+
+constructor TAtlasAliveObject.Create;
+begin
+  inherited Create;
+  FAlive := TAtlasRequestAlive.Create;
+end;
+
+procedure TAtlasAliveObject.BeforeDestruction;
+begin
+  // Ohne Marke, wenn schon der Konstruktor scheitert.
+  if FAlive <> nil then
+  begin
+    FAlive.Kill;
+  end;
+  inherited BeforeDestruction;
 end;
 
 { TAtlasMainThread.TOwner }

@@ -15,6 +15,7 @@ interface
 
 uses
   ToolsAPI,
+  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Lsp.BackgroundRequest,
   Atlas.Plugin.Lsp.Contract,
   Atlas.Plugin.Lsp.Contract.CodeActions,

@@ -4,7 +4,7 @@
 /// Ordner durch „;“ oder Zeilenumbruch getrennt, ohne Leerraum, mit „\“, ohne
 /// Trenner am Ende, jeder einmal (Groß-/Kleinschreibung egal, der erste
 /// gewinnt). Verwendet nur vom Modul Debugger: Beim Speichern bereinigt sein
-/// Abschnitt der Optionsseite den Text (Atlas.IDE.Debugger.Shell.SettingsSection),
+/// Abschnitt der Optionsseite den Text (Atlas.IDE.Debugger.Debug.Hosting.SettingsSection),
 /// Parse liest die Liste (Atlas.IDE.Debugger.Debug.Internals.OwnCode).
 /// </remarks>
 unit Atlas.IDE.Debugger.Framework.SettingLists.Folders;

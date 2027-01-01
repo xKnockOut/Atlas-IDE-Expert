@@ -14,33 +14,33 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.IDE.Editor.Templates.Contract;
 
 type
   /// <summary>Vorlagen der IDE mit Skript „atlas“.</summary>
-  TAtlasIdeTemplateScripts = class
-  private class var
+  TAtlasIdeTemplateScripts = class(TAtlasAliveObject)
+  private
     FRules: IAtlasTemplateRules;
     FMessage: TProc<string>;
-  private
     /// <summary>Ordner der mitgelieferten Vorlagen in den lokalen Anwendungsdaten.</summary>
     class function BuiltinFolder: string; static;
     /// <summary>Mitgelieferte Vorlagen in ihren Ordner schreiben und bei der IDE laden.</summary>
-    class procedure LoadBuiltins; static;
+    procedure LoadBuiltins;
+    /// <summary>AText in die Meldungsansicht.</summary>
+    procedure Say(const AText: string);
     /// <summary>Aus dem Ordner geladene Vorlagen aus der IDE nehmen.</summary>
     class procedure RemoveBuiltins; static;
   public
-    /// <summary>Anmelden: ARules rechnet, AMessage schreibt eine Zeile in die Meldungsansicht. Legt die
+    /// <summary>ARules rechnet, AMessage schreibt eine Zeile in die Meldungsansicht. Legt die
     /// mitgelieferten Vorlagen an.</summary>
-    class procedure Install(const ARules: IAtlasTemplateRules; const AMessage: TProc<string>); static;
-    /// <summary>Abmelden; danach tun die Befehle nichts mehr.</summary>
-    class procedure Uninstall; static;
+    constructor Create(const ARules: IAtlasTemplateRules; const AMessage: TProc<string>);
     /// <summary>editor.templateScripts an?</summary>
     class function Enabled: Boolean; static;
     /// <summary>Mitgelieferte Vorlagen nach editor.templateScripts(.builtins) laden bzw. herausnehmen.</summary>
-    class procedure ApplySettings; static;
+    procedure ApplySettings;
     /// <summary>„Atlas-Vorlage einfügen …“.</summary>
-    class procedure InsertChosen; static;
+    procedure InsertChosen;
   end;
 
 implementation
@@ -85,17 +85,20 @@ end;
 
 { TAtlasIdeTemplateScripts }
 
-class procedure TAtlasIdeTemplateScripts.Install(const ARules: IAtlasTemplateRules; const AMessage: TProc<string>);
+constructor TAtlasIdeTemplateScripts.Create(const ARules: IAtlasTemplateRules; const AMessage: TProc<string>);
 begin
+  inherited Create;
   FRules := ARules;
   FMessage := AMessage;
   ApplySettings;
 end;
 
-class procedure TAtlasIdeTemplateScripts.Uninstall;
+procedure TAtlasIdeTemplateScripts.Say(const AText: string);
 begin
-  FMessage := nil;
-  FRules := nil;
+  if Assigned(FMessage) then
+  begin
+    FMessage(AText);
+  end;
 end;
 
 class function TAtlasIdeTemplateScripts.Enabled: Boolean;
@@ -125,7 +128,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeTemplateScripts.LoadBuiltins;
+procedure TAtlasIdeTemplateScripts.LoadBuiltins;
 var
   mServices: IOTACodeTemplateServices;
   mFolder, mLanguage, mFileName: string;
@@ -171,7 +174,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeTemplateScripts.ApplySettings;
+procedure TAtlasIdeTemplateScripts.ApplySettings;
 begin
   if FRules = nil then
   begin
@@ -194,14 +197,34 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeTemplateScripts.InsertChosen;
+/// <summary>Geladene Vorlagen mit Skript „atlas“: ihre Stellen in AServices und die Zeilen der Auswahl.</summary>
+procedure CollectAtlasTemplates(const AServices: IOTACodeTemplateServices; const ARules: IAtlasTemplateRules;
+  out AIndexes: TArray<Integer>; out AItems: TArray<string>);
+var
+  mIndex: Integer;
+  mTemplate: IOTACodeTemplate;
+begin
+  AIndexes := nil;
+  AItems := nil;
+  for mIndex := 0 to AServices.CodeObjectCount - 1 do
+  begin
+    mTemplate := AServices.CodeObjects[mIndex];
+    if (mTemplate <> nil) and ARules.UsesAtlas(ScriptLanguages(mTemplate)) then
+    begin
+      AIndexes := AIndexes + [mIndex];
+      AItems := AItems + [string(mTemplate.Shortcut) + ' – ' + string(mTemplate.Description)];
+    end;
+  end;
+end;
+
+procedure TAtlasIdeTemplateScripts.InsertChosen;
 var
   mServices: IOTACodeTemplateServices;
   mView: IOTAEditView;
-  mIndex, mChoice: Integer;
-  mTemplate: IOTACodeTemplate;
+  mChoice: Integer;
   mIndexes: TArray<Integer>;
   mItems: TArray<string>;
+  mAlive: IAtlasRequestAlive;
 begin
   if (FRules = nil) or not TemplateServices(mServices) then
   begin
@@ -210,40 +233,26 @@ begin
   mView := TAtlasEditorBuffer.TopSourceView;
   if mView = nil then
   begin
-    if Assigned(FMessage) then
-    begin
-      FMessage(TAtlasTemplateUiTexts.Text(TAtlasTemplateUiTextId.InsertNoEditor));
-    end;
+    Say(TAtlasTemplateUiTexts.Text(TAtlasTemplateUiTextId.InsertNoEditor));
     Exit;
   end;
-  mIndexes := nil;
-  mItems := nil;
-  for mIndex := 0 to mServices.CodeObjectCount - 1 do
-  begin
-    mTemplate := mServices.CodeObjects[mIndex];
-    if (mTemplate <> nil) and FRules.UsesAtlas(ScriptLanguages(mTemplate)) then
-    begin
-      mIndexes := mIndexes + [mIndex];
-      mItems := mItems + [string(mTemplate.Shortcut) + ' – ' + string(mTemplate.Description)];
-    end;
-  end;
+  CollectAtlasTemplates(mServices, FRules, mIndexes, mItems);
   if Length(mItems) = 0 then
   begin
-    if Assigned(FMessage) then
-    begin
-      FMessage(TAtlasTemplateUiTexts.Text(TAtlasTemplateUiTextId.InsertNone));
-    end;
+    Say(TAtlasTemplateUiTexts.Text(TAtlasTemplateUiTextId.InsertNone));
     Exit;
   end;
   mChoice := 0;
+  mAlive := Alive;
   if not TAtlasChoiceDialog.Execute(TAtlasTemplateUiTexts.Text(TAtlasTemplateUiTextId.InsertTitle),
     TAtlasTemplateUiTexts.Text(TAtlasTemplateUiTextId.InsertPrompt), mItems, mChoice) then
   begin
     Exit;
   end;
-  if not mServices.InsertCode(mIndexes[mChoice], mView, False) and Assigned(FMessage) then
+  // Während des Dialogs abgemeldet: einfügen wie gewählt, aber nichts mehr melden.
+  if not mServices.InsertCode(mIndexes[mChoice], mView, False) and mAlive.Alive then
   begin
-    FMessage(TAtlasTemplateUiTexts.Fmt(TAtlasTemplateUiTextId.InsertFailed, [mItems[mChoice]]));
+    Say(TAtlasTemplateUiTexts.Fmt(TAtlasTemplateUiTextId.InsertFailed, [mItems[mChoice]]));
   end;
 end;
 
