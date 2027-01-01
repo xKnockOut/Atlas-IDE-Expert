@@ -1131,6 +1131,7 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Foundation\Atlas.IDE.Base.Foundation.ExpressionCompletion.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Foundation\Atlas.IDE.Base.Foundation.FaultInjection.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Foundation\Atlas.IDE.Base.Foundation.FormLocate.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Foundation\Atlas.IDE.Base.Foundation.Gallery.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Foundation\Atlas.IDE.Base.Foundation.GhostSuggestions.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Foundation\Atlas.IDE.Base.Foundation.Help.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Foundation\Atlas.IDE.Base.Foundation.HelpKeys.pas"/>
@@ -1154,6 +1155,7 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Foundation\Atlas.IDE.Base.Foundation.ProjectSettings.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Foundation\Atlas.IDE.Base.Foundation.RecentFiles.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Foundation\Atlas.IDE.Base.Foundation.Results.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Foundation\Atlas.IDE.Base.Foundation.RuleEditor.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Foundation\Atlas.IDE.Base.Foundation.Rules.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Foundation\Atlas.IDE.Base.Foundation.SelfTest.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Foundation\Atlas.IDE.Base.Foundation.ServerTools.pas"/>
@@ -1277,6 +1279,7 @@
         <DCCReference Include="Atlas.IDE.Base\Features\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.QuickTogglesDialog.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Features\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.RuleChecksHint.pas"/>
         <DCCReference Include="Atlas.IDE.Base\Features\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.RuleChecksHint.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Features\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.RuleDialog.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Features\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.ServerPage.pas">
             <Form>AtlasServerPage</Form>
             <FormType>dfm</FormType>
@@ -3501,6 +3504,8 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Rules\Source\Features\RuleEditor\Atlas.IDE.Rules.RuleEditor.Contract.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Rules\Source\Features\RuleEditor\Hosting\Atlas.IDE.Rules.RuleEditor.Hosting.Conflict.pas"/>
         <DCCReference Include="Atlas.IDE.Rules\Features\RuleEditor\Hosting\Atlas.IDE.Rules.RuleEditor.Hosting.Conflict.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Rules\Source\Features\RuleEditor\Hosting\Atlas.IDE.Rules.RuleEditor.Hosting.DialogPart.pas"/>
+        <DCCReference Include="Atlas.IDE.Rules\Features\RuleEditor\Hosting\Atlas.IDE.Rules.RuleEditor.Hosting.DialogPart.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Rules\Source\Features\RuleEditor\Hosting\Atlas.IDE.Rules.RuleEditor.Hosting.Editor.pas"/>
         <DCCReference Include="Atlas.IDE.Rules\Features\RuleEditor\Hosting\Atlas.IDE.Rules.RuleEditor.Hosting.Editor.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Rules\Source\Features\RuleEditor\Hosting\Atlas.IDE.Rules.RuleEditor.Hosting.Texts.pas"/>
@@ -3540,14 +3545,14 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Rules\Source\Features\RulePreview\Internals\Atlas.IDE.Rules.RulePreview.Internals.Texts.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Rules\Source\Features\RulePreview\Atlas.IDE.Rules.RulePreview.Providers.Previews.pas"/>
         <DCCReference Include="Atlas.IDE.Rules\Features\RulePreview\Atlas.IDE.Rules.RulePreview.Providers.Previews.Tests.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Rules\Source\Shell\Atlas.IDE.Rules.Shell.RuleConflicts.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Rules\Source\Shell\Atlas.IDE.Rules.Shell.RulePreview.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Rules\Source\Features\Settings\Atlas.IDE.Rules.Settings.Contract.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Rules\Source\Features\Settings\Hosting\Atlas.IDE.Rules.Settings.Hosting.ChecksSection.pas"/>
+        <DCCReference Include="Atlas.IDE.Rules\Features\Settings\Hosting\Atlas.IDE.Rules.Settings.Hosting.ChecksSection.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Rules\Source\Features\Settings\Hosting\Atlas.IDE.Rules.Settings.Hosting.EditorSection.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Rules\Source\Features\Settings\Hosting\Atlas.IDE.Rules.Settings.Hosting.Texts.pas"/>
+        <DCCReference Include="Atlas.IDE.Rules\Features\Settings\Hosting\Atlas.IDE.Rules.Settings.Hosting.Texts.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Rules\Source\Shell\Atlas.IDE.Rules.Shell.Settings.pas"/>
         <DCCReference Include="Atlas.IDE.Rules\Shell\Atlas.IDE.Rules.Shell.Settings.Tests.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Rules\Source\Shell\Atlas.IDE.Rules.Shell.SettingsDialog.pas"/>
-        <DCCReference Include="Atlas.IDE.Rules\Shell\Atlas.IDE.Rules.Shell.SettingsDialog.Tests.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Rules\Source\Shell\Atlas.IDE.Rules.Shell.SettingsSection.pas"/>
-        <DCCReference Include="Atlas.IDE.Rules\Shell\Atlas.IDE.Rules.Shell.SettingsSection.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Rules\Source\Shell\Atlas.IDE.Rules.Shell.Texts.pas"/>
         <DCCReference Include="Atlas.IDE.Rules\Shell\Atlas.IDE.Rules.Shell.Texts.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Rules\Source\Features\UnitProfile\Internals\Atlas.IDE.Rules.UnitProfile.Internals.Findings.pas"/>
@@ -3574,6 +3579,10 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Features\Find\Hosting\Atlas.IDE.Search.Find.Hosting.Services.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Features\Find\Hosting\Atlas.IDE.Search.Find.Hosting.Settings.pas"/>
         <DCCReference Include="Atlas.IDE.Search\Features\Find\Hosting\Atlas.IDE.Search.Find.Hosting.Settings.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Features\Find\Hosting\Atlas.IDE.Search.Find.Hosting.SettingsSection.pas"/>
+        <DCCReference Include="Atlas.IDE.Search\Features\Find\Hosting\Atlas.IDE.Search.Find.Hosting.SettingsSection.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Features\Find\Hosting\Atlas.IDE.Search.Find.Hosting.SettingsTexts.pas"/>
+        <DCCReference Include="Atlas.IDE.Search\Features\Find\Hosting\Atlas.IDE.Search.Find.Hosting.SettingsTexts.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Features\Find\Hosting\Atlas.IDE.Search.Find.Hosting.SnippetMenu.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Features\Find\Hosting\Atlas.IDE.Search.Find.Hosting.Texts.pas"/>
         <DCCReference Include="Atlas.IDE.Search\Features\Find\Hosting\Atlas.IDE.Search.Find.Hosting.Texts.Tests.pas"/>
@@ -3640,6 +3649,8 @@
         </DCCReference>
         <DCCReference Include="Atlas.IDE.Search\Features\Query\Hosting\Atlas.IDE.Search.Query.Hosting.Frame.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Features\Query\Hosting\Atlas.IDE.Search.Query.Hosting.Parts.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Features\Query\Hosting\Atlas.IDE.Search.Query.Hosting.SettingsSection.pas"/>
+        <DCCReference Include="Atlas.IDE.Search\Features\Query\Hosting\Atlas.IDE.Search.Query.Hosting.SettingsSection.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Features\Query\Hosting\Atlas.IDE.Search.Query.Hosting.Texts.pas"/>
         <DCCReference Include="Atlas.IDE.Search\Features\Query\Hosting\Atlas.IDE.Search.Query.Hosting.Texts.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Features\Query\Internals\Atlas.IDE.Search.Query.Internals.Model.pas"/>
@@ -3648,13 +3659,15 @@
         <DCCReference Include="Atlas.IDE.Search\Features\Query\Providers\Atlas.IDE.Search.Query.Providers.Model.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Shell\Atlas.IDE.Search.Shell.Settings.pas"/>
         <DCCReference Include="Atlas.IDE.Search\Shell\Atlas.IDE.Search.Shell.Settings.Tests.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Shell\Atlas.IDE.Search.Shell.SettingsSection.pas"/>
-        <DCCReference Include="Atlas.IDE.Search\Shell\Atlas.IDE.Search.Shell.SettingsSection.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Shell\Atlas.IDE.Search.Shell.Texts.pas"/>
         <DCCReference Include="Atlas.IDE.Search\Shell\Atlas.IDE.Search.Shell.Texts.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Features\UnitSearch\Atlas.IDE.Search.UnitSearch.Contract.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Features\UnitSearch\Hosting\Atlas.IDE.Search.UnitSearch.Hosting.Settings.pas"/>
         <DCCReference Include="Atlas.IDE.Search\Features\UnitSearch\Hosting\Atlas.IDE.Search.UnitSearch.Hosting.Settings.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Features\UnitSearch\Hosting\Atlas.IDE.Search.UnitSearch.Hosting.SettingsSection.pas"/>
+        <DCCReference Include="Atlas.IDE.Search\Features\UnitSearch\Hosting\Atlas.IDE.Search.UnitSearch.Hosting.SettingsSection.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Features\UnitSearch\Hosting\Atlas.IDE.Search.UnitSearch.Hosting.SettingsTexts.pas"/>
+        <DCCReference Include="Atlas.IDE.Search\Features\UnitSearch\Hosting\Atlas.IDE.Search.UnitSearch.Hosting.SettingsTexts.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Features\UnitSearch\Hosting\Atlas.IDE.Search.UnitSearch.Hosting.Texts.pas"/>
         <DCCReference Include="Atlas.IDE.Search\Features\UnitSearch\Hosting\Atlas.IDE.Search.UnitSearch.Hosting.Texts.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Search\Source\Features\UnitSearch\Internals\Atlas.IDE.Search.UnitSearch.Internals.Model.pas"/>

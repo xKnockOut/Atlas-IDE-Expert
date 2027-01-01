@@ -35,6 +35,10 @@ type
     procedure SetsAsideUnusableContent;
     [Test]
     procedure EmptyFileIsSetAsideAsEmpty;
+    /// <summary>Kein gültiges UTF-8 (von Hand in ANSI gespeichert): ohne Ausnahme beiseitegelegt, TryRead liest
+    /// nichts (#4696).</summary>
+    [Test]
+    procedure InvalidUtf8IsSetAside;
     [Test]
     procedure NewerDefectReplacesOlder;
     /// <summary>Eine Ausnahme im Leser lässt die Datei, wie sie ist; ihre Meldung (Inhalt) kommt nicht ins
@@ -222,6 +226,27 @@ begin
     end));
   Assert.IsTrue(TFile.Exists(DataFile('notizen.json.defekt')));
   Assert.Contains(LogText, 'Datendatei Notizen: leer; beiseitegelegt');
+end;
+
+procedure TAtlasDataFileTests.InvalidUtf8IsSetAside;
+var
+  mText: string;
+  mCalled: Boolean;
+begin
+  TFile.WriteAllBytes(DataFile('verlauf.json'), TBytes.Create(Ord('['), $E4, Ord(']')));
+  Assert.IsFalse(TAtlasDataFile.TryRead(DataFile('verlauf.json'), mText));
+  Assert.AreEqual('', mText);
+  mCalled := False;
+  Assert.AreEqual<TAtlasDataLoad>(TAtlasDataLoad.Renewed, TAtlasDataFile.Load(DataFile('verlauf.json'), 'Verlauf',
+    function(const AText: string): Boolean
+    begin
+      mCalled := True;
+      Result := True;
+    end));
+  Assert.IsFalse(mCalled);
+  Assert.IsFalse(TFile.Exists(DataFile('verlauf.json')));
+  Assert.AreEqual(3, Integer(Length(TFile.ReadAllBytes(DataFile('verlauf.json.defekt')))));
+  Assert.Contains(LogText, 'Datendatei Verlauf: kein gültiger Inhalt; beiseitegelegt');
 end;
 
 procedure TAtlasDataFileTests.NewerDefectReplacesOlder;

@@ -16,15 +16,16 @@ type
     FSearch: TAtlasSearchHistory;
     FReplace: TAtlasSearchHistory;
     FMasks: TAtlasSearchHistory;
-    // Datei nicht lesbar: nicht überschreiben.
-    FKept: Boolean;
+    // Erst nach dem Laden und nie, wenn die Datei dabei gesperrt war: Scheitert vorher etwas, schriebe der Abbau
+    // sonst leere Verläufe darüber (#4696).
+    FWritable: Boolean;
   public
     /// <summary>Legt Such-, Ersetzen- und Maskenverlauf mit höchstens ACapacity Einträgen an.</summary>
     constructor Create(ACapacity: Integer);
     destructor Destroy; override;
     /// <summary>Lädt die Verläufe aus der Datei; ist sie gesperrt, beginnen sie leer und die Datei bleibt.</summary>
     procedure Load;
-    /// <summary>Schreibt die Verläufe in die Datei, außer sie war beim Laden gesperrt.</summary>
+    /// <summary>Schreibt die Verläufe in die Datei; nichts vor Load oder wenn sie dabei gesperrt war.</summary>
     procedure Save;
     /// <summary>Verlauf kürzen; 0 = aus.</summary>
     procedure SetCapacity(ACapacity: Integer);
@@ -78,12 +79,12 @@ begin
   mReplace := FReplace;
   mMasks := FMasks;
   // Gesperrt: leer beginnen und die Datei nicht überschreiben; TAtlasDataFile protokolliert das ohne Pfad.
-  FKept := not TAtlasDataFile.Writable(TAtlasDataFile.Load(HistoryFile, cHistoryKind,
+  FWritable := TAtlasDataFile.Writable(TAtlasDataFile.Load(HistoryFile, cHistoryKind,
     function(const AText: string): Boolean
     begin
       Result := TAtlasSearchHistories.FromText(AText, mSearch, mReplace, mMasks);
     end));
-  if FKept then
+  if not FWritable then
   begin
     FSearch.Clear;
     FReplace.Clear;
@@ -93,7 +94,7 @@ end;
 
 procedure TAtlasIdeSearchHistories.Save;
 begin
-  if FKept then
+  if not FWritable then
   begin
     Exit;
   end;

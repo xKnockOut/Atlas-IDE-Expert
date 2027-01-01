@@ -4,7 +4,7 @@
 /// einmal bei der IDE an und gibt ihr den Anbieter von IAtlasCodeTemplateScripts aus der Registry (Modul Editor).
 /// Abbau: Die Engine vergisst den Anbieter; die IDE behält sie, kennt aber kein Abmelden. Deshalb bleibt das Objekt
 /// über StopCodeTemplates hinaus bis zur Finalisierung und meldet sich bei einem neuen Start nicht noch einmal
-/// an.</remarks>
+/// an; das Package bleibt danach bis zum Ende der IDE im Speicher (#4695).</remarks>
 unit Atlas.IDE.Base.Shell.Composition.CodeTemplates;
 
 interface
