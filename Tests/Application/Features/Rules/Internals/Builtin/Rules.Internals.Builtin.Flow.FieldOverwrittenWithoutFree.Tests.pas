@@ -465,7 +465,7 @@ end;
 
 procedure TFieldOverwrittenWithoutFreeTests.BuildRowsCalledOnceByBaseNotReported;
 begin
-  // Schablonenmethode der Basisklasse (TAtlasSettingsSection.Build -> BuildRows) mit Guard.
+  // Schablonenmethode der Basisklasse (TAtlasOptionsSection.Build -> BuildRows) mit Guard.
   TRuleAssert.Silent(TFieldOverwrittenWithoutFreeRule.Create,
     SectionUnit('  if FClosed or (FHost <> nil) then'#10'  begin'#10'    Exit;'#10'  end;'#10));
   // Ohne Guard baut jeder Aufruf von Build neu auf.

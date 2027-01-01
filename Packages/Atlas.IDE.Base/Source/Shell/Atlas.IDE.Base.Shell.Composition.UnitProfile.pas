@@ -27,6 +27,9 @@ uses
   Atlas.IDE.Base.Core.Modules.Watch,
   Atlas.IDE.Base.UnitProfile.Hosting.Service;
 
+var
+  GUnitProfile: TAtlasIdeUnitProfile;
+
 /// <summary>Betrifft AChange die Abschnitte des Reiters?</summary>
 function TouchesSections(const AChange: TAtlasRegistryChange): Boolean;
 begin
@@ -54,20 +57,24 @@ procedure StartUnitProfile;
 var
   mHooks: TAtlasUnitProfileHooks;
 begin
+  if GUnitProfile <> nil then
+  begin
+    Exit;
+  end;
   mHooks := Default(TAtlasUnitProfileHooks);
   mHooks.Sections := ActiveSections;
   mHooks.Subscribe := Subscribe;
-  TAtlasIdeUnitProfile.Start(mHooks);
+  GUnitProfile := TAtlasIdeUnitProfile.Create(mHooks);
 end;
 
 procedure StopUnitProfile;
 begin
-  TAtlasIdeUnitProfile.Stop;
+  FreeAndNil(GUnitProfile);
 end;
 
 function UnitProfileStarted: Boolean;
 begin
-  Result := TAtlasIdeUnitProfile.Started;
+  Result := GUnitProfile <> nil;
 end;
 
 end.

@@ -13,7 +13,7 @@
 ///   - Textfelder mit Beispielen im Schema als Auswahl mit freier Eingabe.
 ///   - Dateiauswahl für x-control „Datei wählen“ (logFile, traceFile).
 ///   - "rules": Den Regel-Editor (#909) mit einem Knoten je Regelgruppe liefert
-///     das Modul Prüfregeln als abgeleitete Dialogklasse (IAtlasSettingsDialogProvider,
+///     eine Ableitung von Base aus dem Modul Prüfregeln (IAtlasRuleEditorProvider,
 ///     #1755). Ohne Modul steht "rules" als JSON-Text da wie die übrigen Werte.
 ///   - Übrige Werte (profiles, overrides, dfmPropertyRules, profile als Objekt)
 ///     als JSON-Text.
@@ -240,7 +240,7 @@ type
   end;
 
   /// <summary>Dialog über eine Einstellungsdatei mit dem Katalog des Servers. Der Regel-Editor (#909) für "rules"
-  /// kommt aus dem Modul Prüfregeln als abgeleitete Klasse (#1755).</summary>
+  /// kommt in einer Ableitung dazu (#1755).</summary>
   TAtlasProjectSettingsDialog = class(TAtlasSettingsDialogFields)
   protected
     FCatalog: TJSONValue;
@@ -249,15 +249,13 @@ type
     procedure ValuesReady; virtual;
   public
     /// <summary>AModel bleibt beim Aufrufer. AFileName: bearbeitete Datei für die Anzeige.</summary>
-    constructor CreateDialog(AOwner: TComponent; AModel: TAtlasSettingsModel; const AFileName: string); virtual;
+    constructor CreateDialog(AOwner: TComponent; AModel: TAtlasSettingsModel; const AFileName: string);
     /// <summary>Knoten der Gruppe der Regel zeigen und die Regel markieren („Regel einstellen…“, #909); False
     /// ohne Regel-Editor, ohne Katalog, ohne "rules" oder ohne die Regel.</summary>
     function SelectRule(const AId: string): Boolean; virtual;
     /// <summary>Antwort von atlas.server.settingsCatalog für die Regeltabelle; bleibt beim Aufrufer.</summary>
     property Catalog: TJSONValue read FCatalog write FCatalog;
   end;
-
-  TAtlasProjectSettingsDialogClass = class of TAtlasProjectSettingsDialog;
 
 implementation
 

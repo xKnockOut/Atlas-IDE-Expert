@@ -1,10 +1,8 @@
-﻿/// <summary>Abschnitte der Module im Optionsdialog anmelden: Adapter, Fabrik und Quelle.</summary>
+﻿/// <summary>Abschnitte der Module im Optionsdialog anmelden: Adapter und Quelle.</summary>
 /// <remarks>
 /// Ein Abschnitt (#1455) liegt als Ableitung von TAtlasOptionsSection (Atlas.Vcl.Options.Section) im Hosting eines
 /// Features und kennt Base nicht. TAtlasSettingsSectionAdapter setzt darüber IAtlasSettingsSection um; die Composition
-/// des Moduls meldet ihn mit ProvideIn bzw. ProvideFrom an. Jede Optionsseite bekommt einen neuen Abschnitt.
-/// TAtlasSettingsSection ist die frühere Grundklasse für Abschnitte, die noch in der Shell ihres Moduls liegen; neue
-/// leiten von TAtlasOptionsSection ab.</remarks>
+/// des Moduls meldet ihn mit ProvideIn bzw. ProvideFrom an. Jede Optionsseite bekommt einen neuen Abschnitt.</remarks>
 unit Atlas.IDE.Base.Core.SettingsSection;
 
 interface
@@ -53,30 +51,6 @@ type
     function Show(const AKey, AArgument: string): Boolean;
     /// <inheritdoc/>
     procedure Close;
-  end;
-
-  /// <summary>Frühere Grundklasse: Abschnitt, der IAtlasSettingsSection selbst umsetzt.</summary>
-  TAtlasSettingsSection = class(TAtlasOptionsSection, IAtlasSettingsSection)
-  public
-    /// <summary>Meldet in der Composition eines Moduls über AScope eine Fabrik dieser Klasse an: je Optionsseite
-    /// ein neuer Abschnitt, bis zum Abmelden des Moduls.</summary>
-    class procedure ProvideIn(const AScope: IAtlasModuleScope);
-    /// <inheritdoc/>
-    function OwnerId: string; virtual; abstract;
-  end;
-
-  TAtlasSettingsSectionClass = class of TAtlasSettingsSection;
-
-  /// <summary>Anbieter für GScope.Provide(IAtlasSettingsSectionProvider, …): je Optionsseite ein neuer Abschnitt
-  /// der Klasse.</summary>
-  TAtlasSettingsSectionFactory = class(TInterfacedObject, IAtlasSettingsSectionProvider)
-  private
-    FSectionClass: TAtlasSettingsSectionClass;
-  public
-    /// <summary>Fabrik, die Abschnitte der Klasse ASectionClass anlegt.</summary>
-    constructor Create(ASectionClass: TAtlasSettingsSectionClass);
-    /// <inheritdoc/>
-    function CreateSection: IAtlasSettingsSection;
   end;
 
   /// <summary>Anbieter für GScope.Provide(IAtlasSettingsSectionProvider, …), wenn das Modul seinen Abschnitt selbst
@@ -164,27 +138,6 @@ end;
 procedure TAtlasSettingsSectionAdapter.Close;
 begin
   FSection.Close;
-end;
-
-{ TAtlasSettingsSection }
-
-class procedure TAtlasSettingsSection.ProvideIn(const AScope: IAtlasModuleScope);
-begin
-  AScope.Provide(IAtlasSettingsSectionProvider,
-    TAtlasSettingsSectionFactory.Create(Self) as IAtlasSettingsSectionProvider);
-end;
-
-{ TAtlasSettingsSectionFactory }
-
-constructor TAtlasSettingsSectionFactory.Create(ASectionClass: TAtlasSettingsSectionClass);
-begin
-  inherited Create;
-  FSectionClass := ASectionClass;
-end;
-
-function TAtlasSettingsSectionFactory.CreateSection: IAtlasSettingsSection;
-begin
-  Result := FSectionClass.Create;
 end;
 
 { TAtlasSettingsSectionSource }

@@ -289,7 +289,7 @@ end;
 
 procedure StartRuleChecksNotice;
 begin
-  RuleChecksNotice := TAtlasIdeRuleChecksNotice.Create;
+  RuleChecksNotice := TAtlasIdeRuleChecksNotice.Create(SwitchQuickToggle);
 end;
 
 procedure StopRuleChecksNotice;

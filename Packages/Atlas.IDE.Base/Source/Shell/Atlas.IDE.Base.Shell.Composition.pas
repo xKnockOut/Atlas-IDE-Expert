@@ -28,7 +28,6 @@ uses
   Atlas.Vcl.Diagnostics.Watchdog,
   Atlas.Plugin.Diagnostics.StackCapture,
   Atlas.IDE.Base.Shell.Composition.PluginSettings,
-  Atlas.IDE.Base.Settings.Hosting.Experimental,
   Atlas.IDE.Base.Settings.Hosting.Transfer,
   Atlas.IDE.Base.Shell.Composition.IdeAdapters,
   Atlas.IDE.Base.Shell.Composition.Session,
@@ -143,7 +142,7 @@ begin
   // Ab jetzt löst Base beim Abmelden eines Moduls alles, was es noch mit dessen Code hält.
   AtlasModuleRegistryInstance.OnModuleReleased := ReleaseModuleCallbacks;
   RegisterFeatures;
-  TAtlasIdeExperimental.ApplySettings;
+  ApplyExperimental;
   InstallSettings;
   CountRegistration;
   TAtlasMainThread.ForceQueue(TAtlasFeature.Settings, AfterStart);
@@ -158,7 +157,7 @@ begin
   ATeardown.Step('MainThread', TAtlasMainThread.Stop);
   // Zentrale und Statusfeld werden gleich abgebaut; ein Modul, das danach geht, findet nichts mehr zu lösen.
   AtlasModuleRegistryInstance.OnModuleReleased := nil;
-  ATeardown.Step('Experimental', TAtlasIdeExperimental.Stop);
+  ATeardown.Step('Experimental', StopExperimental);
   TAtlasGuard.OnWarning := nil;
   TAtlasGuard.OnTripped := nil;
   TAtlasGuard.OnFailure := nil;

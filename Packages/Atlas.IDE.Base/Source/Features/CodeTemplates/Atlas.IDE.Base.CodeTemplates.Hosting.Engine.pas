@@ -15,34 +15,43 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.IDE.Base.Foundation.CodeTemplates;
 
 type
   /// <summary>Liefert den laufenden Anbieter; nil ohne.</summary>
   TAtlasCodeTemplateScriptsFunc = reference to function: IAtlasCodeTemplateScripts;
 
+  /// <summary>Anmeldung der Skript-Engine bei der IDE. Weil die IDE kein Abmelden kennt, hält der Besitzer das
+  /// Objekt über Stop hinaus bis zum Ende der Sitzung und startet dasselbe erneut.</summary>
   TAtlasIdeCodeTemplateEngine = class
   public const
     /// <summary>Sprache im Attribut language des Skripts.</summary>
     cLanguage = 'atlas';
-  private class var
+  private
     FScripts: TAtlasCodeTemplateScriptsFunc;
     FRegistered: Boolean;
     FStarted: Boolean;
+    /// <summary>Marke für die bei der IDE angemeldete Engine; gilt bis zur Freigabe.</summary>
+    FAlive: IAtlasRequestAlive;
   public
+    /// <summary>Noch nicht gestartete Anmeldung.</summary>
+    constructor Create;
+    /// <summary>Die angemeldete Engine tut danach nichts mehr.</summary>
+    destructor Destroy; override;
     /// <summary>Engine bei der IDE anmelden (einmal je Sitzung, nur mit editor.templateScripts) und AScripts als
     /// Quelle des Anbieters merken.</summary>
-    class procedure Start(const AScripts: TAtlasCodeTemplateScriptsFunc); static;
+    procedure Start(const AScripts: TAtlasCodeTemplateScriptsFunc);
     /// <summary>Anbieter vergessen; die angemeldete Engine tut danach nichts mehr.</summary>
-    class procedure Stop; static;
+    procedure Stop;
     /// <summary>True, solange die Engine bei der IDE angemeldet ist.</summary>
-    class function Started: Boolean; static;
+    function Started: Boolean;
     /// <summary>Ist die Engine in dieser Sitzung bei der IDE angemeldet?</summary>
-    class function Registered: Boolean; static;
+    function Registered: Boolean;
     /// <summary>Werte des Anbieters für AScript (ACurrent: Platzhalter der Vorlage); nil ohne Anbieter oder mit
     /// editor.templateScripts aus.</summary>
-    class function PointsFor(const AScript: string;
-      const ACurrent: TArray<TAtlasCodeTemplatePoint>): TArray<TAtlasCodeTemplatePoint>; static;
+    function PointsFor(const AScript: string;
+      const ACurrent: TArray<TAtlasCodeTemplatePoint>): TArray<TAtlasCodeTemplatePoint>;
   end;
 
 implementation
@@ -54,9 +63,15 @@ uses
   Atlas.Plugin.Settings.Access;
 
 type
-  /// <summary>Was die IDE aufruft; hält keinen Zustand, fragt bei jedem Aufruf TAtlasIdeCodeTemplateEngine.</summary>
+  /// <summary>Was die IDE aufruft; fragt bei jedem Aufruf die Anmeldung, solange sie lebt.</summary>
   TScriptEngine = class(TInterfacedObject, IOTACodeTemplateScriptEngine)
+  private
+    FOwner: TAtlasIdeCodeTemplateEngine;
+    /// <summary>Marke der Anmeldung; vor jedem Zugriff auf FOwner geprüft.</summary>
+    FAlive: IAtlasRequestAlive;
   public
+    /// <summary>Engine der Anmeldung AOwner mit ihrer Marke AAlive.</summary>
+    constructor Create(AOwner: TAtlasIdeCodeTemplateEngine; const AAlive: IAtlasRequestAlive);
     function GetIDString: WideString;
     function GetLanguage: WideString;
     procedure Execute(const ATemplate: IOTACodeTemplate; const APoint: IOTACodeTemplatePoint;
@@ -86,6 +101,13 @@ end;
 
 { TScriptEngine }
 
+constructor TScriptEngine.Create(AOwner: TAtlasIdeCodeTemplateEngine; const AAlive: IAtlasRequestAlive);
+begin
+  inherited Create;
+  FOwner := AOwner;
+  FAlive := AAlive;
+end;
+
 function TScriptEngine.GetIDString: WideString;
 begin
   Result := 'Atlas.CodeTemplates.ScriptEngine';
@@ -103,12 +125,12 @@ var
   mTarget: IOTACodeTemplatePoint;
 begin
   Cancel := False;
-  if (ATemplate = nil) or (AScript = nil) then
+  if not FAlive.Alive or (ATemplate = nil) or (AScript = nil) then
   begin
     Exit;
   end;
   try
-    for mPoint in TAtlasIdeCodeTemplateEngine.PointsFor(AScript.Script, CurrentPoints(ATemplate)) do
+    for mPoint in FOwner.PointsFor(AScript.Script, CurrentPoints(ATemplate)) do
     begin
       mTarget := ATemplate.FindPoint(mPoint.Name);
       if mTarget <> nil then
@@ -128,7 +150,19 @@ end;
 
 { TAtlasIdeCodeTemplateEngine }
 
-class procedure TAtlasIdeCodeTemplateEngine.Start(const AScripts: TAtlasCodeTemplateScriptsFunc);
+constructor TAtlasIdeCodeTemplateEngine.Create;
+begin
+  inherited Create;
+  FAlive := TAtlasRequestAlive.Create;
+end;
+
+destructor TAtlasIdeCodeTemplateEngine.Destroy;
+begin
+  FAlive.Kill;
+  inherited Destroy;
+end;
+
+procedure TAtlasIdeCodeTemplateEngine.Start(const AScripts: TAtlasCodeTemplateScriptsFunc);
 var
   mServices: IOTACodeTemplateServices;
   mEngine: IOTACodeTemplateScriptEngine;
@@ -142,29 +176,29 @@ begin
   if Supports(BorlandIDEServices, IOTACodeTemplateServices, mServices) then
   begin
     // Erst in eine Variable: Ein Objekt direkt am const-Parameter würde nie freigegeben.
-    mEngine := TScriptEngine.Create;
+    mEngine := TScriptEngine.Create(Self, FAlive);
     mServices.RegisterScriptEngine(mEngine);
     FRegistered := True;
   end;
 end;
 
-class procedure TAtlasIdeCodeTemplateEngine.Stop;
+procedure TAtlasIdeCodeTemplateEngine.Stop;
 begin
   FScripts := nil;
   FStarted := False;
 end;
 
-class function TAtlasIdeCodeTemplateEngine.Started: Boolean;
+function TAtlasIdeCodeTemplateEngine.Started: Boolean;
 begin
   Result := FStarted;
 end;
 
-class function TAtlasIdeCodeTemplateEngine.Registered: Boolean;
+function TAtlasIdeCodeTemplateEngine.Registered: Boolean;
 begin
   Result := FRegistered;
 end;
 
-class function TAtlasIdeCodeTemplateEngine.PointsFor(const AScript: string;
+function TAtlasIdeCodeTemplateEngine.PointsFor(const AScript: string;
   const ACurrent: TArray<TAtlasCodeTemplatePoint>): TArray<TAtlasCodeTemplatePoint>;
 var
   mScripts: IAtlasCodeTemplateScripts;

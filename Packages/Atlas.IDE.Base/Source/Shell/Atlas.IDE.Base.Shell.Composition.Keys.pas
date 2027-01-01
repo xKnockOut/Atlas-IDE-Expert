@@ -95,7 +95,8 @@ var
   // Eigene Tasten für Vervollständigung und Parameter-Hint (#494); ohne Einstellung keine.
   CompletionKey: TAtlasIdeKeyBinding;
   SignatureKey: TAtlasIdeKeyBinding;
-  Watched: Boolean;
+  // Installierte und entfernte Packages (#494); nil, solange sie niemand beobachtet.
+  PackageWatch: TAtlasIdePackageWatch;
 
 /// <summary>Tasten von Palette, Prüfung beim Speichern und Editorbefehlen.</summary>
 procedure RebindCommandKeys;
@@ -331,20 +332,19 @@ end;
 
 procedure WatchKeys;
 begin
-  Watched := True;
   TAtlasMainThread.ForceQueue(TAtlasFeature.Settings, ReportForeignCompletion);
-  TAtlasIdeKeys.WatchPackages(PackagesChanged);
+  FreeAndNil(PackageWatch);
+  PackageWatch := TAtlasIdePackageWatch.Create(PackagesChanged);
 end;
 
 procedure UnwatchKeys;
 begin
-  TAtlasIdeKeys.UnwatchPackages;
-  Watched := False;
+  FreeAndNil(PackageWatch);
 end;
 
 function KeysWatched: Boolean;
 begin
-  Result := Watched;
+  Result := PackageWatch <> nil;
 end;
 
 initialization

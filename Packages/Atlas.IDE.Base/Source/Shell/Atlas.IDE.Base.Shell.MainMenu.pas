@@ -42,7 +42,7 @@
 /// Die Einträge der Willkommensseite (#753, „Atlas-Start“ auch unter Ansicht ›
 /// Atlas) stellt das Modul atlas.welcome über IAtlasMenuSource (#1455).
 /// Befehle mit einer Kennung der Befehlspalette melden sich bei den
-/// Tastenkürzel-Tipps (#600) als Aufruf per Menü (TAtlasIdeShortcutTips.Invoked).
+/// Tastenkürzel-Tipps (#600) als Aufruf per Menü (TAtlasCommandsServices.CommandInvoked).
 /// „Atlas-Prüfung“ (#909) öffnet das Fenster der Befunde, auch unter Ansicht ›
 /// Atlas › Prüfung; sichtbar nur bei problems.window.
 /// Ansicht › Atlas (commands.viewMenu.windows) sammelt alle andockbaren
@@ -262,12 +262,13 @@ uses
   Atlas.ToolsApi.Diagnostics.Export,
   Atlas.ToolsApi.Results.Impact,
   Atlas.ToolsApi.Problems.Service,
-  Atlas.IDE.Base.Peek.Hosting.CounterpartBars,
+  Atlas.IDE.Base.Shell.Composition.EditorBars,
+  Atlas.IDE.Base.Shell.Composition.Status,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Base.Foundation.EditorMenu,
   Atlas.IDE.Base.Commands.Hosting.KeyMap,
-  Atlas.IDE.Base.Commands.Hosting.ShortcutTips,
+  Atlas.IDE.Base.Commands.Hosting.Services,
   Atlas.IDE.Base.Shell.MenuActions,
   Atlas.ToolsApi.Theme.Symbol,
   Atlas.IDE.Base.Shell.Composition.PluginSettings,
@@ -399,7 +400,7 @@ begin
   ShowItem(FViews[TAtlasViewItem.Counterpart], PluginSettings.Current.Peek);
   if FViews[TAtlasViewItem.Counterpart] <> nil then
   begin
-    FViews[TAtlasViewItem.Counterpart].Checked := TAtlasIdeCounterpart.Shown;
+    FViews[TAtlasViewItem.Counterpart].Checked := CounterpartShown;
   end;
   // Ansicht › Atlas (commands.viewMenu.windows); die Ergebnisse stehen immer darin.
   ShowItem(FViewAtlas, PluginSettings.Current.AtlasViewMenu);
@@ -640,7 +641,7 @@ end;
 
 procedure TAtlasMainMenu.RenameClick(Sender: TObject);
 begin
-  TAtlasIdeShortcutTips.Invoked('Atlas.Rename');
+  TAtlasCommandsServices.CommandInvoked('Atlas.Rename');
   if Assigned(FOnRename) then
   begin
     TAtlasGuard.Run(TAtlasFeature.Menu,
@@ -674,7 +675,7 @@ end;
 
 procedure TAtlasMainMenu.ProblemsClick(Sender: TObject);
 begin
-  TAtlasIdeShortcutTips.Invoked('Atlas.ProblemsWindow');
+  TAtlasCommandsServices.CommandInvoked('Atlas.ProblemsWindow');
   TAtlasGuard.Run(TAtlasFeature.Problems,
     procedure
     begin
@@ -818,7 +819,7 @@ end;
 
 procedure TAtlasMainMenu.BugReportClick(Sender: TObject);
 begin
-  TAtlasIdeShortcutTips.Invoked('Atlas.BugReport');
+  TAtlasCommandsServices.CommandInvoked('Atlas.BugReport');
   if Assigned(FOnBugReport) then
   begin
     TAtlasGuard.Run(TAtlasFeature.Menu,
@@ -835,7 +836,7 @@ begin
   begin
     Exit;
   end;
-  TAtlasIdeShortcutTips.Invoked('Atlas.ServerStatus');
+  TAtlasCommandsServices.CommandInvoked('Atlas.ServerStatus');
   TAtlasGuard.Run(TAtlasFeature.Menu,
     procedure
     begin
@@ -845,17 +846,17 @@ end;
 
 procedure TAtlasMainMenu.CounterpartClick(Sender: TObject);
 begin
-  TAtlasIdeShortcutTips.Invoked('Atlas.CounterpartView');
+  TAtlasCommandsServices.CommandInvoked('Atlas.CounterpartView');
   TAtlasGuard.Run(TAtlasFeature.Peek,
     procedure
     begin
-      TAtlasIdeCounterpart.Toggle;
+      ToggleCounterpart;
     end);
 end;
 
 procedure TAtlasMainMenu.SetupClick(Sender: TObject);
 begin
-  TAtlasIdeShortcutTips.Invoked(TAtlasSetupChecklist.cCommandId);
+  TAtlasCommandsServices.CommandInvoked(TAtlasSetupChecklist.cCommandId);
   if Assigned(FOnSetup) then
   begin
     TAtlasGuard.Run(TAtlasFeature.Menu,
@@ -868,7 +869,7 @@ end;
 
 procedure TAtlasMainMenu.KeyMapClick(Sender: TObject);
 begin
-  TAtlasIdeShortcutTips.Invoked(TAtlasIdeKeyMap.cCommandId);
+  TAtlasCommandsServices.CommandInvoked(TAtlasIdeKeyMap.cCommandId);
   if Assigned(FOnKeyMap) then
   begin
     TAtlasGuard.Run(TAtlasFeature.Menu,
@@ -914,7 +915,7 @@ begin
   try
     mToggle := TAtlasToggle(TMenuItem(Sender).Tag);
     // Speichert wie die Optionsseite, gleicht die Strukturhervorhebung ab und zeichnet neu (#604).
-    TAtlasIdeQuickToggles.Switch(ToggleKey(mToggle));
+    SwitchQuickToggle(ToggleKey(mToggle));
   except
     on E: Exception do
       TAtlasGuard.Report(TAtlasFeature.Menu, E);

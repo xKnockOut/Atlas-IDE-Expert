@@ -1,47 +1,24 @@
-﻿/// <summary>Abschnitte des Moduls Prüfregeln im Optionsdialog (#1456) auf den Seiten „Prüfregeln“ und
-/// „Editor“.</summary>
-/// <remarks>Fenster „Atlas-Prüfung“, Prüfen beim Speichern und deren Einstellungen bleiben in Base.
-/// - „Prüfregeln“: Modulschalter, „Folgen prüfen“ im Regel-Editor (#2602), „Regel daraus …“ im Kontextmenü des
-///   Editors (#2609), Sammelkorrektur im Kontextmenü des Fensters (#1352), der Weg zu den Regeln (sie stehen in den
-///   Dialogen der Einstellungsdateien, Projekt und global), Profile, Stand der Baseline mit „neu erzeugen“ und
-///   „löschen“ und die Unterdrückungen je Regel (#909, #97, #147, #1755). Was dafür Dateien oder den Server braucht,
-///   kommt über Hooks (Atlas.IDE.Rules.Shell.SettingsProvider).
-/// - „Editor“: Basislinie aktualisieren, DFM-Eigenschaftsregeln anwenden und die Marke „Wer gibt das frei?“
-///   (#1877) samt „nur Problemfälle“.</remarks>
-unit Atlas.IDE.Rules.Shell.SettingsSection;
+﻿/// <summary>Abschnitt „Prüfregeln“ des Moduls Prüfregeln im Optionsdialog (#1456).</summary>
+/// <remarks>Fenster „Atlas-Prüfung“, Prüfen beim Speichern und deren Einstellungen bleiben in Base. Hier stehen
+/// Modulschalter, „Folgen prüfen“ im Regel-Editor (#2602), „Regel daraus …“ im Kontextmenü des Editors (#2609),
+/// Sammelkorrektur im Kontextmenü des Fensters (#1352), der Weg zu den Regeln (sie stehen in den Dialogen der
+/// Einstellungsdateien, Projekt und global), Profile, Stand der Baseline mit „neu erzeugen“ und „löschen“ und die
+/// Unterdrückungen je Regel (#909, #97, #147, #1755). Was dafür Dateien oder den Server braucht, kommt über
+/// TAtlasRulesChecksHooks.</remarks>
+unit Atlas.IDE.Rules.Settings.Hosting.ChecksSection;
 
 interface
 
 uses
-  System.SysUtils,
   System.Classes,
   Vcl.Controls,
   Vcl.StdCtrls,
-  Atlas.IDE.Base.Core.SettingsSection;
+  Atlas.Vcl.Options.Section,
+  Atlas.IDE.Rules.Settings.Contract;
 
 type
-  /// <summary>Was der Abschnitt „Prüfregeln“ von der IDE-Schicht braucht; nicht gesetzte Haken lassen ihren Knopf
-  /// gesperrt.</summary>
-  TAtlasRulesChecksHooks = record
-    /// <summary>„Projekt-Prüfregeln bearbeiten …“ bzw. „Globale Prüfregeln bearbeiten …“.</summary>
-    OpenProject: TProc;
-    OpenGlobal: TProc;
-    /// <summary>Stand der Baseline des aktiven Projekts als Text; neu erzeugen und löschen liefern danach den
-    /// Stand oder die Meldung.</summary>
-    BaselineInfo: TFunc<string>;
-    BaselineUpdate: TFunc<string>;
-    BaselineDelete: TFunc<string>;
-    /// <summary>Unterdrückungen je Regel als Zeilen.</summary>
-    Suppressions: TFunc<TArray<string>>;
-    /// <summary>„Muster erkennen …“ (#2614): Auswertung und Dialog; nicht gesetzt = Knopf gesperrt.</summary>
-    Patterns: TProc;
-    /// <summary>Ansicht „Baseline“ (#2606) öffnen; nicht gesetzt = Knopf gesperrt.</summary>
-    BaselineView: TProc;
-    /// <summary>Rückfrage vor dem Löschen; nil = Dialog mit Ja/Nein.</summary>
-    Confirm: TFunc<string, Boolean>;
-  end;
-
-  TAtlasRulesChecksSection = class(TAtlasSettingsSection)
+  /// <summary>Abschnitt der Seite „Prüfregeln“; Knöpfe ohne Haken sind gesperrt.</summary>
+  TAtlasRulesChecksSection = class(TAtlasOptionsSection)
   private
     FHooks: TAtlasRulesChecksHooks;
     /// <summary>Besitzer der eigenen Elemente; die Zeilen gehören der Seite.</summary>
@@ -80,12 +57,11 @@ type
   protected
     procedure BuildRows; override;
   public
-    function OwnerId: string; override;
+    /// <summary>Neuer Abschnitt, dessen Knöpfe AHooks rufen.</summary>
+    class function New(const AHooks: TAtlasRulesChecksHooks): TAtlasRulesChecksSection; static;
     function AreaId: string; override;
     destructor Destroy; override;
     procedure Close; override;
-    /// <summary>Rückrufe der Knöpfe.</summary>
-    property Hooks: TAtlasRulesChecksHooks read FHooks write FHooks;
     /// <summary>Knopf zu den Regeln des Projekts.</summary>
     property RulesProjectButton: TButton read FRulesProject;
     /// <summary>Knopf zu den globalen Regeln.</summary>
@@ -106,26 +82,16 @@ type
     property BaselineViewButton: TButton read FBaselineView;
   end;
 
-  TAtlasRulesEditorSection = class(TAtlasSettingsSection)
-  protected
-    procedure BuildRows; override;
-  public
-    function OwnerId: string; override;
-    function AreaId: string; override;
-  end;
-
-const
-  cRulesSettingsOwner = 'atlas.ruleChecks';
-
 implementation
 
 uses
+  System.SysUtils,
   System.UITypes,
   Vcl.Graphics,
   Atlas.Vcl.Forms.Dialog,
   Atlas.Vcl.Controls.ListBox,
-  Atlas.IDE.Rules.Shell.Texts,
-  Atlas.Vcl.Theme.Scaling;
+  Atlas.Vcl.Theme.Scaling,
+  Atlas.IDE.Rules.Settings.Hosting.Texts;
 
 const
   cButtonWidth = 210;
@@ -143,6 +109,12 @@ const
 
 { TAtlasRulesChecksSection }
 
+class function TAtlasRulesChecksSection.New(const AHooks: TAtlasRulesChecksHooks): TAtlasRulesChecksSection;
+begin
+  Result := TAtlasRulesChecksSection.Create;
+  Result.FHooks := AHooks;
+end;
+
 destructor TAtlasRulesChecksSection.Destroy;
 begin
   FreeAndNil(FControls);
@@ -157,22 +129,17 @@ begin
   FreeAndNil(FControls);
   FControls := TComponent.Create(nil);
   FSwitch := ModuleSwitch('ruleChecks.enabled');
-  Switch('rules.preview', TAtlasRulesShellStrings.Text(TAtlasRulesShellTextId.SettingsRulesPreview));
-  Switch('rules.fromExample', TAtlasRulesShellStrings.Text(TAtlasRulesShellTextId.SettingsRuleFromExample));
+  Switch('rules.preview', TAtlasRulesPageStrings.Text(TAtlasRulesPageTextId.RulesPreview));
+  Switch('rules.fromExample', TAtlasRulesPageStrings.Text(TAtlasRulesPageTextId.RuleFromExample));
   AddRulesLinks;
   AddBaseline;
   AddSuppressions;
-  Switch('fix.bulk', TAtlasRulesShellStrings.Text(TAtlasRulesShellTextId.SettingsFixBulk));
-  Switch('problems.reportFalseAlarm', TAtlasRulesShellStrings.Text(TAtlasRulesShellTextId.SettingsReportFalseAlarm));
+  Switch('fix.bulk', TAtlasRulesPageStrings.Text(TAtlasRulesPageTextId.FixBulk));
+  Switch('problems.reportFalseAlarm', TAtlasRulesPageStrings.Text(TAtlasRulesPageTextId.ReportFalseAlarm));
   Switch('ruleChecks.suppressionPatterns',
-    TAtlasRulesShellStrings.Text(TAtlasRulesShellTextId.SettingsSuppressionPatterns));
-  Switch('fix.compilerBulk', TAtlasRulesShellStrings.Text(TAtlasRulesShellTextId.SettingsFixCompilerBulk));
-  Switch('ruleChecks.baselineView', TAtlasRulesShellStrings.Text(TAtlasRulesShellTextId.SettingsBaselineView));
-end;
-
-function TAtlasRulesChecksSection.OwnerId: string;
-begin
-  Result := cRulesSettingsOwner;
+    TAtlasRulesPageStrings.Text(TAtlasRulesPageTextId.SuppressionPatterns));
+  Switch('fix.compilerBulk', TAtlasRulesPageStrings.Text(TAtlasRulesPageTextId.FixCompilerBulk));
+  Switch('ruleChecks.baselineView', TAtlasRulesPageStrings.Text(TAtlasRulesPageTextId.BaselineView));
 end;
 
 function TAtlasRulesChecksSection.AreaId: string;
@@ -222,11 +189,11 @@ var
 begin
   // Die Regeln stehen in atlas.json des Projekts und in settings.json („Weitere globale Einstellungen“), mit
   // einem Knoten je Gruppe; hier nur der Weg dorthin.
-  Host.AddHint(TAtlasRulesShellStrings.Text(TAtlasRulesShellTextId.RulesGlobalNote), cHintHeight);
+  Host.AddHint(TAtlasRulesPageStrings.Text(TAtlasRulesPageTextId.RulesGlobalNote), cHintHeight);
   mRow := AddRow(cRowHeight);
-  FRulesProject := AddButton(mRow, TAtlasRulesShellStrings.Text(TAtlasRulesShellTextId.RulesProjectButton), 0,
+  FRulesProject := AddButton(mRow, TAtlasRulesPageStrings.Text(TAtlasRulesPageTextId.RulesProjectButton), 0,
     RulesLinkClick);
-  FRulesGlobal := AddButton(mRow, TAtlasRulesShellStrings.Text(TAtlasRulesShellTextId.RulesGlobalButton), cButtonGap,
+  FRulesGlobal := AddButton(mRow, TAtlasRulesPageStrings.Text(TAtlasRulesPageTextId.RulesGlobalButton), cButtonGap,
     RulesLinkClick);
   FRulesProject.Enabled := Assigned(FHooks.OpenProject);
   FRulesGlobal.Enabled := Assigned(FHooks.OpenGlobal);
@@ -238,36 +205,36 @@ var
   mTitle: TLabel;
 begin
   // Profile gelten je Projekt (atlas.json), die Baseline je Projekt.
-  Title(TAtlasRulesShellStrings.Text(TAtlasRulesShellTextId.RulesProfilesNode));
-  Host.AddHint(TAtlasRulesShellStrings.Text(TAtlasRulesShellTextId.RulesProfilesText), cHintHeight);
+  Title(TAtlasRulesPageStrings.Text(TAtlasRulesPageTextId.RulesProfilesNode));
+  Host.AddHint(TAtlasRulesPageStrings.Text(TAtlasRulesPageTextId.RulesProfilesText), cHintHeight);
   mRow := AddRow(cTitleRowHeight);
   mTitle := TLabel.Create(FControls);
   mTitle.Parent := mRow;
   TAtlasControlScaling.Place(mTitle, 0, 2, cInfoWidth, cInfoHeight);
   mTitle.ShowAccelChar := False;
   mTitle.Font.Style := [TFontStyle.fsBold];
-  mTitle.Caption := TAtlasRulesShellStrings.Text(TAtlasRulesShellTextId.ServerPageBaselineTitle);
+  mTitle.Caption := TAtlasRulesPageStrings.Text(TAtlasRulesPageTextId.BaselineTitle);
   mRow := AddRow(cRowHeight);
   FBaselineInfo := TLabel.Create(FControls);
   FBaselineInfo.Parent := mRow;
   TAtlasControlScaling.Place(FBaselineInfo, 0, cInfoTop, cInfoWidth, cInfoHeight);
   FBaselineInfo.ShowAccelChar := False;
-  FBaselineInfo.Caption := TAtlasRulesShellStrings.Text(TAtlasRulesShellTextId.ServerPageBaselineNone);
+  FBaselineInfo.Caption := TAtlasRulesPageStrings.Text(TAtlasRulesPageTextId.BaselineNone);
   if Assigned(FHooks.BaselineInfo) then
   begin
     FBaselineInfo.Caption := FHooks.BaselineInfo();
   end;
   mRow := AddRow(cRowHeight);
-  FBaselineUpdate := AddButton(mRow, TAtlasRulesShellStrings.Text(TAtlasRulesShellTextId.ServerPageBaselineUpdate), 0,
+  FBaselineUpdate := AddButton(mRow, TAtlasRulesPageStrings.Text(TAtlasRulesPageTextId.BaselineUpdateButton), 0,
     BaselineClick);
-  FBaselineDelete := AddButton(mRow, TAtlasRulesShellStrings.Text(TAtlasRulesShellTextId.ServerPageBaselineDelete),
+  FBaselineDelete := AddButton(mRow, TAtlasRulesPageStrings.Text(TAtlasRulesPageTextId.BaselineDelete),
     cButtonGap,
     BaselineClick);
   FBaselineUpdate.Enabled := Assigned(FHooks.BaselineUpdate);
   FBaselineDelete.Enabled := Assigned(FHooks.BaselineDelete);
   // Ansicht „Baseline“ (#2606): Abbauplan und Verlauf der Baseline in einem Fenster.
   mRow := AddRow(cRowHeight);
-  FBaselineView := AddButton(mRow, TAtlasRulesShellStrings.Text(TAtlasRulesShellTextId.ServerPageBaselineView), 0,
+  FBaselineView := AddButton(mRow, TAtlasRulesPageStrings.Text(TAtlasRulesPageTextId.BaselineViewButton), 0,
     BaselineViewClick);
   FBaselineView.Enabled := Assigned(FHooks.BaselineView);
 end;
@@ -277,18 +244,18 @@ var
   mRow: TWinControl;
 begin
   // Unterdrückungen „lsp-ignore“ je Regel (#147, nur Anzeige); gefüllt erst auf Klick (startet AtlasServer.exe).
-  Title(TAtlasRulesShellStrings.Text(TAtlasRulesShellTextId.ServerPageSuppressionsTitle));
+  Title(TAtlasRulesPageStrings.Text(TAtlasRulesPageTextId.SuppressionsTitle));
   mRow := AddRow(cSuppressionsHeight);
   FSuppressions := TAtlasListBox.Create(FControls);
   FSuppressions.Parent := mRow;
   FSuppressions.Align := alClient;
   mRow := AddRow(cRowHeight);
   FSuppressionsRefresh := AddButton(mRow,
-    TAtlasRulesShellStrings.Text(TAtlasRulesShellTextId.ServerPageSuppressionsRefresh), 0,
+    TAtlasRulesPageStrings.Text(TAtlasRulesPageTextId.SuppressionsRefresh), 0,
     SuppressionsClick);
   FSuppressionsRefresh.Enabled := Assigned(FHooks.Suppressions);
   // Muster in den Unterdrückungen und der Baseline (#2614): derselbe Weg, der Dialog zeigt die Gruppen.
-  FPatterns := AddButton(mRow, TAtlasRulesShellStrings.Text(TAtlasRulesShellTextId.ServerPagePatterns), cButtonGap,
+  FPatterns := AddButton(mRow, TAtlasRulesPageStrings.Text(TAtlasRulesPageTextId.Patterns), cButtonGap,
     PatternsClick);
   FPatterns.Enabled := Assigned(FHooks.Patterns);
 end;
@@ -319,7 +286,7 @@ begin
   end
   else if Assigned(FHooks.BaselineDelete) and
     TAtlasDialog.Confirmed(FHooks.Confirm,
-      TAtlasRulesShellStrings.Text(TAtlasRulesShellTextId.ServerPageBaselineDeleteConfirm))
+      TAtlasRulesPageStrings.Text(TAtlasRulesPageTextId.BaselineDeleteConfirm))
   then
   begin
     FBaselineInfo.Caption := FHooks.BaselineDelete();
@@ -360,27 +327,6 @@ begin
   begin
     FHooks.BaselineView();
   end;
-end;
-
-{ TAtlasRulesEditorSection }
-
-procedure TAtlasRulesEditorSection.BuildRows;
-begin
-  Switch('baseline.update', TAtlasRulesShellStrings.Text(TAtlasRulesShellTextId.SettingsBaselineUpdate));
-  Switch('dfmRules.apply', TAtlasRulesShellStrings.Text(TAtlasRulesShellTextId.SettingsDfmPropertyRules));
-  Switch('editor.ownershipHints', TAtlasRulesShellStrings.Text(TAtlasRulesShellTextId.SettingsOwnershipHints));
-  Switch('editor.ownershipHints.onlyProblems',
-    TAtlasRulesShellStrings.Text(TAtlasRulesShellTextId.SettingsOwnershipHintsOnlyProblems));
-end;
-
-function TAtlasRulesEditorSection.OwnerId: string;
-begin
-  Result := cRulesSettingsOwner;
-end;
-
-function TAtlasRulesEditorSection.AreaId: string;
-begin
-  Result := 'Editor';
 end;
 
 end.

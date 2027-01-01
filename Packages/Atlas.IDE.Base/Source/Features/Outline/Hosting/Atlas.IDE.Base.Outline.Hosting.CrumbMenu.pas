@@ -51,15 +51,20 @@ type
       const ALines: TArray<string>): TAtlasCrumbMenuFile; static;
   end;
 
+  /// <summary>Kontextmenü an den Gliedern; gehört der Brotkrumenleiste und geht mit ihr.</summary>
   TAtlasIdeCrumbMenu = class
-  private class var
+  private
+    FHooks: TAtlasCrumbMenuHooks;
+    /// <summary>Zuletzt gezeigtes Menü; lebt bis zum nächsten.</summary>
     FState: TObject;
   public
-    /// <summary>Menü für Glied AIndex aus ACrumbs an der Bildschirmstelle APoint.</summary>
-    class procedure Show(const APoint: TPoint; const AFile: TAtlasCrumbMenuFile; const ACrumbs: TAtlasCrumbs;
-      AIndex: Integer; const AHooks: TAtlasCrumbMenuHooks); static;
+    /// <summary>AHooks: Umbenennen, Verwendungen und Formulartext aus der Komposition.</summary>
+    constructor Create(const AHooks: TAtlasCrumbMenuHooks);
     /// <summary>Gibt das zuletzt gezeigte Menü frei.</summary>
-    class procedure Release; static;
+    destructor Destroy; override;
+    /// <summary>Menü für Glied AIndex aus ACrumbs an der Bildschirmstelle APoint.</summary>
+    procedure Show(const APoint: TPoint; const AFile: TAtlasCrumbMenuFile; const ACrumbs: TAtlasCrumbs;
+      AIndex: Integer);
   end;
 
 implementation
@@ -312,21 +317,28 @@ end;
 
 { TAtlasIdeCrumbMenu }
 
-class procedure TAtlasIdeCrumbMenu.Show(const APoint: TPoint; const AFile: TAtlasCrumbMenuFile;
-  const ACrumbs: TAtlasCrumbs; AIndex: Integer; const AHooks: TAtlasCrumbMenuHooks);
+constructor TAtlasIdeCrumbMenu.Create(const AHooks: TAtlasCrumbMenuHooks);
 begin
-  Release;
+  inherited Create;
+  FHooks := AHooks;
+end;
+
+destructor TAtlasIdeCrumbMenu.Destroy;
+begin
+  FreeAndNil(FState);
+  inherited Destroy;
+end;
+
+procedure TAtlasIdeCrumbMenu.Show(const APoint: TPoint; const AFile: TAtlasCrumbMenuFile;
+  const ACrumbs: TAtlasCrumbs; AIndex: Integer);
+begin
+  FreeAndNil(FState);
   if (AIndex < 0) or (AIndex > High(ACrumbs)) then
   begin
     Exit;
   end;
-  FState := TCrumbMenuState.Create(AFile, ACrumbs, AIndex, AHooks);
+  FState := TCrumbMenuState.Create(AFile, ACrumbs, AIndex, FHooks);
   TCrumbMenuState(FState).Popup(APoint);
-end;
-
-class procedure TAtlasIdeCrumbMenu.Release;
-begin
-  FreeAndNil(FState);
 end;
 
 end.

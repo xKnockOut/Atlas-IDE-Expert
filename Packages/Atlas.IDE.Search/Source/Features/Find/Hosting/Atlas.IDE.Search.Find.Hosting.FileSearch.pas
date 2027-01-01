@@ -11,7 +11,8 @@
 ///   TAtlasMainThread in den Hauptthread; die IDE bleibt bedienbar
 ///   (Einfrier-Wächter #501). Ein neuer Start, Cancel oder Stop beendet die
 ///   laufende Suche; Meldungen einer beendeten Suche fallen weg (Nummer des
-///   Laufs). Stop wartet auf den Thread (beim Entladen).
+///   Laufs). Stop wartet auf den Thread, ebenso die Freigabe; danach prüft
+///   Eingereihtes die Marke und lässt das Objekt in Ruhe.
 /// - Dateimasken (#2287): Start filtert die Dateien mit AQuery.FileMasks (Pfadmasken
 ///   relativ zu BaseDirOf); die ausgelassenen zählt MaskSkipped der Zusammenfassung.
 /// Nur im Hauptthread aufrufen.</remarks>
@@ -22,9 +23,11 @@ interface
 uses
   System.SysUtils,
   System.Classes,
+  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.IDE.Search.Find.Contract;
 
 type
+  /// <summary>Suche in Dateien im Hintergrund, höchstens eine zugleich.</summary>
   TAtlasIdeFileSearch = class
   private type
     TWorker = class(TThread)
@@ -33,25 +36,34 @@ type
       FQuery: TAtlasSearchQuery;
       FRun: Integer;
       FMaskSkipped: Integer;
+      FOwner: TAtlasIdeFileSearch;
+      FAlive: IAtlasRequestAlive;
     protected
       procedure Execute; override;
     public
-      /// <summary>Arbeiter für den Lauf ARun mit den Quellen ASources, der Suche AQuery und AMaskSkipped
-      /// Dateien.</summary>
-      constructor Create(const ASources: TArray<TAtlasSearchSource>; const AQuery: TAtlasSearchQuery;
-        ARun, AMaskSkipped: Integer);
+      /// <summary>Arbeiter für den aktuellen Lauf von AOwner mit den Quellen ASources, der Suche AQuery und
+      /// AMaskSkipped durch Masken ausgelassenen Dateien.</summary>
+      constructor Create(AOwner: TAtlasIdeFileSearch; const ASources: TArray<TAtlasSearchSource>;
+        const AQuery: TAtlasSearchQuery; AMaskSkipped: Integer);
     end;
-  private class var
+  private
+    // Gilt bis zur Freigabe; was der Thread eingereiht hat, prüft sie zuerst.
+    FAlive: IAtlasRequestAlive;
     FWorker: TWorker;
     FRun: Integer;
     FOnFound: TProc<TAtlasFileHits>;
     FOnDone: TProc<TAtlasFileSearchSummary>;
     /// <summary>Treffer einer Datei aus dem Lauf ARun; ältere Läufe werden verworfen.</summary>
-    class procedure Found(ARun: Integer; const AHits: TAtlasFileHits); static;
+    procedure Found(ARun: Integer; const AHits: TAtlasFileHits);
     /// <summary>Ende des Laufs ARun mit der Zusammenfassung ASummary; ältere Läufe werden verworfen.</summary>
-    class procedure Done(ARun: Integer; const ASummary: TAtlasFileSearchSummary); static;
-    class procedure Finish; static;
+    procedure Done(ARun: Integer; const ASummary: TAtlasFileSearchSummary);
+    /// <summary>Fertigen Thread freigeben, Rückrufe vergessen.</summary>
+    procedure Finish;
   public
+    /// <summary>Suche ohne laufenden Thread.</summary>
+    constructor Create;
+    /// <summary>Wie Stop; danach erreicht keine Meldung des Threads mehr etwas.</summary>
+    destructor Destroy; override;
     /// <summary>Dateien des Bereichs; leer, wenn es keine gibt (kein Projekt).</summary>
     class function FilesOf(AScope: TAtlasSearchScope): TArray<string>; static;
     /// <summary>Basisordner für Pfadmasken: Projektgruppe (und offene Dateien) der Ordner der .groupproj, ohne
@@ -60,14 +72,14 @@ type
     /// <summary>Text aller offenen Puffer.</summary>
     class function Buffers: TArray<TAtlasSearchSource>; static;
     /// <summary>Suche in AFiles beginnen (AFirst zuerst); False ohne durchsuchbare Datei.</summary>
-    class function Start(const AFiles: TArray<string>; const AFirst: string; const AQuery: TAtlasSearchQuery;
-      const AOnFound: TProc<TAtlasFileHits>; const AOnDone: TProc<TAtlasFileSearchSummary>): Boolean; static;
+    function Start(const AFiles: TArray<string>; const AFirst: string; const AQuery: TAtlasSearchQuery;
+      const AOnFound: TProc<TAtlasFileHits>; const AOnDone: TProc<TAtlasFileSearchSummary>): Boolean;
     /// <summary>Laufende Suche abbrechen; das Ende meldet sie mit Cancelled.</summary>
-    class procedure Cancel; static;
+    procedure Cancel;
     /// <summary>Abbrechen, auf den Thread warten, keine Meldungen mehr (Entladen, Einstellung aus).</summary>
-    class procedure Stop; static;
+    procedure Stop;
     /// <summary>Läuft gerade eine Suche über Dateien?</summary>
-    class function Running: Boolean; static;
+    function Running: Boolean;
   end;
 
 implementation
@@ -76,19 +88,20 @@ uses
   System.IOUtils,
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.IDE.Search.Find.Hosting.Services;
 
 { TAtlasIdeFileSearch.TWorker }
 
-constructor TAtlasIdeFileSearch.TWorker.Create(const ASources: TArray<TAtlasSearchSource>;
-  const AQuery: TAtlasSearchQuery; ARun, AMaskSkipped: Integer);
+constructor TAtlasIdeFileSearch.TWorker.Create(AOwner: TAtlasIdeFileSearch;
+  const ASources: TArray<TAtlasSearchSource>; const AQuery: TAtlasSearchQuery; AMaskSkipped: Integer);
 begin
+  FOwner := AOwner;
+  FAlive := AOwner.FAlive;
   FSources := ASources;
   FMaskSkipped := AMaskSkipped;
   FQuery := AQuery;
-  FRun := ARun;
+  FRun := AOwner.FRun;
   FreeOnTerminate := False;
   inherited Create(False);
 end;
@@ -97,9 +110,14 @@ procedure TAtlasIdeFileSearch.TWorker.Execute;
 var
   mSummary: TAtlasFileSearchSummary;
   mRun: Integer;
+  mOwner: TAtlasIdeFileSearch;
+  mAlive: IAtlasRequestAlive;
 begin
   try
+    // Eingereihtes kann den Thread überleben: nur lokale Werte, nie Felder von Self.
     mRun := FRun;
+    mOwner := FOwner;
+    mAlive := FAlive;
     try
       mSummary := FindLogic.RunFiles(FSources, FQuery, FindLogic.DiskLoader(),
         function: Boolean
@@ -111,7 +129,10 @@ begin
           TAtlasMainThread.Queue(TAtlasFeature.Search,
             procedure
             begin
-              TAtlasIdeFileSearch.Found(mRun, AHits);
+              if mAlive.Alive then
+              begin
+                mOwner.Found(mRun, AHits);
+              end;
             end);
         end);
     except
@@ -126,7 +147,10 @@ begin
     TAtlasMainThread.Queue(TAtlasFeature.Search,
       procedure
       begin
-        TAtlasIdeFileSearch.Done(mRun, mSummary);
+        if mAlive.Alive then
+        begin
+          mOwner.Done(mRun, mSummary);
+        end;
       end);
   except
     on E: Exception do
@@ -135,8 +159,6 @@ begin
     end;
   end;
 end;
-
-{ TAtlasIdeFileSearch }
 
 procedure AddModuleFiles(const AModule: IOTAModule; var AFiles: TArray<string>);
 var
@@ -198,7 +220,23 @@ end;
 
 { TAtlasIdeFileSearch }
 
-class procedure TAtlasIdeFileSearch.Found(ARun: Integer; const AHits: TAtlasFileHits);
+constructor TAtlasIdeFileSearch.Create;
+begin
+  inherited Create;
+  FAlive := TAtlasRequestAlive.Create;
+end;
+
+destructor TAtlasIdeFileSearch.Destroy;
+begin
+  if FAlive <> nil then
+  begin
+    FAlive.Kill;
+  end;
+  Stop;
+  inherited Destroy;
+end;
+
+procedure TAtlasIdeFileSearch.Found(ARun: Integer; const AHits: TAtlasFileHits);
 begin
   if (ARun = FRun) and Assigned(FOnFound) then
   begin
@@ -206,7 +244,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeFileSearch.Done(ARun: Integer; const ASummary: TAtlasFileSearchSummary);
+procedure TAtlasIdeFileSearch.Done(ARun: Integer; const ASummary: TAtlasFileSearchSummary);
 var
   mOnDone: TProc<TAtlasFileSearchSummary>;
 begin
@@ -222,8 +260,7 @@ begin
   end;
 end;
 
-/// <summary>Fertigen Thread freigeben, Rückrufe vergessen.</summary>
-class procedure TAtlasIdeFileSearch.Finish;
+procedure TAtlasIdeFileSearch.Finish;
 begin
   if FWorker <> nil then
   begin
@@ -334,7 +371,7 @@ begin
   end;
 end;
 
-class function TAtlasIdeFileSearch.Start(const AFiles: TArray<string>; const AFirst: string;
+function TAtlasIdeFileSearch.Start(const AFiles: TArray<string>; const AFirst: string;
   const AQuery: TAtlasSearchQuery; const AOnFound: TProc<TAtlasFileHits>;
   const AOnDone: TProc<TAtlasFileSearchSummary>): Boolean;
 var
@@ -353,10 +390,10 @@ begin
   Inc(FRun);
   FOnFound := AOnFound;
   FOnDone := AOnDone;
-  FWorker := TWorker.Create(mSources, AQuery, FRun, mMaskSkipped);
+  FWorker := TWorker.Create(Self, mSources, AQuery, mMaskSkipped);
 end;
 
-class procedure TAtlasIdeFileSearch.Cancel;
+procedure TAtlasIdeFileSearch.Cancel;
 begin
   if FWorker <> nil then
   begin
@@ -364,14 +401,14 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeFileSearch.Stop;
+procedure TAtlasIdeFileSearch.Stop;
 begin
   // Neue Nummer: Was der Thread noch einreiht, fällt weg.
   Inc(FRun);
   Finish;
 end;
 
-class function TAtlasIdeFileSearch.Running: Boolean;
+function TAtlasIdeFileSearch.Running: Boolean;
 begin
   Result := (FWorker <> nil) and not FWorker.Finished;
 end;

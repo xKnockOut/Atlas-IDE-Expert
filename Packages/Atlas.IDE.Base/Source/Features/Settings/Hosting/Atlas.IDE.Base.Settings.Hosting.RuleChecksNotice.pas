@@ -5,7 +5,7 @@
 /// Prüfregeln fest, ist das Modul Prüfregeln (ruleChecks.enabled) aber aus,
 /// kommt einmal je atlas.json und Sitzung ein Hinweis mit „Prüfregeln
 /// einschalten“ (Quelle ruleChecks der Benachrichtigungszentrale). Der Knopf
-/// schaltet wie der Schnellschalter um (TAtlasIdeQuickToggles). Gehört zum
+/// schaltet wie der Schnellschalter um (Methodenreferenz der Shell). Gehört zum
 /// Kern, nicht zum Modul Prüfregeln: Er meldet sich gerade, wenn das Modul aus
 /// ist. Beim Start gilt ein schon geladenes Projekt als eben geöffnet.</remarks>
 unit Atlas.IDE.Base.Settings.Hosting.RuleChecksNotice;
@@ -38,6 +38,8 @@ type
     FNotifierRef: IOTAIDENotifier;
     FNotifierIndex: Integer;
     FToast: TAtlasNoticeWindow;
+    /// <summary>Schaltet den Schnellschalter mit dem Schlüssel um.</summary>
+    FSwitch: TProc<string>;
     /// <summary>Projekt AFileName geöffnet: zeigt den Hinweis, wenn es Prüfregeln festlegt und das Modul aus
     /// ist.</summary>
     procedure Opened(const AFileName: string);
@@ -47,11 +49,12 @@ type
     class function IsProjectFile(const AFileName: string): Boolean; static;
     /// <summary>True, wenn die Datei AFileName existiert.</summary>
     class function ConfigExists(const AFileName: string): Boolean; static;
-    /// <summary>Schaltet das Modul Prüfregeln ein, falls es noch aus ist.</summary>
-    class procedure TurnOn; static;
+    /// <summary>Aktion „Prüfregeln einschalten“ über ASwitch, falls das Modul noch aus ist. Hängt nicht am Objekt: Der
+    /// Eintrag der Benachrichtigungszentrale überlebt es.</summary>
+    class function TurnOn(const ASwitch: TProc<string>): TProc; static;
   public
-    /// <summary>Meldet den Notifier bei der IDE an.</summary>
-    constructor Create;
+    /// <summary>Meldet den Notifier bei der IDE an; ASwitch schaltet einen Schnellschalter um (Schlüssel).</summary>
+    constructor Create(const ASwitch: TProc<string>);
     destructor Destroy; override;
   end;
 
@@ -68,7 +71,6 @@ uses
   Atlas.Plugin.Notifications.Sources,
   Atlas.IDE.Base.Settings.Hosting.Services,
   Atlas.ToolsApi.Theme.Style,
-  Atlas.IDE.Base.Settings.Hosting.QuickToggles,
   Atlas.Vcl.Popup.Window,
   Atlas.IDE.Base.Settings.Hosting.Texts;
 
@@ -108,13 +110,14 @@ end;
 
 { TAtlasIdeRuleChecksNotice }
 
-constructor TAtlasIdeRuleChecksNotice.Create;
+constructor TAtlasIdeRuleChecksNotice.Create(const ASwitch: TProc<string>);
 var
   mServices: IOTAServices;
   mModules: IOTAModuleServices;
   mGroup: IOTAProjectGroup;
 begin
   inherited Create;
+  FSwitch := ASwitch;
   FCore := TAtlasRuleChecksNotice.Create;
   FNotifierIndex := -1;
   if Supports(BorlandIDEServices, IOTAServices, mServices) then
@@ -189,13 +192,15 @@ end;
 procedure TAtlasIdeRuleChecksNotice.Show(const AProjectFile: string);
 var
   mTitle, mText, mCaption: string;
+  mTurnOn: TProc;
   mArea: TRect;
 begin
   mTitle := TAtlasSettingsStrings.Text(TAtlasSettingsTextId.RuleChecksNoticeTitle);
   mText := TAtlasSettingsStrings.Fmt(TAtlasSettingsTextId.RuleChecksNoticeText, [ExtractFileName(AProjectFile)]);
   mCaption := TAtlasSettingsStrings.Text(TAtlasSettingsTextId.RuleChecksTurnOn);
+  mTurnOn := TurnOn(FSwitch);
   if TAtlasNotificationCenter.Default.Notify(TAtlasNotificationSources.cRuleChecks, TAtlasNotificationSeverity.Info,
-    mTitle, mText, [TAtlasNotificationCenter.Action(mCaption, TurnOn)]) <> TAtlasNotificationMode.Show then
+    mTitle, mText, [TAtlasNotificationCenter.Action(mCaption, mTurnOn)]) <> TAtlasNotificationMode.Show then
   begin
     Exit;
   end;
@@ -207,7 +212,7 @@ begin
       begin
         if AIndex = 0 then
         begin
-          TurnOn;
+          mTurnOn();
         end;
       end;
   end;
@@ -235,13 +240,20 @@ begin
   Result := TFile.Exists(AFileName);
 end;
 
-class procedure TAtlasIdeRuleChecksNotice.TurnOn;
+class function TAtlasIdeRuleChecksNotice.TurnOn(const ASwitch: TProc<string>): TProc;
+var
+  mSwitch: TProc<string>;
 begin
-  // Schon eingeschaltet (z. B. über die Optionsseite): nicht wieder ausschalten.
-  if not TAtlasSettingsHost.ModuleOn(cModule) then
-  begin
-    TAtlasIdeQuickToggles.Switch(cSwitchKey);
-  end;
+  mSwitch := ASwitch;
+  Result :=
+    procedure
+    begin
+      // Schon eingeschaltet (z. B. über die Optionsseite): nicht wieder ausschalten.
+      if not TAtlasSettingsHost.ModuleOn(cModule) then
+      begin
+        mSwitch(cSwitchKey);
+      end;
+    end;
 end;
 
 end.

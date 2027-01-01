@@ -69,7 +69,7 @@ uses
   Atlas.IDE.Tests.Testing.Hosting.SettingsSection,
   Atlas.IDE.Bookmarks.Marks.Hosting.SettingsSection,
   Atlas.IDE.Debugger.Debug.Hosting.SettingsSection,
-  Atlas.IDE.Rules.Shell.SettingsSection,
+  Atlas.IDE.Rules.Settings.Hosting.EditorSection,
   Atlas.IDE.Assistants.Access.Hosting.SettingsSection,
   Atlas.IDE.Assistants.Ai.Hosting.SettingsSection,
   Atlas.IDE.Tracker.Issues.Hosting.SettingsSection.TestSupport,

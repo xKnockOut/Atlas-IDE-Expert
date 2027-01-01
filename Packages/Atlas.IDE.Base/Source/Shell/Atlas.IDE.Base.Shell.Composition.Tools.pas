@@ -1,16 +1,16 @@
-﻿/// <summary>Teil der Kompositionswurzel für Werkzeuge mit eigenem Fenster oder Menü (#227, #625, #479, #520).</summary>
+﻿/// <summary>Teil der Kompositionswurzel für Werkzeuge mit eigenem Fenster oder Menü (#625, #479, #520).</summary>
 /// <remarks>
-/// Werkzeuge mit eigenem Fenster oder Menü: Hauptmenü Atlas (#227), Einrichtung mit Prüfliste (#625),
+/// Werkzeuge mit eigenem Fenster oder Menü: Einrichtung mit Prüfliste (#625),
 /// Diagnosemodus (#479), Tastenkürzel-Übersicht (#520), gemeinsame Zählung je Befehl (#600, #757),
 /// Tastenkürzel-Tipps (#600), Update-Prüfung (#495) und
-/// „Symbol umbenennen…“ (#397); Untermenü Atlas in der Projektverwaltung (#1817).</remarks>
+/// „Symbol umbenennen…“ (#397); Untermenü Atlas in der Projektverwaltung (#1817).
+/// Das Hauptmenü Atlas (#227) setzt Atlas.IDE.Base.Shell.Composition.Menu zusammen.</remarks>
 unit Atlas.IDE.Base.Shell.Composition.Tools;
 
 interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Base.Shell.MainMenu,
   Atlas.IDE.Base.Setup.Hosting.Checklist,
   Atlas.IDE.Base.Core.Diagnostics.Timing,
   Atlas.IDE.Base.Commands.Hosting.KeyMap,
@@ -18,8 +18,6 @@ uses
   Atlas.IDE.Base.Commands.Hosting.ShortcutTips,
   Atlas.Vcl.Updates.Service;
 
-/// <summary>Hauptmenü Atlas mit Schnellschaltern und Einstellungen; nil ohne.</summary>
-function MainMenu: TAtlasMainMenu;
 /// <summary>Einrichtung mit Prüfliste und Statuszeile; nil ohne.</summary>
 function Setup: TAtlasIdeSetupChecklist;
 /// <summary>Diagnosemodus mit Fenster, Taste und Statuszeile; nil ohne.</summary>
@@ -35,12 +33,6 @@ function ShortcutTips: TAtlasIdeShortcutTips;
 function Updates: TAtlasIdeUpdates;
 /// <summary>„Symbol umbenennen…“ (#397) aus Menü und Palette.</summary>
 procedure RenameSymbol;
-/// <summary>Hauptmenü „Atlas“ (#227) anlegen und seine Haken setzen.</summary>
-procedure StartMainMenu;
-/// <summary>Hauptmenü „Atlas“ (#227) freigeben.</summary>
-procedure StopMainMenu;
-/// <summary>Läuft das Hauptmenü „Atlas“ (#227)?</summary>
-function MainMenuStarted: Boolean;
 /// <summary>Untermenü Atlas im Kontextmenü der Projektverwaltung (#1817); „Mit Atlas prüfen“ geht an das Fenster
 /// „Atlas-Prüfung“.</summary>
 procedure StartProjectMenu;
@@ -71,6 +63,8 @@ procedure StartKeyMap;
 procedure StopKeyMap;
 /// <summary>Läuft die Tastenkürzel-Übersicht (#520)?</summary>
 function KeyMapStarted: Boolean;
+/// <summary>Tastenkürzel-Übersicht (#520) mit allen Kürzeln zeigen; ohne Übersicht nichts.</summary>
+procedure ShowAllKeys;
 /// <summary>Zählung je Befehl (#600, #757) anlegen; nach dem Zurücksetzen erfahren es auch die Module.</summary>
 procedure StartCommandUsage;
 /// <summary>Zählung je Befehl (#600, #757) freigeben.</summary>
@@ -95,7 +89,6 @@ function UpdatesStarted: Boolean;
 implementation
 
 uses
-  System.JSON,
   Atlas.Plugin.Updates.Check,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,
@@ -121,18 +114,13 @@ const
   cServerCommandTimeoutMs = 30000;
 
 var
-  MainMenuInstance: TAtlasMainMenu;
   SetupInstance: TAtlasIdeSetupChecklist;
   DiagnosticModeInstance: TAtlasIdeDiagnosticMode;
   KeyMapInstance: TAtlasIdeKeyMap;
   CommandUsageInstance: TAtlasIdeCommandUsage;
   ShortcutTipsInstance: TAtlasIdeShortcutTips;
   UpdatesInstance: TAtlasIdeUpdates;
-
-function MainMenu: TAtlasMainMenu;
-begin
-  Result := MainMenuInstance;
-end;
+  ProjectMenuInstance: TAtlasIdeProjectMenu;
 
 function Setup: TAtlasIdeSetupChecklist;
 begin
@@ -174,55 +162,6 @@ begin
     TAtlasUnopenedPolicies.FromSetting(PluginSettings.Current.OpenForEdits), Warnings());
 end;
 
-/// <summary>Fortschritt im Menütitel nur, wenn er nicht ins Statusfeld gehört (IndexProgressPlace).</summary>
-function MenuProgress: string;
-begin
-  Result := '';
-  if (Manager <> nil) and PluginSettings.Current.IndexProgressInMenu then
-  begin
-    Result := Manager.ServerProgress;
-  end;
-end;
-
-procedure StartMainMenu;
-begin
-  MainMenuInstance := TAtlasMainMenu.Create(MenuProgress,
-    procedure(ACommand: string; ADone: TProc<TJSONValue>)
-    begin
-      ExecuteServerCommand(ACommand, ADone);
-    end,
-    Warnings());
-  MainMenuInstance.OnBugReport := CreateBugReport;
-  MainMenuInstance.OnServerStatus := ShowServerWindow;
-  MainMenuInstance.OnRename := RenameSymbol;
-  MainMenuInstance.OnSetup :=
-    procedure
-    begin
-      if SetupInstance <> nil then
-      begin
-        SetupInstance.ShowWindow;
-      end;
-    end;
-  MainMenuInstance.OnKeyMap :=
-    procedure
-    begin
-      if KeyMapInstance <> nil then
-      begin
-        KeyMapInstance.ShowWindow;
-      end;
-    end;
-end;
-
-procedure StopMainMenu;
-begin
-  FreeAndNil(MainMenuInstance);
-end;
-
-function MainMenuStarted: Boolean;
-begin
-  Result := MainMenuInstance <> nil;
-end;
-
 procedure CheckProjectFiles(AFiles: TArray<string>);
 begin
   TAtlasGuard.Run(TAtlasFeature.Problems,
@@ -239,17 +178,21 @@ end;
 
 procedure StartProjectMenu;
 begin
-  TAtlasIdeProjectMenu.Install(CheckProjectFiles, ProjectCheckVisible);
+  if not ProjectMenuStarted then
+  begin
+    FreeAndNil(ProjectMenuInstance);
+    ProjectMenuInstance := TAtlasIdeProjectMenu.Create(CheckProjectFiles, ProjectCheckVisible);
+  end;
 end;
 
 procedure StopProjectMenu;
 begin
-  TAtlasIdeProjectMenu.Uninstall;
+  FreeAndNil(ProjectMenuInstance);
 end;
 
 function ProjectMenuStarted: Boolean;
 begin
-  Result := TAtlasIdeProjectMenu.Installed;
+  Result := (ProjectMenuInstance <> nil) and ProjectMenuInstance.Installed;
 end;
 
 /// <summary>Server starten bzw. neu starten aus der Prüfliste; False ohne Manager.</summary>
@@ -350,6 +293,14 @@ begin
   Result := KeyMapInstance <> nil;
 end;
 
+procedure ShowAllKeys;
+begin
+  if KeyMapInstance <> nil then
+  begin
+    KeyMapInstance.ShowAll;
+  end;
+end;
+
 /// <summary>Zählung zurückgesetzt (#757): an jeden IAtlasCommandUsageListener der laufenden Module.</summary>
 procedure UsageResetInModules;
 var
@@ -397,7 +348,7 @@ end;
 
 procedure StartShortcutTips;
 begin
-  ShortcutTipsInstance := TAtlasIdeShortcutTips.Create(CommandUsageInstance);
+  ShortcutTipsInstance := TAtlasIdeShortcutTips.Create(CommandUsageInstance, ShowAllKeys);
   ApplyShortcutTipsCounting;
 end;
 

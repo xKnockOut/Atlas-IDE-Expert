@@ -15,19 +15,22 @@ uses
   Atlas.Plugin.Status.Registry;
 
 type
+  /// <summary>Hält die Zeile im Statusfeld; mit der Freigabe ist sie weg.</summary>
   TAtlasIdeExperimental = class
   public const
     cStatusId = 'atlas.experimental';
     cStatusOrder = 90;
-  private class var
+  private
     FLine: TAtlasStatusLine;
     FLineRef: IAtlasStatusItem;
     FLast: string;
+    /// <summary>Nimmt die Zeile aus dem Statusfeld; ohne Zeile nichts.</summary>
+    procedure RemoveLine;
   public
+    /// <summary>Entfernt die Zeile.</summary>
+    destructor Destroy; override;
     /// <summary>Nach jeder Änderung der Einstellungen und beim Start: Zeile und Protokoll nachführen.</summary>
-    class procedure ApplySettings; static;
-    /// <summary>Beim Entladen: Zeile entfernen.</summary>
-    class procedure Stop; static;
+    procedure ApplySettings;
   end;
 
 implementation
@@ -40,7 +43,13 @@ uses
 
 { TAtlasIdeExperimental }
 
-class procedure TAtlasIdeExperimental.ApplySettings;
+destructor TAtlasIdeExperimental.Destroy;
+begin
+  RemoveLine;
+  inherited Destroy;
+end;
+
+procedure TAtlasIdeExperimental.ApplySettings;
 var
   mActive: TArray<string>;
   mText: string;
@@ -61,7 +70,7 @@ begin
   end;
   if mText = '' then
   begin
-    Stop;
+    RemoveLine;
     Exit;
   end;
   if FLineRef = nil then
@@ -73,7 +82,7 @@ begin
   FLine.Update(mText, TAtlasStatusState.Neutral, mText);
 end;
 
-class procedure TAtlasIdeExperimental.Stop;
+procedure TAtlasIdeExperimental.RemoveLine;
 begin
   if FLineRef = nil then
   begin

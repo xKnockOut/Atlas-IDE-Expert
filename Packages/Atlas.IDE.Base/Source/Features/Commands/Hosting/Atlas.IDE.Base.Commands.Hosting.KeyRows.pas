@@ -9,7 +9,7 @@
 ///   Taste nur die wirksame Belegung und deren Modul, keinen Befehlsnamen. Abgefragt werden die Tasten aller Einträge,
 ///   die bekannten Editor-Tasten (#494) und Buchstaben, Ziffern, Leertaste und Enter mit Strg oder Alt (auch mit
 ///   Umschaltung) sowie F1–F12. TAtlasKeyMap.Analyze wertet aus.
-/// - Zählung der Tastenkürzel-Tipps (#600) je Zeile (TAtlasIdeCommandUsage.UsageOf): Aktionen über ihren Namen,
+/// - Zählung der Tastenkürzel-Tipps (#600) je Zeile (TAtlasCommandsServices.UsageOf): Aktionen über ihren Namen,
 ///   Atlas-Tasten über den Befehl der Palette.
 /// - Abgeschaltete Funktionen (TAtlasKeyEntry.Disabled, etwa #775 aus oder „Units suchen“ aus) bekommen keine Zeile und
 ///   sind kein Konflikt.
@@ -65,8 +65,7 @@ uses
   Atlas.IDE.Base.Commands.Hosting.IdeCommandKeys,
   Atlas.IDE.Base.Commands.Hosting.IdeKeys,
   Atlas.IDE.Base.Commands.Hosting.Services,
-  Atlas.IDE.Base.Commands.Hosting.Texts,
-  Atlas.IDE.Base.Commands.Hosting.Usage;
+  Atlas.IDE.Base.Commands.Hosting.Texts;
 
 type
   /// <summary>Herkunft je Modul, einmal ermittelt.</summary>
@@ -496,14 +495,10 @@ var
   mId: string;
   mEntry: TAtlasCommandUsageEntry;
 begin
-  if TAtlasIdeCommandUsage.Instance = nil then
-  begin
-    Exit;
-  end;
   for mIndex := 0 to High(AItems) do
   begin
     mId := TAtlasKeyScan.UsageIdOf(AItems[mIndex]);
-    if (mId <> '') and TAtlasIdeCommandUsage.UsageOf(mId, mEntry) then
+    if (mId <> '') and TAtlasCommandsServices.UsageOf(mId, mEntry) then
     begin
       AItems[mIndex].MouseUses := mEntry.Mouse;
       AItems[mIndex].KeyUses := mEntry.Keyboard;

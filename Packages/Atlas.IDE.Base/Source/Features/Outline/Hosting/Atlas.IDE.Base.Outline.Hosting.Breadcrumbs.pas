@@ -36,7 +36,7 @@
 /// - Rechtsklick, Menütaste oder Umschalt+F10 auf ein Glied öffnet das
 ///   Kontextmenü TAtlasIdeCrumbMenu (editor.breadcrumbsContextMenu, #1786):
 ///   kopieren, Verwendungen suchen, Umbenennen, Komponente im Designer
-///   (Haken der Komposition aus Install).
+///   (Haken der Komposition aus dem Konstruktor).
 /// - Überladungen (editor.breadcrumbsOverloads, #1784): Das Glied trägt den
 ///   Zähler „(2/3)“; Klick darauf öffnet „Überladungen von …“ mit Parametern
 ///   und Zeile, Enter springt zur Implementierung, Umschalt+Enter zur
@@ -70,6 +70,7 @@
 ///   (#1248). Bei ausgelöster Sicherung bleiben die Leisten stehen und sagen
 ///   „abgeschaltet“ (ShowDisabled), statt zu verschwinden.
 /// - Die Sprungmenüs selbst baut TAtlasIdeCrumbLists; hier bleiben Leisten, Stand, Sprung, Karte und Diagnose.
+/// - Das Objekt gehört der Kompositionswurzel; seine Freigabe entfernt alle Leisten.
 /// Abgrenzung zum mitlaufenden Kopf (#506) und zum Gliederungsfenster (#537):
 /// docs/architektur/Plugin-Editor.md. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Base.Outline.Hosting.Breadcrumbs;
@@ -90,30 +91,31 @@ type
   end;
 
   TAtlasIdeBreadcrumbs = class
-  private class var
+  private
+    /// <summary>Leisten, Takt und Karte; nil, solange editor.breadcrumbs aus ist.</summary>
     FState: TObject;
     FMenuHooks: TAtlasCrumbMenuHooks;
     FCardHooks: TAtlasCrumbCardHooks;
     FWantsMetrics: Boolean;
     /// <summary>Meldet dem Abruf der Metriken, ob die Leiste sie braucht; nur bei einer Änderung.</summary>
-    class procedure WantMetrics; static;
+    procedure WantMetrics;
   public
     /// <summary>Den Server fragt TAtlasIdeOutlineCache (vorher installieren). AMenuHooks bedienen das
     /// Kontextmenü (#1786), ACardHooks die Kennzahlen-Karte (#1787).</summary>
-    class procedure Install(const AMenuHooks: TAtlasCrumbMenuHooks; const ACardHooks: TAtlasCrumbCardHooks); static;
-    /// <summary>Entfernt alle Leisten und vergisst die Haken.</summary>
-    class procedure Uninstall; static;
+    constructor Create(const AMenuHooks: TAtlasCrumbMenuHooks; const ACardHooks: TAtlasCrumbCardHooks);
+    /// <summary>Entfernt alle Leisten.</summary>
+    destructor Destroy; override;
     /// <summary>Übernimmt die Einstellungen: aus entfernt alle Leisten, an legt den Zustand an bzw. setzt ihn
     /// zurück.</summary>
-    class procedure ApplySettings; static;
+    procedure ApplySettings;
     /// <summary>Übernimmt die Farben des IDE-Themas in alle Leisten.</summary>
-    class procedure ThemeChanged; static;
+    procedure ThemeChanged;
     /// <summary>Fokus auf das letzte Glied der Leiste über dem aktiven Editor.</summary>
-    class procedure Focus; static;
+    procedure Focus;
     /// <summary>Ist die Leiste eingeschaltet (für Palette und Tastenkürzel)?</summary>
     class function Enabled: Boolean; static;
     /// <summary>Braucht die Leiste gerade die erfüllten Interface-Methoden (Interface-Marke, #1785)?</summary>
-    class function WantsInterfaces: Boolean; static;
+    function WantsInterfaces: Boolean;
   end;
 
 implementation
@@ -177,6 +179,12 @@ type
     FDisabled: Boolean;
     /// <summary>Kennzahlen-Karte (#1787); erst beim ersten Zeigen angelegt.</summary>
     FCard: TAtlasIdeCrumbCard;
+    /// <summary>Kontextmenü der Glieder (#1786).</summary>
+    FMenu: TAtlasIdeCrumbMenu;
+    /// <summary>Metriken für FCard.</summary>
+    FMetrics: TAtlasCrumbMetricsFunc;
+    /// <summary>Gilt bis zur Freigabe; eingereihte Menüs prüfen sie.</summary>
+    FAlive: IAtlasRequestAlive;
     /// <summary>Anmeldung bei TAtlasIdeOpenWatch: ohne Quelltext-Editor ruht der Takt.</summary>
     FOpenHandle: Integer;
     procedure OpenChanged;
@@ -193,10 +201,10 @@ type
     procedure ContextMenu(ABar: TAtlasBreadcrumbBar; AIndex: Integer; const APoint: TPoint);
     procedure Jump(ABar: TAtlasBreadcrumbBar; AIndex: Integer; ADeclaration: Boolean);
     procedure Later(ABar: TAtlasBreadcrumbBar; const AAction: TProc);
-    class procedure Leave(ABar: TAtlasBreadcrumbBar); static;
     function Remember(ABar: TAtlasBreadcrumbBar; const ASnapshot: TAtlasOutlineSnapshot): Boolean;
   public
-    constructor Create;
+    /// <summary>AMenuHooks bedienen das Kontextmenü, AMetrics die Kennzahlen-Karte.</summary>
+    constructor Create(const AMenuHooks: TAtlasCrumbMenuHooks; const AMetrics: TAtlasCrumbMetricsFunc);
     destructor Destroy; override;
     procedure Removed(ABar: TControl);
     procedure Reset;
@@ -212,9 +220,11 @@ end;
 
 { TBreadcrumbsState }
 
-constructor TBreadcrumbsState.Create;
+constructor TBreadcrumbsState.Create(const AMenuHooks: TAtlasCrumbMenuHooks; const AMetrics: TAtlasCrumbMetricsFunc);
 begin
   inherited Create;
+  FAlive := TAtlasRequestAlive.Create;
+  FMetrics := AMetrics;
   FHost := TAtlasEditorBarHost.Create('Brotkrumen', TAtlasFeature.Breadcrumbs,
     function(AEditorParent: TWinControl): TControl
     begin
@@ -230,6 +240,7 @@ begin
   FNavigation := TAtlasIdeNavigationHiding.Create;
   FProbe := TAtlasIdeCrumbProbe.Create;
   FCard := TAtlasIdeCrumbCard.Create;
+  FMenu := TAtlasIdeCrumbMenu.Create(AMenuHooks);
   FTimer := TTimer.Create(nil);
   FTimer.Interval := cTickMs;
   FTimer.OnTimer := Tick;
@@ -242,13 +253,17 @@ end;
 
 destructor TBreadcrumbsState.Destroy;
 begin
+  if FAlive <> nil then
+  begin
+    FAlive.Kill;
+  end;
   TAtlasIdeOpenWatch.Unregister(FOpenHandle);
   FTimer.Free;
   FCard.Free;
   FProbe.Free;
   // Navigationsleisten der IDE wieder zeigen: Option zurück, wenn Atlas sie ausgeschaltet hatte, bzw. zurückhängen.
   FNavigation.Free;
-  TAtlasIdeCrumbMenu.Release;
+  FMenu.Free;
   FHost.Free;
   inherited Destroy;
 end;
@@ -264,7 +279,7 @@ procedure TBreadcrumbsState.ShowCard(ABar: TAtlasBreadcrumbBar; AIndex: Integer;
 begin
   if HasCard(ABar, AIndex) then
   begin
-    FCard.Show(FSource, ABar.Crumbs[AIndex].Node, TAtlasIdeBreadcrumbs.FCardHooks.Metrics, APoint);
+    FCard.Show(FSource, ABar.Crumbs[AIndex].Node, FMetrics, APoint);
   end;
 end;
 
@@ -453,7 +468,7 @@ begin
   mSetup.OnLeave :=
     procedure
     begin
-      Leave(mBar);
+      TAtlasIdeEditorWindows.FocusEditor(mBar);
     end;
   AddCardEvents(Self, mBar, mSetup);
   mBar.Setup := mSetup;
@@ -533,8 +548,8 @@ begin
   begin
     Exit;
   end;
-  TAtlasIdeCrumbMenu.Show(APoint, TAtlasCrumbMenuFile.Create(FSource.FileName, FSource.Nodes, FSource.Lines),
-    ABar.Crumbs, AIndex, TAtlasIdeBreadcrumbs.FMenuHooks);
+  FMenu.Show(APoint, TAtlasCrumbMenuFile.Create(FSource.FileName, FSource.Nodes, FSource.Lines), ABar.Crumbs,
+    AIndex);
 end;
 
 procedure TBreadcrumbsState.Jump(ABar: TAtlasBreadcrumbBar; AIndex: Integer; ADeclaration: Boolean);
@@ -562,28 +577,23 @@ end;
 /// leben.</summary>
 procedure TBreadcrumbsState.Later(ABar: TAtlasBreadcrumbBar; const AAction: TProc);
 var
-  mState: TBreadcrumbsState;
+  mAlive: IAtlasRequestAlive;
   mBar: TAtlasBreadcrumbBar;
   mAction: TProc;
 begin
   TAtlasGuard.Log('Brotkrumen: Klick, Menü folgt');
-  mState := Self;
+  mAlive := FAlive;
   mBar := ABar;
   mAction := AAction;
   TAtlasMainThread.ForceQueue(TAtlasFeature.Breadcrumbs,
     procedure
     begin
-      if (TAtlasIdeBreadcrumbs.FState <> mState) or not mState.FHost.Contains(mBar) then
+      if not mAlive.Alive or not FHost.Contains(mBar) then
       begin
         Exit;
       end;
       mAction();
     end);
-end;
-
-class procedure TBreadcrumbsState.Leave(ABar: TAtlasBreadcrumbBar);
-begin
-  TAtlasIdeEditorWindows.FocusEditor(ABar);
 end;
 
 /// <summary>Stand ASnapshot und Leiste ABar übernehmen; True, wenn sich gegenüber dem letzten Stand etwas
@@ -697,7 +707,7 @@ end;
 { TAtlasIdeBreadcrumbs }
 
 /// <summary>Bedarf an den Metriken nur mit Leiste und Karte (#1787); meldet nur Änderungen.</summary>
-class procedure TAtlasIdeBreadcrumbs.WantMetrics;
+procedure TAtlasIdeBreadcrumbs.WantMetrics;
 var
   mWants: Boolean;
 begin
@@ -710,22 +720,21 @@ begin
   FCardHooks.WantMetrics(mWants);
 end;
 
-class function TAtlasIdeBreadcrumbs.WantsInterfaces: Boolean;
+function TAtlasIdeBreadcrumbs.WantsInterfaces: Boolean;
 begin
   Result := (FState <> nil) and TAtlasSettings.Current.BreadcrumbsInterfaces;
 end;
 
-class procedure TAtlasIdeBreadcrumbs.Install(const AMenuHooks: TAtlasCrumbMenuHooks;
+constructor TAtlasIdeBreadcrumbs.Create(const AMenuHooks: TAtlasCrumbMenuHooks;
   const ACardHooks: TAtlasCrumbCardHooks);
 begin
-  FreeAndNil(FState);
+  inherited Create;
   FMenuHooks := AMenuHooks;
   FCardHooks := ACardHooks;
-  FWantsMetrics := False;
   // Auch bei ausgelöster Sicherung: Die Leiste zeigt dann den Hinweis (ShowDisabled).
   if Enabled then
   begin
-    FState := TBreadcrumbsState.Create;
+    FState := TBreadcrumbsState.Create(FMenuHooks, FCardHooks.Metrics);
   end
   else
   begin
@@ -735,15 +744,14 @@ begin
   WantMetrics;
 end;
 
-class procedure TAtlasIdeBreadcrumbs.Uninstall;
+destructor TAtlasIdeBreadcrumbs.Destroy;
 begin
   FreeAndNil(FState);
   WantMetrics;
-  FMenuHooks := Default(TAtlasCrumbMenuHooks);
-  FCardHooks := Default(TAtlasCrumbCardHooks);
+  inherited Destroy;
 end;
 
-class procedure TAtlasIdeBreadcrumbs.ApplySettings;
+procedure TAtlasIdeBreadcrumbs.ApplySettings;
 begin
   // Aus: alle Leisten weg, der Editor bekommt seine Höhe zurück.
   if not Enabled then
@@ -754,7 +762,7 @@ begin
   end;
   if FState = nil then
   begin
-    FState := TBreadcrumbsState.Create;
+    FState := TBreadcrumbsState.Create(FMenuHooks, FCardHooks.Metrics);
   end
   else
   begin
@@ -763,7 +771,7 @@ begin
   WantMetrics;
 end;
 
-class procedure TAtlasIdeBreadcrumbs.ThemeChanged;
+procedure TAtlasIdeBreadcrumbs.ThemeChanged;
 begin
   if FState <> nil then
   begin
@@ -771,7 +779,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeBreadcrumbs.Focus;
+procedure TAtlasIdeBreadcrumbs.Focus;
 var
   mBar: TAtlasBreadcrumbBar;
 begin

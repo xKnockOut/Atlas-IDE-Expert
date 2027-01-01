@@ -7,13 +7,25 @@ unit Atlas.IDE.Search.Find.Hosting.Counter;
 
 interface
 
+uses
+  Atlas.IDE.Search.Find.Hosting.Session,
+  Atlas.IDE.Search.Find.Contract;
+
 type
+  /// <summary>Zähler „n von m“ und Vorschau der Leiste.</summary>
   TAtlasIdeSearchCounter = class
+  private
+    FSession: TAtlasIdeSearchSession;
+    /// <summary>Vorschau des neuen Texts nötig: Ersetzen-Zeile offen, ohne Fehler, Suchtext da und Regex oder erhaltene
+    /// Schreibweise (#2285); sonst ist der neue Text das Feld selbst.</summary>
+    function PreviewWanted(const AQuery: TAtlasSearchQuery): Boolean;
   public
+    /// <summary>Zähler der Leiste von ASession.</summary>
+    constructor Create(ASession: TAtlasIdeSearchSession);
     /// <summary>Zähler und Vorschau der offenen Leiste nach der letzten Suche.</summary>
-    class procedure Update; static;
+    procedure Update;
     /// <summary>Vorschau des Treffers an der Schreibmarke; ohne Regex ist der neue Text das Feld selbst.</summary>
-    class procedure Preview; static;
+    procedure Preview;
   end;
 
 implementation
@@ -22,8 +34,6 @@ uses
   ToolsAPI,
   Atlas.IDE.Search.Find.Hosting.Texts,
   Atlas.IDE.Search.Find.Hosting.Editor,
-  Atlas.IDE.Search.Find.Hosting.Session,
-  Atlas.IDE.Search.Find.Contract,
   Atlas.IDE.Search.Find.Hosting.Services;
 
 /// <summary>„3 von 12“, ohne Treffer an der Schreibmarke „12 Treffer“, ohne Treffer „0 von 0“ (#3552; das
@@ -47,62 +57,64 @@ begin
   end;
 end;
 
-/// <summary>Vorschau des neuen Texts nötig: Ersetzen-Zeile offen, ohne Fehler, Suchtext da und Regex oder erhaltene
-/// Schreibweise (#2285); sonst ist der neue Text das Feld selbst.</summary>
-function PreviewWanted(const AQuery: TAtlasSearchQuery): Boolean;
+{ TAtlasIdeSearchCounter }
+
+constructor TAtlasIdeSearchCounter.Create(ASession: TAtlasIdeSearchSession);
 begin
-  Result := TAtlasIdeSearchSession.Bar.ReplaceShown and not TAtlasIdeSearchSession.Bar.HasError and
+  inherited Create;
+  FSession := ASession;
+end;
+
+function TAtlasIdeSearchCounter.PreviewWanted(const AQuery: TAtlasSearchQuery): Boolean;
+begin
+  Result := FSession.Bar.ReplaceShown and not FSession.Bar.HasError and
     (AQuery.Text <> '') and (AQuery.Options.Regex or AQuery.Options.KeepsCase);
 end;
 
-{ TAtlasIdeSearchCounter }
-
-class procedure TAtlasIdeSearchCounter.Update;
+procedure TAtlasIdeSearchCounter.Update;
 var
   mView: IOTAEditView;
   mLines: TArray<string>;
   mAt: TAtlasSearchPos;
   mHits: TArray<TAtlasSearchHit>;
 begin
-  if not TAtlasIdeSearchSession.BarOpen or not TAtlasIdeSearchEditor.TopView(mView) then
+  if not FSession.BarOpen or not TAtlasIdeSearchEditor.TopView(mView) then
   begin
     Exit;
   end;
-  if TAtlasIdeSearchSession.Last.Text = '' then
+  if FSession.Last.Text = '' then
   begin
-    TAtlasIdeSearchSession.Bar.SetCounter('', False);
-    TAtlasIdeSearchSession.Bar.ClearPreview;
+    FSession.Bar.SetCounter('', False);
+    FSession.Bar.ClearPreview;
     Exit;
   end;
   Preview;
   // Über Dateien (#893): Treffer und Dateien der Suche im Hintergrund.
-  if TAtlasIdeSearchSession.FilesCurrent then
+  if FSession.FilesCurrent then
   begin
-    if TAtlasIdeSearchSession.Files.Done then
+    if FSession.Files.Done then
     begin
-      TAtlasIdeSearchSession.Bar.SetCounter(TAtlasIdeSearchSession.FilesCounter(
-        TAtlasFindTextId.SearchFilesCounter), False);
+      FSession.Bar.SetCounter(FSession.FilesCounter(TAtlasFindTextId.SearchFilesCounter), False);
     end
     else
     begin
-      TAtlasIdeSearchSession.Bar.SetCounter(TAtlasIdeSearchSession.FilesCounter(
-        TAtlasFindTextId.SearchFilesRunning), False);
+      FSession.Bar.SetCounter(FSession.FilesCounter(TAtlasFindTextId.SearchFilesRunning), False);
     end;
   end
-  else if TAtlasIdeSearchSession.HistoryCounter <> '' then
+  else if FSession.HistoryCounter <> '' then
   begin
-    TAtlasIdeSearchSession.Bar.SetCounter(TAtlasIdeSearchSession.HistoryCounter, False);
+    FSession.Bar.SetCounter(FSession.HistoryCounter, False);
   end
   else
   begin
-    mHits := TAtlasIdeSearchEditor.HitsAtCursor(mView, TAtlasIdeSearchSession.Last, mLines, mAt);
+    mHits := TAtlasIdeSearchEditor.HitsAtCursor(mView, FSession.Last, mLines, mAt);
     // Im Verlauf (#2289) ist „heute kein Treffer“ kein Fehlschlag: kein roter Rahmen.
-    TAtlasIdeSearchSession.Bar.SetCounter(PositionText(mHits, mAt), (Length(mHits) = 0) and
-      not FindVcsHistory.IsHistory(TAtlasIdeSearchSession.Last.Scope));
+    FSession.Bar.SetCounter(PositionText(mHits, mAt), (Length(mHits) = 0) and
+      not FindVcsHistory.IsHistory(FSession.Last.Scope));
   end;
 end;
 
-class procedure TAtlasIdeSearchCounter.Preview;
+procedure TAtlasIdeSearchCounter.Preview;
 var
   mView: IOTAEditView;
   mLines: TArray<string>;
@@ -112,11 +124,11 @@ var
   mPreview: TAtlasReplacePreview;
   mQuery: TAtlasSearchQuery;
 begin
-  if TAtlasIdeSearchSession.Bar = nil then
+  if FSession.Bar = nil then
   begin
     Exit;
   end;
-  mQuery := TAtlasIdeSearchSession.Last;
+  mQuery := FSession.Last;
   mIndex := -1;
   // Vorschau nur mit Regex oder erhaltener Schreibweise (#2285) und offener Ersetzen-Zeile; sonst ist der neue Text
   // das Feld selbst.
@@ -127,11 +139,11 @@ begin
   end;
   if mIndex < 0 then
   begin
-    TAtlasIdeSearchSession.Bar.ClearPreview;
+    FSession.Bar.ClearPreview;
     Exit;
   end;
-  mPreview := FindLogic.ReplacePreview(mLines, mHits[mIndex], mQuery, TAtlasIdeSearchSession.ReplaceText);
-  TAtlasIdeSearchSession.Bar.SetPreview(mPreview.Before, mPreview.After);
+  mPreview := FindLogic.ReplacePreview(mLines, mHits[mIndex], mQuery, FSession.ReplaceText);
+  FSession.Bar.SetPreview(mPreview.Before, mPreview.After);
 end;
 
 end.

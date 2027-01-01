@@ -1,7 +1,7 @@
 ﻿/// <summary>Herkunft einer Ausgabe im Modul Suche: Ablauf mit den Diensten von Base.</summary>
 /// <remarks>
 /// Herkunft einer Ausgabe im Modul Suche (#2613), Teil der Komposition: Der Befehl „Atlas-Suche: Herkunft einer
-/// Ausgabe …“ startet den Ablauf (Atlas.IDE.Search.OutputSource.Hosting.Service) mit Server, Ergebnisfenster und
+/// Ausgabe …“ startet den Ablauf (TAtlasOutputSearch, gehört der Komposition) mit Server, Ergebnisfenster und
 /// Meldungszeile von Base. Befehle laufen über den Scope des Moduls (Regel 3); beim Stopp gibt die Liste ihre Aktionen
 /// frei.</remarks>
 unit Atlas.IDE.Search.Shell.OutputSource;
@@ -9,13 +9,15 @@ unit Atlas.IDE.Search.Shell.OutputSource;
 interface
 
 uses
-  Atlas.IDE.Base.Foundation.Modules;
+  Atlas.IDE.Base.Foundation.Modules,
+  Atlas.IDE.Search.OutputSource.Hosting.Service;
 
 type
+  /// <summary>Herkunft einer Ausgabe mit den Diensten von Base.</summary>
   TAtlasSearchOutput = class
   public
-    /// <summary>Dialog zeigen und die Ausgabe über AScope suchen.</summary>
-    class procedure Run(const AScope: IAtlasModuleScope); static;
+    /// <summary>Ablauf mit den Diensten von Base, Befehle über AScope; gehört dem Aufrufer.</summary>
+    class function NewSearch(const AScope: IAtlasModuleScope): TAtlasOutputSearch; static;
     /// <summary>Befehl sichtbar: search.output an.</summary>
     class function Visible: Boolean; static;
     /// <summary>Liste im Ergebnisfenster vom Modul lösen (Stopp).</summary>
@@ -28,7 +30,6 @@ uses
   System.SysUtils,
   Atlas.IDE.Search.OutputSource.Contract,
   Atlas.IDE.Search.OutputSource.Providers.Answer,
-  Atlas.IDE.Search.OutputSource.Hosting.Service,
   Atlas.IDE.Search.Shell.Results,
   Atlas.IDE.Search.Shell.Settings;
 
@@ -48,9 +49,9 @@ end;
 
 { TAtlasSearchOutput }
 
-class procedure TAtlasSearchOutput.Run(const AScope: IAtlasModuleScope);
+class function TAtlasSearchOutput.NewSearch(const AScope: IAtlasModuleScope): TAtlasOutputSearch;
 begin
-  TAtlasOutputSearch.Run(Services(AScope));
+  Result := TAtlasOutputSearch.Create(Services(AScope));
 end;
 
 class function TAtlasSearchOutput.Visible: Boolean;

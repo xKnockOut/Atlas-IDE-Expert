@@ -14,7 +14,8 @@ type
     QueryHelpIntro, QueryHelpEntities, QueryRunning, QueryStatus, QueryStatusTruncated, QueryStatusInferred,
     QueryError, QuerySuggestion, QueryNoProject, QueryNoServer, QueryFailed, QueryDisabled, QueryCancelled,
     QueryInferred, QueryCopied, QueryRuleTitle, QueryRuleName, QueryRuleDescription, QueryRuleMessage,
-    QueryRuleSaved, QueryRuleBadName, QueryRuleNoProject, QueryColumnFile, QueryEmpty, QueryMoreMembers);
+    QueryRuleSaved, QueryRuleBadName, QueryRuleNoProject, QueryColumnFile, QueryEmpty, QueryMoreMembers,
+    SettingsQuery);
 
   TAtlasQueryStrings = class
   public
@@ -73,7 +74,8 @@ const
      'Kein Projekt: atlas.json lässt sich nicht schreiben.',
      'Datei',
      'Keine Treffer.',
-     '… und %d weitere Stellen'),
+     '… und %d weitere Stellen',
+     'Code-Abfragen (Fenster „Atlas-Abfrage“, MCP query_code, AtlasServer --query)'),
     ('Atlas Query',
      'Run',
      'Cancel',
@@ -115,7 +117,8 @@ const
      'No project: atlas.json cannot be written.',
      'File',
      'No matches.',
-     '… and %d more places'));
+     '… and %d more places',
+     'Code queries (window “Atlas Query”, MCP query_code, AtlasServer --query)'));
 
 { TAtlasQueryStrings }
 

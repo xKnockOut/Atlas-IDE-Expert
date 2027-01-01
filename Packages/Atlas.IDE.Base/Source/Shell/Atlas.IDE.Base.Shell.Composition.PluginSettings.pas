@@ -23,6 +23,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Plugin.Settings.Access,
   Atlas.Plugin.Settings.Contract.Store,
   Atlas.IDE.Base.Adapters.RegistryStore;
 
@@ -48,6 +49,8 @@ end;
 
 procedure FreePluginSettings;
 begin
+  // Wer danach noch über TAtlasSettings liest, bekommt die Vorgaben; auch wenn ein Abbauschritt vorher ausfiel.
+  TAtlasSettings.Use(Default(TAtlasSettingsSource));
   FreeAndNil(SettingsInstance);
 end;
 

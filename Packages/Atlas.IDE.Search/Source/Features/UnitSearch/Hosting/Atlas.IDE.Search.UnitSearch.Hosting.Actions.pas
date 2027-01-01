@@ -14,6 +14,7 @@
 /// - Run: Öffnen, Formular öffnen, In uses aufnehmen (atlas.server.addUses),
 ///   Testunits öffnen (atlas.server.testUnit), Im Projektmanager zeigen, Im
 ///   Explorer zeigen. UseUnits fügt in einen gewählten Abschnitt ein.
+/// TAtlasIdeUnitSearch legt das Objekt mit den Diensten an; nach der Freigabe verfallen ausstehende Antworten.
 /// Meldungen nur als Zeile in der Meldungsansicht, nie als Dialog.</remarks>
 unit Atlas.IDE.Search.UnitSearch.Hosting.Actions;
 
@@ -27,7 +28,8 @@ uses
   Atlas.IDE.Base.Foundation.CodeEdits,
   Atlas.IDE.Base.Foundation.RecentFiles,
   Atlas.IDE.Search.UnitSearch.Contract,
-  Atlas.IDE.Search.UnitSearch.Hosting.Data;
+  Atlas.IDE.Search.UnitSearch.Hosting.Data,
+  Atlas.Plugin.Diagnostics.MainThread;
 
 type
   /// <summary>Befehl im Hintergrund an den laufenden Server; ADone im Hauptthread mit dem Ergebnis als JSON ('' bei
@@ -53,46 +55,69 @@ type
     Recent: TFunc<IAtlasRecentFiles>;
   end;
 
-  TAtlasIdeUnitSearchActions = class
-  private class var
+  /// <summary>Anfragen an den Server und Aktionen für „Units suchen“.</summary>
+  TAtlasIdeUnitSearchActions = class(TAtlasAliveObject)
+  private
     FServices: TAtlasUnitSearchServices;
+    /// <summary>Zuletzt geöffnete Dateien, neueste zuerst; leer ohne Verlauf in Base (#2288).</summary>
+    function RecentFiles: TArray<TAtlasRecentFile>;
+    /// <summary>Antwort von atlas.server.units als Einträge; False ohne Antwort.</summary>
+    function EntriesFromJson(const AJson, AActiveProject: string; out AEntries: TAtlasUnitEntries): Boolean;
+    /// <summary>Rückruf für LoadEntries; eigene Routine, damit die anonyme Methode nur ihre Parameter
+    /// festhält.</summary>
+    function EntriesDone(const AActiveProject: string; const ADone: TProc<TAtlasUnitEntries>): TProc<string>;
+    /// <summary>Argumente von atlas.server.unitPreview: Uri und die gewünschten Teile.</summary>
+    function PreviewArguments(const AFileName: string): string;
+    /// <summary>Rückruf für LoadUseInfo; ADone nur mit lesbarer Antwort.</summary>
+    function UseInfoDone(const ADone: TProc<TAtlasUseUnitInfo>): TProc<string>;
+    /// <summary>Testunit einer Unit über atlas.server.testUnit öffnen; False, wenn es nicht weitergehen soll (kein
+    /// Server, Fehler).</summary>
+    function OpenTestOf(ASession: TLspSession; const AEntry: TAtlasUnitEntry): Boolean;
+    /// <summary>Öffnet die Testunits zu AEntries.</summary>
+    procedure OpenTests(const AEntries: TArray<TAtlasUnitEntry>);
+    /// <summary>atlas.server.addUses mit AArguments ausführen und als ein Rückgängig-Schritt anwenden.</summary>
+    procedure RunAddUses(ASession: TLspSession; const AEntries: TArray<TAtlasUnitEntry>; const ATarget,
+      AArguments: string);
+    /// <summary>Sitzung für das Einfügen in ATarget, Puffer abgeglichen; nil mit Meldung.</summary>
+    function AddUsesSession(const ATarget: string): TLspSession;
+    /// <summary>Nimmt AEntries in die uses-Klausel von ATarget auf.</summary>
+    procedure AddUses(const AEntries: TArray<TAtlasUnitEntry>; const ATarget: string);
+    /// <summary>Öffnet die Formulare von AEntries im Designer.</summary>
+    procedure OpenForms(const AEntries: TArray<TAtlasUnitEntry>);
+    /// <summary>Nennt zu AEntries das Projekt und zeigt die Projektverwaltung.</summary>
+    procedure ShowProjects(const AEntries: TArray<TAtlasUnitEntry>);
   public
-    /// <summary>Übernimmt die Dienste der Komposition.</summary>
-    class procedure Install(const AServices: TAtlasUnitSearchServices); static;
-    /// <summary>Vergisst die Dienste.</summary>
-    class procedure Uninstall; static;
-    /// <summary>Logik von „Units suchen“; nil ohne Install.</summary>
-    class function Logic: IAtlasUnitSearchLogic; static;
-    /// <summary>Änderungen anwenden; ohne Install ein Ergebnis mit Fehlertext.</summary>
-    class function ApplyEdit(const AEdit: TLspWorkspaceEdit; APolicy: TAtlasUnopenedPolicy;
-      const AAction: string): TAtlasWorkspaceEditResult; static;
+    /// <summary>Anfragen und Aktionen über AServices.</summary>
+    constructor Create(const AServices: TAtlasUnitSearchServices);
+    /// <summary>Logik von „Units suchen“.</summary>
+    function Logic: IAtlasUnitSearchLogic;
+    /// <summary>Änderungen anwenden; ohne den Dienst ein Ergebnis mit Fehlertext.</summary>
+    function ApplyEdit(const AEdit: TLspWorkspaceEdit; APolicy: TAtlasUnopenedPolicy;
+      const AAction: string): TAtlasWorkspaceEditResult;
     /// <summary>Sitzung des Servers; nil ohne Dienste.</summary>
-    class function Session: TLspSession; static;
+    function Session: TLspSession;
     /// <summary>Gibt AText in der Meldungszeile aus.</summary>
-    class procedure Say(const AText: string); static;
+    procedure Say(const AText: string);
     /// <summary>Aktion der IDE mit dem Namen AName ausführen; False ohne.</summary>
     class function RunNamedAction(const AName: string): Boolean; static;
     /// <summary>Datei, in deren uses „Unit verwenden“ und „In uses aufnehmen“ einfügen können.</summary>
-    class function UsesTarget(const AFileName: string): Boolean; static;
+    function UsesTarget(const AFileName: string): Boolean;
     /// <summary>AFileName aus dem Verlauf zuletzt geöffneter Dateien nehmen (#2288, auch in „Schnell öffnen“).
     /// </summary>
-    class procedure ForgetRecent(const AFileName: string); static;
+    procedure ForgetRecent(const AFileName: string);
     /// <summary>Einträge vom Server im Hintergrund; ADone im Hauptthread mit den Einträgen, offene Module
     /// markiert. Ohne Antwort kommt statt ADone eine Meldung. False = nicht gestartet.</summary>
-    class function LoadEntries(const AActiveProject: string; const ADone: TProc<TAtlasUnitEntries>): Boolean; static;
+    function LoadEntries(const AActiveProject: string; const ADone: TProc<TAtlasUnitEntries>): Boolean;
     /// <summary>Vorschau einer Unit; ohne Server oder Antwort nur der Dateiname.</summary>
-    class function Preview(const AEntry: TAtlasUnitEntry): TAtlasUnitPreview; static;
+    function Preview(const AEntry: TAtlasUnitEntry): TAtlasUnitPreview;
     /// <summary>„schon in uses“ und Kreise der Zielunit (#786) im Hintergrund; ADone im Hauptthread nur mit
     /// Antwort. False = nicht gestartet.</summary>
-    class function LoadUseInfo(ALive: TLspSession; const ATarget: string;
-      const ADone: TProc<TAtlasUseUnitInfo>): Boolean; static;
+    function LoadUseInfo(ASession: TLspSession; const ATarget: string; const ADone: TProc<TAtlasUseUnitInfo>): Boolean;
     /// <summary>Aktion des Fensters für die gewählten Einträge; ATarget ist die Datei für „In uses aufnehmen“.
     /// </summary>
-    class procedure Run(AAction: TAtlasUnitSearchAction; const AEntries: TArray<TAtlasUnitEntry>;
-      const ATarget: string); static;
+    procedure Run(AAction: TAtlasUnitSearchAction; const AEntries: TArray<TAtlasUnitEntry>; const ATarget: string);
     /// <summary>„Unit verwenden“: Einträge in den Abschnitt ASection von ATarget aufnehmen.</summary>
-    class procedure UseUnits(const AEntries: TArray<TAtlasUnitEntry>; const ATarget: string;
-      ASection: TAtlasUseUnitSection); static;
+    procedure UseUnits(const AEntries: TArray<TAtlasUnitEntry>; const ATarget: string; ASection: TAtlasUseUnitSection);
   end;
 
 implementation
@@ -129,23 +154,6 @@ const
 function UriToPath(AUri: string): string;
 begin
   Result := TLspSession.UriToPath(AUri);
-end;
-
-/// <summary>Zuletzt geöffnete Dateien, neueste zuerst; leer ohne Verlauf in Base (#2288).</summary>
-function RecentFiles: TArray<TAtlasRecentFile>;
-var
-  mRecent: IAtlasRecentFiles;
-begin
-  Result := nil;
-  mRecent := nil;
-  if Assigned(TAtlasIdeUnitSearchActions.FServices.Recent) then
-  begin
-    mRecent := TAtlasIdeUnitSearchActions.FServices.Recent();
-  end;
-  if mRecent <> nil then
-  begin
-    Result := mRecent.Entries(cRecentLookup);
-  end;
 end;
 
 function OpenModules: TArray<string>;
@@ -205,7 +213,7 @@ begin
 end;
 
 /// <summary>Der Server braucht den Text des Puffers, nicht den der Platte.</summary>
-procedure SyncBuffer(ALive: TLspSession; const AFileName: string);
+procedure SyncBuffer(ASession: TLspSession; const AFileName: string);
 var
   mModules: IOTAModuleServices;
   mModule: IOTAModule;
@@ -225,7 +233,7 @@ begin
   begin
     if Supports(mModule.ModuleFileEditors[mIndex], IOTASourceEditor, mEditor) and (mEditor.EditViewCount > 0) then
     begin
-      ALive.Sync(AFileName, TAtlasEditorBuffer.Text(mEditor.EditViews[0].Buffer));
+      ASession.Sync(AFileName, TAtlasEditorBuffer.Text(mEditor.EditViews[0].Buffer));
       Exit;
     end;
   end;
@@ -233,22 +241,34 @@ end;
 
 { TAtlasIdeUnitSearchActions }
 
-class procedure TAtlasIdeUnitSearchActions.Install(const AServices: TAtlasUnitSearchServices);
+constructor TAtlasIdeUnitSearchActions.Create(const AServices: TAtlasUnitSearchServices);
 begin
+  inherited Create;
   FServices := AServices;
 end;
 
-class procedure TAtlasIdeUnitSearchActions.Uninstall;
+function TAtlasIdeUnitSearchActions.RecentFiles: TArray<TAtlasRecentFile>;
+var
+  mRecent: IAtlasRecentFiles;
 begin
-  FServices := Default(TAtlasUnitSearchServices);
+  Result := nil;
+  mRecent := nil;
+  if Assigned(FServices.Recent) then
+  begin
+    mRecent := FServices.Recent();
+  end;
+  if mRecent <> nil then
+  begin
+    Result := mRecent.Entries(cRecentLookup);
+  end;
 end;
 
-class function TAtlasIdeUnitSearchActions.Logic: IAtlasUnitSearchLogic;
+function TAtlasIdeUnitSearchActions.Logic: IAtlasUnitSearchLogic;
 begin
   Result := FServices.Logic;
 end;
 
-class function TAtlasIdeUnitSearchActions.ApplyEdit(const AEdit: TLspWorkspaceEdit; APolicy: TAtlasUnopenedPolicy;
+function TAtlasIdeUnitSearchActions.ApplyEdit(const AEdit: TLspWorkspaceEdit; APolicy: TAtlasUnopenedPolicy;
   const AAction: string): TAtlasWorkspaceEditResult;
 begin
   Result := Default(TAtlasWorkspaceEditResult);
@@ -260,7 +280,7 @@ begin
   Result := FServices.ApplyEdit(AEdit, APolicy, AAction);
 end;
 
-class function TAtlasIdeUnitSearchActions.Session: TLspSession;
+function TAtlasIdeUnitSearchActions.Session: TLspSession;
 begin
   Result := nil;
   if Assigned(FServices.SessionOf) then
@@ -269,7 +289,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeUnitSearchActions.Say(const AText: string);
+procedure TAtlasIdeUnitSearchActions.Say(const AText: string);
 begin
   TAtlasCalls.Send(FServices.Message, AText);
 end;
@@ -293,12 +313,12 @@ begin
   end;
 end;
 
-class function TAtlasIdeUnitSearchActions.UsesTarget(const AFileName: string): Boolean;
+function TAtlasIdeUnitSearchActions.UsesTarget(const AFileName: string): Boolean;
 begin
   Result := (Logic <> nil) and Logic.UsesTarget(AFileName);
 end;
 
-class procedure TAtlasIdeUnitSearchActions.ForgetRecent(const AFileName: string);
+procedure TAtlasIdeUnitSearchActions.ForgetRecent(const AFileName: string);
 var
   mRecent: IAtlasRecentFiles;
 begin
@@ -313,8 +333,8 @@ begin
   end;
 end;
 
-/// <summary>Antwort von atlas.server.units als Einträge; False ohne Antwort.</summary>
-function EntriesFromJson(const AJson, AActiveProject: string; out AEntries: TAtlasUnitEntries): Boolean;
+function TAtlasIdeUnitSearchActions.EntriesFromJson(const AJson, AActiveProject: string;
+  out AEntries: TAtlasUnitEntries): Boolean;
 var
   mAnswer: TJSONValue;
 begin
@@ -329,21 +349,23 @@ begin
     Exit(False);
   end;
   try
-    AEntries := TAtlasIdeUnitSearchActions.Logic.EntriesFromJson(mAnswer, AActiveProject, UriToPath);
+    AEntries := Logic.EntriesFromJson(mAnswer, AActiveProject, UriToPath);
   finally
     mAnswer.Free;
   end;
-  TAtlasIdeUnitSearchActions.Logic.MarkOpen(AEntries, OpenModules);
-  TAtlasIdeUnitSearchActions.Logic.MarkRecent(AEntries, RecentFiles);
+  Logic.MarkOpen(AEntries, OpenModules);
+  Logic.MarkRecent(AEntries, RecentFiles);
   Result := True;
 end;
 
-/// <summary>Rückruf für LoadEntries; eigene Routine, damit die anonyme Methode nur ihre Parameter festhält.</summary>
-function EntriesDone(const AActiveProject: string; const ADone: TProc<TAtlasUnitEntries>): TProc<string>;
+function TAtlasIdeUnitSearchActions.EntriesDone(const AActiveProject: string;
+  const ADone: TProc<TAtlasUnitEntries>): TProc<string>;
 var
   mActive: string;
   mDone: TProc<TAtlasUnitEntries>;
+  mAlive: IAtlasRequestAlive;
 begin
+  mAlive := Alive;
   mActive := AActiveProject;
   mDone := ADone;
   Result :=
@@ -351,18 +373,22 @@ begin
     var
       mEntries: TAtlasUnitEntries;
     begin
+      if not mAlive.Alive then
+      begin
+        Exit;
+      end;
       if EntriesFromJson(AJson, mActive, mEntries) then
       begin
         mDone(mEntries);
       end
       else
       begin
-        TAtlasIdeUnitSearchActions.Say(TAtlasStrings.Fmt(TAtlasTextId.EditorFailed, [cUnitsCommand]));
+        Say(TAtlasStrings.Fmt(TAtlasTextId.EditorFailed, [cUnitsCommand]));
       end;
     end;
 end;
 
-class function TAtlasIdeUnitSearchActions.LoadEntries(const AActiveProject: string;
+function TAtlasIdeUnitSearchActions.LoadEntries(const AActiveProject: string;
   const ADone: TProc<TAtlasUnitEntries>): Boolean;
 begin
   Result := Assigned(FServices.RunAsync) and (Logic <> nil) and FServices.RunAsync(cUnitsCommand,
@@ -370,14 +396,13 @@ begin
     EntriesDone(AActiveProject, ADone));
 end;
 
-/// <summary>Argumente von atlas.server.unitPreview: Uri und die gewünschten Teile.</summary>
-function PreviewArguments(const AFileName: string): string;
+function TAtlasIdeUnitSearchActions.PreviewArguments(const AFileName: string): string;
 begin
-  Result := TAtlasIdeUnitSearchActions.Logic.PreviewArguments(TLspSession.PathToUri(AFileName),
+  Result := Logic.PreviewArguments(TLspSession.PathToUri(AFileName),
     TAtlasUnitSearchSettings.Current.UnitSearchPreviewForm, TAtlasUnitSearchSettings.Current.UnitSearchPreviewUsedBy);
 end;
 
-class function TAtlasIdeUnitSearchActions.Preview(const AEntry: TAtlasUnitEntry): TAtlasUnitPreview;
+function TAtlasIdeUnitSearchActions.Preview(const AEntry: TAtlasUnitEntry): TAtlasUnitPreview;
 var
   mAnswer: TJSONValue;
   mLive: TLspSession;
@@ -405,37 +430,40 @@ begin
   end;
 end;
 
-/// <summary>Rückruf für LoadUseInfo; ADone nur mit lesbarer Antwort.</summary>
-function UseInfoDone(const ADone: TProc<TAtlasUseUnitInfo>): TProc<string>;
+function TAtlasIdeUnitSearchActions.UseInfoDone(const ADone: TProc<TAtlasUseUnitInfo>): TProc<string>;
 var
   mDone: TProc<TAtlasUseUnitInfo>;
+  mAlive: IAtlasRequestAlive;
 begin
+  mAlive := Alive;
   mDone := ADone;
   Result :=
     procedure(AJson: string)
     var
       mInfo: TAtlasUseUnitInfo;
     begin
+      if not mAlive.Alive then
+      begin
+        Exit;
+      end;
       mInfo := Default(TAtlasUseUnitInfo);
-      if (AJson <> '') and TAtlasIdeUnitSearchActions.Logic.UseUnit.ParseUseUnit(AJson, mInfo) then
+      if (AJson <> '') and Logic.UseUnit.ParseUseUnit(AJson, mInfo) then
       begin
         mDone(mInfo);
       end;
     end;
 end;
 
-class function TAtlasIdeUnitSearchActions.LoadUseInfo(ALive: TLspSession; const ATarget: string;
+function TAtlasIdeUnitSearchActions.LoadUseInfo(ASession: TLspSession; const ATarget: string;
   const ADone: TProc<TAtlasUseUnitInfo>): Boolean;
 begin
   // Der Server braucht den Stand des Puffers; das Senden ist kurz und gehört in den Hauptthread.
-  SyncBuffer(ALive, ATarget);
+  SyncBuffer(ASession, ATarget);
   Result := Assigned(FServices.RunAsync) and (Logic <> nil) and FServices.RunAsync(cAtlasUseUnitCommand,
     Logic.UseUnit.UseUnitArguments(TLspSession.PathToUri(ATarget)), cCommandTimeoutMs, UseInfoDone(ADone));
 end;
 
-/// <summary>Testunit einer Unit über atlas.server.testUnit öffnen; False, wenn es nicht weitergehen soll (kein
-/// Server, Fehler).</summary>
-function OpenTestOf(ALive: TLspSession; const AEntry: TAtlasUnitEntry): Boolean;
+function TAtlasIdeUnitSearchActions.OpenTestOf(ASession: TLspSession; const AEntry: TAtlasUnitEntry): Boolean;
 var
   mValues: TJSONArray;
   mArguments: string;
@@ -451,11 +479,11 @@ begin
     mValues.Free;
   end;
   try
-    mAnswer := ALive.RunCommand(cTestUnitCommand, mArguments, cCommandTimeoutMs);
+    mAnswer := ASession.RunCommand(cTestUnitCommand, mArguments, cCommandTimeoutMs);
   except
     on E: ELspClientError do
     begin
-      TAtlasIdeUnitSearchActions.Say(TAtlasStrings.Fmt(TAtlasTextId.EditorFailed, [E.Message]));
+      Say(TAtlasStrings.Fmt(TAtlasTextId.EditorFailed, [E.Message]));
       Exit(False);
     end;
   end;
@@ -470,13 +498,12 @@ begin
   end
   else
   begin
-    TAtlasIdeUnitSearchActions.Say(
-      TAtlasUnitSearchStrings.Fmt(TAtlasUnitSearchTextId.UnitSearchNoTests, [AEntry.Name]));
+    Say(TAtlasUnitSearchStrings.Fmt(TAtlasUnitSearchTextId.UnitSearchNoTests, [AEntry.Name]));
   end;
   Result := True;
 end;
 
-procedure OpenTests(const AEntries: TArray<TAtlasUnitEntry>);
+procedure TAtlasIdeUnitSearchActions.OpenTests(const AEntries: TArray<TAtlasUnitEntry>);
 var
   mEntry: TAtlasUnitEntry;
   mLive: TLspSession;
@@ -488,7 +515,7 @@ begin
       TAtlasIdeNavigation.GoToLocation(mEntry.FileName, 0, 0);
       Continue;
     end;
-    mLive := TAtlasIdeUnitSearchActions.Session;
+    mLive := Session;
     if (mLive = nil) or not OpenTestOf(mLive, mEntry) then
     begin
       Exit;
@@ -496,9 +523,8 @@ begin
   end;
 end;
 
-/// <summary>atlas.server.addUses mit AArguments ausführen und als ein Rückgängig-Schritt anwenden.</summary>
-procedure RunAddUses(ALive: TLspSession; const AEntries: TArray<TAtlasUnitEntry>; const ATarget,
-  AArguments: string);
+procedure TAtlasIdeUnitSearchActions.RunAddUses(ASession: TLspSession; const AEntries: TArray<TAtlasUnitEntry>;
+  const ATarget, AArguments: string);
 var
   mAnswer, mEditValue, mAddedValue: TJSONValue;
   mEdit: TLspWorkspaceEdit;
@@ -506,11 +532,11 @@ var
   mAdded: Integer;
 begin
   try
-    mAnswer := ALive.RunCommand(cAddUsesCommand, AArguments, cCommandTimeoutMs);
+    mAnswer := ASession.RunCommand(cAddUsesCommand, AArguments, cCommandTimeoutMs);
   except
     on E: ELspClientError do
     begin
-      TAtlasIdeUnitSearchActions.Say(TAtlasStrings.Fmt(TAtlasTextId.EditorFailed, [E.Message]));
+      Say(TAtlasStrings.Fmt(TAtlasTextId.EditorFailed, [E.Message]));
       Exit;
     end;
   end;
@@ -532,44 +558,39 @@ begin
   end;
   if mEdit.IsEmpty then
   begin
-    TAtlasIdeUnitSearchActions.Say(TAtlasUnitSearchStrings.Fmt(TAtlasUnitSearchTextId.UnitSearchUsesAdded,
-      [0, ExtractFileName(ATarget)]));
+    Say(TAtlasUnitSearchStrings.Fmt(TAtlasUnitSearchTextId.UnitSearchUsesAdded, [0, ExtractFileName(ATarget)]));
     Exit;
   end;
-  mOutcome := TAtlasIdeUnitSearchActions.ApplyEdit(mEdit,
-    TAtlasUnopenedPolicies.FromSetting(TAtlasSettings.Current.OpenForEdits),
-    TAtlasUnitSearchStrings.Text(TAtlasUnitSearchTextId.UnitSearchAddUses) + ': ' +
-    TAtlasIdeUnitSearchActions.Logic.UnitList(AEntries));
+  mOutcome := ApplyEdit(mEdit, TAtlasUnopenedPolicies.FromSetting(TAtlasSettings.Current.OpenForEdits),
+    TAtlasUnitSearchStrings.Text(TAtlasUnitSearchTextId.UnitSearchAddUses) + ': ' + Logic.UnitList(AEntries));
   if mOutcome.Error <> '' then
   begin
-    TAtlasIdeUnitSearchActions.Say(TAtlasStrings.Fmt(TAtlasTextId.EditFailed, [mOutcome.Error]));
+    Say(TAtlasStrings.Fmt(TAtlasTextId.EditFailed, [mOutcome.Error]));
   end
   else
   begin
-    TAtlasIdeUnitSearchActions.Say(TAtlasUnitSearchStrings.Fmt(TAtlasUnitSearchTextId.UnitSearchUsesAdded,
-      [mAdded, ExtractFileName(ATarget)]));
+    Say(TAtlasUnitSearchStrings.Fmt(TAtlasUnitSearchTextId.UnitSearchUsesAdded, [mAdded, ExtractFileName(ATarget)]));
   end;
 end;
 
-/// <summary>Sitzung für das Einfügen in ATarget, Puffer abgeglichen; nil mit Meldung.</summary>
-function AddUsesSession(const ATarget: string): TLspSession;
+function TAtlasIdeUnitSearchActions.AddUsesSession(const ATarget: string): TLspSession;
 begin
   Result := nil;
-  if not TAtlasIdeUnitSearchActions.UsesTarget(ATarget) then
+  if not UsesTarget(ATarget) then
   begin
-    TAtlasIdeUnitSearchActions.Say(TAtlasUnitSearchStrings.Text(TAtlasUnitSearchTextId.UnitSearchUsesNone));
+    Say(TAtlasUnitSearchStrings.Text(TAtlasUnitSearchTextId.UnitSearchUsesNone));
     Exit;
   end;
-  Result := TAtlasIdeUnitSearchActions.Session;
+  Result := Session;
   if Result = nil then
   begin
-    TAtlasIdeUnitSearchActions.Say(TAtlasUnitSearchStrings.Text(TAtlasUnitSearchTextId.UnitSearchNoServer));
+    Say(TAtlasUnitSearchStrings.Text(TAtlasUnitSearchTextId.UnitSearchNoServer));
     Exit;
   end;
   SyncBuffer(Result, ATarget);
 end;
 
-procedure AddUses(const AEntries: TArray<TAtlasUnitEntry>; const ATarget: string);
+procedure TAtlasIdeUnitSearchActions.AddUses(const AEntries: TArray<TAtlasUnitEntry>; const ATarget: string);
 var
   mLive: TLspSession;
   mLogic: IAtlasUnitSearchLogic;
@@ -579,12 +600,12 @@ begin
   begin
     Exit;
   end;
-  mLogic := TAtlasIdeUnitSearchActions.Logic;
+  mLogic := Logic;
   RunAddUses(mLive, AEntries, ATarget, mLogic.AddUsesArguments(TLspSession.PathToUri(ATarget),
     mLogic.UsesNames(AEntries)));
 end;
 
-class procedure TAtlasIdeUnitSearchActions.UseUnits(const AEntries: TArray<TAtlasUnitEntry>; const ATarget: string;
+procedure TAtlasIdeUnitSearchActions.UseUnits(const AEntries: TArray<TAtlasUnitEntry>; const ATarget: string;
   ASection: TAtlasUseUnitSection);
 var
   mLive: TLspSession;
@@ -602,7 +623,7 @@ begin
   end;
 end;
 
-procedure OpenForms(const AEntries: TArray<TAtlasUnitEntry>);
+procedure TAtlasIdeUnitSearchActions.OpenForms(const AEntries: TArray<TAtlasUnitEntry>);
 var
   mEntry: TAtlasUnitEntry;
 begin
@@ -610,13 +631,12 @@ begin
   begin
     if (FormFileOf(mEntry.FileName) = '') or not ShowForm(mEntry.FileName) then
     begin
-      TAtlasIdeUnitSearchActions.Say(
-        TAtlasUnitSearchStrings.Fmt(TAtlasUnitSearchTextId.UnitSearchNoForm, [mEntry.Name]));
+      Say(TAtlasUnitSearchStrings.Fmt(TAtlasUnitSearchTextId.UnitSearchNoForm, [mEntry.Name]));
     end;
   end;
 end;
 
-procedure ShowProjects(const AEntries: TArray<TAtlasUnitEntry>);
+procedure TAtlasIdeUnitSearchActions.ShowProjects(const AEntries: TArray<TAtlasUnitEntry>);
 var
   mEntry: TAtlasUnitEntry;
   mProject: string;
@@ -630,13 +650,12 @@ begin
     begin
       mProject := TAtlasUnitSearchStrings.Text(TAtlasUnitSearchTextId.UnitSearchNoProject);
     end;
-    TAtlasIdeUnitSearchActions.Say(TAtlasUnitSearchStrings.Fmt(TAtlasUnitSearchTextId.UnitSearchProjectOf,
-      [mEntry.Name, mProject]));
+    Say(TAtlasUnitSearchStrings.Fmt(TAtlasUnitSearchTextId.UnitSearchProjectOf, [mEntry.Name, mProject]));
   end;
 end;
 
-class procedure TAtlasIdeUnitSearchActions.Run(AAction: TAtlasUnitSearchAction;
-  const AEntries: TArray<TAtlasUnitEntry>; const ATarget: string);
+procedure TAtlasIdeUnitSearchActions.Run(AAction: TAtlasUnitSearchAction; const AEntries: TArray<TAtlasUnitEntry>;
+  const ATarget: string);
 var
   mEntry: TAtlasUnitEntry;
 begin

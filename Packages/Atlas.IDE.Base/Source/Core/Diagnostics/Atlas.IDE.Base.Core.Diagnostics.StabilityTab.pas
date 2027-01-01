@@ -10,6 +10,7 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.StabilityView,
   Atlas.Text.Stability.Contract,
   Atlas.IDE.Base.Core.Diagnostics.Stability,
@@ -26,20 +27,18 @@ type
     Recording: TFunc<Boolean>;
   end;
 
-  /// <summary>Anbindung des Reiters „Stabilität“; besteht so lange wie der Diagnosemodus.</summary>
-  TAtlasStabilityTab = class
-  private class var
-    /// <summary>Bestehende Anbindung; eine späte Antwort des Schreibers fragt sie, ob es noch ein Ziel gibt.</summary>
-    FInstance: TAtlasStabilityTab;
+  /// <summary>Anbindung des Reiters „Stabilität“; besteht so lange wie der Diagnosemodus. Eine späte
+  /// Antwort des Schreibers fragt ihre Marke, ob es noch ein Ziel gibt.</summary>
+  TAtlasStabilityTab = class(TAtlasAliveObject)
   private
     FAccess: TAtlasStabilityAccess;
     FFrame: TFunc<TAtlasDiagnosticsFrame>;
     /// <summary>Antwort des Schreibers: reicht den Stand in den Hauptthread weiter.</summary>
-    class function AnswerHandler: TAtlasStabilityAnswer; static;
+    function AnswerHandler: TAtlasStabilityAnswer;
     /// <summary>Zeigt AContent im Fenster, falls es besteht.</summary>
     procedure Show(const AContent: TAtlasStabilityContent);
     /// <summary>Ruft AAccess mit der Antwort AnswerHandler, wenn zugewiesen.</summary>
-    class procedure Request(const AAccess: TProc<TAtlasStabilityAnswer>); static;
+    procedure Request(const AAccess: TProc<TAtlasStabilityAnswer>);
     /// <summary>Zeigt den Hänger AEvent im Reiter „Hänger“ oder sagt, dass er dort nicht mehr steht.</summary>
     procedure ShowHang(const AEvent: TStabilityEvent);
   public
@@ -63,7 +62,6 @@ uses
   Atlas.Plugin.Diagnostics.PluginReport,
   Atlas.Plugin.Diagnostics.PluginTimings,
   Atlas.Plugin.Diagnostics.Strings,
-  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Vcl.Diagnostics.PluginParts,
   Atlas.Vcl.Diagnostics.StabilityPage;
 
@@ -88,7 +86,6 @@ begin
   inherited Create;
   FAccess := AAccess;
   FFrame := AFrame;
-  FInstance := Self;
 end;
 
 destructor TAtlasStabilityTab.Destroy;
@@ -100,15 +97,14 @@ begin
   begin
     mFrame.Stability.Actions := Default(TAtlasStabilityActions);
   end;
-  if FInstance = Self then
-  begin
-    FInstance := nil;
-  end;
   inherited;
 end;
 
-class function TAtlasStabilityTab.AnswerHandler: TAtlasStabilityAnswer;
+function TAtlasStabilityTab.AnswerHandler: TAtlasStabilityAnswer;
+var
+  mAlive: IAtlasRequestAlive;
 begin
+  mAlive := Alive;
   Result :=
     procedure(const AContent: TAtlasStabilityContent)
     var
@@ -118,9 +114,9 @@ begin
       TAtlasMainThread.Queue(TAtlasFeature.Settings,
         procedure
         begin
-          if FInstance <> nil then
+          if mAlive.Alive then
           begin
-            FInstance.Show(mContent);
+            Show(mContent);
           end;
         end);
     end;
@@ -137,7 +133,7 @@ begin
   end;
 end;
 
-class procedure TAtlasStabilityTab.Request(const AAccess: TProc<TAtlasStabilityAnswer>);
+procedure TAtlasStabilityTab.Request(const AAccess: TProc<TAtlasStabilityAnswer>);
 var
   mAnswer: TAtlasStabilityAnswer;
 begin

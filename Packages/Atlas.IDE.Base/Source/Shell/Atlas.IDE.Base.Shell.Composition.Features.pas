@@ -29,7 +29,6 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Base.Core.Session.Strings,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.FeatureTable,
@@ -47,6 +46,7 @@ uses
   Atlas.IDE.Base.Shell.Composition.Background,
   Atlas.IDE.Base.Shell.Composition.GuiHandles,
   Atlas.IDE.Base.Shell.Composition.Undo,
+  Atlas.IDE.Base.Shell.Composition.Menu,
   Atlas.IDE.Base.Shell.Composition.Tools,
   Atlas.IDE.Base.Shell.Composition.Palette,
   Atlas.IDE.Base.Shell.Composition.ActivityBar,
@@ -56,8 +56,7 @@ uses
   Atlas.IDE.Base.Shell.Composition.Drawing,
   Atlas.IDE.Base.Shell.Composition.Keys,
   Atlas.IDE.Base.Shell.Composition.Startup,
-  Atlas.IDE.Base.Shell.Composition.IdeAdapters,
-  Atlas.IDE.Base.Core.Host;
+  Atlas.IDE.Base.Shell.Composition.IdeAdapters;
 
 var
   // Teile des Plugins in Startreihenfolge; gefüllt beim ersten RegisterFeatures.
@@ -297,20 +296,6 @@ begin
     Features.Times := nil;
   end;
   FreeStartTimes;
-end;
-
-/// <summary>Zeile im Meldungsfenster bei einem langsamen Start mit den langsamsten Anteilen.</summary>
-procedure ReportSlowStart(ALoadMs: Int64; ALimit: Integer);
-var
-  mParts: string;
-begin
-  mParts := StartTimes.SlowestText;
-  if mParts <> '' then
-  begin
-    mParts := ': ' + mParts;
-  end;
-  TAtlasIdeHost.Message(TAtlasCodeInsightStrings.Fmt(TAtlasCodeInsightTextId.StartSlow,
-    [ALoadMs, ALimit, StartTimes.Total, mParts]));
 end;
 
 procedure ReportStartup(ALoadMs: Int64);

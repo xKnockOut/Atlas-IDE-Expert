@@ -8,19 +8,29 @@ unit Atlas.IDE.Rules.Shell.OwnershipHints;
 interface
 
 uses
-  Atlas.IDE.Base.Foundation.Modules;
+  Atlas.IDE.Base.Foundation.Modules,
+  Atlas.IDE.Rules.Ownership.Hosting.Hints;
 
 type
+  /// <summary>Besitzt die laufende Marke.</summary>
   TAtlasRulesOwnershipHints = class
+  private
+    FScope: IAtlasModuleScope;
+    /// <summary>Laufende Marke; nil vor Start und nach Stop.</summary>
+    FHints: TAtlasIdeOwnershipHints;
   public
-    /// <summary>Legt die Marke an; ihre Anfragen an den Server gelten nur, solange AScope angemeldet ist.</summary>
-    class procedure Start(const AScope: IAtlasModuleScope); static;
+    /// <summary>Anfragen der Marke an den Server gelten nur, solange AScope angemeldet ist.</summary>
+    constructor Create(const AScope: IAtlasModuleScope);
+    /// <summary>Hält die Marke an.</summary>
+    destructor Destroy; override;
+    /// <summary>Legt die Marke an.</summary>
+    procedure Start;
     /// <summary>Gibt die Marke frei; ohne laufende Marke passiert nichts.</summary>
-    class procedure Stop; static;
+    procedure Stop;
     /// <summary>True zwischen Start und Stop.</summary>
-    class function Started: Boolean; static;
+    function Started: Boolean;
     /// <summary>editor.ownershipHints, editor.ownershipHints.onlyProblems (#1877) an die laufende Marke.</summary>
-    class procedure ApplySettings; static;
+    procedure ApplySettings;
   end;
 
 implementation
@@ -29,35 +39,43 @@ uses
   System.SysUtils,
   Atlas.IDE.Rules.Ownership.Contract,
   Atlas.IDE.Rules.Ownership.Providers.Logic,
-  Atlas.IDE.Rules.Ownership.Hosting.Hints,
   Atlas.IDE.Rules.Shell.ServerServices;
-
-var
-  GHints: TAtlasIdeOwnershipHints;
 
 { TAtlasRulesOwnershipHints }
 
-class procedure TAtlasRulesOwnershipHints.Start(const AScope: IAtlasModuleScope);
+constructor TAtlasRulesOwnershipHints.Create(const AScope: IAtlasModuleScope);
 begin
-  GHints := TAtlasIdeOwnershipHints.Create(TAtlasOwnershipLogic.Create as IAtlasOwnershipLogic,
-    TAtlasRulesServerServices.Ownership(AScope));
+  inherited Create;
+  FScope := AScope;
 end;
 
-class procedure TAtlasRulesOwnershipHints.Stop;
+destructor TAtlasRulesOwnershipHints.Destroy;
 begin
-  FreeAndNil(GHints);
+  Stop;
+  inherited Destroy;
 end;
 
-class function TAtlasRulesOwnershipHints.Started: Boolean;
+procedure TAtlasRulesOwnershipHints.Start;
 begin
-  Result := GHints <> nil;
+  FHints := TAtlasIdeOwnershipHints.Create(TAtlasOwnershipLogic.Create as IAtlasOwnershipLogic,
+    TAtlasRulesServerServices.Ownership(FScope));
 end;
 
-class procedure TAtlasRulesOwnershipHints.ApplySettings;
+procedure TAtlasRulesOwnershipHints.Stop;
 begin
-  if GHints <> nil then
+  FreeAndNil(FHints);
+end;
+
+function TAtlasRulesOwnershipHints.Started: Boolean;
+begin
+  Result := FHints <> nil;
+end;
+
+procedure TAtlasRulesOwnershipHints.ApplySettings;
+begin
+  if FHints <> nil then
   begin
-    GHints.ApplySettings;
+    FHints.ApplySettings;
   end;
 end;
 

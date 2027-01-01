@@ -14,6 +14,7 @@ type
   [Category('Atlas.IDE.Search')]
   TAtlasOutputServiceTests = class
   private
+    FSearch: TAtlasOutputSearch;
     FCommand: string;
     FArguments: string;
     FAnswer: string;
@@ -107,10 +108,12 @@ begin
   FInput := 'Fehler 600';
   FPreset := '';
   FAccept := True;
+  FSearch := TAtlasOutputSearch.Create(Services);
 end;
 
 procedure TAtlasOutputServiceTests.TearDown;
 begin
+  FreeAndNil(FSearch);
   FCommand := '';
   FArguments := '';
   FAnswer := '';
@@ -169,7 +172,7 @@ end;
 
 procedure TAtlasOutputServiceTests.ShowsHitsInResults;
 begin
-  TAtlasOutputSearch.Run(Services);
+  FSearch.Run;
   Assert.AreEqual('atlas.server.findOutputSource', FCommand);
   Assert.Contains(FArguments, 'Fehler 600');
   Assert.AreEqual('', FHint);
@@ -180,12 +183,12 @@ end;
 procedure TAtlasOutputServiceTests.HintsWithoutServer;
 begin
   FStarts := False;
-  TAtlasOutputSearch.Run(Services);
+  FSearch.Run;
   Assert.AreEqual(TAtlasOutputStrings.Text(TAtlasOutputTextId.NoServer), FHint, 'nicht gestartet');
   FHint := '';
   FStarts := True;
   FAnswer := '';
-  TAtlasOutputSearch.Run(Services);
+  FSearch.Run;
   Assert.AreEqual(TAtlasOutputStrings.Text(TAtlasOutputTextId.NoServer), FHint, 'ohne Antwort');
   Assert.AreEqual(0, FShownCount);
 end;
@@ -193,7 +196,7 @@ end;
 procedure TAtlasOutputServiceTests.HintsWithoutHits;
 begin
   FAnswer := '{"units":3,"lines":[]}';
-  TAtlasOutputSearch.Run(Services);
+  FSearch.Run;
   Assert.AreEqual(TAtlasOutputStrings.Fmt(TAtlasOutputTextId.NoHits, [3]), FHint);
   Assert.AreEqual(0, FShownCount);
 end;
@@ -201,16 +204,16 @@ end;
 procedure TAtlasOutputServiceTests.HintsWithoutResultsWindow;
 begin
   FWindow := False;
-  TAtlasOutputSearch.Run(Services);
+  FSearch.Run;
   Assert.AreEqual(TAtlasOutputStrings.Text(TAtlasOutputTextId.NoResults), FHint);
 end;
 
 procedure TAtlasOutputServiceTests.CancelAsksNothingAndKeepsLastText;
 begin
-  TAtlasOutputSearch.Run(Services);
+  FSearch.Run;
   FCommand := '';
   FAccept := False;
-  TAtlasOutputSearch.Run(Services);
+  FSearch.Run;
   Assert.AreEqual('', FCommand);
   Assert.AreEqual(FInput, FPreset);
 end;

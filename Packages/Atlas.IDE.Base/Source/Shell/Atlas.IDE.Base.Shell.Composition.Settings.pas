@@ -12,6 +12,11 @@ interface
 procedure InstallSettings;
 /// <summary>Reaktion auf geänderte Einstellungen lösen (vor dem Abbau der Teile).</summary>
 procedure DetachSettings;
+/// <summary>Wirksame experimentelle Funktionen (#834) im Statusfeld und im Protokoll nachführen; legt das Objekt beim
+/// ersten Mal an.</summary>
+procedure ApplyExperimental;
+/// <summary>Experimentelle Funktionen (#834) freigeben, ihre Zeile verschwindet.</summary>
+procedure StopExperimental;
 /// <summary>Optionsseiten abmelden.</summary>
 procedure UnregisterOptions;
 /// <summary>Atlas-Symbol (#751) mit Titel und Beschreibung aus den Texten des Plugins und die Reaktion auf einen
@@ -38,7 +43,7 @@ uses
   Atlas.IDE.Base.Settings.Hosting.Services,
   Atlas.IDE.Base.Settings.Hosting.Experimental,
   Atlas.ToolsApi.Editor.Snippets,
-  Atlas.IDE.Base.Core.Generate.Gallery,
+  Atlas.IDE.Base.Shell.Composition.IdeAdapters,
   Atlas.IDE.Base.Core.Session.Paths,
   Atlas.IDE.Base.Shell.Composition.Session,
   Atlas.IDE.Base.Shell.Composition.Status,
@@ -49,6 +54,23 @@ uses
   Atlas.IDE.Base.Shell.Composition.Stability,
   Atlas.IDE.Base.Shell.Composition.HangGuard,
   Atlas.IDE.Base.Shell.Composition.Appearance;
+
+var
+  ExperimentalInstance: TAtlasIdeExperimental;
+
+procedure ApplyExperimental;
+begin
+  if ExperimentalInstance = nil then
+  begin
+    ExperimentalInstance := TAtlasIdeExperimental.Create;
+  end;
+  ExperimentalInstance.ApplySettings;
+end;
+
+procedure StopExperimental;
+begin
+  FreeAndNil(ExperimentalInstance);
+end;
 
 /// <summary>Geänderte Einstellungen an die angemeldeten Module weitergeben (#1455), z. B. debug.* des Debuggers.
 /// </summary>
@@ -92,11 +114,14 @@ begin
   // Projektdatei .atlas an oder aus (#486).
   TAtlasIdeTeamFile.Refresh;
   // Wirksame experimentelle Funktionen im Statusfeld und im Protokoll (#834).
-  TAtlasIdeExperimental.ApplySettings;
+  ApplyExperimental;
   // Einstellungen der Module (#1455), z. B. debug.* des Debuggers.
   ModulesApplySettings;
   // Assistenten der Objektgalerie (#1821): generate.galleryWizards und Modulschalter.
-  TAtlasIdeGallery.Refresh;
+  if Gallery <> nil then
+  begin
+    Gallery.Refresh;
+  end;
   // tips.usageTracking (#757).
   if CommandUsage <> nil then
   begin

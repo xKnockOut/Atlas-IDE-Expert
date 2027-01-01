@@ -2,8 +2,8 @@
 /// <remarks>
 /// Vertrag des Features Atlas-Abfrage (#1351): Antwort und Katalog als reine Daten und die Logik, die das Fenster
 /// (Hosting) braucht, als IAtlasQueryModel. Die Umsetzung
-/// (Atlas.IDE.Search.Query.Providers.Model) erzeugt die Shell und reicht sie über
-/// TAtlasIdeCodeQuery.Install hinein.</remarks>
+/// (Atlas.IDE.Search.Query.Providers.Model) erzeugt die Shell und reicht sie im
+/// Konstruktor von TAtlasIdeCodeQuery hinein.</remarks>
 unit Atlas.IDE.Search.Query.Contract;
 
 interface

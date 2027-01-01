@@ -1,9 +1,8 @@
 ﻿/// <summary>Dienste der Regel-Vorschau „Folgen prüfen“ (#2602).</summary>
 /// <remarks>
-/// Server (Befehle über den Scope des Moduls), Meldungsansicht, aktives Projekt, Dialog und Sprung in den Editor. Die
-/// Composition des Moduls setzt sie beim Anmelden und nimmt sie beim Abmelden zurück; Atlas.IDE.Rules.Shell.RulePreview
-/// hält sie für den Regel-Editor. „Regel daraus …“ (Atlas.IDE.Rules.Shell.RuleFromExample) nutzt sie für den
-/// Probelauf.</remarks>
+/// Server (Befehle über den Scope des Moduls), Meldungsansicht, aktives Projekt, Dialog und Sprung in den Editor.
+/// Atlas.IDE.Rules.Shell.RuleEditorParts reicht sie dem Regel-Editor, „Regel daraus …“
+/// (Atlas.IDE.Rules.Shell.RuleFromExample) nutzt sie für den Probelauf.</remarks>
 unit Atlas.IDE.Rules.Shell.RulePreviewServices;
 
 interface
@@ -17,10 +16,6 @@ type
   public
     /// <summary>Dienste der Vorschau; Befehle über AScope.</summary>
     class function Services(const AScope: IAtlasModuleScope): TAtlasRulePreviewServices; static;
-    /// <summary>Dienste für den Regel-Editor bereitstellen; Befehle über AScope.</summary>
-    class procedure Install(const AScope: IAtlasModuleScope); static;
-    /// <summary>Dienste zurücknehmen (beim Abmelden des Moduls).</summary>
-    class procedure Uninstall; static;
   end;
 
 implementation
@@ -31,8 +26,7 @@ uses
   Atlas.IDE.Base.Core.Host,
   Atlas.ToolsApi.Results.Commands,
   Atlas.ToolsApi.Files.Service,
-  Atlas.IDE.Rules.RulePreview.Hosting.Dialog,
-  Atlas.IDE.Rules.Shell.RulePreview;
+  Atlas.IDE.Rules.RulePreview.Hosting.Dialog;
 
 procedure HostMessage(AText: string);
 begin
@@ -75,16 +69,6 @@ begin
   Result.ProjectFile := PreviewProject;
   Result.Show := ShowDialog;
   Result.Open := OpenSample;
-end;
-
-class procedure TAtlasRulePreviewWiring.Install(const AScope: IAtlasModuleScope);
-begin
-  TAtlasRulePreviewHost.Use(Services(AScope));
-end;
-
-class procedure TAtlasRulePreviewWiring.Uninstall;
-begin
-  TAtlasRulePreviewHost.Use(Default(TAtlasRulePreviewServices));
 end;
 
 end.

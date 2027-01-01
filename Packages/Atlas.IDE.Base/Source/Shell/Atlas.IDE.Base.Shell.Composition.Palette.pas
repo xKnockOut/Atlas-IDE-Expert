@@ -236,6 +236,24 @@ begin
   AddProjectCommands(PaletteInstance);
 end;
 
+/// <summary>Tastenkürzel-Übersicht (#520) zeigen, solange es sie gibt.</summary>
+procedure ShowKeyMap;
+begin
+  if KeyMap <> nil then
+  begin
+    KeyMap.ShowWindow;
+  end;
+end;
+
+/// <summary>Einrichtung (#625) zeigen, solange es sie gibt.</summary>
+procedure ShowSetup;
+begin
+  if Setup <> nil then
+  begin
+    Setup.ShowWindow;
+  end;
+end;
+
 /// <summary>Befehle der Teile mit eigenem Fenster: Schnellschalter, Diagnosemodus, Einrichtung, Tasten.</summary>
 procedure RegisterPartCommands;
 var
@@ -252,11 +270,11 @@ begin
   end;
   if Setup <> nil then
   begin
-    Setup.RegisterCommands(mRegistry);
+    Setup.RegisterCommands(mRegistry, ShowSetup);
   end;
   if KeyMap <> nil then
   begin
-    KeyMap.RegisterCommands(mRegistry);
+    KeyMap.RegisterCommands(mRegistry, ShowKeyMap);
   end;
 end;
 

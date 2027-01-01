@@ -13,7 +13,7 @@
 /// ein Befehl mit Sichtbarkeit (RegisterCommand mit AVisible) erscheint nur,
 /// solange seine Einstellung an ist.
 /// Tastenkürzel-Tipps (#600): Run meldet jeden Befehl als Aufruf ohne Kürzel
-/// (TAtlasIdeShortcutTips.Invoked), auch Aktionen der IDE.
+/// (TAtlasCommandsServices.CommandInvoked), auch Aktionen der IDE.
 /// Zusatzquelle (#1270): SourceOf liefert beim Öffnen die Quelle (Issues im
 /// Tracker); sie erfährt jede Eingabe und zeigt ihre Treffer als Gruppe unter
 /// den Befehlen.</remarks>
@@ -127,7 +127,6 @@ uses
   Atlas.ToolsApi.Theme.Style,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Base.Commands.Hosting.IdeKeys,
-  Atlas.IDE.Base.Commands.Hosting.ShortcutTips,
   Atlas.IDE.Base.Commands.Hosting.Services,
   Atlas.Text.AppData;
 
@@ -474,7 +473,7 @@ begin
       TAtlasDataFile.ReportNotWritten(TAtlasCommandHistory.cDefaultKind, E);
   end;
   // Vor dem Ausführen: Die Aktion der IDE zählt dann nicht noch einmal über OnActionExecute.
-  TAtlasIdeShortcutTips.Invoked(ACommand.Id);
+  TAtlasCommandsServices.CommandInvoked(ACommand.Id);
   if ACommand.IsAtlas then
   begin
     mFound := False;

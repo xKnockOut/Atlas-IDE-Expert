@@ -28,13 +28,11 @@ uses
   Atlas.IDE.Base.Core.Session.Paths,
   Atlas.ToolsApi.Results.Commands,
   Atlas.ToolsApi.Results.Impact,
-  Atlas.IDE.Base.Commands.Hosting.QuickOpen,
   Atlas.ToolsApi.Editor.NavHistory,
-  Atlas.IDE.Base.Peek.Hosting.Commands,
-  Atlas.IDE.Base.Peek.Hosting.CounterpartBars,
   Atlas.IDE.Base.Outline.Hosting.Breadcrumbs,
   Atlas.IDE.Base.Outline.Hosting.SectionEdit,
   Atlas.ToolsApi.Problems.Service,
+  Atlas.IDE.Base.Shell.Composition.EditorBars,
   Atlas.IDE.Base.Shell.Composition.Session,
   Atlas.IDE.Base.Shell.Composition.Undo,
   Atlas.IDE.Base.Shell.Composition.Tools;
@@ -121,12 +119,12 @@ begin
   AddCommand(APalette, 'Atlas.NavList', TAtlasTextId.NavListCommand,
     Guarded(TAtlasFeature.NavHistory, TAtlasIdeNavHistory.ShowList), NavHistoryVisible);
   AddCommand(APalette, 'Atlas.PeekDefinition', TAtlasTextId.PeekDefinitionCommand,
-    Guarded(TAtlasFeature.Peek, TAtlasIdePeek.PeekDefinition), PeekVisible);
+    Guarded(TAtlasFeature.Peek, PeekDefinition), PeekVisible);
   AddCommand(APalette, 'Atlas.PeekReferences', TAtlasTextId.PeekReferencesCommand,
-    Guarded(TAtlasFeature.Peek, TAtlasIdePeek.PeekReferences), PeekVisible);
+    Guarded(TAtlasFeature.Peek, PeekReferences), PeekVisible);
   // Gegenstück neben dem Editor (#2564).
   AddCommand(APalette, 'Atlas.CounterpartView', TAtlasTextId.CounterpartViewCommand,
-    Guarded(TAtlasFeature.Peek, TAtlasIdeCounterpart.Toggle), PeekVisible);
+    Guarded(TAtlasFeature.Peek, ToggleCounterpart), PeekVisible);
 end;
 
 /// <summary>Protokoll öffnen aus der Palette: nur das Diagnoseprotokoll.</summary>
@@ -149,11 +147,11 @@ begin
     Guarded(TAtlasFeature.Results, TAtlasIdeImpact.ShowAtCursor), ImpactVisible);
   // Schnell öffnen (#503); nur sichtbar, solange quickOpen.enabled an ist.
   AddCommand(APalette, 'Atlas.QuickOpen', TAtlasTextId.QuickOpenTitle,
-    Guarded(TAtlasFeature.Palette, TAtlasIdeQuickOpen.Show), QuickOpenVisible);
+    Guarded(TAtlasFeature.Palette, ShowQuickOpen), QuickOpenVisible);
   AddHistoryCommands(APalette);
   // Brotkrumenleiste (#590): Fokus auf das letzte Glied; nur sichtbar, solange editor.breadcrumbs an ist.
   AddCommand(APalette, 'Atlas.Breadcrumbs', TAtlasTextId.BreadcrumbsCommand,
-    Guarded(TAtlasFeature.Breadcrumbs, TAtlasIdeBreadcrumbs.Focus), BreadcrumbsVisible);
+    Guarded(TAtlasFeature.Breadcrumbs, FocusBreadcrumbs), BreadcrumbsVisible);
   // Neue Zeile am Ende des Abschnitts am Cursor (#1768); nur sichtbar, solange editor.breadcrumbsSectionAppend an
   // ist.
   AddCommand(APalette, 'Atlas.SectionAppend', TAtlasTextId.SectionAppendCommand,

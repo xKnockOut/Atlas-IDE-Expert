@@ -47,6 +47,7 @@ uses
   Atlas.Vcl.Diagnostics.PluginFrame,
   Atlas.Vcl.Diagnostics.HangEvaluation,
   Atlas.IDE.Base.Core.Diagnostics.StabilityTab,
+  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Diagnostics.Package,
   Atlas.Plugin.Commands.Contract;
 
@@ -70,8 +71,8 @@ type
     ApplyTheme: TProc;
   end;
 
-  /// <summary>Was der Diagnosemodus von der IDE braucht (#3093); setzt die Shell. Die Taste löst
-  /// TAtlasIdeDiagnosticMode.Toggle aus. Nicht zugewiesene Teile tun nichts.</summary>
+  /// <summary>Was der Diagnosemodus von der IDE braucht (#3093); setzt die Shell. Die Taste
+  /// schaltet wie Switch mit cToggleKey. Nicht zugewiesene Teile tun nichts.</summary>
   TAtlasDiagnosticModeHost = record
     /// <summary>Schnellschalter mit dem Schlüssel umschalten (Ablage der Einstellungen).</summary>
     Switch: TProc<string>;
@@ -86,7 +87,9 @@ type
     Stability: TAtlasStabilityAccess;
   end;
 
-  TAtlasIdeDiagnosticMode = class
+  /// <summary>Diagnosemodus; gehört der Kompositionswurzel. Rückrufe, die ihn überleben können (Fenster, Palette,
+  /// Statusfeld, Warten auf den Compile), fragen vor dem Zugriff seine Marke.</summary>
+  TAtlasIdeDiagnosticMode = class(TAtlasAliveObject)
   public const
     /// <summary>Dieselbe Kennung liest die Zustandskachel (#754).</summary>
     cStatusId = TAtlasStatusLines.cDiagnosticModeId;
@@ -95,8 +98,6 @@ type
     cSaveEveryMs = 30000;
     /// <summary>Name des Schnellschalters bzw. der Plugin-Einstellung.</summary>
     cToggleKey = 'DiagnosticMode';
-  private class var
-    FInstance: TAtlasIdeDiagnosticMode;
   private
     FRegistry: IAtlasStatusRegistry;
     FLine: TAtlasStatusLine;
@@ -114,6 +115,8 @@ type
     procedure TimerTick(Sender: TObject);
     /// <summary>Ein neuer Rahmen des Fensters: verbindet Knöpfe und Kopieren und zeigt den Stand.</summary>
     procedure FrameCreated(AFrame: TAtlasDiagnosticsFrame);
+    /// <summary>Rückruf der Knöpfe „Bericht kopieren“; wirkungslos, sobald der Modus freigegeben ist.</summary>
+    function CopyHandler: TProc<Boolean>;
     /// <summary>Knopf „Auswerten“ (#3636): Pakete aus Protokollen und letzten Diagnosedaten auswerten.</summary>
     procedure AnalyzeClick(Sender: TObject);
     /// <summary>Zeigt im Fenster, ob die Hängeranalyse gerade läuft.</summary>
@@ -151,11 +154,11 @@ type
     /// <summary>Fenster zeigen; der Modus bleibt, wie er ist.</summary>
     procedure ShowWindow;
     /// <summary>Befehl „Atlas: Diagnosefenster zeigen“ (schaltet bei Bedarf ein).</summary>
-    class procedure RegisterCommands(const ARegistry: IAtlasCommandRegistry); static;
+    procedure RegisterCommands(const ARegistry: IAtlasCommandRegistry);
     /// <summary>Übernimmt die Farben des IDE-Themas in das Fenster.</summary>
     procedure ThemeChanged;
-    /// <summary>Modus umschalten wie der Schnellschalter (Taste, Palette); ohne Diagnosemodus wirkungslos.</summary>
-    class procedure Toggle; static;
+    /// <summary>Modus umschalten wie der Schnellschalter (Palette).</summary>
+    procedure Toggle;
     /// <summary>Bericht wie „Bericht kopieren“ aus dem aktuellen Stand.</summary>
     class function Report(AFileNames: Boolean): string; static;
     /// <summary>Datei der letzten Diagnosedaten (#766); kann fehlen.</summary>
@@ -188,9 +191,11 @@ uses
 
 constructor TAtlasIdeDiagnosticMode.Create(const ARegistry: IAtlasStatusRegistry;
   const AHost: TAtlasDiagnosticModeHost);
+var
+  mAlive: IAtlasRequestAlive;
 begin
   inherited Create;
-  FInstance := Self;
+  mAlive := Alive;
   FRegistry := ARegistry;
   FHost := AHost;
   FSavedVersion := -1;
@@ -208,9 +213,9 @@ begin
     FHost.Window.Prepare(
       procedure(AFrame: TAtlasDiagnosticsFrame)
       begin
-        if FInstance <> nil then
+        if mAlive.Alive then
         begin
-          FInstance.FrameCreated(AFrame);
+          FrameCreated(AFrame);
         end;
       end);
   end;
@@ -220,10 +225,6 @@ end;
 
 destructor TAtlasIdeDiagnosticMode.Destroy;
 begin
-  if FInstance = Self then
-  begin
-    FInstance := nil;
-  end;
   FTimer.Free;
   if FActive then
   begin
@@ -305,17 +306,20 @@ begin
 end;
 
 procedure TAtlasIdeDiagnosticMode.AddStatusLine;
+var
+  mAlive: IAtlasRequestAlive;
 begin
   if (FRegistry = nil) or (FLineRef <> nil) then
   begin
     Exit;
   end;
+  mAlive := Alive;
   FLine := TAtlasStatusLine.Create(FRegistry, cStatusId, cStatusOrder,
     procedure
     begin
-      if FInstance <> nil then
+      if mAlive.Alive then
       begin
-        FInstance.ShowWindow;
+        ShowWindow;
       end;
     end);
   FLineRef := FLine;
@@ -341,9 +345,12 @@ begin
   FLineRef := nil;
 end;
 
-function CopyHandler: TProc<Boolean>;
+function TAtlasIdeDiagnosticMode.CopyHandler: TProc<Boolean>;
+var
+  mAlive: IAtlasRequestAlive;
 begin
-  // Eigene Routine: Die Methodenreferenz fängt nur AFileNames ein (kein gemeinsamer Rahmen).
+  // Eigene Routine: kein gemeinsamer Rahmen mit dem Verbinden der Knöpfe.
+  mAlive := Alive;
   Result :=
     procedure(AFileNames: Boolean)
     var
@@ -353,9 +360,9 @@ begin
       TAtlasGuard.Run(TAtlasFeature.Settings,
         procedure
         begin
-          if TAtlasIdeDiagnosticMode.FInstance <> nil then
+          if mAlive.Alive then
           begin
-            TAtlasIdeDiagnosticMode.FInstance.CopyReport(mFileNames);
+            CopyReport(mFileNames);
           end;
         end);
     end;
@@ -435,6 +442,7 @@ end;
 
 procedure TAtlasIdeDiagnosticMode.ApplySettings;
 var
+  mAlive: IAtlasRequestAlive;
   mWanted: Boolean;
   mFrame: TAtlasDiagnosticsFrame;
 begin
@@ -469,12 +477,13 @@ begin
     // Neuladen mitten im Gruppen-Build ließe ein neues Dockfenster die IDE am nächsten Projekt abstürzen.
     if Assigned(FHost.RunWhenIdle) then
     begin
+      mAlive := Alive;
       FHost.RunWhenIdle(
         procedure
         begin
-          if (FInstance <> nil) and FInstance.FActive then
+          if mAlive.Alive and FActive then
           begin
-            FInstance.ShowWindow;
+            ShowWindow;
           end;
         end);
     end;
@@ -517,19 +526,22 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeDiagnosticMode.RegisterCommands(const ARegistry: IAtlasCommandRegistry);
+procedure TAtlasIdeDiagnosticMode.RegisterCommands(const ARegistry: IAtlasCommandRegistry);
+var
+  mAlive: IAtlasRequestAlive;
 begin
+  mAlive := Alive;
   ARegistry.RegisterCommand('Atlas.DiagnosticWindow',
     TAtlasDiagnosticsStrings.Text(TAtlasDiagnosticsTextId.DiagnosticPaletteShow), '',
     procedure
     begin
-      if FInstance = nil then
+      if not mAlive.Alive then
       begin
         Exit;
       end;
-      if FInstance.FActive then
+      if FActive then
       begin
-        FInstance.ShowWindow;
+        ShowWindow;
       end
       else
       begin
@@ -547,15 +559,15 @@ begin
   Refresh(ExistingFrame, True);
 end;
 
-class procedure TAtlasIdeDiagnosticMode.Toggle;
+procedure TAtlasIdeDiagnosticMode.Toggle;
 begin
   TAtlasGuard.Run(TAtlasFeature.Settings,
     procedure
     begin
       // Dieselbe Einstellung wie Optionsseite und Schnellschalter; Update meldet OnChanged → ApplySettings.
-      if (FInstance <> nil) and Assigned(FInstance.FHost.Switch) then
+      if Assigned(FHost.Switch) then
       begin
-        FInstance.FHost.Switch(cToggleKey);
+        FHost.Switch(cToggleKey);
       end;
     end);
 end;

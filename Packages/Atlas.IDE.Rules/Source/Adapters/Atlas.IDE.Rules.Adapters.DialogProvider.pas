@@ -1,41 +1,41 @@
-﻿/// <summary>Nennt Base die Dialogklasse mit Regel-Editor.</summary>
+﻿/// <summary>Stellt Base den Regel-Editor für den Dialog der Einstellungsdateien.</summary>
 /// <remarks>
-/// Nennt Base die Dialogklasse mit Regel-Editor (IAtlasSettingsDialogProvider aus
-/// Atlas.IDE.Base.Foundation.SettingsSections, #1755). Der Dialog selbst steht in Atlas.IDE.Rules.Shell.SettingsDialog;
-/// die Komposition des Moduls reicht seine Klasse herein und meldet den Anbieter an.</remarks>
+/// Setzt IAtlasRuleEditorProvider aus Atlas.IDE.Base.Foundation.RuleEditor um (#1755). Den Regel-Editor selbst
+/// (Atlas.IDE.Rules.RuleEditor.Hosting.DialogPart) erzeugt die Shell des Moduls mit seinen Diensten; sie reicht dafür
+/// eine Methodenreferenz herein.</remarks>
 unit Atlas.IDE.Rules.Adapters.DialogProvider;
 
 interface
 
 uses
-  System.Classes,
-  Atlas.IDE.Base.Foundation.SettingsSections;
+  Atlas.IDE.Base.Foundation.RuleEditor,
+  Atlas.IDE.Rules.RuleEditor.Contract;
 
 type
-  /// <summary>Anbieter der Dialogklasse für Base (IAtlasSettingsDialogProvider).</summary>
-  TAtlasRulesDialogProvider = class(TInterfacedObject, IAtlasSettingsDialogProvider)
+  /// <summary>Anbieter des Regel-Editors für Base.</summary>
+  TAtlasRulesDialogProvider = class(TInterfacedObject, IAtlasRuleEditorProvider)
   private
-    FDialogClass: TComponentClass;
+    FFactory: TAtlasRuleEditorFactory;
   public
-    /// <summary>ADialogClass: Dialog der Einstellungsdateien mit Regel-Editor.</summary>
-    constructor Create(ADialogClass: TComponentClass);
+    /// <summary>AFactory: erzeugt je Dialog einen Regel-Editor.</summary>
+    constructor Create(const AFactory: TAtlasRuleEditorFactory);
     /// <inheritdoc/>
-    function DialogClass: TComponentClass;
+    function CreatePart(const AHost: IAtlasRuleEditorHost): IAtlasRuleEditorPart;
   end;
 
 implementation
 
 { TAtlasRulesDialogProvider }
 
-constructor TAtlasRulesDialogProvider.Create(ADialogClass: TComponentClass);
+constructor TAtlasRulesDialogProvider.Create(const AFactory: TAtlasRuleEditorFactory);
 begin
   inherited Create;
-  FDialogClass := ADialogClass;
+  FFactory := AFactory;
 end;
 
-function TAtlasRulesDialogProvider.DialogClass: TComponentClass;
+function TAtlasRulesDialogProvider.CreatePart(const AHost: IAtlasRuleEditorHost): IAtlasRuleEditorPart;
 begin
-  Result := FDialogClass;
+  Result := FFactory(AHost);
 end;
 
 end.

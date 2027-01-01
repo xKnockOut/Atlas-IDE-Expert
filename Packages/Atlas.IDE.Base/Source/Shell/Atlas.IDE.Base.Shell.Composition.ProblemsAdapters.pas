@@ -8,7 +8,8 @@ unit Atlas.IDE.Base.Shell.Composition.ProblemsAdapters;
 interface
 
 uses
-  Atlas.ToolsApi.Problems.Controller;
+  Atlas.ToolsApi.Problems.Controller,
+  Atlas.IDE.Base.ElementHelp.Hosting.Keys;
 
 /// <summary>Adapter für Server und Editoren, Zähler im Statusfeld (#509) und Ausblenden am Element für den
 /// Controller.</summary>
@@ -16,14 +17,13 @@ function ProblemsServices: TAtlasProblemsServices;
 
 /// <summary>F1 im Fenster „Atlas-Prüfung“ auf die Regel des markierten Befunds lenken (#1886); ab der
 /// Unit-Initialisierung.</summary>
-procedure InstallProblemsHelp;
+procedure InstallProblemsHelp(AHelp: TAtlasIdeHelp);
 
 implementation
 
 uses
   Atlas.Plugin.Problems.Contract.Sync,
   Atlas.IDE.Base.Foundation.Help,
-  Atlas.IDE.Base.ElementHelp.Hosting.Keys,
   Atlas.ToolsApi.Problems.Window,
   System.Types,
   Atlas.Plugin.Editor.Contract,
@@ -104,9 +104,9 @@ begin
     end;
 end;
 
-procedure InstallProblemsHelp;
+procedure InstallProblemsHelp(AHelp: TAtlasIdeHelp);
 begin
-  TAtlasIdeHelp.SetWindowTopic('AtlasProblems',
+  AHelp.SetWindowTopic('AtlasProblems',
     function(out ATopic: TAtlasHelpTopic): Boolean
     var
       mRule: string;

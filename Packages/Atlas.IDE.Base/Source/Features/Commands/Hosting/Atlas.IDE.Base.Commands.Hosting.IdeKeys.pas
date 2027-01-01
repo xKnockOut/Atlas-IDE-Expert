@@ -6,7 +6,7 @@
 /// fremde Belegung aktiv und Atlas meldet den Konflikt in der Meldungsansicht.
 /// Beim Start außerdem Hinweis auf Erweiterungen mit eigener Vervollständigung.
 /// Nach dem Installieren oder Entfernen von Packages prüft Atlas erneut
-/// (WatchPackages), aber erst über einen Zeitgeber aus der Nachrichtenschleife:
+/// (TAtlasIdePackageWatch), aber erst über einen Zeitgeber aus der Nachrichtenschleife:
 /// Ein eingereihter Eintrag (TAtlasMainThread) liefe auch in einem
 /// verschachtelten CheckSynchronize, etwa wenn eine Erweiterung beim Entladen
 /// mit TThread.WaitFor auf ihren Thread wartet. Die IDE ist dann mitten im
@@ -72,18 +72,18 @@ type
     property Key: Word read FKey;
   end;
 
-  TAtlasIdeKeys = class
+  /// <summary>Beobachtet installierte und entfernte Packages vom Anlegen bis zur Freigabe. Gemeldet wird im Hauptthread
+  /// einmal nach der letzten von mehreren Meldungen und erst aus der Nachrichtenschleife, nie verschachtelt in einem
+  /// CheckSynchronize mitten im Laden oder Entladen.</summary>
+  TAtlasIdePackageWatch = class
+  public const
+    /// <summary>Ruhe nach der letzten Paketmeldung, bevor neu geprüft wird.</summary>
+    cQuietMs = 500;
   private type
-    TPackageWatch = class(TNotifierObject, IOTAIDENotifier)
-    public const
-      // Ruhe nach der letzten Paketmeldung, bevor neu geprüft wird.
-      cQuietMs = 500;
+    TNotifier = class(TNotifierObject, IOTAIDENotifier)
     private
-      FChanged: TProc;
-      // Startet jede Paketmeldung neu; läuft nur aus der Nachrichtenschleife, nie in CheckSynchronize.
-      FTimer: TTimer;
-      /// <summary>Zeitgeber abgelaufen: meldet die geänderten Packages einmal weiter.</summary>
-      procedure TimerTick(Sender: TObject);
+      // nil nach der Freigabe der Beobachtung; die IDE kann den Notifier länger halten.
+      FOwner: TAtlasIdePackageWatch;
     public
       /// <summary>Ein Package wurde installiert oder entfernt: startet den Zeitgeber für die Meldung.</summary>
       procedure FileNotification(NotifyCode: TOTAFileNotification; const FileName: string; var Cancel: Boolean);
@@ -92,14 +92,34 @@ type
       /// <summary>Nach dem Übersetzen: nichts zu tun.</summary>
       procedure AfterCompile(Succeeded: Boolean);
     end;
+  private
+    FChanged: TProc;
+    // Startet jede Paketmeldung neu; läuft nur aus der Nachrichtenschleife, nie in CheckSynchronize.
+    FTimer: TTimer;
+    FNotifier: TNotifier;
+    // Hält den Notifier, auch wenn ihn die IDE nicht annimmt.
+    FNotifierRef: IOTAIDENotifier;
+    FIndex: Integer;
+    /// <summary>Zeitgeber abgelaufen: meldet die geänderten Packages einmal weiter.</summary>
+    procedure TimerTick(Sender: TObject);
+  public
+    /// <summary>AChanged nach jeder Änderung der Packages aufrufen.</summary>
+    constructor Create(const AChanged: TProc);
+    /// <summary>Meldet den Notifier ab und verwirft eine wartende Meldung.</summary>
+    destructor Destroy; override;
+    /// <summary>Package dazu oder weg: AChanged nach cQuietMs Ruhe, jede weitere Meldung beginnt neu.</summary>
+    procedure PackagesChanged;
+  end;
+
+  /// <summary>Fragen zur Tastenbelegung der IDE, An- und Abmelden von Bindungen. Gemerkt ist nur, was in dieser Sitzung
+  /// schon gemeldet wurde.</summary>
+  TAtlasIdeKeys = class
   private class var
     FReported: TArray<string>;
     // Tasten, zu denen schon ein Konflikt gemeldet ist (#520).
     FReportedKeys: TArray<Word>;
     // Schon gemeldete Erweiterungen mit eigener Vervollständigung: nach Package-Änderungen nur neue melden.
     FForeignReported: TArray<string>;
-    FWatch: TPackageWatch;
-    FWatchIndex: Integer;
   public
     /// <summary>Wer belegt AShortCut außer Atlas? '' wenn frei.</summary>
     class function Owner(AShortCut: Word): string; static;
@@ -123,12 +143,6 @@ type
     class function Reported(AShortCut: Word): Boolean; static;
     /// <summary>Merkt die Taste AShortCut als gemeldet, damit ein Konflikt nur einmal erscheint.</summary>
     class procedure MarkReported(AShortCut: Word); static;
-    /// <summary>AChanged im Hauptthread aufrufen, nachdem Packages installiert oder entfernt wurden: einmal nach
-    /// der letzten von mehreren Meldungen und erst aus der Nachrichtenschleife, nie verschachtelt in einem
-    /// CheckSynchronize mitten im Laden oder Entladen.</summary>
-    class procedure WatchPackages(const AChanged: TProc); static;
-    /// <summary>Beendet die Beobachtung installierter Packages.</summary>
-    class procedure UnwatchPackages; static;
   end;
 
 implementation
@@ -258,22 +272,74 @@ begin
   end;
 end;
 
-{ TAtlasIdeKeys.TPackageWatch }
+{ TAtlasIdePackageWatch.TNotifier }
 
-procedure TAtlasIdeKeys.TPackageWatch.FileNotification(NotifyCode: TOTAFileNotification; const FileName: string;
+procedure TAtlasIdePackageWatch.TNotifier.FileNotification(NotifyCode: TOTAFileNotification; const FileName: string;
   var Cancel: Boolean);
 begin
-  if not (NotifyCode in [ofnPackageInstalled, ofnPackageUninstalled]) or not Assigned(FChanged)
-    or (FTimer = nil) then
+  if (FOwner <> nil) and (NotifyCode in [ofnPackageInstalled, ofnPackageUninstalled]) then
   begin
-    Exit;
+    FOwner.PackagesChanged;
   end;
+end;
+
+procedure TAtlasIdePackageWatch.TNotifier.BeforeCompile(const Project: IOTAProject; var Cancel: Boolean);
+begin
+end;
+
+procedure TAtlasIdePackageWatch.TNotifier.AfterCompile(Succeeded: Boolean);
+begin
+end;
+
+{ TAtlasIdePackageWatch }
+
+constructor TAtlasIdePackageWatch.Create(const AChanged: TProc);
+var
+  mServices: IOTAServices;
+begin
+  inherited Create;
+  FChanged := AChanged;
+  FIndex := -1;
+  FTimer := TTimer.Create(nil);
+  FTimer.Enabled := False;
+  FTimer.Interval := cQuietMs;
+  FTimer.OnTimer := TimerTick;
+  FNotifier := TNotifier.Create;
+  FNotifier.FOwner := Self;
+  FNotifierRef := FNotifier;
+  if Supports(BorlandIDEServices, IOTAServices, mServices) then
+  begin
+    FIndex := mServices.AddNotifier(FNotifierRef);
+  end;
+end;
+
+destructor TAtlasIdePackageWatch.Destroy;
+var
+  mServices: IOTAServices;
+begin
+  // Zuerst Hörer und wartende Meldung lösen, dann bei der IDE abmelden.
+  if FNotifier <> nil then
+  begin
+    FNotifier.FOwner := nil;
+  end;
+  FreeAndNil(FTimer);
+  if (FIndex >= 0) and Supports(BorlandIDEServices, IOTAServices, mServices) then
+  begin
+    mServices.RemoveNotifier(FIndex);
+  end;
+  FNotifier := nil;
+  FNotifierRef := nil;
+  inherited Destroy;
+end;
+
+procedure TAtlasIdePackageWatch.PackagesChanged;
+begin
   // Neu starten: Weitere Meldungen kurz hintereinander (mehrere Packages) ergeben eine Prüfung.
   FTimer.Enabled := False;
   FTimer.Enabled := True;
 end;
 
-procedure TAtlasIdeKeys.TPackageWatch.TimerTick(Sender: TObject);
+procedure TAtlasIdePackageWatch.TimerTick(Sender: TObject);
 begin
   FTimer.Enabled := False;
   if Assigned(FChanged) then
@@ -281,14 +347,6 @@ begin
     // Keine Exception an die IDE (#493).
     TAtlasGuard.Run(TAtlasFeature.Settings, FChanged);
   end;
-end;
-
-procedure TAtlasIdeKeys.TPackageWatch.BeforeCompile(const Project: IOTAProject; var Cancel: Boolean);
-begin
-end;
-
-procedure TAtlasIdeKeys.TPackageWatch.AfterCompile(Succeeded: Boolean);
-begin
 end;
 
 { TAtlasIdeKeys }
@@ -492,43 +550,6 @@ begin
   begin
     FReportedKeys := FReportedKeys + [AShortCut];
   end;
-end;
-
-class procedure TAtlasIdeKeys.WatchPackages(const AChanged: TProc);
-var
-  mServices: IOTAServices;
-begin
-  UnwatchPackages;
-  if not Supports(BorlandIDEServices, IOTAServices, mServices) then
-  begin
-    Exit;
-  end;
-  FWatch := TPackageWatch.Create;
-  FWatch.FChanged := AChanged;
-  FWatch.FTimer := TTimer.Create(nil);
-  FWatch.FTimer.Enabled := False;
-  FWatch.FTimer.Interval := TPackageWatch.cQuietMs;
-  FWatch.FTimer.OnTimer := FWatch.TimerTick;
-  FWatchIndex := mServices.AddNotifier(FWatch);
-end;
-
-class procedure TAtlasIdeKeys.UnwatchPackages;
-var
-  mServices: IOTAServices;
-begin
-  if FWatch = nil then
-  begin
-    Exit;
-  end;
-  FWatch.FChanged := nil;
-  // Eine wartende Prüfung verwerfen: Nach dem Abmelden erreicht nichts mehr den Hörer.
-  FreeAndNil(FWatch.FTimer);
-  // RemoveNotifier gibt die Referenz der IDE frei und damit FWatch.
-  if Supports(BorlandIDEServices, IOTAServices, mServices) then
-  begin
-    mServices.RemoveNotifier(FWatchIndex);
-  end;
-  FWatch := nil;
 end;
 
 end.
