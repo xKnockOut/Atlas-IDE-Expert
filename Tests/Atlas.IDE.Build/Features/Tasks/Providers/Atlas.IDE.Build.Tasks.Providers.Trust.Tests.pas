@@ -441,7 +441,7 @@ begin
     Assert.IsTrue(mTrust.Unattended = TAtlasTaskTrust.UnattendedFromEnvironment);
     Assert.IsTrue(mTrust.Check(FProject, TTaskSamples.Lint('lint.exe'), TAtlasTaskTrustKind.Save) =
       mTrust.Unattended);
-    Assert.AreEqual(Ord(not mTrust.Unattended), mAsks);
+    Assert.AreEqual(Integer(Ord(not mTrust.Unattended)), mAsks);
   finally
     mTrust.Free;
   end;

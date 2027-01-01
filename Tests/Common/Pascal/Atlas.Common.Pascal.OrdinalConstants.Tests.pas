@@ -276,8 +276,8 @@ begin
   Assert.AreEqual(Int64(-2), ValueOf('not 1'));
   Assert.AreEqual(Int64(-3), ValueOf('not (1 + 1)'));
   // Der Wert 0 oder 1 einer Konstanten sagt nicht, ob sie ein Boolean ist.
-  Assert.IsFalse(TOrdinalConstants.Evaluate('not cEins', Lookup, mValue));
-  Assert.IsTrue(TOrdinalConstants.Evaluate('not cSieben', Lookup, mValue));
+  Assert.IsFalse(TOrdinalConstants.Evaluate('not cEins', Lookup(), mValue));
+  Assert.IsTrue(TOrdinalConstants.Evaluate('not cSieben', Lookup(), mValue));
   Assert.AreEqual(Int64(-8), mValue);
 end;
 

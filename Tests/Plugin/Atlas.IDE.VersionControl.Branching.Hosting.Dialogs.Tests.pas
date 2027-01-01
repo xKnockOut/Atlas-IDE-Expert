@@ -68,7 +68,7 @@ begin
       Inc(FSaved);
     end;
   TAtlasSettings.Use(mSource);
-  FDialogs := TAtlasVcsBranchingDialogs.Create;
+  FDialogs := TAtlasVcsBranchingDialogs.Create(Default(TAtlasVcsBranchingServices));
 end;
 
 procedure TAtlasVcsBranchingDialogsTests.TearDown;

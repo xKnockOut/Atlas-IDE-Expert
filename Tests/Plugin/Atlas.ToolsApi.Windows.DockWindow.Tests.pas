@@ -82,6 +82,8 @@ implementation
 
 uses
   System.SysUtils,
+  System.UITypes,
+  Vcl.ExtCtrls,
   Atlas.Vcl.Diagnostics.PluginFrame,
   Atlas.Tests.DockFake;
 
