@@ -20,6 +20,7 @@ interface
 uses
   System.Classes,
   Atlas.IDE.Designer.Forms.Contract.Neighbours,
+  Atlas.IDE.Designer.Forms.Hosting.Context,
   Atlas.IDE.Designer.Forms.Hosting.Flash,
   Atlas.ToolsApi.Keys.Hook;
 
@@ -37,6 +38,7 @@ type
 
   TAtlasIdeDesignerNavigate = class
   private
+    FContext: TAtlasDesignerContext;
     FKeys: TAtlasDesignerNavigateKeys;
     FFlash: TAtlasDesignerFlash;
     /// <summary>Zuletzt mit Alt+Umschalt+Pfeil hinzugefügt: Ausgang des nächsten Schritts.</summary>
@@ -46,7 +48,7 @@ type
     procedure Show(AComponent: TComponent; ARoot: TComponent);
   public
     /// <summary>Legt das Werkzeug mit seinen Tasten an.</summary>
-    constructor Create;
+    constructor Create(AContext: TAtlasDesignerContext);
     destructor Destroy; override;
     /// <summary>Tasten an- oder abmelden (Designer gezeigt).</summary>
     procedure UpdateKeys(AWanted: Boolean);
@@ -71,8 +73,6 @@ uses
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Designer.Forms.Hosting.Access,
   Atlas.ToolsApi.Theme.Style,
-  Atlas.IDE.Designer.Forms.Hosting.LayoutLogic,
-  Atlas.IDE.Designer.Forms.Hosting.ModelLogic,
   Atlas.IDE.Designer.Forms.Hosting.Settings;
 
 const
@@ -131,9 +131,10 @@ end;
 
 { TAtlasIdeDesignerNavigate }
 
-constructor TAtlasIdeDesignerNavigate.Create;
+constructor TAtlasIdeDesignerNavigate.Create(AContext: TAtlasDesignerContext);
 begin
   inherited Create;
+  FContext := AContext;
   FKeys := TAtlasDesignerNavigateKeys.Create(cKeyPriority);
   FKeys.FOwner := Self;
 end;
@@ -151,13 +152,13 @@ function TAtlasIdeDesignerNavigate.Target(const AItems: TArray<TAtlasNeighbourIt
 begin
   case AKey of
     VK_HOME:
-      Result := TAtlasLayoutLogic.Neighbours.ParentOf(AItems, AFrom);
+      Result := FContext.Layout.Neighbours.ParentOf(AItems, AFrom);
     VK_END:
-      Result := TAtlasLayoutLogic.Neighbours.FirstChild(AItems, AFrom);
+      Result := FContext.Layout.Neighbours.FirstChild(AItems, AFrom);
     VK_PRIOR, VK_NEXT:
-      Result := TAtlasLayoutLogic.Neighbours.NextContainer(AItems, AFrom, AKey = VK_NEXT);
+      Result := FContext.Layout.Neighbours.NextContainer(AItems, AFrom, AKey = VK_NEXT);
   else
-    Result := TAtlasLayoutLogic.Neighbours.Find(AItems, AFrom, DirectionOf(AKey),
+    Result := FContext.Layout.Neighbours.Find(AItems, AFrom, DirectionOf(AKey),
       TAtlasDesignerSettings.Current.DesignerSpatialCrossContainers);
   end;
 end;
@@ -213,8 +214,8 @@ begin
 end;
 
 /// <summary>Bezug: beim Hinzufügen das zuletzt hinzugefügte, sonst die erste gewählte Komponente.</summary>
-function FromOf(const AItems: TArray<TAtlasNeighbourItem>; const ASelected: TArray<TComponent>;
-  const ALast: string; AExtend: Boolean): Integer;
+function FromOf(AContext: TAtlasDesignerContext; const AItems: TArray<TAtlasNeighbourItem>;
+  const ASelected: TArray<TComponent>; const ALast: string; AExtend: Boolean): Integer;
 var
   mComponent: TComponent;
 begin
@@ -224,11 +225,11 @@ begin
     begin
       if SameText(mComponent.Name, ALast) then
       begin
-        Exit(TAtlasLayoutLogic.Neighbours.IndexOf(AItems, ALast));
+        Exit(AContext.Layout.Neighbours.IndexOf(AItems, ALast));
       end;
     end;
   end;
-  Result := TAtlasLayoutLogic.Neighbours.IndexOf(AItems, ASelected[0].Name);
+  Result := AContext.Layout.Neighbours.IndexOf(AItems, ASelected[0].Name);
 end;
 
 procedure TAtlasIdeDesignerNavigate.Navigate(AKey: Word; AShift: TShiftState);
@@ -253,7 +254,7 @@ begin
   begin
     Exit;
   end;
-  mIndex := Target(mItems, FromOf(mItems, mSelected, FLast, mExtend), AKey);
+  mIndex := Target(mItems, FromOf(FContext, mItems, mSelected, FLast, mExtend), AKey);
   if (mIndex < 0) and (AKey = VK_HOME) then
   begin
     // Auf dem Formular: das Formular selbst.
@@ -273,7 +274,7 @@ begin
   begin
     mSelected := nil;
   end;
-  if not TAtlasModelLogic.DesignerNames.ContainsComponent(mSelected, mTarget) then
+  if not FContext.Model.DesignerNames.ContainsComponent(mSelected, mTarget) then
   begin
     mSelected := mSelected + [mTarget];
   end;

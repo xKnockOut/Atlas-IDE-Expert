@@ -62,7 +62,8 @@ uses
   Vcl.Graphics,
   Vcl.ComCtrls,
   Atlas.IDE.Designer.Forms.Contract.Structure,
-  Atlas.IDE.Designer.Forms.Hosting.StructureFrame;
+  Atlas.IDE.Designer.Forms.Hosting.StructureFrame,
+  Atlas.IDE.Designer.Forms.Hosting.TestLogic;
 
 var
   CountedMessage: UINT;
@@ -97,6 +98,7 @@ function NewFrame(AHost: TForm): TAtlasStructureFrame;
 begin
   AHost.SetBounds(0, 0, 300, 300);
   Result := TAtlasStructureFrame.Create(AHost);
+  Result.Logic := TestDesignerLogic;
   Result.Parent := AHost;
   Result.Align := alClient;
   AHost.HandleNeeded;
@@ -153,6 +155,7 @@ begin
     Assert.IsTrue(mFrame is TAtlasStructureFrame);
     Assert.AreEqual('', mFrame.Name, 'Name aus der DFM zurückgesetzt');
     Assert.IsTrue(mFrame.ControlCount > 0, 'Steuerelemente im Code angelegt');
+    TAtlasStructureFrame(mFrame).Logic := TestDesignerLogic;
     TAtlasStructureFrame(mFrame).ShowNodes(nil, nil);
     TAtlasStructureFrame(mFrame).MarkName('');
   finally
@@ -238,6 +241,7 @@ begin
     mHost.SetBounds(0, 0, 300, 300);
     mImages := TImageList.Create(mHost);
     mFrame := TAtlasStructureFrame.Create(mHost);
+    mFrame.Logic := TestDesignerLogic;
     mFrame.Parent := mHost;
     mFrame.Align := alClient;
     mFrame.Images := mImages;

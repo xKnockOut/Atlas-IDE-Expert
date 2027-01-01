@@ -12,7 +12,7 @@
 ///   bewegt hat oder seit dem letzten Mal 300 ms vergangen sind (Designer
 ///   geändert). Über der Lupe selbst bleibt das letzte Bild stehen.
 /// - Kopfzeile: Koordinaten in DFM-Pixeln des Formulars (Bildschirmpixel über
-///   CurrentPPI und PixelsPerInch des Formulars, TAtlasToolLogic.Magnifier.ToDesign) und
+///   CurrentPPI und PixelsPerInch des Formulars, IAtlasMagnifier.ToDesign) und
 ///   relativ zum Elternelement der Komponente darunter. Fußzeile: Farbe als
 ///   Hex, Systemfarben und VCL-Name, Name der Komponente.
 /// Nur im Hauptthread.</remarks>
@@ -29,6 +29,7 @@ uses
   Vcl.Menus,
   Atlas.IDE.Designer.Forms.Contract.Magnifier,
   Atlas.Plugin.Settings.Values,
+  Atlas.IDE.Designer.Forms.Hosting.Context,
   Atlas.IDE.Designer.Forms.Hosting.BarView,
   Atlas.IDE.Designer.Forms.Hosting.MagnifierView,
   Atlas.ToolsApi.Keys.Hook,
@@ -101,7 +102,7 @@ type
     procedure SetZoom(AZoom: Integer);
   public
     /// <summary>AOnMessage: Zeile in der Meldungsansicht.</summary>
-    constructor Create(const AOnMessage: TProc<string>);
+    constructor Create(AContext: TAtlasDesignerContext; const AOnMessage: TProc<string>);
     destructor Destroy; override;
     /// <summary>Ist die Lupe eingeschaltet?</summary>
     class function Available(const ASettings: TAtlasPluginSettings): Boolean; static;
@@ -143,8 +144,7 @@ uses
   Atlas.IDE.Designer.Forms.Hosting.ToolTexts,
   Atlas.IDE.Designer.Forms.Hosting.Access,
   Atlas.ToolsApi.Theme.Style,
-  Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Designer.Forms.Hosting.ToolLogic;
+  Atlas.Plugin.Settings.Access;
 
 const
   cKeyPriority = 42;
@@ -161,13 +161,21 @@ type
   /// <summary>Sammelt die Systemfarben (Bezeichner und Wert) für GetColorValues.</summary>
   TAtlasColorCollector = class
   private
+    FContext: TAtlasDesignerContext;
     FColors: TArray<TAtlasNamedColor>;
   public
+    constructor Create(AContext: TAtlasDesignerContext);
     procedure Add(const AName: string);
     property Colors: TArray<TAtlasNamedColor> read FColors;
   end;
 
 { TAtlasColorCollector }
+
+constructor TAtlasColorCollector.Create(AContext: TAtlasDesignerContext);
+begin
+  inherited Create;
+  FContext := AContext;
+end;
 
 procedure TAtlasColorCollector.Add(const AName: string);
 var
@@ -179,7 +187,7 @@ begin
     Exit;
   end;
   mRgb := ColorToRGB(mColor);
-  FColors := FColors + [TAtlasNamedColor.Create(AName, TAtlasToolLogic.Magnifier.RgbOf(GetRValue(mRgb), GetGValue(mRgb),
+  FColors := FColors + [TAtlasNamedColor.Create(AName, FContext.Tool.Magnifier.RgbOf(GetRValue(mRgb), GetGValue(mRgb),
     GetBValue(mRgb)))];
 end;
 
@@ -239,11 +247,11 @@ end;
 
 { TAtlasIdeMagnifier }
 
-constructor TAtlasIdeMagnifier.Create(const AOnMessage: TProc<string>);
+constructor TAtlasIdeMagnifier.Create(AContext: TAtlasDesignerContext; const AOnMessage: TProc<string>);
 var
   mCollector: TAtlasColorCollector;
 begin
-  inherited Create(AOnMessage);
+  inherited Create(AContext, AOnMessage);
   FMenu := TPopupMenu.Create(nil);
   FTimer := TTimer.Create(nil);
   FTimer.Enabled := False;
@@ -251,7 +259,7 @@ begin
   FTimer.OnTimer := TimerTick;
   FKeys := TAtlasMagnifierKeys.Create(cKeyPriority);
   FKeys.FOwner := Self;
-  mCollector := TAtlasColorCollector.Create;
+  mCollector := TAtlasColorCollector.Create(AContext);
   try
     GetColorValues(mCollector.Add);
     FSystemColors := mCollector.Colors;
@@ -285,7 +293,7 @@ begin
     Exit;
   end;
   mOwner := Self;
-  FWindow := TAtlasMagnifierWindow.CreateMagnifier(nil, Application.MainFormHandle, TAtlasIdeStyle.Colors);
+  FWindow := TAtlasMagnifierWindow.CreateMagnifier(nil, Application.MainFormHandle, TAtlasIdeStyle.Colors, Context);
   FWindow.Caption := TAtlasDesignerToolStrings.Text(TAtlasDesignerToolTextId.MagTitle);
   FWindow.PopupMenu := FMenu;
   FMenu.OnPopup := MenuPopup;
@@ -297,7 +305,7 @@ begin
   FWindow.OnWheel :=
     procedure(ADelta: Integer)
     begin
-      mOwner.SetZoom(TAtlasToolLogic.Magnifier.NextZoom(mOwner.FState.Zoom, ADelta));
+      mOwner.SetZoom(Context.Tool.Magnifier.NextZoom(mOwner.FState.Zoom, ADelta));
     end;
   FWindow.OnClosed :=
     procedure
@@ -323,7 +331,7 @@ begin
     Exit;
   end;
   EnsureWindow;
-  FState.Zoom := TAtlasToolLogic.Magnifier.NormalizeZoom(mDesigner.DesignerMagnifierZoom);
+  FState.Zoom := Context.Tool.Magnifier.NormalizeZoom(mDesigner.DesignerMagnifierZoom);
   FState.Grid := mDesigner.DesignerMagnifierGrid;
   FState.Edges := mDesigner.DesignerMagnifierEdges;
   FState.Frozen := False;
@@ -350,12 +358,12 @@ begin
     mMoved := mCursor <> FState.Center;
     FState.Center := mCursor;
   end;
-  if not TAtlasToolLogic.Magnifier.RefreshDue(AForce, mMoved, GetTickCount64, FLastCapture) then
+  if not Context.Tool.Magnifier.RefreshDue(AForce, mMoved, GetTickCount64, FLastCapture) then
   begin
     Exit;
   end;
   FLastCapture := GetTickCount64;
-  FWindow.Capture(TAtlasToolLogic.Magnifier.SourceRect(FState.Center, FWindow.ViewSize, FState.Zoom), FState.Zoom,
+  FWindow.Capture(Context.Tool.Magnifier.SourceRect(FState.Center, FWindow.ViewSize, FState.Zoom), FState.Zoom,
     FState.Grid);
   if FState.Edges then
   begin
@@ -399,7 +407,7 @@ begin
   FColorText := '';
   if FWindow.ColorAt(FState.Center, mRgb) then
   begin
-    FColorText := TAtlasToolLogic.Magnifier.HexOf(mRgb);
+    FColorText := Context.Tool.Magnifier.HexOf(mRgb);
   end;
   mFooter := ColorTextOf(mRgb);
   if mControl <> nil then
@@ -422,11 +430,10 @@ begin
     mDesign := TCustomForm(ARoot).PixelsPerInch;
   end;
   mOffset := ARoot.ScreenToClient(FState.Center);
-  FCoordinates := Format('%d, %d', [TAtlasToolLogic.Magnifier.ToDesign(mOffset.X, mCurrent, mDesign),
-    TAtlasToolLogic.Magnifier.ToDesign(mOffset.Y, mCurrent, mDesign)]);
-  Result := TAtlasDesignerToolStrings.Fmt(TAtlasDesignerToolTextId.MagHeader,
-    [FState.Zoom, TAtlasToolLogic.Magnifier.ToDesign(mOffset.X, mCurrent, mDesign),
-    TAtlasToolLogic.Magnifier.ToDesign(mOffset.Y, mCurrent,
+  FCoordinates := Format('%d, %d', [Context.Tool.Magnifier.ToDesign(mOffset.X, mCurrent, mDesign),
+    Context.Tool.Magnifier.ToDesign(mOffset.Y, mCurrent, mDesign)]);
+  Result := TAtlasDesignerToolStrings.Fmt(TAtlasDesignerToolTextId.MagHeader, [FState.Zoom,
+    Context.Tool.Magnifier.ToDesign(mOffset.X, mCurrent, mDesign), Context.Tool.Magnifier.ToDesign(mOffset.Y, mCurrent,
     mDesign)]);
   if not ARoot.ClientRect.Contains(mOffset) then
   begin
@@ -439,9 +446,8 @@ begin
   end;
   mParent := AControl.Parent.ScreenToClient(FState.Center);
   Result := Result + TAtlasDesignerToolStrings.Fmt(TAtlasDesignerToolTextId.MagHeaderParent,
-    [TAtlasToolLogic.Magnifier.ToDesign(mParent.X, mCurrent, mDesign), TAtlasToolLogic.Magnifier.ToDesign(mParent.Y,
-    mCurrent, mDesign),
-    AControl.Parent.Name]);
+    [Context.Tool.Magnifier.ToDesign(mParent.X, mCurrent, mDesign), Context.Tool.Magnifier.ToDesign(mParent.Y, mCurrent,
+    mDesign), AControl.Parent.Name]);
 end;
 
 function TAtlasIdeMagnifier.ColorTextOf(ARgb: Cardinal): string;
@@ -453,11 +459,11 @@ begin
     Exit('');
   end;
   Result := FColorText;
-  for mName in TAtlasToolLogic.Magnifier.NamesOf(ARgb, FSystemColors) do
+  for mName in Context.Tool.Magnifier.NamesOf(ARgb, FSystemColors) do
   begin
     Result := Result + '   ' + TAtlasDesignerToolStrings.Fmt(TAtlasDesignerToolTextId.MagSystem, [mName]);
   end;
-  mStandard := TAtlasToolLogic.Magnifier.StandardName(ARgb);
+  mStandard := Context.Tool.Magnifier.StandardName(ARgb);
   if mStandard <> '' then
   begin
     Result := Result + '   ' + mStandard;
@@ -525,17 +531,17 @@ begin
   mTopLeft := AControl.Parent.ClientToScreen(AControl.BoundsRect.TopLeft);
   mRect := Rect(mTopLeft.X, mTopLeft.Y, mTopLeft.X + AControl.Width, mTopLeft.Y + AControl.Height);
   // Nur Kanten, die den Ausschnitt schneiden.
-  if not TAtlasToolLogic.Magnifier.Crosses(mRect, mSource) then
+  if not Context.Tool.Magnifier.Crosses(mRect, mSource) then
   begin
     Exit;
   end;
-  ALines := ALines + [TAtlasMagnifierLine.Create(True, TAtlasToolLogic.Magnifier.ToView(mRect.Left, mSource.Left,
+  ALines := ALines + [TAtlasMagnifierLine.Create(True, Context.Tool.Magnifier.ToView(mRect.Left, mSource.Left,
     FState.Zoom),
     ASelected),
-    TAtlasMagnifierLine.Create(True, TAtlasToolLogic.Magnifier.ToView(mRect.Right, mSource.Left, FState.Zoom),
+    TAtlasMagnifierLine.Create(True, Context.Tool.Magnifier.ToView(mRect.Right, mSource.Left, FState.Zoom),
     ASelected),
-    TAtlasMagnifierLine.Create(False, TAtlasToolLogic.Magnifier.ToView(mRect.Top, mSource.Top, FState.Zoom), ASelected),
-    TAtlasMagnifierLine.Create(False, TAtlasToolLogic.Magnifier.ToView(mRect.Bottom, mSource.Top, FState.Zoom),
+    TAtlasMagnifierLine.Create(False, Context.Tool.Magnifier.ToView(mRect.Top, mSource.Top, FState.Zoom), ASelected),
+    TAtlasMagnifierLine.Create(False, Context.Tool.Magnifier.ToView(mRect.Bottom, mSource.Top, FState.Zoom),
     ASelected)];
 end;
 
@@ -547,7 +553,7 @@ begin
   AddEntry(TAtlasDesignerToolStrings.Text(TAtlasDesignerToolTextId.MagShow), cMenuShow, Shown);
   AddEntry(TAtlasDesignerToolStrings.Text(TAtlasDesignerToolTextId.MagFreeze), cMenuFreeze, FState.Frozen);
   FMenu.Items.Add(NewLine);
-  for mZoom in TAtlasToolLogic.Magnifier.Zooms do
+  for mZoom in Context.Tool.Magnifier.Zooms do
   begin
     AddEntry(TAtlasDesignerToolStrings.Fmt(TAtlasDesignerToolTextId.MagZoom, [mZoom]), cMenuZoom + mZoom,
       mZoom = FState.Zoom);
@@ -616,7 +622,7 @@ end;
 
 procedure TAtlasIdeMagnifier.SetZoom(AZoom: Integer);
 begin
-  FState.Zoom := TAtlasToolLogic.Magnifier.NormalizeZoom(AZoom);
+  FState.Zoom := Context.Tool.Magnifier.NormalizeZoom(AZoom);
   UpdateView(True);
 end;
 

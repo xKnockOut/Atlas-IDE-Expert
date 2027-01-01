@@ -20,7 +20,6 @@ uses
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Architecture.Report,
   Atlas.Common.Architecture.SymbolPath.Search,
-  Atlas.Common.Architecture.UsesService,
   Atlas.Common.Index.Contract,
   Atlas.Common.Hotspots.Service,
   Atlas.Common.Meaning.Service,
@@ -45,8 +44,6 @@ type
     Code: TMcpCodeTools;
     /// <summary>Arbeitsbereich des Servers; nil, wenn nur die Namen der Werkzeuge gebraucht werden.</summary>
     Workspace: IMcpWorkspace;
-    /// <summary>Uses-Graph der Gruppe (#64); nil wie Workspace.</summary>
-    UsesGraph: TUsesGraphService;
     Root: string;
     Guard: TMcpPathGuard;
     Edit: TMcpEditTools;

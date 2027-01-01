@@ -59,7 +59,7 @@ end;
 
 function TAtlasIdeResizePreview.CreateWindow(ARoot: TWinControl): TAtlasFormPreviewWindow;
 begin
-  Result := TAtlasFormPreviewWindow.CreatePreview(nil, FormData(ARoot), TAtlasIdeStyle.Colors);
+  Result := TAtlasFormPreviewWindow.CreatePreview(nil, FormData(Context, ARoot), TAtlasIdeStyle.Colors, Context);
 end;
 
 end.

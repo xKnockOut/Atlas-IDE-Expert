@@ -11,10 +11,15 @@ uses
   System.SysUtils,
   Atlas.IDE.Base.Foundation.Problems,
   Atlas.Plugin.Lsp.Session,
-  Atlas.IDE.Editor.Outline.Contract;
+  Atlas.IDE.Editor.Outline.Contract,
+  Atlas.IDE.Editor.Outline.Hosting.Service,
+  Atlas.IDE.Editor.Outline.Hosting.StructureView;
 
 type
   TAtlasOutlineComposition = record
+  private class var
+    FOutline: TAtlasIdeOutline;
+    FStructureView: TAtlasIdeStructureView;
   public
     /// <summary>Seitenfenster anmelden; AServices und ASessionOf (darf nil sein) für die Aktionen, die den Code
     /// ändern. Den Stand der Gliederung hält TAtlasIdeOutlineCache (vorher installieren).</summary>
@@ -25,7 +30,7 @@ type
     class procedure ApplySettings; static;
     /// <summary>Thema der IDE geändert: Seitenfenster neu einfärben.</summary>
     class procedure ThemeChanged; static;
-    /// <summary>Befehle des Hostings.</summary>
+    /// <summary>Befehle des Hostings; ohne Install tun sie nichts.</summary>
     class function Actions: TAtlasOutlineActions; static;
     /// <summary>Strukturansicht der IDE bedienen; AProblems (darf nil sein) für die Befundzahlen.</summary>
     class procedure StartStructureView(const AProblems: IAtlasProblemStore); static;
@@ -37,8 +42,7 @@ implementation
 
 uses
   Atlas.IDE.Editor.Outline.Contract.Plans,
-  Atlas.IDE.Editor.Outline.Hosting.Service,
-  Atlas.IDE.Editor.Outline.Hosting.StructureView,
+  Atlas.IDE.Editor.Outline.Hosting.Window,
   Atlas.IDE.Editor.Outline.Providers.Plans;
 
 /// <summary>Rechnungen für das Hosting; über das Ergebnis, damit ihre Zählung stimmt.</summary>
@@ -52,22 +56,27 @@ end;
 class procedure TAtlasOutlineComposition.Install(const AServices: TAtlasOutlineServices;
   const ASessionOf: TFunc<TLspSession>);
 begin
-  TAtlasIdeOutline.Install(AServices, ASessionOf, NewPlans);
+  FreeAndNil(FOutline);
+  FOutline := TAtlasIdeOutline.Create(AServices, ASessionOf, NewPlans);
 end;
 
 class procedure TAtlasOutlineComposition.Uninstall;
 begin
-  TAtlasIdeOutline.Uninstall;
+  FreeAndNil(FOutline);
+  TAtlasIdeOutlineWindow.Release;
 end;
 
 class procedure TAtlasOutlineComposition.ApplySettings;
 begin
-  TAtlasIdeOutline.ApplySettings;
+  if FOutline <> nil then
+  begin
+    FOutline.ApplySettings;
+  end;
 end;
 
 class procedure TAtlasOutlineComposition.ThemeChanged;
 begin
-  TAtlasIdeOutline.ThemeChanged;
+  TAtlasIdeOutlineWindow.ApplyTheme;
 end;
 
 class function TAtlasOutlineComposition.Actions: TAtlasOutlineActions;
@@ -76,18 +85,22 @@ begin
   Result.ShowWindow :=
     procedure
     begin
-      TAtlasIdeOutline.ShowWindow;
+      if FOutline <> nil then
+      begin
+        FOutline.ShowWindow;
+      end;
     end;
 end;
 
 class procedure TAtlasOutlineComposition.StartStructureView(const AProblems: IAtlasProblemStore);
 begin
-  TAtlasIdeStructureView.Install(AProblems, NewPlans.Structure);
+  FreeAndNil(FStructureView);
+  FStructureView := TAtlasIdeStructureView.Create(AProblems, NewPlans.Structure);
 end;
 
 class procedure TAtlasOutlineComposition.StopStructureView;
 begin
-  TAtlasIdeStructureView.Uninstall;
+  FreeAndNil(FStructureView);
 end;
 
 end.

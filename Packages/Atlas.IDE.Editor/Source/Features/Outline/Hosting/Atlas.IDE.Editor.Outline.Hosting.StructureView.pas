@@ -10,25 +10,73 @@
 ///   der Einfügemarke nur bei einem Wechsel des Eintrags, damit nichts flackert.
 /// - Klick und Eingabe auf einem Knoten springen an seine Stelle; die eigene Auswahl beim Folgen springt nicht.
 /// - Füllt die IDE ihren ersetzten Kontext bei fallback doch noch, bei off und beim Entladen kommt ihr Kontext zurück.
-/// Einstellungen liest jeder Takt neu; geänderte Befundzahlen ändern den Schlüssel des Kontexts. Nur im Hauptthread.
+/// Einstellungen liest jeder Takt neu; geänderte Befundzahlen ändern den Schlüssel des Kontexts. Das
+/// Objekt gehört der Composition des Features. Nur im Hauptthread.
 /// </remarks>
 unit Atlas.IDE.Editor.Outline.Hosting.StructureView;
 
 interface
 
 uses
+  Vcl.ExtCtrls,
+  ToolsAPI,
+  StructureViewAPI,
+  Atlas.ToolsApi.Outline.Cache,
   Atlas.IDE.Base.Foundation.Problems,
   Atlas.IDE.Editor.Outline.Contract.Structure;
 
 type
+  /// <summary>Zeigt die Atlas-Gliederung in der Strukturansicht der IDE; beim Freigeben kommt deren Kontext zurück.
+  /// </summary>
   TAtlasIdeStructureView = class
-  private class var
-    FState: TObject;
+  private
+    FTimer: TTimer;
+    FProblems: IAtlasProblemStore;
+    FPlan: IAtlasStructurePlan;
+    /// <summary>Eigener Kontext (TStructureContext), solange er in der Strukturansicht steht. Er kennt dieses Objekt
+    /// nicht und darf es in der IDE überleben.</summary>
+    FContext: IOTAStructureContext;
+    /// <summary>Kontext der IDE, den der eigene ersetzt hat.</summary>
+    FIdeContext: IOTAStructureContext;
+    FTree: TAtlasStructureTree;
+    FKey: string;
+    FItem: Integer;
+    /// <summary>Seit wann der Kontext der IDE für FEmptyFile leer ist (GetTickCount64); 0 nicht leer.</summary>
+    FEmptySince: UInt64;
+    FEmptyFile: string;
+    /// <summary>Takt des Zeitgebers: führt Step in der Sicherung der Gliederung aus.</summary>
+    procedure Tick(Sender: TObject);
+    /// <summary>Ein Takt: prüft Einstellung, Datei und Kontext der IDE und zeigt die Gliederung oder gibt die
+    /// Strukturansicht zurück.</summary>
+    procedure Step;
+    /// <summary>Eigenen Kontext zurückziehen: keine Pascal-Unit mehr oder bei fallback hat die IDE ihre Struktur
+    /// doch geliefert.</summary>
+    function GiveBack(AMode: TAtlasStructureMode; APascal: Boolean): Boolean;
+    /// <summary>Seit wie vielen Millisekunden AContext für AFileName keine Knoten hat; 0, sobald er welche
+    /// hat.</summary>
+    function EmptyMs(const AContext: IOTAStructureContext; const AFileName: string): UInt64;
+    /// <summary>Schlüssel des gezeigten Stands: Datei, Stand der Gliederung und der Befunde (-1 ohne
+    /// Befunde).</summary>
+    function KeyOf(const ASnapshot: TAtlasOutlineSnapshot): string;
+    /// <summary>Baum aus ASnapshot bauen und als eigenen Kontext in AView setzen; nichts, solange der Schlüssel gleich
+    /// ist.</summary>
+    procedure Show(const AView: IOTAStructureView; const ASnapshot: TAtlasOutlineSnapshot);
+    /// <summary>Eintrag an der Schreibmarke von AEditView in AView auswählen, nur bei Wechsel.</summary>
+    procedure Follow(const AView: IOTAStructureView; const AEditView: IOTAEditView);
+    /// <summary>Strukturansicht übernehmen oder nachführen, sobald die Gliederung bereit ist; ACurrent wird beim
+    /// Übernehmen als Kontext der IDE gemerkt.</summary>
+    procedure Take(const AView: IOTAStructureView; const AEditView: IOTAEditView;
+      const ACurrent: IOTAStructureContext);
+    /// <summary>Kontext der IDE zurück, eigenen vergessen.</summary>
+    procedure Restore;
+    /// <summary>Gezeigten Stand vergessen: Der nächste Takt baut den Baum neu.</summary>
+    procedure Invalidate;
+    /// <summary>outline.structureView; off, solange die Gliederung aus oder abgeschaltet ist.</summary>
+    function CurrentMode: TAtlasStructureMode;
   public
-    /// <summary>Takt starten; AProblems (darf nil sein) liefert die Befundzahlen, APlan den Baum.</summary>
-    class procedure Install(const AProblems: IAtlasProblemStore; const APlan: IAtlasStructurePlan); static;
-    /// <summary>Kontext der IDE zurückgeben und Takt beenden.</summary>
-    class procedure Uninstall; static;
+    /// <summary>Startet den Takt; AProblems (darf nil sein) liefert die Befundzahlen, APlan den Baum.</summary>
+    constructor Create(const AProblems: IAtlasProblemStore; const APlan: IAtlasStructurePlan);
+    destructor Destroy; override;
   end;
 
 implementation
@@ -37,16 +85,12 @@ uses
   Winapi.Windows,
   System.SysUtils,
   System.Classes,
-  Vcl.ExtCtrls,
-  ToolsAPI,
-  StructureViewAPI,
   Atlas.Text.PathKeys,
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Editor.Settings,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Navigation,
-  Atlas.ToolsApi.Outline.Cache,
   Atlas.IDE.Editor.Outline.Hosting.Settings,
   Atlas.IDE.Editor.Outline.Hosting.Texts;
 
@@ -141,44 +185,7 @@ type
     procedure RemoveRootNode(const ANode: IOTAStructureNode); safecall;
   end;
 
-  TStructureState = class
-  private
-    FTimer: TTimer;
-    FProblems: IAtlasProblemStore;
-    FPlan: IAtlasStructurePlan;
-    /// <summary>Eigener Kontext, solange er in der Strukturansicht steht; FOwn ist dasselbe Objekt.</summary>
-    FContext: IOTAStructureContext;
-    FOwn: TStructureContext;
-    /// <summary>Kontext der IDE, den der eigene ersetzt hat.</summary>
-    FIdeContext: IOTAStructureContext;
-    FTree: TAtlasStructureTree;
-    FKey: string;
-    FItem: Integer;
-    /// <summary>Seit wann der Kontext der IDE für FEmptyFile leer ist (GetTickCount64); 0 nicht leer.</summary>
-    FEmptySince: UInt64;
-    FEmptyFile: string;
-    procedure Tick(Sender: TObject);
-    procedure Step;
-    /// <summary>Eigenen Kontext zurückziehen: keine Pascal-Unit mehr oder bei fallback hat die IDE ihre Struktur
-    /// doch geliefert.</summary>
-    function GiveBack(AMode: TAtlasStructureMode; APascal: Boolean): Boolean;
-    function EmptyMs(const AContext: IOTAStructureContext; const AFileName: string): UInt64;
-    function KeyOf(const ASnapshot: TAtlasOutlineSnapshot): string;
-    procedure Show(const AView: IOTAStructureView; const ASnapshot: TAtlasOutlineSnapshot);
-    procedure Follow(const AView: IOTAStructureView; const AEditView: IOTAEditView);
-    procedure Take(const AView: IOTAStructureView; const AEditView: IOTAEditView;
-      const ACurrent: IOTAStructureContext);
-  public
-    /// <summary>Startet den Takt; AProblems darf nil sein.</summary>
-    constructor Create(const AProblems: IAtlasProblemStore; const APlan: IAtlasStructurePlan);
-    destructor Destroy; override;
-    /// <summary>Kontext der IDE zurück, eigenen vergessen.</summary>
-    procedure Restore;
-    procedure Invalidate;
-    /// <summary>outline.structureView; off, solange die Gliederung aus oder abgeschaltet ist.</summary>
-    function CurrentMode: TAtlasStructureMode;
-  end;
-
+/// <summary>Strukturansicht der IDE; nil ohne.</summary>
 function StructureView: IOTAStructureView;
 begin
   if not Supports(BorlandIDEServices, IOTAStructureView, Result) then
@@ -482,9 +489,9 @@ begin
   // Siehe TStructureNode.AddChildNode.
 end;
 
-{ TStructureState }
+{ TAtlasIdeStructureView }
 
-constructor TStructureState.Create(const AProblems: IAtlasProblemStore; const APlan: IAtlasStructurePlan);
+constructor TAtlasIdeStructureView.Create(const AProblems: IAtlasProblemStore; const APlan: IAtlasStructurePlan);
 begin
   inherited Create;
   FProblems := AProblems;
@@ -496,9 +503,9 @@ begin
   FTimer.Enabled := True;
 end;
 
-destructor TStructureState.Destroy;
+destructor TAtlasIdeStructureView.Destroy;
 begin
-  FTimer.Free;
+  FreeAndNil(FTimer);
   Restore;
   FProblems := nil;
   FPlan := nil;
@@ -506,7 +513,7 @@ begin
   inherited Destroy;
 end;
 
-function TStructureState.CurrentMode: TAtlasStructureMode;
+function TAtlasIdeStructureView.CurrentMode: TAtlasStructureMode;
 begin
   Result := FPlan.ModeOf(TAtlasEditorSettings.Current.OutlineStructureView);
   if not TAtlasEditorSettings.Current.Outline or TAtlasGuard.Disabled(TAtlasFeature.Outline) then
@@ -515,13 +522,13 @@ begin
   end;
 end;
 
-function TStructureState.GiveBack(AMode: TAtlasStructureMode; APascal: Boolean): Boolean;
+function TAtlasIdeStructureView.GiveBack(AMode: TAtlasStructureMode; APascal: Boolean): Boolean;
 begin
   Result := not APascal or ((AMode = TAtlasStructureMode.Fallback) and (FIdeContext <> nil) and
     (FIdeContext.RootNodeCount > 0));
 end;
 
-procedure TStructureState.Restore;
+procedure TAtlasIdeStructureView.Restore;
 var
   mView: IOTAStructureView;
 begin
@@ -531,18 +538,17 @@ begin
     mView.SetStructureContext(FIdeContext);
   end;
   FContext := nil;
-  FOwn := nil;
   FIdeContext := nil;
   Invalidate;
 end;
 
-procedure TStructureState.Invalidate;
+procedure TAtlasIdeStructureView.Invalidate;
 begin
   FKey := '';
   FItem := -1;
 end;
 
-procedure TStructureState.Tick(Sender: TObject);
+procedure TAtlasIdeStructureView.Tick(Sender: TObject);
 begin
   TAtlasGuard.Run(TAtlasFeature.Outline,
     procedure
@@ -551,7 +557,7 @@ begin
     end);
 end;
 
-function TStructureState.EmptyMs(const AContext: IOTAStructureContext; const AFileName: string): UInt64;
+function TAtlasIdeStructureView.EmptyMs(const AContext: IOTAStructureContext; const AFileName: string): UInt64;
 begin
   Result := 0;
   if (AContext <> nil) and (AContext.RootNodeCount > 0) then
@@ -567,7 +573,7 @@ begin
   Result := GetTickCount64 - FEmptySince;
 end;
 
-function TStructureState.KeyOf(const ASnapshot: TAtlasOutlineSnapshot): string;
+function TAtlasIdeStructureView.KeyOf(const ASnapshot: TAtlasOutlineSnapshot): string;
 var
   mVersion: Integer;
 begin
@@ -579,7 +585,7 @@ begin
   Result := Format('%s%s|%d|%d', [cContextPrefix, ASnapshot.FileName, ASnapshot.Stamp, mVersion]);
 end;
 
-procedure TStructureState.Show(const AView: IOTAStructureView; const ASnapshot: TAtlasOutlineSnapshot);
+procedure TAtlasIdeStructureView.Show(const AView: IOTAStructureView; const ASnapshot: TAtlasOutlineSnapshot);
 var
   mInput: TAtlasStructureInput;
   mKey: string;
@@ -599,20 +605,19 @@ begin
     mInput.Problems := FProblems.ForFile(ASnapshot.FileName);
   end;
   FTree := FPlan.Build(mInput);
-  FOwn := TStructureContext.Create(FPlan, FTree, ASnapshot.FileName, mKey);
-  FContext := FOwn;
+  FContext := TStructureContext.Create(FPlan, FTree, ASnapshot.FileName, mKey);
   FKey := mKey;
   FItem := -1;
   AView.SetStructureContext(FContext);
 end;
 
-procedure TStructureState.Follow(const AView: IOTAStructureView; const AEditView: IOTAEditView);
+procedure TAtlasIdeStructureView.Follow(const AView: IOTAStructureView; const AEditView: IOTAEditView);
 var
   mCursor: TOTAEditPos;
   mCharacter, mItem: Integer;
 begin
   mCursor := AEditView.CursorPos;
-  if (FOwn = nil) or (mCursor.Line < 1) then
+  if (FContext = nil) or (mCursor.Line < 1) then
   begin
     Exit;
   end;
@@ -622,11 +627,11 @@ begin
   if mItem <> FItem then
   begin
     FItem := mItem;
-    FOwn.Select(AView, mItem);
+    (FContext as TStructureContext).Select(AView, mItem);
   end;
 end;
 
-procedure TStructureState.Take(const AView: IOTAStructureView; const AEditView: IOTAEditView;
+procedure TAtlasIdeStructureView.Take(const AView: IOTAStructureView; const AEditView: IOTAEditView;
   const ACurrent: IOTAStructureContext);
 var
   mSnapshot: TAtlasOutlineSnapshot;
@@ -646,7 +651,7 @@ begin
   Follow(AView, AEditView);
 end;
 
-procedure TStructureState.Step;
+procedure TAtlasIdeStructureView.Step;
 var
   mView: IOTAStructureView;
   mEditView: IOTAEditView;
@@ -685,20 +690,6 @@ begin
   begin
     Take(mView, mEditView, mCurrent);
   end;
-end;
-
-{ TAtlasIdeStructureView }
-
-class procedure TAtlasIdeStructureView.Install(const AProblems: IAtlasProblemStore;
-  const APlan: IAtlasStructurePlan);
-begin
-  FreeAndNil(FState);
-  FState := TStructureState.Create(AProblems, APlan);
-end;
-
-class procedure TAtlasIdeStructureView.Uninstall;
-begin
-  FreeAndNil(FState);
 end;
 
 end.

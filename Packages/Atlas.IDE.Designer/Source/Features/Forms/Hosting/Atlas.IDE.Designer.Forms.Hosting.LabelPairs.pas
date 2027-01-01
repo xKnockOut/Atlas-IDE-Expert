@@ -30,6 +30,7 @@ uses
   Vcl.Controls,
   DesignIntf,
   Atlas.IDE.Designer.Forms.Contract.NearAlign,
+  Atlas.IDE.Designer.Forms.Hosting.Context,
   Atlas.IDE.Designer.Forms.Hosting.Created,
   Atlas.IDE.Designer.Forms.Hosting.ExceptionFile,
   Atlas.IDE.Designer.Forms.Hosting.LifeMark,
@@ -100,14 +101,14 @@ type
     procedure DoUndo;
   public
     /// <summary>AOnMessage: Zeile in der Meldungsansicht.</summary>
-    constructor Create(const AOnMessage: TProc<string>);
+    constructor Create(AContext: TAtlasDesignerContext; const AOnMessage: TProc<string>);
     destructor Destroy; override;
     /// <summary>Führt den Befehl ACommand aus.</summary>
     procedure Execute(ACommand: TAtlasPairsCommand);
     /// <summary>Lässt sich der letzte Schritt rückgängig machen?</summary>
     function CanUndo: Boolean;
     /// <summary>Gibt es in der Auswahl ein Feld ohne Label?</summary>
-    class function CanCreate: Boolean; static;
+    class function CanCreate(AContext: TAtlasDesignerContext): Boolean; static;
   end;
 
 implementation
@@ -125,10 +126,7 @@ uses
   Atlas.IDE.Designer.Forms.Hosting.Settings,
   Atlas.IDE.Designer.Forms.Hosting.Texts,
   Atlas.IDE.Designer.Forms.Hosting.Access,
-  Atlas.IDE.Designer.Forms.Hosting.NearAlign,
-  Atlas.IDE.Designer.Forms.Hosting.Surface,
-  Atlas.IDE.Designer.Forms.Hosting.ModelLogic,
-  Atlas.IDE.Designer.Forms.Hosting.ToolLogic;
+  Atlas.IDE.Designer.Forms.Hosting.NearAlign;
 
 function IsLabel(AControl: TControl): Boolean;
 begin
@@ -172,7 +170,8 @@ begin
 end;
 
 /// <summary>Feld zu ALabel nach Lage; nil ohne. ASide: links oder darüber.</summary>
-function PartnerOf(ALabel: TControl; ARoot: TComponent; ADistance: Integer; out ASide: TAtlasPairSide): TControl;
+function PartnerOf(AContext: TAtlasDesignerContext; ALabel: TControl; ARoot: TComponent; ADistance: Integer;
+  out ASide: TAtlasPairSide): TControl;
 var
   mFields: TArray<TControl>;
   mRects: TArray<TRect>;
@@ -187,7 +186,7 @@ begin
   begin
     mRects := mRects + [mField.BoundsRect];
   end;
-  mMatch := TAtlasToolLogic.LabelPairs.FindField(ALabel.BoundsRect, mRects, ADistance);
+  mMatch := AContext.Tool.LabelPairs.FindField(ALabel.BoundsRect, mRects, ADistance);
   if mMatch.Field >= 0 then
   begin
     Result := mFields[mMatch.Field];
@@ -196,8 +195,8 @@ begin
 end;
 
 /// <summary>Label an sein Feld rücken und FocusControl setzen; True bei Änderung.</summary>
-function Snap(ALabel, AField: TControl; ASide: TAtlasPairSide; const ASettings: TAtlasDesignerValues;
-  ACanvas: TCanvas): Boolean;
+function Snap(AContext: TAtlasDesignerContext; ALabel, AField: TControl; ASide: TAtlasPairSide;
+  const ASettings: TAtlasDesignerValues; ACanvas: TCanvas): Boolean;
 var
   mAscent, mBaseline: Integer;
   mPoint: TPoint;
@@ -221,7 +220,7 @@ begin
     mAscent := TAtlasIdeNearAlign.Baseline(ALabel, ACanvas) - ALabel.Top;
     mBaseline := TAtlasIdeNearAlign.Baseline(AField, ACanvas);
   end;
-  mPoint := TAtlasToolLogic.LabelPairs.Snapped(ALabel.BoundsRect, AField.BoundsRect, ASide, mAscent, mBaseline);
+  mPoint := AContext.Tool.LabelPairs.Snapped(ALabel.BoundsRect, AField.BoundsRect, ASide, mAscent, mBaseline);
   if mPoint.X <> ALabel.Left then
   begin
     ALabel.Left := mPoint.X;
@@ -235,7 +234,7 @@ begin
 end;
 
 /// <summary>Tastenkürzel der Captions im Parent von AControl, als Großbuchstaben.</summary>
-function UsedKeys(AControl: TControl): string;
+function UsedKeys(AContext: TAtlasDesignerContext; AControl: TControl): string;
 var
   mIndex: Integer;
   mText: string;
@@ -245,7 +244,7 @@ begin
   begin
     if TAtlasDesignerAccess.PropText(AControl.Parent.Controls[mIndex], 'Caption', mText) then
     begin
-      Result := Result + TAtlasToolLogic.LabelPairs.AcceleratorOf(mText);
+      Result := Result + AContext.Tool.LabelPairs.AcceleratorOf(mText);
     end;
   end;
 end;
@@ -256,10 +255,10 @@ begin
 end;
 
 /// <summary>Gelöste Paare (Namen der Labels) je Formulardatei; leer ohne lesbare Datei.</summary>
-function LoadReleased(const AFileName: string): TAtlasExceptionFile;
+function LoadReleased(AContext: TAtlasDesignerContext; const AFileName: string): TAtlasExceptionFile;
 begin
   Result := TAtlasExceptionFile.Open(ReleasedPath(AFileName),
-    TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerPairsKind), TAtlasToolLogic.NearExceptionStores.New);
+    TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerPairsKind), AContext.Tool.NearExceptionStores.New);
 end;
 
 { TAtlasIdeLabelPairs.TNotification }
@@ -300,9 +299,9 @@ end;
 
 { TAtlasIdeLabelPairs }
 
-constructor TAtlasIdeLabelPairs.Create(const AOnMessage: TProc<string>);
+constructor TAtlasIdeLabelPairs.Create(AContext: TAtlasDesignerContext; const AOnMessage: TProc<string>);
 begin
-  inherited Create(AOnMessage);
+  inherited Create(AContext, AOnMessage);
   FLife := TAtlasLifeMark.Create;
   FSnapshot := TAtlasDesignerSnapshot.Create(nil);
   FCreated := TAtlasDesignerCreated.Create(nil);
@@ -392,7 +391,7 @@ begin
   end;
   if mRoot = FRoot then
   begin
-    mReleased := LoadReleased(mEditor.FileName);
+    mReleased := LoadReleased(Context, mEditor.FileName);
     TakeRenames(ExtractFileName(mEditor.FileName), mReleased.Items);
     SaveReleased(mReleased);
   end;
@@ -432,8 +431,8 @@ begin
 end;
 
 /// <summary>Labels von AField nach dem alten Stand (FocusControl oder Lage).</summary>
-function LabelsOf(AField: TControl; ARoot: TComponent; const AOld: TDictionary<string, TRect>;
-  ADistance: Integer): TArray<TControl>;
+function LabelsOf(AContext: TAtlasDesignerContext; AField: TControl; ARoot: TComponent;
+  const AOld: TDictionary<string, TRect>; ADistance: Integer): TArray<TControl>;
 var
   mIndex: Integer;
   mControl: TControl;
@@ -448,7 +447,7 @@ begin
   begin
     mControl := AField.Parent.Controls[mIndex];
     if (mControl.Owner = ARoot) and IsLabel(mControl) and AOld.TryGetValue(mControl.Name, mOldLabel) and
-      ((FocusOf(mControl) = AField) or (TAtlasToolLogic.LabelPairs.FindField(mOldLabel, [mOldField],
+      ((FocusOf(mControl) = AField) or (AContext.Tool.LabelPairs.FindField(mOldLabel, [mOldField],
       ADistance).Field = 0)) then
     begin
       Result := Result + [mControl];
@@ -478,9 +477,21 @@ begin
   end;
 end;
 
+type
+  /// <summary>Was beim Mitnehmen für jedes verschobene Steuerelement gleich ist.</summary>
+  TFollowRun = record
+    Root: TComponent;
+    /// <summary>Lagen vor dem Verschieben.</summary>
+    Old: TDictionary<string, TRect>;
+    Moved: TArray<TControl>;
+    /// <summary>Namen der gelösten Labels.</summary>
+    Released: TArray<string>;
+    /// <summary>Zeichenfläche zum Messen.</summary>
+    Canvas: TCanvas;
+  end;
+
 /// <summary>Labels eines verschobenen Felds mitnehmen; True bei Änderung.</summary>
-function FollowField(AField: TControl; ARoot: TComponent; const AOld: TDictionary<string, TRect>;
-  const AMoved: TArray<TControl>; const AReleased: TArray<string>; ACanvas: TCanvas): Boolean;
+function FollowField(AContext: TAtlasDesignerContext; AField: TControl; const ARun: TFollowRun): Boolean;
 var
   mSettings: TAtlasDesignerValues;
   mOld: TRect;
@@ -491,35 +502,35 @@ var
 begin
   Result := False;
   mSettings := TAtlasDesignerSettings.Current;
-  if not AOld.TryGetValue(AField.Name, mOld) then
+  if not ARun.Old.TryGetValue(AField.Name, mOld) then
   begin
     Exit;
   end;
-  for mLabel in LabelsOf(AField, ARoot, AOld, mSettings.DesignerLabelPairsPairDistance) do
+  for mLabel in LabelsOf(AContext, AField, ARun.Root, ARun.Old, mSettings.DesignerLabelPairsPairDistance) do
   begin
     mTogether := False;
-    for mOther in AMoved do
+    for mOther in ARun.Moved do
     begin
       mTogether := mTogether or (mOther = mLabel);
     end;
-    if mTogether or TAtlasModelLogic.DesignerNames.Contains(AReleased, mLabel.Name) or
+    if mTogether or AContext.Model.DesignerNames.Contains(ARun.Released, mLabel.Name) or
       not mSettings.DesignerLabelPairsMoveTogether then
     begin
       Continue;
     end;
-    mPoint := TAtlasToolLogic.LabelPairs.Follow(mLabel.BoundsRect, mOld, AField.BoundsRect);
+    mPoint := AContext.Tool.LabelPairs.Follow(mLabel.BoundsRect, mOld, AField.BoundsRect);
     mLabel.SetBounds(mPoint.X, mPoint.Y, mLabel.Width, mLabel.Height);
     Result := True;
-    if (AField.Height <> mOld.Height) and (PartnerOf(mLabel, ARoot, mSettings.DesignerLabelPairsPairDistance,
-      mSide) = AField) then
+    if (AField.Height <> mOld.Height) and (PartnerOf(AContext, mLabel, ARun.Root,
+      mSettings.DesignerLabelPairsPairDistance, mSide) = AField) then
     begin
-      Snap(mLabel, AField, mSide, mSettings, ACanvas);
+      Snap(AContext, mLabel, AField, mSide, mSettings, ARun.Canvas);
     end;
   end;
 end;
 
 /// <summary>Abgelegtes oder verschobenes Label an seinem Feld einrasten; True bei Änderung.</summary>
-function FollowLabel(ALabel: TControl; ARoot: TComponent; const AReleased: TArray<string>; ACanvas: TCanvas): Boolean;
+function FollowLabel(AContext: TAtlasDesignerContext; ALabel: TControl; const ARun: TFollowRun): Boolean;
 var
   mSettings: TAtlasDesignerValues;
   mField: TControl;
@@ -527,40 +538,44 @@ var
 begin
   Result := False;
   mSettings := TAtlasDesignerSettings.Current;
-  if TAtlasModelLogic.DesignerNames.Contains(AReleased, ALabel.Name) then
+  if AContext.Model.DesignerNames.Contains(ARun.Released, ALabel.Name) then
   begin
     Exit;
   end;
-  mField := PartnerOf(ALabel, ARoot, mSettings.DesignerLabelPairsPairDistance, mSide);
+  mField := PartnerOf(AContext, ALabel, ARun.Root, mSettings.DesignerLabelPairsPairDistance, mSide);
   if mField <> nil then
   begin
-    Result := Snap(ALabel, mField, mSide, mSettings, ACanvas);
+    Result := Snap(AContext, ALabel, mField, mSide, mSettings, ARun.Canvas);
   end;
 end;
 
 function TAtlasIdeLabelPairs.FollowControls(ARoot: TComponent; const AReleased: TArray<string>): Boolean;
 var
-  mMoved: TArray<TControl>;
+  mRun: TFollowRun;
   mControl: TControl;
   mBitmap: TBitmap;
 begin
   Result := False;
-  mMoved := Moved(ARoot, FBounds);
-  if Length(mMoved) = 0 then
+  mRun.Moved := Moved(ARoot, FBounds);
+  if Length(mRun.Moved) = 0 then
   begin
     Exit;
   end;
+  mRun.Root := ARoot;
+  mRun.Old := FBounds;
+  mRun.Released := AReleased;
   mBitmap := TBitmap.Create;
   try
-    for mControl in mMoved do
+    mRun.Canvas := mBitmap.Canvas;
+    for mControl in mRun.Moved do
     begin
       if IsField(mControl) then
       begin
-        Result := FollowField(mControl, ARoot, FBounds, mMoved, AReleased, mBitmap.Canvas) or Result;
+        Result := FollowField(Context, mControl, mRun) or Result;
       end
       else if IsLabel(mControl) then
       begin
-        Result := FollowLabel(mControl, ARoot, AReleased, mBitmap.Canvas) or Result;
+        Result := FollowLabel(Context, mControl, mRun) or Result;
       end;
     end;
   finally
@@ -620,14 +635,14 @@ begin
   try
     for mLabel in TargetLabels(mRoot, TAtlasDesignerAccess.Selection(mEditor, mRoot)) do
     begin
-      mField := PartnerOf(mLabel, mRoot, mSettings.DesignerLabelPairsPairDistance, mSide);
-      if (mField <> nil) and Snap(mLabel, mField, mSide, mSettings, mBitmap.Canvas) then
+      mField := PartnerOf(Context, mLabel, mRoot, mSettings.DesignerLabelPairsPairDistance, mSide);
+      if (mField <> nil) and Snap(Context, mLabel, mField, mSide, mSettings, mBitmap.Canvas) then
       begin
         Inc(mCount);
       end;
       if (mField <> nil) and TAtlasDesignerAccess.PropText(mLabel, 'Caption', mText) then
       begin
-        mSuggestion := TAtlasToolLogic.LabelPairs.FreeAccelerator(mText, UsedKeys(mLabel));
+        mSuggestion := Context.Tool.LabelPairs.FreeAccelerator(mText, UsedKeys(Context, mLabel));
         if mSuggestion <> '' then
         begin
           Say(TAtlasDesignerStrings.Fmt(TAtlasDesignerTextId.DesignerPairsAccelerator, [mLabel.Name, mSuggestion]));
@@ -645,7 +660,8 @@ begin
 end;
 
 /// <summary>Markierte Felder ohne Label (weder FocusControl noch Lage).</summary>
-function Unlabeled(ARoot: TComponent; const ASelected: TArray<TComponent>; ADistance: Integer): TArray<TControl>;
+function Unlabeled(AContext: TAtlasDesignerContext; ARoot: TComponent; const ASelected: TArray<TComponent>;
+  ADistance: Integer): TArray<TControl>;
 var
   mItem: TComponent;
   mIndex: Integer;
@@ -667,7 +683,7 @@ begin
       begin
         mControl := TControl(ARoot.Components[mIndex]);
         mHas := mHas or (FocusOf(mControl) = mItem) or ((mControl.Parent = TControl(mItem).Parent) and
-          (PartnerOf(mControl, ARoot, ADistance, mSide) = mItem));
+          (PartnerOf(AContext, mControl, ARoot, ADistance, mSide) = mItem));
       end;
     end;
     if not mHas then
@@ -691,8 +707,8 @@ begin
 end;
 
 /// <summary>Neues Label für AField anlegen, beschriften und an seinen Platz rücken.</summary>
-function NewLabel(const ASurface: IAtlasDesignSurface; ARoot: TComponent; AField: TControl;
-  const ASettings: TAtlasDesignerValues; ACanvas: TCanvas): TControl;
+function NewLabel(AContext: TAtlasDesignerContext; const ASurface: IAtlasDesignSurface; ARoot: TComponent;
+  AField: TControl; const ASettings: TAtlasDesignerValues; ACanvas: TCanvas): TControl;
 var
   mSide: TAtlasPairSide;
   mPoint: TPoint;
@@ -700,18 +716,17 @@ var
 begin
   Result := TControl(ASurface.CreateComponent(TLabel, AField.Parent));
   Result.SetBounds(AField.Left, AField.Top, Result.Width, Result.Height);
-  Result.Name := UniqueName(ARoot, TAtlasToolLogic.LabelPairs.NameFor(AField.Name));
-  TLabel(Result).Caption := TAtlasToolLogic.LabelPairs.CaptionFor(AField.Name,
-    ASettings.DesignerLabelPairsAbbreviations);
+  Result.Name := UniqueName(ARoot, AContext.Tool.LabelPairs.NameFor(AField.Name));
+  TLabel(Result).Caption := AContext.Tool.LabelPairs.CaptionFor(AField.Name, ASettings.DesignerLabelPairsAbbreviations);
   if AField is TWinControl then
   begin
     TLabel(Result).FocusControl := TWinControl(AField);
   end;
-  mSide := TAtlasToolLogic.LabelPairs.NewSide(SameText(ASettings.DesignerLabelPairsNewLabelPosition,
+  mSide := AContext.Tool.LabelPairs.NewSide(SameText(ASettings.DesignerLabelPairsNewLabelPosition,
     TAtlasDesignerSettings.cLabelAbove));
   mAscent := TAtlasIdeNearAlign.Baseline(Result, ACanvas) - Result.Top;
-  mGap := TAtlasToolLogic.LabelPairs.GapOf(mSide);
-  mPoint := TAtlasToolLogic.LabelPairs.Place(AField.BoundsRect, TSize.Create(Result.Width, Result.Height), mSide, mGap,
+  mGap := AContext.Tool.LabelPairs.GapOf(mSide);
+  mPoint := AContext.Tool.LabelPairs.Place(AField.BoundsRect, TSize.Create(Result.Width, Result.Height), mSide, mGap,
     TAtlasIdeNearAlign.Baseline(AField, ACanvas), mAscent);
   Result.SetBounds(mPoint.X, mPoint.Y, Result.Width, Result.Height);
 end;
@@ -729,17 +744,17 @@ begin
   begin
     Exit;
   end;
-  mSurface := TAtlasIdeDesignSurfaces.Make(TAtlasDesignerAccess.DesignerOf(mEditor), mEditor);
+  mSurface := Context.Surfaces.Make(TAtlasDesignerAccess.DesignerOf(mEditor), mEditor);
   mSettings := TAtlasDesignerSettings.Current;
   FSnapshot.Take(mRoot);
   FCreated.Clear;
   mBitmap := TBitmap.Create;
   FBusy := True;
   try
-    for mField in Unlabeled(mRoot, TAtlasDesignerAccess.Selection(mEditor, mRoot),
+    for mField in Unlabeled(Context, mRoot, TAtlasDesignerAccess.Selection(mEditor, mRoot),
       mSettings.DesignerLabelPairsPairDistance) do
     begin
-      FCreated.Add(NewLabel(mSurface, mRoot, mField, mSettings, mBitmap.Canvas));
+      FCreated.Add(NewLabel(Context, mSurface, mRoot, mField, mSettings, mBitmap.Canvas));
     end;
     mSurface.Modified;
   finally
@@ -769,7 +784,7 @@ begin
   begin
     mNames := mNames + [mLabel.Name];
   end;
-  mReleased := LoadReleased(mEditor.FileName);
+  mReleased := LoadReleased(Context, mEditor.FileName);
   if ARelease then
   begin
     mReleased.Items.Add(ExtractFileName(mEditor.FileName), mNames);
@@ -799,7 +814,7 @@ begin
   try
     // Erst die erzeugten Labels löschen (nur die noch lebenden dieses Formulars), dann die Lage der übrigen
     // zurücksetzen.
-    mSurface := TAtlasIdeDesignSurfaces.Wrap(TAtlasDesignerAccess.DesignerOf(mEditor));
+    mSurface := Context.Surfaces.Wrap(TAtlasDesignerAccess.DesignerOf(mEditor));
     if (mSurface <> nil) and (FCreated.Undo(mSurface) > 0) then
     begin
       mSurface.Modified;
@@ -837,16 +852,15 @@ end;
 
 function TAtlasIdeLabelPairs.CanUndo: Boolean;
 begin
-  Result := FSnapshot.CanRestore(TAtlasIdeDesignSurfaces.Active) or
-    FCreated.Holds(TAtlasIdeDesignSurfaces.Active);
+  Result := FSnapshot.CanRestore(Context.Surfaces.Active) or FCreated.Holds(Context.Surfaces.Active);
 end;
 
-class function TAtlasIdeLabelPairs.CanCreate: Boolean;
+class function TAtlasIdeLabelPairs.CanCreate(AContext: TAtlasDesignerContext): Boolean;
 var
   mEditor: IOTAFormEditor;
   mRoot: TComponent;
 begin
-  Result := TAtlasDesignerAccess.Current(mEditor, mRoot) and (Length(Unlabeled(mRoot,
+  Result := TAtlasDesignerAccess.Current(mEditor, mRoot) and (Length(Unlabeled(AContext, mRoot,
     TAtlasDesignerAccess.Selection(mEditor, mRoot),
     TAtlasDesignerSettings.Current.DesignerLabelPairsPairDistance)) > 0);
 end;

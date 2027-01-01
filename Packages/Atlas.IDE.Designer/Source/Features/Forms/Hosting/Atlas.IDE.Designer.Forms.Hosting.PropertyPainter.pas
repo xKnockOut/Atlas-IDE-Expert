@@ -24,6 +24,7 @@ uses
   System.TypInfo,
   Atlas.IDE.Designer.Forms.Contract.PropertyPainter,
   Atlas.ToolsApi.Keys.Hook,
+  Atlas.IDE.Designer.Forms.Hosting.Context,
   Atlas.IDE.Designer.Forms.Hosting.PaintUndo,
   Atlas.IDE.Designer.Forms.Hosting.Tool;
 
@@ -59,7 +60,7 @@ type
     procedure Undo;
   public
     /// <summary>AOnMessage: Zeile in der Meldungsansicht.</summary>
-    constructor Create(const AOnMessage: TProc<string>);
+    constructor Create(AContext: TAtlasDesignerContext; const AOnMessage: TProc<string>);
     destructor Destroy; override;
     /// <summary>Meldet die Tasten an (AWanted), wenn eingestellt, sonst ab.</summary>
     procedure UpdateKeys(AWanted: Boolean);
@@ -84,8 +85,6 @@ uses
   Atlas.IDE.Designer.Forms.Hosting.PaintDialog,
   Atlas.IDE.Designer.Forms.Hosting.Access,
   Atlas.IDE.Designer.Forms.Hosting.KeptForm,
-  Atlas.IDE.Designer.Forms.Hosting.Surface,
-  Atlas.IDE.Designer.Forms.Hosting.ToolLogic,
   Atlas.Text.AppData,
   Atlas.Text.PathKeys;
 
@@ -191,9 +190,9 @@ begin
   end;
 end;
 
-function LoadMemory: IAtlasPaintMemory;
+function LoadMemory(AContext: TAtlasDesignerContext): IAtlasPaintMemory;
 begin
-  Result := TAtlasToolLogic.PaintMemories.New;
+  Result := AContext.Tool.PaintMemories.New;
   if (MemoryPath = '') or not FileExists(MemoryPath) then
   begin
     Exit;
@@ -256,11 +255,11 @@ end;
 
 { TAtlasIdePropertyPainter }
 
-constructor TAtlasIdePropertyPainter.Create(const AOnMessage: TProc<string>);
+constructor TAtlasIdePropertyPainter.Create(AContext: TAtlasDesignerContext; const AOnMessage: TProc<string>);
 var
   mKeys: TAtlasPaintKeys;
 begin
-  inherited Create(AOnMessage);
+  inherited Create(AContext, AOnMessage);
   FUndo := TAtlasPaintUndo.Create(nil);
   mKeys := TAtlasPaintKeys.Create(cKeyPriority);
   mKeys.FOwner := Self;
@@ -301,12 +300,12 @@ begin
   mKept := TAtlasDesignerKept.Take(mEditor, mRoot);
   mKept.Add(mSelected);
   mProperties := PropertiesOf(mSelected[0], True);
-  mRows := TAtlasToolLogic.PropertyPainter.Rows(mProperties);
-  mMemory := LoadMemory;
+  mRows := Context.Tool.PropertyPainter.Rows(mProperties);
+  mMemory := LoadMemory(Context);
   try
     mHas := mSettings.DesignerPropertyPainterRememberPerClass and mMemory.TryGet(mSelected[0].ClassName, mRemembered);
-    mChecked := TAtlasToolLogic.PropertyPainter.Preselect(mRows,
-      TAtlasToolLogic.PropertyPainter.ParseGroups(mSettings.DesignerPropertyPainterDefaultGroups), mRemembered, mHas);
+    mChecked := Context.Tool.PropertyPainter.Preselect(mRows,
+      Context.Tool.PropertyPainter.ParseGroups(mSettings.DesignerPropertyPainterDefaultGroups), mRemembered, mHas);
     if not TAtlasPaintDialog.Execute(mSelected[0].Name, mRows, mChecked) then
     begin
       Exit;
@@ -318,7 +317,7 @@ begin
     end;
     // Erst nach OK und gemeinsam: Nach einem Abbruch gilt die vorige Aufnahme ganz weiter.
     FSourceProperties := mProperties;
-    FChosen := TAtlasToolLogic.PropertyPainter.Chosen(mRows, mChecked);
+    FChosen := Context.Tool.PropertyPainter.Chosen(mRows, mChecked);
     FSourceFile := mEditor.FileName;
     FSourceName := mSelected[0].Name;
     if mSettings.DesignerPropertyPainterRememberPerClass then
@@ -350,7 +349,7 @@ begin
   begin
     Exit;
   end;
-  mSurface := TAtlasIdeDesignSurfaces.Make(TAtlasDesignerAccess.DesignerOf(mEditor), mEditor);
+  mSurface := Context.Surfaces.Make(TAtlasDesignerAccess.DesignerOf(mEditor), mEditor);
   if mSurface = nil then
   begin
     Exit;
@@ -382,14 +381,15 @@ begin
 end;
 
 /// <summary>APaths von ASource auf ATarget übertragen; die alten Werte in AUndo merken.</summary>
-procedure Transfer(ASource, ATarget: TComponent; const APaths: TArray<string>; AUndo: TAtlasPaintUndo);
+procedure Transfer(AContext: TAtlasDesignerContext; ASource, ATarget: TComponent; const APaths: TArray<string>;
+  AUndo: TAtlasPaintUndo);
 var
   mSurface: IAtlasDesignSurface;
   mPath: string;
   mFrom, mTo: TObject;
   mFromProp, mToProp: PPropInfo;
 begin
-  mSurface := TAtlasIdeDesignSurfaces.Active;
+  mSurface := AContext.Surfaces.Active;
   for mPath in APaths do
   begin
     if not TAtlasPaintValue.Resolve(ASource, mPath, mFrom, mFromProp) or
@@ -430,8 +430,8 @@ begin
     begin
       Continue;
     end;
-    mApply := TAtlasToolLogic.PropertyPainter.Match(FSourceProperties, FChosen, PropertiesOf(mTarget, False), mSkipped);
-    Transfer(mSource, mTarget, mApply, FUndo);
+    mApply := Context.Tool.PropertyPainter.Match(FSourceProperties, FChosen, PropertiesOf(mTarget, False), mSkipped);
+    Transfer(Context, mSource, mTarget, mApply, FUndo);
     Inc(mCount);
     if Length(mSkipped) > 0 then
     begin

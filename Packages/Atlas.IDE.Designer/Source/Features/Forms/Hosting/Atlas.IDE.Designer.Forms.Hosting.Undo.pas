@@ -40,6 +40,7 @@ uses
   Atlas.IDE.Designer.Forms.Contract.UndoFlow,
   Atlas.IDE.Designer.Forms.Contract,
   Atlas.IDE.Designer.Forms.Contract.Services,
+  Atlas.IDE.Designer.Forms.Hosting.Context,
   Atlas.IDE.Designer.Forms.Hosting.LifeMark,
   Atlas.IDE.Designer.Forms.Hosting.BarView,
   Atlas.ToolsApi.Keys.Hook,
@@ -111,7 +112,7 @@ type
     cMenuClear = -1;
   public
     /// <summary>AOnMessage: Zeile in der Meldungsansicht.</summary>
-    constructor Create(const AOnMessage: TProc<string>);
+    constructor Create(AContext: TAtlasDesignerContext; const AOnMessage: TProc<string>);
     destructor Destroy; override;
     /// <summary>Ist Rückgängig im Designer eingeschaltet?</summary>
     class function Available(const ASettings: TAtlasPluginSettings): Boolean; static;
@@ -147,9 +148,7 @@ uses
   Atlas.IDE.Designer.Forms.Hosting.Texts,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Designer.Forms.Hosting.Access,
-  Atlas.IDE.Designer.Forms.Hosting.Surface,
-  Atlas.IDE.Designer.Forms.Hosting.Services,
-  Atlas.IDE.Designer.Forms.Hosting.StateLogic;
+  Atlas.IDE.Designer.Forms.Hosting.Services;
 
 const
   cKeyPriority = 46;
@@ -161,7 +160,7 @@ procedure TAtlasIdeDesignerUndo.TNotification.ItemDeleted(const ADesigner: IDesi
 begin
   if FOwner <> nil then
   begin
-    FOwner.FFlow.ItemsChanged(TAtlasIdeDesignSurfaces.Wrap(ADesigner));
+    FOwner.FFlow.ItemsChanged(FOwner.Context.Surfaces.Wrap(ADesigner));
   end;
 end;
 
@@ -169,7 +168,7 @@ procedure TAtlasIdeDesignerUndo.TNotification.ItemInserted(const ADesigner: IDes
 begin
   if FOwner <> nil then
   begin
-    FOwner.FFlow.ItemsChanged(TAtlasIdeDesignSurfaces.Wrap(ADesigner));
+    FOwner.FFlow.ItemsChanged(FOwner.Context.Surfaces.Wrap(ADesigner));
   end;
 end;
 
@@ -177,7 +176,7 @@ procedure TAtlasIdeDesignerUndo.TNotification.ItemsModified(const ADesigner: IDe
 begin
   if FOwner <> nil then
   begin
-    FOwner.FFlow.ItemsChanged(TAtlasIdeDesignSurfaces.Wrap(ADesigner));
+    FOwner.FFlow.ItemsChanged(FOwner.Context.Surfaces.Wrap(ADesigner));
   end;
 end;
 
@@ -186,7 +185,7 @@ procedure TAtlasIdeDesignerUndo.TNotification.SelectionChanged(const ADesigner: 
 begin
   if FOwner <> nil then
   begin
-    FOwner.FFlow.SelectionChanged(TAtlasIdeDesignSurfaces.Wrap(ADesigner));
+    FOwner.FFlow.SelectionChanged(FOwner.Context.Surfaces.Wrap(ADesigner));
   end;
 end;
 
@@ -194,7 +193,7 @@ procedure TAtlasIdeDesignerUndo.TNotification.DesignerOpened(const ADesigner: ID
 begin
   if FOwner <> nil then
   begin
-    FOwner.FFlow.Opened(TAtlasIdeDesignSurfaces.Wrap(ADesigner));
+    FOwner.FFlow.Opened(FOwner.Context.Surfaces.Wrap(ADesigner));
   end;
 end;
 
@@ -202,7 +201,7 @@ procedure TAtlasIdeDesignerUndo.TNotification.DesignerClosed(const ADesigner: ID
 begin
   if FOwner <> nil then
   begin
-    FOwner.FFlow.Closed(TAtlasIdeDesignSurfaces.Wrap(ADesigner));
+    FOwner.FFlow.Closed(FOwner.Context.Surfaces.Wrap(ADesigner));
   end;
 end;
 
@@ -248,13 +247,13 @@ end;
 
 { TAtlasIdeDesignerUndo }
 
-constructor TAtlasIdeDesignerUndo.Create(const AOnMessage: TProc<string>);
+constructor TAtlasIdeDesignerUndo.Create(AContext: TAtlasDesignerContext; const AOnMessage: TProc<string>);
 begin
-  inherited Create(AOnMessage);
+  inherited Create(AContext, AOnMessage);
   FLife := TAtlasLifeMark.Create;
-  FFlow := TAtlasStateLogic.UndoFlows.New(Words, Reasons);
+  FFlow := AContext.State.UndoFlows.New(Words, Reasons);
   FFlow.OnQueue := Queue;
-  FGate := TAtlasFormsServices.NewIdleGate;
+  FGate := AContext.Services.NewIdleGate;
   Sync;
   FKeys := TKeys.Create(cKeyPriority);
   FKeys.FOwner := Self;
@@ -321,7 +320,7 @@ end;
 function TAtlasIdeDesignerUndo.Active(out ASurface: IAtlasDesignSurface;
   out AHistory: IAtlasFormUndoHistory): Boolean;
 begin
-  ASurface := TAtlasIdeDesignSurfaces.Active;
+  ASurface := Context.Surfaces.Active;
   Result := FFlow.Active(ASurface, AHistory);
 end;
 
@@ -382,7 +381,7 @@ begin
       else if mTag = cMenuClear then
       begin
         // Aktueller Stand wird neuer Ausgangsstand.
-        mOwner.FFlow.Reset(TAtlasIdeDesignSurfaces.Active);
+        mOwner.FFlow.Reset(Context.Surfaces.Active);
       end;
     end);
 end;
@@ -439,7 +438,7 @@ var
   mMessage: string;
 begin
   Sync;
-  if not FFlow.Restore(TAtlasIdeDesignSurfaces.Active, AIndex, mOutcome) then
+  if not FFlow.Restore(Context.Surfaces.Active, AIndex, mOutcome) then
   begin
     Exit;
   end;
@@ -468,12 +467,12 @@ end;
 
 function TAtlasIdeDesignerUndo.CanUndo: Boolean;
 begin
-  Result := FFlow.CanUndo(TAtlasIdeDesignSurfaces.Active);
+  Result := FFlow.CanUndo(Context.Surfaces.Active);
 end;
 
 function TAtlasIdeDesignerUndo.CanRedo: Boolean;
 begin
-  Result := FFlow.CanRedo(TAtlasIdeDesignSurfaces.Active);
+  Result := FFlow.CanRedo(Context.Surfaces.Active);
 end;
 
 procedure TAtlasIdeDesignerUndo.Undo;

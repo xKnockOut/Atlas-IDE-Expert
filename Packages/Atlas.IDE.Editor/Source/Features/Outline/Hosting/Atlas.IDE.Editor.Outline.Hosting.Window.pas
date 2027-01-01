@@ -34,8 +34,11 @@ type
     /// <summary>Thema der IDE auf das Fenster und sein Symbol anwenden.</summary>
     class procedure ApplyTheme; static;
     /// <summary>Früh (Start der Gliederung): bei der IDE anmelden, damit der Desktop das Fenster samt Andockplatz
-    /// speichert und beim Laden wiederherstellt (#879). AOnFrame bekommt jeden neuen Frame, bis Release.</summary>
+    /// speichert und beim Laden wiederherstellt (#879). AOnFrame bekommt jeden neuen Frame, bis Unwatch oder
+    /// Release.</summary>
     class procedure Prepare(const AOnFrame: TProc<TAtlasOutlineFrame>); static;
+    /// <summary>Den Empfänger neuer Frames aus Prepare vergessen; das Fenster bleibt.</summary>
+    class procedure Unwatch; static;
     /// <summary>Fenster abmelden und freigeben, falls die IDE es nicht schon zerstört hat.</summary>
     class procedure Release; static;
   end;
@@ -223,6 +226,11 @@ class procedure TAtlasIdeOutlineWindow.Prepare(const AOnFrame: TProc<TAtlasOutli
 begin
   FrameReady := AOnFrame;
   EnsureHost;
+end;
+
+class procedure TAtlasIdeOutlineWindow.Unwatch;
+begin
+  FrameReady := nil;
 end;
 
 class procedure TAtlasIdeOutlineWindow.Release;

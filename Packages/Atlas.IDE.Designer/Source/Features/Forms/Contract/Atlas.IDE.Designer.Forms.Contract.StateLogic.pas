@@ -2,8 +2,8 @@
 /// <remarks>
 /// Logik des Features Forms für das Hosting, Gruppe State (Gemerkte Zustände: Knöpfe, Desktop, Gruppen, Auswahlsätze,
 /// Rückgängig; #3093): je Bereich die Schnittstelle aus dem Contract. Ein Provider füllt den Record
-/// (Atlas.IDE.Designer.Forms.Providers.StateLogic), die Shell reicht ihn beim Anmelden an TAtlasStateLogic
-/// (Atlas.IDE.Designer.Forms.Hosting.StateLogic) und nimmt ihn beim Abmelden zurück.</remarks>
+/// (Atlas.IDE.Designer.Forms.Providers.StateLogic), die Shell legt ihn in den TAtlasDesignerContext des
+/// Hostings.</remarks>
 unit Atlas.IDE.Designer.Forms.Contract.StateLogic;
 
 interface

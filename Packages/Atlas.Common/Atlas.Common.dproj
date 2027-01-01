@@ -89,6 +89,7 @@
         <DCCReference Include="Source\Logging\Providers\Atlas.Common.Logging.Providers.RecentSink.pas"/>
         <DCCReference Include="Source\JsonRpc\Atlas.Common.JsonRpc.Contract.pas"/>
         <DCCReference Include="Source\JsonRpc\Atlas.Common.JsonRpc.Contract.Commands.pas"/>
+        <DCCReference Include="Source\JsonRpc\Atlas.Common.JsonRpc.Contract.Outgoing.pas"/>
         <DCCReference Include="Source\JsonRpc\Atlas.Common.JsonRpc.Messages.pas"/>
         <DCCReference Include="Source\JsonRpc\Providers\Atlas.Common.JsonRpc.Providers.StreamTransport.pas"/>
         <DCCReference Include="Source\JsonRpc\Providers\Atlas.Common.JsonRpc.Providers.LineTransport.pas"/>
@@ -590,6 +591,7 @@
         <DCCReference Include="Source\Architecture\Atlas.Common.Architecture.Adapters.GroupFiles.pas"/>
         <DCCReference Include="Source\Testing\Atlas.Common.Testing.Classes.pas"/>
         <DCCReference Include="Source\Testing\Atlas.Common.Testing.TestProjects.pas"/>
+        <DCCReference Include="Source\Testing\Atlas.Common.Testing.ImpactOptions.pas"/>
         <DCCReference Include="Source\Testing\Atlas.Common.Testing.TestCases.pas"/>
         <DCCReference Include="Source\Testing\Atlas.Common.Testing.TestCaseTable.pas"/>
         <DCCReference Include="Source\Testing\Internals\Atlas.Common.Testing.Internals.TestCaseTrivia.pas"/>

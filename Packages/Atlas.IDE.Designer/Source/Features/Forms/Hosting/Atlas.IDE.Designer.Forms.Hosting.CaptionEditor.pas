@@ -28,6 +28,7 @@ uses
   Vcl.Graphics,
   Vcl.Forms,
   Vcl.StdCtrls,
+  Atlas.IDE.Designer.Forms.Hosting.Logic,
   Atlas.Plugin.Style.Palette,
   Atlas.Vcl.Forms.Dialog;
 
@@ -43,6 +44,7 @@ type
     cBorder = 2;
     cPadding = 12;
   private
+    FLogic: TAtlasDesignerLogic;
     FMemo: TMemo;
     FOnDone: TAtlasCaptionDone;
     FOwnerWindow: HWND;
@@ -73,7 +75,8 @@ type
     procedure UseFont(AFont: TFont);
   public
     /// <summary>AOwnerWindow: Hauptfenster der IDE.</summary>
-    constructor CreateEditor(AOwner: TComponent; AOwnerWindow: HWND; const AColors: TAtlasColors);
+    constructor CreateEditor(AOwner: TComponent; AOwnerWindow: HWND; const AColors: TAtlasColors;
+      ALogic: TAtlasDesignerLogic);
     function IsShortCut(var Message: TWMKey): Boolean; override;
     /// <summary>Über AScreen (Bildschirm) öffnen; AOnDone meldet das Ende genau einmal.</summary>
     procedure Open(const AScreen: TRect; AFont: TFont; AAlignment: TAlignment; const AText: string;
@@ -86,16 +89,17 @@ implementation
 
 uses
   System.Math,
-  Atlas.Vcl.Theme.Scaling,
-  Atlas.IDE.Designer.Forms.Hosting.ToolLogic;
+  Atlas.Vcl.Theme.Scaling;
 
 { TAtlasCaptionEditor }
 
-constructor TAtlasCaptionEditor.CreateEditor(AOwner: TComponent; AOwnerWindow: HWND; const AColors: TAtlasColors);
+constructor TAtlasCaptionEditor.CreateEditor(AOwner: TComponent; AOwnerWindow: HWND; const AColors: TAtlasColors;
+  ALogic: TAtlasDesignerLogic);
 begin
   FOwnerWindow := AOwnerWindow;
   // Lage setzt Open über dem Text der Komponente.
   inherited CreatePopup(AOwner, AColors);
+  FLogic := ALogic;
   // Das Feld zeichnet Windows, nicht das Fenster: ohne Puffer wie ein gewöhnliches Eingabefeld.
   DoubleBuffered := False;
   StyleElements := [];
@@ -257,7 +261,7 @@ begin
       mWidest := Max(mWidest, mBitmap.Canvas.TextWidth(mLine));
       Inc(mLines);
     end;
-    ClientWidth := TAtlasToolLogic.InlineCaption.EditorWidth(FMinWidth, mWidest, MulDiv(cPadding, CurrentPPI, 96) +
+    ClientWidth := FLogic.Tool.InlineCaption.EditorWidth(FMinWidth, mWidest, MulDiv(cPadding, CurrentPPI, 96) +
       ScaleValue(2 * cBorder));
     ClientHeight := Max(FMinHeight, Max(1, mLines) * mBitmap.Canvas.TextHeight('Ag') +
       ScaleValue(2 * cBorder + 2));

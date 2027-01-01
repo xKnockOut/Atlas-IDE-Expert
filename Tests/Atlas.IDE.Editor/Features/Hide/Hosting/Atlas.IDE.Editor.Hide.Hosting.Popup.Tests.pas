@@ -67,7 +67,7 @@ uses
   Atlas.IDE.Base.Settings.Hosting.Page.TestSupport,
   Atlas.IDE.Analysis.Shell.SettingsSection,
   Atlas.IDE.Tests.Shell.SettingsSection,
-  Atlas.IDE.Bookmarks.Shell.SettingsSection,
+  Atlas.IDE.Bookmarks.Marks.Hosting.SettingsSection,
   Atlas.IDE.Debugger.Debug.Hosting.SettingsSection,
   Atlas.IDE.Rules.Shell.SettingsSection,
   Atlas.IDE.Assistants.Access.Hosting.SettingsSection,

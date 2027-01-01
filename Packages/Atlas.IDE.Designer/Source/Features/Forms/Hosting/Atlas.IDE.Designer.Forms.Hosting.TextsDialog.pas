@@ -21,6 +21,7 @@ uses
   Vcl.ExtCtrls,
   Vcl.ComCtrls,
   Atlas.IDE.Designer.Forms.Contract.FormTexts,
+  Atlas.IDE.Designer.Forms.Hosting.Logic,
   Atlas.IDE.Designer.Forms.Hosting.Dialog;
 
 type
@@ -32,6 +33,7 @@ type
     cDialogWidth = 760;
     cListHeight = 380;
   private
+    FLogic: TAtlasDesignerLogic;
     FEntries: TArray<TAtlasTextEntry>;
     FRows: TArray<Integer>;
     FSortColumn: Integer;
@@ -73,13 +75,13 @@ type
     /// <summary>Dialog für das Formular AForm mit AEntries; AOnSelect meldet die gewählte Komponente, AOnChange
     /// übernimmt einen Text.</summary>
     constructor CreateDialog(AOwner: TComponent; const AForm: string; const AEntries: TArray<TAtlasTextEntry>;
-      const AOnSelect: TProc<string>; const AOnChange: TAtlasTextsChange);
+      const AOnSelect: TProc<string>; const AOnChange: TAtlasTextsChange; ALogic: TAtlasDesignerLogic);
     /// <summary>Text der Spalte AColumn (0 Komponente … 5 Hinweise).</summary>
     class function Cell(const AEntry: TAtlasTextEntry; AColumn: Integer): string; static;
     /// <summary>Hinweise als Text, durch „; “ getrennt.</summary>
     class function FindingsText(const AEntry: TAtlasTextEntry): string; static;
     /// <summary>Modal zeigen.</summary>
-    class procedure Execute(const AForm: string; const AEntries: TArray<TAtlasTextEntry>;
+    class procedure Execute(ALogic: TAtlasDesignerLogic; const AForm: string; const AEntries: TArray<TAtlasTextEntry>;
       const AOnSelect: TProc<string>; const AOnChange: TAtlasTextsChange); static;
     /// <summary>Liste der Texte.</summary>
     property List: TListView read FList;
@@ -100,8 +102,7 @@ uses
   System.Generics.Defaults,
   System.Generics.Collections,
   Winapi.Windows,
-  Atlas.IDE.Designer.Forms.Hosting.Texts,
-  Atlas.IDE.Designer.Forms.Hosting.ModelLogic;
+  Atlas.IDE.Designer.Forms.Hosting.Texts;
 
 const
   cColumnWidths: array [0 .. 4] of Integer = (120, 100, 140, 180, 50);
@@ -125,10 +126,12 @@ end;
 { TAtlasTextsDialog }
 
 constructor TAtlasTextsDialog.CreateDialog(AOwner: TComponent; const AForm: string;
-  const AEntries: TArray<TAtlasTextEntry>; const AOnSelect: TProc<string>; const AOnChange: TAtlasTextsChange);
+  const AEntries: TArray<TAtlasTextEntry>; const AOnSelect: TProc<string>; const AOnChange: TAtlasTextsChange;
+    ALogic: TAtlasDesignerLogic);
 begin
   inherited CreateDesignerDialog(AOwner, TAtlasDesignerStrings.Fmt(TAtlasDesignerTextId.DesignerTextsTitle, [AForm]),
     cDialogWidth, bsSizeToolWin);
+  FLogic := ALogic;
   FEntries := AEntries;
   FOnSelect := AOnSelect;
   FOnChange := AOnChange;
@@ -264,7 +267,7 @@ begin
     begin
       Inc(mFindings);
     end;
-    if TAtlasModelLogic.FormTexts.Matches(FEntries[mIndex], FFilter.Text, FOnlyFindings.Checked) then
+    if FLogic.Model.FormTexts.Matches(FEntries[mIndex], FFilter.Text, FOnlyFindings.Checked) then
     begin
       FRows := FRows + [mIndex];
     end;
@@ -456,12 +459,12 @@ begin
   end;
 end;
 
-class procedure TAtlasTextsDialog.Execute(const AForm: string; const AEntries: TArray<TAtlasTextEntry>;
-  const AOnSelect: TProc<string>; const AOnChange: TAtlasTextsChange);
+class procedure TAtlasTextsDialog.Execute(ALogic: TAtlasDesignerLogic; const AForm: string;
+  const AEntries: TArray<TAtlasTextEntry>; const AOnSelect: TProc<string>; const AOnChange: TAtlasTextsChange);
 var
   mDialog: TAtlasTextsDialog;
 begin
-  mDialog := TAtlasTextsDialog.CreateDialog(nil, AForm, AEntries, AOnSelect, AOnChange);
+  mDialog := TAtlasTextsDialog.CreateDialog(nil, AForm, AEntries, AOnSelect, AOnChange, ALogic);
   try
     mDialog.ShowModal;
   finally

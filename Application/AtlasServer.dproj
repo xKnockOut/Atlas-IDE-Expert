@@ -597,6 +597,7 @@
         <DCCReference Include="Source\Adapters\Adapters.Mcp.Process.pas"/>
         <DCCReference Include="Source\Adapters\Adapters.Mcp.Vcs.pas"/>
         <DCCReference Include="Source\Adapters\Adapters.Mcp.AffectedTests.pas"/>
+        <DCCReference Include="Source\Adapters\Adapters.Mcp.UnitDependencies.pas"/>
         <DCCReference Include="Source\Adapters\Adapters.Mcp.CommitMessage.pas"/>
         <DCCReference Include="Source\Adapters\Adapters.Mcp.Sbom.pas"/>
         <DCCReference Include="Source\Adapters\Adapters.Mcp.CheckCi.pas"/>
@@ -1386,6 +1387,7 @@
         <DCCReference Include="Source\Features\Mcp\Contract\Mcp.Contract.Process.pas"/>
         <DCCReference Include="Source\Features\Mcp\Contract\Mcp.Contract.RuleDocs.pas"/>
         <DCCReference Include="Source\Features\Mcp\Contract\Mcp.Contract.TextChecks.pas"/>
+        <DCCReference Include="Source\Features\Mcp\Contract\Mcp.Contract.UnitDependencies.pas"/>
         <DCCReference Include="Source\Features\Mcp\Contract\Mcp.Contract.Vcs.pas"/>
         <DCCReference Include="Source\Features\Mcp\Contract\Mcp.Contract.Workspace.pas"/>
         <DCCReference Include="Source\Features\Mcp\Internals\Mcp.Internals.RuleScope.pas"/>

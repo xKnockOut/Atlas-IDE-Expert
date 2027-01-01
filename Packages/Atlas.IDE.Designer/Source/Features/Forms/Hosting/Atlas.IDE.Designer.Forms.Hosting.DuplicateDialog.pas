@@ -22,6 +22,7 @@ uses
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
   Atlas.IDE.Designer.Forms.Contract.DuplicateRow,
+  Atlas.IDE.Designer.Forms.Hosting.Logic,
   Atlas.IDE.Designer.Forms.Hosting.Dialog;
 
 type
@@ -40,6 +41,7 @@ type
     cDialogWidth = 480;
     cMaxCount = 99;
   private
+    FLogic: TAtlasDesignerLogic;
     FDirection: TComboBox;
     FGap: TEdit;
     FCount: TEdit;
@@ -65,13 +67,13 @@ type
     procedure Load(const AOptions: TAtlasDuplicateOptions);
   public
     /// <summary>Dialog mit den Vorgaben AOptions.</summary>
-    constructor CreateDialog(AOwner: TComponent; const AOptions: TAtlasDuplicateOptions);
+    constructor CreateDialog(AOwner: TComponent; const AOptions: TAtlasDuplicateOptions; ALogic: TAtlasDesignerLogic);
     /// <summary>Eingaben als Optionen.</summary>
     function Options: TAtlasDuplicateOptions;
     /// <summary>Zeile unter den Optionen; ABad zeigt den Hinweis auf rote Umrisse.</summary>
     procedure SetPreview(const AText: string; ABad: Boolean);
     /// <summary>Modal zeigen; True nach „Anlegen“ mit den gewählten Optionen.</summary>
-    class function Execute(var AOptions: TAtlasDuplicateOptions;
+    class function Execute(ALogic: TAtlasDesignerLogic; var AOptions: TAtlasDuplicateOptions;
       const AOnChange: TProc<TAtlasDuplicateOptions, TAtlasDuplicateDialog>): Boolean; static;
     /// <summary>Wird bei jeder Änderung der Eingaben mit den Optionen gerufen.</summary>
     property OnChange: TProc<TAtlasDuplicateOptions> read FOnChange write FOnChange;
@@ -103,8 +105,7 @@ uses
   Atlas.IDE.Designer.Forms.Hosting.Texts,
   Atlas.Plugin.Style.Signal,
   Atlas.Vcl.Theme.Service,
-  Atlas.Vcl.Forms.Dialog,
-  Atlas.IDE.Designer.Forms.Hosting.ToolLogic;
+  Atlas.Vcl.Forms.Dialog;
 
 const
   cNumberWidth = 48;
@@ -115,11 +116,13 @@ const
 
 { TAtlasDuplicateDialog }
 
-constructor TAtlasDuplicateDialog.CreateDialog(AOwner: TComponent; const AOptions: TAtlasDuplicateOptions);
+constructor TAtlasDuplicateDialog.CreateDialog(AOwner: TComponent; const AOptions: TAtlasDuplicateOptions;
+  ALogic: TAtlasDesignerLogic);
 var
   mRow: TFlowPanel;
 begin
   inherited CreateDialog(AOwner, TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerDuplicateTitle), cDialogWidth);
+  FLogic := ALogic;
   Canvas.Font := Font;
 
   mRow := AddFlowRow;
@@ -218,7 +221,7 @@ begin
     Exit;
   end;
   // Mit Liste ergibt sie die Anzahl; DataField gibt es nur mit Liste.
-  FCount.Enabled := Length(TAtlasToolLogic.DuplicateRow.ParseList(FList.Text)) = 0;
+  FCount.Enabled := Length(FLogic.Tool.DuplicateRow.ParseList(FList.Text)) = 0;
   FDataFields.Enabled := not FCount.Enabled;
   if Assigned(FOnChange) then
   begin
@@ -264,12 +267,12 @@ begin
   FBad.Visible := ABad;
 end;
 
-class function TAtlasDuplicateDialog.Execute(var AOptions: TAtlasDuplicateOptions;
+class function TAtlasDuplicateDialog.Execute(ALogic: TAtlasDesignerLogic; var AOptions: TAtlasDuplicateOptions;
   const AOnChange: TProc<TAtlasDuplicateOptions, TAtlasDuplicateDialog>): Boolean;
 var
   mDialog: TAtlasDuplicateDialog;
 begin
-  mDialog := TAtlasDuplicateDialog.CreateDialog(nil, AOptions);
+  mDialog := TAtlasDuplicateDialog.CreateDialog(nil, AOptions, ALogic);
   try
     mDialog.OnChange :=
       procedure(AChanged: TAtlasDuplicateOptions)

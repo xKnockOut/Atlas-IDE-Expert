@@ -33,6 +33,7 @@ uses
   Vcl.Forms,
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
+  Atlas.IDE.Designer.Forms.Hosting.Logic,
   Atlas.Plugin.Style.Palette,
   Atlas.IDE.Designer.Forms.Contract.Layout,
   Atlas.Vcl.Forms.Dialog;
@@ -117,6 +118,7 @@ type
     /// <summary>Fenster geschlossen: verbergen und melden.</summary>
     procedure FormClosed(Sender: TObject; var Action: TCloseAction);
   protected
+    FLogic: TAtlasDesignerLogic;
     FParts: TAtlasFormPreviewParts;
     FData: TAtlasFormPreviewData;
     FColors: TAtlasColors;
@@ -148,7 +150,8 @@ type
     procedure ThemeChanged; override;
   public
     /// <summary>Fenster zum Formular AData mit den Farben AColors.</summary>
-    constructor CreatePreview(AOwner: TComponent; const AData: TAtlasFormPreviewData; const AColors: TAtlasColors);
+    constructor CreatePreview(AOwner: TComponent; const AData: TAtlasFormPreviewData; const AColors: TAtlasColors;
+      ALogic: TAtlasDesignerLogic);
     /// <summary>Probegröße setzen (Client, Pixel der DFM); Constraints des Formulars gelten.</summary>
     procedure SetProbe(const ASize: TSize);
     /// <summary>Text eines Befunds für die Fußzeile und den Tooltip.</summary>
@@ -168,8 +171,7 @@ uses
   System.Math,
   Atlas.Vcl.Theme.Service,
   Atlas.IDE.Designer.Forms.Hosting.ViewTexts,
-  Atlas.IDE.Designer.Forms.Hosting.Texts,
-  Atlas.IDE.Designer.Forms.Hosting.LayoutLogic;
+  Atlas.IDE.Designer.Forms.Hosting.Texts;
 
 const
   cMargin = 16;
@@ -269,12 +271,13 @@ end;
 { TAtlasFormPreviewWindow }
 
 constructor TAtlasFormPreviewWindow.CreatePreview(AOwner: TComponent; const AData: TAtlasFormPreviewData;
-  const AColors: TAtlasColors);
+  const AColors: TAtlasColors; ALogic: TAtlasDesignerLogic);
 var
   mLimit: TSize;
 begin
   inherited CreateDialog(AOwner, TAtlasDesignerViewStrings.Fmt(TAtlasDesignerViewTextId.ResizeTitle,
     [AData.FormName]), cWindowWidth);
+  FLogic := ALogic;
   FData := AData;
   FColors := AColors;
   BorderStyle := bsSizeToolWin;
@@ -511,7 +514,7 @@ function TAtlasFormPreviewWindow.NodeRect(AIndex: Integer): TRect;
 var
   mRect: TRect;
 begin
-  mRect := TAtlasLayoutLogic.FormLayout.InForm(FData.Nodes, FBounds, AIndex);
+  mRect := FLogic.Layout.FormLayout.InForm(FData.Nodes, FBounds, AIndex);
   Result := Rect(Origin.X + Px(mRect.Left), Origin.Y + Px(mRect.Top), Origin.X + Px(mRect.Right),
     Origin.Y + Px(mRect.Bottom));
 end;
@@ -594,8 +597,8 @@ end;
 
 procedure TAtlasFormPreviewWindow.Recalculate;
 begin
-  FBounds := TAtlasLayoutLogic.FormLayout.Arrange(FData.Nodes, FData.Design, FProbe);
-  FFindings := TAtlasLayoutLogic.FormLayout.Problems(FData.Nodes, FBounds, FProbe);
+  FBounds := FLogic.Layout.FormLayout.Arrange(FData.Nodes, FData.Design, FProbe);
+  FFindings := FLogic.Layout.FormLayout.Problems(FData.Nodes, FBounds, FProbe);
   FParts.Paint.SetBounds(0, 0, Px(FProbe.cx) + 2 * S(cMargin), Px(FProbe.cy) + 2 * S(cMargin));
   if Length(FFindings) = 0 then
   begin
@@ -617,7 +620,7 @@ end;
 
 procedure TAtlasFormPreviewWindow.SetProbe(const ASize: TSize);
 begin
-  FProbe := TAtlasLayoutLogic.FormLayout.Constrain(TSize.Create(Max(ASize.cx, cMinProbe), Max(ASize.cy, cMinProbe)),
+  FProbe := FLogic.Layout.FormLayout.Constrain(TSize.Create(Max(ASize.cx, cMinProbe), Max(ASize.cy, cMinProbe)),
     FData.MinClient.cx, FData.MinClient.cy, FData.MaxClient.cx, FData.MaxClient.cy);
   if FParts.WidthEdit = nil then
   begin

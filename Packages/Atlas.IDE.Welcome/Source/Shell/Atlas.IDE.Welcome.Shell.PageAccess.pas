@@ -15,6 +15,7 @@ uses
   Atlas.IDE.Welcome.Page.Contract.QuickActions,
   Atlas.IDE.Welcome.Page.Contract.Rules,
   Atlas.IDE.Welcome.Page.Contract.Sections,
+  Atlas.IDE.Welcome.Page.Contract.SettingsPage,
   Atlas.IDE.Welcome.Page.Contract.Unsaved,
   Atlas.IDE.Welcome.Page.Contract.Work;
 
@@ -52,6 +53,8 @@ type
     /// <summary>Neue, leere Liste der Bereiche (#753). Die Composition legt je Start der Seite eine an und reicht sie
     /// weiter.</summary>
     class function NewSections: IAtlasWelcomeSections; static;
+    /// <summary>Neue, leere Tabelle „Eigene Kacheln“ für eine Optionsseite.</summary>
+    class function NewOwnTileTable: IAtlasOwnTileTable; static;
   end;
 
 implementation
@@ -59,6 +62,7 @@ implementation
 uses
   Atlas.IDE.Welcome.Page.Providers.LayoutRules,
   Atlas.IDE.Welcome.Page.Providers.NewsRules,
+  Atlas.IDE.Welcome.Page.Providers.OwnTileTable,
   Atlas.IDE.Welcome.Page.Providers.PageRules,
   Atlas.IDE.Welcome.Page.Providers.QuickActionRules,
   Atlas.IDE.Welcome.Page.Providers.QuickActionRuns,
@@ -137,6 +141,11 @@ end;
 class function TAtlasPageRules.NewSections: IAtlasWelcomeSections;
 begin
   Result := TAtlasWelcomeSectionList.Create;
+end;
+
+class function TAtlasPageRules.NewOwnTileTable: IAtlasOwnTileTable;
+begin
+  Result := TAtlasOwnTileTable.Create;
 end;
 
 end.

@@ -1,9 +1,8 @@
 ﻿/// <summary>Vertrag der Logik des Features Forms für das Hosting, Gruppe Tool: je Bereich die Schnittstelle.</summary>
 /// <remarks>
 /// Logik des Features Forms für das Hosting, Gruppe Tool (Werkzeuge der Leiste; #3093): je Bereich die Schnittstelle
-/// aus dem Contract. Ein Provider füllt den Record (Atlas.IDE.Designer.Forms.Providers.ToolLogic), die Shell reicht ihn
-/// beim Anmelden an TAtlasToolLogic (Atlas.IDE.Designer.Forms.Hosting.ToolLogic) und nimmt ihn beim Abmelden
-/// zurück.</remarks>
+/// aus dem Contract. Ein Provider füllt den Record (Atlas.IDE.Designer.Forms.Providers.ToolLogic), die Shell legt ihn
+/// in den TAtlasDesignerContext des Hostings.</remarks>
 unit Atlas.IDE.Designer.Forms.Contract.ToolLogic;
 
 interface

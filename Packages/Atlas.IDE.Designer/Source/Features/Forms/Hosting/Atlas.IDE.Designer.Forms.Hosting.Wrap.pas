@@ -27,6 +27,7 @@ uses
   ToolsAPI,
   DesignIntf,
   Atlas.IDE.Designer.Forms.Contract,
+  Atlas.IDE.Designer.Forms.Hosting.Context,
   Atlas.IDE.Designer.Forms.Hosting.Created,
   Atlas.IDE.Designer.Forms.Hosting.Tool;
 
@@ -86,10 +87,10 @@ type
     procedure UndoUnwrap(const ASurface: IAtlasDesignSurface; ARoot: TComponent);
   public
     /// <summary>AOnMessage: Zeile in der Meldungsansicht.</summary>
-    constructor Create(const AOnMessage: TProc<string>);
+    constructor Create(AContext: TAtlasDesignerContext; const AOnMessage: TProc<string>);
     destructor Destroy; override;
     /// <summary>Containerklassen fürs Menü: eingebaute und designer.wrapInContainer.classes.</summary>
-    class function ClassNames: TArray<string>; static;
+    class function ClassNames(AContext: TAtlasDesignerContext): TArray<string>; static;
     /// <summary>Ist mindestens ein Steuerelement markiert?</summary>
     class function CanWrap: Boolean; static;
     /// <summary>Ist genau ein Container mit Kindern markiert?</summary>
@@ -124,9 +125,7 @@ uses
   Atlas.IDE.Designer.Forms.Hosting.KeptForm,
   Atlas.IDE.Designer.Forms.Hosting.Anchors,
   Atlas.IDE.Designer.Forms.Hosting.DuplicateRow,
-  Atlas.IDE.Designer.Forms.Hosting.Surface,
-  Atlas.ToolsApi.Editor.Buffer,
-  Atlas.IDE.Designer.Forms.Hosting.ToolLogic;
+  Atlas.ToolsApi.Editor.Buffer;
 
 const
   cBuiltIn: array[0..5] of string = ('TPanel', 'TGroupBox', 'TFlowPanel', 'TGridPanel', 'TScrollBox', 'TPageControl');
@@ -156,7 +155,7 @@ begin
   end;
 end;
 
-function UniqueName(ARoot: TComponent; const AName: string): string;
+function UniqueName(AContext: TAtlasDesignerContext; ARoot: TComponent; const AName: string): string;
 var
   mRoot: TComponent;
   mExists: TFunc<string, Boolean>;
@@ -167,7 +166,7 @@ begin
     begin
       Result := mRoot.FindComponent(ACandidate) <> nil;
     end;
-  Result := TAtlasToolLogic.WrapOrder.UniqueName(AName, mExists);
+  Result := AContext.Tool.WrapOrder.UniqueName(AName, mExists);
 end;
 
 function ParentByName(ARoot: TComponent; const AName: string): TWinControl;
@@ -237,12 +236,13 @@ begin
 end;
 
 /// <summary>TabOrder setzen, aufsteigend nach Wert; -1 bleibt.</summary>
-procedure SetTabs(ARoot: TComponent; const ANames: TArray<string>; const ATabs: TArray<Integer>);
+procedure SetTabs(AContext: TAtlasDesignerContext; ARoot: TComponent; const ANames: TArray<string>;
+  const ATabs: TArray<Integer>);
 var
   mIndex: Integer;
   mComponent: TComponent;
 begin
-  for mIndex in TAtlasToolLogic.ContainerWrap.ByTabOrder(ATabs) do
+  for mIndex in AContext.Tool.ContainerWrap.ByTabOrder(ATabs) do
   begin
     mComponent := ARoot.FindComponent(ANames[mIndex]);
     if (ATabs[mIndex] >= 0) and (mComponent is TWinControl) then
@@ -408,13 +408,14 @@ begin
 end;
 
 /// <summary>Name und bei Klassen mit Caption die Beschriftung abfragen.</summary>
-function AskName(AClass: TComponentClass; ARoot: TComponent; out AName, ACaption: string): Boolean;
+function AskName(AContext: TAtlasDesignerContext; AClass: TComponentClass; ARoot: TComponent;
+  out AName, ACaption: string): Boolean;
 var
   mValues: TArray<string>;
   mPrompts: TArray<string>;
 begin
   mPrompts := [TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerWrapNamePrompt)];
-  mValues := [UniqueName(ARoot, TAtlasToolLogic.ContainerWrap.PrefixFor(AClass.ClassName))];
+  mValues := [UniqueName(AContext, ARoot, AContext.Tool.ContainerWrap.PrefixFor(AClass.ClassName))];
   if AClass.InheritsFrom(TCustomGroupBox) then
   begin
     mPrompts := mPrompts + [TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerWrapCaptionPrompt)];
@@ -452,13 +453,14 @@ begin
 end;
 
 /// <summary>Container um ABounds legen: Innenrand, Beschriftung und Rahmen von AInner.</summary>
-procedure PlaceContainer(AContainer, AInner: TWinControl; const ABounds: TArray<TRect>; APadding: Integer);
+procedure PlaceContainer(AContext: TAtlasDesignerContext; AContainer, AInner: TWinControl;
+  const ABounds: TArray<TRect>; APadding: Integer);
 var
   mRect: TRect;
   mOffset: TPoint;
   mExtraX, mExtraY: Integer;
 begin
-  mRect := TAtlasToolLogic.ContainerWrap.ContainerBounds(ABounds, APadding, CaptionHeight(AContainer));
+  mRect := AContext.Tool.ContainerWrap.ContainerBounds(ABounds, APadding, CaptionHeight(AContainer));
   AContainer.BoundsRect := mRect;
   mOffset := ClientOffset(AContainer, AInner);
   mExtraX := AContainer.Width - AInner.ClientWidth - mOffset.X;
@@ -469,9 +471,9 @@ end;
 
 { TAtlasIdeWrap }
 
-constructor TAtlasIdeWrap.Create(const AOnMessage: TProc<string>);
+constructor TAtlasIdeWrap.Create(AContext: TAtlasDesignerContext; const AOnMessage: TProc<string>);
 begin
-  inherited Create(AOnMessage);
+  inherited Create(AContext, AOnMessage);
   FCreated := TAtlasDesignerCreated.Create(nil);
 end;
 
@@ -548,7 +550,7 @@ begin
     mSheet := TTabSheet(ASurface.CreateComponent(TTabSheet, Result));
     FCreated.Add(mSheet);
     mSheet.PageControl := TPageControl(Result);
-    mSheet.Name := UniqueName(Result.Owner, TAtlasToolLogic.WrapOrder.SheetName(AName, AClass.ClassName));
+    mSheet.Name := UniqueName(Context, Result.Owner, Context.Tool.WrapOrder.SheetName(AName, AClass.ClassName));
     FState.Sheet := mSheet.Name;
   end;
 end;
@@ -556,11 +558,11 @@ end;
 procedure TAtlasIdeWrap.KeepTemplate(AContainer, AInner: TWinControl);
 begin
   FTemplate := TComponentClass(AContainer.ClassType).Create(nil);
-  TAtlasIdeDuplicateRow.CopyProperties(AContainer, FTemplate, True);
+  TAtlasIdeDuplicateRow.CopyProperties(Context, AContainer, FTemplate, True);
   if AInner <> AContainer then
   begin
     FSheetTemplate := TComponentClass(AInner.ClassType).Create(nil);
-    TAtlasIdeDuplicateRow.CopyProperties(AInner, FSheetTemplate, True);
+    TAtlasIdeDuplicateRow.CopyProperties(Context, AInner, FSheetTemplate, True);
     FState.Sheet := AInner.Name;
   end;
 end;
@@ -570,13 +572,14 @@ var
   mNames: TArray<string>;
   mTabs: TArray<Integer>;
 begin
-  TAtlasToolLogic.WrapOrder.TabbedChildren(FState.Children, FState.ChildTabs, mNames, mTabs);
-  SetTabs(ARoot, mNames, TAtlasToolLogic.ContainerWrap.UnwrapTabOrders(FState.ContainerTab, mTabs));
-  Restack(AParent, ARoot, TAtlasToolLogic.WrapOrder.UnwrapStack(FState.Stack, FState.Children, FState.Container));
+  Context.Tool.WrapOrder.TabbedChildren(FState.Children, FState.ChildTabs, mNames, mTabs);
+  SetTabs(Context, ARoot, mNames, Context.Tool.ContainerWrap.UnwrapTabOrders(FState.ContainerTab, mTabs));
+  Restack(AParent, ARoot, Context.Tool.WrapOrder.UnwrapStack(FState.Stack, FState.Children, FState.Container));
 end;
 
 /// <summary>Kinder in den Container: Koordinaten, Reihenfolge (Flow/Grid zeilenweise), TabOrder, Anchors.</summary>
-procedure FillContainer(ARoot: TComponent; AContainer, AInner: TWinControl; const AState: TAtlasWrapState);
+procedure FillContainer(AContext: TAtlasDesignerContext; ARoot: TComponent; AContainer, AInner: TWinControl;
+  const AState: TAtlasWrapState);
 var
   mOffset: TPoint;
   mOrder: TArray<Integer>;
@@ -593,7 +596,7 @@ begin
   end;
   if (AInner is TFlowPanel) or (AInner is TGridPanel) then
   begin
-    mCells := TAtlasToolLogic.ContainerWrap.GridCells(AState.ChildBounds);
+    mCells := AContext.Tool.ContainerWrap.GridCells(AState.ChildBounds);
     mOrder := mCells.Order;
     if AInner is TGridPanel then
     begin
@@ -604,8 +607,7 @@ begin
   for mIndex in mOrder do
   begin
     MoveTo(ARoot, AInner, [AState.Children[mIndex]],
-      [TAtlasToolLogic.ContainerWrap.IntoContainer(AState.ChildBounds[mIndex],
-      AContainer.BoundsRect, mOffset)]);
+      [AContext.Tool.ContainerWrap.IntoContainer(AState.ChildBounds[mIndex], AContainer.BoundsRect, mOffset)]);
   end;
   for mIndex := 0 to High(AState.Children) do
   begin
@@ -615,17 +617,18 @@ begin
       mAnchors := mAnchors + [TAtlasIdeAnchors.ToSet(mControl.Anchors)];
     end;
   end;
-  SetTabs(ARoot, AState.Children, AState.ChildTabs);
-  AContainer.Anchors := TAtlasIdeAnchors.ToAnchors(TAtlasToolLogic.ContainerWrap.ContainerAnchors(mAnchors));
+  SetTabs(AContext, ARoot, AState.Children, AState.ChildTabs);
+  AContainer.Anchors := TAtlasIdeAnchors.ToAnchors(AContext.Tool.ContainerWrap.ContainerAnchors(mAnchors));
 end;
 
 /// <summary>Container an die TabOrder des ersten Kinds und die Z-Stelle des obersten.</summary>
-procedure FinishWrap(ARoot: TComponent; AParent, AContainer: TWinControl; const AState: TAtlasWrapState);
+procedure FinishWrap(AContext: TAtlasDesignerContext; ARoot: TComponent; AParent, AContainer: TWinControl;
+  const AState: TAtlasWrapState);
 var
   mTab: Integer;
 begin
-  Restack(AParent, ARoot, TAtlasToolLogic.WrapOrder.WrapStack(AState.Stack, AState.Children, AContainer.Name));
-  mTab := TAtlasToolLogic.WrapOrder.ContainerTabOrder(AState.ChildTabs);
+  Restack(AParent, ARoot, AContext.Tool.WrapOrder.WrapStack(AState.Stack, AState.Children, AContainer.Name));
+  mTab := AContext.Tool.WrapOrder.ContainerTabOrder(AState.ChildTabs);
   if mTab >= 0 then
   begin
     AContainer.TabOrder := mTab;
@@ -633,19 +636,20 @@ begin
 end;
 
 /// <summary>Verweise auf den Container im Code zeigen; True, wenn keine oder trotzdem auflösen.</summary>
-function ConfirmReferences(const AEditor: IOTAFormEditor; AContainer, AInner: TWinControl): Boolean;
+function ConfirmReferences(AContext: TAtlasDesignerContext; const AEditor: IOTAFormEditor;
+  AContainer, AInner: TWinControl): Boolean;
 var
   mSource: string;
   mLines: TArray<Integer>;
 begin
   mSource := SourceOf(AEditor);
-  mLines := TAtlasToolLogic.ContainerWrap.References(mSource, AContainer.Name);
+  mLines := AContext.Tool.ContainerWrap.References(mSource, AContainer.Name);
   if AInner <> AContainer then
   begin
-    mLines := mLines + TAtlasToolLogic.ContainerWrap.References(mSource, AInner.Name);
+    mLines := mLines + AContext.Tool.ContainerWrap.References(mSource, AInner.Name);
   end;
   Result := (Length(mLines) = 0) or (MessageDlg(TAtlasDesignerStrings.Fmt(TAtlasDesignerTextId.DesignerWrapReferences,
-    [AContainer.Name, TAtlasToolLogic.WrapOrder.ReferenceText(mSource, mLines, cMaxShownReferences), sLineBreak
+    [AContainer.Name, AContext.Tool.WrapOrder.ReferenceText(mSource, mLines, cMaxShownReferences), sLineBreak
     + sLineBreak]),
     mtWarning, [mbYes, mbNo], 0) = mrYes);
 end;
@@ -662,7 +666,7 @@ begin
   end;
   MoveTo(ARoot, mParent, FState.Children, FState.ChildBounds);
   FCreated.Undo(ASurface);
-  SetTabs(ARoot, FState.Children, FState.ChildTabs);
+  SetTabs(Context, ARoot, FState.Children, FState.ChildTabs);
   Restack(mParent, ARoot, FState.Stack);
 end;
 
@@ -677,7 +681,7 @@ begin
   end;
   mContainer := TWinControl(ASurface.CreateComponent(FState.ContainerClass, mParent));
   mContainer.Name := FState.Container;
-  TAtlasIdeDuplicateRow.CopyProperties(FTemplate, mContainer, True);
+  TAtlasIdeDuplicateRow.CopyProperties(Context, FTemplate, mContainer, True);
   mContainer.BoundsRect := FState.ContainerBounds;
   mInner := mContainer;
   if (FSheetTemplate <> nil) and (mContainer is TPageControl) then
@@ -685,20 +689,20 @@ begin
     mInner := TWinControl(ASurface.CreateComponent(TComponentClass(FSheetTemplate.ClassType), mContainer));
     TTabSheet(mInner).PageControl := TPageControl(mContainer);
     mInner.Name := FState.Sheet;
-    TAtlasIdeDuplicateRow.CopyProperties(FSheetTemplate, mInner, True);
+    TAtlasIdeDuplicateRow.CopyProperties(Context, FSheetTemplate, mInner, True);
   end;
   MoveTo(ARoot, mInner, FState.Children, FState.ChildBounds);
-  SetTabs(ARoot, FState.Children, FState.ChildTabs);
+  SetTabs(Context, ARoot, FState.Children, FState.ChildTabs);
   mContainer.TabOrder := FState.ContainerTab;
   Restack(mParent, ARoot, FState.Stack);
 end;
 
-class function TAtlasIdeWrap.ClassNames: TArray<string>;
+class function TAtlasIdeWrap.ClassNames(AContext: TAtlasDesignerContext): TArray<string>;
 var
   mSettings: TAtlasDesignerValues;
 begin
   mSettings := TAtlasDesignerSettings.Current;
-  Result := TAtlasToolLogic.WrapOrder.ClassNames(cBuiltIn, mSettings.DesignerWrapInContainerClasses + ',' +
+  Result := AContext.Tool.WrapOrder.ClassNames(cBuiltIn, mSettings.DesignerWrapInContainerClasses + ',' +
     mSettings.DesignerWrapInContainerDefaultClass);
 end;
 
@@ -744,7 +748,7 @@ begin
   mKept.Add(mControls);
   mKept.Add(mControls[0].Parent);
   // Während der Abfrage kann das Formular neu geladen worden sein.
-  if not AskName(mClass, mRoot, mName, mCaption) or not mKept.Reported(OnMessage) then
+  if not AskName(Context, mClass, mRoot, mName, mCaption) or not mKept.Reported(OnMessage) then
   begin
     Exit;
   end;
@@ -754,13 +758,13 @@ begin
     Exit;
   end;
   Remember(TAtlasWrapStep.Wrapped, mEditor.FileName, mControls[0].Parent, mRoot, mControls);
-  mSurface := TAtlasIdeDesignSurfaces.Make(TAtlasDesignerAccess.DesignerOf(mEditor), mEditor);
+  mSurface := Context.Surfaces.Make(TAtlasDesignerAccess.DesignerOf(mEditor), mEditor);
   mContainer := CreateContainer(mSurface, mClass, mControls[0].Parent, mName, mCaption);
   FState.Container := mContainer.Name;
-  PlaceContainer(mContainer, InnerOf(mContainer), FState.ChildBounds,
+  PlaceContainer(Context, mContainer, InnerOf(mContainer), FState.ChildBounds,
     TAtlasDesignerSettings.Current.DesignerWrapInContainerPadding);
-  FillContainer(mRoot, mContainer, InnerOf(mContainer), FState);
-  FinishWrap(mRoot, mContainer.Parent, mContainer, FState);
+  FillContainer(Context, mRoot, mContainer, InnerOf(mContainer), FState);
+  FinishWrap(Context, mRoot, mContainer.Parent, mContainer, FState);
   TAtlasDesignerAccess.Select(TAtlasDesignerAccess.DesignerOf(mEditor), mRoot, [mContainer]);
   TAtlasDesignerAccess.DesignerOf(mEditor).Modified;
   Say(TAtlasDesignerStrings.Fmt(TAtlasDesignerTextId.DesignerWrapDone, [Length(mControls), mContainer.Name]));
@@ -791,7 +795,7 @@ begin
   mBounds := nil;
   for mIndex := 0 to High(FState.Children) do
   begin
-    mBounds := mBounds + [TAtlasToolLogic.ContainerWrap.OutOfContainer(FState.ChildBounds[mIndex],
+    mBounds := mBounds + [Context.Tool.ContainerWrap.OutOfContainer(FState.ChildBounds[mIndex],
       FState.ContainerBounds, mOffset)];
   end;
   MoveTo(ARoot, AContainer.Parent, FState.Children, mBounds);
@@ -799,7 +803,7 @@ begin
   if not Result then
   begin
     MoveTo(ARoot, AInner, FState.Children, FState.ChildBounds);
-    SetTabs(ARoot, FState.Children, FState.ChildTabs);
+    SetTabs(Context, ARoot, FState.Children, FState.ChildTabs);
     Restack(AInner, ARoot, FState.Children);
     Say(TAtlasDesignerStrings.Fmt(TAtlasDesignerTextId.DesignerWrapLocked, [FState.Container]));
     ClearState;
@@ -829,7 +833,7 @@ begin
   mKept.Add(mContainer);
   mKept.Add(mInner);
   mKept.Add(mContainer.Parent);
-  if not ConfirmReferences(mEditor, mContainer, mInner) or not mKept.Reported(OnMessage) then
+  if not ConfirmReferences(Context, mEditor, mContainer, mInner) or not mKept.Reported(OnMessage) then
   begin
     Exit;
   end;
@@ -841,7 +845,7 @@ begin
   FState.ContainerBounds := mContainer.BoundsRect;
   FState.ContainerTab := mContainer.TabOrder;
   KeepTemplate(mContainer, mInner);
-  if not Dissolve(TAtlasIdeDesignSurfaces.Make(TAtlasDesignerAccess.DesignerOf(mEditor), mEditor), mRoot, mContainer,
+  if not Dissolve(Context.Surfaces.Make(TAtlasDesignerAccess.DesignerOf(mEditor), mEditor), mRoot, mContainer,
     mInner) then
   begin
     Exit;
@@ -876,7 +880,7 @@ begin
   begin
     Exit;
   end;
-  mSurface := TAtlasIdeDesignSurfaces.Wrap(TAtlasDesignerAccess.DesignerOf(mEditor));
+  mSurface := Context.Surfaces.Wrap(TAtlasDesignerAccess.DesignerOf(mEditor));
   if mSurface = nil then
   begin
     Exit;

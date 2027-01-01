@@ -49,7 +49,8 @@ uses
   Vcl.Forms,
   Vcl.Clipbrd,
   Atlas.Plugin.Style.Palette,
-  Atlas.Vcl.Theme.Service;
+  Atlas.Vcl.Theme.Service,
+  Atlas.IDE.Designer.Forms.Hosting.TestLogic;
 
 { TAtlasComponentSearchWindowTests }
 
@@ -88,7 +89,8 @@ begin
   mOptions.Preview := True;
   mOptions.Current := ACurrent;
   FWindow.Free;
-  FWindow := TAtlasComponentSearchWindow.CreateSearch(nil, mOptions, Items, TAtlasColors.Light);
+  FWindow := TAtlasComponentSearchWindow.CreateSearch(nil, mOptions, Items, TAtlasColors.Light,
+    TestDesignerLogic);
   Result := FWindow;
 end;
 

@@ -1,9 +1,9 @@
 ﻿/// <summary>Surface des Formular-Designers für die Werkzeuge des Moduls.</summary>
 /// <remarks>
 /// Zu einem IDesigner aus einer Benachrichtigung (Wrap), zum Designer des aktiven Editorfensters (Active) oder zu
-/// Designer und Formular-Editor (Make). Die Surface selbst (Atlas.IDE.Designer.Adapters.Surface) erzeugt die Fabrik,
-/// die die Komposition des Moduls mit Use setzt; ohne Fabrik gibt es keine Surface (nil), wie ohne Designer. Nur im
-/// Hauptthread.</remarks>
+/// Designer und Formular-Editor (Make). Die Surface selbst (Atlas.IDE.Designer.Adapters.Surface) erzeugt die Fabrik
+/// aus dem Konstruktor; ohne Fabrik gibt es keine Surface (nil), wie ohne Designer. Werkzeuge bekommen das Objekt über
+/// TAtlasDesignerContext. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Designer.Forms.Hosting.Surface;
 
 interface
@@ -19,18 +19,19 @@ type
   TAtlasIdeDesignSurfaceFactory = reference to function(const ADesigner: IDesigner;
     const AEditor: IOTAFormEditor): IAtlasDesignSurface;
 
+  /// <summary>Surfaces für die Werkzeuge des Moduls.</summary>
   TAtlasIdeDesignSurfaces = class
-  private class var
+  private
     FFactory: TAtlasIdeDesignSurfaceFactory;
   public
-    /// <summary>Fabrik der Surface setzen; nil beim Abmelden des Moduls.</summary>
-    class procedure Use(const AFactory: TAtlasIdeDesignSurfaceFactory); static;
+    /// <summary>AFactory legt die Surface an (darf nil sein).</summary>
+    constructor Create(const AFactory: TAtlasIdeDesignSurfaceFactory);
     /// <summary>Surface zu ADesigner und AEditor (AEditor darf nil sein); nil ohne Designer oder Fabrik.</summary>
-    class function Make(const ADesigner: IDesigner; const AEditor: IOTAFormEditor): IAtlasDesignSurface; static;
+    function Make(const ADesigner: IDesigner; const AEditor: IOTAFormEditor): IAtlasDesignSurface;
     /// <summary>Surface zu ADesigner aus einer Benachrichtigung; nil ohne Designer.</summary>
-    class function Wrap(const ADesigner: IDesigner): IAtlasDesignSurface; static;
+    function Wrap(const ADesigner: IDesigner): IAtlasDesignSurface;
     /// <summary>Designer des aktiven Editorfensters; nil ohne Formular.</summary>
-    class function Active: IAtlasDesignSurface; static;
+    function Active: IAtlasDesignSurface;
   end;
 
 implementation
@@ -41,12 +42,13 @@ uses
 
 { TAtlasIdeDesignSurfaces }
 
-class procedure TAtlasIdeDesignSurfaces.Use(const AFactory: TAtlasIdeDesignSurfaceFactory);
+constructor TAtlasIdeDesignSurfaces.Create(const AFactory: TAtlasIdeDesignSurfaceFactory);
 begin
+  inherited Create;
   FFactory := AFactory;
 end;
 
-class function TAtlasIdeDesignSurfaces.Make(const ADesigner: IDesigner;
+function TAtlasIdeDesignSurfaces.Make(const ADesigner: IDesigner;
   const AEditor: IOTAFormEditor): IAtlasDesignSurface;
 begin
   Result := nil;
@@ -56,12 +58,12 @@ begin
   end;
 end;
 
-class function TAtlasIdeDesignSurfaces.Wrap(const ADesigner: IDesigner): IAtlasDesignSurface;
+function TAtlasIdeDesignSurfaces.Wrap(const ADesigner: IDesigner): IAtlasDesignSurface;
 begin
   Result := Make(ADesigner, nil);
 end;
 
-class function TAtlasIdeDesignSurfaces.Active: IAtlasDesignSurface;
+function TAtlasIdeDesignSurfaces.Active: IAtlasDesignSurface;
 var
   mEditor: IOTAFormEditor;
   mRoot: TComponent;

@@ -6,6 +6,7 @@ unit Atlas.IDE.Tracker.Issues.Contract.Board;
 interface
 
 uses
+  Atlas.Plugin.ActivityBar.Contract,
   System.SysUtils,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
@@ -354,6 +355,8 @@ type
     function Visible: Boolean;
     /// <summary>Fenster ausblenden.</summary>
     procedure Hide;
+    /// <summary>Fenster auf der Seite ASide einer Aktivitätsleiste andocken (#3055); nichts ohne Fenster.</summary>
+    procedure DockTo(ASide: TAtlasActivitySide);
     /// <summary>Farben des IDE-Themas neu übernehmen.</summary>
     procedure ApplyTheme;
     /// <summary>Früh bei der IDE anmelden, damit der Desktop das Fenster wiederherstellt (#879).</summary>

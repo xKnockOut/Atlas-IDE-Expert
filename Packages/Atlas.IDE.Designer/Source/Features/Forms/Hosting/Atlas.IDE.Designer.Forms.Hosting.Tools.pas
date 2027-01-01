@@ -26,6 +26,7 @@ uses
   System.SysUtils,
   System.Types,
   Atlas.Plugin.Settings.Values,
+  Atlas.IDE.Designer.Forms.Hosting.Context,
   Atlas.IDE.Designer.Forms.Hosting.BarView,
   Atlas.IDE.Designer.Forms.Hosting.HandleTool,
   Atlas.IDE.Designer.Forms.Hosting.PropertyPainter,
@@ -54,8 +55,8 @@ type
   public
     /// <summary>AOnMessage: Zeile in der Meldungsansicht; APainter: Format-Pinsel für die Schnellleiste. ASearch und
     /// AUsages gehören dem Aufrufer und leben länger als die Werkzeuge.</summary>
-    constructor Create(const AOnMessage: TProc<string>; APainter: TAtlasIdePropertyPainter;
-      ASearch: TAtlasIdePropertySearch; AUsages: TAtlasIdeDesignerUsages);
+    constructor Create(AContext: TAtlasDesignerContext; const AOnMessage: TProc<string>;
+      APainter: TAtlasIdePropertyPainter; ASearch: TAtlasIdePropertySearch; AUsages: TAtlasIdeDesignerUsages);
     destructor Destroy; override;
     /// <summary>Knöpfe nach den Einstellungen.</summary>
     function Buttons(const ASettings: TAtlasPluginSettings): TArray<TAtlasDesignerButton>;
@@ -77,17 +78,17 @@ implementation
 
 { TAtlasIdeDesignerTools }
 
-constructor TAtlasIdeDesignerTools.Create(const AOnMessage: TProc<string>; APainter: TAtlasIdePropertyPainter;
-  ASearch: TAtlasIdePropertySearch; AUsages: TAtlasIdeDesignerUsages);
+constructor TAtlasIdeDesignerTools.Create(AContext: TAtlasDesignerContext; const AOnMessage: TProc<string>;
+  APainter: TAtlasIdePropertyPainter; ASearch: TAtlasIdePropertySearch; AUsages: TAtlasIdeDesignerUsages);
 begin
   inherited Create;
   FSearch := ASearch;
   FUsages := AUsages;
-  FGaps := TAtlasIdeGapHandles.Create(AOnMessage);
-  FResize := TAtlasIdeMultiResize.Create(TAtlasIdeMultiResize.cId, AOnMessage);
-  FBar := TAtlasIdeSelectionBar.Create(AOnMessage, APainter);
-  FMagnifier := TAtlasIdeMagnifier.Create(AOnMessage);
-  FUndo := TAtlasIdeDesignerUndo.Create(AOnMessage);
+  FGaps := TAtlasIdeGapHandles.Create(AContext, AOnMessage);
+  FResize := TAtlasIdeMultiResize.Create(AContext, TAtlasIdeMultiResize.cId, AOnMessage);
+  FBar := TAtlasIdeSelectionBar.Create(AContext, AOnMessage, APainter);
+  FMagnifier := TAtlasIdeMagnifier.Create(AContext, AOnMessage);
+  FUndo := TAtlasIdeDesignerUndo.Create(AContext, AOnMessage);
 end;
 
 destructor TAtlasIdeDesignerTools.Destroy;

@@ -15,7 +15,6 @@ uses
   Atlas.Common.Architecture.UsesService,
   Atlas.Common.Hotspots.Service,
   Atlas.Common.Meaning.Service,
-  Atlas.Common.Semantics.Impact,
   Atlas.Common.Semantics.OutputSource,
   Mcp.Contract.Host,
   Mcp.Internals.Prompts,
@@ -51,8 +50,8 @@ type
     FStatistics: TMcpStatistics;
     FPrompts: TMcpPrompts;
     FContext: TMcpToolContext;
-    /// <summary>Kontext der Werkzeuge mit AUsesGraph, dem Uses-Graph der Gruppe.</summary>
-    function NewContext(AUsesGraph: TUsesGraphService): TMcpToolContext;
+    /// <summary>Kontext der Werkzeuge über FHost, FTools und FServices.</summary>
+    function NewContext: TMcpToolContext;
     /// <summary>Hinweis an den Client, Statistik, Rückrufe und eingeschränkter Modus.</summary>
     procedure PrepareServer;
     /// <summary>Meldet die Werkzeuge am Server an.</summary>
@@ -60,10 +59,8 @@ type
     /// <summary>Meldet die Prompts am Server an.</summary>
     procedure RegisterPrompts;
   public
-    /// <summary>Server über AHost; AUsesGraph (gehört dem Aufrufer) ist der Uses-Graph der Projekte, AImpactOptions die
-    /// Optionen der Auswirkungsanalyse je Datei.</summary>
-    constructor Create(const AHost: TMcpHost; AUsesGraph: TUsesGraphService;
-      const AImpactOptions: TImpactOptionsProvider);
+    /// <summary>Server mit Werkzeugen und Prompts über AHost.</summary>
+    constructor Create(const AHost: TMcpHost);
     destructor Destroy; override;
     /// <summary>Namen aller Werkzeuge in der Reihenfolge von tools/list, ohne Dienste anzulegen (für den Abgleich mit
     /// docs/MCP.md).</summary>
@@ -85,7 +82,6 @@ uses
   System.JSON,
   Atlas.Common.Architecture.Contract,
   Atlas.Common.Index.Contract,
-  Atlas.Common.Configuration.Contract,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.JsonRpc.CurrentRequest,
   Atlas.Common.Localization.Texts,
@@ -135,18 +131,6 @@ begin
     function(AUnitName: string): Boolean
     begin
       Result := mWorkspace.EnsureUnit(AUnitName);
-    end;
-end;
-
-function SettingsOf(const AWorkspace: IMcpWorkspace): TFunc<TServerSettings>;
-var
-  mWorkspace: IMcpWorkspace;
-begin
-  mWorkspace := AWorkspace;
-  Result :=
-    function: TServerSettings
-    begin
-      Result := mWorkspace.Settings;
     end;
 end;
 
@@ -251,12 +235,11 @@ end;
 
 { TMcpRuntime }
 
-constructor TMcpRuntime.Create(const AHost: TMcpHost; AUsesGraph: TUsesGraphService;
-  const AImpactOptions: TImpactOptionsProvider);
+constructor TMcpRuntime.Create(const AHost: TMcpHost);
 begin
   inherited Create;
   FHost := AHost;
-  FTools := TMcpWorkspaceTools.Create(AHost, AImpactOptions);
+  FTools := TMcpWorkspaceTools.Create(AHost);
   FServices := TMcpRuntimeServices.Create(AHost);
   FServer := TMcpServer.Create(AHost.Name, AHost.Version);
   if TMcpSettings.From(AHost.Workspace.Settings).Statistics then
@@ -264,7 +247,7 @@ begin
     FStatistics := TMcpStatistics.Create(AHost.Root, Now);
   end;
   PrepareServer;
-  FContext := NewContext(AUsesGraph);
+  FContext := NewContext;
   RegisterTools;
   RegisterPrompts;
 end;
@@ -289,17 +272,17 @@ begin
   FServer.OnAudit := FHost.Audit;
   FServer.OnBeforeToolCall := BeforeToolCallOf(FHost.BeforeToolCall);
   FServer.OnToolReady := FHost.ToolReady;
+  FServer.Outgoing := FHost.Outgoing;
   FServer.OnClientInfo := ClientInfoOf(FHost.ClientInfo, FStatistics);
 end;
 
-function TMcpRuntime.NewContext(AUsesGraph: TUsesGraphService): TMcpToolContext;
+function TMcpRuntime.NewContext: TMcpToolContext;
 begin
   Result := Default(TMcpToolContext);
   Result.Server := FServer;
   Result.Tools := FTools.Index;
   Result.Code := FTools.Code;
   Result.Workspace := FHost.Workspace;
-  Result.UsesGraph := AUsesGraph;
   Result.Root := FHost.Root;
   Result.Guard := FTools.Guard;
   Result.Edit := FTools.Edit;
@@ -325,7 +308,7 @@ end;
 
 procedure TMcpRuntime.RegisterPrompts;
 begin
-  FPrompts := TMcpPrompts.Create(FServer, SettingsOf(FHost.Workspace));
+  FPrompts := TMcpPrompts.Create(FServer, TMcpWorkspaceTools.SettingsOf(FHost.Workspace));
   FPrompts.ReadText := SourceReader(FHost.Workspace.Encodings);
   FPrompts.ResolveFile := ResolveFileOf(FTools.Guard);
   FPrompts.ResolveUnit := UnitFileOf(FHost.Workspace.Index, FHost.Workspace, FTools.Guard);

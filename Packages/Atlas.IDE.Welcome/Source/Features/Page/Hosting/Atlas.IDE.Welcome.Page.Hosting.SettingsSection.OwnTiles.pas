@@ -6,13 +6,13 @@
 ///   Anzeigen | Titel | Art | Quelle | Aktualisierung | Gespeichert bei
 ///   [Neu ▾] [Bearbeiten …] [Kopieren] [Entfernen] [Hoch] [Runter]
 ///   Was „Neu ▾“ anbietet, sonst was die Liste gerade einschränkt
-/// - Stand und Regeln liegen in TAtlasOwnTileTable; hier nur Anzeige und Klicks.
+/// - Stand und Regeln liegen in IAtlasOwnTileTable; hier nur Anzeige und Klicks.
 /// - Doppelklick und F2 ändern die gewählte Kachel, Entf entfernt sie. Eine neue steht erst nach „OK“ im Dialog in
 ///   der Liste.
 /// - Die Knöpfe stehen direkt in der Zeile der Seite: Ein Panel zeichnet dort im IDE-Thema einen eigenen
 ///   Hintergrund. Reicht die Breite nicht, brechen sie um (ArrangeButtons) und die Zeile wächst.
 /// - Die .atlas und den Dialog reicht der Anbieter als OnReadTeam und OnEdit herein.</remarks>
-unit Atlas.IDE.Welcome.Shell.SettingsSection.OwnTiles;
+unit Atlas.IDE.Welcome.Page.Hosting.SettingsSection.OwnTiles;
 
 {$SCOPEDENUMS ON}
 
@@ -27,7 +27,7 @@ uses
   Vcl.Menus,
   Atlas.Plugin.Settings.Contract.SectionHost,
   Atlas.IDE.Welcome.Page.Contract.OwnTiles,
-  Atlas.IDE.Welcome.Core.OwnTileTable,
+  Atlas.IDE.Welcome.Page.Contract.SettingsPage,
   Atlas.Plugin.OwnTiles.Contract,
   Atlas.Plugin.Settings.Contract.Store,
   Atlas.Vcl.Controls.ListView;
@@ -48,7 +48,7 @@ type
     /// <summary>Ausgeblendete Kacheln der .atlas.</summary>
     cHiddenKey = 'welcomePage.widgets.hidden';
   private
-    FTable: TAtlasOwnTileTable;
+    FTable: IAtlasOwnTileTable;
     FHost: IAtlasSettingsSectionHost;
     FList: TAtlasListView;
     FButtonRow: TWinControl;
@@ -88,8 +88,8 @@ type
     /// <summary>Häkchen umgeschaltet.</summary>
     procedure ListChecked(Sender: TObject; AItem: TListItem);
   public
-    /// <summary>Leere Tabelle; Zeilen legt Build an.</summary>
-    constructor Create;
+    /// <summary>Zeigt ATable, das keine andere Optionsseite benutzt; Zeilen legt Build an.</summary>
+    constructor Create(const ATable: IAtlasOwnTileTable);
     destructor Destroy; override;
     /// <summary>Zeilen über AHost; AOwner besitzt Liste, Knöpfe und Menü.</summary>
     procedure Build(const AHost: IAtlasSettingsSectionHost; AOwner: TComponent);
@@ -187,16 +187,15 @@ end;
 
 { TAtlasWelcomeSettingsOwnTiles }
 
-constructor TAtlasWelcomeSettingsOwnTiles.Create;
+constructor TAtlasWelcomeSettingsOwnTiles.Create(const ATable: IAtlasOwnTileTable);
 begin
   inherited Create;
-  FTable := TAtlasOwnTileTable.Create;
+  FTable := ATable;
 end;
 
 destructor TAtlasWelcomeSettingsOwnTiles.Destroy;
 begin
   Close;
-  FreeAndNil(FTable);
   inherited Destroy;
 end;
 
@@ -409,7 +408,7 @@ procedure TAtlasWelcomeSettingsOwnTiles.NewTile(AKind: TAtlasOwnTileKind);
 var
   mTile: TAtlasOwnTile;
 begin
-  mTile := TAtlasOwnTileTable.NewTile(AKind, TAtlasOwnTileEditTexts.NewTitle(AKind));
+  mTile := FTable.NewTile(AKind, TAtlasOwnTileEditTexts.NewTitle(AKind));
   if FTable.CanAdd and Assigned(FOnEdit) and FOnEdit(mTile) then
   begin
     FTable.Add(mTile);

@@ -20,11 +20,14 @@ uses
   Atlas.Plugin.Settings.Values,
   Atlas.IDE.Base.Foundation.Results,
   Atlas.IDE.Designer.Forms.Contract.PropertySearch,
+  Atlas.IDE.Designer.Forms.Hosting.Context,
   Atlas.IDE.Designer.Forms.Hosting.BarView,
   Atlas.IDE.Designer.Forms.Hosting.PropertyDialog;
 
 type
   TAtlasIdePropertySearch = class
+  private
+    FContext: TAtlasDesignerContext;
   public const
     cId = 'propertySearch';
     cOwner = 'propertySearch';
@@ -51,7 +54,7 @@ type
     function ResultList(const AQuery: string): TAtlasResultsItemList;
   public
     /// <summary>Meldungen gehen an AOnMessage (Meldungsansicht).</summary>
-    constructor Create(const AOnMessage: TProc<string>);
+    constructor Create(AContext: TAtlasDesignerContext; const AOnMessage: TProc<string>);
     destructor Destroy; override;
     /// <summary>Gibt die Treffer im Ergebnisfenster frei und vergisst sie.</summary>
     procedure Release;
@@ -83,8 +86,7 @@ uses
   Atlas.ToolsApi.Files.Service,
   Atlas.ToolsApi.Designer.View,
   Atlas.IDE.Designer.Forms.Hosting.Access,
-  Atlas.IDE.Designer.Forms.Hosting.Reveal,
-  Atlas.IDE.Designer.Forms.Hosting.ModelLogic;
+  Atlas.IDE.Designer.Forms.Hosting.Reveal;
 
 const
   /// <summary>Höchste Tiefe der Vorfahrkette (Schutz vor Zyklen).</summary>
@@ -134,7 +136,7 @@ begin
   Result := False;
 end;
 
-function LoadSource(const AUnitFile: string; out ASource: TFormSource): Boolean;
+function LoadSource(AContext: TAtlasDesignerContext; const AUnitFile: string; out ASource: TFormSource): Boolean;
 var
   mText: string;
 begin
@@ -161,7 +163,7 @@ begin
   begin
     Exit;
   end;
-  ASource.Objects := TAtlasModelLogic.FormModel.Parse(mText);
+  ASource.Objects := AContext.Model.FormModel.Parse(mText);
   Result := Length(ASource.Objects) > 0;
   if Result then
   begin
@@ -222,11 +224,12 @@ type
   /// <summary>Formulare der Projektgruppe nach Klasse, erst beim ersten geerbten Formular gelesen.</summary>
   TAncestorIndex = class
   private
+    FContext: TAtlasDesignerContext;
     FForms: TDictionary<string, TFormSource>;
     FLoaded: Boolean;
     procedure Load;
   public
-    constructor Create;
+    constructor Create(AContext: TAtlasDesignerContext);
     destructor Destroy; override;
     /// <summary>AChain[0] ist ASource, danach die Vorfahren, soweit sie in der Gruppe liegen.</summary>
     function Chain(const ASource: TFormSource): TArray<TArray<TAtlasFormObject>>;
@@ -234,9 +237,10 @@ type
 
 { TAncestorIndex }
 
-constructor TAncestorIndex.Create;
+constructor TAncestorIndex.Create(AContext: TAtlasDesignerContext);
 begin
   inherited Create;
+  FContext := AContext;
   FForms := TDictionary<string, TFormSource>.Create;
 end;
 
@@ -254,7 +258,7 @@ begin
   FLoaded := True;
   for mUnit in TAtlasDesignerAccess.ProjectUnits(True, True) do
   begin
-    if LoadSource(mUnit, mSource) then
+    if LoadSource(FContext, mUnit, mSource) then
     begin
       FForms.AddOrSetValue(LowerCase(mSource.RootType), mSource);
     end;
@@ -270,7 +274,7 @@ begin
   mSource := ASource;
   while mSource.Inherits and (Length(Result) <= cMaxAncestors) do
   begin
-    mClass := TAtlasModelLogic.PropertySearch.AncestorOf(UnitText(mSource.UnitFile), mSource.RootType);
+    mClass := FContext.Model.PropertySearch.AncestorOf(UnitText(mSource.UnitFile), mSource.RootType);
     // Unit-Präfix weg („Basis.TfrmBasis“).
     mClass := LowerCase(Copy(mClass, LastDelimiter('.', mClass) + 1, MaxInt));
     if not FLoaded then
@@ -319,9 +323,10 @@ end;
 
 { TAtlasIdePropertySearch }
 
-constructor TAtlasIdePropertySearch.Create(const AOnMessage: TProc<string>);
+constructor TAtlasIdePropertySearch.Create(AContext: TAtlasDesignerContext; const AOnMessage: TProc<string>);
 begin
   inherited Create;
+  FContext := AContext;
   FOnMessage := AOnMessage;
 end;
 
@@ -333,7 +338,7 @@ end;
 
 procedure TAtlasIdePropertySearch.Release;
 begin
-  TAtlasFormsServices.ReleaseItems(cOwner);
+  FContext.Services.ReleaseItems(cOwner);
   FHits := nil;
 end;
 
@@ -387,16 +392,16 @@ var
 begin
   FHits := nil;
   ASkipped := 0;
-  mIndex := TAncestorIndex.Create;
+  mIndex := TAncestorIndex.Create(FContext);
   try
     for mUnit in AUnits do
     begin
-      if not LoadSource(mUnit, mSource) then
+      if not LoadSource(FContext, mUnit, mSource) then
       begin
         Inc(ASkipped);
         Continue;
       end;
-      for mHit in TAtlasModelLogic.PropertySearch.Search(AQuery, mIndex.Chain(mSource)) do
+      for mHit in FContext.Model.PropertySearch.Search(AQuery, mIndex.Chain(mSource)) do
       begin
         mFound.UnitFile := mUnit;
         mFound.FormName := mSource.RootName;
@@ -475,7 +480,7 @@ begin
   begin
     FOptions.Scope := TAtlasPropertyScope.Form;
   end;
-  if not TAtlasPropertyDialog.Execute(FOptions) then
+  if not TAtlasPropertyDialog.Execute(FContext, FOptions) then
   begin
     Exit;
   end;
@@ -485,12 +490,12 @@ begin
     Say(TAtlasDesignerStrings.Text(TAtlasDesignerTextId.PropertySearchNoForms));
     Exit;
   end;
-  SearchUnits(TAtlasModelLogic.PropertySearch.ParseQuery(FOptions.Query), mUnits, mSkipped);
+  SearchUnits(FContext.Model.PropertySearch.ParseQuery(FOptions.Query), mUnits, mSkipped);
   if mSkipped > 0 then
   begin
     Say(TAtlasDesignerStrings.Fmt(TAtlasDesignerTextId.PropertySearchSkipped, [mSkipped]));
   end;
-  TAtlasFormsServices.ShowItems(ResultList(FOptions.Query));
+  FContext.Services.ShowItems(ResultList(FOptions.Query));
 end;
 
 end.

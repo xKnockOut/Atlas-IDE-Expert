@@ -19,6 +19,7 @@ uses
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
   Atlas.Vcl.Forms.Dialog,
+  Atlas.IDE.Designer.Forms.Hosting.Logic,
   Atlas.IDE.Designer.Forms.Hosting.Dialog;
 
 type
@@ -44,6 +45,7 @@ type
     // Voll qualifiziert: In der Klassendeklaration sieht Delphi geerbte Konstanten noch nicht (E2003).
     cRowMargins = 2 * TAtlasDesignerDialog.cGap;
   private
+    FLogic: TAtlasDesignerLogic;
     FQuery: TComboBox;
     FError: TAtlasNoteLabel;
     FScopes: array[TAtlasPropertyScope] of TRadioButton;
@@ -55,12 +57,12 @@ type
     procedure CheckQuery(Sender: TObject; var ACanClose: Boolean);
   public
     /// <summary>Dialog mit den Vorgaben AOptions.</summary>
-    constructor CreateDialog(AOwner: TComponent; const AOptions: TAtlasPropertyOptions);
+    constructor CreateDialog(AOwner: TComponent; const AOptions: TAtlasPropertyOptions; ALogic: TAtlasDesignerLogic);
     /// <summary>Eingaben als Optionen.</summary>
     function Options: TAtlasPropertyOptions;
     /// <summary>Modal zeigen; True nach „Suchen“ mit lesbarer Bedingung. AOptions.History enthält sie dann vorn.
     /// </summary>
-    class function Execute(var AOptions: TAtlasPropertyOptions): Boolean; static;
+    class function Execute(ALogic: TAtlasDesignerLogic; var AOptions: TAtlasPropertyOptions): Boolean; static;
     /// <summary>Eingabe der Bedingung.</summary>
     property QueryBox: TComboBox read FQuery;
     /// <summary>Hinweis zu einer unlesbaren Bedingung.</summary>
@@ -72,21 +74,22 @@ implementation
 uses
   Atlas.Plugin.Style.Signal,
   Atlas.IDE.Designer.Forms.Contract.PropertySearch,
-  Atlas.IDE.Designer.Forms.Hosting.Texts,
-  Atlas.IDE.Designer.Forms.Hosting.ModelLogic;
+  Atlas.IDE.Designer.Forms.Hosting.Texts;
 
 const
   cRadioGap = 24;
 
 { TAtlasPropertyDialog }
 
-constructor TAtlasPropertyDialog.CreateDialog(AOwner: TComponent; const AOptions: TAtlasPropertyOptions);
+constructor TAtlasPropertyDialog.CreateDialog(AOwner: TComponent; const AOptions: TAtlasPropertyOptions;
+  ALogic: TAtlasDesignerLogic);
 var
   mRow: TFlowPanel;
   mHistory: string;
 begin
   inherited CreateDesignerDialog(AOwner, TAtlasDesignerStrings.Text(TAtlasDesignerTextId.PropertySearchTitle),
     cDialogWidth, bsDialog);
+  FLogic := ALogic;
   OnCloseQuery := CheckQuery;
 
   mRow := AddFlowRow;
@@ -176,7 +179,7 @@ begin
   begin
     Exit;
   end;
-  mQuery := TAtlasModelLogic.PropertySearch.ParseQuery(FQuery.Text);
+  mQuery := FLogic.Model.PropertySearch.ParseQuery(FQuery.Text);
   ACanClose := mQuery.Valid;
   if not ACanClose then
   begin
@@ -200,14 +203,14 @@ begin
       Result.Scope := mScope;
     end;
   end;
-  Result.History := TAtlasModelLogic.PropertySearch.Remember(Result.Query, FQuery.Items.ToStringArray, cMaxHistory);
+  Result.History := FLogic.Model.PropertySearch.Remember(Result.Query, FQuery.Items.ToStringArray, cMaxHistory);
 end;
 
-class function TAtlasPropertyDialog.Execute(var AOptions: TAtlasPropertyOptions): Boolean;
+class function TAtlasPropertyDialog.Execute(ALogic: TAtlasDesignerLogic; var AOptions: TAtlasPropertyOptions): Boolean;
 var
   mDialog: TAtlasPropertyDialog;
 begin
-  mDialog := TAtlasPropertyDialog.CreateDialog(nil, AOptions);
+  mDialog := TAtlasPropertyDialog.CreateDialog(nil, AOptions, ALogic);
   try
     Result := mDialog.ShowModal = mrOk;
     if Result then

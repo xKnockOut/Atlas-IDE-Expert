@@ -24,6 +24,7 @@ uses
   Vcl.Controls,
   Vcl.Graphics,
   Vcl.ExtCtrls,
+  Atlas.IDE.Designer.Forms.Hosting.Context,
   Atlas.IDE.Designer.Forms.Hosting.Outlines,
   Atlas.IDE.Designer.Forms.Hosting.Snapshot,
   Atlas.IDE.Designer.Forms.Hosting.Tool;
@@ -54,7 +55,7 @@ type
     /// <summary>Stoppt auch den Takt der verzögerten Anzeige.</summary>
     procedure HideOutlines; override;
     /// <summary>AOnMessage: Zeile in der Meldungsansicht.</summary>
-    constructor Create(const AOnMessage: TProc<string>);
+    constructor Create(AContext: TAtlasDesignerContext; const AOnMessage: TProc<string>);
     destructor Destroy; override;
     /// <summary>Führt den Befehl ACommand aus.</summary>
     procedure Execute(ACommand: TAtlasNearCommand);
@@ -76,9 +77,7 @@ uses
   Atlas.IDE.Designer.Forms.Hosting.Texts,
   Atlas.IDE.Designer.Forms.Hosting.ExceptionFile,
   Atlas.IDE.Designer.Forms.Hosting.Access,
-  Atlas.IDE.Designer.Forms.Hosting.Surface,
-  Atlas.Text.Numbers,
-  Atlas.IDE.Designer.Forms.Hosting.ToolLogic;
+  Atlas.Text.Numbers;
 
 const
   cListLimit = 10;
@@ -179,14 +178,14 @@ begin
 end;
 
 /// <summary>Ausnahmen aus der Datei neben AFileName; leer ohne lesbare Datei.</summary>
-function LoadExceptions(const AFileName: string): TAtlasExceptionFile;
+function LoadExceptions(AContext: TAtlasDesignerContext; const AFileName: string): TAtlasExceptionFile;
 begin
   Result := TAtlasExceptionFile.Open(ExceptionsPath(AFileName),
-    TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerNearKind), TAtlasToolLogic.NearExceptionStores.New);
+    TAtlasDesignerStrings.Text(TAtlasDesignerTextId.DesignerNearKind), AContext.Tool.NearExceptionStores.New);
 end;
 
 /// <summary>Alle Parents des aktiven Formulars mit ihren Funden; False ohne Formular mit Fenster.</summary>
-function Scan(out AScan: TNearScan): Boolean;
+function Scan(AContext: TAtlasDesignerContext; out AScan: TNearScan): Boolean;
 var
   mEditor: IOTAFormEditor;
   mRoot: TComponent;
@@ -216,14 +215,14 @@ begin
       mParents := mParents + [TWinControl(mRoot.Components[mIndex])];
     end;
   end;
-  mExceptions := LoadExceptions(AScan.FormFile).Items;
+  mExceptions := LoadExceptions(AContext, AScan.FormFile).Items;
   mBitmap := Vcl.Graphics.TBitmap.Create;
   try
     for mParent in mParents do
     begin
       mGroup := GroupOf(mParent, mRoot, mSettings.DesignerNearAlignmentIgnoreClasses.Split([',', ';']),
         mBitmap.Canvas);
-      mGroup.Findings := TAtlasToolLogic.NearAlign.Find(mGroup.Items, mSettings.DesignerNearAlignmentTolerance,
+      mGroup.Findings := AContext.Tool.NearAlign.Find(mGroup.Items, mSettings.DesignerNearAlignmentTolerance,
         mSettings.DesignerNearAlignmentBaseline, mExceptions.Keys(ExtractFileName(AScan.FormFile)));
       if Length(mGroup.Findings) > 0 then
       begin
@@ -247,14 +246,15 @@ begin
   end;
 end;
 
-function FindingText(const AGroup: TNearGroup; const AFinding: TAtlasNearFinding): string;
+function FindingText(AContext: TAtlasDesignerContext; const AGroup: TNearGroup;
+  const AFinding: TAtlasNearFinding): string;
 begin
-  Result := TAtlasToolLogic.NearAlign.KeyOf(AGroup.Items[AFinding.Item].Name, AFinding.Edge) + ' ' +
+  Result := AContext.Tool.NearAlign.KeyOf(AGroup.Items[AFinding.Item].Name, AFinding.Edge) + ' ' +
     TTextNumbers.Signed(AFinding.Offset);
 end;
 
 /// <summary>Ein Rahmen je betroffenem Steuerelement, beschriftet mit Kanten und Versatz.</summary>
-function OutlinesOf(const AScan: TNearScan): TArray<TAtlasOutline>;
+function OutlinesOf(AContext: TAtlasDesignerContext; const AScan: TNearScan): TArray<TAtlasOutline>;
 var
   mGroup: TNearGroup;
   mIndex: Integer;
@@ -271,7 +271,7 @@ begin
       begin
         if mFinding.Item = mIndex then
         begin
-          mParts := mParts + [TAtlasToolLogic.NearAlign.EdgeName(mFinding.Edge) + ' '
+          mParts := mParts + [AContext.Tool.NearAlign.EdgeName(mFinding.Edge) + ' '
             + TTextNumbers.Signed(mFinding.Offset)];
         end;
       end;
@@ -301,9 +301,9 @@ end;
 
 { TAtlasIdeNearAlign }
 
-constructor TAtlasIdeNearAlign.Create(const AOnMessage: TProc<string>);
+constructor TAtlasIdeNearAlign.Create(AContext: TAtlasDesignerContext; const AOnMessage: TProc<string>);
 begin
-  inherited Create(AOnMessage);
+  inherited Create(AContext, AOnMessage);
   FSnapshot := TAtlasDesignerSnapshot.Create(nil);
   FTimer := TTimer.Create(nil);
   FTimer.Enabled := False;
@@ -343,7 +343,7 @@ var
   mFinding: TAtlasNearFinding;
   mList: TArray<string>;
 begin
-  if not Scan(mScan) then
+  if not Scan(Context, mScan) then
   begin
     Exit;
   end;
@@ -360,13 +360,13 @@ begin
     begin
       if Length(mList) < cListLimit then
       begin
-        mList := mList + [FindingText(mGroup, mFinding)];
+        mList := mList + [FindingText(Context, mGroup, mFinding)];
       end;
     end;
   end;
   Say(TAtlasDesignerStrings.Fmt(TAtlasDesignerTextId.DesignerNearFound, [FindingCount(mScan),
     string.Join(', ', mList)]));
-  ShowOutlines(mScan.Root, OutlinesOf(mScan));
+  ShowOutlines(mScan.Root, OutlinesOf(Context, mScan));
 end;
 
 procedure TAtlasIdeNearAlign.DoFixAll;
@@ -379,7 +379,7 @@ var
   mIndex: Integer;
 begin
   HideOutlines;
-  if not Scan(mScan) or not TAtlasDesignerAccess.Current(mEditor, mRoot) or
+  if not Scan(Context, mScan) or not TAtlasDesignerAccess.Current(mEditor, mRoot) or
     (TAtlasDesignerAccess.DesignerOf(mEditor) = nil) then
   begin
     Exit;
@@ -393,7 +393,7 @@ begin
   try
     for mGroup in mScan.Groups do
     begin
-      mRects := TAtlasToolLogic.NearAlign.FixAll(mGroup.Items, mGroup.Findings);
+      mRects := Context.Tool.NearAlign.FixAll(mGroup.Items, mGroup.Findings);
       for mIndex := 0 to High(mGroup.Controls) do
       begin
         if mGroup.Controls[mIndex].BoundsRect <> mRects[mIndex] then
@@ -410,7 +410,7 @@ begin
 end;
 
 /// <summary>Schlüssel aller Funde der Steuerelemente ANames.</summary>
-function KeysOf(const AScan: TNearScan; const ANames: TArray<string>): TArray<string>;
+function KeysOf(AContext: TAtlasDesignerContext; const AScan: TNearScan; const ANames: TArray<string>): TArray<string>;
 var
   mGroup: TNearGroup;
   mFinding: TAtlasNearFinding;
@@ -425,7 +425,7 @@ begin
       begin
         if SameText(mName, mGroup.Items[mFinding.Item].Name) then
         begin
-          Result := Result + [TAtlasToolLogic.NearAlign.KeyOf(mName, mFinding.Edge)];
+          Result := Result + [AContext.Tool.NearAlign.KeyOf(mName, mFinding.Edge)];
         end;
       end;
     end;
@@ -441,17 +441,17 @@ var
   mCount: Integer;
 begin
   HideOutlines;
-  if not Scan(mScan) then
+  if not Scan(Context, mScan) then
   begin
     Exit;
   end;
   mForm := ExtractFileName(mScan.FormFile);
-  mFile := LoadExceptions(mScan.FormFile);
+  mFile := LoadExceptions(Context, mScan.FormFile);
   if AAdd then
   begin
     mText := TAtlasDesignerTextId.DesignerNearExcepted;
-    mCount := Length(KeysOf(mScan, Selected(mScan)));
-    mFile.Items.Add(mForm, KeysOf(mScan, Selected(mScan)));
+    mCount := Length(KeysOf(Context, mScan, Selected(mScan)));
+    mFile.Items.Add(mForm, KeysOf(Context, mScan, Selected(mScan)));
   end
   else
   begin
@@ -489,7 +489,7 @@ end;
 
 function TAtlasIdeNearAlign.CanUndo: Boolean;
 begin
-  Result := FSnapshot.CanRestore(TAtlasIdeDesignSurfaces.Active);
+  Result := FSnapshot.CanRestore(Context.Surfaces.Active);
 end;
 
 class function TAtlasIdeNearAlign.Baseline(AControl: TControl; ACanvas: TCanvas): Integer;

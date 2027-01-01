@@ -42,8 +42,8 @@ uses
   System.SysUtils,
   System.JSON,
   System.Generics.Collections,
-  Atlas.Common.JsonRpc.Dispatcher,
-  Atlas.Common.JsonRpc.Outgoing,
+  Atlas.Common.JsonRpc.Contract,
+  Atlas.Common.JsonRpc.Contract.Outgoing,
   Mcp.Internals.Statistics;
 
 type
@@ -201,8 +201,8 @@ type
     /// <summary>Die Ressourcenvorlagen; leer, wenn Prompts aus sind. Clients wie der MCP Inspector fragen die
     /// Vorlagen ab, sobald der Server resources anbietet; ohne Methode sähen sie einen Fehler (#1125).</summary>
     function ListResourceTemplates: TJSONObject;
-    /// <summary>Registriert die MCP-Methoden am Dispatcher.</summary>
-    procedure Attach(ADispatcher: TJsonRpcDispatcher);
+    /// <summary>Meldet die MCP-Methoden bei ARegistrar an.</summary>
+    procedure Attach(const ARegistrar: IJsonRpcRegistrar);
     /// <summary>Antwort auf initialize; die Version richtet sich nach dem Wunsch des Clients.</summary>
     function Initialize(const AParams: TJSONValue): TJSONObject;
     /// <summary>Antwort auf tools/list.</summary>
@@ -246,7 +246,6 @@ uses
   System.Classes,
   Atlas.Text.Uris,
   Atlas.Text.McpStatistics,
-  Atlas.Common.JsonRpc.Contract,
   Atlas.Text.LogMarks,
   Mcp.Internals.Progress,
   Atlas.Common.Localization.Texts,
@@ -995,12 +994,12 @@ begin
   end;
 end;
 
-/// <summary>Meldet AMethod an ADispatcher an; ACall bearbeitet die Anfrage, die Statistik von AServer zählt sie
+/// <summary>Meldet AMethod an ARegistrar an; ACall bearbeitet die Anfrage, die Statistik von AServer zählt sie
 /// (zum Zeitpunkt des Aufrufs, Statistics kann nach Attach kommen).</summary>
-procedure RegisterCounted(ADispatcher: TJsonRpcDispatcher; const AMethod: string; AServer: TMcpServer;
+procedure RegisterCounted(const ARegistrar: IJsonRpcRegistrar; const AMethod: string; AServer: TMcpServer;
   AKind: TMcpCallKind; const ACall: TMcpCountedCall);
 begin
-  ADispatcher.RegisterRequest(AMethod,
+  ARegistrar.RegisterRequest(AMethod,
     function(const AParams: TJSONValue): TJSONValue
     begin
       Result := Counted(AServer.FStatistics, AKind, StatisticsName(AServer.FCatalog, AKind, AParams), AParams, ACall);
@@ -1021,53 +1020,53 @@ begin
   Result := mResult;
 end;
 
-procedure TMcpServer.Attach(ADispatcher: TJsonRpcDispatcher);
+procedure TMcpServer.Attach(const ARegistrar: IJsonRpcRegistrar);
 begin
-  ADispatcher.RegisterRequest(cInitializeMethod,
+  ARegistrar.RegisterRequest(cInitializeMethod,
     function(const AParams: TJSONValue): TJSONValue
     begin
       Result := Initialize(AParams);
     end);
-  ADispatcher.RegisterNotification(cInitializedMethod,
+  ARegistrar.RegisterNotification(cInitializedMethod,
     procedure(const AParams: TJSONValue)
     begin
     end);
-  ADispatcher.RegisterRequest(cPingMethod,
+  ARegistrar.RegisterRequest(cPingMethod,
     function(const AParams: TJSONValue): TJSONValue
     begin
       Result := TJSONObject.Create;
     end);
-  ADispatcher.RegisterRequest(cListToolsMethod,
+  ARegistrar.RegisterRequest(cListToolsMethod,
     function(const AParams: TJSONValue): TJSONValue
     begin
       Result := ListTools;
     end);
-  RegisterCounted(ADispatcher, cCallToolMethod, Self, TMcpCallKind.Tool,
+  RegisterCounted(ARegistrar, cCallToolMethod, Self, TMcpCallKind.Tool,
     function(const AParams: TJSONValue): TJSONObject
     begin
       Result := CallWithProgress(Self, AParams);
     end);
-  ADispatcher.RegisterRequest(cListResourcesMethod,
+  ARegistrar.RegisterRequest(cListResourcesMethod,
     function(const AParams: TJSONValue): TJSONValue
     begin
       Result := ListResources;
     end);
-  RegisterCounted(ADispatcher, cReadResourceMethod, Self, TMcpCallKind.Resource,
+  RegisterCounted(ARegistrar, cReadResourceMethod, Self, TMcpCallKind.Resource,
     function(const AParams: TJSONValue): TJSONObject
     begin
       Result := ReadResource(AParams);
     end);
-  ADispatcher.RegisterRequest(cListResourceTemplatesMethod,
+  ARegistrar.RegisterRequest(cListResourceTemplatesMethod,
     function(const AParams: TJSONValue): TJSONValue
     begin
       Result := ListResourceTemplates;
     end);
-  ADispatcher.RegisterRequest(cListPromptsMethod,
+  ARegistrar.RegisterRequest(cListPromptsMethod,
     function(const AParams: TJSONValue): TJSONValue
     begin
       Result := ListPrompts;
     end);
-  RegisterCounted(ADispatcher, cGetPromptMethod, Self, TMcpCallKind.Prompt,
+  RegisterCounted(ARegistrar, cGetPromptMethod, Self, TMcpCallKind.Prompt,
     function(const AParams: TJSONValue): TJSONObject
     begin
       Result := GetPrompt(AParams);

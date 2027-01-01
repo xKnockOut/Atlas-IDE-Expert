@@ -51,13 +51,13 @@ uses
   ToolsAPI,
   DesignIntf,
   Atlas.IDE.Designer.Forms.Contract.Scale,
+  Atlas.IDE.Designer.Forms.Hosting.Context,
   Atlas.IDE.Designer.Forms.Hosting.ScalePreviewView,
   Atlas.IDE.Designer.Forms.Hosting.ViewTexts,
   Atlas.IDE.Designer.Forms.Hosting.Access,
   Atlas.IDE.Designer.Forms.Hosting.FitText,
   Atlas.IDE.Designer.Forms.Hosting.Model,
-  Atlas.ToolsApi.Theme.Style,
-  Atlas.IDE.Designer.Forms.Hosting.LayoutLogic;
+  Atlas.ToolsApi.Theme.Style;
 
 const
   cBasePpi = 96;
@@ -155,14 +155,14 @@ begin
   end;
 end;
 
-function ScaleData(ARoot: TWinControl): TAtlasScalePreviewData;
+function ScaleData(AContext: TAtlasDesignerContext; ARoot: TWinControl): TAtlasScalePreviewData;
 var
   mControls: TArray<TControl>;
   mControl: TControl;
   mScale: TAtlasDesignScale;
 begin
   Result := Default(TAtlasScalePreviewData);
-  Result.Form := TAtlasIdePreviewTool.FormData(ARoot);
+  Result.Form := TAtlasIdePreviewTool.FormData(AContext, ARoot);
   mScale := TAtlasDesignScale.ForRoot(ARoot);
   // Gleiche Reihenfolge wie die Knoten in FormData.
   TAtlasDesignerModel.LayoutNodes(ARoot, mControls);
@@ -173,8 +173,8 @@ begin
   Result.DesignPpi := mScale.Design;
   Result.Scaled := ScaledOf(ARoot);
   Result.Frame := TAtlasIdePreviewTool.FrameOf(ARoot);
-  Result.Levels := TAtlasLayoutLogic.FormScale.ParseLevels(TAtlasDesignerSettings.Current.DesignerScalePreviewLevels);
-  Result.Screens := TAtlasLayoutLogic.FormLayout.ParseSizes(TAtlasDesignerSettings.Current.DesignerScalePreviewScreens);
+  Result.Levels := AContext.Layout.FormScale.ParseLevels(TAtlasDesignerSettings.Current.DesignerScalePreviewLevels);
+  Result.Screens := AContext.Layout.FormLayout.ParseSizes(TAtlasDesignerSettings.Current.DesignerScalePreviewScreens);
   Result.LongFactor := TAtlasDesignerSettings.Current.DesignerLongTextFactor;
 end;
 
@@ -205,7 +205,7 @@ var
   mWindow: TAtlasScalePreviewWindow;
 begin
   FFormName := ARoot.Name;
-  mWindow := TAtlasScalePreviewWindow.CreateScale(nil, ScaleData(ARoot), TAtlasIdeStyle.Colors);
+  mWindow := TAtlasScalePreviewWindow.CreateScale(nil, ScaleData(Context, ARoot), TAtlasIdeStyle.Colors, Context);
   mWindow.OnSelect :=
     procedure(AName: string)
     begin

@@ -1,6 +1,7 @@
 ﻿/// <summary>Logik des Features Forms für das Hosting, Gruppe Tool (#3093).</summary>
 /// <remarks>
-/// Erzeugt je Bereich die Schnittstelle über die Internals. Die Shell übergibt das Ergebnis an TAtlasToolLogic.
+/// Erzeugt je Bereich die Schnittstelle über die Internals. Die Shell legt das Ergebnis in den
+/// TAtlasDesignerContext des Hostings.
 /// </remarks>
 unit Atlas.IDE.Designer.Forms.Providers.ToolLogic;
 

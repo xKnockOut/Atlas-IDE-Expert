@@ -1,7 +1,7 @@
 ﻿/// <summary>Brotkrumenleiste der Datenbindung, Darstellung: eine Zeile am unteren Rand des Designers.</summary>
 /// <remarks>
 /// Brotkrumenleiste der Datenbindung (#610), Darstellung: eine Zeile am
-/// unteren Rand des Designers mit den Gliedern von TAtlasModelLogic.DataBindings.Trail.
+/// unteren Rand des Designers mit den Gliedern von IAtlasDataBindings.Trail.
 /// - Glied: Symbol der Palette (OnImage, Bildliste Images), Name, bei
 ///   Steuerelementen klein das Feld. Die Auswahl ist hervorgehoben, ein Glied
 ///   mit Befund rot. Sammelglied „10 Verbraucher“ bzw. „4 TDBEdit“.
