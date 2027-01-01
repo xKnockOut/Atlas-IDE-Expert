@@ -19,7 +19,6 @@ uses
   Vcl.ExtCtrls,
   Atlas.IDE.Debugger.Debug.Hosting.Listener,
   Atlas.IDE.Debugger.Debug.Contract,
-  Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Contract.StopProgress,
   Atlas.IDE.Debugger.Debug.Hosting.Context;
 
@@ -87,6 +86,7 @@ type
 implementation
 
 uses
+  Atlas.IDE.Debugger.Debug.Hosting.Session,
   System.SysUtils,
   Atlas.Plugin.Diagnostics.Guard;
 

@@ -41,7 +41,6 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.AccessViolation,
   Atlas.IDE.Debugger.Debug.Hosting.Listener,
   Atlas.IDE.Debugger.Debug.Contract,
-  Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.Exceptions,
   Atlas.IDE.Debugger.Debug.Hosting.AccessViolationUnderline,
   Atlas.IDE.Debugger.Debug.Hosting.Modules,
@@ -214,6 +213,7 @@ type
 implementation
 
 uses
+  Atlas.IDE.Debugger.Debug.Hosting.Session,
   Vcl.Forms,
   Vcl.Clipbrd,
   Atlas.Plugin.Diagnostics.Guard,

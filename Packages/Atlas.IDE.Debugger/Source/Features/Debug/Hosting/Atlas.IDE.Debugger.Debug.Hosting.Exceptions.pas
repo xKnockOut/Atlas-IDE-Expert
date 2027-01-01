@@ -44,7 +44,6 @@ uses
   ToolsAPI,
   Atlas.IDE.Debugger.Debug.Hosting.Listener,
   Atlas.IDE.Debugger.Debug.Contract,
-  Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.ExceptionDialog,
   Atlas.IDE.Debugger.Debug.Hosting.ExceptionsFrame,
   Atlas.IDE.Debugger.Debug.Contract.CallStack,
@@ -190,6 +189,7 @@ type
 implementation
 
 uses
+  Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.Settings,
   System.IOUtils,
   Vcl.Clipbrd,

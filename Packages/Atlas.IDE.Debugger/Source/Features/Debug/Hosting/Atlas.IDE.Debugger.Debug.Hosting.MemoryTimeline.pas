@@ -30,7 +30,6 @@ uses
   Atlas.IDE.Debugger.Debug.Contract.Memory,
   Atlas.IDE.Debugger.Debug.Hosting.Listener,
   Atlas.IDE.Debugger.Debug.Contract,
-  Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.MemoryFrame,
   Atlas.IDE.Debugger.Debug.Hosting.Context,
   Atlas.IDE.Debugger.Debug.Hosting.MemoryWindow,
@@ -127,6 +126,7 @@ type
 implementation
 
 uses
+  Atlas.IDE.Debugger.Debug.Hosting.Session,
   Winapi.Windows,
   Vcl.Clipbrd,
   ToolsAPI,
