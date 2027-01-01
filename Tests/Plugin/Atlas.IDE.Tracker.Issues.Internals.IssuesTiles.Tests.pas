@@ -7,6 +7,7 @@
 interface
 
 uses
+  Atlas.Plugin.ActivityBar.Contract,
   DUnitX.TestFramework,
   Atlas.Plugin.CiBuild.Contract,
   Atlas.Plugin.Settings.Access,
@@ -38,6 +39,7 @@ type
     function View: IAtlasBoardView;
     function Visible: Boolean;
     procedure Hide;
+    procedure DockTo(ASide: TAtlasActivitySide);
     procedure ApplyTheme;
     procedure Prepare;
     procedure Release;
@@ -230,6 +232,11 @@ end;
 procedure TFakeTilesBoard.Hide;
 begin
   FVisible := False;
+end;
+
+procedure TFakeTilesBoard.DockTo(ASide: TAtlasActivitySide);
+begin
+  // Die Tests docken nichts an.
 end;
 
 procedure TFakeTilesBoard.ApplyTheme;

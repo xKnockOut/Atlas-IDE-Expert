@@ -8,6 +8,7 @@ unit Atlas.IDE.Tracker.Issues.Internals.IdeBoard.Tests;
 interface
 
 uses
+  Atlas.Plugin.ActivityBar.Contract,
   DUnitX.TestFramework,
   Atlas.IDE.Tracker.Issues.TestSupport,
   Atlas.IDE.Tracker.Issues.Contract,
@@ -174,6 +175,8 @@ type
     /// <inheritdoc/>
     procedure Hide;
     /// <inheritdoc/>
+    procedure DockTo(ASide: TAtlasActivitySide);
+    /// <inheritdoc/>
     procedure ApplyTheme;
     /// <inheritdoc/>
     procedure Prepare;
@@ -241,6 +244,11 @@ end;
 procedure TBoardTestWindow.Hide;
 begin
   // Der Inhalt bleibt.
+end;
+
+procedure TBoardTestWindow.DockTo(ASide: TAtlasActivitySide);
+begin
+  // Die Tests docken nichts an.
 end;
 
 procedure TBoardTestWindow.ApplyTheme;

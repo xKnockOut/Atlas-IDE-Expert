@@ -6,6 +6,7 @@ unit Atlas.IDE.Tracker.Issues.BoardBench.TestSupport;
 interface
 
 uses
+  Atlas.Plugin.ActivityBar.Contract,
   System.SysUtils,
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Settings.Access,
@@ -118,6 +119,8 @@ type
     function Visible: Boolean;
     /// <inheritdoc/>
     procedure Hide;
+    /// <inheritdoc/>
+    procedure DockTo(ASide: TAtlasActivitySide);
     /// <inheritdoc/>
     procedure ApplyTheme;
     /// <inheritdoc/>
@@ -389,6 +392,11 @@ end;
 procedure TFakeBoardWindow.Hide;
 begin
   Open := False;
+end;
+
+procedure TFakeBoardWindow.DockTo(ASide: TAtlasActivitySide);
+begin
+  // Die Tests docken nichts an.
 end;
 
 procedure TFakeBoardWindow.ApplyTheme;
