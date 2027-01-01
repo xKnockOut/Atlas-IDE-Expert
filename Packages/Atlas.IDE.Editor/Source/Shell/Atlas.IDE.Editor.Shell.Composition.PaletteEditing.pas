@@ -26,7 +26,7 @@ uses
   Atlas.Plugin.Editor.LineMove,
   Atlas.IDE.Editor.Typing.Contract.NewLine,
   Atlas.Plugin.Editor.Settings,
-  Atlas.IDE.Editor.Adapters.Workbench,
+  Atlas.IDE.Editor.Shell.Workbench,
   Atlas.IDE.Editor.LineMove.Hosting.Editor,
   Atlas.IDE.Editor.Typing.Hosting.StatementCompletion,
   Atlas.IDE.Editor.Typing.Hosting.BlockComment,
@@ -59,17 +59,17 @@ end;
 
 function ChangesVisible: Boolean;
 begin
-  Result := TAtlasEditorLineChanges.Enabled;
+  Result := TAtlasEditorWorkbench.LineChangesEnabled;
 end;
 
 procedure NextChange;
 begin
-  TAtlasEditorLineChanges.GoToChange(True);
+  TAtlasEditorWorkbench.GoToChange(True);
 end;
 
 procedure PreviousChange;
 begin
-  TAtlasEditorLineChanges.GoToChange(False);
+  TAtlasEditorWorkbench.GoToChange(False);
 end;
 
 function MoveLinesVisible: Boolean;

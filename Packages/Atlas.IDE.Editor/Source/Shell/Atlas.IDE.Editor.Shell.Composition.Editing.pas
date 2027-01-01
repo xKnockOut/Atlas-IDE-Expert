@@ -44,7 +44,7 @@ uses
   Atlas.IDE.Editor.Folds.Composition,
   Atlas.IDE.Base.Core.Session.Sources,
   Atlas.IDE.Editor.Shell.Commands.FeatureActions,
-  Atlas.IDE.Editor.Adapters.CodeEdits,
+  Atlas.IDE.Editor.Shell.Workbench,
   Atlas.IDE.Editor.Adapters.EditSurface,
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.Editor.Shell.Composition.EditorAdapters,
@@ -117,7 +117,7 @@ begin
   Result.CompletionVisible := CompletionVisible;
   Result.GhostStatus := GhostStatus;
   Result.Preview := PatternPreview;
-  Result.CodeEdits := TAtlasCodeEdits.Proxy;
+  Result.CodeEdits := TAtlasEditorWorkbench.CodeEdits;
 end;
 
 procedure InstallEditing(const AScope: IAtlasModuleScope);
@@ -136,7 +136,8 @@ begin
     TAtlasIdeEditSurface.Wrap);
   TAtlasEditorFeatureActions.LinkedEditing := TAtlasLinkedEditingComposition.Actions;
   TAtlasMultiCursorComposition.InstallWrap(TypingBusy);
-  TAtlasUnwrapComposition.Install(TAtlasIdeHost.RunningSession, TAtlasIdeMessages.Sink(), TAtlasCodeEdits.Proxy);
+  TAtlasUnwrapComposition.Install(TAtlasIdeHost.RunningSession, TAtlasIdeMessages.Sink(),
+    TAtlasEditorWorkbench.CodeEdits);
   TAtlasEditorFeatureActions.Unwrap := TAtlasUnwrapComposition.Actions;
   TAtlasExpressionTypeComposition.Install(TAtlasIdeHost.RunningSession, TAtlasIdeMessages.Sink());
   TAtlasEditorFeatureActions.ExpressionType := TAtlasExpressionTypeComposition.Actions;
