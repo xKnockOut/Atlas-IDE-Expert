@@ -5105,8 +5105,6 @@ uses
   Atlas.IDE.Welcome.Page.Hosting.QuickActions in '..\Packages\Atlas.IDE.Welcome\Source\Features\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.QuickActions.pas',
   Atlas.IDE.Welcome.Page.Hosting.QuickActions.Tests in 'Atlas.IDE.Welcome\Features\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.QuickActions.Tests.pas',
   Atlas.IDE.Welcome.Page.Hosting.QuickActions.Texts in '..\Packages\Atlas.IDE.Welcome\Source\Features\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.QuickActions.Texts.pas',
-  Atlas.IDE.Welcome.Page.Hosting.Rules in '..\Packages\Atlas.IDE.Welcome\Source\Features\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.Rules.pas',
-  Atlas.IDE.Welcome.Page.Hosting.Rules.Tests in 'Atlas.IDE.Welcome\Features\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.Rules.Tests.pas',
   Atlas.IDE.Welcome.Page.Hosting.SearchBox in '..\Packages\Atlas.IDE.Welcome\Source\Features\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.SearchBox.pas',
   Atlas.IDE.Welcome.Page.Hosting.SearchBox.Tests in 'Atlas.IDE.Welcome\Features\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.SearchBox.Tests.pas',
   Atlas.IDE.Welcome.Page.Hosting.Setup in '..\Packages\Atlas.IDE.Welcome\Source\Features\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.Setup.pas',

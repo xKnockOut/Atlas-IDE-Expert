@@ -5296,8 +5296,6 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Welcome\Source\Features\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.QuickActions.pas"/>
         <DCCReference Include="Atlas.IDE.Welcome\Features\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.QuickActions.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Welcome\Source\Features\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.QuickActions.Texts.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Welcome\Source\Features\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.Rules.pas"/>
-        <DCCReference Include="Atlas.IDE.Welcome\Features\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.Rules.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Welcome\Source\Features\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.SearchBox.pas"/>
         <DCCReference Include="Atlas.IDE.Welcome\Features\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.SearchBox.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Welcome\Source\Features\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.Setup.pas"/>
