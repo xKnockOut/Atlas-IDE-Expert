@@ -63,7 +63,6 @@ uses
   Atlas.IDE.VersionControl.LineChanges.Providers.Plan,
   Atlas.IDE.VersionControl.LineChanges.Providers.Staging,
   Atlas.IDE.VersionControl.LineChanges.Providers.Watch,
-  Atlas.IDE.VersionControl.Shelf.Hosting.Service,
   Atlas.IDE.VersionControl.Shell.Engine,
   Atlas.IDE.VersionControl.Shell.Settings;
 
@@ -202,8 +201,6 @@ begin
     end;
   Result.Elements := FirstOf(IAtlasEditorElements) as IAtlasEditorElements;
   Result.CodeEdits := CodeEdits;
-  Result.Shelf.Ready := TAtlasIdeShelf.Installed;
-  Result.Shelf.Take := TAtlasIdeShelf.Take;
   Result.Message := AMessage;
 end;
 

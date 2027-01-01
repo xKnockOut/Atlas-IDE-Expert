@@ -17,7 +17,8 @@ uses
   Atlas.VersionControl.Repository.Contract.Comparison,
   Atlas.IDE.VersionControl.LineChanges.Contract.Comparison,
   Atlas.IDE.VersionControl.LineChanges.Contract.Staging,
-  Atlas.IDE.VersionControl.LineChanges.Contract.Watch;
+  Atlas.IDE.VersionControl.LineChanges.Contract.Watch,
+  Atlas.Plugin.Diagnostics.MainThread;
 
 type
   /// <summary>AWork im Hintergrund, ADone danach im Hauptthread; False, wenn nichts gestartet wurde.</summary>
@@ -58,6 +59,8 @@ type
     end;
   private
     FSources: TAtlasLineHeadSources;
+    /// <summary>Gilt für die jetzige Datei; nach Reset oder Freigabe verfällt, was darauf wartet.</summary>
+    FAlive: IAtlasRequestAlive;
     /// <summary>Basis, deren Fehlen schon gemeldet ist.</summary>
     FMissingBase: string;
     FLines: TArray<string>;
@@ -77,7 +80,7 @@ type
     /// <summary>Titel und Basis zum gelesenen Stand; meldet einmal, wenn es ABase nicht gibt.</summary>
     procedure StoreBase(AFallback: Boolean; const ABase: TAtlasVcsBase; AKind: TAtlasVcsKind);
   public
-    /// <summary>Leerer Stand, der über ASources liest; ein früheres Ergebnis verfällt.</summary>
+    /// <summary>Leerer Stand, der über ASources liest.</summary>
     constructor Create(const ASources: TAtlasLineHeadSources);
     /// <inheritdoc/>
     destructor Destroy; override;
@@ -127,10 +130,6 @@ const
   /// <summary>Basen, die sich bewegen, ohne dass sich die Arbeitskopie ändert.</summary>
   cMovingBases = [TAtlasVcsBaseKind.Upstream, TAtlasVcsBaseKind.Branch, TAtlasVcsBaseKind.BranchPoint];
 
-var
-  /// <summary>Jedes Lesen merkt sich den Lauf; nach Reset oder Freigabe verfällt sein Ergebnis.</summary>
-  GRun: Integer;
-
 /// <summary>Haben AFirst und ASecond dieselben Zeilen?</summary>
 function SameLines(const AFirst, ASecond: TArray<string>): Boolean;
 var
@@ -160,20 +159,21 @@ end;
 constructor TAtlasLineHead.Create(const ASources: TAtlasLineHeadSources);
 begin
   inherited Create;
-  Inc(GRun);
+  FAlive := TAtlasRequestAlive.Create;
   FSources := ASources;
 end;
 
 destructor TAtlasLineHead.Destroy;
 begin
   // Ergebnisse, die noch unterwegs sind, verfallen.
-  Inc(GRun);
+  FAlive.Kill;
   inherited Destroy;
 end;
 
 procedure TAtlasLineHead.Reset;
 begin
-  Inc(GRun);
+  FAlive.Kill;
+  FAlive := TAtlasRequestAlive.Create;
   FLines := nil;
   FTitle := '';
   FBase := '';
@@ -222,7 +222,7 @@ var
   mVcs: IAtlasVersionControl;
   mFileName: string;
   mDone: TProc;
-  mRun: Integer;
+  mAlive: IAtlasRequestAlive;
   mSources: TAtlasLineHeadSources;
   mBase: TAtlasVcsBase;
   mMainBranch: string;
@@ -232,7 +232,7 @@ begin
   mVcs := AVcs;
   mFileName := AFileName;
   mDone := ADone;
-  mRun := GRun;
+  mAlive := FAlive;
   mSources := FSources;
   mBase := mSources.Comparison.Current;
   mMainBranch := mSources.Comparison.MainBranch;
@@ -263,7 +263,7 @@ begin
     procedure
     begin
       // Gleicher Lauf: Das Objekt lebt noch und gilt für dieselbe Datei.
-      if (mRun = GRun) and Store(mRead, mBase, mVcs.Kind) then
+      if mAlive.Alive and Store(mRead, mBase, mVcs.Kind) then
       begin
         mDone();
       end;

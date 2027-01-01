@@ -26,6 +26,12 @@ type
     class procedure ApplySettings; static;
     /// <summary>Das Thema der IDE hat gewechselt.</summary>
     class procedure ThemeChanged; static;
+    /// <summary>Werden Merge-Konflikte angezeigt?</summary>
+    class function ConflictsEnabled: Boolean; static;
+    /// <summary>Zum nächsten Konfliktblock.</summary>
+    class procedure GoToNextConflict; static;
+    /// <summary>Zeigt die Liste der Dateien mit Konflikt.</summary>
+    class procedure ShowConflicts; static;
   end;
 
 implementation
@@ -36,6 +42,12 @@ uses
   Atlas.IDE.VersionControl.Shell.ConflictServices,
   Atlas.IDE.VersionControl.Shell.FeatureServices,
   Atlas.IDE.VersionControl.Shell.LineComparison;
+
+var
+  /// <summary>Leiste über erzeugten Dateien; nil, solange der Teil steht.</summary>
+  GGenerated: TAtlasIdeGeneratedFiles;
+  /// <summary>Merge-Konflikte; nil, solange der Teil steht.</summary>
+  GConflicts: TAtlasIdeConflicts;
 
 /// <summary>Leiste über erzeugten Dateien (#3855): der Dienst AVcs und die Textänderungen von Base.</summary>
 function GeneratedFiles(const AVcs: IAtlasVcsService): TAtlasGeneratedFilesServices;
@@ -50,29 +62,62 @@ class procedure TAtlasVcsShellEditorFeatures.Start(const AScope: IAtlasModuleSco
   const AMessage: TProc<string>);
 begin
   TAtlasVcsShellLineComparison.Start(AScope, AVcs, AMessage);
-  TAtlasIdeGeneratedFiles.Install(GeneratedFiles(AVcs));
-  TAtlasIdeConflicts.Install(ConflictServices(AVcs, AMessage));
+  GGenerated := TAtlasIdeGeneratedFiles.Create(GeneratedFiles(AVcs));
+  GConflicts := TAtlasIdeConflicts.Create(ConflictServices(AVcs, AMessage));
 end;
 
 class procedure TAtlasVcsShellEditorFeatures.Stop;
 begin
-  TAtlasIdeConflicts.Uninstall;
+  FreeAndNil(GConflicts);
   TAtlasVcsShellLineComparison.Stop;
-  TAtlasIdeGeneratedFiles.Uninstall;
+  FreeAndNil(GGenerated);
 end;
 
 class procedure TAtlasVcsShellEditorFeatures.ApplySettings;
 begin
   TAtlasVcsShellLineComparison.ApplySettings;
-  TAtlasIdeGeneratedFiles.ApplySettings;
-  TAtlasIdeConflicts.ApplySettings;
+  if GGenerated <> nil then
+  begin
+    GGenerated.ApplySettings;
+  end;
+  if GConflicts <> nil then
+  begin
+    GConflicts.ApplySettings;
+  end;
 end;
 
 class procedure TAtlasVcsShellEditorFeatures.ThemeChanged;
 begin
   TAtlasVcsShellLineComparison.ThemeChanged;
-  TAtlasIdeGeneratedFiles.ThemeChanged;
-  TAtlasIdeConflicts.ThemeChanged;
+  if GGenerated <> nil then
+  begin
+    GGenerated.ThemeChanged;
+  end;
+  if GConflicts <> nil then
+  begin
+    GConflicts.ThemeChanged;
+  end;
+end;
+
+class function TAtlasVcsShellEditorFeatures.ConflictsEnabled: Boolean;
+begin
+  Result := (GConflicts <> nil) and GConflicts.Enabled;
+end;
+
+class procedure TAtlasVcsShellEditorFeatures.GoToNextConflict;
+begin
+  if GConflicts <> nil then
+  begin
+    GConflicts.GoToNext;
+  end;
+end;
+
+class procedure TAtlasVcsShellEditorFeatures.ShowConflicts;
+begin
+  if GConflicts <> nil then
+  begin
+    GConflicts.ShowList;
+  end;
 end;
 
 end.

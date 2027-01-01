@@ -15,6 +15,7 @@ uses
   System.Types,
   System.Generics.Collections,
   Atlas.Text.ConflictMarkers.Contract,
+  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.IDE.VersionControl.Conflicts.Contract,
   Atlas.IDE.VersionControl.Conflicts.Hosting.Services;
 
@@ -41,6 +42,8 @@ type
     /// IDE gelösten Konflikt in einem SVN-External zeigt die Marke der Wurzel nicht.</summary>
     cRecheckMs = 60000;
   private
+    /// <summary>Gilt, solange es die Liste gibt; was später kommt, prüft es zuerst.</summary>
+    FAlive: IAtlasRequestAlive;
     /// <summary>Dienste des Features.</summary>
     FServices: TAtlasConflictServices;
     /// <summary>Linksklick auf das Feld.</summary>
@@ -126,16 +129,11 @@ uses
   ToolsAPI,
   Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Status.Contract,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Files.Service,
   Atlas.IDE.VersionControl.Conflicts.Hosting.Captions,
   Atlas.IDE.VersionControl.Conflicts.Hosting.Texts;
-
-var
-  /// <summary>Zählt jede freigegebene Liste; Ergebnisse einer älteren verfallen.</summary>
-  GGeneration: Integer;
 
 /// <summary>ADone in einem eigenen Schritt der Nachrichtenschleife: Eine Rückfrage darin läuft in eigener
 /// Nachrichtenschleife, währenddessen kann das Modul enden, und wer das Ergebnis gerade ausliefert, wäre weg.
@@ -170,6 +168,7 @@ constructor TAtlasIdeConflictFiles.Create(const AServices: TAtlasConflictService
   const AOnClick, AOnContext: TProc<TPoint>);
 begin
   inherited Create;
+  FAlive := TAtlasRequestAlive.Create;
   FServices := AServices;
   FOnClick := AOnClick;
   FOnContext := AOnContext;
@@ -180,7 +179,7 @@ end;
 destructor TAtlasIdeConflictFiles.Destroy;
 begin
   // Ein Ergebnis, das noch unterwegs ist, verfällt; Base hält danach keinen Klick mehr (Regel 3).
-  Inc(GGeneration);
+  FAlive.Kill;
   if FShown <> '' then
   begin
     SetStatus('');
@@ -246,7 +245,7 @@ var
   mFolders: TArray<string>;
   mKnown, mLooked: TArray<TAtlasConflictCopy>;
   mForced, mFinished: Boolean;
-  mGeneration: Integer;
+  mAlive: IAtlasRequestAlive;
   mWaiting: TArray<TProc>;
 begin
   if FBusy then
@@ -258,7 +257,7 @@ begin
   mFolders := ProjectFolders;
   mKnown := FCopies;
   mForced := FForced;
-  mGeneration := GGeneration;
+  mAlive := FAlive;
   mWaiting := FWaiting.ToArray;
   if FForced then
   begin
@@ -277,7 +276,7 @@ begin
     var
       mDone: TProc;
     begin
-      if mGeneration <> GGeneration then
+      if not mAlive.Alive then
       begin
         Exit;
       end;

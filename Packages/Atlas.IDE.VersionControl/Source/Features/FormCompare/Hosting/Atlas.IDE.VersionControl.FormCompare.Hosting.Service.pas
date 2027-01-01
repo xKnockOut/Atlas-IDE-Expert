@@ -2,65 +2,36 @@
 /// anzeigen.</summary>
 /// <remarks>
 /// Fenster „Atlas-Formularvergleich“ (#2583) in der IDE:
-/// - ShowWindow zeigt das Fenster für das Formular im Editor bzw. im Designer und vergleicht es mit der gewählten
+/// - Show zeigt das Fenster für das Formular im Editor bzw. im Designer und vergleicht es mit der gewählten
 ///   Basis. Ohne aktuelles Formular bleibt das zuletzt verglichene.
 /// - Die Fassung der Basis kommt im Hintergrund aus der Versionsverwaltung, der aktuelle Stand aus Designer, Editor
 ///   oder von der Platte; den Vergleich macht der Server (atlas.server.compareForms). Eine Antwort nach einer neueren
 ///   Anfrage oder nach dem Abmelden fällt weg.
 /// - Doppelklick wählt die Komponente im Designer; geht das nicht (entfernt, Designer-Modul aus), steht es in der
 ///   Statuszeile. „Textvergleich …“ zeigt dieselben Fassungen als Text.
-/// - Dienste reicht die Shell als TAtlasFormCompareServices herein und nimmt sie beim Abmelden zurück (Regel 3).
+/// - Dienste reicht die Shell als TAtlasFormCompareServices herein und gibt das Fenster beim Abmelden frei
+///   (Regel 3).
 /// Nur im Hauptthread.</remarks>
 unit Atlas.IDE.VersionControl.FormCompare.Hosting.Service;
 
 interface
 
 uses
-  Atlas.IDE.VersionControl.FormCompare.Contract;
-
-type
-  /// <summary>Fenster „Atlas-Formularvergleich“ in der IDE: anmelden, zeigen, abmelden.</summary>
-  TAtlasIdeFormCompare = class
-  private class var
-    FState: TObject;
-  public
-    /// <summary>Meldet das Fenster mit den Diensten AServices an.</summary>
-    class procedure Install(const AServices: TAtlasFormCompareServices); static;
-    /// <summary>Gibt Zustand und Fenster frei; spätere Antworten erreichen nichts mehr.</summary>
-    class procedure Uninstall; static;
-    /// <summary>Ist das Fenster angemeldet?</summary>
-    class function Installed: Boolean; static;
-    /// <summary>Zeigt das Fenster und vergleicht das aktuelle Formular.</summary>
-    class procedure ShowWindow; static;
-    /// <summary>Wendet das IDE-Thema auf das Fenster an.</summary>
-    class procedure ThemeChanged; static;
-  end;
-
-implementation
-
-uses
   System.SysUtils,
-  Vcl.Forms,
-  Atlas.Text.PathKeys,
+  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.ToolsApi.Windows.FrameDock,
-  Atlas.VersionControl.Repository.Contract,
-  Atlas.VersionControl.Repository.Contract.Comparison,
-  Atlas.IDE.VersionControl.FormCompare.Hosting.View,
+  Atlas.IDE.VersionControl.FormCompare.Contract,
   Atlas.IDE.VersionControl.FormCompare.Hosting.Frame,
   Atlas.IDE.VersionControl.FormCompare.Hosting.Texts;
 
-const
-  /// <summary>Kennung des Fensters im Desktop der IDE.</summary>
-  cIdentifier = 'AtlasFormCompare';
-  /// <summary>Grenze für eine hängende Verbindung. Einen zu langen Vergleich bricht vorher der Server ab, nach
-  /// requestTimeoutMs (Vorgabe 10 Sekunden).</summary>
-  cCompareTimeoutMs = 60000;
-
 type
-  TFormCompareWindow = class
+  /// <summary>Fenster „Atlas-Formularvergleich“ in der IDE; gehört der Shell.</summary>
+  TAtlasIdeFormCompare = class
   private
     FServices: TAtlasFormCompareServices;
     FDock: TAtlasFrameDock;
+    /// <summary>Gilt, solange es das Fenster gibt; was später kommt, prüft es zuerst.</summary>
+    FAlive: IAtlasRequestAlive;
     /// <summary>Verglichenes Formular; '' vor dem ersten.</summary>
     FFormFile: string;
     /// <summary>Beide Fassungen des letzten Vergleichs, für den Textvergleich.</summary>
@@ -80,30 +51,45 @@ type
     procedure LoadBranches;
     procedure ShowComponent(Sender: TObject; const AChange: TAtlasFormChange);
   public
+    /// <summary>Meldet das Fenster mit den Diensten AServices an.</summary>
     constructor Create(const AServices: TAtlasFormCompareServices);
+    /// <summary>Gibt das Fenster frei; spätere Antworten erreichen nichts mehr.</summary>
     destructor Destroy; override;
+    /// <summary>Zeigt das Fenster und vergleicht das aktuelle Formular.</summary>
     procedure Show;
     /// <summary>Aktuelles Formular mit der gewählten Basis vergleichen.</summary>
     procedure Refresh;
+    /// <summary>Wendet das IDE-Thema auf das Fenster an.</summary>
     procedure ApplyTheme;
   end;
 
-var
-  /// <summary>Wechselt, sobald ein Fenster entsteht oder geht: Eine Antwort prüft sie, bevor sie das Objekt anfasst.
-  /// </summary>
-  GGeneration: Integer;
+implementation
+
+uses
+  Vcl.Forms,
+  Atlas.Text.PathKeys,
+  Atlas.VersionControl.Repository.Contract,
+  Atlas.VersionControl.Repository.Contract.Comparison,
+  Atlas.IDE.VersionControl.FormCompare.Hosting.View;
+
+const
+  /// <summary>Kennung des Fensters im Desktop der IDE.</summary>
+  cIdentifier = 'AtlasFormCompare';
+  /// <summary>Grenze für eine hängende Verbindung. Einen zu langen Vergleich bricht vorher der Server ab, nach
+  /// requestTimeoutMs (Vorgabe 10 Sekunden).</summary>
+  cCompareTimeoutMs = 60000;
 
 function UiText(AId: TAtlasFormCompareTextId): string;
 begin
   Result := TAtlasFormCompareTexts.Text(AId);
 end;
 
-{ TFormCompareWindow }
+{ TAtlasIdeFormCompare }
 
-constructor TFormCompareWindow.Create(const AServices: TAtlasFormCompareServices);
+constructor TAtlasIdeFormCompare.Create(const AServices: TAtlasFormCompareServices);
 begin
   inherited Create;
-  Inc(GGeneration);
+  FAlive := TAtlasRequestAlive.Create;
   FServices := AServices;
   FDock := TAtlasFrameDock.Create(cIdentifier,
     function: string
@@ -116,12 +102,12 @@ begin
     end);
 end;
 
-destructor TFormCompareWindow.Destroy;
+destructor TAtlasIdeFormCompare.Destroy;
 var
   mFrame: TAtlasFormCompareFrame;
 begin
   // Spätere Antworten erreichen das Objekt nicht mehr; den Frame kann die IDE länger halten.
-  Inc(GGeneration);
+  FAlive.Kill;
   mFrame := Frame;
   if mFrame <> nil then
   begin
@@ -133,19 +119,19 @@ begin
   inherited;
 end;
 
-function TFormCompareWindow.Frame: TAtlasFormCompareFrame;
+function TAtlasIdeFormCompare.Frame: TAtlasFormCompareFrame;
 begin
   Result := TAtlasFormCompareFrame(FDock.Frame);
 end;
 
-procedure TFormCompareWindow.Wire(AFrame: TAtlasFormCompareFrame);
+procedure TAtlasIdeFormCompare.Wire(AFrame: TAtlasFormCompareFrame);
 begin
   AFrame.OnRefresh := RefreshClick;
   AFrame.OnTextCompare := TextCompareClick;
   AFrame.OnShowComponent := ShowComponent;
 end;
 
-procedure TFormCompareWindow.Show;
+procedure TAtlasIdeFormCompare.Show;
 begin
   if FDock.Show <> nil then
   begin
@@ -153,12 +139,12 @@ begin
   end;
 end;
 
-procedure TFormCompareWindow.ApplyTheme;
+procedure TAtlasIdeFormCompare.ApplyTheme;
 begin
   FDock.ApplyTheme;
 end;
 
-procedure TFormCompareWindow.Say(AState: TAtlasFormCompareState; AMessage: TAtlasFormCompareTextId);
+procedure TAtlasIdeFormCompare.Say(AState: TAtlasFormCompareState; AMessage: TAtlasFormCompareTextId);
 begin
   if Frame <> nil then
   begin
@@ -166,12 +152,12 @@ begin
   end;
 end;
 
-procedure TFormCompareWindow.Refresh;
+procedure TAtlasIdeFormCompare.Refresh;
 var
   mCurrent: string;
   mBase: TAtlasVcsBase;
   mRequest: Integer;
-  mGeneration: Integer;
+  mAlive: IAtlasRequestAlive;
 begin
   if Frame = nil then
   begin
@@ -179,7 +165,7 @@ begin
   end;
   Inc(FRequest);
   mRequest := FRequest;
-  mGeneration := GGeneration;
+  mAlive := FAlive;
   mCurrent := FServices.CurrentForm();
   if mCurrent <> '' then
   begin
@@ -208,7 +194,7 @@ begin
     if not FServices.LoadVersion(FFormFile, mBase,
       procedure(const AVersion: TAtlasFormVersion)
       begin
-        if mGeneration = GGeneration then
+        if mAlive.Alive then
         begin
           VersionArrived(mRequest, AVersion);
         end;
@@ -219,9 +205,9 @@ begin
   end;
 end;
 
-procedure TFormCompareWindow.VersionArrived(ARequest: Integer; const AVersion: TAtlasFormVersion);
+procedure TAtlasIdeFormCompare.VersionArrived(ARequest: Integer; const AVersion: TAtlasFormVersion);
 var
-  mGeneration: Integer;
+  mAlive: IAtlasRequestAlive;
   mBase: TAtlasVcsBase;
 begin
   if (ARequest <> FRequest) or (Frame = nil) then
@@ -236,11 +222,11 @@ begin
   end;
   FOld := AVersion.Content;
   FNew := FServices.CurrentContent(FFormFile);
-  mGeneration := GGeneration;
+  mAlive := FAlive;
   if not FServices.Run(FServices.Comparison.Command, FServices.Comparison.Arguments(FOld, FNew), cCompareTimeoutMs,
     procedure(AAnswer: string)
     begin
-      if mGeneration = GGeneration then
+      if mAlive.Alive then
       begin
         AnswerArrived(ARequest, AAnswer);
       end;
@@ -250,7 +236,7 @@ begin
   end;
 end;
 
-procedure TFormCompareWindow.AnswerArrived(ARequest: Integer; const AAnswer: string);
+procedure TAtlasIdeFormCompare.AnswerArrived(ARequest: Integer; const AAnswer: string);
 var
   mChanges: TAtlasFormChanges;
 begin
@@ -272,36 +258,36 @@ begin
   end;
 end;
 
-procedure TFormCompareWindow.RefreshClick(Sender: TObject);
+procedure TAtlasIdeFormCompare.RefreshClick(Sender: TObject);
 begin
   Refresh;
 end;
 
-procedure TFormCompareWindow.TextCompareClick(Sender: TObject);
+procedure TAtlasIdeFormCompare.TextCompareClick(Sender: TObject);
 begin
   FServices.CompareText(Frame.Heading.Caption, TAtlasFormCompareView.VersionText(FServices.Comparison, FOld),
     TAtlasFormCompareView.VersionText(FServices.Comparison, FNew));
 end;
 
-procedure TFormCompareWindow.LoadBranches;
+procedure TAtlasIdeFormCompare.LoadBranches;
 var
   mFormFile: string;
-  mGeneration: Integer;
+  mAlive: IAtlasRequestAlive;
 begin
   mFormFile := FFormFile;
-  mGeneration := GGeneration;
+  mAlive := FAlive;
   FServices.LoadBranches(mFormFile,
     procedure(ABranches: TArray<string>)
     begin
       // Inzwischen ein anderes Formular: Dessen Branches hat Refresh selbst angefragt.
-      if (mGeneration = GGeneration) and (Frame <> nil) and TPathKeys.Same(mFormFile, FFormFile) then
+      if mAlive.Alive and (Frame <> nil) and TPathKeys.Same(mFormFile, FFormFile) then
       begin
         Frame.SetBranches(ABranches);
       end;
     end);
 end;
 
-procedure TFormCompareWindow.ShowComponent(Sender: TObject; const AChange: TAtlasFormChange);
+procedure TAtlasIdeFormCompare.ShowComponent(Sender: TObject; const AChange: TAtlasFormChange);
 var
   mComponent: string;
 begin
@@ -309,40 +295,6 @@ begin
     not FServices.SelectComponent(FFormFile, mComponent, AChange.PropertyName) then
   begin
     Frame.ShowNotice(TAtlasFormCompareTexts.Fmt(TAtlasFormCompareTextId.NotSelected, [AChange.Component]));
-  end;
-end;
-
-{ TAtlasIdeFormCompare }
-
-class procedure TAtlasIdeFormCompare.Install(const AServices: TAtlasFormCompareServices);
-begin
-  FreeAndNil(FState);
-  FState := TFormCompareWindow.Create(AServices);
-end;
-
-class procedure TAtlasIdeFormCompare.Uninstall;
-begin
-  FreeAndNil(FState);
-end;
-
-class function TAtlasIdeFormCompare.Installed: Boolean;
-begin
-  Result := FState <> nil;
-end;
-
-class procedure TAtlasIdeFormCompare.ShowWindow;
-begin
-  if FState <> nil then
-  begin
-    TFormCompareWindow(FState).Show;
-  end;
-end;
-
-class procedure TAtlasIdeFormCompare.ThemeChanged;
-begin
-  if FState <> nil then
-  begin
-    TFormCompareWindow(FState).ApplyTheme;
   end;
 end;
 

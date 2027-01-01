@@ -454,7 +454,6 @@ Atlas.IDE.Tracker.Issues.Hosting.TileView
 Atlas.IDE.Tracker.Issues.Hosting.UnitCountLens
 Atlas.IDE.VersionControl.Branching.Hosting.Flow
 Atlas.IDE.VersionControl.BranchOverview.Hosting.Flow
-Atlas.IDE.VersionControl.BranchOverview.Hosting.Window
 Atlas.IDE.VersionControl.CommitSplit.Hosting.Flow
 Atlas.IDE.VersionControl.Conflicts.Hosting.Actions
 Atlas.IDE.VersionControl.Conflicts.Hosting.BuildStop
@@ -465,7 +464,6 @@ Atlas.IDE.VersionControl.Conflicts.Hosting.Services
 Atlas.IDE.VersionControl.FormCompare.Hosting.Service
 Atlas.IDE.VersionControl.GeneratedFiles.Hosting.Bar
 Atlas.IDE.VersionControl.LineChanges.Hosting.InlineDiff
-Atlas.IDE.VersionControl.LineChanges.Hosting.Markers
 Atlas.IDE.VersionControl.LineChanges.Hosting.Paint
 Atlas.IDE.VersionControl.LocalHistory.Hosting.Flow
 Atlas.IDE.VersionControl.LocalHistory.Hosting.Lists
