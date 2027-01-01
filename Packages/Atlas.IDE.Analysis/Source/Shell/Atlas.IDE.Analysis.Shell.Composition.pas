@@ -46,7 +46,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.IDE.Analysis.Shell.SettingsSection,
+  Atlas.IDE.Analysis.Shell.SettingsParts,
   Atlas.Text.Product.Version,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.Plugin.Diagnostics.Guard,
@@ -410,14 +410,6 @@ end;
 
 { Anmelden }
 
-/// <summary>Abschnitte des Moduls im Optionsdialog (#1456): ab der Anmeldung, damit sich das Modul auch
-/// ausgeschaltet einstellen lässt.</summary>
-procedure ProvideSettingsSections;
-begin
-  TAtlasAnalysisSettingsSection.ProvideIn(GScope);
-  TAtlasAnalysisEditorSection.ProvideIn(GScope);
-end;
-
 /// <summary>Modul anmelden und seine Beiträge bereitstellen; False, wenn Base fehlt oder die Vertragsversion
 /// nicht passt.</summary>
 function RegisterModule: Boolean;
@@ -442,7 +434,7 @@ begin
   GScope.Provide(IAtlasMenuSource, mRef);
   GScope.Provide(IAtlasAppliesSettings, mRef);
   GScope.Provide(IAtlasFollowsTheme, mRef);
-  ProvideSettingsSections;
+  ProvideSettings(GScope);
   ProvideUnitProfileSections(GScope);
   GModule := mModule;
   Result := True;

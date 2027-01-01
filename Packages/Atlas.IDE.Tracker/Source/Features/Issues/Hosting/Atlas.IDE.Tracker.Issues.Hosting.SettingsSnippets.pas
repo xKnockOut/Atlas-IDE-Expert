@@ -5,7 +5,7 @@
 /// Tabelle mit Name und Text, darunter die gewählte Zeile und die Knöpfe
 /// „Hinzufügen“, „Entfernen“ und „Vorgaben“. Die Zeilen und alle Grenzen hält
 /// TAtlasTrackerSnippetTable.</remarks>
-unit Atlas.IDE.Tracker.Shell.SettingsSnippets;
+unit Atlas.IDE.Tracker.Issues.Hosting.SettingsSnippets;
 
 interface
 
@@ -14,7 +14,7 @@ uses
   Vcl.Controls,
   Vcl.StdCtrls,
   Vcl.ComCtrls,
-  Atlas.IDE.Tracker.Shell.SettingsRows,
+  Atlas.IDE.Tracker.Issues.Hosting.SettingsRows,
   Atlas.IDE.Tracker.Issues.Contract.SettingsTables;
 
 type
@@ -75,7 +75,7 @@ uses
   Atlas.Vcl.Controls.ListView,
   Atlas.Vcl.Controls.ListView.Rows,
   System.SysUtils,
-  Atlas.IDE.Tracker.Shell.Texts,
+  Atlas.IDE.Tracker.Issues.Hosting.SettingsTexts,
   Atlas.IDE.Tracker.Issues.Contract.CommentAssist;
 
 const

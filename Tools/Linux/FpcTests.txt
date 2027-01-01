@@ -2277,6 +2277,7 @@ Atlas.IDE.Analysis.Shell.Texts.Tests
 Atlas.IDE.Analysis.Shell.Throttles.Tests
 Atlas.IDE.Analysis.SymbolPath.Hosting.Texts.Tests
 Atlas.IDE.Analysis.MetricsLens.Internals.Texts.Tests
+Atlas.IDE.Analysis.MetricsLens.Hosting.Texts.Tests
 Atlas.IDE.Analysis.MetricsLens.Internals.Caption.Tests
 Atlas.IDE.Analysis.MetricsLens.Providers.Captions.Tests
 Atlas.IDE.Analysis.Architecture.Providers.Grouping.Tests
@@ -2463,6 +2464,7 @@ Atlas.IDE.Tests.Testing.Internals.Texts.Tests
 Atlas.IDE.Tests.Testing.Hosting.Texts.Tests
 Atlas.IDE.Tests.Shell.Settings.Tests
 Atlas.IDE.Tests.Shell.Texts.Tests
+Atlas.IDE.Tests.Testing.Hosting.SettingsTexts.Tests
 Atlas.IDE.Tracker.Shell.Texts.Tests
 Atlas.IDE.Tracker.Issues.Internals.Texts.Tests
 Atlas.IDE.Tracker.Issues.Internals.TestResults.Tests

@@ -14,7 +14,7 @@
 /// Statusfeldes statt der Labels an. Dazu der verknüpfte Branch beim Beginnen
 /// (#2138) und der Pull Request beim Beenden (#2136): vorab angehakt, Ziel,
 /// Textvorlage (ungekürzt gespeichert) und Entwurf.</remarks>
-unit Atlas.IDE.Tracker.Shell.SettingsWorkflow;
+unit Atlas.IDE.Tracker.Issues.Hosting.SettingsWorkflow;
 
 interface
 
@@ -25,7 +25,7 @@ uses
   Atlas.Plugin.Settings.Contract.Store,
   Atlas.Vcl.Options.ChoiceBox,
   Atlas.IDE.Tracker.Issues.Hosting.ValueBox,
-  Atlas.IDE.Tracker.Shell.SettingsRows,
+  Atlas.IDE.Tracker.Issues.Hosting.SettingsRows,
   Atlas.IDE.Tracker.Issues.Contract.ValueSet;
 
 type
@@ -101,12 +101,10 @@ uses
   System.SysUtils, // Trim
   Vcl.Graphics,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
-  Atlas.IDE.Tracker.Shell.Texts,
+  Atlas.IDE.Tracker.Issues.Hosting.SettingsTexts,
   Atlas.Vcl.Theme.Service,
   Atlas.IDE.Tracker.Issues.Contract.Workflow,
   Atlas.IDE.Tracker.Issues.Contract.Connections,
-  Atlas.IDE.Tracker.Issues.Contract.SettingsTexts,
-  Atlas.IDE.Tracker.Issues.Providers.SettingsTexts,
   Atlas.Text.Lists;
 
 const
@@ -221,17 +219,15 @@ begin
 end;
 
 procedure TAtlasTrackerWorkflowPart.Load(const AValues: IAtlasSettingsValues);
-var
-  mTexts: IAtlasTrackerSettingsTexts;
 begin
-  mTexts := TAtlasTrackerSettingsTexts.Create;
   FView.StateField.Value := AValues.ReadString(cStateFieldKey);
   FView.AssigneeField.Value := AValues.ReadString(cAssigneeFieldKey);
   FView.StartState.Value := AValues.ReadString(cStartStateKey);
   FView.Project.Value := AValues.ReadString(cProjectKey);
   // Die unveränderte Vorgabe in der Sprache der Oberfläche (#1458); die Seite hat den gespeicherten Text geladen.
-  FView.EndComment.Text := mTexts.EndComment(AValues.ReadString(cEndCommentKey), TAtlasWorkflowStrings.English);
-  FView.ReviewComment.Text := mTexts.ReviewComment(AValues.ReadString(cReviewCommentKey),
+  FView.EndComment.Text := FHooks.Texts.EndComment(AValues.ReadString(cEndCommentKey),
+    TAtlasWorkflowStrings.English);
+  FView.ReviewComment.Text := FHooks.Texts.ReviewComment(AValues.ReadString(cReviewCommentKey),
     TAtlasWorkflowStrings.English);
 end;
 

@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Tests.Shell.SettingsSection.Tests;
+﻿unit Atlas.IDE.Tests.Testing.Hosting.SettingsSection.Tests;
 
 // Abschnitte des Moduls Tests (#1456) auf den Seiten „Compiler“, „Debuggen“ und „Editor“: Laden und Speichern
 // über die Seite und der Platz auf den Reitern.
@@ -38,7 +38,7 @@ uses
   Atlas.Plugin.Settings.TestSupport,
   Atlas.IDE.Base.Settings.Hosting.Page,
   Atlas.IDE.Base.Settings.Hosting.Page.TestSupport,
-  Atlas.IDE.Tests.Shell.SettingsSection,
+  Atlas.IDE.Tests.Testing.Hosting.SettingsSection,
   Atlas.IDE.Tests.Testing.Internals.Settings;
 
 { TTestsSettingsSectionTests }

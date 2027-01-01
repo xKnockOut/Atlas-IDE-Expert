@@ -65,14 +65,16 @@ uses
   Atlas.IDE.Editor.Hide.Hosting.Popup,
   Atlas.IDE.Base.Settings.Hosting.Page,
   Atlas.IDE.Base.Settings.Hosting.Page.TestSupport,
-  Atlas.IDE.Analysis.Shell.SettingsSection,
-  Atlas.IDE.Tests.Shell.SettingsSection,
+  Atlas.IDE.Analysis.MetricsLens.Hosting.SettingsSection,
+  Atlas.IDE.Tests.Testing.Hosting.SettingsSection,
   Atlas.IDE.Bookmarks.Marks.Hosting.SettingsSection,
   Atlas.IDE.Debugger.Debug.Hosting.SettingsSection,
   Atlas.IDE.Rules.Shell.SettingsSection,
   Atlas.IDE.Assistants.Access.Hosting.SettingsSection,
   Atlas.IDE.Assistants.Ai.Hosting.SettingsSection,
-  Atlas.IDE.Tracker.Shell.SettingsSection,
+  Atlas.IDE.Tracker.Issues.Hosting.SettingsSection.TestSupport,
+  Atlas.IDE.Base.Core.SettingsSection,
+  Atlas.IDE.Base.Foundation.SettingsSections,
   Atlas.IDE.Editor.Settings.Hosting.ViewSection,
   Atlas.IDE.Editor.Settings.Hosting.CodeSection,
   Atlas.IDE.Editor.Completion.Hosting.SettingsSection,
@@ -313,7 +315,7 @@ begin
   mWelcome := ProvideWelcomeSettings;
   // Zeilen der Module (#1456): Code Lens an Testmethoden, Notizen und Lesezeichen; dazu Threads im Quelltext
   // (Debugger, #852), „Wer gibt das frei?“ (Prüfregeln, #1877) und Mutationslauf (Tests, #1460).
-  mModules := ProvideSections([TAtlasTestsEditorSection, TAtlasBookmarksEditorSection, TAtlasAnalysisEditorSection,
+  mModules := ProvideSections([TAtlasTestsEditorSection, TAtlasBookmarksEditorSection, TAtlasMetricsLensSettingsSection,
     TAtlasDebugSettingsSection, TAtlasRulesEditorSection, TAtlasTestsCompilerSection,
     // Blockende, uses abblenden, Unterstreichung und die übrigen Zeilen des Moduls Editor (#1455).
     TAtlasEditorViewSection, TAtlasEditorCodeSection,
@@ -321,9 +323,10 @@ begin
     TAtlasEditorCompletionSection,
     // Änderungsmarken der KI-Assistenten (#2616).
     TAtlasAssistantsAccessSection,
-    TAtlasAssistantsAiSection,
-    // Issue-Hinweis an der unit-Zeile (#2440).
-    TAtlasTrackerSettingsSection]);
+    TAtlasAssistantsAiSection]);
+  // Issue-Hinweis an der unit-Zeile (#2440).
+  mModules := mModules + [ProvideSection(TAtlasSettingsSectionAdapter.Create('atlas.tracker', NewTrackerSection) as
+    IAtlasSettingsSection)];
   mHost := TForm.CreateNew(nil);
   try
     mPage := TAtlasSettingsPage.Create(mHost);

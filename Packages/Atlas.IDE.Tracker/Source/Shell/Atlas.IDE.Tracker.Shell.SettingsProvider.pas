@@ -1,12 +1,9 @@
-﻿/// <summary>Abschnitt „Issue-Tracker“ und Unterpunkt „Versionsverwaltung“ im Optionsdialog mit ihren Haken zur
-/// IDE.</summary>
+﻿/// <summary>Abschnitt „Issue-Tracker“ im Optionsdialog mit seinen Haken zur IDE.</summary>
 /// <remarks>
 /// Abschnitt „Issue-Tracker“ im Optionsdialog, IDE-Teil des Moduls Tracker
-/// (#1455). Atlas.IDE.Tracker.Shell.SettingsParts meldet beide über TAtlasSettingsSectionSource
-/// (IAtlasSettingsSectionProvider) und den Scope des Moduls an: Für jede Optionsseite legt
-/// TAtlasIdeTrackerSettings ein TAtlasTrackerSettingsSection mit den Haken dazu (Hooks) an.
-/// TAtlasIdeTrackerBranchSettings legt den Unterpunkt „Versionsverwaltung“
-/// (TAtlasTrackerBranchSection, #1903) nur an, solange es sie gibt.
+/// (#1455). Atlas.IDE.Tracker.Shell.SettingsParts meldet ihn über TAtlasSettingsSectionAdapter und den Scope des
+/// Moduls an: Für jede Optionsseite legt TAtlasIdeTrackerSettings ein TAtlasTrackerSettingsSection (Hosting) mit
+/// Tabellen, Regeln und den Haken dazu (Hooks) an.
 /// - Anbieter, Token und Transport kommen über IAtlasTrackerAccess aus der
 ///   Registry (stellt die Komposition des Moduls ab der Anmeldung bereit); ohne ihn keine Token und keine
 ///   Prüfung, die Seite bleibt bedienbar.
@@ -27,7 +24,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Base.Foundation.SettingsSections,
+  Atlas.Vcl.Options.Section,
   Atlas.IDE.Tracker.Issues.Contract.SettingsChecks;
 
 type
@@ -37,17 +34,9 @@ type
     FChecks: IAtlasTrackerSettingsChecks;
   public
     /// <summary>Neuer Abschnitt „Issue-Tracker“ mit seinen Haken.</summary>
-    class function NewSection: IAtlasSettingsSection; static;
+    class function NewSection: TAtlasOptionsSection; static;
     /// <summary>Beim Abmelden des Moduls: auf laufende Prüfungen warten, Ergebnisse freigeben.</summary>
     class procedure Release; static;
-  end;
-
-  /// <summary>Unterpunkt „Versionsverwaltung“ (#1903): ein neuer Abschnitt je Seite, nil ohne
-  /// Versionsverwaltung (TAtlasTrackerBranchSection.Available).</summary>
-  TAtlasIdeTrackerBranchSettings = class
-  public
-    /// <summary>Neuer Unterpunkt „Versionsverwaltung“; nil ohne sie.</summary>
-    class function NewSection: IAtlasSettingsSection; static;
   end;
 
 implementation
@@ -65,16 +54,19 @@ uses
   Atlas.IDE.Tracker.Shell.PathSuggestions,
   Atlas.IDE.Tracker.Shell.QueryAssist,
   Atlas.IDE.Tracker.Shell.Settings,
-  Atlas.IDE.Tracker.Shell.SettingsBranches,
-  Atlas.IDE.Tracker.Shell.SettingsSection,
-  Atlas.IDE.Tracker.Shell.Texts,
+  Atlas.IDE.Tracker.Issues.Hosting.SettingsSection,
+  Atlas.IDE.Tracker.Issues.Hosting.SettingsTexts,
   Atlas.IDE.Tracker.Issues.Contract.Connections,
   Atlas.IDE.Tracker.Issues.Contract.QueryTest,
   Atlas.IDE.Tracker.Issues.Contract.Projects,
   Atlas.IDE.Tracker.Issues.Contract.ValueSet,
   Atlas.IDE.Tracker.Issues.Contract.SettingsPlan,
+  Atlas.IDE.Tracker.Issues.Contract.SettingsTables,
+  Atlas.IDE.Tracker.Issues.Contract.SettingsTexts,
   Atlas.IDE.Tracker.Issues.Providers.SettingsChecks,
-  Atlas.IDE.Tracker.Issues.Providers.SettingsPlan;
+  Atlas.IDE.Tracker.Issues.Providers.SettingsPlan,
+  Atlas.IDE.Tracker.Issues.Providers.SettingsTables,
+  Atlas.IDE.Tracker.Issues.Providers.SettingsTexts;
 
 type
   /// <summary>Haken eines Abschnitts zur IDE.</summary>
@@ -179,7 +171,7 @@ end;
 
 /// <summary>Ergebnis der Prüfung für ASection; hält den Abschnitt (AKeep), bis die Antwort da ist. Eigene Routine:
 /// Der Rahmen der Haken hielte sonst den Abschnitt über seine eigenen Haken fest.</summary>
-function CheckDone(const AKeep: IAtlasSettingsSection; ASection: TAtlasTrackerSettingsSection;
+function CheckDone(const AKeep: IInterface; ASection: TAtlasTrackerSettingsSection;
   const AConnection: TAtlasTrackerConnection): TProc;
 begin
   Result :=
@@ -194,7 +186,7 @@ begin
 end;
 
 /// <summary>Wie CheckDone für „Werte vom Tracker laden“.</summary>
-function ValuesDone(const AKeep: IAtlasSettingsSection;
+function ValuesDone(const AKeep: IInterface;
   ASection: TAtlasTrackerSettingsSection): TProc<TAtlasTrackerValueSet, string>;
 begin
   Result :=
@@ -334,12 +326,13 @@ end;
 
 { TAtlasIdeTrackerSettings }
 
-class function TAtlasIdeTrackerSettings.NewSection: IAtlasSettingsSection;
+class function TAtlasIdeTrackerSettings.NewSection: TAtlasOptionsSection;
 var
   mSection: TAtlasTrackerSettingsSection;
   mAccess: IAtlasTrackerAccess;
 begin
-  mSection := TAtlasTrackerSettingsSection.Create;
+  mSection := TAtlasTrackerSettingsSection.Create(TAtlasTrackerSettingsTables.Create as IAtlasTrackerSettingsTables,
+    TAtlasTrackerSettingsTexts.Create as IAtlasTrackerSettingsTexts, Plan);
   Result := mSection;
   // Verbindung und Projekt aus der .atlas immer, Token und Prüfung nur mit dem Zugang der Kompositionswurzel.
   TAtlasTrackerSettingsWiring.WireTeam(mSection);
@@ -363,17 +356,6 @@ begin
   begin
     FChecks.Release;
     FChecks := nil;
-  end;
-end;
-
-{ TAtlasIdeTrackerBranchSettings }
-
-class function TAtlasIdeTrackerBranchSettings.NewSection: IAtlasSettingsSection;
-begin
-  Result := nil;
-  if TAtlasTrackerBranchSection.IsAvailable then
-  begin
-    Result := TAtlasTrackerBranchSection.Create;
   end;
 end;
 

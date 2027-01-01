@@ -6,7 +6,7 @@
 /// (#2436) nennt die Gruppe, die neue Kommentare in YouTrack sieht. Das „Versionsfeld“ gilt für YouTrack; leer sucht
 /// Atlas es selbst. Bei GitHub sieht jeder alle Kommentare und sind Versionen die Meilensteine: Beide Felder sind dort
 /// gesperrt.</remarks>
-unit Atlas.IDE.Tracker.Shell.SettingsProjects;
+unit Atlas.IDE.Tracker.Issues.Hosting.SettingsProjects;
 
 interface
 
@@ -18,8 +18,8 @@ uses
   Vcl.Menus,
   Atlas.IDE.Tracker.Issues.Hosting.ValueBox,
   Atlas.Vcl.Options.ChoiceBox,
-  Atlas.IDE.Tracker.Shell.SettingsPaths,
-  Atlas.IDE.Tracker.Shell.SettingsRows,
+  Atlas.IDE.Tracker.Issues.Hosting.SettingsPaths,
+  Atlas.IDE.Tracker.Issues.Hosting.SettingsRows,
   Atlas.IDE.Tracker.Issues.Contract.Projects,
   Atlas.IDE.Tracker.Issues.Contract.ValueSet,
   Atlas.IDE.Tracker.Issues.Contract.SettingsTables;
@@ -125,7 +125,7 @@ uses
   Vcl.Graphics,
   Vcl.Dialogs,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Tracker.Shell.Texts,
+  Atlas.IDE.Tracker.Issues.Hosting.SettingsTexts,
   Atlas.Vcl.Theme.Service,
   Atlas.IDE.Tracker.Issues.Hosting.Texts;
 
