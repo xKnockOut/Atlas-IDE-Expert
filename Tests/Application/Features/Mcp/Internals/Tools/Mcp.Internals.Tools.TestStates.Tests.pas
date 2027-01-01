@@ -85,7 +85,7 @@ uses
   System.SysUtils,
   System.IOUtils,
   System.JSON,
-  Atlas.Common.Compiler.Contract,
+  Atlas.Common.Process.Contract,
   Atlas.Common.Compiler.Contract.IdeBuild,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.JsonRpc.CurrentRequest,
@@ -214,7 +214,7 @@ begin
   Result.Server := FServer;
   Result.Root := TPath.Combine(FFolder, 'repo');
   Result.Adapters.NewProcess :=
-    function: ICompilerProcess
+    function: IProcessRunner
     begin
       Result := TFakeTestProgram.Create(FReport);
     end;

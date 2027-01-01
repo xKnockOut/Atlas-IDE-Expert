@@ -184,7 +184,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Common.Compiler.Contract,
+  Atlas.Common.Process.Contract,
   Atlas.Common.Findings.Output,
   Atlas.Common.Index.CacheDirectory,
   Atlas.VersionControl.Repository.Contract,
@@ -256,7 +256,7 @@ begin
 end;
 
 /// <summary>Prozessläufer der Plattform.</summary>
-function NewCompilerProcess: ICompilerProcess;
+function NewCompilerProcess: IProcessRunner;
 begin
   Result := TProcessRunner.Create;
 end;

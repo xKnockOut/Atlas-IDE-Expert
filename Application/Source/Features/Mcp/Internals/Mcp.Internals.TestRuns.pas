@@ -8,8 +8,8 @@ unit Mcp.Internals.TestRuns;
 interface
 
 uses
-  Atlas.Common.Compiler.Contract,
-  Atlas.Common.Compiler.LimitedRun,
+  Atlas.Common.Process.Contract,
+  Atlas.Common.Process.LimitedRun,
   Atlas.Common.Projects.Contract,
   Atlas.Text.TestResults,
   Mcp.Internals.TestTools,
@@ -48,7 +48,7 @@ type
     class function TargetOf(const AProject, AConfiguration, APlatform: string; const AEncodings: IFileEncodings;
       out AInfo: TProjectInfo): TMcpTestTarget; static;
     /// <summary>Startet die Test-EXE mit dem XML-Logger von DUnitX; AProcess gilt nur für diesen Lauf.</summary>
-    class function Run(const AProcess: ICompilerProcess; const ARequest: TMcpTestRunRequest): TMcpTestRun; static;
+    class function Run(const AProcess: IProcessRunner; const ARequest: TMcpTestRunRequest): TMcpTestRun; static;
   end;
 
 implementation
@@ -131,15 +131,15 @@ begin
   Result.WorkingDir := ExtractFileDir(Result.Executable);
 end;
 
-class function TMcpTestRuns.Run(const AProcess: ICompilerProcess; const ARequest: TMcpTestRunRequest): TMcpTestRun;
+class function TMcpTestRuns.Run(const AProcess: IProcessRunner; const ARequest: TMcpTestRunRequest): TMcpTestRun;
 var
   mResultFile, mListFile, mXml: string;
-  mProcess: TCompilerRequest;
+  mProcess: TProcessRequest;
   mRun: TLimitedRun;
 begin
   mResultFile := TPath.Combine(TPath.GetTempPath, Format('atlas-tests-%s.xml',
     [TGUID.NewGuid.ToString.Replace('{', '').Replace('}', '')]));
-  mProcess := Default(TCompilerRequest);
+  mProcess := Default(TProcessRequest);
   mProcess.Executable := ARequest.Target.Executable;
   mProcess.Arguments := TDUnitXCommandLine.Arguments(mResultFile, ARequest.Tests);
   mProcess.WorkingDir := ARequest.Target.WorkingDir;

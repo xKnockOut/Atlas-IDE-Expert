@@ -10,7 +10,7 @@ interface
 uses
   System.SysUtils,
   DUnitX.TestFramework,
-  Atlas.Common.Compiler.Contract,
+  Atlas.Common.Process.Contract,
   Core.ProjectBuild,
   Mcp.Contract.TestStates;
 
@@ -42,10 +42,10 @@ type
     /// <summary>Einträge im Protokoll, die die Sperrdatei nennen.</summary>
     FLogged: TArray<string>;
     /// <summary>Nachgestelltes dcc.</summary>
-    function Compile(const ARequest: TCompilerRequest; const AOnLine: TCompilerLineEvent): Integer;
+    function Compile(const ARequest: TProcessRequest; const AOnLine: TProcessLineEvent): Integer;
     /// <summary>Compiler, der Compile aufruft; eigene Routine, sonst hielte sich der Rahmen von Host selbst fest.
     /// </summary>
-    function NewCompiler: ICompilerProcess;
+    function NewCompiler: IProcessRunner;
     /// <summary>Merkt den Protokolleintrag AText, wenn er die Sperrdatei nennt.</summary>
     procedure TakeLog(const AText: string);
     /// <summary>Zugang zu dcc, Installation und Einstellungen des Tests.</summary>
@@ -142,10 +142,10 @@ const
 
 type
   /// <summary>Ein Lauf des nachgestellten dcc.</summary>
-  TCompileFunc = reference to function(const ARequest: TCompilerRequest; const AOnLine: TCompilerLineEvent): Integer;
+  TCompileFunc = reference to function(const ARequest: TProcessRequest; const AOnLine: TProcessLineEvent): Integer;
 
   /// <summary>Prozess, der jeden Lauf an eine Routine gibt.</summary>
-  TFakeCompiler = class(TInterfacedObject, ICompilerProcess)
+  TFakeCompiler = class(TInterfacedObject, IProcessRunner)
   private
     /// <summary>Beantwortet den Lauf.</summary>
     FOnRun: TCompileFunc;
@@ -153,7 +153,7 @@ type
     /// <summary>Prozess, der AOnRun ruft.</summary>
     constructor Create(const AOnRun: TCompileFunc);
     /// <summary>Gibt den Lauf weiter.</summary>
-    function Run(const ARequest: TCompilerRequest; const AOnLine: TCompilerLineEvent): Integer;
+    function Run(const ARequest: TProcessRequest; const AOnLine: TProcessLineEvent): Integer;
     /// <summary>Nichts abzubrechen.</summary>
     procedure Cancel;
   end;
@@ -162,10 +162,10 @@ type
   TFakeSink = class(TInterfacedObject, ILogSink)
   private
     /// <summary>Bekommt den Text jedes Eintrags.</summary>
-    FOnWrite: TCompilerLineEvent;
+    FOnWrite: TProcessLineEvent;
   public
     /// <summary>Protokoll, das AOnWrite ruft.</summary>
-    constructor Create(const AOnWrite: TCompilerLineEvent);
+    constructor Create(const AOnWrite: TProcessLineEvent);
     /// <summary>Gibt den Text weiter.</summary>
     procedure Write(const AEntry: TLogEntry);
   end;
@@ -194,7 +194,7 @@ begin
   FOnRun := AOnRun;
 end;
 
-function TFakeCompiler.Run(const ARequest: TCompilerRequest; const AOnLine: TCompilerLineEvent): Integer;
+function TFakeCompiler.Run(const ARequest: TProcessRequest; const AOnLine: TProcessLineEvent): Integer;
 begin
   Result := FOnRun(ARequest, AOnLine);
 end;
@@ -203,7 +203,7 @@ procedure TFakeCompiler.Cancel;
 begin
 end;
 
-constructor TFakeSink.Create(const AOnWrite: TCompilerLineEvent);
+constructor TFakeSink.Create(const AOnWrite: TProcessLineEvent);
 begin
   inherited Create;
   FOnWrite := AOnWrite;
@@ -281,7 +281,7 @@ begin
   end;
 end;
 
-function TProjectBuildTests.Compile(const ARequest: TCompilerRequest; const AOnLine: TCompilerLineEvent): Integer;
+function TProjectBuildTests.Compile(const ARequest: TProcessRequest; const AOnLine: TProcessLineEvent): Integer;
 var
   mLine: string;
 begin
@@ -298,21 +298,21 @@ begin
   end;
 end;
 
-function TProjectBuildTests.NewCompiler: ICompilerProcess;
+function TProjectBuildTests.NewCompiler: IProcessRunner;
 begin
   Result := TFakeCompiler.Create(Compile);
 end;
 
 function TProjectBuildTests.Host: TProjectBuildHost;
 var
-  mTake: TCompilerLineEvent;
+  mTake: TProcessLineEvent;
   mLogger: TLogger;
   mSink: ILogSink;
 begin
   mTake := TakeLog;
   Result := Default(TProjectBuildHost);
   Result.NewProcess :=
-    function: ICompilerProcess
+    function: IProcessRunner
     begin
       Result := NewCompiler;
     end;

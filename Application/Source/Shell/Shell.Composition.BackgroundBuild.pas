@@ -9,7 +9,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Common.Compiler.Contract,
+  Atlas.Common.Process.Contract,
   Atlas.Common.Logging.Contract,
   Core.BackgroundBuild,
   Core.Workspace.Setup;
@@ -20,7 +20,7 @@ type
   public
     /// <summary>Host mit den Installationen aus AFactories, Prozessen aus ANewProcess und dem Protokoll
     /// ALogger.</summary>
-    class function Host(const AFactories: TCoreWorkspaceFactories; const ANewProcess: TFunc<ICompilerProcess>;
+    class function Host(const AFactories: TCoreWorkspaceFactories; const ANewProcess: TFunc<IProcessRunner>;
       const ALogger: ILogger): TCoreBuildHost; static;
     /// <summary>PowerShell 7 (pwsh) aus dem Suchpfad APath, sonst die Windows PowerShell unter ASystemRoot; leer, wenn
     /// es keine gibt.</summary>
@@ -47,7 +47,7 @@ end;
 { TShellBackgroundBuild }
 
 class function TShellBackgroundBuild.Host(const AFactories: TCoreWorkspaceFactories;
-  const ANewProcess: TFunc<ICompilerProcess>; const ALogger: ILogger): TCoreBuildHost;
+  const ANewProcess: TFunc<IProcessRunner>; const ALogger: ILogger): TCoreBuildHost;
 begin
   Result := Default(TCoreBuildHost);
   Result.Factories := AFactories;

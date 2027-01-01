@@ -17,7 +17,8 @@ unit Atlas.Common.Compiler.MsBuild;
 interface
 
 uses
-  Atlas.Common.Compiler.Contract;
+  Atlas.Common.Compiler.Contract,
+  Atlas.Common.Process.Contract;
 
 type
   /// <summary>Ein Projekt, das MSBuild bauen soll.</summary>
@@ -48,7 +49,7 @@ type
     class function ResponseFile(const ACall: TMsBuildCall): string; static;
     /// <summary>Aufruf der Batch in AFolder mit dem Kommandoprozessor AShell (cmd.exe) für die Delphi-Installation
     /// unter ABdsRoot.</summary>
-    class function Request(const AFolder, AShell, ABdsRoot: string): TCompilerRequest; static;
+    class function Request(const AFolder, AShell, ABdsRoot: string): TProcessRequest; static;
     /// <summary>Meldungen des Protokolls ALog; Dateien relativ zum Projekt AProjectFile, jede Meldung einmal.
     /// Meldungen von MSBuild selbst (MSBnnnn, ohne Nummer) nur, soweit kein Fehler eines Werkzeugs sie erklärt.
     /// </summary>
@@ -253,7 +254,7 @@ begin
     Quoted('/flp:LogFile=' + cLogName + ';Verbosity=minimal;Encoding=UTF-8;NoSummary') + cBreak;
 end;
 
-class function TMsBuild.Request(const AFolder, AShell, ABdsRoot: string): TCompilerRequest;
+class function TMsBuild.Request(const AFolder, AShell, ABdsRoot: string): TProcessRequest;
 var
   mRoot: string;
 begin
@@ -262,7 +263,7 @@ begin
   begin
     mRoot := mRoot + '\';
   end;
-  Result := Default(TCompilerRequest);
+  Result := Default(TProcessRequest);
   Result.Executable := AShell;
   // Als Argument kommt der Pfad auch mit Umlauten an.
   Result.Arguments := ['/d', '/c', '.\' + cScriptName, mRoot + 'bin\rsvars.bat'];

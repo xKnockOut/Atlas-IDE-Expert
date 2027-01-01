@@ -2,7 +2,7 @@
 /// Terminate endete (#4033).</summary>
 /// <remarks>
 /// Ende eines TProcess unter Linux (#4033), gemeinsam für den Compiler-Läufer
-/// (Atlas.Linux.Compiler.Adapters.ProcessRunner) und den Läufer für git und svn (Adapters.VersionControl.LinuxRunner).
+/// (Atlas.Linux.Process.Adapters.Runner) und den Läufer für git und svn (Adapters.VersionControl.LinuxRunner).
 /// TProcess legt in FExitCode je nach Weg verschiedene Dinge ab: Running (PeekExitStatus) den rohen Status von
 /// waitpid, WaitOnExit (WaitProcess) den schon ausgewerteten Code oder nach einem Signal dessen negative Nummer.
 /// ExitCode wertet beides als rohen Status aus und liefert nach WaitOnExit für jeden Code mit gesetzten unteren sieben

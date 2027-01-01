@@ -31,8 +31,8 @@ uses
   Mcp.Internals.ProfileTools,
   Mcp.Internals.LastTests,
   Atlas.Text.TestResults.RunFile,
-  Atlas.Common.Compiler.Contract,
-  Atlas.Common.Compiler.LimitedRun,
+  Atlas.Common.Process.Contract,
+  Atlas.Common.Process.LimitedRun,
   Atlas.Common.Compiler.Contract.IdeBuild,
   Atlas.Common.Index.CacheDirectory,
   Atlas.Common.Projects.Contract,
@@ -143,7 +143,7 @@ end;
 /// <summary>Startet die Test-EXE und liefert den Bericht; EMcpToolError nach dem Zeitlimit ATimeout,
 /// EJsonRpcRequestCancelled, wenn der Client die Anfrage abbricht oder fort ist. ALines liest die Quellen der
 /// Tests.</summary>
-function RunTestExe(const AProcess: ICompilerProcess; const ALines: TMcpReadLines;
+function RunTestExe(const AProcess: IProcessRunner; const ALines: TMcpReadLines;
   const ATarget: TMcpTestTarget; const ATests: TArray<string>; ATimeout: Integer; const AInfo: TProjectInfo): string;
 var
   mRequest: TMcpTestRunRequest;

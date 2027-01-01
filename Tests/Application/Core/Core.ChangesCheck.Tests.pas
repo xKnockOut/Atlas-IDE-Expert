@@ -9,7 +9,7 @@ interface
 uses
   DUnitX.TestFramework,
   Atlas.Common.Checks.Contract.Changes,
-  Atlas.Common.Compiler.Contract,
+  Atlas.Common.Process.Contract,
   Atlas.Tests.ChangesCheckBench,
   Atlas.VersionControl.Repository.Contract,
   Core.ChangesCheck,
@@ -28,7 +28,7 @@ type
     function NewCheck(const AServices: TChangesCheckServices): TCoreChangesCheck;
     /// <summary>Dienste, deren git bzw. svn AProcess ist, mit den Antworten AStatus von "svn status" und ABase von
     /// "svn cat".</summary>
-    function ServicesWith(const AProcess: ICompilerProcess; const AStatus: string = ''; const ABase: string = ''):
+    function ServicesWith(const AProcess: IProcessRunner; const AStatus: string = ''; const ABase: string = ''):
       TChangesCheckServices;
     /// <summary>Anfrage nach der Scheibe ab AFrom des Laufs ARun, ein Schritt je Scheibe.</summary>
     function Next(const ARun: string; AFrom: Integer): TChangesCheckRequest;
@@ -100,9 +100,9 @@ uses
   Shell.Composition.Platform;
 
 type
-  /// <summary>git (IAtlasVcsRunner) bzw. svn (ICompilerProcess) mit einer festen Antwort je Teil der Befehlszeile;
+  /// <summary>git (IAtlasVcsRunner) bzw. svn (IProcessRunner) mit einer festen Antwort je Teil der Befehlszeile;
   /// sonst ohne Ausgabe.</summary>
-  TFixedProcess = class(TInterfacedObject, ICompilerProcess, IAtlasVcsRunner)
+  TFixedProcess = class(TInterfacedObject, IProcessRunner, IAtlasVcsRunner)
   private
     FParts: TArray<string>;
     FAnswers: TArray<TArray<string>>;
@@ -116,7 +116,7 @@ type
     /// <summary>Zeilen ALines für Befehlszeilen, die APart enthalten.</summary>
     procedure Answer(const APart: string; const ALines: TArray<string>);
     /// <inheritdoc/>
-    function Run(const ARequest: TCompilerRequest; const AOnLine: TCompilerLineEvent): Integer; overload;
+    function Run(const ARequest: TProcessRequest; const AOnLine: TProcessLineEvent): Integer; overload;
     /// <inheritdoc/>
     function Run(const AExecutable: string; const AArguments: TArray<string>; const AWorkingDir: string;
       ATimeoutMs: Cardinal): TAtlasVcsRunResult; overload;
@@ -158,13 +158,13 @@ begin
   end;
 end;
 
-function TFixedProcess.Run(const ARequest: TCompilerRequest; const AOnLine: TCompilerLineEvent): Integer;
+function TFixedProcess.Run(const ARequest: TProcessRequest; const AOnLine: TProcessLineEvent): Integer;
 var
   mLine: string;
 begin
   if FMissing then
   begin
-    raise ECompilerError.Create('nicht gefunden');
+    raise EProcessError.Create('nicht gefunden');
   end;
   Result := FExitCode;
   for mLine in AnswerTo(string.Join(' ', ARequest.Arguments)) do
@@ -213,7 +213,7 @@ begin
     end);
 end;
 
-function TCoreChangesCheckTests.ServicesWith(const AProcess: ICompilerProcess;
+function TCoreChangesCheckTests.ServicesWith(const AProcess: IProcessRunner;
   const AStatus, ABase: string): TChangesCheckServices;
 begin
   Result := FBench.Services;
@@ -553,7 +553,7 @@ end;
 
 procedure TCoreChangesCheckTests.FailuresAreAnswers;
 var
-  mMissing, mFailing: ICompilerProcess;
+  mMissing, mFailing: IProcessRunner;
 begin
   Assert.AreEqual(Ord(TChangesCheckError.NoWorkingCopy), Ord(ErrorOf(FBench.Services)), 'ohne Arbeitskopie');
   ForceDirectories(FBench.Path('.git'));
@@ -566,7 +566,7 @@ end;
 procedure TCoreChangesCheckTests.UnreadableBaselineFails;
 var
   mGit: TFixedProcess;
-  mProcess: ICompilerProcess;
+  mProcess: IProcessRunner;
 begin
   ForceDirectories(FBench.Path('.git'));
   FBench.WriteFile(cBaselineFileName, '{"entries": ');
@@ -584,7 +584,7 @@ const
     '<entry path="Weg.pas"><wc-status item="deleted" props="none"/></entry></target></status>';
 var
   mSvn: TFixedProcess;
-  mProcess: ICompilerProcess;
+  mProcess: IProcessRunner;
   mCheck: TCoreChangesCheck;
   mRequest: TChangesCheckRequest;
   mAnswer: TChangesCheckAnswer;
@@ -624,7 +624,7 @@ const
   cStatus = '<?xml version="1.0" encoding="UTF-8"?><status><target path=".">' +
     '<entry path="Frisch"><wc-status item="unversioned" props="none"/></entry></target></status>';
 var
-  mProcess: ICompilerProcess;
+  mProcess: IProcessRunner;
   mCheck: TCoreChangesCheck;
   mAnswer: TChangesCheckAnswer;
 begin

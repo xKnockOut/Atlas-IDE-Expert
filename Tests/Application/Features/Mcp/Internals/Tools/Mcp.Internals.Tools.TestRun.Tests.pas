@@ -10,7 +10,7 @@ interface
 uses
   System.SyncObjs,
   DUnitX.TestFramework,
-  Atlas.Common.Compiler.Contract,
+  Atlas.Common.Process.Contract,
   Atlas.Tests.McpProject,
   Atlas.Tests.McpToolBench;
 
@@ -36,7 +36,7 @@ type
   end;
 
   /// <summary>Testprogramm, das ACount Zeilen ausgibt und AReport als XML-Bericht schreibt.</summary>
-  TFakeTestProgram = class(TInterfacedObject, ICompilerProcess)
+  TFakeTestProgram = class(TInterfacedObject, IProcessRunner)
   private
     FReport: string;
     FCount: Integer;
@@ -46,7 +46,7 @@ type
     /// <summary>Leerer Bericht: Das Programm schreibt keinen. ACount -1: Es hängt, bis Cancel kommt.</summary>
     constructor Create(const AReport: string; ACount: Integer);
     destructor Destroy; override;
-    function Run(const ARequest: TCompilerRequest; const AOnLine: TCompilerLineEvent): Integer;
+    function Run(const ARequest: TProcessRequest; const AOnLine: TProcessLineEvent): Integer;
     procedure Cancel;
     /// <summary>Argumente des Aufrufs, mit Leerzeichen getrennt.</summary>
     property Arguments: string read FArguments;
@@ -59,7 +59,7 @@ type
     FBench: TMcpToolBench;
     FProgram: TFakeTestProgram;
     /// <summary>Hält FProgram am Leben.</summary>
-    FProgramRef: ICompilerProcess;
+    FProgramRef: IProcessRunner;
     /// <summary>run_tests über einen Server, dessen Testprogramm AProgram ist.</summary>
     procedure Use(AProgram: TFakeTestProgram);
   public
@@ -162,7 +162,7 @@ begin
   inherited;
 end;
 
-function TFakeTestProgram.Run(const ARequest: TCompilerRequest; const AOnLine: TCompilerLineEvent): Integer;
+function TFakeTestProgram.Run(const ARequest: TProcessRequest; const AOnLine: TProcessLineEvent): Integer;
 const
   cXmlOption = '--xmlfile:';
 var
@@ -173,7 +173,7 @@ begin
   if FCount < 0 then
   begin
     Assert.AreEqual<TWaitResult>(wrSignaled, FCancelled.WaitFor(20000), 'Zeitlimit bricht ab');
-    raise ECompilerCancelled.Create('abgebrochen');
+    raise EProcessCancelled.Create('abgebrochen');
   end;
   for mLine := 1 to FCount do
   begin
@@ -215,7 +215,7 @@ end;
 procedure TMcpTestRunProcessTests.Use(AProgram: TFakeTestProgram);
 var
   mContext: TMcpToolContext;
-  mProgram: ICompilerProcess;
+  mProgram: IProcessRunner;
 begin
   FProgram := AProgram;
   FProgramRef := AProgram;
@@ -224,7 +224,7 @@ begin
   mContext := FBench.NewContext;
   mContext.Root := FProject.Folder;
   mContext.Adapters.NewProcess :=
-    function: ICompilerProcess
+    function: IProcessRunner
     begin
       Result := mProgram;
     end;

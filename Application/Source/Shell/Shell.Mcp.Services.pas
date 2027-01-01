@@ -59,7 +59,7 @@ uses
   Atlas.Common.Documents.Providers.DocumentStore,
   Atlas.Common.Configuration.Contract,
   Framework.Server,
-  Atlas.Common.Compiler.Contract,
+  Atlas.Common.Process.Contract,
   Atlas.VersionControl.Repository.Providers.Git,
   Core.VersionControlChanges,
   Shell.Composition.Platform,
@@ -96,7 +96,7 @@ uses
   Core.Bootstrap,
   Core.ProjectFindings.Sources;
 
-function NewProcess: ICompilerProcess;
+function NewProcess: IProcessRunner;
 begin
   Result := TProcessRunner.Create;
 end;

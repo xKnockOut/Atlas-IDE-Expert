@@ -9,7 +9,7 @@ uses
   System.SysUtils,
   System.SyncObjs,
   DUnitX.TestFramework,
-  Atlas.Common.Compiler.Contract,
+  Atlas.Common.Process.Contract,
   Core.Linter.CorpusJob;
 
 type
@@ -28,7 +28,7 @@ type
     /// <summary>Der gestellte Prozess schreibt einen Bericht (Vorgabe True).</summary>
     FWritesReport: Boolean;
     /// <summary>Letzte Anfrage an den gestellten Prozess.</summary>
-    FRequest: TCompilerRequest;
+    FRequest: TProcessRequest;
     FJob: TLinterCorpusJob;
     /// <summary>Ordner, nach denen CheckFolder gefragt wurde, mit Leerzeichen.</summary>
     FAsked: string;
@@ -106,21 +106,21 @@ const
 type
   /// <summary>Gestellter Prozess: meldet zwei Zeilen, wartet auf ARelease, schreibt den Bericht nach --output.
   /// </summary>
-  TFakeProcess = class(TInterfacedObject, ICompilerProcess)
+  TFakeProcess = class(TInterfacedObject, IProcessRunner)
   private
-    FOnStart: TProc<TCompilerRequest>;
+    FOnStart: TProc<TProcessRequest>;
     FRelease: TEvent;
     FExitCode: Integer;
     FWritesReport: Boolean;
     FCancelled: Boolean;
   public
-    constructor Create(const AOnStart: TProc<TCompilerRequest>; ARelease: TEvent; AExitCode: Integer;
+    constructor Create(const AOnStart: TProc<TProcessRequest>; ARelease: TEvent; AExitCode: Integer;
       AWritesReport: Boolean);
-    function Run(const ARequest: TCompilerRequest; const AOnLine: TCompilerLineEvent): Integer;
+    function Run(const ARequest: TProcessRequest; const AOnLine: TProcessLineEvent): Integer;
     procedure Cancel;
   end;
 
-constructor TFakeProcess.Create(const AOnStart: TProc<TCompilerRequest>; ARelease: TEvent; AExitCode: Integer;
+constructor TFakeProcess.Create(const AOnStart: TProc<TProcessRequest>; ARelease: TEvent; AExitCode: Integer;
   AWritesReport: Boolean);
 begin
   inherited Create;
@@ -130,7 +130,7 @@ begin
   FWritesReport := AWritesReport;
 end;
 
-function TFakeProcess.Run(const ARequest: TCompilerRequest; const AOnLine: TCompilerLineEvent): Integer;
+function TFakeProcess.Run(const ARequest: TProcessRequest; const AOnLine: TProcessLineEvent): Integer;
 begin
   AOnLine('[1/2] eigen fertig');
   AOnLine('[2/2] Indy fertig');
@@ -138,7 +138,7 @@ begin
   FRelease.WaitFor(10000);
   if FCancelled then
   begin
-    raise ECompilerCancelled.Create('abgebrochen');
+    raise EProcessCancelled.Create('abgebrochen');
   end;
   Result := FExitCode;
   if FWritesReport then
@@ -180,17 +180,17 @@ begin
   FList := '';
   FAsked := '';
   FCalls := nil;
-  FRequest := Default(TCompilerRequest);
+  FRequest := Default(TProcessRequest);
 end;
 
 function TLinterCorpusJobTests.Host: TCorpusJobHost;
 begin
   Result.Server := 'AtlasServer';
   Result.NewProcess :=
-    function: ICompilerProcess
+    function: IProcessRunner
     begin
       Result := TFakeProcess.Create(
-        procedure(ARequest: TCompilerRequest)
+        procedure(ARequest: TProcessRequest)
         begin
           FRequest := ARequest;
           FCalls := FCalls + [ARequest.Executable + ' ' + string.Join(' ', ARequest.Arguments)];
@@ -421,14 +421,14 @@ end;
 procedure TLinterCorpusJobTests.FailedStartLeavesNoRunningState;
 var
   mHost: TCorpusJobHost;
-  mWorking: TFunc<ICompilerProcess>;
+  mWorking: TFunc<IProcessRunner>;
   mBroken, mFailed: Boolean;
 begin
   mHost := Host;
   mWorking := mHost.NewProcess;
   mBroken := True;
   mHost.NewProcess :=
-    function: ICompilerProcess
+    function: IProcessRunner
     begin
       if mBroken then
       begin

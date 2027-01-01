@@ -1,16 +1,16 @@
 ﻿/// <summary>Führt einen Prozess mit Zeitlimit und Abbruch aus und behält seine letzten Zeilen.</summary>
 /// <remarks>
 /// Prozesslauf mit Zeitlimit und Abbruch (#3932), gemeinsam für Testläufe (run_tests) und Compilerläufe je Stand
-/// (find_breaking_commit): ICompilerProcess.Run wartet bis zum Ende; ein Wächter im eigenen Thread fragt alle cPollMs
+/// (find_breaking_commit): IProcessRunner.Run wartet bis zum Ende; ein Wächter im eigenen Thread fragt alle cPollMs
 /// nach dem Abbruchwunsch und dem Zeitlimit und beendet den Prozess mit Cancel. Ein Läufer lässt sich danach nicht
-/// wiederverwenden (siehe ICompilerProcess.Cancel): je Lauf einen neuen übergeben.</remarks>
-unit Atlas.Common.Compiler.LimitedRun;
+/// wiederverwenden (siehe IProcessRunner.Cancel): je Lauf einen neuen übergeben.</remarks>
+unit Atlas.Common.Process.LimitedRun;
 
 interface
 
 uses
   System.SysUtils,
-  Atlas.Common.Compiler.Contract;
+  Atlas.Common.Process.Contract;
 
 type
 {$SCOPEDENUMS ON}
@@ -53,9 +53,9 @@ type
   TLimitedRuns = class
   public
     /// <summary>Führt ARequest mit AProcess aus und wartet auf das Ende oder die Grenzen ALimits. Mit dem Prozess endet
-    /// immer auch, was er gestartet hat (TCompilerRequest.WholeTree): Ein Kindprozess hielte sonst die Ausgabe offen,
+    /// immer auch, was er gestartet hat (TProcessRequest.WholeTree): Ein Kindprozess hielte sonst die Ausgabe offen,
     /// und das Zeitlimit griffe erst mit ihm. AProcess ist nach einem Abbruch verbraucht.</summary>
-    class function Run(const AProcess: ICompilerProcess; const ARequest: TCompilerRequest;
+    class function Run(const AProcess: IProcessRunner; const ARequest: TProcessRequest;
       const ALimits: TRunLimits): TLimitedRun; static;
   end;
 
@@ -76,7 +76,7 @@ type
   TRunWatch = class(TThread)
   private
     /// <summary>Überwachter Prozess.</summary>
-    FProcess: ICompilerProcess;
+    FProcess: IProcessRunner;
     /// <summary>Zeitlimit und Abbruchwunsch.</summary>
     FLimits: TRunLimits;
     /// <summary>Gesetzt, sobald der Lauf zu Ende ist.</summary>
@@ -97,7 +97,7 @@ type
     procedure Execute; override;
   public
     /// <summary>Wächter für AProcess mit den Grenzen ALimits; läuft sofort an.</summary>
-    constructor Create(const AProcess: ICompilerProcess; const ALimits: TRunLimits);
+    constructor Create(const AProcess: IProcessRunner; const ALimits: TRunLimits);
     /// <summary>Hält den Wächter an, falls er noch läuft.</summary>
     destructor Destroy; override;
     /// <summary>Der Lauf ist zu Ende: Wächter anhalten; liefert, warum er den Prozess beendet hat.</summary>
@@ -118,7 +118,7 @@ end;
 
 { TRunWatch }
 
-constructor TRunWatch.Create(const AProcess: ICompilerProcess; const ALimits: TRunLimits);
+constructor TRunWatch.Create(const AProcess: IProcessRunner; const ALimits: TRunLimits);
 begin
   FProcess := AProcess;
   FLimits := ALimits;
@@ -197,7 +197,7 @@ end;
 { TLimitedRuns }
 
 /// <summary>Sammelt die Ausgabe in ALines und behält die letzten AKeep Zeilen (0 = alle).</summary>
-function KeepInto(ALines: TList<string>; AKeep: Integer): TCompilerLineEvent;
+function KeepInto(ALines: TList<string>; AKeep: Integer): TProcessLineEvent;
 begin
   Result :=
     procedure(const ALine: string)
@@ -210,12 +210,12 @@ begin
     end;
 end;
 
-class function TLimitedRuns.Run(const AProcess: ICompilerProcess; const ARequest: TCompilerRequest;
+class function TLimitedRuns.Run(const AProcess: IProcessRunner; const ARequest: TProcessRequest;
   const ALimits: TRunLimits): TLimitedRun;
 var
   mWatch: TRunWatch;
   mLines: TList<string>;
-  mRequest: TCompilerRequest;
+  mRequest: TProcessRequest;
 begin
   mRequest := ARequest;
   mRequest.WholeTree := True;
@@ -228,7 +228,7 @@ begin
       try
         Result.ExitCode := AProcess.Run(mRequest, KeepInto(mLines, ALimits.KeepLines));
       except
-        on ECompilerCancelled do
+        on EProcessCancelled do
         begin
           Result.ExitCode := TLimitedRun.cNoExitCode;
           Result.EndKind := mWatch.Finish;

@@ -7,7 +7,8 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Atlas.Common.Compiler.Contract;
+  Atlas.Common.Compiler.Contract,
+  Atlas.Common.Process.Contract;
 
 type
   [TestFixture]
@@ -120,7 +121,7 @@ end;
 
 procedure TMsBuildTests.RequestRunsInItsFolderInTheBackground;
 var
-  mRequest: TCompilerRequest;
+  mRequest: TProcessRequest;
 begin
   mRequest := TMsBuild.Request('C:\Temp Ordner\x', 'C:\Windows\cmd.exe', 'C:\Program Files (x86)\Studio');
   Assert.AreEqual('C:\Windows\cmd.exe', mRequest.Executable);

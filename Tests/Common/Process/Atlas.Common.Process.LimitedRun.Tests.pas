@@ -1,8 +1,8 @@
-﻿/// <summary>Tests von Atlas.Common.Compiler.LimitedRun: Prozesslauf mit Zeitlimit und Abbruch (#3932).</summary>
+﻿/// <summary>Tests von Atlas.Common.Process.LimitedRun: Prozesslauf mit Zeitlimit und Abbruch (#3932).</summary>
 /// <remarks>
 /// Normales Ende mit Exit-Code und den letzten Zeilen der Ausgabe, Ende durch das Zeitlimit, Abbruch von außen, ein
 /// Prozess, der trotz Abbruchwunsch von selbst endet.</remarks>
-unit Atlas.Common.Compiler.LimitedRun.Tests;
+unit Atlas.Common.Process.LimitedRun.Tests;
 
 interface
 
@@ -40,13 +40,13 @@ implementation
 uses
   System.SysUtils,
   System.SyncObjs,
-  Atlas.Common.Compiler.Contract,
-  Atlas.Common.Compiler.LimitedRun,
+  Atlas.Common.Process.Contract,
+  Atlas.Common.Process.LimitedRun,
   Atlas.Tests.Wait;
 
 type
   /// <summary>Prozess, der ALines ausgibt und mit AExitCode endet, auf Wunsch erst nach Cancel.</summary>
-  TScriptedProcess = class(TInterfacedObject, ICompilerProcess)
+  TScriptedProcess = class(TInterfacedObject, IProcessRunner)
   private
     /// <summary>Gesetzt durch Cancel.</summary>
     FCancelled: TEvent;
@@ -62,7 +62,7 @@ type
     /// <summary>Gibt das Ereignis frei.</summary>
     destructor Destroy; override;
     /// <inheritdoc/>
-    function Run(const ARequest: TCompilerRequest; const AOnLine: TCompilerLineEvent): Integer;
+    function Run(const ARequest: TProcessRequest; const AOnLine: TProcessLineEvent): Integer;
     /// <inheritdoc/>
     procedure Cancel;
   end;
@@ -82,7 +82,7 @@ begin
   inherited Destroy;
 end;
 
-function TScriptedProcess.Run(const ARequest: TCompilerRequest; const AOnLine: TCompilerLineEvent): Integer;
+function TScriptedProcess.Run(const ARequest: TProcessRequest; const AOnLine: TProcessLineEvent): Integer;
 const
   /// <summary>So lange wartet der Prozess höchstens auf Cancel.</summary>
   cGiveUpMs = 20000;
@@ -99,7 +99,7 @@ begin
     Assert.IsTrue(FCancelled.WaitFor(cGiveUpMs) = wrSignaled, 'Der Prozess wurde nicht beendet.');
     if not FIgnoresCancel then
     begin
-      raise ECompilerCancelled.Create('beendet');
+      raise EProcessCancelled.Create('beendet');
     end;
   end;
   Result := 7;
@@ -113,11 +113,11 @@ end;
 /// <summary>Führt den nachgestellten Prozess mit den Grenzen ALimits aus.</summary>
 function RunScript(ALines: Integer; AHangs, AIgnoresCancel: Boolean; const ALimits: TRunLimits): TLimitedRun;
 var
-  mProcess: ICompilerProcess;
-  mRequest: TCompilerRequest;
+  mProcess: IProcessRunner;
+  mRequest: TProcessRequest;
 begin
   mProcess := TScriptedProcess.Create(ALines, AHangs, AIgnoresCancel);
-  mRequest := Default(TCompilerRequest);
+  mRequest := Default(TProcessRequest);
   mRequest.Executable := 'dcc';
   Result := TLimitedRuns.Run(mProcess, mRequest, ALimits);
 end;

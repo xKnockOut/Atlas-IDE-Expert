@@ -11,6 +11,7 @@ interface
 uses
   System.SysUtils,
   Atlas.Common.Compiler.Contract,
+  Atlas.Common.Process.Contract,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Logging.Contract,
   Core.Workspace.Setup;
@@ -59,7 +60,7 @@ type
   /// <summary>Was der Bau vom Host braucht.</summary>
   TProjectBuildHost = record
     /// <summary>Neuer Prozess je Lauf.</summary>
-    NewProcess: TFunc<ICompilerProcess>;
+    NewProcess: TFunc<IProcessRunner>;
     /// <summary>Installierte Delphi-Versionen und ihre Pfade.</summary>
     Factories: TCoreWorkspaceFactories;
     /// <summary>Einstellungen für delphiVersion und compiler.backend, beim Bau gelesen.</summary>
@@ -101,7 +102,7 @@ uses
   Atlas.Common.Compiler.Backend,
   Atlas.Common.Compiler.CommandLine,
   Atlas.Common.Compiler.Edition,
-  Atlas.Common.Compiler.LimitedRun,
+  Atlas.Common.Process.LimitedRun,
   Atlas.Common.Compiler.OutputParser,
   Atlas.Common.Index.CacheDirectory,
   Atlas.Common.Projects.Contract,
@@ -233,7 +234,7 @@ begin
 end;
 
 /// <summary>ACommand baut alles neu statt nur Geändertes.</summary>
-procedure BuildAll(var ACommand: TCompilerRequest);
+procedure BuildAll(var ACommand: TProcessRequest);
 var
   mIndex: Integer;
 begin
@@ -249,13 +250,13 @@ end;
 /// <summary>Aufruf von dcc für ARequest mit der Installation AInstallation; False ohne Installation oder wenn sie die
 /// Plattform nicht kennt. ASources: siehe TProjectBuildResult.RepositorySources.</summary>
 function CommandOf(const ARequest: TProjectBuildRequest; const AInstallation: TProjectInstallation;
-  const ALacking: TProjectPathLacking; out ACommand: TCompilerRequest; out ASources: TArray<string>): Boolean;
+  const ALacking: TProjectPathLacking; out ACommand: TProcessRequest; out ASources: TArray<string>): Boolean;
 var
   mProject: TProjectInfo;
   mLibrary: TArray<string>;
 begin
   ASources := nil;
-  ACommand := Default(TCompilerRequest);
+  ACommand := Default(TProcessRequest);
   Result := AInstallation.BdsRoot <> '';
   if not Result then
   begin
@@ -279,7 +280,7 @@ begin
     begin
       Result := False;
     end;
-    on ECompilerError do
+    on EProcessError do
     begin
       Result := False;
     end;
@@ -336,7 +337,7 @@ end;
 
 /// <summary>Führt ACommand aus, sobald kein anderer Bau läuft; EndKind Cancelled nach einem Abbruch, auch beim Warten.
 /// </summary>
-function RunInTurn(const ACommand: TCompilerRequest; const ACancelled: TFunc<Boolean>;
+function RunInTurn(const ACommand: TProcessRequest; const ACancelled: TFunc<Boolean>;
   const AHost: TProjectBuildHost): TLimitedRun;
 var
   mLimits: TRunLimits;
@@ -384,7 +385,7 @@ var
   mSettings: TServerSettings;
   mInstallation: TProjectInstallation;
   mEditions: TCoreCompilerEditions;
-  mCommand: TCompilerRequest;
+  mCommand: TProcessRequest;
   mRun: TLimitedRun;
 begin
   Result := Default(TProjectBuildResult);

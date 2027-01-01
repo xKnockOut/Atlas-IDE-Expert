@@ -1,10 +1,10 @@
-﻿unit Atlas.Windows.Compiler.Adapters.ProcessRunner.Tests;
+﻿unit Atlas.Windows.Process.Adapters.Runner.Tests;
 
 interface
 
 uses
   DUnitX.TestFramework,
-  Atlas.Windows.Compiler.Adapters.ProcessRunner;
+  Atlas.Windows.Process.Adapters.Runner;
 
 type
   [TestFixture]
@@ -48,19 +48,19 @@ uses
   System.IOUtils,
   System.Diagnostics,
   System.Generics.Collections,
-  Atlas.Common.Compiler.Contract;
+  Atlas.Common.Process.Contract;
 
 { TProcessRunnerTests }
 
 procedure TProcessRunnerTests.ReadsOutputLinesAndExitCode;
 var
-  mRunner: ICompilerProcess;
-  mRequest: TCompilerRequest;
+  mRunner: IProcessRunner;
+  mRequest: TProcessRequest;
   mLines: TList<string>;
   mCode: Integer;
 begin
   mRunner := TProcessRunner.Create;
-  mRequest := Default(TCompilerRequest);
+  mRequest := Default(TProcessRequest);
   mRequest.Executable := GetEnvironmentVariable('ComSpec');
   mRequest.Arguments := ['/c', 'echo eins&echo zwei&exit 3'];
   mLines := TList<string>.Create;
@@ -80,11 +80,11 @@ begin
 end;
 
 /// <summary>Führt ARequest aus und bricht nach 300 ms aus einem anderen Thread ab; Run muss gleich danach
-/// ECompilerCancelled melden.</summary>
-procedure CheckCancelEnds(const ARequest: TCompilerRequest);
+/// EProcessCancelled melden.</summary>
+procedure CheckCancelEnds(const ARequest: TProcessRequest);
 var
-  mRunner: ICompilerProcess;
-  mRequest: TCompilerRequest;
+  mRunner: IProcessRunner;
+  mRequest: TProcessRequest;
   mCanceller: TThread;
   mWatch: TStopwatch;
 begin
@@ -104,7 +104,7 @@ begin
       procedure
       begin
         mRunner.Run(mRequest, nil);
-      end, ECompilerCancelled);
+      end, EProcessCancelled);
     Assert.IsTrue(mWatch.ElapsedMilliseconds < 5000, IntToStr(mWatch.ElapsedMilliseconds));
   finally
     mCanceller.WaitFor;
@@ -114,9 +114,9 @@ end;
 
 procedure TProcessRunnerTests.CancelEndsRunningProcess;
 var
-  mRequest: TCompilerRequest;
+  mRequest: TProcessRequest;
 begin
-  mRequest := Default(TCompilerRequest);
+  mRequest := Default(TProcessRequest);
   // Direkt starten, nicht über cmd /c: Sonst erbte ping das Schreibende der Pipe, und ReadFile
   // bliebe bis zum Ende von ping blockiert.
   mRequest.Executable := TPath.Combine(GetEnvironmentVariable('SystemRoot'), 'System32\PING.EXE');
@@ -126,9 +126,9 @@ end;
 
 procedure TProcessRunnerTests.CancelEndsWholeTree;
 var
-  mRequest: TCompilerRequest;
+  mRequest: TProcessRequest;
 begin
-  mRequest := Default(TCompilerRequest);
+  mRequest := Default(TProcessRequest);
   mRequest.Executable := GetEnvironmentVariable('ComSpec');
   mRequest.Arguments := ['/c', 'ping -n 30 127.0.0.1'];
   mRequest.WholeTree := True;
@@ -137,14 +137,14 @@ end;
 
 /// <summary>Lauf von AScript über cmd /c mit WholeTree; jede Zeile geht an AOnLine. Er muss enden, lange bevor ein
 /// zurückgelassenes ping (rund 30 s) es tut.</summary>
-function RunTree(const AScript: string; const AOnLine: TCompilerLineEvent): Integer;
+function RunTree(const AScript: string; const AOnLine: TProcessLineEvent): Integer;
 var
-  mRunner: ICompilerProcess;
-  mRequest: TCompilerRequest;
+  mRunner: IProcessRunner;
+  mRequest: TProcessRequest;
   mWatch: TStopwatch;
 begin
   mRunner := TProcessRunner.Create;
-  mRequest := Default(TCompilerRequest);
+  mRequest := Default(TProcessRequest);
   mRequest.Executable := GetEnvironmentVariable('ComSpec');
   mRequest.Arguments := ['/c', AScript];
   mRequest.WholeTree := True;
@@ -206,12 +206,12 @@ end;
 
 procedure TProcessRunnerTests.LowPriorityRunsBelowNormal;
 var
-  mRunner: ICompilerProcess;
-  mRequest: TCompilerRequest;
+  mRunner: IProcessRunner;
+  mRequest: TProcessRequest;
   mText: string;
 begin
   mRunner := TProcessRunner.Create;
-  mRequest := Default(TCompilerRequest);
+  mRequest := Default(TProcessRequest);
   mRequest.Executable := TPath.Combine(GetEnvironmentVariable('SystemRoot'),
     'System32\WindowsPowerShell\v1.0\powershell.exe');
   mRequest.Arguments := ['-NoProfile', '-Command', '[Diagnostics.Process]::GetCurrentProcess().PriorityClass'];
@@ -227,15 +227,15 @@ end;
 
 procedure TProcessRunnerTests.ReadsUtf8WhenAsked;
 var
-  mRunner: ICompilerProcess;
-  mRequest: TCompilerRequest;
+  mRunner: IProcessRunner;
+  mRequest: TProcessRequest;
   mFile, mText: string;
 begin
   mFile := TPath.GetTempFileName;
   try
     TFile.WriteAllBytes(mFile, TEncoding.UTF8.GetBytes('gr' + #$00FC + 'n'#13#10));
     mRunner := TProcessRunner.Create;
-    mRequest := Default(TCompilerRequest);
+    mRequest := Default(TProcessRequest);
     mRequest.Executable := GetEnvironmentVariable('ComSpec');
     mRequest.Arguments := ['/c', 'type', mFile];
     mRequest.Utf8Output := True;
@@ -253,11 +253,11 @@ end;
 
 procedure TProcessRunnerTests.RunAfterCancelRaises;
 var
-  mRunner: ICompilerProcess;
-  mRequest: TCompilerRequest;
+  mRunner: IProcessRunner;
+  mRequest: TProcessRequest;
 begin
   mRunner := TProcessRunner.Create;
-  mRequest := Default(TCompilerRequest);
+  mRequest := Default(TProcessRequest);
   mRequest.Executable := GetEnvironmentVariable('ComSpec');
   mRequest.Arguments := ['/c', 'exit 0'];
   mRunner.Cancel;
@@ -265,7 +265,7 @@ begin
     procedure
     begin
       mRunner.Run(mRequest, nil);
-    end, ECompilerCancelled);
+    end, EProcessCancelled);
 end;
 
 initialization

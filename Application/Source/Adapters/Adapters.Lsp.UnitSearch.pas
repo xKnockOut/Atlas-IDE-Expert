@@ -10,13 +10,13 @@ uses
   Atlas.Common.Logging.Contract,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
-  Atlas.Common.Compiler.Contract,
+  Atlas.Common.Process.Contract,
   Atlas.Common.Semantics.Contract,
   Core.Workspace.Visits,
   Lsp.Contract.UnitSearch;
 
 type
-  TUnitSearchProcessFunc = reference to function: ICompilerProcess;
+  TUnitSearchProcessFunc = reference to function: IProcessRunner;
 
   /// <summary>Was die Quelle vom Server braucht.</summary>
   TUnitSearchSourceServices = record
@@ -167,7 +167,7 @@ end;
 
 function TUnitSearchSourceAdapter.GitStatus(const AFileName: string; out ALines: TArray<string>): Boolean;
 var
-  mRequest: TCompilerRequest;
+  mRequest: TProcessRequest;
   mOutput: TArray<string>;
   mCode: Integer;
 begin
@@ -177,7 +177,7 @@ begin
   begin
     Exit;
   end;
-  mRequest := Default(TCompilerRequest);
+  mRequest := Default(TProcessRequest);
   mRequest.Executable := TVcsChanges.FindProgram('git');
   mRequest.Arguments := ['status', '--porcelain', '--', ExtractFileName(AFileName)];
   mRequest.WorkingDir := ExtractFileDir(AFileName);

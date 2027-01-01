@@ -33,7 +33,7 @@ uses
   System.SysUtils,
   System.IOUtils,
   Atlas.Tests.TempFolder,
-  Atlas.Common.Compiler.Contract,
+  Atlas.Common.Process.Contract,
   Mcp.Contract.CoverageMeasure,
   Core.CoverageMeasure,
   Adapters.Mcp.CoverageMeasure;
@@ -53,7 +53,7 @@ function HostWith(const ACalls: TProc<string>; AExitCode: Integer): TCoverageMea
 begin
   Result := Default(TCoverageMeasureHost);
   Result.Run :=
-    function(const ARequest: TCompilerRequest; const AOnLine: TCompilerLineEvent): Integer
+    function(const ARequest: TProcessRequest; const AOnLine: TProcessLineEvent): Integer
     begin
       ACalls(string.Join(' ', ARequest.Arguments));
       AOnLine('Weder Unit noch Bereich');

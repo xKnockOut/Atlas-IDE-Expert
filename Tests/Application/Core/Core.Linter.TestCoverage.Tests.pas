@@ -53,7 +53,7 @@ uses
   System.JSON,
   System.Generics.Collections,
   Atlas.Common.Findings.Output,
-  Atlas.Common.Compiler.Contract,
+  Atlas.Common.Process.Contract,
   Core.CommandLine,
   Core.CoverageMeasure,
   Core.Linter.TestCoverage,
@@ -169,7 +169,7 @@ var
 begin
   mHost := Default(TCoverageMeasureHost);
   mHost.Run :=
-    function(const ARequest: TCompilerRequest; const AOnLine: TCompilerLineEvent): Integer
+    function(const ARequest: TProcessRequest; const AOnLine: TProcessLineEvent): Integer
     begin
       mCalls := mCalls + [string.Join(' ', ARequest.Arguments)];
       TDirectory.CreateDirectory(TCoverageMeasure.FolderOf(FRoot));

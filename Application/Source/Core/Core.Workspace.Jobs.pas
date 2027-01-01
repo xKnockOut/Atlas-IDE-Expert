@@ -57,7 +57,7 @@ implementation
 uses
   System.IOUtils,
   Atlas.Common.Documents.FileEncoding,
-  Atlas.Common.Compiler.Contract,
+  Atlas.Common.Process.Contract,
   Atlas.Common.Compiler.CommandLine,
   Atlas.Common.Projects.DprojReader,
   Core.Workspace.Listings,
@@ -106,7 +106,7 @@ begin
     AJob.OutputDir := mOutputDir;
     Result := True;
   except
-    on E: ECompilerError do
+    on E: EProcessError do
     begin
       AError := E.Message;
       Result := False;

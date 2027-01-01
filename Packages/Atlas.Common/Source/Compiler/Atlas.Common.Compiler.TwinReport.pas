@@ -18,6 +18,7 @@ interface
 uses
   System.JSON,
   Atlas.Common.Compiler.Contract,
+  Atlas.Common.Process.Contract,
   Atlas.Common.Compiler.TwinPlan;
 
 {$SCOPEDENUMS ON}
@@ -53,7 +54,7 @@ type
     /// <summary>Form von Fortschritt und Ergebnis.</summary>
     FFormat: TTwinReportFormat;
     /// <summary>Empfänger des Fortschritts, je Aufruf eine Zeile.</summary>
-    FEmit: TCompilerLineEvent;
+    FEmit: TProcessLineEvent;
     /// <summary>Fertige Schritte als JSON.</summary>
     FSteps: TJSONArray;
     /// <summary>Summe der Meldungen aller Schritte.</summary>
@@ -74,7 +75,7 @@ type
     procedure Add(AStep: TJSONObject);
   public
     /// <summary>Leerer Bericht; AEmit bekommt jede Zeile des Fortschritts.</summary>
-    constructor Create(AFormat: TTwinReportFormat; const AEmit: TCompilerLineEvent);
+    constructor Create(AFormat: TTwinReportFormat; const AEmit: TProcessLineEvent);
     destructor Destroy; override;
     /// <summary>Der Bau nimmt den Weg AWay und beginnt damit von vorn.</summary>
     procedure Way(AWay: TTwinWay);
@@ -234,7 +235,7 @@ end;
 
 { TTwinReport }
 
-constructor TTwinReport.Create(AFormat: TTwinReportFormat; const AEmit: TCompilerLineEvent);
+constructor TTwinReport.Create(AFormat: TTwinReportFormat; const AEmit: TProcessLineEvent);
 begin
   inherited Create;
   FFormat := AFormat;

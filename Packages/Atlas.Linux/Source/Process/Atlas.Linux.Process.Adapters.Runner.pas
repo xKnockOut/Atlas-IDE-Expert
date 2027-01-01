@@ -2,7 +2,7 @@
 /// #1109).</summary>
 /// <remarks>
 /// Framework-Feature "Compiler" für Linux (#1109): Gegenstück zu
-/// Atlas.Windows.Compiler.Adapters.ProcessRunner. Startet einen Prozess ohne
+/// Atlas.Windows.Process.Adapters.Runner. Startet einen Prozess ohne
 /// Shell (Argumente einzeln, kein Quoting nötig), liest stdout und stderr
 /// gemeinsam zeilenweise (UTF-8) und liefert den Exit-Code. Cancel beendet alle
 /// laufenden Prozesse dieses Läufers. Mit WholeTree führt der Prozess eine
@@ -11,21 +11,21 @@
 /// abstürzt. Endet der Server, bevor Cancel lief (Signal, Absturz), beendet der
 /// Kernel nur den direkt gestarteten Prozess (EndWithParent); was dieser
 /// gestartet hat, läuft anders als im Job unter Windows weiter.</remarks>
-unit Atlas.Linux.Compiler.Adapters.ProcessRunner;
+unit Atlas.Linux.Process.Adapters.Runner;
 
 interface
 
 uses
   System.SysUtils,
   Process,
-  Atlas.Common.Compiler.Contract,
-  Atlas.Common.Compiler.ProcessRuns;
+  Atlas.Common.Process.Contract,
+  Atlas.Common.Process.Runs;
 
 type
-  TProcessRunner = class(TInterfacedObject, ICompilerProcess)
+  TProcessRunner = class(TInterfacedObject, IProcessRunner)
   private
     /// <summary>Laufende Prozesse für Cancel.</summary>
-    FProcesses: TCompilerProcessList<TProcess>;
+    FProcesses: TProcessList<TProcess>;
     /// <summary>Läuft im Kind zwischen fork und exec: Es endet mit dem Server.</summary>
     procedure Join(ASender: TObject);
     /// <summary>Wie Join, dazu eine eigene Sitzung und damit eine eigene Prozessgruppe.</summary>
@@ -35,16 +35,16 @@ type
     /// <summary>LeadOwnGroup und StepBack zusammen: Es gibt nur ein Ereignis.</summary>
     procedure LeadOwnGroupStepBack(ASender: TObject);
     /// <summary>Ereignis im neuen Prozess für ARequest.</summary>
-    function ForkEventOf(const ARequest: TCompilerRequest): TProcessForkEvent;
+    function ForkEventOf(const ARequest: TProcessRequest): TProcessForkEvent;
     /// <summary>Richtet AChild nach ARequest ein und startet ihn ohne stdin.</summary>
-    procedure StartChild(AChild: TProcess; const ARequest: TCompilerRequest);
+    procedure StartChild(AChild: TProcess; const ARequest: TProcessRequest);
   public
     /// <summary>Läufer ohne laufende Prozesse, noch nicht abgebrochen.</summary>
     constructor Create;
     destructor Destroy; override;
-    { ICompilerProcess }
+    { IProcessRunner }
     /// <inheritdoc/>
-    function Run(const ARequest: TCompilerRequest; const AOnLine: TCompilerLineEvent): Integer;
+    function Run(const ARequest: TProcessRequest; const AOnLine: TProcessLineEvent): Integer;
     /// <inheritdoc/>
     procedure Cancel;
   end;
@@ -78,7 +78,7 @@ end;
 constructor TProcessRunner.Create;
 begin
   inherited Create;
-  FProcesses := TCompilerProcessList<TProcess>.Create;
+  FProcesses := TProcessList<TProcess>.Create;
 end;
 
 destructor TProcessRunner.Destroy;
@@ -96,15 +96,15 @@ begin
     end);
 end;
 
-procedure RaiseCancelled(const ARequest: TCompilerRequest);
+procedure RaiseCancelled(const ARequest: TProcessRequest);
 begin
-  raise ECompilerCancelled.CreateFmt('%s: abgebrochen', [ExtractFileName(ARequest.Executable)]);
+  raise EProcessCancelled.CreateFmt('%s: abgebrochen', [ExtractFileName(ARequest.Executable)]);
 end;
 
 /// <summary>Liest höchstens AMaxBytes der Ausgabe hinter APending, gibt fertige Zeilen an AOnLine und liefert die
 /// Zahl der gelesenen Bytes; 0 = Ende der Ausgabe. Wartet, solange keine da ist.</summary>
 function ReadChunk(AChild: TProcess; AMaxBytes: Integer; var APending: TBytes;
-  const AOnLine: TCompilerLineEvent): Integer;
+  const AOnLine: TProcessLineEvent): Integer;
 var
   mBuffer: array[0..cChunkBytes - 1] of Byte;
   mStart: Integer;
@@ -115,7 +115,7 @@ begin
     mStart := Length(APending);
     SetLength(APending, mStart + Result);
     Move(mBuffer[0], APending[mStart], Result);
-    TCompilerOutputLines.EmitComplete(APending, TEncoding.UTF8, AOnLine);
+    TProcessOutputLines.EmitComplete(APending, TEncoding.UTF8, AOnLine);
   end;
 end;
 
@@ -134,7 +134,7 @@ end;
 /// <summary>Liest die Ausgabe von AChild, bis er endet oder sie schließt. Danach zählt nur, was in diesem Augenblick in
 /// der Pipe steht: Darin ist alles, was er selbst geschrieben hat; ein Kind, das weiterschreibt oder die Ausgabe nur
 /// offen hält, verlängert den Lauf nicht.</summary>
-procedure ReadUntilExit(AChild: TProcess; var APending: TBytes; const AOnLine: TCompilerLineEvent);
+procedure ReadUntilExit(AChild: TProcess; var APending: TBytes; const AOnLine: TProcessLineEvent);
 var
   mLeft, mBytesRead: Integer;
 begin
@@ -159,7 +159,7 @@ end;
 
 /// <summary>Gibt die Ausgabe des Kindprozesses zeilenweise an AOnLine: mit AWholeTree bis zu seinem Ende, sonst bis zum
 /// Ende der Ausgabe.</summary>
-procedure ReadOutput(AChild: TProcess; AWholeTree: Boolean; const AOnLine: TCompilerLineEvent);
+procedure ReadOutput(AChild: TProcess; AWholeTree: Boolean; const AOnLine: TProcessLineEvent);
 var
   mPending: TBytes;
 begin
@@ -177,7 +177,7 @@ begin
   end;
   if Length(mPending) > 0 then
   begin
-    TCompilerOutputLines.Emit(mPending, 0, Length(mPending), TEncoding.UTF8, AOnLine);
+    TProcessOutputLines.Emit(mPending, 0, Length(mPending), TEncoding.UTF8, AOnLine);
   end;
 end;
 
@@ -204,7 +204,7 @@ begin
   LowerPriority;
 end;
 
-function TProcessRunner.ForkEventOf(const ARequest: TCompilerRequest): TProcessForkEvent;
+function TProcessRunner.ForkEventOf(const ARequest: TProcessRequest): TProcessForkEvent;
 begin
   Result := Join;
   if ARequest.WholeTree and ARequest.LowPriority then
@@ -221,7 +221,7 @@ begin
   end;
 end;
 
-procedure TProcessRunner.StartChild(AChild: TProcess; const ARequest: TCompilerRequest);
+procedure TProcessRunner.StartChild(AChild: TProcess; const ARequest: TProcessRequest);
 var
   mArgument: string;
 begin
@@ -240,14 +240,14 @@ begin
     AChild.Execute;
   except
     on E: EProcess do
-      Exception.RaiseOuterException(ECompilerError.CreateFmt('%s lässt sich nicht starten: %s',
+      Exception.RaiseOuterException(EProcessError.CreateFmt('%s lässt sich nicht starten: %s',
         [ARequest.Executable, E.Message]));
   end;
   // Kein stdin: Der Kindprozess soll nie auf eine Eingabe warten.
   AChild.CloseInput;
 end;
 
-function TProcessRunner.Run(const ARequest: TCompilerRequest; const AOnLine: TCompilerLineEvent): Integer;
+function TProcessRunner.Run(const ARequest: TProcessRequest; const AOnLine: TProcessLineEvent): Integer;
 var
   mChild: TProcess;
 begin

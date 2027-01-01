@@ -2,7 +2,7 @@
 /// <remarks>
 /// Host-Rolle Core: geänderte Dateien und Zeilen aus der Versionsverwaltung für
 /// --changed und --diff. Startet git über den gemeinsamen Zugang (TGitCall) und
-/// svn über ICompilerProcess und wertet die Ausgabe mit TChangedFiles aus. TVcsChanges.Detect wählt wie das Plugin
+/// svn über IProcessRunner und wertet die Ausgabe mit TChangedFiles aus. TVcsChanges.Detect wählt wie das Plugin
 /// über die gemeinsame Schnittstelle der Versionsverwaltung (#571,
 /// Atlas.VersionControl.Repository.*): die nächstliegende Arbeitskopie (.git oder .svn, bei
 /// Gleichstand Git) nach vcs.provider (auto/git/svn/off).
@@ -42,7 +42,7 @@ interface
 uses
   System.SysUtils,
   Atlas.Common.CommitMessage.Progress,
-  Atlas.Common.Compiler.Contract,
+  Atlas.Common.Process.Contract,
   Atlas.Common.History.ChangedFiles,
   Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.Contract.Contents,
@@ -75,10 +75,10 @@ type
   /// svn, Prozessläufer für git und die gemeinsame Umsetzung (der Hauptthread darf warten, ohne Abbruch) und ihr
   /// Erzeuger. Host-Core erzeugt keine Adapter selbst (docs/Architektur.md, „Importregeln“).</summary>
   TCoreVcsAccess = record
-    Process: ICompilerProcess;
+    Process: IProcessRunner;
     Runner: IAtlasVcsRunner;
     Open: TCoreVcsOpen;
-    /// <summary>Will niemand mehr das Ergebnis? Vor jedem Aufruf von git bzw. svn gefragt, dann ECompilerCancelled;
+    /// <summary>Will niemand mehr das Ergebnis? Vor jedem Aufruf von git bzw. svn gefragt, dann EProcessCancelled;
     /// nil = nie. TVcsChanges.BaseText fragt nicht: Wer die Änderungen behält, liest die Vorversion auch noch, wenn
     /// die Anfrage dazu längst beendet ist.</summary>
     Cancelled: TFunc<Boolean>;
@@ -97,7 +97,7 @@ type
 
   TVcsChanges = class
   private
-    FProcess: ICompilerProcess;
+    FProcess: IProcessRunner;
     FCancelled: TFunc<Boolean>;
     FWorkingDir: string;
     /// <summary>Zeitlimit je Aufruf in Millisekunden; 0 = keines.</summary>
@@ -120,7 +120,7 @@ type
     /// <summary>Gemeinsame Umsetzung für die Arbeitskopie; liest Inhalte als Bytes.</summary>
     FVcs: IAtlasVersionControl;
     /// <summary>Startet AExecutable (svn) und wartet höchstens FTimeoutMs; Ausnahme, wenn es länger läuft, mit ACheck
-    /// auch bei Exit-Code &lt;&gt; 0. Abgebrochen startet nichts mehr (ECompilerCancelled).</summary>
+    /// auch bei Exit-Code &lt;&gt; 0. Abgebrochen startet nichts mehr (EProcessCancelled).</summary>
     function Run(const AExecutable: string; const AArguments: TArray<string>; ACheck: Boolean;
       out AExitCode: Integer): TArray<string>;
     /// <summary>AItems mit vollständigen Pfaden statt der Pfade unterhalb der Wurzel der Arbeitskopie.</summary>
@@ -268,7 +268,7 @@ implementation
 uses
   System.IOUtils,
   Atlas.Text.PathKeys,
-  Atlas.Common.Compiler.LimitedRun,
+  Atlas.Common.Process.LimitedRun,
   Atlas.VersionControl.Repository.Contents,
   Atlas.VersionControl.Repository.Tools,
   Atlas.VersionControl.Repository.Detection,
@@ -332,15 +332,15 @@ end;
 function TVcsChanges.Run(const AExecutable: string; const AArguments: TArray<string>; ACheck: Boolean;
   out AExitCode: Integer): TArray<string>;
 var
-  mRequest: TCompilerRequest;
+  mRequest: TProcessRequest;
   mLimits: TRunLimits;
   mRun: TLimitedRun;
 begin
   if Assigned(FCancelled) and FCancelled() then
   begin
-    raise ECompilerCancelled.Create(cTexts[TVcsChangesText.Cancelled].Text);
+    raise EProcessCancelled.Create(cTexts[TVcsChangesText.Cancelled].Text);
   end;
-  mRequest := Default(TCompilerRequest);
+  mRequest := Default(TProcessRequest);
   mRequest.Executable := FindProgram(AExecutable);
   mRequest.Arguments := AArguments;
   mRequest.WorkingDir := FWorkingDir;
@@ -350,7 +350,7 @@ begin
     mRun := TLimitedRuns.Run(FProcess, mRequest, mLimits);
   except
     // svn lässt sich nicht starten: Aufrufer kennen nur EVcsChanges.
-    on E: ECompilerError do
+    on E: EProcessError do
     begin
       Exception.RaiseOuterException(EVcsChanges.CreateFor(TVcsFailure.ToolMissing, E.Message));
     end;
@@ -363,7 +363,7 @@ begin
   // Beendet, aber nicht vom Zeitlimit: Der Server fährt herunter.
   if mRun.ExitCode = TLimitedRun.cNoExitCode then
   begin
-    raise ECompilerCancelled.Create(string.Join(' ', mRun.Output));
+    raise EProcessCancelled.Create(string.Join(' ', mRun.Output));
   end;
   AExitCode := mRun.ExitCode;
   Result := mRun.Output;
@@ -853,7 +853,7 @@ begin
           Trim(AResult.ErrorText)]));
       end;
     TAtlasVcsOutcome.Cancelled:
-      raise ECompilerCancelled.Create(cTexts[TVcsChangesText.Cancelled].Text);
+      raise EProcessCancelled.Create(cTexts[TVcsChangesText.Cancelled].Text);
     TAtlasVcsOutcome.TimedOut:
       raise EVcsChanges.Create(cTexts[TVcsChangesText.TimedOut].Fmt([FGit, ACommand, Integer(FTimeoutMs div 1000)]));
   else

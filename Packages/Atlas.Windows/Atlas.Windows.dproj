@@ -89,7 +89,7 @@
         <DCCReference Include="Source\Profiling\Atlas.Windows.Profiling.Adapters.Sampler.pas"/>
         <DCCReference Include="Source\Projects\Atlas.Windows.Projects.Adapters.DelphiInstallation.pas"/>
         <DCCReference Include="Source\Projects\Atlas.Windows.Projects.DelphiRegistry.pas"/>
-        <DCCReference Include="Source\Compiler\Atlas.Windows.Compiler.Adapters.ProcessRunner.pas"/>
+        <DCCReference Include="Source\Process\Atlas.Windows.Process.Adapters.Runner.pas"/>
         <DCCReference Include="Source\Documents\Atlas.Windows.Documents.PathCanonicalizer.pas"/>
         <DCCReference Include="Source\Documents\Atlas.Windows.Documents.FileWatcher.pas"/>
         <DCCReference Include="Source\Documents\Atlas.Windows.Documents.SharedRead.pas"/>

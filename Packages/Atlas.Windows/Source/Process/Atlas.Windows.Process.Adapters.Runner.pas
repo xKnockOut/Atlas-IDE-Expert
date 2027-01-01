@@ -4,18 +4,18 @@
 /// Der Server spricht über die eigenen Standardkanäle mit dem Editor; der Kindprozess bekommt deshalb keine Eingabe
 /// und schreibt nur in die Pipe. Die Ausgabe von dcc32/dcc64 ist im ANSI-Zeichensatz des Systems kodiert, die des
 /// eigenen Servers in UTF-8 (Utf8Output). Cancel beendet laufende Prozesse per TerminateProcess: Damit schließt sich
-/// das Schreibende der Pipe, ReadFile endet, und Run löst ECompilerCancelled aus. Startet der Prozess selbst weitere,
+/// das Schreibende der Pipe, ReadFile endet, und Run löst EProcessCancelled aus. Startet der Prozess selbst weitere,
 /// hielten diese die Pipe offen und liefen weiter: Mit WholeTree läuft er deshalb in einem Job, und Cancel beendet den
 /// ganzen Job. Endet der Prozess von selbst, beendet ein Wächter (TProcessEndWatch) den Job: Was er zurückließ, hält
 /// das Lesen dann nicht mehr auf, und was er schrieb, steht noch in der Pipe.</remarks>
-unit Atlas.Windows.Compiler.Adapters.ProcessRunner;
+unit Atlas.Windows.Process.Adapters.Runner;
 
 interface
 
 uses
   System.SysUtils,
-  Atlas.Common.Compiler.Contract,
-  Atlas.Common.Compiler.ProcessRuns,
+  Atlas.Common.Process.Contract,
+  Atlas.Common.Process.Runs,
   Atlas.WinBase.Process.Job;
 
 type
@@ -28,23 +28,23 @@ type
     procedure Stop;
   end;
 
-  TProcessRunner = class(TInterfacedObject, ICompilerProcess)
+  TProcessRunner = class(TInterfacedObject, IProcessRunner)
   private
     /// <summary>Laufende Prozesse für Cancel.</summary>
-    FProcesses: TCompilerProcessList<TRunningProcess>;
+    FProcesses: TProcessList<TRunningProcess>;
     /// <summary>Verfolgt den gestarteten Prozess AProcess für Cancel, liest seine Ausgabe aus AReadPipe und
-    /// liefert den Exit-Code; ECompilerCancelled nach Cancel.</summary>
-    function Supervise(const ARequest: TCompilerRequest; AReadPipe: THandle; const AProcess: TRunningProcess;
-      const AOnLine: TCompilerLineEvent): Integer;
+    /// liefert den Exit-Code; EProcessCancelled nach Cancel.</summary>
+    function Supervise(const ARequest: TProcessRequest; AReadPipe: THandle; const AProcess: TRunningProcess;
+      const AOnLine: TProcessLineEvent): Integer;
     /// <summary>Startet und überwacht den Prozess, in AJob, wenn gesetzt.</summary>
-    function RunIn(const ARequest: TCompilerRequest; AJob: TAtlasProcessJob;
-      const AOnLine: TCompilerLineEvent): Integer;
+    function RunIn(const ARequest: TProcessRequest; AJob: TAtlasProcessJob;
+      const AOnLine: TProcessLineEvent): Integer;
   public
     /// <summary>Läufer ohne laufende Prozesse, noch nicht abgebrochen.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <inheritdoc/>
-    function Run(const ARequest: TCompilerRequest; const AOnLine: TCompilerLineEvent): Integer;
+    function Run(const ARequest: TProcessRequest; const AOnLine: TProcessLineEvent): Integer;
     /// <inheritdoc/>
     procedure Cancel;
   end;
@@ -138,7 +138,7 @@ end;
 constructor TProcessRunner.Create;
 begin
   inherited Create;
-  FProcesses := TCompilerProcessList<TRunningProcess>.Create;
+  FProcesses := TProcessList<TRunningProcess>.Create;
 end;
 
 destructor TProcessRunner.Destroy;
@@ -156,13 +156,13 @@ begin
     end);
 end;
 
-procedure RaiseCancelled(const ARequest: TCompilerRequest);
+procedure RaiseCancelled(const ARequest: TProcessRequest);
 begin
-  raise ECompilerCancelled.CreateFmt('%s: abgebrochen', [ExtractFileName(ARequest.Executable)]);
+  raise EProcessCancelled.CreateFmt('%s: abgebrochen', [ExtractFileName(ARequest.Executable)]);
 end;
 
 /// <summary>Liest die Pipe bis zum Ende und gibt die Ausgabe (in AEncoding) zeilenweise an AOnLine.</summary>
-procedure ReadOutput(AReadPipe: THandle; AEncoding: TEncoding; const AOnLine: TCompilerLineEvent);
+procedure ReadOutput(AReadPipe: THandle; AEncoding: TEncoding; const AOnLine: TProcessLineEvent);
 var
   mBuffer: array[0..4095] of Byte;
   mBytesRead: DWORD;
@@ -175,20 +175,20 @@ begin
     mStart := Length(mPending);
     SetLength(mPending, mStart + Integer(mBytesRead));
     Move(mBuffer[0], mPending[mStart], mBytesRead);
-    TCompilerOutputLines.EmitComplete(mPending, AEncoding, AOnLine);
+    TProcessOutputLines.EmitComplete(mPending, AEncoding, AOnLine);
   end;
   if Length(mPending) > 0 then
   begin
-    TCompilerOutputLines.Emit(mPending, 0, Length(mPending), AEncoding, AOnLine);
+    TProcessOutputLines.Emit(mPending, 0, Length(mPending), AEncoding, AOnLine);
   end;
 end;
 
-function CommandLineOf(const ARequest: TCompilerRequest): string;
+function CommandLineOf(const ARequest: TProcessRequest): string;
 begin
   Result := TTextCommandLine.Join(ARequest.Executable, ARequest.Arguments);
 end;
 
-function EncodingOf(const ARequest: TCompilerRequest): TEncoding;
+function EncodingOf(const ARequest: TProcessRequest): TEncoding;
 begin
   Result := TEncoding.ANSI;
   if ARequest.Utf8Output then
@@ -199,7 +199,7 @@ end;
 
 /// <summary>Startet den Prozess unsichtbar, ohne Eingabe, stdout und stderr in AWritePipe; nur dieses Handle erbt
 /// er. Mit AJob gehört er dazu, bevor er läuft.</summary>
-procedure StartProcess(const ARequest: TCompilerRequest; AWritePipe: THandle; AJob: TAtlasProcessJob;
+procedure StartProcess(const ARequest: TProcessRequest; AWritePipe: THandle; AJob: TAtlasProcessJob;
   out AProcessInfo: TProcessInformation);
 var
   mLaunch: TAtlasProcessLaunch;
@@ -218,7 +218,7 @@ begin
   end;
   if not TAtlasProcessLauncher.Launch(mLaunch, AProcessInfo) then
   begin
-    raise ECompilerError.CreateFmt('%s lässt sich nicht starten: %s',
+    raise EProcessError.CreateFmt('%s lässt sich nicht starten: %s',
       [ARequest.Executable, SysErrorMessage(GetLastError)]);
   end;
   if AJob <> nil then
@@ -240,8 +240,8 @@ begin
   Result := Integer(mExitCode);
 end;
 
-function TProcessRunner.Supervise(const ARequest: TCompilerRequest; AReadPipe: THandle;
-  const AProcess: TRunningProcess; const AOnLine: TCompilerLineEvent): Integer;
+function TProcessRunner.Supervise(const ARequest: TProcessRequest; AReadPipe: THandle;
+  const AProcess: TRunningProcess; const AOnLine: TProcessLineEvent): Integer;
 begin
   if not FProcesses.Track(AProcess) then
   begin
@@ -260,7 +260,7 @@ begin
   end;
 end;
 
-function TProcessRunner.Run(const ARequest: TCompilerRequest; const AOnLine: TCompilerLineEvent): Integer;
+function TProcessRunner.Run(const ARequest: TProcessRequest; const AOnLine: TProcessLineEvent): Integer;
 var
   mJob: TAtlasProcessJob;
 begin
@@ -280,8 +280,8 @@ begin
   end;
 end;
 
-function TProcessRunner.RunIn(const ARequest: TCompilerRequest; AJob: TAtlasProcessJob;
-  const AOnLine: TCompilerLineEvent): Integer;
+function TProcessRunner.RunIn(const ARequest: TProcessRequest; AJob: TAtlasProcessJob;
+  const AOnLine: TProcessLineEvent): Integer;
 var
   mReadPipe, mWritePipe: THandle;
   mProcessInfo: TProcessInformation;

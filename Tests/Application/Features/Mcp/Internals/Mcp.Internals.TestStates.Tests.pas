@@ -124,6 +124,7 @@ uses
   System.IOUtils,
   System.StrUtils,
   Atlas.Common.Compiler.Contract,
+  Atlas.Common.Process.Contract,
   Atlas.Tests.FakeTestProgram,
   Atlas.Tests.FakeTestProject,
   Atlas.Tests.TempFolder,
@@ -240,7 +241,7 @@ end;
 function TMcpTestStatesTests.Services: TMcpTestStateServices;
 begin
   Result.NewProcess :=
-    function: ICompilerProcess
+    function: IProcessRunner
     begin
       Result := TFakeTestProgram.Create(FReport);
     end;
@@ -528,9 +529,9 @@ var
 begin
   mServices := Services;
   mServices.NewProcess :=
-    function: ICompilerProcess
+    function: IProcessRunner
     begin
-      raise ECompilerError.Create('gesperrt');
+      raise EProcessError.Create('gesperrt');
     end;
   Assert.AreEqual(Ord(TMcpTestOutcome.Unknown),
     Ord(TMcpTestStates.Probe(Options, mServices)(State, mDetail)));

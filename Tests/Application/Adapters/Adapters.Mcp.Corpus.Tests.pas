@@ -26,21 +26,21 @@ uses
   System.IOUtils,
   System.SyncObjs,
   Atlas.Tests.Files,
-  Atlas.Common.Compiler.Contract,
+  Atlas.Common.Process.Contract,
   Mcp.Contract.Corpus,
   Core.Linter.CorpusJob,
   Adapters.Mcp.Corpus;
 
 type
   /// <summary>Gestellter Prozess, der bis zum Abbruch läuft.</summary>
-  TEndlessProcess = class(TInterfacedObject, ICompilerProcess)
+  TEndlessProcess = class(TInterfacedObject, IProcessRunner)
   private
     FCancelled: TEvent;
     FOnEnd: TProc;
   public
     constructor Create(const AOnEnd: TProc);
     destructor Destroy; override;
-    function Run(const ARequest: TCompilerRequest; const AOnLine: TCompilerLineEvent): Integer;
+    function Run(const ARequest: TProcessRequest; const AOnLine: TProcessLineEvent): Integer;
     procedure Cancel;
   end;
 
@@ -57,7 +57,7 @@ begin
   inherited Destroy;
 end;
 
-function TEndlessProcess.Run(const ARequest: TCompilerRequest; const AOnLine: TCompilerLineEvent): Integer;
+function TEndlessProcess.Run(const ARequest: TProcessRequest; const AOnLine: TProcessLineEvent): Integer;
 begin
   FCancelled.WaitFor(10000);
   FOnEnd();
@@ -73,7 +73,7 @@ function Host(const AOnEnd: TProc): TCorpusJobHost;
 begin
   Result.Server := 'AtlasServer';
   Result.NewProcess :=
-    function: ICompilerProcess
+    function: IProcessRunner
     begin
       Result := TEndlessProcess.Create(AOnEnd);
     end;
