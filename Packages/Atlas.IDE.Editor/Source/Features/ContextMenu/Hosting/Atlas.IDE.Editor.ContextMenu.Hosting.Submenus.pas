@@ -12,7 +12,7 @@
 /// Aktionen verknüpft (Text, Kürzel, Sichtbarkeit, Aufruf).
 /// Meldet die IDE das Öffnen nicht, bleibt die Gruppe ohne Einträge; ein Klick
 /// darauf zeigt sie dann als eigenes Menü an der Maus (Popup).</remarks>
-unit Atlas.IDE.Editor.Shell.Commands.ContextSubmenus;
+unit Atlas.IDE.Editor.ContextMenu.Hosting.Submenus;
 
 interface
 
@@ -21,6 +21,7 @@ uses
   Vcl.Menus;
 
 type
+  /// <summary>Füllt Untermenüs aus Aktionen.</summary>
   TAtlasIdeContextSubmenus = record
   public
     /// <summary>Einträge von AParent durch je einen Eintrag für die Aktionen AActions ersetzen.</summary>

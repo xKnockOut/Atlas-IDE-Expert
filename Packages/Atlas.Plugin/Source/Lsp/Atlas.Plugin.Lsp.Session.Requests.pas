@@ -386,7 +386,7 @@ begin
   mParams.AddPair('context', mContext);
   mResponse := FClient.Request('textDocument/codeAction', mParams, ATimeoutMs);
   try
-    Result := TLspCodeAction.ListFromJson(mResponse);
+    Result := TLspCodeActionReader.ListFromJson(mResponse);
   finally
     mResponse.Free;
   end;
@@ -417,7 +417,7 @@ var
 begin
   mResponse := RunCommand(ACommand, AArgumentsJson, ATimeoutMs);
   try
-    Result := TLspCodeAction.ListFromJson(mResponse);
+    Result := TLspCodeActionReader.ListFromJson(mResponse);
   finally
     mResponse.Free;
   end;

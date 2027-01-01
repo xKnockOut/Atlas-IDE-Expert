@@ -55,6 +55,10 @@ type
     procedure DebugValuesProxyAsksTheLookupAnew;
     [Test]
     procedure LineChangesProxyFollowsTheSource;
+    /// <summary>Der Stellvertreter für die Lage des Kontextmenüs reicht alles weiter; ohne Quelle gilt alles als
+    /// gezeigt.</summary>
+    [Test]
+    procedure MenuStateProxyForwardsEverything;
   end;
 
 implementation
@@ -798,6 +802,27 @@ begin
   Assert.IsTrue(TAtlasEditorMenuState.GroupShown('debug'));
   Assert.IsFalse(TAtlasEditorMenuState.GroupShown('tools'));
   Assert.AreEqual(4, TAtlasEditorMenuState.ProblemCount);
+  Assert.AreEqual('refresh;invoked Atlas.X;generate;applies;', mFake.Calls);
+end;
+
+procedure TAtlasWorkbenchAccessTests.MenuStateProxyForwardsEverything;
+var
+  mFake: TFakeMenuState;
+  mSource: IAtlasEditorMenuState;
+  mProxy: IAtlasEditorMenuState;
+begin
+  mProxy := TAtlasEditorMenuState.Proxy;
+  Assert.IsTrue(mProxy.Applies(nil));
+  Assert.IsTrue(mProxy.GroupShown('tools'));
+  mFake := TFakeMenuState.Create;
+  mSource := mFake;
+  TAtlasEditorMenuState.Use(mSource);
+  mProxy.Refresh;
+  mProxy.CommandInvoked('Atlas.X');
+  mProxy.ShowGenerate;
+  Assert.IsFalse(mProxy.Applies(nil));
+  Assert.IsFalse(mProxy.GroupShown('tools'));
+  Assert.AreEqual(4, mProxy.ProblemCount);
   Assert.AreEqual('refresh;invoked Atlas.X;generate;applies;', mFake.Calls);
 end;
 

@@ -19,8 +19,8 @@ uses
   Atlas.IDE.Editor.Outline.Composition,
   Atlas.IDE.Editor.Structure.Composition,
   Atlas.IDE.Editor.Toolbar.Composition,
-  Atlas.IDE.Editor.Shell.Commands.Editor,
   Atlas.IDE.Editor.Overview.Composition,
+  Atlas.IDE.Editor.Shell.Composition.ContextMenu,
   Atlas.IDE.Editor.Shell.Composition.Templates;
 
 procedure EditorThemeChanged;
@@ -35,7 +35,7 @@ procedure ApplyEditorSettings;
 begin
   TAtlasOutlineComposition.ApplySettings;
   // Abschaltbare Einträge im Kontextmenü des Editors (#1120).
-  TAtlasIdeEditorCommands.ApplySettings;
+  ApplyContextMenuSettings;
   TAtlasToolbarComposition.ApplySettings;
   TAtlasStructureComposition.ApplySettings;
   // editor.overviewRuler, editor.overviewRulerKinds (#519), editor.minimap* (#873, experimentell).

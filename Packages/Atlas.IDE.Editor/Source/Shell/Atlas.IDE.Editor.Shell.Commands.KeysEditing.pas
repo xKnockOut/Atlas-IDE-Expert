@@ -48,7 +48,6 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Editor.Shell.Texts,
   Atlas.Plugin.Commands.KeyConflicts,
-  Atlas.IDE.Editor.Shell.Commands.Editor,
   Atlas.IDE.Editor.Adapters.Workbench,
   Atlas.IDE.Editor.Shell.Commands.FeatureActions,
   Atlas.Plugin.Editor.LineMove,
@@ -254,12 +253,24 @@ begin
   TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.Formatting.FormatCode);
 end;
 
+/// <summary>Code-Aktionen an der Auswahl (#399).</summary>
+procedure ShowCodeActions;
+begin
+  TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.CodeActions.Show);
+end;
+
+/// <summary>„Sicher löschen“ am Cursor (#716).</summary>
+procedure RunSafeDelete;
+begin
+  TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.Refactoring.SafeDelete);
+end;
+
 { TAtlasEditingKeys }
 
 class procedure TAtlasEditingKeys.AddBasics(const AKeys: IAtlasEditorKeySink; const ASettings: TAtlasPluginSettings);
 begin
   AKeys.AddKey(TAtlasFeature.EditorCommands, ASettings.ActionsKey, Text(TAtlasTextId.EditorActions),
-    TAtlasIdeEditorCommands.CodeActions);
+    ShowCodeActions);
   AKeys.AddKey(TAtlasFeature.EditorCommands, ASettings.ExpandKey, Text(TAtlasTextId.EditorExpand),
     ExpandSelection);
   AKeys.AddKey(TAtlasFeature.EditorCommands, ASettings.ShrinkKey, Text(TAtlasTextId.EditorShrink),
@@ -363,7 +374,7 @@ begin
   if ASettings.SafeDelete then
   begin
     AKeys.AddKey(TAtlasFeature.EditorCommands, ASettings.SafeDeleteKey, Text(TAtlasTextId.SafeDeleteCommand),
-      TAtlasIdeEditorCommands.SafeDelete);
+      RunSafeDelete);
   end;
 end;
 

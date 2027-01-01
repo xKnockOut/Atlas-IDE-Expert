@@ -241,6 +241,11 @@ Atlas.IDE.Designer.Forms.Internals.Scale.Tests
 Atlas.IDE.Designer.Forms.Internals.Similar.Tests
 Atlas.IDE.Designer.Forms.Internals.Usages.Tests
 # Atlas.IDE.Editor
+Atlas.IDE.Editor.CodeActions.Contract.Tests
+Atlas.IDE.Editor.CodeActions.Internals.Ranking.Tests
+Atlas.IDE.Editor.CodeActions.Internals.ClientCommand.Tests
+Atlas.IDE.Editor.CodeActions.Providers.Rules.Tests
+Atlas.IDE.Editor.CodeActions.Hosting.Texts.Tests
 Atlas.IDE.Editor.Formatting.Internals.Log.Tests
 Atlas.IDE.Editor.Formatting.Providers.Log.Tests
 Atlas.IDE.Editor.Formatting.Hosting.Texts.Tests
@@ -3049,6 +3054,7 @@ Atlas.Plugin.Settings.Access.Tests
 Atlas.Plugin.Settings.Contract.Tests
 Atlas.Text.Anchors.Contract.Tests
 Atlas.Plugin.Editor.Contract.Pairs.Tests
+Atlas.Plugin.Lsp.Contract.CodeActions.Tests
 Atlas.Plugin.Lsp.Contract.WorkspaceEdits.Tests
 Atlas.Plugin.Outline.Contract.Tests
 Atlas.Plugin.Lsp.UnitSummary.Tests

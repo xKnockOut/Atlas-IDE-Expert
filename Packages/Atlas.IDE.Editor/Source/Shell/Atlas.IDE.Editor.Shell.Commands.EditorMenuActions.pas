@@ -28,7 +28,6 @@ implementation
 
 uses
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.IDE.Editor.Shell.Commands.Editor,
   Atlas.IDE.Editor.Shell.Commands.FeatureActions,
   Atlas.IDE.Editor.Folds.Hosting.Texts,
   Atlas.IDE.Editor.Adapters.Workbench,
@@ -64,7 +63,8 @@ end;
 procedure EditorCommand(ACommand: TAtlasEditorMenuCommand);
 begin
   case ACommand of
-    TAtlasEditorMenuCommand.CodeActions: TAtlasIdeEditorCommands.CodeActions;
+    TAtlasEditorMenuCommand.CodeActions:
+      TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.CodeActions.Show);
     TAtlasEditorMenuCommand.ExpandSelection:
       TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.Selection.Expand);
     TAtlasEditorMenuCommand.ShrinkSelection:

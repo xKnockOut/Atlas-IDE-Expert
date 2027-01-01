@@ -18,23 +18,12 @@ procedure RunOutlineRefactoring(const ACommand, AArgumentsJson: string; const AN
 implementation
 
 uses
-  Atlas.IDE.Base.Core.Host,
   Atlas.ToolsApi.Windows.Messages,
-  Atlas.IDE.Editor.Refactoring.Contract.Commands,
-  Atlas.IDE.Editor.Shell.Composition.Refactoring,
-  Atlas.IDE.Editor.Refactoring.Providers.Commands;
+  Atlas.IDE.Editor.Shell.Composition.Refactoring;
 
 procedure RunOutlineRefactoring(const ACommand, AArgumentsJson: string; const ANames: TArray<string>);
-var
-  mHost: TAtlasRefactoringCommandsHost;
-  mCommands: IAtlasRefactoringCommands;
 begin
-  mHost := Default(TAtlasRefactoringCommandsHost);
-  mHost.Services := EditorRefactoringServices;
-  mHost.Session := TAtlasIdeHost.ActiveSession;
-  mHost.Say := TAtlasIdeMessages.Sink();
-  mCommands := TAtlasRefactoringCommands.Create(mHost);
-  mCommands.RunSelected(ACommand, AArgumentsJson, ANames);
+  EditorRefactorings(TAtlasIdeMessages.Sink()).RunSelected(ACommand, AArgumentsJson, ANames);
 end;
 
 end.

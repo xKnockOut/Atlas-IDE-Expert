@@ -289,14 +289,14 @@ var
 begin
   mValue := TJSONObject.ParseJSONValue('{"title":"Vcl.Grids entfernen","kind":"quickfix","data":{"tag":"uses.remove"}}');
   try
-    Assert.IsTrue(TLspCodeAction.FromJson(mValue, mAction));
+    Assert.IsTrue(TLspCodeActionReader.FromJson(mValue, mAction));
     Assert.AreEqual('uses.remove', mAction.Tag);
   finally
     mValue.Free;
   end;
   mValue := TJSONObject.ParseJSONValue('{"title":"Ohne","kind":"quickfix"}');
   try
-    Assert.IsTrue(TLspCodeAction.FromJson(mValue, mAction));
+    Assert.IsTrue(TLspCodeActionReader.FromJson(mValue, mAction));
     Assert.AreEqual('', mAction.Tag);
   finally
     mValue.Free;
@@ -318,7 +318,7 @@ begin
     '{"title":"Zeile 6 in TA.Y","range":{"start":{"line":5,"character":0}}}],' +
     '"editChoices":[[],[0],[1],[0,1]]}}');
   try
-    Assert.IsTrue(TLspCodeAction.FromJson(mValue, mAction));
+    Assert.IsTrue(TLspCodeActionReader.FromJson(mValue, mAction));
   finally
     mValue.Free;
   end;

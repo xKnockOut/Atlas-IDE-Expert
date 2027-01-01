@@ -15,6 +15,7 @@ uses
   Atlas.Plugin.Lsp.Client,
   Atlas.Plugin.Lsp.Progress,
   Atlas.Plugin.Lsp.Contract,
+  Atlas.Plugin.Lsp.Contract.CodeActions,
   Atlas.Plugin.Projects.Contract,
   Atlas.Plugin.Lsp.WorkspaceEdits;
 
@@ -40,44 +41,17 @@ type
     Access: TAtlasAccess;
   end;
 
-  /// <summary>Abwählbarer Teil einer Code-Aktion aus data.choices (#2054).</summary>
-  TLspCodeActionChoice = record
-    Title: string;
-    /// <summary>0-basiert.</summary>
-    Line: Integer;
-  end;
+  /// <summary>Liegen im Contract (Code-Aktionen, #399); Alias für bestehende Nutzer.</summary>
+  TLspCodeAction = Atlas.Plugin.Lsp.Contract.CodeActions.TLspCodeAction;
+  TLspCodeActionChoice = Atlas.Plugin.Lsp.Contract.CodeActions.TLspCodeActionChoice;
 
-  /// <summary>Code-Aktion oder Befehl aus textDocument/codeAction (#399).</summary>
-  TLspCodeAction = record
-    Title: string;
-    Kind: string;
-    Preferred: Boolean;
-    /// <summary>Grund, warum die Aktion gerade nicht geht; leer, wenn sie geht.</summary>
-    Disabled: string;
-    /// <summary>Erst Edit anwenden, dann Command ausführen (LSP).</summary>
-    Edit: TLspWorkspaceEdit;
-    /// <summary>Befehl ohne Edit oder nach dem Edit; leer ohne.</summary>
-    Command: string;
-    /// <summary>Argumente des Befehls als JSON-Array; '[]' ohne.</summary>
-    ArgumentsJson: string;
-    /// <summary>Kennung aus data.tag, z. B. "uses.remove" (#621); '' ohne.</summary>
-    Tag: string;
-    /// <summary>Vorschau aus data.preview (#663): vor dem Übernehmen zeigen; '' ohne.</summary>
-    Preview: string;
-    /// <summary>Regel des behobenen Treffers aus diagnostics[0].code (#909); '' ohne.</summary>
-    Rule: string;
-    /// <summary>Abwählbare Teile aus data.choices (#2054); nil ohne.</summary>
-    Choices: TArray<TLspCodeActionChoice>;
-    /// <summary>Je Edit der einen Datei die Teile, die alle gewählt sein müssen (data.editChoices).</summary>
-    EditChoices: TArray<TArray<Integer>>;
+  /// <summary>Liest Code-Aktionen aus textDocument/codeAction.</summary>
+  TLspCodeActionReader = record
     /// <summary>Aus einem Eintrag der Antwort: CodeAction oder Command; False bei anderem.</summary>
     class function FromJson(const AValue: TJSONValue; out AAction: TLspCodeAction): Boolean; static;
     /// <summary>Alle Einträge eines Arrays aus CodeAction oder Command, in seiner Reihenfolge; leer, wenn AValue
     /// kein Array ist.</summary>
     class function ListFromJson(const AValue: TJSONValue): TArray<TLspCodeAction>; static;
-    /// <summary>Die Aktion nur mit den Edits, deren Teile alle in AChosen gewählt sind (#2054). Ohne Teile oder
-    /// bei mehr als einer Datei unverändert.</summary>
-    function WithChoices(const AChosen: TArray<Boolean>): TLspCodeAction;
   end;
 
   /// <summary>Teile eines Hovers für den Atlas-Tooltip (#442).</summary>
@@ -860,8 +834,6 @@ begin
   end;
 end;
 
-{ TLspCodeAction }
-
 /// <summary>Ganzzahl aus AValue; -1, wenn es keine Zahl ist.</summary>
 function NumberOf(AValue: TJSONValue): Integer;
 begin
@@ -911,21 +883,9 @@ begin
   end;
 end;
 
-/// <summary>Sind alle Teile in ANeeded in AChosen gewählt?</summary>
-function AllChosen(const ANeeded: TArray<Integer>; const AChosen: TArray<Boolean>): Boolean;
-var
-  mChoice: Integer;
-begin
-  Result := True;
-  for mChoice in ANeeded do
-  begin
-    Result := Result and (mChoice >= 0) and (mChoice <= High(AChosen)) and AChosen[mChoice];
-  end;
-end;
+{ TLspCodeActionReader }
 
-{ TLspCodeAction }
-
-class function TLspCodeAction.FromJson(const AValue: TJSONValue; out AAction: TLspCodeAction): Boolean;
+class function TLspCodeActionReader.FromJson(const AValue: TJSONValue; out AAction: TLspCodeAction): Boolean;
 var
   mItem, mCommand: TJSONObject;
   mArguments: TJSONArray;
@@ -979,7 +939,7 @@ begin
   end;
 end;
 
-class function TLspCodeAction.ListFromJson(const AValue: TJSONValue): TArray<TLspCodeAction>;
+class function TLspCodeActionReader.ListFromJson(const AValue: TJSONValue): TArray<TLspCodeAction>;
 var
   mItem: TJSONValue;
   mAction: TLspCodeAction;
@@ -995,29 +955,6 @@ begin
       end;
     end;
   end;
-end;
-
-function TLspCodeAction.WithChoices(const AChosen: TArray<Boolean>): TLspCodeAction;
-var
-  mIndex: Integer;
-  mKept: TArray<TLspTextEdit>;
-begin
-  Result := Self;
-  if (Choices = nil) or (Length(Edit.Files) <> 1) then
-  begin
-    Exit;
-  end;
-  mKept := nil;
-  for mIndex := 0 to High(Edit.Files[0].Edits) do
-  begin
-    if (mIndex > High(EditChoices)) or AllChosen(EditChoices[mIndex], AChosen) then
-    begin
-      mKept := mKept + [Edit.Files[0].Edits[mIndex]];
-    end;
-  end;
-  // Eigene Kopie des Arrays: Result teilt sonst die Dateiliste mit Self.
-  Result.Edit.Files := Copy(Edit.Files);
-  Result.Edit.Files[0].Edits := mKept;
 end;
 
 { TLspHoverParts }

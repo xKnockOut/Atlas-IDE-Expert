@@ -12,7 +12,7 @@
 ///   markierten Zeile steht die Anzahl („3 Treffer“, „mehr als 1000 Treffer“,
 ///   bei großen Dateien „… im sichtbaren Bereich“). Den Platz hinter dem
 ///   Zeilenende teilt die Marke mit den anderen Zeichnern (TAtlasLineTail).
-/// - Übersichtsleiste (#519) und F3 (Atlas.IDE.Editor.Shell.Commands.Editor) lesen dieselben
+/// - Übersichtsleiste (#519) und F3 (Atlas.IDE.Editor.Selection.Hosting.Commands) lesen dieselben
 ///   Optionen selbst.
 /// - highlight.selectionMatches aus oder Atlas aus: keine Hervorhebung. Je
 ///   Datei oder überall ausblenden über das Element SelectionMatches (#628) an

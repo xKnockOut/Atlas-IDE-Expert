@@ -36,7 +36,7 @@ uses
   Atlas.IDE.Editor.Hover.Hosting.View,
   Atlas.IDE.Editor.Adapters.SelfTestSource,
   Atlas.IDE.Editor.Adapters.Workbench,
-  Atlas.IDE.Editor.Shell.Commands.Editor,
+  Atlas.IDE.Editor.Shell.Commands.FeatureActions,
   Atlas.IDE.Editor.Shell.Composition.Probes;
 
 const
@@ -118,8 +118,8 @@ begin
   end
   else
   begin
-    TAtlasIdeEditorCommands.ApplyTagged(TLspRange.Create(AProblem.StartLine, AProblem.StartCharacter,
-      AProblem.EndLine, AProblem.EndCharacter), ATag);
+    TAtlasEditorFeatureActions.CodeActions.RunApplyTagged(TLspRange.Create(AProblem.StartLine,
+      AProblem.StartCharacter, AProblem.EndLine, AProblem.EndCharacter), ATag);
   end;
 end;
 

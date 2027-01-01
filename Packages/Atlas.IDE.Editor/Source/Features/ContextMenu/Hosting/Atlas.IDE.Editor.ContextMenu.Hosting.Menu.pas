@@ -7,7 +7,7 @@
 /// „Atlas.Eintrag“. Die IDE baut nur diese eine Ebene; eine tiefere Kategorie hing sie flach an, die Gruppennamen
 /// standen dann als Zeilen zwischen rund 50 Einträgen. Die Aktionen der Einträge einer Gruppe liegen deshalb in einer
 /// eigenen, nicht registrierten Liste; beim Öffnen von „Atlas“ (RootExecute) hängt
-/// Atlas.IDE.Editor.Shell.Commands.ContextSubmenus sie an den Eintrag der Gruppe. Eine Gruppe ohne sichtbaren Eintrag
+/// TAtlasIdeContextSubmenus sie an den Eintrag der Gruppe. Eine Gruppe ohne sichtbaren Eintrag
 /// bleibt aus, ebenso eine, die commands.editorContextMenu.groups abwählt. Beim Öffnen liest IAtlasEditorMenuState die
 /// Lage (Datei, Testunit, Formular, Debug-Sitzung, Befunde); Einträge mit Bedingung (Visible bzw. bei Modulen
 /// TAtlasMenuEntry.When) zeigen sich nur, wo sie passen. Trennlinien erscheinen nur zwischen sichtbaren Einträgen.
@@ -24,7 +24,7 @@
 /// Einträge mit Section kommen in ein Untermenü dieses Namens (Atlas.Plugin.Commands.MenuSlots). UpdateVisibility
 /// (auch nach jeder Änderung der Registry) setzt Text, Kürzel und Sichtbarkeit der Plätze aus den Befehlen der Module;
 /// der Aufruf sucht den Befehl über seine Id neu, ein abgemeldetes Modul erreicht er nicht mehr.</remarks>
-unit Atlas.IDE.Editor.Shell.Commands.ContextMenu;
+unit Atlas.IDE.Editor.ContextMenu.Hosting.Menu;
 
 interface
 
@@ -35,9 +35,11 @@ uses
   Vcl.Menus,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.IDE.Base.Foundation.Modules,
-  Atlas.Plugin.Commands.MenuSlots;
+  Atlas.Plugin.Commands.MenuSlots,
+  Atlas.IDE.Editor.ContextMenu.Contract;
 
 type
+  /// <summary>Untermenü „Atlas“; die Shell hängt die Einträge an und meldet es mit EnsureAll an.</summary>
   TAtlasIdeContextMenu = class
   private type
     /// <summary>Befehl, Trennlinie, Untermenü, Untermenü der Module, Platz eines Moduleintrags.</summary>
@@ -69,6 +71,7 @@ type
     cCategory = 'Atlas';
     cSubCategory = 'Atlas.Eintrag';
   private
+    FServices: TAtlasContextMenuServices;
     FEntries: TArray<TEntry>;
     FActions: TActionList;
     /// <summary>Aktionen der Einträge in Gruppen; nicht bei der IDE registriert (gehören FActions).</summary>
@@ -97,6 +100,9 @@ type
     /// <summary>Platz AIndex eines Moduls nach ALayout mit dem Befehl aus ACommands belegen bzw. ausblenden.</summary>
     procedure ApplyModuleSlot(AIndex: Integer; const ALayout: TAtlasSlotLayout;
       const ACommands: TArray<TAtlasModuleCommand>);
+    /// <summary>Einträge der Module samt Sichtbarkeit für die Verteilung auf die Plätze; AItems hat je Befehl ein
+    /// Element.</summary>
+    function ModuleCommands(out AItems: TArray<TAtlasSlotItem>): TArray<TAtlasModuleCommand>;
     /// <summary>Plätze der Module mit ihren aktuellen Befehlen neu belegen.</summary>
     procedure UpdateModuleSlots;
     /// <summary>Gruppen nur zeigen, solange sie mindestens einen sichtbaren Befehl enthalten.</summary>
@@ -126,7 +132,7 @@ type
     procedure Register;
   public
     /// <summary>Leere Aktionslisten, keine offene Gruppe.</summary>
-    constructor Create;
+    constructor Create(const AServices: TAtlasContextMenuServices);
     destructor Destroy; override;
     /// <summary>Eintrag anhängen; ACaption '-' ist ein Trennstrich. AKey darf nil sein.</summary>
     procedure Add(const ACaption: string; const AKey: TFunc<Integer>; const AProc: TProc); overload;
@@ -166,18 +172,16 @@ uses
   Winapi.Windows,
   ToolsAPI,
   Atlas.Plugin.Commands.MenuLines,
-  Atlas.IDE.Editor.Shell.Commands.ContextSubmenus,
-  Atlas.IDE.Base.Core.Modules.Registry,
-  Atlas.IDE.Base.Core.Modules.Contributions,
+  Atlas.IDE.Editor.ContextMenu.Hosting.Submenus,
   Atlas.Plugin.Commands.KeyStroke,
-  Atlas.IDE.Editor.Adapters.Workbench,
   Atlas.Plugin.Localization.Strings;
 
 { TAtlasIdeContextMenu }
 
-constructor TAtlasIdeContextMenu.Create;
+constructor TAtlasIdeContextMenu.Create(const AServices: TAtlasContextMenuServices);
 begin
   inherited Create;
+  FServices := AServices;
   FActions := TActionList.Create(nil);
   FSubActions := TActionList.Create(nil);
   FGroup := -1;
@@ -245,33 +249,32 @@ end;
 
 procedure TAtlasIdeContextMenu.UpdateGroups;
 var
-  mIndex, mParent: Integer;
+  mIndex, mCount: Integer;
+  mGroup: TAction;
+  mParents: TArray<Integer>;
+  mShown, mUsed: TArray<Boolean>;
 begin
-  // Gruppen nur mit mindestens einem sichtbaren Befehl.
-  for mIndex := 0 to Min(High(FEntries), High(FItems)) do
+  mCount := Min(Length(FEntries), Length(FItems));
+  SetLength(mParents, mCount);
+  SetLength(mShown, mCount);
+  for mIndex := 0 to mCount - 1 do
   begin
-    if (FEntries[mIndex].Kind = TEntryKind.ekGroup) and (ActionOf(mIndex) <> nil) then
-    begin
-      ActionOf(mIndex).Visible := False;
-    end;
+    mParents[mIndex] := FEntries[mIndex].Parent;
+    mShown[mIndex] := (FEntries[mIndex].Kind = TEntryKind.ekCommand) and (ActionOf(mIndex) <> nil) and
+      ActionOf(mIndex).Visible;
   end;
-  for mIndex := 0 to Min(High(FEntries), High(FItems)) do
+  mUsed := TAtlasMenuLines.HasShownChild(mParents, mShown);
+  for mIndex := 0 to mCount - 1 do
   begin
-    mParent := FEntries[mIndex].Parent;
-    if (FEntries[mIndex].Kind = TEntryKind.ekCommand) and (mParent >= 0) and (ActionOf(mParent) <> nil) and
-      (ActionOf(mIndex) <> nil) and ActionOf(mIndex).Visible then
+    mGroup := ActionOf(mIndex);
+    if (FEntries[mIndex].Kind = TEntryKind.ekGroup) and (mGroup <> nil) then
     begin
-      ActionOf(mParent).Visible := TAtlasEditorMenuState.GroupShown(FEntries[mParent].GroupKey);
-    end;
-  end;
-  // Zahl hinter dem Namen, etwa „Befunde (3)“.
-  for mIndex := 0 to Min(High(FEntries), High(FItems)) do
-  begin
-    if (FEntries[mIndex].Kind = TEntryKind.ekGroup) and Assigned(FEntries[mIndex].Count) and
-      (ActionOf(mIndex) <> nil) then
-    begin
-      ActionOf(mIndex).Caption := TAtlasMenuLines.CountedCaption(FEntries[mIndex].Caption,
-        FEntries[mIndex].Count());
+      mGroup.Visible := mUsed[mIndex] and FServices.State.GroupShown(FEntries[mIndex].GroupKey);
+      // Zahl hinter dem Namen, etwa „Befunde (3)“.
+      if Assigned(FEntries[mIndex].Count) then
+      begin
+        mGroup.Caption := TAtlasMenuLines.CountedCaption(FEntries[mIndex].Caption, FEntries[mIndex].Count());
+      end;
     end;
   end;
 end;
@@ -345,13 +348,13 @@ var
 begin
   // Befehl neu suchen: Seit dem Belegen kann sich das Modul abgemeldet haben (Regel 3).
   if (FEntries[AIndex].Id = '') or (FEntries[AIndex].Id = '-') or
-    not TAtlasModuleContributions.FindCommand(AtlasModuleRegistry, FEntries[AIndex].Id, mCommand) or
+    not FServices.FindCommand(FEntries[AIndex].Id, mCommand) or
     not Assigned(mCommand.Run) then
   begin
     TAtlasGuard.Log(Format('Kontextmenü: Platz %d ohne Befehl eines Moduls', [AIndex]));
     Exit;
   end;
-  TAtlasEditorMenuState.CommandInvoked(mCommand.Id);
+  FServices.State.CommandInvoked(mCommand.Id);
   TAtlasCommandScope.Run(TAtlasFeature.EditorCommands, mCommand.Caption, mCommand.Run);
 end;
 
@@ -410,33 +413,22 @@ begin
   FRegistered := True;
 end;
 
-/// <summary>Einträge der Module im Kontextmenü in ihrer Reihenfolge; Trennlinien als Befehl „-“. AItems trägt je
-/// Befehl Section und Sichtbarkeit für die Verteilung auf die Plätze.</summary>
-function ModuleMenuCommands(out AItems: TArray<TAtlasSlotItem>): TArray<TAtlasModuleCommand>;
+function TAtlasIdeContextMenu.ModuleCommands(out AItems: TArray<TAtlasSlotItem>): TArray<TAtlasModuleCommand>;
 var
-  mEntry: TAtlasMenuEntry;
-  mCommand: TAtlasModuleCommand;
+  mFound: TAtlasContextMenuItem;
   mItem: TAtlasSlotItem;
 begin
   Result := nil;
   AItems := nil;
-  for mEntry in TAtlasModuleContributions.MenuEntries(AtlasModuleRegistry, TAtlasMenuPlace.EditorContext) do
+  for mFound in FServices.ModuleItems() do
   begin
-    mCommand := Default(TAtlasModuleCommand);
-    mCommand.Id := '-';
-    mCommand.Caption := '-';
-    if (mEntry.CommandId <> '-') and
-      not TAtlasModuleContributions.FindCommand(AtlasModuleRegistry, mEntry.CommandId, mCommand) then
-    begin
-      Continue;
-    end;
     mItem := Default(TAtlasSlotItem);
-    mItem.Id := mCommand.Id;
-    mItem.Section := mEntry.Section;
+    mItem.Id := mFound.Command.Id;
+    mItem.Section := mFound.Entry.Section;
     // Abgewählte Untermenüs (commands.editorContextMenu.groups) und Einträge, die nicht zur Lage passen, fehlen.
-    mItem.Visible := ((mCommand.Id = '-') or TAtlasModuleContributions.IsVisible(mCommand)) and
-      TAtlasEditorMenuState.GroupShown(mEntry.Group) and TAtlasEditorMenuState.Applies(mEntry.When);
-    Result := Result + [mCommand];
+    mItem.Visible := mFound.Shown and FServices.State.GroupShown(mFound.Entry.Group) and
+      FServices.State.Applies(mFound.Entry.When);
+    Result := Result + [mFound.Command];
     AItems := AItems + [mItem];
   end;
 end;
@@ -494,7 +486,7 @@ begin
   begin
     Exit;
   end;
-  mCommands := ModuleMenuCommands(mItems);
+  mCommands := ModuleCommands(mItems);
   mLayout := TAtlasMenuSlots.Layout(mItems, FModulePool.TopCount, FModulePool.GroupCount,
     FModulePool.GroupSize);
   if mLayout.Missing <> FModulePool.Missing then
@@ -700,7 +692,7 @@ begin
       end;
       if FEntries[mIndex].Id <> '' then
       begin
-        TAtlasEditorMenuState.CommandInvoked(FEntries[mIndex].Id);
+        FServices.State.CommandInvoked(FEntries[mIndex].Id);
       end;
       TAtlasCommandScope.Run(FEntries[mIndex].Feature, FEntries[mIndex].Caption, FEntries[mIndex].Proc);
     end);
@@ -720,7 +712,7 @@ begin
       begin
         Exit;
       end;
-      TAtlasEditorMenuState.Refresh;
+      FServices.State.Refresh;
       UpdateVisibility;
       mRootItem := MenuItemOf(Sender);
       if mRootItem <> nil then
@@ -750,7 +742,7 @@ begin
       begin
         Exit;
       end;
-      TAtlasEditorMenuState.Refresh;
+      FServices.State.Refresh;
       UpdateVisibility;
       TAtlasIdeContextSubmenus.Popup(FGroupPopup, ChildActions(mIndex));
     end);
