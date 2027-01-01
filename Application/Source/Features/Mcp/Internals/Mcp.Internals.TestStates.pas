@@ -26,7 +26,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Common.Compiler.Contract,
+  Atlas.Common.Process.Contract,
   Atlas.Common.Compiler.Contract.IdeBuild,
   Mcp.Contract.TestStates,
   Mcp.Internals.TestTools,
@@ -55,7 +55,7 @@ type
   /// <summary>Womit gebaut und getestet wird.</summary>
   TMcpTestStateServices = record
     /// <summary>Neuer Prozess je Testlauf.</summary>
-    NewProcess: TFunc<ICompilerProcess>;
+    NewProcess: TFunc<IProcessRunner>;
     /// <summary>Codepages je Ordner für die Projektdateien; nil = UTF-8.</summary>
     Encodings: IFileEncodings;
     /// <summary>Bau mit dem Kommandozeilen-Compiler.</summary>
@@ -83,7 +83,8 @@ uses
   System.Types,
   System.IOUtils,
   System.Generics.Collections,
-  Atlas.Common.Compiler.LimitedRun,
+  Atlas.Common.Compiler.Contract,
+  Atlas.Common.Process.LimitedRun,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Projects.Contract,
   Atlas.Common.Projects.Paths,
@@ -551,7 +552,7 @@ begin
     end;
   except
     // Compiler oder Test-EXE dieses Stands starten nicht (etwa vom Virenschutz gesperrt): Die anderen zählen weiter.
-    on E: ECompilerError do
+    on E: EProcessError do
     begin
       ADetail := E.Message;
     end;

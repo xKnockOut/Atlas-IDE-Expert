@@ -1056,7 +1056,7 @@ Atlas.Common.Documents.Contract.Tests
 Atlas.Common.Documents.FileBatch.Tests
 Atlas.Common.Documents.AtomicFile.Tests
 Atlas.Linux.Documents.AtomicReplace.Tests
-Atlas.Linux.Compiler.Adapters.ProcessRunner.Tests
+Atlas.Linux.Process.Adapters.Runner.Tests
 Atlas.Linux.Console.StdStreams.Tests
 Atlas.Linux.Diagnostics.DebugOutput.Tests
 Atlas.Linux.Diagnostics.ProcessInfo.Tests
@@ -1105,8 +1105,8 @@ Editing.Internals.ChangeType.Tests
 Editing.Internals.ChangeType.Protocol.Tests
 Atlas.Common.Pascal.Colors.Tests
 Editing.Internals.CompilerFixes.Tests
-Atlas.Common.Compiler.ProcessRuns.Tests
-Atlas.Common.Compiler.LimitedRun.Tests
+Atlas.Common.Process.Runs.Tests
+Atlas.Common.Process.LimitedRun.Tests
 Editing.Internals.SourceFiles.Tests
 Atlas.Common.Semantics.ConditionalExpression.Tests
 Editing.Internals.Conditions.Tests

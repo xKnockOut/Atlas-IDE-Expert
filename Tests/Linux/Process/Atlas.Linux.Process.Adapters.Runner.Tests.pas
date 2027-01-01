@@ -1,8 +1,8 @@
-﻿unit Atlas.Linux.Compiler.Adapters.ProcessRunner.Tests;
+﻿unit Atlas.Linux.Process.Adapters.Runner.Tests;
 
 // Tests für TProcessRunner unter Linux (#3990): stdout und stderr kommen gemeinsam zeilenweise als UTF-8, auch die
 // letzte Zeile ohne Zeilenende; der Exit-Code kommt zurück, das Arbeitsverzeichnis gilt, ein fehlendes Programm ist
-// ECompilerError, und Cancel beendet einen laufenden Prozess. Die Tests laufen im FPC-Lauf
+// EProcessError, und Cancel beendet einen laufenden Prozess. Die Tests laufen im FPC-Lauf
 // (Tools/Linux/FpcTests.txt); unter Windows ist die Unit leer.
 
 interface
@@ -10,7 +10,7 @@ interface
 {$IFDEF LINUX}
 uses
   DUnitX.TestFramework,
-  Atlas.Common.Compiler.Contract;
+  Atlas.Common.Process.Contract;
 
 type
   [TestFixture]
@@ -20,7 +20,7 @@ type
     function Shell(const AScript, AWorkingDir: string; out ALines: string): Integer;
     /// <summary>Führt AScript mit /bin/sh -c und WholeTree aus und gibt jede Zeile an AOnLine. Der Lauf muss enden,
     /// lange bevor ein zurückgelassener Enkelprozess (sleep 20) es tut.</summary>
-    function ShellTree(const AScript: string; const AOnLine: TCompilerLineEvent): Integer;
+    function ShellTree(const AScript: string; const AOnLine: TProcessLineEvent): Integer;
   public
     /// <summary>stderr steht in derselben Folge wie stdout; der Exit-Code des Skripts kommt zurück.</summary>
     [Test]
@@ -38,10 +38,10 @@ type
     procedure DecodesUtf8;
     [Test]
     procedure UsesWorkingDir;
-    /// <summary>Ein Programm, das es nicht gibt, ist ECompilerError mit seinem Namen.</summary>
+    /// <summary>Ein Programm, das es nicht gibt, ist EProcessError mit seinem Namen.</summary>
     [Test]
     procedure MissingProgramRaises;
-    /// <summary>Cancel aus einem anderen Thread beendet den laufenden Prozess; Run meldet ECompilerCancelled.</summary>
+    /// <summary>Cancel aus einem anderen Thread beendet den laufenden Prozess; Run meldet EProcessCancelled.</summary>
     [Test]
     procedure CancelStopsRunningChild;
     /// <summary>WholeTree: Cancel beendet auch, was der Prozess gestartet hat; sonst hielte es die Pipe offen und liefe
@@ -75,7 +75,7 @@ type
     /// <summary>LowPriority gilt auch für alles, was der Prozess startet.</summary>
     [Test]
     procedure LowPriorityIsInherited;
-    /// <summary>Nach Cancel startet Run keinen Prozess mehr, sondern meldet sofort ECompilerCancelled, auch beim
+    /// <summary>Nach Cancel startet Run keinen Prozess mehr, sondern meldet sofort EProcessCancelled, auch beim
     /// zweiten Aufruf und für ein Programm, das es nicht gibt (kein Startfehler).</summary>
     [Test]
     procedure RunAfterCancelStartsNothing;
@@ -91,18 +91,18 @@ uses
   System.IOUtils,
   System.Diagnostics,
   Atlas.Linux.Documents.PathCanonicalizer,
-  Atlas.Linux.Compiler.Adapters.ProcessRunner;
+  Atlas.Linux.Process.Adapters.Runner;
 
 { TLinuxProcessRunnerTests }
 
 function TLinuxProcessRunnerTests.Shell(const AScript, AWorkingDir: string; out ALines: string): Integer;
 var
-  mRunner: ICompilerProcess;
-  mRequest: TCompilerRequest;
+  mRunner: IProcessRunner;
+  mRequest: TProcessRequest;
   mLines: string;
 begin
   mRunner := TProcessRunner.Create;
-  mRequest := Default(TCompilerRequest);
+  mRequest := Default(TProcessRequest);
   mRequest.Executable := '/bin/sh';
   mRequest.Arguments := ['-c', AScript];
   mRequest.WorkingDir := AWorkingDir;
@@ -115,16 +115,16 @@ begin
   ALines := mLines;
 end;
 
-function TLinuxProcessRunnerTests.ShellTree(const AScript: string; const AOnLine: TCompilerLineEvent): Integer;
+function TLinuxProcessRunnerTests.ShellTree(const AScript: string; const AOnLine: TProcessLineEvent): Integer;
 const
   cLimitMs = 10000;
 var
-  mRunner: ICompilerProcess;
-  mRequest: TCompilerRequest;
+  mRunner: IProcessRunner;
+  mRequest: TProcessRequest;
   mWatch: TStopwatch;
 begin
   mRunner := TProcessRunner.Create;
-  mRequest := Default(TCompilerRequest);
+  mRequest := Default(TProcessRequest);
   mRequest.Executable := '/bin/sh';
   mRequest.Arguments := ['-c', AScript];
   mRequest.WholeTree := True;
@@ -184,29 +184,29 @@ end;
 
 procedure TLinuxProcessRunnerTests.MissingProgramRaises;
 var
-  mRunner: ICompilerProcess;
-  mRequest: TCompilerRequest;
+  mRunner: IProcessRunner;
+  mRequest: TProcessRequest;
   mRaised: string;
 begin
   mRunner := TProcessRunner.Create;
-  mRequest := Default(TCompilerRequest);
+  mRequest := Default(TProcessRequest);
   mRequest.Executable := '/atlas-3990/gibt-es-nicht';
   mRaised := '';
   try
     mRunner.Run(mRequest, nil);
   except
-    on E: ECompilerError do
+    on E: EProcessError do
       mRaised := E.ClassName + ': ' + E.Message;
   end;
-  Assert.IsTrue(mRaised.StartsWith(ECompilerError.ClassName + ':'), mRaised);
+  Assert.IsTrue(mRaised.StartsWith(EProcessError.ClassName + ':'), mRaised);
   Assert.IsTrue(mRaised.Contains('gibt-es-nicht'), mRaised);
 end;
 
 /// <summary>Führt ARequest aus und bricht nach 200 ms aus einem anderen Thread ab; Dauer in Millisekunden. Run muss
-/// ECompilerCancelled melden.</summary>
-function RunCancelled(const ARequest: TCompilerRequest): Int64;
+/// EProcessCancelled melden.</summary>
+function RunCancelled(const ARequest: TProcessRequest): Int64;
 var
-  mRunner: ICompilerProcess;
+  mRunner: IProcessRunner;
   mStopper: TThread;
   mWatch: TStopwatch;
   mCancelled: Boolean;
@@ -226,7 +226,7 @@ begin
     try
       mRunner.Run(ARequest, nil);
     except
-      on ECompilerCancelled do
+      on EProcessCancelled do
         mCancelled := True;
     end;
   finally
@@ -239,10 +239,10 @@ end;
 
 procedure TLinuxProcessRunnerTests.CancelStopsRunningChild;
 var
-  mRequest: TCompilerRequest;
+  mRequest: TProcessRequest;
   mElapsed: Int64;
 begin
-  mRequest := Default(TCompilerRequest);
+  mRequest := Default(TProcessRequest);
   // Direkt, nicht über sh: Ein Enkel hielte die Pipe offen, und das Lesen endete erst mit ihm.
   mRequest.Executable := '/bin/sleep';
   mRequest.Arguments := ['30'];
@@ -252,10 +252,10 @@ end;
 
 procedure TLinuxProcessRunnerTests.CancelStopsWholeTree;
 var
-  mRequest: TCompilerRequest;
+  mRequest: TProcessRequest;
   mElapsed: Int64;
 begin
-  mRequest := Default(TCompilerRequest);
+  mRequest := Default(TProcessRequest);
   mRequest.Executable := '/bin/sh';
   // Zwei Enkel, einer im Hintergrund: Run kehrt erst zurück, wenn beide die Pipe geschlossen haben.
   mRequest.Arguments := ['-c', 'sleep 30 & sleep 30; echo weiter'];
@@ -288,14 +288,14 @@ end;
 
 procedure TLinuxProcessRunnerTests.LowPriorityIsInherited;
 var
-  mRunner: ICompilerProcess;
-  mRequest: TCompilerRequest;
+  mRunner: IProcessRunner;
+  mRequest: TProcessRequest;
   mLines, mNormal: string;
 begin
   // nice ohne Befehl gibt die eigene Priorität aus.
   Assert.AreEqual(0, Shell('nice', '', mNormal));
   mRunner := TProcessRunner.Create;
-  mRequest := Default(TCompilerRequest);
+  mRequest := Default(TProcessRequest);
   mRequest.Executable := '/bin/sh';
   mRequest.Arguments := ['-c', 'nice; exit 0'];
   mRequest.LowPriority := True;
@@ -318,12 +318,12 @@ end;
 
 procedure TLinuxProcessRunnerTests.CrashStopsWholeTree;
 var
-  mRunner: ICompilerProcess;
-  mRequest: TCompilerRequest;
+  mRunner: IProcessRunner;
+  mRequest: TProcessRequest;
   mPid: string;
   mWatch: TStopwatch;
 begin
-  mRequest := Default(TCompilerRequest);
+  mRequest := Default(TProcessRequest);
   mRequest.Executable := '/bin/sh';
   // Der Enkel hält die Pipe nicht offen: Run kehrt mit dem Absturz zurück. SIGKILL ist 9.
   mRequest.Arguments := ['-c', 'sleep 30 >/dev/null 2>&1 & echo $!; kill -9 $$'];
@@ -433,15 +433,15 @@ end;
 
 procedure TLinuxProcessRunnerTests.RunAfterCancelStartsNothing;
 var
-  mRunner: ICompilerProcess;
-  mRequest: TCompilerRequest;
+  mRunner: IProcessRunner;
+  mRequest: TProcessRequest;
   mMarker, mRaised: string;
   mAttempt: Integer;
 begin
   mMarker := TPath.Combine(TPath.GetTempPath, 'atlas-runner-' + TGUID.NewGuid.ToString + '.txt');
   mRunner := TProcessRunner.Create;
   mRunner.Cancel;
-  mRequest := Default(TCompilerRequest);
+  mRequest := Default(TProcessRequest);
   mRequest.Executable := '/bin/sh';
   mRequest.Arguments := ['-c', 'touch "' + mMarker + '"'];
   for mAttempt := 1 to 2 do
@@ -454,7 +454,7 @@ begin
     try
       mRunner.Run(mRequest, nil);
     except
-      on E: ECompilerCancelled do
+      on E: EProcessCancelled do
         mRaised := E.Message;
     end;
     // Die Meldung nennt das Programm.

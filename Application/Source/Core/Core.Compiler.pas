@@ -17,7 +17,7 @@ interface
 uses
   System.SysUtils,
   Atlas.Common.Logging.Contract,
-  Atlas.Common.Compiler.Contract,
+  Atlas.Common.Process.Contract,
   Atlas.Common.Compiler.Edition,
   Atlas.Common.Compiler.Backend,
   Atlas.Common.Compiler.Settings;
@@ -29,7 +29,7 @@ type
     /// <summary>Über den Befehl „Projekt kompilieren“ statt nach dem Speichern.</summary>
     Manual: Boolean;
     /// <summary>Aufruf von dcc32/dcc64 (nur Backend Dcc).</summary>
-    Request: TCompilerRequest;
+    Request: TProcessRequest;
     /// <summary>Eigener Ausgabeordner von dcc; entsteht erst vor dem Lauf.</summary>
     OutputDir: string;
     Project: string;
@@ -41,7 +41,7 @@ type
 
   TCoreCompilerEditions = class
   private
-    FProcess: ICompilerProcess;
+    FProcess: IProcessRunner;
     FLogger: ILogger;
     FFileName: string;
     FLock: TObject;
@@ -56,7 +56,7 @@ type
     procedure Store(const ABdsRoot, AVersion, AStamp: string; AEdition: TCompilerEdition);
   public
     /// <summary>AFileName: Ablage des Zwischenspeichers ('' = nur im Speicher).</summary>
-    constructor Create(const AProcess: ICompilerProcess; const ALogger: ILogger; const AFileName: string);
+    constructor Create(const AProcess: IProcessRunner; const ALogger: ILogger; const AFileName: string);
     destructor Destroy; override;
     /// <summary>Ausgabe zu AExecutable (dcc32/dcc64 unter ABdsRoot): aus dem Zwischenspeicher oder per Probelauf.
     /// Threadsicher.</summary>
@@ -80,7 +80,7 @@ uses
 
 { TCoreCompilerEditions }
 
-constructor TCoreCompilerEditions.Create(const AProcess: ICompilerProcess; const ALogger: ILogger;
+constructor TCoreCompilerEditions.Create(const AProcess: IProcessRunner; const ALogger: ILogger;
   const AFileName: string);
 begin
   inherited Create;
@@ -150,7 +150,7 @@ function TCoreCompilerEditions.Resolve(const ABdsRoot, AVersion, AExecutable: st
 var
   mStamp: string;
   mOutput: TArray<string>;
-  mRequest: TCompilerRequest;
+  mRequest: TProcessRequest;
   mExists: Boolean;
 begin
   mStamp := StampOf(AExecutable);
@@ -167,7 +167,7 @@ begin
     if mExists then
     begin
       // Ohne Argumente nennt sich dcc mit Kopfzeile und Aufrufhilfe; Starter und Community melden den Lizenztext.
-      mRequest := Default(TCompilerRequest);
+      mRequest := Default(TProcessRequest);
       mRequest.Executable := AExecutable;
       mRequest.WorkingDir := ExtractFileDir(AExecutable);
       try
@@ -177,7 +177,7 @@ begin
             mOutput := mOutput + [ALine];
           end);
       except
-        on E: ECompilerCancelled do
+        on E: EProcessCancelled do
           raise;
         on E: Exception do
           FLogger.Warning('Probelauf des Compilers fehlgeschlagen: ' + E.ClassName);

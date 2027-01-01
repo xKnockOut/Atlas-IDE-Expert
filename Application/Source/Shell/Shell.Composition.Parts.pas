@@ -15,7 +15,7 @@ uses
   Editing.Contract.TestUnits,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
-  Atlas.Common.Compiler.Contract,
+  Atlas.Common.Process.Contract,
   Atlas.Common.Compiler.Results,
   Shell.Composition.Stdio,
   Shell.Composition.Core,
@@ -79,7 +79,7 @@ type
     Connection: TJsonRpcConnection;
     /// <summary>Arbeitsbereiche, Einstellungen, Ordner und was je Datei aus ihnen folgt.</summary>
     Core: TShellCore;
-    CompilerProcess: ICompilerProcess;
+    CompilerProcess: IProcessRunner;
     /// <summary>Compilerläufe (#40, #261): höchstens ein Lauf zugleich, ein weiterer wird vorgemerkt.</summary>
     Compile: TCoreCompileHost;
     /// <summary>Diagnosen des zuletzt eingefügten Leck- oder Absturzberichts (#74); die Syntaxprüfung liest sie

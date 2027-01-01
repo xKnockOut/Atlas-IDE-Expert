@@ -35,22 +35,22 @@ uses
   System.IOUtils,
   System.Generics.Collections,
   Atlas.Common.Logging.Contract,
-  Atlas.Common.Compiler.Contract,
+  Atlas.Common.Process.Contract,
   Atlas.Common.Compiler.Edition,
   Core.Compiler,
   Atlas.Tests.TempFolder;
 
 type
-  TFakeAnswer = reference to function(const ARequest: TCompilerRequest; out AOutput: TArray<string>): Integer;
+  TFakeAnswer = reference to function(const ARequest: TProcessRequest; out AOutput: TArray<string>): Integer;
 
-  TFakeProcess = class(TInterfacedObject, ICompilerProcess)
+  TFakeProcess = class(TInterfacedObject, IProcessRunner)
   private
     FAnswer: TFakeAnswer;
     FCalls: TList<string>;
   public
     constructor Create(const AAnswer: TFakeAnswer);
     destructor Destroy; override;
-    function Run(const ARequest: TCompilerRequest; const AOnLine: TCompilerLineEvent): Integer;
+    function Run(const ARequest: TProcessRequest; const AOnLine: TProcessLineEvent): Integer;
     procedure Cancel;
     property Calls: TList<string> read FCalls;
   end;
@@ -79,7 +79,7 @@ begin
   inherited;
 end;
 
-function TFakeProcess.Run(const ARequest: TCompilerRequest; const AOnLine: TCompilerLineEvent): Integer;
+function TFakeProcess.Run(const ARequest: TProcessRequest; const AOnLine: TProcessLineEvent): Integer;
 var
   mOutput: TArray<string>;
   mLine: string;
@@ -139,7 +139,7 @@ begin
   TTestTempFolder.Remove(FFolder);
 end;
 
-function StarterAnswer(const ARequest: TCompilerRequest; out AOutput: TArray<string>): Integer;
+function StarterAnswer(const ARequest: TProcessRequest; out AOutput: TArray<string>): Integer;
 begin
   AOutput := TArray<string>.Create('Embarcadero Delphi for Win32 compiler version 37.0',
     'This version of the product does not support command line compiling.');
@@ -149,7 +149,7 @@ end;
 procedure TCoreCompilerTests.ProbesOnceAndRemembersPerInstallation;
 var
   mProcess: TFakeProcess;
-  mKeep: ICompilerProcess;
+  mKeep: IProcessRunner;
   mEditions, mAgain: TCoreCompilerEditions;
   mCacheFile, mExe: string;
 begin
@@ -180,7 +180,7 @@ end;
 procedure TCoreCompilerTests.MissingCompilerNeedsNoProbe;
 var
   mProcess: TFakeProcess;
-  mKeep: ICompilerProcess;
+  mKeep: IProcessRunner;
   mEditions: TCoreCompilerEditions;
 begin
   mProcess := TFakeProcess.Create(StarterAnswer);
@@ -198,12 +198,12 @@ end;
 procedure TCoreCompilerTests.SilentProbeIsNotRemembered;
 var
   mProcess: TFakeProcess;
-  mKeep: ICompilerProcess;
+  mKeep: IProcessRunner;
   mEditions: TCoreCompilerEditions;
   mExe: string;
 begin
   mProcess := TFakeProcess.Create(
-    function(const ARequest: TCompilerRequest; out AOutput: TArray<string>): Integer
+    function(const ARequest: TProcessRequest; out AOutput: TArray<string>): Integer
     begin
       AOutput := nil;
       Result := 0;
@@ -223,12 +223,12 @@ end;
 procedure TCoreCompilerTests.RemembersLicenseTextOfARealRun;
 var
   mProcess: TFakeProcess;
-  mKeep: ICompilerProcess;
+  mKeep: IProcessRunner;
   mEditions: TCoreCompilerEditions;
   mExe: string;
 begin
   mProcess := TFakeProcess.Create(
-    function(const ARequest: TCompilerRequest; out AOutput: TArray<string>): Integer
+    function(const ARequest: TProcessRequest; out AOutput: TArray<string>): Integer
     begin
       AOutput := TArray<string>.Create('Syntax: dcc32 [options] filename');
       Result := 0;

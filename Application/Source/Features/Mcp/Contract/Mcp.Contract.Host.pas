@@ -8,7 +8,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Common.Compiler.Contract,
+  Atlas.Common.Process.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.JsonRpc.Contract.Outgoing,
   Mcp.Contract.AffectedTests,
@@ -40,7 +40,7 @@ type
   /// <summary>Was die Werkzeuge an Adaptern brauchen; die Shell erzeugt sie.</summary>
   TMcpHostAdapters = record
     /// <summary>Neuer Prozess für Testläufe (run_tests).</summary>
-    NewProcess: TFunc<ICompilerProcess>;
+    NewProcess: TFunc<IProcessRunner>;
     /// <summary>Prozesse und Ordnersignale des Servers (laufende IDEs, Antworten des Plugins, get_server_status).
     /// </summary>
     Process: IMcpProcessHost;

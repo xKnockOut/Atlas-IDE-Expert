@@ -8,11 +8,11 @@ interface
 
 uses
   System.SyncObjs,
-  Atlas.Common.Compiler.Contract;
+  Atlas.Common.Process.Contract;
 
 type
   /// <summary>Testprogramm, das nur seinen Bericht schreibt.</summary>
-  TFakeTestProgram = class(TInterfacedObject, ICompilerProcess)
+  TFakeTestProgram = class(TInterfacedObject, IProcessRunner)
   public const
     /// <summary>Bericht, bei dem das Programm nicht von selbst endet.</summary>
     cHangs = 'hangs';
@@ -22,21 +22,21 @@ type
     /// <summary>Gesetzt durch Cancel.</summary>
     FCancelled: TEvent;
     /// <summary>Letzter Aufruf.</summary>
-    FRequest: TCompilerRequest;
+    FRequest: TProcessRequest;
   public
     /// <summary>Programm mit dem Bericht AXml ('' = keiner).</summary>
     constructor Create(const AXml: string);
     /// <summary>Gibt das Ereignis frei.</summary>
     destructor Destroy; override;
     /// <inheritdoc/>
-    function Run(const ARequest: TCompilerRequest; const AOnLine: TCompilerLineEvent): Integer;
+    function Run(const ARequest: TProcessRequest; const AOnLine: TProcessLineEvent): Integer;
     /// <inheritdoc/>
     procedure Cancel;
     /// <summary>NUnit-Bericht der Fixture U.TFix mit den Tests aus APassed (grün) und AFailed (rot, Meldung
     /// „Expected 3 but got 4“); ASkipped: übergangene.</summary>
     class function Report(const APassed, AFailed, ASkipped: TArray<string>): string; static;
     /// <summary>Letzter Aufruf.</summary>
-    property Request: TCompilerRequest read FRequest;
+    property Request: TProcessRequest read FRequest;
   end;
 
 implementation
@@ -62,7 +62,7 @@ begin
   inherited Destroy;
 end;
 
-function TFakeTestProgram.Run(const ARequest: TCompilerRequest; const AOnLine: TCompilerLineEvent): Integer;
+function TFakeTestProgram.Run(const ARequest: TProcessRequest; const AOnLine: TProcessLineEvent): Integer;
 const
   /// <summary>So lange wartet ein hängendes Programm höchstens auf Cancel.</summary>
   cGiveUpMs = 20000;
@@ -74,7 +74,7 @@ begin
   if FXml = cHangs then
   begin
     FCancelled.WaitFor(cGiveUpMs);
-    raise ECompilerCancelled.Create('beendet');
+    raise EProcessCancelled.Create('beendet');
   end;
   for mArgument in ARequest.Arguments do
   begin

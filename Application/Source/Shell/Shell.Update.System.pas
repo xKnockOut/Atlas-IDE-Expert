@@ -22,7 +22,7 @@ implementation
 uses
   System.SysUtils,
   System.DateUtils,
-  Atlas.Windows.Compiler.Adapters.ProcessRunner,
+  Atlas.Windows.Process.Adapters.Runner,
   Atlas.Windows.Updates.Adapters.Registry,
   Atlas.Windows.Updates.Adapters.Files,
   Atlas.Windows.Updates.Adapters.Processes,

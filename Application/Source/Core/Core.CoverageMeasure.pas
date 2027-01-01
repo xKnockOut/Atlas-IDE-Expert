@@ -24,14 +24,14 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Common.Compiler.Contract,
+  Atlas.Common.Process.Contract,
   Atlas.Common.Documents.Contract;
 
 type
   /// <summary>Startet einen Prozess, wartet auf sein Ende und liefert den Exit-Code; AOnLine erhält die Ausgabe.
   /// </summary>
-  TCoverageMeasureRunFunc = reference to function(const ARequest: TCompilerRequest;
-    const AOnLine: TCompilerLineEvent): Integer;
+  TCoverageMeasureRunFunc = reference to function(const ARequest: TProcessRequest;
+    const AOnLine: TProcessLineEvent): Integer;
 
   /// <summary>Was die Teilmessung vom Betriebssystem braucht.</summary>
   TCoverageMeasureHost = record
@@ -70,14 +70,14 @@ type
     /// </summary>
     class function Supported(const ARoot, ASearchPath: string): Boolean; static;
     /// <summary>Host mit AProcess für den Start des Skripts und den Prozessen der Plattform.</summary>
-    class function ProcessHost(const AProcess: ICompilerProcess): TCoverageMeasureHost; static;
+    class function ProcessHost(const AProcess: IProcessRunner): TCoverageMeasureHost; static;
     /// <summary>MCP: startet im Hintergrund oder nennt den Stand (siehe Kopf der Unit). AFailed bei Aufruffehlern
     /// und wenn das Skript nicht starten konnte; die Antwort ist dann die Meldung.</summary>
     class function Run(const ARequest: TCoverageMeasureRequest; const AHost: TCoverageMeasureHost;
       out AFailed: Boolean): string; static;
     /// <summary>Kommandozeile: misst im Vordergrund; Exit-Code des Skripts.</summary>
     class function Foreground(const ARequest: TCoverageMeasureRequest; const ARun: TCoverageMeasureRunFunc;
-      const AOnLine: TCompilerLineEvent): Integer; static;
+      const AOnLine: TProcessLineEvent): Integer; static;
     /// <summary>Abdeckung des Bereichs AArea aus dem Ausgabeordner der Teilmessung wie get_test_coverage; '' = alle
     /// Bereiche, ohne Vergleich mit den Untergrenzen, weil die Messung keinen vollständig erfasst hat. Bei unbekanntem
     /// Bereich die Meldung.</summary>
@@ -271,12 +271,12 @@ begin
 end;
 
 /// <summary>Aufruf von Measure-Coverage.sh; mit Tests schreibt es die Liste in den Ausgabeordner.</summary>
-function ScriptRequest(const ARequest: TCoverageMeasureRequest; ABackground: Boolean): TCompilerRequest;
+function ScriptRequest(const ARequest: TCoverageMeasureRequest; ABackground: Boolean): TProcessRequest;
 var
   mFolder, mList: string;
 begin
   mFolder := TCoverageMeasure.FolderOf(ARequest.Root);
-  Result := Default(TCompilerRequest);
+  Result := Default(TProcessRequest);
   Result.Executable := 'bash';
   Result.WorkingDir := ARequest.Root;
   Result.Arguments := [TPath.Combine(ARequest.Root, TCoverageMeasure.cScript)];
@@ -509,11 +509,11 @@ begin
 {$ENDIF}
 end;
 
-class function TCoverageMeasure.ProcessHost(const AProcess: ICompilerProcess): TCoverageMeasureHost;
+class function TCoverageMeasure.ProcessHost(const AProcess: IProcessRunner): TCoverageMeasureHost;
 begin
   Result := Default(TCoverageMeasureHost);
   Result.Run :=
-    function(const ARequest: TCompilerRequest; const AOnLine: TCompilerLineEvent): Integer
+    function(const ARequest: TProcessRequest; const AOnLine: TProcessLineEvent): Integer
     begin
       Result := AProcess.Run(ARequest, AOnLine);
     end;
@@ -593,7 +593,7 @@ begin
 end;
 
 class function TCoverageMeasure.Foreground(const ARequest: TCoverageMeasureRequest;
-  const ARun: TCoverageMeasureRunFunc; const AOnLine: TCompilerLineEvent): Integer;
+  const ARun: TCoverageMeasureRunFunc; const AOnLine: TProcessLineEvent): Integer;
 begin
   Result := ARun(ScriptRequest(ARequest, False), AOnLine);
 end;

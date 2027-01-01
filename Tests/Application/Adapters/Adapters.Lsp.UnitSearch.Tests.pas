@@ -6,7 +6,7 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Atlas.Common.Compiler.Contract,
+  Atlas.Common.Process.Contract,
   Atlas.Common.Semantics.Contract,
   Core.Workspace.Visits,
   Lsp.Contract.UnitSearch;
@@ -15,7 +15,7 @@ type
   [TestFixture]
   TUnitSearchSourceAdapterTests = class
   private
-    FProcess: ICompilerProcess;
+    FProcess: IProcessRunner;
     procedure VisitNone(const AVisit: TCoreWorkspacesProc);
     function NoText(const AFileName: string; out AText: string): Boolean;
     function NoUses(const AUri: string; out AContext: TUsesContext): Boolean;
@@ -50,14 +50,14 @@ uses
 
 type
   /// <summary>Meldet eine Zeile und den Exit-Code; ein negativer löst eine Ausnahme aus.</summary>
-  TFixedProcess = class(TInterfacedObject, ICompilerProcess)
+  TFixedProcess = class(TInterfacedObject, IProcessRunner)
   private
     FExitCode: Integer;
   public
     /// <summary>Programm des letzten Aufrufs.</summary>
     Executable: string;
     constructor Create(AExitCode: Integer);
-    function Run(const ARequest: TCompilerRequest; const AOnLine: TCompilerLineEvent): Integer;
+    function Run(const ARequest: TProcessRequest; const AOnLine: TProcessLineEvent): Integer;
     procedure Cancel;
   end;
 
@@ -69,7 +69,7 @@ begin
   FExitCode := AExitCode;
 end;
 
-function TFixedProcess.Run(const ARequest: TCompilerRequest; const AOnLine: TCompilerLineEvent): Integer;
+function TFixedProcess.Run(const ARequest: TProcessRequest; const AOnLine: TProcessLineEvent): Integer;
 begin
   Executable := ARequest.Executable;
   if FExitCode < 0 then
@@ -117,7 +117,7 @@ begin
   mServices.ReadText := NoText;
   mServices.UsesContextFor := NoUses;
   mServices.Process :=
-    function: ICompilerProcess
+    function: IProcessRunner
     begin
       Result := FProcess;
     end;

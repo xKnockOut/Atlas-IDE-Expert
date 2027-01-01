@@ -1,25 +1,25 @@
 ﻿/// <summary>Gemeinsame Teile der Prozessläufer für den Compiler unter Windows und Linux: laufende Prozesse für Cancel,
 /// Ausgabe zeilenweise.</summary>
 /// <remarks>
-/// Gemeinsame Teile der Prozessläufer unter Windows und Linux (ICompilerProcess):
+/// Gemeinsame Teile der Prozessläufer unter Windows und Linux (IProcessRunner):
 /// laufende Prozesse für Cancel verfolgen und die Ausgabe zeilenweise weiterreichen.
 /// Was einen Prozess startet, liest und beendet, bleibt beim Läufer der Plattform.</remarks>
-unit Atlas.Common.Compiler.ProcessRuns;
+unit Atlas.Common.Process.Runs;
 
 interface
 
 uses
   System.SysUtils,
   System.Generics.Collections,
-  Atlas.Common.Compiler.Contract;
+  Atlas.Common.Process.Contract;
 
 type
   /// <summary>Beendet einen laufenden Prozess (Handle bzw. Objekt der Plattform).</summary>
-  TCompilerProcessStop<T> = reference to procedure(const AProcess: T);
+  TProcessStop<T> = reference to procedure(const AProcess: T);
 
   /// <summary>Laufende Prozesse eines Läufers; threadsicher. Cancel beendet alle (mehrere Run gleichzeitig, z. B.
   /// Compilerlauf und git status).</summary>
-  TCompilerProcessList<T> = class
+  TProcessList<T> = class
   private
     FLock: TObject;
     FRunning: TList<T>;
@@ -38,38 +38,38 @@ type
     function WasCancelled: Boolean;
     /// <summary>Merkt den Abbruch und ruft AStop für jeden laufenden Prozess, unter der Sperre: Run entfernt einen
     /// Prozess erst (Untrack), bevor es ihn freigibt.</summary>
-    procedure Cancel(const AStop: TCompilerProcessStop<T>);
+    procedure Cancel(const AStop: TProcessStop<T>);
   end;
 
-  TCompilerOutputLines = record
+  TProcessOutputLines = record
   public
     /// <summary>Zeile ABytes[AFrom .. AFrom + ACount - 1] in AEncoding, ohne #13 am Ende, an AOnLine.</summary>
     class procedure Emit(const ABytes: TBytes; AFrom, ACount: Integer; AEncoding: TEncoding;
-      const AOnLine: TCompilerLineEvent); static;
+      const AOnLine: TProcessLineEvent); static;
     /// <summary>Alle vollständigen Zeilen aus APending ausgeben; der angefangene Rest bleibt in APending.</summary>
     class procedure EmitComplete(var APending: TBytes; AEncoding: TEncoding;
-      const AOnLine: TCompilerLineEvent); static;
+      const AOnLine: TProcessLineEvent); static;
   end;
 
 implementation
 
-{ TCompilerProcessList<T> }
+{ TProcessList<T> }
 
-constructor TCompilerProcessList<T>.Create;
+constructor TProcessList<T>.Create;
 begin
   inherited Create;
   FLock := TObject.Create;
   FRunning := TList<T>.Create;
 end;
 
-destructor TCompilerProcessList<T>.Destroy;
+destructor TProcessList<T>.Destroy;
 begin
   FRunning.Free;
   FLock.Free;
   inherited;
 end;
 
-function TCompilerProcessList<T>.Track(const AProcess: T): Boolean;
+function TProcessList<T>.Track(const AProcess: T): Boolean;
 begin
   TMonitor.Enter(FLock);
   try
@@ -83,7 +83,7 @@ begin
   end;
 end;
 
-procedure TCompilerProcessList<T>.Untrack(const AProcess: T);
+procedure TProcessList<T>.Untrack(const AProcess: T);
 begin
   TMonitor.Enter(FLock);
   try
@@ -93,7 +93,7 @@ begin
   end;
 end;
 
-function TCompilerProcessList<T>.WasCancelled: Boolean;
+function TProcessList<T>.WasCancelled: Boolean;
 begin
   TMonitor.Enter(FLock);
   try
@@ -103,7 +103,7 @@ begin
   end;
 end;
 
-procedure TCompilerProcessList<T>.Cancel(const AStop: TCompilerProcessStop<T>);
+procedure TProcessList<T>.Cancel(const AStop: TProcessStop<T>);
 var
   mProcess: T;
 begin
@@ -119,7 +119,7 @@ begin
   end;
 end;
 
-{ TCompilerOutputLines }
+{ TProcessOutputLines }
 
 /// <summary>Text der ACount Bytes ab AFrom in AEncoding; passen sie nicht dazu, im ANSI-Zeichensatz des Systems. So
 /// schreibt die RTL ihre Meldung beim Absturz auch in einem Programm, dessen Ausgabe sonst UTF-8 ist.</summary>
@@ -133,8 +133,8 @@ begin
   end;
 end;
 
-class procedure TCompilerOutputLines.Emit(const ABytes: TBytes; AFrom, ACount: Integer; AEncoding: TEncoding;
-  const AOnLine: TCompilerLineEvent);
+class procedure TProcessOutputLines.Emit(const ABytes: TBytes; AFrom, ACount: Integer; AEncoding: TEncoding;
+  const AOnLine: TProcessLineEvent);
 var
   mLine: string;
 begin
@@ -149,8 +149,8 @@ begin
   end;
 end;
 
-class procedure TCompilerOutputLines.EmitComplete(var APending: TBytes; AEncoding: TEncoding;
-  const AOnLine: TCompilerLineEvent);
+class procedure TProcessOutputLines.EmitComplete(var APending: TBytes; AEncoding: TEncoding;
+  const AOnLine: TProcessLineEvent);
 var
   mStart, mLineEnd: Integer;
 begin

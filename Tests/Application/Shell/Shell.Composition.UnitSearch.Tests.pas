@@ -38,7 +38,7 @@ implementation
 
 uses
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
-  Atlas.Common.Compiler.Contract,
+  Atlas.Common.Process.Contract,
   System.JSON,
   Atlas.Common.Index.SymbolIndex,
   Lsp.Adapters.Commands,
@@ -72,7 +72,7 @@ begin
   Result.ReadText := NoText;
   Result.UsesContextFor := NoUses;
   Result.Process :=
-    function: ICompilerProcess
+    function: IProcessRunner
     begin
       Result := nil;
     end;

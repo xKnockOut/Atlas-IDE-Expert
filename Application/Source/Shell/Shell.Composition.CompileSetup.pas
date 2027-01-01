@@ -10,7 +10,7 @@ interface
 uses
   Atlas.Common.Logging.Contract,
   Atlas.Common.JsonRpc.Contract,
-  Atlas.Common.Compiler.Contract,
+  Atlas.Common.Process.Contract,
   Core.Compiler,
   Core.CompileHost,
   Core.Workspace.Registry;
@@ -22,7 +22,7 @@ type
   TShellCompileSetupServices = record
     Logger: ILogger;
     Transport: IJsonRpcTransport;
-    Process: ICompilerProcess;
+    Process: IProcessRunner;
     /// <summary>Fragt erst beim Auftrag: Die Arbeitsbereiche entstehen nach dem Compile-Host.</summary>
     Workspaces: TShellCompileWorkspacesFunc;
     /// <summary>Meldungen der Dateien neu veröffentlichen.</summary>

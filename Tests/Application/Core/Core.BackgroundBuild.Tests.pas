@@ -8,7 +8,7 @@ interface
 uses
   System.SysUtils,
   DUnitX.TestFramework,
-  Atlas.Common.Compiler.Contract,
+  Atlas.Common.Process.Contract,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Compiler.TwinReport,
   Core.BackgroundBuild;
@@ -163,15 +163,15 @@ type
     /// <summary>Exit-Code des Skripts.</summary>
     ScriptExit: Integer;
     /// <summary>Letzter Aufruf.</summary>
-    Last: TCompilerRequest;
+    Last: TProcessRequest;
   end;
 
   /// <summary>Stellt Compiler, MSBuild und PowerShell nach GScene nach.</summary>
-  TSceneProcess = class(TInterfacedObject, ICompilerProcess)
+  TSceneProcess = class(TInterfacedObject, IProcessRunner)
   private
-    function Build(const ARequest: TCompilerRequest; const AOnLine: TCompilerLineEvent): Integer;
+    function Build(const ARequest: TProcessRequest; const AOnLine: TProcessLineEvent): Integer;
   public
-    function Run(const ARequest: TCompilerRequest; const AOnLine: TCompilerLineEvent): Integer;
+    function Run(const ARequest: TProcessRequest; const AOnLine: TProcessLineEvent): Integer;
     procedure Cancel;
   end;
 
@@ -203,7 +203,7 @@ end;
 
 { TSceneProcess }
 
-function TSceneProcess.Build(const ARequest: TCompilerRequest; const AOnLine: TCompilerLineEvent): Integer;
+function TSceneProcess.Build(const ARequest: TProcessRequest; const AOnLine: TProcessLineEvent): Integer;
 var
   mResponse, mProject, mLog, mLine: string;
 begin
@@ -231,7 +231,7 @@ begin
   end;
 end;
 
-function TSceneProcess.Run(const ARequest: TCompilerRequest; const AOnLine: TCompilerLineEvent): Integer;
+function TSceneProcess.Run(const ARequest: TProcessRequest; const AOnLine: TProcessLineEvent): Integer;
 var
   mLine: string;
 begin
@@ -261,7 +261,7 @@ procedure TSceneProcess.Cancel;
 begin
 end;
 
-function NewProcess: ICompilerProcess;
+function NewProcess: IProcessRunner;
 begin
   Result := TSceneProcess.Create;
 end;

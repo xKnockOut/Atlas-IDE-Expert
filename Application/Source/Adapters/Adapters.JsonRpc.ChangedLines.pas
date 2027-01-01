@@ -42,7 +42,7 @@ type
 implementation
 
 uses
-  Atlas.Common.Compiler.Contract,
+  Atlas.Common.Process.Contract,
   Atlas.Common.Documents.Uris,
   Core.Workspace,
   Core.ChangedLines.Report,
@@ -169,7 +169,7 @@ begin
       mAnswer := TCoreChangedLines.Run(mAccess, AServices.Settings.SettingsFor(mUri), mQuery, Now);
     end;
   except
-    on ECompilerCancelled do
+    on EProcessCancelled do
       Exception.RaiseOuterException(EJsonRpcRequestCancelled.Create);
     on E: EVcsChanges do
       Exception.RaiseOuterException(EJsonRpcError.Create(TJsonRpcErrorCode.cRequestFailed, E.Message));

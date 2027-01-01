@@ -41,7 +41,7 @@ implementation
 uses
   System.SysUtils,
   System.IOUtils,
-  Atlas.Common.Compiler.Contract,
+  Atlas.Common.Process.Contract,
   Atlas.Common.Logging.Providers.Logger,
   Atlas.Tests.TempFolder,
   Core.BackgroundBuild,
@@ -108,7 +108,7 @@ var
 begin
   mCreated := 0;
   mHost := TShellBackgroundBuild.Host(Default(TCoreWorkspaceFactories),
-    function: ICompilerProcess
+    function: IProcessRunner
     begin
       Inc(mCreated);
       Result := nil;

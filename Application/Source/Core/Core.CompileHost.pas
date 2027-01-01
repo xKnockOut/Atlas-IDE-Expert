@@ -14,6 +14,7 @@ uses
   Atlas.Common.Logging.Contract,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Compiler.Contract,
+  Atlas.Common.Process.Contract,
   Atlas.Common.Compiler.Backend,
   Atlas.Common.Compiler.Edition,
   Atlas.Common.Compiler.Results,
@@ -33,7 +34,7 @@ type
     Logger: ILogger;
     /// <summary>Für window/showMessage; nil ohne Editor.</summary>
     Transport: IJsonRpcTransport;
-    Process: ICompilerProcess;
+    Process: IProcessRunner;
     Progress: TWorkDoneProgress;
     Editions: TCoreCompilerEditions;
     JobFor: TCoreCompileJobFunc;
@@ -269,7 +270,7 @@ begin
   try
     Result := Choose(AFileName, AJob, AChoice);
   except
-    on ECompilerCancelled do
+    on EProcessCancelled do
       Exit(False); // Beenden läuft.
   end;
   if not Result then
@@ -385,7 +386,7 @@ begin
     // Im try: Wirft schon der Start des Fortschritts, endet der Lauf geordnet.
     CompileWithDcc(AJob);
   except
-    on ECompilerCancelled do
+    on EProcessCancelled do
       ; // Beenden: nichts mehr melden, der Transport ist schon zu.
     on E: Exception do
     begin
@@ -448,7 +449,7 @@ begin
 end;
 
 /// <summary>Führt AJob aus und sammelt die Ausgabe in ALines; Exit-Code.</summary>
-function RunCompiler(const AProcess: ICompilerProcess; const AJob: TCoreCompileJob; ALines: TList<string>): Integer;
+function RunCompiler(const AProcess: IProcessRunner; const AJob: TCoreCompileJob; ALines: TList<string>): Integer;
 begin
   ForceDirectories(AJob.OutputDir);
   Result := AProcess.Run(AJob.Request,

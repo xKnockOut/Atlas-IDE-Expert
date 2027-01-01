@@ -18,7 +18,7 @@ interface
 uses
   System.SysUtils,
   System.Classes,
-  Atlas.Common.Compiler.Contract;
+  Atlas.Common.Process.Contract;
 
 type
   /// <summary>Anfrage aus den Argumenten von run_corpus.</summary>
@@ -39,7 +39,7 @@ type
   /// <summary>Was der Hintergrundlauf von außen braucht.</summary>
   TCorpusJobHost = record
     /// <summary>Neuer Prozess je Lauf.</summary>
-    NewProcess: TFunc<ICompilerProcess>;
+    NewProcess: TFunc<IProcessRunner>;
     /// <summary>Programmdatei des Servers.</summary>
     Server: string;
   end;
@@ -59,7 +59,7 @@ type
     FLock: TObject;
     FWorker: TThread;
     /// <summary>Prozess des laufenden Laufs, zum Abbrechen; sonst nil.</summary>
-    FProcess: ICompilerProcess;
+    FProcess: IProcessRunner;
     FState: TJobState;
     /// <summary>Liste des letzten Laufs dieses Servers; '' vor dem ersten.</summary>
     FListFile: string;
@@ -69,10 +69,10 @@ type
     procedure AddLine(const ALine: string);
     /// <summary>AddLine als Methodenreferenz. Eigene Routine: Entstünde sie in JobProc in einer Variablen, die dessen
     /// anonyme Methode einfängt, hielte sich deren Rahmen selbst fest und käme nie frei.</summary>
-    function LineEvent: TCompilerLineEvent;
+    function LineEvent: TProcessLineEvent;
     /// <summary>Arbeit des Hintergrund-Threads: AProcess mit ARequest ausführen und das Ende melden; AReport ist der
     /// Bericht, den der Lauf schreibt.</summary>
-    function JobProc(const AProcess: ICompilerProcess; const ARequest: TCompilerRequest; const AReport: string): TProc;
+    function JobProc(const AProcess: IProcessRunner; const ARequest: TProcessRequest; const AReport: string): TProc;
     /// <summary>Zustand nach dem Exit-Code ACode; nennt den Grund, wenn der Lauf ohne Meldung starb.</summary>
     function StateAfter(ACode: Integer; const AReport: string): TJobState;
     /// <summary>Übernimmt das Ende des Laufs.</summary>
@@ -190,9 +190,9 @@ end;
 
 /// <summary>Aufruf des eigenen Servers mit --run-corpus für ARequest, in der Sprache dieses Prozesses: Kommt sie von
 /// --locale, kennt der neue Prozess sie sonst nicht.</summary>
-function ServerRequest(const AServer: string; const ARequest: TCorpusJobRequest): TCompilerRequest;
+function ServerRequest(const AServer: string; const ARequest: TCorpusJobRequest): TProcessRequest;
 begin
-  Result := Default(TCompilerRequest);
+  Result := Default(TProcessRequest);
   Result.Executable := AServer;
   Result.Utf8Output := True;
   Result.WholeTree := True;
@@ -240,7 +240,7 @@ begin
   end;
 end;
 
-function TLinterCorpusJob.LineEvent: TCompilerLineEvent;
+function TLinterCorpusJob.LineEvent: TProcessLineEvent;
 begin
   Result := AddLine;
 end;
@@ -270,13 +270,13 @@ begin
   end;
 end;
 
-function TLinterCorpusJob.JobProc(const AProcess: ICompilerProcess; const ARequest: TCompilerRequest;
+function TLinterCorpusJob.JobProc(const AProcess: IProcessRunner; const ARequest: TProcessRequest;
   const AReport: string): TProc;
 var
-  mProcess: ICompilerProcess;
-  mRequest: TCompilerRequest;
+  mProcess: IProcessRunner;
+  mRequest: TProcessRequest;
   mReport: string;
-  mOnLine: TCompilerLineEvent;
+  mOnLine: TProcessLineEvent;
 begin
   // Eigene Routine: Die anonyme Methode fängt nur diese Kopien ein. Die Methode als Methodenreferenz schon hier:
   // Innerhalb der anonymen Methode bricht FPC mit einem internen Fehler ab.
@@ -292,7 +292,7 @@ begin
       try
         mState := StateAfter(mProcess.Run(mRequest, mOnLine), mReport);
       except
-        on ECompilerCancelled do
+        on EProcessCancelled do
           mState := TJobState.Cancelled;
         on E: Exception do
         begin
@@ -306,7 +306,7 @@ end;
 
 procedure TLinterCorpusJob.StartJob(const ARequest: TCorpusJobRequest);
 var
-  mProcess: ICompilerProcess;
+  mProcess: IProcessRunner;
   mReport: string;
 begin
   // Der vorige Arbeiter ist fertig (nicht mehr Running), WaitFor kehrt sofort zurück.

@@ -48,8 +48,8 @@ implementation
 uses
   System.SysUtils,
   System.IOUtils,
-  Atlas.Common.Compiler.Contract,
-  Atlas.Common.Compiler.LimitedRun,
+  Atlas.Common.Process.Contract,
+  Atlas.Common.Process.LimitedRun,
   Atlas.Common.Projects.Contract,
   Atlas.Tests.FakeTestProgram,
   Atlas.Tests.FakeTestProject,
@@ -96,7 +96,7 @@ end;
 procedure TMcpTestRunsTests.RunReadsReport;
 var
   mProgram: TFakeTestProgram;
-  mProcess: ICompilerProcess;
+  mProcess: IProcessRunner;
   mRequest: TMcpTestRunRequest;
   mRun: TMcpTestRun;
 begin
@@ -120,7 +120,7 @@ const
   cOption = '--runlist:';
 var
   mProgram: TFakeTestProgram;
-  mProcess: ICompilerProcess;
+  mProcess: IProcessRunner;
   mRequest: TMcpTestRunRequest;
   mArguments: string;
 begin
@@ -138,7 +138,7 @@ end;
 
 procedure TMcpTestRunsTests.RunEndsAtTimeout;
 var
-  mProcess: ICompilerProcess;
+  mProcess: IProcessRunner;
   mRequest: TMcpTestRunRequest;
   mRun: TMcpTestRun;
 begin

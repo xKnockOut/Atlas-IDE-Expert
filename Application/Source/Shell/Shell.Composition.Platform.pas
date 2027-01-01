@@ -19,22 +19,22 @@ uses
   Atlas.Common.Http.Contract,
   Atlas.Common.Documents.Contract,
 {$IFDEF MSWINDOWS}
-  Atlas.Windows.Compiler.Adapters.ProcessRunner,
+  Atlas.Windows.Process.Adapters.Runner,
   Atlas.Windows.Projects.Adapters.DelphiInstallation,
   Atlas.Windows.Http.Adapters.Listener;
 {$ELSE}
-  Atlas.Linux.Compiler.Adapters.ProcessRunner,
+  Atlas.Linux.Process.Adapters.Runner,
   Atlas.Linux.Projects.Adapters.DelphiInstallation,
   Atlas.Linux.Http.Adapters.Listener;
 {$ENDIF}
 
 type
 {$IFDEF MSWINDOWS}
-  TProcessRunner = Atlas.Windows.Compiler.Adapters.ProcessRunner.TProcessRunner;
+  TProcessRunner = Atlas.Windows.Process.Adapters.Runner.TProcessRunner;
   TDelphiInstallation = Atlas.Windows.Projects.Adapters.DelphiInstallation.TDelphiInstallation;
   THttpLoopback = Atlas.Windows.Http.Adapters.Listener.THttpLoopback;
 {$ELSE}
-  TProcessRunner = Atlas.Linux.Compiler.Adapters.ProcessRunner.TProcessRunner;
+  TProcessRunner = Atlas.Linux.Process.Adapters.Runner.TProcessRunner;
   TDelphiInstallation = Atlas.Linux.Projects.Adapters.DelphiInstallation.TDelphiInstallation;
   THttpLoopback = Atlas.Linux.Http.Adapters.Listener.THttpLoopback;
 {$ENDIF}

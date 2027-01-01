@@ -12,7 +12,7 @@ uses
   DUnitX.TestFramework,
   System.SysUtils,
   System.JSON,
-  Atlas.Common.Compiler.Contract,
+  Atlas.Common.Process.Contract,
   Core.CoverageMeasure;
 
 type
@@ -20,7 +20,7 @@ type
   TCoverageMeasureTests = class
   private
     FRoot: string;
-    FCalls: TArray<TCompilerRequest>;
+    FCalls: TArray<TProcessRequest>;
     FExitCode: Integer;
     FOutput: TArray<string>;
     FRunning: Boolean;
@@ -103,15 +103,15 @@ uses
   Framework.Server;
 
 type
-  TRecordingProcess = class(TInterfacedObject, ICompilerProcess)
+  TRecordingProcess = class(TInterfacedObject, IProcessRunner)
   private
     FCalls: Integer;
   public
-    function Run(const ARequest: TCompilerRequest; const AOnLine: TCompilerLineEvent): Integer;
+    function Run(const ARequest: TProcessRequest; const AOnLine: TProcessLineEvent): Integer;
     procedure Cancel;
   end;
 
-function TRecordingProcess.Run(const ARequest: TCompilerRequest; const AOnLine: TCompilerLineEvent): Integer;
+function TRecordingProcess.Run(const ARequest: TProcessRequest; const AOnLine: TProcessLineEvent): Integer;
 begin
   Inc(FCalls);
   AOnLine(ARequest.Executable);
@@ -162,7 +162,7 @@ function TCoverageMeasureTests.Host: TCoverageMeasureHost;
 begin
   Result := Default(TCoverageMeasureHost);
   Result.Run :=
-    function(const ARequest: TCompilerRequest; const AOnLine: TCompilerLineEvent): Integer
+    function(const ARequest: TProcessRequest; const AOnLine: TProcessLineEvent): Integer
     var
       mLine: string;
     begin
@@ -471,16 +471,16 @@ end;
 procedure TCoverageMeasureTests.ProcessHostUsesPlatform;
 var
   mProcess: TRecordingProcess;
-  mKeep: ICompilerProcess;
+  mKeep: IProcessRunner;
   mHost: TCoverageMeasureHost;
-  mRequest: TCompilerRequest;
+  mRequest: TProcessRequest;
   mLine: string;
 begin
   mProcess := TRecordingProcess.Create;
   mKeep := mProcess;
   mHost := TCoverageMeasure.ProcessHost(mKeep);
   Assert.IsTrue(mHost.Running(TServerPlatform.CurrentProcessId));
-  mRequest := Default(TCompilerRequest);
+  mRequest := Default(TProcessRequest);
   mRequest.Executable := 'bash';
   Assert.AreEqual(7, mHost.Run(mRequest,
     procedure(const ALine: string)

@@ -18,7 +18,7 @@ uses
   System.SysUtils,
   Atlas.Common.Logging.Contract,
   Atlas.Common.Configuration.Contract,
-  Atlas.Common.Compiler.Contract,
+  Atlas.Common.Process.Contract,
   Atlas.Common.Compiler.TwinPlan,
   Atlas.Common.Compiler.TwinReport,
   Core.Workspace.Setup;
@@ -30,7 +30,7 @@ type
     /// <summary>Installierte Delphi-Versionen und ihre Pfade.</summary>
     Factories: TCoreWorkspaceFactories;
     /// <summary>Prozessläufer.</summary>
-    NewProcess: TFunc<ICompilerProcess>;
+    NewProcess: TFunc<IProcessRunner>;
     /// <summary>Protokoll für die Erkennung der Ausgabe von Delphi.</summary>
     Logger: ILogger;
     /// <summary>Kommandoprozessor (cmd.exe) mit vollem Pfad.</summary>
@@ -76,6 +76,7 @@ uses
   System.Generics.Collections,
   System.IOUtils,
   System.StrUtils,
+  Atlas.Common.Compiler.Contract,
   Atlas.Common.Compiler.Backend,
   Atlas.Common.Compiler.CommandLine,
   Atlas.Common.Compiler.Edition,
@@ -148,7 +149,7 @@ type
     /// <summary>Empfänger der Schritte; gehört dem Aufrufer.</summary>
     FReport: TTwinReport;
     /// <summary>Prozessläufer dieses Laufs.</summary>
-    FProcess: ICompilerProcess;
+    FProcess: IProcessRunner;
     /// <summary>Erkannte Ausgaben von Delphi.</summary>
     FEditions: TCoreCompilerEditions;
     /// <summary>Installation, mit der gebaut wird.</summary>
@@ -206,7 +207,7 @@ type
     /// ganzen Lauf zeigen; ohne Grund sähe er vollständig aus.</summary>
     procedure JudgeScript(AExitCode: Integer);
     /// <summary>Aufruf des Skripts.</summary>
-    function ScriptRequest: TCompilerRequest;
+    function ScriptRequest: TProcessRequest;
     /// <summary>Merkt eine Zeile der Konsole.</summary>
     procedure TakeConsole(const ALine: string);
     /// <summary>Gibt Fortschritt des Skripts an den Bericht, andere Zeilen an TakeConsole.</summary>
@@ -596,9 +597,9 @@ begin
   end;
 end;
 
-function TBuildJob.ScriptRequest: TCompilerRequest;
+function TBuildJob.ScriptRequest: TProcessRequest;
 begin
-  Result := Default(TCompilerRequest);
+  Result := Default(TProcessRequest);
   Result.Executable := FHost.PowerShell;
   Result.Arguments := ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', FRequest.Script, '-Project',
     FRequest.Target];
@@ -642,7 +643,7 @@ begin
   try
     mExitCode := FProcess.Run(ScriptRequest, TakeScript);
   except
-    on E: ECompilerError do
+    on E: EProcessError do
     begin
       FReport.Fail(E.Message);
       Exit;

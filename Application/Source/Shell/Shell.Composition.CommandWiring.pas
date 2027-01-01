@@ -31,7 +31,7 @@ uses
   System.SysUtils,
   Atlas.Common.Diagnostics.Anonymizer,
   Atlas.Common.Diagnostics.CheckProfile,
-  Atlas.Common.Compiler.Contract,
+  Atlas.Common.Process.Contract,
   Atlas.Common.Compiler.Backend,
   Atlas.Common.ServerStatus.Report,
   Shell.Composition.CommandArea,
@@ -150,7 +150,7 @@ begin
       Result := AParts.UsesContextFor(AUri, AContext);
     end;
   mServices.UnitSearch.Process :=
-    function: ICompilerProcess
+    function: IProcessRunner
     begin
       Result := AParts.CompilerProcess;
     end;

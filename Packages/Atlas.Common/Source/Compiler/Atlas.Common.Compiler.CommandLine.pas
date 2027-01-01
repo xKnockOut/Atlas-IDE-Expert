@@ -1,7 +1,7 @@
 ﻿/// <summary>Bildet den Aufruf von dcc32/dcc64 für ein Projekt mit eigenem Ausgabeordner (#40), damit der Build des
 /// Entwicklers unberührt bleibt.</summary>
 /// <remarks>
-/// Aufruf von dcc32/dcc64 für ein Projekt (#40); ausgeführt wird er über ICompilerProcess. Geprüft wird in einen
+/// Aufruf von dcc32/dcc64 für ein Projekt (#40); ausgeführt wird er über IProcessRunner. Geprüft wird in einen
 /// eigenen Ausgabeordner (DCUs und EXE), damit der Build des Entwicklers unberührt
 /// bleibt; nach dem ersten Lauf übersetzt der Compiler dort nur Geändertes.</remarks>
 unit Atlas.Common.Compiler.CommandLine;
@@ -12,7 +12,7 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   Atlas.Common.Projects.Contract,
-  Atlas.Common.Compiler.Contract;
+  Atlas.Common.Process.Contract;
 
 type
   TCompilerCommandLine = class
@@ -23,12 +23,13 @@ type
     class function BdsRoot(const AVariables: TArray<TPair<string, string>>): string; static;
     /// <summary>Aufruf für AProject mit den Bibliothekspfaden ALibraryPaths; Ausgabe nach AOutputDir.</summary>
     class function Build(const AProject: TProjectInfo; const ALibraryPaths: TArray<string>;
-      const ABdsRoot, AOutputDir: string): TCompilerRequest; static;
+      const ABdsRoot, AOutputDir: string): TProcessRequest; static;
   end;
 
 implementation
 
 uses
+  Atlas.Common.Compiler.Contract,
   Atlas.Common.Projects.Paths,
   Atlas.Common.Localization.Texts;
 
@@ -97,7 +98,7 @@ begin
 end;
 
 class function TCompilerCommandLine.Build(const AProject: TProjectInfo; const ALibraryPaths: TArray<string>;
-  const ABdsRoot, AOutputDir: string): TCompilerRequest;
+  const ABdsRoot, AOutputDir: string): TProcessRequest;
 var
   mPaths: string;
   mArguments: TList<string>;
@@ -106,7 +107,7 @@ begin
   begin
     raise ECompilerError.CreateFmt(cTexts[TCommandLineText.ProjectHasNoMainFile].Text, [AProject.FileName]);
   end;
-  Result := Default(TCompilerRequest);
+  Result := Default(TProcessRequest);
   Result.Executable := ExecutableFor(ABdsRoot, AProject.Platform);
   Result.WorkingDir := TProjectPaths.DirectoryOf(AProject.FileName);
   mPaths := JoinList(AProject.SearchPaths + ALibraryPaths);

@@ -5,7 +5,7 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Atlas.Common.Compiler.Contract,
+  Atlas.Common.Process.Contract,
   Core.BackgroundBuild;
 
 type
@@ -24,12 +24,12 @@ type
     /// <summary>Exit-Code des nachgestellten Skripts.</summary>
     FScriptExit: Integer;
     /// <summary>Letzter Aufruf des Skripts.</summary>
-    FLast: TCompilerRequest;
+    FLast: TProcessRequest;
     /// <summary>Stellt das Skript nach.</summary>
-    function Answer(const ARequest: TCompilerRequest; const AOnLine: TCompilerLineEvent): Integer;
+    function Answer(const ARequest: TProcessRequest; const AOnLine: TProcessLineEvent): Integer;
     /// <summary>Prozessläufer, der Answer aufruft; eigene Routine, sonst hielte sich der Rahmen von Host selbst fest.
     /// </summary>
-    function NewProcess: ICompilerProcess;
+    function NewProcess: IProcessRunner;
     /// <summary>Host mit dem nachgestellten Skript, ohne Delphi.</summary>
     function Host: TCoreBuildHost;
     /// <summary>--build mit der zweiten IDE und AArgs; Exit-Code.</summary>
@@ -93,10 +93,10 @@ uses
 
 type
   /// <summary>Antwort auf einen Aufruf.</summary>
-  TAnswer = reference to function(const ARequest: TCompilerRequest; const AOnLine: TCompilerLineEvent): Integer;
+  TAnswer = reference to function(const ARequest: TProcessRequest; const AOnLine: TProcessLineEvent): Integer;
 
   /// <summary>Prozessläufer, der jeden Aufruf an eine Methode des Tests gibt.</summary>
-  TAnsweringProcess = class(TInterfacedObject, ICompilerProcess)
+  TAnsweringProcess = class(TInterfacedObject, IProcessRunner)
   private
     /// <summary>Antwort des Tests.</summary>
     FAnswer: TAnswer;
@@ -104,7 +104,7 @@ type
     /// <summary>Läufer mit der Antwort AAnswer.</summary>
     constructor Create(const AAnswer: TAnswer);
     /// <summary>Gibt den Aufruf weiter.</summary>
-    function Run(const ARequest: TCompilerRequest; const AOnLine: TCompilerLineEvent): Integer;
+    function Run(const ARequest: TProcessRequest; const AOnLine: TProcessLineEvent): Integer;
     /// <summary>Ohne Wirkung.</summary>
     procedure Cancel;
   end;
@@ -117,7 +117,7 @@ begin
   FAnswer := AAnswer;
 end;
 
-function TAnsweringProcess.Run(const ARequest: TCompilerRequest; const AOnLine: TCompilerLineEvent): Integer;
+function TAnsweringProcess.Run(const ARequest: TProcessRequest; const AOnLine: TProcessLineEvent): Integer;
 begin
   Result := FAnswer(ARequest, AOnLine);
 end;
@@ -143,14 +143,14 @@ end;
 procedure TLinterBuildTests.TearDown;
 begin
   FScript := nil;
-  FLast := Default(TCompilerRequest);
+  FLast := Default(TProcessRequest);
   TTestTempFolder.Remove(FFolder);
   FFolder := '';
   FProject := '';
   FOutput := '';
 end;
 
-function TLinterBuildTests.Answer(const ARequest: TCompilerRequest; const AOnLine: TCompilerLineEvent): Integer;
+function TLinterBuildTests.Answer(const ARequest: TProcessRequest; const AOnLine: TProcessLineEvent): Integer;
 var
   mLine: string;
 begin
@@ -166,7 +166,7 @@ begin
   Result := FScriptExit;
 end;
 
-function TLinterBuildTests.NewProcess: ICompilerProcess;
+function TLinterBuildTests.NewProcess: IProcessRunner;
 begin
   Result := TAnsweringProcess.Create(Answer);
 end;
@@ -175,7 +175,7 @@ function TLinterBuildTests.Host: TCoreBuildHost;
 begin
   Result := Default(TCoreBuildHost);
   Result.NewProcess :=
-    function: ICompilerProcess
+    function: IProcessRunner
     begin
       Result := NewProcess;
     end;

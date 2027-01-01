@@ -55,6 +55,7 @@ implementation
 
 uses
   Atlas.Common.Compiler.Contract,
+  Atlas.Common.Process.Contract,
   System.SysUtils,
   System.Generics.Collections,
   Atlas.Common.Projects.Contract,
@@ -215,7 +216,7 @@ end;
 procedure TCompilerCommandLineTests.BuildsArguments;
 var
   mProject: TProjectInfo;
-  mRequest: TCompilerRequest;
+  mRequest: TProcessRequest;
   mJoined: string;
 begin
   mProject := Default(TProjectInfo);

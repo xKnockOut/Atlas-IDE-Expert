@@ -7,7 +7,7 @@ interface
 
 uses
   DUnitX.TestFramework,
-  Atlas.Common.Compiler.Contract;
+  Atlas.Common.Process.Contract;
 
 type
   [TestFixture]
@@ -17,7 +17,7 @@ type
     FFolder: string;
     FLines: string;
     /// <summary>Baut das Projekt in FFolder für Win32 mit ARunner und sammelt die Ausgabe in FLines.</summary>
-    function Build(const ARunner: ICompilerProcess): Integer;
+    function Build(const ARunner: IProcessRunner): Integer;
   public
     [Setup]
     procedure Setup;
@@ -63,18 +63,18 @@ const
 
 type
   /// <summary>Prozessläufer, der statt MSBuild nur ein Protokoll schreibt.</summary>
-  TFakeRunner = class(TInterfacedObject, ICompilerProcess)
+  TFakeRunner = class(TInterfacedObject, IProcessRunner)
   private
-    FRequest: TCompilerRequest;
+    FRequest: TProcessRequest;
     FLog: string;
     FExitCode: Integer;
   public
     /// <summary>ALog: Inhalt des Protokolls, '' = keines.</summary>
     constructor Create(const ALog: string; AExitCode: Integer);
-    function Run(const ARequest: TCompilerRequest; const AOnLine: TCompilerLineEvent): Integer;
+    function Run(const ARequest: TProcessRequest; const AOnLine: TProcessLineEvent): Integer;
     procedure Cancel;
     /// <summary>Der letzte Aufruf.</summary>
-    property Request: TCompilerRequest read FRequest;
+    property Request: TProcessRequest read FRequest;
   end;
 
 { TFakeRunner }
@@ -86,7 +86,7 @@ begin
   FExitCode := AExitCode;
 end;
 
-function TFakeRunner.Run(const ARequest: TCompilerRequest; const AOnLine: TCompilerLineEvent): Integer;
+function TFakeRunner.Run(const ARequest: TProcessRequest; const AOnLine: TProcessLineEvent): Integer;
 begin
   FRequest := ARequest;
   AOnLine('Konsole');
@@ -120,7 +120,7 @@ begin
   FLines := '';
 end;
 
-function TWindowsUpdateBuilderTests.Build(const ARunner: ICompilerProcess): Integer;
+function TWindowsUpdateBuilderTests.Build(const ARunner: IProcessRunner): Integer;
 var
   mRegistry: TFakeRegistry;
   mRegistryAccess: IUpdateRegistry;
@@ -139,7 +139,7 @@ end;
 
 procedure TWindowsUpdateBuilderTests.ScriptHoldsOnlyTheFixedText;
 var
-  mRunner: ICompilerProcess;
+  mRunner: IProcessRunner;
 begin
   mRunner := TFakeRunner.Create('', 0);
   Build(mRunner);
@@ -150,7 +150,7 @@ end;
 procedure TWindowsUpdateBuilderTests.FolderAppearsInNoFileAndNoArgument;
 var
   mRunner: TFakeRunner;
-  mAccess: ICompilerProcess;
+  mAccess: IProcessRunner;
 begin
   mRunner := TFakeRunner.Create('', 0);
   mAccess := mRunner;
@@ -163,7 +163,7 @@ end;
 
 procedure TWindowsUpdateBuilderTests.BuildsReleaseForThePlatform;
 var
-  mRunner: ICompilerProcess;
+  mRunner: IProcessRunner;
   mText: string;
 begin
   mRunner := TFakeRunner.Create('', 0);
@@ -178,7 +178,7 @@ end;
 procedure TWindowsUpdateBuilderTests.UsesTheChosenInstallation;
 var
   mRunner: TFakeRunner;
-  mAccess: ICompilerProcess;
+  mAccess: IProcessRunner;
 begin
   mRunner := TFakeRunner.Create('', 0);
   mAccess := mRunner;
@@ -188,7 +188,7 @@ end;
 
 procedure TWindowsUpdateBuilderTests.PassesLogAndExitCode;
 var
-  mRunner: ICompilerProcess;
+  mRunner: IProcessRunner;
 begin
   mRunner := TFakeRunner.Create('Jörg.pas(3): error E2003'#13#10'Ende'#13#10, 1);
   Assert.AreEqual(1, Build(mRunner));
@@ -197,7 +197,7 @@ end;
 
 procedure TWindowsUpdateBuilderTests.IgnoresLogOfEarlierRun;
 var
-  mRunner: ICompilerProcess;
+  mRunner: IProcessRunner;
 begin
   TFile.WriteAllText(TPath.Combine(FFolder, cLog), 'alt', TEncoding.UTF8);
   mRunner := TFakeRunner.Create('', 1);

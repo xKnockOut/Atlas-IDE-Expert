@@ -49,7 +49,7 @@ uses
   System.SysUtils,
   System.IOUtils,
   System.JSON,
-  Atlas.Common.Compiler.Contract,
+  Atlas.Common.Process.Contract,
   Core.CommitJobs,
   Core.CommitMessage,
   Core.CommitSplit.Protocol,
@@ -183,7 +183,7 @@ begin
       Result := False;
     end;
     // git bzw. svn lässt sich nicht starten.
-    on E: ECompilerError do
+    on E: EProcessError do
     begin
       ASuggestion.Error := E.Message;
       Result := False;
@@ -207,7 +207,7 @@ begin
       Result := False;
     end;
     // git bzw. svn lässt sich nicht starten.
-    on E: ECompilerError do
+    on E: EProcessError do
     begin
       AError := E.Message;
       Result := False;

@@ -17,17 +17,17 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Common.Compiler.Contract,
+  Atlas.Common.Process.Contract,
   Atlas.Common.Updates.Contract;
 
 type
   TUpdateWindowsBuilder = class(TInterfacedObject, IUpdateBuilder)
   private
     FRegistry: IUpdateRegistry;
-    FRunner: ICompilerProcess;
+    FRunner: IProcessRunner;
   public
     /// <summary>ARunner startet cmd.exe mit Pipe (TProcessRunner, vom Host erzeugt).</summary>
-    constructor Create(const ARegistry: IUpdateRegistry; const ARunner: ICompilerProcess);
+    constructor Create(const ARegistry: IUpdateRegistry; const ARunner: IProcessRunner);
     /// <inheritdoc/>
     function CanBuild(const ABdsVersion, APlatform: string; out AReason: string): Boolean;
     /// <inheritdoc/>
@@ -53,7 +53,7 @@ begin
   end;
 end;
 
-function LineEvent(const AOnLine: TUpdateLog): TCompilerLineEvent;
+function LineEvent(const AOnLine: TUpdateLog): TProcessLineEvent;
 begin
   // Eigene Routine: Delphi 12 weist gleich aufgebaute Methodenreferenzen nicht einander zu.
   Result :=
@@ -65,7 +65,7 @@ end;
 
 { TUpdateWindowsBuilder }
 
-constructor TUpdateWindowsBuilder.Create(const ARegistry: IUpdateRegistry; const ARunner: ICompilerProcess);
+constructor TUpdateWindowsBuilder.Create(const ARegistry: IUpdateRegistry; const ARunner: IProcessRunner);
 begin
   inherited Create;
   FRegistry := ARegistry;
