@@ -11,9 +11,9 @@
 /// Load liest, ohne das Ersetzen zu blockieren (TAtlasTextFile.ReadAllBytes).
 ///
 /// Ist der Inhalt trotzdem unbrauchbar (von Hand bearbeitet, von einer älteren Fassung halb geschrieben, kein
-/// gültiges UTF-8), legt Load die Datei als "&lt;Name&gt;.defekt" daneben und schreibt eine Zeile ins Plugin-Protokoll, nur mit der Art der
-/// Ablage, ohne Pfad. Die Ablage beginnt neu, die alten Daten bleiben zum Nachsehen erhalten, statt beim nächsten
-/// Speichern still überschrieben zu werden.
+/// gültiges UTF-8), legt Load die Datei als "&lt;Name&gt;.defekt" daneben und schreibt eine Zeile ins
+/// Plugin-Protokoll, nur mit der Art der Ablage, ohne Pfad. Die Ablage beginnt neu, die alten Daten bleiben zum
+/// Nachsehen erhalten, statt beim nächsten Speichern still überschrieben zu werden.
 ///
 /// Lässt sich eine vorhandene Datei nicht lesen (gesperrt, Lesefehler), meldet Load Kept: Die Ablage arbeitet
 /// ohne ihren Inhalt und darf die Datei nicht überschreiben, sonst gingen deren Daten verloren. Das steht einmal
