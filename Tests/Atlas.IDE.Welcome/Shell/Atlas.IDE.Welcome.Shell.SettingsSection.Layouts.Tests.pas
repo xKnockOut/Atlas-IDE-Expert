@@ -9,7 +9,7 @@ interface
 uses
   DUnitX.TestFramework,
   Vcl.Forms,
-  Atlas.IDE.Base.Foundation.SettingsSections,
+  Atlas.Plugin.Settings.Contract.SectionHost,
   Atlas.IDE.Welcome.Shell.SettingsSection,
   Atlas.Plugin.Settings.Contract.Store,
   Atlas.Plugin.Settings.StoreIo;

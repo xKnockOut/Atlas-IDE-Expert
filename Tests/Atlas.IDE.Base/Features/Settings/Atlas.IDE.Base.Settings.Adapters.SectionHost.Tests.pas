@@ -41,7 +41,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Plugin.Settings.Contract.Store,
-  Atlas.IDE.Base.Foundation.SettingsSections,
+  Atlas.Plugin.Settings.Contract.SectionHost,
   Atlas.IDE.Base.Settings.Contract.SectionPage,
   Atlas.IDE.Base.Settings.Adapters.SectionHost;
 

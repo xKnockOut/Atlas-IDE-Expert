@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Help.Shell.Settings.Tests;
+﻿unit Atlas.IDE.Help.Topics.Hosting.Settings.Tests;
 
 // Einstellungen der Hilfe, die nur dieses Modul liest.
 
@@ -21,13 +21,13 @@ implementation
 
 uses
   Atlas.Plugin.Settings.TestSupport,
-  Atlas.IDE.Help.Shell.Settings;
+  Atlas.IDE.Help.Topics.Hosting.Settings;
 
 { THelpShellSettingsTests }
 
 procedure THelpShellSettingsTests.FieldsMatchCatalog;
 begin
-  Assert.AreEqual('', TModuleSettingsCheck<TAtlasHelpShellValues>.Faults(TAtlasHelpShellSettings.Create));
+  Assert.AreEqual('', TModuleSettingsCheck<TAtlasHelpValues>.Faults(TAtlasHelpSettings.Create));
 end;
 
 initialization

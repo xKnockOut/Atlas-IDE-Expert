@@ -27,7 +27,7 @@ uses
   Vcl.Controls,
   Vcl.StdCtrls,
   Atlas.Plugin.Settings.Contract.Store,
-  Atlas.IDE.Base.Foundation.SettingsSections,
+  Atlas.Plugin.Settings.Contract.SectionHost,
   Atlas.Vcl.Options.ChoiceBox,
   Atlas.Plugin.Projects.Summary,
   Atlas.IDE.Welcome.Shell.SettingsSection.Layouts,

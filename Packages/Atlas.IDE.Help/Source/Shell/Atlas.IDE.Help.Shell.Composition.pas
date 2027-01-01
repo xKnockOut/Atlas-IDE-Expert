@@ -36,10 +36,12 @@ uses
   Atlas.ToolsApi.Problems.Controller,
   Atlas.IDE.Help.DocBrowser.Hosting.Settings,
   Atlas.IDE.Help.Core.DocInsert,
-  Atlas.IDE.Help.Shell.Settings,
+  Atlas.IDE.Help.Topics.Hosting.Settings,
   Atlas.IDE.Help.Topics.Adapters.Pages,
   Atlas.IDE.Help.Shell.Texts,
-  Atlas.IDE.Help.Shell.SettingsSection,
+  Atlas.IDE.Base.Core.SettingsSection,
+  Atlas.IDE.Help.Topics.Hosting.SettingsSection,
+  Atlas.IDE.Help.DocBrowser.Hosting.SettingsSection,
   Atlas.IDE.Help.DocBrowser.Providers.Protocol,
   Atlas.IDE.Help.DocBrowser.Providers.Outline,
   Atlas.IDE.Help.DocBrowser.Hosting.Texts,
@@ -93,7 +95,7 @@ end;
 /// <summary>Ist die installierte Doku die Quelle der Hilfe (help.source)?</summary>
 function LocalSource: Boolean;
 begin
-  Result := SameText(TAtlasHelpShellSettings.Current.HelpSource, TAtlasHelpShellSettings.cHelpSourceLocal);
+  Result := SameText(TAtlasHelpSettings.Current.HelpSource, TAtlasHelpSettings.cHelpSourceLocal);
 end;
 
 /// <summary>Ordner des Plugins (Package Base, nicht dieses Modul).</summary>
@@ -282,7 +284,7 @@ begin
   mRef := mModule as IAtlasModule;
   GScope := mRegistry.RegisterModule(mModule);
   GScope.Own(TAtlasDocBrowserSettings.AddRule);
-  GScope.Own(TAtlasHelpShellSettings.AddRule);
+  GScope.Own(TAtlasHelpSettings.AddRule);
   GScope.Provide(IAtlasHelpProvider, mRef);
   GScope.Provide(IAtlasKeySource, mRef);
   // Fenster „Atlas-Doku“ (#2430): nur Verweise und Lesen, auch im abgesicherten Start.
@@ -295,7 +297,9 @@ begin
   GScope.Provide(IAtlasFollowsSaves, mRef);
   GModule := mModule;
   // Ab der Anmeldung, damit sich das Modul auch ausgeschaltet einstellen lässt.
-  TAtlasHelpSettingsSection.ProvideIn(GScope);
+  // Reihenfolge auf der Seite „Allgemein“: Modulschalter und Quelle, darunter das Fenster „Atlas-Doku“.
+  TAtlasSettingsSectionAdapter.ProvideIn(GScope, TAtlasHelpSettingsSection);
+  TAtlasSettingsSectionAdapter.ProvideIn(GScope, TAtlasDocBrowserSettingsSection);
   // Abschnitt „Doku“ des Reiters „Atlas“ unter dem Editor (#2654).
   ProvideUnitProfileSection(GScope);
   Result := True;

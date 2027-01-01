@@ -19,7 +19,7 @@ uses
   Atlas.Plugin.Settings.QuickToggles,
   Atlas.Plugin.Settings.TeamFile,
   Atlas.IDE.Base.Foundation.Modules,
-  Atlas.IDE.Base.Foundation.SettingsSections,
+  Atlas.Plugin.Settings.Contract.SectionHost,
   Atlas.IDE.Base.Settings.Contract.SectionPage;
 
 type
