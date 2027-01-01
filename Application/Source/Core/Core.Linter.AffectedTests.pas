@@ -11,7 +11,6 @@ uses
   Atlas.Common.Configuration.Contract,
   Core.CommandLine,
   Core.Linter.Host,
-  Atlas.Common.Semantics.References,
   Atlas.Common.Documents.Contract;
 
 type
@@ -50,6 +49,7 @@ uses
   Core.Linter.Index,
   Atlas.Common.Localization.Texts,
   Core.VersionControlChanges,
+  Atlas.Common.Semantics.References,
   Atlas.Common.Semantics.References.Settings,
   Atlas.Common.Testing.Settings,
   Atlas.Common.Testing.TestUnits.Settings;

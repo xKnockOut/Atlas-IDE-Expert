@@ -49,7 +49,6 @@ uses
   Atlas.Common.Scip.Export,
   Core.Linter.Output,
   Core.Linter.Settings,
-  Core.Linter.Files,
   Core.Linter.ProjectIndex;
 
 {$SCOPEDENUMS ON}

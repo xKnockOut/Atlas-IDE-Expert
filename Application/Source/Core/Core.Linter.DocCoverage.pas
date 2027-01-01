@@ -43,7 +43,6 @@ uses
   Atlas.Common.Localization.Texts,
   Core.Linter.Output,
   Core.Linter.Settings,
-  Core.Linter.Files,
   Core.Linter.ProjectIndex,
   Atlas.Common.Semantics.Hints.Settings;
 

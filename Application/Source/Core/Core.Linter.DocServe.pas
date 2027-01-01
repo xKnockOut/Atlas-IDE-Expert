@@ -57,7 +57,6 @@ uses
   Atlas.Common.Localization.Texts,
   Core.Linter.Output,
   Core.Linter.Settings,
-  Core.Linter.Files,
   Atlas.Common.Semantics.Hints.Settings;
 
 {$SCOPEDENUMS ON}
