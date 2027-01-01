@@ -1,4 +1,4 @@
-﻿unit Editing.Adapters.DocumentLinks.Tests;
+﻿unit Lsp.Adapters.DocumentLinks.Tests;
 
 // textDocument/documentLink: Verweise als JSON, Suchpfade des Hosts, nicht geöffnete Datei und fehlende URI.
 
@@ -32,7 +32,7 @@ implementation
 
 uses
   System.SysUtils,
-  Editing.Adapters.DocumentLinks;
+  Lsp.Adapters.DocumentLinks;
 
 const
   cFile = 'C:\P\A.pas';

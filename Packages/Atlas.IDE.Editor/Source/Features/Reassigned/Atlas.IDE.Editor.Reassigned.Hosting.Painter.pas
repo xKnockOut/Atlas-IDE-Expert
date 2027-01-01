@@ -34,6 +34,7 @@ uses
   ToolsAPI,
   ToolsAPI.Editor,
   Atlas.Plugin.Style.Color,
+  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Settings.Reassigned,
   Atlas.IDE.Base.Foundation.EditorElements,
@@ -46,8 +47,10 @@ type
   /// <summary>Laufende Sitzung oder nil; startet keinen Server.</summary>
   TAtlasReassignedSessionFunc = reference to function: TLspSession;
 
+  /// <summary>Linien unter neu zugewiesenen Variablen; angemeldet, solange das Objekt lebt.</summary>
   TAtlasIdeReassigned = class
   public const
+    /// <summary>Befehl des Servers, der die Stellen liefert.</summary>
     cCommand = 'atlas.server.reassigned';
   private const
     cTickMs = 250;
@@ -64,8 +67,6 @@ type
       function AllowedEvents: TCodeEditorEvents; override;
       function AllowedLineStages: TPaintLineStages; override;
     end;
-  private class var
-    FInstance: TAtlasIdeReassigned;
   private
     FSession: TAtlasReassignedSessionFunc;
     FMarks: IAtlasReassignedMarks;
@@ -76,6 +77,8 @@ type
     FTimer: TTimer;
     FWorkers: TAtlasWorkerSlot;
     FRequest: Integer;
+    /// <summary>Gilt, solange das Objekt lebt; eingereihte Antworten prüfen es.</summary>
+    FAlive: IAtlasRequestAlive;
     // Stand des Editors: Datei, Pufferstand und Zeitpunkt der letzten Änderung.
     FFileName: string;
     FVersion: Cardinal;
@@ -99,6 +102,10 @@ type
     function Settled(const ASnapshot: TAtlasEditorSnapshot): Boolean;
     /// <summary>Stand der Antwort und der Frage vergessen.</summary>
     procedure Clear;
+    /// <summary>Faden, der ASession mit AArguments fragt und die Antwort auf ARequest im Hauptthread an Accept gibt,
+    /// solange das Objekt lebt.</summary>
+    function Asker(ASession: TLspSession; const AMarks: IAtlasReassignedMarks; const AArguments: string;
+      ARequest: Integer; const AFileName, AText: string): TThread;
     /// <summary>Server nach den Stellen in AText für ATargets im Bereich ARange fragen; ohne Server später noch
     /// einmal.</summary>
     procedure Ask(const AText: string; ATargets: TAtlasReassignedTargets; const ARange: TAtlasReassignedRange);
@@ -119,19 +126,12 @@ type
     /// <summary>Aktuellen Editor neu zeichnen.</summary>
     class procedure Invalidate; static;
   public
-    /// <summary>ASession liefert die Sitzung des Servers, AMarks rechnet Antwort und Linie, AElements:
-    /// Ausblenden.</summary>
+    /// <summary>ASession liefert die Sitzung des Servers, AMarks rechnet Antwort, Bereich, Argumente und Linie;
+    /// AElements: gezeichnete Elemente und Ausblenden (#628).</summary>
     constructor Create(const ASession: TAtlasReassignedSessionFunc; const AMarks: IAtlasReassignedMarks;
       const AElements: IAtlasEditorElements);
+    /// <summary>Meldet das Feature ab und wartet laufende Anfragen ab; ihre Antworten verfallen.</summary>
     destructor Destroy; override;
-    /// <summary>AMarks rechnet Antwort, Bereich, Argumente und Linie; AElements: gezeichnete Elemente und
-    /// Ausblenden (#628).</summary>
-    class procedure Install(const ASession: TAtlasReassignedSessionFunc; const AMarks: IAtlasReassignedMarks;
-      const AElements: IAtlasEditorElements); static;
-    /// <summary>Meldet das Feature ab und gibt die Instanz frei.</summary>
-    class procedure Uninstall; static;
-    /// <summary>Ist das Feature angemeldet?</summary>
-    class function Installed: Boolean; static;
   end;
 
 implementation
@@ -143,7 +143,6 @@ uses
   Atlas.Text.PathKeys,
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Editor.Elements,
   Atlas.Plugin.Editor.Settings,
   Atlas.ToolsApi.Editor.Buffer,
@@ -172,6 +171,7 @@ var
   mServices: INTACodeEditorServices;
 begin
   inherited Create;
+  FAlive := TAtlasRequestAlive.Create;
   FSession := ASession;
   FMarks := AMarks;
   FElements := AElements;
@@ -195,6 +195,10 @@ var
   mServices: INTACodeEditorServices;
   mPainted: Boolean;
 begin
+  if FAlive <> nil then
+  begin
+    FAlive.Kill;
+  end;
   FreeAndNil(FTimer);
   // Erst abmelden, dann freigeben (#493).
   if (FIndex >= 0) and Supports(BorlandIDEServices, INTACodeEditorServices, mServices) then
@@ -457,10 +461,12 @@ begin
   Result := SameText(mExtension, '.pas') or SameText(mExtension, '.dpr') or SameText(mExtension, '.dpk');
 end;
 
-/// <summary>Faden, der ASession fragt und die Antwort im Hauptthread an die laufende Hervorhebung gibt.</summary>
-function Asker(ASession: TLspSession; const AMarks: IAtlasReassignedMarks; const AArguments: string;
+function TAtlasIdeReassigned.Asker(ASession: TLspSession; const AMarks: IAtlasReassignedMarks; const AArguments: string;
   ARequest: Integer; const AFileName, AText: string): TThread;
+var
+  mAlive: IAtlasRequestAlive;
 begin
+  mAlive := FAlive;
   Result := TThread.CreateAnonymousThread(
     procedure
     var
@@ -471,7 +477,7 @@ begin
       mFound := Default(TAtlasReassignedSet);
       mFailed := False;
       try
-        mAnswer := ASession.RunCommand(TAtlasIdeReassigned.cCommand, AArguments, TAtlasIdeReassigned.cTimeoutMs);
+        mAnswer := ASession.RunCommand(cCommand, AArguments, cTimeoutMs);
         try
           mFound := AMarks.ReadSet(mAnswer);
         finally
@@ -488,15 +494,12 @@ begin
       TAtlasMainThread.Queue(TAtlasFeature.Reassigned,
         procedure
         begin
-          if TAtlasIdeReassigned.FInstance <> nil then
+          if mAlive.Alive then
           begin
             TAtlasGuard.Run(TAtlasFeature.Reassigned,
               procedure
               begin
-                if TAtlasIdeReassigned.FInstance <> nil then
-                begin
-                  TAtlasIdeReassigned.FInstance.Accept(ARequest, AFileName, AText, mFound, mFailed);
-                end;
+                Accept(ARequest, AFileName, AText, mFound, mFailed);
               end);
           end;
         end);
@@ -533,25 +536,6 @@ end;
 class procedure TAtlasIdeReassigned.Invalidate;
 begin
   TAtlasIdeEditorRefresh.InvalidateCurrent;
-end;
-
-class procedure TAtlasIdeReassigned.Install(const ASession: TAtlasReassignedSessionFunc;
-  const AMarks: IAtlasReassignedMarks; const AElements: IAtlasEditorElements);
-begin
-  if FInstance = nil then
-  begin
-    FInstance := TAtlasIdeReassigned.Create(ASession, AMarks, AElements);
-  end;
-end;
-
-class procedure TAtlasIdeReassigned.Uninstall;
-begin
-  FreeAndNil(FInstance);
-end;
-
-class function TAtlasIdeReassigned.Installed: Boolean;
-begin
-  Result := FInstance <> nil;
 end;
 
 end.

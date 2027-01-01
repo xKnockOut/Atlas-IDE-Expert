@@ -9,7 +9,7 @@ uses
   System.JSON,
   Atlas.Common.Index.Contract,
   Atlas.Common.JsonRpc.Contract,
-  Atlas.Common.Semantics.DocumentCommands,
+  Atlas.Common.Semantics.Contract.DocumentCommands,
   Atlas.Common.Semantics.Impact,
   Atlas.Common.Semantics.References,
   Lsp.Contract,

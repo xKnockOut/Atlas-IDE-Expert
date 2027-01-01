@@ -704,7 +704,7 @@ Editing.Internals.ContextSnippets.Tests
 Editing.Internals.DatabaseCommands.Tests
 Editing.Internals.DeclarationCommands.Tests
 Editing.Internals.DocumentationCommands.Tests
-Editing.Internals.DocumentLinks.Tests
+Lsp.Internals.DocumentLinks.Tests
 Editing.Internals.ErrorCommands.Tests
 Editing.Internals.ExplicitType.Tests
 Editing.Internals.ExpressionCommands.Tests
@@ -3013,7 +3013,7 @@ Mcp.Internals.SourceFiles.Tests
 Shell.Composition.Refactorings.Explain.Tests
 Shell.Composition.Refactorings.Editing.Tests
 Editing.Composition.Completion.Tests
-Editing.Adapters.DocumentLinks.Tests
+Lsp.Adapters.DocumentLinks.Tests
 Editing.Adapters.TestUnitCommands.Tests
 Editing.Internals.CommandParts.Source.Tests
 Editing.Internals.EditorOptions.Tests

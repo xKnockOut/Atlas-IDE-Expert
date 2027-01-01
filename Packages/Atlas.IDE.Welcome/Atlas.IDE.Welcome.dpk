@@ -178,7 +178,11 @@ contains
   Atlas.IDE.Welcome.Shell.Settings in 'Source\Shell\Atlas.IDE.Welcome.Shell.Settings.pas',
   Atlas.IDE.Welcome.Page.Contract.Rules in 'Source\Features\Page\Contract\Atlas.IDE.Welcome.Page.Contract.Rules.pas',
   Atlas.IDE.Welcome.Page.Providers.Rules in 'Source\Features\Page\Providers\Atlas.IDE.Welcome.Page.Providers.Rules.pas',
+<<<<<<< HEAD
   Atlas.IDE.Welcome.Page.Providers.OwnTileTable in 'Source\Features\Page\Providers\Atlas.IDE.Welcome.Page.Providers.OwnTileTable.pas',
+=======
+  Atlas.IDE.Welcome.Core.OwnTileTable in 'Source\Core\Atlas.IDE.Welcome.Core.OwnTileTable.pas',
+>>>>>>> origin/Prepare/v2.6.0
   Atlas.IDE.Welcome.Page.Hosting.OwnTileTexts in 'Source\Features\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.OwnTileTexts.pas',
   Atlas.IDE.Welcome.Page.Internals.OwnTileInput in 'Source\Features\Page\Internals\Atlas.IDE.Welcome.Page.Internals.OwnTileInput.pas',
   Atlas.IDE.Welcome.Page.Hosting.OwnTileQuery in 'Source\Features\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.OwnTileQuery.pas',
