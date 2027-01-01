@@ -32,7 +32,7 @@ implementation
 
 uses
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Base.Core.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Build.Messages.Hosting.Texts,
   Atlas.IDE.Build.Shell.Settings,
   Atlas.IDE.Build.SlowBuild.Contract,
@@ -53,7 +53,7 @@ begin
   Result.CausesAvailable :=
     function: Boolean
     begin
-      Result := TAtlasIdeSettings.Current.BuildSnapshots > 0;
+      Result := TAtlasSettings.Current.BuildSnapshots > 0;
     end;
 end;
 

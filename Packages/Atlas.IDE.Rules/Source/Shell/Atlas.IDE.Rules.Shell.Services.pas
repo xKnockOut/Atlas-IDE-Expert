@@ -56,7 +56,7 @@ uses
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Base.Core.Settings,
+  Atlas.Plugin.Files.GlobalSettings,
   Atlas.IDE.Base.Core.Modules.BaseServices,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Navigation,
@@ -111,8 +111,8 @@ function GlobalFile: string;
 var
   mContent: TAtlasTextFileContent;
 begin
-  Result := TAtlasIdeSettings.GlobalFile;
-  if (Result <> '') and not TAtlasIdeSettings.LoadGlobal(mContent) then
+  Result := TAtlasGlobalSettingsFile.FileName;
+  if (Result <> '') and not TAtlasGlobalSettingsFile.Load(mContent) then
   begin
     Result := '';
   end;
@@ -124,7 +124,7 @@ var
   mRoot: TJSONObject;
 begin
   Result := '';
-  if not TAtlasIdeSettings.LoadGlobal(mContent) then
+  if not TAtlasGlobalSettingsFile.Load(mContent) then
   begin
     Exit;
   end;
@@ -141,8 +141,8 @@ function WriteGlobal(const APath, AJson: string): Boolean;
 var
   mContent: TAtlasTextFileContent;
 begin
-  Result := TAtlasIdeSettings.LoadGlobal(mContent) and
-    TAtlasIdeSettings.SaveGlobal(mContent, TAtlasJsonText.SetValue(mContent.Text, APath, AJson));
+  Result := TAtlasGlobalSettingsFile.Load(mContent) and
+    TAtlasGlobalSettingsFile.Save(mContent, TAtlasJsonText.SetValue(mContent.Text, APath, AJson));
 end;
 
 procedure ShowRule(ARule: string);

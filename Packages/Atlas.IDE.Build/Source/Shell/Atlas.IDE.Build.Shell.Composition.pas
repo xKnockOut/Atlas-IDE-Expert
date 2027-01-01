@@ -38,7 +38,7 @@ uses
   Atlas.Plugin.Build.Contract.Participants,
   Atlas.Plugin.Build.Events,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Base.Core.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.Build.OpenBuild.Contract,
   Atlas.IDE.Build.OpenBuild.Providers.Plan,
   Atlas.IDE.Build.OpenBuild.Hosting.Service,
@@ -233,7 +233,7 @@ begin
     TAtlasFeaturePart.When('Tasks',
       function(ALevel: TAtlasSafeLevel): Boolean
       begin
-        Result := (ALevel = TAtlasSafeLevel.Normal) and TAtlasIdeSettings.Current.TasksEnabled;
+        Result := (ALevel = TAtlasSafeLevel.Normal) and TAtlasSettings.Current.TasksEnabled;
       end, TasksStarted, StartTasks, StopTasks),
     // Laufendes Programm vor dem Build beenden (#551): nur im normalen Start, mit den Compile-Ereignissen und solange
     // build.stopRunningProgram nicht never ist (Modul aus: wirksam never).
@@ -247,7 +247,7 @@ begin
     TAtlasFeaturePart.When('StartProfiles',
       function(ALevel: TAtlasSafeLevel): Boolean
       begin
-        Result := (ALevel = TAtlasSafeLevel.Normal) and TAtlasIdeSettings.Current.StartProfiles;
+        Result := (ALevel = TAtlasSafeLevel.Normal) and TAtlasSettings.Current.StartProfiles;
       end, StartProfilesStarted, StartStartProfiles, StopStartProfiles),
     // Wirksame Compiler-Schalter an der Cursorposition (#558): Fenster, Befehl und Statusfeld; aus = kein Zeitgeber.
     TAtlasFeaturePart.When('CompilerSwitches',

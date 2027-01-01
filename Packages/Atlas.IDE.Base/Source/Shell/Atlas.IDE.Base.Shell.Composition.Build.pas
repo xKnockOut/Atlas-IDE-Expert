@@ -59,7 +59,7 @@ uses
   Atlas.IDE.Base.Core.MetricsReport,
   Atlas.Plugin.Projects.Baseline,
   Atlas.Plugin.Problems.Store,
-  Atlas.IDE.Base.Core.Settings,
+  Atlas.IDE.Base.Shell.Composition.PluginSettings,
   Atlas.Vcl.Compile.MessageView,
   Atlas.IDE.Base.Core.Compile.LastMessages,
   Atlas.Plugin.Memory.Adapters.BuildLog,
@@ -138,7 +138,7 @@ var
   mStamp: TDateTime;
 begin
   if (Manager = nil) or (TAtlasIdeProjectSummaries.Current = nil) or (AProject = '') or
-    not TAtlasIdeSettings.Current.Enabled then
+    not PluginSettings.Current.Enabled then
   begin
     Exit;
   end;
@@ -212,7 +212,7 @@ var
   mFileName: string;
 begin
   // Abgeschaltet: auch über Tastenkürzel oder „Ausprobieren“ nichts tun.
-  if (Manager = nil) or not TAtlasIdeSettings.Current.MetricsReport then
+  if (Manager = nil) or not PluginSettings.Current.MetricsReport then
   begin
     Exit;
   end;

@@ -28,7 +28,7 @@ uses
   Atlas.Plugin.Settings.Catalog,
   Atlas.IDE.Base.Adapters.SettingsPalette,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Base.Core.Settings,
+  Atlas.IDE.Base.Shell.Composition.PluginSettings,
   Atlas.IDE.Base.Settings.Hosting.Options,
   Atlas.IDE.Base.Settings.Hosting.QuickToggles,
   Atlas.IDE.Base.Settings.Hosting.ModuleNodes;
@@ -38,7 +38,7 @@ uses
 class function TAtlasIdeSettingsPalette.Sources(const AOther: IAtlasPaletteSource): IAtlasPaletteSource;
 begin
   Result := AOther;
-  if TAtlasIdeSettings.Stored.PaletteSettingsPrefix then
+  if PluginSettings.Stored.PaletteSettingsPrefix then
   begin
     Result := TAtlasPaletteSources.Create(SettingsSource, AOther);
   end;
@@ -58,7 +58,7 @@ begin
   mSource.Settings :=
     function: TAtlasPluginSettings
     begin
-      Result := TAtlasIdeSettings.Stored;
+      Result := PluginSettings.Stored;
     end;
   mSource.IsOn :=
     function(AName: string): Boolean

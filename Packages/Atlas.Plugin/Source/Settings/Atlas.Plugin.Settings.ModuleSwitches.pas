@@ -6,7 +6,7 @@
 /// boolesche Plugin-Einstellung mit "x-module": "&lt;Kennung&gt;" im Plugin-Katalog;
 /// zum Modul gehört alles, was darunter liegt (x-parent bzw. Präfixregel, wie
 /// die Sperren der Optionsseite in Atlas.Plugin.Settings.Groups).
-/// Ist ein Schalter aus, liefern die wirksamen Werte (TAtlasIdeSettings.Current)
+/// Ist ein Schalter aus, liefern die wirksamen Werte (TAtlasSettings.Current)
 /// für jede boolesche Einstellung des Moduls „aus“ und für eine mit x-offValue
 /// diesen Wert. So startet kein Teil des Moduls, und jedes laufende Teil hört
 /// über seine eigene Einstellung auf, ohne Neustart. Gespeichert bleiben die

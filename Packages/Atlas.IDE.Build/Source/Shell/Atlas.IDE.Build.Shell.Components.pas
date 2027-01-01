@@ -41,7 +41,7 @@ uses
   Atlas.Plugin.Build.Target,
   Atlas.Plugin.Build.PipelineSettings,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Base.Core.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Files.Service,
   Atlas.ToolsApi.Build.Target,
   Atlas.IDE.Build.Components.Contract,
@@ -119,7 +119,7 @@ begin
   mServices.Format :=
     function: string
     begin
-      Result := TAtlasBuildPipelineSettings.NormalizedSbomFormat(TAtlasIdeSettings.Current.ReleaseSbomFormat);
+      Result := TAtlasBuildPipelineSettings.NormalizedSbomFormat(TAtlasSettings.Current.ReleaseSbomFormat);
     end;
   mServices.Files := TAtlasComponentsFiles.Create(TAppData.Roaming);
   mServices.CsvSeparator :=

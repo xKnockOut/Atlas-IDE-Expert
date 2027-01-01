@@ -45,7 +45,7 @@ uses
   Atlas.Plugin.Registration.Contract,
   Atlas.IDE.Base.Foundation.LineChanges,
   Atlas.IDE.Base.Core.LineChanges,
-  Atlas.IDE.Base.Core.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.IDE.VersionControl.LineChanges.Contract,
   Atlas.IDE.VersionControl.LineChanges.Contract.Comparison,
   Atlas.IDE.VersionControl.LineChanges.Providers.Comparison,
@@ -70,7 +70,7 @@ end;
 
 function DefaultBase: string;
 begin
-  Result := TAtlasIdeSettings.Current.GitGutterBase;
+  Result := TAtlasSettings.Current.GitGutterBase;
 end;
 
 function VcsKind: TAtlasVcsKind;

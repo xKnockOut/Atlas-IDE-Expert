@@ -40,7 +40,7 @@ uses
   Atlas.Plugin.Editor.WorkspacePlan,
   Atlas.Plugin.Problems.Switches,
   Atlas.IDE.Base.Core.Host,
-  Atlas.IDE.Base.Core.Settings,
+  Atlas.Plugin.Settings.Access,
   Atlas.ToolsApi.Editor.Elements,
   Atlas.ToolsApi.Problems.Controller,
   Atlas.ToolsApi.CodeEdits.WorkspaceEdit,
@@ -83,7 +83,7 @@ end;
 
 function HiddenWhileDebugging: Boolean;
 begin
-  Result := TAtlasProblemSwitches.HiddenWhileDebugging(TAtlasIdeSettings.Current, TAtlasProblemsController.Paused);
+  Result := TAtlasProblemSwitches.HiddenWhileDebugging(TAtlasSettings.Current, TAtlasProblemsController.Paused);
 end;
 
 function OwnershipHidden(const AFileName, AAnchor: string): Boolean;
@@ -122,7 +122,7 @@ end;
 function BulkFixApply(const AEdit: TLspWorkspaceEdit; const AAction: string): string;
 begin
   Result := TAtlasIdeWorkspaceEdit.Apply(AEdit,
-    TAtlasUnopenedPolicies.FromSetting(TAtlasIdeSettings.Current.OpenForEdits), AAction).Error;
+    TAtlasUnopenedPolicies.FromSetting(TAtlasSettings.Current.OpenForEdits), AAction).Error;
 end;
 
 { Fehlalarm melden }
@@ -158,7 +158,7 @@ end;
 /// <summary>Seite für neue Issues; ist die Einstellung keine Webadresse, die Vorgabe.</summary>
 function FalseAlarmReportUrl: string;
 begin
-  Result := TAtlasIdeSettings.Current.WelcomePageHelpReportUrl;
+  Result := TAtlasSettings.Current.WelcomePageHelpReportUrl;
   if not TAtlasDiagnosticPackage.IsWebUrl(Result) then
   begin
     Result := TAtlasPluginSettings.cDefaultHelpReportUrl;

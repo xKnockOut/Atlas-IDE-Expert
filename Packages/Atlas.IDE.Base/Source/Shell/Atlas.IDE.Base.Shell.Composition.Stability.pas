@@ -57,7 +57,7 @@ uses
   Atlas.Plugin.Settings.Choices,
   Atlas.Plugin.Updates.Check,
   Atlas.Text.Stability.Book,
-  Atlas.IDE.Base.Core.Settings,
+  Atlas.IDE.Base.Shell.Composition.PluginSettings,
   Atlas.IDE.Base.Core.Diagnostics.HangGuardTexts,
   Atlas.IDE.Base.Core.Diagnostics.Stability,
   Atlas.Plugin.Memory.AddressSpace;
@@ -118,8 +118,8 @@ procedure ApplyStabilitySettings;
 begin
   if RecorderInstance <> nil then
   begin
-    RecorderInstance.Days := TAtlasIdeSettings.Current.DiagnosticsStabilityDays;
-    RecorderInstance.Enabled := TAtlasIdeSettings.Current.DiagnosticsStabilityLog;
+    RecorderInstance.Days := PluginSettings.Current.DiagnosticsStabilityDays;
+    RecorderInstance.Enabled := PluginSettings.Current.DiagnosticsStabilityLog;
   end;
 end;
 
@@ -149,7 +149,7 @@ begin
   Result.Recording :=
     function: Boolean
     begin
-      Result := TAtlasIdeSettings.Current.DiagnosticsStabilityLog;
+      Result := PluginSettings.Current.DiagnosticsStabilityLog;
     end;
 end;
 

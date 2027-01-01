@@ -27,7 +27,7 @@ uses
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.Vcl.Diagnostics.Watchdog,
   Atlas.Plugin.Diagnostics.StackCapture,
-  Atlas.IDE.Base.Core.Settings,
+  Atlas.IDE.Base.Shell.Composition.PluginSettings,
   Atlas.IDE.Base.Settings.Hosting.Experimental,
   Atlas.IDE.Base.Settings.Hosting.Transfer,
   Atlas.IDE.Base.Shell.Composition.IdeAdapters,
@@ -55,9 +55,9 @@ end;
 /// Teilen.</summary>
 procedure InstallFoundation;
 begin
-  TAtlasTimeLimit.LimitMs := TAtlasIdeSettings.Current.ProviderTimeLimitMs;
+  TAtlasTimeLimit.LimitMs := PluginSettings.Current.ProviderTimeLimitMs;
   // Klarnamen in atlas.log nur ausdrücklich (#1478, diagnostics.log.names).
-  TAtlasGuard.SetLogNames(TAtlasIdeSettings.Current.LogNames);
+  TAtlasGuard.SetLogNames(PluginSettings.Current.LogNames);
   StartStability;
   TAtlasGuard.OnWarning := GuardWarning;
   TAtlasGuard.OnTripped := FuseTripped;
@@ -219,7 +219,6 @@ begin
   ATeardown.Step('Options', UnregisterOptions);
   ATeardown.Step('PluginSettings', RevokeIdeAdapters);
   ATeardown.Step('Symbol', UnregisterSymbol);
-  ATeardown.Step('Settings', TAtlasIdeSettings.Release);
 end;
 
 /// <summary>Zuletzt: Hintergrund-Threads, Feature-Tabelle, Stacktraces und was noch an der IDE hängt (#1233);
@@ -305,5 +304,7 @@ finalization
   Unregister;
   FreeAndNil(ExitWatch);
   UninstallHostIde;
+  // Zuletzt: Bis hierher lesen Abbau und Hintergrund-Threads Einstellungen.
+  FreePluginSettings;
 
 end.

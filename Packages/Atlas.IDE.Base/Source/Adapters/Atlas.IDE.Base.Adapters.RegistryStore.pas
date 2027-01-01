@@ -1,9 +1,9 @@
 ﻿/// <summary>Ablage der Plugin-Einstellungen in der Registry unter HKCU\Software\Atlas\IdePlugin.</summary>
 /// <remarks>
 /// Ablage der Plugin-Einstellungen in der Registry (HKCU\Software\Atlas\IdePlugin, #227) für
-/// TAtlasIdeSettings. Erzeugt nur die Kompositionswurzel (TAtlasIdeSettings.StoreFactory); was gelesen und
-/// geschrieben wird, entscheidet Atlas.IDE.Base.Core.Settings. Ohne Schreibrecht bleiben Werte nur für diese
-/// Sitzung bestehen.</remarks>
+/// TAtlasIdeSettings. Erzeugt nur die Kompositionswurzel (Atlas.IDE.Base.Shell.Composition.PluginSettings); was
+/// gelesen und geschrieben wird, entscheidet Atlas.IDE.Base.Core.Settings. Ohne Schreibrecht bleiben Werte nur für
+/// diese Sitzung bestehen.</remarks>
 unit Atlas.IDE.Base.Adapters.RegistryStore;
 
 interface
@@ -38,8 +38,7 @@ type
 implementation
 
 uses
-  Winapi.Windows,
-  Atlas.IDE.Base.Core.Settings;
+  Winapi.Windows;
 
 { TAtlasRegistrySettingsStore }
 

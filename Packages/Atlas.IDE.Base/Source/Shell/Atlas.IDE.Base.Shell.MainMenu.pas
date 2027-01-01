@@ -270,7 +270,7 @@ uses
   Atlas.IDE.Base.Commands.Hosting.ShortcutTips,
   Atlas.IDE.Base.Shell.MenuActions,
   Atlas.ToolsApi.Theme.Symbol,
-  Atlas.IDE.Base.Core.Settings,
+  Atlas.IDE.Base.Shell.Composition.PluginSettings,
   Atlas.IDE.Base.Framework.Setup.Checklist,
   Atlas.Plugin.Status.Lines,
   Atlas.Plugin.Lsp.Progress;
@@ -372,19 +372,19 @@ procedure TAtlasMainMenuItems.UpdateKeyMap;
 var
   mItem: TMenuItem;
 begin
-  ShowItem(FKeyMapItem, TAtlasIdeSettings.Current.KeyOverview);
+  ShowItem(FKeyMapItem, PluginSettings.Current.KeyOverview);
   // Prozesse am Projekt (#62) nach diagnostics.processes.
-  ShowItem(FProcessesItem, TAtlasIdeSettings.Current.DiagnosticsProcesses);
+  ShowItem(FProcessesItem, PluginSettings.Current.DiagnosticsProcesses);
   // Ladezeit der Packages (#516) nach diagnostics.packageLoadTimes.
-  ShowItem(FPackageLoadsItem, TAtlasIdeSettings.Current.DiagnosticsPackageLoadTimes);
+  ShowItem(FPackageLoadsItem, PluginSettings.Current.DiagnosticsPackageLoadTimes);
   // Fenster „Atlas-Server“ (#1356) nach server.statusWindow.
-  ShowItem(FServerStatusItem, TAtlasIdeSettings.Current.ServerStatusWindow and Assigned(FOnServerStatus));
+  ShowItem(FServerStatusItem, PluginSettings.Current.ServerStatusWindow and Assigned(FOnServerStatus));
   // Aufrufdiagramm (#1122) nach callHierarchy.diagram.
-  ShowItem(FCallDiagramItem, TAtlasIdeSettings.Current.CallHierarchyDiagram);
+  ShowItem(FCallDiagramItem, PluginSettings.Current.CallHierarchyDiagram);
   // Erzeugen-Menü (#719) nach keys.generateMenu.
-  ShowItem(FGenerateItem, TAtlasIdeSettings.Current.GenerateMenu);
+  ShowItem(FGenerateItem, PluginSettings.Current.GenerateMenu);
   // Formatieren (#43) nach editor.format.
-  ShowItem(FFormatItem, TAtlasIdeSettings.Current.FormatCode);
+  ShowItem(FFormatItem, PluginSettings.Current.FormatCode);
   // Methodenreihenfolge (#660) nach editor.methodPlacement.
   UpdateRegionItems;
   if (FCodeGroup <> nil) and (FGenerateItem <> nil) and (FMethodOrderItem <> nil) then
@@ -394,21 +394,21 @@ begin
   // Atlas-Prüfung (#909) nach problems.window.
   ShowItem(FProblemsItem, TAtlasIdeProblems.Enabled);
   ShowItem(FViews[TAtlasViewItem.Problems], TAtlasIdeProblems.Enabled);
-  ShowItem(FViews[TAtlasViewItem.Server], TAtlasIdeSettings.Current.ServerStatusWindow and Assigned(FOnServerStatus));
+  ShowItem(FViews[TAtlasViewItem.Server], PluginSettings.Current.ServerStatusWindow and Assigned(FOnServerStatus));
   // Gegenstück (#2564) nach peek.enabled; der Haken zeigt das vorderste Editorfenster.
-  ShowItem(FViews[TAtlasViewItem.Counterpart], TAtlasIdeSettings.Current.Peek);
+  ShowItem(FViews[TAtlasViewItem.Counterpart], PluginSettings.Current.Peek);
   if FViews[TAtlasViewItem.Counterpart] <> nil then
   begin
     FViews[TAtlasViewItem.Counterpart].Checked := TAtlasIdeCounterpart.Shown;
   end;
   // Ansicht › Atlas (commands.viewMenu.windows); die Ergebnisse stehen immer darin.
-  ShowItem(FViewAtlas, TAtlasIdeSettings.Current.AtlasViewMenu);
+  ShowItem(FViewAtlas, PluginSettings.Current.AtlasViewMenu);
   // Auswirkungen anzeigen (#1120) nach navigation.impact.
   ShowItem(FImpactItem, TAtlasIdeImpact.Enabled);
   // Datenfluss (#690) nach navigation.dataFlow.
   for mItem in FDataFlowItems do
   begin
-    mItem.Visible := TAtlasIdeSettings.Current.DataFlow;
+    mItem.Visible := PluginSettings.Current.DataFlow;
   end;
 end;
 

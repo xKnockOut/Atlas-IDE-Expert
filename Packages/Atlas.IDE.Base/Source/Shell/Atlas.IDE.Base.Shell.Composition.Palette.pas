@@ -41,7 +41,7 @@ uses
   Atlas.IDE.Base.Commands.Adapters.PaletteSources,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.Hangs,
-  Atlas.IDE.Base.Core.Settings,
+  Atlas.IDE.Base.Shell.Composition.PluginSettings,
   Atlas.ToolsApi.Projects.TeamFile,
   Atlas.ToolsApi.Generate.Commands,
   Atlas.IDE.Base.Settings.Hosting.Transfer,
@@ -94,12 +94,12 @@ end;
 /// <summary>„Datei jetzt prüfen“ (problems.update): sichtbar, solange Atlas die offene Datei prüft.</summary>
 function CheckFileVisible: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.Enabled and TAtlasIdeSettings.Current.Problems;
+  Result := PluginSettings.Current.Enabled and PluginSettings.Current.Problems;
 end;
 
 function GenerateMenuVisible: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.GenerateMenu;
+  Result := PluginSettings.Current.GenerateMenu;
 end;
 
 /// <summary>Export, Import und Zurücksetzen der Einstellungen (#723): settings.exportImport.</summary>
@@ -110,12 +110,12 @@ end;
 
 function MetricsReportVisible: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.MetricsReport;
+  Result := PluginSettings.Current.MetricsReport;
 end;
 
 function TeamFileVisible: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.TeamFile;
+  Result := PluginSettings.Current.TeamFile;
 end;
 
 function NotificationsVisible: Boolean;
@@ -125,7 +125,7 @@ end;
 
 function DiagnosticModeVisible: Boolean;
 begin
-  Result := TAtlasIdeSettings.Current.DiagnosticMode;
+  Result := PluginSettings.Current.DiagnosticMode;
 end;
 
 function ServerWindowVisible: Boolean;
@@ -159,7 +159,7 @@ end;
 /// auch über Verlauf oder Taste nicht außerhalb.</summary>
 procedure HangTest;
 begin
-  if not TAtlasIdeSettings.Current.DiagnosticMode then
+  if not PluginSettings.Current.DiagnosticMode then
   begin
     Exit;
   end;

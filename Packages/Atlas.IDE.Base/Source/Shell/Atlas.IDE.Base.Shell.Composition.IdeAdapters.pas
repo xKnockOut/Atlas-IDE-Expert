@@ -46,12 +46,11 @@ implementation
 
 uses
   Atlas.Plugin.Settings.StoreIo,
-  Atlas.IDE.Base.Core.Settings,
+  Atlas.IDE.Base.Shell.Composition.PluginSettings,
   Atlas.IDE.Base.Adapters.ActiveEditor,
   Atlas.IDE.Base.Adapters.EditorFiles,
   Atlas.IDE.Base.Core.Generate.Gallery,
   Atlas.IDE.Base.Core.Generate.GalleryWizards,
-  Atlas.IDE.Base.Adapters.RegistryStore,
   Atlas.IDE.Base.Adapters.CommandRegistry,
   Atlas.IDE.Base.Adapters.StatusFieldSurface,
   Atlas.IDE.Base.Shell.Composition.ProblemsAdapters,
@@ -62,11 +61,7 @@ uses
 
 procedure InstallIdeAdapters;
 begin
-  TAtlasIdeSettings.StoreFactory :=
-    function(AWrite: Boolean): IAtlasSettingsStore
-    begin
-      Result := TAtlasRegistrySettingsStore.Create(AWrite);
-    end;
+  CreatePluginSettings;
   InstallWorkspaceEdits;
   ProvideBaseContracts;
   ProvideServerTools;
@@ -110,7 +105,7 @@ begin
   Result := TAtlasStatusFieldFlow.Create(ARegistry, mSurface,
     function: TAtlasPluginSettings
     begin
-      Result := TAtlasIdeSettings.Current;
+      Result := PluginSettings.Current;
     end);
 end;
 

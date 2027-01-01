@@ -1,8 +1,8 @@
 ﻿unit Atlas.IDE.Base.Core.Settings.Tests;
 
 // Tests zu TAtlasIdeSettings (#227, #3093) mit einer Ablage im Speicher statt der Registry und einem eigenen Ordner
-// für settings.json und die Einstellungsstände (APPDATA): gespeicherte Werte, Revision, Sitzungswerte, Modulschalter
-// und Inhalt der globalen Datei.
+// für settings.json und die Einstellungsstände (APPDATA): gespeicherte Werte, Revision, Meldung nach einer Änderung,
+// Sitzungswerte, Modulschalter und gemerkte Stände.
 
 interface
 
@@ -18,7 +18,9 @@ type
     FFolder: string;
     FAppData: string;
     FStore: IAtlasSettingsStore;
-    FFactory: TAtlasSettingsStoreFactory;
+    FSettings: TAtlasIdeSettings;
+    /// <summary>Einstellungen über derselben Ablage und Datei neu anlegen, wie nach einem Neustart der IDE.</summary>
+    procedure Reopen;
   public
     [Setup]
     procedure Setup;
@@ -35,11 +37,15 @@ type
     procedure SessionDoesNotChangeStored;
     [Test]
     procedure UnknownModuleIsOn;
+    /// <summary>Zwei Objekte teilen nur Ablage und Datei, nicht ihre Sitzungswerte.</summary>
     [Test]
-    procedure GlobalTextRoundTrip;
-    /// <summary>settings.json lässt sich nicht schreiben: SaveGlobalText sagt es dem Aufrufer.</summary>
+    procedure InstancesDoNotShareTheirSession;
+    /// <summary>OnChanged kommt nach Update und SetSession, mit schon neuen Werten.</summary>
     [Test]
-    procedure SaveGlobalTextReportsFailure;
+    procedure ChangesAreReported;
+    /// <summary>Restore holt den Stand vor der letzten Änderung zurück, auch nach einem Neustart.</summary>
+    [Test]
+    procedure RestoreBringsBackTheFormerValues;
   end;
 
 implementation
@@ -49,6 +55,7 @@ uses
   System.IOUtils,
   Winapi.Windows,
   Atlas.Plugin.Settings.StoreIo,
+  Atlas.Plugin.Files.GlobalSettings,
   Atlas.Plugin.Settings.History,
   Atlas.Plugin.Settings.QuickToggles,
   Atlas.Plugin.Settings.TestSupport;
@@ -71,26 +78,24 @@ begin
   FFolder := TPath.Combine(TPath.GetTempPath, 'AtlasIdeSettingsTests-' + TGUID.NewGuid.ToString);
   ForceDirectories(FFolder);
   Winapi.Windows.SetEnvironmentVariable('APPDATA', PChar(FFolder));
-  FFactory := TAtlasIdeSettings.StoreFactory;
   FStore := TAtlasMemorySettingsStore.Create;
-  TAtlasIdeSettings.StoreFactory := SameStore(FStore);
-  TAtlasIdeSettings.Release;
-  TAtlasIdeSettings.Reload;
+  FSettings := TAtlasIdeSettings.Create(SameStore(FStore));
+end;
+
+procedure TIdeSettingsTests.Reopen;
+begin
+  FreeAndNil(FSettings);
+  FSettings := TAtlasIdeSettings.Create(SameStore(FStore));
 end;
 
 procedure TIdeSettingsTests.TearDown;
 begin
-  TAtlasIdeSettings.SetSession(Default(TAtlasToggleSession));
-  TAtlasIdeSettings.StoreFactory := FFactory;
-  // Erst den Ordner zurücksetzen, dann neu lesen: sonst bleibt der Stand aus der Test-settings.json geladen.
+  FreeAndNil(FSettings);
   Winapi.Windows.SetEnvironmentVariable('APPDATA', PChar(FAppData));
   if TDirectory.Exists(FFolder) then
   begin
     TDirectory.Delete(FFolder, True);
   end;
-  TAtlasIdeSettings.Release;
-  TAtlasIdeSettings.Reload;
-  FFactory := nil;
   FStore := nil;
   FFolder := '';
   FAppData := '';
@@ -100,15 +105,15 @@ procedure TIdeSettingsTests.UpdateKeepsStoredValues;
 var
   mSettings: TAtlasPluginSettings;
 begin
-  mSettings := TAtlasIdeSettings.Stored;
+  mSettings := FSettings.Stored;
   mSettings.TeamFile := not mSettings.TeamFile;
-  TAtlasIdeSettings.Update(mSettings);
-  Assert.AreEqual(mSettings.TeamFile, TAtlasIdeSettings.Stored.TeamFile);
+  FSettings.Update(mSettings);
+  Assert.AreEqual(mSettings.TeamFile, FSettings.Stored.TeamFile);
   // Neu gelesen aus Ablage und settings.json: der Wert bleibt.
-  TAtlasIdeSettings.Reload;
-  Assert.AreEqual(mSettings.TeamFile, TAtlasIdeSettings.Stored.TeamFile, 'nach dem Neulesen');
-  Assert.IsTrue(TFile.Exists(TAtlasIdeSettings.GlobalFile), 'settings.json im umgelenkten Ordner');
-  Assert.IsTrue(TAtlasIdeSettings.GlobalFile.StartsWith(FFolder), TAtlasIdeSettings.GlobalFile);
+  Reopen;
+  Assert.AreEqual(mSettings.TeamFile, FSettings.Stored.TeamFile, 'nach dem Neulesen');
+  Assert.IsTrue(TFile.Exists(TAtlasGlobalSettingsFile.FileName), 'settings.json im umgelenkten Ordner');
+  Assert.IsTrue(TAtlasGlobalSettingsFile.FileName.StartsWith(FFolder), TAtlasGlobalSettingsFile.FileName);
 end;
 
 procedure TIdeSettingsTests.UpdateRaisesRevision;
@@ -116,27 +121,27 @@ var
   mBefore: Cardinal;
   mSettings: TAtlasPluginSettings;
 begin
-  mBefore := TAtlasIdeSettings.Revision;
-  mSettings := TAtlasIdeSettings.Stored;
+  mBefore := FSettings.Revision;
+  mSettings := FSettings.Stored;
   mSettings.TeamFile := not mSettings.TeamFile;
-  TAtlasIdeSettings.Update(mSettings);
-  Assert.IsTrue(TAtlasIdeSettings.Revision <> mBefore, 'Revision wächst mit jeder Änderung');
+  FSettings.Update(mSettings);
+  Assert.AreNotEqual<Cardinal>(mBefore, FSettings.Revision, 'Revision wächst mit jeder Änderung');
 end;
 
 procedure TIdeSettingsTests.UpdateKeepsWhatAnotherIdeSaved;
 var
   mOwn, mForeign: TAtlasPluginSettings;
 begin
-  mOwn := TAtlasIdeSettings.Stored;
+  mOwn := FSettings.Stored;
   mForeign := mOwn;
   PutSetting(mForeign, 'WelcomePageWidgetsItems', '[{"id":"b","type":"note"}]');
   mForeign.Save(FStore);
   mOwn.TeamFile := not mOwn.TeamFile;
-  TAtlasIdeSettings.Update(mOwn);
-  Assert.Contains(TextSetting(TAtlasIdeSettings.Stored, 'WelcomePageWidgetsItems'), '"id":"b"');
-  TAtlasIdeSettings.Reload;
-  Assert.Contains(TextSetting(TAtlasIdeSettings.Stored, 'WelcomePageWidgetsItems'), '"id":"b"', 'nach dem Neulesen');
-  Assert.AreEqual(mOwn.TeamFile, TAtlasIdeSettings.Stored.TeamFile);
+  FSettings.Update(mOwn);
+  Assert.Contains(TextSetting(FSettings.Stored, 'WelcomePageWidgetsItems'), '"id":"b"');
+  Reopen;
+  Assert.Contains(TextSetting(FSettings.Stored, 'WelcomePageWidgetsItems'), '"id":"b"', 'nach dem Neulesen');
+  Assert.AreEqual(mOwn.TeamFile, FSettings.Stored.TeamFile);
 end;
 
 procedure TIdeSettingsTests.SessionDoesNotChangeStored;
@@ -144,35 +149,73 @@ var
   mSession: TAtlasToggleSession;
   mStored: Boolean;
 begin
-  mStored := TAtlasIdeSettings.Stored.TeamFile;
+  mStored := FSettings.Stored.TeamFile;
   mSession := Default(TAtlasToggleSession);
   mSession.AllOff := True;
-  TAtlasIdeSettings.SetSession(mSession);
-  Assert.IsTrue(TAtlasIdeSettings.Session.AllOff);
-  Assert.AreEqual(mStored, TAtlasIdeSettings.Stored.TeamFile, 'Sitzungswerte landen nie in der Ablage');
-  TAtlasIdeSettings.SetSession(Default(TAtlasToggleSession));
-  Assert.IsFalse(TAtlasIdeSettings.Session.AllOff);
+  FSettings.SetSession(mSession);
+  Assert.IsTrue(FSettings.Session.AllOff);
+  Assert.AreEqual(mStored, FSettings.Stored.TeamFile, 'Sitzungswerte landen nie in der Ablage');
+  FSettings.SetSession(Default(TAtlasToggleSession));
+  Assert.IsFalse(FSettings.Session.AllOff);
 end;
 
 procedure TIdeSettingsTests.UnknownModuleIsOn;
 begin
-  Assert.IsTrue(TAtlasIdeSettings.ModuleOn('no-such-module'), 'Unbekannte Kennung gilt als an');
+  Assert.IsTrue(FSettings.ModuleOn('no-such-module'), 'Unbekannte Kennung gilt als an');
 end;
 
-procedure TIdeSettingsTests.GlobalTextRoundTrip;
-const
-  cText = '{"settings": {"probe": true}}';
+procedure TIdeSettingsTests.InstancesDoNotShareTheirSession;
+var
+  mOther: TAtlasIdeSettings;
+  mSession: TAtlasToggleSession;
 begin
-  Assert.AreEqual('', TAtlasIdeSettings.GlobalText, 'ohne Datei leer');
-  Assert.IsTrue(TAtlasIdeSettings.SaveGlobalText(cText));
-  Assert.Contains(TAtlasIdeSettings.GlobalText, '"probe"');
+  mOther := TAtlasIdeSettings.Create(SameStore(FStore));
+  try
+    mSession := Default(TAtlasToggleSession);
+    mSession.AllOff := True;
+    FSettings.SetSession(mSession);
+    Assert.IsTrue(FSettings.Session.AllOff);
+    Assert.IsFalse(mOther.Session.AllOff);
+  finally
+    mOther.Free;
+  end;
 end;
 
-procedure TIdeSettingsTests.SaveGlobalTextReportsFailure;
+procedure TIdeSettingsTests.ChangesAreReported;
+var
+  mSettings: TAtlasPluginSettings;
+  mCalls: Integer;
+  mSeen: Boolean;
 begin
-  // Ein Ordner gleichen Namens: keine Datei zum Lesen da, das Schreiben scheitert.
-  ForceDirectories(TAtlasIdeSettings.GlobalFile);
-  Assert.IsFalse(TAtlasIdeSettings.SaveGlobalText('{"settings": {"probe": true}}'));
+  mCalls := 0;
+  mSeen := False;
+  mSettings := FSettings.Stored;
+  mSettings.TeamFile := not mSettings.TeamFile;
+  FSettings.OnChanged :=
+    procedure
+    begin
+      Inc(mCalls);
+      mSeen := FSettings.Stored.TeamFile;
+    end;
+  FSettings.Update(mSettings);
+  Assert.AreEqual(1, mCalls, 'nach Update');
+  Assert.AreEqual(mSettings.TeamFile, mSeen, 'der Empfänger liest schon den neuen Wert');
+  FSettings.SetSession(Default(TAtlasToggleSession));
+  Assert.AreEqual(2, mCalls, 'nach SetSession');
+  FSettings.OnChanged := nil;
+end;
+
+procedure TIdeSettingsTests.RestoreBringsBackTheFormerValues;
+var
+  mSettings: TAtlasPluginSettings;
+begin
+  mSettings := FSettings.Stored;
+  mSettings.TeamFile := not mSettings.TeamFile;
+  FSettings.Update(mSettings);
+  Reopen;
+  Assert.AreEqual(1, Integer(FSettings.History.Count), 'der alte Stand steht in settings-history.json');
+  FSettings.Restore(0);
+  Assert.AreEqual(not mSettings.TeamFile, FSettings.Stored.TeamFile);
 end;
 
 initialization
