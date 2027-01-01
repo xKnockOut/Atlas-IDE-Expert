@@ -15,6 +15,7 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Session,
   Atlas.IDE.Tracker.Issues.Contract.Welcome,
   Atlas.IDE.Tracker.Issues.Internals.IdeMyIssues,
+  Atlas.IDE.Tracker.Issues.Internals.IdeNewIssue,
   Atlas.IDE.Tracker.Issues.Contract.Environment;
 
 type
@@ -24,7 +25,9 @@ type
     FIssues: TAtlasIdeIssues;
     /// <summary>Hält FIssues.</summary>
     FKeep: IInterface;
-    FNewIssueMessage: TProc<string>;
+    FNewIssue: TAtlasIdeNewIssue;
+    /// <summary>Hält FNewIssue.</summary>
+    FNewIssueRef: IInterface;
   public
     /// <summary>AWelcome: Projekte der Willkommensseite (lebt bis nach Stop). AHooks: was die Sitzung von der IDE
     /// braucht. AMessage und ANewIssueMessage: Zeile in die Meldungsansicht, von „Meine Issues“ bzw. „Issue anlegen“.
@@ -77,7 +80,6 @@ type
 implementation
 
 uses
-  Atlas.IDE.Tracker.Issues.Internals.IdeNewIssue,
   Atlas.IDE.Tracker.Issues.Internals.IssueLookups,
   Atlas.IDE.Tracker.Issues.Internals.IssuesContext,
   Atlas.IDE.Tracker.Issues.Internals.MyIssues,
@@ -85,6 +87,24 @@ uses
   Atlas.IDE.Tracker.Issues.Internals.SessionOffers,
   Atlas.IDE.Tracker.Issues.Internals.SessionTests,
   Atlas.IDE.Tracker.Issues.Internals.SessionTiles;
+
+/// <summary>Meldung „Rechte gelesen“ für ANewIssue. Hält es fest: Teile der Sitzung überleben sie.</summary>
+function RightsReadOf(ANewIssue: TAtlasIdeNewIssue): TProc;
+var
+  mNewIssue: TAtlasIdeNewIssue;
+  mKeep: IInterface;
+begin
+  mNewIssue := ANewIssue;
+  mKeep := ANewIssue;
+  Result :=
+    procedure
+    begin
+      if mKeep <> nil then
+      begin
+        mNewIssue.RightsRead;
+      end;
+    end;
+end;
 
 { TAtlasIssuesSession }
 
@@ -96,8 +116,9 @@ begin
   FIssues := TAtlasIdeIssues.Create(AWelcome, AMessage, AEnvironment);
   FKeep := FIssues;
   FIssues.Context.Hooks := AHooks;
-  FIssues.Services.OnRightsRead := TAtlasIdeNewIssue.RightsRead;
-  FNewIssueMessage := ANewIssueMessage;
+  FNewIssue := TAtlasIdeNewIssue.Create(AEnvironment, ANewIssueMessage);
+  FNewIssueRef := FNewIssue;
+  FIssues.Services.OnRightsRead := RightsReadOf(FNewIssue);
 end;
 
 class function TAtlasIssuesSession.CacheFolder: string;
@@ -109,13 +130,13 @@ procedure TAtlasIssuesSession.Start;
 begin
   FIssues.Start;
   // Nach „Meine Issues“: Tracker, Transport und „Beginnen“ kommen von dort (#1268).
-  TAtlasIdeNewIssue.Start(FIssues, FNewIssueMessage);
+  FNewIssue.Start(FIssues);
 end;
 
 procedure TAtlasIssuesSession.Stop;
 begin
   // Vor „Meine Issues“: wartet auf laufende Anfragen.
-  TAtlasIdeNewIssue.Stop;
+  FNewIssue.Stop;
   FIssues.Stop;
 end;
 
@@ -205,7 +226,7 @@ end;
 
 function TAtlasIssuesSession.Commands: IAtlasIssuesCommands;
 begin
-  Result := TAtlasIssuesSessionCommands.Create(FIssues);
+  Result := TAtlasIssuesSessionCommands.Create(FIssues, FNewIssue);
 end;
 
 function TAtlasIssuesSession.Tiles: IAtlasIssuesTiles;
@@ -220,7 +241,7 @@ end;
 
 function TAtlasIssuesSession.NewOffers: IAtlasIssuesOffers;
 begin
-  Result := TAtlasIssuesSessionOffers.Create(FIssues);
+  Result := TAtlasIssuesSessionOffers.Create(FIssues, FNewIssue);
 end;
 
 end.

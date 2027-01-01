@@ -555,6 +555,7 @@
         <DCCReference Include="Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.IdeNewIssueHead.pas"/>
         <DCCReference Include="Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.IdeNewIssueSimilar.pas"/>
         <DCCReference Include="Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.IdeNewIssue.pas"/>
+        <DCCReference Include="Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.IdeNewIssueRequests.pas"/>
         <DCCReference Include="Source\Features\Issues\Internals\Atlas.IDE.Tracker.Issues.Internals.IssueSummary.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.Tracker.Adapters.NewIssue.pas"/>
         <DCCReference Include="Source\Features\Issues\Hosting\Atlas.IDE.Tracker.Issues.Hosting.NewIssuePlace.pas"/>

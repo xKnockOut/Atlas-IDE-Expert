@@ -9,8 +9,8 @@
 /// - Tracker: der des aktiven Projekts (.atlas bzw. Zuordnung, #1261) zuerst,
 ///   dahinter die übrigen persönlichen Verbindungen (issues.connections).
 /// - Dialog „Issue anlegen“: nichts geht ohne „Anlegen“ hinaus. Listen
-///   (Typ, Priorität, Zuständig) und das Anlegen laufen in eigenen Threads mit
-///   höchstens 10 s, die Ergebnisse kommen über TAtlasMainThread.
+///   (Typ, Priorität, Zuständig) und das Anlegen laufen im Hintergrund
+///   (TAtlasIdeNewIssueRequests).
 /// - Danach: TODO unter dem Cursor bekommt die Kennung (// TODO ATL-130: …),
 ///   sonst die Frage nach dem Kommentar // ATL-130; Kennung in die
 ///   Zwischenablage; Benachrichtigung mit „Im Browser öffnen“; auf Wunsch
@@ -45,8 +45,8 @@
 /// Dialog und Editor über IAtlasTrackerViews (IAtlasNewIssueDialogs,
 /// IAtlasNewIssueEditor; in der IDE Atlas.IDE.Tracker.Issues.Hosting.NewIssueDialog
 /// und …Hosting.NewIssuePlace), Rückfrage und Zwischenablage über
-/// Environment.Views.Prompts, aktives Projekt und .atlas über
-/// Environment.Views.Services (Shell). Base erreicht „Issue anlegen“ über
+/// AEnvironment.Views.Prompts, aktives Projekt und .atlas über
+/// AEnvironment.Views.Services (Shell). Base erreicht „Issue anlegen“ über
 /// IAtlasIssueCreation (Atlas.IDE.Tracker.Adapters.NewIssue an IAtlasNewIssueEntry,
 /// bereitgestellt von der Komposition des Moduls, #1455).</remarks>
 unit Atlas.IDE.Tracker.Issues.Internals.IdeNewIssue;
@@ -56,122 +56,125 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.IssueDrafts.Contract,
-  Atlas.IDE.Tracker.Issues.Internals.IdeMyIssues,
+  Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Attach,
-  Atlas.IDE.Tracker.Issues.Contract.NewIssue;
+  Atlas.IDE.Tracker.Issues.Contract.Environment,
+  Atlas.IDE.Tracker.Issues.Contract.NewIssue,
+  Atlas.IDE.Tracker.Issues.Internals.BugDraft,
+  Atlas.IDE.Tracker.Issues.Internals.IdeMyIssues,
+  Atlas.IDE.Tracker.Issues.Internals.IdeNewIssueRequests,
+  Atlas.IDE.Tracker.Issues.Internals.IdeNewIssueSimilar,
+  Atlas.IDE.Tracker.Issues.Internals.NewIssuePlan;
 
 type
   /// <summary>Titel und Text eines Vorschlags; Branch und Commit sind '' ohne Versionsverwaltung.</summary>
   TAtlasNewIssueCompose = reference to procedure(const ABranch, ACommit: string; out ATitle, ADescription: string);
 
-  TAtlasIdeNewIssue = class
+  /// <summary>„Issue anlegen“ für Editor, Befunde, Abstürze, Notizen und Fehlerberichte; gehört der Sitzung.</summary>
+  TAtlasIdeNewIssue = class(TInterfacedObject, IAtlasNewIssueEntry)
+  private
+    /// <summary>Anbieter, Transport und „Beginnen“; nil vor Start und nach Stop.</summary>
+    FIssues: TAtlasIdeIssues;
+    /// <summary>Hält FIssues.</summary>
+    FIssuesRef: IInterface;
+    /// <summary>Bleibt nach Stop stehen: Ein noch offener Dialog und die Meldung „Issue angelegt“ fragen sie weiter,
+    /// sie ist dann still.</summary>
+    FEnvironment: IAtlasTrackerEnvironment;
+    /// <summary>Ähnliche Issues für alle Dialoge; ein Objekt, damit die Minutengrenze über sie hinweg gilt.</summary>
+    FSimilar: TAtlasIdeNewIssueSimilar;
+    /// <summary>Hält FSimilar.</summary>
+    FSimilarRef: IAtlasNewIssueSimilar;
+    /// <summary>Listen lesen und Issue senden.</summary>
+    FRequests: TAtlasIdeNewIssueRequests;
+    /// <summary>Hält FRequests.</summary>
+    FRequestsRef: IInterface;
+    /// <summary>Zeile in die Meldungsansicht; nil nach Stop.</summary>
+    FReport: TProc<string>;
+    /// <summary>Reihenfolge der Dialoge (ReadInTurn).</summary>
+    FTurns: TAtlasNewIssueTurns;
+    /// <summary>Prüft „Anlegen“ im offenen Dialog neu (#2437, Setup.Watch); nil = keiner offen.</summary>
+    FRecheck: TProc;
+    /// <summary>AText in die Meldungsansicht.</summary>
+    procedure Say(const AText: string);
+    /// <summary>AKey an den Ort APlace schreiben, wenn Datei und Zeile noch so dastehen: ein TODO bekommt die Kennung,
+    /// sonst nach Rückfrage ein Kommentar // ATL-130.</summary>
+    procedure Mark(const APlace: TAtlasNewIssuePlace; const AKey: string);
+    /// <summary>Nach dem Anlegen: Kennung verteilen, benachrichtigen, auf Wunsch beginnen.</summary>
+    procedure Created(const AResult: TAtlasNewIssueResult; const ATitle: string; const APlace: TAtlasNewIssuePlace;
+      AStartNow: Boolean);
+    /// <summary>Dialog zeigen und nach dem Anlegen die Kennung verteilen (Hauptthread).</summary>
+    procedure ShowDialog(const ASetup: TAtlasNewIssueSetup; const APlace: TAtlasNewIssuePlace);
+    /// <summary>Wie ShowDialog, danach „An Issue anhängen“ mit AFiles für das neue Issue (#1355).</summary>
+    procedure ShowDialogWithFiles(const ASetup: TAtlasNewIssueSetup; const AFiles: TArray<TAtlasAttachFile>);
+    /// <summary>Dialog mit dem Entwurf zu ASource (#2643); der Code bleibt, wie er ist.</summary>
+    procedure ShowBugDialog(const ASource: TAtlasIssueDraftSource; const AHead: TAtlasBugDraftHead);
+    /// <summary>Grund, warum im Projekt von ATarget kein Issue entstehen darf (#2437); '' = erlaubt bzw. unbekannt.
+    /// </summary>
+    function CreateLock(ATarget: TAtlasTrackerTarget): string;
+    /// <summary>ARecheck nach jedem Lesen der Rechte ausführen; nil, sobald der Dialog weg ist.</summary>
+    procedure WatchRights(ARecheck: TProc);
+    /// <summary>Vorbelegung für das Projekt AProject; ARoot ist die Arbeitskopie ('' unbekannt).</summary>
+    function NewSetup(const AProject, ARoot: string): TAtlasNewIssueSetup;
+    /// <summary>Stand der Arbeitskopie von AFolder lesen ('' = keine), dann AShow damit ausführen, sobald kein anderer
+    /// Dialog offen ist. NewSetup erst in AShow rufen: Es gilt für den Dialog, der gerade öffnet.</summary>
+    procedure ReadInTurn(const AFolder: string; const AShow: TProc<TAtlasBugDraftHead>);
   public
-    /// <summary>AIssues: Bereich „Meine Issues“ (Anbieter, Transport, Beginnen); AMessage: Zeile in die
-    /// Meldungsansicht.</summary>
-    class procedure Start(AIssues: TAtlasIdeIssues; const AMessage: TProc<string>); static;
+    /// <summary>AEnvironment: Fenster, Dateizugriff und Shell; AMessage: Zeile in die Meldungsansicht.</summary>
+    constructor Create(const AEnvironment: IAtlasTrackerEnvironment; const AMessage: TProc<string>);
+    /// <summary>AIssues: Bereich „Meine Issues“ (Anbieter, Transport, Beginnen), schon gestartet.</summary>
+    procedure Start(AIssues: TAtlasIdeIssues);
     /// <summary>Beim Entladen: auf laufende Anfragen warten (höchstens deren Zeitgrenze), danach wirkungslos.
     /// </summary>
-    class procedure Stop; static;
+    procedure Stop;
     /// <summary>Rechte im Tracker gelesen (#2437): Der offene Dialog prüft „Anlegen“ neu.</summary>
-    class procedure RightsRead; static;
-    /// <summary>issues.create an und gestartet.</summary>
-    class function Enabled: Boolean; static;
-    /// <summary>Aus dem Editor: Auswahl bzw. TODO an der Schreibmarke.</summary>
-    class procedure FromEditor; static;
-    /// <summary>Aus Befunden; mehrere ergeben ein Issue mit Liste.</summary>
-    class procedure FromFindings(const AFindings: TArray<TAtlasNewIssueFinding>); static;
-    /// <summary>Aus einem Absturzfall (#1355): ATitle und ADescription vorgeschlagen, AFiles nach dem Anlegen
-    /// zum Anhängen vorgewählt.</summary>
-    class procedure FromCrash(const ATitle, ADescription: string; const AFiles: TArray<TAtlasAttachFile>); static;
-    /// <summary>Vorschlag für das Projekt AProject (#3336): Titel und Text aus ACompose mit Branch und Commit des
-    /// Ordners AFolder; die Codezeile APlace bekommt danach die Kennung wie bei FromEditor. ADone genau einmal im
-    /// Hauptthread: True, wenn das Issue angelegt ist; beim Entladen entfällt es.</summary>
-    class procedure FromDraft(const AProject, AFolder: string; const APlace: TAtlasNewIssuePlace;
-      const ACompose: TAtlasNewIssueCompose; const ADone: TProc<Boolean>); static;
-    /// <summary>Enabled und issues.create.fromCrash an (#2643).</summary>
-    class function BugsEnabled: Boolean; static;
-    /// <summary>Entwurf zu einer Exception, einem Absturz- oder Leckbericht (#2643).</summary>
-    class procedure FromBug(const ASource: TAtlasIssueDraftSource); static;
-  end;
-
-  /// <summary>IAtlasNewIssueEntry über TAtlasIdeNewIssue (Shell reicht es an die Adapter).</summary>
-  TAtlasNewIssueEntry = class(TInterfacedObject, IAtlasNewIssueEntry)
-  public
+    procedure RightsRead;
     /// <inheritdoc/>
     function Enabled: Boolean;
+    /// <summary>Aus dem Editor: Auswahl bzw. TODO an der Schreibmarke.</summary>
+    procedure FromEditor;
     /// <inheritdoc/>
     procedure FromFindings(const AFindings: TArray<TAtlasNewIssueFinding>);
     /// <inheritdoc/>
     procedure FromCrash(const ATitle, ADescription: string; const AFiles: TArray<TAtlasAttachFile>);
-    /// <inheritdoc/>
+    /// <summary>Vorschlag für das Projekt AProject (#3336): Titel und Text aus ACompose mit Branch und Commit des
+    /// Ordners AFolder; die Codezeile APlace bekommt danach die Kennung wie bei FromEditor. ADone genau einmal im
+    /// Hauptthread: True, wenn das Issue angelegt ist; beim Entladen entfällt es.</summary>
+    procedure FromDraft(const AProject, AFolder: string; const APlace: TAtlasNewIssuePlace;
+      const ACompose: TAtlasNewIssueCompose; const ADone: TProc<Boolean>);
+    /// <summary>Enabled und issues.create.fromCrash an (#2643).</summary>
     function BugsEnabled: Boolean;
-    /// <inheritdoc/>
+    /// <summary>Entwurf zu einer Exception, einem Absturz- oder Leckbericht (#2643).</summary>
     procedure FromBug(const ASource: TAtlasIssueDraftSource);
   end;
 
 implementation
 
 uses
-  System.Classes,
-  System.Generics.Collections,
-  Atlas.IDE.Tracker.Issues.Internals.BugDraft,
   Atlas.IDE.Tracker.Issues.Contract.IssueForms,
   Atlas.IDE.Tracker.Issues.Internals.IdeNewIssueHead,
-  Atlas.IDE.Tracker.Issues.Internals.IdeNewIssueSimilar,
   Atlas.IDE.Tracker.Issues.Internals.IssueForms,
   Atlas.IDE.Tracker.Issues.Internals.NewIssue,
-  Atlas.IDE.Tracker.Issues.Internals.NewIssueGitHub,
-  Atlas.IDE.Tracker.Issues.Internals.NewIssuePlan,
+  Atlas.Plugin.Calls.Optional,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.LogRedaction,
-  Atlas.Plugin.Diagnostics.MainThread,
-  Atlas.Plugin.Diagnostics.Shutdown,
   Atlas.Plugin.Notifications.Contract,
   Atlas.Plugin.Notifications.Center,
   Atlas.Plugin.Notifications.Sources,
-  Atlas.IDE.Tracker.Issues.Contract,
   Atlas.Plugin.Localization.Language,
   Atlas.Plugin.Localization.Strings,
   Atlas.IDE.Tracker.Issues.Internals.IssuesContext,
   Atlas.IDE.Tracker.Issues.Internals.Settings,
   Atlas.IDE.Tracker.Issues.Internals.Texts,
-  Atlas.IDE.Tracker.Issues.Contract.Environment,
   Atlas.IDE.Tracker.Issues.Internals.Vcs;
 
 const
-  cOutcomeKeys: array[TAtlasNewIssueOutcome] of string = ('created', 'noToken', 'notConfigured', 'rejected',
-    'projectUnknown', 'invalid', 'unreadable', 'serverError', 'unreachable');
-  cLogAborted = 'Issue anlegen: Anfrage mit %s abgebrochen';
   cLogClipboard = 'Issue anlegen: Zwischenablage belegt';
-  cLogOutcome = 'Issue anlegen: %s, %s';
   /// <summary>Bitbreite der IDE für die Vorbelegung „Delphi 13 (64-Bit-IDE)“.</summary>
 {$IFDEF WIN64}
   cIdeBits = 64;
 {$ELSE}
   cIdeBits = 32;
 {$ENDIF}
-
-var
-  Issues: TAtlasIdeIssues;
-  IssuesRef: IInterface;
-  /// <summary>Umgebung von Issues. Bleibt nach Stop stehen: Ein noch offener Dialog und die Meldung „Issue angelegt“
-  /// fragen sie weiter, sie ist dann still.</summary>
-  Environment: IAtlasTrackerEnvironment;
-  /// <summary>Ähnliche Issues für alle Dialoge; ein Objekt, damit die Minutengrenze über sie hinweg gilt.</summary>
-  Similar: TAtlasIdeNewIssueSimilar;
-  SimilarRef: IAtlasNewIssueSimilar;
-  Report: TProc<string>;
-  Threads: TList<TThread>;
-  /// <summary>Tracker der letzten Sendung (Send): Dorthin gehen danach die Dateien eines Absturzfalls, und dort
-  /// beginnt „gleich beginnen“.</summary>
-  LastTarget: TAtlasTrackerTarget;
-  /// <summary>Projekt des offenen Dialogs (NewSetup): Nur für dessen Tracker gelten die Vorlagen der Arbeitskopie.
-  /// </summary>
-  DialogProject: string;
-  /// <summary>Reihenfolge der Dialoge (ReadInTurn).</summary>
-  Turns: TAtlasNewIssueTurns;
-  /// <summary>Prüft „Anlegen“ im offenen Dialog neu (#2437, Setup.Watch); nil = keiner offen.</summary>
-  Recheck: TProc;
 
 function Labels: TAtlasNewIssueLabels;
 begin
@@ -184,63 +187,16 @@ begin
   Result.FindingsTitle := TAtlasNewIssueMessages.Text(TAtlasNewIssueMessageId.FindingsTitle);
 end;
 
-procedure Say(const AText: string);
-begin
-  if Assigned(Report) then
-  begin
-    Report(AText);
-  end;
-end;
-
-/// <summary>AWork im Hintergrund, danach ADone über TAtlasMainThread; beim Entladen verfällt ADone.</summary>
-procedure RunInBackground(const AWork: TProc; const ADone: TProc);
-var
-  mThread: TThread;
-begin
-  if Threads = nil then
-  begin
-    Threads := TList<TThread>.Create;
-  end;
-  mThread := TThread.CreateAnonymousThread(
-    procedure
-    begin
-      try
-        AWork();
-      except
-        on E: Exception do
-          TAtlasGuard.Log(Format(cLogAborted, [E.ClassName], TFormatSettings.Invariant));
-      end;
-      if TAtlasShutdown.Signalled then
-      begin
-        Exit;
-      end;
-      TAtlasMainThread.Queue(TAtlasFeature.Tracker,
-        procedure
-        begin
-          if (Threads = nil) or not Threads.Contains(mThread) then
-          begin
-            Exit;
-          end;
-          Threads.Remove(mThread);
-          mThread.WaitFor;
-          mThread.Free;
-          ADone();
-        end);
-    end);
-  mThread.FreeOnTerminate := False;
-  Threads.Add(mThread);
-  mThread.Start;
-end;
-
 /// <summary>Tracker des aktiven Projekts zuerst, dahinter die übrigen Verbindungen.</summary>
-function TrackersOf(const AProject: string; out AIndex: Integer): TArray<TAtlasNewIssueTracker>;
+function TrackersOf(const AEnvironment: IAtlasTrackerEnvironment; const AProject: string;
+  out AIndex: Integer): TArray<TAtlasNewIssueTracker>;
 var
   mResolved: TAtlasTrackerTarget;
   mConnection: string;
   mChoice: TAtlasNewIssueChoice;
 begin
   Result := nil;
-  mResolved := TAtlasIdeIssuesTargets.TrackerOf(Environment.Views, AProject, mConnection);
+  mResolved := TAtlasIdeIssuesTargets.TrackerOf(AEnvironment.Views, AProject, mConnection);
   for mChoice in TAtlasNewIssuePlan.ChoicesFor(mResolved, mConnection,
     TAtlasTrackerIssuesSettings.Current.IssuesConnections,
     AIndex) do
@@ -249,23 +205,61 @@ begin
   end;
 end;
 
-procedure OpenPage(const APage: string);
+/// <summary>Seite APage im Browser öffnen, sofern es eine https-Adresse ist.</summary>
+procedure OpenPage(const AEnvironment: IAtlasTrackerEnvironment; const APage: string);
 begin
   if TAtlasNewIssuePlan.Opens(APage) then
   begin
-    Environment.Shell.Open(APage);
+    AEnvironment.Shell.Open(APage);
   end;
 end;
 
-/// <summary>AKey an den Ort APlace schreiben, wenn Datei und Zeile noch so dastehen: ein TODO bekommt die Kennung,
-/// sonst nach Rückfrage ein Kommentar // ATL-130.</summary>
-procedure Mark(const APlace: TAtlasNewIssuePlace; const AKey: string);
+/// <summary>Aktives Projekt der IDE über die Dienste der Shell; '' ohne.</summary>
+function IdeProject(const AEnvironment: IAtlasTrackerEnvironment): string;
+begin
+  Result := '';
+  if Assigned(AEnvironment.Views.Services.ActiveProjectFile) then
+  begin
+    Result := AEnvironment.Views.Services.ActiveProjectFile();
+  end;
+end;
+
+/// <summary>Zuordnung der Vorlagenfelder aus der .atlas des Projekts AProject.</summary>
+function TeamFields(const AEnvironment: IAtlasTrackerEnvironment; const AProject: string): TAtlasIssueFormMappings;
+begin
+  Result := nil;
+  if Assigned(AEnvironment.Views.Services.TeamTemplateFields) then
+  begin
+    Result := AEnvironment.Views.Services.TeamTemplateFields(AProject);
+  end;
+end;
+
+/// <summary>Version des aktiven Projekts, wenn AProject es ist; sonst '' (die Projektoptionen anderer Projekte liest
+/// Atlas dafür nicht).</summary>
+function VersionOf(const AEnvironment: IAtlasTrackerEnvironment; const AProject: string): string;
+begin
+  Result := '';
+  if (AProject <> '') and SameText(AProject, IdeProject(AEnvironment)) and
+    Assigned(AEnvironment.Views.Services.ProjectVersion) then
+  begin
+    Result := AEnvironment.Views.Services.ProjectVersion();
+  end;
+end;
+
+{ TAtlasIdeNewIssue }
+
+procedure TAtlasIdeNewIssue.Say(const AText: string);
+begin
+  TAtlasCalls.Send(FReport, AText);
+end;
+
+procedure TAtlasIdeNewIssue.Mark(const APlace: TAtlasNewIssuePlace; const AKey: string);
 var
   mEditor: IAtlasNewIssueEditor;
   mLine, mNew: string;
   mTodo: TAtlasTodoComment;
 begin
-  mEditor := Environment.Views.NewIssueEditor;
+  mEditor := FEnvironment.Views.NewIssueEditor;
   if not APlace.Valid or not mEditor.LineAt(APlace, mLine) or (mLine <> APlace.LineText) then
   begin
     Exit;
@@ -279,21 +273,24 @@ begin
     end;
     Exit;
   end;
-  if Environment.Views.Prompts.Confirm(TAtlasNewIssueMessages.Fmt(TAtlasNewIssueMessageId.InsertComment,
+  if FEnvironment.Views.Prompts.Confirm(TAtlasNewIssueMessages.Fmt(TAtlasNewIssueMessageId.InsertComment,
     [TAtlasNewIssues.KeyComment(AKey)])) then
   begin
     mEditor.WriteLine(APlace, TAtlasNewIssues.WithKeyComment(mLine, AKey));
   end;
 end;
 
-procedure Created(const AResult: TAtlasNewIssueResult; const ATitle: string; const APlace: TAtlasNewIssuePlace;
-  AStartNow: Boolean);
+procedure TAtlasIdeNewIssue.Created(const AResult: TAtlasNewIssueResult; const ATitle: string;
+  const APlace: TAtlasNewIssuePlace; AStartNow: Boolean);
 var
   mPage, mText: string;
   mIssue: TAtlasTrackerIssue;
+  mEnvironment: IAtlasTrackerEnvironment;
 begin
+  // Die Meldung überlebt das Modul: nur die Umgebung festhalten, nicht Self.
+  mEnvironment := FEnvironment;
   Mark(APlace, AResult.Key);
-  if not Environment.Views.Prompts.CopyText(AResult.Key) then
+  if not FEnvironment.Views.Prompts.CopyText(AResult.Key) then
   begin
     // Zwischenablage gerade von einem anderen Programm belegt: die Meldung nennt die Kennung trotzdem.
     TAtlasGuard.Log(cLogClipboard);
@@ -306,128 +303,35 @@ begin
     [TAtlasNotificationCenter.Action(TAtlasNewIssueMessages.Text(TAtlasNewIssueMessageId.Open),
     procedure
     begin
-      OpenPage(mPage);
+      OpenPage(mEnvironment, mPage);
     end)]) = TAtlasNotificationMode.Show then
   begin
     Say(mText + ' ' + mPage);
   end;
-  if AStartNow and (Issues <> nil) then
+  if AStartNow and (FIssues <> nil) then
   begin
     mIssue := TAtlasTrackerIssue.Empty;
     mIssue.Key := AResult.Key;
     mIssue.Number := AResult.Number;
     mIssue.Title := ATitle;
     // In dem Tracker, an den der Dialog gesendet hat: Bei „Alle …“ ist sein Projekt nicht das zuletzt bediente.
-    Issues.Commands.StartIssue(LastTarget, mIssue, DialogProject);
+    FIssues.Commands.StartIssue(FRequests.LastTarget, mIssue, FRequests.Project);
   end;
 end;
 
-/// <summary>Ordner, ab dem die Vorlagen der Arbeitskopie gesucht werden: der des Projekts, wenn ATarget dessen
-/// Tracker ist; sonst '' (Vorlagen aus dem Repository).</summary>
-function TemplateStart(const ATarget: TAtlasTrackerTarget): string;
-var
-  mConnection: string;
-begin
-  Result := '';
-  if TAtlasNewIssuePlan.TemplatesPossible(DialogProject <> '',
-    TAtlasTrackerIssuesSettings.Current.IssuesCreateTemplates,
-    ATarget) and TAtlasNewIssuePlan.SameTracker(TAtlasIdeIssuesTargets.TrackerOf(Environment.Views, DialogProject,
-      mConnection),
-    ATarget) then
-  begin
-    Result := ExtractFileDir(DialogProject);
-  end;
-end;
-
-procedure LoadFields(const ATarget: TAtlasTrackerTarget; const ADone: TAtlasNewIssueFieldsDone);
-var
-  mProvider: IAtlasTrackerProvider;
-  mTarget: TAtlasTrackerTarget;
-  mFields: TAtlasNewIssueFields;
-  mLoaded, mTemplates: Boolean;
-  mDone: TAtlasNewIssueFieldsDone;
-  mStart: string;
-begin
-  if Issues = nil then
-  begin
-    Exit;
-  end;
-  mProvider := Issues.Context.ProviderOf(ATarget.Provider);
-  mTarget := ATarget;
-  mFields := TAtlasNewIssueFields.Empty;
-  mLoaded := False;
-  mDone := ADone;
-  mTemplates := TAtlasTrackerIssuesSettings.Current.IssuesCreateTemplates;
-  mStart := TemplateStart(ATarget);
-  RunInBackground(
-    procedure
-    var
-      mLocal: TArray<TAtlasIssueFormFile>;
-    begin
-      mLocal := nil;
-      if mStart <> '' then
-      begin
-        mLocal := TAtlasGitHubNewIssue.LocalFiles(Environment.Files, mStart);
-      end;
-      mLoaded := TAtlasNewIssues.LoadFields(mProvider, mTarget, Issues.Context.TransportOf(mProvider, mTarget),
-        TAtlasGitHubMetaRequest.Create(mTemplates, mLocal), mFields);
-    end,
-    procedure
-    begin
-      mDone(mFields, mLoaded);
-    end);
-end;
-
-procedure Send(const ATarget: TAtlasTrackerTarget; const ADraft: TAtlasNewIssueDraft;
-  const ADone: TAtlasNewIssueSendDone);
-var
-  mProvider: IAtlasTrackerProvider;
-  mTarget: TAtlasTrackerTarget;
-  mDraft: TAtlasNewIssueDraft;
-  mResult: TAtlasNewIssueResult;
-  mDone: TAtlasNewIssueSendDone;
-begin
-  mResult := TAtlasNewIssueResult.Create(TAtlasNewIssueOutcome.NotConfigured);
-  if Issues = nil then
-  begin
-    ADone(mResult);
-    Exit;
-  end;
-  mProvider := Issues.Context.ProviderOf(ATarget.Provider);
-  mTarget := ATarget;
-  LastTarget := ATarget;
-  mDraft := ADraft;
-  mDone := ADone;
-  mResult := TAtlasNewIssueResult.Create(TAtlasNewIssueOutcome.Unreachable);
-  RunInBackground(
-    procedure
-    begin
-      mResult := TAtlasNewIssues.CreateIssue(mProvider, mTarget, Issues.Context.TransportOf(mProvider, mTarget),
-        mDraft);
-    end,
-    procedure
-    begin
-      // Anonym: Anbieter und Ergebnis, nie Adresse, Projekt, Titel oder Kennung.
-      TAtlasGuard.Log(Format(cLogOutcome, [mTarget.Provider, cOutcomeKeys[mResult.Outcome]],
-        TFormatSettings.Invariant));
-      mDone(mResult);
-    end);
-end;
-
-/// <summary>Dialog zeigen und nach dem Anlegen die Kennung verteilen (Hauptthread).</summary>
-procedure ShowDialog(const ASetup: TAtlasNewIssueSetup; const APlace: TAtlasNewIssuePlace);
+procedure TAtlasIdeNewIssue.ShowDialog(const ASetup: TAtlasNewIssueSetup; const APlace: TAtlasNewIssuePlace);
 var
   mResult: TAtlasNewIssueResult;
   mStartNow: Boolean;
 begin
-  if Environment.Views.NewIssue.Execute(ASetup, LoadFields, Send, mResult, mStartNow) then
+  if FEnvironment.Views.NewIssue.Execute(ASetup, FRequests.OnLoad(), FRequests.OnSend(), mResult, mStartNow) then
   begin
     Created(mResult, ASetup.Title, APlace, mStartNow);
   end;
 end;
 
-/// <summary>Wie ShowDialog, danach „An Issue anhängen“ mit AFiles für das neue Issue (#1355).</summary>
-procedure ShowDialogWithFiles(const ASetup: TAtlasNewIssueSetup; const AFiles: TArray<TAtlasAttachFile>);
+procedure TAtlasIdeNewIssue.ShowDialogWithFiles(const ASetup: TAtlasNewIssueSetup;
+  const AFiles: TArray<TAtlasAttachFile>);
 var
   mResult: TAtlasNewIssueResult;
   mStartNow: Boolean;
@@ -435,99 +339,66 @@ var
 begin
   // Aus einem Fall ändert Atlas den Code nicht.
   mPlace := TAtlasNewIssuePlace.None;
-  if not Environment.Views.NewIssue.Execute(ASetup, LoadFields, Send, mResult, mStartNow) then
+  if not FEnvironment.Views.NewIssue.Execute(ASetup, FRequests.OnLoad(), FRequests.OnSend(), mResult, mStartNow) then
   begin
     Exit;
   end;
   Created(mResult, ASetup.Title, mPlace, mStartNow);
-  if (Length(AFiles) > 0) and (Issues <> nil) and (mResult.Key <> '') then
+  if (Length(AFiles) > 0) and (FIssues <> nil) and (mResult.Key <> '') then
   begin
-    Issues.Commands.AttachFiles(LastTarget, mResult.Key, AFiles);
+    FIssues.Commands.AttachFiles(FRequests.LastTarget, mResult.Key, AFiles);
   end;
 end;
 
-/// <summary>Aktives Projekt der IDE über die Dienste der Shell; '' ohne.</summary>
-function IdeProject: string;
+function TAtlasIdeNewIssue.CreateLock(ATarget: TAtlasTrackerTarget): string;
 begin
   Result := '';
-  if Assigned(Environment.Views.Services.ActiveProjectFile) then
+  if FIssues <> nil then
   begin
-    Result := Environment.Views.Services.ActiveProjectFile();
+    Result := TAtlasNewIssuePlan.LockOf(FIssues.Services.Rights.Link, ATarget);
   end;
 end;
 
-function TeamFields(const AProject: string): TAtlasIssueFormMappings;
+procedure TAtlasIdeNewIssue.WatchRights(ARecheck: TProc);
 begin
-  Result := nil;
-  if Assigned(Environment.Views.Services.TeamTemplateFields) then
-  begin
-    Result := Environment.Views.Services.TeamTemplateFields(AProject);
-  end;
+  FRecheck := ARecheck;
 end;
 
-/// <summary>Version des aktiven Projekts, wenn AProject es ist; sonst '' (die Projektoptionen anderer Projekte liest
-/// Atlas dafür nicht).</summary>
-function VersionOf(const AProject: string): string;
-begin
-  Result := '';
-  if (AProject <> '') and SameText(AProject, IdeProject) and
-    Assigned(Environment.Views.Services.ProjectVersion) then
-  begin
-    Result := Environment.Views.Services.ProjectVersion();
-  end;
-end;
-
-/// <summary>Grund, warum im Projekt von ATarget kein Issue entstehen darf (#2437); '' = erlaubt bzw. unbekannt.
-/// </summary>
-function CreateLock(ATarget: TAtlasTrackerTarget): string;
-begin
-  Result := '';
-  if Issues <> nil then
-  begin
-    Result := TAtlasNewIssuePlan.LockOf(Issues.Services.Rights.Link, ATarget);
-  end;
-end;
-
-/// <summary>ARecheck nach jedem Lesen der Rechte ausführen; nil, sobald der Dialog weg ist.</summary>
-procedure WatchRights(ARecheck: TProc);
-begin
-  Recheck := ARecheck;
-end;
-
-/// <summary>Vorbelegung für das Projekt AProject; ARoot ist die Arbeitskopie ('' unbekannt).</summary>
-function NewSetup(const AProject, ARoot: string): TAtlasNewIssueSetup;
+function TAtlasIdeNewIssue.NewSetup(const AProject, ARoot: string): TAtlasNewIssueSetup;
+var
+  mEnvironment: IAtlasTrackerEnvironment;
 begin
   Result := TAtlasNewIssueSetup.Empty;
-  DialogProject := AProject;
-  Result.Trackers := TrackersOf(AProject, Result.TrackerIndex);
+  FRequests.Project := AProject;
+  Result.Trackers := TrackersOf(FEnvironment, AProject, Result.TrackerIndex);
   Result.IncludeCode := TAtlasTrackerIssuesSettings.Current.IssuesCreateIncludeCode;
-  Result.CanStart := (Issues <> nil) and Issues.Context.CanStart;
+  Result.CanStart := (FIssues <> nil) and FIssues.Context.CanStart;
   Result.Facts := TAtlasIssueForms.FactsOf(CompilerVersion, cIdeBits);
   Result.Mappings := TAtlasIssueForms.MappingsWith(TAtlasTrackerIssuesSettings.Current.IssuesGitHubTemplateFields,
-    TeamFields(AProject));
+    TeamFields(FEnvironment, AProject));
   Result.Rules := TAtlasNewIssueRules.Create;
   if TAtlasTrackerIssuesSettings.Current.IssuesCreateDuplicates then
   begin
-    Result.Similar := SimilarRef;
+    Result.Similar := FSimilarRef;
   end;
   // Fehlerberichte vor dem Anlegen prüfen (#2646).
   if TAtlasTrackerIssuesSettings.Current.IssuesCreateBugCheck then
   begin
-    TAtlasNewIssuePlan.AddHints(Result, AProject, VersionOf(AProject), ARoot);
+    TAtlasNewIssuePlan.AddHints(Result, AProject, VersionOf(FEnvironment, AProject), ARoot);
     Result.HintFacts.English := TAtlasTextLanguage.IsEnglish;
     Result.HintFacts.Identity := TAtlasLogRedactor.EnvironmentIdentity;
   end;
+  mEnvironment := FEnvironment;
   Result.OnBrowse :=
     procedure(AUrl: string)
     begin
-      OpenPage(AUrl);
+      OpenPage(mEnvironment, AUrl);
     end;
   Result.LockOf := CreateLock;
   Result.Watch := WatchRights;
 end;
 
-/// <summary>Dialog mit dem Entwurf zu ASource (#2643); der Code bleibt, wie er ist.</summary>
-procedure ShowBugDialog(const ASource: TAtlasIssueDraftSource; const AHead: TAtlasBugDraftHead);
+procedure TAtlasIdeNewIssue.ShowBugDialog(const ASource: TAtlasIssueDraftSource; const AHead: TAtlasBugDraftHead);
 var
   mSetup: TAtlasNewIssueSetup;
   mFacts: TAtlasBugDraftFacts;
@@ -544,82 +415,84 @@ begin
   ShowDialog(mSetup, mPlace);
 end;
 
-/// <summary>Stand der Arbeitskopie von AFolder lesen ('' = keine), dann AShow damit ausführen, sobald kein anderer
-/// Dialog offen ist. NewSetup erst in AShow rufen: Es gilt für den Dialog, der gerade öffnet.</summary>
-procedure ReadInTurn(const AFolder: string; const AShow: TProc<TAtlasBugDraftHead>);
+procedure TAtlasIdeNewIssue.ReadInTurn(const AFolder: string; const AShow: TProc<TAtlasBugDraftHead>);
 var
   mShow: TProc<TAtlasBugDraftHead>;
+  mKeep: IInterface;
 begin
   mShow := AShow;
-  TAtlasIdeNewIssueHead.Read(TAtlasTrackerVcs.Create(Environment.Views), AFolder,
+  // Lesen und Dialog überdauern die Sitzung: AShow greift auf Self zu.
+  mKeep := Self;
+  TAtlasIdeNewIssueHead.Read(TAtlasTrackerVcs.Create(FEnvironment.Views), AFolder,
     procedure(AHead: TAtlasBugDraftHead)
     var
       mHead: TAtlasBugDraftHead;
     begin
       mHead := AHead;
-      Turns.Run(
-        procedure
-        begin
-          mShow(mHead);
-        end);
+      if mKeep <> nil then
+      begin
+        FTurns.Run(
+          procedure
+          begin
+            mShow(mHead);
+          end);
+      end;
     end);
 end;
 
-{ TAtlasIdeNewIssue }
-
-class procedure TAtlasIdeNewIssue.Start(AIssues: TAtlasIdeIssues; const AMessage: TProc<string>);
+constructor TAtlasIdeNewIssue.Create(const AEnvironment: IAtlasTrackerEnvironment; const AMessage: TProc<string>);
 begin
-  Issues := AIssues;
-  IssuesRef := AIssues;
-  Environment := AIssues.Context.Environment;
-  Similar := TAtlasIdeNewIssueSimilar.Create(AIssues);
-  SimilarRef := Similar;
-  Report := AMessage;
+  inherited Create;
+  FEnvironment := AEnvironment;
+  FReport := AMessage;
 end;
 
-class procedure TAtlasIdeNewIssue.Stop;
+procedure TAtlasIdeNewIssue.Start(AIssues: TAtlasIdeIssues);
 var
-  mThread: TThread;
+  mSimilar: TAtlasIdeNewIssueSimilar;
+  mRequests: TAtlasIdeNewIssueRequests;
 begin
-  Turns.Clear;
-  if Similar <> nil then
-  begin
-    Similar.Stop;
-  end;
-  Similar := nil;
-  SimilarRef := nil;
-  if Threads <> nil then
-  begin
-    // Höchstens die Zeitgrenze einer Anfrage (10 s); danach kommt kein Ergebnis mehr an.
-    for mThread in Threads do
-    begin
-      mThread.WaitFor;
-      mThread.Free;
-    end;
-    FreeAndNil(Threads);
-  end;
-  Issues := nil;
-  IssuesRef := nil;
-  Report := nil;
-  Recheck := nil;
-  LastTarget := Default(TAtlasTrackerTarget);
-  DialogProject := '';
+  FIssues := AIssues;
+  FIssuesRef := AIssues;
+  mSimilar := TAtlasIdeNewIssueSimilar.Create(AIssues);
+  FSimilarRef := mSimilar;
+  FSimilar := mSimilar;
+  mRequests := TAtlasIdeNewIssueRequests.Create(AIssues);
+  FRequestsRef := mRequests;
+  FRequests := mRequests;
 end;
 
-class procedure TAtlasIdeNewIssue.RightsRead;
+procedure TAtlasIdeNewIssue.Stop;
 begin
-  if Assigned(Recheck) then
+  FTurns.Clear;
+  if FSimilar <> nil then
   begin
-    Recheck();
+    FSimilar.Stop;
   end;
+  FSimilar := nil;
+  FSimilarRef := nil;
+  // Bleibt danach stehen: Ein noch offener Dialog fragt weiter und bekommt nichts mehr.
+  if FRequests <> nil then
+  begin
+    FRequests.Stop;
+  end;
+  FIssues := nil;
+  FIssuesRef := nil;
+  FReport := nil;
+  FRecheck := nil;
 end;
 
-class function TAtlasIdeNewIssue.Enabled: Boolean;
+procedure TAtlasIdeNewIssue.RightsRead;
 begin
-  Result := (Issues <> nil) and TAtlasTrackerIssuesSettings.Shared.IssuesCreate;
+  TAtlasCalls.Call(FRecheck);
 end;
 
-class procedure TAtlasIdeNewIssue.FromEditor;
+function TAtlasIdeNewIssue.Enabled: Boolean;
+begin
+  Result := (FIssues <> nil) and TAtlasTrackerIssuesSettings.Shared.IssuesCreate;
+end;
+
+procedure TAtlasIdeNewIssue.FromEditor;
 var
   mProject: string;
   mContext: TAtlasNewIssueContext;
@@ -629,12 +502,12 @@ begin
   begin
     Exit;
   end;
-  if not Environment.Views.NewIssueEditor.Capture(mPlace, mContext) then
+  if not FEnvironment.Views.NewIssueEditor.Capture(mPlace, mContext) then
   begin
     Say(TAtlasNewIssueMessages.Text(TAtlasNewIssueMessageId.NoEditor));
     Exit;
   end;
-  mProject := IdeProject;
+  mProject := IdeProject(FEnvironment);
   ReadInTurn(ExtractFileDir(mContext.FileName),
     procedure(AHead: TAtlasBugDraftHead)
     var
@@ -660,7 +533,7 @@ begin
     end);
 end;
 
-class procedure TAtlasIdeNewIssue.FromFindings(const AFindings: TArray<TAtlasNewIssueFinding>);
+procedure TAtlasIdeNewIssue.FromFindings(const AFindings: TArray<TAtlasNewIssueFinding>);
 var
   mProject: string;
   mFindings: TArray<TAtlasNewIssueFinding>;
@@ -670,7 +543,7 @@ begin
     Exit;
   end;
   mFindings := AFindings;
-  mProject := IdeProject;
+  mProject := IdeProject(FEnvironment);
   ReadInTurn(ExtractFileDir(mProject),
     procedure(AHead: TAtlasBugDraftHead)
     var
@@ -699,7 +572,7 @@ begin
     end);
 end;
 
-class procedure TAtlasIdeNewIssue.FromCrash(const ATitle, ADescription: string;
+procedure TAtlasIdeNewIssue.FromCrash(const ATitle, ADescription: string;
   const AFiles: TArray<TAtlasAttachFile>);
 var
   mProject, mTitle, mDescription: string;
@@ -712,7 +585,7 @@ begin
   mTitle := ATitle;
   mDescription := ADescription;
   mFiles := AFiles;
-  mProject := IdeProject;
+  mProject := IdeProject(FEnvironment);
   // Ohne Stand der Arbeitskopie: Der Absturz geschah im Server, nicht im Projekt.
   ReadInTurn('',
     procedure(AHead: TAtlasBugDraftHead)
@@ -734,7 +607,7 @@ begin
     end);
 end;
 
-class procedure TAtlasIdeNewIssue.FromDraft(const AProject, AFolder: string; const APlace: TAtlasNewIssuePlace;
+procedure TAtlasIdeNewIssue.FromDraft(const AProject, AFolder: string; const APlace: TAtlasNewIssuePlace;
   const ACompose: TAtlasNewIssueCompose; const ADone: TProc<Boolean>);
 var
   mProject: string;
@@ -742,11 +615,6 @@ var
   mCompose: TAtlasNewIssueCompose;
   mDone: TProc<Boolean>;
 begin
-  if Environment = nil then
-  begin
-    ADone(False);
-    Exit;
-  end;
   mProject := AProject;
   mPlace := APlace;
   mCompose := ACompose;
@@ -770,7 +638,8 @@ begin
           begin
             mSetup := NewSetup(mProject, mHead.Root);
             mCompose(mHead.Branch, mHead.Commit, mSetup.Title, mSetup.Description);
-            if Environment.Views.NewIssue.Execute(mSetup, LoadFields, Send, mResult, mStartNow) then
+            if FEnvironment.Views.NewIssue.Execute(mSetup, FRequests.OnLoad(), FRequests.OnSend(), mResult,
+              mStartNow) then
             begin
               mCreated := True;
               Created(mResult, mSetup.Title, mPlace, mStartNow);
@@ -781,12 +650,12 @@ begin
     end);
 end;
 
-class function TAtlasIdeNewIssue.BugsEnabled: Boolean;
+function TAtlasIdeNewIssue.BugsEnabled: Boolean;
 begin
   Result := Enabled and TAtlasTrackerIssuesSettings.Current.IssuesCreateFromCrash;
 end;
 
-class procedure TAtlasIdeNewIssue.FromBug(const ASource: TAtlasIssueDraftSource);
+procedure TAtlasIdeNewIssue.FromBug(const ASource: TAtlasIssueDraftSource);
 var
   mSource: TAtlasIssueDraftSource;
 begin
@@ -797,7 +666,7 @@ begin
   mSource := ASource;
   if mSource.Project = '' then
   begin
-    mSource.Project := IdeProject;
+    mSource.Project := IdeProject(FEnvironment);
   end;
   ReadInTurn(ExtractFileDir(mSource.Project),
     procedure(AHead: TAtlasBugDraftHead)
@@ -814,33 +683,6 @@ begin
           end);
       end;
     end);
-end;
-
-{ TAtlasNewIssueEntry }
-
-function TAtlasNewIssueEntry.Enabled: Boolean;
-begin
-  Result := TAtlasIdeNewIssue.Enabled;
-end;
-
-procedure TAtlasNewIssueEntry.FromFindings(const AFindings: TArray<TAtlasNewIssueFinding>);
-begin
-  TAtlasIdeNewIssue.FromFindings(AFindings);
-end;
-
-procedure TAtlasNewIssueEntry.FromCrash(const ATitle, ADescription: string; const AFiles: TArray<TAtlasAttachFile>);
-begin
-  TAtlasIdeNewIssue.FromCrash(ATitle, ADescription, AFiles);
-end;
-
-function TAtlasNewIssueEntry.BugsEnabled: Boolean;
-begin
-  Result := TAtlasIdeNewIssue.BugsEnabled;
-end;
-
-procedure TAtlasNewIssueEntry.FromBug(const ASource: TAtlasIssueDraftSource);
-begin
-  TAtlasIdeNewIssue.FromBug(ASource);
 end;
 
 end.
