@@ -35,8 +35,6 @@ uses
   Atlas.IDE.Editor.TestUnitLens.Composition,
   Atlas.IDE.Editor.Shell.Composition.EditorAdapters,
   Atlas.IDE.Editor.Shell.Composition.HoverServices,
-  Atlas.IDE.Editor.Structure.Contract,
-  Atlas.IDE.Editor.Structure.Hosting.StickyScroll,
   Atlas.IDE.Editor.Signature.Contract,
   Atlas.IDE.Editor.Signature.Hosting.Editor,
   Atlas.IDE.Editor.Signature.Providers.Rules,
@@ -126,24 +124,6 @@ begin
     end;
 end;
 
-/// <summary>Quelltext unter dem mitlaufenden Kopf (Composition des Features Struktur) für den Hover.</summary>
-function StickySource: TAtlasHoverStickySource;
-begin
-  Result :=
-    function(const AView: IOTAEditView; AX, AY, AColumn: Integer; out ALine, AIndex: Integer):
-      TAtlasHoverStickyHit
-    begin
-      case TAtlasIdeStickyScroll.SourceAt(AView, AX, AY, AColumn, ALine, AIndex) of
-        TAtlasStickyHit.Source:
-          Result := TAtlasHoverStickyHit.Source;
-        TAtlasStickyHit.Covered:
-          Result := TAtlasHoverStickyHit.Covered;
-      else
-        Result := TAtlasHoverStickyHit.None;
-      end;
-    end;
-end;
-
 /// <summary>Eigener Hover-Tooltip (#442) mit seinen Entscheidungen.</summary>
 function NewHoverPart(const AHooks: TAtlasCodeInsightEditorHooks): TAtlasEditorFeaturePart;
 var
@@ -153,7 +133,7 @@ begin
   mRules := TAtlasHoverRules.Create;
   mHover := TAtlasEditorHover.Create(EnsuredSession(AHooks), mRules, HoverLogOf(AHooks), ProblemsAt,
     HandlesOf(AHooks), EditorHoverServices);
-  mHover.StickySource := StickySource();
+  mHover.StickySource := HoverStickySource();
   Result := PartOf(mHover, HoverShutdownOf(mHover), nil);
 end;
 

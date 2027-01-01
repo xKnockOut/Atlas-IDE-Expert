@@ -9,16 +9,20 @@ unit Atlas.IDE.Editor.Shell.Composition.HoverServices;
 interface
 
 uses
+  Atlas.IDE.Editor.Hover.Hosting.Editor,
   Atlas.IDE.Editor.Hover.Hosting.EditorContent;
 
 /// <summary>Dienste für den Tooltip einer Editor-Sitzung.</summary>
 function EditorHoverServices: TAtlasHoverServices;
+/// <summary>Quelltext unter dem mitlaufenden Kopf (Composition des Features Struktur) für den Hover.</summary>
+function HoverStickySource: TAtlasHoverStickySource;
 
 implementation
 
 uses
   System.SysUtils,
   System.JSON,
+  ToolsAPI,
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Lsp.TextChanges,
   Atlas.Plugin.Problems.Contract,
@@ -34,6 +38,9 @@ uses
   Atlas.ToolsApi.Problems.Service,
   Atlas.IDE.Editor.Hover.Contract.Rules,
   Atlas.IDE.Editor.Hover.Hosting.View,
+  Atlas.IDE.Editor.Structure.Contract,
+  Atlas.IDE.Editor.Structure.Composition,
+  Atlas.IDE.Editor.Structure.Hosting.StickyQuestions,
   Atlas.IDE.Editor.Adapters.SelfTestSource,
   Atlas.IDE.Editor.Shell.Workbench,
   Atlas.IDE.Editor.Shell.Commands.FeatureActions,
@@ -183,6 +190,26 @@ begin
   Result.Results := TAtlasEditorWorkbench.Results;
   Result.IssueUrl := TAtlasIssueLinks.Resolver();
   Result.Publish := EditorProbe(cProbeHoverText);
+end;
+
+function HoverStickySource: TAtlasHoverStickySource;
+var
+  mSource: TAtlasStickyViewSource;
+begin
+  mSource := TAtlasStructureComposition.ViewSource();
+  Result :=
+    function(const AView: IOTAEditView; AX, AY, AColumn: Integer; out ALine, AIndex: Integer):
+      TAtlasHoverStickyHit
+    begin
+      case mSource(AView, AX, AY, AColumn, ALine, AIndex) of
+        TAtlasStickyHit.Source:
+          Result := TAtlasHoverStickyHit.Source;
+        TAtlasStickyHit.Covered:
+          Result := TAtlasHoverStickyHit.Covered;
+      else
+        Result := TAtlasHoverStickyHit.None;
+      end;
+    end;
 end;
 
 end.

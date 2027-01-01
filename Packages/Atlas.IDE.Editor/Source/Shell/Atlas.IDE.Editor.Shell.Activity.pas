@@ -18,7 +18,7 @@ implementation
 
 uses
   Atlas.IDE.Base.Core.Modules.ActivityItem,
-  Atlas.IDE.Editor.Outline.Hosting.Service,
+  Atlas.IDE.Editor.Outline.Composition,
   Atlas.IDE.Editor.Outline.Hosting.Window,
   Atlas.IDE.Editor.Shell.Texts;
 
@@ -37,7 +37,7 @@ begin
     TAtlasActivitySide.Left, cOrder);
   mParts.Info.HiddenIn := [TAtlasActivityContext.Designer];
   mParts.IsShown := TAtlasIdeOutlineWindow.Visible;
-  mParts.Show := TAtlasIdeOutline.ShowWindow;
+  mParts.Show := TAtlasOutlineComposition.Actions.ShowWindow;
   mParts.Hide := TAtlasIdeOutlineWindow.Hide;
   mParts.DockTo := TAtlasIdeOutlineWindow.DockTo;
   Result := TAtlasActivityItem.Create(mParts);

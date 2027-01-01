@@ -18,6 +18,8 @@
 /// - Faltung: Atlas.IDE.Editor.Overview.Hosting.MinimapFolds (aus den gemalten Zeilen).
 /// - Ziehen setzt die oberste Zeile (SetTopLeft), ein Klick springt
 ///   (TAtlasIdeNavigation) oder scrollt nur (editor.minimap.clickJumps).
+/// - Das Objekt lebt nur, solange die Minimap eingeschaltet ist; anlegen und freigeben
+///   nach den Einstellungen übernimmt die Composition des Features (TAtlasMinimapHooks.Refresh).
 /// - Minimap der IDE: Hinweis „Zwei Minimaps sichtbar“ über
 ///   Atlas.IDE.Editor.Overview.Hosting.MinimapNotice.
 /// - Anlegen je Editorfenster, Wächter, Freigabe nach der Sperre durch die
@@ -29,101 +31,80 @@ unit Atlas.IDE.Editor.Overview.Hosting.Minimap;
 interface
 
 uses
-  Atlas.IDE.Editor.Overview.Contract.MinimapPlan;
-
-type
-  TAtlasIdeMinimap = class
-  private class var
-    FState: TObject;
-    /// <summary>Rechnung für jeden neu angelegten Zustand.</summary>
-    FPlan: IAtlasMinimapPlan;
-    /// <summary>Streifen nach den Einstellungen anlegen, anpassen oder entfernen.</summary>
-    class procedure Refresh; static;
-  public
-    /// <summary>Meldet die Minimap an, wenn sie eingeschaltet ist; APlan rechnet aus Quelltext und
-    /// Gliederung.</summary>
-    class procedure Install(const APlan: IAtlasMinimapPlan); static;
-    /// <summary>Meldet die Minimap ab und entfernt ihre Streifen.</summary>
-    class procedure Uninstall; static;
-    /// <summary>Geänderte Einstellungen auf die Streifen anwenden. Legt sie auch ohne Install an (minimaler
-    /// abgesicherter Start), dann rechnet APlan.</summary>
-    class procedure ApplySettings(const APlan: IAtlasMinimapPlan); static;
-    /// <summary>Thema der IDE geändert: Streifen neu einfärben.</summary>
-    class procedure ThemeChanged; static;
-    /// <summary>Minimap an: editor.minimap (wirksam nur mit experimental.enabled) und Sicherung.</summary>
-    class function Active: Boolean; static;
-  end;
-
-implementation
-
-uses
-  Winapi.Windows,
   System.SysUtils,
   System.Classes,
-  System.Types,
-  System.Math,
   Vcl.Controls,
   Vcl.ExtCtrls,
   ToolsAPI,
-  Atlas.Text.Lines,
-  Atlas.Text.PathKeys,
-  Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
-  Atlas.Plugin.Outline.Contract,
-  Atlas.IDE.Editor.Overview.Hosting.Layout,
-  Atlas.IDE.Editor.Overview.Hosting.MinimapModel,
-  Atlas.IDE.Editor.Overview.Hosting.MinimapView,
   Atlas.ToolsApi.EditorBars.Host,
-  Atlas.ToolsApi.Editor.Buffer,
-  Atlas.ToolsApi.Editor.Snapshot,
-  Atlas.ToolsApi.Theme.Style,
-  Atlas.ToolsApi.Editor.Navigation,
-  Atlas.Plugin.Editor.Settings,
-  Atlas.ToolsApi.Outline.Cache,
+  Atlas.IDE.Editor.Overview.Contract.MinimapPlan,
   Atlas.IDE.Editor.Overview.Hosting.Marks,
   Atlas.IDE.Editor.Overview.Hosting.MinimapFolds,
+  Atlas.IDE.Editor.Overview.Hosting.MinimapModel,
   Atlas.IDE.Editor.Overview.Hosting.MinimapNotice,
-  Atlas.IDE.Editor.Overview.Hosting.Settings;
-
-const
-  cTickMs = 100;
-  /// <summary>Tipp-Pause, bevor der Text neu zerlegt wird.</summary>
-  cQuietMs = 300;
+  Atlas.IDE.Editor.Overview.Hosting.MinimapView;
 
 type
-  /// <summary>Treffer des markierten Texts.</summary>
-  TMinimapTerm = record
-    Text: string;
-    /// <summary>Stand des Inhalts, in dem Lines gesucht wurde; 0: neu suchen.</summary>
-    Version: Cardinal;
-    Lines: TArray<Integer>;
+  /// <summary>Was die Minimap vom Besitzer braucht. Die Aufrufe können später als die Minimap kommen (Warteschlange,
+  /// gesammelter Hinweis); der Besitzer prüft selbst, ob sie noch läuft.</summary>
+  TAtlasMinimapHooks = record
+    /// <summary>Minimap nach den Einstellungen anpassen oder freigeben.</summary>
+    Refresh: TThreadProcedure;
+    /// <summary>Knopf „Minimap der IDE ausblenden“ des Hinweises.</summary>
+    HideIde: TProc;
+    /// <summary>Knopf „Atlas-Minimap ausschalten“ des Hinweises.</summary>
+    TurnOff: TProc;
   end;
 
-  TMinimapState = class
+  /// <summary>Die Minimap, solange sie eingeschaltet ist: hält die Streifen aller Editorfenster und führt sie nach.
+  /// Beim Freigeben verschwinden die Streifen, der Editor bekommt seine Breite zurück.</summary>
+  TAtlasIdeMinimap = class
+  private type
+    /// <summary>Treffer des markierten Texts.</summary>
+    TTerm = record
+      Text: string;
+      /// <summary>Stand des Inhalts, in dem Lines gesucht wurde; 0: neu suchen.</summary>
+      Version: Cardinal;
+      Lines: TArray<Integer>;
+    end;
+    /// <summary>Zuletzt zerlegter Stand der Datei vorn.</summary>
+    TContent = record
+      /// <summary>Für die Datei liegt schon ein zerlegter Stand vor.</summary>
+      Known: Boolean;
+      Version: Cardinal;
+      Lines: TArray<string>;
+      Runs: TAtlasMinimapLines;
+    end;
+    /// <summary>Zerleger im Hintergrund.</summary>
+    TWorker = record
+      Thread: TThread;
+      Busy: Boolean;
+      /// <summary>Laufende Nummer; ein Ergebnis mit älterer verfällt.</summary>
+      Request: Integer;
+    end;
   private
     FPlan: IAtlasMinimapPlan;
+    FMarks: TAtlasIdeOverviewMarks;
+    FHooks: TAtlasMinimapHooks;
+    /// <summary>Gilt, solange das Objekt lebt; ein noch eingereihtes Ergebnis des Zerlegers prüft es.</summary>
+    FAlive: IAtlasRequestAlive;
     FTimer: TTimer;
     FHost: TAtlasEditorBarHost;
     FFolds: TAtlasIdeMinimapFolds;
     FOptions: TAtlasMinimapOptions;
     FColorsSet: Boolean;
-    // Inhalt der Ansicht vorn.
+    // Ansicht vorn.
     FFileName: string;
     FVersion: Cardinal;
     FChangedAt: UInt64;
-    FAppliedVersion: Cardinal;
-    /// <summary>Für die Datei liegt schon ein zerlegter Stand vor.</summary>
-    FHasContent: Boolean;
-    FLines: TArray<string>;
-    FRuns: TAtlasMinimapLines;
+    FContent: TContent;
     FTabWidth: Integer;
-    FWorker: TThread;
-    FWorking: Boolean;
-    FRequest: Integer;
+    FWorker: TWorker;
     FStamp: Cardinal;
     /// <summary>Streifen, der den Inhalt zuletzt bekam (Fensterwechsel).</summary>
     FContentView: TAtlasMinimapView;
-    FTerm: TMinimapTerm;
+    FTerm: TTerm;
     // Hinweis bei sichtbarer IDE-Minimap.
     FNotice: TAtlasIdeMinimapNotice;
     procedure Tick(Sender: TObject);
@@ -139,14 +120,52 @@ type
     procedure Scroll(AMinimap: TAtlasMinimapView; ATopLine: Integer);
     procedure Jump(AMinimap: TAtlasMinimapView; ALine: Integer);
     procedure UpdateOutline(const AView: IOTAEditView; AMinimap: TAtlasMinimapView);
-    procedure HideIdeMinimap;
-  public
-    constructor Create(const APlan: IAtlasMinimapPlan);
-    destructor Destroy; override;
+    /// <summary>Die IDE hat den Streifen AView freigegeben.</summary>
     procedure Removed(AView: TControl);
+  public
+    /// <summary>Legt Streifen und Takt an. APlan rechnet aus Quelltext und Gliederung, AMarks sammelt die Marken und
+    /// gehört dem Aufrufer.</summary>
+    constructor Create(const APlan: IAtlasMinimapPlan; AMarks: TAtlasIdeOverviewMarks;
+      const AHooks: TAtlasMinimapHooks);
+    /// <summary>Wartet einen laufenden Zerleger ab und verwirft sein Ergebnis.</summary>
+    destructor Destroy; override;
+    /// <summary>Soll die Minimap laufen: editor.minimap (wirksam nur mit experimental.enabled) und Sicherung.
+    /// </summary>
+    class function Active: Boolean; static;
+    /// <summary>Geänderte Einstellungen auf die Streifen anwenden.</summary>
     procedure ApplySettings;
+    /// <summary>Thema der IDE geändert: Streifen neu einfärben.</summary>
     procedure ApplyTheme;
+    /// <summary>Minimap der IDE für diese Sitzung ausblenden (Knopf im Hinweis).</summary>
+    procedure HideIdeMinimap;
+    /// <summary>Atlas-Minimap in den Einstellungen ausschalten (Knopf im Hinweis); der Besitzer gibt sie danach
+    /// frei.</summary>
+    procedure TurnOff;
   end;
+
+implementation
+
+uses
+  Winapi.Windows,
+  System.Types,
+  System.Math,
+  Atlas.Text.Lines,
+  Atlas.Text.PathKeys,
+  Atlas.Plugin.Diagnostics.Guard,
+  Atlas.Plugin.Outline.Contract,
+  Atlas.IDE.Editor.Overview.Hosting.Layout,
+  Atlas.ToolsApi.Editor.Buffer,
+  Atlas.ToolsApi.Editor.Snapshot,
+  Atlas.ToolsApi.Theme.Style,
+  Atlas.ToolsApi.Editor.Navigation,
+  Atlas.Plugin.Editor.Settings,
+  Atlas.ToolsApi.Outline.Cache,
+  Atlas.IDE.Editor.Overview.Hosting.Settings;
+
+const
+  cTickMs = 100;
+  /// <summary>Tipp-Pause, bevor der Text neu zerlegt wird.</summary>
+  cQuietMs = 300;
 
 function CurrentOptions: TAtlasMinimapOptions;
 begin
@@ -177,55 +196,18 @@ begin
   end;
 end;
 
-/// <summary>Atlas-Minimap ausschalten (Knopf im Hinweis).</summary>
-procedure TurnOff;
-var
-  mSettings: TAtlasOverviewValues;
-begin
-  mSettings := TAtlasOverviewSettings.Stored;
-  mSettings.Minimap := False;
-  TAtlasOverviewSettings.Update(mSettings);
-  // Nach dem laufenden Ereignis: der Zustand gibt sich dabei selbst frei.
-  TAtlasMainThread.ForceQueue(TAtlasFeature.Minimap,
-    procedure
-    begin
-      TAtlasIdeMinimap.Refresh;
-    end);
-end;
+{ TAtlasIdeMinimap }
 
-/// <summary>Knöpfe des Hinweises; sie wirken nur, solange die Minimap läuft.</summary>
-function HideIdeAction: TProc;
-begin
-  Result :=
-    procedure
-    begin
-      if TAtlasIdeMinimap.FState <> nil then
-      begin
-        TMinimapState(TAtlasIdeMinimap.FState).HideIdeMinimap;
-      end;
-    end;
-end;
-
-function TurnOffAction: TProc;
-begin
-  Result :=
-    procedure
-    begin
-      if TAtlasIdeMinimap.FState <> nil then
-      begin
-        TurnOff;
-      end;
-    end;
-end;
-
-{ TMinimapState }
-
-constructor TMinimapState.Create(const APlan: IAtlasMinimapPlan);
+constructor TAtlasIdeMinimap.Create(const APlan: IAtlasMinimapPlan; AMarks: TAtlasIdeOverviewMarks;
+  const AHooks: TAtlasMinimapHooks);
 const
   cDefaultTabWidth = 4;
 begin
   inherited Create;
   FPlan := APlan;
+  FMarks := AMarks;
+  FHooks := AHooks;
+  FAlive := TAtlasRequestAlive.Create;
   FTabWidth := cDefaultTabWidth;
   FHost := TAtlasEditorBarHost.Create('Minimap', TAtlasFeature.Minimap,
     function(AEditorParent: TWinControl): TControl
@@ -243,40 +225,39 @@ begin
     end;
   FOptions := CurrentOptions;
   FFolds := TAtlasIdeMinimapFolds.Create;
-  FNotice := TAtlasIdeMinimapNotice.Create(HideIdeAction(), TurnOffAction());
+  FNotice := TAtlasIdeMinimapNotice.Create(FHooks.HideIde, FHooks.TurnOff);
   FTimer := TTimer.Create(nil);
   FTimer.Interval := cTickMs;
   FTimer.OnTimer := Tick;
   FTimer.Enabled := True;
 end;
 
-destructor TMinimapState.Destroy;
+destructor TAtlasIdeMinimap.Destroy;
 begin
-  FTimer.Free;
+  // Ein laufender Zerleger meldet sich über die Warteschlange, auch schon während WaitFor; ab hier verfällt es.
+  if FAlive <> nil then
+  begin
+    FAlive.Kill;
+  end;
+  FreeAndNil(FTimer);
   // Erst abmelden, dann freigeben (#493).
   FreeAndNil(FFolds);
-  // Ein laufender Zerleger meldet sich über die Warteschlange; Inc verwirft sein Ergebnis.
-  Inc(FRequest);
-  if FWorker <> nil then
+  if FWorker.Thread <> nil then
   begin
-    FWorker.WaitFor;
-    FreeAndNil(FWorker);
+    FWorker.Thread.WaitFor;
+    FreeAndNil(FWorker.Thread);
   end;
   FreeAndNil(FNotice);
-  FHost.Free;
+  FreeAndNil(FHost);
   inherited Destroy;
 end;
 
-procedure TMinimapState.Tick(Sender: TObject);
+procedure TAtlasIdeMinimap.Tick(Sender: TObject);
 begin
   // Schnellschalter, Hauptschalter und Sicherung wirken ohne eigenes Ereignis.
-  if not TAtlasIdeMinimap.Active then
+  if not Active then
   begin
-    TAtlasMainThread.ForceQueue(TAtlasFeature.Minimap,
-      procedure
-      begin
-        TAtlasIdeMinimap.Refresh;
-      end);
+    TAtlasMainThread.ForceQueue(TAtlasFeature.Minimap, FHooks.Refresh);
     FTimer.Enabled := False;
     Exit;
   end;
@@ -287,13 +268,13 @@ begin
     end);
 end;
 
-function TMinimapState.ActiveMinimap: TAtlasMinimapView;
+function TAtlasIdeMinimap.ActiveMinimap: TAtlasMinimapView;
 begin
   Result := TAtlasMinimapView(FHost.ActiveBar);
 end;
 
 /// <summary>Eigene Methode: Jeder Streifen braucht seine eigene gefangene Variable.</summary>
-function TMinimapState.CreateView: TAtlasMinimapView;
+function TAtlasIdeMinimap.CreateView: TAtlasMinimapView;
 var
   mView: TAtlasMinimapView;
 begin
@@ -321,7 +302,7 @@ begin
     end;
 end;
 
-procedure TMinimapState.Place(AView: TAtlasMinimapView; AParent: TWinControl);
+procedure TAtlasIdeMinimap.Place(AView: TAtlasMinimapView; AParent: TWinControl);
 begin
   if AView.Parent = AParent then
   begin
@@ -331,7 +312,7 @@ begin
   PlaceView(AView, FOptions.Side);
 end;
 
-procedure TMinimapState.Update;
+procedure TAtlasIdeMinimap.Update;
 var
   mMinimap: TAtlasMinimapView;
   mView: IOTAEditView;
@@ -354,7 +335,7 @@ begin
   // Anderes Editorfenster vorn: Es übernimmt Inhalt und Gliederung.
   if mMinimap <> FContentView then
   begin
-    mMinimap.SetContent(FLines, FRuns, FTabWidth);
+    mMinimap.SetContent(FContent.Lines, FContent.Runs, FTabWidth);
     FContentView := mMinimap;
     FStamp := 0;
   end;
@@ -369,7 +350,7 @@ begin
   FNotice.Check(mMinimap);
 end;
 
-procedure TMinimapState.UpdateContent(const AView: IOTAEditView; AMinimap: TAtlasMinimapView);
+procedure TAtlasIdeMinimap.UpdateContent(const AView: IOTAEditView; AMinimap: TAtlasMinimapView);
 var
   mSnapshot: TAtlasEditorSnapshot;
   mFirst: Boolean;
@@ -379,10 +360,10 @@ begin
   if mFirst then
   begin
     FFileName := mSnapshot.FileName;
-    FHasContent := False;
+    FContent.Known := False;
     FVersion := mSnapshot.Version;
-    FLines := nil;
-    FRuns := nil;
+    FContent.Lines := nil;
+    FContent.Runs := nil;
     FFolds.Reset;
     FTerm.Version := 0;
     FStamp := 0;
@@ -398,7 +379,7 @@ begin
     FChangedAt := TThread.GetTickCount64;
   end;
   // Erster Stand sofort, Änderungen nach der Tipp-Pause; nie zwei Zerleger zugleich.
-  if not FWorking and (not FHasContent or ((FAppliedVersion <> FVersion) and
+  if not FWorker.Busy and (not FContent.Known or ((FContent.Version <> FVersion) and
     (TThread.GetTickCount64 - FChangedAt >= cQuietMs))) then
   begin
     FTabWidth := TAtlasEditorBuffer.TabWidth(AView.Buffer);
@@ -406,23 +387,25 @@ begin
   end;
 end;
 
-procedure TMinimapState.StartWorker(const AText: string; AVersion: Cardinal; AMaxColumn, ATabWidth: Integer);
+procedure TAtlasIdeMinimap.StartWorker(const AText: string; AVersion: Cardinal; AMaxColumn, ATabWidth: Integer);
 var
   mRequest: Integer;
   mFileName: string;
   mPlan: IAtlasMinimapPlan;
+  mAlive: IAtlasRequestAlive;
 begin
-  if FWorker <> nil then
+  if FWorker.Thread <> nil then
   begin
-    FWorker.WaitFor;
-    FreeAndNil(FWorker);
+    FWorker.Thread.WaitFor;
+    FreeAndNil(FWorker.Thread);
   end;
-  Inc(FRequest);
-  mRequest := FRequest;
+  Inc(FWorker.Request);
+  mRequest := FWorker.Request;
+  mAlive := FAlive;
   mFileName := FFileName;
   mPlan := FPlan;
-  FWorking := True;
-  FWorker := TThread.CreateAnonymousThread(
+  FWorker.Busy := True;
+  FWorker.Thread := TThread.CreateAnonymousThread(
     procedure
     var
       Lines: TArray<string>;
@@ -443,52 +426,52 @@ begin
       TAtlasMainThread.Queue(TAtlasFeature.Minimap,
         procedure
         begin
-          if TAtlasIdeMinimap.FState <> nil then
+          if mAlive.Alive then
           begin
             TAtlasGuard.Run(TAtlasFeature.Minimap,
               procedure
               begin
-                if TAtlasIdeMinimap.FState <> nil then
+                if mAlive.Alive then
                 begin
-                  TMinimapState(TAtlasIdeMinimap.FState).Accept(mRequest, mFileName, AVersion, Lines, Runs);
+                  Accept(mRequest, mFileName, AVersion, Lines, Runs);
                 end;
               end);
           end;
         end);
     end);
-  FWorker.FreeOnTerminate := False;
-  FWorker.Start;
+  FWorker.Thread.FreeOnTerminate := False;
+  FWorker.Thread.Start;
 end;
 
-procedure TMinimapState.Accept(ARequest: Integer; const AFileName: string; AVersion: Cardinal;
+procedure TAtlasIdeMinimap.Accept(ARequest: Integer; const AFileName: string; AVersion: Cardinal;
   const ALines: TArray<string>; const ARuns: TAtlasMinimapLines);
 var
   mMinimap: TAtlasMinimapView;
 begin
-  if ARequest <> FRequest then
+  if ARequest <> FWorker.Request then
   begin
     Exit;
   end;
-  FWorking := False;
+  FWorker.Busy := False;
   if not TPathKeys.Same(AFileName, FFileName) then
   begin
     Exit;
   end;
-  FLines := ALines;
-  FRuns := ARuns;
-  FAppliedVersion := AVersion;
-  FHasContent := True;
+  FContent.Lines := ALines;
+  FContent.Runs := ARuns;
+  FContent.Version := AVersion;
+  FContent.Known := True;
   // Neue Treffer zum neuen Text.
   FTerm.Version := 0;
   mMinimap := ActiveMinimap;
   if mMinimap <> nil then
   begin
-    mMinimap.SetContent(FLines, FRuns, FTabWidth);
+    mMinimap.SetContent(FContent.Lines, FContent.Runs, FTabWidth);
     FContentView := mMinimap;
   end;
 end;
 
-procedure TMinimapState.UpdateMarks(const AView: IOTAEditView; AMinimap: TAtlasMinimapView; ALineCount: Integer);
+procedure TAtlasIdeMinimap.UpdateMarks(const AView: IOTAEditView; AMinimap: TAtlasMinimapView; ALineCount: Integer);
 var
   mBlock: IOTAEditBlock;
   mTerm: string;
@@ -508,17 +491,17 @@ begin
   begin
     FTerm.Lines := nil;
   end
-  else if (mTerm <> FTerm.Text) or (FTerm.Version <> FAppliedVersion) then
+  else if (mTerm <> FTerm.Text) or (FTerm.Version <> FContent.Version) then
   begin
-    FTerm.Lines := TAtlasOverview.Occurrences(FLines, mTerm);
+    FTerm.Lines := TAtlasOverview.Occurrences(FContent.Lines, mTerm);
   end;
   FTerm.Text := mTerm;
-  FTerm.Version := FAppliedVersion;
-  AMinimap.SetMarks(TAtlasIdeOverviewMarks.Collect(AView, ALineCount, TAtlasMinimap.MarkerKinds, FTerm.Text,
+  FTerm.Version := FContent.Version;
+  AMinimap.SetMarks(FMarks.Collect(AView, ALineCount, TAtlasMinimap.MarkerKinds, FTerm.Text,
     FTerm.Lines));
 end;
 
-procedure TMinimapState.Scroll(AMinimap: TAtlasMinimapView; ATopLine: Integer);
+procedure TAtlasIdeMinimap.Scroll(AMinimap: TAtlasMinimapView; ATopLine: Integer);
 var
   mView: IOTAEditView;
   mRows: Integer;
@@ -535,7 +518,7 @@ begin
   AMinimap.SetView(ATopLine, ATopLine + mRows, mView.CursorPos.Line - 1);
 end;
 
-procedure TMinimapState.Jump(AMinimap: TAtlasMinimapView; ALine: Integer);
+procedure TAtlasIdeMinimap.Jump(AMinimap: TAtlasMinimapView; ALine: Integer);
 var
   mView: IOTAEditView;
 begin
@@ -548,7 +531,7 @@ begin
 end;
 
 /// <summary>Überschriften und Routine am Cursor aus der Gliederung, wenn sie neu ist.</summary>
-procedure TMinimapState.UpdateOutline(const AView: IOTAEditView; AMinimap: TAtlasMinimapView);
+procedure TAtlasIdeMinimap.UpdateOutline(const AView: IOTAEditView; AMinimap: TAtlasMinimapView);
 var
   mSnapshot: TAtlasOutlineSnapshot;
 begin
@@ -565,7 +548,7 @@ begin
   end;
 end;
 
-procedure TMinimapState.HideIdeMinimap;
+procedure TAtlasIdeMinimap.HideIdeMinimap;
 begin
   // Für diese Sitzung; die Einstellung der IDE bleibt.
   FNotice.HideIde := True;
@@ -582,7 +565,7 @@ begin
     end);
 end;
 
-procedure TMinimapState.Removed(AView: TControl);
+procedure TAtlasIdeMinimap.Removed(AView: TControl);
 begin
   if FContentView = AView then
   begin
@@ -590,7 +573,7 @@ begin
   end;
 end;
 
-procedure TMinimapState.ApplySettings;
+procedure TAtlasIdeMinimap.ApplySettings;
 var
   mOptions: TAtlasMinimapOptions;
 begin
@@ -602,7 +585,7 @@ begin
   // Andere höchste Spalte: neu zerlegen.
   if mOptions.MaxColumn <> FOptions.MaxColumn then
   begin
-    FHasContent := False;
+    FContent.Known := False;
   end;
   FOptions := mOptions;
   FHost.ForEach(
@@ -613,7 +596,7 @@ begin
     end);
 end;
 
-procedure TMinimapState.ApplyTheme;
+procedure TAtlasIdeMinimap.ApplyTheme;
 begin
   FHost.ForEach(
     procedure(ABar: TControl)
@@ -622,54 +605,18 @@ begin
     end);
 end;
 
-{ TAtlasIdeMinimap }
-
-class procedure TAtlasIdeMinimap.Install(const APlan: IAtlasMinimapPlan);
+procedure TAtlasIdeMinimap.TurnOff;
+var
+  mRefresh: TThreadProcedure;
+  mSettings: TAtlasOverviewValues;
 begin
-  FreeAndNil(FState);
-  FPlan := APlan;
-  if Active then
-  begin
-    FState := TMinimapState.Create(FPlan);
-  end;
-end;
-
-class procedure TAtlasIdeMinimap.Uninstall;
-begin
-  FreeAndNil(FState);
-  FPlan := nil;
-end;
-
-class procedure TAtlasIdeMinimap.ApplySettings(const APlan: IAtlasMinimapPlan);
-begin
-  FPlan := APlan;
-  Refresh;
-end;
-
-class procedure TAtlasIdeMinimap.Refresh;
-begin
-  // Aus: alle Streifen weg, der Editor bekommt seine Breite zurück.
-  if not Active then
-  begin
-    FreeAndNil(FState);
-    Exit;
-  end;
-  if FState = nil then
-  begin
-    FState := TMinimapState.Create(FPlan);
-  end
-  else
-  begin
-    TMinimapState(FState).ApplySettings;
-  end;
-end;
-
-class procedure TAtlasIdeMinimap.ThemeChanged;
-begin
-  if FState <> nil then
-  begin
-    TMinimapState(FState).ApplyTheme;
-  end;
+  // Vor dem Speichern lesen: Das Anwenden der Einstellung kann dieses Objekt schon freigeben.
+  mRefresh := FHooks.Refresh;
+  mSettings := TAtlasOverviewSettings.Stored;
+  mSettings.Minimap := False;
+  TAtlasOverviewSettings.Update(mSettings);
+  // Nach dem laufenden Ereignis: Der Besitzer gibt das Objekt dabei frei.
+  TAtlasMainThread.ForceQueue(TAtlasFeature.Minimap, mRefresh);
 end;
 
 class function TAtlasIdeMinimap.Active: Boolean;
