@@ -3,7 +3,7 @@
 /// Liste der häufigen Ereignisse für debug.breakOnNextEvent.excluded (#856):
 /// Vorgabe, Zerlegen und Normalisieren. Verwendet nur vom Modul Debugger:
 /// Bereinigt wird die Liste beim Laden (Atlas.IDE.Debugger.Debug.Hosting.Settings)
-/// und beim Speichern der Optionsseite (Atlas.IDE.Debugger.Shell.SettingsSection);
+/// und beim Speichern der Optionsseite (Atlas.IDE.Debugger.Debug.Hosting.SettingsSection);
 /// die Auswahl der Handler rechnet Atlas.IDE.Debugger.Debug.Internals.EventBreak.
 /// </remarks>
 unit Atlas.IDE.Debugger.Debug.Hosting.EventBreakNames;

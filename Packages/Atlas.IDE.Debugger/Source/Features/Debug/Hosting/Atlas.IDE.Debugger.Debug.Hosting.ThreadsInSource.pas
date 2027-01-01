@@ -28,7 +28,6 @@ uses
   Atlas.Plugin.Status.Registry,
   Atlas.IDE.Debugger.Debug.Hosting.Listener,
   Atlas.IDE.Debugger.Debug.Contract,
-  Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.ThreadsTexts,
   Atlas.IDE.Debugger.Debug.Contract.Threads,
   Atlas.IDE.Debugger.Debug.Hosting.Context;
@@ -145,6 +144,7 @@ type
 implementation
 
 uses
+  Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.IDE.Debugger.Debug.Hosting.Settings,
   Vcl.Controls,
   ToolsAPI,

@@ -100,7 +100,7 @@ uses
   Vcl.ExtCtrls,
   Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Lsp.BackgroundRequest,
+  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.ToolsApi.Files.Service,
   Atlas.ToolsApi.Files.OpenWatch,

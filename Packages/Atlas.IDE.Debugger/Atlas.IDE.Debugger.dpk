@@ -494,7 +494,7 @@ contains
   Atlas.IDE.Debugger.Shell.CallStack in 'Source\Shell\Atlas.IDE.Debugger.Shell.CallStack.pas',
   Atlas.IDE.Debugger.Adapters.Module in 'Source\Adapters\Atlas.IDE.Debugger.Adapters.Module.pas',
   Atlas.IDE.Debugger.Shell.Composition in 'Source\Shell\Atlas.IDE.Debugger.Shell.Composition.pas',
-  Atlas.IDE.Debugger.Shell.SettingsSection in 'Source\Shell\Atlas.IDE.Debugger.Shell.SettingsSection.pas',
+  Atlas.IDE.Debugger.Debug.Hosting.SettingsSection in 'Source\Features\Debug\Hosting\Atlas.IDE.Debugger.Debug.Hosting.SettingsSection.pas',
   Atlas.IDE.Debugger.Debug.Internals.EventLog in 'Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.EventLog.pas',
   Atlas.IDE.Debugger.Debug.Internals.EventLogFlow in 'Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.EventLogFlow.pas',
   Atlas.IDE.Debugger.Debug.Internals.EventSites in 'Source\Features\Debug\Internals\Atlas.IDE.Debugger.Debug.Internals.EventSites.pas',

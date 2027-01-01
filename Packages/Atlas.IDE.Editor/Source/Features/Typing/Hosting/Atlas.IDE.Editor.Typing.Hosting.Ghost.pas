@@ -36,10 +36,12 @@ uses
   Vcl.ExtCtrls,
   Vcl.Menus,
   ToolsAPI,
+  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Lsp.BackgroundRequest,
   Atlas.IDE.Editor.Typing.Contract.Ghost,
   Atlas.IDE.Editor.Typing.Contract.GhostProviders,
   Atlas.IDE.Base.Foundation.GhostSuggestions,
+  Atlas.IDE.Editor.Typing.Hosting.EnterWatch,
   Atlas.ToolsApi.Keys.Hook,
   Atlas.IDE.Base.Foundation.EditorPreview;
 
@@ -47,23 +49,23 @@ type
   /// <summary>Feld im Statusfeld setzen; leerer Text entfernt es.</summary>
   TAtlasGhostStatus = reference to procedure(const AText, AHint: string; const AOnClick: TProc<TPoint>);
 
+  /// <summary>Zeigt nach Enter Vorschläge der Anbieter als Schattentext.</summary>
   TAtlasIdeGhostSuggestions = class
   private const
     /// <summary>Wie beim Muster fortsetzen: nach der Vervollständigung, vor Parameterhilfe und Platzhaltern.
     /// </summary>
     cKeyPriority = 6;
   private type
+    /// <summary>Tasten des sichtbaren Vorschlags.</summary>
     TKeys = class(TAtlasKeyClient)
+    private
+      FOwner: TAtlasIdeGhostSuggestions;
     protected
       function WantsKey(AKey: Word; AShift: TShiftState): Boolean; override;
       procedure HandleKey(AKey: Word; AShift: TShiftState); override;
-    end;
-    /// <summary>Ereignisse von Zeitgeber und Menü.</summary>
-    TEvents = class
-      /// <summary>Wartezeit nach Enter abgelaufen: Anbieter fragen.</summary>
-      procedure Tick(Sender: TObject);
-      /// <summary>Menüeintrag einer Fundstelle: dorthin springen.</summary>
-      procedure LocationClick(Sender: TObject);
+    public
+      /// <summary>Tasten für AOwner, der sie vor seiner Freigabe abmeldet.</summary>
+      constructor Create(AOwner: TAtlasIdeGhostSuggestions);
     end;
     /// <summary>Stand nach Enter bzw. beim Fragen.</summary>
     TAsked = record
@@ -88,14 +90,16 @@ type
       /// </summary>
       Replace: Integer;
     end;
-  private class var
+  private
+    FWatch: TAtlasEnterWatch;
+    /// <summary>Gilt, solange das Objekt lebt; Eingereihtes und das Statusfeld prüfen es.</summary>
+    FAlive: IAtlasRequestAlive;
     FBusy: TFunc<Boolean>;
     FStatus: TAtlasGhostStatus;
     FProviders: TAtlasGhostProviderAccess;
     FRules: IAtlasGhostRules;
     FPreview: IAtlasEditorPreview;
     FKeys: TKeys;
-    FEvents: TEvents;
     FTimer: TTimer;
     FMenu: TPopupMenu;
     FRequest: TAtlasBackgroundRequest;
@@ -105,63 +109,59 @@ type
     /// <summary>Eigenes Schreiben: die folgende Änderung verwirft den Vorschlag nicht.</summary>
     FOwnWrite: Boolean;
     /// <summary>Handler nach Enter: merkt die neue Zeile und fragt nach der eingestellten Wartezeit.</summary>
-    class function Run(const AView: IOTAEditView): Boolean; static;
-    /// <summary>Stand von AView für die leere Zeile ALine (0-basiert) und die Zeile darüber.</summary>
-    class function AskedOf(const AView: IOTAEditView; ALine: Integer): TAsked; static;
-    /// <summary>Steht die Schreibmarke von AView noch am Ende der leeren Zeile aus AAsked, Zeile darüber gleich?
-    /// </summary>
-    class function StillAt(const AView: IOTAEditView; const AAsked: TAsked; ACompareLine: Boolean): Boolean;
-      static;
+    function Run(const AView: IOTAEditView): Boolean;
     /// <summary>Darf in AView nach Enter gefragt werden (Quelltext, schreibbar, Atlas tippt nicht gerade)?
     /// </summary>
-    class function CanAsk(const AView: IOTAEditView): Boolean; static;
-    /// <summary>Kontext für die Anbieter: Datei, Zeile, ganzer Text und Einrückweite.</summary>
-    class function ContextOf(const AView: IOTAEditView; const AAsked: TAsked): TAtlasGhostContext; static;
+    function CanAsk(const AView: IOTAEditView): Boolean;
     /// <summary>Fragt die eingeschalteten Anbieter, wenn die Schreibmarke noch in der Zeile nach Enter steht.</summary>
-    class procedure Ask; static;
+    procedure Ask;
     /// <summary>Fragt die Anbieter nacheinander im Hintergrund; der erste Vorschlag gewinnt.</summary>
-    class procedure Start(const AAsked: TAsked; const AWorks: TArray<TAtlasGhostWork>;
-      const AProviders: TArray<IAtlasGhostProvider>); static;
+    procedure Start(const AAsked: TAsked; const AWorks: TArray<TAtlasGhostWork>;
+      const AProviders: TArray<IAtlasGhostProvider>);
     /// <summary>Vorschlag von AProvider auf AAsked zeigen, wenn die Schreibmarke noch dort steht und nichts anderes
     /// offen ist.</summary>
-    class procedure Answered(const AAsked: TAsked; const AProvider: IAtlasGhostProvider;
-      const AProposal: TAtlasGhostProposal); static;
+    procedure Answered(const AAsked: TAsked; const AProvider: IAtlasGhostProvider;
+      const AProposal: TAtlasGhostProposal);
     /// <summary>Rest des Vorschlags als Vorschau an der Schreibmarke zeigen.</summary>
-    class procedure ShowGhost; static;
+    procedure ShowGhost;
     /// <summary>Steht die Schreibmarke an der Stelle des Vorschlags?</summary>
-    class function AtSuggestion: Boolean; static;
+    function AtSuggestion: Boolean;
     /// <summary>Schreibt AText an der Schreibmarke als einen Rückgängig-Schritt.</summary>
-    class procedure WriteAtCursor(const AText: string); static;
+    procedure WriteAtCursor(const AText: string);
     /// <summary>Vorschlag ganz geschrieben: verwerfen, Schreibmarke an die Zielstelle, Übernahme an den Anbieter
     /// melden.</summary>
-    class procedure Finish; static;
-    /// <summary>Feld im Statusfeld leeren.</summary>
-    class procedure ClearStatus; static;
+    procedure Finish;
     /// <summary>Klick aufs Statusfeld: Menü mit den Fundstellen des Vorschlags an APoint.</summary>
-    class procedure StatusClick(APoint: TPoint); static;
+    procedure StatusClick(APoint: TPoint);
+    /// <summary>Wartezeit nach Enter abgelaufen: Anbieter fragen.</summary>
+    procedure Tick(Sender: TObject);
+    /// <summary>Menüeintrag einer Fundstelle: dorthin springen.</summary>
+    procedure LocationClick(Sender: TObject);
+    /// <summary>AProvider meldet sich ab: sein Vorschlag weg, eine laufende Anfrage abwarten.</summary>
+    procedure ProviderRemoving(const AProvider: IAtlasGhostProvider);
   public
-    /// <summary>Meldet den Handler nach Enter an. ABusy: Vervollständigung oder Platzhalter offen; AStatus: Feld im
-    /// Statusfeld; AProviders: Zugang zu den Anbietern; ARules rechnet Tasten und Schattentext; APreview zeigt den
-    /// Vorschlag (nil: nichts zu sehen).</summary>
-    class procedure Install(const ABusy: TFunc<Boolean>; const AStatus: TAtlasGhostStatus;
+    /// <summary>Meldet den Handler bei AWatch an, das länger lebt. ABusy: Vervollständigung oder Platzhalter offen;
+    /// AStatus: Feld im Statusfeld; AProviders: Zugang zu den Anbietern; ARules rechnet Tasten und Schattentext;
+    /// APreview zeigt den Vorschlag (nil: nichts zu sehen).</summary>
+    constructor Create(AWatch: TAtlasEnterWatch; const ABusy: TFunc<Boolean>; const AStatus: TAtlasGhostStatus;
       const AProviders: TAtlasGhostProviderAccess; const ARules: IAtlasGhostRules;
-      const APreview: IAtlasEditorPreview); static;
+      const APreview: IAtlasEditorPreview);
     /// <summary>Meldet Handler und Tasten ab, verwirft den Vorschlag und wartet die laufende Anfrage ab.</summary>
-    class procedure Uninstall; static;
+    destructor Destroy; override;
     /// <summary>Eingeschaltet, mit Regeln und mindestens einem eingeschalteten Anbieter?</summary>
-    class function Enabled: Boolean; static;
+    function Enabled: Boolean;
     /// <summary>Steht gerade ein Vorschlag?</summary>
-    class function Visible: Boolean; static;
+    function Visible: Boolean;
     /// <summary>Vorschlag verwerfen, ohne den Anbieter zu benachrichtigen; die wartende Frage entfällt.</summary>
-    class procedure Dismiss; static;
+    procedure Dismiss;
     /// <summary>Aus EditorViewModified: eine fremde Änderung verwirft einen sichtbaren Vorschlag.</summary>
-    class procedure EditorModified; static;
+    procedure EditorModified;
     /// <summary>Tab: den ganzen Rest schreiben.</summary>
-    class procedure AcceptAll; static;
+    procedure AcceptAll;
     /// <summary>Strg+→: das nächste Wort schreiben.</summary>
-    class procedure AcceptWord; static;
+    procedure AcceptWord;
     /// <summary>Esc: verwerfen und dem Anbieter melden.</summary>
-    class procedure Reject; static;
+    procedure Reject;
   end;
 
 implementation
@@ -174,90 +174,13 @@ uses
   Atlas.Plugin.Editor.Settings,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Snapshot,
-  Atlas.Plugin.Diagnostics.MainThread,
-  Atlas.ToolsApi.Editor.Navigation,
-  Atlas.IDE.Editor.Typing.Hosting.EnterWatch;
+  Atlas.ToolsApi.Editor.Navigation;
 
 const
   cHandlerName = 'GhostSuggestions';
 
-{ TAtlasIdeGhostSuggestions.TKeys }
-
-function TAtlasIdeGhostSuggestions.TKeys.WantsKey(AKey: Word; AShift: TShiftState): Boolean;
-begin
-  Result := Visible and (FRules <> nil) and AtSuggestion and (FRules.KeyOf(AKey, AShift) <> TAtlasGhostKey.None);
-end;
-
-procedure TAtlasIdeGhostSuggestions.TKeys.HandleKey(AKey: Word; AShift: TShiftState);
-var
-  mKey: TAtlasGhostKey;
-begin
-  mKey := TAtlasGhostKey.None;
-  if FRules <> nil then
-  begin
-    mKey := FRules.KeyOf(AKey, AShift);
-  end;
-  TAtlasGuard.Run(TAtlasFeature.LearnedSuggestions,
-    procedure
-    begin
-      case mKey of
-        TAtlasGhostKey.AcceptAll:
-          AcceptAll;
-        TAtlasGhostKey.AcceptWord:
-          AcceptWord;
-      else
-        Reject;
-      end;
-    end);
-end;
-
-{ TAtlasIdeGhostSuggestions.TEvents }
-
-procedure TAtlasIdeGhostSuggestions.TEvents.Tick(Sender: TObject);
-begin
-  FTimer.Enabled := False;
-  TAtlasGuard.Run(TAtlasFeature.LearnedSuggestions, Ask);
-end;
-
-procedure TAtlasIdeGhostSuggestions.TEvents.LocationClick(Sender: TObject);
-var
-  mIndex: Integer;
-  mLocations: TArray<TAtlasGhostLocation>;
-begin
-  mIndex := (Sender as TMenuItem).Tag;
-  mLocations := FShown.Proposal.Locations;
-  if (mIndex >= 0) and (mIndex <= High(mLocations)) then
-  begin
-    TAtlasGuard.Run(TAtlasFeature.LearnedSuggestions,
-      procedure
-      begin
-        TAtlasIdeNavigation.GoToLocation(mLocations[mIndex].FileName, mLocations[mIndex].Line, 0);
-      end);
-  end;
-end;
-
-{ TAtlasIdeGhostSuggestions }
-
-class function TAtlasIdeGhostSuggestions.Run(const AView: IOTAEditView): Boolean;
-begin
-  Result := False;
-  Dismiss;
-  if (FTimer = nil) or not CanAsk(AView) then
-  begin
-    Exit;
-  end;
-  FPending := AskedOf(AView, AView.CursorPos.Line - 1);
-  // Eine Zeile "/befehl" darüber gehört den Schnellbefehlen (#293).
-  if not FRules.Applies(FPending.PreviousText) or (Trim(FPending.PreviousText) = '') then
-  begin
-    FPending := Default(TAsked);
-    Exit;
-  end;
-  FTimer.Interval := TAtlasEditorSettings.Current.SuggestionsDelayMs;
-  FTimer.Enabled := True;
-end;
-
-class function TAtlasIdeGhostSuggestions.AskedOf(const AView: IOTAEditView; ALine: Integer): TAsked;
+/// <summary>Stand von AView für die leere Zeile ALine (0-basiert) und die Zeile darüber.</summary>
+function AskedOf(const AView: IOTAEditView; ALine: Integer): TAtlasIdeGhostSuggestions.TAsked;
 begin
   Result.FileName := AView.Buffer.FileName;
   Result.Line := ALine;
@@ -265,10 +188,12 @@ begin
   Result.PreviousText := TAtlasEditorBuffer.LineText(AView, ALine);
 end;
 
-class function TAtlasIdeGhostSuggestions.StillAt(const AView: IOTAEditView; const AAsked: TAsked;
+/// <summary>Steht die Schreibmarke von AView noch am Ende der leeren Zeile aus AAsked, Zeile darüber gleich?
+/// </summary>
+function StillAt(const AView: IOTAEditView; const AAsked: TAtlasIdeGhostSuggestions.TAsked;
   ACompareLine: Boolean): Boolean;
 var
-  mNow: TAsked;
+  mNow: TAtlasIdeGhostSuggestions.TAsked;
   mCursor: TOTAEditPos;
 begin
   Result := (AAsked.FileName <> '') and (AView <> nil) and (AView.Buffer <> nil) and
@@ -290,17 +215,8 @@ begin
   end;
 end;
 
-class function TAtlasIdeGhostSuggestions.CanAsk(const AView: IOTAEditView): Boolean;
-begin
-  Result := (FRules <> nil) and (AView <> nil) and (AView.Buffer <> nil) and not AView.Buffer.IsReadOnly and
-    FRules.IsSource(AView.Buffer.FileName);
-  if Result and Assigned(FBusy) then
-  begin
-    Result := not FBusy();
-  end;
-end;
-
-class function TAtlasIdeGhostSuggestions.ContextOf(const AView: IOTAEditView; const AAsked: TAsked):
+/// <summary>Kontext für die Anbieter: Datei, Zeile, ganzer Text und Einrückweite.</summary>
+function ContextOf(const AView: IOTAEditView; const AAsked: TAtlasIdeGhostSuggestions.TAsked):
   TAtlasGhostContext;
 begin
   Result.FileName := AAsked.FileName;
@@ -310,7 +226,102 @@ begin
   Result.InsertSpaces := True;
 end;
 
-class procedure TAtlasIdeGhostSuggestions.Ask;
+{ TAtlasIdeGhostSuggestions.TKeys }
+
+constructor TAtlasIdeGhostSuggestions.TKeys.Create(AOwner: TAtlasIdeGhostSuggestions);
+begin
+  inherited Create(cKeyPriority);
+  FOwner := AOwner;
+end;
+
+function TAtlasIdeGhostSuggestions.TKeys.WantsKey(AKey: Word; AShift: TShiftState): Boolean;
+begin
+  Result := FOwner.Visible and (FOwner.FRules <> nil) and FOwner.AtSuggestion and
+    (FOwner.FRules.KeyOf(AKey, AShift) <> TAtlasGhostKey.None);
+end;
+
+procedure TAtlasIdeGhostSuggestions.TKeys.HandleKey(AKey: Word; AShift: TShiftState);
+var
+  mKey: TAtlasGhostKey;
+begin
+  mKey := TAtlasGhostKey.None;
+  if FOwner.FRules <> nil then
+  begin
+    mKey := FOwner.FRules.KeyOf(AKey, AShift);
+  end;
+  TAtlasGuard.Run(TAtlasFeature.LearnedSuggestions,
+    procedure
+    begin
+      case mKey of
+        TAtlasGhostKey.AcceptAll:
+          FOwner.AcceptAll;
+        TAtlasGhostKey.AcceptWord:
+          FOwner.AcceptWord;
+      else
+        FOwner.Reject;
+      end;
+    end);
+end;
+
+{ TAtlasIdeGhostSuggestions }
+
+procedure TAtlasIdeGhostSuggestions.Tick(Sender: TObject);
+begin
+  FTimer.Enabled := False;
+  TAtlasGuard.Run(TAtlasFeature.LearnedSuggestions,
+    procedure
+    begin
+      Ask;
+    end);
+end;
+
+procedure TAtlasIdeGhostSuggestions.LocationClick(Sender: TObject);
+var
+  mIndex: Integer;
+  mLocations: TArray<TAtlasGhostLocation>;
+begin
+  mIndex := (Sender as TMenuItem).Tag;
+  mLocations := FShown.Proposal.Locations;
+  if (mIndex >= 0) and (mIndex <= High(mLocations)) then
+  begin
+    TAtlasGuard.Run(TAtlasFeature.LearnedSuggestions,
+      procedure
+      begin
+        TAtlasIdeNavigation.GoToLocation(mLocations[mIndex].FileName, mLocations[mIndex].Line, 0);
+      end);
+  end;
+end;
+
+function TAtlasIdeGhostSuggestions.Run(const AView: IOTAEditView): Boolean;
+begin
+  Result := False;
+  Dismiss;
+  if not CanAsk(AView) then
+  begin
+    Exit;
+  end;
+  FPending := AskedOf(AView, AView.CursorPos.Line - 1);
+  // Eine Zeile "/befehl" darüber gehört den Schnellbefehlen (#293).
+  if not FRules.Applies(FPending.PreviousText) or (Trim(FPending.PreviousText) = '') then
+  begin
+    FPending := Default(TAsked);
+    Exit;
+  end;
+  FTimer.Interval := TAtlasEditorSettings.Current.SuggestionsDelayMs;
+  FTimer.Enabled := True;
+end;
+
+function TAtlasIdeGhostSuggestions.CanAsk(const AView: IOTAEditView): Boolean;
+begin
+  Result := (FRules <> nil) and (AView <> nil) and (AView.Buffer <> nil) and not AView.Buffer.IsReadOnly and
+    FRules.IsSource(AView.Buffer.FileName);
+  if Result and Assigned(FBusy) then
+  begin
+    Result := not FBusy();
+  end;
+end;
+
+procedure TAtlasIdeGhostSuggestions.Ask;
 var
   mView: IOTAEditView;
   mAsked: TAsked;
@@ -324,7 +335,7 @@ begin
   mAsked := FPending;
   FPending := Default(TAsked);
   mView := TAtlasEditorBuffer.ActiveView;
-  if (FRequest = nil) or FRequest.Busy or not CanAsk(mView) or not StillAt(mView, mAsked, False) then
+  if FRequest.Busy or not CanAsk(mView) or not StillAt(mView, mAsked, False) then
   begin
     Exit;
   end;
@@ -362,7 +373,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeGhostSuggestions.Start(const AAsked: TAsked; const AWorks: TArray<TAtlasGhostWork>;
+procedure TAtlasIdeGhostSuggestions.Start(const AAsked: TAsked; const AWorks: TArray<TAtlasGhostWork>;
   const AProviders: TArray<IAtlasGhostProvider>);
 var
   mAsked: TAsked;
@@ -423,12 +434,13 @@ begin
     end);
 end;
 
-class procedure TAtlasIdeGhostSuggestions.Answered(const AAsked: TAsked; const AProvider: IAtlasGhostProvider;
+procedure TAtlasIdeGhostSuggestions.Answered(const AAsked: TAsked; const AProvider: IAtlasGhostProvider;
   const AProposal: TAtlasGhostProposal);
 var
   mView: IOTAEditView;
   mBlock, mLineBreak, mText: string;
   mWritten: Integer;
+  mAlive: IAtlasRequestAlive;
 begin
   mView := TAtlasEditorBuffer.ActiveView;
   if Visible or (Length(AProposal.Lines) = 0) or not StillAt(mView, AAsked, True) or
@@ -460,15 +472,19 @@ begin
   ShowGhost;
   if Assigned(FStatus) then
   begin
+    mAlive := FAlive;
     FStatus(AProposal.StatusText, AProposal.Hint,
       procedure(APoint: TPoint)
       begin
-        StatusClick(APoint);
+        if mAlive.Alive then
+        begin
+          StatusClick(APoint);
+        end;
       end);
   end;
 end;
 
-class procedure TAtlasIdeGhostSuggestions.ShowGhost;
+procedure TAtlasIdeGhostSuggestions.ShowGhost;
 begin
   if FPreview = nil then
   begin
@@ -477,12 +493,12 @@ begin
   FPreview.Show(FShown.FileName, FShown.Line, FShown.Column, FShown.Ghost.Display);
 end;
 
-class function TAtlasIdeGhostSuggestions.AtSuggestion: Boolean;
+function TAtlasIdeGhostSuggestions.AtSuggestion: Boolean;
 begin
   Result := TAtlasEditorBuffer.CursorAt(FShown.FileName, FShown.Line, FShown.Column);
 end;
 
-class procedure TAtlasIdeGhostSuggestions.WriteAtCursor(const AText: string);
+procedure TAtlasIdeGhostSuggestions.WriteAtCursor(const AText: string);
 var
   mView: IOTAEditView;
   mBuffer: IOTAEditBuffer;
@@ -490,6 +506,7 @@ var
   mLine, mCharacter, mTabWidth, mStart: Integer;
   mLines: TArray<string>;
   mTarget: TOTAEditPos;
+  mAlive: IAtlasRequestAlive;
 begin
   mView := TAtlasEditorBuffer.ActiveView;
   mBuffer := mView.Buffer;
@@ -522,14 +539,18 @@ begin
   FShown.Line := mTarget.Line;
   FShown.Column := mTarget.Col;
   // Die Änderung kommt über EditorViewModified, danach gilt jede Änderung wieder als fremd.
+  mAlive := FAlive;
   TAtlasMainThread.ForceQueue(TAtlasFeature.LearnedSuggestions,
     procedure
     begin
-      FOwnWrite := False;
+      if mAlive.Alive then
+      begin
+        FOwnWrite := False;
+      end;
     end);
 end;
 
-class procedure TAtlasIdeGhostSuggestions.Finish;
+procedure TAtlasIdeGhostSuggestions.Finish;
 var
   mView: IOTAEditView;
   mTarget: TOTAEditPos;
@@ -560,15 +581,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeGhostSuggestions.ClearStatus;
-begin
-  if Assigned(FStatus) then
-  begin
-    FStatus('', '', nil);
-  end;
-end;
-
-class procedure TAtlasIdeGhostSuggestions.StatusClick(APoint: TPoint);
+procedure TAtlasIdeGhostSuggestions.StatusClick(APoint: TPoint);
 var
   mIndex: Integer;
   mItem: TMenuItem;
@@ -585,53 +598,43 @@ begin
     mItem.Caption := FRules.EvidenceText(FShown.Proposal.Locations[mIndex].FileName,
       FShown.Proposal.Locations[mIndex].Line);
     mItem.Tag := mIndex;
-    mItem.OnClick := FEvents.LocationClick;
+    mItem.OnClick := LocationClick;
     FMenu.Items.Add(mItem);
   end;
   FMenu.Popup(APoint.X, APoint.Y);
 end;
 
-/// <summary>AProvider meldet sich ab: sein Vorschlag weg, eine laufende Anfrage abwarten.</summary>
-procedure ProviderRemoving(const AProvider: IAtlasGhostProvider);
+procedure TAtlasIdeGhostSuggestions.ProviderRemoving(const AProvider: IAtlasGhostProvider);
 begin
-  if TAtlasIdeGhostSuggestions.FShown.Provider = AProvider then
+  if FShown.Provider = AProvider then
   begin
-    TAtlasIdeGhostSuggestions.Dismiss;
+    Dismiss;
   end;
-  if (TAtlasIdeGhostSuggestions.FRequest <> nil) and TAtlasIdeGhostSuggestions.FRequest.Busy then
+  if FRequest.Busy then
   begin
     // Der Destruktor wartet den Thread ab und verwirft den Abschluss; danach eine neue Anfrage.
-    FreeAndNil(TAtlasIdeGhostSuggestions.FRequest);
-    TAtlasIdeGhostSuggestions.FRequest := TAtlasBackgroundRequest.Create(TAtlasFeature.LearnedSuggestions);
+    FreeAndNil(FRequest);
+    FRequest := TAtlasBackgroundRequest.Create(TAtlasFeature.LearnedSuggestions);
   end;
 end;
 
-class procedure TAtlasIdeGhostSuggestions.Install(const ABusy: TFunc<Boolean>; const AStatus: TAtlasGhostStatus;
-  const AProviders: TAtlasGhostProviderAccess; const ARules: IAtlasGhostRules; const APreview: IAtlasEditorPreview);
+constructor TAtlasIdeGhostSuggestions.Create(AWatch: TAtlasEnterWatch; const ABusy: TFunc<Boolean>;
+  const AStatus: TAtlasGhostStatus; const AProviders: TAtlasGhostProviderAccess; const ARules: IAtlasGhostRules;
+  const APreview: IAtlasEditorPreview);
 begin
+  inherited Create;
+  FAlive := TAtlasRequestAlive.Create;
+  FWatch := AWatch;
   FBusy := ABusy;
   FStatus := AStatus;
   FProviders := AProviders;
   FRules := ARules;
   FPreview := APreview;
-  if FKeys = nil then
-  begin
-    FKeys := TKeys.Create(cKeyPriority);
-  end;
-  if FEvents = nil then
-  begin
-    FEvents := TEvents.Create;
-  end;
-  if FTimer = nil then
-  begin
-    FTimer := TTimer.Create(nil);
-    FTimer.Enabled := False;
-    FTimer.OnTimer := FEvents.Tick;
-  end;
-  if FRequest = nil then
-  begin
-    FRequest := TAtlasBackgroundRequest.Create(TAtlasFeature.LearnedSuggestions);
-  end;
+  FKeys := TKeys.Create(Self);
+  FTimer := TTimer.Create(nil);
+  FTimer.Enabled := False;
+  FTimer.OnTimer := Tick;
+  FRequest := TAtlasBackgroundRequest.Create(TAtlasFeature.LearnedSuggestions);
   if Assigned(FProviders.Watch) then
   begin
     FProviders.Watch(
@@ -640,7 +643,7 @@ begin
         ProviderRemoving(AProvider);
       end);
   end;
-  TAtlasEnterWatch.Add(cHandlerName,
+  FWatch.Add(cHandlerName,
     function: Boolean
     begin
       Result := Enabled;
@@ -651,9 +654,16 @@ begin
     end);
 end;
 
-class procedure TAtlasIdeGhostSuggestions.Uninstall;
+destructor TAtlasIdeGhostSuggestions.Destroy;
 begin
-  TAtlasEnterWatch.Remove(cHandlerName);
+  if FAlive <> nil then
+  begin
+    FAlive.Kill;
+  end;
+  if FWatch <> nil then
+  begin
+    FWatch.Remove(cHandlerName);
+  end;
   if Assigned(FProviders.Watch) then
   begin
     FProviders.Watch(nil);
@@ -667,27 +677,22 @@ begin
   FreeAndNil(FRequest);
   FreeAndNil(FTimer);
   FreeAndNil(FMenu);
-  FreeAndNil(FEvents);
   FreeAndNil(FKeys);
-  FPreview := nil;
-  FBusy := nil;
-  FStatus := nil;
-  FProviders := Default(TAtlasGhostProviderAccess);
-  FRules := nil;
+  inherited;
 end;
 
-class function TAtlasIdeGhostSuggestions.Enabled: Boolean;
+function TAtlasIdeGhostSuggestions.Enabled: Boolean;
 begin
   Result := (FRules <> nil) and Assigned(FProviders.AnyEnabled) and TAtlasEditorSettings.Current.Enabled and
     FProviders.AnyEnabled();
 end;
 
-class function TAtlasIdeGhostSuggestions.Visible: Boolean;
+function TAtlasIdeGhostSuggestions.Visible: Boolean;
 begin
   Result := FShown.FileName <> '';
 end;
 
-class procedure TAtlasIdeGhostSuggestions.Dismiss;
+procedure TAtlasIdeGhostSuggestions.Dismiss;
 begin
   if FTimer <> nil then
   begin
@@ -711,10 +716,13 @@ begin
   begin
     FPreview.Clear;
   end;
-  ClearStatus;
+  if Assigned(FStatus) then
+  begin
+    FStatus('', '', nil);
+  end;
 end;
 
-class procedure TAtlasIdeGhostSuggestions.EditorModified;
+procedure TAtlasIdeGhostSuggestions.EditorModified;
 begin
   if Visible and FOwnWrite and AtSuggestion then
   begin
@@ -728,7 +736,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeGhostSuggestions.AcceptAll;
+procedure TAtlasIdeGhostSuggestions.AcceptAll;
 begin
   if not Visible or not AtSuggestion then
   begin
@@ -739,7 +747,7 @@ begin
   Finish;
 end;
 
-class procedure TAtlasIdeGhostSuggestions.AcceptWord;
+procedure TAtlasIdeGhostSuggestions.AcceptWord;
 var
   mWord: string;
 begin
@@ -760,7 +768,7 @@ begin
   TAtlasEditorBuffer.ActiveView.Paint;
 end;
 
-class procedure TAtlasIdeGhostSuggestions.Reject;
+procedure TAtlasIdeGhostSuggestions.Reject;
 var
   mProvider: IAtlasGhostProvider;
   mProposal: TAtlasGhostProposal;

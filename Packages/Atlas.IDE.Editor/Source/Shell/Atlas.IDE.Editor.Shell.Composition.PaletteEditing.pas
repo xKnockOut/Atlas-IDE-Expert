@@ -99,12 +99,13 @@ end;
 
 function CompleteStatementVisible: Boolean;
 begin
-  Result := TAtlasIdeStatementCompletion.Enabled;
+  // Ohne Anmeldung des Features fehlt der Befehl.
+  Result := Assigned(TAtlasEditorFeatureActions.Typing.CompleteStatement) and TAtlasIdeStatementCompletion.Enabled;
 end;
 
 procedure CompleteStatement;
 begin
-  TAtlasIdeStatementCompletion.Run;
+  TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.Typing.CompleteStatement);
 end;
 
 function PasteAsVisible: Boolean;
@@ -134,7 +135,7 @@ end;
 
 procedure ToggleBlockComment;
 begin
-  TAtlasIdeBlockComment.Run;
+  TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.Typing.ToggleBlockComment);
 end;
 
 function NewLineAroundVisible: Boolean;
@@ -144,12 +145,12 @@ end;
 
 procedure NewLineBelow;
 begin
-  TAtlasIdeNewLine.Run(TAtlasNewLineDirection.Below);
+  TAtlasEditorFeatureActions.Typing.RunNewLine(TAtlasNewLineDirection.Below);
 end;
 
 procedure NewLineAbove;
 begin
-  TAtlasIdeNewLine.Run(TAtlasNewLineDirection.Above);
+  TAtlasEditorFeatureActions.Typing.RunNewLine(TAtlasNewLineDirection.Above);
 end;
 
 function InsertTemplateVisible: Boolean;
@@ -391,7 +392,7 @@ end;
 
 procedure ShowLearnedSuggestions;
 begin
-  TAtlasIdeLearnedSuggestions.ShowPatterns;
+  TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.Typing.ShowLearned);
 end;
 
 procedure AddEditingCommands(var AList: TAtlasEditorCommandList);
