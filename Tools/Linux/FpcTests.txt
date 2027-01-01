@@ -672,6 +672,7 @@ Atlas.VersionControl.Repository.Null.Tests
 Atlas.VersionControl.Repository.Providers.Branches.Tests
 Atlas.VersionControl.Repository.ServerCheck.Tests
 Atlas.VersionControl.Repository.ToolCheck.Tests
+Atlas.VersionControl.Repository.LentRunner.Tests
 Atlas.VersionControl.Repository.WorkingCopies.Tests
 # Core
 Core.AffectedTests.Tests

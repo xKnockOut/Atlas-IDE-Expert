@@ -22,6 +22,11 @@ type
     ToolMissing: TProc<TAtlasVcsKind>;
     /// <summary>Ordner und Befehlszeile der geöffneten Konsolen.</summary>
     Logins: string;
+    /// <summary>Läufer aus dem letzten Aufruf von Open, so lange gehalten wie von einer Umsetzung in einem anderen Modul.
+    /// </summary>
+    Held: IAtlasVcsRunner;
+    /// <summary>Lebende Prozessläufer des Moduls.</summary>
+    AliveRunners: Integer;
     /// <summary>Gilt die .atlas?</summary>
     TeamWanted: Boolean;
     /// <summary>Zugänge des Kerns, die hierher melden; AFolder enthält settings.json.</summary>
@@ -62,6 +67,13 @@ type
     /// <summary>Stop nimmt die Meldung zurück; danach startet nichts mehr, Ordner lassen sich weiter öffnen.</summary>
     [Test]
     procedure StopReleasesTheBackend;
+    /// <summary>Stop gibt den Läufer des Moduls frei, auch wenn ein anderes Modul die Umsetzung noch hält: Nach dem
+    /// Entladen ergab ihre Freigabe eine Zugriffsverletzung.</summary>
+    [Test]
+    procedure StopTakesBackTheRunner;
+    /// <summary>Freigeben nimmt auch einen Läufer zurück, der erst nach Stop verliehen wurde.</summary>
+    [Test]
+    procedure FreeingTakesBackALateRunner;
     /// <summary>Nach Stop läuft der Dienst mit Start wieder an.</summary>
     [Test]
     procedure StartsAgainAfterStop;
@@ -85,6 +97,7 @@ implementation
 
 uses
   System.IOUtils,
+  Atlas.Tests.LifeToken,
   Atlas.Tests.TempFolder,
   Atlas.VersionControl.Repository.Composition,
   Atlas.VersionControl.Repository.Tools,
@@ -93,13 +106,23 @@ uses
 type
   /// <summary>Prozessläufer, der nichts startet.</summary>
   TIdleRunner = class(TInterfacedObject, IAtlasVcsRunner)
+  private
+    FToken: IInterface;
   public
+    /// <summary>AToken lebt so lange wie der Läufer.</summary>
+    constructor Create(const AToken: IInterface);
     /// <inheritdoc/>
     function Run(const AExecutable: string; const AArguments: TArray<string>; const AWorkingDir: string;
       ATimeoutMs: Cardinal): TAtlasVcsRunResult;
   end;
 
 { TIdleRunner }
+
+constructor TIdleRunner.Create(const AToken: IInterface);
+begin
+  inherited Create;
+  FToken := AToken;
+end;
 
 function TIdleRunner.Run(const AExecutable: string; const AArguments: TArray<string>; const AWorkingDir: string;
   ATimeoutMs: Cardinal): TAtlasVcsRunResult;
@@ -123,13 +146,14 @@ begin
       begin
         Runners := Runners + 'ohne;';
       end;
-      Result := TIdleRunner.Create;
+      Result := TIdleRunner.Create(TLifeToken.New(@AliveRunners));
     end;
   Result.Open :=
     function(const APath: string; AProvider: TAtlasVcsProvider; const ARunner: IAtlasVcsRunner;
       ATimeoutMs: Cardinal): IAtlasVersionControl
     begin
       Opened := Opened + Format('%s %d %d;', [ExtractFileName(APath), Ord(AProvider), ATimeoutMs]);
+      Held := ARunner;
       // Leere Umsetzung: keine Arbeitskopie, kein Prozess.
       Result := TAtlasVersionControl.Open(APath, TAtlasVcsProvider.Off, ARunner);
     end;
@@ -251,6 +275,26 @@ begin
   Assert.IsFalse(FEngine.Run(nil, nil));
   FEngine.ForFolder(FFolder, 1000);
   Assert.AreEqual('Abbruch;ohne;', FProbe.Runners);
+end;
+
+procedure TAtlasVcsEngineTests.StopTakesBackTheRunner;
+begin
+  FEngine.Start(nil);
+  FEngine.ForFolder(FFolder, 1000);
+  Assert.AreEqual(1, FProbe.AliveRunners, 'verliehen');
+  FEngine.Stop;
+  Assert.AreEqual(0, FProbe.AliveRunners, 'zurückgenommen');
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Cancelled, FProbe.Held.Run('git', nil, FFolder, 1000).Outcome);
+end;
+
+procedure TAtlasVcsEngineTests.FreeingTakesBackALateRunner;
+begin
+  FEngine.Start(nil);
+  FEngine.Stop;
+  FEngine.ForFolder(FFolder, 1000);
+  Assert.AreEqual(1, FProbe.AliveRunners, 'verliehen');
+  FEngine := nil;
+  Assert.AreEqual(0, FProbe.AliveRunners, 'zurückgenommen');
 end;
 
 procedure TAtlasVcsEngineTests.StartsAgainAfterStop;

@@ -40,8 +40,10 @@ interface
 
 uses
   System.SysUtils,
+  System.SyncObjs,
   System.Generics.Collections,
   Atlas.VersionControl.Repository.Contract,
+  Atlas.VersionControl.Repository.LentRunner,
   Atlas.Plugin.Diagnostics.BackgroundJobs,
   Atlas.Plugin.Projects.Contract.VersionControl,
   Atlas.IDE.VersionControl.Framework.Projects.Mappings,
@@ -63,12 +65,21 @@ type
     FWorker: TAtlasBackgroundJobs;
     /// <summary>Prozessläufer, der beim Entladen abbricht; nil vor Start und nach Stop.</summary>
     FRunner: IAtlasVcsRunner;
+    /// <summary>Schützt FLent: ForFolder läuft auch im Hintergrund.</summary>
+    FLentLock: TCriticalSection;
+    /// <summary>Läufer aller herausgegebenen Umsetzungen. Andere Module halten sie länger, als dieses geladen ist; Stop
+    /// nimmt ihnen deshalb den Läufer mit dem Code dieses Moduls.</summary>
+    FLent: IAtlasVcsLentRunner;
     /// <summary>Serverzugang je Ordner, nur in dieser Sitzung (#1287); nur im Hauptthread.</summary>
     FServerStates: TDictionary<string, TAtlasVcsServerCheck>;
     /// <summary>Fragt, ob die .atlas gilt; vor dem ersten Start nein. Nur im Hauptthread.</summary>
     procedure ReadTeamSwitch;
     /// <summary>git bzw. svn fehlt: eine Zeile im Protokoll und in der Meldungsansicht; aus jedem Thread.</summary>
     procedure ToolMissing(AKind: TAtlasVcsKind);
+    /// <summary>Läufer für eine Umsetzung, die das Modul verlässt; nach Stop einer ohne Abbruch.</summary>
+    function LentRunner: IAtlasVcsRunner;
+    /// <summary>Nimmt den verliehenen Läufer zurück; der nächste Aufruf von LentRunner verleiht einen neuen.</summary>
+    procedure TakeBackRunner;
     /// <summary>Umsetzung für AFolder mit der Art AProvider; nil vor dem ersten Start.</summary>
     function OpenFolder(const AFolder: string; AProvider: TAtlasVcsProvider;
       ATimeoutMs: Cardinal): IAtlasVersionControl;
@@ -143,6 +154,7 @@ constructor TAtlasVcsEngine.Create(const ABackend: TAtlasIdeVcsBackend);
 begin
   inherited Create;
   FBackend := ABackend;
+  FLentLock := TCriticalSection.Create;
   FSettings := TAtlasVcsSettingsCache.Create(ABackend.SettingsFile);
   FServerStates := TDictionary<string, TAtlasVcsServerCheck>.Create;
 end;
@@ -152,6 +164,7 @@ begin
   Stop;
   FServerStates.Free;
   FSettings.Free;
+  FLentLock.Free;
   inherited Destroy;
 end;
 
@@ -191,6 +204,42 @@ begin
   end;
   FreeAndNil(FWorker);
   FRunner := nil;
+  TakeBackRunner;
+end;
+
+procedure TAtlasVcsEngine.TakeBackRunner;
+begin
+  FLentLock.Enter;
+  try
+    if FLent <> nil then
+    begin
+      FLent.TakeBack;
+    end;
+    FLent := nil;
+  finally
+    FLentLock.Leave;
+  end;
+end;
+
+function TAtlasVcsEngine.LentRunner: IAtlasVcsRunner;
+var
+  mRunner: IAtlasVcsRunner;
+begin
+  FLentLock.Enter;
+  try
+    if FLent = nil then
+    begin
+      mRunner := FRunner;
+      if mRunner = nil then
+      begin
+        mRunner := FBackend.NewRunner(nil);
+      end;
+      FLent := TAtlasVcsLentRunner.Create(mRunner);
+    end;
+    Result := FLent;
+  finally
+    FLentLock.Leave;
+  end;
 end;
 
 function TAtlasVcsEngine.Provider: TAtlasVcsProvider;
@@ -230,7 +279,6 @@ end;
 function TAtlasVcsEngine.OpenFolder(const AFolder: string; AProvider: TAtlasVcsProvider;
   ATimeoutMs: Cardinal): IAtlasVersionControl;
 var
-  mRunner: IAtlasVcsRunner;
   mTimeoutMs: Cardinal;
 begin
   Result := nil;
@@ -238,17 +286,12 @@ begin
   begin
     Exit;
   end;
-  mRunner := FRunner;
-  if mRunner = nil then
-  begin
-    mRunner := FBackend.NewRunner(nil);
-  end;
   mTimeoutMs := ATimeoutMs;
   if mTimeoutMs = 0 then
   begin
     mTimeoutMs := FSettings.Current.TimeoutMs;
   end;
-  Result := FBackend.Open(AFolder, AProvider, mRunner, mTimeoutMs);
+  Result := FBackend.Open(AFolder, AProvider, LentRunner, mTimeoutMs);
 end;
 
 procedure TAtlasVcsEngine.ToolMissing(AKind: TAtlasVcsKind);
@@ -278,6 +321,8 @@ begin
   ReadTeamSwitch;
   if FRunner = nil then
   begin
+    // Nach einem Stop kann ein Läufer ohne Abbruch verliehen sein.
+    TakeBackRunner;
     FRunner := FBackend.NewRunner(
       function: Boolean
       begin
