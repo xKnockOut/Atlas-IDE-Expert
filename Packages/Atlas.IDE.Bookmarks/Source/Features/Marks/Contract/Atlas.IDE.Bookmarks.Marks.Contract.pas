@@ -18,6 +18,7 @@ uses
   System.SysUtils,
   System.Types,
   Atlas.IDE.Base.Foundation.IssueHandoff,
+  Atlas.Plugin.ActivityBar.Contract,
   Atlas.Plugin.Editor.Contract,
   Atlas.Plugin.Status.Contract;
 
@@ -265,6 +266,9 @@ type
     function ShowWindow: Boolean;
     /// <summary>Seitenfenster verstecken, falls es angelegt ist.</summary>
     procedure HideWindow;
+    /// <summary>Seitenfenster auf der Seite ASide einer Aktivitätsleiste andocken (#3055); nichts ohne Fenster.
+    /// </summary>
+    procedure DockWindow(ASide: TAtlasActivitySide);
     /// <summary>IDE-Thema auf das Seitenfenster anwenden.</summary>
     procedure ThemeWindow;
     /// <summary>Inhalt des Seitenfensters: Datei im oberen Editor („nur diese Datei“), Lesezeichen, Fußzeile;

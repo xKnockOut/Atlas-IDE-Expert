@@ -141,7 +141,6 @@
         <DCCReference Include="Source\Features\Marks\Internals\Atlas.IDE.Bookmarks.Marks.Internals.NoteReminderService.pas"/>
         <DCCReference Include="Source\Features\Marks\Internals\Atlas.IDE.Bookmarks.Marks.Internals.Service.pas"/>
         <DCCReference Include="Source\Features\Marks\Internals\Atlas.IDE.Bookmarks.Marks.Internals.QuickService.pas"/>
-        <DCCReference Include="Source\Features\Marks\Hosting\Atlas.IDE.Bookmarks.Marks.Hosting.Window.pas"/>
         <DCCReference Include="Source\Features\Marks\Hosting\Atlas.IDE.Bookmarks.Marks.Hosting.NoteGutter.pas"/>
         <DCCReference Include="Source\Features\Marks\Internals\Atlas.IDE.Bookmarks.Marks.Internals.NoteService.pas"/>
         <DCCReference Include="Source\Features\Marks\Hosting\Atlas.IDE.Bookmarks.Marks.Hosting.Dialog.pas"/>

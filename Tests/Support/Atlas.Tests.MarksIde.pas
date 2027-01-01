@@ -7,6 +7,7 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.Plugin.ActivityBar.Contract,
   Atlas.IDE.Bookmarks.Marks.Contract;
 
 type
@@ -54,6 +55,7 @@ type
     function WindowOpen: Boolean;
     function ShowWindow: Boolean;
     procedure HideWindow;
+    procedure DockWindow(ASide: TAtlasActivitySide);
     procedure ThemeWindow;
     procedure FillWindow(const ACurrentFile: string; const AMarks: TArray<TAtlasBookmarkView>;
       const APlace, ASelectId: string);
@@ -205,6 +207,10 @@ begin
 end;
 
 procedure TTestMarksIde.HideWindow;
+begin
+end;
+
+procedure TTestMarksIde.DockWindow(ASide: TAtlasActivitySide);
 begin
 end;
 
