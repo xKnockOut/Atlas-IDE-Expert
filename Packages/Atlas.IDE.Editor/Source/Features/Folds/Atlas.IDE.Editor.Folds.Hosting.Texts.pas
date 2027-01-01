@@ -4,7 +4,7 @@
 /// deutsch und englisch. Dazu „Große Blöcke einklappen“ (#2795, editor.blockFolds): Befehle und Meldungen. Die Texte
 /// der Optionsseite stehen in Atlas.IDE.Editor.Shell.Texts (Abschnitt des Moduls). Eigene Tabelle, weil
 /// Atlas.Plugin.Localization.Strings über der Grenze der Unitlänge liegt.</remarks>
-unit Atlas.IDE.Editor.Shell.Texts.Folds;
+unit Atlas.IDE.Editor.Folds.Hosting.Texts;
 
 interface
 
@@ -44,6 +44,6 @@ begin
 end;
 
 initialization
-  TAtlasTextLanguage.AddTable('Atlas.IDE.Editor.Shell.Texts.Folds', cTexts);
+  TAtlasTextLanguage.AddTable('Atlas.IDE.Editor.Folds.Hosting.Texts', cTexts);
 
 end.

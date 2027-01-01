@@ -13,6 +13,7 @@ interface
 uses
   System.SysUtils,
   ToolsAPI,
+  Atlas.ToolsApi.Editor.CommandView,
   Atlas.Plugin.Lsp.TextChanges,
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Completion.SnippetFormat,
@@ -29,26 +30,14 @@ type
   /// <summary>Befunde einer Datei (#509).</summary>
   TAtlasProblemsOfFunc = reference to function(const AFileName: string): TArray<TAtlasProblem>;
 
-  /// <summary>Die obere Editoransicht mit ihren Zeilen und der Schreibmarke als Zeichenindex.</summary>
-  TAtlasEditorCaret = record
-    View: IOTAEditView;
-    Text: string;
-    Lines: TArray<string>;
-    TabWidth: Integer;
-    /// <summary>Zeile der Schreibmarke, 0-basiert.</summary>
-    Row: Integer;
-    /// <summary>Zeichenindex der Schreibmarke in ihrer Zeile.</summary>
-    Character: Integer;
-  end;
-
   /// <summary>Stand und Hilfen der Editorbefehle.</summary>
   TAtlasEditorCommandContext = class
   protected const
     // Code-Aktionen und Befehle des Servers; Befehle können projektweit arbeiten.
     cCommandTimeoutMs = 30000;
   protected class var
-    FSessionOf: TFunc<TLspSession>;
-    FMessage: TProc<string>;
+    /// <summary>Sitzung, Meldungszeile und obere Ansicht aus Install.</summary>
+    FView: TAtlasEditorCommandView;
     /// <summary>Letzter Auslöser eines Schnellbefehls; gegen wiederholtes Fragen an derselben Stelle.</summary>
     FLastSlash: string;
     /// <summary>Cursor beim ersten Erweitern der Auswahl.</summary>
@@ -108,10 +97,7 @@ type
 implementation
 
 uses
-  Atlas.Text.Lines,
-  Atlas.Plugin.Localization.Strings,
   Atlas.ToolsApi.Editor.Buffer,
-  Atlas.Plugin.Notifications.MessageSink,
   Atlas.Plugin.Editor.Settings,
   Atlas.Plugin.Editor.LineTracking,
   Atlas.ToolsApi.EditorLines.Tracker,
@@ -120,13 +106,6 @@ uses
   Atlas.IDE.Editor.Refactoring.Providers.Commands,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions;
-
-/// <summary>Zeile und Spalte des Editors (1-basiert) als Position des Servers.</summary>
-function LspPosition(const ALines: TArray<string>; ARow, AColumn, ATabWidth: Integer): TLspTextPosition;
-begin
-  Result := TLspTextPosition.Create(ARow - 1,
-    TLspSession.ColumnToIndex(TTextLines.LineAt(ALines, ARow - 1), AColumn, ATabWidth));
-end;
 
 /// <summary>Platzhalter-Modus in der aktiven Ansicht, wenn sie die Datei zeigt (nach „Überladung anlegen“).</summary>
 function PlaceholdersInFile(const APlaceholders: TAtlasPlaceholdersProc): TAtlasRefactoringPlaceholdersProc;
@@ -148,12 +127,12 @@ end;
 
 class function TAtlasEditorCommandContext.Session: TLspSession;
 begin
-  Result := TLspSession.From(FSessionOf);
+  Result := FView.Session;
 end;
 
 class procedure TAtlasEditorCommandContext.Say(const AText: string);
 begin
-  TAtlasMessageSink.Create(FMessage).Say(AText);
+  FView.Say(AText);
 end;
 
 class function TAtlasEditorCommandContext.Refactorings: IAtlasRefactoringCommands;
@@ -199,96 +178,31 @@ end;
 
 class function TAtlasEditorCommandContext.Current(out AView: IOTAEditView; out AFileName: string;
   out ALines: TArray<string>; out ASelection: TLspRange): Boolean;
-var
-  mRunning: TLspSession;
-  mText: string;
-  mBlock: IOTAEditBlock;
-  mCursor: TOTAEditPos;
-  mTabWidth: Integer;
 begin
-  Result := False;
-  AFileName := '';
-  ALines := nil;
-  ASelection := Default(TLspRange);
-  AView := nil;
-  mRunning := Session;
-  if mRunning = nil then
-  begin
-    Say(TAtlasStrings.Text(TAtlasTextId.MenuIndexNoServer));
-    Exit;
-  end;
-  AView := TAtlasEditorBuffer.TopSourceView;
-  if AView = nil then
-  begin
-    Say(TAtlasStrings.Text(TAtlasTextId.ResultsNothing));
-    Exit;
-  end;
-  AFileName := AView.Buffer.FileName;
-  mText := TAtlasEditorBuffer.Text(AView.Buffer);
-  mRunning.Sync(AFileName, mText);
-  ALines := mText.Split([#13#10, #10]);
-  mTabWidth := TAtlasEditorBuffer.TabWidth(AView.Buffer);
-  mCursor := AView.CursorPos;
-  ASelection.StartPos := LspPosition(ALines, mCursor.Line, mCursor.Col, mTabWidth);
-  ASelection.EndPos := ASelection.StartPos;
-  mBlock := AView.Block;
-  if (mBlock <> nil) and mBlock.IsValid and (mBlock.Size > 0) then
-  begin
-    ASelection.StartPos := LspPosition(ALines, mBlock.StartingRow, mBlock.StartingColumn, mTabWidth);
-    ASelection.EndPos := LspPosition(ALines, mBlock.EndingRow, mBlock.EndingColumn, mTabWidth);
-  end;
-  Result := True;
+  Result := FView.Current(AView, AFileName, ALines, ASelection);
 end;
 
 class function TAtlasEditorCommandContext.Caret(out ACaret: TAtlasEditorCaret): Boolean;
-var
-  mCursor: TOTAEditPos;
 begin
-  ACaret := Default(TAtlasEditorCaret);
-  ACaret.View := TAtlasEditorBuffer.TopSourceView;
-  Result := ACaret.View <> nil;
-  if not Result then
-  begin
-    Exit;
-  end;
-  ACaret.Text := TAtlasEditorBuffer.Text(ACaret.View.Buffer);
-  ACaret.Lines := ACaret.Text.Split([#13#10, #10]);
-  ACaret.TabWidth := TAtlasEditorBuffer.TabWidth(ACaret.View.Buffer);
-  mCursor := ACaret.View.CursorPos;
-  ACaret.Row := mCursor.Line - 1;
-  ACaret.Character := TLspSession.ColumnToIndex(TTextLines.LineAt(ACaret.Lines, mCursor.Line - 1), mCursor.Col,
-    ACaret.TabWidth);
+  Result := TAtlasEditorCommandView.Caret(ACaret);
 end;
 
 class function TAtlasEditorCommandContext.EditPos(const ALines: TArray<string>; const APosition: TLspTextPosition;
   ATabWidth: Integer): TOTAEditPos;
 begin
-  Result.Line := APosition.Line + 1;
-  Result.Col := TLspSession.IndexToColumn(TTextLines.LineAt(ALines, APosition.Line), APosition.Character, ATabWidth);
+  Result := TAtlasEditorCommandView.EditPos(ALines, APosition, ATabWidth);
 end;
 
 class procedure TAtlasEditorCommandContext.Select(const AView: IOTAEditView; const ALines: TArray<string>;
   const ARange: TLspRange);
-var
-  mTabWidth: Integer;
 begin
-  mTabWidth := TAtlasEditorBuffer.TabWidth(AView.Buffer);
-  AView.Block.Style := btNonInclusive;
-  AView.CursorPos := EditPos(ALines, ARange.StartPos, mTabWidth);
-  // Anfang markieren, Cursor ans Ende, Ende markieren: Der Cursor steht danach am Ende der Auswahl.
-  AView.Block.BeginBlock;
-  AView.CursorPos := EditPos(ALines, ARange.EndPos, mTabWidth);
-  AView.Block.EndBlock;
-  AView.MoveViewToCursor;
-  AView.Paint;
+  TAtlasEditorCommandView.Select(AView, ALines, ARange);
 end;
 
 class procedure TAtlasEditorCommandContext.MoveCaret(const ACaret: TAtlasEditorCaret;
   const APosition: TLspTextPosition);
 begin
-  ACaret.View.CursorPos := EditPos(ACaret.Lines, APosition, ACaret.TabWidth);
-  ACaret.View.MoveViewToCursor;
-  ACaret.View.Paint;
+  TAtlasEditorCommandView.MoveCaret(ACaret, APosition);
 end;
 
 end.

@@ -3,8 +3,9 @@
 /// <remarks>
 /// Vertrag des Features Faltungen (#1814, editor.regionFolds): Typen der Regionen, die Rechnung als Interface für
 /// das Hosting (IAtlasRegionFolds) und die Befehle als Methodenreferenzen für Menü und Befehle
-/// (TAtlasRegionFoldActions). Die Rechnung steht in Atlas.IDE.Editor.Folds.Internals.Regions, die Composition des
-/// Features reicht sie dem Hosting.</remarks>
+/// (TAtlasRegionFoldActions, TAtlasBlockFoldActions). Die Rechnung steht in
+/// Atlas.IDE.Editor.Folds.Internals.Regions, die Composition des Features reicht sie dem Hosting; die der großen
+/// Blöcke steht in Atlas.IDE.Editor.Folds.Contract.Blocks.</remarks>
 unit Atlas.IDE.Editor.Folds.Contract;
 
 interface
@@ -61,6 +62,21 @@ type
     function IsEnabled: Boolean;
   end;
 
+  /// <summary>Befehle „Große Blöcke einklappen“ (#2795) für Menü und Befehlspalette; leer (Default), solange das
+  /// Feature nicht läuft.</summary>
+  TAtlasBlockFoldActions = record
+    /// <summary>editor.blockFolds an und Atlas an?</summary>
+    Enabled: TFunc<Boolean>;
+    /// <summary>Atlas.FoldBlock: innersten großen Block um die Schreibmarke zuklappen.</summary>
+    FoldAtCursor: TProc;
+    /// <summary>Atlas.FoldLargeBlocks: alle äußeren großen Blöcke der Datei zuklappen.</summary>
+    FoldLarge: TProc;
+    /// <summary>Atlas.UnfoldBlocks: aufklappen und alle Marken herausnehmen.</summary>
+    UnfoldAll: TProc;
+    /// <summary>Enabled gesetzt und wahr?</summary>
+    function IsEnabled: Boolean;
+  end;
+
 implementation
 
 { TAtlasRegion }
@@ -80,6 +96,13 @@ end;
 { TAtlasRegionFoldActions }
 
 function TAtlasRegionFoldActions.IsEnabled: Boolean;
+begin
+  Result := Assigned(Enabled) and Enabled();
+end;
+
+{ TAtlasBlockFoldActions }
+
+function TAtlasBlockFoldActions.IsEnabled: Boolean;
 begin
   Result := Assigned(Enabled) and Enabled();
 end;

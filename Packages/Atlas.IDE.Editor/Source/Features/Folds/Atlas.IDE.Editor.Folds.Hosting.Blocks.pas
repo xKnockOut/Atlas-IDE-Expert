@@ -2,7 +2,7 @@
 /// zuklappen.</summary>
 /// <remarks>
 /// Große Anweisungsblöcke einklappen (#2795, editor.blockFolds), IDE-Teil. Was
-/// gefaltet wird und wo die Marken stehen, rechnet Atlas.IDE.Editor.Core.BlockFolds;
+/// gefaltet wird und wo die Marken stehen, rechnet IAtlasBlockFolds;
 /// die Blöcke liefert der Server (atlas/blockFolds).
 /// - „Block einklappen“: innerster Block ab editor.blockFolds.minLines Zeilen um
 ///   die Schreibmarke. „Große Blöcke einklappen“: alle äußeren solchen Blöcke der
@@ -15,7 +15,7 @@
 ///   hat; BeforeSave klappt auf und nimmt die Marken heraus, damit sie nie in die
 ///   Datei kommen. Nach dem Speichern bleiben die Blöcke offen.
 /// Gesichert über TAtlasFeature.RegionFolds (#493). Nur im Hauptthread.</remarks>
-unit Atlas.IDE.Editor.Shell.Commands.BlockFolds;
+unit Atlas.IDE.Editor.Folds.Hosting.Blocks;
 
 interface
 
@@ -24,11 +24,13 @@ uses
   Vcl.ExtCtrls,
   ToolsAPI,
   Atlas.Text.Lines,
-  Atlas.IDE.Editor.Core.BlockFolds,
-  Atlas.IDE.Editor.Shell.Commands.EditorContext;
+  Atlas.ToolsApi.Editor.CommandView,
+  Atlas.IDE.Editor.Folds.Contract.Blocks;
 
 type
-  TAtlasIdeBlockFolds = class(TAtlasEditorCommandContext)
+  /// <summary>Befehle zum Ein- und Aufklappen großer Blöcke; gibt beim Freigeben Zeitgeber und Notifier ab.
+  /// </summary>
+  TAtlasIdeBlockFolds = class
   private const
     /// <summary>Pause nach dem Setzen der Marken, bis die IDE die Region kennt.</summary>
     cDelayMs = 300;
@@ -38,12 +40,13 @@ type
     /// <summary>Nimmt vor dem Speichern die Marken aus dem Puffer.</summary>
     TModuleNotifier = class(TInterfacedObject, IOTANotifier, IOTAModuleNotifier)
     private
+      FOwner: TAtlasIdeBlockFolds;
       FFileName: string;
       FModule: IOTAModule;
       FIndex: Integer;
     public
-      /// <summary>Notifier für das Modul AModule.</summary>
-      constructor Create(const AModule: IOTAModule);
+      /// <summary>Notifier von AOwner für das Modul AModule.</summary>
+      constructor Create(AOwner: TAtlasIdeBlockFolds; const AModule: IOTAModule);
       /// <inheritdoc/>
       procedure AfterSave;
       /// <inheritdoc/>
@@ -61,52 +64,43 @@ type
       /// <summary>Alle Puffer des Moduls aufklappen und ohne Marken lassen.</summary>
       procedure UnfoldModule;
     end;
-    /// <summary>Zeitgeber, Notifier und was nach der Pause zugeklappt wird.</summary>
-    TState = class
-    private
-      FTimer: TTimer;
-      FNotifiers: TDictionary<string, TModuleNotifier>;
-      /// <summary>Datei und Anfangsmarken, die nach der Pause zugeklappt werden.</summary>
-      FPendingFile: string;
-      FPendingOpen: TArray<TTextPosition>;
-      FPendingCursor: TTextPosition;
-      /// <summary>Nach der Pause: die gemerkten Blöcke zuklappen.</summary>
-      procedure TimerTick(Sender: TObject);
-      /// <summary>Gemerkte Blöcke zuklappen, wenn die oberste Ansicht noch die Datei zeigt.</summary>
-      procedure CollapsePending;
-    public
-      /// <summary>Zeitgeber mit der Pause cDelayMs und leere Liste der Notifier.</summary>
-      constructor Create;
-      destructor Destroy; override;
-    end;
-  private class var
-    FState: TState;
   private
-    /// <summary>Blöcke der Datei AFileName mit dem Text AText; False mit Meldung, wenn der Server scheitert.</summary>
-    class function FetchBlocks(const AFileName: string; out ABlocks: TArray<TAtlasBlockFold>): Boolean; static;
+    FFolds: IAtlasBlockFolds;
+    FView: TAtlasEditorCommandView;
+    FTimer: TTimer;
+    FNotifiers: TDictionary<string, TModuleNotifier>;
+    /// <summary>Datei und Anfangsmarken, die nach der Pause zugeklappt werden.</summary>
+    FPendingFile: string;
+    FPendingOpen: TArray<TTextPosition>;
+    FPendingCursor: TTextPosition;
+    /// <summary>Nach der Pause: die gemerkten Blöcke zuklappen.</summary>
+    procedure TimerTick(Sender: TObject);
+    /// <summary>Gemerkte Blöcke zuklappen, wenn die oberste Ansicht noch die Datei zeigt.</summary>
+    procedure CollapsePending;
+    /// <summary>Blöcke der Datei AFileName; False mit Meldung, wenn der Server scheitert.</summary>
+    function FetchBlocks(const AFileName: string; out ABlocks: TArray<TAtlasBlockFold>): Boolean;
     /// <summary>Setzt die Marken für ABlocks und klappt sie nach der Pause zu.</summary>
-    class procedure Fold(const AView: IOTAEditView; const ABlocks: TArray<TAtlasBlockFold>); static;
+    procedure Fold(const AView: IOTAEditView; const ABlocks: TArray<TAtlasBlockFold>);
     /// <summary>Klappt die Regionen von Atlas in ABuffer auf und nimmt alle Marken heraus; False ohne Marken.</summary>
-    class function Unfold(const ABuffer: IOTAEditBuffer): Boolean; static;
+    function Unfold(const ABuffer: IOTAEditBuffer): Boolean;
     /// <summary>Notifier an das Modul von ABuffer hängen, falls noch keiner hängt.</summary>
-    class procedure Watch(const ABuffer: IOTAEditBuffer); static;
+    procedure Watch(const ABuffer: IOTAEditBuffer);
     /// <summary>ANotifier aus der Liste nehmen, wenn er noch für seine Datei eingetragen ist.</summary>
-    class procedure Forget(ANotifier: TModuleNotifier); static;
+    procedure Forget(ANotifier: TModuleNotifier);
     /// <summary>Mindestzahl der Zeilen eines großen Blocks (editor.blockFolds.minLines).</summary>
     class function MinLines: Integer; static;
   public
-    /// <summary>Meldet das Feature an.</summary>
-    class procedure Install; static;
-    /// <summary>Meldet das Feature ab und gibt den Zustand frei.</summary>
-    class procedure Uninstall; static;
+    /// <summary>AFolds rechnet Blöcke und Marken, AView gibt Sitzung, Meldungszeile und obere Ansicht.</summary>
+    constructor Create(const AFolds: IAtlasBlockFolds; const AView: TAtlasEditorCommandView);
+    destructor Destroy; override;
     /// <summary>editor.blockFolds an und Atlas an?</summary>
     class function Enabled: Boolean; static;
     /// <summary>Befehl Atlas.FoldBlock.</summary>
-    class procedure FoldAtCursor; static;
+    procedure FoldAtCursor;
     /// <summary>Befehl Atlas.FoldLargeBlocks.</summary>
-    class procedure FoldLarge; static;
+    procedure FoldLarge;
     /// <summary>Befehl Atlas.UnfoldBlocks.</summary>
-    class procedure UnfoldAll; static;
+    procedure UnfoldAll;
   end;
 
 implementation
@@ -120,8 +114,8 @@ uses
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Lsp.TextChanges,
   Atlas.Plugin.Settings.Values,
-  Atlas.IDE.Editor.Shell.Texts.Folds,
-  Atlas.IDE.Editor.Shell.Settings,
+  Atlas.IDE.Editor.Folds.Hosting.Texts,
+  Atlas.IDE.Editor.Folds.Hosting.Blocks.Settings,
   Atlas.Plugin.Editor.Settings,
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.ToolsApi.Editor.Snapshot;
@@ -168,9 +162,10 @@ end;
 
 { TAtlasIdeBlockFolds.TModuleNotifier }
 
-constructor TAtlasIdeBlockFolds.TModuleNotifier.Create(const AModule: IOTAModule);
+constructor TAtlasIdeBlockFolds.TModuleNotifier.Create(AOwner: TAtlasIdeBlockFolds; const AModule: IOTAModule);
 begin
   inherited Create;
+  FOwner := AOwner;
   FModule := AModule;
   FFileName := TPathKeys.KeyOf(AModule.FileName);
   FIndex := -1;
@@ -199,7 +194,7 @@ begin
   begin
     if Supports(FModule.ModuleFileEditors[mIndex], IOTAEditBuffer, mBuffer) then
     begin
-      TAtlasIdeBlockFolds.Unfold(mBuffer);
+      FOwner.Unfold(mBuffer);
     end;
   end;
 end;
@@ -231,7 +226,12 @@ var
 begin
   // Selbst festhalten: Das Abmelden gibt die Referenz der IDE frei.
   mKeep := Self;
-  TAtlasIdeBlockFolds.Forget(Self);
+  if FOwner <> nil then
+  begin
+    FOwner.Forget(Self);
+  end;
+  // Meldet die IDE danach noch etwas, gibt es die Befehle vielleicht nicht mehr.
+  FOwner := nil;
   mModule := FModule;
   FModule := nil;
   if (mModule <> nil) and (FIndex >= 0) then
@@ -243,19 +243,19 @@ end;
 
 { TAtlasIdeBlockFolds }
 
-{ TAtlasIdeBlockFolds.TState }
-
-constructor TAtlasIdeBlockFolds.TState.Create;
+constructor TAtlasIdeBlockFolds.Create(const AFolds: IAtlasBlockFolds; const AView: TAtlasEditorCommandView);
 begin
   inherited Create;
+  FFolds := AFolds;
+  FView := AView;
   FNotifiers := TDictionary<string, TModuleNotifier>.Create;
   FTimer := TTimer.Create(nil);
   FTimer.Enabled := False;
-  FTimer.Interval := TAtlasIdeBlockFolds.cDelayMs;
+  FTimer.Interval := cDelayMs;
   FTimer.OnTimer := TimerTick;
 end;
 
-destructor TAtlasIdeBlockFolds.TState.Destroy;
+destructor TAtlasIdeBlockFolds.Destroy;
 var
   mNotifier: TModuleNotifier;
 begin
@@ -269,13 +269,13 @@ begin
   inherited Destroy;
 end;
 
-procedure TAtlasIdeBlockFolds.TState.TimerTick(Sender: TObject);
+procedure TAtlasIdeBlockFolds.TimerTick(Sender: TObject);
 begin
   FTimer.Enabled := False;
   TAtlasGuard.Run(TAtlasFeature.RegionFolds, CollapsePending);
 end;
 
-procedure TAtlasIdeBlockFolds.TState.CollapsePending;
+procedure TAtlasIdeBlockFolds.CollapsePending;
 var
   mView: IOTAEditView;
 begin
@@ -288,98 +288,82 @@ begin
   FPendingFile := '';
 end;
 
-{ TAtlasIdeBlockFolds }
-
-class procedure TAtlasIdeBlockFolds.Install;
-begin
-  if FState = nil then
-  begin
-    FState := TState.Create;
-  end;
-end;
-
-class procedure TAtlasIdeBlockFolds.Uninstall;
-begin
-  FreeAndNil(FState);
-end;
-
 class function TAtlasIdeBlockFolds.Enabled: Boolean;
 var
   mSettings: TAtlasPluginSettings;
 begin
   mSettings := TAtlasEditorSettings.Current;
-  Result := mSettings.Enabled and TAtlasEditorShellSettings.From(mSettings).BlockFolds;
+  Result := mSettings.Enabled and TAtlasBlockFoldsSettings.From(mSettings).BlockFolds;
 end;
 
 class function TAtlasIdeBlockFolds.MinLines: Integer;
 begin
-  Result := TAtlasEditorShellSettings.Current.BlockFoldsMinLines;
+  Result := TAtlasBlockFoldsSettings.Current.BlockFoldsMinLines;
 end;
 
-class procedure TAtlasIdeBlockFolds.Forget(ANotifier: TModuleNotifier);
+procedure TAtlasIdeBlockFolds.Forget(ANotifier: TModuleNotifier);
 begin
-  if (FState <> nil) and FState.FNotifiers.ContainsKey(ANotifier.FFileName) and
-    (FState.FNotifiers[ANotifier.FFileName] = ANotifier) then
+  if FNotifiers.ContainsKey(ANotifier.FFileName) and (FNotifiers[ANotifier.FFileName] = ANotifier) then
   begin
-    FState.FNotifiers.Remove(ANotifier.FFileName);
+    FNotifiers.Remove(ANotifier.FFileName);
   end;
 end;
 
-class procedure TAtlasIdeBlockFolds.Watch(const ABuffer: IOTAEditBuffer);
+procedure TAtlasIdeBlockFolds.Watch(const ABuffer: IOTAEditBuffer);
 var
   mModule: IOTAModule;
   mNotifier: TModuleNotifier;
 begin
   mModule := ABuffer.Module;
-  if (FState = nil) or (mModule = nil) or FState.FNotifiers.ContainsKey(TPathKeys.KeyOf(mModule.FileName)) then
+  if (mModule = nil) or FNotifiers.ContainsKey(TPathKeys.KeyOf(mModule.FileName)) then
   begin
     Exit;
   end;
-  mNotifier := TModuleNotifier.Create(mModule);
-  FState.FNotifiers.Add(mNotifier.FFileName, mNotifier);
+  mNotifier := TModuleNotifier.Create(Self, mModule);
+  FNotifiers.Add(mNotifier.FFileName, mNotifier);
   mNotifier.FIndex := mModule.AddNotifier(mNotifier);
 end;
 
-class function TAtlasIdeBlockFolds.FetchBlocks(const AFileName: string; out ABlocks: TArray<TAtlasBlockFold>): Boolean;
+function TAtlasIdeBlockFolds.FetchBlocks(const AFileName: string; out ABlocks: TArray<TAtlasBlockFold>): Boolean;
 var
   mAnswer: TJSONValue;
 begin
   ABlocks := nil;
   try
-    mAnswer := Session.RunRequest(TAtlasBlockFolds.cMethod, TAtlasBlockFolds.Params(TLspSession.PathToUri(AFileName)),
+    mAnswer := FView.Session.RunRequest(cAtlasBlockFoldsMethod, FFolds.Params(TLspSession.PathToUri(AFileName)),
       cTimeoutMs, nil);
   except
     on E: ELspClientError do
     begin
-      Say(E.Message);
+      FView.Say(E.Message);
       Exit(False);
     end;
   end;
   try
-    ABlocks := TAtlasBlockFolds.FromJson(mAnswer);
+    ABlocks := FFolds.FromJson(mAnswer);
   finally
     mAnswer.Free;
   end;
   Result := True;
 end;
 
-class procedure TAtlasIdeBlockFolds.Fold(const AView: IOTAEditView; const ABlocks: TArray<TAtlasBlockFold>);
+procedure TAtlasIdeBlockFolds.Fold(const AView: IOTAEditView; const ABlocks: TArray<TAtlasBlockFold>);
 var
   mText: string;
   mBlock: TAtlasBlockFold;
   mCursor: TTextPosition;
   mCaret: TAtlasEditorCaret;
 begin
-  if (FState = nil) or not Caret(mCaret) then
+  if not TAtlasEditorCommandView.Caret(mCaret) then
   begin
     Exit;
   end;
   mText := TAtlasEditorBuffer.Text(AView.Buffer);
   mCursor := TTextPosition.Create(mCaret.Row, mCaret.Character);
-  FState.FPendingOpen := nil;
+  FPendingOpen := nil;
   for mBlock in ABlocks do
   begin
-    FState.FPendingOpen := FState.FPendingOpen + [mBlock.OpenPos];
+    FPendingOpen := FPendingOpen + [mBlock.OpenPos];
     // Eine Schreibmarke im gefalteten Teil wäre unsichtbar: an den Anfang des Blocks.
     if (mCursor.Line > mBlock.OpenPos.Line) and (mCursor.Line <= mBlock.ClosePos.Line) then
     begin
@@ -387,14 +371,14 @@ begin
     end;
   end;
   Watch(AView.Buffer);
-  TAtlasEditorSnapshots.WriteEdits(AView.Buffer, mText, TAtlasBlockFolds.FoldEdits(mText, ABlocks));
-  FState.FPendingFile := AView.Buffer.FileName;
-  FState.FPendingCursor := mCursor;
-  FState.FTimer.Enabled := False;
-  FState.FTimer.Enabled := True;
+  TAtlasEditorSnapshots.WriteEdits(AView.Buffer, mText, FFolds.FoldEdits(mText, ABlocks));
+  FPendingFile := AView.Buffer.FileName;
+  FPendingCursor := mCursor;
+  FTimer.Enabled := False;
+  FTimer.Enabled := True;
 end;
 
-class function TAtlasIdeBlockFolds.Unfold(const ABuffer: IOTAEditBuffer): Boolean;
+function TAtlasIdeBlockFolds.Unfold(const ABuffer: IOTAEditBuffer): Boolean;
 var
   mText: string;
   mMarkers: TArray<TAtlasBlockMarker>;
@@ -404,14 +388,14 @@ var
   mCursor: TOTAEditPos;
 begin
   mText := TAtlasEditorBuffer.Text(ABuffer);
-  mMarkers := TAtlasBlockFolds.Markers(mText);
+  mMarkers := FFolds.Markers(mText);
   Result := Length(mMarkers) > 0;
   if not Result then
   begin
     Exit;
   end;
   // Erst aufklappen (außen zuerst), solange die Regionen noch stehen, dann die Marken heraus.
-  mFolded := TAtlasBlockFolds.Folded(mMarkers);
+  mFolded := FFolds.Folded(mMarkers);
   mPositions := nil;
   for mPair in mFolded do
   begin
@@ -423,10 +407,10 @@ begin
     Elide(ABuffer.TopView, mPositions, False, TTextPosition.Create(mCursor.Line - 1, 0));
     ABuffer.TopView.CursorPos := mCursor;
   end;
-  TAtlasEditorSnapshots.WriteEdits(ABuffer, mText, TAtlasBlockFolds.RemoveEdits(mMarkers));
+  TAtlasEditorSnapshots.WriteEdits(ABuffer, mText, FFolds.RemoveEdits(mMarkers));
 end;
 
-class procedure TAtlasIdeBlockFolds.FoldAtCursor;
+procedure TAtlasIdeBlockFolds.FoldAtCursor;
 var
   mView: IOTAEditView;
   mFileName: string;
@@ -435,20 +419,20 @@ var
   mBlocks: TArray<TAtlasBlockFold>;
   mIndex: Integer;
 begin
-  if not Enabled or not Current(mView, mFileName, mLines, mSelection) or not FetchBlocks(mFileName, mBlocks) then
+  if not Enabled or not FView.Current(mView, mFileName, mLines, mSelection) or not FetchBlocks(mFileName, mBlocks) then
   begin
     Exit;
   end;
-  mIndex := TAtlasBlockFolds.Innermost(mBlocks, mSelection.StartPos.Line, MinLines);
+  mIndex := FFolds.Innermost(mBlocks, mSelection.StartPos.Line, MinLines);
   if mIndex < 0 then
   begin
-    Say(Format(TAtlasRegionFoldsTexts.Text(TAtlasRegionFoldsText.NoBlockAtCursor), [MinLines]));
+    FView.Say(Format(TAtlasRegionFoldsTexts.Text(TAtlasRegionFoldsText.NoBlockAtCursor), [MinLines]));
     Exit;
   end;
   Fold(mView, TArray<TAtlasBlockFold>.Create(mBlocks[mIndex]));
 end;
 
-class procedure TAtlasIdeBlockFolds.FoldLarge;
+procedure TAtlasIdeBlockFolds.FoldLarge;
 var
   mView: IOTAEditView;
   mFileName: string;
@@ -456,20 +440,20 @@ var
   mSelection: TLspRange;
   mBlocks: TArray<TAtlasBlockFold>;
 begin
-  if not Enabled or not Current(mView, mFileName, mLines, mSelection) or not FetchBlocks(mFileName, mBlocks) then
+  if not Enabled or not FView.Current(mView, mFileName, mLines, mSelection) or not FetchBlocks(mFileName, mBlocks) then
   begin
     Exit;
   end;
-  mBlocks := TAtlasBlockFolds.Large(mBlocks, MinLines);
+  mBlocks := FFolds.Large(mBlocks, MinLines);
   if Length(mBlocks) = 0 then
   begin
-    Say(Format(TAtlasRegionFoldsTexts.Text(TAtlasRegionFoldsText.NoLargeBlocks), [MinLines]));
+    FView.Say(Format(TAtlasRegionFoldsTexts.Text(TAtlasRegionFoldsText.NoLargeBlocks), [MinLines]));
     Exit;
   end;
   Fold(mView, mBlocks);
 end;
 
-class procedure TAtlasIdeBlockFolds.UnfoldAll;
+procedure TAtlasIdeBlockFolds.UnfoldAll;
 var
   mView: IOTAEditView;
 begin
@@ -480,7 +464,7 @@ begin
   end;
   if not Unfold(mView.Buffer) then
   begin
-    Say(TAtlasRegionFoldsTexts.Text(TAtlasRegionFoldsText.NoFoldedBlocks));
+    FView.Say(TAtlasRegionFoldsTexts.Text(TAtlasRegionFoldsText.NoFoldedBlocks));
   end;
 end;
 

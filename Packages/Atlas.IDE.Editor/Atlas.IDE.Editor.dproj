@@ -113,7 +113,8 @@
         <DCCReference Include="Source\Features\Typing\Internals\Atlas.IDE.Editor.Typing.Internals.BlockComment.pas"/>
         <DCCReference Include="Source\Features\MultiCursor\Internals\Atlas.IDE.Editor.MultiCursor.Internals.CaretRanges.pas"/>
         <DCCReference Include="Source\Features\MultiCursor\Internals\Atlas.IDE.Editor.MultiCursor.Internals.CaretSteps.pas"/>
-        <DCCReference Include="Source\Core\Atlas.IDE.Editor.Core.BlockFolds.pas"/>
+        <DCCReference Include="Source\Features\Folds\Atlas.IDE.Editor.Folds.Contract.Blocks.pas"/>
+        <DCCReference Include="Source\Features\Folds\Internals\Atlas.IDE.Editor.Folds.Internals.Blocks.pas"/>
         <DCCReference Include="Source\Features\Typing\Internals\Atlas.IDE.Editor.Typing.Internals.CommentContinuation.pas"/>
         <DCCReference Include="Source\Features\ExpressionType\Internals\Atlas.IDE.Editor.ExpressionType.Internals.Answer.pas"/>
         <DCCReference Include="Source\Core\Atlas.IDE.Editor.Core.FormatLog.pas"/>
@@ -243,8 +244,8 @@
         <DCCReference Include="Source\Features\Overview\Hosting\Atlas.IDE.Editor.Overview.Hosting.MinimapView.pas"/>
         <DCCReference Include="Source\Features\Overview\Hosting\Atlas.IDE.Editor.Overview.Hosting.MinimapLayers.pas"/>
         <DCCReference Include="Source\Features\Overview\Hosting\Atlas.IDE.Editor.Overview.Hosting.RulerView.pas"/>
-        <DCCReference Include="Source\Shell\Atlas.IDE.Editor.Shell.Texts.Folds.pas"/>
-        <DCCReference Include="Source\Shell\Atlas.IDE.Editor.Shell.Settings.pas"/>
+        <DCCReference Include="Source\Features\Folds\Atlas.IDE.Editor.Folds.Hosting.Texts.pas"/>
+        <DCCReference Include="Source\Features\Folds\Atlas.IDE.Editor.Folds.Hosting.Blocks.Settings.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Editor.Shell.Texts.pas"/>
         <DCCReference Include="Source\Features\Unwrap\Hosting\Atlas.IDE.Editor.Unwrap.Hosting.Window.pas"/>
         <DCCReference Include="Source\Features\Completion\Hosting\Atlas.IDE.Editor.Completion.Hosting.PopupView.pas"/>
@@ -441,7 +442,7 @@
         <DCCReference Include="Source\Features\Reassigned\Atlas.IDE.Editor.Reassigned.Providers.Marks.pas"/>
         <DCCReference Include="Source\Features\Refactoring\Internals\Atlas.IDE.Editor.Refactoring.Internals.PromoteVariableAction.pas"/>
         <DCCReference Include="Source\Features\Refactoring\Internals\Atlas.IDE.Editor.Refactoring.Internals.PropertyFromAccessorsAction.pas"/>
-        <DCCReference Include="Source\Shell\Atlas.IDE.Editor.Shell.RecursionGutter.pas"/>
+        <DCCReference Include="Source\Features\Gutter\Hosting\Atlas.IDE.Editor.Gutter.Hosting.Recursion.pas"/>
         <DCCReference Include="Source\Features\Folds\Atlas.IDE.Editor.Folds.Hosting.Regions.pas"/>
         <DCCReference Include="Source\Features\Folds\Atlas.IDE.Editor.Folds.Hosting.Settings.pas"/>
         <DCCReference Include="Source\Features\Folds\Atlas.IDE.Editor.Folds.Composition.pas"/>
@@ -506,7 +507,8 @@
         <DCCReference Include="Source\Features\Refactoring\Atlas.IDE.Editor.Refactoring.Contract.pas"/>
         <DCCReference Include="Source\Features\Refactoring\Internals\Atlas.IDE.Editor.Refactoring.Internals.TypeAliasAction.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.Editor.Adapters.CodeEdits.pas"/>
-        <DCCReference Include="Source\Shell\Atlas.IDE.Editor.Shell.Commands.BlockFolds.pas"/>
+        <DCCReference Include="Source\Features\Folds\Atlas.IDE.Editor.Folds.Providers.Blocks.pas"/>
+        <DCCReference Include="Source\Features\Folds\Atlas.IDE.Editor.Folds.Hosting.Blocks.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Editor.Shell.Commands.ClientCommands.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Editor.Shell.Commands.ContextMenu.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Editor.Shell.Commands.ContextSubmenus.pas"/>

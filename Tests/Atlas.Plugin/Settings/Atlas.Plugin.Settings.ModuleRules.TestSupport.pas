@@ -38,7 +38,7 @@ uses
   Atlas.IDE.Editor.Hover.Hosting.Settings,
   Atlas.IDE.Editor.MultiCursor.Hosting.Settings,
   Atlas.IDE.Editor.Overview.Hosting.Settings,
-  Atlas.IDE.Editor.Shell.Settings,
+  Atlas.IDE.Editor.Folds.Hosting.Blocks.Settings,
   Atlas.IDE.Editor.Structure.Hosting.Settings,
   Atlas.IDE.Editor.Toolbar.Hosting.Settings,
   Atlas.IDE.Editor.Typing.Hosting.Settings,
@@ -77,7 +77,7 @@ begin
   FRegistrations.Add(TAtlasHoverSettings.AddRule);
   FRegistrations.Add(TAtlasMultiCursorSettings.AddRule);
   FRegistrations.Add(TAtlasOverviewSettings.AddRule);
-  FRegistrations.Add(TAtlasEditorShellSettings.AddRule);
+  FRegistrations.Add(TAtlasBlockFoldsSettings.AddRule);
   FRegistrations.Add(TAtlasStructureSettings.AddRule);
   FRegistrations.Add(TAtlasEditorToolbarSettings.AddRule);
   FRegistrations.Add(TAtlasTypingSettings.AddRule);

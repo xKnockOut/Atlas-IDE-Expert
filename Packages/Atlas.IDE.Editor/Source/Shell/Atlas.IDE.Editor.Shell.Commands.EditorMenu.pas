@@ -51,8 +51,7 @@ uses
   Atlas.Plugin.Editor.Settings,
   Atlas.IDE.Editor.Adapters.Workbench,
   Atlas.IDE.Editor.Shell.Commands.FeatureActions,
-  Atlas.IDE.Editor.Shell.Commands.BlockFolds,
-  Atlas.IDE.Editor.Shell.Texts.Folds,
+  Atlas.IDE.Editor.Folds.Hosting.Texts,
   Atlas.IDE.Editor.Shell.Texts.Typing,
   Atlas.IDE.Editor.Shell.Commands.EditorActions,
   Atlas.IDE.Base.Foundation.Modules,
@@ -88,7 +87,7 @@ end;
 /// <summary>Große Blöcke ein-/aufklappen (#2795) sichtbar, solange editor.blockFolds an ist.</summary>
 function BlockFoldsVisible: Boolean;
 begin
-  Result := TAtlasIdeBlockFolds.Enabled;
+  Result := TAtlasEditorFeatureActions.BlockFolds.IsEnabled;
 end;
 
 /// <summary>Kennung eines Untermenüs für commands.editorContextMenu.groups.</summary>
@@ -202,19 +201,19 @@ begin
     TAtlasRegionFoldsTexts.Text(TAtlasRegionFoldsText.FoldBlockCommand), nil,
     procedure
     begin
-      TAtlasIdeBlockFolds.FoldAtCursor;
+      TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.BlockFolds.FoldAtCursor);
     end, BlockFoldsVisible);
   AMenu.AddWhen(TAtlasFeature.RegionFolds, 'Atlas.FoldLargeBlocks',
     TAtlasRegionFoldsTexts.Text(TAtlasRegionFoldsText.FoldLargeBlocksCommand), nil,
     procedure
     begin
-      TAtlasIdeBlockFolds.FoldLarge;
+      TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.BlockFolds.FoldLarge);
     end, BlockFoldsVisible);
   AMenu.AddWhen(TAtlasFeature.RegionFolds, 'Atlas.UnfoldBlocks',
     TAtlasRegionFoldsTexts.Text(TAtlasRegionFoldsText.UnfoldBlocksCommand), nil,
     procedure
     begin
-      TAtlasIdeBlockFolds.UnfoldAll;
+      TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.BlockFolds.UnfoldAll);
     end, BlockFoldsVisible);
   AMenu.AddWhen(TAtlasFeature.LearnedSuggestions, 'Atlas.LearnedSuggestions',
     TAtlasTypingTexts.Text(TAtlasTypingText.LearnedCommand), nil,

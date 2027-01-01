@@ -29,6 +29,7 @@ type
   TAtlasEditorFeatureActions = record
   private class var
     FFolds: TAtlasRegionFoldActions;
+    FBlockFolds: TAtlasBlockFoldActions;
     FHide: TAtlasHideActions;
     FOutline: TAtlasOutlineActions;
     FExpressionType: TAtlasExpressionTypeActions;
@@ -50,6 +51,8 @@ type
     class procedure ClearEditing; static;
     /// <summary>Regionen zu- und aufklappen (#1814).</summary>
     class property Folds: TAtlasRegionFoldActions read FFolds write FFolds;
+    /// <summary>Große Blöcke ein- und aufklappen (#2795).</summary>
+    class property BlockFolds: TAtlasBlockFoldActions read FBlockFolds write FBlockFolds;
     /// <summary>Ausblenden am Element (#628).</summary>
     class property Hide: TAtlasHideActions read FHide write FHide;
     /// <summary>Gliederungsfenster (#537).</summary>
@@ -129,6 +132,7 @@ begin
   FLineMove := Default(TAtlasLineMoveActions);
   FExpressionType := Default(TAtlasExpressionTypeActions);
   FFolds := Default(TAtlasRegionFoldActions);
+  FBlockFolds := Default(TAtlasBlockFoldActions);
 end;
 
 class function TAtlasEditorFeatureActions.MethodPlacementEnabled: Boolean;

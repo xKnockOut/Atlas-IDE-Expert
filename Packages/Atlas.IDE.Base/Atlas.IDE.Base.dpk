@@ -236,6 +236,7 @@ contains
   Atlas.ToolsApi.Editor.Buffer in '..\Atlas.ToolsApi\Source\Editor\Atlas.ToolsApi.Editor.Buffer.pas',
   Atlas.ToolsApi.Editor.Caret in '..\Atlas.ToolsApi\Source\Editor\Atlas.ToolsApi.Editor.Caret.pas',
   Atlas.ToolsApi.Editor.CloseRules in '..\Atlas.ToolsApi\Source\Editor\Atlas.ToolsApi.Editor.CloseRules.pas',
+  Atlas.ToolsApi.Editor.CommandView in '..\Atlas.ToolsApi\Source\Editor\Atlas.ToolsApi.Editor.CommandView.pas',
   Atlas.ToolsApi.Editor.CodeView in '..\Atlas.ToolsApi\Source\Editor\Atlas.ToolsApi.Editor.CodeView.pas',
   Atlas.ToolsApi.Editor.Refresh in '..\Atlas.ToolsApi\Source\Editor\Atlas.ToolsApi.Editor.Refresh.pas',
   Atlas.ToolsApi.Editor.TabOrder in '..\Atlas.ToolsApi\Source\Editor\Atlas.ToolsApi.Editor.TabOrder.pas',

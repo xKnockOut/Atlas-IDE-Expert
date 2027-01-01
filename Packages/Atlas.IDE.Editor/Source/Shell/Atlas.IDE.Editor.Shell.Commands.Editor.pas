@@ -91,6 +91,7 @@ uses
   System.Classes,
   DockForm,
   Atlas.Plugin.Diagnostics.Guard,
+  Atlas.ToolsApi.Editor.CommandView,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Editor.Shell.Commands.FeatureActions,
@@ -288,8 +289,7 @@ class procedure TAtlasIdeEditorCommands.Install(const ASessionOf: TFunc<TLspSess
 var
   mEditors: IOTAEditorServices;
 begin
-  FSessionOf := ASessionOf;
-  FMessage := AMessage;
+  FView := TAtlasEditorCommandView.Create(ASessionOf, AMessage);
   FLastSlash := '';
   FSlashRetries := 0;
   FSlashPending := False;
@@ -321,8 +321,7 @@ begin
   FreeAndNil(FActionRequest);
   FreeAndNil(FTestUnitRequest);
   FreeAndNil(FContextMenu);
-  FSessionOf := nil;
-  FMessage := nil;
+  FView := Default(TAtlasEditorCommandView);
   FProblemsOf := nil;
   FOnPlaceholders := nil;
   FOnSignatureHelp := nil;

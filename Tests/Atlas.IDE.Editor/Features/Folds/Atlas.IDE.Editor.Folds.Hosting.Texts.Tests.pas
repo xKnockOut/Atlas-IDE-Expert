@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Editor.Shell.Texts.Folds.Tests;
+﻿unit Atlas.IDE.Editor.Folds.Hosting.Texts.Tests;
 
 // Tests für die Texte zu „Regionen beim Öffnen“ (#1814) und großen Blöcken (#2795): Befehle und Meldungen. Die
 // Auswahl der Optionsseite prüft Atlas.IDE.Editor.Shell.SettingsSection.Code.Tests.
@@ -23,7 +23,7 @@ implementation
 
 uses
   Atlas.Plugin.Localization.Language,
-  Atlas.IDE.Editor.Shell.Texts.Folds;
+  Atlas.IDE.Editor.Folds.Hosting.Texts;
 
 { TAtlasRegionFoldsTextsTests }
 

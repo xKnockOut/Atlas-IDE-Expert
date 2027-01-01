@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Editor.Shell.Settings.Tests;
+﻿unit Atlas.IDE.Editor.Folds.Hosting.Blocks.Settings.Tests;
 
 // Einstellungen der Faltung von Blöcken, die nur dieses Modul liest.
 
@@ -10,7 +10,7 @@ uses
 type
   [TestFixture]
   [Category('Atlas.IDE.Editor')]
-  TEditorShellSettingsTests = class
+  TBlockFoldsSettingsTests = class
   public
     /// <summary>Jedes Feld hat einen Namen aus dem Schema, und die Vorgaben liegen in den Grenzen.</summary>
     [Test]
@@ -21,16 +21,16 @@ implementation
 
 uses
   Atlas.Plugin.Settings.TestSupport,
-  Atlas.IDE.Editor.Shell.Settings;
+  Atlas.IDE.Editor.Folds.Hosting.Blocks.Settings;
 
-{ TEditorShellSettingsTests }
+{ TBlockFoldsSettingsTests }
 
-procedure TEditorShellSettingsTests.FieldsMatchCatalog;
+procedure TBlockFoldsSettingsTests.FieldsMatchCatalog;
 begin
-  Assert.AreEqual('', TModuleSettingsCheck<TAtlasEditorShellValues>.Faults(TAtlasEditorShellSettings.Create));
+  Assert.AreEqual('', TModuleSettingsCheck<TAtlasBlockFoldsValues>.Faults(TAtlasBlockFoldsSettings.Create));
 end;
 
 initialization
-  TDUnitX.RegisterTestFixture(TEditorShellSettingsTests);
+  TDUnitX.RegisterTestFixture(TBlockFoldsSettingsTests);
 
 end.
