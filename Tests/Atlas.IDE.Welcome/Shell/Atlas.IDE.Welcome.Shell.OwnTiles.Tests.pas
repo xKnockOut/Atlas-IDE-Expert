@@ -110,7 +110,6 @@ implementation
 uses
   System.DateUtils,
   System.IOUtils,
-  Atlas.IDE.Welcome.Page.Hosting.Rules,
   Atlas.IDE.Welcome.Page.Providers.Rules,
   Atlas.Plugin.OwnTiles.Contract,
   Atlas.Plugin.OwnTiles.Store,
@@ -756,8 +755,6 @@ begin
 end;
 
 initialization
-  // Wie die Shell beim Anmelden des Moduls. Kein Release: Andere Testunits brauchen die Regeln weiter.
-  TAtlasWelcomeRules.Use(TAtlasWelcomeRuleProviders.All);
   TDUnitX.RegisterTestFixture(TAtlasIdeOwnTilesTests);
 
 end.

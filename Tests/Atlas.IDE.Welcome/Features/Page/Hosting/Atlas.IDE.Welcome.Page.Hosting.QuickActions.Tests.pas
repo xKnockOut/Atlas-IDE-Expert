@@ -113,7 +113,8 @@ uses
   Vcl.ExtCtrls,
   Atlas.VersionControl.Repository.Pull,
   Atlas.IDE.Welcome.Page.Hosting.QuickActions.Texts,
-  Atlas.IDE.Welcome.Page.Internals.QuickActions;
+  Atlas.IDE.Welcome.Page.Internals.QuickActions,
+  Atlas.IDE.Welcome.Page.Providers.Rules;
 
 const
   cProjectOne = 'C:\P\Eins.dproj';
@@ -267,7 +268,7 @@ begin
   Box := TAtlasWelcomeCanvas.Create(Host);
   Box.Parent := Host;
   Box.SetBounds(0, 0, 800, 200);
-  Bar := TAtlasQuickActionsBar.Create(Host, Box, Host);
+  Bar := TAtlasQuickActionsBar.Create(Host, Box, Host, TAtlasWelcomeRuleProviders.All.QuickActions);
   Bar.OnOpenRow :=
     procedure(ARow: Integer)
     begin
@@ -330,7 +331,8 @@ begin
   Assert.AreEqual('Delphi-12-Prüfung: 2 Fehler 14:03', TAtlasQuickActionTexts.StateText(mState, 0, False));
   mState.Phase := TAtlasQuickActionPhase.Refused;
   Assert.AreEqual('Aufgabe nicht gestartet', TAtlasQuickActionTexts.StateText(mState, 0, False));
-  Assert.IsTrue(TAtlasQuickActionTexts.ButtonHint(mButton, False, 0, '').Contains('Atlas-Aufgaben'));
+  Assert.IsTrue(TAtlasQuickActionTexts.ButtonHint(mButton, False, 0, '',
+    TAtlasWelcomeRuleProviders.All.QuickActions).Contains('Atlas-Aufgaben'));
 end;
 
 { TAtlasQuickActionsBarTests }
@@ -462,7 +464,8 @@ begin
     mHost.Bar.Activate(0, mPull, False);
     CheckSynchronize;
     Assert.AreEqual(0, Integer(Length(mFake.Calls)));
-    Assert.AreEqual('Erst lokale Änderungen sichern', TAtlasQuickActionTexts.ButtonHint(mButtons[mPull], False, 0, ''));
+    Assert.AreEqual('Erst lokale Änderungen sichern', TAtlasQuickActionTexts.ButtonHint(mButtons[mPull], False, 0, '',
+      TAtlasWelcomeRuleProviders.All.QuickActions));
     // Ohne Änderungen holt Pull.
     mFake.Vcs.Changed := 0;
     mHost.Bar.SetRows([cProjectOne, cProjectTwo]);
@@ -648,15 +651,17 @@ begin
   // Tooltip mit Taste (Name der Taste je Windows-Sprache) bzw. Programm der Konsole.
   mButton.Action := TAtlasQuickAction.Build;
   mButton.Update := False;
-  mHint := TAtlasQuickActionTexts.ButtonHint(mButton, False, $4042, '');
+  mHint := TAtlasQuickActionTexts.ButtonHint(mButton, False, $4042, '', TAtlasWelcomeRuleProviders.All.QuickActions);
   Assert.IsTrue(mHint.EndsWith(sLineBreak + 'Taste: ' + ShortCutToText($4042)), mHint);
   mButton.Action := TAtlasQuickAction.Console;
-  Assert.AreEqual('Konsole im Projektordner öffnen (wt.exe).', TAtlasQuickActionTexts.ButtonHint(mButton, False, 0, ''));
+  Assert.AreEqual('Konsole im Projektordner öffnen (wt.exe).', TAtlasQuickActionTexts.ButtonHint(mButton, False, 0, '',
+    TAtlasWelcomeRuleProviders.All.QuickActions));
   mButton.Enabled := False;
   mButton.Action := TAtlasQuickAction.Tests;
-  Assert.AreEqual('In der IDE läuft schon eine Schnellaktion', TAtlasQuickActionTexts.ButtonHint(mButton, False, 0, ''));
+  Assert.AreEqual('In der IDE läuft schon eine Schnellaktion', TAtlasQuickActionTexts.ButtonHint(mButton, False, 0, '',
+    TAtlasWelcomeRuleProviders.All.QuickActions));
   Assert.AreEqual('Auf dem Projekt läuft schon eine Schnellaktion', TAtlasQuickActionTexts.ButtonHint(mButton, True, 0,
-    ''));
+    '', TAtlasWelcomeRuleProviders.All.QuickActions));
 end;
 
 procedure TAtlasQuickActionsBarTests.EnglishTexts;
@@ -670,7 +675,8 @@ begin
   Assert.AreEqual('Open and build', TAtlasQuickActionTexts.Caption(mButton, TAtlasQuickActionState.Idle, 0));
   mButton.Action := TAtlasQuickAction.Pull;
   mButton.Block := TAtlasPullBlock.LocalChanges;
-  Assert.AreEqual('Save local changes first', TAtlasQuickActionTexts.ButtonHint(mButton, False, 0, ''));
+  Assert.AreEqual('Save local changes first', TAtlasQuickActionTexts.ButtonHint(mButton, False, 0, '',
+    TAtlasWelcomeRuleProviders.All.QuickActions));
   mState := TAtlasQuickActionState.Started(TAtlasQuickAction.Tests, 1000);
   Assert.AreEqual('testing … 4 s', TAtlasQuickActionTexts.StateText(mState, 5000, False));
 end;

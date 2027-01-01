@@ -25,24 +25,27 @@ uses
   Atlas.Plugin.Editor.LineMove;
 
 type
+  /// <summary>Verschieben und Duplizieren im oberen Editor; kennt die laufende Folge von Tastendrücken.</summary>
   TAtlasIdeLineMove = class
-  private class var
-    FMessage: TProc<string>;
+  private type
     /// <summary>Laufende Folge: Datei, Text vor dem ersten und nach dem letzten Schritt, Cursor danach.</summary>
-    FFileName: string;
-    FBefore: string;
-    FAfter: string;
-    FCursorLine: Integer;
-    FCursorColumn: Integer;
+    TSeries = record
+      FileName: string;
+      Before: string;
+      After: string;
+      CursorLine: Integer;
+      CursorColumn: Integer;
+    end;
+  private
+    FMessage: TProc<string>;
+    FSeries: TSeries;
   public
     /// <summary>AMessage zeigt eine Zeile in der Meldungsansicht.</summary>
-    class procedure Install(const AMessage: TProc<string>); static;
-    /// <summary>Vergisst den Meldungsweg und die laufende Folge.</summary>
-    class procedure Uninstall; static;
+    constructor Create(const AMessage: TProc<string>);
     /// <summary>keys.moveLines an (für Palette und Tastenkürzel)?</summary>
     class function Enabled: Boolean; static;
     /// <summary>Verschiebt bzw. dupliziert im oberen Editor.</summary>
-    class procedure Run(AKind: TAtlasLineMoveKind); static;
+    procedure Run(AKind: TAtlasLineMoveKind);
   end;
 
 implementation
@@ -136,21 +139,21 @@ begin
   end;
 end;
 
-/// <summary>Text, auf den der Schritt geschrieben wird. Direkt auf den vorigen Schritt: diesen zurücknehmen, damit
-/// die ganze Folge ein Schritt wird. False, wenn sich der Stand danach nicht wiederherstellen lässt.</summary>
-function Rewind(const ABuffer: IOTAEditBuffer; const AState: TMoveState; out ABefore: string): Boolean;
+/// <summary>Text, auf den der Schritt geschrieben wird. Direkt auf den vorigen Schritt ASeries: diesen zurücknehmen,
+/// damit die ganze Folge ein Schritt wird. False, wenn sich der Stand danach nicht wiederherstellen lässt.</summary>
+function Rewind(const ABuffer: IOTAEditBuffer; const ASeries: TAtlasIdeLineMove.TSeries; const AState: TMoveState;
+  out ABefore: string): Boolean;
 begin
   ABefore := AState.Text;
   Result := True;
-  if not TPathKeys.Same(TAtlasIdeLineMove.FFileName, ABuffer.FileName) or (AState.Text <> TAtlasIdeLineMove.FAfter) or
-    (AState.Cursor.Line <> TAtlasIdeLineMove.FCursorLine) or
-    (AState.Cursor.Col <> TAtlasIdeLineMove.FCursorColumn) then
+  if not TPathKeys.Same(ASeries.FileName, ABuffer.FileName) or (AState.Text <> ASeries.After) or
+    (AState.Cursor.Line <> ASeries.CursorLine) or (AState.Cursor.Col <> ASeries.CursorColumn) then
   begin
     Exit;
   end;
-  if ABuffer.Undo and (TAtlasEditorBuffer.Text(ABuffer) = TAtlasIdeLineMove.FBefore) then
+  if ABuffer.Undo and (TAtlasEditorBuffer.Text(ABuffer) = ASeries.Before) then
   begin
-    ABefore := TAtlasIdeLineMove.FBefore;
+    ABefore := ASeries.Before;
     Exit;
   end;
   if TAtlasEditorBuffer.Text(ABuffer) <> AState.Text then
@@ -182,17 +185,10 @@ end;
 
 { TAtlasIdeLineMove }
 
-class procedure TAtlasIdeLineMove.Install(const AMessage: TProc<string>);
+constructor TAtlasIdeLineMove.Create(const AMessage: TProc<string>);
 begin
+  inherited Create;
   FMessage := AMessage;
-end;
-
-class procedure TAtlasIdeLineMove.Uninstall;
-begin
-  FMessage := nil;
-  FFileName := '';
-  FBefore := '';
-  FAfter := '';
 end;
 
 class function TAtlasIdeLineMove.Enabled: Boolean;
@@ -200,7 +196,7 @@ begin
   Result := TAtlasEditorSettings.Current.MoveLines;
 end;
 
-class procedure TAtlasIdeLineMove.Run(AKind: TAtlasLineMoveKind);
+procedure TAtlasIdeLineMove.Run(AKind: TAtlasLineMoveKind);
 var
   mView: IOTAEditView;
   mState: TMoveState;
@@ -224,20 +220,20 @@ begin
     Exit;
   end;
   mNewLines := TAtlasLineMover.Apply(mState.Lines, mMove);
-  if not Rewind(mView.Buffer, mState, mBefore) then
+  if not Rewind(mView.Buffer, FSeries, mState, mBefore) then
   begin
-    FFileName := '';
+    FSeries.FileName := '';
     Exit;
   end;
   TAtlasEditorSnapshots.WriteDifference(mView.Buffer, mBefore, string.Join(mState.LineBreak, mNewLines));
   PlaceCursor(mView, mMove, mNewLines, mState);
   mView.MoveViewToCursor;
   mView.Paint;
-  FFileName := mView.Buffer.FileName;
-  FBefore := mBefore;
-  FAfter := TAtlasEditorBuffer.Text(mView.Buffer);
-  FCursorLine := mView.CursorPos.Line;
-  FCursorColumn := mView.CursorPos.Col;
+  FSeries.FileName := mView.Buffer.FileName;
+  FSeries.Before := mBefore;
+  FSeries.After := TAtlasEditorBuffer.Text(mView.Buffer);
+  FSeries.CursorLine := mView.CursorPos.Line;
+  FSeries.CursorColumn := mView.CursorPos.Col;
 end;
 
 end.

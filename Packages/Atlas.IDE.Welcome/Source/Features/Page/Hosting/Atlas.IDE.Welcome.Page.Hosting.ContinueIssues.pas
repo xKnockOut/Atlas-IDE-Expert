@@ -26,7 +26,8 @@ uses
   Vcl.Graphics,
   Atlas.IDE.Welcome.Page.Hosting.Frame,
   Atlas.IDE.Welcome.Page.Contract.Sources,
-  Atlas.IDE.Welcome.Page.Contract;
+  Atlas.IDE.Welcome.Page.Contract,
+  Atlas.IDE.Welcome.Page.Contract.Rules;
 
 type
 
@@ -38,7 +39,8 @@ type
     /// <summary>Erste Zeile: „#1926  Titel“.</summary>
     class function TitleText(const ARow: TAtlasIssueWorkRow): string; static;
     /// <summary>Zweite Zeile: „vor 2 Std. · 4 Reiter · zuletzt TKunde.Laden (Kunde.pas:42)“.</summary>
-    class function DetailText(const ARow: TAtlasIssueWorkRow; ANowUtc: TDateTime): string; static;
+    class function DetailText(const ARow: TAtlasIssueWorkRow; ANowUtc: TDateTime;
+      const ARules: IAtlasWelcomeContinueRules): string; static;
     /// <summary>Dritte Zeile: „Branch …“ und ggf. „Zustand unbekannt“; '' ohne beides.</summary>
     class function BranchText(const ARow: TAtlasIssueWorkRow): string; static;
     /// <summary>Tooltip einer Zeile: Projekt, Stand und Klick.</summary>
@@ -60,6 +62,7 @@ type
     cDetailIndent = 32;
   private
     FFrame: TAtlasWelcomeSectionFrame;
+    FRules: IAtlasWelcomeContinueRules;
     FSource: IAtlasContinueIssuesSource;
     FBox: TAtlasWelcomeCanvas;
     FRows: TAtlasIssueWorkRows;
@@ -79,8 +82,8 @@ type
     /// <summary>Doppelklick auf die Zeile setzt fort, sofern der erste Klick nicht schon den Knopf traf.</summary>
     procedure BoxDblClick(Sender: TObject);
   public
-    /// <summary>Zeichnet mit Schrift und Skalierung von AFrame.</summary>
-    constructor Create(AFrame: TAtlasWelcomeSectionFrame); reintroduce;
+    /// <summary>Zeichnet mit Schrift und Skalierung von AFrame, Alter nach ARules.</summary>
+    constructor Create(AFrame: TAtlasWelcomeSectionFrame; const ARules: IAtlasWelcomeContinueRules); reintroduce;
     /// <summary>Zeilen und Hinweis neu von der Quelle lesen.</summary>
     procedure Fill;
     /// <summary>Höhe der Zeilen und des Hinweises.</summary>
@@ -182,13 +185,14 @@ begin
   end;
 end;
 
-class function TAtlasContinueIssueTexts.DetailText(const ARow: TAtlasIssueWorkRow; ANowUtc: TDateTime): string;
+class function TAtlasContinueIssueTexts.DetailText(const ARow: TAtlasIssueWorkRow; ANowUtc: TDateTime;
+  const ARules: IAtlasWelcomeContinueRules): string;
 var
   mParts: TArray<string>;
   mAge, mPlace: string;
 begin
   mParts := nil;
-  mAge := TAtlasWelcomeAge.Text(ARow.Entry.State.At, ANowUtc);
+  mAge := TAtlasWelcomeAge.Text(ARow.Entry.State.At, ANowUtc, ARules);
   if mAge <> '' then
   begin
     mParts := mParts + [mAge];
@@ -298,7 +302,7 @@ begin
   // Zweite und dritte Zeile eingerückt, damit die Schlüssel links frei stehen; bis vor „Fortsetzen“.
   mLeft := Scaled(TAtlasContinueIssuesView.cDetailIndent);
   PaintLine(Rect(mLeft, mTop + Scaled(2) + mLine, mLimit, mTop + Scaled(2) + 2 * mLine), Colors.Muted,
-    TAtlasContinueIssueTexts.DetailText(mRow, Stamp));
+    TAtlasContinueIssueTexts.DetailText(mRow, Stamp, View.FRules));
   mColor := Colors.Muted;
   if mRow.Status = TAtlasIssueStateKind.Unknown then
   begin
@@ -344,9 +348,11 @@ end;
 
 { TAtlasContinueIssuesView }
 
-constructor TAtlasContinueIssuesView.Create(AFrame: TAtlasWelcomeSectionFrame);
+constructor TAtlasContinueIssuesView.Create(AFrame: TAtlasWelcomeSectionFrame;
+  const ARules: IAtlasWelcomeContinueRules);
 begin
   inherited Create(AFrame);
+  FRules := ARules;
   FFrame := AFrame;
   FHintRow := -1;
   BevelOuter := bvNone;

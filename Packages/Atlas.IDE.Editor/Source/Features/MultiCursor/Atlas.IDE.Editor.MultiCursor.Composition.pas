@@ -1,7 +1,7 @@
 ﻿/// <summary>Setzt die Befehle des Features „Mehrere Einfügemarken“ (#589) aus dem Hosting zusammen und meldet es an
 /// und ab.</summary>
 /// <remarks>
-/// Install meldet das Hosting an, Uninstall meldet es ab. Die Befehle (TAtlasMultiCursorActions) setzt die Shell. Für
+/// Install legt das Hosting an, Uninstall gibt es frei. Die Befehle (TAtlasMultiCursorActions) setzt die Shell. Für
 /// andere Module (#2284) meldet ProvideMultiCarets die Marken als IAtlasMultiCarets an, RevokeMultiCarets ab.</remarks>
 unit Atlas.IDE.Editor.MultiCursor.Composition;
 
@@ -13,15 +13,22 @@ uses
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.ToolsApi.Editor.Surfaces,
   Atlas.IDE.Editor.MultiCursor.Contract,
-  Atlas.IDE.Editor.MultiCursor.Hosting.Editor;
+  Atlas.IDE.Editor.MultiCursor.Hosting.Editor,
+  Atlas.IDE.Editor.MultiCursor.Hosting.Wrap;
 
 type
+  /// <summary>Zusammensetzung des Features.</summary>
   TAtlasMultiCursorComposition = record
   private class var
     FMultiCarets: IAtlasRegistration;
+    FEditor: TAtlasIdeMultiCursor;
+    FWrap: TAtlasIdeWrapSelection;
   public
-    /// <summary>Befehle des Hostings.</summary>
+    /// <summary>Befehle des Hostings; ohne Install tun sie nichts bzw. liefern False, die Taste bleibt der IDE.
+    /// </summary>
     class function Actions: TAtlasMultiCursorActions; static;
+    /// <summary>Mehr als eine Marke aktiv? Ohne Install False.</summary>
+    class function Active: Boolean; static;
     /// <summary>Mehrere Einfügemarken (#589; ABusy: gesperrt, AStatus: Statusfeld, ASurfaceOf: Puffer einer Ansicht)
     /// anmelden.</summary>
     class procedure Install(const ABusy: TFunc<Boolean>; const AStatus: TAtlasMultiCursorStatusProc;
@@ -42,9 +49,6 @@ implementation
 
 uses
   Atlas.IDE.Base.Foundation.MultiCarets,
-  Atlas.IDE.Editor.MultiCursor.Hosting.Wrap,
-  Atlas.IDE.Editor.MultiCursor.Hosting.Box,
-  Atlas.IDE.Editor.MultiCursor.Hosting.Sequence,
   Atlas.IDE.Editor.MultiCursor.Adapters.MultiCarets,
   Atlas.IDE.Editor.MultiCursor.Providers.Rules;
 
@@ -57,10 +61,27 @@ end;
 /// <summary>Marken in der vorderen Datei setzen (#2284).</summary>
 function PlaceMultiCarets(const AFileName: string; const ACarets: TAtlasCarets): Boolean;
 begin
-  Result := TAtlasIdeMultiCursor.TryPlace(AFileName, ACarets);
+  Result := (TAtlasMultiCursorComposition.FEditor <> nil) and
+    TAtlasMultiCursorComposition.FEditor.TryPlace(AFileName, ACarets);
+end;
+
+/// <summary>Zeichen, die Markierungen umschließen (#672); '', solange das Umschließen nicht läuft oder aus ist.
+/// </summary>
+function WrapChars: string;
+begin
+  Result := '';
+  if (TAtlasMultiCursorComposition.FWrap <> nil) and TAtlasIdeWrapSelection.Enabled then
+  begin
+    Result := TAtlasMultiCursorComposition.FWrap.Chars;
+  end;
 end;
 
 { TAtlasMultiCursorComposition }
+
+class function TAtlasMultiCursorComposition.Active: Boolean;
+begin
+  Result := (FEditor <> nil) and FEditor.Active;
+end;
 
 class function TAtlasMultiCursorComposition.Actions: TAtlasMultiCursorActions;
 begin
@@ -68,59 +89,71 @@ begin
   Result.Dismiss :=
     procedure
     begin
-      TAtlasIdeMultiCursor.Dismiss;
+      if FEditor <> nil then
+      begin
+        FEditor.Dismiss;
+      end;
     end;
   Result.Modified :=
     procedure(AView: IInterface)
     begin
-      TAtlasIdeMultiCursor.ViewModified(AView);
+      if FEditor <> nil then
+      begin
+        FEditor.ViewModified(AView);
+      end;
     end;
   Result.TryNext :=
     function: Boolean
     begin
-      Result := TAtlasIdeMultiCursor.TryNext;
+      Result := (FEditor <> nil) and FEditor.TryNext;
     end;
   Result.TryLineEnds :=
     function: Boolean
     begin
-      Result := TAtlasIdeMultiCursor.TryLineEnds;
+      Result := (FEditor <> nil) and FEditor.TryLineEnds;
     end;
   Result.TryVertical :=
     function(AUp: Boolean): Boolean
     begin
-      Result := TAtlasIdeMultiCursor.TryVertical(AUp);
+      Result := (FEditor <> nil) and FEditor.TryVertical(AUp);
     end;
   Result.TryBox :=
     function(AMove: TAtlasCaretMove): Boolean
     begin
-      Result := TAtlasIdeCaretBox.TryStep(AMove);
+      Result := (FEditor <> nil) and FEditor.TryBox(AMove);
     end;
   Result.TrySequence :=
     function: Boolean
     begin
-      Result := TAtlasIdeCaretSequence.TryOpen;
+      Result := (FEditor <> nil) and FEditor.TrySequence;
     end;
 end;
 
 class procedure TAtlasMultiCursorComposition.Install(const ABusy: TFunc<Boolean>;
   const AStatus: TAtlasMultiCursorStatusProc; const ASurfaceOf: TAtlasEditSurfaceFactory);
 begin
-  TAtlasIdeMultiCursor.Install(ABusy, AStatus, TAtlasMultiCursorRules.New, ASurfaceOf);
+  if FEditor = nil then
+  begin
+    FEditor := TAtlasIdeMultiCursor.Create(ABusy, AStatus, TAtlasMultiCursorRules.New, ASurfaceOf, WrapChars);
+  end;
 end;
 
 class procedure TAtlasMultiCursorComposition.Uninstall;
 begin
-  TAtlasIdeMultiCursor.Uninstall;
+  FreeAndNil(FEditor);
 end;
 
 class procedure TAtlasMultiCursorComposition.InstallWrap(const ABusy: TFunc<Boolean>);
 begin
-  TAtlasIdeWrapSelection.Install(ABusy, TAtlasMultiCursorRules.New);
+  if FWrap = nil then
+  begin
+    FWrap := TAtlasIdeWrapSelection.Create(ABusy, TAtlasMultiCursorRules.New);
+  end;
 end;
 
 class procedure TAtlasMultiCursorComposition.UninstallWrap;
 begin
-  TAtlasIdeWrapSelection.Uninstall;
+  FreeAndNil(FWrap);
 end;
 
 class procedure TAtlasMultiCursorComposition.ProvideMultiCarets(const AScope: IAtlasModuleScope);

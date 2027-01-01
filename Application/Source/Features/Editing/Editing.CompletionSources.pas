@@ -12,7 +12,7 @@ uses
   Atlas.Common.Completion.Request,
   Atlas.Common.Documents.Contract,
   Editing.Contract,
-  Editing.Internals.CommandParts;
+  Editing.Contract.CommandServices;
 
 type
   /// <summary>Änderungen für „with auflösen“ zu ARequest in AEdits; False ohne.</summary>
@@ -33,6 +33,7 @@ implementation
 uses
   Atlas.Common.CodeActions.Contract,
   Atlas.Common.Completion.Contract,
+  Editing.Internals.CommandParts,
   Editing.Internals.Completion.ContextSnippets,
   Editing.Internals.Completion.CreateMethod,
   Editing.Internals.Completion.Declare,

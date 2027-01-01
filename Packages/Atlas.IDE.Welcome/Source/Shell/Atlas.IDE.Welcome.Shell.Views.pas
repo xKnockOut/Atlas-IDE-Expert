@@ -10,6 +10,7 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.IDE.Welcome.Page.Contract.OwnTileStates,
   Atlas.IDE.Welcome.Page.Contract.Sources,
   Atlas.IDE.Welcome.Page.Hosting.Frame;
 
@@ -40,6 +41,9 @@ type
     class procedure Help(const AViews: IAtlasWelcomeViews; const ASource: IAtlasHelpSource); static;
     /// <summary>Frames für „Projekt für Atlas einrichten“ (#759).</summary>
     class procedure Setup(const AViews: IAtlasWelcomeViews; const ASource: IAtlasSetupSource); static;
+    /// <summary>Ansicht der eigenen Kachel ASource (#3807); AOnHeightChanged meldet der Seite eine neue Höhe.</summary>
+    class function OwnTile(const ASource: IAtlasOwnTileSource;
+      const AOnHeightChanged: TProc): IAtlasOwnTileContent; static;
   end;
 
 implementation
@@ -50,12 +54,14 @@ uses
   Atlas.IDE.Welcome.Page.Hosting.Continue,
   Atlas.IDE.Welcome.Page.Hosting.Discover,
   Atlas.IDE.Welcome.Page.Hosting.Help,
+  Atlas.IDE.Welcome.Page.Hosting.OwnTiles.View,
   Atlas.IDE.Welcome.Page.Hosting.Projects,
   Atlas.IDE.Welcome.Page.Hosting.Setup,
   Atlas.IDE.Welcome.Page.Hosting.State,
   Atlas.IDE.Welcome.Page.Hosting.Trends,
   Atlas.IDE.Welcome.Page.Hosting.Unsaved,
-  Atlas.IDE.Welcome.Page.Hosting.WhatsNew;
+  Atlas.IDE.Welcome.Page.Hosting.WhatsNew,
+  Atlas.IDE.Welcome.Shell.PageAccess;
 
 { TAtlasWelcomeAreaViews }
 
@@ -69,7 +75,7 @@ begin
     var
       mFrame: TAtlasWelcomeWhatsNewFrame;
     begin
-      mFrame := TAtlasWelcomeWhatsNewFrame.Create(AOwner);
+      mFrame := TAtlasWelcomeWhatsNewFrame.Create(AOwner, TAtlasPageRules.Views.Status);
       mFrame.Source := mKeep;
       Result := mFrame;
     end);
@@ -89,7 +95,8 @@ begin
     var
       mFrame: TAtlasWelcomeProjectsFrame;
     begin
-      mFrame := TAtlasWelcomeProjectsFrame.Create(AOwner);
+      mFrame := TAtlasWelcomeProjectsFrame.Create(AOwner, TAtlasPageRules.Views.Projects,
+        TAtlasPageRules.Views.QuickActions);
       mFrame.Source := mKeep;
       mFrame.QuickActions := mActions();
       Result := mFrame;
@@ -106,7 +113,7 @@ begin
     var
       mFrame: TAtlasWelcomeTrendsFrame;
     begin
-      mFrame := TAtlasWelcomeTrendsFrame.Create(AOwner);
+      mFrame := TAtlasWelcomeTrendsFrame.Create(AOwner, TAtlasPageRules.Views.Status);
       mFrame.Source := mKeep;
       Result := mFrame;
     end);
@@ -122,7 +129,7 @@ begin
     var
       mFrame: TAtlasWelcomeUnsavedFrame;
     begin
-      mFrame := TAtlasWelcomeUnsavedFrame.Create(AOwner);
+      mFrame := TAtlasWelcomeUnsavedFrame.Create(AOwner, TAtlasPageRules.Views.Status);
       mFrame.Source := mKeep;
       Result := mFrame;
     end);
@@ -145,7 +152,8 @@ begin
     var
       mFrame: TAtlasWelcomeContinueFrame;
     begin
-      mFrame := TAtlasWelcomeContinueFrame.Create(AOwner);
+      mFrame := TAtlasWelcomeContinueFrame.Create(AOwner, TAtlasPageRules.Views.Work,
+        TAtlasPageRules.Views.QuickActions);
       mFrame.Source := mKeep;
       mFrame.QuickActions := mActions();
       mFrame.IssuesSource := mIssues();
@@ -163,7 +171,7 @@ begin
     var
       mFrame: TAtlasWelcomeStateFrame;
     begin
-      mFrame := TAtlasWelcomeStateFrame.Create(AOwner);
+      mFrame := TAtlasWelcomeStateFrame.Create(AOwner, TAtlasPageRules.Views.Status);
       mFrame.Source := mKeep;
       Result := mFrame;
     end);
@@ -179,7 +187,7 @@ begin
     var
       mFrame: TAtlasWelcomeDiscoverFrame;
     begin
-      mFrame := TAtlasWelcomeDiscoverFrame.Create(AOwner);
+      mFrame := TAtlasWelcomeDiscoverFrame.Create(AOwner, TAtlasPageRules.Views.Header);
       mFrame.Source := mKeep;
       Result := mFrame;
     end);
@@ -195,7 +203,7 @@ begin
     var
       mFrame: TAtlasWelcomeHelpFrame;
     begin
-      mFrame := TAtlasWelcomeHelpFrame.Create(AOwner);
+      mFrame := TAtlasWelcomeHelpFrame.Create(AOwner, TAtlasPageRules.Views.Header);
       mFrame.Source := mKeep;
       Result := mFrame;
     end);
@@ -211,10 +219,16 @@ begin
     var
       mFrame: TAtlasWelcomeSetupFrame;
     begin
-      mFrame := TAtlasWelcomeSetupFrame.Create(AOwner);
+      mFrame := TAtlasWelcomeSetupFrame.Create(AOwner, TAtlasPageRules.Views.Setup);
       mFrame.Source := mKeep;
       Result := mFrame;
     end);
+end;
+
+class function TAtlasWelcomeAreaViews.OwnTile(const ASource: IAtlasOwnTileSource;
+  const AOnHeightChanged: TProc): IAtlasOwnTileContent;
+begin
+  Result := TAtlasOwnTileContent.Create(ASource, TAtlasPageRules.Views.Work, AOnHeightChanged);
 end;
 
 end.

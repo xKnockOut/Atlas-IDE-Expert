@@ -9,7 +9,8 @@ interface
 
 uses
   Vcl.Graphics,
-  Atlas.IDE.Welcome.Page.Contract;
+  Atlas.IDE.Welcome.Page.Contract,
+  Atlas.IDE.Welcome.Page.Contract.Rules;
 
 type
   /// <summary>Texte und Farben der Schnellaktionen ohne Steuerelement: Beschriftung, Marke und Tooltip.</summary>
@@ -29,7 +30,7 @@ type
     class function StateColor(const AState: TAtlasQuickActionState): TColor; static;
     /// <summary>Tooltip eines Knopfs; AKey: Taste der Aktion (0 = keine), AConsole: Programm der Konsole.</summary>
     class function ButtonHint(const AButton: TAtlasQuickActionButton; ARunning: Boolean; AKey: Integer;
-      const AConsole: string): string; static;
+      const AConsole: string; const ARules: IAtlasWelcomeQuickActionRules): string; static;
   end;
 
 /// <summary>Beschriftung der Aktion AAction (Knopf, Kontextmenü, Optionsdialog) ohne Zustand.</summary>
@@ -44,8 +45,7 @@ uses
   Atlas.VersionControl.Repository.Pull,
   Atlas.Plugin.Localization.Strings, // TAtlasStrings
   Atlas.IDE.Welcome.Page.Hosting.Frame,
-  Atlas.IDE.Welcome.Page.Hosting.Texts,
-  Atlas.IDE.Welcome.Page.Hosting.Rules;
+  Atlas.IDE.Welcome.Page.Hosting.Texts;
 
 function RunningText(AAction: TAtlasQuickAction; ASeconds: Integer; AUpdate: Boolean): string;
 begin
@@ -196,7 +196,8 @@ begin
   end;
 end;
 
-function ActionHint(const AButton: TAtlasQuickActionButton; const AConsole: string): string;
+function ActionHint(const AButton: TAtlasQuickActionButton; const AConsole: string;
+  const ARules: IAtlasWelcomeQuickActionRules): string;
 begin
   case AButton.Action of
     TAtlasQuickAction.Build:
@@ -220,7 +221,7 @@ begin
       Result := TAtlasWelcomeStrings.Text(TAtlasWelcomeTextId.WelcomeQuickHintTasks);
   else
     Result := TAtlasWelcomeStrings.Fmt(TAtlasWelcomeTextId.WelcomeQuickHintConsole,
-      [TAtlasWelcomeRules.QuickActions.NormalizedConsole(AConsole)]);
+      [ARules.NormalizedConsole(AConsole)]);
   end;
 end;
 
@@ -294,14 +295,14 @@ begin
 end;
 
 class function TAtlasQuickActionTexts.ButtonHint(const AButton: TAtlasQuickActionButton; ARunning: Boolean;
-  AKey: Integer; const AConsole: string): string;
+  AKey: Integer; const AConsole: string; const ARules: IAtlasWelcomeQuickActionRules): string;
 begin
   Result := BlockedHint(AButton, ARunning);
   if Result <> '' then
   begin
     Exit;
   end;
-  Result := ActionHint(AButton, AConsole);
+  Result := ActionHint(AButton, AConsole, ARules);
   if AKey <> 0 then
   begin
     Result := Result + sLineBreak + TAtlasWelcomeStrings.Fmt(TAtlasWelcomeTextId.WelcomeQuickHintKey,

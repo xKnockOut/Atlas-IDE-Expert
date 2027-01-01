@@ -21,6 +21,7 @@ uses
   Atlas.IDE.Welcome.Page.Hosting.Frame,
   Atlas.IDE.Welcome.Page.Hosting.Header,
   Atlas.IDE.Welcome.Page.Hosting.Arrange,
+  Atlas.IDE.Welcome.Page.Contract.Rules,
   Atlas.IDE.Welcome.Page.Contract.Sources,
   Atlas.IDE.Welcome.Page.Contract;
 
@@ -59,6 +60,7 @@ type
     /// <summary>Mit AutoFold: schmaler als das faltet eine Spalte unter die vorige.</summary>
     cFoldWidth = 280;
   protected
+    FRules: TAtlasWelcomeRuleSet;
     FHeader: TAtlasWelcomeHeaderFrame;
     FScroll: TScrollBox;
     FViews: TObjectDictionary<string, TAtlasWelcomeSectionFrame>;
@@ -103,6 +105,8 @@ type
     procedure AttachSectionMenu(AFrame: TAtlasWelcomeSectionFrame; AOn: Boolean); virtual; abstract;
     /// <summary>Menü „Layout“ (ALayoutMenu) bzw. „Bereich hinzufügen“ füllen und an AWhere zeigen.</summary>
     procedure PopupBarMenu(ALayoutMenu: Boolean; const AWhere: TPoint); virtual; abstract;
+    /// <summary>Regeln der Tafel und ihrer Teile; leer, bis die Tafel sie bekommt.</summary>
+    property Rules: TAtlasWelcomeRuleSet read FRules;
     /// <summary>Kennungen je Spalte, wie zuletzt verteilt.</summary>
     property Columns: TArray<TArray<string>> read FPlacement.Columns;
     /// <summary>Zellen der aktuellen Verteilung.</summary>

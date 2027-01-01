@@ -42,6 +42,7 @@ uses
   Vcl.AppEvnts,
   ToolsAPI,
   ToolsAPI.Editor,
+  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.ToolsApi.Editor.Surfaces,
   Atlas.IDE.Editor.LinkedEditing.Contract;
 
@@ -49,7 +50,7 @@ type
   /// <summary>Statusfeld setzen; AText '' entfernt es.</summary>
   TAtlasLinkedStatusProc = reference to procedure(const AText, AHint: string);
 
-  /// <summary>„Bezeichner live mitziehen“ im Editor der IDE.</summary>
+  /// <summary>„Bezeichner live mitziehen“ im Editor der IDE; angemeldet, solange das Objekt lebt.</summary>
   TAtlasIdeLinkedEditing = class
   private const
     cTickMs = 100;
@@ -59,8 +60,6 @@ type
       function AllowedEvents: TCodeEditorEvents; override;
       function AllowedLineStages: TPaintLineStages; override;
     end;
-  private class var
-    FInstance: TAtlasIdeLinkedEditing;
   private
     FBusy: TFunc<Boolean>;
     FStatus: TAtlasLinkedStatusProc;
@@ -74,6 +73,8 @@ type
     FSession: IAtlasLinkedSession;
     FRules: IAtlasLinkedEditingRules;
     FHighSurrogate: Char;
+    /// <summary>Gilt, solange das Objekt lebt; eingereihte Aufrufe prüfen es.</summary>
+    FAlive: IAtlasRequestAlive;
     /// <summary>Ist die Vervollständigung offen, der Platzhalter-Modus aktiv oder gibt es mehrere
     /// Einfügemarken?</summary>
     function IsBusy: Boolean;
@@ -109,29 +110,24 @@ type
     /// <summary>Beendet die Sitzung und vergisst ein wartendes Surrogat.</summary>
     procedure Finish;
   public
-    /// <summary>Mitziehen mit ABusy, AStatus, ARules, AQuery und ASurfaceOf (siehe Install).</summary>
-    constructor Create(const ABusy: TFunc<Boolean>; const AStatus: TAtlasLinkedStatusProc;
-      const ARules: IAtlasLinkedEditingRules; const AQuery: IAtlasLinkedEditingQuery;
-      const ASurfaceOf: TAtlasEditSurfaceFactory);
-    destructor Destroy; override;
     /// <summary>ABusy: Vervollständigung offen, Platzhalter-Modus oder mehrere Einfügemarken? AStatus setzt das
     /// Statusfeld, ARules wertet Tasten aus und legt die Sitzung an, AQuery fragt den Server, ASurfaceOf
     /// liefert den Puffer einer Ansicht.</summary>
-    class procedure Install(const ABusy: TFunc<Boolean>; const AStatus: TAtlasLinkedStatusProc;
+    constructor Create(const ABusy: TFunc<Boolean>; const AStatus: TAtlasLinkedStatusProc;
       const ARules: IAtlasLinkedEditingRules; const AQuery: IAtlasLinkedEditingQuery;
-      const ASurfaceOf: TAtlasEditSurfaceFactory); static;
-    /// <summary>Meldet das Mitziehen ab und gibt es frei.</summary>
-    class procedure Uninstall; static;
+      const ASurfaceOf: TAtlasEditSurfaceFactory);
+    /// <summary>Meldet das Mitziehen ab, beendet die Anfrage und leert das Statusfeld.</summary>
+    destructor Destroy; override;
     /// <summary>editor.linkedEditing an (experimentell, also nur mit experimental.enabled) und Atlas an?</summary>
     class function Enabled: Boolean; static;
     /// <summary>Läuft eine Sitzung?</summary>
-    class function Active: Boolean; static;
+    function Active: Boolean;
     /// <summary>Sitzung beenden (Ansicht gewechselt).</summary>
-    class procedure Dismiss; static;
+    procedure Dismiss;
     /// <summary>Aus EditorViewModified: fremde Änderung nachziehen (in der Warteschlange).</summary>
-    class procedure EditorModified(const AView: IOTAEditView); static;
+    procedure EditorModified(const AView: IOTAEditView);
     /// <summary>EditorModified für die Befehle des Moduls (Ansicht als IInterface, sonst nichts).</summary>
-    class procedure ViewModified(const AView: IInterface); static;
+    procedure ViewModified(const AView: IInterface);
   end;
 
 implementation
@@ -143,7 +139,6 @@ uses
   Atlas.Text.Lines,
   Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Lsp.Session,
   Atlas.Plugin.Settings.Values,
   Atlas.IDE.Editor.LinkedEditing.Hosting.Texts,
@@ -276,6 +271,7 @@ var
   mServices: INTACodeEditorServices;
 begin
   inherited Create;
+  FAlive := TAtlasRequestAlive.Create;
   FBusy := ABusy;
   FStatus := AStatus;
   FSurfaceOf := ASurfaceOf;
@@ -310,6 +306,10 @@ destructor TAtlasIdeLinkedEditing.Destroy;
 var
   mServices: INTACodeEditorServices;
 begin
+  if FAlive <> nil then
+  begin
+    FAlive.Kill;
+  end;
   // Erst abmelden, dann freigeben (#493).
   if (FIndex >= 0) and Supports(BorlandIDEServices, INTACodeEditorServices, mServices) then
   begin
@@ -609,21 +609,6 @@ begin
   FHighSurrogate := #0;
 end;
 
-class procedure TAtlasIdeLinkedEditing.Install(const ABusy: TFunc<Boolean>; const AStatus: TAtlasLinkedStatusProc;
-  const ARules: IAtlasLinkedEditingRules; const AQuery: IAtlasLinkedEditingQuery;
-  const ASurfaceOf: TAtlasEditSurfaceFactory);
-begin
-  if FInstance = nil then
-  begin
-    FInstance := TAtlasIdeLinkedEditing.Create(ABusy, AStatus, ARules, AQuery, ASurfaceOf);
-  end;
-end;
-
-class procedure TAtlasIdeLinkedEditing.Uninstall;
-begin
-  FreeAndNil(FInstance);
-end;
-
 class function TAtlasIdeLinkedEditing.Enabled: Boolean;
 var
   mSettings: TAtlasPluginSettings;
@@ -632,52 +617,52 @@ begin
   Result := mSettings.Enabled and mSettings.LinkedEditing;
 end;
 
-class function TAtlasIdeLinkedEditing.Active: Boolean;
+function TAtlasIdeLinkedEditing.Active: Boolean;
 begin
-  Result := (FInstance <> nil) and FInstance.FSession.Active;
+  Result := FSession.Active;
 end;
 
-class procedure TAtlasIdeLinkedEditing.Dismiss;
+procedure TAtlasIdeLinkedEditing.Dismiss;
 begin
-  if FInstance <> nil then
-  begin
-    FInstance.Finish;
-    FInstance.FQuery.Drop;
-  end;
+  Finish;
+  FQuery.Drop;
 end;
 
-class procedure TAtlasIdeLinkedEditing.ViewModified(const AView: IInterface);
+procedure TAtlasIdeLinkedEditing.ViewModified(const AView: IInterface);
 begin
   TAtlasEditorBuffer.WithView(AView, EditorModified);
 end;
 
-class procedure TAtlasIdeLinkedEditing.EditorModified(const AView: IOTAEditView);
+procedure TAtlasIdeLinkedEditing.EditorModified(const AView: IOTAEditView);
+var
+  mAlive: IAtlasRequestAlive;
 begin
-  if (FInstance = nil) or FInstance.FSession.Writing then
+  if FSession.Writing then
   begin
     Exit;
   end;
   // Ohne Sitzung gilt die letzte Antwort nicht mehr; beim nächsten Ruhen fragt Atlas neu.
-  if not FInstance.FSession.Active then
+  if not FSession.Active then
   begin
-    FInstance.FQuery.Forget;
+    FQuery.Forget;
     Exit;
   end;
-  if (AView = nil) or (AView.Buffer = nil) or
-    not TPathKeys.Same(AView.Buffer.FileName, FInstance.FSession.FileName) then
+  if (AView = nil) or (AView.Buffer = nil) or not TPathKeys.Same(AView.Buffer.FileName, FSession.FileName) then
   begin
     Exit;
   end;
-  // Nie im Notifier schreiben: nach der Änderung, in der Warteschlange des Hauptthreads.
+  // Nie im Notifier schreiben: nach der Änderung, in der Warteschlange des Hauptthreads. Bis dahin kann das Objekt
+  // freigegeben sein.
+  mAlive := FAlive;
   TAtlasMainThread.ForceQueue(TAtlasFeature.LinkedEditing,
     procedure
     begin
       TAtlasGuard.Run(TAtlasFeature.LinkedEditing,
         procedure
         begin
-          if FInstance <> nil then
+          if mAlive.Alive then
           begin
-            FInstance.FSession.BufferChanged;
+            FSession.BufferChanged;
           end;
         end);
     end);

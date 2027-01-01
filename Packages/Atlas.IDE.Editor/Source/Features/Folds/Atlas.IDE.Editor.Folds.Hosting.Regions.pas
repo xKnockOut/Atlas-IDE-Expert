@@ -41,10 +41,8 @@ type
       /// <inheritdoc/>
       procedure AfterCompile(Succeeded: Boolean); overload;
     end;
-  private class var
-    FInstance: TAtlasIdeRegionFolds;
-    FFolds: IAtlasRegionFolds;
   private
+    FFolds: IAtlasRegionFolds;
     FNotifier: TIdeNotifier;
     FNotifierRef: IOTAIDENotifier;
     FNotifierIndex: Integer;
@@ -58,28 +56,25 @@ type
     /// <summary>Klappt die aktive Ansicht, wenn ihre Datei vorgemerkt ist, und streicht sie.</summary>
     procedure ApplyPending;
     /// <summary>Modus aus der Einstellung editor.regionFolds.</summary>
-    class function Mode: TAtlasRegionFoldMode; static;
+    function Mode: TAtlasRegionFoldMode;
     /// <summary>Klappt in AView nach AMode; AKeepCursor: Regionen um die Marke bleiben offen (beim Öffnen),
     /// sonst wandert die Marke auf die Kopfzeile der äußersten zugeklappten Region um sie.</summary>
-    class procedure Apply(const AView: IOTAEditView; AMode: TAtlasRegionFoldMode; AKeepCursor: Boolean); static;
+    procedure Apply(const AView: IOTAEditView; AMode: TAtlasRegionFoldMode; AKeepCursor: Boolean);
     /// <summary>Klappt alle Regionen der aktiven Ansicht nach AMode (Befehl).</summary>
-    class procedure RunCommand(AMode: TAtlasRegionFoldMode); static;
+    procedure RunCommand(AMode: TAtlasRegionFoldMode);
   public
-    /// <summary>Leere Vormerkliste und angehaltener Zeitgeber.</summary>
-    constructor Create;
-    destructor Destroy; override;
-    /// <summary>Legt Notifier und Zeitgeber an; AFolds rechnet die Regionen.</summary>
-    class procedure Install(const AFolds: IAtlasRegionFolds); static;
+    /// <summary>Legt Notifier und angehaltenen Zeitgeber an; AFolds rechnet die Regionen.</summary>
+    constructor Create(const AFolds: IAtlasRegionFolds);
     /// <summary>Meldet den Notifier ab und gibt alles frei.</summary>
-    class procedure Uninstall; static;
-    /// <summary>Installiert, editor.regionFolds nicht off und Atlas an?</summary>
-    class function Enabled: Boolean; static;
+    destructor Destroy; override;
+    /// <summary>editor.regionFolds nicht off und Atlas an?</summary>
+    function Enabled: Boolean;
     /// <summary>Aus EditorViewActivated: eine frisch geöffnete Datei nach der Pause klappen.</summary>
-    class procedure ViewActivated; static;
+    procedure ViewActivated;
     /// <summary>Befehl Atlas.CollapseRegions.</summary>
-    class procedure CollapseAll; static;
+    procedure CollapseAll;
     /// <summary>Befehl Atlas.ExpandRegions.</summary>
-    class procedure ExpandAll; static;
+    procedure ExpandAll;
   end;
 
 implementation
@@ -102,8 +97,7 @@ var
   mName: string;
 begin
   mOwner := FOwner;
-  if (mOwner = nil) or (NotifyCode <> ofnFileOpened) or (TAtlasIdeRegionFolds.FFolds = nil) or
-    not TAtlasIdeRegionFolds.FFolds.IsPascal(FileName) then
+  if (mOwner = nil) or (NotifyCode <> ofnFileOpened) or not mOwner.FFolds.IsPascal(FileName) then
   begin
     Exit;
   end;
@@ -126,11 +120,12 @@ end;
 
 { TAtlasIdeRegionFolds }
 
-constructor TAtlasIdeRegionFolds.Create;
+constructor TAtlasIdeRegionFolds.Create(const AFolds: IAtlasRegionFolds);
 var
   mServices: IOTAServices;
 begin
   inherited Create;
+  FFolds := AFolds;
   FPending := TDictionary<string, Boolean>.Create;
   FTimer := TTimer.Create(nil);
   FTimer.Enabled := False;
@@ -204,12 +199,12 @@ begin
   end;
 end;
 
-class function TAtlasIdeRegionFolds.Mode: TAtlasRegionFoldMode;
+function TAtlasIdeRegionFolds.Mode: TAtlasRegionFoldMode;
 begin
   Result := FFolds.ModeOf(TAtlasFoldsSettings.Current.RegionFolds);
 end;
 
-class procedure TAtlasIdeRegionFolds.Apply(const AView: IOTAEditView; AMode: TAtlasRegionFoldMode;
+procedure TAtlasIdeRegionFolds.Apply(const AView: IOTAEditView; AMode: TAtlasRegionFoldMode;
   AKeepCursor: Boolean);
 var
   mElide: IOTAElideActions;
@@ -255,7 +250,7 @@ begin
   AView.MoveViewToCursor;
 end;
 
-class procedure TAtlasIdeRegionFolds.RunCommand(AMode: TAtlasRegionFoldMode);
+procedure TAtlasIdeRegionFolds.RunCommand(AMode: TAtlasRegionFoldMode);
 var
   mView: IOTAEditView;
 begin
@@ -266,49 +261,30 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeRegionFolds.Install(const AFolds: IAtlasRegionFolds);
-begin
-  FFolds := AFolds;
-  if FInstance = nil then
-  begin
-    FInstance := TAtlasIdeRegionFolds.Create;
-  end;
-end;
-
-class procedure TAtlasIdeRegionFolds.Uninstall;
-begin
-  FreeAndNil(FInstance);
-  FFolds := nil;
-end;
-
-class function TAtlasIdeRegionFolds.Enabled: Boolean;
+function TAtlasIdeRegionFolds.Enabled: Boolean;
 var
   mSettings: TAtlasPluginSettings;
 begin
-  if FFolds = nil then
-  begin
-    Exit(False);
-  end;
   mSettings := TAtlasEditorSettings.Current;
   Result := mSettings.Enabled and (FFolds.ModeOf(TAtlasFoldsSettings.From(mSettings).RegionFolds) <>
     TAtlasRegionFoldMode.Off);
 end;
 
-class procedure TAtlasIdeRegionFolds.ViewActivated;
+procedure TAtlasIdeRegionFolds.ViewActivated;
 begin
-  if (FInstance <> nil) and (FInstance.FPending.Count > 0) then
+  if FPending.Count > 0 then
   begin
-    FInstance.FTimer.Enabled := False;
-    FInstance.FTimer.Enabled := True;
+    FTimer.Enabled := False;
+    FTimer.Enabled := True;
   end;
 end;
 
-class procedure TAtlasIdeRegionFolds.CollapseAll;
+procedure TAtlasIdeRegionFolds.CollapseAll;
 begin
   RunCommand(TAtlasRegionFoldMode.Collapse);
 end;
 
-class procedure TAtlasIdeRegionFolds.ExpandAll;
+procedure TAtlasIdeRegionFolds.ExpandAll;
 begin
   RunCommand(TAtlasRegionFoldMode.Expand);
 end;

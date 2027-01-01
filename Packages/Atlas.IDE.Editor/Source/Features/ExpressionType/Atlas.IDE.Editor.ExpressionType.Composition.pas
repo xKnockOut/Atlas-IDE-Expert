@@ -12,14 +12,17 @@ uses
   Atlas.IDE.Editor.ExpressionType.Hosting.Command;
 
 type
+  /// <summary>Zusammensetzung des Features.</summary>
   TAtlasExpressionTypeComposition = record
+  private class var
+    FCommand: TAtlasIdeExpressionType;
   public
-    /// <summary>Befehle des Hostings.</summary>
+    /// <summary>Befehle des Hostings; ohne Install tun sie nichts.</summary>
     class function Actions: TAtlasExpressionTypeActions; static;
     /// <summary>Typ des markierten Ausdrucks (#689) anmelden: ASession liefert die laufende Sitzung, AMessage
     /// schreibt Fehler in die Meldungsansicht.</summary>
     class procedure Install(const ASession: TAtlasExpressionTypeSessionFunc; const AMessage: TProc<string>); static;
-    /// <summary>Hosting abmelden.</summary>
+    /// <summary>Hosting abmelden und freigeben.</summary>
     class procedure Uninstall; static;
   end;
 
@@ -36,29 +39,33 @@ begin
   Result.Command :=
     procedure
     begin
-      TAtlasIdeExpressionType.Run;
+      // RunCommand und CloseCommand nehmen auch nil (ohne Install).
+      TAtlasIdeExpressionType.RunCommand(FCommand);
     end;
   Result.Dismiss :=
     procedure
     begin
-      TAtlasIdeExpressionType.Dismiss;
+      TAtlasIdeExpressionType.CloseCommand(FCommand);
     end;
   Result.Modified :=
     procedure
     begin
-      TAtlasIdeExpressionType.EditorModified;
+      TAtlasIdeExpressionType.CloseCommand(FCommand);
     end;
 end;
 
 class procedure TAtlasExpressionTypeComposition.Install(const ASession: TAtlasExpressionTypeSessionFunc;
   const AMessage: TProc<string>);
 begin
-  TAtlasIdeExpressionType.Install(ASession, AMessage, TAtlasExpressionTypeAnswers.New);
+  if FCommand = nil then
+  begin
+    FCommand := TAtlasIdeExpressionType.Create(ASession, AMessage, TAtlasExpressionTypeAnswers.New);
+  end;
 end;
 
 class procedure TAtlasExpressionTypeComposition.Uninstall;
 begin
-  TAtlasIdeExpressionType.Uninstall;
+  FreeAndNil(FCommand);
 end;
 
 end.

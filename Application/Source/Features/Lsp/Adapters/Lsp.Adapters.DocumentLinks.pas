@@ -2,8 +2,8 @@
 /// <remarks>
 /// Anklickbare Verweise (textDocument/documentLink, #25): Include- und
 /// Ressourcendateien, URLs und Dateinamen in Strings. Die Suche liegt in
-/// Editing.Internals.DocumentLinks; hier nur Protokoll und Umwandlung in URIs.</remarks>
-unit Editing.Adapters.DocumentLinks;
+/// Lsp.Internals.DocumentLinks; hier nur Protokoll und Umwandlung in URIs.</remarks>
+unit Lsp.Adapters.DocumentLinks;
 
 interface
 
@@ -12,7 +12,7 @@ uses
   System.JSON,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Documents.Contract,
-  Editing.Internals.DocumentLinks;
+  Lsp.Internals.DocumentLinks;
 
 type
   /// <summary>Zusätzliche Suchpfade für Include-Dateien des Dokuments AUri. Hintergrund-Thread.</summary>
@@ -153,6 +153,6 @@ begin
 end;
 
 initialization
-  TAtlasTextTables.Add('Editing.Adapters.DocumentLinks', cTexts);
+  TAtlasTextTables.Add('Lsp.Adapters.DocumentLinks', cTexts);
 
 end.

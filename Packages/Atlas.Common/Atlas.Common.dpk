@@ -512,6 +512,7 @@ contains
   Atlas.Common.Semantics.TypeKinds in 'Source\Semantics\Atlas.Common.Semantics.TypeKinds.pas',
   Atlas.Common.Pascal.StepCalls in 'Source\Pascal\Atlas.Common.Pascal.StepCalls.pas',
   Atlas.Common.Semantics.Contract in 'Source\Semantics\Atlas.Common.Semantics.Contract.pas',
+  Atlas.Common.Semantics.Contract.DocumentCommands in 'Source\Semantics\Atlas.Common.Semantics.Contract.DocumentCommands.pas',
   Atlas.Common.Semantics.TreeUnits in 'Source\Semantics\Atlas.Common.Semantics.TreeUnits.pas',
   Atlas.Common.Semantics.NameResolver in 'Source\Semantics\Atlas.Common.Semantics.NameResolver.pas',
   Atlas.Common.Semantics.NameResolver.Symbols in 'Source\Semantics\Atlas.Common.Semantics.NameResolver.Symbols.pas',

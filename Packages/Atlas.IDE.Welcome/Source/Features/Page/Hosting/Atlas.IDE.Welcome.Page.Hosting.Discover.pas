@@ -43,7 +43,8 @@ uses
   Vcl.Graphics,
   Atlas.IDE.Welcome.Page.Hosting.Frame,
   Atlas.IDE.Welcome.Page.Contract.Sources,
-  Atlas.IDE.Welcome.Page.Contract;
+  Atlas.IDE.Welcome.Page.Contract,
+  Atlas.IDE.Welcome.Page.Contract.Rules;
 
 type
 {$SCOPEDENUMS ON}
@@ -93,6 +94,7 @@ type
     cButtonHeight = 24;
     cButtonPadding = 16;
   private
+    FRules: IAtlasWelcomeHeaderRules;
     FSource: IAtlasDiscoverSource;
     FCard: TAtlasDiscoverCard;
     FHasCard: Boolean;
@@ -124,12 +126,13 @@ type
   protected
     function BodyHeight: Integer; override;
   public
-    constructor Create(AOwner: TComponent); override;
+    /// <summary>Leerer Bereich; die Ansicht entscheidet und formatiert nach ARules.</summary>
+    constructor Create(AOwner: TComponent; const ARules: IAtlasWelcomeHeaderRules); reintroduce;
     destructor Destroy; override;
     /// <summary>Größe der Tipp-Bilder in der Datei (1x).</summary>
-    class function ImageWidth: Integer; static;
+    function ImageWidth: Integer;
     /// <summary>Anzeigehöhe der Tipp-Bilder.</summary>
-    class function ImageHeight: Integer; static;
+    function ImageHeight: Integer;
     procedure UpdateContent; override;
     /// <summary>Klick auf einen Knopf wie mit der Maus (auch für Tests).</summary>
     procedure ClickButton(AButton: TAtlasDiscoverButton);
@@ -166,8 +169,7 @@ uses
   Atlas.Vcl.Controls.WrapLabel,
   Atlas.Vcl.Theme.Service,
   Atlas.Text.Files,
-  Atlas.Text.PathKeys,
-  Atlas.IDE.Welcome.Page.Hosting.Rules;
+  Atlas.Text.PathKeys;
 
 const
   /// <summary>Schmaler bricht der Text eines Tipps nicht um (logische Pixel bei 96 dpi).</summary>
@@ -264,7 +266,7 @@ end;
 
 { TAtlasWelcomeDiscoverFrame }
 
-constructor TAtlasWelcomeDiscoverFrame.Create(AOwner: TComponent);
+constructor TAtlasWelcomeDiscoverFrame.Create(AOwner: TComponent; const ARules: IAtlasWelcomeHeaderRules);
 var
   mKind: TAtlasDiscoverButton;
 
@@ -277,6 +279,7 @@ var
 
 begin
   inherited Create(AOwner);
+  FRules := ARules;
   FImage := TImage.Create(Self);
   FImage.Parent := Body;
   // FPicture.Render liefert das Bild schon in der Größe von FImage.
@@ -314,14 +317,14 @@ begin
   inherited;
 end;
 
-class function TAtlasWelcomeDiscoverFrame.ImageWidth: Integer;
+function TAtlasWelcomeDiscoverFrame.ImageWidth: Integer;
 begin
-  Result := TAtlasWelcomeRules.Header.TipImageWidth;
+  Result := FRules.TipImageWidth;
 end;
 
-class function TAtlasWelcomeDiscoverFrame.ImageHeight: Integer;
+function TAtlasWelcomeDiscoverFrame.ImageHeight: Integer;
 begin
-  Result := TAtlasWelcomeRules.Header.TipImageHeight;
+  Result := FRules.TipImageHeight;
 end;
 
 { TAtlasDiscoverTexts }
@@ -489,7 +492,7 @@ begin
   // passend zur Breite (nach einem Monitorwechsel neu).
   mShownWidth := Max(Min(ARight - ALeft, ScaleValue(ImageWidth)), 1);
   mShownHeight := Max(mShownWidth * ImageHeight div ImageWidth, 1);
-  FPicture.Load(TAtlasWelcomeRules.Header.TipImage(FCard.ImageFile, mShownWidth));
+  FPicture.Load(FRules.TipImage(FCard.ImageFile, mShownWidth));
   FImage.Visible := FHasCard and FPicture.HasImage;
   if not FImage.Visible then
   begin
