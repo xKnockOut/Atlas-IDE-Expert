@@ -43,8 +43,7 @@ type
     function Offers(const AFileName: string): Boolean;
   end;
 
-  /// <summary>Was das Hosting der Änderungsmarken von außen bekommt; leer (Default), solange das Feature nicht
-  /// läuft.</summary>
+  /// <summary>Was das Hosting der Änderungsmarken von außen bekommt.</summary>
   TAtlasLineChangesServices = record
     /// <summary>Entscheidungen der Marken und der Zeilenhistorie.</summary>
     Plan: IAtlasLineChangesPlan;
@@ -58,6 +57,8 @@ type
     Shelf: TAtlasLineShelf;
     /// <summary>„Nach Methoden vergleichen“ (#2055).</summary>
     UnitCompare: TAtlasLineUnitCompare;
+    /// <summary>Befehl „Änderungsmarken vergleichen mit …“ (#898).</summary>
+    ChooseBase: TProc;
     /// <summary>Eine Zeile in der Meldungsansicht (etwa, wenn Zurücksetzen scheitert); immer gesetzt.</summary>
     Message: TProc<string>;
   end;

@@ -102,7 +102,7 @@ uses
   Atlas.Common.Documents.Uris,
   Atlas.Common.Index.CacheDirectory,
   Atlas.Common.JsonRpc.Contract,
-  Atlas.Common.JsonRpc.ServerStatus,
+  Atlas.Common.ServerStatus.Report,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Projects.Contract,
   Atlas.Text.Json,

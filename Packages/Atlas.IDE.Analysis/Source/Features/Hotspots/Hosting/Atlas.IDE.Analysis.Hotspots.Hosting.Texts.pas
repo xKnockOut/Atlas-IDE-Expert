@@ -20,7 +20,9 @@ type
     HotspotsMenuHistory, HotspotsMenuImpact, HotspotsHistoryOf, HotspotsHistoryNone, HotspotsStatus, HotspotsRange,
     HotspotsLoading, HotspotsNoProject, HotspotsNoServer, HotspotsFailed, HotspotsDisabled, HotspotsNoVcs,
     HotspotsSaved, HotspotsSaveFilter, HotspotsChartHint, HotspotsBubbleHint, HotspotsNoEntries,
-    HotspotsLevelCaption);
+    HotspotsLevelCaption,
+    // Einstellungen.
+    SettingsHotspots, SettingsHotspotsMonths, SettingsHotspotsMinCommits);
 
   TAtlasHotspotsStrings = class
   public
@@ -87,7 +89,10 @@ const
      'x = Änderungen, y = Komplexität, Größe = Zeilen; Doppelklick springt',
      '%s: %d Änderungen, kognitiv %d, %d Zeilen, Wert %s',
      'Keine geänderten Units im Zeitraum',
-     'Ebene'),
+     'Ebene',
+     'Hotspots aus Änderungshäufigkeit und Komplexität (Fenster „Atlas-Hotspots“, Bericht, MCP get_hotspots)',
+     'Ausgewerteter Zeitraum in Monaten (1–60)',
+     'Mindestzahl gemeinsamer Commits für die Änderungskopplung'),
     ('Atlas Hotspots',
      'Recalculate',
      'Save report …',
@@ -137,7 +142,10 @@ const
      'x = changes, y = complexity, size = lines; double-click jumps',
      '%s: %d changes, cognitive %d, %d lines, score %s',
      'No changed units in the period',
-     'Level'));
+     'Level',
+     'Hotspots from change frequency and complexity (window “Atlas Hotspots”, report, MCP get_hotspots)',
+     'Period in months (1–60)',
+     'Minimum shared commits for change coupling'));
 
 class function TAtlasHotspotsStrings.Text(AId: TAtlasHotspotsTextId): string;
 begin

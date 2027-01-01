@@ -44,7 +44,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Common.Index.WorkDoneProgress,
+  Atlas.Common.JsonRpc.WorkDoneProgress,
   Core.Workspace,
   Atlas.Common.Localization.Texts;
 

@@ -36,6 +36,7 @@ uses
   System.Generics.Collections,
   System.JSON,
   Atlas.Common.JsonRpc.Contract,
+  Atlas.Common.JsonRpc.Contract.Outgoing,
   Atlas.Common.JsonRpc.Outgoing;
 
 type

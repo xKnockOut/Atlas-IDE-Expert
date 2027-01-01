@@ -44,7 +44,7 @@ uses
   System.SysUtils,
   System.JSON,
   Atlas.Common.Index.SymbolIndex,
-  Atlas.Common.Index.Meaning.Service;
+  Atlas.Common.Meaning.Service;
 
 const
   cOrders =

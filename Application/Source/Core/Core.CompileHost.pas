@@ -17,8 +17,8 @@ uses
   Atlas.Common.Compiler.Backend,
   Atlas.Common.Compiler.Edition,
   Atlas.Common.Compiler.Results,
-  Atlas.Common.Index.WorkDoneProgress,
-  Atlas.Common.JsonRpc.ServerStatus,
+  Atlas.Common.JsonRpc.WorkDoneProgress,
+  Atlas.Common.ServerStatus.Report,
   Core.Compiler;
 
 type

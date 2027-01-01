@@ -16,7 +16,7 @@ interface
 uses
   System.SysUtils,
   System.JSON,
-  Atlas.Common.JsonRpc.ServerStatus,
+  Atlas.Common.ServerStatus.Report,
   Mcp.Internals.Statistics;
 
 type

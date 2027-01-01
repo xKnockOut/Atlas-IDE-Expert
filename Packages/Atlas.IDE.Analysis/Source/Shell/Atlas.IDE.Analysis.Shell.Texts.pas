@@ -1,5 +1,5 @@
-﻿/// <summary>Oberflächentexte des Moduls Analyse auf Deutsch und Englisch: Befehle, Menüeinträge,
-/// Einstellungsabschnitte (#1455).</summary>
+﻿/// <summary>Oberflächentexte des Moduls Analyse auf Deutsch und Englisch: Befehle und Menüeinträge
+/// (#1455).</summary>
 /// <remarks>
 /// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel braucht daher
 /// keine eigene Meldung. Kerntexte bleiben in `Atlas.Plugin.Localization.Strings`.</remarks>
@@ -13,8 +13,6 @@ type
   TAtlasAnalysisTextId = (
     ArchitectureCommand, ArchitectureViewMenu, UnitRelationsCommand, UnitRelationsViewMenu, UnitDependenciesCommand,
     InterfaceCostRankingCommand, SymbolPathCommand, SymbolPathFromHere, HotspotsCommand, HotspotsViewMenu,
-    SettingsArchitecture, SettingsArchitectureScope, SettingsArchitectureLibrary, SettingsArchitectureCentral,
-    SettingsHotspots, SettingsHotspotsMonths, SettingsHotspotsMinCommits, SettingsCodeLensMetrics,
     ProjectUnitRelations, ProjectDependents, ProjectDependentsCount, RoleUnitHint, MenuGroupAnalysis, ModuleName);
 
   TAtlasAnalysisStrings = class
@@ -43,14 +41,6 @@ const
      'Weg von hier nach …',
      'Hotspots im Code',
      'Hotspots',
-     'Architekturübersicht (Fenster „Atlas-Architektur“, Bericht, MCP get_architecture)',
-     'Umfang',
-     'Bibliotheks-Units mitzählen (RTL, VCL, Fremdbibliotheken)',
-     'Zentrale Units in der Tabelle',
-     'Hotspots aus Änderungshäufigkeit und Komplexität (Fenster „Atlas-Hotspots“, Bericht, MCP get_hotspots)',
-     'Ausgewerteter Zeitraum in Monaten (1–60)',
-     'Mindestzahl gemeinsamer Commits für die Änderungskopplung',
-     'Code Lens mit Code-Metriken hinter dem Methodenkopf',
      'Unit-Beziehungen',
      'Abhängige Units',
      'Abhängige Units (%d)',
@@ -68,14 +58,6 @@ const
      'Path from here to …',
      'Code hotspots',
      'Hotspots',
-     'Architecture overview (window “Atlas Architecture”, report, MCP get_architecture)',
-     'Scope',
-     'Include library units (RTL, VCL, third-party libraries)',
-     'Central units in the table',
-     'Hotspots from change frequency and complexity (window “Atlas Hotspots”, report, MCP get_hotspots)',
-     'Period in months (1–60)',
-     'Minimum shared commits for change coupling',
-     'Code lens with code metrics after the method header',
      'Unit relations',
      'Dependent units',
      'Dependent units (%d)',

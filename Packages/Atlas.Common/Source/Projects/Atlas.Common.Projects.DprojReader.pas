@@ -60,7 +60,7 @@ uses
   Atlas.Text.PathKeys,
   Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Projects.Paths,
-  Atlas.Common.Projects.Internals.Xml,
+  Atlas.Common.Xml.Reader,
   Atlas.Common.Projects.Internals.MSBuild,
   Atlas.Common.Localization.Texts;
 

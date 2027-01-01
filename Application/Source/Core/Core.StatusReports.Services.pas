@@ -15,7 +15,7 @@ uses
   Atlas.Common.Index.Scheduler,
   Atlas.Common.JsonRpc.Statistics,
   Atlas.Common.Diagnostics.Anonymizer,
-  Atlas.Common.JsonRpc.ServerStatus,
+  Atlas.Common.ServerStatus.Report,
   Core.Workspace,
   Core.Workspace.Visits;
 

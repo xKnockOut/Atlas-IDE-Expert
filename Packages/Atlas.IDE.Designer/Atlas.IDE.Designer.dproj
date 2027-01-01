@@ -150,6 +150,8 @@
         <DCCReference Include="Source\Features\Forms\Providers\Atlas.IDE.Designer.Forms.Providers.ModelLogic.pas"/>
         <DCCReference Include="Source\Features\Forms\Providers\Atlas.IDE.Designer.Forms.Providers.StateLogic.pas"/>
         <DCCReference Include="Source\Features\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.Settings.pas"/>
+        <DCCReference Include="Source\Features\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.SettingsTexts.pas"/>
+        <DCCReference Include="Source\Features\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.SettingsSection.pas"/>
         <DCCReference Include="Source\Features\Forms\Contract\Atlas.IDE.Designer.Forms.Contract.Services.pas"/>
         <DCCReference Include="Source\Features\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.Services.pas"/>
         <DCCReference Include="Source\Features\Forms\Internals\Atlas.IDE.Designer.Forms.Internals.Anchors.pas"/>
@@ -314,7 +316,6 @@
         <DCCReference Include="Source\Features\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.SelectionBarValues.pas"/>
         <DCCReference Include="Source\Features\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.MagnifierView.pas"/>
         <DCCReference Include="Source\Features\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.TabOverlay.pas"/>
-        <DCCReference Include="Source\Shell\Atlas.IDE.Designer.Shell.SettingsSection.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Designer.Shell.Throttles.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Designer.Shell.Texts.pas"/>
         <DCCReference Include="Source\Features\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.ViewTexts.pas"/>

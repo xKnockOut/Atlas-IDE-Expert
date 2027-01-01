@@ -130,7 +130,7 @@ uses
   Atlas.Common.Projects.DprojReader,
   Atlas.Common.Projects.GroupReader,
   Atlas.Common.Projects.UnitResolver,
-  Atlas.Common.Projects.Internals.Xml,
+  Atlas.Common.Xml.Reader,
   Atlas.Common.Projects.Internals.MSBuild;
 
 const

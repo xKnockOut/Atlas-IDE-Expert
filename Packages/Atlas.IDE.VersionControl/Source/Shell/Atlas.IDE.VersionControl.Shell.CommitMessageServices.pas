@@ -12,7 +12,7 @@ uses
   Atlas.IDE.VersionControl.CommitMessage.Hosting.Flow;
 
 type
-  /// <summary>Dienste für TAtlasIdeCommitMessage.Install.</summary>
+  /// <summary>Dienste für TAtlasIdeCommitMessage.</summary>
   TAtlasCommitMessageParts = class
   public
     /// <summary>Issue des Trackers, KI-Anbieter, Commit-Dialog der IDE und Zwischenablage; AAsk fragt den Server,

@@ -2,7 +2,7 @@
 
 // Tests der Einstellungsseite: Reiter „Compiler“ von Base. Die Einstellungen der Module zum Compiler testen deren
 // Abschnitte (#1456); den Listenmodus der Vervollständigung testet das Modul Editor
-// (Atlas.IDE.Editor.Shell.SettingsSection.Completion.Tests).
+// (Atlas.IDE.Editor.Completion.Hosting.SettingsSection.Tests).
 
 interface
 

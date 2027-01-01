@@ -50,7 +50,6 @@ uses
   Atlas.IDE.Tracker.Shell.Avatars,
   Atlas.IDE.Tracker.Shell.Parts,
   Atlas.IDE.Tracker.Shell.SettingsProvider,
-  Atlas.IDE.Tracker.Shell.SettingsBranches,
   Atlas.IDE.Base.Foundation.VersionControl,
   Atlas.IDE.Tracker.Issues.Providers.TrackerAccess,
   Atlas.IDE.Tracker.Adapters.Module,
@@ -184,9 +183,8 @@ begin
   GScope.Provide(IAtlasAppliesSettings, mRef);
   GScope.Provide(IAtlasPaletteSourceProvider, mRef);
   GScope.Provide(IAtlasActivityItem, TAtlasTrackerParts.ActivityItem);
-  ProvideSettings(GScope, mSettings);
   // Unterpunkt „Versionsverwaltung“ (#1903): nur, wenn ein Modul deren Vertrag bereitstellt.
-  TAtlasTrackerBranchSection.Available := VcsProvided;
+  ProvideSettings(GScope, mSettings, VcsProvided);
   Result := True;
 end;
 
@@ -195,7 +193,6 @@ procedure ReleaseModule;
 begin
   // Laufende Prüfungen der Optionsseite: Ihre Antwort erreicht das Modul danach nicht mehr (Regel 3).
   TAtlasIdeTrackerSettings.Release;
-  TAtlasTrackerBranchSection.Available := nil;
   // Erst jetzt: Die Teile sind gestoppt, kein Hintergrund-Thread liest den Zugang mehr.
   TAtlasTrackerParts.Uninstall;
   // Zuletzt: Danach erreicht nichts mehr Platte oder Shell im Namen des Moduls (Regel 3).

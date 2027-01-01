@@ -22,7 +22,7 @@ uses
   System.SysUtils,
   System.StrUtils,
   System.JSON,
-  Atlas.Common.Projects.FileFormat,
+  Atlas.Common.Formatting.FileFormat,
   Mcp.Internals.Arguments,
   Mcp.Internals.Server,
   Mcp.Internals.ProtectedFiles,

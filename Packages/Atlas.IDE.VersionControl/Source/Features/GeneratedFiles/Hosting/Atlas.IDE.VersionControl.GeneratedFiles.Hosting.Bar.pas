@@ -19,7 +19,7 @@ uses
   Atlas.IDE.Base.Foundation.VersionControl;
 
 type
-  /// <summary>Was die Leiste von außen bekommt; leer (Default), solange das Feature nicht läuft.</summary>
+  /// <summary>Was die Leiste von außen bekommt.</summary>
   TAtlasGeneratedFilesServices = record
     /// <summary>Arbeitskopie je Ordner, Hauptbranch, Arbeit im Hintergrund und Meldungen.</summary>
     Vcs: IAtlasVcsService;
@@ -27,20 +27,20 @@ type
     CodeEdits: IAtlasCodeEdits;
   end;
 
-  /// <summary>Zeigt die Leiste über erzeugten Dateien und führt ihre Knöpfe aus.</summary>
+  /// <summary>Zeigt die Leiste über erzeugten Dateien und führt ihre Knöpfe aus; gehört der Shell.</summary>
   TAtlasIdeGeneratedFiles = class
-  private class var
+  private
     FState: TObject;
     FServices: TAtlasGeneratedFilesServices;
   public
     /// <summary>Beginnt mit den Diensten AServices (aus der Shell), wenn die Leiste eingeschaltet ist.</summary>
-    class procedure Install(const AServices: TAtlasGeneratedFilesServices); static;
-    /// <summary>Leisten entfernen und die Dienste vergessen (Anhalten des Moduls).</summary>
-    class procedure Uninstall; static;
+    constructor Create(const AServices: TAtlasGeneratedFilesServices);
+    /// <summary>Entfernt die Leisten.</summary>
+    destructor Destroy; override;
     /// <summary>Nach dem Speichern der Optionen: vcs.generatedFiles anwenden.</summary>
-    class procedure ApplySettings; static;
+    procedure ApplySettings;
     /// <summary>Thema der IDE gewechselt: Farben der Leisten neu.</summary>
-    class procedure ThemeChanged; static;
+    procedure ThemeChanged;
   end;
 
 implementation
@@ -53,6 +53,7 @@ uses
   Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.BranchNames,
   Atlas.Plugin.Diagnostics.Guard,
+  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Settings.Access,
   Atlas.Plugin.Style.Palette,
   Atlas.Plugin.Files.TextFile,
@@ -98,6 +99,8 @@ type
     FCheckedAt: UInt64;
     /// <summary>„Änderungen verwerfen“ läuft noch im Hintergrund.</summary>
     FBusy: Boolean;
+    /// <summary>Gilt, solange die Leiste läuft; ein spätes Ergebnis prüft es zuerst.</summary>
+    FAlive: IAtlasRequestAlive;
     /// <summary>Hinweis zu AFileName neu bestimmen (nur Dateien, kein Aufruf von git oder svn).</summary>
     procedure LookUp(const AFileName: string);
     /// <summary>Hinweis zur Datei im vordersten Editor für die Leiste; False ohne.</summary>
@@ -116,12 +119,6 @@ type
     /// <summary>Farben der Leisten neu.</summary>
     procedure ApplyTheme;
   end;
-
-/// <summary>Laufender Zustand; nil, wenn die Leiste aus ist.</summary>
-function Current: TGeneratedFilesState;
-begin
-  Result := TGeneratedFilesState(TAtlasIdeGeneratedFiles.FState);
-end;
 
 /// <summary>Inhalt der Leiste zu ANotice.</summary>
 function BarView(const ANotice: TAtlasGeneratedNotice): TAtlasNoticeView;
@@ -175,6 +172,7 @@ var
   mHooks: TAtlasNoticeHooks;
 begin
   inherited Create;
+  FAlive := TAtlasRequestAlive.Create;
   FServices := AServices;
   mHooks.Source := ViewOf;
   mHooks.Click := Clicked;
@@ -188,6 +186,7 @@ end;
 
 destructor TGeneratedFilesState.Destroy;
 begin
+  FAlive.Kill;
   FBars.Free;
   inherited Destroy;
 end;
@@ -256,7 +255,7 @@ var
   mProject: string;
   mRevisions: TArray<string>;
   mStored: TStoredText;
-  mOwner: TGeneratedFilesState;
+  mAlive: IAtlasRequestAlive;
 begin
   mVcs := FServices.Vcs.ForFolder(ExtractFileDir(AFileName), 0);
   if FBusy or (mVcs = nil) then
@@ -266,7 +265,7 @@ begin
   mProject := TAtlasIdeFiles.ActiveProjectFile;
   mRevisions := TAtlasVcsBranchNames.MainRevisions(mVcs.Kind = TAtlasVcsKind.Svn,
     FServices.Vcs.MainBranchOf(mProject, TAtlasIdeFiles.GroupOfProject(mProject)));
-  mOwner := Self;
+  mAlive := FAlive;
   FBusy := FServices.Vcs.Run(
     procedure
     begin
@@ -279,10 +278,10 @@ begin
     procedure
     begin
       // Inzwischen abgeschaltet: Das Ergebnis verfällt.
-      if Current = mOwner then
+      if mAlive.Alive then
       begin
-        mOwner.FBusy := False;
-        mOwner.Restore(AFileName, mStored);
+        FBusy := False;
+        Restore(AFileName, mStored);
       end;
     end);
 end;
@@ -325,19 +324,20 @@ end;
 
 { TAtlasIdeGeneratedFiles }
 
-class procedure TAtlasIdeGeneratedFiles.Install(const AServices: TAtlasGeneratedFilesServices);
+constructor TAtlasIdeGeneratedFiles.Create(const AServices: TAtlasGeneratedFilesServices);
 begin
+  inherited Create;
   FServices := AServices;
   ApplySettings;
 end;
 
-class procedure TAtlasIdeGeneratedFiles.Uninstall;
+destructor TAtlasIdeGeneratedFiles.Destroy;
 begin
-  FreeAndNil(FState);
-  FServices := Default(TAtlasGeneratedFilesServices);
+  FState.Free;
+  inherited Destroy;
 end;
 
-class procedure TAtlasIdeGeneratedFiles.ApplySettings;
+procedure TAtlasIdeGeneratedFiles.ApplySettings;
 begin
   if not TAtlasGeneratedFilesSettings.Current.VcsGeneratedFiles or (FServices.Vcs = nil) or
     (FServices.CodeEdits = nil) then
@@ -352,11 +352,11 @@ begin
   ThemeChanged;
 end;
 
-class procedure TAtlasIdeGeneratedFiles.ThemeChanged;
+procedure TAtlasIdeGeneratedFiles.ThemeChanged;
 begin
-  if Current <> nil then
+  if FState <> nil then
   begin
-    Current.ApplyTheme;
+    TGeneratedFilesState(FState).ApplyTheme;
   end;
 end;
 

@@ -20,6 +20,7 @@ type
   [Category('Atlas.IDE.VersionControl')]
   TAtlasCommitMessageRunTests = class
   private
+    FFlow: TAtlasIdeCommitMessage;
     FForm: TCommitMessageForm;
     FMemo: TMemo;
     FAi: IAtlasAiText;
@@ -28,7 +29,7 @@ type
     /// <summary>So oft kam der Dialog „Verfeinern“.</summary>
     FRefined: Integer;
     FClipboard: string;
-    /// <summary>Dienste für Install.</summary>
+    /// <summary>Dienste für den Ablauf.</summary>
     function Services: TAtlasCommitMessageServices;
     /// <summary>Server und Ausgaben der Dienste.</summary>
     procedure AddOutside(var AServices: TAtlasCommitMessageServices);
@@ -72,12 +73,12 @@ begin
   FRefined := 0;
   FClipboard := '';
   FAi := TAtlasFakeAiText.Create(True, 'Beispiel-API');
-  TAtlasIdeCommitMessage.Install(Services);
+  FFlow := TAtlasIdeCommitMessage.Create(Services);
 end;
 
 procedure TAtlasCommitMessageRunTests.TearDown;
 begin
-  TAtlasIdeCommitMessage.Uninstall;
+  FreeAndNil(FFlow);
   FDone := nil;
   FAi := nil;
   FMemo := nil;
@@ -165,9 +166,9 @@ end;
 
 procedure TAtlasCommitMessageRunTests.TickKeepsARunningRefine;
 begin
-  TAtlasIdeCommitMessage.Refine;
+  FFlow.Refine;
   OpenDialog;
-  TAtlasIdeCommitMessage.Tick;
+  FFlow.Tick;
   Assert.AreEqual(2, Integer(Length(FDone)), 'der Takt fragt für den neuen Dialog');
   Answer(0);
   Assert.AreEqual(1, FRefined, 'der Befehl kommt an');
@@ -178,8 +179,8 @@ end;
 procedure TAtlasCommitMessageRunTests.SuggestReplacesARunningFill;
 begin
   OpenDialog;
-  TAtlasIdeCommitMessage.Tick;
-  TAtlasIdeCommitMessage.Suggest;
+  FFlow.Tick;
+  FFlow.Suggest;
   Assert.AreEqual(2, Integer(Length(FDone)));
   Answer(0);
   Assert.AreEqual('', string(FMemo.Text), 'die Füllung verfällt');
@@ -190,8 +191,8 @@ end;
 
 procedure TAtlasCommitMessageRunTests.LaterRefineReplacesTheFirst;
 begin
-  TAtlasIdeCommitMessage.Refine;
-  TAtlasIdeCommitMessage.Refine;
+  FFlow.Refine;
+  FFlow.Refine;
   Answer(0);
   Assert.AreEqual(0, FRefined);
   Answer(1);

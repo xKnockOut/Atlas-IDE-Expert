@@ -89,6 +89,7 @@
         <DCCReference Include="Source\Logging\Providers\Atlas.Common.Logging.Providers.RecentSink.pas"/>
         <DCCReference Include="Source\JsonRpc\Atlas.Common.JsonRpc.Contract.pas"/>
         <DCCReference Include="Source\JsonRpc\Atlas.Common.JsonRpc.Contract.Commands.pas"/>
+        <DCCReference Include="Source\JsonRpc\Atlas.Common.JsonRpc.Contract.Outgoing.pas"/>
         <DCCReference Include="Source\JsonRpc\Atlas.Common.JsonRpc.Messages.pas"/>
         <DCCReference Include="Source\JsonRpc\Providers\Atlas.Common.JsonRpc.Providers.StreamTransport.pas"/>
         <DCCReference Include="Source\JsonRpc\Providers\Atlas.Common.JsonRpc.Providers.LineTransport.pas"/>
@@ -110,7 +111,7 @@
         <DCCReference Include="Source\Documents\Atlas.Common.Documents.TextDocument.pas"/>
         <DCCReference Include="Source\Documents\Atlas.Common.Documents.FileEncoding.pas"/>
         <DCCReference Include="Source\Documents\Atlas.Common.Documents.AtomicFile.pas"/>
-        <DCCReference Include="Source\Projects\Atlas.Common.Projects.FileFormat.pas"/>
+        <DCCReference Include="Source\Formatting\Atlas.Common.Formatting.FileFormat.pas"/>
         <DCCReference Include="Source\Projects\Atlas.Common.Projects.Contract.pas"/>
         <DCCReference Include="Source\Projects\Contract\Atlas.Common.Projects.Contract.Group.pas"/>
         <DCCReference Include="Source\Projects\Atlas.Common.Projects.Facts.pas"/>
@@ -119,8 +120,7 @@
         <DCCReference Include="Source\Projects\Contract\Atlas.Common.Projects.Contract.UnitSources.pas"/>
         <DCCReference Include="Source\Projects\Atlas.Common.Projects.Paths.pas"/>
         <DCCReference Include="Source\Projects\Atlas.Common.Projects.DelphiVersions.pas"/>
-        <DCCReference Include="Source\Projects\Internals\Atlas.Common.Projects.Internals.Xml.pas"/>
-        <DCCReference Include="Source\Projects\Atlas.Common.Projects.Xml.pas"/>
+        <DCCReference Include="Source\Xml\Atlas.Common.Xml.Reader.pas"/>
         <DCCReference Include="Source\Projects\Internals\Atlas.Common.Projects.Internals.MSBuild.pas"/>
         <DCCReference Include="Source\Projects\Atlas.Common.Projects.DprojReader.pas"/>
         <DCCReference Include="Source\Projects\Atlas.Common.Projects.GroupReader.pas"/>
@@ -207,11 +207,11 @@
         <DCCReference Include="Source\Index\Atlas.Common.Index.Cache.pas"/>
         <DCCReference Include="Source\Index\Atlas.Common.Index.CacheHousekeeping.pas"/>
         <DCCReference Include="Source\Index\Internals\Atlas.Common.Index.Internals.Memory.pas"/>
-        <DCCReference Include="Source\Index\Internals\Atlas.Common.Index.Internals.Meaning.Terms.pas"/>
-        <DCCReference Include="Source\Index\Atlas.Common.Index.Meaning.pas"/>
-        <DCCReference Include="Source\Index\Atlas.Common.Index.Meaning.Documents.pas"/>
-        <DCCReference Include="Source\Index\Atlas.Common.Index.Meaning.Service.pas"/>
-        <DCCReference Include="Source\Index\Atlas.Common.Index.Meaning.Report.pas"/>
+        <DCCReference Include="Source\Meaning\Internals\Atlas.Common.Meaning.Internals.Terms.pas"/>
+        <DCCReference Include="Source\Meaning\Atlas.Common.Meaning.Index.pas"/>
+        <DCCReference Include="Source\Meaning\Atlas.Common.Meaning.Documents.pas"/>
+        <DCCReference Include="Source\Meaning\Atlas.Common.Meaning.Service.pas"/>
+        <DCCReference Include="Source\Meaning\Atlas.Common.Meaning.Report.pas"/>
         <DCCReference Include="Source\Index\Atlas.Common.Index.Builder.pas"/>
         <DCCReference Include="Source\Index\Atlas.Common.Index.ProjectFiles.pas"/>
         <DCCReference Include="Source\Index\Atlas.Common.Index.UnitSources.pas"/>
@@ -438,7 +438,7 @@
         <DCCReference Include="Source\Projects\Atlas.Common.Projects.MissingUnit.pas"/>
         <DCCReference Include="Source\JsonRpc\Atlas.Common.JsonRpc.ApplyEdit.pas"/>
         <DCCReference Include="Source\JsonRpc\Internals\Atlas.Common.JsonRpc.Internals.BufferedTransport.pas"/>
-        <DCCReference Include="Source\JsonRpc\Atlas.Common.JsonRpc.ServerStatus.pas"/>
+        <DCCReference Include="Source\ServerStatus\Atlas.Common.ServerStatus.Report.pas"/>
         <DCCReference Include="Source\Semantics\Atlas.Common.Semantics.QualifiedNames.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.SignatureChanges.pas"/>
         <DCCReference Include="Source\Pascal\Atlas.Common.Pascal.CommandLines.pas"/>
@@ -503,7 +503,7 @@
         <DCCReference Include="Source\Dfm\Atlas.Common.Dfm.BinaryForm.pas"/>
         <DCCReference Include="Source\Dfm\Atlas.Common.Dfm.FormFiles.pas"/>
         <DCCReference Include="Source\Dfm\Atlas.Common.Dfm.ComponentRename.pas"/>
-        <DCCReference Include="Source\Projects\Atlas.Common.Projects.EditorConfig.pas"/>
+        <DCCReference Include="Source\Formatting\Atlas.Common.Formatting.EditorConfig.pas"/>
         <DCCReference Include="Source\Leaks\Internals\Atlas.Common.Leaks.Internals.MainScan.pas"/>
         <DCCReference Include="Source\Leaks\Atlas.Common.Leaks.Setup.pas"/>
         <DCCReference Include="Source\Leaks\Atlas.Common.Leaks.Contract.pas"/>
@@ -591,6 +591,7 @@
         <DCCReference Include="Source\Architecture\Atlas.Common.Architecture.Adapters.GroupFiles.pas"/>
         <DCCReference Include="Source\Testing\Atlas.Common.Testing.Classes.pas"/>
         <DCCReference Include="Source\Testing\Atlas.Common.Testing.TestProjects.pas"/>
+        <DCCReference Include="Source\Testing\Atlas.Common.Testing.ImpactOptions.pas"/>
         <DCCReference Include="Source\Testing\Atlas.Common.Testing.TestCases.pas"/>
         <DCCReference Include="Source\Testing\Atlas.Common.Testing.TestCaseTable.pas"/>
         <DCCReference Include="Source\Testing\Internals\Atlas.Common.Testing.Internals.TestCaseTrivia.pas"/>
@@ -610,7 +611,7 @@
         <DCCReference Include="Source\Index\Atlas.Common.Index.ProcessFiles.pas"/>
         <DCCReference Include="Source\Index\Atlas.Common.Index.UnitNames.pas"/>
         <DCCReference Include="Source\Index\Atlas.Common.Index.Visibility.pas"/>
-        <DCCReference Include="Source\Index\Atlas.Common.Index.WorkDoneProgress.pas"/>
+        <DCCReference Include="Source\JsonRpc\Atlas.Common.JsonRpc.WorkDoneProgress.pas"/>
         <DCCReference Include="Source\Configuration\Atlas.Common.Configuration.Contract.pas"/>
         <DCCReference Include="Source\Configuration\Atlas.Common.Configuration.JsonTree.pas"/>
         <DCCReference Include="Source\Configuration\Atlas.Common.Configuration.Parser.pas"/>

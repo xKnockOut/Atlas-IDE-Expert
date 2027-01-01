@@ -147,11 +147,15 @@
         <DCCReference Include="Source\Features\RoleUnit\Atlas.IDE.Analysis.RoleUnit.Contract.pas"/>
         <DCCReference Include="Source\Features\SymbolPath\Hosting\Atlas.IDE.Analysis.SymbolPath.Hosting.Texts.pas"/>
         <DCCReference Include="Source\Features\MetricsLens\Internals\Atlas.IDE.Analysis.MetricsLens.Internals.Texts.pas"/>
+        <DCCReference Include="Source\Features\MetricsLens\Hosting\Atlas.IDE.Analysis.MetricsLens.Hosting.Texts.pas"/>
+        <DCCReference Include="Source\Features\MetricsLens\Hosting\Atlas.IDE.Analysis.MetricsLens.Hosting.SettingsSection.pas"/>
         <DCCReference Include="Source\Features\MetricsLens\Atlas.IDE.Analysis.MetricsLens.Contract.pas"/>
         <DCCReference Include="Source\Features\RoleUnit\Hosting\Atlas.IDE.Analysis.RoleUnit.Hosting.Texts.pas"/>
         <DCCReference Include="Source\Features\UnitRelations\Hosting\Atlas.IDE.Analysis.UnitRelations.Hosting.Texts.pas"/>
         <DCCReference Include="Source\Features\Hotspots\Hosting\Atlas.IDE.Analysis.Hotspots.Hosting.Texts.pas"/>
+        <DCCReference Include="Source\Features\Hotspots\Hosting\Atlas.IDE.Analysis.Hotspots.Hosting.SettingsSection.pas"/>
         <DCCReference Include="Source\Features\Architecture\Hosting\Atlas.IDE.Analysis.Architecture.Hosting.Texts.pas"/>
+        <DCCReference Include="Source\Features\Architecture\Hosting\Atlas.IDE.Analysis.Architecture.Hosting.SettingsSection.pas"/>
         <DCCReference Include="Source\Features\Architecture\Hosting\Atlas.IDE.Analysis.Architecture.Hosting.Assignment.pas"/>
         <DCCReference Include="Source\Features\RoleUnit\Hosting\Atlas.IDE.Analysis.RoleUnit.Hosting.Dialog.pas"/>
         <DCCReference Include="Source\Features\Architecture\Hosting\Atlas.IDE.Analysis.Architecture.Hosting.Captions.pas"/>
@@ -181,12 +185,12 @@
         <DCCReference Include="Source\Features\UnitSplit\Hosting\Atlas.IDE.Analysis.UnitSplit.Hosting.Texts.pas"/>
         <DCCReference Include="Source\Features\UnitSplit\Hosting\Atlas.IDE.Analysis.UnitSplit.Hosting.Dialog.pas"/>
         <DCCReference Include="Source\Features\UnitSplit\Hosting\Atlas.IDE.Analysis.UnitSplit.Hosting.Service.pas"/>
-        <DCCReference Include="Source\Shell\Atlas.IDE.Analysis.Shell.SettingsSection.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.Analysis.Shell.SettingsParts.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Analysis.Shell.Throttles.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.Analysis.Shell.UnitRelations.pas"/>
         <DCCReference Include="Source\Features\MetricsLens\Internals\Atlas.IDE.Analysis.MetricsLens.Internals.Caption.pas"/>
         <DCCReference Include="Source\Features\MetricsLens\Atlas.IDE.Analysis.MetricsLens.Providers.Captions.pas"/>
-        <DCCReference Include="Source\Features\MetricsLens\Atlas.IDE.Analysis.MetricsLens.Hosting.Lens.pas"/>
+        <DCCReference Include="Source\Features\MetricsLens\Hosting\Atlas.IDE.Analysis.MetricsLens.Hosting.Lens.pas"/>
         <DCCReference Include="Source\Features\UnitRelations\Hosting\Atlas.IDE.Analysis.UnitRelations.Hosting.InterfaceCost.pas"/>
         <DCCReference Include="Source\Features\UnitRelations\Hosting\Atlas.IDE.Analysis.UnitRelations.Hosting.Frame.pas">
             <Form>AtlasUnitRelationsFrame</Form>

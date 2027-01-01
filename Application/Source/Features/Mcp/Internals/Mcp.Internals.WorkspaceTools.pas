@@ -8,7 +8,8 @@ unit Mcp.Internals.WorkspaceTools;
 interface
 
 uses
-  Atlas.Common.Semantics.Impact,
+  System.SysUtils,
+  Atlas.Common.Configuration.Contract,
   Mcp.Contract.Host,
   Mcp.Contract.Workspace,
   Mcp.Internals.CodeTools,
@@ -24,25 +25,24 @@ type
     /// <summary>Pfadregeln (#99): Arbeitsordner und Include-Pfade, Verknüpfungen aufgelöst.</summary>
     Guard: TMcpPathGuard;
     Edit: TMcpEditTools;
-    /// <summary>Werkzeuge über dem Arbeitsbereich von AHost; AImpactOptions wie TMcpCodeTools.ImpactOptionsFor.
-    /// </summary>
-    class function Create(const AHost: TMcpHost; const AImpactOptions: TImpactOptionsProvider): TMcpWorkspaceTools;
-      static;
+    /// <summary>Werkzeuge über dem Arbeitsbereich von AHost.</summary>
+    class function Create(const AHost: TMcpHost): TMcpWorkspaceTools; static;
     /// <summary>Gibt die Werkzeuge frei.</summary>
     procedure Free;
-    /// <summary>Nur die Codewerkzeuge über AWorkspace; gehören dem Aufrufer.</summary>
-    class function NewCode(const AWorkspace: IMcpWorkspace; const AImpactOptions: TImpactOptionsProvider):
-      TMcpCodeTools; static;
+    /// <summary>Nur die Codewerkzeuge über AWorkspace mit dem Ordner ARoot; gehören dem Aufrufer.</summary>
+    class function NewCode(const AWorkspace: IMcpWorkspace; const ARoot: string): TMcpCodeTools; static;
+    /// <summary>Einstellungen des Hauptprojekts von AWorkspace, beim Aufruf gelesen.</summary>
+    class function SettingsOf(const AWorkspace: IMcpWorkspace): TFunc<TServerSettings>; static;
   end;
 
 implementation
 
 uses
-  System.SysUtils,
   System.IOUtils,
   Atlas.Common.Semantics.Hints.Settings,
   Atlas.Common.Semantics.Rationale,
   Atlas.Common.Semantics.References,
+  Atlas.Common.Testing.ImpactOptions,
   Atlas.Common.Semantics.References.Settings,
   Mcp.Internals.SourceFiles,
   Mcp.Internals.Tools.Context,
@@ -204,11 +204,10 @@ end;
 
 { TMcpWorkspaceTools }
 
-class function TMcpWorkspaceTools.Create(const AHost: TMcpHost; const AImpactOptions: TImpactOptionsProvider):
-  TMcpWorkspaceTools;
+class function TMcpWorkspaceTools.Create(const AHost: TMcpHost): TMcpWorkspaceTools;
 begin
   Result.Index := NewIndexTools(AHost.Workspace, AHost.Root);
-  Result.Code := NewCode(AHost.Workspace, AImpactOptions);
+  Result.Code := NewCode(AHost.Workspace, AHost.Root);
   Result.Guard := NewGuard(AHost);
   Result.Edit := NewEditTools(AHost, Result.Code);
 end;
@@ -221,15 +220,26 @@ begin
   Index.Free;
 end;
 
-class function TMcpWorkspaceTools.NewCode(const AWorkspace: IMcpWorkspace; const AImpactOptions: TImpactOptionsProvider):
-  TMcpCodeTools;
+class function TMcpWorkspaceTools.SettingsOf(const AWorkspace: IMcpWorkspace): TFunc<TServerSettings>;
+var
+  mWorkspace: IMcpWorkspace;
+begin
+  mWorkspace := AWorkspace;
+  Result :=
+    function: TServerSettings
+    begin
+      Result := mWorkspace.Settings;
+    end;
+end;
+
+class function TMcpWorkspaceTools.NewCode(const AWorkspace: IMcpWorkspace; const ARoot: string): TMcpCodeTools;
 begin
   Result := TMcpCodeTools.Create(AWorkspace.Index, SourceReader(AWorkspace.Encodings), AllFilesOf(AWorkspace),
     AWorkspace.UnitLoader());
   // Nicht auflösbare Bezeichner mit den Symbolen und Include-Dateien des Projekts (#860).
   Result.CheckSource := CheckSourceOf(AWorkspace);
   Result.SettingsFor := ReferenceSettingsOf(AWorkspace);
-  Result.ImpactOptionsFor := AImpactOptions;
+  Result.ImpactOptionsFor := TTestImpactOptions.Provider(SettingsOf(AWorkspace), ARoot, AWorkspace.Encodings);
 end;
 
 end.

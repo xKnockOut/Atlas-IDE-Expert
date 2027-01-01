@@ -52,7 +52,7 @@ begin
   // Ohne die Unit System gilt die Prüfung als nicht aussagekräftig.
   AProject.Services.Index.AddUnit(TIndexExtractor.ExtractText(cSystem, AProject.PathOf('lib/System.pas'), nil));
   mChecks := TMcpMergeRiskChecksProvider.Create(AProject.Services.McpWorkspace, AProject.Services.Host.Adapters.TextChecks,
-    AProject.Services.ImpactOptions(), AProject.Folder);
+    AProject.Folder);
   mCheck := mChecks.Check;
   Assert.IsTrue(mCheck([UnitOf(AProject, 'Farben.pas', AFarben),
     UnitOf(AProject, 'Wahl.pas', TFile.ReadAllText(AProject.PathOf('Wahl.pas')))], mFindings), 'aussagekräftig');

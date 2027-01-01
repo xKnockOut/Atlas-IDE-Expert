@@ -101,7 +101,7 @@ uses
   Atlas.Common.Projects.Options,
   Atlas.Common.Projects.DprojReader,
   Atlas.Common.Projects.Paths,
-  Atlas.Common.Projects.Xml;
+  Atlas.Common.Xml.Reader;
 
 {$SCOPEDENUMS ON}
 

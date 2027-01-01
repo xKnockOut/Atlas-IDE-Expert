@@ -77,7 +77,7 @@ uses
   System.Generics.Collections,
   Atlas.Common.Projects.Contract,
   Atlas.Common.Projects.GroupReader,
-  Atlas.Common.Projects.Internals.Xml,
+  Atlas.Common.Xml.Reader,
   Atlas.Common.Projects.Options,
   Atlas.Common.Projects.PackageReader,
   Atlas.Common.Projects.Paths;

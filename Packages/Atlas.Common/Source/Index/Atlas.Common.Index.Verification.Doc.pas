@@ -69,7 +69,7 @@ implementation
 
 uses
   System.Classes,
-  Atlas.Common.Projects.Xml;
+  Atlas.Common.Xml.Reader;
 
 type
   TDocReader = class

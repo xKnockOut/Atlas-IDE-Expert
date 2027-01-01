@@ -3,7 +3,7 @@
 /// <remarks>
 /// Seite Versionsverwaltung in Tools › Optionen › Atlas › Module › Versionsverwaltung (#1285, #1286, #1287; seit
 /// #1905 im Modul): Für jede Optionsseite legt TAtlasVcsOptions.NewSection einen TAtlasVcsSettingsSection mit den
-/// Haken dazu an; Shell.SettingsParts meldet das über TAtlasSettingsSectionSource an. Fundort ohne Prozess,
+/// Haken dazu an; Shell.SettingsParts meldet das über TAtlasSettingsSectionAdapter an. Fundort ohne Prozess,
 /// „Prüfen“ und „Aktuelles Projekt“ über TAtlasIdeVcs im Hintergrund, Serverzugang prüfen und anmelden. Ein
 /// Ergebnis geht nur an den Abschnitt, für den es bestellt wurde, solange er offen ist (Alive).</remarks>
 unit Atlas.IDE.VersionControl.Shell.SettingsHooks;
@@ -12,8 +12,8 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.IDE.Base.Foundation.SettingsSections,
-  Atlas.IDE.VersionControl.Shell.SettingsSection;
+  Atlas.Vcl.Options.Section,
+  Atlas.IDE.VersionControl.Settings.Hosting.SettingsSection;
 
 type
   /// <summary>Haken der Seite Versionsverwaltung in die IDE.</summary>
@@ -30,7 +30,7 @@ type
     class procedure ConnectServer(ASection: TAtlasVcsSettingsSection; const AAlive: TFunc<Boolean>); static;
   public
     /// <summary>Neuer Abschnitt für eine Optionsseite, mit allen Haken.</summary>
-    class function NewSection: IAtlasSettingsSection; static;
+    class function NewSection: TAtlasOptionsSection; static;
     /// <summary>Haken des Abschnitts setzen.</summary>
     class procedure Connect(ASection: TAtlasVcsSettingsSection; const AAlive: TFunc<Boolean>); static;
     /// <summary>Zeile AFolder der Tabelle „Server“ im Hintergrund prüfen (#1287).</summary>
@@ -43,6 +43,8 @@ implementation
 uses
   Atlas.Plugin.Settings.TeamFile,
   Atlas.IDE.VersionControl.Framework.Projects.Mappings,
+  Atlas.IDE.VersionControl.Settings.Contract.Tables,
+  Atlas.IDE.VersionControl.Settings.Providers.Tables,
   Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.Tools,
   Atlas.VersionControl.Repository.ToolCheck,
@@ -73,15 +75,14 @@ end;
 
 { TAtlasVcsOptions }
 
-class function TAtlasVcsOptions.NewSection: IAtlasSettingsSection;
+class function TAtlasVcsOptions.NewSection: TAtlasOptionsSection;
 var
   mSection: TAtlasVcsSettingsSection;
 begin
-  mSection := TAtlasVcsSettingsSection.Create;
+  mSection := TAtlasVcsSettingsSection.Create(TAtlasVcsSettingsTables.Create as IAtlasVcsSettingsTables);
   Result := mSection;
   Connect(mSection, mSection.Alive());
 end;
-
 
 class procedure TAtlasVcsOptions.ConnectTools(ASection: TAtlasVcsSettingsSection; const AAlive: TFunc<Boolean>);
 begin

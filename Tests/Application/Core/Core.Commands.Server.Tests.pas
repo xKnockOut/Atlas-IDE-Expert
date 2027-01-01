@@ -53,7 +53,7 @@ implementation
 uses
   Atlas.Common.Documents.Uris,
   Atlas.Common.JsonRpc.Contract,
-  Atlas.Common.JsonRpc.ServerStatus,
+  Atlas.Common.ServerStatus.Report,
   Atlas.Common.Logging.Contract,
   Core.CrashCases,
   Lsp.Adapters.Commands;

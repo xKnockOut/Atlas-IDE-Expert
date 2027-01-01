@@ -62,7 +62,7 @@ Atlas.Common.Index.PublishedMembersCache.Tests
 Atlas.Common.Index.Tests
 Atlas.Common.Index.TypeMembers.Tests
 Atlas.Common.Index.Usages.Tests
-Atlas.Common.Index.WorkDoneProgress.Tests
+Atlas.Common.JsonRpc.WorkDoneProgress.Tests
 # Atlas.Common.JsonRpc
 Atlas.Common.JsonRpc.RecentMessages.Tests
 Atlas.Common.JsonRpc.Watchdog.Tests
@@ -690,6 +690,7 @@ Core.Linter.FileCheck.Tests
 Core.VersionControlChanges.Tests
 Core.VersionControlFolders.Tests
 Core.Workspace.Indexing.Tests
+Core.Workspace.IndexProgress.Tests
 Core.Workspace.Tests
 Core.WorkspaceGroup.Tests
 # Editing
@@ -1375,8 +1376,8 @@ Adapters.Mcp.Formatting.Tests
 Adapters.Mcp.BoundaryCases.Tests
 Editing.Providers.BoundaryCases.Tests
 Editing.Internals.BoundaryCases.Report.Tests
-Atlas.Common.Projects.EditorConfig.Tests
-Atlas.Common.Projects.FileFormat.Tests
+Atlas.Common.Formatting.EditorConfig.Tests
+Atlas.Common.Formatting.FileFormat.Tests
 Editing.Providers.CompilerFixes.Tests
 Adapters.Mcp.CompilerFixes.Tests
 Adapters.Mcp.BulkFix.Tests
@@ -1386,6 +1387,8 @@ Adapters.Mcp.Workspace.Tests
 Adapters.Mcp.Process.Tests
 Adapters.Mcp.Vcs.Tests
 Adapters.Mcp.AffectedTests.Tests
+Adapters.Mcp.UnitDependencies.Tests
+Atlas.Common.Testing.ImpactOptions.Tests
 Adapters.Mcp.CommitMessage.Tests
 Adapters.Sbom.Files.Tests
 Adapters.Sbom.Repository.Tests
@@ -1415,8 +1418,8 @@ Mcp.Internals.ProtectedFiles.Tests
 Mcp.Internals.Paths.Tests
 Mcp.Internals.EditFindings.Tests
 Atlas.Common.Index.ImplementationSites.Tests
-Atlas.Common.Index.Meaning.Tests
-Atlas.Common.Index.Meaning.Service.Tests
+Atlas.Common.Meaning.Index.Tests
+Atlas.Common.Meaning.Service.Tests
 Mcp.Internals.ImplementationTools.Tests
 Mcp.Internals.BatchTool.Tests
 Mcp.Internals.Prompts.Tests
@@ -2274,6 +2277,7 @@ Atlas.IDE.Analysis.Shell.Texts.Tests
 Atlas.IDE.Analysis.Shell.Throttles.Tests
 Atlas.IDE.Analysis.SymbolPath.Hosting.Texts.Tests
 Atlas.IDE.Analysis.MetricsLens.Internals.Texts.Tests
+Atlas.IDE.Analysis.MetricsLens.Hosting.Texts.Tests
 Atlas.IDE.Analysis.MetricsLens.Internals.Caption.Tests
 Atlas.IDE.Analysis.MetricsLens.Providers.Captions.Tests
 Atlas.IDE.Analysis.Architecture.Providers.Grouping.Tests
@@ -2315,6 +2319,7 @@ Atlas.IDE.Assistants.Shell.Settings.Tests
 Atlas.IDE.Assistants.Shell.Texts.Tests
 Atlas.IDE.Build.Shell.Settings.Tests
 Atlas.IDE.Build.Shell.Texts.Tests
+Atlas.IDE.Build.Settings.Hosting.Texts.Tests
 Atlas.IDE.Build.StartProfiles.Internals.Texts.Tests
 Atlas.IDE.Build.StartProfiles.Internals.ProgramName.Tests
 Atlas.IDE.Build.OpenBuild.Hosting.Settings.Tests
@@ -2374,6 +2379,7 @@ Atlas.IDE.Build.Tasks.Internals.Texts.Tests
 Atlas.IDE.BuildPipeline.Pipeline.Hosting.Texts.Tests
 Atlas.IDE.BuildPipeline.Shell.Settings.Tests
 Atlas.IDE.BuildPipeline.Shell.Texts.Tests
+Atlas.IDE.BuildPipeline.Pipeline.Hosting.SettingsTexts.Tests
 Atlas.IDE.Base.Core.Session.Strings.Tests
 Atlas.IDE.Base.Commands.Hosting.Texts.Tests
 Atlas.IDE.Debugger.Debug.Hosting.Texts.Tests
@@ -2458,11 +2464,14 @@ Atlas.IDE.Tests.Testing.Internals.Texts.Tests
 Atlas.IDE.Tests.Testing.Hosting.Texts.Tests
 Atlas.IDE.Tests.Shell.Settings.Tests
 Atlas.IDE.Tests.Shell.Texts.Tests
+Atlas.IDE.Tests.Testing.Hosting.SettingsTexts.Tests
 Atlas.IDE.Tracker.Shell.Texts.Tests
 Atlas.IDE.Tracker.Issues.Internals.Texts.Tests
 Atlas.IDE.Tracker.Issues.Internals.TestResults.Tests
 Atlas.Plugin.Undo.Strings.Tests
 Atlas.IDE.VersionControl.Shell.Texts.Tests
+Atlas.IDE.VersionControl.Settings.Hosting.Texts.Tests
+Atlas.IDE.VersionControl.Shell.Settings.Tests
 Atlas.IDE.VersionControl.Core.ServerJob.Tests
 Atlas.IDE.VersionControl.Branching.Hosting.Settings.Tests
 Atlas.IDE.VersionControl.Branching.Hosting.Texts.Tests
@@ -2473,7 +2482,7 @@ Atlas.IDE.VersionControl.MergeRisks.Hosting.Texts.Tests
 Atlas.IDE.VersionControl.MergeRisks.Hosting.Captions.Tests
 Atlas.IDE.VersionControl.MergeRisks.Providers.Flow.Tests
 Atlas.IDE.VersionControl.MergeRisks.Internals.Plan.Tests
-Atlas.IDE.VersionControl.Repository.Providers.SettingsTables.Tests
+Atlas.IDE.VersionControl.Settings.Providers.Tables.Tests
 Atlas.IDE.VersionControl.BranchOverview.Internals.Plan.Tests
 Atlas.IDE.VersionControl.BranchOverview.Hosting.Settings.Tests
 Atlas.IDE.VersionControl.BranchOverview.Hosting.Texts.Tests
@@ -3188,7 +3197,7 @@ Atlas.Plugin.Diagnostics.Deadline.Tests
 Atlas.VersionControl.Repository.Tests
 Atlas.Common.JsonRpc.Connection.Tests
 Atlas.Common.JsonRpc.Dispatcher.Tests
-Atlas.Common.JsonRpc.ServerStatus.Tests
+Atlas.Common.ServerStatus.Report.Tests
 Lsp.Adapters.SelectionRanges.Tests
 Atlas.Debug.Attributes.Tests
 Atlas.IDE.Assistants.Access.Internals.BuildInbox.Tests
@@ -3250,6 +3259,7 @@ Atlas.IDE.Welcome.Page.Providers.OwnTileNumbers.Tests
 Atlas.IDE.Welcome.Page.Internals.OwnTileCache.Tests
 Atlas.IDE.Welcome.Shell.OwnTileSettings.Tests
 Atlas.IDE.Designer.Forms.Hosting.Settings.Tests
+Atlas.IDE.Designer.Forms.Hosting.SettingsTexts.Tests
 Atlas.IDE.Designer.Forms.Internals.Settings.Tests
 Atlas.IDE.Welcome.Shell.Settings.Tests
 Adapters.JsonRpc.ChangedLines.Tests
@@ -3503,7 +3513,7 @@ Atlas.Common.JsonRpc.Providers.TracingTransport.Tests
 Atlas.Common.JsonRpc.Internals.WorkerPool.Tests
 Atlas.Common.Semantics.Internals.OutputCalls.Tests
 Atlas.Common.Architecture.SymbolPath.Request.Tests
-Atlas.Common.Index.Internals.Meaning.Terms.Tests
+Atlas.Common.Meaning.Internals.Terms.Tests
 Atlas.Common.Metrics.Internals.UnitRoutines.Tests
 Atlas.Text.Profile.Report.Tests
 Atlas.Common.Query.Internals.Engine.Usages.Tests

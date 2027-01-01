@@ -25,7 +25,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Common.Configuration.Contract,
-  Atlas.Common.Projects.FileFormat,
+  Atlas.Common.Formatting.FileFormat,
   Atlas.Common.Findings.Output,
   Core.Linter.Output,
   Core.Linter.Settings,

@@ -18,23 +18,24 @@ uses
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Core.ModuleHost,
   Atlas.IDE.Base.Core.SettingsSection,
-  Atlas.IDE.Base.Foundation.SettingsSections,
+  Atlas.Vcl.Options.Section,
   Atlas.IDE.Editor.Completion.Hosting.Settings,
+  Atlas.IDE.Editor.Completion.Hosting.SettingsSection,
   Atlas.IDE.Editor.Folds.Hosting.Settings,
   Atlas.IDE.Editor.Hover.Hosting.Settings,
   Atlas.IDE.Editor.MultiCursor.Hosting.Settings,
   Atlas.IDE.Editor.Overview.Hosting.Settings,
   Atlas.IDE.Editor.Folds.Hosting.Blocks.Settings,
   Atlas.IDE.Editor.Structure.Hosting.Settings,
+  Atlas.IDE.Editor.Settings.Contract,
+  Atlas.IDE.Editor.Settings.Hosting.CodeSection,
+  Atlas.IDE.Editor.Settings.Hosting.EditorSection,
+  Atlas.IDE.Editor.Settings.Hosting.ViewSection,
   Atlas.IDE.Editor.Toolbar.Contract,
   Atlas.IDE.Editor.Toolbar.Composition,
   Atlas.IDE.Editor.Shell.Composition.Start,
   Atlas.IDE.Editor.Shell.Composition.CompletionStores,
   Atlas.IDE.Editor.Shell.Composition.Probes,
-  Atlas.IDE.Editor.Shell.SettingsSection,
-  Atlas.IDE.Editor.Shell.SettingsSection.Completion,
-  Atlas.IDE.Editor.Shell.SettingsProvider,
-  Atlas.IDE.Editor.Shell.SettingsSection.Code,
   Atlas.IDE.Editor.Adapters.Module,
   Atlas.IDE.Editor.Toolbar.Hosting.Settings,
   Atlas.IDE.Editor.Typing.Hosting.Settings,
@@ -44,13 +45,32 @@ var
   GScope: IAtlasModuleScope;
 
 /// <summary>„Leiste anpassen …“ der Optionsseite: Dialog der Editorleiste (#1101).</summary>
-function ToolbarCustomizer: TAtlasToolbarCustomizeFunc;
+function CustomizeToolbar(var AValues: TAtlasToolbarPageValues): Boolean;
+var
+  mLayout: TAtlasToolbarArrangement;
 begin
-  Result :=
-    function(var ALayout: TAtlasToolbarArrangement): Boolean
-    begin
-      Result := TAtlasToolbarComposition.Customize(ALayout);
-    end;
+  mLayout.Items := AValues.Items;
+  mLayout.Labels := AValues.Labels;
+  mLayout.Position := AValues.Position;
+  Result := TAtlasToolbarComposition.Customize(mLayout);
+  if Result then
+  begin
+    AValues.Items := mLayout.Items;
+    AValues.Labels := mLayout.Labels;
+    AValues.Position := mLayout.Position;
+  end;
+end;
+
+/// <summary>Reiter „Vervollständigung“ einer Optionsseite, mit Verlauf und Favoriten des Moduls.</summary>
+function NewCompletionSection: TAtlasOptionsSection;
+begin
+  Result := TAtlasEditorCompletionSection.New(EditorCompletionHistory, EditorCompletionFavorites);
+end;
+
+/// <summary>Anzeige auf dem Reiter „Editor“ einer Optionsseite.</summary>
+function NewViewSection: TAtlasOptionsSection;
+begin
+  Result := TAtlasEditorViewSection.New(CustomizeToolbar);
 end;
 
 /// <summary>Editor-Teile abbauen, danach die Prüfpunkte für den Selbsttest (#3638).</summary>
@@ -88,16 +108,12 @@ begin
   GScope.Own(TAtlasBlockFoldsSettings.AddRule);
   StartEditorComposition(GScope);
   StartEditorProbes(GScope);
-  // Ab der Anmeldung, damit sich die Einstellungen des Moduls auch ausgeschaltet einstellen lassen (#3412). Reiter
-  // „Vervollständigung“ und auf „Editor“ zuerst Anzeige, dann Bearbeiten, dann Mausrad und Vorlagen.
-  GScope.Provide(IAtlasSettingsSectionProvider,
-    TAtlasSettingsSectionSource.Create(TAtlasEditorCompletionSection.Sections(EditorCompletionHistory,
-    EditorCompletionFavorites)) as IAtlasSettingsSectionProvider);
-  GScope.Provide(IAtlasSettingsSectionProvider,
-    TAtlasSettingsSectionSource.Create(TAtlasEditorViewSettings.Sections(ToolbarCustomizer())) as
-    IAtlasSettingsSectionProvider);
-  TAtlasEditorCodeSection.ProvideIn(GScope);
-  TAtlasEditorSettingsSection.ProvideIn(GScope);
+  // Ab der Anmeldung, damit sich die Einstellungen des Moduls auch ausgeschaltet einstellen lassen (#3412).
+  // Reiter „Vervollständigung“ und auf „Editor“ zuerst Anzeige, dann Bearbeiten, dann Mausrad und Vorlagen.
+  TAtlasSettingsSectionAdapter.ProvideFrom(GScope, NewCompletionSection);
+  TAtlasSettingsSectionAdapter.ProvideFrom(GScope, NewViewSection);
+  TAtlasSettingsSectionAdapter.ProvideIn(GScope, TAtlasEditorCodeSection);
+  TAtlasSettingsSectionAdapter.ProvideIn(GScope, TAtlasEditorSettingsSection);
   Result := True;
 end;
 

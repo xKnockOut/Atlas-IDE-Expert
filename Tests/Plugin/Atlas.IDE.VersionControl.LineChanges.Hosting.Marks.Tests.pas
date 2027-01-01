@@ -28,7 +28,8 @@ type
     [TestCase('an', 'True')]
     [TestCase('aus', 'False')]
     procedure EnabledFollowsSettings(AGutter: Boolean);
-    /// <summary>Ohne laufende Marken gibt es weder Änderungen noch eine Zeilenhistorie; Befehle schaden nicht.</summary>
+    /// <summary>Ohne laufende Marken gibt es weder Änderungen noch eine Zeilenhistorie; Befehle schaden nicht.
+    /// </summary>
     [Test]
     procedure NothingWithoutMarks;
   end;
@@ -40,14 +41,21 @@ uses
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Editor.Contract,
   Atlas.IDE.Base.Foundation.LineChanges,
+  Atlas.IDE.VersionControl.LineChanges.Hosting.Markers,
   Atlas.IDE.VersionControl.LineChanges.Hosting.Marks;
+
+/// <summary>Es laufen keine Marken.</summary>
+function NoMarks: TAtlasIdeLineChanges;
+begin
+  Result := nil;
+end;
 
 { TAtlasLineMarksTests }
 
 procedure TAtlasLineMarksTests.Setup;
 begin
   FSource := TAtlasSettings.Source;
-  FMarks := TAtlasLineMarks.Create;
+  FMarks := TAtlasLineMarks.Create(NoMarks);
 end;
 
 procedure TAtlasLineMarksTests.TearDown;

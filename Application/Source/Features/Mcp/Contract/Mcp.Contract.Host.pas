@@ -10,6 +10,7 @@ uses
   System.SysUtils,
   Atlas.Common.Compiler.Contract,
   Atlas.Common.Index.Contract,
+  Atlas.Common.JsonRpc.Contract.Outgoing,
   Mcp.Contract.AffectedTests,
   Mcp.Contract.BoundaryCases,
   Mcp.Contract.BreakingChange,
@@ -31,6 +32,7 @@ uses
   Mcp.Contract.Sbom,
   Mcp.Contract.TestStates,
   Mcp.Contract.TextChecks,
+  Mcp.Contract.UnitDependencies,
   Mcp.Contract.Vcs,
   Mcp.Contract.Workspace;
 
@@ -47,6 +49,9 @@ type
     /// <summary>Betroffene Tests (get_affected_tests); nil, wenn die Adapter ohne Arbeitsbereich entstanden sind.
     /// </summary>
     AffectedTests: IMcpAffectedTests;
+    /// <summary>Abhängigkeiten einer Unit im Uses-Graphen der Gruppe (get_unit_dependencies, #64); nil wie
+    /// AffectedTests.</summary>
+    UnitDependencies: IMcpUnitDependencies;
     /// <summary>Vorschlag einer Commit-Nachricht (suggest_commit_message, #2587); nil, wenn die Adapter ohne
     /// Arbeitsbereich entstanden sind.</summary>
     CommitMessage: IMcpCommitMessage;
@@ -128,6 +133,8 @@ type
     ToolReady: TFunc<string, string>;
     /// <summary>Abgeschaltete Werkzeuge, bei jedem Aufruf neu gelesen.</summary>
     DisabledTools: TFunc<TArray<string>>;
+    /// <summary>Eigene Anfragen an den Client (elicitation/create, #2620); nil = keine.</summary>
+    Outgoing: IJsonRpcOutgoing;
     /// <summary>Name des Clients aus initialize (clientInfo.name, #1883).</summary>
     ClientInfo: TProc<string>;
   end;

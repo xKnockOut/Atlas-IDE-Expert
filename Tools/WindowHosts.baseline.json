@@ -11,13 +11,13 @@
   "Packages/Atlas.IDE.Rules/Source/Features/RuleEditor/Hosting/Atlas.IDE.Rules.RuleEditor.Hosting.Editor.pas": {
     "cl-red": 1
   },
-  "Packages/Atlas.IDE.Tracker/Source/Shell/Atlas.IDE.Tracker.Shell.SettingsRows.pas": {
+  "Packages/Atlas.IDE.Tracker/Source/Features/Issues/Hosting/Atlas.IDE.Tracker.Issues.Hosting.SettingsRows.pas": {
     "cl-red": 1
   },
-  "Packages/Atlas.IDE.VersionControl/Source/Shell/Atlas.IDE.VersionControl.Shell.SettingsBranch.pas": {
+  "Packages/Atlas.IDE.VersionControl/Source/Features/Settings/Hosting/Atlas.IDE.VersionControl.Settings.Hosting.Branch.pas": {
     "cl-red": 1
   },
-  "Packages/Atlas.IDE.VersionControl/Source/Shell/Atlas.IDE.VersionControl.Shell.SettingsProjects.pas": {
+  "Packages/Atlas.IDE.VersionControl/Source/Features/Settings/Hosting/Atlas.IDE.VersionControl.Settings.Hosting.Projects.pas": {
     "cl-red": 1
   },
   "Packages/Atlas.IDE.Welcome/Source/Features/Page/Hosting/Atlas.IDE.Welcome.Page.Hosting.SearchBox.pas": {

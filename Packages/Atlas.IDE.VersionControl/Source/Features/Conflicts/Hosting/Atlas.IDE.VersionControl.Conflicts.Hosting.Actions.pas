@@ -11,6 +11,7 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.IDE.VersionControl.Conflicts.Contract,
   Atlas.IDE.VersionControl.Conflicts.Hosting.Services,
   Atlas.IDE.VersionControl.Conflicts.Hosting.Texts,
@@ -20,6 +21,8 @@ type
   /// <summary>Aktionen an Konfliktblöcken: auflösen, vergleichen, springen, als gelöst markieren.</summary>
   TAtlasIdeConflictActions = class
   private
+    /// <summary>Gilt, solange es die Aktionen gibt; was später kommt, prüft es zuerst.</summary>
+    FAlive: IAtlasRequestAlive;
     /// <summary>Dienste des Features.</summary>
     FServices: TAtlasConflictServices;
     /// <summary>Dateien mit Konflikt; gehört dem Aufrufer.</summary>
@@ -73,11 +76,6 @@ uses
   Atlas.IDE.VersionControl.Conflicts.Hosting.Forms,
   Atlas.IDE.VersionControl.Conflicts.Hosting.Settings;
 
-var
-  /// <summary>Zählt jede Freigabe; was in einem Fenster oder im Hintergrund auf eine ältere Generation wartet,
-  /// verfällt.</summary>
-  GGeneration: Integer;
-
 /// <summary>Markiert AFileName in ihrer Arbeitskopie als gelöst; True bei Erfolg. Im Hintergrund.</summary>
 function MarkInCopy(const AServices: TAtlasConflictServices; const AFileName: string): Boolean;
 var
@@ -104,13 +102,14 @@ end;
 constructor TAtlasIdeConflictActions.Create(const AServices: TAtlasConflictServices; AFiles: TAtlasIdeConflictFiles);
 begin
   inherited Create;
+  FAlive := TAtlasRequestAlive.Create;
   FServices := AServices;
   FFiles := AFiles;
 end;
 
 destructor TAtlasIdeConflictActions.Destroy;
 begin
-  Inc(GGeneration);
+  FAlive.Kill;
   inherited Destroy;
 end;
 
@@ -123,7 +122,8 @@ procedure TAtlasIdeConflictActions.Press(const AFileName: string; ALine: Integer
 var
   mText: string;
   mBlocks: TArray<TConflictBlock>;
-  mIndex, mGeneration: Integer;
+  mIndex: Integer;
+  mAlive: IAtlasRequestAlive;
   mButton: TAtlasConflictButton;
 begin
   mText := FServices.CodeEdits.CurrentText(AFileName);
@@ -134,14 +134,14 @@ begin
     Exit;
   end;
   mButton := AButton;
-  mGeneration := GGeneration;
+  mAlive := FAlive;
   if (AButton = TAtlasConflictButton.Compare) and not TAtlasConflictCompareDialog.Execute(AFileName, mBlocks[mIndex],
     FServices.Plan.Rows(mBlocks[mIndex]), mButton) then
   begin
     Exit;
   end;
   // Solange der Vergleich offen ist, können Einstellungen oder das Modul das Feature beenden.
-  if mGeneration <> GGeneration then
+  if not mAlive.Alive then
   begin
     Exit;
   end;
@@ -192,14 +192,14 @@ end;
 function TAtlasIdeConflictActions.OfferMark(const AFileName: string): TProc;
 var
   mFileName: string;
-  mGeneration: Integer;
+  mAlive: IAtlasRequestAlive;
 begin
   mFileName := AFileName;
-  mGeneration := GGeneration;
+  mAlive := FAlive;
   Result :=
     procedure
     begin
-      if mGeneration <> GGeneration then
+      if not mAlive.Alive then
       begin
         Exit;
       end;
@@ -218,13 +218,13 @@ end;
 
 procedure TAtlasIdeConflictActions.AskToMark(const AFileName: string; AQuestion: TAtlasConflictTextId);
 var
-  mGeneration: Integer;
+  mAlive: IAtlasRequestAlive;
 begin
-  mGeneration := GGeneration;
+  mAlive := FAlive;
   // Vorgabe Nein: Die Frage kommt erst nach der Abfrage der Arbeitskopie, ein gerade getipptes Enter soll nichts
   // speichern und nichts vormerken.
   if (MessageDlg(TAtlasConflictTexts.Fmt(AQuestion, [ExtractFileName(AFileName)]), TMsgDlgType.mtConfirmation,
-    [TMsgDlgBtn.mbYes, TMsgDlgBtn.mbNo], 0, TMsgDlgBtn.mbNo) = mrYes) and (mGeneration = GGeneration) then
+    [TMsgDlgBtn.mbYes, TMsgDlgBtn.mbNo], 0, TMsgDlgBtn.mbNo) = mrYes) and mAlive.Alive then
   begin
     Mark(AFileName);
   end;
@@ -235,7 +235,7 @@ var
   mBuffer: IOTAEditBuffer;
   mServices: TAtlasConflictServices;
   mFileName, mOutdated: string;
-  mGeneration: Integer;
+  mAlive: IAtlasRequestAlive;
   mClean, mMarked: Boolean;
 begin
   mOutdated := FFiles.OutdatedBy(AFileName);
@@ -253,7 +253,7 @@ begin
   end;
   mServices := FServices;
   mFileName := AFileName;
-  mGeneration := GGeneration;
+  mAlive := FAlive;
   mClean := False;
   mMarked := False;
   FServices.Vcs.Run(
@@ -265,7 +265,7 @@ begin
     end,
     procedure
     begin
-      if mGeneration <> GGeneration then
+      if not mAlive.Alive then
       begin
         Exit;
       end;
@@ -312,7 +312,8 @@ procedure TAtlasIdeConflictActions.ShowList;
 var
   mFiles: TArray<TAtlasConflictFile>;
   mItems: TArray<string>;
-  mIndex, mGeneration: Integer;
+  mIndex: Integer;
+  mAlive: IAtlasRequestAlive;
 begin
   mFiles := FFiles.Listed;
   if mFiles = nil then
@@ -326,9 +327,9 @@ begin
     mItems[mIndex] := TAtlasConflictCaptions.Entry(mFiles[mIndex]);
   end;
   mIndex := 0;
-  mGeneration := GGeneration;
+  mAlive := FAlive;
   if not TAtlasChoiceDialog.Execute(TAtlasConflictTexts.Text(TAtlasConflictTextId.ListTitle),
-    TAtlasConflictTexts.Text(TAtlasConflictTextId.ListPrompt), mItems, mIndex) or (mGeneration <> GGeneration) then
+    TAtlasConflictTexts.Text(TAtlasConflictTextId.ListPrompt), mItems, mIndex) or not mAlive.Alive then
   begin
     Exit;
   end;

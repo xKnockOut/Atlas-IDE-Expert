@@ -30,7 +30,7 @@ uses
   Lsp.Adapters.SemanticTokens,
   Lsp.Adapters.CodeActions,
   Lsp.Adapters.DocumentLinks,
-  Atlas.Common.JsonRpc.ServerStatus,
+  Atlas.Common.ServerStatus.Report,
   Lsp.Adapters.Processes,
   Lsp.Adapters.PullDiagnostics,
   Editing.Adapters.EditorCommands,

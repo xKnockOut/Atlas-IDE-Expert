@@ -21,15 +21,16 @@ function LeakSetupWanted: Boolean;
 implementation
 
 uses
-  Atlas.IDE.Tests.Shell.Settings,
-  Atlas.IDE.Tests.Shell.SettingsSection;
+  Atlas.IDE.Base.Core.SettingsSection,
+  Atlas.IDE.Tests.Testing.Hosting.SettingsSection,
+  Atlas.IDE.Tests.Shell.Settings;
 
 procedure ProvideSettings(const AScope: IAtlasModuleScope; const ALifetime: IAtlasTestsLifetime);
 begin
   AScope.Own(ALifetime.AddSettingsRule);
-  TAtlasTestsCompilerSection.ProvideIn(AScope);
-  TAtlasTestsDebugSection.ProvideIn(AScope);
-  TAtlasTestsEditorSection.ProvideIn(AScope);
+  TAtlasSettingsSectionAdapter.ProvideIn(AScope, TAtlasTestsCompilerSection);
+  TAtlasSettingsSectionAdapter.ProvideIn(AScope, TAtlasTestsDebugSection);
+  TAtlasSettingsSectionAdapter.ProvideIn(AScope, TAtlasTestsEditorSection);
 end;
 
 function LeakSetupWanted: Boolean;

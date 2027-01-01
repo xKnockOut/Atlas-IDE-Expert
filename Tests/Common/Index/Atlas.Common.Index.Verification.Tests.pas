@@ -86,7 +86,7 @@ uses
   System.JSON,
   Atlas.Common.Index.Extractor,
   Atlas.Common.Index.Verification.Report,
-  Atlas.Common.Projects.Internals.Xml;
+  Atlas.Common.Xml.Reader;
 
 const
   cSource =

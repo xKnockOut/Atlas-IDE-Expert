@@ -61,7 +61,7 @@ uses
   System.Generics.Collections,
   Atlas.Common.Pascal.Lexer,
   Editing.Internals.Formatter,
-  Atlas.Common.Projects.EditorConfig,
+  Atlas.Common.Formatting.EditorConfig,
   Atlas.Common.Documents.Contract;
 
 { TFormatterTests }

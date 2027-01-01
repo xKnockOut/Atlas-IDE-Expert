@@ -36,7 +36,7 @@ uses
   System.SysUtils,
   Atlas.Common.Logging.Providers.Logger,
   Atlas.Common.Compiler.Backend,
-  Atlas.Common.JsonRpc.ServerStatus,
+  Atlas.Common.ServerStatus.Report,
   Core.Compiler;
 
 { TCoreCompileHostTests }
