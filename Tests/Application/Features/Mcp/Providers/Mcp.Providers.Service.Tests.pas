@@ -61,8 +61,6 @@ type
 { TServiceBench }
 
 constructor TServiceBench.Create(const AConfig: string);
-var
-  mParts: TMcpServiceParts;
 begin
   inherited Create;
   FFolder := TPath.Combine(TPath.GetTempPath, 'atlas-mcpservice-' + TGUID.NewGuid.ToString.Substring(1, 8));
@@ -72,11 +70,7 @@ begin
   FServices.Group.CacheRoot := TPath.Combine(FFolder, 'Cache');
   FServices.Group.Load(AConfig);
   FDispatcher := TJsonRpcDispatcher.Create;
-  mParts := Default(TMcpServiceParts);
-  mParts.Dispatcher := FDispatcher;
-  mParts.UsesGraph := FServices.Group.UsesGraph;
-  mParts.ImpactOptionsFor := FServices.ImpactOptions();
-  FService := TMcpServiceProvider.Create(FServices.Host, mParts);
+  FService := TMcpServiceProvider.Create(FServices.Host, FDispatcher);
 end;
 
 destructor TServiceBench.Destroy;

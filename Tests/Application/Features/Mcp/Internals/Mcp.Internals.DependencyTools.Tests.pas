@@ -30,7 +30,9 @@ uses
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Index.Extractor,
-  Atlas.Common.Architecture.UsesGraph,
+  Atlas.Common.Architecture.UsesService,
+  Adapters.Mcp.UnitDependencies,
+  Mcp.Contract.UnitDependencies,
   Mcp.Internals.DependencyTools;
 
 const
@@ -52,9 +54,21 @@ begin
 end;
 
 /// <summary>Uses-Graph über den Index der Fixture.</summary>
-function GraphOf(const AIndex: ISymbolIndex): TUsesGraph;
+function GraphOf(const AIndex: ISymbolIndex): TUsesGraphService;
 begin
-  Result := TUsesGraph.Create(AIndex.Units, TUsesGraphOptions.Default);
+  Result := TUsesGraphService.Create(AIndex, TUsesGraphOptions.Default);
+end;
+
+/// <summary>Bericht zu AUnit aus AGraph.</summary>
+function ReportOf(AGraph: TUsesGraphService; const AUnit: string; ADirection: TMcpUsesDirection;
+  ATransitive, AJson: Boolean): string;
+var
+  mQuery: TMcpUnitDependencyQuery;
+begin
+  mQuery.UnitName := AUnit;
+  mQuery.Direction := ADirection;
+  mQuery.Transitive := ATransitive;
+  Result := TMcpDependencyTools.UnitDependencies(TMcpUnitDependenciesAdapter.New(AGraph), mQuery, cRoot, AJson);
 end;
 
 { TMcpDependencyToolsTests }
@@ -62,7 +76,7 @@ end;
 procedure TMcpDependencyToolsTests.UnitDependenciesWithCycle;
 var
   mIndex: ISymbolIndex;
-  mGraph: TUsesGraph;
+  mGraph: TUsesGraphService;
 begin
   mIndex := FixtureIndex;
   mGraph := GraphOf(mIndex);
@@ -80,7 +94,7 @@ begin
       #13#10 +
       '## Zyklen'#13#10 +
       '- Waise → Haupt → Waise (über implementation-uses)',
-      StringReplace(TMcpDependencyTools.UnitDependencies(mGraph, 'Waise', cRoot, TMcpUsesDirection.Both, False, False),
+      StringReplace(ReportOf(mGraph, 'Waise', TMcpUsesDirection.Both, False, False),
       sLineBreak, #13#10, [rfReplaceAll]));
   finally
     mGraph.Free;
@@ -90,20 +104,19 @@ end;
 procedure TMcpDependencyToolsTests.UnitDependenciesDirectionsAndJson;
 var
   mIndex: ISymbolIndex;
-  mGraph: TUsesGraph;
+  mGraph: TUsesGraphService;
   mText: string;
   mJson: TJSONValue;
 begin
   mIndex := FixtureIndex;
   mGraph := GraphOf(mIndex);
   try
-    mText := TMcpDependencyTools.UnitDependencies(mGraph, 'Haupt', cRoot, TMcpUsesDirection.UsedBy, True, False);
+    mText := ReportOf(mGraph, 'Haupt', TMcpUsesDirection.UsedBy, True, False);
     Assert.IsTrue(Pos('## Verwendet von (2)', mText) > 0, mText);
     Assert.IsFalse(Pos('## Verwendet (', mText) > 0, mText);
     Assert.IsTrue(Pos('## Alle Nutzer, transitiv (2)', mText) > 0, mText);
     // Pfad statt Name, als JSON.
-    mJson := TJSONObject.ParseJSONValue(TMcpDependencyTools.UnitDependencies(mGraph, cMainFile, cRoot,
-      TMcpUsesDirection.Uses_, True, True));
+    mJson := TJSONObject.ParseJSONValue(ReportOf(mGraph, cMainFile, TMcpUsesDirection.Uses_, True, True));
     try
       Assert.AreEqual('Haupt', (mJson as TJSONObject).GetValue<string>('unit'));
       Assert.AreEqual('Waise', (mJson as TJSONObject).GetValue<TJSONArray>('uses').Items[0].GetValue<string>('unit'));
@@ -125,14 +138,14 @@ end;
 procedure TMcpDependencyToolsTests.UnknownUnitAndDirections;
 var
   mIndex: ISymbolIndex;
-  mGraph: TUsesGraph;
+  mGraph: TUsesGraphService;
   mDirection: TMcpUsesDirection;
 begin
   mIndex := FixtureIndex;
   mGraph := GraphOf(mIndex);
   try
-    Assert.IsTrue(Pos('Unit Vcl.Forms steht nicht im Uses-Graphen', TMcpDependencyTools.UnitDependencies(mGraph,
-      'Vcl.Forms', cRoot, TMcpUsesDirection.Both, False, False)) > 0);
+    Assert.IsTrue(Pos('Unit Vcl.Forms steht nicht im Uses-Graphen', ReportOf(mGraph, 'Vcl.Forms',
+      TMcpUsesDirection.Both, False, False)) > 0);
     Assert.IsTrue(TMcpDependencyTools.ParseDirection('', mDirection));
     Assert.AreEqual<TMcpUsesDirection>(TMcpUsesDirection.Both, mDirection);
     Assert.IsTrue(TMcpDependencyTools.ParseDirection('usedBy', mDirection));

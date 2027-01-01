@@ -36,7 +36,6 @@ uses
   Atlas.Common.Configuration.Contract,
   Mcp.Internals.RuleScope,
   Mcp.Internals.DeadCodeTools,
-  Atlas.Common.Architecture.UsesGraph,
   Atlas.Common.Index.CacheDirectory,
   Atlas.Common.JsonRpc.ServerStatus,
   Mcp.Internals.StatusTools,
@@ -56,6 +55,7 @@ uses
   Atlas.Common.DocCoverage.Report,
   Atlas.Common.Findings.Contract,
   Mcp.Contract.TextChecks,
+  Mcp.Contract.UnitDependencies,
   Atlas.Text.Names,
   Atlas.Text.Json,
   Atlas.Common.Semantics.Hints.Settings,
@@ -397,36 +397,31 @@ end;
 
 function ToolGetUnitDependencies(const AContext: TMcpToolContext; const AArguments: TJSONObject): string;
 var
-  mUnitName, mFormat, mText: string;
-  mDirection: TMcpUsesDirection;
-  mTransitive: Boolean;
+  mUnitName, mFormat: string;
+  mQuery: TMcpUnitDependencyQuery;
 begin
+  mQuery := Default(TMcpUnitDependencyQuery);
   mUnitName := TMcpArgs.RequiredString(AArguments, 'unit');
   if (Pos('\', mUnitName) > 0) or (Pos('/', mUnitName) > 0) or SameText(ExtractFileExt(mUnitName), '.pas') then
   begin
     mUnitName := AContext.Guard.Resolve(mUnitName);
   end;
-  if not TMcpDependencyTools.ParseDirection(TMcpArgs.OptionalString(AArguments, 'direction'), mDirection) then
+  if not TMcpDependencyTools.ParseDirection(TMcpArgs.OptionalString(AArguments, 'direction'), mQuery.Direction) then
   begin
     raise EMcpToolError.Create(TRequestTexts.Choice('direction', ['uses', 'usedBy', 'both']));
   end;
-  if not AArguments.TryGetValue<Boolean>('transitive', mTransitive) then
+  if not AArguments.TryGetValue<Boolean>('transitive', mQuery.Transitive) then
   begin
-    mTransitive := False;
+    mQuery.Transitive := False;
   end;
   mFormat := TMcpArgs.OptionalString(AArguments, 'format');
   if (mFormat <> '') and not SameText(mFormat, 'markdown') and not SameText(mFormat, 'json') then
   begin
     raise EMcpToolError.Create(TRequestTexts.Choice('format', ['markdown', 'json']));
   end;
-  mText := '';
-  AContext.UsesGraph.Read(
-    procedure(const AUses: TUsesGraph)
-    begin
-      mText := TMcpDependencyTools.UnitDependencies(AUses, mUnitName, AContext.Root, mDirection, mTransitive,
-        SameText(mFormat, 'json'));
-    end);
-  Result := mText;
+  mQuery.UnitName := mUnitName;
+  Result := TMcpDependencyTools.UnitDependencies(AContext.Adapters.UnitDependencies, mQuery, AContext.Root,
+    SameText(mFormat, 'json'));
 end;
 
 procedure AddGetUnitDependencies(const AContext: TMcpToolContext);

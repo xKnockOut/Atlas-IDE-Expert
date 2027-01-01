@@ -1,28 +1,27 @@
 ﻿/// <summary>MCP-Werkzeug für Unit-Abhängigkeiten (#64).</summary>
 /// <remarks>
 /// get_unit_dependencies: direkte uses einer Unit und die Units, die sie verwenden, je mit Abschnitt; auf Wunsch die
-/// transitiven Hüllen und die Zyklen durch die Unit mit vollständigem Pfad (wie uses-cycle). Grundlage ist der
-/// gemeinsame Uses-Graph (#268) ohne Bibliotheks-Units. Liefert Markdown oder mit format=json die Daten.</remarks>
+/// transitiven Hüllen und die Zyklen durch die Unit mit vollständigem Pfad (wie uses-cycle). Die Daten liest der Host aus
+/// dem Uses-Graphen (IMcpUnitDependencies); hier entsteht der Bericht als Markdown oder mit format=json als JSON.</remarks>
 unit Mcp.Internals.DependencyTools;
 
 interface
 
 uses
-  Atlas.Common.Architecture.UsesGraph;
+  Mcp.Contract.UnitDependencies;
 
 {$SCOPEDENUMS ON}
 
 type
-  TMcpUsesDirection = (Uses_, UsedBy, Both);
-
+  /// <summary>Bericht und Argumente von get_unit_dependencies.</summary>
   TMcpDependencyTools = class
   public
     /// <summary>"uses", "usedBy" oder "both" ('' = both); False bei anderem Text.</summary>
     class function ParseDirection(const AText: string; out ADirection: TMcpUsesDirection): Boolean; static;
-    /// <summary>get_unit_dependencies für die Unit AUnit (Name oder absoluter Pfad); eine
-    /// unbekannte Unit liefert einen Hinweistext.</summary>
-    class function UnitDependencies(AGraph: TUsesGraph; const AUnit, ARoot: string; ADirection: TMcpUsesDirection;
-      ATransitive, AJson: Boolean): string; static;
+    /// <summary>get_unit_dependencies nach AQuery aus ASource, Pfade relativ zu ARoot; eine unbekannte Unit liefert
+    /// einen Hinweistext.</summary>
+    class function UnitDependencies(const ASource: IMcpUnitDependencies; const AQuery: TMcpUnitDependencyQuery;
+      const ARoot: string; AJson: Boolean): string; static;
   end;
 
 implementation
@@ -81,24 +80,20 @@ begin
 end;
 
 type
-  /// <summary>Bericht von get_unit_dependencies für einen Knoten des Uses-Graphen, als Markdown und JSON.</summary>
+  /// <summary>Bericht von get_unit_dependencies für eine Unit, als Markdown und JSON.</summary>
   TDependencyReport = class
   private
-    FGraph: TUsesGraph;
-    FRoot: string;
-    FNode: Integer;
-    FCurrent: TUsesNode;
+    FFound: TMcpUnitDependencies;
     // Zeilen als string statt TStringList: Pfeile und andere Zeichen außerhalb der Codepage bleiben so auf jeder
     // Plattform erhalten.
     FOutput: string;
     FJson: TJSONObject;
     procedure Add(const ALine: string);
-    procedure AddNames(const ATitle, AKey: string; const ANodes: TArray<Integer>);
+    procedure AddNames(const ATitle, AKey: string; const AUnits: TArray<string>);
     procedure AddUnit(AList: TJSONArray; const AUnit, ASection: string);
-    function CyclePath(const AEdge: TUsesEdge; out AInterfaceOnly: Boolean): TUsesEdges;
-    procedure AddCycle(AList: TJSONArray; const APath: TUsesEdges; AInterfaceOnly: Boolean);
+    procedure AddCycle(AList: TJSONArray; const ACycle: TMcpUsesCycle);
   public
-    constructor Create(AGraph: TUsesGraph; ANode: Integer; const ARoot: string);
+    constructor Create(const AFound: TMcpUnitDependencies; const ARoot: string);
     destructor Destroy; override;
     procedure AddUses(ATransitive: Boolean);
     procedure AddUsedBy(ATransitive: Boolean);
@@ -108,18 +103,15 @@ type
 
 { TDependencyReport }
 
-constructor TDependencyReport.Create(AGraph: TUsesGraph; ANode: Integer; const ARoot: string);
+constructor TDependencyReport.Create(const AFound: TMcpUnitDependencies; const ARoot: string);
 begin
   inherited Create;
-  FGraph := AGraph;
-  FNode := ANode;
-  FRoot := ARoot;
-  FCurrent := AGraph.Node(ANode);
+  FFound := AFound;
   FJson := TJSONObject.Create;
-  FJson.AddPair('unit', FCurrent.UnitName);
-  FJson.AddPair('file', TProjectPaths.RelativeTo(ARoot, FCurrent.FileName));
-  Add('# ' + FCurrent.UnitName);
-  Add(cTexts[TMcpDependencyText.FileText].Text + TProjectPaths.RelativeTo(ARoot, FCurrent.FileName));
+  FJson.AddPair('unit', FFound.UnitName);
+  FJson.AddPair('file', TProjectPaths.RelativeTo(ARoot, FFound.FileName));
+  Add('# ' + FFound.UnitName);
+  Add(cTexts[TMcpDependencyText.FileText].Text + TProjectPaths.RelativeTo(ARoot, FFound.FileName));
 end;
 
 destructor TDependencyReport.Destroy;
@@ -133,10 +125,9 @@ begin
   FOutput := FOutput + ALine + sLineBreak;
 end;
 
-procedure TDependencyReport.AddNames(const ATitle, AKey: string; const ANodes: TArray<Integer>);
+procedure TDependencyReport.AddNames(const ATitle, AKey: string; const AUnits: TArray<string>);
 var
   mNames: TStringList;
-  mEntry: Integer;
   mName: string;
   mValues: TJSONArray;
 begin
@@ -144,9 +135,9 @@ begin
   try
     mNames.Sorted := True;
     mNames.Duplicates := dupIgnore;
-    for mEntry in ANodes do
+    for mName in AUnits do
     begin
-      mNames.Add(FGraph.Node(mEntry).UnitName);
+      mNames.Add(mName);
     end;
     mValues := TJSONArray.Create;
     FJson.AddPair(AKey, mValues);
@@ -173,69 +164,46 @@ begin
   mItem.AddPair('section', ASection);
 end;
 
-function TDependencyReport.CyclePath(const AEdge: TUsesEdge; out AInterfaceOnly: Boolean): TUsesEdges;
-begin
-  Result := nil;
-  AInterfaceOnly := False;
-  if AEdge.Section = TUsesSection.Interface_ then
-  begin
-    Result := FGraph.Path(AEdge.Target, FNode, cInterfaceUsesOnly);
-    AInterfaceOnly := Result <> nil;
-  end;
-  if Result = nil then
-  begin
-    Result := FGraph.Path(AEdge.Target, FNode, cAllUsesSections);
-  end;
-  if Result <> nil then
-  begin
-    Result := TArray<TUsesEdge>.Create(AEdge) + Result;
-  end;
-end;
-
-procedure TDependencyReport.AddCycle(AList: TJSONArray; const APath: TUsesEdges; AInterfaceOnly: Boolean);
+procedure TDependencyReport.AddCycle(AList: TJSONArray; const ACycle: TMcpUsesCycle);
 var
   mItem: TJSONObject;
   mSteps: TJSONArray;
-  mBack: TUsesEdge;
+  mText: TMcpDependencyText;
+  mStep: string;
 begin
-  if AInterfaceOnly then
+  mText := TMcpDependencyText.ViaImplementationUses;
+  if ACycle.InterfaceOnly then
   begin
-    Add(cTexts[TMcpDependencyText.InterfaceUsesOnlyCompilerError].Fmt([FGraph.Describe(APath)]));
-  end
-  else
-  begin
-    Add(cTexts[TMcpDependencyText.ViaImplementationUses].Fmt([FGraph.Describe(APath)]));
+    mText := TMcpDependencyText.InterfaceUsesOnlyCompilerError;
   end;
+  Add(cTexts[mText].Fmt([string.Join(' → ', ACycle.Path)]));
   mItem := TJSONObject.Create;
   AList.AddElement(mItem);
   mSteps := TJSONArray.Create;
   mItem.AddPair('path', mSteps);
-  mSteps.Add(FCurrent.UnitName);
-  for mBack in APath do
+  for mStep in ACycle.Path do
   begin
-    mSteps.Add(FGraph.Node(mBack.Target).UnitName);
+    mSteps.Add(mStep);
   end;
-  mItem.AddPair('interfaceOnly', TJSONBool.Create(AInterfaceOnly));
+  mItem.AddPair('interfaceOnly', TJSONBool.Create(ACycle.InterfaceOnly));
 end;
 
 procedure TDependencyReport.AddUses(ATransitive: Boolean);
 var
   mList: TJSONArray;
-  mEdge: TUsesEdge;
+  mEntry: TMcpUsesEntry;
 begin
   mList := TJSONArray.Create;
   FJson.AddPair('uses', mList);
   Add('');
-  Add(cTexts[TMcpDependencyText.UsesText].Fmt([Length(FCurrent.Outgoing)]));
-  for mEdge in FCurrent.Outgoing do
+  Add(cTexts[TMcpDependencyText.UsesText].Fmt([Length(FFound.Uses_)]));
+  for mEntry in FFound.Uses_ do
   begin
-    AddUnit(mList, FGraph.Node(mEdge.Target).UnitName,
-      TTextNames.SectionKeyword(mEdge.Section = TUsesSection.Interface_));
+    AddUnit(mList, mEntry.UnitName, TTextNames.SectionKeyword(mEntry.InInterface));
   end;
   if ATransitive then
   begin
-    AddNames(cTexts[TMcpDependencyText.AllDependenciesTransitive].Text, 'transitiveUses', FGraph.Dependencies(FNode,
-      cAllUsesSections));
+    AddNames(cTexts[TMcpDependencyText.AllDependenciesTransitive].Text, 'transitiveUses', FFound.AllUses);
   end;
 end;
 
@@ -243,22 +211,19 @@ procedure TDependencyReport.AddUsedBy(ATransitive: Boolean);
 var
   mList: TJSONArray;
   mUsers: TStringList;
-  mRef: TUsesEdgeRef;
-  mEdge: TUsesEdge;
+  mEntry: TMcpUsesEntry;
   mText: string;
 begin
   mList := TJSONArray.Create;
   FJson.AddPair('usedBy', mList);
   Add('');
-  Add(cTexts[TMcpDependencyText.UsedBy].Fmt([Length(FCurrent.Incoming)]));
+  Add(cTexts[TMcpDependencyText.UsedBy].Fmt([Length(FFound.UsedBy)]));
   // Eingehende Kanten stehen in Ladereihenfolge; nach Unit-Namen sortiert ist die Ausgabe stabil.
   mUsers := TStringList.Create;
   try
-    for mRef in FCurrent.Incoming do
+    for mEntry in FFound.UsedBy do
     begin
-      mEdge := FGraph.Node(mRef.Source).Outgoing[mRef.Item];
-      mUsers.Add(FGraph.Node(mRef.Source).UnitName + #9 +
-        TTextNames.SectionKeyword(mEdge.Section = TUsesSection.Interface_));
+      mUsers.Add(mEntry.UnitName + #9 + TTextNames.SectionKeyword(mEntry.InInterface));
     end;
     mUsers.CaseSensitive := False;
     mUsers.Sort;
@@ -271,43 +236,24 @@ begin
   end;
   if ATransitive then
   begin
-    AddNames(cTexts[TMcpDependencyText.AllUsersTransitive].Text, 'transitiveUsedBy', FGraph.Dependents(FNode,
-      cAllUsesSections));
+    AddNames(cTexts[TMcpDependencyText.AllUsersTransitive].Text, 'transitiveUsedBy', FFound.AllUsedBy);
   end;
 end;
 
 procedure TDependencyReport.AddCycles;
 var
   mList: TJSONArray;
-  mSeen: TDictionary<Integer, Boolean>;
-  mEdge: TUsesEdge;
-  mPath: TUsesEdges;
-  mInterfaceOnly: Boolean;
+  mCycle: TMcpUsesCycle;
 begin
-  // Zyklen durch die Unit: je uses-Eintrag der kürzeste Weg zurück, wie die Regel uses-cycle.
   mList := TJSONArray.Create;
   FJson.AddPair('cycles', mList);
   Add('');
   Add(cTexts[TMcpDependencyText.Cycles].Text);
-  mSeen := TDictionary<Integer, Boolean>.Create;
-  try
-    for mEdge in FCurrent.Outgoing do
-    begin
-      if mSeen.ContainsKey(mEdge.Target) then
-      begin
-        Continue;
-      end;
-      mSeen.Add(mEdge.Target, True);
-      mPath := CyclePath(mEdge, mInterfaceOnly);
-      if mPath <> nil then
-      begin
-        AddCycle(mList, mPath, mInterfaceOnly);
-      end;
-    end;
-  finally
-    mSeen.Free;
+  for mCycle in FFound.Cycles do
+  begin
+    AddCycle(mList, mCycle);
   end;
-  if mList.Count = 0 then
+  if FFound.Cycles = nil then
   begin
     Add(cTexts[TMcpDependencyText.None].Text);
   end;
@@ -325,30 +271,25 @@ begin
   end;
 end;
 
-class function TMcpDependencyTools.UnitDependencies(AGraph: TUsesGraph; const AUnit, ARoot: string;
-  ADirection: TMcpUsesDirection; ATransitive, AJson: Boolean): string;
+class function TMcpDependencyTools.UnitDependencies(const ASource: IMcpUnitDependencies;
+  const AQuery: TMcpUnitDependencyQuery; const ARoot: string; AJson: Boolean): string;
 var
-  mNode: Integer;
+  mFound: TMcpUnitDependencies;
   mReport: TDependencyReport;
 begin
-  mNode := AGraph.IndexOf(AUnit);
-  if mNode < 0 then
+  if not ASource.TryRead(AQuery, mFound) then
   begin
-    mNode := AGraph.IndexOfFile(AUnit);
+    Exit(cTexts[TMcpDependencyText.UnitIsNotInThe].Fmt([AQuery.UnitName]));
   end;
-  if (mNode < 0) or not AGraph.Node(mNode).Active then
-  begin
-    Exit(cTexts[TMcpDependencyText.UnitIsNotInThe].Fmt([AUnit]));
-  end;
-  mReport := TDependencyReport.Create(AGraph, mNode, ARoot);
+  mReport := TDependencyReport.Create(mFound, ARoot);
   try
-    if ADirection in [TMcpUsesDirection.Uses_, TMcpUsesDirection.Both] then
+    if AQuery.WantsUses then
     begin
-      mReport.AddUses(ATransitive);
+      mReport.AddUses(AQuery.Transitive);
     end;
-    if ADirection in [TMcpUsesDirection.UsedBy, TMcpUsesDirection.Both] then
+    if AQuery.WantsUsedBy then
     begin
-      mReport.AddUsedBy(ATransitive);
+      mReport.AddUsedBy(AQuery.Transitive);
     end;
     mReport.AddCycles;
     Result := mReport.Text(AJson);

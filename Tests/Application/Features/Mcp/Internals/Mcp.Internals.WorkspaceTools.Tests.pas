@@ -48,7 +48,7 @@ begin
       begin
         mAudit := AText;
       end;
-    mTools := TMcpWorkspaceTools.Create(mHost, mProject.Services.ImpactOptions());
+    mTools := TMcpWorkspaceTools.Create(mHost);
     try
       Assert.IsNotNull(mTools.Index);
       Assert.IsTrue(Assigned(mTools.Edit.Files.CreateFile), 'Dateioperationen');
@@ -71,7 +71,7 @@ begin
   mProject := TTestMcpProject.Create;
   try
     mProject.Start;
-    mTools := TMcpWorkspaceTools.Create(mProject.Services.Host, mProject.Services.ImpactOptions());
+    mTools := TMcpWorkspaceTools.Create(mProject.Services.Host);
     try
       Assert.AreEqual('Farben.pas', ExtractFileName(mTools.Guard.Resolve('Farben.pas')));
       Assert.WillRaise(
