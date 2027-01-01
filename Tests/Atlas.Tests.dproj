@@ -217,13 +217,11 @@
         <DCCReference Include="Common\Compiler\Atlas.Common.Compiler.Backend.Tests.pas"/>
         <DCCReference Include="Common\Compiler\Atlas.Common.Compiler.Explain.Tests.pas"/>
         <DCCReference Include="Common\Compiler\Atlas.Common.Compiler.IdeBuild.Tests.pas"/>
-        <DCCReference Include="Common\Compiler\Atlas.Common.Compiler.LimitedRun.Tests.pas"/>
         <DCCReference Include="Common\Compiler\Atlas.Common.Compiler.MessageCatalog.Tests.pas"/>
         <DCCReference Include="Common\Compiler\Atlas.Common.Compiler.MessageTexts.Tests.pas"/>
         <DCCReference Include="Common\Compiler\Atlas.Common.Compiler.MsBuild.Tests.pas"/>
         <DCCReference Include="Common\Compiler\Atlas.Common.Compiler.PitfallFixes.Tests.pas"/>
         <DCCReference Include="Common\Compiler\Atlas.Common.Compiler.Pitfalls.Tests.pas"/>
-        <DCCReference Include="Common\Compiler\Atlas.Common.Compiler.ProcessRuns.Tests.pas"/>
         <DCCReference Include="Common\Compiler\Atlas.Common.Compiler.Releases.Tests.pas"/>
         <DCCReference Include="Common\Compiler\Atlas.Common.Compiler.RuleGapReport.Tests.pas"/>
         <DCCReference Include="Common\Compiler\Atlas.Common.Compiler.RuleGaps.Tests.pas"/>
@@ -512,6 +510,8 @@
         <DCCReference Include="Common\Pascal\Atlas.Common.Pascal.VersionBranches.Tests.pas"/>
         <DCCReference Include="Common\Pascal\Atlas.Common.Pascal.WarningCodes.Tests.pas"/>
         <DCCReference Include="Common\Pascal\Atlas.Common.Pascal.XmlDoc.Tests.pas"/>
+        <DCCReference Include="Common\Process\Atlas.Common.Process.LimitedRun.Tests.pas"/>
+        <DCCReference Include="Common\Process\Atlas.Common.Process.Runs.Tests.pas"/>
         <DCCReference Include="Common\Atlas.Common.Product.Version.Tests.pas"/>
         <DCCReference Include="Common\Profiling\Atlas.Common.Profiling.Sampling.Tests.pas"/>
         <DCCReference Include="Common\Projects\Atlas.Common.Projects.BuildSnapshots.Tests.pas"/>
@@ -5442,7 +5442,6 @@
         <DCCReference Include="Atlas.IDE.Welcome\Shell\Atlas.IDE.Welcome.Shell.Settings.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Welcome\Source\Shell\Atlas.IDE.Welcome.Shell.Tiles.pas"/>
         <DCCReference Include="Atlas.IDE.Welcome\Shell\Atlas.IDE.Welcome.Shell.Tiles.Tests.pas"/>
-        <DCCReference Include="Linux\Compiler\Atlas.Linux.Compiler.Adapters.ProcessRunner.Tests.pas"/>
         <DCCReference Include="Linux\Console\Atlas.Linux.Console.StdStreams.Tests.pas"/>
         <DCCReference Include="Linux\Diagnostics\Atlas.Linux.Diagnostics.DebugOutput.Tests.pas"/>
         <DCCReference Include="Linux\Diagnostics\Atlas.Linux.Diagnostics.ProcessInfo.Tests.pas"/>
@@ -5451,6 +5450,7 @@
         <DCCReference Include="Linux\Documents\Atlas.Linux.Documents.FileWatcher.Tests.pas"/>
         <DCCReference Include="Linux\Documents\Atlas.Linux.Documents.PathCanonicalizer.Tests.pas"/>
         <DCCReference Include="Linux\Http\Atlas.Linux.Http.Adapters.Listener.Tests.pas"/>
+        <DCCReference Include="Linux\Process\Atlas.Linux.Process.Adapters.Runner.Tests.pas"/>
         <DCCReference Include="Linux\Process\Atlas.Linux.Process.ExitCodes.Tests.pas"/>
         <DCCReference Include="Linux\Process\Atlas.Linux.Process.Instances.Tests.pas"/>
         <DCCReference Include="Linux\Process\Atlas.Linux.Process.ParentWatcher.Tests.pas"/>
@@ -6659,13 +6659,13 @@
         <DCCReference Include="WinBase\Atlas.WinBase.Files.Tests.pas"/>
         <DCCReference Include="WinBase\Atlas.WinBase.Process.Job.Tests.pas"/>
         <DCCReference Include="WinBase\Atlas.WinBase.Process.Tests.pas"/>
-        <DCCReference Include="Windows\Compiler\Atlas.Windows.Compiler.Adapters.ProcessRunner.Tests.pas"/>
         <DCCReference Include="Windows\Diagnostics\Atlas.Windows.Diagnostics.StackGuard.Tests.pas"/>
         <DCCReference Include="Windows\Diagnostics\Atlas.Windows.Diagnostics.StackTrace.Tests.pas"/>
         <DCCReference Include="Windows\Documents\Atlas.Windows.Documents.AtomicReplace.Tests.pas"/>
         <DCCReference Include="Windows\Documents\Atlas.Windows.Documents.FileWatcher.Tests.pas"/>
         <DCCReference Include="Windows\Documents\Atlas.Windows.Documents.PathCanonicalizer.Tests.pas"/>
         <DCCReference Include="Windows\Documents\Atlas.Windows.Documents.SharedRead.Tests.pas"/>
+        <DCCReference Include="Windows\Process\Atlas.Windows.Process.Adapters.Runner.Tests.pas"/>
         <DCCReference Include="Windows\Process\Atlas.Windows.Process.Instances.Tests.pas"/>
         <DCCReference Include="Windows\Projects\Atlas.Windows.Projects.Adapters.DelphiInstallation.Tests.pas"/>
         <DCCReference Include="Windows\Projects\Atlas.Windows.Projects.DelphiRegistry.Tests.pas"/>
