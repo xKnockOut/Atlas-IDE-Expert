@@ -27,28 +27,15 @@ implementation
 
 uses
   System.JSON,
-  Atlas.Plugin.Editor.Contract,
   Atlas.IDE.Editor.Folds.Contract,
   Atlas.IDE.Editor.Folds.Contract.Blocks,
-  Atlas.IDE.Editor.Folds.Providers.Blocks;
+  Atlas.IDE.Editor.Folds.Providers.Blocks,
+  Atlas.IDE.Editor.Folds.TestSupport;
 
 const
   cText = 'begin'#13#10'  if X then begin'#13#10'    Y;'#13#10'  end;'#13#10'end;';
   cAnswer = '{"blocks":[{"kind":"if","open":{"line":1,"character":17},"close":{"line":3,"character":5},' +
     '"caption":"if X then"}]}';
-
-/// <summary>AEdits von hinten in AText einsetzen, damit die Versätze davor gelten.</summary>
-function Applied(const AText: string; const AEdits: TAtlasTextEdits): string;
-var
-  mIndex: Integer;
-begin
-  Result := AText;
-  for mIndex := High(AEdits) downto 0 do
-  begin
-    Result := Copy(Result, 1, AEdits[mIndex].Start) + AEdits[mIndex].Insert +
-      Copy(Result, AEdits[mIndex].Start + AEdits[mIndex].Count + 1, MaxInt);
-  end;
-end;
 
 { TAtlasBlockFoldsProviderTests }
 
