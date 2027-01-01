@@ -3,7 +3,7 @@
 /// Liste der beobachteten Klassen für debug.dataBreaks.classes (#870):
 /// Vorgabe, Zerlegen und Normalisieren. Verwendet nur vom Modul Debugger:
 /// Bereinigt wird die Liste beim Laden (Atlas.IDE.Debugger.Debug.Hosting.Settings)
-/// und beim Speichern der Optionsseite (Atlas.IDE.Debugger.Shell.SettingsSection);
+/// und beim Speichern der Optionsseite (Atlas.IDE.Debugger.Debug.Hosting.SettingsSection);
 /// welche Methoden und Ausdrücke zu einer Klasse gehören, weiß
 /// Atlas.IDE.Debugger.Debug.Internals.DataBreak.
 /// Ein Eintrag ist ein Klassenname (TFDQuery) oder ein Klassenname mit Art
