@@ -73,9 +73,9 @@ uses
   Atlas.IDE.Assistants.Access.Hosting.SettingsSection,
   Atlas.IDE.Assistants.Ai.Hosting.SettingsSection,
   Atlas.IDE.Tracker.Shell.SettingsSection,
-  Atlas.IDE.Editor.Shell.SettingsSection.View,
-  Atlas.IDE.Editor.Shell.SettingsSection.Code,
-  Atlas.IDE.Editor.Shell.SettingsSection.Completion,
+  Atlas.IDE.Editor.Settings.Hosting.ViewSection,
+  Atlas.IDE.Editor.Settings.Hosting.CodeSection,
+  Atlas.IDE.Editor.Completion.Hosting.SettingsSection,
   Atlas.Plugin.Registration.Contract;
 
 type

@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Editor.Shell.SettingsSection.Tests;
+﻿unit Atlas.IDE.Editor.Settings.Hosting.EditorSection.Tests;
 
 // Abschnitt des Moduls Editor (#3412): Mausrad und Rückgängig, Rahmen der Mehrfachmarken (#2290), Code-Vorlagen
 // (#2656); Laden und Speichern über die Seite.
@@ -37,7 +37,7 @@ uses
   Atlas.IDE.Base.Settings.Hosting.Page,
   Atlas.IDE.Base.Settings.Hosting.Page.TestSupport,
   Atlas.IDE.Editor.MultiCursor.Hosting.Settings,
-  Atlas.IDE.Editor.Shell.SettingsSection,
+  Atlas.IDE.Editor.Settings.Hosting.EditorSection,
   Atlas.IDE.Editor.Templates.Hosting.Settings,
   Atlas.IDE.Editor.Wheel.Hosting.Settings;
 

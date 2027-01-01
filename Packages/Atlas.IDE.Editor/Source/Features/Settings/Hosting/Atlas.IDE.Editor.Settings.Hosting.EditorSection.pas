@@ -7,19 +7,18 @@
 /// binär (hints.expressionType.radix, #2561); Parameter-Hint: erlaubte Werte (completion.parameterValues, #2584);
 /// Code-Vorlagen mit Atlas-Platzhaltern (#2656); Reiter „Atlas“ unter dem Editor (#2654, editor.unitTab) mit je einem
 /// Kästchen für die Abschnitte in editor.unitTab.sections.</remarks>
-unit Atlas.IDE.Editor.Shell.SettingsSection;
+unit Atlas.IDE.Editor.Settings.Hosting.EditorSection;
 
 interface
 
 uses
   Vcl.StdCtrls,
   Atlas.Plugin.Settings.Contract.Store,
-  Atlas.IDE.Base.Core.SettingsSection;
+  Atlas.Vcl.Options.Section;
 
 type
-  TAtlasEditorSettingsSection = class(TAtlasSettingsSection)
+  TAtlasEditorSettingsSection = class(TAtlasOptionsSection)
   public const
-    cOwnerId = 'atlas.editor';
     cAreaId = 'Editor';
     cUnitTabSectionsKey = 'editor.unitTab.sections';
   private
@@ -28,7 +27,6 @@ type
   protected
     procedure BuildRows; override;
   public
-    function OwnerId: string; override;
     function AreaId: string; override;
     procedure Load(const AValues: IAtlasSettingsValues); override;
     procedure Save(const AValues: IAtlasSettingsValues); override;
@@ -41,16 +39,17 @@ uses
   System.SysUtils,
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.UnitProfile.Layout,
-  Atlas.IDE.Editor.MultiCursor.Hosting.Settings,
-  Atlas.IDE.Editor.Shell.Texts;
+  Atlas.IDE.Editor.Framework.SettingChoices,
+  Atlas.IDE.Editor.Settings.Hosting.Texts;
 
 const
   /// <summary>Kennungen in editor.unitTab.sections mit ihrer Beschriftung.</summary>
   cUnitTabSections: array[0..4] of string = (TAtlasUnitProfileLayout.cFindings, TAtlasUnitProfileLayout.cMetrics,
     TAtlasUnitProfileLayout.cTests, TAtlasUnitProfileLayout.cDependencies, TAtlasUnitProfileLayout.cDocs);
-  cUnitTabTexts: array[0..4] of TAtlasEditorTextId = (TAtlasEditorTextId.UnitTabFindings,
-    TAtlasEditorTextId.UnitTabMetrics, TAtlasEditorTextId.UnitTabTests, TAtlasEditorTextId.UnitTabDependencies,
-    TAtlasEditorTextId.UnitTabDocs);
+  cUnitTabTexts: array[0..4] of TAtlasEditorPageTextId = (TAtlasEditorPageTextId.UnitTabFindings,
+    TAtlasEditorPageTextId.UnitTabMetrics, TAtlasEditorPageTextId.UnitTabTests,
+    TAtlasEditorPageTextId.UnitTabDependencies,
+    TAtlasEditorPageTextId.UnitTabDocs);
 
 { TAtlasEditorSettingsSection }
 
@@ -58,31 +57,31 @@ procedure TAtlasEditorSettingsSection.BuildRows;
 var
   mIndex: Integer;
 begin
-  Switch('editor.shiftWheelHScroll', TAtlasEditorStrings.Text(TAtlasEditorTextId.SettingsShiftWheelHScroll));
-  Switch('editor.selectWhileWheel', TAtlasEditorStrings.Text(TAtlasEditorTextId.SettingsSelectWhileWheel));
-  Switch('editor.undoSingleStep', TAtlasEditorStrings.Text(TAtlasEditorTextId.SettingsUndoSingleStep));
-  Switch('editor.multiCursor.box', TAtlasEditorStrings.Text(TAtlasEditorTextId.SettingsMultiCursorBox));
-  Choice('editor.multiCursor.boxShortLines', TAtlasEditorStrings.Text(
-    TAtlasEditorTextId.SettingsMultiCursorBoxShortLines),
-    TArray<string>.Create(TAtlasEditorStrings.Text(TAtlasEditorTextId.SettingsBoxShortLinesEnd),
-    TAtlasEditorStrings.Text(TAtlasEditorTextId.SettingsBoxShortLinesSkip)),
-    TArray<string>.Create(TAtlasMultiCursorSettings.cMultiCursorBoxShortLinesEnd,
-    TAtlasMultiCursorSettings.cMultiCursorBoxShortLinesSkip));
+  Switch('editor.shiftWheelHScroll', TAtlasEditorPageStrings.Text(TAtlasEditorPageTextId.ShiftWheelHScroll));
+  Switch('editor.selectWhileWheel', TAtlasEditorPageStrings.Text(TAtlasEditorPageTextId.SelectWhileWheel));
+  Switch('editor.undoSingleStep', TAtlasEditorPageStrings.Text(TAtlasEditorPageTextId.UndoSingleStep));
+  Switch('editor.multiCursor.box', TAtlasEditorPageStrings.Text(TAtlasEditorPageTextId.MultiCursorBox));
+  Choice('editor.multiCursor.boxShortLines', TAtlasEditorPageStrings.Text(
+    TAtlasEditorPageTextId.MultiCursorBoxShortLines),
+    TArray<string>.Create(TAtlasEditorPageStrings.Text(TAtlasEditorPageTextId.BoxShortLinesEnd),
+    TAtlasEditorPageStrings.Text(TAtlasEditorPageTextId.BoxShortLinesSkip)),
+    TArray<string>.Create(TAtlasMultiCursorChoices.cBoxShortLinesEnd,
+    TAtlasMultiCursorChoices.cBoxShortLinesSkip));
   Key('keys.multiCursor.boxUp', TAtlasStrings.Text(TAtlasTextId.MultiCursorBoxUpCommand));
   Key('keys.multiCursor.boxDown', TAtlasStrings.Text(TAtlasTextId.MultiCursorBoxDownCommand));
   Key('keys.multiCursor.boxLeft', TAtlasStrings.Text(TAtlasTextId.MultiCursorBoxLeftCommand));
   Key('keys.multiCursor.boxRight', TAtlasStrings.Text(TAtlasTextId.MultiCursorBoxRightCommand));
   Key('keys.multiCursor.sequence', TAtlasStrings.Text(TAtlasTextId.MultiCursorSequenceCommand));
-  Switch('hints.expressionType.radix', TAtlasEditorStrings.Text(TAtlasEditorTextId.SettingsExpressionTypeRadix));
-  Switch('completion.parameterValues', TAtlasEditorStrings.Text(TAtlasEditorTextId.SettingsParameterValues));
-  Switch('editor.templateScripts', TAtlasEditorStrings.Text(TAtlasEditorTextId.SettingsTemplateScripts));
-  Switch('editor.templateScripts.builtins', TAtlasEditorStrings.Text(TAtlasEditorTextId.SettingsTemplateBuiltins));
-  Switch('editor.unitTab', TAtlasEditorStrings.Text(TAtlasEditorTextId.SettingsUnitTab));
+  Switch('hints.expressionType.radix', TAtlasEditorPageStrings.Text(TAtlasEditorPageTextId.ExpressionTypeRadix));
+  Switch('completion.parameterValues', TAtlasEditorPageStrings.Text(TAtlasEditorPageTextId.ParameterValues));
+  Switch('editor.templateScripts', TAtlasEditorPageStrings.Text(TAtlasEditorPageTextId.TemplateScripts));
+  Switch('editor.templateScripts.builtins', TAtlasEditorPageStrings.Text(TAtlasEditorPageTextId.TemplateBuiltins));
+  Switch('editor.unitTab', TAtlasEditorPageStrings.Text(TAtlasEditorPageTextId.UnitTab));
   FUnitTabSections := nil;
   SetLength(FUnitTabSections, Length(cUnitTabSections));
   for mIndex := 0 to High(cUnitTabSections) do
   begin
-    FUnitTabSections[mIndex] := OwnCheck(TAtlasEditorStrings.Text(cUnitTabTexts[mIndex]),
+    FUnitTabSections[mIndex] := OwnCheck(TAtlasEditorPageStrings.Text(cUnitTabTexts[mIndex]),
       TArray<string>.Create(cUnitTabSectionsKey));
   end;
 end;
@@ -133,11 +132,6 @@ procedure TAtlasEditorSettingsSection.Close;
 begin
   FUnitTabSections := nil;
   inherited Close;
-end;
-
-function TAtlasEditorSettingsSection.OwnerId: string;
-begin
-  Result := cOwnerId;
 end;
 
 function TAtlasEditorSettingsSection.AreaId: string;

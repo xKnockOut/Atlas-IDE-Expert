@@ -541,7 +541,7 @@ var
   mSettings, mSaved: TAtlasPluginSettings;
 begin
   // #227: Commit-Zeichen, uses und Parameter-Hint; Verzögerung und automatische Breite testet das Modul
-  // Editor (Atlas.IDE.Editor.Shell.SettingsSection.Completion.Tests).
+  // Editor (Atlas.IDE.Editor.Completion.Hosting.SettingsSection.Tests).
   mSettings := TAtlasPluginSettings.Defaults;
   PutSetting(mSettings, 'CommitCharacters', False);
   PutSetting(mSettings, 'AutoUses', False);
