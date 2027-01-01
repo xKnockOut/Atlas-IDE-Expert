@@ -4,14 +4,22 @@ unit Atlas.IDE.VersionControl.LineChanges.Hosting.Marks;
 interface
 
 uses
+  System.SysUtils,
   Atlas.Plugin.Editor.Contract,
   Atlas.IDE.Base.Foundation.LineChanges,
-  Atlas.IDE.VersionControl.LineChanges.Contract;
+  Atlas.IDE.VersionControl.LineChanges.Contract,
+  Atlas.IDE.VersionControl.LineChanges.Hosting.Markers;
 
 type
-  /// <summary>IAtlasLineMarks über TAtlasIdeLineChanges; ohne Zustand.</summary>
+  /// <summary>IAtlasLineMarks über die Marken der Shell. Base kann länger fragen, als sie laufen: Dann gibt es weder
+  /// Änderungen noch eine Zeilenhistorie.</summary>
   TAtlasLineMarks = class(TInterfacedObject, IAtlasLineMarks)
+  private
+    /// <summary>Laufende Marken; nil ohne.</summary>
+    FMarks: TFunc<TAtlasIdeLineChanges>;
   public
+    /// <summary>AMarks: laufende Marken, nil ohne; wird jedes Mal gefragt.</summary>
+    constructor Create(const AMarks: TFunc<TAtlasIdeLineChanges>);
     /// <inheritdoc/>
     function Enabled: Boolean;
     /// <inheritdoc/>
@@ -30,10 +38,13 @@ type
 
 implementation
 
-uses
-  Atlas.IDE.VersionControl.LineChanges.Hosting.Markers;
-
 { TAtlasLineMarks }
+
+constructor TAtlasLineMarks.Create(const AMarks: TFunc<TAtlasIdeLineChanges>);
+begin
+  inherited Create;
+  FMarks := AMarks;
+end;
 
 function TAtlasLineMarks.Enabled: Boolean;
 begin
@@ -41,34 +52,67 @@ begin
 end;
 
 procedure TAtlasLineMarks.GoToChange(AForward: Boolean);
+var
+  mMarks: TAtlasIdeLineChanges;
 begin
-  TAtlasIdeLineChanges.GoToChange(AForward);
+  mMarks := FMarks();
+  if mMarks <> nil then
+  begin
+    mMarks.GoToChange(AForward);
+  end;
 end;
 
 function TAtlasLineMarks.Snapshot(const AFileName: string; out AChanges: TAtlasLineChangeList;
   out ALineCount: Integer): Boolean;
+var
+  mMarks: TAtlasIdeLineChanges;
 begin
-  Result := TAtlasIdeLineChanges.Snapshot(AFileName, AChanges, ALineCount);
+  AChanges := nil;
+  ALineCount := 0;
+  mMarks := FMarks();
+  Result := (mMarks <> nil) and mMarks.Snapshot(AFileName, AChanges, ALineCount);
 end;
 
 function TAtlasLineMarks.BlameAt(AWnd: THandle; AX, AY: Integer; out ACommit: TAtlasBlameCommit): Boolean;
+var
+  mMarks: TAtlasIdeLineChanges;
 begin
-  Result := TAtlasIdeLineChanges.BlameAt(AWnd, AX, AY, ACommit);
+  ACommit := Default(TAtlasBlameCommit);
+  mMarks := FMarks();
+  Result := (mMarks <> nil) and mMarks.BlameAt(AWnd, AX, AY, ACommit);
 end;
 
 procedure TAtlasLineMarks.RefreshBlameTip;
+var
+  mMarks: TAtlasIdeLineChanges;
 begin
-  TAtlasIdeLineChanges.RefreshBlameTip;
+  mMarks := FMarks();
+  if mMarks <> nil then
+  begin
+    mMarks.RefreshBlameTip;
+  end;
 end;
 
 procedure TAtlasLineMarks.HideBlameTip;
+var
+  mMarks: TAtlasIdeLineChanges;
 begin
-  TAtlasIdeLineChanges.HideBlameTip;
+  mMarks := FMarks();
+  if mMarks <> nil then
+  begin
+    mMarks.HideBlameTip;
+  end;
 end;
 
 procedure TAtlasLineMarks.SetBlameHooks(const AHooks: TAtlasBlameHooks);
+var
+  mMarks: TAtlasIdeLineChanges;
 begin
-  TAtlasIdeLineChanges.SetBlameHooks(AHooks);
+  mMarks := FMarks();
+  if mMarks <> nil then
+  begin
+    mMarks.SetBlameHooks(AHooks);
+  end;
 end;
 
 end.

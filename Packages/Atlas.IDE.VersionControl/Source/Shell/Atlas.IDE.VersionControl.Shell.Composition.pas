@@ -41,8 +41,10 @@ uses
   Atlas.IDE.Base.Core.Modules.FeatureParts,
   Atlas.IDE.Base.Foundation.VersionControl,
   Atlas.IDE.Base.Core.VersionControl,
+  Atlas.IDE.VersionControl.Shell.BranchOverview,
   Atlas.IDE.VersionControl.Shell.Commands,
   Atlas.IDE.VersionControl.Shell.EditorFeatures,
+  Atlas.IDE.VersionControl.Shell.LineComparison,
   Atlas.IDE.VersionControl.Shell.Sessions,
   Atlas.IDE.VersionControl.Shell.SettingsParts,
   Atlas.IDE.VersionControl.Shell.Shelf,
@@ -50,7 +52,6 @@ uses
   Atlas.IDE.Base.Core.Host,
   Atlas.IDE.VersionControl.Branching.Contract,
   Atlas.IDE.VersionControl.Branching.Hosting.Dialogs,
-  Atlas.IDE.VersionControl.BranchOverview.Hosting.Flow,
   Atlas.IDE.VersionControl.WorkingCopies.Hosting.Flow,
   Atlas.Plugin.Status.Lines,
   Atlas.IDE.VersionControl.Shell.Engine,
@@ -118,7 +119,7 @@ begin
   TAtlasVcsMergeRisksPart.Start(mVcs);
   GVcsHook := TAtlasIdeVcs.Provide(GScope, mVcs, NewDialogs(mVcs));
   // Branch-Übersicht (#2586): Fenster „Atlas-Branches“, auch das aus dem Desktop der IDE.
-  TAtlasIdeBranchOverview.Install(TAtlasVcsFeatureServices.BranchOverview(mVcs));
+  TAtlasVcsShellBranchOverview.Start(mVcs);
   // Commit-Nachricht (#2587), Fenster „Atlas-Commits aufteilen“ (#2589) und „Änderungen prüfen“ (#2585).
   TAtlasVcsShellCommits.Start(GScope, mVcs);
   // Fenster „Atlas-Vergleich“ (#2055) und „Atlas-Formularvergleich“ (#2583).
@@ -135,7 +136,7 @@ begin
   TAtlasVcsShellEditorFeatures.Stop;
   TAtlasVcsShellComparisons.Stop;
   TAtlasVcsShellCommits.Stop;
-  TAtlasIdeBranchOverview.Uninstall;
+  TAtlasVcsShellBranchOverview.Stop;
   if GVcsHook <> nil then
   begin
     GVcsHook.Revoke;
@@ -169,7 +170,7 @@ var
   mVcs: IAtlasVcsService;
 begin
   mVcs := TAtlasVcsShellEngine.Service;
-  TAtlasVcsShellShelf.Start(mVcs, TAtlasIdeHost.Messages());
+  TAtlasVcsShellShelf.Start(mVcs, TAtlasIdeHost.Messages(), TAtlasVcsShellLineComparison.VcsKind);
 end;
 
 /// <summary>Ablage abmelden; die Dateien bleiben liegen.</summary>
@@ -225,7 +226,7 @@ begin
       TAtlasVcsShellSessions.ApplySettings;
       TAtlasVcsMergeRisksPart.ApplySettings;
       TAtlasVcsShellEditorFeatures.ApplySettings;
-      TAtlasIdeBranchOverview.ApplySettings;
+      TAtlasVcsShellBranchOverview.ApplySettings;
       TAtlasVcsShellCommits.ApplySettings;
       TAtlasVcsShellComparisons.ApplySettings;
     end;
@@ -235,7 +236,7 @@ begin
       TAtlasVcsShellEditorFeatures.ThemeChanged;
       TAtlasVcsShellStructureView.ThemeChanged;
       TAtlasVcsShellShelf.ThemeChanged;
-      TAtlasIdeBranchOverview.ThemeChanged;
+      TAtlasVcsShellBranchOverview.ThemeChanged;
       TAtlasVcsShellCommits.ThemeChanged;
       TAtlasVcsShellComparisons.ThemeChanged;
       TAtlasVcsMergeRisksPart.RefreshBar;

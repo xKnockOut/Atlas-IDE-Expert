@@ -27,6 +27,10 @@ type
     class procedure Stop; static;
     /// <summary>Wendet das IDE-Thema auf das Fenster an.</summary>
     class procedure ThemeChanged; static;
+    /// <summary>Gibt es das Fenster gerade?</summary>
+    class function Enabled: Boolean; static;
+    /// <summary>Zeigt das Fenster.</summary>
+    class procedure ShowWindow; static;
   end;
 
 implementation
@@ -49,6 +53,10 @@ uses
   Atlas.IDE.VersionControl.LocalHistory.Providers.Restore,
   Atlas.IDE.VersionControl.Shell.FeatureServices,
   Atlas.IDE.VersionControl.Shell.Ide;
+
+var
+  /// <summary>Fenster; nil, solange der Verlauf steht.</summary>
+  GHistory: TAtlasIdeLocalHistory;
 
 function UtcNow: TDateTime;
 begin
@@ -154,17 +162,33 @@ begin
   mServices.Compare := Compare;
   mServices.SetOwnMark := ASetOwnMark;
   mServices.Ask := Ask;
-  TAtlasIdeLocalHistory.Install(mServices);
+  GHistory := TAtlasIdeLocalHistory.Create(mServices);
 end;
 
 class procedure TAtlasVcsShellLocalHistoryWindow.Stop;
 begin
-  TAtlasIdeLocalHistory.Uninstall;
+  FreeAndNil(GHistory);
 end;
 
 class procedure TAtlasVcsShellLocalHistoryWindow.ThemeChanged;
 begin
-  TAtlasIdeLocalHistory.ThemeChanged;
+  if GHistory <> nil then
+  begin
+    GHistory.ThemeChanged;
+  end;
+end;
+
+class function TAtlasVcsShellLocalHistoryWindow.Enabled: Boolean;
+begin
+  Result := (GHistory <> nil) and GHistory.Enabled;
+end;
+
+class procedure TAtlasVcsShellLocalHistoryWindow.ShowWindow;
+begin
+  if GHistory <> nil then
+  begin
+    GHistory.ShowWindow;
+  end;
 end;
 
 end.

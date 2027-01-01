@@ -2,12 +2,12 @@
 /// <remarks>
 /// Fenster „Atlas-Beiseitegelegt“ (#898) in der IDE:
 /// - Take legt einen Block ab, den die Änderungsmarken übergeben; ein offenes Fenster zeigt ihn sofort.
-/// - ShowWindow liest die Ablage der geöffneten Projektgruppe und zeigt das Fenster.
+/// - Show liest die Ablage der geöffneten Projektgruppe und zeigt das Fenster.
 /// - Die Befehle des Fensters führen die Abläufe des Features (IAtlasShelfFlow) aus, danach liest das Fenster die
 ///   Liste neu und zeigt den Hinweis in der Statuszeile.
 /// - Wechselt das Projekt, zeigt ein offenes Fenster dessen Ablage (TAtlasIdeOpenWatch).
-/// - Ablauf und Ablage reicht die Shell als TAtlasShelfWindowServices herein und nimmt sie beim Abmelden zurück
-///   (Regel 3).
+/// - Ablauf und Ablage reicht die Shell als TAtlasShelfWindowServices herein und gibt das Fenster beim Abmelden frei
+///   (Regel 3); ein Ablauf, der dann noch läuft, fasst es nicht mehr an.
 /// Nur im Hauptthread.</remarks>
 unit Atlas.IDE.VersionControl.Shelf.Hosting.Service;
 
@@ -15,9 +15,12 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.Plugin.Diagnostics.MainThread,
+  Atlas.ToolsApi.Windows.FrameDock,
   Atlas.IDE.VersionControl.Framework.Hunks.Shelf,
   Atlas.IDE.VersionControl.Shelf.Contract,
-  Atlas.IDE.VersionControl.Shelf.Contract.Flow;
+  Atlas.IDE.VersionControl.Shelf.Contract.Flow,
+  Atlas.IDE.VersionControl.Shelf.Hosting.Frame;
 
 type
   /// <summary>Was das Fenster von außen braucht.</summary>
@@ -32,47 +35,13 @@ type
     BaseText: TFunc<string, string>;
   end;
 
-  /// <summary>Ablage „Beiseitegelegt“ in der IDE: anmelden, ablegen, zeigen, abmelden.</summary>
+  /// <summary>Ablage „Beiseitegelegt“ in der IDE mit ihrem Fenster; gehört der Shell.</summary>
   TAtlasIdeShelf = class
-  private class var
-    FState: TObject;
-  public
-    /// <summary>Meldet das Fenster mit den Diensten AServices an.</summary>
-    class procedure Install(const AServices: TAtlasShelfWindowServices); static;
-    /// <summary>Gibt Zustand und Fenster frei; spätere Antworten erreichen nichts mehr.</summary>
-    class procedure Uninstall; static;
-    /// <summary>Ist die Ablage angemeldet?</summary>
-    class function Installed: Boolean; static;
-    /// <summary>Zeigt das Fenster mit der Ablage der geöffneten Projektgruppe; wirkungslos ohne Anmeldung.</summary>
-    class procedure ShowWindow; static;
-    /// <summary>Legt AHunk aus AFileName (Vergleichsbasis ABase) ab und setzt ihn danach mit ARevert zurück;
-    /// wirkungslos ohne Anmeldung.</summary>
-    class procedure Take(const AFileName, ABase: string; const AHunk: TAtlasShelvedHunk;
-      const ARevert: TFunc<Boolean>); static;
-    /// <summary>Wendet das IDE-Thema auf das Fenster an.</summary>
-    class procedure ThemeChanged; static;
-  end;
-
-implementation
-
-uses
-  Vcl.Forms,
-  Atlas.ToolsApi.Files.OpenWatch,
-  Atlas.ToolsApi.Windows.FrameDock,
-  Atlas.IDE.VersionControl.Shelf.Hosting.Frame,
-  Atlas.IDE.VersionControl.Shelf.Hosting.Texts,
-  Atlas.IDE.VersionControl.Shelf.Hosting.View;
-
-const
-  /// <summary>Kennung des Fensters im Desktop der IDE.</summary>
-  cIdentifier = 'AtlasShelf';
-
-type
-  /// <summary>Angemeldete Ablage mit ihrem Fenster.</summary>
-  TShelfWindow = class
   private
     FServices: TAtlasShelfWindowServices;
     FDock: TAtlasFrameDock;
+    /// <summary>Gilt, solange es das Fenster gibt; was später kommt, prüft es zuerst.</summary>
+    FAlive: IAtlasRequestAlive;
     /// <summary>Anmeldung bei TAtlasIdeOpenWatch für den Wechsel des Projekts.</summary>
     FProjects: Integer;
     /// <summary>Lebender Frame oder nil.</summary>
@@ -98,11 +67,24 @@ type
     procedure ApplyTheme;
   end;
 
-{ TShelfWindow }
+implementation
 
-constructor TShelfWindow.Create(const AServices: TAtlasShelfWindowServices);
+uses
+  Vcl.Forms,
+  Atlas.ToolsApi.Files.OpenWatch,
+  Atlas.IDE.VersionControl.Shelf.Hosting.Texts,
+  Atlas.IDE.VersionControl.Shelf.Hosting.View;
+
+const
+  /// <summary>Kennung des Fensters im Desktop der IDE.</summary>
+  cIdentifier = 'AtlasShelf';
+
+{ TAtlasIdeShelf }
+
+constructor TAtlasIdeShelf.Create(const AServices: TAtlasShelfWindowServices);
 begin
   inherited Create;
+  FAlive := TAtlasRequestAlive.Create;
   FServices := AServices;
   FDock := TAtlasFrameDock.Create(cIdentifier,
     function: string
@@ -116,10 +98,11 @@ begin
   FProjects := TAtlasIdeOpenWatch.RegisterProjects(Refresh);
 end;
 
-destructor TShelfWindow.Destroy;
+destructor TAtlasIdeShelf.Destroy;
 var
   mFrame: TAtlasShelfFrame;
 begin
+  FAlive.Kill;
   TAtlasIdeOpenWatch.Unregister(FProjects);
   // Den Frame kann die IDE länger halten.
   mFrame := Frame;
@@ -131,12 +114,12 @@ begin
   inherited Destroy;
 end;
 
-function TShelfWindow.Frame: TAtlasShelfFrame;
+function TAtlasIdeShelf.Frame: TAtlasShelfFrame;
 begin
   Result := TAtlasShelfFrame(FDock.Frame);
 end;
 
-procedure TShelfWindow.Wire(AFrame: TAtlasShelfFrame);
+procedure TAtlasIdeShelf.Wire(AFrame: TAtlasShelfFrame);
 var
   mContent: TAtlasShelfContent;
 begin
@@ -148,7 +131,7 @@ begin
   AFrame.SetContent(mContent);
 end;
 
-procedure TShelfWindow.Refresh;
+procedure TAtlasIdeShelf.Refresh;
 begin
   if Frame <> nil then
   begin
@@ -156,19 +139,30 @@ begin
   end;
 end;
 
-procedure TShelfWindow.Show;
+procedure TAtlasIdeShelf.Show;
 begin
   FDock.Show;
   Refresh;
 end;
 
-procedure TShelfWindow.Take(const AFileName, ABase: string; const AHunk: TAtlasShelvedHunk;
+procedure TAtlasIdeShelf.Take(const AFileName, ABase: string; const AHunk: TAtlasShelvedHunk;
   const ARevert: TFunc<Boolean>);
+var
+  mAlive: IAtlasRequestAlive;
 begin
-  FServices.Flow.Take(AFileName, ABase, AHunk, ARevert, Refresh);
+  mAlive := FAlive;
+  FServices.Flow.Take(AFileName, ABase, AHunk, ARevert,
+    procedure
+    begin
+      // Die Kennung der Basis kommt aus dem Hintergrund: Inzwischen kann die Ablage ausgeschaltet sein.
+      if mAlive.Alive then
+      begin
+        Refresh;
+      end;
+    end);
 end;
 
-function TShelfWindow.Execute(AAction: TAtlasShelfAction; const AEntry: TAtlasShelfEntry): TAtlasShelfNotice;
+function TAtlasIdeShelf.Execute(AAction: TAtlasShelfAction; const AEntry: TAtlasShelfEntry): TAtlasShelfNotice;
 begin
   case AAction of
     TAtlasShelfAction.Apply:
@@ -187,11 +181,18 @@ begin
   end;
 end;
 
-procedure TShelfWindow.FrameAction(ASender: TObject; AAction: TAtlasShelfAction; const AEntry: TAtlasShelfEntry);
+procedure TAtlasIdeShelf.FrameAction(ASender: TObject; AAction: TAtlasShelfAction; const AEntry: TAtlasShelfEntry);
 var
+  mAlive: IAtlasRequestAlive;
   mNotice: string;
 begin
+  mAlive := FAlive;
   mNotice := TAtlasShelfView.NoticeText(Execute(AAction, AEntry));
+  // Solange eine Frage offen ist, kann das Modul die Ablage freigeben.
+  if not mAlive.Alive then
+  begin
+    Exit;
+  end;
   // Ein Dialog dazwischen kann das Fenster geschlossen haben.
   Refresh;
   if Frame <> nil then
@@ -200,52 +201,9 @@ begin
   end;
 end;
 
-procedure TShelfWindow.ApplyTheme;
+procedure TAtlasIdeShelf.ApplyTheme;
 begin
   FDock.ApplyTheme;
-end;
-
-{ TAtlasIdeShelf }
-
-class procedure TAtlasIdeShelf.Install(const AServices: TAtlasShelfWindowServices);
-begin
-  FreeAndNil(FState);
-  FState := TShelfWindow.Create(AServices);
-end;
-
-class procedure TAtlasIdeShelf.Uninstall;
-begin
-  FreeAndNil(FState);
-end;
-
-class function TAtlasIdeShelf.Installed: Boolean;
-begin
-  Result := FState <> nil;
-end;
-
-class procedure TAtlasIdeShelf.ShowWindow;
-begin
-  if FState <> nil then
-  begin
-    TShelfWindow(FState).Show;
-  end;
-end;
-
-class procedure TAtlasIdeShelf.Take(const AFileName, ABase: string; const AHunk: TAtlasShelvedHunk;
-  const ARevert: TFunc<Boolean>);
-begin
-  if FState <> nil then
-  begin
-    TShelfWindow(FState).Take(AFileName, ABase, AHunk, ARevert);
-  end;
-end;
-
-class procedure TAtlasIdeShelf.ThemeChanged;
-begin
-  if FState <> nil then
-  begin
-    TShelfWindow(FState).ApplyTheme;
-  end;
 end;
 
 end.

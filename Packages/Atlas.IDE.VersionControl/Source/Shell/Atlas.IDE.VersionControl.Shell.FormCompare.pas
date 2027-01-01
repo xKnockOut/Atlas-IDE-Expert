@@ -27,6 +27,10 @@ type
     class procedure Stop; static;
     /// <summary>Wendet das IDE-Thema auf das Fenster an.</summary>
     class procedure ThemeChanged; static;
+    /// <summary>Gibt es das Fenster gerade (der Teil „Vcs“ läuft)?</summary>
+    class function Started: Boolean; static;
+    /// <summary>Zeigt das Fenster und vergleicht das aktuelle Formular.</summary>
+    class procedure ShowWindow; static;
   end;
 
 implementation
@@ -57,6 +61,8 @@ uses
 var
   GScope: IAtlasModuleScope;
   GVcs: IAtlasVcsService;
+  /// <summary>Fenster; nil, solange der Teil steht.</summary>
+  GFormCompare: TAtlasIdeFormCompare;
 
 { Formular im Editor }
 
@@ -181,19 +187,35 @@ begin
   mServices.LoadBranches := LoadBranches;
   mServices.SelectComponent := SelectComponent;
   mServices.CompareText := CompareText;
-  TAtlasIdeFormCompare.Install(mServices);
+  GFormCompare := TAtlasIdeFormCompare.Create(mServices);
 end;
 
 class procedure TAtlasVcsShellFormCompare.Stop;
 begin
-  TAtlasIdeFormCompare.Uninstall;
+  FreeAndNil(GFormCompare);
   GVcs := nil;
   GScope := nil;
 end;
 
 class procedure TAtlasVcsShellFormCompare.ThemeChanged;
 begin
-  TAtlasIdeFormCompare.ThemeChanged;
+  if GFormCompare <> nil then
+  begin
+    GFormCompare.ApplyTheme;
+  end;
+end;
+
+class function TAtlasVcsShellFormCompare.Started: Boolean;
+begin
+  Result := GFormCompare <> nil;
+end;
+
+class procedure TAtlasVcsShellFormCompare.ShowWindow;
+begin
+  if GFormCompare <> nil then
+  begin
+    GFormCompare.Show;
+  end;
 end;
 
 end.

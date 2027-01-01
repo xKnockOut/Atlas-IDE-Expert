@@ -262,7 +262,6 @@
             <FormType>dfm</FormType>
             <DesignClass>TFrame</DesignClass>
         </DCCReference>
-        <DCCReference Include="Source\Features\BranchOverview\Hosting\Atlas.IDE.VersionControl.BranchOverview.Hosting.Window.pas"/>
         <DCCReference Include="Source\Features\BranchOverview\Hosting\Atlas.IDE.VersionControl.BranchOverview.Hosting.Flow.pas"/>
         <DCCReference Include="Source\Features\ChangesCheck\Atlas.IDE.VersionControl.ChangesCheck.Contract.pas"/>
         <DCCReference Include="Source\Features\ChangesCheck\Atlas.IDE.VersionControl.ChangesCheck.Contract.Flow.pas"/>
@@ -323,6 +322,7 @@
         <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.SettingsBranch.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.SettingsConflicts.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.SettingsSection.pas"/>
+        <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.BranchOverview.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.ChangesCheck.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.Engine.pas"/>
         <DCCReference Include="Source\Shell\Atlas.IDE.VersionControl.Shell.Unsaved.pas"/>

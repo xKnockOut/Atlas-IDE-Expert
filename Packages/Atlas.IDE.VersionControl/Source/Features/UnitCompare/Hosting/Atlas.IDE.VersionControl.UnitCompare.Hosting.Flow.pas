@@ -5,47 +5,53 @@
 /// - Hat der Desktop der IDE das Fenster wiederhergestellt, wird es gefüllt, sobald der Aufbau durch ist.
 /// - Wartet der Ablauf darauf, dass das Fenster wieder zu sehen ist, fragt ein Timer nach; sonst steht er.
 /// - vcs.structuredDiff aus hält den laufenden Vergleich an und versteckt das Fenster, und es gibt keinen Befehl.
-/// Dienste und Umgebung kommen aus der Shell (Install). Nach Uninstall erreicht nichts mehr das Fenster. Nur im
-/// Hauptthread.</remarks>
+/// Dienste und Umgebung kommen aus der Shell, der das Fenster gehört. Nach dem Freigeben erreicht nichts mehr das
+/// Fenster. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.VersionControl.UnitCompare.Hosting.Flow;
 
 interface
 
 uses
   Vcl.ExtCtrls,
+  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.ToolsApi.Windows.FrameDock,
   Atlas.IDE.VersionControl.UnitCompare.Contract,
+  Atlas.IDE.VersionControl.UnitCompare.Hosting.Frame,
   Atlas.IDE.VersionControl.UnitCompare.Hosting.Session;
 
 type
   /// <summary>Fenster „Atlas-Vergleich“ von außen.</summary>
   TAtlasIdeUnitCompare = class
-  private class var
+  private
     FSession: IAtlasUnitCompareSession;
     FDock: TAtlasFrameDock;
+    /// <summary>Gilt, solange es das Fenster gibt; was später kommt, prüft es zuerst.</summary>
+    FAlive: IAtlasRequestAlive;
     /// <summary>Läuft, solange der Ablauf auf das Fenster wartet.</summary>
     FWaiting: TTimer;
+    /// <summary>Frame des Fensters; nil ohne.</summary>
+    function CurrentFrame: TAtlasUnitCompareFrame;
     /// <summary>Weiter, wenn das Fenster wieder zu sehen ist.</summary>
-    class procedure WaitingTick(Sender: TObject);
+    procedure WaitingTick(Sender: TObject);
     /// <summary>Zeigt das Fenster; False, wenn die Funktion aus ist oder die IDE keins liefert.</summary>
-    class function Reveal: Boolean; static;
+    function Reveal: Boolean;
   public
-    /// <summary>Startet den Ablauf mit den Diensten AServices (ohne Frame, den setzt Install) und meldet das Fenster
-    /// bei der IDE an.</summary>
-    class procedure Install(const AServices: TAtlasUnitCompareServices); static;
+    /// <summary>Startet den Ablauf mit den Diensten AServices (ohne Frame, den setzt der Konstruktor) und meldet das
+    /// Fenster bei der IDE an.</summary>
+    constructor Create(const AServices: TAtlasUnitCompareServices);
     /// <summary>Hält den Ablauf an und gibt das Fenster frei; Ergebnisse, die noch unterwegs sind, verfallen.</summary>
-    class procedure Uninstall; static;
+    destructor Destroy; override;
     /// <summary>Fenster mit dem letzten Vergleich zeigen; ohne einen mit der Unit im Editor.</summary>
-    class procedure ShowWindow; static;
+    procedure ShowWindow;
     /// <summary>Unit im Editor mit dem letzten Commit vergleichen.</summary>
-    class procedure CompareActive; static;
+    procedure CompareActive;
     /// <summary>Stände zu AQuery vergleichen, z. B. zwei Texte aus dem Verlauf der IDE.</summary>
-    class procedure Compare(const AQuery: TAtlasCompareQuery); static;
+    procedure Compare(const AQuery: TAtlasCompareQuery);
     /// <summary>Übernimmt geänderte Einstellungen; ist die Funktion aus, endet der laufende Vergleich, und das Fenster
     /// wird versteckt.</summary>
-    class procedure ApplySettings; static;
+    procedure ApplySettings;
     /// <summary>Wendet das IDE-Thema auf das Fenster an.</summary>
-    class procedure ThemeChanged; static;
+    procedure ThemeChanged;
     /// <summary>True, wenn die Funktion in den Einstellungen an ist.</summary>
     class function Enabled: Boolean; static;
   end;
@@ -57,9 +63,6 @@ uses
   Vcl.Forms,
   Atlas.Plugin.Diagnostics.Contract,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Diagnostics.MainThread,
-  Atlas.ToolsApi.Windows.DockFlow,
-  Atlas.IDE.VersionControl.UnitCompare.Hosting.Frame,
   Atlas.IDE.VersionControl.UnitCompare.Hosting.Settings,
   Atlas.IDE.VersionControl.UnitCompare.Hosting.Texts;
 
@@ -69,34 +72,16 @@ const
   /// <summary>So oft fragt der Timer nach dem Fenster (ms).</summary>
   cWaitingMs = 500;
 
-/// <summary>Füllt ein Fenster, das die IDE mit ihrem Desktop wieder gezeigt hat.</summary>
-procedure FillRestored;
-begin
-  if TAtlasIdeUnitCompare.Enabled and (TAtlasIdeUnitCompare.FSession <> nil) and
-    TAtlasIdeUnitCompare.FDock.Visible then
-  begin
-    TAtlasIdeUnitCompare.FSession.EnsureData;
-  end;
-end;
-
-/// <summary>Frame des Fensters; nil ohne.</summary>
-function CurrentFrame: TAtlasUnitCompareFrame;
-begin
-  Result := nil;
-  // Beim Anmelden kann die IDE den Frame schon liefern, bevor FDock steht.
-  if TAtlasIdeUnitCompare.FDock <> nil then
-  begin
-    Result := TAtlasUnitCompareFrame(TAtlasIdeUnitCompare.FDock.Frame);
-  end;
-end;
-
 { TAtlasIdeUnitCompare }
 
-class procedure TAtlasIdeUnitCompare.Install(const AServices: TAtlasUnitCompareServices);
+constructor TAtlasIdeUnitCompare.Create(const AServices: TAtlasUnitCompareServices);
 var
   mServices: TAtlasUnitCompareServices;
+  mAlive: IAtlasRequestAlive;
 begin
-  Uninstall;
+  inherited Create;
+  FAlive := TAtlasRequestAlive.Create;
+  mAlive := FAlive;
   mServices := AServices;
   mServices.Frame :=
     function: TAtlasUnitCompareFrame
@@ -106,7 +91,8 @@ begin
   mServices.Visible :=
     function: Boolean
     begin
-      Result := (FDock <> nil) and FDock.Visible;
+      // Beim Anmelden kann die IDE den Frame schon liefern, bevor FDock steht.
+      Result := TAtlasFrameDock.IsShown(FDock);
     end;
   mServices.Waiting :=
     procedure(AWaiting: Boolean)
@@ -127,19 +113,42 @@ begin
     begin
       FSession.Wire(AFrame);
       // Vom Desktop wiederhergestellt: lesen, sobald der Aufbau durch ist (dann ist meist auch die Unit offen).
-      TAtlasMainThread.ForceQueue(TAtlasFeature.UnitCompare, FillRestored);
+      TAtlasMainThread.ForceQueue(TAtlasFeature.UnitCompare,
+        procedure
+        begin
+          if mAlive.Alive and Enabled and FDock.Visible then
+          begin
+            FSession.EnsureData;
+          end;
+        end);
     end);
 end;
 
-class procedure TAtlasIdeUnitCompare.Uninstall;
+destructor TAtlasIdeUnitCompare.Destroy;
 begin
+  FAlive.Kill;
   // Zuerst der Timer: Er ruft den Ablauf.
   FreeAndNil(FWaiting);
-  TAtlasDockFlow.Release(FSession, FDock);
+  if FSession <> nil then
+  begin
+    FSession.Close;
+  end;
   FSession := nil;
+  FreeAndNil(FDock);
+  inherited Destroy;
 end;
 
-class procedure TAtlasIdeUnitCompare.WaitingTick(Sender: TObject);
+function TAtlasIdeUnitCompare.CurrentFrame: TAtlasUnitCompareFrame;
+begin
+  Result := nil;
+  // Beim Anmelden kann die IDE den Frame schon liefern, bevor FDock steht.
+  if FDock <> nil then
+  begin
+    Result := TAtlasUnitCompareFrame(FDock.Frame);
+  end;
+end;
+
+procedure TAtlasIdeUnitCompare.WaitingTick(Sender: TObject);
 begin
   TAtlasGuard.Run(TAtlasFeature.UnitCompare,
     procedure
@@ -148,16 +157,16 @@ begin
     end);
 end;
 
-class function TAtlasIdeUnitCompare.Reveal: Boolean;
+function TAtlasIdeUnitCompare.Reveal: Boolean;
 begin
-  Result := Enabled and (FDock <> nil) and (FDock.Show <> nil);
+  Result := Enabled and (FDock.Show <> nil);
   if Result then
   begin
     CurrentFrame.FocusContent;
   end;
 end;
 
-class procedure TAtlasIdeUnitCompare.ShowWindow;
+procedure TAtlasIdeUnitCompare.ShowWindow;
 begin
   if Reveal then
   begin
@@ -165,7 +174,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeUnitCompare.CompareActive;
+procedure TAtlasIdeUnitCompare.CompareActive;
 begin
   if Reveal then
   begin
@@ -173,7 +182,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeUnitCompare.Compare(const AQuery: TAtlasCompareQuery);
+procedure TAtlasIdeUnitCompare.Compare(const AQuery: TAtlasCompareQuery);
 begin
   if Reveal then
   begin
@@ -181,25 +190,19 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeUnitCompare.ApplySettings;
+procedure TAtlasIdeUnitCompare.ApplySettings;
 begin
-  if FSession <> nil then
+  FSession.SetHideMoved(TAtlasUnitCompareSettings.Current.VcsStructuredDiffHideMoved);
+  if not Enabled then
   begin
-    FSession.SetHideMoved(TAtlasUnitCompareSettings.Current.VcsStructuredDiffHideMoved);
-  end;
-  if not Enabled and (FDock <> nil) then
-  begin
-    if FSession <> nil then
-    begin
-      FSession.Cancel;
-    end;
+    FSession.Cancel;
     FDock.Hide;
   end;
 end;
 
-class procedure TAtlasIdeUnitCompare.ThemeChanged;
+procedure TAtlasIdeUnitCompare.ThemeChanged;
 begin
-  TAtlasFrameDock.ThemeIfAny(FDock);
+  FDock.ApplyTheme;
 end;
 
 class function TAtlasIdeUnitCompare.Enabled: Boolean;

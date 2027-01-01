@@ -25,6 +25,7 @@ type
   private
     /// <summary>Sprache vor dem Test.</summary>
     FLanguage: TAtlasLanguage;
+    FFlow: TAtlasIdeCommitMessage;
     FForm: TCommitMessageForm;
     FMemo: TMemo;
     /// <summary>vcs.commitMessage.fillDialog und das aktive Projekt.</summary>
@@ -42,7 +43,7 @@ type
     FRefined: string;
     FClipboard: string;
     FReport: string;
-    /// <summary>Dienste für Install aus den Feldern des Tests.</summary>
+    /// <summary>Dienste für den Ablauf aus den Feldern des Tests.</summary>
     function Services: TAtlasCommitMessageServices;
     /// <summary>Server, KI-Anbieter und Ausgaben der Dienste.</summary>
     procedure AddOutside(var AServices: TAtlasCommitMessageServices);
@@ -86,7 +87,7 @@ type
     procedure TickDropsLateAnswer;
     /// <summary>Nach dem Anhalten kommt keine Antwort mehr an.</summary>
     [Test]
-    procedure UninstallDropsAnswer;
+    procedure FreeDropsAnswer;
     /// <summary>Verfeinert wird der Text des Commit-Dialogs; ersetzt erst nach der Bestätigung.</summary>
     [Test]
     procedure RefineReplacesFieldAfterConfirmation;
@@ -172,7 +173,7 @@ end;
 
 procedure TAtlasIdeCommitMessageTests.TearDown;
 begin
-  TAtlasIdeCommitMessage.Uninstall;
+  FreeAndNil(FFlow);
   FDone := nil;
   FWanted := nil;
   FAi := nil;
@@ -282,8 +283,8 @@ end;
 
 procedure TAtlasIdeCommitMessageTests.SuggestCopiesWithoutDialog;
 begin
-  TAtlasIdeCommitMessage.Install(Services);
-  TAtlasIdeCommitMessage.Suggest;
+  FFlow := TAtlasIdeCommitMessage.Create(Services);
+  FFlow.Suggest;
   Assert.IsTrue(FArguments.Contains('"title":"#12: Belege"'), 'erste Zeile: ' + FArguments);
   AnswerSuggestion;
   Assert.AreEqual('#12: Belege'#13#10#13#10'- Kasse: neu TBeleg', FClipboard);
@@ -293,8 +294,8 @@ end;
 procedure TAtlasIdeCommitMessageTests.SuggestFillsPrefixedField;
 begin
   OpenDialog('#12: ');
-  TAtlasIdeCommitMessage.Install(Services);
-  TAtlasIdeCommitMessage.Suggest;
+  FFlow := TAtlasIdeCommitMessage.Create(Services);
+  FFlow.Suggest;
   AnswerSuggestion;
   Assert.AreEqual('#12: Belege'#13#10#13#10'- Kasse: neu TBeleg', FMemo.Text);
   Assert.AreEqual(Integer(Length('#12: Belege')), Integer(FMemo.SelStart), 'Schreibmarke');
@@ -304,8 +305,8 @@ end;
 procedure TAtlasIdeCommitMessageTests.SuggestKeepsOwnText;
 begin
   OpenDialog('Eigener Text');
-  TAtlasIdeCommitMessage.Install(Services);
-  TAtlasIdeCommitMessage.Suggest;
+  FFlow := TAtlasIdeCommitMessage.Create(Services);
+  FFlow.Suggest;
   AnswerSuggestion;
   Assert.AreEqual('Eigener Text', FMemo.Text);
   Assert.IsTrue(FClipboard.StartsWith('#12: Belege'), 'Zwischenablage');
@@ -315,21 +316,21 @@ end;
 procedure TAtlasIdeCommitMessageTests.SuggestReportsProblems;
 begin
   FClipboard := 'vorher';
-  TAtlasIdeCommitMessage.Install(Services);
-  TAtlasIdeCommitMessage.Suggest;
+  FFlow := TAtlasIdeCommitMessage.Create(Services);
+  FFlow.Suggest;
   Answer('{"vcs": false, "message": "git fehlt"}');
   Assert.AreEqual('Atlas: Kein Vorschlag für die Commit-Nachricht: git fehlt', FReport);
-  TAtlasIdeCommitMessage.Suggest;
+  FFlow.Suggest;
   Answer('{"vcs": true, "text": "", "empty": true}');
   Assert.IsTrue(FReport.Contains('keine Änderungen'), FReport);
-  TAtlasIdeCommitMessage.Suggest;
+  FFlow.Suggest;
   Answer('');
   Assert.IsTrue(FReport.Contains('keinen Vorschlag'), FReport);
   FServer := False;
-  TAtlasIdeCommitMessage.Suggest;
+  FFlow.Suggest;
   Assert.IsTrue(FReport.Contains('Server nicht läuft'), FReport);
   FProject := '';
-  TAtlasIdeCommitMessage.Suggest;
+  FFlow.Suggest;
   Assert.IsTrue(FReport.Contains('keiner Arbeitskopie'), FReport);
   Assert.AreEqual('vorher', FClipboard);
 end;
@@ -337,19 +338,19 @@ end;
 procedure TAtlasIdeCommitMessageTests.TickFillsNewDialogOnce;
 begin
   OpenDialog('');
-  TAtlasIdeCommitMessage.Install(Services);
-  TAtlasIdeCommitMessage.Tick;
+  FFlow := TAtlasIdeCommitMessage.Create(Services);
+  FFlow.Tick;
   Assert.IsFalse(Assigned(FDone), 'Einstellung aus');
   FFill := True;
-  TAtlasIdeCommitMessage.ApplySettings;
-  TAtlasIdeCommitMessage.Tick;
+  FFlow.ApplySettings;
+  FFlow.Tick;
   AnswerSuggestion;
   Assert.IsTrue(string(FMemo.Text).StartsWith('#12: Belege'), 'gefüllt');
   FMemo.Text := '';
-  TAtlasIdeCommitMessage.Tick;
+  FFlow.Tick;
   Assert.IsFalse(Assigned(FDone), 'nur einmal je Dialog');
   OpenDialog('Eigener Text');
-  TAtlasIdeCommitMessage.Tick;
+  FFlow.Tick;
   Assert.IsFalse(Assigned(FDone), 'eigener Text');
 end;
 
@@ -358,10 +359,10 @@ begin
   FFill := True;
   FServer := False;
   OpenDialog('');
-  TAtlasIdeCommitMessage.Install(Services);
-  TAtlasIdeCommitMessage.Tick;
+  FFlow := TAtlasIdeCommitMessage.Create(Services);
+  FFlow.Tick;
   FServer := True;
-  TAtlasIdeCommitMessage.Tick;
+  FFlow.Tick;
   AnswerSuggestion;
   Assert.IsTrue(string(FMemo.Text).StartsWith('#12: Belege'), 'gefüllt, sobald der Server läuft');
   Assert.AreEqual('', FReport, 'der Takt meldet nichts');
@@ -370,18 +371,18 @@ end;
 procedure TAtlasIdeCommitMessageTests.TickDropsLateAnswer;
 begin
   FFill := True;
-  TAtlasIdeCommitMessage.Install(Services);
+  FFlow := TAtlasIdeCommitMessage.Create(Services);
   OpenDialog('');
-  TAtlasIdeCommitMessage.Tick;
+  FFlow.Tick;
   FMemo.Text := 'schon getippt';
   AnswerSuggestion;
   Assert.AreEqual('schon getippt', FMemo.Text);
   OpenDialog('');
-  TAtlasIdeCommitMessage.Tick;
+  FFlow.Tick;
   OpenDialog('');
   AnswerSuggestion;
   Assert.AreEqual('', FMemo.Text, 'anderer Dialog');
-  TAtlasIdeCommitMessage.Tick;
+  FFlow.Tick;
   FMemo := nil;
   FreeAndNil(FForm);
   AnswerSuggestion;
@@ -389,23 +390,22 @@ begin
   Assert.AreEqual('', FReport, 'und nichts melden');
 end;
 
-procedure TAtlasIdeCommitMessageTests.UninstallDropsAnswer;
+procedure TAtlasIdeCommitMessageTests.FreeDropsAnswer;
 begin
-  TAtlasIdeCommitMessage.Install(Services);
-  TAtlasIdeCommitMessage.Suggest;
+  FFlow := TAtlasIdeCommitMessage.Create(Services);
+  FFlow.Suggest;
   Assert.IsTrue(FWanted(), 'der Server soll weiterrechnen');
-  TAtlasIdeCommitMessage.Uninstall;
+  FreeAndNil(FFlow);
   Assert.IsFalse(FWanted(), 'der Server kann aufhören');
   AnswerSuggestion;
   Assert.AreEqual('', FClipboard);
-  Assert.IsFalse(TAtlasIdeCommitMessage.CanRefine, 'angehalten');
 end;
 
 procedure TAtlasIdeCommitMessageTests.RefineReplacesFieldAfterConfirmation;
 begin
   OpenDialog('Eigener Text');
-  TAtlasIdeCommitMessage.Install(Services);
-  TAtlasIdeCommitMessage.Refine;
+  FFlow := TAtlasIdeCommitMessage.Create(Services);
+  FFlow.Refine;
   Assert.AreEqual('', FRequest.Task, 'erst die Dateien erfragen');
   AnswerSuggestion;
   Assert.AreEqual('Eigener Text', FRequest.Task, 'Vorlage');
@@ -413,7 +413,7 @@ begin
   Assert.AreEqual('C:/Kasse/Kasse.pas', string.Join('|', FRequest.Files), 'geänderte Dateien');
   Assert.AreEqual('Eigener Text', FMemo.Text, 'abgebrochen');
   FRefined := 'Besserer Text';
-  TAtlasIdeCommitMessage.Refine;
+  FFlow.Refine;
   AnswerSuggestion;
   Assert.AreEqual('Besserer Text', FMemo.Text, 'bestätigt');
   Assert.AreEqual('', FClipboard, 'Zwischenablage');
@@ -422,8 +422,8 @@ end;
 procedure TAtlasIdeCommitMessageTests.RefineStartsFromSuggestion;
 begin
   FRefined := 'Besserer Text';
-  TAtlasIdeCommitMessage.Install(Services);
-  TAtlasIdeCommitMessage.Refine;
+  FFlow := TAtlasIdeCommitMessage.Create(Services);
+  FFlow.Refine;
   AnswerSuggestion;
   Assert.AreEqual('#12: Belege'#13#10#13#10'- Kasse: neu TBeleg', FRequest.Task);
   Assert.AreEqual('C:/Kasse/Kasse.pas', string.Join('|', FRequest.Files), 'geänderte Dateien');
@@ -433,25 +433,25 @@ end;
 procedure TAtlasIdeCommitMessageTests.RefineOwnTextNeedsFiles;
 begin
   OpenDialog('Eigener Text');
-  TAtlasIdeCommitMessage.Install(Services);
-  TAtlasIdeCommitMessage.Refine;
+  FFlow := TAtlasIdeCommitMessage.Create(Services);
+  FFlow.Refine;
   Answer('{"vcs": false, "message": "git fehlt"}');
   Assert.AreEqual('', FRequest.Task, 'geänderte Dateien unbekannt');
   Assert.IsTrue(FReport.Contains('git fehlt'), FReport);
-  TAtlasIdeCommitMessage.Refine;
+  FFlow.Refine;
   Answer('{"vcs": true, "text": "", "empty": true}');
   Assert.AreEqual('Eigener Text', FRequest.Task, 'keine Änderungen an Symbolen');
   FServer := False;
   FReport := '';
-  TAtlasIdeCommitMessage.Refine;
+  FFlow.Refine;
   Assert.IsTrue(FReport.Contains('Server nicht läuft'), FReport);
 end;
 
 procedure TAtlasIdeCommitMessageTests.RefineTakesTextTypedMeanwhile;
 begin
   OpenDialog('');
-  TAtlasIdeCommitMessage.Install(Services);
-  TAtlasIdeCommitMessage.Refine;
+  FFlow := TAtlasIdeCommitMessage.Create(Services);
+  FFlow.Refine;
   FMemo.Text := 'schon getippt';
   AnswerSuggestion;
   Assert.AreEqual('schon getippt', FRequest.Task);
@@ -459,11 +459,11 @@ end;
 
 procedure TAtlasIdeCommitMessageTests.RefineNeedsProvider;
 begin
-  TAtlasIdeCommitMessage.Install(Services);
-  Assert.IsTrue(TAtlasIdeCommitMessage.CanRefine, 'eingerichtet');
+  FFlow := TAtlasIdeCommitMessage.Create(Services);
+  Assert.IsTrue(FFlow.CanRefine, 'eingerichtet');
   FAi := nil;
-  Assert.IsFalse(TAtlasIdeCommitMessage.CanRefine, 'ohne Anbieter');
-  TAtlasIdeCommitMessage.Refine;
+  Assert.IsFalse(FFlow.CanRefine, 'ohne Anbieter');
+  FFlow.Refine;
   Assert.AreEqual('', FRequest.Task);
   Assert.IsTrue(FReport.Contains('KI-Anbieter'), FReport);
 end;

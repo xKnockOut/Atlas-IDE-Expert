@@ -36,6 +36,8 @@ type
     Rows: TAtlasLineMarkRows;
     /// <summary>Springt vom offenen Block zur nächsten (True) bzw. vorigen Änderung.</summary>
     Go: TProc<Boolean>;
+    /// <summary>Fragt nach einer anderen Vergleichsbasis.</summary>
+    ChooseBase: TProc;
   end;
 
   /// <summary>Hält den aufgeklappten Block.</summary>
@@ -143,7 +145,6 @@ uses
   Atlas.ToolsApi.Editor.Refresh,
   Atlas.ToolsApi.Editor.Windows,
   Atlas.ToolsApi.Theme.Style,
-  Atlas.IDE.VersionControl.LineChanges.Hosting.BaseCommand,
   Atlas.IDE.VersionControl.LineChanges.Hosting.InlinePlan,
   Atlas.IDE.VersionControl.LineChanges.Hosting.Paint,
   Atlas.IDE.VersionControl.LineChanges.Hosting.Texts;
@@ -496,7 +497,7 @@ begin
   end;
   if APart = TAtlasInlineDiffWindow.cBasePart then
   begin
-    TAtlasIdeLineBase.Choose;
+    FParts.ChooseBase();
   end
   else if mIndex <= High(FActions) then
   begin

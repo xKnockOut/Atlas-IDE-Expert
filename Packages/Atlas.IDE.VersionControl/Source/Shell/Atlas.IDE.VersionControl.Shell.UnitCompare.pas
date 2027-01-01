@@ -28,6 +28,10 @@ type
     class procedure ApplySettings; static;
     /// <summary>Wendet das IDE-Thema auf das Fenster an.</summary>
     class procedure ThemeChanged; static;
+    /// <summary>Zeigt das Fenster.</summary>
+    class procedure ShowWindow; static;
+    /// <summary>Vergleicht die Unit im Editor mit HEAD.</summary>
+    class procedure CompareActive; static;
     /// <summary>„Nach Methoden vergleichen“ für Änderungsmarken und Zeilenhistorie.</summary>
     class function ForLines: TAtlasLineUnitCompare; static;
   end;
@@ -71,6 +75,8 @@ var
   GScope: IAtlasModuleScope;
   /// <summary>Anmeldung des Betrachters im Verlauf der IDE; nil, solange es ihn nicht gibt.</summary>
   GViewer: IAtlasRegistration;
+  /// <summary>Fenster; nil, solange der Teil steht.</summary>
+  GUnits: TAtlasIdeUnitCompare;
 
 /// <summary>Versionsverwaltung der Arbeitskopie zu einem Ordner, für den Hintergrund.</summary>
 function Opener(const AVcs: IAtlasVcsService): TAtlasCompareOpen;
@@ -180,6 +186,15 @@ begin
   AddEditorServices(Result);
 end;
 
+/// <summary>Zeigt den Vergleich zu AQuery im Fenster.</summary>
+procedure CompareBy(const AQuery: TAtlasCompareQuery);
+begin
+  if GUnits <> nil then
+  begin
+    GUnits.Compare(AQuery);
+  end;
+end;
+
 /// <summary>Zeigt den Unterschied zweier Fassungen aus dem Verlauf der IDE.</summary>
 procedure ShowDifference(const ALeft, ARight: TAtlasDiffSide);
 var
@@ -193,7 +208,7 @@ begin
   mQuery.OldText := ALeft.Text;
   mQuery.NewLabel := ARight.Caption;
   mQuery.NewText := ARight.Text;
-  TAtlasIdeUnitCompare.Compare(mQuery);
+  CompareBy(mQuery);
 end;
 
 /// <summary>Meldet den Betrachter im Verlauf der IDE an.</summary>
@@ -245,7 +260,7 @@ end;
 class procedure TAtlasVcsShellUnitCompare.Start(const AScope: IAtlasModuleScope; const AVcs: IAtlasVcsService);
 begin
   GScope := AScope;
-  TAtlasIdeUnitCompare.Install(CompareServices(AScope, AVcs));
+  GUnits := TAtlasIdeUnitCompare.Create(CompareServices(AScope, AVcs));
   ApplyViewer;
 end;
 
@@ -253,19 +268,25 @@ class procedure TAtlasVcsShellUnitCompare.Stop;
 begin
   // Zuerst den Betrachter: Danach ruft die IDE das Fenster nicht mehr.
   RevokeViewer;
-  TAtlasIdeUnitCompare.Uninstall;
+  FreeAndNil(GUnits);
   GScope := nil;
 end;
 
 class procedure TAtlasVcsShellUnitCompare.ApplySettings;
 begin
-  TAtlasIdeUnitCompare.ApplySettings;
+  if GUnits <> nil then
+  begin
+    GUnits.ApplySettings;
+  end;
   ApplyViewer;
 end;
 
 class procedure TAtlasVcsShellUnitCompare.ThemeChanged;
 begin
-  TAtlasIdeUnitCompare.ThemeChanged;
+  if GUnits <> nil then
+  begin
+    GUnits.ThemeChanged;
+  end;
 end;
 
 class function TAtlasVcsShellUnitCompare.ForLines: TAtlasLineUnitCompare;
@@ -278,7 +299,7 @@ begin
   Result.Editor :=
     procedure
     begin
-      TAtlasIdeUnitCompare.CompareActive;
+      CompareActive;
     end;
   Result.Commit :=
     procedure(ACommit: TAtlasBlameCommit)
@@ -294,8 +315,24 @@ begin
       mQuery.Revision := ACommit.Revision;
       mQuery.RepositoryPath := ACommit.RepositoryPath;
       mQuery.NewLabel := mHead.ShortRevision(ACommit.Kind);
-      TAtlasIdeUnitCompare.Compare(mQuery);
+      CompareBy(mQuery);
     end;
+end;
+
+class procedure TAtlasVcsShellUnitCompare.ShowWindow;
+begin
+  if GUnits <> nil then
+  begin
+    GUnits.ShowWindow;
+  end;
+end;
+
+class procedure TAtlasVcsShellUnitCompare.CompareActive;
+begin
+  if GUnits <> nil then
+  begin
+    GUnits.CompareActive;
+  end;
 end;
 
 end.

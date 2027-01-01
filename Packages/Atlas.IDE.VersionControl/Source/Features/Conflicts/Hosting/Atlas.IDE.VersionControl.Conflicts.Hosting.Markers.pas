@@ -21,30 +21,33 @@ uses
   Atlas.IDE.VersionControl.Conflicts.Hosting.Services;
 
 type
-  /// <summary>Einstieg des Features in der IDE: anlegen, freigeben, Befehle.</summary>
+  /// <summary>Merge-Konflikte in der IDE: laufen nach der Einstellung, Befehle. Gehört der Shell.</summary>
   TAtlasIdeConflicts = class
-  private class var
+  private
     /// <summary>Zustand (TConflictsState), solange das Feature läuft.</summary>
     FState: TObject;
     /// <summary>Dienste des Features.</summary>
     FServices: TAtlasConflictServices;
     /// <summary>Stand des zuletzt freigegebenen Zustands.</summary>
     FMemory: TAtlasConflictMemory;
+    /// <summary>Soll das Feature laufen: eingeschaltet, nicht von der Sicherung abgeschaltet?</summary>
+    class function Wanted: Boolean; static;
   public
-    /// <summary>AServices: Entscheidungen und Dienste von Base (aus der Shell).</summary>
-    class procedure Install(const AServices: TAtlasConflictServices); static;
-    /// <summary>Gibt den Zustand frei und vergisst die Dienste (Entladen des Moduls).</summary>
-    class procedure Uninstall; static;
+    /// <summary>AServices: Entscheidungen und Dienste von Base (aus der Shell). Läuft sofort, wenn eingeschaltet.
+    /// </summary>
+    constructor Create(const AServices: TAtlasConflictServices);
+    /// <summary>Hält das Feature an; spätere Ergebnisse verfallen.</summary>
+    destructor Destroy; override;
     /// <summary>Nach dem Speichern der Optionen: Zustand freigeben und, wenn eingeschaltet, neu anlegen.</summary>
-    class procedure ApplySettings; static;
+    procedure ApplySettings;
     /// <summary>Thema der IDE gewechselt: oberen Editor neu zeichnen.</summary>
-    class procedure ThemeChanged; static;
+    procedure ThemeChanged;
     /// <summary>Läuft das Feature (für Palette und Tastenkürzel)?</summary>
-    class function Enabled: Boolean; static;
+    function Enabled: Boolean;
     /// <summary>Zum nächsten Block, reihum durch alle Dateien mit Konflikt.</summary>
-    class procedure GoToNext; static;
+    procedure GoToNext;
     /// <summary>Liste aller Dateien mit Konflikt zeigen.</summary>
-    class procedure ShowList; static;
+    procedure ShowList;
   end;
 
 implementation
@@ -218,13 +221,6 @@ begin
   Result := TAtlasGuard.Disabled(TAtlasFeature.Conflicts);
 end;
 
-/// <summary>Soll das Feature laufen: Dienste da, eingeschaltet, nicht von der Sicherung abgeschaltet?</summary>
-function Wanted: Boolean;
-begin
-  Result := (TAtlasIdeConflicts.FServices.Plan <> nil) and TAtlasConflictsSettings.Current.VcsConflictsEnabled and
-    not Tripped;
-end;
-
 { TEvents }
 
 function TEvents.AllowedEvents: TCodeEditorEvents;
@@ -251,11 +247,11 @@ begin
   FFiles := TAtlasIdeConflictFiles.Create(AServices,
     procedure(APoint: TPoint)
     begin
-      TAtlasIdeConflicts.GoToNext;
+      FActions.GoToNext;
     end,
     procedure(APoint: TPoint)
     begin
-      TAtlasIdeConflicts.ShowList;
+      FActions.ShowList;
     end);
   FActions := TAtlasIdeConflictActions.Create(AServices, FFiles);
   FForms := TAtlasIdeConflictForms.Create(AServices);
@@ -572,20 +568,25 @@ end;
 
 { TAtlasIdeConflicts }
 
-class procedure TAtlasIdeConflicts.Install(const AServices: TAtlasConflictServices);
+constructor TAtlasIdeConflicts.Create(const AServices: TAtlasConflictServices);
 begin
+  inherited Create;
   FServices := AServices;
   ApplySettings;
 end;
 
-class procedure TAtlasIdeConflicts.Uninstall;
+destructor TAtlasIdeConflicts.Destroy;
 begin
-  FreeAndNil(FState);
-  FServices := Default(TAtlasConflictServices);
-  FMemory := Default(TAtlasConflictMemory);
+  FState.Free;
+  inherited Destroy;
 end;
 
-class procedure TAtlasIdeConflicts.ApplySettings;
+class function TAtlasIdeConflicts.Wanted: Boolean;
+begin
+  Result := TAtlasConflictsSettings.Current.VcsConflictsEnabled and not Tripped;
+end;
+
+procedure TAtlasIdeConflicts.ApplySettings;
 var
   mState: TConflictsState;
 begin
@@ -604,7 +605,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeConflicts.ThemeChanged;
+procedure TAtlasIdeConflicts.ThemeChanged;
 begin
   // Die Farben kommen beim Zeichnen aus dem Grund des Editors.
   if FState <> nil then
@@ -613,12 +614,12 @@ begin
   end;
 end;
 
-class function TAtlasIdeConflicts.Enabled: Boolean;
+function TAtlasIdeConflicts.Enabled: Boolean;
 begin
   Result := FState <> nil;
 end;
 
-class procedure TAtlasIdeConflicts.GoToNext;
+procedure TAtlasIdeConflicts.GoToNext;
 begin
   if FState <> nil then
   begin
@@ -626,7 +627,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeConflicts.ShowList;
+procedure TAtlasIdeConflicts.ShowList;
 begin
   if FState <> nil then
   begin

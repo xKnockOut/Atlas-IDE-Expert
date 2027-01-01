@@ -13,7 +13,7 @@
 /// Die Open Tools API nennt das Projekt eines Commit-Dialogs nicht; es gilt das aktive. Jeder Befehl zählt
 /// FCommandRun weiter, jede Füllung durch den Takt FFillRun; Antworten älterer verfallen. So verdrängt der Takt keinen
 /// laufenden Befehl. Suggest füllt denselben Dialog selbst und zählt darum beide weiter. Dienste und Umgebung kommen
-/// aus der Shell (Install). Nur im Hauptthread; Protokoll ohne Inhalt.</remarks>
+/// aus der Shell. Nur im Hauptthread; Protokoll ohne Inhalt.</remarks>
 unit Atlas.IDE.VersionControl.CommitMessage.Hosting.Flow;
 
 interface
@@ -64,25 +64,25 @@ type
     Report: TProc<string>;
   end;
 
-  /// <summary>Vorschlag der Commit-Nachricht von außen: anhalten, Befehle und Einstellungen.</summary>
+  /// <summary>Vorschlag der Commit-Nachricht von außen: Befehle und Einstellungen. Gehört der Shell.</summary>
   TAtlasIdeCommitMessage = class
-  private class var
+  private
     FState: IInterface;
   public
     /// <summary>Startet den Ablauf mit den Diensten aus der Shell.</summary>
-    class procedure Install(const AServices: TAtlasCommitMessageServices); static;
+    constructor Create(const AServices: TAtlasCommitMessageServices);
     /// <summary>Hält den Ablauf an; Antworten, die noch unterwegs sind, verfallen.</summary>
-    class procedure Uninstall; static;
+    destructor Destroy; override;
     /// <summary>Befehl „Commit-Nachricht vorschlagen“.</summary>
-    class procedure Suggest; static;
+    procedure Suggest;
     /// <summary>Befehl „Commit-Nachricht mit KI-Assistent verfeinern …“.</summary>
-    class procedure Refine; static;
+    procedure Refine;
     /// <summary>True, wenn ein KI-Anbieter eingerichtet ist.</summary>
-    class function CanRefine: Boolean; static;
+    function CanRefine: Boolean;
     /// <summary>Übernimmt vcs.commitMessage.fillDialog: Der Takt läuft nur, solange die Einstellung an ist.</summary>
-    class procedure ApplySettings; static;
+    procedure ApplySettings;
     /// <summary>Ein Takt: füllt einen neu geöffneten Commit-Dialog (Zeitgeber, Tests).</summary>
-    class procedure Tick; static;
+    procedure Tick;
   end;
 
 implementation
@@ -477,7 +477,7 @@ end;
 
 { TAtlasIdeCommitMessage }
 
-/// <summary>Führt AProc mit dem laufenden Ablauf AState aus; nichts, solange keiner läuft.</summary>
+/// <summary>Führt AProc mit dem Ablauf AState aus.</summary>
 procedure WithState(const AState: IInterface; const AProc: TProc<ICommitMessageState>);
 var
   mState: ICommitMessageState;
@@ -488,24 +488,24 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeCommitMessage.Install(const AServices: TAtlasCommitMessageServices);
+constructor TAtlasIdeCommitMessage.Create(const AServices: TAtlasCommitMessageServices);
 begin
-  Uninstall;
+  inherited Create;
   FState := TCommitMessageState.Create(AServices);
   ApplySettings;
 end;
 
-class procedure TAtlasIdeCommitMessage.Uninstall;
+destructor TAtlasIdeCommitMessage.Destroy;
 begin
   WithState(FState,
     procedure(AState: ICommitMessageState)
     begin
       AState.Close;
     end);
-  FState := nil;
+  inherited Destroy;
 end;
 
-class procedure TAtlasIdeCommitMessage.Suggest;
+procedure TAtlasIdeCommitMessage.Suggest;
 begin
   WithState(FState,
     procedure(AState: ICommitMessageState)
@@ -514,7 +514,7 @@ begin
     end);
 end;
 
-class procedure TAtlasIdeCommitMessage.Refine;
+procedure TAtlasIdeCommitMessage.Refine;
 begin
   WithState(FState,
     procedure(AState: ICommitMessageState)
@@ -523,14 +523,14 @@ begin
     end);
 end;
 
-class function TAtlasIdeCommitMessage.CanRefine: Boolean;
+function TAtlasIdeCommitMessage.CanRefine: Boolean;
 var
   mState: ICommitMessageState;
 begin
   Result := Supports(FState, ICommitMessageState, mState) and mState.CanRefine;
 end;
 
-class procedure TAtlasIdeCommitMessage.ApplySettings;
+procedure TAtlasIdeCommitMessage.ApplySettings;
 begin
   WithState(FState,
     procedure(AState: ICommitMessageState)
@@ -539,7 +539,7 @@ begin
     end);
 end;
 
-class procedure TAtlasIdeCommitMessage.Tick;
+procedure TAtlasIdeCommitMessage.Tick;
 begin
   WithState(FState,
     procedure(AState: ICommitMessageState)
