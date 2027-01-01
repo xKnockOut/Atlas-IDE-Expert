@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Welcome.Shell.SettingsSection.Tests;
+﻿unit Atlas.IDE.Welcome.Page.Hosting.SettingsSection.Tests;
 
 // Abschnitt der Willkommensseite im Optionsdialog (#1456): Die Optionsseite
 // holt ihn vom Anbieter des Moduls und baut ihn in den Reiter
@@ -12,8 +12,7 @@ interface
 uses
   DUnitX.TestFramework,
   Atlas.IDE.Base.Foundation.SettingsSections,
-  Atlas.IDE.Welcome.Shell.SettingsSection,
-  Atlas.IDE.Welcome.Adapters.SettingsSection,
+  Atlas.IDE.Welcome.Page.Hosting.SettingsSection,
   Atlas.Plugin.Registration.Contract;
 
 type
@@ -61,12 +60,13 @@ uses
   Vcl.ComCtrls,
   Vcl.Menus,
   Atlas.IDE.Base.Core.Modules.Registry,
+  Atlas.IDE.Base.Core.SettingsSection,
   Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Projects.Summary,
   Atlas.IDE.Base.Settings.Hosting.Page,
   Atlas.IDE.Base.Settings.Hosting.Page.TestSupport,
-  Atlas.IDE.Welcome.Shell.SettingsSection.Layouts,
-  Atlas.IDE.Welcome.Core.Texts,
+  Atlas.IDE.Welcome.Page.Hosting.SettingsSection.Layouts,
+  Atlas.IDE.Welcome.Page.Hosting.SettingsTexts,
   Atlas.IDE.Welcome.Shell.Settings,
   Atlas.Plugin.Settings.TestSupport,
   Atlas.IDE.Welcome.Page.Contract,
@@ -107,12 +107,12 @@ end;
 
 procedure TWelcomeSettingsSectionTests.Setup;
 begin
-  FSection := TAtlasWelcomeSettingsSection.Create;
+  FSection := TAtlasWelcomeSettingsSection.Create(TAtlasWelcomeCustomizing.SettingsRules);
   // Kacheln des Trackers wie aus dem Kachel-Vertrag (#1903): Meine Issues mit Weg zum Tracker, Sprint, Versionen.
   FSection.Hooks.TileSwitches := [TileSwitch('welcomePage.issues', 'WelcomePageIssues', 'issues.tracker'),
     TileSwitch('welcomePage.sprint', 'WelcomePageSprint', ''),
     TileSwitch('welcomePage.versions', 'WelcomePageVersions', '')];
-  FSectionRef := TAtlasIdeWelcomeSettingsSection.Create(FSection);
+  FSectionRef := TAtlasSettingsSectionAdapter.Create('atlas.welcome', FSection);
   FRegistration := AtlasModuleRegistry.Provide(IAtlasSettingsSectionProvider,
     TFixedProvider.Create(FSectionRef) as IAtlasSettingsSectionProvider);
 end;
@@ -553,7 +553,7 @@ begin
     // „Meine Issues“: nur der Schalter, daneben der Weg zur Seite Issue-Tracker; ohne Modul Tracker gibt es die
     // Seite nicht und der Knopf ist verborgen (#1456).
     Assert.AreSame(SheetOf(FSection.Tiles.ModuleTiles[0]), SheetOf(FSection.Tiles.ModuleTileLinks[0]));
-    Assert.AreEqual(TAtlasWelcomeHostStrings.Text(TAtlasWelcomeHostTextId.SettingsWelcomeIssuesLink),
+    Assert.AreEqual(TAtlasWelcomeSettingsTexts.Text(TAtlasWelcomeSettingsTextId.IssuesLink),
       FSection.Tiles.ModuleTileLinks[0].Caption);
     Assert.IsNull(mPage.ControlOfSetting('IssuesEnabled'), 'ohne Modul Tracker');
     Assert.IsFalse(FSection.Tiles.ModuleTileLinks[0].Visible, 'kein Weg ins Leere');

@@ -11,7 +11,7 @@ interface
 uses
   System.SysUtils,
   System.JSON,
-  Atlas.Common.JsonRpc.Outgoing;
+  Atlas.Common.JsonRpc.Contract.Outgoing;
 
 type
   /// <summary>Token des laufenden Aufrufs und Melder dazu.</summary>

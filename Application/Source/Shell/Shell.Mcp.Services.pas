@@ -15,8 +15,7 @@ uses
   Core.Workspace,
   Core.WorkspaceGroup,
   Mcp.Contract.Workspace,
-  Mcp.Contract.Host,
-  Atlas.Common.Semantics.Impact;
+  Mcp.Contract.Host;
 
 type
   /// <summary>Alle Dienste eines MCP-Laufs; Free gibt sie in umgekehrter Reihenfolge frei.</summary>
@@ -37,17 +36,12 @@ type
     function Workspace: TCoreWorkspace;
     /// <summary>Alle Dateien der Gruppe (für Werkzeuge, die erst beim Aufruf lesen).</summary>
     function AllFiles: TFunc<TArray<string>>;
-    /// <summary>Optionen der Auswirkungsanalyse (#1120) je Datei nach den Einstellungen des Hauptprojekts.</summary>
-    function ImpactOptions: TImpactOptionsProvider;
     /// <summary>Umgebung des MCP-Dienstes mit allen Adaptern, ohne Rückrufe und refactor (Shell.Mcp.ServerSetup).
     /// </summary>
     function Host: TMcpHost;
     /// <summary>Adapter der Werkzeuge: Prozesse, Versionsverwaltung, Git-Verzeichnis; ohne Prüfung von Texten.
     /// Dateien liest er mit AEncodings (nil = UTF-8).</summary>
     class function HostAdapters(const AEncodings: IFileEncodings): TMcpHostAdapters; static;
-    /// <summary>Wie ImpactOptions für einen Lauf ohne die übrigen Dienste (--merge-risks, #3637): AGroup mit dem
-    /// Ordner ARoot.</summary>
-    class function ImpactOptionsFor(AGroup: TCoreWorkspaceGroup; const ARoot: string): TImpactOptionsProvider; static;
     /// <summary>Wie HostAdapters mit der Prüfung von Texten und find_unused_code über Projekt, Symbole und Index
     /// aus AGroup.</summary>
     class function GroupAdapters(AGroup: TCoreWorkspaceGroup): TMcpHostAdapters; static;
@@ -74,6 +68,7 @@ uses
   Adapters.Mcp.Process,
   Adapters.Mcp.Vcs,
   Adapters.Mcp.AffectedTests,
+  Adapters.Mcp.UnitDependencies,
   Adapters.Mcp.CommitMessage,
   Adapters.Mcp.Sbom,
   Adapters.Mcp.CheckCi,
@@ -93,13 +88,11 @@ uses
   Core.TemporaryWorktree,
   Shell.Linter,
   Atlas.Common.Checks.Contract,
-  Atlas.Common.Semantics.References.Settings,
-  Atlas.Common.Semantics.Navigation.Settings,
-  Atlas.Common.Testing.TestUnits.Settings,
   Atlas.Common.Documents.FileEncoding,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Product.Version,
-  Atlas.Common.Testing.TestProjects,
+  Atlas.Common.Semantics.Impact,
+  Atlas.Common.Testing.ImpactOptions,
   Core.Bootstrap,
   Core.ProjectFindings.Sources;
 
@@ -143,31 +136,13 @@ begin
     end;
 end;
 
-/// <summary>Auswirkungsanalyse (#1120): Tiefe aus navigation, Testunits aus testUnits und dem Testprogramm.
-/// </summary>
-function ImpactOptionsOf(AGroup: TCoreWorkspaceGroup; const ARoot: string): TImpactOptionsProvider;
-var
-  mRoot: string;
-  mWorkspace: TCoreWorkspace;
-  mEncodings: IFileEncodings;
+/// <summary>Einstellungen des Hauptprojekts von AGroup, beim Aufruf gelesen.</summary>
+function SettingsOf(AGroup: TCoreWorkspaceGroup): TFunc<TServerSettings>;
 begin
-  mRoot := ARoot;
-  mWorkspace := AGroup.Main;
-  mEncodings := AGroup.Encodings;
   Result :=
-    function(const AUri: string): TImpactOptions
-    var
-      mSettings: TServerSettings;
+    function: TServerSettings
     begin
-      mSettings := mWorkspace.Configuration.Settings;
-      Result := TImpactOptions.Default;
-      Result.Depth := TNavigationSettings.From(mSettings).ImpactDepth;
-      Result.References := TReferenceSettings.From(mSettings);
-      // Kein Watchdog wie im LSP: großzügig, die Antwort meldet das erreichte Limit.
-      Result.TimeoutMs := 60000;
-      Result.Tests :=
-        TImpactTestScope.FromProgram(TTestUnitSettings.From(mSettings).Pattern,
-        TTestProjects.ProgramText(TTestUnitSettings.From(mSettings).Project, mRoot, mEncodings));
+      Result := AGroup.Main.Configuration.Settings;
     end;
 end;
 
@@ -305,11 +280,6 @@ begin
   Result := AllFilesOf(Group);
 end;
 
-function TMcpServices.ImpactOptions: TImpactOptionsProvider;
-begin
-  Result := ImpactOptionsFor(Group, Root);
-end;
-
 /// <summary>GroupAdapters mit den Werkzeugen, die Arbeitsbereich und Auswirkungsanalyse brauchen.</summary>
 function WorkspaceAdapters(const AServices: TMcpServices): TMcpHostAdapters;
 var
@@ -320,10 +290,12 @@ var
 begin
   mVcsAccess := TShellPlatformAdapters.VcsAccessOf(AServices.Group.Encodings);
   mWorkspace := AServices.McpWorkspace;
-  mImpact := AServices.ImpactOptions();
+  mImpact := TTestImpactOptions.Provider(SettingsOf(AServices.Group), AServices.Root,
+    AServices.Group.Encodings);
   mGit := TLinterShell.GitCall(TCheckCi.cGitTimeoutMs);
   Result := TMcpServices.GroupAdapters(AServices.Group);
   Result.AffectedTests := TMcpAffectedTestsAdapter.New(mWorkspace, mVcsAccess, mImpact, AServices.Group.UsesGraph);
+  Result.UnitDependencies := TMcpUnitDependenciesAdapter.New(AServices.Group.UsesGraph);
   Result.BreakingCommits := TMcpBreakingCommitAdapter.New(TMcpBreakingCommitAdapter.WorkspaceHost(mGit, mWorkspace,
     mImpact));
   Result.BreakingChanges := TMcpBreakingChangeAdapter.New(TMcpBreakingChangeAdapter.WorkspaceHost(mGit, mWorkspace,
@@ -369,12 +341,6 @@ begin
   mCoverage := TCoverageMeasure.ProcessHost(NewProcess);
   mCoverage.Encodings := AEncodings;
   Result.CoverageMeasure := TMcpCoverageMeasureAdapter.New(mCoverage);
-end;
-
-class function TMcpServices.ImpactOptionsFor(AGroup: TCoreWorkspaceGroup; const ARoot: string):
-  TImpactOptionsProvider;
-begin
-  Result := ImpactOptionsOf(AGroup, ARoot);
 end;
 
 class function TMcpServices.GroupAdapters(AGroup: TCoreWorkspaceGroup): TMcpHostAdapters;

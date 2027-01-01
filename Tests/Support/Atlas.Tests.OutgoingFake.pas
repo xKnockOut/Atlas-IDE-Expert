@@ -6,7 +6,7 @@ interface
 
 uses
   System.JSON,
-  Atlas.Common.JsonRpc.Outgoing;
+  Atlas.Common.JsonRpc.Contract.Outgoing;
 
 type
   /// <summary>Antwortet auf jede Anfrage mit AOutcome und, bei Answered, mit AResponse.</summary>

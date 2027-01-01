@@ -38,7 +38,7 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   System.JSON,
-  Atlas.Common.JsonRpc.Outgoing,
+  Atlas.Common.JsonRpc.Contract.Outgoing,
   Atlas.Tests.OutgoingFake,
   Mcp.Internals.IdeQuestions,
   Atlas.Text.AssistantOrigin.Contract,

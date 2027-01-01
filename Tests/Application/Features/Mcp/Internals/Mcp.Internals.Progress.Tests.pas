@@ -37,7 +37,7 @@ uses
   System.SysUtils,
   System.JSON,
   Atlas.Common.JsonRpc.Dispatcher,
-  Atlas.Common.JsonRpc.Outgoing,
+  Atlas.Common.JsonRpc.Contract.Outgoing,
   Mcp.Internals.Progress,
   Mcp.Internals.Server;
 

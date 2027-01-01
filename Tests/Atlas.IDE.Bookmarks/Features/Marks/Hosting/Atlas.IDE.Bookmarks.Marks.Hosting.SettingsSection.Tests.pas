@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Bookmarks.Shell.SettingsSection.Tests;
+﻿unit Atlas.IDE.Bookmarks.Marks.Hosting.SettingsSection.Tests;
 
 // Abschnitte des Moduls Lesezeichen (#1456) auf den Seiten „Editor“ und „Befehle“: Notizen (#545), benannte
 // (#622) und schnelle Lesezeichen (#1104); Laden und Speichern über die Seite.
@@ -38,7 +38,7 @@ uses
   Atlas.IDE.Base.Settings.Hosting.Page,
   Atlas.IDE.Base.Settings.Hosting.Page.TestSupport,
   Atlas.IDE.Bookmarks.Marks.Internals.Settings,
-  Atlas.IDE.Bookmarks.Shell.SettingsSection;
+  Atlas.IDE.Bookmarks.Marks.Hosting.SettingsSection;
 
 { TBookmarksSettingsSectionTests }
 

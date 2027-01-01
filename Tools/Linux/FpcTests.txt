@@ -441,7 +441,7 @@ Atlas.IDE.Welcome.Core.TipQueue.Tests
 Atlas.IDE.Welcome.Page.Hosting.Flow.Tests
 Atlas.IDE.Welcome.Page.Internals.Scroll.Tests
 Atlas.IDE.Welcome.Page.Internals.Layouts.Tests
-Atlas.IDE.Welcome.Core.OwnTileTable.Tests
+Atlas.IDE.Welcome.Page.Providers.OwnTileTable.Tests
 Atlas.IDE.Welcome.Page.Hosting.OwnTileTexts.Tests
 Atlas.IDE.Welcome.Page.Internals.OwnTileInput.Tests
 Atlas.IDE.Welcome.Page.Hosting.OwnTileQuery.Tests
@@ -1386,6 +1386,8 @@ Adapters.Mcp.Workspace.Tests
 Adapters.Mcp.Process.Tests
 Adapters.Mcp.Vcs.Tests
 Adapters.Mcp.AffectedTests.Tests
+Adapters.Mcp.UnitDependencies.Tests
+Atlas.Common.Testing.ImpactOptions.Tests
 Adapters.Mcp.CommitMessage.Tests
 Adapters.Sbom.Files.Tests
 Adapters.Sbom.Repository.Tests
@@ -2297,6 +2299,7 @@ Atlas.IDE.Bookmarks.Marks.Hosting.Settings.Tests
 Atlas.IDE.Bookmarks.Marks.Hosting.Texts.Tests
 Atlas.IDE.Bookmarks.Shell.Settings.Tests
 Atlas.IDE.Bookmarks.Shell.Texts.Tests
+Atlas.IDE.Bookmarks.Marks.Hosting.SettingsTexts.Tests
 Atlas.IDE.Bookmarks.Todos.Hosting.Texts.Tests
 Atlas.IDE.Assistants.Access.Internals.Settings.Tests
 Atlas.IDE.Assistants.Access.Internals.Texts.Tests
@@ -2541,6 +2544,7 @@ Atlas.IDE.VersionControl.LineChanges.Hosting.Actions.Tests
 Atlas.IDE.VersionControl.LineChanges.Hosting.BaseView.Tests
 Atlas.IDE.VersionControl.Repository.Internals.Texts.Tests
 Atlas.IDE.Welcome.Page.Hosting.Texts.Tests
+Atlas.IDE.Welcome.Page.Hosting.SettingsTexts.Tests
 Atlas.IDE.Welcome.Core.Texts.Tests
 Atlas.IDE.Editor.Hover.Hosting.Layout.Tests
 Atlas.IDE.Editor.Hover.Hosting.Layout.Painter.Tests

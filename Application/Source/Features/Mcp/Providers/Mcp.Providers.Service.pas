@@ -5,35 +5,20 @@ unit Mcp.Providers.Service;
 interface
 
 uses
-  Atlas.Common.Architecture.UsesService,
-  Atlas.Common.JsonRpc.Dispatcher,
-  Atlas.Common.JsonRpc.Outgoing,
-  Atlas.Common.Semantics.Impact,
+  Atlas.Common.JsonRpc.Contract,
   Mcp.Contract.Host,
   Mcp.Contract.Service,
   Mcp.Internals.Runtime;
 
 type
-  /// <summary>Technische Umgebung des Dienstes aus Atlas.Common.</summary>
-  TMcpServiceParts = record
-    /// <summary>Bekommt die Methoden des Protokolls; gehört dem Aufrufer.</summary>
-    Dispatcher: TJsonRpcDispatcher;
-    /// <summary>Eigene Anfragen an den Client (elicitation/create, #2620); nil = keine.</summary>
-    Outgoing: IJsonRpcOutgoing;
-    /// <summary>Uses-Graph der Projekte (#64); gehört dem Aufrufer.</summary>
-    UsesGraph: TUsesGraphService;
-    /// <summary>Optionen der Auswirkungsanalyse (#1120) je Datei.</summary>
-    ImpactOptionsFor: TImpactOptionsProvider;
-  end;
-
   /// <summary>IMcpService über TMcpRuntime.</summary>
   TMcpServiceProvider = class(TInterfacedObject, IMcpService)
   private
     FRuntime: TMcpRuntime;
   public
-    /// <summary>Legt Server, Werkzeuge und Prompts über AHost an und meldet sie an AParts.Dispatcher an. Der Dispatcher
-    /// darf nach der Freigabe des Dienstes keine Anfragen mehr ausführen.</summary>
-    constructor Create(const AHost: TMcpHost; const AParts: TMcpServiceParts);
+    /// <summary>Legt Server, Werkzeuge und Prompts über AHost an und meldet die Methoden des Protokolls bei ARegistrar
+    /// an. Der Verteiler dahinter darf nach der Freigabe des Dienstes keine Anfragen mehr ausführen.</summary>
+    constructor Create(const AHost: TMcpHost; const ARegistrar: IJsonRpcRegistrar);
     destructor Destroy; override;
     /// <inheritdoc/>
     function StatisticsJson: string;
@@ -52,12 +37,11 @@ uses
 
 { TMcpServiceProvider }
 
-constructor TMcpServiceProvider.Create(const AHost: TMcpHost; const AParts: TMcpServiceParts);
+constructor TMcpServiceProvider.Create(const AHost: TMcpHost; const ARegistrar: IJsonRpcRegistrar);
 begin
   inherited Create;
-  FRuntime := TMcpRuntime.Create(AHost, AParts.UsesGraph, AParts.ImpactOptionsFor);
-  FRuntime.Server.Outgoing := AParts.Outgoing;
-  FRuntime.Server.Attach(AParts.Dispatcher);
+  FRuntime := TMcpRuntime.Create(AHost);
+  FRuntime.Server.Attach(ARegistrar);
 end;
 
 destructor TMcpServiceProvider.Destroy;

@@ -7,7 +7,6 @@ unit Mcp.Providers.MergeRiskChecks;
 interface
 
 uses
-  Atlas.Common.Semantics.Impact,
   Mcp.Contract.MergeRisks,
   Mcp.Contract.TextChecks,
   Mcp.Contract.Workspace,
@@ -20,10 +19,8 @@ type
     FCode: TMcpCodeTools;
     FCheck: TMcpMergeRiskCheck;
   public
-    /// <summary>Prüfung über AWorkspace im Ordner ARoot mit den Compiler-Regeln aus AChecks; AImpactOptions wie
-    /// TMcpServiceParts.ImpactOptionsFor.</summary>
-    constructor Create(const AWorkspace: IMcpWorkspace; const AChecks: IMcpTextChecks;
-      const AImpactOptions: TImpactOptionsProvider; const ARoot: string);
+    /// <summary>Prüfung über AWorkspace im Ordner ARoot mit den Compiler-Regeln aus AChecks.</summary>
+    constructor Create(const AWorkspace: IMcpWorkspace; const AChecks: IMcpTextChecks; const ARoot: string);
     destructor Destroy; override;
     /// <inheritdoc/>
     function Check: TMcpMergeRiskCheck;
@@ -39,10 +36,10 @@ uses
 { TMcpMergeRiskChecksProvider }
 
 constructor TMcpMergeRiskChecksProvider.Create(const AWorkspace: IMcpWorkspace; const AChecks: IMcpTextChecks;
-  const AImpactOptions: TImpactOptionsProvider; const ARoot: string);
+  const ARoot: string);
 begin
   inherited Create;
-  FCode := TMcpWorkspaceTools.NewCode(AWorkspace, AImpactOptions);
+  FCode := TMcpWorkspaceTools.NewCode(AWorkspace, ARoot);
   // Ohne den MCP-Dienst setzt sie sonst niemand; die Werkzeuge nehmen sie je Aufruf aus dem Arbeitsbereich.
   FCode.Namespaces := AWorkspace.Namespaces;
   FCheck := TMcpMergeRiskChecks.CheckOf(FCode, AWorkspace.Index,

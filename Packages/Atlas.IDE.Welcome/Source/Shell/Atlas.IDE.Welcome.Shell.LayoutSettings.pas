@@ -22,7 +22,8 @@ uses
   Atlas.Text.TestSeam,
   Atlas.Plugin.Settings.Values,
   Atlas.IDE.Welcome.Page.Contract,
-  Atlas.IDE.Welcome.Page.Contract.Layouts;
+  Atlas.IDE.Welcome.Page.Contract.Layouts,
+  Atlas.IDE.Welcome.Page.Contract.SettingsPage;
 
 type
   /// <summary>Ein Atlas-Bereich, der sich anordnen und ausblenden lässt.</summary>
@@ -36,6 +37,8 @@ type
 
   TAtlasWelcomeCustomizing = class
   public
+    /// <summary>Regeln für eine neue Optionsseite, mit eigener Tabelle „Eigene Kacheln“.</summary>
+    class function SettingsRules: TAtlasWelcomeSettingsRules; static;
     /// <summary>Alle Atlas-Bereiche in der Reihenfolge des Atlas-Layouts (ohne Kopf, Suchfeld und „Atlas“).
     /// </summary>
     class function Catalog: TArray<TAtlasWelcomeCatalogItem>; static;
@@ -100,6 +103,20 @@ begin
 end;
 
 { TAtlasWelcomeCustomizing }
+
+class function TAtlasWelcomeCustomizing.SettingsRules: TAtlasWelcomeSettingsRules;
+begin
+  Result.Layouts := TAtlasPageRules.Layouts;
+  Result.Board := TAtlasPageRules.Board;
+  Result.Trends := TAtlasPageRules.Trends;
+  Result.QuickActions := TAtlasPageRules.QuickActions;
+  Result.OwnTiles := TAtlasPageRules.NewOwnTileTable;
+  Result.SettingOf :=
+    function(const AId: string): string
+    begin
+      Result := SettingOf(AId);
+    end;
+end;
 
 class function TAtlasWelcomeCustomizing.Catalog: TArray<TAtlasWelcomeCatalogItem>;
 begin
