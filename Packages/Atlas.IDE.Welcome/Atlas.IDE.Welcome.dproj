@@ -236,11 +236,7 @@
         <DCCReference Include="Source\Shell\Atlas.IDE.Welcome.Shell.Settings.pas"/>
         <DCCReference Include="Source\Features\Page\Contract\Atlas.IDE.Welcome.Page.Contract.Rules.pas"/>
         <DCCReference Include="Source\Features\Page\Providers\Atlas.IDE.Welcome.Page.Providers.Rules.pas"/>
-<<<<<<< HEAD
         <DCCReference Include="Source\Features\Page\Providers\Atlas.IDE.Welcome.Page.Providers.OwnTileTable.pas"/>
-=======
-        <DCCReference Include="Source\Core\Atlas.IDE.Welcome.Core.OwnTileTable.pas"/>
->>>>>>> origin/Prepare/v2.6.0
         <DCCReference Include="Source\Features\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.OwnTileTexts.pas"/>
         <DCCReference Include="Source\Features\Page\Internals\Atlas.IDE.Welcome.Page.Internals.OwnTileInput.pas"/>
         <DCCReference Include="Source\Features\Page\Hosting\Atlas.IDE.Welcome.Page.Hosting.OwnTileQuery.pas"/>

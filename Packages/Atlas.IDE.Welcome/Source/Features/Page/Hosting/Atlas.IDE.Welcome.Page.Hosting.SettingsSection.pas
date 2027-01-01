@@ -235,6 +235,7 @@ uses
   Vcl.Dialogs,
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.CiBuild.Contract,
+  Atlas.IDE.Welcome.Page.Contract.PageRules,
   Atlas.IDE.Welcome.Page.Hosting.QuickActions.Texts,
   Atlas.IDE.Welcome.Page.Hosting.Trends,
   Atlas.Vcl.Options.RowButton;
