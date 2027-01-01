@@ -23,6 +23,8 @@ type
     [Test]
     procedure DropsEditsOfOwnProject;
     [Test]
+    procedure ForFileHoldsOneFile;
+    [Test]
     procedure WithoutProjectDropsProjectFiles;
     /// <summary>Kodierung für eine Datei (#4005), ohne Groß- und Kleinschreibung.</summary>
     [Test]
@@ -185,6 +187,20 @@ begin
   Result.Files[0].FileName := 'C:\P\A.pas';
   Result.Files[1].FileName := 'C:\P\App.dproj';
   Result.Files[2].FileName := 'C:\P\App.dpr';
+end;
+
+procedure TLspWorkspaceEditTests.ForFileHoldsOneFile;
+var
+  mChange: TLspTextEdit;
+  mEdit: TLspWorkspaceEdit;
+begin
+  mChange := Default(TLspTextEdit);
+  mChange.NewText := 'x';
+  mEdit := TLspEdits.ForFile('C:\P\A.pas', TArray<TLspTextEdit>.Create(mChange));
+  Assert.AreEqual(1, Integer(Length(mEdit.Files)));
+  Assert.AreEqual('C:\P\A.pas', mEdit.Files[0].FileName);
+  Assert.AreEqual(1, mEdit.EditCount);
+  Assert.AreEqual('x', mEdit.Files[0].Edits[0].NewText);
 end;
 
 procedure TLspWorkspaceEditTests.WithoutProjectDropsProjectFiles;

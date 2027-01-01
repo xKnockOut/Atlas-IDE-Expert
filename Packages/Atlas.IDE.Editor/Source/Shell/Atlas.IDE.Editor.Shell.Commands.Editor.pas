@@ -22,37 +22,16 @@
 ///   atlas.moveMember (#675) öffnen ihren Dialog, atlas.invertBoolean (#715) und
 ///   atlas.promoteVariable (#668) fragen einen Namen, alle anderen gehen als
 ///   workspace/executeCommand an den Server.
-/// - Auswahl erweitern und verkleinern (textDocument/selectionRange).
-/// - Gehe zu Typdefinition (textDocument/typeDefinition); Gehe zu
-///   Implementierung liegt im Ergebnisfenster (#400).
-/// - Zwischen Deklaration und Implementierung wechseln (#775): ohne Server,
-///   direkt aus dem Puffer (Atlas.Text.PascalScan.MethodToggle).
-/// - Qualifizierten Namen kopieren (atlas.server.qualifiedName, #128).
-/// - Zwischen Unit und Testunit wechseln (atlas.server.testUnit, #189): öffnet
-///   das Gegenstück; fehlt die Testunit, legt das Edit des Servers sie an und
-///   trägt sie ins Testprojekt ein (#274), danach wird sie geöffnet.
-/// - Formatieren (#43): ganze Datei (textDocument/formatting) bzw. die Zeilen
-///   der Auswahl (textDocument/rangeFormatting), ein Rückgängig-Schritt.
-/// - Schnellbefehle mit „/“ nach Enter (#293) und ///-Gerüste (#88): Nach jeder
-///   Änderung im Editor prüft TAtlasSlashTrigger die Cursorzeile; passt sie,
-///   geht textDocument/onTypeFormatting an den Server, und zwar nach der
-///   Nachrichtenverarbeitung (ForceQueue), nie im Notifier selbst. Das
-///   eingesetzte Gerüst füllt der Platzhalter-Modus der Vervollständigung
-///   (OnPlaceholders, setzt die Composition); über einer Methodenimplementierung
-///   steht es an der Deklaration in der Klasse.
+/// - Gehe zu Implementierung liegt im Ergebnisfenster (#400).
 /// - „Element ausblenden …“ (#628): Menü zum gezeichneten Element an der Stelle
 ///   des Rechtsklicks bzw. in der Zeile der Schreibmarke (TAtlasIdeHide).
-/// - Nächster bzw. vorheriger Befund in der oberen Datei (#509): alle Atlas-
-///   Diagnosen der Datei aus OnProblemsOf (setzt die Composition aus dem
-///   Problemspeicher), am Ende wieder von vorn; ohne Server.
-///   Ist das Fenster „Atlas-Prüfung“ sichtbar, geht es durch dessen gefilterte
-///   Liste (OnStepList, #909), auch in andere Dateien.
+/// Auswahl, Sprünge und qualifizierter Name, Formatieren (#43), Schnellbefehle mit „/“ samt ///-Gerüsten (#293, #88)
+/// und der Wechsel zur Testunit (#189) liegen in den Features Selection, Navigation, Formatting, SlashCommands und
+/// TestUnitLens.
 /// Vor jeder Anfrage bekommt der Server den aktuellen Text der Datei.
 /// Meldungen nur als Zeile in der Meldungsansicht, nie als Dialog.
 /// Aufgeteilt (Vorfahren je eine Unit): EditorContext (Stand, obere Ansicht),
-/// EditorSelection (Auswahl, Sprünge), EditorServer (Anfragen an den Server,
-/// Schnellbefehle), EditorActions (Code-Aktionen, Client-Befehle in
-/// ClientCommands); das Kontextmenü füllt EditorMenu.</remarks>
+/// EditorActions (Code-Aktionen, Client-Befehle in ClientCommands); das Kontextmenü füllt EditorMenu.</remarks>
 unit Atlas.IDE.Editor.Shell.Commands.Editor;
 
 interface
@@ -216,7 +195,7 @@ begin
   TAtlasGuard.Run(TAtlasFeature.SlashCommands,
     procedure
     begin
-      TAtlasIdeEditorCommands.EditorModified(mView);
+      TAtlasEditorFeatureActions.RunView(TAtlasEditorFeatureActions.SlashCommands.EditorModified, mView);
     end);
   // Zeilenumbruch für Kommentar und Muster fortsetzen (#696, #671), unabhängig von den Schrägstrich-Befehlen;
   // ein sichtbarer Mustervorschlag verschwindet mit jeder Änderung.
@@ -290,10 +269,6 @@ var
   mEditors: IOTAEditorServices;
 begin
   FView := TAtlasEditorCommandView.Create(ASessionOf, AMessage);
-  FLastSlash := '';
-  FSlashRetries := 0;
-  FSlashPending := False;
-  FAnchorFile := '';
   FNotifierIndex := -1;
   FContextMenu := TAtlasIdeContextMenu.Create;
   TAtlasEditorMenu.Fill(FContextMenu);
@@ -317,12 +292,9 @@ begin
   FNotifierIndex := -1;
   FNotifier := nil;
   // Wartet eine laufende Anfrage ab und verwirft ihre Antwort.
-  FreeAndNil(FSlashRequest);
   FreeAndNil(FActionRequest);
-  FreeAndNil(FTestUnitRequest);
   FreeAndNil(FContextMenu);
   FView := Default(TAtlasEditorCommandView);
-  FProblemsOf := nil;
   FOnPlaceholders := nil;
   FOnSignatureHelp := nil;
   FOnUnitRelations := nil;

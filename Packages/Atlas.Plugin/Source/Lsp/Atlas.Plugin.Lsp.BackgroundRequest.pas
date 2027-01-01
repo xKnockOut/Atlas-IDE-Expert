@@ -43,6 +43,20 @@ type
     procedure Kill;
   end;
 
+  /// <summary>Marke eines Besitzers; lebt bis Kill. Auch für Besitzer, die selbst etwas in den Hauptthread einreihen
+  /// und vor dessen Ausführung freigegeben werden können.</summary>
+  TAtlasRequestAlive = class(TInterfacedObject, IAtlasRequestAlive)
+  private
+    FAlive: Boolean;
+  public
+    /// <summary>Lebende Marke.</summary>
+    constructor Create;
+    /// <inheritdoc/>
+    function Alive: Boolean;
+    /// <inheritdoc/>
+    procedure Kill;
+  end;
+
   TAtlasBackgroundRequest = class
   private
     FFeature: TAtlasFeature;
@@ -99,30 +113,20 @@ uses
   Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Lsp.Client;
 
-type
-  TRequestAlive = class(TInterfacedObject, IAtlasRequestAlive)
-  private
-    FAlive: Boolean;
-  public
-    constructor Create;
-    function Alive: Boolean;
-    procedure Kill;
-  end;
+{ TAtlasRequestAlive }
 
-{ TRequestAlive }
-
-constructor TRequestAlive.Create;
+constructor TAtlasRequestAlive.Create;
 begin
   inherited Create;
   FAlive := True;
 end;
 
-function TRequestAlive.Alive: Boolean;
+function TAtlasRequestAlive.Alive: Boolean;
 begin
   Result := FAlive;
 end;
 
-procedure TRequestAlive.Kill;
+procedure TAtlasRequestAlive.Kill;
 begin
   FAlive := False;
 end;
@@ -133,7 +137,7 @@ constructor TAtlasBackgroundRequest.Create(AFeature: TAtlasFeature);
 begin
   inherited Create;
   FFeature := AFeature;
-  FAlive := TRequestAlive.Create;
+  FAlive := TAtlasRequestAlive.Create;
   FWorkers := TAtlasWorkerSlot.Create(HInstance);
 end;
 
@@ -158,7 +162,7 @@ begin
   FAlive.Kill;
   FWorkers.Stop(TAtlasWorkerSlot.cWaitForever);
   // Die nächste Anfrage bekommt eine eigene Marke; der verworfene Abschluss hält die alte.
-  FAlive := TRequestAlive.Create;
+  FAlive := TAtlasRequestAlive.Create;
   FBusy := False;
 end;
 

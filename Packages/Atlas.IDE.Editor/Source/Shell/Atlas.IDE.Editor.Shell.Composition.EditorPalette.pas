@@ -65,22 +65,52 @@ end;
 
 procedure NextProblem;
 begin
-  TAtlasIdeEditorCommands.StepProblem(True);
+  TAtlasEditorFeatureActions.Navigation.RunStepProblem(True);
 end;
 
 procedure PreviousProblem;
 begin
-  TAtlasIdeEditorCommands.StepProblem(False);
+  TAtlasEditorFeatureActions.Navigation.RunStepProblem(False);
+end;
+
+/// <summary>Auswahl um einen Schritt erweitern (#399).</summary>
+procedure ExpandSelection;
+begin
+  TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.Selection.Expand);
+end;
+
+/// <summary>Auswahl um einen Schritt verkleinern.</summary>
+procedure ShrinkSelection;
+begin
+  TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.Selection.Shrink);
+end;
+
+/// <summary>Gehe zu Typdefinition (#399).</summary>
+procedure GoToTypeDefinition;
+begin
+  TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.Navigation.TypeDefinition);
+end;
+
+/// <summary>Deklaration ⇄ Implementierung (#775).</summary>
+procedure ToggleMethod;
+begin
+  TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.Navigation.ToggleMethod);
 end;
 
 procedure CopyQualifiedName;
 begin
-  TAtlasIdeEditorCommands.CopyQualifiedName(False);
+  TAtlasEditorFeatureActions.Navigation.RunCopyQualifiedName(False);
 end;
 
 procedure CopyQualifiedNameParams;
 begin
-  TAtlasIdeEditorCommands.CopyQualifiedName(True);
+  TAtlasEditorFeatureActions.Navigation.RunCopyQualifiedName(True);
+end;
+
+/// <summary>Zwischen Unit und Testunit wechseln (#189).</summary>
+procedure SwitchTestUnit;
+begin
+  TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.TestUnits.Switch);
 end;
 
 /// <summary>Ausblenden am Element (#628) über die Befehle des Features.</summary>
@@ -100,13 +130,13 @@ begin
   // Nächster/vorheriger Befund (#509).
   AList.Add('Atlas.NextProblem', TAtlasTextId.ProblemNextCommand, NextProblem);
   AList.Add('Atlas.PreviousProblem', TAtlasTextId.ProblemPreviousCommand, PreviousProblem);
-  AList.Add('Atlas.ExpandSelection', TAtlasTextId.EditorExpand, TAtlasIdeEditorCommands.ExpandSelection);
-  AList.Add('Atlas.ShrinkSelection', TAtlasTextId.EditorShrink, TAtlasIdeEditorCommands.ShrinkSelection);
-  AList.Add('Atlas.TypeDefinition', TAtlasTextId.EditorTypeDefinition, TAtlasIdeEditorCommands.GoToTypeDefinition);
-  AList.Add('Atlas.ToggleMethod', TAtlasTextId.EditorMethodToggle, TAtlasIdeEditorCommands.ToggleMethod);
+  AList.Add('Atlas.ExpandSelection', TAtlasTextId.EditorExpand, ExpandSelection);
+  AList.Add('Atlas.ShrinkSelection', TAtlasTextId.EditorShrink, ShrinkSelection);
+  AList.Add('Atlas.TypeDefinition', TAtlasTextId.EditorTypeDefinition, GoToTypeDefinition);
+  AList.Add('Atlas.ToggleMethod', TAtlasTextId.EditorMethodToggle, ToggleMethod);
   AList.Add('Atlas.CopyQualifiedName', TAtlasTextId.EditorCopyQualified, CopyQualifiedName);
   AList.Add('Atlas.CopyQualifiedNameParams', TAtlasTextId.EditorCopyQualifiedParams, CopyQualifiedNameParams);
-  AList.Add('Atlas.SwitchTestUnit', TAtlasTextId.EditorTestUnit, TAtlasIdeEditorCommands.SwitchTestUnit);
+  AList.Add('Atlas.SwitchTestUnit', TAtlasTextId.EditorTestUnit, SwitchTestUnit);
 end;
 
 /// <summary>Verlauf der lernenden Gewichtung (#418) leeren.</summary>

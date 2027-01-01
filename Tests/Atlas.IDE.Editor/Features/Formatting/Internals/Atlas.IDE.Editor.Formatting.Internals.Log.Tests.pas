@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Editor.Core.FormatLog.Tests;
+﻿unit Atlas.IDE.Editor.Formatting.Internals.Log.Tests;
 
 // Tests für die Protokollzeilen beim Formatieren (#43): Zustand des Blocks,
 // gesendeter Bereich, Zeilen der Antwort, Änderungen außerhalb der Markierung
@@ -36,7 +36,7 @@ uses
   System.SysUtils,
   Atlas.Plugin.Lsp.TextChanges,
   Atlas.Plugin.Lsp.WorkspaceEdits,
-  Atlas.IDE.Editor.Core.FormatLog;
+  Atlas.IDE.Editor.Formatting.Internals.Log;
 
 function Edit(AStartLine, AEndLine, AEndCharacter: Integer): TLspTextEdit;
 begin

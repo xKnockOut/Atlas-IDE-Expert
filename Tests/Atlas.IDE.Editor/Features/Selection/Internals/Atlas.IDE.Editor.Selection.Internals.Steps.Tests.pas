@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Editor.Core.SelectionSteps.Tests;
+﻿unit Atlas.IDE.Editor.Selection.Internals.Steps.Tests;
 
 // Tests für „Auswahl erweitern/verkleinern“ (#399): Schritte in der Kette der Bereiche und die Stelle der Abfrage.
 
@@ -24,7 +24,7 @@ implementation
 
 uses
   Atlas.Plugin.Lsp.TextChanges,
-  Atlas.IDE.Editor.Core.SelectionSteps;
+  Atlas.IDE.Editor.Selection.Internals.Steps;
 
 function Chain: TArray<TLspRange>;
 begin

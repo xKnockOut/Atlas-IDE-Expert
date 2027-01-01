@@ -1,8 +1,8 @@
 ﻿/// <summary>Markierung suchen: nächstes bzw. vorheriges Vorkommen des markierten Textes (F3, Umschalt+F3).</summary>
 /// <remarks>
-/// Ohne Open Tools API; der Befehl steht in Atlas.IDE.Editor.Shell.Commands.EditorSelection. Gesucht wird ohne
+/// Ohne Open Tools API; der Befehl steht in Atlas.IDE.Editor.Selection.Hosting.Commands. Gesucht wird ohne
 /// Beachtung der Groß-/Kleinschreibung; am Dateiende bzw. -anfang geht es von der anderen Seite weiter.</remarks>
-unit Atlas.IDE.Editor.Core.SelectionSearch;
+unit Atlas.IDE.Editor.Selection.Internals.Search;
 
 interface
 

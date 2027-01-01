@@ -1,4 +1,4 @@
-﻿/// <summary>Oberflächentexte der Code Lens zur Testunit (#189) auf Deutsch und Englisch.</summary>
+﻿/// <summary>Texte der Code Lens zur Testunit und des Wechsels dorthin (#189) auf Deutsch und Englisch.</summary>
 /// <remarks>Die Sprache bestimmt `TAtlasStrings.Language`; jeder Aufruf liest sie neu. Gemeinsame Texte bleiben in
 /// `Atlas.Plugin.Localization.Strings`.</remarks>
 unit Atlas.IDE.Editor.TestUnitLens.Hosting.Texts;
@@ -9,7 +9,7 @@ interface
 
 type
   TAtlasTestUnitLensTextId = (
-    TestUnitLensTest, TestUnitLensUnit);
+    TestUnitLensTest, TestUnitLensUnit, TestUnitNone);
 
   TAtlasTestUnitLensTexts = class
   public
@@ -28,9 +28,11 @@ uses
 const
   cTexts: array[TAtlasLanguage, TAtlasTestUnitLensTextId] of string = (
     ('→ Testunit %s',
-     '→ Unit %s'),
+     '→ Unit %s',
+     'Keine Testunit: %s'),
     ('→ Test unit %s',
-     '→ Unit %s'));
+     '→ Unit %s',
+     'No test unit: %s'));
 
 { TAtlasTestUnitLensTexts }
 

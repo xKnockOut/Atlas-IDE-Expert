@@ -45,7 +45,7 @@ uses
   Atlas.IDE.Base.Shell.Session.Editors,
   Atlas.IDE.Editor.Adapters.EditorContributions,
   Atlas.IDE.Editor.Adapters.EditorCommands,
-  Atlas.IDE.Editor.Shell.Commands.Editor,
+  Atlas.IDE.Editor.Shell.Commands.FeatureActions,
   Atlas.IDE.Editor.Shell.Composition.EditorAppearance,
   Atlas.IDE.Editor.Shell.Composition.EditorDrawing,
   Atlas.IDE.Editor.Shell.Composition.CompletionStores,
@@ -108,17 +108,17 @@ begin
   Result.QualifiedNameHere :=
     function(out AName: string): Boolean
     begin
-      Result := TAtlasIdeEditorCommands.QualifiedNameHere(AName);
+      Result := TAtlasEditorFeatureActions.Navigation.RunQualifiedNameHere(AName);
     end;
   Result.TryFindSelection :=
     function(ABackward: Boolean): Boolean
     begin
-      Result := TAtlasIdeEditorCommands.TryFindSelection(ABackward);
+      Result := TAtlasEditorFeatureActions.Selection.RunTryFind(ABackward);
     end;
   Result.OpenTestUnitFor :=
     procedure(const AFileName: string)
     begin
-      TAtlasIdeEditorCommands.TestUnitFor(AFileName);
+      TAtlasEditorFeatureActions.TestUnits.RunOpenFor(AFileName);
     end;
 end;
 

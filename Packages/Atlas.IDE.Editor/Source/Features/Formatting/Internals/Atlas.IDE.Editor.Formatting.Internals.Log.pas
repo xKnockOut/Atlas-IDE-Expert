@@ -7,13 +7,12 @@
 /// Anonym: nur Zahlen, weder Dateiname noch Quelltext. Zeilen 1-basiert wie im
 /// Editor; ein Bereich, der am Anfang einer Zeile endet, schließt diese Zeile
 /// nicht ein (wie beim Server, Editing.Adapters.Formatting).</remarks>
-unit Atlas.IDE.Editor.Core.FormatLog;
+unit Atlas.IDE.Editor.Formatting.Internals.Log;
 
 interface
 
 uses
-  Atlas.Plugin.Lsp.TextChanges,
-  Atlas.Plugin.Lsp.WorkspaceEdits;
+  Atlas.Plugin.Lsp.Contract;
 
 type
   /// <summary>Texte fürs Protokoll beim Formatieren; nur Zahlen.</summary>

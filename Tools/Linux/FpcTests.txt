@@ -127,8 +127,8 @@ Atlas.Common.Testing.AffectedTests.Tests
 # Atlas.Core.Documentation
 Atlas.Plugin.Documentation.Tests
 # Atlas.Core.Editor
-Atlas.IDE.Editor.Core.SelectionSearch.Tests
-Atlas.IDE.Editor.Core.SelectionSteps.Tests
+Atlas.IDE.Editor.Selection.Internals.Search.Tests
+Atlas.IDE.Editor.Selection.Internals.Steps.Tests
 Atlas.IDE.Editor.Framework.Typing.SlashTrigger.Tests
 # Atlas.Core.Notifications
 Atlas.Plugin.Notifications.Tests
@@ -241,7 +241,11 @@ Atlas.IDE.Designer.Forms.Internals.Scale.Tests
 Atlas.IDE.Designer.Forms.Internals.Similar.Tests
 Atlas.IDE.Designer.Forms.Internals.Usages.Tests
 # Atlas.IDE.Editor
-Atlas.IDE.Editor.Core.FormatLog.Tests
+Atlas.IDE.Editor.Formatting.Internals.Log.Tests
+Atlas.IDE.Editor.Formatting.Providers.Log.Tests
+Atlas.IDE.Editor.Formatting.Hosting.Texts.Tests
+Atlas.IDE.Editor.SlashCommands.Hosting.Texts.Tests
+Atlas.IDE.Editor.TestUnitLens.Contract.Tests
 Atlas.IDE.Editor.Hover.Internals.Declaration.Tests
 Atlas.IDE.Editor.Hover.Internals.Response.Tests
 Atlas.IDE.Editor.Hover.Hosting.Items.Tests
@@ -254,7 +258,10 @@ Atlas.IDE.Editor.Overview.Hosting.MinimapModel.Tests
 Atlas.IDE.Editor.Overview.Internals.MinimapPlan.Tests
 Atlas.IDE.Editor.Overview.Providers.MinimapPlan.Tests
 Atlas.IDE.Editor.Reassigned.Internals.Marks.Tests
-Atlas.IDE.Editor.Core.JumpToMatch.Tests
+Atlas.IDE.Editor.Navigation.Internals.JumpToMatch.Tests
+Atlas.IDE.Editor.Navigation.Providers.MatchJump.Tests
+Atlas.IDE.Editor.Navigation.Hosting.Texts.Tests
+Atlas.IDE.Editor.Selection.Providers.Rules.Tests
 Atlas.IDE.Editor.Signature.Internals.Format.Tests
 Atlas.IDE.Editor.Signature.Internals.HintText.Tests
 Atlas.IDE.Editor.Signature.Internals.ServerAnswer.Tests

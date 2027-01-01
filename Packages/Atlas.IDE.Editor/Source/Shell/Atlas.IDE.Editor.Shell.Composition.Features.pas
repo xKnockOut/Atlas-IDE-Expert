@@ -283,16 +283,6 @@ begin
   Result.Snippets := EditorSnippetLibrary;
 end;
 
-/// <summary>Klick auf die Testunit-Lens (#189): zwischen Unit und Testunit wechseln.</summary>
-function SwitchTestUnit: TProc;
-begin
-  Result :=
-    procedure
-    begin
-      TAtlasIdeEditorCommands.SwitchTestUnit;
-    end;
-end;
-
 function FeatureFactories(const AHooks: TAtlasCodeInsightEditorHooks): TAtlasEditorFeatureFactories;
 begin
   Result.NewCompletion := TAtlasCompletionParts.FeatureFactory(CompletionParts(AHooks));
@@ -303,7 +293,7 @@ begin
   Result.NewTestUnitLens :=
     function(const ASession: TFunc<TLspSession>; const ARun: TAtlasLensCommandProc): TObject
     begin
-      Result := TAtlasTestUnitLensComposition.NewLens(ASession, ARun, TAtlasEditorElements.Proxy, SwitchTestUnit());
+      Result := TAtlasTestUnitLensComposition.NewLens(ASession, ARun, TAtlasEditorElements.Proxy);
     end;
 end;
 

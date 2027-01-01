@@ -192,8 +192,32 @@ begin
     function: Boolean
     begin
       Result := TAtlasNavigationCommands.TryExitPointJump(ABackward) or
-        TAtlasIdeEditorCommands.TryFindSelection(ABackward);
+        TAtlasEditorFeatureActions.Selection.RunTryFind(ABackward);
     end;
+end;
+
+/// <summary>Auswahl um einen Schritt erweitern (#399).</summary>
+procedure ExpandSelection;
+begin
+  TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.Selection.Expand);
+end;
+
+/// <summary>Auswahl um einen Schritt verkleinern.</summary>
+procedure ShrinkSelection;
+begin
+  TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.Selection.Shrink);
+end;
+
+/// <summary>Gehe zu Typdefinition (#399).</summary>
+procedure GoToTypeDefinition;
+begin
+  TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.Navigation.TypeDefinition);
+end;
+
+/// <summary>Deklaration ⇄ Implementierung (#775); False gibt die Taste an die IDE.</summary>
+function TryToggleMethod: Boolean;
+begin
+  Result := TAtlasEditorFeatureActions.Attempt(TAtlasEditorFeatureActions.Navigation.TryToggleMethod);
 end;
 
 /// <summary>Nächster bzw. vorheriger Befund (#509).</summary>
@@ -202,7 +226,7 @@ begin
   Result :=
     procedure
     begin
-      TAtlasIdeEditorCommands.StepProblem(AForward);
+      TAtlasEditorFeatureActions.Navigation.RunStepProblem(AForward);
     end;
 end;
 
@@ -218,6 +242,18 @@ begin
   end;
 end;
 
+/// <summary>Zwischen Unit und Testunit wechseln (#189).</summary>
+procedure SwitchTestUnit;
+begin
+  TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.TestUnits.Switch);
+end;
+
+/// <summary>Obere Datei formatieren (#43).</summary>
+procedure FormatCode;
+begin
+  TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.Formatting.FormatCode);
+end;
+
 { TAtlasEditingKeys }
 
 class procedure TAtlasEditingKeys.AddBasics(const AKeys: IAtlasEditorKeySink; const ASettings: TAtlasPluginSettings);
@@ -225,13 +261,13 @@ begin
   AKeys.AddKey(TAtlasFeature.EditorCommands, ASettings.ActionsKey, Text(TAtlasTextId.EditorActions),
     TAtlasIdeEditorCommands.CodeActions);
   AKeys.AddKey(TAtlasFeature.EditorCommands, ASettings.ExpandKey, Text(TAtlasTextId.EditorExpand),
-    TAtlasIdeEditorCommands.ExpandSelection);
+    ExpandSelection);
   AKeys.AddKey(TAtlasFeature.EditorCommands, ASettings.ShrinkKey, Text(TAtlasTextId.EditorShrink),
-    TAtlasIdeEditorCommands.ShrinkSelection);
+    ShrinkSelection);
   AKeys.AddKey(TAtlasFeature.EditorCommands, ASettings.ImplementationKey, Text(TAtlasTextId.MenuImplementations),
     TAtlasResultsCommands.FindImplementations);
   AKeys.AddKey(TAtlasFeature.EditorCommands, ASettings.TypeDefinitionKey, Text(TAtlasTextId.EditorTypeDefinition),
-    TAtlasIdeEditorCommands.GoToTypeDefinition);
+    GoToTypeDefinition);
 end;
 
 class procedure TAtlasEditingKeys.AddChecks(const AKeys: IAtlasEditorKeySink; const ASettings: TAtlasPluginSettings);
@@ -240,9 +276,9 @@ begin
   if ASettings.MethodToggle then
   begin
     AKeys.AddAttemptKey(TAtlasFeature.EditorCommands, ASettings.MethodToggleUpKey,
-      Text(TAtlasTextId.EditorMethodToggle), TAtlasIdeEditorCommands.TryToggleMethod);
+      Text(TAtlasTextId.EditorMethodToggle), TryToggleMethod);
     AKeys.AddAttemptKey(TAtlasFeature.EditorCommands, ASettings.MethodToggleDownKey,
-      Text(TAtlasTextId.EditorMethodToggle), TAtlasIdeEditorCommands.TryToggleMethod);
+      Text(TAtlasTextId.EditorMethodToggle), TryToggleMethod);
   end;
   // Ausblenden am Element (#628): mit Rückfall, ohne Element behält die IDE die Taste (Strg+. = IDE Insight).
   if ASettings.HideElementKey <> 0 then
@@ -271,7 +307,7 @@ begin
       TAtlasProblemsCommands.CheckFileNow);
   end;
   AKeys.AddKey(TAtlasFeature.EditorCommands, ASettings.TestUnitKey, Text(TAtlasTextId.EditorTestUnit),
-    TAtlasIdeEditorCommands.SwitchTestUnit);
+    SwitchTestUnit);
   // Abschnittssprünge der Editorleiste (#1101); Vorgabe ohne Taste, auch ohne die Leiste.
   AKeys.AddKey(TAtlasFeature.EditorToolbar, ASettings.GotoInterfaceKey, Text(TAtlasTextId.GotoInterfaceCommand),
     TAtlasEditorFeatureActions.ToolbarGotoInterface);
@@ -285,7 +321,7 @@ begin
   if ASettings.FormatCode then
   begin
     AKeys.AddKey(TAtlasFeature.EditorCommands, ASettings.FormatCodeKey, Text(TAtlasTextId.FormatCodeCommand),
-      TAtlasIdeEditorCommands.FormatCode);
+      FormatCode);
   end;
   // Blockkommentar umschalten (#703): aus = Kürzel frei.
   if ASettings.ToggleBlockComment then

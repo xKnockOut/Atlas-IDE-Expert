@@ -31,7 +31,7 @@ uses
   System.SysUtils,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Localization.Strings,
-  Atlas.IDE.Editor.Shell.Commands.Editor,
+  Atlas.IDE.Editor.Shell.Commands.FeatureActions,
   Atlas.IDE.Editor.Adapters.Workbench;
 
 function Text(AId: TAtlasTextId): string;
@@ -45,7 +45,7 @@ begin
   Result :=
     procedure
     begin
-      TAtlasIdeEditorCommands.JumpToMatch(ASelect);
+      TAtlasEditorFeatureActions.Navigation.RunJumpToMatch(ASelect);
     end;
 end;
 
