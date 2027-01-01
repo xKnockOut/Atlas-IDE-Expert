@@ -65,7 +65,8 @@ type
   TAtlasModuleHost = class
   public
     /// <summary>Initialisierung der Kompositions-Unit des Moduls AId: meldet es mit AEnter an und hält beide Methoden
-    /// für IAtlasModuleCycle, wenn Base das Modul zulässt.</summary>
+    /// für IAtlasModuleCycle, wenn Base das Modul zulässt. Ein Fehler von AEnter steht danach im Protokoll und geht
+    /// weiter: Die IDE entlädt das Package dann und meldet nur, dass es nicht geladen wurde.</summary>
     class procedure Load(const AId: string; const AEnter: TFunc<Boolean>; const ALeave: TProc); static;
     /// <summary>Finalisierung der Kompositions-Unit des Moduls AId: vergisst seine Methoden, meldet es mit ALeave ab
     /// und beendet eine Beobachtung seines Packages AInstance (das HInstance des Moduls).</summary>
@@ -121,6 +122,7 @@ uses
 const
   cLogContractMismatch = 'Module %s: contract version of Base does not match, not registered';
   cLogProductMismatch = 'Module %s: built for another Atlas version than Base, not registered';
+  cLogRegisterFailed = 'Module %s not registered, its package is not loaded: %s';
   cLogUnregisterFailed = 'Module %s not unregistered cleanly: %s';
   cLogReleaseFailed = 'Module $%x: releasing its callbacks in Base failed: %s';
 
@@ -141,7 +143,15 @@ end;
 
 class procedure TAtlasModuleHost.Load(const AId: string; const AEnter: TFunc<Boolean>; const ALeave: TProc);
 begin
-  TAtlasModuleEntries.Load(AId, AEnter, ALeave);
+  try
+    TAtlasModuleEntries.Load(AId, AEnter, ALeave);
+  except
+    on E: Exception do
+    begin
+      TAtlasGuard.Log(Format(cLogRegisterFailed, [AId, TAtlasGuard.ErrorText(E)], TFormatSettings.Invariant));
+      raise;
+    end;
+  end;
 end;
 
 class procedure TAtlasModuleHost.Unload(const AId: string; AInstance: HMODULE; const ALeave: TProc);

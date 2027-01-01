@@ -217,6 +217,8 @@ end;
 
 procedure StartLog;
 begin
+  // Läuft Base schon, startet das Teil beim Bereitstellen, also vor PrepareLog in der Composition.
+  PrepareLog;
   ApplyLogSettings;
   GLogView := TAtlasIdeAssistantsLogView.Create(GAccess.LogAccess(TAtlasAssistantsIdeAccess.Services,
     TAtlasAssistantsShellStrings.Text(TAtlasAssistantsShellTextId.UndoActionRevert),
