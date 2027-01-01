@@ -30,7 +30,7 @@ end;
 
 class function TTestMcpRuntime.Over(const AServices: TMcpServices; const AHost: TMcpHost): TMcpRuntime;
 begin
-  Result := TMcpRuntime.Create(AHost, AServices.Group.UsesGraph, AServices.ImpactOptions());
+  Result := TMcpRuntime.Create(AHost);
 end;
 
 end.

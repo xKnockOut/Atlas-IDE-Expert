@@ -50,6 +50,7 @@ uses
   Atlas.Common.JsonRpc.Dispatcher,
   Atlas.Common.JsonRpc.Connection,
   Atlas.Common.JsonRpc.CurrentRequest,
+  Atlas.Common.JsonRpc.Contract.Outgoing,
   Atlas.Common.JsonRpc.Outgoing,
   Atlas.Common.JsonRpc.Providers.LineTransport,
   Atlas.Common.JsonRpc.RecentMessages,
@@ -242,19 +243,16 @@ begin
     ALogger);
 end;
 
-/// <summary>MCP-Dienst mit der Umgebung aus AServices; meldet seine Methoden an ADispatcher an. In eigener Routine,
-/// damit die Umgebung mit ihr endet und nichts über die Gruppe hinaus lebt.</summary>
-function NewService(const AHost: TMcpHost; const AServices: TMcpServices; ADispatcher: TJsonRpcDispatcher;
-  const AOutgoing: IJsonRpcOutgoing): IMcpService;
+/// <summary>MCP-Dienst mit der Umgebung AHost und eigenen Anfragen über AOutgoing; meldet seine Methoden an ADispatcher
+/// an. In eigener Routine, damit die Umgebung mit ihr endet und nichts über die Gruppe hinaus lebt.</summary>
+function NewService(const AHost: TMcpHost; ADispatcher: TJsonRpcDispatcher; const AOutgoing: IJsonRpcOutgoing):
+  IMcpService;
 var
-  mParts: TMcpServiceParts;
+  mHost: TMcpHost;
 begin
-  mParts := Default(TMcpServiceParts);
-  mParts.Dispatcher := ADispatcher;
-  mParts.Outgoing := AOutgoing;
-  mParts.UsesGraph := AServices.Group.UsesGraph;
-  mParts.ImpactOptionsFor := AServices.ImpactOptions();
-  Result := TMcpServiceProvider.Create(AHost, mParts);
+  mHost := AHost;
+  mHost.Outgoing := AOutgoing;
+  Result := TMcpServiceProvider.Create(mHost, ADispatcher);
 end;
 
 /// <summary>Umgebung des Dienstes: wartet vor Werkzeugaufrufen auf ALoading und gibt den Namen des Clients weiter.
@@ -308,7 +306,7 @@ begin
     mCrashCases := AttachCrashCases(mDispatcher, mServices, ALogger);
     DescribeActivity(mDispatcher, mServices, ALogger);
     mLoading := NewLoading(mServices, mGlobalSettings, ALogger);
-    mService := NewService(HostOf(mServices, AOptions.Restricted, mLoading, mCrashCases, ALogger), mServices,
+    mService := NewService(HostOf(mServices, AOptions.Restricted, mLoading, mCrashCases, ALogger),
       mDispatcher, ConnectOutgoing(ATransport, mConnection));
     ShowStatistics(mService, mServices.Root);
     mConnection.OnError := ConnectionErrorOf(ALogger);

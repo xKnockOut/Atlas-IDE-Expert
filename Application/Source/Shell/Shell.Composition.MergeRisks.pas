@@ -40,8 +40,7 @@ var
 begin
   // Lebt bis nach dem Lauf: Check gilt nur so lange.
   mChecks := TMcpMergeRiskChecksProvider.Create(TMcpWorkspaceAdapter.ForGroup(AGroup),
-    TMcpServices.GroupAdapters(AGroup).TextChecks, TMcpServices.ImpactOptionsFor(AGroup, ARequest.Folder),
-    ARequest.Folder);
+    TMcpServices.GroupAdapters(AGroup).TextChecks, ARequest.Folder);
   mHost := Default(TMergeRiskHost);
   mHost.Git := TLinterShell.GitCall(AGroup.Main.Configuration.Settings.VcsGitPath, TMergeRisks.cGitTimeoutMs);
   mHost.Check := TMcpMergeRiskAdapter.CheckOf(mChecks.Check());

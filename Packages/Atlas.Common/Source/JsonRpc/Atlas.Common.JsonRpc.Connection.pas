@@ -27,7 +27,7 @@ uses
   System.JSON,
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.JsonRpc.Dispatcher,
-  Atlas.Common.JsonRpc.Outgoing;
+  Atlas.Common.JsonRpc.Contract.Outgoing;
 
 type
   /// <summary>Meldet Fehler, die die Schleife abgefangen hat (z. B. für das Logging).</summary>

@@ -1386,6 +1386,8 @@ Adapters.Mcp.Workspace.Tests
 Adapters.Mcp.Process.Tests
 Adapters.Mcp.Vcs.Tests
 Adapters.Mcp.AffectedTests.Tests
+Adapters.Mcp.UnitDependencies.Tests
+Atlas.Common.Testing.ImpactOptions.Tests
 Adapters.Mcp.CommitMessage.Tests
 Adapters.Sbom.Files.Tests
 Adapters.Sbom.Repository.Tests

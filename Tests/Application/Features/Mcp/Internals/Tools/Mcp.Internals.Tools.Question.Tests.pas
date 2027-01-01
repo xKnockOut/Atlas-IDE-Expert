@@ -52,7 +52,7 @@ uses
   System.JSON,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.JsonRpc.Dispatcher,
-  Atlas.Common.JsonRpc.Outgoing,
+  Atlas.Common.JsonRpc.Contract.Outgoing,
   Atlas.Tests.OutgoingFake,
   Atlas.Tests.TempFolder,
   Mcp.Internals.Confirm,
