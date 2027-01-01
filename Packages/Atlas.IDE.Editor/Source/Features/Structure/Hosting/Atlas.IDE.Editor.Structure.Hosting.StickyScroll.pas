@@ -43,7 +43,7 @@
 ///   Loslassen der Maustaste zum Namen im Kopf und verwirft die Markierung, die
 ///   der Editor ab der verdeckten Zeile begonnen hat (ein Sprung bei noch
 ///   gedrückter Taste markierte den ganzen Bereich dazwischen).
-/// - Strg+Klick auf einen Bezeichner im Kopf springt über ADefinitionJump aus Install zu
+/// - Strg+Klick auf einen Bezeichner im Kopf springt über ADefinitionJump aus dem Konstruktor zu
 ///   dessen Definition; wo der Kopf keinen Quelltext zeigt, wie ein Klick zum
 ///   Namen im Kopf. Gehe zu Definition der IDE, die der Klick ebenfalls
 ///   auslöst, bricht danach ab (TakeCtrlClick), sonst spränge sie zum
@@ -57,6 +57,7 @@
 ///   Editors neu. ThemeChanged liest es beim nächsten Takt neu, vergisst den
 ///   abgetasteten Hintergrund und zeichnet den Kopf neu; sonst bliebe er in den
 ///   Farben des alten Themas, bis sich der Stand der Gliederung ändert.
+/// Das Objekt gehört der Composition des Features; sie reicht CoverRows und TaperBelow den Paarfarben.
 /// editor.stickyScroll aus: nichts wird gezeichnet, kein Klick abgefangen.
 /// Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Editor.Structure.Hosting.StickyScroll;
@@ -64,105 +65,26 @@ unit Atlas.IDE.Editor.Structure.Hosting.StickyScroll;
 interface
 
 uses
-  ToolsAPI,
-  ToolsAPI.Editor,
-  Atlas.IDE.Base.Foundation.EditorElements,
-  Atlas.IDE.Editor.Structure.Contract;
-
-type
-  TAtlasIdeStickyScroll = class
-  private class var
-    FState: TObject;
-    FDefinitionJump: TAtlasStickyJump;
-  public
-    /// <summary>Den Server fragt TAtlasIdeOutlineCache (vorher installieren); die Entscheidungen trifft APlan,
-    /// AElements kennt die in .atlas ausgeblendeten Elemente (#628), ADefinitionJump springt bei Strg+Klick auf einen
-    /// Bezeichner im Kopf.</summary>
-    class procedure Install(const APlan: IAtlasStickyPlan; const AElements: IAtlasEditorElements;
-      const ADefinitionJump: TAtlasStickyJump); static;
-    /// <summary>Meldet den Kopf ab und gibt den Zustand frei.</summary>
-    class procedure Uninstall; static;
-    /// <summary>Einstellung geändert: Editor neu zeichnen.</summary>
-    class procedure ApplySettings; static;
-    /// <summary>IDE-Thema gewechselt: Farbschema und Hintergrund neu bestimmen, Editor neu zeichnen.</summary>
-    class procedure ThemeChanged; static;
-    /// <summary>editor.stickyScroll an und Atlas an?</summary>
-    class function Enabled: Boolean; static;
-    /// <summary>Kopfzeilen, die der Kopf in der Ansicht von AContext zu ihrer obersten Zeile zeichnet; 0 ohne Kopf.
-    /// Die Blocklinien des Editors bleiben dort weg, der Kopf zeichnet sie selbst.</summary>
-    class function CoverRows(const AContext: INTACodeEditorPaintContext): Integer; static;
-    /// <summary>True, wenn die Blocklinie in Spalte AColumn in der ersten Zeile unter dem Kopf spitz beginnen soll:
-    /// Ihr Element ist hinter dem Kopf verschwunden, und ihre Spitze läge im Text der letzten Kopfzeile.</summary>
-    class function TaperBelow(const AFileName: string; AColumn: Integer): Boolean; static;
-    /// <summary>Was der Kopf von AView am Mauspunkt AX, AY (Editorkoordinaten) in Spalte AColumn (1-basiert) zeigt;
-    /// bei Source die Stelle im Quelltext: Zeile ALine (1-basiert), Zeichen AIndex (0-basiert).</summary>
-    class function SourceAt(const AView: IOTAEditView; AX, AY, AColumn: Integer; out ALine,
-      AIndex: Integer): TAtlasStickyHit; static;
-    /// <summary>Wie SourceAt am letzten Mauspunkt im Editor; für den Tooltip der IDE, der nur Zeile und Spalte nennt.
-    /// </summary>
-    class function MouseSourceAt(const AView: IOTAEditView; AColumn: Integer; out ALine,
-      AIndex: Integer): TAtlasStickyHit; static;
-    /// <summary>True, wenn eben ein Strg+Klick auf den Kopf von AFileName lag: Den Sprung übernimmt der Kopf, Gehe zu
-    /// Definition der IDE bricht ab. Gilt einmal je Klick.</summary>
-    class function TakeCtrlClick(const AFileName: string): Boolean; static;
-  end;
-
-implementation
-
-uses
-  Winapi.Windows,
-  System.SysUtils,
   System.Classes,
   System.Types,
-  System.Math,
   Vcl.Controls,
-  Vcl.Graphics,
   Vcl.ExtCtrls,
-  Atlas.Text.Lines,
-  Atlas.Text.PathKeys,
-  Atlas.Plugin.Diagnostics.Guard,
+  Vcl.Graphics,
+  ToolsAPI,
+  ToolsAPI.Editor,
+  Atlas.Plugin.Editor.Guides,
+  Atlas.Plugin.Editor.Pairs,
   Atlas.Plugin.Diagnostics.MainThread,
-  Atlas.Plugin.Settings.Values,
+  Atlas.ToolsApi.Outline.Cache,
   Atlas.Plugin.Style.Color,
   Atlas.Plugin.Style.Palette,
-  Atlas.Plugin.Editor.Pairs,
-  Atlas.Plugin.Editor.Guides,
-  Atlas.Plugin.Editor.Elements,
-  Atlas.ToolsApi.Editor.Buffer,
-  Atlas.ToolsApi.Editor.Navigation,
-  Atlas.Plugin.Editor.Settings,
-  Atlas.ToolsApi.Outline.Cache,
-  Atlas.IDE.Editor.Structure.Hosting.Settings,
-  Atlas.IDE.Editor.Structure.Hosting.StickyPaint,
-  Atlas.ToolsApi.Editor.Refresh,
-  Atlas.IDE.Editor.Structure.Hosting.GuideStroke;
-
-const
-  cTickMs = 100;
-  /// <summary>Mindestlänge des Hakens, mit dem eine Blocklinie in der Kopfzeile ihres Elements beginnt (Pixel).
-  /// </summary>
-  cHookMin = 3;
-
-var
-  /// <summary>Neuzeichnen eingereiht; außerhalb des Zustands, weil der Eintrag ihn nicht kennen soll.</summary>
-  InvalidatePending: Boolean;
+  Atlas.IDE.Base.Foundation.EditorElements,
+  Atlas.IDE.Editor.Structure.Contract,
+  Atlas.IDE.Editor.Structure.Hosting.StickyPaint;
 
 type
-  TEvents = class(TNTACodeEditorNotifier)
-  private
-    /// <summary>Kopf an: Der Editor soll beim Bildlauf nicht verschieben (UIOptions, #1228).</summary>
-    FShown: Boolean;
-  protected
-    function AllowedEvents: TCodeEditorEvents; override;
-    function AllowedLineStages: TPaintLineStages; override;
-    // ceoDisableScrollDC ist für Delphi 13 belegt; unter Delphi 12 bleiben EditorScrolled und Zeitgeber.
-    {$IF CompilerVersion >= 37.0}
-    function UIOptions: TCodeEditorUIOptions; override;
-    {$IFEND}
-  end;
-
   /// <summary>Stand des Kopfs: Gliederung, Zeilen, Paaranalyse und Farbschema der Datei FFileName.</summary>
-  TStickyData = class
+  TAtlasStickyData = class abstract
   private
     /// <summary>Entscheidungen des Kopfs (Rechnung in den Internals des Features).</summary>
     FPlan: IAtlasStickyPlan;
@@ -187,7 +109,10 @@ type
     /// hervorgehobenen Zeilen deren Farbe träfe (#1245).</summary>
     FSchemeBack: TAtlasColor;
     FSchemeBackKnown: Boolean;
+    /// <summary>Paare und Anweisungsblöcke aus AText bestimmen; leer, wenn die Einstellungen beides nicht
+    /// brauchen.</summary>
     procedure AnalyzePairs(const AText: string);
+    /// <summary>Farbschema und Hintergrund des Editors lesen.</summary>
     procedure ReadSyntax;
     /// <summary>Blocklinien zur Tabulatorbreite ATabWidth und zum Besitzer-Schalter AOwners, nur bei Änderung neu.
     /// </summary>
@@ -195,7 +120,7 @@ type
   end;
 
   /// <summary>Zeichnen des Kopfs: Kopfzeilen zur obersten Zeile und was zuletzt gezeichnet wurde.</summary>
-  TStickyPainter = class(TStickyData)
+  TAtlasStickyPainter = class abstract(TAtlasStickyData)
   private
     FMaxLines: Integer;
     /// <summary>Köpfe für die oberste Zeile FRowsTop (0-basiert, -1 = neu rechnen).</summary>
@@ -228,6 +153,7 @@ type
     function RowSpans(const ARow: TAtlasStickyRow): TArray<TAtlasPairSpan>;
     /// <summary>Linie AGuide in Kopfzeile ARowIndex, wenn ihr Element hier oder darüber eine Kopfzeile hat.</summary>
     procedure DrawGuide(const APaint: TAtlasStickyGuidePaint; const AGuide: TAtlasGuide; ARowIndex: Integer);
+    /// <summary>Kopfzeile ARowIndex über die Editorzeile ARect malen, unter der letzten die Trennlinie.</summary>
     procedure PaintRow(const ARect: TRect; ARowIndex: Integer; const AContext: INTACodeEditorPaintContext);
     /// <summary>Blocklinien im Kopf: Jede beginnt mit Haken in der Kopfzeile ihres Elements; ohne Kopfzeile blendet
     /// sie in der letzten Kopfzeile ein.</summary>
@@ -238,59 +164,138 @@ type
       const AColors: TAtlasColors; ATextColor: TColor);
   end;
 
-  /// <summary>Maus über dem Editor: letzter Mauspunkt und zuletzt Strg+Klick auf den Kopf (Datei, Zeitpunkt).</summary>
-  TStickyPointer = record
-    X: Integer;
-    Y: Integer;
-    Known: Boolean;
-    CtrlFile: string;
-    CtrlTick: UInt64;
-  end;
-
-  TStickyState = class(TStickyPainter)
+  /// <summary>Der mitlaufende Kopf: folgt der aktiven Ansicht, zeichnet und bedient die Maus. Beim Freigeben meldet
+  /// er sich bei der IDE ab und zeichnet den Editor ohne Kopf neu.</summary>
+  TAtlasIdeStickyScroll = class(TAtlasStickyPainter)
+  private type
+    TEvents = class(TNTACodeEditorNotifier)
+    private
+      /// <summary>Kopf an: Der Editor soll beim Bildlauf nicht verschieben (UIOptions, #1228).</summary>
+      FShown: Boolean;
+    protected
+      function AllowedEvents: TCodeEditorEvents; override;
+      function AllowedLineStages: TPaintLineStages; override;
+      // ceoDisableScrollDC ist für Delphi 13 belegt; unter Delphi 12 bleiben EditorScrolled und Zeitgeber.
+      {$IF CompilerVersion >= 37.0}
+      function UIOptions: TCodeEditorUIOptions; override;
+      {$IFEND}
+    end;
+    /// <summary>Maus über dem Editor: letzter Mauspunkt und zuletzt Strg+Klick auf den Kopf (Datei, Zeitpunkt).
+    /// </summary>
+    TPointer = record
+      X: Integer;
+      Y: Integer;
+      Known: Boolean;
+      CtrlFile: string;
+      CtrlTick: UInt64;
+    end;
   private
+    FDefinitionJump: TAtlasStickyJump;
+    /// <summary>Gilt, solange das Objekt lebt; was nach einem Ereignis noch eingereiht ist, prüft es.</summary>
+    FAlive: IAtlasRequestAlive;
+    /// <summary>Neuzeichnen eingereiht.</summary>
+    FInvalidatePending: Boolean;
     FTimer: TTimer;
-    FPointer: TStickyPointer;
+    FPointer: TPointer;
     FEvents: TEvents;
     FEventsRef: INTACodeEditorEvents;
     FIndex: Integer;
     FOn: Boolean;
+    /// <summary>Takt des Zeitgebers: führt Update aus und meldet Fehler der Sicherung.</summary>
     procedure Tick(Sender: TObject);
+    /// <summary>Stand der Datei und die Köpfe vergessen.</summary>
     procedure Clear;
+    /// <summary>Schalter übernehmen und den Kopf auf den Stand der Gliederung bringen; zeichnet den Editor nur bei
+    /// Änderung neu.</summary>
     procedure Update;
-    class procedure QueueInvalidate; static;
+    /// <summary>Den Editor nach dem laufenden Ereignis neu zeichnen; höchstens ein Eintrag wartet.</summary>
+    procedure QueueInvalidate;
+    /// <summary>Nach dem Mausereignis zur Definition des Bezeichners an ALine, ACharacter (0-basiert) springen.
+    /// </summary>
+    procedure QueueDefinition(const AFileName: string; ALine, ACharacter: Integer);
+    /// <summary>Ereignis des Editors: malt am Ende jeder Zeile den Kopf darüber, sofern sie unter ihm liegt.</summary>
     procedure PaintLine(const Rect: TRect; const Stage: TPaintLineStage; const BeforeEvent: Boolean;
       var AllowDefaultPainting: Boolean; const Context: INTACodeEditorPaintContext);
+    /// <summary>Ereignis des Editors: Klick auf eine Kopfzeile springt zu ihr, Strg+Klick zur Definition.</summary>
     procedure EditorMouseDown(const Editor: TWinControl; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+    /// <summary>Ereignis des Editors: merkt den Mauspunkt.</summary>
     procedure EditorMouseMove(const Editor: TWinControl; Shift: TShiftState; X, Y: Integer);
     /// <summary>Kopfzeile ARow am Mauspunkt AX, AY, wie sie zu AFileName mit oberster Zeile ATopRow (1-basiert)
     /// gezeichnet steht.</summary>
     function HeaderAt(const AFileName: string; ATopRow, AX, AY: Integer; out ARow: TAtlasStickyRow): Boolean;
+    /// <summary>Ereignis des Editors: zeichnet nach dem Bildlauf ganz neu, damit keine verschobenen Köpfe stehen
+    /// bleiben.</summary>
     procedure EditorScrolled(const Editor: TWinControl; const Direction: TCodeEditorScrollDirection);
   public
-    constructor Create(const APlan: IAtlasStickyPlan; const AElements: IAtlasEditorElements);
+    /// <summary>Meldet den Kopf bei der IDE an. Den Server fragt TAtlasIdeOutlineCache (vorher installieren); die
+    /// Entscheidungen trifft APlan, AElements kennt die in .atlas ausgeblendeten Elemente (#628), ADefinitionJump
+    /// springt bei Strg+Klick auf einen Bezeichner im Kopf.</summary>
+    constructor Create(const APlan: IAtlasStickyPlan; const AElements: IAtlasEditorElements;
+      const ADefinitionJump: TAtlasStickyJump);
     destructor Destroy; override;
+    /// <summary>Einstellung geändert: Editor neu zeichnen.</summary>
     procedure ApplySettings;
+    /// <summary>IDE-Thema gewechselt: Farbschema und Hintergrund neu bestimmen, Editor neu zeichnen.</summary>
     procedure ThemeChanged;
+    /// <summary>editor.stickyScroll an und Atlas an?</summary>
+    class function Enabled: Boolean; static;
     /// <summary>Kopfzeilen, die der Kopf in der Ansicht von AContext zu ihrer obersten Zeile zeichnet; 0 ohne Kopf.
-    /// </summary>
+    /// Die Blocklinien des Editors bleiben dort weg, der Kopf zeichnet sie selbst.</summary>
     function CoverRows(const AContext: INTACodeEditorPaintContext): Integer;
+    /// <summary>True, wenn die Blocklinie in Spalte AColumn in der ersten Zeile unter dem Kopf spitz beginnen soll:
+    /// Ihr Element ist hinter dem Kopf verschwunden, und ihre Spitze läge im Text der letzten Kopfzeile.</summary>
+    function TaperBelow(const AFileName: string; AColumn: Integer): Boolean;
+    /// <summary>Was der Kopf von AView am Mauspunkt AX, AY (Editorkoordinaten) in Spalte AColumn (1-basiert) zeigt;
+    /// bei Source die Stelle im Quelltext: Zeile ALine (1-basiert), Zeichen AIndex (0-basiert).</summary>
+    function SourceAt(const AView: IOTAEditView; AX, AY, AColumn: Integer; out ALine,
+      AIndex: Integer): TAtlasStickyHit;
+    /// <summary>Wie SourceAt am letzten Mauspunkt im Editor; für den Tooltip der IDE, der nur Zeile und Spalte nennt.
+    /// </summary>
+    function MouseSourceAt(const AView: IOTAEditView; AColumn: Integer; out ALine,
+      AIndex: Integer): TAtlasStickyHit;
+    /// <summary>True, wenn eben ein Strg+Klick auf den Kopf von AFileName lag: Den Sprung übernimmt der Kopf, Gehe zu
+    /// Definition der IDE bricht ab. Gilt einmal je Klick.</summary>
+    function TakeCtrlClick(const AFileName: string): Boolean;
   end;
 
-{ TEvents }
+implementation
 
-function TEvents.AllowedEvents: TCodeEditorEvents;
+uses
+  Winapi.Windows,
+  System.SysUtils,
+  System.Math,
+  Atlas.Text.Lines,
+  Atlas.Text.PathKeys,
+  Atlas.Plugin.Diagnostics.Guard,
+  Atlas.Plugin.Settings.Values,
+  Atlas.Plugin.Editor.Elements,
+  Atlas.ToolsApi.Editor.Buffer,
+  Atlas.ToolsApi.Editor.Navigation,
+  Atlas.Plugin.Editor.Settings,
+  Atlas.IDE.Editor.Structure.Hosting.Settings,
+  Atlas.ToolsApi.Editor.Refresh,
+  Atlas.IDE.Editor.Structure.Hosting.GuideStroke;
+
+const
+  cTickMs = 100;
+  /// <summary>Mindestlänge des Hakens, mit dem eine Blocklinie in der Kopfzeile ihres Elements beginnt (Pixel).
+  /// </summary>
+  cHookMin = 3;
+
+{ TAtlasIdeStickyScroll.TEvents }
+
+function TAtlasIdeStickyScroll.TEvents.AllowedEvents: TCodeEditorEvents;
 begin
   Result := [cevPaintLineEvents, cevMouseEvents, cevWindowEvents];
 end;
 
-function TEvents.AllowedLineStages: TPaintLineStages;
+function TAtlasIdeStickyScroll.TEvents.AllowedLineStages: TPaintLineStages;
 begin
   Result := [plsEndPaint];
 end;
 
 {$IF CompilerVersion >= 37.0}
-function TEvents.UIOptions: TCodeEditorUIOptions;
+function TAtlasIdeStickyScroll.TEvents.UIOptions: TCodeEditorUIOptions;
 begin
   // Ohne Kopf verschiebt der Editor wie gewohnt (schneller).
   if FShown then
@@ -304,15 +309,29 @@ begin
 end;
 {$IFEND}
 
-{ TStickyState }
+{ TAtlasIdeStickyScroll }
 
-constructor TStickyState.Create(const APlan: IAtlasStickyPlan; const AElements: IAtlasEditorElements);
+/// <summary>Überdeckt für TAtlasIdeEditorCover: die Zeilen des Kopfs AScroll.</summary>
+function StickyCovers(AScroll: TAtlasIdeStickyScroll): TAtlasEditorCoverTest;
+begin
+  Result :=
+    function(const ARect: TRect; const AContext: INTACodeEditorPaintContext): Boolean
+    begin
+      Result := TAtlasGuideStroke.UnderHeader(TAtlasGuideStroke.RowIndex(ARect.Top, ARect.Height),
+        AScroll.CoverRows(AContext));
+    end;
+end;
+
+constructor TAtlasIdeStickyScroll.Create(const APlan: IAtlasStickyPlan; const AElements: IAtlasEditorElements;
+  const ADefinitionJump: TAtlasStickyJump);
 var
   mServices: INTACodeEditorServices;
 begin
   inherited Create;
   FPlan := APlan;
   FElements := AElements;
+  FDefinitionJump := ADefinitionJump;
+  FAlive := TAtlasRequestAlive.Create;
   FIndex := -1;
   FRowsTop := -1;
   FPaintedTop := -1;
@@ -331,25 +350,35 @@ begin
   FTimer.Interval := cTickMs;
   FTimer.OnTimer := Tick;
   FTimer.Enabled := True;
+  TAtlasIdeEditorCover.SetCovers(StickyCovers(Self));
 end;
 
-destructor TStickyState.Destroy;
+destructor TAtlasIdeStickyScroll.Destroy;
 var
   mServices: INTACodeEditorServices;
   mShown: Boolean;
 begin
-  FTimer.Free;
+  // Ab hier erreicht weder ein anderer Zeichner noch ein eingereihter Sprung den Kopf.
+  if FAlive <> nil then
+  begin
+    FAlive.Kill;
+  end;
+  TAtlasIdeEditorCover.SetCovers(nil);
+  FreeAndNil(FTimer);
   mShown := FPaintedRows > 0;
   // Erst abmelden, dann freigeben (#493).
   if (FIndex >= 0) and Supports(BorlandIDEServices, INTACodeEditorServices, mServices) then
   begin
     mServices.RemoveEditorEventsNotifier(FIndex);
   end;
-  FEvents.OnEditorPaintLine := nil;
-  FEvents.OnEditorMouseDown := nil;
-  FEvents.OnEditorMouseMove := nil;
-  FEvents.OnEditorScrolled := nil;
-  FEvents.FShown := False;
+  if FEvents <> nil then
+  begin
+    FEvents.OnEditorPaintLine := nil;
+    FEvents.OnEditorMouseDown := nil;
+    FEvents.OnEditorMouseMove := nil;
+    FEvents.OnEditorScrolled := nil;
+    FEvents.FShown := False;
+  end;
   FEventsRef := nil;
   if mShown then
   begin
@@ -358,7 +387,7 @@ begin
   inherited Destroy;
 end;
 
-procedure TStickyState.Tick(Sender: TObject);
+procedure TAtlasIdeStickyScroll.Tick(Sender: TObject);
 begin
   try
     Update;
@@ -368,7 +397,7 @@ begin
   end;
 end;
 
-procedure TStickyState.Clear;
+procedure TAtlasIdeStickyScroll.Clear;
 begin
   FFileName := '';
   FOutline := Default(TAtlasOutlineSnapshot);
@@ -380,14 +409,14 @@ begin
   FPaintedRows := 0;
 end;
 
-procedure TStickyState.Update;
+procedure TAtlasIdeStickyScroll.Update;
 var
   mView: IOTAEditView;
   mSnapshot: TAtlasOutlineSnapshot;
   mShown: Boolean;
 begin
   // Schnellschalter und Schutzschalter wirken ohne eigenes Ereignis.
-  if (TAtlasIdeStickyScroll.Enabled and not TAtlasGuard.Disabled(TAtlasFeature.StickyScroll)) <> FOn then
+  if (Enabled and not TAtlasGuard.Disabled(TAtlasFeature.StickyScroll)) <> FOn then
   begin
     ApplySettings;
   end;
@@ -432,23 +461,29 @@ begin
   end;
 end;
 
-class procedure TStickyState.QueueInvalidate;
+procedure TAtlasIdeStickyScroll.QueueInvalidate;
+var
+  mAlive: IAtlasRequestAlive;
 begin
-  if InvalidatePending then
+  if FInvalidatePending then
   begin
     Exit;
   end;
-  InvalidatePending := True;
+  FInvalidatePending := True;
+  mAlive := FAlive;
   // Nicht während des Malens: nach dem laufenden Ereignis.
   TAtlasMainThread.ForceQueue(TAtlasFeature.StickyScroll,
     procedure
     begin
-      InvalidatePending := False;
+      if mAlive.Alive then
+      begin
+        FInvalidatePending := False;
+      end;
       TAtlasIdeEditorRefresh.InvalidateCurrent;
     end);
 end;
 
-procedure TStickyState.PaintLine(const Rect: TRect; const Stage: TPaintLineStage; const BeforeEvent: Boolean;
+procedure TAtlasIdeStickyScroll.PaintLine(const Rect: TRect; const Stage: TPaintLineStage; const BeforeEvent: Boolean;
   var AllowDefaultPainting: Boolean; const Context: INTACodeEditorPaintContext);
 var
   mView: IOTAEditView;
@@ -493,16 +528,16 @@ begin
   end;
 end;
 
-procedure TStickyState.EditorMouseMove(const Editor: TWinControl; Shift: TShiftState; X, Y: Integer);
+procedure TAtlasIdeStickyScroll.EditorMouseMove(const Editor: TWinControl; Shift: TShiftState; X, Y: Integer);
 begin
   FPointer.X := X;
   FPointer.Y := Y;
   FPointer.Known := True;
 end;
 
-{ TStickyData }
+{ TAtlasStickyData }
 
-procedure TStickyData.AnalyzePairs(const AText: string);
+procedure TAtlasStickyData.AnalyzePairs(const AText: string);
 var
   mSettings: TAtlasPluginSettings;
   mTokens: TArray<TAtlasPairToken>;
@@ -529,7 +564,7 @@ begin
   FBranches := FPlan.BranchesOf(mBlocks, FLines, mKinds);
 end;
 
-procedure TStickyData.EnsureGuides(ATabWidth: Integer; AOwners: Boolean);
+procedure TAtlasStickyData.EnsureGuides(ATabWidth: Integer; AOwners: Boolean);
 var
   mKey: string;
 begin
@@ -541,9 +576,9 @@ begin
   end;
 end;
 
-{ TStickyPainter }
+{ TAtlasStickyPainter }
 
-procedure TStickyPainter.UpdateRows(const AView: IOTAEditView; ATop: Integer);
+procedure TAtlasStickyPainter.UpdateRows(const AView: IOTAEditView; ATop: Integer);
 var
   mSettings: TAtlasStructureValues;
   mBranches: TArray<TAtlasStickyBlock>;
@@ -561,7 +596,7 @@ begin
   FRowsMax := FMaxLines;
 end;
 
-function TStickyPainter.Painted(ATop, AHeight: Integer): Boolean;
+function TAtlasStickyPainter.Painted(ATop, AHeight: Integer): Boolean;
 begin
   Result := FPlan.Scrolled(FPaintedTop, ATop, FPaintedRows, Length(FRows));
   FPaintedTop := ATop;
@@ -569,7 +604,7 @@ begin
   FRowHeight := AHeight;
 end;
 
-procedure TStickyPainter.SampleBack(const ARect: TRect; const AContext: INTACodeEditorPaintContext);
+procedure TAtlasStickyPainter.SampleBack(const ARect: TRect; const AContext: INTACodeEditorPaintContext);
 var
   mSample: COLORREF;
 begin
@@ -581,7 +616,7 @@ begin
   end;
 end;
 
-function TStickyPainter.RowBack(ACanvas: TCanvas; const ARect: TRect): TAtlasColor;
+function TAtlasStickyPainter.RowBack(ACanvas: TCanvas; const ARect: TRect): TAtlasColor;
 var
   mSample: COLORREF;
 begin
@@ -607,7 +642,8 @@ begin
   end;
 end;
 
-function TStickyState.HeaderAt(const AFileName: string; ATopRow, AX, AY: Integer; out ARow: TAtlasStickyRow): Boolean;
+function TAtlasIdeStickyScroll.HeaderAt(const AFileName: string; ATopRow, AX, AY: Integer;
+  out ARow: TAtlasStickyRow): Boolean;
 var
   mRow: Integer;
 begin
@@ -620,13 +656,13 @@ begin
   end;
 end;
 
-function TStickyPainter.RowAt(AX, AY: Integer; out ARow: Integer): Boolean;
+function TAtlasStickyPainter.RowAt(AX, AY: Integer; out ARow: Integer): Boolean;
 begin
   Result := FPlan.RowAt(TAtlasStickyGrid.Create(FPaintedRows, Length(FRows), FRowHeight, FCodeLeft), AX,
     AY, ARow);
 end;
 
-function TStickyPainter.RowSpans(const ARow: TAtlasStickyRow): TArray<TAtlasPairSpan>;
+function TAtlasStickyPainter.RowSpans(const ARow: TAtlasStickyRow): TArray<TAtlasPairSpan>;
 var
   mSettings: TAtlasPluginSettings;
 begin
@@ -641,12 +677,12 @@ begin
     mSettings.PairOwners and not FElements.FileHidden(TAtlasDrawnElement.PairOwners, FFileName));
 end;
 
-procedure TStickyData.ReadSyntax;
+procedure TAtlasStickyData.ReadSyntax;
 begin
   TAtlasStickyPaint.ReadSyntax(FSyntax, FSchemeBack, FSchemeBackKnown);
 end;
 
-procedure TStickyPainter.DrawGuide(const APaint: TAtlasStickyGuidePaint; const AGuide: TAtlasGuide;
+procedure TAtlasStickyPainter.DrawGuide(const APaint: TAtlasStickyGuidePaint; const AGuide: TAtlasGuide;
   ARowIndex: Integer);
 var
   mStart: TAtlasStickyGuideStart;
@@ -693,8 +729,8 @@ begin
   end;
 end;
 
-procedure TStickyPainter.DrawGuides(const ARect: TRect; ARowIndex: Integer; const AContext: INTACodeEditorPaintContext;
-  ABack: TAtlasColor);
+procedure TAtlasStickyPainter.DrawGuides(const ARect: TRect; ARowIndex: Integer;
+  const AContext: INTACodeEditorPaintContext; ABack: TAtlasColor);
 var
   mSettings: TAtlasPluginSettings;
   mPaint: TAtlasStickyGuidePaint;
@@ -732,7 +768,7 @@ begin
   end;
 end;
 
-procedure TStickyPainter.DrawHeader(ACanvas: TCanvas; ALeft, ATop: Integer; const ARow: TAtlasStickyRow;
+procedure TAtlasStickyPainter.DrawHeader(ACanvas: TCanvas; ALeft, ATop: Integer; const ARow: TAtlasStickyRow;
   const AColors: TAtlasColors; ATextColor: TColor);
 var
   mSpans: TArray<TAtlasPairSpan>;
@@ -765,7 +801,8 @@ begin
   TAtlasStickyPaint.DrawRuns(ACanvas, ALeft, ATop, ARow.Text, mCharColors, mCharStyles);
 end;
 
-procedure TStickyPainter.PaintRow(const ARect: TRect; ARowIndex: Integer; const AContext: INTACodeEditorPaintContext);
+procedure TAtlasStickyPainter.PaintRow(const ARect: TRect; ARowIndex: Integer;
+  const AContext: INTACodeEditorPaintContext);
 var
   mRow: TAtlasStickyRow;
   mCanvas: TCanvas;
@@ -800,13 +837,13 @@ begin
   end;
 end;
 
-function TStickyState.CoverRows(const AContext: INTACodeEditorPaintContext): Integer;
+function TAtlasIdeStickyScroll.CoverRows(const AContext: INTACodeEditorPaintContext): Integer;
 var
   mView: IOTAEditView;
 begin
   // Dieselben Bedingungen wie PaintLine: Was hier zählt, übermalt der Kopf auch.
   Result := 0;
-  if not FOn or (FFileName = '') or not TPathKeys.Same(AContext.FileName, FFileName) then
+  if (AContext = nil) or not FOn or (FFileName = '') or not TPathKeys.Same(AContext.FileName, FFileName) then
   begin
     Exit;
   end;
@@ -819,7 +856,7 @@ begin
   Result := Length(FRows);
 end;
 
-procedure TStickyState.EditorScrolled(const Editor: TWinControl; const Direction: TCodeEditorScrollDirection);
+procedure TAtlasIdeStickyScroll.EditorScrolled(const Editor: TWinControl; const Direction: TCodeEditorScrollDirection);
 begin
   try
     // Senkrecht verschiebt sich der Kopf; waagerecht seine Einrückung. Beides sofort ganz neu, nicht erst im Takt.
@@ -860,19 +897,20 @@ begin
   end;
 end;
 
-/// <summary>Nach dem Mausereignis zur Definition des Bezeichners an ALine, ACharacter (0-basiert) springen.</summary>
-procedure QueueDefinition(const AFileName: string; ALine, ACharacter: Integer);
+procedure TAtlasIdeStickyScroll.QueueDefinition(const AFileName: string; ALine, ACharacter: Integer);
+var
+  mAlive: IAtlasRequestAlive;
+  mJump: TAtlasStickyJump;
 begin
+  mAlive := FAlive;
+  mJump := FDefinitionJump;
   TAtlasMainThread.ForceQueue(TAtlasFeature.StickyScroll,
     procedure
     begin
       TAtlasGuard.Run(TAtlasFeature.StickyScroll,
         procedure
-        var
-          mJump: TAtlasStickyJump;
         begin
-          mJump := TAtlasIdeStickyScroll.FDefinitionJump;
-          if Assigned(mJump) then
+          if mAlive.Alive and Assigned(mJump) then
           begin
             mJump(AFileName, ALine, ACharacter);
           end;
@@ -880,7 +918,7 @@ begin
     end);
 end;
 
-procedure TStickyState.EditorMouseDown(const Editor: TWinControl; Button: TMouseButton; Shift: TShiftState;
+procedure TAtlasIdeStickyScroll.EditorMouseDown(const Editor: TWinControl; Button: TMouseButton; Shift: TShiftState;
   X, Y: Integer);
 var
   mView: IOTAEditView;
@@ -905,8 +943,7 @@ begin
       // Gehe zu Definition der IDE meint die verdeckte Zeile: Sie bricht ab, den Sprung macht der Kopf.
       FPointer.CtrlFile := FFileName;
       FPointer.CtrlTick := GetTickCount64;
-      if TAtlasIdeStickyScroll.SourceAt(mView, X, Y, ColumnAt(Editor, X, Y), mLine, mIndex) =
-        TAtlasStickyHit.Source then
+      if SourceAt(mView, X, Y, ColumnAt(Editor, X, Y), mLine, mIndex) = TAtlasStickyHit.Source then
       begin
         QueueDefinition(FFileName, mLine - 1, mIndex);
         Exit;
@@ -922,7 +959,7 @@ begin
   end;
 end;
 
-procedure TStickyState.ApplySettings;
+procedure TAtlasIdeStickyScroll.ApplySettings;
 var
   mStructure: TAtlasStructureValues;
   mSettings: TAtlasPluginSettings;
@@ -947,7 +984,7 @@ begin
   end;
 end;
 
-procedure TStickyState.ThemeChanged;
+procedure TAtlasIdeStickyScroll.ThemeChanged;
 begin
   // Farbschema (Hintergrund, Syntaxfarben) beim nächsten Takt neu lesen: Die IDE schreibt es mit dem Wechsel.
   FOutline.Stamp := 0;
@@ -961,55 +998,6 @@ begin
   end;
 end;
 
-{ TAtlasIdeStickyScroll }
-
-/// <summary>Überdeckt für TAtlasIdeEditorCover: die Zeilen des Kopfs, solange er installiert ist.</summary>
-function StickyCovers: TAtlasEditorCoverTest;
-begin
-  Result :=
-    function(const ARect: TRect; const AContext: INTACodeEditorPaintContext): Boolean
-    begin
-      Result := TAtlasGuideStroke.UnderHeader(TAtlasGuideStroke.RowIndex(ARect.Top, ARect.Height),
-        TAtlasIdeStickyScroll.CoverRows(AContext));
-    end;
-end;
-
-class procedure TAtlasIdeStickyScroll.Install(const APlan: IAtlasStickyPlan; const AElements: IAtlasEditorElements;
-  const ADefinitionJump: TAtlasStickyJump);
-begin
-  if FState = nil then
-  begin
-    // Ein Eintrag, den das Abmelden des Moduls verworfen hat, meldet sich nicht mehr zurück (#3926).
-    InvalidatePending := False;
-    FDefinitionJump := ADefinitionJump;
-    FState := TStickyState.Create(APlan, AElements);
-    TAtlasIdeEditorCover.SetCovers(StickyCovers());
-  end;
-end;
-
-class procedure TAtlasIdeStickyScroll.Uninstall;
-begin
-  TAtlasIdeEditorCover.SetCovers(nil);
-  FreeAndNil(FState);
-  FDefinitionJump := nil;
-end;
-
-class procedure TAtlasIdeStickyScroll.ApplySettings;
-begin
-  if FState <> nil then
-  begin
-    TStickyState(FState).ApplySettings;
-  end;
-end;
-
-class procedure TAtlasIdeStickyScroll.ThemeChanged;
-begin
-  if FState <> nil then
-  begin
-    TStickyState(FState).ThemeChanged;
-  end;
-end;
-
 class function TAtlasIdeStickyScroll.Enabled: Boolean;
 var
   mSettings: TAtlasPluginSettings;
@@ -1018,30 +1006,13 @@ begin
   Result := mSettings.Enabled and TAtlasStructureSettings.From(mSettings).StickyScroll;
 end;
 
-class function TAtlasIdeStickyScroll.CoverRows(const AContext: INTACodeEditorPaintContext): Integer;
+function TAtlasIdeStickyScroll.TaperBelow(const AFileName: string; AColumn: Integer): Boolean;
 begin
-  Result := 0;
-  if (FState <> nil) and (AContext <> nil) then
-  begin
-    Result := TStickyState(FState).CoverRows(AContext);
-  end;
+  Result := FOn and (FPaintedRows > 0) and TPathKeys.Same(FFileName, AFileName) and
+    FPlan.HasColumn(FTaperColumns, AColumn);
 end;
 
-class function TAtlasIdeStickyScroll.TaperBelow(const AFileName: string; AColumn: Integer): Boolean;
-var
-  mState: TStickyState;
-begin
-  Result := False;
-  if FState = nil then
-  begin
-    Exit;
-  end;
-  mState := TStickyState(FState);
-  Result := mState.FOn and (mState.FPaintedRows > 0) and TPathKeys.Same(mState.FFileName, AFileName) and
-    mState.FPlan.HasColumn(mState.FTaperColumns, AColumn);
-end;
-
-class function TAtlasIdeStickyScroll.SourceAt(const AView: IOTAEditView; AX, AY, AColumn: Integer; out ALine,
+function TAtlasIdeStickyScroll.SourceAt(const AView: IOTAEditView; AX, AY, AColumn: Integer; out ALine,
   AIndex: Integer): TAtlasStickyHit;
 var
   mHeader: TAtlasStickyRow;
@@ -1049,54 +1020,38 @@ begin
   ALine := 0;
   AIndex := -1;
   Result := TAtlasStickyHit.None;
-  if (FState = nil) or (AView = nil) or (AView.Buffer = nil) or
-    not TStickyState(FState).HeaderAt(AView.Buffer.FileName, AView.TopRow, AX, AY, mHeader) then
+  if (AView = nil) or (AView.Buffer = nil) or
+    not HeaderAt(AView.Buffer.FileName, AView.TopRow, AX, AY, mHeader) then
   begin
     Exit;
   end;
   Result := TAtlasStickyHit.Covered;
   // Der Kopf zeigt die Zeile ab ihrer Einrückung in Spalte Indent + 1, Zeichen für Zeichen wie im Editor; verglichen
   // wird mit dem Puffer, nicht mit dem Stand der Gliederung.
-  if (mHeader.Line >= 0) and TStickyState(FState).FPlan.SourceIndex(mHeader, TAtlasEditorBuffer.LineText(AView,
-    mHeader.Line + 1), AColumn - mHeader.Indent - 1, AIndex) then
+  if (mHeader.Line >= 0) and FPlan.SourceIndex(mHeader, TAtlasEditorBuffer.LineText(AView, mHeader.Line + 1),
+    AColumn - mHeader.Indent - 1, AIndex) then
   begin
     ALine := mHeader.Line + 1;
     Result := TAtlasStickyHit.Source;
   end;
 end;
 
-class function TAtlasIdeStickyScroll.MouseSourceAt(const AView: IOTAEditView; AColumn: Integer; out ALine,
+function TAtlasIdeStickyScroll.MouseSourceAt(const AView: IOTAEditView; AColumn: Integer; out ALine,
   AIndex: Integer): TAtlasStickyHit;
-var
-  mPointer: TStickyPointer;
 begin
   ALine := 0;
   AIndex := -1;
   Result := TAtlasStickyHit.None;
-  if FState = nil then
+  if FPointer.Known then
   begin
-    Exit;
-  end;
-  mPointer := TStickyState(FState).FPointer;
-  if mPointer.Known then
-  begin
-    Result := SourceAt(AView, mPointer.X, mPointer.Y, AColumn, ALine, AIndex);
+    Result := SourceAt(AView, FPointer.X, FPointer.Y, AColumn, ALine, AIndex);
   end;
 end;
 
-class function TAtlasIdeStickyScroll.TakeCtrlClick(const AFileName: string): Boolean;
-var
-  mState: TStickyState;
+function TAtlasIdeStickyScroll.TakeCtrlClick(const AFileName: string): Boolean;
 begin
-  Result := False;
-  if FState = nil then
-  begin
-    Exit;
-  end;
-  mState := TStickyState(FState);
-  Result := mState.FPlan.CtrlClickFresh(mState.FPointer.CtrlFile, AFileName, mState.FPointer.CtrlTick,
-    GetTickCount64);
-  mState.FPointer.CtrlFile := '';
+  Result := FPlan.CtrlClickFresh(FPointer.CtrlFile, AFileName, FPointer.CtrlTick, GetTickCount64);
+  FPointer.CtrlFile := '';
 end;
 
 end.

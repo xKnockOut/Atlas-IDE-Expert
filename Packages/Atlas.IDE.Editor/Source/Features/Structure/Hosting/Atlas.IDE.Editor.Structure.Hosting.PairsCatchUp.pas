@@ -14,40 +14,54 @@ unit Atlas.IDE.Editor.Structure.Hosting.PairsCatchUp;
 interface
 
 uses
-  System.Classes;
+  System.Classes,
+  Atlas.Plugin.Diagnostics.MainThread;
 
 type
-  /// <summary>Default(TAtlasPairsCatchUp): für den aktuellen Stand noch nicht neu gezeichnet.</summary>
-  TAtlasPairsCatchUp = record
+  /// <summary>Nachholen für einen Zeichner; gehört ihm.</summary>
+  TAtlasPairsCatchUp = class
   private
+    /// <summary>Für den aktuellen Stand wurde schon neu gezeichnet.</summary>
     FRepainted: Boolean;
+    /// <summary>Ein nachgeholtes Neuzeichnen steht schon in der Warteschlange.</summary>
+    FPending: Boolean;
+    /// <summary>Gilt, solange das Objekt lebt; das wartende Neuzeichnen prüft es.</summary>
+    FAlive: IAtlasRequestAlive;
   public
+    /// <summary>Für den aktuellen Stand noch nicht neu gezeichnet. Ein Neuzeichnen, das beim Abmelden des Moduls
+    /// verworfen wurde, hält ein neues Objekt nicht auf (#3926).</summary>
+    constructor Create;
+    destructor Destroy; override;
     /// <summary>Die Analyse hat einen neuen Text gelesen.</summary>
     procedure Analyzed;
     /// <summary>Ein Lauf oder eine Zeile passte nicht zur Analyse: True, wenn für diesen Stand noch nicht neu
     /// gezeichnet wurde (der Aufrufer lässt den Editor dann neu zeichnen).</summary>
     function RepaintAfterMismatch: Boolean;
     /// <summary>Wie RepaintAfterMismatch; bei True ARepaint nach dem laufenden Zeichnen einreihen (höchstens ein
-    /// Eintrag wartet). ARepaint fängt kein Objekt ein, damit nach dem Abbau nichts mehr erreicht wird.</summary>
+    /// Eintrag wartet). ARepaint fängt kein Objekt ein: Es läuft auch, wenn dieses hier inzwischen frei ist.</summary>
     procedure Mismatched(const ARepaint: TThreadProcedure);
-    /// <summary>Beim Start der Klammerpaare: Ein Neuzeichnen, das noch wartete, als das Modul abgemeldet wurde, ist
-    /// verworfen und meldet sich nicht mehr zurück (#3926).</summary>
-    class procedure Reset; static;
   end;
 
 implementation
 
 uses
-  Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Diagnostics.MainThread;
+  Atlas.Plugin.Diagnostics.Guard;
 
-var
-  /// <summary>Ein nachgeholtes Neuzeichnen steht schon in der Warteschlange.</summary>
-  GPending: Boolean;
+{ TAtlasPairsCatchUp }
 
-class procedure TAtlasPairsCatchUp.Reset;
+constructor TAtlasPairsCatchUp.Create;
 begin
-  GPending := False;
+  inherited Create;
+  FAlive := TAtlasRequestAlive.Create;
+end;
+
+destructor TAtlasPairsCatchUp.Destroy;
+begin
+  if FAlive <> nil then
+  begin
+    FAlive.Kill;
+  end;
+  inherited Destroy;
 end;
 
 procedure TAtlasPairsCatchUp.Analyzed;
@@ -62,16 +76,22 @@ begin
 end;
 
 procedure TAtlasPairsCatchUp.Mismatched(const ARepaint: TThreadProcedure);
+var
+  mAlive: IAtlasRequestAlive;
 begin
-  if not RepaintAfterMismatch or GPending then
+  if not RepaintAfterMismatch or FPending then
   begin
     Exit;
   end;
-  GPending := True;
+  FPending := True;
+  mAlive := FAlive;
   TAtlasMainThread.ForceQueue(TAtlasFeature.Pairs,
     procedure
     begin
-      GPending := False;
+      if mAlive.Alive then
+      begin
+        FPending := False;
+      end;
       ARepaint;
     end);
 end;

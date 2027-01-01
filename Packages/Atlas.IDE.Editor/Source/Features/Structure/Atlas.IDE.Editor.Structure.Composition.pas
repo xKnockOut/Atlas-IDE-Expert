@@ -11,12 +11,18 @@ uses
   Atlas.IDE.Base.Foundation.EditorElements,
   Atlas.IDE.Base.Foundation.Problems,
   Atlas.IDE.Editor.Structure.Contract,
-  Atlas.IDE.Editor.Structure.Hosting.Pairs;
+  Atlas.IDE.Editor.Structure.Hosting.Pairs,
+  Atlas.IDE.Editor.Structure.Hosting.StickyQuestions,
+  Atlas.IDE.Editor.Structure.Hosting.StickyScroll;
 
 type
   TAtlasStructureComposition = record
   private class var
+    FSticky: TAtlasIdeStickyScroll;
     FPairs: TAtlasEditorPairs;
+  private
+    /// <summary>Der laufende Kopf für die Fragen anderer; nil ohne.</summary>
+    class function Current: TAtlasStickyCurrent; static;
   public
     /// <summary>Mitlaufenden Kopf anlegen (TAtlasIdeOutlineCache vorher installieren); AElements kennt die
     /// ausgeblendeten Elemente, ADefinitionJump springt bei Strg+Klick auf einen Bezeichner im Kopf.</summary>
@@ -27,8 +33,11 @@ type
     class procedure ApplySettings; static;
     /// <summary>Thema der IDE geändert: Kopf neu einfärben.</summary>
     class procedure ThemeChanged; static;
-    /// <summary>Der Kopf für den CodeInsight-Manager (Adapter IAtlasStickyHeader des Moduls).</summary>
+    /// <summary>Der Kopf für den CodeInsight-Manager (Adapter IAtlasStickyHeader des Moduls); ohne Kopf None und
+    /// False.</summary>
     class function HeaderSource: TAtlasStickyHeaderSource; static;
+    /// <summary>Frage des Hovers an den Kopf einer Ansicht; ohne Kopf None.</summary>
+    class function ViewSource: TAtlasStickyViewSource; static;
     /// <summary>Paarfarben und Blocklinien im Editor (#514); AElements: gezeichnete Elemente, AProblems: Befunde.
     /// </summary>
     class procedure StartPairs(const AElements: IAtlasEditorElements; const AProblems: IAtlasProblemStore); static;
@@ -45,8 +54,7 @@ uses
   Atlas.ToolsApi.Editor.Buffer,
   Atlas.IDE.Editor.Structure.Contract.PairLines,
   Atlas.IDE.Editor.Structure.Providers.PairLines,
-  Atlas.IDE.Editor.Structure.Providers.Plan,
-  Atlas.IDE.Editor.Structure.Hosting.StickyScroll;
+  Atlas.IDE.Editor.Structure.Providers.Plan;
 
 { TAtlasStructureComposition }
 
@@ -55,23 +63,32 @@ class procedure TAtlasStructureComposition.Install(const AElements: IAtlasEditor
 var
   mPlan: IAtlasStickyPlan;
 begin
-  mPlan := TAtlasStickyPlanProvider.Create;
-  TAtlasIdeStickyScroll.Install(mPlan, AElements, ADefinitionJump);
+  if FSticky = nil then
+  begin
+    mPlan := TAtlasStickyPlanProvider.Create;
+    FSticky := TAtlasIdeStickyScroll.Create(mPlan, AElements, ADefinitionJump);
+  end;
 end;
 
 class procedure TAtlasStructureComposition.Uninstall;
 begin
-  TAtlasIdeStickyScroll.Uninstall;
+  FreeAndNil(FSticky);
 end;
 
 class procedure TAtlasStructureComposition.ApplySettings;
 begin
-  TAtlasIdeStickyScroll.ApplySettings;
+  if FSticky <> nil then
+  begin
+    FSticky.ApplySettings;
+  end;
 end;
 
 class procedure TAtlasStructureComposition.ThemeChanged;
 begin
-  TAtlasIdeStickyScroll.ThemeChanged;
+  if FSticky <> nil then
+  begin
+    FSticky.ThemeChanged;
+  end;
 end;
 
 class function TAtlasStructureComposition.HeaderSource: TAtlasStickyHeaderSource;
@@ -79,12 +96,32 @@ begin
   Result.MouseSourceAt :=
     function(AColumn: Integer; out ALine, AIndex: Integer): TAtlasStickyHit
     begin
-      Result := TAtlasIdeStickyScroll.MouseSourceAt(TAtlasEditorBuffer.CodeInsightView, AColumn, ALine, AIndex);
+      ALine := 0;
+      AIndex := -1;
+      Result := TAtlasStickyHit.None;
+      if FSticky <> nil then
+      begin
+        Result := FSticky.MouseSourceAt(TAtlasEditorBuffer.CodeInsightView, AColumn, ALine, AIndex);
+      end;
     end;
   Result.TakeCtrlClick :=
     function(const AFileName: string): Boolean
     begin
-      Result := TAtlasIdeStickyScroll.TakeCtrlClick(AFileName);
+      Result := (FSticky <> nil) and FSticky.TakeCtrlClick(AFileName);
+    end;
+end;
+
+class function TAtlasStructureComposition.ViewSource: TAtlasStickyViewSource;
+begin
+  Result := TAtlasStickyQuestions.ForHover(Current());
+end;
+
+class function TAtlasStructureComposition.Current: TAtlasStickyCurrent;
+begin
+  Result :=
+    function: TAtlasIdeStickyScroll
+    begin
+      Result := FSticky;
     end;
 end;
 
@@ -96,7 +133,8 @@ begin
   if FPairs = nil then
   begin
     mAnalysis := TAtlasPairAnalysisProvider.Create;
-    FPairs := TAtlasEditorPairs.Create(mAnalysis, AElements, AProblems);
+    FPairs := TAtlasEditorPairs.Create(mAnalysis, AElements, AProblems,
+      TAtlasStickyQuestions.ForPairs(Current()));
   end;
 end;
 

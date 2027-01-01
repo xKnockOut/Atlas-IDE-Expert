@@ -3,8 +3,8 @@
 /// <remarks>
 /// Gemeinsam für Übersichtsleiste (#519) und Minimap (#873): Befunde aus IAtlasProblemStore (ohne inaktive Zweige
 /// und uses-Einträge), Treffer eines Suchtexts, Änderungen aus IAtlasLineChangesLookup (#507), Haltepunkte des
-/// Debuggers, Lesezeichen eines Moduls (#1455) bzw. die Lesezeichen 0–9 der IDE und der Cursor. Die Quellen setzt
-/// die Composition des Features. Nur im Hauptthread.
+/// Debuggers, Lesezeichen eines Moduls (#1455) bzw. die Lesezeichen 0–9 der IDE und der Cursor. Das Objekt gehört der
+/// Composition des Features; sie gibt ihm die Quellen und reicht es Leiste und Minimap. Nur im Hauptthread.
 /// </remarks>
 unit Atlas.IDE.Editor.Overview.Hosting.Marks;
 
@@ -18,22 +18,30 @@ uses
   Atlas.IDE.Editor.Overview.Contract;
 
 type
+  /// <summary>Sammelt die Marken einer Ansicht aus ihren Quellen ein.</summary>
   TAtlasIdeOverviewMarks = class
-  private class var
+  private
     FModuleBookmarks: TAtlasOverviewModuleBookmarks;
     FProblems: IAtlasProblemStore;
     FLineChanges: IAtlasLineChangesLookup;
+    /// <summary>Eigene Lesezeichen eines Moduls für AFileName (#1455); False ohne Quelle oder ohne Lesezeichen.
+    /// </summary>
+    function ModuleBookmarks(const AFileName: string; out AMarks: TAtlasOverviewMarks): Boolean;
+    /// <summary>Befunde der Datei ohne inaktive Zweige und uses-Einträge (die sind keine Befunde).</summary>
+    function DiagnosticMarks(const AFileName: string): TAtlasOverviewMarks;
+    /// <summary>Änderungen, wenn sie zum Stand mit ALineCount Zeilen gehören.</summary>
+    function ChangeMarks(const AFileName: string; ALineCount: Integer): TAtlasOverviewMarks;
+    /// <summary>Lesezeichen eines Moduls (#1455), sonst die Lesezeichen 0–9 der IDE.</summary>
+    function BookmarkMarks(const AView: IOTAEditView; const AFileName: string): TAtlasOverviewMarks;
   public
     /// <summary>Quelle der Lesezeichen eines Moduls (#1455), der Befunde (AProblems) und der Änderungen
-    /// (ALineChanges) setzen; aus der Composition des Features.</summary>
-    class procedure Install(const AModuleBookmarks: TAtlasOverviewModuleBookmarks; const AProblems: IAtlasProblemStore;
-      const ALineChanges: IAtlasLineChangesLookup); static;
-    /// <summary>Quellen der Marken vergessen.</summary>
-    class procedure Uninstall; static;
+    /// (ALineChanges); jede darf nil sein, dann fehlen ihre Marken.</summary>
+    constructor Create(const AModuleBookmarks: TAtlasOverviewModuleBookmarks; const AProblems: IAtlasProblemStore;
+      const ALineChanges: IAtlasLineChangesLookup);
     /// <summary>Marken der Arten AKinds für AView (ALineCount Zeilen): Befunde, Treffer von ASearchTerm in den
     /// Zeilen ASearchLines, Änderungen, Haltepunkte, Lesezeichen, Cursor.</summary>
-    class function Collect(const AView: IOTAEditView; ALineCount: Integer; AKinds: TAtlasOverviewKinds;
-      const ASearchTerm: string; const ASearchLines: TArray<Integer>): TAtlasOverviewMarks; static;
+    function Collect(const AView: IOTAEditView; ALineCount: Integer; AKinds: TAtlasOverviewKinds;
+      const ASearchTerm: string; const ASearchLines: TArray<Integer>): TAtlasOverviewMarks;
   end;
 
 implementation
@@ -49,25 +57,7 @@ uses
 const
   cBookmarkCount = 10;
 
-/// <summary>Eigene Lesezeichen eines Moduls für AFileName (#1455), über die Quelle aus der Composition; False
-/// ohne Quelle oder ohne Lesezeichen.</summary>
-function ModuleBookmarks(const AFileName: string; out AMarks: TAtlasOverviewMarks): Boolean;
-begin
-  AMarks := nil;
-  Result := Assigned(TAtlasIdeOverviewMarks.FModuleBookmarks) and
-    TAtlasIdeOverviewMarks.FModuleBookmarks(AFileName, AMarks);
-end;
-
-/// <summary>Befunde der Datei ohne inaktive Zweige und uses-Einträge (die sind keine Befunde).</summary>
-function DiagnosticMarks(const AFileName: string): TAtlasOverviewMarks;
-begin
-  Result := nil;
-  if (TAtlasIdeOverviewMarks.FProblems <> nil) and TAtlasIdeOverviewMarks.FProblems.Available then
-  begin
-    Result := TAtlasOverview.ProblemMarks(TAtlasIdeOverviewMarks.FProblems.ForFile(AFileName));
-  end;
-end;
-
+/// <summary>Zeilen ASearchLines als Treffer von ASearchTerm.</summary>
 function SearchMarks(const ASearchTerm: string; const ASearchLines: TArray<Integer>): TAtlasOverviewMarks;
 var
   mLine: Integer;
@@ -80,32 +70,7 @@ begin
   end;
 end;
 
-/// <summary>Änderungen, wenn sie zum Stand mit ALineCount Zeilen gehören.</summary>
-function ChangeMarks(const AFileName: string; ALineCount: Integer): TAtlasOverviewMarks;
-var
-  mLookup: IAtlasLineChanges;
-  mChanges: TAtlasLineChangeList;
-  mChange: TAtlasLineChange;
-  mChangeLines: Integer;
-begin
-  Result := nil;
-  mLookup := nil;
-  if TAtlasIdeOverviewMarks.FLineChanges <> nil then
-  begin
-    mLookup := TAtlasIdeOverviewMarks.FLineChanges.Current;
-  end;
-  if (mLookup <> nil) and mLookup.Snapshot(AFileName, mChanges, mChangeLines) and (mChangeLines = ALineCount) then
-  begin
-    for mChange in mChanges do
-    begin
-      Result := Result + [TAtlasOverview.ChangeMark(mChange, ALineCount,
-        TAtlasStrings.Text(TAtlasTextId.ChangeAddedTitle),
-        TAtlasOverviewTexts.Text(TAtlasOverviewTextId.OverviewModified),
-        TAtlasOverviewTexts.Text(TAtlasOverviewTextId.OverviewDeleted))];
-    end;
-  end;
-end;
-
+/// <summary>Haltepunkte des Debuggers in AFileName.</summary>
 function BreakpointMarks(const AFileName: string): TAtlasOverviewMarks;
 var
   mServices: IOTADebuggerServices;
@@ -129,8 +94,58 @@ begin
   end;
 end;
 
-/// <summary>Lesezeichen eines Moduls (#1455), sonst die Lesezeichen 0–9 der IDE.</summary>
-function BookmarkMarks(const AView: IOTAEditView; const AFileName: string): TAtlasOverviewMarks;
+{ TAtlasIdeOverviewMarks }
+
+constructor TAtlasIdeOverviewMarks.Create(const AModuleBookmarks: TAtlasOverviewModuleBookmarks;
+  const AProblems: IAtlasProblemStore; const ALineChanges: IAtlasLineChangesLookup);
+begin
+  inherited Create;
+  FModuleBookmarks := AModuleBookmarks;
+  FProblems := AProblems;
+  FLineChanges := ALineChanges;
+end;
+
+function TAtlasIdeOverviewMarks.ModuleBookmarks(const AFileName: string; out AMarks: TAtlasOverviewMarks): Boolean;
+begin
+  AMarks := nil;
+  Result := Assigned(FModuleBookmarks) and FModuleBookmarks(AFileName, AMarks);
+end;
+
+function TAtlasIdeOverviewMarks.DiagnosticMarks(const AFileName: string): TAtlasOverviewMarks;
+begin
+  Result := nil;
+  if (FProblems <> nil) and FProblems.Available then
+  begin
+    Result := TAtlasOverview.ProblemMarks(FProblems.ForFile(AFileName));
+  end;
+end;
+
+function TAtlasIdeOverviewMarks.ChangeMarks(const AFileName: string; ALineCount: Integer): TAtlasOverviewMarks;
+var
+  mLookup: IAtlasLineChanges;
+  mChanges: TAtlasLineChangeList;
+  mChange: TAtlasLineChange;
+  mChangeLines: Integer;
+begin
+  Result := nil;
+  mLookup := nil;
+  if FLineChanges <> nil then
+  begin
+    mLookup := FLineChanges.Current;
+  end;
+  if (mLookup <> nil) and mLookup.Snapshot(AFileName, mChanges, mChangeLines) and (mChangeLines = ALineCount) then
+  begin
+    for mChange in mChanges do
+    begin
+      Result := Result + [TAtlasOverview.ChangeMark(mChange, ALineCount,
+        TAtlasStrings.Text(TAtlasTextId.ChangeAddedTitle),
+        TAtlasOverviewTexts.Text(TAtlasOverviewTextId.OverviewModified),
+        TAtlasOverviewTexts.Text(TAtlasOverviewTextId.OverviewDeleted))];
+    end;
+  end;
+end;
+
+function TAtlasIdeOverviewMarks.BookmarkMarks(const AView: IOTAEditView; const AFileName: string): TAtlasOverviewMarks;
 var
   mBookmark: TOTACharPos;
   mIndex: Integer;
@@ -151,24 +166,7 @@ begin
   end;
 end;
 
-{ TAtlasIdeOverviewMarks }
-
-class procedure TAtlasIdeOverviewMarks.Install(const AModuleBookmarks: TAtlasOverviewModuleBookmarks;
-  const AProblems: IAtlasProblemStore; const ALineChanges: IAtlasLineChangesLookup);
-begin
-  FModuleBookmarks := AModuleBookmarks;
-  FProblems := AProblems;
-  FLineChanges := ALineChanges;
-end;
-
-class procedure TAtlasIdeOverviewMarks.Uninstall;
-begin
-  FModuleBookmarks := nil;
-  FProblems := nil;
-  FLineChanges := nil;
-end;
-
-class function TAtlasIdeOverviewMarks.Collect(const AView: IOTAEditView; ALineCount: Integer;
+function TAtlasIdeOverviewMarks.Collect(const AView: IOTAEditView; ALineCount: Integer;
   AKinds: TAtlasOverviewKinds; const ASearchTerm: string; const ASearchLines: TArray<Integer>): TAtlasOverviewMarks;
 var
   mFileName: string;

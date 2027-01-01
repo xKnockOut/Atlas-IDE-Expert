@@ -232,6 +232,9 @@ begin
     GPart.Revoke;
     GPart := nil;
   end;
+  // Im abgesicherten Start läuft dieser Teil nicht, eine Einstellungsänderung legt Übersichtsleiste und Minimap aber
+  // trotzdem an; ihre Zeitgeber dürfen das Modul nicht überleben.
+  TAtlasOverviewComposition.Uninstall;
 end;
 
 end.

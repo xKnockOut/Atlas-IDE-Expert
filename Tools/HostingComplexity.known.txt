@@ -75,12 +75,12 @@ Atlas.IDE.Editor.Hover.Hosting.Tip TAtlasHoverTipView.PaintItem 11
 Atlas.IDE.Editor.InlayHints.Hosting.Editor TAtlasEditorInlayHints.PaintLine 11
 Atlas.IDE.Editor.MultiCursor.Hosting.Editor PerformEdit 11
 Atlas.IDE.Editor.Outline.Hosting.Frame.Rows TAtlasOutlineFrameRows.RowText 15
-Atlas.IDE.Editor.Outline.Hosting.StructureView TStructureState.Step 13
+Atlas.IDE.Editor.Outline.Hosting.StructureView TAtlasIdeStructureView.Step 13
 Atlas.IDE.Editor.Overview.Hosting.MinimapFolds TAtlasIdeMinimapFolds.PaintLine 12
 Atlas.IDE.Editor.Overview.Hosting.MinimapModel TAtlasMinimap.NormalizeFolds 11
 Atlas.IDE.Editor.Selection.Hosting.Occurrences TAtlasIdeSelectionMatches.PaintLine 11
-Atlas.IDE.Editor.Structure.Hosting.StickyScroll TStickyState.EditorMouseDown 11
-Atlas.IDE.Editor.Structure.Hosting.StickyScroll TStickyState.PaintLine 14
+Atlas.IDE.Editor.Structure.Hosting.StickyScroll TAtlasIdeStickyScroll.EditorMouseDown 11
+Atlas.IDE.Editor.Structure.Hosting.StickyScroll TAtlasIdeStickyScroll.PaintLine 14
 Atlas.IDE.Editor.Typing.Hosting.EnterWatch TAtlasEnterWatch.AppMessage 11
 Atlas.IDE.Editor.Typing.Hosting.SmartPaste TAtlasIdeSmartPaste.AppMessage 11
 Atlas.IDE.Help.DocBrowser.Hosting.DocBox TAtlasDocBrowserBox.KeyDown 11

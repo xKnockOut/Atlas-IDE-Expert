@@ -334,11 +334,8 @@ Atlas.IDE.Editor.Outline.Hosting.Frame.Rows
 Atlas.IDE.Editor.Outline.Hosting.Service
 Atlas.IDE.Editor.Outline.Hosting.StructureView
 Atlas.IDE.Editor.Outline.Hosting.Window
-Atlas.IDE.Editor.Overview.Hosting.Marks
-Atlas.IDE.Editor.Overview.Hosting.Minimap
 Atlas.IDE.Editor.Overview.Hosting.MinimapFolds
 Atlas.IDE.Editor.Overview.Hosting.MinimapNotice
-Atlas.IDE.Editor.Overview.Hosting.Ruler
 Atlas.IDE.Editor.Reassigned.Hosting.Painter
 Atlas.IDE.Editor.Refactoring.Hosting.Dialogs
 Atlas.IDE.Editor.Refactoring.Hosting.Editor
@@ -353,7 +350,6 @@ Atlas.IDE.Editor.Signature.Hosting.Texts
 Atlas.IDE.Editor.Signature.Hosting.ValueRow
 Atlas.IDE.Editor.Structure.Hosting.Pairs
 Atlas.IDE.Editor.Structure.Hosting.StickyPaint
-Atlas.IDE.Editor.Structure.Hosting.StickyScroll
 Atlas.IDE.Editor.Templates.Hosting.Place
 Atlas.IDE.Editor.Templates.Hosting.Scripts
 Atlas.IDE.Editor.Templates.Hosting.Texts
@@ -361,7 +357,6 @@ Atlas.IDE.Editor.TestUnitLens.Hosting.Lens
 Atlas.IDE.Editor.TextUndo.Hosting.Editor
 Atlas.IDE.Editor.Toolbar.Hosting.Customizer
 Atlas.IDE.Editor.Toolbar.Hosting.FindMethod
-Atlas.IDE.Editor.Toolbar.Hosting.Service
 Atlas.IDE.Editor.Typing.Hosting.BlockComment
 Atlas.IDE.Editor.Typing.Hosting.CommentContinuation
 Atlas.IDE.Editor.Typing.Hosting.EnterWatch

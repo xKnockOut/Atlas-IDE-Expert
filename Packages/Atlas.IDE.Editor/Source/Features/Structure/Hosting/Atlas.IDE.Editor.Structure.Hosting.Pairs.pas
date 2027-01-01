@@ -56,6 +56,20 @@ uses
   Atlas.IDE.Editor.Structure.Hosting.Settings;
 
 type
+  /// <summary>Kopfzeilen, die der mitlaufende Kopf in der Ansicht von AContext zu ihrer obersten Zeile zeichnet; 0
+  /// ohne Kopf.</summary>
+  TAtlasPairsCoverRows = reference to function(const AContext: INTACodeEditorPaintContext): Integer;
+
+  /// <summary>True, wenn die Blocklinie in Spalte AColumn in der ersten Zeile unter dem Kopf von AFileName spitz
+  /// beginnen soll.</summary>
+  TAtlasPairsTaperBelow = reference to function(const AFileName: string; AColumn: Integer): Boolean;
+
+  /// <summary>Fragen an den mitlaufenden Kopf; er kann früher oder später als die Paarfarben gehen.</summary>
+  TAtlasPairsHeader = record
+    CoverRows: TAtlasPairsCoverRows;
+    TaperBelow: TAtlasPairsTaperBelow;
+  end;
+
   TAtlasEditorPairs = class
   private type
     TEvents = class(TNTACodeEditorNotifier)
@@ -112,9 +126,6 @@ type
       Structure: TAtlasStructureValues;
       // Dienst von Base aus dem Konstruktor: gezeichnete Elemente (#628).
       Elements: IAtlasEditorElements;
-      // Neuzeichnen nach Läufen oder Zeilen, die nicht zur Analyse passten; gilt über das Zeichnen hinaus bis zur
-      // nächsten Analyse.
-      CatchUp: TAtlasPairsCatchUp;
     end;
     /// <summary>Logische Zeilen (1-basiert), deren Linien beim Zeichnen von der Fensterposition abhingen, und die
     /// oberste Zeile dabei: Nach einem Bildlauf stehen sie verschoben da und werden neu gezeichnet.</summary>
@@ -141,6 +152,10 @@ type
     FNesting: TAtlasRoutineNesting;
     FDimming: TAtlasPairsDimming;
     FPaint: TPaintState;
+    // Neuzeichnen nach Läufen oder Zeilen, die nicht zur Analyse passten; gilt über das Zeichnen hinaus bis zur
+    // nächsten Analyse.
+    FCatchUp: TAtlasPairsCatchUp;
+    FHeader: TAtlasPairsHeader;
     FBackdrop: TBackdrop;
     // Texthöhe der Editorschrift bei 100 %, für die Linienbreite.
     FBaseTextHeight: Integer;
@@ -180,9 +195,9 @@ type
     function LineMatches(const AContext: INTACodeEditorPaintContext; ALine: Integer; out ACode: TRect): Boolean;
   public
     /// <summary>AAnalysis: Rechnung der Paare je Zeile; AElements: gezeichnete Elemente und Ausblenden (#628);
-    /// AProblems: Befunde und geprüfter Text der Dateien.</summary>
+    /// AProblems: Befunde und geprüfter Text der Dateien; AHeader fragt den mitlaufenden Kopf.</summary>
     constructor Create(const AAnalysis: IAtlasPairAnalysis; const AElements: IAtlasEditorElements;
-      const AProblems: IAtlasProblemStore);
+      const AProblems: IAtlasProblemStore; const AHeader: TAtlasPairsHeader);
     destructor Destroy; override;
   end;
 
@@ -199,8 +214,7 @@ uses
   Atlas.ToolsApi.Theme.Style,
   Atlas.Plugin.Editor.Hide,
   Atlas.Plugin.Editor.Elements,
-  Atlas.IDE.Editor.Structure.Contract,
-  Atlas.IDE.Editor.Structure.Hosting.StickyScroll;
+  Atlas.IDE.Editor.Structure.Contract;
 
 const
   /// <summary>Mindestkontrast einer Paarfarbe zum Hintergrund der Zeile (#1244); darunter die Farbe der IDE.</summary>
@@ -233,6 +247,7 @@ type
     Opacity: Integer;
     Context: INTACodeEditorPaintContext;
     Covered: Integer;
+    TaperBelow: TAtlasPairsTaperBelow;
     Back: TAtlasColor;
     HasBack: Boolean;
     Nesting: TAtlasRoutineNesting;
@@ -402,7 +417,7 @@ begin
   // Erste Zeile unter dem mitlaufenden Kopf: Ist das Element der Linie dahinter verschwunden und läge ihre
   // Spitze im Text der letzten Kopfzeile, beginnt sie hier spitz und eingeblendet.
   mRow.TaperBelowHeader := not AGuide.First and (RowIndex(APaint.Rect) >= 0) and
-    (RowIndex(APaint.Rect) = APaint.Covered) and TAtlasIdeStickyScroll.TaperBelow(APaint.Context.FileName,
+    (RowIndex(APaint.Rect) = APaint.Covered) and APaint.TaperBelow(APaint.Context.FileName,
     AGuide.Column);
   Result := TAtlasGuideStroke.EndOf(mRow);
 end;
@@ -597,23 +612,23 @@ end;
 { TAtlasEditorPairs }
 
 constructor TAtlasEditorPairs.Create(const AAnalysis: IAtlasPairAnalysis; const AElements: IAtlasEditorElements;
-  const AProblems: IAtlasProblemStore);
+  const AProblems: IAtlasProblemStore; const AHeader: TAtlasPairsHeader);
 var
   mServices: INTACodeEditorServices;
 begin
   inherited Create;
   FAnalysis := AAnalysis;
   FPaint.Elements := AElements;
+  FHeader := AHeader;
   FIndex := -1;
   // Die Einstellungen liest erst BeginPaint; bis dahin ist FPaint.Settings.Enabled False und nichts wird gefärbt.
-  FPaint.CatchUp := Default(TAtlasPairsCatchUp);
+  FCatchUp := TAtlasPairsCatchUp.Create;
   FEvents := TEvents.Create;
   FEventsRef := FEvents;
   FDimming := TAtlasPairsDimming.Create(AElements, AProblems);
   FEvents.OnEditorBeginPaint := BeginPaint;
   FEvents.OnEditorPaintText := PaintText;
   FEvents.OnEditorPaintLine := PaintLine;
-  TAtlasPairsCatchUp.Reset;
   if Supports(BorlandIDEServices, INTACodeEditorServices, mServices) then
   begin
     FIndex := mServices.AddEditorEventsNotifier(FEventsRef);
@@ -629,11 +644,15 @@ begin
   begin
     mServices.RemoveEditorEventsNotifier(FIndex);
   end;
-  FEvents.OnEditorBeginPaint := nil;
-  FEvents.OnEditorPaintText := nil;
-  FEvents.OnEditorPaintLine := nil;
+  if FEvents <> nil then
+  begin
+    FEvents.OnEditorBeginPaint := nil;
+    FEvents.OnEditorPaintText := nil;
+    FEvents.OnEditorPaintLine := nil;
+  end;
   FEventsRef := nil;
   FDimming.Free;
+  FCatchUp.Free;
   inherited Destroy;
 end;
 
@@ -747,7 +766,7 @@ begin
   mActivity := TAtlasActivity.Scope('Klammerpaare');
   FNesting := TAtlasRoutineNesting.FromSettings(FPaint.Settings);
   FFileName := AContext.FileName;
-  FPaint.CatchUp.Analyzed;
+  FCatchUp.Analyzed;
   FLines := nil;
   mSource.TabWidth := TAtlasEditorBuffer.TabWidth(mView.Buffer);
   FLines := FAnalysis.Analyze(mSource);
@@ -887,7 +906,7 @@ begin
   // Zeilen.
   if (FLines = nil) or not FLines.RunMarks(ARun.Line, ARun.Text, ARun.Column, mMarks) then
   begin
-    FPaint.CatchUp.Mismatched(TAtlasIdeEditorRefresh.InvalidateCurrent);
+    FCatchUp.Mismatched(TAtlasIdeEditorRefresh.InvalidateCurrent);
     Exit;
   end;
   for mMark in mMarks do
@@ -943,7 +962,7 @@ begin
   Result := LineMatches(AContext, ALine, ACode);
   if not Result then
   begin
-    FPaint.CatchUp.Mismatched(TAtlasIdeEditorRefresh.InvalidateCurrent);
+    FCatchUp.Mismatched(TAtlasIdeEditorRefresh.InvalidateCurrent);
   end;
 end;
 
@@ -967,7 +986,8 @@ begin
   mPaint.Opacity := FPaint.Structure.PairGuideOpacity;
   mPaint.Width := TAtlasGuides.PenWidth(FPaint.Structure.PairGuideWidth, AContext.CellSize.cy,
     FBaseTextHeight);
-  mPaint.Covered := TAtlasIdeStickyScroll.CoverRows(AContext);
+  mPaint.Covered := FHeader.CoverRows(AContext);
+  mPaint.TaperBelow := FHeader.TaperBelow;
   mPaint.Back := TAtlasColor(ColorToRGB(FBackdrop.Color));
   mPaint.HasBack := FBackdrop.Known;
   mPaint.Nesting := FNesting;
