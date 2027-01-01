@@ -17,6 +17,8 @@ type
     /// <summary>Schon einmal zurückgesetzt; der erste Aufruf (TFirstUse) legt die Kopien an.</summary>
     FFilled: Boolean;
   private
+    /// <summary>Liest die Einstellungen des Moduls Editor einmal aus der gesetzten Quelle.</summary>
+    class procedure ReadEditor; static;
     /// <summary>Liest die Einstellungen aller Module einmal aus der gesetzten Quelle.</summary>
     class procedure ReadAll; static;
   public
@@ -95,6 +97,28 @@ uses
 
 { TModuleSettingCopies }
 
+class procedure TModuleSettingCopies.ReadEditor;
+begin
+  TAtlasCompletionListSettings.Current;
+  TAtlasExpressionTypeSettings.Current;
+  TAtlasBlockFoldsSettings.Current;
+  TAtlasFoldsSettings.Current;
+  TAtlasGutterColumnSettings.Current;
+  TAtlasHoverSettings.Current;
+  TAtlasMultiCursorSettings.Current;
+  TAtlasOutlineSettings.Current;
+  TAtlasOverviewSettings.Current;
+  TAtlasSignatureSettings.Current;
+  TAtlasStructureSettings.Current;
+  TAtlasStickyLinesSettings.Current;
+  TAtlasTemplatesSettings.Current;
+  TAtlasTestUnitLensSettings.Current;
+  TAtlasEditorToolbarSettings.Current;
+  TAtlasTypingSettings.Current;
+  TAtlasSuggestionsSettings.Current;
+  TAtlasWheelSettings.Current;
+end;
+
 class procedure TModuleSettingCopies.ReadAll;
 begin
   TAtlasArchitectureWindowSettings.Current;
@@ -118,24 +142,7 @@ begin
   TAtlasDebuggerShellSettings.Current;
   TAtlasDesignerSettings.Current;
   TAtlasDesignerButtonsSettings.Current;
-  TAtlasCompletionListSettings.Current;
-  TAtlasExpressionTypeSettings.Current;
-  TAtlasBlockFoldsSettings.Current;
-  TAtlasFoldsSettings.Current;
-  TAtlasGutterColumnSettings.Current;
-  TAtlasHoverSettings.Current;
-  TAtlasMultiCursorSettings.Current;
-  TAtlasOutlineSettings.Current;
-  TAtlasOverviewSettings.Current;
-  TAtlasSignatureSettings.Current;
-  TAtlasStructureSettings.Current;
-  TAtlasStickyLinesSettings.Current;
-  TAtlasTemplatesSettings.Current;
-  TAtlasTestUnitLensSettings.Current;
-  TAtlasEditorToolbarSettings.Current;
-  TAtlasTypingSettings.Current;
-  TAtlasSuggestionsSettings.Current;
-  TAtlasWheelSettings.Current;
+  ReadEditor;
   TAtlasDocBrowserSettings.Current;
   TAtlasHelpSettings.Current;
   TAtlasBulkFixSettings.Current;
