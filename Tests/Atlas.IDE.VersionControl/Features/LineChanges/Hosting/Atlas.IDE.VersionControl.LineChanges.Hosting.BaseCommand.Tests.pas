@@ -26,15 +26,12 @@ type
     /// <summary>Attrappe anlegen, Texte auf Deutsch.</summary>
     [Setup]
     procedure SetUp;
-    /// <summary>Dienste zurückgeben, Sprache wiederherstellen.</summary>
+    /// <summary>Attrappe freigeben, Sprache wiederherstellen.</summary>
     [TearDown]
     procedure TearDown;
     /// <summary>Den Hauptbranch zu bestimmen kostet Plattenzugriffe: nur, wenn der Text ihn nennt.</summary>
     [Test]
     procedure CurrentTextAsksForMainBranchOnlyAtBranchPoint;
-    /// <summary>Ohne Dienste kein Text.</summary>
-    [Test]
-    procedure NoTextWithoutServices;
   end;
 
 implementation
@@ -97,7 +94,6 @@ end;
 
 procedure TAtlasIdeLineBaseTests.TearDown;
 begin
-  TAtlasIdeLineBase.Uninstall;
   FComparison := nil;
   FComparisonRef := nil;
   TAtlasStrings.Language := FSaved;
@@ -106,6 +102,7 @@ end;
 function TAtlasIdeLineBaseTests.TextFor(const ABase: string; AKind: TAtlasVcsKind): string;
 var
   mServices: TAtlasLineBaseServices;
+  mCommand: TAtlasIdeLineBase;
 begin
   mServices := Default(TAtlasLineBaseServices);
   mServices.Comparison := FComparisonRef;
@@ -115,8 +112,12 @@ begin
       Result := AKind;
     end;
   FComparisonRef.Choose(TAtlasVcsBase.FromText(ABase));
-  TAtlasIdeLineBase.Install(mServices);
-  Result := TAtlasIdeLineBase.CurrentText;
+  mCommand := TAtlasIdeLineBase.Create(mServices);
+  try
+    Result := mCommand.CurrentText;
+  finally
+    mCommand.Free;
+  end;
 end;
 
 function TAtlasIdeLineBaseTests.Asked: Integer;
@@ -132,12 +133,6 @@ begin
   Assert.AreEqual(0, Asked, 'der Text nennt ihn nicht');
   Assert.Contains(TextFor('branchPoint', TAtlasVcsKind.Git), 'develop');
   Assert.AreEqual(1, Asked);
-end;
-
-procedure TAtlasIdeLineBaseTests.NoTextWithoutServices;
-begin
-  TAtlasIdeLineBase.Uninstall;
-  Assert.AreEqual('', TAtlasIdeLineBase.CurrentText);
 end;
 
 initialization

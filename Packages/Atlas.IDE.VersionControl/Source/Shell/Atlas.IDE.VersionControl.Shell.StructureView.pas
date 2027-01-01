@@ -59,6 +59,8 @@ const
 var
   GScope: IAtlasModuleScope;
   GVcs: IAtlasVcsService;
+  /// <summary>Fenster; nil, solange der Betrachter nicht angemeldet ist.</summary>
+  GStructure: TAtlasIdeStructureView;
   /// <summary>Anmeldung des Betrachters; nil, wenn die IDE keine eigenen kennt.</summary>
   GViewer: IAtlasRegistration;
 
@@ -111,9 +113,13 @@ procedure ShowDifference(const ALeft, ARight: TAtlasDiffSide);
 var
   mVersions: TAtlasStructureVersions;
 begin
+  if GStructure = nil then
+  begin
+    Exit;
+  end;
   mVersions.Old := SideOf(ALeft);
   mVersions.New := SideOf(ARight);
-  TAtlasIdeStructureView.ShowDifference(mVersions);
+  GStructure.Show(mVersions);
 end;
 
 procedure RegisterViewer;
@@ -145,7 +151,7 @@ end;
 
 class function TAtlasVcsShellStructureView.Started: Boolean;
 begin
-  Result := TAtlasIdeStructureView.Installed;
+  Result := GStructure <> nil;
 end;
 
 class procedure TAtlasVcsShellStructureView.Start(const AScope: IAtlasModuleScope; const AVcs: IAtlasVcsService);
@@ -160,7 +166,7 @@ begin
   mServices.LoadUnits := LoadUnits;
   mServices.ShowPlace := TAtlasVcsShellIde.ShowPlace;
   mServices.CompareText := TAtlasVcsShellIde.CompareText;
-  TAtlasIdeStructureView.Install(mServices);
+  GStructure := TAtlasIdeStructureView.Create(mServices);
   RegisterViewer;
 end;
 
@@ -172,14 +178,17 @@ begin
     GViewer.Revoke;
     GViewer := nil;
   end;
-  TAtlasIdeStructureView.Uninstall;
+  FreeAndNil(GStructure);
   GVcs := nil;
   GScope := nil;
 end;
 
 class procedure TAtlasVcsShellStructureView.ThemeChanged;
 begin
-  TAtlasIdeStructureView.ThemeChanged;
+  if GStructure <> nil then
+  begin
+    GStructure.ApplyTheme;
+  end;
 end;
 
 end.

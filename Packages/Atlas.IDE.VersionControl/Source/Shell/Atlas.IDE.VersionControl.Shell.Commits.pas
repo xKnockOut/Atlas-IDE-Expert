@@ -28,6 +28,14 @@ type
     class procedure ApplySettings; static;
     /// <summary>Wendet das IDE-Thema auf die Fenster an.</summary>
     class procedure ThemeChanged; static;
+    /// <summary>Schlägt eine Commit-Nachricht vor.</summary>
+    class procedure SuggestMessage; static;
+    /// <summary>Lässt die Commit-Nachricht vom KI-Anbieter verfeinern.</summary>
+    class procedure RefineMessage; static;
+    /// <summary>Gibt es einen KI-Anbieter zum Verfeinern?</summary>
+    class function CanRefine: Boolean; static;
+    /// <summary>Zeigt „Atlas-Commits aufteilen“.</summary>
+    class procedure ShowSplit; static;
     /// <summary>Die IDE hat AFileName gespeichert.</summary>
     class procedure FileSaved(const AFileName: string); static;
   end;
@@ -59,6 +67,12 @@ const
   /// <summary>So lange wartet das Plugin höchstens auf eine einzelne Anfrage. Der Server antwortet unter einer Sekunde
   /// mit dem Ergebnis oder dem Stand; mehr braucht er nur, wenn alle seine Arbeitsthreads belegt sind.</summary>
   cServerMs = 60000;
+
+var
+  /// <summary>Vorschlag der Commit-Nachricht; nil, solange der Teil steht.</summary>
+  GMessage: TAtlasIdeCommitMessage;
+  /// <summary>Fenster „Atlas-Commits aufteilen“; nil, solange der Teil steht.</summary>
+  GSplit: TAtlasIdeCommitSplit;
 
 /// <summary>Schickt eine Anfrage mit dem Befehl ACommand für AFeature, solange AScope offen ist.</summary>
 function SendOf(const AScope: IAtlasModuleScope; AFeature: TAtlasFeature; const ACommand: string): TAtlasVcsServerSend;
@@ -175,9 +189,9 @@ end;
 
 class procedure TAtlasVcsShellCommits.Start(const AScope: IAtlasModuleScope; const AVcs: IAtlasVcsService);
 begin
-  TAtlasIdeCommitMessage.Install(TAtlasCommitMessageParts.Services(AVcs,
+  GMessage := TAtlasIdeCommitMessage.Create(TAtlasCommitMessageParts.Services(AVcs,
     MessageAsk(SendOf(AScope, TAtlasFeature.CommitMessage, cMessageCommand))));
-  TAtlasIdeCommitSplit.Install(SplitServices(AScope, AVcs));
+  GSplit := TAtlasIdeCommitSplit.Create(SplitServices(AScope, AVcs));
   TAtlasVcsShellChangesCheck.Start(AScope, AVcs);
   TAtlasVcsShellLocalHistory.Start(AScope, AVcs);
 end;
@@ -186,27 +200,65 @@ class procedure TAtlasVcsShellCommits.Stop;
 begin
   TAtlasVcsShellLocalHistory.Stop;
   TAtlasVcsShellChangesCheck.Stop;
-  TAtlasIdeCommitSplit.Uninstall;
-  TAtlasIdeCommitMessage.Uninstall;
+  FreeAndNil(GSplit);
+  FreeAndNil(GMessage);
 end;
 
 class procedure TAtlasVcsShellCommits.ApplySettings;
 begin
-  TAtlasIdeCommitMessage.ApplySettings;
-  TAtlasIdeCommitSplit.ApplySettings;
+  if GMessage <> nil then
+  begin
+    GMessage.ApplySettings;
+  end;
+  if GSplit <> nil then
+  begin
+    GSplit.ApplySettings;
+  end;
   TAtlasVcsShellChangesCheck.ApplySettings;
   TAtlasVcsShellLocalHistory.ApplySettings;
 end;
 
 class procedure TAtlasVcsShellCommits.ThemeChanged;
 begin
-  TAtlasIdeCommitSplit.ThemeChanged;
+  if GSplit <> nil then
+  begin
+    GSplit.ThemeChanged;
+  end;
   TAtlasVcsShellLocalHistory.ThemeChanged;
 end;
 
 class procedure TAtlasVcsShellCommits.FileSaved(const AFileName: string);
 begin
   TAtlasVcsShellChangesCheck.FileSaved(AFileName);
+end;
+
+class procedure TAtlasVcsShellCommits.SuggestMessage;
+begin
+  if GMessage <> nil then
+  begin
+    GMessage.Suggest;
+  end;
+end;
+
+class procedure TAtlasVcsShellCommits.RefineMessage;
+begin
+  if GMessage <> nil then
+  begin
+    GMessage.Refine;
+  end;
+end;
+
+class function TAtlasVcsShellCommits.CanRefine: Boolean;
+begin
+  Result := (GMessage <> nil) and GMessage.CanRefine;
+end;
+
+class procedure TAtlasVcsShellCommits.ShowSplit;
+begin
+  if GSplit <> nil then
+  begin
+    GSplit.ShowWindow;
+  end;
 end;
 
 end.

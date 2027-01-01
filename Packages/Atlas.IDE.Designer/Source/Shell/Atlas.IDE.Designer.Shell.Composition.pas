@@ -33,7 +33,6 @@ uses
   Atlas.IDE.Base.Foundation.FormLocate,
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Designer.Forms.Hosting.Settings,
-  Atlas.IDE.Designer.Shell.SettingsSection,
   Atlas.Text.Product.Version,
   Atlas.IDE.Base.Core.ModuleHost,
   Atlas.IDE.Base.Core.Modules.FeatureParts,
@@ -166,7 +165,7 @@ end;
 /// ausgeschaltet einstellen lässt.</summary>
 procedure ProvideSettingsSections;
 begin
-  TAtlasDesignerSettingsSection.ProvideWith(GScope, DesktopLayoutNames());
+  TAtlasDesignerShellServices.ProvideSettings(GScope, GContext.State.DesktopLayouts, DesktopLayoutNames());
 end;
 
 /// <summary>„Im Designer zeigen“ (#511), abgesichert.</summary>

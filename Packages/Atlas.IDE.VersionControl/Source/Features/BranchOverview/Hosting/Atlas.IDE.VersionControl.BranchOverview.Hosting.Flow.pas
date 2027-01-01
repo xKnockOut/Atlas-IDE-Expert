@@ -8,8 +8,10 @@
 /// - Löschen zeigt immer erst den Dialog mit den Befehlen. Danach kommen die letzten Stände in die
 ///   Wiederherstellungsliste (IAtlasBranchRestoreStore); lässt sie sich nicht schreiben, wird nichts gelöscht.
 /// - vcs.branches.show aus schließt das Fenster.
-/// Was gilt, entscheidet IAtlasBranchOverviewPlan. Dienste und Umgebung kommen aus der Shell (Install). Nach Uninstall
-/// erreicht nichts mehr das Fenster. Nur im Hauptthread; Protokoll ohne Namen.</remarks>
+/// - Beim allerersten Anlegen dockt das Fenster als Reiter neben der Projektverwaltung an, gemerkt in
+///   BranchesWindowPlaced; danach stellt die IDE die Lage aus ihrem Desktop wieder her.
+/// Was gilt, entscheidet IAtlasBranchOverviewPlan. Dienste und Umgebung kommen aus der Shell, der das Fenster gehört.
+/// Nach dem Freigeben erreicht nichts mehr das Fenster. Nur im Hauptthread; Protokoll ohne Namen.</remarks>
 unit Atlas.IDE.VersionControl.BranchOverview.Hosting.Flow;
 
 interface
@@ -19,7 +21,10 @@ uses
   Atlas.VersionControl.Repository.Contract,
   Atlas.IDE.Base.Foundation.VersionControl,
   Atlas.IDE.Base.Foundation.IssueWork,
-  Atlas.IDE.VersionControl.BranchOverview.Contract;
+  Atlas.Plugin.Diagnostics.MainThread,
+  Atlas.ToolsApi.Windows.FrameDock,
+  Atlas.IDE.VersionControl.BranchOverview.Contract,
+  Atlas.IDE.VersionControl.BranchOverview.Hosting.Frame;
 
 type
   /// <summary>Was die Branch-Übersicht von außen bekommt (aus der Shell).</summary>
@@ -44,21 +49,30 @@ type
     Changed: TProc<string>;
   end;
 
-  /// <summary>Fenster „Atlas-Branches“ von außen: anhalten, zeigen, Einstellungen und Thema.</summary>
+  /// <summary>Fenster „Atlas-Branches“ von außen: zeigen, Einstellungen und Thema.</summary>
   TAtlasIdeBranchOverview = class
-  private class var
+  private
+    /// <summary>Ablauf (IBranchOverviewState).</summary>
     FState: IInterface;
+    FWindow: TAtlasFrameDock;
+    /// <summary>Gilt, solange es das Fenster gibt; was später kommt, prüft es zuerst.</summary>
+    FAlive: IAtlasRequestAlive;
+    /// <summary>Frame des Fensters; nil ohne.</summary>
+    function CurrentFrame: TAtlasBranchOverviewFrame;
+    /// <summary>Zeigt das Fenster, beim allerersten Mal als Reiter neben der Projektverwaltung; False ohne Frame.
+    /// </summary>
+    function Present: Boolean;
   public
     /// <summary>Startet den Ablauf mit den Diensten aus der Shell und meldet das Fenster bei der IDE an.</summary>
-    class procedure Install(const AServices: TAtlasBranchOverviewServices); static;
+    constructor Create(const AServices: TAtlasBranchOverviewServices);
     /// <summary>Hält den Ablauf an und gibt das Fenster frei; Ergebnisse, die noch unterwegs sind, verfallen.</summary>
-    class procedure Uninstall; static;
+    destructor Destroy; override;
     /// <summary>Fenster zeigen und die Branches lesen; nichts, solange vcs.branches.show aus ist.</summary>
-    class procedure ShowWindow; static;
+    procedure ShowWindow;
     /// <summary>Übernimmt geänderte Einstellungen; ist die Funktion aus, wird das Fenster versteckt.</summary>
-    class procedure ApplySettings; static;
+    procedure ApplySettings;
     /// <summary>Wendet das IDE-Thema auf das Fenster an.</summary>
-    class procedure ThemeChanged; static;
+    procedure ThemeChanged;
     /// <summary>True, wenn die Funktion in den Einstellungen an ist.</summary>
     class function Enabled: Boolean; static;
   end;
@@ -76,17 +90,16 @@ uses
   Atlas.VersionControl.Repository.Contract.Branches,
   Atlas.Plugin.Diagnostics.Contract,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.ToolsApi.Files.Service,
   Atlas.ToolsApi.Windows.DockWindow,
   Atlas.IDE.VersionControl.BranchOverview.Hosting.Cells,
   Atlas.IDE.VersionControl.BranchOverview.Hosting.DeleteDialog,
-  Atlas.IDE.VersionControl.BranchOverview.Hosting.Frame,
   Atlas.IDE.VersionControl.BranchOverview.Hosting.Settings,
-  Atlas.IDE.VersionControl.BranchOverview.Hosting.Texts,
-  Atlas.IDE.VersionControl.BranchOverview.Hosting.Window;
+  Atlas.IDE.VersionControl.BranchOverview.Hosting.Texts;
 
 const
+  /// <summary>Kennung des Fensters im Desktop der IDE.</summary>
+  cIdentifier = 'AtlasBranches';
   /// <summary>Zeitlimit je lokalem Aufruf (Git, svn info) in ms; vcs.timeoutSeconds, wenn größer.</summary>
   cLocalTimeoutMs = 10000;
   /// <summary>Zeitlimit für Aufrufe mit dem Server (svn, git push) und das Umschalten in ms.</summary>
@@ -109,6 +122,8 @@ type
   TBranchOverviewState = class(TInterfacedObject, IBranchOverviewState)
   private
     FServices: TAtlasBranchOverviewServices;
+    /// <summary>Frame des Fensters; nil ohne.</summary>
+    FFrameOf: TFunc<TAtlasBranchOverviewFrame>;
     FClosed: Boolean;
     /// <summary>Umschalten oder Löschen läuft.</summary>
     FBusy: Boolean;
@@ -164,8 +179,9 @@ type
     /// <summary>Wiederherstellungsliste mit dem Programm für .txt öffnen.</summary>
     procedure OpenRestoreList;
   public
-    /// <summary>Verbindet das Fenster mit den Diensten AServices.</summary>
-    constructor Create(const AServices: TAtlasBranchOverviewServices);
+    /// <summary>Verbindet das Fenster, dessen Frame AFrameOf liefert, mit den Diensten AServices.</summary>
+    constructor Create(const AServices: TAtlasBranchOverviewServices;
+      const AFrameOf: TFunc<TAtlasBranchOverviewFrame>);
   end;
 
 /// <summary>Führt AProc geschützt aus; Fehler gehen ins Protokoll.</summary>
@@ -202,10 +218,12 @@ end;
 
 { TBranchOverviewState }
 
-constructor TBranchOverviewState.Create(const AServices: TAtlasBranchOverviewServices);
+constructor TBranchOverviewState.Create(const AServices: TAtlasBranchOverviewServices;
+  const AFrameOf: TFunc<TAtlasBranchOverviewFrame>);
 begin
   inherited Create;
   FServices := AServices;
+  FFrameOf := AFrameOf;
 end;
 
 procedure TBranchOverviewState.Close;
@@ -220,6 +238,7 @@ begin
     mFrame.Unbind;
   end;
   FServices := Default(TAtlasBranchOverviewServices);
+  FFrameOf := nil;
 end;
 
 function TBranchOverviewState.Current(AGeneration: Integer): Boolean;
@@ -232,7 +251,7 @@ begin
   Result := nil;
   if not FClosed then
   begin
-    Result := TAtlasIdeBranchesWindow.ExistingFrame;
+    Result := FFrameOf();
   end;
 end;
 
@@ -666,79 +685,99 @@ end;
 
 { TAtlasIdeBranchOverview }
 
-/// <summary>Füllt ein Fenster, das die IDE mit ihrem Desktop wieder gezeigt hat.</summary>
-procedure FillRestored;
-var
-  mState: IBranchOverviewState;
-begin
-  if TAtlasIdeBranchOverview.Enabled and TAtlasIdeBranchesWindow.Visible and
-    Supports(TAtlasIdeBranchOverview.FState, IBranchOverviewState, mState) then
-  begin
-    mState.EnsureData;
-  end;
-end;
-
-/// <summary>Verbindet AState mit neuen und schon vorhandenen Frames des Fensters.</summary>
-procedure Connect(AState: TBranchOverviewState);
-begin
-  // Früh anmelden, damit die IDE das Fenster im Desktop speichert und wiederherstellt.
-  TAtlasIdeBranchesWindow.Prepare(
-    procedure(AFrame: TAtlasBranchOverviewFrame)
-    begin
-      AState.Wire(AFrame);
-      // Vom Desktop wiederhergestellt: lesen, sobald der Aufbau durch ist (dann ist meist auch das Projekt da).
-      TAtlasMainThread.ForceQueue(TAtlasFeature.Branches, FillRestored);
-    end);
-  if TAtlasIdeBranchesWindow.ExistingFrame <> nil then
-  begin
-    AState.Wire(TAtlasIdeBranchesWindow.ExistingFrame);
-  end;
-end;
-
-class procedure TAtlasIdeBranchOverview.Install(const AServices: TAtlasBranchOverviewServices);
+constructor TAtlasIdeBranchOverview.Create(const AServices: TAtlasBranchOverviewServices);
 var
   mState: TBranchOverviewState;
+  mAlive: IAtlasRequestAlive;
 begin
-  Uninstall;
-  mState := TBranchOverviewState.Create(AServices);
+  inherited Create;
+  FAlive := TAtlasRequestAlive.Create;
+  mAlive := FAlive;
+  mState := TBranchOverviewState.Create(AServices,
+    function: TAtlasBranchOverviewFrame
+    begin
+      Result := CurrentFrame;
+    end);
   FState := mState;
-  Connect(mState);
+  // Früh anmelden, damit die IDE das Fenster im Desktop speichert und wiederherstellt (#879).
+  FWindow := TAtlasFrameDock.Create(cIdentifier,
+    function: string
+    begin
+      Result := TAtlasBranchOverviewTexts.Text(TAtlasBranchOverviewTextId.Caption);
+    end, TAtlasBranchOverviewFrame,
+    procedure(AFrame: TCustomFrame)
+    begin
+      mState.Wire(TAtlasBranchOverviewFrame(AFrame));
+      // Vom Desktop wiederhergestellt: lesen, sobald der Aufbau durch ist (dann ist meist auch das Projekt da).
+      TAtlasMainThread.ForceQueue(TAtlasFeature.Branches,
+        procedure
+        begin
+          if mAlive.Alive and Enabled and FWindow.Visible then
+          begin
+            (FState as IBranchOverviewState).EnsureData;
+          end;
+        end);
+    end);
 end;
 
-class procedure TAtlasIdeBranchOverview.Uninstall;
+destructor TAtlasIdeBranchOverview.Destroy;
 var
   mState: IBranchOverviewState;
 begin
+  FAlive.Kill;
   if Supports(FState, IBranchOverviewState, mState) then
   begin
     mState.Close;
   end;
   FState := nil;
-  TAtlasIdeBranchesWindow.Release;
+  FWindow.Free;
+  inherited Destroy;
 end;
 
-class procedure TAtlasIdeBranchOverview.ShowWindow;
-var
-  mState: IBranchOverviewState;
+function TAtlasIdeBranchOverview.CurrentFrame: TAtlasBranchOverviewFrame;
 begin
-  if Enabled and Supports(FState, IBranchOverviewState, mState) and (TAtlasIdeBranchesWindow.Show <> nil) then
+  Result := nil;
+  // Beim Anmelden kann die IDE den Frame schon liefern, bevor FWindow steht.
+  if FWindow <> nil then
   begin
-    mState.Load;
-    TAtlasIdeBranchesWindow.ExistingFrame.FocusList;
+    Result := TAtlasBranchOverviewFrame(FWindow.Frame);
   end;
 end;
 
-class procedure TAtlasIdeBranchOverview.ApplySettings;
+function TAtlasIdeBranchOverview.Present: Boolean;
+var
+  mNext: TAtlasBranchOverviewValues;
+begin
+  // Lebt die Form noch (X versteckt nur), wird sie samt Gastgebern gezeigt; sonst neu angelegt.
+  if FWindow.PresentBesideProjectManager(TAtlasBranchOverviewSettings.Stored.BranchesWindowPlaced) then
+  begin
+    mNext := TAtlasBranchOverviewSettings.Stored;
+    mNext.BranchesWindowPlaced := True;
+    TAtlasBranchOverviewSettings.Update(mNext);
+  end;
+  Result := CurrentFrame <> nil;
+end;
+
+procedure TAtlasIdeBranchOverview.ShowWindow;
+begin
+  if Enabled and Present then
+  begin
+    (FState as IBranchOverviewState).Load;
+    CurrentFrame.FocusList;
+  end;
+end;
+
+procedure TAtlasIdeBranchOverview.ApplySettings;
 begin
   if not Enabled then
   begin
-    TAtlasIdeBranchesWindow.Hide;
+    FWindow.Hide;
   end;
 end;
 
-class procedure TAtlasIdeBranchOverview.ThemeChanged;
+procedure TAtlasIdeBranchOverview.ThemeChanged;
 begin
-  TAtlasIdeBranchesWindow.ApplyTheme;
+  FWindow.ApplyTheme;
 end;
 
 class function TAtlasIdeBranchOverview.Enabled: Boolean;

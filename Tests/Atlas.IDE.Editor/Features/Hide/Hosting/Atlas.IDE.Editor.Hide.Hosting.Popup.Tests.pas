@@ -75,9 +75,9 @@ uses
   Atlas.IDE.Tracker.Issues.Hosting.SettingsSection.TestSupport,
   Atlas.IDE.Base.Core.SettingsSection,
   Atlas.IDE.Base.Foundation.SettingsSections,
-  Atlas.IDE.Editor.Shell.SettingsSection.View,
-  Atlas.IDE.Editor.Shell.SettingsSection.Code,
-  Atlas.IDE.Editor.Shell.SettingsSection.Completion,
+  Atlas.IDE.Editor.Settings.Hosting.ViewSection,
+  Atlas.IDE.Editor.Settings.Hosting.CodeSection,
+  Atlas.IDE.Editor.Completion.Hosting.SettingsSection,
   Atlas.Plugin.Registration.Contract;
 
 type

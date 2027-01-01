@@ -11,6 +11,7 @@ interface
 uses
   System.SysUtils,
   Atlas.VersionControl.Repository.Contract,
+  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.IDE.VersionControl.LineChanges.Contract.Comparison;
 
 type
@@ -26,21 +27,21 @@ type
     Changed: TProc;
   end;
 
-  /// <summary>Befehl „Änderungsmarken vergleichen mit …“: anmelden, ausführen, abmelden.</summary>
+  /// <summary>Befehl „Änderungsmarken vergleichen mit …“; gehört der Shell.</summary>
   TAtlasIdeLineBase = class
-  private class var
+  private
     FServices: TAtlasLineBaseServices;
+    /// <summary>Gilt, solange es den Befehl gibt; nach dem Dialog wird es geprüft.</summary>
+    FAlive: IAtlasRequestAlive;
   public
     /// <summary>Übernimmt die Dienste der Shell.</summary>
-    class procedure Install(const AServices: TAtlasLineBaseServices); static;
-    /// <summary>Gibt die Dienste zurück (Entladen des Moduls).</summary>
-    class procedure Uninstall; static;
-    /// <summary>Sind die Dienste übernommen?</summary>
-    class function Installed: Boolean; static;
-    /// <summary>Jetzige Basis in Worten; '' ohne Dienste.</summary>
-    class function CurrentText: string; static;
+    constructor Create(const AServices: TAtlasLineBaseServices);
+    /// <summary>Ein noch offener Dialog ändert danach nichts mehr.</summary>
+    destructor Destroy; override;
+    /// <summary>Jetzige Basis in Worten.</summary>
+    function CurrentText: string;
     /// <summary>Fragt nach der Basis und übernimmt sie.</summary>
-    class procedure Choose; static;
+    procedure Choose;
   end;
 
 implementation
@@ -54,32 +55,25 @@ uses
 
 { TAtlasIdeLineBase }
 
-class procedure TAtlasIdeLineBase.Install(const AServices: TAtlasLineBaseServices);
+constructor TAtlasIdeLineBase.Create(const AServices: TAtlasLineBaseServices);
 begin
+  inherited Create;
+  FAlive := TAtlasRequestAlive.Create;
   FServices := AServices;
 end;
 
-class procedure TAtlasIdeLineBase.Uninstall;
+destructor TAtlasIdeLineBase.Destroy;
 begin
-  FServices := Default(TAtlasLineBaseServices);
+  FAlive.Kill;
+  inherited Destroy;
 end;
 
-class function TAtlasIdeLineBase.Installed: Boolean;
-begin
-  Result := FServices.Comparison <> nil;
-end;
-
-class function TAtlasIdeLineBase.CurrentText: string;
+function TAtlasIdeLineBase.CurrentText: string;
 var
   mBase: TAtlasVcsBase;
   mKind: TAtlasVcsKind;
   mMainBranch: string;
 begin
-  Result := '';
-  if not Installed then
-  begin
-    Exit;
-  end;
   mBase := FServices.Comparison.Current;
   mKind := FServices.Kind();
   mMainBranch := '';
@@ -117,20 +111,18 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeLineBase.Choose;
+procedure TAtlasIdeLineBase.Choose;
 var
   mQuestion: TAtlasLineBaseQuestion;
   mBase: TAtlasVcsBase;
+  mAlive: IAtlasRequestAlive;
 begin
-  if not Installed then
-  begin
-    Exit;
-  end;
+  mAlive := FAlive;
   mQuestion.Current := FServices.Comparison.Current;
   mQuestion.Kind := FServices.Kind();
   mQuestion.MainBranch := FServices.Comparison.MainBranch;
   // Solange der Dialog offen ist, kann das Modul entladen werden.
-  if Ask(mQuestion, FServices.LoadBranches, mBase) and Installed then
+  if Ask(mQuestion, FServices.LoadBranches, mBase) and mAlive.Alive then
   begin
     FServices.Comparison.Choose(mBase);
     FServices.Changed();

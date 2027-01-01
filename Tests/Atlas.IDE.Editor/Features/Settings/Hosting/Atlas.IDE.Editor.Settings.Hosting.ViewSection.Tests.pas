@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Editor.Shell.SettingsSection.View.Tests;
+﻿unit Atlas.IDE.Editor.Settings.Hosting.ViewSection.Tests;
 
 // Abschnitt „Editor“, Ansicht, des Moduls Editor (#1455): Tooltip und Hover (#227), Paarfarben (#1788), Blockende
 // (#620), uses abblenden (#621), Editorleiste (#1101), mitlaufender Kopf (#506), Minimap (#873), Atlas-Spalte (#768)
@@ -10,7 +10,7 @@ interface
 uses
   DUnitX.TestFramework,
   Atlas.IDE.Base.Foundation.SettingsSections,
-  Atlas.IDE.Editor.Shell.SettingsSection.View,
+  Atlas.IDE.Editor.Settings.Hosting.ViewSection,
   Atlas.Plugin.Registration.Contract;
 
 type
@@ -75,6 +75,26 @@ type
     procedure FilterAndResetPerNode;
   end;
 
+  [TestFixture]
+  [Category('Atlas.IDE.Editor')]
+  TEditorViewSectionCustomizeTests = class
+  private
+    FSection: TAtlasEditorViewSection;
+    FSectionRef: IAtlasSettingsSection;
+    FRegistration: IAtlasRegistration;
+    /// <summary>ASection bei der Seite anmelden.</summary>
+    procedure Provide(ASection: TAtlasEditorViewSection);
+  public
+    [TearDown]
+    procedure TearDown;
+    /// <summary>„Leiste anpassen …“ (#1101) übernimmt die Werte des Dialogs auf die Seite.</summary>
+    [Test]
+    procedure CustomizeTakesDialogValues;
+    /// <summary>Ohne Dialog tut der Knopf nichts.</summary>
+    [Test]
+    procedure CustomizeWithoutDialogDoesNothing;
+  end;
+
 implementation
 
 uses
@@ -88,6 +108,7 @@ uses
   Atlas.Plugin.Settings.StoreIo,
   Atlas.Plugin.Settings.TestSupport,
   Atlas.Vcl.Options.Group,
+  Atlas.IDE.Base.Core.SettingsSection,
   Atlas.IDE.Base.Settings.Hosting.Page,
   Atlas.IDE.Base.Settings.Hosting.Page.Tree,
   Atlas.IDE.Base.Settings.Hosting.Page.General,
@@ -98,6 +119,7 @@ uses
   Atlas.IDE.Editor.Overview.Hosting.Settings,
   Atlas.IDE.Editor.Structure.Hosting.Settings,
   Atlas.IDE.Editor.Structure.Internals.Settings,
+  Atlas.IDE.Editor.Settings.Contract,
   Atlas.IDE.Editor.Toolbar.Hosting.Settings;
 
 { TEditorViewSectionTests }
@@ -105,7 +127,7 @@ uses
 procedure TEditorViewSectionTests.Setup;
 begin
   FSection := TAtlasEditorViewSection.Create;
-  FSectionRef := FSection;
+  FSectionRef := TAtlasSettingsSectionAdapter.Create('atlas.editor', FSection);
   FRegistration := ProvideSection(FSectionRef);
 end;
 
@@ -569,8 +591,76 @@ begin
   end;
 end;
 
+{ TEditorViewSectionCustomizeTests }
+
+procedure TEditorViewSectionCustomizeTests.Provide(ASection: TAtlasEditorViewSection);
+begin
+  FSection := ASection;
+  FSectionRef := TAtlasSettingsSectionAdapter.Create('atlas.editor', ASection);
+  FRegistration := ProvideSection(FSectionRef);
+end;
+
+procedure TEditorViewSectionCustomizeTests.TearDown;
+begin
+  FSection := nil;
+  RevokeSection(FRegistration, FSectionRef);
+end;
+
+procedure TEditorViewSectionCustomizeTests.CustomizeTakesDialogValues;
+var
+  mToolbar: TAtlasEditorToolbarValues;
+  mCalls: Integer;
+  mCustomize: TAtlasToolbarPageCustomize;
+  mPage: TAtlasSettingsPage;
+  mSaved: TAtlasPluginSettings;
+begin
+  mCalls := 0;
+  mCustomize :=
+    function(var AValues: TAtlasToolbarPageValues): Boolean
+    begin
+      Inc(mCalls);
+      AValues.Items := 'Atlas.NavBack';
+      AValues.Position := 'inBreadcrumbs';
+      Result := True;
+    end;
+  Provide(TAtlasEditorViewSection.New(mCustomize));
+  mPage := TAtlasSettingsPage.Create(nil);
+  try
+    mPage.LoadFrom(TAtlasPluginSettings.Defaults);
+    FSection.ToolbarCustomizeButton.Click;
+    Assert.AreEqual(1, mCalls);
+    mSaved := TAtlasPluginSettings.Defaults;
+    mPage.SaveTo(mSaved);
+    mToolbar := TAtlasEditorToolbarSettings.From(mSaved);
+    Assert.AreEqual('Atlas.NavBack', mToolbar.EditorToolbarItems);
+    Assert.AreEqual('inBreadcrumbs', mToolbar.EditorToolbarPosition);
+  finally
+    mPage.Free;
+  end;
+end;
+
+procedure TEditorViewSectionCustomizeTests.CustomizeWithoutDialogDoesNothing;
+var
+  mPage: TAtlasSettingsPage;
+  mSaved: TAtlasPluginSettings;
+begin
+  Provide(TAtlasEditorViewSection.New(nil));
+  mPage := TAtlasSettingsPage.Create(nil);
+  try
+    mPage.LoadFrom(TAtlasPluginSettings.Defaults);
+    FSection.ToolbarCustomizeButton.Click;
+    mSaved := TAtlasPluginSettings.Defaults;
+    mPage.SaveTo(mSaved);
+    Assert.AreEqual(TAtlasEditorToolbarSettings.Defaults.EditorToolbarItems,
+      TAtlasEditorToolbarSettings.From(mSaved).EditorToolbarItems);
+  finally
+    mPage.Free;
+  end;
+end;
+
 initialization
   TDUnitX.RegisterTestFixture(TEditorViewSectionTests);
   TDUnitX.RegisterTestFixture(TEditorViewSectionTreeTests);
+  TDUnitX.RegisterTestFixture(TEditorViewSectionCustomizeTests);
 
 end.

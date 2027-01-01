@@ -87,29 +87,29 @@ implementation
 uses
   Atlas.Plugin.Commands.ProjectSelection,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Editor.LineChanges,
-  Atlas.Plugin.Localization.Strings,
   Atlas.VersionControl.Repository.Contract,
+  Atlas.IDE.VersionControl.Shell.BranchOverview,
   Atlas.IDE.VersionControl.Shell.ChangesCheck,
+  Atlas.IDE.VersionControl.Shell.Commits,
+  Atlas.IDE.VersionControl.Shell.EditorFeatures,
+  Atlas.IDE.VersionControl.Shell.FormCompare,
+  Atlas.IDE.VersionControl.Shell.LineComparison,
   Atlas.IDE.VersionControl.Shell.LocalHistory,
+  Atlas.IDE.VersionControl.Shell.LocalHistoryWindow,
   Atlas.IDE.VersionControl.Shell.MergeRisks,
   Atlas.IDE.VersionControl.Shell.Sessions,
   Atlas.IDE.VersionControl.Shell.Settings,
+  Atlas.IDE.VersionControl.Shell.Shelf,
   Atlas.IDE.VersionControl.Shell.Texts,
+  Atlas.IDE.VersionControl.Shell.UnitCompare,
   Atlas.IDE.VersionControl.Branching.Hosting.Texts,
   Atlas.IDE.VersionControl.BranchOverview.Hosting.Flow,
-  Atlas.IDE.VersionControl.CommitMessage.Hosting.Flow,
   Atlas.IDE.VersionControl.CommitSplit.Hosting.Flow,
-  Atlas.IDE.VersionControl.LocalHistory.Hosting.Flow,
   Atlas.IDE.VersionControl.UnitCompare.Hosting.Flow,
   Atlas.IDE.VersionControl.WorkingCopies.Hosting.Texts,
   Atlas.IDE.VersionControl.MergeRisks.Hosting.Texts,
-  Atlas.IDE.VersionControl.Conflicts.Hosting.Markers,
-  Atlas.IDE.VersionControl.FormCompare.Hosting.Service,
   Atlas.IDE.VersionControl.LineChanges.Hosting.Actions,
-  Atlas.IDE.VersionControl.LineChanges.Hosting.BaseCommand,
   Atlas.IDE.VersionControl.LineChanges.Hosting.Markers,
-  Atlas.IDE.VersionControl.Shelf.Hosting.Service,
   Atlas.IDE.Base.Core.Projects.Summaries,
   Atlas.IDE.Base.Core.VersionControl,
   Atlas.ToolsApi.Files.Service;
@@ -167,7 +167,7 @@ end;
 
 procedure ShowBranches;
 begin
-  TAtlasIdeBranchOverview.ShowWindow;
+  TAtlasVcsShellBranchOverview.ShowWindow;
 end;
 
 /// <summary>„Änderungen prüfen“ für die Arbeitskopie des in der Projektverwaltung gewählten, sonst des aktiven
@@ -186,17 +186,17 @@ end;
 
 procedure SuggestCommitMessage;
 begin
-  TAtlasIdeCommitMessage.Suggest;
+  TAtlasVcsShellCommits.SuggestMessage;
 end;
 
 procedure RefineCommitMessage;
 begin
-  TAtlasIdeCommitMessage.Refine;
+  TAtlasVcsShellCommits.RefineMessage;
 end;
 
 procedure SplitChanges;
 begin
-  TAtlasIdeCommitSplit.ShowWindow;
+  TAtlasVcsShellCommits.ShowSplit;
 end;
 
 function SplitVisible: Boolean;
@@ -206,12 +206,12 @@ end;
 
 procedure CompareUnit;
 begin
-  TAtlasIdeUnitCompare.CompareActive;
+  TAtlasVcsShellUnitCompare.CompareActive;
 end;
 
 procedure ShowCompare;
 begin
-  TAtlasIdeUnitCompare.ShowWindow;
+  TAtlasVcsShellUnitCompare.ShowWindow;
 end;
 
 function CompareVisible: Boolean;
@@ -221,18 +221,18 @@ end;
 
 procedure ShowLocalHistory;
 begin
-  TAtlasIdeLocalHistory.ShowWindow;
+  TAtlasVcsShellLocalHistoryWindow.ShowWindow;
 end;
 
 function LocalHistoryWindowVisible: Boolean;
 begin
-  Result := TAtlasIdeLocalHistory.Enabled;
+  Result := TAtlasVcsShellLocalHistoryWindow.Enabled;
 end;
 
 /// <summary>Verfeinern nur mit eingerichtetem KI-Anbieter.</summary>
 function RefineVisible: Boolean;
 begin
-  Result := TAtlasIdeCommitMessage.CanRefine;
+  Result := TAtlasVcsShellCommits.CanRefine;
 end;
 
 function BranchesVisible: Boolean;
@@ -286,19 +286,19 @@ end;
 /// <summary>Das Fenster gibt es, solange der Teil „Vcs“ läuft.</summary>
 function FormCompareVisible: Boolean;
 begin
-  Result := TAtlasIdeFormCompare.Installed;
+  Result := TAtlasVcsShellFormCompare.Started;
 end;
 
 /// <summary>Die Basis lässt sich wählen, solange die Änderungsmarken eingeschaltet sind.</summary>
 function LineBaseVisible: Boolean;
 begin
-  Result := TAtlasIdeLineBase.Installed and TAtlasIdeLineChanges.Enabled;
+  Result := TAtlasVcsShellLineComparison.Enabled;
 end;
 
 /// <summary>Beiseitelegen lässt sich nur, was die Änderungsmarken zeigen.</summary>
 function ShelveVisible: Boolean;
 begin
-  Result := TAtlasIdeShelf.Installed and TAtlasIdeLineChanges.Enabled;
+  Result := TAtlasVcsShellShelf.Started and TAtlasIdeLineChanges.Enabled;
 end;
 
 /// <summary>Der Inline-Diff zeigt, was die Änderungsmarken gefunden haben.</summary>
@@ -311,25 +311,43 @@ end;
 function StageVisible: Boolean;
 begin
   Result := TAtlasLineActions.StageOffered(LineBaseVisible, TAtlasVersionControlShellSettings.Current.GitStageHunks,
-    TAtlasIdeLineChanges.VcsKind);
+    TAtlasVcsShellLineComparison.VcsKind);
+end;
+
+/// <summary>„Block zurücksetzen“ an der Cursorzeile.</summary>
+procedure RevertBlock;
+begin
+  TAtlasVcsShellLineComparison.RunAtCursor(TAtlasLineAction.Revert);
+end;
+
+/// <summary>„Block stagen“ an der Cursorzeile.</summary>
+procedure StageBlock;
+begin
+  TAtlasVcsShellLineComparison.RunAtCursor(TAtlasLineAction.Stage);
+end;
+
+/// <summary>„Block beiseitelegen“ an der Cursorzeile.</summary>
+procedure ShelveBlock;
+begin
+  TAtlasVcsShellLineComparison.RunAtCursor(TAtlasLineAction.Shelve);
 end;
 
 /// <summary>Zum nächsten Konfliktblock.</summary>
 procedure GoToNextConflict;
 begin
-  TAtlasIdeConflicts.GoToNext;
+  TAtlasVcsShellEditorFeatures.GoToNextConflict;
 end;
 
 /// <summary>Liste der Dateien mit Konflikt zeigen.</summary>
 procedure ShowConflicts;
 begin
-  TAtlasIdeConflicts.ShowList;
+  TAtlasVcsShellEditorFeatures.ShowConflicts;
 end;
 
 /// <summary>Sind die Befehle zu Merge-Konflikten sichtbar?</summary>
 function ConflictsVisible: Boolean;
 begin
-  Result := TAtlasIdeConflicts.Enabled;
+  Result := TAtlasVcsShellEditorFeatures.ConflictsEnabled;
 end;
 
 /// <summary>Eigene Marke im lokalen Verlauf.</summary>
@@ -359,8 +377,9 @@ end;
 function LineBaseCommand: TAtlasModuleCommand;
 begin
   Result := Command(TAtlasVcsCommands.cLineBase, TAtlasVcsShellTextId.LineBaseCommand,
-    Guarded(TAtlasIdeLineBase.Choose), LineBaseVisible);
-  Result.Caption := TAtlasVcsShellTexts.Fmt(TAtlasVcsShellTextId.LineBaseCommand, [TAtlasIdeLineBase.CurrentText]);
+    Guarded(TAtlasVcsShellLineComparison.ChooseBase), LineBaseVisible);
+  Result.Caption := TAtlasVcsShellTexts.Fmt(TAtlasVcsShellTextId.LineBaseCommand,
+    [TAtlasVcsShellLineComparison.BaseText]);
 end;
 
 { TAtlasVcsCommands }
@@ -382,15 +401,16 @@ begin
     Command(cCheckMergeRisks, TAtlasVcsShellTextId.VcsCheckMergeRisksCommand, Guarded(CheckMergeRisks),
       MergeRisksVisible),
     Command(cMergeMainBranch, TAtlasVcsShellTextId.VcsMergeMainBranchCommand, Guarded(MergeMainBranch), nil),
-    Command(cCompareForm, TAtlasVcsShellTextId.CompareFormCommand, Guarded(TAtlasIdeFormCompare.ShowWindow),
+    Command(cCompareForm, TAtlasVcsShellTextId.CompareFormCommand, Guarded(TAtlasVcsShellFormCompare.ShowWindow),
     FormCompareVisible),
     LineBaseCommand(),
-    Command(cInlineDiff, TAtlasVcsShellTextId.InlineDiffCommand, Guarded(TAtlasIdeLineChanges.InlineDiffAtCursor),
+    Command(cInlineDiff, TAtlasVcsShellTextId.InlineDiffCommand, Guarded(TAtlasVcsShellLineComparison.ToggleInlineDiff),
     InlineDiffVisible),
-    Command(cRevert, TAtlasVcsShellTextId.RevertCommand, Guarded(TAtlasIdeLineChanges.RevertAtCursor), LineBaseVisible),
-    Command(cStage, TAtlasVcsShellTextId.StageCommand, Guarded(TAtlasIdeLineChanges.StageAtCursor), StageVisible),
-    Command(cShelve, TAtlasVcsShellTextId.ShelveCommand, Guarded(TAtlasIdeLineChanges.ShelveAtCursor), ShelveVisible),
-    Command(cShelf, TAtlasVcsShellTextId.ShelfCommand, Guarded(TAtlasIdeShelf.ShowWindow), TAtlasIdeShelf.Installed),
+    Command(cRevert, TAtlasVcsShellTextId.RevertCommand, Guarded(RevertBlock), LineBaseVisible),
+    Command(cStage, TAtlasVcsShellTextId.StageCommand, Guarded(StageBlock), StageVisible),
+    Command(cShelve, TAtlasVcsShellTextId.ShelveCommand, Guarded(ShelveBlock), ShelveVisible),
+    Command(cShelf, TAtlasVcsShellTextId.ShelfCommand, Guarded(TAtlasVcsShellShelf.ShowWindow),
+      TAtlasVcsShellShelf.Started),
     Command(cLocalHistory, TAtlasVcsShellTextId.VcsLocalHistoryCommand, Guarded(ShowLocalHistory),
       LocalHistoryWindowVisible),
     Command(cSaveSession, TAtlasVcsShellTextId.SaveSessionCommand, Guarded(TAtlasVcsShellSessions.SaveNow),
@@ -411,24 +431,20 @@ end;
 
 /// <summary>Hat die Datei Änderungsmarken?</summary>
 function HasChangeMarks(const AContext: TAtlasMenuContext): Boolean;
-var
-  mChanges: TAtlasLineChangeList;
-  mLineCount: Integer;
 begin
-  Result := LineBaseVisible and TAtlasIdeLineChanges.Snapshot(AContext.FileName, mChanges, mLineCount) and
-    (Length(mChanges) > 0);
+  Result := TAtlasVcsShellLineComparison.HasChanges(AContext.FileName);
 end;
 
 /// <summary>Steht der Cursor in einem geänderten Block?</summary>
 function CursorOnChange(const AContext: TAtlasMenuContext): Boolean;
 begin
-  Result := TAtlasIdeLineChanges.CursorOnChange;
+  Result := TAtlasVcsShellLineComparison.CursorOnChange;
 end;
 
 /// <summary>Steht der Cursor in einem geänderten Block einer Datei unter Git?</summary>
 function CursorOnGitChange(const AContext: TAtlasMenuContext): Boolean;
 begin
-  Result := CursorOnChange(AContext) and (TAtlasIdeLineChanges.VcsKind = TAtlasVcsKind.Git);
+  Result := CursorOnChange(AContext) and (TAtlasVcsShellLineComparison.VcsKind = TAtlasVcsKind.Git);
 end;
 
 function MenuEntry(const ACommandId: string; APlace: TAtlasMenuPlace): TAtlasMenuEntry;

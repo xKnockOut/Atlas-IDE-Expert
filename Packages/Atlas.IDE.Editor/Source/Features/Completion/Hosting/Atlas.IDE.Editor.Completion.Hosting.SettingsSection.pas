@@ -6,7 +6,7 @@
 /// Listenbreiten (completion.listWidth, .panelWidth) zieht man an der Liste selbst; der Reiter setzt sie nur auf
 /// „automatisch“ bzw. zurück. Favoriten und Verlauf liegen in Dateien neben den Einstellungen und wirken sofort, nicht
 /// erst mit OK.</remarks>
-unit Atlas.IDE.Editor.Shell.SettingsSection.Completion;
+unit Atlas.IDE.Editor.Completion.Hosting.SettingsSection;
 
 interface
 
@@ -21,8 +21,7 @@ uses
   Atlas.Plugin.Completion.SavedFavorites,
   Atlas.Vcl.Options.ChoiceBox,
   Atlas.Plugin.Settings.Contract.SectionHost,
-  Atlas.IDE.Base.Foundation.SettingsSections,
-  Atlas.IDE.Base.Core.SettingsSection;
+  Atlas.Vcl.Options.Section;
 
 type
   /// <summary>Liste der angehefteten Favoriten (#458) mit „Entfernen“ und „Alle entfernen“ im Reiter
@@ -67,9 +66,8 @@ type
   end;
 
   /// <summary>Reiter „Vervollständigung“ (#2929): Werte der Liste, Favoriten, Verlauf.</summary>
-  TAtlasEditorCompletionSection = class(TAtlasSettingsSection)
+  TAtlasEditorCompletionSection = class(TAtlasOptionsSection)
   public const
-    cOwnerId = 'atlas.editor';
     /// <summary>Bereich completion (x-area): eigener Reiter mit der Beschriftung des Katalogs.</summary>
     cAreaId = 'completion';
     cListWidthKey = 'completion.listWidth';
@@ -112,13 +110,12 @@ type
   protected
     procedure BuildRows; override;
   public
-    /// <summary>Abschnitt ohne Favoriten und Verlauf; Sections setzt beide.</summary>
+    /// <summary>Abschnitt ohne Favoriten und Verlauf; New setzt beide.</summary>
     constructor Create; override;
     destructor Destroy; override;
-    /// <summary>Legt je Aufruf einen neuen Abschnitt an, der AHistory zurücksetzt und AFavorites zeigt.</summary>
-    class function Sections(const AHistory: TFunc<IAtlasIdeHistory>;
-      const AFavorites: TFunc<IAtlasIdeFavorites>): TFunc<IAtlasSettingsSection>; static;
-    function OwnerId: string; override;
+    /// <summary>Neuer Abschnitt, der AHistory zurücksetzt und AFavorites zeigt.</summary>
+    class function New(const AHistory: IAtlasIdeHistory;
+      const AFavorites: IAtlasIdeFavorites): TAtlasEditorCompletionSection; static;
     function AreaId: string; override;
     procedure Load(const AValues: IAtlasSettingsValues); override;
     procedure Save(const AValues: IAtlasSettingsValues); override;
@@ -162,7 +159,7 @@ uses
   Atlas.Vcl.Controls.ListBox,
   Atlas.Vcl.Options.RowButton,
   Atlas.IDE.Editor.Completion.Hosting.Settings,
-  Atlas.IDE.Editor.Shell.Texts;
+  Atlas.IDE.Editor.Completion.Hosting.SettingsTexts;
 
 const
   /// <summary>Gezogene Breite der Liste, wenn „automatisch“ abgeschaltet wird und noch keine gezogen wurde: so viel
@@ -171,9 +168,9 @@ const
   /// <summary>Höhe der Liste der Favoriten (etwa fünf Einträge).</summary>
   cFavoritesListHeight = 80;
 
-function Txt(AId: TAtlasEditorTextId): string;
+function Txt(AId: TAtlasCompletionPageTextId): string;
 begin
-  Result := TAtlasEditorStrings.Text(AId);
+  Result := TAtlasCompletionPageStrings.Text(AId);
 end;
 
 /// <summary>Werte der Auswahl in der Reihenfolge von TAtlasListMode bzw. TAtlasListScope.</summary>
@@ -232,9 +229,9 @@ begin
   FList.MultiSelect := True;
   mButtons := FHost.AddRow(TAtlasSettingsRowButton.cRowHeight, nil) as TWinControl;
   FRemove := TAtlasSettingsRowButton.New(AOwner, mButtons, 0, TAtlasSettingsRowButton.cWidth,
-    Txt(TAtlasEditorTextId.SettingsFavoritesRemove), RemoveClick);
+    Txt(TAtlasCompletionPageTextId.FavoritesRemove), RemoveClick);
   FRemoveAll := TAtlasSettingsRowButton.New(AOwner, mButtons, TAtlasSettingsRowButton.cStep,
-    TAtlasSettingsRowButton.cWidth, Txt(TAtlasEditorTextId.SettingsFavoritesRemoveAll), RemoveAllClick);
+    TAtlasSettingsRowButton.cWidth, Txt(TAtlasCompletionPageTextId.FavoritesRemoveAll), RemoveAllClick);
   // Liste und Knöpfe gehören zum Schalter: gesperrt, wenn er aus ist (#890).
   FHost.Attach(mList, ASwitch);
   FHost.Attach(mButtons, ASwitch);
@@ -268,7 +265,7 @@ begin
     end;
     if not mAny then
     begin
-      FList.Items.Add(Txt(TAtlasEditorTextId.SettingsFavoritesNone));
+      FList.Items.Add(Txt(TAtlasCompletionPageTextId.FavoritesNone));
     end;
   finally
     FList.Items.EndUpdate;
@@ -336,30 +333,16 @@ begin
   inherited Destroy;
 end;
 
-class function TAtlasEditorCompletionSection.Sections(const AHistory: TFunc<IAtlasIdeHistory>;
-  const AFavorites: TFunc<IAtlasIdeFavorites>): TFunc<IAtlasSettingsSection>;
+class function TAtlasEditorCompletionSection.New(const AHistory: IAtlasIdeHistory;
+  const AFavorites: IAtlasIdeFavorites): TAtlasEditorCompletionSection;
 begin
-  Result :=
-    function: IAtlasSettingsSection
-    var
-      mSection: TAtlasEditorCompletionSection;
-      mHistory: IAtlasIdeHistory;
+  Result := TAtlasEditorCompletionSection.Create;
+  Result.OnResetHistory :=
+    procedure
     begin
-      mSection := TAtlasEditorCompletionSection.Create;
-      Result := mSection;
-      mHistory := AHistory();
-      mSection.OnResetHistory :=
-        procedure
-        begin
-          mHistory.Reset;
-        end;
-      mSection.Favorites.Use(AFavorites());
+      AHistory.Reset;
     end;
-end;
-
-function TAtlasEditorCompletionSection.OwnerId: string;
-begin
-  Result := cOwnerId;
+  Result.Favorites.Use(AFavorites);
 end;
 
 function TAtlasEditorCompletionSection.AreaId: string;
@@ -381,42 +364,42 @@ end;
 
 procedure TAtlasEditorCompletionSection.BuildList;
 begin
-  FRows := Number('completion.visibleRows', Txt(TAtlasEditorTextId.SettingsRows));
+  FRows := Number('completion.visibleRows', Txt(TAtlasCompletionPageTextId.Rows));
   AddRowsUpDown;
-  FAutoWidth := OwnCheck(Txt(TAtlasEditorTextId.SettingsAutoWidth),
+  FAutoWidth := OwnCheck(Txt(TAtlasCompletionPageTextId.AutoWidth),
     TArray<string>.Create(cListWidthKey, cPanelWidthKey));
   FAutoWidth.OnClick := AutoWidthClick;
-  Number('completion.openDelayMs', Txt(TAtlasEditorTextId.SettingsOpenDelay));
-  Switch('completion.panelCollapsed', Txt(TAtlasEditorTextId.SettingsPanelCollapsed));
-  Switch('completion.selectionMarker', Txt(TAtlasEditorTextId.SettingsSelectionMarker));
-  Switch('completion.filterChips', Txt(TAtlasEditorTextId.SettingsChips));
-  Switch('completion.learning', Txt(TAtlasEditorTextId.SettingsLearning));
-  FFavorites := Switch('completion.favorites', Txt(TAtlasEditorTextId.SettingsFavorites));
-  Switch('completion.groupInherited', Txt(TAtlasEditorTextId.SettingsGroupInherited));
-  Switch('completion.variantBranch', Txt(TAtlasEditorTextId.SettingsCompletionVariantBranch));
+  Number('completion.openDelayMs', Txt(TAtlasCompletionPageTextId.OpenDelay));
+  Switch('completion.panelCollapsed', Txt(TAtlasCompletionPageTextId.PanelCollapsed));
+  Switch('completion.selectionMarker', Txt(TAtlasCompletionPageTextId.SelectionMarker));
+  Switch('completion.filterChips', Txt(TAtlasCompletionPageTextId.Chips));
+  Switch('completion.learning', Txt(TAtlasCompletionPageTextId.Learning));
+  FFavorites := Switch('completion.favorites', Txt(TAtlasCompletionPageTextId.Favorites));
+  Switch('completion.groupInherited', Txt(TAtlasCompletionPageTextId.GroupInherited));
+  Switch('completion.variantBranch', Txt(TAtlasCompletionPageTextId.CompletionVariantBranch));
   // Nach erwartetem Typ ordnen (#3233, #3248).
-  Switch('completion.expectedTypeGroups', Txt(TAtlasEditorTextId.SettingsCompletionExpectedTypeGroups));
+  Switch('completion.expectedTypeGroups', Txt(TAtlasCompletionPageTextId.CompletionExpectedTypeGroups));
   // Platzhalter nach "%" im Formatstring (#2579).
-  Switch('completion.formatSpecifiers', Txt(TAtlasEditorTextId.SettingsFormatSpecifiers));
-  FListMode := Choice('completion.listMode', Txt(TAtlasEditorTextId.SettingsListMode),
-    TArray<string>.Create(Txt(TAtlasEditorTextId.SettingsListModeFilter),
-    Txt(TAtlasEditorTextId.SettingsListModeAll), Txt(TAtlasEditorTextId.SettingsListModeRest)), ListModeValues);
-  FListScope := Choice('completion.listMode.scope', Txt(TAtlasEditorTextId.SettingsListScope),
-    TArray<string>.Create(Txt(TAtlasEditorTextId.SettingsListScopeMembers),
-    Txt(TAtlasEditorTextId.SettingsListScopeEverywhere)), ListScopeValues);
-  Switch('completion.preview', Txt(TAtlasEditorTextId.SettingsPreview));
+  Switch('completion.formatSpecifiers', Txt(TAtlasCompletionPageTextId.FormatSpecifiers));
+  FListMode := Choice('completion.listMode', Txt(TAtlasCompletionPageTextId.ListMode),
+    TArray<string>.Create(Txt(TAtlasCompletionPageTextId.ListModeFilter),
+    Txt(TAtlasCompletionPageTextId.ListModeAll), Txt(TAtlasCompletionPageTextId.ListModeRest)), ListModeValues);
+  FListScope := Choice('completion.listMode.scope', Txt(TAtlasCompletionPageTextId.ListScope),
+    TArray<string>.Create(Txt(TAtlasCompletionPageTextId.ListScopeMembers),
+    Txt(TAtlasCompletionPageTextId.ListScopeEverywhere)), ListScopeValues);
+  Switch('completion.preview', Txt(TAtlasCompletionPageTextId.Preview));
 end;
 
 procedure TAtlasEditorCompletionSection.BuildSuggestions;
 begin
   // Gelernte Vorschläge (#1890): Schattentext nach Enter aus dem eigenen Code.
-  Switch('suggestions.learned', Txt(TAtlasEditorTextId.SettingsSuggestionsLearned));
-  Number('suggestions.delayMs', Txt(TAtlasEditorTextId.SettingsSuggestionsDelay));
-  Number('suggestions.minShare', Txt(TAtlasEditorTextId.SettingsSuggestionsMinShare));
-  Number('suggestions.minCount', Txt(TAtlasEditorTextId.SettingsSuggestionsMinCount));
-  Switch('suggestions.learnFromUsage', Txt(TAtlasEditorTextId.SettingsSuggestionsLearnFromUsage));
+  Switch('suggestions.learned', Txt(TAtlasCompletionPageTextId.SuggestionsLearned));
+  Number('suggestions.delayMs', Txt(TAtlasCompletionPageTextId.SuggestionsDelay));
+  Number('suggestions.minShare', Txt(TAtlasCompletionPageTextId.SuggestionsMinShare));
+  Number('suggestions.minCount', Txt(TAtlasCompletionPageTextId.SuggestionsMinCount));
+  Switch('suggestions.learnFromUsage', Txt(TAtlasCompletionPageTextId.SuggestionsLearnFromUsage));
   // Absicherung nach .Create als Schattentext (#3254).
-  Switch('suggestions.guard', Txt(TAtlasEditorTextId.SettingsSuggestionsGuard));
+  Switch('suggestions.guard', Txt(TAtlasCompletionPageTextId.SuggestionsGuard));
 end;
 
 procedure TAtlasEditorCompletionSection.BuildButtons;
@@ -425,14 +408,14 @@ var
 begin
   mRow := Host.AddRow(TAtlasSettingsRowButton.cRowHeight, nil) as TWinControl;
   FResetHistory := TAtlasSettingsRowButton.New(FOwner, mRow, 0, TAtlasSettingsRowButton.cWidth,
-    Txt(TAtlasEditorTextId.SettingsResetHistory), ResetHistoryClick);
+    Txt(TAtlasCompletionPageTextId.ResetHistory), ResetHistoryClick);
   FResetWidths := TAtlasSettingsRowButton.New(FOwner, mRow, TAtlasSettingsRowButton.cStep,
-    TAtlasSettingsRowButton.cWidth, Txt(TAtlasEditorTextId.SettingsResetWidths), ResetWidthsClick);
+    TAtlasSettingsRowButton.cWidth, Txt(TAtlasCompletionPageTextId.ResetWidths), ResetWidthsClick);
 end;
 
 procedure TAtlasEditorCompletionSection.BuildFavorites;
 begin
-  Title(Txt(TAtlasEditorTextId.SettingsFavoritesTitle));
+  Title(Txt(TAtlasCompletionPageTextId.FavoritesTitle));
   FFavoriteRows.Build(Host, FOwner, FFavorites);
 end;
 

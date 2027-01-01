@@ -14,7 +14,9 @@ interface
 uses
   System.SysUtils,
   Atlas.IDE.Base.Foundation.Modules,
-  Atlas.IDE.Base.Foundation.VersionControl;
+  Atlas.IDE.Base.Foundation.VersionControl,
+  Atlas.Plugin.Editor.Contract,
+  Atlas.VersionControl.Repository.Contract;
 
 type
   /// <summary>Startet und beendet die Ablage „Beiseitegelegt“.</summary>
@@ -25,12 +27,19 @@ type
     /// <summary>Läuft die Ablage?</summary>
     class function Started: Boolean; static;
     /// <summary>Meldet Fenster und Abläufe über den Dienst AVcs an; AMessage schreibt eine Zeile in die
-    /// Meldungsansicht.</summary>
-    class procedure Start(const AVcs: IAtlasVcsService; const AMessage: TProc<string>); static;
+    /// Meldungsansicht, AKind nennt das System der Datei im Editor.</summary>
+    class procedure Start(const AVcs: IAtlasVcsService; const AMessage: TProc<string>;
+      const AKind: TFunc<TAtlasVcsKind>); static;
     /// <summary>Gibt das Fenster frei und nimmt die Dienste zurück.</summary>
     class procedure Stop; static;
     /// <summary>Wendet das IDE-Thema auf das Fenster an.</summary>
     class procedure ThemeChanged; static;
+    /// <summary>Zeigt die Ablage.</summary>
+    class procedure ShowWindow; static;
+    /// <summary>Legt den Block AHunk aus AFileName beiseite; ARevert nimmt ihn danach aus dem Editor. ABase ist die
+    /// Vergleichsbasis der Marken.</summary>
+    class procedure Take(const AFileName, ABase: string; const AHunk: TAtlasShelvedHunk;
+      const ARevert: TFunc<Boolean>); static;
   end;
 
 implementation
@@ -41,7 +50,6 @@ uses
   Vcl.Dialogs,
   Atlas.Text.AppData,
   Atlas.Text.PascalScan.MethodToggle,
-  Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.Contract.Comparison,
   Atlas.Plugin.Editor.LineChanges,
   Atlas.IDE.VersionControl.LineChanges.Hosting.Edits,
@@ -51,7 +59,6 @@ uses
   Atlas.IDE.VersionControl.LineChanges.Contract.Comparison,
   Atlas.IDE.VersionControl.LineChanges.Providers.Revisions,
   Atlas.IDE.VersionControl.LineChanges.Hosting.Captions,
-  Atlas.IDE.VersionControl.LineChanges.Hosting.Markers,
   Atlas.IDE.VersionControl.Shelf.Contract,
   Atlas.IDE.VersionControl.Shelf.Contract.Flow,
   Atlas.IDE.VersionControl.Shelf.Providers.Store,
@@ -70,6 +77,8 @@ const
 var
   /// <summary>Versionsverwaltung, solange die Ablage läuft.</summary>
   GVcs: IAtlasVcsService;
+  /// <summary>Fenster; nil, solange es die Ablage nicht gibt.</summary>
+  GShelf: TAtlasIdeShelf;
 
 function UtcNow: TDateTime;
 begin
@@ -128,10 +137,17 @@ begin
     end);
 end;
 
-/// <summary>Vergleichsbasis ABase in Worten.</summary>
-function BaseText(ABase: string): string;
+/// <summary>Nennt eine Vergleichsbasis in Worten, passend zum System AKind der Datei im Editor.</summary>
+function BaseTextBy(const AKind: TFunc<TAtlasVcsKind>): TFunc<string, string>;
+var
+  mKind: TFunc<TAtlasVcsKind>;
 begin
-  Result := TAtlasLineChangesCaptions.BaseText(TAtlasVcsBase.FromText(ABase), TAtlasIdeLineChanges.VcsKind, '');
+  mKind := AKind;
+  Result :=
+    function(ABase: string): string
+    begin
+      Result := TAtlasLineChangesCaptions.BaseText(TAtlasVcsBase.FromText(ABase), mKind(), '');
+    end;
 end;
 
 function ApplyEdit(const AFileName: string; const AEdit: TAtlasLineEdit): string;
@@ -195,10 +211,11 @@ end;
 
 class function TAtlasVcsShellShelf.Started: Boolean;
 begin
-  Result := TAtlasIdeShelf.Installed;
+  Result := GShelf <> nil;
 end;
 
-class procedure TAtlasVcsShellShelf.Start(const AVcs: IAtlasVcsService; const AMessage: TProc<string>);
+class procedure TAtlasVcsShellShelf.Start(const AVcs: IAtlasVcsService; const AMessage: TProc<string>;
+  const AKind: TFunc<TAtlasVcsKind>);
 var
   mServices: TAtlasShelfWindowServices;
 begin
@@ -207,19 +224,39 @@ begin
   mServices.Store := NewStore();
   mServices.Flow := NewFlow(mServices.Store, AMessage);
   mServices.Group := TAtlasVcsShellIde.GroupKey;
-  mServices.BaseText := BaseText;
-  TAtlasIdeShelf.Install(mServices);
+  mServices.BaseText := BaseTextBy(AKind);
+  GShelf := TAtlasIdeShelf.Create(mServices);
 end;
 
 class procedure TAtlasVcsShellShelf.Stop;
 begin
-  TAtlasIdeShelf.Uninstall;
+  FreeAndNil(GShelf);
   GVcs := nil;
 end;
 
 class procedure TAtlasVcsShellShelf.ThemeChanged;
 begin
-  TAtlasIdeShelf.ThemeChanged;
+  if GShelf <> nil then
+  begin
+    GShelf.ApplyTheme;
+  end;
+end;
+
+class procedure TAtlasVcsShellShelf.ShowWindow;
+begin
+  if GShelf <> nil then
+  begin
+    GShelf.Show;
+  end;
+end;
+
+class procedure TAtlasVcsShellShelf.Take(const AFileName, ABase: string; const AHunk: TAtlasShelvedHunk;
+  const ARevert: TFunc<Boolean>);
+begin
+  if GShelf <> nil then
+  begin
+    GShelf.Take(AFileName, ABase, AHunk, ARevert);
+  end;
 end;
 
 end.

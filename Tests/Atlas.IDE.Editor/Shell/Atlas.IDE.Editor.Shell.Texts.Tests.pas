@@ -34,18 +34,20 @@ uses
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Localization.Strings.Tests,
   Atlas.IDE.Editor.Shell.Texts,
+  Atlas.IDE.Editor.Completion.Hosting.SettingsTexts,
   Atlas.IDE.Editor.ExpressionType.Hosting.Texts,
   Atlas.IDE.Editor.LinkedEditing.Hosting.Texts,
   Atlas.IDE.Editor.MultiCursor.Hosting.Texts,
   Atlas.IDE.Editor.Refactoring.Internals.Texts,
   Atlas.IDE.Editor.Selection.Hosting.Texts,
+  Atlas.IDE.Editor.Settings.Hosting.Texts,
   Atlas.IDE.Editor.Typing.Hosting.Texts,
   Atlas.IDE.Editor.Unwrap.Hosting.Texts;
 
 /// <summary>Texttabellen der Editorteile.</summary>
 function FeatureTables: TArray<TAtlasTextTable>;
 begin
-  SetLength(Result, 7);
+  SetLength(Result, 9);
   Result[0] := TextTable('ExpressionType', Ord(High(TAtlasExpressionTypeUiTextId)) + 1,
     function(AIndex: Integer): string
     begin
@@ -80,6 +82,16 @@ begin
     function(AIndex: Integer): string
     begin
       Result := TAtlasRefactoringStrings.Text(TAtlasRefactoringTextId(AIndex));
+    end);
+  Result[7] := TextTable('CompletionPage', Ord(High(TAtlasCompletionPageTextId)) + 1,
+    function(AIndex: Integer): string
+    begin
+      Result := TAtlasCompletionPageStrings.Text(TAtlasCompletionPageTextId(AIndex));
+    end);
+  Result[8] := TextTable('EditorPage', Ord(High(TAtlasEditorPageTextId)) + 1,
+    function(AIndex: Integer): string
+    begin
+      Result := TAtlasEditorPageStrings.Text(TAtlasEditorPageTextId(AIndex));
     end);
 end;
 

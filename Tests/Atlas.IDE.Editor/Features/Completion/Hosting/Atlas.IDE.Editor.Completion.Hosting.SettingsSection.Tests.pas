@@ -1,4 +1,4 @@
-﻿unit Atlas.IDE.Editor.Shell.SettingsSection.Completion.Tests;
+﻿unit Atlas.IDE.Editor.Completion.Hosting.SettingsSection.Tests;
 
 // Abschnitt „Vervollständigung“ des Moduls Editor (#1455): Liste, Verzögerung und automatische Breite (#227),
 // Listenmodus (#497), Favoriten (#458) und „Verlauf zurücksetzen“ (#418); Laden und Speichern über die Seite.
@@ -8,7 +8,7 @@ interface
 uses
   DUnitX.TestFramework,
   Atlas.IDE.Base.Foundation.SettingsSections,
-  Atlas.IDE.Editor.Shell.SettingsSection.Completion,
+  Atlas.IDE.Editor.Completion.Hosting.SettingsSection,
   Atlas.Plugin.Registration.Contract;
 
 type
@@ -49,6 +49,7 @@ uses
   Atlas.Plugin.Settings.TestSupport,
   Atlas.Plugin.Completion.Contract,
   Atlas.Plugin.Completion.Favorites,
+  Atlas.IDE.Base.Core.SettingsSection,
   Atlas.IDE.Base.Settings.Hosting.Page,
   Atlas.IDE.Base.Settings.Hosting.Page.TestSupport,
   Atlas.IDE.Editor.Completion.Hosting.Settings;
@@ -58,7 +59,7 @@ uses
 procedure TEditorCompletionSectionTests.Setup;
 begin
   FSection := TAtlasEditorCompletionSection.Create;
-  FSectionRef := FSection;
+  FSectionRef := TAtlasSettingsSectionAdapter.Create('atlas.editor', FSection);
   FRegistration := ProvideSection(FSectionRef);
 end;
 

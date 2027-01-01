@@ -4,34 +4,40 @@
 ///   Hosting.Session; hier hängt er nur am Fenster der IDE.
 /// - Hat der Desktop der IDE das Fenster wiederhergestellt, wird es gefüllt, sobald der Aufbau durch ist.
 /// - vcs.commitSplit aus versteckt das Fenster, und es gibt keinen Befehl.
-/// Dienste und Umgebung kommen aus der Shell (Install). Nach Uninstall erreicht nichts mehr das Fenster. Nur im
-/// Hauptthread.</remarks>
+/// Dienste und Umgebung kommen aus der Shell, der das Fenster gehört. Nach dem Freigeben erreicht nichts mehr das
+/// Fenster. Nur im Hauptthread.</remarks>
 unit Atlas.IDE.VersionControl.CommitSplit.Hosting.Flow;
 
 interface
 
 uses
+  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.ToolsApi.Windows.FrameDock,
+  Atlas.IDE.VersionControl.CommitSplit.Hosting.Frame,
   Atlas.IDE.VersionControl.CommitSplit.Hosting.Session;
 
 type
   /// <summary>Fenster „Atlas-Commits aufteilen“ von außen.</summary>
   TAtlasIdeCommitSplit = class
-  private class var
+  private
     FSession: IAtlasCommitSplitSession;
     FDock: TAtlasFrameDock;
+    /// <summary>Gilt, solange es das Fenster gibt; was später kommt, prüft es zuerst.</summary>
+    FAlive: IAtlasRequestAlive;
+    /// <summary>Frame des Fensters; nil ohne.</summary>
+    function CurrentFrame: TAtlasCommitSplitFrame;
   public
-    /// <summary>Startet den Ablauf mit den Diensten AServices (ohne Frame, den setzt Install) und meldet das Fenster
-    /// bei der IDE an.</summary>
-    class procedure Install(const AServices: TAtlasCommitSplitServices); static;
+    /// <summary>Startet den Ablauf mit den Diensten AServices (ohne Frame, den setzt der Konstruktor) und meldet das
+    /// Fenster bei der IDE an.</summary>
+    constructor Create(const AServices: TAtlasCommitSplitServices);
     /// <summary>Hält den Ablauf an und gibt das Fenster frei; Ergebnisse, die noch unterwegs sind, verfallen.</summary>
-    class procedure Uninstall; static;
+    destructor Destroy; override;
     /// <summary>Fenster zeigen und den Vorschlag holen; nichts, solange vcs.commitSplit aus ist.</summary>
-    class procedure ShowWindow; static;
+    procedure ShowWindow;
     /// <summary>Übernimmt geänderte Einstellungen; ist die Funktion aus, wird das Fenster versteckt.</summary>
-    class procedure ApplySettings; static;
+    procedure ApplySettings;
     /// <summary>Wendet das IDE-Thema auf das Fenster an.</summary>
-    class procedure ThemeChanged; static;
+    procedure ThemeChanged;
     /// <summary>True, wenn die Funktion in den Einstellungen an ist.</summary>
     class function Enabled: Boolean; static;
   end;
@@ -43,9 +49,6 @@ uses
   Vcl.Forms,
   Atlas.Plugin.Diagnostics.Contract,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Diagnostics.MainThread,
-  Atlas.ToolsApi.Windows.DockFlow,
-  Atlas.IDE.VersionControl.CommitSplit.Hosting.Frame,
   Atlas.IDE.VersionControl.CommitSplit.Hosting.Settings,
   Atlas.IDE.VersionControl.CommitSplit.Hosting.Texts;
 
@@ -53,34 +56,16 @@ const
   /// <summary>Kennung des Fensters im Desktop der IDE.</summary>
   cIdentifier = 'AtlasCommitSplit';
 
-/// <summary>Füllt ein Fenster, das die IDE mit ihrem Desktop wieder gezeigt hat.</summary>
-procedure FillRestored;
-begin
-  if TAtlasIdeCommitSplit.Enabled and (TAtlasIdeCommitSplit.FSession <> nil) and
-    TAtlasIdeCommitSplit.FDock.Visible then
-  begin
-    TAtlasIdeCommitSplit.FSession.EnsureData;
-  end;
-end;
-
-/// <summary>Frame des Fensters; nil ohne.</summary>
-function CurrentFrame: TAtlasCommitSplitFrame;
-begin
-  Result := nil;
-  // Beim Anmelden kann die IDE den Frame schon liefern, bevor FDock steht.
-  if TAtlasIdeCommitSplit.FDock <> nil then
-  begin
-    Result := TAtlasCommitSplitFrame(TAtlasIdeCommitSplit.FDock.Frame);
-  end;
-end;
-
 { TAtlasIdeCommitSplit }
 
-class procedure TAtlasIdeCommitSplit.Install(const AServices: TAtlasCommitSplitServices);
+constructor TAtlasIdeCommitSplit.Create(const AServices: TAtlasCommitSplitServices);
 var
   mServices: TAtlasCommitSplitServices;
+  mAlive: IAtlasRequestAlive;
 begin
-  Uninstall;
+  inherited Create;
+  FAlive := TAtlasRequestAlive.Create;
+  mAlive := FAlive;
   mServices := AServices;
   mServices.Frame :=
     function: TAtlasCommitSplitFrame
@@ -97,36 +82,59 @@ begin
     begin
       FSession.Wire(AFrame);
       // Vom Desktop wiederhergestellt: lesen, sobald der Aufbau durch ist (dann ist meist auch das Projekt da).
-      TAtlasMainThread.ForceQueue(TAtlasFeature.CommitSplit, FillRestored);
+      TAtlasMainThread.ForceQueue(TAtlasFeature.CommitSplit,
+        procedure
+        begin
+          if mAlive.Alive and Enabled and FDock.Visible then
+          begin
+            FSession.EnsureData;
+          end;
+        end);
     end);
 end;
 
-class procedure TAtlasIdeCommitSplit.Uninstall;
+destructor TAtlasIdeCommitSplit.Destroy;
 begin
-  TAtlasDockFlow.Release(FSession, FDock);
+  FAlive.Kill;
+  if FSession <> nil then
+  begin
+    FSession.Close;
+  end;
   FSession := nil;
+  FreeAndNil(FDock);
+  inherited Destroy;
 end;
 
-class procedure TAtlasIdeCommitSplit.ShowWindow;
+function TAtlasIdeCommitSplit.CurrentFrame: TAtlasCommitSplitFrame;
 begin
-  if Enabled and (FDock <> nil) and (FDock.Show <> nil) then
+  Result := nil;
+  // Beim Anmelden kann die IDE den Frame schon liefern, bevor FDock steht.
+  if FDock <> nil then
+  begin
+    Result := TAtlasCommitSplitFrame(FDock.Frame);
+  end;
+end;
+
+procedure TAtlasIdeCommitSplit.ShowWindow;
+begin
+  if Enabled and (FDock.Show <> nil) then
   begin
     FSession.Refresh;
     CurrentFrame.FocusTree;
   end;
 end;
 
-class procedure TAtlasIdeCommitSplit.ApplySettings;
+procedure TAtlasIdeCommitSplit.ApplySettings;
 begin
-  if not Enabled and (FDock <> nil) then
+  if not Enabled then
   begin
     FDock.Hide;
   end;
 end;
 
-class procedure TAtlasIdeCommitSplit.ThemeChanged;
+procedure TAtlasIdeCommitSplit.ThemeChanged;
 begin
-  TAtlasFrameDock.ThemeIfAny(FDock);
+  FDock.ApplyTheme;
 end;
 
 class function TAtlasIdeCommitSplit.Enabled: Boolean;
