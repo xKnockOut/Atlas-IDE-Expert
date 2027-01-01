@@ -14,35 +14,32 @@ uses
   System.SysUtils,
   ToolsAPI,
   Atlas.Plugin.Lsp.Session,
+  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.IDE.Editor.Typing.Contract.PasteAs;
 
 type
-  TAtlasIdePasteAs = class
-  private class var
+  /// <summary>Befehl „Einfügen als Delphi-Typen …“.</summary>
+  TAtlasIdePasteAs = class(TAtlasAliveObject)
+  private
     FSessionOf: TFunc<TLspSession>;
     FWarning: TProc<string>;
     FRules: IAtlasPasteAsRules;
     /// <summary>Zuletzt gewählter Wurzelname, solange das Feature läuft.</summary>
     FRootName: string;
-  private
     /// <summary>AText als Warnung melden.</summary>
-    class procedure Say(const AText: string); static;
+    procedure Say(const AText: string);
     /// <summary>Zwischenablage und Wurzelname für AView; False, wenn es nichts zu tun gibt (Meldung schon gezeigt).
     /// </summary>
-    class function Prepare(const AView: IOTAEditView; out ARequest: TAtlasPasteAsRequest): Boolean; static;
+    function Prepare(const AView: IOTAEditView; out ARequest: TAtlasPasteAsRequest): Boolean;
     /// <summary>Antwort AAnswer auf ARequest in AView umsetzen: einfügen oder melden.</summary>
-    class procedure Apply(const AView: IOTAEditView; const AText: string; const ARequest: TAtlasPasteAsRequest;
-      const AAnswer: TAtlasPasteAsAnswer; const AError: string); static;
+    procedure Apply(const AView: IOTAEditView; const AText: string; const ARequest: TAtlasPasteAsRequest;
+      const AAnswer: TAtlasPasteAsAnswer; const AError: string);
   public
     /// <summary>ASessionOf: Sitzung, bei Bedarf gestartet; AWarning zeigt eine Meldung; ARules rechnet.</summary>
-    class procedure Install(const ASessionOf: TFunc<TLspSession>; const AWarning: TProc<string>;
-      const ARules: IAtlasPasteAsRules); static;
-    /// <summary>Vergisst Sitzung, Meldung, Regeln und den zuletzt gewählten Namen.</summary>
-    class procedure Uninstall; static;
-    /// <summary>Angemeldet?</summary>
-    class function Enabled: Boolean; static;
+    constructor Create(const ASessionOf: TFunc<TLspSession>; const AWarning: TProc<string>;
+      const ARules: IAtlasPasteAsRules);
     /// <summary>Fügt die Zwischenablage als Delphi-Typen im oberen Editor ein.</summary>
-    class procedure Run; static;
+    procedure Run;
   end;
 
 implementation
@@ -111,29 +108,17 @@ end;
 
 { TAtlasIdePasteAs }
 
-class procedure TAtlasIdePasteAs.Install(const ASessionOf: TFunc<TLspSession>; const AWarning: TProc<string>;
+constructor TAtlasIdePasteAs.Create(const ASessionOf: TFunc<TLspSession>; const AWarning: TProc<string>;
   const ARules: IAtlasPasteAsRules);
 begin
+  inherited Create;
   FSessionOf := ASessionOf;
   FWarning := AWarning;
   FRules := ARules;
   FRootName := cAtlasPasteAsDefaultRoot;
 end;
 
-class procedure TAtlasIdePasteAs.Uninstall;
-begin
-  FSessionOf := nil;
-  FWarning := nil;
-  FRules := nil;
-  FRootName := '';
-end;
-
-class function TAtlasIdePasteAs.Enabled: Boolean;
-begin
-  Result := FRules <> nil;
-end;
-
-class procedure TAtlasIdePasteAs.Say(const AText: string);
+procedure TAtlasIdePasteAs.Say(const AText: string);
 begin
   if Assigned(FWarning) then
   begin
@@ -141,9 +126,10 @@ begin
   end;
 end;
 
-class function TAtlasIdePasteAs.Prepare(const AView: IOTAEditView; out ARequest: TAtlasPasteAsRequest): Boolean;
+function TAtlasIdePasteAs.Prepare(const AView: IOTAEditView; out ARequest: TAtlasPasteAsRequest): Boolean;
 var
   mRoot: string;
+  mAlive: IAtlasRequestAlive;
 begin
   ARequest := Default(TAtlasPasteAsRequest);
   ARequest.Text := ClipboardText;
@@ -153,8 +139,14 @@ begin
     Exit(False);
   end;
   mRoot := FRootName;
+  mAlive := Alive;
   if not InputQuery(TAtlasStrings.Text(TAtlasTextId.PasteAsCommand),
     TAtlasTypingUiTexts.Text(TAtlasTypingUiTextId.PasteAsRootName), mRoot) then
+  begin
+    Exit(False);
+  end;
+  // Während der Frage abgemeldet: nichts mehr anfassen.
+  if not mAlive.Alive then
   begin
     Exit(False);
   end;
@@ -168,7 +160,7 @@ begin
   Result := True;
 end;
 
-class procedure TAtlasIdePasteAs.Apply(const AView: IOTAEditView; const AText: string;
+procedure TAtlasIdePasteAs.Apply(const AView: IOTAEditView; const AText: string;
   const ARequest: TAtlasPasteAsRequest; const AAnswer: TAtlasPasteAsAnswer; const AError: string);
 var
   mCursor: TOTAEditPos;
@@ -199,7 +191,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdePasteAs.Run;
+procedure TAtlasIdePasteAs.Run;
 var
   mView: IOTAEditView;
   mSession: TLspSession;
@@ -208,7 +200,7 @@ var
   mAnswer: TAtlasPasteAsAnswer;
 begin
   mView := TAtlasEditorBuffer.ActiveView;
-  if not Enabled or not Writable(mView) or not FRules.Handles(mView.Buffer.FileName) or
+  if (FRules = nil) or not Writable(mView) or not FRules.Handles(mView.Buffer.FileName) or
     not Prepare(mView, mRequest) then
   begin
     Exit;

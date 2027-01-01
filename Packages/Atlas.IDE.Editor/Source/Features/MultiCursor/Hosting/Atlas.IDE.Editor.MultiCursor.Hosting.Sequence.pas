@@ -19,13 +19,11 @@ uses
   Atlas.ToolsApi.EditorBars.Host;
 
 type
+  /// <summary>Leiste „Fortlaufende Werte“; gehört dem Editorteil (TAtlasIdeMultiCursor).</summary>
   TAtlasIdeCaretSequence = class
   private const
     /// <summary>Name des Leisten-Hosts im Protokoll.</summary>
     cHostName = 'Fortlaufende Werte';
-  private class var
-    /// <summary>Leiste des laufenden Editorteils (für die Taste); nil ohne.</summary>
-    FCurrent: TAtlasIdeCaretSequence;
   private
     FRules: IAtlasMultiCursorRules;
     FSession: IAtlasMultiCursorSession;
@@ -47,18 +45,16 @@ type
     procedure Apply;
     /// <summary>Leiste schließen, ohne etwas einzufügen.</summary>
     procedure Close;
-    /// <summary>Leiste öffnen; False, wenn die Mehrfachmarken aus sind, die IDE beschäftigt ist oder kein Editor offen
-    /// ist.</summary>
-    function Open: Boolean;
   public
     /// <summary>ARules rechnet die Werte, ASession fügt ein, ABusy: Vervollständigung offen oder Platzhalter-Modus
     /// aktiv? ASurfaceOf liefert den Puffer einer Ansicht.</summary>
     constructor Create(const ARules: IAtlasMultiCursorRules; const ASession: IAtlasMultiCursorSession;
       const ABusy: TFunc<Boolean>; const ASurfaceOf: TAtlasEditSurfaceFactory);
+    /// <summary>Gibt die Leiste frei.</summary>
     destructor Destroy; override;
     /// <summary>Taste keys.multiCursorSequence: Leiste öffnen; False gibt die Taste an die IDE (abgeschaltet,
     /// gesperrt, kein Editor).</summary>
-    class function TryOpen: Boolean; static;
+    function Open: Boolean;
   end;
 
 implementation
@@ -99,15 +95,10 @@ begin
         FBar := nil;
       end;
     end;
-  FCurrent := Self;
 end;
 
 destructor TAtlasIdeCaretSequence.Destroy;
 begin
-  if FCurrent = Self then
-  begin
-    FCurrent := nil;
-  end;
   FBar := nil;
   FreeAndNil(FHost);
   FSession := nil;
@@ -270,11 +261,6 @@ begin
   TAtlasIdeDockWindow.ApplyIdeTheme(FBar);
   Changed;
   FBar.FocusStart;
-end;
-
-class function TAtlasIdeCaretSequence.TryOpen: Boolean;
-begin
-  Result := (FCurrent <> nil) and FCurrent.Open;
 end;
 
 end.

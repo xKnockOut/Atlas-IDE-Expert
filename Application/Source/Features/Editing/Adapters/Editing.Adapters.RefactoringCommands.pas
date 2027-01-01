@@ -12,15 +12,10 @@ uses
   Atlas.Common.JsonRpc.Contract.Commands,
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Semantics.NameResolver,
+  Editing.Contract.CommandServices,
   Editing.Internals.CommandParts;
 
 type
-  TEditingUriTextFunc = Editing.Internals.CommandParts.TEditingUriTextFunc;
-  TEditingNamesFunc = Editing.Internals.CommandParts.TEditingNamesFunc;
-  TEditingActionsFunc = Editing.Internals.CommandParts.TEditingActionsFunc;
-  TEditingFlowFunc = Editing.Internals.CommandParts.TEditingFlowFunc;
-  TEditingCommandServices = Editing.Internals.CommandParts.TEditingCommandServices;
-
   TEditingRefactoringCommands = class(TInterfacedObject, IServerCommandFeature)
   private
     /// <summary>Teile in der Reihenfolge ihrer Code-Aktionen.</summary>

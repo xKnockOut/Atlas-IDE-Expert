@@ -14,7 +14,7 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
   Editing.Contract,
-  Editing.Adapters.RefactoringCommands,
+  Editing.Contract.CommandServices,
   Editing.Composition.Completion,
   Lsp.Adapters.Completion,
   Lsp.Adapters.SignatureHelp,

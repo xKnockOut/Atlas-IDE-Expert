@@ -17,8 +17,9 @@ uses
   Atlas.IDE.Base.Foundation.GhostSuggestions;
 
 type
+  /// <summary>Meldet den Anbieter der gelernten Vorschläge an und zeigt ihre Liste.</summary>
   TAtlasIdeLearnedSuggestions = class
-  private class var
+  private
     FSessionOf: TFunc<TLspSession>;
     FMessage: TProc<string>;
     FRules: IAtlasLearnedRules;
@@ -27,23 +28,23 @@ type
     FProviders: TAtlasGhostProviderAccess;
     FListRequest: TAtlasBackgroundRequest;
     /// <summary>Liste „Gelernte Vorschläge“ mit APatterns und den Lernzählern zeigen.</summary>
-    class procedure ShowList(const APatterns: TArray<TAtlasLearnedPattern>); static;
+    procedure ShowList(const APatterns: TArray<TAtlasLearnedPattern>);
   public
     /// <summary>Meldet den Anbieter AProvider (von der Composition) über AProviders an. ASessionOf liefert die
     /// laufende Sitzung oder nil; AMessage meldet, wenn die Liste nicht verfügbar ist; ARules rechnet Argumente und
     /// Antworten der Liste, AStore führt die Lernzähler.</summary>
-    class procedure Install(const ASessionOf: TFunc<TLspSession>; const AMessage: TProc<string>;
+    constructor Create(const ASessionOf: TFunc<TLspSession>; const AMessage: TProc<string>;
       const AProvider: IAtlasGhostProvider; const AProviders: TAtlasGhostProviderAccess;
-      const ARules: IAtlasLearnedRules; const AStore: IAtlasLearnedStore); static;
-    /// <summary>Meldet den Anbieter ab und gibt Anfrage, Lernzähler und Regeln frei.</summary>
-    class procedure Uninstall; static;
+      const ARules: IAtlasLearnedRules; const AStore: IAtlasLearnedStore);
+    /// <summary>Meldet den Anbieter ab und gibt die Anfrage frei (ihre Antwort verfällt).</summary>
+    destructor Destroy; override;
     /// <summary>Atlas an und suggestions.learned an?</summary>
     class function Enabled: Boolean; static;
     /// <summary>Projektgruppe für die Lernzähler: Pfad der .groupproj, sonst des Projekts, '' ohne; False, wenn die IDE
     /// ihre Dienste nicht bereitstellt.</summary>
     class function ProjectGroup(out AGroup: string): Boolean; static;
     /// <summary>Befehl „Gelernte Vorschläge anzeigen …“.</summary>
-    class procedure ShowPatterns; static;
+    procedure ShowPatterns;
   end;
 
 implementation
@@ -61,43 +62,33 @@ uses
 
 { TAtlasIdeLearnedSuggestions }
 
-class procedure TAtlasIdeLearnedSuggestions.Install(const ASessionOf: TFunc<TLspSession>;
+constructor TAtlasIdeLearnedSuggestions.Create(const ASessionOf: TFunc<TLspSession>;
   const AMessage: TProc<string>; const AProvider: IAtlasGhostProvider; const AProviders: TAtlasGhostProviderAccess;
   const ARules: IAtlasLearnedRules; const AStore: IAtlasLearnedStore);
 begin
+  inherited Create;
   FSessionOf := ASessionOf;
   FMessage := AMessage;
   FRules := ARules;
   FProviders := AProviders;
-  // Der angemeldete Anbieter zählt in derselben Ablage, darum bleibt die erste.
-  if FStore = nil then
-  begin
-    FStore := AStore;
-  end;
-  if FListRequest = nil then
-  begin
-    FListRequest := TAtlasBackgroundRequest.Create(TAtlasFeature.LearnedSuggestions);
-  end;
-  if (FProvider = nil) and (AProvider <> nil) and Assigned(FProviders.Add) then
+  FStore := AStore;
+  FListRequest := TAtlasBackgroundRequest.Create(TAtlasFeature.LearnedSuggestions);
+  if (AProvider <> nil) and Assigned(FProviders.Add) then
   begin
     FProvider := AProvider;
     FProviders.Add(FProvider);
   end;
 end;
 
-class procedure TAtlasIdeLearnedSuggestions.Uninstall;
+destructor TAtlasIdeLearnedSuggestions.Destroy;
 begin
   if (FProvider <> nil) and Assigned(FProviders.Remove) then
   begin
     FProviders.Remove(FProvider);
   end;
   FProvider := nil;
-  FProviders := Default(TAtlasGhostProviderAccess);
   FreeAndNil(FListRequest);
-  FStore := nil;
-  FRules := nil;
-  FSessionOf := nil;
-  FMessage := nil;
+  inherited;
 end;
 
 class function TAtlasIdeLearnedSuggestions.Enabled: Boolean;
@@ -130,7 +121,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeLearnedSuggestions.ShowPatterns;
+procedure TAtlasIdeLearnedSuggestions.ShowPatterns;
 var
   mSession: TLspSession;
   mArguments: string;
@@ -139,8 +130,7 @@ var
   mRules: IAtlasLearnedRules;
 begin
   mSession := TLspSession.From(FSessionOf);
-  if (mSession = nil) or not mSession.Initialized or (FListRequest = nil) or FListRequest.Busy or
-    (FRules = nil) then
+  if (mSession = nil) or not mSession.Initialized or FListRequest.Busy or (FRules = nil) then
   begin
     if Assigned(FMessage) then
     begin
@@ -190,33 +180,36 @@ begin
   AStore.Counts(APattern.Id, Result.Accepted, Result.Rejected);
 end;
 
-class procedure TAtlasIdeLearnedSuggestions.ShowList(const APatterns: TArray<TAtlasLearnedPattern>);
+procedure TAtlasIdeLearnedSuggestions.ShowList(const APatterns: TArray<TAtlasLearnedPattern>);
 var
   mItems: TArray<TAtlasLearnedListItem>;
   mPattern: TAtlasLearnedPattern;
   mEvents: TAtlasLearnedListEvents;
   mList: TArray<TAtlasLearnedPattern>;
+  mStore: IAtlasLearnedStore;
 begin
-  if FStore = nil then
+  // Die Liste ist modal: Sie hält die Ablage selbst, auch wenn das Feature inzwischen abgemeldet wird.
+  mStore := FStore;
+  if mStore = nil then
   begin
     Exit;
   end;
   mItems := nil;
   for mPattern in APatterns do
   begin
-    mItems := mItems + [ListItemOf(FStore, mPattern)];
+    mItems := mItems + [ListItemOf(mStore, mPattern)];
   end;
   mList := APatterns;
   mEvents.Toggle :=
     procedure(AIndex: Integer; AOn: Boolean)
     begin
-      FStore.SetOff(mList[AIndex].Id, not AOn);
+      mStore.SetOff(mList[AIndex].Id, not AOn);
     end;
   mEvents.Forget :=
     function(AIndex: Integer): TAtlasLearnedListItem
     begin
-      FStore.Forget(mList[AIndex].Id);
-      Result := ListItemOf(FStore, mList[AIndex]);
+      mStore.Forget(mList[AIndex].Id);
+      Result := ListItemOf(mStore, mList[AIndex]);
     end;
   mEvents.GoTo_ :=
     procedure(AIndex: Integer)

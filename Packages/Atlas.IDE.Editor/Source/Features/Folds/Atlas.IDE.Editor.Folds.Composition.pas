@@ -9,11 +9,14 @@ interface
 uses
   Atlas.ToolsApi.Editor.CommandView,
   Atlas.IDE.Editor.Folds.Contract,
-  Atlas.IDE.Editor.Folds.Hosting.Blocks;
+  Atlas.IDE.Editor.Folds.Hosting.Blocks,
+  Atlas.IDE.Editor.Folds.Hosting.Regions;
 
 type
+  /// <summary>Zusammensetzung des Features.</summary>
   TAtlasFoldsComposition = record
   private class var
+    FRegions: TAtlasIdeRegionFolds;
     FBlocks: TAtlasIdeBlockFolds;
   public
     /// <summary>Notifier und Zeitgeber für „Regionen beim Öffnen“ und die Befehle für große Blöcke anlegen; AView
@@ -21,7 +24,7 @@ type
     class procedure Install(const AView: TAtlasEditorCommandView); static;
     /// <summary>Gibt Notifier und Zeitgeber wieder frei.</summary>
     class procedure Uninstall; static;
-    /// <summary>Befehle des Hostings für Menü und Befehle.</summary>
+    /// <summary>Befehle des Hostings für Menü und Befehle; ohne Install aus und ohne Wirkung.</summary>
     class function Actions: TAtlasRegionFoldActions; static;
     /// <summary>Befehle für große Blöcke; ohne Install tun sie nichts.</summary>
     class function BlockActions: TAtlasBlockFoldActions; static;
@@ -33,8 +36,7 @@ uses
   System.SysUtils,
   Atlas.IDE.Editor.Folds.Contract.Blocks,
   Atlas.IDE.Editor.Folds.Providers.Blocks,
-  Atlas.IDE.Editor.Folds.Providers.Regions,
-  Atlas.IDE.Editor.Folds.Hosting.Regions;
+  Atlas.IDE.Editor.Folds.Providers.Regions;
 
 { TAtlasFoldsComposition }
 
@@ -43,8 +45,11 @@ var
   mFolds: IAtlasRegionFolds;
   mBlocks: IAtlasBlockFolds;
 begin
-  mFolds := TAtlasRegionFoldsProvider.Create;
-  TAtlasIdeRegionFolds.Install(mFolds);
+  if FRegions = nil then
+  begin
+    mFolds := TAtlasRegionFoldsProvider.Create;
+    FRegions := TAtlasIdeRegionFolds.Create(mFolds);
+  end;
   // Große Blöcke einklappen (#2795).
   if FBlocks = nil then
   begin
@@ -56,7 +61,7 @@ end;
 class procedure TAtlasFoldsComposition.Uninstall;
 begin
   FreeAndNil(FBlocks);
-  TAtlasIdeRegionFolds.Uninstall;
+  FreeAndNil(FRegions);
 end;
 
 class function TAtlasFoldsComposition.Actions: TAtlasRegionFoldActions;
@@ -65,22 +70,31 @@ begin
   Result.Enabled :=
     function: Boolean
     begin
-      Result := TAtlasIdeRegionFolds.Enabled;
+      Result := (FRegions <> nil) and FRegions.Enabled;
     end;
   Result.CollapseAll :=
     procedure
     begin
-      TAtlasIdeRegionFolds.CollapseAll;
+      if FRegions <> nil then
+      begin
+        FRegions.CollapseAll;
+      end;
     end;
   Result.ExpandAll :=
     procedure
     begin
-      TAtlasIdeRegionFolds.ExpandAll;
+      if FRegions <> nil then
+      begin
+        FRegions.ExpandAll;
+      end;
     end;
   Result.ViewActivated :=
     procedure
     begin
-      TAtlasIdeRegionFolds.ViewActivated;
+      if FRegions <> nil then
+      begin
+        FRegions.ViewActivated;
+      end;
     end;
 end;
 

@@ -30,7 +30,6 @@ uses
   System.Generics.Collections,
   ToolsAPI,
   Atlas.IDE.Debugger.Debug.Contract.DataBreakpoint,
-  Atlas.IDE.Debugger.Debug.Hosting.Session,
   Atlas.Plugin.Notifications.MessageSink,
   Atlas.IDE.Debugger.Debug.Hosting.Listener,
   Atlas.IDE.Debugger.Debug.Contract,
@@ -114,6 +113,7 @@ type
 implementation
 
 uses
+  Atlas.IDE.Debugger.Debug.Hosting.Session,
   System.UITypes,
   Vcl.Dialogs,
   Atlas.Plugin.Lsp.Session,

@@ -32,7 +32,7 @@ implementation
 uses
   System.SysUtils,
   Atlas.Common.Documents.Contract,
-  Editing.Adapters.RefactoringCommands,
+  Editing.Contract.CommandServices,
   Shell.Composition.Refactorings.Editing,
   Shell.Composition.Refactorings.Services;
 

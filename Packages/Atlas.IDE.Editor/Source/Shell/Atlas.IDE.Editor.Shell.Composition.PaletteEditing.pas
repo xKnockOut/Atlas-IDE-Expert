@@ -23,7 +23,6 @@ uses
   Atlas.IDE.Editor.Shell.Texts.Typing,
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Editor.LineMove,
   Atlas.IDE.Editor.Typing.Contract.NewLine,
   Atlas.Plugin.Editor.Settings,
   Atlas.IDE.Editor.Shell.Workbench,
@@ -36,7 +35,6 @@ uses
   Atlas.IDE.Editor.MultiCursor.Contract,
   Atlas.IDE.Editor.MultiCursor.Hosting.Editor,
   Atlas.IDE.Editor.MultiCursor.Hosting.Box,
-  Atlas.IDE.Editor.MultiCursor.Hosting.Sequence,
   Atlas.IDE.Editor.Shell.Commands.FeatureActions,
   Atlas.IDE.Editor.Shell.Texts,
   Atlas.IDE.Editor.Templates.Composition,
@@ -79,32 +77,33 @@ end;
 
 procedure MoveLinesUp;
 begin
-  TAtlasIdeLineMove.Run(TAtlasLineMoveKind.MoveUp);
+  TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.LineMove.MoveUp);
 end;
 
 procedure MoveLinesDown;
 begin
-  TAtlasIdeLineMove.Run(TAtlasLineMoveKind.MoveDown);
+  TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.LineMove.MoveDown);
 end;
 
 procedure DuplicateLinesUp;
 begin
-  TAtlasIdeLineMove.Run(TAtlasLineMoveKind.DuplicateUp);
+  TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.LineMove.DuplicateUp);
 end;
 
 procedure DuplicateLinesDown;
 begin
-  TAtlasIdeLineMove.Run(TAtlasLineMoveKind.DuplicateDown);
+  TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.LineMove.DuplicateDown);
 end;
 
 function CompleteStatementVisible: Boolean;
 begin
-  Result := TAtlasIdeStatementCompletion.Enabled;
+  // Ohne Anmeldung des Features fehlt der Befehl.
+  Result := Assigned(TAtlasEditorFeatureActions.Typing.CompleteStatement) and TAtlasIdeStatementCompletion.Enabled;
 end;
 
 procedure CompleteStatement;
 begin
-  TAtlasIdeStatementCompletion.Run;
+  TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.Typing.CompleteStatement);
 end;
 
 function PasteAsVisible: Boolean;
@@ -134,7 +133,7 @@ end;
 
 procedure ToggleBlockComment;
 begin
-  TAtlasIdeBlockComment.Run;
+  TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.Typing.ToggleBlockComment);
 end;
 
 function NewLineAroundVisible: Boolean;
@@ -144,12 +143,12 @@ end;
 
 procedure NewLineBelow;
 begin
-  TAtlasIdeNewLine.Run(TAtlasNewLineDirection.Below);
+  TAtlasEditorFeatureActions.Typing.RunNewLine(TAtlasNewLineDirection.Below);
 end;
 
 procedure NewLineAbove;
 begin
-  TAtlasIdeNewLine.Run(TAtlasNewLineDirection.Above);
+  TAtlasEditorFeatureActions.Typing.RunNewLine(TAtlasNewLineDirection.Above);
 end;
 
 function InsertTemplateVisible: Boolean;
@@ -169,7 +168,7 @@ end;
 
 procedure Unwrap;
 begin
-  TAtlasIdeUnwrap.Run;
+  TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.Unwrap.Command);
 end;
 
 function ExpressionTypeVisible: Boolean;
@@ -179,7 +178,7 @@ end;
 
 procedure ShowExpressionType;
 begin
-  TAtlasIdeExpressionType.Run;
+  TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.ExpressionType.Command);
 end;
 
 function MethodOrderVisible: Boolean;
@@ -217,27 +216,27 @@ end;
 
 procedure MultiCursorNext;
 begin
-  TAtlasIdeMultiCursor.TryNext;
+  TAtlasEditorFeatureActions.Attempt(TAtlasEditorFeatureActions.MultiCursor.TryNext);
 end;
 
 procedure MultiCursorLineEnds;
 begin
-  TAtlasIdeMultiCursor.TryLineEnds;
+  TAtlasEditorFeatureActions.Attempt(TAtlasEditorFeatureActions.MultiCursor.TryLineEnds);
 end;
 
 procedure MultiCursorAbove;
 begin
-  TAtlasIdeMultiCursor.TryVertical(True);
+  TAtlasEditorFeatureActions.MultiCursor.RunVertical(True);
 end;
 
 procedure MultiCursorSequence;
 begin
-  TAtlasIdeCaretSequence.TryOpen;
+  TAtlasEditorFeatureActions.MultiCursor.RunSequence;
 end;
 
 procedure MultiCursorBelow;
 begin
-  TAtlasIdeMultiCursor.TryVertical(False);
+  TAtlasEditorFeatureActions.MultiCursor.RunVertical(False);
 end;
 
 /// <summary>Befehl der Palette für den Rahmen der Einfügemarken (#2290).</summary>
@@ -246,7 +245,7 @@ begin
   Result :=
     procedure
     begin
-      TAtlasIdeCaretBox.TryStep(AMove);
+      TAtlasEditorFeatureActions.MultiCursor.RunBox(AMove);
     end;
 end;
 
@@ -391,7 +390,7 @@ end;
 
 procedure ShowLearnedSuggestions;
 begin
-  TAtlasIdeLearnedSuggestions.ShowPatterns;
+  TAtlasEditorFeatureActions.Run(TAtlasEditorFeatureActions.Typing.ShowLearned);
 end;
 
 procedure AddEditingCommands(var AList: TAtlasEditorCommandList);

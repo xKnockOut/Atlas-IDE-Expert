@@ -9,34 +9,12 @@ uses
   System.JSON,
   Atlas.Common.Documents.Contract,
   Atlas.Common.Index.Contract,
-  Atlas.Common.Logging.Contract,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Projects.Contract,
+  Atlas.Common.Semantics.Contract.DocumentCommands,
   Atlas.Common.Semantics.NameResolver;
 
 type
-  /// <summary>Liste von Namen, z. B. Dateien des Projekts oder Namensräume.</summary>
-  TDocumentNamesFunc = reference to function: TArray<string>;
-  /// <summary>Projekt einer Datei; False ohne.</summary>
-  TDocumentProjectFunc = reference to function(const AFileName: string; out AProject: TProjectInfo): Boolean;
-
-  /// <summary>Was die Befehle vom Server brauchen.</summary>
-  TDocumentCommandServices = record
-    Logger: ILogger;
-    Documents: IDocumentStore;
-    Index: ISymbolIndex;
-    /// <summary>Lädt eine Unit in den Index, wenn sie fehlt.</summary>
-    EnsureUnit: TEnsureUnitFunc;
-    /// <summary>Namensräume des Projekts.</summary>
-    Namespaces: TDocumentNamesFunc;
-    /// <summary>Geöffnete Dokumente vor der Platte.</summary>
-    ReadText: TDocumentReadText;
-    /// <summary>Quelle der Symbole je Datei (Projekt); nil = Vordefinitionen.</summary>
-    SourceOf: TPascalSourceFunc;
-    /// <summary>Projekt des Arbeitsbereichs einer Datei.</summary>
-    ProjectFor: TDocumentProjectFunc;
-  end;
-
   /// <summary>Basis der Befehle: Zugriff auf die Dienste und die Prüfungen, die jeder Befehl braucht.</summary>
   TDocumentCommands = class(TInterfacedObject)
   private

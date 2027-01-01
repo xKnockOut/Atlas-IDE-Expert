@@ -22,7 +22,7 @@ uses
   Core.Workspace.Registry,
   Core.Workspace.Settings,
   Atlas.Common.Semantics.References,
-  Atlas.Common.Semantics.DocumentCommands,
+  Atlas.Common.Semantics.Contract.DocumentCommands,
   Lsp.Contract;
 
 type

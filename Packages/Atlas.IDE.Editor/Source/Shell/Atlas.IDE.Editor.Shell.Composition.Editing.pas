@@ -34,9 +34,7 @@ uses
   Atlas.IDE.Editor.Typing.Composition,
   Atlas.IDE.Editor.Shell.Composition.GhostProviders,
   Atlas.IDE.Editor.MultiCursor.Composition,
-  Atlas.IDE.Editor.MultiCursor.Hosting.Editor,
   Atlas.IDE.Editor.LinkedEditing.Composition,
-  Atlas.IDE.Editor.LinkedEditing.Hosting.Editor,
   Atlas.IDE.Editor.Unwrap.Composition,
   Atlas.IDE.Editor.ExpressionType.Composition,
   Atlas.IDE.Editor.Refactoring.Providers.MethodPlacement,
@@ -68,21 +66,21 @@ end;
 /// oder während Bezeichner mitgezogen werden (#658).</summary>
 function MultiCursorBusy: Boolean;
 begin
-  Result := CompletionBusy or TAtlasIdeLinkedEditing.Active;
+  Result := CompletionBusy or TAtlasLinkedEditingComposition.Active;
 end;
 
 /// <summary>Bezeichner live mitziehen (#658, experimentell): ebenso nie neben Vervollständigung, Platzhaltern und
 /// mehreren Einfügemarken.</summary>
 function LinkedEditingBusy: Boolean;
 begin
-  Result := CompletionBusy or TAtlasIdeMultiCursor.Active;
+  Result := CompletionBusy or TAtlasMultiCursorComposition.Active;
 end;
 
 /// <summary>Umschließen (#672) und Einfügen mit uses (#515): nie neben Vervollständigung, Platzhaltern, mehreren
 /// Einfügemarken und dem Mitziehen von Bezeichnern.</summary>
 function TypingBusy: Boolean;
 begin
-  Result := CompletionBusy or TAtlasIdeMultiCursor.Active or TAtlasIdeLinkedEditing.Active;
+  Result := CompletionBusy or TAtlasMultiCursorComposition.Active or TAtlasLinkedEditingComposition.Active;
 end;
 
 procedure MultiCursorStatus(const AText, AHint: string);

@@ -17,7 +17,7 @@
 ///   Element, über die Benachrichtigungszentrale (#601, Quelle "hidden"):
 ///   „nur sammeln“ zeigt nichts, die Meldung mit „Rückgängig“ steht in der
 ///   Liste. Rückgängig nimmt genau diesen Schritt zurück.
-/// - „Einstellungen dazu …“ ruft AShowSetting aus Start
+/// - „Einstellungen dazu …“ ruft AShowSetting aus dem Konstruktor
 ///   (Tools › Optionen › Atlas mit markierter Zeile).
 /// - HideSetting und ShowSetting nehmen nur einen Schlüssel: So nutzen auch
 ///   Bereiche der Willkommensseite (#767) denselben Weg.
@@ -31,6 +31,7 @@ uses
   System.Types,
   System.Classes,
   Atlas.Plugin.Editor.Hide,
+  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.IDE.Base.Foundation.EditorElements,
   Atlas.IDE.Editor.Hide.Contract,
   Atlas.IDE.Editor.Hide.Hosting.Popup,
@@ -39,12 +40,13 @@ uses
 type
   /// <summary>Ausblenden am Element in der IDE: Menü, Ausführen und Rückgängig.</summary>
   TAtlasIdeHide = class
-  private class var
-    FInstance: TAtlasIdeHide;
+  private
     FShowSetting: TProc<string>;
     FTeamFile: IAtlasHideTeamFile;
     FElements: IAtlasEditorElements;
-  private
+    /// <summary>Gilt, solange das Objekt lebt; eingereihte Aufrufe und „Rückgängig“ in alten Benachrichtigungen prüfen
+    /// es.</summary>
+    FAlive: IAtlasRequestAlive;
     FMenu: TAtlasHideMenu;
     FNotice: TAtlasHideNoticeWindow;
     FSteps: TAtlasHideSteps;
@@ -70,12 +72,11 @@ type
     /// schreibgeschützt ist.</summary>
     function RunText(const APlan: TAtlasHidePlan; out AStep: TAtlasHideStep; out ADetail: string): Boolean;
     /// <summary>Trägt die Stelle aus APlan in die Teamdatei ein; ADetail nennt bei Fehlschlag den Grund.</summary>
-    class function RunTeamFile(const APlan: TAtlasHidePlan; out AStep: TAtlasHideStep; out ADetail: string): Boolean;
-      static;
+    function RunTeamFile(const APlan: TAtlasHidePlan; out AStep: TAtlasHideStep; out ADetail: string): Boolean;
     /// <summary>Schaltet die Einstellung AKey aus und merkt den alten Wert in AStep.</summary>
-    class function RunSetting(const AKey: string; out AStep: TAtlasHideStep; out ADetail: string): Boolean; static;
+    function RunSetting(const AKey: string; out AStep: TAtlasHideStep; out ADetail: string): Boolean;
     /// <summary>Nimmt AStep zurück (Kommentar, Teameintrag oder Einstellung); False, wenn es nicht mehr geht.</summary>
-    class function UndoStep(const AStep: TAtlasHideStep): Boolean; static;
+    function UndoStep(const AStep: TAtlasHideStep): Boolean;
     /// <summary>Text zur Ablehnung ARefusal (kein Projekt, außerhalb, schon ausgeblendet).</summary>
     class function RefusalText(ARefusal: TAtlasHideRefusal): string; static;
     /// <summary>Begründung, warum der Eintrag in die Teamdatei nicht ging.</summary>
@@ -83,31 +84,26 @@ type
     /// <summary>Beschriftung der Einstellung AKey; ohne Beschriftung der Schlüssel.</summary>
     class function SettingCaption(const AKey: string): string; static;
     /// <summary>Gleicht nach einer Änderung die IDE ab, vergisst die Elemente und zeichnet neu.</summary>
-    class procedure Applied; static;
+    procedure Applied;
+    /// <summary>Optionsseite mit der Einstellung AKey (AShowSetting aus dem Konstruktor).</summary>
+    procedure ShowSetting(const AKey: string);
   public
-    /// <summary>Menü, dessen Wahl nach dem Schließen ausgeführt wird.</summary>
-    constructor Create;
-    destructor Destroy; override;
     /// <summary>Startet das Ausblenden; ATeamFile schreibt die Einträge der Teamdatei .atlas, AElements kennt die
-    /// gezeichneten Elemente.</summary>
-    class procedure Start(const ATeamFile: IAtlasHideTeamFile; const AElements: IAtlasEditorElements;
-      const AShowSetting: TProc<string>); static;
+    /// gezeichneten Elemente, AShowSetting öffnet eine Einstellung.</summary>
+    constructor Create(const ATeamFile: IAtlasHideTeamFile; const AElements: IAtlasEditorElements;
+      const AShowSetting: TProc<string>);
     /// <summary>Meldet das Overlay-Menü ab und gibt alles frei.</summary>
-    class procedure Stop; static;
+    destructor Destroy; override;
     /// <summary>Menü zu ATargets an der Bildschirmstelle APoint.</summary>
-    class procedure ShowMenu(const ATargets: TArray<TAtlasHideTarget>; const APoint: TPoint); static;
+    procedure ShowMenu(const ATargets: TArray<TAtlasHideTarget>; const APoint: TPoint);
     /// <summary>Strg+.: Menü für die Elemente der Zeile mit der Schreibmarke; False ohne Element.</summary>
-    class function ShowForCaret: Boolean; static;
+    function ShowForCaret: Boolean;
     /// <summary>Befehl „Element ausblenden …“ (Palette, Atlas-Untermenü): Stelle des letzten Rechtsklicks, sonst
     /// die Zeile mit der Schreibmarke; ohne Element ein Hinweis.</summary>
-    class procedure ShowForCommand; static;
+    procedure ShowForCommand;
     /// <summary>Einstellung AKey ausschalten mit „Ausgeblendet · Rückgängig“ an APoint (#767); False, wenn sie
     /// schon aus ist oder es sie nicht gibt.</summary>
-    class function HideSetting(const AKey: string; const APoint: TPoint): Boolean; static;
-    /// <summary>Optionsseite mit der Einstellung AKey (AShowSetting aus Start).</summary>
-    class procedure ShowSetting(const AKey: string); static;
-    /// <summary>Nimmt den Schritt AId zurück, sofern das nicht schon geschehen ist.</summary>
-    class procedure Undo(AId: Integer); static;
+    function HideSetting(const AKey: string; const APoint: TPoint): Boolean;
   end;
 
 implementation
@@ -121,7 +117,6 @@ uses
   Atlas.Text.Lines,
   Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Settings.Values,
   Atlas.Plugin.Notifications.Contract,
   Atlas.Plugin.Notifications.Center,
@@ -137,9 +132,17 @@ uses
 
 { TAtlasIdeHide }
 
-constructor TAtlasIdeHide.Create;
+constructor TAtlasIdeHide.Create(const ATeamFile: IAtlasHideTeamFile; const AElements: IAtlasEditorElements;
+  const AShowSetting: TProc<string>);
+var
+  mAlive: IAtlasRequestAlive;
 begin
   inherited Create;
+  FTeamFile := ATeamFile;
+  FElements := AElements;
+  FShowSetting := AShowSetting;
+  FAlive := TAtlasRequestAlive.Create;
+  mAlive := FAlive;
   FSteps := TAtlasHideSteps.Create;
   FMenu := TAtlasHideMenu.Create(nil);
   FMenu.OnChoose :=
@@ -149,20 +152,37 @@ begin
       TAtlasMainThread.ForceQueue(TAtlasFeature.Hide,
         procedure
         begin
-          if FInstance <> nil then
+          if mAlive.Alive then
           begin
             TAtlasGuard.Run(TAtlasFeature.Hide,
               procedure
               begin
-                FInstance.Choose(AChoice);
+                Choose(AChoice);
               end);
           end;
         end);
     end;
+  FElements.SetOverlayMenu(
+    procedure(const ATargets: TArray<TAtlasHideTarget>; const AScreen: TPoint)
+    begin
+      TAtlasGuard.Run(TAtlasFeature.Hide,
+        procedure
+        begin
+          ShowMenu(ATargets, AScreen);
+        end);
+    end);
 end;
 
 destructor TAtlasIdeHide.Destroy;
 begin
+  if FAlive <> nil then
+  begin
+    FAlive.Kill;
+  end;
+  if FElements <> nil then
+  begin
+    FElements.SetOverlayMenu(nil);
+  end;
   FNotice.Free;
   FMenu.Free;
   FSteps.Free;
@@ -232,14 +252,20 @@ var
   mMode: TAtlasNotificationMode;
   mAction: TAtlasNotificationAction;
   mId: Integer;
+  mAlive: IAtlasRequestAlive;
 begin
   // Jede Meldung nimmt ihren eigenen Schritt zurück, auch wenn danach weitere kamen (#4580).
+  // Die Benachrichtigung kann das Objekt überleben.
+  mAlive := FAlive;
   mId := FSteps.Add(AStep);
   mAction.Caption := TAtlasHideTexts.Text(TAtlasHideTextId.HideUndo);
   mAction.Run :=
     procedure
     begin
-      TAtlasIdeHide.Undo(mId);
+      if mAlive.Alive then
+      begin
+        UndoById(mId);
+      end;
     end;
   // Anonym: kein Dateiname, kein Quelltext.
   TAtlasGuard.Log('Element ausgeblendet (#628)');
@@ -320,7 +346,7 @@ begin
   end;
 end;
 
-class function TAtlasIdeHide.RunTeamFile(const APlan: TAtlasHidePlan; out AStep: TAtlasHideStep;
+function TAtlasIdeHide.RunTeamFile(const APlan: TAtlasHidePlan; out AStep: TAtlasHideStep;
   out ADetail: string): Boolean;
 var
   mFileName, mError: string;
@@ -342,7 +368,7 @@ begin
     [TAtlasHideMenu.ElementName(APlan.Target.Element, False), APlan.Place.FileName]);
 end;
 
-class function TAtlasIdeHide.RunSetting(const AKey: string; out AStep: TAtlasHideStep; out ADetail: string): Boolean;
+function TAtlasIdeHide.RunSetting(const AKey: string; out AStep: TAtlasHideStep; out ADetail: string): Boolean;
 var
   mStored: TAtlasPluginSettings;
   mValue: Boolean;
@@ -409,7 +435,7 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeHide.Applied;
+procedure TAtlasIdeHide.Applied;
 begin
   // Wie die Schnellschalter: Strukturhervorhebung der IDE abgleichen, Treffer vergessen, neu zeichnen.
   TAtlasEditorSettings.SyncIde;
@@ -417,40 +443,6 @@ begin
   begin
     FElements.Reset;
   end;
-end;
-
-class procedure TAtlasIdeHide.Start(const ATeamFile: IAtlasHideTeamFile; const AElements: IAtlasEditorElements;
-  const AShowSetting: TProc<string>);
-begin
-  if FInstance <> nil then
-  begin
-    Exit;
-  end;
-  FTeamFile := ATeamFile;
-  FElements := AElements;
-  FShowSetting := AShowSetting;
-  FInstance := TAtlasIdeHide.Create;
-  FElements.SetOverlayMenu(
-    procedure(const ATargets: TArray<TAtlasHideTarget>; const AScreen: TPoint)
-    begin
-      TAtlasGuard.Run(TAtlasFeature.Hide,
-        procedure
-        begin
-          ShowMenu(ATargets, AScreen);
-        end);
-    end);
-end;
-
-class procedure TAtlasIdeHide.Stop;
-begin
-  if FElements <> nil then
-  begin
-    FElements.SetOverlayMenu(nil);
-  end;
-  FreeAndNil(FInstance);
-  FTeamFile := nil;
-  FElements := nil;
-  FShowSetting := nil;
 end;
 
 function TAtlasIdeHide.RunText(const APlan: TAtlasHidePlan; out AStep: TAtlasHideStep; out ADetail: string): Boolean;
@@ -485,7 +477,7 @@ begin
   Result := True;
 end;
 
-class function TAtlasIdeHide.UndoStep(const AStep: TAtlasHideStep): Boolean;
+function TAtlasIdeHide.UndoStep(const AStep: TAtlasHideStep): Boolean;
 var
   mView: IOTAEditView;
   mText, mReverted: string;
@@ -535,25 +527,25 @@ begin
   Result := True;
 end;
 
-class procedure TAtlasIdeHide.ShowMenu(const ATargets: TArray<TAtlasHideTarget>; const APoint: TPoint);
+procedure TAtlasIdeHide.ShowMenu(const ATargets: TArray<TAtlasHideTarget>; const APoint: TPoint);
 begin
-  if (FInstance = nil) or (Length(ATargets) = 0) then
+  if Length(ATargets) = 0 then
   begin
     Exit;
   end;
-  FInstance.FWhere := APoint;
-  FInstance.FMenu.Build(ATargets);
-  FInstance.FMenu.Popup(APoint);
+  FWhere := APoint;
+  FMenu.Build(ATargets);
+  FMenu.Popup(APoint);
 end;
 
-class function TAtlasIdeHide.ShowForCaret: Boolean;
+function TAtlasIdeHide.ShowForCaret: Boolean;
 var
   mView: IOTAEditView;
   mTargets: TArray<TAtlasHideTarget>;
 begin
   Result := False;
   mView := TAtlasEditorBuffer.TopSourceView;
-  if (FInstance = nil) or (mView = nil) then
+  if mView = nil then
   begin
     Exit;
   end;
@@ -566,13 +558,13 @@ begin
   Result := True;
 end;
 
-class procedure TAtlasIdeHide.ShowForCommand;
+procedure TAtlasIdeHide.ShowForCommand;
 var
   mView: IOTAEditView;
   mTargets: TArray<TAtlasHideTarget>;
 begin
   mView := TAtlasEditorBuffer.TopSourceView;
-  if (FInstance = nil) or (mView = nil) then
+  if mView = nil then
   begin
     Exit;
   end;
@@ -585,45 +577,32 @@ begin
   begin
     Exit;
   end;
-  FInstance.FWhere := TAtlasIdeCaret.BelowLine;
-  FInstance.Refused(TAtlasHideTexts.Text(TAtlasHideTextId.HideNoElement));
+  FWhere := TAtlasIdeCaret.BelowLine;
+  Refused(TAtlasHideTexts.Text(TAtlasHideTextId.HideNoElement));
 end;
 
-class function TAtlasIdeHide.HideSetting(const AKey: string; const APoint: TPoint): Boolean;
+function TAtlasIdeHide.HideSetting(const AKey: string; const APoint: TPoint): Boolean;
 var
   mStep: TAtlasHideStep;
   mDetail: string;
 begin
-  Result := False;
-  if FInstance = nil then
-  begin
-    Exit;
-  end;
-  FInstance.FWhere := APoint;
-  Result := FInstance.RunSetting(AKey, mStep, mDetail);
+  FWhere := APoint;
+  Result := RunSetting(AKey, mStep, mDetail);
   if Result then
   begin
-    FInstance.Done(mStep, mDetail);
+    Done(mStep, mDetail);
   end
   else
   begin
-    FInstance.Refused(mDetail);
+    Refused(mDetail);
   end;
 end;
 
-class procedure TAtlasIdeHide.ShowSetting(const AKey: string);
+procedure TAtlasIdeHide.ShowSetting(const AKey: string);
 begin
   if Assigned(FShowSetting) then
   begin
     FShowSetting(AKey);
-  end;
-end;
-
-class procedure TAtlasIdeHide.Undo(AId: Integer);
-begin
-  if FInstance <> nil then
-  begin
-    FInstance.UndoById(AId);
   end;
 end;
 

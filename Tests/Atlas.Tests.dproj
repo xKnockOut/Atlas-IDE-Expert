@@ -6900,8 +6900,6 @@
         <DCCReference Include="..\Application\Source\Core\Core.Workspace.Visits.pas"/>
         <DCCReference Include="..\Application\Source\Core\Core.WorkspaceGroup.pas"/>
         <DCCReference Include="Application\Core\Core.WorkspaceGroup.Tests.pas"/>
-        <DCCReference Include="..\Application\Source\Features\Editing\Adapters\Editing.Adapters.DocumentLinks.pas"/>
-        <DCCReference Include="Application\Features\Editing\Adapters\Editing.Adapters.DocumentLinks.Tests.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Adapters\Editing.Adapters.EditorCommands.pas"/>
         <DCCReference Include="Application\Features\Editing\Adapters\Editing.Adapters.EditorCommands.Tests.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Adapters\Editing.Adapters.Formatting.pas"/>
@@ -6928,6 +6926,7 @@
         <DCCReference Include="..\Application\Source\Features\Editing\Contract\Editing.Contract.ClassActions.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Contract\Editing.Contract.ClassCompletion.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Contract\Editing.Contract.CodeActions.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Editing\Contract\Editing.Contract.CommandServices.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Contract\Editing.Contract.CompilerFixes.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Contract\Editing.Contract.EditorCommands.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Contract\Editing.Contract.Extract.pas"/>
@@ -7024,8 +7023,6 @@
         <DCCReference Include="Application\Features\Editing\Internals\Editing.Internals.DisableWarning.Tests.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Internals\Editing.Internals.DocumentationCommands.pas"/>
         <DCCReference Include="Application\Features\Editing\Internals\Editing.Internals.DocumentationCommands.Tests.pas"/>
-        <DCCReference Include="..\Application\Source\Features\Editing\Internals\Editing.Internals.DocumentLinks.pas"/>
-        <DCCReference Include="Application\Features\Editing\Internals\Editing.Internals.DocumentLinks.Tests.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Internals\Editing.Internals.EditorOptions.pas"/>
         <DCCReference Include="Application\Features\Editing\Internals\Editing.Internals.EditorOptions.Tests.pas"/>
         <DCCReference Include="..\Application\Source\Features\Editing\Internals\Editing.Internals.ErrorCommands.pas"/>
@@ -7400,6 +7397,8 @@
         <DCCReference Include="Application\Features\Lsp\Adapters\Lsp.Adapters.DfmPropertyRules.Tests.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Adapters\Lsp.Adapters.DocumentHighlights.pas"/>
         <DCCReference Include="Application\Features\Lsp\Adapters\Lsp.Adapters.DocumentHighlights.Tests.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Lsp\Adapters\Lsp.Adapters.DocumentLinks.pas"/>
+        <DCCReference Include="Application\Features\Lsp\Adapters\Lsp.Adapters.DocumentLinks.Tests.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Adapters\Lsp.Adapters.DocumentSymbols.pas"/>
         <DCCReference Include="Application\Features\Lsp\Adapters\Lsp.Adapters.DocumentSymbols.Tests.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Adapters\Lsp.Adapters.EditorCommands.pas"/>
@@ -7671,6 +7670,8 @@
         <DCCReference Include="Application\Features\Lsp\Internals\Lsp.Internals.Directives.Settings.Tests.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Internals\Lsp.Internals.Documentation.pas"/>
         <DCCReference Include="Application\Features\Lsp\Internals\Lsp.Internals.Documentation.Tests.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Lsp\Internals\Lsp.Internals.DocumentLinks.pas"/>
+        <DCCReference Include="Application\Features\Lsp\Internals\Lsp.Internals.DocumentLinks.Tests.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Internals\Lsp.Internals.EnclosingConditions.pas"/>
         <DCCReference Include="Application\Features\Lsp\Internals\Lsp.Internals.EnclosingConditions.Tests.pas"/>
         <DCCReference Include="..\Application\Source\Features\Lsp\Internals\Lsp.Internals.EnumTables.pas"/>
