@@ -28,8 +28,9 @@
 /// - „Mit Editor verknüpfen“ (help.docBrowser.linkWithEditor) folgt der Schreibmarke; nach dem Speichern einer Datei
 ///   lädt das Fenster Baum und Seite neu.
 /// - help.docBrowser aus schließt das Fenster; help.docBrowser.visibility filtert die Mitglieder.
-/// Den Server, die Schreibmarke und das Einfügen erreicht der Dienst über die Dienste der Shell (Install); Antworten
-/// kommen im Hauptthread und nur, solange das Modul angemeldet ist. Nur im Hauptthread.</remarks>
+/// Den Server, die Schreibmarke und das Einfügen erreicht der Dienst über die Dienste der Shell (Konstruktor). Die
+/// Shell hält je Start des Teils ein solches Objekt; Antworten kommen im Hauptthread und verfallen nach seiner
+/// Freigabe (IAtlasRequestAlive). Nur im Hauptthread.</remarks>
 unit Atlas.IDE.Help.DocBrowser.Hosting.Service;
 
 interface
@@ -63,29 +64,27 @@ type
     IssueUrl: TAtlasDocIssueUrl;
   end;
 
+  /// <summary>Der Dienst hinter dem Fenster, angemeldet bei der IDE, solange das Objekt lebt.</summary>
   TAtlasIdeDocBrowser = class
-  private class var
+  private
+    /// <summary>Zustand mit Fenster, Baum und Verlauf (TDocBrowserState).</summary>
     FState: TObject;
-    /// <summary>Zählt Install hoch; Antworten eines früheren Diensts fallen weg.</summary>
-    FGeneration: Integer;
   public
-    /// <summary>Meldet den Dienst mit den Diensten AServices der Shell an; erst danach zeigt ShowWindow
-    /// etwas.</summary>
-    class procedure Install(const AServices: TAtlasDocBrowserServices); static;
-    /// <summary>Meldet den Dienst ab und gibt Zustand und Fenster frei; Antworten laufender Anfragen
-    /// verfallen.</summary>
-    class procedure Uninstall; static;
+    /// <summary>Meldet das Fenster bei der IDE an; AServices: Dienste der Shell.</summary>
+    constructor Create(const AServices: TAtlasDocBrowserServices);
+    /// <summary>Gibt Zustand und Fenster frei; Antworten laufender Anfragen verfallen.</summary>
+    destructor Destroy; override;
     /// <summary>Fenster zeigen; nichts, solange help.docBrowser aus ist.</summary>
-    class procedure ShowWindow; static;
+    procedure ShowWindow;
     /// <summary>Fenster zeigen und die Seite zur Schreibmarke wählen.</summary>
-    class procedure ShowHere; static;
+    procedure ShowHere;
     /// <summary>Übernimmt geänderte Einstellungen help.docBrowser*; ist das Fenster abgeschaltet, wird es
     /// ausgeblendet.</summary>
-    class procedure ApplySettings; static;
+    procedure ApplySettings;
     /// <summary>Überträgt ein neues IDE-Thema auf das offene Fenster.</summary>
-    class procedure ThemeChanged; static;
+    procedure ThemeChanged;
     /// <summary>Gespeichert: Baum und Seite neu laden, solange das Fenster offen ist.</summary>
-    class procedure FileSaved(const AFileName: string); static;
+    procedure FileSaved(const AFileName: string);
     /// <summary>Ist das Fenster eingeschaltet: Einstellung help.docBrowser an und die Funktion nicht über den Schutz
     /// abgeschaltet?</summary>
     class function Enabled: Boolean; static;
@@ -101,6 +100,7 @@ uses
   Vcl.ExtCtrls,
   Atlas.Text.PathKeys,
   Atlas.Plugin.Diagnostics.Guard,
+  Atlas.Plugin.Lsp.BackgroundRequest,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.ToolsApi.Files.Service,
   Atlas.ToolsApi.Files.OpenWatch,
@@ -210,7 +210,8 @@ type
   TDocBrowserState = class
   private
     FServices: TAtlasDocBrowserServices;
-    FGeneration: Integer;
+    /// <summary>Gilt bis zur Freigabe; Antworten danach fallen weg.</summary>
+    FAlive: IAtlasRequestAlive;
     FHistory: TAtlasDocHistory;
     FOutline: IAtlasDocOutline;
     FLoaded: TDocBrowserLoaded;
@@ -222,6 +223,7 @@ type
     FLink: TDocBrowserLink;
     FTreePoll: TDocTreePoll;
     FWindow: TDocBrowserWindow;
+    /// <summary>Server fragen; ADone bekommt die Antwort, solange dieser Zustand lebt.</summary>
     procedure Ask(const AMethod, AParams: string; const ADone: TProc<string>);
     procedure LoadPage(const AAddress: TAtlasDocAddress; AUse: TPageUse; const AFallback: TAtlasDocTarget);
     procedure PageLoaded(const AAddress: TAtlasDocAddress; AUse: TPageUse; const APage: TAtlasDocPage);
@@ -230,10 +232,8 @@ type
     /// <summary>Knöpfe von AFrame (nil = keins) nach Verlauf, Seite und Gerüst.</summary>
     procedure UpdateCommands(AFrame: TAtlasDocBrowserFrame);
   public
-    constructor Create(const AServices: TAtlasDocBrowserServices; AGeneration: Integer);
+    constructor Create(const AServices: TAtlasDocBrowserServices);
     destructor Destroy; override;
-    /// <summary>Ist dies noch der Dienst des angemeldeten Moduls? Sonst zeigen Antworten nichts mehr.</summary>
-    function Current: Boolean;
     /// <summary>Baum laden; AAgain auch, wenn er schon da ist oder unterwegs.</summary>
     procedure LoadTree(AAgain: Boolean);
     /// <summary>Antwort AAnswer von atlas/docTree übernehmen; rechnet der Server noch, später neu fragen.</summary>
@@ -464,6 +464,19 @@ begin
     end;
 end;
 
+/// <summary>Antwort an ADone weitergeben, solange AAlive gilt; danach verfällt sie.</summary>
+function WhileAlive(const AAlive: IAtlasRequestAlive; const ADone: TProc<string>): TProc<string>;
+begin
+  Result :=
+    procedure(AAnswer: string)
+    begin
+      if AAlive.Alive then
+      begin
+        ADone(AAnswer);
+      end;
+    end;
+end;
+
 /// <summary>Antwort von atlas/docTree.</summary>
 function TreeAnswer(AState: TDocBrowserState): TProc<string>;
 begin
@@ -513,10 +526,6 @@ begin
     var
       mPage: TAtlasDocPage;
     begin
-      if not AState.Current then
-      begin
-        Exit;
-      end;
       if AState.FServices.Protocol.ParsePage(AAnswer, mPage) then
       begin
         AState.FOutline.AddPage(mPage);
@@ -551,10 +560,6 @@ begin
     var
       mUrl: string;
     begin
-      if not AState.Current then
-      begin
-        Exit;
-      end;
       if not AProtocol.ParseServeUrl(AAnswer, mUrl) then
       begin
         if AState.Window.Frame <> nil then
@@ -577,7 +582,7 @@ begin
       mNodes: TArray<TAtlasDocNode>;
       mIndex: Integer;
     begin
-      if not AState.Current or (ARequest <> AState.FSearchRequest) or (AState.Window.Frame = nil) or
+      if (ARequest <> AState.FSearchRequest) or (AState.Window.Frame = nil) or
         (AState.Window.Frame.SearchText <> AQuery) then
       begin
         Exit;
@@ -798,11 +803,11 @@ end;
 
 { TDocBrowserState }
 
-constructor TDocBrowserState.Create(const AServices: TAtlasDocBrowserServices; AGeneration: Integer);
+constructor TDocBrowserState.Create(const AServices: TAtlasDocBrowserServices);
 begin
   inherited Create;
   FServices := AServices;
-  FGeneration := AGeneration;
+  FAlive := TAtlasRequestAlive.Create;
   FHistory := TAtlasDocHistory.Create;
   FOutline := AServices.Outline;
   FOutline.Visibility := CurrentVisibility;
@@ -819,6 +824,7 @@ end;
 
 destructor TDocBrowserState.Destroy;
 begin
+  FAlive.Kill;
   // Nach dem Abmelden fragt kein Takt mehr nach dem Baum und kein Projektwechsel erreicht den Dienst (Regel 3).
   FTreePoll.Free;
   FLink.Free;
@@ -828,14 +834,9 @@ begin
   inherited Destroy;
 end;
 
-function TDocBrowserState.Current: Boolean;
-begin
-  Result := (TAtlasIdeDocBrowser.FState = Self) and (TAtlasIdeDocBrowser.FGeneration = FGeneration);
-end;
-
 procedure TDocBrowserState.Ask(const AMethod, AParams: string; const ADone: TProc<string>);
 begin
-  if not Assigned(FServices.Request) or not FServices.Request(AMethod, AParams, ADone) then
+  if not Assigned(FServices.Request) or not FServices.Request(AMethod, AParams, WhileAlive(FAlive, ADone)) then
   begin
     if FWindow.Frame <> nil then
     begin
@@ -896,10 +897,6 @@ var
   mStep: TAtlasDocTreeWaitStep;
   mWait: Boolean;
 begin
-  if not Current then
-  begin
-    Exit;
-  end;
   FLoaded.TreePending := False;
   if FWindow.Frame = nil then
   begin
@@ -1301,24 +1298,23 @@ end;
 
 { TAtlasIdeDocBrowser }
 
-class procedure TAtlasIdeDocBrowser.Install(const AServices: TAtlasDocBrowserServices);
+constructor TAtlasIdeDocBrowser.Create(const AServices: TAtlasDocBrowserServices);
 begin
-  FreeAndNil(FState);
-  Inc(FGeneration);
-  FState := TDocBrowserState.Create(AServices, FGeneration);
+  inherited Create;
+  FState := TDocBrowserState.Create(AServices);
 end;
 
-class procedure TAtlasIdeDocBrowser.Uninstall;
+destructor TAtlasIdeDocBrowser.Destroy;
 begin
-  Inc(FGeneration);
-  FreeAndNil(FState);
+  FState.Free;
+  inherited Destroy;
 end;
 
-class procedure TAtlasIdeDocBrowser.ShowWindow;
+procedure TAtlasIdeDocBrowser.ShowWindow;
 var
   mFrame: TAtlasDocBrowserFrame;
 begin
-  if (FState = nil) or not Active then
+  if not Active then
   begin
     Exit;
   end;
@@ -1334,21 +1330,17 @@ begin
   end;
 end;
 
-class procedure TAtlasIdeDocBrowser.ShowHere;
+procedure TAtlasIdeDocBrowser.ShowHere;
 begin
   ShowWindow;
-  if (FState <> nil) and Active and (TDocBrowserState(FState).Window.Frame <> nil) then
+  if Active and (TDocBrowserState(FState).Window.Frame <> nil) then
   begin
     TDocBrowserState(FState).ShowCaretPage;
   end;
 end;
 
-class procedure TAtlasIdeDocBrowser.ApplySettings;
+procedure TAtlasIdeDocBrowser.ApplySettings;
 begin
-  if FState = nil then
-  begin
-    Exit;
-  end;
   if not Active then
   begin
     TDocBrowserState(FState).Window.Hide;
@@ -1357,17 +1349,14 @@ begin
   TDocBrowserState(FState).ApplySettings;
 end;
 
-class procedure TAtlasIdeDocBrowser.ThemeChanged;
+procedure TAtlasIdeDocBrowser.ThemeChanged;
 begin
-  if FState <> nil then
-  begin
-    TDocBrowserState(FState).Window.ApplyTheme;
-  end;
+  TDocBrowserState(FState).Window.ApplyTheme;
 end;
 
-class procedure TAtlasIdeDocBrowser.FileSaved(const AFileName: string);
+procedure TAtlasIdeDocBrowser.FileSaved(const AFileName: string);
 begin
-  if (FState = nil) or not Active or not TDocBrowserState(FState).Window.Shown then
+  if not Active or not TDocBrowserState(FState).Window.Shown then
   begin
     Exit;
   end;
