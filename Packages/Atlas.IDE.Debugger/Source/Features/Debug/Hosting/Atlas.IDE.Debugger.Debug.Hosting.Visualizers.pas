@@ -284,7 +284,6 @@ end;
 function TAtlasIdeViewerVisualizer.Show(const Expression, TypeName, EvalResult: string; SuggestedLeft,
   SuggestedTop: Integer): IOTADebuggerVisualizerExternalViewerUpdater;
 begin
-  Result := nil;
   try
     Result := TAtlasIdeViewerUpdater.Create(FOwner, TAtlasViewerGroup.Visualizers, FOwner.KindSource(Kind),
       Point(SuggestedLeft, SuggestedTop));
