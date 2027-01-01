@@ -2928,8 +2928,6 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Features\Completion\Providers\Atlas.IDE.Editor.Completion.Providers.Snippets.pas"/>
         <DCCReference Include="Atlas.IDE.Editor\Features\Completion\Atlas.IDE.Editor.Completion.Tests.pas"/>
         <DCCReference Include="Atlas.IDE.Editor\Features\Completion\Atlas.IDE.Editor.Completion.TestSupport.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Core\Atlas.IDE.Editor.Core.BlockFolds.pas"/>
-        <DCCReference Include="Atlas.IDE.Editor\Core\Atlas.IDE.Editor.Core.BlockFolds.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Core\Atlas.IDE.Editor.Core.FormatLog.pas"/>
         <DCCReference Include="Atlas.IDE.Editor\Core\Atlas.IDE.Editor.Core.FormatLog.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Core\Atlas.IDE.Editor.Core.JumpToMatch.pas"/>
@@ -2947,10 +2945,20 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Features\ExpressionType\Internals\Atlas.IDE.Editor.ExpressionType.Internals.Answer.pas"/>
         <DCCReference Include="Atlas.IDE.Editor\Features\ExpressionType\Internals\Atlas.IDE.Editor.ExpressionType.Internals.Answer.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Features\Folds\Atlas.IDE.Editor.Folds.Contract.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Features\Folds\Atlas.IDE.Editor.Folds.Contract.Blocks.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Features\Folds\Atlas.IDE.Editor.Folds.Hosting.Blocks.Settings.pas"/>
+        <DCCReference Include="Atlas.IDE.Editor\Features\Folds\Atlas.IDE.Editor.Folds.Hosting.Blocks.Settings.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Features\Folds\Atlas.IDE.Editor.Folds.Hosting.Settings.pas"/>
         <DCCReference Include="Atlas.IDE.Editor\Features\Folds\Atlas.IDE.Editor.Folds.Hosting.Settings.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Features\Folds\Atlas.IDE.Editor.Folds.Hosting.Texts.pas"/>
+        <DCCReference Include="Atlas.IDE.Editor\Features\Folds\Atlas.IDE.Editor.Folds.Hosting.Texts.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Features\Folds\Internals\Atlas.IDE.Editor.Folds.Internals.Blocks.pas"/>
+        <DCCReference Include="Atlas.IDE.Editor\Features\Folds\Internals\Atlas.IDE.Editor.Folds.Internals.Blocks.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Features\Folds\Internals\Atlas.IDE.Editor.Folds.Internals.Regions.pas"/>
         <DCCReference Include="Atlas.IDE.Editor\Features\Folds\Internals\Atlas.IDE.Editor.Folds.Internals.Regions.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Features\Folds\Atlas.IDE.Editor.Folds.Providers.Blocks.pas"/>
+        <DCCReference Include="Atlas.IDE.Editor\Features\Folds\Atlas.IDE.Editor.Folds.Providers.Blocks.Tests.pas"/>
+        <DCCReference Include="Atlas.IDE.Editor\Features\Folds\Atlas.IDE.Editor.Folds.TestSupport.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Framework\CompletionList\Atlas.IDE.Editor.Framework.CompletionList.Ranking.pas"/>
         <DCCReference Include="Atlas.IDE.Editor\Framework\CompletionList\Atlas.IDE.Editor.Framework.CompletionList.Ranking.ExpectedType.Tests.pas"/>
         <DCCReference Include="Atlas.IDE.Editor\Framework\CompletionList\Atlas.IDE.Editor.Framework.CompletionList.Ranking.Tests.pas"/>
@@ -3166,8 +3174,6 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Features\Selection\Hosting\Atlas.IDE.Editor.Selection.Hosting.Texts.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Shell\Atlas.IDE.Editor.Shell.Composition.CommandList.pas"/>
         <DCCReference Include="Atlas.IDE.Editor\Shell\Atlas.IDE.Editor.Shell.Composition.CommandList.Tests.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Shell\Atlas.IDE.Editor.Shell.Settings.pas"/>
-        <DCCReference Include="Atlas.IDE.Editor\Shell\Atlas.IDE.Editor.Shell.Settings.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Shell\Atlas.IDE.Editor.Shell.SettingsProvider.pas"/>
         <DCCReference Include="Atlas.IDE.Editor\Shell\Atlas.IDE.Editor.Shell.SettingsProvider.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Shell\Atlas.IDE.Editor.Shell.SettingsSection.pas"/>
@@ -3179,8 +3185,6 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Shell\Atlas.IDE.Editor.Shell.SettingsSection.View.pas"/>
         <DCCReference Include="Atlas.IDE.Editor\Shell\Atlas.IDE.Editor.Shell.SettingsSection.View.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Shell\Atlas.IDE.Editor.Shell.Texts.pas"/>
-        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Shell\Atlas.IDE.Editor.Shell.Texts.Folds.pas"/>
-        <DCCReference Include="Atlas.IDE.Editor\Shell\Atlas.IDE.Editor.Shell.Texts.Folds.Tests.pas"/>
         <DCCReference Include="Atlas.IDE.Editor\Shell\Atlas.IDE.Editor.Shell.Texts.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Shell\Atlas.IDE.Editor.Shell.Texts.Typing.pas"/>
         <DCCReference Include="Atlas.IDE.Editor\Shell\Atlas.IDE.Editor.Shell.Texts.Typing.Tests.pas"/>

@@ -421,6 +421,17 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Features\Debug\Providers\Atlas.IDE.Debugger.Debug.Providers.WhyHere.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Framework\SettingLists\Atlas.IDE.Debugger.Framework.SettingLists.DataBreakClasses.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Framework\SettingLists\Atlas.IDE.Debugger.Framework.SettingLists.Folders.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Features\Folds\Atlas.IDE.Editor.Folds.Contract.Blocks.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Features\Folds\Atlas.IDE.Editor.Folds.Hosting.Blocks.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Features\Folds\Atlas.IDE.Editor.Folds.Hosting.Blocks.Settings.pas"/>
+        <DCCReference Include="Plugin\Atlas.IDE.Editor.Folds.Hosting.Blocks.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Features\Folds\Atlas.IDE.Editor.Folds.Hosting.Texts.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Features\Folds\Internals\Atlas.IDE.Editor.Folds.Internals.Blocks.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Features\Folds\Atlas.IDE.Editor.Folds.Providers.Blocks.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Features\Gutter\Hosting\Atlas.IDE.Editor.Gutter.Hosting.Recursion.pas"/>
+        <DCCReference Include="Plugin\Atlas.IDE.Editor.Gutter.Hosting.Recursion.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Features\Gutter\Hosting\Atlas.IDE.Editor.Gutter.Hosting.RecursionMarks.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Features\Gutter\Hosting\Atlas.IDE.Editor.Gutter.Hosting.Texts.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Features\Refactoring\Atlas.IDE.Editor.Refactoring.Contract.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Features\Refactoring\Contract\Atlas.IDE.Editor.Refactoring.Contract.Commands.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Features\Refactoring\Contract\Atlas.IDE.Editor.Refactoring.Contract.Extraction.pas"/>
@@ -986,6 +997,7 @@
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.TextOffsets.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.Word.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.WorkspacePlan.pas"/>
+        <DCCReference Include="..\Packages\Atlas.Plugin\Source\EditorLines\Atlas.Plugin.EditorLines.Ask.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\EditorLines\Atlas.Plugin.EditorLines.CodeClip.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\EditorLines\Atlas.Plugin.EditorLines.Tail.pas"/>
         <DCCReference Include="..\Packages\Atlas.Plugin\Source\Files\Atlas.Plugin.Files.Contract.pas"/>
@@ -1159,6 +1171,7 @@
         <DCCReference Include="Plugin\Atlas.ToolsApi.Editor.Buffer.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.ToolsApi\Source\Editor\Atlas.ToolsApi.Editor.CloseRules.pas"/>
         <DCCReference Include="..\Packages\Atlas.ToolsApi\Source\Editor\Atlas.ToolsApi.Editor.CodeView.pas"/>
+        <DCCReference Include="..\Packages\Atlas.ToolsApi\Source\Editor\Atlas.ToolsApi.Editor.CommandView.pas"/>
         <DCCReference Include="..\Packages\Atlas.ToolsApi\Source\Editor\Contract\Atlas.ToolsApi.Editor.Contract.GutterLayer.pas"/>
         <DCCReference Include="..\Packages\Atlas.ToolsApi\Source\Editor\Atlas.ToolsApi.Editor.Elements.pas"/>
         <DCCReference Include="..\Packages\Atlas.ToolsApi\Source\Editor\Atlas.ToolsApi.Editor.GutterCanvas.pas"/>
@@ -1168,6 +1181,8 @@
         <DCCReference Include="..\Packages\Atlas.ToolsApi\Source\Editor\Atlas.ToolsApi.Editor.Refresh.pas"/>
         <DCCReference Include="..\Packages\Atlas.ToolsApi\Source\Editor\Atlas.ToolsApi.Editor.Snapshot.pas"/>
         <DCCReference Include="..\Packages\Atlas.ToolsApi\Source\Editor\Atlas.ToolsApi.Editor.Windows.pas"/>
+        <DCCReference Include="..\Packages\Atlas.ToolsApi\Source\EditorLines\Atlas.ToolsApi.EditorLines.Lens.pas"/>
+        <DCCReference Include="..\Packages\Atlas.ToolsApi\Source\EditorLines\Atlas.ToolsApi.EditorLines.LensSession.pas"/>
         <DCCReference Include="..\Packages\Atlas.ToolsApi\Source\Environment\Atlas.ToolsApi.Environment.Registry.pas"/>
         <DCCReference Include="Plugin\Atlas.ToolsApi.Environment.Registry.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.ToolsApi\Source\Files\Atlas.ToolsApi.Files.DiffViewer.pas"/>
