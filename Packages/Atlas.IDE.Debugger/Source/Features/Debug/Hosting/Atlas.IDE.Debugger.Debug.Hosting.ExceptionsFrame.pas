@@ -467,8 +467,8 @@ var
   mWords: TArray<string>;
   mSelected, mOnlyClass: string;
 begin
-  // Ohne Dienste (noch nicht verbunden) füllt DebugChanged.
-  if Debug = nil then
+  // Ohne Dienste (noch nicht verbunden) füllt DebugChanged, ohne Fenster CreateWnd.
+  if (Debug = nil) or not HandleAllocated then
   begin
     Exit;
   end;

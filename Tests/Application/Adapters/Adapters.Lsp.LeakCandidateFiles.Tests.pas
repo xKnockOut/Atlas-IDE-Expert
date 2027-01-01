@@ -68,7 +68,8 @@ var
 begin
   mFiles := TLeakCandidateFilesAdapter.Create(FilesOf, ReadName);
   Assert.IsTrue(mFiles.ProjectOf(TDocumentUris.FromPath(ProjectPath), mMain, mNames, mReason));
-  Assert.AreEqual(ProjectPath + '.dpr', mMain);
+  // Der Weg über die URI schreibt den Laufwerksbuchstaben unter Windows klein.
+  Assert.AreEqual(TDocumentUris.ToPath(TDocumentUris.FromPath(ProjectPath)) + '.dpr', mMain);
   Assert.AreEqual('A.pas,B.pas', string.Join(',', mNames));
   Assert.AreEqual('', mReason);
 end;

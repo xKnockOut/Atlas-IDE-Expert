@@ -43,12 +43,22 @@ uses
   Vcl.Forms,
   Atlas.Plugin.Settings.StoreIo,
   Atlas.IDE.Search.Find.Hosting.Bar,
+  Atlas.IDE.Search.Find.Hosting.Services,
+  Atlas.IDE.Search.Find.Providers.Logic,
+  Atlas.IDE.Search.Find.Providers.RegexSnippets,
   Atlas.Tests.FixedSettings;
 
 { TAtlasIdeSearchBarsTests }
 
 procedure TAtlasIdeSearchBarsTests.Setup;
+var
+  mServices: TAtlasFindServices;
 begin
+  // Die Leiste fragt Bereiche und Anordnung bei der Logik der Suche ab.
+  mServices := Default(TAtlasFindServices);
+  mServices.Logic := TAtlasFindLogic.Create(nil, nil);
+  mServices.Snippets := TAtlasRegexSnippets.Create;
+  UseFindServices(mServices);
   FPrevious := TAtlasSettings.Source;
   FWired := 0;
   FSession := TAtlasIdeSearchSession.Create(nil);
@@ -63,6 +73,7 @@ procedure TAtlasIdeSearchBarsTests.TearDown;
 begin
   FreeAndNil(FBars);
   FreeAndNil(FSession);
+  UseFindServices(Default(TAtlasFindServices));
   TAtlasSettings.Use(FPrevious);
   FPrevious := Default(TAtlasSettingsSource);
 end;

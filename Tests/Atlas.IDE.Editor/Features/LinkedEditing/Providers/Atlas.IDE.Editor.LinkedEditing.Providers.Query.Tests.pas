@@ -98,6 +98,8 @@ end;
 procedure TAtlasLinkedEditingQueryTests.TearDown;
 begin
   FQuery.Shutdown;
+  // Die Antwort einer verworfenen Anfrage kann noch eingereiht sein und hielte ihre Werte bis zum nächsten Test.
+  CheckSynchronize(0);
   FQuery := nil;
   FFake := nil;
   FSurface := nil;

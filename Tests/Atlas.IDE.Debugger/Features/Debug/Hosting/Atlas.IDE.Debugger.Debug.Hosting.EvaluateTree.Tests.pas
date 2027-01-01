@@ -73,6 +73,7 @@ begin
   Result.Tree.Parent := Result.Form;
   Result.Tree.HandleNeeded;
   Result.Sync := TAtlasEvalTreeSync.Create(Result.Tree);
+  Result.Sync.Debug := TestDebugLogic;
 end;
 
 procedure TTreeHost.Free;

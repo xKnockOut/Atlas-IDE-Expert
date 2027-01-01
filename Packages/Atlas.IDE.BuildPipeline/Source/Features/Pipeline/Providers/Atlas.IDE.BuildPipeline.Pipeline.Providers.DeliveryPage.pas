@@ -277,7 +277,8 @@ begin
   AInput.ResourcesKnown := True;
   for mScript in TAtlasDeliveryPageProject.ResourceScripts(mDproj) do
   begin
-    mFile.FileName := ExtractFileName(mScript);
+    // Erst ProjectPath: ExtractFileName trennt unter Windows nicht an „/“.
+    mFile.FileName := ExtractFileName(ProjectPath(AProjectFile, mScript));
     if ReadText(ProjectPath(AProjectFile, mScript), mFile.Text) then
     begin
       AInput.Resources := AInput.Resources + [mFile];

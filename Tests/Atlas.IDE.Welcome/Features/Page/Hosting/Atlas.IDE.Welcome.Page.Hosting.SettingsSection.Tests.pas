@@ -68,6 +68,7 @@ uses
   Atlas.IDE.Welcome.Page.Hosting.SettingsSection.Layouts,
   Atlas.IDE.Welcome.Page.Hosting.SettingsTexts,
   Atlas.IDE.Welcome.Shell.Settings,
+  Atlas.Plugin.Settings.ModuleRules.TestSupport,
   Atlas.Plugin.Settings.TestSupport,
   Atlas.IDE.Welcome.Page.Contract,
   Atlas.IDE.Welcome.Page.Contract.Layouts,
@@ -348,11 +349,15 @@ end;
 
 procedure TWelcomeSettingsSectionTests.SettingsRoundTrip;
 var
+  mRules: TAllModuleRules;
   mPage: TAtlasSettingsPage;
   mSaved: TAtlasPluginSettings;
 begin
-  mPage := TAtlasSettingsPage.Create(nil);
+  mPage := nil;
+  // Die Grenzen der Testkachel gehören dem Tracker; im Plugin meldet jedes Modul seine selbst an.
+  mRules := TAllModuleRules.Create;
   try
+    mPage := TAtlasSettingsPage.Create(nil);
     mPage.LoadFrom(TAtlasPluginSettings.Defaults);
     AssertDefaults(FSection);
     AssertMoreDefaults(FSection);
@@ -372,6 +377,7 @@ begin
     Assert.AreEqual(TAtlasPluginSettings.cDefaultHelpReportUrl, mSaved.WelcomePageHelpReportUrl);
   finally
     mPage.Free;
+    mRules.Free;
   end;
 end;
 
