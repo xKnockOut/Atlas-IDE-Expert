@@ -1,3 +1,0 @@
-### Geändert
-- Architekturdoku auf dem Stand des Quelltexts (#4370): Die Tabellen der umgesetzten Features, der Abschnitt „Schichten“, der Aufbau von Base und die Verzeichnisstruktur nennen die heutigen Units und Ordner statt der früheren Schichten `Atlas.Core`, `Atlas.UI` und `Atlas.IDE`. `Tools/Check-DocUnitNames.ps1` meldet in der CI jeden Unit-Namen der Architekturdoku, den es nicht gibt.
-- Kommentare und Doku verweisen nur noch auf Quellen im Repository oder auf Issues (#4372): Nummern von Entscheidungen, des ersten Reviews und des Rollenkonzepts sind durch Issue oder Abschnitt der Architekturdoku ersetzt, `Tools/Check-DocComments.ps1` lehnt neue ab.
