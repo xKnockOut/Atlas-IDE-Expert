@@ -458,7 +458,6 @@ Atlas.IDE.Tracker.Issues.Hosting.CodeLinkHooks
 Atlas.IDE.Tracker.Issues.Hosting.CodeLinkMarks
 Atlas.IDE.Tracker.Issues.Hosting.CodeLinks
 Atlas.IDE.Tracker.Issues.Hosting.DesignerImage
-Atlas.IDE.Tracker.Issues.Hosting.DocBox
 Atlas.IDE.Tracker.Issues.Hosting.EndPullRows
 Atlas.IDE.Tracker.Issues.Hosting.FlowWindow
 Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Chrome

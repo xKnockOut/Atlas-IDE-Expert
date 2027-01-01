@@ -30,6 +30,8 @@ type
     function ButtonsOf(const ATile: TAtlasOwnTile): TArray<TAtlasOwnTileButtonInfo>; virtual; abstract;
     /// <summary>Jetzt (UTC).</summary>
     function NowUtc: TDateTime; virtual; abstract;
+    /// <summary>Adresse des Issues AKey im Tracker; '' ohne Tracker.</summary>
+    function IssueUrl(const AKey: string): string; virtual; abstract;
     /// <summary>Gibt es „Bearbeiten …“?</summary>
     function CanEdit: Boolean; virtual; abstract;
     /// <summary>„Bearbeiten …“ der Kachel AId, nach dem laufenden Ereignis.</summary>
@@ -120,6 +122,8 @@ type
     procedure OpenIssue(const AKey: string);
     /// <inheritdoc/>
     procedure PressButton(AIndex: Integer);
+    /// <inheritdoc/>
+    function IssueUrl(const AKey: string): string;
     /// <inheritdoc/>
     procedure OpenWeb(const AUrl: string);
     /// <inheritdoc/>
@@ -282,6 +286,15 @@ begin
   end;
   // Den Knopf merken, nicht seine Stelle: Bis er wirkt, kann sich die Reihe geändert haben.
   FOwner.PressLater(FTile.Links[AIndex]);
+end;
+
+function TAtlasIdeOwnTile.IssueUrl(const AKey: string): string;
+begin
+  Result := '';
+  if FOwner <> nil then
+  begin
+    Result := FOwner.IssueUrl(AKey);
+  end;
 end;
 
 procedure TAtlasIdeOwnTile.OpenWeb(const AUrl: string);

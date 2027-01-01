@@ -26,6 +26,9 @@ type
     /// </summary>
     [Test]
     procedure LinksIssueKeys;
+    /// <summary>Links „issue:312“ im Text (#1123): Adresse aus dem Zugang, ohne ihn keine.</summary>
+    [Test]
+    procedure IssueUrlAsksTheTracker;
     /// <summary>Tests der Checkliste (#2644): Marken in den Stücken, ihre Ziele und nur ihre.</summary>
     [Test]
     procedure MarksTestsOfTasks;
@@ -226,7 +229,7 @@ begin
       mSeen := Length(ASegments);
       Result := Copy(ASegments, 0, 1);
     end;
-  mRules := TAtlasIssueViewRules.Create(mLinker);
+  mRules := TAtlasIssueViewRules.Create(mLinker, nil);
   mSegments := mRules.Segments('Vorher' + #10#10 + '![s](bilder/skizze.png)' + #10#10 + 'Nachher',
     TAtlasMarkdownTasks.Boxes);
   Assert.AreEqual(3, mSeen);
@@ -236,6 +239,20 @@ begin
   Assert.IsFalse(mRules.IsIssueLink('https://example.org/#42'));
   Assert.IsFalse(mRules.IsIssueLink('atlas-task:3'));
   mSegments := nil;
+end;
+
+procedure TAtlasIssueViewRulesTests.IssueUrlAsksTheTracker;
+var
+  mRules: IAtlasIssueViewRules;
+begin
+  mRules := TAtlasIssueViewRules.Create(nil,
+    function(const AKey: string): string
+    begin
+      Result := 'https://tracker.example.com/' + AKey;
+    end);
+  Assert.AreEqual('https://tracker.example.com/312', mRules.IssueUrl('312'));
+  mRules := TAtlasIssueViewRules.Create;
+  Assert.AreEqual('', mRules.IssueUrl('312'));
 end;
 
 procedure TAtlasIssueViewRulesTests.MarksTestsOfTasks;

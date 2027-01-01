@@ -27,6 +27,7 @@ uses
   Atlas.IDE.Welcome.Page.Contract.OwnTiles,
   Atlas.IDE.Welcome.Page.Contract.OwnTileStates,
   Atlas.IDE.Welcome.Shell.OwnTiles.Sources,
+  Atlas.Plugin.Documentation.Contract,
   Atlas.Plugin.OwnTiles.Contract,
   Atlas.Plugin.Registration.Contract,
   Atlas.Plugin.Settings.Values,
@@ -54,6 +55,8 @@ type
     Project: TFunc<string>;
     /// <summary>Tracker, wenn er gerade da ist; sonst nil.</summary>
     Tracker: TFunc<IAtlasIssueQueries>;
+    /// <summary>Adressen der Links „issue:312“ in Notizen (#1123).</summary>
+    IssueUrl: TAtlasDocIssueUrl;
     /// <summary>Jetzt (UTC).</summary>
     NowUtc: TFunc<TDateTime>;
     /// <summary>Ordner des Zwischenspeichers.</summary>
@@ -232,6 +235,8 @@ type
     /// <inheritdoc/>
     function NowUtc: TDateTime; override;
     /// <inheritdoc/>
+    function IssueUrl(const AKey: string): string; override;
+    /// <inheritdoc/>
     function CanEdit: Boolean; override;
     /// <inheritdoc/>
     procedure EditTile(const AId: string); override;
@@ -381,6 +386,11 @@ end;
 function TTileOwner.NowUtc: TDateTime;
 begin
   Result := FTiles.FAccess.NowUtc();
+end;
+
+function TTileOwner.IssueUrl(const AKey: string): string;
+begin
+  Result := FTiles.FAccess.IssueUrl(AKey);
 end;
 
 function TTileOwner.CanEdit: Boolean;

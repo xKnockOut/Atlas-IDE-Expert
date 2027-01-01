@@ -98,6 +98,9 @@ type
     procedure OpenIssue(const AKey: string);
     /// <summary>Knopf AIndex ausführen: Webseite im Browser oder Befehl.</summary>
     procedure PressButton(AIndex: Integer);
+    /// <summary>Adresse des Issues AKey im Tracker, für Links „issue:312“ einer Notiz (#1123); '' ohne Tracker.
+    /// </summary>
+    function IssueUrl(const AKey: string): string;
     /// <summary>Link AUrl einer Notiz im Browser öffnen; nur http und https.</summary>
     procedure OpenWeb(const AUrl: string);
     /// <summary>Kästchen ATask (ab 0) der Notiz umschalten, wenn ihr Text noch AText ist.</summary>

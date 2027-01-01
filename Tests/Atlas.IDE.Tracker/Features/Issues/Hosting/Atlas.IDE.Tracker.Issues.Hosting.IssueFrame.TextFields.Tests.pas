@@ -58,6 +58,9 @@ type
     /// <summary>Nach dem Zurückschreiben zeigt das Fenster den neuen Text.</summary>
     [Test]
     procedure ReplacedFieldIsShown;
+    /// <summary>Ein Link „issue:312“ (#1123) führt zur Seite des Issues, ohne Adresse bleibt er Text.</summary>
+    [Test]
+    procedure IssueLinksLeadToTheTracker;
     /// <summary>„Anzeigen“ blättert zu den Akzeptanzkriterien, auch wenn das Issue erst danach geladen ist.</summary>
     [Test]
     procedure RevealScrollsToAcceptance;
@@ -70,6 +73,7 @@ uses
   Vcl.Controls,
   Vcl.StdCtrls,
   Atlas.IDE.Tracker.Issues.Contract.IssueView,
+  Atlas.IDE.Tracker.Issues.Hosting.DocBox,
   Atlas.IDE.Tracker.Issues.Hosting.IssueBoxes,
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.TestSupport,
   Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Types,
@@ -292,6 +296,33 @@ begin
   Assert.AreEqual('2/3', FFrame.Content.AcceptanceText);
   Assert.AreEqual('1/2', FFrame.Content.ProgressText, 'die Beschreibung bleibt');
   Assert.AreEqual('- [ ] Programm starten', FFrame.GetState.Details.TextFields[0].Text);
+end;
+
+procedure TAtlasIssueFrameTextFieldsTests.IssueLinksLeadToTheTracker;
+var
+  mRules: IAtlasIssueViewRules;
+  mDetails: TAtlasTrackerDetails;
+  mBox: TAtlasIssueDocBox;
+begin
+  mDetails := Sample;
+  mDetails.Description := 'Siehe [312](issue:312)';
+  mDetails.TextFields := nil;
+  FHost.HandleNeeded;
+  Show(mDetails);
+  mBox := FFrame.Content.Docs[0];
+  mBox.HandleNeeded;
+  Assert.AreEqual(0, Integer(Length(mBox.View.Layout.Links)), 'ohne Tracker');
+  mRules := TAtlasIssueViewRules.Create(nil,
+    function(const AKey: string): string
+    begin
+      Result := 'https://tracker.example.com/' + AKey;
+    end);
+  FFrame.SetRules(mRules);
+  Show(mDetails);
+  mBox := FFrame.Content.Docs[0];
+  mBox.HandleNeeded;
+  Assert.AreEqual(1, Integer(Length(mBox.View.Layout.Links)));
+  Assert.AreEqual('https://tracker.example.com/312', mBox.View.Layout.Links[0].Url);
 end;
 
 procedure TAtlasIssueFrameTextFieldsTests.RevealScrollsToAcceptance;

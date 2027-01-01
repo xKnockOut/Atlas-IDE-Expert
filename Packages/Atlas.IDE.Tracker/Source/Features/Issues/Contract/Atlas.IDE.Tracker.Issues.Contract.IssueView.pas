@@ -248,6 +248,9 @@ type
     function TestMarkOf(const ATarget: string; out AMark: TAtlasChecklistTestMark): Boolean;
     /// <summary>Ist ATarget das Ziel einer verlinkten Issue-Kennung im Text (#2645)?</summary>
     function IsIssueLink(const ATarget: string): Boolean;
+    /// <summary>Adresse des Issues AKey im Tracker des aktuellen Projekts, für Links „issue:312“ im Text (#1123);
+    /// '' ohne Tracker.</summary>
+    function IssueUrl(const AKey: string): string;
     /// <summary>Fortschritt der Checklisten in AText.</summary>
     function ChecklistProgress(const AText: string): TAtlasChecklistProgress;
     /// <summary>Textfelder von ADetails (#3640), die als eigene Abschnitte erscheinen, in der Reihenfolge des

@@ -9,6 +9,7 @@ unit Atlas.IDE.Tracker.Issues.Internals.IssueViewRules;
 interface
 
 uses
+  Atlas.Plugin.Documentation.Contract,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Contract.Preview,
   Atlas.Plugin.Markdown.Contract,
@@ -27,11 +28,14 @@ type
   private
     FComment: IAtlasCommentRules;
     FLinker: TAtlasIssueTextLinker;
+    FIssueUrl: TAtlasDocIssueUrl;
   public
-    /// <summary>Regeln mit den Regeln des Kommentarfelds; Issue-Kennungen im Text bleiben Text.</summary>
+    /// <summary>Regeln mit den Regeln des Kommentarfelds; Issue-Kennungen und Issue-Links im Text bleiben Text.
+    /// </summary>
     constructor Create; overload;
-    /// <summary>Wie oben; ALinker verlinkt Issue-Kennungen im Text (#2645).</summary>
-    constructor Create(const ALinker: TAtlasIssueTextLinker); overload;
+    /// <summary>Wie oben; ALinker verlinkt Issue-Kennungen im Text (#2645), AIssueUrl nennt die Adressen der Links
+    /// „issue:312“ (#1123; nil: sie bleiben Text).</summary>
+    constructor Create(const ALinker: TAtlasIssueTextLinker; const AIssueUrl: TAtlasDocIssueUrl); overload;
     /// <inheritdoc/>
     function Badges(const ADetails: TAtlasTrackerDetails): TArray<TAtlasIssueBadge>;
     /// <inheritdoc/>
@@ -53,6 +57,8 @@ type
     function TestMarkOf(const ATarget: string; out AMark: TAtlasChecklistTestMark): Boolean;
     /// <inheritdoc/>
     function IsIssueLink(const ATarget: string): Boolean;
+    /// <inheritdoc/>
+    function IssueUrl(const AKey: string): string;
     /// <inheritdoc/>
     function ChecklistProgress(const AText: string): TAtlasChecklistProgress;
     /// <inheritdoc/>
@@ -98,10 +104,12 @@ begin
   FComment := TAtlasCommentRules.Create;
 end;
 
-constructor TAtlasIssueViewRules.Create(const ALinker: TAtlasIssueTextLinker);
+constructor TAtlasIssueViewRules.Create(const ALinker: TAtlasIssueTextLinker;
+  const AIssueUrl: TAtlasDocIssueUrl);
 begin
   Create;
   FLinker := ALinker;
+  FIssueUrl := AIssueUrl;
 end;
 
 function TAtlasIssueViewRules.Badges(const ADetails: TAtlasTrackerDetails): TArray<TAtlasIssueBadge>;
@@ -195,6 +203,15 @@ end;
 function TAtlasIssueViewRules.IsIssueLink(const ATarget: string): Boolean;
 begin
   Result := TAtlasIssueTextLinks.IsIssue(ATarget);
+end;
+
+function TAtlasIssueViewRules.IssueUrl(const AKey: string): string;
+begin
+  Result := '';
+  if Assigned(FIssueUrl) then
+  begin
+    Result := FIssueUrl(AKey);
+  end;
 end;
 
 function TAtlasIssueViewRules.ChecklistProgress(const AText: string): TAtlasChecklistProgress;

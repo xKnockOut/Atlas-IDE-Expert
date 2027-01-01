@@ -29,6 +29,8 @@ type
     /// <summary>AUrl im Browser öffnen. Die einzige Stelle der eigenen Kacheln, die ein Programm startet: nichts als
     /// http und https kommt durch, auch wenn jemand die Einstellungen von Hand geändert hat.</summary>
     class procedure OpenWeb(const AUrl: string); static;
+    /// <summary>Adresse des Issues AKey beim angemeldeten Tracker (#1123); '' ohne.</summary>
+    class function IssueUrl(const AKey: string): string; static;
     /// <summary>AAction über die Nachrichtenschleife ausführen.</summary>
     class procedure Later(const AAction: TProc); static;
   end;
@@ -39,6 +41,7 @@ uses
   Winapi.Windows,
   Winapi.ShellAPI,
   System.DateUtils,
+  Atlas.IDE.Base.Core.IssueLinks,
   Atlas.IDE.Base.Core.Modules.Contributions,
   Atlas.IDE.Base.Core.Modules.Registry,
   Atlas.IDE.Base.Core.Projects.Summaries,
@@ -115,6 +118,11 @@ begin
   begin
     Result := mStore.Version;
   end;
+end;
+
+class function TAtlasIdeOwnTileServices.IssueUrl(const AKey: string): string;
+begin
+  Result := TAtlasIssueLinks.Url(AtlasModuleRegistry, AKey);
 end;
 
 class procedure TAtlasIdeOwnTileServices.OpenWeb(const AUrl: string);
